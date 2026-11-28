@@ -54,7 +54,7 @@ $labelUrl = (string) ($ship['label_url'] ?? '');
   .code small { display: block; font-size: 8pt; color: #444; margin-top: 1mm; }
   .warn { font-size: 8.5pt; color: #555; margin-top: 3mm; line-height: 1.4; }
   .noprint { text-align: center; margin: 18px; }
-  .noprint button, .noprint a { font: 600 14px var(--font-sans); padding: 11px 20px; border-radius: 999px;
+  .noprint button, .noprint a { font: 600 14px var(--font-sans); padding: 11px 20px; border-radius: 8px;
        border: none; background: var(--brand); color: #fff; cursor: pointer; text-decoration: none;
        display: inline-block; margin: 0 4px; }
   .noprint .ghost { background: transparent; color: var(--brand); border: 1px solid var(--brand); }

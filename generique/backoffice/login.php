@@ -175,7 +175,7 @@ $lgLogo = ($lgLogo === '' || preg_match('/^x{2,}$/i', $lgLogo)) ? '../shop/' . w
   input:focus { outline: none; border-color: var(--brand, #41281A);
                 box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand, #41281A) 16%, transparent); }
   button { width: 100%; min-height: 48px; font-size: 16px; font-weight: 600; cursor: pointer;
-           border: 0; border-radius: 999px; margin-top: 6px;
+           border: 0; border-radius: 8px; margin-top: 6px;
            background: var(--brand, #7a4a2b); color: #fff; font-family: inherit; }
   button:hover { filter: brightness(1.08); }
   .err { border: 1px solid color-mix(in srgb, var(--danger, #b3261e) 45%, transparent);

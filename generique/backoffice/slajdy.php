@@ -132,7 +132,7 @@ $css = <<<CSS
   .sl .strzalki form, .sl .inline-form { display: inline; } .sl .strzalki button { min-width: 36px; }
   .sl .mini { width: 120px; aspect-ratio: 16 / 7; object-fit: cover; border-radius: 8px; background: var(--brand-800, #2e160c); display: block; }
   .sl .mini--pusty { display: flex; align-items: center; justify-content: center; color: #f4e3c8; font-size: 11px; }
-  .sl .bdg { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
+  .sl .bdg { display: inline-block; padding: 3px 10px; border-radius: 8px; font-size: 13px; white-space: nowrap; }
   .sl .bdg.on { background: #e3f1e3; color: #2f5d2f; } .sl .bdg.off { background: var(--surface-sunken); color: var(--text-muted); }
   .sl .bdg.plan { background: #fff3d6; color: #7a5410; }
   .sl tr.off td:first-child { color: var(--text-muted); }

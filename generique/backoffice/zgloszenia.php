@@ -69,7 +69,7 @@ console_head('Zgłoszenia', $me, <<<'CSS'
   .kpi span { font-size: 12.5px; color: var(--text-muted); }
   .kpi.alarme b { color: var(--danger); }
   .filtres { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-  .filtres a { font-size: 13px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border-subtle);
+  .filtres a { font-size: 13px; padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border-subtle);
                color: var(--text-body); text-decoration: none; min-height: 38px; display: inline-flex; align-items: center; }
   .filtres a.on { background: var(--brand); color: var(--paper-50); border-color: var(--brand); }
   .zgl { border: 1px solid var(--border-subtle); border-radius: var(--radius-lg);
@@ -77,7 +77,7 @@ console_head('Zgłoszenia', $me, <<<'CSS'
   .zgl-tete { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
   .zgl-tete b { font-family: var(--font-mono); font-size: 15px; color: var(--text-strong); }
   .zgl-tete .kto { color: var(--text-muted); font-size: 13px; }
-  .jours { font-family: var(--font-mono); font-size: 12px; padding: 3px 10px; border-radius: 999px;
+  .jours { font-family: var(--font-mono); font-size: 12px; padding: 3px 10px; border-radius: 8px;
            border: 1px solid var(--border-subtle); margin-left: auto; white-space: nowrap; }
   .jours.pilne { color: var(--warn, #9a6a00); border-color: color-mix(in srgb, var(--warn, #9a6a00) 45%, transparent); }
   .jours.tarde { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); font-weight: 700; }

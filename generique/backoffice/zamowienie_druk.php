@@ -54,7 +54,7 @@ $manque = array_filter($o['items'], fn($l) => (int) ($l['backorder'] ?? 0) > 0);
   .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 44px; font-size: 12px; color: var(--text-muted); }
   .sign div { border-top: 1px solid var(--border-default); padding-top: 6px; text-align: center; }
   .noprint { text-align: center; margin: 18px; }
-  .noprint button, .noprint a { font: 600 14px var(--font-sans); padding: 11px 20px; border-radius: 999px;
+  .noprint button, .noprint a { font: 600 14px var(--font-sans); padding: 11px 20px; border-radius: 8px;
                     border: none; background: var(--brand); color: #fff; cursor: pointer;
                     text-decoration: none; display: inline-block; }
   @media print {

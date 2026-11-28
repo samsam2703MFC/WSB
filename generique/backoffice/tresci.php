@@ -200,7 +200,7 @@ $css = <<<'CSS'
   .sitepick b { display: block; font-family: var(--font-display); font-size: 16px; }
   .sitepick span { display: block; font-size: 12.5px; color: var(--text-muted); margin-top: 3px; line-height: 1.45; }
   .secnav { display: flex; flex-wrap: wrap; gap: 7px; margin: 4px 0 6px; }
-  .secnav a { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
+  .secnav a { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px;
       border: 1px solid var(--border-default); background: var(--surface-card); text-decoration: none;
       font-size: 13px; color: var(--text-body); min-height: 34px; }
   .secnav a.on { background: var(--brand); border-color: var(--brand); color: var(--paper-50); }
@@ -232,7 +232,7 @@ $css = <<<'CSS'
      recopiée, un test, une URL. Sans coupure forcée elle sort de sa cellule
      et passe SOUS le bouton d'à côté, qui devient intapable. */
   .hist-v { max-width: 420px; overflow-wrap: anywhere; word-break: break-word; }
-  .st { font-size: 11.5px; padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+  .st { font-size: 11.5px; padding: 2px 9px; border-radius: 8px; white-space: nowrap;
         border: 1px solid var(--border-default); color: var(--text-muted); }
   .st.pub    { color: var(--success); border-color: var(--success); }
   .st.auto   { color: var(--warning); border-color: var(--warning); }

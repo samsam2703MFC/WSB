@@ -254,7 +254,7 @@ function wsm_nl_render(PDO $pdo, array $nl, string $lang, array $dest, string $c
                 $lbl = $champ('etykieta');
                 if ($lbl === '') break;
                 $u = (string) ($b['url'] ?? '') !== '' ? wsm_nl_suivi((string) $b['url'], $code) : $shop;
-                $h[] = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 22px"><tr><td style="border-radius:999px;background:'
+                $h[] = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 22px"><tr><td style="border-radius:8px;background:'
                      . $K['tekst'] . '"><a href="' . htmlspecialchars($u, ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;padding:13px 26px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none">'
                      . htmlspecialchars($lbl, ENT_QUOTES, 'UTF-8') . '</a></td></tr></table>';
                 $txt[] = $lbl . ': ' . $u;

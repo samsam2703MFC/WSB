@@ -57,7 +57,7 @@ $zl = fn(int $g) => number_format($g / 100, 2, ',', ' ');
         background: var(--paper-200); color: var(--brand-700); }
   .foot { margin-top: 34px; font-size: 11px; color: var(--text-muted); line-height: 1.6; }
   .noprint { text-align: center; margin: 18px; }
-  .noprint button { font: 600 14px var(--font-sans); padding: 11px 20px; border-radius: 999px;
+  .noprint button { font: 600 14px var(--font-sans); padding: 11px 20px; border-radius: 8px;
                     border: none; background: var(--brand); color: #fff; cursor: pointer; }
   /* ── LE PARAGON S'IMPRIME EN TICKET, PAS EN A4 ──────────────────────────
      Il sortait dans la mise en page d'une facture : une pleine feuille pour

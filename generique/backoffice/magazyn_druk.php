@@ -46,7 +46,7 @@ $cfg = (array) (wsm_config()['invoice'] ?? []);
   .sign div { border-top: 1px solid var(--border-default); padding-top: 6px; text-align: center; }
   .note { margin-top: 16px; font-size: 12.5px; color: var(--text-body); }
   .noprint { text-align: center; margin: 18px; }
-  .noprint button { font: 600 14px var(--font-sans); padding: 11px 20px; border-radius: 999px;
+  .noprint button { font: 600 14px var(--font-sans); padding: 11px 20px; border-radius: 8px;
                     border: none; background: var(--brand); color: #fff; cursor: pointer; }
   @media print {
     body { background: #fff; }
