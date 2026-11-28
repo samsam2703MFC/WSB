@@ -144,7 +144,8 @@ case "$ACTION" in
       fi
     fi
     "$W" deployer sandbox siege
-    # Les projets dont le site vit dans le dépôt (projets/<nom>/site/) : à jour à chaque push.
+    # Les projets : à jour à chaque push (tout le site s'il vit dans le dépôt, projets/<nom>/site/ ;
+    # sinon, venu d'un zip, son code du dépôt : _wsb, API, adapt.js).
     "$W" projets-depot || echo "  (projets du dépôt : mise à jour échouée, voir plus haut)"
     # Chaque boutique sous l'adresse IP (http://<IP>/<boutique>/shop/) : sans
     # nom provisoire, rien que le réseau mobile puisse intercepter.

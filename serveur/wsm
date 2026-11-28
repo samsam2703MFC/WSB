@@ -1214,15 +1214,9 @@ cmd_projet() {
   find "$d/site.nouveau" \( -iname '*.php' -o -iname '*.phtml' -o -iname '*.phar' -o -name '.htaccess' \) -delete
   rm -rf "$d/site.nouveau/_wsb"; cp -r "$DEPOT/projets/_wsb" "$d/site.nouveau/_wsb"
   fi
-  # Ce que le dépôt apporte à CE projet (projets/<nom>/) : l'API (app/ public,
-  # app/prive/ derrière le mot de passe) et adapt.js, qui relie les écrans aux tables.
   local pr="$DEPOT/projets/$n" tags='<script src="./_wsb/stockage.js"></script>'
-  if [ -d "$pr/app" ]; then
-    install -d "$d/site.nouveau/_wsb/app" "$d/site.nouveau/_wsb/prive/app"
-    cp "$pr"/app/*.php "$d/site.nouveau/_wsb/app/" 2>/dev/null || true
-    cp "$pr"/app/prive/*.php "$d/site.nouveau/_wsb/prive/app/" 2>/dev/null || true
-  fi
-  if [ -f "$pr/adapt.js" ]; then cp "$pr/adapt.js" "$d/site.nouveau/_wsb/adapt.js"; tags+='\n<script src="./_wsb/adapt.js"></script>'; fi
+  projet_wsb_depot "$n" "$d/site.nouveau/_wsb"
+  if [ -f "$pr/adapt.js" ]; then tags+='\n<script src="./_wsb/adapt.js"></script>'; fi
   local f k=0
   [ "$du_depot" = 1 ] || while IFS= read -r -d '' f; do
     grep -q '_wsb/stockage.js' "$f" || { sed -i "0,/<head>/s#<head>#<head>\n$tags#" "$f"; k=$((k+1)); }
@@ -1279,8 +1273,9 @@ cmd_projet() {
   projet_domaines_etat "$n"
 }
 
-# wsm projets-depot : remet à jour les projets installés dont le site vit dans le
-# dépôt (projets/<nom>/site/) — appelé à chaque push, comme le code des boutiques.
+# wsm projets-depot : remet à jour les projets installés — tout le site s'il vit dans le
+# dépôt (projets/<nom>/site/), sinon (zip) son code du dépôt (_wsb) — appelé à chaque
+# push, comme le code des boutiques.
 cmd_projets_depot() {
   racine_seulement
   dk_on || return 0
@@ -1288,9 +1283,37 @@ cmd_projets_depot() {
   for d in "$PROJ"/*/; do
     [ -f "$d/projet.conf" ] || continue
     n=$(basename "$d")
-    [ -d "$DEPOT/projets/$n/site" ] || continue
-    cmd_projet "$n" ""
+    if [ -d "$DEPOT/projets/$n/site" ]; then cmd_projet "$n" ""
+    else projet_wsb_rafraichir "$n"; fi
   done
+}
+
+# Ce que le dépôt apporte à un projet (projets/<nom>/), posé dans <dossier _wsb> : l'API
+# (app/ public, app/prive/ derrière le mot de passe) et adapt.js, qui relie les écrans aux tables.
+projet_wsb_depot() { # <projet> <dossier _wsb>
+  local pr="$DEPOT/projets/$1"
+  if [ -d "$pr/app" ]; then
+    install -d "$2/app" "$2/prive/app"
+    cp "$pr"/app/*.php "$2/app/" 2>/dev/null || true
+    cp "$pr"/app/prive/*.php "$2/prive/app/" 2>/dev/null || true
+  fi
+  if [ -f "$pr/adapt.js" ]; then cp "$pr/adapt.js" "$2/adapt.js"; fi
+}
+
+# Un projet venu d'un zip : son site reste tel quel (le zip n'est pas gardé), mais _wsb
+# (stockage, API, adapt.js : le code du dépôt) est remis à jour à chaque push. Préparé
+# HORS du site — un _wsb.nouveau dans le site serait servi sans le mot de passe de
+# _wsb/prive — puis échangé d'un coup.
+projet_wsb_rafraichir() { # <projet>
+  local n="$1" d="$PROJ/$1" w="$PROJ/$1/wsb.nouveau"
+  [ -d "$d/site/_wsb" ] || return 0
+  rm -rf "$w" "$d/wsb.ancien"; cp -r "$DEPOT/projets/_wsb" "$w"
+  projet_wsb_depot "$n" "$w"
+  if diff -rq "$w" "$d/site/_wsb" >/dev/null 2>&1; then rm -rf "$w"; return 0; fi
+  chown -R root:"$WEB_USER" "$w"
+  find "$w" -type d -exec chmod 755 {} + ; find "$w" -type f -exec chmod 644 {} +
+  mv "$d/site/_wsb" "$d/wsb.ancien" && mv "$w" "$d/site/_wsb" && rm -rf "$d/wsb.ancien"
+  dire "projet $n : code du dépôt à jour (_wsb : API, adapt.js)"
 }
 
 # Où en sont les noms de domaine d'un projet (le journal est public : ni IP ni secret).
