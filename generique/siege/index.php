@@ -688,10 +688,9 @@ if ($p === 'nowy') {
     $dom = (string) ($s['domena'] ?: ($s['rej']['domaine'] ?? ''));
     $komenda = 'sudo wsm creer ' . $b . ' ' . ($dom !== '' ? $dom : '<domena>') . ($ws !== $b ? ' --webshop ' . $ws : '') . ($plan['email'] !== '' ? ' --email ' . $plan['email'] : '');
     $baza = $s['na_serwerze'] && wsb_sklep_pdo($serw[$b]['config']) !== null;
-    // L'adresse du serveur : réglée (siege.ip), sinon celle par laquelle on nous parle.
+    // L'adresse du serveur : réglée, notée par wsm (ALIAS d'une boutique), ou celle par laquelle on nous parle.
     $host = (string) preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? ''));
-    $ipSerwera = (string) (wsb_siege_cfg()['ip'] ?? '');
-    if ($ipSerwera === '') $ipSerwera = filter_var($host, FILTER_VALIDATE_IP) ? $host : (string) (@gethostbynamel($host)[0] ?? '');
+    $ipSerwera = wsb_ip_serwera($host);
     $dns = $dom !== '' ? (@gethostbynamel($dom) ?: []) : [];
     $dnsOk = $dns && $ipSerwera !== '' && in_array($ipSerwera, $dns, true);
     $https = false;

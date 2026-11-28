@@ -114,8 +114,10 @@ de l'avancement par processus séparé, base absente non créée, thème).
    de la console, pas encore le formulaire d'inscription du pied de page de la
    boutique ; couper « Rabaty » ne désactive pas les codes déjà émis. À traiter
    fonction par fonction si le besoin se confirme.
-3. **Adresse du serveur pour la vérification DNS** : le siège la déduit de
-   l'adresse par laquelle on l'ouvre ; ouvert par un nom de domaine, mieux vaut la
-   poser dans sa configuration (`'siege' => ['ip' => '185.243.54.239']`).
+3. **Adresse du serveur pour la vérification DNS** : le siège la trouve seul
+   (`wsb_ip_serwera`) — l'IP notée par `wsm` dans le `boutique.conf` d'une
+   boutique servie par l'IP, sinon l'adresse par laquelle on l'ouvre (IP ou nom
+   sslip.io). `'siege' => ['ip' => …]` dans sa configuration reste possible et
+   passe avant tout.
 4. **Logo** : chaque console affiche le logo déposé dans Integracje › Sklep, sinon
    celui du design system ; une boutique sans l'un ni l'autre n'affiche que son nom.
