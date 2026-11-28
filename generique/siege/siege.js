@@ -26,10 +26,16 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 
-// Le menu « Więcej » du téléphone se referme quand on touche ailleurs.
+// La roue ⚙ (colonne, et barre du téléphone) se referme quand on touche
+// ailleurs, ou d'Échap.
 document.addEventListener('click', function (e) {
-  var d = document.querySelector('.wiecej-menu[open]');
-  if (d && !d.contains(e.target)) d.removeAttribute('open');
+  document.querySelectorAll('.wiecej-menu[open], .zebatka[open]').forEach(function (d) {
+    if (!d.contains(e.target)) d.removeAttribute('open');
+  });
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  document.querySelectorAll('.wiecej-menu[open], .zebatka[open]').forEach(function (d) { d.removeAttribute('open'); });
 });
 
 // Apparence : clair, sombre, auto — tout de suite, sans recharger ; le cookie

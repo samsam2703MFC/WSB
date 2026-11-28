@@ -303,8 +303,9 @@ function console_menu(?array $me = null): array {
  * est-ce que je change un prix » — et elles rendent la position stable.
  *
  * Pulpit reste seul en tête, sans titre : c'est le point de départ, pas une
- * catégorie. Ustawienia ferme la marche parce qu'on y va rarement et jamais
- * dans l'urgence.
+ * catégorie. Les réglages et les clés ne sont plus dans le rail : ils vivent
+ * sous la roue ⚙ en bas de la colonne (console_sekcje_ustawien), parce qu'on
+ * y va rarement et jamais dans l'urgence.
  *
  * ── LA RELECTURE, ET CE QU'ELLE A CORRIGÉ ────────────────────────────────
  *
@@ -346,8 +347,9 @@ function console_sections(?array $me = null): array {
     }
     $s = [
         // Le tableau de bord n'appartient à aucune section : il les résume.
-        // L'assistant de démarrage le suit : quoi faire, et où, pour ouvrir.
-        '' => ['pulpit.php' => 'Pulpit', 'start.php' => 'Start sklepu'],
+        // « Start sklepu » est passé sous la roue (Konfiguracja) : le Pulpit
+        // dit « Start sklepu : X z 13 — następny krok » tant qu'il reste à faire.
+        '' => ['pulpit.php' => 'Pulpit'],
 
         // CE QU'UN CLIENT A DEMANDÉ. La commande, ce qui la prolonge, ce qui
         // se plaint. Ni le document, ni le colis : ce sont d'autres gestes.
@@ -404,31 +406,49 @@ function console_sections(?array $me = null): array {
             'meta.php'        => 'Meta (FB / IG)',
         ],
 
-        // CE QU'ON VEND, et comment ça se présente. Pas « Sklep » : le bas du
-        // rail porte déjà « Sklep ↗ », le lien vers la boutique publique. Deux
-        // « Sklep » dans la même colonne, l'un section et l'autre lien
-        // sortant, et l'on clique sur le mauvais une fois sur deux.
+        // CE QU'ON VEND. Pas « Sklep » : le bas du rail porte déjà « Sklep ↗ »,
+        // le lien vers la boutique publique. Deux « Sklep » dans la même
+        // colonne, l'un section et l'autre lien sortant, et l'on clique sur le
+        // mauvais une fois sur deux.
         'Oferta' => [
             'produkty.php' => 'Produkty',
             'rabaty.php'   => 'Rabaty',
+            'allegro.php'  => 'Allegro',
+        ],
+
+        // CE QUE LE CLIENT LIT sur la boutique : les textes, les pages, les
+        // images. Séparé de « Oferta » (client, 28.11.2026 : « réorganiser le
+        // rail… que ça reste simple ») : on change un prix et on écrit une
+        // page à deux moments différents, et à huit entrées la section ne se
+        // lisait plus d'un coup d'œil.
+        'Strona' => [
             'tresci.php'   => 'Treści',
-            'wyglad.php'   => 'Wygląd',
-            'uklad.php'    => 'Układ strony',
             'slajdy.php'   => 'Slajdy',
             'budowa.php'   => 'Kreator strony',
             'strony.php'   => 'Strony i bloki',
             'media.php'    => 'Media',
-            'allegro.php'  => 'Allegro',
         ],
 
-        // Ce qu'on règle une fois et qu'on ne rouvre presque jamais.
-        'Ustawienia' => [
-            // « Dostawa » en tête : on y va pour fixer un tarif ou un seuil,
-            // ce qui arrive souvent ; on ouvre un pays à la vente une fois
-            // par an, et on touche aux comptes moins souvent encore.
-            'dostawa.php'     => 'Dostawa',
-            'kraje.php'       => 'Kraje',
-            'ustawienia.php'  => 'Integracje',
+        // ── SOUS LA ROUE (console_sekcje_ustawien) ──────────────────────────
+        // Client, 28.11.2026 : « les paramètres et les clés, les mettre dans un
+        // menu avec roue paramètre ». Ce qu'on règle une fois et qu'on rouvre
+        // rarement quitte le rail : le rail ne porte plus que le travail du
+        // jour, et la roue, en bas de la colonne, tout ce qui se configure.
+        'Konfiguracja' => [
+            'start.php'    => 'Start sklepu',
+            'wyglad.php'   => 'Wygląd',
+            'uklad.php'    => 'Układ strony',
+        ],
+        // « Dostawa » en tête : on y va pour fixer un tarif ou un seuil ; on
+        // ouvre un pays à la vente une fois par an.
+        'Dostawa i kraje' => [
+            'dostawa.php'  => 'Dostawa',
+            'kraje.php'    => 'Kraje i VAT',
+        ],
+        // Les clés (Integracje : paiement, transporteurs, e-mail, SMS…) et les
+        // comptes : ce qui ouvre des portes, au même endroit.
+        'Klucze i dostęp' => [
+            'ustawienia.php'  => 'Klucze i integracje',
             'uzytkownicy.php' => 'Użytkownicy',
         ],
     ];
@@ -472,6 +492,45 @@ function console_sections(?array $me = null): array {
         }
     }
     return $s;
+}
+
+/**
+ * LES SECTIONS QUI VIVENT SOUS LA ROUE ⚙, pas dans le rail.
+ *
+ * Client, 28.11.2026 : « réorganiser le rail avec les paramètres et les
+ * exploitations ; les paramètres et les clés, les mettre dans un menu avec
+ * roue paramètre — il faut que ça reste simple d'utilisation ». Le rail ne
+ * porte plus que le travail du jour ; ce qui se règle une fois s'ouvre d'un
+ * clic sur la roue, en bas de la colonne, au même endroit sur chaque écran.
+ *
+ * Les écrans restent dans console_sections() : le déploiement, les audits et
+ * l'écran Użytkownicy y lisent la liste COMPLÈTE des écrans. Seul l'affichage
+ * les range ailleurs.
+ *
+ * @return list<string>
+ */
+function console_sekcje_ustawien(): array {
+    return ['Konfiguracja', 'Dostawa i kraje', 'Klucze i dostęp', 'Platforma'];
+}
+
+/**
+ * Le rail et la roue, séparés : [sections du rail, sections de la roue].
+ *
+ * @return array{0: array<string, array<string,string>>, 1: array<string, array<string,string>>}
+ */
+function console_rail_i_zebatka(?array $me): array {
+    $rail = []; $zeb = [];
+    foreach (console_sections($me) as $titre => $items) {
+        if (in_array($titre, console_sekcje_ustawien(), true)) $zeb[$titre] = $items;
+        else $rail[$titre] = $items;
+    }
+    return [$rail, $zeb];
+}
+
+/** La roue (Feather « settings », MIT), au trait comme les autres icônes. */
+function console_ikona_zebatki(): string {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+         . '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
 }
 
 /**
@@ -606,18 +665,11 @@ function console_head(string $title, array $me, string $extraCss = '', string $b
             // sans titre — le Pulpit — s'affiche sans en-tête : c'est le point
             // de départ, pas une catégorie. ?>
       <?php
-      // « Platforma » sort du rang et descend TOUT EN BAS, sous le lien vers
-      // la boutique. Ce n'est pas un écran de la boutique : il chiffre ce que
-      // la boutique doit à qui la lui loue. Le laisser au milieu des sections
-      // métier le fait lire comme un réglage de plus, et sa place dans la
-      // liste bougeait avec les droits de celui qui regardait. Tout en bas,
-      // il est toujours au même endroit et ne se confond avec rien.
-      //
-      // Il reste dans console_sections() : c'est de là que le déploiement
-      // tire la liste des écrans à vérifier. Une seconde liste mentirait.
-      $sections = console_sections($me);
-      $plateforme = $sections['Platforma'] ?? [];
-      unset($sections['Platforma']);
+      // Le rail : le travail du jour. Les réglages et les clés (Konfiguracja,
+      // Dostawa i kraje, Klucze i dostęp, Platforma) sont sous la roue, en bas.
+      [$sections, $zebatka] = console_rail_i_zebatka($me);
+      $wZebatce = false;
+      foreach ($zebatka as $items) if (isset($items[$file])) $wZebatce = true;
       ?>
       <?php foreach ($sections as $titre => $items): ?>
         <?php if ($titre !== ''): ?><span class="sep"><?= h($titre) ?></span><?php endif; ?>
@@ -628,16 +680,25 @@ function console_head(string $title, array $me, string $extraCss = '', string $b
 
       <span class="sep">Publiczne</span>
       <a href="../shop/" target="_blank" rel="noopener">Sklep ↗</a>
-
-      <?php if ($plateforme): ?>
-      <span class="sep">Platforma</span>
-      <?php foreach ($plateforme as $f => $label): ?>
-      <a href="<?= h($f) ?>"<?= $f === $file ? ' class="on" aria-current="page"' : '' ?>><?= h($label) ?></a>
-      <?php endforeach; ?>
-      <?php endif; ?>
     </nav>
 
     <form class="side-foot" method="post" action="?wyloguj=1">
+      <?php if ($zebatka): ?>
+      <?php // LA ROUE. Un <details> : s'ouvre et se ferme sans script ; motyw.js
+            // le referme seulement d'un clic à côté ou d'Échap. Le panneau monte
+            // au-dessus du pied de colonne, par-dessus le rail. ?>
+      <details class="zebatka">
+        <summary class="zebatka-btn<?= $wZebatce ? ' on' : '' ?>" title="Ustawienia i klucze"><?= console_ikona_zebatki() ?><span>Ustawienia</span><i aria-hidden="true">›</i></summary>
+        <div class="zebatka-panel">
+          <?php foreach ($zebatka as $titre => $items): ?>
+          <span class="zp-sep"><?= h($titre) ?></span>
+          <?php foreach ($items as $f => $label): ?>
+          <a href="<?= h($f) ?>"<?= $f === $file ? ' class="on" aria-current="page"' : '' ?>><?= h($label) ?></a>
+          <?php endforeach; ?>
+          <?php endforeach; ?>
+        </div>
+      </details>
+      <?php endif; ?>
       <div class="side-motyw"><?= console_motyw_przelacznik() ?></div>
       <span class="who"><b><?= h((string) ($me['nom'] ?? '')) ?></b><br><?= h((string) ($me['role'] ?? '')) ?></span>
       <button type="submit" title="Wyloguj się">Wyloguj</button>
@@ -651,6 +712,15 @@ function console_head(string $title, array $me, string $extraCss = '', string $b
     </header>
     <main class="wrap">
 <?php
+    // SUR UN ÉCRAN DE LA ROUE, la rangée de ses voisins : on passe de Dostawa
+    // à Klucze sans rouvrir la roue, et l'on voit où l'on est.
+    if ($wZebatce) {
+        echo '<nav class="ust-pasek" aria-label="Ustawienia"><span class="ust-zeb">' . console_ikona_zebatki() . '</span>';
+        foreach ($zebatka as $items) foreach ($items as $f => $label) {
+            echo '<a href="' . h($f) . '"' . ($f === $file ? ' class="on" aria-current="page"' : '') . '>' . h($label) . '</a>';
+        }
+        echo '</nav>';
+    }
     // Débranchée par le siège : la console reste ouverte (on y prépare la
     // réouverture), mais personne ne doit croire que la boutique vend.
     $siec = console_api_dir() . '/siec.php';

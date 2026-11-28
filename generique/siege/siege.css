@@ -418,7 +418,7 @@ input:focus, select:focus, textarea:focus { outline: none; background: var(--car
   .menu nav a, .wiecej-menu summary { flex: 1 1 0; flex-direction: column; gap: 2px; padding: 5px 2px; font-size: 10.5px; font-weight: 500; color: var(--encre-2); background: transparent !important; border-radius: 8px; justify-content: center; }
   .menu nav a .ik, .wiecej-menu summary .ik { width: 24px; height: 24px; color: inherit; }
   .menu nav a.on { color: var(--lien); }
-  .menu nav .m-projekty, .menu nav .m-dziennik { display: none; }
+  /* Les quatre écrans du travail tiennent dans la barre ; la roue ouvre le reste. */
   .wiecej-menu { display: flex; flex: 1 1 0; position: relative; }
   .wiecej-menu summary { width: 100%; }
   .wiecej-menu summary::-webkit-details-marker { display: none; }
@@ -480,4 +480,37 @@ input:focus, select:focus, textarea:focus { outline: none; background: var(--car
   .konta-tab tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--filet); }
   .konta-tab td { padding: 0; }
   .konta-tab td:first-child { grid-column: 1 / -1; }
+}
+
+/* --- La roue ⚙ : réglages et clés (Klucze, Logowanie), en bas de la colonne --
+   Client, 28.11.2026 : « les paramètres et les clés dans un menu avec roue
+   paramètre, que ça reste simple » — même geste que dans les consoles. */
+.zebatka { position: relative; order: -2; flex: 1 0 100%; }
+.zebatka summary { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; cursor: pointer; list-style: none;
+                   color: var(--encre); font: 450 14px/1.3 var(--ui); user-select: none; }
+.zebatka summary::-webkit-details-marker { display: none; }
+.zebatka summary .ik { width: 19px; height: 19px; color: var(--encre-2); }
+.zebatka summary span { flex: 1 1 auto; }
+.zebatka summary i { font-style: normal; color: var(--encre-2); transition: transform .15s; }
+.zebatka[open] summary i { transform: rotate(-90deg); }
+.zebatka summary:hover { background: var(--survol); }
+.zebatka summary.on, .zebatka[open] summary { background: var(--remplir); font-weight: 600; }
+.zebatka summary.on .ik, .zebatka[open] summary .ik { color: var(--lien); }
+.zebatka-panel { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 5; padding: 6px; border-radius: 12px;
+                 background: var(--szklo-mocne); box-shadow: 0 10px 32px rgba(0,0,0,.16), 0 0 0 1px var(--filet); }
+.zebatka-panel a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; color: var(--encre); font: 400 14px var(--ui); }
+.zebatka-panel a .ik { width: 18px; height: 18px; color: var(--lien); }
+.zebatka-panel a:hover { background: var(--survol); text-decoration: none; }
+.zebatka-panel a.on { background: var(--remplir); font-weight: 600; }
+.segment.ust-pasek { align-items: center; }
+.segment.ust-pasek > .ik { width: 18px; height: 18px; margin: 0 6px 0 8px; color: var(--encre-2); }
+.wiecej-menu summary.on { color: var(--lien); }
+.wiecej-panel a.on { background: var(--remplir); font-weight: 600; }
+@media (max-width: 860px) {
+  /* Le panneau de la roue est DANS la barre du bas : sans ceci, ses liens
+     prenaient la forme des onglets (icône au-dessus, texte de 10 px). */
+  .menu nav .wiecej-panel a { flex: none; flex-direction: row; justify-content: flex-start; gap: 10px; padding: 11px 12px;
+                              font: 400 15px var(--ui); color: var(--encre); border-radius: 9px; }
+  .menu nav .wiecej-panel a .ik { width: 19px; height: 19px; color: var(--lien); }
+  .menu nav .wiecej-panel a.on { background: var(--remplir) !important; font-weight: 600; }
 }

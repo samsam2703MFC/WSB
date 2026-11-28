@@ -82,6 +82,7 @@ function ikona(string $n): string {
         'wstecz'   => '<path d="m15 5-7 7 7 7"/>',
         'plus'     => '<path d="M12 5v14M5 12h14"/>',
         'wiecej'   => '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+        'zebatka'  => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
         'kopiuj'   => '<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>',
         'zasilanie'=> '<path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/>',
     ][$n] ?? '';
@@ -1029,7 +1030,12 @@ function strona(string $tytul, callable $tresc): void {
     $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
     $v = substr(md5((string) @filemtime(__DIR__ . '/siege.css') . (string) @filemtime(__DIR__ . '/siege.js')), 0, 8);
     $aktywna = $p === 'sklep' || $p === 'nowy' ? 'sklepy' : $p;
-    $menu = ['przeglad' => 'Przegląd', 'sklepy' => 'Sklepy', 'klucze' => 'Klucze', 'logowanie' => 'Logowanie', 'projekty' => 'Projekty', 'dziennik' => 'Dziennik']; ?>
+    // Le rail : le travail. Sous la roue ⚙ (client, 28.11.2026 : « les
+    // paramètres et les clés dans un menu avec roue paramètre, que ça reste
+    // simple ») : les clés des sklepów et la porte d'entrée par SMS.
+    $menu = ['przeglad' => 'Przegląd', 'sklepy' => 'Sklepy', 'projekty' => 'Projekty', 'dziennik' => 'Dziennik'];
+    $ustawienia = ['klucze' => 'Klucze integracji', 'logowanie' => 'Logowanie (SMS)'];
+    $wUst = isset($ustawienia[$aktywna]); ?>
 <!doctype html><html lang="pl" data-motyw="<?= $h(wsb_motyw()) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><title><?= $h($tytul) ?> · BuddyCorp</title>
@@ -1043,22 +1049,35 @@ function strona(string $tytul, callable $tresc): void {
     <?php foreach ($menu as $k => $l): ?>
       <a href="?p=<?= $k ?>" class="<?= $aktywna === $k ? 'on' : '' ?> m-<?= $k ?>"<?= $aktywna === $k ? ' aria-current="page"' : '' ?>><?= ikona($k) ?><span><?= $l ?></span></a>
     <?php endforeach; ?>
+    <?php // Téléphone : la barre du bas porte les quatre écrans du travail, et
+          // la roue ouvre le reste (réglages, clés, thème, sortie). ?>
     <details class="wiecej-menu">
-      <summary><?= ikona('wiecej') ?><span>Więcej</span></summary>
+      <summary class="<?= $wUst ? 'on' : '' ?>"><?= ikona('zebatka') ?><span>Ustawienia</span></summary>
       <div class="wiecej-panel">
         <?= wsb_motyw_przelacznik() ?>
-        <a href="?p=projekty"><?= ikona('projekty') ?>Projekty</a>
-        <a href="?p=dziennik"><?= ikona('dziennik') ?>Dziennik</a>
+        <?php foreach ($ustawienia as $k => $l): ?>
+        <a href="?p=<?= $k ?>"<?= $aktywna === $k ? ' class="on" aria-current="page"' : '' ?>><?= ikona($k) ?><?= $l ?></a>
+        <?php endforeach; ?>
         <form method="post" action="?p=wyloguj"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><button><?= ikona('wyjscie') ?>Wyloguj</button></form>
       </div>
     </details>
   </nav>
   <div class="ja">
+    <details class="zebatka">
+      <summary class="<?= $wUst ? 'on' : '' ?>" title="Ustawienia i klucze"><?= ikona('zebatka') ?><span>Ustawienia</span><i aria-hidden="true">›</i></summary>
+      <div class="zebatka-panel">
+        <?php foreach ($ustawienia as $k => $l): ?>
+        <a href="?p=<?= $k ?>"<?= $aktywna === $k ? ' class="on" aria-current="page"' : '' ?>><?= ikona($k) ?><?= $l ?></a>
+        <?php endforeach; ?>
+      </div>
+    </details>
     <?= wsb_motyw_przelacznik() ?>
     <span class="ja-tel"><?= $h(wsb_tel_maska($kto)) ?></span>
     <form method="post" action="?p=wyloguj"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><button class="ikonowy" title="Wyloguj"><?= ikona('wyjscie') ?><span>Wyloguj</span></button></form>
   </div>
 </aside>
 <?php endif; ?>
-<main id="tresc"><?php $tresc(); ?></main></body></html>
+<main id="tresc"><?php if ($kto !== null && $wUst): ?>
+<nav class="segment ust-pasek" aria-label="Ustawienia"><?= ikona('zebatka') ?><?php foreach ($ustawienia as $k => $l): ?><a href="?p=<?= $k ?>"<?= $aktywna === $k ? ' class="on" aria-current="page"' : '' ?>><?= $l ?></a><?php endforeach; ?></nav>
+<?php endif; ?><?php $tresc(); ?></main></body></html>
 <?php }

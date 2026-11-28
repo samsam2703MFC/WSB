@@ -674,15 +674,34 @@
 
   // Bouton « dodaj zdjęcie z dysku » sous la photothèque de chaque section photo du CMS.
   var WGRAJ = '<sc-if value="{{ sec.isPhoto }}" hint-placeholder-val="{{ false }}"><label style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: var(--fs-small); color: var(--brand-ink); border: 1px dashed var(--n-200); border-radius: 8px; padding: 8px 14px;"><input type="file" accept="image/jpeg,image/png,image/webp" data-of-wgraj="1" style="display: none;"><span>＋ dodaj zdjęcie z dysku</span></label></sc-if>';
-  // L'entrée « Integracje i SEO » du rail du back office (écran à part, _wsb/prive/app/ustawienia.php).
-  // « Sklep » : la console de la boutique (olaflora.pl/sklep/backoffice/), sans second code SMS
-  // (_wsb/sklep.php → lien d'une minute du siège), dans un nouvel onglet : le Back office reste ouvert.
+  // Le bas du rail du back office (client, 28.11.2026 : « les paramètres et les clés dans un menu
+  // avec roue paramètre, que ça reste simple ») :
+  //  · « Sklep » : la console de la boutique (olaflora.pl/sklep/backoffice/), sans second code SMS
+  //    (_wsb/sklep.php → lien d'une minute du siège), dans un nouvel onglet : le Back office reste ouvert ;
+  //  · la roue ⚙ « Ustawienia », repliée : Integracje i klucze, Pozycjonowanie (SEO)
+  //    (écran à part, _wsb/prive/app/ustawienia.php). Un <details> : il s'ouvre sans script.
+  var ZEBATKA_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 auto;">'
+    + '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
   var USTAWIENIA_LINK = '<a data-of-ustawienia="0" href="_wsb/sklep.php" target="_blank" rel="noopener" style="display: flex; align-items: center; gap: var(--sp-2); text-decoration: none; font-size: var(--fs-small); color: var(--n-800); border: 1px solid var(--n-300); border-radius: 8px; padding: 8px 10px;">'
     + '<span style="flex: 0 0 auto; width: 14px; text-align: center; font-family: var(--font-mono); font-size: 11px;">◫</span>Sklep · produkty i zamówienia</a>'
-    + '<a data-of-ustawienia="1" href="_wsb/prive/app/ustawienia.php" style="display: flex; align-items: center; gap: var(--sp-2); text-decoration: none; font-size: var(--fs-small); color: var(--n-800); border: 1px solid var(--n-300); border-radius: 8px; padding: 8px 10px;">'
-    + '<span style="flex: 0 0 auto; width: 14px; text-align: center; font-family: var(--font-mono); font-size: 11px;">◎</span>Integracje i SEO</a>'
-    + '<a data-of-ustawienia="2" href="_wsb/prive/app/ustawienia.php?z=seo" style="display: flex; align-items: center; gap: var(--sp-2); text-decoration: none; font-size: var(--fs-small); color: var(--n-800); padding: 2px 10px;">'
-    + '<span style="flex: 0 0 auto; width: 14px; text-align: center; font-family: var(--font-mono); font-size: 11px;">↗</span>Pozycjonowanie (SEO)</a>';
+    + '<details data-of-zebatka="1" style="display: block;">'
+    + '<summary style="list-style: none; display: flex; align-items: center; gap: var(--sp-2); cursor: pointer; font-size: var(--fs-small); color: var(--n-800); border: 1px solid var(--n-300); border-radius: 8px; padding: 8px 10px;">'
+    + ZEBATKA_SVG + '<span style="flex: 1 1 auto;">Ustawienia</span><span data-of-strzalka="1" style="display: inline-block; font-size: 12px; opacity: .6; transition: transform .15s;">›</span></summary>'
+    + '<div style="display: flex; flex-direction: column; gap: 2px; padding: 6px 0 2px 10px;">'
+    + '<a data-of-ustawienia="1" href="_wsb/prive/app/ustawienia.php" style="display: flex; align-items: center; gap: var(--sp-2); text-decoration: none; font-size: var(--fs-small); color: var(--n-800); border-radius: 8px; padding: 7px 10px;">'
+    + '<span style="flex: 0 0 auto; width: 14px; text-align: center; font-family: var(--font-mono); font-size: 11px;">◎</span>Integracje i klucze</a>'
+    + '<a data-of-ustawienia="2" href="_wsb/prive/app/ustawienia.php?z=seo" style="display: flex; align-items: center; gap: var(--sp-2); text-decoration: none; font-size: var(--fs-small); color: var(--n-800); border-radius: 8px; padding: 7px 10px;">'
+    + '<span style="flex: 0 0 auto; width: 14px; text-align: center; font-family: var(--font-mono); font-size: 11px;">↗</span>Pozycjonowanie (SEO)</a>'
+    + '</div></details>';
+  // Ce que le style en ligne ne sait pas dire : le triangle de Safari, la flèche qui tourne, le survol.
+  function zebatkaCss() {
+    if (document.getElementById('of-zebatka-css')) return;
+    var st = document.createElement('style'); st.id = 'of-zebatka-css';
+    st.textContent = '[data-of-zebatka]>summary::-webkit-details-marker{display:none}'
+      + '[data-of-zebatka][open]>summary [data-of-strzalka]{transform:rotate(90deg)}'
+      + '[data-of-zebatka]>summary:hover,[data-of-ustawienia]:hover{background:rgba(46,41,36,.05)}';
+    (document.head || document.documentElement).appendChild(st);
+  }
   function poprawBo(tpl) {
     if (tpl.indexOf('data-of-ustawienia') < 0) {
       var stopka = tpl.indexOf('<div style="margin-top: auto; display: flex; flex-direction: column; gap: var(--sp-2); border-top: 1px solid var(--n-200)');
@@ -897,6 +916,7 @@
     }
     if (ekran === 'Back office' && dane.__cms) {
       js = przygotujCms(js);
+      zebatkaCss();
       if (dc) dc.innerHTML = poprawBo(dc.innerHTML);
       przechwycFetch(poprawBo);
     }
