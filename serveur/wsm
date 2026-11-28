@@ -1378,6 +1378,24 @@ cmd_projets_depot() {
   done
 }
 
+# wsm projets-logowanie : chaque projet relié à la porte générale WSB arrive-t-il à lui parler ?
+# La même requête que sa page de connexion (« stan »), faite DANS le serveur web, en www-data ;
+# une ligne par projet (l'état, ou l'erreur — rien de secret : le journal du déploiement est public).
+cmd_projets_logowanie() {
+  racine_seulement
+  local d n out
+  for d in "$PROJ"/*/; do
+    n=$(basename "$d")
+    [ -f "$d/centrala.php" ] && [ -f "$d/site/_wsb/diag_cli.php" ] || continue
+    if dk_on; then
+      out=$(docker exec -u "$WEB_USER" -e PROJET_CONFIG="$PROJ/$n/config.php" wsb-web php "$PROJ/$n/site/_wsb/diag_cli.php" 2>&1 | tail -1) || true
+    else
+      out=$(runuser -u "$WEB_USER" -- env PROJET_CONFIG="$PROJ/$n/config.php" php "$PROJ/$n/site/_wsb/diag_cli.php" 2>&1 | tail -1) || true
+    fi
+    dire "projet $n — porte générale WSB : ${out:-sans réponse}"
+  done
+}
+
 # Ce que le dépôt apporte à un projet (projets/<nom>/), posé dans <dossier _wsb> : l'API
 # (app/ public, app/prive/ derrière le mot de passe) et adapt.js, qui relie les écrans aux tables.
 projet_wsb_depot() { # <projet> <dossier _wsb>
@@ -1580,6 +1598,7 @@ case "$cmd" in
   traefik-info) cmd_traefik_info;;
   projet) cmd_projet "${1:-}" "${2:-}";;
   projets-depot) cmd_projets_depot;;
+  projets-logowanie) cmd_projets_logowanie;;
   supprimer) cmd_supprimer "${1:-}";;
   importer-sql) cmd_importer_sql "${1:-}" "${2:-}";;
   https-ip) cmd_https_ip "${1:-}";;
