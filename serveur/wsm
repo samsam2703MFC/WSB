@@ -1589,6 +1589,16 @@ cmd_alias() {
   cmd_apache "$b"
 }
 
+# wsm konta-kopiuj <site-source> <site-cible> : les comptes SMS d'un sklep recopiés dans un autre
+# (fusion, sans doublon). La console du site cible passe alors au code SMS.
+cmd_konta_kopiuj() {
+  racine_seulement
+  local z="${1:-}" c="${2:-}"
+  [[ "$z" =~ ^[a-z0-9][a-z0-9-]{1,39}$ ]] && [[ "$c" =~ ^[a-z0-9][a-z0-9-]{1,39}$ ]] || mourir "usage : wsm konta-kopiuj <site-source> <site-cible>   (ex. olaflora szoko)"
+  titre "comptes de connexion : $z → $c"
+  php_siege konta-kopiuj "$z" "$c" | sed 's/^/  /'
+}
+
 cmd_siege_cle() {
   racine_seulement
   local k="${1:-}"
@@ -1631,6 +1641,7 @@ case "$cmd" in
   https-ip-renouveler) cmd_https_ip_renouveler "${1:-}";;
   siege) cmd_siege "$@";;
   siege-cle) cmd_siege_cle "${1:-}";;
+  konta-kopiuj) cmd_konta_kopiuj "${1:-}" "${2:-}";;
   alias) cmd_alias "${1:-}" "${2-}";;
   aide|-h|--help) aide;;
   *) aide; exit 2;;

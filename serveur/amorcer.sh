@@ -210,6 +210,11 @@ case "$ACTION" in
     [[ "$BOUTIQUE" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] || { echo "boutique invalide" >&2; exit 2; }
     "$W" katalog "$BOUTIQUE"
     ;;
+  konta-kopiuj)
+    # boutique = le site source (ex. olaflora), domaine = le site cible (ex. szoko)
+    [[ "$BOUTIQUE" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] && [[ "$DOMAINE" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] || { echo "usage : boutique = site source, domaine = site cible" >&2; exit 2; }
+    "$W" konta-kopiuj "$BOUTIQUE" "$DOMAINE"
+    ;;
   traefik-info) "$W" traefik-info ;;
   projet)    [[ "$BOUTIQUE" =~ ^[a-z][a-z0-9-]{1,30}$ ]] || { echo "nom de projet invalide" >&2; exit 2; }; "$W" projet "$BOUTIQUE" "$DOMAINE" ;;
   supprimer) [[ "$BOUTIQUE" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] || { echo "boutique invalide" >&2; exit 2; }; "$W" supprimer "$BOUTIQUE" ;;
