@@ -456,6 +456,9 @@ function wsm_ensure_nouvelles_tables(PDO $pdo): void {
     // Les slajdy de la page d'accueil, et leur premier slajd posé une fois.
     $slajdy = __DIR__ . '/slajdy.php';
     if (is_file($slajdy)) { require_once $slajdy; wsm_slajdy_ensure($pdo); }
+    // Kalkulacja marży : recettes, matières premières, frais types.
+    $kalk = __DIR__ . '/kalkulacja.php';
+    if (is_file($kalk)) { require_once $kalk; try { wsm_kalk_ensure($pdo); } catch (Throwable $e) { error_log('[wsm] kalkulacja: ' . $e->getMessage()); } }
 }
 
 function wsm_ensure_auth_columns(PDO $pdo): void {

@@ -412,6 +412,9 @@ function console_sections(?array $me = null): array {
         // mauvais une fois sur deux.
         'Oferta' => [
             'produkty.php' => 'Produkty',
+            // La marge de chaque produit, depuis sa recette (matières
+            // premières, frais) : à côté des produits qu'elle chiffre.
+            'kalkulacja.php' => 'Kalkulacja marży',
             'rabaty.php'   => 'Rabaty',
             'allegro.php'  => 'Allegro',
         ],
