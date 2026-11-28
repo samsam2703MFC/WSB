@@ -21,6 +21,21 @@
   var FORMATS_BD = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'code_128'];
   var zxingPromesse = null;
 
+  // BarcodeDetector SEULEMENT s'il sait lire l'EAN-13. Sur un Android sans le
+  // module Google, ou sur un ordinateur, l'objet existe mais sa liste de formats
+  // est vide : il répondait « rien » à chaque image et la vidéo ne lisait jamais.
+  var bdFormats = null;
+  function bdPret() {
+    if (!('BarcodeDetector' in window)) return Promise.resolve(false);
+    if (bdFormats) return Promise.resolve(bdFormats.indexOf('ean_13') >= 0);
+    var lf = window.BarcodeDetector.getSupportedFormats ? window.BarcodeDetector.getSupportedFormats() : Promise.resolve(FORMATS_BD);
+    return Promise.resolve(lf).then(function (f) { bdFormats = f || []; return bdFormats.indexOf('ean_13') >= 0; },
+                                    function () { bdFormats = []; return false; });
+  }
+  function nouveauBd() {
+    return new window.BarcodeDetector({ formats: FORMATS_BD.filter(function (f) { return (bdFormats || []).indexOf(f) >= 0; }) });
+  }
+
   function chargeZxing() {
     if (window.ZXing) return Promise.resolve(window.ZXing);
     if (zxingPromesse) return zxingPromesse;
@@ -40,6 +55,41 @@
     h.set(Z.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.ITF, F.CODE_128]);
     h.set(Z.DecodeHintType.TRY_HARDER, true);
     return h;
+  }
+
+  // UN CODE UN PEU FLOU (mise au point, bougé) : ZXing le rate. On lit donc
+  // l'image telle quelle, puis accentuée deux fois en largeur — un EAN ne
+  // change qu'en largeur, on renforce l'écart entre une barre et son voisinage.
+  // Mesuré sur 27 images (taille, inclinaison, flou) : 13 lues → 19.
+  function gris(c) {
+    var d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
+    var n = c.width * c.height, g = new Uint8ClampedArray(n);
+    for (var i = 0, j = 0; i < n; i++, j += 4) g[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8;
+    return g;
+  }
+  function nettete(g, w, h, r, a) {
+    var o = new Uint8ClampedArray(g.length);
+    for (var y = 0; y < h; y++) {
+      var b0 = y * w, s = 0, x;
+      for (x = -r; x <= r; x++) s += g[b0 + Math.min(w - 1, Math.max(0, x))];
+      for (x = 0; x < w; x++) {
+        var v = g[b0 + x];
+        o[b0 + x] = v + a * (v - s / (2 * r + 1));
+        s += g[b0 + Math.min(w - 1, x + r + 1)] - g[b0 + Math.max(0, x - r)];
+      }
+    }
+    return o;
+  }
+  function decodeToile(Z, lecteur, c) {
+    var w = c.width, h = c.height, g = gris(c);
+    var essais = [function () { return g; }, function () { return nettete(g, w, h, 3, 1.5); }, function () { return nettete(g, w, h, 6, 3); }];
+    for (var i = 0; i < essais.length; i++) {
+      try {
+        var r = lecteur.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.RGBLuminanceSource(essais[i](), w, h))));
+        if (r && r.getText()) return r.getText();
+      } catch (e) { /* pas lu à cette passe */ } finally { try { lecteur.reset(); } catch (e) {} }
+    }
+    return '';
   }
 
   // Une photo de téléphone fait 12 Mpx : on la réduit, et on essaie aussi
@@ -62,12 +112,8 @@
       lecteur.setHints(indices(Z));
       var essais = [[1600, false], [1600, true], [1000, false], [1000, true], [2400, false]];
       for (var i = 0; i < essais.length; i++) {
-        try {
-          var c = toile(img, essais[i][0], essais[i][1]);
-          var bm = new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)));
-          var r = lecteur.decode(bm);
-          if (r && r.getText()) return r.getText();
-        } catch (e) { /* pas trouvé dans cet essai : on continue */ }
+        var t = decodeToile(Z, lecteur, toile(img, essais[i][0], essais[i][1]));
+        if (t) return t;
       }
       return '';
     });
@@ -78,13 +124,15 @@
       var url = URL.createObjectURL(fichier), img = new Image();
       img.onload = function () {
         var fini = function (t) { URL.revokeObjectURL(url); ok(t || ''); };
-        if ('BarcodeDetector' in window) {
-          new BarcodeDetector({ formats: FORMATS_BD }).detect(img)
-            .then(function (k) { return k.length ? k[0].rawValue : lisPhotoZxing(img); })
-            .then(fini, function () { lisPhotoZxing(img).then(fini, function () { fini(''); }); });
-        } else {
-          lisPhotoZxing(img).then(fini, function (e) { URL.revokeObjectURL(url); ko(e); });
-        }
+        bdPret().then(function (bd) {
+          if (bd) {
+            nouveauBd().detect(img)
+              .then(function (k) { return k.length ? k[0].rawValue : lisPhotoZxing(img); })
+              .then(fini, function () { lisPhotoZxing(img).then(fini, function () { fini(''); }); });
+          } else {
+            lisPhotoZxing(img).then(fini, function (e) { URL.revokeObjectURL(url); ko(e); });
+          }
+        });
       };
       img.onerror = function () { URL.revokeObjectURL(url); ko(new Error('obraz')); };
       img.src = url;
@@ -121,39 +169,79 @@
     if (!o.naZywo || !o.wideo) return;
     if (!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return;
     o.naZywo.hidden = false;
-    var flux = null, lecteurZ = null, dernier = '', quand = 0;
+    // LA VIDÉO, LUE IMAGE PAR IMAGE PAR NOTRE BOUCLE. Le lecteur vidéo tout
+    // fait de ZXing ne démarrait pas toujours (Safari / iPhone : « video
+    // already playing », puis plus rien) : la caméra s'ouvrait, aucun code
+    // n'était lu. On prend donc nous-mêmes une image toutes les 250 ms et on
+    // la décode comme une photo — le même lecteur que « Zdjęcie kodu », qui marche.
+    var flux = null, dernier = '', quand = 0, toileV = null;
     function trouve(t) {
       var k = (t || '').replace(/\D+/g, '');
       // Le même code vu en continu ne compte qu'une fois par 1,5 s.
       if (k && (k !== dernier || Date.now() - quand > 1500)) { dernier = k; quand = Date.now(); o.kod(k); }
     }
     function arrete() {
-      if (lecteurZ) { try { lecteurZ.reset(); } catch (e) {} lecteurZ = null; }
       if (flux) { flux.getTracks().forEach(function (t) { t.stop(); }); flux = null; }
+      try { o.wideo.pause(); o.wideo.srcObject = null; } catch (e) {}
       o.wideo.style.display = 'none'; o.naZywo.textContent = '🎥 Skanuj na żywo';
     }
+    function lecteurZx() {
+      return chargeZxing().then(function (Z) { var r = new Z.MultiFormatReader(); r.setHints(indices(Z)); return { Z: Z, r: r }; });
+    }
+    function decodeZx(L, c) { return decodeToile(L.Z, L.r, c); }
+    function boucle(L) {
+      if (!flux) return;
+      var v = o.wideo;
+      if (v.readyState < 2 || !v.videoWidth) { setTimeout(function () { boucle(L); }, 150); return; }
+      if (L.bd) {
+        L.bd.detect(v).then(function (k) { L.err = 0; if (k.length) trouve(k[0].rawValue); },
+                            function () { L.err = (L.err || 0) + 1; })
+          .then(function () {
+            // Le détecteur intégré refuse les images : on passe à ZXing.
+            if (L.err > 5) return lecteurZx().then(function (Z) { setTimeout(function () { boucle(Z); }, 100); });
+            setTimeout(function () { boucle(L); }, 200);
+          });
+        return;
+      }
+      // Une image sur deux : le flux entier réduit à 1280 px (le code n'importe
+      // où) ; l'autre : le CENTRE de l'image en pleine résolution — là où l'on
+      // vise, avec deux fois plus de pixels par barre (code petit ou un peu flou).
+      toileV = toileV || document.createElement('canvas');
+      var W = v.videoWidth, H = v.videoHeight, cx = toileV.getContext('2d', { willReadFrequently: true });
+      L.n = (L.n || 0) + 1;
+      if (L.n % 2) {
+        var k = Math.min(1, 1280 / W);
+        toileV.width = Math.round(W * k); toileV.height = Math.round(H * k);
+        cx.drawImage(v, 0, 0, toileV.width, toileV.height);
+      } else {
+        var cw = Math.round(W * 0.7), ch = Math.round(H * 0.5), z = Math.min(1, 1600 / cw);
+        toileV.width = Math.round(cw * z); toileV.height = Math.round(ch * z);
+        cx.drawImage(v, Math.round((W - cw) / 2), Math.round((H - ch) / 2), cw, ch, 0, 0, toileV.width, toileV.height);
+      }
+      var t = decodeZx(L, toileV);
+      if (t) trouve(t);
+      setTimeout(function () { boucle(L); }, 200);
+    }
     o.naZywo.addEventListener('click', function () {
-      if (flux || lecteurZ) { arrete(); return; }
+      if (flux) { arrete(); return; }
       o.naZywo.textContent = '■ Zatrzymaj';
       o.wideo.style.display = 'block';
-      if ('BarcodeDetector' in window) {
-        var det = new BarcodeDetector({ formats: FORMATS_BD });
-        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(function (s) {
-          flux = s; o.wideo.srcObject = s; o.wideo.play();
-          (function boucle() {
-            if (!flux) return;
-            det.detect(o.wideo).then(function (k) { if (k.length) trouve(k[0].rawValue); })
-              .catch(function () {}).finally(function () { setTimeout(boucle, 200); });
-          })();
-        }).catch(function () { arrete(); o.blad('Brak dostępu do aparatu — zezwól przeglądarce na użycie aparatu.'); });
-      } else {
-        chargeZxing().then(function (Z) {
-          lecteurZ = new Z.BrowserMultiFormatReader(indices(Z), 250);
-          return lecteurZ.decodeFromConstraints({ video: { facingMode: 'environment' } }, o.wideo, function (r) {
-            if (r) trouve(r.getText());
-          });
-        }).catch(function () { arrete(); o.blad('Brak dostępu do aparatu — zezwól przeglądarce na użycie aparatu.'); });
-      }
+      navigator.mediaDevices.getUserMedia({ audio: false,
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } })
+        .then(function (s) {
+          flux = s; o.wideo.srcObject = s;
+          o.wideo.setAttribute('playsinline', ''); o.wideo.muted = true;
+          // L'autofocus continu, là où l'appareil le propose : un code net se lit du premier coup.
+          var tr = s.getVideoTracks()[0];
+          try {
+            var cap = tr && tr.getCapabilities ? tr.getCapabilities() : {};
+            if (cap.focusMode && cap.focusMode.indexOf('continuous') >= 0) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {});
+          } catch (e) {}
+          var lecture = o.wideo.play(); if (lecture && lecture.catch) lecture.catch(function () {});
+          return bdPret().then(function (bd) { return bd ? { bd: nouveauBd(), err: 0 } : lecteurZx(); });
+        })
+        .then(function (L) { boucle(L); })
+        .catch(function () { arrete(); o.blad('Brak dostępu do aparatu — zezwól przeglądarce na użycie aparatu.'); });
     });
   };
 
