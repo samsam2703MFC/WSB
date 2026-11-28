@@ -7,9 +7,11 @@ lance des audits avec des sous-agents, et sert d'outil de passation pour le
 futur repreneur. Son caractère et ses algorithmes sont une table que le PDG
 affine (chaque changement est une version, réversible).
 
-Design : `docs/makiety-trooper/` (premières maquettes, puis captures de la
-vraie page dans `vraie-page/`) et le paquet de design fourni par le PDG (le
-robot `site/trooper-robot.js` et `site/motions.css` en viennent tels quels).
+Design : le design system de L'Atelier By pour l'interface (Ruby Red #8D1D2C,
+Beige #EAE4DC, Abricot ; Gotham pour le texte, Vank pour les titres — polices
+dans `site/fonts/`), et le robot des planches du paquet de design
+(`site/trooper-robot.js` et `site/motions.css`, tels quels). L'humeur de Troop
+colore le halo derrière lui. Captures : `docs/makiety-trooper/vraie-page/`.
 
 ## Installer (une fois)
 

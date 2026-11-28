@@ -45,7 +45,6 @@
     const t = ton(S.humeur);
     document.body.style.setProperty('--scene', t.bg);
     document.body.style.setProperty('--accent', t.accent);
-    $('meta[name=theme-color]').setAttribute('content', t.bg);
     dessiner();
   }
   // Clignement toutes les ≈ 3,4 s ; veille après 2 min, dodo après 15 min.
@@ -333,8 +332,8 @@
   });
   function pageQuestion(q) {
     page(`<div class="hd"><button class="retour" data-fermer>‹ Retour</button><button class="ferme" data-fermer aria-label="Fermer">✕</button></div>
-      <div style="display:flex;gap:12px;align-items:center"><div style="width:64px;flex:0 0 64px">${R().svg(humeurConnue(q.humeur), { size: 64 })}</div><div><small style="color:var(--muted)">${quand(q.cree)} · ${esc(q.modele || '')}</small><h1 style="font-size:21px">${esc(q.texte)}</h1></div></div>
-      <p style="font:700 17px/1.35 'Baloo 2'">${esc(q.parole || '')}</p>
+      <div style="display:flex;gap:12px;align-items:center"><div style="width:64px;flex:0 0 64px">${R().svg(humeurConnue(q.humeur), { size: 64 })}</div><div><small style="color:var(--color-text-muted)">${quand(q.cree)} · ${esc(q.modele || '')}</small><h1 style="font-size:21px">${esc(q.texte)}</h1></div></div>
+      <p style="font:500 16px/1.5 var(--font-ui)">${esc(q.parole || '')}</p>
       <div class="btns"><button class="btn" data-redire="${q.id}">▶ Réécouter</button></div>
       ${(q.actions || []).filter(a => a.statut === 'attente').map(carteAction).join('')}
       ${q.detail ? md(q.detail) : ''}
@@ -365,7 +364,7 @@
         const rec = await api('memoire.php').then(x => x.items.slice(0, 5)).catch(() => []);
         if (rec.length) h += '<h2 class="sec">Enregistré récemment</h2><div class="carte lst">' + rec.map(x => `<div class="ligne"><span class="t"><b>${esc(CATS.find(c => c[0] === x.genre)?.[1] || x.genre)} · ${esc(x.titre)}</b><small>${x.source === 'voix' ? 'Dicté' : x.source === 'audit' ? 'Audit' : 'Ajouté'} ${quand(x.cree)}</small></span></div>`).join('') + '</div>';
       }
-      h += `<div style="margin-top:18px"><button class="btn fonce grand" id="dossier-gen">Générer le dossier de passation</button><p style="text-align:center;font-size:12.5px;color:var(--muted);margin:8px 0 0">Pour le futur repreneur · PDF + accès Troop · <button class="retour" id="dossier-voir" style="font-size:12.5px;text-decoration:underline">voir le dossier</button></p></div>`;
+      h += `<div style="margin-top:18px"><button class="btn fonce grand" id="dossier-gen">Générer le dossier de passation</button><p style="text-align:center;font-size:12.5px;color:var(--color-text-muted);margin:8px 0 0">Pour le futur repreneur · PDF + accès Troop · <button class="retour" id="dossier-voir" style="font-size:12.5px;text-decoration:underline">voir le dossier</button></p></div>`;
     }
     $('#memoire').innerHTML = h;
     const r = $('#mem-retour'); if (r) r.onclick = () => { S.memGenre = ''; chargerMemoire(); };
@@ -401,7 +400,7 @@
       ${modeles.map((m, i) => `<div class="reg"><div class="t"><b>${esc(nom(m))}</b><small>${esc(m)}</small></div>${m === e.modele ? '<span class="ok-vert">● Actif</span>' : i < 2 ? `<small>${auto ? 'Relais' : `<button class="btn" data-modele="${esc(m)}">Choisir</button>`}</small>` : auto ? '' : `<button class="btn" data-modele="${esc(m)}">Choisir</button>`}</div>`).join('')}
       <div class="reg"><div class="t"><small><button class="retour" id="r-modeles" style="font-size:12.5px;text-decoration:underline">Relire la liste des modèles</button></small></div></div>
       <h2 class="sec">Effort</h2>
-      <div class="reg col"><div class="seg" role="group" aria-label="Effort"><button aria-pressed="false" data-effort>Normal</button><button aria-pressed="false" data-effort>Élevé</button><button aria-pressed="true">Extra · toujours</button></div><small style="display:block;margin-top:6px;color:var(--muted)">Verrouillé : Troop réfléchit toujours au maximum (${esc(e.effort)}).</small></div>
+      <div class="reg col"><div class="seg" role="group" aria-label="Effort"><button aria-pressed="false" data-effort>Normal</button><button aria-pressed="false" data-effort>Élevé</button><button aria-pressed="true">Extra · toujours</button></div><small style="display:block;margin-top:6px;color:var(--color-text-muted)">Verrouillé : Troop réfléchit toujours au maximum (${esc(e.effort)}).</small></div>
       <h2 class="sec">Voix</h2>
       <div class="reg"><div class="t"><b>Robot de dessin animé</b><small>Voix d'homme, accent ${esc((e.parametres || {}).accent || 'street')}, bips de robot</small></div><button class="btn" id="r-ecouter">▶ Écouter</button></div>
       <div class="reg col"><b>Voix du téléphone</b><div class="champ"><select id="r-voix" aria-label="Voix"><option value="">Automatique (voix d'homme française)</option>${voix.map(v => `<option ${v.name === r['voix.nom'] ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></div></div>
@@ -445,14 +444,14 @@
     const p = Object.fromEntries(j.regles.filter(r => r.type === 'parametre').map(r => [r.cle, r.texte]));
     const regles = j.regles.filter(r => r.type !== 'parametre');
     page(`<div class="hd"><button class="retour" id="c-retour">‹ Réglages</button><button class="ferme" data-fermer aria-label="Fermer">✕</button></div>
-      <div style="display:flex;gap:12px;align-items:center"><div style="width:60px;flex:0 0 60px">${R().svg('sur-de-lui', { size: 60 })}</div><div><h1>Caractère</h1><small style="color:var(--muted)">Chaque réglage crée une version · v1.${j.version}</small></div></div>
+      <div style="display:flex;gap:12px;align-items:center"><div style="width:60px;flex:0 0 60px">${R().svg('sur-de-lui', { size: 60 })}</div><div><h1>Caractère</h1><small style="color:var(--color-text-muted)">Chaque réglage crée une version · v1.${j.version}</small></div></div>
       <div class="carte" style="margin-top:14px">${CURSEURS.map(([k, n]) => `<div class="reg col" style="padding:8px 0"><b>${n} <span style="float:right" id="v-${k}">${esc(p[k] ?? 50)}</span></b><input class="curseur" type="range" min="0" max="100" step="5" value="${esc(p[k] ?? 50)}" data-param="${k}" aria-label="${n}"></div>`).join('')}
         <div class="reg col" style="padding:8px 0;border:0"><b>Accent</b><div class="seg"><button aria-pressed="${p.accent !== 'standard'}" data-accent="street">Street</button><button aria-pressed="${p.accent === 'standard'}" data-accent="standard">Standard</button></div></div></div>
       <h2 class="sec">Règles (caractère et algorithmes)</h2>
       <div class="carte lst">${regles.map(r => `<details class="ligne" style="display:block"><summary><b style="display:inline">${esc(r.libelle)}</b> <small style="display:inline">${r.type === 'caractere' ? 'caractère' : 'algorithme'} · v${r.version}${+r.actif ? '' : ' · retirée'}</small></summary><textarea class="zone" data-texte="${r.id}">${esc(r.texte)}</textarea><div class="btns"><button class="btn fonce" data-sauver="${r.id}">Enregistrer (nouvelle version)</button><button class="btn" data-actif="${r.id}">${+r.actif ? 'Retirer' : 'Remettre'}</button></div></details>`).join('')}</div>
       <details class="carte" style="margin-top:12px"><summary><b>+ Ajouter une règle</b></summary><div class="seg"><button aria-pressed="true" data-ntype="caractere">Caractère</button><button aria-pressed="false" data-ntype="algorithme">Algorithme</button></div><input class="recherche" id="n-lib" placeholder="Nom court (ex. Réunions)" style="margin-top:8px;box-shadow:none"><textarea class="zone" id="n-txt" placeholder="La règle, comme tu la dirais à Troop"></textarea><div class="btns"><button class="btn fonce" id="n-ok">Ajouter</button></div></details>
       <h2 class="sec">Table d'affinage</h2>
-      <div class="carte" style="padding:6px 10px"><table class="tbl"><tr><th>Ver.</th><th>Date</th><th>Changement</th><th></th></tr>${j.historique.map(h => `<tr><td class="v">1.${h.version_globale}</td><td>${quand(h.quand)}</td><td><b>${esc(h.libelle)}</b> ${h.type === 'parametre' ? '→ ' + esc(h.texte) : ''}<br><small style="color:var(--muted)">${esc(h.raison || (h.auteur === 'troop' ? 'changé par Troop' : ''))}</small></td><td>${h.version > 1 || h.type === 'parametre' ? `<button class="btn" style="padding:3px 9px;font-size:12px" data-revenir="${h.id}" title="Revenir à cette version">↺</button>` : ''}</td></tr>`).join('')}</table></div>`);
+      <div class="carte" style="padding:6px 10px"><table class="tbl"><tr><th>Ver.</th><th>Date</th><th>Changement</th><th></th></tr>${j.historique.map(h => `<tr><td class="v">1.${h.version_globale}</td><td>${quand(h.quand)}</td><td><b>${esc(h.libelle)}</b> ${h.type === 'parametre' ? '→ ' + esc(h.texte) : ''}<br><small style="color:var(--color-text-muted)">${esc(h.raison || (h.auteur === 'troop' ? 'changé par Troop' : ''))}</small></td><td>${h.version > 1 || h.type === 'parametre' ? `<button class="btn" style="padding:3px 9px;font-size:12px" data-revenir="${h.id}" title="Revenir à cette version">↺</button>` : ''}</td></tr>`).join('')}</table></div>`);
     $('#c-retour').onclick = () => { reglages(); ouvrir('feuille-reglages'); $('#feuille-page').classList.remove('on'); };
     const ecrire = async (o, msg) => { try { await api('caractere.php', Object.assign({ op: 'ecrire' }, o)); humeur('daccord'); toast(msg || 'Nouvelle version'); pageCaractere(); chargerEtat(); } catch (x) { toast(x.message); } };
     $$('[data-param]').forEach(i => { i.oninput = () => { $('#v-' + i.dataset.param).textContent = i.value; }; i.onchange = () => ecrire({ type: 'parametre', cle: i.dataset.param, texte: i.value, raison: 'curseur ' + i.dataset.param }); });
@@ -505,7 +504,7 @@
     let j; try { j = await api('dossier.php'); } catch (x) { return toast(x.message); }
     const lst = (t, l) => l.length ? `<h2>${t}</h2>` + l.map(x => `<h3>${esc(x.titre)}</h3>${md(x.contenu)}`).join('') : '';
     page(`<div class="hd"><button class="retour" data-fermer>‹ Retour</button><span><button class="btn fonce" id="imprimer">PDF</button> <button class="ferme" data-fermer aria-label="Fermer">✕</button></span></div>
-      <h1>Dossier de passation — L'Atelier by</h1><p style="color:var(--muted);font-size:13px">Établi par Troop le ${esc(j.genere)}. Caractère v1.${j.caractere.version}.${j.derniere_redaction ? ' Dernière rédaction : ' + esc(j.derniere_redaction.statut) + ', ' + esc(j.derniere_redaction.maj) + '.' : ' Pas encore rédigé : bouton « Générer » dans Mémoire.'}</p>
+      <h1>Dossier de passation — L'Atelier by</h1><p style="color:var(--color-text-muted);font-size:13px">Établi par Troop le ${esc(j.genere)}. Caractère v1.${j.caractere.version}.${j.derniere_redaction ? ' Dernière rédaction : ' + esc(j.derniere_redaction.statut) + ', ' + esc(j.derniere_redaction.maj) + '.' : ' Pas encore rédigé : bouton « Générer » dans Mémoire.'}</p>
       ${j.chapitres.map(c => `<section><h2>${esc(c.titre)}</h2>${md(c.contenu)}</section>`).join('')}
       <div class="md">${lst('Décisions', j.memoire.decision)}${lst('Savoir-faire et procédures', j.memoire.savoir_faire)}${lst('Faits', j.memoire.fait)}${lst('Personnes', j.memoire.personne)}${lst('Risques', j.memoire.risque)}${lst('Idées en cours', j.memoire.idee)}
       ${j.depots.length ? '<h2>Les dépôts</h2><table>' + j.depots.map(d => `<tr><td><b>${esc(d.nom_complet)}</b><br><small>${esc(d.langage || '')}</small></td><td>${esc(d.resume || d.description || '')}</td></tr>`).join('') + '</table>' : ''}
