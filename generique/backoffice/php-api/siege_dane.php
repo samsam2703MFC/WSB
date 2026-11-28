@@ -76,16 +76,25 @@ function wsb_sklepy_serwera(): array {
 }
 
 /**
- * L'adresse d'une boutique, vue d'où l'on est : ouvert par l'IP du serveur, le
- * superadmin envoie sur http://<IP>/<boutique>/… (pas de nom à résoudre ni de
- * certificat — client : « sans sslip.io ») ; sinon sur https://<son domaine>.
+ * L'adresse d'une boutique : https://<IP>/<boutique>/… pour une boutique sans
+ * vrai nom de domaine (client : « sans sslip.io », « le serveur / le nom du
+ * shop / la page ») ou quand on ouvre le siège par l'IP ; sinon https://<son domaine>.
  */
 function wsb_adres_sklepu(array $s, string $sciezka): string {
     $host = (string) preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? ''));
-    if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
-        return 'http://' . $host . '/' . rawurlencode((string) ($s['chemin'] ?? $s['slug'])) . $sciezka;
+    $dom = (string) ($s['domena'] ?? '');
+    // UNE ADRESSE PROVISOIRE (<boutique>.<ip>.sslip.io) NE SE MONTRE PLUS (client,
+    // 28.11.2026 : « le serveur / le nom du shop / la page ») : https://<IP>/<dossier>/…
+    // — d'où qu'on ouvre le siège. Un vrai nom de domaine reste le sien.
+    $provisoire = $dom === '' || preg_match('/\.(sslip|nip)\.io$/i', $dom);
+    if ($provisoire || filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+        $ip = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? $host : wsb_ip_serwera($host);
+        if ($ip !== '') {
+            // En https dès que le siège l'est : le certificat de l'IP couvre les consoles.
+            return ((function_exists('wsb_https') && wsb_https()) ? 'https' : 'http') . '://' . $ip . '/' . rawurlencode((string) ($s['chemin'] ?? $s['slug'])) . $sciezka;
+        }
     }
-    return ($s['domena'] ?? '') !== '' ? 'https://' . $s['domena'] . $sciezka : '';
+    return $dom !== '' ? 'https://' . $dom . $sciezka : '';
 }
 
 /** La base d'une boutique, par SA configuration. */

@@ -614,6 +614,8 @@ cmd_chemin() {
 cmd_ip() {
   racine_seulement
   dk_on || mourir "réservé au mode Docker"
+  # Le site de chaque boutique, réécrit depuis le modèle (adresse provisoire → IP).
+  local bb; for bb in "$BOUT"/*/; do [ -f "$bb/boutique.conf" ] && apache_conf_ecrire "$(basename "$bb")"; done
   ip_sites_ecrire
   local avant; avant=$(sha256sum "$DK/compose.yml" 2>/dev/null | cut -c1-16)
   compose_ecrire
@@ -626,9 +628,56 @@ cmd_ip() {
   local n; for n in $(projets_ip); do projet_domaines_etat "$n"; done
 }
 
-cmd_apache() {
-  racine_seulement
-  local b="$1"; existe "$b"
+# L'ADRESSE PROVISOIRE (<boutique>.<ip>.sslip.io) N'EST PLUS UNE ADRESSE QU'ON
+# MONTRE (client, 28.11.2026 : « arrêter avec les noms sslip.io — le serveur / le
+# nom du shop / la page »). Un navigateur (GET, HEAD) qui l'ouvre est renvoyé vers
+#   https://<IP>/<dossier de la boutique>/<page>      (le siège : https://<IP>/admin/<page>)
+#   https://<domaine du projet>/<dossier>/<page>      (une vitrine logée dans un projet
+#                                                      qui a son nom, ex. olaflora.pl/sklep/)
+# Restent servis ici, comme avant : les POST (webhooks de paiement, de transport),
+# les contrôles internes (127.0.0.1 : wsm sante) et le défi Let's Encrypt.
+# Écrit les règles Apache dans le fichier donné (vide : pas d'adresse provisoire).
+apache_redirection() { # <boutique> <fichier>
+  local b="$1" f="$2" dom ipn sch=http
+  : > "$f"
+  dom=$(meta "$b" DOMAINE)
+  ipn=$(sed -nE 's/^(.+\.)?([0-9]{1,3})-([0-9]{1,3})-([0-9]{1,3})-([0-9]{1,3})\.(sslip|nip)\.io$/\2.\3.\4.\5/p' <<<"$dom")
+  [ -n "$ipn" ] || return 0
+  [ -f "$HTTPS_IP_OK" ] && sch=https
+  cond() {
+    echo "    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)\$"
+    echo "    RewriteCond %{REMOTE_ADDR} !^(127\\.0\\.0\\.1|::1)\$"
+    echo "    RewriteCond %{REQUEST_URI} !^/\\.well-known/"
+  }
+  {
+    echo "    # Adresse provisoire : renvoyée vers le serveur / la boutique / la page (wsm apache_redirection)."
+    echo "    RewriteEngine On"
+    if [ "$(type_de "$b")" = siege ]; then
+      cond; echo "    RewriteRule ^/(siege/?)?(.*)\$ $sch://$ipn/admin/\$2 [R=302,L,NE]"
+      return 0
+    fi
+    # Une vitrine logée dans un projet qui a son nom de domaine (DNS déjà ici).
+    local ws pj pd pdom="" d
+    ws=$(meta "$b" WEBSHOP)
+    if [ -n "$ws" ]; then
+      pj=$(webshop_json "$ws" projet_ip 2>/dev/null || true); pd=$(webshop_json "$ws" projet_dossier 2>/dev/null || true)
+      if [[ "$pj" =~ ^[a-z0-9][a-z0-9-]{1,39}$ && "$pd" =~ ^[a-z0-9][a-z0-9-]{1,39}$ ]]; then
+        for d in $(projet_domaines "$pj"); do dns_ici "$d" && { pdom="$d"; break; }; done
+      fi
+    fi
+    if [ -n "$pdom" ]; then
+      cond; echo "    RewriteRule ^/backoffice/(.*)\$ https://$pdom/$pd/backoffice/\$1 [R=302,L,NE]"
+      cond; echo "    RewriteRule ^/shop/(.*)\$ https://$pdom/$pd/\$1 [R=302,L,NE]"
+      cond; echo "    RewriteRule ^/(.*)\$ https://$pdom/$pd/ [R=302,L,NE]"
+    else
+      cond; echo "    RewriteRule ^/(.*)\$ $sch://$ipn/$(chemin_ip "$b")/\$1 [R=302,L,NE]"
+    fi
+  } > "$f"
+}
+
+# Le site Apache d'une boutique, depuis le modèle (sans recharger Apache).
+apache_conf_ecrire() { # <boutique>
+  local b="$1"
   local dom alias lignes="" a noms=""; dom=$(meta "$b" DOMAINE); alias=$(meta "$b" ALIAS)
   # Une adresse IP n'est pas un ServerAlias : elle a son propre site (ip_sites_ecrire).
   for a in ${alias//,/ }; do [[ "$a" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || noms+=" $a"; done
@@ -641,9 +690,21 @@ cmd_apache() {
   # Derrière Traefik, le site est en https : Apache doit le savoir pour ses
   # propres redirections (sinon « / » repasserait par http://).
   local sn=""; dk_on && sn="https://"
+  local redir; redir=$(mktemp)
+  apache_redirection "$b" "$redir"
   sed -e "s#ServerName __DOMAINE__#ServerName $sn$dom#" -e "s#__DOMAINE__#$dom#g" -e "s#__ALIAS__#$lignes#g" -e "s#__BOUTIQUE__#$BOUT/$b#g" -e "s#__INSTANCE__#$b#g" \
       -e "s#__ACCUEIL__#$accueil#g" -e "s#__RESTRICTION__#$restr#g" \
-      "$DEPOT/serveur/apache-boutique.conf" > "$cible"
+      -e "/__REDIRECTION__/{r $redir" -e "d}" \
+      "$DEPOT/serveur/apache-boutique.conf" > "$cible.nouveau"
+  rm -f "$redir"
+  mv -f "$cible.nouveau" "$cible"
+}
+
+cmd_apache() {
+  racine_seulement
+  local b="$1"; existe "$b"
+  local dom alias; dom=$(meta "$b" DOMAINE); alias=$(meta "$b" ALIAS)
+  apache_conf_ecrire "$b"
   dk_on && ip_sites_ecrire
   if dk_on; then
     compose_ecrire                      # les noms de domaine passent dans les étiquettes Traefik
