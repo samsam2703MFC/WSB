@@ -335,24 +335,28 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
 
         // ---- Le vendeur sur les factures (Integracje → Faktura) ----------------
         // Sans réglage, la configuration retombe sur la société de Szoko : une
-        // boutique neuve facturerait sous un autre NIP. Posé seulement là où la
-        // console n'a rien enregistré.
+        // boutique neuve facturerait sous un autre NIP. Le fichier fait foi tant
+        // que personne n'a modifié la valeur dans la console (updated_by =
+        // 'katalog') — corriger un NIP dans le fichier doit corriger les factures
+        // (Ola flora, 28/11/2026 : premier NIP celui d'une homonyme).
         foreach ((array) ($k['faktura'] ?? []) as $cle => $v) {
             $cle = 'invoice.' . $cle;
-            $act = $pdo->prepare("SELECT val FROM wsm_settings WHERE cle = ?");
+            $act = $pdo->prepare("SELECT val, updated_by FROM wsm_settings WHERE cle = ?");
             $act->execute([$cle]);
-            if (trim((string) $act->fetchColumn()) !== '') continue;
+            $r = $act->fetch() ?: ['val' => '', 'updated_by' => ''];
+            if (trim((string) $r['val']) !== '' && (string) $r['updated_by'] !== 'katalog') continue;
             $pdo->prepare("DELETE FROM wsm_settings WHERE cle = ?")->execute([$cle]);
             $pdo->prepare("INSERT INTO wsm_settings (cle, val, secret, updated_at, updated_by) VALUES (?, ?, 0, ?, 'katalog')")
                 ->execute([$cle, trim((string) $v), date('Y-m-d H:i:s')]);
         }
 
         // ---- Le site de la marque, où ramène le logo (Integracje → Sklep) ------
-        // Posé seulement si la console n'en a pas déjà un.
+        // Suit le fichier tant que la console n'y a pas touché.
         if (($k['strona_glowna'] ?? '') !== '') {
-            $act = $pdo->prepare("SELECT val FROM wsm_settings WHERE cle = 'strona_glowna'");
+            $act = $pdo->prepare("SELECT val, updated_by FROM wsm_settings WHERE cle = 'strona_glowna'");
             $act->execute();
-            if (trim((string) $act->fetchColumn()) === '') {
+            $r = $act->fetch() ?: ['val' => '', 'updated_by' => ''];
+            if (trim((string) $r['val']) === '' || (string) $r['updated_by'] === 'katalog') {
                 $pdo->prepare("DELETE FROM wsm_settings WHERE cle = 'strona_glowna'")->execute();
                 $pdo->prepare("INSERT INTO wsm_settings (cle, val, secret, updated_at, updated_by) VALUES ('strona_glowna', ?, 0, ?, 'katalog')")
                     ->execute([(string) $k['strona_glowna'], date('Y-m-d H:i:s')]);

@@ -75,10 +75,10 @@
  "dostawa_tylko": true,
  "strona_glowna": "https://olaflora.pl/",
  "faktura": {
-  "seller_name": "ALEKSANDRA SZUMOWSKA",
-  "seller_nip": "5961729785",
-  "seller_address": "ul. Francuska 13 lok. 2, 65-941 Zielona Góra, Polska",
-  "place": "Zielona Góra"
+  "seller_name": "OlaFlora Aleksandra Szumowska",
+  "seller_nip": "9252082516",
+  "seller_address": "Wrocław, Polska",
+  "place": "Wrocław"
  },
  "rabaty_wagowe": false,
  "ikony_obietnic": [
@@ -112,10 +112,10 @@
    "checkout.note": "Termin odbioru lub dostawy, rozmiar, wstążka, bilecik — napiszcie tutaj",
    "checkout.phone_hint": "Na ten numer potwierdzimy termin odbioru lub dostawy.",
    "head.wroc": "Wróć na olaflora.pl",
-   "seller.name": "Aleksandra Szumowska",
-   "seller.address": "ul. Francuska 13 lok. 2, 65-941 Zielona Góra, Polska",
-   "seller.ids": "NIP 596-172-97-85 · REGON 528393108",
-   "footer.phone": "+48 601 240 118",
+   "seller.name": "OlaFlora Aleksandra Szumowska",
+   "seller.address": "Wrocław, Polska",
+   "seller.ids": "NIP 925-208-25-16",
+   "footer.phone": "+48 530 668 683",
    "footer.email": "wesela@olaflora.pl"
   },
   "en": {
@@ -143,10 +143,10 @@
    "story.pro.text": "Receptions, regular arrangements, events — write to me and I will prepare a proposal.",
    "story.pro.cta": "Write to Ola flora",
    "head.wroc": "Back to olaflora.pl",
-   "seller.name": "Aleksandra Szumowska",
-   "seller.address": "ul. Francuska 13 lok. 2, 65-941 Zielona Góra, Poland",
-   "seller.ids": "NIP 596-172-97-85 · REGON 528393108",
-   "footer.phone": "+48 601 240 118",
+   "seller.name": "OlaFlora Aleksandra Szumowska",
+   "seller.address": "Wrocław, Poland",
+   "seller.ids": "NIP 925-208-25-16",
+   "footer.phone": "+48 530 668 683",
    "footer.email": "wesela@olaflora.pl"
   },
   "de": {
@@ -174,10 +174,10 @@
    "story.pro.text": "Empfang, regelmäßige Arrangements, Events — schreib mir, ich bereite einen Vorschlag vor.",
    "story.pro.cta": "Ola flora schreiben",
    "head.wroc": "Zurück zu olaflora.pl",
-   "seller.name": "Aleksandra Szumowska",
-   "seller.address": "ul. Francuska 13 lok. 2, 65-941 Zielona Góra, Polen",
-   "seller.ids": "NIP 596-172-97-85 · REGON 528393108",
-   "footer.phone": "+48 601 240 118",
+   "seller.name": "OlaFlora Aleksandra Szumowska",
+   "seller.address": "Wrocław, Polen",
+   "seller.ids": "NIP 925-208-25-16",
+   "footer.phone": "+48 530 668 683",
    "footer.email": "wesela@olaflora.pl"
   }
  },
