@@ -664,6 +664,26 @@ details.claim > *:not(summary) { margin-top: var(--space-3); }
    débordait de 9 px et toute la page glissait de côté. */
 @media (max-width: 560px) { .head-nazwa { display: none; } .head-logo img { height: 40px; } }
 
+/* LE LOGO RAMÈNE AU SITE DE LA MARQUE (layout.php, strona_glowna) : une flèche
+   « ← » devant, qui fait signe deux fois à l'arrivée puis recule au survol ;
+   l'adresse (« Wróć na olaflora.pl ») apparaît dessous, sans pousser la barre. */
+.head-logo--site { position: relative; gap: 8px; }
+.head-wroc { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+             color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--border-subtle);
+             transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease;
+             animation: head-wroc-signe 1.4s ease-in-out .8s 2; }
+.head-wroc svg { display: block; }
+.head-wroc-tip { position: absolute; left: 0; top: calc(100% + 6px); z-index: 5; white-space: nowrap;
+                 font-size: 12px; letter-spacing: .02em; line-height: 1; padding: 6px 9px; border-radius: 6px;
+                 background: var(--text-strong); color: var(--surface-card, #fff);
+                 opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity .18s, transform .18s; }
+.head-logo--site:hover .head-wroc, .head-logo--site:focus-visible .head-wroc {
+  transform: translateX(-3px); background: var(--text-strong); color: var(--surface-card, #fff); box-shadow: none; }
+.head-logo--site:hover .head-wroc-tip, .head-logo--site:focus-visible .head-wroc-tip { opacity: 1; transform: none; }
+@keyframes head-wroc-signe { 0%, 100% { transform: none; } 30% { transform: translateX(-4px); } 60% { transform: translateX(1px); } }
+@media (max-width: 560px) { .head-wroc { width: 22px; height: 22px; } .head-wroc svg { width: 14px; height: 14px; } }
+@media (prefers-reduced-motion: reduce) { .head-wroc { animation: none; transition: none; } .head-wroc-tip { transition: none; } }
+
 /* L'illustration du haut de page, quand aucune photo n'est déposée. Le voile
    à gauche garde le titre lisible, même sur un téléphone où l'image passe
    sous le texte. */

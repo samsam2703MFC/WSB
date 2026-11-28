@@ -127,6 +127,23 @@ foreach ($mauv['produkty'] as &$p) if ($p['id'] === 'of-wi-05') $p['zdjecia_wers
 unset($p);
 ok('une version qui n\'est pas un nombre est refusée', (bool) array_filter(wsm_katalog_check($mauv, $base), fn($e) => str_contains($e, 'zdjecia_wersja')));
 
+// ---- 3c. Le site de la marque (strona_glowna), où ramène le logo ------------------------
+echo "\n-- strona_glowna --\n";
+$val = fn() => (string) $pdo->query("SELECT val FROM wsm_settings WHERE cle = 'strona_glowna'")->fetchColumn();
+ok('le catalogue pose l\'adresse du site', $val() === 'https://olaflora.pl/', $val());
+require_once dirname(__DIR__) . '/settings.php';
+wsm_settings_apply($pdo);
+ok('… lue par la configuration de la boutique', (wsm_config()['shop']['strona_glowna'] ?? null) === 'https://olaflora.pl/',
+   wsm_config()['shop']['strona_glowna'] ?? null);
+$pdo->exec("UPDATE wsm_settings SET val = 'https://example.org/' WHERE cle = 'strona_glowna'");
+wsm_katalog_import($pdo, $k, $base);
+ok('une adresse changée dans la console n\'est pas écrasée', $val() === 'https://example.org/', $val());
+$pdo->exec("UPDATE wsm_settings SET val = 'https://olaflora.pl/' WHERE cle = 'strona_glowna'");
+foreach (['javascript:alert(1)', 'http://olaflora.pl/', 'olaflora.pl'] as $zle) {
+    $m = $k; $m['strona_glowna'] = $zle;
+    ok("« $zle » refusé", (bool) array_filter(wsm_katalog_check($m, $base), fn($e) => str_contains($e, 'strona_glowna')));
+}
+
 // ---- 4. Médiathèque -------------------------------------------------------------------
 echo "\n-- media --\n";
 $u = wsm_media_usages($pdo);

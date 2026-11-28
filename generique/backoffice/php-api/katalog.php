@@ -75,6 +75,9 @@ function wsm_katalog_check(array $k, string $base = ''): array {
     };
     foreach ((array) ($k['slajdy'] ?? []) as $i => $sl) $img((string) ($sl['zdjecie'] ?? ''), "slajd #$i");
     foreach (array_values((array) ($k['ikony_obietnic'] ?? [])) as $i => $rel) $img((string) $rel, 'ikona obietnicy ' . ($i + 1));
+    if (isset($k['strona_glowna']) && !preg_match('#^https://[a-z0-9.-]+\.[a-z]{2,}(/\S*)?$#i', (string) $k['strona_glowna'])) {
+        $e[] = 'strona_glowna: adres https://… strony marki';
+    }
     $noms = [];
     foreach ((array) ($k['kategorie'] ?? []) as $i => $c) {
         $n = trim((string) ($c['nazwa'] ?? ''));
@@ -310,6 +313,18 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
             $pdo->prepare("INSERT INTO wsm_settings (cle, val, secret, updated_at, updated_by) VALUES (?,?,0,?,'katalog')")
                 ->execute([$cle, $url, date('Y-m-d H:i:s')]);
             $bilan['zdjecia']++;
+        }
+
+        // ---- Le site de la marque, où ramène le logo (Integracje → Sklep) ------
+        // Posé seulement si la console n'en a pas déjà un.
+        if (($k['strona_glowna'] ?? '') !== '') {
+            $act = $pdo->prepare("SELECT val FROM wsm_settings WHERE cle = 'strona_glowna'");
+            $act->execute();
+            if (trim((string) $act->fetchColumn()) === '') {
+                $pdo->prepare("DELETE FROM wsm_settings WHERE cle = 'strona_glowna'")->execute();
+                $pdo->prepare("INSERT INTO wsm_settings (cle, val, secret, updated_at, updated_by) VALUES ('strona_glowna', ?, 0, ?, 'katalog')")
+                    ->execute([(string) $k['strona_glowna'], date('Y-m-d H:i:s')]);
+            }
         }
 
         // ---- Le haut de page ---------------------------------------------------

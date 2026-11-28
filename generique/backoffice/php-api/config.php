@@ -77,6 +77,8 @@ $cfg = [
         // Le nom à côté du logo, dans la barre du haut. Un logo déposé qui
         // porte déjà le nom l'afficherait deux fois : « 0 » le retire.
         'logo_nazwa'       => (getenv('WSM_SHOP_LOGO_NAZWA') ?: '1') !== '0',
+        // Le site de la marque, où le logo ramène (vide = l'accueil de la boutique).
+        'strona_glowna'    => getenv('WSM_SHOP_STRONA_GLOWNA') ?: '',
         // L'adresse où le client renvoie un colis (retour, réclamation),
         // exigée par tpay : dans le règlement, en pied de page, sur la page
         // « Zwroty ». Vide ici : tant que rue, code et ville ne sont pas

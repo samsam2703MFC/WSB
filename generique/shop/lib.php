@@ -441,6 +441,26 @@ function slajd_href(string $link): string {
 }
 
 /** Le nom à côté du logo ? Oui, sauf si Integracje → Sklep dit « 0 ». */
+/**
+ * LE SITE DE LA MARQUE, où ramène le logo (Ola flora, 28/11/2026 : « quand on
+ * clique sur le logo, on revient sur olaflora.pl »). Réglé dans Integracje →
+ * Sklep (strona_glowna) ou posé par le catalogue. Le lien porte la langue
+ * choisie dans la boutique (?lang=en) : le site la lit et la garde, on revient
+ * donc dans la même langue. Vide ou invalide = null, et le logo mène à
+ * l'accueil de la boutique, comme avant.
+ *
+ * @return array{href:string, host:string}|null
+ */
+function strona_glowna(string $lang): ?array {
+    $u = trim((string) (wsm_config()['shop']['strona_glowna'] ?? ''));
+    if (!preg_match('#^https?://[^\s/?\#]+#i', $u)) return null;
+    $host = (string) parse_url($u, PHP_URL_HOST);
+    if ($host === '') return null;
+    $u = (string) preg_replace('/#.*$/', '', $u);
+    return ['href' => $u . (str_contains($u, '?') ? '&' : '?') . 'lang=' . rawurlencode($lang),
+            'host' => (string) preg_replace('/^www\./i', '', $host)];
+}
+
 function logo_nazwa_on(): bool {
     $v = wsm_config()['shop']['logo_nazwa'] ?? true;
     return !($v === false || $v === 0 || $v === '0');

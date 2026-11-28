@@ -240,6 +240,11 @@ function wsm_settings_fields(): array {
                              'Górna belka, stopka i ikona karty. PNG lub WebP z przezroczystym tłem, szerokość ok. 300–600 px. Puste = logo z repozytorium.'],
         'logo_nazwa'     => ['sklep', 'Nazwa sklepu obok logo', ['shop', 'logo_nazwa'], 'WSM_SHOP_LOGO_NAZWA', 'select:1|0',
                              '1 = obok logo stoi nazwa sklepu (Treści → brand). 0 = samo logo — gdy wgrane logo zawiera już nazwę.'],
+        // LE SITE DE LA MARQUE (Ola flora, 28/11/2026 : « en cliquant sur le logo, on
+        // revient sur olaflora.pl »). Rempli : le logo y mène, dans la langue choisie,
+        // avec un signe « ← » à côté. Vide : le logo ramène à l'accueil de la boutique.
+        'strona_glowna'  => ['sklep', 'Logo prowadzi na stronę marki', ['shop', 'strona_glowna'], 'WSM_SHOP_STRONA_GLOWNA', 'text',
+                             'Adres strony firmy, np. https://olaflora.pl/ — kliknięcie w logo sklepu wraca na nią (w języku wybranym w sklepie), obok logo pokazuje się znak „←”. Puste = logo prowadzi na stronę główną sklepu.'],
         // LES LOGOS DE LIVRAISON ET DE PAIEMENT (pied de page, fiche produit).
         // Rien de coché jamais enregistré = la réalité : modes actifs, Stripe.
         'metody_wysylki'   => ['sklep', 'Sposoby wysyłki — logotypy dla klienta', ['shop', 'metody_wysylki'], 'WSM_SHOP_METODY_WYSYLKI', wsm_metody_typ('wysylka'),

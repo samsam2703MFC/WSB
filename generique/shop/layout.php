@@ -103,12 +103,20 @@ function layout_header(array $S, string $lang, array $langs, int $cartCount): vo
       sekcje_html(wsm_pdo(), $lang, defined('WSM_SECTION_SITE') ? WSM_SECTION_SITE : -1); ?>
 <header class="site-head">
   <div class="wrap head-in">
-    <a class="head-logo" href="<?= e(u()) ?>" aria-label="<?= e($S['a11y.home'] ?? '') ?>">
+    <?php // Avec un site de marque (strona_glowna) : le logo y ramène, et le
+          // signe « ← » le dit — il bouge au survol, l'adresse s'affiche
+          // dessous. Sans : l'accueil de la boutique, comme avant.
+          $site = strona_glowna($lang);
+          $wroc = $site ? (string) ($S['head.wroc'] ?? '') : '';
+          if ($site && $wroc === '') $wroc = $site['host']; ?>
+    <a class="head-logo<?= $site ? ' head-logo--site' : '' ?>" href="<?= e($site ? $site['href'] : u()) ?>" aria-label="<?= e($site ? $wroc : ($S['a11y.home'] ?? '')) ?>">
+      <?php if ($site): ?><span class="head-wroc" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></span><?php endif; ?>
       <?php // Le logo, et le NOM à côté : sans lui, une image ne dit à
             // personne chez qui il achète. Un logo déposé qui porte déjà le
             // nom se règle à « 0 » dans Integracje → Sklep. ?>
       <img src="<?= e(logo_src()) ?>" alt="<?= e(logo_nazwa_on() ? '' : ($S['brand'] ?? 'Szoko Shop')) ?>" height="44">
       <?php if (logo_nazwa_on()): ?><span class="head-nazwa"><?= e($S['brand'] ?? 'Szoko Shop') ?></span><?php endif; ?>
+      <?php if ($site): ?><span class="head-wroc-tip" aria-hidden="true"><?= e($wroc) ?></span><?php endif; ?>
     </a>
     <nav class="head-nav" id="head-nav" aria-label="<?= e($S['a11y.nav'] ?? '') ?>">
       <?php // L'ORDRE ET LA PRÉSENCE DES LIENS VIENNENT D'UKŁAD STRONY : Sklep,

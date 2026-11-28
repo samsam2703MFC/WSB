@@ -84,6 +84,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 /* ---- En-tête : lin à plat, filet fin ; le logo porte déjà le nom ----------- */
 .site-head { background: var(--paper); backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 1px solid var(--hairline); box-shadow: none; }
 .head-logo img { height: 30px; width: auto; opacity: .86; }
+.head-wroc-tip { border-radius: 0; }
 .head-nazwa, .foot-brand span { display: none; }
 .foot-logo { height: 26px; width: auto; }
 
