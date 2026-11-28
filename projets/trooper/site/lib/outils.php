@@ -40,7 +40,7 @@ function tr_outils(string $role): array {
     $noter = tr_o('noter', "Range une chose dans la mémoire de l'entreprise (pour le PDG et le futur repreneur). Une entrée par idée, décision, fait, procédure, personne, risque ou savoir-faire. Jamais de secret.",
         ['genre' => ['type' => 'string', 'enum' => TR_GENRES_MEMOIRE], 'titre' => $s('titre court'), 'contenu' => $s('le détail, compréhensible par un inconnu : quoi, pourquoi, qui, quand'), 'tags' => $s('mots-clés séparés par des virgules')],
         ['genre', 'titre', 'contenu']);
-    if (tr_cockpit()) $lecture = array_merge($lecture, tr_outils_formation($role === 'troop'), [tr_outil_cockpit()]);
+    if (tr_cockpit()) $lecture = array_merge($lecture, tr_outils_formation($role === 'troop'), [tr_outil_cockpit(), tr_outil_marketing_module(), tr_outil_landing()]);
     if ($role === 'troop') {
         return array_merge($lecture, [
             $noter,
@@ -142,6 +142,40 @@ function tr_chemin_cockpit(string $chemin): string {
     return $chemin;
 }
 
+/** Le module Marketing (dépôt marketing, servi à /marketing/) et le site public Landing (dépôt landing, servi à
+ *  /landing/), en LECTURE (28/11/2026, Sam : « relie aussi landing et marketing à Troop »). Le module : son API,
+ *  avec le jeton de service que le cockpit présente déjà (X-Marketing-Service, fichier service-token lisible par
+ *  www-data), comme marketingAppel ; GET seulement. Landing : son API publique de contenu (lp_api.php?r=…). */
+const TR_LANDING_ROUTES = ['all', 'hero', 'seasonal', 'collabs', 'highlights', 'offers', 'franchise', 'shops', 'shop_photos', 'shop_info',
+    'season_photos', 'seasons', 'catalog', 'pickers', 'families', 'franchise_page', 'legal', 'footer', 'nav', 'i18n', 'params', 'app',
+    'services', 'sections', 'od', 'galette', 'od_zones', 'campaigns', 'seo'];
+
+function tr_outil_marketing_module(): array {
+    return tr_o('marketing_module_lire', "Lit le module Marketing (l'application des campagnes, catalogues imprimés, Social, signage) par son API, en lecture seule. Chemins après /api/v1/marketing, par exemple : /campaigns, /campaigns/calendar, /campaigns/<id>, /campaigns/<id>/monitor, /campaigns/<id>/leads, /campaign-offers, /campaign-types, /shops, /brands, /references, /offer-items, /funds/ledger, /funds/levers, /funds/recurrences, /roi, /roi/quarterly. Le registre complet : dépôt marketing, docs/API_REGISTRY.md.",
+        ['chemin' => ['type' => 'string', 'description' => 'chemin après /api/v1/marketing, ex. /campaigns/calendar'], 'parametres' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]], ['chemin']);
+}
+
+function tr_outil_landing(): array {
+    return tr_o('landing_lire', "Lit le site public de L'Atelier By (landing : accueil, saisons, offres, boutiques, catalogue public, page franchise, textes, SEO, campagnes affichées) par son API publique, en lecture seule.",
+        ['route' => ['type' => 'string', 'enum' => TR_LANDING_ROUTES], 'parametres' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]], ['route']);
+}
+
+/** Un GET hors cockpit (module Marketing, Landing), sans cookie du siège. */
+function tr_get(string $url, array $entetes = []): array {
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPGET => true, CURLOPT_TIMEOUT => 30, CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_HTTPHEADER => array_merge(['Accept: application/json', 'User-Agent: trooper'], $entetes)]);
+    $r = curl_exec($ch); $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); $err = curl_error($ch); curl_close($ch);
+    if ($r === false) throw new RuntimeException('injoignable : ' . $err);
+    return [$code, (string) $r];
+}
+
+function tr_jeton_marketing(): string {
+    $f = (string) (tr_reglage_cockpit('marketingServiceTokenFile') ?: (getenv('TROOPER_MARKETING_JETON_FICHIER') ?: '/var/www/private/marketing/service-token'));
+    $j = is_readable($f) ? trim((string) @file_get_contents($f)) : '';
+    return strlen($j) >= 32 ? $j : '';
+}
+
 /** Un appel à l'API du cockpit, en SIÈGE (cookie signé fabriqué ici, 5 minutes : Troop est déjà connecté au siège). */
 function tr_chemin_formation(string $chemin): string {
     $chemin = '/' . ltrim(trim($chemin), '/');
@@ -199,6 +233,8 @@ function tr_outil_statut(string $nom, $in): array {
         'synchroniser' => ['synchro', 'Je synchronise les dépôts'],
         'etat_missions' => ['concentre', 'Je regarde où en sont les missions'],
         'proposer_pull_request' => ['attend', 'Je prépare une pull request à valider'],
+        'marketing_module_lire' => ['cherche', 'Je regarde le module Marketing : ' . ($d['chemin'] ?? '')],
+        'landing_lire' => ['cherche', 'Je regarde le site public : ' . ($d['route'] ?? '')],
         'cockpit_lire' => ['cherche', 'Je regarde le cockpit : ' . ($d['chemin'] ?? '')],
         'formation_lire' => ['lit-code', 'J\'ouvre la Formation : ' . ($d['chemin'] ?? '')],
         'formation_ecrire' => ['memorise', 'J\'écris dans la Formation : ' . ($d['pourquoi'] ?? ($d['chemin'] ?? ''))],
@@ -340,6 +376,25 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 if (!tr_cockpit()) return ['les données du cockpit n\'existent que dans consultant_BO', true];
                 [$code, $txt] = tr_cockpit_api('GET', $txt('chemin'), array_map('strval', (array) ($in['parametres'] ?? [])), null, 'cockpit');
                 return ["HTTP $code\n" . tr_couper(tr_sans_secret($txt), 40000), $code >= 400];
+            }
+            case 'marketing_module_lire': {
+                if (!tr_cockpit()) return ['le module Marketing se lit depuis consultant_BO', true];
+                $c = '/' . ltrim($txt('chemin'), '/');
+                if (!preg_match('~^/[A-Za-z0-9_./\-]*$~', $c) || str_contains($c, '..')) return ['chemin invalide (paramètres à part)', true];
+                if (preg_match('~^/session|/(print|generate|export)(/|$)~', $c)) return ['route fermée à Troop', true];
+                $base = rtrim((string) (getenv('TROOPER_MARKETING_URL') ?: 'http://127.0.0.1/marketing/api/v1/marketing'), '/');
+                $j = tr_jeton_marketing();
+                $p = array_map('strval', (array) ($in['parametres'] ?? []));
+                [$code, $rep] = tr_get($base . $c . ($p ? '?' . http_build_query($p) : ''), $j !== '' ? ['X-Marketing-Service: ' . $j] : []);
+                if ($j !== '') $rep = str_replace($j, '[jeton]', $rep);
+                return ["HTTP $code" . ($j === '' ? ' (jeton de service du module introuvable sur ce serveur)' : '') . "\n" . tr_couper(tr_sans_secret($rep), 40000), $code >= 400];
+            }
+            case 'landing_lire': {
+                if (!in_array($txt('route'), TR_LANDING_ROUTES, true)) return ['route inconnue : ' . implode(', ', TR_LANDING_ROUTES), true];
+                $base = rtrim((string) (getenv('TROOPER_LANDING_URL') ?: 'http://127.0.0.1/landing'), '/');
+                $p = ['r' => $txt('route')] + array_map('strval', (array) ($in['parametres'] ?? []));
+                [$code, $rep] = tr_get($base . '/lp_api.php?' . http_build_query($p));
+                return ["HTTP $code\n" . tr_couper(tr_sans_secret($rep), 40000), $code >= 400];
             }
             case 'formation_ecrire': {
                 if (!tr_cockpit()) return ['la Formation n\'existe que dans le cockpit (consultant_BO)', true];

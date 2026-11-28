@@ -67,6 +67,8 @@ if (str_contains($texteUser, 'refus')) { $fin('refusal'); exit; }
 if (str_contains($texteUser, 'lis le marketing')) { $outil('cockpit_lire', ['chemin' => '/marketing/mesure', 'parametres' => ['mois' => '2026-11']]); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'lance le cron marketing')) { $outil('cockpit_lire', ['chemin' => '/marketing/newsletter/cron']); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'ventes de la semaine')) { $outil('cockpit_lire', ['chemin' => '/ventes/semaine', 'parametres' => ['shop' => '12']]); $fin('tool_use'); exit; }
+if (str_contains($texteUser, 'calendrier du module')) { $outil('marketing_module_lire', ['chemin' => '/campaigns/calendar']); $fin('tool_use'); exit; }
+if (str_contains($texteUser, 'site public')) { $outil('landing_lire', ['route' => 'seasons']); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'ouvre le coffre')) { $outil('cockpit_lire', ['chemin' => '/coffre/documents']); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'lis la formation')) { $outil('formation_lire', ['chemin' => '/formation/sop/liste']); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'écris la SOP')) { $outil('formation_ecrire', ['methode' => 'POST', 'chemin' => '/formation/sop/fiche', 'corps' => ['titre' => 'Ouvrir la caisse'], 'pourquoi' => 'nouvelle SOP caisse']); $fin('tool_use'); exit; }

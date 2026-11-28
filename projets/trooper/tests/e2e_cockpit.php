@@ -21,7 +21,9 @@ foreach (['authSecret' => json_encode($secret), 'authPasswordHash' => json_encod
 erpCleEcrire('anthropic_api_key', 'sk-ant-test-cle-factice-123456', true, 'Anthropic');
 putenv("FAUX_JOURNAL=$S/cockpit/faux.jsonl");
 $faux = proc_open([PHP_BINARY, '-S', "127.0.0.1:$pf", "$C/trooper/tests/faux_claude.php"], [1 => ['file', "$S/cockpit/faux.log", 'a'], 2 => ['file', "$S/cockpit/faux.log", 'a']], $p1);
-$env = ['TROOPER_CONNEXION' => '1', 'TROOPER_COCKPIT_URL' => 'http://127.0.0.1:18953', 'TROOPER_ANTHROPIC_URL' => "http://127.0.0.1:$pf", 'TROOPER_DONNEES' => "$S/cockpit/donnees", 'PATH' => getenv('PATH')];
+file_put_contents("$S/cockpit/service-token", str_repeat('j', 40));
+$env = ['TROOPER_MARKETING_URL' => 'http://127.0.0.1:18953/marketing/api/v1/marketing', 'TROOPER_LANDING_URL' => 'http://127.0.0.1:18953/landing',
+        'TROOPER_MARKETING_JETON_FICHIER' => "$S/cockpit/service-token", 'TROOPER_CONNEXION' => '1', 'TROOPER_COCKPIT_URL' => 'http://127.0.0.1:18953', 'TROOPER_ANTHROPIC_URL' => "http://127.0.0.1:$pf", 'TROOPER_DONNEES' => "$S/cockpit/donnees", 'PATH' => getenv('PATH')];
 $srv = proc_open([PHP_BINARY, '-S', "127.0.0.1:$ps", '-t', "$C/trooper/public/trooper"], [1 => ['file', "$S/cockpit/site.log", 'a'], 2 => ['file', "$S/cockpit/site.log", 'a']], $p2, "$C/trooper/public/trooper", $env);
 putenv("FAUX_COCKPIT_JOURNAL=$S/cockpit/cockpit.jsonl");
 $fck = proc_open([PHP_BINARY, '-S', '127.0.0.1:18953', "$C/trooper/tests/faux_cockpit.php"], [1 => ['file', "$S/cockpit/fck.log", 'a'], 2 => ['file', "$S/cockpit/fck.log", 'a']], $p3);
@@ -82,4 +84,11 @@ $n = count($lc());
 [$c, $corps] = $http('POST', 'parler.php', ['texte' => 'Troop, ouvre le coffre']);
 ok('Le coffre-fort est fermé à Troop, rien n\'est envoyé', count($lc()) === $n && str_contains($corps, 'fermée'), substr($corps, -300));
 ok('Cockpit : pas d\'outil pour y écrire (hors Formation)', !in_array('cockpit_ecrire', array_column(json_decode((string) file("$S/cockpit/faux.jsonl")[0], true)['body']['tools'], 'name'), true));
+[$c, $corps] = $http('POST', 'parler.php', ['texte' => 'Troop, le calendrier du module marketing']);
+$r = $lc(); $d = end($r);
+ok('Module Marketing : GET /marketing/api/v1/marketing/campaigns/calendar avec le jeton de service', ($d['uri'] ?? '') === '/marketing/api/v1/marketing/campaigns/calendar' && ($d['service'] ?? '') === str_repeat('j', 40), json_encode($d));
+ok('le jeton de service ne revient jamais à Claude', !str_contains((string) file_get_contents("$S/cockpit/faux.jsonl"), str_repeat('j', 40)));
+[$c, $corps] = $http('POST', 'parler.php', ['texte' => 'Troop, regarde le site public']);
+$r = $lc(); $d = end($r);
+ok('Landing : GET /landing/lp_api.php?r=seasons', ($d['uri'] ?? '') === '/landing/lp_api.php?r=seasons' && ($d['methode'] ?? '') === 'GET', json_encode($d));
 echo "\n$ok réussis, $ko échoués\n";
