@@ -1399,6 +1399,8 @@ cmd_projets_logowanie() {
     fi
     dire "projet $n — porte générale WSB : ${out:-sans réponse}"
   done
+  # Et vu du siège : chaque sklep, sa liste (présente, lisible, combien de comptes).
+  if [ -f "$BOUT/siege/config.php" ]; then php_siege logowanie 2>&1 | sed 's/^/  siège — /' || true; fi
 }
 
 # Ce que le dépôt apporte à un projet (projets/<nom>/), posé dans <dossier _wsb> : l'API

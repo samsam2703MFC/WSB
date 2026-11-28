@@ -11,6 +11,8 @@
 //                                                        clés d'une boutique déménagée → centrale
 //    php centrala_cli.php zapisz <slug> <cle>            valeur lue sur l'entrée standard
 //                                                        (jamais en argument : visible dans ps)
+//    php centrala_cli.php logowanie                      l'entrée générale vue du siège : chaque sklep,
+//                                                        ses comptes (combien), sa ligne de clés — jamais un numéro
 // ============================================================================
 declare(strict_types=1);
 
@@ -83,6 +85,26 @@ switch ($cmd) {
         wsb_zapisz($pdo, (string) ($argv[2] ?? ''), (string) ($argv[3] ?? ''), $v, 'wsm');
         echo "ok\n";
         break;
+    case 'logowanie':
+        // Pour le journal du déploiement (public) : des codes, des noms de sites, des nombres et
+        // des dates — jamais un numéro de téléphone ni un jeton.
+        require_once __DIR__ . '/logowanie_wsb.php';
+        wsb_schema($pdo);
+        foreach (wsb_sklepy_lista($pdo) as $s) {
+            $ns = wsb_sklep_ns($s['kod']);
+            $st = $pdo->prepare("SELECT zmieniono FROM wsb_integracje WHERE boutique = ? AND cle = 'logowanie.konta'");
+            $st->execute([$ns]);
+            $kiedy = $st->fetchColumn();
+            $k = wsb_klucze($ns, true);
+            echo $s['kod'], ' (nr ', $s['id'], ' : ', implode(' + ', $s['strony']), $s['aktywny'] ? '' : ', désactivé', ') : ',
+                 $kiedy === false ? 'aucune liste' : ('liste du ' . $kiedy . ', ' . (isset($k['logowanie.konta']) ? count(wsb_konta($s['kod'])) . ' compte(s)' : 'ILLISIBLE')), "\n";
+        }
+        foreach ($pdo->query("SELECT boutique, zmieniono FROM wsb_integracje WHERE cle = 'logowanie.konta' ORDER BY boutique")->fetchAll() as $r) {
+            echo 'ligne logowanie.konta sous « ', $r['boutique'], ' » (', $r['zmieniono'], ")\n";
+        }
+        $w = wsb_klucze(WSB_LOG_NS_WSB, true);
+        echo 'smsapiwsb : ', isset($w['smsapiwsb.token']) ? 'jeton posé' : 'pas de jeton (celui du siège sert)', "\n";
+        break;
     default:
-        sortir('usage : centrala_cli.php schema | enregistrer <slug> <nom> <domaine> | cle <slug> | zapisz <slug> <cle> (< valeur)', 2);
+        sortir('usage : centrala_cli.php schema | enregistrer <slug> <nom> <domaine> | cle <slug> | zapisz <slug> <cle> (< valeur) | logowanie', 2);
 }
