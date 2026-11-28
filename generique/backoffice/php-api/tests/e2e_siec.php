@@ -142,6 +142,21 @@ wsm_config_overlay(['siege' => ['ip' => '10.0.0.5']]);
 ok('une IP réglée (siege.ip) passe avant tout', wsb_ip_serwera('admin.185-243-54-239.sslip.io') === '10.0.0.5');
 wsm_config_overlay(['siege' => ['ip' => '']]);
 
+echo "-- adres sklepu (bez sslip.io) --\n";
+// Client, 28.11.2026 : « arrêter avec les noms sslip.io — le serveur / le nom du shop / la page ».
+$prov = ['slug' => 'szoko', 'chemin' => 'mrszoko', 'domena' => 'szoko.185-243-54-239.sslip.io'];
+$wlasna = ['slug' => 'mycobot', 'chemin' => 'coboty', 'domena' => 'mycobot.pl'];
+$_SERVER['HTTP_HOST'] = 'admin.185-243-54-239.sslip.io'; $_SERVER['HTTPS'] = 'on';
+$u = wsb_adres_sklepu($prov, '/backoffice/skaner.php');
+ok('adresse provisoire → https://<IP>/<dossier>/<page>', $u === 'https://185.243.54.239/mrszoko/backoffice/skaner.php', $u);
+ok('… sans aucun « sslip.io »', !str_contains($u, 'sslip'));
+ok('un vrai nom de domaine reste le sien', wsb_adres_sklepu($wlasna, '/shop/') === 'https://mycobot.pl/shop/', wsb_adres_sklepu($wlasna, '/shop/'));
+$_SERVER['HTTP_HOST'] = '185.243.54.239';
+ok('siège ouvert par l\'IP en https : https://<IP>/<dossier>/', wsb_adres_sklepu($wlasna, '/shop/') === 'https://185.243.54.239/coboty/shop/', wsb_adres_sklepu($wlasna, '/shop/'));
+unset($_SERVER['HTTPS']);
+ok('… en http, http://<IP>/<dossier>/', wsb_adres_sklepu($prov, '/shop/') === 'http://185.243.54.239/mrszoko/shop/', wsb_adres_sklepu($prov, '/shop/'));
+unset($_SERVER['HTTP_HOST']);
+
 // ---- 4. Clair / sombre -------------------------------------------------------------------------
 echo "-- motyw --\n";
 unset($_COOKIE['wsb_motyw']);

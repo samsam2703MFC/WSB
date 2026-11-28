@@ -179,10 +179,12 @@ jobs:
           printf '%s\n' "$SSHPASS" | sshpass -e ssh "${O[@]}" "$USR@$HOST" \
             "if [ \$(id -u) = 0 ]; then bash /tmp/amorcer.sh $ARGS </dev/null; else sudo -S -p '' bash /tmp/amorcer.sh $ARGS; fi"
           if [ "$A" = creer ] && [ -z "$DOMAINE" ]; then
+            # L'adresse montrée : le serveur / la boutique / la page (plus de nom sslip.io,
+            # qui renvoie désormais ici). Le dossier sur l'IP est le nom de la boutique.
             for ch in shop/ backoffice/login.php; do
-              URL="https://$BOUTIQUE.${IP//./-}.sslip.io/$ch"; c=000
+              URL="https://$IP/$BOUTIQUE/$ch"; c=000
               for i in $(seq 1 18); do c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$URL" || true); [ "$c" = 200 ] && break; sleep 10; done
-              ADR="https://$BOUTIQUE.<IP avec des tirets>.sslip.io/$ch"; [ "$AFFICHER" = true ] && ADR="$URL"
+              ADR="https://<IP>/$BOUTIQUE/$ch"; [ "$AFFICHER" = true ] && ADR="$URL"
               echo "$BOUTIQUE : $ADR → HTTP $c"
             done
           fi
