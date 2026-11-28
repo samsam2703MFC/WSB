@@ -213,6 +213,7 @@
       if (!nav) return false;
       var sp = document.createElement('span');
       sp.setAttribute('data-of-cms', 'pomin');
+      sp.setAttribute('data-of-jezyki', '1');
       sp.setAttribute('style', 'flex: 0 0 auto; display: flex; gap: 12px; margin-left: 6px; padding-left: 14px; border-left: 1px solid #d8cdbd;');
       sp.innerHTML = JEZYKI.map(function (j) {
         return '<a href="?lang=' + j + '" data-of-lang="' + j + '" hreflang="' + j + '" style="font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; padding: 4px 0; color: #2e2924; border-bottom: 1px solid ' + (j === jezyk ? '#2e2924' : 'transparent') + ';">' + j + '</a>';
@@ -237,6 +238,20 @@
         m.removeAttribute('data-of-sklep'); m.setAttribute('data-of-sklep-m', '1'); m.setAttribute('class', 'of-sklep-m');
         m.setAttribute('style', 'flex: 0 0 auto; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid #465802; font-family: var(--font-body); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #465802; text-decoration: none; white-space: nowrap;');
         box.insertBefore(m, logo.nextSibling);
+        // Au téléphone, le menu défilait de côté, coupé au bord de l'écran (rien ne disait
+        // qu'il bougeait) : il se replie derrière un bouton ☰ au bout de l'en-tête et s'ouvre
+        // en volet sous l'en-tête (styles et clic dans ofMenuTelefon).
+        nav.setAttribute('data-of-nav', '1');
+        var bm = document.createElement('button');
+        bm.setAttribute('type', 'button');
+        bm.setAttribute('data-of-cms', 'pomin');
+        bm.setAttribute('data-of-menu', '1');
+        bm.setAttribute('class', 'of-menu-m');
+        bm.setAttribute('aria-label', { pl: 'Menu', en: 'Menu', de: 'Menü' }[jezyk] || 'Menu');
+        bm.setAttribute('aria-expanded', 'false');
+        bm.innerHTML = '<svg class="of-menu-o" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 7h18M3 12h18M3 17h18"/></svg>' +
+          '<svg class="of-menu-z" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+        box.appendChild(bm);
       }
       return true;
     }
@@ -245,6 +260,43 @@
       var st = document.createElement('style'); st.id = 'of-sklep-css';
       st.textContent = '.of-sklep-m{display:none}@media (max-width:760px){.of-sklep-m{display:inline-flex}a[data-of-sklep]{display:none!important}}';
       (document.head || document.documentElement).appendChild(st);
+    })();
+    // Le volet du menu au téléphone (≤ 760 px, comme le bouton « Sklep ») : ouvert =
+    // <html data-of-menu="otwarte"> (l'en-tête peut être redessiné par la page, pas <html>).
+    // Un geste dans le menu, ou hors de l'en-tête, le referme ; Échap aussi.
+    (function ofMenuTelefon() {
+      if (document.getElementById('of-menu-css')) return;
+      var st = document.createElement('style'); st.id = 'of-menu-css';
+      var O = 'html[data-of-menu="otwarte"] header [data-of-nav]';
+      st.textContent = '.of-menu-m{display:none}' +
+        '@media (max-width:760px){' +
+        'header [data-of-nav]{display:none!important}' +
+        '.of-sklep-m{margin-left:auto}' +
+        '.of-menu-m{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:44px;height:44px;margin:-7px -10px -7px -8px;padding:0;background:transparent;border:0;color:#2e2924;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+        '.of-menu-m .of-menu-z{display:none}' +
+        'html[data-of-menu="otwarte"] .of-menu-m .of-menu-o{display:none}html[data-of-menu="otwarte"] .of-menu-m .of-menu-z{display:block}' +
+        O + '{display:flex!important;position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:flex-start;gap:18px!important;margin:0!important;padding:22px 28px 28px;overflow:visible!important;background:#f4efe7;border-bottom:1px solid #d8cdbd;box-shadow:0 14px 24px rgba(46,41,36,.08)}' +
+        O + ' [data-of-jezyki]{align-self:stretch;justify-content:center;margin:4px 0 0!important;padding:18px 0 0!important;border-left:0!important;border-top:1px solid #d8cdbd;gap:28px!important}' +
+        '}';
+      (document.head || document.documentElement).appendChild(st);
+      var html = document.documentElement;
+      function ustaw(otwarte) {
+        if (otwarte) html.setAttribute('data-of-menu', 'otwarte'); else html.removeAttribute('data-of-menu');
+        [].slice.call(document.querySelectorAll('[data-of-menu]:not(html)')).forEach(function (b) { b.setAttribute('aria-expanded', otwarte ? 'true' : 'false'); });
+      }
+      document.addEventListener('click', function (e) {
+        var cel = e.target && e.target.closest ? e.target : null;
+        if (!cel) return;
+        if (cel.closest('[data-of-menu]:not(html)')) { ustaw(html.getAttribute('data-of-menu') !== 'otwarte'); return; }
+        if (html.getAttribute('data-of-menu') !== 'otwarte') return;
+        if (cel.closest('[data-of-nav]') || !cel.closest('header')) ustaw(false);
+      }, true); // à la capture : un clic que la page arrête (galerie, formulaire) referme aussi le volet
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ustaw(false); });
+      if (window.matchMedia) {
+        var mq = window.matchMedia('(max-width: 760px)');
+        var zmiana = function () { if (!mq.matches) ustaw(false); };
+        if (mq.addEventListener) mq.addEventListener('change', zmiana); else if (mq.addListener) mq.addListener(zmiana);
+      }
     })();
     // INSTAGRAM ET FACEBOOK (27.11.2026) : les liens « @olaflora » du gabarit mènent au profil
     // réglé dans le back office (Integracje → Instagram i Facebook), Facebook s'ajoute au pied
