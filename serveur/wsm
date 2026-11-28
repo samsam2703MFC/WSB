@@ -454,7 +454,10 @@ ip_sites_ecrire() {
       echo "    ServerName https://$dom0"
       [ -n "$al" ] && echo "    ServerAlias $al"
       echo "    DocumentRoot $PROJ/$n/site"
-      [ -n "$al" ] && printf '    <If "%%{HTTP_HOST} != '"'"'%s'"'"'">\n        Redirect permanent / https://%s/\n    </If>\n' "$dom0" "$dom0"
+      # Les autres noms (www…) renvoient au premier, chemin et paramètres tels quels. Au
+      # niveau du site, avant le dossier : un « Redirect » dans <If> passait APRÈS les
+      # réécritures du dossier et emportait leur ?f=home (www.olaflora.pl → /?f=home).
+      [ -n "$al" ] && printf '    RewriteEngine On\n    RewriteCond %%{HTTP_HOST} !^%s(:[0-9]+)?$ [NC]\n    RewriteRule ^/(.*)$ https://%s/$1 [R=301,L]\n' "${dom0//./\\.}" "$dom0"
       for dp2 in $DANS_PROJET; do
         [ "${dp2%%/*}" = "$n" ] || continue
         printf '    Alias /%s/media/ %s/%s/media/\n' "$(echo "${dp2%%:*}" | cut -d/ -f2)" "$BOUT" "${dp2##*:}"
