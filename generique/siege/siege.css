@@ -514,3 +514,14 @@ input:focus, select:focus, textarea:focus { outline: none; background: var(--car
   .menu nav .wiecej-panel a .ik { width: 19px; height: 19px; color: var(--lien); }
   .menu nav .wiecej-panel a.on { background: var(--remplir) !important; font-weight: 600; }
 }
+
+/* --- Profil produktów (page d'un sklep) : rodzaj, parties, exigences ------- */
+.profil-produktow { margin-top: 0; }
+.profil-produktow .rodzaj-sklepu, .profil-produktow .wymagane { cursor: default; align-items: flex-start; }
+.rodzaje { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
+.rodzaj { display: inline-flex; cursor: pointer; }
+.rodzaj input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rodzaj span { padding: 6px 12px; border-radius: 8px; background: var(--remplir); font: 500 13px/1.3 var(--ui); color: var(--encre); }
+.rodzaj input:checked + span { background: var(--prune-voile, rgba(123,68,136,.12)); color: var(--lien); font-weight: 600; box-shadow: inset 0 0 0 1px currentColor; }
+.rodzaj input:focus-visible + span { outline: 2px solid var(--lien); outline-offset: 2px; }
+.rodzaj-sklepu .drugi { margin-top: 10px; display: inline-flex; }

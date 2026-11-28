@@ -46,7 +46,7 @@ const ECRANS = [
   'pulpit.php', 'start.php',
   'zamowienia.php', 'subskrypcje.php', 'faktury.php', 'ksef.php', 'wysylka.php', 'zgloszenia.php',
   'klienci.php', 'kontrahenci.php', 'poczta.php', 'przypomnienia.php', 'kampanie.php',
-  'produkty.php', 'magazyn.php', 'rabaty.php', 'tresci.php', 'allegro.php',
+  'produkty.php', 'kalkulacja.php', 'magazyn.php', 'rabaty.php', 'tresci.php', 'allegro.php',
   'kraje.php', 'uzytkownicy.php', 'audyt.php', 'ustawienia.php',
 ];
 const PAGES = ['/', '/?lang=en', '/?lang=uk', '/koszyk', '/kasa', '/kontakt', '/zamowienie/MS-TEST'];
