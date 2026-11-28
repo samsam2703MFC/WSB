@@ -282,7 +282,11 @@ if ($p === 'projekty') {
         <div class="wiersz-lista">
           <span class="awatar"><?= $h(inicjaly($pr['nom'])) ?></span>
           <span class="rozciag"><b><?= $h($pr['nom']) ?></b><small>baza MySQL <?= $h($pr['baza']) ?><?= $pr['od'] ? ' · od ' . $h(substr($pr['od'], 0, 10)) : '' ?></small></span>
+          <?php if (!empty($pr['sms'])): ?>
+          <span class="szary">logowanie SMS (numer → kod) · <code>PROJETS_TELEFONY</code></span>
+          <?php else: ?>
           <span class="szary">login <code><?= $h($pr['login']) ?></code> · hasło <code><?= $h($pr['haslo']) ?></code></span>
+          <?php endif; ?>
           <a class="glowny maly" href="<?= $h($url) ?>" target="_blank" rel="noopener">Otwórz <?= ikona('strzalka') ?></a>
         </div>
         <?php endforeach; ?>
