@@ -136,6 +136,8 @@ jobs:
               "$(printf '%s' "$SMSAPI_NADAWCA" | tr -d '\r\n')" > "$RUNNER_TEMP/wsb-secrets.env" )
           if [ "$A" = demenager-url ]; then
             [[ "${DOMAINE:-}" =~ ^https?://[A-Za-z0-9.:-]+/[A-Za-z0-9._/-]*/$ ]] || { echo "adresse de l'archive invalide"; exit 1; }
+          elif [ "$A" = projet ] && [ -z "${DOMAINE:-}" ] && [[ "$BOUTIQUE" =~ ^[a-z][a-z0-9-]{1,30}$ ]] && [ -d "projets/$BOUTIQUE/site" ]; then
+            echo "projet $BOUTIQUE : site pris dans le dépôt (pas de zip)"
           elif [ "$A" = importer-sql ] || [ "$A" = projet ]; then
             [[ "${DOMAINE:-}" =~ ^https://[A-Za-z0-9.-]+/[A-Za-z0-9._/?=\&%:-]*$ ]] || { echo "lien du fichier invalide (https attendu)"; exit 1; }
             echo "::add-mask::$DOMAINE"

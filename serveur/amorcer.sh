@@ -144,6 +144,8 @@ case "$ACTION" in
       fi
     fi
     "$W" deployer sandbox siege
+    # Les projets dont le site vit dans le dépôt (Trooper…) : à jour à chaque push.
+    "$W" projets-depot || echo "  (projets du dépôt : mise à jour échouée, voir plus haut)"
     # Chaque boutique sous l'adresse IP (http://<IP>/<boutique>/shop/) : sans
     # nom provisoire, rien que le réseau mobile puisse intercepter.
     # Le dossier de chaque boutique sur l'IP (serveur/chemins-ip.conf : boutique=nom).
