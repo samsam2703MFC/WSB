@@ -40,7 +40,7 @@ function tr_outils(string $role): array {
     $noter = tr_o('noter', "Range une chose dans la mémoire de l'entreprise (pour le PDG et le futur repreneur). Une entrée par idée, décision, fait, procédure, personne, risque ou savoir-faire. Jamais de secret.",
         ['genre' => ['type' => 'string', 'enum' => TR_GENRES_MEMOIRE], 'titre' => $s('titre court'), 'contenu' => $s('le détail, compréhensible par un inconnu : quoi, pourquoi, qui, quand'), 'tags' => $s('mots-clés séparés par des virgules')],
         ['genre', 'titre', 'contenu']);
-    if (tr_cockpit()) $lecture = array_merge($lecture, tr_outils_formation($role === 'troop'), [tr_outil_marketing()]);
+    if (tr_cockpit()) $lecture = array_merge($lecture, tr_outils_formation($role === 'troop'), [tr_outil_cockpit()]);
     if ($role === 'troop') {
         return array_merge($lecture, [
             $noter,
@@ -113,36 +113,32 @@ function tr_outils_formation(bool $ecrire): array {
     return $o;
 }
 
-/** Le Marketing du cockpit, en LECTURE seule (28/11/2026, Sam : « relie aussi Troop au marketing en lecture ») :
- *  campagnes (lues au module Marketing par le cockpit), fonds, mesure, avis, visibilité Google, newsletter, réseaux
- *  sociaux, Brand Guard, MétaDonnée, fidélité, promotions. GET seulement ; les routes qui lancent un travail (cron,
- *  sync, tick, webhook, test) sont refusées. */
-const TR_MARKETING_PREFIXES = ['/marketing', '/fonds', '/fidelite', '/promo', '/promos-magasin', '/promotions', '/visibilite', '/metadonnee'];
-const TR_MARKETING_ROUTES = <<<'TXT'
-Lectures (GET), le marketing tel que le cockpit le voit :
-- /marketing : campagnes, calendrier, types et statuts ; /marketing/hub : le hub ; /marketing/campagne?id= : une campagne (note, boutiques, cibles)
-- /marketing/budget-campagnes ; /marketing/mesure (mesure des campagnes) ; /marketing/mesure/comparaison ; /marketing/kpi-periode ; /marketing/objectifs-produits ; /marketing/catalogue ; /marketing/agences ; /marketing/sources
-- /fonds : le fonds marketing (grand livre, leviers, frais récurrents, redevances)
-- /marketing/avis : avis Google ; /marketing/avis/recherche?q= ; /visibilite : visibilité Google
-- /marketing/newsletter : newsletter clients ; /marketing/social/posts, /marketing/social/regles ; /marketing/publication/etat
-- /marketing/brand-guard/checks, /rules, /pages, /stats : contrôle des posts
-- /metadonnee, /metadonnee/leads : les leads Meta
-- /fidelite, /fidelite/programme, /fidelite/profils, /fidelite/profils/tendance, /fidelite/cartes, /fidelite/clients : la fidélité (données de clients : ne les répète pas à voix haute)
-- /promo, /promo/mecaniques, /promo/propositions, /promotions/reseau, /promos-magasin : les promotions
+/** Les données du cockpit en LECTURE (28/11/2026, Sam : « il doit avoir accès aux mêmes données que les dashboards et
+ *  le back office ») : toute l'API qui sert le dashboard magasin et le back office du cockpit, en GET, en siège. Fermées
+ *  à Troop : le coffre-fort, l'authentification et l'accès, l'administration, et les routes qui lancent un travail. */
+const TR_COCKPIT_INTERDITS = '~^/(coffre|auth|acces|admin)(/|$)|/(cron|sync|tick|webhook|test|tester|generer|envoyer|envoi|importer|import|purger|relance|publier)(/|$)~';
+const TR_COCKPIT_ROUTES = <<<'TXT'
+Lectures (GET), les mêmes que le dashboard magasin et le back office du cockpit (beaucoup prennent ?shop=<id> et une période) :
+- Réseau : /stores (magasins), /stores/perf, /franchises, /consultants, /centrale…, /benchmarks…, /kpi-table…, /targets, /scoring…
+- Ventes et analyse : /ventes… (64 routes : jour, semaine, mois, année, produits, canaux, historique), /analyse…, /croisements…, /historique…, /kpi…
+- Exploitation du magasin : /exploitation… (commandes, tâches, temps morts, équipe), /caisse…, /stock…, /tresorerie…, /taches, /planning, /cadence…
+- Production et produits : /production…, /produits…, /products…, /rayons, /planogramme…, /fournisseurs…, /referentiels…
+- Pilotage consultant : /visites…, /suivi…, /plan…, /plans, /rapports…, /verification…, /helpdesk…, /reclamations, /dossiers…, /journal…, /projects…
+- Marketing : /marketing… (campagnes, hub, mesure, budget, KPI, agences, avis, newsletter, social, brand-guard), /fonds, /visibilite, /metadonnee…, /fidelite…, /promo…, /promotions…, /promos-magasin
+- Formation : /formation… ; Tablettes : /tablette/book, /tablette/objectifs, /tablette/remarques ; PWA : /pwa… ; IA : /ia…, /assistant…
+Une route inconnue répond 404 : essaie le segment voisin. Les données de clients et d'employés ne se répètent pas à voix haute.
 TXT;
 
-function tr_outil_marketing(): array {
-    return tr_o('marketing_lire', "Lit le Marketing de L'Atelier By par l'API du cockpit (lecture seule : rien ne s'écrit).\n" . TR_MARKETING_ROUTES,
-        ['chemin' => ['type' => 'string', 'description' => 'chemin, ex. /marketing/mesure'], 'parametres' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]], ['chemin']);
+function tr_outil_cockpit(): array {
+    return tr_o('cockpit_lire', "Lit les données de L'Atelier By comme le dashboard magasin et le back office du cockpit (lecture seule : rien ne s'écrit).\n" . TR_COCKPIT_ROUTES,
+        ['chemin' => ['type' => 'string', 'description' => 'chemin de l\'API du cockpit, ex. /ventes/semaine ou /marketing/mesure (paramètres à part)'],
+         'parametres' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]], ['chemin']);
 }
 
-function tr_chemin_marketing(string $chemin): string {
+function tr_chemin_cockpit(string $chemin): string {
     $chemin = '/' . ltrim(trim($chemin), '/');
     if (!preg_match('~^/[A-Za-z0-9_./\-]*$~', $chemin) || str_contains($chemin, '..')) throw new InvalidArgumentException('chemin invalide (paramètres à part)');
-    $ok = false;
-    foreach (TR_MARKETING_PREFIXES as $p) if ($chemin === $p || str_starts_with($chemin, $p . '/')) $ok = true;
-    if (!$ok) throw new InvalidArgumentException('hors du Marketing : ' . implode(', ', TR_MARKETING_PREFIXES));
-    if (preg_match('~/(cron|sync|tick|webhook|test|tester|generer)(/|$)~', $chemin)) throw new InvalidArgumentException('cette route lance un travail : pas pour Troop (lecture seule)');
+    if (preg_match(TR_COCKPIT_INTERDITS, $chemin)) throw new InvalidArgumentException('route fermée à Troop (coffre-fort, accès, administration, ou elle lance un travail)');
     return $chemin;
 }
 
@@ -156,9 +152,9 @@ function tr_chemin_formation(string $chemin): string {
 
 function tr_cockpit_api(string $methode, string $chemin, array $params = [], $corps = null, string $domaine = 'formation'): array {
     $base = rtrim((string) (getenv('TROOPER_COCKPIT_URL') ?: 'http://127.0.0.1'), '/');
-    if ($domaine === 'marketing') {
-        if ($methode !== 'GET') throw new InvalidArgumentException('le Marketing est en lecture seule');
-        $chemin = tr_chemin_marketing($chemin);
+    if ($domaine === 'cockpit') {
+        if ($methode !== 'GET') throw new InvalidArgumentException('les données du cockpit sont en lecture seule');
+        $chemin = tr_chemin_cockpit($chemin);
         $url = $base . rtrim((string) (getenv('TROOPER_COCKPIT_CHEMIN') ?: '/consulant_bo'), '/') . '/api/cockpit' . $chemin;
     } else {
         $chemin = tr_chemin_formation($chemin);
@@ -203,7 +199,7 @@ function tr_outil_statut(string $nom, $in): array {
         'synchroniser' => ['synchro', 'Je synchronise les dépôts'],
         'etat_missions' => ['concentre', 'Je regarde où en sont les missions'],
         'proposer_pull_request' => ['attend', 'Je prépare une pull request à valider'],
-        'marketing_lire' => ['cherche', 'Je regarde le Marketing : ' . ($d['chemin'] ?? '')],
+        'cockpit_lire' => ['cherche', 'Je regarde le cockpit : ' . ($d['chemin'] ?? '')],
         'formation_lire' => ['lit-code', 'J\'ouvre la Formation : ' . ($d['chemin'] ?? '')],
         'formation_ecrire' => ['memorise', 'J\'écris dans la Formation : ' . ($d['pourquoi'] ?? ($d['chemin'] ?? ''))],
         'web_search' => ['cherche', 'Je cherche sur le web'],
@@ -340,9 +336,9 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 [$code, $txt] = tr_cockpit_api('GET', $txt('chemin'), array_map('strval', (array) ($in['parametres'] ?? [])));
                 return ["HTTP $code\n" . tr_couper(tr_sans_secret($txt), 40000), $code >= 400];
             }
-            case 'marketing_lire': {
-                if (!tr_cockpit()) return ['le Marketing n\'existe que dans le cockpit (consultant_BO)', true];
-                [$code, $txt] = tr_cockpit_api('GET', $txt('chemin'), array_map('strval', (array) ($in['parametres'] ?? [])), null, 'marketing');
+            case 'cockpit_lire': {
+                if (!tr_cockpit()) return ['les données du cockpit n\'existent que dans consultant_BO', true];
+                [$code, $txt] = tr_cockpit_api('GET', $txt('chemin'), array_map('strval', (array) ($in['parametres'] ?? [])), null, 'cockpit');
                 return ["HTTP $code\n" . tr_couper(tr_sans_secret($txt), 40000), $code >= 400];
             }
             case 'formation_ecrire': {

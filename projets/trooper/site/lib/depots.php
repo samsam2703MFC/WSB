@@ -21,6 +21,11 @@ const TR_TAILLE_MAX_FICHIER = 600_000;
 function tr_jetons_github(): array {
     $j = json_decode((string) tr_reglage('github.jetons', '[]'), true);
     $out = array_values(array_filter(array_map('trim', is_array($j) ? $j : []), fn($x) => $x !== ''));
+    // Le cockpit : un ou plusieurs jetons rangés dans erp_cles (clé `github_token`, séparés par des virgules ou des
+    // retours à la ligne), comme les autres clés de l'ERP — lus par erpCle, jamais affichés.
+    if (tr_cockpit()) {
+        foreach (preg_split('/[\s,;]+/', trim(erpCle('github_token'))) ?: [] as $t) if ($t !== '' && !in_array($t, $out, true)) $out[] = $t;
+    }
     $env = trim((string) getenv('GITHUB_TOKEN'));
     if ($env !== '' && !in_array($env, $out, true)) $out[] = $env;
     return $out;
