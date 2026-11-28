@@ -8,4 +8,7 @@ if (realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) { http_
 return [
     'logo'   => 'assets/ola-flora/logotyp-poziom-black.png',
     'podpis' => 'Panel',
+    // La boutique logée dans le site (webshops/olaflora-sklep : projet_dossier) : sa console est à
+    // olaflora.pl/sklep/backoffice/, ouverte depuis le Back office (« Sklep », _wsb/sklep.php).
+    'sklep'  => 'sklep',
 ];

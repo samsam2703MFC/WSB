@@ -553,12 +553,22 @@ ip_sites_ecrire() {
       for dp2 in $DANS_PROJET; do
         [ "${dp2%%/*}" = "$n" ] || continue
         printf '    Alias /%s/media/ %s/%s/media/\n' "$(echo "${dp2%%:*}" | cut -d/ -f2)" "$BOUT" "${dp2##*:}"
+        # La console de cette vitrine sur le domaine du projet (olaflora.pl/sklep/backoffice/), et
+        # sa voisine /sklep/shop/ dont elle tire ses feuilles de style et ses photos (« ../shop/ ») —
+        # pas d'adresse en sslip.io pour le Back office. /sklep/shop/ n'est pas indexée (la vitrine,
+        # c'est /sklep/).
+        printf '    Alias /%s/shop/media/ %s/%s/media/\n    Alias /%s/shop/ %s/%s/current/shop/\n    Alias /%s/backoffice/ %s/%s/current/backoffice/\n' \
+          "$(echo "${dp2%%:*}" | cut -d/ -f2)" "$BOUT" "${dp2##*:}" "$(echo "${dp2%%:*}" | cut -d/ -f2)" "$BOUT" "${dp2##*:}" "$(echo "${dp2%%:*}" | cut -d/ -f2)" "$BOUT" "${dp2##*:}"
+        printf '    <Location /%s/shop/>\n        Header set X-Robots-Tag "noindex, nofollow"\n    </Location>\n' "$(echo "${dp2%%:*}" | cut -d/ -f2)"
         printf '    <Directory %s/%s/media>\n        Options -Indexes\n        AllowOverride None\n        Require all granted\n        php_admin_flag engine off\n        <FilesMatch "\\.(php|phtml|php[0-9]|phps|cgi|pl|py|sh|htaccess)$">\n            Require all denied\n        </FilesMatch>\n    </Directory>\n' "$BOUT" "${dp2##*:}"
       done
       projet_blocs "$PROJ/$n/site" "$n" "/"
       for dp2 in $DANS_PROJET; do
         [ "${dp2%%/*}" = "$n" ] || continue
         printf '    <Directory %s/%s>\n        Options -Indexes +FollowSymLinks\n        AllowOverride All\n        Require all granted\n        DirectoryIndex index.php\n' "$PROJ/$n/site" "$(echo "${dp2%%:*}" | cut -d/ -f2)"
+        printf '        SetEnv WSM_CONFIG_FILE %s/%s/config.php\n        SetEnv WSM_DATA_DIR    %s/%s/data\n        SetEnv WSM_MEDIA_DIR   %s/%s/media\n    </Directory>\n' "$BOUT" "${dp2##*:}" "$BOUT" "${dp2##*:}" "$BOUT" "${dp2##*:}"
+        # La console et /shop/ (Alias ci-dessus) : la configuration de LEUR boutique.
+        printf '    <Directory %s/%s/current>\n        Options -Indexes +FollowSymLinks\n        AllowOverride All\n        Require all granted\n        DirectoryIndex index.php\n' "$BOUT" "${dp2##*:}"
         printf '        SetEnv WSM_CONFIG_FILE %s/%s/config.php\n        SetEnv WSM_DATA_DIR    %s/%s/data\n        SetEnv WSM_MEDIA_DIR   %s/%s/media\n    </Directory>\n' "$BOUT" "${dp2##*:}" "$BOUT" "${dp2##*:}" "$BOUT" "${dp2##*:}"
       done
       echo "    ErrorLog \${APACHE_LOG_DIR}/wsm-projet-$n-error.log"

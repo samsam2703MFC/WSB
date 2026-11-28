@@ -37,6 +37,11 @@ Seuls les numéros de la liste reçoivent un code ; la page répond pareil pour 
 - **Adresse du panel** : `https://olaflora.pl/admin` — la connexion si besoin (logo du projet,
   `app/marka.php` ; polices et couleurs de son design system, `_ds/…/tokens`), sinon le Back
   office tout de suite. Aussi `https://olaflora.pl/logowanie` (« Wyloguj »).
+- **La boutique dans le Back office** : « Sklep · produkty i zamówienia » (barre latérale, `adapt.js`)
+  ouvre sa console à `https://olaflora.pl/sklep/backoffice/` (`app/marka.php` : `'sklep'`), sans
+  second code : `_wsb/sklep.php` demande au siège un lien d'une minute (`?k=`, signé pour cette
+  console, au compte et au rôle de la personne). La console tire `../shop/` (styles, photos) de
+  `/sklep/shop/`, non indexé.
 - **Liste vide** : le mot de passe du projet (`projets/<nom>/htpasswd`), vérifié par
   `brama.php` et `straz.php` — Apache ne le demande plus lui-même.
 - **Le lien** : `wsm` dépose `projets/<nom>/centrala.php` (la clé du site, dérivée de la
