@@ -26,6 +26,7 @@ declare(strict_types=1);
  * le tiennent ensuite. Les photos en plus (« galeria ») suivent la règle de
  * la photo : posées tant que le produit n'en a pas. Pour REMPLACER les photos
  * d'un produit déjà en ligne : « zdjecia_wersja » + 1 dans le fichier.
+ * « aktywny »: false retire un produit de la vente, true l'y remet.
  *
  * TOUT OU RIEN. Une transaction : un fichier à moitié importé laisserait des
  * produits rangés dans des catégories qui n'existent pas encore.
@@ -130,6 +131,7 @@ function wsm_katalog_check(array $k, string $base = ''): array {
         elseif (count($gal) > WSM_GALERIA_MAX) $e[] = "produkt $id: galeria — maks. " . WSM_GALERIA_MAX . ' zdjęć';
         else foreach ($gal as $j => $rel) $img((string) $rel, "produkt $id, galeria #" . ($j + 1));
         if (isset($p['zdjecia_wersja']) && (!is_int($p['zdjecia_wersja']) || $p['zdjecia_wersja'] < 1)) $e[] = "produkt $id: zdjecia_wersja = liczba ≥ 1";
+        if (array_key_exists('aktywny', $p) && !is_bool($p['aktywny'])) $e[] = "produkt $id: aktywny = true | false";
     }
     return $e;
 }
@@ -294,6 +296,14 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
                 foreach ($galAvant as $g) $aEffacer[] = $g;
             }
             if ($odswiez) $pdo->prepare("UPDATE wsm_products SET zdjecia_wersja = ? WHERE id = ?")->execute([$wersja, $id]);
+            // « aktywny » : false = retiré de la vente (comme « Wyłącz » dans Produkty —
+            // ni effacé, ni oublié : commandes et factures le nomment toujours) ; true =
+            // remis en vente. Absent : la console fait foi (Ola flora, 28/11/2026 :
+            // « à part les trois wianki, tous les autres produits inactifs »).
+            if (array_key_exists('aktywny', $p)) {
+                $on = $p['aktywny'] ? 1 : 0;
+                $pdo->prepare("UPDATE wsm_products SET active = ?, shop_visible = ? WHERE id = ?")->execute([$on, $on, $id]);
+            }
             foreach ((array) ($p['teksty'] ?? []) as $lang => $t) {
                 foreach (['name', 'subtitle', 'desc'] as $champ) {
                     if (isset($t[$champ]) && trim((string) $t[$champ]) !== '') {

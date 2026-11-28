@@ -66,7 +66,8 @@ foreach (['pl', 'en', 'de'] as $l) {
     $p = wsm_shop_product($pdo, $ID, $l);
     ok("$l : la fiche porte la galerie", $p && $p['galeria'] === $gal && $p['image'] === $r['image_url'], $p['galeria'] ?? null);
 }
-$autre = wsm_shop_product($pdo, 'of-wi-01', 'pl');
+$ligne = $pdo->query("SELECT * FROM wsm_products WHERE id = 'of-wi-01'")->fetch();   // retiré de la vente : lu en base
+$autre = $ligne ? wsm_shop_row_to_product($ligne, wsm_shop_strings($pdo, 'pl')) : null;
 ok('un produit sans galerie : liste vide', $autre && $autre['galeria'] === [], $autre['galeria'] ?? null);
 
 // ---- 3. Rejouer -----------------------------------------------------------------------
@@ -191,6 +192,23 @@ ok('un « DO UZUPEŁNIENIA » n\'arrive pas sur une facture', wsm_invoice_cfg()[
 $pdo->exec("UPDATE wsm_shop_i18n SET v = '+48 530 668 683' WHERE k = 'footer.phone' AND lang = 'pl'");
 $m = $k; $m['faktura']['iban'] = 'PL00';
 ok('un champ de facture inconnu est refusé', (bool) array_filter(wsm_katalog_check($m, $base), fn($e) => str_contains($e, 'nieznane pole')));
+
+// ---- 3e. « aktywny » : seules les trois couronnes restent en vente ---------------------
+echo "\n-- aktywny --\n";
+$pdo->exec("UPDATE wsm_products SET active = 1, shop_visible = 1 WHERE id LIKE 'of-%'");   // comme en ligne avant
+wsm_katalog_import($pdo, $k, $base);
+$wVente = array_map(fn($p) => $p['id'], wsm_shop_products($pdo, 'pl'));
+sort($wVente);
+ok('en vente : exactement les trois couronnes', $wVente === ['of-wi-04', 'of-wi-05', 'of-wi-06'], $wVente);
+$rayons = array_map(fn($c) => $c['name'], wsm_shop_categories($pdo, wsm_shop_strings($pdo, 'pl')));
+ok('le rayon « Dekoracje świąteczne », vide, ne s\'affiche plus', $rayons === ['Wianki'], $rayons);
+ok('les produits retirés restent en base (commandes, factures)', (int) $pdo->query("SELECT COUNT(*) FROM wsm_products WHERE id LIKE 'of-sw-%'")->fetchColumn() === 5);
+$m = $k; $m['produkty'][0]['aktywny'] = 'nie';
+ok('« aktywny » qui n\'est pas true/false est refusé', (bool) array_filter(wsm_katalog_check($m, $base), fn($e) => str_contains($e, 'aktywny')));
+$m = $k; $m['produkty'][0]['aktywny'] = true;
+wsm_katalog_import($pdo, $m, $base);
+ok('« aktywny »: true remet en vente', in_array('of-sw-01', array_map(fn($p) => $p['id'], wsm_shop_products($pdo, 'pl')), true));
+wsm_katalog_import($pdo, $k, $base);
 
 // ---- 4. Médiathèque -------------------------------------------------------------------
 echo "\n-- media --\n";

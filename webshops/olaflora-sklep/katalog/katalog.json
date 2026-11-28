@@ -215,6 +215,7 @@
  "produkty": [
   {
    "id": "of-sw-01",
+   "aktywny": false,
    "kategoria": "Dekoracje świąteczne",
    "rodzaj": "towar",
    "cena": 219,
@@ -244,6 +245,7 @@
   },
   {
    "id": "of-sw-02",
+   "aktywny": false,
    "kategoria": "Dekoracje świąteczne",
    "rodzaj": "towar",
    "cena": 149,
@@ -273,6 +275,7 @@
   },
   {
    "id": "of-sw-03",
+   "aktywny": false,
    "kategoria": "Dekoracje świąteczne",
    "rodzaj": "towar",
    "cena": 159,
@@ -303,6 +306,7 @@
   },
   {
    "id": "of-sw-04",
+   "aktywny": false,
    "kategoria": "Dekoracje świąteczne",
    "rodzaj": "towar",
    "cena": 289,
@@ -332,6 +336,7 @@
   },
   {
    "id": "of-sw-05",
+   "aktywny": false,
    "kategoria": "Dekoracje świąteczne",
    "rodzaj": "usluga",
    "cena": 450,
@@ -360,6 +365,7 @@
   },
   {
    "id": "of-wi-01",
+   "aktywny": false,
    "kategoria": "Wianki",
    "rodzaj": "towar",
    "cena": 179,
@@ -389,6 +395,7 @@
   },
   {
    "id": "of-wi-02",
+   "aktywny": false,
    "kategoria": "Wianki",
    "rodzaj": "towar",
    "cena": 199,
@@ -418,6 +425,7 @@
   },
   {
    "id": "of-wi-03",
+   "aktywny": false,
    "kategoria": "Wianki",
    "rodzaj": "towar",
    "cena": 89,
@@ -509,6 +517,40 @@
      "name": "Kranz mit roten Schleifen und Amarant",
      "subtitle": "Tanne · Kiefer · Amarant",
      "desc": "Ein klassischer rot-grüner Kranz aus Tanne und Kiefer mit Samtschleifen, roten Kugeln und einer Kaskade aus Amarant. An einem roten Samtband aufgehängt — fertig für die Tür. Größe, Bandfarbe und Abholtermin schreibst du in die Bestellnotiz."
+    }
+   },
+   "waga_g": 1000
+  },
+  {
+   "id": "of-wi-06",
+   "kategoria": "Wianki",
+   "rodzaj": "towar",
+   "cena": 299,
+   "vat": 0.23,
+   "stan": 7,
+   "jednostka": "szt.",
+   "sku": "OF-WI-06",
+   "zdjecie": "zdjecia/wianek-bawelna.webp",
+   "galeria": [
+    "zdjecia/wianek-bawelna-2.webp",
+    "zdjecia/wianek-bawelna-3.webp",
+    "zdjecia/wianek-bawelna-4.webp"
+   ],
+   "teksty": {
+    "pl": {
+     "name": "Wianek z bawełną i suszoną limonką",
+     "subtitle": "jodła · bawełna · limonka",
+     "desc": "Jasny wianek z jodły i eukaliptusa z kwiatami bawełny, suszonymi limonkami, laskami cynamonu i szyszkami. Wykończony aksamitnymi wstążkami w odcieniach butelkowej zieleni, oliwki i kremu. Naturalny i bardzo świąteczny. Rozmiar, kolor wstążki i termin odbioru wpiszcie w uwagach do zamówienia."
+    },
+    "en": {
+     "name": "Wreath with cotton and dried lime",
+     "subtitle": "fir · cotton · lime",
+     "desc": "A light wreath of fir and eucalyptus with cotton flowers, dried limes, cinnamon sticks and pine cones. Finished with velvet ribbons in bottle green, olive and cream. Natural and very festive. Write the size, ribbon colour and pickup date in the order notes."
+    },
+    "de": {
+     "name": "Kranz mit Baumwolle und getrockneter Limette",
+     "subtitle": "Tanne · Baumwolle · Limette",
+     "desc": "Ein heller Kranz aus Tanne und Eukalyptus mit Baumwollblüten, getrockneten Limetten, Zimtstangen und Zapfen. Mit Samtbändern in Flaschengrün, Oliv und Creme. Natürlich und sehr weihnachtlich. Größe, Bandfarbe und Abholtermin schreibst du in die Bestellnotiz."
     }
    },
    "waga_g": 1000
