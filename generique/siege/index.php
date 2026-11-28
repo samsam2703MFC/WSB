@@ -445,6 +445,20 @@ if ($p === 'sklep') {
             [$off, $on] = wsb_siec_funkcje_zapisz($pdo, $b, $akt, $kto_m);
             header('Location: ?p=sklep&b=' . rawurlencode($b) . '&ok=funkcje&off=' . count($off) . '&on=' . count($on) . '#funkcje', true, 303); exit;
         }
+        // Le profil produits : un rodzaj choisi sans toucher au reste pose son
+        // jeu de réglages ; les cases cochées à la main l'emportent ensuite.
+        if ($a === 'produkty') {
+            $rodzaj = (string) ($_POST['rodzaj'] ?? '');
+            $czesci = array_values(array_filter((array) ($_POST['cz'] ?? []), 'is_string'));
+            $wym = array_values(array_filter((array) ($_POST['wym'] ?? []), 'is_string'));
+            if (!empty($_POST['zestaw']) && isset(wsb_produkty_rodzaje()[$rodzaj])) {
+                $z = wsb_produkty_rodzaje()[$rodzaj][1];
+                $czesci = array_values(array_diff(array_keys(wsb_produkty_czesci()), $z['off']));
+                $wym = $z['wym'];
+            }
+            $zm = wsb_siec_produkty_zapisz($pdo, $b, $rodzaj, $czesci, $wym, $kto_m);
+            header('Location: ?p=sklep&b=' . rawurlencode($b) . '&ok=' . ($zm ? 'produkty' : 'produkty0') . '#produkty', true, 303); exit;
+        }
     }
     $s = zbierz($pdo, $siege, true, true, true, $b)[$b];
     $ok = (string) ($_GET['ok'] ?? '');
@@ -454,6 +468,8 @@ if ($p === 'sklep') {
         $n_off = (int) ($_GET['off'] ?? 0); $n_on = (int) ($_GET['on'] ?? 0);
         $msg = ($n_off || $n_on) ? 'Zapisano funkcje: włączone ' . $n_on . ', wyłączone ' . $n_off . '.' : 'Funkcje bez zmian.';
     }
+    elseif ($ok === 'produkty') $msg = 'Zapisano profil produktów. Fiszka produktu w konsoli sklepu już go stosuje.';
+    elseif ($ok === 'produkty0') $msg = 'Profil produktów bez zmian.';
     $pyt = isset($_GET['wylacz']) && $s['siec']['wylaczony'] === null;
     $pola = wsm_settings_klucze_fields();
     $wart = wsb_klucze($b, true);
@@ -541,6 +557,41 @@ if ($p === 'sklep') {
             </label>
             <?php endforeach; ?>
             <div class="stopka-formularza"><span class="szary">Wyłączona funkcja znika z menu konsoli tego sklepu. Dane zostają.</span><button class="glowny">Zapisz funkcje</button></div>
+          </form>
+
+          <?php // LE PROFIL PRODUITS : ce que contient la fiche produit de CE sklep
+                // (alimentaire ou non, logistique…) et ce qu'il faut remplir avant
+                // de mettre en vente. Client, 28.11.2026. ?>
+          <?php $pp = $s['siec']['produkty'] ?? wsb_produkty_z_json(null); ?>
+          <h2 class="sekcja" id="produkty">Profil produktów</h2>
+          <form method="post" class="lista funkcje profil-produktow">
+            <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="produkty">
+            <div class="funkcja rodzaj-sklepu">
+              <span class="rozciag"><b>Rodzaj sklepu</b><small>Gotowy zestaw poniżej — „Zastosuj zestaw” ustawia części i wymagania; potem każde można zmienić.</small>
+                <span class="rodzaje">
+                  <?php foreach (wsb_produkty_rodzaje() as $rk => [$rnom]): ?>
+                  <label class="rodzaj"><input type="radio" name="rodzaj" value="<?= $h($rk) ?>"<?= $pp['rodzaj'] === $rk ? ' checked' : '' ?>><span><?= $h($rnom) ?></span></label>
+                  <?php endforeach; ?>
+                </span>
+                <button class="drugi" name="zestaw" value="1">Zastosuj zestaw</button>
+              </span>
+            </div>
+            <?php foreach (wsb_produkty_czesci() as $ck => [$cnom, $copis]): $on = !in_array($ck, $pp['off'], true); ?>
+            <label class="funkcja">
+              <span class="rozciag"><b><?= $h($cnom) ?></b><small><?= $h($copis) ?></small></span>
+              <input type="checkbox" class="przelacznik-pole" role="switch" name="cz[]" value="<?= $h($ck) ?>"<?= $on ? ' checked' : '' ?>>
+            </label>
+            <?php endforeach; ?>
+            <div class="funkcja wymagane">
+              <span class="rozciag"><b>Wymagane przed wystawieniem</b><small>Bez nich przełącznik „W sprzedaży” się nie włączy, a konsola powie, czego brakuje.</small>
+                <span class="rodzaje">
+                  <?php foreach (wsb_produkty_wymagania() as $wk => $wnom): ?>
+                  <label class="rodzaj"><input type="checkbox" name="wym[]" value="<?= $h($wk) ?>"<?= in_array($wk, $pp['wym'], true) ? ' checked' : '' ?>><span><?= $h($wnom) ?></span></label>
+                  <?php endforeach; ?>
+                </span>
+              </span>
+            </div>
+            <div class="stopka-formularza"><span class="szary">Wyłączona część znika z fiszki produktu. Dane zostają.</span><button class="glowny">Zapisz profil</button></div>
           </form>
         </div>
       </div>

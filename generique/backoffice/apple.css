@@ -110,6 +110,7 @@ a.code:hover { color: var(--ap-lien); }
 .wk-note a { color: var(--ap-ambre-texte); }
 .flash.ok { background: var(--ap-vert-voile); color: var(--ap-vert-texte); }
 .flash.err { background: var(--ap-rouge-voile); color: var(--ap-rouge-texte); }
+.flash.warn { background: var(--ap-ambre-voile); color: var(--ap-ambre-texte); }
 
 /* --- Contrôles : capsules, champs remplis ---------------------------------- */
 input, select, textarea { border-radius: 10px; border: 1px solid transparent; background: var(--ap-champ); color: var(--ap-encre); }

@@ -24,6 +24,10 @@ require_once $API . '/brand.php';
 // fiche produit l'appellent tous les deux.
 require_once $API . '/commerce.php';
 require_once $API . '/ean.php';    // le code EAN : clé du produit au scanner (magasin, emballage)
+require_once $API . '/siec.php';   // le profil produits posé par le siège (parties, exigences)
+require_once $API . '/kalkulacja.php';   // la recette : son coût devient la cena zakupu
+$profil = wsm_produkty_profil();
+
 
 /** La table produits stocke des złotys, pas des grosze : conversion locale. */
 function zl($v): string { return number_format((float) $v, 2, ',', "\u{202F}") . "\u{202F}zł"; }
@@ -310,6 +314,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $flash = 'Produkt jest wyłączony — najpierw go włącz.'; $kind = 'err';
             } elseif ($on && trim((string) $cur['slug']) === '') {
                 $flash = 'Produkt nie ma adresu w sklepie (slug) — uzupełnij go w fiszce.'; $kind = 'err';
+            } elseif ($on && ($braki = wsm_produkt_braki($pdo, $id, $profil['wym']))) {
+                $flash = 'Do wystawienia brakuje: ' . implode(', ', $braki) . '. Uzupełnij fiszkę.'; $kind = 'err';
             } else {
                 $pdo->prepare("UPDATE wsm_products SET shop_visible = ? WHERE id = ?")->execute([$on, $id]);
                 wsm_audit($pdo, (string) ($me['nom'] ?? ''), $on ? 'Produkt w sprzedaży' : 'Produkt ukryty', 'wsm_products ' . $id, 'Sieć');
@@ -377,7 +383,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
         }
         else {
-        $st = $pdo->prepare("SELECT id, image_url, galeria, weight_g, length_mm, width_mm, height_mm
+        $st = $pdo->prepare("SELECT id, image_url, galeria, weight_g, length_mm, width_mm, height_mm, shop_visible
                                FROM wsm_products WHERE id = ?");
         $st->execute([$id]);
         $cur = $st->fetch();
@@ -414,7 +420,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             // CENA ZAKUPU NETTO (Szoko, 26/11/2026 : « za ile kupujemy, za ile
             // sprzedajemy, ile zysku na 1 sztuce »). Vide = inconnue (0).
             $kosztNew = null;
-            if (isset($_POST['koszt'])) {
+            // Un produit avec recette : sa cena zakupu vient de la Kalkulacja, pas du champ.
+            try { $zRecepty = wsm_kalk_receptura($pdo, $id) !== null; } catch (Throwable $e) { $zRecepty = false; }
+            if (isset($_POST['koszt']) && !$zRecepty) {
                 $kz = trim((string) $_POST['koszt']);
                 $kv = $kz === '' ? 0.0 : wsm_parse_price($kz);
                 if ($kv === null || $kv < 0) $fieldErrors['koszt'] = 'nie rozumiem tej ceny';
@@ -629,6 +637,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                           . 'sprawdź fiszkę i zaznacz „W sprzedaży", gdy będzie gotowy.'
                         : 'Zapisano: ' . $id;
                     $kind = 'ok';
+                    // La recette suit le prix (la commission en % en dépend).
+                    if ($zRecepty) wsm_kalk_przelicz($pdo, [$id]);
+                    // MISE EN VENTE DEMANDÉE ICI : ce que le siège exige doit y
+                    // être. Le reste est enregistré ; la vente attend.
+                    if (!$creation && !empty($body['shop_visible']) && !(int) ($cur['shop_visible'] ?? 0)
+                        && ($braki = wsm_produkt_braki($pdo, $id, $profil['wym']))) {
+                        $pdo->prepare("UPDATE wsm_products SET shop_visible = 0 WHERE id = ?")->execute([$id]);
+                        $flash = 'Zapisano, ale produkt NIE jest w sprzedaży — brakuje: ' . implode(', ', $braki) . '.';
+                        $kind = 'warn';
+                    }
                 }
             } else {
                 foreach ($galAdded as $g) wsm_media_delete($g);
@@ -753,6 +771,7 @@ $zysk = function (array $p) use ($ostatniZakup): ?array {
 };
 // UN GESTE FAIT DANS LA LISTE RÉPOND SOUS SA LIGNE : la page revient sur la
 // ligne (#p-…), et un message posé tout en haut resterait hors de vue.
+$zRec = wsm_kalk_z_receptura($pdo);   // les produits dont la cena zakupu vient d'une recette
 $wierszFlash = null;
 if (!empty($_POST['lista']) && $flash !== '') {
     $wierszFlash = ['id' => (string) ($_POST['id'] ?? ''), 'msg' => $flash, 'kind' => $kind];
@@ -823,6 +842,26 @@ console_head('Produkty i zdjęcia', $me, <<<'CSS'
   .st-off .sw { opacity: .45; }
   .st-on .sw::after { left: 12px; }
   .wiersz-flash { margin: -4px 0 12px; }
+  /* Les sections repliées de la fiche : une ligne qui résume, un état. */
+  details.sek { grid-column: 1 / -1; margin: 10px 0 0; border-radius: 12px; background: var(--surface-raised, var(--bo-fill));
+                box-shadow: inset 0 0 0 1px var(--border-subtle); }
+  details.sek > summary { display: flex; align-items: center; gap: 12px; padding: 11px 14px; cursor: pointer; list-style: none; }
+  details.sek > summary::-webkit-details-marker { display: none; }
+  details.sek > summary:hover { background: var(--bo-hover, rgba(0,0,0,.03)); border-radius: 12px; }
+  .sek-t { flex: 1 1 auto; min-width: 0; }
+  .sek-t b { display: block; font-size: 14px; color: var(--text-strong); }
+  .sek-t small { display: block; color: var(--text-muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sek-tag { flex: none; font-size: 11.5px; font-weight: 650; padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+             background: color-mix(in srgb, var(--success) 13%, transparent); color: var(--success); }
+  .sek-tag.wait { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); }
+  .sek-ch { flex: none; color: var(--text-muted); transition: transform .15s; }
+  details.sek[open] > .sek-ch, details.sek[open] > summary .sek-ch { transform: rotate(90deg); }
+  details.sek[open] > summary { border-bottom: 1px solid var(--border-subtle); }
+  .sek-in { padding: 14px; }
+  .kalk-btn { align-self: flex-start; margin-top: 8px; display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px;
+              border-radius: 99px; background: var(--brand); color: var(--on-brand, #fff) !important; font-size: 12.5px; font-weight: 650; text-decoration: none; }
+  .kalk-btn:hover { filter: brightness(1.08); text-decoration: none; }
+  input[readonly][data-koszt] { background: transparent; box-shadow: inset 0 0 0 1px var(--border-subtle); }
   .thumb.empty.pilne { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); font-weight: 600; }
   details.item { scroll-margin-top: calc(var(--wsm-bar-h, 64px) + 16px); }
   @media (max-width: 899px) {
@@ -930,7 +969,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
   // $nowy ne change que trois choses : le titre du repli, le bouton posté, et
   // les gestes qui n'ont pas de sens sur un produit qui n'existe pas encore
   // (supprimer, désactiver, voir en boutique).
-  $fiszka = function (array $p, bool $nowy = false) use (&$fieldErrors, &$enCreation, $openId, $isAdmin, $me, $wierszFlash, $csrf, $kategorie, $brands, $txt, $vv, $slugProp, $pdo, $zysk, $ostatniZakup) {
+  $fiszka = function (array $p, bool $nowy = false) use (&$fieldErrors, &$enCreation, $openId, $isAdmin, $me, $wierszFlash, $profil, $zRec, $csrf, $kategorie, $brands, $txt, $vv, $slugProp, $pdo, $zysk, $ostatniZakup) {
     // Les fiches se dessinent l'une après l'autre : ce drapeau ne vaut que
     // pour celle qu'on est en train de rendre.
     $enCreation = $nowy && (bool) $fieldErrors;
@@ -1017,45 +1056,44 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
       </div>
 
       <div>
+        <?php
+        // ── L'ESSENTIEL OUVERT, LE RESTE REPLIÉ (client, 28.11.2026 : « à part
+        // les spécifiques, tout dans des listes déroulantes, repliées par
+        // défaut »). Une section repliée dit en une ligne ce qu'elle contient
+        // et ce qui manque ; elle s'ouvre seule si un de ses champs est refusé.
+        // Une section coupée par le siège (profil produits) est CACHÉE, pas
+        // retirée : ses champs repartent tels quels à l'enregistrement, rien
+        // ne s'efface.
+        $pidS = (string) ($p['id'] ?? '');
+        $maRec = !$nowy && isset($zRec[$pidS]);
+        $off = fn(string $cz): bool => in_array($cz, $profil['off'], true);
+        $wym = fn(string $w): bool => in_array($w, $profil['wym'], true);
+        $blad = function (array $klucze) use ($fieldErrors, $open): bool {
+            if (!$open) return false;
+            foreach (array_keys($fieldErrors) as $k) foreach ($klucze as $p) if ($k === $p || str_starts_with((string) $k, $p)) return true;
+            return false;
+        };
+        $sek = function (string $klucz, string $tytul, string $opis, string $tag = '', string $tagKl = '', bool $otworz = false, bool $ukryta = false): string {
+            return '<details class="sek" data-sek="' . $klucz . '"' . ($otworz ? ' open' : '') . ($ukryta ? ' hidden' : '') . '>'
+                 . '<summary><span class="sek-t"><b>' . h($tytul) . '</b><small>' . h($opis) . '</small></span>'
+                 . ($tag !== '' ? '<span class="sek-tag ' . h($tagKl) . '">' . h($tag) . '</span>' : '')
+                 . '<span class="sek-ch" aria-hidden="true">›</span></summary><div class="grid2 sek-in">';
+        };
+        $descT = $nowy ? '' : trim($txt($pidS, 'desc'));
+        $podT = $nowy ? '' : trim($txt($pidS, 'subtitle'));
+        $galN = count(wsm_galeria_decode((string) ($p['galeria'] ?? '')));
+        $nProps = 0;
+        if (!$nowy) for ($n = 1; $n <= WSM_PRODUCT_PROPS_MAX; $n++) if ($txt($pidS, "prop.$n.k") !== '' && $txt($pidS, "prop.$n.v") !== '') $nProps++;
+        $nNutri = $nowy ? 0 : count(array_filter(wsm_nutrition_decode((string) ($p['nutrition'] ?? '')), fn($v) => (string) $v !== ''));
+        $wagaG = (int) ($p['weight_g'] ?? 0);
+        $wymiaryOk = (int) ($p['length_mm'] ?? 0) > 0 && (int) ($p['width_mm'] ?? 0) > 0 && (int) ($p['height_mm'] ?? 0) > 0;
+        $eanV = trim((string) ($p['ean'] ?? ''));
+        $brandNom = '';
+        foreach ($brands as $bb) if ((int) $bb['id'] === (int) ($p['brand_id'] ?? 0)) $brandNom = (string) $bb['name'];
+        ?>
+          <?php $rate = (float) ($p['vat_rate'] ?? 0.23);
+                [$netG, $vatG] = wsm_split_vat(wsm_grosze($p['prix']), $rate); ?>
         <div class="grid2">
-          <label class="f">Zdjęcie (plik)
-            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif"<?= $isAdmin ? '' : ' disabled' ?>>
-            <?php if (isset($fieldErrors['photo']) && $open): ?>
-              <small class="err"><?= h($fieldErrors['photo']) ?></small>
-            <?php else: ?><small>JPEG · PNG · WebP · GIF, maks. 8 MB</small><?php endif; ?>
-          </label>
-          <label class="f">…albo adres obrazu
-            <input type="url" name="image_url" value="<?= h(str_starts_with($img, 'media/') ? '' : $img) ?>"
-                   placeholder="https://…"<?= $isAdmin ? '' : ' disabled' ?>>
-            <?php if (isset($fieldErrors['image_url']) && $open): ?>
-              <small class="err"><?= h($fieldErrors['image_url']) ?></small>
-            <?php else: ?><small>Tylko https — inaczej przeglądarka zablokuje obraz.</small><?php endif; ?>
-          </label>
-
-          <?php // LA GALERIE : les photos en plus de la principale, montrées sur la
-                // fiche produit (la photo principale reste celle des cartes et du panier).
-                $gal = wsm_galeria_decode((string) ($p['galeria'] ?? '')); ?>
-          <fieldset class="fs">
-            <legend>Galeria <small>— dodatkowe zdjęcia na stronie produktu, maks. <?= WSM_GALERIA_MAX ?></small></legend>
-            <?php if ($isAdmin): ?><input type="hidden" name="galeria__on" value="1"><?php endif; ?>
-            <?php if ($gal): ?>
-            <div class="galeria-lista">
-              <?php foreach ($gal as $gi => $g): ?>
-              <label class="galeria-item">
-                <img src="<?= h(img_src($g)) ?>" alt="Zdjęcie <?= $gi + 2 ?>">
-                <span><input type="checkbox" name="galeria_usun[]" value="<?= h($g) ?>"<?= $isAdmin ? '' : ' disabled' ?>> usuń</span>
-              </label>
-              <?php endforeach; ?>
-            </div>
-            <?php endif; ?>
-            <label class="f">Dodaj zdjęcia do galerii
-              <input type="file" name="galeria[]" multiple accept="image/jpeg,image/png,image/webp,image/gif"<?= $isAdmin ? '' : ' disabled' ?>>
-              <?php if (isset($fieldErrors['galeria']) && $open): ?>
-                <small class="err"><?= h($fieldErrors['galeria']) ?></small>
-              <?php else: ?><small>Można kilka naraz (razem do <?= h((string) ini_get('post_max_size')) ?>). Zdjęcie główne zostaje na kartach i w koszyku; galeria pokazuje się przy nim na stronie produktu.</small><?php endif; ?>
-            </label>
-          </fieldset>
-
           <?php // LE NOM ET LA DESCRIPTION EN PREMIER. Ce sont les deux
                 // choses qu'on vient changer le plus souvent sur un produit,
                 // et elles n'étaient sur AUCUN écran de produit. ?>
@@ -1065,136 +1103,6 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
             <?php if (isset($fieldErrors['nazwa']) && $open): ?><small class="err"><?= h($fieldErrors['nazwa']) ?></small><?php endif; ?>
             <small>Widoczna w sklepie i na dokumentach. Tłumaczenia — w <a class="view" href="tresci.php?sekcja=product">Treściach</a>.</small>
           </label>
-          <label class="f" style="grid-column:1/-1">Podtytuł
-            <input type="text" name="podtytul" value="<?= h($vv('podtytul', $txt((string) $p['id'], 'subtitle'))) ?>"
-                   maxlength="200"<?= $isAdmin ? '' : ' disabled' ?>>
-            <small>Jedna linia pod nazwą na karcie produktu.</small>
-          </label>
-          <label class="f" style="grid-column:1/-1">Opis
-            <textarea name="opis" rows="6"<?= $isAdmin ? '' : ' disabled' ?>><?= h($vv('opis', $txt((string) $p['id'], 'desc'))) ?></textarea>
-            <small>Tekst na stronie produktu. Pusta linia = nowy akapit, „- ” na początku linii = punkt listy, **pogrubienie**.
-              Opakowanie, skład czy wartości odżywcze wpisz niżej — sklep pokaże je w osobnych tabelach.</small>
-          </label>
-
-          <?php if (!$nowy):
-            // LES PROPRIÉTÉS ET LES VALEURS NUTRITIVES — en champs, plus dans
-            // la description. Les lignes remplies, plus trois vides : il en
-            // vient trois autres à chaque enregistrement, jusqu'à douze.
-            $pid = (string) $p['id'];
-            $refait = fn(string $grp, string $k, string $i, string $def) =>
-                ($fieldErrors && $openId === $pid && isset($_POST[$grp][$k][$i])) ? (string) $_POST[$grp][$k][$i] : $def;
-            $derniere = 0;
-            for ($n = 1; $n <= WSM_PRODUCT_PROPS_MAX; $n++) if ($txt($pid, "prop.$n.k") !== '' || $txt($pid, "prop.$n.v") !== '') $derniere = $n;
-            $exemples = [1 => ['Opakowanie', 'Zgrzewany worek z zapięciem strunowym'], 2 => ['Opakowanie zbiorcze', '10 kg (4 × 2,5 kg), karton'],
-                         3 => ['Skład', 'cukier, masło kakaowe, mleko w proszku…'], 4 => ['Przechowywanie', 'W suchym i zacienionym miejscu'],
-                         5 => ['Kraj pochodzenia', 'Belgia']]; ?>
-          <fieldset class="fs">
-            <legend>Właściwości produktu <small>— tabela pod opisem w sklepie. Tłumaczenia: Treści → product.<?= h($pid) ?>.prop</small></legend>
-            <?php for ($n = 1; $n <= min(WSM_PRODUCT_PROPS_MAX, max($derniere + 3, 5)); $n++): ?>
-            <div class="props-row">
-              <input type="text" name="prop[<?= $n ?>][k]" maxlength="80" aria-label="Nazwa <?= $n ?>"
-                     value="<?= h($refait('prop', (string) $n, 'k', $txt($pid, "prop.$n.k"))) ?>"
-                     placeholder="<?= h($exemples[$n][0] ?? 'Nazwa') ?>"<?= $isAdmin ? '' : ' disabled' ?>>
-              <input type="text" name="prop[<?= $n ?>][v]" maxlength="300" aria-label="Wartość <?= $n ?>"
-                     value="<?= h($refait('prop', (string) $n, 'v', $txt($pid, "prop.$n.v"))) ?>"
-                     placeholder="<?= h($exemples[$n][1] ?? 'Wartość') ?>"<?= $isAdmin ? '' : ' disabled' ?>>
-            </div>
-            <?php endfor; ?>
-            <small class="muted">Wiersz bez nazwy albo bez wartości się nie pokazuje. Pochodzenie, kakao, gramatura i EAN dochodzą same z pól niżej.</small>
-          </fieldset>
-
-          <fieldset class="fs">
-            <legend>Wartości odżywcze w 100 g <small>— same liczby, np. 32,5 albo &lt;0,5; jednostki dopisuje sklep. Puste = bez tabeli.</small></legend>
-            <input type="hidden" name="nutri__on" value="1">
-            <?php $nAkt = wsm_nutrition_decode((string) ($p['nutrition'] ?? ''));
-                  $nLbl = ['energy_kj' => 'Wartość energetyczna (kJ)', 'energy_kcal' => 'Wartość energetyczna (kcal)', 'fat' => 'Tłuszcz (g)',
-                           'saturates' => 'w tym kwasy nasycone (g)', 'carbs' => 'Węglowodany (g)', 'sugars' => 'w tym cukry (g)',
-                           'fibre' => 'Błonnik (g)', 'protein' => 'Białko (g)', 'salt' => 'Sól (g)']; ?>
-            <div class="nutri-grid">
-              <?php foreach (array_keys(WSM_NUTRITION_FIELDS) as $nk):
-                    $nVal = ($fieldErrors && $openId === $pid && isset($_POST['nutri'][$nk])) ? (string) $_POST['nutri'][$nk] : (string) ($nAkt[$nk] ?? ''); ?>
-              <label class="f"><?= h($nLbl[$nk]) ?>
-                <input type="text" name="nutri[<?= h($nk) ?>]" value="<?= h($nVal) ?>" inputmode="decimal" maxlength="12"<?= $isAdmin ? '' : ' disabled' ?>>
-                <?php if (isset($fieldErrors['nutri_' . $nk]) && $openId === $pid): ?><small class="err"><?= h($fieldErrors['nutri_' . $nk]) ?></small><?php endif; ?>
-              </label>
-              <?php endforeach; ?>
-            </div>
-          </fieldset>
-          <?php endif; ?>
-
-          <label class="f">Adres w sklepie (slug)
-            <?php $slugVal = (string) $p['slug'] !== ''
-                    ? (string) $p['slug']
-                    : $slugProp($txt((string) $id, 'name') ?: (string) $p['nom'], (string) $id); ?>
-            <input type="text" name="slug" value="<?= h($vv('slug', $slugVal)) ?>"<?= $isAdmin ? '' : ' disabled' ?>>
-            <?php if (isset($fieldErrors['slug']) && $open): ?>
-              <small class="err"><?= h($fieldErrors['slug']) ?></small>
-            <?php else: ?><small>/shop/p/<b><?= h((string) $p['slug'] ?: '…') ?></b></small><?php endif; ?>
-          </label>
-          <label class="f">Cena brutto (zł)
-            <input type="text" name="prix" value="<?= h($vv('prix', number_format((float) $p['prix'], 2, ',', ''))) ?>"<?= $isAdmin ? '' : ' disabled' ?>>
-            <small>Cena widoczna dla klienta, z VAT.</small>
-          </label>
-          <?php // ZA ILE KUPUJEMY, ZA ILE SPRZEDAJEMY, ILE ZYSKU NA 1 SZTUCE
-                // (Szoko, 26/11/2026) — sur toutes les fiches, cachées comprises. ?>
-          <?php $kosztFiche = (float) ($p['base_cost'] ?? 0); $ost = $ostatniZakup[(string) $id] ?? 0; ?>
-          <label class="f">Cena zakupu netto (zł)
-            <input type="text" name="koszt" id="koszt-<?= h($id) ?>" inputmode="decimal" data-koszt
-                   value="<?= h($vv('koszt', $kosztFiche > 0 ? number_format($kosztFiche, 2, ',', '') : '')) ?>"
-                   placeholder="<?= $ost > 0 ? h(number_format($ost / 100, 2, ',', '')) : '0,00' ?>"<?= $isAdmin ? '' : ' disabled' ?>>
-            <?php if (isset($fieldErrors['koszt']) && $open): ?>
-              <small class="err"><?= h($fieldErrors['koszt']) ?></small>
-            <?php else: ?><small>Za ile kupujemy 1 szt., bez VAT.<?= $ost > 0 ? ' Ostatnie przyjęcie (PZ): ' . h(number_format($ost / 100, 2, ',', ' ')) . ' zł — użyte, jeśli pole jest puste.' : '' ?> Widzi to tylko zespół.</small><?php endif; ?>
-          </label>
-          <div class="f zysk-box" data-zysk data-vat="<?= h((string) (float) ($p['vat_rate'] ?? 0.23)) ?>" data-ost="<?= (int) $ost ?>">
-            <span>Zysk na 1 sprzedanej szt.</span>
-            <b data-zysk-out>—</b>
-            <small data-zysk-opis>Cena sprzedaży netto − cena zakupu netto.</small>
-          </div>
-
-          <?php $rate = (float) ($p['vat_rate'] ?? 0.23);
-                [$netG, $vatG] = wsm_split_vat(wsm_grosze($p['prix']), $rate); ?>
-          <?php // GRAMATURA ET WYMIARY. Absents de tous les écrans jusqu'ici,
-                // alors qu'ils choisissent le gabarit InPost et donc le prix
-                // payé pour expédier. ?>
-          <label class="f">Rodzaj
-            <select name="rodzaj"<?= $isAdmin ? '' : ' disabled' ?>>
-              <?php $rodzAkt = wsm_rodzaj((string) $vv('rodzaj', (string) ($p['rodzaj'] ?? 'towar')));
-                    foreach (WSM_RODZAJE as $rk => $rl): ?>
-              <option value="<?= h($rk) ?>"<?= $rodzAkt === $rk ? ' selected' : '' ?>><?= h($rl) ?></option>
-              <?php endforeach; ?>
-            </select>
-            <small>Usługa i licencja nie wymagają wysyłki: koszyk bez towaru dostaje tylko metodę „bez wysyłki” (Dostawa).</small>
-          </label>
-          <label class="f">Gramatura (g)
-            <input type="text" name="weight_g" value="<?= h($vv('weight_g', (string) (int) ($p['weight_g'] ?? 0))) ?>"
-                   placeholder="1000"<?= $isAdmin ? '' : ' disabled' ?>>
-            <?php if (isset($fieldErrors['weight_g']) && $open): ?>
-              <small class="err"><?= h($fieldErrors['weight_g']) ?></small>
-            <?php else: ?><small>Waga produktu. Wchodzi w wagę paczki.</small><?php endif; ?>
-          </label>
-          <label class="f">Kod EAN (kod kreskowy)
-            <input type="text" name="ean" value="<?= h($vv('ean', (string) ($p['ean'] ?? ''))) ?>" inputmode="numeric"
-                   maxlength="20" placeholder="5901234123457" autocomplete="off" data-skaner<?= $isAdmin ? '' : ' disabled' ?>>
-            <?php if (isset($fieldErrors['ean']) && $open): ?>
-              <small class="err"><?= h($fieldErrors['ean']) ?></small>
-            <?php else: ?><small>Wpisz albo zeskanuj kod z opakowania. Po nim magazyn rozpoznaje produkt przy przyjęciu, pakowaniu i wydaniu; klient widzi go na stronie produktu.</small><?php endif; ?>
-          </label>
-          <label class="f">Kod wewnętrzny (SKU)
-            <input type="text" name="sku" value="<?= h($vv('sku', (string) ($p['sku'] ?? ''))) ?>" maxlength="64"
-                   placeholder="MS-0001"<?= $isAdmin ? '' : ' disabled' ?>>
-            <small>Twój własny kod — na dokumentach magazynowych i listach do pakowania.</small>
-          </label>
-          <label class="f">Wymiary (mm) — dł. × szer. × wys.
-            <span class="wym">
-              <input type="text" name="length_mm" value="<?= h($vv('length_mm', (string) (int) ($p['length_mm'] ?? 0))) ?>"<?= $isAdmin ? '' : ' disabled' ?>>
-              <input type="text" name="width_mm"  value="<?= h($vv('width_mm',  (string) (int) ($p['width_mm'] ?? 0))) ?>"<?= $isAdmin ? '' : ' disabled' ?>>
-              <input type="text" name="height_mm" value="<?= h($vv('height_mm', (string) (int) ($p['height_mm'] ?? 0))) ?>"<?= $isAdmin ? '' : ' disabled' ?>>
-            </span>
-            <small>Gabaryt paczkomatu wylicza się z tych trzech liczb<?php
-              $gab = (string) ($p['parcel_template'] ?? ''); echo $gab !== '' ? ' — teraz: <b>' . h($gab) . '</b>' : ''; ?>.</small>
-          </label>
-
           <?php // LA CATÉGORIE N'ÉTAIT MODIFIABLE NULLE PART. Obligatoire en
                 // base, posée au semis, figée ensuite : un produit rangé au
                 // mauvais endroit y restait. ?>
@@ -1223,7 +1131,10 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
               Wszystkie kategorie: <a class="view" href="produkty.php?kategorie=1#kategorie">Zarządzaj kategoriami</a>.</small>
             <?php else: ?><small>Kategorie zmieniasz w <a class="view" href="produkty.php?kategorie=1#kategorie">Zarządzaj kategoriami</a>.</small><?php endif; ?>
           </label>
-
+          <label class="f">Cena brutto (zł)
+            <input type="text" name="prix" value="<?= h($vv('prix', number_format((float) $p['prix'], 2, ',', ''))) ?>"<?= $isAdmin ? '' : ' disabled' ?>>
+            <small>Cena widoczna dla klienta, z VAT.</small>
+          </label>
           <label class="f">Stawka VAT
             <select name="vat_rate"<?= $isAdmin ? '' : ' disabled' ?>>
               <?php foreach (WSM_VAT_RATES as $r): ?>
@@ -1240,13 +1151,160 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
                 + <?= h(number_format($vatG / 100, 2, ',', ' ')) ?> zł VAT. Tak trafi na fakturę.</small>
             <?php endif; ?>
           </label>
-
+          <?php // ZA ILE KUPUJEMY, ZA ILE SPRZEDAJEMY, ILE ZYSKU NA 1 SZTUCE
+                // (Szoko, 26/11/2026) — sur toutes les fiches, cachées comprises. ?>
+          <?php $kosztFiche = (float) ($p['base_cost'] ?? 0); $ost = $ostatniZakup[(string) $id] ?? 0; ?>
+          <label class="f">Cena zakupu netto (zł)
+            <input type="text" name="koszt" id="koszt-<?= h($id) ?>" inputmode="decimal" data-koszt<?= $maRec ? ' readonly' : '' ?>
+                   value="<?= h($vv('koszt', $kosztFiche > 0 ? number_format($kosztFiche, 2, ',', '') : '')) ?>"
+                   placeholder="<?= $ost > 0 ? h(number_format($ost / 100, 2, ',', '')) : '0,00' ?>"<?= $isAdmin ? '' : ' disabled' ?>>
+            <?php if (isset($fieldErrors['koszt']) && $open): ?>
+              <small class="err"><?= h($fieldErrors['koszt']) ?></small>
+            <?php elseif ($maRec): ?><small><b>Z receptury</b> — surowce i koszty dodatkowe. Zmieniasz ją w <?= console_lien($me, 'kalkulacja.php?id=' . rawurlencode($id), 'Kalkulacji marży') ?: 'Kalkulacji marży' ?>.</small>
+            <?php else: ?><small>Za ile kupujemy 1 szt., bez VAT.<?= $ost > 0 ? ' Ostatnie przyjęcie (PZ): ' . h(number_format($ost / 100, 2, ',', ' ')) . ' zł — użyte, jeśli pole jest puste.' : '' ?> Widzi to tylko zespół.</small><?php endif; ?>
+          </label>
+          <div class="f zysk-box" data-zysk data-vat="<?= h((string) (float) ($p['vat_rate'] ?? 0.23)) ?>" data-ost="<?= (int) $ost ?>">
+            <span>Zysk na 1 sprzedanej szt.</span>
+            <b data-zysk-out>—</b>
+            <small data-zysk-opis>Cena sprzedaży netto − cena zakupu netto.</small>
+            <?php if (!$nowy && ($kl = console_lien($me, 'kalkulacja.php?id=' . rawurlencode($id), $maRec ? '⚖ Kalkulacja marży' : '⚖ Policz z receptury', 'kalk-btn')) !== ''): ?><?= $kl ?><?php endif; ?>
+          </div>
           <label class="f">Stan magazynowy
             <input type="number" name="stock" min="0" value="<?= (int) $p['stock'] ?>"<?= $isAdmin ? '' : ' disabled' ?>>
             <?php if (isset($fieldErrors['stock']) && $open): ?>
               <small class="err"><?= h($fieldErrors['stock']) ?></small>
             <?php else: ?><small>Zamówienie ponad stan przechodzi — klient dostaje mail „skontaktujemy się”.</small><?php endif; ?>
           </label>
+          <label class="f">Zdjęcie (plik)
+            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif"<?= $isAdmin ? '' : ' disabled' ?>>
+            <?php if (isset($fieldErrors['photo']) && $open): ?>
+              <small class="err"><?= h($fieldErrors['photo']) ?></small>
+            <?php else: ?><small>JPEG · PNG · WebP · GIF, maks. 8 MB</small><?php endif; ?>
+          </label>
+        </div>
+
+        <?= $sek('opis', 'Opis i treści',
+                 ($podT !== '' ? 'podtytuł · ' : '') . ($descT !== '' ? 'opis ' . mb_strlen($descT) . ' znaków' : 'bez opisu')
+                 . ((string) ($p['unit_label'] ?? '') !== '' ? ' · ' . $p['unit_label'] : '') . ((string) ($p['badge'] ?? '') !== '' ? ' · etykieta „' . $p['badge'] . '”' : ''),
+                 $descT === '' ? ($wym('opis') ? 'brak opisu' : '') : 'uzupełnione', $descT === '' ? 'wait' : 'ok',
+                 $blad(['nazwa', 'podtytul', 'opis', 'unit_label', 'badge'])) ?>
+          <label class="f" style="grid-column:1/-1">Podtytuł
+            <input type="text" name="podtytul" value="<?= h($vv('podtytul', $txt((string) $p['id'], 'subtitle'))) ?>"
+                   maxlength="200"<?= $isAdmin ? '' : ' disabled' ?>>
+            <small>Jedna linia pod nazwą na karcie produktu.</small>
+          </label>
+          <label class="f" style="grid-column:1/-1">Opis
+            <textarea name="opis" rows="6"<?= $isAdmin ? '' : ' disabled' ?>><?= h($vv('opis', $txt((string) $p['id'], 'desc'))) ?></textarea>
+            <small>Tekst na stronie produktu. Pusta linia = nowy akapit, „- ” na początku linii = punkt listy, **pogrubienie**.
+              Opakowanie, skład czy wartości odżywcze wpisz niżej — sklep pokaże je w osobnych tabelach.</small>
+          </label>
+          <label class="f">Gramatura
+            <input type="text" name="unit_label" value="<?= h($vv('unit_label', (string) $p['unit_label'])) ?>" placeholder="1 kg"<?= $isAdmin ? '' : ' disabled' ?>>
+            <small>Pokazywana na karcie produktu.</small>
+          </label>
+          <label class="f">Etykieta
+            <input type="text" name="badge" value="<?= h($vv('badge', (string) $p['badge'])) ?>" placeholder="bestseller"<?= $isAdmin ? '' : ' disabled' ?>>
+            <small>bestseller · nowosc · prezent — tłumaczone w wsm_shop_i18n.</small>
+          </label>
+        </div></details>
+
+        <?= $sek('zdjecia', 'Zdjęcia i galeria',
+                 ($img !== '' ? (str_starts_with($img, 'media/') ? 'zdjęcie główne z pliku' : 'zdjęcie główne z adresu') : 'bez zdjęcia głównego')
+                 . ($off('galeria') ? '' : ' · galeria: ' . $galN),
+                 $img === '' ? ($wym('zdjecie') ? 'brak zdjęcia' : '') : ($galN + 1) . ' zdj.', $img === '' ? 'wait' : 'ok',
+                 $blad(['image_url', 'galeria'])) ?>
+          <label class="f">…albo adres obrazu
+            <input type="url" name="image_url" value="<?= h(str_starts_with($img, 'media/') ? '' : $img) ?>"
+                   placeholder="https://…"<?= $isAdmin ? '' : ' disabled' ?>>
+            <?php if (isset($fieldErrors['image_url']) && $open): ?>
+              <small class="err"><?= h($fieldErrors['image_url']) ?></small>
+            <?php else: ?><small>Tylko https — inaczej przeglądarka zablokuje obraz.</small><?php endif; ?>
+          </label>
+          <div style="grid-column:1/-1"<?= $off('galeria') ? ' hidden' : '' ?>>
+          <?php // LA GALERIE : les photos en plus de la principale, montrées sur la
+                // fiche produit (la photo principale reste celle des cartes et du panier).
+                $gal = wsm_galeria_decode((string) ($p['galeria'] ?? '')); ?>
+          <fieldset class="fs">
+            <legend>Galeria <small>— dodatkowe zdjęcia na stronie produktu, maks. <?= WSM_GALERIA_MAX ?></small></legend>
+            <?php if ($isAdmin): ?><input type="hidden" name="galeria__on" value="1"><?php endif; ?>
+            <?php if ($gal): ?>
+            <div class="galeria-lista">
+              <?php foreach ($gal as $gi => $g): ?>
+              <label class="galeria-item">
+                <img src="<?= h(img_src($g)) ?>" alt="Zdjęcie <?= $gi + 2 ?>">
+                <span><input type="checkbox" name="galeria_usun[]" value="<?= h($g) ?>"<?= $isAdmin ? '' : ' disabled' ?>> usuń</span>
+              </label>
+              <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
+            <label class="f">Dodaj zdjęcia do galerii
+              <input type="file" name="galeria[]" multiple accept="image/jpeg,image/png,image/webp,image/gif"<?= $isAdmin ? '' : ' disabled' ?>>
+              <?php if (isset($fieldErrors['galeria']) && $open): ?>
+                <small class="err"><?= h($fieldErrors['galeria']) ?></small>
+              <?php else: ?><small>Można kilka naraz (razem do <?= h((string) ini_get('post_max_size')) ?>). Zdjęcie główne zostaje na kartach i w koszyku; galeria pokazuje się przy nim na stronie produktu.</small><?php endif; ?>
+            </label>
+          </fieldset>
+          </div>
+        </div></details>
+
+        <?= $sek('logistyka', 'Logistyka',
+                 (WSM_RODZAJE[wsm_rodzaj((string) ($p['rodzaj'] ?? 'towar'))] ?? 'Towar') . ' · ' . ($wagaG > 0 ? $wagaG . ' g' : 'bez wagi')
+                 . ($wymiaryOk ? ' · ' . (int) $p['length_mm'] . ' × ' . (int) $p['width_mm'] . ' × ' . (int) $p['height_mm'] . ' mm' : '')
+                 . ((string) ($p['parcel_template'] ?? '') !== '' ? ' · gabaryt ' . $p['parcel_template'] : ''),
+                 ($wym('waga') && $wagaG <= 0) ? 'brak wagi' : (($wym('wymiary') && !$wymiaryOk) ? 'brak wymiarów' : ($wagaG > 0 ? 'gotowe' : '')),
+                 (($wym('waga') && $wagaG <= 0) || ($wym('wymiary') && !$wymiaryOk)) ? 'wait' : 'ok',
+                 $blad(['rodzaj', 'weight_g', 'length_mm', 'width_mm', 'height_mm']), $off('logistyka')) ?>
+          <?php // GRAMATURA ET WYMIARY. Absents de tous les écrans jusqu'ici,
+                // alors qu'ils choisissent le gabarit InPost et donc le prix
+                // payé pour expédier. ?>
+          <label class="f">Rodzaj
+            <select name="rodzaj"<?= $isAdmin ? '' : ' disabled' ?>>
+              <?php $rodzAkt = wsm_rodzaj((string) $vv('rodzaj', (string) ($p['rodzaj'] ?? 'towar')));
+                    foreach (WSM_RODZAJE as $rk => $rl): ?>
+              <option value="<?= h($rk) ?>"<?= $rodzAkt === $rk ? ' selected' : '' ?>><?= h($rl) ?></option>
+              <?php endforeach; ?>
+            </select>
+            <small>Usługa i licencja nie wymagają wysyłki: koszyk bez towaru dostaje tylko metodę „bez wysyłki” (Dostawa).</small>
+          </label>
+          <label class="f">Gramatura (g)
+            <input type="text" name="weight_g" value="<?= h($vv('weight_g', (string) (int) ($p['weight_g'] ?? 0))) ?>"
+                   placeholder="1000"<?= $isAdmin ? '' : ' disabled' ?>>
+            <?php if (isset($fieldErrors['weight_g']) && $open): ?>
+              <small class="err"><?= h($fieldErrors['weight_g']) ?></small>
+            <?php else: ?><small>Waga produktu. Wchodzi w wagę paczki.</small><?php endif; ?>
+          </label>
+          <label class="f">Wymiary (mm) — dł. × szer. × wys.
+            <span class="wym">
+              <input type="text" name="length_mm" value="<?= h($vv('length_mm', (string) (int) ($p['length_mm'] ?? 0))) ?>"<?= $isAdmin ? '' : ' disabled' ?>>
+              <input type="text" name="width_mm"  value="<?= h($vv('width_mm',  (string) (int) ($p['width_mm'] ?? 0))) ?>"<?= $isAdmin ? '' : ' disabled' ?>>
+              <input type="text" name="height_mm" value="<?= h($vv('height_mm', (string) (int) ($p['height_mm'] ?? 0))) ?>"<?= $isAdmin ? '' : ' disabled' ?>>
+            </span>
+            <small>Gabaryt paczkomatu wylicza się z tych trzech liczb<?php
+              $gab = (string) ($p['parcel_template'] ?? ''); echo $gab !== '' ? ' — teraz: <b>' . h($gab) . '</b>' : ''; ?>.</small>
+          </label>
+        </div></details>
+
+        <?= $sek('kody', 'Kody EAN i SKU',
+                 ($eanV !== '' ? 'EAN ' . $eanV : 'bez EAN') . ((string) ($p['sku'] ?? '') !== '' ? ' · SKU ' . $p['sku'] : ''),
+                 $eanV === '' ? ($wym('ean') ? 'brak EAN' : '') : 'gotowe', $eanV === '' ? 'wait' : 'ok',
+                 $blad(['ean', 'sku']), $off('kody')) ?>
+          <label class="f">Kod EAN (kod kreskowy)
+            <input type="text" name="ean" value="<?= h($vv('ean', (string) ($p['ean'] ?? ''))) ?>" inputmode="numeric"
+                   maxlength="20" placeholder="5901234123457" autocomplete="off" data-skaner<?= $isAdmin ? '' : ' disabled' ?>>
+            <?php if (isset($fieldErrors['ean']) && $open): ?>
+              <small class="err"><?= h($fieldErrors['ean']) ?></small>
+            <?php else: ?><small>Wpisz albo zeskanuj kod z opakowania. Po nim magazyn rozpoznaje produkt przy przyjęciu, pakowaniu i wydaniu; klient widzi go na stronie produktu.</small><?php endif; ?>
+          </label>
+          <label class="f">Kod wewnętrzny (SKU)
+            <input type="text" name="sku" value="<?= h($vv('sku', (string) ($p['sku'] ?? ''))) ?>" maxlength="64"
+                   placeholder="MS-0001"<?= $isAdmin ? '' : ' disabled' ?>>
+            <small>Twój własny kod — na dokumentach magazynowych i listach do pakowania.</small>
+          </label>
+        </div></details>
+
+        <?= $sek('magazyn', 'Magazyn',
+                 'klient widzi: ' . (($p['stock_widoczny'] ?? null) !== null ? (int) $p['stock_widoczny'] . ' szt.' : 'stan faktyczny') . ' · powód zmiany stanu',
+                 '', '', $blad(['stock_widoczny', 'stock'])) ?>
           <label class="f">Stan widoczny dla klientów
             <input type="number" name="stock_widoczny" min="0" value="<?= h($vv('stock_widoczny', ($p['stock_widoczny'] ?? null) !== null ? (string) (int) $p['stock_widoczny'] : '')) ?>"
                    placeholder="jak faktyczny (<?= (int) $p['stock'] ?>)"<?= $isAdmin ? '' : ' disabled' ?>>
@@ -1258,11 +1316,11 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
             <input type="text" name="stock_reason" placeholder="np. inwentaryzacja, stłuczka"<?= $isAdmin ? '' : ' disabled' ?>>
             <small>Zapisywany w <a class="view" href="magazyn.php">Magazynie</a>. Zostaw puste, jeśli stanu nie zmieniasz.</small>
           </label>
-          <label class="f">Gramatura
-            <input type="text" name="unit_label" value="<?= h($vv('unit_label', (string) $p['unit_label'])) ?>" placeholder="1 kg"<?= $isAdmin ? '' : ' disabled' ?>>
-            <small>Pokazywana na karcie produktu.</small>
-          </label>
+        </div></details>
 
+        <?= $sek('wlasciwosci', 'Marka i właściwości',
+                 ($brandNom !== '' ? $brandNom : 'bez marki') . ((string) ($p['origin'] ?? '') !== '' ? ' · ' . $p['origin'] : '') . ' · ' . $nProps . ' cech',
+                 '', '', $blad(['brand_id', 'origin', 'prop']), $off('wlasciwosci')) ?>
           <label class="f">Marka
             <select name="brand_id"<?= $isAdmin ? '' : ' disabled' ?>>
               <option value="">— bez marki —</option>
@@ -1275,21 +1333,82 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
             <small>Logo pokazuje się na kafelku i na karcie produktu w sklepie.
               Marki dodaje się <a class="view" href="produkty.php#marki">niżej na tej stronie</a>.</small>
           </label>
-
           <label class="f">Pochodzenie
             <input type="text" name="origin" value="<?= h($vv('origin', (string) $p['origin'])) ?>" placeholder="Madagaskar"<?= $isAdmin ? '' : ' disabled' ?>>
           </label>
+          <?php if (!$nowy):
+            // LES PROPRIÉTÉS ET LES VALEURS NUTRITIVES — en champs, plus dans
+            // la description. Les lignes remplies, plus trois vides : il en
+            // vient trois autres à chaque enregistrement, jusqu'à douze.
+            $pid = (string) $p['id'];
+            $refait = fn(string $grp, string $k, string $i, string $def) =>
+                ($fieldErrors && $openId === $pid && isset($_POST[$grp][$k][$i])) ? (string) $_POST[$grp][$k][$i] : $def;
+            $derniere = 0;
+            for ($n = 1; $n <= WSM_PRODUCT_PROPS_MAX; $n++) if ($txt($pid, "prop.$n.k") !== '' || $txt($pid, "prop.$n.v") !== '') $derniere = $n;
+            $exemples = [1 => ['Opakowanie', 'Zgrzewany worek z zapięciem strunowym'], 2 => ['Opakowanie zbiorcze', '10 kg (4 × 2,5 kg), karton'],
+                         3 => ['Skład', 'cukier, masło kakaowe, mleko w proszku…'], 4 => ['Przechowywanie', 'W suchym i zacienionym miejscu'],
+                         5 => ['Kraj pochodzenia', 'Belgia']]; ?>
+          <fieldset class="fs">
+            <legend>Właściwości produktu <small>— tabela pod opisem w sklepie. Tłumaczenia: Treści → product.<?= h($pid) ?>.prop</small></legend>
+            <?php for ($n = 1; $n <= min(WSM_PRODUCT_PROPS_MAX, max($derniere + 3, 5)); $n++): ?>
+            <div class="props-row">
+              <input type="text" name="prop[<?= $n ?>][k]" maxlength="80" aria-label="Nazwa <?= $n ?>"
+                     value="<?= h($refait('prop', (string) $n, 'k', $txt($pid, "prop.$n.k"))) ?>"
+                     placeholder="<?= h($exemples[$n][0] ?? 'Nazwa') ?>"<?= $isAdmin ? '' : ' disabled' ?>>
+              <input type="text" name="prop[<?= $n ?>][v]" maxlength="300" aria-label="Wartość <?= $n ?>"
+                     value="<?= h($refait('prop', (string) $n, 'v', $txt($pid, "prop.$n.v"))) ?>"
+                     placeholder="<?= h($exemples[$n][1] ?? 'Wartość') ?>"<?= $isAdmin ? '' : ' disabled' ?>>
+            </div>
+            <?php endfor; ?>
+            <small class="muted">Wiersz bez nazwy albo bez wartości się nie pokazuje. Pochodzenie, kakao, gramatura i EAN dochodzą same z pól niżej.</small>
+          </fieldset>
+
+          <?php endif; ?>
+        </div></details>
+
+        <?= $sek('zywnosc', 'Żywność',
+                 'wartości odżywcze: ' . ($nNutri ? $nNutri . ' z 9' : 'puste') . ((string) ($p['cocoa'] ?? '') !== '' ? ' · kakao ' . $p['cocoa'] : ''),
+                 $nNutri ? 'uzupełnione' : '', 'ok', $blad(['nutri_', 'cocoa']), $off('zywnosc')) ?>
           <label class="f">Kakao
             <input type="text" name="cocoa" value="<?= h($vv('cocoa', (string) $p['cocoa'])) ?>" placeholder="70 %"<?= $isAdmin ? '' : ' disabled' ?>>
           </label>
+          <?php if (!$nowy): $pid = (string) $p['id']; ?>
+          <fieldset class="fs">
+            <legend>Wartości odżywcze w 100 g <small>— same liczby, np. 32,5 albo &lt;0,5; jednostki dopisuje sklep. Puste = bez tabeli.</small></legend>
+            <input type="hidden" name="nutri__on" value="1">
+            <?php $nAkt = wsm_nutrition_decode((string) ($p['nutrition'] ?? ''));
+                  $nLbl = ['energy_kj' => 'Wartość energetyczna (kJ)', 'energy_kcal' => 'Wartość energetyczna (kcal)', 'fat' => 'Tłuszcz (g)',
+                           'saturates' => 'w tym kwasy nasycone (g)', 'carbs' => 'Węglowodany (g)', 'sugars' => 'w tym cukry (g)',
+                           'fibre' => 'Błonnik (g)', 'protein' => 'Białko (g)', 'salt' => 'Sól (g)']; ?>
+            <div class="nutri-grid">
+              <?php foreach (array_keys(WSM_NUTRITION_FIELDS) as $nk):
+                    $nVal = ($fieldErrors && $openId === $pid && isset($_POST['nutri'][$nk])) ? (string) $_POST['nutri'][$nk] : (string) ($nAkt[$nk] ?? ''); ?>
+              <label class="f"><?= h($nLbl[$nk]) ?>
+                <input type="text" name="nutri[<?= h($nk) ?>]" value="<?= h($nVal) ?>" inputmode="decimal" maxlength="12"<?= $isAdmin ? '' : ' disabled' ?>>
+                <?php if (isset($fieldErrors['nutri_' . $nk]) && $openId === $pid): ?><small class="err"><?= h($fieldErrors['nutri_' . $nk]) ?></small><?php endif; ?>
+              </label>
+              <?php endforeach; ?>
+            </div>
+          </fieldset>
+          <?php endif; ?>
+        </div></details>
 
-          <label class="f">Etykieta
-            <input type="text" name="badge" value="<?= h($vv('badge', (string) $p['badge'])) ?>" placeholder="bestseller"<?= $isAdmin ? '' : ' disabled' ?>>
-            <small>bestseller · nowosc · prezent — tłumaczone w wsm_shop_i18n.</small>
+        <?= $sek('adres', 'Adres w sklepie',
+                 '/shop/p/' . ((string) ($p['slug'] ?? '') !== '' ? $p['slug'] : '…'), '', '', $blad(['slug'])) ?>
+          <label class="f">Adres w sklepie (slug)
+            <?php $slugVal = (string) $p['slug'] !== ''
+                    ? (string) $p['slug']
+                    : $slugProp($txt((string) $id, 'name') ?: (string) $p['nom'], (string) $id); ?>
+            <input type="text" name="slug" value="<?= h($vv('slug', $slugVal)) ?>"<?= $isAdmin ? '' : ' disabled' ?>>
+            <?php if (isset($fieldErrors['slug']) && $open): ?>
+              <small class="err"><?= h($fieldErrors['slug']) ?></small>
+            <?php else: ?><small>/shop/p/<b><?= h((string) $p['slug'] ?: '…') ?></b></small><?php endif; ?>
           </label>
-          <div></div>
-        </div>
+        </div></details>
 
+        <?php if (!$nowy && $isAdmin && ($brakiF = wsm_produkt_braki($pdo, $pidS, $profil['wym'])) && !$vis): ?>
+        <p class="wk-note" style="margin:14px 0 0"><b>Do wystawienia brakuje:</b> <span><?= h(implode(', ', $brakiF)) ?></span></p>
+        <?php endif; ?>
         <label class="chk" style="margin-top:14px">
           <input type="checkbox" name="shop_visible" value="1"<?= $vis ? ' checked' : '' ?><?= $isAdmin ? '' : ' disabled' ?>>
           <span><b>W sprzedaży</b><br><small style="color:var(--text-muted)">Widoczny w sklepie i możliwy do kupienia.</small></span>
