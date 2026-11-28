@@ -109,7 +109,7 @@ jobs:
           # On copie donc TOUT le PHP de ce répertoire. Les sous-répertoires
           # (php-api/) sont traités plus haut par leur propre rsync ; le glob
           # ne descend pas.
-          cp generique/backoffice/*.php generique/backoffice/console.css site/backoffice/
+          cp generique/backoffice/*.php generique/backoffice/*.css generique/backoffice/*.js site/backoffice/
 
           # ET ON VÉRIFIE QUE LE RAIL NE MÈNE NULLE PART DE VIDE. Le menu est
           # la seule source de vérité de ce qui doit exister : chaque entrée

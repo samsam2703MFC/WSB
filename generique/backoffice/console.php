@@ -49,6 +49,10 @@ function console_boot(): array {
            . '<p><a href="' . $wroc . '">← Wróć</a> · <a href="pulpit.php">Pulpit</a></p></body></html>';
     });
 
+    // « ?motyw=ciemny » (sélecteur sans script) : retenu, puis la même page.
+    require_once $api . '/motyw.php';
+    wsb_motyw_z_adresu();
+
     $pdo = wsm_bootstrap();
     wsm_session_start();
 
@@ -75,6 +79,22 @@ function console_boot(): array {
     // de passer d'un modèle binaire à cinq rôles sans réécrire chaque écran,
     // et donc sans risquer d'en oublier un ouvert.
     $ecran = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+
+    // UNE FONCTION COUPÉE PAR LE SIÈGE se garde comme un écran interdit : le
+    // rail ne la montre plus, et l'adresse retenue ne l'ouvre pas non plus.
+    // Le message dit à qui s'adresser — ce n'est pas une affaire de rôle.
+    $coupee = console_funkcja_wylaczona($ecran);
+    if ($coupee !== null) {
+        http_response_code(403);
+        header('Content-Type: text/html; charset=utf-8');
+        exit('<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+           . '<title>Funkcja wyłączona</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;'
+           . 'background:#f5f5f7;color:#1d1d1f;font:17px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif">'
+           . '<main style="max-width:460px;text-align:center"><h1 style="font-size:26px;font-weight:600;margin:0 0 10px">'
+           . h($coupee) . ' — funkcja wyłączona</h1><p style="color:#6e6e73;margin:0 0 20px">Ta funkcja nie jest włączona dla tego sklepu. '
+           . 'Włącza ją centrala BuddyCorp.</p><a href="pulpit.php" style="color:#7b4488;font-weight:600;text-decoration:none">Wróć do pulpitu</a></main></body></html>');
+    }
+
     $droit = wsm_droit_ecran($me, $ecran);
 
     // LA VOIE DU CODE PASSE PAR ICI, sinon elle n'existe pas.
@@ -473,9 +493,30 @@ function console_ouvre(?array $me, string $fichier): bool {
     if (!$me) return true;                     // hors session : la liste complète
     if (!function_exists('wsm_droit_ecran')) return true;
     $f = basename($fichier);
+    // Une fonction coupée par le siège (php-api/siec.php) n'est ouverte à
+    // personne, quel que soit le rôle : elle n'est pas dans l'offre de la boutique.
+    if (console_funkcja_wylaczona($f) !== null) return false;
     if (wsm_droit_ecran($me, $f) !== '') return true;
     return $f === 'superadmin.php' && function_exists('wsm_super_par_code')
         && wsm_super_par_code($me);
+}
+
+/** Clair, sombre ou auto (php-api/motyw.php) — commun au siège et à toutes les consoles. */
+function console_motyw(): string {
+    require_once console_api_dir() . '/motyw.php';
+    return wsb_motyw();
+}
+function console_motyw_przelacznik(): string {
+    require_once console_api_dir() . '/motyw.php';
+    return wsb_motyw_przelacznik();
+}
+
+/** Le nom de la fonction que le siège a coupée pour cet écran, ou null. */
+function console_funkcja_wylaczona(string $ecran): ?string {
+    $f = console_api_dir() . '/siec.php';
+    if (!is_file($f)) return null;
+    require_once $f;
+    try { return wsm_ekran_wylaczony($ecran); } catch (Throwable $e) { return null; }
 }
 
 /**
@@ -525,11 +566,14 @@ function console_head(string $title, array $me, string $extraCss = '', string $b
     $GLOBALS['wk_me'] = $me;                    // pour la barre du téléphone, posée par console_foot()
     $file = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
     ?><!DOCTYPE html>
-<html lang="pl">
+<html lang="pl" data-motyw="<?= h(console_motyw()) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<script src="<?= h(console_asset('motyw.js')) ?>" defer></script>
 <title><?= h($title) ?> — <?= h(wsm_brand_name()) ?></title>
 <link rel="icon" href="<?= h(console_logo_src()) ?>">
 <link rel="stylesheet" href="_ds/mister-szoko/global.css">
@@ -537,6 +581,7 @@ function console_head(string $title, array $me, string $extraCss = '', string $b
 <link rel="stylesheet" href="<?= h(console_ds_colors_href()) ?>">
 <link rel="stylesheet" href="<?= h(console_asset('console.css')) ?>">
 <link rel="stylesheet" href="<?= h(console_asset('warsztat.css')) ?>">
+<link rel="stylesheet" href="<?= h(console_asset('apple.css')) ?>">
 <?php if ($extraCss !== ''): ?><style><?= $extraCss ?></style><?php endif; ?>
 </head>
 <body>
@@ -593,6 +638,7 @@ function console_head(string $title, array $me, string $extraCss = '', string $b
     </nav>
 
     <form class="side-foot" method="post" action="?wyloguj=1">
+      <div class="side-motyw"><?= console_motyw_przelacznik() ?></div>
       <span class="who"><b><?= h((string) ($me['nom'] ?? '')) ?></b><br><?= h((string) ($me['role'] ?? '')) ?></span>
       <button type="submit" title="Wyloguj się">Wyloguj</button>
     </form>
@@ -605,6 +651,19 @@ function console_head(string $title, array $me, string $extraCss = '', string $b
     </header>
     <main class="wrap">
 <?php
+    // Débranchée par le siège : la console reste ouverte (on y prépare la
+    // réouverture), mais personne ne doit croire que la boutique vend.
+    $siec = console_api_dir() . '/siec.php';
+    if (is_file($siec)) {
+        require_once $siec;
+        $w = null;
+        try { $w = wsm_sklep_wylaczony(); } catch (Throwable $e) {}
+        if ($w !== null) {
+            echo '<p class="flash err wsm-wylaczony"><b>Sklep jest wyłączony przez centralę</b>'
+               . ($w['od'] !== '' ? ' od ' . h(date('d.m.Y H:i', strtotime((string) $w['od']))) : '')
+               . '. Klienci widzą stronę „chwilowo nieczynny” i nie mogą zamawiać. Włącza go centrala BuddyCorp.</p>';
+        }
+    }
 }
 
 /**

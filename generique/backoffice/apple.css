@@ -1,0 +1,174 @@
+/* ===========================================================================
+   apple.css — l'habit commun de TOUTES les consoles (client, 28.11.2026 :
+   « plus léger, plus style Apple — pareil pour tous les back offices, qui
+   sont identiques ; seul leur logo change »).
+
+   Posée en DERNIER, après console.css et warsztat.css : elle ne touche pas à
+   la structure des écrans, elle change le ton. Clair, aéré, la police du
+   système, des blocs blancs sans bordure sur un fond gris très pâle, des
+   contrôles en capsule. La couleur d'action est la prune TF Buddy pour
+   toutes les boutiques : le design system d'une boutique habille SA vitrine,
+   pas sa console. Ce qui distingue une console d'une autre, c'est le logo en
+   haut de la colonne — et lui seul.
+   =========================================================================== */
+:root {
+  color-scheme: light dark;
+  /* Chaque couleur porte ses deux valeurs : clair, sombre (palette système d'Apple). */
+  --ap-fond: light-dark(#f5f5f7, #000000); --ap-carte: light-dark(#ffffff, #1c1c1e); --ap-carte-haut: light-dark(#ffffff, #636366);
+  --ap-champ: light-dark(#f2f2f4, #2c2c2e); --ap-champ-survol: light-dark(#ececef, #3a3a3c); --ap-ligne: light-dark(#fafafa, #232325);
+  --ap-encre: light-dark(#1d1d1f, #f5f5f7); --ap-encre-corps: light-dark(#3a3a3c, #d1d1d6); --ap-encre2: light-dark(#6e6e73, #98989d); --ap-encre3: light-dark(#8e8e93, #6e6e73);
+  --ap-filet: light-dark(rgba(60, 60, 67, .12), rgba(84, 84, 88, .6)); --ap-remplir: light-dark(rgba(120, 120, 128, .12), rgba(120, 120, 128, .24));
+  --ap-survol: light-dark(rgba(0, 0, 0, .035), rgba(255, 255, 255, .06));
+  --ap-prune: light-dark(#7b4488, #8e52a0); --ap-prune-fonce: light-dark(#683972, #a066b2); --ap-lien: light-dark(#7b4488, #d0abdc);
+  --ap-prune-voile: light-dark(#f4ecf6, rgba(183, 132, 198, .18)); --ap-prune-texte: light-dark(#683972, #dcbfe6);
+  --ap-szklo: light-dark(rgba(245, 245, 247, .82), rgba(22, 22, 24, .82)); --ap-colonne: light-dark(rgba(246, 246, 248, .9), rgba(28, 28, 30, .92));
+  --ap-cien: light-dark(rgba(0, 0, 0, .04), rgba(0, 0, 0, 0));
+  --ap-ombre: 0 1px 2px var(--ap-cien), 0 1px 1px var(--ap-cien);
+  --ap-ambre-voile: light-dark(#fdf1e3, rgba(255, 159, 10, .16)); --ap-ambre-texte: light-dark(#8a3d00, #ffb340);
+  --ap-vert-voile: light-dark(#e6f6ea, rgba(48, 209, 88, .16)); --ap-vert-texte: light-dark(#1b6b30, #4cd964);
+  --ap-rouge-voile: light-dark(#fdebec, rgba(255, 69, 58, .16)); --ap-rouge-texte: light-dark(#a3000f, #ff6961);
+
+  /* Les jetons que lisent console.css, warsztat.css et les écrans. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+  --bg-page: var(--ap-fond); --bg-page-alt: var(--ap-fond); --surface-page: var(--ap-fond); --surface: var(--ap-carte);
+  --surface-card: var(--ap-carte); --surface-raised: var(--ap-ligne); --surface-sunken: var(--ap-champ);
+  --text-strong: var(--ap-encre); --text-body: var(--ap-encre-corps); --text-default: var(--ap-encre-corps); --text-muted: var(--ap-encre2);
+  --border-subtle: var(--ap-filet); --border-default: light-dark(rgba(60, 60, 67, .18), rgba(84, 84, 88, .8));
+  --paper-50: light-dark(#fafafa, #1c1c1e); --paper-100: light-dark(#f2f2f4, #2c2c2e); --paper-200: light-dark(#e5e5ea, #3a3a3c); --paper-300: light-dark(#d1d1d6, #48484a);
+  --white: light-dark(#ffffff, #1c1c1e);
+  --bo-fill: var(--ap-remplir); --bo-sunken: var(--ap-champ); --bo-raised: var(--ap-ligne); --bo-text: var(--ap-encre-corps); --bo-text-muted: var(--ap-encre2);
+  --brand: var(--ap-prune); --brand-500: var(--ap-prune); --brand-600: var(--ap-prune-fonce); --brand-700: var(--ap-prune);
+  --brand-800: #532d5b; --brand-900: #3e2245; --brand-200: #d6bade; --brand-quiet: var(--ap-prune-voile); --on-brand: #fff;
+  --action: var(--ap-prune); --on-action: #fff;
+  --success: light-dark(#248a3d, #30d158); --danger: light-dark(#d70015, #ff453a); --warning: light-dark(#b25000, #ff9f0a); --info: light-dark(#0a64c2, #409cff);
+  --ok: var(--success); --warn: var(--warning);
+  --wk-ink: var(--ap-encre); --wk-ink2: var(--ap-encre-corps); --wk-canvas: var(--ap-fond); --wk-rule: var(--ap-filet); --wk-rule2: var(--ap-filet);
+  --wk-hover: var(--ap-survol); --wk-side: var(--ap-colonne);
+  --shadow-xs: var(--ap-ombre); --shadow-sm: var(--ap-ombre);
+}
+:root[data-motyw="jasny"] { color-scheme: light; }
+:root[data-motyw="ciemny"] { color-scheme: dark; }
+body { background: var(--ap-fond); color: var(--ap-encre-corps); letter-spacing: -.01em; -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 1; }
+a { color: var(--ap-lien); }
+
+/* --- Colonne : claire et translucide, le logo de la boutique en tête ------- */
+.side { background: var(--ap-colonne) !important; color: var(--ap-encre); }
+.side-foot { background: light-dark(#f6f6f8, #1c1c1e) !important; color: var(--ap-encre); flex-wrap: wrap; row-gap: 10px; }
+@media (min-width: 980px) {
+  .shell { background: none; }
+  .side { -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-right: 1px solid var(--ap-filet); }
+}
+.side .brand { height: auto; min-height: 64px; padding: 16px 16px 14px; border-bottom: 0; color: var(--ap-encre); gap: 12px; }
+.side .brand img { height: 36px !important; max-width: 120px; object-fit: contain; border-radius: 8px; }
+.side .brand span { color: var(--ap-encre2); font-size: 12px; line-height: 1.25; text-transform: none; letter-spacing: 0; }
+.side .brand b { color: var(--ap-encre); font: 600 15px/1.25 var(--font-display); }
+.menu { gap: 1px; padding: 4px 10px 18px; }
+.menu a { color: var(--ap-encre); font-weight: 450; font-size: 14px; padding: 7px 10px; min-height: 34px; border-radius: 8px; line-height: 1.45; }
+.menu a:hover { background: var(--ap-survol); color: var(--ap-encre); text-decoration: none; }
+.menu a.on { background: var(--ap-remplir); color: var(--ap-encre); font-weight: 600; }
+.menu .sep { font: 600 12px/1 var(--font-sans); color: var(--ap-encre2); text-transform: none; letter-spacing: 0; padding: 18px 10px 6px; }
+.side-foot { border-top: 1px solid var(--ap-filet); color: var(--ap-encre2); }
+.side-foot b { color: var(--ap-encre); }
+.side-foot button { background: transparent !important; color: var(--ap-encre2) !important; border: 0 !important; border-radius: 8px; min-height: 34px; font-weight: 500; }
+.side-foot button:hover { background: var(--ap-survol) !important; color: var(--danger) !important; }
+.side-close { background: var(--ap-remplir); color: var(--ap-encre); }
+.scrim { background: rgba(0, 0, 0, .25); }
+
+/* --- En-tête : verre dépoli, grand titre ----------------------------------- */
+header.bar { background: var(--ap-szklo); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  color: var(--ap-encre); border-bottom: 1px solid transparent; }
+header.bar h1 { font: 700 26px/1.15 var(--font-display); letter-spacing: -.022em; }
+header.bar h1 .badge { background: var(--ap-remplir); color: var(--ap-encre2); border-radius: 999px; font-weight: 500; }
+.menu-btn { background: var(--ap-remplir); color: var(--ap-encre); }
+@media (min-width: 980px) { header.bar { height: 76px; padding: 0 36px; } .wrap { padding: 8px 36px 72px; } }
+.wrap { max-width: 1240px; }
+
+/* --- Blocs : blancs, arrondis, sans bordure -------------------------------- */
+.panel, .kpi, table, .tablica .kol, .karta, .wk-flow, .krok { border: 0 !important; border-radius: 14px; box-shadow: var(--ap-ombre); background: var(--ap-carte); }
+.panel h2 { font: 600 19px/1.25 var(--font-display); letter-spacing: -.015em; color: var(--ap-encre); }
+.panel h3 { font-weight: 600; }
+.kpis { background: var(--ap-carte); border: 0 !important; border-radius: 14px; box-shadow: var(--ap-ombre); }
+.kpis .kpi { box-shadow: none; border-radius: 0; border-left: 1px solid var(--ap-filet); }
+.kpi b { font: 600 24px/1.15 var(--font-display); letter-spacing: -.02em; color: var(--ap-encre); }
+.kpi span, th, .field > span, .inne-l, table.rwd td::before { text-transform: none !important; letter-spacing: 0 !important; }
+th { background: var(--ap-carte); font-weight: 500; font-size: 12.5px; color: var(--ap-encre2); border-bottom: 1px solid var(--ap-filet); }
+td { border-bottom-color: var(--ap-filet); }
+tbody tr:hover td { background: var(--ap-ligne); }
+a.code { color: var(--ap-encre); font-weight: 600; }
+a.code:hover { color: var(--ap-lien); }
+.tag { border-radius: 999px; font-weight: 500; padding: 2px 9px; }
+.crumbs a { color: var(--ap-lien); font-weight: 450; }
+.crumbs [aria-current] { font-weight: 500; }
+
+/* Bandeaux : une surface teintée, arrondie, sans filet */
+.warnbox, .flash, .wk-note { border: 0 !important; border-radius: 12px; }
+.warnbox, .wk-note { background: var(--ap-ambre-voile); color: var(--ap-ambre-texte); }
+.wk-note a { color: var(--ap-ambre-texte); }
+.flash.ok { background: var(--ap-vert-voile); color: var(--ap-vert-texte); }
+.flash.err { background: var(--ap-rouge-voile); color: var(--ap-rouge-texte); }
+
+/* --- Contrôles : capsules, champs remplis ---------------------------------- */
+input, select, textarea { border-radius: 10px; border: 1px solid transparent; background: var(--ap-champ); color: var(--ap-encre); }
+input:hover, select:hover, textarea:hover { background: var(--ap-champ-survol); }
+input:focus, select:focus, textarea:focus { outline: none; background: var(--ap-carte); border-color: var(--ap-prune); box-shadow: 0 0 0 4px rgba(123, 68, 136, .22); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--ap-prune); background: none; }
+button, a.btn { border-radius: 999px; border: 0; background: var(--ap-remplir); color: var(--ap-encre); font-weight: 500; }
+button:hover, a.btn:hover { background: rgba(120, 120, 128, .2); text-decoration: none; }
+button.primary, a.btn--brand, .wk-todo a.btn.btn--brand, .lot button:not([disabled]) { background: var(--ap-prune) !important; border-color: var(--ap-prune) !important; color: #fff !important; }
+button.primary:hover, a.btn--brand:hover { background: var(--ap-prune-fonce) !important; }
+button.ghost, a.btn.ghost { background: transparent; color: var(--ap-lien); }
+.wk-todo a.btn { background: var(--ap-prune-voile); color: var(--ap-prune-texte); border: 0; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid rgba(123, 68, 136, .35); outline-offset: 2px; }
+
+/* Onglets d'écran : un contrôle segmenté */
+.tabs { gap: 2px; padding: 2px; width: fit-content; max-width: 100%; border: 0; border-radius: 9px; background: rgba(118, 118, 128, .12); }
+.tabs a { min-height: 32px; padding: 0 14px; border: 0; border-radius: 7px; margin: 0; background: transparent; color: var(--ap-encre); font-weight: 500; font-size: 13.5px; }
+.tabs a.on { background: var(--ap-carte-haut); color: var(--ap-encre); border: 0; font-weight: 600; box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 3px 1px rgba(0, 0, 0, .04); }
+
+/* Les files de Zamówienia : soulignées, à la couleur d'action */
+.kolejki { border-bottom-color: var(--ap-filet); }
+.kolejki a.on { border-bottom-color: var(--ap-prune) !important; }
+.widoki { border-radius: 9px; background: rgba(118, 118, 128, .12) !important; border: 0 !important; }
+.widoki a { border-radius: 7px; }
+.etap { border-radius: 999px !important; }
+.etap.teraz { background: var(--ap-prune); border-color: var(--ap-prune); }
+.etap.nastepny { background: var(--ap-prune-voile) !important; border: 0 !important; color: var(--ap-prune-texte) !important; }
+.etap.nastepny:hover { background: var(--ap-prune) !important; color: #fff !important; }
+
+/* --- Pulpit -------------------------------------------------------------------- */
+.wk-flow-h h2, .wk-panel > header h2 { font-family: var(--font-display); letter-spacing: -.015em; }
+.wk-step b { font-family: var(--font-display); }
+.wk-step { border-left-color: var(--ap-filet); }
+.wk-panel > header { border-bottom-color: var(--ap-filet); }
+.wk-todo li { border-top-color: var(--ap-filet); }
+.wk-bar { background: var(--paper-200); }
+
+/* --- Téléphone : la barre d'onglets, translucide ------------------------------- */
+@media (max-width: 979px) {
+  header.bar { border-bottom-color: var(--ap-filet); }
+  header.bar h1 { font-size: 20px; }
+  .wk-tabbar { background: var(--ap-colonne); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-top: 1px solid var(--ap-filet); }
+  .wk-tabbar a, .wk-tabbar label { color: var(--ap-encre2); font-weight: 500; }
+  .wk-tabbar .on { color: var(--ap-lien); }
+  .wk-tabbar .wk-scan span.ic { background: var(--ap-prune); box-shadow: 0 0 0 4px var(--ap-fond); }
+}
+
+/* --- Ce que les écrans écrivent en dur (warsztat.css, console.css) ---------- */
+.wk-flow, .wk-panel, .wk-todo, .wk-step.zero b { color: inherit; }
+.wk-step.zero b { color: var(--ap-encre3); }
+.wk-n { background: var(--ap-remplir); color: var(--ap-encre2); }
+.wk-n.t-alert { background: var(--ap-rouge-voile); color: var(--danger); }
+.wk-n.t-info { background: light-dark(#e3ecf5, rgba(64, 156, 255, .18)); color: var(--info); }
+.wk-n.t-wait { background: var(--ap-ambre-voile); color: var(--warning); }
+.kolejki a b { color: var(--ap-encre); }
+.side .brand img { background: light-dark(transparent, rgba(255, 255, 255, .92)); }
+
+/* --- Apparence : clair, sombre, auto ----------------------------------------- */
+.motyw { display: flex; gap: 2px; padding: 2px; margin: 0; border-radius: 9px; background: var(--ap-remplir); }
+.motyw a { flex: 1; display: grid; place-items: center; height: 28px; border-radius: 7px; color: var(--ap-encre2); }
+.motyw a:hover { color: var(--ap-encre); text-decoration: none; }
+.motyw a[aria-pressed="true"] { background: var(--ap-carte-haut); color: var(--ap-encre); box-shadow: 0 2px 6px rgba(0, 0, 0, .12); }
+.motyw svg { width: 16px; height: 16px; }
+.side-motyw { flex: 1 0 100%; }

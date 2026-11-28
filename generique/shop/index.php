@@ -30,6 +30,13 @@ try {
     exit('Sklep chwilowo niedostępny.');
 }
 
+// DÉBRANCHÉE PAR LE SIÈGE (php-api/siec.php) : ni vitrine, ni panier, ni
+// commande, ni flux produits — une page 503 qui dit « chwilowo nieczynny ».
+// Les notifications de paiement passent par l'API, pas par ici : une
+// commande déjà payée se termine normalement.
+require_once $WSM_API_DIR . '/siec.php';
+if (wsm_sklep_wylaczony() !== null) wsm_sklep_wylaczony_strona(wsm_brand_name());
+
 // ---- Langue ----------------------------------------------------------------
 //  L'ordre vient du registre des langues (i18n.php), pas d'une liste écrite
 //  ici : à trois langues une constante passait, à huit elle laisse tomber les

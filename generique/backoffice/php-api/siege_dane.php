@@ -170,3 +170,70 @@ function wsb_dane_sklepu(array $s): array {
         'sprzedawca' => (string) ($nazwa['val'] ?? ''), 'klucze' => $klucze,
     ];
 }
+
+// ---------------------------------------------------------------------------
+//  L'AVANCEMENT « START SKLEPU » de chaque boutique — lu par la boutique
+//  elle-même (start_cli.php, lancé avec SA configuration), jamais deviné ici.
+// ---------------------------------------------------------------------------
+const WSB_START_TTL = 120;     // secondes : les listes lisent le cache, la fiche relit toujours
+
+/** Le binaire PHP en ligne de commande (sous Apache, PHP_BINARY est vide ou pointe sur httpd). */
+function wsb_php_cli(): string {
+    foreach ([PHP_BINARY, PHP_BINDIR . '/php', '/usr/local/bin/php', '/usr/bin/php'] as $p) {
+        if ($p !== '' && @is_executable($p) && preg_match('#/php[0-9.]*$#', $p)) return $p;
+    }
+    return 'php';
+}
+
+/** Le fichier de cache du siège (dans SES données). */
+function wsb_start_cache_plik(): string {
+    $d = function_exists('wsm_data_dir') ? wsm_data_dir() : sys_get_temp_dir();
+    return rtrim($d, '/') . '/siege-start.json';
+}
+
+/**
+ * [slug => {ok, fait, razem, nastepny, nastepny_tytul, etapy[], blad?, kiedy}] pour les boutiques
+ * données (wsb_sklepy_serwera()). Les boutiques à relire sont interrogées EN PARALLÈLE.
+ */
+function wsb_start_sklepow(array $sklepy, bool $swieze = false): array {
+    $plik = wsb_start_cache_plik();
+    $cache = $swieze ? [] : (json_decode((string) @file_get_contents($plik), true) ?: []);
+    $out = []; $procs = [];
+    foreach ($sklepy as $slug => $s) {
+        $c = $cache[$slug] ?? null;
+        if (is_array($c) && (int) ($c['t'] ?? 0) > time() - WSB_START_TTL) { $out[$slug] = $c['d']; continue; }
+        $dir = dirname((string) $s['config']);
+        if (!is_file($s['config'])) { $out[$slug] = ['ok' => false, 'blad' => 'Brak konfiguracji sklepu.']; continue; }
+        $env = ['PATH' => (string) (getenv('PATH') ?: '/usr/local/bin:/usr/bin:/bin'),
+                'WSM_CONFIG_FILE' => (string) $s['config'], 'WSM_DATA_DIR' => $dir . '/data', 'WSM_MEDIA_DIR' => $dir . '/media'];
+        if (!function_exists('proc_open')) { $out[$slug] = ['ok' => false, 'blad' => 'proc_open wyłączone na serwerze.']; continue; }
+        $p = @proc_open([wsb_php_cli(), __DIR__ . '/start_cli.php'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, __DIR__, $env);
+        if (!is_resource($p)) { $out[$slug] = ['ok' => false, 'blad' => 'Nie udało się uruchomić sprawdzenia.']; continue; }
+        stream_set_blocking($pipes[1], false);
+        $procs[$slug] = [$p, $pipes, ''];
+    }
+    $koniec = microtime(true) + 8;
+    while ($procs && microtime(true) < $koniec) {
+        foreach ($procs as $slug => [$p, $pipes, $buf]) {
+            $buf .= (string) stream_get_contents($pipes[1]);
+            $procs[$slug][2] = $buf;
+            if (!proc_get_status($p)['running']) {
+                $buf .= (string) stream_get_contents($pipes[1]);
+                fclose($pipes[1]); fclose($pipes[2]); proc_close($p);
+                $d = json_decode(trim($buf), true);
+                $out[$slug] = is_array($d) ? $d : ['ok' => false, 'blad' => 'Sprawdzenie nie odpowiedziało poprawnie.'];
+                $cache[$slug] = ['t' => time(), 'd' => $out[$slug]];
+                unset($procs[$slug]);
+            }
+        }
+        if ($procs) usleep(15000);
+    }
+    foreach ($procs as $slug => [$p, $pipes]) {
+        proc_terminate($p); @fclose($pipes[1]); @fclose($pipes[2]); proc_close($p);
+        $out[$slug] = ['ok' => false, 'blad' => 'Sprawdzenie trwało za długo.'];
+    }
+    @file_put_contents($plik, (string) json_encode($cache, JSON_UNESCAPED_UNICODE), LOCK_EX);
+    $kolej = array_keys($sklepy);
+    uksort($out, fn($a, $b) => array_search($a, $kolej, true) <=> array_search($b, $kolej, true));
+    return $out;
+}

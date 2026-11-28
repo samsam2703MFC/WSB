@@ -250,8 +250,12 @@ function wsb_klucze_meta(PDO $pdo, string $boutique): array {
     return $out;
 }
 
-/** Écrit (ou efface, valeur '') une clé d'une boutique. Siège seulement. */
-function wsb_zapisz(PDO $pdo, string $boutique, string $nom, string $val, string $kto): void {
+/**
+ * Écrit (ou efface, valeur '') une clé d'une boutique. Siège seulement.
+ * $akcja / $szczegoly : la ligne du journal, quand la clé porte une décision
+ * (« sklep wyłączony ») plutôt qu'un secret (« klucz zmieniony » + son nom).
+ */
+function wsb_zapisz(PDO $pdo, string $boutique, string $nom, string $val, string $kto, string $akcja = '', ?string $szczegoly = null): void {
     if (!wsb_est_siege()) throw new RuntimeException('écriture réservée au siège');
     if (!preg_match('/^[a-z0-9][a-z0-9-]{1,39}$/', $boutique) || !preg_match('/^[a-z0-9_.]{1,80}$/', $nom)) {
         throw new InvalidArgumentException('nom de boutique ou de clé invalide');
@@ -262,7 +266,7 @@ function wsb_zapisz(PDO $pdo, string $boutique, string $nom, string $val, string
         $pdo->prepare("INSERT INTO wsb_integracje (boutique, cle, val, zmieniono, przez) VALUES (?,?,?,?,?)")
             ->execute([$boutique, $nom, wsb_chiffrer(wsb_cle_boutique($boutique), $boutique, $nom, $val), $now, $kto]);
     }
-    wsb_dziennik($pdo, $kto, $boutique, $val === '' ? 'klucz usunięty' : 'klucz zmieniony', $nom);
+    wsb_dziennik($pdo, $kto, $boutique, $akcja !== '' ? $akcja : ($val === '' ? 'klucz usunięty' : 'klucz zmieniony'), $szczegoly ?? $nom);
 }
 
 function wsb_dziennik(PDO $pdo, string $kto, string $boutique, string $akcja, string $szczegoly = ''): void {
