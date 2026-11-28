@@ -351,7 +351,7 @@ projet_blocs() { # <chemin> <projet> <RewriteBase>
 
 ip_sites_ecrire() {
   dk_on || return 0
-  local d b ip alias f r="$RACINE/$IP_RACINE_NOM" defaut=""
+  local d b n ip alias f r="$RACINE/$IP_RACINE_NOM" defaut=""
   IPS_SERVEUR=""
   rm -f "$RACINE"/apache/wsm-ip-*.conf "$RACINE"/apache/wsm-port-*.conf "$RACINE"/apache/wsm-projet-*.conf
   # La boutique de l'IP (/shop, /backoffice à la racine) : celle qui porte l'IP en alias.
