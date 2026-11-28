@@ -2,7 +2,7 @@
 // ============================================================================
 //  Trooper — le caractère et les algorithmes de Troop.
 //
-//  Une table (tr_regles) que le PDG affine à chaque fois : à l'écran, ou à
+//  Une table (troop_regles) que le PDG affine à chaque fois : à l'écran, ou à
 //  voix haute (« Troop, sois plus bref » → outil affiner_caractere). Chaque
 //  changement monte la version et reste dans tr_regles_hist : on peut revenir
 //  en arrière. Le prompt système de Troop est écrit À PARTIR de cette table.
@@ -68,22 +68,22 @@ const TR_PROTOCOLE = <<<'TXT'
 TXT;
 
 function tr_caractere_graine(PDO $pdo): void {
-    if ((int) $pdo->query('SELECT COUNT(*) FROM tr_regles')->fetchColumn() > 0) return;
+    if ((int) $pdo->query('SELECT COUNT(*) FROM troop_regles')->fetchColumn() > 0) return;
     $now = date('Y-m-d H:i:s');
-    $ins = $pdo->prepare('INSERT INTO tr_regles (type, cle, libelle, texte, version, actif, ordre, maj) VALUES (?,?,?,?,1,1,?,?)');
-    $hist = $pdo->prepare('INSERT INTO tr_regles_hist (regle_id, type, cle, libelle, texte, actif, version, version_globale, auteur, raison, quand) VALUES (?,?,?,?,?,1,1,1,?,?,?)');
+    $ins = $pdo->prepare('INSERT INTO troop_regles (type, cle, libelle, texte, version, actif, ordre, maj) VALUES (?,?,?,?,1,1,?,?)');
+    $hist = $pdo->prepare('INSERT INTO troop_regles_hist (regle_id, type, cle, libelle, texte, actif, version, version_globale, auteur, raison, quand) VALUES (?,?,?,?,?,1,1,1,?,?,?)');
     foreach (TR_CARACTERE_V1 as $i => [$type, $cle, $lib, $texte]) {
         $ins->execute([$type, $cle, $lib, $texte, $i, $now]);
         $hist->execute([(int) $pdo->lastInsertId(), $type, $cle, $lib, $texte, 'pdg', 'version 1 : le caractère dicté par le PDG', $now]);
     }
-    $pdo->prepare("DELETE FROM tr_reglages WHERE cle = 'caractere.version'")->execute();
-    $pdo->prepare("INSERT INTO tr_reglages (cle, val, secret, maj) VALUES ('caractere.version', '1', 0, ?)")->execute([$now]);
+    $pdo->prepare("DELETE FROM troop_reglages WHERE cle = 'caractere.version'")->execute();
+    $pdo->prepare("INSERT INTO troop_reglages (cle, val, secret, maj) VALUES ('caractere.version', '1', 0, ?)")->execute([$now]);
 }
 
 function tr_caractere_version(): int { return (int) (tr_reglage('caractere.version', '1') ?? 1); }
 
 function tr_regles(bool $toutes = false): array {
-    return tr_tous('SELECT * FROM tr_regles' . ($toutes ? '' : ' WHERE actif = 1') . " ORDER BY CASE type WHEN 'caractere' THEN 0 WHEN 'parametre' THEN 1 ELSE 2 END, ordre, id");
+    return tr_tous('SELECT * FROM troop_regles' . ($toutes ? '' : ' WHERE actif = 1') . " ORDER BY CASE type WHEN 'caractere' THEN 0 WHEN 'parametre' THEN 1 ELSE 2 END, ordre, id");
 }
 
 /**
@@ -97,30 +97,30 @@ function tr_regle_ecrire(string $type, string $cle, string $texte, string $auteu
     $texte = trim($texte);
     if ($texte === '' && $actif !== false) throw new InvalidArgumentException('texte vide');
     $now = tr_maintenant();
-    $r = tr_un('SELECT * FROM tr_regles WHERE type = ? AND cle = ?', [$type, $cle]);
+    $r = tr_un('SELECT * FROM troop_regles WHERE type = ? AND cle = ?', [$type, $cle]);
     $global = tr_caractere_version() + 1;
     if ($r) {
         $nv = (int) $r['version'] + 1;
         $lib = $libelle !== null && trim($libelle) !== '' ? trim($libelle) : (string) $r['libelle'];
         $act = $actif === null ? (int) $r['actif'] : ($actif ? 1 : 0);
         $txt = $texte !== '' ? $texte : (string) $r['texte'];
-        tr_maj('tr_regles', (int) $r['id'], ['texte' => $txt, 'libelle' => $lib, 'version' => $nv, 'actif' => $act, 'maj' => $now]);
+        tr_maj('troop_regles', (int) $r['id'], ['texte' => $txt, 'libelle' => $lib, 'version' => $nv, 'actif' => $act, 'maj' => $now]);
         $id = (int) $r['id'];
     } else {
         $nv = 1; $act = $actif === false ? 0 : 1; $txt = $texte;
         $lib = $libelle !== null && trim($libelle) !== '' ? trim($libelle) : ucfirst(str_replace('_', ' ', $cle));
-        $ordre = (int) tr_val('SELECT COALESCE(MAX(ordre), 0) + 1 FROM tr_regles WHERE type = ?', [$type]);
-        $id = tr_inserer('tr_regles', ['type' => $type, 'cle' => $cle, 'libelle' => $lib, 'texte' => $txt, 'version' => 1, 'actif' => $act, 'ordre' => $ordre, 'maj' => $now]);
+        $ordre = (int) tr_val('SELECT COALESCE(MAX(ordre), 0) + 1 FROM troop_regles WHERE type = ?', [$type]);
+        $id = tr_inserer('troop_regles', ['type' => $type, 'cle' => $cle, 'libelle' => $lib, 'texte' => $txt, 'version' => 1, 'actif' => $act, 'ordre' => $ordre, 'maj' => $now]);
     }
-    tr_inserer('tr_regles_hist', ['regle_id' => $id, 'type' => $type, 'cle' => $cle, 'libelle' => $lib, 'texte' => $txt, 'actif' => $act,
+    tr_inserer('troop_regles_hist', ['regle_id' => $id, 'type' => $type, 'cle' => $cle, 'libelle' => $lib, 'texte' => $txt, 'actif' => $act,
         'version' => $nv, 'version_globale' => $global, 'auteur' => mb_substr($auteur, 0, 40), 'raison' => $raison, 'quand' => $now]);
     tr_reglage_ecrire('caractere.version', (string) $global);
-    return tr_un('SELECT * FROM tr_regles WHERE id = ?', [$id]);
+    return tr_un('SELECT * FROM troop_regles WHERE id = ?', [$id]);
 }
 
 /** Revenir à une version passée d'une règle : elle devient la version suivante. */
 function tr_regle_revenir(int $hist_id, string $auteur): array {
-    $h = tr_un('SELECT * FROM tr_regles_hist WHERE id = ?', [$hist_id]);
+    $h = tr_un('SELECT * FROM troop_regles_hist WHERE id = ?', [$hist_id]);
     if (!$h) throw new InvalidArgumentException('version introuvable');
     return tr_regle_ecrire((string) $h['type'], (string) $h['cle'], (string) $h['texte'], $auteur,
         'retour à la version ' . $h['version'] . ' de la règle', (string) $h['libelle'], (bool) $h['actif']);
@@ -166,7 +166,7 @@ TXT;
 /** Ce qui a changé dans la table depuis une version : message système à ajouter
  *  à une conversation en cours (le prompt système d'une conversation ne change pas). */
 function tr_caractere_changements(int $depuis): string {
-    $h = tr_tous('SELECT * FROM tr_regles_hist WHERE version_globale > ? ORDER BY version_globale, id', [$depuis]);
+    $h = tr_tous('SELECT * FROM troop_regles_hist WHERE version_globale > ? ORDER BY version_globale, id', [$depuis]);
     if (!$h) return '';
     $l = [];
     foreach ($h as $r) {

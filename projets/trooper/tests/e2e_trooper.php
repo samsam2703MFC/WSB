@@ -17,7 +17,9 @@ $tmp = sys_get_temp_dir() . '/trooper-e2e-' . getmypid();
 @mkdir("$tmp/donnees", 0770, true);
 file_put_contents("$tmp/config.php", "<?php return ['dsn' => 'sqlite:$tmp/trooper.sqlite', 'user' => '', 'pass' => '', 'donnees' => '$tmp/donnees', 'boutiques' => '$tmp/aucune'];\n");
 $journal = "$tmp/faux.jsonl";
-$site = dirname(__DIR__) . '/site';
+// WSB : projets/trooper/site (code dans site/lib) ; consultant_BO : trooper/public/trooper (code dans trooper/src).
+$site = is_dir(dirname(__DIR__) . '/site') ? dirname(__DIR__) . '/site' : dirname(__DIR__) . '/public/trooper';
+$lib = is_dir(dirname(__DIR__) . '/site') ? $site . '/lib/tout.php' : dirname(__DIR__) . '/src/tout.php';
 $pf = 18931; $ps = 18932;
 putenv("TROOPER_CONFIG=$tmp/config.php");
 putenv("TROOPER_ANTHROPIC_URL=http://127.0.0.1:$pf");
@@ -29,10 +31,10 @@ usleep(600000);
 register_shutdown_function(function () use ($faux, $serv, $tmp) { proc_terminate($faux); proc_terminate($serv); exec('rm -rf ' . escapeshellarg($tmp)); });
 $requetes = function () use ($journal): array { return is_file($journal) ? array_map(fn($l) => json_decode($l, true), file($journal, FILE_IGNORE_NEW_LINES)) : []; };
 
-require $site . '/lib/tout.php';
+require $lib;
 
 echo "La base et le caractère\n";
-ok('tables créées, 20 règles de départ', (int) tr_val('SELECT COUNT(*) FROM tr_regles') === 20);
+ok('tables créées, 20 règles de départ', (int) tr_val('SELECT COUNT(*) FROM troop_regles') === 20);
 ok('caractère : version 1', tr_caractere_version() === 1);
 $sys = tr_systeme('troop');
 ok("le prompt dit qui il est (ami infatigable, L'Atelier by)", str_contains($sys, 'ami infatigable') && str_contains($sys, "L'Atelier by") && str_contains($sys, 'cynisme réaliste'));
@@ -66,7 +68,7 @@ ok('prompt système en cache, messages : PDG puis contexte « system »', ($q['s
 ok('pas de temperature (refusée par l\'API 2026-10-21)', !isset($q['temperature']));
 
 $r = tr_parler('Troop, note cette idée : un abonnement fleurs');
-ok("l'idée est dans la mémoire", (int) tr_val("SELECT COUNT(*) FROM tr_memoire WHERE genre = 'idee' AND titre = 'Abonnement fleurs'") === 1);
+ok("l'idée est dans la mémoire", (int) tr_val("SELECT COUNT(*) FROM troop_memoire WHERE genre = 'idee' AND titre = 'Abonnement fleurs'") === 1);
 ok('la question est rangée comme idée, avec choix et détail', $r['question']['genre'] === 'idee' && $r['choix'] === ['Oui', 'Plus tard'] && str_contains($r['detail'], '## Détail'), json_encode($r['question'], JSON_UNESCAPED_UNICODE));
 $rq = $requetes();
 $der = end($rq)['body'];
@@ -80,22 +82,22 @@ ok('même prompt système que le premier tour', $der['system'][0]['text'] === $r
 
 echo "Le caractère s'affine à la voix\n";
 tr_parler('Troop, sois plus brefs');
-ok('version 2, règle « oral » réécrite', tr_caractere_version() === 2 && str_contains((string) tr_val("SELECT texte FROM tr_regles WHERE cle = 'oral'"), 'Une phrase'));
-ok("l'historique garde l'ancienne", (int) tr_val("SELECT COUNT(*) FROM tr_regles_hist WHERE cle = 'oral'") === 2);
+ok('version 2, règle « oral » réécrite', tr_caractere_version() === 2 && str_contains((string) tr_val("SELECT texte FROM troop_regles WHERE cle = 'oral'"), 'Une phrase'));
+ok("l'historique garde l'ancienne", (int) tr_val("SELECT COUNT(*) FROM troop_regles_hist WHERE cle = 'oral'") === 2);
 tr_parler('Salut encore');
 $rq2 = $requetes(); $der = end($rq2)["body"];
 $sysMsgs = array_values(array_filter($der['messages'], fn($m) => $m['role'] === 'system'));
 ok('le changement arrive en message « system », le prompt système ne bouge pas', str_contains(end($sysMsgs)['content'], 'Ta table de caractère a changé') && $der['system'][0]['text'] === $rq[0]['body']['system'][0]['text']);
-$hist = (int) tr_val("SELECT id FROM tr_regles_hist WHERE cle = 'oral' AND version = 1");
+$hist = (int) tr_val("SELECT id FROM troop_regles_hist WHERE cle = 'oral' AND version = 1");
 tr_regle_revenir($hist, 'pdg');
-ok('retour en arrière : version 3, ancien texte', tr_caractere_version() === 3 && str_contains((string) tr_val("SELECT texte FROM tr_regles WHERE cle = 'oral'"), 'deux phrases'));
+ok('retour en arrière : version 3, ancien texte', tr_caractere_version() === 3 && str_contains((string) tr_val("SELECT texte FROM troop_regles WHERE cle = 'oral'"), 'deux phrases'));
 
 echo "Refus\n";
 $r = tr_parler('refus total');
 ok('refus : Troop est gêné et le dit', $r['humeur'] === 'gene' && $r['parole'] !== '');
 
 echo "Les dépôts (copie locale, recherche, classes, API)\n";
-tr_inserer('tr_depots', ['nom_complet' => 'acme/boutique', 'compte' => 'acme', 'nom' => 'boutique', 'branche' => 'main', 'pousse' => tr_maintenant(), 'maj' => tr_maintenant()]);
+tr_inserer('troop_depots', ['nom_complet' => 'acme/boutique', 'compte' => 'acme', 'nom' => 'boutique', 'branche' => 'main', 'pousse' => tr_maintenant(), 'maj' => tr_maintenant()]);
 $z = "$tmp/a.zip"; $za = new ZipArchive(); $za->open($z, ZipArchive::CREATE);
 $za->addFromString('acme-boutique-abc1234/src/Panier.php', "<?php\nfinal class Panier {\n  function total() { return 1; }\n}\nfunction tva_calcul() {}\n\$u = 'https://api.stripe.com/v1/charges'; // STRIPE_SECRET_KEY\n");
 $za->addFromString('acme-boutique-abc1234/app/Caisse.tsx', "export default function Caisse() { return null }\nexport const Bouton = () => null;\n");
@@ -109,22 +111,22 @@ ok('recherche dans le code', (bool) array_filter(tr_chercher_code('tva_calc'), f
 ok('regex invalide traitée comme du texte', tr_chercher_code('total(') !== []);
 ok('lecture avec numéros de ligne', str_contains(tr_lire_fichier(tr_depot('boutique'), 'src/Panier.php'), "2\tfinal class Panier"));
 ok('chemin piégé refusé', (function () { try { tr_lire_fichier(tr_depot('boutique'), '../config.php'); return false; } catch (InvalidArgumentException $e) { return true; } })());
-$cls = array_column(tr_tous('SELECT nom FROM tr_classes'), 'nom');
+$cls = array_column(tr_tous('SELECT nom FROM troop_classes'), 'nom');
 ok('index des classes : Panier, tva_calcul, Caisse, Bouton', !array_diff(['Panier', 'tva_calcul', 'Caisse', 'Bouton'], $cls), implode(',', $cls));
-ok('API détectée : Stripe, avec le fichier', str_contains((string) tr_val("SELECT depots FROM tr_api WHERE nom = 'Stripe'"), 'acme/boutique/src/Panier.php'));
+ok('API détectée : Stripe, avec le fichier', str_contains((string) tr_val("SELECT depots FROM troop_api WHERE nom = 'Stripe'"), 'acme/boutique/src/Panier.php'));
 ok('nom de la clé repéré (jamais la valeur)', str_contains((string) tr_reglage('cles.noms.acme/boutique', ''), 'STRIPE_SECRET_KEY'));
 [$t] = tr_outil_executer('proposer_pull_request', (object) ['depot' => 'boutique', 'titre' => 'Corriger la TVA', 'description' => 'x', 'fichiers' => [(object) ['chemin' => 'src/Panier.php', 'contenu' => 'a']]], ['question_id' => null]);
-ok('pull request : seulement proposée, en attente de confirmation', str_contains($t, 'en attente') && (int) tr_val("SELECT COUNT(*) FROM tr_actions WHERE statut = 'attente'") === 1);
+ok('pull request : seulement proposée, en attente de confirmation', str_contains($t, 'en attente') && (int) tr_val("SELECT COUNT(*) FROM troop_actions WHERE statut = 'attente'") === 1);
 [$t, $e] = tr_outil_executer('appeler_api', (object) ['api' => 'Stripe', 'chemin' => '/v1/balance'], []);
 ok('appeler une API sans « lecture permise » : refusé', $e && str_contains($t, "n'est pas permise"));
 [$t] = tr_outil_executer('noter', (object) ['genre' => 'fait', 'titre' => 'Clé', 'contenu' => 'la clé est sk-ant-api03-abcdefghijklmnop'], []);
-ok('un secret dicté ne finit pas en mémoire', !str_contains((string) tr_val("SELECT contenu FROM tr_memoire WHERE titre = 'Clé'"), 'abcdefghijklmnop'));
+ok('un secret dicté ne finit pas en mémoire', !str_contains((string) tr_val("SELECT contenu FROM troop_memoire WHERE titre = 'Clé'"), 'abcdefghijklmnop'));
 
 echo "Une mission, des sous-agents (dans ce processus)\n";
 putenv('TROOPER_WORKER_SYNC=1');
 $r = tr_parler('lance une mission sur les dépôts');
-$m = tr_un("SELECT * FROM tr_missions WHERE parent_id IS NULL AND genre = 'mission' ORDER BY id DESC");
-$enf = tr_tous('SELECT genre, statut FROM tr_missions WHERE parent_id = ?', [(int) $m['id']]);
+$m = tr_un("SELECT * FROM troop_missions WHERE parent_id IS NULL AND genre = 'mission' ORDER BY id DESC");
+$enf = tr_tous('SELECT genre, statut FROM troop_missions WHERE parent_id = ?', [(int) $m['id']]);
 ok('2 sous-agents + synthèse, tous finis', count($enf) === 3 && !array_filter($enf, fn($e) => $e['statut'] !== 'fini'), json_encode($enf));
 ok('mission finie, rapport de synthèse', $m['statut'] === 'fini' && str_contains((string) $m['resultat'], 'Tout est vérifié'));
 $q = tr_question((int) $m['question_id']);
@@ -165,15 +167,15 @@ ok('mémoire : ajout du savoir-faire, compteurs', $c === 200 && ($j['compteurs']
 ok('dépôts et API', $c === 200 && count($j['depots']) === 1 && in_array('Stripe', array_column($j['api'], 'nom'), true));
 [$c, , $j] = $http('GET', 'dossier.php');
 ok('dossier : savoir-faire, idées, dépôts, API, caractère', $c === 200 && count($j['memoire']['savoir_faire']) === 1 && count($j['memoire']['idee']) === 1 && $j['caractere']['version'] === 4);
-$aid = (int) tr_val("SELECT id FROM tr_actions WHERE statut = 'attente'");
+$aid = (int) tr_val("SELECT id FROM troop_actions WHERE statut = 'attente'");
 [$c, , $j] = $http('POST', 'questions.php', ['op' => 'refuser', 'id' => $aid]);
-ok('refuser la pull request', $c === 200 && tr_val('SELECT statut FROM tr_actions WHERE id = ?', [$aid]) === 'refuse');
+ok('refuser la pull request', $c === 200 && tr_val('SELECT statut FROM troop_actions WHERE id = ?', [$aid]) === 'refuse');
 
 echo "Une mission en vrais processus\n";
 [$c, $corps] = $http('POST', 'parler.php', ['texte' => 'lance une mission en vrai']);
-$mid = (int) tr_val("SELECT id FROM tr_missions WHERE parent_id IS NULL AND genre = 'mission' ORDER BY id DESC");
+$mid = (int) tr_val("SELECT id FROM troop_missions WHERE parent_id IS NULL AND genre = 'mission' ORDER BY id DESC");
 $fin = time() + 40; $st = '';
-while (time() < $fin) { $http('GET', 'questions.php'); $st = (string) tr_val('SELECT statut FROM tr_missions WHERE id = ?', [$mid]); if ($st === 'fini') break; usleep(500000); }
+while (time() < $fin) { $http('GET', 'questions.php'); $st = (string) tr_val('SELECT statut FROM troop_missions WHERE id = ?', [$mid]); if ($st === 'fini') break; usleep(500000); }
 ok('les sous-agents ont tourné dans leurs processus et la mission est finie', $st === 'fini', "statut $st ; journal : " . @file_get_contents("$tmp/donnees/journaux/worker.log"));
 [$c, , $j] = $http('GET', 'questions.php');
 ok('questions.php : la liste et les missions', $c === 200 && count($j['questions']) >= 8 && $j['missions'][0]['enfants']);

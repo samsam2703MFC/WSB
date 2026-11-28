@@ -9,27 +9,27 @@ tr_api(function () {
         switch ((string) ($in['op'] ?? '')) {
             case 'arreter': tr_mission_arreter($id); break;
             case 'refuser':
-                tr_q("UPDATE tr_actions SET statut = 'refuse', maj = ? WHERE id = ? AND statut = 'attente'", [tr_maintenant(), $id]);
+                tr_q("UPDATE troop_actions SET statut = 'refuse', maj = ? WHERE id = ? AND statut = 'attente'", [tr_maintenant(), $id]);
                 break;
             case 'confirmer': {
-                $a = tr_un("SELECT * FROM tr_actions WHERE id = ? AND statut = 'attente'", [$id]);
+                $a = tr_un("SELECT * FROM troop_actions WHERE id = ? AND statut = 'attente'", [$id]);
                 if (!$a) tr_erreur('action introuvable ou déjà traitée', 404);
-                tr_maj('tr_actions', $id, ['statut' => 'en_cours', 'maj' => tr_maintenant()]);
+                tr_maj('troop_actions', $id, ['statut' => 'en_cours', 'maj' => tr_maintenant()]);
                 try {
                     $p = json_decode((string) $a['params'], true) ?: [];
                     $url = tr_pull_request(tr_depot((string) $p['depot']), (string) $p['titre'], (string) $p['description'], (array) $p['fichiers']);
-                    tr_maj('tr_actions', $id, ['statut' => 'fait', 'resultat' => $url, 'signale' => 0, 'maj' => tr_maintenant()]);
+                    tr_maj('troop_actions', $id, ['statut' => 'fait', 'resultat' => $url, 'signale' => 0, 'maj' => tr_maintenant()]);
                 } catch (Throwable $e) {
-                    tr_maj('tr_actions', $id, ['statut' => 'erreur', 'resultat' => tr_sans_secret($e->getMessage()), 'signale' => 0, 'maj' => tr_maintenant()]);
+                    tr_maj('troop_actions', $id, ['statut' => 'erreur', 'resultat' => tr_sans_secret($e->getMessage()), 'signale' => 0, 'maj' => tr_maintenant()]);
                 }
-                if ($a['question_id'] && !(int) tr_val("SELECT COUNT(*) FROM tr_actions WHERE question_id = ? AND statut = 'attente'", [(int) $a['question_id']]))
-                    tr_q("UPDATE tr_questions SET statut = 'repondu' WHERE id = ? AND statut = 'attente'", [(int) $a['question_id']]);
+                if ($a['question_id'] && !(int) tr_val("SELECT COUNT(*) FROM troop_actions WHERE question_id = ? AND statut = 'attente'", [(int) $a['question_id']]))
+                    tr_q("UPDATE troop_questions SET statut = 'repondu' WHERE id = ? AND statut = 'attente'", [(int) $a['question_id']]);
                 break;
             }
             default: tr_erreur('opération inconnue');
         }
     }
     tr_ordonnancer();
-    $q = array_map(fn($r) => tr_question((int) $r['id']), tr_tous('SELECT id FROM tr_questions ORDER BY id DESC LIMIT 60'));
+    $q = array_map(fn($r) => tr_question((int) $r['id']), tr_tous('SELECT id FROM troop_questions ORDER BY id DESC LIMIT 60'));
     tr_json(['questions' => $q, 'missions' => tr_missions_liste(30)]);
 });

@@ -10,15 +10,15 @@ tr_api(function () {
         'modeles' => json_decode((string) tr_reglage('modele.liste', '[]'), true) ?: [],
         'effort' => tr_effort(),
         'caractere' => tr_caractere_version(),
-        'parametres' => array_column(tr_tous("SELECT cle, texte FROM tr_regles WHERE type = 'parametre'"), 'texte', 'cle'),
+        'parametres' => array_column(tr_tous("SELECT cle, texte FROM troop_regles WHERE type = 'parametre'"), 'texte', 'cle'),
         'compteurs' => [
-            'depots' => (int) tr_val('SELECT COUNT(*) FROM tr_depots WHERE actif = 1'),
-            'api' => (int) tr_val('SELECT COUNT(*) FROM tr_api'),
-            'memoire' => (int) tr_val('SELECT COUNT(*) FROM tr_memoire WHERE archive = 0'),
-            'en_cours' => (int) tr_val("SELECT COUNT(*) FROM tr_missions WHERE parent_id IS NULL AND statut = 'en_cours'"),
-            'attente' => (int) tr_val("SELECT COUNT(*) FROM tr_actions WHERE statut = 'attente'"),
+            'depots' => (int) tr_val('SELECT COUNT(*) FROM troop_depots WHERE actif = 1'),
+            'api' => (int) tr_val('SELECT COUNT(*) FROM troop_api'),
+            'memoire' => (int) tr_val('SELECT COUNT(*) FROM troop_memoire WHERE archive = 0'),
+            'en_cours' => (int) tr_val("SELECT COUNT(*) FROM troop_missions WHERE parent_id IS NULL AND statut = 'en_cours'"),
+            'attente' => (int) tr_val("SELECT COUNT(*) FROM troop_actions WHERE statut = 'attente'"),
         ],
         'jetons_github' => count(tr_jetons_github()),
-        'derniere' => tr_question((int) tr_val('SELECT id FROM tr_questions ORDER BY id DESC LIMIT 1')),
+        'derniere' => tr_question((int) tr_val('SELECT id FROM troop_questions ORDER BY id DESC LIMIT 1')),
     ]);
 });

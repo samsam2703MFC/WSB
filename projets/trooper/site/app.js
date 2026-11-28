@@ -16,8 +16,26 @@
       : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trooper': '1' }, body: JSON.stringify(corps) };
     const r = await fetch('api/' + chemin, o);
     const j = await r.json().catch(() => ({ erreur: 'réponse illisible (HTTP ' + r.status + ')' }));
+    if (r.status === 401 && j.connexion) { connexion(); throw new Error('connexion'); }
     if (!r.ok) throw new Error(j.erreur || 'HTTP ' + r.status);
     return j;
+  }
+  /* Le cockpit : le mot de passe du siège (le même que celui du cockpit). */
+  function connexion() {
+    if ($('#c-mdp')) return;
+    humeur('vigilant');
+    page(`<h1>Bonjour chef</h1><p style="color:var(--color-text-muted)">Troop ouvre la mémoire de l'entreprise : le mot de passe du siège du cockpit, s'il te plaît.</p>
+      <form id="c-form"><div class="champ"><input type="password" id="c-mdp" autocomplete="current-password" placeholder="Mot de passe du siège" aria-label="Mot de passe du siège"></div>
+      <div class="btns"><button class="btn fonce" type="submit">Se connecter</button></div><p id="c-err" style="color:var(--alerte);font-size:13px"></p></form>`);
+    $('#voile').onclick = null;
+    $('#c-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const r = await fetch('api/connexion.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trooper': '1' }, body: JSON.stringify({ mot_de_passe: $('#c-mdp').value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.connecte) { $('#c-err').textContent = j.erreur || 'Connexion refusée.'; humeur('non'); return; }
+      $('#voile').onclick = fermer; fermer(); humeur('salut'); demarrer();
+    };
+    setTimeout(() => $('#c-mdp') && $('#c-mdp').focus(), 300);
   }
   function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3200); }
 
@@ -114,7 +132,7 @@
       Voix.regler({ nom: e.reglages['voix.nom'] || '', hauteur: +e.reglages['voix.hauteur'] || 1, vitesse: +e.reglages['voix.vitesse'] || 1,
                     bips: +e.reglages['voix.bips'], style: (e.parametres || {}).accent || 'street', langue: e.reglages.langue || 'fr-FR' });
       pastille(c.en_cours + c.attente);
-    } catch (x) { $('#etat span').textContent = 'hors ligne'; $('#etat').classList.add('ko'); humeur('hors-ligne'); }
+    } catch (x) { if (x.message === 'connexion') return; $('#etat span').textContent = 'hors ligne'; $('#etat').classList.add('ko'); humeur('hors-ligne'); }
   }
   function pastille(n) { const p = $('#pastille'); p.hidden = !n; p.textContent = n; }
 
@@ -153,6 +171,7 @@
     try {
       const r = await fetch('api/parler.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trooper': '1' }, body: JSON.stringify({ texte, nouvelle: !!S.nouvelle }) });
       S.nouvelle = false;
+      if (r.status === 401) { connexion(); throw new Error('connexion'); }
       if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
       const lecteur = r.body.getReader(), dec = new TextDecoder();
       let tampon = '', fin = null;

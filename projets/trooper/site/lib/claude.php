@@ -35,6 +35,15 @@ function tr_cle_anthropic(): array {
     if ($v !== '') return $k = [$v, 'réglage de Troop'];
     $v = trim((string) (tr_config()['anthropic_api_key'] ?? ''));
     if ($v !== '' && $v !== 'xxxx') return $k = [$v, 'config du projet'];
+    if (tr_cockpit()) {
+        // Le cockpit (shared/src/anthropic.php) : la clé de Paramètres › Connecteurs, sinon la clé commune
+        // d'erp_cles (anthropic_api_key), lue par erpCle — le seul accès à erp_cles.
+        $s = json_decode((string) (tr_val('SELECT value FROM ceo_app_setting WHERE `key` = ?', ['anthropic']) ?? ''), true);
+        $v = trim((string) (is_array($s) ? ($s['cle'] ?? '') : ''));
+        if ($v !== '') return $k = [$v, 'cockpit (Paramètres › Connecteurs)'];
+        $v = trim(erpCle('anthropic_api_key'));
+        if ($v !== '') return $k = [$v, 'erp_cles (clé commune de l\'ERP)'];
+    }
     foreach (['ANTHROPIC_API_KEY', 'WSM_ANTHROPIC_API_KEY'] as $e) {
         $v = trim((string) getenv($e));
         if ($v !== '' && $v !== 'xxxx') return $k = [$v, "variable $e"];
@@ -51,6 +60,7 @@ function tr_php_cli(): string {
 /** La clé Claude de la console WSB : chaque boutique (le siège d'abord) dans un
  *  processus à part, avec SA configuration, comme le fait Apache pour elle. */
 function tr_cle_wsb(): array {
+    if (tr_cockpit()) return ['', ''];
     $bout = (string) (tr_config()['boutiques'] ?? (dirname(tr_dossier_projet(), 2) . '/boutiques'));
     if (!is_dir($bout)) return ['', ''];
     $dirs = glob($bout . '/*', GLOB_ONLYDIR) ?: [];
@@ -141,8 +151,21 @@ function tr_effort(): string {
 // ---------------------------------------------------------------------------
 //  HTTP
 // ---------------------------------------------------------------------------
+/** L'espace de travail Anthropic, pour une clé d'organisation (cockpit : réglage, puis erp_cles, puis l'environnement). */
+function tr_espace_anthropic(): string {
+    static $e = null;
+    if ($e !== null) return $e;
+    $e = '';
+    if (tr_cockpit()) {
+        $s = json_decode((string) (tr_val('SELECT value FROM ceo_app_setting WHERE `key` = ?', ['anthropic']) ?? ''), true);
+        $e = trim((string) (is_array($s) ? ($s['espace'] ?? '') : '')) ?: trim(erpCle('anthropic_workspace_id'));
+    }
+    return $e = $e ?: trim((string) getenv('ANTHROPIC_WORKSPACE_ID'));
+}
+
 function tr_entetes(string $cle, array $betas = []): array {
     $h = ['content-type: application/json', 'x-api-key: ' . $cle, 'anthropic-version: ' . TR_API_VERSION];
+    if (tr_espace_anthropic() !== '') $h[] = 'anthropic-workspace-id: ' . tr_espace_anthropic();
     if ($betas) $h[] = 'anthropic-beta: ' . implode(',', $betas);
     return $h;
 }

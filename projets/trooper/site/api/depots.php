@@ -14,17 +14,17 @@ tr_api(function () {
                 foreach (['nom', 'role', 'base_url', 'doc_url', 'cle_ou', 'notes', 'en_tete', 'prefixe'] as $k) if (isset($in[$k])) $l[$k] = trim((string) $in[$k]);
                 if (isset($in['lecture'])) $l['lecture'] = $in['lecture'] ? 1 : 0;
                 if (isset($l['base_url']) && $l['base_url'] !== '' && !preg_match('~^https://~', $l['base_url'])) tr_erreur('adresse https attendue');
-                if (!empty($in['id'])) tr_maj('tr_api', (int) $in['id'], $l);
-                elseif (!empty($l['nom'])) tr_inserer('tr_api', $l + ['source' => 'manuel']);
+                if (!empty($in['id'])) tr_maj('troop_api', (int) $in['id'], $l);
+                elseif (!empty($l['nom'])) tr_inserer('troop_api', $l + ['source' => 'manuel']);
                 else tr_erreur('nom obligatoire');
                 break;
             }
             default: tr_erreur('opération inconnue');
         }
     }
-    $api = tr_tous('SELECT * FROM tr_api ORDER BY nom');
+    $api = tr_tous('SELECT * FROM troop_api ORDER BY nom');
     foreach ($api as &$a) $a['cle_reglee'] = (string) tr_reglage('api.' . $a['id'] . '.cle', '') !== '';
     tr_json(['mission' => $mission, 'jetons' => count(tr_jetons_github()),
-        'depots' => tr_tous('SELECT id, nom_complet, compte, nom, description, langage, prive, branche, pousse, instantane, fichiers, resume, audit_maj FROM tr_depots WHERE actif = 1 ORDER BY pousse DESC'),
+        'depots' => tr_tous('SELECT id, nom_complet, compte, nom, description, langage, prive, branche, pousse, instantane, fichiers, resume, audit_maj FROM troop_depots WHERE actif = 1 ORDER BY pousse DESC'),
         'api' => $api]);
 });

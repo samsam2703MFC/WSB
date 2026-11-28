@@ -17,5 +17,5 @@ tr_api(function () {
         } catch (InvalidArgumentException $e) { tr_erreur($e->getMessage()); }
     }
     tr_json(['version' => tr_caractere_version(), 'regles' => tr_regles(true),
-        'historique' => tr_tous('SELECT * FROM tr_regles_hist ORDER BY version_globale DESC, id DESC LIMIT 200')]);
+        'historique' => tr_tous('SELECT * FROM troop_regles_hist ORDER BY version_globale DESC, id DESC LIMIT 200')]);
 });
