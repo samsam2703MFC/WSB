@@ -339,6 +339,16 @@ function wsm_config_at(array $path) {
  * là où le fichier serveur et l'environnement n'ont rien dit. Appelé une fois
  * par requête, depuis wsm_bootstrap().
  */
+/** La valeur que config.php donne SANS le fichier de la boutique (null si inconnue). */
+function wsm_config_defaut_at(array $path) {
+    $v = $GLOBALS['WSM_CONFIG_DEFAUTS'] ?? null;
+    foreach ($path as $k) {
+        if (!is_array($v) || !array_key_exists($k, $v)) return null;
+        $v = $v[$k];
+    }
+    return $v;
+}
+
 function wsm_settings_apply(PDO $pdo): void {
     $vals = wsm_settings_all($pdo);
     if (!$vals) return;
@@ -349,7 +359,14 @@ function wsm_settings_apply(PDO $pdo): void {
         if (wsm_setting_blank($v)) continue;                 // « xxxx » : rien n'est configuré
         if (getenv($env) !== false) continue;                // l'environnement a parlé
         $cur = wsm_config_at($path);
-        if ($type !== 'bool' && $type !== 'select:1|0' && is_string($cur) && $cur !== '') continue;  // le fichier a parlé
+        $fichier = is_string($cur) && $cur !== '';
+        // LES FACTURES. config.php porte en défaut l'identité de Szoko (société,
+        // NIP, adresse) : « le fichier a parlé » valait aussi pour ce défaut, et
+        // Integracje → Faktura ne servait à rien — Ola flora aurait facturé sous
+        // le NIP d'une autre société (28/11/2026). Ici, seul le fichier de la
+        // boutique (ou l'environnement) l'emporte sur la console, pas le défaut.
+        if ($fichier && $grp === 'faktura' && $cur === wsm_config_defaut_at($path)) $fichier = false;
+        if ($type !== 'bool' && $type !== 'select:1|0' && $fichier) continue;  // le fichier a parlé
 
         if ($type === 'select:1|0') $v = ($v === '1' || $v === 'tak');
         if ($key === 'mail.smtp_port') $v = (int) $v;

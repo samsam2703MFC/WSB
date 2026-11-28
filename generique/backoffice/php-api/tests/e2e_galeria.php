@@ -144,6 +144,32 @@ foreach (['javascript:alert(1)', 'http://olaflora.pl/', 'olaflora.pl'] as $zle) 
     ok("« $zle » refusé", (bool) array_filter(wsm_katalog_check($m, $base), fn($e) => str_contains($e, 'strona_glowna')));
 }
 
+// ---- 3d. Le vendeur : pied de page et factures (Ola flora, pas Szoko) ------------------
+echo "\n-- sprzedawca / faktura --\n";
+// Comme en ligne : une boutique « vierge » (vendeur « DO UZUPEŁNIENIA »), rien dans Integracje → Faktura.
+wsm_boutique_vierge($pdo, 'Ola flora');
+$pdo->exec("DELETE FROM wsm_settings WHERE cle LIKE 'invoice.%'");
+wsm_katalog_import($pdo, $k, $base);
+$S = wsm_shop_strings($pdo, 'pl');
+ok('pied de page : le vendeur est Aleksandra Szumowska', ($S['seller.name'] ?? '') === 'Aleksandra Szumowska', $S['seller.name'] ?? null);
+ok('… avec NIP et REGON', str_contains($S['seller.ids'] ?? '', '596-172-97-85') && str_contains($S['seller.ids'] ?? '', '528393108'), $S['seller.ids'] ?? null);
+ok('… et plus de « DO UZUPEŁNIENIA » dans ces trois champs',
+   !array_filter(['seller.name', 'seller.address', 'seller.ids'], fn($c) => str_contains($S[$c] ?? '', 'UZUPE')));
+wsm_settings_apply($pdo);
+$inv = wsm_config()['invoice'] ?? [];
+ok('factures : NIP d\'Ola flora, plus celui de Szoko', ($inv['seller_nip'] ?? '') === '5961729785', $inv['seller_nip'] ?? null);
+ok('factures : nom, adresse, lieu', ($inv['seller_name'] ?? '') === 'ALEKSANDRA SZUMOWSKA'
+   && str_contains($inv['seller_address'] ?? '', 'Zielona Góra') && ($inv['place'] ?? '') === 'Zielona Góra', $inv);
+$pdo->exec("UPDATE wsm_settings SET val = 'Zielona Góra (pracownia)' WHERE cle = 'invoice.place'");
+wsm_katalog_import($pdo, $k, $base);
+ok('un réglage de facture changé dans la console reste', (string) $pdo->query("SELECT val FROM wsm_settings WHERE cle = 'invoice.place'")->fetchColumn() === 'Zielona Góra (pracownia)');
+foreach (['5961729786' => 'cyfra kontrolna', '59617297' => 'za krótki'] as $zly => $po) {
+    $m = $k; $m['faktura']['seller_nip'] = $zly;
+    ok("NIP $zly refusé ($po)", (bool) array_filter(wsm_katalog_check($m, $base), fn($e) => str_contains($e, 'seller_nip')));
+}
+$m = $k; $m['faktura']['iban'] = 'PL00';
+ok('un champ de facture inconnu est refusé', (bool) array_filter(wsm_katalog_check($m, $base), fn($e) => str_contains($e, 'nieznane pole')));
+
 // ---- 4. Médiathèque -------------------------------------------------------------------
 echo "\n-- media --\n";
 $u = wsm_media_usages($pdo);

@@ -61,6 +61,18 @@ function wsm_katalog_image(string $fichier): string {
     return $ok ? wsm_media_url($nom) : '';
 }
 
+/** Les champs du vendeur que le catalogue peut poser sur les factures (Integracje → Faktura). */
+const WSM_KATALOG_FAKTURA = ['seller_name', 'seller_nip', 'seller_address', 'place'];
+
+/** Un NIP polonais : 10 chiffres, le dernier = somme pondérée mod 11. */
+function wsm_katalog_nip_ok(string $nip): bool {
+    $d = preg_replace('/\D/', '', $nip) ?? '';
+    if (strlen($d) !== 10) return false;
+    $s = 0;
+    foreach ([6, 5, 7, 2, 3, 4, 5, 6, 7] as $i => $w) $s += $w * (int) $d[$i];
+    return $s % 11 === (int) $d[9];
+}
+
 /**
  * Contrôle le fichier AVANT d'écrire quoi que ce soit.
  *
@@ -75,6 +87,12 @@ function wsm_katalog_check(array $k, string $base = ''): array {
     };
     foreach ((array) ($k['slajdy'] ?? []) as $i => $sl) $img((string) ($sl['zdjecie'] ?? ''), "slajd #$i");
     foreach (array_values((array) ($k['ikony_obietnic'] ?? [])) as $i => $rel) $img((string) $rel, 'ikona obietnicy ' . ($i + 1));
+    // Le vendeur sur les factures (« faktura ») : un NIP faux partirait sur chaque document.
+    foreach ((array) ($k['faktura'] ?? []) as $cle => $v) {
+        if (!in_array($cle, WSM_KATALOG_FAKTURA, true)) { $e[] = "faktura: nieznane pole „{$cle}”"; continue; }
+        if (trim((string) $v) === '' || mb_strlen((string) $v) > 200) $e[] = "faktura.$cle: 1–200 znaków";
+        if ($cle === 'seller_nip' && !wsm_katalog_nip_ok((string) $v)) $e[] = 'faktura.seller_nip: nieprawidłowy NIP (10 cyfr, cyfra kontrolna)';
+    }
     if (isset($k['strona_glowna']) && !preg_match('#^https://[a-z0-9.-]+\.[a-z]{2,}(/\S*)?$#i', (string) $k['strona_glowna'])) {
         $e[] = 'strona_glowna: adres https://… strony marki';
     }
@@ -313,6 +331,20 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
             $pdo->prepare("INSERT INTO wsm_settings (cle, val, secret, updated_at, updated_by) VALUES (?,?,0,?,'katalog')")
                 ->execute([$cle, $url, date('Y-m-d H:i:s')]);
             $bilan['zdjecia']++;
+        }
+
+        // ---- Le vendeur sur les factures (Integracje → Faktura) ----------------
+        // Sans réglage, la configuration retombe sur la société de Szoko : une
+        // boutique neuve facturerait sous un autre NIP. Posé seulement là où la
+        // console n'a rien enregistré.
+        foreach ((array) ($k['faktura'] ?? []) as $cle => $v) {
+            $cle = 'invoice.' . $cle;
+            $act = $pdo->prepare("SELECT val FROM wsm_settings WHERE cle = ?");
+            $act->execute([$cle]);
+            if (trim((string) $act->fetchColumn()) !== '') continue;
+            $pdo->prepare("DELETE FROM wsm_settings WHERE cle = ?")->execute([$cle]);
+            $pdo->prepare("INSERT INTO wsm_settings (cle, val, secret, updated_at, updated_by) VALUES (?, ?, 0, ?, 'katalog')")
+                ->execute([$cle, trim((string) $v), date('Y-m-d H:i:s')]);
         }
 
         // ---- Le site de la marque, où ramène le logo (Integracje → Sklep) ------

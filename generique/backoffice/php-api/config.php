@@ -295,6 +295,9 @@ $cfg = [
 // boutique son fichier par WSM_CONFIG_FILE (Apache : SetEnv dans le
 // VirtualHost). Sans lui, on lit config.local.php à côté du code — le
 // fonctionnement d'une installation seule, inchangé.
+// Les valeurs AVANT le fichier de la boutique : settings.php s'en sert pour
+// distinguer une valeur par défaut du code d'une valeur posée par le serveur.
+$GLOBALS['WSM_CONFIG_DEFAUTS'] = $cfg;
 $wsmConfFile = (string) (getenv('WSM_CONFIG_FILE') ?: (__DIR__ . '/config.local.php'));
 if (is_file($wsmConfFile)) {
     $local = require $wsmConfFile;
