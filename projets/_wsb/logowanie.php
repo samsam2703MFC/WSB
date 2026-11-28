@@ -1,15 +1,32 @@
 <?php
 // logowanie.php — l'entrée des écrans internes d'un projet par la porte générale WSB
 // (dostep_lib.php) : numéro de téléphone → code de 6 chiffres par SMS → session de 24 heures,
-// puis retour à l'écran demandé (?wroc=Back office.dc.html). Aussi : « Wyloguj ».
-// Liste vide au siège (mot de passe du projet) : 404.
+// puis l'écran demandé (?wroc=Poczta.dc.html ; par défaut le Back office). Aussi : « Wyloguj ».
+//
+// LES ADRESSES SIMPLES (Apache, serveur/wsm projet_brama) : https://olaflora.pl/admin — le panel :
+// la connexion si besoin, sinon le Back office tout de suite — et https://olaflora.pl/logowanie.
+// L'ancienne _wsb/logowanie.php répond toujours.
+//
+// LA MARQUE DU PROJET : son logo (app/marka.php) ; ses polices et ses couleurs, celles du
+// design system du site (_ds/…/tokens), avec des valeurs de repli.
+//
+// Liste vide au siège (mot de passe du projet) : /admin mène au Back office (le navigateur
+// demande le mot de passe) ; la page de connexion n'existe pas (404).
 declare(strict_types=1);
 require_once __DIR__ . '/dostep_lib.php';
 
-if (ds_cfg() === null || !ds_sms()) { http_response_code(404); exit; }
-
 $sciezka = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
 $baza = ds_baza($sciezka, '_wsb/');
+$panel = strcasecmp(basename($sciezka), 'admin') === 0;      // olaflora.pl/admin
+$ekran = $baza . rawurlencode('Back office.dc.html');
+
+if (ds_cfg() === null) { http_response_code(404); exit; }
+if (!ds_sms()) {
+    if ($panel) { header('Location: ' . $ekran, true, 302); exit; }
+    http_response_code(404);
+    exit;
+}
+
 $wroc = (string) ($_POST['wroc'] ?? $_GET['wroc'] ?? '');
 if (!preg_match(DS_EKRANY, $wroc)) $wroc = 'Back office.dc.html';
 $cel = $baza . rawurlencode($wroc);
@@ -19,7 +36,7 @@ header('X-Robots-Tag: noindex, nofollow');
 header('X-Frame-Options: DENY');
 
 session_name('wsb_logowanie');
-session_set_cookie_params(['path' => $baza . '_wsb/', 'secure' => ds_https(), 'httponly' => true, 'samesite' => 'Strict']);
+session_set_cookie_params(['path' => $baza, 'secure' => ds_https(), 'httponly' => true, 'samesite' => 'Strict']);
 session_start();
 if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
 $csrf = (string) $_SESSION['csrf'];
@@ -69,7 +86,7 @@ try {
                 default => 'Kod wygasł — poproś o nowy.',
             };
         }
-    } elseif (!$post && ds_zalogowany() !== null && isset($_GET['wroc'])) {
+    } elseif (!$post && ($panel || isset($_GET['wroc'])) && ds_zalogowany() !== null) {
         // Déjà entré (24 h) : droit à l'écran demandé.
         header('Location: ' . $cel, true, 303);
         exit;
@@ -82,42 +99,65 @@ try {
 $zalogowany = ds_zalogowany();
 $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 $nazwa = ds_nazwa();
+
+// La marque : logo du projet (app/marka.php), polices et couleurs de son design system.
+$site = dirname(__DIR__);
+$marka = is_file(__DIR__ . '/app/marka.php') ? (include __DIR__ . '/app/marka.php') : [];
+$marka = is_array($marka) ? $marka : [];
+$url = static fn (string $p): string => $baza . implode('/', array_map('rawurlencode', explode('/', $p)));
+$logo = (is_string($marka['logo'] ?? null) && !str_contains((string) $marka['logo'], '..') && is_file($site . '/' . $marka['logo']))
+      ? $url((string) $marka['logo']) : '';
+$podpis = trim((string) ($marka['podpis'] ?? ''));
+$tokeny = [];
+foreach (glob($site . '/_ds/*/tokens/colors.css') ?: [] as $f) {
+    $d = '_ds/' . basename(dirname($f, 2)) . '/tokens/';
+    foreach (['fonts.css', 'colors.css'] as $t) if (is_file($site . '/' . $d . $t)) $tokeny[] = $url($d . $t);
+    break;
+}
 ?><!doctype html>
 <html lang="pl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Logowanie · <?= $h($nazwa) ?></title>
+<title><?= $h($podpis !== '' ? $podpis : 'Logowanie') ?> · <?= $h($nazwa) ?></title>
+<?php foreach ($tokeny as $t): ?><link rel="stylesheet" href="<?= $h($t) ?>">
+<?php endforeach; ?>
 <style>
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
-       background:#f4efe7;color:#2e2924;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-  main{width:100%;max-width:380px;background:#fbf8f3;border:1px solid #d8cdbd;padding:36px 30px 30px}
-  .nad{margin:0;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#8a7a64}
-  h1{margin:6px 0 24px;font-weight:300;font-size:30px;line-height:1.15}
-  label{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#5c5248;margin:0 0 8px}
-  input{width:100%;padding:13px 14px;font:inherit;font-size:18px;color:#2e2924;background:#fff;border:1px solid #c9b99f;border-radius:0;-webkit-appearance:none}
-  input:focus{outline:2px solid #465802;outline-offset:1px;border-color:#465802}
-  input.kod{font-size:26px;letter-spacing:.35em;text-align:center}
-  button{width:100%;margin-top:18px;padding:14px;font:inherit;font-size:13px;letter-spacing:.18em;text-transform:uppercase;
-         color:#f4efe7;background:#2e2924;border:1px solid #2e2924;cursor:pointer}
-  button.drugi{margin-top:10px;color:#2e2924;background:transparent}
-  .info,.blad{margin:0 0 18px;padding:12px 14px;font-size:14px}
-  .info{background:#eef0e3;border-left:3px solid #465802}
-  .blad{background:#f6e6e1;border-left:3px solid #a3412b}
-  .stopka{margin:22px 0 0;font-size:12px;color:#8a7a64;text-align:center}
+       background:var(--of-linen-100,#f4efe7);color:var(--of-umber-900,#2e2924);
+       font:400 16px/1.6 var(--font-body,"Work Sans",system-ui,-apple-system,sans-serif);-webkit-font-smoothing:antialiased}
+  main{width:100%;max-width:400px;background:var(--of-linen-50,#fbf8f3);border:1px solid var(--of-linen-300,#d8cdbd);padding:40px 32px 32px}
+  .logo{display:block;width:min(240px,80%);height:auto;margin:0 auto 26px}
+  .nad{margin:0;text-align:center;font:400 11px/1.4 var(--font-mono,"Space Mono",ui-monospace,monospace);letter-spacing:.14em;text-transform:uppercase;color:var(--of-umber-600,#6a6157)}
+  h1{margin:6px 0 28px;text-align:center;font:500 28px/1.15 var(--font-display-of,"Poppins",system-ui,sans-serif);letter-spacing:-.01em}
+  label{display:block;font:400 11px/1.4 var(--font-mono,"Space Mono",ui-monospace,monospace);letter-spacing:.14em;text-transform:uppercase;color:var(--of-umber-700,#4a423a);margin:0 0 8px}
+  input{width:100%;padding:13px 14px;font:inherit;font-size:18px;color:inherit;background:#fff;border:1px solid var(--of-linen-400,#c9b99f);border-radius:0;-webkit-appearance:none}
+  input:focus{outline:2px solid var(--pwl-olive-700,#465802);outline-offset:1px;border-color:var(--pwl-olive-700,#465802)}
+  input.kod{font-size:26px;letter-spacing:.35em;text-align:center;font-family:var(--font-mono,"Space Mono",monospace)}
+  button{width:100%;margin-top:18px;padding:14px;font:500 13px/1.2 var(--font-body,"Work Sans",sans-serif);letter-spacing:.16em;text-transform:uppercase;
+         color:var(--of-linen-100,#f4efe7);background:var(--of-umber-900,#2e2924);border:1px solid var(--of-umber-900,#2e2924);cursor:pointer}
+  button:hover{background:var(--pwl-olive-700,#465802);border-color:var(--pwl-olive-700,#465802)}
+  button.drugi{margin-top:10px;color:inherit;background:transparent;border-color:var(--of-linen-400,#c9b99f)}
+  button.drugi:hover{background:var(--of-linen-100,#f4efe7)}
+  .info,.blad{margin:0 0 18px;padding:12px 14px;font-size:14px;line-height:1.5}
+  .info{background:var(--pwl-sage-200,#f1f0e2);border-left:3px solid var(--pwl-olive-700,#465802)}
+  .blad{background:var(--of-pink-200,#fceef2);border-left:3px solid var(--of-raspberry-700,#730216);color:var(--of-raspberry-700,#730216)}
+  .ja{margin:0 0 6px;text-align:center}
+  .stopka{margin:24px 0 0;text-align:center;font:400 11px/1.6 var(--font-mono,"Space Mono",monospace);letter-spacing:.06em;color:var(--of-umber-600,#6a6157)}
 </style>
 </head>
 <body>
 <main>
-  <p class="nad"><?= $h($nazwa) ?></p>
+  <?php if ($logo !== ''): ?><img class="logo" src="<?= $h($logo) ?>" alt="<?= $h($nazwa) ?>"><?php endif; ?>
+  <p class="nad"><?= $h($logo !== '' ? ($podpis !== '' ? $podpis : 'Panel') : $nazwa) ?></p>
   <h1><?= $zalogowany ? 'Zalogowano' : 'Logowanie' ?></h1>
-  <?php if ($msg !== ''): ?><p class="info"><?= $h($msg) ?></p><?php endif; ?>
+  <?php if ($msg !== ''): ?><p class="info" role="status"><?= $h($msg) ?></p><?php endif; ?>
   <?php if ($err !== ''): ?><p class="blad" role="alert"><?= $h($err) ?></p><?php endif; ?>
 
   <?php if ($zalogowany): ?>
-    <p><?= $zalogowany['imie'] !== '' ? $h($zalogowany['imie']) . ' · ' : '' ?>numer <?= $h(ds_tel_maska($zalogowany['tel'])) ?> · sesja ważna 24 godziny od zalogowania.</p>
+    <p class="ja"><?= $zalogowany['imie'] !== '' ? $h($zalogowany['imie']) . ' · ' : '' ?><?= $h(ds_tel_maska($zalogowany['tel'])) ?><br>sesja ważna 24 godziny od zalogowania</p>
     <form method="get" action="<?= $h($cel) ?>"><button type="submit">Otwórz panel</button></form>
     <form method="post">
       <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="wroc" value="<?= $h($wroc) ?>">

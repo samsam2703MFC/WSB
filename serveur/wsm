@@ -341,6 +341,10 @@ projet_sms() { # <projet>
 projet_brama() { # <préfixe d'URL : vide sur son domaine, /<nom> sur l'IP> <projet>
   projet_sms "$2" || return 0
   printf '    RewriteRule "^%s/(Back\\soffice.*|Poczta|Super\\sadmin|Asystent\\srozmowy|Retroplan|Karta\\smisji)\\.dc\\.html$" %s/_wsb/brama.php [NC,PT,L]\n' "$1" "$1"
+  # Les adresses simples du panel : /admin (la connexion si besoin, puis le Back office) et
+  # /logowanie — sans barre finale (les adresses relatives de la page en dépendent).
+  printf '    RewriteRule "^%s/(admin|logowanie)/$" %s/$1 [NC,R=301,L]\n' "$1" "$1"
+  printf '    RewriteRule "^%s/(admin|logowanie)$" %s/_wsb/logowanie.php [NC,PT,L]\n' "$1" "$1"
 }
 
 # Les blocs Apache d'un projet servi sous <chemin> (le lien de l'IP, ou le site
