@@ -14,7 +14,7 @@
 declare(strict_types=1);
 
 $zl = fn(int $g) => number_format($g / 100, 2, ',', ' ');
-$cfg = (array) (wsm_config()['invoice'] ?? []);
+$cfg = function_exists('wsm_invoice_cfg') ? wsm_invoice_cfg() : (array) (wsm_config()['invoice'] ?? []);
 $manque = array_filter($o['items'], fn($l) => (int) ($l['backorder'] ?? 0) > 0);
 ?><!DOCTYPE html>
 <html lang="pl">
@@ -84,7 +84,9 @@ $manque = array_filter($o['items'], fn($l) => (int) ($l['backorder'] ?? 0) > 0);
     <div>
       <h2>Sprzedawca</h2>
       <p><b><?= h((string) ($cfg['seller_name'] ?? wsm_brand_name())) ?></b><br>
-         <?= h((string) ($cfg['seller_address'] ?? '')) ?></p>
+         <?= h((string) ($cfg['seller_address'] ?? '')) ?>
+         <?php $kontakt = array_filter([trim((string) ($cfg['seller_phone'] ?? '')), trim((string) ($cfg['seller_email'] ?? ''))]);
+               if ($kontakt): ?><br><?= h(implode(' · ', $kontakt)) ?><?php endif; ?></p>
     </div>
     <div>
       <h2>Odbiorca</h2>

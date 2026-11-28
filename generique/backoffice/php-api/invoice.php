@@ -40,8 +40,21 @@ const WSM_INVOICE_FORMAT_DEFAULT = 'xxx/mm/yy';
 function wsm_invoice_cfg(): array {
     $c = (array) (wsm_config()['invoice'] ?? []);
     $c += ['seller_name' => '', 'seller_nip' => '', 'seller_address' => '', 'place' => '',
+           'seller_phone' => '', 'seller_email' => '',
            'iban' => '', 'bank' => '', 'payment_days' => '', 'number_format' => '',
            'reminder_days' => ''];
+    // LE CONTACT DU VENDEUR (Ola flora, 28/11/2026 : « sur les factures et offres
+    // aussi ») : réglé dans Faktura, sinon celui du pied de page de la boutique —
+    // un numéro, un seul endroit. Un « DO UZUPEŁNIENIA » n'est pas un contact.
+    foreach (['seller_phone' => 'footer.phone', 'seller_email' => 'footer.email'] as $champ => $tekst) {
+        if (trim((string) $c[$champ]) !== '') continue;
+        try {
+            $st = wsm_pdo()->prepare("SELECT v FROM wsm_shop_i18n WHERE lang = 'pl' AND k = ?");
+            $st->execute([$tekst]);
+            $v = trim((string) $st->fetchColumn());
+            if ($v !== '' && !str_contains(mb_strtoupper($v), 'UZUPE')) $c[$champ] = $v;
+        } catch (Throwable $e) { /* table absente : pas de contact */ }
+    }
     $fmt = trim((string) $c['number_format']);
     if ($fmt === '' || !preg_match('/x{2,6}/i', $fmt)) $fmt = WSM_INVOICE_FORMAT_DEFAULT;
     $c['number_format'] = $fmt;
@@ -215,6 +228,7 @@ function wsm_invoice_proforma(PDO $pdo, array $src, string $actor = '', string $
             'issued_at' => $date, 'sold_at' => $date, 'due_at' => $due, 'place' => (string) $c['place'],
             'seller_name' => (string) $c['seller_name'], 'seller_nip' => (string) $c['seller_nip'],
             'seller_address' => (string) $c['seller_address'],
+            'seller_phone' => (string) $c['seller_phone'], 'seller_email' => (string) $c['seller_email'],
             'iban' => (string) $c['iban'], 'bank' => (string) $c['bank'],
             'buyer_name' => $buyer['name'], 'buyer_nip' => $buyer['nip'],
             'buyer_vat_eu' => $buyer['vat_eu'], 'buyer_address' => $buyer['address'],
@@ -333,6 +347,8 @@ function wsm_invoice_issue(PDO $pdo, array $order, string $actor = ''): array {
             'seller_name'    => (string) $c['seller_name'],
             'seller_nip'     => (string) $c['seller_nip'],
             'seller_address' => (string) $c['seller_address'],
+            'seller_phone'   => (string) $c['seller_phone'],
+            'seller_email'   => (string) $c['seller_email'],
             'iban'           => (string) $c['iban'],
             'bank'           => (string) $c['bank'],
             'buyer_name'     => $buyerName,
@@ -416,6 +432,7 @@ function wsm_invoice_correct(PDO $pdo, array $src, array $in, string $actor = ''
             'place' => (string) $c['place'],
             'seller_name' => (string) $src['seller_name'], 'seller_nip' => (string) $src['seller_nip'],
             'seller_address' => (string) $src['seller_address'],
+            'seller_phone' => (string) ($src['seller_phone'] ?? ''), 'seller_email' => (string) ($src['seller_email'] ?? ''),
             'iban' => (string) $src['iban'], 'bank' => (string) $src['bank'],
             'buyer_name' => (string) $src['buyer_name'], 'buyer_nip' => (string) $src['buyer_nip'],
             'buyer_vat_eu' => (string) $src['buyer_vat_eu'], 'buyer_address' => (string) $src['buyer_address'],

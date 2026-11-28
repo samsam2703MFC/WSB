@@ -153,6 +153,9 @@ $cfg = [
         'seller_nip'     => getenv('WSM_INV_SELLER_NIP') ?: '8971902620',
         'seller_address' => getenv('WSM_INV_SELLER_ADDRESS') ?: 'ul. Stanisława Leszczyńskiego 4/29, 50-078 Wrocław, Polska',
         'place'          => getenv('WSM_INV_PLACE') ?: 'Wrocław',
+        // Vides : le téléphone et l'e-mail du pied de page de la boutique (Treści).
+        'seller_phone'   => getenv('WSM_INV_SELLER_PHONE') ?: '',
+        'seller_email'   => getenv('WSM_INV_SELLER_EMAIL') ?: '',
         'iban'           => getenv('WSM_INV_IBAN') ?: '',
         'bank'           => getenv('WSM_INV_BANK') ?: '',
         'payment_days'   => getenv('WSM_INV_PAYMENT_DAYS') ?: '',

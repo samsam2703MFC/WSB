@@ -153,8 +153,8 @@ wsm_katalog_import($pdo, $k, $base);
 $S = wsm_shop_strings($pdo, 'pl');
 ok('pied de page : le vendeur est Aleksandra Szumowska', ($S['seller.name'] ?? '') === 'Aleksandra Szumowska', $S['seller.name'] ?? null);
 ok('… avec NIP et REGON', str_contains($S['seller.ids'] ?? '', '596-172-97-85') && str_contains($S['seller.ids'] ?? '', '528393108'), $S['seller.ids'] ?? null);
-ok('… et plus de « DO UZUPEŁNIENIA » dans ces trois champs',
-   !array_filter(['seller.name', 'seller.address', 'seller.ids'], fn($c) => str_contains($S[$c] ?? '', 'UZUPE')));
+ok('… et plus de « DO UZUPEŁNIENIA » (vendeur, téléphone, e-mail)',
+   !array_filter(['seller.name', 'seller.address', 'seller.ids', 'footer.phone', 'footer.email'], fn($c) => str_contains($S[$c] ?? '', 'UZUPE')));
 wsm_settings_apply($pdo);
 $inv = wsm_config()['invoice'] ?? [];
 ok('factures : NIP d\'Ola flora, plus celui de Szoko', ($inv['seller_nip'] ?? '') === '5961729785', $inv['seller_nip'] ?? null);
@@ -167,6 +167,23 @@ foreach (['5961729786' => 'cyfra kontrolna', '59617297' => 'za krótki'] as $zly
     $m = $k; $m['faktura']['seller_nip'] = $zly;
     ok("NIP $zly refusé ($po)", (bool) array_filter(wsm_katalog_check($m, $base), fn($e) => str_contains($e, 'seller_nip')));
 }
+// Le contact du vendeur sur les factures et proformas : celui du pied de page, figé à l'émission.
+require_once dirname(__DIR__) . '/invoice.php';
+$ic = wsm_invoice_cfg();
+ok('factures : téléphone et e-mail repris du pied de page', $ic['seller_phone'] === '+48 601 240 118' && $ic['seller_email'] === 'wesela@olaflora.pl',
+   [$ic['seller_phone'], $ic['seller_email']]);
+$pdo->exec("UPDATE wsm_products SET active = 1, shop_visible = 1 WHERE id LIKE 'of-%'");   // la boutique vierge plus haut les a retirés
+[$zam, $bl] = wsm_shop_create_order($pdo, ['lang' => 'pl', 'delivery_method' => 'odbior_pracownia', 'items' => [['id' => $ID, 'qty' => 1]],
+    'email' => 'klient@example.com', 'phone' => '600100200', 'consent_terms' => 1, 'client_type' => 'osoba',
+    'first_name' => 'Anna', 'last_name' => 'Nowak']);
+ok('une commande Ola flora (odbiór w pracowni)', $zam !== null, $bl);
+[$pf, $pe] = $zam ? wsm_invoice_proforma($pdo, $zam, 'test') : [null, 'pas de commande'];
+ok('la proforma porte le vendeur Ola flora, téléphone et e-mail compris',
+   $pf && $pf['seller_nip'] === '5961729785' && $pf['seller_phone'] === '+48 601 240 118' && $pf['seller_email'] === 'wesela@olaflora.pl',
+   $pf ? [$pf['seller_nip'], $pf['seller_phone'], $pf['seller_email']] : $pe);
+$pdo->exec("UPDATE wsm_shop_i18n SET v = 'DO UZUPEŁNIENIA' WHERE k = 'footer.phone' AND lang = 'pl'");
+ok('un « DO UZUPEŁNIENIA » n\'arrive pas sur une facture', wsm_invoice_cfg()['seller_phone'] === '');
+$pdo->exec("UPDATE wsm_shop_i18n SET v = '+48 601 240 118' WHERE k = 'footer.phone' AND lang = 'pl'");
 $m = $k; $m['faktura']['iban'] = 'PL00';
 ok('un champ de facture inconnu est refusé', (bool) array_filter(wsm_katalog_check($m, $base), fn($e) => str_contains($e, 'nieznane pole')));
 

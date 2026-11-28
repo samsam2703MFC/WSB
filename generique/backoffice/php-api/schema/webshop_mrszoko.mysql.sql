@@ -771,6 +771,8 @@ CREATE TABLE IF NOT EXISTS `wsm_invoices` (
   `seller_name`    VARCHAR(200) NOT NULL DEFAULT '',
   `seller_nip`     VARCHAR(20)  NOT NULL DEFAULT '',
   `seller_address` VARCHAR(250) NOT NULL DEFAULT '',
+  `seller_phone`   VARCHAR(40)  NOT NULL DEFAULT '',
+  `seller_email`   VARCHAR(120) NOT NULL DEFAULT '',
   `iban`           VARCHAR(40)  NOT NULL DEFAULT '',
   `bank`           VARCHAR(120) NOT NULL DEFAULT '',
   `buyer_name`     VARCHAR(200) NOT NULL DEFAULT '',

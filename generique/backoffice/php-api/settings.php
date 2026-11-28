@@ -272,6 +272,8 @@ function wsm_settings_fields(): array {
         'invoice.seller_name'    => ['faktura', 'Sprzedawca — nazwa',     ['invoice', 'seller_name'],    'WSM_INV_SELLER_NAME',    'text',   'Pełna nazwa z KRS.'],
         'invoice.seller_nip'     => ['faktura', 'Sprzedawca — NIP',       ['invoice', 'seller_nip'],     'WSM_INV_SELLER_NIP',     'text',   'Bez prefiksu PL na fakturze krajowej.'],
         'invoice.seller_address' => ['faktura', 'Sprzedawca — adres',     ['invoice', 'seller_address'], 'WSM_INV_SELLER_ADDRESS', 'text',   'Ulica, kod, miasto, kraj.'],
+        'invoice.seller_phone'   => ['faktura', 'Sprzedawca — telefon',   ['invoice', 'seller_phone'],   'WSM_INV_SELLER_PHONE',   'text',   'Na fakturach, korektach, paragonach i proformach. Puste = telefon ze stopki sklepu (Treści → footer.phone).'],
+        'invoice.seller_email'   => ['faktura', 'Sprzedawca — e-mail',    ['invoice', 'seller_email'],   'WSM_INV_SELLER_EMAIL',   'text',   'Jak wyżej. Puste = e-mail ze stopki sklepu (Treści → footer.email).'],
         'invoice.place'          => ['faktura', 'Miejsce wystawienia',    ['invoice', 'place'],          'WSM_INV_PLACE',          'text',   'Zwykle siedziba firmy.'],
         'invoice.iban'           => ['faktura', 'Numer rachunku (IBAN)',  ['invoice', 'iban'],           'WSM_INV_IBAN',           'text',   'Trafia na każdą fakturę z przelewem.'],
         'invoice.bank'           => ['faktura', 'Nazwa banku',            ['invoice', 'bank'],           'WSM_INV_BANK',           'text',   'Obok numeru rachunku.'],

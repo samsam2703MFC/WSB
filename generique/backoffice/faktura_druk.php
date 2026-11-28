@@ -104,6 +104,8 @@ $zl = fn(int $g) => number_format($g / 100, 2, ',', ' ');
   <div class="t-head">
     <div class="nom"><?= h($i['seller_name']) ?></div>
     <div><?= h($i['seller_address']) ?></div>
+    <?php $kontakt = array_filter([trim((string) ($i['seller_phone'] ?? '')), trim((string) ($i['seller_email'] ?? ''))]);
+          if ($kontakt): ?><div><?= h(implode(' · ', $kontakt)) ?></div><?php endif; ?>
   </div>
   <div class="t-meta">
     <span>NIP <?= h($i['seller_nip']) ?></span>
@@ -168,7 +170,10 @@ $zl = fn(int $g) => number_format($g / 100, 2, ',', ' ');
       <h2>Sprzedawca</h2>
       <p><b><?= h($i['seller_name']) ?></b><br>
          <?= h($i['seller_address']) ?><br>
-         NIP <?= h($i['seller_nip']) ?></p>
+         NIP <?= h($i['seller_nip']) ?>
+         <?php // Le contact figé à l'émission (invoice.php) : une facture ancienne garde le sien. ?>
+         <?php if (trim((string) ($i['seller_phone'] ?? '')) !== ''): ?><br>tel. <?= h((string) $i['seller_phone']) ?><?php endif; ?>
+         <?php if (trim((string) ($i['seller_email'] ?? '')) !== ''): ?><br><?= h((string) $i['seller_email']) ?><?php endif; ?></p>
     </div>
     <div>
       <h2>Nabywca</h2>

@@ -593,6 +593,8 @@ CREATE TABLE IF NOT EXISTS wsm_invoices (
   seller_name    TEXT NOT NULL DEFAULT '',
   seller_nip     TEXT NOT NULL DEFAULT '',
   seller_address TEXT NOT NULL DEFAULT '',
+  seller_phone   TEXT NOT NULL DEFAULT '',
+  seller_email   TEXT NOT NULL DEFAULT '',
   iban           TEXT NOT NULL DEFAULT '',
   bank           TEXT NOT NULL DEFAULT '',
   buyer_name     TEXT NOT NULL DEFAULT '',

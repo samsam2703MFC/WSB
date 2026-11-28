@@ -692,6 +692,9 @@ function wsm_ensure_invoices(PDO $pdo): void {
         'fiskal_note'   => $txt(250),
         'fiskal_proby'  => ['INT NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'],
         'fiskal_at'     => ['DATETIME NULL DEFAULT NULL', 'TEXT DEFAULT NULL'],
+        // Le contact du vendeur, figé avec le reste au moment de l'émission.
+        'seller_phone'  => $txt(40),
+        'seller_email'  => $txt(120),
     ]);
 }
 
