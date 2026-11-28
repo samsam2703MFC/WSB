@@ -191,6 +191,19 @@ h3 { font-family: var(--font-display); font-size: var(--text-lg); color: var(--t
    que la photo. */
 .product-photo { aspect-ratio: 1 / 1; width: 100%; object-fit: contain;
                  border-radius: var(--radius-xl); }
+/* La galerie (lib.php : product_galeria) : une bande de photos qu'on fait
+   glisser au doigt, et les miniatures dessous — des ancres, même sans JS. */
+.galeria-tor { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+               overscroll-behavior-x: contain; scrollbar-width: none; }
+.galeria-tor::-webkit-scrollbar { display: none; }
+.galeria-tor > .product-photo { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.galeria-miniatury { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.galeria-min { display: block; width: 72px; border-radius: var(--radius-md); overflow: hidden; opacity: .55;
+               box-shadow: inset 0 0 0 1px var(--border-subtle); transition: opacity .15s; }
+.galeria-min:hover, .galeria-min:focus-visible { opacity: .85; }
+.galeria-min.is-on { opacity: 1; box-shadow: 0 0 0 2px var(--text-strong); }
+.galeria-min img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+@media (prefers-reduced-motion: reduce) { .galeria-tor { scroll-behavior: auto; } }
 .product-buy .eyebrow { color: var(--accent-600); margin-bottom: var(--space-2); }
 .product-buy h1 { margin-bottom: var(--space-3); }
 .product-buy .lead { margin-bottom: var(--space-5); max-width: 46ch; }

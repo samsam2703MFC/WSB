@@ -751,6 +751,8 @@ function wsm_ensure_shop(PDO $pdo): void {
         // Les valeurs nutritives pour 100 g, en JSON (shop.php :
         // WSM_NUTRITION_FIELDS). Vide = la fiche n'affiche pas le tableau.
         'nutrition'    => ['TEXT', 'TEXT'],
+        // Les photos en plus de la principale, en JSON (shop.php : wsm_galeria_clean).
+        'galeria'      => ['TEXT', 'TEXT'],
     ]);
     // La commission de la plateforme prélevée par Stripe sur CE paiement
     // (application fee, en grosze) : le décompte mensuel de Platforma la

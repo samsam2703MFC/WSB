@@ -21,7 +21,10 @@ declare(strict_types=1);
  * depuis la console (image_url) et un produit retiré de la vente à la main
  * restent ce qu'ils sont : le fichier pose un point de départ, la console
  * fait foi ensuite. Les prix, eux, suivent le fichier — c'est lui qu'on
- * corrige quand un tarif est revu avant l'ouverture.
+ * corrige quand un tarif est revu avant l'ouverture. Le stock (« stan »),
+ * non : il n'est posé qu'à la création du produit, les ventes et le magasin
+ * le tiennent ensuite. Les photos en plus (« galeria ») suivent la règle de
+ * la photo : posées tant que le produit n'en a pas.
  *
  * TOUT OU RIEN. Une transaction : un fichier à moitié importé laisserait des
  * produits rangés dans des catégories qui n'existent pas encore.
@@ -100,6 +103,10 @@ function wsm_katalog_check(array $k, string $base = ''): array {
         if (($p['rodzaj'] ?? 'towar') === 'towar' && (int) ($p['waga_g'] ?? 0) <= 0) $e[] = "produkt $id: towar musi mieć wagę (waga_g) — bez niej przewoźnik go nie wyceni";
         if (trim((string) ($p['teksty']['pl']['name'] ?? $p['nazwa'] ?? '')) === '') $e[] = "produkt $id: brak nazwy";
         $img((string) ($p['zdjecie'] ?? ''), "produkt $id");
+        $gal = $p['galeria'] ?? [];
+        if (!is_array($gal) || !array_is_list($gal)) $e[] = "produkt $id: galeria = lista zdjęć";
+        elseif (count($gal) > WSM_GALERIA_MAX) $e[] = "produkt $id: galeria — maks. " . WSM_GALERIA_MAX . ' zdjęć';
+        else foreach ($gal as $j => $rel) $img((string) $rel, "produkt $id, galeria #" . ($j + 1));
     }
     return $e;
 }
@@ -215,8 +222,15 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
             $ex = $pdo->prepare("SELECT 1 FROM wsm_products WHERE id = ?");
             $ex->execute([$id]);
             if ($ex->fetchColumn()) {
-                $set = implode(', ', array_map(fn($c) => "$c = ?", array_keys($commun)));
-                $pdo->prepare("UPDATE wsm_products SET $set WHERE id = ?")->execute([...array_values($commun), $id]);
+                // LE STOCK D'UN PRODUIT DÉJÀ LÀ NE SUIT PAS LE FICHIER. Les ventes
+                // le font baisser, le magasin le corrige (avec une trace) : un
+                // second import pour ajouter UN produit remettait tous les
+                // autres au chiffre du fichier — des pièces déjà vendues
+                // redevenaient disponibles. « stan » ne pose que le stock de départ.
+                $maj = $commun;
+                unset($maj['stock']);
+                $set = implode(', ', array_map(fn($c) => "$c = ?", array_keys($maj)));
+                $pdo->prepare("UPDATE wsm_products SET $set WHERE id = ?")->execute([...array_values($maj), $id]);
             } else {
                 $cols = array_merge(['id', 'statut', 'active', 'shop_visible', 'swatch_from', 'swatch_to'], array_keys($commun));
                 $vals = array_merge([$id, 'Opublikowany', 1, 1, $from, $to], array_values($commun));
@@ -234,6 +248,21 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
                         $pdo->prepare("UPDATE wsm_products SET image_url = ? WHERE id = ?")->execute([$url, $id]);
                         $bilan['zdjecia']++;
                     }
+                }
+            }
+            // La galerie : même règle — posée seulement si le produit n'en a
+            // pas encore ; celle composée dans la console reste ce qu'elle est.
+            if (!empty($p['galeria'])) {
+                $act = $pdo->prepare("SELECT galeria FROM wsm_products WHERE id = ?");
+                $act->execute([$id]);
+                if (!wsm_galeria_decode((string) $act->fetchColumn())) {
+                    $urls = [];
+                    foreach ((array) $p['galeria'] as $rel) {
+                        if ((string) $rel === '') continue;
+                        $url = wsm_katalog_image($base . '/' . $rel);
+                        if ($url !== '') { $urls[] = $url; $bilan['zdjecia']++; }
+                    }
+                    if ($urls) $pdo->prepare("UPDATE wsm_products SET galeria = ? WHERE id = ?")->execute([wsm_galeria_encode($urls), $id]);
                 }
             }
             foreach ((array) ($p['teksty'] ?? []) as $lang => $t) {

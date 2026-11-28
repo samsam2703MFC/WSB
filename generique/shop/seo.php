@@ -202,6 +202,11 @@ function seo_product(array $p, string $lang, string $defaut = 'pl', array $extra
         $img = (string) $p['image'];
         if (!preg_match('#^https?://#i', $img)) $img = seo_origin() . shop_base() . '/' . ltrim($img, '/');
         $d['image'] = $img;
+        // Avec une galerie : la liste, la photo principale en tête (Google la prend en premier).
+        if (!empty($p['galeria'])) {
+            $d['image'] = [$img];
+            foreach ((array) $p['galeria'] as $g) $d['image'][] = seo_origin() . shop_base() . '/' . ltrim((string) $g, '/');
+        }
     }
 
     // L'offre. `price` est en złoty avec deux décimales et un POINT : c'est

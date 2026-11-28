@@ -392,6 +392,36 @@
     ustaw();
   }
 
+  // ---- Fiche produit : la galerie ------------------------------------------
+  // Sans ce bloc elle marche déjà (bande glissée au doigt, miniatures = ancres
+  // #foto-N). Ici : la miniature fait glisser la bande SANS faire sauter la
+  // page jusqu'à la photo, et s'allume pour la photo qu'on regarde.
+  document.querySelectorAll('[data-galeria]').forEach(function (g) {
+    var tor = g.querySelector('.galeria-tor');
+    var mins = Array.prototype.slice.call(g.querySelectorAll('.galeria-min'));
+    if (!tor || !mins.length) return;
+    var allume = function (i) {
+      mins.forEach(function (m, j) {
+        m.classList.toggle('is-on', j === i);
+        if (j === i) m.setAttribute('aria-current', 'true'); else m.removeAttribute('aria-current');
+      });
+    };
+    mins.forEach(function (m, i) {
+      m.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        tor.scrollTo({ left: i * tor.clientWidth });
+        allume(i);
+      });
+    });
+    var t = null;
+    tor.addEventListener('scroll', function () {
+      window.clearTimeout(t);
+      t = window.setTimeout(function () {
+        allume(Math.round(tor.scrollLeft / Math.max(1, tor.clientWidth)));
+      }, 80);
+    }, { passive: true });
+  });
+
   // ---- Zapłać : le formulaire Stripe, intégré dans la page ------------------
   // Stripe.js (chargé par la page, version épinglée « endive ») monte son
   // formulaire dans un iframe ICI : BLIK, Przelewy24, carte, portefeuilles.

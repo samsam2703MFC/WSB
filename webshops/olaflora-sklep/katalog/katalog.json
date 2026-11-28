@@ -419,6 +419,39 @@
     }
    },
    "waga_g": 300
+  },
+  {
+   "id": "of-wi-04",
+   "kategoria": "Wianki",
+   "rodzaj": "towar",
+   "cena": 299,
+   "vat": 0.23,
+   "stan": 7,
+   "jednostka": "szt.",
+   "sku": "OF-WI-04",
+   "zdjecie": "zdjecia/wianek-pomarancza.webp",
+   "galeria": [
+    "zdjecia/wianek-pomarancza-2.webp",
+    "zdjecia/wianek-pomarancza-3.webp"
+   ],
+   "teksty": {
+    "pl": {
+     "name": "Wianek z suszoną pomarańczą i cynamonem",
+     "subtitle": "jodła · pomarańcza · cynamon",
+     "desc": "Wianek z jodły i eukaliptusa z suszonymi pomarańczami, laskami cynamonu i szyszkami. Wykończony kokardą z aksamitnych wstążek, oliwkowej i złotej, z zawieszką z małych szyszek. Pachnie świętami. Rozmiar, kolor wstążki i termin odbioru wpiszcie w uwagach do zamówienia."
+    },
+    "en": {
+     "name": "Wreath with dried orange and cinnamon",
+     "subtitle": "fir · orange · cinnamon",
+     "desc": "A wreath of fir and eucalyptus with dried oranges, cinnamon sticks and pine cones. Finished with a bow of olive and gold velvet ribbons and a string of small cones. It smells of Christmas. Write the size, ribbon colour and pickup date in the order notes."
+    },
+    "de": {
+     "name": "Kranz mit getrockneten Orangen und Zimt",
+     "subtitle": "Tanne · Orange · Zimt",
+     "desc": "Ein Kranz aus Tanne und Eukalyptus mit getrockneten Orangen, Zimtstangen und Zapfen. Mit einer Schleife aus olivgrünem und goldenem Samtband und einer Kette kleiner Zapfen. Er duftet nach Weihnachten. Größe, Bandfarbe und Abholtermin schreibst du in die Bestellnotiz."
+    }
+   },
+   "waga_g": 1000
   }
  ],
  "uklad_ukryj": [
