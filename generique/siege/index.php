@@ -24,6 +24,7 @@ require_once $API . '/db.php';
 require_once $API . '/settings.php';
 require_once $API . '/siege_auth.php';
 require_once $API . '/siege_dane.php';
+require_once $API . '/logowanie_wsb.php';
 
 if (!wsb_siege_actif()) { http_response_code(404); exit; }
 
@@ -63,6 +64,7 @@ function ikona(string $n): string {
         'sklepy'   => '<path d="M4 9h16l-1.2-4.2A1 1 0 0 0 17.8 4H6.2a1 1 0 0 0-1 .8z"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 20v-5h4v5"/>',
         'dziennik' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
         'projekty' => '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+        'logowanie'=> '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><path d="M9.5 9.5h5M9.5 12.5h5"/>',
         'wyjscie'  => '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4M6 12h10"/>',
         'strzalka' => '<path d="M7 17 17 7M9 7h8v8"/>',
         'ok'       => '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.6 2.5L16 9.5"/>',
@@ -271,8 +273,101 @@ if ($p === 'sklepy') {
     exit;
 }
 
+// ---- Logowanie : la table des sklepy, leurs comptes de connexion, le compte SMSAPI de WSB ----
+// L'entrée générale de toutes les consoles (php-api/logowanie_wsb.php) : numéro → code SMS
+// → 24 h. Un sklep sans compte garde le mot de passe de ses consoles.
+if ($p === 'logowanie') {
+    // Chaque site du serveur a son sklep (code = 3 premières lettres : olaflora-sklep → OLA).
+    foreach (array_merge(array_keys(wsb_sklepy_serwera()), array_keys(wsb_projekty_serwera())) as $st) wsb_sklep_dla($pdo, (string) $st);
+    $kto_m = wsb_tel_maska($kto);
+    if ($post && ($_POST['a'] ?? '') === 'sklep') {
+        $sk = wsb_sklep_po_kodzie($pdo, (string) ($_POST['kod'] ?? ''));
+        if (!$sk) { $err = 'Nieznany sklep.'; }
+        else {
+            wsb_sklep_nazwa($pdo, $sk['kod'], (string) ($_POST['nazwa'] ?? ''));
+            $wpis = (string) ($_POST['konta'] ?? '');
+            $konta = wsb_konta_z_tekstu($wpis);
+            $niepuste = count(array_filter(preg_split('/\r\n|\r|\n/', $wpis) ?: [], fn($l) => trim($l) !== ''));
+            // Gardée sous une forme propre : « +48…; imię; rola ».
+            $tekst = implode("\n", array_map(fn($k) => $k['tel'] . '; ' . $k['imie'] . '; ' . $k['rola'], $konta));
+            $stare = (string) (wsb_klucze(wsb_sklep_ns($sk['kod']), true)['logowanie.konta'] ?? '');
+            if ($tekst !== $stare) wsb_zapisz($pdo, wsb_sklep_ns($sk['kod']), 'logowanie.konta', $tekst, $kto_m);
+            $pominiete = $niepuste - count($konta);
+            header('Location: ?p=logowanie&ok=' . rawurlencode($sk['kod']) . '&n=' . count($konta) . '&pom=' . max(0, $pominiete) . '#s-' . $sk['kod'], true, 303);
+            exit;
+        }
+    }
+    if ($post && ($_POST['a'] ?? '') === 'smsapiwsb') {
+        $tok = trim((string) ($_POST['token'] ?? ''));
+        if (!empty($_POST['token_usun'])) wsb_zapisz($pdo, WSB_LOG_NS_WSB, 'smsapiwsb.token', '', $kto_m);
+        elseif ($tok !== '' && !str_starts_with($tok, '•')) wsb_zapisz($pdo, WSB_LOG_NS_WSB, 'smsapiwsb.token', $tok, $kto_m);
+        $obecne = wsb_klucze(WSB_LOG_NS_WSB, true);
+        $nad = trim((string) ($_POST['nadawca'] ?? ''));
+        if ($nad !== (string) ($obecne['smsapiwsb.nadawca'] ?? '')) wsb_zapisz($pdo, WSB_LOG_NS_WSB, 'smsapiwsb.nadawca', mb_substr($nad, 0, 11), $kto_m);
+        $reg = (string) ($_POST['region'] ?? 'pl');
+        if (in_array($reg, ['pl', 'com'], true) && $reg !== (string) ($obecne['smsapiwsb.region'] ?? 'pl')) wsb_zapisz($pdo, WSB_LOG_NS_WSB, 'smsapiwsb.region', $reg, $kto_m);
+        header('Location: ?p=logowanie&ok=smsapiwsb#smsapiwsb', true, 303);
+        exit;
+    }
+    if (isset($_GET['ok'])) {
+        $msg = $_GET['ok'] === 'smsapiwsb' ? 'Zapisano konto SMSAPI WSB.'
+             : 'Zapisano ' . (string) $_GET['ok'] . ': ' . (int) ($_GET['n'] ?? 0) . ' kont(a).'
+               . ((int) ($_GET['pom'] ?? 0) > 0 ? ' Pominięto ' . (int) $_GET['pom'] . ' wiersz(e) bez poprawnego numeru.' : '');
+    }
+    $lista = wsb_sklepy_lista($pdo);
+    $konta = []; foreach ($lista as $sk) $konta[$sk['kod']] = wsb_konta($sk['kod']);
+    $wsb = wsb_klucze(WSB_LOG_NS_WSB, true);
+    $zapasowy = (string) (wsb_klucze($siege, true)['smsapi.token'] ?? '') !== '';
+    // Les rôles des consoles de boutique (php-api/auth.php) ; Superadmin n'entre que par le siège.
+    // Sur le site d'un projet (Ola flora), tout compte de la liste entre.
+    $role = ['Administrator', 'Sprzedaż', 'Magazyn', 'Księgowość', 'Podgląd'];
+    strona('Logowanie', function () use ($h, $csrf, $lista, $konta, $wsb, $zapasowy, $role, $msg, $err) { ?>
+      <div class="naglowek"><div><p class="nadtytul">Numer → kod SMS (6 cyfr) → 24 h, w każdej konsoli</p><h1>Logowanie</h1></div></div>
+      <?= bandeau($msg, $err) ?>
+      <section class="lista">
+        <?php foreach ($lista as $sk): $n = count($konta[$sk['kod']]); ?>
+        <a class="wiersz-lista" href="#s-<?= $h($sk['kod']) ?>">
+          <span class="awatar"><?= $h($sk['kod']) ?></span>
+          <span class="rozciag"><b><?= $h($sk['nazwa']) ?></b><small>nr <?= (int) $sk['id'] ?> · <?= $h(implode(', ', $sk['strony'])) ?></small></span>
+          <span class="licznik <?= $n ? 'pelny' : '' ?>"><?= $n ? $n . ' · SMS' : 'hasło' ?></span>
+          <?= ikona('szewron') ?>
+        </a>
+        <?php endforeach; ?>
+      </section>
+
+      <?php foreach ($lista as $sk): $tekst = implode("\n", array_map(fn($k) => $k['tel'] . '; ' . $k['imie'] . '; ' . $k['rola'], $konta[$sk['kod']])); ?>
+      <h2 class="sekcja" id="s-<?= $h($sk['kod']) ?>"><?= $h($sk['kod']) ?> · <?= $h($sk['nazwa']) ?></h2>
+      <form method="post" class="lista formularz">
+        <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="sklep"><input type="hidden" name="kod" value="<?= $h($sk['kod']) ?>">
+        <label class="wiersz"><span>Nazwa (w SMS-ie i na stronie logowania)</span><input name="nazwa" value="<?= $h($sk['nazwa']) ?>" maxlength="120"></label>
+        <label class="wiersz"><span>Konta · jedno na wiersz: numer; imię; rola</span>
+          <textarea name="konta" rows="<?= max(3, count($konta[$sk['kod']]) + 2) ?>" placeholder="+48 600 100 200; Aleksandra; Administrator"><?= $h($tekst) ?></textarea></label>
+        <div class="stopka-formularza"><span class="szary">Role: <?= $h(implode(', ', $role)) ?> · pusta lista = logowanie hasłem · <?= $h(implode(', ', $sk['strony'])) ?></span><button class="glowny">Zapisz · <?= $h($sk['kod']) ?></button></div>
+      </form>
+      <?php endforeach; ?>
+
+      <h2 class="sekcja" id="smsapiwsb">Konto SMSAPI WSB · smsapiwsb</h2>
+      <form method="post" class="lista formularz" autocomplete="off">
+        <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="smsapiwsb">
+        <label class="wiersz"><span>Token OAuth (uprawnienie „SMS”) · <?= isset($wsb['smsapiwsb.token']) ? 'ustawiony' : ($zapasowy ? 'brak — używany token siedziby' : 'brak') ?></span>
+          <input name="token" type="password" autocomplete="new-password" placeholder="<?= isset($wsb['smsapiwsb.token']) ? '••••••••••••' : 'Wklej token' ?>"></label>
+        <?php if (isset($wsb['smsapiwsb.token'])): ?><div class="wiersz"><span>Token ustawiony</span><label class="usun"><input type="checkbox" name="token_usun" value="1"> Usuń token</label></div><?php endif; ?>
+        <label class="wiersz"><span>Nadawca (zatwierdzony w SMSAPI, max 11 znaków)</span><input name="nadawca" maxlength="11" value="<?= $h((string) ($wsb['smsapiwsb.nadawca'] ?? '')) ?>" placeholder="puste = domyślny"></label>
+        <label class="wiersz"><span>Platforma</span><select name="region"><?php foreach (['pl' => 'smsapi.pl', 'com' => 'smsapi.com'] as $v => $l): ?><option value="<?= $v ?>"<?= ($wsb['smsapiwsb.region'] ?? 'pl') === $v ? ' selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select></label>
+        <div class="stopka-formularza"><span class="szary">Szyfrowane w tabeli kluczy centrali · nigdy nie wyświetlane</span><button class="glowny">Zapisz</button></div>
+      </form>
+    <?php });
+    exit;
+}
+
 if ($p === 'projekty') {
     $projekty = wsb_projekty_serwera();
+    // Entrée par SMS : son sklep (code) a des comptes — le mot de passe ne sert plus.
+    foreach ($projekty as $nom => $pr) {
+        $sk = wsb_sklep_dla($pdo, (string) $nom);
+        $n = $sk ? count(wsb_konta($sk['kod'])) : 0;
+        $projekty[$nom]['sms'] = $n > 0 ? $sk['kod'] . ' · ' . $n . ' kont(a)' : '';
+    }
     $host = (string) preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? ''));
     strona('Projekty', function () use ($h, $projekty, $host) { ?>
       <div class="naglowek"><div><p class="nadtytul">Na tym serwerze, poza sklepami</p><h1>Projekty</h1></div></div>
@@ -283,7 +378,7 @@ if ($p === 'projekty') {
           <span class="awatar"><?= $h(inicjaly($pr['nom'])) ?></span>
           <span class="rozciag"><b><?= $h($pr['nom']) ?></b><small>baza MySQL <?= $h($pr['baza']) ?><?= $pr['od'] ? ' · od ' . $h(substr($pr['od'], 0, 10)) : '' ?></small></span>
           <?php if (!empty($pr['sms'])): ?>
-          <span class="szary">logowanie SMS (numer → kod) · <code>PROJETS_TELEFONY</code></span>
+          <span class="szary">logowanie SMS · <?= $h($pr['sms']) ?></span>
           <?php else: ?>
           <span class="szary">login <code><?= $h($pr['login']) ?></code> · hasło <code><?= $h($pr['haslo']) ?></code></span>
           <?php endif; ?>
@@ -409,7 +504,7 @@ function strona(string $tytul, callable $tresc): void {
 <aside class="menu">
   <div class="marka"><span class="logo">B</span><span>BuddyCorp<small>Superadmin</small></span></div>
   <nav>
-    <?php foreach (['przeglad' => 'Przegląd', 'klucze' => 'Klucze', 'sklepy' => 'Sklepy', 'projekty' => 'Projekty', 'dziennik' => 'Dziennik'] as $k => $l): ?>
+    <?php foreach (['przeglad' => 'Przegląd', 'klucze' => 'Klucze', 'sklepy' => 'Sklepy', 'logowanie' => 'Logowanie', 'projekty' => 'Projekty', 'dziennik' => 'Dziennik'] as $k => $l): ?>
       <a href="?p=<?= $k ?>" class="<?= $p === $k ? 'on' : '' ?>"><?= ikona($k) ?><span><?= $l ?></span></a>
     <?php endforeach; ?>
   </nav>

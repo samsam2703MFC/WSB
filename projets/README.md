@@ -23,28 +23,29 @@ Les écrans internes (Back office, Poczta, Super admin, Asystent rozmowy,
 Retroplan, Karta misji) demandent le mot de passe ; le site, le formulaire et le
 devis en ligne restent ouverts.
 
-## Entrée des écrans internes par SMS
+## Entrée des écrans internes : la porte générale WSB
 
-Au lieu du mot de passe : numéro de téléphone → code de 6 chiffres par SMS (valable
-5 minutes) → session de 24 heures. Seuls les numéros de la liste reçoivent un code ;
-la page répond pareil pour les autres.
+La même que celle des consoles de boutique (`generique/backoffice/php-api/logowanie_wsb.php`) :
+numéro de téléphone → code de 6 chiffres par SMS (valable 5 minutes) → session de 24 heures.
+Seuls les numéros de la liste reçoivent un code ; la page répond pareil pour les autres.
 
-- **La liste** : secret GitHub `PROJETS_TELEFONY`, ex. `olaflora: +48600100200, +48600300400`
-  (un projet par ligne, ou séparés par `;`). À chaque push, `amorcer.sh` la passe à
-  `wsm projet-dostep <projet>`, qui écrit `projets/<nom>/dostep.php` sur le serveur (hors du
-  site, root:www-data 640, avec le jeton SMSAPI du siège). Un projet que le secret ne nomme
-  plus revient à son mot de passe ; retirer un numéro coupe sa session.
-- **Adresses** : l'écran demandé (ex. `https://olaflora.pl/Back%20office.dc.html`) renvoie
-  vers `_wsb/logowanie.php` tant qu'on n'est pas entré ; « Wyloguj » sur cette même page.
-- **Apache** (`wsm`, `projet_sms`) : les écrans internes sont réécrits au niveau du site
-  vers `_wsb/brama.php`, qui ne les sert qu'à une session valable (en direct : refusés) ;
-  `_wsb/straz.php` passe avant chaque script de `_wsb/prive/` (401 sans session).
-- **Code** : `_wsb/dostep_lib.php` (tables `wsb_dostep_*` dans la base du projet, créées au
-  premier passage), `logowanie.php`, `brama.php`, `straz.php`. Session finie pendant un
+- **Où ça se règle** : siège BuddyCorp → **Logowanie**. La table des sklepy (base centrale
+  `wsb_sklepy`) : un numéro, un code de 3 lettres (les 3 premières du nom : `olaflora` et
+  `olaflora-sklep` → **OLA**), les sites qu'il couvre. Pour chaque sklep, la liste
+  `numer; imię; rola` (table des clés, chiffrée, sous `sklep-ola`). Le compte SMSAPI de
+  l'entrée : `smsapiwsb` (à défaut, celui du siège).
+- **Liste vide** : le mot de passe du projet (`projets/<nom>/htpasswd`), vérifié par
+  `brama.php` et `straz.php` — Apache ne le demande plus lui-même.
+- **Le lien** : `wsm` dépose `projets/<nom>/centrala.php` (la clé du site, dérivée de la
+  maîtresse ; hors du site, root:www-data 640) à chaque push. Le projet signe ses requêtes au
+  siège avec elle (`logowanie_api.php`, servi au seul 127.0.0.1 sous `wsb-centrala.wewn`) et ne
+  voit ni la liste, ni le jeton SMSAPI.
+- **Apache** (`wsm`, `projet_sms`) : les écrans internes sont réécrits au niveau du site vers
+  `_wsb/brama.php` (en direct : refusés) ; `_wsb/straz.php` passe avant chaque script de
+  `_wsb/prive/`.
+- **Session** : table `wsb_dostep_sesje` de la base du projet ; toutes les 15 minutes le siège
+  redit si le numéro a toujours un compte (retiré : session fermée). Session finie pendant un
   enregistrement : `stockage.js` garde le changement, renvoie à la connexion, puis l'envoie.
-
-Réglages par projet : `projets/<nom>.conf` — `INDEX=<page>` : la page servie à
-`/<nom>/` (sinon la liste des écrans, toujours à `/<nom>/ekrany.html`).
 
 ## Ola flora — CMS de la page publique
 
