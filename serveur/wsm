@@ -338,7 +338,7 @@ projet_blocs() { # <chemin> <projet> <RewriteBase>
     printf '            RewriteRule ^Ola\\sflora\\s-\\soferta\\slive\\.dc\\.html$ _wsb/app/seo.php?f=oferta [L,QSA]\n'
     printf '        </IfModule>\n'
   fi
-  # PRIVE=oui (projets/<nom>.conf) : TOUT le projet derrière le mot de passe (ex. trooper) ;
+  # PRIVE=oui (projets/<nom>.conf) : TOUT le projet derrière le mot de passe ;
   # son code serveur (lib/, worker.php, lancé en ligne de commande) n'est jamais servi.
   if grep -qs '^PRIVE=oui' "$DEPOT/projets/$n.conf"; then
     printf '        AuthType Basic\n        AuthName "%s"\n        AuthUserFile %s/%s/htpasswd\n        Require valid-user\n' "$n" "$PROJ" "$n"
@@ -1181,7 +1181,7 @@ cmd_projet() {
   [[ "$n" =~ ^[a-z][a-z0-9-]{1,30}$ ]] || mourir "nom de projet invalide : $n"
   case "$n" in admin|shop|backoffice|landing|siege) mourir "« $n » est réservé";; esac
   local b; for b in $(boutiques_ip); do [ "$(chemin_ip "$b")" = "$n" ] && mourir "/$n est déjà le dossier de la boutique $b (wsm supprimer $b, ou un autre nom)"; done
-  # Un projet dont le site vit DANS le dépôt (projets/<nom>/site/, ex. trooper) : pas de zip.
+  # Un projet dont le site vit DANS le dépôt (projets/<nom>/site/) : pas de zip.
   local du_depot=0
   if [ -z "$url" ] && [ -d "$DEPOT/projets/$n/site" ]; then du_depot=1; fi
   [ "$du_depot" = 1 ] || [[ "$url" =~ ^https://[A-Za-z0-9.-]+/ ]] || mourir "lien https du zip attendu"
@@ -1306,11 +1306,14 @@ projet_domaines_etat() {
   done
 }
 
-# wsm supprimer <boutique> : retire une boutique du serveur, APRÈS une
+# wsm supprimer <boutique|projet> : retire une boutique (ou un projet) du serveur, APRÈS une
 # sauvegarde de sa base et de son dossier (sauvegardes/<b>/).
 cmd_supprimer() {
   racine_seulement
-  local b="${1:-}"; existe "$b"
+  local b="${1:-}"
+  # Un projet à part (wsm projet), pas une boutique : on retire le projet.
+  if [ ! -d "$BOUT/$b" ] && [ -f "$PROJ/$b/projet.conf" ]; then cmd_projet_supprimer "$b"; return; fi
+  existe "$b"
   [ "$(type_de "$b")" = siege ] && mourir "le siège ne se supprime pas"
   titre "suppression de la boutique $b"
   cmd_sauvegarde "$b"
@@ -1322,6 +1325,24 @@ cmd_supprimer() {
   sql_root -e "DROP VIEW IF EXISTS wsb.\`v_$base\`; DELETE FROM wsb.wsb_boutiques WHERE slug = '$b'; DELETE FROM wsb.wsb_integracje WHERE boutique = '$b';" 2>/dev/null || true
   cmd_ip >/dev/null
   dire "boutique $b retirée — base sauvegardée et dossier gardé dans $dest"
+}
+
+# Retire un projet (wsm projet) du serveur, APRÈS une sauvegarde de sa base :
+# dossier et sauvegarde gardés dans sauvegardes/projet-<nom>/.
+cmd_projet_supprimer() {
+  local n="$1" base dbd dest f
+  [[ "$n" =~ ^[a-z][a-z0-9-]{1,30}$ ]] || mourir "nom de projet invalide : $n"
+  titre "suppression du projet $n"
+  base=$(sed -n 's/^BASE=//p' "$PROJ/$n/projet.conf" | head -1); base="${base:-${n//-/_}}"
+  dest="$SAV/projet-$n/supprime-$(date +%Y%m%d-%H%M%S)"; mkdir -p "$dest"
+  f="$dest/$base.sql.gz"
+  dump_root --single-transaction --routines --default-character-set=utf8mb4 "$base" | gzip -9 > "$f" || mourir "sauvegarde de la base « $base » impossible — rien n'a été retiré"
+  chmod 600 "$f"; dire "base « $base » sauvegardée ($(du -h "$f" | cut -f1))"
+  mv "$PROJ/$n" "$dest/dossier"; chmod -R go-rwx "$dest"
+  dbd=$(db_depuis)
+  sql_root -e "DROP DATABASE IF EXISTS \`$base\`; DROP USER IF EXISTS '$base'@'$dbd'; FLUSH PRIVILEGES;" || true
+  cmd_ip >/dev/null
+  dire "projet $n retiré : /$n/ ne répond plus — base sauvegardée et dossier gardé dans $dest"
 }
 
 cmd_docker_init() {

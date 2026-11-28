@@ -52,7 +52,7 @@ on:
         options: [mettre-a-jour, creer, valider, deployer, retour, liste, demenager, katalog, transfert-cle, demenager-url, traefik-info, https-ip, importer-sql, projet, supprimer]
         default: liste
       boutique:
-        description: "Boutique (pour creer / deployer / retour / demenager / katalog)"
+        description: "Boutique (pour creer / deployer / retour / demenager / katalog / supprimer — une boutique ou un projet)"
         required: false
         default: ""
       domaine:
