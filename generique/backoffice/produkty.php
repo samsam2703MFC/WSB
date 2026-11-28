@@ -323,11 +323,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $flash = 'Nie można usunąć: produkt ma ' . $moved . ' ruchów magazynowych. Wyłącz go zamiast usuwać.';
                 $kind = 'err';
             } else {
-                $st = $pdo->prepare("SELECT image_url FROM wsm_products WHERE id = ?");
+                $st = $pdo->prepare("SELECT image_url, galeria FROM wsm_products WHERE id = ?");
                 $st->execute([$id]);
-                $img = (string) $st->fetchColumn();
+                $rowImg = $st->fetch() ?: [];
+                $img = (string) ($rowImg['image_url'] ?? '');
                 $pdo->prepare("DELETE FROM wsm_products WHERE id = ?")->execute([$id]);
                 if ($img !== '') wsm_media_delete($img);
+                foreach (wsm_galeria_decode((string) ($rowImg['galeria'] ?? '')) as $g) wsm_media_delete($g);
                 wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Usunięcie produktu', 'wsm_products ' . $id, 'Sieć');
                 $flash = 'Usunięto produkt ' . $id . '.';
                 $kind = 'ok';
@@ -335,7 +337,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
         }
         else {
-        $st = $pdo->prepare("SELECT id, image_url, weight_g, length_mm, width_mm, height_mm
+        $st = $pdo->prepare("SELECT id, image_url, galeria, weight_g, length_mm, width_mm, height_mm
                                FROM wsm_products WHERE id = ?");
         $st->execute([$id]);
         $cur = $st->fetch();
@@ -431,6 +433,32 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 if ($v !== '' && $v !== $old) $body['image_url'] = $v;
             }
 
+            // ── LA GALERIE : les photos en plus de la principale ──────────
+            // Retirer = cases cochées ; ajouter = plusieurs fichiers d'un coup.
+            // Le témoin « galeria__on » dit que la fiche la portait : sans lui,
+            // un autre formulaire ne touche pas à la galerie. Les fichiers
+            // retirés ne quittent le disque qu'une fois la base écrite ; ceux
+            // envoyés pour un enregistrement refusé ne restent pas orphelins.
+            $galOld = wsm_galeria_decode((string) ($cur['galeria'] ?? ''));
+            $galNew = null; $galAdded = [];
+            if (!empty($_POST['galeria__on'])) {
+                $usun = array_map('strval', (array) ($_POST['galeria_usun'] ?? []));
+                $galNew = array_values(array_filter($galOld, fn($u) => !in_array($u, $usun, true)));
+                $pl = $_FILES['galeria'] ?? null;
+                if (is_array($pl) && is_array($pl['name'] ?? null)) {
+                    foreach (array_keys($pl['name']) as $i) {
+                        $f = ['name' => (string) ($pl['name'][$i] ?? ''), 'type' => (string) ($pl['type'][$i] ?? ''),
+                              'tmp_name' => (string) ($pl['tmp_name'][$i] ?? ''), 'size' => (int) ($pl['size'][$i] ?? 0),
+                              'error' => (int) ($pl['error'][$i] ?? UPLOAD_ERR_NO_FILE)];
+                        if ($f['error'] === UPLOAD_ERR_NO_FILE) continue;
+                        if (count($galNew) >= WSM_GALERIA_MAX) { $fieldErrors['galeria'] = 'maks. ' . WSM_GALERIA_MAX . ' zdjęć w galerii'; break; }
+                        [$url, $err] = wsm_media_store($f);
+                        if ($err !== null) { $fieldErrors['galeria'] = $f['name'] . ': ' . $err; continue; }
+                        $galNew[] = $url; $galAdded[] = $url;
+                    }
+                }
+            }
+
             if (!$fieldErrors) {
                 [$cols, $errs] = wsm_validate_product_shop($pdo, $body, $id);
                 if ($errs) {
@@ -438,6 +466,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     // L'envoi a réussi mais l'enregistrement échoue : on ne
                     // laisse pas le fichier orphelin sur le disque.
                     if ($newUrl !== null) wsm_media_delete($newUrl);
+                    foreach ($galAdded as $g) wsm_media_delete($g);
                     $flash = 'Popraw zaznaczone pola.'; $kind = 'err';
                 } else {
                     $set = []; $vals = [];
@@ -479,6 +508,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     if ($kosztNew !== null) { $set[] = 'base_cost = ?'; $vals[] = $kosztNew; }
                     if ($swNew !== false) { if ($swNew === null) $set[] = 'stock_widoczny = NULL'; else { $set[] = 'stock_widoczny = ?'; $vals[] = $swNew; } }
                     if ($nutri !== null) { $set[] = 'nutrition = ?'; $vals[] = wsm_nutrition_encode($nutri); }
+                    if ($galNew !== null) { $set[] = 'galeria = ?'; $vals[] = wsm_galeria_encode($galNew); }
                     // Le gabarit se DÉDUIT des dimensions : le laisser en
                     // arrière ferait payer un tarif qui ne correspond plus au
                     // colis. Même règle que le semis (wsm_seed_shop).
@@ -553,6 +583,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     // réellement enregistrée en base.
                     if ($newUrl !== null && $old !== '' && $old !== $newUrl) wsm_media_delete($old);
                     if (!empty($_POST['remove_image']) && $old !== '') wsm_media_delete($old);
+                    if ($galNew !== null) foreach (array_diff($galOld, $galNew) as $g) wsm_media_delete($g);
                     $flash = $creation
                         ? 'Utworzono ' . $id . '. Produkt jest NIEWIDOCZNY w sklepie — '
                           . 'sprawdź fiszkę i zaznacz „W sprzedaży", gdy będzie gotowy.'
@@ -560,6 +591,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     $kind = 'ok';
                 }
             } else {
+                foreach ($galAdded as $g) wsm_media_delete($g);
                 $flash = 'Popraw zaznaczone pola.'; $kind = 'err';
             }
         }
@@ -727,6 +759,10 @@ console_head('Produkty i zdjęcia', $me, <<<'CSS'
   fieldset.fs legend { font-size: 13px; font-weight: 700; color: var(--text-strong); padding: 0 6px; }
   fieldset.fs legend small { font-weight: 400; color: var(--text-muted); }
   .props-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; margin-bottom: 8px; }
+  .galeria-lista { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 12px; }
+  .galeria-item { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-size: 12.5px; cursor: pointer; }
+  .galeria-item img { width: 88px; aspect-ratio: 4/5; object-fit: cover; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border-subtle); }
+  .galeria-item span { display: flex; gap: 6px; align-items: center; min-height: 24px; }
   .props-row input { width: 100%; }
   .nutri-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 12px; }
 CSS, '');
@@ -850,6 +886,30 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
               <small class="err"><?= h($fieldErrors['image_url']) ?></small>
             <?php else: ?><small>Tylko https — inaczej przeglądarka zablokuje obraz.</small><?php endif; ?>
           </label>
+
+          <?php // LA GALERIE : les photos en plus de la principale, montrées sur la
+                // fiche produit (la photo principale reste celle des cartes et du panier).
+                $gal = wsm_galeria_decode((string) ($p['galeria'] ?? '')); ?>
+          <fieldset class="fs">
+            <legend>Galeria <small>— dodatkowe zdjęcia na stronie produktu, maks. <?= WSM_GALERIA_MAX ?></small></legend>
+            <?php if ($isAdmin): ?><input type="hidden" name="galeria__on" value="1"><?php endif; ?>
+            <?php if ($gal): ?>
+            <div class="galeria-lista">
+              <?php foreach ($gal as $gi => $g): ?>
+              <label class="galeria-item">
+                <img src="<?= h(img_src($g)) ?>" alt="Zdjęcie <?= $gi + 2 ?>">
+                <span><input type="checkbox" name="galeria_usun[]" value="<?= h($g) ?>"<?= $isAdmin ? '' : ' disabled' ?>> usuń</span>
+              </label>
+              <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
+            <label class="f">Dodaj zdjęcia do galerii
+              <input type="file" name="galeria[]" multiple accept="image/jpeg,image/png,image/webp,image/gif"<?= $isAdmin ? '' : ' disabled' ?>>
+              <?php if (isset($fieldErrors['galeria']) && $open): ?>
+                <small class="err"><?= h($fieldErrors['galeria']) ?></small>
+              <?php else: ?><small>Można kilka naraz (razem do <?= h((string) ini_get('post_max_size')) ?>). Zdjęcie główne zostaje na kartach i w koszyku; galeria pokazuje się przy nim na stronie produktu.</small><?php endif; ?>
+            </label>
+          </fieldset>
 
           <?php // LE NOM ET LA DESCRIPTION EN PREMIER. Ce sont les deux
                 // choses qu'on vient changer le plus souvent sur un produit,

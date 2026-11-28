@@ -258,6 +258,8 @@ function wsm_shop_row_to_product(array $r, array $S): array {
         'unit'      => (string) ($r['unit_label'] ?? ''),
         'badge'     => wsm_shop_badge((string) ($r['badge'] ?? ''), $S),
         'image'     => (string) ($r['image_url'] ?? ''),
+        // Les photos en plus de la principale (fiche produit) : voir wsm_galeria_clean().
+        'galeria'   => wsm_galeria_decode((string) ($r['galeria'] ?? '')),
         'from'      => (string) ($r['swatch_from'] ?? '--brand-500'),
         'to'        => (string) ($r['swatch_to'] ?? '--brand-800'),
         'price'     => $gross,
@@ -339,6 +341,39 @@ function wsm_nutrition_decode(string $json): array {
 
 function wsm_nutrition_encode(array $n): string {
     return $n ? (string) json_encode($n, JSON_UNESCAPED_UNICODE) : '';
+}
+
+// ─── LA GALERIE ─────────────────────────────────────────────────────────────
+//
+// Ola flora, 28/11/2026 : un wianek photographié trois fois — en entier, de
+// côté, de près — et la fiche n'en montrait qu'une. La photo principale reste
+// `image_url` (cartes, panier, Google, Meta) ; `galeria` range les AUTRES,
+// dans l'ordre, en JSON : ["media/….webp", …]. Seulement nos fichiers media/ :
+// la médiathèque sait alors où chacun sert, et rien ne se charge d'ailleurs.
+
+/** Le nombre de photos en plus de la principale. */
+const WSM_GALERIA_MAX = 8;
+
+/** Une liste propre : nos médias seulement, sans doublon, WSM_GALERIA_MAX au plus. */
+function wsm_galeria_clean(array $urls): array {
+    $out = [];
+    foreach ($urls as $u) {
+        $u = trim((string) $u);
+        if (!preg_match('#^media/[a-f0-9]{24}\.(webp|jpg|png)$#', $u) || in_array($u, $out, true)) continue;
+        $out[] = $u;
+        if (count($out) >= WSM_GALERIA_MAX) break;
+    }
+    return $out;
+}
+
+function wsm_galeria_decode(string $json): array {
+    $j = $json !== '' ? json_decode($json, true) : null;
+    return is_array($j) ? wsm_galeria_clean($j) : [];
+}
+
+function wsm_galeria_encode(array $urls): string {
+    $urls = wsm_galeria_clean($urls);
+    return $urls ? (string) json_encode($urls) : '';
 }
 
 /**

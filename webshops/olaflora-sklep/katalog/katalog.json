@@ -430,6 +430,10 @@
    "jednostka": "szt.",
    "sku": "OF-WI-04",
    "zdjecie": "zdjecia/wianek-pomarancza.webp",
+   "galeria": [
+    "zdjecia/wianek-pomarancza-2.webp",
+    "zdjecia/wianek-pomarancza-3.webp"
+   ],
    "teksty": {
     "pl": {
      "name": "Wianek z suszoną pomarańczą i cynamonem",

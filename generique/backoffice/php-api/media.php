@@ -289,6 +289,13 @@ function wsm_media_usages(PDO $pdo): array {
             $add((string) $r['image_url'], 'produkt: ' . (string) $r['nom']);
         }
     } catch (Throwable $e) {}
+    // La galerie d'un produit : à part, une base sans la colonne ne cache pas les photos principales.
+    try {
+        foreach ($pdo->query("SELECT galeria, nom FROM wsm_products WHERE galeria IS NOT NULL AND galeria <> ''")->fetchAll() ?: [] as $r) {
+            $j = json_decode((string) $r['galeria'], true);
+            foreach (is_array($j) ? $j : [] as $url) $add((string) $url, 'galeria: ' . (string) $r['nom']);
+        }
+    } catch (Throwable $e) {}
     try {
         foreach ($pdo->query("SELECT logo_url, name FROM wsm_brands WHERE logo_url <> ''")->fetchAll() ?: [] as $r) {
             $add((string) $r['logo_url'], 'marka: ' . (string) $r['name']);

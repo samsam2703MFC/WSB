@@ -888,7 +888,7 @@ layout_head($S, $lang, $langs, $p['name'], $p['desc'], 'p', $ogImg);
             : [($S['catalog.title'] ?? $S['nav.shop'] ?? 'Katalog') => u() . '#katalog'];
         layout_crumbs([($S['nav.shop'] ?? 'Sklep') => u()] + $rayon + [$p['name'] => null]); ?>
   <div class="product">
-    <div class="product-media"><?= product_visual($p, 'product-photo') ?></div>
+    <div class="product-media"><?= product_galeria($p) ?></div>
     <div class="product-buy">
       <?php if ($p['brand']): ?>
       <div class="brand-line">

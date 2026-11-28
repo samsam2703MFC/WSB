@@ -469,7 +469,8 @@ ip_sites_ecrire() {
 # wsm katalog <boutique> : réimporte le catalogue de son webshop (textes, slajdy,
 # produits, prix) depuis la version du dépôt — après une retouche du fichier
 # ou de ses photos. Les photos des slajdy sont remplacées ; celles des produits
-# seulement si le produit n'en a pas (une photo déposée en console reste).
+# (et leur galerie) seulement si le produit n'en a pas (une photo déposée en
+# console reste). Le stock d'un produit déjà en base n'est pas touché.
 cmd_katalog() {
   racine_seulement
   local b="${1:-}"; existe "$b"

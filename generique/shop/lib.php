@@ -848,6 +848,31 @@ function product_visual(array $p, string $class, string $sizes = ''): string {
 }
 
 /**
+ * La photo de la fiche produit, ou sa galerie quand il en a une (galeria).
+ *
+ * SANS JAVASCRIPT, TOUT MARCHE : les photos sont dans une bande qu'on fait
+ * glisser au doigt (scroll-snap), et chaque miniature est une ancre vers sa
+ * photo. shop.js ne fait qu'éviter que la page saute au clic et allume la
+ * miniature de la photo montrée. Une seule photo : rien de plus qu'avant.
+ */
+function product_galeria(array $p): string {
+    $urls = array_values(array_filter(array_merge([(string) ($p['image'] ?? '')], (array) ($p['galeria'] ?? [])),
+                                      fn($u) => (string) $u !== ''));
+    if (count($urls) < 2) return product_visual($p, 'product-photo');
+    $n = count($urls);
+    $tor = $min = '';
+    foreach ($urls as $i => $u) {
+        $alt = $i === 0 ? (string) $p['name'] : $p['name'] . ' — ' . ($i + 1) . '/' . $n;
+        $tor .= '<img class="product-photo" id="foto-' . ($i + 1) . '" src="' . e(media_src((string) $u)) . '" alt="' . e($alt) . '"'
+              . ($i === 0 ? ' fetchpriority="high"' : ' loading="lazy"') . ' decoding="async">';
+        $min .= '<a class="galeria-min' . ($i === 0 ? ' is-on" aria-current="true' : '') . '" href="#foto-' . ($i + 1) . '"'
+              . ' aria-label="' . e(($i + 1) . ' / ' . $n) . '"><img src="' . e(media_src((string) $u)) . '" alt="" loading="lazy" decoding="async"></a>';
+    }
+    return '<div class="galeria-fiche" data-galeria><div class="galeria-tor">' . $tor . '</div>'
+         . '<div class="galeria-miniatury">' . $min . '</div></div>';
+}
+
+/**
  * Le logo d'une marque, ou son nom si elle n'a pas de logo.
  *
  * On ne laisse jamais un emplacement vide : une marque sans image affiche son
