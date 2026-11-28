@@ -452,6 +452,40 @@
     }
    },
    "waga_g": 1000
+  },
+  {
+   "id": "of-wi-05",
+   "kategoria": "Wianki",
+   "rodzaj": "towar",
+   "cena": 299,
+   "vat": 0.23,
+   "stan": 7,
+   "jednostka": "szt.",
+   "sku": "OF-WI-05",
+   "zdjecie": "zdjecia/wianek-czerwony.webp",
+   "galeria": [
+    "zdjecia/wianek-czerwony-2.webp",
+    "zdjecia/wianek-czerwony-3.webp",
+    "zdjecia/wianek-czerwony-4.webp"
+   ],
+   "teksty": {
+    "pl": {
+     "name": "Wianek z czerwonymi kokardami i amarantusem",
+     "subtitle": "jodła · sosna · amarantus",
+     "desc": "Klasyczny czerwono-zielony wianek z jodły i sosny, z aksamitnymi kokardami, czerwonymi bombkami i kaskadą amarantusa. Zawieszony na czerwonej aksamitnej wstążce — gotowy do powieszenia na drzwiach. Rozmiar, kolor wstążki i termin odbioru wpiszcie w uwagach do zamówienia."
+    },
+    "en": {
+     "name": "Wreath with red bows and amaranthus",
+     "subtitle": "fir · pine · amaranthus",
+     "desc": "A classic red-and-green wreath of fir and pine with velvet bows, red baubles and a cascade of amaranthus. It hangs on a red velvet ribbon — ready for the door. Write the size, ribbon colour and pickup date in the order notes."
+    },
+    "de": {
+     "name": "Kranz mit roten Schleifen und Amarant",
+     "subtitle": "Tanne · Kiefer · Amarant",
+     "desc": "Ein klassischer rot-grüner Kranz aus Tanne und Kiefer mit Samtschleifen, roten Kugeln und einer Kaskade aus Amarant. An einem roten Samtband aufgehängt — fertig für die Tür. Größe, Bandfarbe und Abholtermin schreibst du in die Bestellnotiz."
+    }
+   },
+   "waga_g": 1000
   }
  ],
  "uklad_ukryj": [
