@@ -418,6 +418,11 @@ centrala_wewn_ecrire() {
 projet_centrala_ecrire() { # <projet>
   local n="$1" f="$PROJ/$1/centrala.php" kc
   [ -f "$BOUT/siege/config.php" ] && [ -d "$PROJ/$n" ] || return 0
+  # Son dossier de données (hors du site) : le site y garde l'état connu de la porte (SMS ou
+  # mot de passe) — sans lui, siège injoignable = retour au mot de passe. Un projet installé
+  # avant ce dossier ne l'a pas.
+  install -d -m 770 -o root -g "$WEB_USER" "$PROJ/$n/donnees"
+  chgrp "$WEB_USER" "$PROJ/$n/donnees"; chmod 770 "$PROJ/$n/donnees"
   kc=$(php_siege cle "$n" 2>/dev/null) || { dire "projet $n : clé de la centrale non dérivée"; return 0; }
   [[ "$kc" =~ ^[0-9a-f]{64}$ ]] || return 0
   ( umask 027; printf "<?php\n// Écrit par wsm (projet_centrala_ecrire) — ne pas éditer, ne pas copier.\nreturn ['strona' => '%s', 'klucz' => '%s'];\n" "$n" "$kc" > "$f.nouveau" )
