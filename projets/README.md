@@ -83,6 +83,8 @@ ordre, légendes, catégories, noms des filtres) et le bandeau de la page d'accu
   vers `sklep/#katalog` (la boutique `olaflora-sklep`, servie à
   /olaflora/sklep/) ; Dekoracje świąteczne reste en 1re ligne SANS lien, donc
   masquée (28/11/2026 : le sklep ne vend plus que les wianki) — un lien la rallume.
+  Photo de la carte « Wianki » : `projets/olaflora/zdjecia/sezon-wianki.webp` (le
+  wianek à l'orange du sklep), copiée par wsm dans `_wsb/zdjecia/` à chaque push.
 
 ## Ola flora — la page publique en PL · EN · DE
 

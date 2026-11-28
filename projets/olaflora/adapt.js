@@ -157,7 +157,9 @@
        Une ligne par saison dans la section « oferta:sezon » : nazwa | od (dd.mm) | do (dd.mm) | link.
        Une saison n'est visible qu'entre ses dates ET avec un lien ; sans saison visible, pas de bandeau.
        Les cartes sont TOUJOURS glissées (cachées au besoin) : les clés des photos restent les mêmes. */
-    var SEZON_ZDJ = ['assets/photos/ola/firmy-recepcja-ostrokrzew.jpg', 'assets/photos/ola/firmy-hortensje-instalacja.jpg'];
+    // La 2e carte (« Wianki ») : un wianek de la boutique, pas une installation d'hortensias
+    // (28/11/2026). Photo du dépôt : projets/olaflora/zdjecia/ → _wsb/zdjecia/ (wsm).
+    var SEZON_ZDJ = ['assets/photos/ola/firmy-recepcja-ostrokrzew.jpg', '_wsb/zdjecia/sezon-wianki.webp'];
     var MIESIACE = { pl: ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'],
                      en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
                      de: ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'] };
