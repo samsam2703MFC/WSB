@@ -9,6 +9,8 @@
 //    php centrala_cli.php cle <slug>                     clé de la boutique (hex), pour SA config
 //    php centrala_cli.php reprendre-cles <slug> [ancienne-config.php]
 //                                                        clés d'une boutique déménagée → centrale
+//    php centrala_cli.php konta-kopiuj <site-source> <site-cible>
+//                                                        comptes de connexion SMS recopiés (fusion)
 //    php centrala_cli.php zapisz <slug> <cle>            valeur lue sur l'entrée standard
 //                                                        (jamais en argument : visible dans ps)
 //    php centrala_cli.php logowanie                      l'entrée générale vue du siège : chaque sklep,
@@ -84,6 +86,26 @@ switch ($cmd) {
         $v = rtrim((string) stream_get_contents(STDIN), "\r\n");
         wsb_zapisz($pdo, (string) ($argv[2] ?? ''), (string) ($argv[3] ?? ''), $v, 'wsm');
         echo "ok\n";
+        break;
+    case 'konta-kopiuj':
+        // Les comptes de connexion SMS d'un site recopiés vers un autre (client,
+        // 28.11.2026 : « la console de Mister Szoko par code SMS, avec les accès
+        // d'Ola et de Sam »). Fusion : un numéro n'apparaît qu'une fois, avec le rôle
+        // du site source ; les autres comptes du site cible restent. N'affiche que des NOMBRES — le journal est public.
+        require_once __DIR__ . '/logowanie_wsb.php';
+        wsb_schema($pdo);
+        $z = wsb_sklep_dla($pdo, (string) ($argv[2] ?? ''), false);
+        $c = wsb_sklep_dla($pdo, (string) ($argv[3] ?? ''));
+        if (!$z) sortir('site source inconnu (aucun sklep ne le couvre)');
+        if (!$c) sortir('site cible invalide');
+        if ($z['kod'] === $c['kod']) sortir('même sklep : rien à copier');
+        $konta = [];
+        // Le compte copié l'emporte (même rôle que sur le site source) ; ceux du site cible restent.
+        foreach (array_merge(wsb_konta($z['kod']), wsb_konta($c['kod'])) as $k) $konta[$k['tel']] ??= $k;
+        $avant = count(wsb_konta($c['kod']));
+        $tekst = implode("\n", array_map(fn($k) => $k['tel'] . '; ' . $k['imie'] . '; ' . $k['rola'], array_values($konta)));
+        wsb_zapisz($pdo, wsb_sklep_ns($c['kod']), 'logowanie.konta', $tekst, 'wsm', 'konta skopiowane z ' . $z['kod'], $z['kod'] . ' → ' . $c['kod']);
+        echo $z['kod'] . ' → ' . $c['kod'] . ' : ' . count($konta) . ' compte(s) (avant : ' . $avant . ")\n";
         break;
     case 'logowanie':
         // Pour le journal du déploiement (public) : des codes, des noms de sites, des nombres et
