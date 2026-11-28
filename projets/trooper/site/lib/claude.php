@@ -38,7 +38,7 @@ function tr_cle_anthropic(): array {
     if (tr_cockpit()) {
         // Le cockpit (shared/src/anthropic.php) : la clé de Paramètres › Connecteurs, sinon la clé commune
         // d'erp_cles (anthropic_api_key), lue par erpCle — le seul accès à erp_cles.
-        $s = json_decode((string) (tr_val('SELECT value FROM ceo_app_setting WHERE `key` = ?', ['anthropic']) ?? ''), true);
+        try { $s = json_decode((string) (tr_val('SELECT value FROM ceo_app_setting WHERE `key` = ?', ['anthropic']) ?? ''), true); } catch (Throwable $e) { $s = null; }
         $v = trim((string) (is_array($s) ? ($s['cle'] ?? '') : ''));
         if ($v !== '') return $k = [$v, 'cockpit (Paramètres › Connecteurs)'];
         $v = trim(erpCle('anthropic_api_key'));
@@ -157,7 +157,7 @@ function tr_espace_anthropic(): string {
     if ($e !== null) return $e;
     $e = '';
     if (tr_cockpit()) {
-        $s = json_decode((string) (tr_val('SELECT value FROM ceo_app_setting WHERE `key` = ?', ['anthropic']) ?? ''), true);
+        try { $s = json_decode((string) (tr_val('SELECT value FROM ceo_app_setting WHERE `key` = ?', ['anthropic']) ?? ''), true); } catch (Throwable $x) { $s = null; }
         $e = trim((string) (is_array($s) ? ($s['espace'] ?? '') : '')) ?: trim(erpCle('anthropic_workspace_id'));
     }
     return $e = $e ?: trim((string) getenv('ANTHROPIC_WORKSPACE_ID'));

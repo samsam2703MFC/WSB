@@ -176,8 +176,16 @@ function tr_reglage_cockpit(string $cle): ?string {
     $d = json_decode((string) $v, true);
     return is_string($d) ? $d : (is_scalar($d) ? (string) $d : null);
 }
+/** La connexion du siège est-elle exigée ? Sam, 28/11/2026 : « retire le mot de passe pour le moment ».
+ *  Retirée par défaut ; pour la remettre : TR_CONNEXION_EXIGEE = true (ou TROOPER_CONNEXION=1 dans l'environnement). */
+const TR_CONNEXION_EXIGEE = false;
+function tr_connexion_exigee(): bool {
+    $e = getenv('TROOPER_CONNEXION');
+    return $e !== false && $e !== '' ? $e === '1' : TR_CONNEXION_EXIGEE;
+}
+
 function tr_connecte(): bool {
-    if (!tr_cockpit()) return true;
+    if (!tr_cockpit() || !tr_connexion_exigee()) return true;
     $secret = (string) tr_reglage_cockpit('authSecret');
     $c = (string) ($_COOKIE[TR_COOKIE_SIEGE] ?? '');
     if ($secret === '' || $c === '' || !str_contains($c, '.')) return false;
