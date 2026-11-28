@@ -133,6 +133,15 @@ $cli = (string) file_get_contents(dirname(__DIR__) . '/start_cli.php');
 ok('start_cli.php ne s\'ouvre pas par le web', str_contains($cli, "if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }"));
 ok('start_cli.php n\'écrit rien (pas de wsm_bootstrap)', !preg_match('/^\s*\$pdo\s*=\s*wsm_bootstrap\(/m', $cli));
 
+echo "-- adres IP serwera --\n";
+ok('sans réglage ni alias : l\'IP par laquelle on ouvre le siège', wsb_ip_serwera('185.243.54.239:80') === '185.243.54.239');
+ok('… ou celle que contient un nom sslip.io', wsb_ip_serwera('admin.185-243-54-239.sslip.io') === '185.243.54.239');
+file_put_contents($tmp . '/boutiques/demo/boutique.conf', "DOMAINE=demo.example.pl\nALIAS=www.demo.example.pl,185.243.54.239\nWEBSHOP=demo\n");
+ok('l\'IP notée par wsm (ALIAS d\'une boutique) l\'emporte sur l\'adresse du siège', wsb_ip_serwera('admin.example.pl') === '185.243.54.239');
+wsm_config_overlay(['siege' => ['ip' => '10.0.0.5']]);
+ok('une IP réglée (siege.ip) passe avant tout', wsb_ip_serwera('admin.185-243-54-239.sslip.io') === '10.0.0.5');
+wsm_config_overlay(['siege' => ['ip' => '']]);
+
 // ---- 4. Clair / sombre -------------------------------------------------------------------------
 echo "-- motyw --\n";
 unset($_COOKIE['wsb_motyw']);

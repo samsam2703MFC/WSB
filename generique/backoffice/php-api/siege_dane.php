@@ -237,3 +237,28 @@ function wsb_start_sklepow(array $sklepy, bool $swieze = false): array {
     uksort($out, fn($a, $b) => array_search($a, $kolej, true) <=> array_search($b, $kolej, true));
     return $out;
 }
+
+/**
+ * L'ADRESSE IP DU SERVEUR, pour vérifier qu'un domaine y pointe (assistant
+ * « Nowy sklep »). Dans l'ordre : réglée (siege.ip) ; sinon celle que wsm a
+ * notée dans le boutique.conf d'une boutique servie par l'IP (ALIAS) ; sinon
+ * l'adresse par laquelle on ouvre le siège (une IP, ou un nom sslip.io qui la
+ * contient) ; sinon ce que le DNS dit de ce nom. '' si rien ne la donne.
+ */
+function wsb_ip_serwera(string $host = ''): string {
+    $ip = trim((string) (wsm_config()['siege']['ip'] ?? ''));
+    if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) return $ip;
+    foreach (wsb_sklepy_serwera() as $s) {
+        foreach (explode(',', (string) ($s['alias'] ?? '')) as $a) {
+            $a = trim($a);
+            if (filter_var($a, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return $a;
+        }
+    }
+    $host = strtolower((string) preg_replace('/:\d+$/', '', $host));
+    if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) return $host;
+    if (preg_match('/(?:^|\.)(\d{1,3})-(\d{1,3})-(\d{1,3})-(\d{1,3})\.(?:sslip|nip)\.io$/', $host, $m)) {
+        $ip = "$m[1].$m[2].$m[3].$m[4]";
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) return $ip;
+    }
+    return $host !== '' ? (string) (@gethostbynamel($host)[0] ?? '') : '';
+}
