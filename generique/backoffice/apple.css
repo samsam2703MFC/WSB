@@ -172,3 +172,37 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .motyw a[aria-pressed="true"] { background: var(--ap-carte-haut); color: var(--ap-encre); box-shadow: 0 2px 6px rgba(0, 0, 0, .12); }
 .motyw svg { width: 16px; height: 16px; }
 .side-motyw { flex: 1 0 100%; }
+
+/* --- La roue ⚙ : réglages et clés, en bas de la colonne (console.php) ------
+   Client, 28.11.2026 : « les paramètres et les clés dans un menu avec roue
+   paramètre, que ça reste simple ». Le rail ne porte que le travail du jour ;
+   la roue ouvre, au-dessus du pied de colonne, tout ce qui se règle une fois. */
+.zebatka { position: relative; flex: 1 1 100%; order: -1; }
+.zebatka-btn { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 7px 10px; border-radius: 8px;
+               cursor: pointer; list-style: none; color: var(--ap-encre); font: 500 14px/1.3 var(--font-sans); user-select: none; }
+.zebatka-btn::-webkit-details-marker { display: none; }
+.zebatka-btn svg { width: 18px; height: 18px; flex: none; color: var(--ap-encre2); }
+.zebatka-btn span { flex: 1 1 auto; }
+.zebatka-btn i { font-style: normal; color: var(--ap-encre3); transition: transform .15s; }
+.zebatka[open] .zebatka-btn i { transform: rotate(-90deg); }
+.zebatka-btn:hover { background: var(--ap-survol); }
+.zebatka-btn.on, .zebatka[open] .zebatka-btn { background: var(--ap-remplir); font-weight: 600; }
+.zebatka-btn.on svg, .zebatka[open] .zebatka-btn svg { color: var(--ap-prune); }
+.zebatka-panel { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 5;
+                 display: flex; flex-direction: column; gap: 1px; padding: 6px;
+                 background: var(--ap-carte); border-radius: 12px; max-height: min(70vh, 540px); overflow-y: auto;
+                 box-shadow: 0 12px 32px light-dark(rgba(0,0,0,.14), rgba(0,0,0,.5)), 0 0 0 1px var(--ap-filet); }
+.zebatka-panel .zp-sep { font: 600 11.5px/1 var(--font-sans); color: var(--ap-encre2); padding: 10px 10px 5px; }
+.zebatka-panel a { display: block; padding: 8px 10px; border-radius: 8px; color: var(--ap-encre); text-decoration: none; font-size: 14px; }
+.zebatka-panel a:hover { background: var(--ap-survol); }
+.zebatka-panel a.on { background: var(--ap-prune-voile); color: var(--ap-prune-texte); font-weight: 600; }
+
+/* Sur un écran de la roue : la rangée de ses voisins, en tête de page. */
+.ust-pasek { display: flex; gap: 4px; align-items: center; overflow-x: auto; margin: 0 0 18px; padding: 4px;
+             background: var(--ap-remplir); border-radius: 10px; scrollbar-width: none; }
+.ust-pasek::-webkit-scrollbar { display: none; }
+.ust-pasek .ust-zeb svg { width: 18px; height: 18px; display: block; margin: 0 6px 0 8px; color: var(--ap-encre2); }
+.ust-pasek a { flex: none; padding: 6px 12px; border-radius: 8px; color: var(--ap-encre); text-decoration: none;
+               font: 500 13.5px/1.3 var(--font-sans); white-space: nowrap; }
+.ust-pasek a:hover { background: var(--ap-survol); text-decoration: none; }
+.ust-pasek a.on { background: var(--ap-carte); box-shadow: var(--ap-ombre), 0 0 0 .5px var(--ap-filet); font-weight: 600; }

@@ -296,6 +296,30 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             // vraie raison du refus — « nazwa wymagana » — affichée sous le
             // champ concerné.
         }
+        // EN VENTE / CACHÉ, D'UN CLIC DANS LA LISTE (client, 28.11.2026 : « les
+        // badges avec on/off sur les boutons »). Même règle que la fiche : un
+        // produit éteint ne se vend pas, un produit sans adresse non plus.
+        elseif (isset($_POST['widocznosc'])) {
+            $on = $_POST['widocznosc'] === '1' ? 1 : 0;
+            $st = $pdo->prepare("SELECT nom, active, slug FROM wsm_products WHERE id = ?");
+            $st->execute([$id]);
+            $cur = $st->fetch();
+            if (!$cur) {
+                $flash = 'Nie znaleziono produktu.'; $kind = 'err';
+            } elseif ($on && !(int) $cur['active']) {
+                $flash = 'Produkt jest wyłączony — najpierw go włącz.'; $kind = 'err';
+            } elseif ($on && trim((string) $cur['slug']) === '') {
+                $flash = 'Produkt nie ma adresu w sklepie (slug) — uzupełnij go w fiszce.'; $kind = 'err';
+            } else {
+                $pdo->prepare("UPDATE wsm_products SET shop_visible = ? WHERE id = ?")->execute([$on, $id]);
+                wsm_audit($pdo, (string) ($me['nom'] ?? ''), $on ? 'Produkt w sprzedaży' : 'Produkt ukryty', 'wsm_products ' . $id, 'Sieć');
+                $flash = ($on ? 'W sprzedaży: ' : 'Ukryty w sklepie: ') . (string) $cur['nom'];
+                $kind = 'ok';
+            }
+            // Le geste vient de la liste : la fiche reste fermée, sauf pour
+            // compléter ce qui manque.
+            $openId = $kind === 'err' && $cur ? $id : '';
+        }
         elseif (isset($_POST['aktywacja'])) {
             $on = $_POST['aktywacja'] === '1' ? 1 : 0;
             $pdo->prepare("UPDATE wsm_products SET active = ?, shop_visible = CASE WHEN ? = 0 THEN 0 ELSE shop_visible END WHERE id = ?")
@@ -303,6 +327,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             wsm_audit($pdo, (string) ($me['nom'] ?? ''), $on ? 'Włączenie produktu' : 'Wyłączenie produktu', 'wsm_products ' . $id, 'Sieć');
             $flash = $on ? 'Produkt włączony: ' . $id : 'Produkt wyłączony — zniknął ze sklepu i z magazynu.';
             $kind = 'ok';
+            if (!empty($_POST['lista'])) $openId = '';
         }
         // Supprimer n'est possible QUE si rien ne s'y réfère. Un produit cité
         // par une commande ou par une facture ne peut pas disparaître : le
@@ -688,10 +713,13 @@ $T = wsm_cms_load($pdo, 'wsm_shop_i18n', [WSM_CMS_BASE_LANG]);
 $txt = fn(string $id, string $champ): string
      => (string) ($T['product.' . $id . '.' . $champ][WSM_CMS_BASE_LANG] ?? '');
 
+// L'ORDRE NE BOUGE PAS QUAND ON BASCULE « W sprzedaży » dans la liste : trié
+// par visibilité, le produit qu'on vient de cacher sautait en bas de la page,
+// sous le doigt. Seuls les produits éteints descendent, à la fin.
 $rows = $pdo->query(
     "SELECT p.*, c.name AS cat FROM wsm_products p
        LEFT JOIN wsm_categories c ON c.id = p.category_id
-      ORDER BY p.shop_visible DESC, p.sort_order, p.nom"
+      ORDER BY p.active DESC, p.sort_order, p.nom"
 )->fetchAll();
 // La dernière cena zakupu netto lue sur un PZ, par produit : proposée quand la
 // fiche n'en porte pas (base_cost = 0).
@@ -708,6 +736,13 @@ $zysk = function (array $p) use ($ostatniZakup): ?array {
     [$net] = wsm_split_vat(wsm_grosze($p['prix']), (float) ($p['vat_rate'] ?? 0.23));
     return [$net - $koszt, $net > 0 ? round(($net - $koszt) / $net * 100, 1) : 0.0, $koszt, $net];
 };
+// UN GESTE FAIT DANS LA LISTE RÉPOND SOUS SA LIGNE : la page revient sur la
+// ligne (#p-…), et un message posé tout en haut resterait hors de vue.
+$wierszFlash = null;
+if (!empty($_POST['lista']) && $flash !== '') {
+    $wierszFlash = ['id' => (string) ($_POST['id'] ?? ''), 'msg' => $flash, 'kind' => $kind];
+    $flash = '';
+}
 $writable = is_dir(wsm_media_dir()) ? is_writable(wsm_media_dir()) : is_writable(dirname(wsm_media_dir()));
 $nVisible = count(array_filter($rows, fn($r) => (int) $r['shop_visible'] === 1));
 $nPhoto   = count(array_filter($rows, fn($r) => (int) $r['shop_visible'] === 1 && (string) $r['image_url'] !== ''));
@@ -734,7 +769,37 @@ console_head('Produkty i zdjęcia', $me, <<<'CSS'
                  color: var(--text-muted); text-align: center; line-height: 1.25; padding: 4px; }
   .sum-name { font-family: var(--font-display); font-size: 16px; color: var(--text-strong); font-weight: 700; letter-spacing: -.01em; }
   .sum-meta { font-family: var(--font-sans); font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
-  .sum-right { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .sum-txt { min-width: 0; flex: 1 1 auto; }
+  /* Les états : trois colonnes de largeur fixe, des rectangles aux coins
+     arrondis de même hauteur — l'œil lit la colonne, pas chaque ligne. */
+  .sum-right { margin-left: auto; flex: none; display: grid; grid-template-columns: 138px 188px 92px; gap: 8px; align-items: center; }
+  .st { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 34px; padding: 0 10px; box-sizing: border-box;
+        border-radius: 9px; border: 0; font: 600 12.5px/1 var(--font-sans); white-space: nowrap; text-decoration: none;
+        background: var(--bo-fill); color: var(--text-strong); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  a.st, button.st { cursor: pointer; transition: filter .12s, box-shadow .12s; }
+  a.st:hover, button.st:hover { filter: brightness(.96); box-shadow: inset 0 0 0 1px var(--border-default); text-decoration: none; }
+  button.st:focus-visible, a.st:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .st-on   { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); justify-content: flex-start; }
+  .st-off  { background: var(--bo-fill); color: var(--text-muted); justify-content: flex-start; }
+  .st-bad  { background: color-mix(in srgb, var(--danger) 13%, transparent); color: var(--danger); justify-content: flex-start; }
+  .st-zysk { background: color-mix(in srgb, var(--success) 11%, transparent); color: var(--success); }
+  .st-brak { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); }
+  .st-stan.zero { color: var(--text-muted); }
+  /* L'interrupteur dans le badge : un rail et un bouton, à droite quand c'est en vente. */
+  .st .sw { position: relative; flex: none; width: 26px; height: 16px; border-radius: 99px; background: currentColor; opacity: .9; }
+  .st .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface-card, #fff); transition: left .15s; }
+  .st-off .sw { opacity: .45; }
+  .st-on .sw::after { left: 12px; }
+  .wiersz-flash { margin: -4px 0 12px; }
+  .thumb.empty.pilne { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); font-weight: 600; }
+  details.item { scroll-margin-top: calc(var(--wsm-bar-h, 64px) + 16px); }
+  @media (max-width: 899px) {
+    .item > summary { flex-wrap: wrap; }
+    .sum-txt { flex-basis: calc(100% - 70px); }
+    .sum-right { margin-left: 0; width: 100%; grid-template-columns: 1.15fr 1.15fr .8fr; gap: 6px; }
+    .st { padding: 0 8px; gap: 6px; font-size: 12px; }
+    .st .st-l { display: none; }
+  }
   .tag.on  { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success); }
   .tag.off { background: var(--paper-300); color: var(--text-muted); }
   .edit { padding: 18px 14px; display: grid; grid-template-columns: 1fr; gap: 20px; }
@@ -809,7 +874,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
   // $nowy ne change que trois choses : le titre du repli, le bouton posté, et
   // les gestes qui n'ont pas de sens sur un produit qui n'existe pas encore
   // (supprimer, désactiver, voir en boutique).
-  $fiszka = function (array $p, bool $nowy = false) use (&$fieldErrors, &$enCreation, $openId, $isAdmin, $csrf, $kategorie, $brands, $txt, $vv, $slugProp, $pdo, $zysk, $ostatniZakup) {
+  $fiszka = function (array $p, bool $nowy = false) use (&$fieldErrors, &$enCreation, $openId, $isAdmin, $me, $wierszFlash, $csrf, $kategorie, $brands, $txt, $vv, $slugProp, $pdo, $zysk, $ostatniZakup) {
     // Les fiches se dessinent l'une après l'autre : ce drapeau ne vaut que
     // pour celle qu'on est en train de rendre.
     $enCreation = $nowy && (bool) $fieldErrors;
@@ -832,22 +897,46 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
       <?php if ($img !== ''): ?>
         <img class="thumb" src="<?= h(img_src($img)) ?>" alt="">
       <?php else: ?>
-        <div class="thumb empty">brak<br>zdjęcia</div>
+        <div class="thumb empty<?= $vis ? ' pilne' : '' ?>"<?= $vis ? ' title="W sprzedaży bez zdjęcia — klient widzi kolorowy kafelek"' : '' ?>>brak<br>zdjęcia</div>
       <?php endif; ?>
-      <div>
+      <div class="sum-txt">
         <div class="sum-name"><?= $nowy ? '+ Nowy produkt' : h((string) $p['nom']) ?></div>
         <div class="sum-meta"><?php if ($nowy): ?>Ta sama fiszka co przy edycji — wypełniasz, co wiesz, resztę później.<?php else: ?>
           <?= h($id) ?> · <?= h((string) ($p['cat'] ?? '')) ?> · <?= h(zl($p['prix'])) ?>
           · VAT <?= h(wsm_vat_percent((float) ($p['vat_rate'] ?? 0.23))) ?> %<?php endif; ?></div>
       </div>
-      <div class="sum-right">
-        <?php if ($vis && $img === ''): ?><span class="tag no">bez zdjęcia</span><?php endif; ?>
-        <?php if (!$act): ?><span class="tag bad">wyłączony</span><?php endif; ?>
-        <span class="tag <?= $vis ? 'on' : 'off' ?>"><?= $vis ? 'W sprzedaży' : 'Ukryty' ?></span>
-        <?php $z = $nowy ? null : $zysk($p); if ($z !== null): ?>
-        <span class="tag <?= $z[0] >= 0 ? 'zysk' : 'bad' ?>" title="Cena sprzedaży netto <?= h(number_format($z[3] / 100, 2, ',', ' ')) ?> zł − cena zakupu netto <?= h(number_format($z[2] / 100, 2, ',', ' ')) ?> zł">zysk <?= h(number_format($z[0] / 100, 2, ',', ' ')) ?> zł / szt. · <?= h(number_format($z[1], 1, ',', ' ')) ?> %</span>
-        <?php elseif (!$nowy): ?><span class="tag no" title="Wpisz cenę zakupu w fiszce">brak ceny zakupu</span><?php endif; ?>
-        <span class="tag">stan <?= (int) $p['stock'] ?><?= ($p['stock_widoczny'] ?? null) !== null ? ' · klient widzi ' . (int) $p['stock_widoczny'] : '' ?></span>
+      <?php // LES ÉTATS, EN COLONNES ALIGNÉES, ET CE QUI SE CHANGE SE CHANGE ICI
+            // (client, 28.11.2026 : « badges en rectangle coins arrondis, alignés,
+            // avec on/off ou autres actions sur les boutons »). Trois colonnes de
+            // largeur fixe : la vente (interrupteur), le zysk (ou « + cena
+            // zakupu »), le stan (vers Magazyn). Les boutons postent le petit
+            // formulaire posé après la fiche (attribut form=) : un bouton dans
+            // <summary> agit sans ouvrir ni fermer la fiche. ?>
+      <div class="sum-right"<?= $nowy ? ' hidden' : '' ?>>
+        <?php if (!$nowy): $pf = 'pf-' . preg_replace('/[^A-Za-z0-9_-]/', '_', $id); ?>
+        <?php if (!$act): ?>
+          <?php if ($isAdmin): ?>
+          <button class="st st-bad" form="<?= h($pf) ?>" name="aktywacja" value="1" title="Produkt wyłączony — kliknij, aby go włączyć"><i class="sw"></i>Wyłączony</button>
+          <?php else: ?><span class="st st-bad"><i class="sw"></i>Wyłączony</span><?php endif; ?>
+        <?php elseif ($isAdmin): ?>
+          <button class="st <?= $vis ? 'st-on' : 'st-off' ?>" form="<?= h($pf) ?>" name="widocznosc" value="<?= $vis ? '0' : '1' ?>"
+                  role="switch" aria-checked="<?= $vis ? 'true' : 'false' ?>" title="<?= $vis ? 'Kliknij, aby ukryć w sklepie' : 'Kliknij, aby wystawić w sklepie' ?>"><i class="sw"></i><?= $vis ? 'W sprzedaży' : 'Ukryty' ?></button>
+        <?php else: ?>
+          <span class="st <?= $vis ? 'st-on' : 'st-off' ?>"><i class="sw"></i><?= $vis ? 'W sprzedaży' : 'Ukryty' ?></span>
+        <?php endif; ?>
+        <?php $z = $zysk($p); if ($z !== null): ?>
+          <a class="st <?= $z[0] >= 0 ? 'st-zysk' : 'st-bad' ?>" href="produkty.php?id=<?= h(urlencode($id)) ?>#koszt-<?= h($id) ?>"
+             title="Cena sprzedaży netto <?= h(number_format($z[3] / 100, 2, ',', ' ')) ?> zł − cena zakupu netto <?= h(number_format($z[2] / 100, 2, ',', ' ')) ?> zł"><span class="st-l">zysk </span><?= h(number_format($z[0] / 100, 2, ',', ' ')) ?> zł · <?= h(number_format($z[1], 1, ',', ' ')) ?> %</a>
+        <?php elseif ($isAdmin): ?>
+          <a class="st st-brak" href="produkty.php?id=<?= h(urlencode($id)) ?>#koszt-<?= h($id) ?>" title="Wpisz cenę zakupu, żeby policzyć zysk">+ cena zakupu</a>
+        <?php else: ?><span class="st st-brak">brak ceny zakupu</span><?php endif; ?>
+        <?php $stanTxt = 'stan ' . (int) $p['stock'];
+              $stanTit = ($p['stock_widoczny'] ?? null) !== null ? 'Klient widzi ' . (int) $p['stock_widoczny'] : 'Stan w magazynie';
+              $stanLien = console_ouvre($me, 'magazyn_produkt.php'); ?>
+        <?php if ($stanLien): ?>
+          <a class="st st-stan<?= (int) $p['stock'] <= 0 ? ' zero' : '' ?>" href="magazyn_produkt.php?id=<?= h(urlencode($id)) ?>" title="<?= h($stanTit) ?> — otwórz w magazynie"><?= h($stanTxt) ?></a>
+        <?php else: ?><span class="st st-stan<?= (int) $p['stock'] <= 0 ? ' zero' : '' ?>" title="<?= h($stanTit) ?>"><?= h($stanTxt) ?></span><?php endif; ?>
+        <?php endif; ?>
       </div>
     </summary>
 
@@ -994,7 +1083,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
                 // (Szoko, 26/11/2026) — sur toutes les fiches, cachées comprises. ?>
           <?php $kosztFiche = (float) ($p['base_cost'] ?? 0); $ost = $ostatniZakup[(string) $id] ?? 0; ?>
           <label class="f">Cena zakupu netto (zł)
-            <input type="text" name="koszt" inputmode="decimal" data-koszt
+            <input type="text" name="koszt" id="koszt-<?= h($id) ?>" inputmode="decimal" data-koszt
                    value="<?= h($vv('koszt', $kosztFiche > 0 ? number_format($kosztFiche, 2, ',', '') : '')) ?>"
                    placeholder="<?= $ost > 0 ? h(number_format($ost / 100, 2, ',', '')) : '0,00' ?>"<?= $isAdmin ? '' : ' disabled' ?>>
             <?php if (isset($fieldErrors['koszt']) && $open): ?>
@@ -1194,6 +1283,14 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
     </div>
     <?php endif; ?>
   </details>
+  <?php if (!$nowy && $wierszFlash !== null && $wierszFlash['id'] === $id): ?>
+  <p class="flash <?= h($wierszFlash['kind']) ?> wiersz-flash" role="status"><?= h($wierszFlash['msg']) ?></p>
+  <?php endif; ?>
+  <?php if (!$nowy && $isAdmin): ?>
+  <form id="pf-<?= h(preg_replace('/[^A-Za-z0-9_-]/', '_', $id)) ?>" method="post" action="produkty.php#p-<?= h($id) ?>" hidden>
+    <input type="hidden" name="_t" value="<?= h($csrf) ?>"><input type="hidden" name="id" value="<?= h($id) ?>"><input type="hidden" name="lista" value="1">
+  </form>
+  <?php endif; ?>
   <?php }; ?>
 
   <?php // La fiche de création, en tête : on la trouve là où on la cherche. ?>
