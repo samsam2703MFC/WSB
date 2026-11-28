@@ -629,12 +629,17 @@ function wsm_feed_produkty(PDO $pdo, string $lang, string $shopUrl, bool $jpg = 
         $it = [
             'id' => (string) $p['id'], 'title' => $title, 'description' => $desc, 'link' => $link,
             'image_link' => $imgUrl,
-            'availability' => (int) $p['stock'] > 0 ? 'in_stock' : 'out_of_stock',
+            // Sans stock, le produit se commande quand même (shop.php : « le stock ne
+            // bloque plus la vente ») : « backorder », pas « out_of_stock » — qui
+            // retirait le produit des annonces Shopping. Merchant exige alors une
+            // date de disponibilité : deux semaines, le délai annoncé au client.
+            'availability' => (int) $p['stock'] > 0 ? 'in_stock' : 'backorder',
             'price' => number_format(((int) $p['price']) / 100, 2, '.', '') . ' PLN',
             'condition' => 'new', 'brand' => wsm_feed_text($brand, 70),
             'google_product_category' => wsm_feed_google_category((string) $p['category'], (string) $p['name']),
             'product_type' => wsm_feed_text((string) $p['category'], 750),
         ];
+        if ($it['availability'] === 'backorder') $it['availability_date'] = date('Y-m-d\TH:iO', strtotime('+14 days'));
         if (wsm_gtin_ok($ean)) $it['gtin'] = $ean;
         elseif (trim((string) $p['sku']) !== '') $it['mpn'] = wsm_feed_text((string) $p['sku'], 70);
         if (!isset($it['gtin']) && !isset($it['mpn'])) $it['identifier_exists'] = 'no';

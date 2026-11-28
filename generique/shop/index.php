@@ -158,9 +158,16 @@ if ($page === 'sitemap.xml') {
     $urls = [['path' => '/', 'priority' => '1.0'],
              ['path' => '/kontakt', 'priority' => '0.5'],
              ['path' => '/zwroty', 'priority' => '0.4']];
-    foreach (wsm_shop_products($pdo, $lang) as $prod) {
+    $wszystkie = wsm_shop_products($pdo, $lang);
+    // Les rayons : des pages d'entrée à part entière (?k=…), comme les
+    // collections d'une boutique en ligne.
+    foreach (wsm_shop_categories($pdo, $S) as $kc) {
+        $urls[] = ['path' => '/', 'q' => ['k' => (int) $kc['id']], 'priority' => '0.7'];
+    }
+    foreach ($wszystkie as $prod) {
         if (($prod['slug'] ?? '') === '') continue;
-        $urls[] = ['path' => '/p/' . $prod['slug'], 'priority' => '0.8'];
+        $zdj = array_values(array_filter(array_merge([(string) ($prod['image'] ?? '')], array_map('strval', (array) ($prod['galeria'] ?? [])))));
+        $urls[] = ['path' => '/p/' . $prod['slug'], 'priority' => '0.8', 'images' => $zdj];
     }
     // Les pages publiées depuis Strony : indexables, donc listées.
     if (function_exists('wsm_page_sitemap')) {
@@ -522,10 +529,28 @@ if ($page === '') {
         $katId = 0;
     }
     $products = wsm_shop_products($pdo, $lang, $katId > 0 ? $katId : null);
-    layout_head($S, $lang, $langs, '', '', '');
+    // UN RAYON EST UNE PAGE : son titre, sa description, son adresse
+    // canonique (?k=…). Avant, chaque rayon se déclarait copie de l'accueil
+    // — la canonique perdait le ?k — et aucun ne pouvait être trouvé.
+    $rayon = null;
+    foreach ($kategorie as $kc) if ((int) $kc['id'] === $katId) $rayon = $kc;
+    if ($rayon) {
+        $opisR = (string) ($S['category.' . $katId . '.desc'] ?? '');
+        if ($opisR === '') {
+            $noms = implode(', ', array_slice(array_map(fn($x) => (string) $x['name'], $products), 0, 4));
+            $opisR = $rayon['name'] . ' — ' . count($products) . ' ' . ($S['catalog.products'] ?? 'produktów') . ($noms !== '' ? ': ' . $noms : '') . '. ' . ($S['meta.desc'] ?? '');
+        }
+        $okladka = '';
+        foreach ($products as $px) if (($px['image'] ?? '') !== '') { $okladka = preg_match('#^https?://#i', (string) $px['image']) ? (string) $px['image'] : seo_origin() . shop_base() . '/' . ltrim((string) $px['image'], '/'); break; }
+        layout_head($S, $lang, $langs, (string) $rayon['name'], $opisR, '', seo_origin() !== '' ? $okladka : '', ['q' => ['k' => $katId]]);
+    } else {
+        layout_head($S, $lang, $langs, '', '', '');
+    }
     layout_header($S, $lang, $langs, $cartCount);
-    // La carte d'identité du vendeur, une seule fois, sur la page d'entrée.
-    seo_org($S, $lang, WSM_SHOP_DEFAULT_LANG);
+    // La carte d'identité du vendeur, une seule fois, sur la page d'entrée ;
+    // sur un rayon, la collection et son chemin.
+    if ($rayon) seo_kategoria($rayon, $products, $lang, WSM_SHOP_DEFAULT_LANG, $S);
+    else seo_org($S, $lang, WSM_SHOP_DEFAULT_LANG);
     ?>
 <main>
 <?php // L'ACCUEIL SE LIT DANS L'ORDRE D'UKŁAD STRONY (layout.php) : chaque entrée
@@ -879,13 +904,21 @@ if ($page === 'p') {
     : '';
     // La vue produit, pour GA4 et Meta — ne part qu'après l'accord (zgody.js).
     if (function_exists('wsm_ads_item')) ads_event(['n' => 'view_item', 'value' => round($p['price'] / 100, 2), 'items' => [wsm_ads_item($p)]]);
-layout_head($S, $lang, $langs, $p['name'], $p['desc'], 'p', $ogImg);
+layout_head($S, $lang, $langs, $p['name'], $p['desc'] !== '' ? $p['desc'] : trim(($p['subtitle'] ?? '') . ' ' . $p['name']), 'p', $ogImg, [
+        'alt' => $p['name'],
+        'produit' => [
+            'price:amount' => number_format(((int) $p['price']) / 100, 2, '.', ''), 'price:currency' => 'PLN',
+            'availability' => (int) $p['stock'] > 0 ? 'in stock' : 'available for order', 'condition' => 'new',
+            'brand' => (string) ($p['brand']['name'] ?? ($S['brand'] ?? '')), 'retailer_item_id' => (string) ($p['sku'] ?: $p['id']),
+        ],
+    ]);
     layout_header($S, $lang, $langs, $cartCount);
     // Le prix balisé sort du MÊME tableau que le prix affiché douze lignes
     // plus bas : un écart entre les deux fait retirer les résultats enrichis
     // du site entier, et ce serait mérité.
     seo_product($p, $lang, WSM_SHOP_DEFAULT_LANG,
-                function_exists('wsm_ads_ship_min') ? ['ship' => wsm_ads_ship_min($pdo, (int) $p['weight_g']), 'handling' => wsm_ads_handling_days()] : []);
+                (function_exists('wsm_ads_ship_min') ? ['ship' => wsm_ads_ship_min($pdo, (int) $p['weight_g']), 'handling' => wsm_ads_handling_days()] : [])
+                + ['sklep' => (string) ($S['brand'] ?? '')]);
     ?>
 <main class="wrap block">
   <?php // Le fil d'Ariane passe par le RAYON du produit : « Sklep › Mąki ›
@@ -1385,6 +1418,7 @@ if ($page === 'kontakt') {
     }
 
     layout_head($S, $lang, $langs, $S['contact.title'] ?? '', $S['contact.lead'] ?? '', 'kontakt');
+    seo_kontakt($S, $lang, WSM_SHOP_DEFAULT_LANG);
     layout_header($S, $lang, $langs, $cartCount);
 
     // Même fabrique de champ que la caisse : un formulaire de ce site doit se
@@ -2095,7 +2129,13 @@ if ($page === 'regulamin' || $page === 'prywatnosc') {
     $sections = legal_sections($pl, $prefixe, $vals);
     $quand   = (string) ($pl[$prefixe . '.updated'] ?? '');
 
-    layout_head($S, $lang, $langs, $titre, '', $page);
+    // Sa propre description (sinon toutes les pages légales reprenaient celle
+    // de la boutique, et Google les traite en doublons) : le titre, le
+    // vendeur, puis le début du premier article.
+    $debut = '';
+    foreach ($sections as [$st, $sb]) { $debut = trim(($st !== '' ? $st . '. ' : '') . (is_string($sb) ? $sb : '')); if ($debut !== '') break; }
+    $opisL = $titre . ' — ' . ($S['brand'] ?? '') . (($pl['seller.name'] ?? '') !== '' ? ' (' . $pl['seller.name'] . ')' : '') . '. ' . $debut;
+    layout_head($S, $lang, $langs, $titre, $opisL, $page);
     layout_header($S, $lang, $langs, $cartCount);
     ?>
 <main class="wrap block legal">

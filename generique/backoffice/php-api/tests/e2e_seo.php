@@ -173,7 +173,8 @@ echo "\n-- organizacja --\n";
 preg_match_all('#<script type="application/ld\+json">(.+?)</script>#s', $home, $mo);
 $types = [];
 foreach ($mo[1] ?? [] as $j) { $d = json_decode($j, true); if ($d) $types[] = $d['@type'] ?? ''; }
-ok('le catalogue déclare une Organization', in_array('Organization', $types, true), $types);
+ok('le catalogue déclare le vendeur (OnlineStore, une Organization)', in_array('OnlineStore', $types, true) || in_array('Organization', $types, true), $types);
+ok('et le site (WebSite : le nom affiché au-dessus de l\'adresse)', in_array('WebSite', $types, true), $types);
 
 // ---- 8. Le partage social --------------------------------------------------------------------
 echo "\n-- udostępnianie --\n";
@@ -182,6 +183,51 @@ ok('adresse Open Graph', str_contains($home, 'property="og:url"'));
 ok('locale au format long (pl_PL) — la forme courte est ignorée',
     str_contains($home, 'og:locale" content="pl_PL"'));
 ok('carte Twitter', str_contains($home, 'name="twitter:card"'));
+
+ok('le nom du site pour les partages (og:site_name)', str_contains($home, 'property="og:site_name"'));
+
+// ---- 9. Chaque page parle d'elle-même (28.11.2026) -------------------------------------------
+echo "\n-- każda strona ma swoje SEO --\n";
+$titre = fn(string $h) => preg_match('#<title>(.*?)</title>#s', $h, $m) ? html_entity_decode($m[1]) : '';
+$descr = fn(string $h) => preg_match('#<meta name="description" content="([^"]*)"#', $h, $m) ? html_entity_decode($m[1]) : '';
+$canon = fn(string $h) => preg_match('#<link rel="canonical" href="([^"]+)"#', $h, $m) ? html_entity_decode($m[1]) : '';
+ok('les descriptions sont du texte, coupé avant 160 caractères', mb_strlen($descr($home)) <= 160 && !str_contains($descr($home), '<'), mb_strlen($descr($home)));
+
+// Un rayon : sa propre adresse canonique, son titre, sa collection.
+// Le rayon : pris dans le catalogue, sinon dans le sitemap (un seul rayon = pas d'onglets).
+if (preg_match('#href="[^"]*\?k=(\d+)#', $home, $mk) || preg_match('#<loc>[^<]*\?k=(\d+)</loc>#', $sitemap, $mk)) {
+    [$ck, $kat] = get($BASE . '/?k=' . $mk[1]);
+    ok('un rayon répond', $ck === 200, $ck);
+    ok('sa canonique garde ?k= — sinon il se déclare copie de l\'accueil', str_contains($canon($kat), '?k=' . $mk[1]), $canon($kat));
+    ok('son titre n\'est pas celui de l\'accueil', $titre($kat) !== '' && $titre($kat) !== $titre($home), [$titre($kat), $titre($home)]);
+    ok('ni sa description', $descr($kat) !== $descr($home));
+    ok('il se déclare collection (CollectionPage + ItemList)', str_contains($kat, '"@type":"CollectionPage"') && str_contains($kat, '"@type":"ItemList"'));
+    ok('avec son chemin (BreadcrumbList)', str_contains($kat, '"@type":"BreadcrumbList"'));
+    ok('ses hreflang gardent ?k=', (bool) preg_match('#hreflang="en" href="[^"]*\?k=' . $mk[1] . '&(amp;)?lang=en"#', $kat));
+    ok('le sitemap liste les rayons', str_contains($sitemap, '?k=' . $mk[1]));
+} else {
+    echo "  (aucun rayon au catalogue — section ignorée)\n";
+}
+ok('le sitemap déclare l\'espace des photos (Google Images)', str_contains($sitemap, 'xmlns:image='));
+if (isset($prod) && str_contains($prod, 'property="og:image"')) ok('… et les photos des fiches', str_contains($sitemap, '<image:loc>'));
+ok('les liens publicitaires ne fabriquent pas de doublon (utm, fbclid hors canonique)',
+    !str_contains($canon(get($BASE . '/?utm_source=fb&fbclid=abc')[1]), 'utm_'));
+
+// Une fiche : les balises produit des réseaux, et la vérité du stock.
+if (isset($prod)) {
+    ok('fiche : le prix pour Facebook/Instagram (product:price:amount)', str_contains($prod, 'property="product:price:amount"'));
+    ok('fiche : priceValidUntil (sinon un avertissement par fiche)', preg_match('/^\d{4}-12-31$/', (string) ($ld['offers']['priceValidUntil'] ?? '')) === 1, $ld['offers']['priceValidUntil'] ?? null);
+    $dispo = (string) ($ld['offers']['availability'] ?? '');
+    ok('fiche : jamais « OutOfStock » — sans stock, le produit se commande (BackOrder)', !str_contains($dispo, 'OutOfStock'), $dispo);
+    ok('fiche : la description balisée est du texte', !str_contains((string) ($ld['description'] ?? ''), '<'));
+}
+[$c404, $p404] = get($BASE . '/p/ce-produit-n-existe-pas');
+ok('un produit inconnu répond 404', $c404 === 404, $c404);
+ok('… et n\'entre pas dans l\'index (noindex, pas de canonique)', str_contains($p404, 'content="noindex') && !str_contains($p404, 'rel="canonical"'));
+[$cl, $reg] = get($BASE . '/regulamin');
+if ($cl === 200) ok('le règlement a sa propre description', $descr($reg) !== '' && $descr($reg) !== $descr($home), $descr($reg));
+[$cc, $kon] = get($BASE . '/kontakt');
+if ($cc === 200) ok('la page contact se déclare ContactPage', str_contains($kon, '"@type":"ContactPage"'));
 
 echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);
