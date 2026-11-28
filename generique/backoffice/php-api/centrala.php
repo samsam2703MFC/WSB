@@ -297,12 +297,17 @@ const WSB_SSO_DUREE = 60;
 function wsb_b64u(string $s): string { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
 function wsb_b64u_dec(string $s): string { return (string) base64_decode(strtr($s, '-_', '+/'), true); }
 
-/** Siège : le jeton pour entrer dans la console de $boutique. */
-function wsb_sso_jeton(string $boutique, string $kto): string {
+/**
+ * Siège : le jeton pour entrer dans la console de $boutique. Sans $konto : le compte
+ * « BuddyCorp — superadmin ». Avec $konto (['tel','imie','rola'], un compte de la liste du
+ * sklep, porte générale WSB) : le compte de CETTE personne, avec son rôle.
+ */
+function wsb_sso_jeton(string $boutique, string $kto, ?array $konto = null): string {
     if (!wsb_est_siege()) throw new RuntimeException('réservé au siège');
     $cle = wsb_cle_boutique($boutique);
-    $p = wsb_b64u((string) json_encode(['b' => $boutique, 'exp' => time() + WSB_SSO_DUREE,
-        'n' => bin2hex(random_bytes(16)), 'k' => $kto], JSON_UNESCAPED_UNICODE));
+    $d = ['b' => $boutique, 'exp' => time() + WSB_SSO_DUREE, 'n' => bin2hex(random_bytes(16)), 'k' => $kto];
+    if ($konto) $d += ['t' => (string) $konto['tel'], 'i' => (string) ($konto['imie'] ?? ''), 'r' => (string) ($konto['rola'] ?? '')];
+    $p = wsb_b64u((string) json_encode($d, JSON_UNESCAPED_UNICODE));
     return $p . '.' . wsb_b64u(hash_hmac('sha256', $p, $cle, true));
 }
 
@@ -319,5 +324,6 @@ function wsb_sso_verifier(string $jeton): array|string {
     if ($exp < time()) return 'lien expiré';
     if ($exp > time() + WSB_SSO_DUREE + 30) return 'lien invalide';
     if (!preg_match('/^[0-9a-f]{32}$/', (string) ($d['n'] ?? ''))) return 'lien invalide';
-    return ['n' => (string) $d['n'], 'k' => (string) ($d['k'] ?? ''), 'exp' => $exp];
+    return ['n' => (string) $d['n'], 'k' => (string) ($d['k'] ?? ''), 'exp' => $exp,
+            't' => (string) ($d['t'] ?? ''), 'i' => (string) ($d['i'] ?? ''), 'r' => (string) ($d['r'] ?? '')];
 }

@@ -257,9 +257,10 @@ function wsb_log_sprawdz(PDO $pdo, string $strona, array $sklep, string $wpisany
 
 /**
  * Traite une requête signée. $strony : les sites du serveur (boutiques et projets) —
- * seuls ceux-là peuvent parler. Rend [code HTTP, corps (string), signature ('' si aucune)].
+ * seuls ceux-là peuvent parler ; $boutiques : ceux qui ont une console (cibles de « sso »).
+ * Rend [code HTTP, corps (string), signature ('' si aucune)].
  */
-function wsb_log_obsluz(PDO $pdo, string $cialo, string $podpis, array $strony): array {
+function wsb_log_obsluz(PDO $pdo, string $cialo, string $podpis, array $strony, array $boutiques = []): array {
     require_once __DIR__ . '/siege_auth.php';
     $d = json_decode($cialo, true);
     $strona = is_array($d) ? (string) ($d['b'] ?? '') : '';
@@ -289,6 +290,21 @@ function wsb_log_obsluz(PDO $pdo, string $cialo, string $podpis, array $strony):
         case 'sprawdz':
             $odp += $sklep['aktywny'] === 1
                 ? wsb_log_sprawdz($pdo, $strona, $sklep, (string) ($d['tel'] ?? ''), (string) ($d['kod'] ?? ''), $ip) : ['wynik' => 'limit'];
+            break;
+        case 'sso':
+            // L'entrée directe d'une personne déjà entrée sur ce site (panel d'un projet) dans la
+            // console d'une boutique du MÊME sklep (olaflora → olaflora-sklep) : un lien d'une
+            // minute signé avec la clé de cette console, au compte de cette personne.
+            $tel = wsb_log_tel((string) ($d['tel'] ?? ''));
+            $k = ($sklep['aktywny'] === 1 && $tel !== '') ? wsb_konto($sklep['kod'], $tel) : null;
+            $cele = array_values(array_filter($sklep['strony'], fn($s) => $s !== $strona && in_array($s, $boutiques, true)));
+            $cel = (string) ($d['cel'] ?? '');
+            if ($cel === '' || !in_array($cel, $cele, true)) $cel = $cele[0] ?? '';
+            if (!$k || $cel === '') { $odp['wynik'] = 'brak'; break; }
+            $odp['wynik'] = 'ok';
+            $odp['cel'] = $cel;
+            $odp['jeton'] = wsb_sso_jeton($cel, wsb_log_maska($tel), $k);
+            wsb_dziennik($pdo, wsb_log_maska($tel), $cel, 'logowanie: wejście do konsoli z panelu ' . $strona);
             break;
         case 'konto':    // ce numéro a-t-il encore un compte (et lequel) ?
             $k = $sklep['aktywny'] === 1 ? wsb_konto($sklep['kod'], wsb_log_tel((string) ($d['tel'] ?? ''))) : null;

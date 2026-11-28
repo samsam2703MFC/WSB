@@ -32,9 +32,10 @@ if (!$pdo) { http_response_code(503); exit('{"blad":"centrala"}'); }
 wsb_schema($pdo);
 
 // Les sites du serveur : ses boutiques et ses projets — seuls ceux-là peuvent parler.
-$strony = array_merge(array_keys(wsb_sklepy_serwera()), array_keys(wsb_projekty_serwera()));
+$boutiques = array_keys(wsb_sklepy_serwera());
+$strony = array_merge($boutiques, array_keys(wsb_projekty_serwera()));
 [$code, $cialo, $podpis] = wsb_log_obsluz($pdo, (string) file_get_contents('php://input'),
-    (string) ($_SERVER['HTTP_X_WSB_PODPIS'] ?? ''), $strony);
+    (string) ($_SERVER['HTTP_X_WSB_PODPIS'] ?? ''), $strony, $boutiques);
 http_response_code($code);
 if ($podpis !== '') header('X-WSB-Podpis: ' . $podpis);
 echo $cialo;

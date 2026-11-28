@@ -675,7 +675,11 @@
   // Bouton « dodaj zdjęcie z dysku » sous la photothèque de chaque section photo du CMS.
   var WGRAJ = '<sc-if value="{{ sec.isPhoto }}" hint-placeholder-val="{{ false }}"><label style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: var(--fs-small); color: var(--brand-ink); border: 1px dashed var(--n-200); border-radius: 8px; padding: 8px 14px;"><input type="file" accept="image/jpeg,image/png,image/webp" data-of-wgraj="1" style="display: none;"><span>＋ dodaj zdjęcie z dysku</span></label></sc-if>';
   // L'entrée « Integracje i SEO » du rail du back office (écran à part, _wsb/prive/app/ustawienia.php).
-  var USTAWIENIA_LINK = '<a data-of-ustawienia="1" href="_wsb/prive/app/ustawienia.php" style="display: flex; align-items: center; gap: var(--sp-2); text-decoration: none; font-size: var(--fs-small); color: var(--n-800); border: 1px solid var(--n-300); border-radius: 8px; padding: 8px 10px;">'
+  // « Sklep » : la console de la boutique (olaflora.pl/sklep/backoffice/), sans second code SMS
+  // (_wsb/sklep.php → lien d'une minute du siège), dans un nouvel onglet : le Back office reste ouvert.
+  var USTAWIENIA_LINK = '<a data-of-ustawienia="0" href="_wsb/sklep.php" target="_blank" rel="noopener" style="display: flex; align-items: center; gap: var(--sp-2); text-decoration: none; font-size: var(--fs-small); color: var(--n-800); border: 1px solid var(--n-300); border-radius: 8px; padding: 8px 10px;">'
+    + '<span style="flex: 0 0 auto; width: 14px; text-align: center; font-family: var(--font-mono); font-size: 11px;">◫</span>Sklep · produkty i zamówienia</a>'
+    + '<a data-of-ustawienia="1" href="_wsb/prive/app/ustawienia.php" style="display: flex; align-items: center; gap: var(--sp-2); text-decoration: none; font-size: var(--fs-small); color: var(--n-800); border: 1px solid var(--n-300); border-radius: 8px; padding: 8px 10px;">'
     + '<span style="flex: 0 0 auto; width: 14px; text-align: center; font-family: var(--font-mono); font-size: 11px;">◎</span>Integracje i SEO</a>'
     + '<a data-of-ustawienia="2" href="_wsb/prive/app/ustawienia.php?z=seo" style="display: flex; align-items: center; gap: var(--sp-2); text-decoration: none; font-size: var(--fs-small); color: var(--n-800); padding: 2px 10px;">'
     + '<span style="flex: 0 0 auto; width: 14px; text-align: center; font-family: var(--font-mono); font-size: 11px;">↗</span>Pozycjonowanie (SEO)</a>';

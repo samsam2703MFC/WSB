@@ -37,8 +37,13 @@ function sso_refus(string $powod): never {
     exit;
 }
 
-$v = wsb_sso_verifier((string) ($_GET['t'] ?? ''));
+// Deux sortes de liens, jamais confondues : ?t= le superadmin BuddyCorp, ?k= une personne de la
+// liste du sklep (venue du panel d'un site du même sklep). Une console d'avant ?k= ne connaît que
+// ?t= : un lien de personne y est refusé, il ne peut pas l'ouvrir en superadmin.
+$konto = isset($_GET['k']);
+$v = wsb_sso_verifier((string) ($konto ? $_GET['k'] : ($_GET['t'] ?? '')));
 if (is_string($v)) sso_refus($v);
+if ($konto !== ($v['t'] !== '')) sso_refus('lien invalide');
 
 $pdo = wsm_bootstrap();
 
@@ -49,6 +54,17 @@ try {
     $pdo->prepare("INSERT INTO wsm_sso_nonces (n, exp) VALUES (?, ?)")->execute([$v['n'], $v['exp']]);
 } catch (Throwable $e) {
     sso_refus('ten link został już użyty');
+}
+
+// Un compte de la liste du sklep (porte générale WSB), venu du panel d'un site du MÊME sklep
+// (ex. le Back office d'olaflora.pl → la console d'olaflora-sklep) : SON compte, son rôle, une
+// session de 24 h comme après un code SMS. Le siège a vérifié le numéro dans la liste.
+if ($konto) {
+    if (wsm_log_otworz($pdo, ['tel' => $v['t'], 'imie' => $v['i'], 'rola' => $v['r']]) === null) {
+        sso_refus('to konto zostało wyłączone w tej konsoli (Użytkownicy)');
+    }
+    header('Location: pulpit.php', true, 303);
+    exit;
 }
 
 // Le compte du superadmin dans CETTE boutique.

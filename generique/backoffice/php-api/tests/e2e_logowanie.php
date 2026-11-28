@@ -146,5 +146,21 @@ $c->exec("UPDATE wsb_sklepy SET aktywny = 0 WHERE kod = 'OLA'");
 ok('sklep désactivé : plus d\'entrée par SMS', wsb_log_api('olaflora', $kO, 'stan')['sms'] === false);
 ok('journal : des noms d\'événements, jamais un code', !preg_match('/\d{6}/', json_encode($c->query("SELECT akcja, szczegoly FROM wsb_dziennik")->fetchAll())));
 
+// ---- 6. Du panel du projet à la console de la boutique (sso) -----------------------------------
+echo "-- sso: panel → konsola sklepu --\n";
+$c->exec("UPDATE wsb_sklepy SET aktywny = 1 WHERE kod = 'OLA'");
+wsb_zapisz($c, wsb_sklep_ns('OLA'), 'logowanie.konta', "+48600100200; Aleksandra; Administrator\n+48600300400; Kasia; Podgląd", 'test');
+$boutiques = ['olaflora-sklep', 'mycobot'];
+wsb_log_transport(fn(string $u, string $h, string $cialo, string $p) => wsb_log_obsluz($c, $cialo, $p, $serwer, $boutiques));
+$r = wsb_log_api('olaflora', $kO, 'sso', ['tel' => '+48600300400']);
+ok('sso : la console du même sklep (olaflora-sklep)', $r && $r['wynik'] === 'ok' && $r['cel'] === 'olaflora-sklep', $r);
+[$pl, $sig] = explode('.', (string) $r['jeton'], 2);
+ok('jeton signé avec la clé de LA CONSOLE', hash_equals(wsb_b64u(hash_hmac('sha256', $pl, $kS, true)), $sig) && !hash_equals(wsb_b64u(hash_hmac('sha256', $pl, $kO, true)), $sig));
+$d = json_decode(wsb_b64u_dec($pl), true);
+ok('… au compte de la personne : numéro, nom, rôle', $d['b'] === 'olaflora-sklep' && $d['t'] === '+48600300400' && $d['i'] === 'Kasia' && $d['r'] === 'Podgląd' && $d['exp'] - time() <= WSB_SSO_DUREE, $d);
+ok('numéro hors liste : pas de lien', wsb_log_api('olaflora', $kO, 'sso', ['tel' => '+48600555555'])['wynik'] === 'brak');
+ok('une console d\'un autre sklep : jamais', wsb_log_api('olaflora', $kO, 'sso', ['tel' => '+48600100200', 'cel' => 'mycobot'])['cel'] === 'olaflora-sklep');
+ok('un sklep sans console : pas de lien', wsb_log_api('mycobot', $kM, 'sso', ['tel' => '+48600100200'])['wynik'] === 'brak');
+
 echo "\n" . ($fail === 0 ? "OK — $pass réussis, 0 en échec\n" : "ÉCHEC — $pass réussis, $fail en échec\n");
 exit($fail === 0 ? 0 : 1);
