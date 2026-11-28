@@ -17,7 +17,11 @@ tr_api(function () {
                 tr_maj('troop_actions', $id, ['statut' => 'en_cours', 'maj' => tr_maintenant()]);
                 try {
                     $p = json_decode((string) $a['params'], true) ?: [];
-                    $url = tr_pull_request(tr_depot((string) $p['depot']), (string) $p['titre'], (string) $p['description'], (array) $p['fichiers']);
+                    if ($a['genre'] === 'formation') {
+                        [$code, $rep] = tr_cockpit_api((string) $p['methode'], (string) $p['chemin'], [], $p['corps'] ?? null);
+                        if ($code >= 400) throw new RuntimeException("{$p['methode']} {$p['chemin']} → HTTP $code " . mb_substr($rep, 0, 200));
+                        $url = "{$p['methode']} {$p['chemin']} → HTTP $code";
+                    } else $url = tr_pull_request(tr_depot((string) $p['depot']), (string) $p['titre'], (string) $p['description'], (array) $p['fichiers']);
                     tr_maj('troop_actions', $id, ['statut' => 'fait', 'resultat' => $url, 'signale' => 0, 'maj' => tr_maintenant()]);
                 } catch (Throwable $e) {
                     tr_maj('troop_actions', $id, ['statut' => 'erreur', 'resultat' => tr_sans_secret($e->getMessage()), 'signale' => 0, 'maj' => tr_maintenant()]);

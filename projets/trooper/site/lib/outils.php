@@ -40,6 +40,7 @@ function tr_outils(string $role): array {
     $noter = tr_o('noter', "Range une chose dans la mémoire de l'entreprise (pour le PDG et le futur repreneur). Une entrée par idée, décision, fait, procédure, personne, risque ou savoir-faire. Jamais de secret.",
         ['genre' => ['type' => 'string', 'enum' => TR_GENRES_MEMOIRE], 'titre' => $s('titre court'), 'contenu' => $s('le détail, compréhensible par un inconnu : quoi, pourquoi, qui, quand'), 'tags' => $s('mots-clés séparés par des virgules')],
         ['genre', 'titre', 'contenu']);
+    if (tr_cockpit()) $lecture = array_merge($lecture, tr_outils_formation($role === 'troop'));
     if ($role === 'troop') {
         return array_merge($lecture, [
             $noter,
@@ -82,6 +83,59 @@ function tr_outils(string $role): array {
     return $o;
 }
 
+/** La Formation du cockpit (consultant_BO) : le Manuel du réseau, les SOP, le référentiel, les formations, les
+ *  examens, la médiathèque — par l'API du cockpit (/formation/api/cockpit/formation/…), comme son écran. */
+const TR_FORMATION_ROUTES = <<<'TXT'
+Lectures (GET) :
+- /formation/manuel : le manuel opératoire (parties Pré-ouverture, Ouverture, Opérationnel, Formation continue ; procédures et vidéos)
+- /formation/referentiel : le référentiel RH (postes, niveaux, compétences, formations, procédures) ; /formation/liens ; /formation/v25 (référentiel v25)
+- /formation/competence?id=, /formation/niveau?id=, /formation/procedure?id=, /formation/formation?id=, /formation/ressource?id= : une fiche
+- /formation/carte : la carte des métiers ; /formation/recherche?q= : chercher dans tout le catalogue
+- /formation/sop/liste : les SOP ; /formation/sop/fiche/<code> : une SOP ; /formation/sop/fiche/<code>/versions/<v> ; /formation/sop/manuel ; /formation/sop/competences ; /formation/sop/equipe (suivi par personne) ; /formation/sop/fil
+- /formation/ref : le référentiel commun (guides) ; /formation/ref/correspondance ; /formation/ref/fiches… (fiches techniques)
+- /formation/continue… : la formation continue (types, dossiers par boutique) ; /formation/examens : la banque de questions des examens ; /formation/mediatheque : les vidéos
+Écritures :
+- POST /formation/sop/fiche (créer une SOP) ; PUT /formation/sop/fiche/<code> (publier une version) ; PATCH /formation/sop/fiche/<code> (réglages)
+- PATCH /formation/manuel/procedure/<id> ; PATCH /formation/manuel/formation/FO-<n> ; PATCH /formation/competences/<id>
+- POST /formation/niveau/<id>/competences ; POST /formation/examens/questions ; POST /formation/examens/valider {ids} ; POST /formation/ref/correspondance/proposer
+Avant d'écrire, lis la fiche (GET) pour connaître ses champs exacts, et n'envoie que ce qui change.
+TXT;
+
+function tr_outils_formation(bool $ecrire): array {
+    $s = fn($d) => ['type' => 'string', 'description' => $d];
+    $o = [tr_o('formation_lire', "Lit la Formation de L'Atelier By (Manuel du réseau, SOP, référentiel, formations, examens, médiathèque) par l'API du cockpit.
+" . TR_FORMATION_ROUTES,
+        ['chemin' => $s('chemin commençant par /formation/, ex. /formation/sop/liste'), 'parametres' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]], ['chemin'])];
+    if ($ecrire) $o[] = tr_o('formation_ecrire', "Écrit dans la Formation (créer ou modifier une SOP, une procédure du manuel, une compétence, une question d'examen…) par l'API du cockpit. Les suppressions (DELETE) attendent la confirmation du PDG sur l'écran. Les routes : voir formation_lire.",
+        ['methode' => ['type' => 'string', 'enum' => ['POST', 'PUT', 'PATCH', 'DELETE']], 'chemin' => $s('chemin commençant par /formation/'),
+         'corps' => ['type' => 'object', 'description' => 'le corps JSON de la requête'], 'pourquoi' => $s('ce que ça change, en une phrase (gardé dans le journal de Troop)')],
+        ['methode', 'chemin', 'pourquoi']);
+    return $o;
+}
+
+/** Un appel à l'API du cockpit, en SIÈGE (cookie signé fabriqué ici, 5 minutes : Troop est déjà connecté au siège). */
+function tr_chemin_formation(string $chemin): string {
+    $chemin = '/' . ltrim(trim($chemin), '/');
+    if (!preg_match('~^/formation/[A-Za-z0-9_./\-]*$~', $chemin) || str_contains($chemin, '..')) throw new InvalidArgumentException('chemin de la Formation invalide (/formation/…)');
+    if (str_starts_with($chemin, '/formation/sop/tablette/')) throw new InvalidArgumentException('les routes des tablettes ne sont pas pour Troop');
+    return $chemin;
+}
+
+function tr_cockpit_api(string $methode, string $chemin, array $params = [], $corps = null): array {
+    $chemin = tr_chemin_formation($chemin);
+    $base = rtrim((string) (getenv('TROOPER_COCKPIT_URL') ?: 'http://127.0.0.1'), '/');
+    $url = $base . '/formation/api/cockpit' . $chemin . ($params ? '?' . http_build_query($params) : '');
+    $secret = (string) tr_reglage_cockpit('authSecret');
+    $h = ['Accept: application/json', 'Content-Type: application/json', 'User-Agent: trooper'];
+    if ($secret !== '') { $exp = time() + 300; $h[] = 'Cookie: ' . TR_COOKIE_SIEGE . '=' . $exp . '.' . hash_hmac('sha256', (string) $exp, $secret); }
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $methode, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 60, CURLOPT_FOLLOWLOCATION => false]);
+    if ($corps !== null && $methode !== 'GET') curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($corps, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    $r = curl_exec($ch); $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); $err = curl_error($ch); curl_close($ch);
+    if ($r === false) throw new RuntimeException('cockpit injoignable : ' . $err);
+    return [$code, (string) $r];
+}
+
 /** Les outils côté Claude (recherche et lecture web), si permis. */
 function tr_outils_serveur(): array {
     if (tr_reglage('web') !== '1') return [];
@@ -109,6 +163,8 @@ function tr_outil_statut(string $nom, $in): array {
         'synchroniser' => ['synchro', 'Je synchronise les dépôts'],
         'etat_missions' => ['concentre', 'Je regarde où en sont les missions'],
         'proposer_pull_request' => ['attend', 'Je prépare une pull request à valider'],
+        'formation_lire' => ['lit-code', 'J\'ouvre la Formation : ' . ($d['chemin'] ?? '')],
+        'formation_ecrire' => ['memorise', 'J\'écris dans la Formation : ' . ($d['pourquoi'] ?? ($d['chemin'] ?? ''))],
         'web_search' => ['cherche', 'Je cherche sur le web'],
         'web_fetch' => ['cherche', 'Je lis une page web'],
         default => ['concentre', $nom],
@@ -237,6 +293,29 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                     'titre' => mb_substr($txt('titre'), 0, 255), 'params' => json_encode(['depot' => $d['nom_complet'], 'titre' => $txt('titre'), 'description' => $txt('description'), 'fichiers' => $f], JSON_UNESCAPED_UNICODE),
                     'statut' => 'attente', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
                 return ["Pull request #$id en attente : le PDG voit la proposition (" . count($f) . " fichier(s) dans {$d['nom_complet']}) et doit la confirmer sur l'écran. Rien n'est encore envoyé.", false];
+            }
+            case 'formation_lire': {
+                if (!tr_cockpit()) return ['la Formation n\'existe que dans le cockpit (consultant_BO)', true];
+                [$code, $txt] = tr_cockpit_api('GET', $txt('chemin'), array_map('strval', (array) ($in['parametres'] ?? [])));
+                return ["HTTP $code\n" . tr_couper(tr_sans_secret($txt), 40000), $code >= 400];
+            }
+            case 'formation_ecrire': {
+                if (!tr_cockpit()) return ['la Formation n\'existe que dans le cockpit (consultant_BO)', true];
+                $m = strtoupper($txt('methode'));
+                if (!in_array($m, ['POST', 'PUT', 'PATCH', 'DELETE'], true)) return ['méthode : POST, PUT, PATCH ou DELETE', true];
+                $chemin = $txt('chemin'); $corps = $in['corps'] ?? null;
+                tr_chemin_formation($chemin);   // un chemin invalide est refusé avant tout, même pour une suppression en attente
+                $params = json_encode(['methode' => $m, 'chemin' => $chemin, 'corps' => $corps], JSON_UNESCAPED_UNICODE);
+                if ($m === 'DELETE') {
+                    $id = tr_inserer('troop_actions', ['question_id' => $ctx['question_id'] ?? null, 'mission_id' => $ctx['mission_id'] ?? null, 'genre' => 'formation',
+                        'titre' => mb_substr('Formation : ' . $txt('pourquoi'), 0, 255), 'params' => $params, 'statut' => 'attente', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+                    return ["Suppression #$id en attente : le PDG la confirme sur l'écran. Rien n'est encore supprimé.", false];
+                }
+                [$code, $rep] = tr_cockpit_api($m, $chemin, [], $corps);
+                tr_inserer('troop_actions', ['question_id' => $ctx['question_id'] ?? null, 'mission_id' => $ctx['mission_id'] ?? null, 'genre' => 'formation',
+                    'titre' => mb_substr('Formation : ' . $txt('pourquoi'), 0, 255), 'params' => $params, 'statut' => $code < 400 ? 'fait' : 'erreur',
+                    'resultat' => "$m $chemin → HTTP $code", 'signale' => 1, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+                return ["$m $chemin → HTTP $code\n" . tr_couper(tr_sans_secret($rep), 8000), $code >= 400];
             }
             case 'enregistrer_audit': {
                 $d = tr_depot($txt('depot'));

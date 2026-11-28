@@ -230,6 +230,7 @@ function tr_question(int $id): ?array {
         $a['depot'] = $p['depot'] ?? '';
         $a['fichiers'] = array_map(fn($f) => ['chemin' => $f['chemin'], 'lignes' => substr_count((string) $f['contenu'], "\n") + 1], (array) ($p['fichiers'] ?? []));
         $a['description'] = $p['description'] ?? '';
+        $a['requete'] = isset($p['methode']) ? $p['methode'] . ' ' . $p['chemin'] : '';
         unset($a['params']);
     }
     return $q;

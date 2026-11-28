@@ -234,6 +234,8 @@
     $('#sous-bulle').innerHTML = h;
   }
   function carteAction(a) {
+    if (a.genre === 'formation') return `<div class="carte detail" data-action="${a.id}"><b>Suppression dans la Formation à confirmer</b><p style="margin:6px 0">${esc(a.titre)}</p><small><code>${esc(a.requete)}</code></small>`
+      + `<div class="btns"><button class="btn fonce" data-op="confirmer" data-id="${a.id}">Confirmer</button><button class="btn" data-op="refuser" data-id="${a.id}">Refuser</button></div></div>`;
     return `<div class="carte detail" data-action="${a.id}"><b>Pull request à confirmer</b><p style="margin:6px 0">${esc(a.titre)} — <code>${esc(a.depot)}</code></p>`
       + `<small>${a.fichiers.map(f => esc(f.chemin) + ' (' + f.lignes + ' lignes)').join('<br>')}</small>${a.description ? md(a.description) : ''}`
       + `<div class="btns"><button class="btn fonce" data-op="confirmer" data-id="${a.id}">Confirmer et envoyer</button><button class="btn" data-op="refuser" data-id="${a.id}">Refuser</button></div></div>`;
