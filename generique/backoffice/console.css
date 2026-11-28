@@ -52,7 +52,7 @@ body {
 .side-close {
   position: absolute; top: 10px; right: 10px; z-index: 1;
   width: 40px; height: 40px; display: grid; place-items: center;
-  border-radius: 999px; cursor: pointer; font-size: 24px; line-height: 1;
+  border-radius: 50%; cursor: pointer; font-size: 24px; line-height: 1;
   color: var(--paper-100); background: var(--brand-600);
 }
 
@@ -80,7 +80,7 @@ body {
 /* 34 px : sous la barre du tactile. Se déconnecter par erreur en visant le
    nom juste au-dessus fait perdre le travail en cours d'un formulaire. */
 .side-foot button {
-  flex: none; min-height: 44px; padding: 0 14px; font-size: 13px; border-radius: 999px;
+  flex: none; min-height: 44px; padding: 0 14px; font-size: 13px; border-radius: 8px;
   background: transparent; color: var(--paper-100); border: 1px solid var(--brand-600);
 }
 
@@ -109,12 +109,12 @@ header.bar h1 {
 }
 header.bar h1 .badge {
   font-size: 12px; vertical-align: middle; white-space: nowrap;
-  background: var(--brand-600); color: var(--paper-100); border-radius: 999px; padding: 2px 8px;
+  background: var(--brand-600); color: var(--paper-100); border-radius: 8px; padding: 2px 8px;
 }
 .menu-btn {
   cursor: pointer; user-select: none; flex: none;
   min-height: 38px; display: inline-flex; align-items: center; gap: 8px;
-  padding: 0 14px; border-radius: 999px;
+  padding: 0 14px; border-radius: 8px;
   background: var(--brand-600); color: var(--paper-50);
   font-size: 14px; font-weight: 600;
 }
@@ -244,7 +244,7 @@ td.num, th.num { text-align: right; font-family: var(--font-mono); }
 /* --- Étiquettes et bandeaux ---------------------------------------------- */
 .tag {
   display: inline-block; font-size: 12px; padding: 3px 9px;
-  border-radius: 999px; background: var(--paper-200); color: var(--brand-700);
+  border-radius: 8px; background: var(--paper-200); color: var(--brand-700);
 }
 .tag.ok   { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success); }
 .tag.wait { background: color-mix(in srgb, var(--warning) 20%, transparent); color: var(--accent-600); }
@@ -284,7 +284,7 @@ td.num, th.num { text-align: right; font-family: var(--font-mono); }
    Replié : une ligne, avec le type de document. Ouvert : les cinq points qui
    décident. Une commande bloquée le dit dans son résumé, pas au clic. */
 .dokchip { font-size: 12px; letter-spacing: .04em; font-weight: 700;
-           padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+           padding: 3px 8px; border-radius: 8px; white-space: nowrap; }
 .dokchip.f { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
 .dokchip.p { background: var(--paper-200); color: var(--brand-700); }
 .przed-lista { list-style: none; margin: 2px 0 6px; padding: 6px 0 2px;
@@ -313,7 +313,7 @@ tr.zablok { background: color-mix(in srgb, var(--danger) 4%, transparent); }
 }
 .lot-in { max-width: 1180px; margin: 0 auto; }
 .lot button {
-  width: 100%; min-height: 52px; border-radius: 999px; font-size: 16px; font-weight: 700;
+  width: 100%; min-height: 52px; border-radius: 8px; font-size: 16px; font-weight: 700;
   border: 1px solid var(--accent); background: var(--accent); color: var(--brand-900);
 }
 .lot button[disabled] { background: transparent; border-color: var(--border-default);
@@ -348,7 +348,7 @@ table.rwd tr[id], table tr[id] { scroll-margin-top: 88px; }
 
 .etap {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-  min-height: 44px; padding: 0 14px; border-radius: 999px;
+  min-height: 44px; padding: 0 14px; border-radius: 8px;
   font-family: var(--font-sans); font-size: 14px; font-weight: 600; line-height: 1;
   border: 1px solid var(--border-subtle); background: var(--surface-card);
   color: var(--text-strong); cursor: pointer; white-space: nowrap;
@@ -452,7 +452,7 @@ a.btn--brand { background: var(--brand); color: var(--paper-50); border-color: v
 .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 18px; }
 .tabs a {
   display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px;
-  border-radius: 999px; text-decoration: none; font-size: 14px; font-weight: 600;
+  border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 600;
   background: var(--surface-card); border: 1px solid var(--border-subtle); color: var(--text-strong);
 }
 .tabs a.on { background: var(--brand); border-color: var(--brand); color: var(--paper-50); }
@@ -682,7 +682,7 @@ table.zam2 .kasa2 .kw, .tablica .kol > header .ile, .karta .gora .kw {
    TROIS COULEURS, PAS CINQ. Vert « il reste du temps », ambre « ça se
    rapproche », rouge « c'est dépassé » : au-delà, on relit la légende à
    chaque coup d'œil, et un voyant qu'on relit ne sert plus à rien. */
-.termin { display: inline-block; margin-top: 3px; padding: 1px 7px; border-radius: 999px;
+.termin { display: inline-block; margin-top: 3px; padding: 1px 7px; border-radius: 8px;
           font-size: 12px; font-weight: 600; line-height: 1.5;
           font-variant-numeric: tabular-nums; white-space: nowrap; }
 .termin.t-czeka { color: var(--text-muted); background: transparent; padding-left: 0; }
@@ -826,12 +826,12 @@ input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:f
 /* Les boutons : des pastilles. Le bouton ordinaire est gris clair et sans
    cadre ; « primary » prend la couleur de la marque. Les étapes d'une
    commande (.etap) gardent leurs couleurs : elles portent un sens. */
-button { border-radius: 999px; border-color: transparent; background: var(--bo-fill); color: var(--text-strong);
+button { border-radius: 8px; border-color: transparent; background: var(--bo-fill); color: var(--text-strong);
          padding-left: 16px; padding-right: 16px; transition: filter .12s, background .12s; }
 button:hover:not([disabled]) { filter: brightness(.97); }
 button.primary { background: var(--action); border-color: var(--action); color: var(--on-action); }
 button.ghost { background: transparent; border-color: var(--border-default); }
-a.btn { border-radius: 999px; border-color: transparent; background: var(--bo-fill); padding-left: 16px; padding-right: 16px; }
+a.btn { border-radius: 8px; border-color: transparent; background: var(--bo-fill); padding-left: 16px; padding-right: 16px; }
 a.btn.ghost { background: transparent; border-color: var(--border-default); }
 a.btn--brand { background: var(--action); border-color: var(--action); color: var(--on-action); }
 .field > span { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; color: var(--text-strong); }

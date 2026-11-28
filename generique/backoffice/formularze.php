@@ -84,7 +84,7 @@ console_head('Formularze', $me, <<<'CSS'
   .szablon b { color: var(--text-strong); }
   .szablon p { margin: 0; color: var(--text-muted); font-size: 14px; flex: 1; }
   .zakl { display: flex; gap: 6px; margin: 0 0 16px; flex-wrap: wrap; }
-  .zakl a { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border-default); text-decoration: none; color: var(--text-body); }
+  .zakl a { padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border-default); text-decoration: none; color: var(--text-body); }
   .zakl a[aria-current="page"] { background: var(--text-strong); color: var(--surface-card); border-color: var(--text-strong); }
   table.pola input[type=text], table.pola select { width: 100%; }
   table.pola td { vertical-align: top; }

@@ -124,7 +124,7 @@ h1 { margin: 0; font: 700 34px/1.12 var(--ui-titre); letter-spacing: -0.025em; }
 button { font-family: var(--ui); }
 .glowny, .drugi, .tekst {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: 36px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+  height: 36px; padding: 0 16px; border: 0; border-radius: 8px; cursor: pointer;
   font: 500 14.5px/1 var(--ui); letter-spacing: -0.01em; white-space: nowrap;
   transition: background .15s, transform .08s, opacity .15s;
 }
@@ -190,7 +190,7 @@ a.wiersz-lista:hover { background: var(--survol); text-decoration: none; }
 .uwaga { --wciecie: 44px; }
 
 /* État d'une boutique */
-.pastylka { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 3px 10px 3px 8px; border-radius: 999px; font: 500 12.5px/1.3 var(--ui); white-space: nowrap; background: var(--remplir); color: var(--encre-2); }
+.pastylka { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 3px 10px 3px 8px; border-radius: 8px; font: 500 12.5px/1.3 var(--ui); white-space: nowrap; background: var(--remplir); color: var(--encre-2); }
 .pastylka i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .pastylka.tak { background: var(--vert-voile); color: var(--vert); }
 .pastylka.wyl, .pastylka.blad { background: var(--rouge-voile); color: var(--rouge); }
@@ -288,7 +288,7 @@ a.wiersz-lista:hover { background: var(--survol); text-decoration: none; }
 
 /* ── Assistant « Nowy sklep » ────────────────────────────────────────────── */
 .mapa { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 18px; padding: 0; counter-reset: m; }
-.mapa li { counter-increment: m; display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 6px; border-radius: 999px; background: var(--remplir); color: var(--encre-2); font-size: 13px; }
+.mapa li { counter-increment: m; display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 6px; border-radius: 8px; background: var(--remplir); color: var(--encre-2); font-size: 13px; }
 .mapa li::before { content: counter(m); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--carte); font-size: 11.5px; font-weight: 600; }
 .mapa li.teraz { background: var(--prune-voile); color: var(--prune-texte); font-weight: 500; }
 .mapa li.teraz::before { background: var(--prune); color: #fff; }
@@ -348,7 +348,7 @@ input:focus, select:focus, textarea:focus { outline: none; background: var(--car
 .grupa-kluczy summary .ik { color: var(--szewron); width: 16px; height: 16px; transition: transform .2s; }
 .grupa-kluczy[open] summary .ik { transform: rotate(90deg); }
 .grupa-kluczy summary:hover { background: var(--survol); }
-.licznik { padding: 2px 9px; border-radius: 999px; background: var(--remplir); color: var(--encre-2); font: 500 12px/1.4 var(--ui); white-space: nowrap; }
+.licznik { padding: 2px 9px; border-radius: 8px; background: var(--remplir); color: var(--encre-2); font: 500 12px/1.4 var(--ui); white-space: nowrap; }
 .licznik.czesc { background: var(--ambre-voile); color: var(--ambre); }
 .licznik.pelny { background: var(--vert-voile); color: var(--vert); }
 
@@ -367,7 +367,7 @@ input:focus, select:focus, textarea:focus { outline: none; background: var(--car
 .pasek-zapisu {
   position: sticky; bottom: 16px; z-index: 5; margin-top: 20px;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 8px 8px 8px 20px; border-radius: 999px;
+  padding: 8px 8px 8px 20px; border-radius: 8px;
   background: var(--szklo-mocne); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1), 0 0 0 1px var(--filet);
 }

@@ -138,7 +138,7 @@ console_head('Newsletter', $me, <<<'CSS'
   .lista td, .lista th { font-size: 13.5px; }
   .tl-src { font-size: 12px; color: var(--text-muted); margin: 0 0 4px; white-space: pre-wrap; }
   .zaklad { display: flex; gap: 6px; margin-bottom: 8px; }
-  .zaklad a { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-subtle); text-decoration: none; font-size: 13px; }
+  .zaklad a { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-subtle); text-decoration: none; font-size: 13px; }
   .zaklad a.on { background: var(--text-strong); color: #fff; border-color: var(--text-strong); }
 CSS);
 console_flash($flash, $kind);

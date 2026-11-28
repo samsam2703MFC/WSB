@@ -111,7 +111,7 @@ console_head('Wysyłka', $me, <<<'CSS'
   .kpi.alarme b { color: var(--danger); }
   .kpi.pret b { color: var(--ok, #1a7f4b); }
   .causes { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
-  .cause { font-size: 12.5px; padding: 7px 13px; border-radius: 999px; min-height: 38px;
+  .cause { font-size: 12.5px; padding: 7px 13px; border-radius: 8px; min-height: 38px;
            display: inline-flex; align-items: center; gap: 7px;
            border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); color: var(--danger); }
   .cause b { font-family: var(--font-mono); }

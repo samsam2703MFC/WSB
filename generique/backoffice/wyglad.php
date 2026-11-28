@@ -80,7 +80,7 @@ $css = "@import url('" . $dsFonts . "');\n" . <<<CSS
                                  border-radius: 8px; background: #fff; cursor: pointer; }
   .wyg-kolor code { font-size: 12px; }
   .podglad { width: 100%; height: 72vh; border: 1px solid var(--border-subtle); border-radius: 12px; background: #fff; }
-  .wyg-stan { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .wyg-stan { display: inline-block; padding: 2px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; }
   .wyg-stan.dom { background: var(--surface-sunken); color: var(--text-muted); }
   .wyg-stan.zm  { background: var(--accent-quiet); color: var(--text-strong); }
 CSS;

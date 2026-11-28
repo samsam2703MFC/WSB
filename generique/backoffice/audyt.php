@@ -263,8 +263,8 @@ console_head('Audyt', $me, <<<'CSS'
   .chart svg.line { width: 100%; height: 160px; display: block; }
   .rank { display: grid; gap: 8px; }
   .rank .row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; font-size: 13.5px; }
-  .rank .track { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: var(--surface-sunken); }
-  .rank .track i { display: block; height: 100%; border-radius: 999px; background: var(--brand); }
+  .rank .track { grid-column: 1 / -1; height: 6px; border-radius: 4px; background: var(--surface-sunken); }
+  .rank .track i { display: block; height: 100%; border-radius: 4px; background: var(--brand); }
   /* Les segments sont posés dans un cadre à eux : sans ce cadre, une barre
      descendant sous zéro recouvrirait l'étiquette du mois — le graphique
      paraîtrait juste, avec l'axe illisible. */
@@ -317,9 +317,9 @@ console_head('Audyt', $me, <<<'CSS'
                color: var(--text-muted); background: var(--surface-sunken);
                border-radius: 8px; padding: 8px 10px; overflow-x: auto; white-space: nowrap; }
   .wyc .note { margin: 8px 0 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.55; }
-  .tag { font-size: 12px; padding: 2px 9px; border-radius: 999px;
+  .tag { font-size: 12px; padding: 2px 9px; border-radius: 8px;
          border: 1px solid var(--warning); color: var(--warning); white-space: nowrap; }
-  .trust { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border-default); }
+  .trust { font-size: 12px; padding: 2px 9px; border-radius: 8px; border: 1px solid var(--border-default); }
   .trust.niska  { color: var(--danger);  border-color: var(--danger); }
   .trust.srednia{ color: var(--warning); border-color: var(--warning); }
   .trust.wysoka { color: var(--success); border-color: var(--success); }

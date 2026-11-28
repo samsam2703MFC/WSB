@@ -173,7 +173,7 @@ $dostepne = array_filter($types, fn($d) => in_array($celKlucz, $d['cel'], true))
 
 $css = <<<CSS
   .bud-cele { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
-  .bud-cele a { display: inline-block; padding: 6px 12px; border: 1px solid var(--border-subtle); border-radius: 999px; text-decoration: none; }
+  .bud-cele a { display: inline-block; padding: 6px 12px; border: 1px solid var(--border-subtle); border-radius: 8px; text-decoration: none; }
   .bud-cele a.akt { background: var(--accent-quiet); border-color: var(--accent); color: var(--text-strong); font-weight: 600; }
   .bud-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
   @media (min-width: 1200px) { .bud-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }

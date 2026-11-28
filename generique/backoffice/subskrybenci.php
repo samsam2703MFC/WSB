@@ -80,7 +80,7 @@ $etiq = ['aktywny' => ['ok', 'aktywny'], 'oczekuje' => ['wait', 'czeka na potwie
 console_head('Subskrybenci', $me, <<<'CSS'
   .hint { color: var(--text-muted); font-size: 13.5px; margin: 0 0 18px; max-width: 86ch; line-height: 1.6; }
   .filtres { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
-  .filtres a { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-subtle); text-decoration: none; font-size: 13px; }
+  .filtres a { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-subtle); text-decoration: none; font-size: 13px; }
   .filtres a.on { background: var(--text-strong); color: #fff; }
   td small { display: block; color: var(--text-muted); font-size: 12px; }
   td form { display: inline; }

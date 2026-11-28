@@ -864,7 +864,7 @@ console_head('Produkty i zdjęcia', $me, <<<'CSS'
   .nutri-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 12px; }
   /* Catégories au-dessus de la liste : filtres en capsules, ajout en une ligne. */
   .kat-pasek { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 18px 0 12px; }
-  .kat-pasek > a { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 14px; border-radius: 999px;
+  .kat-pasek > a { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 14px; border-radius: 8px;
     background: var(--surface-card); box-shadow: var(--shadow-xs); color: var(--text-strong); text-decoration: none; font-size: 14px; font-weight: 500; }
   .kat-pasek > a span { color: var(--text-muted); font-weight: 400; font-size: 13px; }
   .kat-pasek > a.pod { font-size: 13px; }
@@ -873,7 +873,7 @@ console_head('Produkty i zdjęcia', $me, <<<'CSS'
   .kat-pasek > a.on { background: var(--brand); color: var(--on-brand); }
   .kat-pasek > a.on span { color: inherit; opacity: .8; }
   .kat-dodaj summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px;
-    border-radius: 999px; color: var(--brand); font-size: 14px; font-weight: 600; }
+    border-radius: 8px; color: var(--brand); font-size: 14px; font-weight: 600; }
   .kat-dodaj summary::-webkit-details-marker { display: none; }
   .kat-dodaj[open] { flex: 1 0 100%; }
   .kat-dodaj form { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }

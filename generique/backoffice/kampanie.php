@@ -73,7 +73,7 @@ console_head('Kampanie', $me, <<<'CSS'
           padding: 16px; margin-bottom: 14px; background: var(--surface-card); }
   .camp-tete { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
   .camp-tete b { font-size: 15px; color: var(--text-strong); }
-  .etat { font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border-subtle);
+  .etat { font-size: 12px; padding: 2px 10px; border-radius: 8px; border: 1px solid var(--border-subtle);
           margin-left: auto; white-space: nowrap; }
   .etat.wyslana { color: var(--ok, #1a7f4b); border-color: color-mix(in srgb, var(--ok, #1a7f4b) 40%, transparent); }
   .camp-corps { white-space: pre-wrap; font-size: 13.5px; line-height: 1.6; color: var(--text-body);

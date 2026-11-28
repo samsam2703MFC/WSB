@@ -86,7 +86,7 @@ console_head('KSeF', $me, <<<'CSS'
   .stop { color: var(--danger); font-size: 12.5px; line-height: 1.6; margin-top: 6px; }
   .stop li { margin-bottom: 2px; }
   .stop ul { margin: 0; padding-left: 18px; }
-  .tag { font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border-subtle);
+  .tag { font-size: 12px; padding: 2px 10px; border-radius: 8px; border: 1px solid var(--border-subtle);
          display: inline-block; margin-top: 6px; color: var(--text-muted); }
   .tag.kor { color: var(--warn, #9a6a00); border-color: color-mix(in srgb, var(--warn, #9a6a00) 45%, transparent); }
   .lien { font-size: 12.5px; min-height: 38px; display: inline-flex; align-items: center;

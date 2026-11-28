@@ -47,6 +47,8 @@
   --wk-ink: var(--ap-encre); --wk-ink2: var(--ap-encre-corps); --wk-canvas: var(--ap-fond); --wk-rule: var(--ap-filet); --wk-rule2: var(--ap-filet);
   --wk-hover: var(--ap-survol); --wk-side: var(--ap-colonne);
   --shadow-xs: var(--ap-ombre); --shadow-sm: var(--ap-ombre);
+  /* Pas de pilule (client, 28.11.2026) : badges, étiquettes, boutons — coins arrondis. */
+  --radius-pill: 8px;
 }
 :root[data-motyw="jasny"] { color-scheme: light; }
 :root[data-motyw="ciemny"] { color-scheme: dark; }
@@ -80,7 +82,7 @@ a { color: var(--ap-lien); }
 header.bar { background: var(--ap-szklo); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
   color: var(--ap-encre); border-bottom: 1px solid transparent; }
 header.bar h1 { font: 700 26px/1.15 var(--font-display); letter-spacing: -.022em; }
-header.bar h1 .badge { background: var(--ap-remplir); color: var(--ap-encre2); border-radius: 999px; font-weight: 500; }
+header.bar h1 .badge { background: var(--ap-remplir); color: var(--ap-encre2); border-radius: 8px; font-weight: 500; }
 .menu-btn { background: var(--ap-remplir); color: var(--ap-encre); }
 @media (min-width: 980px) { header.bar { height: 76px; padding: 0 36px; } .wrap { padding: 8px 36px 72px; } }
 .wrap { max-width: 1240px; }
@@ -98,7 +100,7 @@ td { border-bottom-color: var(--ap-filet); }
 tbody tr:hover td { background: var(--ap-ligne); }
 a.code { color: var(--ap-encre); font-weight: 600; }
 a.code:hover { color: var(--ap-lien); }
-.tag { border-radius: 999px; font-weight: 500; padding: 2px 9px; }
+.tag { border-radius: 8px; font-weight: 500; padding: 2px 9px; }
 .crumbs a { color: var(--ap-lien); font-weight: 450; }
 .crumbs [aria-current] { font-weight: 500; }
 
@@ -114,7 +116,7 @@ input, select, textarea { border-radius: 10px; border: 1px solid transparent; ba
 input:hover, select:hover, textarea:hover { background: var(--ap-champ-survol); }
 input:focus, select:focus, textarea:focus { outline: none; background: var(--ap-carte); border-color: var(--ap-prune); box-shadow: 0 0 0 4px rgba(123, 68, 136, .22); }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--ap-prune); background: none; }
-button, a.btn { border-radius: 999px; border: 0; background: var(--ap-remplir); color: var(--ap-encre); font-weight: 500; }
+button, a.btn { border-radius: 8px; border: 0; background: var(--ap-remplir); color: var(--ap-encre); font-weight: 500; }
 button:hover, a.btn:hover { background: rgba(120, 120, 128, .2); text-decoration: none; }
 button.primary, a.btn--brand, .wk-todo a.btn.btn--brand, .lot button:not([disabled]) { background: var(--ap-prune) !important; border-color: var(--ap-prune) !important; color: #fff !important; }
 button.primary:hover, a.btn--brand:hover { background: var(--ap-prune-fonce) !important; }
@@ -132,7 +134,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .kolejki a.on { border-bottom-color: var(--ap-prune) !important; }
 .widoki { border-radius: 9px; background: rgba(118, 118, 128, .12) !important; border: 0 !important; }
 .widoki a { border-radius: 7px; }
-.etap { border-radius: 999px !important; }
+.etap { border-radius: 8px !important; }
 .etap.teraz { background: var(--ap-prune); border-color: var(--ap-prune); }
 .etap.nastepny { background: var(--ap-prune-voile) !important; border: 0 !important; color: var(--ap-prune-texte) !important; }
 .etap.nastepny:hover { background: var(--ap-prune) !important; color: #fff !important; }

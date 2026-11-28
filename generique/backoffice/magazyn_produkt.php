@@ -78,7 +78,7 @@ $zl = fn($v) => number_format((float) $v, (float) $v === floor((float) $v) ? 0 :
 console_head((string) $p['nom'], $me, <<<'CSS'
   .why { font-size: 13px; color: var(--text-muted); line-height: 1.6; margin: 0 0 14px; max-width: 90ch; }
   .okres { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 16px; }
-  .okres a { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-subtle); text-decoration: none; font-size: 13px; }
+  .okres a { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-subtle); text-decoration: none; font-size: 13px; }
   .okres a.on { background: var(--text-strong); color: #fff; border-color: var(--text-strong); }
   .wykresy { display: grid; gap: 16px; grid-template-columns: 1fr; margin-bottom: 20px; }
   @media (min-width: 1100px) { .wykresy { grid-template-columns: 1fr 1fr; } .wykresy .szeroki { grid-column: 1 / -1; } }

@@ -109,14 +109,14 @@ console_head('Klienci', $me, <<<'CSS'
   /* 33 px, collés les uns aux autres : sur un pouce on vise « Stali » et on
      touche « Wysoki obrót ». La pastille garde sa taille visuelle, c'est la
      zone touchable qui grandit. */
-  .segs a { font-size: 12.5px; padding: 5px 12px; border-radius: 999px; text-decoration: none;
+  .segs a { font-size: 12.5px; padding: 5px 12px; border-radius: 8px; text-decoration: none;
             min-height: 38px; display: inline-flex; align-items: center;
             border: 1px solid var(--border-default); color: var(--text-muted); }
   .segs a.on { border-color: var(--brand); color: var(--brand); font-weight: 600; }
   .segs a b { font-family: var(--font-mono); font-size: 11px; margin-left: 5px; opacity: .75; }
   /* Un badge dit un fait, pas un jugement : la couleur ne sert qu'à séparer
      ce qui appelle une action (impayé, silence) de ce qui rassure. */
-  .bdg { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px;
+  .bdg { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 8px;
          white-space: nowrap; border: 1px solid var(--border-default); color: var(--text-muted);
          margin: 0 4px 4px 0; }
   .bdg.vip         { color: var(--success);  border-color: var(--success); }

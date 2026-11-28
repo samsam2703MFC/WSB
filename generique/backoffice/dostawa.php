@@ -179,7 +179,7 @@ console_head('Dostawa', $me, <<<'CSS'
           margin: 10px 0 0; line-height: 1.9; }
   .num input { width: 100%; box-sizing: border-box; text-align: right; }
   td.num { white-space: nowrap; }
-  .src { font-size: 11.5px; padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+  .src { font-size: 11.5px; padding: 2px 9px; border-radius: 8px; white-space: nowrap;
          border: 1px solid var(--border-default); color: var(--text-muted); }
   .src.mesure { color: var(--success); border-color: var(--success); }
   .src.devine { color: var(--warning); border-color: var(--warning); }

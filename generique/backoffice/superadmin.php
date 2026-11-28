@@ -696,7 +696,7 @@ console_head('Superadmin', $me, <<<'CSS'
             color: var(--text-muted); margin: 10px 0 0; }
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px;
               margin-right: 5px; vertical-align: -1px; }
-  .st { font-size: 11.5px; padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+  .st { font-size: 11.5px; padding: 2px 9px; border-radius: 8px; white-space: nowrap;
         border: 1px solid var(--border-default); color: var(--text-muted); }
   .st.oplacone   { color: var(--success); border-color: var(--success); }
   .st.wystawione { color: var(--warning); border-color: var(--warning); }
@@ -713,7 +713,7 @@ console_head('Superadmin', $me, <<<'CSS'
   .use-bar.cold { background: var(--border-default); }
   .dead { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 0; padding: 0; list-style: none; }
   .dead li { font-family: var(--font-mono); font-size: 11.5px; padding: 3px 9px;
-             border: 1px solid var(--border-default); border-radius: 999px;
+             border: 1px solid var(--border-default); border-radius: 8px;
              color: var(--text-muted); }
   .flow { margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; }
   .flow li { display: flex; align-items: baseline; gap: 8px; padding: 5px 0;

@@ -58,7 +58,7 @@ console_head('Start sklepu', $me, <<<'CSS'
   .lead { font-size: 14px; line-height: 1.6; color: var(--text-muted); max-width: 80ch; margin: 0 0 18px; }
   .postep { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 0 0 24px; }
   .postep b { font-size: 22px; color: var(--text-strong); }
-  .postep .pasek { flex: 1 1 240px; height: 8px; border-radius: 999px; background: var(--border-subtle); overflow: hidden; }
+  .postep .pasek { flex: 1 1 240px; height: 8px; border-radius: 4px; background: var(--border-subtle); overflow: hidden; }
   .postep .pasek i { display: block; height: 100%; background: var(--success); border-radius: inherit; }
   .kroki { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; counter-reset: krok; }
   .krok { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: 14px;
@@ -70,7 +70,7 @@ console_head('Start sklepu', $me, <<<'CSS'
           background: var(--bo-fill); color: var(--text-strong); }
   .krok.ok .krok-h::before { content: "✓"; background: var(--success); color: var(--white); }
   .krok-h h2 { font-size: 16px; margin: 0; color: var(--text-strong); }
-  .stan { margin-left: auto; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+  .stan { margin-left: auto; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 8px;
           background: var(--bo-fill); color: var(--text-muted); white-space: nowrap; }
   .krok.ok .stan { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
   .krok.wylaczony { opacity: .55; }
@@ -78,7 +78,7 @@ console_head('Start sklepu', $me, <<<'CSS'
   .po-co { color: var(--text-body); font-size: 14px; line-height: 1.55; margin: 0 0 8px 40px; }
   .zrobic { margin: 0 0 10px 40px; padding-left: 18px; font-size: 13.5px; line-height: 1.6; color: var(--text-body); }
   .gdzie-lista { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px 40px; }
-  a.gdzie { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px;
+  a.gdzie { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 8px;
           background: var(--bo-fill); color: var(--text-strong); font-size: 13px; font-weight: 600; text-decoration: none; }
   a.gdzie:hover { background: var(--bo-fill-hover); }
   .opis { margin: 0 0 0 40px; font-size: 13px; color: var(--text-muted); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

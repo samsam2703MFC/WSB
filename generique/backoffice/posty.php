@@ -95,7 +95,7 @@ $nomProd = array_column($produits, 'name', 'id');
 console_head('Posty Facebook i Instagram', $me, <<<'CSS'
   .hint { color: var(--text-muted); font-size: 14px; margin: 0 0 16px; max-width: 88ch; line-height: 1.6; }
   .zakl { display: flex; gap: 6px; margin: 0 0 16px; flex-wrap: wrap; }
-  .zakl a { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border-default); text-decoration: none; color: var(--text-body); }
+  .zakl a { padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border-default); text-decoration: none; color: var(--text-body); }
   .zakl a[aria-current="page"] { background: var(--text-strong); color: var(--surface-card); border-color: var(--text-strong); }
   .ed { display: grid; gap: 18px; }
   @media (min-width: 1150px) { .ed { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; } .ed .podglad { position: sticky; top: 16px; } }
@@ -110,7 +110,7 @@ console_head('Posty Facebook i Instagram', $me, <<<'CSS'
   .galeria label:has(input:checked) { border-color: var(--brand, var(--brand-700)); }
   .galeria img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .galeria input { position: absolute; top: 6px; left: 6px; width: 18px; height: 18px; accent-color: var(--brand-700); }
-  .galeria .nr { position: absolute; right: 6px; top: 6px; background: var(--brand-700); color: #fff; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 7px; display: none; }
+  .galeria .nr { position: absolute; right: 6px; top: 6px; background: var(--brand-700); color: #fff; font-size: 12px; font-weight: 700; border-radius: 8px; padding: 1px 7px; display: none; }
   .galeria label:has(input:checked) .nr { display: block; }
   .tel { background: #fff; border: 1px solid var(--border-default); border-radius: 28px; padding: 14px; box-shadow: var(--shadow-sm); color: #111; }
   .tel .naglowek { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 14px; margin-bottom: 10px; }

@@ -55,7 +55,7 @@ console_head('Przypomnienia', $me, <<<'CSS'
   .l b { font-family: var(--font-mono); font-size: 14px; color: var(--text-strong); }
   .l small { display: block; color: var(--text-muted); font-size: 12.5px; margin-top: 2px; }
   .l .droite { text-align: right; font-family: var(--font-mono); font-size: 12.5px; color: var(--text-muted); white-space: nowrap; }
-  .etap { font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border-subtle);
+  .etap { font-size: 12px; padding: 2px 10px; border-radius: 8px; border: 1px solid var(--border-subtle);
           display: inline-block; margin-top: 6px; }
   .etap.deux { color: var(--warn, #9a6a00); border-color: color-mix(in srgb, var(--warn, #9a6a00) 45%, transparent); }
 CSS, '');
