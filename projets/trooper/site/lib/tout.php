@@ -11,3 +11,4 @@ require_once __DIR__ . '/depots.php';
 require_once __DIR__ . '/outils.php';
 require_once __DIR__ . '/agent.php';
 require_once __DIR__ . '/missions.php';
+require_once __DIR__ . '/voix.php';

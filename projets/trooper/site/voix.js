@@ -9,7 +9,7 @@ window.Voix = (function () {
   const T = () => window.TrooperRobot;
   const synth = window.speechSynthesis || null;
   const Reco = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-  const reglages = { nom: '', hauteur: 1, vitesse: 1, bips: 0.5, style: 'street', langue: 'fr-FR' };
+  const reglages = { nom: '', hauteur: 1, vitesse: 1, bips: 0.5, style: 'street', langue: 'fr-FR', moteur: 'navigateur', robot: 0.25, elActif: false };
   let surVis = () => {};          // (visème | null, mode)
   let file = [], enCours = false, run = 0, minuteurs = [];
   let ctxAudio = null, debloque = false, sequence = false;
@@ -73,6 +73,14 @@ window.Voix = (function () {
     };
     const minuterie = (de) => { let i = de; const n = () => { if (!vivant()) return; if (i >= mots.length) { plus(fini, 120); return; } jouerMot(i); const d = mots[i].dur / vitesse + 70; i++; plus(n, d); }; n(); };
     if (!sequence) { sequence = true; bip('debut'); }
+    if (reglages.moteur === 'elevenlabs' && reglages.elActif) {
+      direEleven(dit, mode, m, mots, vivant, fini, jouerMot, vitesse).catch((e) => {
+        // En panne : la voix du navigateur pour la suite de la session.
+        console.warn('ElevenLabs :', e.message); reglages.elActif = false;
+        if (vivant()) { enCours = false; file.unshift({ texte, mode, res }); run++; suivant(); }
+      });
+      return;
+    }
     if (synth) {
       const v = voixChoisie();
       const male = v && (R.frenchVoices([v])[0] || {}).male;
@@ -91,7 +99,36 @@ window.Voix = (function () {
     } else minuterie(0);
   }
 
+  /* ElevenLabs : l'audio vient du serveur avec le minutage de chaque caractère ; la bouche se cale dessus, et l'effet
+     robot de dessin animé (modulateur en anneau ~42 Hz, mélangé selon « Effet robot ») s'ajoute ici. */
+  let sourceEl = null;
+  async function direEleven(dit, mode, m, mots, vivant, fini, jouerMot, vitesse) {
+    const r = await fetch('api/voix.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trooper': '1' }, body: JSON.stringify({ texte: dit, mode }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.audio) throw new Error(j.erreur || 'HTTP ' + r.status);
+    ctxAudio = ctxAudio || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctxAudio.state === 'suspended') await ctxAudio.resume();
+    const bin = Uint8Array.from(atob(j.audio), c => c.charCodeAt(0));
+    const buf = await ctxAudio.decodeAudioData(bin.buffer);
+    if (!vivant()) return;
+    const c = ctxAudio, src = c.createBufferSource(); src.buffer = buf; src.playbackRate.value = vitesse;
+    const mix = Math.max(0, Math.min(1, reglages.robot)), sortie = c.createGain(); sortie.gain.value = m.voice.volume;
+    const sec = c.createGain(); sec.gain.value = 1 - mix * 0.7;
+    const anneau = c.createGain(); anneau.gain.value = 0;
+    const osc = c.createOscillator(); osc.frequency.value = 42; osc.connect(anneau.gain);
+    const mouille = c.createGain(); mouille.gain.value = mix;
+    const passe = c.createBiquadFilter(); passe.type = 'highpass'; passe.frequency.value = 140;
+    src.connect(sec).connect(passe); src.connect(anneau).connect(mouille).connect(passe); passe.connect(sortie).connect(c.destination);
+    sourceEl = src;
+    src.onended = () => { try { osc.stop(); } catch (e) {} sourceEl = null; fini(); };
+    // La bouche : chaque mot à l'instant où ElevenLabs le prononce.
+    const a = j.alignement || {}, debuts = a.character_start_times_seconds || [];
+    mots.forEach((w, i) => { const t = debuts[w.start]; plus(() => { if (vivant()) jouerMot(i); }, (t != null ? t : i * 0.3) * 1000 / vitesse); });
+    osc.start(); src.start();
+  }
+
   function stop() {
+    if (sourceEl) { try { sourceEl.stop(); } catch (e) {} sourceEl = null; }
     run++; effacer();
     file.forEach(x => x.res()); file = [];
     if (synth) synth.cancel();

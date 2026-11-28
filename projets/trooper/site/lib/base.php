@@ -116,6 +116,8 @@ const TR_REGLAGES_DEFAUT = [
     'voix.vitesse'     => '1',
     'voix.bips'        => '0.5',
     'mains_libres'     => '0',
+    'voix.moteur'      => 'elevenlabs',        // ElevenLabs si une clé et une voix sont réglées, sinon le navigateur
+    'voix.robot'       => '0.25',              // l'effet robot (Web Audio) : 0 = voix nue, 1 = très métallique
     'langue'           => 'fr-FR',
 ];
 

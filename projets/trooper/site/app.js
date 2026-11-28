@@ -130,7 +130,9 @@
       $('#etat span').textContent = e.cle.connectee ? `${c.depots} repos · ${c.api} API` : 'clé Anthropic manquante';
       $('#etat').classList.toggle('ko', !e.cle.connectee);
       Voix.regler({ nom: e.reglages['voix.nom'] || '', hauteur: +e.reglages['voix.hauteur'] || 1, vitesse: +e.reglages['voix.vitesse'] || 1,
-                    bips: +e.reglages['voix.bips'], style: (e.parametres || {}).accent || 'street', langue: e.reglages.langue || 'fr-FR' });
+                    bips: +e.reglages['voix.bips'], style: (e.parametres || {}).accent || 'street', langue: e.reglages.langue || 'fr-FR',
+                    moteur: e.reglages['voix.moteur'] || 'elevenlabs', robot: +(e.reglages['voix.robot'] ?? 0.25),
+                    elActif: !!(e.voix_el && e.voix_el.cle && e.voix_el.voix) });
       pastille(c.en_cours + c.attente);
     } catch (x) { if (x.message === 'connexion') return; $('#etat span').textContent = 'hors ligne'; $('#etat').classList.add('ko'); humeur('hors-ligne'); }
   }
@@ -424,7 +426,12 @@
       <div class="reg col"><div class="seg" role="group" aria-label="Effort"><button aria-pressed="false" data-effort>Normal</button><button aria-pressed="false" data-effort>Élevé</button><button aria-pressed="true">Extra · toujours</button></div><small style="display:block;margin-top:6px;color:var(--color-text-muted)">Verrouillé : Troop réfléchit toujours au maximum (${esc(e.effort)}).</small></div>
       <h2 class="sec">Voix</h2>
       <div class="reg"><div class="t"><b>Robot de dessin animé</b><small>Voix d'homme, accent ${esc((e.parametres || {}).accent || 'street')}, bips de robot</small></div><button class="btn" id="r-ecouter">▶ Écouter</button></div>
-      <div class="reg col"><b>Voix du téléphone</b><div class="champ"><select id="r-voix" aria-label="Voix"><option value="">Automatique (voix d'homme française)</option>${voix.map(v => `<option ${v.name === r['voix.nom'] ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></div></div>
+      <div class="reg col"><b>Moteur de voix</b><div class="seg"><button aria-pressed="${(r['voix.moteur'] || 'elevenlabs') === 'elevenlabs'}" data-moteur="elevenlabs">ElevenLabs</button><button aria-pressed="${r['voix.moteur'] === 'navigateur'}" data-moteur="navigateur">Navigateur</button></div>
+        <small style="display:block;margin-top:6px">${e.voix_el.cle ? 'Clé ElevenLabs : ' + esc(e.voix_el.source) + (e.voix_el.voix ? '' : ' — choisis une voix') : 'Aucune clé ElevenLabs : colle-la ci-dessous (elevenlabs.io → Profile → API keys), ou range-la dans erp_cles sous elevenlabs_api_key.'}</small>
+        ${e.voix_el.cle ? '' : '<div class="champ"><input type="password" id="r-el-cle" placeholder="clé ElevenLabs" autocomplete="off"><button class="btn" id="r-el-ok">Enregistrer</button></div>'}
+        ${e.voix_el.cle ? `<div class="champ"><select id="r-el-voix" aria-label="Voix ElevenLabs"><option value="">Chargement des voix…</option></select></div>` : ''}</div>
+      <div class="reg col"><b>Effet robot <span style="float:right">${Math.round(+(r['voix.robot'] ?? 0.25) * 100)} %</span></b><input class="curseur" type="range" min="0" max="1" step="0.05" value="${esc(r['voix.robot'] ?? 0.25)}" data-reg="voix.robot" aria-label="Effet robot"></div>
+      <div class="reg col"><b>Voix du téléphone (repli)</b><div class="champ"><select id="r-voix" aria-label="Voix"><option value="">Automatique (voix d'homme française)</option>${voix.map(v => `<option ${v.name === r['voix.nom'] ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></div></div>
       <div class="reg col"><b>Tonalité robot <span style="float:right">${Math.round(+r['voix.hauteur'] * 100)} %</span></b><input class="curseur" type="range" min="0.5" max="1.6" step="0.05" value="${esc(r['voix.hauteur'])}" data-reg="voix.hauteur" aria-label="Tonalité"></div>
       <div class="reg col"><b>Vitesse <span style="float:right">${Math.round(+r['voix.vitesse'] * 100)} %</span></b><input class="curseur" type="range" min="0.6" max="1.5" step="0.05" value="${esc(r['voix.vitesse'])}" data-reg="voix.vitesse" aria-label="Vitesse"></div>
       <div class="reg col"><b>Bips <span style="float:right">${Math.round(+r['voix.bips'] * 100)} %</span></b><input class="curseur" type="range" min="0" max="1" step="0.1" value="${esc(r['voix.bips'])}" data-reg="voix.bips" aria-label="Bips"></div>
@@ -447,6 +454,13 @@
     $$('[data-effort]').forEach(b => b.onclick = () => { humeur('non'); toast('L\'effort reste sur Extra : c\'est la règle.'); });
     $('#r-ecouter').onclick = () => { Voix.debloquer(); Voix.stop(); S.parle = true; humeur('salut'); Voix.dire('Salut chef ! Moteurs chauds, antennes branchées. On construit quoi aujourd\'hui ?', 'parle').then(() => { S.parle = false; }); };
     $('#r-voix').onchange = (ev) => ecr('voix.nom', ev.target.value, 'Voix changée');
+    $$('[data-moteur]').forEach(b => b.onclick = async () => { await ecr('voix.moteur', b.dataset.moteur, 'Moteur de voix : ' + b.textContent); reglages(); });
+    const elOk = $('#r-el-ok'); if (elOk) elOk.onclick = async () => { await ecr('voix.elevenlabs_cle', $('#r-el-cle').value.trim(), 'Clé ElevenLabs enregistrée'); reglages(); };
+    const elVoix = $('#r-el-voix');
+    if (elVoix) api('voix.php?op=voix').then(j => {
+      elVoix.innerHTML = '<option value="">Choisis la voix de Troop</option>' + j.voix.map(v => `<option value="${esc(v.id)}" ${v.id === e.voix_el.voix ? 'selected' : ''}>${esc(v.nom)}${v.details ? ' — ' + esc(v.details) : ''}</option>`).join('');
+      elVoix.onchange = async () => { await ecr('voix.elevenlabs_voix', elVoix.value, 'Voix de Troop choisie'); };
+    }).catch(x => { elVoix.innerHTML = `<option>${esc(x.message)}</option>`; });
     $$('[data-reg]').forEach(i => i.onchange = () => ecr(i.dataset.reg, i.value));
     $('#r-mains').onclick = async () => { await ecr('mains_libres', r.mains_libres === '1' ? '0' : '1'); reglages(); };
     $('#r-cle-ok').onclick = async () => { await ecr('anthropic.cle', $('#r-cle').value.trim(), 'Clé enregistrée'); reglages(); };

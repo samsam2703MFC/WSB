@@ -24,6 +24,7 @@ tr_api(function () {
             'attente' => (int) tr_val("SELECT COUNT(*) FROM troop_actions WHERE statut = 'attente'"),
         ],
         'jetons_github' => count(tr_jetons_github()),
+        'voix_el' => (function () { [$c, $s] = tr_cle_elevenlabs(); return ['cle' => $c !== '', 'source' => $s, 'voix' => (string) tr_reglage('voix.elevenlabs_voix', '')]; })(),
         'derniere' => tr_question((int) tr_val('SELECT id FROM troop_questions ORDER BY id DESC LIMIT 1')),
     ]);
 });
