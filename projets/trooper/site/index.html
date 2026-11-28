@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#EAE4DC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Troop">
+<title>Troop</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="stylesheet" href="motions.css">
+<link rel="stylesheet" href="app.css">
+<script src="trooper-robot.js" defer></script>
+<script src="voix.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1 class="logo">Troop</h1>
+    <span class="etat" id="etat" role="status"><i></i><span>…</span></span>
+    <div class="mini" id="mini" hidden></div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Onglets">
+    <button role="tab" aria-selected="true" data-vue="troop" id="tab-troop">Trooper</button>
+    <button role="tab" aria-selected="false" data-vue="questions" id="tab-questions">Questions <span class="pastille" id="pastille" hidden>0</span></button>
+    <button role="tab" aria-selected="false" data-vue="memoire" id="tab-memoire">Mémoire</button>
+  </nav>
+
+  <main class="vue on" id="vue-troop" role="tabpanel" aria-labelledby="tab-troop">
+    <p class="dit-pdg" id="dit-pdg" hidden></p>
+    <div class="robot" id="robot" aria-live="off"><div></div></div>
+    <div class="onde" id="onde" aria-hidden="true"><i style="animation-delay:-.1s"></i><i style="animation-delay:-.5s"></i><i style="animation-delay:-.3s"></i><i style="animation-delay:-.7s"></i><i></i><i style="animation-delay:-.4s"></i><i style="animation-delay:-.2s"></i><i style="animation-delay:-.6s"></i><i style="animation-delay:-.8s"></i></div>
+    <div class="statut" id="statut" aria-live="polite"></div>
+    <div class="bulle" id="bulle" aria-live="polite"></div>
+    <div class="puces" id="puces"></div>
+    <div id="sous-bulle" style="width:100%"></div>
+  </main>
+
+  <main class="vue" id="vue-questions" role="tabpanel" aria-labelledby="tab-questions">
+    <div id="questions"></div>
+  </main>
+
+  <main class="vue" id="vue-memoire" role="tabpanel" aria-labelledby="tab-memoire">
+    <input class="recherche" id="mem-q" type="search" placeholder="Chercher une idée, une classe, une API…" aria-label="Chercher dans la mémoire">
+    <div id="memoire"></div>
+  </main>
+</div>
+
+<div class="bas">
+  <div class="bas-in">
+    <form class="saisie" id="saisie"><input id="saisie-txt" autocomplete="off" placeholder="Écris à Troop…" aria-label="Message à Troop"><button class="btn fonce" type="submit">Envoyer</button></form>
+    <button class="rond clavier" id="clavier" aria-label="Écrire au lieu de parler"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M6.5 14h11"/></svg></button>
+    <button class="micro" id="micro" aria-label="Maintiens pour parler à Troop"><svg viewBox="0 0 24 24" id="micro-ico"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+    <div class="micro-txt" id="micro-txt">Maintiens pour parler à Troop</div>
+    <button class="rond roue" id="roue" aria-label="Réglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  </div>
+</div>
+
+<div class="voile" id="voile"></div>
+<section class="feuille" id="feuille-reglages" role="dialog" aria-modal="true" aria-labelledby="reg-titre"><div class="poignee"></div><div id="reglages"></div></section>
+<section class="feuille" id="feuille-page" role="dialog" aria-modal="true"><div class="poignee"></div><div id="page"></div></section>
+<div class="toast" id="toast" role="alert"></div>
+</body>
+</html>
