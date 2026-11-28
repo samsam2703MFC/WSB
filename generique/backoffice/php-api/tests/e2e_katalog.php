@@ -58,16 +58,21 @@ echo "\n-- katalog MyCobotBuddy --\n";
 ok('le fichier passe le contrôle', wsm_katalog_check($k, $base) === [], wsm_katalog_check($k, $base));
 $pdo->exec("UPDATE wsm_products SET shop_visible = 0");   // une boutique neuve ne vend pas de chocolat
 $b = wsm_katalog_import($pdo, $k, $base);
-ok('import réussi : 13 catégories, 22 produits, 22 photos + 3 icônes, 1 mode, 1 slajd',
-   $b['ok'] && $b['kategorie'] === 13 && $b['produkty'] === 22 && $b['zdjecia'] === 25 && $b['dostawa'] === 1 && $b['slajdy'] === 1, $b);
+// Les attentes se lisent dans le fichier : il grandit (28.11.2026 : 41 accessoires COB-P01…P41),
+// le test ne doit pas se périmer à chaque produit ajouté.
+$nProd = count($k['produkty']);
+$nSous = array_sum(array_map(fn($c) => count($c['pod'] ?? []), $k['kategorie']));
+$nKat  = count($k['kategorie']) + $nSous;
+ok("import réussi : $nKat catégories, $nProd produits, $nProd photos + 3 icônes, " . count($k['dostawa']) . " modes, 1 slajd",
+   $b['ok'] && $b['kategorie'] === $nKat && $b['produkty'] === $nProd && $b['zdjecia'] === $nProd + 3 && $b['dostawa'] === count($k['dostawa']) && $b['slajdy'] === 1, $b);
 $nb = fn(string $sql) => (int) $pdo->query($sql)->fetchColumn();
 ok('les trois rodzaje sont là : towar, usługa, subskrypcja',
    $nb("SELECT COUNT(DISTINCT rodzaj) FROM wsm_products WHERE id LIKE 'mcb-%'") === 3);
 ok('les services n\'ont pas de poids (aucun transporteur ne les pèse)',
    $nb("SELECT COUNT(*) FROM wsm_products WHERE id LIKE 'mcb-%' AND rodzaj <> 'towar' AND weight_g <> 0") === 0);
 ok('chaque produit a sa photo, ré-encodée en WebP dans media/',
-   $nb("SELECT COUNT(*) FROM wsm_products WHERE id LIKE 'mcb-%' AND image_url LIKE 'media/%.webp'") === 22
-   && count(glob("$tmp/media/*.webp")) === 26);   // 22 photos + 3 icônes + 1 haut de page
+   $nb("SELECT COUNT(*) FROM wsm_products WHERE (id LIKE 'mcb-%' OR id LIKE 'cob-%') AND image_url LIKE 'media/%.webp'") === $nProd
+   && count(glob("$tmp/media/*.webp")) === $nProd + 4);   // photos + 3 icônes + 1 haut de page
 ok('les paliers au poids sont éteints : plus de prix au kilo',
    $nb("SELECT COUNT(*) FROM wsm_discount_tiers WHERE active = 1") === 0
    && !array_filter(wsm_shop_products($pdo, 'pl'), fn($p) => $p['price_per_kg'] !== null));
@@ -77,12 +82,14 @@ ok('le nom de la boutique et ses promesses suivent', wsm_shop_strings($pdo, 'pl'
 // Une photo déposée depuis la console, puis un second import
 $pdo->exec("UPDATE wsm_products SET image_url = 'media/aaaaaaaaaaaaaaaaaaaaaaaa.webp', prix = 1 WHERE id = 'mcb-acc-plyta'");
 $b2 = wsm_katalog_import($pdo, $k, $base);
-ok('second import : rien de dupliqué', $b2['ok'] && $nb("SELECT COUNT(*) FROM wsm_products WHERE id LIKE 'mcb-%'") === 22
-   && $nb("SELECT COUNT(*) FROM wsm_categories WHERE parent_id > 0") === 10 && $nb("SELECT COUNT(*) FROM wsm_slides WHERE active = 1") === 1, $b2);
+ok('second import : rien de dupliqué', $b2['ok'] && $nb("SELECT COUNT(*) FROM wsm_products WHERE id LIKE 'mcb-%' OR id LIKE 'cob-%'") === $nProd
+   && $nb("SELECT COUNT(*) FROM wsm_categories WHERE parent_id > 0") === $nSous && $nb("SELECT COUNT(*) FROM wsm_slides WHERE active = 1") === 1, $b2);
 ok('… aucune nouvelle photo — celles en place restent, celle de la console aussi',
    $b2['zdjecia'] === 0 && $nb("SELECT COUNT(*) FROM wsm_products WHERE image_url = 'media/aaaaaaaaaaaaaaaaaaaaaaaa.webp'") === 1);
 ok('… le prix, lui, suit le fichier', (float) $pdo->query("SELECT prix FROM wsm_products WHERE id = 'mcb-acc-plyta'")->fetchColumn() === 590.0);
-ok('… et l\'ancienne image du haut de page ne reste pas orpheline dans media/', count(glob("$tmp/media/*.webp")) === 26, count(glob("$tmp/media/*.webp")));
+ok('… et l\'ancienne image du haut de page ne reste pas orpheline dans media/', count(glob("$tmp/media/*.webp")) === $nProd + 4, count(glob("$tmp/media/*.webp")));
+ok('… les doublons retirés du fichier (« aktywny »: false) sont hors vente, pas effacés',
+   $nb("SELECT COUNT(*) FROM wsm_products WHERE id = 'mcb-acc-kabel' AND active = 0 AND shop_visible = 0") === 1);
 
 // ---- 2. Un fichier fautif ----------------------------------------------------------------
 echo "\n-- zły plik --\n";
@@ -100,13 +107,17 @@ ok('… et RIEN n\'a été écrit', $nb("SELECT COUNT(*) FROM wsm_products") ===
 echo "\n-- sklep: dwa poziomy kategorii --\n";
 $cats = wsm_shop_categories($pdo);
 $parId = []; foreach ($cats as $c) $parId[$c['name']] = $c;
-ok('trois rayons de premier niveau', count(array_filter($cats, fn($c) => $c['parent_id'] === 0)) === 3, array_column(array_filter($cats, fn($c) => $c['parent_id'] === 0), 'name'));
-ok('« Akcesoria » compte les produits de ses quatre sous-rayons (9)', ($parId['Akcesoria']['ile'] ?? 0) === 9, $parId['Akcesoria'] ?? null);
-ok('« Chwytaki i efektory » est rangé sous « Akcesoria »', ($parId['Chwytaki i efektory']['parent_id'] ?? -1) === $parId['Akcesoria']['id']);
-ok('ouvrir « Akcesoria » montre les 9 produits de ses sous-rayons', count(wsm_shop_products($pdo, 'pl', $parId['Akcesoria']['id'])) === 9);
-ok('ouvrir un sous-rayon ne montre que lui', count(wsm_shop_products($pdo, 'pl', $parId['Chwytaki i efektory']['id'])) === 3);
+$akcSous = array_column(array_values(array_filter($k['kategorie'], fn($c) => $c['nazwa'] === 'Akcesoria'))[0]['pod'], 'nazwa');
+$nAkc = count(array_filter($k['produkty'], fn($p) => in_array($p['kategoria'], $akcSous, true) && ($p['aktywny'] ?? true)));
+$sous = 'Chwytaki i zmieniacze narzędzi';
+$nSousProd = count(array_filter($k['produkty'], fn($p) => $p['kategoria'] === $sous && ($p['aktywny'] ?? true)));
+ok(count($k['kategorie']) . ' rayons de premier niveau', count(array_filter($cats, fn($c) => $c['parent_id'] === 0)) === count($k['kategorie']), array_column(array_filter($cats, fn($c) => $c['parent_id'] === 0), 'name'));
+ok("« Akcesoria » compte les produits de ses sous-rayons ($nAkc)", ($parId['Akcesoria']['ile'] ?? 0) === $nAkc, $parId['Akcesoria'] ?? null);
+ok("« $sous » est rangé sous « Akcesoria »", ($parId[$sous]['parent_id'] ?? -1) === $parId['Akcesoria']['id']);
+ok("ouvrir « Akcesoria » montre les $nAkc produits de ses sous-rayons", count(wsm_shop_products($pdo, 'pl', $parId['Akcesoria']['id'])) === $nAkc);
+ok("ouvrir un sous-rayon ne montre que lui ($nSousProd)", count(wsm_shop_products($pdo, 'pl', $parId[$sous]['id'])) === $nSousProd);
 ok('un seul niveau d\'imbrication : on ne range pas un rayon sous un sous-rayon',
-   !wsm_kat_rodzic($pdo, $parId['Szkolenia']['id'], $parId['Chwytaki i efektory']['id'])
+   !wsm_kat_rodzic($pdo, $parId['Szkolenia']['id'], $parId[$sous]['id'])
    && !wsm_kat_rodzic($pdo, $parId['Akcesoria']['id'], $parId['Szkolenia']['id']));
 
 // ---- 4. La caisse ----------------------------------------------------------------------------
@@ -114,7 +125,7 @@ echo "\n-- kasa: bez wysyłki tylko bez towaru --\n";
 [$q, ] = wsm_shop_quote($pdo, [['id' => 'mcb-szk-start', 'qty' => 2], ['id' => 'mcb-saas-monitoring-r', 'qty' => 1]], 'inpost_locker', 'pl');
 ok('formation + licence : SEUL « bez wysyłki » est proposé', array_column($q['methods'], 'id') === ['bez_wysylki'], array_column($q['methods'], 'id'));
 ok('… gratuit, et choisi d\'office', ($q['method']['id'] ?? '') === 'bez_wysylki' && (int) $q['shipping_gross'] === 0, [$q['method']['id'] ?? null, $q['shipping_gross'] ?? null]);
-[$q2, ] = wsm_shop_quote($pdo, [['id' => 'mcb-szk-start', 'qty' => 1], ['id' => 'mcb-acc-kabel', 'qty' => 1]], 'inpost_locker', 'pl');
+[$q2, ] = wsm_shop_quote($pdo, [['id' => 'mcb-szk-start', 'qty' => 1], ['id' => 'cob-p26', 'qty' => 1]], 'inpost_locker', 'pl');
 ok('formation + câble : « bez wysyłki » disparaît, les transporteurs reviennent',
    $q2['methods'] && !in_array('bez_wysylki', array_column($q2['methods'], 'id'), true), array_column($q2['methods'], 'id'));
 $buyer = ['email' => 'a@example.com', 'phone' => '600700800', 'first_name' => 'Ola', 'last_name' => 'Nowak', 'consent_terms' => '1'];

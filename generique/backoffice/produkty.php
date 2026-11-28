@@ -333,6 +333,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         // par une commande ou par une facture ne peut pas disparaître : le
         // document deviendrait illisible, et une facture doit se relire à
         // l'identique dans dix ans. Dans ce cas on propose la désactivation.
+        // ARCHIVER (client, 28.11.2026 : « pouvoir effacer — archiver un produit »).
+        // Le produit sort de la vente ET de la liste, sans rien perdre : commandes,
+        // factures et mouvements de stock le nomment toujours. Il se retrouve sous
+        // « Archiwum » et se restaure d'un geste (il revient éteint : on vérifie
+        // avant de le remettre en vente).
+        elseif (isset($_POST['archiwum'])) {
+            $arch = (string) $_POST['archiwum'] === '1';
+            if ($arch) $pdo->prepare("UPDATE wsm_products SET statut = 'Archiwum', active = 0, shop_visible = 0 WHERE id = ?")->execute([$id]);
+            else $pdo->prepare("UPDATE wsm_products SET statut = 'Opublikowany' WHERE id = ?")->execute([$id]);
+            wsm_audit($pdo, (string) ($me['nom'] ?? ''), $arch ? 'Archiwizacja produktu' : 'Przywrócenie z archiwum', 'wsm_products ' . $id, 'Sieć');
+            $flash = $arch ? 'Zarchiwizowano produkt ' . $id . '. Znajdziesz go w filtrze „Archiwum”.'
+                           : 'Przywrócono produkt ' . $id . ' z archiwum — jest wyłączony, włącz go, gdy będzie gotowy.';
+            $kind = 'ok';
+            $openId = '';
+        }
         elseif (isset($_POST['usun'])) {
             $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_order_items WHERE product_id = ?");
             $st->execute([$id]);
@@ -342,10 +357,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $moved = (int) $st->fetchColumn();
             if ($used > 0) {
                 $flash = 'Nie można usunąć: produkt występuje w ' . $used . ' pozycjach zamówień. '
-                       . 'Dokumenty muszą pozostać czytelne — wyłącz go zamiast usuwać.';
+                       . 'Dokumenty muszą pozostać czytelne — zarchiwizuj go zamiast usuwać.';
                 $kind = 'err';
             } elseif ($moved > 0) {
-                $flash = 'Nie można usunąć: produkt ma ' . $moved . ' ruchów magazynowych. Wyłącz go zamiast usuwać.';
+                $flash = 'Nie można usunąć: produkt ma ' . $moved . ' ruchów magazynowych. Zarchiwizuj go zamiast usuwać.';
                 $kind = 'err';
             } else {
                 $st = $pdo->prepare("SELECT image_url, galeria FROM wsm_products WHERE id = ?");
@@ -747,6 +762,23 @@ $writable = is_dir(wsm_media_dir()) ? is_writable(wsm_media_dir()) : is_writable
 $nVisible = count(array_filter($rows, fn($r) => (int) $r['shop_visible'] === 1));
 $nPhoto   = count(array_filter($rows, fn($r) => (int) $r['shop_visible'] === 1 && (string) $r['image_url'] !== ''));
 
+// LE FILTRE PAR CATÉGORIE (client, 28.11.2026 : « dans les produits, rajouter
+// les catégories »). Une catégorie et ses sous-catégories ; les compteurs du
+// haut restent ceux de tout le catalogue.
+$katFiltr = (int) ($_GET['kat'] ?? 0);
+$katIds = [];
+if ($katFiltr > 0) {
+    foreach ($katWszystkie as $k) if ((int) $k['id'] === $katFiltr || (int) $k['parent_id'] === $katFiltr) $katIds[] = (int) $k['id'];
+    if (!$katIds) $katFiltr = 0;
+}
+$archiwum = isset($_GET['archiwum']);
+$jestArch = fn($r) => (string) ($r['statut'] ?? '') === 'Archiwum';
+$nArch = count(array_filter($rows, $jestArch));
+$rowsWidok = array_values(array_filter($rows, fn($r) => $archiwum ? $jestArch($r) : !$jestArch($r)));
+if ($katFiltr > 0) $rowsWidok = array_values(array_filter($rowsWidok, fn($r) => in_array((int) $r['category_id'], $katIds, true)));
+// Le panneau de gestion s'ouvre de lui-même après un geste sur une catégorie.
+$katOtwarte = isset($_POST['kat_zapisz']) || isset($_POST['kat_akt']) || isset($_GET['kategorie']);
+
 console_head('Produkty i zdjęcia', $me, <<<'CSS'
   .tag.zysk { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
   .zysk-box { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px;
@@ -830,6 +862,30 @@ console_head('Produkty i zdjęcia', $me, <<<'CSS'
   .galeria-item span { display: flex; gap: 6px; align-items: center; min-height: 24px; }
   .props-row input { width: 100%; }
   .nutri-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 12px; }
+  /* Catégories au-dessus de la liste : filtres en capsules, ajout en une ligne. */
+  .kat-pasek { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 18px 0 12px; }
+  .kat-pasek > a { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 14px; border-radius: 999px;
+    background: var(--surface-card); box-shadow: var(--shadow-xs); color: var(--text-strong); text-decoration: none; font-size: 14px; font-weight: 500; }
+  .kat-pasek > a span { color: var(--text-muted); font-weight: 400; font-size: 13px; }
+  .kat-pasek > a.pod { font-size: 13px; }
+  .kat-pasek > a.pod::before { content: "↳"; color: var(--text-muted); }
+  .kat-pasek > a:hover { background: var(--bo-fill); }
+  .kat-pasek > a.on { background: var(--brand); color: var(--on-brand); }
+  .kat-pasek > a.on span { color: inherit; opacity: .8; }
+  .kat-dodaj summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px;
+    border-radius: 999px; color: var(--brand); font-size: 14px; font-weight: 600; }
+  .kat-dodaj summary::-webkit-details-marker { display: none; }
+  .kat-dodaj[open] { flex: 1 0 100%; }
+  .kat-dodaj form { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+  .kat-dodaj input[type=text] { flex: 1 1 220px; }
+  .kat-panel > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .kat-panel > summary::-webkit-details-marker { display: none; }
+  .kat-panel > summary h2 { margin: 0; font-size: 16px; }
+  .kat-panel:not([open]) { padding-top: 12px; padding-bottom: 12px; }
+  .kat-panel[open] > summary { margin-bottom: 12px; }
+  .kat-pusto { margin: 12px 4px; }
+  .kat-pasek > a.arch { color: var(--text-muted); }
+  .kat-pasek > a.arch.on { background: var(--text-muted); color: var(--surface-card); }
 CSS, '');
 console_flash($flash, $kind);
 console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
@@ -891,7 +947,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
     $p += ['id' => '', 'nom' => '', 'prix' => 0, 'slug' => '', 'unit_label' => '', 'origin' => '',
            'cocoa' => '', 'badge' => '', 'vat_rate' => 0.23, 'stock' => 0, 'cat' => '',
            'weight_g' => 0, 'length_mm' => 0, 'width_mm' => 0, 'height_mm' => 0,
-           'parcel_template' => '', 'brand_id' => null, 'category_id' => 0]; ?>
+           'parcel_template' => '', 'brand_id' => null, 'category_id' => $nowy ? (int) ($GLOBALS['katFiltr'] ?? 0) : 0]; ?>
   <details class="item<?= $nowy ? ' nowa' : '' ?>"<?= $open ? ' open' : '' ?> id="p-<?= h($id ?: 'nowy') ?>">
     <summary>
       <?php if ($img !== ''): ?>
@@ -1164,8 +1220,8 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
             <input type="text" name="kat_nowa" maxlength="80" placeholder="albo wpisz nową kategorię"
                    value="<?= h($vv('kat_nowa', '')) ?>">
             <small>Nowa nazwa tworzy kategorię i przypisuje do niej produkt.
-              Wszystkie kategorie <a class="view" href="#kategorie">niżej na tej stronie</a>.</small>
-            <?php else: ?><small>Kategorie zmieniasz <a class="view" href="#kategorie">niżej na tej stronie</a>.</small><?php endif; ?>
+              Wszystkie kategorie: <a class="view" href="produkty.php?kategorie=1#kategorie">Zarządzaj kategoriami</a>.</small>
+            <?php else: ?><small>Kategorie zmieniasz w <a class="view" href="produkty.php?kategorie=1#kategorie">Zarządzaj kategoriami</a>.</small><?php endif; ?>
           </label>
 
           <label class="f">Stawka VAT
@@ -1262,10 +1318,17 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
         <p style="font-size:12.5px;color:var(--text-muted);line-height:1.6;margin:0 0 10px">
           <b>Wyłączenie</b> zdejmuje produkt ze sklepu i z magazynu, ale zostawia historię:
           dawne zamówienia i faktury nadal go nazywają. To niemal zawsze właściwy ruch.
+          <b>Archiwizacja</b> chowa go także z tej listy (filtr „Archiwum”) — bez utraty historii.
           <b>Usunięcie</b> jest możliwe tylko wtedy, gdy nic się do produktu nie odwołuje —
           inaczej dokumenty przestałyby być czytelne.
         </p>
         <div class="actions">
+          <form method="post">
+            <input type="hidden" name="_t" value="<?= h($csrf) ?>">
+            <input type="hidden" name="id" value="<?= h($id) ?>">
+            <?php $wArch = (string) ($p['statut'] ?? '') === 'Archiwum'; ?>
+            <button type="submit" name="archiwum" value="<?= $wArch ? '0' : '1' ?>"><?= $wArch ? 'Przywróć z archiwum' : 'Archiwizuj' ?></button>
+          </form>
           <form method="post">
             <input type="hidden" name="_t" value="<?= h($csrf) ?>">
             <input type="hidden" name="id" value="<?= h($id) ?>">
@@ -1293,24 +1356,33 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
   <?php endif; ?>
   <?php }; ?>
 
-  <?php // La fiche de création, en tête : on la trouve là où on la cherche. ?>
-  <?php if ($isAdmin) $fiszka([], true); ?>
-
-  <?php foreach ($rows as $p) $fiszka($p); ?>
-
-
-<?php
-// ---------------------------------------------------------------------------
-//  Marques
-//
-//  Une marque vit ici plutôt que sur chaque fiche produit : le logo, le nom et
-//  l'adresse du site se corrigent UNE fois et se voient partout. La fiche
-//  produit ne fait que la désigner.
-// ---------------------------------------------------------------------------
-$editB = isset($_GET['marka']) ? wsm_brand($pdo, (int) $_GET['marka']) : null;
-?>
-<div class="panel" id="kategorie">
-  <h2>Kategorie</h2>
+  <?php // ─── LES CATÉGORIES, AU-DESSUS DE LA LISTE ──────────────────────────
+        // Une rangée de filtres (une catégorie et ses produits), l'ajout d'une
+        // catégorie en une ligne, et la gestion complète repliée juste dessous.
+        // Elles vivaient tout en bas, sous le dernier produit : personne ne les voyait. ?>
+  <nav class="kat-pasek" aria-label="Kategorie">
+    <a href="produkty.php" class="<?= $katFiltr === 0 && !$archiwum ? 'on' : '' ?>"<?= $katFiltr === 0 && !$archiwum ? ' aria-current="true"' : '' ?>>Wszystkie <span><?= count($rows) - $nArch ?></span></a>
+    <?php foreach ($katWszystkie as $k): if (!(int) $k['active'] && (int) $k['id'] !== $katFiltr) continue;
+      $ile = (int) $k['ile']; foreach ($katWszystkie as $d) if ((int) $d['parent_id'] === (int) $k['id']) $ile += (int) $d['ile']; ?>
+    <a href="produkty.php?kat=<?= (int) $k['id'] ?><?= $archiwum ? '&amp;archiwum=1' : '' ?>" class="<?= $katFiltr === (int) $k['id'] ? 'on' : '' ?><?= (int) $k['parent_id'] > 0 ? ' pod' : '' ?>"<?= $katFiltr === (int) $k['id'] ? ' aria-current="true"' : '' ?>><?= h((string) $k['name']) ?> <span><?= $ile ?></span></a>
+    <?php endforeach; ?>
+    <?php if ($nArch > 0 || $archiwum): ?>
+    <a href="produkty.php?archiwum=1" class="arch<?= $archiwum ? ' on' : '' ?>"<?= $archiwum ? ' aria-current="true"' : '' ?>>Archiwum <span><?= $nArch ?></span></a>
+    <?php endif; ?>
+    <?php if ($isAdmin): ?>
+    <details class="kat-dodaj">
+      <summary>+ Kategoria</summary>
+      <form method="post" class="kat-in">
+        <input type="hidden" name="_t" value="<?= h($csrf) ?>">
+        <input type="text" name="kat_nazwa" placeholder="Nazwa nowej kategorii" maxlength="80" required aria-label="Nazwa nowej kategorii">
+        <?= $rodzicSelect(0) ?>
+        <button class="primary" type="submit" name="kat_zapisz" value="0">Dodaj</button>
+      </form>
+    </details>
+    <?php endif; ?>
+  </nav>
+<details class="panel kat-panel" id="kategorie"<?= $katOtwarte ? ' open' : '' ?>>
+  <summary><h2>Zarządzaj kategoriami</h2><span class="muted small"><?= count($katWszystkie) ?> kategorii</span></summary>
   <p class="lead">
     Każdy produkt musi mieć kategorię — to pole obowiązkowe w bazie. Kategorii się NIE USUWA:
     produkty, które ją noszą, zostałyby z martwym odwołaniem. Wyłączona kategoria znika z list
@@ -1354,8 +1426,26 @@ $editB = isset($_GET['marka']) ? wsm_brand($pdo, (int) $_GET['marka']) : null;
     <button class="primary" type="submit" name="kat_zapisz" value="0">Dodaj kategorię</button>
   </form>
   <?php endif; ?>
-</div>
+</details>
 
+  <?php // La fiche de création, en tête : on la trouve là où on la cherche. ?>
+  <?php if ($isAdmin && !$archiwum) $fiszka([], true); ?>
+  <?php if ($archiwum): ?><p class="muted kat-pusto">Produkty w archiwum: poza sklepem i poza listą, z pełną historią zamówień i faktur. Otwórz produkt, aby go przywrócić.</p><?php endif; ?>
+
+  <?php if ($katFiltr > 0 && !$rowsWidok): ?><p class="muted kat-pusto">Ta kategoria nie ma jeszcze produktów. Dodaj pierwszy powyżej — kategoria jest już wybrana.</p><?php endif; ?>
+  <?php foreach ($rowsWidok as $p) $fiszka($p); ?>
+
+
+<?php
+// ---------------------------------------------------------------------------
+//  Marques
+//
+//  Une marque vit ici plutôt que sur chaque fiche produit : le logo, le nom et
+//  l'adresse du site se corrigent UNE fois et se voient partout. La fiche
+//  produit ne fait que la désigner.
+// ---------------------------------------------------------------------------
+$editB = isset($_GET['marka']) ? wsm_brand($pdo, (int) $_GET['marka']) : null;
+?>
 <div class="panel" id="marki">
   <h2>Marki</h2>
   <p class="muted small">
