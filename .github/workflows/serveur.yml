@@ -242,6 +242,15 @@ jobs:
               c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "http://$IP/$b/backoffice/login.php" || true)
               echo "par l'IP : http://<IP>/$b/shop/ → HTTP $s · /$b/backoffice/ → HTTP $c"
             done
+            # L'adresse montrée aux gens (plus de sslip.io) : https://<IP>/<boutique>/<page>,
+            # certificat de l'IP vérifié (curl refuse un certificat invalide : 000).
+            for b in mrszoko coboty poszla-w-las sandbox; do
+              s=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://$IP/$b/shop/" || true)
+              c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://$IP/$b/backoffice/login.php" || true)
+              echo "https par l'IP : https://<IP>/$b/shop/ → HTTP $s · /$b/backoffice/login.php → HTTP $c"
+            done
+            a=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://$IP/admin/" || true)
+            echo "https par l'IP : https://<IP>/admin/ → HTTP $a"
           fi
 
       # ── Accès par clé : wsm-deploy ne peut lancer QUE wsm (version, deployer,
