@@ -24,7 +24,8 @@ declare(strict_types=1);
  * corrige quand un tarif est revu avant l'ouverture. Le stock (« stan »),
  * non : il n'est posé qu'à la création du produit, les ventes et le magasin
  * le tiennent ensuite. Les photos en plus (« galeria ») suivent la règle de
- * la photo : posées tant que le produit n'en a pas.
+ * la photo : posées tant que le produit n'en a pas. Pour REMPLACER les photos
+ * d'un produit déjà en ligne : « zdjecia_wersja » + 1 dans le fichier.
  *
  * TOUT OU RIEN. Une transaction : un fichier à moitié importé laisserait des
  * produits rangés dans des catégories qui n'existent pas encore.
@@ -107,6 +108,7 @@ function wsm_katalog_check(array $k, string $base = ''): array {
         if (!is_array($gal) || !array_is_list($gal)) $e[] = "produkt $id: galeria = lista zdjęć";
         elseif (count($gal) > WSM_GALERIA_MAX) $e[] = "produkt $id: galeria — maks. " . WSM_GALERIA_MAX . ' zdjęć';
         else foreach ($gal as $j => $rel) $img((string) $rel, "produkt $id, galeria #" . ($j + 1));
+        if (isset($p['zdjecia_wersja']) && (!is_int($p['zdjecia_wersja']) || $p['zdjecia_wersja'] < 1)) $e[] = "produkt $id: zdjecia_wersja = liczba ≥ 1";
     }
     return $e;
 }
@@ -202,6 +204,7 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
         }
 
         // ---- Produits -----------------------------------------------------------
+        $aEffacer = [];   // photos remplacées : effacées APRÈS le commit (un rollback les garde valides)
         $teinte = ['towar' => ['--brand-500', '--brand-800'], 'usluga' => ['--accent-600', '--brand-900'],
                    'subskrypcja' => ['--brand-700', '--accent-500']];
         foreach ((array) ($k['produkty'] ?? []) as $i => $p) {
@@ -237,34 +240,39 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
                 $pdo->prepare("INSERT INTO wsm_products (" . implode(', ', $cols) . ") VALUES ("
                               . implode(',', array_fill(0, count($cols), '?')) . ")")->execute($vals);
             }
-            // La photo : posée seulement si le produit n'en a pas — une photo
-            // déposée depuis la console ne se fait pas écraser par un import.
-            if (($p['zdjecie'] ?? '') !== '') {
-                $act = $pdo->prepare("SELECT image_url FROM wsm_products WHERE id = ?");
-                $act->execute([$id]);
-                if ((string) $act->fetchColumn() === '') {
-                    $url = wsm_katalog_image($base . '/' . $p['zdjecie']);
-                    if ($url !== '') {
-                        $pdo->prepare("UPDATE wsm_products SET image_url = ? WHERE id = ?")->execute([$url, $id]);
-                        $bilan['zdjecia']++;
-                    }
+            // La photo et la galerie : posées seulement si le produit n'en a pas —
+            // celles déposées depuis la console ne se font pas écraser par un import.
+            // SAUF « zdjecia_wersja » plus haut que celle déjà appliquée : c'est la
+            // demande explicite de remplacer les photos par celles du fichier (Ola
+            // flora, 28/11/2026 : « zamień zdjęcie główne » sur un produit déjà en
+            // ligne — rejouer le fichier n'y changeait rien). Les anciennes photos
+            // quittent media/ une fois l'import validé.
+            $act = $pdo->prepare("SELECT image_url, galeria, zdjecia_wersja FROM wsm_products WHERE id = ?");
+            $act->execute([$id]);
+            $etat = $act->fetch() ?: [];
+            $wersja = max(1, (int) ($p['zdjecia_wersja'] ?? 1));
+            $odswiez = $wersja > max(1, (int) ($etat['zdjecia_wersja'] ?? 1));
+            $imgAvant = (string) ($etat['image_url'] ?? '');
+            if (($p['zdjecie'] ?? '') !== '' && ($odswiez || $imgAvant === '')) {
+                $url = wsm_katalog_image($base . '/' . $p['zdjecie']);
+                if ($url !== '') {
+                    $pdo->prepare("UPDATE wsm_products SET image_url = ? WHERE id = ?")->execute([$url, $id]);
+                    $bilan['zdjecia']++;
+                    if ($imgAvant !== '') $aEffacer[] = $imgAvant;
                 }
             }
-            // La galerie : même règle — posée seulement si le produit n'en a
-            // pas encore ; celle composée dans la console reste ce qu'elle est.
-            if (!empty($p['galeria'])) {
-                $act = $pdo->prepare("SELECT galeria FROM wsm_products WHERE id = ?");
-                $act->execute([$id]);
-                if (!wsm_galeria_decode((string) $act->fetchColumn())) {
-                    $urls = [];
-                    foreach ((array) $p['galeria'] as $rel) {
-                        if ((string) $rel === '') continue;
-                        $url = wsm_katalog_image($base . '/' . $rel);
-                        if ($url !== '') { $urls[] = $url; $bilan['zdjecia']++; }
-                    }
-                    if ($urls) $pdo->prepare("UPDATE wsm_products SET galeria = ? WHERE id = ?")->execute([wsm_galeria_encode($urls), $id]);
+            $galAvant = wsm_galeria_decode((string) ($etat['galeria'] ?? ''));
+            if ($odswiez || (!empty($p['galeria']) && !$galAvant)) {
+                $urls = [];
+                foreach ((array) ($p['galeria'] ?? []) as $rel) {
+                    if ((string) $rel === '') continue;
+                    $url = wsm_katalog_image($base . '/' . $rel);
+                    if ($url !== '') { $urls[] = $url; $bilan['zdjecia']++; }
                 }
+                $pdo->prepare("UPDATE wsm_products SET galeria = ? WHERE id = ?")->execute([wsm_galeria_encode($urls), $id]);
+                foreach ($galAvant as $g) $aEffacer[] = $g;
             }
+            if ($odswiez) $pdo->prepare("UPDATE wsm_products SET zdjecia_wersja = ? WHERE id = ?")->execute([$wersja, $id]);
             foreach ((array) ($p['teksty'] ?? []) as $lang => $t) {
                 foreach (['name', 'subtitle', 'desc'] as $champ) {
                     if (isset($t[$champ]) && trim((string) $t[$champ]) !== '') {
@@ -334,6 +342,7 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
 
         $pdo->commit();
         $bilan['ok'] = true;
+        foreach (array_unique($aEffacer) as $vieux) if (wsm_media_own_url((string) $vieux)) wsm_media_delete((string) $vieux);
         wsm_sprzedaz_na_wage(true);
     } catch (Throwable $t) {
         $pdo->rollBack();

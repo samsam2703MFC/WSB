@@ -89,6 +89,44 @@ wsm_katalog_import($pdo, $k, $base);
 ok('une galerie de la console reste ce qu\'elle est', wsm_galeria_decode((string) $row()['galeria']) === [$gal[1]]);
 $pdo->prepare("UPDATE wsm_products SET galeria = ? WHERE id = ?")->execute([$r['galeria'], $ID]);
 
+// ---- 3b. « zdjecia_wersja » : remplacer les photos d'un produit déjà en ligne ----------
+echo "\n-- zdjecia_wersja --\n";
+// État en ligne avant la retouche : of-wi-05 importé avec l'ancienne photo principale.
+$avant = $k;
+foreach ($avant['produkty'] as &$p) if ($p['id'] === 'of-wi-05') {
+    unset($p['zdjecia_wersja']);
+    $p['zdjecie'] = 'zdjecia/wianek-czerwony.webp';
+    $p['galeria'] = ['zdjecia/wianek-czerwony-2.webp', 'zdjecia/wianek-czerwony-3.webp', 'zdjecia/wianek-czerwony-4.webp'];
+}
+unset($p);
+$r5 = function () use ($pdo): array {
+    $st = $pdo->prepare("SELECT image_url, galeria, zdjecia_wersja FROM wsm_products WHERE id = 'of-wi-05'");
+    $st->execute();
+    return $st->fetch() ?: [];
+};
+$pdo->exec("UPDATE wsm_products SET image_url = '', galeria = '', zdjecia_wersja = 1 WHERE id = 'of-wi-05'");
+wsm_katalog_import($pdo, $avant, $base);
+$v1 = $r5();
+$g1 = wsm_galeria_decode((string) $v1['galeria']);
+ok('version 1 : photo + 3 en galerie', $v1['image_url'] !== '' && count($g1) === 3 && (int) $v1['zdjecia_wersja'] === 1, $v1);
+$b3 = wsm_katalog_import($pdo, $k, $base);   // le fichier dit « zdjecia_wersja »: 2
+$v2 = $r5();
+$g2 = wsm_galeria_decode((string) $v2['galeria']);
+ok('version 2 : import réussi', $b3['ok'], $b3['erreurs']);
+ok('la photo principale est remplacée', $v2['image_url'] !== $v1['image_url'] && is_file("$tmp/" . $v2['image_url']), $v2);
+ok('la galerie est remplacée (3 photos neuves)', count($g2) === 3 && !array_intersect($g1, $g2), $g2);
+ok('les anciennes photos ont quitté media/',
+   !is_file("$tmp/" . $v1['image_url']) && !array_filter($g1, fn($u) => is_file("$tmp/$u")));
+ok('la version appliquée est notée', (int) $v2['zdjecia_wersja'] === 2);
+$n = count(glob("$tmp/media/*"));
+wsm_katalog_import($pdo, $k, $base);
+ok('rejouer la même version ne touche plus à rien', $r5() == $v2 && count(glob("$tmp/media/*")) === $n);
+ok('le stock et les autres produits ne bougent pas', (int) $pdo->query("SELECT stock FROM wsm_products WHERE id = 'of-wi-01'")->fetchColumn() === 9);
+$mauv = $k;
+foreach ($mauv['produkty'] as &$p) if ($p['id'] === 'of-wi-05') $p['zdjecia_wersja'] = 'dwa';
+unset($p);
+ok('une version qui n\'est pas un nombre est refusée', (bool) array_filter(wsm_katalog_check($mauv, $base), fn($e) => str_contains($e, 'zdjecia_wersja')));
+
 // ---- 4. Médiathèque -------------------------------------------------------------------
 echo "\n-- media --\n";
 $u = wsm_media_usages($pdo);

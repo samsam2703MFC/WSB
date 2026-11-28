@@ -462,12 +462,13 @@
    "stan": 7,
    "jednostka": "szt.",
    "sku": "OF-WI-05",
-   "zdjecie": "zdjecia/wianek-czerwony.webp",
+   "zdjecie": "zdjecia/wianek-czerwony-4.webp",
    "galeria": [
+    "zdjecia/wianek-czerwony.webp",
     "zdjecia/wianek-czerwony-2.webp",
-    "zdjecia/wianek-czerwony-3.webp",
-    "zdjecia/wianek-czerwony-4.webp"
+    "zdjecia/wianek-czerwony-3.webp"
    ],
+   "zdjecia_wersja": 2,
    "teksty": {
     "pl": {
      "name": "Wianek z czerwonymi kokardami i amarantusem",

@@ -753,6 +753,9 @@ function wsm_ensure_shop(PDO $pdo): void {
         'nutrition'    => ['TEXT', 'TEXT'],
         // Les photos en plus de la principale, en JSON (shop.php : wsm_galeria_clean).
         'galeria'      => ['TEXT', 'TEXT'],
+        // La « zdjecia_wersja » du catalogue déjà appliquée (katalog.php) : plus haute
+        // dans le fichier = remplacer les photos du produit par celles du fichier.
+        'zdjecia_wersja' => ['INT NOT NULL DEFAULT 1', 'INTEGER NOT NULL DEFAULT 1'],
     ]);
     // La commission de la plateforme prélevée par Stripe sur CE paiement
     // (application fee, en grosze) : le décompte mensuel de Platforma la

@@ -38,7 +38,9 @@ Rejouable : met à jour, ne duplique rien. Une photo ou une icône déposée
 depuis la console n'est jamais écrasée ; les prix suivent le fichier, le stock
 (`stan`) non — il n'est posé qu'à la création du produit. Des photos en plus
 de la principale : `"galeria": ["zdjecia/b.webp", "zdjecia/c.webp"]` (8 au
-plus, montrées sur la fiche produit, gérées ensuite dans Produkty). Un
+plus, montrées sur la fiche produit, gérées ensuite dans Produkty). Pour
+REMPLACER les photos d'un produit déjà en ligne depuis le fichier (y compris
+celles posées dans la console) : `"zdjecia_wersja": 2` (puis 3…) sur ce produit. Un
 fichier fautif (catégorie inconnue, objet sans poids, image absente…) est
 refusé en bloc, sans rien écrire. Voir `generique/backoffice/php-api/katalog.php`.
 
