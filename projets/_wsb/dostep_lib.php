@@ -1,36 +1,33 @@
 <?php
 // ============================================================================
-//  dostep_lib.php — l'entrée des écrans internes d'un projet par SMS.
+//  dostep_lib.php — l'entrée des écrans internes d'un projet (Back office…) par
+//  la PORTE GÉNÉRALE WSB, la même que celle des consoles de boutique :
 //
-//    1. le numéro de téléphone → un code de 6 chiffres par SMS (SMSAPI),
-//       valable 5 minutes, 5 essais ;
-//    2. le code → un cookie de session de 24 heures (HttpOnly, Secure,
-//       SameSite=Lax). Retirer un numéro de la liste coupe sa session.
+//    1. le numéro de téléphone → un code de 6 chiffres par SMS (valable 5 minutes) ;
+//    2. le code → une session de 24 heures (cookie HttpOnly, Secure, SameSite=Lax).
 //
-//  Un numéro absent de la liste reçoit EXACTEMENT la même réponse qu'un numéro
-//  présent (« si ce numéro a accès, un SMS est parti ») : la page ne dit pas qui
-//  a accès.
+//  QUI DÉCIDE. Le siège (generique/siege/logowanie_api.php) : il garde la table des
+//  sklepy (ce projet y a un code de 3 lettres, ex. OLA pour olaflora), la liste des
+//  comptes de chaque sklep et le compte SMSAPI de WSB (smsapiwsb). Ce projet lui
+//  parle par une requête SIGNÉE avec la clé de SON site, que wsm dépose hors du
+//  site : projets/<nom>/centrala.php. Il ne voit ni la liste, ni le jeton SMSAPI.
 //
-//  CONFIGURATION : projets/<nom>/dostep.php, HORS du site (à côté de config.php),
-//  écrit par « wsm projet-dostep » depuis le secret GitHub PROJETS_TELEFONY :
-//    ['nazwa' => 'Ola flora', 'telefony' => '+48…, +48…',
-//     'smsapi' => ['token' => …, 'nadawca' => …, 'region' => 'pl']]
-//  Sans ce fichier, le projet garde le mot de passe Apache (Basic) et l'entrée
-//  par SMS n'existe pas (404).
+//  LISTE VIDE. Tant que le sklep n'a pas de compte, le mot de passe du projet sert
+//  (projets/<nom>/htpasswd), vérifié ici — Apache ne le demande plus lui-même.
 //
-//  Tables (base du projet, créées au premier passage) : wsb_dostep_kody,
-//  wsb_dostep_sesje, wsb_dostep_proby.
+//  Toutes les 15 minutes, le siège redit si le numéro a toujours un compte : retiré
+//  de la liste → la session se ferme. Siège injoignable : la session continue
+//  jusqu'à ses 24 h, et l'état connu en dernier (SMS ou mot de passe) reste.
 // ============================================================================
 declare(strict_types=1);
 if (realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) { http_response_code(404); exit; }
 
 const DS_SESJA_SEKUNDY = 24 * 3600;
 const DS_KOD_SEKUNDY   = 300;
-const DS_KOD_PROBY     = 5;             // essais pour un même code
-// Freins : [essais, fenêtre en secondes]
-const DS_LIMIT_SMS_TEL = [3, 900];      // SMS demandés, par numéro
-const DS_LIMIT_SMS_IP  = [10, 3600];    // SMS demandés, par adresse IP
-const DS_LIMIT_KOD_IP  = [20, 900];     // codes essayés, par adresse IP
+const DS_KONTROLA      = 900;
+const DS_STAN_SEKUNDY  = 60;
+const DS_API_URL       = 'http://127.0.0.1/logowanie_api.php';
+const DS_API_HOST      = 'wsb-centrala.wewn';
 // Les écrans internes : la même liste que serveur/wsm (projet_blocs), stockage.js et adapt.js.
 const DS_EKRANY = '/^(Back office[^\/\\\\]*|Poczta|Super admin|Asystent rozmowy|Retroplan|Karta misji)\.dc\.html$/';
 
@@ -38,6 +35,17 @@ const DS_EKRANY = '/^(Back office[^\/\\\\]*|Poczta|Super admin|Asystent rozmowy|
 function ds_katalog(): string {
     $f = (string) (getenv('PROJET_CONFIG') ?: ($_SERVER['PROJET_CONFIG'] ?? ''));
     return $f !== '' ? dirname($f) : '';
+}
+
+/** Le lien de ce projet avec la porte générale (centrala.php, écrit par wsm), ou null. */
+function ds_cfg(): ?array {
+    static $c = false;
+    if ($c !== false) return $c;
+    $k = ds_katalog();
+    $v = ($k !== '' && is_file($k . '/centrala.php')) ? (include $k . '/centrala.php') : null;
+    $c = (is_array($v) && preg_match('/^[a-z0-9][a-z0-9-]{1,39}$/', (string) ($v['strona'] ?? ''))
+          && preg_match('/^[0-9a-f]{64}$/', (string) ($v['klucz'] ?? ''))) ? $v : null;
+    return $c;
 }
 
 /** « +48 530-668-683 », « 530668683 », « 0048… » → « +48530668683 » ; '' si ce n'est pas un numéro. */
@@ -49,38 +57,12 @@ function ds_tel(string $t): string {
     return (strlen($d) >= 10 && strlen($d) <= 15) ? '+' . $d : '';
 }
 
-/** @return list<string> les numéros autorisés, normalisés */
-function ds_telefony(?array $c): array {
-    $out = [];
-    foreach (preg_split('/[,;\n]+/', (string) ($c['telefony'] ?? '')) ?: [] as $p) {
-        $n = ds_tel($p);
-        if ($n !== '') $out[] = $n;
-    }
-    return array_values(array_unique($out));
-}
-
-/** La configuration de l'entrée par SMS, ou null (pas de fichier, ou aucun numéro). */
-function ds_cfg(): ?array {
-    static $c = false;
-    if ($c !== false) return $c;
-    $k = ds_katalog();
-    $v = ($k !== '' && is_file($k . '/dostep.php')) ? (include $k . '/dostep.php') : null;
-    $c = (is_array($v) && ds_telefony($v) !== []) ? $v : null;
-    return $c;
-}
-
-function ds_nazwa(): string {
-    $n = trim((string) (ds_cfg()['nazwa'] ?? ''));
-    return $n !== '' ? $n : 'Panel';
-}
-
 function ds_tel_maska(string $e164): string {
     return strlen($e164) < 7 ? '•••' : substr($e164, 0, 3) . ' ••• ••' . substr($e164, -3);
 }
 
-/** Le cookie de session : un par projet (l'adresse IP du serveur les sert tous). */
-function ds_ciastko(): string {
-    return 'wsb_dostep_' . (preg_replace('/[^a-z0-9]/', '', strtolower(basename(ds_katalog()))) ?: 'projet');
+function ds_ip(): string {
+    return substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
 }
 
 function ds_https(): bool {
@@ -88,8 +70,9 @@ function ds_https(): bool {
         || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
 }
 
-function ds_ip(): string {
-    return substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+/** Le cookie de session : un par projet (l'adresse IP du serveur les sert tous). */
+function ds_ciastko(): string {
+    return 'wsb_dostep_' . (preg_replace('/[^a-z0-9]/', '', strtolower(basename(ds_katalog()))) ?: 'projet');
 }
 
 function ds_pdo(): PDO {
@@ -103,181 +86,165 @@ function ds_pdo(): PDO {
     return $pdo;
 }
 
-function ds_tabele(PDO $pdo): void {
-    $pdo->exec("CREATE TABLE IF NOT EXISTS wsb_dostep_kody (tel VARCHAR(20) NOT NULL PRIMARY KEY,
-        kod CHAR(64) NOT NULL, wygasa INT NOT NULL, proby INT NOT NULL DEFAULT 0) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-    $pdo->exec("CREATE TABLE IF NOT EXISTS wsb_dostep_sesje (id CHAR(64) NOT NULL PRIMARY KEY, tel VARCHAR(20) NOT NULL,
-        wygasa INT NOT NULL, ip VARCHAR(45) NOT NULL DEFAULT '', utworzono DATETIME NOT NULL, KEY wygasa (wygasa))
-        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-    $pdo->exec("CREATE TABLE IF NOT EXISTS wsb_dostep_proby (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-        rodzaj VARCHAR(10) NOT NULL, klucz VARCHAR(64) NOT NULL, kiedy INT NOT NULL, KEY rk (rodzaj, klucz, kiedy))
-        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-}
-
-/** Le frein : true si encore permis (et l'essai est compté). */
-function ds_hamulec(PDO $pdo, string $rodzaj, string $klucz, array $limit): bool {
-    [$max, $okno] = $limit;
-    $now = time();
-    $pdo->prepare("DELETE FROM wsb_dostep_proby WHERE kiedy < ?")->execute([$now - 86400]);
-    $st = $pdo->prepare("SELECT COUNT(*) FROM wsb_dostep_proby WHERE rodzaj = ? AND klucz = ? AND kiedy > ?");
-    $st->execute([$rodzaj, $klucz, $now - $okno]);
-    if ((int) $st->fetchColumn() >= $max) return false;
-    $pdo->prepare("INSERT INTO wsb_dostep_proby (rodzaj, klucz, kiedy) VALUES (?,?,?)")->execute([$rodzaj, $klucz, $now]);
-    return true;
-}
-
-/** Le journal d'Apache (en ASCII : il échappe le reste en \xNN). Le numéro, masqué. */
 function ds_dziennik(string $co, string $tel = ''): void {
     $maska = strlen($tel) < 7 ? '' : ' ' . substr($tel, 0, 3) . '***' . substr($tel, -3);
-    error_log('wsb dostep [' . basename(ds_katalog()) . '] ' . ds_ascii($co) . $maska . ' ip=' . ds_ip());
+    error_log('wsb dostep [' . basename(ds_katalog()) . '] ' . $co . $maska . ' ip=' . ds_ip());
 }
 
-function ds_kod_hash(string $tel, string $kod): string {
-    return hash('sha256', $tel . '|' . $kod);
+// ---------------------------------------------------------------------------
+//  La requête signée au siège (même format que php-api/logowanie_wsb.php)
+// ---------------------------------------------------------------------------
+
+function ds_b64u(string $s): string { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
+function ds_podpis(string $cialo, string $cle): string { return ds_b64u(hash_hmac('sha256', $cialo, $cle, true)); }
+
+/** Rend la réponse vérifiée du siège (signature, même requête, même site), ou null. */
+function ds_api(string $akcja, array $dane = []): ?array {
+    $c = ds_cfg();
+    if ($c === null) return null;
+    $cle = (string) hex2bin((string) $c['klucz']);
+    $n = bin2hex(random_bytes(16));
+    $cialo = (string) json_encode(['b' => $c['strona'], 'a' => $akcja, 'ts' => time(), 'n' => $n] + $dane, JSON_UNESCAPED_UNICODE);
+    $odp_podpis = '';
+    $ch = curl_init((string) ($c['url'] ?? DS_API_URL));
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_POSTFIELDS => $cialo,
+        CURLOPT_HTTPHEADER => ['Host: ' . (string) ($c['host'] ?? DS_API_HOST), 'Content-Type: application/json',
+                               'X-WSB-Podpis: ' . ds_podpis($cialo, $cle)],
+        CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 20, CURLOPT_PROXY => '', CURLOPT_NOPROXY => '*',
+        CURLOPT_HEADERFUNCTION => function ($ch, $l) use (&$odp_podpis) {
+            if (stripos($l, 'X-WSB-Podpis:') === 0) $odp_podpis = trim(substr($l, 13));
+            return strlen($l);
+        },
+    ]);
+    $out = curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if ($out === false || $code !== 200 || !hash_equals(ds_podpis((string) $out, $cle), $odp_podpis)) return null;
+    $d = json_decode((string) $out, true);
+    return (is_array($d) && ($d['n'] ?? '') === $n && ($d['b'] ?? '') === $c['strona']) ? $d : null;
 }
 
 /**
- * Le SMS, par SMSAPI (/sms.do). Repli sur api2 seulement si le premier serveur n'a
- * pas pu recevoir la demande : une réponse perdue après la connexion peut cacher
- * un SMS déjà parti.
+ * L'entrée par SMS est-elle ouverte ? ['sms' => bool, 'kod', 'nazwa'], relu au siège au plus
+ * une fois par minute (fichier dans projets/<nom>/donnees). Siège injoignable : le dernier
+ * état connu (jamais connu : le mot de passe).
  */
-function ds_sms(string $tel, string $tekst): bool {
-    $s = (array) (ds_cfg()['smsapi'] ?? []);
-    // Essais : la configuration d'essai écrit le SMS dans un fichier au lieu de l'envoyer.
-    // (« wsm projet-dostep » n'écrit jamais cette clé.)
-    $plik = (string) ($s['test_plik'] ?? '');
-    if ($plik !== '') return file_put_contents($plik, $tel . "\t" . $tekst . "\n", FILE_APPEND | LOCK_EX) !== false;
-    $token = trim((string) ($s['token'] ?? ''));
-    if ($token === '') return false;
-    $hosty = strtolower((string) ($s['region'] ?? '')) === 'com'
-        ? ['https://api.smsapi.com', 'https://api2.smsapi.com'] : ['https://api.smsapi.pl', 'https://api2.smsapi.pl'];
-    // Sans « encoding », SMSAPI lit en windows-1250.
-    $p = ['to' => ltrim($tel, '+'), 'message' => $tekst, 'format' => 'json', 'encoding' => 'utf-8'];
-    if (trim((string) ($s['nadawca'] ?? '')) !== '') $p['from'] = trim((string) $s['nadawca']);
-    $res = false; $code = 0;
-    foreach ($hosty as $i => $h) {
-        $ch = curl_init($h . '/sms.do');
-        curl_setopt_array($ch, [
-            CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $token],
-            CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 15,
-            CURLOPT_POSTFIELDS => http_build_query($p),
-        ]);
-        $res = curl_exec($ch);
-        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $joint = (float) curl_getinfo($ch, CURLINFO_CONNECT_TIME) > 0;
-        curl_close($ch);
-        $rejouable = ($res === false && !$joint) || in_array($code, [502, 503, 504], true);
-        if (!$rejouable || $i === count($hosty) - 1) break;
+function ds_stan(): array {
+    static $mem = null;
+    if ($mem !== null) return $mem;
+    $nic = ['sms' => false, 'kod' => '', 'nazwa' => '', 'czas' => 0];
+    if (ds_cfg() === null) return $mem = $nic;
+    $f = ds_katalog() . '/donnees/logowanie_stan.json';
+    $c = is_file($f) ? json_decode((string) @file_get_contents($f), true) : null;
+    $c = is_array($c) ? $c + $nic : null;
+    if ($c && time() - (int) $c['czas'] < DS_STAN_SEKUNDY) return $mem = $c;
+    $r = ds_api('stan');
+    if ($r === null) return $mem = ($c ?? $nic);
+    $mem = ['sms' => !empty($r['sms']), 'kod' => (string) ($r['kod'] ?? ''), 'nazwa' => (string) ($r['nazwa'] ?? ''), 'czas' => time()];
+    @file_put_contents($f, (string) json_encode($mem), LOCK_EX);
+    return $mem;
+}
+
+function ds_sms(): bool { return ds_stan()['sms']; }
+
+function ds_nazwa(): string {
+    $n = trim(ds_stan()['nazwa']);
+    return $n !== '' ? $n : ucfirst(basename(ds_katalog()));
+}
+
+// ---------------------------------------------------------------------------
+//  Liste vide : le mot de passe du projet (htpasswd, bcrypt), vérifié ici
+// ---------------------------------------------------------------------------
+
+function ds_haslo_ok(): bool {
+    $u = (string) ($_SERVER['PHP_AUTH_USER'] ?? '');
+    $p = (string) ($_SERVER['PHP_AUTH_PW'] ?? '');
+    $f = ds_katalog() . '/htpasswd';
+    if ($u === '' || $p === '' || !is_file($f)) return false;
+    foreach ((array) @file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $l) {
+        [$k, $h] = array_pad(explode(':', (string) $l, 2), 2, '');
+        if (hash_equals($k, $u) && $h !== '' && password_verify($p, $h)) return true;
     }
-    // SMSAPI répond 200 même pour un refus : c'est « error » qui fait foi. La réponse n'est pas journalisée.
-    $j = json_decode((string) $res, true);
-    if ($code >= 200 && $code < 300 && is_array($j) && !isset($j['error'])) return true;
-    error_log('wsb dostep : SMS refusé par SMSAPI (HTTP ' . $code . (is_array($j) && isset($j['error']) ? ', erreur ' . (int) $j['error'] : '') . ')');
     return false;
 }
 
-/**
- * Étape 1 : envoie un code de 6 chiffres. Rend 'ok' | 'tel' (numéro illisible) | 'limit' | 'sms'.
- * 'ok' AUSSI pour un numéro sans accès (rien n'est envoyé) : voir l'en-tête.
- */
-function ds_wyslij_kod(PDO $pdo, string $wpisany, string $host = ''): string {
-    ds_tabele($pdo);
-    if (!ds_hamulec($pdo, 'sms-ip', ds_ip(), DS_LIMIT_SMS_IP)) return 'limit';
-    $n = ds_tel($wpisany);
-    if ($n === '') return 'tel';
-    if (!ds_hamulec($pdo, 'sms-tel', $n, DS_LIMIT_SMS_TEL)) return 'limit';
-    if (!in_array($n, ds_telefony(ds_cfg()), true)) { ds_dziennik('numer bez dostępu', $n); return 'ok'; }
-    $kod = sprintf('%06d', random_int(0, 999999));
-    $pdo->prepare("DELETE FROM wsb_dostep_kody WHERE tel = ?")->execute([$n]);
-    $pdo->prepare("INSERT INTO wsb_dostep_kody (tel, kod, wygasa, proby) VALUES (?,?,?,0)")
-        ->execute([$n, ds_kod_hash($n, $kod), time() + DS_KOD_SEKUNDY]);
-    // Sans polskich znaków : le SMS reste en GSM-7 (160 caractères). La dernière ligne
-    // « @domaine #code » laisse l'iPhone proposer le code dans Safari, pour ce site seulement.
-    $tekst = ds_ascii(ds_nazwa()) . ' - kod logowania: ' . $kod . ' (wazny 5 minut).';
-    $host = strtolower((string) preg_replace('/:\d+$/', '', $host));
-    if (preg_match('/^(?=.*[a-z])[a-z0-9-]+(\.[a-z0-9-]+)+$/', $host)) $tekst .= "\n\n@" . $host . ' #' . $kod;
-    if (!ds_sms($n, $tekst)) {
-        $pdo->prepare("DELETE FROM wsb_dostep_kody WHERE tel = ?")->execute([$n]);
-        ds_dziennik('SMS nie wysłany', $n);
-        return 'sms';
-    }
-    ds_dziennik('SMS z kodem wysłany', $n);
+function ds_haslo_odmowa(bool $json = false): never {
+    header('WWW-Authenticate: Basic realm="' . (preg_replace('/[^a-z0-9-]/', '', basename(ds_katalog())) ?: 'projet') . '"');
+    http_response_code(401);
+    if ($json) { header('Content-Type: application/json; charset=utf-8'); echo '{"error":"haslo"}'; }
+    exit;
+}
+
+// ---------------------------------------------------------------------------
+//  SMS : les codes (au siège) et la session de 24 h (ici)
+// ---------------------------------------------------------------------------
+
+/** Étape 1. 'ok' | 'tel' | 'limit' | 'sms' (le SMS n'est pas parti, ou le siège ne répond pas). */
+function ds_wyslij_kod(string $tel, string $host = ''): string {
+    $r = ds_api('kod', ['tel' => $tel, 'ip' => ds_ip(), 'host' => $host]);
+    return $r === null ? 'sms' : (string) ($r['wynik'] ?? 'sms');
+}
+
+/** Étape 2. 'ok' (session ouverte) | 'zly' | 'stary' | 'limit' | 'blad'. */
+function ds_sprawdz_kod(string $tel, string $kod): string {
+    $r = ds_api('sprawdz', ['tel' => $tel, 'kod' => $kod, 'ip' => ds_ip()]);
+    if ($r === null) return 'blad';
+    if (($r['wynik'] ?? '') !== 'ok' || !is_array($r['konto'] ?? null)) return (string) ($r['wynik'] ?? 'blad');
+    ds_sesja_otworz(ds_pdo(), (string) $r['konto']['tel'], (string) ($r['konto']['imie'] ?? ''));
+    ds_dziennik('zalogowano (24 h)', (string) $r['konto']['tel']);
     return 'ok';
 }
 
-function ds_ascii(string $t): string {
-    return strtr($t, ['ą' => 'a', 'ć' => 'c', 'ę' => 'e', 'ł' => 'l', 'ń' => 'n', 'ó' => 'o', 'ś' => 's', 'ź' => 'z', 'ż' => 'z',
-                      'Ą' => 'A', 'Ć' => 'C', 'Ę' => 'E', 'Ł' => 'L', 'Ń' => 'N', 'Ó' => 'O', 'Ś' => 'S', 'Ź' => 'Z', 'Ż' => 'Z']);
-}
-
-/** Étape 2 : le code. Rend 'ok' (session ouverte) | 'zly' | 'stary' (expiré ou absent) | 'limit'. */
-function ds_sprawdz_kod(PDO $pdo, string $wpisany, string $kod): string {
-    ds_tabele($pdo);
-    if (!ds_hamulec($pdo, 'kod-ip', ds_ip(), DS_LIMIT_KOD_IP)) return 'limit';
-    $n = ds_tel($wpisany);
-    $kod = preg_replace('/\D+/', '', $kod) ?? '';
-    if ($n === '' || strlen($kod) !== 6) return 'zly';
-    $pdo->beginTransaction();
-    $st = $pdo->prepare("SELECT kod, wygasa, proby FROM wsb_dostep_kody WHERE tel = ? FOR UPDATE");
-    $st->execute([$n]);
-    $r = $st->fetch();
-    if (!$r || (int) $r['wygasa'] < time()) {
-        $pdo->prepare("DELETE FROM wsb_dostep_kody WHERE tel = ?")->execute([$n]);
-        $pdo->commit();
-        return 'stary';
-    }
-    if ((int) $r['proby'] >= DS_KOD_PROBY) {
-        $pdo->prepare("DELETE FROM wsb_dostep_kody WHERE tel = ?")->execute([$n]);
-        $pdo->commit();
-        ds_dziennik('za dużo błędnych kodów', $n);
-        return 'limit';
-    }
-    if (!hash_equals((string) $r['kod'], ds_kod_hash($n, $kod))) {
-        $pdo->prepare("UPDATE wsb_dostep_kody SET proby = proby + 1 WHERE tel = ?")->execute([$n]);
-        $pdo->commit();
-        return 'zly';
-    }
-    $pdo->prepare("DELETE FROM wsb_dostep_kody WHERE tel = ?")->execute([$n]);
-    $pdo->commit();
-    // Un numéro retiré de la liste entre l'envoi et la saisie n'entre pas.
-    if (!in_array($n, ds_telefony(ds_cfg()), true)) return 'stary';
-    ds_sesja_otworz($pdo, $n);
-    ds_dziennik('zalogowano (24 h)', $n);
-    return 'ok';
+function ds_tabela(PDO $pdo): void {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS wsb_dostep_sesje (id CHAR(64) NOT NULL PRIMARY KEY, tel VARCHAR(20) NOT NULL,
+        imie VARCHAR(80) NOT NULL DEFAULT '', wygasa INT NOT NULL, sprawdzono INT NOT NULL DEFAULT 0,
+        ip VARCHAR(45) NOT NULL DEFAULT '', utworzono DATETIME NOT NULL, KEY wygasa (wygasa)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
 
 /** Ouvre la session de 24 h. Le navigateur garde le jeton ; la base, son empreinte. */
-function ds_sesja_otworz(PDO $pdo, string $tel): void {
+function ds_sesja_otworz(PDO $pdo, string $tel, string $imie): void {
+    ds_tabela($pdo);
     $jeton = bin2hex(random_bytes(32));
     $pdo->prepare("DELETE FROM wsb_dostep_sesje WHERE wygasa < ?")->execute([time()]);
-    $pdo->prepare("INSERT INTO wsb_dostep_sesje (id, tel, wygasa, ip, utworzono) VALUES (?,?,?,?,?)")
-        ->execute([hash('sha256', $jeton), $tel, time() + DS_SESJA_SEKUNDY, ds_ip(), date('Y-m-d H:i:s')]);
+    $pdo->prepare("INSERT INTO wsb_dostep_sesje (id, tel, imie, wygasa, sprawdzono, ip, utworzono) VALUES (?,?,?,?,?,?,?)")
+        ->execute([hash('sha256', $jeton), $tel, mb_substr($imie, 0, 80), time() + DS_SESJA_SEKUNDY, time(), ds_ip(), date('Y-m-d H:i:s')]);
     if (!headers_sent()) {
         setcookie(ds_ciastko(), $jeton, ['expires' => time() + DS_SESJA_SEKUNDY, 'path' => '/',
             'secure' => ds_https(), 'httponly' => true, 'samesite' => 'Lax']);
     }
 }
 
-/** Le téléphone de la session en cours (toujours dans la liste), ou null. */
-function ds_zalogowany(): ?string {
-    $c = ds_cfg();
-    if ($c === null) return null;
+/**
+ * La session en cours : ['tel', 'imie'], ou null. Toutes les 15 minutes, le siège redit si
+ * le numéro a toujours un compte (retiré : la session est effacée).
+ */
+function ds_zalogowany(): ?array {
+    if (ds_cfg() === null) return null;
     $j = (string) ($_COOKIE[ds_ciastko()] ?? '');
     if (!preg_match('/^[0-9a-f]{64}$/', $j)) return null;
+    $id = hash('sha256', $j);
     try {
-        $st = ds_pdo()->prepare("SELECT tel, wygasa FROM wsb_dostep_sesje WHERE id = ?");
-        $st->execute([hash('sha256', $j)]);
+        $st = ds_pdo()->prepare("SELECT tel, imie, wygasa, sprawdzono FROM wsb_dostep_sesje WHERE id = ?");
+        $st->execute([$id]);
         $r = $st->fetch();
     } catch (Throwable $e) {
         return null;   // pas encore de table, base indisponible : pas de session
     }
     if (!$r || (int) $r['wygasa'] < time()) return null;
-    $tel = (string) $r['tel'];
-    if (in_array($tel, ds_telefony($c), true)) return $tel;
-    // Numéro retiré de la liste : sa session est effacée (le remettre ne la ranime pas).
-    try { ds_pdo()->prepare("DELETE FROM wsb_dostep_sesje WHERE tel = ?")->execute([$tel]); } catch (Throwable $e) { }
-    return null;
+    if (time() - (int) $r['sprawdzono'] > DS_KONTROLA) {
+        $o = ds_api('konto', ['tel' => (string) $r['tel']]);
+        if ($o !== null) {
+            if (empty($o['aktywne'])) {
+                ds_pdo()->prepare("DELETE FROM wsb_dostep_sesje WHERE tel = ?")->execute([$r['tel']]);
+                ds_dziennik('numer usunięty z listy: sesja zamknięta', (string) $r['tel']);
+                return null;
+            }
+            ds_pdo()->prepare("UPDATE wsb_dostep_sesje SET sprawdzono = ?, imie = ? WHERE id = ?")
+                ->execute([time(), mb_substr((string) ($o['konto']['imie'] ?? $r['imie']), 0, 80), $id]);
+        }
+    }
+    return ['tel' => (string) $r['tel'], 'imie' => (string) $r['imie']];
 }
 
 function ds_sesja_zamknij(): void {

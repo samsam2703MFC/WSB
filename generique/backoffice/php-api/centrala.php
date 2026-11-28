@@ -74,6 +74,27 @@ const WSB_TABLES_SQL = [
         klucz VARCHAR(120) NOT NULL,
         kiedy INTEGER NOT NULL
     )",
+    // Les sklepy (clients) : un numéro, un code de 3 lettres (les 3 premières du nom :
+    // OLA, MYC…) et les sites du serveur qu'il couvre (OLA : olaflora, olaflora-sklep).
+    // Ses clés communes (la liste des comptes de connexion) sont sous « sklep-<code> ».
+    "CREATE TABLE IF NOT EXISTS wsb_sklepy (
+        id INTEGER PRIMARY KEY AUTO_INCREMENT,
+        kod VARCHAR(3) NOT NULL UNIQUE,
+        nazwa VARCHAR(120) NOT NULL DEFAULT '',
+        strony VARCHAR(255) NOT NULL DEFAULT '',
+        aktywny INTEGER NOT NULL DEFAULT 1,
+        utworzono VARCHAR(19) NOT NULL DEFAULT ''
+    )",
+    // L'entrée générale (logowanie_wsb.php) : le code de 6 chiffres en cours, par site et numéro
+    // (son empreinte, jamais le code).
+    "CREATE TABLE IF NOT EXISTS wsb_logowanie_kody (
+        strona VARCHAR(40) NOT NULL,
+        tel VARCHAR(20) NOT NULL,
+        kod CHAR(64) NOT NULL,
+        wygasa INTEGER NOT NULL,
+        proby INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (strona, tel)
+    )",
 ];
 
 /** Le bloc de configuration, ou [] s'il n'y en a pas. */

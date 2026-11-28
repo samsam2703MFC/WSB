@@ -82,7 +82,7 @@ CONF=/srv/webshops/wsm.conf
 # jeton SMSAPI) : lus, puis effacés tout de suite. Jamais affichés.
 SEC=/tmp/wsb-secrets.env
 sec() { [ -f "$SEC" ] && sed -n "s/^$1=//p" "$SEC" | head -1 || true; }
-TELS=$(sec SIEGE_TELEFONY); SMSTOK=$(sec SMSAPI_TOKEN); SMSNAD=$(sec SMSAPI_NADAWCA); PTELS=$(sec PROJETS_TELEFONY)
+TELS=$(sec SIEGE_TELEFONY); SMSTOK=$(sec SMSAPI_TOKEN); SMSNAD=$(sec SMSAPI_NADAWCA)
 [ -f "$SEC" ] && { shred -u "$SEC" 2>/dev/null || rm -f "$SEC"; }
 
 # wsm d'abord, celui de ce commit (déposé par GitHub à côté de ce script) :
@@ -126,31 +126,6 @@ siege() {
   [ -n "$SMSNAD" ] && printf '%s' "$SMSNAD" | "$W" siege-cle smsapi.nadawca
   return 0
 }
-# Les écrans internes des projets par SMS (secret PROJETS_TELEFONY, ex.
-# « olaflora: +48600100200, +48600300400 », projets séparés par « ; »). Le secret
-# fait foi : un projet qu'il ne nomme plus revient à son mot de passe ; secret
-# absent, rien ne change. Numéros et jeton : jamais affichés.
-projets_dostep() {
-  [ -n "${PTELS//[[:space:];]/}" ] || return 0
-  local d p ligne t nom
-  while IFS= read -r ligne; do
-    [ "${ligne#*:}" != "$ligne" ] || continue
-    nom=$(printf '%s' "${ligne%%:*}" | tr -d ' \t\r')
-    [ -f "/srv/webshops/projets/$nom/projet.conf" ] || echo "  (PROJETS_TELEFONY : projet « $nom » inconnu sur ce serveur)"
-  done < <(printf '%s\n' "$PTELS" | tr ';' '\n')
-  for d in /srv/webshops/projets/*/; do
-    [ -f "$d/projet.conf" ] || continue
-    p=$(basename "$d"); t=""; nom=""
-    # « nom: numéros » ; une ligne sans « nom: » continue le projet d'avant (« +48…; +48… »).
-    while IFS= read -r ligne; do
-      if [ "${ligne#*:}" != "$ligne" ]; then nom=$(printf '%s' "${ligne%%:*}" | tr -d ' \t\r'); ligne="${ligne#*:}"; fi
-      [ "$nom" = "$p" ] && t="${t:+$t, }$ligne"
-    done < <(printf '%s\n' "$PTELS" | tr ';' '\n')
-    printf 'TELEFONY=%s\nSMSAPI_TOKEN=%s\nSMSAPI_NADAWCA=%s\n' "$t" "$SMSTOK" "$SMSNAD" | "$W" projet-dostep "$p" \
-      || echo "  (projet $p : entrée par SMS non changée, voir plus haut)"
-  done
-  return 0
-}
 case "$ACTION" in
   push)
     siege
@@ -170,9 +145,8 @@ case "$ACTION" in
     fi
     "$W" deployer sandbox siege
     # Les projets : à jour à chaque push (tout le site s'il vit dans le dépôt, projets/<nom>/site/ ;
-    # sinon, venu d'un zip, son code du dépôt : _wsb, API, adapt.js).
+    # sinon, venu d'un zip, son code du dépôt : _wsb, API, adapt.js) et reliés à l'entrée générale WSB.
     "$W" projets-depot || echo "  (projets du dépôt : mise à jour échouée, voir plus haut)"
-    projets_dostep
     # Chaque boutique sous l'adresse IP (http://<IP>/<boutique>/shop/) : sans
     # nom provisoire, rien que le réseau mobile puisse intercepter.
     # Le dossier de chaque boutique sur l'IP (serveur/chemins-ip.conf : boutique=nom).

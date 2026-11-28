@@ -27,9 +27,6 @@
 #    wsm alias <boutique> <a,b,…>            ses autres noms (domaines ; une IP = /backoffice et /shop)
 #    wsm siege-cle <cle>                     pose une clé du siège (valeur sur l'entrée standard),
 #                                            ex. : printf '%s' "$TOKEN" | wsm siege-cle smsapi.token
-#    wsm projet-dostep <projet>              ses écrans internes par SMS (numéro → code à 6 chiffres
-#                                            → 24 h) : TELEFONY=…, SMSAPI_TOKEN=…, SMSAPI_NADAWCA=…
-#                                            sur l'entrée standard ; TELEFONY vide = mot de passe
 #
 #  OÙ SONT LES CHOSES (WSM_RACINE, par défaut /srv/webshops) :
 #    depot/                      le dépôt GitHub (lecture seule pour nous)
@@ -73,6 +70,9 @@ racine_seulement() { [ "$(id -u)" = 0 ] || mourir "à lancer en root (sudo wsm �
 
 nom_valide() { [[ "$1" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] || mourir "nom de boutique « $1 » : minuscules, chiffres, tirets (2 à 31 signes)"; }
 existe()     { [ -d "$BOUT/$1" ] || mourir "pas de boutique « $1 » (wsm liste)"; }
+# Des noms de la table des clés de la centrale, pas des sites : « wsb » (les clés de WSB
+# elle-même, ex. smsapiwsb.*) et « sklep-<code> » (celles d'un sklep, ex. ses comptes).
+nom_reserve() { case "$1" in wsb|sklep-*) mourir "« $1 » est un nom réservé de la centrale WSB";; esac; }
 meta()       { grep -E "^$2=" "$BOUT/$1/boutique.conf" 2>/dev/null | head -1 | cut -d= -f2-; }
 base_de()    { echo "ws_${1//-/_}"; }
 version_de() { basename "$(dirname "$(readlink -f "$BOUT/$1/current")")"; }
@@ -171,6 +171,7 @@ cmd_creer() {
     *) mourir "option inconnue : $1";; esac; done
   nom_valide "$b"
   [ "$b" != siege ] || mourir "« siege » est réservé au site BuddyCorp (wsm siege <domaine>)"
+  nom_reserve "$b"
   [[ "$dom" =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]] || mourir "domaine « $dom » invalide (ex. sklep.example.pl)"
   [ -n "$mail" ] || mourir "e-mail de l'administrateur : --email vous@example.pl (ou EMAIL_ADMIN dans $RACINE/wsm.conf)"
   [ -L "$REL/derniere" ] || mourir "aucune version du code : lancer d'abord « wsm version »"
@@ -324,17 +325,19 @@ dns_ici() {
   return 1
 }
 
-# Le projet entre-t-il par SMS (projets/<nom>/dostep.php, écrit par « wsm projet-dostep ») ?
-# Sinon, ses écrans internes restent derrière le mot de passe du projet (Basic). Un projet
-# PRIVE=oui (tout derrière le mot de passe) garde le mot de passe.
+# Le projet est-il relié à l'entrée générale WSB (projets/<nom>/centrala.php) ? Alors ses
+# écrans internes passent par _wsb/brama.php et son API privée par _wsb/straz.php : par SMS
+# si son sklep a des comptes (table des clés de la centrale), sinon par le mot de passe du
+# projet, vérifié par eux. Sinon : le mot de passe, vérifié par Apache. Un projet PRIVE=oui
+# (tout derrière le mot de passe) garde Apache.
 projet_sms() { # <projet>
-  [ -f "$PROJ/$1/dostep.php" ] && ! grep -qs '^PRIVE=oui' "$DEPOT/projets/$1.conf"
+  [ -f "$PROJ/$1/centrala.php" ] && ! grep -qs '^PRIVE=oui' "$DEPOT/projets/$1.conf"
 }
 
-# Projet entré par SMS : ses écrans internes sont réécrits AU NIVEAU DU SITE (avant tout
-# contrôle d'accès) vers _wsb/brama.php, qui ne les sert qu'à une session valable. Le
-# fichier lui-même reste interdit en direct (projet_blocs) : une adresse qui échapperait
-# à la règle tombe sur un refus, pas sur l'écran.
+# Projet relié à la porte générale (projet_sms) : ses écrans internes sont réécrits AU NIVEAU
+# DU SITE (avant tout contrôle d'accès) vers _wsb/brama.php, qui ne les sert qu'à une session
+# SMS valable — ou, liste vide, au mot de passe du projet. Le fichier lui-même reste interdit
+# en direct (projet_blocs) : une adresse qui échapperait à la règle tombe sur un refus.
 projet_brama() { # <préfixe d'URL : vide sur son domaine, /<nom> sur l'IP> <projet>
   projet_sms "$2" || return 0
   printf '    RewriteRule "^%s/(Back\\soffice.*|Poczta|Super\\sadmin|Asystent\\srozmowy|Retroplan|Karta\\smisji)\\.dc\\.html$" %s/_wsb/brama.php [NC,PT,L]\n' "$1" "$1"
@@ -342,8 +345,8 @@ projet_brama() { # <préfixe d'URL : vide sur son domaine, /<nom> sur l'IP> <pro
 
 # Les blocs Apache d'un projet servi sous <chemin> (le lien de l'IP, ou le site
 # lui-même pour son domaine) : fichiers tels quels, référencement, écrans internes
-# et API privée derrière le mot de passe du projet — ou, s'il entre par SMS
-# (projet_sms), derrière la session de logowanie.php.
+# et API privée derrière le mot de passe du projet — ou, s'il est relié à la porte
+# générale WSB (projet_sms), derrière brama.php / straz.php (SMS, ou ce mot de passe).
 projet_blocs() { # <chemin> <projet> <RewriteBase>
   local n="$2"
   printf '    <Directory %s>\n        Options -Indexes +FollowSymLinks\n        AllowOverride None\n        Require all granted\n        DirectoryIndex index.html\n        SetEnv PROJET_CONFIG %s/%s/config.php\n' "$1" "$PROJ" "$n"
@@ -379,11 +382,53 @@ projet_blocs() { # <chemin> <projet> <RewriteBase>
   fi
 }
 
+# L'entrée générale WSB (php-api/logowanie_wsb.php) : les consoles demandent au siège,
+# par une requête signée, d'envoyer et de vérifier les codes SMS. Le siège répond sous
+# le nom « wsb-centrala.wewn », au seul 127.0.0.1 (la machine elle-même : en conteneur,
+# wsb-web) — jamais par Traefik.
+centrala_wewn_ecrire() {
+  [ -f "$BOUT/siege/config.php" ] || return 0
+  local s="$BOUT/siege/current/siege"
+  {
+    echo "# Écrit par wsm (centrala_wewn_ecrire) — ne pas éditer."
+    echo "<VirtualHost *:80>"
+    echo "    ServerName wsb-centrala.wewn"
+    echo "    DocumentRoot $s"
+    echo "    <Directory $s>"
+    echo "        Options -Indexes +FollowSymLinks"
+    echo "        AllowOverride None"
+    echo "        Require ip 127.0.0.1 ::1"
+    echo "        DirectoryIndex logowanie_api.php"
+    echo "        <FilesMatch \"^(?!logowanie_api\\.php$)\">"
+    echo "            Require all denied"
+    echo "        </FilesMatch>"
+    printf '        SetEnv WSM_CONFIG_FILE %s/siege/config.php\n        SetEnv WSM_DATA_DIR    %s/siege/data\n        SetEnv WSM_MEDIA_DIR   %s/siege/media\n' "$BOUT" "$BOUT" "$BOUT"
+    echo "    </Directory>"
+    echo "    ErrorLog \${APACHE_LOG_DIR}/wsm-centrala-error.log"
+    echo "</VirtualHost>"
+  } > "$RACINE/apache/wsm-centrala-wewn.conf"
+}
+
+# La clé d'un projet pour parler à l'entrée générale (sa requête est signée avec la clé de
+# SON site, dérivée de la maîtresse) : projets/<nom>/centrala.php, hors du site, root:www-data 640.
+projet_centrala_ecrire() { # <projet>
+  local n="$1" f="$PROJ/$1/centrala.php" kc
+  [ -f "$BOUT/siege/config.php" ] && [ -d "$PROJ/$n" ] || return 0
+  kc=$(php_siege cle "$n" 2>/dev/null) || { dire "projet $n : clé de la centrale non dérivée"; return 0; }
+  [[ "$kc" =~ ^[0-9a-f]{64}$ ]] || return 0
+  ( umask 027; printf "<?php\n// Écrit par wsm (projet_centrala_ecrire) — ne pas éditer, ne pas copier.\nreturn ['strona' => '%s', 'klucz' => '%s'];\n" "$n" "$kc" > "$f.nouveau" )
+  chown root:"$WEB_USER" "$f.nouveau"; chmod 640 "$f.nouveau"
+  if [ -f "$f" ] && cmp -s "$f" "$f.nouveau"; then rm -f "$f.nouveau"; return 0; fi
+  mv "$f.nouveau" "$f"
+  dire "projet $n : relié à l'entrée générale WSB (logowanie SMS)"
+}
+
 ip_sites_ecrire() {
   dk_on || return 0
   local d b n ip alias f r="$RACINE/$IP_RACINE_NOM" defaut=""
   IPS_SERVEUR=""
-  rm -f "$RACINE"/apache/wsm-ip-*.conf "$RACINE"/apache/wsm-port-*.conf "$RACINE"/apache/wsm-projet-*.conf
+  rm -f "$RACINE"/apache/wsm-ip-*.conf "$RACINE"/apache/wsm-port-*.conf "$RACINE"/apache/wsm-projet-*.conf "$RACINE"/apache/wsm-centrala-*.conf
+  centrala_wewn_ecrire
   # La boutique de l'IP (/shop, /backoffice à la racine) : celle qui porte l'IP en alias.
   for d in "$BOUT"/*/; do
     [ -f "$d/boutique.conf" ] || continue
@@ -1221,6 +1266,7 @@ cmd_projet() {
   local n="${1:-}" url="${2:-}"
   [[ "$n" =~ ^[a-z][a-z0-9-]{1,30}$ ]] || mourir "nom de projet invalide : $n"
   case "$n" in admin|shop|backoffice|landing|siege) mourir "« $n » est réservé";; esac
+  nom_reserve "$n"
   local b; for b in $(boutiques_ip); do [ "$(chemin_ip "$b")" = "$n" ] && mourir "/$n est déjà le dossier de la boutique $b (wsm supprimer $b, ou un autre nom)"; done
   # Un projet dont le site vit DANS le dépôt (projets/<nom>/site/) : pas de zip.
   local du_depot=0
@@ -1306,6 +1352,7 @@ cmd_projet() {
   chown -R root:"$WEB_USER" "$d"; chmod 640 "$d/config.php" "$d/htpasswd" "$d/ADMIN.txt"
   find "$d/site" -type d -exec chmod 755 {} + ; find "$d/site" -type f -exec chmod 644 {} +
   local pages; pages=$(find "$d/site" -maxdepth 1 -name '*.html' | wc -l)
+  projet_centrala_ecrire "$n"
   cmd_ip >/dev/null
   dire "projet $n : https://<IP>/$n/ — $pages pages"
   projet_domaines_etat "$n"
@@ -1323,6 +1370,7 @@ cmd_projets_depot() {
     n=$(basename "$d")
     if [ -d "$DEPOT/projets/$n/site" ]; then cmd_projet "$n" ""
     else projet_wsb_rafraichir "$n"; fi
+    projet_centrala_ecrire "$n"
   done
 }
 
@@ -1393,45 +1441,6 @@ cmd_supprimer() {
 
 # Retire un projet (wsm projet) du serveur, APRÈS une sauvegarde de sa base :
 # dossier et sauvegarde gardés dans sauvegardes/projet-<nom>/.
-# wsm projet-dostep <projet> : l'entrée de ses écrans internes par SMS (projets/_wsb/
-# logowanie.php : numéro → code à 6 chiffres → 24 h). Lit sur l'entrée standard
-# TELEFONY=…, SMSAPI_TOKEN=…, SMSAPI_NADAWCA=… (jamais en argument : la ligne de commande
-# se voit dans ps ; jamais affichés) et écrit projets/<nom>/dostep.php (root:www-data 640),
-# hors du site. TELEFONY vide : le fichier est retiré, le projet revient à son mot de
-# passe. Le site Apache suit au prochain « wsm ip ».
-cmd_projet_dostep() {
-  racine_seulement
-  local n="${1:-}"
-  [[ "$n" =~ ^[a-z][a-z0-9-]{1,30}$ ]] && [ -f "$PROJ/$n/projet.conf" ] || mourir "projet inconnu : $n"
-  local l tel="" tok="" nad=""
-  while IFS= read -r l || [ -n "$l" ]; do
-    case "$l" in
-      TELEFONY=*) tel="${l#TELEFONY=}";;
-      SMSAPI_TOKEN=*) tok="${l#SMSAPI_TOKEN=}";;
-      SMSAPI_NADAWCA=*) nad="${l#SMSAPI_NADAWCA=}";;
-    esac
-  done
-  local f="$PROJ/$n/dostep.php"
-  if [ -z "${tel//[[:space:],;]/}" ]; then
-    [ -f "$f" ] && { rm -f "$f"; dire "projet $n : écrans internes — retour au mot de passe du projet"; }
-    return 0
-  fi
-  [ -n "$tok" ] || mourir "projet $n : jeton SMSAPI absent (secret SMSAPI_TOKEN) — rien changé"
-  local nazwa; nazwa=$(sed -n 's/^NAZWA=//p' "$DEPOT/projets/$n.conf" 2>/dev/null | head -1)
-  local ile
-  ile=$( ( umask 027; WSM_TEL="$tel" WSM_TOK="$tok" WSM_NAD="$nad" WSM_NAZWA="${nazwa:-$n}" php -r '
-      $t = [];
-      foreach (preg_split("/[,;\n]+/", (string) getenv("WSM_TEL")) as $p) { $p = trim($p); if ($p !== "") $t[] = $p; }
-      $c = ["nazwa" => (string) getenv("WSM_NAZWA"), "telefony" => implode(", ", $t),
-            "smsapi" => ["token" => (string) getenv("WSM_TOK"), "nadawca" => (string) getenv("WSM_NAD"), "region" => "pl"]];
-      file_put_contents($argv[1], "<?php\n// Écrit par wsm projet-dostep — ne pas éditer, ne pas copier (jeton SMSAPI).\nreturn " . var_export($c, true) . ";\n");
-      echo count($t);' "$f.nouveau" ) ) || { rm -f "$f.nouveau"; mourir "projet $n : dostep.php non écrit"; }
-  chown root:"$WEB_USER" "$f.nouveau"; chmod 640 "$f.nouveau"
-  if [ -f "$f" ] && cmp -s "$f" "$f.nouveau"; then rm -f "$f.nouveau"; return 0; fi
-  mv "$f.nouveau" "$f"
-  dire "projet $n : écrans internes par SMS — $ile numéro(s) autorisé(s)"
-}
-
 cmd_projet_supprimer() {
   local n="$1" base dbd dest f
   [[ "$n" =~ ^[a-z][a-z0-9-]{1,30}$ ]] || mourir "nom de projet invalide : $n"
@@ -1567,7 +1576,6 @@ case "$cmd" in
   traefik-info) cmd_traefik_info;;
   projet) cmd_projet "${1:-}" "${2:-}";;
   projets-depot) cmd_projets_depot;;
-  projet-dostep) cmd_projet_dostep "${1:-}";;
   supprimer) cmd_supprimer "${1:-}";;
   importer-sql) cmd_importer_sql "${1:-}" "${2:-}";;
   https-ip) cmd_https_ip "${1:-}";;
