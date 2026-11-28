@@ -1,955 +1,2470 @@
 {
- "_opis": "Catalogue de départ de MyCobotBuddy. Import : php migrate.php --import-katalog <ce fichier>. Rejouable. Prix INDICATIFS, à valider avant l'ouverture. Images : illustrations provisoires (zdjecia/src/*.svg), à remplacer par de vraies photos depuis la console.",
- "kategorie": [
-  {
-   "nazwa": "Coboty",
-   "pod": [
+  "_opis": "Catalogue de MyCobotBuddy. Import : php migrate.php --import-katalog <ce fichier> (ou wsm katalog mycobot). Rejouable. Accessoires COB-P01…P41 (28.11.2026) : prix TTC en złoty, indicatifs, alignés sur les prix publics des distributeurs (RS Components, Memidos, Allied, Vention, Unchained Robotics, Zoro) — à valider avant l'ouverture. Images : illustrations dessinées pour la boutique (zdjecia/src/*.svg), à remplacer par de vraies photos depuis la console.",
+  "kategorie": [
     {
-     "nazwa": "Coboty przemysłowe"
-    },
-    {
-     "nazwa": "Zestawy startowe"
-    }
-   ]
-  },
-  {
-   "nazwa": "Akcesoria",
-   "pod": [
-    {
-     "nazwa": "Chwytaki i efektory"
+      "nazwa": "Coboty",
+      "pod": [
+        {
+          "nazwa": "Coboty przemysłowe"
+        },
+        {
+          "nazwa": "Zestawy startowe"
+        }
+      ]
     },
     {
-     "nazwa": "Montaż i podstawy"
+      "nazwa": "Akcesoria",
+      "pod": [
+        {
+          "nazwa": "Przyssawki i podciśnienie",
+          "teksty": {
+            "en": "Suction cups & vacuum",
+            "de": "Sauger & Vakuum",
+            "fr": "Ventouses et vide"
+          }
+        },
+        {
+          "nazwa": "Palce i szczęki",
+          "teksty": {
+            "en": "Fingers & jaws",
+            "de": "Finger & Backen",
+            "fr": "Doigts et mors"
+          }
+        },
+        {
+          "nazwa": "Chwytaki i zmieniacze narzędzi",
+          "teksty": {
+            "en": "Grippers & tool changers",
+            "de": "Greifer & Werkzeugwechsler",
+            "fr": "Préhenseurs et changeurs d'outils"
+          }
+        },
+        {
+          "nazwa": "Pokrowce i ochrona",
+          "teksty": {
+            "en": "Covers & protection",
+            "de": "Schutzhüllen & Schutz",
+            "fr": "Housses et protection"
+          }
+        },
+        {
+          "nazwa": "Osłony przewodów i kable",
+          "teksty": {
+            "en": "Dress packs & cables",
+            "de": "Schlauchpakete & Kabel",
+            "fr": "Gaines et câbles"
+          }
+        },
+        {
+          "nazwa": "Podstawy i wózki",
+          "teksty": {
+            "en": "Pedestals & carts",
+            "de": "Sockel & Fahrwagen",
+            "fr": "Socles et chariots"
+          }
+        },
+        {
+          "nazwa": "Części do robotów mobilnych (AMR)",
+          "teksty": {
+            "en": "Mobile robot (AMR) parts",
+            "de": "Teile für mobile Roboter (AMR)",
+            "fr": "Pièces pour robots mobiles (AMR)"
+          }
+        },
+        {
+          "nazwa": "Konserwacja",
+          "teksty": {
+            "en": "Maintenance",
+            "de": "Wartung",
+            "fr": "Entretien"
+          }
+        },
+        {
+          "nazwa": "Bezpieczeństwo",
+          "teksty": {
+            "en": "Safety",
+            "de": "Sicherheit",
+            "fr": "Sécurité"
+          }
+        }
+      ],
+      "teksty": {
+        "en": "Accessories",
+        "de": "Zubehör",
+        "fr": "Accessoires"
+      }
     },
     {
-     "nazwa": "Bezpieczeństwo"
+      "nazwa": "Akcesoria na zamówienie",
+      "pod": [
+        {
+          "nazwa": "Chwytaki na zamówienie"
+        },
+        {
+          "nazwa": "Stanowiska i osłony"
+        }
+      ]
     },
     {
-     "nazwa": "Kable i części"
-    }
-   ]
-  },
-  {
-   "nazwa": "Akcesoria na zamówienie",
-   "pod": [
-    {
-     "nazwa": "Chwytaki na zamówienie"
+      "nazwa": "SaaS dla cobotów",
+      "pod": [
+        {
+          "nazwa": "Monitoring i analityka"
+        },
+        {
+          "nazwa": "Programowanie offline"
+        },
+        {
+          "nazwa": "Licencje i wsparcie"
+        }
+      ]
     },
     {
-     "nazwa": "Stanowiska i osłony"
+      "nazwa": "Integracja na zamówienie",
+      "pod": [
+        {
+          "nazwa": "Audyt i projekt"
+        },
+        {
+          "nazwa": "Wdrożenie i uruchomienie"
+        },
+        {
+          "nazwa": "Szkolenia"
+        }
+      ]
     }
-   ]
-  },
-  {
-   "nazwa": "SaaS dla cobotów",
-   "pod": [
+  ],
+  "kategorie_wylacz": [
+    "Oprogramowanie (SaaS)",
+    "Szkolenia podstawowe",
+    "Szkolenia zaawansowane",
+    "Szkolenia online",
+    "Chwytaki i efektory",
+    "Montaż i podstawy",
+    "Kable i części"
+  ],
+  "dostawa": [
     {
-     "nazwa": "Monitoring i analityka"
+      "id": "bez_wysylki",
+      "carrier": "",
+      "kind": "brak",
+      "cena_netto": 0,
+      "vat": 0.23,
+      "kraje": "*",
+      "kolejnosc": 1,
+      "teksty": {
+        "pl": {
+          "label": "Bez wysyłki — dostęp online lub szkolenie",
+          "note": "Licencję i dane dostępowe wysyłamy e-mailem; termin szkolenia potwierdzamy w ciągu 1 dnia roboczego."
+        },
+        "en": {
+          "label": "No shipping — online access or training",
+          "note": "Licence and access details are sent by e-mail; we confirm the training date within 1 business day."
+        }
+      }
     },
     {
-     "nazwa": "Programowanie offline"
+      "id": "paleta_cobot",
+      "carrier": "",
+      "kind": "adres",
+      "cena_netto": 490,
+      "vat": 0.23,
+      "kraje": "PL",
+      "kolejnosc": 2,
+      "min_waga_g": 20000,
+      "teksty": {
+        "pl": {
+          "label": "Transport paletowy z wniesieniem",
+          "note": "Coboty i ciężkie akcesoria dowozimy na palecie, z wniesieniem. Termin uzgadniamy telefonicznie."
+        },
+        "en": {
+          "label": "Pallet delivery with carry-in",
+          "note": "Cobots and heavy accessories are delivered on a pallet and carried in. We agree the date by phone."
+        }
+      }
+    }
+  ],
+  "rabaty_wagowe": false,
+  "ikony_obietnic": [
+    "zdjecia/ikona-1.png",
+    "zdjecia/ikona-2.png",
+    "zdjecia/ikona-3.png"
+  ],
+  "teksty": {
+    "pl": {
+      "brand": "MyCobotBuddy",
+      "meta.title": "MyCobotBuddy — oprogramowanie, akcesoria i szkolenia dla cobotów",
+      "meta.desc": "Coboty, akcesoria, rozwiązania na zamówienie, oprogramowanie SaaS i integracja stanowisk zrobotyzowanych.",
+      "footer.tagline": "Wszystko, czego potrzebuje Twój cobot",
+      "catalog.title": "Oferta",
+      "catalog.sub": "Coboty, akcesoria, rozwiązania na zamówienie, oprogramowanie i integracja — wszystko w jednym miejscu.",
+      "promise.title": "Dlaczego MyCobotBuddy.",
+      "promise.sub": "Jeden partner od wyboru chwytaka po szkolenie zespołu.",
+      "promise.1.t": "Wysyłka w 24 h",
+      "promise.1.d": "Akcesoria z magazynu wysyłamy tego samego dnia przy zamówieniu do 12:00.",
+      "promise.2.t": "Licencja od ręki",
+      "promise.2.d": "Oprogramowanie aktywujemy zdalnie — dane dostępowe przychodzą e-mailem.",
+      "promise.3.t": "Szkolą inżynierowie",
+      "promise.3.d": "Szkolenia na prawdziwych cobotach, w małych grupach, z certyfikatem.",
+      "story.pro.eyebrow": "Dla integratorów",
+      "story.pro.title": "Wdrażasz coboty u klientów? Mamy dla Ciebie warunki partnerskie.",
+      "story.pro.text": "Napisz do MyCobotBuddy — odpowiadamy tego samego dnia roboczego.",
+      "story.pro.cta": "Napisz do MyCobotBuddy",
+      "home.title": "Twój cobot. Gotowy do pracy.",
+      "footer.rights": "Wszelkie prawa zastrzeżone. Zdjęcie główne: Shixart1985, CC BY 2.0 (Wikimedia Commons)."
+    },
+    "en": {
+      "brand": "MyCobotBuddy",
+      "meta.title": "MyCobotBuddy — software, accessories and training for cobots",
+      "catalog.title": "Our offer",
+      "catalog.sub": "Cobots, accessories, made-to-order solutions, software and integration — all in one place.",
+      "promise.title": "Why MyCobotBuddy.",
+      "promise.sub": "One partner from choosing a gripper to training your team.",
+      "promise.1.t": "Shipped in 24 h",
+      "promise.1.d": "In-stock accessories ship the same day when ordered by 12:00.",
+      "promise.2.t": "Licence right away",
+      "promise.2.d": "Software is activated remotely — access details arrive by e-mail.",
+      "promise.3.t": "Trained by engineers",
+      "promise.3.d": "Training on real cobots, in small groups, with a certificate.",
+      "home.title": "Your cobot. Ready to work.",
+      "footer.rights": "All rights reserved. Main photo: Shixart1985, CC BY 2.0 (Wikimedia Commons).",
+      "meta.desc": "Cobots, accessories, made-to-order solutions, SaaS software and robotic cell integration."
+    }
+  },
+  "slajdy": [
+    {
+      "zdjecie": "zdjecia/hero-foto.webp",
+      "link": "#katalog",
+      "teksty": {
+        "pl": {
+          "eyebrow": "Robotyka współpracująca",
+          "title": "Twój cobot. Gotowy do pracy.",
+          "tekst": "Coboty, akcesoria, oprogramowanie i integracja na zamówienie — od jednego partnera.",
+          "cta_label": "Zobacz ofertę"
+        },
+        "en": {
+          "eyebrow": "Collaborative robotics",
+          "title": "Your cobot. Ready to work.",
+          "tekst": "Cobots, accessories, software and made-to-order integration — from one partner.",
+          "cta_label": "See the offer"
+        }
+      }
+    }
+  ],
+  "produkty": [
+    {
+      "id": "mcb-rob-5",
+      "kategoria": "Coboty przemysłowe",
+      "rodzaj": "towar",
+      "cena": 89900,
+      "vat": 0.23,
+      "stan": 2,
+      "jednostka": "",
+      "zdjecie": "zdjecia/robot-5.webp",
+      "teksty": {
+        "pl": {
+          "name": "Cobot 6-osiowy — udźwig 5 kg, zasięg 900 mm",
+          "subtitle": "Cobot · 5 kg · 900 mm · wysyłka paletą",
+          "desc": "Lekki cobot do pick & place, montażu i obsługi maszyn. Programowanie z tabletu lub przez prowadzenie ręką, sterownik i panel w zestawie. Uruchomienie u klienta wyceniamy osobno."
+        },
+        "en": {
+          "name": "6-axis cobot — 5 kg payload, 900 mm reach",
+          "subtitle": "Cobot · 5 kg · 900 mm · pallet shipping",
+          "desc": "Lightweight cobot for pick & place, assembly and machine tending. Program it from a tablet or by hand-guiding; controller and teach pendant included. On-site commissioning quoted separately."
+        }
+      },
+      "waga_g": 25000,
+      "badge": "Bestseller"
     },
     {
-     "nazwa": "Licencje i wsparcie"
-    }
-   ]
-  },
-  {
-   "nazwa": "Integracja na zamówienie",
-   "pod": [
-    {
-     "nazwa": "Audyt i projekt"
+      "id": "mcb-rob-10",
+      "kategoria": "Coboty przemysłowe",
+      "rodzaj": "towar",
+      "cena": 119900,
+      "vat": 0.23,
+      "stan": 2,
+      "jednostka": "",
+      "zdjecie": "zdjecia/robot-10.webp",
+      "teksty": {
+        "pl": {
+          "name": "Cobot 6-osiowy — udźwig 10 kg, zasięg 1300 mm",
+          "subtitle": "Cobot · 10 kg · 1300 mm · wysyłka paletą",
+          "desc": "Uniwersalny cobot do obsługi maszyn CNC, pakowania i kontroli jakości. Duży zasięg, powtarzalność ±0,05 mm, sterownik i panel w zestawie."
+        },
+        "en": {
+          "name": "6-axis cobot — 10 kg payload, 1300 mm reach",
+          "subtitle": "Cobot · 10 kg · 1300 mm · pallet shipping",
+          "desc": "All-round cobot for CNC tending, packing and quality inspection. Long reach, ±0.05 mm repeatability, controller and teach pendant included."
+        }
+      },
+      "waga_g": 40000
     },
     {
-     "nazwa": "Wdrożenie i uruchomienie"
+      "id": "mcb-rob-20",
+      "kategoria": "Coboty przemysłowe",
+      "rodzaj": "towar",
+      "cena": 149900,
+      "vat": 0.23,
+      "stan": 1,
+      "jednostka": "",
+      "zdjecie": "zdjecia/robot-paleta.webp",
+      "teksty": {
+        "pl": {
+          "name": "Cobot do paletyzacji — udźwig 20 kg, zasięg 1700 mm",
+          "subtitle": "Cobot · 20 kg · 1700 mm · wysyłka paletą",
+          "desc": "Cobot do paletyzacji na końcu linii: kartony do 18 kg, palety do 1,8 m wysokości. Gotowe szablony wzorów paletyzacji w oprogramowaniu."
+        },
+        "en": {
+          "name": "Palletising cobot — 20 kg payload, 1700 mm reach",
+          "subtitle": "Cobot · 20 kg · 1700 mm · pallet shipping",
+          "desc": "End-of-line palletising cobot: cartons up to 18 kg, pallets up to 1.8 m high. Ready-made palletising pattern templates in the software."
+        }
+      },
+      "waga_g": 65000
     },
     {
-     "nazwa": "Szkolenia"
-    }
-   ]
-  }
- ],
- "kategorie_wylacz": [
-  "Oprogramowanie (SaaS)",
-  "Szkolenia podstawowe",
-  "Szkolenia zaawansowane",
-  "Szkolenia online"
- ],
- "dostawa": [
-  {
-   "id": "bez_wysylki",
-   "carrier": "",
-   "kind": "brak",
-   "cena_netto": 0,
-   "vat": 0.23,
-   "kraje": "*",
-   "kolejnosc": 1,
-   "teksty": {
-    "pl": {
-     "label": "Bez wysyłki — dostęp online lub szkolenie",
-     "note": "Licencję i dane dostępowe wysyłamy e-mailem; termin szkolenia potwierdzamy w ciągu 1 dnia roboczego."
+      "id": "mcb-rob-zestaw",
+      "kategoria": "Zestawy startowe",
+      "rodzaj": "towar",
+      "cena": 99900,
+      "vat": 0.23,
+      "stan": 2,
+      "jednostka": "",
+      "zdjecie": "zdjecia/robot-zestaw.webp",
+      "teksty": {
+        "pl": {
+          "name": "Zestaw startowy: cobot 5 kg + chwytak + szkolenie",
+          "subtitle": "Zestaw · cobot, chwytak, 1 dzień szkolenia",
+          "desc": "Wszystko, by zacząć: cobot 5 kg, elektryczny chwytak dwupalcowy i jednodniowe szkolenie dla dwóch osób. Taniej niż osobno."
+        },
+        "en": {
+          "name": "Starter kit: 5 kg cobot + gripper + training",
+          "subtitle": "Kit · cobot, gripper, 1-day training",
+          "desc": "Everything to get started: a 5 kg cobot, an electric two-finger gripper and a one-day training for two people. Cheaper than separately."
+        }
+      },
+      "waga_g": 30000,
+      "badge": "Nowość"
     },
-    "en": {
-     "label": "No shipping — online access or training",
-     "note": "Licence and access details are sent by e-mail; we confirm the training date within 1 business day."
-    }
-   }
-  },
-  {
-   "id": "paleta_cobot",
-   "carrier": "",
-   "kind": "adres",
-   "cena_netto": 490,
-   "vat": 0.23,
-   "kraje": "PL",
-   "kolejnosc": 2,
-   "min_waga_g": 20000,
-   "teksty": {
-    "pl": {
-     "label": "Transport paletowy z wniesieniem",
-     "note": "Coboty i ciężkie akcesoria dowozimy na palecie, z wniesieniem. Termin uzgadniamy telefonicznie."
+    {
+      "id": "mcb-acc-chwytak-2f",
+      "kategoria": "Chwytaki i zmieniacze narzędzi",
+      "rodzaj": "towar",
+      "cena": 8900,
+      "vat": 0.23,
+      "stan": 6,
+      "jednostka": "",
+      "zdjecie": "zdjecia/chwytak-2f.webp",
+      "teksty": {
+        "pl": {
+          "name": "Chwytak elektryczny dwupalcowy, skok 85 mm",
+          "subtitle": "Chwytak · 1,1 kg · ISO 9409-1",
+          "desc": "Siła chwytu regulowana 20–235 N, montaż ISO 9409-1-50-4-M6, sterowanie z panelu cobota. Gotowe szczęki do wymiany."
+        },
+        "en": {
+          "name": "Two-finger electric gripper, 85 mm stroke",
+          "subtitle": "Gripper · 1.1 kg · ISO 9409-1",
+          "desc": "Adjustable grip force 20–235 N, ISO 9409-1-50-4-M6 mount, controlled from the cobot pendant. Replaceable jaws."
+        }
+      },
+      "waga_g": 1100,
+      "badge": "Bestseller",
+      "aktywny": false
     },
-    "en": {
-     "label": "Pallet delivery with carry-in",
-     "note": "Cobots and heavy accessories are delivered on a pallet and carried in. We agree the date by phone."
-    }
-   }
-  }
- ],
- "rabaty_wagowe": false,
- "ikony_obietnic": [
-  "zdjecia/ikona-1.png",
-  "zdjecia/ikona-2.png",
-  "zdjecia/ikona-3.png"
- ],
- "teksty": {
-  "pl": {
-   "brand": "MyCobotBuddy",
-   "meta.title": "MyCobotBuddy — oprogramowanie, akcesoria i szkolenia dla cobotów",
-   "meta.desc": "Coboty, akcesoria, rozwiązania na zamówienie, oprogramowanie SaaS i integracja stanowisk zrobotyzowanych.",
-   "footer.tagline": "Wszystko, czego potrzebuje Twój cobot",
-   "catalog.title": "Oferta",
-   "catalog.sub": "Coboty, akcesoria, rozwiązania na zamówienie, oprogramowanie i integracja — wszystko w jednym miejscu.",
-   "promise.title": "Dlaczego MyCobotBuddy.",
-   "promise.sub": "Jeden partner od wyboru chwytaka po szkolenie zespołu.",
-   "promise.1.t": "Wysyłka w 24 h",
-   "promise.1.d": "Akcesoria z magazynu wysyłamy tego samego dnia przy zamówieniu do 12:00.",
-   "promise.2.t": "Licencja od ręki",
-   "promise.2.d": "Oprogramowanie aktywujemy zdalnie — dane dostępowe przychodzą e-mailem.",
-   "promise.3.t": "Szkolą inżynierowie",
-   "promise.3.d": "Szkolenia na prawdziwych cobotach, w małych grupach, z certyfikatem.",
-   "story.pro.eyebrow": "Dla integratorów",
-   "story.pro.title": "Wdrażasz coboty u klientów? Mamy dla Ciebie warunki partnerskie.",
-   "story.pro.text": "Napisz do MyCobotBuddy — odpowiadamy tego samego dnia roboczego.",
-   "story.pro.cta": "Napisz do MyCobotBuddy",
-   "home.title": "Twój cobot. Gotowy do pracy.",
-   "footer.rights": "Wszelkie prawa zastrzeżone. Zdjęcie główne: Shixart1985, CC BY 2.0 (Wikimedia Commons)."
-  },
-  "en": {
-   "brand": "MyCobotBuddy",
-   "meta.title": "MyCobotBuddy — software, accessories and training for cobots",
-   "catalog.title": "Our offer",
-   "catalog.sub": "Cobots, accessories, made-to-order solutions, software and integration — all in one place.",
-   "promise.title": "Why MyCobotBuddy.",
-   "promise.sub": "One partner from choosing a gripper to training your team.",
-   "promise.1.t": "Shipped in 24 h",
-   "promise.1.d": "In-stock accessories ship the same day when ordered by 12:00.",
-   "promise.2.t": "Licence right away",
-   "promise.2.d": "Software is activated remotely — access details arrive by e-mail.",
-   "promise.3.t": "Trained by engineers",
-   "promise.3.d": "Training on real cobots, in small groups, with a certificate.",
-   "home.title": "Your cobot. Ready to work.",
-   "footer.rights": "All rights reserved. Main photo: Shixart1985, CC BY 2.0 (Wikimedia Commons).",
-   "meta.desc": "Cobots, accessories, made-to-order solutions, SaaS software and robotic cell integration."
-  }
- },
- "slajdy": [
-  {
-   "zdjecie": "zdjecia/hero-foto.webp",
-   "link": "#katalog",
-   "teksty": {
-    "pl": {
-     "eyebrow": "Robotyka współpracująca",
-     "title": "Twój cobot. Gotowy do pracy.",
-     "tekst": "Coboty, akcesoria, oprogramowanie i integracja na zamówienie — od jednego partnera.",
-     "cta_label": "Zobacz ofertę"
+    {
+      "id": "mcb-acc-chwytak-vac",
+      "kategoria": "Chwytaki i zmieniacze narzędzi",
+      "rodzaj": "towar",
+      "cena": 3490,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "",
+      "zdjecie": "zdjecia/chwytak-vac.webp",
+      "teksty": {
+        "pl": {
+          "name": "Chwytak podciśnieniowy z 4 przyssawkami",
+          "subtitle": "Chwytak · do 10 kg",
+          "desc": "Elektryczna pompa w zestawie — bez sprężonego powietrza. Do kartonów, płyt i opakowań do 10 kg."
+        },
+        "en": {
+          "name": "Vacuum gripper with 4 suction cups",
+          "subtitle": "Gripper · up to 10 kg",
+          "desc": "Built-in electric pump — no compressed air needed. For boxes, panels and packaging up to 10 kg."
+        }
+      },
+      "waga_g": 800,
+      "aktywny": false
     },
-    "en": {
-     "eyebrow": "Collaborative robotics",
-     "title": "Your cobot. Ready to work.",
-     "tekst": "Cobots, accessories, software and made-to-order integration — from one partner.",
-     "cta_label": "See the offer"
-    }
-   }
-  }
- ],
- "produkty": [
-  {
-   "id": "mcb-rob-5",
-   "kategoria": "Coboty przemysłowe",
-   "rodzaj": "towar",
-   "cena": 89900,
-   "vat": 0.23,
-   "stan": 2,
-   "jednostka": "",
-   "zdjecie": "zdjecia/robot-5.webp",
-   "teksty": {
-    "pl": {
-     "name": "Cobot 6-osiowy — udźwig 5 kg, zasięg 900 mm",
-     "subtitle": "Cobot · 5 kg · 900 mm · wysyłka paletą",
-     "desc": "Lekki cobot do pick & place, montażu i obsługi maszyn. Programowanie z tabletu lub przez prowadzenie ręką, sterownik i panel w zestawie. Uruchomienie u klienta wyceniamy osobno."
+    {
+      "id": "mcb-acc-zmieniacz",
+      "kategoria": "Chwytaki i zmieniacze narzędzi",
+      "rodzaj": "towar",
+      "cena": 1890,
+      "vat": 0.23,
+      "stan": 12,
+      "jednostka": "",
+      "zdjecie": "zdjecia/zmieniacz.webp",
+      "teksty": {
+        "pl": {
+          "name": "Szybkozłącze narzędziowe (tool changer)",
+          "subtitle": "Złącze · ISO 9409-1-50",
+          "desc": "Zmiana chwytaka w kilka sekund, bez narzędzi. Przelotka elektryczna 8 pin i pneumatyczna."
+        },
+        "en": {
+          "name": "Quick tool changer",
+          "subtitle": "Changer · ISO 9409-1-50",
+          "desc": "Swap grippers in seconds without tools. 8-pin electrical and pneumatic pass-through."
+        }
+      },
+      "waga_g": 450,
+      "aktywny": false
     },
-    "en": {
-     "name": "6-axis cobot — 5 kg payload, 900 mm reach",
-     "subtitle": "Cobot · 5 kg · 900 mm · pallet shipping",
-     "desc": "Lightweight cobot for pick & place, assembly and machine tending. Program it from a tablet or by hand-guiding; controller and teach pendant included. On-site commissioning quoted separately."
-    }
-   },
-   "waga_g": 25000,
-   "badge": "Bestseller"
-  },
-  {
-   "id": "mcb-rob-10",
-   "kategoria": "Coboty przemysłowe",
-   "rodzaj": "towar",
-   "cena": 119900,
-   "vat": 0.23,
-   "stan": 2,
-   "jednostka": "",
-   "zdjecie": "zdjecia/robot-10.webp",
-   "teksty": {
-    "pl": {
-     "name": "Cobot 6-osiowy — udźwig 10 kg, zasięg 1300 mm",
-     "subtitle": "Cobot · 10 kg · 1300 mm · wysyłka paletą",
-     "desc": "Uniwersalny cobot do obsługi maszyn CNC, pakowania i kontroli jakości. Duży zasięg, powtarzalność ±0,05 mm, sterownik i panel w zestawie."
+    {
+      "id": "mcb-acc-podstawa",
+      "kategoria": "Podstawy i wózki",
+      "rodzaj": "towar",
+      "cena": 6490,
+      "vat": 0.23,
+      "stan": 3,
+      "jednostka": "",
+      "zdjecie": "zdjecia/podstawa.webp",
+      "teksty": {
+        "pl": {
+          "name": "Podstawa mobilna cobota z poziomowaniem",
+          "subtitle": "Podstawa · 38 kg · wysyłka paletą",
+          "desc": "Stalowy wózek z kołami i stopkami poziomującymi, miejsce na sterownik. Przenosisz cobota między stanowiskami w 5 minut."
+        },
+        "en": {
+          "name": "Mobile cobot pedestal with levelling",
+          "subtitle": "Pedestal · 38 kg · pallet shipping",
+          "desc": "Steel cart with castors and levelling feet, room for the controller. Move the cobot between stations in 5 minutes."
+        }
+      },
+      "waga_g": 38000,
+      "aktywny": false
     },
-    "en": {
-     "name": "6-axis cobot — 10 kg payload, 1300 mm reach",
-     "subtitle": "Cobot · 10 kg · 1300 mm · pallet shipping",
-     "desc": "All-round cobot for CNC tending, packing and quality inspection. Long reach, ±0.05 mm repeatability, controller and teach pendant included."
-    }
-   },
-   "waga_g": 40000
-  },
-  {
-   "id": "mcb-rob-20",
-   "kategoria": "Coboty przemysłowe",
-   "rodzaj": "towar",
-   "cena": 149900,
-   "vat": 0.23,
-   "stan": 1,
-   "jednostka": "",
-   "zdjecie": "zdjecia/robot-paleta.webp",
-   "teksty": {
-    "pl": {
-     "name": "Cobot do paletyzacji — udźwig 20 kg, zasięg 1700 mm",
-     "subtitle": "Cobot · 20 kg · 1700 mm · wysyłka paletą",
-     "desc": "Cobot do paletyzacji na końcu linii: kartony do 18 kg, palety do 1,8 m wysokości. Gotowe szablony wzorów paletyzacji w oprogramowaniu."
+    {
+      "id": "mcb-acc-plyta",
+      "kategoria": "Chwytaki i zmieniacze narzędzi",
+      "rodzaj": "towar",
+      "cena": 590,
+      "vat": 0.23,
+      "stan": 25,
+      "jednostka": "",
+      "zdjecie": "zdjecia/plyta.webp",
+      "teksty": {
+        "pl": {
+          "name": "Płyta adaptacyjna ISO 9409-1-50 / -63",
+          "subtitle": "Montaż · aluminium",
+          "desc": "Łączy kołnierz cobota z chwytakami o innym rozstawie otworów. Aluminium anodowane, śruby w zestawie."
+        },
+        "en": {
+          "name": "Adapter plate ISO 9409-1-50 / -63",
+          "subtitle": "Mounting · aluminium",
+          "desc": "Connects the cobot flange to grippers with a different bolt pattern. Anodised aluminium, screws included."
+        }
+      },
+      "waga_g": 900,
+      "aktywny": false
     },
-    "en": {
-     "name": "Palletising cobot — 20 kg payload, 1700 mm reach",
-     "subtitle": "Cobot · 20 kg · 1700 mm · pallet shipping",
-     "desc": "End-of-line palletising cobot: cartons up to 18 kg, pallets up to 1.8 m high. Ready-made palletising pattern templates in the software."
-    }
-   },
-   "waga_g": 65000
-  },
-  {
-   "id": "mcb-rob-zestaw",
-   "kategoria": "Zestawy startowe",
-   "rodzaj": "towar",
-   "cena": 99900,
-   "vat": 0.23,
-   "stan": 2,
-   "jednostka": "",
-   "zdjecie": "zdjecia/robot-zestaw.webp",
-   "teksty": {
-    "pl": {
-     "name": "Zestaw startowy: cobot 5 kg + chwytak + szkolenie",
-     "subtitle": "Zestaw · cobot, chwytak, 1 dzień szkolenia",
-     "desc": "Wszystko, by zacząć: cobot 5 kg, elektryczny chwytak dwupalcowy i jednodniowe szkolenie dla dwóch osób. Taniej niż osobno."
+    {
+      "id": "mcb-acc-skaner",
+      "kategoria": "Bezpieczeństwo",
+      "rodzaj": "towar",
+      "cena": 7900,
+      "vat": 0.23,
+      "stan": 4,
+      "jednostka": "",
+      "zdjecie": "zdjecia/skaner.webp",
+      "teksty": {
+        "pl": {
+          "name": "Laserowy skaner bezpieczeństwa, zasięg 5,5 m",
+          "subtitle": "Bezpieczeństwo · PL d",
+          "desc": "Zwalnia cobota, gdy ktoś wchodzi w strefę, i zatrzymuje go w strefie ochronnej. Pozwala pracować bez wygrodzenia."
+        },
+        "en": {
+          "name": "Safety laser scanner, 5.5 m range",
+          "subtitle": "Safety · PL d",
+          "desc": "Slows the cobot when someone enters the zone and stops it in the protective field. Lets you work without fencing."
+        }
+      },
+      "waga_g": 1300
     },
-    "en": {
-     "name": "Starter kit: 5 kg cobot + gripper + training",
-     "subtitle": "Kit · cobot, gripper, 1-day training",
-     "desc": "Everything to get started: a 5 kg cobot, an electric two-finger gripper and a one-day training for two people. Cheaper than separately."
-    }
-   },
-   "waga_g": 30000,
-   "badge": "Nowość"
-  },
-  {
-   "id": "mcb-acc-chwytak-2f",
-   "kategoria": "Chwytaki i efektory",
-   "rodzaj": "towar",
-   "cena": 8900,
-   "vat": 0.23,
-   "stan": 6,
-   "jednostka": "",
-   "zdjecie": "zdjecia/chwytak-2f.webp",
-   "teksty": {
-    "pl": {
-     "name": "Chwytak elektryczny dwupalcowy, skok 85 mm",
-     "subtitle": "Chwytak · 1,1 kg · ISO 9409-1",
-     "desc": "Siła chwytu regulowana 20–235 N, montaż ISO 9409-1-50-4-M6, sterowanie z panelu cobota. Gotowe szczęki do wymiany."
+    {
+      "id": "mcb-acc-estop",
+      "kategoria": "Bezpieczeństwo",
+      "rodzaj": "towar",
+      "cena": 690,
+      "vat": 0.23,
+      "stan": 20,
+      "jednostka": "",
+      "zdjecie": "zdjecia/estop.webp",
+      "teksty": {
+        "pl": {
+          "name": "Zewnętrzny wyłącznik awaryjny z przewodem 5 m",
+          "subtitle": "Bezpieczeństwo · 5 m",
+          "desc": "Drugi grzybek bezpieczeństwa przy stanowisku operatora. Podłączenie do wejścia bezpieczeństwa sterownika."
+        },
+        "en": {
+          "name": "External emergency stop with 5 m cable",
+          "subtitle": "Safety · 5 m",
+          "desc": "A second emergency stop at the operator station. Connects to the controller safety input."
+        }
+      },
+      "waga_g": 400
     },
-    "en": {
-     "name": "Two-finger electric gripper, 85 mm stroke",
-     "subtitle": "Gripper · 1.1 kg · ISO 9409-1",
-     "desc": "Adjustable grip force 20–235 N, ISO 9409-1-50-4-M6 mount, controlled from the cobot pendant. Replaceable jaws."
-    }
-   },
-   "waga_g": 1100,
-   "badge": "Bestseller"
-  },
-  {
-   "id": "mcb-acc-chwytak-vac",
-   "kategoria": "Chwytaki i efektory",
-   "rodzaj": "towar",
-   "cena": 3490,
-   "vat": 0.23,
-   "stan": 10,
-   "jednostka": "",
-   "zdjecie": "zdjecia/chwytak-vac.webp",
-   "teksty": {
-    "pl": {
-     "name": "Chwytak podciśnieniowy z 4 przyssawkami",
-     "subtitle": "Chwytak · do 10 kg",
-     "desc": "Elektryczna pompa w zestawie — bez sprężonego powietrza. Do kartonów, płyt i opakowań do 10 kg."
+    {
+      "id": "mcb-acc-kabel",
+      "kategoria": "Osłony przewodów i kable",
+      "rodzaj": "towar",
+      "cena": 290,
+      "vat": 0.23,
+      "stan": 40,
+      "jednostka": "",
+      "zdjecie": "zdjecia/kabel.webp",
+      "teksty": {
+        "pl": {
+          "name": "Przewód narzędziowy M8 8-pin, 5 m",
+          "subtitle": "Kabel · M8 · 5 m",
+          "desc": "Przewód do chwytaków i czujników montowanych na kiści. Elastyczny, do prowadzenia wzdłuż ramienia."
+        },
+        "en": {
+          "name": "Tool cable M8 8-pin, 5 m",
+          "subtitle": "Cable · M8 · 5 m",
+          "desc": "Cable for grippers and wrist-mounted sensors. Flexible, for routing along the arm."
+        }
+      },
+      "waga_g": 250,
+      "aktywny": false
     },
-    "en": {
-     "name": "Vacuum gripper with 4 suction cups",
-     "subtitle": "Gripper · up to 10 kg",
-     "desc": "Built-in electric pump — no compressed air needed. For boxes, panels and packaging up to 10 kg."
-    }
-   },
-   "waga_g": 800
-  },
-  {
-   "id": "mcb-acc-zmieniacz",
-   "kategoria": "Chwytaki i efektory",
-   "rodzaj": "towar",
-   "cena": 1890,
-   "vat": 0.23,
-   "stan": 12,
-   "jednostka": "",
-   "zdjecie": "zdjecia/zmieniacz.webp",
-   "teksty": {
-    "pl": {
-     "name": "Szybkozłącze narzędziowe (tool changer)",
-     "subtitle": "Złącze · ISO 9409-1-50",
-     "desc": "Zmiana chwytaka w kilka sekund, bez narzędzi. Przelotka elektryczna 8 pin i pneumatyczna."
+    {
+      "id": "mcb-acc-oslona",
+      "kategoria": "Pokrowce i ochrona",
+      "rodzaj": "towar",
+      "cena": 790,
+      "vat": 0.23,
+      "stan": 15,
+      "jednostka": "",
+      "zdjecie": "zdjecia/oslona.webp",
+      "teksty": {
+        "pl": {
+          "name": "Osłona ochronna ramienia, rozmiar M",
+          "subtitle": "Osłona · rozmiar M",
+          "desc": "Chroni cobota przed pyłem, odpryskami i wilgocią. Materiał zmywalny, mocowanie na rzepy."
+        },
+        "en": {
+          "name": "Protective arm cover, size M",
+          "subtitle": "Cover · size M",
+          "desc": "Protects the cobot from dust, spatter and moisture. Washable fabric, hook-and-loop fastening."
+        }
+      },
+      "waga_g": 600,
+      "aktywny": false
     },
-    "en": {
-     "name": "Quick tool changer",
-     "subtitle": "Changer · ISO 9409-1-50",
-     "desc": "Swap grippers in seconds without tools. 8-pin electrical and pneumatic pass-through."
-    }
-   },
-   "waga_g": 450
-  },
-  {
-   "id": "mcb-acc-podstawa",
-   "kategoria": "Montaż i podstawy",
-   "rodzaj": "towar",
-   "cena": 6490,
-   "vat": 0.23,
-   "stan": 3,
-   "jednostka": "",
-   "zdjecie": "zdjecia/podstawa.webp",
-   "teksty": {
-    "pl": {
-     "name": "Podstawa mobilna cobota z poziomowaniem",
-     "subtitle": "Podstawa · 38 kg · wysyłka paletą",
-     "desc": "Stalowy wózek z kołami i stopkami poziomującymi, miejsce na sterownik. Przenosisz cobota między stanowiskami w 5 minut."
+    {
+      "id": "mcb-zam-chwytak",
+      "kategoria": "Chwytaki na zamówienie",
+      "rodzaj": "usluga",
+      "cena": 4900,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "/ projekt",
+      "zdjecie": "zdjecia/zam-chwytak.webp",
+      "teksty": {
+        "pl": {
+          "name": "Chwytak na zamówienie — projekt i prototyp",
+          "subtitle": "Na zamówienie · projekt 3D · prototyp",
+          "desc": "Projektujemy chwytak pod Twój detal: analiza, model 3D, prototyp z druku 3D do testów na Twoim cobocie. Kwota odliczana od zamówienia wersji seryjnej."
+        },
+        "en": {
+          "name": "Custom gripper — design and prototype",
+          "subtitle": "Made to order · 3D design · prototype",
+          "desc": "We design a gripper for your part: analysis, 3D model, a 3D-printed prototype to test on your cobot. The amount is deducted from the production order."
+        }
+      }
     },
-    "en": {
-     "name": "Mobile cobot pedestal with levelling",
-     "subtitle": "Pedestal · 38 kg · pallet shipping",
-     "desc": "Steel cart with castors and levelling feet, room for the controller. Move the cobot between stations in 5 minutes."
-    }
-   },
-   "waga_g": 38000
-  },
-  {
-   "id": "mcb-acc-plyta",
-   "kategoria": "Montaż i podstawy",
-   "rodzaj": "towar",
-   "cena": 590,
-   "vat": 0.23,
-   "stan": 25,
-   "jednostka": "",
-   "zdjecie": "zdjecia/plyta.webp",
-   "teksty": {
-    "pl": {
-     "name": "Płyta adaptacyjna ISO 9409-1-50 / -63",
-     "subtitle": "Montaż · aluminium",
-     "desc": "Łączy kołnierz cobota z chwytakami o innym rozstawie otworów. Aluminium anodowane, śruby w zestawie."
+    {
+      "id": "mcb-zam-szczeki",
+      "kategoria": "Chwytaki na zamówienie",
+      "rodzaj": "towar",
+      "cena": 1290,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "/ para",
+      "zdjecie": "zdjecia/zam-szczeki.webp",
+      "teksty": {
+        "pl": {
+          "name": "Szczęki chwytaka pod Twój detal — para",
+          "subtitle": "Na zamówienie · aluminium · 10 dni roboczych",
+          "desc": "Frezowane szczęki do chwytaka dwupalcowego, dopasowane do kształtu Twojego detalu. Przyślij rysunek lub próbkę, wykonanie w 10 dni roboczych."
+        },
+        "en": {
+          "name": "Custom gripper fingers for your part — pair",
+          "subtitle": "Made to order · aluminium · 10 business days",
+          "desc": "Milled fingers for the two-finger gripper, shaped to your part. Send a drawing or a sample; ready in 10 business days."
+        }
+      },
+      "waga_g": 400
     },
-    "en": {
-     "name": "Adapter plate ISO 9409-1-50 / -63",
-     "subtitle": "Mounting · aluminium",
-     "desc": "Connects the cobot flange to grippers with a different bolt pattern. Anodised aluminium, screws included."
-    }
-   },
-   "waga_g": 900
-  },
-  {
-   "id": "mcb-acc-skaner",
-   "kategoria": "Bezpieczeństwo",
-   "rodzaj": "towar",
-   "cena": 7900,
-   "vat": 0.23,
-   "stan": 4,
-   "jednostka": "",
-   "zdjecie": "zdjecia/skaner.webp",
-   "teksty": {
-    "pl": {
-     "name": "Laserowy skaner bezpieczeństwa, zasięg 5,5 m",
-     "subtitle": "Bezpieczeństwo · PL d",
-     "desc": "Zwalnia cobota, gdy ktoś wchodzi w strefę, i zatrzymuje go w strefie ochronnej. Pozwala pracować bez wygrodzenia."
+    {
+      "id": "mcb-zam-stanowisko",
+      "kategoria": "Stanowiska i osłony",
+      "rodzaj": "usluga",
+      "cena": 2900,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "/ projekt",
+      "zdjecie": "zdjecia/zam-stanowisko.webp",
+      "teksty": {
+        "pl": {
+          "name": "Stanowisko i podstawa na wymiar — projekt",
+          "subtitle": "Na zamówienie · projekt i wycena wykonania",
+          "desc": "Stół, podstawa lub cała cela dopasowana do Twojej hali i procesu. Projekt z rysunkami i wyceną wykonania; kwota odliczana od zamówienia."
+        },
+        "en": {
+          "name": "Custom station and pedestal — design",
+          "subtitle": "Made to order · design and build quote",
+          "desc": "A table, pedestal or full cell fitted to your shop floor and process. Design with drawings and a build quote; the amount is deducted from the order."
+        }
+      }
     },
-    "en": {
-     "name": "Safety laser scanner, 5.5 m range",
-     "subtitle": "Safety · PL d",
-     "desc": "Slows the cobot when someone enters the zone and stops it in the protective field. Lets you work without fencing."
-    }
-   },
-   "waga_g": 1300
-  },
-  {
-   "id": "mcb-acc-estop",
-   "kategoria": "Bezpieczeństwo",
-   "rodzaj": "towar",
-   "cena": 690,
-   "vat": 0.23,
-   "stan": 20,
-   "jednostka": "",
-   "zdjecie": "zdjecia/estop.webp",
-   "teksty": {
-    "pl": {
-     "name": "Zewnętrzny wyłącznik awaryjny z przewodem 5 m",
-     "subtitle": "Bezpieczeństwo · 5 m",
-     "desc": "Drugi grzybek bezpieczeństwa przy stanowisku operatora. Podłączenie do wejścia bezpieczeństwa sterownika."
+    {
+      "id": "mcb-zam-oslony",
+      "kategoria": "Stanowiska i osłony",
+      "rodzaj": "usluga",
+      "cena": 2490,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "/ projekt",
+      "zdjecie": "zdjecia/zam-oslony.webp",
+      "teksty": {
+        "pl": {
+          "name": "Osłony i wygrodzenia na wymiar — projekt",
+          "subtitle": "Na zamówienie · zgodnie z oceną ryzyka",
+          "desc": "Wygrodzenia, drzwi z ryglem bezpieczeństwa i osłony dobrane do oceny ryzyka Twojego stanowiska. Projekt i wycena; kwota odliczana od zamówienia."
+        },
+        "en": {
+          "name": "Custom guards and fencing — design",
+          "subtitle": "Made to order · based on the risk assessment",
+          "desc": "Fencing, interlocked doors and guards matched to the risk assessment of your station. Design and quote; the amount is deducted from the order."
+        }
+      }
     },
-    "en": {
-     "name": "External emergency stop with 5 m cable",
-     "subtitle": "Safety · 5 m",
-     "desc": "A second emergency stop at the operator station. Connects to the controller safety input."
-    }
-   },
-   "waga_g": 400
-  },
-  {
-   "id": "mcb-acc-kabel",
-   "kategoria": "Kable i części",
-   "rodzaj": "towar",
-   "cena": 290,
-   "vat": 0.23,
-   "stan": 40,
-   "jednostka": "",
-   "zdjecie": "zdjecia/kabel.webp",
-   "teksty": {
-    "pl": {
-     "name": "Przewód narzędziowy M8 8-pin, 5 m",
-     "subtitle": "Kabel · M8 · 5 m",
-     "desc": "Przewód do chwytaków i czujników montowanych na kiści. Elastyczny, do prowadzenia wzdłuż ramienia."
+    {
+      "id": "mcb-saas-monitoring-m",
+      "kategoria": "Monitoring i analityka",
+      "rodzaj": "subskrypcja",
+      "cena": 249,
+      "vat": 0.23,
+      "stan": 999,
+      "jednostka": "/ mies. / cobot",
+      "zdjecie": "zdjecia/saas-monitoring.webp",
+      "teksty": {
+        "pl": {
+          "name": "Monitoring floty cobotów — abonament miesięczny",
+          "subtitle": "SaaS · 1 cobot · miesięcznie",
+          "desc": "Stan każdego cobota na żywo: dostępność, cykle, alarmy i OEE w jednym panelu. Powiadomienia e-mail i SMS, eksport do Excela. Cena za jednego cobota."
+        },
+        "en": {
+          "name": "Cobot fleet monitoring — monthly plan",
+          "subtitle": "SaaS · 1 cobot · monthly",
+          "desc": "Live status of every cobot: availability, cycles, alarms and OEE in one dashboard. E-mail and SMS alerts, Excel export. Price per cobot."
+        }
+      }
     },
-    "en": {
-     "name": "Tool cable M8 8-pin, 5 m",
-     "subtitle": "Cable · M8 · 5 m",
-     "desc": "Cable for grippers and wrist-mounted sensors. Flexible, for routing along the arm."
-    }
-   },
-   "waga_g": 250
-  },
-  {
-   "id": "mcb-acc-oslona",
-   "kategoria": "Kable i części",
-   "rodzaj": "towar",
-   "cena": 790,
-   "vat": 0.23,
-   "stan": 15,
-   "jednostka": "",
-   "zdjecie": "zdjecia/oslona.webp",
-   "teksty": {
-    "pl": {
-     "name": "Osłona ochronna ramienia, rozmiar M",
-     "subtitle": "Osłona · rozmiar M",
-     "desc": "Chroni cobota przed pyłem, odpryskami i wilgocią. Materiał zmywalny, mocowanie na rzepy."
+    {
+      "id": "mcb-saas-monitoring-r",
+      "kategoria": "Monitoring i analityka",
+      "rodzaj": "subskrypcja",
+      "cena": 2490,
+      "vat": 0.23,
+      "stan": 999,
+      "jednostka": "/ rok / cobot",
+      "zdjecie": "zdjecia/saas-monitoring.webp",
+      "teksty": {
+        "pl": {
+          "name": "Monitoring floty cobotów — licencja roczna",
+          "subtitle": "SaaS · 1 cobot · 12 miesięcy",
+          "desc": "Ten sam panel co w abonamencie miesięcznym, dwa miesiące taniej. Historia danych przez 24 miesiące i raport miesięczny w PDF."
+        },
+        "en": {
+          "name": "Cobot fleet monitoring — annual licence",
+          "subtitle": "SaaS · 1 cobot · 12 months",
+          "desc": "The same dashboard as the monthly plan, two months cheaper. 24 months of data history and a monthly PDF report."
+        }
+      },
+      "badge": "Bestseller"
     },
-    "en": {
-     "name": "Protective arm cover, size M",
-     "subtitle": "Cover · size M",
-     "desc": "Protects the cobot from dust, spatter and moisture. Washable fabric, hook-and-loop fastening."
-    }
-   },
-   "waga_g": 600
-  },
-  {
-   "id": "mcb-zam-chwytak",
-   "kategoria": "Chwytaki na zamówienie",
-   "rodzaj": "usluga",
-   "cena": 4900,
-   "vat": 0.23,
-   "stan": 10,
-   "jednostka": "/ projekt",
-   "zdjecie": "zdjecia/zam-chwytak.webp",
-   "teksty": {
-    "pl": {
-     "name": "Chwytak na zamówienie — projekt i prototyp",
-     "subtitle": "Na zamówienie · projekt 3D · prototyp",
-     "desc": "Projektujemy chwytak pod Twój detal: analiza, model 3D, prototyp z druku 3D do testów na Twoim cobocie. Kwota odliczana od zamówienia wersji seryjnej."
+    {
+      "id": "mcb-saas-predykcja",
+      "kategoria": "Monitoring i analityka",
+      "rodzaj": "subskrypcja",
+      "cena": 1990,
+      "vat": 0.23,
+      "stan": 999,
+      "jednostka": "/ rok / cobot",
+      "zdjecie": "zdjecia/saas-predykcja.webp",
+      "teksty": {
+        "pl": {
+          "name": "Konserwacja predykcyjna — moduł roczny",
+          "subtitle": "SaaS · dodatek · 12 miesięcy",
+          "desc": "Analiza prądów i temperatur przegubów przewiduje zużycie, zanim zatrzyma linię. Dodatek do monitoringu floty."
+        },
+        "en": {
+          "name": "Predictive maintenance — annual module",
+          "subtitle": "SaaS · add-on · 12 months",
+          "desc": "Joint current and temperature analysis predicts wear before it stops the line. Add-on to fleet monitoring."
+        }
+      }
     },
-    "en": {
-     "name": "Custom gripper — design and prototype",
-     "subtitle": "Made to order · 3D design · prototype",
-     "desc": "We design a gripper for your part: analysis, 3D model, a 3D-printed prototype to test on your cobot. The amount is deducted from the production order."
-    }
-   }
-  },
-  {
-   "id": "mcb-zam-szczeki",
-   "kategoria": "Chwytaki na zamówienie",
-   "rodzaj": "towar",
-   "cena": 1290,
-   "vat": 0.23,
-   "stan": 10,
-   "jednostka": "/ para",
-   "zdjecie": "zdjecia/zam-szczeki.webp",
-   "teksty": {
-    "pl": {
-     "name": "Szczęki chwytaka pod Twój detal — para",
-     "subtitle": "Na zamówienie · aluminium · 10 dni roboczych",
-     "desc": "Frezowane szczęki do chwytaka dwupalcowego, dopasowane do kształtu Twojego detalu. Przyślij rysunek lub próbkę, wykonanie w 10 dni roboczych."
+    {
+      "id": "mcb-saas-offline",
+      "kategoria": "Programowanie offline",
+      "rodzaj": "subskrypcja",
+      "cena": 3990,
+      "vat": 0.23,
+      "stan": 999,
+      "jednostka": "/ rok",
+      "zdjecie": "zdjecia/saas-offline.webp",
+      "teksty": {
+        "pl": {
+          "name": "Programowanie offline — licencja roczna, 1 stanowisko",
+          "subtitle": "SaaS · 1 stanowisko · 12 miesięcy",
+          "desc": "Programuj i testuj trajektorie na komputerze, bez zatrzymywania produkcji. Biblioteka chwytaków, wykrywanie kolizji, eksport programu do cobota."
+        },
+        "en": {
+          "name": "Offline programming — annual licence, 1 seat",
+          "subtitle": "SaaS · 1 seat · 12 months",
+          "desc": "Program and test trajectories on your computer without stopping production. Gripper library, collision detection, program export to the cobot."
+        }
+      }
     },
-    "en": {
-     "name": "Custom gripper fingers for your part — pair",
-     "subtitle": "Made to order · aluminium · 10 business days",
-     "desc": "Milled fingers for the two-finger gripper, shaped to your part. Send a drawing or a sample; ready in 10 business days."
-    }
-   },
-   "waga_g": 400
-  },
-  {
-   "id": "mcb-zam-stanowisko",
-   "kategoria": "Stanowiska i osłony",
-   "rodzaj": "usluga",
-   "cena": 2900,
-   "vat": 0.23,
-   "stan": 10,
-   "jednostka": "/ projekt",
-   "zdjecie": "zdjecia/zam-stanowisko.webp",
-   "teksty": {
-    "pl": {
-     "name": "Stanowisko i podstawa na wymiar — projekt",
-     "subtitle": "Na zamówienie · projekt i wycena wykonania",
-     "desc": "Stół, podstawa lub cała cela dopasowana do Twojej hali i procesu. Projekt z rysunkami i wyceną wykonania; kwota odliczana od zamówienia."
+    {
+      "id": "mcb-saas-symulacja",
+      "kategoria": "Programowanie offline",
+      "rodzaj": "subskrypcja",
+      "cena": 1490,
+      "vat": 0.23,
+      "stan": 999,
+      "jednostka": "/ 3 mies.",
+      "zdjecie": "zdjecia/saas-offline.webp",
+      "teksty": {
+        "pl": {
+          "name": "Symulacja celi zrobotyzowanej — pakiet 3 miesiące",
+          "subtitle": "SaaS · 3 miesiące",
+          "desc": "Sprawdź czas cyklu i rozmieszczenie celi przed zakupem sprzętu. Idealne na etap ofertowania."
+        },
+        "en": {
+          "name": "Robotic cell simulation — 3-month pack",
+          "subtitle": "SaaS · 3 months",
+          "desc": "Check cycle time and cell layout before buying hardware. Ideal for the quoting stage."
+        }
+      }
     },
-    "en": {
-     "name": "Custom station and pedestal — design",
-     "subtitle": "Made to order · design and build quote",
-     "desc": "A table, pedestal or full cell fitted to your shop floor and process. Design with drawings and a build quote; the amount is deducted from the order."
-    }
-   }
-  },
-  {
-   "id": "mcb-zam-oslony",
-   "kategoria": "Stanowiska i osłony",
-   "rodzaj": "usluga",
-   "cena": 2490,
-   "vat": 0.23,
-   "stan": 10,
-   "jednostka": "/ projekt",
-   "zdjecie": "zdjecia/zam-oslony.webp",
-   "teksty": {
-    "pl": {
-     "name": "Osłony i wygrodzenia na wymiar — projekt",
-     "subtitle": "Na zamówienie · zgodnie z oceną ryzyka",
-     "desc": "Wygrodzenia, drzwi z ryglem bezpieczeństwa i osłony dobrane do oceny ryzyka Twojego stanowiska. Projekt i wycena; kwota odliczana od zamówienia."
+    {
+      "id": "mcb-saas-wsparcie",
+      "kategoria": "Licencje i wsparcie",
+      "rodzaj": "subskrypcja",
+      "cena": 2990,
+      "vat": 0.23,
+      "stan": 999,
+      "jednostka": "/ rok",
+      "zdjecie": "zdjecia/wsparcie.webp",
+      "teksty": {
+        "pl": {
+          "name": "Wsparcie zdalne Premium — 12 miesięcy",
+          "subtitle": "Wsparcie · 12 miesięcy",
+          "desc": "Inżynier na wideo w ciągu 4 godzin roboczych, zdalny dostęp do cobota, kopie zapasowe programów."
+        },
+        "en": {
+          "name": "Premium remote support — 12 months",
+          "subtitle": "Support · 12 months",
+          "desc": "An engineer on video within 4 business hours, remote access to the cobot, program backups."
+        }
+      }
     },
-    "en": {
-     "name": "Custom guards and fencing — design",
-     "subtitle": "Made to order · based on the risk assessment",
-     "desc": "Fencing, interlocked doors and guards matched to the risk assessment of your station. Design and quote; the amount is deducted from the order."
-    }
-   }
-  },
-  {
-   "id": "mcb-saas-monitoring-m",
-   "kategoria": "Monitoring i analityka",
-   "rodzaj": "subskrypcja",
-   "cena": 249,
-   "vat": 0.23,
-   "stan": 999,
-   "jednostka": "/ mies. / cobot",
-   "zdjecie": "zdjecia/saas-monitoring.webp",
-   "teksty": {
-    "pl": {
-     "name": "Monitoring floty cobotów — abonament miesięczny",
-     "subtitle": "SaaS · 1 cobot · miesięcznie",
-     "desc": "Stan każdego cobota na żywo: dostępność, cykle, alarmy i OEE w jednym panelu. Powiadomienia e-mail i SMS, eksport do Excela. Cena za jednego cobota."
+    {
+      "id": "mcb-usl-wdrozenie",
+      "kategoria": "Licencje i wsparcie",
+      "rodzaj": "usluga",
+      "cena": 1490,
+      "vat": 0.23,
+      "stan": 999,
+      "jednostka": "/ wdrożenie",
+      "zdjecie": "zdjecia/saas-monitoring.webp",
+      "teksty": {
+        "pl": {
+          "name": "Wdrożenie platformy — konfiguracja zdalna",
+          "subtitle": "Usługa · online",
+          "desc": "Podłączamy Twoje coboty do monitoringu, ustawiamy alarmy i uczymy zespół korzystać z panelu. 2 sesje online."
+        },
+        "en": {
+          "name": "Platform onboarding — remote setup",
+          "subtitle": "Service · online",
+          "desc": "We connect your cobots to monitoring, set up alarms and train your team on the dashboard. 2 online sessions."
+        }
+      }
     },
-    "en": {
-     "name": "Cobot fleet monitoring — monthly plan",
-     "subtitle": "SaaS · 1 cobot · monthly",
-     "desc": "Live status of every cobot: availability, cycles, alarms and OEE in one dashboard. E-mail and SMS alerts, Excel export. Price per cobot."
-    }
-   }
-  },
-  {
-   "id": "mcb-saas-monitoring-r",
-   "kategoria": "Monitoring i analityka",
-   "rodzaj": "subskrypcja",
-   "cena": 2490,
-   "vat": 0.23,
-   "stan": 999,
-   "jednostka": "/ rok / cobot",
-   "zdjecie": "zdjecia/saas-monitoring.webp",
-   "teksty": {
-    "pl": {
-     "name": "Monitoring floty cobotów — licencja roczna",
-     "subtitle": "SaaS · 1 cobot · 12 miesięcy",
-     "desc": "Ten sam panel co w abonamencie miesięcznym, dwa miesiące taniej. Historia danych przez 24 miesiące i raport miesięczny w PDF."
+    {
+      "id": "mcb-int-audyt",
+      "kategoria": "Audyt i projekt",
+      "rodzaj": "usluga",
+      "cena": 2900,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "/ audyt",
+      "zdjecie": "zdjecia/int-audyt.webp",
+      "teksty": {
+        "pl": {
+          "name": "Audyt stanowiska i koncepcja zrobotyzowania",
+          "subtitle": "Integracja · 1 dzień u klienta · raport",
+          "desc": "Inżynier ocenia proces na miejscu: czas cyklu, detale, bezpieczeństwo. Dostajesz raport z koncepcją, doborem cobota i wyliczeniem zwrotu z inwestycji."
+        },
+        "en": {
+          "name": "Station audit and automation concept",
+          "subtitle": "Integration · 1 day on site · report",
+          "desc": "An engineer assesses the process on site: cycle time, parts, safety. You get a report with a concept, cobot selection and ROI calculation."
+        }
+      }
     },
-    "en": {
-     "name": "Cobot fleet monitoring — annual licence",
-     "subtitle": "SaaS · 1 cobot · 12 months",
-     "desc": "The same dashboard as the monthly plan, two months cheaper. 24 months of data history and a monthly PDF report."
-    }
-   },
-   "badge": "Bestseller"
-  },
-  {
-   "id": "mcb-saas-predykcja",
-   "kategoria": "Monitoring i analityka",
-   "rodzaj": "subskrypcja",
-   "cena": 1990,
-   "vat": 0.23,
-   "stan": 999,
-   "jednostka": "/ rok / cobot",
-   "zdjecie": "zdjecia/saas-predykcja.webp",
-   "teksty": {
-    "pl": {
-     "name": "Konserwacja predykcyjna — moduł roczny",
-     "subtitle": "SaaS · dodatek · 12 miesięcy",
-     "desc": "Analiza prądów i temperatur przegubów przewiduje zużycie, zanim zatrzyma linię. Dodatek do monitoringu floty."
+    {
+      "id": "mcb-int-projekt",
+      "kategoria": "Audyt i projekt",
+      "rodzaj": "usluga",
+      "cena": 9900,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "/ projekt",
+      "zdjecie": "zdjecia/int-projekt.webp",
+      "teksty": {
+        "pl": {
+          "name": "Projekt celi zrobotyzowanej z symulacją 3D",
+          "subtitle": "Integracja · projekt · symulacja czasu cyklu",
+          "desc": "Pełny projekt celi: układ, chwytak, zabezpieczenia i symulacja 3D potwierdzająca czas cyklu, zanim kupisz sprzęt."
+        },
+        "en": {
+          "name": "Robotic cell design with 3D simulation",
+          "subtitle": "Integration · design · cycle time simulation",
+          "desc": "Complete cell design: layout, gripper, safety and a 3D simulation confirming the cycle time before you buy the hardware."
+        }
+      }
     },
-    "en": {
-     "name": "Predictive maintenance — annual module",
-     "subtitle": "SaaS · add-on · 12 months",
-     "desc": "Joint current and temperature analysis predicts wear before it stops the line. Add-on to fleet monitoring."
-    }
-   }
-  },
-  {
-   "id": "mcb-saas-offline",
-   "kategoria": "Programowanie offline",
-   "rodzaj": "subskrypcja",
-   "cena": 3990,
-   "vat": 0.23,
-   "stan": 999,
-   "jednostka": "/ rok",
-   "zdjecie": "zdjecia/saas-offline.webp",
-   "teksty": {
-    "pl": {
-     "name": "Programowanie offline — licencja roczna, 1 stanowisko",
-     "subtitle": "SaaS · 1 stanowisko · 12 miesięcy",
-     "desc": "Programuj i testuj trajektorie na komputerze, bez zatrzymywania produkcji. Biblioteka chwytaków, wykrywanie kolizji, eksport programu do cobota."
+    {
+      "id": "mcb-int-dzien",
+      "kategoria": "Wdrożenie i uruchomienie",
+      "rodzaj": "usluga",
+      "cena": 3200,
+      "vat": 0.23,
+      "stan": 40,
+      "jednostka": "/ dzień",
+      "zdjecie": "zdjecia/int-inzynier.webp",
+      "teksty": {
+        "pl": {
+          "name": "Integracja pod klucz — dzień pracy inżyniera",
+          "subtitle": "Integracja · u klienta · programowanie",
+          "desc": "Montaż, programowanie i dostrojenie aplikacji na Twojej linii. Liczba dni wynika z audytu lub projektu."
+        },
+        "en": {
+          "name": "Turnkey integration — engineer day",
+          "subtitle": "Integration · on site · programming",
+          "desc": "Installation, programming and fine-tuning of the application on your line. The number of days follows from the audit or the design."
+        }
+      }
     },
-    "en": {
-     "name": "Offline programming — annual licence, 1 seat",
-     "subtitle": "SaaS · 1 seat · 12 months",
-     "desc": "Program and test trajectories on your computer without stopping production. Gripper library, collision detection, program export to the cobot."
-    }
-   }
-  },
-  {
-   "id": "mcb-saas-symulacja",
-   "kategoria": "Programowanie offline",
-   "rodzaj": "subskrypcja",
-   "cena": 1490,
-   "vat": 0.23,
-   "stan": 999,
-   "jednostka": "/ 3 mies.",
-   "zdjecie": "zdjecia/saas-offline.webp",
-   "teksty": {
-    "pl": {
-     "name": "Symulacja celi zrobotyzowanej — pakiet 3 miesiące",
-     "subtitle": "SaaS · 3 miesiące",
-     "desc": "Sprawdź czas cyklu i rozmieszczenie celi przed zakupem sprzętu. Idealne na etap ofertowania."
+    {
+      "id": "mcb-int-ce",
+      "kategoria": "Wdrożenie i uruchomienie",
+      "rodzaj": "usluga",
+      "cena": 4900,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "/ stanowisko",
+      "zdjecie": "zdjecia/int-ce.webp",
+      "teksty": {
+        "pl": {
+          "name": "Uruchomienie, odbiór i dokumentacja CE",
+          "subtitle": "Integracja · ocena ryzyka · deklaracja",
+          "desc": "Ocena ryzyka, walidacja zabezpieczeń, instrukcja i dokumentacja do deklaracji zgodności CE stanowiska zrobotyzowanego."
+        },
+        "en": {
+          "name": "Commissioning, acceptance and CE documentation",
+          "subtitle": "Integration · risk assessment · declaration",
+          "desc": "Risk assessment, safety validation, manual and documentation for the CE declaration of conformity of the robotic station."
+        }
+      }
     },
-    "en": {
-     "name": "Robotic cell simulation — 3-month pack",
-     "subtitle": "SaaS · 3 months",
-     "desc": "Check cycle time and cell layout before buying hardware. Ideal for the quoting stage."
-    }
-   }
-  },
-  {
-   "id": "mcb-saas-wsparcie",
-   "kategoria": "Licencje i wsparcie",
-   "rodzaj": "subskrypcja",
-   "cena": 2990,
-   "vat": 0.23,
-   "stan": 999,
-   "jednostka": "/ rok",
-   "zdjecie": "zdjecia/wsparcie.webp",
-   "teksty": {
-    "pl": {
-     "name": "Wsparcie zdalne Premium — 12 miesięcy",
-     "subtitle": "Wsparcie · 12 miesięcy",
-     "desc": "Inżynier na wideo w ciągu 4 godzin roboczych, zdalny dostęp do cobota, kopie zapasowe programów."
+    {
+      "id": "mcb-szk-start",
+      "kategoria": "Szkolenia",
+      "rodzaj": "usluga",
+      "cena": 1490,
+      "vat": 0.23,
+      "stan": 8,
+      "jednostka": "/ osoba",
+      "zdjecie": "zdjecia/szkolenie-sala.webp",
+      "teksty": {
+        "pl": {
+          "name": "Cobot od zera — szkolenie 1-dniowe, stacjonarnie",
+          "subtitle": "Szkolenie · 1 dzień · maks. 8 osób",
+          "desc": "Uruchomienie, bezpieczeństwo, pierwsze programy pick & place. Praca na prawdziwym cobocie, maks. 8 osób. Certyfikat ukończenia."
+        },
+        "en": {
+          "name": "Cobot from scratch — 1-day on-site training",
+          "subtitle": "Training · 1 day · max 8 people",
+          "desc": "Start-up, safety, first pick & place programs. Hands-on with a real cobot, max 8 people. Certificate of completion."
+        }
+      },
+      "badge": "Nowość"
     },
-    "en": {
-     "name": "Premium remote support — 12 months",
-     "subtitle": "Support · 12 months",
-     "desc": "An engineer on video within 4 business hours, remote access to the cobot, program backups."
-    }
-   }
-  },
-  {
-   "id": "mcb-usl-wdrozenie",
-   "kategoria": "Licencje i wsparcie",
-   "rodzaj": "usluga",
-   "cena": 1490,
-   "vat": 0.23,
-   "stan": 999,
-   "jednostka": "/ wdrożenie",
-   "zdjecie": "zdjecia/saas-monitoring.webp",
-   "teksty": {
-    "pl": {
-     "name": "Wdrożenie platformy — konfiguracja zdalna",
-     "subtitle": "Usługa · online",
-     "desc": "Podłączamy Twoje coboty do monitoringu, ustawiamy alarmy i uczymy zespół korzystać z panelu. 2 sesje online."
+    {
+      "id": "mcb-szk-bhp",
+      "kategoria": "Szkolenia",
+      "rodzaj": "usluga",
+      "cena": 1290,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "/ osoba",
+      "zdjecie": "zdjecia/szkolenie-bhp.webp",
+      "teksty": {
+        "pl": {
+          "name": "Bezpieczeństwo pracy z cobotem i ocena ryzyka",
+          "subtitle": "Szkolenie · 1 dzień · ISO/TS 15066",
+          "desc": "Strefy współpracy, limity siły według ISO/TS 15066, ocena ryzyka stanowiska krok po kroku. Dla działów BHP i utrzymania ruchu."
+        },
+        "en": {
+          "name": "Cobot safety and risk assessment",
+          "subtitle": "Training · 1 day · ISO/TS 15066",
+          "desc": "Collaborative zones, force limits according to ISO/TS 15066, step-by-step workstation risk assessment. For H&S and maintenance teams."
+        }
+      }
     },
-    "en": {
-     "name": "Platform onboarding — remote setup",
-     "subtitle": "Service · online",
-     "desc": "We connect your cobots to monitoring, set up alarms and train your team on the dashboard. 2 online sessions."
-    }
-   }
-  },
-  {
-   "id": "mcb-int-audyt",
-   "kategoria": "Audyt i projekt",
-   "rodzaj": "usluga",
-   "cena": 2900,
-   "vat": 0.23,
-   "stan": 10,
-   "jednostka": "/ audyt",
-   "zdjecie": "zdjecia/int-audyt.webp",
-   "teksty": {
-    "pl": {
-     "name": "Audyt stanowiska i koncepcja zrobotyzowania",
-     "subtitle": "Integracja · 1 dzień u klienta · raport",
-     "desc": "Inżynier ocenia proces na miejscu: czas cyklu, detale, bezpieczeństwo. Dostajesz raport z koncepcją, doborem cobota i wyliczeniem zwrotu z inwestycji."
+    {
+      "id": "mcb-szk-prog",
+      "kategoria": "Szkolenia",
+      "rodzaj": "usluga",
+      "cena": 2690,
+      "vat": 0.23,
+      "stan": 6,
+      "jednostka": "/ osoba",
+      "zdjecie": "zdjecia/szkolenie-sala.webp",
+      "teksty": {
+        "pl": {
+          "name": "Programowanie zaawansowane — 2 dni",
+          "subtitle": "Szkolenie · 2 dni · maks. 6 osób",
+          "desc": "Zmienne, warunki, pętle, komunikacja z PLC, obsługa błędów. Każdy uczestnik kończy z własnym programem produkcyjnym."
+        },
+        "en": {
+          "name": "Advanced programming — 2 days",
+          "subtitle": "Training · 2 days · max 6 people",
+          "desc": "Variables, conditions, loops, PLC communication, error handling. Every participant leaves with their own production program."
+        }
+      }
     },
-    "en": {
-     "name": "Station audit and automation concept",
-     "subtitle": "Integration · 1 day on site · report",
-     "desc": "An engineer assesses the process on site: cycle time, parts, safety. You get a report with a concept, cobot selection and ROI calculation."
-    }
-   }
-  },
-  {
-   "id": "mcb-int-projekt",
-   "kategoria": "Audyt i projekt",
-   "rodzaj": "usluga",
-   "cena": 9900,
-   "vat": 0.23,
-   "stan": 10,
-   "jednostka": "/ projekt",
-   "zdjecie": "zdjecia/int-projekt.webp",
-   "teksty": {
-    "pl": {
-     "name": "Projekt celi zrobotyzowanej z symulacją 3D",
-     "subtitle": "Integracja · projekt · symulacja czasu cyklu",
-     "desc": "Pełny projekt celi: układ, chwytak, zabezpieczenia i symulacja 3D potwierdzająca czas cyklu, zanim kupisz sprzęt."
+    {
+      "id": "mcb-szk-paletyzacja",
+      "kategoria": "Szkolenia",
+      "rodzaj": "usluga",
+      "cena": 2190,
+      "vat": 0.23,
+      "stan": 6,
+      "jednostka": "/ osoba",
+      "zdjecie": "zdjecia/chwytak-vac.webp",
+      "teksty": {
+        "pl": {
+          "name": "Paletyzacja i pick & place — warsztat",
+          "subtitle": "Warsztat · 1 dzień",
+          "desc": "Wzory paletowe, chwytaki podciśnieniowe, optymalizacja czasu cyklu. Na końcu działająca cela paletyzacji."
+        },
+        "en": {
+          "name": "Palletising and pick & place — workshop",
+          "subtitle": "Workshop · 1 day",
+          "desc": "Pallet patterns, vacuum grippers, cycle-time optimisation. You finish with a working palletising cell."
+        }
+      }
     },
-    "en": {
-     "name": "Robotic cell design with 3D simulation",
-     "subtitle": "Integration · design · cycle time simulation",
-     "desc": "Complete cell design: layout, gripper, safety and a 3D simulation confirming the cycle time before you buy the hardware."
-    }
-   }
-  },
-  {
-   "id": "mcb-int-dzien",
-   "kategoria": "Wdrożenie i uruchomienie",
-   "rodzaj": "usluga",
-   "cena": 3200,
-   "vat": 0.23,
-   "stan": 40,
-   "jednostka": "/ dzień",
-   "zdjecie": "zdjecia/int-inzynier.webp",
-   "teksty": {
-    "pl": {
-     "name": "Integracja pod klucz — dzień pracy inżyniera",
-     "subtitle": "Integracja · u klienta · programowanie",
-     "desc": "Montaż, programowanie i dostrojenie aplikacji na Twojej linii. Liczba dni wynika z audytu lub projektu."
+    {
+      "id": "mcb-szk-online",
+      "kategoria": "Szkolenia",
+      "rodzaj": "usluga",
+      "cena": 490,
+      "vat": 0.23,
+      "stan": 999,
+      "jednostka": "/ dostęp 12 mies.",
+      "zdjecie": "zdjecia/szkolenie-online.webp",
+      "teksty": {
+        "pl": {
+          "name": "Kurs online: pierwsze kroki z cobotem",
+          "subtitle": "E-learning · 12 lekcji",
+          "desc": "12 lekcji wideo, quizy i ćwiczenia w symulatorze. Dostęp na 12 miesięcy, we własnym tempie."
+        },
+        "en": {
+          "name": "Online course: first steps with a cobot",
+          "subtitle": "E-learning · 12 lessons",
+          "desc": "12 video lessons, quizzes and simulator exercises. 12 months of access, at your own pace."
+        }
+      }
     },
-    "en": {
-     "name": "Turnkey integration — engineer day",
-     "subtitle": "Integration · on site · programming",
-     "desc": "Installation, programming and fine-tuning of the application on your line. The number of days follows from the audit or the design."
-    }
-   }
-  },
-  {
-   "id": "mcb-int-ce",
-   "kategoria": "Wdrożenie i uruchomienie",
-   "rodzaj": "usluga",
-   "cena": 4900,
-   "vat": 0.23,
-   "stan": 10,
-   "jednostka": "/ stanowisko",
-   "zdjecie": "zdjecia/int-ce.webp",
-   "teksty": {
-    "pl": {
-     "name": "Uruchomienie, odbiór i dokumentacja CE",
-     "subtitle": "Integracja · ocena ryzyka · deklaracja",
-     "desc": "Ocena ryzyka, walidacja zabezpieczeń, instrukcja i dokumentacja do deklaracji zgodności CE stanowiska zrobotyzowanego."
+    {
+      "id": "mcb-szk-konsultacja",
+      "kategoria": "Szkolenia",
+      "rodzaj": "usluga",
+      "cena": 590,
+      "vat": 0.23,
+      "stan": 999,
+      "jednostka": "/ 2 h",
+      "zdjecie": "zdjecia/wsparcie.webp",
+      "teksty": {
+        "pl": {
+          "name": "Konsultacja online z inżynierem — 2 godziny",
+          "subtitle": "Konsultacja · online · 2 h",
+          "desc": "Twoje stanowisko, Twój problem, nasz inżynier na wideo. Przygotuj zdjęcia celi — resztę zrobimy razem."
+        },
+        "en": {
+          "name": "Online consultation with an engineer — 2 hours",
+          "subtitle": "Consultation · online · 2 h",
+          "desc": "Your workstation, your problem, our engineer on video. Bring photos of the cell — we'll do the rest together."
+        }
+      }
     },
-    "en": {
-     "name": "Commissioning, acceptance and CE documentation",
-     "subtitle": "Integration · risk assessment · declaration",
-     "desc": "Risk assessment, safety validation, manual and documentation for the CE declaration of conformity of the robotic station."
-    }
-   }
-  },
-  {
-   "id": "mcb-szk-start",
-   "kategoria": "Szkolenia",
-   "rodzaj": "usluga",
-   "cena": 1490,
-   "vat": 0.23,
-   "stan": 8,
-   "jednostka": "/ osoba",
-   "zdjecie": "zdjecia/szkolenie-sala.webp",
-   "teksty": {
-    "pl": {
-     "name": "Cobot od zera — szkolenie 1-dniowe, stacjonarnie",
-     "subtitle": "Szkolenie · 1 dzień · maks. 8 osób",
-     "desc": "Uruchomienie, bezpieczeństwo, pierwsze programy pick & place. Praca na prawdziwym cobocie, maks. 8 osób. Certyfikat ukończenia."
+    {
+      "id": "cob-p01",
+      "sku": "COB-P01",
+      "kategoria": "Przyssawki i podciśnienie",
+      "rodzaj": "towar",
+      "cena": 79,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/przyssawka-plaska.webp",
+      "waga_g": 30,
+      "kolejnosc": 100,
+      "teksty": {
+        "pl": {
+          "name": "Przyssawki płaskie z silikonu spożywczego",
+          "subtitle": "Przyssawki i podciśnienie",
+          "desc": "Elementy chwytaków podciśnieniowych do cobotów: dobieramy rozmiar, twardość i przyłącze do Twojego chwytaka."
+        },
+        "en": {
+          "name": "Flat suction cups, food-grade silicone",
+          "subtitle": "Suction cups & vacuum",
+          "desc": "Vacuum gripper components for cobots: we match size, hardness and connection to your gripper."
+        },
+        "de": {
+          "name": "Flachsauger aus lebensmittelechtem Silikon",
+          "subtitle": "Sauger & Vakuum",
+          "desc": "Komponenten für Vakuumgreifer an Cobots: Größe, Härte und Anschluss passend zu Ihrem Greifer."
+        },
+        "fr": {
+          "name": "Ventouses plates silicone alimentaire",
+          "subtitle": "Ventouses et vide",
+          "desc": "Composants de préhenseurs à vide pour cobots : taille, dureté et raccord adaptés à votre préhenseur."
+        }
+      }
     },
-    "en": {
-     "name": "Cobot from scratch — 1-day on-site training",
-     "subtitle": "Training · 1 day · max 8 people",
-     "desc": "Start-up, safety, first pick & place programs. Hands-on with a real cobot, max 8 people. Certificate of completion."
-    }
-   },
-   "badge": "Nowość"
-  },
-  {
-   "id": "mcb-szk-bhp",
-   "kategoria": "Szkolenia",
-   "rodzaj": "usluga",
-   "cena": 1290,
-   "vat": 0.23,
-   "stan": 10,
-   "jednostka": "/ osoba",
-   "zdjecie": "zdjecia/szkolenie-bhp.webp",
-   "teksty": {
-    "pl": {
-     "name": "Bezpieczeństwo pracy z cobotem i ocena ryzyka",
-     "subtitle": "Szkolenie · 1 dzień · ISO/TS 15066",
-     "desc": "Strefy współpracy, limity siły według ISO/TS 15066, ocena ryzyka stanowiska krok po kroku. Dla działów BHP i utrzymania ruchu."
+    {
+      "id": "cob-p02",
+      "sku": "COB-P02",
+      "kategoria": "Przyssawki i podciśnienie",
+      "rodzaj": "towar",
+      "cena": 129,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/przyssawka-mieszek.webp",
+      "waga_g": 40,
+      "kolejnosc": 101,
+      "teksty": {
+        "pl": {
+          "name": "Przyssawki mieszkowe (1,5 i 2,5 fałdy)",
+          "subtitle": "Przyssawki i podciśnienie",
+          "desc": "Elementy chwytaków podciśnieniowych do cobotów: dobieramy rozmiar, twardość i przyłącze do Twojego chwytaka."
+        },
+        "en": {
+          "name": "Bellows suction cups (1.5 and 2.5 folds)",
+          "subtitle": "Suction cups & vacuum",
+          "desc": "Vacuum gripper components for cobots: we match size, hardness and connection to your gripper."
+        },
+        "de": {
+          "name": "Balgsauger (1,5 und 2,5 Falten)",
+          "subtitle": "Sauger & Vakuum",
+          "desc": "Komponenten für Vakuumgreifer an Cobots: Größe, Härte und Anschluss passend zu Ihrem Greifer."
+        },
+        "fr": {
+          "name": "Ventouses à soufflets (1,5 et 2,5 plis)",
+          "subtitle": "Ventouses et vide",
+          "desc": "Composants de préhenseurs à vide pour cobots : taille, dureté et raccord adaptés à votre préhenseur."
+        }
+      }
     },
-    "en": {
-     "name": "Cobot safety and risk assessment",
-     "subtitle": "Training · 1 day · ISO/TS 15066",
-     "desc": "Collaborative zones, force limits according to ISO/TS 15066, step-by-step workstation risk assessment. For H&S and maintenance teams."
-    }
-   }
-  },
-  {
-   "id": "mcb-szk-prog",
-   "kategoria": "Szkolenia",
-   "rodzaj": "usluga",
-   "cena": 2690,
-   "vat": 0.23,
-   "stan": 6,
-   "jednostka": "/ osoba",
-   "zdjecie": "zdjecia/szkolenie-sala.webp",
-   "teksty": {
-    "pl": {
-     "name": "Programowanie zaawansowane — 2 dni",
-     "subtitle": "Szkolenie · 2 dni · maks. 6 osób",
-     "desc": "Zmienne, warunki, pętle, komunikacja z PLC, obsługa błędów. Każdy uczestnik kończy z własnym programem produkcyjnym."
+    {
+      "id": "cob-p03",
+      "sku": "COB-P03",
+      "kategoria": "Przyssawki i podciśnienie",
+      "rodzaj": "towar",
+      "cena": 149,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/przyssawka-owalna.webp",
+      "waga_g": 40,
+      "kolejnosc": 102,
+      "teksty": {
+        "pl": {
+          "name": "Przyssawki owalne do produktów podłużnych",
+          "subtitle": "Przyssawki i podciśnienie",
+          "desc": "Elementy chwytaków podciśnieniowych do cobotów: dobieramy rozmiar, twardość i przyłącze do Twojego chwytaka."
+        },
+        "en": {
+          "name": "Oval suction cups for elongated products",
+          "subtitle": "Suction cups & vacuum",
+          "desc": "Vacuum gripper components for cobots: we match size, hardness and connection to your gripper."
+        },
+        "de": {
+          "name": "Ovalsauger für längliche Produkte",
+          "subtitle": "Sauger & Vakuum",
+          "desc": "Komponenten für Vakuumgreifer an Cobots: Größe, Härte und Anschluss passend zu Ihrem Greifer."
+        },
+        "fr": {
+          "name": "Ventouses ovales pour produits allongés",
+          "subtitle": "Ventouses et vide",
+          "desc": "Composants de préhenseurs à vide pour cobots : taille, dureté et raccord adaptés à votre préhenseur."
+        }
+      }
     },
-    "en": {
-     "name": "Advanced programming — 2 days",
-     "subtitle": "Training · 2 days · max 6 people",
-     "desc": "Variables, conditions, loops, PLC communication, error handling. Every participant leaves with their own production program."
-    }
-   }
-  },
-  {
-   "id": "mcb-szk-paletyzacja",
-   "kategoria": "Szkolenia",
-   "rodzaj": "usluga",
-   "cena": 2190,
-   "vat": 0.23,
-   "stan": 6,
-   "jednostka": "/ osoba",
-   "zdjecie": "zdjecia/chwytak-vac.webp",
-   "teksty": {
-    "pl": {
-     "name": "Paletyzacja i pick & place — warsztat",
-     "subtitle": "Warsztat · 1 dzień",
-     "desc": "Wzory paletowe, chwytaki podciśnieniowe, optymalizacja czasu cyklu. Na końcu działająca cela paletyzacji."
+    {
+      "id": "cob-p04",
+      "sku": "COB-P04",
+      "kategoria": "Przyssawki i podciśnienie",
+      "rodzaj": "towar",
+      "cena": 189,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/przyssawka-pianka.webp",
+      "waga_g": 120,
+      "kolejnosc": 103,
+      "teksty": {
+        "pl": {
+          "name": "Przyssawki piankowe do nierównych powierzchni",
+          "subtitle": "Przyssawki i podciśnienie",
+          "desc": "Elementy chwytaków podciśnieniowych do cobotów: dobieramy rozmiar, twardość i przyłącze do Twojego chwytaka."
+        },
+        "en": {
+          "name": "Foam suction cups for uneven surfaces",
+          "subtitle": "Suction cups & vacuum",
+          "desc": "Vacuum gripper components for cobots: we match size, hardness and connection to your gripper."
+        },
+        "de": {
+          "name": "Schaumstoffsauger für unebene Oberflächen",
+          "subtitle": "Sauger & Vakuum",
+          "desc": "Komponenten für Vakuumgreifer an Cobots: Größe, Härte und Anschluss passend zu Ihrem Greifer."
+        },
+        "fr": {
+          "name": "Ventouses mousse pour surfaces irrégulières",
+          "subtitle": "Ventouses et vide",
+          "desc": "Composants de préhenseurs à vide pour cobots : taille, dureté et raccord adaptés à votre préhenseur."
+        }
+      }
     },
-    "en": {
-     "name": "Palletising and pick & place — workshop",
-     "subtitle": "Workshop · 1 day",
-     "desc": "Pallet patterns, vacuum grippers, cycle-time optimisation. You finish with a working palletising cell."
-    }
-   }
-  },
-  {
-   "id": "mcb-szk-online",
-   "kategoria": "Szkolenia",
-   "rodzaj": "usluga",
-   "cena": 490,
-   "vat": 0.23,
-   "stan": 999,
-   "jednostka": "/ dostęp 12 mies.",
-   "zdjecie": "zdjecia/szkolenie-online.webp",
-   "teksty": {
-    "pl": {
-     "name": "Kurs online: pierwsze kroki z cobotem",
-     "subtitle": "E-learning · 12 lekcji",
-     "desc": "12 lekcji wideo, quizy i ćwiczenia w symulatorze. Dostęp na 12 miesięcy, we własnym tempie."
+    {
+      "id": "cob-p05",
+      "sku": "COB-P05",
+      "kategoria": "Przyssawki i podciśnienie",
+      "rodzaj": "towar",
+      "cena": 790,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "zestaw",
+      "zdjecie": "zdjecia/zestaw-przyssawek.webp",
+      "waga_g": 400,
+      "kolejnosc": 104,
+      "teksty": {
+        "pl": {
+          "name": "Zestawy przyssawek zamiennych według modelu chwytaka",
+          "subtitle": "Przyssawki i podciśnienie · według modelu",
+          "desc": "Elementy chwytaków podciśnieniowych do cobotów: dobieramy rozmiar, twardość i przyłącze do Twojego chwytaka. Podaj model robota lub chwytaka w uwagach do zamówienia."
+        },
+        "en": {
+          "name": "Replacement suction cup kits by gripper model",
+          "subtitle": "Suction cups & vacuum · by model",
+          "desc": "Vacuum gripper components for cobots: we match size, hardness and connection to your gripper. State the robot or gripper model in the order notes."
+        },
+        "de": {
+          "name": "Ersatzsauger-Sets nach Greifermodell",
+          "subtitle": "Sauger & Vakuum · nach Modell",
+          "desc": "Komponenten für Vakuumgreifer an Cobots: Größe, Härte und Anschluss passend zu Ihrem Greifer. Geben Sie das Roboter- oder Greifermodell in den Bestellhinweisen an."
+        },
+        "fr": {
+          "name": "Kits de ventouses de rechange par modèle de préhenseur",
+          "subtitle": "Ventouses et vide · selon modèle",
+          "desc": "Composants de préhenseurs à vide pour cobots : taille, dureté et raccord adaptés à votre préhenseur. Indiquez le modèle de robot ou de préhenseur dans les remarques de commande."
+        }
+      }
     },
-    "en": {
-     "name": "Online course: first steps with a cobot",
-     "subtitle": "E-learning · 12 lessons",
-     "desc": "12 video lessons, quizzes and simulator exercises. 12 months of access, at your own pace."
-    }
-   }
-  },
-  {
-   "id": "mcb-szk-konsultacja",
-   "kategoria": "Szkolenia",
-   "rodzaj": "usluga",
-   "cena": 590,
-   "vat": 0.23,
-   "stan": 999,
-   "jednostka": "/ 2 h",
-   "zdjecie": "zdjecia/wsparcie.webp",
-   "teksty": {
-    "pl": {
-     "name": "Konsultacja online z inżynierem — 2 godziny",
-     "subtitle": "Konsultacja · online · 2 h",
-     "desc": "Twoje stanowisko, Twój problem, nasz inżynier na wideo. Przygotuj zdjęcia celi — resztę zrobimy razem."
+    {
+      "id": "cob-p06",
+      "sku": "COB-P06",
+      "kategoria": "Przyssawki i podciśnienie",
+      "rodzaj": "towar",
+      "cena": 159,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "zestaw",
+      "zdjecie": "zdjecia/filtr-prozni.webp",
+      "waga_g": 250,
+      "kolejnosc": 105,
+      "teksty": {
+        "pl": {
+          "name": "Filtry próżniowe, złączki i węże",
+          "subtitle": "Przyssawki i podciśnienie",
+          "desc": "Elementy chwytaków podciśnieniowych do cobotów: dobieramy rozmiar, twardość i przyłącze do Twojego chwytaka."
+        },
+        "en": {
+          "name": "Vacuum filters, fittings and hoses",
+          "subtitle": "Suction cups & vacuum",
+          "desc": "Vacuum gripper components for cobots: we match size, hardness and connection to your gripper."
+        },
+        "de": {
+          "name": "Vakuumfilter, Anschlüsse und Schläuche",
+          "subtitle": "Sauger & Vakuum",
+          "desc": "Komponenten für Vakuumgreifer an Cobots: Größe, Härte und Anschluss passend zu Ihrem Greifer."
+        },
+        "fr": {
+          "name": "Filtres à vide, raccords et tuyaux",
+          "subtitle": "Ventouses et vide",
+          "desc": "Composants de préhenseurs à vide pour cobots : taille, dureté et raccord adaptés à votre préhenseur."
+        }
+      }
     },
-    "en": {
-     "name": "Online consultation with an engineer — 2 hours",
-     "subtitle": "Consultation · online · 2 h",
-     "desc": "Your workstation, your problem, our engineer on video. Bring photos of the cell — we'll do the rest together."
+    {
+      "id": "cob-p07",
+      "sku": "COB-P07",
+      "kategoria": "Palce i szczęki",
+      "rodzaj": "towar",
+      "cena": 1490,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "para",
+      "zdjecie": "zdjecia/palce.webp",
+      "waga_g": 500,
+      "kolejnosc": 106,
+      "teksty": {
+        "pl": {
+          "name": "Palce standardowe według modelu chwytaka",
+          "subtitle": "Palce i szczęki · według modelu",
+          "desc": "Palce i szczęki do chwytaków równoległych — standardowe, miękkie, spożywcze lub dopasowane do Twojego detalu. Podaj model robota lub chwytaka w uwagach do zamówienia."
+        },
+        "en": {
+          "name": "Standard fingers by gripper model",
+          "subtitle": "Fingers & jaws · by model",
+          "desc": "Fingers and jaws for parallel grippers — standard, soft, food-grade or matched to your part. State the robot or gripper model in the order notes."
+        },
+        "de": {
+          "name": "Standardfinger nach Greifermodell",
+          "subtitle": "Finger & Backen · nach Modell",
+          "desc": "Finger und Backen für Parallelgreifer – Standard, weich, lebensmitteltauglich oder passend zu Ihrem Teil. Geben Sie das Roboter- oder Greifermodell in den Bestellhinweisen an."
+        },
+        "fr": {
+          "name": "Doigts standard par modèle de préhenseur",
+          "subtitle": "Doigts et mors · selon modèle",
+          "desc": "Doigts et mors pour préhenseurs parallèles — standard, souples, alimentaires ou adaptés à votre pièce. Indiquez le modèle de robot ou de préhenseur dans les remarques de commande."
+        }
+      }
+    },
+    {
+      "id": "cob-p08",
+      "sku": "COB-P08",
+      "kategoria": "Palce i szczęki",
+      "rodzaj": "towar",
+      "cena": 990,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "para",
+      "zdjecie": "zdjecia/palce-silikon.webp",
+      "waga_g": 200,
+      "kolejnosc": 107,
+      "teksty": {
+        "pl": {
+          "name": "Miękkie palce silikonowe",
+          "subtitle": "Palce i szczęki",
+          "desc": "Palce i szczęki do chwytaków równoległych — standardowe, miękkie, spożywcze lub dopasowane do Twojego detalu."
+        },
+        "en": {
+          "name": "Soft silicone fingers",
+          "subtitle": "Fingers & jaws",
+          "desc": "Fingers and jaws for parallel grippers — standard, soft, food-grade or matched to your part."
+        },
+        "de": {
+          "name": "Weiche Silikonfinger",
+          "subtitle": "Finger & Backen",
+          "desc": "Finger und Backen für Parallelgreifer – Standard, weich, lebensmitteltauglich oder passend zu Ihrem Teil."
+        },
+        "fr": {
+          "name": "Doigts souples silicone",
+          "subtitle": "Doigts et mors",
+          "desc": "Doigts et mors pour préhenseurs parallèles — standard, souples, alimentaires ou adaptés à votre pièce."
+        }
+      }
+    },
+    {
+      "id": "cob-p09",
+      "sku": "COB-P09",
+      "kategoria": "Palce i szczęki",
+      "rodzaj": "towar",
+      "cena": 1290,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "para",
+      "zdjecie": "zdjecia/szczeki-niebieskie.webp",
+      "waga_g": 300,
+      "kolejnosc": 108,
+      "teksty": {
+        "pl": {
+          "name": "Wykrywalne szczęki spożywcze (niebieskie)",
+          "subtitle": "Palce i szczęki",
+          "desc": "Palce i szczęki do chwytaków równoległych — standardowe, miękkie, spożywcze lub dopasowane do Twojego detalu."
+        },
+        "en": {
+          "name": "Detectable food-grade jaws (blue)",
+          "subtitle": "Fingers & jaws",
+          "desc": "Fingers and jaws for parallel grippers — standard, soft, food-grade or matched to your part."
+        },
+        "de": {
+          "name": "Detektierbare lebensmittelechte Backen (blau)",
+          "subtitle": "Finger & Backen",
+          "desc": "Finger und Backen für Parallelgreifer – Standard, weich, lebensmitteltauglich oder passend zu Ihrem Teil."
+        },
+        "fr": {
+          "name": "Mors alimentaires détectables (bleus)",
+          "subtitle": "Doigts et mors",
+          "desc": "Doigts et mors pour préhenseurs parallèles — standard, souples, alimentaires ou adaptés à votre pièce."
+        }
+      }
+    },
+    {
+      "id": "cob-p10",
+      "sku": "COB-P10",
+      "kategoria": "Palce i szczęki",
+      "rodzaj": "towar",
+      "cena": 249,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "zestaw",
+      "zdjecie": "zdjecia/nakladki.webp",
+      "waga_g": 100,
+      "kolejnosc": 109,
+      "teksty": {
+        "pl": {
+          "name": "Nakładki i okładziny zamienne",
+          "subtitle": "Palce i szczęki",
+          "desc": "Palce i szczęki do chwytaków równoległych — standardowe, miękkie, spożywcze lub dopasowane do Twojego detalu."
+        },
+        "en": {
+          "name": "Replacement pads and coatings",
+          "subtitle": "Fingers & jaws",
+          "desc": "Fingers and jaws for parallel grippers — standard, soft, food-grade or matched to your part."
+        },
+        "de": {
+          "name": "Ersatzauflagen und Beschichtungen",
+          "subtitle": "Finger & Backen",
+          "desc": "Finger und Backen für Parallelgreifer – Standard, weich, lebensmitteltauglich oder passend zu Ihrem Teil."
+        },
+        "fr": {
+          "name": "Patins et revêtements de rechange",
+          "subtitle": "Doigts et mors",
+          "desc": "Doigts et mors pour préhenseurs parallèles — standard, souples, alimentaires ou adaptés à votre pièce."
+        }
+      }
+    },
+    {
+      "id": "cob-p11",
+      "sku": "COB-P11",
+      "kategoria": "Palce i szczęki",
+      "rodzaj": "towar",
+      "cena": 1990,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "para",
+      "zdjecie": "zdjecia/palce-wymiar.webp",
+      "waga_g": 500,
+      "kolejnosc": 110,
+      "teksty": {
+        "pl": {
+          "name": "Palce na wymiar",
+          "subtitle": "Palce i szczęki · na wymiar",
+          "desc": "Palce i szczęki do chwytaków równoległych — standardowe, miękkie, spożywcze lub dopasowane do Twojego detalu. Cena orientacyjna „od” — dokładną wycenę wysyłamy po otrzymaniu modelu lub rysunku."
+        },
+        "en": {
+          "name": "Custom fingers",
+          "subtitle": "Fingers & jaws · made to measure",
+          "desc": "Fingers and jaws for parallel grippers — standard, soft, food-grade or matched to your part. Indicative starting price — exact quote once we receive the model or drawing."
+        },
+        "de": {
+          "name": "Finger nach Maß",
+          "subtitle": "Finger & Backen · nach Maß",
+          "desc": "Finger und Backen für Parallelgreifer – Standard, weich, lebensmitteltauglich oder passend zu Ihrem Teil. Richtpreis „ab“ – genaues Angebot nach Erhalt von Modell oder Zeichnung."
+        },
+        "fr": {
+          "name": "Doigts sur mesure",
+          "subtitle": "Doigts et mors · sur mesure",
+          "desc": "Doigts et mors pour préhenseurs parallèles — standard, souples, alimentaires ou adaptés à votre pièce. Prix indicatif « à partir de » — devis précis après réception du modèle ou du plan."
+        }
+      },
+      "badge": "Na wymiar"
+    },
+    {
+      "id": "cob-p12",
+      "sku": "COB-P12",
+      "kategoria": "Chwytaki i zmieniacze narzędzi",
+      "rodzaj": "towar",
+      "cena": 20900,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/chwytak-2f.webp",
+      "waga_g": 1100,
+      "kolejnosc": 111,
+      "teksty": {
+        "pl": {
+          "name": "Chwytak elektryczny dwupalcowy",
+          "subtitle": "Chwytaki i zmieniacze narzędzi",
+          "desc": "Efektory gotowe do montażu na kołnierzu ISO 9409 cobota, z integracją z panelem robota."
+        },
+        "en": {
+          "name": "Electric 2-finger gripper",
+          "subtitle": "Grippers & tool changers",
+          "desc": "End effectors ready to mount on the cobot's ISO 9409 flange, integrated with the robot's teach pendant."
+        },
+        "de": {
+          "name": "Elektrischer 2-Finger-Greifer",
+          "subtitle": "Greifer & Werkzeugwechsler",
+          "desc": "Endeffektoren zur Montage am ISO-9409-Flansch des Cobots, integriert in das Programmierhandgerät."
+        },
+        "fr": {
+          "name": "Préhenseur électrique 2 doigts",
+          "subtitle": "Préhenseurs et changeurs d'outils",
+          "desc": "Effecteurs prêts à monter sur la bride ISO 9409 du cobot, intégrés au boîtier d'apprentissage."
+        }
+      }
+    },
+    {
+      "id": "cob-p13",
+      "sku": "COB-P13",
+      "kategoria": "Chwytaki i zmieniacze narzędzi",
+      "rodzaj": "towar",
+      "cena": 21500,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/chwytak-vac.webp",
+      "waga_g": 1600,
+      "kolejnosc": 112,
+      "teksty": {
+        "pl": {
+          "name": "Elektryczny chwytak podciśnieniowy",
+          "subtitle": "Chwytaki i zmieniacze narzędzi",
+          "desc": "Efektory gotowe do montażu na kołnierzu ISO 9409 cobota, z integracją z panelem robota."
+        },
+        "en": {
+          "name": "Electric vacuum gripper",
+          "subtitle": "Grippers & tool changers",
+          "desc": "End effectors ready to mount on the cobot's ISO 9409 flange, integrated with the robot's teach pendant."
+        },
+        "de": {
+          "name": "Elektrischer Vakuumgreifer",
+          "subtitle": "Greifer & Werkzeugwechsler",
+          "desc": "Endeffektoren zur Montage am ISO-9409-Flansch des Cobots, integriert in das Programmierhandgerät."
+        },
+        "fr": {
+          "name": "Préhenseur à vide électrique",
+          "subtitle": "Préhenseurs et changeurs d'outils",
+          "desc": "Effecteurs prêts à monter sur la bride ISO 9409 du cobot, intégrés au boîtier d'apprentissage."
+        }
+      }
+    },
+    {
+      "id": "cob-p14",
+      "sku": "COB-P14",
+      "kategoria": "Chwytaki i zmieniacze narzędzi",
+      "rodzaj": "towar",
+      "cena": 23900,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/chwytak-miekki.webp",
+      "waga_g": 1200,
+      "kolejnosc": 113,
+      "teksty": {
+        "pl": {
+          "name": "Chwytak miękki",
+          "subtitle": "Chwytaki i zmieniacze narzędzi",
+          "desc": "Efektory gotowe do montażu na kołnierzu ISO 9409 cobota, z integracją z panelem robota."
+        },
+        "en": {
+          "name": "Soft gripper",
+          "subtitle": "Grippers & tool changers",
+          "desc": "End effectors ready to mount on the cobot's ISO 9409 flange, integrated with the robot's teach pendant."
+        },
+        "de": {
+          "name": "Soft-Greifer",
+          "subtitle": "Greifer & Werkzeugwechsler",
+          "desc": "Endeffektoren zur Montage am ISO-9409-Flansch des Cobots, integriert in das Programmierhandgerät."
+        },
+        "fr": {
+          "name": "Préhenseur souple",
+          "subtitle": "Préhenseurs et changeurs d'outils",
+          "desc": "Effecteurs prêts à monter sur la bride ISO 9409 du cobot, intégrés au boîtier d'apprentissage."
+        }
+      }
+    },
+    {
+      "id": "cob-p15",
+      "sku": "COB-P15",
+      "kategoria": "Chwytaki i zmieniacze narzędzi",
+      "rodzaj": "towar",
+      "cena": 31900,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/chwytak-paleta.webp",
+      "waga_g": 6000,
+      "kolejnosc": 114,
+      "teksty": {
+        "pl": {
+          "name": "Chwytak do paletyzacji",
+          "subtitle": "Chwytaki i zmieniacze narzędzi",
+          "desc": "Efektory gotowe do montażu na kołnierzu ISO 9409 cobota, z integracją z panelem robota."
+        },
+        "en": {
+          "name": "Palletizing gripper",
+          "subtitle": "Grippers & tool changers",
+          "desc": "End effectors ready to mount on the cobot's ISO 9409 flange, integrated with the robot's teach pendant."
+        },
+        "de": {
+          "name": "Palettiergreifer",
+          "subtitle": "Greifer & Werkzeugwechsler",
+          "desc": "Endeffektoren zur Montage am ISO-9409-Flansch des Cobots, integriert in das Programmierhandgerät."
+        },
+        "fr": {
+          "name": "Préhenseur de palettisation",
+          "subtitle": "Préhenseurs et changeurs d'outils",
+          "desc": "Effecteurs prêts à monter sur la bride ISO 9409 du cobot, intégrés au boîtier d'apprentissage."
+        }
+      }
+    },
+    {
+      "id": "cob-p16",
+      "sku": "COB-P16",
+      "kategoria": "Chwytaki i zmieniacze narzędzi",
+      "rodzaj": "towar",
+      "cena": 2090,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/zmieniacz.webp",
+      "waga_g": 400,
+      "kolejnosc": 115,
+      "teksty": {
+        "pl": {
+          "name": "Szybki zmieniacz narzędzi",
+          "subtitle": "Chwytaki i zmieniacze narzędzi",
+          "desc": "Efektory gotowe do montażu na kołnierzu ISO 9409 cobota, z integracją z panelem robota."
+        },
+        "en": {
+          "name": "Quick tool changer",
+          "subtitle": "Grippers & tool changers",
+          "desc": "End effectors ready to mount on the cobot's ISO 9409 flange, integrated with the robot's teach pendant."
+        },
+        "de": {
+          "name": "Werkzeug-Schnellwechselsystem",
+          "subtitle": "Greifer & Werkzeugwechsler",
+          "desc": "Endeffektoren zur Montage am ISO-9409-Flansch des Cobots, integriert in das Programmierhandgerät."
+        },
+        "fr": {
+          "name": "Changeur d'outils rapide",
+          "subtitle": "Préhenseurs et changeurs d'outils",
+          "desc": "Effecteurs prêts à monter sur la bride ISO 9409 du cobot, intégrés au boîtier d'apprentissage."
+        }
+      }
+    },
+    {
+      "id": "cob-p17",
+      "sku": "COB-P17",
+      "kategoria": "Chwytaki i zmieniacze narzędzi",
+      "rodzaj": "towar",
+      "cena": 490,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/plyta.webp",
+      "waga_g": 300,
+      "kolejnosc": 116,
+      "teksty": {
+        "pl": {
+          "name": "Płyty adaptacyjne (kołnierz ISO 9409)",
+          "subtitle": "Chwytaki i zmieniacze narzędzi",
+          "desc": "Efektory gotowe do montażu na kołnierzu ISO 9409 cobota, z integracją z panelem robota."
+        },
+        "en": {
+          "name": "Adapter plates (ISO 9409 flange)",
+          "subtitle": "Grippers & tool changers",
+          "desc": "End effectors ready to mount on the cobot's ISO 9409 flange, integrated with the robot's teach pendant."
+        },
+        "de": {
+          "name": "Adapterplatten (Flansch ISO 9409)",
+          "subtitle": "Greifer & Werkzeugwechsler",
+          "desc": "Endeffektoren zur Montage am ISO-9409-Flansch des Cobots, integriert in das Programmierhandgerät."
+        },
+        "fr": {
+          "name": "Platines d'adaptation (bride ISO 9409)",
+          "subtitle": "Préhenseurs et changeurs d'outils",
+          "desc": "Effecteurs prêts à monter sur la bride ISO 9409 du cobot, intégrés au boîtier d'apprentissage."
+        }
+      }
+    },
+    {
+      "id": "cob-p18",
+      "sku": "COB-P18",
+      "kategoria": "Pokrowce i ochrona",
+      "rodzaj": "towar",
+      "cena": 2390,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/oslona.webp",
+      "waga_g": 800,
+      "kolejnosc": 117,
+      "teksty": {
+        "pl": {
+          "name": "Standardowe pokrowce na coboty według modelu",
+          "subtitle": "Pokrowce i ochrona · według modelu",
+          "desc": "Chronią cobota przed pyłem, wodą, środkami myjącymi i zarysowaniami; dopasowane do modelu robota. Podaj model robota lub chwytaka w uwagach do zamówienia."
+        },
+        "en": {
+          "name": "Standard cobot covers by model",
+          "subtitle": "Covers & protection · by model",
+          "desc": "Protect the cobot from dust, water, cleaning agents and scratches; fitted to the robot model. State the robot or gripper model in the order notes."
+        },
+        "de": {
+          "name": "Standard-Schutzhüllen für Cobots nach Modell",
+          "subtitle": "Schutzhüllen & Schutz · nach Modell",
+          "desc": "Schützen den Cobot vor Staub, Wasser, Reinigungsmitteln und Kratzern; passend zum Robotermodell. Geben Sie das Roboter- oder Greifermodell in den Bestellhinweisen an."
+        },
+        "fr": {
+          "name": "Housses cobot standard par modèle",
+          "subtitle": "Housses et protection · selon modèle",
+          "desc": "Protègent le cobot de la poussière, de l'eau, des produits de nettoyage et des rayures ; ajustées au modèle. Indiquez le modèle de robot ou de préhenseur dans les remarques de commande."
+        }
+      }
+    },
+    {
+      "id": "cob-p19",
+      "sku": "COB-P19",
+      "kategoria": "Pokrowce i ochrona",
+      "rodzaj": "towar",
+      "cena": 4690,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/pokrowiec-spoz.webp",
+      "waga_g": 1000,
+      "kolejnosc": 118,
+      "teksty": {
+        "pl": {
+          "name": "Zmywalne pokrowce dla przemysłu spożywczego",
+          "subtitle": "Pokrowce i ochrona · według modelu",
+          "desc": "Chronią cobota przed pyłem, wodą, środkami myjącymi i zarysowaniami; dopasowane do modelu robota. Podaj model robota lub chwytaka w uwagach do zamówienia."
+        },
+        "en": {
+          "name": "Washable food-industry covers",
+          "subtitle": "Covers & protection · by model",
+          "desc": "Protect the cobot from dust, water, cleaning agents and scratches; fitted to the robot model. State the robot or gripper model in the order notes."
+        },
+        "de": {
+          "name": "Waschbare Schutzhüllen für die Lebensmittelindustrie",
+          "subtitle": "Schutzhüllen & Schutz · nach Modell",
+          "desc": "Schützen den Cobot vor Staub, Wasser, Reinigungsmitteln und Kratzern; passend zum Robotermodell. Geben Sie das Roboter- oder Greifermodell in den Bestellhinweisen an."
+        },
+        "fr": {
+          "name": "Housses lavables agroalimentaires",
+          "subtitle": "Housses et protection · selon modèle",
+          "desc": "Protègent le cobot de la poussière, de l'eau, des produits de nettoyage et des rayures ; ajustées au modèle. Indiquez le modèle de robot ou de préhenseur dans les remarques de commande."
+        }
+      }
+    },
+    {
+      "id": "cob-p20",
+      "sku": "COB-P20",
+      "kategoria": "Pokrowce i ochrona",
+      "rodzaj": "towar",
+      "cena": 790,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/pokrowiec-nadgarstek.webp",
+      "waga_g": 200,
+      "kolejnosc": 119,
+      "teksty": {
+        "pl": {
+          "name": "Pokrowce na nadgarstek i narzędzie",
+          "subtitle": "Pokrowce i ochrona",
+          "desc": "Chronią cobota przed pyłem, wodą, środkami myjącymi i zarysowaniami; dopasowane do modelu robota."
+        },
+        "en": {
+          "name": "Wrist and tool covers",
+          "subtitle": "Covers & protection",
+          "desc": "Protect the cobot from dust, water, cleaning agents and scratches; fitted to the robot model."
+        },
+        "de": {
+          "name": "Schutzhüllen für Handgelenk und Werkzeug",
+          "subtitle": "Schutzhüllen & Schutz",
+          "desc": "Schützen den Cobot vor Staub, Wasser, Reinigungsmitteln und Kratzern; passend zum Robotermodell."
+        },
+        "fr": {
+          "name": "Housses de poignet et d'outil",
+          "subtitle": "Housses et protection",
+          "desc": "Protègent le cobot de la poussière, de l'eau, des produits de nettoyage et des rayures ; ajustées au modèle."
+        }
+      }
+    },
+    {
+      "id": "cob-p21",
+      "sku": "COB-P21",
+      "kategoria": "Pokrowce i ochrona",
+      "rodzaj": "towar",
+      "cena": 429,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/pokrowiec-panel.webp",
+      "waga_g": 150,
+      "kolejnosc": 120,
+      "teksty": {
+        "pl": {
+          "name": "Pokrowce na panel uczący (teach pendant)",
+          "subtitle": "Pokrowce i ochrona",
+          "desc": "Chronią cobota przed pyłem, wodą, środkami myjącymi i zarysowaniami; dopasowane do modelu robota."
+        },
+        "en": {
+          "name": "Teach pendant covers",
+          "subtitle": "Covers & protection",
+          "desc": "Protect the cobot from dust, water, cleaning agents and scratches; fitted to the robot model."
+        },
+        "de": {
+          "name": "Schutzhüllen für Programmierhandgeräte",
+          "subtitle": "Schutzhüllen & Schutz",
+          "desc": "Schützen den Cobot vor Staub, Wasser, Reinigungsmitteln und Kratzern; passend zum Robotermodell."
+        },
+        "fr": {
+          "name": "Housses de boîtier d'apprentissage",
+          "subtitle": "Housses et protection",
+          "desc": "Protègent le cobot de la poussière, de l'eau, des produits de nettoyage et des rayures ; ajustées au modèle."
+        }
+      }
+    },
+    {
+      "id": "cob-p22",
+      "sku": "COB-P22",
+      "kategoria": "Pokrowce i ochrona",
+      "rodzaj": "towar",
+      "cena": 199,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "zestaw",
+      "zdjecie": "zdjecia/folia-lidar.webp",
+      "waga_g": 50,
+      "kolejnosc": 121,
+      "teksty": {
+        "pl": {
+          "name": "Folie ochronne na szybki LiDAR",
+          "subtitle": "Pokrowce i ochrona",
+          "desc": "Chronią cobota przed pyłem, wodą, środkami myjącymi i zarysowaniami; dopasowane do modelu robota."
+        },
+        "en": {
+          "name": "Protective films for LiDAR windows",
+          "subtitle": "Covers & protection",
+          "desc": "Protect the cobot from dust, water, cleaning agents and scratches; fitted to the robot model."
+        },
+        "de": {
+          "name": "Schutzfolien für LiDAR-Scheiben",
+          "subtitle": "Schutzhüllen & Schutz",
+          "desc": "Schützen den Cobot vor Staub, Wasser, Reinigungsmitteln und Kratzern; passend zum Robotermodell."
+        },
+        "fr": {
+          "name": "Films de protection pour vitres de LiDAR",
+          "subtitle": "Housses et protection",
+          "desc": "Protègent le cobot de la poussière, de l'eau, des produits de nettoyage et des rayures ; ajustées au modèle."
+        }
+      }
+    },
+    {
+      "id": "cob-p23",
+      "sku": "COB-P23",
+      "kategoria": "Pokrowce i ochrona",
+      "rodzaj": "towar",
+      "cena": 2990,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/oslona.webp",
+      "waga_g": 800,
+      "kolejnosc": 122,
+      "teksty": {
+        "pl": {
+          "name": "Pokrowce na wymiar",
+          "subtitle": "Pokrowce i ochrona · na wymiar",
+          "desc": "Chronią cobota przed pyłem, wodą, środkami myjącymi i zarysowaniami; dopasowane do modelu robota. Cena orientacyjna „od” — dokładną wycenę wysyłamy po otrzymaniu modelu lub rysunku."
+        },
+        "en": {
+          "name": "Custom covers",
+          "subtitle": "Covers & protection · made to measure",
+          "desc": "Protect the cobot from dust, water, cleaning agents and scratches; fitted to the robot model. Indicative starting price — exact quote once we receive the model or drawing."
+        },
+        "de": {
+          "name": "Schutzhüllen nach Maß",
+          "subtitle": "Schutzhüllen & Schutz · nach Maß",
+          "desc": "Schützen den Cobot vor Staub, Wasser, Reinigungsmitteln und Kratzern; passend zum Robotermodell. Richtpreis „ab“ – genaues Angebot nach Erhalt von Modell oder Zeichnung."
+        },
+        "fr": {
+          "name": "Housses sur mesure",
+          "subtitle": "Housses et protection · sur mesure",
+          "desc": "Protègent le cobot de la poussière, de l'eau, des produits de nettoyage et des rayures ; ajustées au modèle. Prix indicatif « à partir de » — devis précis après réception du modèle ou du plan."
+        }
+      },
+      "badge": "Na wymiar"
+    },
+    {
+      "id": "cob-p24",
+      "sku": "COB-P24",
+      "kategoria": "Osłony przewodów i kable",
+      "rodzaj": "towar",
+      "cena": 3190,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "zestaw",
+      "zdjecie": "zdjecia/oslona-przewodow.webp",
+      "waga_g": 1500,
+      "kolejnosc": 123,
+      "teksty": {
+        "pl": {
+          "name": "Zestawy osłon przewodów według modelu cobota",
+          "subtitle": "Osłony przewodów i kable · według modelu",
+          "desc": "Porządek na ramieniu: przewody prowadzone bez skręcania i zaczepiania, z zapasem na pełny zakres ruchu. Podaj model robota lub chwytaka w uwagach do zamówienia."
+        },
+        "en": {
+          "name": "Cable sleeve kits by cobot model",
+          "subtitle": "Dress packs & cables · by model",
+          "desc": "A tidy arm: cables routed without twisting or snagging, with slack for the full range of motion. State the robot or gripper model in the order notes."
+        },
+        "de": {
+          "name": "Schlauchpaket-Sets nach Cobot-Modell",
+          "subtitle": "Schlauchpakete & Kabel · nach Modell",
+          "desc": "Ordnung am Arm: Leitungen ohne Verdrehen und Hängenbleiben geführt, mit Reserve für den vollen Bewegungsbereich. Geben Sie das Roboter- oder Greifermodell in den Bestellhinweisen an."
+        },
+        "fr": {
+          "name": "Kits de gaine par modèle de cobot",
+          "subtitle": "Gaines et câbles · selon modèle",
+          "desc": "Un bras rangé : câbles guidés sans torsion ni accrochage, avec la longueur nécessaire à toute la course. Indiquez le modèle de robot ou de préhenseur dans les remarques de commande."
+        }
+      }
+    },
+    {
+      "id": "cob-p25",
+      "sku": "COB-P25",
+      "kategoria": "Osłony przewodów i kable",
+      "rodzaj": "towar",
+      "cena": 209,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "zestaw",
+      "zdjecie": "zdjecia/opaska.webp",
+      "waga_g": 200,
+      "kolejnosc": 124,
+      "teksty": {
+        "pl": {
+          "name": "Opaski i uchwyty osłon przewodów",
+          "subtitle": "Osłony przewodów i kable",
+          "desc": "Porządek na ramieniu: przewody prowadzone bez skręcania i zaczepiania, z zapasem na pełny zakres ruchu."
+        },
+        "en": {
+          "name": "Sleeve clamps and brackets",
+          "subtitle": "Dress packs & cables",
+          "desc": "A tidy arm: cables routed without twisting or snagging, with slack for the full range of motion."
+        },
+        "de": {
+          "name": "Schellen und Halterungen für Schlauchpakete",
+          "subtitle": "Schlauchpakete & Kabel",
+          "desc": "Ordnung am Arm: Leitungen ohne Verdrehen und Hängenbleiben geführt, mit Reserve für den vollen Bewegungsbereich."
+        },
+        "fr": {
+          "name": "Colliers et supports de gaine",
+          "subtitle": "Gaines et câbles",
+          "desc": "Un bras rangé : câbles guidés sans torsion ni accrochage, avec la longueur nécessaire à toute la course."
+        }
+      }
+    },
+    {
+      "id": "cob-p26",
+      "sku": "COB-P26",
+      "kategoria": "Osłony przewodów i kable",
+      "rodzaj": "towar",
+      "cena": 189,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/kabel.webp",
+      "waga_g": 150,
+      "kolejnosc": 125,
+      "teksty": {
+        "pl": {
+          "name": "Kable narzędziowe M8/M12",
+          "subtitle": "Osłony przewodów i kable",
+          "desc": "Porządek na ramieniu: przewody prowadzone bez skręcania i zaczepiania, z zapasem na pełny zakres ruchu."
+        },
+        "en": {
+          "name": "M8/M12 tool cables",
+          "subtitle": "Dress packs & cables",
+          "desc": "A tidy arm: cables routed without twisting or snagging, with slack for the full range of motion."
+        },
+        "de": {
+          "name": "Werkzeugkabel M8/M12",
+          "subtitle": "Schlauchpakete & Kabel",
+          "desc": "Ordnung am Arm: Leitungen ohne Verdrehen und Hängenbleiben geführt, mit Reserve für den vollen Bewegungsbereich."
+        },
+        "fr": {
+          "name": "Câbles d'outil M8/M12",
+          "subtitle": "Gaines et câbles",
+          "desc": "Un bras rangé : câbles guidés sans torsion ni accrochage, avec la longueur nécessaire à toute la course."
+        }
+      }
+    },
+    {
+      "id": "cob-p27",
+      "sku": "COB-P27",
+      "kategoria": "Osłony przewodów i kable",
+      "rodzaj": "towar",
+      "cena": 2090,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/kabel-panel.webp",
+      "waga_g": 800,
+      "kolejnosc": 126,
+      "teksty": {
+        "pl": {
+          "name": "Kable do panelu uczącego",
+          "subtitle": "Osłony przewodów i kable",
+          "desc": "Porządek na ramieniu: przewody prowadzone bez skręcania i zaczepiania, z zapasem na pełny zakres ruchu."
+        },
+        "en": {
+          "name": "Teach pendant cables",
+          "subtitle": "Dress packs & cables",
+          "desc": "A tidy arm: cables routed without twisting or snagging, with slack for the full range of motion."
+        },
+        "de": {
+          "name": "Kabel für Programmierhandgeräte",
+          "subtitle": "Schlauchpakete & Kabel",
+          "desc": "Ordnung am Arm: Leitungen ohne Verdrehen und Hängenbleiben geführt, mit Reserve für den vollen Bewegungsbereich."
+        },
+        "fr": {
+          "name": "Câbles de boîtier d'apprentissage",
+          "subtitle": "Gaines et câbles",
+          "desc": "Un bras rangé : câbles guidés sans torsion ni accrochage, avec la longueur nécessaire à toute la course."
+        }
+      }
+    },
+    {
+      "id": "cob-p28",
+      "sku": "COB-P28",
+      "kategoria": "Osłony przewodów i kable",
+      "rodzaj": "towar",
+      "cena": 159,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/waz-spiralny.webp",
+      "waga_g": 300,
+      "kolejnosc": 127,
+      "teksty": {
+        "pl": {
+          "name": "Spiralne przewody pneumatyczne",
+          "subtitle": "Osłony przewodów i kable",
+          "desc": "Porządek na ramieniu: przewody prowadzone bez skręcania i zaczepiania, z zapasem na pełny zakres ruchu."
+        },
+        "en": {
+          "name": "Coiled pneumatic hoses",
+          "subtitle": "Dress packs & cables",
+          "desc": "A tidy arm: cables routed without twisting or snagging, with slack for the full range of motion."
+        },
+        "de": {
+          "name": "Pneumatik-Spiralschläuche",
+          "subtitle": "Schlauchpakete & Kabel",
+          "desc": "Ordnung am Arm: Leitungen ohne Verdrehen und Hängenbleiben geführt, mit Reserve für den vollen Bewegungsbereich."
+        },
+        "fr": {
+          "name": "Tuyaux pneumatiques spiralés",
+          "subtitle": "Gaines et câbles",
+          "desc": "Un bras rangé : câbles guidés sans torsion ni accrochage, avec la longueur nécessaire à toute la course."
+        }
+      }
+    },
+    {
+      "id": "cob-p29",
+      "sku": "COB-P29",
+      "kategoria": "Podstawy i wózki",
+      "rodzaj": "towar",
+      "cena": 5290,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/podstawa-stala.webp",
+      "waga_g": 45000,
+      "kolejnosc": 128,
+      "teksty": {
+        "pl": {
+          "name": "Podstawy stałe",
+          "subtitle": "Podstawy i wózki",
+          "desc": "Stabilne posadowienie cobota: na stałe, mobilnie lub na kolumnie, z płytą pod podstawę robota."
+        },
+        "en": {
+          "name": "Fixed pedestals",
+          "subtitle": "Pedestals & carts",
+          "desc": "Stable cobot mounting: fixed, mobile or on a column, with a plate matching the robot's base."
+        },
+        "de": {
+          "name": "Feste Sockel",
+          "subtitle": "Sockel & Fahrwagen",
+          "desc": "Stabile Aufstellung des Cobots: fest, mobil oder auf einer Säule, mit passender Platte für den Roboterfuß."
+        },
+        "fr": {
+          "name": "Socles fixes",
+          "subtitle": "Socles et chariots",
+          "desc": "Une base stable pour le cobot : fixe, mobile ou sur colonne, avec platine adaptée au pied du robot."
+        }
+      }
+    },
+    {
+      "id": "cob-p30",
+      "sku": "COB-P30",
+      "kategoria": "Podstawy i wózki",
+      "rodzaj": "towar",
+      "cena": 12900,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/podstawa.webp",
+      "waga_g": 70000,
+      "kolejnosc": 129,
+      "teksty": {
+        "pl": {
+          "name": "Wózki mobilne",
+          "subtitle": "Podstawy i wózki",
+          "desc": "Stabilne posadowienie cobota: na stałe, mobilnie lub na kolumnie, z płytą pod podstawę robota."
+        },
+        "en": {
+          "name": "Mobile carts",
+          "subtitle": "Pedestals & carts",
+          "desc": "Stable cobot mounting: fixed, mobile or on a column, with a plate matching the robot's base."
+        },
+        "de": {
+          "name": "Fahrbare Untergestelle",
+          "subtitle": "Sockel & Fahrwagen",
+          "desc": "Stabile Aufstellung des Cobots: fest, mobil oder auf einer Säule, mit passender Platte für den Roboterfuß."
+        },
+        "fr": {
+          "name": "Chariots mobiles",
+          "subtitle": "Socles et chariots",
+          "desc": "Une base stable pour le cobot : fixe, mobile ou sur colonne, avec platine adaptée au pied du robot."
+        }
+      }
+    },
+    {
+      "id": "cob-p31",
+      "sku": "COB-P31",
+      "kategoria": "Podstawy i wózki",
+      "rodzaj": "towar",
+      "cena": 46900,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/kolumna.webp",
+      "waga_g": 120000,
+      "kolejnosc": 130,
+      "teksty": {
+        "pl": {
+          "name": "Kolumny podnoszące do paletyzacji",
+          "subtitle": "Podstawy i wózki",
+          "desc": "Stabilne posadowienie cobota: na stałe, mobilnie lub na kolumnie, z płytą pod podstawę robota."
+        },
+        "en": {
+          "name": "Palletizing lift columns",
+          "subtitle": "Pedestals & carts",
+          "desc": "Stable cobot mounting: fixed, mobile or on a column, with a plate matching the robot's base."
+        },
+        "de": {
+          "name": "Hubsäulen für die Palettierung",
+          "subtitle": "Sockel & Fahrwagen",
+          "desc": "Stabile Aufstellung des Cobots: fest, mobil oder auf einer Säule, mit passender Platte für den Roboterfuß."
+        },
+        "fr": {
+          "name": "Colonnes élévatrices de palettisation",
+          "subtitle": "Socles et chariots",
+          "desc": "Une base stable pour le cobot : fixe, mobile ou sur colonne, avec platine adaptée au pied du robot."
+        }
+      }
+    },
+    {
+      "id": "cob-p32",
+      "sku": "COB-P32",
+      "kategoria": "Podstawy i wózki",
+      "rodzaj": "towar",
+      "cena": 3900,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/przyrzad.webp",
+      "waga_g": 8000,
+      "kolejnosc": 131,
+      "teksty": {
+        "pl": {
+          "name": "Przyrządy pozycjonujące na wymiar",
+          "subtitle": "Podstawy i wózki · na wymiar",
+          "desc": "Stabilne posadowienie cobota: na stałe, mobilnie lub na kolumnie, z płytą pod podstawę robota. Cena orientacyjna „od” — dokładną wycenę wysyłamy po otrzymaniu modelu lub rysunku."
+        },
+        "en": {
+          "name": "Custom positioning fixtures",
+          "subtitle": "Pedestals & carts · made to measure",
+          "desc": "Stable cobot mounting: fixed, mobile or on a column, with a plate matching the robot's base. Indicative starting price — exact quote once we receive the model or drawing."
+        },
+        "de": {
+          "name": "Positioniervorrichtungen nach Maß",
+          "subtitle": "Sockel & Fahrwagen · nach Maß",
+          "desc": "Stabile Aufstellung des Cobots: fest, mobil oder auf einer Säule, mit passender Platte für den Roboterfuß. Richtpreis „ab“ – genaues Angebot nach Erhalt von Modell oder Zeichnung."
+        },
+        "fr": {
+          "name": "Gabarits de posage sur mesure",
+          "subtitle": "Socles et chariots · sur mesure",
+          "desc": "Une base stable pour le cobot : fixe, mobile ou sur colonne, avec platine adaptée au pied du robot. Prix indicatif « à partir de » — devis précis après réception du modèle ou du plan."
+        }
+      },
+      "badge": "Na wymiar"
+    },
+    {
+      "id": "cob-p33",
+      "sku": "COB-P33",
+      "kategoria": "Części do robotów mobilnych (AMR)",
+      "rodzaj": "towar",
+      "cena": 2590,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/kolo.webp",
+      "waga_g": 4000,
+      "kolejnosc": 132,
+      "teksty": {
+        "pl": {
+          "name": "Koła napędowe i bandaże według modelu",
+          "subtitle": "Części do robotów mobilnych (AMR) · według modelu",
+          "desc": "Części eksploatacyjne i moduły do autonomicznych robotów mobilnych; dobór po modelu i numerze seryjnym. Podaj model robota lub chwytaka w uwagach do zamówienia."
+        },
+        "en": {
+          "name": "Drive wheels and tyres by model",
+          "subtitle": "Mobile robot (AMR) parts · by model",
+          "desc": "Wear parts and modules for autonomous mobile robots; selected by model and serial number. State the robot or gripper model in the order notes."
+        },
+        "de": {
+          "name": "Antriebsräder und Bandagen nach Modell",
+          "subtitle": "Teile für mobile Roboter (AMR) · nach Modell",
+          "desc": "Verschleißteile und Module für autonome mobile Roboter; Auswahl nach Modell und Seriennummer. Geben Sie das Roboter- oder Greifermodell in den Bestellhinweisen an."
+        },
+        "fr": {
+          "name": "Roues motrices et bandages par modèle",
+          "subtitle": "Pièces pour robots mobiles (AMR) · selon modèle",
+          "desc": "Pièces d'usure et modules pour robots mobiles autonomes ; choisis selon le modèle et le numéro de série. Indiquez le modèle de robot ou de préhenseur dans les remarques de commande."
+        }
+      }
+    },
+    {
+      "id": "cob-p34",
+      "sku": "COB-P34",
+      "kategoria": "Części do robotów mobilnych (AMR)",
+      "rodzaj": "towar",
+      "cena": 629,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/kolko-skretne.webp",
+      "waga_g": 1500,
+      "kolejnosc": 133,
+      "teksty": {
+        "pl": {
+          "name": "Kółka skrętne",
+          "subtitle": "Części do robotów mobilnych (AMR)",
+          "desc": "Części eksploatacyjne i moduły do autonomicznych robotów mobilnych; dobór po modelu i numerze seryjnym."
+        },
+        "en": {
+          "name": "Swivel casters",
+          "subtitle": "Mobile robot (AMR) parts",
+          "desc": "Wear parts and modules for autonomous mobile robots; selected by model and serial number."
+        },
+        "de": {
+          "name": "Lenkrollen",
+          "subtitle": "Teile für mobile Roboter (AMR)",
+          "desc": "Verschleißteile und Module für autonome mobile Roboter; Auswahl nach Modell und Seriennummer."
+        },
+        "fr": {
+          "name": "Roulettes folles",
+          "subtitle": "Pièces pour robots mobiles (AMR)",
+          "desc": "Pièces d'usure et modules pour robots mobiles autonomes ; choisis selon le modèle et le numéro de série."
+        }
+      }
+    },
+    {
+      "id": "cob-p35",
+      "sku": "COB-P35",
+      "kategoria": "Części do robotów mobilnych (AMR)",
+      "rodzaj": "towar",
+      "cena": 1290,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "zestaw",
+      "zdjecie": "zdjecia/styki.webp",
+      "waga_g": 800,
+      "kolejnosc": 134,
+      "teksty": {
+        "pl": {
+          "name": "Styki ładowania",
+          "subtitle": "Części do robotów mobilnych (AMR)",
+          "desc": "Części eksploatacyjne i moduły do autonomicznych robotów mobilnych; dobór po modelu i numerze seryjnym."
+        },
+        "en": {
+          "name": "Charging contacts",
+          "subtitle": "Mobile robot (AMR) parts",
+          "desc": "Wear parts and modules for autonomous mobile robots; selected by model and serial number."
+        },
+        "de": {
+          "name": "Ladekontakte",
+          "subtitle": "Teile für mobile Roboter (AMR)",
+          "desc": "Verschleißteile und Module für autonome mobile Roboter; Auswahl nach Modell und Seriennummer."
+        },
+        "fr": {
+          "name": "Contacts de charge",
+          "subtitle": "Pièces pour robots mobiles (AMR)",
+          "desc": "Pièces d'usure et modules pour robots mobiles autonomes ; choisis selon le modèle et le numéro de série."
+        }
+      }
+    },
+    {
+      "id": "cob-p36",
+      "sku": "COB-P36",
+      "kategoria": "Części do robotów mobilnych (AMR)",
+      "rodzaj": "towar",
+      "cena": 2090,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/zderzak.webp",
+      "waga_g": 1500,
+      "kolejnosc": 135,
+      "teksty": {
+        "pl": {
+          "name": "Zderzaki i listwy bezpieczeństwa",
+          "subtitle": "Części do robotów mobilnych (AMR)",
+          "desc": "Części eksploatacyjne i moduły do autonomicznych robotów mobilnych; dobór po modelu i numerze seryjnym."
+        },
+        "en": {
+          "name": "Bumpers and safety edges",
+          "subtitle": "Mobile robot (AMR) parts",
+          "desc": "Wear parts and modules for autonomous mobile robots; selected by model and serial number."
+        },
+        "de": {
+          "name": "Stoßfänger und Schaltleisten",
+          "subtitle": "Teile für mobile Roboter (AMR)",
+          "desc": "Verschleißteile und Module für autonome mobile Roboter; Auswahl nach Modell und Seriennummer."
+        },
+        "fr": {
+          "name": "Pare-chocs et bords sensibles",
+          "subtitle": "Pièces pour robots mobiles (AMR)",
+          "desc": "Pièces d'usure et modules pour robots mobiles autonomes ; choisis selon le modèle et le numéro de série."
+        }
+      }
+    },
+    {
+      "id": "cob-p37",
+      "sku": "COB-P37",
+      "kategoria": "Części do robotów mobilnych (AMR)",
+      "rodzaj": "towar",
+      "cena": 7900,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/modul-gorny.webp",
+      "waga_g": 25000,
+      "kolejnosc": 136,
+      "teksty": {
+        "pl": {
+          "name": "Moduły górne na wymiar (półki, uchwyty na pojemniki)",
+          "subtitle": "Części do robotów mobilnych (AMR) · na wymiar",
+          "desc": "Części eksploatacyjne i moduły do autonomicznych robotów mobilnych; dobór po modelu i numerze seryjnym. Cena orientacyjna „od” — dokładną wycenę wysyłamy po otrzymaniu modelu lub rysunku."
+        },
+        "en": {
+          "name": "Custom top modules (shelves, bin holders)",
+          "subtitle": "Mobile robot (AMR) parts · made to measure",
+          "desc": "Wear parts and modules for autonomous mobile robots; selected by model and serial number. Indicative starting price — exact quote once we receive the model or drawing."
+        },
+        "de": {
+          "name": "Aufbaumodule nach Maß (Regale, Behälterhalter)",
+          "subtitle": "Teile für mobile Roboter (AMR) · nach Maß",
+          "desc": "Verschleißteile und Module für autonome mobile Roboter; Auswahl nach Modell und Seriennummer. Richtpreis „ab“ – genaues Angebot nach Erhalt von Modell oder Zeichnung."
+        },
+        "fr": {
+          "name": "Modules supérieurs sur mesure (étagères, supports de bacs)",
+          "subtitle": "Pièces pour robots mobiles (AMR) · sur mesure",
+          "desc": "Pièces d'usure et modules pour robots mobiles autonomes ; choisis selon le modèle et le numéro de série. Prix indicatif « à partir de » — devis précis après réception du modèle ou du plan."
+        }
+      },
+      "badge": "Na wymiar"
+    },
+    {
+      "id": "cob-p38",
+      "sku": "COB-P38",
+      "kategoria": "Części do robotów mobilnych (AMR)",
+      "rodzaj": "towar",
+      "cena": 15900,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/akumulator.webp",
+      "waga_g": 30000,
+      "kolejnosc": 137,
+      "teksty": {
+        "pl": {
+          "name": "Akumulatory (na zapytanie)",
+          "subtitle": "Części do robotów mobilnych (AMR) · na zapytanie",
+          "desc": "Części eksploatacyjne i moduły do autonomicznych robotów mobilnych; dobór po modelu i numerze seryjnym. Cena orientacyjna — pojemność i model potwierdzamy w wycenie przed realizacją."
+        },
+        "en": {
+          "name": "Batteries (on quote)",
+          "subtitle": "Mobile robot (AMR) parts · on quote",
+          "desc": "Wear parts and modules for autonomous mobile robots; selected by model and serial number. Indicative price — capacity and model are confirmed in a quote before ordering."
+        },
+        "de": {
+          "name": "Batterien (auf Anfrage)",
+          "subtitle": "Teile für mobile Roboter (AMR) · auf Anfrage",
+          "desc": "Verschleißteile und Module für autonome mobile Roboter; Auswahl nach Modell und Seriennummer. Richtpreis – Kapazität und Modell bestätigen wir vor der Bestellung im Angebot."
+        },
+        "fr": {
+          "name": "Batteries (sur devis)",
+          "subtitle": "Pièces pour robots mobiles (AMR) · sur devis",
+          "desc": "Pièces d'usure et modules pour robots mobiles autonomes ; choisis selon le modèle et le numéro de série. Prix indicatif — capacité et modèle confirmés sur devis avant commande."
+        }
+      },
+      "badge": "Na zapytanie"
+    },
+    {
+      "id": "cob-p39",
+      "sku": "COB-P39",
+      "kategoria": "Konserwacja",
+      "rodzaj": "towar",
+      "cena": 1290,
+      "vat": 0.23,
+      "stan": 0,
+      "jednostka": "zestaw",
+      "zdjecie": "zdjecia/zestaw-serwisowy.webp",
+      "waga_g": 1500,
+      "kolejnosc": 138,
+      "teksty": {
+        "pl": {
+          "name": "Zestawy do przeglądu rocznego według modelu",
+          "subtitle": "Konserwacja · według modelu",
+          "desc": "Wszystko do przeglądu okresowego cobota i szafy sterowniczej, zgodnie z zaleceniami producenta. Podaj model robota lub chwytaka w uwagach do zamówienia."
+        },
+        "en": {
+          "name": "Annual maintenance kits by model",
+          "subtitle": "Maintenance · by model",
+          "desc": "Everything for the periodic service of the cobot and its control cabinet, following the manufacturer's schedule. State the robot or gripper model in the order notes."
+        },
+        "de": {
+          "name": "Jahreswartungs-Sets nach Modell",
+          "subtitle": "Wartung · nach Modell",
+          "desc": "Alles für die regelmäßige Wartung von Cobot und Schaltschrank nach Herstellervorgabe. Geben Sie das Roboter- oder Greifermodell in den Bestellhinweisen an."
+        },
+        "fr": {
+          "name": "Kits d'entretien annuel par modèle",
+          "subtitle": "Entretien · selon modèle",
+          "desc": "Tout pour l'entretien périodique du cobot et de son armoire, selon les préconisations du fabricant. Indiquez le modèle de robot ou de préhenseur dans les remarques de commande."
+        }
+      }
+    },
+    {
+      "id": "cob-p40",
+      "sku": "COB-P40",
+      "kategoria": "Konserwacja",
+      "rodzaj": "towar",
+      "cena": 319,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "szt.",
+      "zdjecie": "zdjecia/wentylator.webp",
+      "waga_g": 400,
+      "kolejnosc": 139,
+      "teksty": {
+        "pl": {
+          "name": "Filtry i wentylatory szafy sterowniczej",
+          "subtitle": "Konserwacja",
+          "desc": "Wszystko do przeglądu okresowego cobota i szafy sterowniczej, zgodnie z zaleceniami producenta."
+        },
+        "en": {
+          "name": "Control cabinet filters and fans",
+          "subtitle": "Maintenance",
+          "desc": "Everything for the periodic service of the cobot and its control cabinet, following the manufacturer's schedule."
+        },
+        "de": {
+          "name": "Filter und Lüfter für Schaltschränke",
+          "subtitle": "Wartung",
+          "desc": "Alles für die regelmäßige Wartung von Cobot und Schaltschrank nach Herstellervorgabe."
+        },
+        "fr": {
+          "name": "Filtres et ventilateurs d'armoire",
+          "subtitle": "Entretien",
+          "desc": "Tout pour l'entretien périodique du cobot et de son armoire, selon les préconisations du fabricant."
+        }
+      }
+    },
+    {
+      "id": "cob-p41",
+      "sku": "COB-P41",
+      "kategoria": "Konserwacja",
+      "rodzaj": "towar",
+      "cena": 199,
+      "vat": 0.23,
+      "stan": 10,
+      "jednostka": "zestaw",
+      "zdjecie": "zdjecia/czyszczenie.webp",
+      "waga_g": 300,
+      "kolejnosc": 140,
+      "teksty": {
+        "pl": {
+          "name": "Zestawy do czyszczenia optyki (LiDAR, kamery)",
+          "subtitle": "Konserwacja",
+          "desc": "Wszystko do przeglądu okresowego cobota i szafy sterowniczej, zgodnie z zaleceniami producenta."
+        },
+        "en": {
+          "name": "Optical cleaning kits (LiDAR, cameras)",
+          "subtitle": "Maintenance",
+          "desc": "Everything for the periodic service of the cobot and its control cabinet, following the manufacturer's schedule."
+        },
+        "de": {
+          "name": "Optik-Reinigungssets (LiDAR, Kameras)",
+          "subtitle": "Wartung",
+          "desc": "Alles für die regelmäßige Wartung von Cobot und Schaltschrank nach Herstellervorgabe."
+        },
+        "fr": {
+          "name": "Kits de nettoyage optique (LiDAR, caméras)",
+          "subtitle": "Entretien",
+          "desc": "Tout pour l'entretien périodique du cobot et de son armoire, selon les préconisations du fabricant."
+        }
+      }
     }
-   }
-  }
- ]
+  ]
 }

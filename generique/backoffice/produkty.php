@@ -333,6 +333,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         // par une commande ou par une facture ne peut pas disparaître : le
         // document deviendrait illisible, et une facture doit se relire à
         // l'identique dans dix ans. Dans ce cas on propose la désactivation.
+        // ARCHIVER (client, 28.11.2026 : « pouvoir effacer — archiver un produit »).
+        // Le produit sort de la vente ET de la liste, sans rien perdre : commandes,
+        // factures et mouvements de stock le nomment toujours. Il se retrouve sous
+        // « Archiwum » et se restaure d'un geste (il revient éteint : on vérifie
+        // avant de le remettre en vente).
+        elseif (isset($_POST['archiwum'])) {
+            $arch = (string) $_POST['archiwum'] === '1';
+            if ($arch) $pdo->prepare("UPDATE wsm_products SET statut = 'Archiwum', active = 0, shop_visible = 0 WHERE id = ?")->execute([$id]);
+            else $pdo->prepare("UPDATE wsm_products SET statut = 'Opublikowany' WHERE id = ?")->execute([$id]);
+            wsm_audit($pdo, (string) ($me['nom'] ?? ''), $arch ? 'Archiwizacja produktu' : 'Przywrócenie z archiwum', 'wsm_products ' . $id, 'Sieć');
+            $flash = $arch ? 'Zarchiwizowano produkt ' . $id . '. Znajdziesz go w filtrze „Archiwum”.'
+                           : 'Przywrócono produkt ' . $id . ' z archiwum — jest wyłączony, włącz go, gdy będzie gotowy.';
+            $kind = 'ok';
+            $openId = '';
+        }
         elseif (isset($_POST['usun'])) {
             $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_order_items WHERE product_id = ?");
             $st->execute([$id]);
@@ -342,10 +357,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $moved = (int) $st->fetchColumn();
             if ($used > 0) {
                 $flash = 'Nie można usunąć: produkt występuje w ' . $used . ' pozycjach zamówień. '
-                       . 'Dokumenty muszą pozostać czytelne — wyłącz go zamiast usuwać.';
+                       . 'Dokumenty muszą pozostać czytelne — zarchiwizuj go zamiast usuwać.';
                 $kind = 'err';
             } elseif ($moved > 0) {
-                $flash = 'Nie można usunąć: produkt ma ' . $moved . ' ruchów magazynowych. Wyłącz go zamiast usuwać.';
+                $flash = 'Nie można usunąć: produkt ma ' . $moved . ' ruchów magazynowych. Zarchiwizuj go zamiast usuwać.';
                 $kind = 'err';
             } else {
                 $st = $pdo->prepare("SELECT image_url, galeria FROM wsm_products WHERE id = ?");
@@ -756,7 +771,11 @@ if ($katFiltr > 0) {
     foreach ($katWszystkie as $k) if ((int) $k['id'] === $katFiltr || (int) $k['parent_id'] === $katFiltr) $katIds[] = (int) $k['id'];
     if (!$katIds) $katFiltr = 0;
 }
-$rowsWidok = $katFiltr > 0 ? array_values(array_filter($rows, fn($r) => in_array((int) $r['category_id'], $katIds, true))) : $rows;
+$archiwum = isset($_GET['archiwum']);
+$jestArch = fn($r) => (string) ($r['statut'] ?? '') === 'Archiwum';
+$nArch = count(array_filter($rows, $jestArch));
+$rowsWidok = array_values(array_filter($rows, fn($r) => $archiwum ? $jestArch($r) : !$jestArch($r)));
+if ($katFiltr > 0) $rowsWidok = array_values(array_filter($rowsWidok, fn($r) => in_array((int) $r['category_id'], $katIds, true)));
 // Le panneau de gestion s'ouvre de lui-même après un geste sur une catégorie.
 $katOtwarte = isset($_POST['kat_zapisz']) || isset($_POST['kat_akt']) || isset($_GET['kategorie']);
 
@@ -865,6 +884,8 @@ console_head('Produkty i zdjęcia', $me, <<<'CSS'
   .kat-panel:not([open]) { padding-top: 12px; padding-bottom: 12px; }
   .kat-panel[open] > summary { margin-bottom: 12px; }
   .kat-pusto { margin: 12px 4px; }
+  .kat-pasek > a.arch { color: var(--text-muted); }
+  .kat-pasek > a.arch.on { background: var(--text-muted); color: var(--surface-card); }
 CSS, '');
 console_flash($flash, $kind);
 console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
@@ -1297,10 +1318,17 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
         <p style="font-size:12.5px;color:var(--text-muted);line-height:1.6;margin:0 0 10px">
           <b>Wyłączenie</b> zdejmuje produkt ze sklepu i z magazynu, ale zostawia historię:
           dawne zamówienia i faktury nadal go nazywają. To niemal zawsze właściwy ruch.
+          <b>Archiwizacja</b> chowa go także z tej listy (filtr „Archiwum”) — bez utraty historii.
           <b>Usunięcie</b> jest możliwe tylko wtedy, gdy nic się do produktu nie odwołuje —
           inaczej dokumenty przestałyby być czytelne.
         </p>
         <div class="actions">
+          <form method="post">
+            <input type="hidden" name="_t" value="<?= h($csrf) ?>">
+            <input type="hidden" name="id" value="<?= h($id) ?>">
+            <?php $wArch = (string) ($p['statut'] ?? '') === 'Archiwum'; ?>
+            <button type="submit" name="archiwum" value="<?= $wArch ? '0' : '1' ?>"><?= $wArch ? 'Przywróć z archiwum' : 'Archiwizuj' ?></button>
+          </form>
           <form method="post">
             <input type="hidden" name="_t" value="<?= h($csrf) ?>">
             <input type="hidden" name="id" value="<?= h($id) ?>">
@@ -1333,11 +1361,14 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
         // catégorie en une ligne, et la gestion complète repliée juste dessous.
         // Elles vivaient tout en bas, sous le dernier produit : personne ne les voyait. ?>
   <nav class="kat-pasek" aria-label="Kategorie">
-    <a href="produkty.php" class="<?= $katFiltr === 0 ? 'on' : '' ?>"<?= $katFiltr === 0 ? ' aria-current="true"' : '' ?>>Wszystkie <span><?= count($rows) ?></span></a>
+    <a href="produkty.php" class="<?= $katFiltr === 0 && !$archiwum ? 'on' : '' ?>"<?= $katFiltr === 0 && !$archiwum ? ' aria-current="true"' : '' ?>>Wszystkie <span><?= count($rows) - $nArch ?></span></a>
     <?php foreach ($katWszystkie as $k): if (!(int) $k['active'] && (int) $k['id'] !== $katFiltr) continue;
       $ile = (int) $k['ile']; foreach ($katWszystkie as $d) if ((int) $d['parent_id'] === (int) $k['id']) $ile += (int) $d['ile']; ?>
-    <a href="produkty.php?kat=<?= (int) $k['id'] ?>" class="<?= $katFiltr === (int) $k['id'] ? 'on' : '' ?><?= (int) $k['parent_id'] > 0 ? ' pod' : '' ?>"<?= $katFiltr === (int) $k['id'] ? ' aria-current="true"' : '' ?>><?= h((string) $k['name']) ?> <span><?= $ile ?></span></a>
+    <a href="produkty.php?kat=<?= (int) $k['id'] ?><?= $archiwum ? '&amp;archiwum=1' : '' ?>" class="<?= $katFiltr === (int) $k['id'] ? 'on' : '' ?><?= (int) $k['parent_id'] > 0 ? ' pod' : '' ?>"<?= $katFiltr === (int) $k['id'] ? ' aria-current="true"' : '' ?>><?= h((string) $k['name']) ?> <span><?= $ile ?></span></a>
     <?php endforeach; ?>
+    <?php if ($nArch > 0 || $archiwum): ?>
+    <a href="produkty.php?archiwum=1" class="arch<?= $archiwum ? ' on' : '' ?>"<?= $archiwum ? ' aria-current="true"' : '' ?>>Archiwum <span><?= $nArch ?></span></a>
+    <?php endif; ?>
     <?php if ($isAdmin): ?>
     <details class="kat-dodaj">
       <summary>+ Kategoria</summary>
@@ -1398,7 +1429,8 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
 </details>
 
   <?php // La fiche de création, en tête : on la trouve là où on la cherche. ?>
-  <?php if ($isAdmin) $fiszka([], true); ?>
+  <?php if ($isAdmin && !$archiwum) $fiszka([], true); ?>
+  <?php if ($archiwum): ?><p class="muted kat-pusto">Produkty w archiwum: poza sklepem i poza listą, z pełną historią zamówień i faktur. Otwórz produkt, aby go przywrócić.</p><?php endif; ?>
 
   <?php if ($katFiltr > 0 && !$rowsWidok): ?><p class="muted kat-pusto">Ta kategoria nie ma jeszcze produktów. Dodaj pierwszy powyżej — kategoria jest już wybrana.</p><?php endif; ?>
   <?php foreach ($rowsWidok as $p) $fiszka($p); ?>
