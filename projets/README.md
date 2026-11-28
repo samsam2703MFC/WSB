@@ -34,6 +34,9 @@ Seuls les numéros de la liste reçoivent un code ; la page répond pareil pour 
   `olaflora-sklep` → **OLA**), les sites qu'il couvre. Pour chaque sklep, la liste
   `numer; imię; rola` (table des clés, chiffrée, sous `sklep-ola`). Le compte SMSAPI de
   l'entrée : `smsapiwsb` (à défaut, celui du siège).
+- **Adresse du panel** : `https://olaflora.pl/admin` — la connexion si besoin (logo du projet,
+  `app/marka.php` ; polices et couleurs de son design system, `_ds/…/tokens`), sinon le Back
+  office tout de suite. Aussi `https://olaflora.pl/logowanie` (« Wyloguj »).
 - **Liste vide** : le mot de passe du projet (`projets/<nom>/htpasswd`), vérifié par
   `brama.php` et `straz.php` — Apache ne le demande plus lui-même.
 - **Le lien** : `wsm` dépose `projets/<nom>/centrala.php` (la clé du site, dérivée de la

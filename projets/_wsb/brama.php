@@ -20,7 +20,8 @@ header('Cache-Control: private, no-store');
 header('X-Robots-Tag: noindex, nofollow');
 if (ds_sms()) {
     if (ds_zalogowany() === null) {
-        header('Location: ' . ds_baza($sciezka) . '_wsb/logowanie.php?wroc=' . rawurlencode($plik), true, 303);
+        // La page de connexion, à son adresse simple (olaflora.pl/logowanie) ; l'écran demandé suit.
+        header('Location: ' . ds_baza($sciezka) . 'logowanie' . ($plik !== 'Back office.dc.html' ? '?wroc=' . rawurlencode($plik) : ''), true, 303);
         exit;
     }
 } elseif (!ds_haslo_ok()) {

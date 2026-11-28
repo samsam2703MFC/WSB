@@ -158,6 +158,8 @@ case "$ACTION" in
       done < "$ICI/chemins-ip.conf"
     fi
     "$W" ip
+    # Les projets reliés à la porte générale WSB : parlent-ils au siège ? (une ligne chacun)
+    "$W" projets-logowanie || true
     # La console de la sandbox aussi par l'adresse IP du serveur (client : « je veux
     # voir <IP>/backoffice ») : /backoffice et /shop seulement, la racine de l'IP
     # reste à ce qui la sert déjà.

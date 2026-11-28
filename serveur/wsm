@@ -341,6 +341,10 @@ projet_sms() { # <projet>
 projet_brama() { # <préfixe d'URL : vide sur son domaine, /<nom> sur l'IP> <projet>
   projet_sms "$2" || return 0
   printf '    RewriteRule "^%s/(Back\\soffice.*|Poczta|Super\\sadmin|Asystent\\srozmowy|Retroplan|Karta\\smisji)\\.dc\\.html$" %s/_wsb/brama.php [NC,PT,L]\n' "$1" "$1"
+  # Les adresses simples du panel : /admin (la connexion si besoin, puis le Back office) et
+  # /logowanie — sans barre finale (les adresses relatives de la page en dépendent).
+  printf '    RewriteRule "^%s/(admin|logowanie)/$" %s/$1 [NC,R=301,L]\n' "$1" "$1"
+  printf '    RewriteRule "^%s/(admin|logowanie)$" %s/_wsb/logowanie.php [NC,PT,L]\n' "$1" "$1"
 }
 
 # Les blocs Apache d'un projet servi sous <chemin> (le lien de l'IP, ou le site
@@ -414,6 +418,11 @@ centrala_wewn_ecrire() {
 projet_centrala_ecrire() { # <projet>
   local n="$1" f="$PROJ/$1/centrala.php" kc
   [ -f "$BOUT/siege/config.php" ] && [ -d "$PROJ/$n" ] || return 0
+  # Son dossier de données (hors du site) : le site y garde l'état connu de la porte (SMS ou
+  # mot de passe) — sans lui, siège injoignable = retour au mot de passe. Un projet installé
+  # avant ce dossier ne l'a pas.
+  install -d -m 770 -o root -g "$WEB_USER" "$PROJ/$n/donnees"
+  chgrp "$WEB_USER" "$PROJ/$n/donnees"; chmod 770 "$PROJ/$n/donnees"
   kc=$(php_siege cle "$n" 2>/dev/null) || { dire "projet $n : clé de la centrale non dérivée"; return 0; }
   [[ "$kc" =~ ^[0-9a-f]{64}$ ]] || return 0
   ( umask 027; printf "<?php\n// Écrit par wsm (projet_centrala_ecrire) — ne pas éditer, ne pas copier.\nreturn ['strona' => '%s', 'klucz' => '%s'];\n" "$n" "$kc" > "$f.nouveau" )
@@ -1374,6 +1383,24 @@ cmd_projets_depot() {
   done
 }
 
+# wsm projets-logowanie : chaque projet relié à la porte générale WSB arrive-t-il à lui parler ?
+# La même requête que sa page de connexion (« stan »), faite DANS le serveur web, en www-data ;
+# une ligne par projet (l'état, ou l'erreur — rien de secret : le journal du déploiement est public).
+cmd_projets_logowanie() {
+  racine_seulement
+  local d n out
+  for d in "$PROJ"/*/; do
+    n=$(basename "$d")
+    [ -f "$d/centrala.php" ] && [ -f "$d/site/_wsb/diag_cli.php" ] || continue
+    if dk_on; then
+      out=$(docker exec -u "$WEB_USER" -e PROJET_CONFIG="$PROJ/$n/config.php" wsb-web php "$PROJ/$n/site/_wsb/diag_cli.php" 2>&1 | tail -1) || true
+    else
+      out=$(runuser -u "$WEB_USER" -- env PROJET_CONFIG="$PROJ/$n/config.php" php "$PROJ/$n/site/_wsb/diag_cli.php" 2>&1 | tail -1) || true
+    fi
+    dire "projet $n — porte générale WSB : ${out:-sans réponse}"
+  done
+}
+
 # Ce que le dépôt apporte à un projet (projets/<nom>/), posé dans <dossier _wsb> : l'API
 # (app/ public, app/prive/ derrière le mot de passe) et adapt.js, qui relie les écrans aux tables.
 projet_wsb_depot() { # <projet> <dossier _wsb>
@@ -1576,6 +1603,7 @@ case "$cmd" in
   traefik-info) cmd_traefik_info;;
   projet) cmd_projet "${1:-}" "${2:-}";;
   projets-depot) cmd_projets_depot;;
+  projets-logowanie) cmd_projets_logowanie;;
   supprimer) cmd_supprimer "${1:-}";;
   importer-sql) cmd_importer_sql "${1:-}" "${2:-}";;
   https-ip) cmd_https_ip "${1:-}";;
