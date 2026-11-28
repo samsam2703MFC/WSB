@@ -27,6 +27,9 @@
 #    wsm alias <boutique> <a,b,…>            ses autres noms (domaines ; une IP = /backoffice et /shop)
 #    wsm siege-cle <cle>                     pose une clé du siège (valeur sur l'entrée standard),
 #                                            ex. : printf '%s' "$TOKEN" | wsm siege-cle smsapi.token
+#    wsm projet-dostep <projet>              ses écrans internes par SMS (numéro → code à 6 chiffres
+#                                            → 24 h) : TELEFONY=…, SMSAPI_TOKEN=…, SMSAPI_NADAWCA=…
+#                                            sur l'entrée standard ; TELEFONY vide = mot de passe
 #
 #  OÙ SONT LES CHOSES (WSM_RACINE, par défaut /srv/webshops) :
 #    depot/                      le dépôt GitHub (lecture seule pour nous)
@@ -321,9 +324,26 @@ dns_ici() {
   return 1
 }
 
+# Le projet entre-t-il par SMS (projets/<nom>/dostep.php, écrit par « wsm projet-dostep ») ?
+# Sinon, ses écrans internes restent derrière le mot de passe du projet (Basic). Un projet
+# PRIVE=oui (tout derrière le mot de passe) garde le mot de passe.
+projet_sms() { # <projet>
+  [ -f "$PROJ/$1/dostep.php" ] && ! grep -qs '^PRIVE=oui' "$DEPOT/projets/$1.conf"
+}
+
+# Projet entré par SMS : ses écrans internes sont réécrits AU NIVEAU DU SITE (avant tout
+# contrôle d'accès) vers _wsb/brama.php, qui ne les sert qu'à une session valable. Le
+# fichier lui-même reste interdit en direct (projet_blocs) : une adresse qui échapperait
+# à la règle tombe sur un refus, pas sur l'écran.
+projet_brama() { # <préfixe d'URL : vide sur son domaine, /<nom> sur l'IP> <projet>
+  projet_sms "$2" || return 0
+  printf '    RewriteRule "^%s/(Back\\soffice.*|Poczta|Super\\sadmin|Asystent\\srozmowy|Retroplan|Karta\\smisji)\\.dc\\.html$" %s/_wsb/brama.php [NC,PT,L]\n' "$1" "$1"
+}
+
 # Les blocs Apache d'un projet servi sous <chemin> (le lien de l'IP, ou le site
 # lui-même pour son domaine) : fichiers tels quels, référencement, écrans internes
-# et API privée derrière le mot de passe du projet.
+# et API privée derrière le mot de passe du projet — ou, s'il entre par SMS
+# (projet_sms), derrière la session de logowanie.php.
 projet_blocs() { # <chemin> <projet> <RewriteBase>
   local n="$2"
   printf '    <Directory %s>\n        Options -Indexes +FollowSymLinks\n        AllowOverride None\n        Require all granted\n        DirectoryIndex index.html\n        SetEnv PROJET_CONFIG %s/%s/config.php\n' "$1" "$PROJ" "$n"
@@ -344,9 +364,19 @@ projet_blocs() { # <chemin> <projet> <RewriteBase>
     printf '        AuthType Basic\n        AuthName "%s"\n        AuthUserFile %s/%s/htpasswd\n        Require valid-user\n' "$n" "$PROJ" "$n"
     printf '        <FilesMatch "^worker\\.php$">\n            Require all denied\n        </FilesMatch>\n'
   fi
-  printf '        <FilesMatch "^(Back office.*|Poczta|Super admin|Asystent rozmowy|Retroplan|Karta misji)\\.dc\\.html$">\n            AuthType Basic\n            AuthName "%s"\n            AuthUserFile %s/%s/htpasswd\n            Require valid-user\n        </FilesMatch>\n    </Directory>\n' "$n" "$PROJ" "$n"
+  if projet_sms "$n"; then
+    printf '        <FilesMatch "^(Back office.*|Poczta|Super admin|Asystent rozmowy|Retroplan|Karta misji)\\.dc\\.html$">\n            Require all denied\n        </FilesMatch>\n    </Directory>\n'
+  else
+    printf '        <FilesMatch "^(Back office.*|Poczta|Super admin|Asystent rozmowy|Retroplan|Karta misji)\\.dc\\.html$">\n            AuthType Basic\n            AuthName "%s"\n            AuthUserFile %s/%s/htpasswd\n            Require valid-user\n        </FilesMatch>\n    </Directory>\n' "$n" "$PROJ" "$n"
+  fi
   printf '    <Directory %s/lib>\n        Require all denied\n    </Directory>\n' "$1"
-  printf '    <Directory %s/_wsb/prive>\n        AuthType Basic\n        AuthName "%s"\n        AuthUserFile %s/%s/htpasswd\n        Require valid-user\n    </Directory>\n' "$1" "$n" "$PROJ" "$n"
+  if projet_sms "$n"; then
+    # L'API privée : straz.php passe AVANT chaque script (401 sans session) ; rien d'autre
+    # qu'un script n'y est servi.
+    printf '    <Directory %s/_wsb/prive>\n        Require all granted\n        php_admin_value auto_prepend_file %s/_wsb/straz.php\n        <FilesMatch "^(?!.*\\.php$)">\n            Require all denied\n        </FilesMatch>\n    </Directory>\n' "$1" "$1"
+  else
+    printf '    <Directory %s/_wsb/prive>\n        AuthType Basic\n        AuthName "%s"\n        AuthUserFile %s/%s/htpasswd\n        Require valid-user\n    </Directory>\n' "$1" "$n" "$PROJ" "$n"
+  fi
 }
 
 ip_sites_ecrire() {
@@ -423,6 +453,12 @@ ip_sites_ecrire() {
       # Les projets à part : fichiers tels quels ; écrans internes et API privée
       # derrière le mot de passe du projet (Basic, la console passe en https).
       for n in $(projets_ip); do projet_blocs "$r/$n" "$n" "/$n/"; done
+      # Ceux qui entrent par SMS : leurs écrans internes passent par leur _wsb/brama.php.
+      local sms=""; for n in $(projets_ip); do projet_sms "$n" && sms+=" $n"; done
+      if [ -n "$sms" ]; then
+        echo "    RewriteEngine On"
+        for n in $sms; do projet_brama "/$n" "$n"; done
+      fi
       # Les vitrines logées dans un projet : APRÈS le bloc du projet, plus précises (la configuration de LEUR boutique).
       for dp in $DANS_PROJET; do
         printf '    <Directory %s/%s>\n        Options -Indexes +FollowSymLinks\n        AllowOverride All\n        Require all granted\n        DirectoryIndex index.php\n' "$r" "${dp%%:*}"
@@ -457,7 +493,9 @@ ip_sites_ecrire() {
       # Les autres noms (www…) renvoient au premier, chemin et paramètres tels quels. Au
       # niveau du site, avant le dossier : un « Redirect » dans <If> passait APRÈS les
       # réécritures du dossier et emportait leur ?f=home (www.olaflora.pl → /?f=home).
-      [ -n "$al" ] && printf '    RewriteEngine On\n    RewriteCond %%{HTTP_HOST} !^%s(:[0-9]+)?$ [NC]\n    RewriteRule ^/(.*)$ https://%s/$1 [R=301,L]\n' "${dom0//./\\.}" "$dom0"
+      { [ -n "$al" ] || projet_sms "$n"; } && echo "    RewriteEngine On"
+      [ -n "$al" ] && printf '    RewriteCond %%{HTTP_HOST} !^%s(:[0-9]+)?$ [NC]\n    RewriteRule ^/(.*)$ https://%s/$1 [R=301,L]\n' "${dom0//./\\.}" "$dom0"
+      projet_brama "" "$n"
       for dp2 in $DANS_PROJET; do
         [ "${dp2%%/*}" = "$n" ] || continue
         printf '    Alias /%s/media/ %s/%s/media/\n' "$(echo "${dp2%%:*}" | cut -d/ -f2)" "$BOUT" "${dp2##*:}"
@@ -1355,6 +1393,45 @@ cmd_supprimer() {
 
 # Retire un projet (wsm projet) du serveur, APRÈS une sauvegarde de sa base :
 # dossier et sauvegarde gardés dans sauvegardes/projet-<nom>/.
+# wsm projet-dostep <projet> : l'entrée de ses écrans internes par SMS (projets/_wsb/
+# logowanie.php : numéro → code à 6 chiffres → 24 h). Lit sur l'entrée standard
+# TELEFONY=…, SMSAPI_TOKEN=…, SMSAPI_NADAWCA=… (jamais en argument : la ligne de commande
+# se voit dans ps ; jamais affichés) et écrit projets/<nom>/dostep.php (root:www-data 640),
+# hors du site. TELEFONY vide : le fichier est retiré, le projet revient à son mot de
+# passe. Le site Apache suit au prochain « wsm ip ».
+cmd_projet_dostep() {
+  racine_seulement
+  local n="${1:-}"
+  [[ "$n" =~ ^[a-z][a-z0-9-]{1,30}$ ]] && [ -f "$PROJ/$n/projet.conf" ] || mourir "projet inconnu : $n"
+  local l tel="" tok="" nad=""
+  while IFS= read -r l || [ -n "$l" ]; do
+    case "$l" in
+      TELEFONY=*) tel="${l#TELEFONY=}";;
+      SMSAPI_TOKEN=*) tok="${l#SMSAPI_TOKEN=}";;
+      SMSAPI_NADAWCA=*) nad="${l#SMSAPI_NADAWCA=}";;
+    esac
+  done
+  local f="$PROJ/$n/dostep.php"
+  if [ -z "${tel//[[:space:],;]/}" ]; then
+    [ -f "$f" ] && { rm -f "$f"; dire "projet $n : écrans internes — retour au mot de passe du projet"; }
+    return 0
+  fi
+  [ -n "$tok" ] || mourir "projet $n : jeton SMSAPI absent (secret SMSAPI_TOKEN) — rien changé"
+  local nazwa; nazwa=$(sed -n 's/^NAZWA=//p' "$DEPOT/projets/$n.conf" 2>/dev/null | head -1)
+  local ile
+  ile=$( ( umask 027; WSM_TEL="$tel" WSM_TOK="$tok" WSM_NAD="$nad" WSM_NAZWA="${nazwa:-$n}" php -r '
+      $t = [];
+      foreach (preg_split("/[,;\n]+/", (string) getenv("WSM_TEL")) as $p) { $p = trim($p); if ($p !== "") $t[] = $p; }
+      $c = ["nazwa" => (string) getenv("WSM_NAZWA"), "telefony" => implode(", ", $t),
+            "smsapi" => ["token" => (string) getenv("WSM_TOK"), "nadawca" => (string) getenv("WSM_NAD"), "region" => "pl"]];
+      file_put_contents($argv[1], "<?php\n// Écrit par wsm projet-dostep — ne pas éditer, ne pas copier (jeton SMSAPI).\nreturn " . var_export($c, true) . ";\n");
+      echo count($t);' "$f.nouveau" ) ) || { rm -f "$f.nouveau"; mourir "projet $n : dostep.php non écrit"; }
+  chown root:"$WEB_USER" "$f.nouveau"; chmod 640 "$f.nouveau"
+  if [ -f "$f" ] && cmp -s "$f" "$f.nouveau"; then rm -f "$f.nouveau"; return 0; fi
+  mv "$f.nouveau" "$f"
+  dire "projet $n : écrans internes par SMS — $ile numéro(s) autorisé(s)"
+}
+
 cmd_projet_supprimer() {
   local n="$1" base dbd dest f
   [[ "$n" =~ ^[a-z][a-z0-9-]{1,30}$ ]] || mourir "nom de projet invalide : $n"
@@ -1490,6 +1567,7 @@ case "$cmd" in
   traefik-info) cmd_traefik_info;;
   projet) cmd_projet "${1:-}" "${2:-}";;
   projets-depot) cmd_projets_depot;;
+  projet-dostep) cmd_projet_dostep "${1:-}";;
   supprimer) cmd_supprimer "${1:-}";;
   importer-sql) cmd_importer_sql "${1:-}" "${2:-}";;
   https-ip) cmd_https_ip "${1:-}";;

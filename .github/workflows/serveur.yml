@@ -33,6 +33,11 @@ name: Nouveau serveur (wsm)
 #   secret SMSAPI_TOKEN     le jeton OAuth SMSAPI du siège (envoi du code de connexion)
 #   variable SMSAPI_NADAWCA le nom d'expéditeur validé chez SMSAPI (facultatif)
 #   variable SIEGE_DOMAINE  son domaine (défaut : admin.<ip>.sslip.io)
+# Les écrans internes des projets (Back office d'Ola flora…) par SMS — numéro, code
+# à 6 chiffres, 24 h ; même jeton SMSAPI :
+#   secret PROJETS_TELEFONY « olaflora: +48600100200, +48600300400 » (un projet par
+#                           ligne, ou séparés par « ; ») ; un projet absent garde son
+#                           mot de passe
 # Ils passent par un fichier déposé puis effacé sur le serveur, jamais par la
 # ligne de commande ni par le journal.
 #
@@ -108,6 +113,7 @@ jobs:
           SHA: ${{ github.sha }}
           BRANCHE: ${{ github.ref_name }}
           SIEGE_TELEFONY: ${{ secrets.SIEGE_TELEFONY }}
+          PROJETS_TELEFONY: ${{ secrets.PROJETS_TELEFONY }}
           SMSAPI_TOKEN: ${{ secrets.SMSAPI_TOKEN }}
           SMSAPI_NADAWCA: ${{ vars.SMSAPI_NADAWCA }}
           SIEGE_DOMAINE: ${{ vars.SIEGE_DOMAINE }}
@@ -131,9 +137,9 @@ jobs:
           [ "$A" = mettre-a-jour ] && A=push
           case "${SIEGE_DOMAINE:-}" in ''|*[!a-z0-9.-]*) SIEGE_DOMAINE="";; esac
           ( umask 077
-            printf 'SIEGE_TELEFONY=%s\nSMSAPI_TOKEN=%s\nSMSAPI_NADAWCA=%s\n' \
+            printf 'SIEGE_TELEFONY=%s\nSMSAPI_TOKEN=%s\nSMSAPI_NADAWCA=%s\nPROJETS_TELEFONY=%s\n' \
               "$(printf '%s' "$SIEGE_TELEFONY" | tr -d '\r\n')" "$(printf '%s' "$SMSAPI_TOKEN" | tr -d '\r\n')" \
-              "$(printf '%s' "$SMSAPI_NADAWCA" | tr -d '\r\n')" > "$RUNNER_TEMP/wsb-secrets.env" )
+              "$(printf '%s' "$SMSAPI_NADAWCA" | tr -d '\r\n')" "$(printf '%s' "$PROJETS_TELEFONY" | tr '\r\n' ';;')" > "$RUNNER_TEMP/wsb-secrets.env" )
           if [ "$A" = demenager-url ]; then
             [[ "${DOMAINE:-}" =~ ^https?://[A-Za-z0-9.:-]+/[A-Za-z0-9._/-]*/$ ]] || { echo "adresse de l'archive invalide"; exit 1; }
           elif [ "$A" = projet ] && [ -z "${DOMAINE:-}" ] && [[ "$BOUTIQUE" =~ ^[a-z][a-z0-9-]{1,30}$ ]] && [ -d "projets/$BOUTIQUE/site" ]; then

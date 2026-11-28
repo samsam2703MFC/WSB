@@ -23,6 +23,26 @@ Les écrans internes (Back office, Poczta, Super admin, Asystent rozmowy,
 Retroplan, Karta misji) demandent le mot de passe ; le site, le formulaire et le
 devis en ligne restent ouverts.
 
+## Entrée des écrans internes par SMS
+
+Au lieu du mot de passe : numéro de téléphone → code de 6 chiffres par SMS (valable
+5 minutes) → session de 24 heures. Seuls les numéros de la liste reçoivent un code ;
+la page répond pareil pour les autres.
+
+- **La liste** : secret GitHub `PROJETS_TELEFONY`, ex. `olaflora: +48600100200, +48600300400`
+  (un projet par ligne, ou séparés par `;`). À chaque push, `amorcer.sh` la passe à
+  `wsm projet-dostep <projet>`, qui écrit `projets/<nom>/dostep.php` sur le serveur (hors du
+  site, root:www-data 640, avec le jeton SMSAPI du siège). Un projet que le secret ne nomme
+  plus revient à son mot de passe ; retirer un numéro coupe sa session.
+- **Adresses** : l'écran demandé (ex. `https://olaflora.pl/Back%20office.dc.html`) renvoie
+  vers `_wsb/logowanie.php` tant qu'on n'est pas entré ; « Wyloguj » sur cette même page.
+- **Apache** (`wsm`, `projet_sms`) : les écrans internes sont réécrits au niveau du site
+  vers `_wsb/brama.php`, qui ne les sert qu'à une session valable (en direct : refusés) ;
+  `_wsb/straz.php` passe avant chaque script de `_wsb/prive/` (401 sans session).
+- **Code** : `_wsb/dostep_lib.php` (tables `wsb_dostep_*` dans la base du projet, créées au
+  premier passage), `logowanie.php`, `brama.php`, `straz.php`. Session finie pendant un
+  enregistrement : `stockage.js` garde le changement, renvoie à la connexion, puis l'envoie.
+
 Réglages par projet : `projets/<nom>.conf` — `INDEX=<page>` : la page servie à
 `/<nom>/` (sinon la liste des écrans, toujours à `/<nom>/ekrany.html`).
 
