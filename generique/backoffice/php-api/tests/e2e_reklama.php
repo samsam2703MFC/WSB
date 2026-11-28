@@ -240,7 +240,8 @@ ok('disponibilité, état, lien produit', ($it['availability'] ?? '') === 'in_st
 $sans = array_values(array_filter($feed['pominiete'], fn($x) => $x['id'] === $pSans))[0] ?? null;
 ok('sans photo : ÉCARTÉ, avec la raison', $sans !== null && in_array('brak zdjęcia', $sans['powody'], true));
 $mv = array_values(array_filter($feed['items'], fn($i) => $i['id'] === $pMauvais))[0] ?? null;
-ok('EAN faux : pas de gtin, MPN (SKU) à la place ; rupture = out_of_stock', $mv && !isset($mv['gtin']) && isset($mv['mpn']) && $mv['availability'] === 'out_of_stock');
+ok('EAN faux : pas de gtin, MPN (SKU) à la place ; sans stock = backorder daté (il se commande quand même)', $mv && !isset($mv['gtin']) && isset($mv['mpn'])
+   && $mv['availability'] === 'backorder' && preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d[+-]\d{4}$/', (string) ($mv['availability_date'] ?? '')) === 1);
 // Le tarif de port suit le poids : un sac lourd n'a pas le tarif Paczkomat.
 $lourd = (int) $pdo->query("SELECT MAX(max_weight_g) FROM wsm_shipping_methods WHERE active = 1 AND max_weight_g > 0")->fetchColumn();
 $attendu = null;

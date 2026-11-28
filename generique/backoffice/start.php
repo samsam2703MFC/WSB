@@ -73,6 +73,7 @@ console_head('Start sklepu', $me, <<<'CSS'
   .stan { margin-left: auto; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
           background: var(--bo-fill); color: var(--text-muted); white-space: nowrap; }
   .krok.ok .stan { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+  .krok.wylaczony { opacity: .55; }
   .krok.nastepny .stan { background: var(--brand); color: var(--on-brand); }
   .po-co { color: var(--text-body); font-size: 14px; line-height: 1.55; margin: 0 0 8px 40px; }
   .zrobic { margin: 0 0 10px 40px; padding-left: 18px; font-size: 13.5px; line-height: 1.6; color: var(--text-body); }
@@ -108,13 +109,13 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Start sklepu' => null]);
 
 <ol class="kroki">
 <?php foreach ($etapy as $k => $e): $s = $etat[$k]; $nast = $k === $av['nastepny']; ?>
-  <li class="krok<?= $s['fait'] ? ' ok' : '' ?><?= $nast ? ' nastepny' : '' ?>" id="<?= h($k) ?>">
+  <li class="krok<?= $s['fait'] ? ' ok' : '' ?><?= $nast ? ' nastepny' : '' ?><?= !empty($s['off']) ? ' wylaczony' : '' ?>" id="<?= h($k) ?>">
     <div class="krok-h">
       <h2><?= h($e['tytul']) ?><?= !empty($e['opcja']) ? ' <span class="opcja">— opcjonalnie</span>' : '' ?></h2>
-      <span class="stan"><?= $s['fait'] ? ($s['mode'] === 'reczne' ? 'Zaznaczone' : 'Gotowe') : ($nast ? 'Teraz' : 'Do zrobienia') ?></span>
+      <span class="stan"><?= $s['fait'] ? ($s['mode'] === 'reczne' ? 'Zaznaczone' : 'Gotowe') : (!empty($s['off']) ? 'Wyłączone' : ($nast ? 'Teraz' : 'Do zrobienia')) ?></span>
     </div>
     <p class="po-co"><?= h($e['po_co']) ?></p>
-    <?php if (!$s['fait']): ?>
+    <?php if (!$s['fait'] && empty($s['off'])): ?>
     <ul class="zrobic"><?php foreach ($e['zrobic'] as $z): ?><li><?= h($z) ?></li><?php endforeach; ?></ul>
     <?php endif; ?>
     <div class="gdzie-lista"><?php foreach ($e['gdzie'] as [$l, $href]) echo $gdzie($l, $href); ?></div>

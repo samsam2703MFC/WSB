@@ -129,11 +129,13 @@ if ($sms && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 }
 
 $titre = 'Logowanie — Konsola ' . wsm_brand_name();
+require_once (is_dir(__DIR__ . '/api') ? __DIR__ . '/api' : __DIR__ . '/php-api') . '/motyw.php';
 ?><!doctype html>
-<html lang="pl">
+<html lang="pl" data-motyw="<?= lg_h(wsb_motyw()) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex, nofollow">
 <title><?= lg_h($titre) ?></title>
 <?php
@@ -186,6 +188,15 @@ $lgLogo = ($lgLogo === '' || preg_match('/^x{2,}$/i', $lgLogo)) ? '../shop/' . w
   button.drugi { background: transparent; color: var(--text-strong, #241a14); border: 1px solid #D9CFC3; margin-top: 10px; }
   .foot { margin-top: 18px; font-size: 12.5px; color: var(--text-muted, #7a6a5f); line-height: 1.6; text-align: center; }
   .foot a { color: inherit; }
+</style>
+<?php // L'habit commun (clair, sombre, auto) : seul le logo dit de quelle boutique il s'agit. ?>
+<link rel="stylesheet" href="apple.css?v=<?= lg_h(substr(md5((string) @filemtime(__DIR__ . '/apple.css')), 0, 8)) ?>">
+<style>
+  body { background: var(--ap-fond); color: var(--ap-encre); }
+  form { background: var(--ap-carte); box-shadow: 0 1px 2px var(--ap-cien), 0 12px 40px var(--ap-cien); border-radius: 22px; }
+  label span { font-weight: 500; color: var(--ap-encre2); }
+  input { border: 1px solid transparent; background: var(--ap-champ); color: var(--ap-encre); }
+  button.drugi { background: var(--ap-remplir); border: 0; color: var(--ap-encre); }
 </style>
 </head>
 <body>

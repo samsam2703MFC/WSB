@@ -62,6 +62,8 @@ function wsm_start_zerowanie(PDO $pdo): bool {
  *   'wykryj' => fn(PDO): ?array — [fait, ce qu'on a constaté], ou null si
  *               rien ne peut le prouver (étape cochée à la main),
  *   'opcja'  => true si l'étape n'est pas nécessaire pour ouvrir,
+ *   'funkcja'=> la fonction du siège (siec.php) qui porte l'étape : coupée
+ *               pour cette boutique, l'étape sort du compte,
  * ]
  */
 function wsm_start_etapy(): array {
@@ -148,6 +150,7 @@ function wsm_start_etapy(): array {
             },
         ],
         'faktury' => [
+            'funkcja' => 'ksef',
             'tytul'  => 'Faktury i KSeF',
             'po_co'  => 'Od 2026 faktury B2B idą przez KSeF. Każda firma ma własny token.',
             'zrobic' => ['Wygeneruj token KSeF firmy (aplikacja podatnika KSeF).', 'Wpisz go w Integracjach → KSeF.'],
@@ -157,6 +160,7 @@ function wsm_start_etapy(): array {
                 : [false, 'Brak NIP-u, tokenu albo klucza publicznego KSeF.'],
         ],
         'meta' => [
+            'funkcja' => 'social',
             'tytul'  => 'Facebook i Instagram',
             'po_co'  => 'Posty z konsoli, katalog produktów, piksel i reklamy — wszystko wisi na stronie FB i koncie IG firmy.',
             'zrobic' => ['Załóż stronę na Facebooku dla sklepu.',
@@ -175,6 +179,7 @@ function wsm_start_etapy(): array {
             },
         ],
         'google' => [
+            'funkcja' => 'seo',
             'tytul'  => 'Google',
             'po_co'  => 'Search Console: sklep w wynikach wyszukiwania. Merchant Center: produkty w Google Shopping, za darmo.',
             'zrobic' => ['Dodaj domenę w Search Console i wpisz kod weryfikacji.',
@@ -189,6 +194,7 @@ function wsm_start_etapy(): array {
             },
         ],
         'newsletter' => [
+            'funkcja' => 'newsletter',
             'tytul'  => 'Newsletter i SMS',
             'po_co'  => 'Najtańszy powrót klienta. Opcjonalne na start — ale zgody zbierają się od pierwszego dnia.',
             'zrobic' => ['Sprawdź formularz zapisu w stopce.', 'Jeśli chcesz SMS-y: załóż konto SMSAPI i wpisz token.'],
@@ -256,8 +262,17 @@ function wsm_start_coches(PDO $pdo): array {
  */
 function wsm_start_etat(PDO $pdo): array {
     $coches = wsm_start_coches($pdo);
+    // Les fonctions que le siège a coupées : leurs étapes ne se font pas ici.
+    require_once __DIR__ . '/siec.php';
+    $off = [];
+    try { $off = wsm_siec()['off']; } catch (Throwable $e) {}
     $out = [];
     foreach (wsm_start_etapy() as $k => $e) {
+        if (isset($e['funkcja']) && in_array($e['funkcja'], $off, true)) {
+            $out[$k] = ['fait' => false, 'mode' => 'off', 'reczne' => false, 'off' => true,
+                        'opis' => 'Funkcja wyłączona przez centralę — krok pominięty.'];
+            continue;
+        }
         if ($e['wykryj'] === null) {
             $c = $coches[$k] ?? null;
             $out[$k] = ['fait' => $c !== null, 'mode' => $c !== null ? 'reczne' : 'brak', 'reczne' => true,
@@ -296,7 +311,7 @@ function wsm_start_avancement(PDO $pdo, ?array $etat = null): array {
     $etapy = wsm_start_etapy();
     $fait = 0; $razem = 0; $nastepny = null;
     foreach ($etapy as $k => $e) {
-        if (!empty($e['opcja'])) continue;
+        if (!empty($e['opcja']) || !empty($etat[$k]['off'])) continue;
         $razem++;
         if ($etat[$k]['fait']) $fait++;
         elseif ($nastepny === null) $nastepny = $k;

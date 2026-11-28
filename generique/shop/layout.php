@@ -21,9 +21,15 @@
  *                      en a une (la photo du produit sur une fiche).
  */
 function layout_head(array $S, string $lang, array $langs, string $title = '',
-                     string $desc = '', string $page = '', string $image = ''): void {
-    $title = $title !== '' ? $title . ', ' . ($S['brand'] ?? 'Szoko Shop') : ($S['meta.title'] ?? 'Szoko Shop');
-    $desc  = $desc !== '' ? $desc : ($S['meta.desc'] ?? '');
+                     string $desc = '', string $page = '', string $image = '', array $seo = []): void {
+    $marka = (string) ($S['brand'] ?? 'Szoko Shop');
+    // « Produit – Marque » : le tiret sépare ce qu'est la page de qui la sert.
+    // La virgule d'avant se lisait comme une partie du nom du produit.
+    $title = $title !== '' ? $title . ' – ' . $marka : ($S['meta.title'] ?? $marka);
+    // Une description par page, en texte, coupée à un mot : la description de
+    // la boutique ne sert qu'aux pages qui n'ont rien à dire d'elles-mêmes.
+    $desc  = seo_desc($desc !== '' ? $desc : (string) ($S['meta.desc'] ?? ''));
+    $seo  += ['site' => $marka];
     ?><!DOCTYPE html>
 <html lang="<?= e($lang) ?>">
 <head>
@@ -46,7 +52,7 @@ if ($dsTheme !== '') echo '<style id="ds-theme">' . str_replace('</', '<\\/', $d
 // Robots, canonique, grappe hreflang ABSOLUE et partage social. Les hreflang
 // émis ici auparavant étaient relatifs : Google les ignore en bloc, sans un
 // mot dans la Search Console. Ils n'ont donc jamais rien fait.
-seo_head($page, $lang, $langs, $title, $desc, WSM_SHOP_DEFAULT_LANG, $image);
+seo_head($page, $lang, $langs, $title, $desc, WSM_SHOP_DEFAULT_LANG, $image, $seo);
 // Google et Meta : codes de vérification, puis — seulement s'il y a des
 // balises réglées — la config de zgody.js. Aucun script tiers ici : ils ne
 // se chargent qu'après l'accord du visiteur.
