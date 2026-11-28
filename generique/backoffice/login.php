@@ -54,8 +54,49 @@ if (!preg_match('/^[a-f0-9]{32}$/', $csrf)) {
 
 $erreur = '';
 $email  = '';
+$info   = '';
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+// L'entrée par SMS (porte générale WSB, logowanie_konsola.php) : ouverte dès que le sklep
+// de cette boutique a des comptes dans sa liste au siège. Alors : numéro → code → 24 h,
+// et plus de mot de passe.
+$sms = wsm_log_stan(true)['sms'];
+$etap = $_SESSION['log_etap'] ?? null;
+if (!is_array($etap) || (int) ($etap['do'] ?? 0) < time()) { unset($_SESSION['log_etap']); $etap = null; }
+
+if ($sms && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    $krok = (string) ($_POST['krok'] ?? '');
+    if (!hash_equals($csrf, (string) ($_POST['_t'] ?? ''))) {
+        $erreur = 'Sesja formularza wygasła. Spróbuj jeszcze raz.';
+    } elseif ($krok === 'zmien') {
+        unset($_SESSION['log_etap']); $etap = null;
+    } elseif ($krok === 'tel') {
+        $tel = (string) ($_POST['tel'] ?? '');
+        $r = wsm_log_wyslij($tel);
+        if ($r === 'ok') {
+            $etap = $_SESSION['log_etap'] = ['tel' => wsb_log_tel($tel), 'do' => time() + WSB_LOG_KOD_SEK];
+            $info = 'Jeśli ten numer ma dostęp, wysłaliśmy SMS z 6-cyfrowym kodem (ważny 5 minut).';
+        } elseif ($r === 'tel') $erreur = 'To nie wygląda na numer telefonu. Wpisz go z numerem kierunkowym, np. +48 600 000 000.';
+        elseif ($r === 'limit') $erreur = 'Za dużo prób. Spróbuj ponownie za kwadrans.';
+        else $erreur = 'Nie udało się wysłać SMS-a. Spróbuj ponownie za chwilę.';
+    } elseif ($krok === 'kod' && $etap) {
+        $r = wsm_log_sprawdz($pdo, (string) $etap['tel'], (string) ($_POST['kod'] ?? ''));
+        if ($r === 'ok') {
+            unset($_SESSION['log_etap']);
+            header('Location: pulpit.php', true, 303);
+            exit;
+        }
+        if ($r === 'zly') $erreur = 'Kod jest nieprawidłowy.';
+        else {
+            unset($_SESSION['log_etap']); $etap = null;
+            $erreur = match ($r) {
+                'limit'     => 'Za dużo prób. Poproś o nowy kod za kwadrans.',
+                'wylaczone' => 'To konto zostało wyłączone w tej konsoli (Użytkownicy).',
+                'blad'      => 'Logowanie chwilowo niemożliwe. Spróbuj za chwilę.',
+                default     => 'Kod wygasł — poproś o nowy.',
+            };
+        }
+    }
+} elseif (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $email = trim((string) ($_POST['email'] ?? ''));
     $pass  = (string) ($_POST['password'] ?? '');
 
@@ -139,6 +180,10 @@ $lgLogo = ($lgLogo === '' || preg_match('/^x{2,}$/i', $lgLogo)) ? '../shop/' . w
          color: var(--danger, #b3261e); background: color-mix(in srgb, var(--danger, #b3261e) 7%, transparent);
          border-radius: var(--radius-md, 10px); padding: 11px 13px; font-size: 13.5px;
          margin-bottom: 16px; line-height: 1.5; }
+  .info { border-left: 3px solid var(--brand, #41281A); background: color-mix(in srgb, var(--brand, #41281A) 6%, transparent);
+          border-radius: var(--radius-md, 10px); padding: 11px 13px; font-size: 13.5px; margin-bottom: 16px; line-height: 1.5; }
+  input.kod { font-size: 24px; letter-spacing: .35em; text-align: center; }
+  button.drugi { background: transparent; color: var(--text-strong, #241a14); border: 1px solid #D9CFC3; margin-top: 10px; }
   .foot { margin-top: 18px; font-size: 12.5px; color: var(--text-muted, #7a6a5f); line-height: 1.6; text-align: center; }
   .foot a { color: inherit; }
 </style>
@@ -157,6 +202,28 @@ $lgLogo = ($lgLogo === '' || preg_match('/^x{2,}$/i', $lgLogo)) ? '../shop/' . w
       <p class="err" role="alert"><?= lg_h($erreur) ?></p>
     <?php endif; ?>
 
+    <?php if ($info !== ''): ?><p class="info" role="status"><?= lg_h($info) ?></p><?php endif; ?>
+
+    <?php if ($sms && $etap): ?>
+    <form method="post" action="login.php">
+      <input type="hidden" name="_t" value="<?= lg_h($csrf) ?>">
+      <label>
+        <span>Kod z SMS-a · <?= lg_h(wsb_log_maska((string) $etap['tel'])) ?></span>
+        <input class="kod" name="kod" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus placeholder="••••••">
+      </label>
+      <button type="submit" name="krok" value="kod">Zaloguj na 24 godziny</button>
+      <button type="submit" name="krok" value="zmien" class="drugi" formnovalidate>Inny numer / nowy kod</button>
+    </form>
+    <?php elseif ($sms): ?>
+    <form method="post" action="login.php">
+      <input type="hidden" name="_t" value="<?= lg_h($csrf) ?>">
+      <label>
+        <span>Numer telefonu</span>
+        <input type="tel" name="tel" inputmode="tel" autocomplete="tel" required autofocus placeholder="+48 600 000 000">
+      </label>
+      <button type="submit" name="krok" value="tel">Wyślij kod SMS</button>
+    </form>
+    <?php else: ?>
     <form method="post" action="login.php">
       <input type="hidden" name="_t" value="<?= lg_h($csrf) ?>">
       <label>
@@ -170,13 +237,21 @@ $lgLogo = ($lgLogo === '' || preg_match('/^x{2,}$/i', $lgLogo)) ? '../shop/' . w
       </label>
       <button type="submit">Zaloguj się</button>
     </form>
+    <?php endif; ?>
 
+    <?php if ($sms): ?>
+    <p class="foot">
+      Dostęp tylko dla numerów z listy (BuddyCorp → Logowanie) · sesja 24 h.<br>
+      <a href="../shop/">← Sklep</a>
+    </p>
+    <?php else: ?>
     <p class="foot">
       Po <?= (int) WSM_LOGIN_MAX_TRIES ?> nieudanych próbach konto zostaje zablokowane
       na <?= (int) (WSM_LOGIN_LOCK / 60) ?> minut. Hasło resetuje osoba z rolą
       Administrator, na ekranie Użytkownicy.<br>
       <a href="../shop/">← Sklep</a>
     </p>
+    <?php endif; ?>
   </div>
 </body>
 </html>

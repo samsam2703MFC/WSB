@@ -1,11 +1,12 @@
 <?php
-// logowanie.php — l'entrée des écrans internes d'un projet par SMS (dostep_lib.php) :
-// numéro de téléphone → code de 6 chiffres par SMS → session de 24 heures, puis retour
-// à l'écran demandé (?wroc=Back office.dc.html). Aussi : « Wyloguj ».
+// logowanie.php — l'entrée des écrans internes d'un projet par la porte générale WSB
+// (dostep_lib.php) : numéro de téléphone → code de 6 chiffres par SMS → session de 24 heures,
+// puis retour à l'écran demandé (?wroc=Back office.dc.html). Aussi : « Wyloguj ».
+// Liste vide au siège (mot de passe du projet) : 404.
 declare(strict_types=1);
 require_once __DIR__ . '/dostep_lib.php';
 
-if (ds_cfg() === null) { http_response_code(404); exit; }
+if (ds_cfg() === null || !ds_sms()) { http_response_code(404); exit; }
 
 $sciezka = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
 $baza = ds_baza($sciezka, '_wsb/');
@@ -44,7 +45,7 @@ try {
         unset($_SESSION['ds_etap']); $etap = null;
     } elseif ($krok === 'tel') {
         $tel = (string) ($_POST['tel'] ?? '');
-        $r = ds_wyslij_kod(ds_pdo(), $tel, (string) ($_SERVER['HTTP_HOST'] ?? ''));
+        $r = ds_wyslij_kod($tel, (string) ($_SERVER['HTTP_HOST'] ?? ''));
         if ($r === 'ok') {
             $etap = $_SESSION['ds_etap'] = ['tel' => ds_tel($tel), 'do' => time() + DS_KOD_SEKUNDY];
             $msg = 'Jeśli ten numer ma dostęp, wysłaliśmy SMS z 6-cyfrowym kodem (ważny 5 minut).';
@@ -52,7 +53,7 @@ try {
         elseif ($r === 'limit') $err = 'Za dużo prób. Spróbuj ponownie za kwadrans.';
         else $err = 'Nie udało się wysłać SMS-a. Spróbuj ponownie za chwilę.';
     } elseif ($krok === 'kod' && $etap) {
-        $r = ds_sprawdz_kod(ds_pdo(), (string) $etap['tel'], (string) ($_POST['kod'] ?? ''));
+        $r = ds_sprawdz_kod((string) $etap['tel'], (string) ($_POST['kod'] ?? ''));
         if ($r === 'ok') {
             unset($_SESSION['ds_etap']);
             session_regenerate_id(true);
@@ -62,7 +63,11 @@ try {
         if ($r === 'zly') $err = 'Kod jest nieprawidłowy.';
         else {
             unset($_SESSION['ds_etap']); $etap = null;
-            $err = $r === 'limit' ? 'Za dużo prób. Poproś o nowy kod za kwadrans.' : 'Kod wygasł — poproś o nowy.';
+            $err = match ($r) {
+                'limit' => 'Za dużo prób. Poproś o nowy kod za kwadrans.',
+                'blad'  => 'Chwilowy problem z serwerem. Spróbuj ponownie za chwilę.',
+                default => 'Kod wygasł — poproś o nowy.',
+            };
         }
     } elseif (!$post && ds_zalogowany() !== null && isset($_GET['wroc'])) {
         // Déjà entré (24 h) : droit à l'écran demandé.
@@ -112,7 +117,7 @@ $nazwa = ds_nazwa();
   <?php if ($err !== ''): ?><p class="blad" role="alert"><?= $h($err) ?></p><?php endif; ?>
 
   <?php if ($zalogowany): ?>
-    <p>Numer <?= $h(ds_tel_maska($zalogowany)) ?> · sesja ważna 24 godziny od zalogowania.</p>
+    <p><?= $zalogowany['imie'] !== '' ? $h($zalogowany['imie']) . ' · ' : '' ?>numer <?= $h(ds_tel_maska($zalogowany['tel'])) ?> · sesja ważna 24 godziny od zalogowania.</p>
     <form method="get" action="<?= $h($cel) ?>"><button type="submit">Otwórz panel</button></form>
     <form method="post">
       <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="wroc" value="<?= $h($wroc) ?>">

@@ -72,6 +72,7 @@ wsm_session_start();
 session_regenerate_id(true);
 $_SESSION['uid']  = (int) $u['id'];
 $_SESSION['seen'] = time();
+$_SESSION['sso']  = 1;          // l'entrée du siège reste ouverte quand la boutique passe au SMS
 wsm_audit($pdo, 'BuddyCorp — superadmin', 'Logowanie z panelu BuddyCorp', 'wsm_users ' . WSB_SSO_EMAIL . ($v['k'] !== '' ? ' (' . $v['k'] . ')' : ''), 'Sieć');
 
 header('Location: pulpit.php', true, 303);

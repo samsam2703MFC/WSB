@@ -19,6 +19,9 @@
 // ============================================================================
 declare(strict_types=1);
 
+// L'entrée par SMS (porte générale WSB) : jeton de 24 h, mot de passe fermé quand elle est ouverte.
+require_once __DIR__ . '/logowanie_konsola.php';
+
 /**
  * L'échec d'authentification, quand personne ne rend du JSON.
  *
@@ -238,6 +241,7 @@ function wsm_session_start(): void {
 
 function wsm_logout(): void {
     if (PHP_SAPI === 'cli') return;
+    wsm_log_zamknij();          // le jeton SMS de 24 h aussi, effacé en base
     wsm_session_start();
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
@@ -259,9 +263,24 @@ function wsm_current_user(PDO $pdo): ?array {
     if (PHP_SAPI === 'cli') return null;
     wsm_session_start();
     $uid = $_SESSION['uid'] ?? null;
+    // Entrée par SMS : le jeton de 24 h fait foi — il rouvre la session PHP expirée, et
+    // la session finit avec lui (expiré, numéro retiré de la liste au siège).
+    $sms = isset($_COOKIE[wsm_log_ciastko()]) ? wsm_log_sesja($pdo) : null;
+    if ($sms !== null) {
+        if ((int) $uid !== $sms) { session_regenerate_id(true); $_SESSION['uid'] = $uid = $sms; }
+        $_SESSION['sms'] = 1;
+    } elseif (!empty($_SESSION['sms']) || isset($_COOKIE[wsm_log_ciastko()])) {
+        wsm_logout();
+        return null;
+    }
     if (!$uid) return null;
-    $seen = (int) ($_SESSION['seen'] ?? 0);
-    if ($seen > 0 && (time() - $seen) > WSM_SESSION_IDLE) { wsm_logout(); return null; }
+    if ($sms === null) {
+        $seen = (int) ($_SESSION['seen'] ?? 0);
+        if ($seen > 0 && (time() - $seen) > WSM_SESSION_IDLE) { wsm_logout(); return null; }
+        // L'entrée par SMS est ouverte ici : une session ouverte par mot de passe ne vaut
+        // plus (celle du siège, sso.php, reste).
+        if (empty($_SESSION['sso']) && wsm_log_wlaczone()) { wsm_logout(); return null; }
+    }
     $_SESSION['seen'] = time();
 
     $st = $pdo->prepare("SELECT id, nom, email, role, portee, act FROM wsm_users WHERE id = ?");
@@ -324,6 +343,11 @@ function wsm_require_write(PDO $pdo): array {
  * aléatoire, et verrouillage temporaire après WSM_LOGIN_MAX_TRIES échecs.
  */
 function wsm_login(PDO $pdo, string $email, string $password): array {
+    // L'entrée par SMS est ouverte pour cette boutique : le mot de passe ne sert plus.
+    if (wsm_log_wlaczone()) {
+        if (function_exists('wsm_fail')) wsm_fail('sms_only', 403);
+        throw new RuntimeException('sms_only');
+    }
     $email = strtolower(trim($email));
     $st = $pdo->prepare("SELECT * FROM wsm_users WHERE LOWER(email) = ?");
     $st->execute([$email]);
