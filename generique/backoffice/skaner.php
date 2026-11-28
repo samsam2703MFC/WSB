@@ -42,7 +42,7 @@ $actor = (string) ($me['nom'] ?? '');
 
 // ─── Les écritures ───────────────────────────────────────────────────────────
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-    $json = in_array($_POST['akcja'] ?? '', ['przypisz', 'nowy', 'przyjmij1'], true);
+    $json = in_array($_POST['akcja'] ?? '', ['przypisz', 'nowy', 'przyjmij1', 'zdjecie'], true);
     if (!console_csrf_ok()) {
         if ($json) { header('Content-Type: application/json'); echo json_encode(['err' => 'Formularz wygasł — odśwież stronę.']); exit; }
         http_response_code(400); exit('Bad request.');
@@ -85,7 +85,26 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if ($err !== null) { echo json_encode(['err' => $err]); exit; }
         $p = wsm_ean_find($pdo, (string) $_POST['ean']);
         echo json_encode(['ok' => true, 'produkt' => ['id' => $pid, 'nom' => $p['nom'] ?? '', 'ean' => $p['ean'] ?? '',
-                          'sku' => '', 'stock' => 0, 'active' => 1]], JSON_UNESCAPED_UNICODE);
+                          'sku' => '', 'stock' => 0, 'active' => 1, 'kat' => (int) ($_POST['category_id'] ?? 0), 'img' => '']], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // La photo d'un article créé depuis le scanner (fenêtre « Nieznany kod », écran 3) :
+    // seulement s'il n'en a pas encore — on ne remplace pas une photo depuis l'entrepôt.
+    if ($akcja === 'zdjecie') {
+        header('Content-Type: application/json');
+        require_once $API . '/media.php';
+        $pid = (string) ($_POST['product_id'] ?? '');
+        $st = $pdo->prepare("SELECT image_url FROM wsm_products WHERE id = ?");
+        $st->execute([$pid]);
+        $avant = $st->fetchColumn();
+        if ($avant === false) { echo json_encode(['err' => 'nieznany produkt']); exit; }
+        if ((string) $avant !== '') { echo json_encode(['err' => 'produkt ma już zdjęcie']); exit; }
+        [$url, $err] = wsm_media_store($_FILES['zdjecie'] ?? []);
+        if ($err !== null || $url === null) { echo json_encode(['err' => $err ?? 'zdjęcie nie zapisane']); exit; }
+        $pdo->prepare("UPDATE wsm_products SET image_url = ? WHERE id = ?")->execute([$url, $pid]);
+        if (function_exists('wsm_audit')) wsm_audit($pdo, $actor, 'Zdjęcie ze skanera', 'wsm_products ' . $pid, 'Magazyn');
+        echo json_encode(['ok' => true, 'img' => img_src($url)]);
         exit;
     }
 
@@ -144,9 +163,11 @@ $kind = in_array($_GET['k'] ?? '', ['ok', 'err'], true) ? (string) $_GET['k'] : 
 
 // Le catalogue, embarqué dans la page : le scan répond sans aller-retour serveur.
 $produits = [];
-foreach ($pdo->query("SELECT id, nom, ean, sku, stock, image_url, active FROM wsm_products ORDER BY active DESC, nom") as $r) {
+foreach ($pdo->query("SELECT id, nom, ean, sku, stock, image_url, active, category_id FROM wsm_products ORDER BY active DESC, nom") as $r) {
     $produits[] = ['id' => (string) $r['id'], 'nom' => (string) $r['nom'], 'ean' => (string) ($r['ean'] ?? ''),
-                   'sku' => (string) ($r['sku'] ?? ''), 'stock' => (int) $r['stock'], 'active' => (int) $r['active']];
+                   'sku' => (string) ($r['sku'] ?? ''), 'stock' => (int) $r['stock'], 'active' => (int) $r['active'],
+                   'kat' => (int) ($r['category_id'] ?? 0),
+                   'img' => (string) ($r['image_url'] ?? '') !== '' ? img_src((string) $r['image_url']) : ''];
 }
 $kategorie = $pdo->query("SELECT id, name FROM wsm_categories WHERE active = 1 ORDER BY sort_order, name")->fetchAll();
 $bezEan = count(array_filter($produits, fn($p) => $p['active'] && $p['ean'] === ''));
@@ -166,24 +187,79 @@ console_head('Skaner', $me, <<<'CSS'
   .karta .nm { font-weight: 700; font-size: 17px; color: var(--text-strong); }
   .karta .mt { font: 13px var(--font-mono); color: var(--text-muted); margin-top: 4px; }
   .karta .big { font: 700 28px/1 var(--font-display); margin-top: 8px; }
-  .przyp { display: none; margin-top: 12px; }
-  .przyp.on { display: block; }
-  .przyp .zakl { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
-  .przyp .zakl button { flex: 1 1 160px; }
-  .przyp .zakl button.on { background: var(--brand); border-color: var(--brand); color: var(--paper-50); }
-  .przyp input[type=search], .przyp input[type=text], .przyp select { width: 100%; min-width: 0; box-sizing: border-box; }
-  .wyniki { list-style: none; margin: 8px 0 0; padding: 0; max-height: 300px; overflow: auto;
-            border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--surface, #fff); }
-  .wyniki li button { display: flex; width: 100%; justify-content: space-between; gap: 10px; text-align: left;
-            border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0; padding: 11px 12px;
-            background: transparent; font-weight: 500; }
-  .wyniki li:last-child button { border-bottom: 0; }
-  .wyniki li button:hover, .wyniki li button:focus-visible { background: color-mix(in srgb, var(--brand) 8%, transparent); }
-  .wyniki .wy-m { font: 12px var(--font-mono); color: var(--text-muted); white-space: nowrap; }
-  .wyniki .wy-zero { padding: 11px 12px; color: var(--text-muted); font-size: 14px; }
-  .nowy-f { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .nowy-f .cala { grid-column: 1 / -1; }
-  @media (max-width: 560px) { .nowy-f { grid-template-columns: 1fr; } }
+  /* La fenêtre « Nieznany kod » : une feuille qui monte du bas (téléphone), centrée sur grand écran. */
+  dialog.arkusz { position: fixed; inset: auto 0 0 0; margin: 0 auto; width: 100%; max-width: 520px; max-height: 92vh; overflow: auto;
+    border: 0; border-radius: 18px 18px 0 0; padding: 8px 18px calc(22px + env(safe-area-inset-bottom)); background: var(--surface-card);
+    color: var(--text-strong); box-shadow: 0 -10px 40px rgba(0, 0, 0, .18); }
+  dialog.arkusz[open] { animation: ar-w .22s ease-out; }
+  @keyframes ar-w { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { dialog.arkusz[open] { animation: none; } }
+  dialog.arkusz::backdrop { background: rgba(0, 0, 0, .32); }
+  @media (min-width: 760px) { dialog.arkusz { inset: 0; margin: auto; border-radius: 18px; max-height: 86vh; } }
+  .ar-poignee { width: 38px; height: 5px; border-radius: 3px; background: var(--paper-300, #d1d1d6); margin: 0 auto 14px; }
+  .ar-tete { display: flex; align-items: center; gap: 14px; }
+  .ar-ikona { width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; flex: none;
+    background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); }
+  .ar-ikona svg { width: 30px; height: 30px; }
+  .arkusz h2 { margin: 0; font: 600 20px/1.25 var(--font-display); color: var(--text-strong); }
+  .ar-ean { font: 600 15px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .06em; color: var(--text-muted); margin-top: 2px; }
+  .ar-srodek { text-align: center; margin: -4px 0 12px; }
+  .ar-lead { color: var(--text-muted); margin: 10px 0 18px; font-size: 14.5px; line-height: 1.45; }
+  .ar-wybor { display: flex !important; align-items: center; gap: 14px; width: 100%; min-height: 0; padding: 14px !important;
+    margin: 0 0 10px; border-radius: 12px !important; text-align: left; background: var(--surface-sunken) !important; color: var(--text-strong) !important; }
+  .ar-wybor.glowny { background: var(--brand) !important; color: #fff !important; }
+  .ar-wybor .ar-ic { width: 38px; height: 38px; border-radius: 9px; display: grid; place-items: center; flex: none; background: var(--surface-card); color: var(--brand); }
+  .ar-wybor.glowny .ar-ic { background: rgba(255, 255, 255, .18); color: #fff; }
+  .ar-wybor svg { width: 20px; height: 20px; }
+  .ar-wybor b { display: block; font-size: 16px; font-weight: 600; } .ar-wybor small { display: block; font-size: 13px; opacity: .8; font-weight: 400; }
+  .ar-chev { margin-left: auto; opacity: .6; font-size: 20px; }
+  .ar-anuluj { display: block; width: 100%; background: transparent !important; color: var(--brand) !important; font-weight: 600; }
+  .ar-nav { display: grid; grid-template-columns: 80px 1fr 80px; align-items: center; margin-bottom: 12px; }
+  .ar-nav h2 { text-align: center; font-size: 17px; }
+  .ar-wroc { background: transparent !important; color: var(--brand) !important; padding: 0 !important; min-height: 36px; text-align: left; font-weight: 500; }
+  .ar-szukaj { display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 10px; background: var(--surface-sunken);
+    border: 2px solid var(--brand); }
+  .ar-szukaj svg { width: 18px; height: 18px; color: var(--text-muted); flex: none; }
+  .ar-szukaj input { flex: 1; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 16px; padding: 11px 0; min-width: 0; }
+  .ar-filtry { display: flex; gap: 6px; margin: 12px 0 6px; overflow-x: auto; scrollbar-width: none; }
+  .ar-filtry button { flex: none; min-height: 30px; padding: 0 10px !important; font-size: 13px; font-weight: 500; border-radius: 8px !important; }
+  .ar-filtry button.on { background: var(--brand) !important; color: #fff !important; }
+  .ar-lista { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow: auto; }
+  .ar-lista li { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-top: 1px solid var(--border-subtle); }
+  .ar-lista li:first-child { border-top: 0; }
+  .ar-min { width: 46px; height: 46px; border-radius: 9px; object-fit: cover; flex: none; background: var(--surface-sunken);
+    display: grid; place-items: center; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+  .ar-t { flex: 1; min-width: 0; } .ar-t b { display: block; font-size: 14.5px; font-weight: 500; line-height: 1.25; color: var(--text-strong); }
+  .ar-t small { font-size: 12.5px; color: var(--text-muted); }
+  .ar-tag { display: inline-block; padding: 1px 6px; border-radius: 6px; font-size: 11.5px; font-weight: 600; margin-left: 4px; }
+  .ar-tag.bez { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); }
+  .ar-tag.ma { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+  .ar-lista .ar-przypisz { flex: none; min-height: 34px; padding: 0 12px !important; border-radius: 9px !important;
+    background: var(--brand-quiet, #f4ecf6) !important; color: var(--brand) !important; font-weight: 600; font-size: 14px; }
+  .ar-zero { color: var(--text-muted); font-size: 14px; }
+  .ar-hint { font-size: 12.5px; color: var(--text-muted); margin: 8px 2px 0; }
+  .ar-form { background: var(--surface-sunken); border-radius: 12px; margin: 4px 0 12px; }
+  .ar-pole { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 14px; min-height: 48px;
+    border-top: 1px solid var(--border-subtle); margin: 0; }
+  .ar-pole:first-child { border-top: 0; }
+  .ar-pole > span:first-child { color: var(--text-muted); font-size: 14px; flex: none; width: 96px; }
+  .ar-pole input, .ar-pole select { flex: 1; min-width: 0; text-align: right; background: transparent !important; border: 0 !important;
+    box-shadow: none !important; font-size: 16px; padding: 10px 0; }
+  .ar-pole select { text-align-last: right; }
+  .ar-mono { font: 600 15px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .04em; }
+  .ar-ilosc { display: inline-flex; align-items: center; gap: 12px; }
+  .ar-ilosc button { min-height: 34px; width: 34px; padding: 0 !important; border-radius: 9px !important; font-size: 18px; }
+  .ar-ilosc b { min-width: 24px; text-align: center; font-size: 17px; }
+  .ar-foto { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1.5px dashed var(--border-default);
+    color: var(--text-muted); font-size: 14px; cursor: pointer; }
+  .ar-foto b { display: block; color: var(--text-strong); font-weight: 500; } .ar-foto small { font-size: 13px; }
+  .ar-foto-ic { width: 44px; height: 44px; border-radius: 10px; background: var(--surface-sunken); display: grid; place-items: center; flex: none; overflow: hidden; }
+  .ar-foto-ic img { width: 100%; height: 100%; object-fit: cover; }
+  .ar-blad { color: var(--danger); font-size: 14px; margin: 8px 2px 0; }
+  .ar-glowny { display: block; width: 100%; min-height: 50px; margin-top: 16px; border-radius: 12px !important; font-size: 16.5px;
+    background: var(--brand) !important; color: #fff !important; font-weight: 600; }
+  .ar-drugi { display: block; width: 100%; min-height: 46px; margin-top: 8px; border-radius: 12px !important; font-weight: 600; }
+  .ar-glowny[disabled] { opacity: .6; }
   table.linie td, table.linie th { padding: 8px; vertical-align: middle; }
   table.linie input { width: 90px; text-align: right; }
   table.linie .code { font-size: 12px; color: var(--text-muted); }
@@ -222,30 +298,62 @@ CSS);
     <div class="nm" id="k-nm"></div>
     <div class="mt" id="k-mt"></div>
     <div class="big" id="k-big"></div>
-    <div class="przyp" id="przyp">
-      <div class="zakl" role="tablist">
-        <button type="button" id="zk-ist" class="on" role="tab">🔗 Istniejący produkt</button>
-        <button type="button" id="zk-now" role="tab">＋ Nowy produkt</button>
-      </div>
-      <div id="pn-ist">
-        <input type="search" id="szukaj" autocomplete="off" placeholder="Szukaj produktu: nazwa albo SKU…" aria-label="Szukaj produktu">
-        <ul class="wyniki" id="wyniki"></ul>
-      </div>
-      <div id="pn-now" hidden>
-        <div class="nowy-f">
-          <label class="field cala"><span>Nazwa produktu</span><input type="text" id="nw-nazwa" maxlength="160" autocomplete="off"></label>
-          <label class="field"><span>Kategoria</span>
-            <select id="nw-kat"><option value="">— wybierz —</option>
-              <?php foreach ($kategorie as $kt): ?><option value="<?= (int) $kt['id'] ?>"><?= h((string) $kt['name']) ?></option><?php endforeach; ?>
-            </select></label>
-          <label class="field"><span>Cena brutto (zł) — opcjonalnie</span><input type="text" id="nw-cena" inputmode="decimal" placeholder="0,00"></label>
-        </div>
-        <p class="muted" style="font-size:13px;margin:6px 0 8px">Produkt powstaje jako szkic (niewidoczny w sklepie) z tym kodem EAN. Zdjęcie i opis uzupełnisz w Produkty.</p>
-        <button type="button" class="primary" id="nw-ok">Utwórz produkt z kodem <span id="nw-kod"></span></button>
-      </div>
-    </div>
   </div>
 </div>
+
+<?php // ─── « NIEZNANY KOD » : une fenêtre qui monte du bas, en trois écrans ──────────
+      // (maquettes validées le 28.11.2026) : 1 le choix, 2 chercher dans la base,
+      // 3 un nouvel article. L'encart dans la page passait sous le pouce et se
+      // confondait avec le résultat du scan ; ici, on ne peut pas le manquer. ?>
+<dialog class="arkusz" id="arkusz" aria-labelledby="ar-tytul">
+  <div class="ar-poignee" aria-hidden="true"></div>
+  <section data-widok="wybor">
+    <div class="ar-tete">
+      <span class="ar-ikona" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7V5h3M17 5h3v2M20 17v2h-3M7 19H4v-2M8 8v8M10.5 8v8M13 8v8M16 8v8"/></svg></span>
+      <div><h2 id="ar-tytul">Nieznany kod</h2><div class="ar-ean" data-ean></div></div>
+    </div>
+    <p class="ar-lead">Żaden produkt w bazie nie ma tego kodu. Wybierz, co z nim zrobić — następnym razem skaner go rozpozna.</p>
+    <button type="button" class="ar-wybor glowny" data-idz="szukaj">
+      <span class="ar-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></span>
+      <span><b>Szukaj w bazie produktów</b><small>Przypisz kod do istniejącego artykułu</small></span><span class="ar-chev">›</span></button>
+    <button type="button" class="ar-wybor" data-idz="nowy">
+      <span class="ar-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+      <span><b>Dodaj nowy artykuł</b><small>Kod EAN będzie już wpisany</small></span><span class="ar-chev">›</span></button>
+    <button type="button" class="ar-anuluj" data-zamknij>Anuluj</button>
+  </section>
+
+  <section data-widok="szukaj" hidden>
+    <div class="ar-nav"><button type="button" class="ar-wroc" data-idz="wybor">‹ Wróć</button><h2>Przypisz kod</h2><span></span></div>
+    <div class="ar-ean ar-srodek">EAN <span data-ean></span></div>
+    <label class="ar-szukaj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+      <input type="search" id="szukaj" autocomplete="off" placeholder="Nazwa, SKU albo EAN" aria-label="Szukaj produktu"></label>
+    <div class="ar-filtry" id="ar-filtry" role="group" aria-label="Filtr"></div>
+    <ul class="ar-lista" id="wyniki"></ul>
+    <p class="ar-hint">Produkt ma już inny EAN? „Przypisz” zastąpi go po potwierdzeniu.</p>
+  </section>
+
+  <section data-widok="nowy" hidden>
+    <div class="ar-nav"><button type="button" class="ar-wroc" data-idz="wybor">‹ Wróć</button><h2>Nowy artykuł</h2><span></span></div>
+    <div class="ar-form">
+      <div class="ar-pole"><span>Kod EAN</span><b class="ar-mono"><span data-ean></span> 🔒</b></div>
+      <label class="ar-pole"><span>Nazwa</span><input type="text" id="nw-nazwa" maxlength="160" autocomplete="off" placeholder="np. Przyssawka owalna 30×60"></label>
+      <label class="ar-pole"><span>Kategoria</span><select id="nw-kat"><option value="">Wybierz…</option>
+        <?php foreach ($kategorie as $kt): ?><option value="<?= (int) $kt['id'] ?>"><?= h((string) $kt['name']) ?></option><?php endforeach; ?></select></label>
+      <label class="ar-pole"><span>Cena brutto</span><input type="text" id="nw-cena" inputmode="decimal" placeholder="0,00 zł"></label>
+      <?php if ($tryb === 'przyjecie'): ?>
+      <div class="ar-pole"><span>Ilość (PZ)</span><span class="ar-ilosc"><button type="button" data-ilosc="-1" aria-label="Mniej">−</button><b id="nw-ilosc">1</b><button type="button" data-ilosc="1" aria-label="Więcej">+</button></span></div>
+      <?php endif; ?>
+    </div>
+    <label class="ar-foto"><span class="ar-foto-ic" id="nw-foto-podglad">📷</span>
+      <span><b>Zdjęcie produktu</b><small id="nw-foto-opis">Zrób zdjęcie teraz albo dodaj później</small></span>
+      <input type="file" id="nw-foto" accept="image/*" capture="environment" hidden></label>
+    <p class="ar-hint">Artykuł powstaje jako szkic — poza sklepem, dopóki go nie włączysz w Produktach.</p>
+    <p class="ar-blad" id="nw-blad" role="alert" hidden></p>
+    <button type="button" class="ar-glowny" id="nw-ok"><?= $tryb === 'przyjecie' ? 'Dodaj i przyjmij <span id="nw-ok-n">1</span> szt.' : 'Dodaj artykuł' ?></button>
+    <?php if ($tryb === 'przyjecie'): ?><button type="button" class="ar-drugi" id="nw-szkic">Zapisz szkic bez przyjęcia</button><?php endif; ?>
+  </section>
+</dialog>
+<script>window.WSM_KATEGORIE = <?= json_encode(array_map(fn($k) => ['id' => (int) $k['id'], 'name' => (string) $k['name']], $kategorie), JSON_UNESCAPED_UNICODE) ?>;</script>
 
 <?php if ($tryb !== 'sprawdz'): ?>
 <div class="panel">
@@ -301,7 +409,7 @@ CSS);
   indeks();
   var linie = [];     // {p, qty, cost}
   var pole = document.getElementById('kod'), karta = document.getElementById('karta');
-  var przyp = document.getElementById('przyp'), ostatniNieznany = '';
+  var ostatniNieznany = '';
 
   // Le son et la vibration disent le résultat sans regarder l'écran.
   var ctx = null;
@@ -325,7 +433,6 @@ CSS);
 
   function skan(raw) {
     var kod = cyfry(raw);
-    przyp.classList.remove('on');
     if (!kod) return;
     var p = poKodzie[kod];
     if (!p) {
@@ -455,81 +562,146 @@ CSS);
     if (!confirm((TRYB === 'przyjecie' ? 'Przyjąć na stan ' : 'Zdjąć ze stanu ') + n + ' szt. (' + linie.length + ' produktów)?')) e.preventDefault();
   });
 
-  // Un code inconnu : le rattacher à un produit de la base, ou créer le produit.
-  var szukaj = document.getElementById('szukaj'), wyniki = document.getElementById('wyniki');
-  function zakladka(nowy) {
-    document.getElementById('zk-ist').classList.toggle('on', !nowy);
-    document.getElementById('zk-now').classList.toggle('on', nowy);
-    document.getElementById('pn-ist').hidden = nowy;
-    document.getElementById('pn-now').hidden = !nowy;
-    (nowy ? document.getElementById('nw-nazwa') : szukaj).focus();
+  // ─── « Nieznany kod » : la fenêtre en trois écrans ─────────────────────────
+  var ark = document.getElementById('arkusz'), szukaj = document.getElementById('szukaj'), wyniki = document.getElementById('wyniki');
+  var filtr = 'wszystkie', ilosc = 1, foto = null;
+  function grupuj(k) { return k.length === 13 ? k[0] + ' ' + k.slice(1, 7) + ' ' + k.slice(7) : k; }
+  function widok(w) {
+    ark.querySelectorAll('section[data-widok]').forEach(function (sec) { sec.hidden = sec.dataset.widok !== w; });
+    if (w === 'szukaj') { listuj(); setTimeout(function () { szukaj.focus(); }, 30); }
+    if (w === 'nowy') setTimeout(function () { document.getElementById('nw-nazwa').focus(); }, 30);
+    if (w === 'wybor') { var b = ark.querySelector('[data-idz="szukaj"]'); setTimeout(function () { b.focus(); }, 30); }
   }
-  document.getElementById('zk-ist').addEventListener('click', function () { zakladka(false); });
-  document.getElementById('zk-now').addEventListener('click', function () { zakladka(true); });
+  function zamknij() { if (ark.open) ark.close(); pole.focus(); }
+  function otworzPrzypisanie(kod) {
+    ark.querySelectorAll('[data-ean]').forEach(function (e) { e.textContent = grupuj(kod); });
+    szukaj.value = ''; filtr = 'wszystkie'; ilosc = 1; foto = null;
+    document.getElementById('nw-nazwa').value = ''; document.getElementById('nw-cena').value = ''; document.getElementById('nw-kat').value = '';
+    document.getElementById('nw-foto').value = ''; document.getElementById('nw-foto-podglad').textContent = '📷';
+    document.getElementById('nw-foto-opis').textContent = 'Zrób zdjęcie teraz albo dodaj później';
+    document.getElementById('nw-blad').hidden = true;
+    ustawIlosc(0);
+    filtry();
+    if (typeof ark.showModal === 'function') ark.showModal(); else ark.setAttribute('open', '');
+    widok('wybor');
+  }
+  ark.addEventListener('click', function (e) {
+    if (e.target === ark) { zamknij(); return; }             // un toucher sur le voile ferme
+    var idz = e.target.closest('[data-idz]'); if (idz) { widok(idz.dataset.idz); return; }
+    if (e.target.closest('[data-zamknij]')) zamknij();
+    var il = e.target.closest('[data-ilosc]'); if (il) ustawIlosc(parseInt(il.dataset.ilosc, 10));
+  });
+  ark.addEventListener('close', function () { pole.focus(); });
+
+  // Écran 2 : chercher dans la base — sans EAN d'abord, filtres par catégorie.
   function bezAkc(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l'); }
+  function filtry() {
+    var box = document.getElementById('ar-filtry'); box.innerHTML = '';
+    var uzyte = {}; produkty.forEach(function (p) { if (p.active) uzyte[p.kat] = 1; });
+    [['wszystkie', 'Wszystkie'], ['bez', 'Bez EAN']].concat((window.WSM_KATEGORIE || []).filter(function (k) { return uzyte[k.id]; })
+      .map(function (k) { return ['k' + k.id, k.name]; })).forEach(function (f) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = f[1]; b.className = f[0] === filtr ? 'on' : '';
+      b.addEventListener('click', function () { filtr = f[0]; filtry(); listuj(); szukaj.focus(); });
+      box.appendChild(b);
+    });
+  }
   function listuj() {
     var q = bezAkc(szukaj.value.trim()).split(/\s+/).filter(Boolean);
     var lista = produkty.filter(function (p) {
       if (!p.active) return false;
+      if (filtr === 'bez' && p.ean) return false;
+      if (filtr.charAt(0) === 'k' && 'k' + p.kat !== filtr) return false;
       var t = bezAkc(p.nom + ' ' + p.sku + ' ' + p.ean);
       return q.every(function (w) { return t.indexOf(w) >= 0; });
     }).sort(function (a, b) { return (a.ean ? 1 : 0) - (b.ean ? 1 : 0) || a.nom.localeCompare(b.nom, 'pl'); });
     wyniki.innerHTML = '';
     if (!lista.length) {
-      var z = document.createElement('li'); z.className = 'wy-zero';
-      z.textContent = 'Nic nie znaleziono — dodaj go jako nowy produkt.';
+      var z = document.createElement('li'); z.className = 'ar-zero';
+      z.innerHTML = 'Nic nie znaleziono. <button type="button" class="ar-przypisz" data-idz="nowy">Dodaj jako nowy artykuł</button>';
       wyniki.appendChild(z); return;
     }
-    lista.slice(0, 40).forEach(function (p) {
-      var li = document.createElement('li'), bt = document.createElement('button');
-      bt.type = 'button';
-      var n = document.createElement('span'); n.textContent = p.nom;
-      var m = document.createElement('span'); m.className = 'wy-m';
-      m.textContent = p.ean ? 'ma EAN ' + p.ean : (p.sku || 'bez EAN');
-      bt.appendChild(n); bt.appendChild(m);
+    lista.slice(0, 60).forEach(function (p) {
+      var li = document.createElement('li');
+      var mi;
+      if (p.img) { mi = document.createElement('img'); mi.src = p.img; mi.alt = ''; mi.loading = 'lazy';
+        mi.onerror = function () { var z = document.createElement('span'); z.className = 'ar-min'; z.textContent = (p.nom || '?').slice(0, 2).toUpperCase(); this.replaceWith(z); }; }
+      else { mi = document.createElement('span'); mi.textContent = (p.nom || '?').slice(0, 2).toUpperCase(); }
+      mi.className = 'ar-min';
+      var t = document.createElement('span'); t.className = 'ar-t';
+      var n = document.createElement('b'); n.textContent = p.nom;
+      var m = document.createElement('small'); m.textContent = (p.sku || '—') + ' · stan ' + p.stock;
+      var tg = document.createElement('span'); tg.className = 'ar-tag ' + (p.ean ? 'ma' : 'bez'); tg.textContent = p.ean ? 'EAN ' + p.ean : 'bez EAN';
+      t.appendChild(n); t.appendChild(m); t.appendChild(tg);
+      var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'ar-przypisz'; bt.textContent = 'Przypisz';
       bt.addEventListener('click', function () {
         if (p.ean && !confirm('„' + p.nom + '” ma już kod ' + p.ean + '. Zastąpić go kodem ' + ostatniNieznany + '?')) return;
-        wyslij({ akcja: 'przypisz', product_id: p.id });
+        bt.disabled = true;
+        wyslij({ akcja: 'przypisz', product_id: p.id }).then(function (j) {
+          bt.disabled = false; if (!j) return;
+          produkty.forEach(function (x) { if (x.id === p.id) x.ean = j.produkt.ean; });
+          indeks(); var k = ostatniNieznany; ostatniNieznany = ''; zamknij(); skan(k);
+        });
       });
-      li.appendChild(bt); wyniki.appendChild(li);
+      li.appendChild(mi); li.appendChild(t); li.appendChild(bt); wyniki.appendChild(li);
     });
   }
   szukaj.addEventListener('input', listuj);
   szukaj.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
-  document.getElementById('nw-ok').addEventListener('click', function () {
-    var nazwa = document.getElementById('nw-nazwa').value.trim(), kat = document.getElementById('nw-kat').value;
-    if (!nazwa) { document.getElementById('nw-nazwa').focus(); return; }
-    if (!kat) { document.getElementById('nw-kat').focus(); return; }
-    wyslij({ akcja: 'nowy', nazwa: nazwa, category_id: kat, cena: document.getElementById('nw-cena').value });
-  });
-  function otworzPrzypisanie(kod) {
-    document.getElementById('nw-kod').textContent = kod;
-    document.getElementById('nw-nazwa').value = ''; document.getElementById('nw-cena').value = '';
-    szukaj.value = ''; listuj();
-    przyp.classList.add('on');
-    zakladka(false);
+
+  // Écran 3 : un nouvel article, EAN déjà posé ; quantité et photo facultatives.
+  function ustawIlosc(d) {
+    ilosc = Math.max(1, Math.min(999, ilosc + d));
+    var b = document.getElementById('nw-ilosc'), n = document.getElementById('nw-ok-n');
+    if (b) b.textContent = ilosc; if (n) n.textContent = ilosc;
   }
+  document.getElementById('nw-foto').addEventListener('change', function () {
+    foto = this.files && this.files[0] ? this.files[0] : null;
+    var pod = document.getElementById('nw-foto-podglad');
+    if (foto) { pod.innerHTML = ''; var im = document.createElement('img'); im.src = URL.createObjectURL(foto); pod.appendChild(im);
+      document.getElementById('nw-foto-opis').textContent = 'Zdjęcie dodane — zapisze się z artykułem'; }
+  });
+  function blad(m) { var e = document.getElementById('nw-blad'); e.textContent = m; e.hidden = !m; }
+  function utworz(przyjmij) {
+    var nazwa = document.getElementById('nw-nazwa').value.trim(), kat = document.getElementById('nw-kat').value;
+    if (!nazwa) { blad('Podaj nazwę artykułu.'); document.getElementById('nw-nazwa').focus(); return; }
+    if (!kat) { blad('Wybierz kategorię.'); document.getElementById('nw-kat').focus(); return; }
+    blad('');
+    var ok = document.getElementById('nw-ok'); ok.disabled = true;
+    wyslij({ akcja: 'nowy', nazwa: nazwa, category_id: kat, cena: document.getElementById('nw-cena').value }).then(function (j) {
+      if (!j) { ok.disabled = false; return null; }
+      var p = j.produkt; produkty.push(p); indeks();
+      if (!foto) return p;
+      var fd = new FormData(); fd.append('_t', CSRF); fd.append('tryb', TRYB); fd.append('akcja', 'zdjecie');
+      fd.append('product_id', p.id); fd.append('zdjecie', foto);
+      return fetch('skaner.php', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); })
+        .then(function (z) { if (z.ok) p.img = z.img; return p; }, function () { return p; });
+    }).then(function (p) {
+      ok.disabled = false; if (!p) return;
+      ostatniNieznany = ''; zamknij(); bip(true);
+      if (przyjmij && TRYB === 'przyjecie') {
+        if (odRazu()) { var n = ilosc; (function kolejny() { if (n-- > 0) { naStan(p, 1); setTimeout(kolejny, 350); } })(); }
+        else { linie.push({ p: p, qty: ilosc, cost: '' }); rysuj(p.id); }
+        pokaz(true, p.nom, 'Nowy artykuł (szkic) · EAN ' + p.ean, '+' + ilosc + ' szt.');
+      } else {
+        pokaz(true, p.nom, 'Nowy artykuł zapisany jako szkic · EAN ' + p.ean, '');
+      }
+      var mt = document.getElementById('k-mt'), l = document.createElement('a');
+      l.href = 'produkty.php?id=' + encodeURIComponent(p.id); l.textContent = ' · uzupełnij zdjęcie i opis →'; mt.appendChild(l);
+    });
+  }
+  document.getElementById('nw-ok').addEventListener('click', function () { utworz(true); });
+  var szkic = document.getElementById('nw-szkic'); if (szkic) szkic.addEventListener('click', function () { utworz(false); });
+
   function wyslij(pola) {
-    if (!ostatniNieznany) return;
+    if (!ostatniNieznany) return Promise.resolve(null);
     var fd = new FormData(); fd.append('_t', CSRF); fd.append('tryb', TRYB); fd.append('ean', ostatniNieznany);
     Object.keys(pola).forEach(function (k) { fd.append(k, pola[k]); });
-    fetch('skaner.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+    return fetch('skaner.php', { method: 'POST', body: fd, credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        if (j.err) { bip(false); document.getElementById('k-mt').textContent = '✕ ' + j.err; return; }
-        if (pola.akcja === 'nowy') produkty.push(j.produkt);
-        else produkty.forEach(function (p) { if (p.id === pola.product_id) p.ean = j.produkt.ean; });
-        indeks();
-        var k = ostatniNieznany; ostatniNieznany = '';
-        skan(k);
-        if (pola.akcja === 'nowy') {
-          var mt = document.getElementById('k-mt');
-          var l = document.createElement('a'); l.href = 'produkty.php?id=' + encodeURIComponent(j.produkt.id);
-          l.textContent = ' · nowy szkic — uzupełnij zdjęcie i opis →'; mt.appendChild(l);
-        }
-        pole.focus();
-      })
-      .catch(function () { bip(false); pokaz(false, 'Błąd połączenia', 'Spróbuj jeszcze raz.', ''); });
+        if (j.err) { bip(false); blad('✕ ' + j.err); if (!ark.querySelector('[data-widok="nowy"]').hidden) return null; alert(j.err); return null; }
+        return j;
+      }, function () { bip(false); blad('Błąd połączenia — spróbuj jeszcze raz.'); return null; });
   }
 
   // L'appareil photo du téléphone (kamera.js) : photo du code partout, vidéo en direct en https.
