@@ -69,4 +69,11 @@ $aid = (int) (Db::row("SELECT id FROM troop_actions WHERE genre = 'formation' AN
 [$c] = $http('POST', 'questions.php', ['op' => 'confirmer', 'id' => $aid]);
 $r = $lc();
 ok('le PDG confirme : DELETE /formation/competences/12 envoyé', ($r[2]['methode'] ?? '') === 'DELETE' && ($r[2]['uri'] ?? '') === '/formation/api/cockpit/formation/competences/12' && (Db::row('SELECT statut FROM troop_actions WHERE id = ?', [$aid])['statut'] ?? '') === 'fait', json_encode($r[2] ?? null));
+[$c, $corps] = $http('POST', 'parler.php', ['texte' => 'Troop, lis le marketing']);
+$r = $lc(); $d = end($r);
+ok('Marketing, lecture : GET /consulant_bo/api/cockpit/marketing/mesure?mois=…, en siège', ($d['methode'] ?? '') === 'GET' && ($d['uri'] ?? '') === '/consulant_bo/api/cockpit/marketing/mesure?mois=2026-11' && str_contains($d['cookie'] ?? '', '.'), json_encode($d));
+$n = count($lc());
+[$c, $corps] = $http('POST', 'parler.php', ['texte' => 'Troop, lance le cron marketing']);
+ok('Marketing : une route qui lance un travail (cron) est refusée, rien n\'est envoyé', count($lc()) === $n && str_contains($corps, 'lance un travail'), substr($corps, -400));
+ok('Marketing : pas d\'outil pour y écrire', !in_array('marketing_ecrire', array_column(json_decode((string) file("$S/cockpit/faux.jsonl")[0], true)['body']['tools'], 'name'), true));
 echo "\n$ok réussis, $ko échoués\n";

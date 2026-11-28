@@ -40,7 +40,7 @@ function tr_outils(string $role): array {
     $noter = tr_o('noter', "Range une chose dans la mémoire de l'entreprise (pour le PDG et le futur repreneur). Une entrée par idée, décision, fait, procédure, personne, risque ou savoir-faire. Jamais de secret.",
         ['genre' => ['type' => 'string', 'enum' => TR_GENRES_MEMOIRE], 'titre' => $s('titre court'), 'contenu' => $s('le détail, compréhensible par un inconnu : quoi, pourquoi, qui, quand'), 'tags' => $s('mots-clés séparés par des virgules')],
         ['genre', 'titre', 'contenu']);
-    if (tr_cockpit()) $lecture = array_merge($lecture, tr_outils_formation($role === 'troop'));
+    if (tr_cockpit()) $lecture = array_merge($lecture, tr_outils_formation($role === 'troop'), [tr_outil_marketing()]);
     if ($role === 'troop') {
         return array_merge($lecture, [
             $noter,
@@ -113,6 +113,39 @@ function tr_outils_formation(bool $ecrire): array {
     return $o;
 }
 
+/** Le Marketing du cockpit, en LECTURE seule (28/11/2026, Sam : « relie aussi Troop au marketing en lecture ») :
+ *  campagnes (lues au module Marketing par le cockpit), fonds, mesure, avis, visibilité Google, newsletter, réseaux
+ *  sociaux, Brand Guard, MétaDonnée, fidélité, promotions. GET seulement ; les routes qui lancent un travail (cron,
+ *  sync, tick, webhook, test) sont refusées. */
+const TR_MARKETING_PREFIXES = ['/marketing', '/fonds', '/fidelite', '/promo', '/promos-magasin', '/promotions', '/visibilite', '/metadonnee'];
+const TR_MARKETING_ROUTES = <<<'TXT'
+Lectures (GET), le marketing tel que le cockpit le voit :
+- /marketing : campagnes, calendrier, types et statuts ; /marketing/hub : le hub ; /marketing/campagne?id= : une campagne (note, boutiques, cibles)
+- /marketing/budget-campagnes ; /marketing/mesure (mesure des campagnes) ; /marketing/mesure/comparaison ; /marketing/kpi-periode ; /marketing/objectifs-produits ; /marketing/catalogue ; /marketing/agences ; /marketing/sources
+- /fonds : le fonds marketing (grand livre, leviers, frais récurrents, redevances)
+- /marketing/avis : avis Google ; /marketing/avis/recherche?q= ; /visibilite : visibilité Google
+- /marketing/newsletter : newsletter clients ; /marketing/social/posts, /marketing/social/regles ; /marketing/publication/etat
+- /marketing/brand-guard/checks, /rules, /pages, /stats : contrôle des posts
+- /metadonnee, /metadonnee/leads : les leads Meta
+- /fidelite, /fidelite/programme, /fidelite/profils, /fidelite/profils/tendance, /fidelite/cartes, /fidelite/clients : la fidélité (données de clients : ne les répète pas à voix haute)
+- /promo, /promo/mecaniques, /promo/propositions, /promotions/reseau, /promos-magasin : les promotions
+TXT;
+
+function tr_outil_marketing(): array {
+    return tr_o('marketing_lire', "Lit le Marketing de L'Atelier By par l'API du cockpit (lecture seule : rien ne s'écrit).\n" . TR_MARKETING_ROUTES,
+        ['chemin' => ['type' => 'string', 'description' => 'chemin, ex. /marketing/mesure'], 'parametres' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]], ['chemin']);
+}
+
+function tr_chemin_marketing(string $chemin): string {
+    $chemin = '/' . ltrim(trim($chemin), '/');
+    if (!preg_match('~^/[A-Za-z0-9_./\-]*$~', $chemin) || str_contains($chemin, '..')) throw new InvalidArgumentException('chemin invalide (paramètres à part)');
+    $ok = false;
+    foreach (TR_MARKETING_PREFIXES as $p) if ($chemin === $p || str_starts_with($chemin, $p . '/')) $ok = true;
+    if (!$ok) throw new InvalidArgumentException('hors du Marketing : ' . implode(', ', TR_MARKETING_PREFIXES));
+    if (preg_match('~/(cron|sync|tick|webhook|test|tester|generer)(/|$)~', $chemin)) throw new InvalidArgumentException('cette route lance un travail : pas pour Troop (lecture seule)');
+    return $chemin;
+}
+
 /** Un appel à l'API du cockpit, en SIÈGE (cookie signé fabriqué ici, 5 minutes : Troop est déjà connecté au siège). */
 function tr_chemin_formation(string $chemin): string {
     $chemin = '/' . ltrim(trim($chemin), '/');
@@ -121,10 +154,17 @@ function tr_chemin_formation(string $chemin): string {
     return $chemin;
 }
 
-function tr_cockpit_api(string $methode, string $chemin, array $params = [], $corps = null): array {
-    $chemin = tr_chemin_formation($chemin);
+function tr_cockpit_api(string $methode, string $chemin, array $params = [], $corps = null, string $domaine = 'formation'): array {
     $base = rtrim((string) (getenv('TROOPER_COCKPIT_URL') ?: 'http://127.0.0.1'), '/');
-    $url = $base . '/formation/api/cockpit' . $chemin . ($params ? '?' . http_build_query($params) : '');
+    if ($domaine === 'marketing') {
+        if ($methode !== 'GET') throw new InvalidArgumentException('le Marketing est en lecture seule');
+        $chemin = tr_chemin_marketing($chemin);
+        $url = $base . rtrim((string) (getenv('TROOPER_COCKPIT_CHEMIN') ?: '/consulant_bo'), '/') . '/api/cockpit' . $chemin;
+    } else {
+        $chemin = tr_chemin_formation($chemin);
+        $url = $base . '/formation/api/cockpit' . $chemin;
+    }
+    $url .= $params ? '?' . http_build_query($params) : '';
     $secret = (string) tr_reglage_cockpit('authSecret');
     $h = ['Accept: application/json', 'Content-Type: application/json', 'User-Agent: trooper'];
     if ($secret !== '') { $exp = time() + 300; $h[] = 'Cookie: ' . TR_COOKIE_SIEGE . '=' . $exp . '.' . hash_hmac('sha256', (string) $exp, $secret); }
@@ -163,6 +203,7 @@ function tr_outil_statut(string $nom, $in): array {
         'synchroniser' => ['synchro', 'Je synchronise les dépôts'],
         'etat_missions' => ['concentre', 'Je regarde où en sont les missions'],
         'proposer_pull_request' => ['attend', 'Je prépare une pull request à valider'],
+        'marketing_lire' => ['cherche', 'Je regarde le Marketing : ' . ($d['chemin'] ?? '')],
         'formation_lire' => ['lit-code', 'J\'ouvre la Formation : ' . ($d['chemin'] ?? '')],
         'formation_ecrire' => ['memorise', 'J\'écris dans la Formation : ' . ($d['pourquoi'] ?? ($d['chemin'] ?? ''))],
         'web_search' => ['cherche', 'Je cherche sur le web'],
@@ -297,6 +338,11 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
             case 'formation_lire': {
                 if (!tr_cockpit()) return ['la Formation n\'existe que dans le cockpit (consultant_BO)', true];
                 [$code, $txt] = tr_cockpit_api('GET', $txt('chemin'), array_map('strval', (array) ($in['parametres'] ?? [])));
+                return ["HTTP $code\n" . tr_couper(tr_sans_secret($txt), 40000), $code >= 400];
+            }
+            case 'marketing_lire': {
+                if (!tr_cockpit()) return ['le Marketing n\'existe que dans le cockpit (consultant_BO)', true];
+                [$code, $txt] = tr_cockpit_api('GET', $txt('chemin'), array_map('strval', (array) ($in['parametres'] ?? [])), null, 'marketing');
                 return ["HTTP $code\n" . tr_couper(tr_sans_secret($txt), 40000), $code >= 400];
             }
             case 'formation_ecrire': {

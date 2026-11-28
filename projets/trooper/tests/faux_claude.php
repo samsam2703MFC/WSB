@@ -64,6 +64,8 @@ if (str_contains($texteUser, 'note')) { $pensee('Le PDG veut noter une idée.');
 if (str_contains($texteUser, 'mission')) { $outil('lancer_mission', ['titre' => 'Vérifier les dépôts', 'consigne' => 'Tout vérifier', 'sous_taches' => [['titre' => 'A', 'consigne' => 'regarde A'], ['titre' => 'B', 'consigne' => 'regarde B']]]); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'brefs')) { $outil('affiner_caractere', ['type' => 'caractere', 'cle' => 'oral', 'texte' => 'Une phrase au plus.', 'raison' => 'le PDG a dit : sois plus bref']); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'refus')) { $fin('refusal'); exit; }
+if (str_contains($texteUser, 'lis le marketing')) { $outil('marketing_lire', ['chemin' => '/marketing/mesure', 'parametres' => ['mois' => '2026-11']]); $fin('tool_use'); exit; }
+if (str_contains($texteUser, 'lance le cron marketing')) { $outil('marketing_lire', ['chemin' => '/marketing/newsletter/cron']); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'lis la formation')) { $outil('formation_lire', ['chemin' => '/formation/sop/liste']); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'écris la SOP')) { $outil('formation_ecrire', ['methode' => 'POST', 'chemin' => '/formation/sop/fiche', 'corps' => ['titre' => 'Ouvrir la caisse'], 'pourquoi' => 'nouvelle SOP caisse']); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'supprime la compétence')) { $outil('formation_ecrire', ['methode' => 'DELETE', 'chemin' => '/formation/competences/12', 'pourquoi' => 'compétence en double']); $fin('tool_use'); exit; }
