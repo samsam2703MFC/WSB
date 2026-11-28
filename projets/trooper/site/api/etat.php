@@ -2,6 +2,11 @@
 // GET : tout ce que la page doit savoir en s'ouvrant.
 require __DIR__ . '/_amorce.php';
 tr_api(function () {
+    // Les dépôts de l'entreprise se relient seuls : une synchronisation à la première ouverture (une seule fois).
+    if (!getenv('TROOPER_SANS_SYNCHRO_AUTO') && !(int) tr_val('SELECT COUNT(*) FROM troop_depots') && tr_reglage('depots.premiere_synchro', '') === '') {
+        tr_reglage_ecrire('depots.premiere_synchro', tr_maintenant());
+        try { tr_mission_simple('synchro', 'Relier les dépôts de l\'entreprise'); } catch (Throwable $e) { error_log('trooper synchro : ' . $e->getMessage()); }
+    }
     [$cle, $source] = tr_cle_anthropic();
     tr_json([
         'reglages' => tr_reglages_publics(),

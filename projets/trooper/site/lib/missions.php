@@ -167,7 +167,7 @@ function tr_worker(int $id): void {
     try {
         if ($m['genre'] === 'synchro') {
             $battre('Je relis la liste des dépôts sur GitHub', 2);
-            if (!tr_jetons_github()) throw new RuntimeException('aucun jeton GitHub : réglages → Dépôts et API');
+            // Sans jeton : les dépôts connus, les publics lus sans jeton (les privés attendent un jeton).
             $n = tr_depots_rafraichir();
             $w = 'actif = 1'; $pp = [];
             if (!empty($params['depots'])) { $w .= ' AND nom_complet IN (' . implode(',', array_fill(0, count($params['depots']), '?')) . ')'; $pp = array_map(fn($x) => tr_depot((string) $x)['nom_complet'], $params['depots']); }
@@ -175,6 +175,7 @@ function tr_worker(int $id): void {
             $l = []; $k = 0;
             foreach ($deps as $d) {
                 if (!$continuer()) return;
+                if ((int) $d['prive'] && !isset(tr_jetons_github()[(int) $d['jeton']])) { $l[] = "- {$d['nom_complet']} : privé, jeton GitHub manquant"; continue; }
                 $battre('Copie de ' . $d['nom_complet'], (int) (5 + 90 * $k++ / max(1, count($deps))));
                 try { $r = tr_instantane($d); $l[] = "- {$d['nom_complet']} : {$r['fichiers']} fichiers"; }
                 catch (Throwable $e) { $l[] = "- {$d['nom_complet']} : ÉCHEC " . tr_sans_secret($e->getMessage()); }

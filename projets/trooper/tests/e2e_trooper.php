@@ -24,6 +24,7 @@ $pf = 18931; $ps = 18932;
 putenv("TROOPER_CONFIG=$tmp/config.php");
 putenv("TROOPER_ANTHROPIC_URL=http://127.0.0.1:$pf");
 putenv("FAUX_JOURNAL=$journal");
+putenv('TROOPER_SANS_SYNCHRO_AUTO=1');
 foreach (['ANTHROPIC_API_KEY', 'WSM_ANTHROPIC_API_KEY', 'GITHUB_TOKEN'] as $e) putenv($e);
 $faux = proc_open([PHP_BINARY, '-S', "127.0.0.1:$pf", __DIR__ . '/faux_claude.php'], [1 => ['file', "$tmp/faux.log", 'a'], 2 => ['file', "$tmp/faux.log", 'a']], $p1, null, null);
 $serv = proc_open([PHP_BINARY, '-S', "127.0.0.1:$ps", '-t', $site], [1 => ['file', "$tmp/site.log", 'a'], 2 => ['file', "$tmp/site.log", 'a']], $p2, $site, null);

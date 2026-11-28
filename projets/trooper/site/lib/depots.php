@@ -17,6 +17,39 @@ const TR_EXT_BINAIRES = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'ico', 'bm
     'exe', 'dll', 'so', 'dylib', 'bin', 'class', 'pyc', 'o', 'a', 'apk', 'ipa', 'keystore', 'jks', 'p12', 'pfx', 'sqlite', 'db', 'heic', 'mpg'];
 const TR_TAILLE_MAX_FICHIER = 600_000;
 
+/** Tous les dépôts de l'entreprise (28/11/2026, Sam : « relie aussi les autres repos à Troop ») : [nom, privé].
+ *  Les publics se lisent sans jeton (API GitHub anonyme) ; les privés attendent un jeton (roue ou erp_cles). */
+const TR_DEPOTS_CONNUS = [
+    ['samsam2703MFC/WSB', 0], ['samsam2703MFC/consultant_BO', 0], ['samsam2703MFC/landing', 1], ['samsam2703MFC/marketing', 0],
+    ['samsam2703MFC/atelier-espace-candidat', 1], ['samsam2703MFC/signage', 1], ['samsam2703MFC/pwa_kitchen', 0], ['samsam2703MFC/social', 0],
+    ['samsam2703MFC/WebShop', 0], ['samsam2703MFC/latelier-by-pwa', 1], ['samsam2703MFC/pwa_consultant', 0], ['samsam2703MFC/production', 0],
+    ['samsam2703MFC/production_erp', 0], ['samsam2703MFC/back_office_ws_franchisee', 0], ['samsam2703MFC/pwa_sales_tablet', 0],
+    ['samsam2703MFC/back_office_ws_franchisor', 0], ['samsam2703MFC/msc', 0], ['samsam2703MFC/supplier_atl', 0], ['samsam2703MFC/scouting', 0],
+    ['samsam2703MFC/merisu_custom', 0], ['samsam2703MFC/landing_tfb', 0], ['samsam2703MFC/pwa_delivery', 0],
+    ['ThaiZu/TFB-WebShop', 0], ['ThaiZu/TFB-Kitchen', 0], ['ThaiZu/ProductionApp', 1], ['ThaiZu/TFB-Employee', 1], ['ThaiZu/TFB-Supplier', 0], ['ThaiZu/TFB-Owner', 0],
+];
+
+/** Les dépôts connus que les jetons n'ont pas déjà listés : publics lus sans jeton, privés notés « jeton manquant ». */
+function tr_depots_connus(array $vus): int {
+    $n = 0;
+    foreach (TR_DEPOTS_CONNUS as [$nom, $prive]) {
+        if (isset($vus[$nom]) || tr_val('SELECT id FROM troop_depots WHERE LOWER(nom_complet) = LOWER(?) AND jeton >= 0', [$nom])) continue;
+        [$compte, $court] = explode('/', $nom, 2);
+        $l = ['compte' => $compte, 'nom' => $court, 'prive' => $prive, 'jeton' => -1, 'maj' => tr_maintenant()];
+        if (!$prive) {
+            try {
+                [$code, $d] = tr_gh('GET', '/repos/' . $nom, null, -1);
+                if ($code === 200 && is_array($d)) $l += ['description' => (string) ($d['description'] ?? ''), 'langage' => (string) ($d['language'] ?? ''),
+                    'branche' => (string) ($d['default_branch'] ?? 'main'), 'pousse' => !empty($d['pushed_at']) ? date('Y-m-d H:i:s', strtotime((string) $d['pushed_at'])) : null];
+            } catch (Throwable $e) { /* hors ligne : on garde le nom */ }
+        } else $l['description'] = 'Dépôt privé : un jeton GitHub est nécessaire pour le lire (roue → Dépôts et API).';
+        $id = tr_val('SELECT id FROM troop_depots WHERE LOWER(nom_complet) = LOWER(?)', [$nom]);
+        if ($id) tr_maj('troop_depots', (int) $id, $l); else tr_inserer('troop_depots', $l + ['nom_complet' => $nom, 'branche' => $l['branche'] ?? 'main']);
+        $n++;
+    }
+    return $n;
+}
+
 /** Les jetons GitHub (un par compte : samsam2703MFC, ThaiZu…). */
 function tr_jetons_github(): array {
     $j = json_decode((string) tr_reglage('github.jetons', '[]'), true);
@@ -55,7 +88,7 @@ function tr_depots_rafraichir(): int {
     foreach (tr_jetons_github() as $i => $_) {
         for ($page = 1; $page <= 10; $page++) {
             [$code, $l] = tr_gh('GET', "/user/repos?per_page=100&page=$page&affiliation=owner,collaborator,organization_member&sort=pushed", null, $i);
-            if ($code !== 200 || !is_array($l)) throw new RuntimeException("GitHub (jeton " . ($i + 1) . ") : HTTP $code");
+            if ($code !== 200 || !is_array($l)) { error_log("trooper : GitHub, jeton " . ($i + 1) . " refusé (HTTP $code)"); tr_reglage_ecrire('github.erreur', "jeton " . ($i + 1) . " : HTTP $code le " . tr_maintenant()); break; }
             foreach ($l as $d) {
                 $nom = (string) $d['full_name'];
                 if (isset($vus[$nom])) continue;
@@ -69,7 +102,7 @@ function tr_depots_rafraichir(): int {
             if (count($l) < 100) break;
         }
     }
-    return count($vus);
+    return count($vus) + tr_depots_connus($vus);
 }
 
 function tr_depot(string $nom): array {
@@ -85,6 +118,7 @@ function tr_depot_dossier(array $d): string { return tr_donnees('depots') . '/' 
 
 /** Télécharge l'archive du dépôt et remplace la copie locale. */
 function tr_instantane(array $d): array {
+    if ((int) $d['prive'] && !isset(tr_jetons_github()[(int) $d['jeton']])) throw new RuntimeException('dépôt privé : il faut un jeton GitHub (roue → Dépôts et API)');
     $zip = tempnam(sys_get_temp_dir(), 'trz');
     $fh = fopen($zip, 'wb');
     $jetons = tr_jetons_github();

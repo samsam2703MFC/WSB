@@ -22,7 +22,7 @@ erpCleEcrire('anthropic_api_key', 'sk-ant-test-cle-factice-123456', true, 'Anthr
 putenv("FAUX_JOURNAL=$S/cockpit/faux.jsonl");
 $faux = proc_open([PHP_BINARY, '-S', "127.0.0.1:$pf", "$C/trooper/tests/faux_claude.php"], [1 => ['file', "$S/cockpit/faux.log", 'a'], 2 => ['file', "$S/cockpit/faux.log", 'a']], $p1);
 file_put_contents("$S/cockpit/service-token", str_repeat('j', 40));
-$env = ['TROOPER_MARKETING_URL' => 'http://127.0.0.1:18953/marketing/api/v1/marketing', 'TROOPER_LANDING_URL' => 'http://127.0.0.1:18953/landing',
+$env = ['TROOPER_SANS_SYNCHRO_AUTO' => '1', 'TROOPER_MARKETING_URL' => 'http://127.0.0.1:18953/marketing/api/v1/marketing', 'TROOPER_LANDING_URL' => 'http://127.0.0.1:18953/landing',
         'TROOPER_MARKETING_JETON_FICHIER' => "$S/cockpit/service-token", 'TROOPER_CONNEXION' => '1', 'TROOPER_COCKPIT_URL' => 'http://127.0.0.1:18953', 'TROOPER_ANTHROPIC_URL' => "http://127.0.0.1:$pf", 'TROOPER_DONNEES' => "$S/cockpit/donnees", 'PATH' => getenv('PATH')];
 $srv = proc_open([PHP_BINARY, '-S', "127.0.0.1:$ps", '-t', "$C/trooper/public/trooper"], [1 => ['file', "$S/cockpit/site.log", 'a'], 2 => ['file', "$S/cockpit/site.log", 'a']], $p2, "$C/trooper/public/trooper", $env);
 putenv("FAUX_COCKPIT_JOURNAL=$S/cockpit/cockpit.jsonl");
