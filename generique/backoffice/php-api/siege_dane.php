@@ -46,7 +46,9 @@ function wsb_projekty_serwera(): array {
         $haslo = preg_match('/^Has(?:ło|lo)\s*:\s*(\S+)/mui', $a, $y) ? $y[1] : '';
         $nom = basename(dirname($conf));
         $out[$nom] = ['nom' => $nom, 'baza' => (string) ($m['BASE'] ?? ''), 'od' => (string) ($m['CREE'] ?? ''),
-                      'login' => $login, 'haslo' => $haslo];
+                      'login' => $login, 'haslo' => $haslo,
+                      // Entrée par SMS (wsm projet-dostep) : le mot de passe ne sert plus.
+                      'sms' => is_file(dirname($conf) . '/dostep.php')];
     }
     ksort($out);
     return $out;
