@@ -1399,6 +1399,8 @@ cmd_projets_logowanie() {
     fi
     dire "projet $n — porte générale WSB : ${out:-sans réponse}"
   done
+  # Et vu du siège : chaque sklep, sa liste (présente, lisible, combien de comptes).
+  if [ -f "$BOUT/siege/config.php" ]; then php_siege logowanie 2>&1 | sed 's/^/  siège — /' || true; fi
 }
 
 # Ce que le dépôt apporte à un projet (projets/<nom>/), posé dans <dossier _wsb> : l'API
@@ -1411,6 +1413,14 @@ projet_wsb_depot() { # <projet> <dossier _wsb>
     cp "$pr"/app/prive/*.php "$2/prive/app/" 2>/dev/null || true
   fi
   if [ -f "$pr/adapt.js" ]; then cp "$pr/adapt.js" "$2/adapt.js"; fi
+  # Les photos du dépôt (projets/<nom>/zdjecia/ → _wsb/zdjecia/) : celles que le code du
+  # projet affiche lui-même (Ola flora : la carte « Wianki » du bandeau sezonowo). Images
+  # seulement, rien d'exécutable.
+  if [ -d "$pr/zdjecia" ]; then
+    install -d "$2/zdjecia"
+    find "$pr/zdjecia" -maxdepth 1 -type f \( -iname '*.webp' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \) \
+      -exec cp {} "$2/zdjecia/" \;
+  fi
 }
 
 # Un projet venu d'un zip : son site reste tel quel (le zip n'est pas gardé), mais _wsb

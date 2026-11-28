@@ -157,7 +157,9 @@
        Une ligne par saison dans la section « oferta:sezon » : nazwa | od (dd.mm) | do (dd.mm) | link.
        Une saison n'est visible qu'entre ses dates ET avec un lien ; sans saison visible, pas de bandeau.
        Les cartes sont TOUJOURS glissées (cachées au besoin) : les clés des photos restent les mêmes. */
-    var SEZON_ZDJ = ['assets/photos/ola/firmy-recepcja-ostrokrzew.jpg', 'assets/photos/ola/firmy-hortensje-instalacja.jpg'];
+    // La 2e carte (« Wianki ») : un wianek de la boutique, pas une installation d'hortensias
+    // (28/11/2026). Photo du dépôt : projets/olaflora/zdjecia/ → _wsb/zdjecia/ (wsm).
+    var SEZON_ZDJ = ['assets/photos/ola/firmy-recepcja-ostrokrzew.jpg', '_wsb/zdjecia/sezon-wianki.webp'];
     var MIESIACE = { pl: ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'],
                      en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
                      de: ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'] };
@@ -203,7 +205,7 @@
         '<div style="display: flex; flex-wrap: wrap; gap: 24px 64px; align-items: flex-end;"><div style="flex: 1 1 320px;">' +
         '<span style="font-family: var(--font-display); font-style: italic; font-size: 1.5rem; color: #c9b99f;">sezonowo</span>' +
         '<h2 style="margin: 8px 0 0; font-family: var(--font-display); font-weight: 300; font-size: clamp(2.2rem, 4vw, 3.2rem); line-height: 1.08; color: #f4efe7;">Do zamówienia w sklepie</h2></div>' +
-        '<p style="flex: 1.2 1 380px; margin: 0; color: #d8cdbd; max-width: 56ch;">Dekoracje świąteczne i wianki zamawiacie w sklepie internetowym — z odbiorem w pracowni lub dostawą.</p></div>' +
+        '<p style="flex: 1.2 1 380px; margin: 0; color: #d8cdbd; max-width: 56ch;">Wianki świąteczne zamawiacie w sklepie internetowym — z odbiorem w pracowni lub dostawą.</p></div>' +
         '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 28px;">' + karty.join('') + '</div></div>';
       sek.after(w);
       return widac > 0;
@@ -359,7 +361,10 @@
       st.textContent = '.of-ig-siatka{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}.of-ig-siatka a img{transition:transform .5s ease}.of-ig-siatka a:hover img{transform:scale(1.04)}@media (max-width:760px){.of-ig-siatka{grid-template-columns:repeat(3,1fr);gap:6px}}';
       (document.head || document.documentElement).appendChild(st);
     })();
-    var SEZON_DOMYSLNY = 'Dekoracje świąteczne | 01.11 | 31.12 | sklep/#katalog\nWianki | 01.11 | 31.12 | sklep/#katalog';
+    // Sans lien, une saison ne s'affiche pas : « Dekoracje świąteczne » reste en 1re ligne (sa carte
+    // garde sa photo, « Wianki » la sienne) mais n'est plus proposée — le sklep ne vend plus que
+    // les wianki (28/11/2026). Remettre « sklep/#katalog » au bout de la ligne la rallume.
+    var SEZON_DOMYSLNY = 'Dekoracje świąteczne | 01.11 | 31.12 |\nWianki | 01.11 | 31.12 | sklep/#katalog';
 
     // Tout texte et toute étiquette (placeholder, title, alt) d'un gabarit, dans la langue.
     function tlumaczSzablon(html) {

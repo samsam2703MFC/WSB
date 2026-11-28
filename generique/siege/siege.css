@@ -464,3 +464,20 @@ input:focus, select:focus, textarea:focus { outline: none; background: var(--car
 .wiecej-panel .motyw { display: flex; margin: 4px 6px 8px; }
 .wiecej-panel .motyw a { flex: 1; width: auto; height: 32px; padding: 0; }
 .wejscie .motyw { margin-top: 18px; }
+
+/* Logowanie : le tableau des comptes d'un sklep (numéro, nom, rôle, « usuń »). */
+.konta { padding: 8px 18px 6px; }
+.konta-tab { width: 100%; border-collapse: collapse; }
+.konta-tab th { text-align: left; padding: 8px 8px 6px 0; font: 500 12.5px/1.3 var(--ui); color: var(--encre-2); }
+.konta-tab td { padding: 4px 8px 4px 0; vertical-align: middle; }
+.konta-tab td:last-child { width: 1%; white-space: nowrap; padding-right: 0; }
+.konta-tab input, .konta-tab select { width: 100%; }
+.konta-tab .usun { margin-left: 0; }
+.ukryte { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.dodaj { margin: 6px 0 4px -8px; }
+@media (max-width: 720px) {
+  .konta-tab thead { display: none; }
+  .konta-tab tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--filet); }
+  .konta-tab td { padding: 0; }
+  .konta-tab td:first-child { grid-column: 1 / -1; }
+}

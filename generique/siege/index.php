@@ -770,21 +770,43 @@ foreach ($sklepy as $r) if ($r['nom'] !== '') $nazwy[$r['slug']] = $r['nom'];
 if ($p === 'logowanie') {
     // Chaque site du serveur a son sklep (code = 3 premières lettres : olaflora-sklep → OLA).
     foreach (array_merge(array_keys(wsb_sklepy_serwera()), array_keys(wsb_projekty_serwera())) as $st) wsb_sklep_dla($pdo, (string) $st);
+    // Les rôles des consoles de boutique (php-api/auth.php) ; Superadmin n'entre que par le siège.
+    // Sur le site d'un projet (Ola flora), tout compte de la liste entre.
+    $role = ['Administrator', 'Sprzedaż', 'Magazyn', 'Księgowość', 'Podgląd'];
+    $wpisane = [];   // un formulaire refusé, rendu tel que saisi
     if ($post && ($_POST['a'] ?? '') === 'sklep') {
         $sk = wsb_sklep_po_kodzie($pdo, (string) ($_POST['kod'] ?? ''));
         if (!$sk) { $err = 'Nieznany sklep.'; }
         else {
-            wsb_sklep_nazwa($pdo, $sk['kod'], (string) ($_POST['nazwa'] ?? ''));
-            $wpis = (string) ($_POST['konta'] ?? '');
-            $konta = wsb_konta_z_tekstu($wpis);
-            $niepuste = count(array_filter(preg_split('/\r\n|\r|\n/', $wpis) ?: [], fn($l) => trim($l) !== ''));
-            // Gardée sous une forme propre : « +48…; imię; rola ».
-            $tekst = implode("\n", array_map(fn($k) => $k['tel'] . '; ' . $k['imie'] . '; ' . $k['rola'], $konta));
-            $stare = (string) (wsb_klucze(wsb_sklep_ns($sk['kod']), true)['logowanie.konta'] ?? '');
-            if ($tekst !== $stare) wsb_zapisz($pdo, wsb_sklep_ns($sk['kod']), 'logowanie.konta', $tekst, $kto_m);
-            $pominiete = $niepuste - count($konta);
-            header('Location: ?p=logowanie&ok=' . rawurlencode($sk['kod']) . '&n=' . count($konta) . '&pom=' . max(0, $pominiete) . '#s-' . $sk['kod'], true, 303);
-            exit;
+            // Le tableau : une ligne par personne (numéro, nom, rôle, « usuń »). Une ligne sans
+            // numéro est ignorée ; un numéro illisible bloque l'enregistrement (rien n'est perdu :
+            // le formulaire revient tel quel, avec l'erreur).
+            $tels = (array) ($_POST['tel'] ?? []); $imiona = (array) ($_POST['imie'] ?? []);
+            $rolePost = (array) ($_POST['rola'] ?? []); $usun = (array) ($_POST['usun'] ?? []);
+            $linie = []; $zle = []; $wiersze = [];
+            foreach ($tels as $i => $t) {
+                $t = trim((string) $t);
+                $imie = trim((string) preg_replace('/[;,|\t\r\n]+/', ' ', (string) ($imiona[$i] ?? '')));
+                $r = (string) ($rolePost[$i] ?? WSB_LOG_ROLA);
+                if (!in_array($r, $role, true)) $r = WSB_LOG_ROLA;
+                if ($t === '' || isset($usun[$i])) continue;
+                $wiersze[] = ['tel' => $t, 'imie' => $imie, 'rola' => $r];
+                $n = wsb_log_tel($t);
+                if ($n === '') { $zle[] = $t; continue; }
+                $linie[$n] = $n . '; ' . mb_substr($imie, 0, 80) . '; ' . $r;
+            }
+            if ($zle) {
+                $err = $sk['kod'] . ' : nieprawidłowy numer — ' . implode(', ', $zle) . '. Wpisz go z numerem kierunkowym, np. +48 600 000 000. Nic nie zapisano.';
+                $wpisane[$sk['kod']] = ['nazwa' => (string) ($_POST['nazwa'] ?? ''), 'konta' => $wiersze];
+            } else {
+                wsb_sklep_nazwa($pdo, $sk['kod'], (string) ($_POST['nazwa'] ?? ''));
+                // Gardée sous une forme propre : « +48…; imię; rola », une personne par ligne.
+                $tekst = implode("\n", array_values($linie));
+                $stare = (string) (wsb_klucze(wsb_sklep_ns($sk['kod']), true)['logowanie.konta'] ?? '');
+                if ($tekst !== $stare) wsb_zapisz($pdo, wsb_sklep_ns($sk['kod']), 'logowanie.konta', $tekst, $kto_m);
+                header('Location: ?p=logowanie&ok=' . rawurlencode($sk['kod']) . '&n=' . count($linie) . '#s-' . $sk['kod'], true, 303);
+                exit;
+            }
         }
     }
     if ($post && ($_POST['a'] ?? '') === 'smsapiwsb') {
@@ -801,17 +823,13 @@ if ($p === 'logowanie') {
     }
     if (isset($_GET['ok'])) {
         $msg = $_GET['ok'] === 'smsapiwsb' ? 'Zapisano konto SMSAPI WSB.'
-             : 'Zapisano ' . (string) $_GET['ok'] . ': ' . (int) ($_GET['n'] ?? 0) . ' kont(a).'
-               . ((int) ($_GET['pom'] ?? 0) > 0 ? ' Pominięto ' . (int) $_GET['pom'] . ' wiersz(e) bez poprawnego numeru.' : '');
+             : 'Zapisano ' . (string) $_GET['ok'] . ': ' . (int) ($_GET['n'] ?? 0) . ' kont(a).';
     }
     $lista = wsb_sklepy_lista($pdo);
     $konta = []; foreach ($lista as $sk) $konta[$sk['kod']] = wsb_konta($sk['kod']);
     $wsb = wsb_klucze(WSB_LOG_NS_WSB, true);
     $zapasowy = (string) (wsb_klucze($siege, true)['smsapi.token'] ?? '') !== '';
-    // Les rôles des consoles de boutique (php-api/auth.php) ; Superadmin n'entre que par le siège.
-    // Sur le site d'un projet (Ola flora), tout compte de la liste entre.
-    $role = ['Administrator', 'Sprzedaż', 'Magazyn', 'Księgowość', 'Podgląd'];
-    strona('Logowanie', function () use ($h, $csrf, $lista, $konta, $wsb, $zapasowy, $role, $msg, $err) { ?>
+    strona('Logowanie', function () use ($h, $csrf, $lista, $konta, $wsb, $zapasowy, $role, $wpisane, $msg, $err) { ?>
       <header class="naglowek"><div><h1>Logowanie</h1><p class="podtytul">Numer telefonu → kod SMS (6 cyfr) → 24 godziny, w każdej konsoli.</p></div></header>
       <?= bandeau($msg, $err) ?>
       <section class="lista">
@@ -825,16 +843,34 @@ if ($p === 'logowanie') {
         <?php endforeach; ?>
       </section>
 
-      <?php foreach ($lista as $sk): $tekst = implode("\n", array_map(fn($k) => $k['tel'] . '; ' . $k['imie'] . '; ' . $k['rola'], $konta[$sk['kod']])); ?>
+      <?php foreach ($lista as $sk):
+        $w = $wpisane[$sk['kod']] ?? null;
+        $wiersze = $w['konta'] ?? $konta[$sk['kod']];
+        $wiersze[] = ['tel' => '', 'imie' => '', 'rola' => WSB_LOG_ROLA];      // une ligne vide pour ajouter quelqu'un ?>
       <h2 class="sekcja" id="s-<?= $h($sk['kod']) ?>"><?= $h($sk['nazwa']) ?> <span class="szary">(<?= $h($sk['kod']) ?>)</span></h2>
       <form method="post" class="lista formularz">
         <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="sklep"><input type="hidden" name="kod" value="<?= $h($sk['kod']) ?>">
-        <label class="wiersz"><span>Nazwa</span><input name="nazwa" value="<?= $h($sk['nazwa']) ?>" maxlength="120"></label>
-        <label class="wiersz pion"><span>Konta — jedno na wiersz: numer; imię; rola</span>
-          <textarea name="konta" rows="<?= max(3, count($konta[$sk['kod']]) + 2) ?>" placeholder="+48 600 100 200; Aleksandra; Administrator"><?= $h($tekst) ?></textarea></label>
-        <div class="stopka-formularza"><span class="szary">Role: <?= $h(implode(', ', $role)) ?>. Pusta lista = logowanie hasłem. Nazwa pojawia się w SMS-ie i na stronie logowania.</span><button class="glowny">Zapisz</button></div>
+        <label class="wiersz"><span>Nazwa</span><input name="nazwa" value="<?= $h($w['nazwa'] ?? $sk['nazwa']) ?>" maxlength="120"></label>
+        <div class="konta">
+          <table class="konta-tab">
+            <thead><tr><th>Numer telefonu</th><th>Imię i nazwisko</th><th>Rola</th><th><span class="ukryte">Usuń</span></th></tr></thead>
+            <tbody>
+            <?php foreach (array_values($wiersze) as $i => $k): ?>
+              <tr>
+                <td><input name="tel[<?= $i ?>]" type="tel" inputmode="tel" autocomplete="off" value="<?= $h($k['tel']) ?>" placeholder="+48 600 000 000" aria-label="Numer telefonu"></td>
+                <td><input name="imie[<?= $i ?>]" value="<?= $h($k['imie']) ?>" maxlength="80" placeholder="Imię i nazwisko" aria-label="Imię i nazwisko"></td>
+                <td><select name="rola[<?= $i ?>]" aria-label="Rola"><?php foreach ($role as $r): ?><option<?= $r === $k['rola'] ? ' selected' : '' ?>><?= $h($r) ?></option><?php endforeach; ?></select></td>
+                <td><?php if ($k['tel'] !== ''): ?><label class="usun"><input type="checkbox" name="usun[<?= $i ?>]" value="1"> Usuń</label><?php endif; ?></td>
+              </tr>
+            <?php endforeach; ?>
+            </tbody>
+          </table>
+          <button type="button" class="tekst dodaj" data-dodaj>+ Dodaj osobę</button>
+        </div>
+        <div class="stopka-formularza"><span class="szary">Pusta lista = logowanie hasłem. Rola liczy się w konsoli sklepu. Nazwa pojawia się w SMS-ie i na stronie logowania (<?= $h(implode(', ', $sk['strony'])) ?>).</span><button class="glowny">Zapisz</button></div>
       </form>
       <?php endforeach; ?>
+      <script src="logowanie.js?v=<?= $h((string) @filemtime(__DIR__ . '/logowanie.js')) ?>" defer></script>
 
       <h2 class="sekcja" id="smsapiwsb">Konto SMSAPI WSB</h2>
       <form method="post" class="lista formularz" autocomplete="off">

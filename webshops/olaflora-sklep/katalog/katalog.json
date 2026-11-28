@@ -533,9 +533,9 @@
    "zdjecie": "zdjecia/wianek-bawelna.webp",
    "galeria": [
     "zdjecia/wianek-bawelna-2.webp",
-    "zdjecia/wianek-bawelna-3.webp",
-    "zdjecia/wianek-bawelna-4.webp"
+    "zdjecia/wianek-bawelna-3.webp"
    ],
+   "zdjecia_wersja": 2,
    "teksty": {
     "pl": {
      "name": "Wianek z bawełną i suszoną limonką",
