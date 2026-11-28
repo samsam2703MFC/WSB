@@ -90,9 +90,9 @@ const TR_REGLAGES_DEFAUT = [
     'sousagents.max'   => '6',
     'web'              => '1',                 // recherche web côté Claude
     'voix.nom'         => '',
-    'voix.hauteur'     => '1.7',
-    'voix.vitesse'     => '1.08',
-    'voix.bips'        => '0.6',
+    'voix.hauteur'     => '1',                 // « tonalité robot » : multiplie la hauteur du design
+    'voix.vitesse'     => '1',
+    'voix.bips'        => '0.5',
     'mains_libres'     => '0',
     'langue'           => 'fr-FR',
 ];

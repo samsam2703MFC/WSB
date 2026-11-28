@@ -23,3 +23,10 @@ images : `node docs/makiety-trooper/zrodla/rendu.js`.
 
 Polices : Baloo 2 (la voix de Troop, les titres) et Work Sans (l'interface),
 copiées du design system de Poszła w las.
+
+## La vraie page (28.11.2026, après le paquet de design)
+
+`vraie-page/` : captures de la page qui tourne (`projets/trooper/site`), avec
+le robot et le style des planches du design (marine, cartes pastel, ombre
+décalée), sur un faux serveur Claude et des données d'exemple.
+`vraie-page/0-planche.png` : les huit écrans côte à côte.

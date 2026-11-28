@@ -77,3 +77,9 @@ ordre, légendes, catégories, noms des filtres) et le bandeau de la page d'accu
   demandes (avant : seulement `FormularzWizard.dc.html` ouvert seul).
 - Le bandeau « sezonowo » renvoie vers la boutique dans la langue de la page
   (`sklep/?lang=en`, `?lang=de`).
+
+## Trooper — l'assistant vocal du PDG
+
+Un projet dont le site vit dans le dépôt (`projets/trooper/site`) : pas de
+zip, tout derrière le mot de passe (`PRIVE=oui`), remis à jour à chaque push.
+Voir [`trooper/README.md`](trooper/README.md).

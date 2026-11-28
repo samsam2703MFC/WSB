@@ -338,7 +338,14 @@ projet_blocs() { # <chemin> <projet> <RewriteBase>
     printf '            RewriteRule ^Ola\\sflora\\s-\\soferta\\slive\\.dc\\.html$ _wsb/app/seo.php?f=oferta [L,QSA]\n'
     printf '        </IfModule>\n'
   fi
+  # PRIVE=oui (projets/<nom>.conf) : TOUT le projet derrière le mot de passe (ex. trooper) ;
+  # son code serveur (lib/, worker.php, lancé en ligne de commande) n'est jamais servi.
+  if grep -qs '^PRIVE=oui' "$DEPOT/projets/$n.conf"; then
+    printf '        AuthType Basic\n        AuthName "%s"\n        AuthUserFile %s/%s/htpasswd\n        Require valid-user\n' "$n" "$PROJ" "$n"
+    printf '        <FilesMatch "^worker\\.php$">\n            Require all denied\n        </FilesMatch>\n'
+  fi
   printf '        <FilesMatch "^(Back office.*|Poczta|Super admin|Asystent rozmowy|Retroplan|Karta misji)\\.dc\\.html$">\n            AuthType Basic\n            AuthName "%s"\n            AuthUserFile %s/%s/htpasswd\n            Require valid-user\n        </FilesMatch>\n    </Directory>\n' "$n" "$PROJ" "$n"
+  printf '    <Directory %s/lib>\n        Require all denied\n    </Directory>\n' "$1"
   printf '    <Directory %s/_wsb/prive>\n        AuthType Basic\n        AuthName "%s"\n        AuthUserFile %s/%s/htpasswd\n        Require valid-user\n    </Directory>\n' "$1" "$n" "$PROJ" "$n"
 }
 
@@ -1173,11 +1180,21 @@ cmd_projet() {
   [[ "$n" =~ ^[a-z][a-z0-9-]{1,30}$ ]] || mourir "nom de projet invalide : $n"
   case "$n" in admin|shop|backoffice|landing|siege) mourir "« $n » est réservé";; esac
   local b; for b in $(boutiques_ip); do [ "$(chemin_ip "$b")" = "$n" ] && mourir "/$n est déjà le dossier de la boutique $b (wsm supprimer $b, ou un autre nom)"; done
-  [[ "$url" =~ ^https://[A-Za-z0-9.-]+/ ]] || mourir "lien https du zip attendu"
+  # Un projet dont le site vit DANS le dépôt (projets/<nom>/site/, ex. trooper) : pas de zip.
+  local du_depot=0
+  if [ -z "$url" ] && [ -d "$DEPOT/projets/$n/site" ]; then du_depot=1; fi
+  [ "$du_depot" = 1 ] || [[ "$url" =~ ^https://[A-Za-z0-9.-]+/ ]] || mourir "lien https du zip attendu"
   local id; id=$(printf '%s' "$url" | sed -nE 's#.*drive\.google\.com/(file/d/|open\?id=|uc\?(export=download&)?id=)([A-Za-z0-9_-]{20,}).*#\3#p')
   [ -n "$id" ] && url="https://drive.usercontent.google.com/download?id=$id&export=download&confirm=t"
   titre "projet $n"
-  local d="$PROJ/$n" t; install -d -m 755 "$PROJ" "$d"; t=$(mktemp -d); chmod 700 "$t"
+  local d="$PROJ/$n" t; install -d -m 755 "$PROJ" "$d"
+  # Les données du projet hors du site (copies des dépôts, journaux) : écrites par le serveur web.
+  install -d -m 770 -o "$WEB_USER" -g "$WEB_USER" "$d/donnees"
+  if [ "$du_depot" = 1 ]; then
+    rm -rf "$d/site.nouveau"; cp -r "$DEPOT/projets/$n/site" "$d/site.nouveau"
+    dire "site pris dans le dépôt (projets/$n/site) : $(find "$d/site.nouveau" -type f | wc -l) fichiers"
+  else
+  t=$(mktemp -d); chmod 700 "$t"
   curl -fsSL --max-time 1800 -o "$t/z" "$url" || { rm -rf "$t"; mourir "téléchargement impossible (partage « tous les utilisateurs disposant du lien » ?)"; }
   [ "$(head -c 4 "$t/z" | od -An -tx1 | tr -d ' \n')" = 504b0304 ] || { rm -rf "$t"; mourir "ce n'est pas un zip"; }
   dire "zip : $(du -h "$t/z" | cut -f1)"
@@ -1192,6 +1209,7 @@ cmd_projet() {
   # Aucun script serveur venu du zip ; le nôtre seulement.
   find "$d/site.nouveau" \( -iname '*.php' -o -iname '*.phtml' -o -iname '*.phar' -o -name '.htaccess' \) -delete
   rm -rf "$d/site.nouveau/_wsb"; cp -r "$DEPOT/projets/_wsb" "$d/site.nouveau/_wsb"
+  fi
   # Ce que le dépôt apporte à CE projet (projets/<nom>/) : l'API (app/ public,
   # app/prive/ derrière le mot de passe) et adapt.js, qui relie les écrans aux tables.
   local pr="$DEPOT/projets/$n" tags='<script src="./_wsb/stockage.js"></script>'
@@ -1202,10 +1220,10 @@ cmd_projet() {
   fi
   if [ -f "$pr/adapt.js" ]; then cp "$pr/adapt.js" "$d/site.nouveau/_wsb/adapt.js"; tags+='\n<script src="./_wsb/adapt.js"></script>'; fi
   local f k=0
-  while IFS= read -r -d '' f; do
+  [ "$du_depot" = 1 ] || while IFS= read -r -d '' f; do
     grep -q '_wsb/stockage.js' "$f" || { sed -i "0,/<head>/s#<head>#<head>\n$tags#" "$f"; k=$((k+1)); }
   done < <(find "$d/site.nouveau" -maxdepth 1 -name '*.html' -print0)
-  dire "pages reliées à la base : $k"
+  [ "$du_depot" = 1 ] || dire "pages reliées à la base : $k"
   # La liste des écrans (ekrany.html), et l'accueil : la page choisie dans
   # projets/<nom>.conf (INDEX=…), sinon cette liste.
   local index; index=$(sed -n 's/^INDEX=//p' "$DEPOT/projets/$n.conf" 2>/dev/null | head -1)
@@ -1255,6 +1273,20 @@ cmd_projet() {
   cmd_ip >/dev/null
   dire "projet $n : https://<IP>/$n/ — $pages pages"
   projet_domaines_etat "$n"
+}
+
+# wsm projets-depot : remet à jour les projets installés dont le site vit dans le
+# dépôt (projets/<nom>/site/) — appelé à chaque push, comme le code des boutiques.
+cmd_projets_depot() {
+  racine_seulement
+  dk_on || return 0
+  local d n
+  for d in "$PROJ"/*/; do
+    [ -f "$d/projet.conf" ] || continue
+    n=$(basename "$d")
+    [ -d "$DEPOT/projets/$n/site" ] || continue
+    cmd_projet "$n" ""
+  done
 }
 
 # Où en sont les noms de domaine d'un projet (le journal est public : ni IP ni secret).
@@ -1409,6 +1441,7 @@ case "$cmd" in
   docker-init) cmd_docker_init;;
   traefik-info) cmd_traefik_info;;
   projet) cmd_projet "${1:-}" "${2:-}";;
+  projets-depot) cmd_projets_depot;;
   supprimer) cmd_supprimer "${1:-}";;
   importer-sql) cmd_importer_sql "${1:-}" "${2:-}";;
   https-ip) cmd_https_ip "${1:-}";;

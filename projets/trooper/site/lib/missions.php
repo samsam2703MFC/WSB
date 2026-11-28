@@ -219,6 +219,7 @@ function tr_missions_liste(int $limite = 30): array {
     foreach (tr_tous('SELECT * FROM tr_missions WHERE parent_id IS NULL ORDER BY id DESC LIMIT ' . (int) $limite) as $p) {
         $p['enfants'] = tr_tous('SELECT id, genre, titre, statut, progression, etape, erreur, debut, maj FROM tr_missions WHERE parent_id = ? ORDER BY id', [(int) $p['id']]);
         unset($p['consigne']);
+        $p['depuis'] = max(0, (in_array($p['statut'], TR_TERMINES, true) ? strtotime((string) $p['maj']) : time()) - strtotime((string) ($p['debut'] ?: $p['cree'])));
         $out[] = $p;
     }
     return $out;
