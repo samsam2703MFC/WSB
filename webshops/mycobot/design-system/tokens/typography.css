@@ -9,15 +9,17 @@
   --font-sans:    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --font-mono:    'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
+  /* Une échelle COMPACTE (29/11/2026 : « les textes sont trop grands ») :
+     corps à 15 px, titres de section à 28 px, haut de page à 44 px au plus. */
   --text-2xs: 0.75rem;    /* 12 px — plancher */
-  --text-xs:  0.8125rem;  /* 13 px */
-  --text-sm:  0.875rem;   /* 14 px */
-  --text-md:  1.0625rem;  /* 17 px — le corps de texte d'Apple */
-  --text-lg:  1.1875rem;  /* 19 px */
-  --text-xl:  1.5rem;     /* h3 */
-  --text-2xl: 2.5rem;     /* h2 (max) */
-  --text-3xl: 3rem;       /* h1 (max) */
-  --text-4xl: 4rem;       /* titre du haut de page (max) */
+  --text-xs:  0.75rem;    /* 12 px */
+  --text-sm:  0.8125rem;  /* 13 px */
+  --text-md:  0.9375rem;  /* 15 px — corps de texte */
+  --text-lg:  1.0625rem;  /* 17 px */
+  --text-xl:  1.25rem;    /* h3 */
+  --text-2xl: 1.75rem;    /* h2 (max) */
+  --text-3xl: 2.25rem;    /* h1 (max) */
+  --text-4xl: 2.75rem;    /* titre du haut de page (max) */
 
   --weight-regular:  400;
   --weight-medium:   500;
