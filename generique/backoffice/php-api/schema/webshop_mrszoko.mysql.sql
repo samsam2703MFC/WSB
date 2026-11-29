@@ -1646,3 +1646,30 @@ CREATE TABLE IF NOT EXISTS `wsm_form_entries` (
   KEY `ix_wsm_form_entries_form` (`form_id`, `created_at`),
   KEY `ix_wsm_form_entries_ip` (`ip`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --- Umów rozmowę (rozmowy.php) : le client demande qu'on le rappelle ----------
+-- kanal : tel | sms | mail (comment il veut être joint). termin : l'heure fixée
+-- par l'équipe ; la tâche planifiée envoie le rappel 5 min avant et note
+-- przypomnienie (sms | mail | pominięte : …) et przypomnienie_at.
+CREATE TABLE IF NOT EXISTS `wsm_rozmowy` (
+  `id`               INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `imie`             VARCHAR(120) NOT NULL DEFAULT '',
+  `kanal`            VARCHAR(8)   NOT NULL DEFAULT 'tel',
+  `telefon`          VARCHAR(32)  NOT NULL DEFAULT '',
+  `email`            VARCHAR(200) NOT NULL DEFAULT '',
+  `temat`            VARCHAR(600) NOT NULL DEFAULT '',
+  `lang`             VARCHAR(5)   NOT NULL DEFAULT 'pl',
+  `status`           VARCHAR(12)  NOT NULL DEFAULT 'nowa',
+  `termin`           DATETIME NULL,
+  `przypomnienie`    VARCHAR(120) NOT NULL DEFAULT '',
+  `przypomnienie_at` DATETIME NULL,
+  `message_id`       INT UNSIGNED NOT NULL DEFAULT 0,
+  `zgoda_tekst`      VARCHAR(600) NOT NULL DEFAULT '',
+  `ip`               VARCHAR(45)  NOT NULL DEFAULT '',
+  `notatka`          VARCHAR(500) NOT NULL DEFAULT '',
+  `created_at`       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_by`       VARCHAR(120) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  KEY `ix_wsm_rozmowy_status` (`status`, `termin`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1314,3 +1314,29 @@ CREATE TABLE IF NOT EXISTS wsm_form_entries (
 );
 CREATE INDEX IF NOT EXISTS ix_wsm_form_entries_form ON wsm_form_entries (form_id, created_at);
 CREATE INDEX IF NOT EXISTS ix_wsm_form_entries_ip ON wsm_form_entries (ip, created_at);
+
+-- --- Umów rozmowę (rozmowy.php) : le client demande qu'on le rappelle ----------
+-- kanal : tel | sms | mail (comment il veut être joint). termin : l'heure fixée
+-- par l'équipe ; la tâche planifiée envoie le rappel 5 min avant et note
+-- przypomnienie (sms | mail | pominięte : …) et przypomnienie_at.
+CREATE TABLE IF NOT EXISTS wsm_rozmowy (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  imie             TEXT NOT NULL DEFAULT '',
+  kanal            TEXT NOT NULL DEFAULT 'tel',
+  telefon          TEXT NOT NULL DEFAULT '',
+  email            TEXT NOT NULL DEFAULT '',
+  temat            TEXT NOT NULL DEFAULT '',
+  lang             TEXT NOT NULL DEFAULT 'pl',
+  status           TEXT NOT NULL DEFAULT 'nowa',
+  termin           TEXT NULL,
+  przypomnienie    TEXT NOT NULL DEFAULT '',
+  przypomnienie_at TEXT NULL,
+  message_id       INTEGER NOT NULL DEFAULT 0,
+  zgoda_tekst      TEXT NOT NULL DEFAULT '',
+  ip               TEXT NOT NULL DEFAULT '',
+  notatka          TEXT NOT NULL DEFAULT '',
+  created_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_by       TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_rozmowy_status ON wsm_rozmowy (status, termin);

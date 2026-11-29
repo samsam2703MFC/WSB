@@ -158,6 +158,9 @@ function layout_header(array $S, string $lang, array $langs, int $cartCount): vo
         <span class="cart-label"><?= e($S['nav.cart'] ?? '') ?></span>
         <span class="cart-count<?= $cartCount ? '' : ' is-zero' ?>" data-cart-count><?= $cartCount ?></span>
       </a>
+      <?php // « UMÓW ROZMOWĘ » : Troop, tout à droite de l'en-tête collé en haut —
+            // visible partout et tout le temps (lib.php → rozmowa_przycisk_html). ?>
+      <?= rozmowa_przycisk_html($S) ?>
     </div>
   </div>
 </header>
