@@ -1,198 +1,32 @@
-/* MyCobotBuddy — retouches de composants (spécification §6 et §7).
-   La boutique les imprime APRÈS shop.css : ce fichier ne change pas la
-   structure des pages, il change la façon dont les composants communs
-   s'habillent pour cette marque. Les couleurs viennent toujours des jetons —
-   Wygląd continue donc de s'appliquer par-dessus. */
+/* MyCobotBuddy — retouches de composants, « style Apple ».
+   Décision du 29/11/2026 : garder le style Apple de la boutique commune,
+   ultra-minimaliste, aux couleurs de Trooper — et SEULEMENT le logo de Troop,
+   de temps en temps, petit. Ce fichier est donc court exprès : l'habit
+   « Apple » de shop.css fait le travail, les jetons (tokens/) donnent la
+   marine de Troop. Ici, seulement ce que la marque doit corriger.
 
-/* ---- Titres : Archivo 600, approche −0,01em -------------------------------- */
-h1, h2, h3, .tytul-2, .section-head h2, .card h3, .promise h2,
-.hero:not(.sek) h1, .hero:not(.sek) .slajd-h {
-  font-family: var(--font-display);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-display);
-}
-.hero:not(.sek) h1, .hero:not(.sek) .slajd-h {
-  font-size: clamp(2rem, 5vw, var(--text-4xl));
-  line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-tight);
-}
+   Le logo de Troop paraît trois fois, jamais en grand : dans l'en-tête et le
+   pied (le logo de la boutique, 34 à 40 px), et une fois dans la page, au-dessus
+   de l'offre aux intégrateurs (44 px). Il est en ligne (data:) parce que cette
+   feuille est imprimée dans la page : un chemin relatif ne s'y résoudrait pas.
+   Source : assets/logo.svg (Troop, humeur TRP-001 « Content »). */
 
-/* ---- Sur-titres : 12 px, capitales, approche 0,1em, teal ; émeraude sur fond sombre */
-.eyebrow, .hero:not(.sek) .eyebrow, .eyebrow.accent, .product-buy .eyebrow, .kontakt-txt .eyebrow, .card-meta {
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
-  color: var(--teal-500);
-}
-.pro .eyebrow, .blok--ciemny .eyebrow, .foot-nl .eyebrow { color: var(--emerald-400); }
+/* ---- Rien en capitales espacées ------------------------------------------- */
+.ondemand, .card-meta, .site-foot .seller-label { text-transform: none; letter-spacing: 0; }
 
-/* ---- Boutons : rayon 10 px, 12 × 24 px ; UNE seule couleur d'action ------- */
-.btn { border-radius: var(--radius-md); padding: 12px 24px; letter-spacing: 0; }
-.btn--sm { padding: 8px 16px; }
-.btn--lg { padding: 14px 28px; }
-.btn--block { border-radius: var(--radius-md); }
-/* Secondaire : transparent, bordure 1 px, survol bordure marine. */
-.btn--ghost { background: transparent; border: 1px solid var(--border-default); color: var(--text-strong); }
-.btn--ghost:hover { background: transparent; border-color: var(--navy-800); }
-/* Sur une bande marine, le bouton reste le bouton d'action — jamais blanc. */
-.pro .btn--accent { background: var(--action); color: var(--on-action); }
-.pro .btn--accent:hover { background: var(--action-hover); }
-
-/* ---- Cartes : blanc, bordure 1 px, rayon 16 px, ombre carte ---------------
-   Survol = changement de bordure, JAMAIS d'agrandissement. */
-.card, .promise {
-  background: var(--surface-card);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-}
-.card { transition: border-color var(--dur-base) var(--ease-standard); }
-.card:hover { transform: none; box-shadow: var(--shadow-card); border-color: var(--navy-800); }
-.card-media { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
-.kontakt-karta, .summary, .checkout-form fieldset { border-radius: var(--radius-lg); }
-.pro { border-radius: var(--radius-2xl); }
-
-/* ---- PAS DE PILULES : des rectangles aux coins arrondis ------------------
-   (décision du 12/11/2026). --radius-pill vaut 8 px ; ici, les formes que
-   shop.css arrondit en dur. Restent ronds : le compteur du panier, les
-   boutons ronds du carrousel et les barres de progression. */
-.rayons a { border-radius: var(--radius-sm); }
-.ile-cena em { border-radius: var(--radius-sm); }
-.stepper { border-radius: var(--radius-md); }
-.stepper-btn { border-radius: var(--radius-sm); }
-.nl-row input { border-radius: var(--radius-md); }
-.cart-count { border-radius: 999px; }
-
-/* ---- Badges : rectangle aux coins arrondis, fond teinté ------------------- */
-.badge { border-radius: var(--radius-sm); background: var(--emerald-50); color: var(--emerald-800); }
-
-/* ---- Progression : piste neutre, remplissage au dégradé signature -------- */
-.prog-pasek i, .prog-pasek--dostawa i { background: var(--gradient-brand); }
-
-/* ---- Focus : contour cyan 2 px, décalé de 2 px --------------------------- */
-a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
-  outline: 2px solid var(--cyan-400);
-  outline-offset: 2px;
-}
-
-/* ---- Filet signature sous l'en-tête collant (3 px, dégradé) -------------- */
-.site-head { border-bottom: 0; }
-.site-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
-                    background: var(--gradient-brand); pointer-events: none; }
-
-/* ============================================================================
-   REFONTE « PRO » (26/11/2026 — client : « refaire le design plus pro »).
-   Ton B2B industriel : accueil marine à deux colonnes avec une vraie photo,
-   bandeau d'engagements sobre, cartes produits calmes (le bouton d'action
-   n'est plein qu'au survol), sections aérées, pied marine.
-   ============================================================================ */
-
-/* ---- Bandeau d'engagements, au-dessus de l'accueil ------------------------ */
-.hero:not(.sek) .hero-strip--gora { background: var(--navy-900); border: 0; }
-.hero:not(.sek) .hero-strip--gora .hero-strip-in { color: #C9D6E3; font-size: 13px; padding: 9px 0; gap: 6px 36px; }
-.hero-strip--gora .korzysc > span { font-weight: 500; letter-spacing: .01em; }
-/* Les pictogrammes du gabarit (camion et horloge couleur chocolat) n'ont rien
-   à faire ici : une coche émeraude les remplace. */
+/* ---- Bandeau d'engagements : du texte, sans pictogrammes -------------------
+   Ceux du gabarit (camion et horloge couleur chocolat) viennent de Szoko. */
 .hero-strip--gora .korzysc-ikona { display: none; }
-.hero-strip--gora .korzysc::before {
-  content: ""; width: 16px; height: 16px; flex: 0 0 auto; border-radius: 50%;
-  background: var(--emerald-400) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4.5 8.3 2.3 2.2 4.7-5' fill='none' stroke='%23022B25' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;
-}
-.hero-strip--gora .korzysc { gap: 9px; }
 
-/* ---- Accueil : marine, texte à gauche, photo à droite --------------------- */
-.hero:not(.sek), .hero--art:not(.sek), .hero--foto:not(.sek) {
-  background:
-    radial-gradient(900px 480px at 85% 30%, rgba(2, 201, 160, .10), transparent 60%),
-    linear-gradient(180deg, var(--navy-800), var(--navy-900));
-  color: #fff;
-}
-.hero:not(.sek) .slajd {
-  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center;
-  gap: clamp(28px, 5vw, 72px);
-  width: min(1180px, calc(100% - 44px)); margin: 0 auto;
-  padding: clamp(40px, 6vw, 88px) 0 clamp(44px, 6vw, 96px);
-}
-.hero:not(.sek) .slajd .hero-in { order: 1; width: auto; padding: 0; margin: 0; text-align: left; }
-.hero:not(.sek) .slajd-foto {
-  order: 2; width: 100%; max-width: none; margin: 0; height: auto;
-  aspect-ratio: 4 / 5; max-height: 580px; object-fit: cover; object-position: center 30%;
-  border-radius: var(--radius-lg);
-  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .06);
-  background: var(--navy-700);
-}
-.hero:not(.sek) .eyebrow {
-  color: var(--emerald-400); font-size: var(--text-xs); letter-spacing: var(--tracking-caps);
-  display: inline-flex; align-items: center; gap: 10px; margin-bottom: 18px;
-}
-.hero:not(.sek) .eyebrow::before { content: ""; width: 28px; height: 2px; background: var(--gradient-brand); border-radius: 2px; }
-.hero:not(.sek) h1, .hero:not(.sek) .slajd-h {
-  color: #fff; font-size: clamp(2.3rem, 4.6vw, 3.9rem); line-height: 1.04; letter-spacing: -0.025em;
-  max-width: 13ch; margin: 0 0 20px;
-}
-.hero:not(.sek) .lead { color: #B7C6D6; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.5; max-width: 40ch; margin: 0 0 32px; }
-.hero:not(.sek) .btn--accent {
-  background: var(--action); color: var(--on-action); padding: 14px 26px; font-weight: 600;
-  box-shadow: 0 10px 30px -10px rgba(2, 201, 160, .6);
-}
-.hero:not(.sek) .btn--accent:hover { background: var(--action-hover); }
-.hero:not(.sek) .btn--accent::after { content: " →"; }
-.hero .slajdy-nav { padding-bottom: 20px; }
-@media (max-width: 860px) {
-  .hero:not(.sek) .slajd { grid-template-columns: 1fr; padding-top: 36px; }
-  .hero:not(.sek) .slajd-foto { order: 2; aspect-ratio: 16 / 10; max-height: 360px; }
-  .hero:not(.sek) h1, .hero:not(.sek) .slajd-h { max-width: none; }
-  .hero:not(.sek) .hero-strip--gora .hero-strip-in { align-items: flex-start; text-align: left; }
+/* ---- Titres : serrés, comme chez Apple ------------------------------------- */
+h1, h2, .tytul-2, .section-head h2, .slajd-h { letter-spacing: var(--tracking-tight); }
+
+/* ---- Une seule apparition de Troop dans la page ----------------------------- */
+.pro .pro-in > div:first-child::before {
+  content: ""; display: block; width: 44px; height: 44px; margin: 0 auto 18px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='21 -7 158 158'%3E%3Cg transform='rotate(0 100 140)'%3E%3Cline x1='100' y1='36' x2='100' y2='18' stroke='%231B1F4B' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='100' cy='13' r='7.5' fill='%23FFC933' stroke='%231B1F4B' stroke-width='3.5'/%3E%3Crect x='25' y='72' width='16' height='32' rx='7' fill='%23DCE0FA' stroke='%231B1F4B' stroke-width='4'/%3E%3Crect x='159' y='72' width='16' height='32' rx='7' fill='%23DCE0FA' stroke='%231B1F4B' stroke-width='4'/%3E%3Crect x='36' y='34' width='128' height='104' rx='36' fill='%23FFFFFF'/%3E%3Cpath d='M40.8 120 H159.2 A36 36 0 0 1 128 138 H72 A36 36 0 0 1 40.8 120 Z' fill='%23DCE0FA'/%3E%3Crect x='36' y='34' width='128' height='104' rx='36' fill='none' stroke='%231B1F4B' stroke-width='5'/%3E%3Crect x='50' y='48' width='100' height='66' rx='22' fill='%231B1F4B'/%3E%3Cpath d='M62 60 Q67 55 76 55' fill='none' stroke='%23FFFFFF' stroke-width='3.5' stroke-linecap='round' opacity='.35'/%3E%3Cg transform='translate(100 81) scale(0.86) translate(-100 -85)'%3E%3Cpath d='M66 86 Q78 70 90 86' fill='none' stroke='%23FFC933' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M110 86 Q122 70 134 86' fill='none' stroke='%23FFC933' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M86 102 Q100 114 114 102' fill='none' stroke='%23FFC933' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cellipse cx='60' cy='127' rx='8' ry='4.5' fill='%23FF9BB5'/%3E%3Cellipse cx='140' cy='127' rx='8' ry='4.5' fill='%23FF9BB5'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-/* ---- « Dlaczego » : trois engagements, plus sobres ------------------------ */
-.obietnice-pas { background: var(--surface-card); border-bottom: 1px solid var(--border-default); margin-top: 0; }
-.obietnice-pas .tytul-2 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); max-width: 30ch; }
-.obietnice-pas .tytul-2 span { color: var(--text-muted); }
-.promise.promise--ikona { background: transparent; border: 0; box-shadow: none; padding: 8px 0; border-top: 2px solid var(--neutral-100); border-radius: 0; padding-top: 22px; }
-.promise.promise--ikona .promise-ikona { width: 40px; height: 40px; }
-.promise h2 { font-size: var(--text-md); }
-
-/* ---- Offre : titres et filtres -------------------------------------------- */
-.section-head h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); letter-spacing: -0.02em; }
-.section-head .sub { color: var(--text-muted); }
-.rayons { gap: 6px; border-bottom: 1px solid var(--border-default); padding-bottom: 14px; }
-.rayons a { background: transparent; border: 1px solid var(--border-default); color: var(--text-strong); font-weight: 500; }
-.rayons a:hover { border-color: var(--navy-800); }
-.rayons a.on { background: var(--navy-800); border-color: var(--navy-800); color: #fff; }
-.rayons a i { font-style: normal; color: var(--text-muted); font-weight: 500; }
-.rayons a.on i { color: var(--emerald-400); }
-
-/* ---- Cartes produits -------------------------------------------------------- */
-.card { border-color: var(--border-subtle, #E3EEEC); }
-.card-media {
-  background: linear-gradient(160deg, #F2F7F6 0%, #E4EDEB 100%);
-  aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center;
-}
-/* Les visuels portent leur propre fond clair : ils remplissent la case. */
-.card-photo { width: 100%; height: 100%; object-fit: cover; }
-.card-body { padding: 18px 18px 20px; gap: 6px; }
-.card-meta { font-size: 11px; color: var(--teal-500); }
-.card h3 { font-size: 17px; line-height: 1.3; letter-spacing: -0.01em; }
-.card .price { font-family: var(--font-display); font-size: 20px; font-weight: 600; color: var(--text-strong); }
-.card .cena-jedn { color: var(--text-muted); }
-/* Une seule couleur d'action, mais pleine seulement là où on va cliquer. */
-.card .btn--brand {
-  background: transparent; color: var(--navy-800); border: 1px solid var(--navy-800); box-shadow: none;
-}
-.card:hover .btn--brand, .card .btn--brand:hover, .card .btn--brand:focus-visible {
-  background: var(--action); border-color: var(--action); color: var(--on-action);
-}
-.card .badge { background: var(--navy-800); color: #fff; font-weight: 600; letter-spacing: .02em; }
-
-/* ---- Bloc B2B --------------------------------------------------------------- */
-.pro {
-  background:
-    radial-gradient(700px 300px at 90% 0%, rgba(2, 201, 160, .16), transparent 65%),
-    linear-gradient(135deg, var(--navy-800), var(--navy-900));
-}
-
-/* ---- Lettre d'information : la bande marine du pied ------------------------- */
-.foot-nl { background: var(--navy-900); }
+/* ---- Sur la bande marine, le bouton reste lisible -------------------------- */
+.foot-nl .btn--brand { background: #fff; color: var(--troop-ink); }
+.foot-nl .btn--brand:hover { background: var(--brand-100); }
