@@ -74,11 +74,11 @@ segmenté :
   En tête de cette page, **le même assistant pas à pas** que dans Kupuj
   (29/11/2026 : « fais le même wizard, avec une autre couleur de Troop »),
   sur les seuls rayons de `rozwiazania_kategorie` : SaaS → sorte → modèle →
-  quantité → panier. Il porte la classe `asystent--saas`, que `theme.css`
-  habille : **Troop en cyan**, le ton « Écoute » de la palette du handoff
-  (corps aqua `#BEEAF0`, bandeau et oreilles `#8FDDE6`, yeux, bouche et
-  antenne `#4FE0EC`), la frise et les numéros en cyan, la carte à peine
-  teintée. Sources : `assets/troop/troop-saas-*.svg`.
+  quantité → panier. L'assistant reste **blanc**, comme dans Kupuj ; il porte
+  la classe `asystent--saas`, et seul **Troop** y change de **couleur
+  secondaire** : corps blanc et contour marine inchangés, bandeau et oreilles
+  `#8FDDE6` au lieu du lilas, yeux, bouche et antenne `#4FE0EC` (le ton
+  « Écoute » de la palette du handoff). Sources : `assets/troop/troop-saas-*.svg`.
 
 **Asystenci zawodowi** (assistants métier, 29/11/2026) : en tête de la page
 Rozwiązania, 20 postes tenus par un cobot assisté par IA — 6 en alimentaire
@@ -129,4 +129,4 @@ cyrillic-ext. Source : paquets npm `@fontsource-variable/inter`,
   boutique dense, le vrai Troop en entier sur une tuile bleue en logo, et
   l'assistant d'achat horizontal où Troop accompagne le client. Deux modes
   (Kupuj, Rozwiązania i SaaS), 20 assistants métier, et le même assistant pas
-  à pas en mode SaaS, avec Troop en cyan.
+  à pas en mode SaaS, avec Troop en couleur secondaire cyan.
