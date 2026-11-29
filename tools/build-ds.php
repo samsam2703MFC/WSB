@@ -225,6 +225,9 @@ foreach ($systemes as $slug => $s) {
     file_put_contents("$out/fonts.css", $tete . trim($s['css']['tokens/fonts.css'] ?? '') . "\n");
 
     if (is_dir("$s[dir]/fonts")) $copier("$s[dir]/fonts", "$out/fonts");
+    // Les images de la marque (ex. MyCobotBuddy : les scènes des assistants métier),
+    // servies telles quelles sous ds/<slug>/obrazy/.
+    if (is_dir("$s[dir]/obrazy")) $copier("$s[dir]/obrazy", "$out/obrazy");
     $ext = strtolower(pathinfo($s['ds']['logo'], PATHINFO_EXTENSION));
     foreach (glob("$out/logo.*") as $vieux) unlink($vieux);
     copy("$s[dir]/{$s['ds']['logo']}", "$out/logo.$ext");

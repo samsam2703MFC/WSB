@@ -2715,7 +2715,15 @@ if ($page === 'rozwiazania' && count($seg) === 1 && tryby_on()) {
       $kartaZestawu = function (array $z, bool $rola) use ($S, $branze): void { ?>
       <article class="rozw-zestaw<?= $rola ? ' rozw-rola' : '' ?>" id="<?= e($z['id']) ?>">
         <?php if ($rola && isset($branze[$z['branza']])): ?><span class="rozw-branza"><?= e($branze[$z['branza']]) ?></span><?php endif; ?>
+        <?php // LA SCÈNE DU MÉTIER (29/11/2026, maquette A) : Troop au travail, en
+              // tenue de son secteur — design system → obrazy/asystenci/<id>.svg.
+              // Sans scène, les photos des trois premiers produits du kit.
+              $scena = $rola ? wsm_ds_path('obrazy/asystenci/' . $z['id'] . '.svg') : '';
+              if ($scena !== '' && is_file(__DIR__ . '/' . $scena)): ?>
+        <img class="rozw-scena" src="<?= e(u($scena)) ?>" alt="<?= e($z['rola']) ?>" width="320" height="280" loading="lazy" decoding="async">
+        <?php else: ?>
         <div class="rozw-fotki"><?php foreach (array_slice($z['produkty'], 0, 3) as $p) echo product_visual($p, 'rozw-foto'); ?></div>
+        <?php endif; ?>
         <h3><?= e($rola ? $z['rola'] : $z['nazwa']) ?></h3>
         <?php if ($z['opis'] !== ''): ?><p class="muted"><?= e($z['opis']) ?></p><?php endif; ?>
         <?php // Le détail du kit, REPLIÉ (29/11/2026 : « les détails en liste
