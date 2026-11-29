@@ -1,7 +1,9 @@
 /* MyCobotBuddy — typographie, « style Apple ».
    Une seule famille, Inter, pour tout : la hiérarchie vient de la TAILLE et
-   de l'approche, pas d'un changement de police. Titres en 600–700 serrés
-   (−0,025em), texte en 400, aucun libellé en capitales espacées. */
+   de l'approche, pas d'un changement de police. Un trait FIN (décision du
+   29/11/2026 : « plus fin, plus minimaliste Apple ») : titres en 600 serrés
+   (−0,025em), boutons et libellés en 500, texte en 400, aucun libellé en
+   capitales espacées. */
 :root {
   --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --font-sans:    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
@@ -19,9 +21,9 @@
 
   --weight-regular:  400;
   --weight-medium:   500;
-  --weight-semibold: 600;
-  --weight-bold:     600;
-  --weight-extra:    700;
+  --weight-semibold: 500;
+  --weight-bold:     500;
+  --weight-extra:    600;
 
   --leading-tight:   1.08;
   --leading-snug:    1.3;

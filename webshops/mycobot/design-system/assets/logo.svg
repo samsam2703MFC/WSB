@@ -1,1 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="21 -7 158 158" role="img" aria-label="MyCobotBuddy"><!-- Troop (Trooper), humeur TRP-001 « Content » : la tête seule. Source : design_handoff_trooper/packs (28/11/2026). --><g transform="rotate(0 100 140)"><line x1="100" y1="36" x2="100" y2="18" stroke="#1B1F4B" stroke-width="4" stroke-linecap="round"/><circle cx="100" cy="13" r="7.5" fill="#FFC933" stroke="#1B1F4B" stroke-width="3.5"/><rect x="25" y="72" width="16" height="32" rx="7" fill="#DCE0FA" stroke="#1B1F4B" stroke-width="4"/><rect x="159" y="72" width="16" height="32" rx="7" fill="#DCE0FA" stroke="#1B1F4B" stroke-width="4"/><rect x="36" y="34" width="128" height="104" rx="36" fill="#FFFFFF"/><path d="M40.8 120 H159.2 A36 36 0 0 1 128 138 H72 A36 36 0 0 1 40.8 120 Z" fill="#DCE0FA"/><rect x="36" y="34" width="128" height="104" rx="36" fill="none" stroke="#1B1F4B" stroke-width="5"/><rect x="50" y="48" width="100" height="66" rx="22" fill="#1B1F4B"/><path d="M62 60 Q67 55 76 55" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" opacity=".35"/><g transform="translate(100 81) scale(0.86) translate(-100 -85)"><path d="M66 86 Q78 70 90 86" fill="none" stroke="#FFC933" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M110 86 Q122 70 134 86" fill="none" stroke="#FFC933" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M86 102 Q100 114 114 102" fill="none" stroke="#FFC933" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g><ellipse cx="60" cy="127" rx="8" ry="4.5" fill="#FF9BB5"/><ellipse cx="140" cy="127" rx="8" ry="4.5" fill="#FF9BB5"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="21 -7 158 158" role="img" aria-label="MyCobotBuddy">
+  <!-- Troop (Trooper), en BLEU et en aplat : la tête de la planche TRP-001
+       « Content » (handoff Trooper, 28/11/2026), redessinée sans contour ni
+       bandeau pour un logo minimaliste. Bleu #3D5AFE, écran à la marine de
+       Troop #1B1F4B, yeux et sourire au jaune de Troop #FFC933. -->
+  <line x1="100" y1="38" x2="100" y2="18" stroke="#3D5AFE" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="100" cy="13" r="9" fill="#3D5AFE"/>
+  <rect x="24" y="70" width="18" height="36" rx="8" fill="#2E46D1"/>
+  <rect x="158" y="70" width="18" height="36" rx="8" fill="#2E46D1"/>
+  <rect x="36" y="34" width="128" height="104" rx="36" fill="#3D5AFE"/>
+  <rect x="50" y="48" width="100" height="66" rx="22" fill="#1B1F4B"/>
+  <path d="M62 60 Q67 55 76 55" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" opacity=".35"/>
+  <g transform="translate(100 81) scale(0.86) translate(-100 -85)" fill="none" stroke="#FFC933" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M66 86 Q78 70 90 86"/>
+    <path d="M110 86 Q122 70 134 86"/>
+    <path d="M86 102 Q100 114 114 102"/>
+  </g>
+</svg>
