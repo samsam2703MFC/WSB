@@ -715,7 +715,10 @@
       "rozmowa.err_email": "Podaj poprawny adres e-mail.",
       "rozmowa.err_consent": "Zaznacz zgodę, żebyśmy mogli się z Tobą skontaktować.",
       "rozmowa.err_limit": "Zbyt wiele próśb — spróbuj za godzinę.",
-      "rozmowa.err_retry": "Coś poszło nie tak. Spróbuj jeszcze raz."
+      "rozmowa.err_retry": "Coś poszło nie tak. Spróbuj jeszcze raz.",
+      "rozw.widok": "Widok",
+      "rozw.widok_avatar": "Stanowisko",
+      "rozw.widok_zestaw": "Zestaw"
     },
     "uk": {
       "meta.title": "Szoko Shop, крамниця шоколаду",
@@ -1184,7 +1187,10 @@
       "rozmowa.err_email": "Вкажіть правильну адресу e-mail.",
       "rozmowa.err_consent": "Позначте згоду, щоб ми могли з вами зв’язатися.",
       "rozmowa.err_limit": "Забагато запитів — спробуйте за годину.",
-      "rozmowa.err_retry": "Щось пішло не так. Спробуйте ще раз."
+      "rozmowa.err_retry": "Щось пішло не так. Спробуйте ще раз.",
+      "rozw.widok": "Вигляд",
+      "rozw.widok_avatar": "Робоче місце",
+      "rozw.widok_zestaw": "Набір"
     },
     "en": {
       "meta.title": "Szoko Shop, chocolate shop",
@@ -1653,7 +1659,10 @@
       "rozmowa.err_email": "Please enter a valid email address.",
       "rozmowa.err_consent": "Please tick the consent so we can contact you.",
       "rozmowa.err_limit": "Too many requests — please try again in an hour.",
-      "rozmowa.err_retry": "Something went wrong. Please try again."
+      "rozmowa.err_retry": "Something went wrong. Please try again.",
+      "rozw.widok": "View",
+      "rozw.widok_avatar": "Workstation",
+      "rozw.widok_zestaw": "Kit"
     },
     "de": {
       "meta.title": "Szoko Shop, der Schokoladenshop",
@@ -2168,7 +2177,10 @@
       "rozmowa.err_email": "Bitte geben Sie eine gültige E-Mail-Adresse an.",
       "rozmowa.err_consent": "Bitte bestätigen Sie die Einwilligung, damit wir Sie kontaktieren können.",
       "rozmowa.err_limit": "Zu viele Anfragen – bitte versuchen Sie es in einer Stunde erneut.",
-      "rozmowa.err_retry": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+      "rozmowa.err_retry": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      "rozw.widok": "Ansicht",
+      "rozw.widok_avatar": "Arbeitsplatz",
+      "rozw.widok_zestaw": "Set"
     },
     "fr": {
       "meta.title": "Szoko Shop, boutique de chocolat",
@@ -2683,7 +2695,10 @@
       "rozmowa.err_email": "Indiquez une adresse e-mail valide.",
       "rozmowa.err_consent": "Cochez l’accord pour que nous puissions vous contacter.",
       "rozmowa.err_limit": "Trop de demandes — réessayez dans une heure.",
-      "rozmowa.err_retry": "Un problème est survenu. Réessayez."
+      "rozmowa.err_retry": "Un problème est survenu. Réessayez.",
+      "rozw.widok": "Affichage",
+      "rozw.widok_avatar": "Poste",
+      "rozw.widok_zestaw": "Kit"
     },
     "nl": {
       "meta.title": "Szoko Shop, de chocoladeshop",
@@ -3198,7 +3213,10 @@
       "rozmowa.err_email": "Vul een geldig e-mailadres in.",
       "rozmowa.err_consent": "Vink de toestemming aan zodat we contact met je kunnen opnemen.",
       "rozmowa.err_limit": "Te veel verzoeken — probeer het over een uur opnieuw.",
-      "rozmowa.err_retry": "Er ging iets mis. Probeer het opnieuw."
+      "rozmowa.err_retry": "Er ging iets mis. Probeer het opnieuw.",
+      "rozw.widok": "Weergave",
+      "rozw.widok_avatar": "Werkplek",
+      "rozw.widok_zestaw": "Set"
     }
   }
 }

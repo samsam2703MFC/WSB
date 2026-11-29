@@ -2710,15 +2710,18 @@ if ($page === 'rozwiazania' && count($seg) === 1 && tryby_on()) {
       $kity   = array_values(array_filter($zestawy, fn($z) => $z['rola'] === ''));
       $branze = troop_branze($lang);
       $br = (string) ($_GET['branza'] ?? '');
+      // Le visage des cartes (29/11/2026 : « un toggle avatar / zestaw ») :
+      // la scène de Troop au travail, ou les photos des produits du kit.
+      $widok = ($_GET['widok'] ?? '') === 'zestaw' ? 'zestaw' : 'avatar';
       if (!isset($branze[$br])) $br = '';
       $widoczne = $br === '' ? $role : array_values(array_filter($role, fn($z) => $z['branza'] === $br));
-      $kartaZestawu = function (array $z, bool $rola) use ($S, $branze): void { ?>
+      $kartaZestawu = function (array $z, bool $rola) use ($S, $branze, $widok): void { ?>
       <article class="rozw-zestaw<?= $rola ? ' rozw-rola' : '' ?>" id="<?= e($z['id']) ?>">
         <?php if ($rola && isset($branze[$z['branza']])): ?><span class="rozw-branza"><?= e($branze[$z['branza']]) ?></span><?php endif; ?>
         <?php // LA SCÈNE DU MÉTIER (29/11/2026, maquette A) : Troop au travail, en
               // tenue de son secteur — design system → obrazy/asystenci/<id>.svg.
               // Sans scène, les photos des trois premiers produits du kit.
-              $scena = $rola ? wsm_ds_path('obrazy/asystenci/' . $z['id'] . '.svg') : '';
+              $scena = $rola && $widok === 'avatar' ? wsm_ds_path('obrazy/asystenci/' . $z['id'] . '.svg') : '';
               if ($scena !== '' && is_file(__DIR__ . '/' . $scena)): ?>
         <img class="rozw-scena" src="<?= e(u($scena)) ?>" alt="<?= e($z['rola']) ?>" width="320" height="280" loading="lazy" decoding="async">
         <?php else: ?>
@@ -2767,9 +2770,14 @@ if ($page === 'rozwiazania' && count($seg) === 1 && tryby_on()) {
     </div>
     <p class="muted rozw-asystenci-sub"><?= e(troop_t($S, 'rozw.roles_sub', 'Coboty wspierane przez AI, które przejmują powtarzalną część pracy — w tych zawodach nawet 80% zadań.')) ?></p>
     <nav class="tryby rozw-branze" aria-label="<?= e(troop_t($S, 'rozw.branza', 'Branża')) ?>">
-      <a href="<?= e(u('rozwiazania')) ?>#asystenci"<?= $br === '' ? ' aria-current="page"' : '' ?>><?= e(troop_t($S, 'rozw.all', 'Wszystkie')) ?> <i><?= count($role) ?></i></a>
+      <a href="<?= e(u('rozwiazania', $widok === 'zestaw' ? ['widok' => 'zestaw'] : [])) ?>#asystenci"<?= $br === '' ? ' aria-current="page"' : '' ?>><?= e(troop_t($S, 'rozw.all', 'Wszystkie')) ?> <i><?= count($role) ?></i></a>
       <?php foreach ($branze as $bid => $bnom): $ile = count(array_filter($role, fn($z) => $z['branza'] === $bid)); if (!$ile) continue; ?>
-      <a href="<?= e(u('rozwiazania', ['branza' => $bid])) ?>#asystenci"<?= $br === $bid ? ' aria-current="page"' : '' ?>><?= e($bnom) ?> <i><?= $ile ?></i></a>
+      <a href="<?= e(u('rozwiazania', ['branza' => $bid] + ($widok === 'zestaw' ? ['widok' => 'zestaw'] : []))) ?>#asystenci"<?= $br === $bid ? ' aria-current="page"' : '' ?>><?= e($bnom) ?> <i><?= $ile ?></i></a>
+      <?php endforeach; ?>
+    </nav>
+    <nav class="tryby rozw-widok" aria-label="<?= e(troop_t($S, 'rozw.widok', 'Widok')) ?>">
+      <?php foreach (['avatar' => troop_t($S, 'rozw.widok_avatar', 'Stanowisko'), 'zestaw' => troop_t($S, 'rozw.widok_zestaw', 'Zestaw')] as $wk => $wl): ?>
+      <a href="<?= e(u('rozwiazania', ($br !== '' ? ['branza' => $br] : []) + ($wk === 'zestaw' ? ['widok' => 'zestaw'] : []))) ?>#asystenci"<?= $widok === $wk ? ' aria-current="page"' : '' ?>><?= e($wl) ?></a>
       <?php endforeach; ?>
     </nav>
     <div class="rozw-zestawy rozw-role">
