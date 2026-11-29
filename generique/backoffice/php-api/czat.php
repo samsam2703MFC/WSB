@@ -75,10 +75,12 @@ function wsm_czat_schema(): array {
  * le catalogue, mis en cache (cache_control) : seuls les messages changent.
  * $katalog : [['id','nazwa','cena','rayon','opis'], …] déjà dans la langue et la devise du visiteur.
  */
-function wsm_czat_system(string $marka, string $lang, string $waluta, array $katalog, array $kity, array $kontakt): array {
+function wsm_czat_system(string $marka, string $lang, string $waluta, array $katalog, array $kity, array $kontakt, string $opis = '', string $asystent = 'Troop'): array {
     $jezyki = ['pl' => 'Polish', 'en' => 'English', 'uk' => 'Ukrainian', 'de' => 'German', 'fr' => 'French', 'nl' => 'Dutch'];
-    $regles = "You are Troop, the friendly robot assistant of $marka, an online shop for cobots (collaborative robots), "
-        . "cobot accessories, SaaS for cobots, integration and training, based in Poland.\n"
+    // La boutique se décrit elle-même (Treści → meta.desc) : le même code sert
+    // MyCobotBuddy, une chocolaterie ou un fleuriste.
+    $opis = trim($opis) !== '' ? trim($opis) : 'an online shop based in Poland';
+    $regles = "You are $asystent, the friendly assistant of $marka. About the shop: $opis\n"
         . "Answer in " . ($jezyki[$lang] ?? 'the customer\'s language') . " unless the customer clearly writes in another language; then use theirs.\n"
         . "Be short, warm and concrete: 1 to 4 sentences, plain text, no markdown, no emoji.\n"
         . "Use ONLY the facts below. Never invent a product, a price, a discount, a delivery time, a stock level or a technical figure. "

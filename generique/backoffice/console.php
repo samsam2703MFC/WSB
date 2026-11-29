@@ -389,6 +389,8 @@ function console_sections(?array $me = null): array {
             'poczta.php'      => 'Poczta',
             // « Umów rozmowę » : les clients qui demandent qu'on les rappelle.
             'rozmowy.php'     => 'Rozmowy',
+            // Ce que les clients demandent au chat de Troop (bulle en bas à droite).
+            'czat.php'        => 'Czat z Troopem',
             'przypomnienia.php' => 'Przypomnienia',
         ],
 
@@ -443,6 +445,8 @@ function console_sections(?array $me = null): array {
             'start.php'    => 'Start sklepu',
             'wyglad.php'   => 'Wygląd',
             'uklad.php'    => 'Układ strony',
+            // Chat, rendez-vous, mode sombre, euros, deux modes : allumés ici.
+            'funkcje.php'  => 'Funkcje sklepu',
         ],
         // « Dostawa » en tête : on y va pour fixer un tarif ou un seuil ; on
         // ouvre un pays à la vente une fois par an.

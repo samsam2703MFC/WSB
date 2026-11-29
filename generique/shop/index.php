@@ -1550,7 +1550,8 @@ if ($page === 'czat' && count($seg) === 1 && czat_on() && $method === 'POST') {
     if (wsm_czat_ai_on() && !wsm_czat_limit_ai($pdo)) {
         $sys = wsm_czat_system((string) ($S['brand'] ?? wsm_brand_name()), $lang, waluta(), czat_katalog($prod), czat_kity($prod, $lang),
                                [troop_t($S, 'rozmowa.przycisk', 'Umów rozmowę') . ' (the button in the chat or the header: we call back as soon as possible)',
-                                'contact form: ' . u('kontakt')]);
+                                'contact form: ' . u('kontakt')],
+                               (string) ($S['meta.desc'] ?? ''), troop_nazwa($S));
         $r = wsm_czat_ai($sys, $historia);
         if ($r['ok']) { $zrodlo = 'ai'; $tekst = $r['odpowiedz']; $ids = $r['produkty']; $rozm = $r['rozmowa']; }
         else $blad = $r['blad'];
