@@ -1323,9 +1323,31 @@ function troop_branze(string $lang): array {
 
 /** Le kit qu'une question appelle (« paletyzacja kartonów » → Paletyzacja), sinon null. */
 function troop_zestaw_dla(array $zestawy, string $q): ?array {
-    $nq = troop_norm($q);
-    foreach ($zestawy as $z) foreach ($z['slowa'] as $s) if ($s !== '' && str_contains($nq, $s)) return $z;
-    return null;
+    // UN MOT DU KIT COMPTE S'IL OUVRE UN MOT DE LA QUESTION (5 lettres et plus :
+    // « souda » pour « soudage ») ou s'il EST le mot, au pluriel près (4 lettres
+    // et moins : « cnc », « four », « tri ») ; une expression (« machine
+    // tending ») compte telle quelle. Avant, « piec » (four, en polonais)
+    // reconnaissait « pièces », et « kit » chaque « kit de démarrage ». Le kit
+    // qui réunit le plus de preuves l'emporte ; à égalité, l'ordre du design system.
+    $nq = trim(troop_norm($q));
+    if ($nq === '') return null;
+    $mots = preg_split('/[^\p{L}\p{N}-]+/u', $nq) ?: [];
+    $best = null; $bestScore = 0;
+    foreach ($zestawy as $z) {
+        $score = 0;
+        foreach ($z['slowa'] as $s) {
+            $s = trim((string) $s);
+            if ($s === '') continue;
+            if (str_contains($s, ' ')) { if (str_contains($nq, $s)) $score += mb_strlen($s); continue; }
+            $n = mb_strlen($s);
+            foreach ($mots as $w) {
+                if ($w === '') continue;
+                if ($n >= 5 ? str_starts_with($w, $s) : in_array($w, [$s, $s . 's', $s . 'x', $s . 'en', $s . 'e'], true)) { $score += $n; break; }
+            }
+        }
+        if ($score > $bestScore) { $best = $z; $bestScore = $score; }
+    }
+    return $best;
 }
 
 /** Le formulaire qui met un kit entier au panier — le même chemin que « Dodaj do koszyka ». */
