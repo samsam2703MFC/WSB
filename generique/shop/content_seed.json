@@ -678,7 +678,15 @@
       "rozw.help_title": "Nie wiesz, od czego zacząć?",
       "rozw.help_sub": "Opisz swoją linię — {nazwa} podpowie produkty, a nasz inżynier przygotuje wycenę.",
       "rozw.help_ask": "Zapytaj {nazwa}",
-      "rozw.help_audit": "Umów audyt"
+      "rozw.help_audit": "Umów audyt",
+      "rozw.roles_title": "Asystenci zawodowi",
+      "rozw.roles_count": "{n} zawodów",
+      "rozw.roles_sub": "Coboty wspierane przez AI, które przejmują powtarzalną część pracy — w tych zawodach nawet 80% zadań.",
+      "rozw.branza": "Branża",
+      "rozw.all": "Wszystkie",
+      "rozw.hire": "Zatrudnij asystenta",
+      "rozw.kits_title": "Gotowe zestawy",
+      "rozw.ai": "AI"
     },
     "uk": {
       "meta.title": "Szoko Shop, крамниця шоколаду",
@@ -1110,7 +1118,15 @@
       "rozw.help_title": "Не знаєте, з чого почати?",
       "rozw.help_sub": "Опишіть свою лінію — {nazwa} підкаже товари, а наш інженер підготує розрахунок.",
       "rozw.help_ask": "Запитати {nazwa}",
-      "rozw.help_audit": "Замовити аудит"
+      "rozw.help_audit": "Замовити аудит",
+      "rozw.roles_title": "Професійні асистенти",
+      "rozw.roles_count": "{n} професій",
+      "rozw.roles_sub": "Коботи з підтримкою ШІ, які беруть на себе повторювану частину роботи — у цих професіях до 80% завдань.",
+      "rozw.branza": "Галузь",
+      "rozw.all": "Усі",
+      "rozw.hire": "Найняти асистента",
+      "rozw.kits_title": "Готові комплекти",
+      "rozw.ai": "ШІ"
     },
     "en": {
       "meta.title": "Szoko Shop, chocolate shop",
@@ -1542,7 +1558,15 @@
       "rozw.help_title": "Not sure where to start?",
       "rozw.help_sub": "Describe your line — {nazwa} suggests products and our engineer prepares a quote.",
       "rozw.help_ask": "Ask {nazwa}",
-      "rozw.help_audit": "Book an audit"
+      "rozw.help_audit": "Book an audit",
+      "rozw.roles_title": "Job assistants",
+      "rozw.roles_count": "{n} jobs",
+      "rozw.roles_sub": "AI-assisted cobots that take over the repetitive part of the work — in these jobs up to 80% of tasks.",
+      "rozw.branza": "Industry",
+      "rozw.all": "All",
+      "rozw.hire": "Hire the assistant",
+      "rozw.kits_title": "Ready-made kits",
+      "rozw.ai": "AI"
     },
     "de": {
       "meta.title": "Szoko Shop, der Schokoladenshop",
@@ -2020,7 +2044,15 @@
       "rozw.help_title": "Nicht sicher, wo Sie anfangen sollen?",
       "rozw.help_sub": "Beschreiben Sie Ihre Linie — {nazwa} schlägt Produkte vor, unser Ingenieur erstellt ein Angebot.",
       "rozw.help_ask": "{nazwa} fragen",
-      "rozw.help_audit": "Audit vereinbaren"
+      "rozw.help_audit": "Audit vereinbaren",
+      "rozw.roles_title": "Berufsassistenten",
+      "rozw.roles_count": "{n} Berufe",
+      "rozw.roles_sub": "KI-gestützte Cobots, die den wiederkehrenden Teil der Arbeit übernehmen — in diesen Berufen bis zu 80 % der Aufgaben.",
+      "rozw.branza": "Branche",
+      "rozw.all": "Alle",
+      "rozw.hire": "Assistenten einstellen",
+      "rozw.kits_title": "Fertige Sets",
+      "rozw.ai": "KI"
     }
   }
 }

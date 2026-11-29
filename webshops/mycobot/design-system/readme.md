@@ -71,6 +71,21 @@ segmenté :
   wdrożenie » ; puis les rayons de `rozwiazania_kategorie` (SaaS, intégration,
   sur mesure), le panneau intégrateurs et l'aide de Troop.
 
+**Asystenci zawodowi** (assistants métier, 29/11/2026) : en tête de la page
+Rozwiązania, 20 postes tenus par un cobot assisté par IA — 6 en alimentaire
+(Nadziewacz ciast, Krojący wypieki, Pakowacz, Układacz na tacki, Pomocnik
+piekarza, Operator pakowarki), 8 en industrie (Spawacz, Operator CNC,
+Operator prasy, Operator wtryskarki, Montażysta, Operator wkrętarki,
+Szlifierz, Operator klejenia), 6 en logistique (Depaletyzator, Paletyzator,
+Kompletujący zamówienia, Pakowacz e-commerce, Sortujący paczki, Operator
+załadunku taśmy). Un kit avec `rola` (le poste) et `branza` (spozywcza,
+przemysl, logistyka — noms dans `branze`) est un assistant ; `ai` désigne la
+licence logicielle du kit (monitoring, maintenance prédictive ou programmation
+hors ligne), marquée « AI » sur la carte. « Zatrudnij asystenta » met tout le
+kit au panier. Les outils spécialisés absents du catalogue (torche de
+soudage, poche à douille, couteau) passent par le produit « Chwytak na
+zamówienie, projekt i prototyp » : aucun produit ni prix n'est inventé.
+
 Un kit cite des **identifiants de produits** du catalogue (stables) ; ses mots
 (`slowa`) sont ceux qui le font proposer par Troop. Les rayons se citent par
 leur **nom**, parce que leurs numéros changent d'un serveur à l'autre.
