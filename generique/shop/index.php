@@ -804,9 +804,8 @@ if ($page === '') {
         $asKroki[] = ['k' => 'ilosc', 'l' => $asT('asystent.step_qty', 'Ile sztuk?'), 'v' => '', 'href' => ''];
         $asTeraz = !$asK ? 'kategoria' : ($asPod && !$asR ? 'rodzaj' : (!$asP ? 'model' : 'ilosc'));
         $asIdx = (int) array_search($asTeraz, array_column($asKroki, 'k'), true); ?>
-  <?php // En mode « Kupuj », la barre de Troop vient d'abord ; le pas à pas se
-        // replie dessous et s'ouvre de lui-même dès qu'un choix est fait. ?>
-  <?php if ($tryby): ?><details class="asystent-zwin"<?= $asK ? ' open' : '' ?>><summary class="wrap"><?= e(troop_t($S, 'asystent.toggle', 'Nie wiesz, czego szukać? Wybierz krok po kroku z {nazwa}')) ?></summary><?php endif; ?>
+  <?php // En mode « Kupuj », le pas à pas reste TOUJOURS visible sous la barre
+        // de Troop (décision du 29/11/2026) : on cherche, ou on se laisse guider. ?>
   <section class="wrap asystent" id="asystent" aria-labelledby="asystent-h">
     <div class="asystent-in">
       <div class="asystent-glowa">
@@ -868,7 +867,6 @@ if ($page === '') {
       </div>
     </div>
   </section>
-  <?php if ($tryby): ?></details><?php endif; ?>
   <?php elseif ($typ === 'obietnice'): ?>
   <?php // « Dlaczego Szoko Shop. » : la bande grise des pages Apple, les trois
         // promesses en cartes blanches dessous. ?>

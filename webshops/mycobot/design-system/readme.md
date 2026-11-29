@@ -63,7 +63,7 @@ segmenté :
   champ pour chercher ou demander : un nom, un code (COB-P15), un besoin
   (« paletyzacja kartonów »). Troop répond pendant la frappe, avec le kit que
   la question appelle (à ajouter d'un coup) puis les produits, chacun avec son
-  « + ». L'assistant pas à pas est replié dessous. La boutique est en trois
+  « + ». L'assistant pas à pas est TOUJOURS visible dessous. La boutique est en trois
   colonnes : rayons et disponibilité, grille, panier toujours visible.
 - **Rozwiązania i SaaS** (`/rozwiazania`) : les kits de `ds.json` →
   `rozwiazania` (Paletyzacja, Pick & place, CNC, Pierwszy cobot, Przegląd
