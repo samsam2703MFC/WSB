@@ -1626,7 +1626,7 @@ main > .obietnice-pas:first-child { margin-top: 0; }
 .rozw-sklad > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin-right: 3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
                                transform: translateY(-2px) rotate(45deg); transition: transform var(--dur-fast, .15s) ease; }
 .rozw-sklad[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
-.rozw-sklad > summary:hover { color: var(--link-hover); }
+.rozw-sklad > summary:hover { color: var(--text-muted); }
 .rozw-sklad .rozw-lista { margin-top: 0; }
 .rozw-suma { display: flex; justify-content: space-between; margin-top: auto !important; padding-top: 8px; font-size: var(--text-md) !important; }
 .rozw-akcje { display: flex; flex-wrap: wrap; gap: 8px; }
