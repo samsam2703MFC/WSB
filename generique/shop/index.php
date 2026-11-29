@@ -2776,7 +2776,7 @@ if ($page === 'rozwiazania' && count($seg) === 1 && tryby_on()) {
       <?php endforeach; ?>
     </nav>
     <nav class="tryby rozw-widok" aria-label="<?= e(troop_t($S, 'rozw.widok', 'Widok')) ?>">
-      <?php foreach (['avatar' => troop_t($S, 'rozw.widok_avatar', 'Avatar'), 'zestaw' => troop_t($S, 'rozw.widok_zestaw', 'Zestaw')] as $wk => $wl): ?>
+      <?php foreach (['avatar' => troop_t($S, 'rozw.widok_avatar', 'Stanowisko'), 'zestaw' => troop_t($S, 'rozw.widok_zestaw', 'Zestaw')] as $wk => $wl): ?>
       <a href="<?= e(u('rozwiazania', ($br !== '' ? ['branza' => $br] : []) + ($wk === 'zestaw' ? ['widok' => 'zestaw'] : []))) ?>#asystenci"<?= $widok === $wk ? ' aria-current="page"' : '' ?>><?= e($wl) ?></a>
       <?php endforeach; ?>
     </nav>
