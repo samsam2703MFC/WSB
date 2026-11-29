@@ -260,6 +260,8 @@ function wsm_shop_row_to_product(array $r, array $S): array {
         'image'     => (string) ($r['image_url'] ?? ''),
         // Les photos en plus de la principale (fiche produit) : voir wsm_galeria_clean().
         'galeria'   => wsm_galeria_decode((string) ($r['galeria'] ?? '')),
+        // Les vidéos de la fiche, après les photos du carrousel : voir wsm_wideo_clean().
+        'wideo'     => wsm_wideo_decode((string) ($r['wideo'] ?? '')),
         'from'      => (string) ($r['swatch_from'] ?? '--brand-500'),
         'to'        => (string) ($r['swatch_to'] ?? '--brand-800'),
         'price'     => $gross,
@@ -374,6 +376,61 @@ function wsm_galeria_decode(string $json): array {
 function wsm_galeria_encode(array $urls): string {
     $urls = wsm_galeria_clean($urls);
     return $urls ? (string) json_encode($urls) : '';
+}
+
+// ─── LES VIDÉOS ─────────────────────────────────────────────────────────────
+//
+// PDG, 29/11/2026 : « rajouter dans la fiche produit des vidéos (carrousel) ».
+// Un cobot se comprend en le voyant bouger. Les vidéos vivent chez YouTube ou
+// Vimeo (pas sur notre disque : des centaines de Mo par film) ; on garde une
+// forme NORMALISÉE — « yt:<id> » ou « vimeo:<id> » — tirée du lien collé, et
+// rien d'autre : jamais une adresse arbitraire qu'on mettrait dans un iframe.
+
+/** Le nombre de vidéos d'une fiche. */
+const WSM_WIDEO_MAX = 4;
+
+/** « https://youtu.be/abc… », « …watch?v=… », « …/shorts/… », « vimeo.com/123 » → « yt:… » / « vimeo:… », sinon ''. */
+function wsm_wideo_norm(string $u): string {
+    $u = trim($u);
+    if (preg_match('/^(yt|vimeo):([A-Za-z0-9_-]{6,20})$/', $u, $m)) return $m[1] === 'yt' && preg_match('/^[A-Za-z0-9_-]{11}$/', $m[2]) ? $u : ($m[1] === 'vimeo' && ctype_digit($m[2]) ? $u : '');
+    if (preg_match('~^https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/)|youtube-nocookie\.com/embed/|youtu\.be/)([A-Za-z0-9_-]{11})(?:[?&#/].*)?$~', $u, $m)) return 'yt:' . $m[1];
+    if (preg_match('~^https?://(?:www\.|player\.)?vimeo\.com/(?:video/)?(\d{6,12})(?:[?#/].*)?$~', $u, $m)) return 'vimeo:' . $m[1];
+    return '';
+}
+
+/** Une liste propre : normalisée, sans doublon, WSM_WIDEO_MAX au plus. */
+function wsm_wideo_clean(array $urls): array {
+    $out = [];
+    foreach ($urls as $u) {
+        $n = wsm_wideo_norm((string) $u);
+        if ($n === '' || in_array($n, $out, true)) continue;
+        $out[] = $n;
+        if (count($out) >= WSM_WIDEO_MAX) break;
+    }
+    return $out;
+}
+
+function wsm_wideo_decode(string $json): array {
+    $j = $json !== '' ? json_decode($json, true) : null;
+    return is_array($j) ? wsm_wideo_clean($j) : [];
+}
+
+function wsm_wideo_encode(array $urls): string {
+    $urls = wsm_wideo_clean($urls);
+    return $urls ? (string) json_encode($urls) : '';
+}
+
+/** Le lien public d'une vidéo normalisée (pour la console et le repli sans JavaScript). */
+function wsm_wideo_url(string $n): string {
+    [$k, $id] = array_pad(explode(':', $n, 2), 2, '');
+    return $k === 'yt' ? 'https://www.youtube.com/watch?v=' . $id : ($k === 'vimeo' ? 'https://vimeo.com/' . $id : '');
+}
+
+/** L'adresse à mettre dans l'iframe, au clic seulement : YouTube sans cookie, Vimeo sans suivi. */
+function wsm_wideo_embed(string $n): string {
+    [$k, $id] = array_pad(explode(':', $n, 2), 2, '');
+    return $k === 'yt' ? 'https://www.youtube-nocookie.com/embed/' . $id . '?autoplay=1&rel=0&modestbranding=1'
+         : ($k === 'vimeo' ? 'https://player.vimeo.com/video/' . $id . '?autoplay=1&dnt=1' : '');
 }
 
 /**

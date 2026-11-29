@@ -718,7 +718,9 @@
       "rozmowa.err_retry": "Coś poszło nie tak. Spróbuj jeszcze raz.",
       "rozw.widok": "Widok",
       "rozw.widok_avatar": "Stanowisko",
-      "rozw.widok_zestaw": "Zestaw"
+      "rozw.widok_zestaw": "Zestaw",
+      "product.video": "Wideo",
+      "product.video_play": "Odtwórz wideo"
     },
     "uk": {
       "meta.title": "Szoko Shop, крамниця шоколаду",
@@ -1190,7 +1192,9 @@
       "rozmowa.err_retry": "Щось пішло не так. Спробуйте ще раз.",
       "rozw.widok": "Вигляд",
       "rozw.widok_avatar": "Робоче місце",
-      "rozw.widok_zestaw": "Набір"
+      "rozw.widok_zestaw": "Набір",
+      "product.video": "Відео",
+      "product.video_play": "Відтворити відео"
     },
     "en": {
       "meta.title": "Szoko Shop, chocolate shop",
@@ -1662,7 +1666,9 @@
       "rozmowa.err_retry": "Something went wrong. Please try again.",
       "rozw.widok": "View",
       "rozw.widok_avatar": "Workstation",
-      "rozw.widok_zestaw": "Kit"
+      "rozw.widok_zestaw": "Kit",
+      "product.video": "Video",
+      "product.video_play": "Play video"
     },
     "de": {
       "meta.title": "Szoko Shop, der Schokoladenshop",
@@ -2180,7 +2186,9 @@
       "rozmowa.err_retry": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
       "rozw.widok": "Ansicht",
       "rozw.widok_avatar": "Arbeitsplatz",
-      "rozw.widok_zestaw": "Set"
+      "rozw.widok_zestaw": "Set",
+      "product.video": "Video",
+      "product.video_play": "Video abspielen"
     },
     "fr": {
       "meta.title": "Szoko Shop, boutique de chocolat",
@@ -2698,7 +2706,9 @@
       "rozmowa.err_retry": "Un problème est survenu. Réessayez.",
       "rozw.widok": "Affichage",
       "rozw.widok_avatar": "Poste",
-      "rozw.widok_zestaw": "Kit"
+      "rozw.widok_zestaw": "Kit",
+      "product.video": "Vidéo",
+      "product.video_play": "Lire la vidéo"
     },
     "nl": {
       "meta.title": "Szoko Shop, de chocoladeshop",
@@ -3216,7 +3226,9 @@
       "rozmowa.err_retry": "Er ging iets mis. Probeer het opnieuw.",
       "rozw.widok": "Weergave",
       "rozw.widok_avatar": "Werkplek",
-      "rozw.widok_zestaw": "Set"
+      "rozw.widok_zestaw": "Set",
+      "product.video": "Video",
+      "product.video_play": "Video afspelen"
     }
   }
 }

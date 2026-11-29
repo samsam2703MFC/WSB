@@ -759,6 +759,8 @@ function wsm_ensure_shop(PDO $pdo): void {
         'nutrition'    => ['TEXT', 'TEXT'],
         // Les photos en plus de la principale, en JSON (shop.php : wsm_galeria_clean).
         'galeria'      => ['TEXT', 'TEXT'],
+        // Les vidéos de la fiche (YouTube, Vimeo), en JSON (shop.php : wsm_wideo_clean).
+        'wideo'        => ['TEXT', 'TEXT'],
         // La « zdjecia_wersja » du catalogue déjà appliquée (katalog.php) : plus haute
         // dans le fichier = remplacer les photos du produit par celles du fichier.
         'zdjecia_wersja' => ['INT NOT NULL DEFAULT 1', 'INTEGER NOT NULL DEFAULT 1'],

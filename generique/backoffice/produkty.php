@@ -507,6 +507,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 }
             }
 
+            // ── LES VIDÉOS (YouTube, Vimeo) : un lien par ligne, normalisé
+            // (wsm_wideo_norm) ; une ligne qu'on ne reconnaît pas est refusée
+            // en le disant, plutôt qu'oubliée sans un mot.
+            $wideoNew = null;
+            if (!empty($_POST['wideo__on'])) {
+                $lignes = array_values(array_filter(array_map('trim', preg_split('/\R/', (string) ($_POST['wideo'] ?? '')) ?: []), fn($l) => $l !== ''));
+                $zle = array_values(array_filter($lignes, fn($l) => wsm_wideo_norm($l) === ''));
+                if ($zle) $fieldErrors['wideo'] = 'nie rozpoznano: ' . mb_substr(implode(', ', $zle), 0, 120) . ' — wklej link z YouTube albo Vimeo';
+                elseif (count(wsm_wideo_clean($lignes)) < count(array_unique(array_map('wsm_wideo_norm', $lignes)))) $fieldErrors['wideo'] = 'maks. ' . WSM_WIDEO_MAX . ' filmy';
+                else $wideoNew = wsm_wideo_clean($lignes);
+            }
+
             if (!$fieldErrors) {
                 [$cols, $errs] = wsm_validate_product_shop($pdo, $body, $id);
                 if ($errs) {
@@ -557,6 +569,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     if ($swNew !== false) { if ($swNew === null) $set[] = 'stock_widoczny = NULL'; else { $set[] = 'stock_widoczny = ?'; $vals[] = $swNew; } }
                     if ($nutri !== null) { $set[] = 'nutrition = ?'; $vals[] = wsm_nutrition_encode($nutri); }
                     if ($galNew !== null) { $set[] = 'galeria = ?'; $vals[] = wsm_galeria_encode($galNew); }
+                    if ($wideoNew !== null) { $set[] = 'wideo = ?'; $vals[] = wsm_wideo_encode($wideoNew); }
                     // Le gabarit se DÉDUIT des dimensions : le laisser en
                     // arrière ferait payer un tarif qui ne correspond plus au
                     // colis. Même règle que le semis (wsm_seed_shop).
@@ -1242,6 +1255,18 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
               <?php if (isset($fieldErrors['galeria']) && $open): ?>
                 <small class="err"><?= h($fieldErrors['galeria']) ?></small>
               <?php else: ?><small>Można kilka naraz (razem do <?= h((string) ini_get('post_max_size')) ?>). Zdjęcie główne zostaje na kartach i w koszyku; galeria pokazuje się przy nim na stronie produktu.</small><?php endif; ?>
+            </label>
+          </fieldset>
+          <?php // LES VIDÉOS de la fiche, après les photos du carrousel (shop.php : wsm_wideo_norm). ?>
+          <fieldset class="fs">
+            <legend>Wideo <small>— filmy w galerii na stronie produktu, maks. <?= WSM_WIDEO_MAX ?></small></legend>
+            <?php if ($isAdmin): ?><input type="hidden" name="wideo__on" value="1"><?php endif; ?>
+            <label class="f">Linki do filmów (YouTube lub Vimeo), jeden w wierszu
+              <textarea name="wideo" rows="3" placeholder="https://www.youtube.com/watch?v=…&#10;https://vimeo.com/…"<?= $isAdmin ? '' : ' disabled' ?>><?=
+                h(isset($_POST['wideo']) && $open ? (string) $_POST['wideo'] : implode("\n", array_map('wsm_wideo_url', wsm_wideo_decode((string) ($p['wideo'] ?? ''))))) ?></textarea>
+              <?php if (isset($fieldErrors['wideo']) && $open): ?>
+                <small class="err"><?= h($fieldErrors['wideo']) ?></small>
+              <?php else: ?><small>Film pokazuje się po zdjęciach, z przyciskiem ▶. YouTube ładuje się dopiero po kliknięciu, bez plików cookie.</small><?php endif; ?>
             </label>
           </fieldset>
           </div>

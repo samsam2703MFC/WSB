@@ -413,6 +413,19 @@
         allume(i);
       });
     });
+    // Une vidéo : la façade cède la place au lecteur, au clic seulement.
+    g.querySelectorAll('[data-wideo]').forEach(function (a) {
+      a.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        var f = document.createElement('iframe');
+        f.src = a.getAttribute('data-wideo');
+        f.title = a.getAttribute('aria-label') || 'Video';
+        f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+        f.allowFullscreen = true;
+        f.className = 'wideo-ramka';
+        a.replaceWith(f);
+      });
+    });
     var t = null;
     tor.addEventListener('scroll', function () {
       window.clearTimeout(t);
