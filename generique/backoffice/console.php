@@ -387,6 +387,8 @@ function console_sections(?array $me = null): array {
             'klienci.php'     => 'Klienci',
             'kontrahenci.php' => 'Kontrahenci',
             'poczta.php'      => 'Poczta',
+            // « Umów rozmowę » : les clients qui demandent qu'on les rappelle.
+            'rozmowy.php'     => 'Rozmowy',
             'przypomnienia.php' => 'Przypomnienia',
         ],
 

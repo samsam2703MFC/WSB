@@ -240,6 +240,7 @@ function layout_footer(array $S, string $lang = ''): void {
   </div>
 </footer>
 <?= ads_banner($S) ?>
+<?= rozmowa_okno_html($S) ?>
 <script src="<?= e(asset('shop.js')) ?>" defer></script>
 </body>
 </html>
