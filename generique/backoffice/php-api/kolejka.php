@@ -53,4 +53,14 @@ try {
 } catch (Throwable $e) {
     echo 'kolejka: posty/meta — ' . $e->getMessage() . "\n";
 }
+// LE COURS NBP DE L'EURO (kurs.php) : redemandé toutes les six heures, pour
+// les boutiques qui affichent leurs prix en euros dans certaines langues. Une
+// panne du NBP garde le dernier cours connu ; la boutique n'attend jamais.
+try {
+    require_once __DIR__ . '/kurs.php';
+    [$okK, $msgK] = wsm_kurs_odswiez($pdo);
+    if (!$okK || $msgK !== 'kurs aktualny') echo 'kolejka: kurs EUR — ' . $msgK . "\n";
+} catch (Throwable $e) {
+    echo 'kolejka: kurs EUR — ' . $e->getMessage() . "\n";
+}
 flock($verrou, LOCK_UN);

@@ -230,12 +230,12 @@ function upsell_block(PDO $pdo, array $ids, string $lang, array $S): void {
           <p class="card-meta mono"><?= e($S[wsm_upsell_cle($x['source'])] ?? '') ?></p>
           <h3><a href="<?= e(u('p/' . $p['slug'])) ?>"><?= e($p['name']) ?></a></h3>
           <div class="card-buy">
-            <span class="price"><?= e(zl($p['price'])) ?><?= cena_jednostka($p) ?><small><?= e($S['price.vat_incl'] ?? '') ?></small></span><?php
+            <span class="price"><?= e(cena($p['price'])) ?><?= cena_jednostka($p) ?><small><?= e($S['price.vat_incl'] ?? '') ?></small></span><?php
               // LE PRIX AU KILO, EN PETIT. La même chocolat existe en 1 kg et
               // en 3 kg : 64,90 et 169,90 ne se comparent pas de tête, et c'est
               // le moment où le client décide. Rien ne s'affiche quand le poids
               // manque — « 0,00 zł/kg » se lirait comme une gratuité.
-              if (!empty($p['price_per_kg'])): ?><span class="za-kg mono"><?= e(zl($p['price_per_kg'])) ?><?= e($S['price.per_kg'] ?? '') ?></span><?php endif; ?>
+              if (!empty($p['price_per_kg'])): ?><span class="za-kg mono"><?= e(cena($p['price_per_kg'])) ?><?= e($S['price.per_kg'] ?? '') ?></span><?php endif; ?>
             <form method="post" action="<?= e(u('koszyk')) ?>" data-add data-cena="<?= (int) $p['price'] ?>">
               <?= csrf_field() ?>
               <input type="hidden" name="add" value="<?= e($p['id']) ?>">
@@ -618,12 +618,12 @@ if ($page === '') {
           <p class="card-meta mono"><?= e($p['subtitle']) ?></p>
           <h3><a href="<?= e(u('p/' . $p['slug'])) ?>"><?= e($p['name']) ?></a></h3>
           <div class="card-buy">
-            <span class="price"><?= e(zl($p['price'])) ?><?= cena_jednostka($p) ?><small><?= e($S['price.vat_incl'] ?? '') ?></small></span><?php
+            <span class="price"><?= e(cena($p['price'])) ?><?= cena_jednostka($p) ?><small><?= e($S['price.vat_incl'] ?? '') ?></small></span><?php
               // LE PRIX AU KILO, EN PETIT. La même chocolat existe en 1 kg et
               // en 3 kg : 64,90 et 169,90 ne se comparent pas de tête, et c'est
               // le moment où le client décide. Rien ne s'affiche quand le poids
               // manque — « 0,00 zł/kg » se lirait comme une gratuité.
-              if (!empty($p['price_per_kg'])): ?><span class="za-kg mono"><?= e(zl($p['price_per_kg'])) ?><?= e($S['price.per_kg'] ?? '') ?></span><?php endif; ?>
+              if (!empty($p['price_per_kg'])): ?><span class="za-kg mono"><?= e(cena($p['price_per_kg'])) ?><?= e($S['price.per_kg'] ?? '') ?></span><?php endif; ?>
             <?php // Rupture : on prend la commande quand même et on prévient.
                   // Refuser faute de stock, c'est perdre le client. ?>
             <?php if ($p['stock'] <= 0): ?><span class="mono ondemand"><?= e($S['product.on_demand'] ?? '') ?></span><?php endif; ?>
@@ -1050,8 +1050,11 @@ layout_head($S, $lang, $langs, $p['name'], $p['desc'] !== '' ? $p['desc'] : trim
       <?php endif; ?>
       <?php if ($p['subtitle'] !== ''): ?><p class="mono eyebrow"><?= e($p['subtitle']) ?></p><?php endif; ?>
       <h1><?= e($p['name']) ?></h1>
-      <p class="price price--lg"><?= e(zl($p['price'])) ?><?= cena_jednostka($p) ?><small><?= e($S['price.vat_incl'] ?? '') ?></small><?php
-        if (!empty($p['price_per_kg'])): ?><span class="za-kg mono"><?= e(zl($p['price_per_kg'])) ?><?= e($S['price.per_kg'] ?? '') ?></span><?php endif; ?></p>
+      <p class="price price--lg"><?= e(cena($p['price'])) ?><?= cena_jednostka($p) ?><small><?= e($S['price.vat_incl'] ?? '') ?></small><?php
+        if (!empty($p['price_per_kg'])): ?><span class="za-kg mono"><?= e(cena($p['price_per_kg'])) ?><?= e($S['price.per_kg'] ?? '') ?></span><?php endif; ?></p>
+      <?php if ($kurs = cena_kurs()): ?><p class="muted cena-pln"><?= e(str_replace(['{x}', '{kurs}', '{data}'],
+              [zl($p['price']), number_format($kurs['mid'], 4, ',', ''), date('d.m.Y', strtotime($kurs['data']))],
+              $S['price.pay_pln'] ?? 'Płatność w złotych: {x} (kurs NBP z {data}: 1 € = {kurs} zł).')) ?></p><?php endif; ?>
       <p class="mono muted"><?= e(zl($p['price_net'])) ?> <?= e($S['price.net'] ?? '') ?>
         · <?= e($S['price.vat_short'] ?? 'VAT') ?> <?= e(wsm_vat_percent((float) $p['vat_rate'])) ?> %
         · <?= e($S['product.' . ($p['stock'] <= 0 ? 'stock_out' : 'stock_in')] ?? '') ?></p>
@@ -1239,7 +1242,7 @@ layout_head($S, $lang, $langs, $p['name'], $p['desc'] !== '' ? $p['desc'] : trim
         <div class="card-body">
           <p class="card-meta mono"><?= e($r['subtitle']) ?></p>
           <h3><a href="<?= e(u('p/' . $r['slug'])) ?>"><?= e($r['name']) ?></a></h3>
-          <div class="card-buy"><span class="price"><?= e(zl($r['price'])) ?></span></div>
+          <div class="card-buy"><span class="price"><?= e(cena($r['price'])) ?></span></div>
         </div>
       </article>
       <?php endforeach; ?>
@@ -1849,6 +1852,7 @@ if ($page === 'koszyk') {
           <dt><?= e($S['cart.shipping'] ?? '') ?></dt>
           <dd<?= $q['shipping_gross'] === 0 ? ' class="disc"' : '' ?>><?= $q['shipping_gross'] === 0 ? e($S['cart.free'] ?? '') : e(zl($q['shipping_gross'])) ?></dd>
           <dt class="grand"><?= e($S['cart.total'] ?? '') ?></dt><dd class="grand"><?= e(zl($q['total_gross'])) ?></dd>
+          <?php if (cena_kurs()): ?><dt class="small"><?= e($S['price.eur_equiv'] ?? 'W euro') ?></dt><dd class="small"><?= e(cena_rownowartosc((int) $q['total_gross'])) ?></dd><?php endif; ?>
           <dt class="small"><?= e($S['cart.vat_of'] ?? '') ?></dt><dd class="small"><?= e(zl($q['total_vat'])) ?></dd>
           <dt class="small"><?= e($S['cart.weight'] ?? '') ?></dt><dd class="small"><?= e(kg_txt((int) $q['weight_g'])) ?></dd>
         </dl>
@@ -2205,7 +2209,10 @@ if ($page === 'kasa') {
         <dt class="small"><?= e($S['price.vat_short'] ?? 'VAT') ?> <?= (int) round($vb['rate'] * 100) ?> %</dt><dd class="small"><?= e(zl($vb['vat'])) ?></dd>
         <?php endforeach; endif; ?>
         <dt class="grand"><?= e($S['cart.total'] ?? '') ?></dt><dd class="grand"><?= e(zl($q['total_gross'])) ?></dd>
+        <?php if ($kurs = cena_kurs()): ?><dt class="small"><?= e($S['price.eur_equiv'] ?? 'W euro') ?></dt><dd class="small"><?= e(cena_rownowartosc((int) $q['total_gross'])) ?></dd><?php endif; ?>
       </dl>
+      <?php if ($kurs): ?><p class="muted cena-pln"><?= e(str_replace(['{kurs}', '{data}'], [number_format($kurs['mid'], 4, ',', ''), date('d.m.Y', strtotime($kurs['data']))],
+            $S['price.pay_note'] ?? 'Płacisz w złotych. Kwota w euro jest orientacyjna (kurs NBP z {data}: 1 € = {kurs} zł).')) ?></p><?php endif; ?>
     </aside>
   </div>
   <?php endif; ?>
@@ -2672,11 +2679,11 @@ if ($page === 'rozwiazania' && count($seg) === 1 && tryby_on()) {
           <summary><?= e(str_replace('{n}', (string) count($z['produkty']), troop_t($S, 'rozw.contents', 'Skład zestawu ({n})'))) ?></summary>
         <ul class="rozw-lista">
           <?php foreach ($z['produkty'] as $p): $ai = in_array((string) $p['id'], $z['ai'], true); ?>
-          <li<?= $ai ? ' class="rozw-ai"' : '' ?>><a href="<?= e(u('p/' . $p['slug'])) ?>"><?php if ($ai): ?><b class="rozw-ai-znak"><?= e(troop_t($S, 'rozw.ai', 'AI')) ?></b> <?php endif; ?><?= e((string) $p['name']) ?></a><span><?= e(zl((int) $p['price'])) ?><?= cena_jednostka($p) ?></span></li>
+          <li<?= $ai ? ' class="rozw-ai"' : '' ?>><a href="<?= e(u('p/' . $p['slug'])) ?>"><?php if ($ai): ?><b class="rozw-ai-znak"><?= e(troop_t($S, 'rozw.ai', 'AI')) ?></b> <?php endif; ?><?= e((string) $p['name']) ?></a><span><?= e(cena((int) $p['price'])) ?><?= cena_jednostka($p) ?></span></li>
           <?php endforeach; ?>
         </ul>
         </details>
-        <p class="rozw-suma"><span><?= e(troop_t($S, 'rozw.total', 'Razem')) ?></span><b><?= e(zl($z['suma'])) ?></b></p>
+        <p class="rozw-suma"><span><?= e(troop_t($S, 'rozw.total', 'Razem')) ?></span><b><?= e(cena_suma(array_map(fn($p) => (int) $p['price'], $z['produkty']))) ?></b></p>
         <div class="rozw-akcje">
           <?= troop_zestaw_form($z, $rola ? troop_t($S, 'rozw.hire', 'Zatrudnij asystenta') : troop_t($S, 'rozw.kit_buy', 'Kup zestaw')) ?>
           <a class="btn btn--ghost btn--sm" href="<?= e(u('kontakt', ['temat' => 'wspolpraca'])) ?>"><?= e(troop_t($S, 'rozw.kit_ask', 'Zapytaj o wdrożenie')) ?></a>
@@ -2737,7 +2744,7 @@ if ($page === 'rozwiazania' && count($seg) === 1 && tryby_on()) {
         <a class="rozw-oferta-link" href="<?= e(u('p/' . $p['slug'])) ?>"><?= product_visual($p, 'rozw-foto') ?>
           <span><b><?= e((string) $p['name']) ?></b><small><?= e((string) ($p['subtitle'] ?: $p['category'])) ?></small></span></a>
         <div class="rozw-oferta-dol">
-          <span class="price"><?= e(zl((int) $p['price'])) ?><?= cena_jednostka($p) ?></span>
+          <span class="price"><?= e(cena((int) $p['price'])) ?><?= cena_jednostka($p) ?></span>
           <form method="post" action="<?= e(u('koszyk')) ?>" data-add data-cena="<?= (int) $p['price'] ?>">
             <?= csrf_field() ?>
             <input type="hidden" name="add" value="<?= e((string) $p['id']) ?>"><input type="hidden" name="qty" value="1">

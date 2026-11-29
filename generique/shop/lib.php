@@ -20,6 +20,7 @@ $WSM_API_DIR = is_dir(__DIR__ . '/../backoffice/api')
 require_once $WSM_API_DIR . '/db.php';
 require_once $WSM_API_DIR . '/auth.php';    // wsm_is_https() et la session partagée
 require_once $WSM_API_DIR . '/shop.php';
+if (is_file($WSM_API_DIR . '/kurs.php')) require_once $WSM_API_DIR . '/kurs.php';   // le cours NBP de l'euro
 if (is_file($WSM_API_DIR . '/instagram.php')) require_once $WSM_API_DIR . '/instagram.php';   // Instagram et Facebook côté visiteur
 // Les pages et blocs écrits dans la console (Strony). Fail-soft : si le
 // fichier manque à l'assemblage, la boutique vit sans pages — et le contrôle
@@ -84,6 +85,61 @@ function e(?string $s): string {
 /** Montant en grosze → « 64,90 zł ». */
 function zl(int $grosze): string {
     return number_format($grosze / 100, 2, ',', "\u{202F}") . "\u{202F}zł";
+}
+
+// ---------------------------------------------------------------------------
+//  LES PRIX EN EUROS (php-api/kurs.php). Dans les langues que le design system
+//  désigne (ds.json → « ceny_eur »), les prix à REGARDER — catalogue, fiche,
+//  kits, Troop, assistant — s'affichent en euros : cours NBP, arrondis vers le
+//  bas à la dizaine. Là où l'on PAIE (panier, caisse, commande, e-mails), on
+//  garde le złoty réellement prélevé : zl(). Pas de cours connu : złotys.
+// ---------------------------------------------------------------------------
+
+/** Le cours NBP si la langue de la page s'affiche en euros, sinon null. */
+function cena_kurs(): ?array {
+    static $k = false;
+    if ($k !== false) return $k;
+    $k = null;
+    $lang = (string) ($GLOBALS['lang'] ?? '');
+    $langs = function_exists('wsm_ds') ? array_map('strval', (array) (wsm_ds()['ceny_eur'] ?? [])) : [];
+    if ($lang === '' || !in_array($lang, $langs, true) || !function_exists('wsm_kurs_get')) return $k;
+    try { $k = wsm_kurs_get(wsm_pdo()); } catch (Throwable $e) { $k = null; }
+    return $k;
+}
+
+/** Des euros entiers, à la manière de la langue : €21,400 · 21.400 € · 21 400 € · € 21.400. */
+function eur_fmt(int $eur, string $lang = ''): string {
+    $lang = $lang !== '' ? $lang : (string) ($GLOBALS['lang'] ?? 'en');
+    $nb = "\u{202F}";
+    switch ($lang) {
+        case 'en': return '€' . number_format($eur, 0, '.', ',');
+        case 'nl': return "€\u{00A0}" . number_format($eur, 0, ',', '.');
+        case 'de': return number_format($eur, 0, ',', '.') . "\u{00A0}€";
+        default:   return number_format($eur, 0, ',', $nb) . $nb . '€';
+    }
+}
+
+/** Un prix à REGARDER : en euros si la langue le veut et qu'on a un cours, sinon en złotys. */
+function cena(int $grosze): string {
+    $k = cena_kurs();
+    return $k ? eur_fmt(wsm_kurs_eur($grosze, $k['mid'])) : zl($grosze);
+}
+
+/**
+ * La somme de plusieurs prix à regarder (un kit) : en euros, c'est la somme des
+ * prix AFFICHÉS, pour que l'addition tombe juste sous les yeux du client.
+ * @param array<int,int> $grosze
+ */
+function cena_suma(array $grosze): string {
+    $k = cena_kurs();
+    if (!$k) return zl(array_sum($grosze));
+    return eur_fmt(array_sum(array_map(fn($g) => wsm_kurs_eur((int) $g, $k['mid']), $grosze)));
+}
+
+/** Là où l'on paie, en langue « euro » : l'équivalent en euros du montant en złotys (« ≈ 21 400 € »). */
+function cena_rownowartosc(int $grosze): string {
+    $k = cena_kurs();
+    return $k ? '≈' . "\u{00A0}" . eur_fmt(wsm_kurs_eur($grosze, $k['mid'])) : '';
 }
 
 /** Racine URL de la boutique, déduite du script — aucun chemin en dur. */
@@ -1211,7 +1267,7 @@ function troop_zestaw_form(array $z, string $label, string $class = 'btn btn--br
 function troop_wiersz(array $p, array $S): string {
     return '<div class="troop-wiersz"><a class="troop-wiersz-link" href="' . e(u('p/' . $p['slug'])) . '">'
          . product_visual($p, 'troop-foto') . '<span><b>' . e((string) $p['name']) . '</b><small>' . e((string) ($p['subtitle'] ?: $p['category'])) . '</small></span></a>'
-         . '<span class="troop-cena">' . e(zl((int) $p['price'])) . cena_jednostka($p) . '</span>'
+         . '<span class="troop-cena">' . e(cena((int) $p['price'])) . cena_jednostka($p) . '</span>'
          . '<form method="post" action="' . e(u('koszyk')) . '" data-add data-cena="' . (int) $p['price'] . '">' . csrf_field()
          . '<input type="hidden" name="add" value="' . e((string) $p['id']) . '"><input type="hidden" name="qty" value="1">'
          . '<button class="btn btn--brand btn--sm" type="submit" aria-label="' . e(($S['product.add'] ?? '') . ': ' . $p['name']) . '">+</button></form></div>';
@@ -1262,7 +1318,7 @@ function troop_wyniki_html(array $products, string $q, array $S, string $lang): 
     }
     $h .= '<div class="troop-dymek"><b>' . e(troop_nazwa($S)) . ':</b> ';
     if ($kit) {
-        $h .= e(str_replace(['{zestaw}', '{suma}'], [$kit['nazwa'], zl($kit['suma'])], troop_t($S, 'troop.kit', 'Do tego polecam zestaw „{zestaw}”: {suma}.')))
+        $h .= e(str_replace(['{zestaw}', '{suma}'], [$kit['nazwa'], cena_suma(array_map(fn($p) => (int) $p['price'], $kit['produkty']))], troop_t($S, 'troop.kit', 'Do tego polecam zestaw „{zestaw}”: {suma}.')))
             . '<span class="troop-kit-lista">' . e(implode(' + ', array_map(fn($p) => (string) $p['name'], $kit['produkty']))) . '</span>'
             . '<span class="troop-kit-akcje">' . troop_zestaw_form($kit, str_replace('{n}', (string) count($kit['produkty']), troop_t($S, 'troop.kit_add', 'Dodaj zestaw ({n}) do koszyka')))
             . '<a href="' . e(u('rozwiazania')) . '#' . e($kit['id']) . '">' . e(troop_t($S, 'troop.kit_more', 'Szczegóły rozwiązania')) . ' ›</a></span>';
@@ -1391,7 +1447,7 @@ function asystent_html(array $o, array $S): string {
           <a class="asystent-model" href="<?= e($asQ(['as' => $asK, 'ar' => $asR, 'ap' => (string) $m['id']])) ?>">
             <?= product_visual($m, 'asystent-foto') ?>
             <b><?= e((string) $m['name']) ?></b>
-            <span><?= e(zl((int) $m['price'])) ?><?= cena_jednostka($m) ?></span>
+            <span><?= e(cena((int) $m['price'])) ?><?= cena_jednostka($m) ?></span>
           </a>
           <?php endforeach; ?>
         </div>
@@ -1400,7 +1456,7 @@ function asystent_html(array $o, array $S): string {
           <a class="asystent-model on" href="<?= e(u('p/' . $asP['slug'])) ?>">
             <?= product_visual($asP, 'asystent-foto') ?>
             <b><?= e((string) $asP['name']) ?></b>
-            <span><?= e(zl((int) $asP['price'])) ?><?= cena_jednostka($asP) ?></span>
+            <span><?= e(cena((int) $asP['price'])) ?><?= cena_jednostka($asP) ?></span>
           </a>
           <form method="post" action="<?= e(u('koszyk')) ?>" data-add data-cena="<?= (int) $asP['price'] ?>">
             <?= csrf_field() ?>
