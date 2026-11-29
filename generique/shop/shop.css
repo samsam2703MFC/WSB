@@ -1676,3 +1676,39 @@ main > .obietnice-pas:first-child { margin-top: 0; }
 .rozw-lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
 .rozw-lista li > span { text-align: right; }
 .rozw-lista li > span .cena-jedn { display: block; font-size: 11px; }
+
+/* ---- « Umów rozmowę » : le bouton de Troop dans l'en-tête, et sa fenêtre ----
+   Tout à droite de l'en-tête (collé en haut) : visible partout, tout le temps.
+   Le personnage vient du design system (.troop-postac) ; sans lui, le texte. */
+.troop-rdv { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 6px; border-radius: var(--radius-md);
+             background: var(--action, var(--brand)); color: var(--on-action, #fff); font-size: var(--text-sm);
+             font-weight: var(--weight-medium); text-decoration: none; white-space: nowrap; line-height: 1.2; }
+.troop-rdv:hover { background: var(--action-hover, var(--brand-hover)); color: var(--on-action, #fff); }
+.troop-rdv .troop-postac { width: 22px; height: 28px; animation: none; }
+@media (max-width: 1100px) { .troop-rdv { padding: 4px; } .troop-rdv-txt { display: none; } }
+
+.rozmowa-okno { width: min(460px, 94vw); max-height: 92vh; padding: 0; border: 0; border-radius: var(--radius-xl);
+                background: var(--paper, #fff); color: var(--text-body); box-shadow: 0 24px 60px rgba(var(--shadow-tint, 0, 0, 0), .22); }
+.rozmowa-okno::backdrop { background: rgba(var(--scrim-tint, 0, 0, 0), .35); backdrop-filter: blur(4px); }
+.rozmowa-in { position: relative; padding: 22px 22px 20px; }
+.rozmowa-zamknij { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border: 0; border-radius: var(--radius-sm);
+                   background: var(--chip, #eee); color: var(--text-strong); font-size: 20px; line-height: 1; cursor: pointer; }
+.rozmowa-glowa { display: flex; gap: 12px; align-items: center; margin: 0 36px 14px 0; }
+.rozmowa-glowa .troop-postac { width: 40px; height: 52px; flex: none; }
+.rozmowa-glowa h2, .rozmowa-glowa h1 { margin: 0 0 2px; font-size: var(--text-xl); }
+.rozmowa-glowa p { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
+.rozmowa-form .field { margin: 0 0 10px; }
+.rozmowa-form textarea { min-height: 0; }
+.rozmowa-form .rozmowa-kanaly { border: 0; padding: 0; margin: 0 0 12px; background: none; box-shadow: none; }
+.rozmowa-kanaly legend { font-size: var(--text-sm); color: var(--text-strong); margin-bottom: 6px; padding: 0; }
+.rozmowa-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; border-radius: var(--radius-md); background: var(--chip, #eee); }
+.rozmowa-seg label { position: relative; margin: 0; }
+.rozmowa-seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.rozmowa-seg span { display: block; text-align: center; padding: 7px 6px; border-radius: var(--radius-sm); font-size: var(--text-sm); color: var(--text-muted); }
+.rozmowa-seg input:checked + span { background: var(--paper, #fff); color: var(--text-strong); font-weight: var(--weight-medium); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.rozmowa-seg input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 1px; }
+.rozmowa-ogolny { margin: 0 0 10px; }
+.rozmowa-ok { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 8px 0 4px; }
+.rozmowa-ok[hidden], .rozmowa-form[hidden] { display: none; }
+.rozmowa-ok .troop-postac { width: 64px; height: 82px; }
+.rozmowa-strona { max-width: 560px; }

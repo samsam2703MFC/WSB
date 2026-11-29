@@ -740,3 +740,69 @@ document.addEventListener('wsm:dodano', function () {
     .then(function (html) { if (html.indexOf('data-mini-koszyk') > -1) mini.outerHTML = html; })
     .catch(function () {});
 });
+
+// ---- « UMÓW ROZMOWĘ » : la fenêtre de Troop -----------------------------------
+// Le bouton de l'en-tête est un lien vers /rozmowa : sans JavaScript ou sans
+// <dialog>, il y mène. Ici, il ouvre la fenêtre ; la demande part en fetch
+// (réponse JSON) et la fenêtre dit merci sans quitter la page. Le canal choisi
+// (téléphone, SMS, e-mail) dit quel champ est obligatoire.
+(function () {
+  'use strict';
+  function zaklad(form) {
+    var tel = form.querySelector('input[name="phone"]'), mail = form.querySelector('input[name="email"]');
+    function kanal() {
+      var k = (form.querySelector('input[name="kanal"]:checked') || {}).value || 'tel';
+      [[tel, k !== 'mail'], [mail, k === 'mail']].forEach(function (p) {
+        if (!p[0]) return;
+        p[0].required = p[1];
+        var gw = p[0].closest('.field') && p[0].closest('.field').querySelector('.rozmowa-req');
+        if (gw) gw.hidden = !p[1];
+      });
+    }
+    form.addEventListener('change', function (ev) { if (ev.target.name === 'kanal') kanal(); });
+    kanal();
+  }
+  document.querySelectorAll('[data-rozmowa-form]').forEach(zaklad);
+
+  var okno = document.getElementById('rozmowa-okno');
+  if (!okno || typeof okno.showModal !== 'function' || !window.fetch) return;
+  var form = okno.querySelector('[data-rozmowa-form]'), ok = okno.querySelector('[data-rozmowa-ok]');
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('[data-rozmowa]');
+    if (!a) return;
+    ev.preventDefault();
+    okno.showModal();
+    var f = form.querySelector('input[name="name"]'); if (f && ok.hidden) f.focus();
+  });
+  okno.addEventListener('click', function (ev) {
+    if (ev.target === okno || (ev.target.closest && ev.target.closest('[data-rozmowa-zamknij]'))) okno.close();
+  });
+  okno.addEventListener('close', function () {
+    if (!ok.hidden) { ok.hidden = true; form.hidden = false; form.reset(); form.dispatchEvent(new Event('change')); }
+  });
+  function bledy(lista) {
+    form.querySelectorAll('[data-pole]').forEach(function (p) {
+      var b = p.querySelector('[data-blad]'), m = lista[p.getAttribute('data-pole')] || '';
+      p.classList.toggle('has-error', !!m);
+      if (b) { b.textContent = m; b.hidden = !m; }
+      var i = p.querySelector('input'); if (i) { if (m) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid'); }
+    });
+    var g = form.querySelector('[data-blad-ogolny]');
+    if (g) { g.textContent = lista._ogolny || g.textContent; g.hidden = !lista._ogolny; }
+    var pierwszy = form.querySelector('.has-error input'); if (pierwszy) pierwszy.focus();
+  }
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var btn = form.querySelector('button[type="submit"]'); btn.disabled = true;
+    fetch(form.getAttribute('action'), { method: 'POST', body: new FormData(form), credentials: 'same-origin',
+                                         headers: { 'X-Requested-With': 'fetch' } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        btn.disabled = false;
+        if (j.ts) { var ts = form.querySelector('input[name="_ts"]'); if (ts) ts.value = j.ts; }
+        if (j.ok) { bledy({}); form.hidden = true; ok.hidden = false; return; }
+        bledy(j.bledy || {});
+      })
+      .catch(function () { btn.disabled = false; form.submit(); });
+  });
+})();

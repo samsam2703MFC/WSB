@@ -1501,6 +1501,52 @@ if ($page === 'f' && is_file($WSM_API_DIR . '/formularze.php')) {
     exit;
 }
 
+// ------------------------------------------------------- UMÓW ROZMOWĘ -
+// Le bouton de Troop (en-tête) ouvre une fenêtre ; sans JavaScript, ou sans
+// <dialog>, il mène ici : la même demande, en page. POST : avec shop.js
+// (X-Requested-With: fetch), une réponse JSON — la fenêtre reste ouverte et
+// dit merci ; sans, Post/Redirect/Get vers ?ok=1. Le texte de l'accord gardé
+// en base est celui de la page, recomposé ici — jamais celui du navigateur.
+if ($page === 'rozmowa' && count($seg) === 1 && rozmowa_on()) {
+    require_once $WSM_API_DIR . '/rozmowy.php';
+    $rzErr = []; $rzV = [];
+    if ($method === 'POST') {
+        $rzV = $_POST;
+        $zgoda = troop_t($S, 'rozmowa.zgoda', 'Zgadzam się na kontakt w sprawie mojej prośby — telefonicznie, SMS-em lub e-mailem.');
+        [$rid, $rzErr] = csrf_ok() ? wsm_rozmowa_submit($pdo, array_merge($_POST, ['_zgoda' => $zgoda]), $lang) : [0, ['csrf' => 'token']];
+        if (strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'fetch') {
+            require_once $WSM_API_DIR . '/contact.php';
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store');
+            $bledy = [];
+            foreach ($rzErr as $k => $_) $bledy[str_starts_with((string) $k, '_') || $k === 'csrf' ? '_ogolny' : $k] = rozmowa_blad($S, (string) $k);
+            // Le nouveau jeton est antidaté du délai minimum : le client qui corrige un
+            // champ et renvoie aussitôt n'est pas un robot « trop rapide ».
+            echo json_encode(['ok' => $rid > 0, 'bledy' => (object) $bledy, 'ts' => wsm_contact_stamp(time() - WSM_CONTACT_DELAI_MIN)], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ($rid > 0) { header('Location: ' . u('rozmowa', ['ok' => 1]), true, 303); exit; }
+    }
+    layout_head($S, $lang, $langs, troop_t($S, 'rozmowa.tytul', 'Umów rozmowę z nami'), troop_t($S, 'rozmowa.lead', 'Oddzwonimy najszybciej, jak to możliwe. 5 minut przed rozmową dostaniesz SMS.'), 'rozmowa');
+    layout_header($S, $lang, $langs, $cartCount);
+    ?>
+<main class="wrap block rozmowa-strona">
+  <div class="rozmowa-glowa"><span class="troop-postac" data-humor="<?= isset($_GET['ok']) ? 'ravi' : 'salut' ?>" aria-hidden="true"></span><div>
+    <h1><?= e(troop_t($S, 'rozmowa.tytul', 'Umów rozmowę z nami')) ?></h1>
+    <p class="lead"><?= e(troop_t($S, 'rozmowa.lead', 'Oddzwonimy najszybciej, jak to możliwe. 5 minut przed rozmową dostaniesz SMS.')) ?></p>
+  </div></div>
+  <?php if (isset($_GET['ok'])): ?>
+    <?php notice('ok', troop_t($S, 'rozmowa.ok_tytul', 'Dziękujemy!') . ' ' . troop_t($S, 'rozmowa.ok', 'Oddzwonimy najszybciej, jak to możliwe. 5 minut wcześniej dostaniesz SMS.')); ?>
+    <p><a class="btn btn--brand" href="<?= e(u()) ?>"><?= e($S['cart.empty_cta'] ?? '') ?></a></p>
+  <?php else: ?>
+    <?= rozmowa_form_html($S, $rzV, $rzErr, 'rzs') ?>
+  <?php endif; ?>
+</main>
+<?php
+    layout_footer($S, $lang);
+    exit;
+}
+
 if ($page === 'kontakt') {
     // $WSM_API_DIR, PAS un chemin en dur : le déploiement renomme php-api en
     // api. Écrit en dur, ce require passait en local et TUAIT la page sur le

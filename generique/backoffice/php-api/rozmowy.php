@@ -60,6 +60,24 @@ function wsm_rozmowy_ensure(PDO $pdo): void {
     if (!wsm_table_exists($pdo, 'wsm_rozmowy')) wsm_apply_schema($pdo);
 }
 
+/**
+ * L'HEURE DE VARSOVIE pour tout ce qu'on lit ou écrit : le SMS (« vers
+ * 14:30 »), la console, l'heure saisie par l'équipe. Le PHP du serveur peut
+ * être à l'heure UTC : sans cela, le client lirait une heure de moins.
+ */
+function wsm_rozmowa_fmt(int $ts, string $format): string {
+    $d = new DateTime('@' . $ts);
+    $d->setTimezone(new DateTimeZone('Europe/Warsaw'));
+    return $d->format($format);
+}
+
+/** L'heure saisie dans la console (« 2026-11-30T14:30 », heure de Varsovie). */
+function wsm_rozmowa_parse(string $local): ?int {
+    $d = DateTime::createFromFormat('Y-m-d\TH:i', trim($local), new DateTimeZone('Europe/Warsaw'))
+      ?: DateTime::createFromFormat('Y-m-d H:i', trim($local), new DateTimeZone('Europe/Warsaw'));
+    return $d ? $d->getTimestamp() : null;
+}
+
 /** L'heure « maintenant », remplaçable dans les tests (la même horloge que les SMS). */
 function wsm_rozmowa_teraz(): int {
     return function_exists('wsm_sms_teraz') ? wsm_sms_teraz() : time();
@@ -157,7 +175,7 @@ function wsm_rozmowa_powiadom(PDO $pdo, int $id, string $rodzaj): string {
     if (!$r) return '';
     $lang = (string) $r['lang'];
     $marka = function_exists('wsm_brand_name') ? wsm_brand_name() : '';
-    $godzina = $r['termin'] ? date('H:i', (int) strtotime((string) $r['termin'])) : '';
+    $godzina = $r['termin'] ? wsm_rozmowa_fmt((int) strtotime((string) $r['termin']), 'H:i') : '';
     try {
         require_once __DIR__ . '/smsapi.php';
         if ((string) $r['telefon'] !== '' && wsm_sms_enabled() && wsm_sms_godziny_ok(wsm_rozmowa_teraz())) {
@@ -215,7 +233,7 @@ function wsm_rozmowa_zaplanuj(PDO $pdo, int $id, int $ts, string $actor): array 
     $pdo->prepare("UPDATE wsm_rozmowy SET status = 'zaplanowana', termin = ?, przypomnienie = '', przypomnienie_at = NULL,
                    updated_at = ?, updated_by = ? WHERE id = ?")
         ->execute([date('Y-m-d H:i:s', $ts), date('Y-m-d H:i:s', wsm_rozmowa_teraz()), mb_substr($actor, 0, 120), $id]);
-    return [true, 'Rozmowa z ' . $r['imie'] . ' o ' . date('H:i', $ts) . (date('Y-m-d', $ts) !== date('Y-m-d', wsm_rozmowa_teraz()) ? ' (' . date('d.m', $ts) . ')' : '')
+    return [true, 'Rozmowa z ' . $r['imie'] . ' o ' . wsm_rozmowa_fmt($ts, 'H:i') . (wsm_rozmowa_fmt($ts, 'Y-m-d') !== wsm_rozmowa_fmt(wsm_rozmowa_teraz(), 'Y-m-d') ? ' (' . wsm_rozmowa_fmt($ts, 'd.m') . ')' : '')
                   . ' — przypomnienie pójdzie ' . WSM_ROZMOWA_PRZED_MIN . ' min wcześniej.'];
 }
 
