@@ -97,8 +97,9 @@
         "crème",
         "creme",
         "taart",
-        "vull",
-        "room"
+        "room",
+        "vulle",
+        "vult"
       ]
     },
     {
@@ -138,7 +139,6 @@
         "mcb-saas-monitoring-r"
       ],
       "slowa": [
-        "kroj",
         "rogal",
         "wypiek",
         "pieczyw",
@@ -150,8 +150,11 @@
         "découp",
         "decoup",
         "portion",
-        "snij",
-        "banket"
+        "banket",
+        "kroje",
+        "kroją",
+        "kroić",
+        "snijd"
       ]
     },
     {
@@ -195,7 +198,6 @@
         "pakowacz",
         "pakow",
         "karton",
-        "pack",
         "verpack",
         "пакув",
         "emball",
@@ -203,7 +205,10 @@
         "inpak",
         "verpak",
         "doos",
-        "dozen"
+        "dozen",
+        "packi",
+        "packa",
+        "packe"
       ]
     },
     {
@@ -243,7 +248,6 @@
         "mcb-saas-monitoring-r"
       ],
       "slowa": [
-        "tack",
         "tray",
         "uklad",
         "delikat",
@@ -251,7 +255,10 @@
         "лоток",
         "barquette",
         "plateau",
-        "schaal"
+        "schaal",
+        "tacka",
+        "tacki",
+        "tacek"
       ]
     },
     {
@@ -292,17 +299,20 @@
       ],
       "slowa": [
         "piekar",
-        "piec",
         "blach",
         "oven",
         "backofen",
-        "bäck",
         "пекар",
         "boulang",
         "four",
         "plaque",
         "bakker",
-        "bakplat"
+        "bakplat",
+        "pieca",
+        "piecu",
+        "piecz",
+        "bäcke",
+        "bäcker"
       ]
     },
     {
@@ -387,15 +397,21 @@
         "mcb-saas-offline"
       ],
       "slowa": [
-        "spaw",
         "spoin",
         "weld",
         "schweiß",
         "schweiss",
-        "soud",
         "звар",
         "las",
-        "lass"
+        "spawa",
+        "spawo",
+        "spawu",
+        "souda",
+        "soude",
+        "soudu",
+        "welde",
+        "weldi",
+        "lasse"
       ]
     },
     {
@@ -443,9 +459,10 @@
         "machine tending",
         "maschin",
         "верстат",
-        "usin",
         "draaibank",
-        "frees"
+        "frees",
+        "usina",
+        "usine"
       ]
     },
     {
@@ -485,11 +502,13 @@
         "mcb-saas-predykcja"
       ],
       "slowa": [
-        "pras",
         "press",
         "прес",
         "presse",
-        "pers"
+        "pers",
+        "prasa",
+        "prasy",
+        "prasi"
       ]
     },
     {
@@ -583,9 +602,9 @@
         "assembl",
         "montage",
         "склад",
-        "mont",
-        "monte",
-        "assemblage"
+        "assemblage",
+        "monteu",
+        "montag"
       ]
     },
     {
@@ -631,9 +650,9 @@
         "screw",
         "schraub",
         "гвинт",
-        "viss",
-        "vis ",
-        "schroef"
+        "schroef",
+        "visse",
+        "vissa"
       ]
     },
     {
@@ -679,12 +698,12 @@
         "polish",
         "schleif",
         "шліф",
-        "ponç",
-        "ponc",
-        "poli",
         "slijp",
         "polijst",
-        "schuur"
+        "schuur",
+        "polis",
+        "ponça",
+        "ponce"
       ]
     },
     {
@@ -723,18 +742,22 @@
         "mcb-saas-offline"
       ],
       "slowa": [
-        "klej",
         "uszczel",
         "glue",
         "seal",
-        "kleb",
         "dicht",
         "клей",
-        "coll",
         "encoll",
         "mastic",
         "lijm",
-        "kit"
+        "kleje",
+        "kleju",
+        "klejo",
+        "klebe",
+        "klebs",
+        "colle",
+        "colla",
+        "lijme"
       ]
     },
     {
@@ -964,7 +987,6 @@
         "mcb-saas-monitoring-r"
       ],
       "slowa": [
-        "sort",
         "paczk",
         "parcel",
         "paket",
@@ -972,7 +994,12 @@
         "tri",
         "colis",
         "sorteer",
-        "pakket"
+        "pakket",
+        "sorto",
+        "sortu",
+        "sorti",
+        "trier",
+        "triag"
       ]
     },
     {
@@ -1012,8 +1039,6 @@
         "mcb-saas-monitoring-r"
       ],
       "slowa": [
-        "taśm",
-        "tasm",
         "przenośnik",
         "przenosnik",
         "conveyor",
@@ -1023,7 +1048,12 @@
         "chargement",
         "transportband",
         "band",
-        "lader"
+        "lader",
+        "tasma",
+        "tasmy",
+        "tasmo",
+        "taśma",
+        "taśmy"
       ]
     },
     {
@@ -1061,7 +1091,10 @@
         "debut",
         "eerste",
         "starter",
-        "beginnen"
+        "beginnen",
+        "démarr",
+        "demarr",
+        "starte"
       ]
     },
     {
