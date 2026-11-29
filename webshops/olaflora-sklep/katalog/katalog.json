@@ -560,6 +560,40 @@
     }
    },
    "waga_g": 1000
+  },
+  {
+   "id": "of-wi-07",
+   "kategoria": "Wianki",
+   "rodzaj": "towar",
+   "cena": 299,
+   "vat": 0.23,
+   "stan": 7,
+   "jednostka": "szt.",
+   "sku": "OF-WI-07",
+   "badge": "handmade",
+   "zdjecie": "zdjecia/wianek-lagurus.webp",
+   "galeria": [
+    "zdjecia/wianek-lagurus-2.webp",
+    "zdjecia/wianek-lagurus-3.webp"
+   ],
+   "teksty": {
+    "pl": {
+     "name": "Wianek z czerwonym lagurusem i aksamitną kokardą",
+     "subtitle": "jodła · sosna · lagurus",
+     "desc": "Wianek z jodły, sosny i tui z czerwonymi kłoskami lagurusa i dużą kokardą z czerwonego aksamitu. Zawieszony na aksamitnej wstążce — gotowy do powieszenia na drzwiach. Klasyczna czerwień w lekkim, naturalnym wydaniu. Rozmiar, kolor wstążki i termin odbioru wpiszcie w uwagach do zamówienia."
+    },
+    "en": {
+     "name": "Wreath with red lagurus and velvet bow",
+     "subtitle": "fir · pine · lagurus",
+     "desc": "A wreath of fir, pine and thuja with red lagurus tails and a large red velvet bow. It hangs on a velvet ribbon — ready for the door. Classic red, light and natural. Write the size, ribbon colour and pickup date in the order notes."
+    },
+    "de": {
+     "name": "Kranz mit rotem Hasenschwanzgras und Samtschleife",
+     "subtitle": "Tanne · Kiefer · Hasenschwanzgras",
+     "desc": "Ein Kranz aus Tanne, Kiefer und Thuja mit rotem Hasenschwanzgras und einer großen Schleife aus rotem Samt. An einem Samtband aufgehängt — fertig für die Tür. Klassisches Rot, leicht und natürlich. Größe, Bandfarbe und Abholtermin schreibst du in die Bestellnotiz."
+    }
+   },
+   "waga_g": 1000
   }
  ],
  "uklad_ukryj": [
