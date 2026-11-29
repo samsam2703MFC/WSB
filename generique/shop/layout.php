@@ -124,6 +124,15 @@ function layout_header(array $S, string $lang, array $langs, int $cartCount): vo
       <?php if (logo_nazwa_on()): ?><span class="head-nazwa"><?= e($S['brand'] ?? 'Szoko Shop') ?></span><?php endif; ?>
       <?php if ($site): ?><span class="head-wroc-tip" aria-hidden="true"><?= e($wroc) ?></span><?php endif; ?>
     </a>
+    <?php // LES DEUX MODES (design system → « tryby ») : acheter, ou découvrir
+          // les solutions et le SaaS. Deux liens, pas un état caché : chacun a
+          // son adresse, se partage et revient avec « précédent ». ?>
+    <?php if (tryby_on()): $tPage = (string) ($GLOBALS['page'] ?? ''); ?>
+    <nav class="tryby" aria-label="<?= e(troop_t($S, 'tryby.label', 'Tryb sklepu')) ?>">
+      <a href="<?= e(u()) ?>"<?= $tPage === '' ? ' aria-current="page"' : '' ?>><?= e(troop_t($S, 'tryby.kupuj', 'Kupuj')) ?></a>
+      <a href="<?= e(u('rozwiazania')) ?>"<?= $tPage === 'rozwiazania' ? ' aria-current="page"' : '' ?>><?= e(troop_t($S, 'tryby.rozwiazania', 'Rozwiązania i SaaS')) ?></a>
+    </nav>
+    <?php endif; ?>
     <nav class="head-nav" id="head-nav" aria-label="<?= e($S['a11y.nav'] ?? '') ?>">
       <?php // L'ORDRE ET LA PRÉSENCE DES LIENS VIENNENT D'UKŁAD STRONY : Sklep,
             // B2B, Moje zamówienie, Kontakt et les pages cochées « w menu ».

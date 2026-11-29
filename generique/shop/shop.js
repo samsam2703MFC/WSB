@@ -695,3 +695,48 @@
 
   paintCount();
 })();
+
+// ---- LA BARRE DE TROOP (mode « Kupuj ») -------------------------------------
+// La réponse arrive pendant la frappe : le serveur cherche (?troop=…) et
+// renvoie le même fragment que la page sans JavaScript. Le personnage change
+// d'humeur avec la réponse. Une frappe chasse la précédente (AbortController).
+(function () {
+  'use strict';
+  var champ = document.querySelector('[data-troop]');
+  var boite = document.querySelector('[data-troop-wyniki]');
+  if (!champ || !boite || !window.fetch) return;
+  var postac = document.querySelector('.troop .troop-postac');
+  var minuteur = 0, derniere = champ.value.trim(), ctl = null;
+  champ.addEventListener('input', function () {
+    clearTimeout(minuteur);
+    minuteur = setTimeout(function () {
+      var q = champ.value.trim();
+      if (q === derniere) return;
+      derniere = q;
+      if (q.length < 2) { boite.innerHTML = ''; if (postac) postac.setAttribute('data-humor', 'salut'); return; }
+      if (ctl) ctl.abort();
+      ctl = window.AbortController ? new AbortController() : null;
+      var url = (champ.form.getAttribute('action') || '').split('#')[0] || location.pathname;
+      url += (url.indexOf('?') < 0 ? '?' : '&') + 'troop=' + encodeURIComponent(q);
+      fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' }, signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { return r.ok ? r.text() : ''; })
+        .then(function (html) {
+          if (q !== derniere) return;
+          boite.innerHTML = html;
+          var odp = boite.querySelector('[data-humor]');
+          if (postac) postac.setAttribute('data-humor', odp ? odp.getAttribute('data-humor') : 'salut');
+        })
+        .catch(function () { /* frappe suivante, ou réseau : la page reste utilisable */ });
+    }, 160);
+  });
+})();
+
+// ---- LE PANIER TOUJOURS VISIBLE (mode « Kupuj ») : redemandé après chaque ajout.
+document.addEventListener('wsm:dodano', function () {
+  var mini = document.querySelector('[data-mini-koszyk]');
+  if (!mini || !window.fetch) return;
+  fetch(location.pathname + '?koszyk_mini=1', { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } })
+    .then(function (r) { return r.ok ? r.text() : ''; })
+    .then(function (html) { if (html.indexOf('data-mini-koszyk') > -1) mini.outerHTML = html; })
+    .catch(function () {});
+});

@@ -35,5 +35,156 @@
     "cichy": "#5C5F7E",
     "akcent": "#1B1F4B",
     "linia": "#E8E8EE"
-  }
+  },
+  "tryby": true,
+  "rozwiazania": [
+    {
+      "id": "paletyzacja",
+      "nazwa": {
+        "pl": "Paletyzacja",
+        "en": "Palletising",
+        "uk": "Палетизація",
+        "de": "Palettieren"
+      },
+      "opis": {
+        "pl": "Cobot 20 kg, chwytak do paletyzacji i kolumna podnosząca.",
+        "en": "20 kg cobot, palletising gripper and lifting column.",
+        "uk": "Кобот 20 кг, захоплення для палетизації та підйомна колона.",
+        "de": "20-kg-Cobot, Palettiergreifer und Hubsäule."
+      },
+      "produkty": [
+        "mcb-rob-20",
+        "cob-p15",
+        "cob-p31"
+      ],
+      "slowa": [
+        "paletyz",
+        "palet",
+        "pallet",
+        "karton",
+        "палет"
+      ]
+    },
+    {
+      "id": "pick-place",
+      "nazwa": {
+        "pl": "Pick & place i pakowanie",
+        "en": "Pick & place and packing",
+        "uk": "Pick & place і пакування",
+        "de": "Pick & Place und Verpacken"
+      },
+      "opis": {
+        "pl": "Cobot 10 kg, elektryczny chwytak podciśnieniowy i przyssawki spożywcze.",
+        "en": "10 kg cobot, electric vacuum gripper and food-grade suction cups.",
+        "uk": "Кобот 10 кг, електричне вакуумне захоплення та харчові присоски.",
+        "de": "10-kg-Cobot, elektrischer Vakuumgreifer und lebensmitteltaugliche Sauger."
+      },
+      "produkty": [
+        "mcb-rob-10",
+        "cob-p13",
+        "cob-p01"
+      ],
+      "slowa": [
+        "pick",
+        "pakow",
+        "przyssaw",
+        "podcisn",
+        "pack",
+        "vacuum",
+        "verpack",
+        "пакув"
+      ]
+    },
+    {
+      "id": "cnc",
+      "nazwa": {
+        "pl": "Obsługa maszyn CNC",
+        "en": "CNC machine tending",
+        "uk": "Обслуговування верстатів ЧПК",
+        "de": "CNC-Maschinenbeschickung"
+      },
+      "opis": {
+        "pl": "Cobot 10 kg na wózku mobilnym, chwytak dwupalcowy i szybki zmieniacz narzędzi.",
+        "en": "10 kg cobot on a mobile cart, two-finger gripper and quick tool changer.",
+        "uk": "Кобот 10 кг на мобільному візку, двопальцеве захоплення та швидкозмінник.",
+        "de": "10-kg-Cobot auf mobilem Wagen, Zweifingergreifer und Schnellwechsler."
+      },
+      "produkty": [
+        "mcb-rob-10",
+        "cob-p30",
+        "cob-p12",
+        "cob-p16"
+      ],
+      "slowa": [
+        "cnc",
+        "maszyn",
+        "tokar",
+        "frez",
+        "machine",
+        "maschin",
+        "верстат"
+      ]
+    },
+    {
+      "id": "start",
+      "nazwa": {
+        "pl": "Pierwszy cobot",
+        "en": "Your first cobot",
+        "uk": "Перший кобот",
+        "de": "Ihr erster Cobot"
+      },
+      "opis": {
+        "pl": "Zestaw startowy z chwytakiem, szkolenie z bezpieczeństwa i kurs online.",
+        "en": "Starter kit with gripper, safety training and online course.",
+        "uk": "Стартовий комплект із захопленням, навчання з безпеки та онлайн-курс.",
+        "de": "Starterset mit Greifer, Sicherheitsschulung und Online-Kurs."
+      },
+      "produkty": [
+        "mcb-rob-zestaw",
+        "mcb-szk-bhp",
+        "mcb-szk-online"
+      ],
+      "slowa": [
+        "pierwsz",
+        "start",
+        "poczat",
+        "first",
+        "erste",
+        "перш"
+      ]
+    },
+    {
+      "id": "przeglad",
+      "nazwa": {
+        "pl": "Przegląd roczny",
+        "en": "Annual service",
+        "uk": "Річне обслуговування",
+        "de": "Jahreswartung"
+      },
+      "opis": {
+        "pl": "Zestaw do przeglądu według modelu, filtry szafy sterowniczej i czyszczenie optyki.",
+        "en": "Service kit for your model, control cabinet filters and optics cleaning.",
+        "uk": "Комплект для огляду за моделлю, фільтри шафи керування та очищення оптики.",
+        "de": "Wartungsset für Ihr Modell, Schaltschrankfilter und Optikreinigung."
+      },
+      "produkty": [
+        "cob-p39",
+        "cob-p40",
+        "cob-p41"
+      ],
+      "slowa": [
+        "przeglad",
+        "serwis",
+        "konserw",
+        "service",
+        "wartung",
+        "обслуг"
+      ]
+    }
+  ],
+  "rozwiazania_kategorie": [
+    "SaaS dla cobotów",
+    "Integracja na zamówienie",
+    "Akcesoria na zamówienie"
+  ]
 }
