@@ -819,3 +819,20 @@ document.addEventListener('wsm:dodano', function () {
       .catch(function () { btn.disabled = false; form.submit(); });
   });
 })();
+
+// ---- TRYB CIEMNY / JASNY : la page bascule sur place, le cookie retient le choix.
+(function () {
+  'use strict';
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-motyw-toggle]');
+    if (!b) return;
+    ev.preventDefault();
+    var html = document.documentElement, ciemny = html.getAttribute('data-motyw') !== 'ciemny';
+    if (ciemny) html.setAttribute('data-motyw', 'ciemny'); else html.removeAttribute('data-motyw');
+    document.cookie = 'motyw=' + (ciemny ? 'ciemny' : 'jasny') + ';path=/;max-age=31536000;samesite=lax' + (location.protocol === 'https:' ? ';secure' : '');
+    document.querySelectorAll('[data-motyw-toggle]').forEach(function (x) {
+      x.setAttribute('aria-pressed', ciemny ? 'true' : 'false');
+      x.setAttribute('title', x.getAttribute(ciemny ? 'data-l-jasny' : 'data-l-ciemny') || '');
+    });
+  });
+})();

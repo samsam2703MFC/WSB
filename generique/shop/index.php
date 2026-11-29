@@ -90,6 +90,14 @@ function csrf_ok(): bool {
 // Appelé ici, il vaut pour tous les formulaires rendus plus bas.
 csrf_token();
 
+// LE MODE CLAIR / SOMBRE choisi sans JavaScript (?motyw=ciemny|jasny) : gardé
+// un an, et lu par layout_head avant le premier octet. Avec JavaScript, le
+// bouton pose le même cookie et bascule la page sur place.
+if (motyw_on() && in_array($_GET['motyw'] ?? '', ['ciemny', 'jasny'], true)) {
+    setcookie('motyw', (string) $_GET['motyw'], ['expires' => time() + 31536000, 'path' => '/', 'samesite' => 'Lax', 'secure' => wsm_is_https()]);
+    $_COOKIE['motyw'] = (string) $_GET['motyw'];
+}
+
 $seg    = route_segments();
 $page   = $seg[0] ?? '';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
