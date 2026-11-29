@@ -9,17 +9,18 @@
   --font-sans:    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --font-mono:    'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
-  /* Une échelle COMPACTE (29/11/2026 : « les textes sont trop grands ») :
-     corps à 15 px, titres de section à 28 px, haut de page à 44 px au plus. */
-  --text-2xs: 0.75rem;    /* 12 px — plancher */
+  /* Une échelle DENSE (29/11/2026 : « tout est trop grand, on dirait un shop
+     pour un enfant de 5 ans ») : corps à 14 px, comme une boutique Apple vue
+     de près ; titres de section à 24 px, haut de page à 36 px au plus. */
+  --text-2xs: 0.6875rem;  /* 11 px — plancher */
   --text-xs:  0.75rem;    /* 12 px */
   --text-sm:  0.8125rem;  /* 13 px */
-  --text-md:  0.9375rem;  /* 15 px — corps de texte */
-  --text-lg:  1.0625rem;  /* 17 px */
-  --text-xl:  1.25rem;    /* h3 */
-  --text-2xl: 1.75rem;    /* h2 (max) */
-  --text-3xl: 2.25rem;    /* h1 (max) */
-  --text-4xl: 2.75rem;    /* titre du haut de page (max) */
+  --text-md:  0.875rem;   /* 14 px — corps de texte */
+  --text-lg:  1rem;       /* 16 px */
+  --text-xl:  1.125rem;   /* h3 */
+  --text-2xl: 1.5rem;     /* h2 (max) */
+  --text-3xl: 1.875rem;   /* h1 (max) */
+  --text-4xl: 2.25rem;    /* titre du haut de page (max) */
 
   --weight-regular:  400;
   --weight-medium:   500;
