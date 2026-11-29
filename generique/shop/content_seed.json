@@ -636,7 +636,18 @@
       "price.vat_short": "VAT",
       "social.follow": "Obserwuj nas",
       "insta.title": "Na Instagramie",
-      "insta.follow": "Obserwuj"
+      "insta.follow": "Obserwuj",
+      "asystent.title": "Asystent {nazwa}",
+      "asystent.sub": "Wybierz kategorię, rodzaj i model — {nazwa} doda je do koszyka.",
+      "asystent.step_category": "Czego potrzebujesz?",
+      "asystent.step_type": "Jaki rodzaj?",
+      "asystent.step_model": "Który model?",
+      "asystent.step_qty": "Ile sztuk?",
+      "asystent.cart": "Zobacz koszyk",
+      "asystent.more": "Dodaj kolejny produkt",
+      "asystent.details": "Szczegóły produktu",
+      "asystent.reset": "Zacznij od nowa",
+      "asystent.other": "Inne"
     },
     "uk": {
       "meta.title": "Szoko Shop, крамниця шоколаду",
@@ -1026,7 +1037,18 @@
       "price.vat_short": "ПДВ",
       "social.follow": "Стежте за нами",
       "insta.title": "В Instagram",
-      "insta.follow": "Стежити"
+      "insta.follow": "Стежити",
+      "asystent.title": "Асистент {nazwa}",
+      "asystent.sub": "Оберіть категорію, тип і модель — {nazwa} додасть їх до кошика.",
+      "asystent.step_category": "Що вам потрібно?",
+      "asystent.step_type": "Який тип?",
+      "asystent.step_model": "Яка модель?",
+      "asystent.step_qty": "Скільки штук?",
+      "asystent.cart": "Переглянути кошик",
+      "asystent.more": "Додати ще товар",
+      "asystent.details": "Деталі товару",
+      "asystent.reset": "Почати знову",
+      "asystent.other": "Інше"
     },
     "en": {
       "meta.title": "Szoko Shop, chocolate shop",
@@ -1416,7 +1438,18 @@
       "price.vat_short": "VAT",
       "social.follow": "Follow us",
       "insta.title": "On Instagram",
-      "insta.follow": "Follow"
+      "insta.follow": "Follow",
+      "asystent.title": "{nazwa} assistant",
+      "asystent.sub": "Pick a category, a type and a model — {nazwa} adds it to your cart.",
+      "asystent.step_category": "What do you need?",
+      "asystent.step_type": "Which type?",
+      "asystent.step_model": "Which model?",
+      "asystent.step_qty": "How many?",
+      "asystent.cart": "View cart",
+      "asystent.more": "Add another product",
+      "asystent.details": "Product details",
+      "asystent.reset": "Start over",
+      "asystent.other": "Other"
     },
     "de": {
       "meta.title": "Szoko Shop, der Schokoladenshop",
@@ -1852,7 +1885,18 @@
       "price.vat_short": "MwSt.",
       "social.follow": "Folgen Sie uns",
       "insta.title": "Auf Instagram",
-      "insta.follow": "Folgen"
+      "insta.follow": "Folgen",
+      "asystent.title": "Assistent {nazwa}",
+      "asystent.sub": "Wählen Sie Kategorie, Art und Modell — {nazwa} legt es in den Warenkorb.",
+      "asystent.step_category": "Was brauchen Sie?",
+      "asystent.step_type": "Welche Art?",
+      "asystent.step_model": "Welches Modell?",
+      "asystent.step_qty": "Wie viele?",
+      "asystent.cart": "Warenkorb ansehen",
+      "asystent.more": "Weiteres Produkt hinzufügen",
+      "asystent.details": "Produktdetails",
+      "asystent.reset": "Neu beginnen",
+      "asystent.other": "Sonstiges"
     }
   }
 }

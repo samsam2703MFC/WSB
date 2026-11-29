@@ -2,9 +2,22 @@
   "nom": "MyCobotBuddy",
   "logo": "assets/logo.svg",
   "theme_color": "#FFFFFF",
-  "fichiers": ["tokens/colors.css", "tokens/typography.css", "tokens/spacing.css", "tokens/radius.css", "tokens/shadow.css", "tokens/motion.css", "tokens/fonts.css"],
+  "asystent": "Troop",
+  "fichiers": [
+    "tokens/colors.css",
+    "tokens/typography.css",
+    "tokens/spacing.css",
+    "tokens/radius.css",
+    "tokens/shadow.css",
+    "tokens/motion.css",
+    "tokens/fonts.css"
+  ],
   "polices": {
-    "inter": ["Inter", "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif", "Inter — jedna rodzina dla całego sklepu, w duchu Apple"]
+    "inter": [
+      "Inter",
+      "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif",
+      "Inter — jedna rodzina dla całego sklepu, w duchu Apple"
+    ]
   },
   "wyglad": {
     "font_body": "inter",
