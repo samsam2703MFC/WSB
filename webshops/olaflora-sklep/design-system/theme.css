@@ -119,4 +119,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   pointer-events: none;
 }
 .product-media .badge--foto { display: inline-block; position: absolute; top: 14px; left: 14px; z-index: 2; }
-@media (max-width: 900px) { .product-media { position: relative; } }
+/* Au téléphone, le badge a besoin d'un repère (relative) — SANS le « top: 76px » que la
+   photo garde pour le sticky du bureau : en relative il décalait toute la photo de 76 px
+   et les miniatures passaient sur le titre (iPhone, 29/11/2026). */
+@media (max-width: 900px) { .product-media { position: relative; top: auto; } }
