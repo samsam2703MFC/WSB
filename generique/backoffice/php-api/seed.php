@@ -2076,6 +2076,92 @@ Wil je de bestelling niet meer? Negeer deze e-mail dan gewoon.
 Szoko Shop
 {{sklep}}", 'niedokonczone2'];
 
+    // ---- « Umów rozmowę » (rozmowy.php) : l'accusé et le rappel 5 min avant ----
+    $t[] = ['rozmowa', 'pl', 'Umów rozmowę — potwierdzenie', 'Oddzwonimy do Ciebie',
+"Dzień dobry {{imie}},
+
+dziękujemy za prośbę o rozmowę. Oddzwonimy najszybciej, jak to możliwe — 5 minut wcześniej wyślemy przypomnienie.
+
+Szoko Shop
+{{sklep}}", 'rozmowa'];
+    $t[] = ['rozmowa_przypomnienie', 'pl', 'Umów rozmowę — przypomnienie', 'Za 5 minut rozmowa',
+"Dzień dobry {{imie}},
+
+za 5 minut (ok. {{godzina}}) zadzwonimy do Ciebie. Do usłyszenia!
+
+Szoko Shop
+{{sklep}}", 'rozmowa_przypomnienie'];
+    $t[] = ['rozmowa', 'en', 'Book a call — confirmation', 'We will call you back',
+"Hello {{imie}},
+
+thank you for asking us to call. We will call you back as soon as possible and remind you 5 minutes before.
+
+Szoko Shop
+{{sklep}}", 'rozmowa'];
+    $t[] = ['rozmowa_przypomnienie', 'en', 'Book a call — reminder', 'Your call in 5 minutes',
+"Hello {{imie}},
+
+we will call you in 5 minutes (around {{godzina}}). Talk soon!
+
+Szoko Shop
+{{sklep}}", 'rozmowa_przypomnienie'];
+    $t[] = ['rozmowa', 'uk', 'Замовити дзвінок — підтвердження', 'Ми вам передзвонимо',
+"Добрий день, {{imie}}!
+
+Дякуємо за запит. Ми передзвонимо якнайшвидше, а за 5 хвилин до розмови надішлемо нагадування.
+
+Szoko Shop
+{{sklep}}", 'rozmowa'];
+    $t[] = ['rozmowa_przypomnienie', 'uk', 'Замовити дзвінок — нагадування', 'Розмова за 5 хвилин',
+"Добрий день, {{imie}}!
+
+За 5 хвилин (близько {{godzina}}) ми вам зателефонуємо. До зв’язку!
+
+Szoko Shop
+{{sklep}}", 'rozmowa_przypomnienie'];
+    $t[] = ['rozmowa', 'de', 'Rückruf — Bestätigung', 'Wir rufen Sie zurück',
+"Hallo {{imie}},
+
+danke für Ihre Rückrufbitte. Wir rufen Sie so schnell wie möglich zurück und erinnern Sie 5 Minuten vorher.
+
+Szoko Shop
+{{sklep}}", 'rozmowa'];
+    $t[] = ['rozmowa_przypomnienie', 'de', 'Rückruf — Erinnerung', 'Ihr Gespräch in 5 Minuten',
+"Hallo {{imie}},
+
+wir rufen Sie in 5 Minuten an (gegen {{godzina}}). Bis gleich!
+
+Szoko Shop
+{{sklep}}", 'rozmowa_przypomnienie'];
+    $t[] = ['rozmowa', 'fr', 'Rendez-vous — confirmation', 'Nous vous rappelons',
+"Bonjour {{imie}},
+
+Merci pour votre demande. Nous vous rappelons au plus vite et vous prévenons 5 minutes avant.
+
+Szoko Shop
+{{sklep}}", 'rozmowa'];
+    $t[] = ['rozmowa_przypomnienie', 'fr', 'Rendez-vous — rappel', 'Votre appel dans 5 minutes',
+"Bonjour {{imie}},
+
+Nous vous appelons dans 5 minutes (vers {{godzina}}). À tout de suite !
+
+Szoko Shop
+{{sklep}}", 'rozmowa_przypomnienie'];
+    $t[] = ['rozmowa', 'nl', 'Terugbelverzoek — bevestiging', 'We bellen je terug',
+"Hallo {{imie}},
+
+Bedankt voor je verzoek. We bellen je zo snel mogelijk terug en sturen 5 minuten vooraf een herinnering.
+
+Szoko Shop
+{{sklep}}", 'rozmowa'];
+    $t[] = ['rozmowa_przypomnienie', 'nl', 'Terugbelverzoek — herinnering', 'Je gesprek over 5 minuten',
+"Hallo {{imie}},
+
+We bellen je over 5 minuten (rond {{godzina}}). Tot zo!
+
+Szoko Shop
+{{sklep}}", 'rozmowa_przypomnienie'];
+
     foreach ($t as $row) $ins->execute($row);
 }
 

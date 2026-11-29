@@ -115,6 +115,11 @@ cat > /etc/cron.d/wsm-sauvegardes <<'CRON'
 17 3 * * * root /usr/local/sbin/wsm sauvegarde --toutes >> /var/log/wsm-sauvegardes.log 2>&1
 CRON
 
+dire "tâches de chaque minute (cours NBP, rappels de rendez-vous)"
+cat > /etc/cron.d/wsm-zegar <<'CRON'
+* * * * * root /usr/local/sbin/wsm zegar --toutes >> /var/log/wsm-zegar.log 2>&1
+CRON
+
 dire "pare-feu"
 if command -v ufw >/dev/null && [ "$SYSTEMD" = 1 ]; then
   ufw allow OpenSSH >/dev/null; ufw allow 'Apache Full' >/dev/null

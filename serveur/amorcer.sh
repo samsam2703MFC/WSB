@@ -88,6 +88,12 @@ TELS=$(sec SIEGE_TELEFONY); SMSTOK=$(sec SMSAPI_TOKEN); SMSNAD=$(sec SMSAPI_NADA
 # wsm d'abord, celui de ce commit (déposé par GitHub à côté de ce script) :
 # l'ancien pouvait s'arrêter en chemin.
 [ -x /usr/local/sbin/wsm ] && [ -f "$ICI/wsm" ] && install -m 0755 "$ICI/wsm" /usr/local/sbin/wsm
+# Les tâches de chaque minute (cours NBP, rappels « Umów rozmowę ») : la
+# planification est posée ici, à chaque passage, pour les serveurs déjà installés.
+if [ -x /usr/local/sbin/wsm ] && [ -d /etc/cron.d ]; then
+  Z='* * * * * root /usr/local/sbin/wsm zegar --toutes >> /var/log/wsm-zegar.log 2>&1'
+  [ "$(cat /etc/cron.d/wsm-zegar 2>/dev/null)" = "$Z" ] || { printf '%s\n' "$Z" > /etc/cron.d/wsm-zegar; chmod 644 /etc/cron.d/wsm-zegar; }
+fi
 # Le code ensuite : la version poussée apporte aussi le wsm qui va avec.
 case "$ACTION" in push|creer) "$W" version "${SHA:-$BRANCHE}" ;; esac
 

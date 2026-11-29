@@ -16,6 +16,7 @@
 #    wsm sauvegarde <boutique> | --toutes    copie de la base dans sauvegardes/ (14 gardées)
 #    wsm importer-base <boutique> <dump.sql[.gz]>   remplace la base (après sauvegarde)
 #    wsm katalog <boutique>                  réimporte son catalogue (textes, slajdy, produits)
+#    wsm zegar --toutes                      les tâches de chaque minute (cours NBP, rappels de rendez-vous)
 #    wsm chemin <boutique> <nom>             son dossier sur l'IP : http://<IP>/<nom>/
 #    wsm ip                                  le site de l'IP : http://<IP>/<boutique>/shop/ · /backoffice/ · /admin
 #    wsm demenager <boutique> <archive.tgz>         base + photos + données + clés d'une ancienne boutique
@@ -583,6 +584,27 @@ ip_sites_ecrire() {
 # ou de ses photos. Les photos des slajdy sont remplacées ; celles des produits
 # (et leur galerie) seulement si le produit n'en a pas (une photo déposée en
 # console reste). Le stock d'un produit déjà en base n'est pas touché.
+# wsm zegar --toutes : les petites tâches de chaque minute de chaque boutique
+# (php-api/zegar.php : le cours NBP de l'euro, les rappels « Umów rozmowę »).
+# Pas la file marketing (kolejka.php) : elle enverrait d'un coup ce qui attend.
+# Planifié par /etc/cron.d/wsm-zegar (amorcer.sh à chaque push, installer.sh).
+cmd_zegar() {
+  racine_seulement
+  local d b f
+  for d in "$BOUT"/*/; do
+    b=$(basename "$d"); [ -f "$d/boutique.conf" ] || continue
+    [ "$(type_de "$b")" = siege ] && continue
+    f="$BOUT/$b/current/backoffice/api/zegar.php"; [ -f "$f" ] || continue
+    if dk_on; then
+      docker exec -u "$WEB_USER" -e WSM_CONFIG_FILE="$BOUT/$b/config.php" -e WSM_DATA_DIR="$BOUT/$b/data" -e WSM_MEDIA_DIR="$BOUT/$b/media" \
+        wsb-web php "$f" 2>&1 | sed "s/^/$b: /" || true
+    else
+      WSM_CONFIG_FILE="$BOUT/$b/config.php" WSM_DATA_DIR="$BOUT/$b/data" WSM_MEDIA_DIR="$BOUT/$b/media" \
+        php "$f" 2>&1 | sed "s/^/$b: /" || true
+    fi
+  done
+}
+
 cmd_katalog() {
   racine_seulement
   local b="${1:-}"; existe "$b"
@@ -1684,6 +1706,7 @@ case "$cmd" in
   importer-base) cmd_importer_base "${1:?usage : wsm importer-base <boutique> <dump>}" "${2:?usage : wsm importer-base <boutique> <dump>}";;
   ip) cmd_ip;;
   katalog) cmd_katalog "${1:-}";;
+  zegar) cmd_zegar;;
   chemin) cmd_chemin "${1:-}" "${2:-}";;
   transfert-cle) cmd_transfert_cle;;
   demenager-url) cmd_demenager_url "${1:?usage : wsm demenager-url <boutique> <url>}" "${2:?usage : wsm demenager-url <boutique> <url>}";;

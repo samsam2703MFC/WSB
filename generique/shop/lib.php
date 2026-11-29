@@ -1476,3 +1476,91 @@ function asystent_html(array $o, array $S): string {
   </section>
   <?php return (string) ob_get_clean();
 }
+
+// ---------------------------------------------------------------------------
+//  « UMÓW ROZMOWĘ » (php-api/rozmowy.php) : le bouton de l'assistant dans le
+//  coin haut à droite de l'en-tête — visible partout, l'en-tête restant collé
+//  en haut —, la fenêtre qu'il ouvre, et la page /rozmowa qui fait la même
+//  chose sans JavaScript. Allumé par le design system (ds.json → « rozmowa »).
+// ---------------------------------------------------------------------------
+function rozmowa_on(): bool {
+    return function_exists('wsm_ds') && !empty(wsm_ds()['rozmowa']);
+}
+
+/** Le texte d'une erreur de la demande, dans la langue du visiteur. */
+function rozmowa_blad(array $S, string $cle): string {
+    $map = ['name' => 'err_name', 'phone' => 'err_phone', 'email' => 'err_email', 'consent' => 'err_consent', '_limit' => 'err_limit'];
+    $k = 'rozmowa.' . ($map[$cle] ?? 'err_retry');
+    $def = ['rozmowa.err_name' => 'Podaj imię.', 'rozmowa.err_phone' => 'Podaj poprawny numer telefonu.',
+            'rozmowa.err_email' => 'Podaj poprawny adres e-mail.', 'rozmowa.err_consent' => 'Zaznacz zgodę, żebyśmy mogli się z Tobą skontaktować.',
+            'rozmowa.err_limit' => 'Zbyt wiele próśb — spróbuj za godzinę.', 'rozmowa.err_retry' => 'Coś poszło nie tak. Spróbuj jeszcze raz.'];
+    return troop_t($S, $k, $def[$k] ?? '');
+}
+
+/**
+ * Le formulaire de la demande — le même dans la fenêtre et sur la page.
+ * Trois façons d'être joint (téléphone, SMS, e-mail) ; le numéro est demandé
+ * pour les deux premières, l'adresse pour la troisième. Mêmes garde-fous que
+ * le contact : piège, jeton horodaté signé, et le jeton anti-CSRF.
+ */
+function rozmowa_form_html(array $S, array $v = [], array $err = [], string $idp = 'rz'): string {
+    require_once $GLOBALS['WSM_API_DIR'] . '/contact.php';
+    $kanal = in_array($v['kanal'] ?? '', ['tel', 'sms', 'mail'], true) ? $v['kanal'] : 'tel';
+    $t = fn(string $k, string $d) => troop_t($S, 'rozmowa.' . $k, $d);
+    $pole = function (string $name, string $label, string $type, string $auto, bool $req) use ($v, $err, $S, $idp): string {
+        $id = $idp . '-' . $name; $e = isset($err[$name]) ? rozmowa_blad($S, $name) : '';
+        return '<p class="field' . ($e ? ' has-error' : '') . '" data-pole="' . e($name) . '"><label for="' . e($id) . '">' . e($label)
+             . '<span class="rozmowa-req" aria-hidden="true"' . ($req ? '' : ' hidden') . '> *</span></label>'
+             . '<input id="' . e($id) . '" name="' . e($name) . '" type="' . e($type) . '" autocomplete="' . e($auto) . '"'
+             . ($type === 'tel' ? ' inputmode="tel" maxlength="24"' : ' maxlength="190"') . ($req ? ' required' : '')
+             . ' value="' . e((string) ($v[$name] ?? '')) . '"' . ($e ? ' aria-invalid="true"' : '') . '>'
+             . '<small class="err" data-blad' . ($e ? '' : ' hidden') . '>' . e($e) . '</small></p>';
+    };
+    $h = '<form class="checkout-form rozmowa-form" method="post" action="' . e(u('rozmowa')) . '" novalidate data-rozmowa-form>'
+       . csrf_field() . '<input type="hidden" name="_ts" value="' . e(wsm_contact_stamp()) . '">'
+       . '<div class="hp" aria-hidden="true"><label for="' . e($idp) . '-firma_www">Nie wypełniaj tego pola</label>'
+       . '<input type="text" id="' . e($idp) . '-firma_www" name="firma_www" tabindex="-1" autocomplete="off" value=""></div>'
+       . '<p class="rozmowa-ogolny err" data-blad-ogolny' . (array_intersect_key($err, ['_limit' => 1, '_bot' => 1, '_db' => 1, 'csrf' => 1]) ? '' : ' hidden') . '>'
+       . e(isset($err['_limit']) ? rozmowa_blad($S, '_limit') : rozmowa_blad($S, '_retry')) . '</p>'
+       . '<fieldset class="rozmowa-kanaly"><legend>' . e($t('kanal', 'Jak mamy się z Tobą skontaktować?')) . '</legend><div class="rozmowa-seg">';
+    foreach (['tel' => $t('kanal_tel', 'Telefon'), 'sms' => $t('kanal_sms', 'SMS'), 'mail' => $t('kanal_mail', 'E-mail')] as $k => $label) {
+        $h .= '<label><input type="radio" name="kanal" value="' . $k . '"' . ($kanal === $k ? ' checked' : '') . '><span>' . e($label) . '</span></label>';
+    }
+    $h .= '</div></fieldset>'
+        . $pole('name', $t('imie', 'Imię'), 'text', 'name', true)
+        . $pole('phone', $t('telefon', 'Telefon'), 'tel', 'tel', $kanal !== 'mail')
+        . $pole('email', $t('email', 'E-mail'), 'email', 'email', $kanal === 'mail')
+        . '<p class="field"><label for="' . e($idp) . '-temat">' . e($t('temat', 'W jakiej sprawie? (opcjonalnie)')) . '</label>'
+        . '<textarea id="' . e($idp) . '-temat" name="temat" rows="2" maxlength="600">' . e((string) ($v['temat'] ?? '')) . '</textarea></p>'
+        . '<p class="field' . (isset($err['consent']) ? ' has-error' : '') . '" data-pole="consent"><label class="check" for="' . e($idp) . '-consent">'
+        . '<input type="checkbox" id="' . e($idp) . '-consent" name="consent" value="1"' . (!empty($v['consent']) ? ' checked' : '') . '>'
+        . '<span>' . e($t('zgoda', 'Zgadzam się na kontakt w sprawie mojej prośby — telefonicznie, SMS-em lub e-mailem.')) . '</span></label>'
+        . '<small class="err" data-blad' . (isset($err['consent']) ? '' : ' hidden') . '>' . e(isset($err['consent']) ? rozmowa_blad($S, 'consent') : '') . '</small></p>'
+        . '<button class="btn btn--brand btn--block" type="submit">' . e($t('wyslij', 'Oddzwońcie do mnie')) . '</button>'
+        . '</form>';
+    return $h;
+}
+
+/** Le bouton de l'en-tête : Troop qui salue, et « Umów rozmowę ». */
+function rozmowa_przycisk_html(array $S): string {
+    if (!rozmowa_on()) return '';
+    return '<a class="troop-rdv" href="' . e(u('rozmowa')) . '" data-rozmowa aria-haspopup="dialog">'
+         . '<span class="troop-postac" data-humor="salut" aria-hidden="true"></span>'
+         . '<span class="troop-rdv-txt">' . e(troop_t($S, 'rozmowa.przycisk', 'Umów rozmowę')) . '</span></a>';
+}
+
+/** La fenêtre, posée une fois en bas de chaque page. */
+function rozmowa_okno_html(array $S): string {
+    if (!rozmowa_on()) return '';
+    $t = fn(string $k, string $d) => troop_t($S, 'rozmowa.' . $k, $d);
+    return '<dialog class="rozmowa-okno" id="rozmowa-okno" aria-labelledby="rozmowa-h"><div class="rozmowa-in">'
+         . '<button class="rozmowa-zamknij" type="button" data-rozmowa-zamknij aria-label="' . e($t('zamknij', 'Zamknij')) . '">×</button>'
+         . '<div class="rozmowa-glowa"><span class="troop-postac" data-humor="salut" aria-hidden="true"></span><div>'
+         . '<h2 id="rozmowa-h">' . e($t('tytul', 'Umów rozmowę z nami')) . '</h2>'
+         . '<p>' . e($t('lead', 'Oddzwonimy najszybciej, jak to możliwe. 5 minut przed rozmową dostaniesz SMS.')) . '</p></div></div>'
+         . rozmowa_form_html($S, [], [], 'rzo')
+         . '<div class="rozmowa-ok" data-rozmowa-ok hidden><span class="troop-postac" data-humor="ravi" aria-hidden="true"></span>'
+         . '<p><b>' . e($t('ok_tytul', 'Dziękujemy!')) . '</b> ' . e($t('ok', 'Oddzwonimy najszybciej, jak to możliwe. 5 minut wcześniej dostaniesz SMS.')) . '</p>'
+         . '<button class="btn btn--ghost btn--sm" type="button" data-rozmowa-zamknij>' . e($t('zamknij', 'Zamknij')) . '</button></div>'
+         . '</div></dialog>';
+}
