@@ -143,16 +143,21 @@ function layout_header(array $S, string $lang, array $langs, int $cartCount): vo
       <?php endforeach; ?>
     </nav>
     <div class="head-right">
-      <?php if (count($langs) > 4): ?>
+      <?php if (count($langs) > 4 || waluty_on()): ?>
       <?php // AU-DELÀ DE QUATRE LANGUES, un menu (« FR ▾ ») : six liens côte à côte
             // poussaient le panier hors de l'en-tête (MyCobotBuddy, 29/11/2026).
             // <details> : il s'ouvre sans JavaScript. ?>
       <details class="langs-menu">
-        <summary aria-label="<?= e($S['a11y.lang'] ?? '') ?>"><?= e($codeLabel[$lang] ?? strtoupper($lang)) ?></summary>
-        <div class="langs-lista" role="group" aria-label="<?= e($S['a11y.lang'] ?? '') ?>">
-          <?php foreach ($langs as $l): ?>
-          <a href="<?= e($self . '?lang=' . $l) ?>" lang="<?= e($l) ?>"<?= $l === $lang ? ' aria-current="true"' : '' ?>><?= e($codeLabel[$l] ?? strtoupper($l)) ?></a>
-          <?php endforeach; ?>
+        <?php // LANGUE ET DEVISE DANS LE MÊME MENU (29/11/2026 : « une drop list
+              // langue et currency pour garder de la place ») : « FR · € ». ?>
+        <summary aria-label="<?= e(($S['a11y.lang'] ?? '') . (waluty_on() ? ' · ' . troop_t($S, 'waluta.label', 'Waluta') : '')) ?>"><?= e($codeLabel[$lang] ?? strtoupper($lang)) ?><?php if (waluty_on()): ?><span class="langs-waluta"> · <?= waluta() === 'EUR' ? '€' : 'zł' ?></span><?php endif; ?></summary>
+        <div class="langs-panel">
+          <div class="langs-lista" role="group" aria-label="<?= e($S['a11y.lang'] ?? '') ?>">
+            <?php foreach ($langs as $l): ?>
+            <a href="<?= e($self . '?lang=' . $l) ?>" lang="<?= e($l) ?>"<?= $l === $lang ? ' aria-current="true"' : '' ?>><?= e($codeLabel[$l] ?? strtoupper($l)) ?></a>
+            <?php endforeach; ?>
+          </div>
+          <?= waluta_przelacznik_html($S) ?>
         </div>
       </details>
       <?php else: ?>
@@ -174,7 +179,6 @@ function layout_header(array $S, string $lang, array $langs, int $cartCount): vo
       </a>
       <?php // « UMÓW ROZMOWĘ » : Troop, tout à droite de l'en-tête collé en haut —
             // visible partout et tout le temps (lib.php → rozmowa_przycisk_html). ?>
-      <?= waluta_przelacznik_html($S) ?>
       <?= motyw_przycisk_html($S) ?>
       <?= rozmowa_przycisk_html($S) ?>
     </div>
