@@ -592,7 +592,7 @@ function liens_uklad(PDO $pdo, array $S, string $lang, string $which): array {
         }
         switch ($it['k']) {
             case 'sklep':      $out[] = ['href' => u() . '#katalog', 'label' => (string) ($S['nav.shop'] ?? '')]; break;
-            case 'b2b':        $out[] = ['href' => u() . '#pro', 'label' => (string) ($S['story.pro.eyebrow'] ?? '')]; break;
+            case 'b2b':        $out[] = ['href' => (tryby_on() ? u('rozwiazania') : u()) . '#pro', 'label' => (string) ($S['story.pro.eyebrow'] ?? '')]; break;
             case 'zamowienie': $out[] = ['href' => u('moje-zamowienie'), 'label' => (string) ($S['nav.order'] ?? 'Moje zamówienie')]; break;
             case 'kontakt':    $out[] = ['href' => u('kontakt'), 'label' => (string) ($S['nav.contact'] ?? 'Kontakt')]; break;
             case 'regulamin':  $out[] = ['href' => u('regulamin'), 'label' => (string) ($S['legal.terms'] ?? '')]; break;
@@ -1091,4 +1091,162 @@ function ads_footer_link(array $S): string {
     $k = function_exists('wsm_ads_kategorie') ? wsm_ads_kategorie(ads_cfg()) : [];
     if (!$k) return '';
     return '<button type="button" class="foot-cookies" data-zgody="open">' . e((string) ($S['cookies.footer'] ?? 'Ustawienia cookies')) . '</button>';
+}
+
+// ---------------------------------------------------------------------------
+//  LES DEUX MODES ET TROOP (design system → « tryby », « asystent »,
+//  « rozwiazania ») : une boutique qui les demande (MyCobotBuddy) a, dans
+//  l'en-tête, « Kupuj » (l'accueil : la barre de recherche de son assistant,
+//  des filtres, la grille, le panier toujours visible) et « Rozwiązania i
+//  SaaS » (/rozwiazania : des kits à acheter d'un coup, le SaaS, l'intégration).
+//  Les autres boutiques ne voient rien changer.
+// ---------------------------------------------------------------------------
+function tryby_on(): bool {
+    return function_exists('wsm_ds') && !empty(wsm_ds()['tryby']);
+}
+
+/** Le nom de l'assistant de la marque (« Troop »), sinon celui de la boutique. */
+function troop_nazwa(array $S): string {
+    $a = function_exists('wsm_ds') ? (wsm_ds()['asystent'] ?? null) : null;
+    return is_string($a) && $a !== '' ? $a : (string) ($S['brand'] ?? '');
+}
+
+/** Un libellé de la boutique, avec {nazwa} remplacé par le nom de l'assistant. */
+function troop_t(array $S, string $k, string $defaut): string {
+    return str_replace('{nazwa}', troop_nazwa($S), (string) ($S[$k] ?? $defaut));
+}
+
+/** Minuscules sans accents : « Paletyzacja » et « paletyzacja », « Chwytaki » et « chwytaki » se trouvent. */
+function troop_norm(string $s): string {
+    $s = mb_strtolower($s, 'UTF-8');
+    return strtr($s, ['ą' => 'a', 'ć' => 'c', 'ę' => 'e', 'ł' => 'l', 'ń' => 'n', 'ó' => 'o', 'ś' => 's', 'ź' => 'z', 'ż' => 'z',
+                      'ä' => 'a', 'ö' => 'o', 'ü' => 'u', 'ß' => 'ss', 'é' => 'e', 'è' => 'e', '—' => ' ', '–' => ' ']);
+}
+
+/**
+ * LA RECHERCHE DE TROOP : rapide, sans service extérieur. Un code exact
+ * (COB-P15) l'emporte ; sinon un produit dont le nom, le sous-titre, le rayon
+ * ou le code contiennent TOUS les mots ; à défaut, ceux qui en contiennent le
+ * plus. Les mots d'une lettre et les nombres seuls (« 18 kg ») ne départagent
+ * rien et ne comptent pas.
+ */
+function troop_szukaj(array $products, string $q): array {
+    $nq = trim(troop_norm($q));
+    if ($nq === '') return [];
+    foreach ($products as $p) if (troop_norm((string) ($p['sku'] ?? '')) === $nq || troop_norm((string) $p['id']) === $nq) return [$p];
+    $mots = array_values(array_filter(preg_split('/[^\p{L}\p{N}-]+/u', $nq) ?: [], fn($m) => mb_strlen($m) >= 3 && !ctype_digit($m)));
+    if (!$mots) return [];
+    $scores = [];
+    foreach ($products as $i => $p) {
+        $tas = troop_norm(implode(' ', [$p['name'], $p['subtitle'] ?? '', $p['category'] ?? '', $p['sku'] ?? '', $p['id']]));
+        $n = 0;
+        foreach ($mots as $m) {
+            // « kartonów » trouve « kartony » : on compare la racine (le mot sans ses 2 dernières lettres).
+            $racine = mb_strlen($m) > 5 ? mb_substr($m, 0, -2) : $m;
+            if (str_contains($tas, $racine)) $n++;
+        }
+        if ($n > 0) $scores[$i] = $n;
+    }
+    if (!$scores) return [];
+    $max = max($scores);
+    $garde = array_filter($scores, fn($n) => $n === $max || ($max === count($mots) ? false : $n >= max(1, $max - 1)));
+    arsort($garde);
+    return array_map(fn($i) => $products[$i], array_keys($garde));
+}
+
+/**
+ * Les kits du design system (ds.json → « rozwiazania ») : un nom, une phrase,
+ * des produits du catalogue, des mots qui les appellent. Un produit absent
+ * de la vitrine (éteint, supprimé) sort du kit ; un kit vide disparaît.
+ */
+function troop_zestawy(array $products, string $lang): array {
+    $par = [];
+    foreach ($products as $p) $par[(string) $p['id']] = $p;
+    $out = [];
+    foreach ((array) (function_exists('wsm_ds') ? (wsm_ds()['rozwiazania'] ?? []) : []) as $z) {
+        $items = array_values(array_filter(array_map(fn($id) => $par[(string) $id] ?? null, (array) ($z['produkty'] ?? []))));
+        if (!$items) continue;
+        $txt = fn($v) => is_array($v) ? (string) ($v[$lang] ?? $v['pl'] ?? reset($v)) : (string) $v;
+        $out[] = ['id' => (string) ($z['id'] ?? ''), 'nazwa' => $txt($z['nazwa'] ?? ''), 'opis' => $txt($z['opis'] ?? ''),
+                  'slowa' => array_map('troop_norm', (array) ($z['slowa'] ?? [])), 'produkty' => $items,
+                  'suma' => array_sum(array_map(fn($p) => (int) $p['price'], $items))];
+    }
+    return $out;
+}
+
+/** Le kit qu'une question appelle (« paletyzacja kartonów » → Paletyzacja), sinon null. */
+function troop_zestaw_dla(array $zestawy, string $q): ?array {
+    $nq = troop_norm($q);
+    foreach ($zestawy as $z) foreach ($z['slowa'] as $s) if ($s !== '' && str_contains($nq, $s)) return $z;
+    return null;
+}
+
+/** Le formulaire qui met un kit entier au panier — le même chemin que « Dodaj do koszyka ». */
+function troop_zestaw_form(array $z, string $label, string $class = 'btn btn--brand btn--sm'): string {
+    $h = '<form method="post" action="' . e(u('koszyk')) . '" data-add data-cena="' . (int) $z['suma'] . '">' . csrf_field();
+    foreach ($z['produkty'] as $p) $h .= '<input type="hidden" name="zestaw[]" value="' . e((string) $p['id']) . '">';
+    return $h . '<button class="' . e($class) . '" type="submit">' . e($label) . '</button></form>';
+}
+
+/** Une ligne de résultat : vignette, nom, prix, « + ». */
+function troop_wiersz(array $p, array $S): string {
+    return '<div class="troop-wiersz"><a class="troop-wiersz-link" href="' . e(u('p/' . $p['slug'])) . '">'
+         . product_visual($p, 'troop-foto') . '<span><b>' . e((string) $p['name']) . '</b><small>' . e((string) ($p['subtitle'] ?: $p['category'])) . '</small></span></a>'
+         . '<span class="troop-cena">' . e(zl((int) $p['price'])) . cena_jednostka($p) . '</span>'
+         . '<form method="post" action="' . e(u('koszyk')) . '" data-add data-cena="' . (int) $p['price'] . '">' . csrf_field()
+         . '<input type="hidden" name="add" value="' . e((string) $p['id']) . '"><input type="hidden" name="qty" value="1">'
+         . '<button class="btn btn--brand btn--sm" type="submit" aria-label="' . e(($S['product.add'] ?? '') . ': ' . $p['name']) . '">+</button></form></div>';
+}
+
+/**
+ * LA RÉPONSE DE TROOP sous la barre : une phrase, le kit que la question
+ * appelle (à ajouter d'un coup), puis les produits trouvés (huit au plus) et
+ * le lien vers tous. Rien trouvé : il le dit, et donne le chemin du contact.
+ * Servie dans la page (?q=…) ET en fragment pour la recherche instantanée.
+ */
+function troop_wyniki_html(array $products, string $q, array $S, string $lang): string {
+    $q = trim($q);
+    if ($q === '') return '';
+    $trouves = troop_szukaj($products, $q);
+    $kit = troop_zestaw_dla(troop_zestawy($products, $lang), $q);
+    $h = '<div class="troop-odp" data-humor="' . ($trouves || $kit ? 'idee' : 'cherche') . '">';
+    if (!$trouves && !$kit) {
+        return $h . '<p class="troop-dymek"><b>' . e(troop_nazwa($S)) . ':</b> ' . e(troop_t($S, 'troop.none', 'Nic nie znalazłem. Opisz, czego potrzebujesz — odpowiemy tego samego dnia roboczego.'))
+             . ' <a href="' . e(u('kontakt', ['temat' => 'wspolpraca'])) . '">' . e(troop_t($S, 'troop.contact', 'Napisz do nas')) . ' ›</a></p></div>';
+    }
+    $h .= '<div class="troop-dymek"><b>' . e(troop_nazwa($S)) . ':</b> ';
+    if ($kit) {
+        $h .= e(str_replace(['{zestaw}', '{suma}'], [$kit['nazwa'], zl($kit['suma'])], troop_t($S, 'troop.kit', 'Do tego polecam zestaw „{zestaw}”: {suma}.')))
+            . '<span class="troop-kit-lista">' . e(implode(' + ', array_map(fn($p) => (string) $p['name'], $kit['produkty']))) . '</span>'
+            . '<span class="troop-kit-akcje">' . troop_zestaw_form($kit, str_replace('{n}', (string) count($kit['produkty']), troop_t($S, 'troop.kit_add', 'Dodaj zestaw ({n}) do koszyka')))
+            . '<a href="' . e(u('rozwiazania')) . '#' . e($kit['id']) . '">' . e(troop_t($S, 'troop.kit_more', 'Szczegóły rozwiązania')) . ' ›</a></span>';
+    } else {
+        $h .= e(str_replace('{n}', (string) count($trouves), troop_t($S, 'troop.found', 'Znalazłem {n} — dodaj jednym kliknięciem.')));
+    }
+    $h .= '</div>';
+    if ($trouves) {
+        $h .= '<div class="troop-lista">';
+        foreach (array_slice($trouves, 0, 8) as $p) $h .= troop_wiersz($p, $S);
+        $h .= '</div>';
+        if (count($trouves) > 8) $h .= '<a class="troop-wszystkie" href="' . e(u('', ['q' => $q])) . '#katalog">' . e(str_replace('{n}', (string) count($trouves), troop_t($S, 'troop.all', 'Pokaż wszystkie ({n}) w katalogu'))) . ' ›</a>';
+    }
+    return $h . '</div>';
+}
+
+/**
+ * LE PANIER TOUJOURS VISIBLE du mode « Kupuj » : les lignes, le total, la
+ * caisse. Les montants viennent du devis du serveur (wsm_shop_quote), jamais
+ * du navigateur ; shop.js le redemande après chaque ajout (?koszyk_mini=1).
+ */
+function mini_koszyk_html(PDO $pdo, array $cart, array $S, string $lang): string {
+    $h = '<div class="mini-koszyk" data-mini-koszyk><h2>' . e($S['cart.title'] ?? 'Koszyk') . '</h2>';
+    $items = cart_items($cart);
+    if (!$items) return $h . '<p class="muted">' . e(troop_t($S, 'mini.empty', 'Koszyk jest pusty. Dodaj produkt z listy albo zapytaj {nazwa}.')) . '</p></div>';
+    try { [$q, ] = wsm_shop_quote($pdo, $items, 'inpost_locker', $lang); } catch (Throwable $e) { $q = ['lines' => [], 'items_gross' => 0]; }
+    foreach ((array) $q['lines'] as $l) {
+        $h .= '<div class="mini-wiersz"><span><b>' . e((string) $l['name']) . '</b><small>' . (int) $l['qty'] . ' × ' . e(zl((int) $l['unit_gross'])) . '</small></span>'
+            . '<b class="mini-kwota">' . e(zl((int) $l['line_gross'])) . '</b></div>';
+    }
+    return $h . '<div class="mini-razem"><span>' . e(troop_t($S, 'mini.total', 'Razem')) . '</span><b>' . e(zl((int) ($q['items_gross'] ?? 0))) . '</b></div>'
+         . '<a class="btn btn--brand btn--block" href="' . e(u('koszyk')) . '">' . e($S['cart.checkout'] ?? 'Przejdź do kasy') . '</a></div>';
 }

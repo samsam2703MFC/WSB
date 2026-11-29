@@ -1521,3 +1521,127 @@ main > .obietnice-pas:first-child { margin-top: 0; }
   .asystent-modele { grid-template-columns: minmax(0, 1fr); }
   .asystent-reset { display: none; }
 }
+
+/* ---- Les deux modes (design system → « tryby ») ------------------------------
+   « Kupuj » (l'accueil-boutique) et « Rozwiązania i SaaS » : un contrôle
+   segmenté dans l'en-tête, la barre de l'assistant, une boutique en trois
+   colonnes (filtres, grille, panier), une page de solutions. Sobre : des
+   filets, des fonds gris, pas d'ombre ; la marque habille par ses jetons. */
+.tryby { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-md); background: var(--chip); flex: none; }
+.tryby a { padding: 6px 14px; border-radius: calc(var(--radius-md) - 2px); font-size: var(--text-sm); font-weight: var(--weight-medium);
+           color: var(--text-muted); text-decoration: none; white-space: nowrap; }
+.tryby a[aria-current] { background: var(--surface-card); color: var(--text-strong); box-shadow: 0 1px 3px rgba(var(--shadow-tint), .12); }
+.tryby a:hover:not([aria-current]) { color: var(--text-strong); }
+
+/* La barre de l'assistant, à la place de la photo */
+.hero.hero--troop { background: var(--paper); padding-bottom: 0; }
+.troop { padding-top: clamp(14px, 2vw, 22px); }
+.troop-bar { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; border: 1px solid var(--field-line);
+             border-radius: var(--radius-lg); background: var(--surface-card); }
+.troop-bar:focus-within { border-color: var(--brand); box-shadow: var(--ring); }
+.troop-bar input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: var(--text-lg);
+                   color: var(--text-strong); padding: 8px 2px; }
+.troop-bar input::placeholder { color: var(--text-muted); }
+.troop-postac { display: none; }
+.troop-wyniki:empty { display: none; }
+.troop-wyniki { margin-top: 10px; }
+.troop-odp { border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--surface-card); padding: 12px 14px; }
+.troop-dymek { margin: 0; padding: 10px 12px; border-radius: var(--radius-md); background: var(--paper-soft); font-size: var(--text-md); }
+.troop-dymek a { color: var(--link); }
+.troop-kit-lista { display: block; margin-top: 4px; font-size: var(--text-sm); color: var(--text-muted); }
+.troop-kit-akcje { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 8px; font-size: var(--text-sm); }
+.troop-lista { margin-top: 6px; }
+.troop-wiersz { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 7px 0; border-top: 1px solid var(--hairline); }
+.troop-wiersz:first-child { border-top: 0; }
+.troop-wiersz-link { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: center; color: var(--text-strong); text-decoration: none; min-width: 0; }
+.troop-wiersz-link b { display: block; font-size: var(--text-sm); font-weight: var(--weight-medium); line-height: 1.25; }
+.troop-wiersz-link small { display: block; font-size: var(--text-xs); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.troop-foto { width: 40px; height: 40px; object-fit: cover; border-radius: var(--radius-sm); background: var(--paper-soft); }
+.troop-foto .visual-mark { display: none; }
+.troop-cena { font-size: var(--text-sm); font-weight: var(--weight-medium); white-space: nowrap; }
+.troop-wszystkie { display: inline-block; margin-top: 8px; font-size: var(--text-sm); color: var(--link); }
+
+/* Le pas à pas, replié sous la barre */
+.asystent-zwin > summary { list-style: none; cursor: pointer; padding-top: 10px; font-size: var(--text-sm); color: var(--link); }
+.asystent-zwin > summary::-webkit-details-marker { display: none; }
+.asystent-zwin > summary::before { content: "▸ "; }
+.asystent-zwin[open] > summary::before { content: "▾ "; }
+.asystent-zwin .asystent { padding-top: 10px; }
+
+/* La boutique en trois colonnes */
+.sklep { display: grid; grid-template-columns: 220px minmax(0, 1fr) 260px; gap: 24px; align-items: start; }
+.sklep-filtry h2 { font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--text-muted); margin: 0 0 6px; }
+.sklep-filtry h2 ~ h2 { margin-top: 18px; }
+.sklep-drzewo { display: grid; gap: 1px; }
+.sklep-drzewo a { display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px; border-radius: var(--radius-sm);
+                  font-size: var(--text-sm); color: var(--text-strong); text-decoration: none; }
+.sklep-drzewo a.pod { padding-left: 20px; color: var(--text-muted); }
+.sklep-drzewo a:hover { background: var(--paper-soft); }
+.sklep-drzewo a.on { background: var(--chip); font-weight: var(--weight-medium); color: var(--text-strong); }
+.sklep-drzewo a i { font-style: normal; font-size: var(--text-xs); color: var(--text-muted); }
+.sklep-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.sklep-wyczysc { margin-left: auto; font-size: var(--text-sm); color: var(--link); }
+.sklep .sklep-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sklep-koszyk { position: sticky; top: 72px; }
+.mini-koszyk { border: 1px solid var(--hairline); border-radius: var(--radius-lg); padding: 14px; background: var(--surface-card); }
+.mini-koszyk h2 { font-size: var(--text-md); margin: 0 0 6px; }
+.mini-wiersz { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 8px 0; border-top: 1px solid var(--hairline); font-size: var(--text-sm); }
+.mini-wiersz b { font-weight: var(--weight-medium); }
+.mini-wiersz small { display: block; color: var(--text-muted); font-size: var(--text-xs); }
+.mini-kwota { white-space: nowrap; }
+.mini-razem { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--hairline); font-weight: var(--weight-semibold); }
+@media (max-width: 1180px) { .sklep { grid-template-columns: 200px minmax(0, 1fr); } .sklep-koszyk { display: none; } .sklep .sklep-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .sklep { grid-template-columns: minmax(0, 1fr); }
+  .sklep-filtry { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sklep-filtry h2 { display: none; }
+  .sklep-drzewo { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sklep-drzewo a { background: var(--chip); }
+  .sklep .sklep-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .troop-bar input { font-size: var(--text-md); }
+  .troop-wiersz { grid-template-columns: minmax(0, 1fr) auto; }
+  .troop-cena { display: none; }
+}
+
+/* La page Rozwiązania i SaaS */
+.rozw-glowa h1 { margin-bottom: 4px; }
+.rozw-glowa .lead { color: var(--text-muted); margin: 0 0 18px; }
+.rozw-zestawy { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.rozw-zestaw { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: var(--radius-xl); background: var(--paper-soft); scroll-margin-top: 80px; }
+.rozw-zestaw h2 { font-size: var(--text-lg); margin: 4px 0 0; }
+.rozw-zestaw p { margin: 0; font-size: var(--text-sm); }
+.rozw-fotki { display: flex; gap: 6px; }
+.rozw-fotki .rozw-foto { width: 64px; height: 64px; }
+.rozw-foto { object-fit: cover; border-radius: var(--radius-md); background: var(--surface-card); }
+.rozw-foto .visual-mark { display: none; }
+.rozw-lista { list-style: none; margin: 4px 0 0; padding: 0; font-size: var(--text-sm); }
+.rozw-lista li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--hairline); }
+.rozw-lista a { color: var(--text-strong); }
+.rozw-lista span { color: var(--text-muted); white-space: nowrap; }
+.rozw-suma { display: flex; justify-content: space-between; margin-top: auto !important; padding-top: 8px; font-size: var(--text-md) !important; }
+.rozw-akcje { display: flex; flex-wrap: wrap; gap: 8px; }
+.rozw-oferty { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.rozw-oferta { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--hairline); border-radius: var(--radius-lg); }
+.rozw-oferta-link { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; align-items: center; color: var(--text-strong); text-decoration: none; }
+.rozw-oferta-link .rozw-foto { width: 56px; height: 56px; }
+.rozw-oferta-link b { display: block; font-size: var(--text-sm); font-weight: var(--weight-medium); line-height: 1.3; }
+.rozw-oferta-link small { display: block; font-size: var(--text-xs); color: var(--text-muted); }
+.rozw-oferta-dol { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
+.rozw-pomoc { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 18px; border-radius: var(--radius-xl); background: var(--paper-soft); }
+.rozw-pomoc p { margin: 2px 0 0; }
+.rozw-pomoc .btn:first-of-type { margin-left: auto; }
+@media (max-width: 1100px) { .head-in:has(.tryby) .head-nav { display: none; } }
+@media (max-width: 760px) {
+  .head-in:has(.tryby) { flex-wrap: wrap; }
+  .tryby { order: 5; width: 100%; justify-content: stretch; margin-bottom: 6px; }
+  .tryby a { flex: 1; text-align: center; }
+  .rozw-pomoc .btn:first-of-type { margin-left: 0; }
+}
+/* Retouches : le champ de la barre n'a pas de cadre à lui (la barre en a un) ;
+   dans les offres, le prix puis le bouton, sans césure. */
+.troop-bar input, .troop-bar input:focus, .troop-bar input:focus-visible { -webkit-appearance: none; appearance: none; border: 0; border-radius: 0;
+  box-shadow: none; outline: 0; background: transparent; }
+.rozw-zestawy { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.rozw-oferta-dol { flex-wrap: wrap; }
+.rozw-oferta .btn, .rozw-zestaw .btn, .troop-kit-akcje .btn { white-space: nowrap; }
+.rozw-oferta .price { white-space: nowrap; font-size: var(--text-sm); }

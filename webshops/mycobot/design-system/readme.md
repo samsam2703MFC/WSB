@@ -53,6 +53,28 @@ il salue (TRP-004), il cherche (TRP-018), il a une idée (TRP-020), il lève le
 pouce (TRP-066). Fichiers source : `assets/troop/troop-*.svg` ; ils sont
 recopiés en `data:` dans `theme.css`.
 
+## Deux modes : « Kupuj » et « Rozwiązania i SaaS »
+
+Décision du 29/11/2026 (maquette C, avec la barre de l'assistant de la
+maquette B). `ds.json` → `"tryby": true` met dans l'en-tête un contrôle
+segmenté :
+
+- **Kupuj** (l'accueil) : la barre de Troop à la place de la photo. Un seul
+  champ pour chercher ou demander : un nom, un code (COB-P15), un besoin
+  (« paletyzacja kartonów »). Troop répond pendant la frappe, avec le kit que
+  la question appelle (à ajouter d'un coup) puis les produits, chacun avec son
+  « + ». L'assistant pas à pas est replié dessous. La boutique est en trois
+  colonnes : rayons et disponibilité, grille, panier toujours visible.
+- **Rozwiązania i SaaS** (`/rozwiazania`) : les kits de `ds.json` →
+  `rozwiazania` (Paletyzacja, Pick & place, CNC, Pierwszy cobot, Przegląd
+  roczny), chacun avec « Kup zestaw » (tout le kit au panier) et « Zapytaj o
+  wdrożenie » ; puis les rayons de `rozwiazania_kategorie` (SaaS, intégration,
+  sur mesure), le panneau intégrateurs et l'aide de Troop.
+
+Un kit cite des **identifiants de produits** du catalogue (stables) ; ses mots
+(`slowa`) sont ceux qui le font proposer par Troop. Les rayons se citent par
+leur **nom**, parce que leurs numéros changent d'un serveur à l'autre.
+
 ## `theme.css` est court exprès
 
 L'habit « Apple » de `generique/shop/shop.css` fait le travail. La marque ne

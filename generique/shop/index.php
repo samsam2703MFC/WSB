@@ -159,6 +159,7 @@ if ($page === 'sitemap.xml') {
              ['path' => '/kontakt', 'priority' => '0.5'],
              ['path' => '/zwroty', 'priority' => '0.4']];
     $wszystkie = wsm_shop_products($pdo, $lang);
+    if (tryby_on()) $urls[] = ['path' => '/rozwiazania', 'priority' => '0.8'];
     // Les rayons : des pages d'entrée à part entière (?k=…), comme les
     // collections d'une boutique en ligne.
     foreach (wsm_shop_categories($pdo, $S) as $kc) {
@@ -310,6 +311,17 @@ if ($method === 'POST') {
         // avait pris DPD voyait le prix de port changer sous ses yeux.
         $dost = (string) ($_POST['dostawa'] ?? '');
         $wrot = preg_match('/^[a-z0-9_]{1,40}$/', $dost) ? u('koszyk', ['dostawa' => $dost]) : u('koszyk');
+        // UN KIT ENTIER (Rozwiązania, réponse de Troop) : chaque produit une fois,
+        // par le même panier — vingt lignes au plus, le cookie reste borné.
+        if (isset($_POST['zestaw']) && is_array($_POST['zestaw'])) {
+            foreach (array_slice($_POST['zestaw'], 0, 20) as $zid) {
+                $zid = (string) $zid;
+                if ($zid === '' || strlen($zid) > 64) continue;
+                $cart[$zid] = min(WSM_SHOP_MAX_QTY, ($cart[$zid] ?? 0) + 1);
+            }
+            cart_write($cart);
+            redirect(u('koszyk'));
+        }
         if (isset($_POST['add'])) {
             $id  = (string) $_POST['add'];
             // La carte de quantité cochée sur la fiche (« ile » = 1, 11, 25…),
@@ -529,6 +541,25 @@ if ($page === '') {
         $katId = 0;
     }
     $products = wsm_shop_products($pdo, $lang, $katId > 0 ? $katId : null);
+    // TOUT le catalogue, pour Troop et l'assistant : un rayon choisi ou une
+    // recherche ne doivent pas leur cacher le reste.
+    $wszystkieProd = $katId > 0 ? wsm_shop_products($pdo, $lang) : $products;
+    // LE MODE « KUPUJ » (design system → « tryby ») : la barre de Troop, ses
+    // réponses instantanées (fragment ?troop=…), le panier toujours visible
+    // (fragment ?koszyk_mini=1), et deux filtres de la grille : la recherche
+    // (?q=…) et la disponibilité (?d=magazyn|zamowienie).
+    $tryby = tryby_on();
+    $troopQ = $tryby ? trim(mb_substr((string) ($_GET['q'] ?? $_GET['troop'] ?? ''), 0, 120)) : '';
+    if ($tryby && (isset($_GET['troop']) || isset($_GET['koszyk_mini']))) {
+        header('Content-Type: text/html; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo isset($_GET['koszyk_mini']) ? mini_koszyk_html($pdo, $cart, $S, $lang) : troop_wyniki_html($wszystkieProd, $troopQ, $S, $lang);
+        exit;
+    }
+    $dost = $tryby ? (string) ($_GET['d'] ?? '') : '';
+    if ($troopQ !== '' && ($znal = troop_szukaj($products, $troopQ))) $products = $znal;
+    if ($dost === 'magazyn')    $products = array_values(array_filter($products, fn($p) => (int) $p['stock'] > 0));
+    if ($dost === 'zamowienie') $products = array_values(array_filter($products, fn($p) => (int) $p['stock'] <= 0));
     // UN RAYON EST UNE PAGE : son titre, sa description, son adresse
     // canonique (?k=…). Avant, chaque rayon se déclarait copie de l'accueil
     // — la canonique perdait le ?k — et aucun ne pouvait être trouvé.
@@ -565,11 +596,55 @@ if ($page === '') {
       foreach ($uklad as $it) if ($it['k'] === 'pasek') $pasekOn = (bool) $it['on'];
       // Le nagłówek natif caché, le premier nagłówek du Kreator porte le h1.
       $heroOn = true; foreach ($uklad as $it) if ($it['k'] === 'hero') $heroOn = (bool) $it['on'];
+      // UNE CARTE PRODUIT, la même pour la grille ordinaire et pour le mode « Kupuj ».
+      $karta = function (array $p) use ($S): void { ?>
+      <article class="card">
+        <a class="card-media" href="<?= e(u('p/' . $p['slug'])) ?>">
+          <?= product_visual($p, 'card-photo') ?>
+          <?php if ($p['badge'] !== ''): ?><span class="badge"><?= e($p['badge']) ?></span><?php endif; ?>
+        </a>
+        <?php // LE « + » DU TÉLÉPHONE. Deux cartes par ligne ne laissent plus la
+              // place d'un bouton « Dodaj do koszyka » lisible : le geste passe
+              // sur la photo, là où le pouce tombe. Le même formulaire que le
+              // bouton — un seul chemin vers le panier. Caché au bureau. ?>
+        <form class="card-plus" method="post" action="<?= e(u('koszyk')) ?>" data-add data-cena="<?= (int) $p['price'] ?>">
+          <?= csrf_field() ?>
+          <input type="hidden" name="add" value="<?= e($p['id']) ?>">
+          <input type="hidden" name="qty" value="1">
+          <button type="submit" aria-label="<?= e(($S['product.add'] ?? '') . ': ' . $p['name']) ?>">+</button>
+        </form>
+        <div class="card-body">
+          <?php if ($p['brand']): ?><?= brand_mark($p['brand']) ?><?php endif; ?>
+          <p class="card-meta mono"><?= e($p['subtitle']) ?></p>
+          <h3><a href="<?= e(u('p/' . $p['slug'])) ?>"><?= e($p['name']) ?></a></h3>
+          <div class="card-buy">
+            <span class="price"><?= e(zl($p['price'])) ?><?= cena_jednostka($p) ?><small><?= e($S['price.vat_incl'] ?? '') ?></small></span><?php
+              // LE PRIX AU KILO, EN PETIT. La même chocolat existe en 1 kg et
+              // en 3 kg : 64,90 et 169,90 ne se comparent pas de tête, et c'est
+              // le moment où le client décide. Rien ne s'affiche quand le poids
+              // manque — « 0,00 zł/kg » se lirait comme une gratuité.
+              if (!empty($p['price_per_kg'])): ?><span class="za-kg mono"><?= e(zl($p['price_per_kg'])) ?><?= e($S['price.per_kg'] ?? '') ?></span><?php endif; ?>
+            <?php // Rupture : on prend la commande quand même et on prévient.
+                  // Refuser faute de stock, c'est perdre le client. ?>
+            <?php if ($p['stock'] <= 0): ?><span class="mono ondemand"><?= e($S['product.on_demand'] ?? '') ?></span><?php endif; ?>
+            <form method="post" action="<?= e(u('koszyk')) ?>" data-add data-cena="<?= (int) $p['price'] ?>">
+              <?= csrf_field() ?>
+              <input type="hidden" name="add" value="<?= e($p['id']) ?>">
+              <input type="hidden" name="qty" value="1">
+              <button class="btn btn--brand btn--sm" type="submit"><?= e($S['product.add'] ?? '') ?></button>
+            </form>
+          </div>
+        </div>
+      </article>
+<?php };
       foreach ($uklad as $it): $typ = (string) $it['k'];
           if ($typ === 'pasek') continue;                                      // rendu dans le hero
           if ($it['type'] === 'blok') { if ($it['on']) blok_html($pdo, $lang, (int) $it['id']); continue; }
           if ($it['type'] === 'sekcja') { if ($it['on']) sekcja_id_html($pdo, $lang, (int) $it['id'], ['h1' => !$heroOn]); continue; }
-          if (!$it['on']) { echo '  ' . wsm_layout_marker($typ) . "\n"; continue; } ?>
+          if (!$it['on']) { echo '  ' . wsm_layout_marker($typ) . "\n"; continue; }
+          // En mode « Kupuj », les promesses, le panneau B2B et Instagram vivent
+          // sur la page Rozwiązania i SaaS : l'accueil reste une boutique.
+          if ($tryby && in_array($typ, ['obietnice', 'pro', 'instagram'], true)) { echo '  <!-- ' . $typ . ': strona Rozwiązania i SaaS -->' . "\n"; continue; } ?>
   <?php if ($typ === 'hero'): ?>
   <?php // LA PHOTO DU HERO, si elle est posée dans Ustawienia.
         //
@@ -590,7 +665,7 @@ if ($page === '') {
         // revient tout seul — jamais de bandeau vide.
         $slajdy = function_exists('wsm_slajdy_widoczne') ? wsm_slajdy_widoczne($pdo, $lang) : [];
         $slUst  = $slajdy ? wsm_slajdy_ustawienia($pdo) : ['auto' => false, 'co' => 5]; ?>
-  <section class="hero<?= $slajdy ? ' hero--slajdy' : ($heroImg !== '' ? ' hero--foto' : ' hero--art') ?>"<?= !$slajdy && $heroImg !== ''
+  <section class="hero<?= $tryby ? ' hero--troop' : ($slajdy ? ' hero--slajdy' : ($heroImg !== '' ? ' hero--foto' : ' hero--art')) ?>"<?= !$tryby && !$slajdy && $heroImg !== ''
       ? ' style="--hero-foto:url(' . e($heroImg) . ')"' : '' ?>>
     <?php // LE BANDEAU DU HAUT, juste sous la barre de navigation — là où
           // l'équipe l'a entouré : la livraison gratuite (le seuil que la
@@ -613,7 +688,26 @@ if ($page === '') {
           // la page le dit — un contrôle distingue « vide » de « perdu ».
           else: echo "    <!-- pasek: pusty, brak progu i godziny wysyłki -->\n"; endif;
           else: echo '    ' . wsm_layout_marker('pasek') . "\n"; endif; ?>
-    <?php if ($slajdy): $ile = count($slajdy); ?>
+    <?php if ($tryby): ?>
+    <?php // LA BARRE DE TROOP (mode « Kupuj ») : un seul champ pour chercher ou
+          // demander — un nom, un code (COB-P15), un besoin (« paletyzacja
+          // kartonów »). Troop répond dessous : le kit que la question appelle,
+          // à ajouter d'un coup, puis les produits, chacun avec son « + ».
+          // Sans JavaScript, c'est un formulaire GET : la page revient avec la
+          // réponse et la grille filtrée. Avec, la réponse arrive pendant la
+          // frappe (shop.js → ?troop=…). ?>
+    <div class="wrap troop" id="troop">
+      <h1 class="sr-only"><?= e($S['home.title'] ?? ($S['brand'] ?? '')) ?></h1>
+      <form class="troop-bar" method="get" action="<?= e(u()) ?>#troop" role="search">
+        <span class="troop-postac" data-humor="<?= $troopQ === '' ? 'salut' : 'idee' ?>" aria-hidden="true"></span>
+        <label class="sr-only" for="troop-q"><?= e(troop_t($S, 'troop.label', 'Szukaj lub zapytaj {nazwa}')) ?></label>
+        <input id="troop-q" type="search" name="q" value="<?= e($troopQ) ?>" autocomplete="off" enterkeyhint="search" data-troop
+               placeholder="<?= e(troop_t($S, 'troop.placeholder', 'Szukaj lub zapytaj {nazwa}: „chwytak do paletyzacji”, „COB-P15”, „przegląd roczny”')) ?>">
+        <button class="btn btn--brand" type="submit"><?= e(troop_t($S, 'troop.search', 'Szukaj')) ?></button>
+      </form>
+      <div class="troop-wyniki" data-troop-wyniki aria-live="polite"><?= troop_wyniki_html($wszystkieProd, $troopQ, $S, $lang) ?></div>
+    </div>
+    <?php elseif ($slajdy): $ile = count($slajdy); ?>
     <?php // UN SEUL h1 : celui du premier slajd. Les suivants portent un h2 de
           // même allure — un titre par slajd, mais une seule page.
           // Sans JavaScript, seul le premier se montre (les autres sont
@@ -682,7 +776,7 @@ if ($page === '') {
         // avec JavaScript le client reste ici et peut continuer ; sans, il
         // arrive dans son panier. Un choix inconnu (lien périmé, rayon éteint)
         // retombe sur l'étape d'avant, jamais sur une erreur.
-        $asProd = $katId > 0 ? wsm_shop_products($pdo, $lang) : $products;
+        $asProd = $wszystkieProd;
         $asIds  = fn(array $l) => array_map(fn($c) => (int) $c['id'], $l);
         $asTop  = array_values(array_filter($kategorie, fn($c) => (int) $c['parent_id'] === 0));
         $asK = (int) ($_GET['as'] ?? 0);
@@ -710,6 +804,9 @@ if ($page === '') {
         $asKroki[] = ['k' => 'ilosc', 'l' => $asT('asystent.step_qty', 'Ile sztuk?'), 'v' => '', 'href' => ''];
         $asTeraz = !$asK ? 'kategoria' : ($asPod && !$asR ? 'rodzaj' : (!$asP ? 'model' : 'ilosc'));
         $asIdx = (int) array_search($asTeraz, array_column($asKroki, 'k'), true); ?>
+  <?php // En mode « Kupuj », la barre de Troop vient d'abord ; le pas à pas se
+        // replie dessous et s'ouvre de lui-même dès qu'un choix est fait. ?>
+  <?php if ($tryby): ?><details class="asystent-zwin"<?= $asK ? ' open' : '' ?>><summary class="wrap"><?= e(troop_t($S, 'asystent.toggle', 'Nie wiesz, czego szukać? Wybierz krok po kroku z {nazwa}')) ?></summary><?php endif; ?>
   <section class="wrap asystent" id="asystent" aria-labelledby="asystent-h">
     <div class="asystent-in">
       <div class="asystent-glowa">
@@ -771,6 +868,7 @@ if ($page === '') {
       </div>
     </div>
   </section>
+  <?php if ($tryby): ?></details><?php endif; ?>
   <?php elseif ($typ === 'obietnice'): ?>
   <?php // « Dlaczego Szoko Shop. » : la bande grise des pages Apple, les trois
         // promesses en cartes blanches dessous. ?>
@@ -803,6 +901,50 @@ if ($page === '') {
     <?php endfor; ?>
   </div>
   </div>
+  </section>
+  <?php elseif ($typ === 'katalog' && $tryby): ?>
+  <?php // LA BOUTIQUE DU MODE « KUPUJ » : à gauche les rayons (deux niveaux) et
+        // la disponibilité, au milieu la grille dense, à droite le panier
+        // toujours visible. Des liens (?k=…, ?d=…, ?q=…) : ils marchent sans
+        // JavaScript, se partagent et reviennent avec « précédent ».
+        $katNom = ''; foreach ($kategorie as $c) if ((int) $c['id'] === $katId) $katNom = (string) $c['name'];
+        $katParent = 0; foreach ($kategorie as $c) if ((int) $c['id'] === $katId) $katParent = (int) $c['parent_id'] ?: $katId;
+        $katTop = array_values(array_filter($kategorie, fn($c) => (int) $c['parent_id'] === 0));
+        $filtrQ = fn(array $q) => u('', array_filter($q + ['k' => $katId, 'd' => $dost, 'q' => $troopQ], fn($v) => $v !== 0 && $v !== '')) . '#katalog'; ?>
+  <section class="wrap block sklep" id="katalog">
+    <aside class="sklep-filtry" aria-label="<?= e(troop_t($S, 'filtr.title', 'Filtry')) ?>">
+      <h2><?= e(troop_t($S, 'filtr.kategorie', 'Kategorie')) ?></h2>
+      <nav class="sklep-drzewo">
+        <a href="<?= e(u('', array_filter(['d' => $dost], fn($v) => $v !== ''))) ?>#katalog"<?= $katId === 0 ? ' class="on" aria-current="true"' : '' ?>><span><?= e($S['catalog.all'] ?? 'Wszystkie') ?></span><i><?= count($wszystkieProd) ?></i></a>
+        <?php foreach ($katTop as $c): $otw = $katParent === (int) $c['id']; ?>
+        <a href="<?= e($filtrQ(['k' => (int) $c['id'], 'q' => ''])) ?>"<?= $katId === (int) $c['id'] ? ' class="on" aria-current="true"' : '' ?>><span><?= e((string) $c['name']) ?></span><i><?= (int) $c['ile'] ?></i></a>
+          <?php if ($otw): foreach ($kategorie as $sc): if ((int) $sc['parent_id'] !== (int) $c['id']) continue; ?>
+        <a class="pod<?= $katId === (int) $sc['id'] ? ' on' : '' ?>" href="<?= e($filtrQ(['k' => (int) $sc['id'], 'q' => ''])) ?>"<?= $katId === (int) $sc['id'] ? ' aria-current="true"' : '' ?>><span><?= e((string) $sc['name']) ?></span><i><?= (int) $sc['ile'] ?></i></a>
+          <?php endforeach; endif; ?>
+        <?php endforeach; ?>
+      </nav>
+      <h2><?= e(troop_t($S, 'filtr.dostepnosc', 'Dostępność')) ?></h2>
+      <nav class="sklep-drzewo">
+        <?php foreach (['' => troop_t($S, 'filtr.wszystkie', 'Wszystkie'), 'magazyn' => troop_t($S, 'filtr.magazyn', 'Z magazynu'), 'zamowienie' => troop_t($S, 'filtr.zamowienie', 'Na zamówienie')] as $dk => $dl): ?>
+        <a href="<?= e($filtrQ(['d' => $dk])) ?>"<?= $dost === $dk ? ' class="on" aria-current="true"' : '' ?>><span><?= e($dl) ?></span></a>
+        <?php endforeach; ?>
+      </nav>
+    </aside>
+    <div class="sklep-glowna">
+      <div class="section-head sklep-head">
+        <h2><?= e($troopQ !== '' ? '„' . $troopQ . '”' : ($katNom !== '' ? $katNom : ($S['catalog.title'] ?? ''))) ?></h2>
+        <span class="muted"><?= count($products) ?> <?= e($S['catalog.products'] ?? 'produktów') ?></span>
+        <?php if ($troopQ !== ''): ?><a class="sklep-wyczysc" href="<?= e($filtrQ(['q' => ''])) ?>"><?= e(troop_t($S, 'filtr.clear', 'Wyczyść wyszukiwanie')) ?> ×</a><?php endif; ?>
+      </div>
+      <?php if (!$products): ?>
+        <p class="muted"><?= e($S['catalog.empty'] ?? '') ?></p>
+      <?php else: ?>
+      <div class="grid sklep-grid">
+      <?php foreach ($products as $p) $karta($p); ?>
+      </div>
+      <?php endif; ?>
+    </div>
+    <aside class="sklep-koszyk"><?= mini_koszyk_html($pdo, $cart, $S, $lang) ?></aside>
   </section>
   <?php elseif ($typ === 'katalog'): ?>
   <section class="wrap block" id="katalog">
@@ -848,46 +990,7 @@ if ($page === '') {
       <p class="muted"><?= e($S['catalog.empty'] ?? '') ?></p>
     <?php else: ?>
     <div class="grid">
-      <?php foreach ($products as $p): ?>
-      <article class="card">
-        <a class="card-media" href="<?= e(u('p/' . $p['slug'])) ?>">
-          <?= product_visual($p, 'card-photo') ?>
-          <?php if ($p['badge'] !== ''): ?><span class="badge"><?= e($p['badge']) ?></span><?php endif; ?>
-        </a>
-        <?php // LE « + » DU TÉLÉPHONE. Deux cartes par ligne ne laissent plus la
-              // place d'un bouton « Dodaj do koszyka » lisible : le geste passe
-              // sur la photo, là où le pouce tombe. Le même formulaire que le
-              // bouton — un seul chemin vers le panier. Caché au bureau. ?>
-        <form class="card-plus" method="post" action="<?= e(u('koszyk')) ?>" data-add data-cena="<?= (int) $p['price'] ?>">
-          <?= csrf_field() ?>
-          <input type="hidden" name="add" value="<?= e($p['id']) ?>">
-          <input type="hidden" name="qty" value="1">
-          <button type="submit" aria-label="<?= e(($S['product.add'] ?? '') . ': ' . $p['name']) ?>">+</button>
-        </form>
-        <div class="card-body">
-          <?php if ($p['brand']): ?><?= brand_mark($p['brand']) ?><?php endif; ?>
-          <p class="card-meta mono"><?= e($p['subtitle']) ?></p>
-          <h3><a href="<?= e(u('p/' . $p['slug'])) ?>"><?= e($p['name']) ?></a></h3>
-          <div class="card-buy">
-            <span class="price"><?= e(zl($p['price'])) ?><?= cena_jednostka($p) ?><small><?= e($S['price.vat_incl'] ?? '') ?></small></span><?php
-              // LE PRIX AU KILO, EN PETIT. La même chocolat existe en 1 kg et
-              // en 3 kg : 64,90 et 169,90 ne se comparent pas de tête, et c'est
-              // le moment où le client décide. Rien ne s'affiche quand le poids
-              // manque — « 0,00 zł/kg » se lirait comme une gratuité.
-              if (!empty($p['price_per_kg'])): ?><span class="za-kg mono"><?= e(zl($p['price_per_kg'])) ?><?= e($S['price.per_kg'] ?? '') ?></span><?php endif; ?>
-            <?php // Rupture : on prend la commande quand même et on prévient.
-                  // Refuser faute de stock, c'est perdre le client. ?>
-            <?php if ($p['stock'] <= 0): ?><span class="mono ondemand"><?= e($S['product.on_demand'] ?? '') ?></span><?php endif; ?>
-            <form method="post" action="<?= e(u('koszyk')) ?>" data-add data-cena="<?= (int) $p['price'] ?>">
-              <?= csrf_field() ?>
-              <input type="hidden" name="add" value="<?= e($p['id']) ?>">
-              <input type="hidden" name="qty" value="1">
-              <button class="btn btn--brand btn--sm" type="submit"><?= e($S['product.add'] ?? '') ?></button>
-            </form>
-          </div>
-        </div>
-      </article>
-      <?php endforeach; ?>
+      <?php foreach ($products as $p) $karta($p); ?>
     </div>
     <?php endif; ?>
   </section>
@@ -2609,6 +2712,116 @@ if ($page === 'zamowienie') {
     <?php endif; ?>
   </details>
   <?php endif; ?>
+</main>
+<?php
+    layout_footer($S);
+    exit;
+}
+
+// ------------------------------------------------- ROZWIĄZANIA I SAAS -
+// Le second mode de l'en-tête (design system → « tryby ») : pour qui cherche
+// une solution plutôt qu'une pièce. Les KITS du design system (« rozwiazania »)
+// s'achètent d'un coup — « Kup zestaw » met chaque produit au panier — ou se
+// font chiffrer clés en main ; puis les rayons nommés dans
+// « rozwiazania_kategorie » (SaaS, intégration, formations), produit par
+// produit ; enfin Troop pour qui ne sait pas par où commencer. Les rayons se
+// retrouvent par leur NOM : leurs numéros changent d'un serveur à l'autre.
+if ($page === 'rozwiazania' && count($seg) === 1 && tryby_on()) {
+    $wszystkie = wsm_shop_products($pdo, $lang);
+    $zestawy   = troop_zestawy($wszystkie, $lang);
+    $kategorie = wsm_shop_categories($pdo, $S);
+    $surowe    = wsm_shop_categories($pdo, []);
+    $grupy = [];
+    foreach ((array) (wsm_ds()['rozwiazania_kategorie'] ?? []) as $nom) {
+        foreach ($surowe as $c) {
+            if ((int) $c['parent_id'] !== 0 || troop_norm((string) $c['name']) !== troop_norm((string) $nom)) continue;
+            $id = (int) $c['id'];
+            $ids = [$id];
+            foreach ($surowe as $sc) if ((int) $sc['parent_id'] === $id) $ids[] = (int) $sc['id'];
+            $label = (string) $c['name'];
+            foreach ($kategorie as $kc) if ((int) $kc['id'] === $id) $label = (string) $kc['name'];
+            $prod = array_values(array_filter($wszystkie, fn($p) => in_array((int) $p['category_id'], $ids, true)));
+            if ($prod) $grupy[] = ['id' => $id, 'nazwa' => $label, 'produkty' => $prod];
+        }
+    }
+    layout_head($S, $lang, $langs, troop_t($S, 'tryby.rozwiazania', 'Rozwiązania i SaaS'),
+                troop_t($S, 'rozw.sub', 'Każde rozwiązanie to lista produktów do kupienia od razu — albo wycena wdrożenia pod klucz.'), 'rozwiazania');
+    layout_header($S, $lang, $langs, $cartCount);
+    ?>
+<main class="rozw">
+  <section class="wrap block rozw-glowa">
+    <h1><?= e(troop_t($S, 'rozw.title', 'Co chcesz zrobotyzować?')) ?></h1>
+    <p class="lead"><?= e(troop_t($S, 'rozw.sub', 'Każde rozwiązanie to lista produktów do kupienia od razu — albo wycena wdrożenia pod klucz.')) ?></p>
+    <?php if ($zestawy): ?>
+    <div class="rozw-zestawy">
+      <?php foreach ($zestawy as $z): ?>
+      <article class="rozw-zestaw" id="<?= e($z['id']) ?>">
+        <div class="rozw-fotki"><?php foreach (array_slice($z['produkty'], 0, 3) as $p) echo product_visual($p, 'rozw-foto'); ?></div>
+        <h2><?= e($z['nazwa']) ?></h2>
+        <?php if ($z['opis'] !== ''): ?><p class="muted"><?= e($z['opis']) ?></p><?php endif; ?>
+        <ul class="rozw-lista">
+          <?php foreach ($z['produkty'] as $p): ?>
+          <li><a href="<?= e(u('p/' . $p['slug'])) ?>"><?= e((string) $p['name']) ?></a><span><?= e(zl((int) $p['price'])) ?></span></li>
+          <?php endforeach; ?>
+        </ul>
+        <p class="rozw-suma"><span><?= e(troop_t($S, 'rozw.total', 'Razem')) ?></span><b><?= e(zl($z['suma'])) ?></b></p>
+        <div class="rozw-akcje">
+          <?= troop_zestaw_form($z, troop_t($S, 'rozw.kit_buy', 'Kup zestaw')) ?>
+          <a class="btn btn--ghost btn--sm" href="<?= e(u('kontakt', ['temat' => 'wspolpraca'])) ?>"><?= e(troop_t($S, 'rozw.kit_ask', 'Zapytaj o wdrożenie')) ?></a>
+        </div>
+      </article>
+      <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
+  </section>
+  <?php foreach ($grupy as $g): ?>
+  <section class="wrap block rozw-grupa" aria-labelledby="rozw-g<?= (int) $g['id'] ?>">
+    <div class="section-head sklep-head">
+      <h2 id="rozw-g<?= (int) $g['id'] ?>"><?= e($g['nazwa']) ?></h2>
+      <span class="muted"><?= count($g['produkty']) ?> <?= e($S['catalog.products'] ?? 'produktów') ?></span>
+      <a class="sklep-wyczysc" href="<?= e(u('', ['k' => $g['id']])) ?>#katalog"><?= e($S['catalog.all'] ?? 'Wszystkie') ?> ›</a>
+    </div>
+    <div class="rozw-oferty">
+      <?php foreach ($g['produkty'] as $p): ?>
+      <article class="rozw-oferta">
+        <a class="rozw-oferta-link" href="<?= e(u('p/' . $p['slug'])) ?>"><?= product_visual($p, 'rozw-foto') ?>
+          <span><b><?= e((string) $p['name']) ?></b><small><?= e((string) ($p['subtitle'] ?: $p['category'])) ?></small></span></a>
+        <div class="rozw-oferta-dol">
+          <span class="price"><?= e(zl((int) $p['price'])) ?><?= cena_jednostka($p) ?></span>
+          <form method="post" action="<?= e(u('koszyk')) ?>" data-add data-cena="<?= (int) $p['price'] ?>">
+            <?= csrf_field() ?>
+            <input type="hidden" name="add" value="<?= e((string) $p['id']) ?>"><input type="hidden" name="qty" value="1">
+            <button class="btn btn--brand btn--sm" type="submit"><?= e($S['product.add'] ?? '') ?></button>
+          </form>
+        </div>
+      </article>
+      <?php endforeach; ?>
+    </div>
+  </section>
+  <?php endforeach; ?>
+  <?php if (isset($S['story.pro.title'])): ?>
+  <?php // Le panneau B2B de l'accueil vit ici en mode « Kupuj » : le lien
+        // « Dla integratorów » du menu y mène (lib.php → liens_uklad). ?>
+  <section class="wrap block" id="pro" style="padding-top:0">
+    <div class="pro"><div class="pro-in">
+      <div>
+        <p class="eyebrow"><?= e($S['story.pro.eyebrow'] ?? '') ?></p>
+        <h2><?= e($S['story.pro.title']) ?></h2>
+        <p><?= e($S['story.pro.text'] ?? '') ?></p>
+      </div>
+      <a class="btn btn--accent btn--lg" href="<?= e(u('kontakt', ['temat' => 'wspolpraca'])) ?>"><?= e($S['story.pro.cta'] ?? '') ?></a>
+    </div></div>
+  </section>
+  <?php endif; ?>
+  <section class="wrap block">
+    <div class="rozw-pomoc">
+      <span class="troop-postac" data-humor="cherche" aria-hidden="true"></span>
+      <div><b><?= e(troop_t($S, 'rozw.help_title', 'Nie wiesz, od czego zacząć?')) ?></b>
+        <p class="muted"><?= e(troop_t($S, 'rozw.help_sub', 'Opisz swoją linię — {nazwa} podpowie produkty, a nasz inżynier przygotuje wycenę.')) ?></p></div>
+      <a class="btn btn--brand" href="<?= e(u()) ?>#troop"><?= e(troop_t($S, 'rozw.help_ask', 'Zapytaj {nazwa}')) ?></a>
+      <a class="btn btn--ghost" href="<?= e(u('kontakt', ['temat' => 'wspolpraca'])) ?>"><?= e(troop_t($S, 'rozw.help_audit', 'Umów audyt')) ?></a>
+    </div>
+  </section>
 </main>
 <?php
     layout_footer($S);
