@@ -1712,3 +1712,10 @@ main > .obietnice-pas:first-child { margin-top: 0; }
 .rozmowa-ok[hidden], .rozmowa-form[hidden] { display: none; }
 .rozmowa-ok .troop-postac { width: 64px; height: 82px; }
 .rozmowa-strona { max-width: 560px; }
+
+/* La scène d'un assistant métier, en haut de sa carte, bord à bord ; la
+   branche posée dessus, en haut à gauche (maquette A, 29/11/2026). */
+.rozw-rola:has(.rozw-scena) { position: relative; padding-top: 0; overflow: hidden; }
+.rozw-scena { display: block; max-width: none; width: calc(100% + 32px); height: auto; margin: 0 -16px 4px; aspect-ratio: 320 / 230;
+              object-fit: cover; object-position: center 40%; }
+.rozw-rola:has(.rozw-scena) .rozw-branza { position: absolute; top: 10px; left: 10px; z-index: 1; }
