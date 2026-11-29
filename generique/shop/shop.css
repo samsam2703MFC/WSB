@@ -1719,3 +1719,7 @@ main > .obietnice-pas:first-child { margin-top: 0; }
 .rozw-scena { display: block; max-width: none; width: calc(100% + 32px); height: auto; margin: 0 -16px 4px; aspect-ratio: 320 / 230;
               object-fit: cover; object-position: center 40%; }
 .rozw-rola:has(.rozw-scena) .rozw-branza { position: absolute; top: 10px; left: 10px; z-index: 1; }
+
+/* Avatar | Zestaw : à droite des branches, sur la même ligne. */
+.rozw-asystenci .rozw-branze { margin-right: 8px; }
+.rozw-widok { display: inline-flex; }
