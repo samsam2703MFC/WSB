@@ -1265,3 +1265,125 @@ function mini_koszyk_html(PDO $pdo, array $cart, array $S, string $lang): string
     return $h . '<div class="mini-razem"><span>' . e(troop_t($S, 'mini.total', 'Razem')) . '</span><b>' . e(zl((int) ($q['items_gross'] ?? 0))) . '</b></div>'
          . '<a class="btn btn--brand btn--block" href="' . e(u('koszyk')) . '">' . e($S['cart.checkout'] ?? 'Przejdź do kasy') . '</a></div>';
 }
+
+/**
+ * L'assistant d'achat pas à pas (rayon → sorte → modèle → quantité → panier).
+ * $o : « kategorie » (tous les rayons, traduits), « produkty », et en option
+ * « top » (les rayons de la première étape ; par défaut ceux du haut),
+ * « strona » (la page des liens ; '' = l'accueil), « stale » (paramètres à
+ * garder dans les liens), « id » (l'ancre, « asystent ») et « wariant »
+ * (classe asystent--<wariant> : l'habit que le design system lui donne).
+ */
+function asystent_html(array $o, array $S): string {
+    $kategorie = (array) ($o['kategorie'] ?? []);
+    $asProd    = (array) ($o['produkty'] ?? []);
+    $strona    = (string) ($o['strona'] ?? '');
+    $stale     = (array) ($o['stale'] ?? []);
+    $id        = (string) ($o['id'] ?? 'asystent');
+    $wariant   = (string) ($o['wariant'] ?? '');
+    ob_start(); ?>
+  <?php // L'ASSISTANT D'ACHAT, PAS À PAS : sous la photo de l'accueil (Układ
+        // strony → « asystent ») et, d'une autre couleur, en tête de la page
+        // Rozwiązania i SaaS (sur ses seuls rayons : SaaS, intégration…).
+        // une FRISE HORIZONTALE — rayon, sorte (sous-rayon), modèle, quantité —
+        // et sous elle les choix de l'étape en cours ; au bout, le panier.
+        // Le personnage de la marque (Troop chez MyCobotBuddy) se tient au-dessus
+        // de l'étape en cours et change d'humeur en chemin : le design system
+        // le dessine (.asystent-postac[data-krok]), shop.css le cache ailleurs.
+        // Des LIENS, pas du JavaScript : chaque choix est une adresse
+        // (?as=…&ar=…&ap=…#asystent) qui marche partout et revient avec
+        // « précédent ». L'ajout est le formulaire des cartes du catalogue :
+        // avec JavaScript le client reste ici et peut continuer ; sans, il
+        // arrive dans son panier. Un choix inconnu (lien périmé, rayon éteint)
+        // retombe sur l'étape d'avant, jamais sur une erreur.
+        $asIds  = fn(array $l) => array_map(fn($c) => (int) $c['id'], $l);
+        $asTop  = isset($o['top']) ? array_values((array) $o['top'])
+                : array_values(array_filter($kategorie, fn($c) => (int) $c['parent_id'] === 0));
+        $asK = (int) ($_GET['as'] ?? 0);
+        if (!in_array($asK, $asIds($asTop), true)) $asK = 0;
+        $asPod = $asK ? array_values(array_filter($kategorie, fn($c) => (int) $c['parent_id'] === $asK)) : [];
+        // Un rayon qui a des sous-rayons ET ses propres produits : ceux-là
+        // passent par une sorte « Inne », sinon l'assistant ne les montrerait pas.
+        $asWlasne = $asK ? count(array_filter($asProd, fn($p) => (int) $p['category_id'] === $asK)) : 0;
+        if ($asPod && $asWlasne) $asPod[] = ['id' => $asK, 'name' => (string) ($S['asystent.other'] ?? 'Inne'), 'parent_id' => $asK, 'ile' => $asWlasne];
+        $asR = (int) ($_GET['ar'] ?? 0);
+        if (!in_array($asR, $asIds($asPod), true)) $asR = 0;
+        $asLisc = $asPod ? $asR : $asK;
+        $asModele = $asLisc ? array_values(array_filter($asProd, fn($p) => (int) $p['category_id'] === $asLisc)) : [];
+        $asP = null;
+        foreach ($asModele as $m) if ((string) $m['id'] === (string) ($_GET['ap'] ?? '')) $asP = $m;
+        $asQ = fn(array $q) => u($strona, array_filter($q + $stale, fn($v) => $v !== 0 && $v !== '')) . '#' . $id;
+        $asNazwa = is_string(wsm_ds()['asystent'] ?? null) ? (string) wsm_ds()['asystent'] : (string) ($S['brand'] ?? '');
+        $asT = fn(string $k, string $d) => str_replace('{nazwa}', $asNazwa, (string) ($S[$k] ?? $d));
+        $asNom = function (array $l, int $id): string { foreach ($l as $c) if ((int) $c['id'] === $id) return (string) $c['name']; return ''; };
+        // Les étapes de la frise. La sorte n'existe que si le rayon a des
+        // sous-rayons ; tant qu'aucun rayon n'est choisi, on la montre à venir.
+        $asKroki = [['k' => 'kategoria', 'l' => $asT('asystent.step_category', 'Czego potrzebujesz?'), 'v' => $asNom($asTop, $asK), 'href' => $asQ([])]];
+        if (!$asK || $asPod) $asKroki[] = ['k' => 'rodzaj', 'l' => $asT('asystent.step_type', 'Jaki rodzaj?'), 'v' => $asNom($asPod, $asR), 'href' => $asK ? $asQ(['as' => $asK]) : ''];
+        $asKroki[] = ['k' => 'model', 'l' => $asT('asystent.step_model', 'Który model?'), 'v' => $asP ? (string) $asP['name'] : '', 'href' => $asLisc ? $asQ(['as' => $asK, 'ar' => $asR]) : ''];
+        $asKroki[] = ['k' => 'ilosc', 'l' => $asT('asystent.step_qty', 'Ile sztuk?'), 'v' => '', 'href' => ''];
+        $asTeraz = !$asK ? 'kategoria' : ($asPod && !$asR ? 'rodzaj' : (!$asP ? 'model' : 'ilosc'));
+        $asIdx = (int) array_search($asTeraz, array_column($asKroki, 'k'), true); ?>
+  <section class="wrap asystent<?= $wariant !== '' ? ' asystent--' . e($wariant) : '' ?>" id="<?= e($id) ?>" aria-labelledby="<?= e($id) ?>-h">
+    <div class="asystent-in">
+      <div class="asystent-glowa">
+        <h2 id="<?= e($id) ?>-h"><?= e($asT('asystent.title', 'Asystent {nazwa}')) ?></h2>
+        <p><?= e($asT('asystent.sub', 'Wybierz kategorię, rodzaj i model — {nazwa} doda je do koszyka.')) ?></p>
+        <?php if ($asK): ?><a class="asystent-reset" href="<?= e($asQ([])) ?>"><?= e($asT('asystent.reset', 'Zacznij od nowa')) ?></a><?php endif; ?>
+      </div>
+      <ol class="asystent-tor">
+        <?php foreach ($asKroki as $i => $kr):
+              $stan = $i < $asIdx ? 'is-zrobiony' : ($i === $asIdx ? 'is-teraz' : 'is-potem'); ?>
+        <li class="asystent-etap <?= $stan ?>"<?= $i === $asIdx ? ' aria-current="step"' : '' ?>>
+          <?php if ($i === $asIdx): ?><span class="asystent-postac" data-krok="<?= e($kr['k']) ?>" aria-hidden="true"></span><?php endif; ?>
+          <?php if ($i < $asIdx && $kr['href'] !== ''): ?><a href="<?= e($kr['href']) ?>"><?php endif; ?>
+          <span class="asystent-nr"><?= $i + 1 ?></span>
+          <span class="asystent-etap-txt"><b><?= e($kr['l']) ?></b><?php if ($kr['v'] !== ''): ?><small><?= e($kr['v']) ?></small><?php endif; ?></span>
+          <?php if ($i < $asIdx && $kr['href'] !== ''): ?></a><?php endif; ?>
+        </li>
+        <?php endforeach; ?>
+      </ol>
+      <div class="asystent-teraz">
+        <?php if ($asTeraz === 'kategoria' || $asTeraz === 'rodzaj'):
+              $asLista = $asTeraz === 'kategoria' ? $asTop : $asPod; ?>
+        <div class="asystent-opcje">
+          <?php foreach ($asLista as $c):
+                $href = $asTeraz === 'kategoria' ? $asQ(['as' => (int) $c['id']]) : $asQ(['as' => $asK, 'ar' => (int) $c['id']]); ?>
+          <a href="<?= e($href) ?>"><?= e((string) $c['name']) ?><i><?= (int) $c['ile'] ?></i></a>
+          <?php endforeach; ?>
+        </div>
+        <?php elseif ($asTeraz === 'model'): ?>
+        <div class="asystent-modele">
+          <?php foreach ($asModele as $m): ?>
+          <a class="asystent-model" href="<?= e($asQ(['as' => $asK, 'ar' => $asR, 'ap' => (string) $m['id']])) ?>">
+            <?= product_visual($m, 'asystent-foto') ?>
+            <b><?= e((string) $m['name']) ?></b>
+            <span><?= e(zl((int) $m['price'])) ?><?= cena_jednostka($m) ?></span>
+          </a>
+          <?php endforeach; ?>
+        </div>
+        <?php else: ?>
+        <div class="asystent-koszyk">
+          <a class="asystent-model on" href="<?= e(u('p/' . $asP['slug'])) ?>">
+            <?= product_visual($asP, 'asystent-foto') ?>
+            <b><?= e((string) $asP['name']) ?></b>
+            <span><?= e(zl((int) $asP['price'])) ?><?= cena_jednostka($asP) ?></span>
+          </a>
+          <form method="post" action="<?= e(u('koszyk')) ?>" data-add data-cena="<?= (int) $asP['price'] ?>">
+            <?= csrf_field() ?>
+            <input type="hidden" name="add" value="<?= e((string) $asP['id']) ?>">
+            <label class="sr-only" for="<?= e($id) ?>-ile"><?= e($asT('asystent.step_qty', 'Ile sztuk?')) ?></label>
+            <input id="<?= e($id) ?>-ile" name="qty" type="number" inputmode="numeric" min="1" max="<?= (int) WSM_SHOP_MAX_QTY ?>" value="1">
+            <button class="btn btn--brand" type="submit"><?= e($S['product.add'] ?? '') ?></button>
+          </form>
+          <span class="asystent-linki">
+            <a href="<?= e(u('koszyk')) ?>"><?= e($asT('asystent.cart', 'Zobacz koszyk')) ?></a>
+            <a href="<?= e($asQ([])) ?>"><?= e($asT('asystent.more', 'Dodaj kolejny produkt')) ?></a>
+          </span>
+        </div>
+        <?php endif; ?>
+      </div>
+    </div>
+  </section>
+  <?php return (string) ob_get_clean();
+}
