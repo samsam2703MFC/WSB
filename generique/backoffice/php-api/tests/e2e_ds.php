@@ -81,10 +81,18 @@ foreach ($systemes as $s) {
     ok("$s : colors.css ne porte que des couleurs (la console n'en veut pas plus)", !str_contains($col, '@font-face') && !str_contains($col, '--space-'));
 }
 ok('Szoko : le chocolat du logo est --brand-700', str_contains((string) @file_get_contents("$tmp/szoko/tokens.css"), '--brand-700: #41281A'));
-ok('MyCobotBuddy : la marine du logo, le bouton émeraude au texte emerald-900',
-   (bool) preg_match('/--navy-800:\s*#0A1C33/', (string) @file_get_contents("$tmp/mycobot/tokens.css"))
-   && str_contains((string) @file_get_contents("$tmp/mycobot/tokens.css"), '--on-action:      var(--emerald-900)'));
-ok('MyCobotBuddy : ses retouches de composants sont livrées', str_contains((string) @file_get_contents("$tmp/mycobot/theme.css"), '.btn {'));
+ok('MyCobotBuddy : style Apple aux couleurs de Trooper — la marine de Troop, un bouton marine au texte blanc',
+   (bool) preg_match('/--troop-ink:\s*#1B1F4B/', (string) @file_get_contents("$tmp/mycobot/tokens.css"))
+   && str_contains((string) @file_get_contents("$tmp/mycobot/tokens.css"), '--action:         var(--troop-ink)')
+   && str_contains((string) @file_get_contents("$tmp/mycobot/tokens.css"), '--on-action:      #FFFFFF'));
+ok('MyCobotBuddy : une seule famille (Inter) pour les titres et le texte',
+   (bool) preg_match("/--font-display:\s*'Inter'/", (string) @file_get_contents("$tmp/mycobot/tokens.css"))
+   && (bool) preg_match("/--font-sans:\s*'Inter'/", (string) @file_get_contents("$tmp/mycobot/tokens.css")));
+ok('MyCobotBuddy : le logo est la tête de Troop, et la feuille ne réclame aucune image hors d\'elle-même',
+   str_contains((string) @file_get_contents("$tmp/mycobot/logo.svg"), 'TRP-001')
+   && !preg_match('~url\(\s*(?!["\']?data:)~', (string) @file_get_contents("$tmp/mycobot/theme.css")));
+ok('MyCobotBuddy : ses retouches sont livrées — Troop paraît une fois dans la page, au-dessus de l\'offre intégrateurs',
+   str_contains((string) @file_get_contents("$tmp/mycobot/theme.css"), '.pro .pro-in > div:first-child::before'));
 
 // ---- 3. Le choix par la configuration ----------------------------------------------------
 echo "\n-- wybór przez konfigurację, z powrotem na szoko --\n";
@@ -102,20 +110,20 @@ echo "\n-- Wygląd: wartości domyślne z design systemu sklepu --\n";
 $code = '$d = wsm_theme_defaults(); echo json_encode([$d["brand"], $d["accent"], $d["bg"], $d["font_body"], $d["font_head"],'
       . ' array_keys(wsm_theme_fonts()), wsm_theme_css($d)]);';
 $r = $avec('mycobot', $code);
-ok('MyCobotBuddy : marine, émeraude, fond neutre, Inter + Archivo',
-   is_array($r) && array_slice($r, 0, 5) === ['#0A1C33', '#02C9A0', '#F6F9F8', 'inter', 'archivo'], $r);
-ok('… seules ses polices sont proposées (celles qu\'il héberge)', is_array($r) && $r[5] === ['inter', 'archivo'], $r[5] ?? $r);
+ok('MyCobotBuddy : marine de Troop (marque et accent), page blanche, Inter partout',
+   is_array($r) && array_slice($r, 0, 5) === ['#1B1F4B', '#1B1F4B', '#FFFFFF', 'inter', 'same'], $r);
+ok('… seules ses polices sont proposées (celles qu\'il héberge)', is_array($r) && $r[5] === ['inter'], $r[5] ?? $r);
 ok('… et au défaut, la feuille Wygląd est VIDE : le design system fait foi', is_array($r) && $r[6] === '', $r[6] ?? $r);
 $r = $avec('szoko', $code);
 ok('Szoko : les défauts d\'aujourd\'hui, inchangés', is_array($r) && array_slice($r, 0, 5) === ['#41281A', '#C68A3C', '#FFFFFF', 'mulish', 'same'] && $r[6] === '', $r);
-$r = $avec('mycobot', 'echo json_encode(wsm_theme_css(["font_body" => "inter", "font_head" => "same", "brand" => "#0A1C33", "accent" => "#02C9A0", "bg" => "#F6F9F8", "radius" => "lagodne", "hero_align" => "srodek"]));');
-ok('MyCobotBuddy : « titres comme le texte » remplace Archivo par Inter, et rien d\'autre',
-   $r === ":root{--font-display:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;}", $r);
+$r = $avec('mycobot', 'echo json_encode(wsm_theme_css(["font_body" => "inter", "font_head" => "same", "brand" => "#1B1F4B", "accent" => "#5468FF", "bg" => "#FFFFFF", "radius" => "lagodne", "hero_align" => "srodek"]));');
+ok('MyCobotBuddy : un autre accent ne change que l\'accent',
+   is_string($r) && str_contains($r, '--accent-500:#5468FF') && !str_contains($r, '--brand-700') && !str_contains($r, '--font-'), $r);
 
 $code = 'echo json_encode([wsm_theme_valide("accent", "#0A3D2E"), wsm_theme_valide("accent", "#7DEACB"), wsm_theme_fields()["accent"][4]]);';
 $r = $avec('mycobot', $code);
-ok('MyCobotBuddy : l\'accent porte le texte foncé des boutons — trop sombre refusé, clair accepté',
-   is_array($r) && $r[0] === null && $r[1] === '#7DEACB' && str_contains((string) $r[2], 'ciemny napis'), $r);
+ok('MyCobotBuddy : les boutons sont à la marine, l\'accent porte du blanc — sombre accepté, pastel refusé',
+   is_array($r) && $r[0] === '#0A3D2E' && $r[1] === null && str_contains((string) $r[2], 'kolor marki'), $r);
 $r = $avec('szoko', $code);
 ok('Szoko : l\'accent porte du blanc — sombre accepté, pastel refusé, comme avant',
    is_array($r) && $r[0] === '#0A3D2E' && $r[1] === null && str_contains((string) $r[2], 'kolor marki'), $r);
