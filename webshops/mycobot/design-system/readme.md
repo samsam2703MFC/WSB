@@ -6,7 +6,7 @@ Boutique d'accessoires et de formations pour cobots, avec une offre SaaS.
 boutique commune, **ultra-minimaliste**, aux couleurs de **Trooper** (« Troop »,
 l'assistant IA de la société), avec **seulement le logo de Troop, de temps en
 temps, petit**. Pas de mascotte en grand, pas d'effets « dessin animé ».
-Le même jour, deux précisions : **un Troop bleu comme logo**, et **pas de
+Le même jour, des précisions : **le vrai Troop, en bleu, comme logo**, et **pas de
 pilules — des rectangles aux coins arrondis partout, un trait plus fin**.
 
 Source des couleurs et du logo : le handoff « Trooper — assistant IA mobile »
@@ -35,10 +35,10 @@ Wygląd : boutons à la couleur de marque (`przyciski: marka`), Inter pour tout.
 
 ## Le logo de Troop, et où il paraît
 
-`assets/logo.svg` : **Troop en bleu**, la tête de la planche TRP-001
-« Content » redessinée en aplat, sans contour : tête bleue `#3D5AFE`, oreilles
-`#2E46D1`, écran à la marine de Troop, yeux et sourire au jaune de Troop. Fond
-transparent. Elle paraît :
+`assets/logo.svg` : **le vrai Troop, en bleu** — la tête de la planche TRP-001
+« Content » tirée telle quelle du handoff (contour marine, écran marine, yeux
+jaunes, joues roses), posée sur une tuile bleue `#3D5AFE` aux coins arrondis,
+comme une icône d'app. Elle paraît :
 
 - dans l'en-tête et le pied (le logo de la boutique, 34 à 40 px), et en favicon ;
 - **une seule fois dans la page** : 40 px au-dessus de l'offre aux intégrateurs
@@ -71,4 +71,5 @@ cyrillic-ext. Source : paquets npm `@fontsource-variable/inter`,
 - 26/11/2026 : refonte « pro » B2B (accueil marine à deux colonnes).
 - 29/11/2026 : style Apple ultra-minimaliste aux couleurs de Trooper (ce
   fichier). L'accueil marine, l'émeraude, Archivo et le monogramme provisoire
-  sont retirés. Puis : Troop bleu en logo, plus de pilules, trait plus fin.
+  sont retirés. Puis : plus de pilules, trait plus fin, textes plus petits, et
+  le vrai Troop des planches sur une tuile bleue en logo.
