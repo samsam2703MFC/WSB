@@ -143,11 +143,25 @@ function layout_header(array $S, string $lang, array $langs, int $cartCount): vo
       <?php endforeach; ?>
     </nav>
     <div class="head-right">
+      <?php if (count($langs) > 4): ?>
+      <?php // AU-DELÀ DE QUATRE LANGUES, un menu (« FR ▾ ») : six liens côte à côte
+            // poussaient le panier hors de l'en-tête (MyCobotBuddy, 29/11/2026).
+            // <details> : il s'ouvre sans JavaScript. ?>
+      <details class="langs-menu">
+        <summary aria-label="<?= e($S['a11y.lang'] ?? '') ?>"><?= e($codeLabel[$lang] ?? strtoupper($lang)) ?></summary>
+        <div class="langs-lista" role="group" aria-label="<?= e($S['a11y.lang'] ?? '') ?>">
+          <?php foreach ($langs as $l): ?>
+          <a href="<?= e($self . '?lang=' . $l) ?>" lang="<?= e($l) ?>"<?= $l === $lang ? ' aria-current="true"' : '' ?>><?= e($codeLabel[$l] ?? strtoupper($l)) ?></a>
+          <?php endforeach; ?>
+        </div>
+      </details>
+      <?php else: ?>
       <div class="langs" role="group" aria-label="<?= e($S['a11y.lang'] ?? '') ?>">
         <?php foreach ($langs as $l): ?>
         <a href="<?= e($self . '?lang=' . $l) ?>" lang="<?= e($l) ?>"<?= $l === $lang ? ' aria-current="true"' : '' ?>><?= e($codeLabel[$l] ?? strtoupper($l)) ?></a>
         <?php endforeach; ?>
       </div>
+      <?php endif; ?>
       <?php // Le menu sur téléphone : caché tant que shop.js n'est pas là pour
             // l'ouvrir. Sans script, les mêmes liens sont dans le pied de page. ?>
       <button class="head-menu" type="button" aria-expanded="false" aria-controls="head-nav" aria-label="<?= e($S['a11y.nav'] ?? 'Menu') ?>" hidden>
@@ -160,6 +174,7 @@ function layout_header(array $S, string $lang, array $langs, int $cartCount): vo
       </a>
       <?php // « UMÓW ROZMOWĘ » : Troop, tout à droite de l'en-tête collé en haut —
             // visible partout et tout le temps (lib.php → rozmowa_przycisk_html). ?>
+      <?= waluta_przelacznik_html($S) ?>
       <?= motyw_przycisk_html($S) ?>
       <?= rozmowa_przycisk_html($S) ?>
     </div>

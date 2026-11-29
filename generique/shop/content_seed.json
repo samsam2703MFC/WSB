@@ -722,7 +722,8 @@
       "product.video": "Wideo",
       "product.video_play": "Odtwórz wideo",
       "motyw.ciemny": "Tryb ciemny",
-      "motyw.jasny": "Tryb jasny"
+      "motyw.jasny": "Tryb jasny",
+      "waluta.label": "Waluta"
     },
     "uk": {
       "meta.title": "Szoko Shop, крамниця шоколаду",
@@ -1198,7 +1199,8 @@
       "product.video": "Відео",
       "product.video_play": "Відтворити відео",
       "motyw.ciemny": "Темний режим",
-      "motyw.jasny": "Світлий режим"
+      "motyw.jasny": "Світлий режим",
+      "waluta.label": "Валюта"
     },
     "en": {
       "meta.title": "Szoko Shop, chocolate shop",
@@ -1674,7 +1676,8 @@
       "product.video": "Video",
       "product.video_play": "Play video",
       "motyw.ciemny": "Dark mode",
-      "motyw.jasny": "Light mode"
+      "motyw.jasny": "Light mode",
+      "waluta.label": "Currency"
     },
     "de": {
       "meta.title": "Szoko Shop, der Schokoladenshop",
@@ -2196,7 +2199,8 @@
       "product.video": "Video",
       "product.video_play": "Video abspielen",
       "motyw.ciemny": "Dunkelmodus",
-      "motyw.jasny": "Hellmodus"
+      "motyw.jasny": "Hellmodus",
+      "waluta.label": "Währung"
     },
     "fr": {
       "meta.title": "Szoko Shop, boutique de chocolat",
@@ -2718,7 +2722,8 @@
       "product.video": "Vidéo",
       "product.video_play": "Lire la vidéo",
       "motyw.ciemny": "Mode sombre",
-      "motyw.jasny": "Mode clair"
+      "motyw.jasny": "Mode clair",
+      "waluta.label": "Devise"
     },
     "nl": {
       "meta.title": "Szoko Shop, de chocoladeshop",
@@ -3240,7 +3245,8 @@
       "product.video": "Video",
       "product.video_play": "Video afspelen",
       "motyw.ciemny": "Donkere modus",
-      "motyw.jasny": "Lichte modus"
+      "motyw.jasny": "Lichte modus",
+      "waluta.label": "Valuta"
     }
   }
 }
