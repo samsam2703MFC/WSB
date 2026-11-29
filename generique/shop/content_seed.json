@@ -723,7 +723,17 @@
       "product.video_play": "Odtwórz wideo",
       "motyw.ciemny": "Tryb ciemny",
       "motyw.jasny": "Tryb jasny",
-      "waluta.label": "Waluta"
+      "waluta.label": "Waluta",
+      "czat.przycisk": "Zapytaj Troopa",
+      "czat.tytul": "Troop — asystent MyCobotBuddy",
+      "czat.ai_note": "Odpowiada asystent AI. Ceny i szczegóły sprawdzisz na karcie produktu.",
+      "czat.powitanie": "Cześć! Jestem Troop. Powiedz, co chcesz zautomatyzować — dobiorę cobota, chwytak albo gotowy zestaw.",
+      "czat.placeholder": "Napisz pytanie…",
+      "czat.wyslij": "Wyślij",
+      "czat.zamknij": "Zamknij",
+      "czat.blad": "Coś poszło nie tak. Spróbuj jeszcze raz.",
+      "czat.limit": "Dużo pytań naraz — zostaw numer, oddzwonimy.",
+      "czat.nie_wiem": "Tego nie wiem na pewno. Zostaw numer — oddzwonimy i doradzimy."
     },
     "uk": {
       "meta.title": "Szoko Shop, крамниця шоколаду",
@@ -1200,7 +1210,17 @@
       "product.video_play": "Відтворити відео",
       "motyw.ciemny": "Темний режим",
       "motyw.jasny": "Світлий режим",
-      "waluta.label": "Валюта"
+      "waluta.label": "Валюта",
+      "czat.przycisk": "Запитати Troop",
+      "czat.tytul": "Troop — асистент MyCobotBuddy",
+      "czat.ai_note": "Відповідає асистент ШІ. Ціни та деталі перевірте на сторінці товару.",
+      "czat.powitanie": "Привіт! Я Troop. Розкажіть, що хочете автоматизувати — підберу кобот, захоплювач або готовий набір.",
+      "czat.placeholder": "Напишіть питання…",
+      "czat.wyslij": "Надіслати",
+      "czat.zamknij": "Закрити",
+      "czat.blad": "Щось пішло не так. Спробуйте ще раз.",
+      "czat.limit": "Забагато запитань одразу — залиште номер, ми передзвонимо.",
+      "czat.nie_wiem": "Цього я точно не знаю. Залиште номер — ми передзвонимо й порадимо."
     },
     "en": {
       "meta.title": "Szoko Shop, chocolate shop",
@@ -1677,7 +1697,17 @@
       "product.video_play": "Play video",
       "motyw.ciemny": "Dark mode",
       "motyw.jasny": "Light mode",
-      "waluta.label": "Currency"
+      "waluta.label": "Currency",
+      "czat.przycisk": "Ask Troop",
+      "czat.tytul": "Troop — MyCobotBuddy assistant",
+      "czat.ai_note": "Answers come from an AI assistant. Check prices and details on the product page.",
+      "czat.powitanie": "Hi! I'm Troop. Tell me what you want to automate — I'll pick a cobot, a gripper or a ready-made kit.",
+      "czat.placeholder": "Type your question…",
+      "czat.wyslij": "Send",
+      "czat.zamknij": "Close",
+      "czat.blad": "Something went wrong. Please try again.",
+      "czat.limit": "Lots of questions at once — leave your number and we will call you back.",
+      "czat.nie_wiem": "I don't know that for sure. Leave your number — we'll call back and advise you."
     },
     "de": {
       "meta.title": "Szoko Shop, der Schokoladenshop",
@@ -2200,7 +2230,17 @@
       "product.video_play": "Video abspielen",
       "motyw.ciemny": "Dunkelmodus",
       "motyw.jasny": "Hellmodus",
-      "waluta.label": "Währung"
+      "waluta.label": "Währung",
+      "czat.przycisk": "Troop fragen",
+      "czat.tytul": "Troop – Assistent von MyCobotBuddy",
+      "czat.ai_note": "Es antwortet ein KI-Assistent. Preise und Details finden Sie auf der Produktseite.",
+      "czat.powitanie": "Hallo! Ich bin Troop. Sagen Sie mir, was Sie automatisieren möchten – ich finde den passenden Cobot, Greifer oder ein fertiges Set.",
+      "czat.placeholder": "Ihre Frage…",
+      "czat.wyslij": "Senden",
+      "czat.zamknij": "Schließen",
+      "czat.blad": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      "czat.limit": "Viele Fragen auf einmal – hinterlassen Sie Ihre Nummer, wir rufen zurück.",
+      "czat.nie_wiem": "Das weiß ich nicht sicher. Hinterlassen Sie Ihre Nummer – wir rufen zurück und beraten Sie."
     },
     "fr": {
       "meta.title": "Szoko Shop, boutique de chocolat",
@@ -2723,7 +2763,17 @@
       "product.video_play": "Lire la vidéo",
       "motyw.ciemny": "Mode sombre",
       "motyw.jasny": "Mode clair",
-      "waluta.label": "Devise"
+      "waluta.label": "Devise",
+      "czat.przycisk": "Demander à Troop",
+      "czat.tytul": "Troop — assistant MyCobotBuddy",
+      "czat.ai_note": "Les réponses viennent d’un assistant IA. Vérifiez prix et détails sur la fiche produit.",
+      "czat.powitanie": "Bonjour ! Je suis Troop. Dites-moi ce que vous voulez automatiser — je vous trouve le cobot, le préhenseur ou le kit qu’il vous faut.",
+      "czat.placeholder": "Votre question…",
+      "czat.wyslij": "Envoyer",
+      "czat.zamknij": "Fermer",
+      "czat.blad": "Un problème est survenu. Réessayez.",
+      "czat.limit": "Beaucoup de questions d’un coup — laissez votre numéro, nous vous rappelons.",
+      "czat.nie_wiem": "Je n’en suis pas sûr. Laissez votre numéro — nous vous rappelons pour vous conseiller."
     },
     "nl": {
       "meta.title": "Szoko Shop, de chocoladeshop",
@@ -3246,7 +3296,17 @@
       "product.video_play": "Video afspelen",
       "motyw.ciemny": "Donkere modus",
       "motyw.jasny": "Lichte modus",
-      "waluta.label": "Valuta"
+      "waluta.label": "Valuta",
+      "czat.przycisk": "Vraag het Troop",
+      "czat.tytul": "Troop — assistent van MyCobotBuddy",
+      "czat.ai_note": "Antwoorden komen van een AI-assistent. Controleer prijzen en details op de productpagina.",
+      "czat.powitanie": "Hoi! Ik ben Troop. Vertel wat je wilt automatiseren — ik zoek de juiste cobot, grijper of kant-en-klare set.",
+      "czat.placeholder": "Typ je vraag…",
+      "czat.wyslij": "Versturen",
+      "czat.zamknij": "Sluiten",
+      "czat.blad": "Er ging iets mis. Probeer het opnieuw.",
+      "czat.limit": "Veel vragen tegelijk — laat je nummer achter, dan bellen we terug.",
+      "czat.nie_wiem": "Dat weet ik niet zeker. Laat je nummer achter — we bellen terug en adviseren je."
     }
   }
 }

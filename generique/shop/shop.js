@@ -836,3 +836,61 @@ document.addEventListener('wsm:dodano', function () {
     });
   });
 })();
+
+// ---- « CZAT Z TROOPEM » : la bulle en bas à droite ----------------------------
+// La conversation vit dans sessionStorage (elle suit le client de page en page,
+// et s'efface à la fermeture de l'onglet). Chaque question part en JSON avec les
+// derniers messages ; la réponse arrive avec ses produits (lignes « + », le même
+// ajout au panier que partout) et, s'il le faut, le lien « Umów rozmowę ».
+(function () {
+  'use strict';
+  var box = document.querySelector('[data-czat]');
+  if (!box || !window.fetch) return;
+  var panel = box.querySelector('.czat-panel'), lista = box.querySelector('[data-czat-lista]');
+  var form = box.querySelector('[data-czat-form]'), pole = form.querySelector('input[name="q"]');
+  var babel = box.querySelector('[data-czat-otworz]'), humor = box.querySelector('[data-czat-humor]');
+  var KLUCZ = 'czat-troop', hist = [];
+  try { hist = JSON.parse(sessionStorage.getItem(KLUCZ) || '[]') || []; } catch (e) { hist = []; }
+  function zapisz() { try { sessionStorage.setItem(KLUCZ, JSON.stringify(hist.slice(-20))); } catch (e) {} }
+  function dodaj(role, text, html, rozmowa) {
+    var d = document.createElement('div');
+    d.className = 'czat-msg czat-msg--' + (role === 'user' ? 'ja' : 'troop');
+    var p = document.createElement('p'); p.textContent = text; d.appendChild(p);
+    if (html) { var w = document.createElement('div'); w.className = 'czat-produkty'; w.innerHTML = html; d.appendChild(w); }
+    if (rozmowa) { var t = box.querySelector('[data-czat-rozmowa]'); if (t) d.appendChild(t.content.cloneNode(true)); }
+    lista.appendChild(d); lista.scrollTop = lista.scrollHeight;
+    return d;
+  }
+  hist.forEach(function (m) { dodaj(m.role, m.text, m.html || '', m.rozmowa); });
+  function otworz(on) {
+    panel.hidden = !on; babel.setAttribute('aria-expanded', on ? 'true' : 'false');
+    box.classList.toggle('is-open', on);
+    if (on) { pole.focus(); lista.scrollTop = lista.scrollHeight; }
+  }
+  babel.addEventListener('click', function () { otworz(panel.hidden); });
+  box.querySelector('[data-czat-zamknij]').addEventListener('click', function () { otworz(false); babel.focus(); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !panel.hidden) otworz(false); });
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var q = pole.value.trim(); if (!q) return;
+    pole.value = ''; dodaj('user', q);
+    var pisze = dodaj('assistant', '…'); pisze.classList.add('is-pisze');
+    var btn = form.querySelector('button'); btn.disabled = true;
+    if (humor) humor.setAttribute('data-humor', 'cherche');
+    var dane = new FormData();
+    dane.append('_t', box.getAttribute('data-t')); dane.append('q', q);
+    dane.append('historia', JSON.stringify(hist.map(function (m) { return { role: m.role, text: m.text }; })));
+    fetch(box.getAttribute('data-url'), { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' }, body: dane })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        pisze.remove(); btn.disabled = false;
+        if (!j || !j.ok) { dodaj('assistant', box.getAttribute('data-blad')); return; }
+        hist.push({ role: 'user', text: q });
+        hist.push({ role: 'assistant', text: j.tekst, html: j.produkty || '', rozmowa: !!j.rozmowa });
+        zapisz();
+        dodaj('assistant', j.tekst, j.produkty || '', !!j.rozmowa);
+        if (humor && j.humor) humor.setAttribute('data-humor', j.humor);
+      })
+      .catch(function () { pisze.remove(); btn.disabled = false; dodaj('assistant', box.getAttribute('data-blad')); });
+  });
+})();
