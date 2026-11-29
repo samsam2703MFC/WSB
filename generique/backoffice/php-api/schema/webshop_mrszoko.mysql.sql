@@ -1674,3 +1674,18 @@ CREATE TABLE IF NOT EXISTS `wsm_rozmowy` (
   PRIMARY KEY (`id`),
   KEY `ix_wsm_rozmowy_status` (`status`, `termin`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --- Czat z Troopem (czat.php) : chaque échange, pour l'équipe et les plafonds ---
+CREATE TABLE IF NOT EXISTS `wsm_czat` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ip`         VARCHAR(45)  NOT NULL DEFAULT '',
+  `lang`       VARCHAR(5)   NOT NULL DEFAULT 'pl',
+  `pytanie`    VARCHAR(800) NOT NULL DEFAULT '',
+  `odpowiedz`  TEXT,
+  `zrodlo`     VARCHAR(10)  NOT NULL DEFAULT 'regula',
+  `blad`       VARCHAR(200) NOT NULL DEFAULT '',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `ix_wsm_czat_ip` (`ip`, `created_at`),
+  KEY `ix_wsm_czat_zrodlo` (`zrodlo`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

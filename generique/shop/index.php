@@ -1515,6 +1515,55 @@ if ($page === 'f' && is_file($WSM_API_DIR . '/formularze.php')) {
     exit;
 }
 
+// --------------------------------------------------------- CZAT Z TROOPEM -
+// La bulle en bas à droite (lib.php → czat_okno_html) envoie ici la question
+// et les derniers messages (JSON). Claude répond s'il est configuré, sous les
+// plafonds (php-api/czat.php) ; sinon, ou en cas de panne, la recherche de
+// Troop. La réponse : le texte, les produits en lignes « + » (troop_wiersz),
+// et l'offre de rappel. Les identifiants que le modèle cite sont vérifiés
+// contre le catalogue : rien d'inventé n'atteint la page.
+if ($page === 'czat' && count($seg) === 1 && czat_on() && $method === 'POST') {
+    require_once $WSM_API_DIR . '/czat.php';
+    require_once $WSM_API_DIR . '/contact.php';           // wsm_contact_ip()
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    // Un formulaire ordinaire (le jeton anti-CSRF y est vérifié comme partout,
+    // plus haut) ; l'historique voyage en JSON dans un champ.
+    wsm_czat_ensure($pdo);
+    $pytanie = trim(mb_substr((string) ($_POST['q'] ?? ''), 0, WSM_CZAT_MAX_ZNAKI));
+    $historia = [];
+    $hRaw = json_decode((string) ($_POST['historia'] ?? '[]'), true);
+    foreach (array_slice(is_array($hRaw) ? $hRaw : [], -WSM_CZAT_HISTORIA) as $m) {
+        if (is_array($m)) $historia[] = ['role' => ($m['role'] ?? '') === 'assistant' ? 'assistant' : 'user', 'text' => mb_substr((string) ($m['text'] ?? ''), 0, WSM_CZAT_MAX_ZNAKI)];
+    }
+    $historia[] = ['role' => 'user', 'text' => $pytanie];
+    $ip = wsm_contact_ip();
+    if ($pytanie === '') { echo json_encode(['ok' => false]); exit; }
+    if (wsm_czat_limit_ip($pdo, $ip)) {
+        echo json_encode(['ok' => true, 'tekst' => troop_t($S, 'czat.limit', 'Dużo pytań naraz — zostaw numer, oddzwonimy.'), 'produkty' => '', 'rozmowa' => true, 'humor' => 'confus'], JSON_UNESCAPED_UNICODE); exit;
+    }
+    $prod = wsm_shop_products($pdo, $lang);
+    $wg = [];
+    foreach ($prod as $p) $wg[(string) $p['id']] = $p;
+    $zrodlo = 'regula'; $blad = '';
+    $tekst = ''; $ids = []; $rozm = false;
+    if (wsm_czat_ai_on() && !wsm_czat_limit_ai($pdo)) {
+        $sys = wsm_czat_system((string) ($S['brand'] ?? wsm_brand_name()), $lang, waluta(), czat_katalog($prod), czat_kity($prod, $lang),
+                               [troop_t($S, 'rozmowa.przycisk', 'Umów rozmowę') . ' (the button in the chat or the header: we call back as soon as possible)',
+                                'contact form: ' . u('kontakt')]);
+        $r = wsm_czat_ai($sys, $historia);
+        if ($r['ok']) { $zrodlo = 'ai'; $tekst = $r['odpowiedz']; $ids = $r['produkty']; $rozm = $r['rozmowa']; }
+        else $blad = $r['blad'];
+    }
+    if ($zrodlo !== 'ai') [$tekst, $ids, $rozm] = czat_repli($prod, $pytanie, $S, $lang);
+    $html = '';
+    foreach (array_slice(array_values(array_unique($ids)), 0, 4) as $id) if (isset($wg[$id])) $html .= troop_wiersz($wg[$id], $S);
+    wsm_czat_zapisz($pdo, $ip, $lang, $pytanie, $tekst, $zrodlo, $blad);
+    echo json_encode(['ok' => true, 'tekst' => $tekst, 'produkty' => $html, 'rozmowa' => $rozm, 'zrodlo' => $zrodlo,
+                      'humor' => $html !== '' ? 'content' : ($rozm ? 'moze' : 'salut')], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 // ------------------------------------------------------- UMÓW ROZMOWĘ -
 // Le bouton de Troop (en-tête) ouvre une fenêtre ; sans JavaScript, ou sans
 // <dialog>, il mène ici : la même demande, en page. POST : avec shop.js

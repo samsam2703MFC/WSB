@@ -1667,3 +1667,77 @@ function rozmowa_okno_html(array $S): string {
          . '<button class="btn btn--ghost btn--sm" type="button" data-rozmowa-zamknij>' . e($t('zamknij', 'Zamknij')) . '</button></div>'
          . '</div></dialog>';
 }
+
+// ---------------------------------------------------------------------------
+//  « CZAT Z TROOPEM » (php-api/czat.php) : la bulle en bas à droite, sa
+//  fenêtre, et ce que la boutique donne au modèle — le catalogue dans la
+//  langue et la devise du visiteur, les kits. Le repli sans IA est la
+//  recherche de Troop. Allumé par le design system (ds.json → « czat »).
+// ---------------------------------------------------------------------------
+function czat_on(): bool {
+    return function_exists('wsm_ds') && !empty(wsm_ds()['czat']);
+}
+
+/** Le catalogue pour le modèle : id, nom, prix affiché (cena), rayon, sous-titre. */
+function czat_katalog(array $products): array {
+    $out = [];
+    foreach ($products as $p) {
+        $out[] = ['id' => (string) $p['id'], 'nazwa' => (string) $p['name'],
+                  'cena' => cena((int) $p['price']) . trim(strip_tags(cena_jednostka($p))),
+                  'rayon' => (string) ($p['category'] ?? ''), 'opis' => mb_substr((string) ($p['subtitle'] ?? ''), 0, 120)];
+    }
+    return $out;
+}
+
+/** Les kits pour le modèle : nom (le poste pour un assistant métier), produits, total affiché. */
+function czat_kity(array $products, string $lang): array {
+    $out = [];
+    foreach (troop_zestawy($products, $lang) as $z) {
+        $out[] = ['nazwa' => $z['rola'] !== '' ? $z['rola'] : $z['nazwa'],
+                  'produkty' => array_map(fn($p) => (string) $p['id'], $z['produkty']),
+                  'suma' => cena_suma(array_map(fn($p) => (int) $p['price'], $z['produkty']))];
+    }
+    return $out;
+}
+
+/**
+ * LE REPLI, sans IA : la recherche de Troop. Un kit si la question en appelle
+ * un, sinon les produits trouvés, sinon l'invitation à demander un rappel.
+ * @return array{0:string, 1:array, 2:bool} [texte, ids, rozmowa]
+ */
+function czat_repli(array $products, string $q, array $S, string $lang): array {
+    $kit = troop_zestaw_dla(troop_zestawy($products, $lang), $q);
+    $trouves = troop_szukaj($products, $q, $jakosc);
+    if ($kit) {
+        return [str_replace(['{zestaw}', '{suma}'], [$kit['rola'] !== '' ? $kit['rola'] : $kit['nazwa'], cena_suma(array_map(fn($p) => (int) $p['price'], $kit['produkty']))],
+                troop_t($S, 'troop.kit', 'Do tego polecam zestaw „{zestaw}”: {suma}.')),
+                array_map(fn($p) => (string) $p['id'], array_slice($kit['produkty'], 0, 4)), false];
+    }
+    if ($trouves) {
+        return [str_replace('{n}', (string) count($trouves), troop_t($S, (int) $jakosc >= 2 ? 'troop.found' : 'troop.partial', 'Znalazłem {n} — dodaj jednym kliknięciem.')),
+                array_map(fn($p) => (string) $p['id'], array_slice($trouves, 0, 4)), false];
+    }
+    return [troop_t($S, 'czat.nie_wiem', 'Tego nie wiem na pewno. Zostaw numer — oddzwonimy i doradzimy.'), [], true];
+}
+
+/** La bulle et sa fenêtre, une fois en bas de chaque page. */
+function czat_okno_html(array $S): string {
+    if (!czat_on()) return '';
+    $t = fn(string $k, string $d) => troop_t($S, 'czat.' . $k, $d);
+    return '<div class="czat" data-czat data-url="' . e(u('czat')) . '" data-t="' . e(csrf_token()) . '"'
+         . ' data-blad="' . e($t('blad', 'Coś poszło nie tak. Spróbuj jeszcze raz.')) . '">'
+         . '<button class="czat-babel" type="button" data-czat-otworz aria-expanded="false" aria-controls="czat-panel">'
+         . '<span class="troop-postac" data-humor="salut" aria-hidden="true"></span><span class="czat-babel-txt">' . e($t('przycisk', 'Zapytaj Troopa')) . '</span></button>'
+         . '<section class="czat-panel" id="czat-panel" hidden aria-labelledby="czat-h">'
+         . '<header class="czat-glowa"><span class="troop-postac" data-humor="salut" aria-hidden="true" data-czat-humor></span>'
+         . '<div><h2 id="czat-h">' . e($t('tytul', 'Troop — asystent MyCobotBuddy')) . '</h2><small>' . e($t('ai_note', 'Odpowiada asystent AI. Ceny i szczegóły sprawdzisz na karcie produktu.')) . '</small></div>'
+         . '<button type="button" class="czat-zamknij" data-czat-zamknij aria-label="' . e($t('zamknij', 'Zamknij')) . '">×</button></header>'
+         . '<div class="czat-lista" data-czat-lista aria-live="polite">'
+         . '<div class="czat-msg czat-msg--troop"><p>' . e($t('powitanie', 'Cześć! Jestem Troop. Powiedz, co chcesz zautomatyzować — dobiorę cobota, chwytak albo gotowy zestaw.')) . '</p></div></div>'
+         . '<form class="czat-form" data-czat-form><label class="sr-only" for="czat-q">' . e($t('placeholder', 'Napisz pytanie…')) . '</label>'
+         . '<input id="czat-q" name="q" type="text" maxlength="800" autocomplete="off" placeholder="' . e($t('placeholder', 'Napisz pytanie…')) . '" required>'
+         . '<button class="btn btn--brand btn--sm" type="submit">' . e($t('wyslij', 'Wyślij')) . '</button></form>'
+         . '<template data-czat-rozmowa><a class="czat-rozmowa" href="' . e(u('rozmowa')) . '"' . (rozmowa_on() ? ' data-rozmowa' : '') . '>'
+         . e(troop_t($S, 'rozmowa.przycisk', 'Umów rozmowę')) . ' ›</a></template>'
+         . '</section></div>';
+}

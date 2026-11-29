@@ -1341,3 +1341,17 @@ CREATE TABLE IF NOT EXISTS wsm_rozmowy (
   updated_by       TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS ix_wsm_rozmowy_status ON wsm_rozmowy (status, termin);
+
+-- --- Czat z Troopem (czat.php) : chaque échange, pour l'équipe et les plafonds ---
+CREATE TABLE IF NOT EXISTS wsm_czat (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  ip         TEXT NOT NULL DEFAULT '',
+  lang       TEXT NOT NULL DEFAULT 'pl',
+  pytanie    TEXT NOT NULL DEFAULT '',
+  odpowiedz  TEXT NOT NULL DEFAULT '',
+  zrodlo     TEXT NOT NULL DEFAULT 'regula',
+  blad       TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_czat_ip ON wsm_czat (ip, created_at);
+CREATE INDEX IF NOT EXISTS ix_wsm_czat_zrodlo ON wsm_czat (zrodlo, created_at);
