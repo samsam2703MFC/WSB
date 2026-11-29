@@ -35,16 +35,23 @@ Wygląd : boutons à la couleur de marque (`przyciski: marka`), Inter pour tout.
 
 ## Le logo de Troop, et où il paraît
 
-`assets/logo.svg` : **le vrai Troop, en bleu** — la tête de la planche TRP-001
-« Content » tirée telle quelle du handoff (contour marine, écran marine, yeux
-jaunes, joues roses), posée sur une tuile bleue `#3D5AFE` aux coins arrondis,
-comme une icône d'app. Elle paraît :
-
-- dans l'en-tête et le pied (le logo de la boutique, 34 à 40 px), et en favicon ;
-- **une seule fois dans la page** : 40 px au-dessus de l'offre aux intégrateurs
-  (`theme.css`, en `data:` car la feuille est imprimée dans la page).
+`assets/logo.svg` : **le vrai Troop, en entier** — la planche TRP-001
+« Content » tirée telle quelle du handoff (tête, corps, bras ; contour marine,
+écran marine, yeux jaunes), posée sur une tuile bleue `#3D5AFE` aux coins
+arrondis, comme une icône d'app. Il est dans l'en-tête, le pied et l'onglet.
 
 Un logo déposé depuis la console (Ustawienia → Sklep) l'emporte sur celui-ci.
+
+## L'assistant d'achat : Troop tout au long du chemin
+
+`ds.json` → `"asystent": "Troop"` allume, juste sous la photo, l'assistant
+d'achat de la boutique commune (section « asystent » de Układ strony, qui se
+coupe depuis la console) et lui donne le nom de Troop. C'est une frise
+horizontale : **catégorie → type → modèle → quantité → panier**. Troop, en
+entier, se tient au-dessus de l'étape en cours et change d'humeur en chemin :
+il salue (TRP-004), il cherche (TRP-018), il a une idée (TRP-020), il lève le
+pouce (TRP-066). Fichiers source : `assets/troop/troop-*.svg` ; ils sont
+recopiés en `data:` dans `theme.css`.
 
 ## `theme.css` est court exprès
 
@@ -53,8 +60,9 @@ corrige que : aucun libellé en capitales espacées, pas de pictogrammes Szoko
 dans le bandeau du haut, titres serrés, les formes que shop.css arrondit en
 dur (boutons à 980 px, champ de la lettre, petits boutons ronds) ramenées à
 des rectangles aux coins arrondis, un trait plus fin (boutons, filtres,
-cartes sans ombre, avec un filet), l'apparition de Troop, et le bouton de la
-lettre d'information lisible sur la bande marine.
+cartes sans ombre, avec un filet), une boutique dense (corps à 14 px, six
+vignettes par rangée, photo du haut en bandeau), Troop dans l'assistant, et
+le bouton de la lettre d'information lisible sur la bande marine.
 
 ## Polices
 
@@ -71,5 +79,6 @@ cyrillic-ext. Source : paquets npm `@fontsource-variable/inter`,
 - 26/11/2026 : refonte « pro » B2B (accueil marine à deux colonnes).
 - 29/11/2026 : style Apple ultra-minimaliste aux couleurs de Trooper (ce
   fichier). L'accueil marine, l'émeraude, Archivo et le monogramme provisoire
-  sont retirés. Puis : plus de pilules, trait plus fin, textes plus petits, et
-  le vrai Troop des planches sur une tuile bleue en logo.
+  sont retirés. Puis : plus de pilules, trait plus fin, textes plus petits,
+  boutique dense, le vrai Troop en entier sur une tuile bleue en logo, et
+  l'assistant d'achat horizontal où Troop accompagne le client.

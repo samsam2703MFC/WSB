@@ -59,18 +59,22 @@ ok('et le pied de page', $cles('footer') === ['email', 'telefon', 'zamowienie', 
 ok('le bloc contact se cache', wsm_layout_toggle($pdo, 'home', 'kontakt') && wsm_layout_get($pdo, 'home')[5]['on'] === 0);
 ok('… et se remontre', wsm_layout_toggle($pdo, 'home', 'kontakt') && wsm_layout_get($pdo, 'home')[5]['on'] === 1);
 ok('le téléphone du pied de page aussi', wsm_layout_toggle($pdo, 'footer', 'telefon') && wsm_layout_toggle($pdo, 'footer', 'telefon'));
-ok('tout est visible', !array_filter(wsm_layout_get($pdo, 'home'), fn($it) => !$it['on']));
+// L'assistant d'achat attend qu'on le coche — sauf là où le design system le
+// demande (MyCobotBuddy) ; ici, Szoko : tout le reste est visible.
+ok('tout est visible (sauf l\'assistant, éteint d\'office chez Szoko)', !array_filter(wsm_layout_get($pdo, 'home'), fn($it) => !$it['on'] && $it['k'] !== 'asystent'));
+$parCle = fn(string $which, string $k) => array_values(array_filter(wsm_layout_get($pdo, $which), fn($it) => $it['k'] === $k))[0] ?? [];
+ok('l\'assistant d\'achat suit la photo, éteint d\'office', array_column(wsm_layout_get($pdo, 'home'), 'k')[2] === 'asystent' && $parCle('home', 'asystent')['on'] === 0);
 ok('le catalogue ne se cache pas', !wsm_layout_toggle($pdo, 'home', 'katalog') && wsm_layout_get($pdo, 'home')[3]['on'] === 1);
 ok('le règlement et la politique non plus', !wsm_layout_toggle($pdo, 'footer', 'regulamin') && !wsm_layout_toggle($pdo, 'footer', 'prywatnosc'));
 ok('ni le suivi de commande — le pied de page est le seul endroit présent sur téléphone', !wsm_layout_toggle($pdo, 'footer', 'zamowienie'));
 ok('… et l\'écran peut le dire : ils sont marqués fixes',
-   wsm_layout_get($pdo, 'footer')[2]['fixed'] && wsm_layout_get($pdo, 'home')[3]['fixed']);
+   wsm_layout_get($pdo, 'footer')[2]['fixed'] && $parCle('home', 'katalog')['fixed']);
 // Le hero natif, lui, se cache depuis que le Kreator sait en composer un autre
 // (une photo, un titre, un bouton) — il reste épinglé en tête, mais pas fixe.
 ok('le hero natif n\'est pas fixe : le Kreator peut le remplacer', !wsm_layout_get($pdo, 'home')[0]['fixed'] && wsm_layout_get($pdo, 'home')[0]['pin'] === 'first');
 ok('… il se cache', wsm_layout_toggle($pdo, 'home', 'hero') && wsm_layout_get($pdo, 'home')[0]['on'] === 0);
 ok('… et se remontre', wsm_layout_toggle($pdo, 'home', 'hero') && wsm_layout_get($pdo, 'home')[0]['on'] === 1);
-ok('le B2B, lui, se cache', wsm_layout_toggle($pdo, 'home', 'pro') && wsm_layout_get($pdo, 'home')[4]['on'] === 0);
+ok('le B2B, lui, se cache', wsm_layout_toggle($pdo, 'home', 'pro') && $parCle('home', 'pro')['on'] === 0);
 ok('… et se remontre', wsm_layout_toggle($pdo, 'home', 'pro') && wsm_layout_get($pdo, 'home')[4]['on'] === 1);
 ok('une clé inconnue ne bouge rien', !wsm_layout_toggle($pdo, 'home', 'nieznane') && !wsm_layout_move($pdo, 'home', 'nieznane', 'up'));
 ok('une liste inconnue est vide', wsm_layout_get($pdo, 'nigdzie') === []);
@@ -79,7 +83,9 @@ ok('une liste inconnue est vide', wsm_layout_get($pdo, 'nigdzie') === []);
 echo "\n-- przesuwanie: nagłówek zawsze pierwszy, pasek tuż za nim --\n";
 ok('le hero ne descend pas', !wsm_layout_move($pdo, 'home', 'hero', 'down'));
 ok('le pasek ne bouge pas seul', !wsm_layout_move($pdo, 'home', 'pasek', 'down') && !wsm_layout_move($pdo, 'home', 'pasek', 'up'));
-ok('les promesses ne passent pas devant le pasek', !wsm_layout_move($pdo, 'home', 'obietnice', 'up'));
+// Entre le pasek et les promesses, l'assistant : elles passent devant lui, pas devant le pasek.
+ok('les promesses ne passent pas devant le pasek', wsm_layout_move($pdo, 'home', 'obietnice', 'up') && !wsm_layout_move($pdo, 'home', 'obietnice', 'up')
+   && wsm_layout_move($pdo, 'home', 'obietnice', 'down'));
 ok('le B2B monte au-dessus du catalogue', wsm_layout_move($pdo, 'home', 'pro', 'up') && $cles('home') === ['hero', 'pasek', 'obietnice', 'pro', 'katalog', 'kontakt'], $cles('home'));
 ok('… et redescend', wsm_layout_move($pdo, 'home', 'pro', 'down') && $cles('home') === ['hero', 'pasek', 'obietnice', 'katalog', 'pro', 'kontakt']);
 ok('le dernier ne descend pas', !wsm_layout_move($pdo, 'home', 'kontakt', 'down'));

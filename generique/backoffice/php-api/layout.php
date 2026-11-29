@@ -41,6 +41,12 @@ function wsm_layout_home_builtins(): array {
         // reste premier.
         'hero'      => ['label' => 'Nagłówek — zdjęcie, tytuł, przycisk', 'fixed' => false, 'pin' => 'first'],
         'pasek'     => ['label' => 'Pasek u góry — darmowa dostawa i wysyłka tego samego dnia', 'fixed' => false, 'pin' => 'hero'],
+        // L'assistant d'achat, juste sous la photo : rayon → sorte → modèle →
+        // quantité → panier. Allumé d'office seulement là où le design system
+        // le demande (ds.json → « asystent »: true, MyCobotBuddy) ; ailleurs il
+        // attend qu'on le coche dans Układ strony.
+        'asystent'  => ['label' => 'Asystent zakupów — kategoria, rodzaj, model, koszyk', 'fixed' => false,
+                        'on' => function_exists('wsm_ds') && !empty(wsm_ds()['asystent']) ? 1 : 0],
         'obietnice' => ['label' => 'Trzy obietnice z ikonami',             'fixed' => false],
         'katalog'   => ['label' => 'Katalog produktów',                    'fixed' => true],
         'pro'       => ['label' => 'Blok dla firm (B2B)',                  'fixed' => false],
@@ -197,7 +203,7 @@ function wsm_layout_get(PDO $pdo, string $which): array {
     $ordre = array_keys($builtins);
     foreach ($ordre as $i => $k) {
         if (isset($liste[$k])) continue;
-        $item = wsm_layout_item($which, $k, $builtins[$k], 1, null);
+        $item = wsm_layout_item($which, $k, $builtins[$k], (int) ($builtins[$k]['on'] ?? 1), null);
         $apres = null;
         for ($j = $i - 1; $j >= 0; $j--) if (isset($liste[$ordre[$j]])) { $apres = $ordre[$j]; break; }
         $liste = wsm_layout_inserer($liste, $k, $item, $apres);

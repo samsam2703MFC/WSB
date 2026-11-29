@@ -95,8 +95,11 @@ ok('MyCobotBuddy : le logo est Troop en bleu, et la feuille ne réclame aucune i
 ok('MyCobotBuddy : pas de pilules — des rectangles aux coins arrondis',
    (bool) preg_match('/--radius-pill:\s*10px/', (string) @file_get_contents("$tmp/mycobot/tokens.css"))
    && str_contains((string) @file_get_contents("$tmp/mycobot/theme.css"), '.btn, .btn--block, .torba-glowa .btn { border-radius: var(--radius-md); }'));
-ok('MyCobotBuddy : ses retouches sont livrées — Troop paraît une fois dans la page, au-dessus de l\'offre intégrateurs',
-   str_contains((string) @file_get_contents("$tmp/mycobot/theme.css"), '.pro .pro-in > div:first-child::before'));
+ok('MyCobotBuddy : ses retouches sont livrées — Troop accompagne l\'assistant d\'achat, une humeur par étape',
+   (fn($t) => str_contains($t, '.asystent-postac[data-krok="kategoria"]') && str_contains($t, '.asystent-postac[data-krok="ilosc"]'))
+   ((string) @file_get_contents("$tmp/mycobot/theme.css")));
+$man = json_decode((string) @file_get_contents("$tmp/mycobot/ds.json"), true) ?: [];
+ok('MyCobotBuddy : l\'assistant d\'achat porte le nom de Troop', ($man['asystent'] ?? null) === 'Troop', $man['asystent'] ?? null);
 
 // ---- 3. Le choix par la configuration ----------------------------------------------------
 echo "\n-- wybór przez konfigurację, z powrotem na szoko --\n";
