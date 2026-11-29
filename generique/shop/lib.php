@@ -934,8 +934,15 @@ function product_visual(array $p, string $class, string $sizes = ''): string {
 function product_galeria(array $p): string {
     $urls = array_values(array_filter(array_merge([(string) ($p['image'] ?? '')], (array) ($p['galeria'] ?? [])),
                                       fn($u) => (string) $u !== ''));
-    if (count($urls) < 2) return product_visual($p, 'product-photo');
-    $n = count($urls);
+    // LES VIDÉOS (29/11/2026), après les photos, dans le même carrousel. Une
+    // vidéo n'est qu'une FAÇADE — la photo du produit, un ▶ — jusqu'au clic :
+    // alors seulement shop.js pose l'iframe (YouTube sans cookie, Vimeo sans
+    // suivi). Rien ne se charge chez Google tant qu'on n'a rien demandé ; sans
+    // JavaScript, le ▶ ouvre la vidéo chez YouTube ou Vimeo.
+    $wideo = function_exists('wsm_wideo_clean') ? wsm_wideo_clean((array) ($p['wideo'] ?? [])) : [];
+    if (count($urls) + count($wideo) < 2) return product_visual($p, 'product-photo');
+    $S = (array) ($GLOBALS['S'] ?? []);
+    $n = count($urls) + count($wideo);
     $tor = $min = '';
     foreach ($urls as $i => $u) {
         $alt = $i === 0 ? (string) $p['name'] : $p['name'] . ' — ' . ($i + 1) . '/' . $n;
@@ -943,6 +950,20 @@ function product_galeria(array $p): string {
               . ($i === 0 ? ' fetchpriority="high"' : ' loading="lazy"') . ' decoding="async">';
         $min .= '<a class="galeria-min' . ($i === 0 ? ' is-on" aria-current="true' : '') . '" href="#foto-' . ($i + 1) . '"'
               . ' aria-label="' . e(($i + 1) . ' / ' . $n) . '"><img src="' . e(media_src((string) $u)) . '" alt="" loading="lazy" decoding="async"></a>';
+    }
+    $poster = $urls ? '<img class="wideo-poster" src="' . e(media_src((string) $urls[0])) . '" alt="" loading="lazy" decoding="async">' : '';
+    $play = (string) ($S['product.video_play'] ?? 'Odtwórz wideo');
+    foreach ($wideo as $j => $w) {
+        $k = count($urls) + $j + 1;
+        $zrodlo = str_starts_with($w, 'yt:') ? 'YouTube' : 'Vimeo';
+        $tor .= '<div class="product-photo galeria-wideo" id="foto-' . $k . '">'
+              . '<a class="wideo-fasada" href="' . e(wsm_wideo_url($w)) . '" target="_blank" rel="noopener" data-wideo="' . e(wsm_wideo_embed($w)) . '"'
+              . ' aria-label="' . e($play . ' ' . ($j + 1) . ' — ' . $p['name']) . '">' . $poster
+              . '<span class="wideo-play" aria-hidden="true"></span>'
+              . '<span class="wideo-txt">' . e((string) ($S['product.video'] ?? 'Wideo')) . ' · ' . $zrodlo . '</span></a></div>';
+        $min .= '<a class="galeria-min galeria-min--wideo" href="#foto-' . $k . '" aria-label="' . e($play . ' ' . ($j + 1)) . '">'
+              . ($urls ? '<img src="' . e(media_src((string) $urls[0])) . '" alt="" loading="lazy" decoding="async">' : '<span class="wideo-min-tlo"></span>')
+              . '<span class="wideo-play wideo-play--min" aria-hidden="true"></span></a>';
     }
     return '<div class="galeria-fiche" data-galeria><div class="galeria-tor">' . $tor . '</div>'
          . '<div class="galeria-miniatury">' . $min . '</div></div>';

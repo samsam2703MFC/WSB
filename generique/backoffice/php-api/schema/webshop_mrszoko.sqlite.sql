@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS wsm_products (
   badge           TEXT NOT NULL DEFAULT '',
   nutrition       TEXT,                          -- wartości odżywcze / 100 g, JSON
   galeria         TEXT,                          -- dodatkowe zdjęcia (media/…), JSON
+  wideo           TEXT,                          -- filmy (yt:ID, vimeo:ID), JSON
   zdjecia_wersja  INTEGER NOT NULL DEFAULT 1,     -- wersja zdjęć z katalogu (katalog.php)
   -- Expédition InPost + fiscalité tpay
   rodzaj          TEXT NOT NULL DEFAULT 'towar',   -- towar | usluga | subskrypcja

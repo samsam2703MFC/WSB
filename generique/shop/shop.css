@@ -1723,3 +1723,21 @@ main > .obietnice-pas:first-child { margin-top: 0; }
 /* Avatar | Zestaw : à droite des branches, sur la même ligne. */
 .rozw-asystenci .rozw-branze { margin-right: 8px; }
 .rozw-widok { display: inline-flex; }
+
+/* Les vidéos du carrousel de la fiche : une façade (la photo, un ▶) jusqu'au
+   clic, puis le lecteur, au format 16:9 dans le cadre de la photo. */
+.galeria-wideo { position: relative; background: var(--brand); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.wideo-fasada { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; text-decoration: none; }
+.wideo-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; filter: blur(2px); }
+.wideo-play { position: relative; width: 68px; height: 68px; border-radius: 50%; background: rgba(255, 255, 255, .95);
+              box-shadow: 0 6px 24px rgba(0, 0, 0, .25); transition: transform .15s ease; }
+.wideo-play::after { content: ""; position: absolute; left: 27px; top: 21px; border-style: solid; border-width: 13px 0 13px 21px;
+                     border-color: transparent transparent transparent var(--brand); }
+.wideo-fasada:hover .wideo-play { transform: scale(1.06); }
+.wideo-txt { position: absolute; left: 14px; bottom: 12px; font-size: var(--text-sm); font-weight: var(--weight-medium);
+             padding: 3px 9px; border-radius: var(--radius-sm); background: rgba(0, 0, 0, .45); }
+.wideo-ramka { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; }
+.galeria-min--wideo { position: relative; }
+.wideo-play--min { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+.wideo-play--min::after { left: 11px; top: 8px; border-width: 6px 0 6px 9px; }
+.wideo-min-tlo { display: block; aspect-ratio: 1 / 1; background: var(--brand); }

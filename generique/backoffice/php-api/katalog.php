@@ -126,6 +126,10 @@ function wsm_katalog_check(array $k, string $base = ''): array {
         if (($p['rodzaj'] ?? 'towar') === 'towar' && (int) ($p['waga_g'] ?? 0) <= 0) $e[] = "produkt $id: towar musi mieć wagę (waga_g) — bez niej przewoźnik go nie wyceni";
         if (trim((string) ($p['teksty']['pl']['name'] ?? $p['nazwa'] ?? '')) === '') $e[] = "produkt $id: brak nazwy";
         $img((string) ($p['zdjecie'] ?? ''), "produkt $id");
+        if (isset($p['wideo'])) {
+            if (!is_array($p['wideo'])) $e[] = "produkt $id: wideo = lista linków";
+            else foreach ($p['wideo'] as $w) if (wsm_wideo_norm((string) $w) === '') $e[] = "produkt $id: wideo — nie rozpoznano „" . mb_substr((string) $w, 0, 60) . "” (YouTube albo Vimeo)";
+        }
         $gal = $p['galeria'] ?? [];
         if (!is_array($gal) || !array_is_list($gal)) $e[] = "produkt $id: galeria = lista zdjęć";
         elseif (count($gal) > WSM_GALERIA_MAX) $e[] = "produkt $id: galeria — maks. " . WSM_GALERIA_MAX . ' zdjęć';
@@ -294,6 +298,11 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
                 }
                 $pdo->prepare("UPDATE wsm_products SET galeria = ? WHERE id = ?")->execute([wsm_galeria_encode($urls), $id]);
                 foreach ($galAvant as $g) $aEffacer[] = $g;
+            }
+            // « wideo » : les liens YouTube / Vimeo de la fiche (shop.php : wsm_wideo_norm).
+            // Absent = on ne touche pas à ce que la console a posé.
+            if (array_key_exists('wideo', $p)) {
+                $pdo->prepare("UPDATE wsm_products SET wideo = ? WHERE id = ?")->execute([wsm_wideo_encode((array) $p['wideo']), $id]);
             }
             if ($odswiez) $pdo->prepare("UPDATE wsm_products SET zdjecia_wersja = ? WHERE id = ?")->execute([$wersja, $id]);
             // « aktywny » : false = retiré de la vente (comme « Wyłącz » dans Produkty —
