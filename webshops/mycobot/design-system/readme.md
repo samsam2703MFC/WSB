@@ -6,6 +6,8 @@ Boutique d'accessoires et de formations pour cobots, avec une offre SaaS.
 boutique commune, **ultra-minimaliste**, aux couleurs de **Trooper** (« Troop »,
 l'assistant IA de la société), avec **seulement le logo de Troop, de temps en
 temps, petit**. Pas de mascotte en grand, pas d'effets « dessin animé ».
+Le même jour, deux précisions : **un Troop bleu comme logo**, et **pas de
+pilules — des rectangles aux coins arrondis partout, un trait plus fin**.
 
 Source des couleurs et du logo : le handoff « Trooper — assistant IA mobile »
 (28/11/2026), planches du robot (`packs/`).
@@ -24,18 +26,22 @@ Source des couleurs et du logo : le handoff « Trooper — assistant IA mobile �
 | `--text-strong` / `--text-muted` | `#1B1F4B` / `#5C5F7E` | |
 | `--shadow-tint` | `27, 31, 75` | ombres très légères, teintées marine, jamais noires |
 | `--font-display` / `--font-sans` | Inter / Inter | une seule famille, dans l'esprit de San Francisco |
-| `--radius-sm/md/lg/xl/2xl/pill` | 8 / 12 / 18 / 22 / 28 / 999 px | cartes arrondies, boutons en pilules |
+| graisses | titres 600, boutons et libellés 500, texte 400 | un trait fin |
+| `--radius-sm/md/lg/xl/2xl` | 6 / 10 / 14 / 18 / 20 px | rectangles aux coins arrondis |
+| `--radius-pill` | **10 px** | PAS de pilules : le jeton garde son nom, il change de forme |
 | `--lift` | `none` | rien ne se soulève au survol |
 
 Wygląd : boutons à la couleur de marque (`przyciski: marka`), Inter pour tout.
 
 ## Le logo de Troop, et où il paraît
 
-`assets/logo.svg` : la tête de Troop (humeur TRP-001 « Content »), fond
-transparent, tirée telle quelle des planches. Elle paraît :
+`assets/logo.svg` : **Troop en bleu**, la tête de la planche TRP-001
+« Content » redessinée en aplat, sans contour : tête bleue `#3D5AFE`, oreilles
+`#2E46D1`, écran à la marine de Troop, yeux et sourire au jaune de Troop. Fond
+transparent. Elle paraît :
 
 - dans l'en-tête et le pied (le logo de la boutique, 34 à 40 px), et en favicon ;
-- **une seule fois dans la page** : 44 px au-dessus de l'offre aux intégrateurs
+- **une seule fois dans la page** : 40 px au-dessus de l'offre aux intégrateurs
   (`theme.css`, en `data:` car la feuille est imprimée dans la page).
 
 Un logo déposé depuis la console (Ustawienia → Sklep) l'emporte sur celui-ci.
@@ -44,8 +50,11 @@ Un logo déposé depuis la console (Ustawienia → Sklep) l'emporte sur celui-ci
 
 L'habit « Apple » de `generique/shop/shop.css` fait le travail. La marque ne
 corrige que : aucun libellé en capitales espacées, pas de pictogrammes Szoko
-dans le bandeau du haut, titres serrés, l'apparition de Troop, et le bouton
-de la lettre d'information lisible sur la bande marine.
+dans le bandeau du haut, titres serrés, les formes que shop.css arrondit en
+dur (boutons à 980 px, champ de la lettre, petits boutons ronds) ramenées à
+des rectangles aux coins arrondis, un trait plus fin (boutons, filtres,
+cartes sans ombre, avec un filet), l'apparition de Troop, et le bouton de la
+lettre d'information lisible sur la bande marine.
 
 ## Polices
 
@@ -62,4 +71,4 @@ cyrillic-ext. Source : paquets npm `@fontsource-variable/inter`,
 - 26/11/2026 : refonte « pro » B2B (accueil marine à deux colonnes).
 - 29/11/2026 : style Apple ultra-minimaliste aux couleurs de Trooper (ce
   fichier). L'accueil marine, l'émeraude, Archivo et le monogramme provisoire
-  sont retirés.
+  sont retirés. Puis : Troop bleu en logo, plus de pilules, trait plus fin.

@@ -88,9 +88,13 @@ ok('MyCobotBuddy : style Apple aux couleurs de Trooper — la marine de Troop, u
 ok('MyCobotBuddy : une seule famille (Inter) pour les titres et le texte',
    (bool) preg_match("/--font-display:\s*'Inter'/", (string) @file_get_contents("$tmp/mycobot/tokens.css"))
    && (bool) preg_match("/--font-sans:\s*'Inter'/", (string) @file_get_contents("$tmp/mycobot/tokens.css")));
-ok('MyCobotBuddy : le logo est la tête de Troop, et la feuille ne réclame aucune image hors d\'elle-même',
+ok('MyCobotBuddy : le logo est Troop en bleu, et la feuille ne réclame aucune image hors d\'elle-même',
    str_contains((string) @file_get_contents("$tmp/mycobot/logo.svg"), 'TRP-001')
+   && str_contains((string) @file_get_contents("$tmp/mycobot/logo.svg"), 'fill="#3D5AFE"')
    && !preg_match('~url\(\s*(?!["\']?data:)~', (string) @file_get_contents("$tmp/mycobot/theme.css")));
+ok('MyCobotBuddy : pas de pilules — des rectangles aux coins arrondis',
+   (bool) preg_match('/--radius-pill:\s*10px/', (string) @file_get_contents("$tmp/mycobot/tokens.css"))
+   && str_contains((string) @file_get_contents("$tmp/mycobot/theme.css"), '.btn, .btn--block, .torba-glowa .btn { border-radius: var(--radius-md); }'));
 ok('MyCobotBuddy : ses retouches sont livrées — Troop paraît une fois dans la page, au-dessus de l\'offre intégrateurs',
    str_contains((string) @file_get_contents("$tmp/mycobot/theme.css"), '.pro .pro-in > div:first-child::before'));
 

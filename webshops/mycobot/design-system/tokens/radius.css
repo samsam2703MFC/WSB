@@ -1,11 +1,16 @@
-/* MyCobotBuddy — rayons, « style Apple » : cartes et panneaux bien arrondis
-   (18 à 28 px), boutons et pastilles en pilules. */
+/* MyCobotBuddy — rayons, « style Apple ».
+   PAS DE PILULES (décision du 29/11/2026 : « des rectangles aux coins arrondis
+   partout ») : boutons, filtres, étiquettes et champs sont des rectangles aux
+   coins doucement arrondis. Le jeton --radius-pill garde son nom (le code
+   l'emploie partout), il change de forme. Les grandes surfaces restent
+   arrondies, sans excès. */
 :root {
-  --radius-xs:   6px;
-  --radius-sm:   8px;
-  --radius-md:   12px;
-  --radius-lg:   18px;
-  --radius-xl:   22px;
-  --radius-2xl:  28px;
-  --radius-pill: 999px;
+  --radius-xs:   4px;
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   14px;
+  --radius-xl:   18px;
+  --radius-2xl:  20px;
+  --radius-pill: 10px;
+  --radius-badge: 6px;
 }

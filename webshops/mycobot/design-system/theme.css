@@ -1,15 +1,15 @@
 /* MyCobotBuddy — retouches de composants, « style Apple ».
-   Décision du 29/11/2026 : garder le style Apple de la boutique commune,
-   ultra-minimaliste, aux couleurs de Trooper — et SEULEMENT le logo de Troop,
-   de temps en temps, petit. Ce fichier est donc court exprès : l'habit
-   « Apple » de shop.css fait le travail, les jetons (tokens/) donnent la
-   marine de Troop. Ici, seulement ce que la marque doit corriger.
+   Décisions du 29/11/2026 : garder le style Apple de la boutique commune,
+   ultra-minimaliste, aux couleurs de Trooper ; SEULEMENT le logo de Troop, en
+   bleu, de temps en temps, petit ; PAS DE PILULES — des rectangles aux coins
+   arrondis partout ; un trait plus fin. L'habit « Apple » de shop.css fait le
+   gros du travail, les jetons (tokens/) donnent la marine de Troop, les
+   rayons et les graisses. Ici, seulement ce que la marque corrige.
 
-   Le logo de Troop paraît trois fois, jamais en grand : dans l'en-tête et le
-   pied (le logo de la boutique, 34 à 40 px), et une fois dans la page, au-dessus
-   de l'offre aux intégrateurs (44 px). Il est en ligne (data:) parce que cette
-   feuille est imprimée dans la page : un chemin relatif ne s'y résoudrait pas.
-   Source : assets/logo.svg (Troop, humeur TRP-001 « Content »). */
+   Le logo de Troop (assets/logo.svg, Troop bleu) paraît dans l'en-tête, le
+   pied et l'onglet, et UNE fois dans la page, au-dessus de l'offre aux
+   intégrateurs (40 px). En ligne (data:) parce que cette feuille est imprimée
+   dans la page : un chemin relatif ne s'y résoudrait pas. */
 
 /* ---- Rien en capitales espacées ------------------------------------------- */
 .ondemand, .card-meta, .site-foot .seller-label { text-transform: none; letter-spacing: 0; }
@@ -18,13 +18,47 @@
    Ceux du gabarit (camion et horloge couleur chocolat) viennent de Szoko. */
 .hero-strip--gora .korzysc-ikona { display: none; }
 
-/* ---- Titres : serrés, comme chez Apple ------------------------------------- */
+/* ---- Titres : serrés, en 600 ----------------------------------------------- */
 h1, h2, .tytul-2, .section-head h2, .slajd-h { letter-spacing: var(--tracking-tight); }
+
+/* ---- Rectangles aux coins arrondis, partout ---------------------------------
+   shop.css arrondit en dur (980 px, 50 %) ; ici, la même forme pour tout ce
+   qui se touche : boutons, filtres, étiquettes, champs, petits boutons. */
+.btn, .btn--block, .torba-glowa .btn { border-radius: var(--radius-md); }
+.rayons a, .langs a, .badge, .stepper, .kontakt-poz, .radio, .check { border-radius: var(--radius-sm); }
+.cart-count { border-radius: var(--radius-xs); }
+.nl-row input { border-radius: var(--radius-md); }
+.card-plus button, .slajdy-btn, .stepper-btn, .head-wroc, .darmowa-znak { border-radius: var(--radius-sm); }
+.prog-pasek { border-radius: 2px; height: 4px; }
+.cytat-foto { border-radius: var(--radius-lg); }
+
+/* ---- Un trait plus fin ------------------------------------------------------ */
+.btn { font-size: 14px; font-weight: var(--weight-medium); letter-spacing: -0.005em; padding: 9px 18px; }
+.btn--sm { padding: 6px 12px; font-size: 13px; }
+.btn--lg { padding: 12px 24px; font-size: 16px; }
+.btn--block { min-height: 46px; }
+.navlink { font-weight: var(--weight-regular); }
+.rayons a { font-weight: var(--weight-medium); padding: 7px 13px; font-size: 13.5px; }
+.card h3 { font-size: 17px; font-weight: var(--weight-medium); letter-spacing: -0.01em; }
+.card-meta { font-weight: var(--weight-regular); color: var(--text-muted); }
+.price { font-weight: var(--weight-medium); }
+.badge { font-weight: var(--weight-medium); font-size: 11.5px; padding: 3px 8px; }
+
+/* Les cartes : un filet, pas d'ombre ni d'agrandissement au survol. */
+.card { border-radius: var(--radius-lg); box-shadow: 0 0 0 1px var(--hairline); }
+.card:hover { transform: none; box-shadow: 0 0 0 1px var(--border-default); }
+.card-photo { border-radius: var(--radius-md); }
+
+/* Les grandes surfaces : arrondies, sans excès. */
+.slajd-foto, .slajd-link, .hero--foto:not(.sek)::after { border-radius: var(--radius-2xl); }
+.pro, .kontakt-karta, .product-media { border-radius: var(--radius-2xl); }
+.promise, .summary, .checkout-form fieldset, .dostawa-info, .cart-thumb .thumb, .stripe-checkout { border-radius: var(--radius-lg); }
+.product-photo { border-radius: var(--radius-md); }
 
 /* ---- Une seule apparition de Troop dans la page ----------------------------- */
 .pro .pro-in > div:first-child::before {
-  content: ""; display: block; width: 44px; height: 44px; margin: 0 auto 18px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='21 -7 158 158'%3E%3Cg transform='rotate(0 100 140)'%3E%3Cline x1='100' y1='36' x2='100' y2='18' stroke='%231B1F4B' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='100' cy='13' r='7.5' fill='%23FFC933' stroke='%231B1F4B' stroke-width='3.5'/%3E%3Crect x='25' y='72' width='16' height='32' rx='7' fill='%23DCE0FA' stroke='%231B1F4B' stroke-width='4'/%3E%3Crect x='159' y='72' width='16' height='32' rx='7' fill='%23DCE0FA' stroke='%231B1F4B' stroke-width='4'/%3E%3Crect x='36' y='34' width='128' height='104' rx='36' fill='%23FFFFFF'/%3E%3Cpath d='M40.8 120 H159.2 A36 36 0 0 1 128 138 H72 A36 36 0 0 1 40.8 120 Z' fill='%23DCE0FA'/%3E%3Crect x='36' y='34' width='128' height='104' rx='36' fill='none' stroke='%231B1F4B' stroke-width='5'/%3E%3Crect x='50' y='48' width='100' height='66' rx='22' fill='%231B1F4B'/%3E%3Cpath d='M62 60 Q67 55 76 55' fill='none' stroke='%23FFFFFF' stroke-width='3.5' stroke-linecap='round' opacity='.35'/%3E%3Cg transform='translate(100 81) scale(0.86) translate(-100 -85)'%3E%3Cpath d='M66 86 Q78 70 90 86' fill='none' stroke='%23FFC933' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M110 86 Q122 70 134 86' fill='none' stroke='%23FFC933' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M86 102 Q100 114 114 102' fill='none' stroke='%23FFC933' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Cellipse cx='60' cy='127' rx='8' ry='4.5' fill='%23FF9BB5'/%3E%3Cellipse cx='140' cy='127' rx='8' ry='4.5' fill='%23FF9BB5'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  content: ""; display: block; width: 40px; height: 40px; margin: 0 auto 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='21 -7 158 158'%3E%3Cline x1='100' y1='38' x2='100' y2='18' stroke='%233D5AFE' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='100' cy='13' r='9' fill='%233D5AFE'/%3E%3Crect x='24' y='70' width='18' height='36' rx='8' fill='%232E46D1'/%3E%3Crect x='158' y='70' width='18' height='36' rx='8' fill='%232E46D1'/%3E%3Crect x='36' y='34' width='128' height='104' rx='36' fill='%233D5AFE'/%3E%3Crect x='50' y='48' width='100' height='66' rx='22' fill='%231B1F4B'/%3E%3Cpath d='M62 60 Q67 55 76 55' fill='none' stroke='%23FFFFFF' stroke-width='3.5' stroke-linecap='round' opacity='.35'/%3E%3Cg transform='translate(100 81) scale(0.86) translate(-100 -85)' fill='none' stroke='%23FFC933' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M66 86 Q78 70 90 86'/%3E%3Cpath d='M110 86 Q122 70 134 86'/%3E%3Cpath d='M86 102 Q100 114 114 102'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 /* ---- Sur la bande marine, le bouton reste lisible -------------------------- */
