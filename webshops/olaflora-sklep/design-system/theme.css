@@ -108,3 +108,15 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .radio, .check, .ile-opcja, .dostawa-opcja { border-color: var(--hairline); }
 .dostawa-opcja.is-on, .ile-opcja.is-on { border-color: var(--text-strong); }
 .checkout-form fieldset { background: transparent; border: 1px solid var(--hairline); }
+
+/* ---- « Handmade » : un badge très discret sur les photos des wianki --------
+   Petit rectangle aux coins arrondis, blanc voilé, texte fin : on le lit sans
+   qu'il couvre la couronne. Sur les cartes et sur la photo de la fiche. */
+.badge, .product-media .badge--foto {
+  top: 10px; left: 10px; font-size: 10px; letter-spacing: .14em; line-height: 1; padding: 6px 8px 5px;
+  border-radius: 6px; background: rgba(255, 255, 255, .7); color: var(--text-strong);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); box-shadow: 0 0 0 1px rgba(46, 41, 36, .06);
+  pointer-events: none;
+}
+.product-media .badge--foto { display: inline-block; position: absolute; top: 14px; left: 14px; z-index: 2; }
+@media (max-width: 900px) { .product-media { position: relative; } }

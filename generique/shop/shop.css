@@ -153,6 +153,7 @@ h3 { font-family: var(--font-display); font-size: var(--text-lg); color: var(--t
 .badge { position: absolute; top: 12px; left: 12px; font-family: var(--font-mono); font-size: var(--text-2xs);
          text-transform: uppercase; letter-spacing: var(--tracking-wide);
          background: var(--highlight); color: var(--brand-900); border-radius: var(--radius-badge, 8px); padding: 4px 10px; }
+.badge--foto { display: none; }   /* fiche produit : un thème le montre s'il le veut (index.php) */
 .card-body { padding: var(--space-4); display: flex; flex-direction: column; gap: 6px; flex: 1; }
 /* Deux lignes réservées : sans cela une référence longue décale le titre et
    les cartes d'une même rangée ne s'alignent plus. */
