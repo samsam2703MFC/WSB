@@ -1167,9 +1167,24 @@ function troop_zestawy(array $products, string $lang): array {
         $items = array_values(array_filter(array_map(fn($id) => $par[(string) $id] ?? null, (array) ($z['produkty'] ?? []))));
         if (!$items) continue;
         $txt = fn($v) => is_array($v) ? (string) ($v[$lang] ?? $v['pl'] ?? reset($v)) : (string) $v;
+        // Un « asystent zawodowy » (assistant métier) porte en plus son poste
+        // (« rola »), sa branche (« branza ») et les produits qui sont sa
+        // couche logicielle (« ai ») — marqués comme tels sur la page.
         $out[] = ['id' => (string) ($z['id'] ?? ''), 'nazwa' => $txt($z['nazwa'] ?? ''), 'opis' => $txt($z['opis'] ?? ''),
+                  'rola' => isset($z['rola']) ? $txt($z['rola']) : '', 'branza' => (string) ($z['branza'] ?? ''),
+                  'ai' => array_map('strval', (array) ($z['ai'] ?? [])),
                   'slowa' => array_map('troop_norm', (array) ($z['slowa'] ?? [])), 'produkty' => $items,
                   'suma' => array_sum(array_map(fn($p) => (int) $p['price'], $items))];
+    }
+    return $out;
+}
+
+/** Les branches des assistants métier (ds.json → « branze ») : id → nom dans la langue. */
+function troop_branze(string $lang): array {
+    $out = [];
+    foreach ((array) (function_exists('wsm_ds') ? (wsm_ds()['branze'] ?? []) : []) as $b) {
+        $n = $b['nazwa'] ?? '';
+        $out[(string) ($b['id'] ?? '')] = is_array($n) ? (string) ($n[$lang] ?? $n['pl'] ?? reset($n)) : (string) $n;
     }
     return $out;
 }

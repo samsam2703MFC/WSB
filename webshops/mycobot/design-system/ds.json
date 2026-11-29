@@ -39,90 +39,783 @@
   "tryby": true,
   "rozwiazania": [
     {
-      "id": "paletyzacja",
+      "id": "nadziewacz",
+      "branza": "spozywcza",
+      "rola": {
+        "pl": "Nadziewacz ciast",
+        "en": "Cake filler",
+        "uk": "Наповнювач тістечок",
+        "de": "Tortenfüller"
+      },
       "nazwa": {
-        "pl": "Paletyzacja",
-        "en": "Palletising",
-        "uk": "Палетизація",
-        "de": "Palettieren"
+        "pl": "Nadziewacz ciast",
+        "en": "Cake filler",
+        "uk": "Наповнювач тістечок",
+        "de": "Tortenfüller"
       },
       "opis": {
-        "pl": "Cobot 20 kg, chwytak do paletyzacji i kolumna podnosząca.",
-        "en": "20 kg cobot, palletising gripper and lifting column.",
-        "uk": "Кобот 20 кг, захоплення для палетизації та підйомна колона.",
-        "de": "20-kg-Cobot, Palettiergreifer und Hubsäule."
+        "pl": "Nadziewa i dekoruje ciasta kremem: dysza dozująca na zamówienie, zmywalny pokrowiec.",
+        "en": "Fills and decorates cakes with cream: custom dosing nozzle, washable cover.",
+        "uk": "Наповнює та прикрашає тістечка кремом: дозувальна насадка на замовлення, миючий чохол.",
+        "de": "Füllt und dekoriert Torten mit Creme: Dosierdüse nach Maß, abwaschbare Hülle."
       },
       "produkty": [
-        "mcb-rob-20",
-        "cob-p15",
-        "cob-p31"
+        "mcb-rob-5",
+        "mcb-zam-chwytak",
+        "cob-p19",
+        "mcb-saas-monitoring-r"
+      ],
+      "ai": [
+        "mcb-saas-monitoring-r"
       ],
       "slowa": [
-        "paletyz",
-        "palet",
-        "pallet",
-        "karton",
-        "палет"
+        "nadziew",
+        "krem",
+        "tort",
+        "ciast",
+        "cake",
+        "torte",
+        "тіст"
+      ]
+    },
+    {
+      "id": "krojacy",
+      "branza": "spozywcza",
+      "rola": {
+        "pl": "Krojący wypieki",
+        "en": "Pastry cutter",
+        "uk": "Нарізувач випічки",
+        "de": "Gebäckschneider"
+      },
+      "nazwa": {
+        "pl": "Krojący wypieki",
+        "en": "Pastry cutter",
+        "uk": "Нарізувач випічки",
+        "de": "Gebäckschneider"
+      },
+      "opis": {
+        "pl": "Kroi i porcjuje rogaliki, ciasta i pieczywo: nóż na zamówienie, równe porcje.",
+        "en": "Cuts and portions croissants, cakes and bread: custom knife, even portions.",
+        "uk": "Нарізає та порціонує круасани, пироги й хліб: ніж на замовлення.",
+        "de": "Schneidet und portioniert Croissants, Kuchen und Brot: Messer nach Maß."
+      },
+      "produkty": [
+        "mcb-rob-5",
+        "mcb-zam-chwytak",
+        "cob-p19",
+        "mcb-saas-monitoring-r"
+      ],
+      "ai": [
+        "mcb-saas-monitoring-r"
+      ],
+      "slowa": [
+        "kroj",
+        "rogal",
+        "wypiek",
+        "pieczyw",
+        "croissant",
+        "pastry",
+        "viennois",
+        "gebäck",
+        "випіч"
       ]
     },
     {
       "id": "pick-place",
+      "branza": "spozywcza",
+      "rola": {
+        "pl": "Pakowacz",
+        "en": "Packer",
+        "uk": "Пакувальник",
+        "de": "Verpacker"
+      },
       "nazwa": {
-        "pl": "Pick & place i pakowanie",
-        "en": "Pick & place and packing",
-        "uk": "Pick & place і пакування",
-        "de": "Pick & Place und Verpacken"
+        "pl": "Pakowacz",
+        "en": "Packer",
+        "uk": "Пакувальник",
+        "de": "Verpacker"
       },
       "opis": {
-        "pl": "Cobot 10 kg, elektryczny chwytak podciśnieniowy i przyssawki spożywcze.",
-        "en": "10 kg cobot, electric vacuum gripper and food-grade suction cups.",
-        "uk": "Кобот 10 кг, електричне вакуумне захоплення та харчові присоски.",
-        "de": "10-kg-Cobot, elektrischer Vakuumgreifer und lebensmitteltaugliche Sauger."
+        "pl": "Przekłada produkty do kartonów: chwytak podciśnieniowy, przyssawki z silikonu spożywczego.",
+        "en": "Puts products into cartons: vacuum gripper, food-grade silicone suction cups.",
+        "uk": "Перекладає продукти в коробки: вакуумне захоплення, харчові присоски.",
+        "de": "Legt Produkte in Kartons: Vakuumgreifer, lebensmitteltaugliche Sauger."
       },
       "produkty": [
         "mcb-rob-10",
         "cob-p13",
-        "cob-p01"
+        "cob-p01",
+        "cob-p19",
+        "mcb-saas-monitoring-r"
+      ],
+      "ai": [
+        "mcb-saas-monitoring-r"
       ],
       "slowa": [
-        "pick",
+        "pakowacz",
         "pakow",
-        "przyssaw",
-        "podcisn",
+        "karton",
         "pack",
-        "vacuum",
         "verpack",
         "пакув"
       ]
     },
     {
-      "id": "cnc",
+      "id": "ukladacz",
+      "branza": "spozywcza",
+      "rola": {
+        "pl": "Układacz na tacki",
+        "en": "Tray loader",
+        "uk": "Укладальник на лотки",
+        "de": "Schalenbestücker"
+      },
       "nazwa": {
-        "pl": "Obsługa maszyn CNC",
-        "en": "CNC machine tending",
-        "uk": "Обслуговування верстатів ЧПК",
-        "de": "CNC-Maschinenbeschickung"
+        "pl": "Układacz na tacki",
+        "en": "Tray loader",
+        "uk": "Укладальник на лотки",
+        "de": "Schalenbestücker"
       },
       "opis": {
-        "pl": "Cobot 10 kg na wózku mobilnym, chwytak dwupalcowy i szybki zmieniacz narzędzi.",
-        "en": "10 kg cobot on a mobile cart, two-finger gripper and quick tool changer.",
-        "uk": "Кобот 10 кг на мобільному візку, двопальцеве захоплення та швидкозмінник.",
-        "de": "10-kg-Cobot auf mobilem Wagen, Zweifingergreifer und Schnellwechsler."
+        "pl": "Układa delikatne produkty na tackach i taśmie: miękkie palce, wykrywalne szczęki spożywcze.",
+        "en": "Places delicate products on trays and belts: soft fingers, detectable food jaws.",
+        "uk": "Викладає делікатні продукти на лотки: м'які пальці, харчові губки.",
+        "de": "Legt empfindliche Produkte auf Schalen: weiche Finger, detektierbare Backen."
+      },
+      "produkty": [
+        "mcb-rob-5",
+        "cob-p08",
+        "cob-p09",
+        "mcb-saas-monitoring-r"
+      ],
+      "ai": [
+        "mcb-saas-monitoring-r"
+      ],
+      "slowa": [
+        "tack",
+        "tray",
+        "uklad",
+        "delikat",
+        "schale",
+        "лоток"
+      ]
+    },
+    {
+      "id": "piekarz",
+      "branza": "spozywcza",
+      "rola": {
+        "pl": "Pomocnik piekarza",
+        "en": "Baker's helper",
+        "uk": "Помічник пекаря",
+        "de": "Bäckergehilfe"
+      },
+      "nazwa": {
+        "pl": "Pomocnik piekarza",
+        "en": "Baker's helper",
+        "uk": "Помічник пекаря",
+        "de": "Bäckergehilfe"
+      },
+      "opis": {
+        "pl": "Wkłada i wyjmuje blachy z pieca: chwytak dwupalcowy, zmywalny pokrowiec, przewidywanie awarii.",
+        "en": "Loads and unloads oven trays: two-finger gripper, washable cover, failure prediction.",
+        "uk": "Завантажує та виймає деко з печі: двопальцеве захоплення, прогноз збоїв.",
+        "de": "Be- und entlädt Ofenbleche: Zweifingergreifer, Ausfallvorhersage."
+      },
+      "produkty": [
+        "mcb-rob-10",
+        "cob-p12",
+        "cob-p19",
+        "mcb-saas-predykcja"
+      ],
+      "ai": [
+        "mcb-saas-predykcja"
+      ],
+      "slowa": [
+        "piekar",
+        "piec",
+        "blach",
+        "oven",
+        "backofen",
+        "bäck",
+        "пекар"
+      ]
+    },
+    {
+      "id": "flowpack",
+      "branza": "spozywcza",
+      "rola": {
+        "pl": "Operator pakowarki",
+        "en": "Packaging machine feeder",
+        "uk": "Оператор пакувальної машини",
+        "de": "Verpackungsmaschinen-Bediener"
+      },
+      "nazwa": {
+        "pl": "Operator pakowarki",
+        "en": "Packaging machine feeder",
+        "uk": "Оператор пакувальної машини",
+        "de": "Verpackungsmaschinen-Bediener"
+      },
+      "opis": {
+        "pl": "Podaje produkty do pakowarki flowpack w stałym rytmie: chwytak podciśnieniowy, przyssawki spożywcze.",
+        "en": "Feeds a flow-wrap machine at a steady pace: vacuum gripper, food-grade suction cups.",
+        "uk": "Подає продукти в пакувальну машину flowpack: вакуумне захоплення.",
+        "de": "Beschickt eine Schlauchbeutelmaschine im Takt: Vakuumgreifer, Sauger."
+      },
+      "produkty": [
+        "mcb-rob-5",
+        "cob-p13",
+        "cob-p01",
+        "mcb-saas-monitoring-r"
+      ],
+      "ai": [
+        "mcb-saas-monitoring-r"
+      ],
+      "slowa": [
+        "flowpack",
+        "pakowark",
+        "flow",
+        "schlauchbeutel"
+      ]
+    },
+    {
+      "id": "spawacz",
+      "branza": "przemysl",
+      "rola": {
+        "pl": "Spawacz",
+        "en": "Welder",
+        "uk": "Зварник",
+        "de": "Schweißer"
+      },
+      "nazwa": {
+        "pl": "Spawacz",
+        "en": "Welder",
+        "uk": "Зварник",
+        "de": "Schweißer"
+      },
+      "opis": {
+        "pl": "Spawa powtarzalne spoiny: uchwyt palnika na zamówienie, osłony stanowiska, programowanie offline.",
+        "en": "Welds repetitive seams: custom torch mount, cell guarding, offline programming.",
+        "uk": "Зварює повторювані шви: кріплення пальника на замовлення, огородження, офлайн-програмування.",
+        "de": "Schweißt wiederkehrende Nähte: Brennerhalter nach Maß, Schutzzaun, Offline-Programmierung."
+      },
+      "produkty": [
+        "mcb-rob-10",
+        "mcb-zam-chwytak",
+        "mcb-zam-oslony",
+        "mcb-saas-offline"
+      ],
+      "ai": [
+        "mcb-saas-offline"
+      ],
+      "slowa": [
+        "spaw",
+        "spoin",
+        "weld",
+        "schweiß",
+        "schweiss",
+        "soud",
+        "звар"
+      ]
+    },
+    {
+      "id": "cnc",
+      "branza": "przemysl",
+      "rola": {
+        "pl": "Operator CNC",
+        "en": "CNC operator",
+        "uk": "Оператор ЧПК",
+        "de": "CNC-Bediener"
+      },
+      "nazwa": {
+        "pl": "Operator CNC",
+        "en": "CNC operator",
+        "uk": "Оператор ЧПК",
+        "de": "CNC-Bediener"
+      },
+      "opis": {
+        "pl": "Ładuje i rozładowuje obrabiarki CNC: cobot na wózku, chwytak dwupalcowy, szybki zmieniacz, przewidywanie awarii.",
+        "en": "Loads and unloads CNC machines: cobot on a cart, two-finger gripper, quick changer, failure prediction.",
+        "uk": "Завантажує та розвантажує верстати ЧПК: кобот на візку, двопальцеве захоплення.",
+        "de": "Be- und entlädt CNC-Maschinen: Cobot auf Wagen, Zweifingergreifer, Schnellwechsler."
       },
       "produkty": [
         "mcb-rob-10",
         "cob-p30",
         "cob-p12",
-        "cob-p16"
+        "cob-p16",
+        "mcb-saas-predykcja"
+      ],
+      "ai": [
+        "mcb-saas-predykcja"
       ],
       "slowa": [
         "cnc",
-        "maszyn",
         "tokar",
         "frez",
-        "machine",
+        "obrabiar",
+        "machine tending",
         "maschin",
         "верстат"
+      ]
+    },
+    {
+      "id": "prasa",
+      "branza": "przemysl",
+      "rola": {
+        "pl": "Operator prasy",
+        "en": "Press operator",
+        "uk": "Оператор преса",
+        "de": "Pressenbediener"
+      },
+      "nazwa": {
+        "pl": "Operator prasy",
+        "en": "Press operator",
+        "uk": "Оператор преса",
+        "de": "Pressenbediener"
+      },
+      "opis": {
+        "pl": "Podaje i odbiera detale z prasy: chwytak dwupalcowy, szybki zmieniacz, przewidywanie awarii.",
+        "en": "Feeds and unloads parts at a press: two-finger gripper, quick changer, failure prediction.",
+        "uk": "Подає та знімає деталі з преса: двопальцеве захоплення, швидкозмінник.",
+        "de": "Bestückt und entnimmt Teile an der Presse: Zweifingergreifer, Schnellwechsler."
+      },
+      "produkty": [
+        "mcb-rob-10",
+        "cob-p12",
+        "cob-p16",
+        "mcb-saas-predykcja"
+      ],
+      "ai": [
+        "mcb-saas-predykcja"
+      ],
+      "slowa": [
+        "pras",
+        "press",
+        "прес"
+      ]
+    },
+    {
+      "id": "wtryskarka",
+      "branza": "przemysl",
+      "rola": {
+        "pl": "Operator wtryskarki",
+        "en": "Injection moulding operator",
+        "uk": "Оператор термопластавтомата",
+        "de": "Spritzguss-Bediener"
+      },
+      "nazwa": {
+        "pl": "Operator wtryskarki",
+        "en": "Injection moulding operator",
+        "uk": "Оператор термопластавтомата",
+        "de": "Spritzguss-Bediener"
+      },
+      "opis": {
+        "pl": "Odbiera wypraski z wtryskarki i odkłada je na taśmę: chwytak podciśnieniowy, monitoring cykli.",
+        "en": "Takes mouldings out of the machine onto the belt: vacuum gripper, cycle monitoring.",
+        "uk": "Знімає вироби з термопластавтомата: вакуумне захоплення, моніторинг циклів.",
+        "de": "Entnimmt Spritzteile und legt sie aufs Band: Vakuumgreifer, Zyklusüberwachung."
+      },
+      "produkty": [
+        "mcb-rob-5",
+        "cob-p13",
+        "mcb-saas-monitoring-r"
+      ],
+      "ai": [
+        "mcb-saas-monitoring-r"
+      ],
+      "slowa": [
+        "wtrysk",
+        "wypraski",
+        "injection",
+        "spritzguss",
+        "лиття"
+      ]
+    },
+    {
+      "id": "montazysta",
+      "branza": "przemysl",
+      "rola": {
+        "pl": "Montażysta",
+        "en": "Assembler",
+        "uk": "Складальник",
+        "de": "Monteur"
+      },
+      "nazwa": {
+        "pl": "Montażysta",
+        "en": "Assembler",
+        "uk": "Складальник",
+        "de": "Monteur"
+      },
+      "opis": {
+        "pl": "Składa powtarzalne podzespoły: chwytak dwupalcowy, szybki zmieniacz narzędzi, programowanie offline.",
+        "en": "Assembles repetitive sub-assemblies: two-finger gripper, quick tool changer, offline programming.",
+        "uk": "Збирає повторювані вузли: двопальцеве захоплення, швидкозмінник, офлайн-програмування.",
+        "de": "Montiert wiederkehrende Baugruppen: Zweifingergreifer, Werkzeugwechsler, Offline-Programmierung."
+      },
+      "produkty": [
+        "mcb-rob-5",
+        "cob-p12",
+        "cob-p16",
+        "mcb-saas-offline"
+      ],
+      "ai": [
+        "mcb-saas-offline"
+      ],
+      "slowa": [
+        "montaz",
+        "montuj",
+        "składa",
+        "sklada",
+        "assembl",
+        "montage",
+        "склад"
+      ]
+    },
+    {
+      "id": "wkretak",
+      "branza": "przemysl",
+      "rola": {
+        "pl": "Operator wkrętarki",
+        "en": "Screwdriving operator",
+        "uk": "Оператор шуруповерта",
+        "de": "Schraubbediener"
+      },
+      "nazwa": {
+        "pl": "Operator wkrętarki",
+        "en": "Screwdriving operator",
+        "uk": "Оператор шуруповерта",
+        "de": "Schraubbediener"
+      },
+      "opis": {
+        "pl": "Wkręca śruby w powtarzalnych miejscach: uchwyt wkrętarki na zamówienie, szybki zmieniacz, programowanie offline.",
+        "en": "Drives screws in repeatable positions: custom screwdriver mount, quick changer, offline programming.",
+        "uk": "Закручує гвинти: кріплення шуруповерта на замовлення, офлайн-програмування.",
+        "de": "Schraubt an wiederkehrenden Positionen: Schrauberhalter nach Maß, Offline-Programmierung."
+      },
+      "produkty": [
+        "mcb-rob-5",
+        "mcb-zam-chwytak",
+        "cob-p16",
+        "mcb-saas-offline"
+      ],
+      "ai": [
+        "mcb-saas-offline"
+      ],
+      "slowa": [
+        "wkret",
+        "śrub",
+        "srub",
+        "screw",
+        "schraub",
+        "гвинт"
+      ]
+    },
+    {
+      "id": "szlifierz",
+      "branza": "przemysl",
+      "rola": {
+        "pl": "Szlifierz",
+        "en": "Grinder and polisher",
+        "uk": "Шліфувальник",
+        "de": "Schleifer"
+      },
+      "nazwa": {
+        "pl": "Szlifierz",
+        "en": "Grinder and polisher",
+        "uk": "Шліфувальник",
+        "de": "Schleifer"
+      },
+      "opis": {
+        "pl": "Szlifuje i poleruje powierzchnie: uchwyt narzędzia na zamówienie, pokrowiec ochronny, przewidywanie awarii.",
+        "en": "Grinds and polishes surfaces: custom tool holder, protective cover, failure prediction.",
+        "uk": "Шліфує та полірує поверхні: тримач інструмента на замовлення, захисний чохол.",
+        "de": "Schleift und poliert Oberflächen: Werkzeughalter nach Maß, Schutzhülle."
+      },
+      "produkty": [
+        "mcb-rob-10",
+        "mcb-zam-chwytak",
+        "cob-p23",
+        "mcb-saas-predykcja"
+      ],
+      "ai": [
+        "mcb-saas-predykcja"
+      ],
+      "slowa": [
+        "szlif",
+        "poler",
+        "grind",
+        "polish",
+        "schleif",
+        "шліф"
+      ]
+    },
+    {
+      "id": "klejacy",
+      "branza": "przemysl",
+      "rola": {
+        "pl": "Operator klejenia",
+        "en": "Gluing operator",
+        "uk": "Оператор склеювання",
+        "de": "Klebebediener"
+      },
+      "nazwa": {
+        "pl": "Operator klejenia",
+        "en": "Gluing operator",
+        "uk": "Оператор склеювання",
+        "de": "Klebebediener"
+      },
+      "opis": {
+        "pl": "Nakłada klej i uszczelniacz równą ścieżką: dysza na zamówienie, programowanie offline.",
+        "en": "Applies glue and sealant along an even path: custom nozzle, offline programming.",
+        "uk": "Наносить клей і герметик рівною доріжкою: насадка на замовлення.",
+        "de": "Trägt Kleber und Dichtmittel gleichmäßig auf: Düse nach Maß, Offline-Programmierung."
+      },
+      "produkty": [
+        "mcb-rob-5",
+        "mcb-zam-chwytak",
+        "mcb-saas-offline"
+      ],
+      "ai": [
+        "mcb-saas-offline"
+      ],
+      "slowa": [
+        "klej",
+        "uszczel",
+        "glue",
+        "seal",
+        "kleb",
+        "dicht",
+        "клей"
+      ]
+    },
+    {
+      "id": "depaletyzator",
+      "branza": "logistyka",
+      "rola": {
+        "pl": "Depaletyzator",
+        "en": "Depalletiser",
+        "uk": "Депалетизатор",
+        "de": "Depalettierer"
+      },
+      "nazwa": {
+        "pl": "Depaletyzator",
+        "en": "Depalletiser",
+        "uk": "Депалетизатор",
+        "de": "Depalettierer"
+      },
+      "opis": {
+        "pl": "Zdejmuje kartony z palet na taśmę: cobot 20 kg, chwytak podciśnieniowy, kolumna podnosząca.",
+        "en": "Takes cartons off pallets onto the belt: 20 kg cobot, vacuum gripper, lifting column.",
+        "uk": "Знімає коробки з палет на стрічку: кобот 20 кг, вакуумне захоплення.",
+        "de": "Nimmt Kartons von Paletten aufs Band: 20-kg-Cobot, Vakuumgreifer, Hubsäule."
+      },
+      "produkty": [
+        "mcb-rob-20",
+        "cob-p13",
+        "cob-p31",
+        "mcb-saas-monitoring-r"
+      ],
+      "ai": [
+        "mcb-saas-monitoring-r"
+      ],
+      "slowa": [
+        "depalet",
+        "rozładun",
+        "rozladun",
+        "depallet",
+        "entpalett"
+      ]
+    },
+    {
+      "id": "paletyzacja",
+      "branza": "logistyka",
+      "rola": {
+        "pl": "Paletyzator",
+        "en": "Palletiser",
+        "uk": "Палетизатор",
+        "de": "Palettierer"
+      },
+      "nazwa": {
+        "pl": "Paletyzator",
+        "en": "Palletiser",
+        "uk": "Палетизатор",
+        "de": "Palettierer"
+      },
+      "opis": {
+        "pl": "Układa kartony na paletach według wzoru: cobot 20 kg, chwytak do paletyzacji, kolumna podnosząca.",
+        "en": "Stacks cartons on pallets by pattern: 20 kg cobot, palletising gripper, lifting column.",
+        "uk": "Укладає коробки на палети за схемою: кобот 20 кг, захоплення для палетизації.",
+        "de": "Stapelt Kartons nach Muster auf Paletten: 20-kg-Cobot, Palettiergreifer, Hubsäule."
+      },
+      "produkty": [
+        "mcb-rob-20",
+        "cob-p15",
+        "cob-p31",
+        "mcb-saas-monitoring-r"
+      ],
+      "ai": [
+        "mcb-saas-monitoring-r"
+      ],
+      "slowa": [
+        "paletyz",
+        "palet",
+        "pallet",
+        "палет"
+      ]
+    },
+    {
+      "id": "kompletacja",
+      "branza": "logistyka",
+      "rola": {
+        "pl": "Kompletujący zamówienia",
+        "en": "Order picker",
+        "uk": "Комплектувальник замовлень",
+        "de": "Kommissionierer"
+      },
+      "nazwa": {
+        "pl": "Kompletujący zamówienia",
+        "en": "Order picker",
+        "uk": "Комплектувальник замовлень",
+        "de": "Kommissionierer"
+      },
+      "opis": {
+        "pl": "Kompletuje zamówienia z pojemników: cobot na wózku mobilnym, chwytak podciśnieniowy.",
+        "en": "Picks orders from bins: cobot on a mobile cart, vacuum gripper.",
+        "uk": "Комплектує замовлення з контейнерів: кобот на мобільному візку.",
+        "de": "Kommissioniert Aufträge aus Behältern: Cobot auf mobilem Wagen, Vakuumgreifer."
+      },
+      "produkty": [
+        "mcb-rob-10",
+        "cob-p30",
+        "cob-p13",
+        "mcb-saas-monitoring-r"
+      ],
+      "ai": [
+        "mcb-saas-monitoring-r"
+      ],
+      "slowa": [
+        "komplet",
+        "picking",
+        "kommission",
+        "order",
+        "комплект"
+      ]
+    },
+    {
+      "id": "ecommerce",
+      "branza": "logistyka",
+      "rola": {
+        "pl": "Pakowacz e-commerce",
+        "en": "E-commerce packer",
+        "uk": "Пакувальник e-commerce",
+        "de": "E-Commerce-Packer"
+      },
+      "nazwa": {
+        "pl": "Pakowacz e-commerce",
+        "en": "E-commerce packer",
+        "uk": "Пакувальник e-commerce",
+        "de": "E-Commerce-Packer"
+      },
+      "opis": {
+        "pl": "Pakuje zamówienia o różnych kształtach: chwytak dwupalcowy i podciśnieniowy, szybki zmieniacz.",
+        "en": "Packs orders of varied shapes: two-finger and vacuum grippers, quick changer.",
+        "uk": "Пакує замовлення різної форми: двопальцеве та вакуумне захоплення.",
+        "de": "Verpackt Bestellungen unterschiedlicher Form: Zweifinger- und Vakuumgreifer."
+      },
+      "produkty": [
+        "mcb-rob-10",
+        "cob-p12",
+        "cob-p13",
+        "cob-p16",
+        "mcb-saas-monitoring-r"
+      ],
+      "ai": [
+        "mcb-saas-monitoring-r"
+      ],
+      "slowa": [
+        "e-commerce",
+        "ecommerce",
+        "sklep internetowy",
+        "wysyłk",
+        "wysylk",
+        "versand"
+      ]
+    },
+    {
+      "id": "sortowacz",
+      "branza": "logistyka",
+      "rola": {
+        "pl": "Sortujący paczki",
+        "en": "Parcel sorter",
+        "uk": "Сортувальник посилок",
+        "de": "Paketsortierer"
+      },
+      "nazwa": {
+        "pl": "Sortujący paczki",
+        "en": "Parcel sorter",
+        "uk": "Сортувальник посилок",
+        "de": "Paketsortierer"
+      },
+      "opis": {
+        "pl": "Sortuje paczki i opakowania na stanowiska: chwytak podciśnieniowy, przyssawki, monitoring wydajności.",
+        "en": "Sorts parcels and packs to stations: vacuum gripper, suction cups, throughput monitoring.",
+        "uk": "Сортує посилки по станціях: вакуумне захоплення, присоски, моніторинг.",
+        "de": "Sortiert Pakete auf Stationen: Vakuumgreifer, Sauger, Leistungsüberwachung."
+      },
+      "produkty": [
+        "mcb-rob-5",
+        "cob-p13",
+        "cob-p01",
+        "mcb-saas-monitoring-r"
+      ],
+      "ai": [
+        "mcb-saas-monitoring-r"
+      ],
+      "slowa": [
+        "sort",
+        "paczk",
+        "parcel",
+        "paket",
+        "посил"
+      ]
+    },
+    {
+      "id": "tasma",
+      "branza": "logistyka",
+      "rola": {
+        "pl": "Operator załadunku taśmy",
+        "en": "Conveyor loader",
+        "uk": "Оператор завантаження стрічки",
+        "de": "Bandbeschicker"
+      },
+      "nazwa": {
+        "pl": "Operator załadunku taśmy",
+        "en": "Conveyor loader",
+        "uk": "Оператор завантаження стрічки",
+        "de": "Bandbeschicker"
+      },
+      "opis": {
+        "pl": "Przenosi towar z wózka na taśmę w stałym rytmie: cobot na wózku, chwytak dwupalcowy.",
+        "en": "Moves goods from cart to conveyor at a steady pace: cobot on a cart, two-finger gripper.",
+        "uk": "Переносить товар з візка на стрічку: кобот на візку, двопальцеве захоплення.",
+        "de": "Bringt Ware vom Wagen aufs Band im Takt: Cobot auf Wagen, Zweifingergreifer."
+      },
+      "produkty": [
+        "mcb-rob-10",
+        "cob-p30",
+        "cob-p12",
+        "mcb-saas-monitoring-r"
+      ],
+      "ai": [
+        "mcb-saas-monitoring-r"
+      ],
+      "slowa": [
+        "taśm",
+        "tasm",
+        "przenośnik",
+        "przenosnik",
+        "conveyor",
+        "förderband",
+        "стрічк"
       ]
     },
     {
@@ -186,5 +879,34 @@
     "SaaS dla cobotów",
     "Integracja na zamówienie",
     "Akcesoria na zamówienie"
+  ],
+  "branze": [
+    {
+      "id": "spozywcza",
+      "nazwa": {
+        "pl": "Spożywcza",
+        "en": "Food",
+        "uk": "Харчова",
+        "de": "Lebensmittel"
+      }
+    },
+    {
+      "id": "przemysl",
+      "nazwa": {
+        "pl": "Przemysł",
+        "en": "Industry",
+        "uk": "Промисловість",
+        "de": "Industrie"
+      }
+    },
+    {
+      "id": "logistyka",
+      "nazwa": {
+        "pl": "Logistyka",
+        "en": "Logistics",
+        "uk": "Логістика",
+        "de": "Logistik"
+      }
+    }
   ]
 }

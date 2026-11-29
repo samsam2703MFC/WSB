@@ -2746,32 +2746,66 @@ if ($page === 'rozwiazania' && count($seg) === 1 && tryby_on()) {
                 troop_t($S, 'rozw.sub', 'Każde rozwiązanie to lista produktów do kupienia od razu — albo wycena wdrożenia pod klucz.'), 'rozwiazania');
     layout_header($S, $lang, $langs, $cartCount);
     ?>
-<main class="rozw">
-  <section class="wrap block rozw-glowa">
-    <h1><?= e(troop_t($S, 'rozw.title', 'Co chcesz zrobotyzować?')) ?></h1>
-    <p class="lead"><?= e(troop_t($S, 'rozw.sub', 'Każde rozwiązanie to lista produktów do kupienia od razu — albo wycena wdrożenia pod klucz.')) ?></p>
-    <?php if ($zestawy): ?>
-    <div class="rozw-zestawy">
-      <?php foreach ($zestawy as $z): ?>
-      <article class="rozw-zestaw" id="<?= e($z['id']) ?>">
+<?php // LES ASSISTANTS MÉTIER (ds.json → kits avec « rola » et « branza ») :
+      // des postes — soudeur, pâtissier, palettiseur… — tenus par un cobot et
+      // sa couche logicielle (« ai »), classés par branche. Un filtre par
+      // branche (?branza=…#asystenci), des liens comme partout. Les kits sans
+      // poste (premier cobot, révision annuelle) suivent, en « Gotowe zestawy ».
+      $role   = array_values(array_filter($zestawy, fn($z) => $z['rola'] !== ''));
+      $kity   = array_values(array_filter($zestawy, fn($z) => $z['rola'] === ''));
+      $branze = troop_branze($lang);
+      $br = (string) ($_GET['branza'] ?? '');
+      if (!isset($branze[$br])) $br = '';
+      $widoczne = $br === '' ? $role : array_values(array_filter($role, fn($z) => $z['branza'] === $br));
+      $kartaZestawu = function (array $z, bool $rola) use ($S, $branze): void { ?>
+      <article class="rozw-zestaw<?= $rola ? ' rozw-rola' : '' ?>" id="<?= e($z['id']) ?>">
+        <?php if ($rola && isset($branze[$z['branza']])): ?><span class="rozw-branza"><?= e($branze[$z['branza']]) ?></span><?php endif; ?>
         <div class="rozw-fotki"><?php foreach (array_slice($z['produkty'], 0, 3) as $p) echo product_visual($p, 'rozw-foto'); ?></div>
-        <h2><?= e($z['nazwa']) ?></h2>
+        <h3><?= e($rola ? $z['rola'] : $z['nazwa']) ?></h3>
         <?php if ($z['opis'] !== ''): ?><p class="muted"><?= e($z['opis']) ?></p><?php endif; ?>
         <ul class="rozw-lista">
-          <?php foreach ($z['produkty'] as $p): ?>
-          <li><a href="<?= e(u('p/' . $p['slug'])) ?>"><?= e((string) $p['name']) ?></a><span><?= e(zl((int) $p['price'])) ?></span></li>
+          <?php foreach ($z['produkty'] as $p): $ai = in_array((string) $p['id'], $z['ai'], true); ?>
+          <li<?= $ai ? ' class="rozw-ai"' : '' ?>><a href="<?= e(u('p/' . $p['slug'])) ?>"><?php if ($ai): ?><b class="rozw-ai-znak"><?= e(troop_t($S, 'rozw.ai', 'AI')) ?></b> <?php endif; ?><?= e((string) $p['name']) ?></a><span><?= e(zl((int) $p['price'])) ?><?= cena_jednostka($p) ?></span></li>
           <?php endforeach; ?>
         </ul>
         <p class="rozw-suma"><span><?= e(troop_t($S, 'rozw.total', 'Razem')) ?></span><b><?= e(zl($z['suma'])) ?></b></p>
         <div class="rozw-akcje">
-          <?= troop_zestaw_form($z, troop_t($S, 'rozw.kit_buy', 'Kup zestaw')) ?>
+          <?= troop_zestaw_form($z, $rola ? troop_t($S, 'rozw.hire', 'Zatrudnij asystenta') : troop_t($S, 'rozw.kit_buy', 'Kup zestaw')) ?>
           <a class="btn btn--ghost btn--sm" href="<?= e(u('kontakt', ['temat' => 'wspolpraca'])) ?>"><?= e(troop_t($S, 'rozw.kit_ask', 'Zapytaj o wdrożenie')) ?></a>
         </div>
       </article>
-      <?php endforeach; ?>
-    </div>
-    <?php endif; ?>
+<?php }; ?>
+<main class="rozw">
+  <section class="wrap block rozw-glowa">
+    <h1><?= e(troop_t($S, 'rozw.title', 'Co chcesz zrobotyzować?')) ?></h1>
+    <p class="lead"><?= e(troop_t($S, 'rozw.sub', 'Każde rozwiązanie to lista produktów do kupienia od razu — albo wycena wdrożenia pod klucz.')) ?></p>
   </section>
+  <?php if ($role): ?>
+  <section class="wrap rozw-asystenci" id="asystenci" aria-labelledby="asystenci-h">
+    <div class="section-head sklep-head">
+      <h2 id="asystenci-h"><?= e(troop_t($S, 'rozw.roles_title', 'Asystenci zawodowi')) ?></h2>
+      <span class="muted"><?= e(str_replace('{n}', (string) count($role), troop_t($S, 'rozw.roles_count', '{n} zawodów'))) ?></span>
+    </div>
+    <p class="muted rozw-asystenci-sub"><?= e(troop_t($S, 'rozw.roles_sub', 'Coboty wspierane przez AI, które przejmują powtarzalną część pracy — w tych zawodach nawet 80% zadań.')) ?></p>
+    <nav class="tryby rozw-branze" aria-label="<?= e(troop_t($S, 'rozw.branza', 'Branża')) ?>">
+      <a href="<?= e(u('rozwiazania')) ?>#asystenci"<?= $br === '' ? ' aria-current="page"' : '' ?>><?= e(troop_t($S, 'rozw.all', 'Wszystkie')) ?> <i><?= count($role) ?></i></a>
+      <?php foreach ($branze as $bid => $bnom): $ile = count(array_filter($role, fn($z) => $z['branza'] === $bid)); if (!$ile) continue; ?>
+      <a href="<?= e(u('rozwiazania', ['branza' => $bid])) ?>#asystenci"<?= $br === $bid ? ' aria-current="page"' : '' ?>><?= e($bnom) ?> <i><?= $ile ?></i></a>
+      <?php endforeach; ?>
+    </nav>
+    <div class="rozw-zestawy rozw-role">
+      <?php foreach ($widoczne as $z) $kartaZestawu($z, true); ?>
+    </div>
+  </section>
+  <?php endif; ?>
+  <?php if ($kity): ?>
+  <section class="wrap block rozw-kity" aria-labelledby="kity-h">
+    <div class="section-head sklep-head"><h2 id="kity-h"><?= e(troop_t($S, 'rozw.kits_title', 'Gotowe zestawy')) ?></h2></div>
+    <div class="rozw-zestawy">
+      <?php foreach ($kity as $z) $kartaZestawu($z, false); ?>
+    </div>
+  </section>
+  <?php endif; ?>
   <?php foreach ($grupy as $g): ?>
   <section class="wrap block rozw-grupa" aria-labelledby="rozw-g<?= (int) $g['id'] ?>">
     <div class="section-head sklep-head">
