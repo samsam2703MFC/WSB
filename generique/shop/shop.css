@@ -1618,6 +1618,16 @@ main > .obietnice-pas:first-child { margin-top: 0; }
 .rozw-lista li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--hairline); }
 .rozw-lista a { color: var(--text-strong); }
 .rozw-lista span { color: var(--text-muted); white-space: nowrap; }
+/* Le détail d'un kit, replié : une ligne « Skład zestawu (4) » et un chevron. */
+.rozw-sklad { margin-top: 2px; border-top: 1px solid var(--hairline); }
+.rozw-sklad > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 0 3px; cursor: pointer;
+                        list-style: none; font-size: var(--text-sm); color: var(--text-strong); }
+.rozw-sklad > summary::-webkit-details-marker { display: none; }
+.rozw-sklad > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin-right: 3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+                               transform: translateY(-2px) rotate(45deg); transition: transform var(--dur-fast, .15s) ease; }
+.rozw-sklad[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
+.rozw-sklad > summary:hover { color: var(--link-hover); }
+.rozw-sklad .rozw-lista { margin-top: 0; }
 .rozw-suma { display: flex; justify-content: space-between; margin-top: auto !important; padding-top: 8px; font-size: var(--text-md) !important; }
 .rozw-akcje { display: flex; flex-wrap: wrap; gap: 8px; }
 .rozw-oferty { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
