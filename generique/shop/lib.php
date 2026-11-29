@@ -21,6 +21,17 @@ require_once $WSM_API_DIR . '/db.php';
 require_once $WSM_API_DIR . '/auth.php';    // wsm_is_https() et la session partagée
 require_once $WSM_API_DIR . '/shop.php';
 if (is_file($WSM_API_DIR . '/kurs.php')) require_once $WSM_API_DIR . '/kurs.php';   // le cours NBP de l'euro
+if (is_file($WSM_API_DIR . '/funkcje.php')) require_once $WSM_API_DIR . '/funkcje.php';   // les fonctions allumées dans la console
+
+/**
+ * UNE FONCTION DE LA BOUTIQUE EST-ELLE ALLUMÉE ? Le choix de la console
+ * (Konfiguracja → Funkcje sklepu) d'abord ; sinon le design system.
+ */
+function funkcja_on(string $k, bool $zDs): bool {
+    if (!function_exists('wsm_funkcja')) return $zDs;
+    try { $c = wsm_funkcja(wsm_pdo(), $k); } catch (Throwable $e) { $c = null; }
+    return $c ?? $zDs;
+}
 if (is_file($WSM_API_DIR . '/instagram.php')) require_once $WSM_API_DIR . '/instagram.php';   // Instagram et Facebook côté visiteur
 // Les pages et blocs écrits dans la console (Strony). Fail-soft : si le
 // fichier manque à l'assemblage, la boutique vit sans pages — et le contrôle
@@ -97,7 +108,15 @@ function zl(int $grosze): string {
 
 /** La boutique propose-t-elle l'euro ? (design system → « ceny_eur »). */
 function waluty_on(): bool {
-    return function_exists('wsm_ds') && isset(wsm_ds()['ceny_eur']);
+    return funkcja_on('ceny_eur', function_exists('wsm_ds') && isset(wsm_ds()['ceny_eur']));
+}
+
+/** Les langues qui affichent l'euro quand le pays ne dit rien : la console, sinon le design system, sinon en/de/fr/nl. */
+function waluty_eur_langs(): array {
+    $c = function_exists('wsm_funkcja_eur_langs') ? (function () { try { return wsm_funkcja_eur_langs(wsm_pdo()); } catch (Throwable $e) { return []; } })() : [];
+    if ($c) return $c;
+    $ds = function_exists('wsm_ds') ? array_map('strval', (array) (wsm_ds()['ceny_eur'] ?? [])) : [];
+    return $ds ?: (defined('WSM_FUNKCJE_EUR_DOMYSLNE') ? WSM_FUNKCJE_EUR_DOMYSLNE : ['en', 'de', 'fr', 'nl']);
 }
 
 /**
@@ -133,7 +152,7 @@ function waluta(): string {
     $kraj = waluta_kraj();
     if ($kraj !== '') return $w = $kraj === 'PL' ? 'PLN' : 'EUR';
     $lang = (string) ($GLOBALS['lang'] ?? '');
-    return $w = in_array($lang, array_map('strval', (array) (wsm_ds()['ceny_eur'] ?? [])), true) ? 'EUR' : 'PLN';
+    return $w = in_array($lang, waluty_eur_langs(), true) ? 'EUR' : 'PLN';
 }
 
 /** Le sélecteur PLN | EUR de l'en-tête : des liens, la page revient dans la devise choisie. */
@@ -1230,7 +1249,7 @@ function ads_footer_link(array $S): string {
 //  Les autres boutiques ne voient rien changer.
 // ---------------------------------------------------------------------------
 function tryby_on(): bool {
-    return function_exists('wsm_ds') && !empty(wsm_ds()['tryby']);
+    return funkcja_on('tryby', function_exists('wsm_ds') && !empty(wsm_ds()['tryby']));
 }
 
 /** Le nom de l'assistant de la marque (« Troop »), sinon celui de la boutique. */
@@ -1584,7 +1603,7 @@ function asystent_html(array $o, array $S): string {
 //  <html data-motyw="ciemny"> part avec le premier octet, sans éclair blanc.
 // ---------------------------------------------------------------------------
 function motyw_on(): bool {
-    return function_exists('wsm_ds') && !empty(wsm_ds()['motyw_ciemny']);
+    return funkcja_on('motyw_ciemny', function_exists('wsm_ds') && !empty(wsm_ds()['motyw_ciemny']));
 }
 
 /** « ciemny » ou « jasny » (le défaut : la boutique telle qu'elle a été dessinée). */
@@ -1609,7 +1628,7 @@ function motyw_przycisk_html(array $S): string {
 }
 
 function rozmowa_on(): bool {
-    return function_exists('wsm_ds') && !empty(wsm_ds()['rozmowa']);
+    return funkcja_on('rozmowa', function_exists('wsm_ds') && !empty(wsm_ds()['rozmowa']));
 }
 
 /** Le texte d'une erreur de la demande, dans la langue du visiteur. */
@@ -1697,7 +1716,7 @@ function rozmowa_okno_html(array $S): string {
 //  recherche de Troop. Allumé par le design system (ds.json → « czat »).
 // ---------------------------------------------------------------------------
 function czat_on(): bool {
-    return function_exists('wsm_ds') && !empty(wsm_ds()['czat']);
+    return funkcja_on('czat', function_exists('wsm_ds') && !empty(wsm_ds()['czat']));
 }
 
 /** Le catalogue pour le modèle : id, nom, prix affiché (cena), rayon, sous-titre. */

@@ -85,7 +85,7 @@ function wsm_roles_base(): array {
     // les étiquettes suivent l'écran qui les ouvre — la liste de ces
     // satellites, et la règle, sont dans roles.php (wsm_profil_satellites).
     $vente  = ['zamowienia.php' => 'w', 'zamowienie_druk.php' => 'w',
-               'klienci.php' => 'w', 'kontrahenci.php' => 'w', 'poczta.php' => 'w', 'rozmowy.php' => 'w',
+               'klienci.php' => 'w', 'kontrahenci.php' => 'w', 'poczta.php' => 'w', 'rozmowy.php' => 'w', 'czat.php' => 'r',
                'przypomnienia.php' => 'w', 'kampanie.php' => 'w', 'zgloszenia.php' => 'w',
                'newsletter.php' => 'w', 'sms.php' => 'w', 'subskrybenci.php' => 'w',
                'posty.php' => 'w', 'formularze.php' => 'w', 'media.php' => 'w',
