@@ -45,19 +45,25 @@
         "pl": "Nadziewacz ciast",
         "en": "Cake filler",
         "uk": "Наповнювач тістечок",
-        "de": "Tortenfüller"
+        "de": "Tortenfüller",
+        "fr": "Garnisseur de gâteaux",
+        "nl": "Taartvuller"
       },
       "nazwa": {
         "pl": "Nadziewacz ciast",
         "en": "Cake filler",
         "uk": "Наповнювач тістечок",
-        "de": "Tortenfüller"
+        "de": "Tortenfüller",
+        "fr": "Garnisseur de gâteaux",
+        "nl": "Taartvuller"
       },
       "opis": {
         "pl": "Nadziewa i dekoruje ciasta kremem: dysza dozująca na zamówienie, zmywalny pokrowiec.",
         "en": "Fills and decorates cakes with cream: custom dosing nozzle, washable cover.",
         "uk": "Наповнює та прикрашає тістечка кремом: дозувальна насадка на замовлення, миючий чохол.",
-        "de": "Füllt und dekoriert Torten mit Creme: Dosierdüse nach Maß, abwaschbare Hülle."
+        "de": "Füllt und dekoriert Torten mit Creme: Dosierdüse nach Maß, abwaschbare Hülle.",
+        "fr": "Garnit et décore les gâteaux de crème : buse de dosage sur mesure, housse lavable.",
+        "nl": "Vult en decoreert taarten met crème: doseermondstuk op maat, afwasbare hoes."
       },
       "produkty": [
         "mcb-rob-5",
@@ -75,7 +81,15 @@
         "ciast",
         "cake",
         "torte",
-        "тіст"
+        "тіст",
+        "garni",
+        "gâteau",
+        "gateau",
+        "crème",
+        "creme",
+        "taart",
+        "vull",
+        "room"
       ]
     },
     {
@@ -85,19 +99,25 @@
         "pl": "Krojący wypieki",
         "en": "Pastry cutter",
         "uk": "Нарізувач випічки",
-        "de": "Gebäckschneider"
+        "de": "Gebäckschneider",
+        "fr": "Découpe de viennoiseries",
+        "nl": "Banketsnijder"
       },
       "nazwa": {
         "pl": "Krojący wypieki",
         "en": "Pastry cutter",
         "uk": "Нарізувач випічки",
-        "de": "Gebäckschneider"
+        "de": "Gebäckschneider",
+        "fr": "Découpe de viennoiseries",
+        "nl": "Banketsnijder"
       },
       "opis": {
         "pl": "Kroi i porcjuje rogaliki, ciasta i pieczywo: nóż na zamówienie, równe porcje.",
         "en": "Cuts and portions croissants, cakes and bread: custom knife, even portions.",
         "uk": "Нарізає та порціонує круасани, пироги й хліб: ніж на замовлення.",
-        "de": "Schneidet und portioniert Croissants, Kuchen und Brot: Messer nach Maß."
+        "de": "Schneidet und portioniert Croissants, Kuchen und Brot: Messer nach Maß.",
+        "fr": "Découpe et portionne croissants, gâteaux et pain : couteau sur mesure, portions égales.",
+        "nl": "Snijdt en portioneert croissants, taart en brood: mes op maat, gelijke porties."
       },
       "produkty": [
         "mcb-rob-5",
@@ -117,7 +137,12 @@
         "pastry",
         "viennois",
         "gebäck",
-        "випіч"
+        "випіч",
+        "découp",
+        "decoup",
+        "portion",
+        "snij",
+        "banket"
       ]
     },
     {
@@ -127,19 +152,25 @@
         "pl": "Pakowacz",
         "en": "Packer",
         "uk": "Пакувальник",
-        "de": "Verpacker"
+        "de": "Verpacker",
+        "fr": "Emballeur",
+        "nl": "Inpakker"
       },
       "nazwa": {
         "pl": "Pakowacz",
         "en": "Packer",
         "uk": "Пакувальник",
-        "de": "Verpacker"
+        "de": "Verpacker",
+        "fr": "Emballeur",
+        "nl": "Inpakker"
       },
       "opis": {
         "pl": "Przekłada produkty do kartonów: chwytak podciśnieniowy, przyssawki z silikonu spożywczego.",
         "en": "Puts products into cartons: vacuum gripper, food-grade silicone suction cups.",
         "uk": "Перекладає продукти в коробки: вакуумне захоплення, харчові присоски.",
-        "de": "Legt Produkte in Kartons: Vakuumgreifer, lebensmitteltaugliche Sauger."
+        "de": "Legt Produkte in Kartons: Vakuumgreifer, lebensmitteltaugliche Sauger.",
+        "fr": "Place les produits en cartons : préhenseur à vide, ventouses en silicone alimentaire.",
+        "nl": "Plaatst producten in dozen: vacuümgrijper, zuignappen van voedselveilig siliconen."
       },
       "produkty": [
         "mcb-rob-10",
@@ -157,7 +188,13 @@
         "karton",
         "pack",
         "verpack",
-        "пакув"
+        "пакув",
+        "emball",
+        "carton",
+        "inpak",
+        "verpak",
+        "doos",
+        "dozen"
       ]
     },
     {
@@ -167,19 +204,25 @@
         "pl": "Układacz na tacki",
         "en": "Tray loader",
         "uk": "Укладальник на лотки",
-        "de": "Schalenbestücker"
+        "de": "Schalenbestücker",
+        "fr": "Mise en barquettes",
+        "nl": "Trayvuller"
       },
       "nazwa": {
         "pl": "Układacz na tacki",
         "en": "Tray loader",
         "uk": "Укладальник на лотки",
-        "de": "Schalenbestücker"
+        "de": "Schalenbestücker",
+        "fr": "Mise en barquettes",
+        "nl": "Trayvuller"
       },
       "opis": {
         "pl": "Układa delikatne produkty na tackach i taśmie: miękkie palce, wykrywalne szczęki spożywcze.",
         "en": "Places delicate products on trays and belts: soft fingers, detectable food jaws.",
         "uk": "Викладає делікатні продукти на лотки: м'які пальці, харчові губки.",
-        "de": "Legt empfindliche Produkte auf Schalen: weiche Finger, detektierbare Backen."
+        "de": "Legt empfindliche Produkte auf Schalen: weiche Finger, detektierbare Backen.",
+        "fr": "Dépose les produits fragiles sur barquettes et convoyeur : doigts souples, mors alimentaires détectables.",
+        "nl": "Legt kwetsbare producten op trays en band: zachte vingers, detecteerbare voedselklauwen."
       },
       "produkty": [
         "mcb-rob-5",
@@ -196,7 +239,10 @@
         "uklad",
         "delikat",
         "schale",
-        "лоток"
+        "лоток",
+        "barquette",
+        "plateau",
+        "schaal"
       ]
     },
     {
@@ -206,19 +252,25 @@
         "pl": "Pomocnik piekarza",
         "en": "Baker's helper",
         "uk": "Помічник пекаря",
-        "de": "Bäckergehilfe"
+        "de": "Bäckergehilfe",
+        "fr": "Aide-boulanger",
+        "nl": "Bakkershulp"
       },
       "nazwa": {
         "pl": "Pomocnik piekarza",
         "en": "Baker's helper",
         "uk": "Помічник пекаря",
-        "de": "Bäckergehilfe"
+        "de": "Bäckergehilfe",
+        "fr": "Aide-boulanger",
+        "nl": "Bakkershulp"
       },
       "opis": {
         "pl": "Wkłada i wyjmuje blachy z pieca: chwytak dwupalcowy, zmywalny pokrowiec, przewidywanie awarii.",
         "en": "Loads and unloads oven trays: two-finger gripper, washable cover, failure prediction.",
         "uk": "Завантажує та виймає деко з печі: двопальцеве захоплення, прогноз збоїв.",
-        "de": "Be- und entlädt Ofenbleche: Zweifingergreifer, Ausfallvorhersage."
+        "de": "Be- und entlädt Ofenbleche: Zweifingergreifer, Ausfallvorhersage.",
+        "fr": "Enfourne et défourne les plaques : préhenseur à deux doigts, housse lavable, prédiction des pannes.",
+        "nl": "Zet bakplaten in en uit de oven: tweevingergrijper, afwasbare hoes, storingsvoorspelling."
       },
       "produkty": [
         "mcb-rob-10",
@@ -236,7 +288,12 @@
         "oven",
         "backofen",
         "bäck",
-        "пекар"
+        "пекар",
+        "boulang",
+        "four",
+        "plaque",
+        "bakker",
+        "bakplat"
       ]
     },
     {
@@ -246,19 +303,25 @@
         "pl": "Operator pakowarki",
         "en": "Packaging machine feeder",
         "uk": "Оператор пакувальної машини",
-        "de": "Verpackungsmaschinen-Bediener"
+        "de": "Verpackungsmaschinen-Bediener",
+        "fr": "Alimentation d'ensacheuse",
+        "nl": "Verpakkingsmachine-voeder"
       },
       "nazwa": {
         "pl": "Operator pakowarki",
         "en": "Packaging machine feeder",
         "uk": "Оператор пакувальної машини",
-        "de": "Verpackungsmaschinen-Bediener"
+        "de": "Verpackungsmaschinen-Bediener",
+        "fr": "Alimentation d'ensacheuse",
+        "nl": "Verpakkingsmachine-voeder"
       },
       "opis": {
         "pl": "Podaje produkty do pakowarki flowpack w stałym rytmie: chwytak podciśnieniowy, przyssawki spożywcze.",
         "en": "Feeds a flow-wrap machine at a steady pace: vacuum gripper, food-grade suction cups.",
         "uk": "Подає продукти в пакувальну машину flowpack: вакуумне захоплення.",
-        "de": "Beschickt eine Schlauchbeutelmaschine im Takt: Vakuumgreifer, Sauger."
+        "de": "Beschickt eine Schlauchbeutelmaschine im Takt: Vakuumgreifer, Sauger.",
+        "fr": "Alimente une ensacheuse flowpack à cadence régulière : préhenseur à vide, ventouses alimentaires.",
+        "nl": "Voedt een flowpackmachine in een vast ritme: vacuümgrijper, voedselveilige zuignappen."
       },
       "produkty": [
         "mcb-rob-5",
@@ -273,7 +336,9 @@
         "flowpack",
         "pakowark",
         "flow",
-        "schlauchbeutel"
+        "schlauchbeutel",
+        "ensach",
+        "verpakkingsmachine"
       ]
     },
     {
@@ -283,19 +348,25 @@
         "pl": "Spawacz",
         "en": "Welder",
         "uk": "Зварник",
-        "de": "Schweißer"
+        "de": "Schweißer",
+        "fr": "Soudeur",
+        "nl": "Lasser"
       },
       "nazwa": {
         "pl": "Spawacz",
         "en": "Welder",
         "uk": "Зварник",
-        "de": "Schweißer"
+        "de": "Schweißer",
+        "fr": "Soudeur",
+        "nl": "Lasser"
       },
       "opis": {
         "pl": "Spawa powtarzalne spoiny: uchwyt palnika na zamówienie, osłony stanowiska, programowanie offline.",
         "en": "Welds repetitive seams: custom torch mount, cell guarding, offline programming.",
         "uk": "Зварює повторювані шви: кріплення пальника на замовлення, огородження, офлайн-програмування.",
-        "de": "Schweißt wiederkehrende Nähte: Brennerhalter nach Maß, Schutzzaun, Offline-Programmierung."
+        "de": "Schweißt wiederkehrende Nähte: Brennerhalter nach Maß, Schutzzaun, Offline-Programmierung.",
+        "fr": "Réalise des soudures répétitives : support de torche sur mesure, protections de poste, programmation hors ligne.",
+        "nl": "Last herhalende lasnaden: toortshouder op maat, celafscherming, offline programmeren."
       },
       "produkty": [
         "mcb-rob-10",
@@ -313,7 +384,9 @@
         "schweiß",
         "schweiss",
         "soud",
-        "звар"
+        "звар",
+        "las",
+        "lass"
       ]
     },
     {
@@ -323,19 +396,25 @@
         "pl": "Operator CNC",
         "en": "CNC operator",
         "uk": "Оператор ЧПК",
-        "de": "CNC-Bediener"
+        "de": "CNC-Bediener",
+        "fr": "Opérateur CNC",
+        "nl": "CNC-operator"
       },
       "nazwa": {
         "pl": "Operator CNC",
         "en": "CNC operator",
         "uk": "Оператор ЧПК",
-        "de": "CNC-Bediener"
+        "de": "CNC-Bediener",
+        "fr": "Opérateur CNC",
+        "nl": "CNC-operator"
       },
       "opis": {
         "pl": "Ładuje i rozładowuje obrabiarki CNC: cobot na wózku, chwytak dwupalcowy, szybki zmieniacz, przewidywanie awarii.",
         "en": "Loads and unloads CNC machines: cobot on a cart, two-finger gripper, quick changer, failure prediction.",
         "uk": "Завантажує та розвантажує верстати ЧПК: кобот на візку, двопальцеве захоплення.",
-        "de": "Be- und entlädt CNC-Maschinen: Cobot auf Wagen, Zweifingergreifer, Schnellwechsler."
+        "de": "Be- und entlädt CNC-Maschinen: Cobot auf Wagen, Zweifingergreifer, Schnellwechsler.",
+        "fr": "Charge et décharge les machines CNC : cobot sur chariot, préhenseur à deux doigts, changeur rapide, prédiction des pannes.",
+        "nl": "Laadt en lost CNC-machines: cobot op een wagen, tweevingergrijper, snelwisselaar, storingsvoorspelling."
       },
       "produkty": [
         "mcb-rob-10",
@@ -354,7 +433,10 @@
         "obrabiar",
         "machine tending",
         "maschin",
-        "верстат"
+        "верстат",
+        "usin",
+        "draaibank",
+        "frees"
       ]
     },
     {
@@ -364,19 +446,25 @@
         "pl": "Operator prasy",
         "en": "Press operator",
         "uk": "Оператор преса",
-        "de": "Pressenbediener"
+        "de": "Pressenbediener",
+        "fr": "Opérateur de presse",
+        "nl": "Persoperator"
       },
       "nazwa": {
         "pl": "Operator prasy",
         "en": "Press operator",
         "uk": "Оператор преса",
-        "de": "Pressenbediener"
+        "de": "Pressenbediener",
+        "fr": "Opérateur de presse",
+        "nl": "Persoperator"
       },
       "opis": {
         "pl": "Podaje i odbiera detale z prasy: chwytak dwupalcowy, szybki zmieniacz, przewidywanie awarii.",
         "en": "Feeds and unloads parts at a press: two-finger gripper, quick changer, failure prediction.",
         "uk": "Подає та знімає деталі з преса: двопальцеве захоплення, швидкозмінник.",
-        "de": "Bestückt und entnimmt Teile an der Presse: Zweifingergreifer, Schnellwechsler."
+        "de": "Bestückt und entnimmt Teile an der Presse: Zweifingergreifer, Schnellwechsler.",
+        "fr": "Charge et décharge les pièces d'une presse : préhenseur à deux doigts, changeur rapide, prédiction des pannes.",
+        "nl": "Voert onderdelen aan en neemt ze af bij een pers: tweevingergrijper, snelwisselaar, storingsvoorspelling."
       },
       "produkty": [
         "mcb-rob-10",
@@ -390,7 +478,9 @@
       "slowa": [
         "pras",
         "press",
-        "прес"
+        "прес",
+        "presse",
+        "pers"
       ]
     },
     {
@@ -400,19 +490,25 @@
         "pl": "Operator wtryskarki",
         "en": "Injection moulding operator",
         "uk": "Оператор термопластавтомата",
-        "de": "Spritzguss-Bediener"
+        "de": "Spritzguss-Bediener",
+        "fr": "Injection plastique",
+        "nl": "Spuitgietoperator"
       },
       "nazwa": {
         "pl": "Operator wtryskarki",
         "en": "Injection moulding operator",
         "uk": "Оператор термопластавтомата",
-        "de": "Spritzguss-Bediener"
+        "de": "Spritzguss-Bediener",
+        "fr": "Injection plastique",
+        "nl": "Spuitgietoperator"
       },
       "opis": {
         "pl": "Odbiera wypraski z wtryskarki i odkłada je na taśmę: chwytak podciśnieniowy, monitoring cykli.",
         "en": "Takes mouldings out of the machine onto the belt: vacuum gripper, cycle monitoring.",
         "uk": "Знімає вироби з термопластавтомата: вакуумне захоплення, моніторинг циклів.",
-        "de": "Entnimmt Spritzteile und legt sie aufs Band: Vakuumgreifer, Zyklusüberwachung."
+        "de": "Entnimmt Spritzteile und legt sie aufs Band: Vakuumgreifer, Zyklusüberwachung.",
+        "fr": "Retire les pièces de la presse à injecter et les pose sur le convoyeur : préhenseur à vide, suivi des cycles.",
+        "nl": "Haalt spuitgietdelen uit de machine en legt ze op de band: vacuümgrijper, cyclusmonitoring."
       },
       "produkty": [
         "mcb-rob-5",
@@ -427,7 +523,11 @@
         "wypraski",
         "injection",
         "spritzguss",
-        "лиття"
+        "лиття",
+        "inject",
+        "plastique",
+        "spuitgiet",
+        "kunststof"
       ]
     },
     {
@@ -437,19 +537,25 @@
         "pl": "Montażysta",
         "en": "Assembler",
         "uk": "Складальник",
-        "de": "Monteur"
+        "de": "Monteur",
+        "fr": "Monteur",
+        "nl": "Monteur"
       },
       "nazwa": {
         "pl": "Montażysta",
         "en": "Assembler",
         "uk": "Складальник",
-        "de": "Monteur"
+        "de": "Monteur",
+        "fr": "Monteur",
+        "nl": "Monteur"
       },
       "opis": {
         "pl": "Składa powtarzalne podzespoły: chwytak dwupalcowy, szybki zmieniacz narzędzi, programowanie offline.",
         "en": "Assembles repetitive sub-assemblies: two-finger gripper, quick tool changer, offline programming.",
         "uk": "Збирає повторювані вузли: двопальцеве захоплення, швидкозмінник, офлайн-програмування.",
-        "de": "Montiert wiederkehrende Baugruppen: Zweifingergreifer, Werkzeugwechsler, Offline-Programmierung."
+        "de": "Montiert wiederkehrende Baugruppen: Zweifingergreifer, Werkzeugwechsler, Offline-Programmierung.",
+        "fr": "Assemble des sous-ensembles répétitifs : préhenseur à deux doigts, changeur d'outils rapide, programmation hors ligne.",
+        "nl": "Monteert herhalende subassemblages: tweevingergrijper, snelle gereedschapswisselaar, offline programmeren."
       },
       "produkty": [
         "mcb-rob-5",
@@ -467,7 +573,10 @@
         "sklada",
         "assembl",
         "montage",
-        "склад"
+        "склад",
+        "mont",
+        "monte",
+        "assemblage"
       ]
     },
     {
@@ -477,19 +586,25 @@
         "pl": "Operator wkrętarki",
         "en": "Screwdriving operator",
         "uk": "Оператор шуруповерта",
-        "de": "Schraubbediener"
+        "de": "Schraubbediener",
+        "fr": "Vissage",
+        "nl": "Schroefoperator"
       },
       "nazwa": {
         "pl": "Operator wkrętarki",
         "en": "Screwdriving operator",
         "uk": "Оператор шуруповерта",
-        "de": "Schraubbediener"
+        "de": "Schraubbediener",
+        "fr": "Vissage",
+        "nl": "Schroefoperator"
       },
       "opis": {
         "pl": "Wkręca śruby w powtarzalnych miejscach: uchwyt wkrętarki na zamówienie, szybki zmieniacz, programowanie offline.",
         "en": "Drives screws in repeatable positions: custom screwdriver mount, quick changer, offline programming.",
         "uk": "Закручує гвинти: кріплення шуруповерта на замовлення, офлайн-програмування.",
-        "de": "Schraubt an wiederkehrenden Positionen: Schrauberhalter nach Maß, Offline-Programmierung."
+        "de": "Schraubt an wiederkehrenden Positionen: Schrauberhalter nach Maß, Offline-Programmierung.",
+        "fr": "Visse aux mêmes emplacements : support de visseuse sur mesure, changeur rapide, programmation hors ligne.",
+        "nl": "Draait schroeven op vaste posities: schroevendraaierhouder op maat, snelwisselaar, offline programmeren."
       },
       "produkty": [
         "mcb-rob-5",
@@ -506,7 +621,10 @@
         "srub",
         "screw",
         "schraub",
-        "гвинт"
+        "гвинт",
+        "viss",
+        "vis ",
+        "schroef"
       ]
     },
     {
@@ -516,19 +634,25 @@
         "pl": "Szlifierz",
         "en": "Grinder and polisher",
         "uk": "Шліфувальник",
-        "de": "Schleifer"
+        "de": "Schleifer",
+        "fr": "Ponçage et polissage",
+        "nl": "Slijper en polijster"
       },
       "nazwa": {
         "pl": "Szlifierz",
         "en": "Grinder and polisher",
         "uk": "Шліфувальник",
-        "de": "Schleifer"
+        "de": "Schleifer",
+        "fr": "Ponçage et polissage",
+        "nl": "Slijper en polijster"
       },
       "opis": {
         "pl": "Szlifuje i poleruje powierzchnie: uchwyt narzędzia na zamówienie, pokrowiec ochronny, przewidywanie awarii.",
         "en": "Grinds and polishes surfaces: custom tool holder, protective cover, failure prediction.",
         "uk": "Шліфує та полірує поверхні: тримач інструмента на замовлення, захисний чохол.",
-        "de": "Schleift und poliert Oberflächen: Werkzeughalter nach Maß, Schutzhülle."
+        "de": "Schleift und poliert Oberflächen: Werkzeughalter nach Maß, Schutzhülle.",
+        "fr": "Ponce et polit les surfaces : porte-outil sur mesure, housse de protection, prédiction des pannes.",
+        "nl": "Slijpt en polijst oppervlakken: gereedschapshouder op maat, beschermhoes, storingsvoorspelling."
       },
       "produkty": [
         "mcb-rob-10",
@@ -545,7 +669,13 @@
         "grind",
         "polish",
         "schleif",
-        "шліф"
+        "шліф",
+        "ponç",
+        "ponc",
+        "poli",
+        "slijp",
+        "polijst",
+        "schuur"
       ]
     },
     {
@@ -555,19 +685,25 @@
         "pl": "Operator klejenia",
         "en": "Gluing operator",
         "uk": "Оператор склеювання",
-        "de": "Klebebediener"
+        "de": "Klebebediener",
+        "fr": "Encollage",
+        "nl": "Lijmoperator"
       },
       "nazwa": {
         "pl": "Operator klejenia",
         "en": "Gluing operator",
         "uk": "Оператор склеювання",
-        "de": "Klebebediener"
+        "de": "Klebebediener",
+        "fr": "Encollage",
+        "nl": "Lijmoperator"
       },
       "opis": {
         "pl": "Nakłada klej i uszczelniacz równą ścieżką: dysza na zamówienie, programowanie offline.",
         "en": "Applies glue and sealant along an even path: custom nozzle, offline programming.",
         "uk": "Наносить клей і герметик рівною доріжкою: насадка на замовлення.",
-        "de": "Trägt Kleber und Dichtmittel gleichmäßig auf: Düse nach Maß, Offline-Programmierung."
+        "de": "Trägt Kleber und Dichtmittel gleichmäßig auf: Düse nach Maß, Offline-Programmierung.",
+        "fr": "Applique colle et mastic sur un trajet régulier : buse sur mesure, programmation hors ligne.",
+        "nl": "Brengt lijm en kit aan langs een gelijkmatig pad: mondstuk op maat, offline programmeren."
       },
       "produkty": [
         "mcb-rob-5",
@@ -584,7 +720,12 @@
         "seal",
         "kleb",
         "dicht",
-        "клей"
+        "клей",
+        "coll",
+        "encoll",
+        "mastic",
+        "lijm",
+        "kit"
       ]
     },
     {
@@ -594,19 +735,25 @@
         "pl": "Depaletyzator",
         "en": "Depalletiser",
         "uk": "Депалетизатор",
-        "de": "Depalettierer"
+        "de": "Depalettierer",
+        "fr": "Dépalettiseur",
+        "nl": "Depalletiseerder"
       },
       "nazwa": {
         "pl": "Depaletyzator",
         "en": "Depalletiser",
         "uk": "Депалетизатор",
-        "de": "Depalettierer"
+        "de": "Depalettierer",
+        "fr": "Dépalettiseur",
+        "nl": "Depalletiseerder"
       },
       "opis": {
         "pl": "Zdejmuje kartony z palet na taśmę: cobot 20 kg, chwytak podciśnieniowy, kolumna podnosząca.",
         "en": "Takes cartons off pallets onto the belt: 20 kg cobot, vacuum gripper, lifting column.",
         "uk": "Знімає коробки з палет на стрічку: кобот 20 кг, вакуумне захоплення.",
-        "de": "Nimmt Kartons von Paletten aufs Band: 20-kg-Cobot, Vakuumgreifer, Hubsäule."
+        "de": "Nimmt Kartons von Paletten aufs Band: 20-kg-Cobot, Vakuumgreifer, Hubsäule.",
+        "fr": "Prend les cartons sur palette et les pose sur le convoyeur : cobot 20 kg, préhenseur à vide, colonne élévatrice.",
+        "nl": "Haalt dozen van pallets op de band: cobot van 20 kg, vacuümgrijper, hefkolom."
       },
       "produkty": [
         "mcb-rob-20",
@@ -622,7 +769,10 @@
         "rozładun",
         "rozladun",
         "depallet",
-        "entpalett"
+        "entpalett",
+        "dépalett",
+        "depalett",
+        "ontpallet"
       ]
     },
     {
@@ -632,19 +782,25 @@
         "pl": "Paletyzator",
         "en": "Palletiser",
         "uk": "Палетизатор",
-        "de": "Palettierer"
+        "de": "Palettierer",
+        "fr": "Palettiseur",
+        "nl": "Palletiseerder"
       },
       "nazwa": {
         "pl": "Paletyzator",
         "en": "Palletiser",
         "uk": "Палетизатор",
-        "de": "Palettierer"
+        "de": "Palettierer",
+        "fr": "Palettiseur",
+        "nl": "Palletiseerder"
       },
       "opis": {
         "pl": "Układa kartony na paletach według wzoru: cobot 20 kg, chwytak do paletyzacji, kolumna podnosząca.",
         "en": "Stacks cartons on pallets by pattern: 20 kg cobot, palletising gripper, lifting column.",
         "uk": "Укладає коробки на палети за схемою: кобот 20 кг, захоплення для палетизації.",
-        "de": "Stapelt Kartons nach Muster auf Paletten: 20-kg-Cobot, Palettiergreifer, Hubsäule."
+        "de": "Stapelt Kartons nach Muster auf Paletten: 20-kg-Cobot, Palettiergreifer, Hubsäule.",
+        "fr": "Empile les cartons sur palette selon un schéma : cobot 20 kg, préhenseur de palettisation, colonne élévatrice.",
+        "nl": "Stapelt dozen volgens een patroon op pallets: cobot van 20 kg, palletiseergrijper, hefkolom."
       },
       "produkty": [
         "mcb-rob-20",
@@ -659,7 +815,9 @@
         "paletyz",
         "palet",
         "pallet",
-        "палет"
+        "палет",
+        "palett",
+        "stapel"
       ]
     },
     {
@@ -669,19 +827,25 @@
         "pl": "Kompletujący zamówienia",
         "en": "Order picker",
         "uk": "Комплектувальник замовлень",
-        "de": "Kommissionierer"
+        "de": "Kommissionierer",
+        "fr": "Préparateur de commandes",
+        "nl": "Orderpicker"
       },
       "nazwa": {
         "pl": "Kompletujący zamówienia",
         "en": "Order picker",
         "uk": "Комплектувальник замовлень",
-        "de": "Kommissionierer"
+        "de": "Kommissionierer",
+        "fr": "Préparateur de commandes",
+        "nl": "Orderpicker"
       },
       "opis": {
         "pl": "Kompletuje zamówienia z pojemników: cobot na wózku mobilnym, chwytak podciśnieniowy.",
         "en": "Picks orders from bins: cobot on a mobile cart, vacuum gripper.",
         "uk": "Комплектує замовлення з контейнерів: кобот на мобільному візку.",
-        "de": "Kommissioniert Aufträge aus Behältern: Cobot auf mobilem Wagen, Vakuumgreifer."
+        "de": "Kommissioniert Aufträge aus Behältern: Cobot auf mobilem Wagen, Vakuumgreifer.",
+        "fr": "Prépare les commandes depuis des bacs : cobot sur chariot mobile, préhenseur à vide.",
+        "nl": "Verzamelt orders uit bakken: cobot op een mobiele wagen, vacuümgrijper."
       },
       "produkty": [
         "mcb-rob-10",
@@ -697,7 +861,12 @@
         "picking",
         "kommission",
         "order",
-        "комплект"
+        "комплект",
+        "prépar",
+        "prepar",
+        "orderpick",
+        "picken",
+        "verzamel"
       ]
     },
     {
@@ -707,19 +876,25 @@
         "pl": "Pakowacz e-commerce",
         "en": "E-commerce packer",
         "uk": "Пакувальник e-commerce",
-        "de": "E-Commerce-Packer"
+        "de": "E-Commerce-Packer",
+        "fr": "Emballeur e-commerce",
+        "nl": "E-commerce-inpakker"
       },
       "nazwa": {
         "pl": "Pakowacz e-commerce",
         "en": "E-commerce packer",
         "uk": "Пакувальник e-commerce",
-        "de": "E-Commerce-Packer"
+        "de": "E-Commerce-Packer",
+        "fr": "Emballeur e-commerce",
+        "nl": "E-commerce-inpakker"
       },
       "opis": {
         "pl": "Pakuje zamówienia o różnych kształtach: chwytak dwupalcowy i podciśnieniowy, szybki zmieniacz.",
         "en": "Packs orders of varied shapes: two-finger and vacuum grippers, quick changer.",
         "uk": "Пакує замовлення різної форми: двопальцеве та вакуумне захоплення.",
-        "de": "Verpackt Bestellungen unterschiedlicher Form: Zweifinger- und Vakuumgreifer."
+        "de": "Verpackt Bestellungen unterschiedlicher Form: Zweifinger- und Vakuumgreifer.",
+        "fr": "Emballe des commandes de formes variées : préhenseurs à deux doigts et à vide, changeur rapide.",
+        "nl": "Pakt bestellingen in van uiteenlopende vormen: tweevinger- en vacuümgrijper, snelwisselaar."
       },
       "produkty": [
         "mcb-rob-10",
@@ -737,7 +912,10 @@
         "sklep internetowy",
         "wysyłk",
         "wysylk",
-        "versand"
+        "versand",
+        "colis",
+        "webshop",
+        "bestelling"
       ]
     },
     {
@@ -747,19 +925,25 @@
         "pl": "Sortujący paczki",
         "en": "Parcel sorter",
         "uk": "Сортувальник посилок",
-        "de": "Paketsortierer"
+        "de": "Paketsortierer",
+        "fr": "Trieur de colis",
+        "nl": "Pakketsorteerder"
       },
       "nazwa": {
         "pl": "Sortujący paczki",
         "en": "Parcel sorter",
         "uk": "Сортувальник посилок",
-        "de": "Paketsortierer"
+        "de": "Paketsortierer",
+        "fr": "Trieur de colis",
+        "nl": "Pakketsorteerder"
       },
       "opis": {
         "pl": "Sortuje paczki i opakowania na stanowiska: chwytak podciśnieniowy, przyssawki, monitoring wydajności.",
         "en": "Sorts parcels and packs to stations: vacuum gripper, suction cups, throughput monitoring.",
         "uk": "Сортує посилки по станціях: вакуумне захоплення, присоски, моніторинг.",
-        "de": "Sortiert Pakete auf Stationen: Vakuumgreifer, Sauger, Leistungsüberwachung."
+        "de": "Sortiert Pakete auf Stationen: Vakuumgreifer, Sauger, Leistungsüberwachung.",
+        "fr": "Trie colis et emballages vers les postes : préhenseur à vide, ventouses, suivi du rendement.",
+        "nl": "Sorteert pakketten en verpakkingen naar werkplekken: vacuümgrijper, zuignappen, prestatiemonitoring."
       },
       "produkty": [
         "mcb-rob-5",
@@ -775,7 +959,11 @@
         "paczk",
         "parcel",
         "paket",
-        "посил"
+        "посил",
+        "tri",
+        "colis",
+        "sorteer",
+        "pakket"
       ]
     },
     {
@@ -785,19 +973,25 @@
         "pl": "Operator załadunku taśmy",
         "en": "Conveyor loader",
         "uk": "Оператор завантаження стрічки",
-        "de": "Bandbeschicker"
+        "de": "Bandbeschicker",
+        "fr": "Chargement de convoyeur",
+        "nl": "Bandlader"
       },
       "nazwa": {
         "pl": "Operator załadunku taśmy",
         "en": "Conveyor loader",
         "uk": "Оператор завантаження стрічки",
-        "de": "Bandbeschicker"
+        "de": "Bandbeschicker",
+        "fr": "Chargement de convoyeur",
+        "nl": "Bandlader"
       },
       "opis": {
         "pl": "Przenosi towar z wózka na taśmę w stałym rytmie: cobot na wózku, chwytak dwupalcowy.",
         "en": "Moves goods from cart to conveyor at a steady pace: cobot on a cart, two-finger gripper.",
         "uk": "Переносить товар з візка на стрічку: кобот на візку, двопальцеве захоплення.",
-        "de": "Bringt Ware vom Wagen aufs Band im Takt: Cobot auf Wagen, Zweifingergreifer."
+        "de": "Bringt Ware vom Wagen aufs Band im Takt: Cobot auf Wagen, Zweifingergreifer.",
+        "fr": "Transfère la marchandise du chariot au convoyeur à cadence régulière : cobot sur chariot, préhenseur à deux doigts.",
+        "nl": "Zet goederen in een vast ritme van de wagen op de transportband: cobot op een wagen, tweevingergrijper."
       },
       "produkty": [
         "mcb-rob-10",
@@ -815,7 +1009,12 @@
         "przenosnik",
         "conveyor",
         "förderband",
-        "стрічк"
+        "стрічк",
+        "convoy",
+        "chargement",
+        "transportband",
+        "band",
+        "lader"
       ]
     },
     {
@@ -824,13 +1023,17 @@
         "pl": "Pierwszy cobot",
         "en": "Your first cobot",
         "uk": "Перший кобот",
-        "de": "Ihr erster Cobot"
+        "de": "Ihr erster Cobot",
+        "fr": "Mon premier cobot",
+        "nl": "Je eerste cobot"
       },
       "opis": {
         "pl": "Zestaw startowy z chwytakiem, szkolenie z bezpieczeństwa i kurs online.",
         "en": "Starter kit with gripper, safety training and online course.",
         "uk": "Стартовий комплект із захопленням, навчання з безпеки та онлайн-курс.",
-        "de": "Starterset mit Greifer, Sicherheitsschulung und Online-Kurs."
+        "de": "Starterset mit Greifer, Sicherheitsschulung und Online-Kurs.",
+        "fr": "Kit de démarrage avec préhenseur, formation sécurité et cours en ligne.",
+        "nl": "Starterskit met grijper, veiligheidstraining en online cursus."
       },
       "produkty": [
         "mcb-rob-zestaw",
@@ -843,7 +1046,13 @@
         "poczat",
         "first",
         "erste",
-        "перш"
+        "перш",
+        "premier",
+        "débuter",
+        "debut",
+        "eerste",
+        "starter",
+        "beginnen"
       ]
     },
     {
@@ -852,13 +1061,17 @@
         "pl": "Przegląd roczny",
         "en": "Annual service",
         "uk": "Річне обслуговування",
-        "de": "Jahreswartung"
+        "de": "Jahreswartung",
+        "fr": "Révision annuelle",
+        "nl": "Jaarlijks onderhoud"
       },
       "opis": {
         "pl": "Zestaw do przeglądu według modelu, filtry szafy sterowniczej i czyszczenie optyki.",
         "en": "Service kit for your model, control cabinet filters and optics cleaning.",
         "uk": "Комплект для огляду за моделлю, фільтри шафи керування та очищення оптики.",
-        "de": "Wartungsset für Ihr Modell, Schaltschrankfilter und Optikreinigung."
+        "de": "Wartungsset für Ihr Modell, Schaltschrankfilter und Optikreinigung.",
+        "fr": "Kit de révision selon le modèle, filtres d'armoire de commande et nettoyage des optiques.",
+        "nl": "Onderhoudsset per model, filters van de schakelkast en reiniging van de optiek."
       },
       "produkty": [
         "cob-p39",
@@ -871,7 +1084,12 @@
         "konserw",
         "service",
         "wartung",
-        "обслуг"
+        "обслуг",
+        "révision",
+        "revision",
+        "entretien",
+        "maintenance",
+        "onderhoud"
       ]
     }
   ],
@@ -887,7 +1105,9 @@
         "pl": "Spożywcza",
         "en": "Food",
         "uk": "Харчова",
-        "de": "Lebensmittel"
+        "de": "Lebensmittel",
+        "fr": "Alimentaire",
+        "nl": "Voeding"
       }
     },
     {
@@ -896,7 +1116,9 @@
         "pl": "Przemysł",
         "en": "Industry",
         "uk": "Промисловість",
-        "de": "Industrie"
+        "de": "Industrie",
+        "fr": "Industrie",
+        "nl": "Industrie"
       }
     },
     {
@@ -905,7 +1127,9 @@
         "pl": "Logistyka",
         "en": "Logistics",
         "uk": "Логістика",
-        "de": "Logistik"
+        "de": "Logistik",
+        "fr": "Logistique",
+        "nl": "Logistiek"
       }
     }
   ]

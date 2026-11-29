@@ -3,7 +3,7 @@
 //  tresci.php — le CMS : tout le texte des deux sites publics, éditable ici.
 //
 //  Ce que cet écran pilote pour de vrai : toutes les chaînes qui composent la
-//  page d'accueil et la boutique, dans les huit langues du projet, plus les
+//  page d'accueil et la boutique, dans les neuf langues du projet, plus les
 //  quatre cartes produit de la page d'accueil. Il n'y a rien d'autre à piloter
 //  — aucun texte n'est écrit en dur dans les pages, et c'est précisément ce
 //  qui rend ce CMS possible sans toucher au code.

@@ -1782,6 +1782,300 @@ Wenn du die Bestellung nicht mehr möchtest, ignoriere diese E-Mail einfach.
 Szoko Shop
 {{sklep}}", 'niedokonczone2'];
 
+    // ---- Français ----
+    $t[] = ['zamowienie', 'fr', 'Confirmation de commande', 'Commande {{numer}} reçue',
+"Bonjour {{imie}},
+
+Merci pour votre commande {{numer}} d'un montant de {{kwota}}.
+
+{{pozycje}}
+
+Voir votre commande : {{link}}
+
+Nous vous écrirons dès que le colis sera en route.
+
+Szoko Shop", 'zamowienie'];
+
+    $t[] = ['na_zamowienie', 'fr', 'Commande au-delà du stock — contact', 'Commande {{numer}} — nous vous contacterons par e-mail',
+"Bonjour {{imie}},
+
+Votre commande {{numer}} a bien été reçue. Certains articles sont préparés frais pour vous,
+nous vous contacterons donc par e-mail avec la date d'expédition :
+
+{{brakujace}}
+
+Le reste de votre commande est déjà emballé. Détails : {{link}}
+
+Szoko Shop", 'na_zamowienie'];
+
+    $t[] = ['platnosc', 'fr', 'Paiement reçu', 'Paiement de la commande {{numer}} confirmé',
+"Bonjour {{imie}},
+
+Nous confirmons la réception de votre paiement de {{kwota}} pour la commande {{numer}}.
+Nous passons maintenant à l'emballage.
+
+Szoko Shop", 'platnosc'];
+
+    $t[] = ['wysylka', 'fr', 'Colis expédié', 'Commande {{numer}} expédiée',
+"Bonjour {{imie}},
+
+Le colis contenant votre commande {{numer}} est en route.
+Point de retrait : {{paczkomat}}
+
+Suivi du colis : {{link}}
+
+Szoko Shop", 'wysylka'];
+
+    $t[] = ['zadanie_zaplaty', 'fr', 'Demande de paiement', 'Demande de paiement — {{numer}}',
+"Bonjour {{imie}},
+
+Veuillez trouver ci-joint notre demande de paiement pour la commande {{numer}} d'un montant de {{kwota}}.
+
+{{pozycje}}
+
+Merci d'effectuer le virement au plus tard le {{termin}} sur le compte suivant :
+{{rachunek}}
+En référence du virement, indiquez {{numer}}.
+
+Dès réception du paiement, nous émettrons la facture et lancerons votre commande.
+
+Szoko Shop", 'zadanie_zaplaty'];
+
+    $t[] = ['przypomnienie', 'fr', 'Rappel de paiement', 'Rappel — échéance dépassée pour {{numer}}',
+"Bonjour {{imie}},
+
+Nous vous rappelons que la facture {{numer}} d'un montant de {{kwota}}, dont l'échéance était fixée au {{termin}}, n'est pas encore réglée.
+
+Si vous avez déjà effectué le virement, merci de ne pas tenir compte de ce message et de nous le signaler —
+nous vérifierons la réception du paiement.
+
+Compte : {{rachunek}}
+
+Szoko Shop", 'przypomnienie'];
+
+    $t[] = ['w_realizacji', 'fr', 'En préparation', 'Commande {{numer}} en cours de préparation',
+"Bonjour {{imie}},
+
+Nous avons commencé à préparer votre commande {{numer}}. Nous vous écrirons dès que le colis sera en route.
+
+Voir votre commande : {{link}}
+
+Szoko Shop", 'w_realizacji'];
+
+    $t[] = ['wyslane', 'fr', 'Expédiée', 'La commande {{numer}} a été expédiée',
+"Bonjour {{imie}},
+
+Votre commande {{numer}} est en route.
+
+Numéro de suivi : {{sledzenie}}
+Mode de livraison : {{dostawa}} {{paczkomat}}
+
+Voir votre commande : {{link}}
+
+Szoko Shop", 'wyslane'];
+
+    $t[] = ['dostarczone', 'fr', 'Livrée', 'Commande {{numer}} livrée',
+"Bonjour {{imie}},
+
+Votre commande {{numer}} a été livrée. Nous espérons que tout est bien arrivé —
+si quelque chose ne va pas, il vous suffit de répondre à ce message.
+
+Szoko Shop", 'dostarczone'];
+
+    $t[] = ['anulowane', 'fr', 'Annulée', 'Commande {{numer}} annulée',
+"Bonjour {{imie}},
+
+Votre commande {{numer}} a été annulée. S'il s'agit d'une erreur ou si votre paiement est déjà parti,
+contactez-nous — nous réglerons cela tout de suite.
+
+Szoko Shop", 'anulowane'];
+
+    $t[] = ['formularz', 'fr', 'Confirmation de contact', 'Nous avons bien reçu votre message',
+"Bonjour {{imie}},
+
+Merci pour votre message — objet : {{temat}}. Nous l'avons bien enregistré et
+vous répondrons dès que possible.
+
+Cet e-mail est une simple confirmation : inutile d'y répondre.
+
+Szoko Shop
+{{sklep}}", 'formularz'];
+
+    $t[] = ['niedokonczone', 'fr', 'Votre commande vous attend', 'Votre commande {{numer}} est en attente de paiement',
+"Bonjour {{imie}},
+
+Votre commande {{numer}} est prête — il ne manque plus que le paiement :
+
+{{pozycje}}
+
+Montant à régler : {{kwota}}. Le paiement ne prend qu'un instant :
+{{link}}
+
+Vous avez changé d'avis ? Vous n'avez rien à faire — la commande expirera d'elle-même.
+
+Szoko Shop
+{{sklep}}", 'niedokonczone'];
+
+    $t[] = ['niedokonczone2', 'fr', 'Dernier rappel', 'Dernier rappel — {{numer}}',
+"Bonjour {{imie}},
+
+Ceci est notre dernier message concernant la commande {{numer}} — nous ne vous écrirons plus à ce sujet.
+
+Montant à régler : {{kwota}}
+{{link}}
+
+Si vous ne souhaitez plus cette commande, ignorez simplement cet e-mail.
+
+Szoko Shop
+{{sklep}}", 'niedokonczone2'];
+
+    // ---- Nederlands ----
+    $t[] = ['zamowienie', 'nl', 'Orderbevestiging', 'Bestelling {{numer}} ontvangen',
+"Hallo {{imie}},
+
+Bedankt voor je bestelling {{numer}} van {{kwota}}.
+
+{{pozycje}}
+
+Je bestelling bekijken: {{link}}
+
+We laten van ons horen zodra het pakket onderweg is.
+
+Szoko Shop", 'zamowienie'];
+
+    $t[] = ['na_zamowienie', 'nl', 'Bestelling boven voorraad — contact', 'Bestelling {{numer}} — we nemen per e-mail contact op',
+"Hallo {{imie}},
+
+We hebben je bestelling {{numer}} ontvangen. Sommige artikelen maken we vers voor je,
+daarom nemen we per e-mail contact met je op over de verzenddatum:
+
+{{brakujace}}
+
+De rest van je bestelling is al ingepakt. Details: {{link}}
+
+Szoko Shop", 'na_zamowienie'];
+
+    $t[] = ['platnosc', 'nl', 'Betaling ontvangen', 'Betaling voor {{numer}} bevestigd',
+"Hallo {{imie}},
+
+We bevestigen je betaling van {{kwota}} voor bestelling {{numer}}.
+We gaan nu aan de slag met inpakken.
+
+Szoko Shop", 'platnosc'];
+
+    $t[] = ['wysylka', 'nl', 'Pakket verzonden', 'Bestelling {{numer}} verzonden',
+"Hallo {{imie}},
+
+Het pakket met je bestelling {{numer}} is onderweg.
+Afhaalpunt: {{paczkomat}}
+
+Pakket volgen: {{link}}
+
+Szoko Shop", 'wysylka'];
+
+    $t[] = ['zadanie_zaplaty', 'nl', 'Betaalverzoek', 'Betaalverzoek — {{numer}}',
+"Hallo {{imie}},
+
+Hierbij ons betaalverzoek voor bestelling {{numer}} van {{kwota}}.
+
+{{pozycje}}
+
+Wil je het bedrag uiterlijk {{termin}} overmaken naar de volgende rekening:
+{{rachunek}}
+Vermeld {{numer}} als omschrijving.
+
+Zodra je betaling binnen is, maken we de factuur op en gaan we aan de slag.
+
+Szoko Shop", 'zadanie_zaplaty'];
+
+    $t[] = ['przypomnienie', 'nl', 'Betalingsherinnering', 'Herinnering — vervaldatum {{numer}} verstreken',
+"Hallo {{imie}},
+
+We willen je herinneren aan de openstaande factuur {{numer}} van {{kwota}}, met vervaldatum {{termin}}.
+
+Heb je het bedrag al overgemaakt? Dan kun je dit bericht als niet verzonden beschouwen —
+laat het ons even weten, dan controleren we de ontvangst van de betaling.
+
+Rekening: {{rachunek}}
+
+Szoko Shop", 'przypomnienie'];
+
+    $t[] = ['w_realizacji', 'nl', 'In behandeling', 'Bestelling {{numer}} wordt voorbereid',
+"Hallo {{imie}},
+
+We zijn begonnen met het voorbereiden van je bestelling {{numer}}. We laten weer van ons horen zodra het pakket onderweg is.
+
+Je bestelling bekijken: {{link}}
+
+Szoko Shop", 'w_realizacji'];
+
+    $t[] = ['wyslane', 'nl', 'Verzonden', 'Bestelling {{numer}} is verzonden',
+"Hallo {{imie}},
+
+Je bestelling {{numer}} is onderweg.
+
+Trackingnummer: {{sledzenie}}
+Bezorgwijze: {{dostawa}} {{paczkomat}}
+
+Je bestelling bekijken: {{link}}
+
+Szoko Shop", 'wyslane'];
+
+    $t[] = ['dostarczone', 'nl', 'Bezorgd', 'Bestelling {{numer}} bezorgd',
+"Hallo {{imie}},
+
+Je bestelling {{numer}} is bezorgd. We hopen dat alles goed is aangekomen —
+is er iets niet in orde, antwoord dan gewoon op dit bericht.
+
+Szoko Shop", 'dostarczone'];
+
+    $t[] = ['anulowane', 'nl', 'Geannuleerd', 'Bestelling {{numer}} geannuleerd',
+"Hallo {{imie}},
+
+Je bestelling {{numer}} is geannuleerd. Was dit een vergissing, of heb je al betaald?
+Neem dan contact met ons op — we lossen het meteen op.
+
+Szoko Shop", 'anulowane'];
+
+    $t[] = ['formularz', 'nl', 'Contactbevestiging', 'We hebben je bericht ontvangen',
+"Hallo {{imie}},
+
+Bedankt voor je bericht — onderwerp: {{temat}}. We hebben het opgeslagen en
+nemen zo snel mogelijk contact met je op.
+
+Deze e-mail is alleen een bevestiging, je hoeft er niet op te antwoorden.
+
+Szoko Shop
+{{sklep}}", 'formularz'];
+
+    $t[] = ['niedokonczone', 'nl', 'Je bestelling wacht', 'Je bestelling {{numer}} wacht op betaling',
+"Hallo {{imie}},
+
+Je bestelling {{numer}} staat klaar — alleen de betaling ontbreekt nog:
+
+{{pozycje}}
+
+Te betalen: {{kwota}}. Betalen duurt maar even:
+{{link}}
+
+Toch van gedachten veranderd? Dan hoef je niets te doen — de bestelling vervalt vanzelf.
+
+Szoko Shop
+{{sklep}}", 'niedokonczone'];
+
+    $t[] = ['niedokonczone2', 'nl', 'Laatste herinnering', 'Laatste herinnering — {{numer}}',
+"Hallo {{imie}},
+
+Dit is ons laatste bericht over bestelling {{numer}} — daarna mailen we je er niet meer over.
+
+Te betalen: {{kwota}}
+{{link}}
+
+Wil je de bestelling niet meer? Negeer deze e-mail dan gewoon.
+
+Szoko Shop
+{{sklep}}", 'niedokonczone2'];
+
     foreach ($t as $row) $ins->execute($row);
 }
 

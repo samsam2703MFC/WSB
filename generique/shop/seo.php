@@ -175,7 +175,7 @@ function seo_head(string $page, string $lang, array $langs, string $title,
 /** « pl » → « pl_PL ». Facebook et LinkedIn attendent la forme longue. */
 function seo_og_locale(string $lang): string {
     $m = ['pl' => 'pl_PL', 'en' => 'en_GB', 'uk' => 'uk_UA', 'de' => 'de_DE',
-          'fr' => 'fr_FR', 'cs' => 'cs_CZ', 'sk' => 'sk_SK', 'hu' => 'hu_HU'];
+          'fr' => 'fr_FR', 'nl' => 'nl_NL', 'cs' => 'cs_CZ', 'sk' => 'sk_SK', 'hu' => 'hu_HU'];
     return $m[$lang] ?? $lang;
 }
 
