@@ -699,7 +699,7 @@ if ($page === '') {
     <div class="wrap troop" id="troop">
       <h1 class="sr-only"><?= e($S['home.title'] ?? ($S['brand'] ?? '')) ?></h1>
       <form class="troop-bar" method="get" action="<?= e(u()) ?>#troop" role="search">
-        <span class="troop-postac" data-humor="<?= $troopQ === '' ? 'salut' : 'idee' ?>" aria-hidden="true"></span>
+        <span class="troop-postac" data-humor="<?= e(troop_humor_dla($wszystkieProd, $troopQ, $lang)) ?>" aria-hidden="true"></span>
         <label class="sr-only" for="troop-q"><?= e(troop_t($S, 'troop.label', 'Szukaj lub zapytaj {nazwa}')) ?></label>
         <input id="troop-q" type="search" name="q" value="<?= e($troopQ) ?>" autocomplete="off" enterkeyhint="search" data-troop
                placeholder="<?= e(troop_t($S, 'troop.placeholder', 'Szukaj lub zapytaj {nazwa}: „chwytak do paletyzacji”, „COB-P15”, „przegląd roczny”')) ?>">
