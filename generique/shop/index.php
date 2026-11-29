@@ -2665,11 +2665,17 @@ if ($page === 'rozwiazania' && count($seg) === 1 && tryby_on()) {
         <div class="rozw-fotki"><?php foreach (array_slice($z['produkty'], 0, 3) as $p) echo product_visual($p, 'rozw-foto'); ?></div>
         <h3><?= e($rola ? $z['rola'] : $z['nazwa']) ?></h3>
         <?php if ($z['opis'] !== ''): ?><p class="muted"><?= e($z['opis']) ?></p><?php endif; ?>
+        <?php // Le détail du kit, REPLIÉ (29/11/2026 : « les détails en liste
+              // déroulante repliée ») : un <details> natif, sans JavaScript ;
+              // le total et les boutons restent visibles. ?>
+        <details class="rozw-sklad">
+          <summary><?= e(str_replace('{n}', (string) count($z['produkty']), troop_t($S, 'rozw.contents', 'Skład zestawu ({n})'))) ?></summary>
         <ul class="rozw-lista">
           <?php foreach ($z['produkty'] as $p): $ai = in_array((string) $p['id'], $z['ai'], true); ?>
           <li<?= $ai ? ' class="rozw-ai"' : '' ?>><a href="<?= e(u('p/' . $p['slug'])) ?>"><?php if ($ai): ?><b class="rozw-ai-znak"><?= e(troop_t($S, 'rozw.ai', 'AI')) ?></b> <?php endif; ?><?= e((string) $p['name']) ?></a><span><?= e(zl((int) $p['price'])) ?><?= cena_jednostka($p) ?></span></li>
           <?php endforeach; ?>
         </ul>
+        </details>
         <p class="rozw-suma"><span><?= e(troop_t($S, 'rozw.total', 'Razem')) ?></span><b><?= e(zl($z['suma'])) ?></b></p>
         <div class="rozw-akcje">
           <?= troop_zestaw_form($z, $rola ? troop_t($S, 'rozw.hire', 'Zatrudnij asystenta') : troop_t($S, 'rozw.kit_buy', 'Kup zestaw')) ?>

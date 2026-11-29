@@ -686,7 +686,8 @@
       "rozw.all": "Wszystkie",
       "rozw.hire": "Zatrudnij asystenta",
       "rozw.kits_title": "Gotowe zestawy",
-      "rozw.ai": "AI"
+      "rozw.ai": "AI",
+      "rozw.contents": "Skład zestawu ({n})"
     },
     "uk": {
       "meta.title": "Szoko Shop, крамниця шоколаду",
@@ -1126,7 +1127,8 @@
       "rozw.all": "Усі",
       "rozw.hire": "Найняти асистента",
       "rozw.kits_title": "Готові комплекти",
-      "rozw.ai": "ШІ"
+      "rozw.ai": "ШІ",
+      "rozw.contents": "Склад набору ({n})"
     },
     "en": {
       "meta.title": "Szoko Shop, chocolate shop",
@@ -1566,7 +1568,8 @@
       "rozw.all": "All",
       "rozw.hire": "Hire the assistant",
       "rozw.kits_title": "Ready-made kits",
-      "rozw.ai": "AI"
+      "rozw.ai": "AI",
+      "rozw.contents": "What's included ({n})"
     },
     "de": {
       "meta.title": "Szoko Shop, der Schokoladenshop",
@@ -2052,7 +2055,8 @@
       "rozw.all": "Alle",
       "rozw.hire": "Assistenten einstellen",
       "rozw.kits_title": "Fertige Sets",
-      "rozw.ai": "KI"
+      "rozw.ai": "KI",
+      "rozw.contents": "Inhalt des Sets ({n})"
     }
   }
 }
