@@ -90,6 +90,12 @@ function csrf_ok(): bool {
 // Appelé ici, il vaut pour tous les formulaires rendus plus bas.
 csrf_token();
 
+// LA DEVISE choisie dans l'en-tête (?waluta=PLN|EUR) : gardée un an.
+if (waluty_on() && in_array($_GET['waluta'] ?? '', ['PLN', 'EUR'], true)) {
+    setcookie('waluta', (string) $_GET['waluta'], ['expires' => time() + 31536000, 'path' => '/', 'samesite' => 'Lax', 'secure' => wsm_is_https()]);
+    $_COOKIE['waluta'] = (string) $_GET['waluta'];
+}
+
 // LE MODE CLAIR / SOMBRE choisi sans JavaScript (?motyw=ciemny|jasny) : gardé
 // un an, et lu par layout_head avant le premier octet. Avec JavaScript, le
 // bouton pose le même cookie et bascule la page sur place.

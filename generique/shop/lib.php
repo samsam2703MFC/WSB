@@ -95,14 +95,65 @@ function zl(int $grosze): string {
 //  garde le złoty réellement prélevé : zl(). Pas de cours connu : złotys.
 // ---------------------------------------------------------------------------
 
-/** Le cours NBP si la langue de la page s'affiche en euros, sinon null. */
+/** La boutique propose-t-elle l'euro ? (design system → « ceny_eur »). */
+function waluty_on(): bool {
+    return function_exists('wsm_ds') && isset(wsm_ds()['ceny_eur']);
+}
+
+/**
+ * LE PAYS DU VISITEUR, pour la devise (29/11/2026 : « suivant le pays, euro
+ * ou złoty »). D'abord un en-tête posé par le proxy s'il y en a un
+ * (CF-IPCountry, X-Country-Code) ; sinon la région de la PREMIÈRE langue du
+ * navigateur (« pl-PL » → PL, « fr-BE » → BE). '' si rien ne le dit.
+ */
+function waluta_kraj(): string {
+    foreach (['HTTP_CF_IPCOUNTRY', 'HTTP_X_COUNTRY_CODE'] as $h) {
+        $c = strtoupper(trim((string) ($_SERVER[$h] ?? '')));
+        if (preg_match('/^[A-Z]{2}$/', $c) && $c !== 'XX') return $c;
+    }
+    $al = (string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '');
+    if (preg_match('/^\s*([a-z]{2,3})(?:-([A-Za-z]{2}))?/i', $al, $m)) {
+        if (!empty($m[2])) return strtoupper($m[2]);
+        if (strtolower($m[1]) === 'pl') return 'PL';
+    }
+    return '';
+}
+
+/**
+ * LA DEVISE AFFICHÉE : celle que le visiteur a choisie (cookie « waluta »,
+ * sélecteur PLN | EUR de l'en-tête) ; sinon celle de son pays — złoty en
+ * Pologne, euro ailleurs ; sinon celle de la langue de la page (ceny_eur).
+ */
+function waluta(): string {
+    static $w = null;
+    if ($w !== null) return $w;
+    if (!waluty_on()) return $w = 'PLN';
+    $c = (string) ($_COOKIE['waluta'] ?? '');
+    if ($c === 'PLN' || $c === 'EUR') return $w = $c;
+    $kraj = waluta_kraj();
+    if ($kraj !== '') return $w = $kraj === 'PL' ? 'PLN' : 'EUR';
+    $lang = (string) ($GLOBALS['lang'] ?? '');
+    return $w = in_array($lang, array_map('strval', (array) (wsm_ds()['ceny_eur'] ?? [])), true) ? 'EUR' : 'PLN';
+}
+
+/** Le sélecteur PLN | EUR de l'en-tête : des liens, la page revient dans la devise choisie. */
+function waluta_przelacznik_html(array $S): string {
+    if (!waluty_on()) return '';
+    $self = strtok((string) ($_SERVER['REQUEST_URI'] ?? u()), '?');
+    $h = '<div class="waluty" role="group" aria-label="' . e(troop_t($S, 'waluta.label', 'Waluta')) . '">';
+    foreach (['PLN' => 'zł', 'EUR' => '€'] as $kod => $znak) {
+        $q = $_GET; $q['waluta'] = $kod;
+        $h .= '<a href="' . e($self . '?' . http_build_query($q)) . '"' . (waluta() === $kod ? ' aria-current="true"' : '') . ' title="' . $kod . '">' . e($znak) . '</a>';
+    }
+    return $h . '</div>';
+}
+
+/** Le cours NBP si la page s'affiche en euros (waluta()), sinon null. */
 function cena_kurs(): ?array {
     static $k = false;
     if ($k !== false) return $k;
     $k = null;
-    $lang = (string) ($GLOBALS['lang'] ?? '');
-    $langs = function_exists('wsm_ds') ? array_map('strval', (array) (wsm_ds()['ceny_eur'] ?? [])) : [];
-    if ($lang === '' || !in_array($lang, $langs, true) || !function_exists('wsm_kurs_get')) return $k;
+    if (waluta() !== 'EUR' || !function_exists('wsm_kurs_get')) return $k;
     try { $k = wsm_kurs_get(wsm_pdo()); } catch (Throwable $e) { $k = null; }
     return $k;
 }
