@@ -1561,12 +1561,8 @@ main > .obietnice-pas:first-child { margin-top: 0; }
 .troop-cena { font-size: var(--text-sm); font-weight: var(--weight-medium); white-space: nowrap; }
 .troop-wszystkie { display: inline-block; margin-top: 8px; font-size: var(--text-sm); color: var(--link); }
 
-/* Le pas à pas, replié sous la barre */
-.asystent-zwin > summary { list-style: none; cursor: pointer; padding-top: 10px; font-size: var(--text-sm); color: var(--link); }
-.asystent-zwin > summary::-webkit-details-marker { display: none; }
-.asystent-zwin > summary::before { content: "▸ "; }
-.asystent-zwin[open] > summary::before { content: "▾ "; }
-.asystent-zwin .asystent { padding-top: 10px; }
+/* Le pas à pas, toujours visible sous la barre */
+.hero--troop + .asystent, .hero--troop ~ .asystent { padding-top: 12px; }
 
 /* La boutique en trois colonnes */
 .sklep { display: grid; grid-template-columns: 220px minmax(0, 1fr) 260px; gap: 24px; align-items: start; }
