@@ -37,6 +37,12 @@
     "linia": "#E8E8EE"
   },
   "tryby": true,
+  "ceny_eur": [
+    "en",
+    "de",
+    "fr",
+    "nl"
+  ],
   "rozwiazania": [
     {
       "id": "nadziewacz",

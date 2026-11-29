@@ -690,7 +690,10 @@
       "rozw.hire": "Zatrudnij asystenta",
       "rozw.kits_title": "Gotowe zestawy",
       "rozw.ai": "AI",
-      "rozw.contents": "Skład zestawu ({n})"
+      "rozw.contents": "Skład zestawu ({n})",
+      "price.pay_pln": "Płatność w złotych: {x} (kurs NBP z {data}: 1 € = {kurs} zł).",
+      "price.eur_equiv": "W euro",
+      "price.pay_note": "Płacisz w złotych. Kwota w euro jest orientacyjna (kurs NBP z {data}: 1 € = {kurs} zł)."
     },
     "uk": {
       "meta.title": "Szoko Shop, крамниця шоколаду",
@@ -1134,7 +1137,10 @@
       "rozw.hire": "Найняти асистента",
       "rozw.kits_title": "Готові комплекти",
       "rozw.ai": "ШІ",
-      "rozw.contents": "Склад набору ({n})"
+      "rozw.contents": "Склад набору ({n})",
+      "price.pay_pln": "Оплата в злотих: {x} (курс НБП від {data}: 1 € = {kurs} zł).",
+      "price.eur_equiv": "У євро",
+      "price.pay_note": "Ви платите в злотих. Сума в євро орієнтовна (курс НБП від {data}: 1 € = {kurs} zł)."
     },
     "en": {
       "meta.title": "Szoko Shop, chocolate shop",
@@ -1578,7 +1584,10 @@
       "rozw.hire": "Hire the assistant",
       "rozw.kits_title": "Ready-made kits",
       "rozw.ai": "AI",
-      "rozw.contents": "What's included ({n})"
+      "rozw.contents": "What's included ({n})",
+      "price.pay_pln": "Charged in Polish złoty: {x} (NBP rate of {data}: €1 = {kurs} PLN).",
+      "price.eur_equiv": "In euros",
+      "price.pay_note": "You pay in Polish złoty. The euro amount is indicative (NBP rate of {data}: €1 = {kurs} PLN)."
     },
     "de": {
       "meta.title": "Szoko Shop, der Schokoladenshop",
@@ -2068,7 +2077,10 @@
       "rozw.hire": "Assistenten einstellen",
       "rozw.kits_title": "Fertige Sets",
       "rozw.ai": "KI",
-      "rozw.contents": "Inhalt des Sets ({n})"
+      "rozw.contents": "Inhalt des Sets ({n})",
+      "price.pay_pln": "Bezahlt wird in Złoty: {x} (NBP-Kurs vom {data}: 1 € = {kurs} PLN).",
+      "price.eur_equiv": "In Euro",
+      "price.pay_note": "Sie bezahlen in Złoty. Der Euro-Betrag ist ein Richtwert (NBP-Kurs vom {data}: 1 € = {kurs} PLN)."
     },
     "fr": {
       "meta.title": "Szoko Shop, boutique de chocolat",
@@ -2558,7 +2570,10 @@
       "rozw.hire": "Recruter l’assistant",
       "rozw.kits_title": "Kits prêts à l’emploi",
       "rozw.ai": "IA",
-      "rozw.contents": "Contenu du kit ({n})"
+      "rozw.contents": "Contenu du kit ({n})",
+      "price.pay_pln": "Paiement en złotys : {x} (cours NBP du {data} : 1 € = {kurs} PLN).",
+      "price.eur_equiv": "En euros",
+      "price.pay_note": "Vous payez en złotys. Le montant en euros est indicatif (cours NBP du {data} : 1 € = {kurs} PLN)."
     },
     "nl": {
       "meta.title": "Szoko Shop, de chocoladeshop",
@@ -3048,7 +3063,10 @@
       "rozw.hire": "Assistent inhuren",
       "rozw.kits_title": "Kant-en-klare sets",
       "rozw.ai": "AI",
-      "rozw.contents": "Inhoud van de set ({n})"
+      "rozw.contents": "Inhoud van de set ({n})",
+      "price.pay_pln": "Betaling in złoty: {x} (NBP-koers van {data}: € 1 = {kurs} PLN).",
+      "price.eur_equiv": "In euro",
+      "price.pay_note": "Je betaalt in złoty. Het bedrag in euro is indicatief (NBP-koers van {data}: € 1 = {kurs} PLN)."
     }
   }
 }
