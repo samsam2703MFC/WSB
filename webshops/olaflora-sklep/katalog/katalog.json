@@ -572,6 +572,7 @@
    "sku": "OF-WI-07",
    "badge": "handmade",
    "zdjecie": "zdjecia/wianek-lagurus.webp",
+  "zdjecia_wersja": 2,
    "galeria": [
     "zdjecia/wianek-lagurus-2.webp",
     "zdjecia/wianek-lagurus-3.webp"
