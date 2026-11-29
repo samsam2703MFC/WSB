@@ -1504,6 +1504,37 @@ function asystent_html(array $o, array $S): string {
 //  en haut —, la fenêtre qu'il ouvre, et la page /rozmowa qui fait la même
 //  chose sans JavaScript. Allumé par le design system (ds.json → « rozmowa »).
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+//  TRYB CIEMNY / JASNY (29/11/2026 : « un toggle dark / light »). Le design
+//  system qui a une palette sombre le dit (ds.json → « motyw_ciemny ») ; le
+//  choix du visiteur vit dans un cookie « motyw », lu AVANT d'écrire la page :
+//  <html data-motyw="ciemny"> part avec le premier octet, sans éclair blanc.
+// ---------------------------------------------------------------------------
+function motyw_on(): bool {
+    return function_exists('wsm_ds') && !empty(wsm_ds()['motyw_ciemny']);
+}
+
+/** « ciemny » ou « jasny » (le défaut : la boutique telle qu'elle a été dessinée). */
+function motyw(): string {
+    return motyw_on() && (($_COOKIE['motyw'] ?? '') === 'ciemny') ? 'ciemny' : 'jasny';
+}
+
+/** Le bouton lune / soleil de l'en-tête. Sans JavaScript, un lien ?motyw=… ; avec, la page bascule sur place. */
+function motyw_przycisk_html(array $S): string {
+    if (!motyw_on()) return '';
+    $ciemny = motyw() === 'ciemny';
+    $cel = $ciemny ? 'jasny' : 'ciemny';
+    $self = strtok((string) ($_SERVER['REQUEST_URI'] ?? u()), '?');
+    $q = $_GET; $q['motyw'] = $cel;
+    $lab = fn(string $k) => troop_t($S, 'motyw.' . $k, $k === 'ciemny' ? 'Tryb ciemny' : 'Tryb jasny');
+    return '<a class="motyw-btn" href="' . e($self . '?' . http_build_query($q)) . '" data-motyw-toggle role="button"'
+         . ' aria-pressed="' . ($ciemny ? 'true' : 'false') . '" aria-label="' . e($lab('ciemny')) . '" title="' . e($lab($cel)) . '"'
+         . ' data-l-ciemny="' . e($lab('ciemny')) . '" data-l-jasny="' . e($lab('jasny')) . '">'
+         . '<svg class="motyw-ks" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>'
+         . '<svg class="motyw-sl" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
+         . '</a>';
+}
+
 function rozmowa_on(): bool {
     return function_exists('wsm_ds') && !empty(wsm_ds()['rozmowa']);
 }

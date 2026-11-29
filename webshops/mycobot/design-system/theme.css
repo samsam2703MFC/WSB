@@ -198,3 +198,30 @@ h1 { font-size: clamp(1.375rem, 2.2vw, 1.875rem); }
 /* ---- Sur la bande marine, le bouton reste lisible -------------------------- */
 .foot-nl .btn--brand { background: #fff; color: var(--troop-ink); }
 .foot-nl .btn--brand:hover { background: var(--brand-100); }
+
+/* ---- Tryb ciemny (29/11/2026 : « un toggle dark / light ») -------------------
+   La nuit de Troop (handoff, D06 « Nuit » : #2A2F6B) : un fond marine profond,
+   des cartes à peine plus claires, le texte presque blanc, et les boutons au
+   bleu de Troop (#3D5AFE) — la marine des boutons disparaîtrait sur ce fond.
+   Les mêmes noms du contrat, d'autres valeurs : rien d'autre ne change. */
+html[data-motyw="ciemny"] {
+  color-scheme: dark;
+  --paper-50: #0E1026;  --paper-100: #151836;  --paper-200: #262A52;  --paper-300: #343A66;  --paper-400: #6E73A8;
+  --ink-900: #F2F3FA;   --ink-700: #C9CCE6;    --ink-500: #A3A7C8;    --ink-300: #6E73A8;
+  --bg-page: #0E1026;   --bg-page-alt: #151836;
+  --surface-card: #171A3A; --surface-raised: #1D2147; --surface-sunken: #12142F;
+  --text-strong: #F2F3FA; --text-body: #DCDEF0; --text-muted: #A3A7C8; --text-on-accent: #FFFFFF;
+  --border-subtle: #262A52; --border-default: #343A66; --border-strong: #C9CCE6;
+  --brand: #3D5AFE; --brand-hover: #536DFE; --brand-quiet: #1D2147; --on-brand: #FFFFFF;
+  --brand-700: #3D5AFE; --brand-800: #23285C; --brand-900: #1B1F4B; --brand-950: #12153A;
+  --accent: #3D5AFE; --accent-500: #3D5AFE; --accent-hover: #536DFE; --accent-quiet: #1D2147; --accent-600: #A3A7C8;
+  --action: #3D5AFE; --action-hover: #536DFE; --on-action: #FFFFFF;
+  --price: #F2F3FA;
+  --paper: #0E1026; --paper-soft: #151836; --hairline: #262A52; --hairline-soft: #1D2147;
+  --field-line: #3A4070; --chip: #23274D; --track: #262A52; --track-strong: #343A66;
+  --link: #AFBBFF; --link-hover: #D3DAFF;
+  --shadow-tint: 0, 0, 0; --scrim-tint: 0, 0, 0;
+}
+html[data-motyw="ciemny"] body { background: var(--bg-page); color: var(--text-body); }
+/* Les photos de produits sont détourées sur blanc : on garde leur fond blanc. */
+html[data-motyw="ciemny"] .product-photo, html[data-motyw="ciemny"] .card .ph { background-color: #FFFFFF; }

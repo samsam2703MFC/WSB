@@ -1741,3 +1741,11 @@ main > .obietnice-pas:first-child { margin-top: 0; }
 .wideo-play--min { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; }
 .wideo-play--min::after { left: 11px; top: 8px; border-width: 6px 0 6px 9px; }
 .wideo-min-tlo { display: block; aspect-ratio: 1 / 1; background: var(--brand); }
+
+/* Le bouton lune / soleil (lib.php → motyw_przycisk_html) : la lune en clair, le soleil en sombre. */
+.motyw-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: var(--radius-sm);
+             color: var(--text-strong); text-decoration: none; }
+.motyw-btn:hover { background: var(--chip); }
+.motyw-btn .motyw-sl { display: none; }
+html[data-motyw="ciemny"] .motyw-btn .motyw-sl { display: block; }
+html[data-motyw="ciemny"] .motyw-btn .motyw-ks { display: none; }

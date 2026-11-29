@@ -31,7 +31,7 @@ function layout_head(array $S, string $lang, array $langs, string $title = '',
     $desc  = seo_desc($desc !== '' ? $desc : (string) ($S['meta.desc'] ?? ''));
     $seo  += ['site' => $marka];
     ?><!DOCTYPE html>
-<html lang="<?= e($lang) ?>">
+<html lang="<?= e($lang) ?>"<?= motyw() === 'ciemny' ? ' data-motyw="ciemny"' : '' ?>>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -160,6 +160,7 @@ function layout_header(array $S, string $lang, array $langs, int $cartCount): vo
       </a>
       <?php // « UMÓW ROZMOWĘ » : Troop, tout à droite de l'en-tête collé en haut —
             // visible partout et tout le temps (lib.php → rozmowa_przycisk_html). ?>
+      <?= motyw_przycisk_html($S) ?>
       <?= rozmowa_przycisk_html($S) ?>
     </div>
   </div>
