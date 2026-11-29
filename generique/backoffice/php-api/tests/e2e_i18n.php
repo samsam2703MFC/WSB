@@ -39,7 +39,7 @@ echo "webshop_mrszoko — end-to-end języki (publikacja · pokrycie · tłumacz
 echo "-- rejestr --\n";
 wsm_i18n_ensure($pdo);
 wsm_i18n_ensure_origin($pdo);
-ok('huit langues sont connues', count(WSM_LANGS) === 8, array_keys(WSM_LANGS));
+ok('neuf langues sont connues, le néerlandais compris', count(WSM_LANGS) === 9 && wsm_lang_name('nl') === 'Nederlands', array_keys(WSM_LANGS));
 ok('le polonais est la source', WSM_LANG_BASE === 'pl');
 ok('chaque langue porte son nom NATIF',
     wsm_lang_name('cs') === 'Čeština' && wsm_lang_name('hu') === 'Magyar',

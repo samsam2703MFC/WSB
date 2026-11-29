@@ -287,6 +287,7 @@ const WSM_TR_MOTS = [
     'en' => ['hello', 'please', 'thanks', 'thank you', 'order', 'would', 'could', 'the '],
     'de' => ['guten tag', 'bitte', 'danke', 'bestellung', 'ich', 'und', 'nicht', 'sehr geehrte'],
     'fr' => ['bonjour', 'merci', 'commande', 'je ', 'nous', 'votre', 'cordialement', 'pouvez'],
+    'nl' => ['goedendag', 'bedankt', 'bestelling', 'alstublieft', 'graag', 'het ', 'niet', 'met vriendelijke groet'],
     'uk' => ['доброго дня', 'дякую', 'замовлення', 'будь ласка', 'вітаю'],
     'cs' => ['dobrý den', 'děkuji', 'objednávka', 'prosím'],
     'sk' => ['dobrý deň', 'ďakujem', 'objednávka', 'prosím'],

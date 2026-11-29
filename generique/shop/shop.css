@@ -1619,7 +1619,11 @@ main > .obietnice-pas:first-child { margin-top: 0; }
 .rozw-lista a { color: var(--text-strong); }
 .rozw-lista span { color: var(--text-muted); white-space: nowrap; }
 /* Le détail d'un kit, replié : une ligne « Skład zestawu (4) » et un chevron. */
-.rozw-sklad { margin-top: 2px; border-top: 1px solid var(--hairline); }
+/* Le bas de la carte (détail replié, total, boutons) est poussé tout en bas :
+   d'une carte à l'autre d'une rangée, les « Skład zestawu » sont sur la même
+   ligne, quelle que soit la longueur de la description (29/11/2026). */
+.rozw-sklad { margin-top: auto; border-top: 1px solid var(--hairline); }
+.rozw-sklad ~ .rozw-suma { margin-top: 0 !important; }
 .rozw-sklad > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 0 3px; cursor: pointer;
                         list-style: none; font-size: var(--text-sm); color: var(--text-strong); }
 .rozw-sklad > summary::-webkit-details-marker { display: none; }

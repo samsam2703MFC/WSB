@@ -1130,10 +1130,13 @@ function troop_norm(string $s): string {
  * plus. Les mots d'une lettre et les nombres seuls (« 18 kg ») ne départagent
  * rien et ne comptent pas.
  */
-function troop_szukaj(array $products, string $q): array {
+function troop_szukaj(array $products, string $q, ?int &$jakosc = null): array {
+    // $jakosc : 2 = la question est comprise en entier (un code exact, ou
+    // TOUS ses mots trouvés), 1 = en partie, 0 = rien. Troop en tire son humeur.
+    $jakosc = 0;
     $nq = trim(troop_norm($q));
     if ($nq === '') return [];
-    foreach ($products as $p) if (troop_norm((string) ($p['sku'] ?? '')) === $nq || troop_norm((string) $p['id']) === $nq) return [$p];
+    foreach ($products as $p) if (troop_norm((string) ($p['sku'] ?? '')) === $nq || troop_norm((string) $p['id']) === $nq) { $jakosc = 2; return [$p]; }
     $mots = array_values(array_filter(preg_split('/[^\p{L}\p{N}-]+/u', $nq) ?: [], fn($m) => mb_strlen($m) >= 3 && !ctype_digit($m)));
     if (!$mots) return [];
     $scores = [];
@@ -1149,6 +1152,7 @@ function troop_szukaj(array $products, string $q): array {
     }
     if (!$scores) return [];
     $max = max($scores);
+    $jakosc = $max === count($mots) ? 2 : 1;
     $garde = array_filter($scores, fn($n) => $n === $max || ($max === count($mots) ? false : $n >= max(1, $max - 1)));
     arsort($garde);
     return array_map(fn($i) => $products[$i], array_keys($garde));
@@ -1214,6 +1218,29 @@ function troop_wiersz(array $p, array $S): string {
 }
 
 /**
+ * L'HUMEUR DE TROOP SELON SA RÉPONSE (29/11/2026 : « un des 5 profils de
+ * Troop, de très content à pas très content ») : « ravi » quand un kit tout
+ * prêt répond, « content » quand toute la question est trouvée, « moze »
+ * (peut-être) quand une partie seulement l'est, « confus » quand la question
+ * n'a aucun mot qu'il puisse chercher (« ab », « 18 kg »), « decu » quand il
+ * ne trouve rien. Le design system dessine chacun (.troop-postac[data-humor]).
+ */
+function troop_humor(bool $kit, int $jakosc, string $q): string {
+    if ($kit) return 'ravi';
+    if ($jakosc >= 2) return 'content';
+    if ($jakosc === 1) return 'moze';
+    $mots = array_filter(preg_split('/[^\p{L}\p{N}-]+/u', troop_norm($q)) ?: [], fn($m) => mb_strlen($m) >= 3 && !ctype_digit($m));
+    return $mots ? 'decu' : 'confus';
+}
+
+/** L'humeur seule, pour le personnage de la barre quand la page arrive déjà avec une question. */
+function troop_humor_dla(array $products, string $q, string $lang): string {
+    if (trim($q) === '') return 'salut';
+    troop_szukaj($products, $q, $jakosc);
+    return troop_humor(troop_zestaw_dla(troop_zestawy($products, $lang), $q) !== null, (int) $jakosc, $q);
+}
+
+/**
  * LA RÉPONSE DE TROOP sous la barre : une phrase, le kit que la question
  * appelle (à ajouter d'un coup), puis les produits trouvés (huit au plus) et
  * le lien vers tous. Rien trouvé : il le dit, et donne le chemin du contact.
@@ -1222,11 +1249,15 @@ function troop_wiersz(array $p, array $S): string {
 function troop_wyniki_html(array $products, string $q, array $S, string $lang): string {
     $q = trim($q);
     if ($q === '') return '';
-    $trouves = troop_szukaj($products, $q);
+    $trouves = troop_szukaj($products, $q, $jakosc);
     $kit = troop_zestaw_dla(troop_zestawy($products, $lang), $q);
-    $h = '<div class="troop-odp" data-humor="' . ($trouves || $kit ? 'idee' : 'cherche') . '">';
+    $humor = troop_humor($kit !== null, (int) $jakosc, $q);
+    $h = '<div class="troop-odp" data-humor="' . $humor . '">';
     if (!$trouves && !$kit) {
-        return $h . '<p class="troop-dymek"><b>' . e(troop_nazwa($S)) . ':</b> ' . e(troop_t($S, 'troop.none', 'Nic nie znalazłem. Opisz, czego potrzebujesz — odpowiemy tego samego dnia roboczego.'))
+        $zdanie = $humor === 'confus'
+            ? troop_t($S, 'troop.unclear', 'Nie do końca rozumiem. Napisz, do czego potrzebujesz cobota, albo podaj kod produktu (np. COB-P15).')
+            : troop_t($S, 'troop.none', 'Nic nie znalazłem. Opisz, czego potrzebujesz — odpowiemy tego samego dnia roboczego.');
+        return $h . '<p class="troop-dymek"><b>' . e(troop_nazwa($S)) . ':</b> ' . e($zdanie)
              . ' <a href="' . e(u('kontakt', ['temat' => 'wspolpraca'])) . '">' . e(troop_t($S, 'troop.contact', 'Napisz do nas')) . ' ›</a></p></div>';
     }
     $h .= '<div class="troop-dymek"><b>' . e(troop_nazwa($S)) . ':</b> ';
@@ -1236,7 +1267,9 @@ function troop_wyniki_html(array $products, string $q, array $S, string $lang): 
             . '<span class="troop-kit-akcje">' . troop_zestaw_form($kit, str_replace('{n}', (string) count($kit['produkty']), troop_t($S, 'troop.kit_add', 'Dodaj zestaw ({n}) do koszyka')))
             . '<a href="' . e(u('rozwiazania')) . '#' . e($kit['id']) . '">' . e(troop_t($S, 'troop.kit_more', 'Szczegóły rozwiązania')) . ' ›</a></span>';
     } else {
-        $h .= e(str_replace('{n}', (string) count($trouves), troop_t($S, 'troop.found', 'Znalazłem {n} — dodaj jednym kliknięciem.')));
+        $h .= e(str_replace('{n}', (string) count($trouves), $humor === 'moze'
+            ? troop_t($S, 'troop.partial', 'To może być to — {n} podobnych. Dodaj jednym kliknięciem albo doprecyzuj pytanie.')
+            : troop_t($S, 'troop.found', 'Znalazłem {n} — dodaj jednym kliknięciem.')));
     }
     $h .= '</div>';
     if ($trouves) {

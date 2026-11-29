@@ -87,8 +87,8 @@ ok('un texte franc porte une confiance élevée', $confPl > 0.3, $confPl);
 echo "\n-- odmiana nazw języków --\n";
 ok('la forme adverbiale existe', wsm_lang_po('uk') === 'po ukraińsku', wsm_lang_po('uk'));
 ok('et l\'accusatif aussi', wsm_lang_na('de') === 'na niemiecki', wsm_lang_na('de'));
-ok('les huit langues sont déclinées',
-    count(array_filter(array_keys(WSM_LANGS), fn($c) => isset(WSM_LANG_PL[$c]))) === 8,
+ok('les neuf langues sont déclinées',
+    count(array_filter(array_keys(WSM_LANGS), fn($c) => isset(WSM_LANG_PL[$c]))) === 9 && wsm_lang_na('nl') === 'na niderlandzki',
     array_keys(WSM_LANG_PL));
 ok('une langue inconnue ne casse pas la phrase', wsm_lang_po('zz') !== '', wsm_lang_po('zz'));
 
