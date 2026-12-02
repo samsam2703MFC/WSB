@@ -572,7 +572,7 @@
    "sku": "OF-WI-07",
    "badge": "handmade",
    "zdjecie": "zdjecia/wianek-lagurus.webp",
-  "zdjecia_wersja": 2,
+   "zdjecia_wersja": 2,
    "galeria": [
     "zdjecia/wianek-lagurus-2.webp",
     "zdjecia/wianek-lagurus-3.webp"
@@ -592,6 +592,74 @@
      "name": "Kranz mit rotem Hasenschwanzgras und Samtschleife",
      "subtitle": "Tanne · Kiefer · Hasenschwanzgras",
      "desc": "Ein Kranz aus Tanne, Kiefer und Thuja mit rotem Hasenschwanzgras und einer großen Schleife aus rotem Samt. An einem Samtband aufgehängt — fertig für die Tür. Klassisches Rot, leicht und natürlich. Größe, Bandfarbe und Abholtermin schreibst du in die Bestellnotiz."
+    }
+   },
+   "waga_g": 1000
+  },
+  {
+   "id": "of-wi-08",
+   "kategoria": "Wianki",
+   "rodzaj": "towar",
+   "cena": 299,
+   "vat": 0.23,
+   "stan": 7,
+   "jednostka": "szt.",
+   "sku": "OF-WI-08",
+   "badge": "handmade",
+   "zdjecie": "zdjecia/wianek-plastry.webp",
+   "galeria": [
+    "zdjecia/wianek-plastry-2.webp",
+    "zdjecia/wianek-plastry-3.webp"
+   ],
+   "teksty": {
+    "pl": {
+     "name": "Wianek z plastrami pomarańczy i bawełną",
+     "subtitle": "jodła · pomarańcza · bawełna",
+     "desc": "Wianek z jodły, sosny i cyprysika z suszonymi plastrami pomarańczy, kwiatami bawełny i pęczkami cynamonu. Wykończony długimi wstążkami z bordowego aksamitu i zawieszką z plastrów pomarańczy. Pachnie świętami. Rozmiar, kolor wstążki i termin odbioru wpiszcie w uwagach do zamówienia."
+    },
+    "en": {
+     "name": "Wreath with orange slices and cotton",
+     "subtitle": "fir · orange · cotton",
+     "desc": "A wreath of fir, pine and cypress with dried orange slices, cotton flowers and bundles of cinnamon. Finished with long burgundy velvet ribbons and a string of orange slices. It smells of Christmas. Write the size, ribbon colour and pickup date in the order notes."
+    },
+    "de": {
+     "name": "Kranz mit Orangenscheiben und Baumwolle",
+     "subtitle": "Tanne · Orange · Baumwolle",
+     "desc": "Ein Kranz aus Tanne, Kiefer und Scheinzypresse mit getrockneten Orangenscheiben, Baumwollblüten und Zimtbündeln. Mit langen Bändern aus bordeauxrotem Samt und einer Kette aus Orangenscheiben. Er duftet nach Weihnachten. Größe, Bandfarbe und Abholtermin schreibst du in die Bestellnotiz."
+    }
+   },
+   "waga_g": 1000
+  },
+  {
+   "id": "of-wi-09",
+   "kategoria": "Wianki",
+   "rodzaj": "towar",
+   "cena": 299,
+   "vat": 0.23,
+   "stan": 7,
+   "jednostka": "szt.",
+   "sku": "OF-WI-09",
+   "badge": "handmade",
+   "zdjecie": "zdjecia/wianek-ostrokrzew.webp",
+   "galeria": [
+    "zdjecia/wianek-ostrokrzew-2.webp",
+    "zdjecia/wianek-ostrokrzew-3.webp"
+   ],
+   "teksty": {
+    "pl": {
+     "name": "Wianek z czerwonymi owocami ostrokrzewu",
+     "subtitle": "jodła · sosna · ostrokrzew",
+     "desc": "Wianek z jodły, sosny i tui z gałązkami czerwonych owoców ostrokrzewu i swobodnie opadającymi wstążkami z czerwonego aksamitu. Prosty, klasyczny i bardzo świąteczny. Rozmiar, kolor wstążki i termin odbioru wpiszcie w uwagach do zamówienia."
+    },
+    "en": {
+     "name": "Wreath with red winterberries",
+     "subtitle": "fir · pine · winterberry",
+     "desc": "A wreath of fir, pine and thuja with sprigs of red winterberries and loosely falling red velvet ribbons. Simple, classic and very festive. Write the size, ribbon colour and pickup date in the order notes."
+    },
+    "de": {
+     "name": "Kranz mit roten Ilexbeeren",
+     "subtitle": "Tanne · Kiefer · Ilex",
+     "desc": "Ein Kranz aus Tanne, Kiefer und Thuja mit Zweigen roter Ilexbeeren und locker fallenden Bändern aus rotem Samt. Schlicht, klassisch und sehr weihnachtlich. Größe, Bandfarbe und Abholtermin schreibst du in die Bestellnotiz."
     }
    },
    "waga_g": 1000
