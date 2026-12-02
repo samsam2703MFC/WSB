@@ -89,15 +89,15 @@
  "teksty": {
   "pl": {
    "brand": "Ola flora",
-   "meta.title": "Ola flora — sklep: dekoracje świąteczne i wianki",
-   "meta.desc": "Wieńce adwentowe, stroiki, girlandy i wianki robione ręcznie w pracowni Ola flora. Odbiór w pracowni lub dostawa.",
+   "meta.title": "Ola flora — sklep: wianki świąteczne",
+   "meta.desc": "Wianki świąteczne robione ręcznie w pracowni Ola flora — z jodły, sosny i suszonych dodatków. Odbiór w pracowni lub dostawa.",
    "footer.tagline": "Pracownia florystyczna — florystyka inspirowana naturą",
-   "catalog.title": "Dekoracje świąteczne i wianki",
+   "catalog.title": "Wianki świąteczne",
    "catalog.sub": "Robione ręcznie, na zamówienie — gotowe w 3 dni. Odbiór w pracowni lub dostawa.",
    "promise.title": "Z pracowni, nie z magazynu.",
-   "promise.sub": "Każdą dekorację robię dla Was, z tego, co akurat daje sezon.",
+   "promise.sub": "Każdy wianek robię dla Was, z tego, co akurat daje sezon.",
    "promise.1.t": "Robione ręcznie",
-   "promise.1.d": "Każdy wieniec i stroik powstaje w pracowni — żaden nie jest taki sam.",
+   "promise.1.d": "Każdy wianek powstaje w pracowni — żaden nie jest taki sam.",
    "promise.2.t": "Sezonowe gałązki",
    "promise.2.d": "Jodła, eukaliptus, ostrokrzew i suszone kwiaty, które przetrwają święta.",
    "promise.3.t": "Odbiór lub dostawa",
@@ -121,14 +121,14 @@
   },
   "en": {
    "brand": "Ola flora",
-   "meta.title": "Ola flora — shop: Christmas decorations and wreaths",
-   "meta.desc": "Advent wreaths, centrepieces, garlands and wreaths handmade in the Ola flora studio. Pickup at the studio or delivery.",
-   "catalog.title": "Christmas decorations and wreaths",
+   "meta.title": "Ola flora — shop: Christmas wreaths",
+   "meta.desc": "Christmas wreaths handmade in the Ola flora studio — from fir, pine and dried trimmings. Pickup at the studio or delivery.",
+   "catalog.title": "Christmas wreaths",
    "catalog.sub": "Handmade to order — ready in 3 days. Pickup at the studio or delivery.",
    "promise.title": "From the studio, not a warehouse.",
-   "promise.sub": "I make every decoration for you, from whatever the season brings.",
+   "promise.sub": "I make every wreath for you, from whatever the season brings.",
    "promise.1.t": "Handmade",
-   "promise.1.d": "Every wreath and centrepiece is made in the studio — no two are alike.",
+   "promise.1.d": "Every wreath is made in the studio — no two are alike.",
    "promise.2.t": "Seasonal greenery",
    "promise.2.d": "Fir, eucalyptus, holly and dried flowers that last through the holidays.",
    "promise.3.t": "Pickup or delivery",
@@ -153,14 +153,14 @@
   },
   "de": {
    "brand": "Ola flora",
-   "meta.title": "Ola flora — Shop: Weihnachtsdekoration und Kränze",
-   "meta.desc": "Adventskränze, Gestecke, Girlanden und Kränze, handgemacht im Atelier von Ola flora. Abholung im Atelier oder Lieferung.",
-   "catalog.title": "Weihnachtsdekoration und Kränze",
+   "meta.title": "Ola flora — Shop: Weihnachtskränze",
+   "meta.desc": "Weihnachtskränze, handgemacht im Atelier von Ola flora — aus Tanne, Kiefer und getrockneten Details. Abholung im Atelier oder Lieferung.",
+   "catalog.title": "Weihnachtskränze",
    "catalog.sub": "Auf Bestellung handgemacht — fertig in 3 Tagen. Abholung im Atelier oder Lieferung.",
    "promise.title": "Aus dem Atelier, nicht aus dem Lager.",
-   "promise.sub": "Jede Dekoration mache ich für dich, aus dem, was die Saison gerade bietet.",
+   "promise.sub": "Jeden Kranz mache ich für dich, aus dem, was die Saison gerade bietet.",
    "promise.1.t": "Handgemacht",
-   "promise.1.d": "Jeder Kranz und jedes Gesteck entsteht im Atelier — keines gleicht dem anderen.",
+   "promise.1.d": "Jeder Kranz entsteht im Atelier — keiner gleicht dem anderen.",
    "promise.2.t": "Saisonales Grün",
    "promise.2.d": "Tanne, Eukalyptus, Ilex und Trockenblumen, die die Feiertage überdauern.",
    "promise.3.t": "Abholung oder Lieferung",
@@ -197,20 +197,20 @@
     "pl": {
      "eyebrow": "sklep sezonowy",
      "title": "Święta w kwiatach",
-     "tekst": "Wieńce, stroiki i dekoracje świąteczne robione ręcznie w pracowni — z jodły, suszonych kwiatów i tego, co akurat daje sezon. Każda sztuka jest trochę inna.",
-     "cta_label": "Zobacz dekoracje"
+     "tekst": "Wianki świąteczne robione ręcznie w pracowni — z jodły, sosny i suszonych dodatków. Każdy jest trochę inny.",
+     "cta_label": "Zobacz wianki"
     },
     "en": {
      "eyebrow": "seasonal shop",
      "title": "Christmas in flowers",
-     "tekst": "Wreaths, centrepieces and Christmas decorations handmade in the studio — from fir, dried flowers and whatever the season brings. Every piece is a little different.",
-     "cta_label": "See the decorations"
+     "tekst": "Christmas wreaths handmade in the studio — from fir, pine and dried trimmings. Every one is a little different.",
+     "cta_label": "See the wreaths"
     },
     "de": {
      "eyebrow": "saisonaler Shop",
      "title": "Weihnachten in Blumen",
-     "tekst": "Kränze, Gestecke und Weihnachtsdekoration, handgemacht im Atelier — aus Tanne, Trockenblumen und dem, was die Saison gerade bietet. Jedes Stück ist ein bisschen anders.",
-     "cta_label": "Zur Dekoration"
+     "tekst": "Weihnachtskränze, handgemacht im Atelier — aus Tanne, Kiefer und getrockneten Details. Jeder ist ein bisschen anders.",
+     "cta_label": "Zu den Kränzen"
     }
    }
   }
