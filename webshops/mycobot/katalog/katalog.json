@@ -2173,6 +2173,9 @@
       "cena": 20900,
       "vat": 0.23,
       "stan": 0,
+      "scalone_z": [
+        "mcb-acc-chwytak-2f"
+      ],
       "jednostka": "szt.",
       "zdjecie": "zdjecia/chwytak-2f.webp",
       "waga_g": 1100,
@@ -2333,6 +2336,9 @@
       "cena": 2090,
       "vat": 0.23,
       "stan": 0,
+      "scalone_z": [
+        "mcb-acc-zmieniacz"
+      ],
       "jednostka": "szt.",
       "zdjecie": "zdjecia/zmieniacz.webp",
       "waga_g": 400,
@@ -2373,6 +2379,9 @@
       "cena": 490,
       "vat": 0.23,
       "stan": 0,
+      "scalone_z": [
+        "mcb-acc-plyta"
+      ],
       "jednostka": "szt.",
       "zdjecie": "zdjecia/plyta.webp",
       "waga_g": 300,
@@ -2413,6 +2422,9 @@
       "cena": 2390,
       "vat": 0.23,
       "stan": 0,
+      "scalone_z": [
+        "mcb-acc-oslona"
+      ],
       "jednostka": "szt.",
       "zdjecie": "zdjecia/oslona.webp",
       "waga_g": 800,
@@ -2734,6 +2746,9 @@
       "cena": 189,
       "vat": 0.23,
       "stan": 10,
+      "scalone_z": [
+        "mcb-acc-kabel"
+      ],
       "jednostka": "szt.",
       "zdjecie": "zdjecia/kabel.webp",
       "waga_g": 150,
@@ -2894,6 +2909,9 @@
       "cena": 12900,
       "vat": 0.23,
       "stan": 0,
+      "scalone_z": [
+        "mcb-acc-podstawa"
+      ],
       "jednostka": "szt.",
       "zdjecie": "zdjecia/podstawa.webp",
       "waga_g": 70000,

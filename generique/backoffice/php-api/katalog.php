@@ -27,6 +27,10 @@ declare(strict_types=1);
  * la photo : posées tant que le produit n'en a pas. Pour REMPLACER les photos
  * d'un produit déjà en ligne : « zdjecia_wersja » + 1 dans le fichier.
  * « aktywny »: false retire un produit de la vente, true l'y remet.
+ * « scalone_z »: ["ancien-id", …] FUSIONNE des doublons dans ce produit : chaque
+ * ancien est retiré de la vente et son stock passe sur celui-ci (une
+ * « Korekta » de chaque côté dans Magazyn). Rejouer ne recompte rien : une
+ * fois passé, l'ancien est à zéro.
  *
  * TOUT OU RIEN. Une transaction : un fichier à moitié importé laisserait des
  * produits rangés dans des catégories qui n'existent pas encore.
@@ -36,6 +40,7 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/commerce.php';   // wsm_categorie_assure()
 require_once __DIR__ . '/shop.php';       // WSM_RODZAJE, wsm_slugify()
 require_once __DIR__ . '/media.php';      // wsm_media_dir(), wsm_media_url()
+require_once __DIR__ . '/stock.php';      // wsm_stock_apply() : la fusion des doublons laisse une trace
 
 /**
  * Une image du fichier de catalogue, DÉCODÉE puis RÉ-ENCODÉE en WebP dans
@@ -113,7 +118,7 @@ function wsm_katalog_check(array $k, string $base = ''): array {
         if (!preg_match('/^[a-z0-9_]{2,40}$/', (string) ($d['id'] ?? ''))) $e[] = "dostawa #$i: id [a-z0-9_]";
         if (!in_array((string) ($d['kind'] ?? 'adres'), ['punkt', 'adres', 'brak', 'odbior'], true)) $e[] = "dostawa #$i: kind punkt | adres | brak | odbior";
     }
-    $ids = [];
+    $ids = []; $scalone = [];
     foreach ((array) ($k['produkty'] ?? []) as $i => $p) {
         $id = (string) ($p['id'] ?? '');
         if (!preg_match('/^[a-z0-9][a-z0-9-]{1,59}$/', $id)) $e[] = "produkt #$i: id [a-z0-9-]";
@@ -136,6 +141,22 @@ function wsm_katalog_check(array $k, string $base = ''): array {
         else foreach ($gal as $j => $rel) $img((string) $rel, "produkt $id, galeria #" . ($j + 1));
         if (isset($p['zdjecia_wersja']) && (!is_int($p['zdjecia_wersja']) || $p['zdjecia_wersja'] < 1)) $e[] = "produkt $id: zdjecia_wersja = liczba ≥ 1";
         if (array_key_exists('aktywny', $p) && !is_bool($p['aktywny'])) $e[] = "produkt $id: aktywny = true | false";
+        if (isset($p['scalone_z'])) {
+            if (!is_array($p['scalone_z']) || !array_is_list($p['scalone_z'])) $e[] = "produkt $id: scalone_z = lista id";
+            else foreach ($p['scalone_z'] as $stary) {
+                if ((string) $stary === $id) $e[] = "produkt $id: scalone_z — produkt nie scala się sam ze sobą";
+                $scalone[(string) $stary][] = $id;
+            }
+        }
+    }
+    // Un ancien produit fusionné : il existe dans le fichier, il est retiré de
+    // la vente, et il ne part que dans UN produit (sinon son stock compterait deux fois).
+    foreach ($scalone as $stary => $dokad) {
+        if (!isset($ids[$stary])) $e[] = "scalone_z: nieznany produkt „{$stary}”";
+        if (count($dokad) > 1) $e[] = "scalone_z: „{$stary}” scalony w " . implode(' i ', $dokad) . ' — tylko w jeden produkt';
+        foreach ((array) $k['produkty'] as $p) {
+            if ((string) ($p['id'] ?? '') === $stary && ($p['aktywny'] ?? null) !== false) $e[] = "scalone_z: „{$stary}” musi mieć aktywny: false";
+        }
     }
     return $e;
 }
@@ -155,6 +176,10 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
     $bilan = ['ok' => false, 'erreurs' => wsm_katalog_check($k, $base), 'kategorie' => 0, 'produkty' => 0, 'dostawa' => 0,
               'teksty' => 0, 'zdjecia' => 0, 'slajdy' => 0];
     if ($bilan['erreurs']) return $bilan;
+    $bilan['scalone'] = [];
+    // Le journal du magasin, AVANT la transaction : sous MySQL, créer une table
+    // valide la transaction en cours.
+    wsm_ensure_stock($pdo);
 
     $pdo->beginTransaction();
     try {
@@ -323,6 +348,28 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
             }
             $bilan['produkty']++;
         }
+        // ---- Doublons fusionnés (« scalone_z ») ---------------------------------
+        // PDG, 02/12/2026 : « fusionne les doublons ». L'ancien produit reste en
+        // base (commandes et factures le nomment) mais hors vente ; ce qu'il a en
+        // stock — le chiffre de la base, pas celui du fichier : des pièces ont pu
+        // se vendre — passe sur le produit qui reste. Deux mouvements « Korekta »,
+        // un de chaque côté : Magazyn montre d'où vient le stock.
+        foreach ((array) ($k['produkty'] ?? []) as $p) {
+            $id = (string) $p['id'];
+            foreach ((array) ($p['scalone_z'] ?? []) as $stary) {
+                $stary = (string) $stary;
+                $st = $pdo->prepare("SELECT stock FROM wsm_products WHERE id = ?");
+                $st->execute([$stary]);
+                $ile = (int) $st->fetchColumn();
+                $pdo->prepare("UPDATE wsm_products SET active = 0, shop_visible = 0 WHERE id = ?")->execute([$stary]);
+                if ($ile <= 0) continue;
+                $o = ['reason' => 'Scalenie duplikatów', 'actor' => 'katalog'];
+                wsm_stock_apply($pdo, $stary, -$ile, 'korekta', $o + ['note' => 'Stan przeniesiony do ' . strtoupper($id)]);
+                wsm_stock_apply($pdo, $id, $ile, 'korekta', $o + ['note' => 'Stan przejęty z ' . strtoupper($stary)]);
+                $bilan['scalone'][] = "$stary → $id: $ile szt.";
+            }
+        }
+
         // ---- Textes de la vitrine (nom, accroches, promesses) ------------------
         foreach ((array) ($k['teksty'] ?? []) as $lang => $t) {
             foreach ((array) $t as $cle => $v) { wsm_katalog_texte($pdo, (string) $lang, (string) $cle, (string) $v); $bilan['teksty']++; }

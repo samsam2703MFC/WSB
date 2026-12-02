@@ -76,6 +76,16 @@ ok('chaque produit a sa photo, ré-encodée en WebP dans media/',
 ok('les paliers au poids sont éteints : plus de prix au kilo',
    $nb("SELECT COUNT(*) FROM wsm_discount_tiers WHERE active = 1") === 0
    && !array_filter(wsm_shop_products($pdo, 'pl'), fn($p) => $p['price_per_kg'] !== null));
+// Les doublons fusionnés (« scalone_z ») : le stock de l'ancien passe sur celui qui reste.
+$stan = fn(string $id) => $nb("SELECT stock FROM wsm_products WHERE id = " . $pdo->quote($id));
+$par = [];
+foreach ($k['produkty'] as $p) foreach ($p['scalone_z'] ?? [] as $s) $par[$s] = $p;
+$prev = array_column($k['produkty'], null, 'id');
+$okScal = $par !== [];
+foreach ($par as $s => $p) $okScal = $okScal && $stan($s) === 0 && $stan($p['id']) === (int) ($p['stan'] ?? 0) + (int) $prev[$s]['stan'];
+ok('doublons fusionnés : ' . count($par) . ' anciens à zéro, leur stock sur le produit qui reste', $okScal, $b['scalone'] ?? null);
+ok('… une « Korekta » de chaque côté dans Magazyn',
+   $nb("SELECT COUNT(*) FROM wsm_stock_moves WHERE reason = 'Scalenie duplikatów' AND kind = 'korekta'") === 2 * count(array_filter($par, fn($s) => (int) $prev[$s]['stan'] > 0, ARRAY_FILTER_USE_KEY)));
 ok('le nom de la boutique et ses promesses suivent', wsm_shop_strings($pdo, 'pl')['brand'] === 'MyCobotBuddy'
    && str_contains((string) wsm_shop_strings($pdo, 'pl')['promise.3.t'], 'inżynier'));
 
@@ -87,6 +97,7 @@ ok('second import : rien de dupliqué', $b2['ok'] && $nb("SELECT COUNT(*) FROM w
 ok('… aucune nouvelle photo — celles en place restent, celle de la console aussi',
    $b2['zdjecia'] === 0 && $nb("SELECT COUNT(*) FROM wsm_products WHERE image_url = 'media/aaaaaaaaaaaaaaaaaaaaaaaa.webp'") === 1);
 ok('… le prix, lui, suit le fichier', (float) $pdo->query("SELECT prix FROM wsm_products WHERE id = 'mcb-acc-plyta'")->fetchColumn() === 590.0);
+ok('… la fusion ne recompte rien au second passage', ($b2['scalone'] ?? null) === [] && $stan('cob-p17') === (int) $prev['cob-p17']['stan'] + (int) $prev['mcb-acc-plyta']['stan']);
 ok('… et l\'ancienne image du haut de page ne reste pas orpheline dans media/', count(glob("$tmp/media/*.webp")) === $nProd + 4, count(glob("$tmp/media/*.webp")));
 ok('… les doublons retirés du fichier (« aktywny »: false) sont hors vente, pas effacés',
    $nb("SELECT COUNT(*) FROM wsm_products WHERE id = 'mcb-acc-kabel' AND active = 0 AND shop_visible = 0") === 1);
@@ -102,6 +113,15 @@ ok('catégorie inconnue et objet sans poids : refusés, avec la raison',
    !$r['ok'] && (bool) array_filter($r['erreurs'], fn($e) => str_contains($e, 'mcb-x: nieznana kategoria'))
    && (bool) array_filter($r['erreurs'], fn($e) => str_contains($e, 'mcb-y: towar musi mieć wagę')), $r['erreurs']);
 ok('… et RIEN n\'a été écrit', $nb("SELECT COUNT(*) FROM wsm_products") === $avant);
+$fus = $k;
+foreach ($fus['produkty'] as &$p) {
+    if ($p['id'] === 'cob-p29') $p['scalone_z'] = ['mcb-acc-podstawa', 'nie-ma-go', 'mcb-rob-5'];
+}
+unset($p);
+$r = wsm_katalog_import($pdo, $fus, $base);
+$jest = fn(string $t) => (bool) array_filter($r['erreurs'], fn($e) => str_contains($e, $t));
+ok('fusion fautive refusée : produit inconnu, produit encore en vente, scalony dans deux produits',
+   !$r['ok'] && $jest('nieznany produkt „nie-ma-go”') && $jest('„mcb-rob-5” musi mieć aktywny: false') && $jest('„mcb-acc-podstawa” scalony w'), $r['erreurs']);
 
 // ---- 3. La vitrine en deux étages ----------------------------------------------------------
 echo "\n-- sklep: dwa poziomy kategorii --\n";
