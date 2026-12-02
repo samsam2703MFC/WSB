@@ -671,7 +671,7 @@
         }
       },
       "waga_g": 800,
-      "aktywny": false
+      "aktywny": true
     },
     {
       "id": "mcb-acc-zmieniacz",
