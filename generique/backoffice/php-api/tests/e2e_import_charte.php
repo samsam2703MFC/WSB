@@ -405,6 +405,34 @@ $avant = $nbMedias();
 [$okV, $msgV] = $dep($svgScript, 'piege.svg', 'illustration');
 ok('un SVG avec script est refusé avec un message, aucun média, aucun .svg sur disque', !$okV && $msgV !== '' && $nbMedias() === $avant && $aucunSvg(), $msgV);
 ok('le message de refus d\'un SVG dangereux n\'est pas la clé brute vide', !str_contains($msgV, "\u{2014}"));
+// Durcissement (relecture 1) : racine prouvée, dimensions plafonnées, balises à préfixe, DOCTYPE externe, SMIL sur href.
+$avant = $nbMedias();
+$mvg = "push graphic-context\n# <svg> dans un commentaire\nviewbox 0 0 640 480\nimage Over 0,0 0,0 'https://evil.test/x.png'\npop graphic-context\n";
+[$okM, $msgM] = $dep($mvg, 'faux.svg', 'illustration');
+ok('un MVG qui cite « <svg » en commentaire est refusé (racine non svg), aucun média', !$okM && $msgM === wsm_ai_t('Ce fichier n\'est pas un SVG valide.') && $nbMedias() === $avant, $msgM);
+[$okM2, $msgM2] = $dep('<msl><image><read filename="https://evil.test/x"/></image></msl><!-- <svg> -->', 'faux2.svg', 'illustration');
+ok('un MSL déguisé est refusé', !$okM2 && $msgM2 === wsm_ai_t('Ce fichier n\'est pas un SVG valide.'), $msgM2);
+ok('wsm_ai_media_svg_valide : racine svg (préfixe d\'espace de noms compris) acceptée', wsm_ai_media_svg_valide($svgSain) === '' && wsm_ai_media_svg_valide('<s:svg xmlns:s="http://www.w3.org/2000/svg" width="10" height="10"/>') === ''
+   && wsm_ai_media_svg_valide('<html><svg/></html>') === 'racine' && wsm_ai_media_svg_valide('pas du xml <svg') === 'racine');
+[$okD, $msgD] = $dep('<svg xmlns="http://www.w3.org/2000/svg" width="100000" height="100000"><rect width="9" height="9"/></svg>', 'enorme.svg', 'illustration');
+ok('un SVG de 100000 x 100000 est refusé avant tout rendu', !$okD && $msgD === wsm_ai_t('Les dimensions de ce SVG sont trop grandes.') && $nbMedias() === $avant, $msgD);
+[$okD2, $msgD2] = $dep('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 99999 20"><rect/></svg>', 'vb.svg', 'illustration');
+ok('un viewBox démesuré est refusé', !$okD2 && $msgD2 === wsm_ai_t('Les dimensions de ce SVG sont trop grandes.'), $msgD2);
+ok('des dimensions raisonnables (12cm, 50%, viewBox 0 0 800 600) passent la validation', wsm_ai_media_svg_valide('<svg xmlns="http://www.w3.org/2000/svg" width="12cm" height="50%" viewBox="0 0 800 600"/>') === '');
+ok('un width non numérique est refusé', wsm_ai_media_svg_valide('<svg xmlns="http://www.w3.org/2000/svg" width="calc(1px)"/>') === 'dimensions');
+foreach ([
+    'svg:script' => '<svg xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg"><svg:script>alert(1)</svg:script></svg>',
+    's:foreignObject' => '<s:svg xmlns:s="http://www.w3.org/2000/svg"><s:foreignObject><div/></s:foreignObject></s:svg>',
+    'DOCTYPE SYSTEM' => '<!DOCTYPE svg SYSTEM "http://evil.test/x.dtd"><svg xmlns="http://www.w3.org/2000/svg"/>',
+    'DOCTYPE PUBLIC' => '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://evil.test/svg11.dtd"><svg xmlns="http://www.w3.org/2000/svg"/>',
+    'SMIL set sur href' => '<svg xmlns="http://www.w3.org/2000/svg"><a href="#x"><set attributeName="href" to="javascript:alert(1)"/><text>x</text></a></svg>',
+    'SMIL animate sur xlink:href' => '<svg xmlns="http://www.w3.org/2000/svg"><a><animate attributeName="xlink:href" values="http://evil.test"/></a></svg>',
+    'SMIL préfixé' => '<svg xmlns="http://www.w3.org/2000/svg"><s:set xmlns:s="http://www.w3.org/2000/svg" attributeName=\'href\' to="x"/></svg>',
+] as $nomSvg => $contenuSvg) {
+    [$okX, $msgX] = $dep($contenuSvg, 'x.svg', 'illustration');
+    ok("wsm_ai_media_svg_sur refuse : $nomSvg (et le dépôt aussi)", !wsm_ai_media_svg_sur($contenuSvg) && !$okX && $nbMedias() === $avant && $aucunSvg());
+}
+ok('une animation sans lien (animate sur fill) reste permise', wsm_ai_media_svg_sur('<svg xmlns="http://www.w3.org/2000/svg"><rect><animate attributeName="fill" values="red;blue"/></rect></svg>'));
 if (wsm_ai_media_svg_dispo()) {
     [$okV2, $msgV2, $idV2] = $dep($svgSain, 'logo.svg', 'illustration');
     $lv = $okV2 ? wsm_ai_media($pdo, $idV2) : null;

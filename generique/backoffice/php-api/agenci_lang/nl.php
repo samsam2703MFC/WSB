@@ -1278,4 +1278,6 @@ Het Trooper-team',
     'Ce serveur n\'accepte pas le SVG : exportez l\'illustration en PNG, JPEG ou WebP.' => 'Deze server accepteert geen SVG: exporteer de illustratie als PNG, JPEG of WebP.',
     'Ce fichier SVG est illisible.' => 'Dit SVG-bestand is onleesbaar.',
     'Une illustration SVG est convertie en PNG.' => 'Een SVG-illustratie wordt naar PNG geconverteerd.',
+    'Ce fichier n\'est pas un SVG valide.' => 'Dit bestand is geen geldige SVG.',
+    'Les dimensions de ce SVG sont trop grandes.' => 'De afmetingen van deze SVG zijn te groot.',
 ];

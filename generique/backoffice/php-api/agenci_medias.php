@@ -214,7 +214,9 @@ function wsm_ai_media_svg_dispo(): bool {
 function wsm_ai_media_svg_sur(string $svg): bool {
     $s = html_entity_decode($svg, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     foreach ([$svg, $s] as $t) {
-        if (preg_match('/<\s*(script|foreignObject|iframe|embed|object)\b/i', $t)) return false;
+        if (preg_match('/<\s*(?:[\w-]+:)?(script|foreignObject|iframe|embed|object)\b/i', $t)) return false;
+        if (preg_match('/<!DOCTYPE[^>\[]*\b(SYSTEM|PUBLIC)\b/i', $t)) return false;
+        if (preg_match('/<\s*(?:[\w-]+:)?(set|animate)\b[^>]*attributeName\s*=\s*["\']?\s*(?:xlink:)?href/i', $t)) return false;
         if (preg_match('/[\s"\'\/]on[a-z]+\s*=/i', $t)) return false;
         if (preg_match('/<!ENTITY/i', $t)) return false;
         if (preg_match('/javascript\s*:/i', $t)) return false;
@@ -229,6 +231,44 @@ function wsm_ai_media_svg_sur(string $svg): bool {
     return true;
 }
 
+/** La plus grande dimension déclarée (largeur, hauteur, viewBox) qu'un SVG accepté peut avoir, en unités utilisateur. */
+const WSM_AI_SVG_DIM_MAX = 10000;
+
+/**
+ * Prouve qu'un contenu est bien un SVG : XML bien formé, lu sans réseau ni
+ * substitution d'entités, dont la racine est « svg » (un MVG ou un MSL qui
+ * citerait « <svg » dans un commentaire n'en est pas un), et dont les
+ * dimensions déclarées restent raisonnables. Renvoie '' si tout va bien, sinon
+ * 'racine' ou 'dimensions'. Tourne AVANT Imagick, donc aussi sans lui.
+ */
+function wsm_ai_media_svg_valide(string $svg): string {
+    $avant = libxml_use_internal_errors(true);
+    $doc = new DOMDocument();
+    $ok = $doc->loadXML($svg, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    libxml_clear_errors();
+    libxml_use_internal_errors($avant);
+    $racine = $ok ? $doc->documentElement : null;
+    if (!$racine || $racine->localName !== 'svg') return 'racine';
+    $nombre = function (string $v): ?float {
+        return preg_match('/^\s*([0-9]*\.?[0-9]+(?:e[+-]?\d+)?)\s*[a-z%]*\s*$/i', $v, $m) ? (float) $m[1] : null;
+    };
+    $dims = [];
+    foreach (['width', 'height'] as $a) {
+        if (!$racine->hasAttribute($a)) continue;
+        $n = $nombre($racine->getAttribute($a));
+        if ($n === null) return 'dimensions';
+        $dims[$a] = $n;
+    }
+    if ($racine->hasAttribute('viewBox')) {
+        $vb = preg_split('/[\s,]+/', trim($racine->getAttribute('viewBox'))) ?: [];
+        if (count($vb) !== 4) return 'dimensions';
+        foreach ($vb as $x) if (!is_numeric($x)) return 'dimensions';
+        $dims['vw'] = abs((float) $vb[2]); $dims['vh'] = abs((float) $vb[3]);
+    }
+    foreach ($dims as $n) if (!is_finite($n) || $n > WSM_AI_SVG_DIM_MAX) return 'dimensions';
+    return '';
+}
+
 /**
  * Convertit un SVG en PNG (Imagick) : renvoie le chemin d'un PNG temporaire,
  * ou null (pas d'Imagick, SVG illisible). Le seul endroit qui touche Imagick.
@@ -240,10 +280,18 @@ function wsm_ai_media_svg_png(string $chemin): ?string {
     $sortie = tempnam(sys_get_temp_dir(), 'svg');
     if ($sortie === false) return null;
     try {
+        // Garde-fous avant tout rendu : mémoire, carte mémoire, surface (pixels) et temps (s).
+        Imagick::setResourceLimit(Imagick::RESOURCETYPE_MEMORY, 256 * 1048576);
+        Imagick::setResourceLimit(Imagick::RESOURCETYPE_MAP, 256 * 1048576);
+        Imagick::setResourceLimit(Imagick::RESOURCETYPE_AREA, 64 * 1000000);
+        Imagick::setResourceLimit(Imagick::RESOURCETYPE_TIME, 20);
+        if (!wsm_ai_media_svg_sur($svg) || wsm_ai_media_svg_valide($svg) !== '') { @unlink($sortie); return null; }   // jamais un blob non vérifié
         $im = new Imagick();
         $im->setBackgroundColor(new ImagickPixel('transparent'));
         $im->setResolution(144, 144);
-        $im->readImageBlob($svg);
+        $im->setFormat('svg');
+        $im->readImageBlob($svg, 'svg:image.svg');   // format imposé : un MVG ou un MSL déguisé est refusé
+        if (!in_array(strtoupper($im->getImageFormat()), ['SVG', 'MSVG'], true)) { $im->clear(); @unlink($sortie); return null; }
         $im->setImageFormat('png32');
         $w = $im->getImageWidth(); $h = $im->getImageHeight();
         if ($w < 1 || $h < 1) { $im->clear(); @unlink($sortie); return null; }
@@ -281,6 +329,9 @@ function wsm_ai_media_creer(PDO $pdo, int $marqueId, int $firmaId, int $magasinI
         if ($type === 'illustration' && wsm_ai_media_est_svg($chemin)) {
             // Un SVG n'est jamais gardé : converti en PNG, puis ré-encodé comme une image ; refusé sans Imagick.
             if (!wsm_ai_media_svg_sur((string) file_get_contents($chemin))) return [false, wsm_ai_t('Ce SVG contient du code actif ou des liens extérieurs : il est refusé.'), 0];
+            $contenuSvg = wsm_ai_media_svg_valide((string) file_get_contents($chemin));
+            if ($contenuSvg === 'racine') return [false, wsm_ai_t('Ce fichier n\'est pas un SVG valide.'), 0];
+            if ($contenuSvg === 'dimensions') return [false, wsm_ai_t('Les dimensions de ce SVG sont trop grandes.'), 0];
             if (!wsm_ai_media_svg_dispo()) return [false, wsm_ai_t('Ce serveur n\'accepte pas le SVG : exportez l\'illustration en PNG, JPEG ou WebP.'), 0];
             $temporaire = (string) wsm_ai_media_svg_png($chemin);
             if ($temporaire === '') return [false, wsm_ai_t('Ce fichier SVG est illisible.'), 0];
