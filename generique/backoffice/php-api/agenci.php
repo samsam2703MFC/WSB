@@ -31,6 +31,9 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/agenci_api.php';
+require_once __DIR__ . '/agenci_marques.php';
+require_once __DIR__ . '/media.php';
+require_once __DIR__ . '/agenci_medias.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
@@ -170,13 +173,17 @@ function wsm_ai_pret(PDO $pdo): void {
     static $fait = [];
     $k = spl_object_id($pdo);
     if (isset($fait[$k])) return;
-    if (!wsm_ai_installe($pdo) || !wsm_table_exists($pdo, 'wsm_ai_profils')) wsm_apply_schema($pdo);
+    if (!wsm_ai_installe($pdo) || !wsm_table_exists($pdo, 'wsm_ai_profils') || !wsm_table_exists($pdo, 'wsm_ai_marques')) {
+        wsm_ai_marques_colonne($pdo);   // avant le schéma : son index sur marque_id exige la colonne ; crée aussi l'index d'une base existante
+        wsm_apply_schema($pdo);
+    }
     $n = (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_profils")->fetchColumn();
     if ($n === 0) {
         $st = $pdo->prepare("INSERT INTO wsm_ai_profils (kod, nom, modele, effort, max_tokens, prix_in, prix_out, prix_date, updated_at, updated_by)
                              VALUES (?,?,?,?,?,?,?,?,?, 'system')");
         foreach (WSM_AI_PROFILS_DEFAUT as $kod => $p) $st->execute([$kod, $p[0], $p[1], $p[2], $p[3], $p[4], $p[5], $p[6], wsm_ai_maintenant()]);
     }
+    wsm_ai_marques_pret($pdo);
     $fait[$k] = true;
 }
 
@@ -506,11 +513,16 @@ function wsm_ai_firma(PDO $pdo, int $id): ?array {
     return $st->fetch() ?: null;
 }
 
-function wsm_ai_firma_creer(PDO $pdo, string $nom, string $email, string $etat, string $nomPersonne = '', string $langue = 'fr'): int {
+function wsm_ai_firma_creer(PDO $pdo, string $nom, string $email, string $etat, string $nomPersonne = '', string $langue = 'fr', int $marqueId = 0): int {
     $now = wsm_ai_maintenant();
-    $pdo->prepare("INSERT INTO wsm_ai_firmy (nom, email, etat, donnees, langue, created_at, updated_at) VALUES (?,?,?, 'conservees', ?, ?, ?)")
-        ->execute([mb_substr(trim($nom), 0, 200), strtolower(trim($email)), $etat, isset(WSM_AI_LANGUES[$langue]) ? $langue : 'fr', $now, $now]);
+    $pdo->prepare("INSERT INTO wsm_ai_firmy (nom, email, etat, donnees, langue, marque_id, created_at, updated_at) VALUES (?,?,?, 'conservees', ?, ?, ?, ?)")
+        ->execute([mb_substr(trim($nom), 0, 200), strtolower(trim($email)), $etat, isset(WSM_AI_LANGUES[$langue]) ? $langue : 'fr', max(0, $marqueId), $now, $now]);
     $id = (int) $pdo->lastInsertId();
+    if ($marqueId <= 0) {
+        // Sans marque donnée : le client a la sienne, comme à la migration.
+        $mid = wsm_ai_marque_creer($pdo, $nom, $id, 'client');
+        $pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ? WHERE id = ?")->execute([$mid, $id]);
+    }
     $pdo->prepare("INSERT INTO wsm_ai_membres (firma_id, email, nom, role, statut, postes, peut_valider, created_at) VALUES (?,?,?, 'proprietaire', 'invite', '*', 1, ?)")
         ->execute([$id, strtolower(trim($email)), mb_substr(trim($nomPersonne), 0, 200), $now]);
     return $id;
@@ -661,7 +673,12 @@ function wsm_ai_connexion_demander(PDO $pdo, string $email, string $ip): array {
 /**
  * Inscription à l'essai. Ne démarre PAS l'essai : l'adresse est d'abord
  * vérifiée par un lien, puis l'essai commence au clic « Démarrer mon essai ».
- * Un seul essai par adresse : une seconde demande renvoie un lien.
+ * Un seul espace par adresse propriétaire et par marque : une seconde demande
+ * renvoie un lien. Avec $in['invitation'] (jeton valable, adressé à CETTE
+ * adresse), l'espace naît dans la marque invitante, reçoit les magasins cités
+ * et consomme l'invitation dans la même transaction. Sans invitation, seuls
+ * comptent les espaces qui ont leur propre marque (provisoire ou non) : être
+ * franchisé d'une autre marque n'empêche pas d'ouvrir son espace à soi.
  * @return array{0:bool,1:string,2:?string} [ok, message, lien de secours si l'e-mail n'est pas parti]
  */
 function wsm_ai_essai_inscrire(PDO $pdo, array $in, string $ip): array {
@@ -670,6 +687,14 @@ function wsm_ai_essai_inscrire(PDO $pdo, array $in, string $ip): array {
     $nom = trim((string) ($in['entreprise'] ?? ''));
     $personne = trim((string) ($in['nom'] ?? ''));
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return [false, wsm_ai_t('Adresse e-mail invalide.'), null];
+    $inv = null;
+    $jeton = trim((string) ($in['invitation'] ?? ''));
+    if ($jeton !== '') {
+        $inv = wsm_ai_invitation_lire($pdo, $jeton);
+        if (!$inv) return [false, wsm_ai_t('Cette invitation n\'est plus valable : demandez-en une nouvelle.'), null];
+        if (strtolower(trim((string) $inv['email'])) !== $email) return [false, wsm_ai_t('Cette invitation est adressée à une autre adresse e-mail.'), null];
+        if ($nom === '') $nom = trim((string) $inv['firma_nom']);
+    }
     if (mb_strlen($nom) < 2) return [false, wsm_ai_t('Indiquez le nom de votre entreprise.'), null];
     if (empty($in['accepte'])) return [false, wsm_ai_t('Merci de lire et d\'accepter les conditions de l\'essai.'), null];
     $max = (int) wsm_ai_param($pdo, 'essai_agents');
@@ -678,22 +703,42 @@ function wsm_ai_essai_inscrire(PDO $pdo, array $in, string $ip): array {
     if (!$choix) return [false, wsm_ai_t('Choisissez au moins un agent à essayer.'), null];
     if (count($choix) > $max) return [false, wsm_ai_t("L'essai comprend au plus %s agents.", $max), null];
 
-    // Un essai existe déjà pour cette adresse (propriétaire) : on renvoie un lien, sans en créer un second.
-    $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id
-                          WHERE m.email = ? AND m.role = 'proprietaire' AND f.donnees <> 'supprimees' LIMIT 1");
-    $st->execute([$email]);
+    // Un espace existe déjà pour cette adresse (propriétaire) dans cette marque : on renvoie un lien, sans en créer un second.
+    if ($inv) {
+        $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id
+                              WHERE m.email = ? AND m.role = 'proprietaire' AND f.donnees <> 'supprimees' AND f.marque_id = ? LIMIT 1");
+        $st->execute([$email, (int) $inv['marque_id']]);
+    } else {
+        $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id LEFT JOIN wsm_ai_marques mq ON mq.id = f.marque_id
+                              WHERE m.email = ? AND m.role = 'proprietaire' AND f.donnees <> 'supprimees'
+                                AND (mq.id IS NULL OR mq.proprietaire_firma_id = f.id) LIMIT 1");
+        $st->execute([$email]);
+    }
     if ($st->fetchColumn() !== false) {
         [, , $lien] = wsm_ai_connexion_demander($pdo, $email, $ip);
         return [true, wsm_ai_t('Un espace Trooper existe déjà pour cette adresse : nous vous avons envoyé un lien de connexion.'), $lien];
     }
     $pdo->beginTransaction();
     try {
-        $id = wsm_ai_firma_creer($pdo, $nom, $email, 'en_attente', $personne);
+        $id = wsm_ai_firma_creer($pdo, $nom, $email, 'en_attente', $personne, 'fr', $inv ? (int) $inv['marque_id'] : 0);
         $credits = (int) wsm_ai_param($pdo, 'essai_credits');
         foreach ($choix as $kod) wsm_ai_poste_assurer($pdo, $id, $kod, 'essai', $credits);
+        if ($inv) {
+            if (!wsm_ai_invitation_consommer($pdo, (int) $inv['id'], $id)) {
+                $pdo->rollBack();
+                return [false, wsm_ai_t('Cette invitation n\'est plus valable : demandez-en une nouvelle.'), null];
+            }
+            wsm_ai_invitation_confier($pdo, $inv, $id);
+        }
         $pdo->commit();
-    } catch (Throwable $e) { $pdo->rollBack(); return [false, wsm_ai_t('Inscription impossible pour le moment.'), null]; }
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); return [false, wsm_ai_t('Inscription impossible pour le moment.'), null]; }
     wsm_ai_journal($pdo, $id, $email, 'essai_inscription', implode(', ', $choix));
+    if ($inv) {
+        $detail = $nom . ' (#' . $id . ') dans ' . $inv['marque_nom'] . ' (#' . (int) $inv['marque_id'] . ')';
+        wsm_ai_journal($pdo, $id, $email, 'marque_rattachee', $detail);
+        $cible = wsm_ai_marque($pdo, (int) $inv['marque_id']);
+        if ($cible && (int) $cible['proprietaire_firma_id'] > 0) wsm_ai_journal($pdo, (int) $cible['proprietaire_firma_id'], $email, 'marque_rattachee', $detail);
+    }
     $j = wsm_ai_jeton_creer($pdo, $email, 'essai', $ip, 24 * 60);
     $lien = wsm_ai_url('lien', ['j' => (string) $j]);
     $ok = $j !== null && wsm_ai_mail($pdo, $email, wsm_ai_t('Confirmez votre essai Trooper'),
@@ -1292,19 +1337,22 @@ function wsm_ai_conso_ajouter(PDO $pdo, int $firmaId, string $kod, string $model
 }
 
 /** Le prompt système : règles du poste (version), entreprise, réglages du poste, fonction. */
-function wsm_ai_prompt_systeme(array $firma, array $poste, array $fn, bool $test, bool $apis = false): string {
+function wsm_ai_prompt_systeme(array $firma, array $poste, array $fn, bool $test, bool $apis = false, string $marque = '', bool $proprioMarque = false): string {
     $cfg = [];
     foreach ((array) ($poste['def']['champs'] ?? []) as $c) {
         $v = trim((string) ($poste['config'][$c['id']] ?? ''));
         if ($v !== '') $cfg[] = '- ' . $c['label'] . ' : ' . $v;
     }
     $langues = ['fr' => 'français', 'en' => 'anglais', 'pl' => 'polonais', 'nl' => 'néerlandais'];
+    // Le bloc de la marque (wsm_ai_charte_prompt) porte « Ton : » quand la charte a un ton : il remplace alors celui du client.
+    // Le propriétaire de la marque n'a plus de ton « client » : le sien est la charte (un reste de l'ancien champ ne revient pas).
     $s = trim((string) $poste['agent']['instructions']) . "\n\n## L'entreprise cliente\n"
        . 'Nom : ' . $firma['nom'] . "\n"
        . ($firma['activite'] !== '' ? 'Activité : ' . $firma['activite'] . "\n" : '')
        . ($firma['objectifs'] !== '' ? 'Objectifs : ' . $firma['objectifs'] . "\n" : '')
-       . ($firma['ton'] !== '' ? 'Ton et marque : ' . $firma['ton'] . "\n" : '')
+       . ($firma['ton'] !== '' && !$proprioMarque && !preg_match('/^Ton : /m', $marque) ? 'Ton et marque : ' . $firma['ton'] . "\n" : '')
        . 'Langue de travail : ' . ($langues[$firma['langue']] ?? 'français') . "\n"
+       . ($marque !== '' ? "\n" . rtrim($marque) . "\n" : '')
        . ($cfg ? "\n## Réglages de ce poste\n" . implode("\n", $cfg) . "\n" : '')
        . "\n## Tâche\nFonction demandée : " . $fn['nom'] . ' (' . ($fn['niveau'] === 'lire' ? 'consultation et analyse' : 'préparation de brouillon') . ").\n"
        . ($test ? "MODE TEST : ceci est la tâche de test de la configuration. Toute action externe reste un APERÇU.\n" : '')
@@ -1381,9 +1429,11 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
                                         . ($s['tronque'] ? "\n[…extrait]" : '') . "\n</source>\n";
         $user = ($doc !== '' ? "<sources>\n$doc</sources>\n\n" : "(Aucun document de référence fourni.)\n\n") . "Demande :\n" . $t['demande'];
         [$outils, $carte] = wsm_ai_api_outils($pdo, $firma, $poste);
+        $marque = wsm_ai_marque_de($pdo, $firma);
+        $blocMarque = $marque ? wsm_ai_charte_prompt($marque, wsm_ai_charte($pdo, (int) $marque['id'])) : '';
         $body = [
             'model' => $profil['modele'], 'max_tokens' => $profil['max_tokens'],
-            'system' => [['type' => 'text', 'text' => wsm_ai_prompt_systeme($firma, $poste, $fn, (bool) $t['test'], $outils !== []), 'cache_control' => ['type' => 'ephemeral']]],
+            'system' => [['type' => 'text', 'text' => wsm_ai_prompt_systeme($firma, $poste, $fn, (bool) $t['test'], $outils !== [], $blocMarque, $marque !== null && wsm_ai_marque_proprietaire($marque, $firma)), 'cache_control' => ['type' => 'ephemeral']]],
             'messages' => [['role' => 'user', 'content' => $user]],
             'output_config' => ['effort' => $profil['effort'], 'format' => ['type' => 'json_schema', 'schema' => wsm_ai_schema()]],
             'fallbacks' => 'default',
@@ -1661,6 +1711,7 @@ function wsm_ai_export(PDO $pdo, int $firmaId): array {
             'taches' => $q("SELECT id, poste_id, fonction, demande, statut, mode, resultat, references_json, manque_json, action_json, action_statut, credits, created_at FROM wsm_ai_taches WHERE firma_id = ?"),
             'automatisations' => $q("SELECT nom, fonction, demande, frequence, heure, jour, actif, created_at FROM wsm_ai_automatisations WHERE firma_id = ?"),
             'api' => $q("SELECT nom, categorie, base_url, spec_source, spec_titre, ops_actives, auth_type, auth_nom, secret_fin, masquer, postes, statut, created_at FROM wsm_ai_apis WHERE firma_id = ?"),
+            'marque' => wsm_ai_marques_export($pdo, $f),
             'consommation' => $q("SELECT agent_kod, mois, appels, credits FROM wsm_ai_conso WHERE firma_id = ?"),
             'journal' => $q("SELECT acteur, action, detail, created_at FROM wsm_ai_journal WHERE firma_id = ?")];
 }
@@ -1705,8 +1756,10 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
     if ($u->rowCount() !== 1) return [false, wsm_ai_t('Une suppression est déjà en cours.')];
     $emails = array_column(wsm_ai_membres($pdo, $firmaId), 'email');
     $n = [];
+    $fichiers = [];
     $pdo->beginTransaction();
     try {
+        $fichiers = wsm_ai_marques_purger_client($pdo, $firmaId);
         foreach (['wsm_ai_validations', 'wsm_ai_taches', 'wsm_ai_sources', 'wsm_ai_automatisations', 'wsm_ai_apis', 'wsm_ai_membres'] as $t) {
             $st = $pdo->prepare("DELETE FROM $t WHERE firma_id = ?");
             $st->execute([$firmaId]);
@@ -1729,6 +1782,7 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
         $pdo->prepare("UPDATE wsm_ai_firmy SET donnees = 'conservees' WHERE id = ? AND donnees = 'suppression_en_cours'")->execute([$firmaId]);
         return [false, wsm_ai_t('La suppression a échoué ; rien n\'a été effacé. Réessayez.')];
     }
+    wsm_ai_marques_effacer_fichiers($fichiers);   // après la validation : un échec d'effacement n'annule pas la purge
     wsm_ai_journal($pdo, $firmaId, $acteur, 'purge', $motif . ' · ' . implode(', ', array_map(fn($k, $v) => substr($k, 7) . ":$v", array_keys($n), $n)));
     return [true, wsm_ai_t('Données supprimées : %s document(s), %s tâche(s), %s accès.', $n['wsm_ai_sources'], $n['wsm_ai_taches'], $n['wsm_ai_membres'])];
 }

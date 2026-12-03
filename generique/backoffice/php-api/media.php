@@ -46,36 +46,21 @@ function wsm_media_readers(): array {
 }
 
 /**
- * Traite un fichier de $_FILES. Renvoie [url|null, erreur|null].
- *
- * @param array $file  une entrée de $_FILES
- * @param bool  $alpha Conserver la transparence. Vrai pour un LOGO, faux pour
- *   une photo de produit. Un logo aplati sur du crème ressort en rectangle
- *   sale dès qu'on le pose ailleurs que sur cette couleur exacte, sur une
- *   carte blanche, sur un bandeau sombre, à l'impression. Une photo, elle, n'a
- *   aucune transparence à préserver et gagne à peser moins.
+ * Décode une image, la ré-encode avec GD (métadonnées laissées à la porte) et
+ * l'écrit sous un nom tiré au sort dans $dir (créé au besoin).
+ * Renvoie [nom du fichier|null, code d'erreur|null, largeur, hauteur].
+ * Codes : pas_image, format, gd, lecture, dossier, ecriture.
  */
-function wsm_media_store(array $file, bool $alpha = false): array {
-    $err = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
-    if ($err === UPLOAD_ERR_NO_FILE)   return [null, 'nie wybrano pliku'];
-    if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) return [null, 'plik za duży'];
-    if ($err !== UPLOAD_ERR_OK)        return [null, 'błąd przesyłania (' . $err . ')'];
-
-    $tmp = (string) ($file['tmp_name'] ?? '');
-    // is_uploaded_file : la seule preuve que ce chemin vient bien d'un envoi
-    // HTTP et n'a pas été soufflé par ailleurs.
-    if ($tmp === '' || !is_uploaded_file($tmp)) return [null, 'nieprawidłowy plik'];
-    if (filesize($tmp) > WSM_MEDIA_MAX_BYTES)   return [null, 'maks. 8 MB'];
-
+function wsm_media_reencoder(string $tmp, string $dir, bool $alpha = false): array {
     $info = @getimagesize($tmp);
-    if (!$info || empty($info[2]))              return [null, 'to nie jest obraz'];
+    if (!$info || empty($info[2]))              return [null, 'pas_image', 0, 0];
     $type = (int) $info[2];
     $readers = wsm_media_readers();
-    if (!isset($readers[$type]))                return [null, 'dozwolone: JPEG, PNG, WebP, GIF'];
-    if (!extension_loaded('gd'))                return [null, 'serwer bez rozszerzenia GD'];
+    if (!isset($readers[$type]))                return [null, 'format', 0, 0];
+    if (!extension_loaded('gd'))                return [null, 'gd', 0, 0];
 
     $src = @$readers[$type]($tmp);
-    if (!$src)                                  return [null, 'nie udało się odczytać obrazu'];
+    if (!$src)                                  return [null, 'lecture', 0, 0];
 
     // Redimensionnement : on ne monte jamais une petite image en taille, on ne
     // fait que ramener les grandes à une largeur utile.
@@ -100,9 +85,8 @@ function wsm_media_store(array $file, bool $alpha = false): array {
     imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
     imagedestroy($src);
 
-    $dir = wsm_media_dir();
-    if (!is_dir($dir) && !@mkdir($dir, 0775, true)) { imagedestroy($dst); return [null, 'brak katalogu media/']; }
-    if (!is_writable($dir)) { imagedestroy($dst); return [null, 'katalog media/ nie jest zapisywalny']; }
+    if (!is_dir($dir) && !@mkdir($dir, 0775, true)) { imagedestroy($dst); return [null, 'dossier', 0, 0]; }
+    if (!is_writable($dir)) { imagedestroy($dst); return [null, 'dossier', 0, 0]; }
 
     // JPEG n'a pas de canal alpha : pour un logo, c'est WebP ou PNG, jamais
     // JPEG, sinon la transparence qu'on vient de préserver serait perdue à
@@ -110,13 +94,49 @@ function wsm_media_store(array $file, bool $alpha = false): array {
     $webp = function_exists('imagewebp');
     $ext  = $webp ? 'webp' : ($alpha ? 'png' : 'jpg');
     $name = bin2hex(random_bytes(12)) . '.' . $ext;
-    $path = $dir . '/' . $name;
+    $path = rtrim($dir, '/') . '/' . $name;
     $written = $webp
         ? @imagewebp($dst, $path, WSM_MEDIA_QUALITY)
         : ($alpha ? @imagepng($dst, $path, 6) : @imagejpeg($dst, $path, WSM_MEDIA_QUALITY));
     imagedestroy($dst);
-    if (!$written) return [null, 'zapis nie powiódł się'];
+    if (!$written) return [null, 'ecriture', 0, 0];
     @chmod($path, 0644);
+    return [$name, null, $nw, $nh];
+}
+
+/**
+ * Traite un fichier de $_FILES. Renvoie [url|null, erreur|null].
+ *
+ * @param array $file  une entrée de $_FILES
+ * @param bool  $alpha Conserver la transparence. Vrai pour un LOGO, faux pour
+ *   une photo de produit. Un logo aplati sur du crème ressort en rectangle
+ *   sale dès qu'on le pose ailleurs que sur cette couleur exacte, sur une
+ *   carte blanche, sur un bandeau sombre, à l'impression. Une photo, elle, n'a
+ *   aucune transparence à préserver et gagne à peser moins.
+ */
+function wsm_media_store(array $file, bool $alpha = false): array {
+    $err = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($err === UPLOAD_ERR_NO_FILE)   return [null, 'nie wybrano pliku'];
+    if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) return [null, 'plik za duży'];
+    if ($err !== UPLOAD_ERR_OK)        return [null, 'błąd przesyłania (' . $err . ')'];
+
+    $tmp = (string) ($file['tmp_name'] ?? '');
+    // is_uploaded_file : la seule preuve que ce chemin vient bien d'un envoi
+    // HTTP et n'a pas été soufflé par ailleurs.
+    if ($tmp === '' || !is_uploaded_file($tmp)) return [null, 'nieprawidłowy plik'];
+    if (filesize($tmp) > WSM_MEDIA_MAX_BYTES)   return [null, 'maks. 8 MB'];
+
+    [$name, $code] = wsm_media_reencoder($tmp, wsm_media_dir(), $alpha);
+    if ($name === null) {
+        $dir = wsm_media_dir();
+        return [null, [
+            'pas_image' => 'to nie jest obraz',
+            'format'    => 'dozwolone: JPEG, PNG, WebP, GIF',
+            'gd'        => 'serwer bez rozszerzenia GD',
+            'lecture'   => 'nie udało się odczytać obrazu',
+            'dossier'   => is_dir($dir) ? 'katalog media/ nie jest zapisywalny' : 'brak katalogu media/',
+        ][$code] ?? 'zapis nie powiódł się'];
+    }
 
     // Le nom lisible, tiré du nom du fichier envoyé, jamais son chemin.
     $url = wsm_media_url($name);

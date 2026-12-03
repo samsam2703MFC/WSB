@@ -1422,10 +1422,12 @@ CREATE TABLE IF NOT EXISTS wsm_ai_firmy (
   budget_global   INTEGER NOT NULL DEFAULT 0,
   exceptions_json TEXT NOT NULL DEFAULT '{}',
   motif           TEXT NOT NULL DEFAULT '',
+  marque_id       INTEGER NOT NULL DEFAULT 0,
   created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS ix_wsm_ai_firmy_etat ON wsm_ai_firmy (etat, essai_fin);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_firmy_marque ON wsm_ai_firmy (marque_id);
 CREATE TABLE IF NOT EXISTS wsm_ai_membres (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
   firma_id     INTEGER NOT NULL,
@@ -1605,3 +1607,83 @@ CREATE TABLE IF NOT EXISTS wsm_ai_journal (
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS ix_wsm_ai_journal_firma ON wsm_ai_journal (firma_id, created_at);
+CREATE TABLE IF NOT EXISTS wsm_ai_marques (
+  id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+  nom                   TEXT NOT NULL DEFAULT '',
+  proprietaire_firma_id INTEGER NOT NULL DEFAULT 0,
+  origine               TEXT NOT NULL DEFAULT 'client',
+  code_externe          TEXT NOT NULL DEFAULT '',
+  created_at            TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at            TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS wsm_ai_magasins (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  marque_id    INTEGER NOT NULL DEFAULT 0,
+  firma_id     INTEGER NOT NULL DEFAULT 0,
+  nom          TEXT NOT NULL DEFAULT '',
+  adresse      TEXT NOT NULL DEFAULT '',
+  code_postal  TEXT NOT NULL DEFAULT '',
+  ville        TEXT NOT NULL DEFAULT '',
+  pays         TEXT NOT NULL DEFAULT 'FR',
+  horaires     TEXT NOT NULL DEFAULT '',
+  code_externe TEXT NOT NULL DEFAULT '',
+  created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_magasins_marque ON wsm_ai_magasins (marque_id);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_magasins_firma ON wsm_ai_magasins (firma_id);
+CREATE TABLE IF NOT EXISTS wsm_ai_medias (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  marque_id  INTEGER NOT NULL DEFAULT 0,
+  firma_id   INTEGER NOT NULL DEFAULT 0,
+  magasin_id INTEGER NOT NULL DEFAULT 0,
+  portee     TEXT NOT NULL DEFAULT '',
+  type       TEXT NOT NULL DEFAULT '',
+  role       TEXT NOT NULL DEFAULT '',
+  fichier    TEXT NOT NULL DEFAULT '',
+  mime       TEXT NOT NULL DEFAULT '',
+  octets     INTEGER NOT NULL DEFAULT 0,
+  largeur    INTEGER NOT NULL DEFAULT 0,
+  hauteur    INTEGER NOT NULL DEFAULT 0,
+  titre      TEXT NOT NULL DEFAULT '',
+  alt        TEXT NOT NULL DEFAULT '',
+  mots_cles  TEXT NOT NULL DEFAULT '',
+  occasion   TEXT NOT NULL DEFAULT '',
+  produit    TEXT NOT NULL DEFAULT '',
+  langue     TEXT NOT NULL DEFAULT '',
+  publie_le  TEXT NULL,
+  expire_le  TEXT NULL,
+  credit     TEXT NOT NULL DEFAULT '',
+  droits     TEXT NOT NULL DEFAULT '',
+  membre_id  INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_medias_marque ON wsm_ai_medias (marque_id, portee);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_medias_firma ON wsm_ai_medias (firma_id);
+CREATE TABLE IF NOT EXISTS wsm_ai_chartes (
+  marque_id     INTEGER PRIMARY KEY,
+  ton           TEXT NOT NULL DEFAULT '',
+  mots_eviter   TEXT NOT NULL DEFAULT '',
+  hashtags      TEXT NOT NULL DEFAULT '',
+  exemples      TEXT NULL,
+  couleurs_json TEXT NULL,
+  typos_json    TEXT NULL,
+  updated_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_by    TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS wsm_ai_invitations (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  marque_id  INTEGER NOT NULL DEFAULT 0,
+  email      TEXT NOT NULL DEFAULT '',
+  firma_nom  TEXT NOT NULL DEFAULT '',
+  magasins   TEXT NOT NULL DEFAULT '',
+  hash       TEXT NOT NULL,
+  par        TEXT NOT NULL DEFAULT '',
+  expires_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  used_at    TEXT NULL,
+  firma_id   INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (hash)
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_invitations_marque ON wsm_ai_invitations (marque_id);

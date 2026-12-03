@@ -205,7 +205,7 @@ a.poste:hover { border-color: var(--t-line-fort); background: var(--t-page); }
 .pile { display: flex; flex-direction: column; gap: 12px; }
 label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 500; color: var(--t-ink); }
 label small { font-weight: 400; color: var(--t-soft); font-size: 12px; }
-input[type=text], input[type=email], input[type=url], input[type=password], input[type=number], input[type=file], select, textarea {
+input[type=text], input[type=email], input[type=url], input[type=password], input[type=number], input[type=file], input[type=date], input[type=search], select, textarea {
   font: inherit; font-size: 14px; font-weight: 400; color: var(--t-ink); background: var(--t-card); border: var(--t-trait) solid var(--t-line-fort); border-radius: var(--t-r-md); padding: 8px 11px; width: 100%; }
 textarea { resize: vertical; line-height: 1.5; }
 textarea.mono { font-family: var(--t-mono); font-size: 12px; }
@@ -339,10 +339,73 @@ ul.trace li { padding: 4px 0; }
 .choix b { font-family: var(--t-display); font-weight: 700; font-size: 16px; }
 .choix span { font-size: 12.5px; color: var(--t-soft); }
 
+/* ---- Marque et magasins : la charte (une pastille par couleur), les logos,
+   le réseau de franchisés. Des lignes denses, un filet, rien de plus. ------- */
+.carte > h3:first-child { margin-top: 0; }
+.texte { white-space: pre-line; overflow-wrap: anywhere; }
+.pastille { display: inline-block; width: 18px; height: 18px; flex: none; border-radius: var(--t-r-sm); border: var(--t-trait) solid var(--t-line-fort); background: var(--t-card); vertical-align: -4px; }
+.lignes-charte { display: flex; flex-direction: column; gap: 6px; }
+.ligne-couleur { display: grid; grid-template-columns: 18px minmax(0, 1fr) 96px minmax(0, 1.6fr); gap: 8px; align-items: center; }
+.ligne-typo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; }
+.ligne-couleur input, .ligne-typo input { padding: 6px 9px; font-size: 13.5px; }
+dl.charte { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 0; }
+dl.charte dt { color: var(--t-soft); font-size: 13px; }
+dl.charte dd { margin: 0; }
+ul.couleurs { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+ul.couleurs li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+ul.logos { list-style: none; padding: 0; margin: 0 0 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+ul.logos li { display: flex; align-items: center; gap: 10px; font-size: 13px; min-width: 0; }
+.vignette { display: grid; place-items: center; width: 52px; height: 52px; flex: none; border-radius: var(--t-r-md); background: var(--t-page); overflow: hidden; }
+.vignette.fonce { background: var(--t-ink); }
+.vignette img { max-width: 44px; max-height: 44px; object-fit: contain; }
+details.retirer summary { color: var(--t-err); font-weight: 400; }
+details.retirer[open] summary { margin-bottom: 8px; }
+details.retirer form { max-width: 380px; }
+table.magasins td > form.actions { justify-content: flex-end; flex-wrap: nowrap; }
+tr.edition td { background: var(--t-page); }
+[hidden] { display: none !important; }   /* un label caché par le script reste caché malgré display: flex */
+
+/* ---- Médiathèque : l'envoi à droite (en tête sur mobile), la grille de
+   vignettes à gauche. Chaque vignette a sa proportion fixe : les images
+   paresseuses arrivent sans faire sauter la page ; document et vidéo sont
+   une icône, sans requête d'image. */
+.mediatheque { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "liste envoi"; gap: 16px; align-items: start; }
+.mediatheque.sans-envoi { grid-template-columns: minmax(0, 1fr); grid-template-areas: "liste"; }
+.mediatheque > .envoi { grid-area: envoi; }
+.mediatheque > .liste-medias { grid-area: liste; min-width: 0; }
+.envoi h2 { margin-bottom: 12px; }
+.envoi .deux { grid-template-columns: minmax(0, 1fr); }   /* 320 px : un champ par ligne, rien de tronqué */
+details.plus { border-top: var(--t-trait) solid var(--t-line); padding-top: 10px; }
+details.plus[open] summary { margin-bottom: 10px; }
+.filtres input[type=search] { flex: 1 1 160px; width: auto; min-width: 0; }
+.filtres select { min-width: 0; max-width: 100%; }
+.grille-medias { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.media { display: flex; flex-direction: column; min-width: 0; border: var(--t-trait) solid var(--t-line); border-radius: var(--t-r-lg); background: var(--t-card); overflow: hidden; }
+.media-vignette { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; background: var(--t-page); overflow: hidden; text-decoration: none; color: var(--t-soft); }
+.media-vignette img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.media-vignette.logo { background: var(--t-page); }
+.media-vignette.logo img { object-fit: contain; padding: 14%; }
+.media-vignette.fonce { background: var(--t-ink); }
+.media-vignette.icone { background: var(--t-beige); color: var(--t-ink); }
+.media-icone { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; }
+a.media-vignette:hover { filter: brightness(.97); }
+.media-txt { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px 11px; min-width: 0; flex: 1; }
+.media-titre { font-weight: 500; font-size: 13.5px; line-height: 1.35; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.media-txt .petit { overflow-wrap: anywhere; }
+.badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.media-txt form.actions { margin-top: auto; padding-top: 6px; gap: 4px 14px; font-size: 13px; }
+.media-edition { grid-column: 1 / -1; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 18px; align-items: start; padding: 16px; border: var(--t-trait) solid var(--t-ink); border-radius: var(--t-r-lg); background: var(--t-card); }
+.mediatheque.sans-envoi .grille-medias { grid-auto-flow: row dense; }   /* les cartes suivantes comblent la ligne au-dessus de la modification */
+.media-edition > .media-vignette { border-radius: var(--t-r-md); }
+.media-edition h2 { margin: 0; }
+
 /* ---- Mobile ---------------------------------------------------------------- */
 @media (max-width: 860px) {
   :root { --t-marge: 20px; }
   .colonnes { grid-template-columns: minmax(0, 1fr); }
+  .mediatheque { grid-template-columns: minmax(0, 1fr); grid-template-areas: "envoi" "liste"; }
+  .media-edition { grid-template-columns: minmax(0, 1fr); }
+  .media-edition > .media-vignette { max-width: 260px; }
   .trois, .quatre { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   h1 { font-size: 27px; }
 }
@@ -376,6 +439,16 @@ ul.trace li { padding: 4px 0; }
   ul.taches li { flex-direction: column; align-items: flex-start; }
   .agent-tete { flex-direction: column; align-items: flex-start; }
   .pied-in { padding: 18px 14px 24px; }
+  .ligne-couleur { grid-template-columns: 18px minmax(0, 1fr) 92px; }
+  .ligne-couleur .usage { grid-column: 2 / -1; }
+  .ligne-typo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ligne-typo .source { grid-column: 1 / -1; }
+  dl.charte { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  dl.charte dd { margin-bottom: 8px; }
+  table.rwd tr.edition td { display: block; text-align: left; padding: 12px; }
+  table.magasins td > form.actions { flex-wrap: wrap; }
+  .grille-medias { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .media-edition { padding: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sablier { animation: none; }

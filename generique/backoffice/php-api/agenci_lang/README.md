@@ -20,7 +20,8 @@ casse rien, elle attend sa traduction.
 - Espace client : `t('Texte', …$valeurs)` (texte brut, à échapper avec `e()`),
   `th('Texte avec <b>balises</b> %s', …)` (HTML, valeurs échappées),
   `tn($n, 'singulier %d', 'pluriel %d')`. Voir `generique/trooper/lib.php`.
-- Bibliothèque (`agenci.php`, `agenci_api.php`) : `wsm_ai_t('Texte', …)`.
+- Bibliothèque (`agenci.php`, `agenci_api.php`, `agenci_marques.php`,
+  `agenci_medias.php`, les quatre scannées par `cles.php`) : `wsm_ai_t('Texte', …)`.
 - Vitrine d'agents (`generique/shop/vitrine_agents.php`) : `vt('Texte', …)`,
   même dictionnaire, langue de la boutique (`?lang=`). Les libellés de
   l'assistant de Troop (`VA_BESOINS`, `VA_ACTIVITES`, `VA_TAILLES`,
