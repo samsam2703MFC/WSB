@@ -31,6 +31,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/agenci_api.php';
+require_once __DIR__ . '/agenci_marques.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
@@ -170,13 +171,17 @@ function wsm_ai_pret(PDO $pdo): void {
     static $fait = [];
     $k = spl_object_id($pdo);
     if (isset($fait[$k])) return;
-    if (!wsm_ai_installe($pdo) || !wsm_table_exists($pdo, 'wsm_ai_profils')) wsm_apply_schema($pdo);
+    if (!wsm_ai_installe($pdo) || !wsm_table_exists($pdo, 'wsm_ai_profils') || !wsm_table_exists($pdo, 'wsm_ai_marques')) {
+        wsm_ai_marques_colonne($pdo);   // avant le schéma : son index sur marque_id exige la colonne
+        wsm_apply_schema($pdo);
+    }
     $n = (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_profils")->fetchColumn();
     if ($n === 0) {
         $st = $pdo->prepare("INSERT INTO wsm_ai_profils (kod, nom, modele, effort, max_tokens, prix_in, prix_out, prix_date, updated_at, updated_by)
                              VALUES (?,?,?,?,?,?,?,?,?, 'system')");
         foreach (WSM_AI_PROFILS_DEFAUT as $kod => $p) $st->execute([$kod, $p[0], $p[1], $p[2], $p[3], $p[4], $p[5], $p[6], wsm_ai_maintenant()]);
     }
+    wsm_ai_marques_pret($pdo);
     $fait[$k] = true;
 }
 
@@ -506,11 +511,16 @@ function wsm_ai_firma(PDO $pdo, int $id): ?array {
     return $st->fetch() ?: null;
 }
 
-function wsm_ai_firma_creer(PDO $pdo, string $nom, string $email, string $etat, string $nomPersonne = '', string $langue = 'fr'): int {
+function wsm_ai_firma_creer(PDO $pdo, string $nom, string $email, string $etat, string $nomPersonne = '', string $langue = 'fr', int $marqueId = 0): int {
     $now = wsm_ai_maintenant();
-    $pdo->prepare("INSERT INTO wsm_ai_firmy (nom, email, etat, donnees, langue, created_at, updated_at) VALUES (?,?,?, 'conservees', ?, ?, ?)")
-        ->execute([mb_substr(trim($nom), 0, 200), strtolower(trim($email)), $etat, isset(WSM_AI_LANGUES[$langue]) ? $langue : 'fr', $now, $now]);
+    $pdo->prepare("INSERT INTO wsm_ai_firmy (nom, email, etat, donnees, langue, marque_id, created_at, updated_at) VALUES (?,?,?, 'conservees', ?, ?, ?, ?)")
+        ->execute([mb_substr(trim($nom), 0, 200), strtolower(trim($email)), $etat, isset(WSM_AI_LANGUES[$langue]) ? $langue : 'fr', max(0, $marqueId), $now, $now]);
     $id = (int) $pdo->lastInsertId();
+    if ($marqueId <= 0) {
+        // Sans marque donnée : le client a la sienne, comme à la migration.
+        $mid = wsm_ai_marque_creer($pdo, $nom, $id, 'client');
+        $pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ? WHERE id = ?")->execute([$mid, $id]);
+    }
     $pdo->prepare("INSERT INTO wsm_ai_membres (firma_id, email, nom, role, statut, postes, peut_valider, created_at) VALUES (?,?,?, 'proprietaire', 'invite', '*', 1, ?)")
         ->execute([$id, strtolower(trim($email)), mb_substr(trim($nomPersonne), 0, 200), $now]);
     return $id;
