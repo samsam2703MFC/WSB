@@ -151,7 +151,11 @@ function wsm_ai_recharge_commande(PDO $pdo, array $firma, array $membre, int $mo
             $client[$k] = (string) $ref[$k];
         }
         $client['invoice'] = 1;
-        $client['ship_country'] = (string) ($ref['bill_country'] ?: 'PL');   // le régime de TVA suit le pays de l'acheteur
+        // Le pays de facturation reste une donnée de facturation. Il ne sert de pays de TVA (autoliquidation UE)
+        // que s'il est un pays actif de la boutique ; sinon pays par défaut : une recharge n'a pas d'expédition
+        // et ne doit jamais être bloquée par un pays que la boutique ne dessert pas.
+        $cr = wsm_shop_country($pdo, (string) $client['bill_country']);
+        if ($cr !== null && $cr['active']) $client['ship_country'] = (string) $client['bill_country'];
         if ($client['vat_eu'] !== '') {
             if (!function_exists('wsm_vies_check')) require_once __DIR__ . '/vies.php';
             $vies = wsm_vies_check($pdo, $client['vat_eu']);
@@ -190,30 +194,36 @@ function wsm_ai_recharge_crediter(PDO $pdo, array $order): int {
         wsm_ai_recharge_trace($pdo, $order, 'commande mixte (recharge et autre chose) : aucun crédit, à traiter à la main');
         return 0;
     }
-    $email = strtolower(trim((string) $order['email']));
-    $firmaId = 0;
-    if (preg_match('/^trooper-recharge-(\d+)$/', (string) ($order['source'] ?? ''), $m)) {
-        // L'entreprise est nommée : on crédite celle-là, ou personne.
-        $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f WHERE f.id = ? AND f.donnees <> 'supprimees'
-                                AND (f.email = ? OR EXISTS (SELECT 1 FROM wsm_ai_membres x WHERE x.firma_id = f.id AND x.email = ?
-                                                             AND x.role IN ('proprietaire','admin') AND x.statut <> 'desactive'))");
-        $st->execute([(int) $m[1], $email, $email]);
-        $firmaId = (int) ($st->fetchColumn() ?: 0);
-    } else {
-        $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id
-                              WHERE m.email = ? AND m.role IN ('proprietaire','admin') AND m.statut <> 'desactive' AND f.donnees <> 'supprimees'
-                              ORDER BY CASE m.role WHEN 'proprietaire' THEN 0 ELSE 1 END, f.id DESC LIMIT 1");
-        $st->execute([$email]);
-        $firmaId = (int) ($st->fetchColumn() ?: 0);
-    }
-    if ($firmaId === 0) {
-        wsm_ai_recharge_trace($pdo, $order, 'aucune entreprise Trooper ne correspond à ' . $email);
+    try {
+        $email = strtolower(trim((string) $order['email']));
+        $firmaId = 0;
+        if (preg_match('/^trooper-recharge-(\d+)$/', (string) ($order['source'] ?? ''), $m)) {
+            // L'entreprise est nommée : on crédite celle-là, ou personne.
+            $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f WHERE f.id = ? AND f.donnees <> 'supprimees'
+                                    AND (f.email = ? OR EXISTS (SELECT 1 FROM wsm_ai_membres x WHERE x.firma_id = f.id AND x.email = ?
+                                                                 AND x.role IN ('proprietaire','admin') AND x.statut <> 'desactive'))");
+            $st->execute([(int) $m[1], $email, $email]);
+            $firmaId = (int) ($st->fetchColumn() ?: 0);
+        } else {
+            $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id
+                                  WHERE m.email = ? AND m.role IN ('proprietaire','admin') AND m.statut <> 'desactive' AND f.donnees <> 'supprimees'
+                                  ORDER BY CASE m.role WHEN 'proprietaire' THEN 0 ELSE 1 END, f.id DESC LIMIT 1");
+            $st->execute([$email]);
+            $firmaId = (int) ($st->fetchColumn() ?: 0);
+        }
+        if ($firmaId === 0) {
+            wsm_ai_recharge_trace($pdo, $order, 'aucune entreprise Trooper ne correspond à ' . $email);
+            return 0;
+        }
+        $ok = wsm_ai_solde_mouvement($pdo, $firmaId, 'recharge', (int) $order['total_gross'], 'commande:' . (int) $order['id'],
+                                     wsm_ai_t('Recharge %s', (string) $order['code']), 'stripe');
+        if ($ok) wsm_ai_journal($pdo, $firmaId, 'paiement', 'recharge', 'commande ' . $order['code'] . ' · ' . wsm_money((int) $order['total_gross']) . ' zł');
+        return $firmaId;
+    } catch (Throwable $e) {
+        // Jamais d'exception vers le chemin de paiement : la commande reste payée, la trace est écrite, le rejeu réessaiera.
+        try { wsm_ai_recharge_trace($pdo, $order, 'crédit en échec : ' . $e->getMessage()); } catch (Throwable $e2) { error_log('[trooper] trace impossible : ' . $e2->getMessage()); }
         return 0;
     }
-    $ok = wsm_ai_solde_mouvement($pdo, $firmaId, 'recharge', (int) $order['total_gross'], 'commande:' . (int) $order['id'],
-                                 wsm_ai_t('Recharge %s', (string) $order['code']), 'stripe');
-    if ($ok) wsm_ai_journal($pdo, $firmaId, 'paiement', 'recharge', 'commande ' . $order['code'] . ' · ' . wsm_money((int) $order['total_gross']) . ' zł');
-    return $firmaId;
 }
 
 /** Rejoue le crédit d'une commande de recharge déjà payée (sans effet si déjà crédité). */

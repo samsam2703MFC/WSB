@@ -362,5 +362,31 @@ $n1 = $nbCmd();
 [$oPub, $ePub] = wsm_shop_create_order($pdo, $corps);
 ok('commande publique de tr-recharge, avec qty_max et produits_caches dans le corps : refusée, rien créé', $oPub === null && $ePub !== [] && $nbCmd() === $n1, $ePub);
 
+// ---- 8. Tour 2 : un crédit qui lève une exception, pays de facturation hors boutique -------------------
+echo "\n-- 8. exception de crédit et pays de facturation --\n";
+$oe = $cmdBrute('TR-PANNE', 'prop@recharge.test', [['tr-recharge', 70, 7000]], ['source' => 'trooper-recharge-' . $idR]);
+$avant = wsm_ai_solde($pdo, $idR);
+$pdo->exec('ALTER TABLE wsm_ai_solde RENAME TO wsm_ai_solde_panne');
+$err = null;
+try { wsm_order_mark_paid($pdo, $oe, 'e2e'); } catch (Throwable $e) { $err = $e->getMessage(); }
+$pdo->exec('ALTER TABLE wsm_ai_solde_panne RENAME TO wsm_ai_solde');
+ok('grand livre en panne : la commande reste payée, aucune exception vers le paiement', $err === null
+   && $pdo->query("SELECT payment_status FROM wsm_orders WHERE id = $oe")->fetchColumn() === 'oplacone', $err);
+ok('… un événement dit pourquoi', $evts($oe, 'trooper_recharge_non_creditee') === 1);
+ok('… rien n\'est crédité', wsm_ai_solde($pdo, $idR) === $avant);
+wsm_order_mark_paid($pdo, $oe, 'e2e');
+wsm_order_mark_paid($pdo, $oe, 'e2e');
+ok('rejeu après réparation : crédité une seule fois', wsm_ai_solde($pdo, $idR) === $avant + 7000, wsm_ai_solde($pdo, $idR));
+
+$ob = $cmdBrute('TR-ABO-XX', 'horspays@recharge.test', [['tr-agent-commercial', 1, 24900]],
+    ['client_type' => 'firma', 'company' => 'Hors Pays', 'nip' => '5260250995', 'invoice' => 1, 'bill_street' => 'X', 'bill_building' => '1',
+     'bill_postcode' => '1000', 'bill_city' => 'Nowhere', 'bill_country' => 'ZZ']);
+wsm_order_mark_paid($pdo, $ob, 'e2e');
+$idZ = (int) $pdo->query("SELECT firma_id FROM wsm_ai_provisions WHERE order_id = $ob")->fetchColumn();
+[$okZ, $mZ, $cZ] = wsm_ai_recharge_commande($pdo, wsm_ai_firma($pdo, $idZ), wsm_ai_membre($pdo, $idZ, 'horspays@recharge.test'), 100);
+$rZ = $okZ ? $pdo->query("SELECT * FROM wsm_orders WHERE id = " . (int) $cZ['id'])->fetch() : [];
+ok('pays de facturation non desservi : la recharge se crée, la facture garde son pays', $okZ && $rZ['bill_country'] === 'ZZ' && $rZ['ship_country'] === 'PL'
+   && (int) $rZ['invoice'] === 1 && $rZ['nip'] === '5260250995' && (int) $rZ['total_gross'] === 10000, [$mZ, $rZ]);
+
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);
