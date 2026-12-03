@@ -32,8 +32,9 @@ trooper-agents/
    `sudo wsm version` puis `sudo wsm creer trooper-agents <domaine>`.
    Le catalogue et les agents sont importés ; `wsm katalog trooper-agents`
    les réimporte après une retouche.
-2. **Console → Funkcje** : activer « Agenci AI (Trooper) ». Sans cela,
-   `/trooper/` répond « indisponible » (503) et la console cache ses écrans.
+2. **Console → Funkcje** : « Agenci AI (Trooper) » est actif d'office (le
+   design system de Trooper l'allume). Le couper rend `/trooper/`
+   « indisponible » (503) et cache les écrans de la console.
 3. **Console → Klucze i integracje** : la clé Claude (`anthropic_api_key`).
    Sans clé, les tâches tournent en **démonstration**, clairement marquée
    comme telle dans l'espace client ; rien de réel n'est envoyé.
