@@ -53,6 +53,9 @@ $accueil = (string) file_get_contents("$P/site/index.html");
 ok('l’accueil cite les plateformes de livraison', str_contains($accueil, 'id="plateformes"') && str_contains($accueil, 'Uber Eats') && str_contains($accueil, 'Glovo') && str_contains($accueil, 'Localimus'));
 $pla = array_values(array_filter($T['modules'] ?? [], fn($m) => $m['k'] === 'pla'))[0] ?? null;
 ok('module « Plateformes de livraison » : en option, inclus dans Enterprise', $pla !== null && $pla['prix'] > 0 && ($pla['inclus'] ?? []) === ['enterprise'], $pla);
+$ia = array_values(array_filter($T['modules'] ?? [], fn($m) => $m['k'] === 'ia'))[0] ?? null;
+ok('module « Assistant IA » : en option, inclus dans Enterprise', $ia !== null && $ia['prix'] > 0 && ($ia['inclus'] ?? []) === ['enterprise'], $ia);
+ok('l’accueil présente les agents Trooper, reliés à la base, avec le lien vers Trooper', str_contains($accueil, 'id="assistant-ia"') && str_contains($accueil, 'Animateur réseau') && str_contains($accueil, 'Responsable production') && str_contains($accueil, 'data-bc="trooper" data-bc-chemin="#agents"') && str_contains($accueil, 'n’entraînent aucun modèle'));
 
 echo "-- 2. la demande de devis --\n";
 cp_r("$P/site", $site);

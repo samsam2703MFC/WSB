@@ -13,6 +13,7 @@
   ],
   "modules": [
     { "k": "con", "nom": "Consultant", "prix": 19, "rayon": "siege", "inclus": ["enterprise"], "desc": "Visites, rapports, plans et projets de développement suivis." },
+    { "k": "ia", "nom": "Assistant IA", "prix": 25, "rayon": "siege", "inclus": ["enterprise"], "desc": "Les agents IA Trooper reliés à votre base de données : réseau, achats, finance, production, qualité." },
     { "k": "fou", "nom": "Fournisseurs", "prix": 25, "rayon": "siege", "inclus": ["enterprise"], "desc": "Centrale d’achat, commandes et réclamations." },
     { "k": "web", "nom": "Webshop", "prix": 39, "rayon": "ventes", "inclus": ["pro", "enterprise"], "desc": "Commandes en ligne, retrait et livraison, prix par magasin." },
     { "k": "liv", "nom": "Livraison", "prix": 29, "rayon": "ventes", "inclus": ["pro", "enterprise"], "desc": "Tournées, créneaux et suivi des livraisons aux entreprises." },

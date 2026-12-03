@@ -18,6 +18,7 @@
     web: 'M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6M9 20h.01M17 20h.01',
     liv: 'M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01',
     pla: 'M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5',
+    ia: 'M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',
     cui: 'M4 3v8a3 3 0 0 0 6 0V3M7 3v18M17 3c-2 2-3 5-3 8h3v10',
     aff: 'M3 4h18v12H3zM8 20h8M12 16v4',
     pos: 'M3 4h18v12H3zM8 20h8M12 16v4',
@@ -243,16 +244,17 @@
       : '<p class="ws-empty">Rien ne correspond à « ' + h(ui.q.trim()) + ' ». Essayez « caisse », « livraison » ou « étiquettes ».</p>';
     var depart = T.formules.filter(function (f) { return f.prix != null; })[0];
     $('#hero-prix').textContent = eur(depart.prix);
-    rendrePlateformes();
+    rendreSectionModule('pla', '#plat-ajout', '#plat-prix');
+    rendreSectionModule('ia', '#ia-ajout', '#ia-prix');
     rendreComparatif();
     rendreResume(d, '<a class="ws-cta ws-cta--block" href="panier.html">Voir le panier</a>');
   }
-  // La section des plateformes de livraison : son prix et son bouton suivent le panier.
-  function rendrePlateformes() {
-    var m = T.modules.filter(function (x) { return x.k === 'pla'; })[0], b = $('#plat-ajout');
+  // Les sections d'un module sur l'accueil (plateformes, assistant IA) : prix et bouton suivent le panier.
+  function rendreSectionModule(k, bouton, prix) {
+    var m = T.modules.filter(function (x) { return x.k === k; })[0], b = $(bouton);
     if (!m || !b) return;
-    var f = formule(etat.formule), dedans = inclus(m, f), on = !!etat.modules.pla;
-    $('#plat-prix').textContent = dedans ? 'Inclus dans ' + f.nom + '.' : eur(m.prix) + ' HT par mois et par point de vente, inclus dans Enterprise.';
+    var f = formule(etat.formule), dedans = inclus(m, f), on = !!etat.modules[k];
+    $(prix).textContent = dedans ? 'Inclus dans ' + f.nom + '.' : eur(m.prix) + ' HT par mois et par point de vente, inclus dans Enterprise.';
     b.hidden = dedans;
     b.className = on ? 'ws-btn' : 'ws-cta';
     b.setAttribute('aria-pressed', on);
@@ -268,6 +270,7 @@
       ['Points de vente', [T_('Jusqu’à 9'), T_('Jusqu’à 49'), T_('Sans limite')]],
       ['Webshop, Livraison, Cuisine', [O, Y, Y]],
       ['Consultant, Fournisseurs, Affichage', [O, O, Y]],
+      ['Assistant IA, les agents Trooper', [O, O, Y]],
       ['Plateformes de livraison', [O, O, Y]],
       ['Plusieurs enseignes', [N, N, Y]],
       ['API et intégrations', [N, N, Y]],
