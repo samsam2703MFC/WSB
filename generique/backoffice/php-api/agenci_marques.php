@@ -12,11 +12,24 @@
 // ============================================================================
 declare(strict_types=1);
 
-/** Ajoute la colonne marque_id aux clients d'avant (idempotent). */
+/**
+ * Ajoute la colonne marque_id aux clients d'avant, puis son index (idempotent).
+ * Le schéma ne suffit pas pour une base existante : CREATE TABLE IF NOT EXISTS
+ * ne retouche pas une table déjà là, donc l'index se crée ici.
+ */
 function wsm_ai_marques_colonne(PDO $pdo): void {
     wsm_ensure_columns($pdo, 'wsm_ai_firmy', [
         'marque_id' => ['INT UNSIGNED NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'],
     ]);
+    if (!in_array('marque_id', wsm_table_columns($pdo, 'wsm_ai_firmy'), true)) return;   // table absente : le schéma crée tout
+    try {
+        if (wsm_config()['engine'] === 'mysql') {
+            $st = $pdo->query("SHOW INDEX FROM wsm_ai_firmy WHERE Key_name = 'ix_wsm_ai_firmy_marque'");
+            if (!$st || $st->fetch() === false) $pdo->exec("ALTER TABLE wsm_ai_firmy ADD KEY `ix_wsm_ai_firmy_marque` (`marque_id`)");
+        } else {
+            $pdo->exec("CREATE INDEX IF NOT EXISTS ix_wsm_ai_firmy_marque ON wsm_ai_firmy (marque_id)");
+        }
+    } catch (Throwable $e) { /* concurrence : une autre requête vient de le créer */ }
 }
 
 /** Colonne puis migration, si un client actif n'a pas de marque. Une requête indexée quand tout est fait. */
@@ -98,7 +111,155 @@ function wsm_ai_marques_migrer(PDO $pdo): int {
             $n++;
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
+            error_log('wsm_ai_marques_migrer : client ' . (int) $f['id'] . ' non migré : ' . $e->getMessage());
         }
     }
     return $n;
+}
+
+
+// ---------------------------------------------------------------------------
+//  Les magasins. Les droits se jouent ici, jamais seulement dans les pages :
+//  un franchisé ne voit que les magasins qu'il exploite ; le propriétaire de la
+//  marque voit et gère tous ceux de sa marque.
+// ---------------------------------------------------------------------------
+
+const WSM_AI_MAGASIN_CHAMPS = ['nom', 'adresse', 'code_postal', 'ville', 'pays', 'horaires'];
+const WSM_AI_MAGASIN_DETAIL = ['adresse', 'code_postal', 'ville', 'pays', 'horaires'];
+
+/** Les magasins que ce client exploite ; tous ceux de la marque s'il la possède. */
+function wsm_ai_magasins(PDO $pdo, array $firma): array {
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    $sql = "SELECT m.*, COALESCE(f.nom, '') AS exploitant_nom FROM wsm_ai_magasins m LEFT JOIN wsm_ai_firmy f ON f.id = m.firma_id WHERE ";
+    if ($marque && wsm_ai_marque_proprietaire($marque, $firma)) {
+        $st = $pdo->prepare($sql . "m.marque_id = ? ORDER BY m.nom, m.id");
+        $st->execute([(int) $marque['id']]);
+    } else {
+        $st = $pdo->prepare($sql . "m.firma_id = ? AND m.marque_id = ? ORDER BY m.nom, m.id");
+        $st->execute([(int) $firma['id'], (int) ($firma['marque_id'] ?? 0)]);
+    }
+    return $st->fetchAll() ?: [];
+}
+
+/** Un magasin, s'il est visible de ce client ; null sinon. */
+function wsm_ai_magasin(PDO $pdo, array $firma, int $id): ?array {
+    if ($id <= 0) return null;
+    foreach (wsm_ai_magasins($pdo, $firma) as $m) if ((int) $m['id'] === $id) return $m;
+    return null;
+}
+
+/** Valide les champs communs. Renvoie [erreur ou '', valeurs]. */
+function wsm_ai_magasin_valeurs(array $in, ?array $existant): array {
+    $v = [];
+    foreach (WSM_AI_MAGASIN_CHAMPS as $c) {
+        $v[$c] = array_key_exists($c, $in) ? trim((string) $in[$c]) : (string) ($existant[$c] ?? ($c === 'pays' ? 'FR' : ''));
+    }
+    if (mb_strlen($v['nom']) < 2 || mb_strlen($v['nom']) > 200) return [wsm_ai_t('Le nom du magasin compte de 2 à 200 caractères.'), $v];
+    $v['adresse'] = mb_substr($v['adresse'], 0, 300);
+    $v['code_postal'] = mb_substr($v['code_postal'], 0, 20);
+    $v['ville'] = mb_substr($v['ville'], 0, 120);
+    $v['pays'] = mb_substr($v['pays'] !== '' ? $v['pays'] : 'FR', 0, 2) ?: 'FR';
+    $v['horaires'] = mb_substr($v['horaires'], 0, 1000);
+    return ['', $v];
+}
+
+/** L'exploitant demandé doit être 0 ou un client de la marque. */
+function wsm_ai_magasin_exploitant_ok(PDO $pdo, int $marqueId, int $firmaId): bool {
+    if ($firmaId === 0) return true;
+    foreach (wsm_ai_marque_clients($pdo, $marqueId) as $c) if ((int) $c['id'] === $firmaId) return true;
+    return false;
+}
+
+/** Écrit le magasin (création si $id = 0) et renvoie son id. */
+function wsm_ai_magasin_ecrire(PDO $pdo, int $marqueId, array $v, int $exploitant, int $id): int {
+    $now = wsm_ai_maintenant();
+    if ($id > 0) {
+        $pdo->prepare("UPDATE wsm_ai_magasins SET nom = ?, adresse = ?, code_postal = ?, ville = ?, pays = ?, horaires = ?, firma_id = ?, updated_at = ? WHERE id = ? AND marque_id = ?")
+            ->execute([$v['nom'], $v['adresse'], $v['code_postal'], $v['ville'], $v['pays'], $v['horaires'], $exploitant, $now, $id, $marqueId]);
+        return $id;
+    }
+    $pdo->prepare("INSERT INTO wsm_ai_magasins (marque_id, firma_id, nom, adresse, code_postal, ville, pays, horaires, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
+        ->execute([$marqueId, $exploitant, $v['nom'], $v['adresse'], $v['code_postal'], $v['ville'], $v['pays'], $v['horaires'], $now, $now]);
+    return (int) $pdo->lastInsertId();
+}
+
+/** Crée (id = 0) ou modifie un magasin. Renvoie [ok, message, id]. */
+function wsm_ai_magasin_enregistrer(PDO $pdo, array $firma, array $membre, array $in, int $id = 0): array {
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Seuls le propriétaire et les administrateurs gèrent les magasins.'), 0];
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    if (!$marque) return [false, wsm_ai_t('Ce compte n\'a pas de marque.'), 0];
+    $mid = (int) $marque['id'];
+    $proprio = wsm_ai_marque_proprietaire($marque, $firma);
+    $sansProprio = (int) $marque['proprietaire_firma_id'] <= 0;
+    $existant = null;
+    if ($id > 0) {
+        $existant = wsm_ai_magasin($pdo, $firma, $id);
+        if (!$existant) return [false, wsm_ai_t('Magasin introuvable.'), 0];
+    }
+    $acteur = (string) ($membre['email'] ?? '');
+    if ($proprio) {
+        [$err, $v] = wsm_ai_magasin_valeurs($in, $existant);
+        if ($err !== '') return [false, $err, 0];
+        $exploitant = array_key_exists('firma_id', $in) ? (int) $in['firma_id'] : (int) ($existant['firma_id'] ?? 0);
+        if (!wsm_ai_magasin_exploitant_ok($pdo, $mid, $exploitant)) return [false, wsm_ai_t('L\'exploitant doit être un client de la marque.'), 0];
+    } elseif ($sansProprio) {
+        // Marque sans propriétaire : chacun gère les siens, il en est l'exploitant.
+        if ($existant && (int) $existant['firma_id'] !== (int) $firma['id']) return [false, wsm_ai_t('Magasin introuvable.'), 0];
+        [$err, $v] = wsm_ai_magasin_valeurs($in, $existant);
+        if ($err !== '') return [false, $err, 0];
+        $exploitant = (int) $firma['id'];
+    } else {
+        // Franchisé d'une marque possédée : le détail de ses magasins seulement.
+        if (!$existant) return [false, wsm_ai_t('Seul le propriétaire de la marque crée un magasin.'), 0];
+        $in2 = array_intersect_key($in, array_flip(WSM_AI_MAGASIN_DETAIL));
+        [$err, $v] = wsm_ai_magasin_valeurs($in2, $existant);
+        if ($err !== '') return [false, $err, 0];
+        $exploitant = (int) $existant['firma_id'];
+    }
+    $nid = wsm_ai_magasin_ecrire($pdo, $mid, $v, $exploitant, $id);
+    wsm_ai_journal($pdo, (int) $firma['id'], $acteur, $id > 0 ? 'magasin_modifie' : 'magasin_cree', $v['nom'] . ' (#' . $nid . ')');
+    return [true, wsm_ai_t('Magasin enregistré.'), $nid];
+}
+
+/** Supprime un magasin : le propriétaire de la marque, ou l'exploitant d'une marque sans propriétaire. */
+function wsm_ai_magasin_supprimer(PDO $pdo, array $firma, array $membre, int $id): array {
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Seuls le propriétaire et les administrateurs gèrent les magasins.')];
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    $m = $marque ? wsm_ai_magasin($pdo, $firma, $id) : null;
+    if (!$m) return [false, wsm_ai_t('Magasin introuvable.')];
+    $sansProprio = (int) $marque['proprietaire_firma_id'] <= 0;
+    if (!wsm_ai_marque_proprietaire($marque, $firma) && !$sansProprio) {
+        return [false, wsm_ai_t('Seul le propriétaire de la marque supprime un magasin.')];
+    }
+    return wsm_ai_magasin_effacer($pdo, $m, (int) $firma['id'], (string) ($membre['email'] ?? ''));
+}
+
+function wsm_ai_magasin_effacer(PDO $pdo, array $m, int $firmaId, string $acteur): array {
+    $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_medias WHERE magasin_id = ? AND portee = 'magasin'");
+    $st->execute([(int) $m['id']]);
+    $n = (int) $st->fetchColumn();
+    if ($n > 0) return [false, wsm_ai_t('Ce magasin a encore %d média(s) rattaché(s) : supprimez-les ou rangez-les ailleurs d\'abord.', $n)];
+    $pdo->prepare("DELETE FROM wsm_ai_magasins WHERE id = ?")->execute([(int) $m['id']]);
+    wsm_ai_journal($pdo, $firmaId, $acteur, 'magasin_supprime', $m['nom'] . ' (#' . (int) $m['id'] . ')');
+    return [true, wsm_ai_t('Magasin supprimé.')];
+}
+
+/** Pour la console : mêmes champs, sans contrôle de rôle client, journalisé. Renvoie [ok, message, id]. */
+function wsm_ai_magasin_console(PDO $pdo, int $marqueId, array $in, int $id, string $kto): array {
+    $marque = wsm_ai_marque($pdo, $marqueId);
+    if (!$marque) return [false, wsm_ai_t('Marque introuvable.'), 0];
+    $existant = null;
+    if ($id > 0) {
+        $st = $pdo->prepare("SELECT * FROM wsm_ai_magasins WHERE id = ? AND marque_id = ?");
+        $st->execute([$id, $marqueId]);
+        $existant = $st->fetch() ?: null;
+        if (!$existant) return [false, wsm_ai_t('Magasin introuvable.'), 0];
+    }
+    [$err, $v] = wsm_ai_magasin_valeurs($in, $existant);
+    if ($err !== '') return [false, $err, 0];
+    $exploitant = array_key_exists('firma_id', $in) ? (int) $in['firma_id'] : (int) ($existant['firma_id'] ?? 0);
+    if (!wsm_ai_magasin_exploitant_ok($pdo, $marqueId, $exploitant)) return [false, wsm_ai_t('L\'exploitant doit être un client de la marque.'), 0];
+    $nid = wsm_ai_magasin_ecrire($pdo, $marqueId, $v, $exploitant, $id);
+    wsm_ai_journal($pdo, $exploitant > 0 ? $exploitant : (int) $marque['proprietaire_firma_id'], 'console:' . $kto, $id > 0 ? 'magasin_modifie' : 'magasin_cree', $v['nom'] . ' (#' . $nid . ')');
+    return [true, wsm_ai_t('Magasin enregistré.'), $nid];
 }

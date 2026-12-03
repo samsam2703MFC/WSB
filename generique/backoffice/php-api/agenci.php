@@ -172,7 +172,7 @@ function wsm_ai_pret(PDO $pdo): void {
     $k = spl_object_id($pdo);
     if (isset($fait[$k])) return;
     if (!wsm_ai_installe($pdo) || !wsm_table_exists($pdo, 'wsm_ai_profils') || !wsm_table_exists($pdo, 'wsm_ai_marques')) {
-        wsm_ai_marques_colonne($pdo);   // avant le schéma : son index sur marque_id exige la colonne
+        wsm_ai_marques_colonne($pdo);   // avant le schéma : son index sur marque_id exige la colonne ; crée aussi l'index d'une base existante
         wsm_apply_schema($pdo);
     }
     $n = (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_profils")->fetchColumn();
