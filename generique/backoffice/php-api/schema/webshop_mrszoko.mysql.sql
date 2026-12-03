@@ -1984,7 +1984,7 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_medias` (
   `firma_id`   INT UNSIGNED NOT NULL DEFAULT 0,
   `magasin_id` INT UNSIGNED NOT NULL DEFAULT 0,
   `portee`     VARCHAR(10)  NOT NULL DEFAULT '',
-  `type`       VARCHAR(10)  NOT NULL DEFAULT '',
+  `type`       VARCHAR(20)  NOT NULL DEFAULT '',
   `role`       VARCHAR(20)  NOT NULL DEFAULT '',
   `fichier`    VARCHAR(80)  NOT NULL DEFAULT '',
   `mime`       VARCHAR(60)  NOT NULL DEFAULT '',

@@ -1,7 +1,7 @@
 <?php
 // ============================================================================
-//  agenci_medias.php, la médiathèque de Trooper : photos, vidéos, documents et
-//  logos, rangés par marque, par client ou par magasin.
+//  agenci_medias.php, la médiathèque de Trooper : photos, vidéos, documents,
+//  logos, polices et illustrations, rangés par marque, par client ou par magasin.
 //
 //  Les fichiers vivent HORS du dossier public (wsm_data_dir()/trooper-medias)
 //  et ne sortent que par wsm_ai_media_fichier(), qui contrôle les droits :
@@ -17,12 +17,15 @@
 // ============================================================================
 declare(strict_types=1);
 
-const WSM_AI_MEDIA_TYPES = ['photo' => 'Photo', 'video' => 'Vidéo', 'document' => 'Document', 'logo' => 'Logo'];
+const WSM_AI_MEDIA_TYPES = ['photo' => 'Photo', 'video' => 'Vidéo', 'document' => 'Document', 'logo' => 'Logo', 'typographie' => 'Typographie', 'illustration' => 'Illustration'];
 const WSM_AI_LOGO_ROLES  = ['logo_principal' => 'Logo principal', 'logo_clair' => 'Logo clair', 'logo_fonce' => 'Logo foncé', 'icone' => 'Icône'];
 const WSM_AI_PORTEES     = ['marque' => 'Toute la marque', 'client' => 'Notre entreprise', 'magasin' => 'Un magasin'];
 
-const WSM_AI_MEDIA_MAX = ['photo' => 8 * 1048576, 'logo' => 8 * 1048576, 'document' => 20 * 1048576, 'video' => 50 * 1048576];
-const WSM_AI_MEDIA_MIMES = ['webp' => 'image/webp', 'jpg' => 'image/jpeg', 'png' => 'image/png', 'pdf' => 'application/pdf', 'mp4' => 'video/mp4'];
+const WSM_AI_MEDIA_MAX = ['photo' => 8 * 1048576, 'logo' => 8 * 1048576, 'illustration' => 8 * 1048576, 'typographie' => 10 * 1048576, 'document' => 50 * 1048576, 'video' => 50 * 1048576];
+const WSM_AI_MEDIA_MIMES = ['webp' => 'image/webp', 'jpg' => 'image/jpeg', 'png' => 'image/png', 'pdf' => 'application/pdf', 'mp4' => 'video/mp4',
+                            'ttf' => 'font/ttf', 'otf' => 'font/otf', 'woff2' => 'font/woff2'];
+/** Les extensions d'une police : ces fichiers ne sont jamais servis en ligne, toujours en pièce jointe. */
+const WSM_AI_MEDIA_POLICES = ['ttf', 'otf', 'woff2'];
 /** Métadonnées modifiables : champ => longueur maximale. */
 const WSM_AI_MEDIA_META = ['titre' => 200, 'alt' => 300, 'mots_cles' => 500, 'occasion' => 100, 'produit' => 200, 'langue' => 5, 'credit' => 200, 'droits' => 300];
 
@@ -96,7 +99,7 @@ function wsm_ai_medias(PDO $pdo, array $firma, array $filtres = []): array {
 
 /** Un nom de fichier que nous avons produit nous-mêmes, jamais autre chose. */
 function wsm_ai_media_nom_valide(string $f): bool {
-    return (bool) preg_match('/^[a-f0-9]{24}\.(webp|jpg|png|pdf|mp4)$/', $f);
+    return (bool) preg_match('/^[a-f0-9]{24}\.(webp|jpg|png|pdf|mp4|ttf|otf|woff2)$/', $f);
 }
 
 /** Le fichier à servir, s'il est visible de ce client et présent sur disque ; null sinon. */
@@ -113,7 +116,7 @@ function wsm_ai_media_fichier(PDO $pdo, array $firma, int $id): ?array {
         'chemin' => $chemin,
         'mime'   => WSM_AI_MEDIA_MIMES[$ext] ?? 'application/octet-stream',
         'nom'    => $nom . '.' . $ext,
-        'inline' => $m['type'] !== 'document',
+        'inline' => !in_array($m['type'], ['document', 'typographie'], true) && !in_array($ext, WSM_AI_MEDIA_POLICES, true),
     ];
 }
 
@@ -168,13 +171,91 @@ function wsm_ai_media_dates_ok(?string $publie, ?string $expire): bool {
     return $publie === null || $expire === null || $publie === '' || $expire === '' || substr($expire, 0, 10) >= substr($publie, 0, 10);
 }
 
-/** Les 4 octets « ftyp » d'un MP4 sont aux positions 4 à 7, le PDF commence par %PDF-. */
+/** L'extension d'une police d'après ses premiers octets (jamais son nom) : TTF 00 01 00 00 ou « true », OTF « OTTO », WOFF2 « wOF2 ». null sinon. */
+function wsm_ai_media_police_ext(string $chemin): ?string {
+    $h = @fopen($chemin, 'rb');
+    if (!$h) return null;
+    $b = (string) fread($h, 4);
+    fclose($h);
+    return match ($b) { "\x00\x01\x00\x00", 'true' => 'ttf', 'OTTO' => 'otf', 'wOF2' => 'woff2', default => null };
+}
+
+/** Les 4 octets « ftyp » d'un MP4 sont aux positions 4 à 7, le PDF commence par %PDF-, une police par sa signature. */
 function wsm_ai_media_signature(string $chemin, string $type): bool {
+    if ($type === 'typographie') return wsm_ai_media_police_ext($chemin) !== null;
     $h = @fopen($chemin, 'rb');
     if (!$h) return false;
     $b = (string) fread($h, 12);
     fclose($h);
     return $type === 'document' ? substr($b, 0, 5) === '%PDF-' : substr($b, 4, 4) === 'ftyp';
+}
+
+/** Ce contenu est-il un SVG (balise <svg> dans ses premiers Ko) ? */
+function wsm_ai_media_est_svg(string $chemin): bool {
+    $h = @fopen($chemin, 'rb');
+    if (!$h) return false;
+    $b = (string) fread($h, 4096);
+    fclose($h);
+    return preg_match('/<svg[\s>]/i', $b) === 1;
+}
+
+/** Ce serveur sait-il convertir un SVG (Imagick avec le format SVG) ? */
+function wsm_ai_media_svg_dispo(): bool {
+    if (!class_exists('Imagick')) return false;
+    try { return (bool) Imagick::queryFormats('SVG'); } catch (Throwable $e) { return false; }
+}
+
+/**
+ * Un SVG ne porte ni script, ni gestionnaire d'événement (onload=), ni
+ * référence extérieure (href autre que « #ancre », url(http…), @import,
+ * entité externe). Refusé AVANT toute conversion : le moteur de rendu ne lit
+ * jamais un SVG qui irait chercher autre chose que lui-même.
+ */
+function wsm_ai_media_svg_sur(string $svg): bool {
+    $s = html_entity_decode($svg, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    foreach ([$svg, $s] as $t) {
+        if (preg_match('/<\s*(script|foreignObject|iframe|embed|object)\b/i', $t)) return false;
+        if (preg_match('/[\s"\'\/]on[a-z]+\s*=/i', $t)) return false;
+        if (preg_match('/<!ENTITY/i', $t)) return false;
+        if (preg_match('/javascript\s*:/i', $t)) return false;
+        if (preg_match('/@import/i', $t)) return false;
+        if (preg_match_all('/\b(?:xlink:)?href\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))/i', $t, $m, PREG_SET_ORDER)) {
+            foreach ($m as $x) { $v = trim((string) ($x[1] ?? '') . (string) ($x[2] ?? '') . (string) ($x[3] ?? '')); if ($v !== '' && $v[0] !== '#') return false; }
+        }
+        if (preg_match_all('/url\(\s*([^)]*)\)/i', $t, $m)) {
+            foreach ($m[1] as $v) { $v = trim($v, " \t\r\n\"'"); if ($v !== '' && $v[0] !== '#') return false; }
+        }
+    }
+    return true;
+}
+
+/**
+ * Convertit un SVG en PNG (Imagick) : renvoie le chemin d'un PNG temporaire,
+ * ou null (pas d'Imagick, SVG illisible). Le seul endroit qui touche Imagick.
+ */
+function wsm_ai_media_svg_png(string $chemin): ?string {
+    if (!wsm_ai_media_svg_dispo() || !is_file($chemin)) return null;
+    $svg = @file_get_contents($chemin);
+    if ($svg === false || $svg === '') return null;
+    $sortie = tempnam(sys_get_temp_dir(), 'svg');
+    if ($sortie === false) return null;
+    try {
+        $im = new Imagick();
+        $im->setBackgroundColor(new ImagickPixel('transparent'));
+        $im->setResolution(144, 144);
+        $im->readImageBlob($svg);
+        $im->setImageFormat('png32');
+        $w = $im->getImageWidth(); $h = $im->getImageHeight();
+        if ($w < 1 || $h < 1) { $im->clear(); @unlink($sortie); return null; }
+        if (max($w, $h) > WSM_MEDIA_MAX_EDGE) $im->thumbnailImage(WSM_MEDIA_MAX_EDGE, WSM_MEDIA_MAX_EDGE, true);
+        $ok = $im->writeImage('png32:' . $sortie);
+        $im->clear();
+        if (!$ok || (int) @filesize($sortie) <= 0) { @unlink($sortie); return null; }
+        return $sortie;
+    } catch (Throwable $e) {
+        @unlink($sortie);
+        return null;
+    }
 }
 
 /**
@@ -195,8 +276,18 @@ function wsm_ai_media_creer(PDO $pdo, int $marqueId, int $firmaId, int $magasinI
     $dir = wsm_ai_media_dir();
     if (!is_dir($dir) || !is_writable($dir)) return [false, wsm_ai_t('Le dossier des médias n\'est pas disponible.'), 0];
     $largeur = 0; $hauteur = 0;
-    if ($type === 'photo' || $type === 'logo') {
-        [$nom, $code, $largeur, $hauteur] = wsm_media_reencoder($chemin, $dir, $type === 'logo');
+    if ($type === 'photo' || $type === 'logo' || $type === 'illustration') {
+        $source = $chemin; $temporaire = '';
+        if ($type === 'illustration' && wsm_ai_media_est_svg($chemin)) {
+            // Un SVG n'est jamais gardé : converti en PNG, puis ré-encodé comme une image ; refusé sans Imagick.
+            if (!wsm_ai_media_svg_sur((string) file_get_contents($chemin))) return [false, wsm_ai_t('Ce SVG contient du code actif ou des liens extérieurs : il est refusé.'), 0];
+            if (!wsm_ai_media_svg_dispo()) return [false, wsm_ai_t('Ce serveur n\'accepte pas le SVG : exportez l\'illustration en PNG, JPEG ou WebP.'), 0];
+            $temporaire = (string) wsm_ai_media_svg_png($chemin);
+            if ($temporaire === '') return [false, wsm_ai_t('Ce fichier SVG est illisible.'), 0];
+            $source = $temporaire;
+        }
+        [$nom, $code, $largeur, $hauteur] = wsm_media_reencoder($source, $dir, $type !== 'photo');
+        if ($temporaire !== '') @unlink($temporaire);
         if ($nom === null) {
             return [false, [
                 'pas_image' => wsm_ai_t('Ce fichier n\'est pas une image.'),
@@ -209,9 +300,10 @@ function wsm_ai_media_creer(PDO $pdo, int $marqueId, int $firmaId, int $magasinI
         $ext = strtolower(pathinfo($nom, PATHINFO_EXTENSION));
     } else {
         if (!wsm_ai_media_signature($chemin, $type)) {
-            return [false, $type === 'document' ? wsm_ai_t('Seuls les documents PDF sont acceptés.') : wsm_ai_t('Seules les vidéos MP4 sont acceptées.'), 0];
+            return [false, $type === 'document' ? wsm_ai_t('Seuls les documents PDF sont acceptés.')
+                         : ($type === 'typographie' ? wsm_ai_t('Seules les polices TTF, OTF et WOFF2 sont acceptées.') : wsm_ai_t('Seules les vidéos MP4 sont acceptées.')), 0];
         }
-        $ext = $type === 'document' ? 'pdf' : 'mp4';
+        $ext = $type === 'document' ? 'pdf' : ($type === 'typographie' ? (string) wsm_ai_media_police_ext($chemin) : 'mp4');
         $nom = bin2hex(random_bytes(12)) . '.' . $ext;
         if (!@copy($chemin, $dir . '/' . $nom)) return [false, wsm_ai_t('L\'écriture du fichier a échoué.'), 0];
         @chmod($dir . '/' . $nom, 0644);

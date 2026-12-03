@@ -348,6 +348,128 @@ $avantS = count(glob("$envois/*", GLOB_ONLYDIR) ?: []);
 $supR = $http('?p=envoi', ['_csrf' => $jetonS, 'action' => 'ouvrir', 'nom' => 'a.pdf', 'taille' => '10', 'type' => 'document']);
 ok('route : un accès support (lecture seule) reçoit 403 et n\'ouvre rien', $oks && $jetonS !== '' && $supR['code'] === 403 && ($supR['json']['ok'] ?? null) === false
    && count(glob("$envois/*", GLOB_ONLYDIR) ?: []) === $avantS, [$oks, $supR['code'], $supR['body']]);
+
+echo "\n-- 3. types Typographie et Illustration --\n";
+$mediaDir = wsm_ai_media_dir();
+$dep = fn(string $contenu, string $nom, string $type, array $f = null, array $m = null) => (function () use ($contenu, $nom, $type, $f, $m, $pdo, $fF, $mF, $tmp) {
+    file_put_contents("$tmp/depot.bin", $contenu);
+    return wsm_ai_media_ajouter_chemin($pdo, $f ?? $fF, $m ?? $mF, "$tmp/depot.bin", $nom, ['type' => $type, 'portee' => 'client']);
+})();
+$entetes = ['ttf' => "\x00\x01\x00\x00", 'ttf2' => 'true', 'otf' => 'OTTO', 'woff2' => 'wOF2'];
+$ids = [];
+foreach ($entetes as $cle => $tete) {
+    $ext = $cle === 'ttf2' ? 'ttf' : $cle;
+    [$okp, $msgp, $idp] = $dep($tete . random_bytes(300), "Marque-$cle.$ext", 'typographie');
+    $ligne = $okp ? wsm_ai_media($pdo, $idp) : null;
+    ok("police $cle (signature réelle) acceptée, stockée en .$ext sous un nom aléatoire", $okp && $ligne && $ligne['type'] === 'typographie' && $ligne['mime'] === WSM_AI_MEDIA_MIMES[$ext]
+       && preg_match('/^[a-f0-9]{24}\.' . $ext . '$/', $ligne['fichier']) === 1 && wsm_ai_media_nom_valide($ligne['fichier']) && is_file("$mediaDir/{$ligne['fichier']}"), [$okp, $msgp]);
+    if ($okp) $ids[$cle] = $idp;
+}
+[$okH, $msgH] = $dep('<html><script>alert(1)</script></html>' . str_repeat(' ', 100), 'faux.woff2', 'typographie');
+ok('un HTML renommé .woff2 est refusé par la signature', !$okH && $msgH !== '');
+[$okS, ] = $dep('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', 'x.ttf', 'typographie');
+ok('un SVG avec script renommé .ttf est refusé', !$okS);
+[$okP, ] = $dep("\x89PNG\r\n\x1a\n" . random_bytes(100), 'x.otf', 'typographie');
+ok('un PNG renommé .otf est refusé', !$okP);
+[$okG, $msgG] = $dep("\x00\x01\x00\x00" . str_repeat('a', 10 * $Mo), 'gros.ttf', 'typographie');
+ok('une police de plus de 10 Mo est refusée', !$okG && str_contains($msgG, '10'));
+ok('plafonds : police 10 Mo, illustration 8 Mo, PDF 50 Mo', WSM_AI_MEDIA_MAX['typographie'] === 10 * $Mo && WSM_AI_MEDIA_MAX['illustration'] === 8 * $Mo && WSM_AI_MEDIA_MAX['document'] === 50 * $Mo);
+ok('l\'envoi en morceaux accepte les nouveaux types', wsm_ai_envoi_ouvrir($fF, $mF, 'a.ttf', 100, 'typographie')[0] && wsm_ai_envoi_ouvrir($fF, $mF, 'a.png', 100, 'illustration')[0]
+   && !wsm_ai_envoi_ouvrir($fF, $mF, 'a.ttf', 11 * $Mo, 'typographie')[0]);
+$vider();
+
+// Illustration : image ré-encodée comme une photo.
+$gd = imagecreatetruecolor(40, 30); imagefill($gd, 0, 0, imagecolorallocate($gd, 200, 30, 30));
+ob_start(); imagepng($gd); $png = (string) ob_get_clean(); imagedestroy($gd);
+[$okI, $msgI, $idI] = $dep($png, 'motif.png', 'illustration');
+$li = $okI ? wsm_ai_media($pdo, $idI) : null;
+ok('illustration PNG acceptée et ré-encodée', $okI && $li && $li['type'] === 'illustration' && in_array($li['mime'], ['image/webp', 'image/png', 'image/jpeg'], true) && (int) $li['largeur'] === 40, [$okI, $msgI]);
+[$okT, ] = $dep('juste du texte, pas une image', 'x.png', 'illustration');
+ok('un texte n\'est pas une illustration', !$okT);
+
+// SVG : jamais gardé.
+$svgSain = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="40" height="30" fill="#c81e1e"/></svg>';
+$svgScript = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert("PWNED")</script><rect width="9" height="9"/></svg>';
+$aucunSvg = function () use ($mediaDir): bool { foreach (glob("$mediaDir/*") ?: [] as $x) if (preg_match('/svg/i', basename($x)) || str_contains((string) @file_get_contents($x, false, null, 0, 400), '<svg')) return false; return true; };
+foreach ([
+    'script' => $svgScript, 'onload' => '<svg xmlns="http://www.w3.org/2000/svg" onload="x()"><rect/></svg>', 'on* simple quote' => "<svg xmlns='http://www.w3.org/2000/svg'><rect onclick='x()'/></svg>",
+    'href http' => '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><image xlink:href="http://evil.test/a.png"/></svg>',
+    'href file' => '<svg xmlns="http://www.w3.org/2000/svg"><image href="file:///etc/passwd"/></svg>',
+    'href data' => '<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/png;base64,AAAA"/></svg>',
+    'url http' => '<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:url(http://evil.test/x)"/></svg>',
+    'entité externe' => '<!DOCTYPE svg [<!ENTITY x SYSTEM "file:///etc/passwd">]><svg xmlns="http://www.w3.org/2000/svg"><text>&x;</text></svg>',
+    'foreignObject' => '<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><div/></foreignObject></svg>',
+] as $nomSvg => $contenuSvg) ok("wsm_ai_media_svg_sur refuse : $nomSvg", !wsm_ai_media_svg_sur($contenuSvg));
+ok('wsm_ai_media_svg_sur accepte un SVG sain (href interne « # » compris)', wsm_ai_media_svg_sur($svgSain) && wsm_ai_media_svg_sur('<svg xmlns="http://www.w3.org/2000/svg"><defs><g id="a"/></defs><use href="#a"/><rect fill="url(#a)"/></svg>'));
+$avant = $nbMedias();
+[$okV, $msgV] = $dep($svgScript, 'piege.svg', 'illustration');
+ok('un SVG avec script est refusé avec un message, aucun média, aucun .svg sur disque', !$okV && $msgV !== '' && $nbMedias() === $avant && $aucunSvg(), $msgV);
+ok('le message de refus d\'un SVG dangereux n\'est pas la clé brute vide', !str_contains($msgV, "\u{2014}"));
+if (wsm_ai_media_svg_dispo()) {
+    [$okV2, $msgV2, $idV2] = $dep($svgSain, 'logo.svg', 'illustration');
+    $lv = $okV2 ? wsm_ai_media($pdo, $idV2) : null;
+    ok('avec Imagick : un SVG sain est converti, le .svg n\'est pas gardé', $okV2 && $lv && !str_ends_with($lv['fichier'], '.svg') && $aucunSvg(), [$okV2, $msgV2]);
+    [$okV3, ] = $dep($svgScript, 'piege.svg', 'illustration');
+    ok('avec Imagick : le SVG avec script reste refusé avant conversion', !$okV3 && $aucunSvg());
+    $pngSvg = wsm_ai_media_svg_png("$tmp/depot.bin");
+    ok('wsm_ai_media_svg_png rend un PNG', $pngSvg !== null && str_starts_with((string) @file_get_contents((string) $pngSvg, false, null, 0, 8), "\x89PNG"));
+    if ($pngSvg) @unlink($pngSvg);
+} else {
+    echo "  - SKIP : branche Imagick (conversion SVG vers PNG) : Imagick avec SVG est absent de ce serveur ; wsm_ai_media_svg_png est isolée, testée seulement en refus\n";
+    [$okV2, $msgV2] = $dep($svgSain, 'logo.svg', 'illustration');
+    ok('sans Imagick : même un SVG sain est refusé avec le message dédié, aucun .svg sur disque', !$okV2 && $msgV2 !== '' && $aucunSvg() && wsm_ai_media_svg_png("$tmp/depot.bin") === null, $msgV2);
+}
+
+// La page « media » : une police est toujours en pièce jointe.
+$ouvrirSession('fr@atelier.test');
+$pf = $http('?p=media&id=' . $ids['woff2']);
+ok('media : une police WOFF2 est servie en pièce jointe, font/woff2, nosniff', $pf['code'] === 200 && str_starts_with($pf['h']['content-type'] ?? '', 'font/woff2')
+   && str_starts_with($pf['h']['content-disposition'] ?? '', 'attachment') && ($pf['h']['x-content-type-options'] ?? '') === 'nosniff' && !str_contains($pf['h']['content-disposition'] ?? '', 'inline'), $pf['h']);
+foreach (['ttf' => 'font/ttf', 'otf' => 'font/otf'] as $e => $mime) {
+    $pp = $http('?p=media&id=' . $ids[$e]);
+    ok("media : la police .$e a le bon Content-Type et reste en pièce jointe", $pp['code'] === 200 && str_starts_with($pp['h']['content-type'] ?? '', $mime) && str_starts_with($pp['h']['content-disposition'] ?? '', 'attachment') && str_contains($pp['h']['content-disposition'] ?? '', '.' . $e . '"'));
+}
+$pi = $http('?p=media&id=' . $idI);
+ok('media : une illustration est servie en ligne', $pi['code'] === 200 && str_starts_with($pi['h']['content-disposition'] ?? '', 'inline') && str_starts_with($pi['h']['content-type'] ?? '', 'image/'));
+$ficPol = wsm_ai_media_fichier($pdo, $fF, (int) $ids['woff2']);
+ok('wsm_ai_media_fichier : une police n\'est jamais « inline »', $ficPol && $ficPol['inline'] === false);
+// Même si la ligne annonçait un autre type, l'extension de police force la pièce jointe.
+$pdo->prepare("UPDATE wsm_ai_medias SET type = 'photo' WHERE id = ?")->execute([$ids['woff2']]);
+ok('une police étiquetée « photo » reste en pièce jointe (extension)', wsm_ai_media_fichier($pdo, $fF, (int) $ids['woff2'])['inline'] === false);
+$pdo->prepare("UPDATE wsm_ai_medias SET type = 'typographie' WHERE id = ?")->execute([$ids['woff2']]);
+
+// La médiathèque : filtres, icônes, vignettes, libellés.
+$pm = $http('?p=mediatheque');
+ok('médiathèque : « Typographie » et « Illustration » dans le formulaire et les filtres', substr_count($pm['body'], 'value="typographie"') >= 2 && substr_count($pm['body'], 'value="illustration"') >= 2);
+ok('médiathèque : les polices ont une tuile icône, les illustrations une vignette image', str_contains($pm['body'], 'media-vignette icone') && preg_match('#<a class="media-vignette icone"[^>]*>.{0,900}?Typographie#s', $pm['body']) === 1
+   && str_contains($pm['body'], '?p=media&amp;id=' . $idI . '"'));
+$pfil = $http('?p=mediatheque&type=typographie');
+ok('médiathèque : le filtre Typographie ne garde que les polices', substr_count($pfil['body'], 'class="media"') === 0 ? false : (substr_count($pfil['body'], '<li class="media"') === 4 && !str_contains($pfil['body'], '?p=media&amp;id=' . $idI . '"')), substr_count($pfil['body'], '<li class="media"'));
+ok('médiathèque : l\'aide mentionne TTF, OTF, WOFF2 et le plafond de 10 Mo', str_contains($pm['body'], 'TTF, OTF') && str_contains($pm['body'], '10 Mo'));
+ok('médiathèque : aucun tiret cadratin visible', !str_contains($pm['body'], "\u{2014}") && !str_contains($pfil['body'], "\u{2014}"));
+foreach (['pl', 'en', 'nl'] as $lg) {
+    $tr = require dirname(__DIR__) . "/agenci_lang/$lg.php";
+    $bon = true;
+    foreach (['Typographie', 'Illustration', 'Seules les polices TTF, OTF et WOFF2 sont acceptées.', 'Ce SVG contient du code actif ou des liens extérieurs : il est refusé.',
+              'Ce fichier SVG est illisible.', 'Une illustration SVG est convertie en PNG.'] as $k) $bon = $bon && !empty($tr[$k]) && !str_contains($tr[$k], "\u{2014}");
+    $bon = $bon && !empty($tr["Ce serveur n'accepte pas le SVG : exportez l'illustration en PNG, JPEG ou WebP."]);
+    ok("traductions $lg : libellés des deux types et messages", $bon);
+}
+ok('traductions : fr garde « Typographie », « Illustration »', WSM_AI_MEDIA_TYPES['typographie'] === 'Typographie' && WSM_AI_MEDIA_TYPES['illustration'] === 'Illustration');
+
+// Export et purge couvrent les nouveaux types.
+[$okB, , $idPolB] = $dep("wOF2" . random_bytes(200), 'franchise.woff2', 'typographie', $fB, $mB);
+[$okB2, , $idIlB] = $dep($png, 'franchise.png', 'illustration', $fB, $mB);
+$fichB = [wsm_ai_media($pdo, $idPolB)['fichier'] ?? '', wsm_ai_media($pdo, $idIlB)['fichier'] ?? ''];
+$exp = wsm_ai_marques_export($pdo, $fB);
+$typesExp = array_column($exp['medias'] ?? [], 'type');
+ok('export : les polices et illustrations du client sont dans son export', $okB && $okB2 && in_array('typographie', $typesExp, true) && in_array('illustration', $typesExp, true), $typesExp);
+ok('les fichiers existent avant la purge', is_file("$mediaDir/{$fichB[0]}") && is_file("$mediaDir/{$fichB[1]}"));
+[$okPu, ] = wsm_ai_purger($pdo, $idB, 'test', 'purge types');
+$resteB = (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_medias WHERE firma_id = $idB")->fetchColumn();
+ok('purge : lignes et fichiers des nouveaux types effacés', $okPu && $resteB === 0 && !is_file("$mediaDir/{$fichB[0]}") && !is_file("$mediaDir/{$fichB[1]}"));
+ok('purge : le fichier d\'une autre entreprise reste', is_file("$mediaDir/" . wsm_ai_media($pdo, $ids['otf'])['fichier']));
+
 $journal = (string) @file_get_contents($journalSrv);
 ok('aucun avertissement PHP côté serveur', !preg_match('/(Warning|Notice|Deprecated|Fatal error|Array to string)/', $journal), substr($journal, 0, 600));
 if ($pidSrv > 0) @exec("kill $pidSrv 2>/dev/null; for i in $(seq 50); do kill -0 $pidSrv 2>/dev/null || break; sleep 0.1; done");

@@ -35,8 +35,26 @@ function wsm_ai_marques_colonne(PDO $pdo): void {
     }
 }
 
+/**
+ * « typographie » et « illustration » dépassent les 10 caractères de la colonne
+ * type des bases MySQL d'avant : élargie à 20 (idempotent, sans effet sous SQLite).
+ */
+function wsm_ai_medias_type_large(PDO $pdo): void {
+    if (wsm_config()['engine'] !== 'mysql') return;
+    try {
+        $st = $pdo->query("SHOW COLUMNS FROM wsm_ai_medias LIKE 'type'");
+        $c = $st ? $st->fetch() : false;
+        if ($c && preg_match('/varchar\((\d+)\)/i', (string) ($c['Type'] ?? $c['type'] ?? ''), $m) && (int) $m[1] < 20) {
+            $pdo->exec("ALTER TABLE wsm_ai_medias MODIFY `type` VARCHAR(20) NOT NULL DEFAULT ''");
+        }
+    } catch (Throwable $e) {
+        error_log('wsm_ai_medias_type_large : ' . $e->getMessage());
+    }
+}
+
 /** Colonne puis migration, si un client actif n'a pas de marque. Une requête indexée quand tout est fait. */
 function wsm_ai_marques_pret(PDO $pdo): void {
+    wsm_ai_medias_type_large($pdo);
     wsm_ai_marques_colonne($pdo);
     $q = $pdo->query("SELECT 1 FROM wsm_ai_firmy WHERE marque_id = 0 AND donnees <> 'supprimees' LIMIT 1");
     if ($q && $q->fetchColumn() !== false) wsm_ai_marques_migrer($pdo);

@@ -93,18 +93,21 @@ $details = function (callable $v): string {
 $vignette = function (array $x, bool $lien = true): string {
     $url = tr_url('media', ['id' => (int) $x['id']]);
     $classe = 'media-vignette' . ($x['type'] === 'logo' ? ' logo' : '') . ($x['role'] === 'logo_fonce' ? ' fonce' : '');
-    if (in_array($x['type'], ['document', 'video'], true)) {
-        $icone = $x['type'] === 'video'
+    if (in_array($x['type'], ['document', 'video', 'typographie'], true)) {
+        $icone = $x['type'] === 'typographie'
+            ? '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M3.5 19 9 5l5.5 14M5.4 14.5h7.2M15.5 19l3-7.5 3 7.5M16.6 16.8h3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+            : ($x['type'] === 'video'
             ? '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg>'
-            : '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+            : '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>');
         $dedans = '<span class="media-icone">' . $icone . '<span>' . e(t(WSM_AI_MEDIA_TYPES[$x['type']])) . '</span></span>';
         $classe .= ' icone';
     } else {
         $dedans = '<img src="' . e($url) . '" loading="lazy" decoding="async" width="320" height="240" alt="' . e($x['alt'] !== '' ? $x['alt'] : $x['titre']) . '">';
     }
     if (!$lien) return '<span class="' . $classe . '">' . $dedans . '</span>';
-    $titre = $x['type'] === 'document' ? t('Télécharger %s', $x['titre']) : t('Ouvrir %s', $x['titre']);
-    return '<a class="' . $classe . '" href="' . e($url) . '"' . ($x['type'] === 'document' ? '' : ' target="_blank" rel="noopener"') . ' title="' . e($titre) . '">' . $dedans . '</a>';
+    $telecharge = in_array($x['type'], ['document', 'typographie'], true);
+    $titre = $telecharge ? t('Télécharger %s', $x['titre']) : t('Ouvrir %s', $x['titre']);
+    return '<a class="' . $classe . '" href="' . e($url) . '"' . ($telecharge ? '' : ' target="_blank" rel="noopener"') . ' title="' . e($titre) . '">' . $dedans . '</a>';
 };
 
 $mo = intdiv(WSM_AI_MEDIA_MAX['photo'], 1048576);
@@ -122,8 +125,9 @@ tr_head(t('Médiathèque'), $ctx, 'mediatheque');
     <form method="post" enctype="multipart/form-data" class="pile" id="envoi" data-media data-envoi="<?= e(tr_url('envoi')) ?>" data-retour="<?= e(tr_url('mediatheque', $filtres)) ?>"
           data-t-progres="<?= e(t('Envoi en cours : %s', '{n} %')) ?>" data-t-fin="<?= e(t('Assemblage et contrôle du fichier…')) ?>"
           data-t-erreur="<?= e(t('L\'envoi a échoué : vérifiez votre connexion, puis recommencez.')) ?>"><?= tr_csrf_field() ?>
-      <label><?= e(t('Fichier')) ?> <input type="file" name="fichier" required accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,video/mp4">
-        <small><?= e(t('Photo ou logo : JPEG, PNG, WebP ou GIF, %d Mo au plus. Document : PDF, %d Mo. Vidéo : MP4, %d Mo.', $mo, intdiv(WSM_AI_MEDIA_MAX['document'], 1048576), intdiv(WSM_AI_MEDIA_MAX['video'], 1048576))) ?>
+      <label><?= e(t('Fichier')) ?> <input type="file" name="fichier" required accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,video/mp4,.ttf,.otf,.woff2<?= wsm_ai_media_svg_dispo() ? ',image/svg+xml' : '' ?>">
+        <small><?= e(t('Photo, logo ou illustration : JPEG, PNG, WebP ou GIF, %d Mo au plus. Document : PDF, %d Mo. Vidéo : MP4, %d Mo. Typographie : TTF, OTF ou WOFF2, %d Mo.', $mo, intdiv(WSM_AI_MEDIA_MAX['document'], 1048576), intdiv(WSM_AI_MEDIA_MAX['video'], 1048576), intdiv(WSM_AI_MEDIA_MAX['typographie'], 1048576))) ?>
+          <?php if (wsm_ai_media_svg_dispo()): ?><?= e(t('Une illustration SVG est convertie en PNG.')) ?><?php endif; ?>
           <?php if ($serveur > 0 && $serveur < WSM_AI_MEDIA_MAX['video']): ?><noscript><?= e(t('Ce serveur accepte %d Mo au plus par envoi.', max(1, intdiv($serveur, 1048576)))) ?></noscript><?php endif; ?></small></label>
       <div class="deux">
         <label><?= e(t('Type')) ?> <select name="type">
