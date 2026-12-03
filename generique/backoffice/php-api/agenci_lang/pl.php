@@ -1031,7 +1031,6 @@ Zespół Trooper',
     '… ou collez son contenu' => '… lub wklej jego zawartość',
     'Agents de terrain' => 'Agenci w terenie',
     'Les agents de terrain' => 'Agenci w terenie',
-    'Avec les cobots : %s' => 'Z cobotami: %s',
-    'Ils travaillent avec un cobot MyCobotBuddy, à l\'atelier ou au magasin : l\'agent prépare le plan et suit la qualité, le cobot exécute. Comme les autres agents, ils peuvent lire votre ERP : ventes, stocks, commandes.' => 'Pracują z cobotem MyCobotBuddy, w pracowni lub w sklepie: agent przygotowuje plan i pilnuje jakości, cobot wykonuje pracę. Jak pozostali agenci, mogą czytać Twój ERP: sprzedaż, stany magazynowe, zamówienia.',
+    'Les ouvriers de la troupe : chacun est un cobot MyCobotBuddy qui tient un poste, en production, à l\'atelier ou à l\'entrepôt. Ils travaillent avec vos agents : le Responsable production prépare leur plan, le Contrôle qualité suit ce qu\'ils produisent.' => 'Robotnicy oddziału: każdy to cobot MyCobotBuddy, który obsługuje stanowisko na produkcji, w warsztacie lub w magazynie. Pracują z Twoimi agentami: Kierownik produkcji przygotowuje ich plan, Kontroler jakości śledzi to, co produkują.',
     'Voir les métiers des cobots sur MyCobotBuddy' => 'Zobacz zawody cobotów w MyCobotBuddy',
 ];

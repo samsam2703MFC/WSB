@@ -1031,7 +1031,6 @@ Het Trooper-team',
     '… ou collez son contenu' => '… of plak de inhoud',
     'Agents de terrain' => 'Veldagenten',
     'Les agents de terrain' => 'De veldagenten',
-    'Avec les cobots : %s' => 'Met de cobots: %s',
-    'Ils travaillent avec un cobot MyCobotBuddy, à l\'atelier ou au magasin : l\'agent prépare le plan et suit la qualité, le cobot exécute. Comme les autres agents, ils peuvent lire votre ERP : ventes, stocks, commandes.' => 'Ze werken met een MyCobotBuddy-cobot, in het atelier of in de winkel: de agent maakt het plan en bewaakt de kwaliteit, de cobot voert het werk uit. Net als de andere agenten kunnen ze uw ERP lezen: verkoop, voorraad, bestellingen.',
+    'Les ouvriers de la troupe : chacun est un cobot MyCobotBuddy qui tient un poste, en production, à l\'atelier ou à l\'entrepôt. Ils travaillent avec vos agents : le Responsable production prépare leur plan, le Contrôle qualité suit ce qu\'ils produisent.' => 'De arbeiders van de troep: elk is een MyCobotBuddy-cobot die een post bemant, in de productie, het atelier of het magazijn. Ze werken met uw agenten: de Productiemanager maakt hun plan, de Kwaliteitscontrole volgt wat ze produceren.',
     'Voir les métiers des cobots sur MyCobotBuddy' => 'Bekijk de cobotberoepen op MyCobotBuddy',
 ];

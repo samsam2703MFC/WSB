@@ -1031,7 +1031,6 @@ The Trooper team',
     '… ou collez son contenu' => '… or paste its content',
     'Agents de terrain' => 'Field agents',
     'Les agents de terrain' => 'The field agents',
-    'Avec les cobots : %s' => 'With the cobots: %s',
-    'Ils travaillent avec un cobot MyCobotBuddy, à l\'atelier ou au magasin : l\'agent prépare le plan et suit la qualité, le cobot exécute. Comme les autres agents, ils peuvent lire votre ERP : ventes, stocks, commandes.' => 'They work with a MyCobotBuddy cobot, in the workshop or the store: the agent prepares the plan and monitors quality, the cobot does the work. Like the other agents, they can read your ERP: sales, stock, orders.',
+    'Les ouvriers de la troupe : chacun est un cobot MyCobotBuddy qui tient un poste, en production, à l\'atelier ou à l\'entrepôt. Ils travaillent avec vos agents : le Responsable production prépare leur plan, le Contrôle qualité suit ce qu\'ils produisent.' => 'The troop\'s workers: each one is a MyCobotBuddy cobot that holds a post, in production, in the workshop or in the warehouse. They work with your agents: the Production manager prepares their plan, Quality control follows what they produce.',
     'Voir les métiers des cobots sur MyCobotBuddy' => 'See the cobot trades on MyCobotBuddy',
 ];
