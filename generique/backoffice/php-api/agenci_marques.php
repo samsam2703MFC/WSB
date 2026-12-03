@@ -618,6 +618,7 @@ function wsm_ai_rattacher_deplacer(PDO $pdo, array $firma, array $cible, ?array 
         $ton = trim(wsm_ai_charte($pdo, $aid)['ton']);
         if ($ton !== '') $pdo->prepare("UPDATE wsm_ai_firmy SET ton = ? WHERE id = ?")->execute([$ton, $fid]);
         $pdo->prepare("DELETE FROM wsm_ai_chartes WHERE marque_id = ?")->execute([$aid]);
+        $pdo->prepare("DELETE FROM wsm_ai_chartes_propositions WHERE marque_id = ?")->execute([$aid]);
         $pdo->prepare("UPDATE wsm_ai_magasins SET marque_id = ?, firma_id = ?, updated_at = ? WHERE marque_id = ?")->execute([$nouvelle, $fid, $now, $aid]);
         if ($inv !== null) wsm_ai_invitation_confier($pdo, $inv, $fid);
         $u = $pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ?, updated_at = ? WHERE id = ? AND marque_id = ?");
@@ -739,6 +740,7 @@ function wsm_ai_marques_export(PDO $pdo, array $firma): array {
     $r['medias'] = array_map('wsm_ai_marques_export_media', $st->fetchAll() ?: []);
     if ($proprio) {
         $r['charte'] = wsm_ai_charte($pdo, $mid);
+        $r['proposition_charte'] = wsm_ai_charte_proposition($pdo, $mid);
         $st = $pdo->prepare("SELECT $champs FROM wsm_ai_magasins WHERE marque_id = ? ORDER BY id");
         $st->execute([$mid]);
         $r['magasins_marque'] = $st->fetchAll() ?: [];
@@ -793,7 +795,7 @@ function wsm_ai_marques_purger_client(PDO $pdo, int $firmaId): array {
     $st = $pdo->prepare("SELECT fichier FROM wsm_ai_medias WHERE marque_id = ?");
     $st->execute([$mid]);
     $fichiers = array_merge($fichiers, wsm_ai_marques_noms_fichiers($st->fetchAll() ?: []));
-    foreach (['wsm_ai_medias', 'wsm_ai_chartes', 'wsm_ai_magasins', 'wsm_ai_invitations'] as $t) {
+    foreach (['wsm_ai_medias', 'wsm_ai_chartes', 'wsm_ai_chartes_propositions', 'wsm_ai_magasins', 'wsm_ai_invitations'] as $t) {
         $pdo->prepare("DELETE FROM $t WHERE marque_id = ?")->execute([$mid]);
     }
     $pdo->prepare("DELETE FROM wsm_ai_marques WHERE id = ?")->execute([$mid]);

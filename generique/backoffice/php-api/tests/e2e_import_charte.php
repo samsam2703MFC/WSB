@@ -510,6 +510,150 @@ $resteB = (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_medias WHERE firma_id =
 ok('purge : lignes et fichiers des nouveaux types effacés', $okPu && $resteB === 0 && !is_file("$mediaDir/{$fichB[0]}") && !is_file("$mediaDir/{$fichB[1]}"));
 ok('purge : le fichier d\'une autre entreprise reste', is_file("$mediaDir/" . wsm_ai_media($pdo, $ids['otf'])['fichier']));
 
+echo "\n-- 4. lecture d'un PDF de charte (proposition) --\n";
+/** Un faux PDF de $pages pages (signature réelle, objets Page et un Pages) ; $chiffre ajoute /Encrypt au trailer. */
+$pdfPages = function (int $pages, bool $chiffre = false): string {
+    $s = "%PDF-1.4\n1 0 obj << /Type /Pages /Count $pages >> endobj\n";
+    for ($i = 0; $i < $pages; $i++) $s .= ($i + 2) . " 0 obj << /Type /Page /Parent 1 0 R >> endobj\n";
+    return $s . "trailer << /Root 1 0 R" . ($chiffre ? " /Encrypt 9 0 R" : "") . " >>\n%%EOF\n";
+};
+$depC = function (string $pdf, string $nom = 'charte.pdf') use ($dep, $fF, $mF): int { [$o, $m, $id] = $dep($pdf, $nom, 'document', $fF, $mF); return $o ? (int) $id : 0; };
+[, , $idGotham] = $dep('OTTO' . random_bytes(200), 'gotham-bold.otf', 'typographie', $fF, $mF);
+$idPdf = $depC($pdfPages(12));
+ok('PDF de 12 pages déposé dans la médiathèque', $idPdf > 0 && $idGotham > 0);
+
+$appelsM = []; $appelsF = [];
+$reponse = ['ton' => 'Chaleureux et direct', 'mots_eviter' => 'jargon', 'hashtags' => '#atelier', 'exemples' => 'Bonjour !',
+            'couleurs' => [['nom' => 'Bleu', 'hex' => '#FFF', 'usage' => 'fond'], ['nom' => 'Rouge', 'hex' => 'rgb(255,0,0)', 'usage' => ''], ['nom' => 'Vert', 'hex' => 'vert', 'usage' => ''], ['nom' => 'Or', 'hex' => '#f2b705', 'usage' => 'accent']],
+            'typos' => [['nom' => 'Gotham', 'usage' => 'titres'], ['nom' => 'Inconnue Sans', 'usage' => 'texte']],
+            'avertissements' => ['lecture moins précise']];
+$modeleOk = function (array $rep) use (&$appelsM): callable {
+    return function (array $body) use (&$appelsM, $rep): array {
+        $appelsM[] = $body;
+        return [200, ['model' => 'm-test', 'stop_reason' => 'end_turn', 'usage' => ['input_tokens' => 20000, 'output_tokens' => 1500], 'content' => [['type' => 'text', 'text' => json_encode($rep)]]]];
+    };
+};
+$fichiersOk = function (int $codeDepot = 200) use (&$appelsF): callable {
+    return function (string $methode, string $chemin, ?string $fichier) use (&$appelsF, $codeDepot): array {
+        $appelsF[] = [$methode, $chemin, $fichier];
+        return $methode === 'POST' ? ($codeDepot === 200 ? [200, ['id' => 'file_abc123']] : [$codeDepot, ['error' => 'x']]) : [200, ['id' => 'file_abc123']];
+    };
+};
+$remise = function () use (&$appelsM, &$appelsF, $pdo, $marqueId, $idF) { $appelsM = []; $appelsF = []; $pdo->prepare("DELETE FROM wsm_ai_chartes_propositions WHERE marque_id = ?")->execute([$marqueId]); };
+$credits = fn() => wsm_ai_conso_mois_firma($pdo, $idF);
+wsm_ai_charte_ecrire($pdo, $marqueId, ['ton' => 'Ton actuel', 'mots_eviter' => '', 'hashtags' => '', 'exemples' => '', 'couleurs' => [], 'typos' => []], 'test');
+$charteAvant = wsm_ai_charte($pdo, $marqueId);
+
+// Sans clé : proposition d'exemple, aucun appel.
+wsm_config_overlay(['anthropic_api_key' => '']);
+wsm_ai_transport($modeleOk($reponse)); wsm_ai_fichiers_transport($fichiersOk());
+[$okD, $msgD] = wsm_ai_charte_lire($pdo, $fF, $mF, $idPdf);
+$pD = wsm_ai_charte_proposition($pdo, $marqueId);
+ok('sans clé : proposition d\'exemple (exemple=1), aucun appel réseau, aucun crédit', $okD && $pD && $pD['exemple'] === true && $appelsM === [] && $appelsF === [] && $pD['credits'] === 0 && $credits() === 0
+   && $pD['proposition']['couleurs'] !== [] && $pD['avertissements'] !== [], [$okD, $msgD]);
+
+// Lecture réussie.
+wsm_config_overlay(['anthropic_api_key' => 'sk-ant-test-0000']);
+$remise();
+$estim = wsm_ai_charte_estimer($pdo, wsm_ai_media($pdo, $idPdf));
+ok('estimation : 12 pages comptées, crédits positifs, pas d\'erreur', $estim['pages'] === 12 && $estim['credits'] >= 1 && $estim['erreur'] === '', $estim);
+[$ok1, $msg1] = wsm_ai_charte_lire($pdo, $fF, $mF, $idPdf);
+$p1 = wsm_ai_charte_proposition($pdo, $marqueId);
+ok('lecture réussie : proposition rangée, pas exemple', $ok1 && $p1 && $p1['exemple'] === false && $p1['media_id'] === $idPdf && $p1['proposition']['ton'] === 'Chaleureux et direct', [$ok1, $msg1]);
+ok('couleurs : #FFF devient #FFFFFF, rgb() et nom écartés, #f2b705 en majuscules', array_column($p1['proposition']['couleurs'], 'hex') === ['#FFFFFF', '#F2B705'], $p1['proposition']['couleurs'] ?? null);
+ok('la police « Gotham » est reliée au média gotham-bold, l\'inconnue à 0', ($p1['proposition']['typos'][0]['media_id'] ?? null) === (int) $idGotham && ($p1['proposition']['typos'][1]['media_id'] ?? null) === 0, $p1['proposition']['typos'] ?? null);
+ok('avertissements : celui du modèle et celui des couleurs écartées', in_array('lecture moins précise', $p1['avertissements'], true) && count($p1['avertissements']) === 2, $p1['avertissements']);
+$conso = $pdo->query("SELECT agent_kod, credits, tokens_in, tokens_out FROM wsm_ai_conso WHERE firma_id = $idF AND agent_kod = 'import-charte'")->fetch();
+ok('crédits comptés (agent import-charte) et égaux à ceux de la proposition', $conso && (int) $conso['credits'] > 0 && (int) $conso['credits'] === $p1['credits'] && (int) $conso['tokens_in'] === 20000 && (int) $conso['tokens_out'] === 1500, $conso);
+$doc = $appelsM[0]['messages'][0]['content'][0] ?? [];
+ok('requête : bloc document par référence (file_id), schéma JSON, aucune copie base64 du PDF',
+   ($doc['type'] ?? '') === 'document' && ($doc['source'] ?? []) === ['type' => 'file', 'file_id' => 'file_abc123'] && ($appelsM[0]['output_config']['format']['type'] ?? '') === 'json_schema' && !str_contains(json_encode($appelsM[0]), 'base64'));
+ok('fichier distant : déposé en flux depuis le disque puis supprimé', count($appelsF) === 2 && $appelsF[0][0] === 'POST' && $appelsF[0][1] === '/v1/files' && is_file((string) $appelsF[0][2])
+   && $appelsF[1] === ['DELETE', '/v1/files/file_abc123', null], $appelsF);
+ok('la charte actuelle n\'a pas bougé (rien d\'appliqué)', wsm_ai_charte($pdo, $marqueId) === $charteAvant);
+
+// Une deuxième lecture remplace la proposition.
+$appelsM = []; $appelsF = [];
+wsm_ai_transport($modeleOk(['ton' => 'Deuxième lecture'] + $reponse));
+[$ok2] = wsm_ai_charte_lire($pdo, $fF, $mF, $idPdf);
+$n = (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_chartes_propositions WHERE marque_id = $marqueId")->fetchColumn();
+ok('une deuxième lecture remplace la proposition (une seule ligne)', $ok2 && $n === 1 && wsm_ai_charte_proposition($pdo, $marqueId)['proposition']['ton'] === 'Deuxième lecture');
+
+// 14 couleurs : 12 gardées. Plus de 6 typos : 6.
+$remise();
+$quatorze = array_map(fn($i) => ['nom' => "C$i", 'hex' => sprintf('#%06X', $i * 1000), 'usage' => ''], range(1, 14));
+wsm_ai_transport($modeleOk(['couleurs' => $quatorze, 'typos' => array_map(fn($i) => ['nom' => "Police $i", 'usage' => ''], range(1, 8))] + $reponse));
+[$ok3] = wsm_ai_charte_lire($pdo, $fF, $mF, $idPdf);
+$p3 = wsm_ai_charte_proposition($pdo, $marqueId);
+ok('14 couleurs : 12 gardées et signalées ; 8 typographies : 6', $ok3 && count($p3['proposition']['couleurs']) === 12 && count($p3['proposition']['typos']) === 6 && count($p3['avertissements']) >= 3, $p3['avertissements'] ?? null);
+
+// Réponse non JSON : refus, charte intacte, fichier distant supprimé quand même.
+$remise();
+wsm_ai_transport(function (array $b) use (&$appelsM) { $appelsM[] = $b; return [200, ['stop_reason' => 'end_turn', 'usage' => ['input_tokens' => 100, 'output_tokens' => 10], 'content' => [['type' => 'text', 'text' => 'Voici la charte : <html>']]]]; });
+[$ok4, $msg4] = wsm_ai_charte_lire($pdo, $fF, $mF, $idPdf);
+ok('réponse non JSON : refus, aucune proposition, charte intacte, dépôt supprimé', !$ok4 && $msg4 !== '' && wsm_ai_charte_proposition($pdo, $marqueId) === null && wsm_ai_charte($pdo, $marqueId) === $charteAvant
+   && end($appelsF)[0] === 'DELETE', [$msg4, $appelsF]);
+$remise();
+wsm_ai_transport(function (array $b) { throw new RuntimeException('réseau coupé'); });
+[$ok4b] = wsm_ai_charte_lire($pdo, $fF, $mF, $idPdf);
+ok('transport en panne : refus et dépôt supprimé quand même', !$ok4b && end($appelsF)[0] === 'DELETE');
+
+// Dépôt refusé (PDF protégé côté fournisseur) : message, aucun crédit, aucun appel au modèle.
+$remise();
+wsm_ai_transport($modeleOk($reponse)); wsm_ai_fichiers_transport($fichiersOk(400));
+$avantC = $credits();
+[$ok5, $msg5] = wsm_ai_charte_lire($pdo, $fF, $mF, $idPdf);
+ok('dépôt refusé (4xx) : message clair, aucun crédit, modèle non appelé, rien rangé', !$ok5 && $msg5 !== '' && $credits() === $avantC && $appelsM === [] && wsm_ai_charte_proposition($pdo, $marqueId) === null, $msg5);
+wsm_ai_fichiers_transport($fichiersOk());
+
+// PDF chiffré : refus avant tout appel.
+$idChiffre = $depC($pdfPages(3, true), 'protege.pdf');
+$remise();
+[$ok6, $msg6] = wsm_ai_charte_lire($pdo, $fF, $mF, $idChiffre);
+ok('PDF protégé (/Encrypt) : refus avant tout appel, aucun crédit', !$ok6 && $msg6 !== '' && $appelsM === [] && $appelsF === [] && $credits() === $avantC, $msg6);
+
+// 120 pages : refus avant tout appel. 100 pages : accepté.
+$id120 = $depC($pdfPages(120), 'long.pdf');
+[$ok7, $msg7] = wsm_ai_charte_lire($pdo, $fF, $mF, $id120);
+ok('120 pages : refus avant tout appel', !$ok7 && str_contains($msg7, '120') && $appelsM === [] && $appelsF === [], $msg7);
+$id100 = $depC($pdfPages(100), 'cent.pdf');
+[$ok7b] = wsm_ai_charte_lire($pdo, $fF, $mF, $id100);
+ok('100 pages : accepté', $ok7b && count($appelsF) === 2);
+$grand = "%PDF-1.4\n" . str_repeat('x', 4 * 1048576 - 20) . "\n1 0 obj << /Type /Pages >>\n2 0 obj << /Type /Pa";   // coupure au milieu d'un motif entre deux blocs de 4 Mo
+$cp = "$tmp/coupure.pdf";
+file_put_contents($cp, $grand . "ge /Parent 1 0 R >>\n3 0 obj << /Type /Page>>\n");
+ok('comptage : un motif coupé entre deux blocs compte une fois, « /Pages » jamais', (wsm_ai_charte_pdf_analyser($cp)['pages'] ?? -1) === 2, wsm_ai_charte_pdf_analyser($cp));
+
+// Plafond global atteint : refus avant tout appel.
+$remise();
+$pdo->prepare("UPDATE wsm_ai_firmy SET budget_global = ? WHERE id = ?")->execute([max(1, $credits()), $idF]);
+$fPlaf = wsm_ai_firma($pdo, $idF);
+[$ok8, $msg8] = wsm_ai_charte_lire($pdo, $fPlaf, $mF, $idPdf);
+ok('plafond global atteint : refus avant tout appel', !$ok8 && $msg8 !== '' && $appelsM === [] && $appelsF === [], $msg8);
+$pdo->prepare("UPDATE wsm_ai_firmy SET budget_global = 0 WHERE id = ?")->execute([$idF]);
+
+// Droits : franchisé, collaborateur, média d'une autre marque.
+$remise();
+[$ok9] = wsm_ai_charte_lire($pdo, $fB, $mB, $idPdf);
+[$ok9b] = wsm_ai_charte_lire($pdo, $fF, $mC, $idPdf);
+[$ok9c] = wsm_ai_charte_lire($pdo, $fF, $mF, $idGotham);
+[$ok9d] = wsm_ai_charte_lire($pdo, $fF, $mF, 999999);
+ok('non-propriétaire, collaborateur, média qui n\'est pas un PDF ou inconnu : refus, rien lu ni rangé', !$ok9 && !$ok9b && !$ok9c && !$ok9d && $appelsM === [] && $appelsF === [] && wsm_ai_charte_proposition($pdo, $marqueId) === null);
+[$ok9e] = wsm_ai_charte_lire($pdo, $fF, $mA2, $idPdf);
+ok('un administrateur du propriétaire lit', $ok9e && wsm_ai_charte_proposition($pdo, $marqueId) !== null);
+
+// Export et purge couvrent la proposition.
+$exp = wsm_ai_export($pdo, $idF);
+ok('export : la proposition de charte est dans l\'export du propriétaire', !empty($exp['marque']['proposition_charte']['proposition']['ton']));
+$tr = [];
+foreach (['pl', 'en', 'nl'] as $lg) { $d = require dirname(__DIR__) . "/agenci_lang/$lg.php"; $tr[$lg] = !empty($d['Ce PDF est protégé par un mot de passe : retirez la protection puis déposez-le de nouveau.']) && !empty($d['Le fichier du PDF est introuvable.']); }
+ok('traductions pl, en, nl du refus PDF protégé', !in_array(false, $tr, true), $tr);
+wsm_ai_transport(function (array $b): array { return [0, null]; });
+wsm_ai_fichiers_transport(function (string $m, string $c, ?string $f): array { return [0, null]; });
+[$okPu, ] = wsm_ai_purger($pdo, $idF, 'test', 'purge charte');
+$nP = (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_chartes_propositions WHERE marque_id = $marqueId")->fetchColumn();
+ok('purge du dernier client de la marque : proposition effacée', $okPu && $nP === 0, [$okPu, $nP]);
+
 $journal = (string) @file_get_contents($journalSrv);
 ok('aucun avertissement PHP côté serveur', !preg_match('/(Warning|Notice|Deprecated|Fatal error|Array to string)/', $journal), substr($journal, 0, 600));
 if ($pidSrv > 0) @exec("kill $pidSrv 2>/dev/null; for i in $(seq 50); do kill -0 $pidSrv 2>/dev/null || break; sleep 0.1; done");

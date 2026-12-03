@@ -35,6 +35,7 @@ require_once __DIR__ . '/agenci_marques.php';
 require_once __DIR__ . '/media.php';
 require_once __DIR__ . '/agenci_medias.php';
 require_once __DIR__ . '/agenci_envois.php';
+require_once __DIR__ . '/agenci_import_charte.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
@@ -185,6 +186,7 @@ function wsm_ai_pret(PDO $pdo): void {
         foreach (WSM_AI_PROFILS_DEFAUT as $kod => $p) $st->execute([$kod, $p[0], $p[1], $p[2], $p[3], $p[4], $p[5], $p[6], wsm_ai_maintenant()]);
     }
     wsm_ai_marques_pret($pdo);
+    if (!wsm_table_exists($pdo, 'wsm_ai_chartes_propositions')) wsm_apply_schema($pdo);   // base d'avant l'import de charte
     $fait[$k] = true;
 }
 

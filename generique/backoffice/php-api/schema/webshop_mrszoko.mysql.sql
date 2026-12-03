@@ -2020,6 +2020,19 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_chartes` (
   `updated_by`    VARCHAR(200) NOT NULL DEFAULT '',
   PRIMARY KEY (`marque_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_chartes_propositions` (
+  `id`                  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `marque_id`           INT UNSIGNED NOT NULL,
+  `media_id`            INT UNSIGNED NOT NULL DEFAULT 0,
+  `proposition_json`    MEDIUMTEXT NULL,
+  `avertissements_json` TEXT NULL,
+  `credits`             INT UNSIGNED NOT NULL DEFAULT 0,
+  `exemple`             TINYINT(1) NOT NULL DEFAULT 0,
+  `created_at`          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by`          VARCHAR(200) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_wsm_ai_chartes_prop_marque` (`marque_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `wsm_ai_invitations` (
   `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `marque_id`  INT UNSIGNED NOT NULL DEFAULT 0,
