@@ -14,17 +14,17 @@ type Ctx = { params: Promise<{ resource: string }> };
  * GET /api/data/:resource
  *
  * One handler for the whole catalogue. Adding a resource is an entry in
- * catalogue.ts — never a new route file, which is what keeps "same endpoints,
+ * catalogue.ts, never a new route file, which is what keeps "same endpoints,
  * coherent structure" true as the number of tenants grows.
  *
- * ON AUTHENTICATION — read before wiring a PWA to this.
+ * ON AUTHENTICATION, read before wiring a PWA to this.
  * A tenant is only ever identified server-side. This cut resolves it from a back
  * office session (the console's preview), because this app has no tenant-facing
  * authentication yet: the billing service holds the API keys and only exposes
  * `api_key_hint`, so there is nothing here to verify a PWA's token against.
  *
- * Rather than trust `?tenant=` from an anonymous caller — which is exactly how one
- * customer ends up reading another's rows — an unauthenticated call is refused. Wire
+ * Rather than trust `?tenant=` from an anonymous caller, which is exactly how one
+ * customer ends up reading another's rows, an unauthenticated call is refused. Wire
  * `resolveTenant` to the billing service's key check when it exists; no other line of
  * this file changes.
  */
@@ -34,7 +34,7 @@ async function resolveTenant(url: URL): Promise<{ slug: string; id: string } | N
     return NextResponse.json(
       {
         error:
-          'Authentification tenant requise. Cette route ne déduit jamais le tenant d’un paramètre d’URL — ' +
+          'Authentification tenant requise. Cette route ne déduit jamais le tenant d’un paramètre d’URL, ' +
           'brancher la vérification de clé du service de facturation avant d’y connecter une PWA.',
       },
       { status: 401 },
@@ -69,7 +69,7 @@ export async function GET(request: Request, ctx: Ctx) {
       );
     }
 
-    // Proxy parameters are fed by the tenant's own resolved variables — this is what
+    // Proxy parameters are fed by the tenant's own resolved variables, this is what
     // "piloter la bibliothèque d'endpoints par des variables" means in practice.
     const wantsDraft = url.searchParams.get('draft') === '1';
     const [tenantOverlay, global] = await Promise.all([

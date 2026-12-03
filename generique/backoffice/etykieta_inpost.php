@@ -1,12 +1,12 @@
 <?php
 // ============================================================================
-//  etykieta_inpost.php — l'étiquette du transporteur, relayée pour impression.
+//  etykieta_inpost.php, l'étiquette du transporteur, relayée pour impression.
 //
 //  C'est CELLE-CI qui fait foi : le code-barres qu'InPost scanne. Notre
 //  étiquette maison (etykieta_druk.php) ne la remplace pas et le dit.
 //
 //  Pourquoi un relais plutôt qu'un lien : ShipX exige le jeton porteur de
-//  l'organisation. Le donner au navigateur reviendrait à le publier — n'importe
+//  l'organisation. Le donner au navigateur reviendrait à le publier, n'importe
 //  qui ouvrant les outils de développement pourrait créer des envois sur le
 //  compte. La console va donc chercher le PDF avec son jeton, côté serveur, et
 //  ne renvoie que le document.
@@ -60,7 +60,7 @@ if (!$ship || trim((string) ($ship['shipment_id'] ?? '')) === '') {
     $stop('Przesyłka nie została jeszcze utworzona',
         'Etykieta przewoźnika powstaje dopiero po utworzeniu przesyłki w InPost. '
       . 'Na ekranie zamówienia użyj przycisku <b>Utwórz przesyłkę</b>, a potem wróć tutaj. '
-      . 'Do czasu nadania możesz nakleić etykietę wewnętrzną — nie zastępuje ona listu przewozowego.',
+      . 'Do czasu nadania możesz nakleić etykietę wewnętrzną, nie zastępuje ona listu przewozowego.',
         $order);
 }
 

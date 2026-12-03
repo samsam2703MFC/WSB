@@ -1,5 +1,5 @@
 # ============================================================================
-#  shop/media — photos produit envoyées depuis la console.
+#  shop/media, photos produit envoyées depuis la console.
 #  Le contenu de ce dossier vient d'un formulaire d'envoi. Même ré-encodé, il
 #  ne doit JAMAIS être exécuté : on coupe tout moteur de script, et on ne sert
 #  que des images. Une image parfaitement valide contenant du PHP finit ici

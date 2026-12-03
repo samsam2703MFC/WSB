@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_reklama.php — Google et Meta : vérification, accord, balises, achats
+//  e2e_reklama.php, Google et Meta : vérification, accord, balises, achats
 //  envoyés par le serveur, flux produits, données structurées.
 //
 //   1. les réglages : chaque identifiant vérifié à sa forme, les jetons secrets ;
@@ -32,7 +32,7 @@ wsm_ads_ensure($pdo);
 wsm_mail_transport(fn(array $m) => [true, '']);
 $SHOP = $argv[1] ?? getenv('WSM_SHOP_URL') ?: 'http://localhost:8091';
 
-echo "webshop_mrszoko — end-to-end Google i Meta (zgody, piksel, CAPI, plik produktów)\n\n";
+echo "webshop_mrszoko, end-to-end Google i Meta (zgody, piksel, CAPI, plik produktów)\n\n";
 
 $sfx = bin2hex(random_bytes(3));
 $cat = (string) $pdo->query("SELECT id FROM wsm_categories LIMIT 1")->fetchColumn();
@@ -273,7 +273,7 @@ $get = function (string $url): array {
     return [$code, substr($raw, 0, $hl), substr($raw, $hl)];
 };
 [$c0, , $h0] = $get($SHOP . '/');
-if ($c0 === 0) { echo "  (sklep nieosiągalny pod $SHOP — część HTTP pominięta)\n"; }
+if ($c0 === 0) { echo "  (sklep nieosiągalny pod $SHOP, część HTTP pominięta)\n"; }
 else {
     // Sans balise réglée : aucune bannière (rien à demander), aucun script tiers.
     foreach ($avant as $k => $r) $pdo->prepare("DELETE FROM wsm_settings WHERE cle = ?")->execute([$k]);
@@ -300,5 +300,5 @@ else {
     ok('… valide pour un lecteur XML', @simplexml_load_string($bf) !== false);
 }
 
-echo "\n" . ($fail === 0 ? "ALL PASS" : "FAILED") . " — $pass passed, $fail failed\n";
+echo "\n" . ($fail === 0 ? "ALL PASS" : "FAILED") . ", $pass passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

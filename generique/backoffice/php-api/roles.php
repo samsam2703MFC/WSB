@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  roles.php — LES PROFILS : ce qu'ils PEUVENT, et ce qu'ils FONT VRAIMENT.
+//  roles.php, LES PROFILS : ce qu'ils PEUVENT, et ce qu'ils FONT VRAIMENT.
 //
 //  Jusqu'ici les profils vivaient uniquement dans auth.php, en dur. Les
 //  changer voulait dire modifier du PHP, ouvrir une pull request et attendre
-//  un déploiement — pour une phrase qui tient en trois clics : « le magasin
+//  un déploiement, pour une phrase qui tient en trois clics : « le magasin
 //  n'a pas à voir les factures ». Résultat prévisible : on ne les changeait
 //  pas. On donnait « Administrator » à quelqu'un qui devait imprimer des
 //  étiquettes, parce que c'était plus rapide que d'avoir raison.
@@ -21,7 +21,7 @@
 //  intéressant :
 //
 //   · un écran ACCORDÉ ET JAMAIS OUVERT en trente jours est un droit qu'on
-//     donne sans raison — le retirer ne gêne personne et réduit d'autant ce
+//     donne sans raison, le retirer ne gêne personne et réduit d'autant ce
 //     qu'un compte volé emporte ;
 //   · un écran OUVERT SANS DROIT ACTUEL veut dire que le profil a changé
 //     depuis. C'est normal après une modification, et anormal si personne
@@ -39,7 +39,7 @@
 //      celui qui vient de la décocher. Ils restent la porte de secours.
 //   2. « superadmin.php » NE S'ACCORDE JAMAIS par un profil. Sinon un
 //      Administrator se fabriquerait l'accès à sa propre facture de
-//      plateforme en trois clics — exactement le risque que
+//      plateforme en trois clics, exactement le risque que
 //      wsm_peut_donner_role() nomme et empêche par ailleurs.
 //   3. LES ÉCRANS SATELLITES SUIVENT LEUR PARENT. Une impression n'est pas
 //      un écran : c'est un bouton d'un écran. Les lister à part garantit
@@ -62,8 +62,8 @@ require_once __DIR__ . '/auth.php';
 /** Longueur maximale d'un nom de profil. */
 // 32 et pas 40 (la largeur de wsm_users.role) POUR UNE RAISON PRÉCISE :
 // l'enregistreur range le rôle dans wsm_page_views.rola, en VARCHAR(32), et
-// tronque au-delà. Un profil plus long existerait donc sous deux noms — le
-// vrai et le tronqué — et la confrontation « de droit / de fait » ne
+// tronque au-delà. Un profil plus long existerait donc sous deux noms, le
+// vrai et le tronqué, et la confrontation « de droit / de fait » ne
 // rapprocherait plus rien, sans rien signaler.
 const WSM_PROFIL_NOM_MAX = 32;
 
@@ -113,7 +113,7 @@ function wsm_profil_modifiable(string $rola): bool {
  * pour un tableau qu'elle n'ouvrira pas serait du gaspillage silencieux. Le
  * premier appel à wsm_roles() paie, les suivants lisent le cache.
  *
- * @param bool $oublie  vide le cache — à appeler après une écriture, sinon la
+ * @param bool $oublie  vide le cache, à appeler après une écriture, sinon la
  *                      page qui vient d'enregistrer réaffiche l'état d'avant.
  */
 function wsm_roles_overlay(bool $oublie = false): array {
@@ -160,7 +160,7 @@ function wsm_roles_oublie(): void { wsm_roles_overlay(true); }
  * Applique la surcouche aux profils du code. Appelée par wsm_roles().
  *
  * Un profil redéfini est REMPLACÉ, pas fusionné. Fusionner voudrait dire
- * qu'une case décochée ne retire rien — le formulaire dirait le contraire de
+ * qu'une case décochée ne retire rien, le formulaire dirait le contraire de
  * ce qu'il fait, et c'est la pire chose qu'un écran de droits puisse faire.
  */
 function wsm_roles_surcouche(array $base): array {
@@ -231,7 +231,7 @@ function wsm_profil_valide(string $rola, array $ecrans, string $opis, array $dis
             // un second profil que personne ne distinguerait du premier dans
             // une liste déroulante.
             if (mb_strtolower($rola) === mb_strtolower($f)) {
-                $err['rola'] = 'Tej nazwy nie można użyć — « ' . $f . ' » jest wbudowany.';
+                $err['rola'] = 'Tej nazwy nie można użyć, « ' . $f . ' » jest wbudowany.';
             }
         }
     }
@@ -306,7 +306,7 @@ function wsm_profil_reset(PDO $pdo, string $rola): bool {
 }
 
 /**
- * Un profil créé en console se supprime — SI personne ne le porte.
+ * Un profil créé en console se supprime, SI personne ne le porte.
  *
  * Supprimer un profil encore attribué ne provoque aucune erreur : les comptes
  * concernés retombent silencieusement sur « Podgląd » (wsm_role_de). Trois
@@ -318,7 +318,7 @@ function wsm_profil_reset(PDO $pdo, string $rola): bool {
 function wsm_profil_supprime(PDO $pdo, string $rola, array $codeRoles): array {
     if (!wsm_profil_modifiable($rola)) return [false, 'Tego profilu nie można usunąć.'];
     if (isset($codeRoles[$rola])) {
-        return [false, 'Ten profil jest wbudowany — można go przywrócić, nie usunąć.'];
+        return [false, 'Ten profil jest wbudowany, można go przywrócić, nie usunąć.'];
     }
     $n = wsm_profil_comptes($pdo)[$rola] ?? 0;
     if ($n > 0) {
@@ -346,7 +346,7 @@ function wsm_profil_comptes(PDO $pdo): array {
 /**
  * Ce que chaque profil a RÉELLEMENT ouvert, par écran.
  *
- * Lu dans l'enregistreur de pages, qui note l'écran et le rôle — jamais la
+ * Lu dans l'enregistreur de pages, qui note l'écran et le rôle, jamais la
  * personne, jamais l'adresse complète (les raisons sont en tête de usage.php).
  * La question posée ici est « ce droit sert-il », pas « qu'a fait untel ».
  *
@@ -375,7 +375,7 @@ function wsm_profil_ecarts(array $droits, array $fait): array {
     // l'a montré du doigt : l'écran de la plateforme est exclu des droits par
     // construction, mais l'enregistreur le mesure comme les autres. Le Superadmin
     // qui venait de l'ouvrir se voyait donc accusé d'avoir ouvert « un écran qui
-    // n'est plus sur sa liste » — sur la page même qu'il était en train de lire.
+    // n'est plus sur sa liste », sur la page même qu'il était en train de lire.
     foreach (wsm_profil_interdits() as $i) $sat[$i] = true;
 
     $uzywane = $nieuzywane = $bezPrawa = [];
@@ -437,7 +437,7 @@ function wsm_profil_tableau(PDO $pdo, array $dispo, int $jours = 30): array {
     }
 
     // Les profils que la base connaît et que le code ignore sont des profils
-    // créés ici. Ils apparaissent déjà par wsm_roles() — la surcouche les y a
+    // créés ici. Ils apparaissent déjà par wsm_roles(), la surcouche les y a
     // mis ; ce marquage n'existe que pour les distinguer à l'écran : un profil
     // intégré se RESTAURE, un profil créé ici se SUPPRIME.
     $code = wsm_roles_base();

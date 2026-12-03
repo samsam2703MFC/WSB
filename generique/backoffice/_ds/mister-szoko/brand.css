@@ -1,18 +1,18 @@
 /* =====================================================================
-   Mister Szoko — couche de marque de la console.
+   Mister Szoko, couche de marque de la console.
    =====================================================================
    Chargée APRÈS global.css, qui reste l'export structurel d'origine
    (mise en page, composants) et n'est pas dupliqué ici.
 
    SOURCE UNIQUE : tokens/ est la copie conforme du design system
    (mrszoko/design-system/tokens/). Aucune valeur de marque n'est
-   réécrite en dur ici — ce fichier ne fait que faire correspondre les
+   réécrite en dur ici, ce fichier ne fait que faire correspondre les
    jetons de la console (--color-*, --font-ui…) à ceux du design system
    (--brand, --accent, --paper-*…). Pour faire évoluer la marque :
    modifier le design system, recopier tokens/, la console suit.
 
    Note : les jetons homonymes (--font-display, --radius-sm/md/lg,
-   --shadow-*) sont volontairement écrasés par ceux du design system —
+   --shadow-*) sont volontairement écrasés par ceux du design system,
    les rayons deviennent plus doux (6→8, 8→12, 12→18 px) et les ombres
    passent du gris au brun cacao, ce qui est précisément l'intention.
    ===================================================================== */

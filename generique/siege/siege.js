@@ -1,4 +1,4 @@
-// siege.js — les petits gestes du superadmin. Tout marche sans : ce fichier
+// siege.js, les petits gestes du superadmin. Tout marche sans : ce fichier
 // ne fait qu'éviter de recopier une commande à la main et de taper deux fois
 // le même nom.
 document.addEventListener('click', function (e) {
@@ -38,7 +38,7 @@ document.addEventListener('keydown', function (e) {
   document.querySelectorAll('.wiecej-menu[open], .zebatka[open]').forEach(function (d) { d.removeAttribute('open'); });
 });
 
-// Apparence : clair, sombre, auto — tout de suite, sans recharger ; le cookie
+// Apparence : clair, sombre, auto, tout de suite, sans recharger ; le cookie
 // fait que le serveur pose le bon thème dès la page suivante (pas de flash).
 document.addEventListener('click', function (e) {
   var a = e.target.closest('a[data-motyw]');

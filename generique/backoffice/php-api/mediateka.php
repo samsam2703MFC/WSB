@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  mediateka.php — la médiathèque CLASSÉE, et ce qu'en tirent les réseaux.
+//  mediateka.php, la médiathèque CLASSÉE, et ce qu'en tirent les réseaux.
 //
 //  media.php garde les fichiers, leur nom et leurs usages. Ici, ce qui sert
 //  au marketing : CE QUE MONTRE la photo (une tablette, une praline, une
 //  vitrine de l'atelier), POUR QUELLE OCCASION (Walentynki, Wielkanoc,
-//  Mikołajki…), QUEL PRODUIT, et son TEXTE ALTERNATIF — celui que lisent les
+//  Mikołajki…), QUEL PRODUIT, et son TEXTE ALTERNATIF, celui que lisent les
 //  lecteurs d'écran et Google Images.
 //
 //  Les catégories sont celles d'un chocolatier qui vend aussi aux
@@ -106,7 +106,7 @@ function wsm_mediateka_meta_set(PDO $pdo, string $url, array $in, string $actor 
     $up->execute($vals);
     if ($up->rowCount() === 0) {
         // MySQL compte 0 ligne pour une mise à jour identique : la ligne peut
-        // exister. On n'insère que si elle manque — et un échec se DIT.
+        // exister. On n'insère que si elle manque, et un échec se DIT.
         $ex = $pdo->prepare("SELECT 1 FROM wsm_media_meta WHERE url = ?");
         $ex->execute([$url]);
         $existe = $ex->fetchColumn() !== false;
@@ -156,7 +156,7 @@ function wsm_mediateka_list(PDO $pdo, array $f = []): array {
  *  · 'feed' : le même cadre, fond blanc (Merchant Center refuse les fonds
  *    transparents qui ressortent noirs) ;
  *  · 'ig'   : ramenée dans le cadre qu'Instagram accepte (entre 4:5 en
- *    hauteur et 1,91:1 en largeur), en ajoutant des marges blanches —
+ *    hauteur et 1,91:1 en largeur), en ajoutant des marges blanches,
  *    jamais en coupant : une tablette dont on couperait le nom ne se vend pas.
  *
  * Fabriquée une fois, resservie tant que l'original n'a pas changé.

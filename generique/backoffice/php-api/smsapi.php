@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  smsapi.php — les SMS marketing par SMSAPI (LINK Mobility), comme le CRM.
+//  smsapi.php, les SMS marketing par SMSAPI (LINK Mobility), comme le CRM.
 //
 //  Le client est celui du CRM d'Atelier By (lib/sms.php), adapté à une
 //  boutique polonaise : jeton OAuth, plateforme .pl par défaut, adresse de
@@ -11,7 +11,7 @@
 //
 //   1. LE NOMBRE DE SMS FACTURÉS. Un caractère polonais (ą, ł, ż…) n'existe
 //      pas en GSM-7 : le message passe en Unicode et tombe de 160 à 70
-//      caractères par SMS — le même texte coûte deux à trois fois plus.
+//      caractères par SMS, le même texte coûte deux à trois fois plus.
 //      L'option « bez polskich znaków » (cochée d'office) remplace ą par a ;
 //      le compteur est celui de ce qui part VRAIMENT.
 //   2. LE COÛT ESTIMÉ, avant l'envoi : SMS × prix × destinataires.
@@ -71,7 +71,7 @@ function wsm_sms_hosts(): array {
 /**
  * L'appel HTTP. Repli sur api2 UNIQUEMENT sur une panne de transport ou un
  * 5xx : un refus métier (crédit épuisé, expéditeur non validé) répond 200 et
- * serait refusé pareil ailleurs — le rejouer ferait deux SMS.
+ * serait refusé pareil ailleurs, le rejouer ferait deux SMS.
  *
  * @return array{0:int, 1:mixed, 2:string} [code, réponse décodée, hôte appelé]
  */
@@ -103,7 +103,7 @@ function wsm_sms_http(string $method, string $path, array $params = []): array {
     return [$res === false ? 0 : $code, json_decode((string) $res, true), $hote];
 }
 
-/** Le transport, remplaçable — les tests n'envoient jamais un vrai SMS. */
+/** Le transport, remplaçable, les tests n'envoient jamais un vrai SMS. */
 function wsm_sms_transport(?callable $set = null): callable {
     static $fn = null;
     if ($set !== null) { $fn = $set; }
@@ -122,11 +122,11 @@ function wsm_sms_err($res, int $code, string $hote = ''): string {
         $msg = trim((string) ($res['message'] ?? '')) ?: 'błąd SMSAPI';
         $m = $msg . ' (kod ' . $res['error'] . ')';
         if ((int) $res['error'] === 101) {
-            $m .= ' — sprawdź, czy to token OAuth z uprawnieniem „sms” i czy wybrana platforma (.pl / .com) jest tą, na której założono konto';
+            $m .= ', sprawdź, czy to token OAuth z uprawnieniem „sms” i czy wybrana platforma (.pl / .com) jest tą, na której założono konto';
         } elseif ((int) $res['error'] === 103) {
-            $m .= ' — brak środków na koncie SMSAPI';
+            $m .= ', brak środków na koncie SMSAPI';
         } elseif ((int) $res['error'] === 14) {
-            $m .= ' — nazwa nadawcy nie jest jeszcze zatwierdzona w panelu SMSAPI';
+            $m .= ', nazwa nadawcy nie jest jeszcze zatwierdzona w panelu SMSAPI';
         }
         return $m . ($hote !== '' ? ' [' . preg_replace('#^https?://#', '', $hote) . ']' : '');
     }
@@ -171,7 +171,7 @@ function wsm_sms_parts(string $t): array {
             'kodowanie' => 'Unicode', 'limit' => $n <= 70 ? 70 : 67];
 }
 
-/** L'heure de la pompe — remplaçable par les tests (la nuit ne s'attend pas). */
+/** L'heure de la pompe, remplaçable par les tests (la nuit ne s'attend pas). */
 function wsm_sms_teraz(?int $set = null): int {
     static $t = null;
     if ($set !== null) $t = $set > 0 ? $set : null;
@@ -253,8 +253,8 @@ function wsm_sms_diag(): array {
     if ($brak) return ['zle', 'Brak: ' . implode(' i ', $brak) . '. SMS-y nie wychodzą.'];
     [$code, $res, $hote] = wsm_sms_call('GET', '/profile', []);
     if (is_array($res) && isset($res['error'])) return ['zle', 'SMSAPI odrzuciło: ' . wsm_sms_err($res, $code, $hote)];
-    if ($code === 401 || $code === 403) return ['zle', 'SMSAPI odrzuciło token (' . $code . ') — sprawdź platformę ' . $c['region'] . '.'];
-    if ($code < 200 || $code >= 300) return ['uwaga', 'SMSAPI odpowiedziało ' . $code . ' — spróbuj za chwilę.'];
+    if ($code === 401 || $code === 403) return ['zle', 'SMSAPI odrzuciło token (' . $code . '), sprawdź platformę ' . $c['region'] . '.'];
+    if ($code < 200 || $code >= 300) return ['uwaga', 'SMSAPI odpowiedziało ' . $code . ', spróbuj za chwilę.'];
     $pkt = is_array($res) && isset($res['points']) ? ' Środki na koncie: ' . number_format((float) $res['points'], 2, ',', ' ') . '.' : '';
     return ['ok', 'Połączenie z SMSAPI.' . $c['region'] . ' działa. Nadawca: ' . $c['nadawca'] . '.' . $pkt];
 }
@@ -282,7 +282,7 @@ function wsm_sms_camp_save(PDO $pdo, array $in, string $actor): array {
     $seg = (string) ($in['segment'] ?? 'wszyscy');
     if (!isset(WSM_MKT_SEGMENTS[$seg])) return [0, 'Nieznana grupa odbiorców.'];
     if (mb_strlen($tresc) < 5) return [0, 'Treść SMS-a jest za krótka.'];
-    if (mb_strlen($tresc) > 600) return [0, 'Treść jest za długa (maks. 600 znaków — to już 4 SMS-y).'];
+    if (mb_strlen($tresc) > 600) return [0, 'Treść jest za długa (maks. 600 znaków, to już 4 SMS-y).'];
     $tl = [];
     foreach (['uk', 'en'] as $l) {
         $t = trim(str_replace("\r", '', (string) ($in['tresc_' . $l] ?? '')));
@@ -296,7 +296,7 @@ function wsm_sms_camp_save(PDO $pdo, array $in, string $actor): array {
     if ($id > 0) {
         $c = wsm_sms_camp_get($pdo, $id);
         if (!$c) return [0, 'Nie znaleziono kampanii.'];
-        if ((string) $c['status'] !== 'szkic') return [0, 'Ta kampania już wyszła — utwórz nową.'];
+        if ((string) $c['status'] !== 'szkic') return [0, 'Ta kampania już wyszła, utwórz nową.'];
         $pdo->prepare("UPDATE wsm_sms_campaigns SET nazwa = ?, tresc = ?, tlumaczenia = ?, segment = ?, ascii = ?, kod = ?, updated_at = ?
                         WHERE id = ?")->execute([...$vals, $id]);
         return [$id, 'Zapisano.'];
@@ -310,7 +310,7 @@ function wsm_sms_camp_save(PDO $pdo, array $in, string $actor): array {
 
 /**
  * LE TEXTE QUI PART pour un destinataire : langue, prénom, code, lien suivi,
- * et la ligne de désinscription — ajoutée ICI, jamais laissée à la rédaction.
+ * et la ligne de désinscription, ajoutée ICI, jamais laissée à la rédaction.
  */
 function wsm_sms_texte(PDO $pdo, array $camp, array $dest, string $linkCode = ''): string {
     $lang = wsm_mkt_lang((string) ($dest['lang'] ?? 'pl'));
@@ -361,7 +361,7 @@ function wsm_sms_camp_test(PDO $pdo, int $id, string $phone, string $actor): arr
 }
 
 /**
- * Envoie la campagne — c'est-à-dire : LA MET EN FILE. La pompe l'écoule aux
+ * Envoie la campagne, c'est-à-dire : LA MET EN FILE. La pompe l'écoule aux
  * heures permises. Une ligne par numéro (clé unique) : rejouer ne renvoie rien.
  */
 function wsm_sms_camp_send(PDO $pdo, int $id, string $actor): array {
@@ -401,9 +401,9 @@ function wsm_sms_camp_enfiler(PDO $pdo, array $c, int $id, string $actor): array
     }
     $pdo->prepare("UPDATE wsm_sms_campaigns SET status = 'wyslana', odbiorcow = ?, czesci = ?, sent_at = ? WHERE id = ?")
         ->execute([$n, $parts, date('Y-m-d H:i:s'), $id]);
-    if (function_exists('wsm_audit')) wsm_audit($pdo, $actor, 'Wysyłka kampanii SMS', 'wsm_sms_campaigns #' . $id . ' — ' . $n, 'Sieć');
+    if (function_exists('wsm_audit')) wsm_audit($pdo, $actor, 'Wysyłka kampanii SMS', 'wsm_sms_campaigns #' . $id . ', ' . $n, 'Sieć');
     $m = 'W kolejce: ' . $n . ' SMS-ów (' . $parts . ' części do zapłaty).';
-    $m .= wsm_sms_godziny_ok() ? ' Wychodzą partiami.' : ' Teraz jest noc — wyjdą od 8:00.';
+    $m .= wsm_sms_godziny_ok() ? ' Wychodzą partiami.' : ' Teraz jest noc, wyjdą od 8:00.';
     if ($uwaga !== '') $m .= ' Uwaga: ' . $uwaga;
     return [$n, $m];
 }
@@ -464,7 +464,7 @@ function wsm_sms_pump(PDO $pdo, int $max = 20, float $budget = 8.0): array {
 
 /**
  * L'accusé de l'opérateur (rappel SMSAPI) : MsgId, status, status_name,
- * donedate — plusieurs d'un coup, séparés par des virgules. Un statut
+ * donedate, plusieurs d'un coup, séparés par des virgules. Un statut
  * définitif n'est jamais remplacé par un statut d'attente arrivé en retard.
  * @return int lignes mises à jour ; -1 si la clé est fausse
  */
@@ -488,7 +488,7 @@ function wsm_sms_raport(PDO $pdo, array $src, string $k): int {
         if (in_array((string) $r['raport'], WSM_SMS_FINAUX, true) && !in_array($nom, WSM_SMS_FINAUX, true)) continue;
         $pdo->prepare("UPDATE wsm_sms SET raport = ?, raport_at = ? WHERE id = ?")
             ->execute([mb_substr($nom, 0, 20), date('Y-m-d H:i:s', $ts), (int) $r['id']]);
-        // « STOP » : la personne a refusé chez l'opérateur — on respecte.
+        // « STOP » : la personne a refusé chez l'opérateur, on respecte.
         if ($nom === 'STOP') wsm_mkt_unsub_sms($pdo, (string) $r['phone'], 'operator');
         $n++;
     }

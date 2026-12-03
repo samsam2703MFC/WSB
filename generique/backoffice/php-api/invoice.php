@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  invoice.php — la facturation.
+//  invoice.php, la facturation.
 //
 //  Une facture n'est pas un affichage de la commande : c'est un DOCUMENT
 //  autonome, qui doit rester identique dix ans après, même si le produit
@@ -16,7 +16,7 @@
 //      la transaction qui écrit la facture, et l'unicité est garantie par un
 //      index UNIQUE : deux émissions simultanées ne peuvent pas obtenir le
 //      même numéro, et une transaction annulée ne consomme pas de numéro.
-//      La série est déduite du format lui-même — un format qui contient le
+//      La série est déduite du format lui-même, un format qui contient le
 //      mois se remet à 1 chaque mois, sinon chaque année.
 //
 //   3. UNE FACTURE ÉMISE NE SE MODIFIE PAS. On corrige par une facture de
@@ -24,7 +24,7 @@
 //      seule voie ; il n'existe pas de fonction de mise à jour.
 //
 //  Le client particulier sans NIP ne reçoit pas de facture mais un e-paragon
-//  (document interne, numéroté à part) — c'est ce que prévoit le parcours de
+//  (document interne, numéroté à part), c'est ce que prévoit le parcours de
 //  vente et ce que la maquette annonçait.
 // ============================================================================
 declare(strict_types=1);
@@ -44,7 +44,7 @@ function wsm_invoice_cfg(): array {
            'iban' => '', 'bank' => '', 'payment_days' => '', 'number_format' => '',
            'reminder_days' => ''];
     // LE CONTACT DU VENDEUR (Ola flora, 28/11/2026 : « sur les factures et offres
-    // aussi ») : réglé dans Faktura, sinon celui du pied de page de la boutique —
+    // aussi ») : réglé dans Faktura, sinon celui du pied de page de la boutique,
     // un numéro, un seul endroit. Un « DO UZUPEŁNIENIA » n'est pas un contact.
     foreach (['seller_phone' => 'footer.phone', 'seller_email' => 'footer.email'] as $champ => $tekst) {
         if (trim((string) $c[$champ]) !== '') continue;
@@ -69,7 +69,7 @@ function wsm_invoice_cfg(): array {
  *
  * C'est ce que porte un paragon, et ce qu'un comptable y cherche : combien de
  * ventes à 23 %, combien de TVA dessus. Les lettres sont la convention
- * polonaise — A = 23 %, B = 8 %, C = 5 %, D = 0 % — et un taux inconnu
+ * polonaise, A = 23 %, B = 8 %, C = 5 %, D = 0 %, et un taux inconnu
  * retombe sur A plutôt que de disparaître : une ligne sans groupe serait une
  * vente absente du total des taux, donc un ticket qui ne s'additionne plus.
  *
@@ -110,7 +110,7 @@ function wsm_invoice_blockers(): array {
  * La clé de série portée par le format. Un format qui contient « mm » impose
  * une remise à zéro mensuelle : sans elle, deux mois pourraient produire le
  * même numéro. Idem pour l'année. Un format sans date ne se remet jamais à
- * zéro — la suite est alors continue depuis toujours.
+ * zéro, la suite est alors continue depuis toujours.
  */
 function wsm_invoice_series(string $format, string $date): string {
     [$y, $m] = [substr($date, 0, 4), substr($date, 5, 2)];
@@ -161,7 +161,7 @@ function wsm_invoice_kind_group(string $kind): string {
 /**
  * Facture proforma. Ce n'est PAS une facture : c'est une demande de paiement,
  * qui n'ouvre aucun droit à déduction de TVA et n'entre dans aucune
- * déclaration. Elle se refait autant de fois qu'il le faut — d'où la
+ * déclaration. Elle se refait autant de fois qu'il le faut, d'où la
  * possibilité d'en émettre une nouvelle à partir d'une facture existante,
  * ce qu'on ne s'autoriserait jamais sur un document fiscal.
  *
@@ -191,7 +191,7 @@ function wsm_invoice_proforma(PDO $pdo, array $src, string $actor = '', string $
             'line_vat' => (int) $l['line_vat'], 'line_gross' => (int) $l['line_gross'],
         ], (array) ($src['items'] ?? []));
         if ((int) ($src['shipping_gross'] ?? 0) > 0) {
-            $lines[] = ['name' => 'Dostawa — ' . (string) ($src['delivery_method'] ?? ''), 'sku' => '', 'qty' => 1,
+            $lines[] = ['name' => 'Dostawa, ' . (string) ($src['delivery_method'] ?? ''), 'sku' => '', 'qty' => 1,
                 'unit_net' => (int) $src['shipping_net'], 'unit_gross' => (int) $src['shipping_gross'],
                 'vat_rate' => (int) $src['shipping_net'] > 0 ? round((int) $src['shipping_vat'] / (int) $src['shipping_net'], 2) : 0.0,
                 'line_net' => (int) $src['shipping_net'], 'line_vat' => (int) $src['shipping_vat'],
@@ -261,7 +261,7 @@ function wsm_invoice_proforma(PDO $pdo, array $src, string $actor = '', string $
 
 /**
  * Les factures impayées dont l'échéance est dépassée d'au moins $days jours.
- * Sert aux relances — et rien d'autre : on ne relance jamais un document
+ * Sert aux relances, et rien d'autre : on ne relance jamais un document
  * déjà payé, ni une proforma (qui EST déjà une demande de paiement).
  */
 function wsm_invoices_overdue(PDO $pdo, int $days = 0): array {
@@ -288,7 +288,7 @@ function wsm_invoice_issue(PDO $pdo, array $order, string $actor = ''): array {
     if ($existing) return [$existing, null];
 
     // LA RÈGLE VIT DANS UNE SEULE FONCTION. Elle était écrite ici en une ligne
-    // — « facture si la case est cochée et qu'un NIP est saisi » — ce qui
+    //, « facture si la case est cochée et qu'un NIP est saisi », ce qui
     // donnait une facture à un numéro de TVA que VIES venait de REFUSER.
     $kind = wsm_invoice_kind_for($order)['kind'];
 
@@ -319,7 +319,7 @@ function wsm_invoice_issue(PDO $pdo, array $order, string $actor = ''): array {
         // DEUX ÉMISSIONS SIMULTANÉES, UN SEUL DOCUMENT. Le paiement et un clic
         // de la console peuvent arriver ensemble : la ligne de la commande est
         // verrouillée, puis on regarde de nouveau. Le second attend le premier
-        // et rend son document au lieu d'en numéroter un autre — qui, pour un
+        // et rend son document au lieu d'en numéroter un autre, qui, pour un
         // paragon, serait passé une seconde fois en caisse. (SQLite sérialise
         // déjà les écritures ; FOR UPDATE n'y existe pas.)
         if (wsm_config()['engine'] === 'mysql') {
@@ -383,7 +383,7 @@ function wsm_invoice_issue(PDO $pdo, array $order, string $actor = ''): array {
         if ((int) ($order['shipping_gross'] ?? 0) > 0) {
             $shipRate = (int) $order['shipping_net'] > 0
                 ? round((int) $order['shipping_vat'] / (int) $order['shipping_net'], 2) : 0.0;
-            $ins->execute([$id, 'Dostawa — ' . (string) ($order['delivery_method'] ?? ''), '', 1,
+            $ins->execute([$id, 'Dostawa, ' . (string) ($order['delivery_method'] ?? ''), '', 1,
                 (int) $order['shipping_net'], (int) $order['shipping_gross'], $shipRate,
                 (int) $order['shipping_net'], (int) $order['shipping_vat'], (int) $order['shipping_gross']]);
         }
@@ -449,7 +449,7 @@ function wsm_invoice_correct(PDO $pdo, array $src, array $in, string $actor = ''
         $pdo->prepare("INSERT INTO wsm_invoice_items
               (invoice_id, name, sku, qty, unit_net, unit_gross, vat_rate, line_net, line_vat, line_gross)
               VALUES (?,?,?,?,?,?,?,?,?,?)")
-            ->execute([$id, 'Korekta do ' . $src['number'] . ' — ' . $reason, '', 1,
+            ->execute([$id, 'Korekta do ' . $src['number'] . ', ' . $reason, '', 1,
                        $net, $gross, $rate, $net, $vat, $gross]);
         if ($src['order_id']) {
             wsm_order_event($pdo, (int) $src['order_id'], 'korekta', $number, $actor ?: 'system');
@@ -564,13 +564,13 @@ function wsm_invoice_reminders_run(PDO $pdo): int {
 }
 
 // ---------------------------------------------------------------------------
-//  QUEL DOCUMENT POUR CETTE COMMANDE — ET LE PIÈGE QU'IL Y A DERRIÈRE
+//  QUEL DOCUMENT POUR CETTE COMMANDE, ET LE PIÈGE QU'IL Y A DERRIÈRE
 //
 //  La règle demandée est simple à dire : facture si le numéro de TVA est
 //  confirmé par VIES, e-paragon sinon. Elle l'est moins à écrire, parce que
 //  « pas confirmé par VIES » recouvre deux situations qui n'ont rien à voir :
 //
-//   · un numéro REFUSÉ par VIES — le client n'est pas l'entreprise qu'il dit
+//   · un numéro REFUSÉ par VIES, le client n'est pas l'entreprise qu'il dit
 //     être. Facturer en autoliquidation serait une erreur qui coûte la TVA ;
 //   · une entreprise POLONAISE avec son NIP. VIES ne sert à rien ici : la
 //     vente est domestique, la TVA polonaise s'applique, et une société qui
@@ -579,15 +579,15 @@ function wsm_invoice_reminders_run(PDO $pdo): int {
 //
 //  Le repli sur l'e-paragon est donc le DÉFAUT, pas la punition : il vaut
 //  pour le particulier, pour le numéro refusé, et pour tout ce qu'on ne sait
-//  pas. La facture demande une preuve — VIES pour l'étranger, un NIP valide
+//  pas. La facture demande une preuve, VIES pour l'étranger, un NIP valide
 //  pour la Pologne.
 //
-//  QUAND VIES EST CONSULTÉ — CORRECTION D'UNE ERREUR DE RAISONNEMENT.
+//  QUAND VIES EST CONSULTÉ, CORRECTION D'UNE ERREUR DE RAISONNEMENT.
 //
 //  J'avais d'abord écrit que le statut restait FIGÉ à la vente, et qu'on ne
 //  relisait jamais VIES. C'est faux là où ça compte : pour une livraison
 //  intracommunautaire en autoliquidation, le vendeur doit avoir vérifié le
-//  numéro AU MOMENT DE LA LIVRAISON, et pouvoir le prouver — c'est le numéro
+//  numéro AU MOMENT DE LA LIVRAISON, et pouvoir le prouver, c'est le numéro
 //  de consultation qui sert de preuve en contrôle. Un numéro valable au
 //  moment de la commande et révoqué avant l'expédition rend la facture
 //  fausse, et la TVA reste due par le vendeur.
@@ -613,7 +613,7 @@ function wsm_invoice_kind_for(array $order): array {
     // La ligne brute de la base porte « vat_status » ; la commande HYDRATÉE
     // par wsm_order_by_id() range la même chose sous « vat.status ». Ne lire
     // que la première faisait retomber un numéro REFUSÉ par VIES sur la règle
-    // du NIP — donc sur une facture. Les tests passaient : ils lisaient des
+    // du NIP, donc sur une facture. Les tests passaient : ils lisaient des
     // tableaux bruts. C'est en faisant l'aller-retour par la base que ça se voit.
     $vat = strtolower(trim((string) ($order['vat_status'] ?? ($order['vat']['status'] ?? ''))));
     $vatEu  = trim((string) ($order['vat_eu'] ?? ''));
@@ -627,21 +627,21 @@ function wsm_invoice_kind_for(array $order): array {
     // 2. Un numéro EXPLICITEMENT refusé ne donne pas de facture, même si le
     //    client en a coché la case : le repli est là pour ça.
     if ($vat === 'invalid') {
-        return ['kind' => 'paragon', 'raison' => 'numer VAT odrzucony przez VIES — paragon'];
+        return ['kind' => 'paragon', 'raison' => 'numer VAT odrzucony przez VIES, paragon'];
     }
     // 3. La Pologne. VIES ne prouve rien d'utile pour une vente domestique ;
     //    le NIP se vérifie par sa clé de contrôle, ce que fait wsm_valid_nip().
     if ($veut && $nip !== '') {
         if (!function_exists('wsm_valid_nip')) require_once __DIR__ . '/commerce.php';
         if (wsm_valid_nip($nip)) {
-            return ['kind' => 'faktura', 'raison' => 'NIP poprawny — faktura krajowa'];
+            return ['kind' => 'faktura', 'raison' => 'NIP poprawny, faktura krajowa'];
         }
-        return ['kind' => 'paragon', 'raison' => 'NIP niepoprawny — paragon'];
+        return ['kind' => 'paragon', 'raison' => 'NIP niepoprawny, paragon'];
     }
     // 4. Tout le reste : le particulier, et ce qu'on ne sait pas.
     return ['kind' => 'paragon', 'raison' => $veut
-        ? 'brak numeru do faktury — paragon'
-        : 'klient nie prosił o fakturę — paragon'];
+        ? 'brak numeru do faktury, paragon'
+        : 'klient nie prosił o fakturę, paragon'];
 }
 
 /**
@@ -658,7 +658,7 @@ function wsm_invoice_kasa(): bool {
  * LE DOCUMENT D'UNE COMMANDE, DE BOUT EN BOUT : émis, envoyé, déposé.
  *
  * Appelée quand la commande passe à « wysłane », et par le bouton de l'écran
- * Zamówienia. IDEMPOTENTE dans les trois étages — c'est la seule façon de
+ * Zamówienia. IDEMPOTENTE dans les trois étages, c'est la seule façon de
  * pouvoir l'appeler depuis quatre endroits sans compter les documents :
  *
  *   · l'émission : wsm_invoice_issue() rend le document existant s'il y en a ;
@@ -708,7 +708,7 @@ function wsm_order_document(PDO $pdo, array $order, string $actor = ''): array {
             $id = wsm_mail_queue($pdo, [
                 'order_id'      => (int) $order['id'],
                 'email'         => $mail,
-                'subject'       => $est . ' ' . $doc['number'] . ' — ' . wsm_brand_name(),
+                'subject'       => $est . ' ' . $doc['number'] . ', ' . wsm_brand_name(),
                 'body'          => $est . " do zamówienia " . (string) $order['code'] . ".\n\n"
                                  . ($lien !== '' ? "Dokument: " . $lien . "\n\n" : '')
                                  . "Dziękujemy za zakupy.\n" . wsm_brand_name(),
@@ -728,7 +728,7 @@ function wsm_order_document(PDO $pdo, array $order, string $actor = ''): array {
         // Éteint à dessein : la facture existe et attend dans la file du
         // KSeF, où quelqu'un la déposera à la main. Ce n'est pas une panne,
         // et l'écran ne doit pas le présenter comme telle.
-        $out['ksef'] = 'automat wyłączony — faktura czeka w kolejce KSeF';
+        $out['ksef'] = 'automat wyłączony, faktura czeka w kolejce KSeF';
     } elseif ($out['kind'] === 'faktura') {
         $k = __DIR__ . '/ksef.php';
         if (is_file($k)) {
@@ -741,7 +741,7 @@ function wsm_order_document(PDO $pdo, array $order, string $actor = ''): array {
             } else {
                 // Pas une panne : le canal n'est pas ouvert. L'écran KSeF tient
                 // la file, et le document y attendra son tour.
-                $out['ksef'] = 'kanał KSeF zamknięty — dokument czeka w kolejce';
+                $out['ksef'] = 'kanał KSeF zamknięty, dokument czeka w kolejce';
             }
         }
     }
@@ -763,7 +763,7 @@ function wsm_invoice_lien_public(PDO $pdo, array $order, array $doc): string {
 //  La liste disait le statut et rien d'autre. Pour savoir si une commande
 //  partirait avec une facture ou un e-paragon, si son numéro de TVA tenait
 //  toujours, ou si son document était bien arrivé au registre national, il
-//  fallait ouvrir la fiche — une par une. On ne le faisait donc pas, et on
+//  fallait ouvrir la fiche, une par une. On ne le faisait donc pas, et on
 //  découvrait le problème après coup, quand le document était déjà figé.
 //
 //  Ces quatre voyants se lisent d'un coup d'œil sur la ligne, et chacun porte
@@ -787,17 +787,17 @@ function wsm_invoice_lien_public(PDO $pdo, array $order, array $doc): string {
  *
  *  1. L'ÉTAPE SUIVANTE EST MISE EN AVANT. C'est le geste de 95 % des cas ;
  *     il doit se toucher sans viser.
- *  2. ON PEUT REVENIR EN ARRIÈRE. Une étape déjà passée reste touchable —
+ *  2. ON PEUT REVENIR EN ARRIÈRE. Une étape déjà passée reste touchable,
  *     un doigt qui glisse doit pouvoir se corriger sur place, sinon on
  *     appelle le patron.
  *  3. CE QUI ÉMET UN DOCUMENT SE DIT AVANT, PAS APRÈS. L'étape configurée
  *     dans le Superadmin écrit une facture ou un e-paragon, l'envoie au
  *     client et le dépose au registre national. Elle porte donc un repère
- *     et une question qui NOMME le document — pas un « Czy na pewno? »
+ *     et une question qui NOMME le document, pas un « Czy na pewno? »
  *     que personne ne lit.
  *
  * « Anulowane » est mis à l'écart, en rouge : c'est une sortie, pas une
- * étape. Et une commande annulée ne repart pas — wsm_order_status_set()
+ * étape. Et une commande annulée ne repart pas, wsm_order_status_set()
  * refuse, donc on n'affiche pas des boutons qui ne feraient rien.
  *
  * @return list<array{code:string, txt:string, etat:string, doc:bool, pyt:string}>
@@ -813,7 +813,7 @@ function wsm_order_etapy(PDO $pdo, array $o): array {
     // ─── « OPŁACONE » N'EST PAS UNE ÉTAPE DE L'OPÉRATEUR ──────────────────
     //
     // Il était au milieu du chemin, donc il ressortait en GRAND BOUTON sur
-    // presque toutes les lignes — puisque la plupart des commandes sont
+    // presque toutes les lignes, puisque la plupart des commandes sont
     // « nowe ». Le geste le plus visible de l'écran le plus utilisé de la
     // maison proposait donc, quarante fois par jour, quelque chose que
     // personne ne devait faire : l'encaissement est écrit par Stripe, pas au
@@ -821,7 +821,7 @@ function wsm_order_etapy(PDO $pdo, array $o): array {
     //
     // Le chemin que conduit l'opérateur est celui du COLIS : on prépare, on
     // expédie, ça arrive. Le paiement est un autre axe, avec sa colonne et
-    // son propre bouton — « Oznacz opłacone », pour les virements.
+    // son propre bouton, « Oznacz opłacone », pour les virements.
     //
     // « Opłacone » reste un état où l'on PEUT être : la commande y est mise
     // par Stripe. On l'affiche alors comme état courant, à sa place dans le
@@ -830,7 +830,7 @@ function wsm_order_etapy(PDO $pdo, array $o): array {
              'wyslane' => 'Wysłane', 'dostarczone' => 'Dostarczone'];
     $ordre  = array_keys($flux);
     // Payée mais pas encore préparée : on est au même point du chemin qu'une
-    // commande neuve — le colis, lui, n'a pas bougé.
+    // commande neuve, le colis, lui, n'a pas bougé.
     $rang   = $st === 'oplacone' ? 0 : array_search($st, $ordre, true);
     if ($st === 'oplacone') $flux['nowe'] = 'Opłacone';
     $annule = $st === 'anulowane';
@@ -861,7 +861,7 @@ function wsm_order_etapy(PDO $pdo, array $o): array {
                 // Le papier se dit ICI, avant le clic : c'est l'opérateur qui
                 // doit le glisser dans le colis.
                 $ou[] = wsm_fiskal_forma($o) === 'e' ? 'na kasę fiskalną jako e-paragon'
-                                                     : 'na kasę fiskalną — PAPIEROWY, włóż go do paczki';
+                                                     : 'na kasę fiskalną, PAPIEROWY, włóż go do paczki';
             } elseif ($reg['doc_mail']) {
                 $ou[] = 'mailem do klienta';
             }
@@ -874,7 +874,7 @@ function wsm_order_etapy(PDO $pdo, array $o): array {
 
     // « Anuluj » est un ordre, « Anulowane » est un état. Écrit à l'impératif
     // sur une commande DÉJÀ annulée, le mot se lit comme un bouton qu'on aurait
-    // désactivé par erreur — on cherche pourquoi il ne répond pas.
+    // désactivé par erreur, on cherche pourquoi il ne répond pas.
     $out[] = ['code' => 'anulowane', 'txt' => $annule ? 'Anulowane' : 'Anuluj',
               'etat' => $annule ? 'teraz' : 'zly', 'doc' => false,
               'pyt'  => $annule ? '' : 'Anulować ' . $code . '? Anulowanego zamówienia nie da się cofnąć.'];
@@ -887,14 +887,14 @@ function wsm_order_etapy(PDO $pdo, array $o): array {
  * Passer une commande à « wysłane » déclenche quatre choses d'un coup : un
  * document fiscal numéroté dans une série continue, un e-mail au client, un
  * dépôt au registre national, et un colis qui s'en va. Aucune n'est
- * rattrapable — un doublon de facture se corrige par un avoir, un e-mail parti
+ * rattrapable, un doublon de facture se corrige par un avoir, un e-mail parti
  * ne revient pas, et le colis est chez le transporteur.
  *
  * On montre donc la liste AVANT. Pas un « Czy na pewno? » que personne ne lit :
  * les cinq lignes qui décident, chacune avec son état et sa raison.
  *
- * ET ELLE BLOQUE. Sans les données du vendeur — le numéro de compte en
- * particulier — la facture ne peut pas naître : `wsm_order_document()` refuse
+ * ET ELLE BLOQUE. Sans les données du vendeur, le numéro de compte en
+ * particulier, la facture ne peut pas naître : `wsm_order_document()` refuse
  * et rend « dokument nie powstał ». Aujourd'hui ça se découvre APRÈS, dans le
  * message qui suit le clic, colis déjà expédié. Ici la commande n'est pas
  * expédiable tant que le trou n'est pas bouché, et le trou est nommé.
@@ -924,8 +924,8 @@ function wsm_order_preflight(PDO $pdo, array $o): array {
             'val' => $paye
                 ? number_format(((int) ($o['total_gross'] ?? 0)) / 100, 2, ',', "\u{202F}") . "\u{202F}zł"
                   . (($o['paid_at'] ?? '') ? ' · ' . substr((string) $o['paid_at'], 0, 16) : '')
-                : 'brak wpłaty — wyślesz na własne ryzyko',
-            // Le geste qui répare, SUR la ligne qui le motive — comme VIES et
+                : 'brak wpłaty, wyślesz na własne ryzyko',
+            // Le geste qui répare, SUR la ligne qui le motive, comme VIES et
             // KSeF juste en dessous. Il vivait dans une colonne à lui, ce qui
             // obligeait à relier du regard « brak wpłaty » ici et un bouton
             // trois colonnes plus loin. L'écran décide qui a le droit de
@@ -939,21 +939,21 @@ function wsm_order_preflight(PDO $pdo, array $o): array {
         // celui du jour de la livraison.
         $l[] = ['co' => 'VIES', 'etat' => $vs === 'valid' ? 'ok' : ($vs === 'invalid' ? 'no' : 'wa'),
                 'agir' => 'vies', 'agirTxt' => 'Sprawdź teraz',
-                'val' => $ve . ' — ' . match ($vs) {
+                'val' => $ve . ', ' . match ($vs) {
                     'valid'   => 'potwierdzony',
                     'invalid' => 'ODRZUCONY, faktura z odwrotnym obciążeniem byłaby błędna',
                     default   => 'niesprawdzony albo VIES nie odpowiada',
                 }];
     } elseif ($nip !== '') {
         $l[] = ['co' => 'NIP', 'etat' => wsm_valid_nip($nip) ? 'ok' : 'no',
-                'val' => $nip . (wsm_valid_nip($nip) ? ' — sprzedaż krajowa' : ' — suma kontrolna się nie zgadza')];
+                'val' => $nip . (wsm_valid_nip($nip) ? ', sprzedaż krajowa' : ', suma kontrolna się nie zgadza')];
     }
 
-    // 3. Le document. Déjà émis, il ne se refait pas — et c'est une bonne
+    // 3. Le document. Déjà émis, il ne se refait pas, et c'est une bonne
     //    nouvelle, pas un blocage.
     if ($doc) {
         $l[] = ['co' => 'Dokument', 'etat' => 'ok',
-                'val' => strtoupper((string) $doc['kind']) . ' ' . (string) $doc['number'] . ' — już wystawiony'];
+                'val' => strtoupper((string) $doc['kind']) . ' ' . (string) $doc['number'] . ', już wystawiony'];
         // Facture émise et pas encore au registre : c'est LE cas où l'on veut
         // pousser à la main, et c'est ici qu'on l'apprend.
         if ((string) $doc['kind'] === 'faktura' && trim((string) ($doc['ksef_number'] ?? '')) === '') {
@@ -966,21 +966,21 @@ function wsm_order_preflight(PDO $pdo, array $o): array {
         if ($manque) {
             $blok[] = 'brak danych sprzedawcy: ' . implode(', ', $manque);
             $l[] = ['co' => 'Dokument', 'etat' => 'no',
-                    'val' => 'FAKTURA nie powstanie — brak: ' . implode(', ', $manque)];
+                    'val' => 'FAKTURA nie powstanie, brak: ' . implode(', ', $manque)];
         } elseif ($reg['doc_status'] === 'nigdy') {
             $l[] = ['co' => 'Dokument', 'etat' => 'wa',
-                    'val' => 'automat wyłączony w Superadminie — wystawisz ręcznie'];
+                    'val' => 'automat wyłączony w Superadminie, wystawisz ręcznie'];
         } else {
             $l[] = ['co' => 'Dokument', 'etat' => 'ok',
-                    'val' => strtoupper((string) $kind['kind']) . ' — ' . $kind['raison']];
+                    'val' => strtoupper((string) $kind['kind']) . ', ' . $kind['raison']];
         }
     }
 
     // 4. Le courrier.
     $l[] = ['co' => 'Mail', 'etat' => !$reg['doc_mail'] ? 'wa' : ($mail !== '' ? 'ok' : 'no'),
-            'val' => !$reg['doc_mail'] ? 'wysyłka dokumentu wyłączona' : ($mail !== '' ? $mail : 'brak adresu — dokument nigdzie nie pójdzie')];
+            'val' => !$reg['doc_mail'] ? 'wysyłka dokumentu wyłączona' : ($mail !== '' ? $mail : 'brak adresu, dokument nigdzie nie pójdzie')];
 
-    // 5. Le registre national — un e-paragon n'y va pas, et ce n'est pas un
+    // 5. Le registre national, un e-paragon n'y va pas, et ce n'est pas un
     //    manque : c'est la règle.
     if ($fak) {
         $ks = function_exists('wsm_ksef_enabled') && wsm_ksef_enabled();
@@ -991,12 +991,12 @@ function wsm_order_preflight(PDO $pdo, array $o): array {
                     'val' => 'faktura NIE jest jeszcze w rejestrze'];
         } else {
             $l[] = ['co' => 'KSeF', 'etat' => !$reg['doc_ksef'] ? 'wa' : ($ks ? 'ok' : 'wa'),
-                    'val' => !$reg['doc_ksef'] ? 'zgłaszanie wyłączone' : ($ks ? 'kanał otwarty' : 'kanał zamknięty — faktura poczeka w kolejce')];
+                    'val' => !$reg['doc_ksef'] ? 'zgłaszanie wyłączone' : ($ks ? 'kanał otwarty' : 'kanał zamknięty, faktura poczeka w kolejce')];
         }
     } else {
-        $l[] = ['co' => 'KSeF', 'etat' => 'brak', 'val' => 'paragon nie idzie do rejestru — tak ma być'];
+        $l[] = ['co' => 'KSeF', 'etat' => 'brak', 'val' => 'paragon nie idzie do rejestru, tak ma być'];
         // 6. La caisse fiscale : ce qui part sur l'imprimante, et sous quelle
-        //    forme — l'e-paragon, ou le papier qu'il faut glisser dans le colis.
+        //    forme, l'e-paragon, ou le papier qu'il faut glisser dans le colis.
         wsm_invoice_kasa();                  // charge fiskal.php ; la ligne dit aussi « niepodłączona »
         if (function_exists('wsm_fiskal_linia')) {
             $kasa = wsm_fiskal_linia($o, $doc && (string) $doc['kind'] === 'paragon' ? $doc : null,
@@ -1012,7 +1012,7 @@ function wsm_order_preflight(PDO $pdo, array $o): array {
 /**
  * Les deux voyants d'une commande : VIES et le document.
  *
- * Les deux gestes d'expédition vivaient ici aussi — « Do wysyłki » et
+ * Les deux gestes d'expédition vivaient ici aussi, « Do wysyłki » et
  * « Wysłane » étaient des boutons de cette colonne. Ils faisaient exactement
  * ce que font maintenant les étapes, à côté, sur la même ligne : le même
  * geste offert deux fois, sous deux noms, dont un seul dit où l'on va. On
@@ -1032,11 +1032,11 @@ function wsm_order_voyants(PDO $pdo, array $o): array {
     // Le bouton reste proposé même quand c'est vert : c'est le contrôle du
     // JOUR qui compte, et on peut vouloir le refaire avant d'expédier.
     if ($ve === '') {
-        $vies = ['etat' => '', 'txt' => 'VIES —', 'quoi' => 'Brak numeru VAT UE', 'agir' => ''];
+        $vies = ['etat' => '', 'txt' => 'VIES -', 'quoi' => 'Brak numeru VAT UE', 'agir' => ''];
     } else {
         $vies = match ($vs) {
             'valid'   => ['etat' => 'ok',   'txt' => 'VIES ✓', 'quoi' => 'Numer potwierdzony w VIES'],
-            'invalid' => ['etat' => 'no',   'txt' => 'VIES ✗', 'quoi' => 'Numer odrzucony — będzie paragon'],
+            'invalid' => ['etat' => 'no',   'txt' => 'VIES ✗', 'quoi' => 'Numer odrzucony, będzie paragon'],
             default   => ['etat' => 'wait', 'txt' => 'VIES ?', 'quoi' => 'Niesprawdzony albo usługa niedostępna'],
         };
         $vies['agir'] = 'vies';
@@ -1049,10 +1049,10 @@ function wsm_order_voyants(PDO $pdo, array $o): array {
               'agir' => ''];
     } elseif ((string) $doc['kind'] !== 'faktura') {
         // Un e-paragon n'a rien à faire au registre national : ce n'est pas un
-        // manque, c'est le bon état. Vert — sauf si la caisse fiscale, elle,
+        // manque, c'est le bon état. Vert, sauf si la caisse fiscale, elle,
         // attend quelque chose.
         $d = ['etat' => 'ok', 'txt' => 'Paragon ' . (string) $doc['number'],
-              'quoi' => 'Paragon nie idzie do KSeF — tak ma być', 'agir' => ''];
+              'quoi' => 'Paragon nie idzie do KSeF, tak ma być', 'agir' => ''];
         if (wsm_invoice_kasa()) {
             $kasa = wsm_fiskal_linia($o, $doc, (string) $doc['kind']);
             if ($kasa) {
@@ -1074,18 +1074,18 @@ function wsm_order_voyants(PDO $pdo, array $o): array {
 }
 
 /**
- * CE QUE CHAQUE ÉTAT DÉCLENCHE — DÉRIVÉ DU CODE, PAS RECOPIÉ.
+ * CE QUE CHAQUE ÉTAT DÉCLENCHE, DÉRIVÉ DU CODE, PAS RECOPIÉ.
  *
  * Un état de commande n'est plus un mot : « wysłane » émet un document
  * fiscal, l'envoie et le dépose au registre national. Ce qui se déclenche
- * n'était écrit nulle part — il fallait lire quatre fichiers pour le savoir,
+ * n'était écrit nulle part, il fallait lire quatre fichiers pour le savoir,
  * et personne ne le faisait.
  *
  * CETTE TABLE NE SE MAINTIENT PAS À LA MAIN. Chaque ligne est calculée à
  * partir des sources qui décident vraiment : les modèles de courrier en base,
  * la liste des états qui préviennent le client, l'état des canaux KSeF et
  * transporteur. Une seconde liste écrite à côté aurait divergé au premier
- * changement — et une table de déclencheurs fausse est pire qu'aucune.
+ * changement, et une table de déclencheurs fausse est pire qu'aucune.
  *
  * @return array<int, array{statut:string, kto:string, wyzwala:string[], mail:string}>
  */
@@ -1100,9 +1100,9 @@ function wsm_status_triggers(PDO $pdo): array {
     $manqueVendeur = wsm_invoice_blockers();
 
     $mail = function (string $code) use ($modeles): string {
-        if (!array_key_exists($code, $modeles)) return 'brak szablonu — nic nie wychodzi';
-        return $modeles[$code] ? 'szablon czynny — klient dostaje wiadomość'
-                               : 'szablon wyłączony — nic nie wychodzi';
+        if (!array_key_exists($code, $modeles)) return 'brak szablonu, nic nie wychodzi';
+        return $modeles[$code] ? 'szablon czynny, klient dostaje wiadomość'
+                               : 'szablon wyłączony, nic nie wychodzi';
     };
 
     $kasa = wsm_invoice_kasa();
@@ -1111,15 +1111,15 @@ function wsm_status_triggers(PDO $pdo): array {
                   : 'Wysyła dokument mailem do klienta'];
     $doc[] = $kasa
         ? 'Paragon idzie na kasę fiskalną (Fakturownia): e-paragon za zgodą klienta, inaczej papierowy do paczki'
-        : 'Kasa fiskalna niepodłączona — paragon zostaje dokumentem wewnętrznym';
+        : 'Kasa fiskalna niepodłączona, paragon zostaje dokumentem wewnętrznym';
     $doc[] = $ksefOuvert
         ? 'Zgłasza fakturę do KSeF (paragon nigdy)'
-        : 'KSeF: kanał zamknięty — faktura czeka w kolejce';
+        : 'KSeF: kanał zamknięty, faktura czeka w kolejce';
     if ($manqueVendeur) {
         // LE point qu'il faut voir avant de découvrir qu'aucune facture n'est
         // sortie depuis trois semaines.
         $doc[] = 'UWAGA: brak danych sprzedawcy (' . implode(', ', $manqueVendeur)
-               . ') — żaden dokument nie powstanie';
+               . '), żaden dokument nie powstanie';
     }
     $doc[] = 'Sprawdza VIES na nowo, tuż przed wystawieniem';
 
@@ -1135,7 +1135,7 @@ function wsm_status_triggers(PDO $pdo): array {
          'wyzwala' => ['Zamówienie wchodzi do kolejki wysyłki'],
          'mail' => $mail('platnosc')],
         ['statut' => 'w_realizacji', 'kto' => 'Przycisk „Do wysyłki" albo lista rozwijana',
-         'wyzwala' => ['Nic poza powiadomieniem — to stan przygotowania'],
+         'wyzwala' => ['Nic poza powiadomieniem, to stan przygotowania'],
          'mail' => $mail('w_realizacji')],
         ['statut' => 'wyslane', 'kto' => 'Przycisk „Wysłane", lista rozwijana, albo nadanie u przewoźnika',
          'wyzwala' => [], 'mail' => $mail('wyslane')],
@@ -1143,7 +1143,7 @@ function wsm_status_triggers(PDO $pdo): array {
          'wyzwala' => ['Otwiera bieg terminu na reklamację'],
          'mail' => $mail('dostarczone')],
         ['statut' => 'anulowane', 'kto' => 'Ręcznie',
-         'wyzwala' => ['Zamyka zamówienie — nie da się go już wysłać'],
+         'wyzwala' => ['Zamyka zamówienie, nie da się go już wysłać'],
          'mail' => $mail('anulowane')],
     ];
     foreach ($rows as &$r) {
@@ -1164,7 +1164,7 @@ function wsm_status_triggers(PDO $pdo): array {
  *    comportement doit rester celui d'hier. Un réglage manquant ne doit
  *    jamais éteindre une obligation légale.
  *  · ON N'ÉTEINT QUE CE QUI EST EXPLICITEMENT ÉTEINT. Seule la chaîne « 0 »
- *    ou false coupe ; tout le reste — vide, null, « xxxx » — vaut activé.
+ *    ou false coupe ; tout le reste, vide, null, « xxxx », vaut activé.
  *  · CE N'EST PAS UN RÉGLAGE DE CONFORT. Couper l'émission ou la
  *    reconsultation VIES a des conséquences fiscales ; l'écran qui les
  *    propose doit le dire, et l'audit doit garder qui a coupé quoi.
@@ -1182,7 +1182,7 @@ function wsm_status_triggers(PDO $pdo): array {
 // płatność » ne peut pas partir : faire clignoter un retard sur une commande
 // qu'on n'a pas le droit d'expédier apprendrait, en une semaine, à ignorer le
 // voyant. Il s'arrête au DÉPART du colis, pas à la livraison : ce qu'on promet,
-// c'est d'emballer sous 24 h — ce qu'InPost fait ensuite ne dépend pas d'ici.
+// c'est d'emballer sous 24 h, ce qu'InPost fait ensuite ne dépend pas d'ici.
 const WSM_SHIP_DELAI_DEFAUT = 24;
 
 /**
@@ -1190,14 +1190,14 @@ const WSM_SHIP_DELAI_DEFAUT = 24;
  *
  * Réglable dans Ustawienia. Le défaut est lu ICI et non dans config.php : une
  * valeur en dur dans le fichier de configuration rendrait le champ de l'écran
- * inopérant à jamais — il accepterait la saisie, dirait « Zapisano », et rien
+ * inopérant à jamais, il accepterait la saisie, dirait « Zapisano », et rien
  * ne changerait. C'est la panne qu'on a déjà payée sur ksef.env.
  */
 function wsm_ship_delai_h(): int {
     $v = trim((string) (wsm_config()['orders']['ship_h'] ?? ''));
     // CE QUI N'EST PAS UN NOMBRE RETOMBE SUR LE DÉFAUT, pas sur zéro. Écrit
     // « (int) $v », un « 24h » ou un « jeden dzień » tapé dans le champ aurait
-    // donné 0, borné à 1 heure — et TOUTES les commandes seraient passées en
+    // donné 0, borné à 1 heure, et TOUTES les commandes seraient passées en
     // retard le lendemain, sans que rien n'ait l'air cassé.
     $n = ($v === '' || !ctype_digit($v)) ? WSM_SHIP_DELAI_DEFAUT : (int) $v;
     // Bornes : zéro rendrait tout en retard dès la seconde du paiement, et un
@@ -1208,12 +1208,12 @@ function wsm_ship_delai_h(): int {
 /**
  * Où en est cette commande par rapport au délai promis.
  *
- * @param array $o      la commande — il lui faut paid_at et shipped_at
+ * @param array $o      la commande, il lui faut paid_at et shipped_at
  * @param int   $now    l'heure de la BASE (wsm_db_now), pas celle de PHP :
  *                      les trois dates sont écrites par CURRENT_TIMESTAMP
  * @return array{etat:string,terme:?int,ecart:int,delai_h:int}
  *   etat : 'brak'      rien à compter (annulée)
- *          'czeka'     pas encore payée — le compteur n'a pas démarré
+ *          'czeka'     pas encore payée, le compteur n'a pas démarré
  *          'bieg'      en cours ; ecart = secondes restantes
  *          'po_czasie' dépassé ; ecart = secondes de retard
  *          'w_czasie'  partie dans les temps ; ecart = marge
@@ -1231,7 +1231,7 @@ function wsm_order_termin(array $o, int $now, ?int $delaiH = null): array {
     $paye = $paid !== '' ? strtotime($paid) : false;
     // Payée sans date : les commandes d'avant paid_at, et celles encaissées
     // par une voie qui l'aurait oubliée. On repart de la date de commande
-    // plutôt que de ne rien afficher — c'est le pire estimé, jamais le
+    // plutôt que de ne rien afficher, c'est le pire estimé, jamais le
     // meilleur, donc il ne fabrique pas de fausse tranquillité.
     if ($paye === false && (string) ($o['payment_status'] ?? '') === 'oplacone') {
         $paye = strtotime((string) ($o['created_at'] ?? '')) ?: false;
@@ -1278,20 +1278,20 @@ function wsm_termin_etykieta(array $t): array {
     $quand = $t['terme'] ? date('d.m H:i', $t['terme']) : '';
     switch ($t['etat']) {
         case 'czeka':
-            return ['czeka', '—', 'Odliczanie startuje przy zapłacie'];
+            return ['czeka', '-', 'Odliczanie startuje przy zapłacie'];
         case 'bieg':
             return ['bieg', wsm_duree_pl($t['ecart']),
                     'Wysyłka do ' . $quand . ' (' . $t['delai_h'] . ' godz. od zapłaty)'];
         case 'po_czasie':
             return ['po', '+' . wsm_duree_pl($t['ecart']),
-                    'Po terminie o ' . wsm_duree_pl($t['ecart']) . ' — termin był ' . $quand];
+                    'Po terminie o ' . wsm_duree_pl($t['ecart']) . ', termin był ' . $quand];
         case 'w_czasie':
             return ['ok', '✓', 'Wysłane w terminie, z zapasem ' . wsm_duree_pl($t['ecart'])];
         case 'spoznione':
             return ['po', '✓+' . wsm_duree_pl($t['ecart']),
                     'Wysłane po terminie o ' . wsm_duree_pl($t['ecart'])];
         case 'wyslane':
-            return ['ok', '✓', 'Wysłane — bez daty wysyłki, sprzed wprowadzenia licznika'];
+            return ['ok', '✓', 'Wysłane, bez daty wysyłki, sprzed wprowadzenia licznika'];
     }
     return ['', '', ''];
 }

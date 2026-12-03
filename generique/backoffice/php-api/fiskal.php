@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  fiskal.php — le paragon FISCAL : Fakturownia + Paragony.pl + l'imprimante.
+//  fiskal.php, le paragon FISCAL : Fakturownia + Paragony.pl + l'imprimante.
 //
 //  Le paragon que la boutique émet (invoice.php, série PAR/…) est un document
 //  INTERNE. Pour le fisc, une vente à un particulier n'existe que si elle est
-//  passée par une caisse enregistreuse — et une caisse « virtuelle » (pur
+//  passée par une caisse enregistreuse, et une caisse « virtuelle » (pur
 //  logiciel) est réservée par le règlement du 29 mai 2020 au transport, à
 //  l'hôtellerie, à la restauration et au charbon. Une boutique de chocolat n'y
 //  a pas droit : il lui faut une IMPRIMANTE FISCALE « online », physique, chez
@@ -20,7 +20,7 @@
 //  La boutique crée le reçu par l'API publique de Fakturownia, puis demande
 //  sa fiscalisation : l'imprimante l'enregistre, et pour un e-paragon renvoie
 //  un lien que Fakturownia range sur le reçu (`e_receipt_view_url`). Le lien
-//  arrive quand l'imprimante l'a émis — tout de suite si elle est allumée,
+//  arrive quand l'imprimante l'a émis, tout de suite si elle est allumée,
 //  le lendemain sinon. On l'apprend par le webhook `invoice:update`, et par
 //  une relecture bornée depuis la console.
 //
@@ -36,8 +36,8 @@
 //      d'abord le reçu : s'il porte déjà son lien, on n'imprime rien.
 //   3. LE PAPIER EST LE DÉFAUT. L'e-paragon demande l'ACCORD du client
 //      (art. 111 ust. 3a pkt 1 lit. a ustawy o VAT) et son adresse. Sans case
-//      cochée à la caisse — commandes d'avant ce module, ou passées par l'API
-//      — c'est un paragon papier, à glisser dans le colis.
+//      cochée à la caisse, commandes d'avant ce module, ou passées par l'API
+//, c'est un paragon papier, à glisser dans le colis.
 //   4. RIEN NE BLOQUE LA COMMANDE. Comme le KSeF : un reçu qui échoue se
 //      relance, un colis retenu parce que Fakturownia ne répond pas, non.
 //
@@ -53,9 +53,9 @@ require_once __DIR__ . '/invoice.php';
 /** Les états que peut porter `fiskal_status`. Vide = jamais envoyé. */
 const WSM_FISKAL_STANY = [
     'wysylka' => 'Wysyłanie do Fakturowni',
-    'zlecony' => 'Zlecony — czeka na drukarkę',
+    'zlecony' => 'Zlecony, czeka na drukarkę',
     'gotowy'  => 'Paragon fiskalny wystawiony',
-    'blad'    => 'Błąd — do ponowienia',
+    'blad'    => 'Błąd, do ponowienia',
 ];
 
 /** Les taux qu'une imprimante fiscale sait enregistrer (A, B, C, D). */
@@ -83,7 +83,7 @@ function wsm_fiskal_cfg(): array {
 
 /**
  * Le domaine du compte, tel qu'on le colle : « szoko », « szoko.fakturownia.pl »
- * ou l'adresse complète. Seuls les comptes *.fakturownia.pl sont acceptés —
+ * ou l'adresse complète. Seuls les comptes *.fakturownia.pl sont acceptés,
  * c'est là que part le jeton, et un réglage mal tapé ne doit pas l'envoyer
  * ailleurs.
  */
@@ -117,7 +117,7 @@ function wsm_fiskal_http(string $method, string $path, array $query = [], ?array
         CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $c['api_token'],
                                    'Accept: application/json', 'Content-Type: application/json'],
         // Court : la console attend la réponse, et une imprimante éteinte ne
-        // rallonge pas l'appel — Fakturownia met la demande en file.
+        // rallonge pas l'appel, Fakturownia met la demande en file.
         CURLOPT_TIMEOUT        => 15,
         CURLOPT_POSTFIELDS     => $body !== null ? json_encode($body, JSON_UNESCAPED_UNICODE) : null,
     ]);
@@ -127,7 +127,7 @@ function wsm_fiskal_http(string $method, string $path, array $query = [], ?array
     return [$code, json_decode((string) $raw, true)];
 }
 
-/** Le transport, remplaçable — comme Stripe, InPost et le KSeF. */
+/** Le transport, remplaçable, comme Stripe, InPost et le KSeF. */
 function wsm_fiskal_transport(?callable $set = null): callable {
     static $fn = null;
     if ($set !== null) { $fn = $set; }
@@ -157,7 +157,7 @@ function wsm_fiskal_ok(int $code, $res): bool {
 
 /**
  * E-paragon ou papier, pour CETTE commande (règle 3). Le client a coché la
- * case ET a laissé une adresse valable — sinon, papier.
+ * case ET a laissé une adresse valable, sinon, papier.
  */
 function wsm_fiskal_forma(array $order): string {
     $ok = (string) ($order['paragon_forma'] ?? '') === 'e'
@@ -166,7 +166,7 @@ function wsm_fiskal_forma(array $order): string {
 }
 
 /**
- * Le reçu, construit depuis le document FIGÉ — jamais depuis la commande,
+ * Le reçu, construit depuis le document FIGÉ, jamais depuis la commande,
  * pour la même raison que la facture : le produit peut changer de nom demain.
  *
  * @return array [payload|null, erreur|null]
@@ -180,16 +180,16 @@ function wsm_fiskal_payload(array $inv, array $order): array {
     foreach ((array) ($inv['items'] ?? []) as $l) {
         $rate = (int) round((float) $l['vat_rate'] * 100);
         if (!in_array($rate, WSM_FISKAL_STAWKI, true)) {
-            return [null, 'stawka ' . $rate . '% w „' . $l['name'] . '” — drukarka zna tylko 23, 8, 5 i 0%'];
+            return [null, 'stawka ' . $rate . '% w „' . $l['name'] . '”, drukarka zna tylko 23, 8, 5 i 0%'];
         }
         $gross = (int) $l['line_gross'];
         if ($gross <= 0 || (int) $l['qty'] <= 0) {
-            return [null, 'pozycja „' . $l['name'] . '” bez kwoty — paragon nie przyjmie zera'];
+            return [null, 'pozycja „' . $l['name'] . '” bez kwoty, paragon nie przyjmie zera'];
         }
         $suma += $gross;
         // L'imprimante calcule prix × quantité. Une remise répartie donne
         // parfois une ligne qui ne se divise pas au grosz (33,35 zł pour 3) :
-        // on la coupe en deux — n−1 au prix plancher, 1 avec le reste — pour
+        // on la coupe en deux, n−1 au prix plancher, 1 avec le reste, pour
         // que le ticket tombe juste sur ce que le client a payé.
         $qty  = (int) $l['qty'];
         $nom  = mb_substr(trim((string) $l['name']), 0, 120);
@@ -254,7 +254,7 @@ function wsm_fiskal_mark(PDO $pdo, int $id, string $status, array $set = []): vo
 /**
  * Retrouve chez Fakturownia le reçu portant notre numéro (règle 1). L'API ne
  * filtre pas par `oid` : on lit les reçus DU JOUR d'émission (celui qu'on a
- * envoyé en `issue_date`), page par page — un compte qui vend aussi en
+ * envoyé en `issue_date`), page par page, un compte qui vend aussi en
  * boutique en a vite plus de cent.
  */
 function wsm_fiskal_szukaj(string $oid, string $date = ''): string {
@@ -277,7 +277,7 @@ function wsm_fiskal_szukaj(string $oid, string $date = ''): string {
 
 /**
  * ENVOIE UN PARAGON À LA CAISSE : crée le reçu, puis demande l'impression
- * fiscale. Idempotente — un document déjà parti n'y retourne pas.
+ * fiscale. Idempotente, un document déjà parti n'y retourne pas.
  *
  * $ponow : la console relance une impression qui a échoué (règle 2).
  *
@@ -332,7 +332,7 @@ function wsm_fiskal_etapy(PDO $pdo, array $cur, array $order, string $fid, strin
         [$code, $res] = wsm_fiskal_call('POST', '/invoices.json', [], $payload);
         $fid = wsm_fiskal_ok($code, $res) ? (string) ($res['id'] ?? '') : '';
         if ($fid === '' && $code !== 0 && $code !== 401 && $code !== 403) {
-            // Refusé — peut-être parce qu'il existe déjà (réponse perdue la
+            // Refusé, peut-être parce qu'il existe déjà (réponse perdue la
             // fois d'avant). On le cherche avant de déclarer une erreur.
             $fid = wsm_fiskal_szukaj((string) $cur['number'], (string) ($cur['issued_at'] ?? ''));
         }
@@ -347,7 +347,7 @@ function wsm_fiskal_etapy(PDO $pdo, array $cur, array $order, string $fid, strin
         [$code, $res] = wsm_fiskal_call('GET', '/invoices/' . rawurlencode($fid) . '.json');
         if (!wsm_fiskal_ok($code, $res)) {
             $m = 'nie udało się sprawdzić paragonu ' . $fid . ' w Fakturowni (' . wsm_fiskal_err($res, $code)
-               . ') — nic nie wydrukowano, spróbuj za chwilę';
+               . '), nic nie wydrukowano, spróbuj za chwilę';
             wsm_fiskal_mark($pdo, $id, 'blad', ['fiskal_note' => $m]);
             return ['blad', $m];
         }
@@ -367,11 +367,11 @@ function wsm_fiskal_etapy(PDO $pdo, array $cur, array $order, string $fid, strin
     if (!wsm_fiskal_ok($code, $res)) {
         // DEUX ÉCHECS QUI NE SE RESSEMBLENT PAS. Un refus motivé (4xx) dit
         // que rien n'est parti. Un silence ou une panne (0, 5xx) ne dit rien :
-        // l'ordre a pu être mis en file chez Fakturownia — le relancer sans
+        // l'ordre a pu être mis en file chez Fakturownia, le relancer sans
         // regarder, ce serait peut-être deux ventes au registre.
         $m = ($code === 0 || $code >= 500)
             ? 'brak pewnej odpowiedzi na zlecenie druku paragonu ' . $fid . ' (' . wsm_fiskal_err($res, $code)
-              . ') — zanim ponowisz, sprawdź w Fakturowni, czy nie został już zafiskalizowany'
+              . '), zanim ponowisz, sprawdź w Fakturowni, czy nie został już zafiskalizowany'
             : 'paragon ' . $fid . ' jest w Fakturowni, ale zlecenie druku odrzucone: ' . wsm_fiskal_err($res, $code);
         wsm_fiskal_mark($pdo, $id, 'blad', ['fiskal_note' => $m]);
         return ['blad', $m];
@@ -381,10 +381,10 @@ function wsm_fiskal_etapy(PDO $pdo, array $cur, array $order, string $fid, strin
         wsm_order_event($pdo, (int) $order['id'], 'fiskal', ($forma === 'e' ? 'e-paragon' : 'paragon papierowy')
                         . ' zlecony (' . $fid . ')', $actor !== '' ? $actor : 'system');
     }
-    return ['zlecony', WSM_FISKAL_STANY['zlecony'] . ($forma === 'e' ? '' : ' — papierowy, włóż do paczki')];
+    return ['zlecony', WSM_FISKAL_STANY['zlecony'] . ($forma === 'e' ? '' : ', papierowy, włóż do paczki')];
 }
 
-/** Le lien est arrivé : on le range, et le client le reçoit — une fois. */
+/** Le lien est arrivé : on le range, et le client le reçoit, une fois. */
 function wsm_fiskal_gotowy(PDO $pdo, array $inv, array $order, string $url): void {
     if (!preg_match('#^https://#i', $url)) return;
     wsm_fiskal_mark($pdo, (int) $inv['id'], 'gotowy', ['fiskal_url' => mb_substr($url, 0, 250), 'fiskal_note' => '']);
@@ -394,7 +394,7 @@ function wsm_fiskal_gotowy(PDO $pdo, array $inv, array $order, string $url): voi
         wsm_mail_queue($pdo, [
             'order_id'      => (int) ($order['id'] ?? 0) ?: null,
             'email'         => $mail,
-            'subject'       => 'E-paragon do zamówienia ' . (string) ($order['code'] ?? '') . ' — ' . wsm_brand_name(),
+            'subject'       => 'E-paragon do zamówienia ' . (string) ($order['code'] ?? '') . ', ' . wsm_brand_name(),
             'body'          => "Paragon fiskalny do zamówienia " . (string) ($order['code'] ?? '') . ":\n\n"
                              . $url . "\n\nDziękujemy za zakupy.\n" . wsm_brand_name(),
             'template_code' => 'e-paragon',
@@ -428,7 +428,7 @@ function wsm_fiskal_sprawdz(PDO $pdo, array $inv, ?int &$code = null): string {
 }
 
 /**
- * LE PASSAGE BORNÉ, sans tâche planifiée — le serveur n'a pas de cron à nous.
+ * LE PASSAGE BORNÉ, sans tâche planifiée, le serveur n'a pas de cron à nous.
  * Appelé quand la console s'ouvre : il relit quelques e-paragons en attente
  * de leur lien, et refait les CRÉATIONS échouées (sans risque, règle 1).
  * Jamais une impression : celle-là se relance à la main (règle 2).
@@ -449,7 +449,7 @@ function wsm_fiskal_run(PDO $pdo, int $limit = WSM_FISKAL_LOT): array {
     }
     // Les créations à refaire : en erreur, ou restées « wysyłanie » depuis
     // dix minutes (processus mort). Sans reçu chez nous, rien n'a pu être
-    // imprimé : on ne fait que créer — ou retrouver — le reçu (règle 1).
+    // imprimé : on ne fait que créer, ou retrouver, le reçu (règle 1).
     $st = $pdo->prepare("SELECT * FROM wsm_invoices WHERE kind = 'paragon' AND fiskal_id = ''
                           AND (fiskal_status = 'blad' OR (fiskal_status = 'wysylka' AND fiskal_at < ?))
                           AND fiskal_proby < ? ORDER BY fiskal_at ASC LIMIT $lim");
@@ -510,14 +510,14 @@ function wsm_fiskal_diag(): array {
         if ($n !== '') $nazwy[] = $n;
     }
     if (!$nazwy) {
-        return ['uwaga', 'Połączenie działa, ale Fakturownia nie widzi żadnej drukarki fiskalnej — '
+        return ['uwaga', 'Połączenie działa, ale Fakturownia nie widzi żadnej drukarki fiskalnej, '
                        . 'zainstaluj moduł Paragony.pl na komputerze przy drukarce.'];
     }
     if ($c['drukarka'] !== '' && !in_array($c['drukarka'], $nazwy, true)) {
         return ['uwaga', 'Drukarki „' . $c['drukarka'] . '” nie ma na koncie. Widoczne: ' . implode(', ', $nazwy) . '.'];
     }
     // LE MOMENT. Une vente payée d'avance s'enregistre à la PAYE, et le
-    // paragon papier doit sortir avant que le colis parte — pas au clic
+    // paragon papier doit sortir avant que le colis parte, pas au clic
     // « Wysłane », quand il est déjà chez le transporteur.
     $moment = wsm_orders_cfg()['doc_status'];
     if ($moment !== 'oplacone') {
@@ -542,7 +542,7 @@ function wsm_fiskal_linia(array $o, ?array $doc, string $kind): ?array {
         return ['co' => 'Kasa', 'etat' => 'brak', 'val' => 'kasa fiskalna nie jest podłączona (Integracje → E-paragon fiskalny)'];
     }
     $forma = wsm_fiskal_forma($o) === 'e'
-        ? 'e-paragon na ' . (string) $o['email'] : 'PAPIEROWY — wydrukuje się, włóż do paczki';
+        ? 'e-paragon na ' . (string) $o['email'] : 'PAPIEROWY, wydrukuje się, włóż do paczki';
     if (!$doc) return ['co' => 'Kasa', 'etat' => 'ok', 'val' => 'powstanie z paragonem: ' . $forma];
     $st = (string) ($doc['fiskal_status'] ?? '');
     $note = trim((string) ($doc['fiskal_note'] ?? ''));
@@ -550,18 +550,18 @@ function wsm_fiskal_linia(array $o, ?array $doc, string $kind): ?array {
         'gotowy'  => ['co' => 'Kasa', 'etat' => 'ok', 'val' => 'e-paragon wystawiony: ' . (string) $doc['fiskal_url']],
         'zlecony' => ['co' => 'Kasa', 'etat' => (string) ($doc['fiskal_forma'] ?? '') === 'e' ? 'wa' : 'ok',
                       'val' => (string) ($doc['fiskal_forma'] ?? '') === 'e'
-                          ? 'zlecony — czeka na drukarkę (link przyjdzie sam)'
-                          : 'PAPIEROWY zlecony do druku — włóż go do paczki'],
+                          ? 'zlecony, czeka na drukarkę (link przyjdzie sam)'
+                          : 'PAPIEROWY zlecony do druku, włóż go do paczki'],
         'wysylka' => (string) ($doc['fiskal_at'] ?? '') !== '' && (string) $doc['fiskal_at'] < date('Y-m-d H:i:s', time() - 600)
             ? ['co' => 'Kasa', 'etat' => 'no', 'agir' => 'fiskal', 'agirTxt' => 'Sprawdź i ponów',
                'val' => 'wysyłka przerwana' . ((string) ($doc['fiskal_id'] ?? '') !== ''
-                   ? ' po utworzeniu paragonu ' . $doc['fiskal_id'] . ' — sprawdź w Fakturowni, czy nie został zafiskalizowany'
-                   : ' przed utworzeniem paragonu — ponowienie jest bezpieczne')]
+                   ? ' po utworzeniu paragonu ' . $doc['fiskal_id'] . ', sprawdź w Fakturowni, czy nie został zafiskalizowany'
+                   : ' przed utworzeniem paragonu, ponowienie jest bezpieczne')]
             : ['co' => 'Kasa', 'etat' => 'wa', 'val' => 'wysyłanie do Fakturowni…'],
         'blad'    => ['co' => 'Kasa', 'etat' => 'no', 'agir' => 'fiskal',
                       'agirTxt' => (string) ($doc['fiskal_id'] ?? '') !== '' ? 'Ponów druk' : 'Wyślij ponownie',
                       'val' => $note . ((string) ($doc['fiskal_id'] ?? '') !== '' && !str_contains($note, 'sprawdź')
-                          ? ' — przed ponowieniem sprawdź w Fakturowni lub na drukarce, czy paragon nie wyszedł' : '')],
+                          ? ', przed ponowieniem sprawdź w Fakturowni lub na drukarce, czy paragon nie wyszedł' : '')],
         default   => ['co' => 'Kasa', 'etat' => 'no', 'agir' => 'fiskal', 'agirTxt' => 'Wyślij na kasę',
                       'val' => 'paragon ' . (string) $doc['number'] . ' nie przeszedł przez kasę fiskalną'],
     };

@@ -1,6 +1,6 @@
 import React from 'react';
 
-// Marketing flag for product imagery — "New", "-20%", "Bestseller".
+// Marketing flag for product imagery, "New", "-20%", "Bestseller".
 const tones = {
   sale:  { background: 'var(--sale)', color: 'var(--white)' },
   new:   { background: 'var(--brand)', color: 'var(--text-inverse)' },

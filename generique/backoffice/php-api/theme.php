@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 /**
- * theme.php — le WYGLĄD de la boutique, réglé depuis la console.
+ * theme.php, le WYGLĄD de la boutique, réglé depuis la console.
  *
  * L'équipe demandait « un panneau pour changer la police, les couleurs, la
  * mise en page ». Un éditeur de pages est un produit en soi ; ce fichier fait
  * la part qui tient dans la main : cinq polices, trois couleurs, la forme des
  * coins, l'alignement du haut de page et deux blocs de l'accueil qu'on montre
- * ou qu'on cache. Chaque réglage est un JETON du design system — la boutique
+ * ou qu'on cache. Chaque réglage est un JETON du design system, la boutique
  * ne change pas de structure, elle change d'habit, et tout ce qui a été testé
  * reste testé.
  *
@@ -62,7 +62,7 @@ function wsm_theme_font_head_baza(): string {
  * Celles que le design system de la boutique déclare (ds.json → « polices »)
  * et HÉBERGE (ses fichiers de police, jamais chez Google) : un @font-face
  * inutilisé ne coûte rien au visiteur, seule la famille choisie est
- * téléchargée — et on ne propose jamais une famille dont les fichiers ne
+ * téléchargée, et on ne propose jamais une famille dont les fichiers ne
  * sont pas là.
  */
 function wsm_theme_fonts(): array {
@@ -88,18 +88,18 @@ function wsm_theme_fields(): array {
                          'Cały tekst sklepu: opisy, ceny, przyciski, stopka.'],
         'font_head'  => ['Czcionka nagłówków', 'select', $head,
                          ['same' => 'Taka sama jak tekst' . ($head === 'same' ? ' (domyślnie)' : '')] + $fonts,
-                         'Druga rodzina tylko wtedy, gdy ma KONTRASTOWAĆ — dwie podobne wyglądają jak pomyłka, nie jak zamysł.'],
+                         'Druga rodzina tylko wtedy, gdy ma KONTRASTOWAĆ, dwie podobne wyglądają jak pomyłka, nie jak zamysł.'],
         'brand'      => ['Kolor marki', 'color', strtoupper((string) $w['brand']), [],
-                         'Nagłówek strony głównej, stopka, ceny. Z niego wyliczają się jaśniejsze i ciemniejsze odcienie. Musi być ciemny — niesie jasny tekst.'],
+                         'Nagłówek strony głównej, stopka, ceny. Z niego wyliczają się jaśniejsze i ciemniejsze odcienie. Musi być ciemny, niesie jasny tekst.'],
         'accent'     => ['Kolor akcentu', 'color', strtoupper((string) $w['accent']), [],
                          wsm_theme_przyciski_akcent()
-                           ? 'Przyciski, nadtytuły, paski postępu rabatu, odznaki. Przyciski niosą ciemny napis — akcent musi być dość jasny.'
-                           : 'Nadtytuły, paski postępu rabatu, odznaki — a w ciemniejszym odcieniu linki. Przyciski mają kolor marki. Nie może być pastelowy.'],
+                           ? 'Przyciski, nadtytuły, paski postępu rabatu, odznaki. Przyciski niosą ciemny napis, akcent musi być dość jasny.'
+                           : 'Nadtytuły, paski postępu rabatu, odznaki, a w ciemniejszym odcieniu linki. Przyciski mają kolor marki. Nie może być pastelowy.'],
         'bg'         => ['Tło strony', 'color', strtoupper((string) $w['bg']), [],
-                         'Papier pod wszystkim — domyślnie biały, jak w makiecie „styl Apple”. Pasy i panele biorą z niego lekko ciepły odcień. Musi być jasny — tekst zostaje ciemny.'],
+                         'Papier pod wszystkim, domyślnie biały, jak w makiecie „styl Apple”. Pasy i panele biorą z niego lekko ciepły odcień. Musi być jasny, tekst zostaje ciemny.'],
         'radius'     => ['Kształt narożników', 'select', 'lagodne',
                          ['ostre' => 'Ostre', 'lagodne' => 'Łagodne (obecne)', 'okragle' => 'Okrągłe'],
-                         'Karty, zdjęcia, pola i przyciski — jednym ruchem.'],
+                         'Karty, zdjęcia, pola i przyciski, jednym ruchem.'],
         'hero_align' => ['Nagłówek strony głównej', 'select', 'srodek',
                          ['srodek' => 'Tekst na środku (domyślnie)', 'lewo' => 'Tekst po lewej'],
                          'Układ tytułu i hasła nad katalogiem.'],
@@ -144,21 +144,21 @@ function wsm_theme_valide(string $key, $v, ?string &$why = null): ?string {
     $lum = wsm_theme_lum($v);
     // Les seuils ne sont pas esthétiques, ils sont de LISIBILITÉ : ce que
     // chaque couleur porte comme texte décide de ce qu'elle a le droit d'être.
-    if ($key === 'brand' && $lum > 0.25)  { $why = 'Kolor marki musi być ciemny — niesie jasny tekst w nagłówku i stopce'; return null; }
-    if ($key === 'bg' && $lum < 0.6)      { $why = 'Tło musi być jasne — ciemne tło zrobiłoby tekst nieczytelnym'; return null; }
+    if ($key === 'brand' && $lum > 0.25)  { $why = 'Kolor marki musi być ciemny, niesie jasny tekst w nagłówku i stopce'; return null; }
+    if ($key === 'bg' && $lum < 0.6)      { $why = 'Tło musi być jasne, ciemne tło zrobiłoby tekst nieczytelnym'; return null; }
     // Ce que l'accent porte dépend de la marque : chez Szoko les boutons sont
     // de la couleur de marque et l'accent porte du blanc (badges) ; chez
     // MyCobotBuddy les boutons SONT l'accent, avec un texte foncé dessus.
     if ($key === 'accent' && wsm_theme_przyciski_akcent()) {
-        if ($lum < 0.25) { $why = 'Kolor akcentu niesie ciemny napis na przyciskach — musi być dość jasny'; return null; }
-    } elseif ($key === 'accent' && $lum > 0.45) { $why = 'Kolor akcentu niesie biały napis na przyciskach — nie może być pastelowy'; return null; }
+        if ($lum < 0.25) { $why = 'Kolor akcentu niesie ciemny napis na przyciskach, musi być dość jasny'; return null; }
+    } elseif ($key === 'accent' && $lum > 0.45) { $why = 'Kolor akcentu niesie biały napis na przyciskach, nie może być pastelowy'; return null; }
     return $v;
 }
 
 /**
  * Le thème EN VIGUEUR : les défauts, recouverts par ce que la console a
  * enregistré. Une valeur rangée en base qui ne passe plus la validation
- * retombe sur le défaut — on ne sert jamais une couleur qu'on refuserait.
+ * retombe sur le défaut, on ne sert jamais une couleur qu'on refuserait.
  */
 function wsm_theme_get(PDO $pdo, bool $fresh = false): array {
     static $cache = null;
@@ -180,7 +180,7 @@ function wsm_theme_get(PDO $pdo, bool $fresh = false): array {
 /**
  * Enregistre ce que le formulaire poste. Un champ absent du POST ne bouge
  * pas ; un champ refusé est rapporté dans $refus ET n'empêche pas les autres
- * — l'écran dit lequel et pourquoi.
+ *, l'écran dit lequel et pourquoi.
  * Renvoie les clés dont la valeur a changé.
  */
 function wsm_theme_save(PDO $pdo, array $post, string $actor = '', array &$refus = []): array {
@@ -222,7 +222,7 @@ function wsm_theme_is_default(array $t): bool {
 /**
  * La feuille qui habille la boutique : des JETONS redéfinis sur :root, et
  * deux règles de mise en page. Vide quand tout est à la BASE du design
- * system (Mulish, couleurs de colors.css) — la feuille du design system et
+ * system (Mulish, couleurs de colors.css), la feuille du design system et
  * l'habit de shop.css font alors foi. C'est le cas au défaut de la boutique
  * depuis l'habit « Apple ».
  *
@@ -304,7 +304,7 @@ function wsm_theme_css(array $t): string {
 /**
  * Ce que la vitrine imprime dans <head>, après shop.css : toujours présent,
  * même vide, pour qu'un contrôle puisse constater que la boutique LIT le
- * thème — un <style> absent ne distingue pas « défaut » de « débranché ».
+ * thème, un <style> absent ne distingue pas « défaut » de « débranché ».
  */
 function wsm_theme_head(?PDO $pdo = null): string {
     $t = wsm_theme_get($pdo ?? wsm_pdo());

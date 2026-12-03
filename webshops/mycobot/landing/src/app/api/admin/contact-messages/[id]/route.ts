@@ -6,7 +6,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 const STATUSES = ['new', 'read', 'archived'] as const;
 
-/** PATCH /api/admin/contact-messages/:id — mark read / archive. */
+/** PATCH /api/admin/contact-messages/:id, mark read / archive. */
 export async function PATCH(request: Request, ctx: Ctx) {
   return withAdmin<Ctx>(async (_session, c) => {
     const id = intParam((await c.params).id);

@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_media.php — la médiathèque : ce qui est déposé, et à quoi ça sert.
+//  e2e_media.php, la médiathèque : ce qui est déposé, et à quoi ça sert.
 //
 //   1. LA LISTE NE MONTRE QUE NOS FICHIERS : un nom qui n'a pas la forme que
 //      nous produisons n'y entre pas, et ne se supprime pas d'ici.
@@ -25,7 +25,7 @@ require_once dirname(__DIR__) . '/media.php';
 require_once dirname(__DIR__) . '/pages.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end medioteka\n\n";
+echo "webshop_mrszoko, end-to-end medioteka\n\n";
 
 $dir = wsm_media_dir();
 if (!is_dir($dir)) mkdir($dir, 0775, true);
@@ -63,7 +63,7 @@ ok('l\'image de la page est vue comme utilisée par la page', in_array("strona: 
 ok('l\'image citée dans le corps aussi', in_array("w treści: Test mediów $sfx", $u[$urlB] ?? [], true), $u[$urlB] ?? null);
 ok('… et par le réglage qui la porte', in_array('ustawienie: ikona obietnicy 3', $u[$urlB] ?? [], true), $u[$urlB] ?? null);
 // Une photo produit et le logo de la boutique : deux usages que la médiathèque
-// ne voyait pas (une colonne mal nommée, un réglage oublié) — et qu'elle
+// ne voyait pas (une colonne mal nommée, un réglage oublié), et qu'elle
 // proposait donc d'effacer.
 $prod = $pdo->query("SELECT id, nom, image_url FROM wsm_products ORDER BY id LIMIT 1")->fetch() ?: null;
 $avantLogo = (string) ($pdo->query("SELECT val FROM wsm_settings WHERE cle = 'logo_image'")->fetchColumn() ?: '');
@@ -121,5 +121,5 @@ ok('… et disparaît de la liste', !in_array($nomA, array_column(wsm_media_list
 // ---- Nettoyage ------------------------------------------------------------------------
 @unlink("$dir/$nomB"); @unlink("$dir/intruz-$sfx.txt");
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

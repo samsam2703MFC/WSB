@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  login.php — la porte d'entrée de la console.
+//  login.php, la porte d'entrée de la console.
 //
 //  CE QU'ELLE REMPLACE. On entrait par la console de franchise exportée :
 //  1,2 Mo de React, six fichiers de script et un portier en JavaScript, pour
 //  afficher deux champs et un bouton. Une fois identifié, ce même JavaScript
-//  renvoyait aussitôt vers pulpit.php — l'application entière ne servait donc
+//  renvoyait aussitôt vers pulpit.php, l'application entière ne servait donc
 //  qu'à porter un formulaire de connexion.
 //
 //  Trois conséquences, et la première n'est pas le poids :
@@ -92,7 +92,7 @@ if ($sms && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 'limit'     => 'Za dużo prób. Poproś o nowy kod za kwadrans.',
                 'wylaczone' => 'To konto zostało wyłączone w tej konsoli (Użytkownicy).',
                 'blad'      => 'Logowanie chwilowo niemożliwe. Spróbuj za chwilę.',
-                default     => 'Kod wygasł — poproś o nowy.',
+                default     => 'Kod wygasł, poproś o nowy.',
             };
         }
     }
@@ -102,7 +102,7 @@ if ($sms && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
     if (!hash_equals($csrf, (string) ($_POST['_t'] ?? ''))) {
         // Un jeton absent, c'est le plus souvent un cookie perdu ou un onglet
-        // resté ouvert toute la nuit — pas une attaque. On le dit comme tel.
+        // resté ouvert toute la nuit, pas une attaque. On le dit comme tel.
         $erreur = 'Sesja formularza wygasła. Spróbuj jeszcze raz.';
     } elseif ($email === '' || $pass === '') {
         $erreur = 'Podaj adres e-mail i hasło.';
@@ -128,7 +128,7 @@ if ($sms && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     }
 }
 
-$titre = 'Logowanie — Konsola ' . wsm_brand_name();
+$titre = 'Logowanie, Konsola ' . wsm_brand_name();
 require_once (is_dir(__DIR__ . '/api') ? __DIR__ . '/api' : __DIR__ . '/php-api') . '/motyw.php';
 ?><!doctype html>
 <html lang="pl" data-motyw="<?= lg_h(wsb_motyw()) ?>">

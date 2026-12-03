@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  upsell.php — « ça pourrait aussi vous plaire », sans mentir sur le pourquoi.
+//  upsell.php, « ça pourrait aussi vous plaire », sans mentir sur le pourquoi.
 //
 //  UNE SUGGESTION EST UNE AFFIRMATION. Écrire « souvent acheté ensemble »
 //  sous deux produits que personne n'a jamais commandés ensemble est un
-//  mensonge — petit, invisible, et qui décrédibilise tout le reste de la page
+//  mensonge, petit, invisible, et qui décrédibilise tout le reste de la page
 //  le jour où quelqu'un s'en aperçoit. Cette boutique a 144 acheteurs :
 //  assez pour que certains couples soient réels, pas assez pour que tous le
 //  soient.
@@ -13,9 +13,9 @@
 //
 //      CHAQUE SUGGESTION PORTE SA SOURCE, ET L'ÉCRAN DIT LA VÉRITÉ.
 //
-//   • `razem`     — vraiment vus dans les mêmes commandes payées. Le libellé
+//   • `razem`, vraiment vus dans les mêmes commandes payées. Le libellé
 //                   peut dire « często kupowane razem ».
-//   • `kategoria` — même famille, prix voisin. Le libellé dit « z tej samej
+//   • `kategoria`, même famille, prix voisin. Le libellé dit « z tej samej
 //                   półki », ce qui est exact et n'invente aucune statistique.
 //
 //  QUATRE AUTRES RÈGLES :
@@ -23,7 +23,7 @@
 //   1. JAMAIS CE QUI EST DÉJÀ DANS LE PANIER. Proposer ce qu'on vient
 //      d'ajouter donne l'impression que la boutique ne suit pas.
 //   2. JAMAIS CE QU'ON NE PEUT PAS VENDRE : produit retiré, invisible.
-//      Le stock à zéro, lui, reste proposable — la commande passe et l'on
+//      Le stock à zéro, lui, reste proposable, la commande passe et l'on
 //      prévient, c'est déjà la règle de la caisse.
 //   3. TROIS AU PLUS. Une liste de dix suggestions n'est plus une
 //      suggestion, c'est un second catalogue, et elle ne fait rien vendre.
@@ -86,7 +86,7 @@ function wsm_upsell_voisins(PDO $pdo, array $ids, int $combien): array {
     try {
         // Le prix de référence : celui du panier, par article. MIN() et non la
         // colonne nue : MySQL 8 (ONLY_FULL_GROUP_BY) refuse une colonne non
-        // agrégée à côté d'AVG() — la requête tombait, et le repli avec elle.
+        // agrégée à côté d'AVG(), la requête tombait, et le repli avec elle.
         $st = $pdo->prepare("SELECT MIN(category_id) AS category_id, AVG(prix) AS p FROM wsm_products WHERE id IN ($in)");
         $st->execute($ids);
         $ref = $st->fetch() ?: null;
@@ -165,7 +165,7 @@ function wsm_upsell_cle(string $source): string {
 /**
  * Ce que le back-office montre : les couples réels du catalogue.
  *
- * Utile pour décider d'un lot ou d'une mise en avant — et pour VOIR quand il
+ * Utile pour décider d'un lot ou d'une mise en avant, et pour VOIR quand il
  * n'y a pas encore de données, plutôt que de croire à des suggestions qui
  * n'en sont pas.
  *

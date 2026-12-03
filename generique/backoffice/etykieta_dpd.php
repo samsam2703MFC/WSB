@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  etykieta_dpd.php — l'étiquette DPD, relayée pour impression.
+//  etykieta_dpd.php, l'étiquette DPD, relayée pour impression.
 //
 //  C'est CELLE-CI qui fait foi : le code-barres que DPD scanne. Notre
 //  étiquette maison (etykieta_druk.php) ne la remplace pas, et le dit.
@@ -73,7 +73,7 @@ if (!$ship || trim((string) ($ship['tracking_number'] ?? '')) === '') {
     $stop('Przesyłka nie została jeszcze utworzona',
         'Etykieta przewoźnika powstaje dopiero po nadaniu przesyłki w DPD. '
       . 'Na ekranie <a href="wysylka.php">Wysyłka</a> użyj przycisku <b>Nadaj</b>, a potem wróć tutaj. '
-      . 'Do czasu nadania możesz nakleić etykietę wewnętrzną — nie zastępuje ona listu przewozowego.',
+      . 'Do czasu nadania możesz nakleić etykietę wewnętrzną, nie zastępuje ona listu przewozowego.',
         $order);
 }
 
@@ -94,7 +94,7 @@ if ($err !== null) {
       // clairement que c'est le serveur, pour ne pas envoyer quelqu'un
       // chercher un mot de passe qui ne manque pas.
       . (in_array('rozszerzenie PHP soap', $manque, true)
-          ? '<br><br>Rozszerzenie <code>php-soap</code> instaluje się na serwerze — '
+          ? '<br><br>Rozszerzenie <code>php-soap</code> instaluje się na serwerze, '
           . 'nie da się tego zrobić z konsoli.' : ''),
         $order);
 }

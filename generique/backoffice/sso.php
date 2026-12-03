@@ -1,15 +1,15 @@
 <?php
 // ============================================================================
-//  sso.php — l'entrée DIRECTE du superadmin BuddyCorp dans cette console.
+//  sso.php, l'entrée DIRECTE du superadmin BuddyCorp dans cette console.
 //
 //  Le site BuddyCorp (siege/) signe un lien d'une minute avec la clé de cette
 //  boutique ; on le vérifie ici (centrala.php, wsb_sso_verifier), on le
 //  « consomme » (un lien ne sert qu'une fois), puis on ouvre la session du
-//  compte « BuddyCorp — superadmin » de la boutique (créé au premier passage,
+//  compte « BuddyCorp, superadmin » de la boutique (créé au premier passage,
 //  sans mot de passe : il n'entre QUE par ce chemin) et on va au pulpit.
 //
 //  Le compte peut être désactivé par la boutique (Użytkownicy) : le lien est
-//  alors refusé — c'est son choix, et on le dit.
+//  alors refusé, c'est son choix, et on le dit.
 // ============================================================================
 declare(strict_types=1);
 
@@ -30,7 +30,7 @@ function sso_refus(string $powod): never {
     header('Content-Type: text/html; charset=utf-8');
     $h = htmlspecialchars($powod, ENT_QUOTES, 'UTF-8');
     echo '<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-       . '<title>BuddyCorp — wejście</title><body style="font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:12vh auto;padding:0 16px;color:#14161a">'
+       . '<title>BuddyCorp, wejście</title><body style="font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:12vh auto;padding:0 16px;color:#14161a">'
        . '<h1 style="font-size:1.3rem">Nie udało się wejść do konsoli</h1>'
        . '<p>Powód: ' . $h . '.</p><p>Wróć do panelu BuddyCorp i kliknij jeszcze raz „Konsola”. '
        . 'Link jest ważny jedną minutę i działa tylko raz.</p><p><a href="login.php">Logowanie do konsoli</a></p></body></html>';
@@ -73,7 +73,7 @@ $st->execute([WSB_SSO_EMAIL]);
 $u = $st->fetch(PDO::FETCH_ASSOC);
 if (!$u) {
     $pdo->prepare("INSERT INTO wsm_users (nom, email, role, portee, act) VALUES (?, ?, ?, '', 1)")
-        ->execute(['BuddyCorp — superadmin', WSB_SSO_EMAIL, WSM_ROLE_SUPERADMIN]);
+        ->execute(['BuddyCorp, superadmin', WSB_SSO_EMAIL, WSM_ROLE_SUPERADMIN]);
     $st->execute([WSB_SSO_EMAIL]);
     $u = $st->fetch(PDO::FETCH_ASSOC);
 }
@@ -89,6 +89,6 @@ session_regenerate_id(true);
 $_SESSION['uid']  = (int) $u['id'];
 $_SESSION['seen'] = time();
 $_SESSION['sso']  = 1;          // l'entrée du siège reste ouverte quand la boutique passe au SMS
-wsm_audit($pdo, 'BuddyCorp — superadmin', 'Logowanie z panelu BuddyCorp', 'wsm_users ' . WSB_SSO_EMAIL . ($v['k'] !== '' ? ' (' . $v['k'] . ')' : ''), 'Sieć');
+wsm_audit($pdo, 'BuddyCorp, superadmin', 'Logowanie z panelu BuddyCorp', 'wsm_users ' . WSB_SSO_EMAIL . ($v['k'] !== '' ? ' (' . $v['k'] . ')' : ''), 'Sieć');
 
 header('Location: pulpit.php', true, 303);

@@ -5,7 +5,7 @@
  * back to FR when a tfb_translations row is missing); `tenant` is simply one more
  * dimension on the same builder. An absent entry is inheritance, never a blank.
  *
- * Entitlements are NOT resolved here — they are derived. What a tenant may see comes
+ * Entitlements are NOT resolved here, they are derived. What a tenant may see comes
  * from licences and packages in the billing service; the overlay only says how it
  * looks. Letting the back office tick entitlements would give two sources of truth
  * about what a customer paid for, and they diverge at the first Stripe webhook.
@@ -27,7 +27,7 @@ export interface ResolvedLayer {
 export interface Resolution {
   key: string;
   value: ConfigValue;
-  /** Which layer won — what the console renders as "Surchargé" or "Hérité". */
+  /** Which layer won, what the console renders as "Surchargé" or "Hérité". */
   from: ResolvedLayer['layer'];
   /** The whole chain, top layer first, for the console's resolution panel. */
   chain: ResolvedLayer[];
@@ -59,7 +59,7 @@ export function configErrors(tenant: Overlay, global: Overlay): Record<string, s
     const message = variable(key) ? validate(key, value) : `Variable absente du registre : ${key}.`;
     if (message) errors[key] = message;
   }
-  // Pair checks run on the resolved set — an inherited surface still decides whether
+  // Pair checks run on the resolved set, an inherited surface still decides whether
   // an overridden text colour is legible on it.
   const resolved: ConfigValues = { ...global.values, ...tenant.values };
   for (const [key, message] of Object.entries(validateTheme(resolved))) {
@@ -107,7 +107,7 @@ export async function grantsFor(slug: string): Promise<{ grants: string[]; tenan
 
 /**
  * The payload a tenant's PWA reads at boot. `draft: true` serves what the console is
- * editing instead of what is published — used by the back office's preview only.
+ * editing instead of what is published, used by the back office's preview only.
  *
  * nav.modules is filtered against the grants: a module the tenant no longer pays for
  * disappears from the navigation without anybody editing the overlay.

@@ -1,5 +1,5 @@
 -- =====================================================================
--- Ola flora — schéma MariaDB 10.6+ (testé sur 10.11)
+-- Ola flora, schéma MariaDB 10.6+ (testé sur 10.11)
 -- Source : spécification fonctionnelle, §3 « Schemat relacyjny ».
 -- Décisions client appliquées : voir SCHEMA.md.
 --
@@ -268,7 +268,7 @@ CREATE TABLE IF NOT EXISTS of_stages (
   UNIQUE KEY uq_of_stages_slug (tenant_id, slug),
   KEY ix_of_stages_sort (tenant_id, sort),
   CONSTRAINT fk_of_stages_tenant FOREIGN KEY (tenant_id) REFERENCES of_tenants (id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_polish_ci COMMENT='Etapy sprawy — jedna oś 7 etapów';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_polish_ci COMMENT='Etapy sprawy, jedna oś 7 etapów';
 
 -- ---------------------------------------------------------------------
 -- 3.3 Klienci, miejsca
@@ -1080,7 +1080,7 @@ CREATE TABLE IF NOT EXISTS of_installment_templates (
   CONSTRAINT fk_of_insttpl_tenant FOREIGN KEY (tenant_id) REFERENCES of_tenants (id) ON DELETE CASCADE,
   CONSTRAINT fk_of_insttpl_brand  FOREIGN KEY (brand_id) REFERENCES of_brands (id),
   CONSTRAINT ck_of_insttpl_pct CHECK (pct > 0 AND pct <= 100)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_polish_ci COMMENT='Raty (szablon) — 30/35/35';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_polish_ci COMMENT='Raty (szablon), 30/35/35';
 
 CREATE TABLE IF NOT EXISTS of_contracts (
   id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -1734,7 +1734,7 @@ CREATE TABLE IF NOT EXISTS of_realisation_photos (
 
 -- ---------------------------------------------------------------------
 -- 3.14 Module « poszła w las » (sklep, sezony, szybka wycena) : NON CRÉÉ
---      (optionnel, hors périmètre — voir SCHEMA.md).
+--      (optionnel, hors périmètre, voir SCHEMA.md).
 -- ---------------------------------------------------------------------
 
 -- ---------------------------------------------------------------------

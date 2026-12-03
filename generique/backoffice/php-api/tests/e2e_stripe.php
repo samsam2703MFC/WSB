@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_stripe.php — tous les paiements par Stripe Connect, intégrés.
+//  e2e_stripe.php, tous les paiements par Stripe Connect, intégrés.
 //
 //  Ce que l'équipe a décidé (octobre 2026) : Stripe remplace tpay ET le
 //  virement ; la plateforme prélève sa commission à chaque paiement
@@ -8,14 +8,14 @@
 //  la boutique se gère DANS la console. Ce test éprouve, sans réseau et sans
 //  vraie clé (le dépôt est public) :
 //
-//   1. le diagnostic — chaque panne dite à part, avant le premier client ;
-//   2. la création du compte connecté — direct charge, dashboard complet ;
-//   3. la session de paiement — au nom du compte connecté, mode intégré,
+//   1. le diagnostic, chaque panne dite à part, avant le premier client ;
+//   2. la création du compte connecté, direct charge, dashboard complet ;
+//   3. la session de paiement, au nom du compte connecté, mode intégré,
 //      montant exact, commission calculée depuis Platforma, retour signé ;
-//   4. le retour client — une session relue CHEZ STRIPE, jamais crue ;
-//   5. le décompte Platforma — la commission déjà prélevée n'est pas
+//   4. le retour client, une session relue CHEZ STRIPE, jamais crue ;
+//   5. le décompte Platforma, la commission déjà prélevée n'est pas
 //      facturée une seconde fois ;
-//   6. les réglages — les clés de la plateforme ne s'écrivent pas depuis
+//   6. les réglages, les clés de la plateforme ne s'écrivent pas depuis
 //      Integracje ;
 //   7. l'écran, la page « Zapłać », et la disparition de tpay.
 //
@@ -40,7 +40,7 @@ $pdo = wsm_bootstrap();
 $racine = dirname(__DIR__, 4);
 $lire = fn(string $rel) => (string) @file_get_contents($racine . '/' . $rel);
 
-echo "webshop_mrszoko — end-to-end Stripe Connect\n\n";
+echo "webshop_mrszoko, end-to-end Stripe Connect\n\n";
 
 $cfgAvant = wsm_config()['stripe'] ?? [];
 $pose = fn(array $c) => wsm_config_overlay(['stripe' => array_replace(
@@ -78,7 +78,7 @@ ok('clés bonnes, pas de compte boutique : on dit où le créer', $k === 'uwaga'
 $pose(['secret_key' => 'sk_test_A', 'publishable_key' => 'pk_test_B', 'account' => 'acct_1Sklep']);
 $repond(fn($m, $p) => $p === '/v1/balance' ? [200, []] : [200, ['charges_enabled' => false, 'details_submitted' => false]]);
 [$k, $m] = wsm_stripe_diag();
-ok('compte pas fini : « uwaga » — c\'est à la boutique d\'agir', $k === 'uwaga' && str_contains($m, 'dokończ'), [$k, $m]);
+ok('compte pas fini : « uwaga », c\'est à la boutique d\'agir', $k === 'uwaga' && str_contains($m, 'dokończ'), [$k, $m]);
 $repond(fn($m, $p) => $p === '/v1/balance' ? [200, []] : [200, ['charges_enabled' => true, 'payouts_enabled' => true, 'details_submitted' => true]]);
 [$k, $m] = wsm_stripe_diag();
 ok('sans secret de webhook : la panne invisible est NOMMÉE', $k === 'uwaga' && str_contains($m, 'webhooka'), [$k, $m]);
@@ -168,7 +168,7 @@ ok('Stripe refuse : pas de secret, la raison est gardée', $r['client_secret'] =
 echo "\n-- powrót klienta: sesja czytana u Stripe, nie z przeglądarki --\n";
 $appels = [];
 $repond(fn() => [200, []]);
-ok('une session qui n\'est pas celle de la commande est ignorée — sans appeler Stripe',
+ok('une session qui n\'est pas celle de la commande est ignorée, sans appeler Stripe',
    wsm_stripe_session_sync($pdo, $order, 'cs_test_inconnue') === 'nieznana' && $appels === []);
 $repond(fn() => [200, ['id' => 'cs_test_1', 'client_reference_id' => $code, 'status' => 'open']]);
 ok('session encore ouverte : rien ne change', wsm_stripe_session_sync($pdo, $order, 'cs_test_1') === 'otwarta');
@@ -195,7 +195,7 @@ wsm_stripe_apply_session($pdo, ['id' => 'cs_test_B', 'client_reference_id' => $c
     'amount_total' => 11390, 'currency' => 'pln'], 'acct_1NowySklep', 'test');
 $st = $pdo->prepare("SELECT tr_id FROM wsm_payments WHERE order_id = ? AND provider = 'stripe' AND status = 'oplacone'"); $st->execute([$oid2]);
 $payees = $st->fetchAll(PDO::FETCH_COLUMN);
-ok('deux sessions ouvertes, une payée : seule celle-là compte — pas de commission en double', $payees === ['cs_test_B'], $payees);
+ok('deux sessions ouvertes, une payée : seule celle-là compte, pas de commission en double', $payees === ['cs_test_B'], $payees);
 $pdo->prepare("DELETE FROM wsm_payments WHERE order_id = ?")->execute([$oid2]);
 $pdo->prepare("DELETE FROM wsm_order_events WHERE order_id = ?")->execute([$oid2]);
 $pdo->prepare("DELETE FROM wsm_orders WHERE id = ?")->execute([$oid2]);
@@ -281,5 +281,5 @@ $pdo->prepare("DELETE FROM wsm_orders WHERE id = ?")->execute([$oid]);
 $pdo->exec("DELETE FROM wsm_settings WHERE cle = 'stripe.account'");
 wsm_config_overlay(['stripe' => array_replace(['secret_key' => '', 'publishable_key' => '', 'webhook_secret' => '', 'account' => ''], $cfgAvant)]);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

@@ -1,13 +1,13 @@
 <?php
 // ============================================================================
-//  e2e_start.php — L'ASSISTANT DE DÉMARRAGE (start.php, écran Start sklepu).
+//  e2e_start.php, L'ASSISTANT DE DÉMARRAGE (start.php, écran Start sklepu).
 //
 //  Ce qu'il doit tenir :
-//    1. chaque étape dit pourquoi, quoi faire, et OÙ — et chaque « où » mène
+//    1. chaque étape dit pourquoi, quoi faire, et OÙ, et chaque « où » mène
 //       quelque part : un écran qui existe, une page de la boutique, un site
 //       en https ;
 //    2. ce que les données prouvent se détecte seul, et NE SE COCHE PAS à la
-//       main — une case cochée par erreur éteindrait la dernière alerte ;
+//       main, une case cochée par erreur éteindrait la dernière alerte ;
 //    3. ce que rien ne prouve se coche, se décoche, et dit qui et quand ;
 //    4. l'avancement compte les étapes nécessaires, pas les optionnelles ;
 //    5. le ménage d'ouverture n'efface pas la preuve que les tests ont eu lieu.
@@ -35,7 +35,7 @@ require_once dirname(__DIR__) . '/start.php';
 $pdo = wsm_bootstrap();
 $bo = dirname(__DIR__, 2);
 
-echo "webshop_mrszoko — end-to-end start sklepu\n\n";
+echo "webshop_mrszoko, end-to-end start sklepu\n\n";
 
 // ---- 1. Les étapes et leurs « où » ---------------------------------------------------
 echo "-- kroki: po co, co zrobić, gdzie --\n";
@@ -118,7 +118,7 @@ echo "\n-- test i zerowanie --\n";
 ok('sans commande payée, le test n\'est pas fait', !wsm_start_etat($pdo)['test']['fait']);
 wsm_audit($pdo, 'test', 'Zerowanie przed startem', 'orders=3', 'Platforma');
 $e = wsm_start_etat($pdo);
-ok('après le ménage d\'ouverture, le test reste fait — les commandes effacées en étaient la preuve',
+ok('après le ménage d\'ouverture, le test reste fait, les commandes effacées en étaient la preuve',
    $e['zerowanie']['fait'] && $e['test']['fait'], [$e['zerowanie'], $e['test']]);
 
 // ---- 6. L'optionnel ne bloque pas -----------------------------------------------------
@@ -142,5 +142,5 @@ ok('l\'écran ne propose la coche qu\'aux étapes manuelles, et à l\'administra
 ok('les liens extérieurs s\'ouvrent à part, sans transmettre l\'origine', str_contains($ecran, 'rel="noopener noreferrer"'));
 ok('le Pulpit résume l\'avancement', str_contains((string) file_get_contents("$bo/pulpit.php"), 'wsm_start_avancement($pdo)'));
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

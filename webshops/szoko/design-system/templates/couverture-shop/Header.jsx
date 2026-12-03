@@ -41,7 +41,7 @@ function Header({ cartCount, onNav, onOpenCart, lang, setLang, cur, setCur, onSe
       <div style={{ maxWidth: 'var(--container)', margin: '0 auto', padding: '12px var(--space-6)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-4)' }}>
         <a onClick={() => onNav('home')} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12 }}>
           <img src={window.LOGO_SRC} alt="Mister Szoko" style={{ height: 46 }} />
-          <span className="ms-tag" style={{ fontFamily: 'var(--font-display)', fontSize: 17, fontWeight: 700, color: 'var(--choco-700)' }}>Mister Szoko <span style={{ color: 'var(--caramel-600)', fontWeight: 500 }}>— wasz czekoladowy Król!</span></span>
+          <span className="ms-tag" style={{ fontFamily: 'var(--font-display)', fontSize: 17, fontWeight: 700, color: 'var(--choco-700)' }}>Mister Szoko <span style={{ color: 'var(--caramel-600)', fontWeight: 500 }}>wasz czekoladowy Król!</span></span>
         </a>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
           <div className="ms-search" style={{ position: 'relative', display: 'flex', alignItems: 'center', background: 'var(--surface-card)', borderRadius: 'var(--radius-pill)', boxShadow: 'inset 0 0 0 1.5px var(--border-default)', padding: '6px 12px', gap: 6 }}>

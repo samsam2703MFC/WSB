@@ -1,9 +1,9 @@
 <?php
 // ============================================================================
-//  e2e_shipping.php — la file d'expédition.
+//  e2e_shipping.php, la file d'expédition.
 //
 //  CE QU'ELLE EXISTE POUR EMPÊCHER : une commande payée dont le colis n'est
-//  jamais créé. Elle ne fait AUCUN bruit — elle est payée, elle attend, et
+//  jamais créé. Elle ne fait AUCUN bruit, elle est payée, elle attend, et
 //  personne ne la cherche. Un numéro de téléphone manquant suffit.
 //
 //  Ce qui est démontré, dans l'ordre du danger :
@@ -13,7 +13,7 @@
 //   2. ON NE CRÉE JAMAIS DEUX FOIS. Deux colis, c'est deux fois le port et
 //      un retour à gérer.
 //   3. CE QUI BLOQUE EST NOMMÉ EN POLONAIS, avec la raison. « telefon » ne
-//      dit rien ; « Brak telefonu — kurier nie ma jak zadzwonić » fait
+//      dit rien ; « Brak telefonu, kurier nie ma jak zadzwonić » fait
 //      décrocher le téléphone.
 //   4. UN ÉCHEC N'ARRÊTE PAS LES AUTRES.
 //   5. SANS JETON INPOST, L'ÉCRAN RESTE LISIBLE : c'est un état d'attente
@@ -37,7 +37,7 @@ require_once dirname(__DIR__) . '/mail.php';
 $pdo = wsm_bootstrap();
 wsm_mail_transport(fn(array $m) => [true, '']);
 
-echo "webshop_mrszoko — end-to-end kolejka wysyłki\n\n";
+echo "webshop_mrszoko, end-to-end kolejka wysyłki\n\n";
 
 $sfx = bin2hex(random_bytes(3));
 register_shutdown_function(function () use ($pdo, $sfx) {
@@ -84,7 +84,7 @@ wsm_order_mark_paid($pdo, (int) $paye['id'], 'test');
 $file = wsm_ship_queue($pdo, 500);
 $idsFile = array_map(fn($x) => (int) $x['order']['id'], $file);
 ok('la commande PAYÉE est dans la file', in_array((int) $paye['id'], $idsFile, true), count($file));
-ok('la commande IMPAYÉE n\'y est PAS — un colis non réglé, c\'est du don',
+ok('la commande IMPAYÉE n\'y est PAS, un colis non réglé, c\'est du don',
    !in_array((int) $impaye['id'], $idsFile, true));
 
 // Une commande annulée non plus.
@@ -205,7 +205,7 @@ ok('les états ont tous un libellé',
 // C'EST LA RÈGLE QU'ON OUBLIE. Un Paczkomat est polonais : le proposer pour
 // une adresse allemande, c'est promettre un colis qu'aucun transporteur ne
 // prendra. Le formulaire filtre déjà, mais un formulaire n'est pas un
-// contrôle — il se modifie dans le navigateur, et le pays peut changer APRÈS
+// contrôle, il se modifie dans le navigateur, et le pays peut changer APRÈS
 // le choix du mode.
 echo "\n-- kraj rządzi dostawą --\n";
 require_once dirname(__DIR__) . '/shop.php';
@@ -232,17 +232,17 @@ if ($pidS) {
     // Le filtrage lui-même, sans le devis.
     ok('la Pologne a des transporteurs', count(wsm_shipping_methods($pdo, 'pl', 'PL')) > 0);
     ok('l\'Allemagne n\'en a aucun', wsm_shipping_methods($pdo, 'pl', 'DE') === []);
-    ok('sans pays, on ne filtre pas — la vitrine montre l\'offre',
+    ok('sans pays, on ne filtre pas, la vitrine montre l\'offre',
         count(wsm_shipping_methods($pdo, 'pl', '')) > 0);
     $pdo->exec("UPDATE wsm_countries SET active = 0 WHERE code = 'DE'");
 } else {
-    echo "  · pas de produit visible — règle pays non exercée, ne compte PAS pour vert\n";
+    echo "  · pas de produit visible, règle pays non exercée, ne compte PAS pour vert\n";
 }
 
 // ---- La même règle, mais TELLE QU'ELLE S'AFFICHE ---------------------------
 //
 // Tout ce qui précède interroge l'adaptateur. L'adaptateur avait raison, et
-// la caisse affichait quand même un champ « Paczkomat — KRA010 » sous la
+// la caisse affichait quand même un champ « Paczkomat, KRA010 » sous la
 // phrase « nous ne livrons pas encore dans ce pays ». Les deux ne peuvent pas
 // être vrais en même temps, et c'est le champ qu'on croit : on remplit donc
 // un panier comme un client et on LIT la page.
@@ -261,12 +261,12 @@ $get = function (string $url, array $post = []) use ($jarS): array {
 };
 [$cAcc, $acc] = $get("$SHOP/");
 if ($cAcc !== 200) {
-    echo "  · boutique injoignable ($SHOP) — rendu non exercé, ne compte PAS pour vert\n";
+    echo "  · boutique injoignable ($SHOP), rendu non exercé, ne compte PAS pour vert\n";
 } else {
     preg_match('/name="add" value="([^"]+)"/', $acc, $mA);
     preg_match('/name="_t" value="([^"]+)"/', $acc, $mT);
     if (!isset($mA[1], $mT[1])) {
-        echo "  · aucun produit en vitrine — rendu non exercé, ne compte PAS pour vert\n";
+        echo "  · aucun produit en vitrine, rendu non exercé, ne compte PAS pour vert\n";
     } else {
         $get("$SHOP/koszyk", ['_t' => $mT[1], 'add' => $mA[1], 'qty' => 1]);
         [, $kPL] = $get("$SHOP/kasa");
@@ -279,7 +279,7 @@ if ($cAcc !== 200) {
         ok('Allemagne : AUCUN champ Paczkomat', !str_contains($kDE, 'id="f-inpost_point"'));
         // Et l'absence doit être EXPLIQUÉE : une caisse qui se contente de
         // retirer les champs ressemble à une page cassée. On exige la phrase
-        // réelle — pas « la page contient un encadré », qui serait vrai de
+        // réelle, pas « la page contient un encadré », qui serait vrai de
         // toute façon et ne prouverait rien.
         $phrase = (string) (wsm_shop_strings($pdo, 'pl')['checkout.no_shipping'] ?? '');
         ok('Allemagne : l\'absence de livraison est écrite en toutes lettres',
@@ -291,14 +291,14 @@ if ($cAcc !== 200) {
         $pdo->exec("UPDATE wsm_countries SET active = 0 WHERE code = 'DE'");
 
         // 3. Le sélecteur sur carte est un ENRICHISSEMENT. Sans jeton il ne
-        //    s'affiche pas — et surtout, le champ texte reste, sinon on aurait
+        //    s'affiche pas, et surtout, le champ texte reste, sinon on aurait
         //    remplacé un champ qui marche par un bouton mort.
         //
         //    ON JUGE LA PAGE SUR ELLE-MÊME. Comparer avec la configuration lue
         //    ICI n'aurait aucun sens : la boutique tourne dans un AUTRE
         //    processus, qui peut très bien ne pas voir le même jeton. Ce qui
         //    doit être vrai quoi qu'il arrive, c'est que le sélecteur ne
-        //    s'affiche jamais SANS jeton utilisable — la règle fail-closed.
+        //    s'affiche jamais SANS jeton utilisable, la règle fail-closed.
         if (preg_match('/<inpost-geowidget[^>]*token="([^"]*)"/', $kPL, $mG)) {
             ok('le sélecteur affiché porte un jeton utilisable',
                $mG[1] !== '' && strtolower($mG[1]) !== 'xxxx', $mG[1]);
@@ -308,7 +308,7 @@ if ($cAcc !== 200) {
             ok('sans sélecteur, aucun appel au domaine tiers n\'est fait',
                !str_contains($kPL, 'geowidget.inpost.pl'));
         }
-        ok('avec ou sans carte, le champ texte reste — jamais de bouton seul',
+        ok('avec ou sans carte, le champ texte reste, jamais de bouton seul',
            str_contains($kPL, 'id="f-inpost_point"'));
         // Le domaine tiers n'est chargé QUE sur la caisse, et QUE s'il sert.
         [, $accueil] = $get("$SHOP/");
@@ -319,17 +319,17 @@ if ($cAcc !== 200) {
 @unlink($jarS);
 
 // ---------------------------------------------------------------------------
-//  LE JETON DU SÉLECTEUR DE PACZKOMAT — CE QU'IL DIT DE LUI-MÊME
+//  LE JETON DU SÉLECTEUR DE PACZKOMAT, CE QU'IL DIT DE LUI-MÊME
 //
 //  « Brak dostępu, sprawdź czy token został wygenerowany dla odpowiedniej
 //  witryny. » Cette phrase est arrivée en production, dans la caisse, à la
 //  place de la carte. Elle ne nomme NI le site pour lequel la clé a été faite,
-//  NI celui qui sert la boutique — et elle recouvre trois causes distinctes.
+//  NI celui qui sert la boutique, et elle recouvre trois causes distinctes.
 //
 //  On ne peut rien demander à InPost depuis ici. On n'en a pas besoin : la clé
 //  est un JWT, elle porte ses déclarations en clair. Les lire et les mettre en
 //  face de l'adresse réelle transforme un refus muet en une phrase qui dit
-//  quoi faire. Ce qui suit vérifie que chaque cause reçoit SA phrase — se
+//  quoi faire. Ce qui suit vérifie que chaque cause reçoit SA phrase, se
 //  tromper de cause enverrait régénérer une clé qui n'a rien à se reprocher.
 // ---------------------------------------------------------------------------
 echo "\n-- token mapy paczkomatów : co sam o sobie mówi --\n";
@@ -366,7 +366,7 @@ ok('ET l\'adresse réelle de la boutique', str_contains($p3, '185.180.206.46'), 
 // 4. Le même jeton, sur le bon site : rien à signaler.
 [$e4, $p4] = wsm_inpost_geo_verdict('sklep.mrszoko.pl');
 ok('sur le bon site, le jeton est déclaré valable', $e4 === 'ok', $p4);
-ok('le port ne fait pas échouer la comparaison — HTTP_HOST le porte, pas le jeton',
+ok('le port ne fait pas échouer la comparaison, HTTP_HOST le porte, pas le jeton',
    wsm_inpost_geo_verdict('sklep.mrszoko.pl:8093')[0] === 'ok');
 
 // Un joker de domaine doit être accepté, sinon on ferait régénérer une clé
@@ -387,7 +387,7 @@ ok('un jeton expiré est signalé comme tel, pas comme un problème de domaine',
 // 6. Un JWT valide qui ne nomme aucun site : on ne prétend pas savoir.
 $pose($jwt(['exp' => time() + 86400, 'sub' => 'abc-123']));
 [$e6, $p6] = wsm_inpost_geo_verdict('sklep.mrszoko.pl');
-ok('sans site déclaré, on n\'affirme rien — on dit où regarder', $e6 === 'uwaga', $p6);
+ok('sans site déclaré, on n\'affirme rien, on dit où regarder', $e6 === 'uwaga', $p6);
 ok('et on rappelle l\'adresse à vérifier', str_contains($p6, 'sklep.mrszoko.pl'), $p6);
 
 // 7. Ce qu'on lit n'autorise RIEN : un jeton illisible ne doit pas faire tomber
@@ -402,11 +402,11 @@ $pose('');
 //  Un transporteur de palettes commence à 200 kg. Deux erreurs symétriques, et
 //  aucune ne lève quoi que ce soit :
 //
-//   · proposer « Fresh Logistic — à partir de 200 kg » pour une tablette de
+//   · proposer « Fresh Logistic, à partir de 200 kg » pour une tablette de
 //     chocolat : le client le choisit, et la palette est refusée APRÈS la
 //     vente ;
-//   · continuer à proposer un Paczkomat pour 30 kg — ce que la caisse faisait
-//     jusqu'ici — alors que DPD, juste au-dessus, l'aurait pris. Un
+//   · continuer à proposer un Paczkomat pour 30 kg, ce que la caisse faisait
+//     jusqu'ici, alors que DPD, juste au-dessus, l'aurait pris. Un
 //     aller-retour au moment le plus fragile du parcours, sur une commande
 //     pourtant livrable.
 //
@@ -433,12 +433,12 @@ ok('un panier léger ne voit PAS le transport de palettes',
 ok('mais voit bien le petit colis', in_array($sfxW . '-mal', $ids(500), true));
 ok('un panier de 300 kg voit le transport de palettes',
    in_array($sfxW . '-pal', $ids(300000), true), $ids(300000));
-ok('et ne voit plus le petit colis — il ne le prendrait pas',
+ok('et ne voit plus le petit colis, il ne le prendrait pas',
    !in_array($sfxW . '-mal', $ids(300000), true));
 ok('au-dessus du plafond du palettier, plus rien de lui',
    !in_array($sfxW . '-pal', $ids(2000000), true));
 // Sans poids, la liste n'est PAS filtrée : c'est ce dont l'écran Dostawa et
-// la page d'accueil ont besoin — montrer ce qui existe, pas ce qui s'applique.
+// la page d'accueil ont besoin, montrer ce qui existe, pas ce qui s'applique.
 ok('sans poids, rien n\'est filtré',
    in_array($sfxW . '-pal', array_column(wsm_shipping_methods($pdo, 'pl', 'PL'), 'id'), true));
 // La borne est INCLUSIVE des deux côtés : à 200 kg pile, la palette passe.
@@ -458,7 +458,7 @@ ok('une commande complète ne bloque sur RIEN', wsm_ship_blockers($pdo, $cmd) ==
    wsm_ship_blockers($pdo, $cmd));
 // LE point : il ne doit surtout pas répondre « Nieznany przewoźnik », qui
 // enverrait chercher une faute de configuration là où il n'y en a pas.
-ok('et surtout pas « przewoznik » — la commande est bonne, pas la config',
+ok('et surtout pas « przewoznik », la commande est bonne, pas la config',
    !in_array('przewoznik', wsm_ship_blockers($pdo, $cmd), true));
 $sansTel = $cmd; $sansTel['phone'] = '';
 ok('les contrôles de données s\'appliquent quand même',
@@ -469,5 +469,5 @@ ok('le message NOMME le transporteur', str_contains($err, 'Fresh Logistic'), $er
 
 $pdo->exec("DELETE FROM wsm_shipping_methods WHERE id LIKE '" . $sfxW . "%'");
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

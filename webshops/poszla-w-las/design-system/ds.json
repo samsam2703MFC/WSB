@@ -4,8 +4,8 @@
   "theme_color": "#CDCB9A",
   "fichiers": ["tokens/colors.css", "tokens/typography.css", "tokens/spacing.css", "tokens/radius.css", "tokens/shadow.css", "tokens/motion.css", "tokens/fonts.css"],
   "polices": {
-    "worksans": ["Work Sans", "'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif", "Work Sans — domyślna dla tekstu: spokojna, czytelna"],
-    "baloo":    ["Baloo 2",   "'Baloo 2', 'Work Sans', system-ui, sans-serif",              "Baloo 2 — domyślna dla nagłówków: ciężka, zaokrąglona, jak logo"]
+    "worksans": ["Work Sans", "'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif", "Work Sans, domyślna dla tekstu: spokojna, czytelna"],
+    "baloo":    ["Baloo 2",   "'Baloo 2', 'Work Sans', system-ui, sans-serif",              "Baloo 2, domyślna dla nagłówków: ciężka, zaokrąglona, jak logo"]
   },
   "wyglad": {
     "font_body": "worksans",

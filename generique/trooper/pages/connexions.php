@@ -1,5 +1,5 @@
 <?php
-// Étape 4 — Connecter vos services : VOS API, décrites par leur Swagger / OpenAPI.
+// Étape 4, Connecter vos services : VOS API, décrites par leur Swagger / OpenAPI.
 //
 // Le client donne : l'adresse (ou le contenu) du Swagger, l'URL de base, la
 // manière de s'authentifier et le jeton. Trooper lit les opérations, le client
@@ -86,7 +86,7 @@ tr_head(t('Connexions'), $ctx, 'connexions');
         <?php if ($a['test_msg'] !== ''): ?><br><small class="doux"><?= e($a['test_msg']) ?><?= $a['test_at'] ? ' · ' . e(tr_date($a['test_at'], $f, true)) : '' ?></small><?php endif; ?></td>
       <td data-l="<?= e(t('Opérations')) ?>"><?= th('%d lecture(s), %d écriture(s) <small class="doux">sur %d</small>', $lect, $ecr, count($a['operations'])) ?></td>
       <td data-l="<?= e(t('Ouverte à')) ?>"><?= e($ouv) ?></td>
-      <td data-l="<?= e(t('Jeton')) ?>"><span class="mono"><?= $a['auth_type'] === 'aucune' ? '—' : ($a['a_secret'] ? e($a['secret_fin'] ?: '••••') : e(t('absent'))) ?></span></td>
+      <td data-l="<?= e(t('Jeton')) ?>"><span class="mono"><?= $a['auth_type'] === 'aucune' ? '-' : ($a['a_secret'] ? e($a['secret_fin'] ?: '••••') : e(t('absent'))) ?></span></td>
       <td><form method="post" class="actions"><?= tr_csrf_field() ?>
         <button class="btn" name="tester" value="<?= (int) $a['id'] ?>" type="submit"><?= e(t('Tester')) ?></button>
         <a class="btn" href="<?= e(tr_url('connexions', ['id' => $a['id']])) ?>"><?= e(t('Modifier')) ?></a></form></td>
@@ -167,7 +167,7 @@ tr_head(t('Connexions'), $ctx, 'connexions');
     <details<?= !empty($_POST['spec_texte']) ? ' open' : '' ?>><summary><?= e(t('… ou collez son contenu')) ?></summary>
       <textarea name="spec_texte" rows="8" class="mono" placeholder='{"openapi": "3.0.0", …}'><?= tr_val('spec_texte') ?></textarea></details>
     <?php if ($api): ?>
-      <p class="petit doux"><?= e(t('Document actuel : %s (%s), %d opération(s).', $api['spec_titre'] ?: '—', $api['spec_source'] === 'collé' ? t('contenu collé') : $api['spec_source'], count($api['operations']))) ?></p>
+      <p class="petit doux"><?= e(t('Document actuel : %s (%s), %d opération(s).', $api['spec_titre'] ?: '-', $api['spec_source'] === 'collé' ? t('contenu collé') : $api['spec_source'], count($api['operations']))) ?></p>
       <label class="coche petit"><input type="checkbox" name="recharger" value="1"> <?= e(t('Recharger le document depuis son adresse (vos cases restent cochées pour les opérations qui existent toujours).')) ?></label>
     <?php endif; ?>
     <label><?= e(t('URL de base de l\'API')) ?> <small><?= e(t('Laissez vide pour prendre celle du Swagger.')) ?></small>
@@ -185,7 +185,7 @@ tr_head(t('Connexions'), $ctx, 'connexions');
     </div>
     <label><?= e(t('Jeton / clé d\'API')) ?> <small><?= $auth === 'basic' ? e(t('Écrivez identifiant:motdepasse.')) . ' ' : '' ?><?= e(t('Créez-le dans votre outil avec les seuls droits nécessaires.')) ?></small>
       <input type="password" name="secret" autocomplete="new-password" spellcheck="false"
-        placeholder="<?= e($api && $api['a_secret'] ? t('Enregistré (%s) — laissez vide pour le garder', $api['secret_fin']) : t('Collez le jeton')) ?>"></label>
+        placeholder="<?= e($api && $api['a_secret'] ? t('Enregistré (%s), laissez vide pour le garder', $api['secret_fin']) : t('Collez le jeton')) ?>"></label>
     <p class="petit doux"><?= e(t('Chiffré sur le serveur, jamais réaffiché ni transmis aux agents.')) ?></p>
   </section>
 

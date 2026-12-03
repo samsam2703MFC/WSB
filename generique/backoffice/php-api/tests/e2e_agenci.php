@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_agenci.php — le module Agents IA (boutique Trooper), de bout en bout.
+//  e2e_agenci.php, le module Agents IA (boutique Trooper), de bout en bout.
 //
 //  Ce qu'il tient, dans l'ordre d'importance :
 //    1. CLOISONNEMENT : une entreprise ne voit ni les postes, ni les tâches, ni
@@ -52,7 +52,7 @@ $lien = function (string $email) use (&$mails): string {
     return '';
 };
 
-echo "webshop — end-to-end agenci AI (Trooper)\n\n";
+echo "webshop, end-to-end agenci AI (Trooper)\n\n";
 
 // ---- 1. Catalogue et définitions -------------------------------------------
 echo "-- katalog i definicje --\n";

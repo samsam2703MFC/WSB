@@ -1,11 +1,11 @@
 <?php
-// Ola flora — INTEGRACJE i SEO : ce que règle l'écran « Integracje i SEO » du back office
+// Ola flora, INTEGRACJE i SEO : ce que règle l'écran « Integracje i SEO » du back office
 // (prive/ustawienia.php) et ce que lisent les points d'entrée publics (meta.php, seo.php,
 // sitemap.php, strona.php).
 //
 //  · Les connexions vivent dans of_integrations (kind = meta | google | instagram) :
 //    config_json en clair (identifiants, dates, compteurs), secret_enc CHIFFRÉ (jetons,
-//    clé secrète de l'application Meta) — jamais renvoyé au navigateur, jamais au journal.
+//    clé secrète de l'application Meta), jamais renvoyé au navigateur, jamais au journal.
 //  · Le référencement vit dans of_settings (skey = seo) : un seul JSON, lu d'un bloc.
 declare(strict_types=1);
 require_once __DIR__ . '/lib.php';
@@ -79,13 +79,13 @@ function of_int_zapisz(PDO $pdo, string $kind, array $config, ?array $sekrety = 
 function of_seo_domyslne(): array {
     $s = [];
     foreach (OF_SEO_STRONY as $k => $_) foreach (OF_JEZYKI as $j) $s['strony'][$k][$j] = ['title' => '', 'description' => '', 'og' => ''];
-    $s['strony']['home']['pl'] = ['title' => 'Ola flora — florystka ślubna i dekoracje weselne', 'og' => '',
-        'description' => 'Florystyka inspirowana naturą: bukiety ślubne, dekoracje sal i kościołów, kompozycje sezonowe. Pracownia Ola flora — zapytaj o termin.'];
-    $s['strony']['home']['en'] = ['title' => 'Ola flora — wedding florist and event decorations', 'og' => '',
+    $s['strony']['home']['pl'] = ['title' => 'Ola flora, florystka ślubna i dekoracje weselne', 'og' => '',
+        'description' => 'Florystyka inspirowana naturą: bukiety ślubne, dekoracje sal i kościołów, kompozycje sezonowe. Pracownia Ola flora, zapytaj o termin.'];
+    $s['strony']['home']['en'] = ['title' => 'Ola flora, wedding florist and event decorations', 'og' => '',
         'description' => 'Floristry inspired by nature: bridal bouquets, venue and church decorations, seasonal arrangements. Ask Ola flora about your date.'];
-    $s['strony']['home']['de'] = ['title' => 'Ola flora — Hochzeitsfloristik und Dekorationen', 'og' => '',
+    $s['strony']['home']['de'] = ['title' => 'Ola flora, Hochzeitsfloristik und Dekorationen', 'og' => '',
         'description' => 'Floristik, inspiriert von der Natur: Brautsträuße, Saal- und Kirchendekoration, saisonale Gestecke. Fragen Sie Ola flora nach Ihrem Termin.'];
-    $s['strony']['oferta']['pl'] = ['title' => 'Oferta — Ola flora', 'og' => '', 'description' => 'Oferta dekoracji ślubnych Ola flora: pakiety, wycena i warunki.'];
+    $s['strony']['oferta']['pl'] = ['title' => 'Oferta, Ola flora', 'og' => '', 'description' => 'Oferta dekoracji ślubnych Ola flora: pakiety, wycena i warunki.'];
     $s['firma'] = ['nazwa' => 'Ola flora', 'opis' => '', 'ulica' => '', 'kod' => '', 'miasto' => '', 'region' => '', 'kraj' => 'PL',
         'telefon' => '', 'email' => '', 'godziny' => '', 'obszar' => '', 'ceny' => '$$', 'lat' => '', 'lng' => '', 'logo' => 'assets/ola-flora/logotyp-poziom-black.png'];
     $s['adres'] = '';           // l'adresse publique du site (https://…/olaflora/) ; vide = celle de la requête
@@ -159,7 +159,7 @@ function of_ig_cache(PDO $pdo): array {
     return is_array($v) ? $v : [];
 }
 function of_ig_cache_zapisz(PDO $pdo, array $v): void {
-    $pdo->prepare("INSERT INTO of_settings (tenant_id, brand_id, skey, svalue, value_type, label) VALUES (?, NULL, 'ig_feed', ?, 'json', 'Instagram — ostatnie posty')
+    $pdo->prepare("INSERT INTO of_settings (tenant_id, brand_id, skey, svalue, value_type, label) VALUES (?, NULL, 'ig_feed', ?, 'json', 'Instagram, ostatnie posty')
                    ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)")
         ->execute([OF_TENANT, json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
 }

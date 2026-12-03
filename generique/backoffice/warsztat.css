@@ -1,5 +1,5 @@
 /* ===========================================================================
-   warsztat.css — l'habit « Warsztat » de la console (26.11.2026, maquette A).
+   warsztat.css, l'habit « Warsztat » de la console (26.11.2026, maquette A).
    Posée APRÈS console.css : elle ne change pas la structure des écrans, elle
    change le ton. Une famille (Archivo), des gris froids, la couleur de la
    boutique réservée à l'action principale. Le crème, les ombres et les
@@ -169,7 +169,7 @@ a.wk-step:hover span { text-decoration: underline; color: var(--wk-ink); }
   .kpis .kpi { flex: 0 0 auto; display: block; padding: 6px 14px; }
   .kpi b { font-size: 17px; }
 }
-/* L'action de la ligne : nette, pas criarde — la couleur reste au geste principal de l'écran */
+/* L'action de la ligne : nette, pas criarde, la couleur reste au geste principal de l'écran */
 .etap.nastepny { background: #fff !important; border: 1px solid var(--wk-ink) !important; color: var(--wk-ink) !important; }
 .etap.nastepny:hover { background: var(--wk-ink) !important; color: #fff !important; }
 .lot button:not([disabled]) { background: var(--brand-700, var(--wk-ink)); border-color: var(--brand-700, var(--wk-ink)); color: #fff; border-radius: 6px; }

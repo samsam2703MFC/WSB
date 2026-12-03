@@ -46,7 +46,7 @@ function ShopProductPage({ product, onBack, onAdd, onOpenProduct }) {
           </div>
 
           <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 'var(--space-5)', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-            {[['truck', 'Free delivery over €35 — packed cold and insulated.'], ['leaf', 'Traceable single-origin beans, tempered by hand.'], ['gift', 'Add a hand-written gift note at checkout.']].map(([ic, tx]) => (
+            {[['truck', 'Free delivery over €35, packed cold and insulated.'], ['leaf', 'Traceable single-origin beans, tempered by hand.'], ['gift', 'Add a hand-written gift note at checkout.']].map(([ic, tx]) => (
               <div key={tx} style={{ display: 'flex', gap: 12, alignItems: 'center', color: 'var(--text-body)', fontSize: 14 }}>
                 <span style={{ color: 'var(--brand)', display: 'inline-flex' }}><Icon name={ic} size={19} /></span>{tx}
               </div>

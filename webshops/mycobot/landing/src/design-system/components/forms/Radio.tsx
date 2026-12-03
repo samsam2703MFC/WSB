@@ -8,7 +8,7 @@ export interface RadioProps {
   description?: React.ReactNode;
   checked?: boolean;
   disabled?: boolean;
-  /** Shared group name — required for keyboard grouping. */
+  /** Shared group name, required for keyboard grouping. */
   name?: string;
   value?: string;
   id?: string;

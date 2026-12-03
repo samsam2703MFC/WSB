@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_centrala.php — la table centrale des clés (BuddyCorp) et l'entrée du
+//  e2e_centrala.php, la table centrale des clés (BuddyCorp) et l'entrée du
 //  superadmin (code du jour + SMS + 12 h).
 //
 //   1. chiffrement : aller-retour, ligne déplacée / renommée / altérée refusée
@@ -25,7 +25,7 @@ require_once dirname(__DIR__) . '/settings.php';
 require_once dirname(__DIR__) . '/siege_auth.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop — end-to-end centrala (klucze BuddyCorp + wejście superadmina)\n\n";
+echo "webshop, end-to-end centrala (klucze BuddyCorp + wejście superadmina)\n\n";
 
 $tmp = sys_get_temp_dir() . '/wsb-test-' . getmypid() . '.sqlite';
 @unlink($tmp);
@@ -149,5 +149,5 @@ $siege = (string) file_get_contents(dirname(__DIR__, 3) . '/siege/index.php');
 ok('la page répond 404 sans siège configuré', str_contains($siege, "if (!wsb_siege_actif()) { http_response_code(404); exit; }"));
 ok('la page ne réaffiche jamais un secret', str_contains($siege, "type=\"password\"") && !preg_match('/value="<\?= \$h\(\$wart/', $siege));
 
-echo "\n" . ($fail ? "ÉCHEC" : "OK") . " — $pass réussis, $fail en échec\n";
+echo "\n" . ($fail ? "ÉCHEC" : "OK") . ", $pass réussis, $fail en échec\n";
 exit($fail ? 1 : 0);

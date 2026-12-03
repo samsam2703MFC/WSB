@@ -7,14 +7,14 @@ import type { Variable, ConfigValue } from '@/lib/config/registry';
 import type { Resolution } from '@/lib/config/resolve';
 
 /**
- * The per-tenant configuration screen — and the reason the back office does not grow
+ * The per-tenant configuration screen, and the reason the back office does not grow
  * with the number of variables: it renders whatever the registry declares, one row
  * per variable, control chosen by `type`. A new variable is one entry in
  * registry.ts and zero lines here.
  *
  * The right-hand state chip is the point of the screen. "Surchargé" versus "Hérité"
- * is what tells an admin, at a glance, what actually differs for this client — the
- * same job « Vide — fallback FR » does in TranslationEditor.
+ * is what tells an admin, at a glance, what actually differs for this client, the
+ * same job « Vide, fallback FR » does in TranslationEditor.
  */
 
 export interface ProfileTenant {
@@ -127,7 +127,7 @@ export function ProfileEditor({ data }: { data: ProfileData }) {
         <div role="status" style={noticeStyle}>
           <Icon name="triangle-alert" size={17} style={{ marginTop: 1 }} />
           <span style={{ font: 'var(--type-body-sm)' }}>
-            <strong>Brouillon</strong> — ces valeurs ne sont pas encore servies. La PWA reçoit toujours{' '}
+            <strong>Brouillon</strong>, ces valeurs ne sont pas encore servies. La PWA reçoit toujours{' '}
             <span className="fb-num">v{data.publishedVersion}</span>. La publication incrémente{' '}
             <span className="fb-num">version</span> et invalide le cache du service worker.
           </span>
@@ -140,7 +140,7 @@ export function ProfileEditor({ data }: { data: ProfileData }) {
             <div style={{ font: 'var(--type-heading-4)' }}>{data.tenant.name}</div>
             <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 4, flexWrap: 'wrap' }}>
               <Chip icon="tag">{data.tenant.slug}</Chip>
-              <Chip icon="globe">{data.tenant.internalApiUrl || '— aucune URL de service'}</Chip>
+              <Chip icon="globe">{data.tenant.internalApiUrl || 'aucune URL de service'}</Chip>
               <Chip icon="store">{data.tenant.stores} points de vente</Chip>
             </div>
           </div>
@@ -177,7 +177,7 @@ export function ProfileEditor({ data }: { data: ProfileData }) {
           </a>
           <Badge tone="warning" size="sm">brouillon · session requise</Badge>
           <span style={{ font: 'var(--type-caption)', color: 'var(--text-tertiary)', marginInlineStart: 'auto' }}>
-            Tout le produit rendu à sa charte — à envoyer tel quel.
+            Tout le produit rendu à sa charte, à envoyer tel quel.
           </span>
         </div>
       </Card>
@@ -186,7 +186,7 @@ export function ProfileEditor({ data }: { data: ProfileData }) {
         <Card
           padding="none"
           title="Variables"
-          subtitle="Générées depuis le registre — src/lib/config/registry.ts"
+          subtitle="Générées depuis le registre, src/lib/config/registry.ts"
           actions={
             <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
               <Badge tone="neutral" size="sm">{data.variables.length} déclarées</Badge>
@@ -224,7 +224,7 @@ export function ProfileEditor({ data }: { data: ProfileData }) {
           <div style={lockedStyle}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-2)' }}>
               <Icon name="lock" size={14} color="var(--text-tertiary)" />
-              <span style={{ font: 'var(--type-title)' }}>Droits — dérivés de la facturation</span>
+              <span style={{ font: 'var(--type-title)' }}>Droits, dérivés de la facturation</span>
               <span style={{ font: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>
                 lecture seule · <span className="fb-num">licenses</span> + <span className="fb-num">packages</span>, jamais édités ici
               </span>
@@ -301,14 +301,14 @@ export function ProfileEditor({ data }: { data: ProfileData }) {
               style={{ marginTop: 'var(--space-3)' }}
             >
               {invalid > 0
-                ? `Publier v${data.publishedVersion + 1} — corriger l’erreur d’abord`
+                ? `Publier v${data.publishedVersion + 1}, corriger l’erreur d’abord`
                 : `Publier v${data.publishedVersion + 1}`}
             </Button>
             {data.fixture && (
               <div style={{ ...infoStyle, marginTop: 'var(--space-3)' }}>
                 <Icon name="triangle-alert" size={14} style={{ marginTop: 1, flex: 'none' }} />
                 <span style={{ font: 'var(--type-caption)' }}>
-                  Licences et packages viennent des fixtures — <span className="fb-num">BILLING_SERVICE_URL</span> n’est pas configuré.
+                  Licences et packages viennent des fixtures, <span className="fb-num">BILLING_SERVICE_URL</span> n’est pas configuré.
                 </span>
               </div>
             )}
@@ -403,7 +403,7 @@ function VariableRow({
   );
 }
 
-/** One control per declared type — this switch is the whole "generic form" trick. */
+/** One control per declared type, this switch is the whole "generic form" trick. */
 function Control({
   variable,
   value,
@@ -428,7 +428,7 @@ function Control({
           <Switch size="sm" checked={value === true} disabled={busy} onChange={(checked) => onChange(checked)} />
           <span style={{ font: 'var(--type-body-sm)', color: inherited ? 'var(--text-tertiary)' : undefined }}>
             {value === true ? 'Activé' : 'Désactivé'}
-            {inherited ? ' — défaut' : ''}
+            {inherited ? ', défaut' : ''}
           </span>
         </div>
       );
@@ -598,7 +598,7 @@ const LAYER_LABEL: Record<Resolution['from'], string> = {
 };
 
 function display(value: ConfigValue): string {
-  if (value === null) return '—';
+  if (value === null) return '-';
   if (Array.isArray(value)) return value.length ? value.join(', ') : '[]';
   return String(value);
 }

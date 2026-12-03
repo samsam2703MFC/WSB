@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_rozmowy.php — « Umów rozmowę » : la demande, l'heure, le SMS 5 min avant.
+//  e2e_rozmowy.php, « Umów rozmowę » : la demande, l'heure, le SMS 5 min avant.
 //
 //  Ce qui est démontré :
 //   1. LA DEMANDE est gardée comme le contact : piège, jeton horodaté, accord ;
@@ -44,7 +44,7 @@ wsm_sms_teraz($t0);
 // le plafond par IP du contact ne doit pas compter les passages précédents.
 $_SERVER['REMOTE_ADDR'] = '2001:db8:' . implode(':', str_split(bin2hex(random_bytes(8)), 4));
 
-echo "webshop_mrszoko — end-to-end Umów rozmowę\n\n-- prośba --\n";
+echo "webshop_mrszoko, end-to-end Umów rozmowę\n\n-- prośba --\n";
 $base = ['name' => 'Anna', 'kanal' => 'tel', 'phone' => '+48 600 100 200', 'consent' => '1', '_ts' => wsm_contact_stamp(time() - 30), '_zgoda' => 'zgoda test'];
 
 [$id, $e] = wsm_rozmowa_submit($pdo, ['firma_www' => 'spam'] + $base, 'pl');
@@ -106,5 +106,5 @@ ok('la liste range nouvelles / prévues / closes', count($l['zamkniete']) >= 1 &
 
 $pdo->exec("DELETE FROM wsm_rozmowy");
 $pdo->prepare("DELETE FROM wsm_messages WHERE actor = ?")->execute(['formularz|' . $_SERVER['REMOTE_ADDR']]);
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

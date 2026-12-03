@@ -1,12 +1,12 @@
 <?php
 // ============================================================================
-//  przyjecie.php — recevoir une livraison à partir de la facture du fournisseur.
+//  przyjecie.php, recevoir une livraison à partir de la facture du fournisseur.
 //
 //  On dépose le PDF (ou le XML KSeF) ; la facture est lue, chaque ligne est
 //  rapprochée d'un produit du site, et l'écran montre côte à côte ce que dit
 //  la facture et ce qui va entrer en stock. On corrige ce qui doit l'être
 //  (le produit, le facteur « 1 kg = ? sztuk », une ligne « Transport » à
-//  ignorer), puis UN clic écrit le PZ — tout ou rien.
+//  ignorer), puis UN clic écrit le PZ, tout ou rien.
 //
 //  Ce que la facture dit n'est jamais réécrit : les chiffres affichés sont
 //  ceux du document ; seuls l'en-tête (numéro, date, fournisseur, si la
@@ -78,7 +78,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if ($ok && isset($_POST['przyjmij'])) {
             [$doc, $e] = wsm_zak_post($pdo, $id, $acteur, (string) ($_POST['data_przyjecia'] ?? ''), !empty($_POST['koszt']));
             if ($doc) {
-                $flash = 'Przyjęto na stan: ' . $doc['number'] . ' — ' . (int) $doc['units'] . ' szt.';
+                $flash = 'Przyjęto na stan: ' . $doc['number'] . ', ' . (int) $doc['units'] . ' szt.';
                 $cible = 'magazyn.php?dok=' . (int) $doc['id'];
             } else { $flash = (string) $e; $kind = 'err'; }
         }
@@ -127,7 +127,7 @@ if (!$inv): ?>
   <h2>Wczytaj fakturę zakupu</h2>
   <p class="why">PDF od dostawcy albo plik XML z KSeF. Faktura zostanie odczytana pozycja po pozycji i dopasowana do produktów
     sklepu; nic nie wejdzie na stan, dopóki nie sprawdzisz i nie klikniesz „Przyjmij”. XML z KSeF czyta się dokładnie i bez
-    internetu; PDF odczytuje Claude<?= wsm_tr_enabled() ? '' : ' — <b>potrzebny klucz Claude</b> (Integracje), bez niego wczytasz tylko XML' ?>.</p>
+    internetu; PDF odczytuje Claude<?= wsm_tr_enabled() ? '' : ', <b>potrzebny klucz Claude</b> (Integracje), bez niego wczytasz tylko XML' ?>.</p>
   <form method="post" enctype="multipart/form-data" class="drop" onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='Czytam fakturę…';">
     <?= console_csrf_field() ?>
     <input type="hidden" name="wczytaj" value="1">
@@ -141,18 +141,18 @@ if (!$inv): ?>
   <div class="tablewrap"><table class="rwd">
     <thead><tr><th>Faktura</th><th>Dostawca</th><th>Data</th><th class="num">Netto</th><th class="num">Brutto</th><th>Stan</th><th>PZ</th></tr></thead>
     <tbody>
-    <?php $lista = wsm_zak_list($pdo); if (!$lista): ?><tr><td colspan="7" class="muted">Jeszcze żadnej — wczytaj pierwszą fakturę powyżej.</td></tr><?php endif; ?>
+    <?php $lista = wsm_zak_list($pdo); if (!$lista): ?><tr><td colspan="7" class="muted">Jeszcze żadnej, wczytaj pierwszą fakturę powyżej.</td></tr><?php endif; ?>
     <?php foreach ($lista as $r): ?>
     <tr>
       <td data-l="Faktura"><a class="code" href="przyjecie.php?id=<?= (int) $r['id'] ?>"><?= h($r['number'] ?: '#' . $r['id']) ?></a>
         <small class="muted"><?= h(strtoupper((string) $r['source'])) ?> · <?= (int) $r['pozycji'] ?> poz.</small></td>
-      <td data-l="Dostawca"><?= h((string) $r['supplier_name']) ?: '—' ?></td>
-      <td data-l="Data" class="num"><?= h((string) $r['issued_at']) ?: '—' ?></td>
+      <td data-l="Dostawca"><?= h((string) $r['supplier_name']) ?: '-' ?></td>
+      <td data-l="Data" class="num"><?= h((string) $r['issued_at']) ?: '-' ?></td>
       <td data-l="Netto" class="num"><?= h(pln((int) $r['net'])) ?></td>
       <td data-l="Brutto" class="num"><?= h(pln((int) $r['gross'])) ?></td>
       <td data-l="Stan"><span class="tag <?= $r['status'] === 'przyjeta' ? 'ok' : ($r['status'] === 'szkic' ? 'wait' : '') ?>"><?= h(WSM_ZAK_STATUTS[$r['status']] ?? $r['status']) ?></span>
         <?php if ($r['status'] === 'szkic' && (int) $r['bez_produktu']): ?><small class="muted"><?= (int) $r['bez_produktu'] ?> bez produktu</small><?php endif; ?></td>
-      <td data-l="PZ"><?= $r['doc_id'] ? '<a class="code" href="magazyn.php?dok=' . (int) $r['doc_id'] . '">' . h((string) $r['pz']) . '</a>' : '—' ?></td>
+      <td data-l="PZ"><?= $r['doc_id'] ? '<a class="code" href="magazyn.php?dok=' . (int) $r['doc_id'] . '">' . h((string) $r['pz']) . '</a>' : '-' ?></td>
     </tr>
     <?php endforeach; ?>
     </tbody>
@@ -181,9 +181,9 @@ $dis = $szkic ? '' : ' disabled';
     <dl class="kv">
       <dt>Razem z faktury</dt><dd>netto <b><?= h(pln((int) $inv['net'])) ?></b> · VAT <?= h(pln((int) $inv['vat'])) ?> · brutto <b><?= h(pln((int) $inv['gross'])) ?></b>
         <?= $inv['currency'] !== 'PLN' ? ' · <span class="tag wait">' . h((string) $inv['currency']) . '</span>' : '' ?></dd>
-      <dt>Źródło</dt><dd><?= $inv['source'] === 'ksef' ? 'XML z KSeF (odczyt dokładny)' : 'PDF odczytany przez Claude — porównaj z dokumentem' ?>
+      <dt>Źródło</dt><dd><?= $inv['source'] === 'ksef' ? 'XML z KSeF (odczyt dokładny)' : 'PDF odczytany przez Claude, porównaj z dokumentem' ?>
         <?php if (wsm_zak_file($inv)): ?> · <a class="code" href="przyjecie.php?id=<?= (int) $inv['id'] ?>&amp;plik=1" target="_blank" rel="noopener">otwórz plik ↗</a><?php endif; ?></dd>
-      <?php if ($inv['doc_id']): ?><dt>Przyjęcie</dt><dd><a class="code" href="magazyn.php?dok=<?= (int) $inv['doc_id'] ?>">PZ — zobacz dokument</a> · <?= h((string) $inv['posted_at']) ?></dd><?php endif; ?>
+      <?php if ($inv['doc_id']): ?><dt>Przyjęcie</dt><dd><a class="code" href="magazyn.php?dok=<?= (int) $inv['doc_id'] ?>">PZ, zobacz dokument</a> · <?= h((string) $inv['posted_at']) ?></dd><?php endif; ?>
     </dl>
   </div>
 
@@ -200,7 +200,7 @@ $dis = $szkic ? '' : ' disabled';
     <h2>Pozycje → produkty sklepu</h2>
     <p class="why">Po lewej to, co mówi faktura; po prawej to, co wejdzie na stan. <b>Przelicznik</b> mówi, ile sztuk sklepu
       to jedna jednostka z faktury (25 kg czekolady w workach po 2,5 kg = przelicznik 0,4 → 10 worków). Transport,
-      opakowania i kaucje zaznacz „pomiń”. Dopasowanie zapamiętuje się dla tego dostawcy — następna faktura dopasuje się sama.</p>
+      opakowania i kaucje zaznacz „pomiń”. Dopasowanie zapamiętuje się dla tego dostawcy, następna faktura dopasuje się sama.</p>
     <div class="tablewrap"><table class="map">
       <thead><tr><th>Lp</th><th>Pozycja z faktury</th><th class="num">Ilość</th><th class="num">Cena netto</th><th class="num">VAT</th>
         <th class="num">Netto / brutto</th><th>Produkt w sklepie</th><th class="num">Przelicznik</th><th class="num">Na stan</th><th>Pomiń</th></tr></thead>
@@ -216,17 +216,17 @@ $dis = $szkic ? '' : ' disabled';
         <td class="num"><?= h(pln((int) $l['net'])) ?><small><?= h(pln((int) $l['gross'])) ?></small></td>
         <td class="keep">
           <select name="l[<?= $lid ?>][product_id]" aria-label="Produkt dla pozycji <?= (int) $l['lp'] ?>"<?= $dis ?>>
-            <option value="">— wybierz produkt —</option>
+            <option value="">wybierz produkt</option>
             <?php foreach ($produits as $pid => $p): ?>
             <option value="<?= h((string) $pid) ?>"<?= (string) $l['product_id'] === (string) $pid ? ' selected' : '' ?>><?= h((string) $p['nom']) ?></option>
             <?php endforeach; ?>
           </select>
-          <small><span class="tag <?= h($cl) ?>"><?= h($txt) ?></span><?= $l['dopasowanie'] === 'nazwa' ? ' ' . (int) $l['score'] . '% — sprawdź' : '' ?>
+          <small><span class="tag <?= h($cl) ?>"><?= h($txt) ?></span><?= $l['dopasowanie'] === 'nazwa' ? ' ' . (int) $l['score'] . '%, sprawdź' : '' ?>
             <?= (string) $l['product_id'] !== '' && isset($produits[(string) $l['product_id']]) ? ' · stan ' . (int) $produits[(string) $l['product_id']]['stock'] : '' ?></small>
         </td>
         <td class="num keep"><input class="f" type="text" inputmode="decimal" name="l[<?= $lid ?>][factor]"
               value="<?= h(rtrim(rtrim(number_format((float) $l['factor'], 8, ',', ''), '0'), ',')) ?>" aria-label="Przelicznik dla pozycji <?= (int) $l['lp'] ?>"<?= $dis ?>></td>
-        <td class="num"><span class="nst"><?= (int) $l['skip'] ? '—' : ((string) $l['product_id'] !== '' ? (int) $l['stock_qty'] . ' szt.' : '—') ?></span></td>
+        <td class="num"><span class="nst"><?= (int) $l['skip'] ? '-' : ((string) $l['product_id'] !== '' ? (int) $l['stock_qty'] . ' szt.' : '-') ?></span></td>
         <td class="keep"><input type="checkbox" name="l[<?= $lid ?>][skip]" value="1"<?= (int) $l['skip'] ? ' checked' : '' ?> aria-label="Pomiń pozycję <?= (int) $l['lp'] ?>"<?= $dis ?>></td>
       </tr>
       <?php endforeach; ?>
@@ -261,7 +261,7 @@ $dis = $szkic ? '' : ' disabled';
         skip = tr.querySelector('input[type=checkbox]'), out = tr.querySelector('.nst');
     function maj() {
       tr.classList.toggle('pomin', skip.checked);
-      if (skip.checked || !s.value) { out.textContent = '—'; out.classList.remove('zle'); return; }
+      if (skip.checked || !s.value) { out.textContent = '-'; out.classList.remove('zle'); return; }
       var x = q * parseFloat((f.value || '1').replace(',', '.')), n = Math.round(x),
           zle = Math.abs(x - n) > Math.max(0.001, 0.005 * Math.abs(n));
       out.textContent = (zle ? x.toFixed(2).replace('.', ',') : n) + ' szt.';

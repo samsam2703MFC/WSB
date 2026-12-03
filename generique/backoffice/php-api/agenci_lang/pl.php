@@ -1,5 +1,5 @@
 <?php
-// Espace client Trooper — traductions en polonais.
+// Espace client Trooper, traductions en polonais.
 // Clé = le texte français du code (t(), th(), wsm_ai_t()) ; une clé absente
 // s'affiche en français. %s, %d… : les valeurs, dans le même ordre.
 // Régénérer après un changement de texte : voir agenci_lang/README.md.
@@ -16,7 +16,7 @@ return [
     '%d crédits restants sur %d' => 'Pozostałe kredyty: %d z %d',
     '%d crédits utilisés ce mois sur %d, tous agents.' => 'Kredyty wykorzystane w tym miesiącu: %d z %d, wszyscy agenci łącznie.',
     '%d donnée(s) sensible(s) masquée(s) avant envoi.' => 'Dane wrażliwe zamaskowane przed wysłaniem: %d.',
-    '%d jours à partir du clic « Démarrer mon essai » — pas avant. Ajouter un collègue ou un agent ne prolonge pas la durée.' => '%d dni od kliknięcia „Rozpocznij okres próbny” — nie wcześniej. Dodanie współpracownika lub agenta nie wydłuża tego okresu.',
+    '%d jours à partir du clic « Démarrer mon essai », pas avant. Ajouter un collègue ou un agent ne prolonge pas la durée.' => '%d dni od kliknięcia „Rozpocznij okres próbny”, nie wcześniej. Dodanie współpracownika lub agenta nie wydłuża tego okresu.',
     '%d lecture(s), %d écriture(s) <small class="doux">sur %d</small>' => 'Odczyty: %d, zapisy: %d <small class="doux">z %d</small>',
     '%d masquage(s)' => 'Maskowania: %d',
     '%d tâche(s)' => 'Zadania: %d',
@@ -27,24 +27,24 @@ Pour confirmer votre adresse et démarrer l\'essai de « %s » :
 
 Le lien est valable 24 heures. L\'essai ne commence qu\'au clic sur « Démarrer mon essai ».
 
-— Trooper' => '%s
+Trooper' => '%s
 
 Aby potwierdzić swój adres i rozpocząć okres próbny dla „%s”:
 %s
 
 Link jest ważny 24 godziny. Okres próbny zaczyna się dopiero po kliknięciu „Rozpocznij okres próbny”.
 
-— Trooper',
+Trooper',
     '%s (%d tâche(s))' => '%s (zadania: %d)',
     '%s : %s %% du budget utilisé (%s / %s crédits).' => '%s: wykorzystano %s%% budżetu (%s / %s kredytów).',
     '%s : budget épuisé' => '%s: budżet wyczerpany',
     '%s : les nouvelles tâches sont arrêtées.' => '%s: nowe zadania są wstrzymane.',
-    '%s : plus que %d crédits' => '%s — pozostałe kredyty: %d',
+    '%s : plus que %d crédits' => '%s, pozostałe kredyty: %d',
     '%s agent(s) actif(s). Un agent testé s\'active sans attendre les autres.' => 'Aktywni agenci: %s. Przetestowanego agenta można aktywować bez czekania na pozostałych.',
     '%s caractères' => 'Znaki: %s',
     '%s donnée(s) sensible(s) masquée(s) avant envoi.' => 'Dane wrażliwe zamaskowane przed wysłaniem: %s.',
-    '%s est actif. Ouvrez Trooper pour lui confier une tâche.' => '%s — agent jest aktywny. Otwórz Trooper, aby zlecić mu zadanie.',
-    '%s est suspendu : %s' => '%s — agent zawieszony: %s',
+    '%s est actif. Ouvrez Trooper pour lui confier une tâche.' => '%s, agent jest aktywny. Otwórz Trooper, aby zlecić mu zadanie.',
+    '%s est suspendu : %s' => '%s, agent zawieszony: %s',
     '%s opération(s) trouvée(s).' => 'Znalezione operacje: %s.',
     '%s sur %s agent(s) configuré(s).' => 'Skonfigurowani agenci: %s z %s.',
     '%s travaille…' => '%s pracuje…',
@@ -54,8 +54,8 @@ Link jest ważny 24 godziny. Okres próbny zaczyna się dopiero po kliknięciu �
     '(avec une connexion)' => '(wymaga połączenia)',
     '(format non pris en charge : envoi de fichiers)' => '(nieobsługiwany format: przesyłanie plików)',
     '(obligatoire)' => '(wymagane)',
-    '**Démonstration — réponse simulée.** Aucun moteur IA n\'a été appelé (pas de clé Claude configurée, ou espace en mode démonstration).' => '**Demonstracja — symulowana odpowiedź.** Nie wywołano żadnego silnika AI (brak skonfigurowanego klucza Claude lub przestrzeń w trybie demonstracyjnym).',
-    '.txt, .md, .csv, .tsv, .json, .html — 2 Mo au plus' => '.txt, .md, .csv, .tsv, .json, .html — maks. 2 MB',
+    '**Démonstration, réponse simulée.** Aucun moteur IA n\'a été appelé (pas de clé Claude configurée, ou espace en mode démonstration).' => '**Demonstracja, symulowana odpowiedź.** Nie wywołano żadnego silnika AI (brak skonfigurowanego klucza Claude lub przestrzeń w trybie demonstracyjnym).',
+    '.txt, .md, .csv, .tsv, .json, .html, 2 Mo au plus' => '.txt, .md, .csv, .tsv, .json, .html, maks. 2 MB',
     '0 = budget de l\'agent' => '0 = budżet agenta',
     '1. L\'API' => '1. API',
     '2. Le Swagger / OpenAPI' => '2. Swagger / OpenAPI',
@@ -64,17 +64,17 @@ Link jest ważny 24 godziny. Okres próbny zaczyna się dopiero po kliknięciu �
     '<b>%d</b> API connectée(s), jetons chiffrés.' => 'Połączone API: <b>%d</b>, tokeny zaszyfrowane.',
     '<b>%d</b> crédits restants · %d utilisés · %d réservés · plafond %d' => 'Pozostałe kredyty: <b>%d</b> · wykorzystane: %d · zarezerwowane: %d · limit: %d',
     '<b>%d</b> crédits restants · %d utilisés · plafond %d' => 'Pozostałe kredyty: <b>%d</b> · wykorzystane: %d · limit: %d',
-    '<b>%d</b> document(s) : %s.' => 'Dokumenty: <b>%d</b> — %s.',
+    '<b>%d</b> document(s) : %s.' => 'Dokumenty: <b>%d</b>, %s.',
     '<b>%d</b> tâche(s) et leurs résultats, dont %d de test.' => 'Zadania z wynikami: <b>%d</b>, w tym testowe: %d.',
     '<b>%s</b> : %s' => '<b>%s</b>: %s',
-    '<b>Ce qui manquait pour aller plus loin</b> — l\'agent ne l\'a pas inventé :' => '<b>Czego zabrakło, by pójść dalej</b> — agent tego nie wymyślił:',
+    '<b>Ce qui manquait pour aller plus loin</b>, l\'agent ne l\'a pas inventé :' => '<b>Czego zabrakło, by pójść dalej</b>, agent tego nie wymyślił:',
     '<b>Connexions utiles</b> : %s. Sans elles, il travaille sur vos documents et prépare des brouillons que vous envoyez.' => '<b>Przydatne połączenia</b>: %s. Bez nich agent pracuje na Twoich dokumentach i przygotowuje szkice, które wysyłasz samodzielnie.',
-    '<b>Données fictives</b> — un jeu de démonstration (supprimable d\'un clic dans Confidentialité).' => '<b>Dane fikcyjne</b> — zestaw demonstracyjny (można go usunąć jednym kliknięciem w sekcji Prywatność).',
+    '<b>Données fictives</b>, un jeu de démonstration (supprimable d\'un clic dans Confidentialité).' => '<b>Dane fikcyjne</b>, zestaw demonstracyjny (można go usunąć jednym kliknięciem w sekcji Prywatność).',
     '<b>Données réelles</b>, telles quelles (les mots de passe et clés restent masqués).' => '<b>Dane rzeczywiste</b>, bez zmian (hasła i klucze pozostają zamaskowane).',
-    '<b>Mode démonstration</b> — les réponses sont simulées et aucune action réelle n\'est faite (désactivable dans Entreprise).' => '<b>Tryb demonstracyjny</b> — odpowiedzi są symulowane i nie są wykonywane żadne rzeczywiste działania (możesz go wyłączyć w sekcji Firma).',
-    '<b>Mode démonstration</b> — les réponses sont simulées et aucune action réelle n\'est faite.' => '<b>Tryb demonstracyjny</b> — odpowiedzi są symulowane i nie są wykonywane żadne rzeczywiste działania.',
+    '<b>Mode démonstration</b>, les réponses sont simulées et aucune action réelle n\'est faite (désactivable dans Entreprise).' => '<b>Tryb demonstracyjny</b>, odpowiedzi są symulowane i nie są wykonywane żadne rzeczywiste działania (możesz go wyłączyć w sekcji Firma).',
+    '<b>Mode démonstration</b>, les réponses sont simulées et aucune action réelle n\'est faite.' => '<b>Tryb demonstracyjny</b>, odpowiedzi są symulowane i nie są wykonywane żadne rzeczywiste działania.',
     '<b>Toujours validé par un humain</b> : %s.' => '<b>Zawsze akceptowane przez człowieka</b>: %s.',
-    '<b>Version masquée</b> — recommandé. Seule la version nettoyée est conservée ; l\'original n\'est gardé nulle part.' => '<b>Wersja zamaskowana</b> — zalecane. Przechowywana jest tylko oczyszczona wersja; oryginał nie jest nigdzie zapisywany.',
+    '<b>Version masquée</b>, recommandé. Seule la version nettoyée est conservée ; l\'original n\'est gardé nulle part.' => '<b>Wersja zamaskowana</b>, zalecane. Przechowywana jest tylko oczyszczona wersja; oryginał nie jest nigdzie zapisywany.',
     'API ajoutée' => 'Dodano API',
     'API déconnectée' => 'Odłączono API',
     'API enregistrée (%s opération(s) permise(s)). Testez la connexion pour la rendre utilisable.' => 'Zapisano API (dozwolone operacje: %s). Przetestuj połączenie, aby można było z niego korzystać.',
@@ -96,7 +96,7 @@ Link jest ważny 24 godziny. Okres próbny zaczyna się dopiero po kliknięciu �
     'Accès support' => 'Dostęp serwisowy',
     'Accès support : l\'export est réservé à l\'entreprise.' => 'Dostęp serwisowy: eksport jest zastrzeżony dla firmy.',
     'Accès support : lecture seule.' => 'Dostęp serwisowy: tylko odczyt.',
-    'Accès support Trooper — <b>lecture seule</b>, jusqu\'à %s. Cet accès est inscrit dans le journal de l\'entreprise.' => 'Dostęp serwisowy Trooper — <b>tylko odczyt</b>, do %s. Ten dostęp jest zapisany w dzienniku firmy.',
+    'Accès support Trooper, <b>lecture seule</b>, jusqu\'à %s. Cet accès est inscrit dans le journal de l\'entreprise.' => 'Dostęp serwisowy Trooper, <b>tylko odczyt</b>, do %s. Ten dostęp jest zapisany w dzienniku firmy.',
     'Accès support ouvert pour 30 minutes, en lecture seule.' => 'Dostęp serwisowy otwarty na 30 minut, tylko do odczytu.',
     'Accès terminé avant le démarrage.' => 'Dostęp wygasł przed rozpoczęciem zadania.',
     'Accès, données, révocation' => 'Dostęp, dane, odwołanie',
@@ -113,7 +113,7 @@ Link jest ważny 24 godziny. Okres próbny zaczyna się dopiero po kliknięciu �
     'Activité' => 'Działalność',
     'Activité, objectifs, ton : ce que chaque agent doit savoir de vous.' => 'Działalność, cele, ton: co każdy agent powinien o Tobie wiedzieć.',
     'Administrateur' => 'Administrator',
-    'Administrateur — configure agents, documents, connexions, équipe' => 'Administrator — konfiguruje agentów, dokumenty, połączenia, zespół',
+    'Administrateur, configure agents, documents, connexions, équipe' => 'Administrator, konfiguruje agentów, dokumenty, połączenia, zespół',
     'Administration' => 'Administracja',
     'Adresse du document' => 'Adres dokumentu',
     'Adresse du site invalide.' => 'Nieprawidłowy adres strony.',
@@ -160,8 +160,8 @@ Link jest ważny 24 godziny. Okres próbny zaczyna się dopiero po kliknięciu �
     'Approuver' => 'Zaakceptuj',
     'Approuver et exécuter' => 'Zaakceptuj i wykonaj',
     'Approuvé : %s appel(s) sur %s exécuté(s) avec succès.' => 'Zaakceptowano: pomyślnie wykonane wywołania: %s z %s.',
-    'Approuvé. Aucune API n\'est branchée pour cette action : copiez le contenu et envoyez-le vous-même — Trooper n\'a rien envoyé.' => 'Zaakceptowano. Do tego działania nie podłączono żadnego API: skopiuj treść i wyślij ją samodzielnie — Trooper niczego nie wysłał.',
-    'Approuvée — à envoyer par vous' => 'Zaakceptowano — do wysłania przez Ciebie',
+    'Approuvé. Aucune API n\'est branchée pour cette action : copiez le contenu et envoyez-le vous-même, Trooper n\'a rien envoyé.' => 'Zaakceptowano. Do tego działania nie podłączono żadnego API: skopiuj treść i wyślij ją samodzielnie, Trooper niczego nie wysłał.',
+    'Approuvée, à envoyer par vous' => 'Zaakceptowano, do wysłania przez Ciebie',
     'Arguments (JSON)' => 'Argumenty (JSON)',
     'Attentif' => 'Czujnie',
     'Au moins un document (%s)' => 'Co najmniej jeden dokument (%s)',
@@ -215,13 +215,13 @@ Link jest ważny 24 godziny. Okres próbny zaczyna się dopiero po kliknięciu �
 
 Détail : %s
 
-— Trooper' => 'Dzień dobry,
+Trooper' => 'Dzień dobry,
 
 %s
 
 Szczegóły: %s
 
-— Trooper',
+Trooper',
     'Bonjour,
 
 %s
@@ -231,7 +231,7 @@ Pour vous connecter (lien valable 72 heures, une seule fois) :
 
 Ensuite : présentez votre entreprise, ajoutez vos documents, testez puis activez chaque agent.
 
-— Trooper' => 'Dzień dobry,
+Trooper' => 'Dzień dobry,
 
 %s
 
@@ -240,7 +240,7 @@ Aby się zalogować (link ważny 72 godziny, jednorazowy):
 
 Następnie: przedstaw swoją firmę, dodaj dokumenty, przetestuj i aktywuj każdego agenta.
 
-— Trooper',
+Trooper',
     'Bonjour,
 
 %s vous invite à travailler avec les agents IA de « %s » sur Trooper.
@@ -250,7 +250,7 @@ Pour vous connecter (lien valable 72 heures, une seule fois) :
 
 Ensuite, demandez simplement un nouveau lien de connexion avec votre adresse.
 
-— Trooper' => 'Dzień dobry,
+Trooper' => 'Dzień dobry,
 
 %s zaprasza Cię do pracy z agentami AI firmy „%s” w Trooper.
 
@@ -259,14 +259,14 @@ Aby się zalogować (link ważny 72 godziny, jednorazowy):
 
 Potem wystarczy poprosić o nowy link do logowania, podając swój adres.
 
-— Trooper',
+Trooper',
     'Bonjour,
 
-(Contenu simulé — en mode réel, le brouillon serait rédigé ici à partir de vos documents.)
+(Contenu simulé, en mode réel, le brouillon serait rédigé ici à partir de vos documents.)
 
 Cordialement' => 'Dzień dobry,
 
-(Treść symulowana — w trybie rzeczywistym w tym miejscu powstałby szkic na podstawie Twoich dokumentów.)
+(Treść symulowana, w trybie rzeczywistym w tym miejscu powstałby szkic na podstawie Twoich dokumentów.)
 
 Z pozdrowieniami',
     'Bonjour,
@@ -276,27 +276,27 @@ L\'essai de « %s » est terminé : les nouvelles tâches sont arrêtées et rie
 Vos données sont conservées jusqu\'au %s. D\'ici là, vous pouvez souscrire (tout est gardé), exporter ou tout supprimer :
 %s
 
-— Trooper' => 'Dzień dobry,
+Trooper' => 'Dzień dobry,
 
 Okres próbny dla „%s” dobiegł końca: nowe zadania są wstrzymane i nic nie zostanie Ci naliczone.
 
 Twoje dane są przechowywane do %s. Do tego czasu możesz wykupić abonament (wszystko zostanie zachowane), wyeksportować dane lub wszystko usunąć:
 %s
 
-— Trooper',
+Trooper',
     'Bonjour,
 
 L\'essai de « %s » se termine le %s.
 Rien ne sera facturé automatiquement. Pour garder vos agents et vos réglages, choisissez une offre :
 %s
 
-— Trooper' => 'Dzień dobry,
+Trooper' => 'Dzień dobry,
 
 Okres próbny dla „%s” kończy się %s.
 Nic nie zostanie naliczone automatycznie. Aby zachować swoich agentów i ustawienia, wybierz ofertę:
 %s
 
-— Trooper',
+Trooper',
     'Bonjour,
 
 Voici votre lien de connexion à Trooper (valable 30 minutes, une seule fois) :
@@ -304,14 +304,14 @@ Voici votre lien de connexion à Trooper (valable 30 minutes, une seule fois) :
 
 Si vous n\'avez rien demandé, ignorez ce message.
 
-— Trooper' => 'Dzień dobry,
+Trooper' => 'Dzień dobry,
 
 Oto Twój link do logowania w Trooper (ważny 30 minut, jednorazowy):
 %s
 
 Jeśli nie spodziewasz się tej wiadomości, zignoruj ją.
 
-— Trooper',
+Trooper',
     'Branchez vos propres API : CRM, messagerie, agenda, ERP, boutique… Donnez leur <b>Swagger / OpenAPI</b>, leur <b>adresse</b> et un <b>jeton</b>.' => 'Podłącz własne API: CRM, pocztę e-mail, kalendarz, ERP, sklep… Podaj ich <b>Swagger / OpenAPI</b>, <b>adres</b> i <b>token</b>.',
     'Budget pour toute la durée de l\'essai.' => 'Budżet na cały okres próbny.',
     'Catalogue' => 'Katalog',
@@ -368,9 +368,9 @@ Jeśli nie spodziewasz się tej wiadomości, zignoruj ją.
     'Clé dans un en-tête' => 'Klucz w nagłówku',
     'Cochez la case de confirmation.' => 'Zaznacz pole potwierdzenia.',
     'Cochez la case pour confirmer l\'usage de données réelles non masquées.' => 'Zaznacz pole, aby potwierdzić użycie rzeczywistych, niezamaskowanych danych.',
-    'Cochez les opérations permises. %s faite par l\'agent seul · %s proposée, exécutée seulement après validation.' => 'Zaznacz dozwolone operacje. %s — wykonuje sam agent · %s — agent proponuje, wykonanie dopiero po akceptacji.',
+    'Cochez les opérations permises. %s faite par l\'agent seul · %s proposée, exécutée seulement après validation.' => 'Zaznacz dozwolone operacje. %s, wykonuje sam agent · %s, agent proponuje, wykonanie dopiero po akceptacji.',
     'Collaborateur' => 'Współpracownik',
-    'Collaborateur — utilise les agents qu\'on lui ouvre' => 'Współpracownik — korzysta z udostępnionych mu agentów',
+    'Collaborateur, utilise les agents qu\'on lui ouvre' => 'Współpracownik, korzysta z udostępnionych mu agentów',
     'Collez le contenu (FAQ, grille tarifaire, procédure…), ou joignez un fichier texte ci-dessous.' => 'Wklej treść (FAQ, cennik, procedurę…) albo dołącz plik tekstowy poniżej.',
     'Collez le jeton' => 'Wklej token',
     'Collez le texte utile (e-mail reçu, notes…). Les données sensibles sont masquées avant envoi au moteur IA.' => 'Wklej potrzebny tekst (otrzymany e-mail, notatki…). Dane wrażliwe są maskowane przed wysłaniem do silnika AI.',
@@ -395,7 +395,7 @@ Jeśli nie spodziewasz się tej wiadomości, zignoruj ją.
     'Conservées' => 'Przechowywane',
     'Consommation' => 'Zużycie',
     'Consulter' => 'Odczyt',
-    'Contenu — corrigez-le si besoin' => 'Treść — w razie potrzeby popraw',
+    'Contenu, corrigez-le si besoin' => 'Treść, w razie potrzeby popraw',
     'Continuer' => 'Dalej',
     'Continuer : %s' => 'Dalej: %s',
     'Conversations, résultats et validations de cet agent. Ses réglages et ses documents restent. Les crédits consommés ne sont pas remboursés.' => 'Rozmowy, wyniki i akceptacje tego agenta. Jego ustawienia i dokumenty zostają. Zużyte kredyty nie są zwracane.',
@@ -436,7 +436,7 @@ Jeśli nie spodziewasz się tej wiadomości, zignoruj ją.
     'Document supprimé. Les réponses déjà produites qui le citaient restent dans l\'historique tant que vous ne les effacez pas.' => 'Dokument usunięty. Wcześniejsze odpowiedzi, które go cytowały, pozostają w historii, dopóki ich nie usuniesz.',
     'Document trop volumineux (2 Mo au plus).' => 'Dokument jest za duży (maks. 2 MB).',
     'Documents de référence de l\'entreprise' => 'Dokumenty źródłowe firmy',
-    'Documents disponibles pour lui : <b>%d</b> — <a href="%s">gérer</a>' => 'Dostępne dla niego dokumenty: <b>%d</b> — <a href="%s">zarządzaj</a>',
+    'Documents disponibles pour lui : <b>%d</b>, <a href="%s">gérer</a>' => 'Dostępne dla niego dokumenty: <b>%d</b>, <a href="%s">zarządzaj</a>',
     'Documents qu\'il consulterait :' => 'Dokumenty, z których by skorzystał:',
     'Donnez un nom et une demande.' => 'Podaj nazwę i treść zlecenia.',
     'Donnez un nom à cette API (ex. « Notre CRM »).' => 'Nadaj nazwę temu API (np. „Nasz CRM”).',
@@ -449,7 +449,7 @@ Jeśli nie spodziewasz się tej wiadomości, zignoruj ją.
     'Données masquées' => 'Dane zamaskowane',
     'Données réelles' => 'Dane rzeczywiste',
     'Données supprimées' => 'Usunięto dane',
-    'Données supprimées : %s document(s), %s tâche(s), %s accès.' => 'Usunięto dane — dokumenty: %s, zadania: %s, dostępy: %s.',
+    'Données supprimées : %s document(s), %s tâche(s), %s accès.' => 'Usunięto dane, dokumenty: %s, zadania: %s, dostępy: %s.',
     'Durées' => 'Okresy przechowywania',
     'Décision inconnue.' => 'Nieznana decyzja.',
     'Déconnecter' => 'Odłącz',
@@ -478,7 +478,7 @@ Jeśli nie spodziewasz się tej wiadomości, zignoruj ją.
     'Enregistrer ce document' => 'Zapisz ten dokument',
     'Enregistrer et tester' => 'Zapisz i przetestuj',
     'Enregistrer les réglages' => 'Zapisz ustawienia',
-    'Enregistré (%s) — laissez vide pour le garder' => 'Zapisany token (%s) — zostaw puste, aby go zachować',
+    'Enregistré (%s), laissez vide pour le garder' => 'Zapisany token (%s), zostaw puste, aby go zachować',
     'Entreprise' => 'Firma',
     'Entreprise inconnue.' => 'Nieznana firma.',
     'Entreprise introuvable.' => 'Nie znaleziono firmy.',
@@ -489,9 +489,9 @@ Jeśli nie spodziewasz się tej wiadomości, zignoruj ją.
     'Espace suspendu : %s. Contactez le support Trooper.' => 'Przestrzeń zawieszona: %s. Skontaktuj się ze wsparciem Trooper.',
     'Espace suspendu. Contactez le support Trooper.' => 'Przestrzeń zawieszona. Skontaktuj się ze wsparciem Trooper.',
     'Essai' => 'Okres próbny',
-    'Essai : %d jour restant, jusqu\'au %s. Aucun prélèvement automatique.' => 'Okres próbny — pozostał %d dzień (do %s). Bez automatycznych opłat.',
-    'Essai : %d jours restants, jusqu\'au %s. Aucun prélèvement automatique.' => 'Okres próbny — pozostałe dni: %d (do %s). Bez automatycznych opłat.',
-    'Essai : dernier jour, jusqu\'au %s. Aucun prélèvement automatique.' => 'Okres próbny — ostatni dzień (do %s). Bez automatycznych opłat.',
+    'Essai : %d jour restant, jusqu\'au %s. Aucun prélèvement automatique.' => 'Okres próbny, pozostał %d dzień (do %s). Bez automatycznych opłat.',
+    'Essai : %d jours restants, jusqu\'au %s. Aucun prélèvement automatique.' => 'Okres próbny, pozostałe dni: %d (do %s). Bez automatycznych opłat.',
+    'Essai : dernier jour, jusqu\'au %s. Aucun prélèvement automatique.' => 'Okres próbny, ostatni dzień (do %s). Bez automatycznych opłat.',
     'Essai démarré' => 'Rozpoczęto okres próbny',
     'Essai en cours' => 'Okres próbny trwa',
     'Essai et abonnement' => 'Okres próbny i abonament',
@@ -508,7 +508,7 @@ Jeśli nie spodziewasz się tej wiadomości, zignoruj ją.
     'Exemple de résultat attendu : %s' => 'Przykładowy oczekiwany wynik: %s',
     'Exemples :' => 'Przykłady:',
     'Expire dans %d h' => 'Wygasa za %d h',
-    'Expirée — rien n\'a été envoyé' => 'Wygasło — nic nie zostało wysłane',
+    'Expirée, rien n\'a été envoyé' => 'Wygasło, nic nie zostało wysłane',
     'Export de données' => 'Eksport danych',
     'Export des données' => 'Eksport danych',
     'Exporter' => 'Eksportuj',
@@ -609,7 +609,7 @@ Jeśli nie spodziewasz się tej wiadomości, zignoruj ją.
     'Le texte est trop court pour servir de référence.' => 'Tekst jest za krótki, aby służyć jako źródło.',
     'Lecture' => 'Odczyt',
     'Lecture dans une API' => 'Odczyt z API',
-    'Les agents à essayer — %d au plus' => 'Agenci do wypróbowania — maksymalnie %d',
+    'Les agents à essayer, %d au plus' => 'Agenci do wypróbowania, maksymalnie %d',
     'Les autres agents de Trooper. Une recommandation selon vos objectifs n\'ajoute rien à votre abonnement : vous choisissez.' => 'Pozostali agenci Trooper. Rekomendacja dopasowana do Twoich celów niczego nie dodaje do abonamentu: to Ty decydujesz.',
     'Les conditions de l\'essai' => 'Warunki okresu próbnego',
     'Les dernières actions sur votre espace, sans aucun contenu. Chaque accès du support Trooper y figure, avec son motif.' => 'Ostatnie działania w Twojej przestrzeni, bez żadnych treści. Każdy dostęp serwisowy Trooper jest tu widoczny wraz z powodem.',
@@ -643,7 +643,7 @@ Jeśli nie spodziewasz się tej wiadomości, zignoruj ją.
     'Modifier' => 'Edytuj',
     'Modifier %s' => 'Edytuj: %s',
     'Modifier les réglages d\'un agent pas encore actif demande un nouveau test.' => 'Zmiana ustawień agenta, który nie jest jeszcze aktywny, wymaga ponownego testu.',
-    'Modèle : %s — Claude, choisi par Trooper selon la tâche.' => 'Model: %s — Claude, dobierany przez Trooper do zadania.',
+    'Modèle : %s, Claude, choisi par Trooper selon la tâche.' => 'Model: %s, Claude, dobierany przez Trooper do zadania.',
     'Modèle de document' => 'Szablon dokumentu',
     'Moteur' => 'Silnik',
     'Méthode' => 'Metoda',
@@ -679,7 +679,7 @@ Jeśli nie spodziewasz się tej wiadomości, zignoruj ją.
     'Paramètre de chemin manquant.' => 'Brak parametru ścieżki.',
     'Paramètre requis manquant : %s' => 'Brak wymaganego parametru: %s',
     'Pas d\'identifiants dans l\'adresse : utilisez le champ d\'authentification.' => 'Nie podawaj danych logowania w adresie: użyj pola uwierzytelniania.',
-    'Pas encore d\'espace ? <a href="%s">Essayer gratuitement</a> — sans carte bancaire.' => 'Nie masz jeszcze przestrzeni? <a href="%s">Wypróbuj bezpłatnie</a> — bez karty płatniczej.',
+    'Pas encore d\'espace ? <a href="%s">Essayer gratuitement</a>, sans carte bancaire.' => 'Nie masz jeszcze przestrzeni? <a href="%s">Wypróbuj bezpłatnie</a>, bez karty płatniczej.',
     'Pensez aussi à révoquer le jeton chez le fournisseur.' => 'Pamiętaj też, aby unieważnić token u dostawcy.',
     'Personne' => 'Osoba',
     'Peut valider les actions de ces agents (envoi d\'un e-mail, écriture dans une API…)' => 'Może akceptować działania tych agentów (wysłanie e-maila, zapis do API…)',
@@ -721,7 +721,7 @@ Jeśli nie spodziewasz się tej wiadomości, zignoruj ją.
     'Refuser' => 'Odrzuć',
     'Refusé. Rien n\'a été envoyé.' => 'Odrzucono. Nic nie zostało wysłane.',
     'Refusée' => 'Odrzucone',
-    'Refusée — rien n\'a été envoyé' => 'Odrzucono — nic nie zostało wysłane',
+    'Refusée, rien n\'a été envoyé' => 'Odrzucono, nic nie zostało wysłane',
     'Relancer la même demande' => 'Ponów to samo zlecenie',
     'Remise à zéro le %s.' => 'Odnowienie puli: %s.',
     'Remplacez les données masquées %s par les vraies valeurs avant d\'approuver.' => 'Przed akceptacją zastąp zamaskowane dane %s prawdziwymi wartościami.',
@@ -731,7 +731,7 @@ Jeśli nie spodziewasz się tej wiadomości, zignoruj ją.
     'Retiré' => 'Dostęp cofnięty',
     'Retour à l\'accueil' => 'Powrót do strony głównej',
     'Rien' => 'Nic',
-    'Rien n\'a été envoyé. Ces écritures partent seulement si vous approuvez — et seulement si l\'API et l\'opération sont toujours connectées et permises.' => 'Nic nie zostało wysłane. Te zapisy zostaną wykonane tylko po Twojej akceptacji — i tylko wtedy, gdy API i operacja są nadal połączone i dozwolone.',
+    'Rien n\'a été envoyé. Ces écritures partent seulement si vous approuvez, et seulement si l\'API et l\'opération sont toujours connectées et permises.' => 'Nic nie zostało wysłane. Te zapisy zostaną wykonane tylko po Twojej akceptacji, i tylko wtedy, gdy API i operacja są nadal połączone i dozwolone.',
     'Rien pour l\'instant.' => 'Na razie nic.',
     'Rien à valider' => 'Nic do akceptacji',
     'Rédaction courante' => 'Bieżące redagowanie',
@@ -746,7 +746,7 @@ Jeśli nie spodziewasz się tej wiadomości, zignoruj ją.
     'Réservé aux administrateurs.' => 'Tylko dla administratorów.',
     'Résultat' => 'Wynik',
     'Résultat attendu : %s' => 'Oczekiwany wynik: %s',
-    'Résultat prêt — une action attend votre validation.' => 'Wynik gotowy — jedno działanie czeka na Twoją akceptację.',
+    'Résultat prêt, une action attend votre validation.' => 'Wynik gotowy, jedno działanie czeka na Twoją akceptację.',
     'Résultat prêt.' => 'Wynik gotowy.',
     'Résultats récents' => 'Ostatnie wyniki',
     'Révoquer' => 'Odwołanie dostępu',
@@ -821,10 +821,10 @@ Jeśli nie spodziewasz się tej wiadomości, zignoruj ją.
     'Toutes les tâches' => 'Wszystkie zadania',
     'Travail' => 'Praca',
     'Troop : %s' => 'Troop: %s',
-    'Trooper — %s %% du budget de « %s »' => 'Trooper — %s%% budżetu agenta „%s”',
-    'Trooper — vos agents IA, à votre service.' => 'Trooper — Twoi agenci AI do Twojej dyspozycji.',
-    'Trooper — votre essai se termine dans %s jour' => 'Trooper — Twój okres próbny kończy się za %s dzień',
-    'Trooper — votre essai se termine dans %s jours' => 'Trooper — Twój okres próbny kończy się za %s dni',
+    'Trooper, %s %% du budget de « %s »' => 'Trooper, %s%% budżetu agenta „%s”',
+    'Trooper, vos agents IA, à votre service.' => 'Trooper, Twoi agenci AI do Twojej dyspozycji.',
+    'Trooper, votre essai se termine dans %s jour' => 'Trooper, Twój okres próbny kończy się za %s dzień',
+    'Trooper, votre essai se termine dans %s jours' => 'Trooper, Twój okres próbny kończy się za %s dni',
     'Trop d\'appels d\'API pour une seule tâche : précisez la demande.' => 'Zbyt wiele wywołań API w jednym zadaniu: doprecyzuj zlecenie.',
     'Trop de demandes pour cette adresse. Réessayez dans une heure.' => 'Zbyt wiele prób dla tego adresu. Spróbuj ponownie za godzinę.',
     'Type' => 'Typ',
@@ -864,7 +864,7 @@ Jeśli nie spodziewasz się tej wiadomości, zignoruj ją.
     'Vos documents servent de références aux réponses ; ils n\'entraînent aucun modèle. Les données sensibles détectées sont masquées avant usage.' => 'Twoje dokumenty są źródłem odpowiedzi; nie służą do trenowania żadnego modelu. Wykryte dane wrażliwe są maskowane przed użyciem.',
     'Vos données' => 'Twoje dane',
     'Vos données seront supprimées le %s.' => 'Twoje dane zostaną usunięte %s.',
-    'Votre adresse est vérifiée. L\'essai de <b>%d jours</b> commence au clic ci-dessous — pas avant : prenez le temps de lire ce qui est inclus.' => 'Twój adres jest zweryfikowany. Okres próbny (<b>%d dni</b>) zaczyna się po kliknięciu poniżej — nie wcześniej: spokojnie sprawdź, co obejmuje.',
+    'Votre adresse est vérifiée. L\'essai de <b>%d jours</b> commence au clic ci-dessous, pas avant : prenez le temps de lire ce qui est inclus.' => 'Twój adres jest zweryfikowany. Okres próbny (<b>%d dni</b>) zaczyna się po kliknięciu poniżej, nie wcześniej: spokojnie sprawdź, co obejmuje.',
     'Votre demande' => 'Twoje zlecenie',
     'Votre espace ne permet pas de nouvelles tâches (%s).' => 'Twoja przestrzeń nie pozwala na nowe zadania (%s).',
     'Votre essai Trooper est terminé' => 'Twój okres próbny Trooper dobiegł końca',
@@ -917,8 +917,8 @@ Jeśli nie spodziewasz się tej wiadomości, zignoruj ją.
     'Échec : %s %s → %s (jeton refusé ou droits insuffisants).' => 'Błąd: %s %s → %s (token odrzucony lub niewystarczające uprawnienia).',
     'Échec : %s %s → %s.' => 'Błąd: %s %s → %s.',
     'Échec : %s.' => 'Błąd: %s.',
-    'Échec : l\'API n\'a pas répondu — vérifiez l\'URL de base (HTTPS), le pare-feu et le certificat (détail : %s).' => 'Błąd: API nie odpowiedziało — sprawdź bazowy URL (HTTPS), zaporę sieciową i certyfikat (szczegóły: %s).',
-    'Échec : l\'API n\'a pas répondu — vérifiez l\'URL de base (HTTPS), le pare-feu et le certificat.' => 'Błąd: API nie odpowiedziało — sprawdź bazowy URL (HTTPS), zaporę sieciową i certyfikat.',
+    'Échec : l\'API n\'a pas répondu, vérifiez l\'URL de base (HTTPS), le pare-feu et le certificat (détail : %s).' => 'Błąd: API nie odpowiedziało, sprawdź bazowy URL (HTTPS), zaporę sieciową i certyfikat (szczegóły: %s).',
+    'Échec : l\'API n\'a pas répondu, vérifiez l\'URL de base (HTTPS), le pare-feu et le certificat.' => 'Błąd: API nie odpowiedziało, sprawdź bazowy URL (HTTPS), zaporę sieciową i certyfikat.',
     'Échec · %s' => 'Błąd · %s',
     'Échouée' => 'Nieudane',
     'Écriture' => 'Zapis',

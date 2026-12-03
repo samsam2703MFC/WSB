@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_strony.php — les pages et les blocs écrits depuis la console (pages.php).
+//  e2e_strony.php, les pages et les blocs écrits depuis la console (pages.php).
 //
 //  Ce qui est démontré, dans l'ordre du danger :
 //
@@ -35,7 +35,7 @@ require_once dirname(__DIR__) . '/media.php';
 require_once dirname(__DIR__) . '/pages.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end strony i bloki\n\n";
+echo "webshop_mrszoko, end-to-end strony i bloki\n\n";
 
 $sfx = bin2hex(random_bytes(3));
 $racine = dirname(__DIR__, 4);
@@ -51,7 +51,7 @@ ok('le gras devient strong', str_contains($html, '<strong>pogrubieniem</strong>'
 ok('<script> est du texte, pas une balise', str_contains($html, '&lt;script&gt;alert(1)&lt;/script&gt;') && !str_contains($html, '<script>'));
 ok('la liste devient ul/li', str_contains($html, '<ul><li>raz</li><li>dwa</li></ul>'));
 ok('un lien vers une page de la boutique passe par u()', str_contains($html, '<a href="/shop/kontakt">kontakt</a>'));
-ok('javascript: n\'est PAS un lien — il reste du texte', !str_contains($html, 'javascript:alert') || str_contains($html, '[zły](javascript:alert(1))'));
+ok('javascript: n\'est PAS un lien, il reste du texte', !str_contains($html, 'javascript:alert') || str_contains($html, '[zły](javascript:alert(1))'));
 ok('… et aucun href javascript nulle part', !preg_match('/href="javascript/i', $html));
 ok('un lien https s\'ouvre à part, sans fuite de referrer', str_contains($html, '<a href="https://example.com/x" target="_blank" rel="noopener">zew</a>'));
 ok('un lien local garde son adresse', str_contains($html, '<a href="/shop/#katalog">lok</a>'));
@@ -63,11 +63,11 @@ ok('les médias cités se lisent dans le corps', wsm_page_media_cites("x ![a](me
 
 // ---- 2. Adresses ----------------------------------------------------------------------
 echo "\n-- adres: z tytułu, bez znaków, nigdy zarezerwowany, nigdy podwójny --\n";
-ok('un titre polonais donne une adresse propre', wsm_page_slug('Jak zamawiać? Łatwo — Wrocław!') === 'jak-zamawiac-latwo-wroclaw', wsm_page_slug('Jak zamawiać? Łatwo — Wrocław!'));
+ok('un titre polonais donne une adresse propre', wsm_page_slug('Jak zamawiać? Łatwo, Wrocław!') === 'jak-zamawiac-latwo-wroclaw', wsm_page_slug('Jak zamawiać? Łatwo, Wrocław!'));
 ok('un titre ukrainien aussi', wsm_page_slug('Про нас') === 'pro-nas', wsm_page_slug('Про нас'));
 $why = null;
-ok('« koszyk » est refusé — il masquerait la caisse', !wsm_page_slug_ok('koszyk', $why) && str_contains((string) $why, 'zarezerwowany'), $why);
-ok('« p » aussi — les fiches produit', !wsm_page_slug_ok('p'));
+ok('« koszyk » est refusé, il masquerait la caisse', !wsm_page_slug_ok('koszyk', $why) && str_contains((string) $why, 'zarezerwowany'), $why);
+ok('« p » aussi, les fiches produit', !wsm_page_slug_ok('p'));
 ok('« index.php » aussi', !wsm_page_slog_ok_wrap('index.php'));
 function wsm_page_slog_ok_wrap(string $s): bool { return wsm_page_slug_ok($s); }
 ok('une majuscule ou un espace sont refusés', !wsm_page_slug_ok('O nas') && !wsm_page_slug_ok('Onas'));
@@ -90,14 +90,14 @@ $rez = wsm_page_save($pdo, null, ['kind' => 'strona', 'slug' => 'kasa', 't' => [
 ok('une adresse réservée est refusée à l\'enregistrement', $rez === null && isset($e['slug']), $e);
 $e = [];
 $sans = wsm_page_save($pdo, null, ['kind' => 'strona', 'slug' => 'x', 't' => ['en' => ['title' => 'Only English']]], 'test', $e);
-ok('sans titre polonais, rien n\'est écrit — c\'est le filet des autres langues', $sans === null && isset($e['title']), $e);
+ok('sans titre polonais, rien n\'est écrit, c\'est le filet des autres langues', $sans === null && isset($e['title']), $e);
 $e = [];
 $cta = wsm_page_save($pdo, null, ['kind' => 'strona', 'slug' => "zly-$sfx", 't' => ['pl' => ['title' => 'Zły', 'cta_label' => 'x', 'cta_url' => 'javascript:alert(1)']]], 'test', $e);
 ok('un bouton javascript: est refusé', $cta === null && isset($e['cta_url']), $e);
 $e = [];
 $blokStyl = wsm_page_save($pdo, null, ['kind' => 'blok', 'styl' => ['foto_prawo', 'nieznany', 'ciemny'], 'published' => 1, 't' => ['pl' => ['title' => "Styl $sfx"]]], 'test', $e);
 $ids[] = $blokStyl;
-ok('un bloc se crée sans emplacement — sa place se règle dans Układ', $blokStyl !== null, $e);
+ok('un bloc se crée sans emplacement, sa place se règle dans Układ', $blokStyl !== null, $e);
 ok('ses styles sont filtrés sur la liste connue, dans l\'ordre posté',
    (wsm_page_blok($pdo, (int) $blokStyl, 'pl')['styl'] ?? null) === ['foto_prawo', 'ciemny'], wsm_page_blok($pdo, (int) $blokStyl, 'pl')['styl'] ?? null);
 
@@ -132,7 +132,7 @@ $idC = wsm_page_save($pdo, null, ['kind' => 'blok', 'published' => 1, 'sort_orde
     't' => ['pl' => ['title' => "Nowość $sfx", 'body' => 'Spróbuj **nowej** tabliczki.', 'cta_label' => 'Zobacz', 'cta_url' => '#katalog']]], 'test', $e);
 $ids[] = $idC;
 $pC = $idC !== null ? wsm_page_get($pdo, (int) $idC) : [];
-ok('un bloc se crée sans adresse (NULL, pas une chaîne vide — UNIQUE tolère plusieurs NULL)',
+ok('un bloc se crée sans adresse (NULL, pas une chaîne vide, UNIQUE tolère plusieurs NULL)',
    $idC !== null && array_key_exists('slug', $pC) && $pC['slug'] === null, $e ?: ($pC['slug'] ?? 'absent'));
 $e = [];
 $idD = wsm_page_save($pdo, null, ['kind' => 'blok', 'published' => 1, 'sort_order' => 1,
@@ -159,7 +159,7 @@ wsm_page_save($pdo, (int) $idA, ['kind' => 'strona', 'slug' => "o-firmie-$sfx", 
     't' => ['pl' => ['title' => "O firmie $sfx", 'body' => 'nowa treść'], 'uk' => ['title' => "Про фірму $sfx"]]], 'test', $e);
 wsm_page_save($pdo, (int) $idA, ['kind' => 'strona', 'slug' => "o-firmie-$sfx", 'published' => 1, 'in_nav' => 1,
     't' => ['pl' => ['title' => "O firmie $sfx", 'body' => 'nowa treść']]], 'test', $e);
-ok('une langue ABSENTE du formulaire est gardée — on ne perd pas une traduction qu\'on n\'a pas vue',
+ok('une langue ABSENTE du formulaire est gardée, on ne perd pas une traduction qu\'on n\'a pas vue',
    ($pdo->query("SELECT COUNT(*) FROM wsm_page_i18n WHERE page_id = " . (int) $idA . " AND lang = 'uk'")->fetchColumn() ?: 0) == 1);
 wsm_page_save($pdo, (int) $idA, ['kind' => 'strona', 'slug' => "o-firmie-$sfx", 'published' => 1, 'in_nav' => 1,
     't' => ['pl' => ['title' => "O firmie $sfx", 'body' => 'nowa treść'], 'uk' => ['title' => '']]], 'test', $e);
@@ -218,5 +218,5 @@ if ($home === false || $home === '') {
 foreach ($ids as $id) if ($id) wsm_page_delete($pdo, (int) $id);
 $pdo->prepare("DELETE FROM wsm_page_i18n WHERE page_id NOT IN (SELECT id FROM wsm_pages)")->execute();
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  crm.php — les clients, enfin visibles.
+//  crm.php, les clients, enfin visibles.
 //
 //  LE TROU QUE CE FICHIER BOUCHE. La console connaissait six « kontrahenci »
 //  saisis à la main pour la TVA intracommunautaire, et zéro des cent
@@ -13,7 +13,7 @@
 //   1. LE CLIENT, C'EST L'ADRESSE E-MAIL. C'est la seule chose qui relie deux
 //      commandes d'une même personne. Un nom se tape différemment à chaque
 //      fois, une adresse postale change. Deux personnes qui partagent une
-//      boîte sont donc un seul client — et c'est la bonne réponse : c'est
+//      boîte sont donc un seul client, et c'est la bonne réponse : c'est
 //      bien la même boîte qui reçoit les factures.
 //
 //   2. LES BADGES SE CALCULENT, ILS NE SE STOCKENT PAS. Un « VIP » écrit en
@@ -60,7 +60,7 @@ function wsm_crm_ensure(PDO $pdo): void {
  *
  * La requête tourne EN UNE PASSE. Boucler sur cent quarante-quatre adresses
  * pour compter leurs commandes rendrait l'écran inutilisable le jour où la
- * boutique marche vraiment — et c'est précisément ce jour-là qu'on en a besoin.
+ * boutique marche vraiment, et c'est précisément ce jour-là qu'on en a besoin.
  *
  * @return array [['email','name','orders','paid_orders','revenue','first_at',
  *                 'last_at','lang','unpaid','nip','client_id','photo'], …]
@@ -133,7 +133,7 @@ function wsm_crm_list(PDO $pdo): array {
 
     // Le raccord avec les fiches B2B saisies à la main : même adresse, même
     // personne. Sans ce raccord, un contact professionnel apparaîtrait deux
-    // fois — une fois avec ses achats, une fois avec son numéro de TVA.
+    // fois, une fois avec ses achats, une fois avec son numéro de TVA.
     try {
         foreach ($pdo->query("SELECT * FROM wsm_clients")->fetchAll() ?: [] as $cl) {
             $k = strtolower(trim((string) ($cl['email'] ?? '')));
@@ -246,7 +246,7 @@ function wsm_crm_client(PDO $pdo, string $email): ?array {
 /**
  * Ce qu'une adresse a acheté, produit par produit : pièces, kilos, valeur.
  *
- * On compte les QUANTITÉS, pas les lignes — dix fois un kilo n'est pas la
+ * On compte les QUANTITÉS, pas les lignes, dix fois un kilo n'est pas la
  * même chose qu'une fois dix kilos. Et les KILOS, parce que l'équipe parle
  * en kilos : « ten kontrahent bierze 100 kg miesięcznie », jamais « 340
  * sztuk ». Seules les commandes payées comptent, comme partout sur l'écran.
@@ -254,7 +254,7 @@ function wsm_crm_client(PDO $pdo, string $email): ?array {
  * Regroupé par IDENTIFIANT de produit, pas par nom : un produit renommé en
  * console coupait son historique en deux lignes, et la meilleure vente de la
  * maison passait pour deux ventes moyennes. Le nom affiché est celui de la
- * commande la plus récente — la même règle que pour le nom du client. Une
+ * commande la plus récente, la même règle que pour le nom du client. Une
  * ligne sans identifiant (import ancien) se regroupe par nom, faute de mieux.
  *
  * Rien n'est tronqué : un contractant qui prend trente références veut voir
@@ -296,7 +296,7 @@ function wsm_crm_achats(PDO $pdo, string $email): array {
 /**
  * Le poids d'une ligne de commande, en grammes : celui écrit à la commande
  * (le poids de la ligne, quantité comprise), sinon la fiche produit × la
- * quantité — c'est ce que fait déjà le calcul du compte professionnel.
+ * quantité, c'est ce que fait déjà le calcul du compte professionnel.
  */
 function wsm_crm_ligne_g(array $l): int {
     $g = (int) ($l['weight_g'] ?? 0);
@@ -319,7 +319,7 @@ function wsm_crm_notes(PDO $pdo, string $email): array {
 }
 
 /**
- * Ajoute une note. Signée et datée — sans auteur, « client difficile » est
+ * Ajoute une note. Signée et datée, sans auteur, « client difficile » est
  * une rumeur ; avec, c'est une information dont quelqu'un répond.
  *
  * @return array [id|null, erreur]
@@ -401,13 +401,13 @@ function wsm_crm_filtre(array $liste, string $q = '', string $seg = '', int $seu
 //   2. AUCUN SCORE INVENTÉ. Pas de « probabilité de départ à 73 % ». Les
 //      chiffres sont ceux qui se vérifient : combien d'achats, quand, combien.
 //   3. UNE ALERTE QUI NE S'ÉTEINT JAMAIS EST DU BRUIT. Chacune a une
-//      condition de sortie évidente — le client recommande, ou paie.
+//      condition de sortie évidente, le client recommande, ou paie.
 // ============================================================================
 
 /** Un client qui achetait régulièrement et s'est tu : la perte la plus chère. */
 const WSM_CRM_DECROCHE_JOURS = 90;
 
-/** Fenêtre pendant laquelle un premier acheteur se transforme — ou pas. */
+/** Fenêtre pendant laquelle un premier acheteur se transforme, ou pas. */
 const WSM_CRM_SECOND_ACHAT_JOURS = 60;
 
 /**
@@ -433,7 +433,7 @@ function wsm_crm_alerts(PDO $pdo, int $max = 40): array {
                 'type' => 'decroche', 'severite' => 3, 'email' => $c['email'], 'nom' => $qui,
                 'texte' => 'Kupował ' . (int) $c['paid_orders'] . ' razy (' . pln_crm((int) $c['revenue'])
                          . '), cisza od ' . $jours . ' dni.',
-                'geste' => 'Napisz — zapytaj, czy czegoś zabrakło.',
+                'geste' => 'Napisz, zapytaj, czy czegoś zabrakło.',
                 'href' => $lien,
             ];
         }
@@ -445,19 +445,19 @@ function wsm_crm_alerts(PDO $pdo, int $max = 40): array {
                 'type' => 'nieoplacone_duzy', 'severite' => 3, 'email' => $c['email'], 'nom' => $qui,
                 'texte' => (int) $c['unpaid'] . ' nieopłaconych zamówień u klienta z obrotem '
                          . pln_crm((int) $c['revenue']) . '.',
-                'geste' => 'Sprawdź zamówienia — może czeka na fakturę proforma.',
+                'geste' => 'Sprawdź zamówienia, może czeka na fakturę proforma.',
                 'href' => $lien,
             ];
         }
 
         // 3. Un premier acheteur qui n'est pas revenu, dans la fenêtre où il
         //    peut encore le faire. Passé ce délai, il ne reviendra pas parce
-        //    qu'on a écrit — il faudra une vraie raison.
+        //    qu'on a écrit, il faudra une vraie raison.
         if ((int) $c['paid_orders'] === 1 && $jours >= 21 && $jours <= WSM_CRM_SECOND_ACHAT_JOURS) {
             $out[] = [
                 'type' => 'drugi_zakup', 'severite' => 1, 'email' => $c['email'], 'nom' => $qui,
                 'texte' => 'Kupił raz ' . $jours . ' dni temu i nie wrócił.',
-                'geste' => 'Dobry moment na jedną wiadomość — potem będzie za późno.',
+                'geste' => 'Dobry moment na jedną wiadomość, potem będzie za późno.',
                 'href' => $lien,
             ];
         }
@@ -473,7 +473,7 @@ function wsm_crm_alerts(PDO $pdo, int $max = 40): array {
             'email' => $p['email'], 'nom' => $p['name'] !== '' ? $p['name'] : $p['email'],
             'texte' => 'Jeden klient to ' . number_format($conc['part'], 1, ',', ' ')
                      . ' % obrotu. Jego odejście nie byłoby incydentem, tylko rokiem.',
-            'geste' => 'Warto wiedzieć — nie ma tu nic do naprawienia dziś.',
+            'geste' => 'Warto wiedzieć, nie ma tu nic do naprawienia dziś.',
             'href' => 'klienci.php?email=' . rawurlencode($p['email']),
         ];
     }
@@ -507,7 +507,7 @@ function wsm_crm_concentration(array $liste, int $n = 5): array {
  * mois, combien ont racheté depuis.
  *
  * C'est la seule mesure qui dit si la boutique fidélise ou si elle recommence
- * chaque mois à zéro — un chiffre d'affaires en hausse porté uniquement par
+ * chaque mois à zéro, un chiffre d'affaires en hausse porté uniquement par
  * des nouveaux venus est une fuite, pas une croissance.
  *
  * @return array [['ym','clients','revenus','pct'], …] du plus ancien au récent

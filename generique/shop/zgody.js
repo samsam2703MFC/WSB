@@ -1,5 +1,5 @@
 /*
- * zgody.js — l'accord du visiteur, puis (seulement alors) Google et Meta.
+ * zgody.js, l'accord du visiteur, puis (seulement alors) Google et Meta.
  *
  * La page ne contient AUCUN script tiers. Celui-ci lit la config posée par le
  * serveur (#wsm-tags : identifiants publics + événements de la page), ouvre la

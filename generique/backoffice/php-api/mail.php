@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  mail.php — la messagerie du back-office.
+//  mail.php, la messagerie du back-office.
 //
 //  Trois idées, pas une de plus :
 //
@@ -12,7 +12,7 @@
 //      wsm_messages AVANT de partir, avec son état (kolejka → wysłana | błąd).
 //      Si le serveur de mail est muet, rien n'est perdu : le message reste en
 //      file et se renvoie d'un clic. C'est le point qui compte pour une
-//      commande hors stock — la promesse « on vous recontacte » doit être
+//      commande hors stock, la promesse « on vous recontacte » doit être
 //      vérifiable, pas espérée.
 //
 //   3. UNE RÉPONSE AUTOMATIQUE NE PART QU'UNE FOIS. La clé d'événement
@@ -22,7 +22,7 @@
 //
 //  L'envoi lui-même passe par un transport injectable (wsm_mail_transport) :
 //  mail() de PHP, SMTP authentifié, ou rien du tout. Les tests s'y branchent,
-//  donc toute la logique se prouve hors ligne — ce qui est la seule façon de
+//  donc toute la logique se prouve hors ligne, ce qui est la seule façon de
 //  prouver un système d'e-mails sans en envoyer.
 // ============================================================================
 declare(strict_types=1);
@@ -40,19 +40,19 @@ const WSM_MAIL_EVENTS = [
     // Une commande abandonnée à la caisse n'est PAS une facture impayée. Les
     // deux modèles ci-dessus demandent un VIREMENT et donnent un numéro de
     // compte : c'est juste pour une proforma B2B. Un panier abandonné se
-    // rattrape avec un LIEN, pas avec un RIB — demander un virement à
+    // rattrape avec un LIEN, pas avec un RIB, demander un virement à
     // quelqu'un qui allait payer par carte le fait renoncer une seconde fois.
-    'niedokonczone'    => 'Zamówienie bez zapłaty — przypomnienie 1',
-    'niedokonczone2'   => 'Zamówienie bez zapłaty — przypomnienie ostatnie',
+    'niedokonczone'    => 'Zamówienie bez zapłaty, przypomnienie 1',
+    'niedokonczone2'   => 'Zamówienie bez zapłaty, przypomnienie ostatnie',
     // Le formulaire public. L'accusé part dans la langue du visiteur ;
     // sans modèle dans sa langue, on retombe sur le polonais (contact.php).
-    'formularz'        => 'Formularz kontaktowy — potwierdzenie',
+    'formularz'        => 'Formularz kontaktowy, potwierdzenie',
     // L'échéance d'un abonnement. RIEN N'EST PRÉLEVÉ : le message porte un
     // lien de paiement, pas un avis de débit. Écrire « pobraliśmy » ici
     // serait faux, et le premier renouvellement deviendrait un litige.
     // Les changements d'état saisis à la main dans la console. Ils portent le
     // nom du statut : le back-office n'a alors rien à traduire, il passe le
-    // statut et le modèle correspondant est trouvé — ou il n'y en a pas, et
+    // statut et le modèle correspondant est trouvé, ou il n'y en a pas, et
     // aucun message ne part. Un état sans modèle est silencieux, pas cassé.
     'w_realizacji'     => 'Zamówienie w realizacji',
     'wyslane'          => 'Zamówienie wysłane',
@@ -165,9 +165,9 @@ function wsm_mail_vars(?array $order): array {
     $lines = [];
     $short = [];
     foreach ((array) ($order['items'] ?? []) as $l) {
-        $lines[] = '· ' . $l['name'] . ' × ' . (int) $l['qty'] . ' — ' . wsm_mail_money((int) $l['line_gross']) . ' zł';
+        $lines[] = '· ' . $l['name'] . ' × ' . (int) $l['qty'] . ', ' . wsm_mail_money((int) $l['line_gross']) . ' zł';
         if ((int) ($l['backorder'] ?? 0) > 0) {
-            $short[] = '· ' . $l['name'] . ' — ' . (int) $l['backorder'] . ' szt. do wykonania';
+            $short[] = '· ' . $l['name'] . ', ' . (int) $l['backorder'] . ' szt. do wykonania';
         }
     }
     $link = '';
@@ -206,7 +206,7 @@ function wsm_mail_render(string $text, array $vars): string {
 
     // Une ligne dont TOUT le contenu variable s'est révélé vide est retirée, et
     // pas laissée en suspens. Sans ça, un envoi sans numéro de suivi produit
-    // « Numer przesyłki: » tout seul — le client comprend qu'il manque quelque
+    // « Numer przesyłki: » tout seul, le client comprend qu'il manque quelque
     // chose, et il a raison. La règle est étroite : la ligne doit avoir contenu
     // un {{jeton}} et ne plus contenir qu'un libellé suivi de deux points.
     $lignes = explode("\n", $out);
@@ -218,14 +218,14 @@ function wsm_mail_render(string $text, array $vars): string {
 }
 
 /**
- * Les variables d'un DOCUMENT (facture, proforma). Le document est autonome —
+ * Les variables d'un DOCUMENT (facture, proforma). Le document est autonome,
  * on lit ce qu'il porte, jamais la commande derrière : c'est ce qui garantit
  * qu'une relance cite exactement ce que le client a reçu.
  */
 function wsm_mail_vars_invoice(array $inv): array {
     $lines = [];
     foreach ((array) ($inv['items'] ?? []) as $l) {
-        $lines[] = '· ' . $l['name'] . ' × ' . (int) $l['qty'] . ' — '
+        $lines[] = '· ' . $l['name'] . ' × ' . (int) $l['qty'] . ', '
                  . wsm_mail_money((int) $l['line_gross']) . ' zł';
     }
     $who = trim((string) ($inv['buyer_name'] ?? ''));
@@ -260,7 +260,7 @@ function wsm_mail_vars_invoice(array $inv): array {
  * Le message qui accompagne un changement d'état saisi à la main.
  *
  * Deux garde-fous, parce que c'est un envoi déclenché par un clic :
- *  • un état sans modèle n'envoie RIEN et ne se plaint pas — on ne va pas
+ *  • un état sans modèle n'envoie RIEN et ne se plaint pas, on ne va pas
  *    empêcher quelqu'un de passer une commande en « w realizacji » sous
  *    prétexte que personne n'a écrit le texte correspondant ;
  *  • la clé d'événement porte l'état, donc repasser deux fois par le même
@@ -340,7 +340,7 @@ function wsm_mail_queue(PDO $pdo, array $m): int {
         'order_id'      => $m['order_id'] ?? null,
         'email'         => mb_substr((string) ($m['email'] ?? ''), 0, 200),
         // Le défaut est lu DES DEUX CÔTÉS du test. Il ne l'était qu'à gauche :
-        // un appelant qui omet « direction » — le cas normal pour un envoi —
+        // un appelant qui omet « direction », le cas normal pour un envoi,
         // passait le in_array grâce au défaut, puis relisait la clé absente.
         // Avertissement à chaque message, et un null rangé en base au lieu de
         // « wyjscie ». Trouvé en branchant l'envoi des documents.
@@ -355,7 +355,7 @@ function wsm_mail_queue(PDO $pdo, array $m): int {
         'actor'         => mb_substr((string) ($m['actor'] ?? 'system'), 0, 120),
     ];
     // La version HTML et le lien de désinscription (newsletter) : écrits
-    // seulement s'ils existent — un message texte reste exactement ce qu'il était.
+    // seulement s'ils existent, un message texte reste exactement ce qu'il était.
     if (trim((string) ($m['html'] ?? '')) !== '')      $cols['html'] = (string) $m['html'];
     if (trim((string) ($m['unsub_url'] ?? '')) !== '') $cols['unsub_url'] = mb_substr((string) $m['unsub_url'], 0, 500);
     $names = array_keys($cols);
@@ -371,7 +371,7 @@ function wsm_mail_queue(PDO $pdo, array $m): int {
 
 /**
  * Le transport. Signature : fn(array $mail): array [bool ok, string erreur].
- * Injectable — les tests remplacent le réseau, la production ne le sait pas.
+ * Injectable, les tests remplacent le réseau, la production ne le sait pas.
  */
 function wsm_mail_transport(?callable $fn = null): callable {
     static $t = null;
@@ -396,7 +396,7 @@ function wsm_mail_headers(array $mail): array {
     if (filter_var((string) $c['reply_to'], FILTER_VALIDATE_EMAIL)) $h['Reply-To'] = (string) $c['reply_to'];
     if (filter_var((string) $c['bcc'], FILTER_VALIDATE_EMAIL)) $h['Bcc'] = (string) $c['bcc'];
     // LA DÉSINSCRIPTION EN UN CLIC (RFC 8058). Gmail et Yahoo l'exigent des
-    // envois groupés : sans elle, la newsletter part en indésirables — et la
+    // envois groupés : sans elle, la newsletter part en indésirables, et la
     // réputation du domaine avec elle, donc les confirmations de commande.
     $unsub = trim((string) ($mail['unsub_url'] ?? ''));
     if (preg_match('#^https?://#', $unsub)) {
@@ -421,7 +421,7 @@ function wsm_mail_boundary(array $mail): string {
 
 /**
  * Le corps tel qu'il part. Texte seul : inchangé. Avec HTML : deux parties
- * (texte, puis HTML), en base64 — une ligne HTML de plus de 998 caractères
+ * (texte, puis HTML), en base64, une ligne HTML de plus de 998 caractères
  * serait coupée par le serveur SMTP au milieu d'une balise.
  */
 function wsm_mail_body(array $mail): string {
@@ -450,7 +450,7 @@ function wsm_mail_php(array $mail): array {
 
 /**
  * Client SMTP minimal : EHLO, STARTTLS si demandé, AUTH LOGIN, MAIL/RCPT/DATA.
- * Volontairement court — il ne gère qu'un message texte à un destinataire,
+ * Volontairement court, il ne gère qu'un message texte à un destinataire,
  * ce qui est exactement ce que la boutique envoie.
  */
 function wsm_mail_smtp(array $mail): array {
@@ -506,7 +506,7 @@ function wsm_mail_smtp(array $mail): array {
         [$code] = $say('MAIL FROM:<' . $c['from'] . '>');
         if ($code !== 250) return [false, 'SMTP: nadawca odrzucony'];
         [$code, $msg] = $say('RCPT TO:<' . $mail['to'] . '>');
-        if ($code !== 250 && $code !== 251) return [false, 'SMTP: odbiorca odrzucony — ' . $msg];
+        if ($code !== 250 && $code !== 251) return [false, 'SMTP: odbiorca odrzucony, ' . $msg];
         [$code] = $say('DATA');
         if ($code !== 354) return [false, 'SMTP: DATA odrzucone'];
 
@@ -516,7 +516,7 @@ function wsm_mail_smtp(array $mail): array {
         // Un point seul en début de ligne terminerait le message : on le double.
         $body = preg_replace('/^\./m', '..', wsm_mail_body($mail));
         [$code, $msg] = $say(implode("\r\n", $head) . "\r\n\r\n" . $body . "\r\n.");
-        if ($code !== 250) return [false, 'SMTP: wiadomość odrzucona — ' . $msg];
+        if ($code !== 250) return [false, 'SMTP: wiadomość odrzucona, ' . $msg];
         $say('QUIT');
         return [true, ''];
     } finally {
@@ -552,7 +552,7 @@ function wsm_mail_mark(PDO $pdo, int $id, string $status, string $error = ''): v
 /**
  * Réponse automatique. Met le message en file, tente de l'envoyer, et n'échoue
  * JAMAIS bruyamment : une commande ne se perd pas parce qu'un serveur de mail
- * est indisponible — le message reste en file, l'écran Poczta le montre.
+ * est indisponible, le message reste en file, l'écran Poczta le montre.
  *
  * @return int identifiant du message, 0 si rien à faire (déjà envoyé, ou pas
  *             de modèle attaché à cet événement).

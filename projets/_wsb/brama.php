@@ -1,5 +1,5 @@
 <?php
-// brama.php — les écrans internes (Back office, Poczta…) d'un projet relié à la porte
+// brama.php, les écrans internes (Back office, Poczta…) d'un projet relié à la porte
 // générale WSB. Apache y renvoie ces pages (réécriture au niveau du site, serveur/wsm) ;
 // les fichiers eux-mêmes restent interdits en accès direct. Elle les sert :
 //   - SMS ouvert pour le sklep du projet : à une session valable, sinon → logowanie.php ;

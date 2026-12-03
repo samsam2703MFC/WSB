@@ -1,13 +1,13 @@
 <?php
 // ============================================================================
-//  e2e_contact.php — preuve que le formulaire public tient la porte.
+//  e2e_contact.php, preuve que le formulaire public tient la porte.
 //
 //  Un formulaire de contact est une porte ouverte sur la boîte mail de la
 //  maison. Ce qui est démontré, dans l'ordre du danger :
 //
 //   1. LES TROIS FILTRES ANTI-ROBOT MORDENT. Piège, délai signé, plafond par
 //      IP. Sans eux, la messagerie se remplit de publicité en une nuit et le
-//      vrai courrier se noie dedans — c'est ainsi qu'on rate une commande.
+//      vrai courrier se noie dedans, c'est ainsi qu'on rate une commande.
 //   2. LE DÉLAI NE SE FALSIFIE PAS. Un champ caché renvoyé tel quel se
 //      réécrit en une ligne ; celui-ci est signé.
 //   3. LE MESSAGE ARRIVE DANS LA MESSAGERIE, pas dans un e-mail perdu.
@@ -30,7 +30,7 @@ require_once dirname(__DIR__) . '/mail.php';
 $pdo = wsm_bootstrap();
 wsm_mail_transport(fn(array $m) => [true, '']);      // aucun e-mail ne part d'un test
 
-echo "webshop_mrszoko — end-to-end formularz kontaktowy\n\n";
+echo "webshop_mrszoko, end-to-end formularz kontaktowy\n\n";
 
 $sfx = bin2hex(random_bytes(3));
 $_SERVER['REMOTE_ADDR'] = '203.0.113.' . random_int(2, 250);   // plage de doc, jamais réelle
@@ -53,17 +53,17 @@ echo "-- podpisany znacznik czasu --\n";
 ok('un jeton authentique et posé passe', $okS === true);
 
 [$okR, $rR] = wsm_contact_stamp_ok(wsm_contact_stamp(time()));
-ok('un envoi instantané est refusé — personne ne lit et écrit en 0 s',
+ok('un envoi instantané est refusé, personne ne lit et écrit en 0 s',
     $okR === false && $rR === 'trop_rapide', $rR);
 
 [$okP, $rP] = wsm_contact_stamp_ok(wsm_contact_stamp(time() - WSM_CONTACT_DELAI_MAX - 60));
-ok('un jeton périmé est refusé — il aurait pu être récolté puis rejoué',
+ok('un jeton périmé est refusé, il aurait pu être récolté puis rejoué',
     $okP === false && $rP === 'perime', $rP);
 
 // LE POINT : un horodatage inventé ne passe pas. Sans signature, il suffisait
 // d'écrire « time()-60 » dans le champ caché pour franchir le délai.
 [$okF, $rF] = wsm_contact_stamp_ok((time() - 60) . '.0000000000000000000000aa');
-ok('un jeton FORGÉ est refusé — c\'est toute la raison de la signature',
+ok('un jeton FORGÉ est refusé, c\'est toute la raison de la signature',
     $okF === false && $rF === 'signature', $rF);
 [$okM] = wsm_contact_stamp_ok('n-importe-quoi');
 ok('un jeton malformé est refusé', $okM === false);
@@ -154,7 +154,7 @@ $accEn = $st2->fetch();
 ok('un visiteur anglophone reçoit l\'accusé en anglais',
     $accEn && str_contains((string) $accEn['subject'], 'received'), $accEn['subject'] ?? null);
 
-// Une langue sans modèle retombe sur le polonais — jamais sur rien.
+// Une langue sans modèle retombe sur le polonais, jamais sur rien.
 [$idDe] = wsm_contact_submit($pdo, $bon(['email' => 'de.' . $sfx . '@example.com']), 'de');
 $st2->execute(['formularz:' . $idDe]);
 $accDe = $st2->fetch();
@@ -176,21 +176,21 @@ for ($i = 0; $i < WSM_CONTACT_MAX_PAR_IP + 2; $i++) {
 ok('le plafond arrête la salve', $posees === WSM_CONTACT_MAX_PAR_IP,
     [$posees, WSM_CONTACT_MAX_PAR_IP]);
 [$nl, $el] = wsm_contact_submit($pdo, $bon(['email' => "encore.$sfx@example.com"]));
-ok('et le refus se DIT au visiteur — c\'est peut-être un vrai client insistant',
+ok('et le refus se DIT au visiteur, c\'est peut-être un vrai client insistant',
     $nl === null && isset($el['_limit']), $el);
 
 // Une autre adresse IP n'est pas punie pour celle-là.
 $_SERVER['REMOTE_ADDR'] = '198.51.100.' . random_int(2, 250);
 [$idAutre] = wsm_contact_submit($pdo, $bon(['email' => "autre.$sfx@example.com"]));
-ok('une autre IP passe toujours — le plafond n\'est pas global', $idAutre !== null);
+ok('une autre IP passe toujours, le plafond n\'est pas global', $idAutre !== null);
 
 // ---- 8. LA PORTE B2B DE L'ACCUEIL -----------------------------------------------------
 //
 // Le bloc « B2B ? Mamy dla Ciebie lepsze ceny » ne fait plus ouvrir un client
 // de messagerie : il mène ICI, avec le sujet déjà posé. La première version
-// passait le LIBELLÉ du sujet (« Konto B2B — Mister Szoko ») ; le formulaire ne
+// passait le LIBELLÉ du sujet (« Konto B2B, Mister Szoko ») ; le formulaire ne
 // sait présélectionner qu'un CODE de la liste, le libellé était donc ignoré en
-// silence — le lien marchait, le bouton s'illuminait, et la demande arrivait
+// silence, le lien marchait, le bouton s'illuminait, et la demande arrivait
 // classée « inne » au milieu du tout-venant. Rien ne l'aurait montré avant de
 // dépouiller la Poczta.
 echo "\n-- wejście B2B ze strony głównej --\n";
@@ -207,7 +207,7 @@ ok('le bouton B2B porte un sujet de la liste, pas une phrase',
     $codeCta !== '' && in_array($codeCta, WSM_CONTACT_SUJETS, true), $codeCta);
 
 // La page d'accueil pose le sujet, la page de contact le RELIT. Sans cette
-// relecture le paramètre serait décoratif — c'était exactement le défaut.
+// relecture le paramètre serait décoratif, c'était exactement le défaut.
 ok('la page de contact relit le sujet reçu, et le valide',
     str_contains($src, "\$_GET['temat']") && str_contains($src, 'WSM_CONTACT_SUJETS'));
 
@@ -220,10 +220,10 @@ ok('une demande venue du bloc B2B arrive classée sur son sujet',
 
 // Et la démonstration par l'absurde : l'ancien libellé libre retombe sur
 // « inne », c'est-à-dire nulle part.
-[$idLibre] = wsm_contact_submit($pdo, $bon(['topic' => 'Konto B2B — Mister Szoko',
+[$idLibre] = wsm_contact_submit($pdo, $bon(['topic' => 'Konto B2B, Mister Szoko',
                                             'email' => "libre.$sfx@example.com"]));
 $stB->execute([$idLibre]);
-ok('un sujet écrit à la main retombe sur « inne » — d\'où le code',
+ok('un sujet écrit à la main retombe sur « inne », d\'où le code',
     str_contains(mb_strtolower((string) $stB->fetchColumn()), 'inne'));
 
 // ---- Nettoyage ---------------------------------------------------------------------------------------
@@ -231,5 +231,5 @@ $pdo->prepare("DELETE FROM wsm_messages WHERE email LIKE ?")->execute(['%' . $sf
 $pdo->prepare("DELETE FROM wsm_messages WHERE actor LIKE ?")->execute(['formularz|203.0.113.%']);
 $pdo->prepare("DELETE FROM wsm_messages WHERE actor LIKE ?")->execute(['formularz|198.51.100.%']);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

@@ -48,8 +48,8 @@ tr_head(t('Équipe'), $ctx, 'equipe');
       <label><?= e(t('Nom')) ?> <input type="text" name="nom" maxlength="200" value="<?= tr_val('nom', (string) ($edit['nom'] ?? '')) ?>"></label>
     </div>
     <label><?= e(t('Rôle')) ?> <select name="role">
-      <option value="collaborateur"><?= e(t('Collaborateur — utilise les agents qu\'on lui ouvre')) ?></option>
-      <?php if (tr_proprio($ctx)): ?><option value="admin"<?= ($edit['role'] ?? '') === 'admin' ? ' selected' : '' ?>><?= e(t('Administrateur — configure agents, documents, connexions, équipe')) ?></option><?php endif; ?>
+      <option value="collaborateur"><?= e(t('Collaborateur, utilise les agents qu\'on lui ouvre')) ?></option>
+      <?php if (tr_proprio($ctx)): ?><option value="admin"<?= ($edit['role'] ?? '') === 'admin' ? ' selected' : '' ?>><?= e(t('Administrateur, configure agents, documents, connexions, équipe')) ?></option><?php endif; ?>
     </select></label>
     <fieldset><legend><?= e(t('Agents ouverts (collaborateur)')) ?></legend><div class="grille-cases">
       <?php foreach ($postes as $p): ?><label class="coche"><input type="checkbox" name="postes[]" value="<?= (int) $p['id'] ?>"<?= in_array((int) $p['id'], $editPostes, true) ? ' checked' : '' ?>> <?= e($p['agent']['nom']) ?></label><?php endforeach; ?>

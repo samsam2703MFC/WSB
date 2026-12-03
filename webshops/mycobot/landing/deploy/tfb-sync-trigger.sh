@@ -10,11 +10,11 @@
 #   sudo chown root: /usr/local/bin/tfb-sync-trigger
 set -eu
 
-# Ce que le client voulait dire — le dépôt et le commit à l'origine du
+# Ce que le client voulait dire, le dépôt et le commit à l'origine du
 # déclenchement. Purement informatif, et traité comme du texte, jamais comme une
 # commande.
 origine=$(printf '%s' "${SSH_ORIGINAL_COMMAND:-inconnu}" | tr -cd '[:alnum:]@/._: -' | cut -c1-120)
-logger -t tfb-sync-trigger "déclenchement par ${SSH_CLIENT%% *} — ${origine}"
+logger -t tfb-sync-trigger "déclenchement par ${SSH_CLIENT%% *}, ${origine}"
 
 # --no-block : la session SSH rend la main tout de suite. La CI n'a pas à
 # attendre la fin de la sync, et une sync lente ne fait pas échouer un workflow.

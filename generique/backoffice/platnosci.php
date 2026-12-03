@@ -1,20 +1,20 @@
 <?php
 // ============================================================================
-//  Płatności — Stripe Connect, DANS la console.
+//  Płatności, Stripe Connect, DANS la console.
 //
 //  Tout l'argent du sklep passe par Stripe. Cet écran réunit ce qu'il faut
 //  pour qu'il arrive :
 //    · l'état, en une phrase (wsm_stripe_diag) et en chiffres ;
 //    · le compte Stripe de la boutique : créé d'un bouton, puis ouvert,
-//      complété, et consulté ICI — paiements, remboursements, litiges,
-//      virements — grâce aux composants intégrés de Stripe Connect. On ne
+//      complété, et consulté ICI, paiements, remboursements, litiges,
+//      virements, grâce aux composants intégrés de Stripe Connect. On ne
 //      quitte pas la console pour aller sur un autre site ;
 //    · les clés de la PLATEFORME, et elles seules, réservées au superadmin :
 //      la clé secrète ouvre tous les comptes connectés, la boutique ne la
 //      détient pas. Integracje ne l'écrit pas non plus (filtre de groupe).
 //
 //  Le navigateur ne reçoit qu'un secret de session de compte, à usage court,
-//  demandé à chaque montage — jamais une clé.
+//  demandé à chaque montage, jamais une clé.
 // ============================================================================
 declare(strict_types=1);
 
@@ -50,7 +50,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if ($acct === null) { $flash = $err; $flashKind = 'err'; }
         else {
             wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Konto Stripe sklepu', $acct, 'Płatności');
-            $flash = 'Konto Stripe sklepu założone (' . $acct . '). Uzupełnij dane poniżej — bez tego Stripe nie przyjmie płatności.';
+            $flash = 'Konto Stripe sklepu założone (' . $acct . '). Uzupełnij dane poniżej, bez tego Stripe nie przyjmie płatności.';
         }
     } elseif (isset($_POST['test'])) {
         [$etat, $phrase] = wsm_stripe_diag();
@@ -102,7 +102,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Płatności' => null]);
 <form method="post" class="panel">
   <?= console_csrf_field() ?>
   <h2>Stan płatności</h2>
-  <p class="small">Klient płaci w kasie sklepu, w formularzu Stripe osadzonym na stronie „Zapłać” — BLIK, Przelewy24,
+  <p class="small">Klient płaci w kasie sklepu, w formularzu Stripe osadzonym na stronie „Zapłać”, BLIK, Przelewy24,
     karta, Apple Pay, Google Pay (to, co włączysz w ustawieniach Stripe). Pieniądze trafiają na konto Stripe sklepu;
     przy każdej płatności Stripe potrąca prowizję platformy (<?= h(rtrim(rtrim(number_format(((float) ($terms['rate'] ?? 0)) * 100, 2, ',', ''), '0'), ',')) ?> % + VAT),
     a rozliczenie miesięczne platformy odejmuje ją od kwoty do zapłaty.</p>
@@ -111,19 +111,19 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Płatności' => null]);
   </p>
   <dl class="kv">
     <dt>Adres webhooka</dt><dd class="adres"><?= h(wsm_stripe_webhook_url()) ?></dd>
-    <dt>Zdarzenia</dt><dd>checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed — dla <b>kont połączonych</b> (Connect)</dd>
-    <dt>Konto sklepu</dt><dd class="adres"><?= $acct !== '' ? h($acct) : '—' ?></dd>
+    <dt>Zdarzenia</dt><dd>checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, dla <b>kont połączonych</b> (Connect)</dd>
+    <dt>Konto sklepu</dt><dd class="adres"><?= $acct !== '' ? h($acct) : '-' ?></dd>
   </dl>
 </form>
 
 <div class="panel">
   <h2>Konto Stripe sklepu</h2>
   <?php if (!wsm_stripe_enabled()): ?>
-    <p class="warnbox">Platforma nie ma jeszcze kluczy Stripe. Do tego czasu sklep nie przyjmuje płatności online —
+    <p class="warnbox">Platforma nie ma jeszcze kluczy Stripe. Do tego czasu sklep nie przyjmuje płatności online,
       zamówienia powstają i czekają.<?= $super ? ' Wpisz klucze w sekcji poniżej.' : ' Klucze wpisuje superadmin.' ?></p>
   <?php elseif ($acct === ''): ?>
     <p class="small">Sklep nie ma jeszcze konta Stripe. Zakładamy je jednym przyciskiem; potem uzupełniasz dane firmy
-      i rachunek do wypłat <b>tutaj, w konsoli</b> — formularz Stripe pojawi się poniżej.</p>
+      i rachunek do wypłat <b>tutaj, w konsoli</b>, formularz Stripe pojawi się poniżej.</p>
     <?php if ($isAdmin): ?>
     <form method="post" class="actions">
       <?= console_csrf_field() ?>
@@ -156,7 +156,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Płatności' => null]);
 <form method="post" class="panel">
   <?= console_csrf_field() ?>
   <h2>Klucze platformy <span class="tag">superadmin</span></h2>
-  <p class="muted small">Klucze konta Stripe <b>platformy</b> (nie sklepu). Tryb testowy: klucze sk_test_/pk_test_ —
+  <p class="muted small">Klucze konta Stripe <b>platformy</b> (nie sklepu). Tryb testowy: klucze sk_test_/pk_test_,
     pieniądze nie są pobierane. Zapisany klucz tajny i sekret webhooka nie są nigdy pokazywane ponownie; puste pole = bez zmian.</p>
   <div class="grid2">
   <?php foreach ($view as $key => $f): ?>

@@ -1,20 +1,20 @@
 <?php
 // ============================================================================
-//  e2e_franco.php — « darmowa dostawa od ile ? », et d'où vient le nombre.
+//  e2e_franco.php, « darmowa dostawa od ile ? », et d'où vient le nombre.
 //
 //  CE CALCUL PART SUR LA BOUTIQUE. Le seuil s'affiche au client, décide de qui
 //  paie le port, et se lit comme un chiffre sérieux parce qu'un écran l'a
 //  calculé. Trois façons de le rater, et aucune ne se voit à l'œil :
 //
 //   1. ARRONDIR DU MAUVAIS CÔTÉ. Un seuil arrondi vers le bas offre le port un
-//      grosz avant de l'avoir gagné — sur chaque commande, indéfiniment. La
+//      grosz avant de l'avoir gagné, sur chaque commande, indéfiniment. La
 //      perte est minuscule à l'unité et permanente à l'échelle.
 //   2. CONFONDRE NET ET BRUT. La caisse compare le seuil au montant BRUT du
 //      panier (wsm_shop_quote). Rendre un seuil net le fait atteindre 23 %
 //      trop tôt : on offre le port sous le point d'équilibre en croyant
 //      l'avoir calculé, ce qui est pire que de ne pas l'avoir calculé.
 //   3. PRÉSENTER UNE MARGE DEVINÉE COMME MESURÉE. Sans prix de revient, il n'y
-//      a pas de marge — il y a une hypothèse. Un seuil bâti dessus se retrouve
+//      a pas de marge, il y a une hypothèse. Un seuil bâti dessus se retrouve
 //      sur la boutique avec l'autorité d'un calcul. On refuse donc de rendre
 //      un taux plutôt que d'en inventer un.
 //
@@ -33,7 +33,7 @@ require_once dirname(__DIR__) . '/shop.php';
 require_once dirname(__DIR__) . '/analytics.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end próg darmowej dostawy\n\n";
+echo "webshop_mrszoko, end-to-end próg darmowej dostawy\n\n";
 
 // ---- 1. L'arithmétique, à la main ------------------------------------------
 echo "-- rachunek, sprawdzalny w pamięci --\n";
@@ -43,7 +43,7 @@ $s = wsm_franco_seuil(1000, 0.25, 0.0, 0.23);
 ok('colis 10 zł, marge 25 % → 40 zł nets', $s['possible'] && $s['net'] === 4000, $s);
 ok('et 49,20 zł bruts à 23 % de TVA', $s['brut'] === 4920, $s['brut']);
 // Contre-épreuve : à ce seuil, il ne reste rien. C'est la définition.
-ok('au seuil, il ne reste RIEN — c\'est ce que « part gardée nulle » veut dire',
+ok('au seuil, il ne reste RIEN, c\'est ce que « part gardée nulle » veut dire',
    wsm_franco_reste($s['net'], 0.25, 1000) === 0);
 
 // Garder 30 % de la marge : diviser par 0,7 de plus.
@@ -64,7 +64,7 @@ ok('et à ce seuil on est au moins à l\'équilibre',
    wsm_franco_reste($r['net'], 0.30, 1000) >= 0, wsm_franco_reste($r['net'], 0.30, 1000));
 // Le contrôle qui rend le précédent falsifiable : le seuil est le PLUS PETIT
 // entier qui couvre. On l'exprime sans passer par wsm_franco_reste(), qui
-// arrondit au grosz — à 3333 la marge vaut 999,9 gr et l'arrondi la ramène
+// arrondit au grosz, à 3333 la marge vaut 999,9 gr et l'arrondi la ramène
 // pile à 1000, si bien que « on y perd » y serait faux d'un cheveu. Ce n'est
 // pas le calcul qui est en cause, c'est la façon de l'interroger.
 ok('le seuil est le PLUS PETIT entier qui couvre le colis',
@@ -94,12 +94,12 @@ foreach ([
     ['part gardée à 100 %',     wsm_franco_seuil(1000, 0.25, 1.0, 0.23)],
 ] as [$quoi, $res]) {
     ok("« $quoi » ne rend aucun seuil", $res['possible'] === false && $res['net'] === 0, $res);
-    ok("et DIT pourquoi — un champ vide n'apprend rien", trim($res['raison']) !== '');
+    ok("et DIT pourquoi, un champ vide n'apprend rien", trim($res['raison']) !== '');
 }
 
 // ---- 5. D'où vient le taux de marge ----------------------------------------
 echo "\n-- skąd bierze się marża --\n";
-// Sans rien : aucun taux. On ne comble pas par une valeur cible — ce serait
+// Sans rien : aucun taux. On ne comble pas par une valeur cible, ce serait
 // exactement l'erreur que ce dépôt refuse ailleurs (voir wsm_valuation).
 $vide = wsm_marge_taux($pdo, []);
 ok('sans vente ET sans coût au catalogue, la source est « brak »',
@@ -138,13 +138,13 @@ if ($cat > 0) {
 
     // L'EXCLUSION, MESURÉE PAR SON EFFET. Comparer le taux à 40 % supposait un
     // catalogue vide : la base de développement en a déjà, et la moyenne les
-    // englobe. La propriété qui compte ne dépend pas de ce qui est déjà là —
+    // englobe. La propriété qui compte ne dépend pas de ce qui est déjà là,
     // ajouter un produit SANS prix de revient ne doit RIEN changer au taux.
     // S'il comptait pour 100 % de marge, il le tirerait vers le haut.
     $avant = wsm_marge_taux($pdo, $maigre)['taux'];
     $ins->execute([$sfx . '-d', $cat, 'Test franco D', 9999.0, 0.0, 0.23]);
     $apres = wsm_marge_taux($pdo, $maigre)['taux'];
-    ok('un produit sans prix de revient ne bouge PAS le taux — exclu, pas compté à 100 %',
+    ok('un produit sans prix de revient ne bouge PAS le taux, exclu, pas compté à 100 %',
        abs($apres - $avant) < 1e-9, [$avant, $apres]);
     // Et la contre-épreuve, sans laquelle la précédente passerait aussi si la
     // fonction rendait un nombre constant.
@@ -176,7 +176,7 @@ ok('au seuil exact, il est offert', 4920 >= $seuil['brut'], [$seuil['brut']]);
 echo "\n-- kody krajów przewoźnika --\n";
 // « Deux lettres majuscules » n'est PAS une vérification : PK au lieu de PL
 // passe, et le transporteur se met à desservir un pays où l'on ne vend pas.
-// Personne ne le voit — il n'y a ni erreur ni message, juste des commandes
+// Personne ne le voit, il n'y a ni erreur ni message, juste des commandes
 // qui échouent chez des clients qu'on ne connaîtra jamais.
 $pdo->exec("UPDATE wsm_countries SET active = 1 WHERE code = 'PL'");
 $pdo->exec("UPDATE wsm_countries SET active = 0 WHERE code = 'DE'");
@@ -199,7 +199,7 @@ ok('une saisie vide ne rend aucun code', wsm_ship_codes($pdo, '')['codes'] === [
 echo "\n-- procent, tak jak się go pisze --\n";
 // LA FAUTE TROUVÉE À L'ÉCRAN : rtrim('0') sur « 100 » rend « 1 ». La formule
 // affichait « marża × 1 % » pour 100 %, et 20 % de TVA se serait lu « 2 % ».
-// Les deux taux qu'on regardait — 23 et 5 — n'ont pas de zéro final, donc
+// Les deux taux qu'on regardait, 23 et 5, n'ont pas de zéro final, donc
 // rien ne se voyait. On ne ronge donc les zéros qu'APRÈS la virgule.
 $pc = function (float $r, int $d = 1): string {
     $s = number_format($r * 100, $d, ',', ' ');
@@ -212,5 +212,5 @@ ok('23 % reste 23 %', $pc(0.23, 0) === '23');
 ok('et les décimales inutiles disparaissent toujours', $pc(0.05, 2) === '5', $pc(0.05, 2));
 ok('mais pas les décimales utiles', $pc(0.075, 2) === '7,5', $pc(0.075, 2));
 
-echo "\n" . ($fail === 0 ? "OK" : "FAILED") . " — $pass passed, $fail failed\n";
+echo "\n" . ($fail === 0 ? "OK" : "FAILED") . ", $pass passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

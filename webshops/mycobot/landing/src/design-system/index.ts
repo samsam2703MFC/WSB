@@ -1,4 +1,4 @@
-// The Franchise Buddy design system — 26 components in 6 groups.
+// The Franchise Buddy design system, 26 components in 6 groups.
 // Ported from the Claude Design handoff bundle (The Franchise Buddy Design System).
 // Styling is authored against the CSS custom properties in ./tokens; import
 // ./styles.css once at the app root.

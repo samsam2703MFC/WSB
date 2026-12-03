@@ -1,4 +1,4 @@
-/* adapt.js — Ola flora : relie les écrans du projet (tels quels) aux tables SQL.
+/* adapt.js, Ola flora : relie les écrans du projet (tels quels) aux tables SQL.
    Chargé en tête de page, AVANT support.js. Rien n'est réécrit dans les
    fichiers : au chargement seulement,
    1. les données de l'écran sont lues sur le serveur (synchrone) ;
@@ -10,7 +10,7 @@
    3. CMS de la page publique : la page « Ola flora - wesela v2 » reçoit les
       textes et photos PUBLIÉS (of_page_sections) ; le back office (écran
       « strony ») édite exactement ces textes et photos, relus dans le gabarit
-      de la page publique elle-même — une seule règle (ofCms) des deux côtés. */
+      de la page publique elle-même, une seule règle (ofCms) des deux côtés. */
 (function () {
   var nom = decodeURIComponent(location.pathname.split('/').pop() || '');
   var ekran = (nom === '' || nom === 'index.html') ? 'Ola flora - wesela v2' : nom.replace(/\.dc\.html$/, '');
@@ -33,7 +33,7 @@
 
   var formularz = ekran === 'FormularzWizard';
   // La langue de la page publique et du formulaire : ?lang=en|de|pl, puis le choix gardé
-  // (cookie — pas localStorage, que stockage.js envoie au serveur), sinon le polonais.
+  // (cookie, pas localStorage, que stockage.js envoie au serveur), sinon le polonais.
   var JEZYKI = ['pl', 'en', 'de'];
   var jezyk = (function () {
     var q = (/[?&]lang=(pl|en|de)\b/.exec(location.search) || [])[1];
@@ -50,14 +50,25 @@
   var SL = (cmsPub && cmsPub.slownik) || {};
   window.__of_dane = dane;
 
+  // Sans tiret cadratin, comme tous les fronts : « a \u2014 b » se lit « a, b », un tiret
+  // en tête de ligne part, un tiret seul devient « - ». Les gabarits installés (zip Claude
+  // Design) en portent encore : ils passent par ici, en polonais comme dans les autres langues.
+  function bezKreski(s) {
+    if (typeof s !== 'string' || s.indexOf('\u2014') < 0) return s;
+    return s.replace(/ \u2014 /g, ', ').replace(/\n\u2014 /g, '\n').replace(/ \u2014/g, ',')
+            .replace(/\u2014 /g, '').replace(/\u2014/g, '-');
+  }
+
   // Un texte polonais dans la langue de la page (dictionnaire relu) ; inconnu = tel quel.
+  // Le dictionnaire se lit sur le texte d'origine (les clés sont celles du gabarit).
   function tr(s) {
-    if (jezyk === 'pl' || s == null) return s;
+    if (s == null) return s;
+    if (jezyk === 'pl') return bezKreski(s);
     var x = String(s);
     if (hasOwn(SL, x)) return SL[x];
     var n = x.replace(/\s+/g, ' ').trim();
     if (n !== x && hasOwn(SL, n)) { var m = /^(\s*)[\s\S]*?(\s*)$/.exec(x); return m[1] + SL[n] + m[2]; }
-    return x;
+    return bezKreski(x);
   }
 
   function poster(url, corps, ok) {
@@ -70,7 +81,7 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* ofCms — la règle commune : quels textes / photos du gabarit public   */
+  /* ofCms, la règle commune : quels textes / photos du gabarit public   */
   /* sont éditables, et sous quelle clé.                                   */
   /* ------------------------------------------------------------------ */
   var ofCms = (function () {
@@ -137,7 +148,7 @@
           if (/^h[1-3]$/.test(tag)) kontekst[page] = txt;
           if (/^\d{1,2}$/.test(txt)) continue;          // numéros d'étapes (01, 02…) : pas des textes
           var lk = wLinku(n.parentNode);
-          rappel({ k: klucz(page, 't', txt), page: page, kind: 'tekst', rola: lk ? lk + ' — tekst' : (ROLA[tag] || 'Tekst'), tag: tag, def: txt, ctx: kontekst[page] || '', strefa: strefa(n.parentNode) }, n);
+          rappel({ k: klucz(page, 't', txt), page: page, kind: 'tekst', rola: lk ? lk + ', tekst' : (ROLA[tag] || 'Tekst'), tag: tag, def: txt, ctx: kontekst[page] || '', strefa: strefa(n.parentNode) }, n);
         } else {
           var e = n, t2 = e.tagName.toLowerCase();
           if (t2 === 'img') {
@@ -147,7 +158,7 @@
           } else if (t2 === 'a') {
             var href = e.getAttribute('href') || '';
             if (!href || href.indexOf('{{') >= 0 || href.charAt(0) === '#') continue;
-            rappel({ k: klucz(page, 'a', href), page: page, kind: 'link', rola: rodzajLinku(href) + ' — adres', tag: 'a', def: href, ctx: kontekst[page] || '', strefa: strefa(e) }, e);
+            rappel({ k: klucz(page, 'a', href), page: page, kind: 'link', rola: rodzajLinku(href) + ', adres', tag: 'a', def: href, ctx: kontekst[page] || '', strefa: strefa(e) }, e);
           }
         }
       }
@@ -205,7 +216,7 @@
         '<div style="display: flex; flex-wrap: wrap; gap: 24px 64px; align-items: flex-end;"><div style="flex: 1 1 320px;">' +
         '<span style="font-family: var(--font-display); font-style: italic; font-size: 1.5rem; color: #c9b99f;">sezonowo</span>' +
         '<h2 style="margin: 8px 0 0; font-family: var(--font-display); font-weight: 300; font-size: clamp(2.2rem, 4vw, 3.2rem); line-height: 1.08; color: #f4efe7;">Do zamówienia w sklepie</h2></div>' +
-        '<p style="flex: 1.2 1 380px; margin: 0; color: #d8cdbd; max-width: 56ch;">Wianki świąteczne zamawiacie w sklepie internetowym — z odbiorem w pracowni lub dostawą.</p></div>' +
+        '<p style="flex: 1.2 1 380px; margin: 0; color: #d8cdbd; max-width: 56ch;">Wianki świąteczne zamawiacie w sklepie internetowym, z odbiorem w pracowni lub dostawą.</p></div>' +
         '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 28px;">' + karty.join('') + '</div></div>';
       sek.after(w);
       return widac > 0;
@@ -362,13 +373,13 @@
       (document.head || document.documentElement).appendChild(st);
     })();
     // Sans lien, une saison ne s'affiche pas : « Dekoracje świąteczne » reste en 1re ligne (sa carte
-    // garde sa photo, « Wianki » la sienne) mais n'est plus proposée — le sklep ne vend plus que
+    // garde sa photo, « Wianki » la sienne) mais n'est plus proposée, le sklep ne vend plus que
     // les wianki (28/11/2026). Remettre « sklep/#katalog » au bout de la ligne la rallume.
     var SEZON_DOMYSLNY = 'Dekoracje świąteczne | 01.11 | 31.12 |\nWianki | 01.11 | 31.12 | sklep/#katalog';
 
     // Tout texte et toute étiquette (placeholder, title, alt) d'un gabarit, dans la langue.
     function tlumaczSzablon(html) {
-      if (jezyk === 'pl') return html;
+      if (jezyk === 'pl' && String(html).indexOf('\u2014') < 0) return html;
       var t = szablon(html), it = document.createTreeWalker(t.content, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT), n;
       while ((n = it.nextNode())) {
         if (n.nodeType === 3) {
@@ -380,10 +391,10 @@
       }
       return t.innerHTML;
     }
-    // Les chaînes du code ('…') dans la langue — jamais un identifiant : ni après « id: »,
+    // Les chaînes du code ('…') dans la langue, jamais un identifiant : ni après « id: »,
     // « key: », ni dans une comparaison (=== / !==), que le serveur et la logique lisent.
     function tlumaczJs(js) {
-      if (jezyk === 'pl') return js;
+      if (jezyk === 'pl' && String(js).indexOf('\u2014') < 0) return js;
       return js.replace(/'((?:[^'\\\n]|\\.)*)'/g, function (cale, w, off) {
         var przed = js.slice(Math.max(0, off - 16), off);
         if (/\b(id|key)\s*:\s*$/.test(przed) || /[!=]==?\s*$/.test(przed)) return cale;
@@ -474,7 +485,7 @@
   // Le runtime relit la page brute (fetch(location.href)) pour son gabarit : on lui rend la même version retouchée.
   // Le runtime relit la page brute (fetch(location.href)) pour son gabarit, et va chercher
   // chaque composant embarqué (<dc-import name="FormularzWizard">) par fetch : on lui rend
-  // la même version retouchée — gabarit dans la langue, code avec ses gestes enregistrés.
+  // la même version retouchée, gabarit dans la langue, code avec ses gestes enregistrés.
   function poprawKomponent(t, nazwa) {
     var w = ofCms.wycinek(t);
     if (w) t = t.slice(0, w[0]) + ofCms.tlumaczSzablon(t.slice(w[0], w[1])) + t.slice(w[1]);
@@ -565,12 +576,12 @@
     var TABS = ofCms.wartoscPola(sjs, 'TABS') || [], CATS = ofCms.wartoscPola(sjs, 'CATS') || [], P = ofCms.wartoscPola(sjs, 'P') || [], STRIP = ofCms.wartoscPola(sjs, 'STRIP') || [];
     var f = function (src) { return String(src).indexOf('assets/photos/') === 0 ? src.slice(14) : '../../' + src; };
     // listes portées par le code de la page (menu, galerie, pasek)
-    items.push({ k: 'wspolne:menu', page: 'wspolne', kind: 'lista', rola: 'Menu — nazwy zakładek (jedna na linię)', def: TABS.map(function (t) { return t.label; }).join('\n') });
-    items.push({ k: 'home:pasek', page: 'home', kind: 'galeria', rola: 'Realizacje — pasek na stronie głównej', def: STRIP.map(function (n) { return 'assets/photos/ola/' + n + '.jpg'; }) });
-    items.push({ k: 'portfolio:galeria', page: 'portfolio', kind: 'galeria', rola: 'Realizacje — galeria (kolejność jak na stronie)', def: P.map(function (p) { return p.src; }) });
-    items.push({ k: 'portfolio:podpisy', page: 'portfolio', kind: 'lista', rola: 'Realizacje — podpisy i kategorie (plik | opis | kategoria)', def: P.map(function (p) { return ofCms.nazwaPliku(p.src) + ' | ' + p.a + ' | ' + p.c; }).join('\n') });
-    items.push({ k: 'oferta:sezon', page: 'oferta', kind: 'lista', rola: 'Sezonowo w sklepie — nazwa | od (dd.mm) | do (dd.mm) | link do sklepu', def: ofCms.SEZON_DOMYSLNY });
-    items.push({ k: 'portfolio:kategorie', page: 'portfolio', kind: 'lista', rola: 'Realizacje — nazwy filtrów (jedna na linię)', def: CATS.map(function (c) { return c.label; }).join('\n') });
+    items.push({ k: 'wspolne:menu', page: 'wspolne', kind: 'lista', rola: 'Menu, nazwy zakładek (jedna na linię)', def: TABS.map(function (t) { return t.label; }).join('\n') });
+    items.push({ k: 'home:pasek', page: 'home', kind: 'galeria', rola: 'Realizacje, pasek na stronie głównej', def: STRIP.map(function (n) { return 'assets/photos/ola/' + n + '.jpg'; }) });
+    items.push({ k: 'portfolio:galeria', page: 'portfolio', kind: 'galeria', rola: 'Realizacje, galeria (kolejność jak na stronie)', def: P.map(function (p) { return p.src; }) });
+    items.push({ k: 'portfolio:podpisy', page: 'portfolio', kind: 'lista', rola: 'Realizacje, podpisy i kategorie (plik | opis | kategoria)', def: P.map(function (p) { return ofCms.nazwaPliku(p.src) + ' | ' + p.a + ' | ' + p.c; }).join('\n') });
+    items.push({ k: 'oferta:sezon', page: 'oferta', kind: 'lista', rola: 'Sezonowo w sklepie, nazwa | od (dd.mm) | do (dd.mm) | link do sklepu', def: ofCms.SEZON_DOMYSLNY });
+    items.push({ k: 'portfolio:kategorie', page: 'portfolio', kind: 'lista', rola: 'Realizacje, nazwy filtrów (jedna na linię)', def: CATS.map(function (c) { return c.label; }).join('\n') });
 
     var PH_DEF = {}, stan = { cmsDraft: {}, cmsPub: {}, cmsStamp: {}, cmsPhotos: {} };
     var krotko = function (x) { return x.length > 38 ? x.slice(0, 37) + '…' : x; };
@@ -579,7 +590,7 @@
       if (i.tag === 'h1') return 'Tytuł strony';
       if (/^h[23]$/.test(i.tag)) return 'Nagłówek sekcji';
       var r = i.rola.charAt(0).toUpperCase() + i.rola.slice(1);
-      if (i.strefa) return i.strefa + ' — ' + i.rola;
+      if (i.strefa) return i.strefa + ', ' + i.rola;
       return i.ctx ? r + ' · ' + krotko(i.ctx) : r + ' nad tytułem';
     };
     var pages = STRONY.map(function (st) {
@@ -825,7 +836,7 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Google (Analytics 4, Ads) — RIEN ne se charge sans l'accord du       */
+  /* Google (Analytics 4, Ads), RIEN ne se charge sans l'accord du       */
   /* visiteur. Les identifiants viennent de seo.php (window.__ofGoogle),  */
   /* réglés dans le back office → Integracje i SEO. Refus = aucun cookie. */
   /* ------------------------------------------------------------------ */
@@ -907,8 +918,8 @@
     }
     if (formularz) {
       js = ofCms.tlumaczJs(js);
-      if (dc && jezyk !== 'pl') dc.innerHTML = ofCms.tlumaczSzablon(dc.innerHTML);
-      przechwycFetch(jezyk !== 'pl' ? ofCms.tlumaczSzablon : null, null);
+      if (dc) { var dcPrzed = dc.innerHTML, dcPo = ofCms.tlumaczSzablon(dcPrzed); if (dcPo !== dcPrzed) dc.innerHTML = dcPo; }
+      przechwycFetch(ofCms.tlumaczSzablon, null);
     }
     if (ekran === 'Back office') {
       // Base sans aucune demande : l'écran « zapytania » lisait this.ZAP[0].id et tout le back office tombait.

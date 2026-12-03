@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  dpd.php — expédition par DPD Polska. Intégration complète.
+//  dpd.php, expédition par DPD Polska. Intégration complète.
 //
 //  POURQUOI UN SECOND TRANSPORTEUR. InPost couvre la Pologne et s'arrête là.
 //  La boutique a vingt-six pays ouverts à la vente et un seul transporteur :
@@ -28,7 +28,7 @@
 //  commerciale, pas une constante technique : un prix inventé ici se paierait
 //  sur chaque colis, en silence, jusqu'à ce que quelqu'un fasse les comptes.
 //  Les prix vivent dans wsm_shipping_methods, le pays desservi dans sa colonne
-//  `countries` — les deux se règlent sans toucher au code.
+//  `countries`, les deux se règlent sans toucher au code.
 //
 //  LES MÊMES RÈGLES QUE POUR INPOST, PARCE QU'ELLES NE DÉPENDENT PAS DU
 //  TRANSPORTEUR :
@@ -89,10 +89,10 @@ function wsm_dpd_enabled(): bool {
 }
 
 /**
- * Ce qui manque — pour l'écrire à l'écran plutôt que de le laisser deviner.
+ * Ce qui manque, pour l'écrire à l'écran plutôt que de le laisser deviner.
  * L'extension PHP figure dans la même liste que les identifiants : pour qui
  * regarde l'écran, « il manque le mot de passe » et « il manque soap » sont
- * la même phrase — « ça ne partira pas tant que… ».
+ * la même phrase, « ça ne partira pas tant que… ».
  */
 function wsm_dpd_manquants(): array {
     $c = wsm_dpd_cfg();
@@ -103,7 +103,7 @@ function wsm_dpd_manquants(): array {
     if ($c['fid'] === '')      $out[] = 'numer klienta (FID)';
     if ($c['sender_name'] === '' || $c['sender_address'] === ''
         || $c['sender_city'] === '' || $c['sender_postcode'] === '') {
-        // Sans expéditeur, DPD accepte parfois le colis — et il n'a alors
+        // Sans expéditeur, DPD accepte parfois le colis, et il n'a alors
         // aucune adresse de retour. Un colis refusé à l'arrivée disparaît.
         $out[] = 'adres nadawcy';
     }
@@ -154,7 +154,7 @@ function wsm_dpd_client(): ?SoapClient {
  * DPD LIVRE À UNE ADRESSE. Les points DPD Pickup existent, mais ils exigent
  * un sélecteur sur carte et un champ de code à eux ; les offrir sans ça
  * reviendrait à demander au client de retenir un identifiant qu'il n'a nulle
- * part — exactement le défaut qu'on vient de réparer côté Paczkomat. Tant que
+ * part, exactement le défaut qu'on vient de réparer côté Paczkomat. Tant que
  * ce sélecteur n'existe pas, DPD est un service à l'adresse, et rien d'autre.
  */
 function wsm_dpd_payload(array $order): array {
@@ -164,7 +164,7 @@ function wsm_dpd_payload(array $order): array {
 
     $destinataire = [
         'company'     => (string) ($order['company'] ?? ''),
-        'name'        => trim((string) (($order['first_name'] ?? '') . ' ' . ($order['last_name'] ?? ''))) ?: '—',
+        'name'        => trim((string) (($order['first_name'] ?? '') . ' ' . ($order['last_name'] ?? ''))) ?: '-',
         'address'     => trim((string) (($ship['street'] ?? '') . ' ' . ($ship['building'] ?? ''))),
         'city'        => (string) ($ship['city'] ?? ''),
         'postalCode'  => $cp($ship['postcode'] ?? ''),
@@ -227,7 +227,7 @@ function wsm_dpd_blockers(array $order): array {
     return wsm_ship_blockers_adresse($order);
 }
 
-/** Un objet SOAP en tableau, récursivement — la réponse arrive en stdClass. */
+/** Un objet SOAP en tableau, récursivement, la réponse arrive en stdClass. */
 function wsm_dpd_tab($v): array {
     return json_decode(json_encode($v, JSON_UNESCAPED_UNICODE) ?: '[]', true) ?: [];
 }
@@ -236,7 +236,7 @@ function wsm_dpd_tab($v): array {
  * Le numéro de suivi dans une réponse DPD, quel que soit l'étage où il se
  * trouve. La forme varie d'une version du service à l'autre, et une réponse
  * bien reçue dont on ne sait pas lire le numéro produirait une expédition
- * « créée » sans suivi — ce qui est pire qu'une erreur franche.
+ * « créée » sans suivi, ce qui est pire qu'une erreur franche.
  */
 function wsm_dpd_waybill(array $res): string {
     $trouve = '';
@@ -251,7 +251,7 @@ function wsm_dpd_waybill(array $res): string {
 /**
  * Crée l'expédition chez DPD. Renvoie [ligne d'expédition, erreur|null].
  *
- * Sans identifiants — ou sans l'extension soap — la ligne reste
+ * Sans identifiants, ou sans l'extension soap, la ligne reste
  * `oczekuje_na_konfiguracje` : un état d'attente annoncé, pas un échec
  * silencieux. La commande est payée, et le colis part à la main en attendant.
  */
@@ -312,10 +312,10 @@ function wsm_dpd_create(PDO $pdo, array $order): array {
 }
 
 /**
- * L'ÉTIQUETTE — celle que DPD scanne, en PDF.
+ * L'ÉTIQUETTE, celle que DPD scanne, en PDF.
  *
  * Elle ne s'ouvre pas d'un simple lien : le service exige le login et le mot
- * de passe du compte. Les donner au navigateur reviendrait à les publier —
+ * de passe du compte. Les donner au navigateur reviendrait à les publier,
  * n'importe qui ouvrant les outils de développement pourrait expédier sur
  * notre compte. La console va donc chercher le PDF côté serveur et ne relaie
  * que le document.
@@ -362,14 +362,14 @@ function wsm_dpd_label(array $order, string $format = 'A6'): array {
 
     $bin = base64_decode($doc, true);
     // Un PDF commence par %PDF. Si ce n'est pas le cas, DPD a renvoyé autre
-    // chose — un message d'erreur, le plus souvent — et l'ouvrir dans un
+    // chose, un message d'erreur, le plus souvent, et l'ouvrir dans un
     // lecteur donnerait une page blanche sans explication.
     if ($bin === false || !str_starts_with($bin, '%PDF')) return [null, '', 'dpd_zla_etykieta'];
     return [$bin, 'application/pdf', null];
 }
 
 /**
- * L'ENLÈVEMENT. Commande le passage du chauffeur et rend le protocole —
+ * L'ENLÈVEMENT. Commande le passage du chauffeur et rend le protocole,
  * le papier que le chauffeur signe, et la seule preuve que les colis lui ont
  * bien été remis le jour où l'un d'eux manque à l'arrivée.
  *

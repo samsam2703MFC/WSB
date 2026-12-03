@@ -16,7 +16,7 @@ export interface ButtonProps {
   size?: 'sm' | 'md' | 'lg';
   /** Icon name from public/icons rendered before the label. */
   iconLeft?: string;
-  /** Icon name rendered after the label — use for "arrow-right" style forward motion. */
+  /** Icon name rendered after the label, use for "arrow-right" style forward motion. */
   iconRight?: string;
   fullWidth?: boolean;
   disabled?: boolean;

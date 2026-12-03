@@ -6,7 +6,7 @@ import { isIdentifier } from '@/lib/data/catalogue';
 type Ctx = { params: Promise<{ name: string }> };
 
 /**
- * GET /api/admin/catalogue/sources/:name — one source's columns, annotated.
+ * GET /api/admin/catalogue/sources/:name, one source's columns, annotated.
  *
  * Also returns the CREATE VIEW that would wrap a bare table, as text. This app never
  * issues DDL: a back office that can reshape a database can do it by accident.

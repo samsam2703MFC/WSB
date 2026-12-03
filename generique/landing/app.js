@@ -1,11 +1,11 @@
 /* =====================================================================
-   Mister Szoko — landing, rendu data-driven multilingue (pl / uk / en).
+   Mister Szoko, landing, rendu data-driven multilingue (pl / uk / en).
    =====================================================================
    Source de vérité au runtime : l'API publique
      GET ../backoffice/api/landing/content?lang=xx
    (tables wsm_landing_i18n + wsm_landing_products, éditables via l'API
    admin sans redéploiement). Repli hors-API (GitHub Pages, dev, panne) :
-   content_seed.json — le MÊME fichier qui seed la base côté serveur.
+   content_seed.json, le MÊME fichier qui seed la base côté serveur.
    La page ne contient AUCUN texte en dur ; app.js non plus.
    ===================================================================== */
 (function () {

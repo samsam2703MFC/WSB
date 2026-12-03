@@ -1,20 +1,20 @@
 <?php
 // ============================================================================
-//  e2e_campaign.php — les envois groupés, et les garde-fous qui empêchent
+//  e2e_campaign.php, les envois groupés, et les garde-fous qui empêchent
 //  qu'ils coûtent la boutique.
 //
 //  Ce qui est démontré, dans l'ordre de ce que ça casse :
 //
 //   1. RIEN NE PART VERS SMTP. Les messages entrent en FILE. Cent messages
 //      poussés d'un coup depuis une IP qui n'en envoie jamais coûtent la
-//      réputation du domaine — et avec elle, les confirmations de commande.
+//      réputation du domaine, et avec elle, les confirmations de commande.
 //   2. ON N'ÉCRIT QU'À CEUX QUI ONT ACHETÉ. Une adresse sans commande payée
 //      n'a pas de relation commerciale avec nous.
 //   3. LE REFUS PRIME SUR TOUT, et il survit à la campagne suivante.
 //   4. UN ENVOI PART UNE SEULE FOIS. Recevoir deux fois la même offre fait
 //      se désabonner ceux qui allaient acheter.
 //   5. CHAQUE MESSAGE PORTE SON LIEN DE SORTIE. Sans lui l'envoi est
-//      illégal, pas seulement impoli — et le lien est ajouté par le code,
+//      illégal, pas seulement impoli, et le lien est ajouté par le code,
 //      pas laissé à la rédaction.
 //   6. LE JETON DE DÉSABONNEMENT NE VAUT QUE POUR SON ADRESSE.
 //
@@ -40,7 +40,7 @@ $envois = 0;
 wsm_mail_transport(function (array $m) use (&$envois) { $envois++; return [true, '']; });
 wsm_camp_ensure($pdo);
 
-echo "webshop_mrszoko — end-to-end kampanie\n\n";
+echo "webshop_mrszoko, end-to-end kampanie\n\n";
 
 $sfx = bin2hex(random_bytes(3));
 register_shutdown_function(function () use ($pdo, $sfx) {
@@ -65,7 +65,7 @@ $pdo->prepare("INSERT INTO wsm_products (id, category_id, nom, prix, statut, act
                VALUES (?,?,?,80.00,'Opublikowany',1,1,?,99,0.23,250,200,150,100,?,5.00)")
      ->execute([$pid, $cat, 'Camp ' . $sfx, $pid, strtoupper($sfx)]);
 
-// Trois acheteurs payés, un impayé — et une adresse qui n'a jamais rien pris.
+// Trois acheteurs payés, un impayé, et une adresse qui n'a jamais rien pris.
 $cmd = function (string $email, string $paiement, string $quand) use ($pdo, $pid): int {
     $pdo->prepare("INSERT INTO wsm_orders (code, access_token, email, first_name, last_name, lang,
                         status, payment_status, items_net, items_gross, shipping_net, shipping_gross,
@@ -96,7 +96,7 @@ $cmd($impaye, 'oczekuje', $recent);
 echo "-- kto dostanie wiadomość --\n";
 $tous = array_column(wsm_camp_audience($pdo, 'klienci'), 'email');
 ok('celui qui a payé est dans l\'audience', in_array($acheteur, $tous, true), count($tous));
-ok('celui qui n\'a PAS payé n\'y est pas — pas de relation commerciale',
+ok('celui qui n\'a PAS payé n\'y est pas, pas de relation commerciale',
    !in_array($impaye, $tous, true), $tous);
 
 $stali = array_column(wsm_camp_audience($pdo, 'stali'), 'email');
@@ -133,7 +133,7 @@ ok('un corps de trois mots est refusé', $idCourt === 0, $mCourt);
 
 [$cid, $mC] = wsm_camp_create($pdo, [
     'nom' => 'test-' . $sfx, 'segment' => 'stali', 'sujet' => 'Nowa czekolada w sklepie',
-    'corps' => "Dzień dobry {{imie}},\n\nmamy nową tabliczkę — 72 % z Ghany. Zapraszamy.",
+    'corps' => "Dzień dobry {{imie}},\n\nmamy nową tabliczkę, 72 % z Ghany. Zapraszamy.",
 ], 'test');
 ok('une campagne complète est créée', $cid > 0, $mC);
 ok('et le message annonce le nombre de destinataires', str_contains($mC, 'Odbiorców'), $mC);
@@ -210,5 +210,5 @@ ok('le prénom remplace le marqueur', str_contains($corps, 'Ala') && !str_contai
 ok('le lien de sortie est ajouté par le CODE, pas par la rédaction',
    str_contains($corps, 'stop=') && !str_contains((string) $camp['corps'], 'stop='));
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

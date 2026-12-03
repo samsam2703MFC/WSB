@@ -1,4 +1,4 @@
-/* Mister Szoko — Color system
+/* Mister Szoko, Color system
    Rooted in the logo's deep chocolate brown (#41281A).
    Warm, edible palette: chocolate darks, cream neutrals, caramel + berry accents. */
 :root {
@@ -30,11 +30,11 @@
 
   /* ---- Accents ---- */
   --caramel-600: #A96A2C;
-  --caramel-500: #C68A3C; /* warm gold caramel — primary accent */
+  --caramel-500: #C68A3C; /* warm gold caramel, primary accent */
   --caramel-400: #DDA556;
   --gold-500:    #E0B24A; /* foil / premium highlight */
   --berry-600:   #8E2A45;
-  --berry-500:   #A93A57; /* raspberry pairing — sale / editorial pop */
+  --berry-500:   #A93A57; /* raspberry pairing, sale / editorial pop */
   --pistachio:   #7C8A4E; /* garnish green */
 
   /* ---- Semantic (warm-tuned) ---- */

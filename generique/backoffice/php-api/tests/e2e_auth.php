@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_auth.php — preuve end-to-end de l'authentification, sur l'API HTTP réelle.
+//  e2e_auth.php, preuve end-to-end de l'authentification, sur l'API HTTP réelle.
 //
 //  Couvre :
 //    • cloisonnement : /landing/content public, /franchisor/* fermé sans identité
@@ -43,12 +43,12 @@ function http(string $method, string $url, ?array $body = null, ?string $token =
     return [$code, json_decode($raw ?: 'null', true), (string) $raw];
 }
 
-echo "webshop_mrszoko — end-to-end authentication test\n";
+echo "webshop_mrszoko, end-to-end authentication test\n";
 echo "base: $BASE\n\n";
 
 [$code] = http('GET', "$BASE/landing/content");
 ok('API reachable (GET /landing/content → 200)', $code === 200, $code);
-if ($code !== 200) { echo "\nAPI not reachable — start it with ./serve.sh\n"; exit(1); }
+if ($code !== 200) { echo "\nAPI not reachable, start it with ./serve.sh\n"; exit(1); }
 
 // ---- 1. Cloisonnement public / privé ---------------------------------------
 echo "-- cloisonnement --\n";

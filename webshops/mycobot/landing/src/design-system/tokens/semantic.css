@@ -1,4 +1,4 @@
-/* Semantic aliases — components reference these, never the base palette directly. */
+/* Semantic aliases, components reference these, never the base palette directly. */
 :root {
   /* Brand */
   --brand: var(--plum-500);
@@ -9,7 +9,7 @@
   --brand-on: var(--slate-0);
   --brand-ink: var(--navy-900);
 
-  /* Warm CTA — the landing's conversion colour. Always with navy ink on top. */
+  /* Warm CTA, the landing's conversion colour. Always with navy ink on top. */
   --cta-warm: var(--ember-500);
   --cta-warm-hover: var(--ember-600);
   --cta-warm-press: var(--ember-700);
@@ -63,7 +63,7 @@
   --status-info: var(--blue-500);
   --status-neutral: var(--slate-400);
 
-  /* Data-viz series — ordered; stop at 6 and repeat with 70% opacity if needed. */
+  /* Data-viz series, ordered; stop at 6 and repeat with 70% opacity if needed. */
   --chart-1: var(--plum-500);
   --chart-2: var(--navy-500);
   --chart-3: var(--teal-500);

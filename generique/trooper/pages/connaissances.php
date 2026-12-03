@@ -1,5 +1,5 @@
 <?php
-// Étape 3 — Donner des connaissances : vérifier, masquer, puis seulement enregistrer (spec §6, §13).
+// Étape 3, Donner des connaissances : vérifier, masquer, puis seulement enregistrer (spec §6, §13).
 defined('TROOPER') || exit;
 $f = $ctx['firma']; $m = $ctx['membre'];
 $admin = tr_admin($ctx);
@@ -61,7 +61,7 @@ tr_head(t('Connaissances'), $ctx, 'connaissances');
     </div>
     <label><?= e(t('Texte')) ?> <small><?= e(t('Collez le contenu (FAQ, grille tarifaire, procédure…), ou joignez un fichier texte ci-dessous.')) ?></small>
       <textarea name="texte" rows="<?= $apercu ? 6 : 10 ?>" maxlength="200000"><?= e($texte) ?></textarea></label>
-    <label><?= e(t('Fichier')) ?> <small><?= e(t('.txt, .md, .csv, .tsv, .json, .html — 2 Mo au plus')) ?></small><input type="file" name="fichier" accept=".txt,.md,.csv,.tsv,.json,.html,.htm"></label>
+    <label><?= e(t('Fichier')) ?> <small><?= e(t('.txt, .md, .csv, .tsv, .json, .html, 2 Mo au plus')) ?></small><input type="file" name="fichier" accept=".txt,.md,.csv,.tsv,.json,.html,.htm"></label>
     <?php if ($apercu): ?>
       <div class="encadre">
         <?php if ($apercu['trouves']): ?>
@@ -74,8 +74,8 @@ tr_head(t('Connaissances'), $ctx, 'connaissances');
         <details><summary><?= e(t('Aperçu de la version masquée')) ?></summary><pre class="apercu"><?= e(mb_substr($apercu['masque'], 0, 3000)) ?><?= mb_strlen($apercu['masque']) > 3000 ? "\n…" : '' ?></pre></details>
       </div>
       <fieldset class="radios"><legend><?= e(t('Ce que vous enregistrez')) ?></legend>
-        <label class="coche"><input type="radio" name="traitement" value="masquer" checked> <?= th('<b>Version masquée</b> — recommandé. Seule la version nettoyée est conservée ; l\'original n\'est gardé nulle part.') ?></label>
-        <label class="coche"><input type="radio" name="traitement" value="fictives"> <?= th('<b>Données fictives</b> — un jeu de démonstration (supprimable d\'un clic dans Confidentialité).') ?></label>
+        <label class="coche"><input type="radio" name="traitement" value="masquer" checked> <?= th('<b>Version masquée</b>, recommandé. Seule la version nettoyée est conservée ; l\'original n\'est gardé nulle part.') ?></label>
+        <label class="coche"><input type="radio" name="traitement" value="fictives"> <?= th('<b>Données fictives</b>, un jeu de démonstration (supprimable d\'un clic dans Confidentialité).') ?></label>
         <label class="coche"><input type="radio" name="traitement" value="reelles"> <?= th('<b>Données réelles</b>, telles quelles (les mots de passe et clés restent masqués).') ?></label>
         <label class="coche petit"><input type="checkbox" name="assume" value="1"> <?= e(t('Je confirme que ces données réelles peuvent être utilisées par les agents.')) ?></label>
       </fieldset>

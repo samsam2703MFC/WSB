@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  ksef.php — Krajowy System e-Faktur : la facture n'existe qu'une fois
+//  ksef.php, Krajowy System e-Faktur : la facture n'existe qu'une fois
 //  enregistrée par l'État.
 //
 //  CE QUE CE FICHIER PEUT ET NE PEUT PAS FAIRE, DIT TOUT DE SUITE.
@@ -9,7 +9,7 @@
 //  d'autorisation délivré au NIP du vendeur, ET la clé publique du ministère
 //  avec laquelle ce jeton est chiffré avant de partir. Nous n'avons ni l'un
 //  ni l'autre. Ce module est donc écrit FERMÉ : sans ces deux éléments rien
-//  ne part, et l'écran le dit. Même règle que tpay, InPost et Allegro — une
+//  ne part, et l'écran le dit. Même règle que tpay, InPost et Allegro, une
 //  intégration à moitié branchée est pire qu'une absente, parce qu'on croit
 //  avoir déclaré.
 //
@@ -18,7 +18,7 @@
 //   1. LE DOCUMENT XML FA(2) LUI-MÊME. C'est la partie longue et la seule
 //      qui se trompe en silence : une ventilation de TVA rangée dans le
 //      mauvais champ passe la validation et fausse la déclaration. Il se
-//      construit ici, à partir de la facture FIGÉE, et se télécharge — on
+//      construit ici, à partir de la facture FIGÉE, et se télécharge, on
 //      peut le déposer à la main sur le portail du ministère dès aujourd'hui.
 //   2. CE QUI EMPÊCHE D'ENVOYER, facture par facture, écrit en polonais.
 //      Un NIP mal formé ou une vente intracommunautaire sans numéro de TVA
@@ -36,7 +36,7 @@
 //
 //   3. LE NUMÉRO KSeF S'ÉCRIT UNE FOIS ET NE SE RÉÉCRIT JAMAIS. C'est
 //      l'identité légale du document. Un second dépôt de la même facture
-//      crée un DOUBLON au registre — que seule une correction efface.
+//      crée un DOUBLON au registre, que seule une correction efface.
 //      L'idempotence est portée par la colonne `ksef_number` et par un
 //      UPDATE gardé sur son vide.
 //
@@ -68,7 +68,7 @@ const WSM_KSEF_RODZAJE = ['faktura' => 'VAT', 'korekta' => 'KOR'];
  *
  * `odrzucona` est un état FINAL et bavard : le KSeF a refusé le document et
  * a dit pourquoi. On garde la raison plutôt que de remettre la facture dans
- * la file — la relancer telle quelle la ferait refuser à l'identique.
+ * la file, la relancer telle quelle la ferait refuser à l'identique.
  */
 const WSM_KSEF_STANY = [
     'oczekuje'  => 'Czeka na wysyłkę',
@@ -128,14 +128,14 @@ function wsm_ksef_manquants(): array {
     $c = wsm_ksef_cfg();
     $out = [];
     if ($c['nip'] === '') {
-        $out[] = 'NIP sprzedawcy (10 cyfr) — z ekranu Ustawienia, sekcja faktur';
+        $out[] = 'NIP sprzedawcy (10 cyfr), z ekranu Ustawienia, sekcja faktur';
     }
     if ($c['token'] === '') {
-        $out[] = 'token autoryzacyjny KSeF — generowany w aplikacji KSeF na NIP sprzedawcy, '
+        $out[] = 'token autoryzacyjny KSeF, generowany w aplikacji KSeF na NIP sprzedawcy, '
                . 'trzymany wyłącznie po stronie serwera';
     }
     if ($c['public_key'] === '') {
-        $out[] = 'ścieżka do klucza publicznego Ministerstwa Finansów — bez niego tokenu '
+        $out[] = 'ścieżka do klucza publicznego Ministerstwa Finansów, bez niego tokenu '
                . 'nie da się zaszyfrować, więc sesji nie da się otworzyć';
     } elseif (!is_file($c['public_key'])) {
         $out[] = 'plik klucza publicznego nie istnieje pod podaną ścieżką: ' . $c['public_key'];
@@ -144,7 +144,7 @@ function wsm_ksef_manquants(): array {
 }
 
 // ---------------------------------------------------------------------------
-//  Petites conversions — chacune est un endroit où l'on se trompe en silence
+//  Petites conversions, chacune est un endroit où l'on se trompe en silence
 // ---------------------------------------------------------------------------
 
 /** Un NIP nu : sans espaces, sans tirets, sans préfixe pays. 10 chiffres ou ''. */
@@ -206,7 +206,7 @@ function wsm_ksef_x(string $s): string {
 
 /**
  * Les raisons pour lesquelles CETTE facture ne peut pas partir, en polonais
- * et au complet — pas la première trouvée.
+ * et au complet, pas la première trouvée.
  *
  * Rendre la liste entière plutôt que s'arrêter au premier défaut évite la
  * réparation en escalier : on corrige le NIP, on relance, on découvre qu'il
@@ -220,12 +220,12 @@ function wsm_ksef_blockers(PDO $pdo, array $inv): array {
         // Règle 2. Ce n'est pas un manque à combler : c'est un document qui
         // n'a rien à faire au registre national.
         return [$kind === 'paragon'
-            ? 'e-paragon nie jest fakturą — KSeF go nie przyjmuje i nie powinien'
-            : 'proforma nie jest dokumentem księgowym — do KSeF nie trafia'];
+            ? 'e-paragon nie jest fakturą, KSeF go nie przyjmuje i nie powinien'
+            : 'proforma nie jest dokumentem księgowym, do KSeF nie trafia'];
     }
 
     if (trim((string) ($inv['ksef_number'] ?? '')) !== '') {
-        $out[] = 'ta faktura ma już numer KSeF — drugie wysłanie utworzyłoby duplikat w rejestrze';
+        $out[] = 'ta faktura ma już numer KSeF, drugie wysłanie utworzyłoby duplikat w rejestrze';
     }
     if (wsm_ksef_nip((string) ($inv['seller_nip'] ?? '')) === '') {
         $out[] = 'NIP sprzedawcy nie jest dziesięciocyfrowy';
@@ -243,7 +243,7 @@ function wsm_ksef_blockers(PDO $pdo, array $inv): array {
         // FA(2) accepte d'autres devises, mais exige alors le cours et sa
         // date. Nous n'avons ni l'un ni l'autre : mieux vaut le dire que
         // déposer un document au cours implicite de 1.
-        $out[] = 'waluta inna niż PLN wymaga kursu i daty kursu — tego nie mamy';
+        $out[] = 'waluta inna niż PLN wymaga kursu i daty kursu, tego nie mamy';
     }
     if ($kind === 'faktura' && (int) ($inv['total_gross'] ?? 0) <= 0) {
         $out[] = 'faktura na kwotę zerową';
@@ -255,11 +255,11 @@ function wsm_ksef_blockers(PDO $pdo, array $inv): array {
     if (!empty($inv['reverse_charge'])) {
         [$kod, $num] = wsm_ksef_vat_eu((string) ($inv['buyer_vat_eu'] ?? ''));
         if ($num === '') {
-            $out[] = 'dostawa wewnątrzwspólnotowa bez numeru VAT-UE nabywcy — '
+            $out[] = 'dostawa wewnątrzwspólnotowa bez numeru VAT-UE nabywcy, '
                    . 'stawka 0 % byłaby nieudokumentowana';
         }
         if ((int) ($inv['total_vat'] ?? 0) !== 0) {
-            $out[] = 'dostawa wewnątrzwspólnotowa z niezerowym VAT — dokument sam sobie przeczy';
+            $out[] = 'dostawa wewnątrzwspólnotowa z niezerowym VAT, dokument sam sobie przeczy';
         }
     }
 
@@ -287,13 +287,13 @@ function wsm_ksef_korygowana(PDO $pdo, array $inv): ?array {
 }
 
 // ---------------------------------------------------------------------------
-//  La ventilation de TVA — le seul endroit où une erreur est invisible
+//  La ventilation de TVA, le seul endroit où une erreur est invisible
 // ---------------------------------------------------------------------------
 
 /**
  * FA(2) ne veut pas d'un tableau de taux : il veut des CHAMPS NOMMÉS, un par
  * taux, et il faut ranger chaque montant dans le bon. Se tromper de champ ne
- * déclenche aucune erreur de validation — le document passe, et la
+ * déclenche aucune erreur de validation, le document passe, et la
  * déclaration de TVA est fausse.
  *
  *   P_13_1 / P_14_1   base et TVA à 23 %
@@ -326,7 +326,7 @@ function wsm_ksef_pola_vat(array $inv): array {
         if ($pct === 8)          { $add('P_13_2', $net); $add('P_14_2', $vat); continue; }
         if ($pct === 5)          { $add('P_13_3', $net); $add('P_14_3', $vat); continue; }
         // Un taux que le schéma ne connaît pas ne s'invente pas : on le range
-        // en exonéré, où il reste VISIBLE plutôt que dilué dans le 23 % — et
+        // en exonéré, où il reste VISIBLE plutôt que dilué dans le 23 %, et
         // `wsm_ksef_stawki_obce()` le signale à l'écran.
         $add('P_13_7', $net);
     }
@@ -385,7 +385,7 @@ function wsm_ksef_xml(PDO $pdo, array $inv, string $now = ''): string {
     $o[] = '    <SystemInfo>' . htmlspecialchars(wsm_brand_name(), ENT_XML1) . ' back office</SystemInfo>';
     $o[] = '  </Naglowek>';
 
-    // Podmiot1 — le vendeur, tel qu'il était au jour de l'émission.
+    // Podmiot1, le vendeur, tel qu'il était au jour de l'émission.
     $o[] = '  <Podmiot1>';
     $o[] = '    <DaneIdentyfikacyjne>';
     $o[] = '      <NIP>' . $x(wsm_ksef_nip((string) $inv['seller_nip'])) . '</NIP>';
@@ -398,7 +398,7 @@ function wsm_ksef_xml(PDO $pdo, array $inv, string $now = ''): string {
     $o[] = '    </Adres>';
     $o[] = '  </Podmiot1>';
 
-    // Podmiot2 — l'acheteur. Trois identités possibles, et il faut choisir :
+    // Podmiot2, l'acheteur. Trois identités possibles, et il faut choisir :
     // un numéro de TVA intracommunautaire pour la vente WDT, un NIP pour une
     // entreprise polonaise, et l'absence assumée d'identifiant pour un
     // particulier. `BrakID` n'est pas un défaut de données : c'est ce que le
@@ -569,7 +569,7 @@ function wsm_ksef_kpis(PDO $pdo, ?array $file = null): array {
         'odrzucone'   => $n("SELECT COUNT(*) FROM wsm_invoices WHERE ksef_status = 'odrzucona'"),
         // Ce que la file NE MONTRE PAS. Sans ce nombre, un écran qui affiche
         // deux cents lignes sur trois cent soixante se lit « voilà tout ce
-        // qui reste » — et le jour de la bascule il en manque cent soixante
+        // qui reste », et le jour de la bascule il en manque cent soixante
         // que personne n'a jamais vues. Une troncature muette se lit comme
         // une couverture complète.
         'wszystkie'   => wsm_ksef_poza_rejestrem($pdo),
@@ -590,7 +590,7 @@ function wsm_ksef_poza_rejestrem(PDO $pdo): int {
 /**
  * Inscrit le résultat d'un dépôt. RÈGLE 3 : le numéro KSeF ne s'écrit qu'une
  * fois. L'UPDATE est gardé sur `ksef_number = ''`, donc deux exécutions
- * concurrentes ne peuvent pas en écrire deux — la seconde ne touche aucune
+ * concurrentes ne peuvent pas en écrire deux, la seconde ne touche aucune
  * ligne et le sait.
  *
  * @return bool vrai si c'est bien CET appel qui a écrit
@@ -609,7 +609,7 @@ function wsm_ksef_mark(PDO $pdo, int $id, string $status, string $number = '', s
 
     // Un état sans numéro (attente, refus, panne) se réécrit librement : il
     // ne porte aucune identité légale. Mais jamais sur une facture déjà
-    // inscrite — un refus ne peut pas venir après une acceptation.
+    // inscrite, un refus ne peut pas venir après une acceptation.
     $st = $pdo->prepare("UPDATE wsm_invoices SET ksef_status = ?, ksef_at = ?
                           WHERE id = ? AND ksef_number = ''");
     $st->execute([$status, date('Y-m-d H:i:s'), $id]);
@@ -621,7 +621,7 @@ function wsm_ksef_mark(PDO $pdo, int $id, string $status, string $number = '', s
 }
 
 // ---------------------------------------------------------------------------
-//  L'envoi — fermé, et qui explique pourquoi
+//  L'envoi, fermé, et qui explique pourquoi
 // ---------------------------------------------------------------------------
 
 /**
@@ -644,7 +644,7 @@ function wsm_ksef_run(PDO $pdo, string $actor = '', ?array $file = null): array 
     }
     if (!$gotowe) {
         return ['wyslane' => 0, 'pominiete' => 0,
-                'message' => 'Nie ma czego wysłać — każda faktura albo jest już w rejestrze, albo ma blokadę.'];
+                'message' => 'Nie ma czego wysłać, każda faktura albo jest już w rejestrze, albo ma blokadę.'];
     }
 
     // Le canal ouvert, le dépôt se fait facture par facture, et le résultat
@@ -667,7 +667,7 @@ function wsm_ksef_run(PDO $pdo, string $actor = '', ?array $file = null): array 
  * La session KSeF se noue en trois temps : on demande un défi (challenge),
  * on chiffre le jeton d'autorisation avec la clé publique du ministère et
  * l'horodatage du défi, puis on ouvre la session avec ce paquet. Sans la
- * clé, le deuxième temps est impossible — c'est pour ça que le fichier de
+ * clé, le deuxième temps est impossible, c'est pour ça que le fichier de
  * clé fait partie des identifiants requis et pas d'un réglage optionnel.
  *
  * @return array{0:?string,1:?string} [numer KSeF, błąd]

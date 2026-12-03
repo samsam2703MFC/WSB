@@ -10,7 +10,7 @@ export interface CardProps {
   /** Optional header title (rendered in the display face). */
   title?: React.ReactNode;
   subtitle?: React.ReactNode;
-  /** Header-right slot — usually a Button or IconButton. */
+  /** Header-right slot, usually a Button or IconButton. */
   actions?: React.ReactNode;
   /** Footer slot on a faint sunken strip. */
   footer?: React.ReactNode;

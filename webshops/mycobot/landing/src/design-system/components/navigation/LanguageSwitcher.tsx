@@ -4,7 +4,7 @@ import React from 'react';
 import { Icon } from '../core/Icon';
 
 export interface TfbLanguage {
-  /** tfb_languages.code — 'fr','en','nl','de','pl','uk','ru','ar'. */
+  /** tfb_languages.code, 'fr','en','nl','de','pl','uk','ru','ar'. */
   code: string;
   /** Native name as stored in tfb_languages.name. */
   name: string;
@@ -26,7 +26,7 @@ export const TFB_LANGUAGES: TfbLanguage[] = [
 
 /**
  * Persistent language selector for the 8 active locales. Shows the uppercase code in the
- * trigger and native names in the menu; no flag icons — a flag is a country, not a language.
+ * trigger and native names in the menu; no flag icons, a flag is a country, not a language.
  */
 export interface LanguageSwitcherProps {
   /** Active rows from tfb_languages, sorted by sort_order. Defaults to the 8 shipped locales. */
@@ -46,7 +46,7 @@ export function LanguageSwitcher({ languages = TFB_LANGUAGES, value = 'fr', onCh
   const current = languages.find((l) => l.code === value) || languages[0];
   const dark = tone === 'dark';
 
-  // Dismiss on outside click and on Escape — the trigger is keyboard-reachable, so the
+  // Dismiss on outside click and on Escape, the trigger is keyboard-reachable, so the
   // menu must be dismissable the same way.
   React.useEffect(() => {
     if (!open) return;

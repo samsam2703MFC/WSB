@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 /**
- * budowa.php — le KREATOR : composer la boutique en sections, sans code.
+ * budowa.php, le KREATOR : composer la boutique en sections, sans code.
  *
  * L'équipe voulait « un CMS de type site builder » : poser une photo ici, une
- * galerie là, un bandeau en haut de toutes les pages — et ne rien toucher à la
+ * galerie là, un bandeau en haut de toutes les pages, et ne rien toucher à la
  * partie boutique. C'est exactement le partage de cet écran : tout ce qui
  * n'est pas le catalogue, le panier et la caisse se compose ici, section par
  * section, dans l'ordre qu'on veut, dans les trois langues. Le catalogue
@@ -19,9 +19,9 @@ declare(strict_types=1);
  * (six signes, zéro HTML).
  *
  * TROIS CIBLES : la page d'accueil (sections mêlées au nagłówek, aux
- * obietnice, au catalogue — leur ordre est celui d'Układ strony, qu'on règle
+ * obietnice, au catalogue, leur ordre est celui d'Układ strony, qu'on règle
  * aussi ici), chaque page écrite dans Strony (ses sections viennent sous son
- * texte), et « cały sklep » — le pasek ogłoszeń, au-dessus du nagłówek de
+ * texte), et « cały sklep », le pasek ogłoszeń, au-dessus du nagłówek de
  * toutes les pages.
  *
  * L'aperçu à droite est la VRAIE page, rechargée après chaque enregistrement.
@@ -53,7 +53,7 @@ if ($edit) $celParam = wsm_section_cel((int) $edit['page_id']) === 'strona' ? (s
 
 $celId = null; $celNom = ''; $celUrl = $sklep; $celPage = null;
 if ($celParam === 'home')      { $celId = WSM_SECTION_HOME; $celNom = 'Strona główna'; }
-elseif ($celParam === 'site')  { $celId = WSM_SECTION_SITE; $celNom = 'Cały sklep — pasek ogłoszeń'; }
+elseif ($celParam === 'site')  { $celId = WSM_SECTION_SITE; $celNom = 'Cały sklep, pasek ogłoszeń'; }
 elseif (ctype_digit($celParam)) {
     foreach ($strony as $p) if ((int) $p['id'] === (int) $celParam) { $celPage = $p; break; }
     if ($celPage) { $celId = (int) $celPage['id']; $celNom = 'Strona: ' . ($celPage['title'] !== '' ? $celPage['title'] : '#' . $celId); $celUrl = $sklep . (string) $celPage['slug']; }
@@ -102,12 +102,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 wsm_audit($pdo, $qui, $id ? 'Zmiana sekcji' : 'Nowa sekcja',
                           ($types[$in['type']]['label'] ?? $in['type']) . ' #' . $sid . ' (' . $celNom . ')', 'Sklep');
                 $flash = ($id ? 'Zapisano. ' : 'Dodano. ')
-                       . (!empty($in['published']) ? 'Sekcja jest widoczna w sklepie — podgląd obok.' : 'To szkic: w sklepie jeszcze jej nie widać. Zaznacz „Widoczna”, gdy będzie gotowa.');
+                       . (!empty($in['published']) ? 'Sekcja jest widoczna w sklepie, podgląd obok.' : 'To szkic: w sklepie jeszcze jej nie widać. Zaznacz „Widoczna”, gdy będzie gotowa.');
             } elseif ($nouvelle !== null) {
                 wsm_media_delete($nouvelle);      // un refus ne laisse pas un fichier orphelin
             }
         }
-        if ($errs) { $flash = 'Nie zapisano — ' . implode('; ', $errs) . '.'; $kind = 'err'; if (!$id) $nowa = (string) $in['type']; }
+        if ($errs) { $flash = 'Nie zapisano, ' . implode('; ', $errs) . '.'; $kind = 'err'; if (!$id) $nowa = (string) $in['type']; }
     } elseif (isset($_POST['przesun'])) {
         $k = (string) ($_POST['k'] ?? '');
         $dir = $_POST['przesun'] === 'up' ? 'up' : 'down';
@@ -118,7 +118,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $k = (string) $_POST['przelacz'];
         $ok = $celId === WSM_SECTION_HOME ? wsm_layout_toggle($pdo, 'home', $k, $qui) : wsm_section_toggle($pdo, (int) $k, $qui);
         if ($ok) { wsm_audit($pdo, $qui, 'Kreator strony', "$celNom: $k pokaż/ukryj", 'Sklep'); $flash = 'Zmieniono widoczność. Sklep już to pokazuje.'; }
-        else { $flash = 'Ten element jest stały — nie da się go ukryć.'; $kind = 'err'; }
+        else { $flash = 'Ten element jest stały, nie da się go ukryć.'; $kind = 'err'; }
     } elseif (isset($_POST['usun'])) {
         $id = (int) $_POST['usun'];
         if (empty($_POST['na_pewno'])) { $flash = 'Zaznacz „tak, usuń”, żeby usunąć sekcję.'; $kind = 'err'; }
@@ -126,7 +126,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $s = wsm_section_delete($pdo, $id);
             if ($s) {
                 wsm_audit($pdo, $qui, 'Usunięcie sekcji', ($types[$s['type']]['label'] ?? $s['type']) . ' #' . $id . ' (' . $celNom . ')', 'Sklep');
-                $flash = 'Usunięto sekcję. Zdjęcia zostały w Mediach — tam można je usunąć, jeśli nic już ich nie używa.';
+                $flash = 'Usunięto sekcję. Zdjęcia zostały w Mediach, tam można je usunąć, jeśli nic już ich nie używa.';
             }
             $editId = 0; $edit = null;
         }
@@ -209,10 +209,10 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kreator strony' => ($formulaire || $c
 
 <p class="why">
   Tu <b>składa się</b> sklep z sekcji: zdjęcia, galerie, kafelki, teksty, banery z przyciskiem, pytania i odpowiedzi,
-  cytaty, pasek ogłoszeń nad nagłówkiem. Każda sekcja ma gotowy, dopasowany do sklepu szablon — wpisuje się
+  cytaty, pasek ogłoszeń nad nagłówkiem. Każda sekcja ma gotowy, dopasowany do sklepu szablon, wpisuje się
   treść i wybiera zdjęcia, a wygląd (kolory, czcionki) idzie z <a href="wyglad.php">Wyglądu</a>.
-  Katalog, koszyk i zamówienie zostają, jak są — buduje się <b>wokół</b> nich.
-  <?php if (!$isAdmin): ?><em>Twoja rola tylko ogląda — zmienia Centrala.</em><?php endif; ?>
+  Katalog, koszyk i zamówienie zostają, jak są, buduje się <b>wokół</b> nich.
+  <?php if (!$isAdmin): ?><em>Twoja rola tylko ogląda, zmienia Centrala.</em><?php endif; ?>
 </p>
 
 <nav class="bud-cele" aria-label="Gdzie">
@@ -231,8 +231,8 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kreator strony' => ($formulaire || $c
       <h2><?= h($celNom) ?> <span class="code"><?= count($liste) ?></span></h2>
       <p class="why">
         <?php if ($celId === WSM_SECTION_HOME): ?>Od góry do dołu, dokładnie jak w sklepie. Elementy natywne (nagłówek, obietnice, katalog, oferta dla firm) i bloki ze Stron
-          stoją w tej samej kolejce co sekcje — każdą można przesunąć, prawie każdą ukryć. Katalogu nie da się ukryć.
-        <?php elseif ($celId === WSM_SECTION_SITE): ?>Pasek ogłoszeń pokazuje się nad nagłówkiem na każdej stronie sklepu — jedno zdanie i link. Kilka pasków stanie jeden pod drugim; zwykle wystarczy jeden.
+          stoją w tej samej kolejce co sekcje, każdą można przesunąć, prawie każdą ukryć. Katalogu nie da się ukryć.
+        <?php elseif ($celId === WSM_SECTION_SITE): ?>Pasek ogłoszeń pokazuje się nad nagłówkiem na każdej stronie sklepu, jedno zdanie i link. Kilka pasków stanie jeden pod drugim; zwykle wystarczy jeden.
         <?php else: ?>Sekcje tej strony pokazują się <b>pod</b> jej treścią ze Stron. Sama treść (tytuł, zajawka, tekst, zdjęcie) jest w <a href="strony.php?id=<?= (int) $celId ?>">Stronach</a>.<?php endif; ?>
       </p>
       <?php if (!$liste): ?>
@@ -245,10 +245,10 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kreator strony' => ($formulaire || $c
           <tr class="<?= $it['on'] ? 'on' : 'off' ?><?= $sek ? '' : ' natywna' ?>">
             <td data-l="#" class="num"><?= $i + 1 ?></td>
             <td data-l="Element">
-              <?php if ($sek): ?><a href="budowa.php?cel=<?= h($celParam) ?>&amp;id=<?= (int) $it['id'] ?>"><b><?= h(str_replace('Sekcja — ', '', $it['label'])) ?></b></a>
+              <?php if ($sek): ?><a href="budowa.php?cel=<?= h($celParam) ?>&amp;id=<?= (int) $it['id'] ?>"><b><?= h(str_replace('Sekcja, ', '', $it['label'])) ?></b></a>
               <?php elseif ($it['type'] === 'blok'): ?><?= h($it['label']) ?> <a class="code" href="strony.php?id=<?= (int) $it['id'] ?>">edytuj</a>
-              <?php else: ?><?= h($it['label']) ?> <small class="muted">— natywny</small><?php endif; ?>
-              <?php if (($it['k'] ?? '') === 'pasek'): ?><br><small class="muted">w nagłówku — nie przesuwa się osobno</small><?php endif; ?>
+              <?php else: ?><?= h($it['label']) ?> <small class="muted">natywny</small><?php endif; ?>
+              <?php if (($it['k'] ?? '') === 'pasek'): ?><br><small class="muted">w nagłówku, nie przesuwa się osobno</small><?php endif; ?>
               <?php if (!empty($it['langs'])): ?><br><small class="code"><?= h(implode(' ', $it['langs'])) ?></small><?php endif; ?>
             </td>
             <td data-l="Stan">
@@ -282,7 +282,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kreator strony' => ($formulaire || $c
     <?php if ($isAdmin): ?>
     <div class="panel" style="margin-top:20px">
       <h2>Dodaj sekcję</h2>
-      <p class="why">Wybierz rodzaj — otworzy się formularz. Nowa sekcja staje na końcu<?= $celId === WSM_SECTION_HOME ? ' (za katalogiem)' : '' ?>; potem można ją przesunąć strzałkami.</p>
+      <p class="why">Wybierz rodzaj, otworzy się formularz. Nowa sekcja staje na końcu<?= $celId === WSM_SECTION_HOME ? ' (za katalogiem)' : '' ?>; potem można ją przesunąć strzałkami.</p>
       <div class="bud-typy">
         <?php foreach ($dostepne as $k => $d): ?>
         <a class="bud-typ" href="budowa.php?cel=<?= h($celParam) ?>&amp;nowa=<?= h($k) ?>"><b>+ <?= h($d['label']) ?></b><small><?= h($d['opis']) ?></small></a>
@@ -294,7 +294,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kreator strony' => ($formulaire || $c
 
   <div class="panel">
     <h2>Podgląd <a class="code" href="<?= h($celUrl) ?>" target="_blank" rel="noopener" style="font-weight:400">otwórz w nowej karcie ↗</a></h2>
-    <p class="why">Prawdziwa strona sklepu, odświeżona po każdej zmianie.<?= $celPage && !(int) $celPage['published'] ? ' Ta strona jest szkicem — w sklepie odpowie 404, dopóki nie zostanie opublikowana w Stronach.' : '' ?></p>
+    <p class="why">Prawdziwa strona sklepu, odświeżona po każdej zmianie.<?= $celPage && !(int) $celPage['published'] ? ' Ta strona jest szkicem, w sklepie odpowie 404, dopóki nie zostanie opublikowana w Stronach.' : '' ?></p>
     <iframe class="podglad" src="<?= h($celUrl) ?>?w=<?= time() ?>" title="Podgląd sklepu" loading="lazy"></iframe>
   </div>
 </div>
@@ -314,7 +314,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kreator strony' => ($formulaire || $c
   <input type="hidden" name="type" value="<?= h($typ) ?>">
   <div>
     <div class="panel">
-      <h2><?= h($def['label']) ?><?= $edit ? ' <span class="code">#' . (int) $edit['id'] . '</span>' : '' ?> <small class="muted">— <?= h($celNom) ?></small></h2>
+      <h2><?= h($def['label']) ?><?= $edit ? ' <span class="code">#' . (int) $edit['id'] . '</span>' : '' ?> <small class="muted"><?= h($celNom) ?></small></h2>
       <p class="why"><?= h($def['opis']) ?></p>
       <div class="grid2">
         <label class="chk"><input type="checkbox" name="published" value="1"<?= $pub ? ' checked' : '' ?><?= $isAdmin ? '' : ' disabled' ?>><span><b>Widoczna</b> w sklepie (odznacz = szkic)</span></label>
@@ -342,7 +342,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kreator strony' => ($formulaire || $c
         <input type="file" name="obraz" accept="image/jpeg,image/png,image/webp"<?= $isAdmin ? '' : ' disabled' ?>>
         <small>Z komputera: JPEG · PNG · WebP, maks. 8 MB. Albo z medioteki:</small>
         <select name="obraz__z_medioteki"<?= $isAdmin ? '' : ' disabled' ?>>
-          <option value="">— bez zmian —</option>
+          <option value="">bez zmian</option>
           <?php foreach ($media as $m): ?><option value="<?= h($m['url']) ?>"><?= h($m['label']) ?></option><?php endforeach; ?>
         </select>
         <?php if ($img !== ''): ?><label class="chk"><input type="checkbox" name="obraz__usun" value="1"><span>Usuń zdjęcie przy zapisie</span></label><?php endif; ?>
@@ -355,17 +355,17 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kreator strony' => ($formulaire || $c
       <?php if (in_array('body', $def['pola'], true) || ($def['items'] && isset($def['items']['pola']['d']))): ?>
       <p class="gram">
         W treści: <code>## Nagłówek</code>, <code>- punkt listy</code>, <code>**pogrubienie**</code>, <code>[tekst linku](adres)</code>,
-        <code>![opis](media/plik.webp)</code>, <code>---</code> jako linia. Akapity oddzielaj pustą linią. HTML nie przechodzi — wyświetli się jako tekst.
+        <code>![opis](media/plik.webp)</code>, <code>---</code> jako linia. Akapity oddzielaj pustą linią. HTML nie przechodzi, wyświetli się jako tekst.
       </p>
       <?php endif; ?>
-      <?php if (!$def['pola'] && !$def['items']): ?><p class="muted">Ta sekcja nie ma tekstu — tylko styl i rozmiar powyżej.</p><?php endif; ?>
+      <?php if (!$def['pola'] && !$def['items']): ?><p class="muted">Ta sekcja nie ma tekstu, tylko styl i rozmiar powyżej.</p><?php endif; ?>
       <?php foreach ($langs as $l): $baza = $l === WSM_SECTION_BASE_LANG;
             $brak = !$baza && trim($txt($l, 'title') . $txt($l, 'lead') . $txt($l, 'body') . $poz($l, 0, 't') . $poz($l, 0, 'd')) === '';
             if (!$def['pola'] && !$def['items']) break; ?>
       <details class="str-lang"<?= $baza || !$brak ? ' open' : '' ?>>
         <summary><?= h($nomLang[$l] ?? strtoupper($l)) ?> <span class="code"><?= h($l) ?></span>
-          <?php if ($baza): ?><small class="muted">— język bazowy, wymagany</small>
-          <?php elseif ($brak): ?><small class="muted">— brak tłumaczenia: sklep pokaże polski</small><?php endif; ?></summary>
+          <?php if ($baza): ?><small class="muted">język bazowy, wymagany</small>
+          <?php elseif ($brak): ?><small class="muted">brak tłumaczenia: sklep pokaże polski</small><?php endif; ?></summary>
         <?php if (in_array('title', $def['pola'], true)): ?>
         <label class="field"><span>Tytuł<?php if ($baza && isset($errs['title'])): ?> <em class="tag err">wymagany</em><?php endif; ?></span>
           <input type="text" name="t[<?= h($l) ?>][title]" value="<?= h($txt($l, 'title')) ?>" maxlength="200"<?= $isAdmin ? '' : ' disabled' ?>></label>
@@ -380,14 +380,14 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kreator strony' => ($formulaire || $c
         <?php endif; ?>
         <?php if (in_array('cta', $def['pola'], true)): ?>
         <div class="grid2">
-          <label class="field"><span><?= $typ === 'ogloszenie' ? 'Link — napis' : 'Przycisk — napis' ?></span>
+          <label class="field"><span><?= $typ === 'ogloszenie' ? 'Link, napis' : 'Przycisk, napis' ?></span>
             <input type="text" name="t[<?= h($l) ?>][cta_label]" value="<?= h($txt($l, 'cta_label')) ?>" maxlength="120" placeholder="np. Zobacz produkty"<?= $isAdmin ? '' : ' disabled' ?>></label>
-          <label class="field"><span><?= $typ === 'ogloszenie' ? 'Link — adres' : 'Przycisk — adres' ?><?php if (isset($errs['cta_url'])): ?> <em class="tag err">odrzucony</em><?php endif; ?></span>
+          <label class="field"><span><?= $typ === 'ogloszenie' ? 'Link, adres' : 'Przycisk, adres' ?><?php if (isset($errs['cta_url'])): ?> <em class="tag err">odrzucony</em><?php endif; ?></span>
             <input type="text" name="t[<?= h($l) ?>][cta_url]" value="<?= h($txt($l, 'cta_url')) ?>" placeholder="np. #katalog, kontakt albo https://…"<?= $isAdmin ? '' : ' disabled' ?>></label>
         </div>
         <?php endif; ?>
         <?php if ($def['items']): $maxI = (int) $def['items']['max']; $zObrazem = !empty($def['items']['obraz']) && $baza; ?>
-        <h3 style="margin:14px 0 4px"><?= $typ === 'faq' ? 'Pytania' : ($typ === 'galeria' ? 'Zdjęcia' : 'Kafelki') ?> <small class="muted">— do <?= $maxI ?>; puste pozycje się nie pokazują<?= $baza ? '' : '; puste pole = jak po polsku' ?></small>
+        <h3 style="margin:14px 0 4px"><?= $typ === 'faq' ? 'Pytania' : ($typ === 'galeria' ? 'Zdjęcia' : 'Kafelki') ?> <small class="muted">do <?= $maxI ?>; puste pozycje się nie pokazują<?= $baza ? '' : '; puste pole = jak po polsku' ?></small>
           <?php if ($baza && isset($errs['items'])): ?> <em class="tag err"><?= h($errs['items']) ?></em><?php endif; ?></h3>
         <?php for ($i = 0; $i < $maxI; $i++): ?>
         <div class="poz">
@@ -406,7 +406,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kreator strony' => ($formulaire || $c
             <label class="field"><span><?= $typ === 'galeria' ? 'Zdjęcie' : 'Ikona / zdjęcie' ?></span>
               <?php if ($akt !== ''): ?><img src="<?= h(img_src($akt)) ?>" alt="" class="str-foto" style="max-height:72px"><?php endif; ?>
               <select name="t[<?= h($l) ?>][items][<?= $i ?>][img]"<?= $isAdmin ? '' : ' disabled' ?>>
-                <option value="">— bez zdjęcia —</option>
+                <option value="">bez zdjęcia</option>
                 <?php foreach ($media as $m): ?><option value="<?= h($m['url']) ?>"<?= $m['url'] === $akt ? ' selected' : '' ?>><?= h($m['label']) ?></option><?php endforeach; ?>
                 <?php if ($akt !== '' && !in_array($akt, array_column($media, 'url'), true)): ?><option value="<?= h($akt) ?>" selected><?= h($akt) ?></option><?php endif; ?>
               </select>
@@ -432,7 +432,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kreator strony' => ($formulaire || $c
       <?php if (!$edit): ?>
       <p class="why">Dodaj sekcję, a tu pojawi się prawdziwa strona sklepu przewinięta do niej.</p>
       <?php elseif ((int) $edit['published'] !== 1): ?>
-      <p class="why">To szkic — sklep jeszcze jej nie pokazuje. Zaznacz „Widoczna” i zapisz, żeby zobaczyć ją w podglądzie.</p>
+      <p class="why">To szkic, sklep jeszcze jej nie pokazuje. Zaznacz „Widoczna” i zapisz, żeby zobaczyć ją w podglądzie.</p>
       <?php else: ?>
       <p class="why">Prawdziwa strona sklepu, nie makieta. Po zapisie ładuje się na nowo, przewinięta do tej sekcji.</p>
       <?php endif; ?>
@@ -443,7 +443,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kreator strony' => ($formulaire || $c
     <div class="panel" style="margin-top:20px">
       <h2>Medioteka</h2>
       <p class="why">Zdjęcia do wyboru w polach obok, po nazwie. Nowe pliki i nazwy: <a href="media.php">Media</a>; w treści wstawia się je przez <code>![opis](media/plik.webp)</code>.</p>
-      <?php if (!$media): ?><p class="muted">Medioteka jest pusta — dodaj zdjęcia w <a href="media.php">Media</a>.</p>
+      <?php if (!$media): ?><p class="muted">Medioteka jest pusta, dodaj zdjęcia w <a href="media.php">Media</a>.</p>
       <?php else: ?>
       <div class="media-pick">
         <?php foreach (array_slice($media, 0, 24) as $m): ?>

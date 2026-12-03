@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  e2e_suivi.php — retrouver sa commande sans compte.
+//  e2e_suivi.php, retrouver sa commande sans compte.
 //
 //  CE QUE CETTE PAGE REMPLACE. Le lien signé du mail de confirmation reste la
 //  voie normale, et il est solide : 128 bits de jeton. Mais un mail se perd,
-//  se range tout seul, part en indésirables — et le client écrit alors à la
+//  se range tout seul, part en indésirables, et le client écrit alors à la
 //  boutique pour savoir où est son colis. Quelqu'un ici répondait à la main.
 //
 //  CE QUE CE TEST GARDE, ET POURQUOI CHAQUE POINT COMPTE :
@@ -17,7 +17,7 @@
 //     existe ou non serait un détecteur de numéros valides : on essaie jusqu'à
 //     voir le message changer, puis on s'attaque à l'adresse.
 //
-//  3. LE PLAFOND PLAFONNE VRAIMENT. Y compris pour un couple juste — un
+//  3. LE PLAFOND PLAFONNE VRAIMENT. Y compris pour un couple juste, un
 //     plafond qu'on franchit en tombant juste au bon moment ne protège rien.
 //
 //  4. L'HORODATAGE EST CALCULÉ EN PHP. MySQL écrit CURRENT_TIMESTAMP dans le
@@ -41,7 +41,7 @@ require_once dirname(__DIR__) . '/auth.php';
 require_once dirname(__DIR__) . '/shop.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end śledzenie zamówienia\n\n";
+echo "webshop_mrszoko, end-to-end śledzenie zamówienia\n\n";
 
 $sfx = bin2hex(random_bytes(3));
 register_shutdown_function(function () use ($pdo, $sfx) {

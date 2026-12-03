@@ -10,7 +10,7 @@ const scryptAsync = promisify(scrypt) as (
 /**
  * Password hashing for tfb_admin_users.password_hash.
  *
- * scrypt from node:crypto — no native dependency, and the parameters are stored in
+ * scrypt from node:crypto, no native dependency, and the parameters are stored in
  * the hash so they can be raised later without invalidating existing rows.
  * Format: scrypt$<N>$<saltHex>$<keyHex>
  */

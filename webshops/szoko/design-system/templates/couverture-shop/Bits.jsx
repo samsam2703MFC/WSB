@@ -1,7 +1,7 @@
 const { Icon, Tag, Card, Button } = window.MisterSzokoDesignSystem_613e75;
 const { fmt, brutto } = window.MSlib;
 
-// Płynność — minimal dots
+// Płynność, minimal dots
 function Fluidity({ value, size = 7 }) {
   return (
     <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }} title={`Płynność ${value}/5`}>
@@ -26,7 +26,7 @@ function PriceHT({ netto, vat, cur, size = 'md' }) {
   );
 }
 
-// Karta produktu — flat, minimal
+// Karta produktu, flat, minimal
 function ProCard({ p, cur, onOpen, onAdd }) {
   const v0 = p.variants[0];
   const [hover, setHover] = React.useState(false);
@@ -37,7 +37,7 @@ function ProCard({ p, cur, onOpen, onAdd }) {
       <div style={{ aspectRatio: '5/3', background: p.color }} />
       <div style={{ padding: '18px 18px 16px', display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: 'var(--font-mono)', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.09em', color: 'var(--text-muted)' }}>
-          <span>{cat.label}{p.origin !== '—' && p.origin !== 'Mieszanka' ? ' · ' + p.origin : ''}</span>
+          <span>{cat.label}{p.origin !== '-' && p.origin !== 'Mieszanka' ? ' · ' + p.origin : ''}</span>
           <Fluidity value={p.fluidity} />
         </div>
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--caramel-600)' }}>{p.brand}</div>

@@ -20,7 +20,7 @@ tr_head(t('Connexion'), $ctx, '');
         <input type="email" name="email" required autocomplete="email" value="<?= tr_val('email') ?>"></label>
       <button class="btn primaire" type="submit"><?= e(t('Recevoir mon lien')) ?></button>
     </form>
-    <p class="doux petit"><?= th('Pas encore d\'espace ? <a href="%s">Essayer gratuitement</a> — sans carte bancaire.', tr_url('essai')) ?></p>
+    <p class="doux petit"><?= th('Pas encore d\'espace ? <a href="%s">Essayer gratuitement</a>, sans carte bancaire.', tr_url('essai')) ?></p>
   </div>
 </section>
 <?php tr_foot();

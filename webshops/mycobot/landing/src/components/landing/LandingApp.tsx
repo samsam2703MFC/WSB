@@ -11,7 +11,7 @@ type ToastState = { tone: 'info' | 'success' | 'warning' | 'danger'; title: stri
 
 /**
  * The landing shell: chrome, the demo dialog, the toast stack, and whichever body
- * the route asked for — the section stack (layout A) or a module page (layout C).
+ * the route asked for, the section stack (layout A) or a module page (layout C).
  *
  * Which sections render, and in what order, comes from tfb_sections. Nothing here
  * is hard-coded except the mapping from a section `type` to its component.
@@ -120,7 +120,7 @@ export function LandingApp({
           <Input label={t('contact.name')} />
           <Input label={t('contact.email')} iconLeft="mail" />
           <Input label={t('contact.company')} />
-          <Select label={t('demo.locations')} options={['1 — 9', '10 — 49', '50 — 199', '200+']} />
+          <Select label={t('demo.locations')} options={['1, 9', '10, 49', '50, 199', '200+']} />
         </div>
       </Dialog>
 

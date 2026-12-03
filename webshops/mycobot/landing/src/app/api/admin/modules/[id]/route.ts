@@ -5,7 +5,7 @@ import { deleteUpload } from '@/lib/storage';
 
 type Ctx = { params: Promise<{ id: string }> };
 
-/** GET /api/admin/modules/:id — the module plus its ordered screenshots. */
+/** GET /api/admin/modules/:id, the module plus its ordered screenshots. */
 export async function GET(request: Request, ctx: Ctx) {
   return withAdmin<Ctx>(async (_session, c) => {
     const id = intParam((await c.params).id);
@@ -22,7 +22,7 @@ export async function GET(request: Request, ctx: Ctx) {
 
 /**
  * PATCH /api/admin/modules/:id
- * `key` is immutable after publication — it is the identifier the morning routine
+ * `key` is immutable after publication, it is the identifier the morning routine
  * and every translation row key off.
  */
 export async function PATCH(request: Request, ctx: Ctx) {
@@ -61,7 +61,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
   })(request, ctx);
 }
 
-/** DELETE /api/admin/modules/:id — cascades screenshots, clears translations and files. */
+/** DELETE /api/admin/modules/:id, cascades screenshots, clears translations and files. */
 export async function DELETE(request: Request, ctx: Ctx) {
   return withAdmin<Ctx>(async (_session, c) => {
     const id = intParam((await c.params).id);

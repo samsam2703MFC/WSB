@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_termin.php — le délai promis, et ce qu'il en reste.
+//  e2e_termin.php, le délai promis, et ce qu'il en reste.
 //
 //  LA VITRINE PROMET « WYSYŁKA W 24 H ». Jusqu'ici cette phrase ne vivait que
 //  dans un texte : rien dans la console ne disait quelle commande approchait de
@@ -43,7 +43,7 @@ require_once dirname(__DIR__) . '/invoice.php';
 require_once dirname(__DIR__) . '/settings.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end termin wysyłki\n\n";
+echo "webshop_mrszoko, end-to-end termin wysyłki\n\n";
 
 $H = 24;                                   // le délai par défaut, en heures
 $now = 1_800_000_000;                      // une heure fixe : un test ne dépend pas de l'horloge
@@ -57,7 +57,7 @@ ok('sans paiement, aucun compte à rebours', $t['etat'] === 'czeka', $t);
 ok('… et le voyant ne crie pas', wsm_termin_etykieta($t)[0] === 'czeka');
 
 // Payée mais sans date : les commandes d'avant la colonne paid_at. On repart
-// de la date de commande — le pire estimé, jamais le meilleur, pour ne pas
+// de la date de commande, le pire estimé, jamais le meilleur, pour ne pas
 // fabriquer de fausse tranquillité.
 $t = wsm_order_termin(['status' => 'oplacone', 'payment_status' => 'oplacone',
                        'created_at' => $il_y_a(72), 'paid_at' => ''], $now, $H);
@@ -195,7 +195,7 @@ ok('le plus vieux retard est en tête', $posV !== false && $posR !== false && $p
 
 // LA LISTE DOIT PORTER CE QUE LE VOYANT LIT. Sans paid_at ni shipped_at dans
 // wsm_orders_list(), le compteur afficherait « brak wpłaty » sur TOUTES les
-// commandes, payées comprises — la panne exacte déjà vue sur vat_eu.
+// commandes, payées comprises, la panne exacte déjà vue sur vat_eu.
 $une = array_values(array_filter($file, fn($o) => (int) $o['id'] === $enRetard))[0] ?? [];
 ok('la liste porte paid_at',    array_key_exists('paid_at', $une));
 ok('la liste porte shipped_at', array_key_exists('shipped_at', $une));

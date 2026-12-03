@@ -2,7 +2,7 @@ import { getBillingSnapshot } from '@/lib/billing/client';
 import { PackagesPanel } from '@/components/admin/BillingTables';
 import { BillingFixtureNotice } from '@/components/admin/shared';
 
-/** packages + pricing_tiers — volume bands, valid_to NULL = in effect. */
+/** packages + pricing_tiers, volume bands, valid_to NULL = in effect. */
 export default async function PackagesPage() {
   const b = await getBillingSnapshot();
   return (

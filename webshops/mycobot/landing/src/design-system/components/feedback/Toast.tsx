@@ -8,7 +8,7 @@ export interface ToastProps {
   /** One sentence of detail; omit when the title says everything. */
   message?: string;
   tone?: 'info' | 'success' | 'warning' | 'danger';
-  /** Optional inline action — usually a `Button variant="inverse" size="sm"`. */
+  /** Optional inline action, usually a `Button variant="inverse" size="sm"`. */
   action?: ReactNode;
   onDismiss?: () => void;
   style?: CSSProperties;

@@ -19,12 +19,12 @@ export async function POST(request: Request, ctx: Ctx) {
     const slug = (await c.params).tenant;
     if (!isSlug(slug)) return badRequest('Slug de tenant invalide.');
 
-    // The actor is taken from the session, never from the body — a log an admin can
+    // The actor is taken from the session, never from the body, a log an admin can
     // sign with someone else's name is not a log.
     const result = await publish(slug, session.email);
     if (!result.ok) {
       return NextResponse.json(
-        { error: 'Publication refusée — corrigez les valeurs invalides.', errors: result.errors },
+        { error: 'Publication refusée, corrigez les valeurs invalides.', errors: result.errors },
         { status: 422 },
       );
     }

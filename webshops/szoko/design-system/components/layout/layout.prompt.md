@@ -13,5 +13,5 @@ import { SectionHeading } from './SectionHeading';
 <Card tone="choco">…</Card>   {/* light text on chocolate */}
 ```
 
-- **Card** — tones `card`/`raised`/`choco`; `hover` for product-card lift; `padding`, `radius`.
-- **SectionHeading** — `eyebrow` + serif `title` + `lead`; `align`, `invert` (for dark panels).
+- **Card**, tones `card`/`raised`/`choco`; `hover` for product-card lift; `padding`, `radius`.
+- **SectionHeading**, `eyebrow` + serif `title` + `lead`; `align`, `invert` (for dark panels).

@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  allegro.php — vendre AUSSI sur Allegro, sans se faire mal.
+//  allegro.php, vendre AUSSI sur Allegro, sans se faire mal.
 //
 //  CE QUE CE FICHIER PEUT ET NE PEUT PAS FAIRE, DIT TOUT DE SUITE.
 //
@@ -8,14 +8,14 @@
 //  client, secret, et un jeton obtenu par redirection. Nous n'avons ni l'un
 //  ni l'autre. Ce module est donc écrit FERMÉ : sans identifiants, rien ne
 //  part, rien ne se crée, et l'écran le dit. C'est la même règle que tpay et
-//  InPost — une intégration à moitié branchée est pire qu'une absente, parce
+//  InPost, une intégration à moitié branchée est pire qu'une absente, parce
 //  qu'on croit vendre.
 //
 //  CE QUI EST QUAND MÊME UTILE AUJOURD'HUI, et qui se prouve hors ligne :
 //
 //   1. LE PLAN DE STOCK. C'est le vrai danger d'un second canal : les mêmes
 //      cinquante tablettes affichées ici ET là-bas se vendent CENT fois. On
-//      ne publie donc jamais tout le stock — une réserve reste au magasin, et
+//      ne publie donc jamais tout le stock, une réserve reste au magasin, et
 //      la quantité publiable se calcule ici, avant tout appel réseau.
 //   2. LA CORRESPONDANCE DES FICHES. Ce qu'Allegro attend (titre borné à
 //      50 caractères, prix en zlotys avec deux décimales, EAN, quantité) se
@@ -93,10 +93,10 @@ function wsm_allegro_enabled(): bool {
 function wsm_allegro_manquants(): array {
     $c = wsm_allegro_cfg();
     $out = [];
-    if ($c['client_id'] === '')     $out[] = 'client_id — z panelu deweloperskiego Allegro';
-    if ($c['client_secret'] === '') $out[] = 'client_secret — tamże, trzymany wyłącznie po stronie serwera';
-    if ($c['refresh_token'] === '') $out[] = 'refresh_token — z jednorazowej autoryzacji konta sprzedawcy';
-    if ($c['seller_id'] === '')     $out[] = 'seller_id — identyfikator konta sprzedawcy';
+    if ($c['client_id'] === '')     $out[] = 'client_id, z panelu deweloperskiego Allegro';
+    if ($c['client_secret'] === '') $out[] = 'client_secret, tamże, trzymany wyłącznie po stronie serwera';
+    if ($c['refresh_token'] === '') $out[] = 'refresh_token, z jednorazowej autoryzacji konta sprzedawcy';
+    if ($c['seller_id'] === '')     $out[] = 'seller_id, identyfikator konta sprzedawcy';
     return $out;
 }
 
@@ -108,7 +108,7 @@ function wsm_allegro_manquants(): array {
  * reçoit une excuse, et Allegro sanctionne les annulations du vendeur.
  *
  * On garde donc une réserve au magasin, et on ne publie rien sous un plancher
- * — trois unités qui partent en une heure ne valent pas le risque.
+ *, trois unités qui partent en une heure ne valent pas le risque.
  *
  * @return array ['publikowalne'=>int, 'rezerwa'=>int, 'powod'=>string]
  */
@@ -118,7 +118,7 @@ function wsm_allegro_stock_plan(int $stock, float $reservePct = WSM_ALLEGRO_RESE
     }
     if ($stock < WSM_ALLEGRO_MIN_STOCK) {
         return ['publikowalne' => 0, 'rezerwa' => $stock,
-                'powod' => 'stan poniżej ' . WSM_ALLEGRO_MIN_STOCK . ' szt. — nie wystawiamy'];
+                'powod' => 'stan poniżej ' . WSM_ALLEGRO_MIN_STOCK . ' szt., nie wystawiamy'];
     }
     // Une réserve absurde ne doit pas vider la publication ni la remplir.
     if ($reservePct < 0 || $reservePct > 90) $reservePct = WSM_ALLEGRO_RESERVE_PCT;
@@ -148,7 +148,7 @@ function wsm_allegro_prix_plancher(int $prixBoutiqueGrosze, float $prowizja = WS
 /**
  * Un titre d'annonce : borné, coupé sur un mot, jamais au milieu.
  *
- * « Czekolada ciemna 70 % — tabliczka rzemieślnicza 1 k » est une coupure qui
+ * « Czekolada ciemna 70 %, tabliczka rzemieślnicza 1 k » est une coupure qui
  * fait amateur. On coupe au dernier espace.
  */
 function wsm_allegro_titre(string $nom): string {
@@ -170,7 +170,7 @@ function wsm_allegro_titre(string $nom): string {
  */
 function wsm_allegro_blockers(array $p, array $plan): array {
     $out = [];
-    if (trim((string) ($p['ean'] ?? '')) === '') $out[] = 'brak EAN — Allegro odrzuci ofertę';
+    if (trim((string) ($p['ean'] ?? '')) === '') $out[] = 'brak EAN, Allegro odrzuci ofertę';
     if (trim((string) ($p['nom'] ?? '')) === '') $out[] = 'brak nazwy';
     if ((int) ($p['prix_grosze'] ?? 0) <= 0) $out[] = 'brak ceny';
     if ((int) $plan['publikowalne'] <= 0) $out[] = $plan['powod'];

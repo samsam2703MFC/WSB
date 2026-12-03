@@ -1,6 +1,6 @@
 /* ===========================================================================
-   apple.css — l'habit commun de TOUTES les consoles (client, 28.11.2026 :
-   « plus léger, plus style Apple — pareil pour tous les back offices, qui
+   apple.css, l'habit commun de TOUTES les consoles (client, 28.11.2026 :
+   « plus léger, plus style Apple, pareil pour tous les back offices, qui
    sont identiques ; seul leur logo change »).
 
    Posée en DERNIER, après console.css et warsztat.css : elle ne touche pas à
@@ -9,7 +9,7 @@
    contrôles en capsule. La couleur d'action est la prune TF Buddy pour
    toutes les boutiques : le design system d'une boutique habille SA vitrine,
    pas sa console. Ce qui distingue une console d'une autre, c'est le logo en
-   haut de la colonne — et lui seul.
+   haut de la colonne, et lui seul.
    =========================================================================== */
 :root {
   color-scheme: light dark;
@@ -47,7 +47,7 @@
   --wk-ink: var(--ap-encre); --wk-ink2: var(--ap-encre-corps); --wk-canvas: var(--ap-fond); --wk-rule: var(--ap-filet); --wk-rule2: var(--ap-filet);
   --wk-hover: var(--ap-survol); --wk-side: var(--ap-colonne);
   --shadow-xs: var(--ap-ombre); --shadow-sm: var(--ap-ombre);
-  /* Pas de pilule (client, 28.11.2026) : badges, étiquettes, boutons — coins arrondis. */
+  /* Pas de pilule (client, 28.11.2026) : badges, étiquettes, boutons, coins arrondis. */
   --radius-pill: 8px;
 }
 :root[data-motyw="jasny"] { color-scheme: light; }

@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_galeria.php — les photos en plus de la principale (wsm_products.galeria).
+//  e2e_galeria.php, les photos en plus de la principale (wsm_products.galeria).
 //
 //  Ola flora, 28/11/2026 : un wianek photographié trois fois, une fiche qui
 //  n'en montrait qu'une. Ce qu'il tient :
@@ -46,7 +46,7 @@ $row = function () use ($pdo, $ID): array {
     return $st->fetch() ?: [];
 };
 
-echo "webshop_mrszoko — end-to-end galeria\n\n";
+echo "webshop_mrszoko, end-to-end galeria\n\n";
 
 // ---- 1. Import ----------------------------------------------------------------------
 echo "-- katalog Ola flora --\n";

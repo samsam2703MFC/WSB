@@ -1,5 +1,5 @@
 #!/bin/sh
-# Le second geste qu'une clé de déploiement peut accomplir — mettre le code à
+# Le second geste qu'une clé de déploiement peut accomplir, mettre le code à
 # jour. Même montage que tfb-sync-trigger : commande forcée dans authorized_keys,
 # ce qui est envoyé par le client est journalisé, jamais exécuté.
 #
@@ -12,7 +12,7 @@
 set -eu
 
 origine=$(printf '%s' "${SSH_ORIGINAL_COMMAND:-inconnu}" | tr -cd '[:alnum:]@/._: -' | cut -c1-120)
-logger -t tfb-update-trigger "déclenchement par ${SSH_CLIENT%% *} — ${origine}"
+logger -t tfb-update-trigger "déclenchement par ${SSH_CLIENT%% *}, ${origine}"
 
 # --no-block ici aussi : un build dure des minutes, et un workflow qui attend
 # finirait par expirer sur un déploiement parfaitement réussi.

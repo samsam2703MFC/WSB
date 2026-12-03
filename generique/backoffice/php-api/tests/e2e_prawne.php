@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_prawne.php — Regulamin i Polityka Prywatności.
+//  e2e_prawne.php, Regulamin i Polityka Prywatności.
 //
 //  POURQUOI CES PAGES EXISTENT MAINTENANT. L'opérateur de paiement a refusé
 //  d'activer le compte : ni règlement ni politique de confidentialité publiés.
@@ -8,7 +8,7 @@
 //  « Akceptuję regulamin i politykę prywatności » en ne pointant sur RIEN.
 //  On faisait accepter un document inexistant, à chaque commande.
 //
-//  CE QUE CE TEST GARDE — et chaque point protège d'une façon différente de
+//  CE QUE CE TEST GARDE, et chaque point protège d'une façon différente de
 //  publier un document faux, ce qui est pire que de n'en publier aucun :
 //
 //  1. LES CHIFFRES VIENNENT DE LA BOUTIQUE, PAS DU TEXTE. Un règlement qui
@@ -46,7 +46,7 @@ $cwd = getcwd(); chdir($shop);
 require_once $shop . '/lib.php';
 chdir($cwd);
 
-echo "webshop_mrszoko — end-to-end regulamin i polityka\n\n";
+echo "webshop_mrszoko, end-to-end regulamin i polityka\n\n";
 
 $pl = wsm_shop_strings($pdo, 'pl');
 
@@ -72,7 +72,7 @@ ok('le vendeur est nommé', str_contains($tout, (string) $pl['seller.name']));
 ok('… avec ses numéros d\'immatriculation', str_contains($tout, 'KRS'));
 
 // UNE ACCOLADE RESTÉE DANS LA PAGE est un engagement que le document ne prend
-// pas — et personne ne relit un règlement une fois publié.
+// pas, et personne ne relit un règlement une fois publié.
 $reste = [];
 preg_match_all('/\{[a-z_]+\}/', $tout . ' ' . implode(' ', array_column($priv, 1)), $reste);
 ok('aucune accolade non remplie', $reste[0] === [], $reste[0]);
@@ -108,7 +108,7 @@ ok('la route /prywatnosc existe', str_contains($idx, "\$page === 'prywatnosc'"))
 // « W ŁATWO DOSTĘPNYM MIEJSCU » : le pied de page est le seul endroit présent
 // sur toutes les pages, y compris sur téléphone où la barre du haut disparaît.
 // Le pied de page vient d'Układ strony (layout.php) : les deux documents y
-// sont des entrées FIXES — pas d'interrupteur pour les cacher — et leurs
+// sont des entrées FIXES, pas d'interrupteur pour les cacher, et leurs
 // adresses vivent dans liens_uklad() (lib.php).
 require_once dirname(__DIR__) . '/layout.php';
 $libShop = (string) @file_get_contents($shop . '/lib.php');

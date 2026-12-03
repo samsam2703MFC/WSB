@@ -3,7 +3,7 @@
  * with placeholder screenshot rows, 3 plans, one superadmin, and every FR/EN/AR
  * translation.
  *
- * Idempotent — upserts on the natural keys, so it is safe to re-run after content
+ * Idempotent, upserts on the natural keys, so it is safe to re-run after content
  * edits in the back office (translation rows for authored locales are overwritten).
  *
  *   npm run seed
@@ -59,7 +59,7 @@ async function main() {
   console.log(`sections: ${SECTIONS.length}`);
 
   // ---- Brands --------------------------------------------------------------
-  // No tfb_brands.logo_path files were supplied — the strip renders name chips
+  // No tfb_brands.logo_path files were supplied, the strip renders name chips
   // until logos are uploaded through the back office.
   const brandIds = new Map<string, number>();
   for (const b of BRANDS) {
@@ -155,12 +155,12 @@ async function main() {
       rows.push({ entityType: 'brand', entityId: id, field: 'name', languageCode: locale, value: b.name });
     }
 
-    // Screenshot alt text — required for accessibility, translated per locale.
+    // Screenshot alt text, required for accessibility, translated per locale.
     const altPrefix = UI_STRINGS[locale]['shot.alt'];
     for (const m of MODULES) {
       const ids = screenshotIds.get(m.key) ?? [];
       ids.forEach((id, i) => {
-        rows.push({ entityType: 'screenshot', entityId: id, field: 'alt', languageCode: locale, value: `${altPrefix} — ${m.key} ${i + 1}` });
+        rows.push({ entityType: 'screenshot', entityId: id, field: 'alt', languageCode: locale, value: `${altPrefix}, ${m.key} ${i + 1}` });
       });
     }
   }
@@ -176,7 +176,7 @@ async function main() {
     create: { email: adminEmail, passwordHash: await hashPassword(adminPassword), role: 'superadmin', isActive: true },
     update: {},
   });
-  console.log(`admin: ${adminEmail}${process.env.SEED_ADMIN_PASSWORD ? '' : ' (password "changeme" — change it)'}`);
+  console.log(`admin: ${adminEmail}${process.env.SEED_ADMIN_PASSWORD ? '' : ' (password "changeme", change it)'}`);
 
   // ---- Contact inbox -------------------------------------------------------
   if ((await prisma.contactMessage.count()) === 0) {

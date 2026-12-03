@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  pakowanie.php — emballer une commande au scanner.
+//  pakowanie.php, emballer une commande au scanner.
 //
 //  Demande du magasin (Szoko, 26/11/2026) : « scanner aussi en emballant les
 //  commandes, pour que le système sache ce qui part et combien ».
@@ -32,7 +32,7 @@ $actor = (string) ($me['nom'] ?? '');
 // qui n'avait pas encore d'EAN. Il reçoit le code (une fois pour toutes).
 if ($order && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['akcja'] ?? '') === 'przypisz') {
     header('Content-Type: application/json');
-    if (!console_csrf_ok()) { echo json_encode(['err' => 'Formularz wygasł — odśwież stronę.']); exit; }
+    if (!console_csrf_ok()) { echo json_encode(['err' => 'Formularz wygasł, odśwież stronę.']); exit; }
     if (!$isAdmin) { echo json_encode(['err' => 'Tylko rola Centrala może przypisywać kody.']); exit; }
     $pid = (string) ($_POST['product_id'] ?? '');
     $wZam = false;
@@ -61,7 +61,7 @@ if ($order && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && isset($_POST['
         if ($n > $q) $braki[] = $nomy[$pid] . ' (+' . ($n - $q) . ' ponad)';
     }
     if ($braki && $uwaga === '') {
-        header('Location: pakowanie.php?id=' . $id . '&k=err&ok=' . rawurlencode('Paczka niezgodna z zamówieniem — dopisz uwagę, dlaczego wysyłasz z różnicą.'), true, 303);
+        header('Location: pakowanie.php?id=' . $id . '&k=err&ok=' . rawurlencode('Paczka niezgodna z zamówieniem, dopisz uwagę, dlaczego wysyłasz z różnicą.'), true, 303);
         exit;
     }
     $opis = $razem . '/' . $zamowione . ' szt. zeskanowane' . ($braki ? ' · różnice: ' . implode(', ', $braki) : '') . ($uwaga !== '' ? ' · ' . $uwaga : '');
@@ -149,7 +149,7 @@ CSS);
   </div>
   <video id="wideo" playsinline muted></video>
   <div class="komunikat" id="kom" aria-live="assertive"></div>
-  <div class="przyp" id="przyp"><span class="muted">To nowy kod? Jeśli to jeden z tych produktów, przypisz go — następnym razem skaner go rozpozna:</span></div>
+  <div class="przyp" id="przyp"><span class="muted">To nowy kod? Jeśli to jeden z tych produktów, przypisz go, następnym razem skaner go rozpozna:</span></div>
   <div class="pasek"><i id="pasek"></i></div>
   <div class="muted" id="stan" style="font-size:13px"></div>
 
@@ -157,8 +157,8 @@ CSS);
     <?php foreach ($pozycje as $p): ?>
     <div class="poz" data-pid="<?= h($p['pid']) ?>">
       <div><div class="nm"><?= h($p['nom']) ?></div>
-        <div class="mt"><?= $p['ean'] !== '' ? 'EAN ' . h($p['ean']) : '<span style="color:var(--warning,#b77500)">bez EAN — policz ręcznie</span>' ?><?= $p['sku'] !== '' ? ' · ' . h($p['sku']) : '' ?></div></div>
-      <div class="reka"><button type="button" data-m="-1" aria-label="Odejmij 1 — <?= h($p['nom']) ?>">−1</button><button type="button" data-m="1" aria-label="Dodaj 1 — <?= h($p['nom']) ?>">+1</button></div>
+        <div class="mt"><?= $p['ean'] !== '' ? 'EAN ' . h($p['ean']) : '<span style="color:var(--warning,#b77500)">bez EAN, policz ręcznie</span>' ?><?= $p['sku'] !== '' ? ' · ' . h($p['sku']) : '' ?></div></div>
+      <div class="reka"><button type="button" data-m="-1" aria-label="Odejmij 1, <?= h($p['nom']) ?>">−1</button><button type="button" data-m="1" aria-label="Dodaj 1, <?= h($p['nom']) ?>">+1</button></div>
       <div class="ile"><span data-n>0</span>/<?= (int) $p['qty'] ?></div>
     </div>
     <?php endforeach; ?>
@@ -169,7 +169,7 @@ CSS);
     <input type="hidden" name="id" value="<?= (int) $order['id'] ?>">
     <input type="hidden" name="zakoncz" value="1">
     <input type="hidden" name="spakowane" id="spakowane" value="{}">
-    <label class="field" id="uwaga-pole" style="display:none"><span>Uwaga — dlaczego paczka różni się od zamówienia</span>
+    <label class="field" id="uwaga-pole" style="display:none"><span>Uwaga, dlaczego paczka różni się od zamówienia</span>
       <input type="text" name="uwaga" id="uwaga" placeholder="np. brak na stanie, klient zgodził się na zamiennik"></label>
     <div class="actions">
       <button class="primary" type="submit" id="gotowe" disabled>Spakowane ✓</button>
@@ -218,7 +218,7 @@ CSS);
             przyp.classList.remove('on');
             skan(kod); pole.focus();
           })
-          .catch(function () { bip(false); mow(false, 'Błąd połączenia — spróbuj jeszcze raz.'); });
+          .catch(function () { bip(false); mow(false, 'Błąd połączenia, spróbuj jeszcze raz.'); });
       });
       przyp.appendChild(b);
     });
@@ -258,9 +258,9 @@ CSS);
       mow(false, '✕ Kod ' + kod + ' nie pasuje do żadnego produktu z zamówienia.' + (mozna ? '' : ' Odłóż go.'));
       przypisanie(kod); return;
     }
-    if (n[p.pid] >= p.qty) { n[p.pid]++; bip(false); mow(false, '✕ ' + p.nom + ': już jest ' + p.qty + ' szt. — to o jeden za dużo.'); rysuj(p.pid); return; }
+    if (n[p.pid] >= p.qty) { n[p.pid]++; bip(false); mow(false, '✕ ' + p.nom + ': już jest ' + p.qty + ' szt., to o jeden za dużo.'); rysuj(p.pid); return; }
     n[p.pid]++; bip(true);
-    mow(true, '✓ ' + p.nom + ' — ' + n[p.pid] + '/' + p.qty + (n[p.pid] === p.qty ? ' (komplet)' : ''));
+    mow(true, '✓ ' + p.nom + ', ' + n[p.pid] + '/' + p.qty + (n[p.pid] === p.qty ? ' (komplet)' : ''));
     rysuj(p.pid);
   }
 
@@ -274,7 +274,7 @@ CSS);
   });
   document.getElementById('koniec').addEventListener('submit', function (e) {
     var rozne = poz.some(function (p) { return n[p.pid] !== p.qty; });
-    if (rozne && !document.getElementById('uwaga').value.trim()) { e.preventDefault(); mow(false, 'Paczka różni się od zamówienia — dopisz uwagę.'); document.getElementById('uwaga').focus(); return; }
+    if (rozne && !document.getElementById('uwaga').value.trim()) { e.preventDefault(); mow(false, 'Paczka różni się od zamówienia, dopisz uwagę.'); document.getElementById('uwaga').focus(); return; }
     if (rozne && !confirm('Paczka różni się od zamówienia. Zapisać mimo to?')) e.preventDefault();
   });
 

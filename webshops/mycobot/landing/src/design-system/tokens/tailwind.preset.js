@@ -1,5 +1,5 @@
 /* TFB design tokens as a Tailwind preset.
-   Not part of the CSS bundle — import it in tailwind.config.js of the Next.js app:
+   Not part of the CSS bundle, import it in tailwind.config.js of the Next.js app:
      const tfb = require('./tokens/tailwind.preset.js');
      module.exports = { presets: [tfb], content: [...] };
    Values mirror tokens/*.css exactly; change both together. */

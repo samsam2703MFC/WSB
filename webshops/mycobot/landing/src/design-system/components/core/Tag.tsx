@@ -13,7 +13,7 @@ export interface TagProps {
   /** Plum-tinted selected state. */
   selected?: boolean;
   /**
-   * Pointer + hover wash without a handler — for a Tag wrapped in a link, where
+   * Pointer + hover wash without a handler, for a Tag wrapped in a link, where
    * navigation is the anchor's job. Avoids a no-op onClick, which a server
    * component cannot pass to a client component anyway.
    */

@@ -1,4 +1,4 @@
-/* Corner radii — geometry echoes the round brand mark: soft, never pill-shaped for containers. */
+/* Corner radii, geometry echoes the round brand mark: soft, never pill-shaped for containers. */
 :root {
   --radius-xs: 4px;
   --radius-sm: 6px;

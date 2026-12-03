@@ -1,5 +1,5 @@
 <?php
-// Étape 2 — Découvrir tous les agents : inclus dans mon offre, à configurer, actif, disponible à l'achat.
+// Étape 2, Découvrir tous les agents : inclus dans mon offre, à configurer, actif, disponible à l'achat.
 defined('TROOPER') || exit;
 tr_exiger($ctx, 'admin');
 $f = $ctx['firma'];

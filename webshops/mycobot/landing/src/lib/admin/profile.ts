@@ -8,7 +8,7 @@ import type { ProfileData } from '@/components/admin/ProfileEditor';
  * Everything the configuration editor needs for one client, resolved server-side.
  *
  * Extracted so the client hub and the editor cannot drift apart on what "invalid" or
- * "overridden" means — there is one place that decides.
+ * "overridden" means, there is one place that decides.
  */
 export async function buildProfileData(slug: string): Promise<ProfileData | null> {
   const [snapshot, draft, global, published, entitlement] = await Promise.all([

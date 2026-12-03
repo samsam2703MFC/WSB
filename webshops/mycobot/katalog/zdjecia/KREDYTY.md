@@ -1,4 +1,4 @@
-# Crédits photo — MyCobotBuddy
+# Crédits photo, MyCobotBuddy
 
 | Fichier | Photo | Auteur | Licence | Source |
 | --- | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ Les autres visuels (`zdjecia/src/*.svg` → `.webp`) sont dessinés pour la bout
 
 Illustrations dessinées pour la boutique (`zdjecia/src/*.svg` → `.webp`,
 1200×1200), dans le même style que les autres : aucune photo de fabricant n'a été
-reprise — les photos de Schmalz, OnRobot, Robotiq, MiR… sont protégées et ne
+reprise, les photos de Schmalz, OnRobot, Robotiq, MiR… sont protégées et ne
 peuvent être publiées qu'avec l'accord du fabricant (kit média de distributeur).
 Pour mettre de vraies photos : déposer le fichier sur la fiche du produit dans la
 console (Produkty), ou le placer ici sous le même nom puis `wsm katalog mycobot`.

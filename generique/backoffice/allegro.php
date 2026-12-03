@@ -1,12 +1,12 @@
 <?php
 // ============================================================================
-//  allegro.php — le second canal, vu d'ici.
+//  allegro.php, le second canal, vu d'ici.
 //
 //  L'ÉCRAN EST UTILE ALORS MÊME QUE LE CANAL EST FERMÉ, et c'est tout son
 //  intérêt. Sans compte vendeur, il montre le travail de préparation qui
 //  peut se faire AUJOURD'HUI : combien de fiches partiraient, combien sont
 //  bloquées, et pourquoi. « 40 produits sans EAN » est une après-midi de
-//  saisie — la découvrir le jour de l'ouverture en coûte une de plus, sous
+//  saisie, la découvrir le jour de l'ouverture en coûte une de plus, sous
 //  pression.
 //
 //  Le tableau ne promet rien : il dit « voici ce qui PARTIRAIT ». Tant que
@@ -52,7 +52,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Allegro' => null]);
 ?>
 
   <p class="hint">
-    Ten ekran działa, <b>zanim</b> kanał zostanie otwarty — i po to istnieje. Pokazuje pracę,
+    Ten ekran działa, <b>zanim</b> kanał zostanie otwarty, i po to istnieje. Pokazuje pracę,
     którą można wykonać <b>dziś</b>: ile ofert by poszło, ile jest zablokowanych i dlaczego.
     „40 produktów bez EAN” to jedno popołudnie uzupełniania; odkryte w dniu startu kosztuje
     drugie, pod presją. <b>Nic stąd nie wysyła.</b>
@@ -62,7 +62,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Allegro' => null]);
   <div class="panel" style="border-color: color-mix(in srgb, var(--warn, #9a6a00) 40%, transparent)">
     <h2>Kanał Allegro jest zamknięty</h2>
     <p class="hint" style="margin-bottom:10px">
-      Brakuje danych dostępowych. Trafiają wyłącznie na serwer —
+      Brakuje danych dostępowych. Trafiają wyłącznie na serwer,
       do <code>config.local.php</code> lub zmiennych środowiskowych.
       <b>Nigdy do repozytorium</b>, które jest publiczne.
     </p>
@@ -74,7 +74,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Allegro' => null]);
   <div class="panel">
     <h2>Kanał Allegro jest otwarty</h2>
     <p class="hint" style="margin:0">Dane dostępowe są kompletne. Publikacja ofert nie jest jeszcze
-      uruchomiona z tego ekranu — najpierw uzgodnij kategorie i parametry po stronie Allegro.</p>
+      uruchomiona z tego ekranu, najpierw uzgodnij kategorie i parametry po stronie Allegro.</p>
   </div>
   <?php endif; ?>
 
@@ -98,7 +98,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Allegro' => null]);
     <p class="hint" style="margin-bottom:12px">
       <b>Nigdy nie wystawiamy całego stanu.</b> Te same tabliczki widoczne tu i tam sprzedają się
       <b>dwa razy</b>: drugi kupujący dostaje przeprosiny, a Allegro karze sprzedawcę za anulowanie.
-      Rezerwa zostaje w sklepie — kanale, na którym marża jest cała.
+      Rezerwa zostaje w sklepie, kanale, na którym marża jest cała.
       <b>Cena nie schodzi poniżej progu prowizji</b> (<?= (int) WSM_ALLEGRO_PROWIZJA_PCT ?> %):
       wystawienie po cenie sklepu to sprzedaż taniej niż u siebie.
     </p>
@@ -120,7 +120,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Allegro' => null]);
           <?php if (!$x['pret']): ?>
           <br><span class="stop">✕ <?= h(implode(' · ', $o['_blockers'])) ?></span>
           <?php endif; ?></td>
-        <td data-l="EAN"><span class="code"><?= h((string) $o['ean']) ?: '—' ?></span></td>
+        <td data-l="EAN"><span class="code"><?= h((string) $o['ean']) ?: '-' ?></span></td>
         <td data-l="Cena sklep" class="num"><?= h(pln((int) $o['_prix_sklep'])) ?></td>
         <td data-l="Cena Allegro" class="num"><b><?= h((string) $o['sellingMode']['price']['amount']) ?> zł</b></td>
         <td data-l="Stan" class="num"><?= (int) ($o['_plan']['publikowalne'] + $o['_plan']['rezerwa']) ?></td>

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * start.php — START SKLEPU : l'assistant de démarrage d'une boutique.
+ * start.php, START SKLEPU : l'assistant de démarrage d'une boutique.
  *
  * De la boutique vide à la première vraie vente : les étapes dans l'ordre,
  * chacune avec son pourquoi, ses gestes et l'endroit où aller (un écran de
@@ -11,7 +11,7 @@ declare(strict_types=1);
  *
  * Vert = PROUVÉ par les données, et ça ne se coche pas. On ne coche à la main
  * que ce que rien ne peut prouver (textes juridiques relus, logo qui
- * convient) — et seul l'administrateur coche.
+ * convient), et seul l'administrateur coche.
  */
 require_once __DIR__ . '/console.php';
 [$pdo, $me, $isAdmin] = console_boot();
@@ -34,7 +34,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } elseif (wsm_start_cocher($pdo, $cle, ($_POST['zrobione'] ?? '') === '1', (string) ($me['nom'] ?? $me['email'] ?? ''))) {
         $flash = 'Zapisano: ' . (wsm_start_etapy()[$cle]['tytul'] ?? $cle) . '.';
     } else {
-        $flash = 'Ten krok sprawdza się sam — z danych, nie z deklaracji.'; $kind = 'err';
+        $flash = 'Ten krok sprawdza się sam, z danych, nie z deklaracji.'; $kind = 'err';
     }
 }
 
@@ -93,7 +93,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Start sklepu' => null]);
 
 <p class="lead">
   Od pustego sklepu do pierwszej prawdziwej sprzedaży. Kroki idą po kolei: każdy mówi, po co jest, co zrobić
-  i gdzie. Zielone sprawdza się samo — z danych sklepu, nie z deklaracji. Ręcznie zaznacza się tylko to,
+  i gdzie. Zielone sprawdza się samo, z danych sklepu, nie z deklaracji. Ręcznie zaznacza się tylko to,
   czego nic nie może sprawdzić.
 </p>
 
@@ -111,7 +111,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Start sklepu' => null]);
 <?php foreach ($etapy as $k => $e): $s = $etat[$k]; $nast = $k === $av['nastepny']; ?>
   <li class="krok<?= $s['fait'] ? ' ok' : '' ?><?= $nast ? ' nastepny' : '' ?><?= !empty($s['off']) ? ' wylaczony' : '' ?>" id="<?= h($k) ?>">
     <div class="krok-h">
-      <h2><?= h($e['tytul']) ?><?= !empty($e['opcja']) ? ' <span class="opcja">— opcjonalnie</span>' : '' ?></h2>
+      <h2><?= h($e['tytul']) ?><?= !empty($e['opcja']) ? ' <span class="opcja">opcjonalnie</span>' : '' ?></h2>
       <span class="stan"><?= $s['fait'] ? ($s['mode'] === 'reczne' ? 'Zaznaczone' : 'Gotowe') : (!empty($s['off']) ? 'Wyłączone' : ($nast ? 'Teraz' : 'Do zrobienia')) ?></span>
     </div>
     <p class="po-co"><?= h($e['po_co']) ?></p>

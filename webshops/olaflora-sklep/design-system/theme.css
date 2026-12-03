@@ -1,4 +1,4 @@
-/* Ola flora — sklep : retouches de composants, d'après les maquettes validées
+/* Ola flora, sklep : retouches de composants, d'après les maquettes validées
    (docs/makiety-olaflora-sklep, 26/11/2026). Imprimées APRÈS shop.css ; la
    structure des pages ne change pas. Le site d'Ola flora : fond de lin, encre
    terre d'ombre, titres en Work Sans léger, étiquettes en capitales espacées,
@@ -42,7 +42,7 @@ strong, b { font-weight: 500; }
 .btn--ghost:hover { background: var(--text-strong); color: var(--paper); }
 .btn:active { transform: none; }
 
-/* ---- Cartes produit : la photo, puis le texte — sans cadre ni fond -------- */
+/* ---- Cartes produit : la photo, puis le texte, sans cadre ni fond -------- */
 .card { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
 .card:hover { transform: none; box-shadow: none; }
 .card-media { border-radius: 0; background: var(--paper-soft); padding: 0; }
@@ -119,7 +119,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   pointer-events: none;
 }
 .product-media .badge--foto { display: inline-block; position: absolute; top: 14px; left: 14px; z-index: 2; }
-/* Au téléphone, le badge a besoin d'un repère (relative) — SANS le « top: 76px » que la
+/* Au téléphone, le badge a besoin d'un repère (relative), SANS le « top: 76px » que la
    photo garde pour le sticky du bureau : en relative il décalait toute la photo de 76 px
    et les miniatures passaient sur le titre (iPhone, 29/11/2026). */
 @media (max-width: 900px) { .product-media { position: relative; top: auto; } }

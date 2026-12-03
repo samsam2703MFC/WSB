@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  centrala.php — LA base de BuddyCorp : les clés d'intégration de TOUTES les
+//  centrala.php, LA base de BuddyCorp : les clés d'intégration de TOUTES les
 //  boutiques dans une seule table, éditée par le superadmin BuddyCorp (siege/).
 //
 //  UNE TABLE, MAIS PAS UNE PASSOIRE. Mettre toutes les clés au même endroit
@@ -50,7 +50,7 @@ const WSB_TABLES_SQL = [
         przez VARCHAR(120) NOT NULL DEFAULT '',
         PRIMARY KEY (boutique, cle)
     )",
-    // Qui a changé quoi — des NOMS de clés, jamais une valeur.
+    // Qui a changé quoi, des NOMS de clés, jamais une valeur.
     "CREATE TABLE IF NOT EXISTS wsb_dziennik (
         id INTEGER PRIMARY KEY AUTO_INCREMENT,
         kiedy VARCHAR(19) NOT NULL,
@@ -67,7 +67,7 @@ const WSB_TABLES_SQL = [
         ip VARCHAR(64) NOT NULL DEFAULT '',
         utworzono VARCHAR(19) NOT NULL DEFAULT ''
     )",
-    // Les essais (code du jour, envois de SMS, vérifications) — le frein.
+    // Les essais (code du jour, envois de SMS, vérifications), le frein.
     "CREATE TABLE IF NOT EXISTS wsb_proby (
         id INTEGER PRIMARY KEY AUTO_INCREMENT,
         rodzaj VARCHAR(20) NOT NULL,
@@ -137,7 +137,7 @@ function wsb_cle_boutique(?string $boutique = null): string {
     return wsb_hex32((string) ($c['klucz'] ?? ''));
 }
 
-/** La clé d'une boutique en hexadécimal — pour l'écrire dans sa config (wsm creer). */
+/** La clé d'une boutique en hexadécimal, pour l'écrire dans sa config (wsm creer). */
 function wsb_cle_hex(string $master_hex, string $boutique): string {
     $m = wsb_hex32($master_hex);
     if ($m === '') throw new InvalidArgumentException('clé maîtresse invalide (64 caractères hexadécimaux)');
@@ -208,7 +208,7 @@ function wsb_tabela(): string {
 
 /**
  * Les clés de la boutique courante, déchiffrées : [nom => valeur].
- * Une valeur qui ne se déchiffre pas est ABSENTE (et notée) — jamais
+ * Une valeur qui ne se déchiffre pas est ABSENTE (et notée), jamais
  * remplacée par du texte illisible qui partirait vers Stripe.
  */
 function wsb_klucze(?string $boutique = null, bool $rafraichir = false): array {
@@ -233,7 +233,7 @@ function wsb_klucze(?string $boutique = null, bool $rafraichir = false): array {
     foreach ($rows as $r) {
         $v = wsb_dechiffrer($cle, $b, (string) $r['cle'], (string) $r['val']);
         if ($v === null) {
-            if (function_exists('wsm_journal')) wsm_journal('centrala', "clé « {$r['cle']} » de « $b » indéchiffrable — ignorée");
+            if (function_exists('wsm_journal')) wsm_journal('centrala', "clé « {$r['cle']} » de « $b » indéchiffrable, ignorée");
             continue;
         }
         $out[(string) $r['cle']] = $v;
@@ -303,7 +303,7 @@ function wsb_b64u_dec(string $s): string { return (string) base64_decode(strtr($
 
 /**
  * Siège : le jeton pour entrer dans la console de $boutique. Sans $konto : le compte
- * « BuddyCorp — superadmin ». Avec $konto (['tel','imie','rola'], un compte de la liste du
+ * « BuddyCorp, superadmin ». Avec $konto (['tel','imie','rola'], un compte de la liste du
  * sklep, porte générale WSB) : le compte de CETTE personne, avec son rôle.
  */
 function wsb_sso_jeton(string $boutique, string $kto, ?array $konto = null): string {

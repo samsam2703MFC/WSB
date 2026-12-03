@@ -1,5 +1,5 @@
 <?php
-// Privé (mot de passe du projet) : l'écran « strony » du back office —
+// Privé (mot de passe du projet) : l'écran « strony » du back office,
 // brouillon, publication, retour à la version d'origine, envoi d'une photo.
 declare(strict_types=1);
 require is_file(dirname(__DIR__) . '/lib.php') ? dirname(__DIR__) . '/lib.php' : dirname(__DIR__, 2) . '/app/lib.php';

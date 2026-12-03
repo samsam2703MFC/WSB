@@ -1,14 +1,14 @@
-# php-api — `webshop_mrszoko` backend
+# php-api, `webshop_mrszoko` backend
 
 The server the back-office is wired to. It exposes the `/franchisor/*` endpoints
 over same-origin `<origin>/mrszoko/backoffice/api`, reading and writing the **`webshop_mrszoko`**
 database whose tables are all prefixed **`wsm_`**. No business data is hardcoded
 in the front-end: every screen reads these tables through this API.
 
-## Run it (local / CI — zero server needed)
+## Run it (local / CI, zero server needed)
 
 PHP ships `pdo_sqlite`, so out of the box the API runs on a local SQLite mirror
-of the schema — the same tables, seeded identically:
+of the schema, the same tables, seeded identically:
 
 ```bash
 php migrate.php --fresh      # build webshop_mrszoko + wsm_* tables and seed
@@ -22,7 +22,7 @@ php tests/e2e_delivery.php    # end-to-end delivery proof (create→assign→con
 visible in phpMyAdmin). The deploy workflow provisions it automatically on
 first run: dedicated `mrszoko_app` user + `config.local.php` (engine mysql,
 db `mrszoko`, generated password and admin token). `config.local.php` is
-gitignored, web-denied and never overwritten by deploys — read the admin token
+gitignored, web-denied and never overwritten by deploys, read the admin token
 from it over SSH. The schema is applied INTO the configured database (the
 canonical file's `CREATE DATABASE webshop_mrszoko`/`USE` header is skipped),
 so the DB name is free.
@@ -43,18 +43,18 @@ structurally identical.
 
 ## Authentication
 
-Nothing under `/franchisor/*` is public — **reads included**. Two ways in, and
+Nothing under `/franchisor/*` is public, **reads included**. Two ways in, and
 neither has a default secret (fail-closed):
 
-1. **User session** — `POST /auth/login {email, password}` against
+1. **User session**, `POST /auth/login {email, password}` against
    `wsm_users.password_hash` (`password_hash`/`PASSWORD_DEFAULT`). Sets an
    HttpOnly, SameSite=Lax session cookie (Secure as soon as the request is
    HTTPS); the id is regenerated on login. Idle sessions expire after 8 h.
    Five failed attempts lock the account for 15 minutes; wrong password and
    unknown e-mail return the exact same `401`, after a randomised delay.
-2. **Service token** — `X-Admin-Token`, for automation and the test suites.
+2. **Service token**, `X-Admin-Token`, for automation and the test suites.
    Compared with `hash_equals`. **If no token is configured the whole token
-   path is disabled** — there is no `dev-admin-token` fallback any more.
+   path is disabled**, there is no `dev-admin-token` fallback any more.
 
 Roles from `wsm_users` are enforced, not decorative: any active account may
 **read**, only role `Centrala` may **write** (`403 forbidden_role` otherwise).
@@ -68,14 +68,14 @@ php migrate.php --ensure-admin <email> <password>   # no-op if a login exists
 ```
 
 CORS emits nothing by default (front and API are same-origin). Set
-`WSM_CORS_ORIGIN` to an explicit origin — never `*`, since requests carry a
+`WSM_CORS_ORIGIN` to an explicit origin, never `*`, since requests carry a
 session cookie.
 
-## tpay.com and InPost — data captured
+## tpay.com and InPost, data captured
 
 Neither API is called yet; what exists is the **data they will require**, captured
 and validated at entry (`commerce.php`). A wrong NIP gets the invoice rejected and
-an 8-digit phone gets the shipment rejected — cheaper to block on the form than to
+an 8-digit phone gets the shipment rejected, cheaper to block on the form than to
 discover it at checkout.
 
 | Need | Where | Validation |
@@ -83,7 +83,7 @@ discover it at checkout.
 | tpay payer | `wsm_clients.email` (mandatory), `phone` | e-mail syntax; phone normalised to 9 digits (`+48` stripped) |
 | tpay invoice | `nip`, `vat_eu`, `bill_street/building/postcode/city/country` | NIP checksum; VIES format; postcode `NN-NNN` validated on the **raw** input |
 | tpay VAT | `wsm_products.vat_rate` | Polish rates only: 0 / 5 / 8 / 23 % (`23` accepted as 23 %) |
-| InPost receiver | `client_type`, `first_name`, `last_name`, `phone` | an individual must be named — InPost needs a named receiver |
+| InPost receiver | `client_type`, `first_name`, `last_name`, `phone` | an individual must be named, InPost needs a named receiver |
 | InPost locker | `wsm_client_points.inpost_point`, `delivery_method` | code format (`KRA010`), stored uppercase |
 | InPost courier | `street`, `building`, `postcode`, `city`, `country` | all mandatory for the courier method |
 | InPost parcel | `wsm_products.weight_g`, `length/width/height_mm`, `parcel_template` | ≤ 25 kg; A/B/C **deduced** from dimensions, recomputed whenever they change |
@@ -92,12 +92,12 @@ Invalid input returns `422` with a per-field map (`{"error":"validation","fields
 which the console shows next to the offending field. Proof: `tests/e2e_commerce.php`
 (40 assertions).
 
-## The shop — who decides the price
+## The shop, who decides the price
 
 The storefront lives in `../../shop` and is rendered **server-side by PHP from
 these tables**. The browser only ever sends product ids and quantities; every
 price, VAT amount, shipping fee and total is recomputed here (`shop.php`). A
-tampered basket changes nothing about what gets charged — `tests/e2e_shop.php`
+tampered basket changes nothing about what gets charged, `tests/e2e_shop.php`
 asserts exactly that.
 
 Money is carried in **grosze (integers)**. Floats have no business holding money:
@@ -108,7 +108,7 @@ VAT is the *remainder*, so `net + VAT == gross` always holds, line by line.
 | Table | Holds |
 | --- | --- |
 | `wsm_orders` | one order: buyer snapshot, delivery target, all totals |
-| `wsm_order_items` | frozen lines — an invoice must not move when a price does |
+| `wsm_order_items` | frozen lines, an invoice must not move when a price does |
 | `wsm_payments` | Stripe Checkout sessions (session id, amount, status, `app_fee`) |
 | `wsm_payment_events` | every notification received; `event_key` **UNIQUE** = no double capture |
 | `wsm_shipments` | InPost parcel: service, locker code, template, tracking |
@@ -134,11 +134,11 @@ unlocks the next tier. Managed at `/mrszoko/backoffice/rabaty.php`, which also
 shows what each tier costs on a real product.
 
 The parcel template (A/B/C) is computed from the **whole basket's volume**, not
-from the largest single item — two 6 cm bags each fit an 8 cm locker, together
+from the largest single item, two 6 cm bags each fit an 8 cm locker, together
 they do not. It stays an estimate (a real packing solver would be needed); the
 console labels it as such and the packer can override.
 
-## Stripe Connect — what makes the money real
+## Stripe Connect, what makes the money real
 
 All payments go through **Stripe Connect**. The platform owner holds the Stripe
 platform account and its keys; the shop is a **connected account** (direct
@@ -158,7 +158,7 @@ key on the return page. Never from the browser alone. Guards, all tested
 
 1. **Signature first.** `Stripe-Signature: t=…,v1=…`, HMAC-SHA256 of
    `t.payload`, compared with `hash_equals`, at most 5 minutes old. A rejected
-   event is archived under a throwaway key — if it took the real idempotency
+   event is archived under a throwaway key, if it took the real idempotency
    key, knowing an `evt_…` would be enough to stop a legitimate payment.
 2. **Recheck everything.** Order (`client_reference_id`), connected account,
    currency and amount must all match.
@@ -170,7 +170,7 @@ platform keys and the shop's connected account, no session is created: the
 order still exists and waits. The platform keys are written only by the
 superadmin (*Płatności*), never from *Integracje*.
 
-## Fiscal receipts — Fakturownia + Paragony.pl
+## Fiscal receipts, Fakturownia + Paragony.pl
 
 The shop's own *paragon* (`PAR/…`, `invoice.php`) is an internal document. A
 sale to a private buyer only exists for the tax office once it went through a
@@ -180,7 +180,7 @@ selling goods needs a physical **online fiscal printer**.
 
 `fiskal.php` drives one through Fakturownia's public API: it creates a
 `receipt` from the **frozen** paragon (every line, VAT 23/8/5/0 %, sum checked
-to the grosz) and asks for `fiscal_print` — `mode=e-receipt` when the buyer
+to the grosz) and asks for `fiscal_print`, `mode=e-receipt` when the buyer
 ticked the e-paragon consent at checkout (`wsm_orders.paragon_forma = 'e'`),
 `mode=print` otherwise, so the paper slip goes in the parcel. The e-paragon
 link (`e_receipt_view_url`) arrives later, when the printer issues it: the
@@ -199,10 +199,10 @@ Fakturownia, leave **automatic fiscalisation after API** off: the shop orders it
 
 InPost is the same shape: `inpost.php` builds the exact ShipX payload and shows
 it in the console *before* the integration is switched on, so missing data is
-visible immediately. Without a ShipX token nothing is sent — the parcel is
+visible immediately. Without a ShipX token nothing is sent, the parcel is
 prepared by hand and the shipment row stays `oczekuje_na_konfiguracje`.
 
-## Marketing — newsletter and SMS
+## Marketing, newsletter and SMS
 
 Four console screens under *Marketing*: **Newsletter**, **SMS**,
 **Subskrybenci** (the consent register) and **Kampanie** (the existing
@@ -297,47 +297,47 @@ Uploaded from the console (`/mrszoko/backoffice/produkty.php`, role `Centrala`),
 or through `POST /franchisor/product-photo`.
 
 A file is not an image because it ends in `.jpg`. It is one because we managed
-to decode it — so every upload is decoded and **re-encoded** by GD (`media.php`).
+to decode it, so every upload is decoded and **re-encoded** by GD (`media.php`).
 What lands in `shop/media/` is an image *we* produced: metadata, comments and
 anything else that might have travelled inside are left at the door. It is also
 capped at 1400 px and written as WebP.
 
-The filename is random — a user-chosen name is a user-chosen path. The extension
+The filename is random, a user-chosen name is a user-chosen path. The extension
 comes from the re-encoded format, not from what was claimed. And
 `shop/media/.htaccess` disables script execution, so a perfectly valid image
 carrying PHP is downloaded, never interpreted. `image_url` accepts only our own
-`media/<32 hex>.webp|jpg` or an `https://` URL — `http://` would be blocked by
+`media/<32 hex>.webp|jpg` or an `https://` URL, `http://` would be blocked by
 the browser as mixed content.
 
 Replacing a photo deletes the old file. `media/` is not versioned and `rsync`
 runs without `--delete`, so deploys never carry the photos away.
 
-## VIES — is that VAT number real?
+## VIES, is that VAT number real?
 
 Format was never proof. `PL5252248481` *looks* like a VAT number; only VIES (the
 Commission's VAT Information Exchange System) knows whether it exists and whose
 it is. `vies.php` asks.
 
 **The rule that matters.** VIES queries each national tax administration live,
-and those administrations go down — routinely. So two things that nothing forces
+and those administrations go down, routinely. So two things that nothing forces
 us to conflate are kept apart:
 
 | VIES says | We record | Consequence |
 | --- | --- | --- |
 | `INVALID`, `INVALID_INPUT` | `invalid` | the entry is **refused** (`422` on `vat_eu`) |
-| `MS_UNAVAILABLE`, `TIMEOUT`, `*_BLOCKED`, `*_MAX_CONCURRENT_REQ`, network error | `unavailable` | **nothing is blocked** — saved, flagged for re-check |
+| `MS_UNAVAILABLE`, `TIMEOUT`, `*_BLOCKED`, `*_MAX_CONCURRENT_REQ`, network error | `unavailable` | **nothing is blocked**, saved, flagged for re-check |
 | `isValid` | `valid` | company name, address and consultation number stored |
 
 Refusing a sale because a Commission service is down would be a bigger loss than
 the one being prevented. `tests/e2e_vies.php` asserts precisely this asymmetry.
 
 **Proof.** With our own VAT number set (`WSM_VIES_REQUESTER`), VIES returns a
-consultation number — that is what stands up to a tax audit, not a screenshot.
+consultation number, that is what stands up to a tax audit, not a screenshot.
 Every consultation is appended to `wsm_vies_checks`, including the ones that
 answered nothing; the client and the order carry `vat_status`, `vat_checked_at`,
 `vat_name`, `vat_consultation`.
 
-**Cost control.** `valid` and `invalid` verdicts are cached for 30 days —
+**Cost control.** `valid` and `invalid` verdicts are cached for 30 days,
 VIES is slow and must not be hammered. `unavailable` is **never** cached: caching
 an outage would freeze it. Country prefixes are checked against the real list of
 27 member states (Greece is `EL`, not `GR`) plus `XI`, so a non-EU prefix is
@@ -347,7 +347,7 @@ refused without a pointless round-trip.
 
 | Delivery country | EU VAT number | Rate |
 | --- | --- | --- |
-| Poland — home market | irrelevant | Polish VAT |
+| Poland, home market | irrelevant | Polish VAT |
 | Another member state | VIES says **valid** | **0 %, reverse charge** |
 | Another member state | missing, invalid, or VIES silent | Polish VAT |
 
@@ -363,7 +363,7 @@ promising a delivery nobody makes.
 **OSS threshold.** A private buyer in another member state pays Polish VAT.
 That is correct only below the €10,000 EU distance-selling threshold; above it,
 the destination country's rate is due under OSS. The console says so on the
-same screen — the day that threshold nears, this is where to come back.
+same screen, the day that threshold nears, this is where to come back.
 Zero-rating also requires proof the goods left Poland: the VAT number alone is
 not enough.
 
@@ -392,14 +392,14 @@ list, written out.
 | **Outgoing mail** | `WSM_MAIL_TRANSPORT=smtp`, `WSM_MAIL_FROM`, `WSM_MAIL_SMTP_HOST`, `WSM_MAIL_SMTP_PORT`, `WSM_MAIL_SMTP_USER`, `WSM_MAIL_SMTP_PASS`, `WSM_MAIL_SMTP_SECURE` | Order confirmations sit in the queue and nobody receives them. |
 | **InPost ShipX** | `WSM_INPOST_TOKEN`, `WSM_INPOST_ORG_ID`, `WSM_INPOST_GEOWIDGET_TOKEN` | Parcels are booked by hand. The *Wysyłka* screen shows which ones. |
 | **Fiscal printer** | `WSM_FAKTUROWNIA_DOMENA`, `WSM_FAKTUROWNIA_TOKEN`, `WSM_FAKTUROWNIA_DRUKARKA`, `WSM_FAKTUROWNIA_WEBHOOK_TOKEN` | Paragons stay internal documents: no sale reaches a cash register. Only needed if the accountant confirms the shop is not exempt. |
-| **KSeF** | `WSM_KSEF_TOKEN`, `WSM_KSEF_PUBLIC_KEY`, `WSM_KSEF_ENV` | Invoices are not filed automatically. The *KSeF* screen still builds the FA(2) XML for manual filing. `WSM_KSEF_PUBLIC_KEY` is a **path on the server** to the Ministry of Finance public key — without it the token cannot be encrypted, so no session opens. |
+| **KSeF** | `WSM_KSEF_TOKEN`, `WSM_KSEF_PUBLIC_KEY`, `WSM_KSEF_ENV` | Invoices are not filed automatically. The *KSeF* screen still builds the FA(2) XML for manual filing. `WSM_KSEF_PUBLIC_KEY` is a **path on the server** to the Ministry of Finance public key, without it the token cannot be encrypted, so no session opens. |
 | **Allegro** | `WSM_ALLEGRO_CLIENT_ID`, `WSM_ALLEGRO_CLIENT_SECRET`, `WSM_ALLEGRO_REFRESH_TOKEN`, `WSM_ALLEGRO_SELLER_ID` | The second sales channel stays shut. The *Allegro* screen still shows which listings would go out and which are blocked. |
 | **Superadmin** | `WSM_SUPERADMIN_EMAILS` | The platform-owner module is invisible and its page answers 404. Deliberately not a database role: an account that could grant itself the role could rewrite its own invoice. |
 | **SMSAPI** | `WSM_SMSAPI_TOKEN`, `WSM_SMSAPI_NADAWCA`, `WSM_SMSAPI_REGION`, `WSM_SMSAPI_CENA` | SMS campaigns can be written and costed but not sent. Newsletters need **outgoing mail** above instead. |
 | **Claude** | `WSM_ANTHROPIC_API_KEY` | The "translate the missing strings" button and the AI drafting in *Newsletter* / *SMS* do not appear, and supplier invoices can be imported from KSeF XML only, not PDF. |
 
 Every one of these integrations is **fail-closed**, and `xxxx` counts as
-unconfigured — it is what a demo field holds, and taking it for a credential
+unconfigured, it is what a demo field holds, and taking it for a credential
 would open an integration on nothing. A half-wired integration is worse than
 an absent one, because you believe you are selling.
 
@@ -409,7 +409,7 @@ environment. Set `WSM_INPOST_SANDBOX=0` /
 
 VIES needs no credentials (it is a public service), but set
 `WSM_VIES_REQUESTER` to our own VAT number so consultations come back with a
-provable reference. `WSM_VIES_ENABLED=0` turns the network call off entirely —
+provable reference. `WSM_VIES_ENABLED=0` turns the network call off entirely,
 numbers are then checked for shape only.
 
 The company NIP is **not** a secret (it is in the public KRS registry) and
@@ -419,7 +419,7 @@ Editorial content is additive on deploy: `php migrate.php --sync-content` adds
 strings shipped since the last release **without** overwriting anything edited
 from the console.
 
-## AI agents (Trooper) — `agenci.php`, `agenci_api.php`
+## AI agents (Trooper), `agenci.php`, `agenci_api.php`
 
 The `agenci` feature (Console → Funkcje) turns a shop into a seller of AI
 agents on subscription (`webshops/trooper-agents`). The library holds all the
@@ -439,10 +439,10 @@ business rules; three surfaces call it:
 document (URL or pasted JSON), a base URL, an auth scheme (Bearer, header key,
 query key, Basic, none) and a token. Tokens are encrypted with libsodium under
 `trooper_cle` (config, base64 of 32 bytes) or, failing that, a key file
-generated once in the data directory — losing it means every client re-enters
+generated once in the data directory, losing it means every client re-enters
 its tokens. During a task, allowed operations are offered to Claude as tools:
 **reads (GET/HEAD) run at once**, responses masked before the model sees them;
-**writes (POST/PUT/PATCH/DELETE) never run during the task** — they become an
+**writes (POST/PUT/PATCH/DELETE) never run during the task**, they become an
 action awaiting approval, and run only once an authorised person approves
 (arguments editable, masked labels must be replaced first). HTTPS only, no
 redirects, the resolved address is pinned, private/reserved ranges refused.
@@ -464,17 +464,17 @@ guide: `webshops/trooper-agents/README.md`. Tests:
 | Method | Route | Source table(s) |
 | --- | --- | --- |
 | **Authentication** | | |
-| POST | `/auth/login` | `wsm_users` — opens a session |
+| POST | `/auth/login` | `wsm_users`, opens a session |
 | POST | `/auth/logout` | destroys the session |
 | GET | `/auth/me` | current identity (session or service token) |
 | **Landing Mister Szoko (public)** | | |
-| GET | `/landing/content?lang=pl\|uk\|en` | `wsm_landing_i18n` · `wsm_landing_products` — everything the landing renders (strings + product cards, texts resolved server-side; unknown lang → default `pl`) |
+| GET | `/landing/content?lang=pl\|uk\|en` | `wsm_landing_i18n` · `wsm_landing_products`, everything the landing renders (strings + product cards, texts resolved server-side; unknown lang → default `pl`) |
 | POST | `/franchisor/landing-string` | upsert/delete one i18n string (admin) |
 | POST | `/franchisor/landing-product` | upsert/delete one landing product card (admin) |
-| **Sklep — boutique (public)** | | |
+| **Sklep, boutique (public)** | | |
 | GET | `/shop/catalog?lang=pl\|uk\|en` | `wsm_products` · `wsm_shop_i18n` · `wsm_shipping_methods` |
 | GET | `/shop/product/{slug}` | one product, texts resolved server-side |
-| POST | `/shop/quote` | prices the basket — **ids and quantities only**, prices ignored |
+| POST | `/shop/quote` | prices the basket, **ids and quantities only**, prices ignored |
 | POST | `/shop/order` | creates the order, decrements stock, returns the shop's *Zapłać* URL (embedded Stripe Checkout) |
 | GET | `/shop/order/{code}?t=…` | order status; the token is compared with `hash_equals` |
 | POST | `/shop/stripe/webhook` | signed Stripe webhook (connected accounts), idempotent |
@@ -483,14 +483,14 @@ guide: `webshops/trooper-agents/README.md`. Tests:
 | GET | `/franchisor/orders` | order list |
 | GET | `/franchisor/orders/{id}` | one order + events + the ShipX payload it would send |
 | GET | `/franchisor/shop-kpis` | orders, paid, pending, revenue, average basket |
-| GET | `/franchisor/shop-config` | integration state only — never a secret |
+| GET | `/franchisor/shop-config` | integration state only, never a secret |
 | POST | `/franchisor/orders/{id}/status` | status transition (admin) |
 | POST | `/franchisor/orders/{id}/ship` | create the InPost shipment (admin, paid orders only) |
-| POST | `/franchisor/product-photo` | multipart upload — decoded and **re-encoded** server-side |
+| POST | `/franchisor/product-photo` | multipart upload, decoded and **re-encoded** server-side |
 | POST | `/franchisor/vies` | check an EU VAT number against VIES (no write) |
 | **Commerce (tpay + InPost)** | | |
-| POST | `/franchisor/client` | upsert/delete `wsm_clients` — validated payer + invoice data |
-| POST | `/franchisor/client-point` | upsert/delete `wsm_client_points` — locker code or courier address |
+| POST | `/franchisor/client` | upsert/delete `wsm_clients`, validated payer + invoice data |
+| POST | `/franchisor/client-point` | upsert/delete `wsm_client_points`, locker code or courier address |
 | POST | `/franchisor/product` | product governance **and** shipping/VAT fields |
 | **Franchisor (console)** | | |
 | GET | `/franchisor/kpis` | `wsm_kpis` |

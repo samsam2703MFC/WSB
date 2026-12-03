@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  start_cli.php — l'avancement de « Start sklepu » d'UNE boutique, en JSON,
+//  start_cli.php, l'avancement de « Start sklepu » d'UNE boutique, en JSON,
 //  pour le siège.
 //
 //  POURQUOI UN PROCESSUS À PART. Les étapes se prouvent par la configuration
@@ -11,7 +11,7 @@
 //  de la boutique (WSM_CONFIG_FILE), exactement comme wsm lance migrate.php :
 //  la boutique se juge elle-même, avec ses propres règles (start.php).
 //
-//  LECTURE SEULE : ni schéma, ni seed, ni écriture — wsm_bootstrap() n'est
+//  LECTURE SEULE : ni schéma, ni seed, ni écriture, wsm_bootstrap() n'est
 //  PAS appelé (il créerait des tables dans une base neuve).
 //
 //    WSM_CONFIG_FILE=/srv/webshops/boutiques/<b>/config.php php start_cli.php

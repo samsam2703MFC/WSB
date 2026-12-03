@@ -1,4 +1,4 @@
-# trooper/ — l'espace client des agents IA
+# trooper/, l'espace client des agents IA
 
 Servi à `/<site>/trooper/`, à côté de la vitrine (`shop/`) et de la console
 (`backoffice/`). Toute la logique métier est dans la bibliothèque
@@ -12,7 +12,7 @@ ce dossier n'est que l'interface. Guide d'exploitation :
 index.php     l'aiguillage : ?p=<page>, en-têtes de sécurité, session, CSRF
 lib.php       session, contexte (entreprise, membre, rôle), mise en page, aides
 trooper.css   la feuille de style (jetons du design system de la boutique)
-pages/        une page par écran — fermé au web (.htaccess) et chaque page
+pages/        une page par écran, fermé au web (.htaccess) et chaque page
               s'arrête si elle n'est pas appelée par index.php
 ```
 

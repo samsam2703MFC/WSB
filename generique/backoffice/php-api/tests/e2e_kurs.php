@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_kurs.php — les prix en euros : le cours NBP et l'arrondi.
+//  e2e_kurs.php, les prix en euros : le cours NBP et l'arrondi.
 //
 //  Ce qui est démontré :
 //   1. L'ARRONDI NE JOUE JAMAIS CONTRE LE CLIENT : vers le bas, à la dizaine ;
@@ -24,7 +24,7 @@ require_once dirname(__DIR__) . '/db.php';
 require_once dirname(__DIR__) . '/kurs.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end kurs EUR (NBP)\n\n";
+echo "webshop_mrszoko, end-to-end kurs EUR (NBP)\n\n";
 
 echo "-- zaokrąglanie w dół do dziesiątek --\n";
 ok('89 900 zł à 4,20 → 21 400 € (21 404,76 arrondi vers le bas)', wsm_kurs_eur(8990000, 4.20) === 21400, wsm_kurs_eur(8990000, 4.20));
@@ -63,5 +63,5 @@ $pdo->prepare("INSERT INTO wsm_settings (cle, val, secret, updated_at, updated_b
 ok('un cours de quinze jours n\'est pas utilisé', wsm_kurs_get($pdo) === null);
 
 $pdo->prepare("DELETE FROM wsm_settings WHERE cle = ?")->execute([WSM_KURS_CLE]);
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

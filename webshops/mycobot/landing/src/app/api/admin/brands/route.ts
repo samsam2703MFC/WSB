@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withAdmin, readJson, badRequest } from '@/lib/api';
 
-/** GET /api/admin/brands — every enseigne, active or not (§3.3). */
+/** GET /api/admin/brands, every enseigne, active or not (§3.3). */
 export const GET = withAdmin(async () => {
   const brands = await prisma.brand.findMany({ orderBy: { sortOrder: 'asc' } });
   return NextResponse.json({ brands });

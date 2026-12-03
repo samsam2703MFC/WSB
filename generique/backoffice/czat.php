@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  czat.php — Kontakty → Czat z Troopem : ce que les clients demandent.
+//  czat.php, Kontakty → Czat z Troopem : ce que les clients demandent.
 //
 //  Le journal des échanges (php-api/czat.php, table wsm_czat) : la question,
 //  la réponse, qui a répondu (l'IA ou la recherche de Troop) et, s'il y en a
@@ -38,9 +38,9 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Czat z Troopem' => null]);
   <p class="hint">
     Pytania klientów z czatu w prawym dolnym rogu sklepu i odpowiedzi Troopa.
     <?php if (wsm_czat_ai_on()): ?>
-      Odpowiada <b>asystent AI (Claude)</b> — limit <?= WSM_CZAT_MAX_AI_DZIEN ?> odpowiedzi dziennie i <?= WSM_CZAT_MAX_IP_H ?> pytań na godzinę od jednej osoby; powyżej — wyszukiwarka Troopa.
+      Odpowiada <b>asystent AI (Claude)</b>, limit <?= WSM_CZAT_MAX_AI_DZIEN ?> odpowiedzi dziennie i <?= WSM_CZAT_MAX_IP_H ?> pytań na godzinę od jednej osoby; powyżej, wyszukiwarka Troopa.
     <?php else: ?>
-      <b>AI wyłączone</b> — brak klucza Claude (<a href="ustawienia.php">Klucze i integracje → Claude</a>). Odpowiada wyszukiwarka Troopa.
+      <b>AI wyłączone</b>, brak klucza Claude (<a href="ustawienia.php">Klucze i integracje → Claude</a>). Odpowiada wyszukiwarka Troopa.
     <?php endif; ?>
     Czat włączasz i wyłączasz w <a href="funkcje.php">Funkcje sklepu</a>.
   </p>

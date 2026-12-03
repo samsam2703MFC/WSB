@@ -9,7 +9,7 @@
 # `systemctl start tfb-sync.service` par votre CI (voir docs/DEPLOIEMENT-BASE.md §9.3).
 
 [Unit]
-Description=TFB — synchronisation périodique des modules
+Description=TFB, synchronisation périodique des modules
 
 [Timer]
 # Un premier passage 2 min après le démarrage, puis toutes les 10 min.

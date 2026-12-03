@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * layout.php — l'ORDRE des choses : les sections de l'accueil, les liens du
+ * layout.php, l'ORDRE des choses : les sections de l'accueil, les liens du
  * menu et du pied de page, réglés depuis la console (écran Układ strony).
  *
  * Treści dit ce que la boutique écrit, Wygląd comment elle s'habille, Strony
@@ -14,7 +14,7 @@ declare(strict_types=1);
  * INTÉGRÉES (le catalogue, le bloc B2B, le lien Kontakt…) et des entrées
  * ÉCRITES dans Strony (blok:12, strona:7). Pour celles-ci, la liste ne porte
  * que l'ORDRE : « visible » reste le drapeau de la page elle-même (publié,
- * dans le menu, dans la stopka) — une seule vérité, pas deux cases à cocher
+ * dans le menu, dans la stopka), une seule vérité, pas deux cases à cocher
  * qui se contredisent.
  *
  * CE QUI NE SE CACHE PAS. Le catalogue : une boutique sans rayon n'est plus
@@ -25,7 +25,7 @@ declare(strict_types=1);
  *
  * UN ÉLÉMENT NOUVEAU TROUVE SA PLACE TOUT SEUL. Un bloc créé dans Strony
  * entre dans l'accueil avant le panneau B2B, une page cochée « w menu »
- * à la fin du menu — sans qu'on ait à ouvrir Układ. Un bloc supprimé sort de
+ * à la fin du menu, sans qu'on ait à ouvrir Układ. Un bloc supprimé sort de
  * la liste. La liste rangée en base n'est qu'une préférence d'ordre ; la
  * vérité est recomposée à chaque lecture.
  */
@@ -37,35 +37,35 @@ const WSM_LAYOUT_LISTES = ['home', 'nav', 'footer'];
 function wsm_layout_home_builtins(): array {
     return [
         // Le hero intégré peut se cacher depuis que le Kreator sait en poser
-        // un autre (section « Nagłówek ze zdjęciem ») — mais s'il est là, il
+        // un autre (section « Nagłówek ze zdjęciem »), mais s'il est là, il
         // reste premier.
-        'hero'      => ['label' => 'Nagłówek — zdjęcie, tytuł, przycisk', 'fixed' => false, 'pin' => 'first'],
-        'pasek'     => ['label' => 'Pasek u góry — darmowa dostawa i wysyłka tego samego dnia', 'fixed' => false, 'pin' => 'hero'],
+        'hero'      => ['label' => 'Nagłówek, zdjęcie, tytuł, przycisk', 'fixed' => false, 'pin' => 'first'],
+        'pasek'     => ['label' => 'Pasek u góry, darmowa dostawa i wysyłka tego samego dnia', 'fixed' => false, 'pin' => 'hero'],
         // L'assistant d'achat, juste sous la photo : rayon → sorte → modèle →
         // quantité → panier. Allumé d'office seulement là où le design system
         // le demande (ds.json → « asystent »: true, MyCobotBuddy) ; ailleurs il
         // attend qu'on le coche dans Układ strony.
-        'asystent'  => ['label' => 'Asystent zakupów — kategoria, rodzaj, model, koszyk', 'fixed' => false,
+        'asystent'  => ['label' => 'Asystent zakupów, kategoria, rodzaj, model, koszyk', 'fixed' => false,
                         'on' => function_exists('wsm_ds') && !empty(wsm_ds()['asystent']) ? 1 : 0],
         'obietnice' => ['label' => 'Trzy obietnice z ikonami',             'fixed' => false],
         'katalog'   => ['label' => 'Katalog produktów',                    'fixed' => true],
         'pro'       => ['label' => 'Blok dla firm (B2B)',                  'fixed' => false],
         // Les derniers posts du compte Instagram relié (instagram.php) ; rien quand il n'y en a pas.
-        'instagram' => ['label' => 'Instagram — ostatnie posty',          'fixed' => false],
-        // Le téléphone et l'e-mail sur la page d'accueil — demandés par
+        'instagram' => ['label' => 'Instagram, ostatnie posty',          'fixed' => false],
+        // Le téléphone et l'e-mail sur la page d'accueil, demandés par
         // l'équipe. Les deux viennent de Treści (footer.phone, footer.email) :
         // un seul endroit à corriger le jour où le numéro change.
-        'kontakt'   => ['label' => 'Kontakt — telefon i e-mail (z Treści: footer.phone, footer.email)', 'fixed' => false],
+        'kontakt'   => ['label' => 'Kontakt, telefon i e-mail (z Treści: footer.phone, footer.email)', 'fixed' => false],
     ];
 }
 
 /** Les liens intégrés de la barre du haut. */
 function wsm_layout_nav_builtins(): array {
     return [
-        'sklep'      => ['label' => 'Sklep — do katalogu'],
-        'b2b'        => ['label' => 'B2B — do bloku dla firm'],
+        'sklep'      => ['label' => 'Sklep, do katalogu'],
+        'b2b'        => ['label' => 'B2B, do bloku dla firm'],
         'zamowienie' => ['label' => 'Moje zamówienie'],
-        'zwroty'     => ['label' => 'Zwroty — adres do odsyłania paczek'],
+        'zwroty'     => ['label' => 'Zwroty, adres do odsyłania paczek'],
         'kontakt'    => ['label' => 'Kontakt'],
     ];
 }
@@ -78,14 +78,14 @@ function wsm_layout_footer_builtins(): array {
         // Le pied de page est le seul endroit présent sur TOUTES les pages,
         // téléphone compris : le suivi de commande y reste, sinon il
         // n'existerait que sur l'écran où on en a le moins besoin.
-        'zamowienie' => ['label' => 'Moje zamówienie — zawsze w stopce (telefon)', 'fixed' => true],
-        'regulamin'  => ['label' => 'Regulamin sklepu — wymagany prawem', 'fixed' => true],
-        'prywatnosc' => ['label' => 'Polityka prywatności — wymagana prawem', 'fixed' => true],
+        'zamowienie' => ['label' => 'Moje zamówienie, zawsze w stopce (telefon)', 'fixed' => true],
+        'regulamin'  => ['label' => 'Regulamin sklepu, wymagany prawem', 'fixed' => true],
+        'prywatnosc' => ['label' => 'Polityka prywatności, wymagana prawem', 'fixed' => true],
         // L'adresse des retours, demandée par tpay « dans un endroit
         // facilement accessible » : comme le règlement, sans interrupteur.
-        'zwroty'     => ['label' => 'Zwroty — adres do odsyłania paczek (wymaga tpay)', 'fixed' => true],
+        'zwroty'     => ['label' => 'Zwroty, adres do odsyłania paczek (wymaga tpay)', 'fixed' => true],
         'kontakt'    => ['label' => 'Kontakt'],
-        'konsola'    => ['label' => 'Panel marki — link do konsoli'],
+        'konsola'    => ['label' => 'Panel marki, link do konsoli'],
     ];
 }
 
@@ -98,7 +98,7 @@ function wsm_layout_builtins(string $which): array {
     };
 }
 
-/** La liste rangée en base : [['k' => clé, 'on' => 0|1], …] — ou null si jamais réglée. */
+/** La liste rangée en base : [['k' => clé, 'on' => 0|1], …], ou null si jamais réglée. */
 function wsm_layout_raw(PDO $pdo, string $which): ?array {
     try {
         $st = $pdo->prepare("SELECT val FROM wsm_settings WHERE cle = ?");
@@ -113,7 +113,7 @@ function wsm_layout_raw(PDO $pdo, string $which): ?array {
         if (!is_array($it) || !isset($it['k'])) continue;
         $k = (string) $it['k'];
         // « b2b » porte un chiffre : une clé est une lettre puis des lettres,
-        // chiffres ou tirets bas — pas seulement des lettres. Le premier jet
+        // chiffres ou tirets bas, pas seulement des lettres. Le premier jet
         // laissait tomber b2b à chaque lecture, et le menu se réordonnait seul.
         if (!preg_match('/^([a-z][a-z0-9_]*|blok:\d+|strona:\d+|sekcja:\d+)$/', $k)) continue;
         $out[$k] = ['k' => $k, 'on' => !empty($it['on']) ? 1 : 0];
@@ -129,7 +129,7 @@ function wsm_layout_write(PDO $pdo, string $which, array $liste, string $actor =
     if ($up->rowCount() === 0) {
         // MySQL compte zéro ligne quand la valeur ne change pas : la ligne
         // existe pourtant, et l'INSERT heurterait la clé. On essaie, et un
-        // refus veut dire « déjà là » — pas une panne.
+        // refus veut dire « déjà là », pas une panne.
         try {
             $pdo->prepare("INSERT INTO wsm_settings (cle, val, secret, updated_at, updated_by) VALUES (?,?,0,?,?)")
                 ->execute([WSM_LAYOUT_PREFIX . $which, $val, $now, mb_substr($actor, 0, 120)]);
@@ -209,7 +209,7 @@ function wsm_layout_get(PDO $pdo, string $which): array {
         $liste = wsm_layout_inserer($liste, $k, $item, $apres);
     }
     // 3. Les sections du Kreator que la préférence ne connaît pas encore :
-    //    après le dernier élément du Kreator déjà placé, sinon avant le B2B —
+    //    après le dernier élément du Kreator déjà placé, sinon avant le B2B,
     //    dans l'ordre où elles ont été créées (sort_order).
     if ($which === 'home') {
         uasort($sekcje, fn($a, $b) => [(int) $a['sort_order'], (int) $a['id']] <=> [(int) $b['sort_order'], (int) $b['id']]);
@@ -237,7 +237,7 @@ function wsm_layout_get(PDO $pdo, string $which): array {
                 default          => isset($liste['katalog']) ? 'katalog' : array_key_last($liste),
             };
             // Après le catalogue mais AVANT les blocs déjà posés là ? Non :
-            // après eux — un bloc nouveau se range derrière ses aînés.
+            // après eux, un bloc nouveau se range derrière ses aînés.
             if ($apres !== null && $apres !== array_key_last($liste)) {
                 $cles = array_keys($liste);
                 $pos = array_search($apres, $cles, true);
@@ -277,7 +277,7 @@ function wsm_layout_item_sekcja(string $k, array $s): array {
     return [
         'k' => $k, 'type' => 'sekcja', 'id' => (int) $s['id'],
         'on' => (int) ($s['published'] ?? 0) ? 1 : 0, 'published' => (int) ($s['published'] ?? 0),
-        'label' => 'Sekcja — ' . $typ . ($titre !== '' ? ': ' . $titre : ''),
+        'label' => 'Sekcja, ' . $typ . ($titre !== '' ? ': ' . $titre : ''),
         'fixed' => false, 'pin' => null,
     ];
 }
@@ -333,7 +333,7 @@ function wsm_layout_move(PDO $pdo, string $which, string $k, string $dir, string
 /**
  * Montre ou cache une entrée. Pour une intégrée, c'est la préférence ; pour
  * un bloc, c'est « publié » ; pour une page, c'est « dans le menu » / « dans
- * la stopka » — la vérité reste chez la page. Une entrée fixe ne se cache
+ * la stopka », la vérité reste chez la page. Une entrée fixe ne se cache
  * pas, et la fonction le dit (false).
  */
 function wsm_layout_toggle(PDO $pdo, string $which, string $k, string $actor = ''): bool {

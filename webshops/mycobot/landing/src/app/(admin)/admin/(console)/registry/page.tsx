@@ -2,7 +2,7 @@ import { Badge, Card, Icon } from '@/design-system';
 import { registryGroups, type Variable } from '@/lib/config/registry';
 
 /**
- * Registre des variables — read-only, and that is the design, not a gap.
+ * Registre des variables, read-only, and that is the design, not a gap.
  *
  * The registry is the one hard-coded thing in this layer: the console builds its
  * forms from it, so it has to be reviewed and versioned like code. Everything a
@@ -19,7 +19,7 @@ export default function RegistryPage() {
         <Icon name="info" size={17} style={{ marginTop: 1, flex: 'none' }} />
         <span style={{ font: 'var(--type-body-sm)' }}>
           <strong>{total} variables déclarées</strong> dans <span className="fb-num">src/lib/config/registry.ts</span>.
-          En ajouter une, c’est une entrée — le back office et <span className="fb-num">GET /api/app-config/schema</span>{' '}
+          En ajouter une, c’est une entrée, le back office et <span className="fb-num">GET /api/app-config/schema</span>{' '}
           se mettent à jour seuls. Une variable paramètre un comportement existant ; elle n’en crée pas.
         </span>
       </div>
@@ -60,7 +60,7 @@ export default function RegistryPage() {
 
 function describeDefault(v: Variable): string {
   const value = v.default as unknown;
-  if (value === null) return '—';
+  if (value === null) return '-';
   if (Array.isArray(value)) return value.length ? value.join(', ') : '[]';
   return String(value);
 }

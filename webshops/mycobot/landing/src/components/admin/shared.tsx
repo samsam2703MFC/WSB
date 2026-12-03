@@ -5,7 +5,7 @@ import {
 } from '@/lib/billing/types';
 
 /**
- * Status pill: tinted background, 6px dot, label in mono — and the label is the
+ * Status pill: tinted background, 6px dot, label in mono, and the label is the
  * raw English DB value, because status is data, never copy.
  */
 export function LicenseStatusBadge({ value }: { value: LicenseStatus }) {
@@ -43,7 +43,7 @@ export function BillingFixtureNotice({ fixture }: { fixture: boolean }) {
     >
       <Icon name="triangle-alert" size={17} style={{ marginTop: 1 }} />
       <span style={{ font: 'var(--type-body-sm)' }}>
-        Jeu de démonstration — <span className="fb-num">BILLING_SERVICE_URL</span> n’est pas configuré, donc ces
+        Jeu de démonstration, <span className="fb-num">BILLING_SERVICE_URL</span> n’est pas configuré, donc ces
         lignes viennent des fixtures et non du service de facturation. Les actions destructives sont refusées.
       </span>
     </div>

@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_logowanie_konsola.php — l'entrée par SMS d'une console de boutique
+//  e2e_logowanie_konsola.php, l'entrée par SMS d'une console de boutique
 //  (logowanie_konsola.php), contre un vrai siège (logowanie_wsb.php) dans le
 //  même processus : la boutique et le siège ont chacun LEUR configuration.
 //
@@ -25,7 +25,7 @@ require_once dirname(__DIR__) . '/delivery.php';
 require_once dirname(__DIR__) . '/auth.php';
 require_once dirname(__DIR__) . '/siege_auth.php';
 $pdo = wsm_bootstrap();
-echo "webshop — end-to-end logowanie SMS w konsoli sklepu\n\n";
+echo "webshop, end-to-end logowanie SMS w konsoli sklepu\n\n";
 
 $tmp = sys_get_temp_dir() . '/wsb-logk-test-' . getmypid() . '.sqlite';
 @unlink($tmp);
@@ -146,5 +146,5 @@ wsb_zapisz($c, wsb_sklep_ns('OLA'), 'logowanie.konta', '', 'test');
 $jako($SKLEP);
 ok('liste vidée : retour au mot de passe', wsm_log_stan(true)['sms'] === false);
 
-echo "\n" . ($fail === 0 ? "OK — $pass réussis, 0 en échec\n" : "ÉCHEC — $pass réussis, $fail en échec\n");
+echo "\n" . ($fail === 0 ? "OK, $pass réussis, 0 en échec\n" : "ÉCHEC, $pass réussis, $fail en échec\n");
 exit($fail === 0 ? 0 : 1);

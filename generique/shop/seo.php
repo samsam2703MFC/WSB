@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  seo.php — ce que les moteurs lisent de la boutique, en huit langues.
+//  seo.php, ce que les moteurs lisent de la boutique, en huit langues.
 //
 //  CINQ RÈGLES, DANS L'ORDRE D'IMPORTANCE :
 //
 //   1. TOUT CE QUI EST PERSONNEL EST `noindex`. Le panier, la caisse et
-//      surtout la page de suivi de commande — qui porte un nom, une adresse
+//      surtout la page de suivi de commande, qui porte un nom, une adresse
 //      et le détail d'un achat. Un lien de suivi partagé une fois, ou suivi
 //      par un robot depuis un e-mail, et la commande de quelqu'un devient
 //      cherchable. Ce n'est pas une question de référencement, c'est une
@@ -13,7 +13,7 @@
 //
 //   2. LES hreflang SONT ABSOLUS. Google ignore purement et simplement un
 //      hreflang relatif : la grappe entière est jetée sans un mot dans la
-//      Search Console. La boutique en émettait depuis le début — et ils
+//      Search Console. La boutique en émettait depuis le début, et ils
 //      n'ont jamais rien fait.
 //
 //   3. LA GRAPPE EST COMPLÈTE ET RÉCIPROQUE. Chaque page liste TOUTES les
@@ -27,15 +27,15 @@
 //      apprendre que le site ment.
 //
 //   5. LE PRIX BALISÉ EST LE PRIX PAYÉ. Un JSON-LD qui annonce un montant
-//      différent de la page fait retirer les résultats enrichis — et c'est
+//      différent de la page fait retirer les résultats enrichis, et c'est
 //      mérité. On lit donc la même source que l'affichage, jamais une copie.
 // ============================================================================
 
 /**
  * L'origine publique (schéma + hôte), proxy TLS compris.
  *
- * Sans en-tête Host — une exécution en ligne de commande, un sitemap généré
- * hors requête — on ne devine pas : on renvoie une chaîne vide et l'appelant
+ * Sans en-tête Host, une exécution en ligne de commande, un sitemap généré
+ * hors requête, on ne devine pas : on renvoie une chaîne vide et l'appelant
  * n'émet rien, plutôt que de publier « http://localhost » à des moteurs.
  */
 function seo_origin(): string {
@@ -60,14 +60,14 @@ function seo_url(string $path, string $lang, string $defaut = 'pl', array $q = [
     if ($p !== shop_base() . '/') $p = rtrim($p, '/');
     // Les paramètres qui FONT la page (?k=3 : un rayon) restent dans
     // l'adresse canonique ; tout le reste (utm_*, fbclid, gclid des
-    // publicités) en sort — une campagne ne doit pas fabriquer de doublons.
+    // publicités) en sort, une campagne ne doit pas fabriquer de doublons.
     if ($lang !== $defaut) $q['lang'] = $lang;
     return $o . $p . ($q ? '?' . http_build_query($q) : '');
 }
 
 /**
  * Une description lisible par un moteur : du texte, sans balise ni retour à
- * la ligne, coupée à un mot vers 155 caractères — au-delà, Google tronque au
+ * la ligne, coupée à un mot vers 155 caractères, au-delà, Google tronque au
  * milieu d'un mot et la phrase perd son sens.
  */
 function seo_desc(string $t, int $max = 158): string {
@@ -92,7 +92,7 @@ function seo_path(): string {
  * Les pages qui ne doivent jamais entrer dans un index.
  *
  * `zamowienie` porte le nom, l'adresse et le contenu d'une commande. Les deux
- * autres n'ont aucun sens hors session — et une caisse indexée envoie des
+ * autres n'ont aucun sens hors session, et une caisse indexée envoie des
  * visiteurs sur un panier vide, ce qui se paie en taux de rebond.
  */
 const SEO_PRIVE = ['koszyk', 'kasa', 'zamowienie', 'zaplac', 'newsletter'];
@@ -146,7 +146,7 @@ function seo_head(string $page, string $lang, array $langs, string $title,
     }
 
     // 3. Le partage social. Un lien collé dans un message sans vignette ni
-    //    titre se clique deux fois moins — c'est du référencement au sens
+    //    titre se clique deux fois moins, c'est du référencement au sens
     //    large, celui qui amène vraiment des gens.
     echo '<meta property="og:type" content="' . ($page === 'p' ? 'product' : 'website') . '">' . "\n";
     echo '<meta property="og:title" content="' . e($title) . '">' . "\n";
@@ -191,7 +191,7 @@ function seo_jsonld(array $data): void {
 /**
  * La politique de retour, une seule fois écrite : la boutique (OnlineStore)
  * et chaque offre la portent. Le droit de retrait du consommateur : 14 jours,
- * par la poste, à ses frais — la règle légale, celle que décrit « Zwroty ».
+ * par la poste, à ses frais, la règle légale, celle que décrit « Zwroty ».
  */
 function seo_zwroty(string $lang, string $defaut = 'pl'): array {
     return array_filter([
@@ -209,7 +209,7 @@ function seo_zwroty(string $lang, string $defaut = 'pl'): array {
  * Qui vend, et le site. Émis une fois, sur la page d'accueil.
  *
  * OnlineStore (une Organization qui vend en ligne) : nom, logo, contact,
- * adresse, profils sociaux et politique de retour — ce que Google montre dans
+ * adresse, profils sociaux et politique de retour, ce que Google montre dans
  * le panneau de la marque et sous les fiches. WebSite : le nom du site que
  * Google affiche au-dessus de l'adresse dans les résultats.
  */
@@ -224,7 +224,7 @@ function seo_org(array $S, string $lang, string $defaut = 'pl'): void {
         'name'     => $nom,
         'url'      => $url,
     ];
-    // Le logo déposé dans Ustawienia, sinon celui du dépôt — le même que la page montre.
+    // Le logo déposé dans Ustawienia, sinon celui du dépôt, le même que la page montre.
     $logo = function_exists('logo_src') && !str_starts_with(logo_src(), 'http') ? seo_origin() . logo_src()
           : (function_exists('logo_src') ? logo_src() : seo_origin() . shop_base() . '/assets/logo.png');
     if (seo_origin() !== '') $d['logo'] = $logo;
@@ -258,7 +258,7 @@ function seo_org(array $S, string $lang, string $defaut = 'pl'): void {
  * Un rayon (?k=3) : une page de collection, la liste de ses produits et le
  * chemin « Sklep › Rayon ». C'est la page d'entrée que cherchent les
  * requêtes génériques (« wianki bawełniane »), comme les collections d'une
- * boutique de dropshipping — elle doit donc exister pour un moteur, avec
+ * boutique de dropshipping, elle doit donc exister pour un moteur, avec
  * son titre, sa description et son adresse propres.
  */
 function seo_kategoria(array $kat, array $produkty, string $lang, string $defaut = 'pl', array $S = []): void {
@@ -305,7 +305,7 @@ function seo_kontakt(array $S, string $lang, string $defaut = 'pl'): void {
  *
  * LE PRIX VIENT DE LA MÊME SOURCE QUE L'AFFICHAGE. Un balisage qui annonce
  * 39 zł quand la page en montre 42 fait retirer les résultats enrichis du
- * site entier — et ce serait mérité. On ne recalcule rien ici.
+ * site entier, et ce serait mérité. On ne recalcule rien ici.
  *
  * @param array $p produit tel que wsm_shop_product() le rend
  */
@@ -353,7 +353,7 @@ function seo_product(array $p, string $lang, string $defaut = 'pl', array $extra
             // stock ne bloque plus la vente », la fiche dit « Na zamówienie ») :
             // c'est une commande différée, pas une rupture. « OutOfStock » ici
             // faisait afficher « Niedostępny » par Google sur un produit qu'on
-            // vend — et le retirait des annonces Shopping.
+            // vend, et le retirait des annonces Shopping.
             'availability'  => seo_dostepnosc($stock),
             // Sans cette ligne, Google marque l'offre comme incomplète.
             'itemCondition' => 'https://schema.org/NewCondition',
@@ -364,7 +364,7 @@ function seo_product(array $p, string $lang, string $defaut = 'pl', array $extra
         if (!empty($extra['sklep'])) $d['offers']['seller'] = ['@type' => 'Organization', 'name' => (string) $extra['sklep']];
         // LA LIVRAISON ET LE RETOUR, que Google affiche sous le prix
         // (« Dostawa 12,99 zł · Zwrot 14 dni »). Le tarif est celui du
-        // transporteur le moins cher de la caisse — le même que le flux
+        // transporteur le moins cher de la caisse, le même que le flux
         // Merchant (reklama.php) ; gratuit au-delà du seuil réglé.
         $ship = $extra['ship'] ?? null;
         if (is_array($ship)) {
@@ -443,7 +443,7 @@ function seo_sitemap(array $urls, array $langs, string $defaut = 'pl'): string {
  * robots.txt.
  *
  * On interdit explicitement les chemins personnels. Le `noindex` de la page
- * suffirait en théorie — mais il faut avoir chargé la page pour le lire, et
+ * suffirait en théorie, mais il faut avoir chargé la page pour le lire, et
  * un robot mal élevé ne la charge pas pour rien.
  */
 function seo_robots_txt(): string {

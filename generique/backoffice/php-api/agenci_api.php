@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  agenci_api.php — les API du client, branchées sur ses agents Trooper.
+//  agenci_api.php, les API du client, branchées sur ses agents Trooper.
 //
 //  Dans son admin (Connexions), le client déclare SES API : le Swagger /
 //  OpenAPI (une adresse ou le JSON collé), l'URL de base, l'authentification
@@ -13,7 +13,7 @@
 //      est masquée (données personnelles) avant d'être montrée au modèle ;
 //    · ÉCRITURE (POST, PUT, PATCH, DELETE) : JAMAIS exécutée pendant la tâche.
 //      Elle devient une action « à valider » ; un humain autorisé relit, corrige
-//      au besoin, approuve — et c'est seulement là que le serveur l'exécute.
+//      au besoin, approuve, et c'est seulement là que le serveur l'exécute.
 //
 //  Sécurité, dite franchement :
 //    · le jeton est chiffré (libsodium) avec une clé hors de la base et ne
@@ -466,7 +466,7 @@ function wsm_ai_api_enregistrer(PDO $pdo, array $firma, array $membre, array $in
         if ($chiffre !== null) { $a[] = $chiffre; $a[] = $fin; }
         $a[] = $id; $a[] = (int) $firma['id'];
         $pdo->prepare($sql)->execute($a);
-        wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'api_modifiee', "API #$id « $nom »" . ($chiffre !== null ? ' — jeton remplacé' : ''));
+        wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'api_modifiee', "API #$id « $nom »" . ($chiffre !== null ? ', jeton remplacé' : ''));
     } else {
         $pdo->prepare("INSERT INTO wsm_ai_apis (firma_id, nom, categorie, base_url, spec_source, spec_titre, operations_json, ops_actives, auth_type, auth_nom, secret, secret_fin,
                               masquer, postes, test_operation, statut, test_msg, membre_id, created_at, updated_at)
@@ -474,7 +474,7 @@ function wsm_ai_api_enregistrer(PDO $pdo, array $firma, array $membre, array $in
             ->execute([(int) $firma['id'], $nom, $cat, $base, mb_substr($source, 0, 500), $spec['titre'], json_encode($ops, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                        implode(',', $actives), $auth, $authNom, (string) $chiffre, $fin, $masquer, $postes, $testOp, (int) $membre['id'], $now, $now]);
         $id = (int) $pdo->lastInsertId();
-        wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'api_ajoutee', "API #$id « $nom » — " . count($ops) . ' opération(s)');
+        wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'api_ajoutee', "API #$id « $nom », " . count($ops) . ' opération(s)');
     }
     return [true, wsm_ai_t('API enregistrée (%s opération(s) permise(s)). Testez la connexion pour la rendre utilisable.', count($actives)), $id];
 }
@@ -484,7 +484,7 @@ function wsm_ai_api_supprimer(PDO $pdo, array $firma, array $membre, int $id): a
     $a = wsm_ai_api($pdo, (int) $firma['id'], $id);
     if (!$a) return [false, wsm_ai_t('API introuvable.')];
     $pdo->prepare("DELETE FROM wsm_ai_apis WHERE id = ? AND firma_id = ?")->execute([$id, (int) $firma['id']]);
-    wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'api_supprimee', "API #$id « {$a['nom']} » — jeton effacé");
+    wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'api_supprimee', "API #$id « {$a['nom']} », jeton effacé");
     return [true, wsm_ai_t('API supprimée, jeton effacé.')];
 }
 
@@ -560,13 +560,13 @@ function wsm_ai_api_tester(PDO $pdo, array $firma, array $membre, int $id): arra
     $msg = $ok ? wsm_ai_t('Connexion réussie : %s %s → %s.', $op['methode'], $op['chemin'], $r['code'])
                : ($r['code'] === 0 ? (($r['url'] ?? '') === '' && $r['erreur'] !== ''
                                          ? wsm_ai_t('Échec : %s.', $r['erreur'])   // refusé avant l'appel (jeton, paramètre, adresse)
-                                         : ($r['erreur'] !== '' ? wsm_ai_t("Échec : l'API n'a pas répondu — vérifiez l'URL de base (HTTPS), le pare-feu et le certificat (détail : %s).", $r['erreur'])
-                                                                : wsm_ai_t("Échec : l'API n'a pas répondu — vérifiez l'URL de base (HTTPS), le pare-feu et le certificat.")))
+                                         : ($r['erreur'] !== '' ? wsm_ai_t("Échec : l'API n'a pas répondu, vérifiez l'URL de base (HTTPS), le pare-feu et le certificat (détail : %s).", $r['erreur'])
+                                                                : wsm_ai_t("Échec : l'API n'a pas répondu, vérifiez l'URL de base (HTTPS), le pare-feu et le certificat.")))
                   : (in_array($r['code'], [401, 403], true) ? wsm_ai_t('Échec : %s %s → %s (jeton refusé ou droits insuffisants).', $op['methode'], $op['chemin'], $r['code'])
                                                             : wsm_ai_t('Échec : %s %s → %s.', $op['methode'], $op['chemin'], $r['code'])));
     $pdo->prepare("UPDATE wsm_ai_apis SET statut = ?, test_at = ?, test_msg = ?, test_operation = ? WHERE id = ?")
         ->execute([$ok ? 'ok' : 'erreur', wsm_ai_maintenant(), mb_substr($msg, 0, 500), $op['id'], $id]);
-    wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'api_test', "API #$id — " . ($ok ? 'ok' : 'échec ' . $r['code']));
+    wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'api_test', "API #$id, " . ($ok ? 'ok' : 'échec ' . $r['code']));
     return [$ok, $msg];
 }
 
@@ -592,7 +592,7 @@ function wsm_ai_api_outils(PDO $pdo, array $firma, array $poste): array {
             $schema = ['type' => 'object', 'properties' => $props ?: new stdClass()];
             if ($req) $schema['required'] = array_values(array_unique($req));
             $outils[] = ['name' => $nom, 'input_schema' => $schema,
-                'description' => mb_substr('[' . $api['nom'] . '] ' . $op['methode'] . ' ' . $op['chemin'] . ($op['resume'] !== '' ? ' — ' . $op['resume'] : '')
+                'description' => mb_substr('[' . $api['nom'] . '] ' . $op['methode'] . ' ' . $op['chemin'] . ($op['resume'] !== '' ? ', ' . $op['resume'] : '')
                     . ($op['lecture'] ? ' (LECTURE : exécutée tout de suite.)' : ' (ÉCRITURE : n\'est PAS exécutée ; elle est proposée à un humain qui la valide.)'), 0, 900)];
             $carte[$nom] = [$api, $op];
         }
@@ -614,7 +614,7 @@ function wsm_ai_api_outil_executer(PDO $pdo, array $firma, array $carte, string 
         $proposes[] = ['api_id' => (int) $api['id'], 'api' => (string) $api['nom'], 'op' => (string) $op['id'], 'methode' => (string) $op['methode'],
                        'chemin' => (string) $op['chemin'], 'args' => $args];
         $trace[] = ['api' => (string) $api['nom'], 'methode' => $op['methode'], 'chemin' => $op['chemin'], 'statut' => 'propose'];
-        return ['Action enregistrée pour validation humaine — elle N\'A PAS été exécutée. Ne la répète pas ; décris-la dans « resultat ».', false];
+        return ['Action enregistrée pour validation humaine, elle N\'A PAS été exécutée. Ne la répète pas ; décris-la dans « resultat ».', false];
     }
     $r = wsm_ai_api_appeler($pdo, $api, $op, $args);
     $trace[] = ['api' => (string) $api['nom'], 'methode' => $op['methode'], 'chemin' => $op['chemin'], 'statut' => (string) $r['code']];

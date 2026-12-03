@@ -13,7 +13,7 @@ import { randomBytes } from 'node:crypto';
 export const STORAGE_ROOT = process.env.STORAGE_PATH || './storage';
 const PUBLIC_PREFIX = '/storage';
 
-/** Categories the upload endpoint accepts — one folder each. */
+/** Categories the upload endpoint accepts, one folder each. */
 export const STORAGE_CATEGORIES = ['screenshots', 'brands'] as const;
 export type StorageCategory = (typeof STORAGE_CATEGORIES)[number];
 
@@ -69,7 +69,7 @@ function safeStem(name: string): string {
 export async function saveUpload(file: File, category: StorageCategory): Promise<{ path: string; size: number }> {
   const ext = ALLOWED_TYPES[file.type];
   if (!ext) throw new UploadError(`Type non autorisé : ${file.type || 'inconnu'}. PNG, JPG, WebP ou SVG.`);
-  if (file.size > MAX_UPLOAD_BYTES) throw new UploadError('Fichier trop lourd — 4 Mo maximum.');
+  if (file.size > MAX_UPLOAD_BYTES) throw new UploadError('Fichier trop lourd, 4 Mo maximum.');
 
   const dir = resolveStoragePath([category]);
   if (!dir) throw new UploadError('Chemin de stockage invalide.');
@@ -82,7 +82,7 @@ export async function saveUpload(file: File, category: StorageCategory): Promise
   return { path: `${PUBLIC_PREFIX}/${category}/${filename}`, size: buffer.byteLength };
 }
 
-/** Deletes a stored file. Missing files are not an error — the DB row is the source of truth. */
+/** Deletes a stored file. Missing files are not an error, the DB row is the source of truth. */
 export async function deleteUpload(relativePath: string): Promise<void> {
   const clean = relativePath.startsWith(`${PUBLIC_PREFIX}/`) ? relativePath.slice(PUBLIC_PREFIX.length + 1) : relativePath.replace(/^\/+/, '');
   const target = resolveStoragePath(clean.split('/'));

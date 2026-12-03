@@ -10,7 +10,7 @@ export interface CarouselItem {
   alt?: string;
 }
 
-/** Screenshot carousel — one per module card. Arrows, dots, counter, keyboard and optional autoplay. */
+/** Screenshot carousel, one per module card. Arrows, dots, counter, keyboard and optional autoplay. */
 export interface CarouselProps {
   items: CarouselItem[];
   /** True when the page is Arabic: swaps what ← and → mean so "next" stays forward. */
@@ -21,7 +21,7 @@ export interface CarouselProps {
   interval?: number;
   /** CSS aspect-ratio for the frame. Default "16 / 10". */
   aspect?: string;
-  /** Placeholder caption when `src` is empty — names the storage folder. */
+  /** Placeholder caption when `src` is empty, names the storage folder. */
   placeholderPath?: string;
   onChange?: (index: number) => void;
   style?: React.CSSProperties;

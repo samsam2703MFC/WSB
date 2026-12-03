@@ -1,10 +1,10 @@
 /**
- * The data catalogue — the library of resources a tenant's PWA may read.
+ * The data catalogue, the library of resources a tenant's PWA may read.
  *
  * Two kinds live side by side in one list:
- *   · proxy — an endpoint that already exists, on the tenant's own service
+ *   · proxy, an endpoint that already exists, on the tenant's own service
  *             (tenants.internal_api_url, owned by the billing service).
- *   · query — generated from a declaration against a VIEW in this app's database.
+ *   · query, generated from a declaration against a VIEW in this app's database.
  *
  * Why a view and never a bare table: exposing a table makes its column names your
  * public contract, and you can never rename them again without breaking every
@@ -46,7 +46,7 @@ export interface QueryResource extends BaseResource {
   columns: readonly string[];
   /** Filterable columns and the operators each accepts. */
   filters: Readonly<Record<string, readonly FilterOp[]>>;
-  /** Sortable columns — keep to indexed ones. */
+  /** Sortable columns, keep to indexed ones. */
   orderable: readonly string[];
   /** Hard ceiling on rows. Never optional. */
   maxRows: number;
@@ -108,7 +108,7 @@ export function catalogueEntries(): { key: string; resource: Resource }[] {
 
 /**
  * A bare SQL identifier. Every name that reaches a query is checked against this
- * even though they all come from the catalogue rather than the request — the day
+ * even though they all come from the catalogue rather than the request, the day
  * someone adds an entry by hand, the check is what stops a typo becoming an
  * injection.
  */

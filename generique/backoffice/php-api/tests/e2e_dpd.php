@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_dpd.php — le second transporteur.
+//  e2e_dpd.php, le second transporteur.
 //
 //  CE QUE L'ARRIVÉE D'UN SECOND TRANSPORTEUR CASSE, ET QUE PERSONNE NE VOIT.
 //
@@ -8,7 +8,7 @@
 //  « delivery_method === 'inpost_locker' » pour dire « il faut un code de
 //  point », et « === 'inpost_courier' » pour dire « il faut une adresse ».
 //  Les deux tests marchaient, et ils étaient FAUX : ils décrivaient un nom, pas
-//  un service. Ajoutez DPD, et les deux répondent non — donc :
+//  un service. Ajoutez DPD, et les deux répondent non, donc :
 //
 //    · la caisse n'exige plus RIEN : ni code, ni adresse. Une commande part
 //      payée, sans destination, et le défaut ne se voit qu'à l'expédition ;
@@ -19,10 +19,10 @@
 //  D'où les trois choses vérifiées ici, dans cet ordre :
 //
 //   1. LE TYPE DE SERVICE EST UNE DONNÉE ('punkt' | 'adres'), lue dans la
-//      table — pas devinée d'un nom de méthode.
+//      table, pas devinée d'un nom de méthode.
 //   2. LA FILE PARLE AU BON TRANSPORTEUR, et un transporteur inconnu ne se
 //      présente JAMAIS comme prêt à partir.
-//   3. SANS IDENTIFIANTS, RIEN NE PART — et ce qui manque est NOMMÉ, y compris
+//   3. SANS IDENTIFIANTS, RIEN NE PART, et ce qui manque est NOMMÉ, y compris
 //      l'extension PHP soap, parce que l'API de DPD Polska est du SOAP et
 //      qu'une extension absente arrête tout aussi sûrement qu'un mot de passe.
 //
@@ -43,7 +43,7 @@ require_once dirname(__DIR__) . '/inpost.php';
 require_once dirname(__DIR__) . '/shipping.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end DPD\n\n";
+echo "webshop_mrszoko, end-to-end DPD\n\n";
 
 // ---- 1. La méthode est livrée, et elle est cohérente ----------------------
 echo "-- metoda dostawy jest w bazie i trzyma się kupy --\n";
@@ -89,7 +89,7 @@ ok('et la configuration le voit vide', wsm_dpd_cfg()['login'] === '', wsm_dpd_cf
 
 // L'extension PHP est dans la MÊME liste que les identifiants : pour qui
 // regarde l'écran, « il manque le mot de passe » et « il manque soap » sont la
-// même phrase — « ça ne partira pas tant que… ».
+// même phrase, « ça ne partira pas tant que… ».
 wsm_config_overlay(['dpd' => ['login' => 'sklep', 'password' => 'sekret', 'fid' => '1234',
     'sender_name' => 'Mister Szoko', 'sender_address' => 'Polna 1',
     'sender_city' => 'Wrocław', 'sender_postcode' => '50-001', 'sender_phone' => '600100200']]);
@@ -130,14 +130,14 @@ ok('la référence est le code de commande',
 // null, et l'assertion était vraie quoi qu'il arrive. array_key_exists()
 // distingue les deux, et c'est toute la question.
 $svc = $p['openUMLFeV3']['packages'][0]['services'] ?? [];
-ok('le champ COD est là et vaut null — dit, pas sous-entendu',
+ok('le champ COD est là et vaut null, dit, pas sous-entendu',
    array_key_exists('cod', $svc) && $svc['cod'] === null, $svc);
 $json = json_encode($p, JSON_UNESCAPED_UNICODE);
 ok('et aucun montant à encaisser ne traîne dans le ładunek',
    !preg_match('/"(cod|codAmount|collectOnDelivery)"\s*:\s*[0-9"]/', (string) $json));
 ok('le port est à notre charge, pas à celle du client',
    ($p['openUMLFeV3']['packages'][0]['payerType'] ?? '') === 'SENDER');
-ok('l\'expéditeur est renseigné — sans lui le colis ne revient jamais',
+ok('l\'expéditeur est renseigné, sans lui le colis ne revient jamais',
    ($p['openUMLFeV3']['packages'][0]['sender']['city'] ?? '') === 'Wrocław');
 
 // ---- 5. Ce qui bloque, et dans le VOCABULAIRE COMMUN ----------------------
@@ -220,7 +220,7 @@ wsm_config_overlay(['dpd' => ['login' => '', 'password' => '', 'fid' => '',
     'sender_name' => '', 'sender_address' => '', 'sender_city' => '', 'sender_postcode' => '']]);
 // UNE VRAIE COMMANDE. wsm_shipments porte une clé étrangère vers wsm_orders :
 // un identifiant inventé ne fait pas « échouer le test », il fait tomber la
-// suite entière — et on ne teste plus rien du tout.
+// suite entière, et on ne teste plus rien du tout.
 $sfx = substr(bin2hex(random_bytes(3)), 0, 6);
 $cat = (string) $pdo->query("SELECT id FROM wsm_categories LIMIT 1")->fetchColumn();
 $pid = 'test-dpd-' . $sfx;
@@ -256,5 +256,5 @@ ok('ni sans numéro de suivi', $pdf2 === null && $eL3 === 'brak_numeru', $eL3);
 
 wsm_config_overlay(['dpd' => ['login' => '', 'password' => '', 'fid' => '']]);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

@@ -1,21 +1,21 @@
 <?php
 // ============================================================================
-//  znaki.php — les dessins de la boutique : icônes des trois promesses,
+//  znaki.php, les dessins de la boutique : icônes des trois promesses,
 //  pictogrammes du contact, logos des modes de livraison et de paiement.
 //
 //  TOUT EST DESSINÉ DANS LA PAGE, en SVG, pas chargé en fichier : pas de
 //  requête de plus, pas d'image cassée si un fichier manque, et les icônes
-//  prennent la couleur du thème (currentColor) — Wygląd les change avec le
+//  prennent la couleur du thème (currentColor), Wygląd les change avec le
 //  reste.
 //
 //  LES MARQUES. Visa, Apple Pay, Google Pay et le symbole DPD viennent de
 //  Simple Icons (simpleicons.org) : dessins publiés en CC0, vérifiés à
-//  l'import — un seul tracé chacun, rien d'autre que des coordonnées.
+//  l'import, un seul tracé chacun, rien d'autre que des coordonnées.
 //  Mastercard est construit sur sa géométrie publique : deux cercles et leur
 //  intersection, aux trois couleurs de la marque. BLIK et InPost n'ont pas de
 //  dessin libre : leur tuile est typographique, à leurs couleurs. Les marques
 //  restent celles de leurs propriétaires ; elles ne servent ici qu'à dire au
-//  client comment il peut payer et recevoir — l'usage même qu'elles attendent
+//  client comment il peut payer et recevoir, l'usage même qu'elles attendent
 //  d'un marchand.
 // ============================================================================
 declare(strict_types=1);
@@ -169,7 +169,7 @@ function ikona_kontaktu(string $co): string {
 }
 
 /**
- * Le cadeau des paliers de remise — à côté de « Dodaj kolejne 10 kg, aby
+ * Le cadeau des paliers de remise, à côté de « Dodaj kolejne 10 kg, aby
  * uzyskać rabat 5 % », comme sur les maquettes de l'équipe (fiche produit et
  * panier). Un dessin, pas un émoji : l'émoji change de forme d'un téléphone à
  * l'autre, et sur certains il n'existe pas.
@@ -188,7 +188,7 @@ function ikona_prezentu(): string {
 
 /**
  * Le colis du bandeau « Dostawa gratis, próg osiągnięty » : un carton vu de
- * trois quarts, le scotch, et trois traits verts — le seuil est atteint.
+ * trois quarts, le scotch, et trois traits verts, le seuil est atteint.
  * Sans les traits (en attente du seuil), il reste là, en sourdine.
  */
 function ilustracja_paczki(bool $ok = true): string {

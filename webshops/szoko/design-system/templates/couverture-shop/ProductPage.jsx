@@ -31,7 +31,7 @@ function ProductPage({ product: p, cur, onBack, onAdd, onOpen }) {
         {/* buy box */}
         <div>
           <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-            {p.origin !== '—' && <Tag tone="origin" icon={<Icon name="leaf" size={12} />}>{p.origin}</Tag>}
+            {p.origin !== '-' && <Tag tone="origin" icon={<Icon name="leaf" size={12} />}>{p.origin}</Tag>}
             <Tag tone="accent">Kakao {p.cacao}</Tag>
           </div>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--caramel-600)', marginBottom: 6 }}>{p.brand}</div>
@@ -75,8 +75,8 @@ function ProductPage({ product: p, cur, onBack, onAdd, onOpen }) {
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center', color: 'var(--success)', fontSize: 14, fontWeight: 600 }}><Icon name="check" size={18} /> Damy znać SMS-em, gdy format wróci do sprzedaży.</div>
               ) : (
                 <>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-strong)', marginBottom: 4 }}>Chwilowo niedostępny — dostawa {v.arrival}</div>
-                  <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 12 }}>Zostaw numer — trzymamy Cię na bieżąco SMS-em.</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-strong)', marginBottom: 4 }}>Chwilowo niedostępny, dostawa {v.arrival}</div>
+                  <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 12 }}>Zostaw numer, trzymamy Cię na bieżąco SMS-em.</div>
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                     <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+48 600 000 000" inputMode="tel" style={{ flex: 1, minWidth: 160, border: '1px solid var(--border-default)', borderRadius: 6, padding: '11px 12px', fontFamily: 'var(--font-sans)', fontSize: 14, outline: 'none', background: 'var(--bg-page)' }} />
                     <Button variant="secondary" size="sm" disabled={phone.length < 9} onClick={() => setSmsOk(true)}>Powiadom mnie SMS-em</Button>

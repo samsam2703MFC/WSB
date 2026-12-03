@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { withAdmin, readJson, badRequest } from '@/lib/api';
 
 /**
- * GET /api/admin/modules — modules with their screenshot counts (§3.3).
+ * GET /api/admin/modules, modules with their screenshot counts (§3.3).
  * This is the list the morning routine fills in.
  */
 export const GET = withAdmin(async () => {
@@ -17,7 +17,7 @@ export const GET = withAdmin(async () => {
 });
 
 /**
- * POST /api/admin/modules — also the endpoint the morning routine calls when it
+ * POST /api/admin/modules, also the endpoint the morning routine calls when it
  * detects a new feature in a repo.
  */
 export async function POST(request: Request) {

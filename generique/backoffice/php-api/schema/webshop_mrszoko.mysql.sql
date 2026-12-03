@@ -1,5 +1,5 @@
 -- ============================================================================
---  webshop_mrszoko — canonical MySQL schema (Console marque · franchisor)
+--  webshop_mrszoko, canonical MySQL schema (Console marque · franchisor)
 -- ----------------------------------------------------------------------------
 --  Every domain table lives here, all prefixed `wsm_`. This is the single
 --  source of truth read by the back-office through php-api/. No business data
@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS `wsm_categories` (
 CREATE TABLE IF NOT EXISTS `wsm_products` (
   `id`              VARCHAR(48)  NOT NULL,
   -- Vitrine de la boutique (les textes traduits vivent dans wsm_shop_i18n
-  -- sous product.<id>.name / .subtitle / .desc — rien en dur dans les pages)
+  -- sous product.<id>.name / .subtitle / .desc, rien en dur dans les pages)
   `slug`            VARCHAR(80)  NOT NULL DEFAULT '',
   `shop_visible`    TINYINT(1)   NOT NULL DEFAULT 0,
   `stock`           INT NOT NULL DEFAULT 0,
@@ -254,13 +254,13 @@ CREATE TABLE IF NOT EXISTS `wsm_bundle_slot_choices` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================
---  DELIVERY MODULE  (livraison B2B — bureaux / points de livraison)
+--  DELIVERY MODULE  (livraison B2B, bureaux / points de livraison)
 -- ============================================================================
 
 -- --- B2B clients ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `wsm_clients` (
   `id`       INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  -- tpay (payeur + facture) & InPost (destinataire) — voir commerce.php
+  -- tpay (payeur + facture) & InPost (destinataire), voir commerce.php
   `client_type`   VARCHAR(10)  NOT NULL DEFAULT 'firma',
   `email`         VARCHAR(200) NOT NULL DEFAULT '',
   `phone`         VARCHAR(20)  NOT NULL DEFAULT '',
@@ -436,7 +436,7 @@ CREATE TABLE IF NOT EXISTS `wsm_landing_products` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================
---  BOUTIQUE EN LIGNE — commandes, paiements (Stripe), expéditions (InPost)
+--  BOUTIQUE EN LIGNE, commandes, paiements (Stripe), expéditions (InPost)
 -- ----------------------------------------------------------------------------
 --  Tous les montants sont en GROSZE (entiers). Jamais de flottant sur de
 --  l'argent : 0.1 + 0.2 != 0.3 en binaire, et une facture doit tomber juste.
@@ -460,7 +460,7 @@ CREATE TABLE IF NOT EXISTS `wsm_shipping_methods` (
   `free_from`    INT NOT NULL DEFAULT 0,         -- franco en grosze TTC (0 = jamais)
   -- LE POIDS MINIMUM, et pas seulement le maximum. Un transporteur de palettes
   -- (Fresh Logistic) commence a 200 kg : le proposer pour une tablette de
-  -- chocolat est absurde, et l'inverse — proposer un Paczkomat pour 300 kg —
+  -- chocolat est absurde, et l'inverse, proposer un Paczkomat pour 300 kg,
   -- l'est tout autant. Les deux bornes se lisent donc ici, pas dans du code.
   `min_weight_g` INT NOT NULL DEFAULT 0,
   `max_weight_g` INT NOT NULL DEFAULT 25000,
@@ -618,7 +618,7 @@ CREATE TABLE IF NOT EXISTS `wsm_order_events` (
     FOREIGN KEY (`order_id`) REFERENCES `wsm_orders` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --- Textes de la boutique (pl / uk / en) — aucun libellé en dur -----------
+-- --- Textes de la boutique (pl / uk / en), aucun libellé en dur -----------
 CREATE TABLE IF NOT EXISTS `wsm_shop_i18n` (
   `lang` VARCHAR(5)  NOT NULL,
   `k`    VARCHAR(80) NOT NULL,
@@ -637,7 +637,7 @@ CREATE TABLE IF NOT EXISTS `wsm_shop_i18n` (
 --
 -- Elle ne va PAS dans `wsm_audit` : ce journal-là ne montre que les 150
 -- derniers gestes de la console, et une rafale de tentatives publiques en
--- chasserait « qui a changé ce prix » — sa seule raison d'être.
+-- chasserait « qui a changé ce prix », sa seule raison d'être.
 CREATE TABLE IF NOT EXISTS `wsm_order_lookups` (
   `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `ip`         VARCHAR(45)  NOT NULL DEFAULT '',
@@ -831,7 +831,7 @@ CREATE TABLE IF NOT EXISTS `wsm_invoice_items` (
 -- --- Ruchy magazynowe -------------------------------------------------------
 -- wsm_products.stock reste la quantité qui décide de la vente ; cette table en
 -- est l'histoire. Chaque ligne dit ce qui a bougé, de combien, pourquoi, sur
--- quel document et par qui — c'est ce qui permet d'expliquer un écart plutôt
+-- quel document et par qui, c'est ce qui permet d'expliquer un écart plutôt
 -- que de le constater.
 CREATE TABLE IF NOT EXISTS `wsm_stock_moves` (
   `id`          INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -903,7 +903,7 @@ CREATE TABLE IF NOT EXISTS `wsm_brands` (
 --  donc relire deux ans plus tard à quelles conditions un décompte a été fait.
 --
 --  wsm_platform_periods FIGE tout : volume, taux, loyer, TVA. Changer le taux
---  en mars ne réécrit pas la note de février — même règle que les factures.
+--  en mars ne réécrit pas la note de février, même règle que les factures.
 --  L'index UNIQUE sur ym est le garde-fou : un mois ne se facture qu'une fois.
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `wsm_platform_terms` (
@@ -985,7 +985,7 @@ CREATE TABLE IF NOT EXISTS `wsm_i18n_history` (
 --
 --  L'ORIGINAL NE BOUGE PAS : wsm_messages garde ce que le client a écrit,
 --  c'est la pièce. La traduction vit ici, à côté, et se retrouve à la
---  réouverture sans rappeler l'API — sinon relire trois fois un fil de dix
+--  réouverture sans rappeler l'API, sinon relire trois fois un fil de dix
 --  messages coûterait trente traductions.
 --
 --  L'UNIQUE (message_id, lang) est le garde-fou : deux clics simultanés sur
@@ -1046,7 +1046,7 @@ CREATE TABLE IF NOT EXISTS `wsm_voucher_uses` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
---  Abonnements — commandes récurrentes.
+--  Abonnements, commandes récurrentes.
 --
 --  RIEN N'EST PRELEVE. Cette boutique n'enregistre aucune carte : tpay
 --  encaisse chez lui et ne rend qu'un etat. A l'echeance on PREPARE la
@@ -1146,7 +1146,7 @@ CREATE TABLE IF NOT EXISTS `wsm_links` (
 -- ---------------------------------------------------------------------------
 --  Campagnes d'e-mails. RIEN NE PART D'ICI VERS UN SERVEUR SMTP : l'envoi met
 --  les messages en file dans wsm_messages, et le travailleur de fond les
---  ecoule. Cent messages d'un coup coutent la reputation du domaine — et avec
+--  ecoule. Cent messages d'un coup coutent la reputation du domaine, et avec
 --  elle, les confirmations de commande.
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `wsm_campaigns` (
@@ -1168,7 +1168,7 @@ CREATE TABLE IF NOT EXISTS `wsm_campaigns` (
 --
 --  PAS DE QUERY STRING. « ?zamowienie=MS-2026-0412 », « ?szukaj=Kowalski » :
 --  l'adresse d'un ecran de back-office porte des numeros de commande et des
---  noms de clients. On enregistre l'ECRAN, jamais l'adresse complete — sinon
+--  noms de clients. On enregistre l'ECRAN, jamais l'adresse complete, sinon
 --  un journal d'ergonomie devient un fichier de donnees personnelles.
 --
 --  PAS DE « QUI ». On note le ROLE, pas la personne. La question posee est
@@ -1179,7 +1179,7 @@ CREATE TABLE IF NOT EXISTS `wsm_campaigns` (
 --
 --  BORNEES PAR CONSTRUCTION. On agrege a l'ecriture au lieu d'empiler une
 --  ligne par vue : wsm_page_views plafonne a (ecrans x jours x roles) et
---  wsm_page_paths a (ecrans x ecrans) — quelques centaines de lignes. Pas de
+--  wsm_page_paths a (ecrans x ecrans), quelques centaines de lignes. Pas de
 --  purge a programmer, donc pas de purge a oublier.
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `wsm_page_views` (
@@ -1196,7 +1196,7 @@ CREATE TABLE IF NOT EXISTS `wsm_page_views` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Ce qui suit quoi. C'est la table qui dit dans quel ORDRE le travail se
--- fait — donc ce qu'il faudrait mettre a cote de quoi dans le rail. Une
+-- fait, donc ce qu'il faudrait mettre a cote de quoi dans le rail. Une
 -- suite d'ecrans, rien d'autre : ni horodatage, ni session, ni personne.
 CREATE TABLE IF NOT EXISTS `wsm_page_paths` (
   `id`     INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -1213,7 +1213,7 @@ CREATE TABLE IF NOT EXISTS `wsm_page_paths` (
 --  Les profils vivent dans le CODE (auth.php, wsm_roles_base). Ces deux
 --  tables ne les remplacent pas : elles posent une surcouche par-dessus, pour
 --  les profils qu'on a voulu changer sans attendre un deploiement. Tant
---  qu'elles sont vides — le cas normal — rien ne change.
+--  qu'elles sont vides, le cas normal, rien ne change.
 --
 --  DEUX PROFILS N'Y ENTRENT JAMAIS : « Administrator » et « Superadmin ».
 --  Ce sont eux qui ouvrent les comptes ; s'ils etaient modifiables, une case
@@ -1318,7 +1318,7 @@ CREATE TABLE IF NOT EXISTS `wsm_section_i18n` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Les noms des fichiers de la médiathèque : l'adresse (media/<hash>.webp) est
--- stable et citée partout, le nom est pour les gens — modifiable dans Media.
+-- stable et citée partout, le nom est pour les gens, modifiable dans Media.
 CREATE TABLE IF NOT EXISTS `wsm_media` (
   `url`        VARCHAR(80)  NOT NULL,
   `title`      VARCHAR(120) NOT NULL DEFAULT '',
@@ -1329,7 +1329,7 @@ CREATE TABLE IF NOT EXISTS `wsm_media` (
 
 -- Les slajdy du haut de la page d'accueil (slajdy.php) : une photo, un lien,
 -- une période de mise en ligne facultative (« od 1 do 24 grudnia »), et
--- leurs textes par langue. Les dates sont NULL quand il n'y en a pas — jamais
+-- leurs textes par langue. Les dates sont NULL quand il n'y en a pas, jamais
 -- '' : MySQL strict refuse une date vide.
 CREATE TABLE IF NOT EXISTS `wsm_slides` (
   `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -1359,7 +1359,7 @@ CREATE TABLE IF NOT EXISTS `wsm_slide_i18n` (
 -- ---------------------------------------------------------------------------
 --  MARKETING (marketing.php, newsletter.php, smsapi.php). Le consentement est
 --  une PREUVE : quand, d'où, et le texte exact qu'on a fait cocher. Un refus
---  ne s'efface pas — il survit à toutes les campagnes suivantes.
+--  ne s'efface pas, il survit à toutes les campagnes suivantes.
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `wsm_subscribers` (
   `id`                INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -1690,7 +1690,7 @@ CREATE TABLE IF NOT EXISTS `wsm_czat` (
   KEY `ix_wsm_czat_zrodlo` (`zrodlo`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- --- Agents IA — module « agenci » (agenci.php, espace client /trooper/) ------------
+-- --- Agents IA, module « agenci » (agenci.php, espace client /trooper/) ------------
 CREATE TABLE IF NOT EXISTS `wsm_ai_agents` (
   `kod`          VARCHAR(60)  NOT NULL,
   `produit`      VARCHAR(60)  NOT NULL DEFAULT '',

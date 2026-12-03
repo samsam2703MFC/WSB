@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  shop.php — moteur de la boutique en ligne Mister Szoko.
+//  shop.php, moteur de la boutique en ligne Mister Szoko.
 //
 //  RÈGLE CENTRALE : le navigateur n'envoie que des identifiants de produit et
 //  des quantités. Tous les prix, la TVA, les frais de port et le total sont
@@ -13,7 +13,7 @@
 //
 //  Convention de prix : wsm_products.prix est le prix TTC affiché au client
 //  (usage B2C polonais). Le HT est déduit du TTC, et la TVA est le RESTE de
-//  la soustraction — la somme des lignes retombe donc toujours juste.
+//  la soustraction, la somme des lignes retombe donc toujours juste.
 // ============================================================================
 declare(strict_types=1);
 
@@ -29,7 +29,7 @@ const WSM_SHOP_HOME_COUNTRY = 'PL';   // marché intérieur : jamais d'autoliqui
 const WSM_ORDER_STATUSES   = ['nowe', 'oplacone', 'w_realizacji', 'wyslane', 'dostarczone', 'anulowane'];
 // Les taux de TVA polonais. Ce n'est pas un réglage de confort : une stawka
 // inventée passerait sur la facture et se réglerait à l'inspection. On
-// n'accepte donc que les taux légaux — 23 % (standard), 8 %, 5 % (denrées),
+// n'accepte donc que les taux légaux, 23 % (standard), 8 %, 5 % (denrées),
 // 0 %. Le taux vit sur le produit : un chocolat et un livre de recettes ne
 // sont pas taxés pareil.
 const WSM_VAT_RATES = [0.23, 0.08, 0.05, 0.0];
@@ -42,27 +42,27 @@ function wsm_request_origin(): string {
 }
 
 /**
- * URL publique de l'API — c'est elle qui compose l'adresse de notification
+ * URL publique de l'API, c'est elle qui compose l'adresse de notification
  * envoyée à tpay à CHAQUE transaction.
  *
  * ELLE ÉTAIT FAUSSE LÀ OÙ ELLE COMPTE. L'ancienne version coupait le chemin au
- * premier « /shop/ » et s'arrêtait là. Depuis l'API — /mrszoko/backoffice/api/
- * shop/catalog — elle tombait juste par accident. Mais la CAISSE, elle, vit
+ * premier « /shop/ » et s'arrêtait là. Depuis l'API, /mrszoko/backoffice/api/
+ * shop/catalog, elle tombait juste par accident. Mais la CAISSE, elle, vit
  * sous /mrszoko/shop/kasa : la coupure rendait « /mrszoko », et l'adresse
- * envoyée à tpay devenait /mrszoko/shop/tpay/notify — la boutique, qui ne
+ * envoyée à tpay devenait /mrszoko/shop/tpay/notify, la boutique, qui ne
  * connaît pas cette route.
  *
  * CE QUE ÇA AURAIT COÛTÉ, et rien ne l'aurait signalé : le client paie, tpay
  * appelle cette adresse, reçoit une page 404, et réessaie. La commande reste
  * « oczekuje na płatność » sur de l'argent déjà encaissé. Aucune erreur dans
- * la console, aucune dans la boutique — juste un client qui a payé et une
+ * la console, aucune dans la boutique, juste un client qui a payé et une
  * commande que personne n'expédie.
  *
  * Jamais vu parce que tpay n'a jamais été branché. C'est le premier vrai
  * paiement qui l'aurait révélé.
  *
  * On repart donc de wsm_shop_base_url(), qui sait déjà retrouver la racine du
- * déploiement depuis N'IMPORTE QUELLE surface — et qui respecte l'adresse
+ * déploiement depuis N'IMPORTE QUELLE surface, et qui respecte l'adresse
  * publique configurée en console.
  */
 function wsm_api_base_url(): string {
@@ -78,7 +78,7 @@ function wsm_api_base_url(): string {
  *
  * ELLE DOIT ÊTRE JUSTE DEPUIS N'IMPORTE QUELLE SURFACE. La version
  * précédente ne réécrivait que « /backoffice/api » : appelée depuis un écran
- * de la console — /backoffice/zgloszenia.php — elle rendait l'adresse de
+ * de la console, /backoffice/zgloszenia.php, elle rendait l'adresse de
  * L'ÉCRAN LUI-MÊME. Le lien affiché à copier-coller dans une infolettre
  * envoyait donc les clients sur une page de connexion. Trouvé en regardant
  * l'écran, pas le code.
@@ -110,8 +110,8 @@ function wsm_shop_base_url(): string {
         }
     }
     // LA RACINE D'UN DÉPLOIEMENT N'EST JAMAIS UN FICHIER .php. Quand aucune
-    // surface connue n'apparaît dans le chemin — console servie à la racine
-    // d'un domaine, serveur de développement — le nom du script restait collé
+    // surface connue n'apparaît dans le chemin, console servie à la racine
+    // d'un domaine, serveur de développement, le nom du script restait collé
     // à l'adresse : « /ustawienia.php/shop ». Une adresse qu'on affiche pour
     // être recopiée dans le panneau d'un opérateur de paiement n'a pas le
     // droit d'être approximative.
@@ -136,7 +136,7 @@ function wsm_shop_lang(PDO $pdo, ?string $want): string {
  * polonaise à 99 %. Un visiteur qui clique dessus ne revient pas. La liste
  * publique est donc celle de wsm_langs, cochée à la main dans la console.
  *
- * Repli : si la table des langues manque — base neuve, migration en cours —
+ * Repli : si la table des langues manque, base neuve, migration en cours,
  * on retombe sur l'ancien comportement plutôt que de servir une boutique
  * monolingue par accident.
  */
@@ -192,7 +192,7 @@ function wsm_shop_strings(PDO $pdo, string $lang): array {
 function wsm_grosze($decimal): int { return (int) round(((float) $decimal) * 100); }
 
 /**
- * Décompose un montant TTC. Le HT est arrondi, la TVA est la différence —
+ * Décompose un montant TTC. Le HT est arrondi, la TVA est la différence,
  * ainsi net + tva == brut, toujours, sans dérive d'arrondi.
  */
 function wsm_split_vat(int $gross, float $vatRate): array {
@@ -202,13 +202,13 @@ function wsm_split_vat(int $gross, float $vatRate): array {
 
 /** Un produit de la boutique, textes résolus dans la langue demandée. */
 /**
- * Le prix au kilo, en groszy — ou null quand on ne peut pas le dire.
+ * Le prix au kilo, en groszy, ou null quand on ne peut pas le dire.
  *
  * POURQUOI IL COMPTE ICI. La boutique vend la même chocolat en 1 kg et en
  * 3 kg : 64,90 et 169,90 ne se comparent pas de tête, et c'est justement le
  * moment où l'on décide. Le prix au kilo répond à la question sans calculette.
  *
- * Calculé sur le BRUT, celui que le client paie — comparer des nets quand
+ * Calculé sur le BRUT, celui que le client paie, comparer des nets quand
  * l'étiquette affiche des bruts ferait deux chiffres qui ne se recoupent pas.
  *
  * Un poids à zéro rend null, jamais zéro : « 0,00 zł/kg » sur une carte se
@@ -224,7 +224,7 @@ function wsm_price_per_kg(int $brutGrosze, int $poidsG): ?int {
  * LA BOUTIQUE VEND-ELLE AU POIDS ? Oui quand elle a des paliers de remise au
  * poids (Rabaty) : c'est sa politique commerciale (Szoko : du chocolat au
  * kilo). Alors le prix au kilo a un sens sur la fiche. Pour un chwytak ou une
- * licence, « 8 090 zł/kg » n'en a aucun — sans paliers, il ne s'affiche pas.
+ * licence, « 8 090 zł/kg » n'en a aucun, sans paliers, il ne s'affiche pas.
  */
 function wsm_sprzedaz_na_wage(bool $fresh = false): bool {
     static $oui = null;
@@ -273,11 +273,11 @@ function wsm_shop_row_to_product(array $r, array $S): array {
         'stock'      => ($r['stock_widoczny'] ?? null) !== null ? max(0, (int) $r['stock_widoczny']) : (int) ($r['stock'] ?? 0),
         'stock_real' => (int) ($r['stock'] ?? 0),
         // 'towar' (un colis), 'usluga' (formation, prestation) ou 'subskrypcja'
-        // (logiciel, licence) — voir wsm_rodzaj().
+        // (logiciel, licence), voir wsm_rodzaj().
         'rodzaj'    => wsm_rodzaj((string) ($r['rodzaj'] ?? 'towar')),
         // La marque telle que la vitrine l'affiche, apportée par la jointure du
         // catalogue : nom, logo, adresse. null quand le produit n'en porte pas,
-        // ou quand elle est désactivée — la boutique n'affiche alors rien,
+        // ou quand elle est désactivée, la boutique n'affiche alors rien,
         // plutôt qu'un cadre vide en attente d'image.
         'brand'     => (($r['brand_name'] ?? '') !== '' && (int) ($r['brand_active'] ?? 0) === 1) ? [
             'name' => (string) $r['brand_name'],
@@ -299,8 +299,8 @@ function wsm_shop_row_to_product(array $r, array $S): array {
 //
 // L'équipe les tapait dans la description, au milieu du reste : « wszystko
 // zlane w 1 tekst ». Ce sont des chiffres, rangés dans l'ordre que fixe le
-// règlement européen (UE 1169/2011, annexe XV) — énergie, graisses dont
-// saturées, glucides dont sucres, fibres, protéines, sel — pour 100 g. On
+// règlement européen (UE 1169/2011, annexe XV), énergie, graisses dont
+// saturées, glucides dont sucres, fibres, protéines, sel, pour 100 g. On
 // stocke ce qui est tapé (« 32,5 », « <0,5 »), sans unité : l'unité est celle
 // du règlement, ajoutée à l'affichage, et elle ne peut donc pas être fausse.
 const WSM_NUTRITION_FIELDS = [
@@ -347,8 +347,8 @@ function wsm_nutrition_encode(array $n): string {
 
 // ─── LA GALERIE ─────────────────────────────────────────────────────────────
 //
-// Ola flora, 28/11/2026 : un wianek photographié trois fois — en entier, de
-// côté, de près — et la fiche n'en montrait qu'une. La photo principale reste
+// Ola flora, 28/11/2026 : un wianek photographié trois fois, en entier, de
+// côté, de près, et la fiche n'en montrait qu'une. La photo principale reste
 // `image_url` (cartes, panier, Google, Meta) ; `galeria` range les AUTRES,
 // dans l'ordre, en JSON : ["media/….webp", …]. Seulement nos fichiers media/ :
 // la médiathèque sait alors où chacun sert, et rien ne se charge d'ailleurs.
@@ -383,7 +383,7 @@ function wsm_galeria_encode(array $urls): string {
 // PDG, 29/11/2026 : « rajouter dans la fiche produit des vidéos (carrousel) ».
 // Un cobot se comprend en le voyant bouger. Les vidéos vivent chez YouTube ou
 // Vimeo (pas sur notre disque : des centaines de Mo par film) ; on garde une
-// forme NORMALISÉE — « yt:<id> » ou « vimeo:<id> » — tirée du lien collé, et
+// forme NORMALISÉE, « yt:<id> » ou « vimeo:<id> », tirée du lien collé, et
 // rien d'autre : jamais une adresse arbitraire qu'on mettrait dans un iframe.
 
 /** Le nombre de vidéos d'une fiche. */
@@ -470,7 +470,7 @@ function wsm_product_props(array $S, string $id): array {
 }
 
 /**
- * Les rayons de la boutique — LUS EN BASE, et seulement ceux qui tiennent
+ * Les rayons de la boutique, LUS EN BASE, et seulement ceux qui tiennent
  * quelque chose.
  *
  * La catégorie est obligatoire sur chaque produit depuis toujours, mais la
@@ -487,7 +487,7 @@ function wsm_product_props(array $S, string $id): array {
 /**
  * L'étiquette d'un produit, traduite : la valeur posée (« nowość », « Nowość »,
  * « bestseller ») devient la clé badge.nowosc / badge.bestseller des textes de
- * la boutique — minuscules, sans diacritiques. Une étiquette inconnue reste telle quelle.
+ * la boutique, minuscules, sans diacritiques. Une étiquette inconnue reste telle quelle.
  */
 function wsm_shop_badge(string $b, array $S): string {
     $b = trim($b);
@@ -500,7 +500,7 @@ function wsm_shop_badge(string $b, array $S): string {
 function wsm_shop_categories(PDO $pdo, array $S = []): array {
     // DEUX NIVEAUX. Un rayon parent compte ses produits ET ceux de ses
     // sous-rayons : « Akcesoria (12) » doit dire ce qu'on trouvera en cliquant.
-    // Un rayon vide — lui et ses enfants — ne s'affiche pas.
+    // Un rayon vide, lui et ses enfants, ne s'affiche pas.
     // Une base qui n'a pas encore reçu la colonne parent_id (le premier
     // démarrage la pose) garde ses rayons, sur un seul niveau.
     $sql = "SELECT c.id, c.name, %s AS parent_id, c.sort_order,
@@ -588,7 +588,7 @@ function wsm_discount_tiers(PDO $pdo): array {
 
 /**
  * Remise applicable à un poids. Le premier palier atteint en partant du plus
- * haut gagne — deux paliers ne se cumulent jamais.
+ * haut gagne, deux paliers ne se cumulent jamais.
  *
  * @return array [pourcentage, palier|null]
  */
@@ -612,7 +612,7 @@ function wsm_discount_next(PDO $pdo, int $weightG): ?array {
 /** Pays ouverts à la commande, nommés dans la langue du visiteur. */
 function wsm_shop_countries(PDO $pdo, string $lang): array {
     // uk / en ont leur colonne ; une autre langue (de…) prend le nom que donne intl,
-    // sinon l'anglais — jamais le polonais à un visiteur allemand.
+    // sinon l'anglais, jamais le polonais à un visiteur allemand.
     $col = in_array($lang, ['uk', 'en'], true) ? 'name_' . $lang : ($lang === 'pl' ? 'name_pl' : 'name_en');
     try {
         $rows = $pdo->query("SELECT code, is_eu, name_pl, $col AS label
@@ -640,8 +640,8 @@ function wsm_shop_country(PDO $pdo, string $code): ?array {
 /**
  * Autoliquidation : 0 % de TVA. Trois conditions, toutes nécessaires.
  *   · la livraison part vers un AUTRE État membre (la Pologne est le marché
- *     intérieur — jamais de 0 %) ;
- *   · l'acheteur a donné un numéro de TVA que VIES a confirmé VALIDE — un
+ *     intérieur, jamais de 0 %) ;
+ *   · l'acheteur a donné un numéro de TVA que VIES a confirmé VALIDE, un
  *     « service indisponible » ne suffit pas à exonérer ;
  *   · le pays est ouvert à la commande.
  *
@@ -662,13 +662,13 @@ function wsm_shop_reverse_charge(PDO $pdo, string $country, array $vies): bool {
  * LES CODES PAYS D'UN TRANSPORTEUR, VÉRIFIÉS CONTRE LA TABLE.
  *
  * « Deux lettres majuscules » n'est pas une vérification : elle laisse passer
- * XX, ZZ, et surtout la faute de frappe plausible — PK au lieu de PL. Le
+ * XX, ZZ, et surtout la faute de frappe plausible, PK au lieu de PL. Le
  * transporteur se met alors à desservir un pays qui n'existe pas, sans erreur,
  * sans message, et avec une ligne qui n'a pas l'air fausse. On ne garde que ce
  * que wsm_countries connaît, et on rend ce qu'on a jeté pour que l'écran le
  * dise au lieu de l'avaler.
  *
- * Le troisième tas — « connu mais fermé à la vente » — n'est pas une faute :
+ * Le troisième tas, « connu mais fermé à la vente », n'est pas une faute :
  * on peut préparer la portée d'un transporteur avant d'ouvrir le pays. Mais
  * c'est une commande impossible tant que les deux ne concordent pas, et ça se
  * découvre d'ordinaire par un client qui n'arrive pas à payer.
@@ -688,7 +688,7 @@ function wsm_ship_codes(PDO $pdo, string $saisie): array {
         $c = strtoupper(trim($c));
         if ($c === '') continue;
         // Table vide ou illisible : on retombe sur le contrôle de forme plutôt
-        // que de tout refuser — sinon une base incomplète effacerait la portée
+        // que de tout refuser, sinon une base incomplète effacerait la portée
         // de tous les transporteurs d'un seul enregistrement.
         if (!$connus) {
             if (preg_match('/^[A-Z]{2}$/', $c)) $codes[$c] = true;
@@ -703,11 +703,11 @@ function wsm_ship_codes(PDO $pdo, string $saisie): array {
 }
 
 /**
- * Modes de livraison actifs, tarifs compris — pilotés par la base.
+ * Modes de livraison actifs, tarifs compris, pilotés par la base.
  *
  * @param int $poids  poids du panier en grammes, ou -1 pour ne pas filtrer.
  *                    Passer le poids RETIRE les modes qui ne peuvent pas le
- *                    prendre — voir la note sur les deux bornes plus bas.
+ *                    prendre, voir la note sur les deux bornes plus bas.
  */
 function wsm_shipping_methods(PDO $pdo, string $lang, string $country = '', int $poids = -1): array {
     $S = wsm_shop_strings($pdo, $lang);
@@ -726,12 +726,12 @@ function wsm_shipping_methods(PDO $pdo, string $lang, string $country = '', int 
     // refuser après coup.
     //
     // Avant, un panier de 30 kg voyait quand même « Paczkomat » (25 kg max) :
-    // le client le choisissait, et la caisse refusait — sans lui dire que DPD,
+    // le client le choisissait, et la caisse refusait, sans lui dire que DPD,
     // juste au-dessus, l'aurait pris. Un aller-retour au moment le plus fragile
     // du parcours, sur une commande qui était pourtant livrable.
     //
     // Et depuis qu'un transporteur de palettes existe, l'inverse compte autant :
-    // proposer « Fresh Logistic — à partir de 200 kg » pour une tablette de
+    // proposer « Fresh Logistic, à partir de 200 kg » pour une tablette de
     // chocolat n'est pas une option, c'est un piège.
     if ($poids >= 0) {
         $rows = array_values(array_filter($rows, function ($r) use ($poids) {
@@ -766,10 +766,10 @@ function wsm_shipping_methods(PDO $pdo, string $lang, string $country = '', int 
 /**
  * LE TYPE DE SERVICE D'UNE LIGNE DE MÉTHODE : 'punkt', 'adres', 'brak' (rien
  * à livrer : formation, licence) ou 'odbior' (un objet que le client vient
- * chercher sur place — ni adresse ni point, mais permis avec un objet).
+ * chercher sur place, ni adresse ni point, mais permis avec un objet).
  *
  * La colonne fait foi. Le repli sur le nom n'est là que pour la fenêtre entre
- * le déploiement du code et le premier démarrage qui ajoute la colonne — sans
+ * le déploiement du code et le premier démarrage qui ajoute la colonne, sans
  * lui, pendant ces quelques secondes, un Paczkomat serait traité comme une
  * adresse et la caisse réclamerait une rue.
  */
@@ -782,7 +782,7 @@ function wsm_ship_kind_row(array $r): string {
 }
 
 /**
- * Le type de service d'une COMMANDE — « faut-il un code de point, ou une
+ * Le type de service d'une COMMANDE, « faut-il un code de point, ou une
  * adresse ? ». C'est la question que quatorze endroits posaient en comparant
  * l'identifiant à « inpost_locker ». Elle se pose une fois, ici.
  *
@@ -810,7 +810,7 @@ function wsm_ship_opis(PDO $pdo, string $methodId, string $point = ''): string {
     return 'Kurier ' . strtoupper(wsm_ship_carrier($pdo, $methodId));
 }
 
-/** Le transporteur d'une commande, lu dans la table — jamais deviné du nom. */
+/** Le transporteur d'une commande, lu dans la table, jamais deviné du nom. */
 function wsm_ship_carrier(PDO $pdo, string $methodId): string {
     static $cache = [];
     if (isset($cache[$methodId])) return $cache[$methodId];
@@ -828,7 +828,7 @@ function wsm_ship_carrier(PDO $pdo, string $methodId): string {
 }
 
 /**
- * Chiffre un panier. `$items` = [['id' => 'p-…', 'qty' => 2], …] — rien d'autre
+ * Chiffre un panier. `$items` = [['id' => 'p-…', 'qty' => 2], …], rien d'autre
  * n'est lu : un « price » envoyé par le client est purement et simplement ignoré.
  *
  * Renvoie [devis, erreurs]. Les erreurs sont indexées par champ pour que le
@@ -887,7 +887,7 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
     // La remise du COMPTE PROFESSIONNEL, si l'acheteur en a un.
     //
     // LES DEUX NE S'EMPILENT PAS. Le palier au poids et le tarif pro répondent
-    // à la même question — « combien vous prenez » — et cumuler 20 % et 12 %
+    // à la même question, « combien vous prenez », et cumuler 20 % et 12 %
     // donnerait 30 %, soit toute la marge, sur une commande que personne
     // n'aurait relue. On garde la MEILLEURE des deux, exactement comme deux
     // paliers entre eux ne se cumulent jamais.
@@ -913,7 +913,7 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
     // 42 % sur une commande que personne n'aurait relue.
     //
     // Un bon en MONTANT, lui, n'est pas un taux : il s'applique après, sur la
-    // marchandise seule, et il est réparti au prorata plus bas — sans quoi la
+    // marchandise seule, et il est réparti au prorata plus bas, sans quoi la
     // TVA d'un panier à deux taux serait fausse.
     //
     // La validité est jugée sur la marchandise AU PRIX PLEIN : un seuil
@@ -997,7 +997,7 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
     // Après la remise, jamais avant : un bon de 20 zł sur un panier déjà
     // remisé enlève 20 zł de ce qui reste à payer, ce que l'acheteur lit.
     // Réparti au prorata parce que les taux de TVA diffèrent d'une ligne à
-    // l'autre — 5 % sur une denrée, 23 % ailleurs. Et plafonné à la
+    // l'autre, 5 % sur une denrée, 23 % ailleurs. Et plafonné à la
     // marchandise : un bon ne rend jamais d'argent (règle 1).
     if ($bon !== null && (string) ($bon['kind'] ?? '') === 'kwota') {
         $bonMontant = wsm_promo_spread($lines, (int) $bon['kwota'], $reverseCharge);
@@ -1012,8 +1012,8 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
     // --- Livraison ----------------------------------------------------------
     // On demande DEUX listes, et ce n'est pas un gaspillage : leur différence
     // est ce qui permet de dire au client CE QUI cloche.
-    //   · $tousPays  — ce qui dessert son pays, quel que soit le poids ;
-    //   · $methods   — ce qui peut vraiment prendre SON panier.
+    //   · $tousPays, ce qui dessert son pays, quel que soit le poids ;
+    //   · $methods, ce qui peut vraiment prendre SON panier.
     // Sans la première, un panier de 40 kg vers la Pologne lirait « nie
     // dowozimy do tego kraju », ce qui est faux et envoie chercher la panne à
     // l'autre bout.
@@ -1021,7 +1021,7 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
     $methods  = wsm_shipping_methods($pdo, $lang, $country, $weight);
     // SANS EXPÉDITION, SEULEMENT SANS OBJET. Un panier de formations et de
     // licences n'a rien à mettre dans un colis : s'il existe un mode « brak »,
-    // c'est le seul proposé — on ne fait pas payer un Paczkomat pour un
+    // c'est le seul proposé, on ne fait pas payer un Paczkomat pour un
     // webinaire. Dès qu'un objet est dans le panier, « brak » disparaît : un
     // chwytak ne voyage pas par e-mail. Sans mode « brak » en base (Szoko),
     // rien ne change.
@@ -1042,7 +1042,7 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
     // « Aucun transporteur ne dessert ce pays » et « cette méthode n'existe
     // pas » aboutissent au même endroit, mais la personne devant l'écran ne
     // doit pas lire la même chose. Le second message était écrit par-dessus le
-    // premier : un client à Berlin lisait « nieznana metoda dostawy » — alors
+    // premier : un client à Berlin lisait « nieznana metoda dostawy », alors
     // il essaie l'autre mode, puis recommence, parce que rien ne lui dit que
     // le problème est son PAYS et pas son clic.
     //
@@ -1061,7 +1061,7 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
                       . (int) round($m['max_weight_g'] / 1000) . ' kg';
         }
         $e['delivery_method'] = 'żaden przewoźnik nie weźmie ' . (int) round($weight / 1000)
-                              . ' kg — dostępne zakresy: ' . implode(', ', array_unique($bornes));
+                              . ' kg, dostępne zakresy: ' . implode(', ', array_unique($bornes));
     } elseif ($methodId !== '' && !$method) {
         // La méthode existe peut-être, mais pas pour CE panier : le dire.
         $ailleurs = false;
@@ -1076,7 +1076,7 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
     if ($method) {
         // LA CEINTURE, après les bretelles. La liste est déjà filtrée par
         // poids ; ce contrôle reste parce qu'une méthode peut arriver ici par
-        // un autre chemin — une commande rejouée, un identifiant forcé — et
+        // un autre chemin, une commande rejouée, un identifiant forcé, et
         // qu'un colis hors gabarit se refuse au dépôt, pas à la caisse.
         if ($method['max_weight_g'] > 0 && $weight > $method['max_weight_g']) {
             $e['weight_g'] = 'przesyłka za ciężka: ' . $weight . ' g';
@@ -1087,7 +1087,7 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
         }
         // Le seuil de franco du COMPTE PROFESSIONNEL prime quand il est plus
         // bas : c'est une condition accordée à quelqu'un, elle ne peut pas
-        // être moins bonne que le seuil public. Plus haut, on l'ignore —
+        // être moins bonne que le seuil public. Plus haut, on l'ignore,
         // sinon un réglage maladroit retirerait un avantage déjà donné.
         $seuil = (int) $method['free_from'];
         if ((int) $b2b['franco'] > 0 && ((int) $b2b['franco'] < $seuil || $seuil === 0)) {
@@ -1155,7 +1155,7 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
     ], $e];
 }
 
-/** TVA ventilée par taux — ce que réclame une facture polonaise. */
+/** TVA ventilée par taux, ce que réclame une facture polonaise. */
 function wsm_vat_breakdown(array $lines, int $shipNet, int $shipVat, float $shipRate): array {
     $by = [];
     foreach ($lines as $l) {
@@ -1186,7 +1186,7 @@ const WSM_PACKING_FACTOR = 1.30;
  * Prendre le gabarit du plus gros article serait faux : deux sacs de 6 cm
  * d'épaisseur passent chacun dans un casier A (8 cm) mais pas ensemble.
  *
- * Reste une ESTIMATION — seul un vrai calcul de calage trancherait. Le
+ * Reste une ESTIMATION, seul un vrai calcul de calage trancherait. Le
  * back-office l'affiche comme telle et l'emballeur peut la corriger.
  * Renvoie '' quand rien ne convient : c'est un envoi par coursier.
  */
@@ -1231,14 +1231,14 @@ function wsm_shop_parcel_template(PDO $pdo, array $lines): string {
  * Un prix tapé par un humain, en nombre.
  *
  * `(float) str_replace(',', '.', $v)` suffisait tant que personne n'écrivait
- * un millier. « 1 234,50 » donnait 1.0 — mille deux cent trente-quatre zlotys
+ * un millier. « 1 234,50 » donnait 1.0, mille deux cent trente-quatre zlotys
  * vendus un zloty, sans un mot. PHP arrête la conversion à la première espace,
  * et l'espace fine insécable des claviers polonais compte comme telle.
  *
  * On retire donc tout ce qui n'est ni chiffre ni séparateur, puis on tranche :
  * le DERNIER séparateur est le décimal, les autres étaient des milliers.
  *
- * @return float|null null si rien d'exploitable — l'appelant ne touche alors
+ * @return float|null null si rien d'exploitable, l'appelant ne touche alors
  *                    pas au prix, plutôt que d'écrire zéro.
  */
 function wsm_parse_price(string $v): ?float {
@@ -1281,10 +1281,10 @@ function wsm_slugify(string $texte, string $repli = ''): string {
 /**
  * LA LONGUEUR DES COLONNES, que SQLite ignore et que MySQL refuse.
  *
- * wsm_products.id est un VARCHAR(48) — et toutes les tables qui le citent
+ * wsm_products.id est un VARCHAR(48), et toutes les tables qui le citent
  * (lignes de commande, stock, abonnements) aussi. L'identifiant dérivé d'un
  * nom pouvait faire 80 caractères : sous SQLite (développement, tests) ça
- * passait, sous MySQL strict (production) l'INSERT tombait — « Nie udało się
+ * passait, sous MySQL strict (production) l'INSERT tombait, « Nie udało się
  * utworzyć produktu » dès qu'un nom dépassait une cinquantaine de lettres.
  * 40 laisse la place du suffixe « -2 » … « -50 » et des clés de texte
  * (« product.<id>.prop.12.k » tient dans les 80 de wsm_shop_i18n.k).
@@ -1355,7 +1355,7 @@ function wsm_validate_product_shop(PDO $pdo, array $in, string $id): array {
 
     if (array_key_exists('shop_visible', $in)) $out['shop_visible'] = !empty($in['shop_visible']) ? 1 : 0;
 
-    // TVA du produit. « 23 » et « 0,23 » désignent la même chose — l'écran
+    // TVA du produit. « 23 » et « 0,23 » désignent la même chose, l'écran
     // envoie l'un, un import pourrait envoyer l'autre.
     if (array_key_exists('vat_rate', $in)) {
         $r = (float) str_replace(',', '.', (string) $in['vat_rate']);
@@ -1399,12 +1399,12 @@ function wsm_next_order_code(PDO $pdo): string {
  * adresse selon le TYPE de service, NIP si une facture d'entreprise est
  * demandée.
  *
- * $kind — 'punkt' ou 'adres'. Il vient de la table (wsm_ship_kind), parce
+ * $kind, 'punkt' ou 'adres'. Il vient de la table (wsm_ship_kind), parce
  * qu'il n'est pas devinable : ce validateur exigeait un code de Paczkomat sur
  * « delivery_method === 'inpost_locker' » et une rue sur
  * « === 'inpost_courier' ». Ajoutez un transporteur, et les DEUX tests sont
  * faux : on n'exige plus rien du tout, et une commande part sans destination.
- * Laissé à null, il se déduit du nom — uniquement pour les appels anciens.
+ * Laissé à null, il se déduit du nom, uniquement pour les appels anciens.
  */
 function wsm_validate_buyer(array $in, string $method, bool $invoice, ?string $kind = null): array {
     $kind = $kind ?? wsm_ship_kind_row(['id' => $method]);
@@ -1488,7 +1488,7 @@ function wsm_validate_buyer(array $in, string $method, bool $invoice, ?string $k
     // LA LONGUEUR DES CHAMPS, que MySQL impose et que SQLite ignorait. Un
     // numéro de rue « 12/4 lok. 5, klatka B, wejście od podwórza » (42 signes
     // pour une colonne de 30) faisait refuser la commande ENTIÈRE par la
-    // base — et l'acheteur lisait « Popraw zaznaczone pola » sans qu'aucun
+    // base, et l'acheteur lisait « Popraw zaznaczone pola » sans qu'aucun
     // champ soit marqué. Le refus est maintenant sur le champ, avec la suite.
     foreach (WSM_BUYER_MAX as $k => $max) {
         if (isset($e[$k]) || mb_strlen((string) ($out[$k] ?? '')) <= $max) continue;
@@ -1507,7 +1507,7 @@ const WSM_BUYER_MAX = [
 
 /**
  * Crée la commande : devis recalculé, acheteur validé, stock décrémenté,
- * lignes figées, expédition préparée. Tout dans une transaction — une
+ * lignes figées, expédition préparée. Tout dans une transaction, une
  * commande à moitié écrite serait pire qu'une commande refusée.
  *
  * @return array [commande|null, erreurs]
@@ -1528,7 +1528,7 @@ function wsm_shop_create_order(PDO $pdo, array $body): array {
     // ---- VIES : le numéro de TVA saisi à la caisse est-il réel ? ------------
     // Un numéro que VIES déclare inconnu ferait rejeter la facture : mieux vaut
     // le dire au client maintenant qu'après l'encaissement. En revanche, si le
-    // service est en panne, la commande passe — on garde l'état pour plus tard.
+    // service est en panne, la commande passe, on garde l'état pour plus tard.
     $vies = wsm_vies_check($pdo, (string) $buyer['vat_eu']);
     if (wsm_vies_blocks($vies)) return [null, ['vat_eu' => $vies['reason'] ?: 'nieznany w VIES']];
 
@@ -1541,7 +1541,7 @@ function wsm_shop_create_order(PDO $pdo, array $body): array {
     if ($qErr2) return [null, $qErr2];
 
     // Un code tapé et refusé ARRÊTE la commande. Laisser passer serait faire
-    // payer le prix plein à quelqu'un qui croit avoir une réduction — il ne
+    // payer le prix plein à quelqu'un qui croit avoir une réduction, il ne
     // s'en apercevrait qu'en lisant sa facture, et il aurait raison de se
     // plaindre. Le message dit ce qui cloche et ce qu'il faut faire.
     if ($code_bon !== '' && ($quote['voucher_error'] ?? '') !== '') {
@@ -1661,7 +1661,7 @@ function wsm_shop_create_order(PDO $pdo, array $body): array {
         // onglets ouverts passent tous les deux la validation à la même
         // seconde, et seul un UPDATE conditionnel départage. Si le quota vient
         // d'être atteint, TOUTE la commande est annulée et l'acheteur
-        // l'apprend — plutôt que de payer le prix plein sans le savoir.
+        // l'apprend, plutôt que de payer le prix plein sans le savoir.
         if (!empty($quote['voucher']['id']) && !empty($quote['voucher']['applied'])) {
             require_once __DIR__ . '/promo.php';
             [$okBon, $msgBon] = wsm_promo_redeem($pdo, (int) $quote['voucher']['id'], $orderId,
@@ -1689,7 +1689,7 @@ function wsm_shop_create_order(PDO $pdo, array $body): array {
 
     // Accusé de réception. Une commande qui dépasse le stock reçoit le message
     // qui tient la promesse commerciale : elle passe, et on recontacte avec la
-    // date. L'envoi ne peut pas faire échouer la commande — elle est déjà
+    // date. L'envoi ne peut pas faire échouer la commande, elle est déjà
     // écrite, et un serveur de mail muet laisse le message en file.
     if ($order) {
         wsm_mail_auto($pdo, 'zamowienie', $order);
@@ -1704,7 +1704,7 @@ function wsm_order_event(PDO $pdo, int $orderId, string $event, string $detail =
         ->execute([$orderId, $event, mb_substr($detail, 0, 255), mb_substr($actor, 0, 120)]);
 }
 
-/** « 23, 8, 5, 0 % » — les taux autorisés, pour un message d'erreur lisible. */
+/** « 23, 8, 5, 0 % », les taux autorisés, pour un message d'erreur lisible. */
 function wsm_vat_rates_label(): string {
     return implode(', ', array_map(fn($r) => wsm_vat_percent($r), WSM_VAT_RATES)) . ' %';
 }
@@ -1829,7 +1829,7 @@ function wsm_suivi_trop(PDO $pdo, string $ip): bool {
  * L'HORODATAGE EST CALCULÉ EN PHP, pas laissé au défaut de la base. MySQL écrit
  * CURRENT_TIMESTAMP dans le fuseau de la session, SQLite en UTC : si les deux
  * bouts ne parlent pas du même fuseau, la fenêtre d'une heure glisse, le compte
- * revient à zéro, et le plafond ne plafonne plus — sans la moindre erreur nulle
+ * revient à zéro, et le plafond ne plafonne plus, sans la moindre erreur nulle
  * part.
  */
 function wsm_suivi_echec(PDO $pdo, string $ip, string $code): void {
@@ -1908,15 +1908,15 @@ function wsm_order_hydrate(PDO $pdo, array $o): array {
 /** Marque une commande payée. Idempotent : rejouer la notification ne fait rien. */
 function wsm_order_mark_paid(PDO $pdo, int $orderId, string $actor = 'stripe'): bool {
     // LE COLIS NE RECULE PAS. Cette ligne écrivait status='oplacone' sans
-    // condition. Tant que l'argent arrivait avant la préparation — le cas de
-    // tpay — ça ne se voyait pas. Mais un virement encaissé pendant que la
+    // condition. Tant que l'argent arrivait avant la préparation, le cas de
+    // tpay, ça ne se voyait pas. Mais un virement encaissé pendant que la
     // commande est « W realizacji », et le colis retournait en arrière : la
     // personne qui l'a préparé le voit réapparaître dans sa file, et le
     // prépare une seconde fois.
     //
     // UNE SEULE ÉCRITURE GAGNE. Le webhook de Stripe et la page de retour du
     // client arrivent souvent ensemble. Un « SELECT puis UPDATE » les laissait
-    // passer tous les deux — sans gravité tant qu'il ne s'agissait que d'un
+    // passer tous les deux, sans gravité tant qu'il ne s'agissait que d'un
     // statut, mais chacun émet maintenant un document : deux paragons, deux
     // numéros, deux passages en caisse. La condition est donc DANS l'UPDATE,
     // et seul celui qui a vraiment changé la ligne continue.
@@ -1937,7 +1937,7 @@ function wsm_order_mark_paid(PDO $pdo, int $orderId, string $actor = 'stripe'): 
     if ($paid) wsm_mail_auto($pdo, 'platnosc', $paid);
 
     // LE DOCUMENT « À LA PAYE ». Le Superadmin propose d'émettre le document
-    // quand la commande devient « opłacone » — mais seul wsm_order_status_set()
+    // quand la commande devient « opłacone », mais seul wsm_order_status_set()
     // savait le faire, et le paiement ne passe pas par lui. Réglée ainsi, une
     // commande payée par Stripe n'avait JAMAIS de document, ni de paragon
     // fiscal : or c'est à la paye que la caisse doit enregistrer une vente
@@ -1961,7 +1961,7 @@ function wsm_order_mark_paid(PDO $pdo, int $orderId, string $actor = 'stripe'): 
             } catch (Throwable $e) { /* le paiement reste écrit ; le document se refait à la main */ }
         }
     }
-    // L'ACHAT ENVOYÉ À META PAR LE SERVEUR — seulement si la caisse a vu
+    // L'ACHAT ENVOYÉ À META PAR LE SERVEUR, seulement si la caisse a vu
     // l'accord « marketingowe », et sans jamais faire échouer l'encaissement
     // (reklama.php attrape tout).
     $rek = __DIR__ . '/reklama.php';
@@ -1989,14 +1989,14 @@ function wsm_order_mark_paid(PDO $pdo, int $orderId, string $actor = 'stripe'): 
  *
  * POURQUOI UNE REQUÊTE À PART. Filtrer le retour de wsm_orders_list() en PHP
  * paraît plus simple, et c'est faux : cette liste s'arrête aux 200 dernières
- * commandes. On y verrait donc les retards RÉCENTS, et jamais les anciens —
+ * commandes. On y verrait donc les retards RÉCENTS, et jamais les anciens,
  * exactement ceux qu'on cherche quand on ouvre cette file.
  *
  * L'ORDRE EST INVERSÉ par rapport au reste de l'écran : le plus vieux retard
  * d'abord. Ailleurs on veut les nouveautés ; ici on veut ce qui pourrit.
  *
  * La comparaison se fait sur des chaînes « Y-m-d H:i:s », identiques chez
- * MySQL et chez SQLite, avec un seuil calculé sur l'horloge de la BASE — celle
+ * MySQL et chez SQLite, avec un seuil calculé sur l'horloge de la BASE, celle
  * qui a écrit paid_at.
  *
  * @param string $seuil paid_at antérieur à cette date = hors délai
@@ -2065,7 +2065,7 @@ function wsm_orders_list(PDO $pdo, int $limit = 200, array $statuts = [], array 
             //
             // Ces trois champs manquaient, et les voyants de la liste lisent
             // exactement ceux-là. Résultat mesuré : une commande B2B au numéro
-            // de TVA confirmé par VIES s'affichait « VIES — brak numeru VAT UE »
+            // de TVA confirmé par VIES s'affichait « VIES, brak numeru VAT UE »
             // et annonçait un PARAGON… pendant que l'émission, elle, travaille
             // sur la commande complète et produisait une FACTURE déposée au
             // registre national. L'écran disait le contraire de ce qui allait
@@ -2099,17 +2099,17 @@ function wsm_shop_kpis(PDO $pdo): array {
 }
 
 // ---------------------------------------------------------------------------
-//  LE CHANGEMENT D'ÉTAT D'UNE COMMANDE — À UN SEUL ENDROIT
+//  LE CHANGEMENT D'ÉTAT D'UNE COMMANDE, À UN SEUL ENDROIT
 //
 //  Quatre endroits écrivaient « UPDATE wsm_orders SET status » : l'écran
 //  Zamówienia, l'API, et les deux transporteurs après création du colis. Tant
 //  que l'état n'était qu'un mot, ça allait. Il déclenche maintenant l'ÉMISSION
-//  DU DOCUMENT — et une règle qui vit à quatre endroits est une règle qui ne
+//  DU DOCUMENT, et une règle qui vit à quatre endroits est une règle qui ne
 //  s'applique qu'à trois : la commande expédiée par le quatrième chemin
 //  n'aurait jamais eu ni facture ni e-paragon, sans une erreur nulle part.
 //
 //  POURQUOI « wysłane » ET PAS LE PAIEMENT. Une commande payée peut encore
-//  être annulée ou modifiée ; un document émis, non — il est figé, numéroté
+//  être annulée ou modifiée ; un document émis, non, il est figé, numéroté
 //  dans une série continue, et déposé au registre national. On l'émet donc
 //  quand la marchandise part, c'est-à-dire quand la vente est faite.
 // ---------------------------------------------------------------------------
@@ -2130,7 +2130,7 @@ function wsm_order_status_set(PDO $pdo, int $id, string $new, string $actor = ''
     // Une commande annulée ne repart pas : c'est la règle que les deux
     // transporteurs portaient chacun dans leur coin (« AND status <> 'anulowane' »).
     if ($avant === 'anulowane' && $new !== 'anulowane') {
-        $out['note'] = 'zamówienie anulowane — stan nie zmieniony';
+        $out['note'] = 'zamówienie anulowane, stan nie zmieniony';
         return $out;
     }
 
@@ -2147,7 +2147,7 @@ function wsm_order_status_set(PDO $pdo, int $id, string $new, string $actor = ''
     // la main qui pousse : la liste, la fiche, ou un futur écran.
     //
     // ON NE SORT PAS D'ICI APRÈS L'ENCAISSEMENT. wsm_order_mark_paid() écrit
-    // les deux champs mais n'émet aucun document — et « opłacone » est l'un
+    // les deux champs mais n'émet aucun document, et « opłacone » est l'un
     // des états que le Superadmin peut choisir pour l'émission. Rendre la main
     // tout de suite aurait donc éteint la facture chez qui a réglé ce
     // paramètre-là, sans un mot. On encaisse, puis on continue.
@@ -2165,12 +2165,12 @@ function wsm_order_status_set(PDO $pdo, int $id, string $new, string $actor = ''
     // ─── LA DATE DE DÉPART, POSÉE UNE FOIS ────────────────────────────────
     //
     // C'est elle qui dit si le délai promis a été tenu. Sans elle, on sait
-    // qu'une commande est partie, jamais si elle est partie à temps — et une
+    // qu'une commande est partie, jamais si elle est partie à temps, et une
     // promesse dont on ne mesure pas la tenue n'en est pas une.
     //
     // `shipped_at IS NULL` dans la condition : une commande repassée par
-    // « Wysłane » — parce qu'on a corrigé un statut, parce qu'un transporteur
-    // a renvoyé son accusé deux fois — ne doit pas voir sa date de départ
+    // « Wysłane », parce qu'on a corrigé un statut, parce qu'un transporteur
+    // a renvoyé son accusé deux fois, ne doit pas voir sa date de départ
     // avancer. Un retard effacé par une seconde manipulation, c'est un
     // indicateur qui s'auto-absout.
     if ($new === 'wyslane') {
@@ -2211,7 +2211,7 @@ function wsm_order_status_set(PDO $pdo, int $id, string $new, string $actor = ''
                     $out['doc']  = $d['doc'];
                     $out['note'] = $deja . ($d['doc']
                         ? strtoupper((string) $d['kind']) . ' ' . (string) $d['doc']['number']
-                          . ' — ' . $d['raison']
+                          . ', ' . $d['raison']
                           . ($d['mail'] ? ' · wysłano mailem' : '')
                           . ($d['ksef'] !== '' ? ' · KSeF: ' . $d['ksef'] : '')
                         : 'dokument nie powstał: ' . $d['raison']);
@@ -2228,7 +2228,7 @@ function wsm_order_status_set(PDO $pdo, int $id, string $new, string $actor = ''
  * RECONSULTER VIES AVANT D'ÉMETTRE, et garder la preuve.
  *
  * Pour une livraison intracommunautaire en autoliquidation, le vendeur doit
- * avoir vérifié le numéro AU MOMENT DE LA LIVRAISON — et pouvoir le montrer.
+ * avoir vérifié le numéro AU MOMENT DE LA LIVRAISON, et pouvoir le montrer.
  * Le numéro de consultation rendu par VIES est cette preuve. Un numéro valable
  * à la commande et révoqué avant l'expédition rend la facture fausse, et la
  * TVA reste due par le vendeur.

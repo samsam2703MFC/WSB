@@ -1,13 +1,13 @@
 <?php
 // ============================================================================
-//  e2e_slajdy.php — les slajdy du haut de la page d'accueil.
+//  e2e_slajdy.php, les slajdy du haut de la page d'accueil.
 //
 //  L'équipe : « 4-5 zdjęć, które co jakiś czas się zmieniają, np. co 5
 //  sekund », la main sur le défilement, et des NOUVELLES datées (« od … do
 //  25 grudnia rabaty świąteczne »). Ce qui est démontré :
 //
-//   1. LE PREMIER SLAJD est posé une fois — le boulanger et « Pewne
-//      składniki. Udane wypieki. » — et ne revient pas s'il est supprimé.
+//   1. LE PREMIER SLAJD est posé une fois, le boulanger et « Pewne
+//      składniki. Udane wypieki. », et ne revient pas s'il est supprimé.
 //   2. LES DATES : « 31 listopada » est refusée avec son motif, une fin avant
 //      le début aussi ; une date absente est NULL (jamais '', que MySQL strict
 //      refuse) ; « dziś » est la date de Varsovie.
@@ -36,7 +36,7 @@ require_once dirname(__DIR__) . '/db.php';
 $pdo = wsm_bootstrap();
 require_once dirname(__DIR__) . '/slajdy.php';
 require_once dirname(__DIR__) . '/media.php';
-echo "webshop_mrszoko — end-to-end slajdy\n\n";
+echo "webshop_mrszoko, end-to-end slajdy\n\n";
 
 $root = dirname(__DIR__, 4);
 $lire = fn(string $rel) => (string) @file_get_contents($root . '/' . $rel);
@@ -166,7 +166,7 @@ $rok = (string) ((int) substr($dzis, 0, 4) + 1);
 [$idPlan] = wsm_slajd_zapisz($pdo, ['image_url' => '', 'link' => '', 'date_from' => "$rok-12-01", 'date_to' => "$rok-12-24", 'active' => 1,
     'teksty' => ['pl' => ['title' => "Za rok $sfx"]]], 0, 'test');
 $h = $get('/?lang=pl&t=' . microtime(true));
-if ($h === false) { echo "  (sklep na 8091 nie odpowiada — pominięte)\n"; }
+if ($h === false) { echo "  (sklep na 8091 nie odpowiada, pominięte)\n"; }
 else {
     ok('le haut de page est un carrousel', str_contains($h, '<section class="hero hero--slajdy"') && str_contains($h, 'aria-roledescription="carousel"'));
     ok('le premier slajd : la photo du boulanger, chargée en priorité', (bool) preg_match('#<img class="slajd-foto" src="[^"]*assets/hero-piekarz\.webp" alt="" fetchpriority="high"#', $h));
@@ -206,7 +206,7 @@ ok('migration à un seul coup : les textes de la maquette dans les trois langues
 // ---- Remise en place ------------------------------------------------------------------
 $remettre();
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);
 
 /** La migration « migracja.2026_10_hero_piekarz » existe et pose les trois langues. */

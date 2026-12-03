@@ -7,7 +7,7 @@ import type { BillingSnapshot } from './types';
  *
  * These are used only when BILLING_SERVICE_URL is unset, so the console renders
  * and can be reviewed before the service is reachable. Every screen that shows
- * them also says so — see BillingFixtureNotice.
+ * them also says so, see BillingFixtureNotice.
  */
 export const BILLING_FIXTURE: BillingSnapshot = {
   fixture: true,
@@ -25,7 +25,7 @@ export const BILLING_FIXTURE: BillingSnapshot = {
     { id: 'p-sklep', code: 'sklep', name: 'Sklep', description: 'Boutique et caisse par point de vente.', stripe_price_id: 'price_1QsSklep', is_free: false, is_active: true, licenses: 82 },
   ],
 
-  // pricing_tiers — volume bands per package. NULL max_qty = no upper limit,
+  // pricing_tiers, volume bands per package. NULL max_qty = no upper limit,
   // NULL valid_to = currently in effect.
   tiers: [
     { id: 't1', package: 'sklep', min_qty: 1, max_qty: 9, unit_price: 149.0, currency: 'EUR', valid_from: '01.01.2026', valid_to: null },
@@ -47,11 +47,11 @@ export const BILLING_FIXTURE: BillingSnapshot = {
   ],
 
   invoices: [
-    { id: 'i-4410', tenant: 'Belleville Bistro', store: 'Paris Bastille', stripe_invoice_id: 'in_1QzB4410', amount_due: 149.0, amount_paid: 149.0, currency: 'EUR', status: 'paid', period: '01.07 — 31.07.2026', pdf: true },
-    { id: 'i-4411', tenant: 'Belleville Bistro', store: 'Lyon Part-Dieu', stripe_invoice_id: 'in_1QzB4411', amount_due: 134.1, amount_paid: 134.1, currency: 'EUR', status: 'paid', period: '01.07 — 31.07.2026', pdf: true },
-    { id: 'i-4429', tenant: 'Green Bowl', store: 'Kraków Kazimierz', stripe_invoice_id: 'in_1QzG4429', amount_due: 129.0, amount_paid: 0, currency: 'EUR', status: 'open', period: '01.07 — 31.07.2026', pdf: true },
-    { id: 'i-4430', tenant: 'Kebab House', store: 'Bruxelles Midi', stripe_invoice_id: 'in_1QzK4430', amount_due: 149.0, amount_paid: 0, currency: 'EUR', status: 'uncollectible', period: '01.06 — 30.06.2026', pdf: true },
-    { id: 'i-4431', tenant: 'Sushi Loop', store: 'Amsterdam Zuid', stripe_invoice_id: 'in_1QzS4431', amount_due: 0, amount_paid: 0, currency: 'EUR', status: 'draft', period: '01.08 — 31.08.2026', pdf: false },
+    { id: 'i-4410', tenant: 'Belleville Bistro', store: 'Paris Bastille', stripe_invoice_id: 'in_1QzB4410', amount_due: 149.0, amount_paid: 149.0, currency: 'EUR', status: 'paid', period: '01.07, 31.07.2026', pdf: true },
+    { id: 'i-4411', tenant: 'Belleville Bistro', store: 'Lyon Part-Dieu', stripe_invoice_id: 'in_1QzB4411', amount_due: 134.1, amount_paid: 134.1, currency: 'EUR', status: 'paid', period: '01.07, 31.07.2026', pdf: true },
+    { id: 'i-4429', tenant: 'Green Bowl', store: 'Kraków Kazimierz', stripe_invoice_id: 'in_1QzG4429', amount_due: 129.0, amount_paid: 0, currency: 'EUR', status: 'open', period: '01.07, 31.07.2026', pdf: true },
+    { id: 'i-4430', tenant: 'Kebab House', store: 'Bruxelles Midi', stripe_invoice_id: 'in_1QzK4430', amount_due: 149.0, amount_paid: 0, currency: 'EUR', status: 'uncollectible', period: '01.06, 30.06.2026', pdf: true },
+    { id: 'i-4431', tenant: 'Sushi Loop', store: 'Amsterdam Zuid', stripe_invoice_id: 'in_1QzS4431', amount_due: 0, amount_paid: 0, currency: 'EUR', status: 'draft', period: '01.08, 31.08.2026', pdf: false },
   ],
 
   events: [
@@ -62,7 +62,7 @@ export const BILLING_FIXTURE: BillingSnapshot = {
   ],
 
   sync: [
-    { id: 4821, license: 'l-0121', attempts: 3, next_retry: '30.07.2026 08:15', last_error: 'HTTP 502 — /internal/license-sync timeout (10s)' },
-    { id: 4822, license: 'l-0122', attempts: 1, next_retry: '30.07.2026 07:40', last_error: 'HTTP 401 — api_key_hash mismatch' },
+    { id: 4821, license: 'l-0121', attempts: 3, next_retry: '30.07.2026 08:15', last_error: 'HTTP 502, /internal/license-sync timeout (10s)' },
+    { id: 4822, license: 'l-0122', attempts: 1, next_retry: '30.07.2026 07:40', last_error: 'HTTP 401, api_key_hash mismatch' },
   ],
 };

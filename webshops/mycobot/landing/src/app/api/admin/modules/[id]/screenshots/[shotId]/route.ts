@@ -5,7 +5,7 @@ import { deleteUpload } from '@/lib/storage';
 
 type Ctx = { params: Promise<{ id: string; shotId: string }> };
 
-/** DELETE /api/admin/modules/:id/screenshots/:shotId — row and file. */
+/** DELETE /api/admin/modules/:id/screenshots/:shotId, row and file. */
 export async function DELETE(request: Request, ctx: Ctx) {
   return withAdmin<Ctx>(async (_session, c) => {
     const { id: rawId, shotId: rawShotId } = await c.params;

@@ -8,7 +8,7 @@ import Link from 'next/link';
 /**
  * The translation editor, for any entity.
  *
- * ?entityType=module&entityId=4 — defaults to the `ui` pseudo-entity, which holds
+ * ?entityType=module&entityId=4, defaults to the `ui` pseudo-entity, which holds
  * every landing string (hero, nav, section headers, group captions) at entity_id 0.
  */
 const ENTITY_TYPES = ['ui', 'module', 'plan', 'brand', 'section', 'screenshot'] as const;
@@ -26,7 +26,7 @@ export default async function TranslationsPage({ searchParams }: { searchParams:
   const languages = await getEditorLanguages();
   const fields = await getTranslationGrid(entityType, entityId, languages, SEED_FIELDS[entityType] ?? []);
 
-  // Coverage is per language across every translation row, not just this entity —
+  // Coverage is per language across every translation row, not just this entity,
   // it is the number that tells you whether a locale is shippable.
   const [totalFields, perLanguage] = await Promise.all([
     prisma.translation.groupBy({ by: ['entityType', 'entityId', 'field'] }).then((g) => g.length),

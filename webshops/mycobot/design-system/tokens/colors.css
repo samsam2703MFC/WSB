@@ -1,9 +1,9 @@
-/* MyCobotBuddy — couleurs : « style Apple », aux couleurs de Trooper.
+/* MyCobotBuddy, couleurs : « style Apple », aux couleurs de Trooper.
    Source : handoff « Trooper (Troop) », assistant IA mobile (28/11/2026).
 
    Ultra-minimaliste (décision du 29/11/2026 : « garder un style Apple,
    seulement avec le logo de Trooper ») : du blanc, des bandes gris lavande à
-   peine teintées, et UNE couleur — la marine de Troop (#1B1F4B) — pour le
+   peine teintées, et UNE couleur, la marine de Troop (#1B1F4B), pour le
    texte, les titres et tous les boutons. Le jaune de Troop (#FFC933) n'existe
    presque pas : il vit dans son logo (yeux, antenne), et ne revient qu'en
    petites touches sur fond marine. Pas de dégradé, pas de pastel en aplat.
@@ -20,7 +20,7 @@
   --gray-quiet:   #8A8CA3;
   --gray-line:    #D9DAE3;
   --gray-hair:    #E8E8EE;
-  --gray-band:    #F5F5F8;   /* les bandes, le pied — le #F5F5F7 d'Apple, teinté lavande */
+  --gray-band:    #F5F5F8;   /* les bandes, le pied, le #F5F5F7 d'Apple, teinté lavande */
   --gray-chip:    #EEEEF3;
 
   /* ================= Contrat : échelle de marque (marine) ================ */

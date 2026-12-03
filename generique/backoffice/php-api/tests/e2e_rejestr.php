@@ -1,13 +1,13 @@
 <?php
 // ============================================================================
-//  e2e_rejestr.php — remplir une facture depuis le registre.
+//  e2e_rejestr.php, remplir une facture depuis le registre.
 //
 //  LA DEMANDE ÉTAIT « remplir les champs depuis VIES ». VIES ne peut pas le
 //  faire, et c'est le genre de détail qui se découvre en production :
 //
 //    VIES NE CONNAÎT QUE LES NUMÉROS ENREGISTRÉS POUR LE COMMERCE
 //    INTRACOMMUNAUTAIRE. Une société polonaise qui vend uniquement en Pologne
-//    n'y figure pas. Interroger VIES avec son NIP répond « numer nieznany » —
+//    n'y figure pas. Interroger VIES avec son NIP répond « numer nieznany »,
 //    vrai pour VIES, FAUX pour le client, dont le NIP est irréprochable. On
 //    aurait livré un bouton qui accuse d'erreur des clients corrects.
 //
@@ -32,7 +32,7 @@ require_once dirname(__DIR__) . '/mf.php';
 require_once dirname(__DIR__) . '/vies.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end pobieranie danych z rejestru\n\n";
+echo "webshop_mrszoko, end-to-end pobieranie danych z rejestru\n\n";
 
 $nip = '7532447395';
 register_shutdown_function(function () use ($pdo, $nip) {
@@ -67,7 +67,7 @@ ok('… et le numéro de consultation', ($r['consultation'] ?? '') === 'req-1');
 // L'ADRESSE VIENT DE DEUX CHAMPS SELON LA FORME JURIDIQUE : une société a une
 // adresse d'activité, un entrepreneur individuel une adresse de résidence.
 // N'en lire qu'un laissait la moitié des clients avec un formulaire à moitié
-// rempli — pire qu'un formulaire vide, parce qu'on le croit complet.
+// rempli, pire qu'un formulaire vide, parce qu'on le croit complet.
 wsm_mf_transport(fn(string $n, string $d) => [200, ['result' => [
     'requestId' => 'req-2', 'subject' => [
         'name' => 'JAN KOWALSKI', 'nip' => $n, 'statusVat' => 'Czynny',
@@ -86,7 +86,7 @@ $b = wsm_mf_adresse('Rynek 12A, 00-001 Warszawa');
 ok('une adresse sans « ul. » marche aussi', $b['street'] === 'Rynek' && $b['building'] === '12A', $b);
 // UN DÉCOUPAGE QUI ÉCHOUE REND DES CHAMPS VIDES, JAMAIS FAUX. Une rue posée
 // dans la case du code postal se corrige moins vite qu'une case qu'on remplit
-// soi-même — et le client ne la relit pas, parce qu'elle a l'air remplie.
+// soi-même, et le client ne la relit pas, parce qu'elle a l'air remplie.
 $c = wsm_mf_adresse('quelque chose sans code postal');
 ok('sans code postal, on ne devine rien', $c === ['street' => '', 'building' => '', 'postcode' => '', 'city' => ''], $c);
 
@@ -100,7 +100,7 @@ wsm_mf_transport(fn() => [404, []]);
 ok('un NIP absent du registre dit « nieznany »', wsm_mf_check($pdo, $nip, true)['status'] === 'invalid');
 
 echo "\n-- pamiec podreczna: dwa rejestry, jedna tabela --\n";
-// « valid » et « invalid » se gardent ; « unavailable » JAMAIS — le mettre en
+// « valid » et « invalid » se gardent ; « unavailable » JAMAIS, le mettre en
 // cache figerait une panne et empêcherait la question de réussir plus tard.
 $pdo->prepare("DELETE FROM wsm_vies_checks WHERE number = ?")->execute([$nip]);
 wsm_mf_transport(fn() => [503, null]);
@@ -118,7 +118,7 @@ ok('la deuxième question ne dérange pas le ministère', $appels === 0 && ($hit
 
 // LA LIGNE QUI COMPTE LE PLUS DE CE FICHIER. Les deux registres partagent une
 // table. Une réponse du ministère relue comme une réponse de VIES ferait
-// accorder — ou refuser — l'autoliquidation sur une preuve qui n'en est pas
+// accorder, ou refuser, l'autoliquidation sur une preuve qui n'en est pas
 // une, et personne ne s'en apercevrait avant un contrôle.
 $viesHit = wsm_vies_cached($pdo, 'PL' . $nip, 86400);
 ok('VIES ne relit JAMAIS une réponse du ministère', $viesHit === null, $viesHit);
@@ -133,7 +133,7 @@ ok('le bouton existe', str_contains($kasa, "name=\"pobierz_dane\""));
 ok('… et il ne passe pas la commande',
    str_contains($kasa, "\$page === 'kasa' && !isset(\$_POST['pobierz_dane'])"));
 // ON NE REMPLIT QUE CE QUI EST VIDE : écraser ce que quelqu'un vient de taper,
-// c'est lui reprendre son travail sans le prévenir — et le registre a du
+// c'est lui reprendre son travail sans le prévenir, et le registre a du
 // retard sur un déménagement.
 ok('… et il n\'écrase pas ce qui est déjà tapé', str_contains($kasa, "=== '' && (\$trouve['name']"));
 ok('un NIP part au ministère, un VAT UE part à VIES',

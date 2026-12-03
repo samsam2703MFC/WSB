@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  motyw.php — clair, sombre ou comme le système, pour le siège ET toutes les
+//  motyw.php, clair, sombre ou comme le système, pour le siège ET toutes les
 //  consoles (client, 28.11.2026 : « fond clair ou dark, avec un toggle, type
 //  Apple »). Trois choix, comme Réglages › Apparence sur un Mac :
 //

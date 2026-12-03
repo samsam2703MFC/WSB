@@ -1,5 +1,5 @@
 <?php
-// Espace client Trooper — traductions en néerlandais.
+// Espace client Trooper, traductions en néerlandais.
 // Clé = le texte français du code (t(), th(), wsm_ai_t()) ; une clé absente
 // s'affiche en français. %s, %d… : les valeurs, dans le même ordre.
 // Régénérer après un changement de texte : voir agenci_lang/README.md.
@@ -16,7 +16,7 @@ return [
     '%d crédits restants sur %d' => 'nog %d van %d credits',
     '%d crédits utilisés ce mois sur %d, tous agents.' => '%d van de %d credits gebruikt deze maand, alle agents samen.',
     '%d donnée(s) sensible(s) masquée(s) avant envoi.' => 'Gevoelige gegevens gemaskeerd vóór verzending: %d.',
-    '%d jours à partir du clic « Démarrer mon essai » — pas avant. Ajouter un collègue ou un agent ne prolonge pas la durée.' => '%d dagen vanaf de klik op “Mijn proefperiode starten” — niet eerder. Een collega of agent toevoegen verlengt de periode niet.',
+    '%d jours à partir du clic « Démarrer mon essai », pas avant. Ajouter un collègue ou un agent ne prolonge pas la durée.' => '%d dagen vanaf de klik op “Mijn proefperiode starten”, niet eerder. Een collega of agent toevoegen verlengt de periode niet.',
     '%d lecture(s), %d écriture(s) <small class="doux">sur %d</small>' => '%d leesactie(s), %d schrijfactie(s) <small class="doux">van %d</small>',
     '%d masquage(s)' => '%d maskering(en)',
     '%d tâche(s)' => 'Taken: %d',
@@ -27,14 +27,14 @@ Pour confirmer votre adresse et démarrer l\'essai de « %s » :
 
 Le lien est valable 24 heures. L\'essai ne commence qu\'au clic sur « Démarrer mon essai ».
 
-— Trooper' => '%s
+Trooper' => '%s
 
 Om uw e-mailadres te bevestigen en de proefperiode van “%s” te starten:
 %s
 
 De link is 24 uur geldig. De proefperiode begint pas wanneer u op “Mijn proefperiode starten” klikt.
 
-— Trooper',
+Trooper',
     '%s (%d tâche(s))' => '%s (taken: %d)',
     '%s : %s %% du budget utilisé (%s / %s crédits).' => '%s: %s%% van het budget gebruikt (%s / %s credits).',
     '%s : budget épuisé' => '%s: budget op',
@@ -54,8 +54,8 @@ De link is 24 uur geldig. De proefperiode begint pas wanneer u op “Mijn proefp
     '(avec une connexion)' => '(met een koppeling)',
     '(format non pris en charge : envoi de fichiers)' => '(niet-ondersteund formaat: bestandsupload)',
     '(obligatoire)' => '(verplicht)',
-    '**Démonstration — réponse simulée.** Aucun moteur IA n\'a été appelé (pas de clé Claude configurée, ou espace en mode démonstration).' => '**Demonstratie — gesimuleerd antwoord.** Er is geen AI-engine aangeroepen (geen Claude-sleutel ingesteld, of de omgeving staat in demomodus).',
-    '.txt, .md, .csv, .tsv, .json, .html — 2 Mo au plus' => '.txt, .md, .csv, .tsv, .json, .html — maximaal 2 MB',
+    '**Démonstration, réponse simulée.** Aucun moteur IA n\'a été appelé (pas de clé Claude configurée, ou espace en mode démonstration).' => '**Demonstratie, gesimuleerd antwoord.** Er is geen AI-engine aangeroepen (geen Claude-sleutel ingesteld, of de omgeving staat in demomodus).',
+    '.txt, .md, .csv, .tsv, .json, .html, 2 Mo au plus' => '.txt, .md, .csv, .tsv, .json, .html, maximaal 2 MB',
     '0 = budget de l\'agent' => '0 = budget van de agent',
     '1. L\'API' => '1. De API',
     '2. Le Swagger / OpenAPI' => '2. De Swagger / OpenAPI',
@@ -67,14 +67,14 @@ De link is 24 uur geldig. De proefperiode begint pas wanneer u op “Mijn proefp
     '<b>%d</b> document(s) : %s.' => '<b>%d</b> document(en): %s.',
     '<b>%d</b> tâche(s) et leurs résultats, dont %d de test.' => 'Taken en resultaten: <b>%d</b>, waarvan %d test.',
     '<b>%s</b> : %s' => '<b>%s</b>: %s',
-    '<b>Ce qui manquait pour aller plus loin</b> — l\'agent ne l\'a pas inventé :' => '<b>Wat ontbrak om verder te gaan</b> — de agent heeft het niet verzonnen:',
+    '<b>Ce qui manquait pour aller plus loin</b>, l\'agent ne l\'a pas inventé :' => '<b>Wat ontbrak om verder te gaan</b>, de agent heeft het niet verzonnen:',
     '<b>Connexions utiles</b> : %s. Sans elles, il travaille sur vos documents et prépare des brouillons que vous envoyez.' => '<b>Nuttige koppelingen</b>: %s. Zonder koppelingen werkt de agent met uw documenten en bereidt hij concepten voor die u zelf verstuurt.',
-    '<b>Données fictives</b> — un jeu de démonstration (supprimable d\'un clic dans Confidentialité).' => '<b>Fictieve gegevens</b> — een demoset (met één klik te verwijderen in Privacy).',
+    '<b>Données fictives</b>, un jeu de démonstration (supprimable d\'un clic dans Confidentialité).' => '<b>Fictieve gegevens</b>, een demoset (met één klik te verwijderen in Privacy).',
     '<b>Données réelles</b>, telles quelles (les mots de passe et clés restent masqués).' => '<b>Echte gegevens</b>, ongewijzigd (wachtwoorden en sleutels blijven gemaskeerd).',
-    '<b>Mode démonstration</b> — les réponses sont simulées et aucune action réelle n\'est faite (désactivable dans Entreprise).' => '<b>Demomodus</b> — de antwoorden zijn gesimuleerd en er worden geen echte acties uitgevoerd (uit te schakelen onder Bedrijf).',
-    '<b>Mode démonstration</b> — les réponses sont simulées et aucune action réelle n\'est faite.' => '<b>Demomodus</b> — de antwoorden zijn gesimuleerd en er worden geen echte acties uitgevoerd.',
+    '<b>Mode démonstration</b>, les réponses sont simulées et aucune action réelle n\'est faite (désactivable dans Entreprise).' => '<b>Demomodus</b>, de antwoorden zijn gesimuleerd en er worden geen echte acties uitgevoerd (uit te schakelen onder Bedrijf).',
+    '<b>Mode démonstration</b>, les réponses sont simulées et aucune action réelle n\'est faite.' => '<b>Demomodus</b>, de antwoorden zijn gesimuleerd en er worden geen echte acties uitgevoerd.',
     '<b>Toujours validé par un humain</b> : %s.' => '<b>Altijd door een mens goedgekeurd</b>: %s.',
-    '<b>Version masquée</b> — recommandé. Seule la version nettoyée est conservée ; l\'original n\'est gardé nulle part.' => '<b>Gemaskeerde versie</b> — aanbevolen. Alleen de opgeschoonde versie wordt bewaard; het origineel wordt nergens opgeslagen.',
+    '<b>Version masquée</b>, recommandé. Seule la version nettoyée est conservée ; l\'original n\'est gardé nulle part.' => '<b>Gemaskeerde versie</b>, aanbevolen. Alleen de opgeschoonde versie wordt bewaard; het origineel wordt nergens opgeslagen.',
     'API ajoutée' => 'API toegevoegd',
     'API déconnectée' => 'API ontkoppeld',
     'API enregistrée (%s opération(s) permise(s)). Testez la connexion pour la rendre utilisable.' => 'API opgeslagen (toegestane bewerkingen: %s). Test de koppeling om deze bruikbaar te maken.',
@@ -96,7 +96,7 @@ De link is 24 uur geldig. De proefperiode begint pas wanneer u op “Mijn proefp
     'Accès support' => 'Supporttoegang',
     'Accès support : l\'export est réservé à l\'entreprise.' => 'Supporttoegang: exporteren is voorbehouden aan het bedrijf.',
     'Accès support : lecture seule.' => 'Supporttoegang: alleen-lezen.',
-    'Accès support Trooper — <b>lecture seule</b>, jusqu\'à %s. Cet accès est inscrit dans le journal de l\'entreprise.' => 'Supporttoegang Trooper — <b>alleen-lezen</b>, tot %s. Deze toegang wordt vastgelegd in het logboek van het bedrijf.',
+    'Accès support Trooper, <b>lecture seule</b>, jusqu\'à %s. Cet accès est inscrit dans le journal de l\'entreprise.' => 'Supporttoegang Trooper, <b>alleen-lezen</b>, tot %s. Deze toegang wordt vastgelegd in het logboek van het bedrijf.',
     'Accès support ouvert pour 30 minutes, en lecture seule.' => 'Supporttoegang geopend voor 30 minuten, alleen-lezen.',
     'Accès terminé avant le démarrage.' => 'Toegang beëindigd voordat de taak begon.',
     'Accès, données, révocation' => 'Toegang, gegevens, intrekken',
@@ -113,7 +113,7 @@ De link is 24 uur geldig. De proefperiode begint pas wanneer u op “Mijn proefp
     'Activité' => 'Activiteit',
     'Activité, objectifs, ton : ce que chaque agent doit savoir de vous.' => 'Activiteit, doelstellingen, toon: wat elke agent over u moet weten.',
     'Administrateur' => 'Beheerder',
-    'Administrateur — configure agents, documents, connexions, équipe' => 'Beheerder — stelt agents, documenten, koppelingen en team in',
+    'Administrateur, configure agents, documents, connexions, équipe' => 'Beheerder, stelt agents, documenten, koppelingen en team in',
     'Administration' => 'Beheer',
     'Adresse du document' => 'URL van het document',
     'Adresse du site invalide.' => 'Ongeldig websiteadres.',
@@ -160,8 +160,8 @@ De link is 24 uur geldig. De proefperiode begint pas wanneer u op “Mijn proefp
     'Approuver' => 'Goedkeuren',
     'Approuver et exécuter' => 'Goedkeuren en uitvoeren',
     'Approuvé : %s appel(s) sur %s exécuté(s) avec succès.' => 'Goedgekeurd: %s van %s aanroep(en) met succes uitgevoerd.',
-    'Approuvé. Aucune API n\'est branchée pour cette action : copiez le contenu et envoyez-le vous-même — Trooper n\'a rien envoyé.' => 'Goedgekeurd. Er is geen API gekoppeld voor deze actie: kopieer de inhoud en verstuur die zelf — Trooper heeft niets verstuurd.',
-    'Approuvée — à envoyer par vous' => 'Goedgekeurd — zelf te versturen',
+    'Approuvé. Aucune API n\'est branchée pour cette action : copiez le contenu et envoyez-le vous-même, Trooper n\'a rien envoyé.' => 'Goedgekeurd. Er is geen API gekoppeld voor deze actie: kopieer de inhoud en verstuur die zelf, Trooper heeft niets verstuurd.',
+    'Approuvée, à envoyer par vous' => 'Goedgekeurd, zelf te versturen',
     'Arguments (JSON)' => 'Argumenten (JSON)',
     'Attentif' => 'Oplettend',
     'Au moins un document (%s)' => 'Minstens één document (%s)',
@@ -215,13 +215,13 @@ De link is 24 uur geldig. De proefperiode begint pas wanneer u op “Mijn proefp
 
 Détail : %s
 
-— Trooper' => 'Goedendag,
+Trooper' => 'Goedendag,
 
 %s
 
 Details: %s
 
-— Trooper',
+Trooper',
     'Bonjour,
 
 %s
@@ -231,7 +231,7 @@ Pour vous connecter (lien valable 72 heures, une seule fois) :
 
 Ensuite : présentez votre entreprise, ajoutez vos documents, testez puis activez chaque agent.
 
-— Trooper' => 'Goedendag,
+Trooper' => 'Goedendag,
 
 %s
 
@@ -240,7 +240,7 @@ Inloggen (link 72 uur geldig, eenmalig te gebruiken):
 
 Daarna: beschrijf uw bedrijf, voeg uw documenten toe, test en activeer elke agent.
 
-— Trooper',
+Trooper',
     'Bonjour,
 
 %s vous invite à travailler avec les agents IA de « %s » sur Trooper.
@@ -250,7 +250,7 @@ Pour vous connecter (lien valable 72 heures, une seule fois) :
 
 Ensuite, demandez simplement un nouveau lien de connexion avec votre adresse.
 
-— Trooper' => 'Goedendag,
+Trooper' => 'Goedendag,
 
 %s nodigt u uit om op Trooper met de AI-agents van “%s” te werken.
 
@@ -259,14 +259,14 @@ Inloggen (link 72 uur geldig, eenmalig te gebruiken):
 
 Daarna vraagt u gewoon een nieuwe inloglink aan met uw e-mailadres.
 
-— Trooper',
+Trooper',
     'Bonjour,
 
-(Contenu simulé — en mode réel, le brouillon serait rédigé ici à partir de vos documents.)
+(Contenu simulé, en mode réel, le brouillon serait rédigé ici à partir de vos documents.)
 
 Cordialement' => 'Goedendag,
 
-(Gesimuleerde inhoud — in de echte modus zou het concept hier worden opgesteld op basis van uw documenten.)
+(Gesimuleerde inhoud, in de echte modus zou het concept hier worden opgesteld op basis van uw documenten.)
 
 Met vriendelijke groet',
     'Bonjour,
@@ -276,27 +276,27 @@ L\'essai de « %s » est terminé : les nouvelles tâches sont arrêtées et rie
 Vos données sont conservées jusqu\'au %s. D\'ici là, vous pouvez souscrire (tout est gardé), exporter ou tout supprimer :
 %s
 
-— Trooper' => 'Goedendag,
+Trooper' => 'Goedendag,
 
 De proefperiode van “%s” is afgelopen: er worden geen nieuwe taken meer gestart en er wordt u niets in rekening gebracht.
 
 Uw gegevens worden bewaard tot %s. Tot dan kunt u een abonnement nemen (alles blijft behouden), uw gegevens exporteren of alles verwijderen:
 %s
 
-— Trooper',
+Trooper',
     'Bonjour,
 
 L\'essai de « %s » se termine le %s.
 Rien ne sera facturé automatiquement. Pour garder vos agents et vos réglages, choisissez une offre :
 %s
 
-— Trooper' => 'Goedendag,
+Trooper' => 'Goedendag,
 
 De proefperiode van “%s” eindigt op %s.
 Er wordt niets automatisch in rekening gebracht. Kies een abonnement om uw agents en instellingen te behouden:
 %s
 
-— Trooper',
+Trooper',
     'Bonjour,
 
 Voici votre lien de connexion à Trooper (valable 30 minutes, une seule fois) :
@@ -304,14 +304,14 @@ Voici votre lien de connexion à Trooper (valable 30 minutes, une seule fois) :
 
 Si vous n\'avez rien demandé, ignorez ce message.
 
-— Trooper' => 'Goedendag,
+Trooper' => 'Goedendag,
 
 Hier is uw inloglink voor Trooper (30 minuten geldig, eenmalig te gebruiken):
 %s
 
 Heeft u niets aangevraagd? Dan kunt u dit bericht negeren.
 
-— Trooper',
+Trooper',
     'Branchez vos propres API : CRM, messagerie, agenda, ERP, boutique… Donnez leur <b>Swagger / OpenAPI</b>, leur <b>adresse</b> et un <b>jeton</b>.' => 'Koppel uw eigen API\'s: CRM, e-mail, agenda, ERP, webshop… Geef hun <b>Swagger / OpenAPI</b>, hun <b>URL</b> en een <b>token</b> op.',
     'Budget pour toute la durée de l\'essai.' => 'Budget voor de hele proefperiode.',
     'Catalogue' => 'Catalogus',
@@ -370,7 +370,7 @@ Heeft u niets aangevraagd? Dan kunt u dit bericht negeren.
     'Cochez la case pour confirmer l\'usage de données réelles non masquées.' => 'Vink het vakje aan om het gebruik van echte, niet-gemaskeerde gegevens te bevestigen.',
     'Cochez les opérations permises. %s faite par l\'agent seul · %s proposée, exécutée seulement après validation.' => 'Vink de toegestane bewerkingen aan. %s: zelfstandig door de agent uitgevoerd · %s: voorgesteld, pas na goedkeuring uitgevoerd.',
     'Collaborateur' => 'Medewerker',
-    'Collaborateur — utilise les agents qu\'on lui ouvre' => 'Medewerker — gebruikt alleen de opengestelde agents',
+    'Collaborateur, utilise les agents qu\'on lui ouvre' => 'Medewerker, gebruikt alleen de opengestelde agents',
     'Collez le contenu (FAQ, grille tarifaire, procédure…), ou joignez un fichier texte ci-dessous.' => 'Plak de inhoud (FAQ, prijslijst, procedure…) of voeg hieronder een tekstbestand toe.',
     'Collez le jeton' => 'Plak het token',
     'Collez le texte utile (e-mail reçu, notes…). Les données sensibles sont masquées avant envoi au moteur IA.' => 'Plak de relevante tekst (ontvangen e-mail, notities…). Gevoelige gegevens worden gemaskeerd voordat ze naar de AI-engine gaan.',
@@ -395,7 +395,7 @@ Heeft u niets aangevraagd? Dan kunt u dit bericht negeren.
     'Conservées' => 'Bewaard',
     'Consommation' => 'Verbruik',
     'Consulter' => 'Raadplegen',
-    'Contenu — corrigez-le si besoin' => 'Inhoud — corrigeer indien nodig',
+    'Contenu, corrigez-le si besoin' => 'Inhoud, corrigeer indien nodig',
     'Continuer' => 'Doorgaan',
     'Continuer : %s' => 'Doorgaan: %s',
     'Conversations, résultats et validations de cet agent. Ses réglages et ses documents restent. Les crédits consommés ne sont pas remboursés.' => 'Gesprekken, resultaten en goedkeuringen van deze agent. De instellingen en documenten blijven behouden. Verbruikte credits worden niet terugbetaald.',
@@ -436,7 +436,7 @@ Heeft u niets aangevraagd? Dan kunt u dit bericht negeren.
     'Document supprimé. Les réponses déjà produites qui le citaient restent dans l\'historique tant que vous ne les effacez pas.' => 'Document verwijderd. Eerder gegeven antwoorden die ernaar verwezen, blijven in de geschiedenis staan zolang u ze niet wist.',
     'Document trop volumineux (2 Mo au plus).' => 'Document te groot (maximaal 2 MB).',
     'Documents de référence de l\'entreprise' => 'Referentiedocumenten van het bedrijf',
-    'Documents disponibles pour lui : <b>%d</b> — <a href="%s">gérer</a>' => 'Beschikbare documenten voor deze agent: <b>%d</b> — <a href="%s">beheren</a>',
+    'Documents disponibles pour lui : <b>%d</b>, <a href="%s">gérer</a>' => 'Beschikbare documenten voor deze agent: <b>%d</b>, <a href="%s">beheren</a>',
     'Documents qu\'il consulterait :' => 'Documenten die de agent zou raadplegen:',
     'Donnez un nom et une demande.' => 'Geef een naam en een verzoek op.',
     'Donnez un nom à cette API (ex. « Notre CRM »).' => 'Geef deze API een naam (bijv. “Ons CRM”).',
@@ -449,7 +449,7 @@ Heeft u niets aangevraagd? Dan kunt u dit bericht negeren.
     'Données masquées' => 'Gemaskeerde gegevens',
     'Données réelles' => 'Echte gegevens',
     'Données supprimées' => 'Gegevens verwijderd',
-    'Données supprimées : %s document(s), %s tâche(s), %s accès.' => 'Gegevens verwijderd — documenten: %s, taken: %s, toegangen: %s.',
+    'Données supprimées : %s document(s), %s tâche(s), %s accès.' => 'Gegevens verwijderd, documenten: %s, taken: %s, toegangen: %s.',
     'Durées' => 'Bewaartermijnen',
     'Décision inconnue.' => 'Onbekende beslissing.',
     'Déconnecter' => 'Ontkoppelen',
@@ -478,7 +478,7 @@ Heeft u niets aangevraagd? Dan kunt u dit bericht negeren.
     'Enregistrer ce document' => 'Dit document opslaan',
     'Enregistrer et tester' => 'Opslaan en testen',
     'Enregistrer les réglages' => 'Instellingen opslaan',
-    'Enregistré (%s) — laissez vide pour le garder' => 'Opgeslagen (%s) — laat leeg om het te behouden',
+    'Enregistré (%s), laissez vide pour le garder' => 'Opgeslagen (%s), laat leeg om het te behouden',
     'Entreprise' => 'Bedrijf',
     'Entreprise inconnue.' => 'Onbekend bedrijf.',
     'Entreprise introuvable.' => 'Bedrijf niet gevonden.',
@@ -508,7 +508,7 @@ Heeft u niets aangevraagd? Dan kunt u dit bericht negeren.
     'Exemple de résultat attendu : %s' => 'Voorbeeld van een verwacht resultaat: %s',
     'Exemples :' => 'Voorbeelden:',
     'Expire dans %d h' => 'Verloopt over %d uur',
-    'Expirée — rien n\'a été envoyé' => 'Verlopen — er is niets verstuurd',
+    'Expirée, rien n\'a été envoyé' => 'Verlopen, er is niets verstuurd',
     'Export de données' => 'Gegevensexport',
     'Export des données' => 'Gegevens geëxporteerd',
     'Exporter' => 'Exporteren',
@@ -609,7 +609,7 @@ Heeft u niets aangevraagd? Dan kunt u dit bericht negeren.
     'Le texte est trop court pour servir de référence.' => 'De tekst is te kort om als referentie te dienen.',
     'Lecture' => 'Lezen',
     'Lecture dans une API' => 'Leesactie in een API',
-    'Les agents à essayer — %d au plus' => 'Agents om uit te proberen — maximaal %d',
+    'Les agents à essayer, %d au plus' => 'Agents om uit te proberen, maximaal %d',
     'Les autres agents de Trooper. Une recommandation selon vos objectifs n\'ajoute rien à votre abonnement : vous choisissez.' => 'De andere agents van Trooper. Een aanbeveling op basis van uw doelstellingen voegt niets toe aan uw abonnement: u kiest zelf.',
     'Les conditions de l\'essai' => 'De voorwaarden van de proefperiode',
     'Les dernières actions sur votre espace, sans aucun contenu. Chaque accès du support Trooper y figure, avec son motif.' => 'De laatste acties in uw omgeving, zonder inhoud. Elke toegang van Trooper-support staat erin, met de reden.',
@@ -643,7 +643,7 @@ Heeft u niets aangevraagd? Dan kunt u dit bericht negeren.
     'Modifier' => 'Wijzigen',
     'Modifier %s' => '%s wijzigen',
     'Modifier les réglages d\'un agent pas encore actif demande un nouveau test.' => 'Als u de instellingen wijzigt van een agent die nog niet actief is, is een nieuwe test nodig.',
-    'Modèle : %s — Claude, choisi par Trooper selon la tâche.' => 'Model: %s — Claude, door Trooper gekozen op basis van de taak.',
+    'Modèle : %s, Claude, choisi par Trooper selon la tâche.' => 'Model: %s, Claude, door Trooper gekozen op basis van de taak.',
     'Modèle de document' => 'Documentsjabloon',
     'Moteur' => 'Engine',
     'Méthode' => 'Methode',
@@ -679,7 +679,7 @@ Heeft u niets aangevraagd? Dan kunt u dit bericht negeren.
     'Paramètre de chemin manquant.' => 'Padparameter ontbreekt.',
     'Paramètre requis manquant : %s' => 'Verplichte parameter ontbreekt: %s',
     'Pas d\'identifiants dans l\'adresse : utilisez le champ d\'authentification.' => 'Geen inloggegevens in het adres: gebruik het authenticatieveld.',
-    'Pas encore d\'espace ? <a href="%s">Essayer gratuitement</a> — sans carte bancaire.' => 'Nog geen omgeving? <a href="%s">Gratis uitproberen</a> — zonder creditcard.',
+    'Pas encore d\'espace ? <a href="%s">Essayer gratuitement</a>, sans carte bancaire.' => 'Nog geen omgeving? <a href="%s">Gratis uitproberen</a>, zonder creditcard.',
     'Pensez aussi à révoquer le jeton chez le fournisseur.' => 'Vergeet niet het token ook bij de leverancier in te trekken.',
     'Personne' => 'Persoon',
     'Peut valider les actions de ces agents (envoi d\'un e-mail, écriture dans une API…)' => 'Mag acties van deze agents goedkeuren (een e-mail versturen, naar een API schrijven…)',
@@ -721,7 +721,7 @@ Heeft u niets aangevraagd? Dan kunt u dit bericht negeren.
     'Refuser' => 'Afwijzen',
     'Refusé. Rien n\'a été envoyé.' => 'Afgewezen. Er is niets verstuurd.',
     'Refusée' => 'Afgewezen',
-    'Refusée — rien n\'a été envoyé' => 'Afgewezen — er is niets verstuurd',
+    'Refusée, rien n\'a été envoyé' => 'Afgewezen, er is niets verstuurd',
     'Relancer la même demande' => 'Hetzelfde verzoek opnieuw starten',
     'Remise à zéro le %s.' => 'Reset op %s.',
     'Remplacez les données masquées %s par les vraies valeurs avant d\'approuver.' => 'Vervang de gemaskeerde gegevens %s door de echte waarden voordat u goedkeurt.',
@@ -731,7 +731,7 @@ Heeft u niets aangevraagd? Dan kunt u dit bericht negeren.
     'Retiré' => 'Verwijderd',
     'Retour à l\'accueil' => 'Terug naar het overzicht',
     'Rien' => 'Niets',
-    'Rien n\'a été envoyé. Ces écritures partent seulement si vous approuvez — et seulement si l\'API et l\'opération sont toujours connectées et permises.' => 'Er is niets verstuurd. Deze schrijfacties worden alleen uitgevoerd als u goedkeurt — en alleen als de API en de bewerking nog steeds gekoppeld en toegestaan zijn.',
+    'Rien n\'a été envoyé. Ces écritures partent seulement si vous approuvez, et seulement si l\'API et l\'opération sont toujours connectées et permises.' => 'Er is niets verstuurd. Deze schrijfacties worden alleen uitgevoerd als u goedkeurt, en alleen als de API en de bewerking nog steeds gekoppeld en toegestaan zijn.',
     'Rien pour l\'instant.' => 'Nog niets.',
     'Rien à valider' => 'Niets te keuren',
     'Rédaction courante' => 'Dagelijkse teksten',
@@ -746,7 +746,7 @@ Heeft u niets aangevraagd? Dan kunt u dit bericht negeren.
     'Réservé aux administrateurs.' => 'Alleen voor beheerders.',
     'Résultat' => 'Resultaat',
     'Résultat attendu : %s' => 'Verwacht resultaat: %s',
-    'Résultat prêt — une action attend votre validation.' => 'Resultaat klaar — een actie wacht op uw goedkeuring.',
+    'Résultat prêt, une action attend votre validation.' => 'Resultaat klaar, een actie wacht op uw goedkeuring.',
     'Résultat prêt.' => 'Resultaat klaar.',
     'Résultats récents' => 'Recente resultaten',
     'Révoquer' => 'Intrekken',
@@ -821,10 +821,10 @@ Heeft u niets aangevraagd? Dan kunt u dit bericht negeren.
     'Toutes les tâches' => 'Alle taken',
     'Travail' => 'Werk',
     'Troop : %s' => 'Troop: %s',
-    'Trooper — %s %% du budget de « %s »' => 'Trooper — %s%% van het budget van “%s”',
-    'Trooper — vos agents IA, à votre service.' => 'Trooper — uw AI-agents, tot uw dienst.',
-    'Trooper — votre essai se termine dans %s jour' => 'Trooper — uw proefperiode eindigt over %s dag',
-    'Trooper — votre essai se termine dans %s jours' => 'Trooper — uw proefperiode eindigt over %s dagen',
+    'Trooper, %s %% du budget de « %s »' => 'Trooper, %s%% van het budget van “%s”',
+    'Trooper, vos agents IA, à votre service.' => 'Trooper, uw AI-agents, tot uw dienst.',
+    'Trooper, votre essai se termine dans %s jour' => 'Trooper, uw proefperiode eindigt over %s dag',
+    'Trooper, votre essai se termine dans %s jours' => 'Trooper, uw proefperiode eindigt over %s dagen',
     'Trop d\'appels d\'API pour une seule tâche : précisez la demande.' => 'Te veel API-aanroepen voor één taak: maak het verzoek specifieker.',
     'Trop de demandes pour cette adresse. Réessayez dans une heure.' => 'Te veel aanvragen voor dit e-mailadres. Probeer het over een uur opnieuw.',
     'Type' => 'Type',
@@ -864,7 +864,7 @@ Heeft u niets aangevraagd? Dan kunt u dit bericht negeren.
     'Vos documents servent de références aux réponses ; ils n\'entraînent aucun modèle. Les données sensibles détectées sont masquées avant usage.' => 'Uw documenten dienen als referentie voor de antwoorden; er wordt geen model mee getraind. Gevonden gevoelige gegevens worden gemaskeerd vóór gebruik.',
     'Vos données' => 'Uw gegevens',
     'Vos données seront supprimées le %s.' => 'Uw gegevens worden verwijderd op %s.',
-    'Votre adresse est vérifiée. L\'essai de <b>%d jours</b> commence au clic ci-dessous — pas avant : prenez le temps de lire ce qui est inclus.' => 'Uw e-mailadres is bevestigd. De proefperiode van <b>%d dagen</b> begint wanneer u hieronder klikt — niet eerder: neem rustig de tijd om te lezen wat erbij inbegrepen is.',
+    'Votre adresse est vérifiée. L\'essai de <b>%d jours</b> commence au clic ci-dessous, pas avant : prenez le temps de lire ce qui est inclus.' => 'Uw e-mailadres is bevestigd. De proefperiode van <b>%d dagen</b> begint wanneer u hieronder klikt, niet eerder: neem rustig de tijd om te lezen wat erbij inbegrepen is.',
     'Votre demande' => 'Uw verzoek',
     'Votre espace ne permet pas de nouvelles tâches (%s).' => 'Uw omgeving staat geen nieuwe taken toe (%s).',
     'Votre essai Trooper est terminé' => 'Uw Trooper-proefperiode is afgelopen',
@@ -917,8 +917,8 @@ Heeft u niets aangevraagd? Dan kunt u dit bericht negeren.
     'Échec : %s %s → %s (jeton refusé ou droits insuffisants).' => 'Mislukt: %s %s → %s (token geweigerd of onvoldoende rechten).',
     'Échec : %s %s → %s.' => 'Mislukt: %s %s → %s.',
     'Échec : %s.' => 'Mislukt: %s.',
-    'Échec : l\'API n\'a pas répondu — vérifiez l\'URL de base (HTTPS), le pare-feu et le certificat (détail : %s).' => 'Mislukt: de API heeft niet gereageerd — controleer de basis-URL (HTTPS), de firewall en het certificaat (details: %s).',
-    'Échec : l\'API n\'a pas répondu — vérifiez l\'URL de base (HTTPS), le pare-feu et le certificat.' => 'Mislukt: de API heeft niet gereageerd — controleer de basis-URL (HTTPS), de firewall en het certificaat.',
+    'Échec : l\'API n\'a pas répondu, vérifiez l\'URL de base (HTTPS), le pare-feu et le certificat (détail : %s).' => 'Mislukt: de API heeft niet gereageerd, controleer de basis-URL (HTTPS), de firewall en het certificaat (details: %s).',
+    'Échec : l\'API n\'a pas répondu, vérifiez l\'URL de base (HTTPS), le pare-feu et le certificat.' => 'Mislukt: de API heeft niet gereageerd, controleer de basis-URL (HTTPS), de firewall en het certificaat.',
     'Échec · %s' => 'Mislukt · %s',
     'Échouée' => 'Mislukt',
     'Écriture' => 'Schrijven',

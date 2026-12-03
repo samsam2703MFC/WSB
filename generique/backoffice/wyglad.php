@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * wyglad.php — l'habit de la boutique, réglé sans toucher au code.
+ * wyglad.php, l'habit de la boutique, réglé sans toucher au code.
  *
  * L'équipe demandait un « panneau de modernisation » : changer la police, les
  * couleurs, la mise en page. Cet écran en fait la part sûre : cinq polices,
@@ -11,7 +11,7 @@ declare(strict_types=1);
  * d'habit, pas de structure, et tout ce qui a été testé reste testé.
  *
  * ON VOIT AVANT DE CROIRE. L'aperçu en bas est la VRAIE page d'accueil,
- * rechargée après chaque enregistrement — pas une maquette qui ressemblerait
+ * rechargée après chaque enregistrement, pas une maquette qui ressemblerait
  * au site. Et « Przywróć domyślne » ramène au design system en un geste :
  * rien de ce qu'on essaie ici n'est irréversible.
  *
@@ -44,7 +44,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         }
         if ($refus) {
             $flash = ($zm ? 'Zapisano: ' . implode(', ', $zm) . '. ' : '')
-                   . 'NIE zapisano — ' . implode('; ', $refus) . '.';
+                   . 'NIE zapisano, ' . implode('; ', $refus) . '.';
             $kind = 'err';
         } elseif ($zm) {
             $flash = 'Zapisano: ' . implode(', ', $zm) . '. Podgląd poniżej pokazuje sklep po zmianie.';
@@ -62,7 +62,7 @@ $zmien  = 0;
 foreach (wsm_theme_defaults() as $k => $d) if (strcasecmp((string) $t[$k], $d) !== 0) $zmien++;
 
 // Les échantillons de police sont RÉELS : les @font-face du design system de
-// la boutique (ds.php), pas seulement ceux de la console — chez MyCobotBuddy,
+// la boutique (ds.php), pas seulement ceux de la console, chez MyCobotBuddy,
 // Inter et Archivo ne sont déclarées que là.
 $dsFonts = '../shop/' . wsm_ds_path('fonts.css');
 $css = "@import url('" . $dsFonts . "');\n" . <<<CSS
@@ -99,8 +99,8 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Wygląd sklepu' => null]);
 </p>
 <p class="why">
   Stan: <?php if ($dom): ?><span class="wyg-stan dom">wygląd domyślny</span>
-  <?php else: ?><span class="wyg-stan zm">zmieniony — <?= $zmien ?> <?= $zmien === 1 ? 'ustawienie' : ($zmien < 5 ? 'ustawienia' : 'ustawień') ?></span><?php endif; ?>
-  <?php if (!$isAdmin): ?> · <em>Twoja rola tylko ogląda — zmienia Centrala.</em><?php endif; ?>
+  <?php else: ?><span class="wyg-stan zm">zmieniony, <?= $zmien ?> <?= $zmien === 1 ? 'ustawienie' : ($zmien < 5 ? 'ustawienia' : 'ustawień') ?></span><?php endif; ?>
+  <?php if (!$isAdmin): ?> · <em>Twoja rola tylko ogląda, zmienia Centrala.</em><?php endif; ?>
 </p>
 
 <form method="post" class="wyg-grid">
@@ -108,7 +108,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Wygląd sklepu' => null]);
 
   <div class="panel">
     <h2>Czcionka</h2>
-    <p class="why">Próbki poniżej są pisane prawdziwymi czcionkami — tak będzie wyglądał sklep.
+    <p class="why">Próbki poniżej są pisane prawdziwymi czcionkami, tak będzie wyglądał sklep.
       Domyślnie (styl Apple): Mulish wszędzie, nagłówki pogrubione. Lora i Playfair Display to poprzedni wygląd. Druga rodzina do nagłówków ma sens
       tylko wtedy, gdy wyraźnie kontrastuje z tekstem.</p>
 
@@ -117,7 +117,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Wygląd sklepu' => null]);
       <?php foreach ($fonts as $k => $f): ?>
       <label class="wyg-font">
         <input type="radio" name="font_body" value="<?= h($k) ?>"<?= $t['font_body'] === $k ? ' checked' : '' ?><?= $isAdmin ? '' : ' disabled' ?>>
-        <span><span class="probka" style="font-family: <?= h($f[1]) ?>"><?= h(wsm_brand_name()) ?> — czekolada, cukry i mąki dla cukierni</span>
+        <span><span class="probka" style="font-family: <?= h($f[1]) ?>"><?= h(wsm_brand_name()) ?>, czekolada, cukry i mąki dla cukierni</span>
           <small><?= h($f[2]) ?></small></span>
       </label>
       <?php endforeach; ?>
@@ -128,7 +128,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Wygląd sklepu' => null]);
     <div class="wyg-fonty">
       <label class="wyg-font">
         <input type="radio" name="font_head" value="same"<?= $t['font_head'] === 'same' ? ' checked' : '' ?><?= $isAdmin ? '' : ' disabled' ?>>
-        <span><span class="probka">Taka sama jak tekst</span><small>Jedna rodzina do wszystkiego — spokojnie, bez kontrastu.</small></span>
+        <span><span class="probka">Taka sama jak tekst</span><small>Jedna rodzina do wszystkiego, spokojnie, bez kontrastu.</small></span>
       </label>
       <?php foreach ($fonts as $k => $f): ?>
       <label class="wyg-font">
@@ -184,7 +184,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Wygląd sklepu' => null]);
     </div>
     <details style="margin-top:14px">
       <summary>Przywróć wygląd domyślny</summary>
-      <p class="why">Usuwa wszystkie powyższe zmiany. Sklep wraca do projektu z dnia startu — teksty, zdjęcia i produkty zostają.</p>
+      <p class="why">Usuwa wszystkie powyższe zmiany. Sklep wraca do projektu z dnia startu, teksty, zdjęcia i produkty zostają.</p>
       <label class="chk"><input type="checkbox" name="na_pewno" value="1"><span>Tak, przywróć</span></label>
       <div class="actions"><button type="submit" name="przywroc" value="1" formnovalidate>Przywróć domyślne</button></div>
     </details>

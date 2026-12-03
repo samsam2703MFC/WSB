@@ -11,5 +11,5 @@
 tfb ALL=(root) NOPASSWD: /bin/systemctl restart tfb-landing.service
 
 # Et, si vous déclenchez depuis GitHub (§11.3), le compte de déploiement lance la
-# mise à jour — sans pouvoir toucher au service directement.
+# mise à jour, sans pouvoir toucher au service directement.
 deploy ALL=(root) NOPASSWD: /bin/systemctl start --no-block tfb-update.service

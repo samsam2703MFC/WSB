@@ -9,7 +9,7 @@
  *   tenant.<slug>.draft       what the console is editing
  *
  * An absent entry means "inherit". Clearing a field DELETES it rather than storing
- * an empty value — the same rule tfb_translations already lives by, because an
+ * an empty value, the same rule tfb_translations already lives by, because an
  * absent row is what the fallback keys off.
  */
 
@@ -94,7 +94,7 @@ export interface WriteResult {
 
 /**
  * Applies a patch to a tenant's draft. `null` removes the override, which is how the
- * console's "Réinitialiser" works — it must delete the entry, not store a blank.
+ * console's "Réinitialiser" works, it must delete the entry, not store a blank.
  *
  * Every value is validated against the registry here. This is the only door, so an
  * invalid value cannot reach the database and therefore cannot reach a PWA.
@@ -131,13 +131,13 @@ export async function patchDraft(slug: string, patch: Record<string, ConfigValue
  * incremented so the service worker knows its cached copy is stale.
  *
  * The draft is re-validated first. It was validated on write, but the registry may
- * have tightened since — publishing is the last point where refusing is still cheap.
+ * have tightened since, publishing is the last point where refusing is still cheap.
  */
 export interface PublicationEntry {
   version: number;
   at: string;
   by: string;
-  /** Keys whose published value changed — what a reviewer actually needs to see. */
+  /** Keys whose published value changed, what a reviewer actually needs to see. */
   changed: string[];
 }
 
@@ -171,8 +171,8 @@ export async function publish(slug: string, actor = 'inconnu'): Promise<WriteRes
     const message = variable(key) ? validate(key, value) : `Variable absente du registre : ${key}.`;
     if (message) errors[key] = message;
   }
-  // Contrast is a property of a pair, so it is advisory while editing — you have to be
-  // able to set a light primary and *then* switch its ink — and blocking here, which
+  // Contrast is a property of a pair, so it is advisory while editing, you have to be
+  // able to set a light primary and *then* switch its ink, and blocking here, which
   // is the last point where refusing costs nothing.
   const resolved: ConfigValues = { ...global.values, ...draft.values };
   for (const [key, message] of Object.entries(validateTheme(resolved))) errors[key] ??= message;
@@ -226,7 +226,7 @@ export async function overrideCounts(): Promise<Map<string, { overrides: number;
   return out;
 }
 
-/** Which tenants override a given catalogue resource — the console's "consommée par". */
+/** Which tenants override a given catalogue resource, the console's "consommée par". */
 export async function consumersOfResource(resourceKey: string): Promise<string[]> {
   const rows = await prisma.setting.findMany({ where: { key: { startsWith: 'tenant.' } } });
   const slugs = new Set<string>();
