@@ -16,7 +16,7 @@ tr_head(t('Mes agents'), $ctx, 'mes-agents');
       <p><?= tr_etat_poste($et) ?></p>
       <p class="petit"><?= e((string) ($p['def']['mission'] ?? '')) ?></p>
       <?php if ($et['cause'] !== ''): ?><p class="doux petit"><?= e($et['cause']) ?></p><?php endif; ?>
-      <p class="actions"><?php if ($et['code'] === 'actif'): ?><a class="btn primaire" href="<?= e(tr_url('agent', ['id' => $p['id']])) ?>"><?= e(t('Ouvrir')) ?></a>
+      <p class="actions"><?php if ($et['code'] === 'actif'): ?><a class="btn sombre" href="<?= e(tr_url('agent', ['id' => $p['id']])) ?>"><?= e(t('Ouvrir')) ?></a>
         <?php elseif (tr_admin($ctx)): ?><a class="btn" href="<?= e(tr_url('poste', ['id' => $p['id']])) ?>"><?= e(t('Terminer la configuration')) ?></a><?php endif; ?>
         <span class="doux petit"><?= e(t('%d crédits restants', (int) $b['restant'])) ?></span></p>
     </div>

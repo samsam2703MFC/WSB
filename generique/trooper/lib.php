@@ -192,7 +192,7 @@ function tr_exiger(array $ctx, string $droit): void {
     $ok = $droit === 'proprietaire' ? tr_proprio($ctx) : tr_admin($ctx);
     if ($ok) return;
     tr_head(t('Accès insuffisant'), $ctx, '');
-    echo '<div class="vide"><h1>' . e(t('Accès insuffisant')) . '</h1><p>'
+    echo '<div class="vide">' . tr_troop(4, 104) . '<h1>' . e(t('Accès insuffisant')) . '</h1><p>'
        . e($droit === 'proprietaire' ? t('Cette page est réservée au propriétaire de l\'espace. Demandez-lui si vous en avez besoin.')
                                      : t('Cette page est réservée au propriétaire et aux administrateurs de l\'espace. Demandez-leur si vous en avez besoin.'))
        . '</p><p><a class="btn" href="' . e(tr_url('accueil')) . '">' . e(t('Retour à l\'accueil')) . '</a></p></div>';
@@ -224,9 +224,28 @@ function tr_ds(string $fichier): string {
     return $cache[$fichier] = 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($src));
 }
 
-function tr_logo(): string {
+/**
+ * Le logo officiel du design system « Trooper Shop » (obrazy/logo/) : le clair,
+ * dans l'en-tête et dans le pied ; le foncé, pour un fond marine. À défaut,
+ * l'icône de la boutique.
+ */
+function tr_logo(string $variante = 'clair', int $h = 36): string {
+    $l = tr_ds('obrazy/logo/troop-logo-' . $variante . '.svg');
+    $w = (int) round($h * ($variante === 'fonce' ? 420 / 150 : 123 / 44));
+    if ($l !== '') return '<img src="' . e($l) . '" alt="Trooper" width="' . $w . '" height="' . $h . '">';
     $l = wsm_ds_compile() ? tr_ds((string) (wsm_ds()['logo'] ?? 'logo.svg')) : tr_ds('logo.svg');
-    return $l !== '' ? '<img src="' . e($l) . '" alt="" width="28" height="28">' : '<span class="tuile">T</span>';
+    return $l !== '' ? '<img src="' . e($l) . '" alt="Trooper" width="' . $h . '" height="' . $h . '">' : '<span class="tuile">T</span>';
+}
+
+/**
+ * Troop, sur chaque écran : son humeur dit l'état (design system « Trooper
+ * Shop », règle 5). 1 très content, 2 content, 3 neutre, 4 inquiet, 5 fâché.
+ * Les dessins sont ceux de l'assistant de direction (obrazy/postes/), 320 × 280.
+ */
+function tr_troop(int $humeur, int $largeur = 120): string {
+    $h = max(1, min(5, $humeur));
+    $src = tr_ds('obrazy/postes/assistant-direction-h' . $h . '.svg');
+    return $src === '' ? '' : '<img class="troop" src="' . e($src) . '" alt="" width="' . $largeur . '" height="' . (int) round($largeur * 280 / 320) . '">';
 }
 
 // ---------------------------------------------------------------------------
@@ -314,7 +333,7 @@ function tr_head(string $titre, array $ctx, string $actif, array $opts = []): vo
     if ($logo !== '') echo '<link rel="icon" href="' . e($logo) . '">';
     foreach (['fonts.css', 'tokens.css'] as $c) { $u = wsm_ds_compile() ? tr_ds($c) : ''; if ($u !== '') echo '<link rel="stylesheet" href="' . e($u) . '">'; }
     echo '<link rel="stylesheet" href="trooper.css?v=' . (is_file($css) ? filemtime($css) : 1) . '"></head><body>';
-    echo '<header class="haut"><a class="marque" href="' . e(tr_url($ctx['membre'] ? 'accueil' : '')) . '">' . tr_logo() . '<span>Trooper</span></a>';
+    echo '<header class="haut"><a class="marque" href="' . e(tr_url($ctx['membre'] ? 'accueil' : '')) . '">' . tr_logo() . '</a>';
     echo '<div class="qui">';
     if ($f && $ctx['membre']) {
         if (count($ctx['firmy']) > 1 && !$ctx['support']) echo '<a class="firma" href="' . e(tr_url('choisir')) . '" title="' . e(t('Changer d\'entreprise')) . '">' . e($f['nom']) . ' ▾</a>';
@@ -376,13 +395,14 @@ function tr_bandeaux(array $ctx): void {
 }
 
 function tr_foot(): void {
-    echo '</main><footer class="pied"><span>' . e(t('Trooper : vos agents IA, à votre service.')) . '</span>'
-       . '<span>' . e(t('Les documents servent de références ; ils n\'entraînent aucun modèle.')) . '</span></footer></body></html>';
+    echo '</main><footer class="pied"><div class="pied-in">' . tr_logo('clair', 22)
+       . '<span>' . e(t('Trooper : vos agents IA, à votre service.')) . '</span>'
+       . '<span>' . e(t('Les documents servent de références ; ils n\'entraînent aucun modèle.')) . '</span></div></footer></body></html>';
 }
 
-/** Une page vide élégante (état « vide » de la spec). */
+/** Une page vide élégante (état « vide » de la spec), avec Troop, neutre. */
 function tr_vide(string $titre, string $texte, string $lien = '', string $libelle = ''): string {
-    return '<div class="vide"><h2>' . e($titre) . '</h2><p>' . e($texte) . '</p>'
+    return '<div class="vide">' . tr_troop(3, 104) . '<h2>' . e($titre) . '</h2><p>' . e($texte) . '</p>'
          . ($lien !== '' ? '<p><a class="btn primaire" href="' . e($lien) . '">' . e($libelle) . '</a></p>' : '') . '</div>';
 }
 

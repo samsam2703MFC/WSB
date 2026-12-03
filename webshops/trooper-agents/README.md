@@ -34,10 +34,15 @@ vitrine aux couleurs de Trooper (`generique/shop/vitrine_agents.php`,
 `vitrine-agents.css`, `vitrine-agents.js`), **sans panier** : on vient pour
 l'essai, pas pour acheter.
 
-Son habit est le design system **« Trooper Shop »** (03/12/2026, le « style
-Troop ») : contours marine, ombres pleines décalées, Baloo 2 et Work Sans, un
-seul bouton jaune par écran, Troop sur chaque écran, les logos officiels.
-Détails dans `design-system/readme.md` ; l'espace client garde son style sobre.
+Son habit est le design system **« Trooper Shop »** (03/12/2026), réadapté le
+jour même **en style Apple minimaliste** à la demande du PDG : ses couleurs
+(marine, jaune, lavande pâle, beige, tons d'humeur) et sa typo (Baloo 2,
+Work Sans), mais un filet de 1 px, des ombres floues à peine visibles, des
+rectangles aux coins arrondis, un seul bouton jaune par écran, Troop en petit
+et les logos officiels. L'espace client (`/trooper/`) porte le même habit :
+Troop y dit l'état par son humeur (accueil, pages publiques, pages vides).
+Détails dans `design-system/readme.md` ; seule la console garde son style
+sobre.
 
 - **Accueil** : la scène de Troop, les trois étapes (choisir l'agent, le
   nourrir de ses documents, le tester sur un vrai cas), les 13 agents (chaque

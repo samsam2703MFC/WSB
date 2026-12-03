@@ -13,6 +13,7 @@ $faites = count(array_filter($etapes, fn($e) => $e['fait']));
 $suivante = null;
 foreach ($etapes as $e) if (!$e['fait']) { $suivante = $e; break; }
 $postes = wsm_ai_postes($pdo, (int) $f['id']);
+$suite = $f['etat'] === 'en_attente' && tr_proprio($ctx) ? 'sombre' : 'primaire';   // un seul bouton jaune par écran
 tr_head(t('Mise en route'), $ctx, 'admin');
 ?>
 <h1><?= e(t('Mise en route')) ?></h1>
@@ -42,8 +43,8 @@ tr_head(t('Mise en route'), $ctx, 'admin');
     </li>
   <?php endforeach; ?>
   </ol>
-  <?php if ($suivante): ?><p><a class="btn primaire" href="<?= e(tr_url($suivante['page'])) ?>"><?= e(t('Continuer : %s', $suivante['titre'])) ?></a></p>
-  <?php else: ?><p><a class="btn primaire" href="<?= e(tr_url('accueil')) ?>"><?= e(t('Ouvrir Trooper')) ?></a></p><?php endif; ?>
+  <?php if ($suivante): ?><p><a class="btn <?= $suite ?>" href="<?= e(tr_url($suivante['page'])) ?>"><?= e(t('Continuer : %s', $suivante['titre'])) ?></a></p>
+  <?php else: ?><p><a class="btn <?= $suite ?>" href="<?= e(tr_url('accueil')) ?>"><?= e(t('Ouvrir Trooper')) ?></a></p><?php endif; ?>
 </section>
 
 <section class="carte">

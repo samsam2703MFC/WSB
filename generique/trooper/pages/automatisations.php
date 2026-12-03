@@ -54,7 +54,7 @@ tr_head(t('Automatisations'), $ctx, 'automatisations');
       <td data-l="<?= e(t('Prochaine')) ?>"><?= $a['actif'] ? e(tr_date($a['prochaine'], $f, true)) : '-' ?></td>
       <td data-l="<?= e(t('État')) ?>"><?= $a['actif'] ? tr_tag(t('Active'), 'ok') : tr_tag(t('En pause')) ?></td>
       <td><form method="post" class="actions"><?= tr_csrf_field() ?><input type="hidden" name="actif" value="<?= $a['actif'] ? 0 : 1 ?>">
-        <button class="btn<?= $a['actif'] ? '' : ' primaire' ?>" name="basculer" value="<?= (int) $a['id'] ?>" type="submit"><?= e($a['actif'] ? t('Mettre en pause') : t('Activer')) ?></button>
+        <button class="btn<?= $a['actif'] ? '' : ' sombre' ?>" name="basculer" value="<?= (int) $a['id'] ?>" type="submit"><?= e($a['actif'] ? t('Mettre en pause') : t('Activer')) ?></button>
         <a class="btn" href="<?= e(tr_url('taches', ['agent' => $a['poste_id']])) ?>"><?= e(t('Historique')) ?></a>
         <button class="lien danger" name="supprimer" value="<?= (int) $a['id'] ?>" type="submit" onclick="return confirm('<?= e(addslashes(t('Supprimer cette automatisation ?'))) ?>')"><?= e(t('Supprimer')) ?></button></form></td></tr>
   <?php endforeach; ?>

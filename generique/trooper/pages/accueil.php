@@ -8,27 +8,36 @@ $recent = wsm_ai_taches($pdo, (int) $f['id'], $m, ['test' => 0], 8);
 $enCours = array_filter($recent, fn($t) => $t['statut'] === 'en_cours');
 $noms = array_column(array_map(fn($p) => ['k' => $p['agent_kod'], 'n' => $p['agent']['nom']], $postes), 'n', 'k');
 
-// Les alertes qui demandent une intervention.
+// Les alertes qui demandent une intervention, chacune avec l'humeur qu'elle donne
+// à Troop (design system « Trooper Shop » : son humeur dit l'état) :
+// 3 neutre, 4 inquiet, 5 fâché ; sans alerte, il est très content.
 $alertes = [];
+$etats = []; $budgets = [];
 foreach ($postes as $p) {
-    $et = wsm_ai_poste_etat($pdo, $f, $p);
-    if ($et['code'] === 'suspendu') $alertes[] = [t('%s est suspendu : %s', $p['agent']['nom'], $et['cause']), ''];
-    $b = wsm_ai_budget($pdo, $f, $p);
-    if ($et['code'] === 'actif' && $b['humeur'] >= 4) $alertes[] = [$b['restant'] <= 0 ? t('%s : budget épuisé', $p['agent']['nom']) : t('%s : plus que %d crédits', $p['agent']['nom'], $b['restant']), tr_admin($ctx) ? tr_url('conso') : ''];
+    $et = $etats[$p['id']] = wsm_ai_poste_etat($pdo, $f, $p);
+    if ($et['code'] === 'suspendu') $alertes[] = [t('%s est suspendu : %s', $p['agent']['nom'], $et['cause']), '', 5];
+    $b = $budgets[$p['id']] = wsm_ai_budget($pdo, $f, $p);
+    if ($et['code'] === 'actif' && $b['humeur'] >= 4) $alertes[] = [$b['restant'] <= 0 ? t('%s : budget épuisé', $p['agent']['nom']) : t('%s : plus que %d crédits', $p['agent']['nom'], $b['restant']), tr_admin($ctx) ? tr_url('conso') : '', $b['restant'] <= 0 ? 5 : 4];
 }
 if (tr_admin($ctx)) {
-    foreach (wsm_ai_apis($pdo, (int) $f['id']) as $a) if ($a['statut'] === 'erreur') $alertes[] = [t('Connexion à rétablir : %s', $a['nom']), tr_url('connexions', ['id' => $a['id']])];
+    foreach (wsm_ai_apis($pdo, (int) $f['id']) as $a) if ($a['statut'] === 'erreur') $alertes[] = [t('Connexion à rétablir : %s', $a['nom']), tr_url('connexions', ['id' => $a['id']]), 4];
 }
 $jr = wsm_ai_jours_restants($f);
-if ($jr !== null && $jr <= 3) $alertes[] = [$jr <= 1 ? ($jr === 0 ? t('Votre essai se termine aujourd\'hui.') : t('Votre essai se termine demain.')) : t('Plus que %d jours d\'essai.', $jr), tr_proprio($ctx) ? tr_url('abonnement') : ''];
+if ($jr !== null && $jr <= 3) $alertes[] = [$jr <= 1 ? ($jr === 0 ? t('Votre essai se termine aujourd\'hui.') : t('Votre essai se termine demain.')) : t('Plus que %d jours d\'essai.', $jr), tr_proprio($ctx) ? tr_url('abonnement') : '', 3];
+$humeur = max([1, ...array_column($alertes, 2)]);
 tr_head(t('Accueil'), $ctx, 'accueil');
 ?>
-<h1><?= e($m['nom'] !== '' && !$ctx['support'] ? t('Bonjour %s', explode(' ', (string) $m['nom'])[0]) : t('Bonjour')) ?></h1>
-<?php if ($alertes): ?>
-<section class="alertes" aria-label="<?= e(t('Alertes')) ?>">
-  <?php foreach ($alertes as [$t, $u]): ?><p class="alerte"><?= e($t) ?><?= $u !== '' ? ' <a href="' . e($u) . '">' . e(t('Voir')) . '</a>' : '' ?></p><?php endforeach; ?>
+<section class="scene" data-humeur="<?= $humeur ?>">
+  <?= tr_troop($humeur, 136) ?>
+  <div class="scene-txt">
+    <h1><?= e($m['nom'] !== '' && !$ctx['support'] ? t('Bonjour %s', explode(' ', (string) $m['nom'])[0]) : t('Bonjour')) ?></h1>
+    <?php if ($alertes): ?>
+    <ul class="alertes" aria-label="<?= e(t('Alertes')) ?>">
+      <?php foreach ($alertes as [$t, $u]): ?><li class="alerte"><?= e($t) ?><?= $u !== '' ? ' <a href="' . e($u) . '">' . e(t('Voir')) . '</a>' : '' ?></li><?php endforeach; ?>
+    </ul>
+    <?php else: ?><p><?= e(t('Tout est en ordre : rien ne demande votre attention.')) ?></p><?php endif; ?>
+  </div>
 </section>
-<?php endif; ?>
 
 <div class="kpis">
   <a class="kpi" href="<?= e(tr_url('validations')) ?>"><b><?= count($aValider) ?></b><span><?= e(t('À valider')) ?></span></a>
@@ -41,8 +50,9 @@ tr_head(t('Accueil'), $ctx, 'accueil');
   <?php if (!$postes): ?><?= tr_vide(t('Aucun agent ouvert pour vous'), t('Demandez à un administrateur de votre entreprise de vous ouvrir un agent.')) ?>
   <?php else: ?>
   <div class="grille-agents">
-  <?php foreach ($postes as $p): $et = wsm_ai_poste_etat($pdo, $f, $p); ?>
+  <?php foreach ($postes as $p): $et = $etats[$p['id']]; $ill = tr_ds(wsm_ai_illustration($p, $budgets[$p['id']]['humeur'])); ?>
     <a class="agent-tuile" href="<?= e(tr_url($et['code'] === 'actif' || !tr_admin($ctx) ? 'agent' : 'poste', ['id' => $p['id']])) ?>">
+      <?php if ($ill !== ''): ?><span class="tuile-media"><img src="<?= e($ill) ?>" alt="" width="120" height="105" loading="lazy"></span><?php endif; ?>
       <b><?= e($p['agent']['nom']) ?></b><?= tr_etat_poste($et) ?><small class="doux"><?= e(wsm_ai_txt($p['def']['accroche'] ?? '')) ?></small></a>
   <?php endforeach; ?>
   </div>

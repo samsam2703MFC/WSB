@@ -13,7 +13,7 @@ tr_head(t('Choisir une entreprise'), $ctx, '');
 ?>
 <section class="accueil-public">
   <div class="carte etroite">
-    <h1><?= e(t('Choisir une entreprise')) ?></h1>
+    <div class="titre-troop"><?= tr_troop(1, 88) ?><h1><?= e(t('Choisir une entreprise')) ?></h1></div>
     <?php if (!$ctx['firmy']): ?>
       <p><?= th('Aucun espace Trooper n\'est ouvert pour <b>%s</b>.', $ctx['email']) ?></p>
       <p><a class="btn primaire" href="<?= e(tr_url('essai')) ?>"><?= e(t('Démarrer un essai')) ?></a></p>
