@@ -45,6 +45,10 @@ foreach (glob("$P/site/*.html") as $page) {
     foreach ($m[1] as $a) if (!is_file("$P/site/$a")) $manquants[] = basename($page) . ' → ' . $a;
 }
 ok('chaque asset cité par une page existe', $manquants === [], $manquants);
+$accueil = (string) file_get_contents("$P/site/index.html");
+ok('l’accueil cite les plateformes de livraison', str_contains($accueil, 'id="plateformes"') && str_contains($accueil, 'Uber Eats') && str_contains($accueil, 'Glovo') && str_contains($accueil, 'Localimus'));
+$pla = array_values(array_filter($T['modules'] ?? [], fn($m) => $m['k'] === 'pla'))[0] ?? null;
+ok('module « Plateformes de livraison » : en option, inclus dans Enterprise', $pla !== null && $pla['prix'] > 0 && ($pla['inclus'] ?? []) === ['enterprise'], $pla);
 
 echo "-- 2. la demande de devis --\n";
 cp_r("$P/site", $site);
@@ -86,11 +90,17 @@ ok('Webshop inclus dans Pro : pas de ligne', !in_array('web', array_column($d['l
 ok('n° de TVA nettoyé', ($d['tva'] ?? '') === 'LU12345678', $d['tva'] ?? null);
 
 // Enterprise : sur devis, les modules sont tous inclus.
-[$c, $j] = req('POST', '_wsb/app/demande.php', ['panier' => ['formule' => 'enterprise', 'pdv' => 80, 'modules' => ['con' => true, 'aff' => true]], 'client' => $client]);
+[$c, $j] = req('POST', '_wsb/app/demande.php', ['panier' => ['formule' => 'enterprise', 'pdv' => 80, 'modules' => ['con' => true, 'aff' => true, 'pla' => true]], 'client' => $client]);
 [, $l] = req('GET', '_wsb/prive/app/demandes.php');
 $d = $l['demandes'][0] ?? [];
 ok('Enterprise : montant mensuel « sur devis » (null)', $c === 200 && array_key_exists('mensuel_ht_cents', $d) && $d['mensuel_ht_cents'] === null, $d);
 ok('Enterprise : une seule ligne, la formule', count($d['lignes'] ?? []) === 1);
+
+// Plateformes de livraison : en option dans Pro, par point de vente.
+[$c, $j] = req('POST', '_wsb/app/demande.php', ['panier' => ['formule' => 'pro', 'pdv' => 3, 'modules' => ['pla' => true]], 'client' => $client]);
+[, $l] = req('GET', '_wsb/prive/app/demandes.php');
+$d = $l['demandes'][0] ?? [];
+ok('Plateformes dans Pro : (149 + ' . $pla['prix'] . ') × 3 par mois', $c === 200 && ($d['mensuel_ht_cents'] ?? 0) === (149 + $pla['prix']) * 3 * 100 && in_array('pla', array_column($d['lignes'] ?? [], 'k'), true), $d);
 
 [$c, $j] = req('POST', '_wsb/app/demande.php', ['panier' => ['formule' => 'pro'], 'client' => ['societe' => '', 'nom' => 'x', 'email' => 'pas-un-mail', 'accord' => true]]);
 ok('champs manquants : 422 avec la liste', $c === 422 && ($j['champs'] ?? []) === ['societe', 'email'], [$c, $j]);
@@ -100,12 +110,12 @@ ok('sans formule valable : 422', $c === 422 && in_array('formule', $j['champs'] 
 ok('sans accord : 422', $c === 422 && in_array('accord', $j['champs'] ?? [], true), [$c, $j]);
 [$c, $j] = req('POST', '_wsb/app/demande.php', ['panier' => ['formule' => 'pro'], 'client' => $client, 'site_web' => 'http://spam.example']);
 [, $l] = req('GET', '_wsb/prive/app/demandes.php');
-ok('champ piège rempli : réponse normale, rien d’écrit', $c === 200 && ($j['numero'] ?? null) === '' && count($l['demandes'] ?? []) === 2, [$c, $j, count($l['demandes'] ?? [])]);
+ok('champ piège rempli : réponse normale, rien d’écrit', $c === 200 && ($j['numero'] ?? null) === '' && count($l['demandes'] ?? []) === 3, [$c, $j, count($l['demandes'] ?? [])]);
 [$c] = req('POST', '_wsb/app/demande.php', 'societe=x', 'application/x-www-form-urlencoded');
 ok('un formulaire ordinaire (pas du JSON) : 415', $c === 415, $c);
 [$c] = req('GET', '_wsb/app/demande.php');
 ok('GET : 405', $c === 405, $c);
-for ($i = 0; $i < 3; $i++) req('POST', '_wsb/app/demande.php', ['panier' => ['formule' => 'pro'], 'client' => $client]);
+for ($i = 0; $i < 2; $i++) req('POST', '_wsb/app/demande.php', ['panier' => ['formule' => 'pro'], 'client' => $client]);
 [$c] = req('POST', '_wsb/app/demande.php', ['panier' => ['formule' => 'pro'], 'client' => $client]);
 ok('6e demande de la même adresse dans l’heure : 429', $c === 429, $c);
 

@@ -17,6 +17,7 @@
     fou: 'M4 7h16v13H4zM9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 12h18',
     web: 'M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6M9 20h.01M17 20h.01',
     liv: 'M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01',
+    pla: 'M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5',
     cui: 'M4 3v8a3 3 0 0 0 6 0V3M7 3v18M17 3c-2 2-3 5-3 8h3v10',
     aff: 'M3 4h18v12H3zM8 20h8M12 16v4',
     pos: 'M3 4h18v12H3zM8 20h8M12 16v4',
@@ -255,8 +256,20 @@
       : '<p class="ws-empty">Rien ne correspond à « ' + h(ui.q.trim()) + ' ». Essayez « caisse », « livraison » ou « étiquettes ».</p>';
     var depart = T.formules.filter(function (f) { return f.prix != null; })[0];
     $('#hero-prix').textContent = eur(parMois(depart.prix));
+    rendrePlateformes();
     rendreComparatif();
     rendreResume(d, '<a class="ws-cta ws-cta--block" href="panier.html">Voir le panier</a>');
+  }
+  // La section des plateformes de livraison : son prix et son bouton suivent le panier.
+  function rendrePlateformes() {
+    var m = T.modules.filter(function (x) { return x.k === 'pla'; })[0], b = $('#plat-ajout');
+    if (!m || !b) return;
+    var f = formule(etat.formule), dedans = inclus(m, f), on = !!etat.modules.pla;
+    $('#plat-prix').textContent = dedans ? 'Inclus dans ' + f.nom + '.' : eur(parMois(m.prix)) + ' HT par mois et par point de vente, inclus dans Enterprise.';
+    b.hidden = dedans;
+    b.className = on ? 'ws-btn' : 'ws-cta';
+    b.setAttribute('aria-pressed', on);
+    b.textContent = on ? 'Ajouté au devis, retirer' : 'Ajouter à mon devis';
   }
   function rendreComparatif() {
     var Y = { t: 'Inclus', s: 'color: var(--color-ok); font-weight: 500' };
@@ -268,6 +281,7 @@
       ['Points de vente', [T_('Jusqu’à 9'), T_('Jusqu’à 49'), T_('Sans limite')]],
       ['Webshop, Livraison, Cuisine', [O, Y, Y]],
       ['Consultant, Fournisseurs, Affichage', [O, O, Y]],
+      ['Plateformes de livraison', [O, O, Y]],
       ['Plusieurs enseignes', [N, N, Y]],
       ['API et intégrations', [N, N, Y]],
       ['Assistance', [T_('E-mail'), T_('E-mail et téléphone'), T_('Interlocuteur dédié')]]

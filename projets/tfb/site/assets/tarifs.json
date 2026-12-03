@@ -17,6 +17,7 @@
     { "k": "fou", "nom": "Fournisseurs", "prix": 25, "rayon": "siege", "inclus": ["enterprise"], "desc": "Centrale d’achat, commandes et réclamations." },
     { "k": "web", "nom": "Webshop", "prix": 39, "rayon": "ventes", "inclus": ["pro", "enterprise"], "desc": "Commandes en ligne, retrait et livraison, prix par magasin." },
     { "k": "liv", "nom": "Livraison", "prix": 29, "rayon": "ventes", "inclus": ["pro", "enterprise"], "desc": "Tournées, créneaux et suivi des livraisons aux entreprises." },
+    { "k": "pla", "nom": "Plateformes de livraison", "prix": 29, "rayon": "ventes", "inclus": ["enterprise"], "desc": "Uber Eats, Deliveroo, Glovo, Takeaway.com, Localimus : les commandes arrivent dans la caisse et la cuisine." },
     { "k": "cui", "nom": "Cuisine", "prix": 19, "rayon": "magasin", "inclus": ["pro", "enterprise"], "desc": "Production du jour, fournées et vitrine à remplir." },
     { "k": "aff", "nom": "Régie d’affichage", "prix": 15, "rayon": "magasin", "inclus": ["enterprise"], "desc": "Les écrans des magasins pilotés depuis le siège." }
   ],
