@@ -84,6 +84,12 @@ function wsm_katalog_nip_ok(string $nip): bool {
  *
  * @return string[] les problèmes, en polonais (ils s'affichent tels quels)
  */
+/** Le chemin du fichier des agents : dans le dossier du catalogue, ou dans « ../agenci/ » à côté, jamais ailleurs. */
+function wsm_katalog_agenci_rel(string $rel): bool {
+    if (str_starts_with($rel, '../agenci/')) $rel = substr($rel, 10);
+    return $rel !== '' && !str_contains($rel, '..') && !str_starts_with($rel, '/');
+}
+
 function wsm_katalog_check(array $k, string $base = ''): array {
     $e = [];
     $img = function (string $rel, string $ou) use ($base, &$e): void {
@@ -92,6 +98,16 @@ function wsm_katalog_check(array $k, string $base = ''): array {
         if (str_contains($rel, '..') || !is_file($f) || !@getimagesize($f)) $e[] = "$ou: obraz „{$rel}” nie istnieje albo nie jest obrazem";
     };
     foreach ((array) ($k['slajdy'] ?? []) as $i => $sl) $img((string) ($sl['zdjecie'] ?? ''), "slajd #$i");
+    // « agenci » : les définitions des agents IA (boutique Trooper), un fichier JSON à côté.
+    if (isset($k['agenci'])) {
+        $rel = (string) $k['agenci'];
+        $f = $base . '/' . $rel;
+        $d = wsm_katalog_agenci_rel($rel) && is_file($f) ? json_decode((string) file_get_contents($f), true) : null;
+        if (!is_array($d) || empty($d['agents']) || !is_array($d['agents'])) $e[] = "agenci: plik „{$rel}” nie istnieje albo nie zawiera agentów";
+        else foreach ($d['agents'] as $i => $ag) {
+            if (empty($ag['kod']) || empty($ag['produit']) || trim((string) ($ag['instructions'] ?? '')) === '') $e[] = "agenci #$i: kod, produit i instructions są wymagane";
+        }
+    }
     foreach (array_values((array) ($k['ikony_obietnic'] ?? [])) as $i => $rel) $img((string) $rel, 'ikona obietnicy ' . ($i + 1));
     // Le vendeur sur les factures (« faktura ») : un NIP faux partirait sur chaque document.
     foreach ((array) ($k['faktura'] ?? []) as $cle => $v) {
@@ -492,6 +508,17 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
             if (!$on && !in_array($c, wsm_lang_published($pdo), true)) continue;
             [$ok, $msg] = wsm_lang_publish($pdo, $c, $on);
             $bilan['jezyki'][] = ($ok ? '' : '✗ ') . $msg;
+        }
+    }
+    // « agenci » : les agents IA vendus (module Trooper). Une définition qui change
+    // crée une nouvelle version ; les réglages et les données des clients restent.
+    if ($bilan['ok'] && isset($k['agenci']) && is_file(__DIR__ . '/agenci.php')) {
+        require_once __DIR__ . '/agenci.php';
+        $d = wsm_katalog_agenci_rel((string) $k['agenci']) ? json_decode((string) @file_get_contents($base . '/' . (string) $k['agenci']), true) : null;
+        if (is_array($d)) {
+            $r = wsm_ai_definitions_import($pdo, $d, 'katalog');
+            $bilan['agenci'] = $r['agents'] . ' agentów (' . $r['nouveaux'] . ' nowych, ' . $r['versions'] . ' nowych wersji), ' . $r['paquets'] . ' pakietów'
+                             . ($r['erreurs'] ? ' — ✗ ' . implode('; ', $r['erreurs']) : '');
         }
     }
     // « uklad_ukryj » : les sections intégrées de l'accueil à cacher (ex. Ola flora :

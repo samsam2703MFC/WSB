@@ -1,0 +1,661 @@
+{
+ "_opis": "Catalogue de Trooper — agents IA (boutique trooper-agents). Import : php migrate.php --import-katalog <ce fichier> (ou wsm katalog trooper-agents). Rejouable. Généré depuis la même source que agenci/agenci.json. Prix TTC en złoty par mois, crédits et packs : EXEMPLES à valider avant l'ouverture. Images : illustrations des postes du handoff Trooper (packs M04/M05), rendues en 1200 px.",
+ "agenci": "../agenci/agenci.json",
+ "kategorie": [
+  {
+   "nazwa": "Agenci AI",
+   "teksty": {
+    "fr": "Agents IA",
+    "en": "AI agents"
+   },
+   "pod": [
+    {
+     "nazwa": "Biuro i zarząd",
+     "teksty": {
+      "fr": "Bureau et direction",
+      "en": "Office & management"
+     }
+    },
+    {
+     "nazwa": "Sprzedaż i klienci",
+     "teksty": {
+      "fr": "Vente et clients",
+      "en": "Sales & customers"
+     }
+    },
+    {
+     "nazwa": "Marketing",
+     "teksty": {
+      "fr": "Marketing",
+      "en": "Marketing"
+     }
+    },
+    {
+     "nazwa": "Ludzie i sieć",
+     "teksty": {
+      "fr": "Équipe et réseau",
+      "en": "People & network"
+     }
+    },
+    {
+     "nazwa": "Produkcja i jakość",
+     "teksty": {
+      "fr": "Production et qualité",
+      "en": "Production & quality"
+     }
+    }
+   ]
+  },
+  {
+   "nazwa": "Pakiety",
+   "teksty": {
+    "fr": "Packs",
+    "en": "Bundles"
+   },
+   "pod": [
+    {
+     "nazwa": "Pakiety agentów",
+     "teksty": {
+      "fr": "Packs d'agents",
+      "en": "Agent bundles"
+     }
+    }
+   ]
+  }
+ ],
+ "dostawa": [
+  {
+   "id": "bez_wysylki",
+   "carrier": "",
+   "kind": "brak",
+   "cena_netto": 0,
+   "vat": 0.23,
+   "kraje": "*",
+   "kolejnosc": 1,
+   "teksty": {
+    "pl": {
+     "label": "Dostęp online — bez wysyłki",
+     "note": "Po opłaceniu link do Twojej przestrzeni Trooper przychodzi e-mailem."
+    },
+    "fr": {
+     "label": "Accès en ligne — sans expédition",
+     "note": "Après paiement, le lien vers votre espace Trooper arrive par e-mail."
+    },
+    "en": {
+     "label": "Online access — no shipping",
+     "note": "Once paid, the link to your Trooper space arrives by e-mail."
+    }
+   }
+  }
+ ],
+ "dostawa_tylko": true,
+ "rabaty_wagowe": false,
+ "teksty": {
+  "pl": {
+   "brand": "Trooper",
+   "meta.title": "Trooper — agenci AI dla firm",
+   "meta.desc": "Agenci AI do pracy biurowej, sprzedaży, marketingu, sieci i produkcji. 14 dni za darmo, bez karty.",
+   "footer.tagline": "Agenci AI, którzy znają Twoją firmę",
+   "catalog.title": "Agenci",
+   "catalog.sub": "Wybierz agenta albo pakiet. Każdy uczy się z Twoich dokumentów i niczego nie wysyła bez Twojej zgody.",
+   "promise.title": "Dlaczego Trooper.",
+   "promise.sub": "Agenci, którzy pracują na Twoich danych — pod Twoją kontrolą.",
+   "promise.1.t": "14 dni za darmo",
+   "promise.1.d": "Bez karty. Po okresie próbnym nic nie jest pobierane automatycznie.",
+   "promise.2.t": "Nic bez Twojej zgody",
+   "promise.2.d": "Każde wysłanie, publikacja czy zmiana czeka na akceptację uprawnionej osoby.",
+   "promise.3.t": "Twoje dane pod kontrolą",
+   "promise.3.d": "Wykrywanie danych wrażliwych przed użyciem, eksport i pełne usunięcie w każdej chwili.",
+   "home.title": "Agenci AI, którzy znają Twoją firmę.",
+   "footer.rights": "Wszelkie prawa zastrzeżone. Ilustracje: Troop, maskotka Trooper."
+  },
+  "fr": {
+   "brand": "Trooper",
+   "meta.title": "Trooper — agents IA pour les entreprises",
+   "meta.desc": "Des agents IA pour le bureau, la vente, le marketing, le réseau et la production. 14 jours gratuits, sans carte.",
+   "footer.tagline": "Des agents IA qui connaissent votre entreprise",
+   "catalog.title": "Les agents",
+   "catalog.sub": "Choisissez un agent ou un pack. Chacun apprend de vos documents et n'envoie rien sans votre accord.",
+   "promise.title": "Pourquoi Trooper.",
+   "promise.sub": "Des agents qui travaillent sur vos données — sous votre contrôle.",
+   "promise.1.t": "14 jours gratuits",
+   "promise.1.d": "Sans carte bancaire. Rien n'est prélevé automatiquement à la fin de l'essai.",
+   "promise.2.t": "Rien sans votre accord",
+   "promise.2.d": "Chaque envoi, publication ou modification attend la validation d'une personne habilitée.",
+   "promise.3.t": "Vos données sous contrôle",
+   "promise.3.d": "Détection des données sensibles avant usage, export et suppression complète à tout moment.",
+   "home.title": "Des agents IA qui connaissent votre entreprise.",
+   "footer.rights": "Tous droits réservés. Illustrations : Troop, la mascotte de Trooper."
+  },
+  "en": {
+   "brand": "Trooper",
+   "meta.title": "Trooper — AI agents for businesses",
+   "meta.desc": "AI agents for the office, sales, marketing, networks and production. 14 days free, no card.",
+   "footer.tagline": "AI agents that know your business",
+   "catalog.title": "The agents",
+   "catalog.sub": "Pick an agent or a bundle. Each learns from your documents and sends nothing without your approval.",
+   "promise.title": "Why Trooper.",
+   "promise.sub": "Agents that work on your data — under your control.",
+   "promise.1.t": "14 days free",
+   "promise.1.d": "No card. Nothing is charged automatically when the trial ends.",
+   "promise.2.t": "Nothing without your approval",
+   "promise.2.d": "Every send, post or change waits for an authorised person to approve it.",
+   "promise.3.t": "Your data under control",
+   "promise.3.d": "Sensitive data detected before use, export and full deletion at any time.",
+   "home.title": "AI agents that know your business.",
+   "footer.rights": "All rights reserved. Illustrations: Troop, the Trooper mascot."
+  }
+ },
+ "slajdy": [
+  {
+   "zdjecie": "zdjecia/hero.webp",
+   "link": "../trooper/?p=essai",
+   "teksty": {
+    "pl": {
+     "eyebrow": "Agenci AI dla firm",
+     "title": "Twoja drużyna agentów AI.",
+     "tekst": "Asystent zarządu, handlowiec, marketing, rekruter… Uczą się z Twoich dokumentów i pracują pod Twoją kontrolą.",
+     "cta_label": "Wypróbuj 14 dni za darmo"
+    },
+    "fr": {
+     "eyebrow": "Agents IA pour les entreprises",
+     "title": "Votre troupe d'agents IA.",
+     "tekst": "Assistant de direction, commercial, marketing, recruteur… Ils apprennent de vos documents et travaillent sous votre contrôle.",
+     "cta_label": "Essayer 14 jours gratuitement"
+    },
+    "en": {
+     "eyebrow": "AI agents for businesses",
+     "title": "Your troop of AI agents.",
+     "tekst": "Executive assistant, sales rep, marketing, recruiter… They learn from your documents and work under your control.",
+     "cta_label": "Try it free for 14 days"
+    }
+   }
+  }
+ ],
+ "produkty": [
+  {
+   "id": "tr-agent-assistant-direction",
+   "kategoria": "Biuro i zarząd",
+   "rodzaj": "subskrypcja",
+   "cena": 249,
+   "vat": 0.23,
+   "stan": 9999,
+   "jednostka": "/ mies.",
+   "zdjecie": "zdjecia/assistant-direction.webp",
+   "kolejnosc": 1,
+   "teksty": {
+    "pl": {
+     "name": "Asystent zarządu — agent AI",
+     "subtitle": "Agent AI · abonament miesięczny · 400 kredytów / mies.",
+     "desc": "E-maile, kalendarz, notatki ze spotkań i przypomnienia — przygotowane za Ciebie. Ilość = liczba miesięcy."
+    },
+    "fr": {
+     "name": "Assistant de direction — agent IA",
+     "subtitle": "Agent IA · abonnement mensuel · 400 crédits / mois",
+     "desc": "Emails, agenda, comptes rendus et relances, préparés pour vous. Décharger la direction des tâches de secrétariat : trier et résumer les emails, rédiger les réponses, préparer les comptes rendus et organiser les rendez-vous. Quantité = nombre de mois."
+    },
+    "en": {
+     "name": "Executive assistant — AI agent",
+     "subtitle": "AI agent · monthly subscription · 400 credits / month",
+     "desc": "Emails, calendar, meeting notes and follow-ups, prepared for you. Quantity = number of months."
+    }
+   }
+  },
+  {
+   "id": "tr-agent-directeur-financier",
+   "kategoria": "Biuro i zarząd",
+   "rodzaj": "subskrypcja",
+   "cena": 349,
+   "vat": 0.23,
+   "stan": 9999,
+   "jednostka": "/ mies.",
+   "zdjecie": "zdjecia/directeur-financier.webp",
+   "kolejnosc": 2,
+   "teksty": {
+    "pl": {
+     "name": "Dyrektor finansowy — agent AI",
+     "subtitle": "Agent AI · abonament miesięczny · 300 kredytów / mies.",
+     "desc": "Wskaźniki, płynność i raport miesięczny na podstawie Twoich eksportów. Ilość = liczba miesięcy."
+    },
+    "fr": {
+     "name": "Directeur financier — agent IA",
+     "subtitle": "Agent IA · abonnement mensuel · 300 crédits / mois",
+     "desc": "Indicateurs, trésorerie et rapport mensuel à partir de vos exports. Analyser les chiffres de l'entreprise et produire un rapport de pilotage clair : écarts aux objectifs, trésorerie, marges, points d'alerte. Quantité = nombre de mois."
+    },
+    "en": {
+     "name": "Finance director — AI agent",
+     "subtitle": "AI agent · monthly subscription · 300 credits / month",
+     "desc": "KPIs, cash and a monthly report from your exports. Quantity = number of months."
+    }
+   }
+  },
+  {
+   "id": "tr-agent-acheteur",
+   "kategoria": "Biuro i zarząd",
+   "rodzaj": "subskrypcja",
+   "cena": 199,
+   "vat": 0.23,
+   "stan": 9999,
+   "jednostka": "/ mies.",
+   "zdjecie": "zdjecia/acheteur.webp",
+   "kolejnosc": 3,
+   "teksty": {
+    "pl": {
+     "name": "Kupiec (centrala zakupów) — agent AI",
+     "subtitle": "Agent AI · abonament miesięczny · 300 kredytów / mies.",
+     "desc": "Porównania dostawców, zamówienia i przygotowanie negocjacji. Ilość = liczba miesięcy."
+    },
+    "fr": {
+     "name": "Acheteur (centrale d'achat) — agent IA",
+     "subtitle": "Agent IA · abonnement mensuel · 300 crédits / mois",
+     "desc": "Comparatifs fournisseurs, bons de commande et préparation des négociations. Aider la centrale d'achat à comparer les offres, préparer les commandes et les négociations à partir des tarifs et conditions fournis. Quantité = nombre de mois."
+    },
+    "en": {
+     "name": "Buyer (purchasing) — AI agent",
+     "subtitle": "AI agent · monthly subscription · 300 credits / month",
+     "desc": "Supplier comparisons, purchase orders and negotiation prep. Quantity = number of months."
+    }
+   }
+  },
+  {
+   "id": "tr-agent-commercial",
+   "kategoria": "Sprzedaż i klienci",
+   "rodzaj": "subskrypcja",
+   "cena": 249,
+   "vat": 0.23,
+   "stan": 9999,
+   "jednostka": "/ mies.",
+   "zdjecie": "zdjecia/commercial.webp",
+   "kolejnosc": 4,
+   "teksty": {
+    "pl": {
+     "name": "Handlowiec — agent AI",
+     "subtitle": "Agent AI · abonament miesięczny · 400 kredytów / mies.",
+     "desc": "Odpowiedzi handlowe, oferty i prowadzenie leadów. Ilość = liczba miesięcy."
+    },
+    "fr": {
+     "name": "Commercial — agent IA",
+     "subtitle": "Agent IA · abonnement mensuel · 400 crédits / mois",
+     "desc": "Réponses commerciales, devis et suivi des prospects. Préparer des réponses commerciales et des devis justes à partir de vos offres et tarifs, qualifier les prospects et organiser les relances. Quantité = nombre de mois."
+    },
+    "en": {
+     "name": "Sales rep — AI agent",
+     "subtitle": "AI agent · monthly subscription · 400 credits / month",
+     "desc": "Sales replies, quotes and lead follow-up. Quantity = number of months."
+    }
+   }
+  },
+  {
+   "id": "tr-agent-support-client",
+   "kategoria": "Sprzedaż i klienci",
+   "rodzaj": "subskrypcja",
+   "cena": 199,
+   "vat": 0.23,
+   "stan": 9999,
+   "jednostka": "/ mies.",
+   "zdjecie": "zdjecia/assistant-technique.webp",
+   "kolejnosc": 5,
+   "teksty": {
+    "pl": {
+     "name": "Obsługa klienta — agent AI",
+     "subtitle": "Agent AI · abonament miesięczny · 500 kredytów / mies.",
+     "desc": "Odpowiada klientom na podstawie Twojego FAQ i procedur. Ilość = liczba miesięcy."
+    },
+    "fr": {
+     "name": "Support client — agent IA",
+     "subtitle": "Agent IA · abonnement mensuel · 500 crédits / mois",
+     "desc": "Répond aux questions de vos clients à partir de votre FAQ et de vos procédures. Répondre aux questions des clients et préparer le traitement des demandes (livraison, retour, réclamation, assistance technique) en suivant vos procédures. Quantité = nombre de mois."
+    },
+    "en": {
+     "name": "Customer support — AI agent",
+     "subtitle": "AI agent · monthly subscription · 500 credits / month",
+     "desc": "Answers your customers from your FAQ and procedures. Quantity = number of months."
+    }
+   }
+  },
+  {
+   "id": "tr-agent-vente-planogramme",
+   "kategoria": "Sprzedaż i klienci",
+   "rodzaj": "subskrypcja",
+   "cena": 249,
+   "vat": 0.23,
+   "stan": 9999,
+   "jednostka": "/ mies.",
+   "zdjecie": "zdjecia/vente-planogramme.webp",
+   "kolejnosc": 6,
+   "teksty": {
+    "pl": {
+     "name": "Specjalista ds. sprzedaży i planogramów — agent AI",
+     "subtitle": "Agent AI · abonament miesięczny · 300 kredytów / mies.",
+     "desc": "Analiza sprzedaży w sklepie i układ półek. Ilość = liczba miesięcy."
+    },
+    "fr": {
+     "name": "Spécialiste vente et planogramme — agent IA",
+     "subtitle": "Agent IA · abonnement mensuel · 300 crédits / mois",
+     "desc": "Analyse des ventes magasin et implantation des rayons. Analyser les ventes par magasin et par produit, proposer des implantations (planogrammes) et des actions commerciales en point de vente. Quantité = nombre de mois."
+    },
+    "en": {
+     "name": "Retail & planogram specialist — AI agent",
+     "subtitle": "AI agent · monthly subscription · 300 credits / month",
+     "desc": "Store sales analysis and shelf layouts. Quantity = number of months."
+    }
+   }
+  },
+  {
+   "id": "tr-agent-specialiste-marketing",
+   "kategoria": "Marketing",
+   "rodzaj": "subskrypcja",
+   "cena": 249,
+   "vat": 0.23,
+   "stan": 9999,
+   "jednostka": "/ mies.",
+   "zdjecie": "zdjecia/specialiste-marketing.webp",
+   "kolejnosc": 7,
+   "teksty": {
+    "pl": {
+     "name": "Specjalista ds. marketingu — agent AI",
+     "subtitle": "Agent AI · abonament miesięczny · 400 kredytów / mies.",
+     "desc": "Kalendarz treści, kampanie i teksty zgodne z Twoją marką. Ilość = liczba miesięcy."
+    },
+    "fr": {
+     "name": "Spécialiste marketing — agent IA",
+     "subtitle": "Agent IA · abonnement mensuel · 400 crédits / mois",
+     "desc": "Calendrier éditorial, campagnes et contenus dans votre charte. Préparer le calendrier marketing et les contenus (newsletters, pages, annonces) à partir de votre charte, de vos produits et de vos offres. Quantité = nombre de mois."
+    },
+    "en": {
+     "name": "Marketing specialist — AI agent",
+     "subtitle": "AI agent · monthly subscription · 400 credits / month",
+     "desc": "Editorial calendar, campaigns and on-brand content. Quantity = number of months."
+    }
+   }
+  },
+  {
+   "id": "tr-agent-community-manager",
+   "kategoria": "Marketing",
+   "rodzaj": "subskrypcja",
+   "cena": 199,
+   "vat": 0.23,
+   "stan": 9999,
+   "jednostka": "/ mies.",
+   "zdjecie": "zdjecia/community-manager.webp",
+   "kolejnosc": 8,
+   "teksty": {
+    "pl": {
+     "name": "Community manager — agent AI",
+     "subtitle": "Agent AI · abonament miesięczny · 400 kredytów / mies.",
+     "desc": "Posty, odpowiedzi na komentarze i monitoring sieci społecznościowych. Ilość = liczba miesięcy."
+    },
+    "fr": {
+     "name": "Community manager — agent IA",
+     "subtitle": "Agent IA · abonnement mensuel · 400 crédits / mois",
+     "desc": "Posts, réponses aux commentaires et veille de vos réseaux. Animer vos réseaux sociaux : proposer des posts, préparer les réponses aux commentaires et signaler ce qui demande une réaction. Quantité = nombre de mois."
+    },
+    "en": {
+     "name": "Community manager — AI agent",
+     "subtitle": "AI agent · monthly subscription · 400 credits / month",
+     "desc": "Posts, comment replies and social listening. Quantity = number of months."
+    }
+   }
+  },
+  {
+   "id": "tr-agent-recruteur",
+   "kategoria": "Ludzie i sieć",
+   "rodzaj": "subskrypcja",
+   "cena": 199,
+   "vat": 0.23,
+   "stan": 9999,
+   "jednostka": "/ mies.",
+   "zdjecie": "zdjecia/recruteur.webp",
+   "kolejnosc": 9,
+   "teksty": {
+    "pl": {
+     "name": "Rekruter — agent AI",
+     "subtitle": "Agent AI · abonament miesięczny · 300 kredytów / mies.",
+     "desc": "Ogłoszenia, selekcja CV i przygotowanie rozmów. Ilość = liczba miesięcy."
+    },
+    "fr": {
+     "name": "Recruteur — agent IA",
+     "subtitle": "Agent IA · abonnement mensuel · 300 crédits / mois",
+     "desc": "Annonces, tri des candidatures et préparation des entretiens. Rédiger les annonces, trier les candidatures selon vos critères et préparer les entretiens, dans le respect de la non-discrimination. Quantité = nombre de mois."
+    },
+    "en": {
+     "name": "Recruiter — AI agent",
+     "subtitle": "AI agent · monthly subscription · 300 credits / month",
+     "desc": "Job ads, CV screening and interview prep. Quantity = number of months."
+    }
+   }
+  },
+  {
+   "id": "tr-agent-formateur",
+   "kategoria": "Ludzie i sieć",
+   "rodzaj": "subskrypcja",
+   "cena": 199,
+   "vat": 0.23,
+   "stan": 9999,
+   "jednostka": "/ mies.",
+   "zdjecie": "zdjecia/formateur.webp",
+   "kolejnosc": 10,
+   "teksty": {
+    "pl": {
+     "name": "Trener — agent AI",
+     "subtitle": "Agent AI · abonament miesięczny · 300 kredytów / mies.",
+     "desc": "Moduły szkoleniowe, quizy i ścieżki wdrożenia. Ilość = liczba miesięcy."
+    },
+    "fr": {
+     "name": "Formateur — agent IA",
+     "subtitle": "Agent IA · abonnement mensuel · 300 crédits / mois",
+     "desc": "Modules de formation, quiz et parcours d'intégration. Transformer vos procédures et savoir-faire en modules de formation courts, quiz et parcours d'intégration des nouveaux. Quantité = nombre de mois."
+    },
+    "en": {
+     "name": "Trainer — AI agent",
+     "subtitle": "AI agent · monthly subscription · 300 credits / month",
+     "desc": "Training modules, quizzes and onboarding paths. Quantity = number of months."
+    }
+   }
+  },
+  {
+   "id": "tr-agent-animateur-reseau",
+   "kategoria": "Ludzie i sieć",
+   "rodzaj": "subskrypcja",
+   "cena": 249,
+   "vat": 0.23,
+   "stan": 9999,
+   "jednostka": "/ mies.",
+   "zdjecie": "zdjecia/animateur-reseau.webp",
+   "kolejnosc": 11,
+   "teksty": {
+    "pl": {
+     "name": "Animator sieci — agent AI",
+     "subtitle": "Agent AI · abonament miesięczny · 300 kredytów / mies.",
+     "desc": "Wizyty w punktach, plany działań i raporty z sieci. Ilość = liczba miesięcy."
+    },
+    "fr": {
+     "name": "Animateur réseau — agent IA",
+     "subtitle": "Agent IA · abonnement mensuel · 300 crédits / mois",
+     "desc": "Visites des points de vente, plans d'action et comptes rendus réseau. Aider l'animation d'un réseau de franchisés ou de magasins : préparer les visites, rédiger les comptes rendus et suivre les plans d'action. Quantité = nombre de mois."
+    },
+    "en": {
+     "name": "Network coordinator — AI agent",
+     "subtitle": "AI agent · monthly subscription · 300 credits / month",
+     "desc": "Store visits, action plans and network reports. Quantity = number of months."
+    }
+   }
+  },
+  {
+   "id": "tr-agent-controle-qualite",
+   "kategoria": "Produkcja i jakość",
+   "rodzaj": "subskrypcja",
+   "cena": 199,
+   "vat": 0.23,
+   "stan": 9999,
+   "jednostka": "/ mies.",
+   "zdjecie": "zdjecia/controle-qualite.webp",
+   "kolejnosc": 12,
+   "teksty": {
+    "pl": {
+     "name": "Kontroler jakości — agent AI",
+     "subtitle": "Agent AI · abonament miesięczny · 300 kredytów / mies.",
+     "desc": "Listy kontrolne, niezgodności i raporty z audytów. Ilość = liczba miesięcy."
+    },
+    "fr": {
+     "name": "Contrôle qualité — agent IA",
+     "subtitle": "Agent IA · abonnement mensuel · 300 crédits / mois",
+     "desc": "Checklists, non-conformités et rapports d'audit qualité. Préparer les contrôles qualité (HACCP, hygiène, produit), analyser les relevés et rédiger les fiches de non-conformité et rapports d'audit. Quantité = nombre de mois."
+    },
+    "en": {
+     "name": "Quality control — AI agent",
+     "subtitle": "AI agent · monthly subscription · 300 credits / month",
+     "desc": "Checklists, non-conformities and quality audit reports. Quantity = number of months."
+    }
+   }
+  },
+  {
+   "id": "tr-agent-responsable-production",
+   "kategoria": "Produkcja i jakość",
+   "rodzaj": "subskrypcja",
+   "cena": 249,
+   "vat": 0.23,
+   "stan": 9999,
+   "jednostka": "/ mies.",
+   "zdjecie": "zdjecia/responsable-production.webp",
+   "kolejnosc": 13,
+   "teksty": {
+    "pl": {
+     "name": "Kierownik produkcji — agent AI",
+     "subtitle": "Agent AI · abonament miesięczny · 300 kredytów / mies.",
+     "desc": "Plan produkcji, wydajność i straty. Ilość = liczba miesięcy."
+    },
+    "fr": {
+     "name": "Responsable production — agent IA",
+     "subtitle": "Agent IA · abonnement mensuel · 300 crédits / mois",
+     "desc": "Planning de production, rendements et pertes. Construire le planning de production à partir des commandes et capacités, suivre les rendements et réduire les pertes. Quantité = nombre de mois."
+    },
+    "en": {
+     "name": "Production manager — AI agent",
+     "subtitle": "AI agent · monthly subscription · 300 credits / month",
+     "desc": "Production planning, yields and waste. Quantity = number of months."
+    }
+   }
+  },
+  {
+   "id": "tr-pack-bureau",
+   "kategoria": "Pakiety agentów",
+   "rodzaj": "subskrypcja",
+   "cena": 549,
+   "vat": 0.23,
+   "stan": 9999,
+   "jednostka": "/ mies.",
+   "zdjecie": "zdjecia/assistant-direction.webp",
+   "kolejnosc": 100,
+   "badge": "Pakiet",
+   "teksty": {
+    "pl": {
+     "name": "Pakiet Biuro — 3 agentów",
+     "subtitle": "Pakiet · 3 agentów · miesięcznie",
+     "desc": "Asystent zarządu, Obsługa klienta i Handlowiec: trio, które odciąża biuro. Ilość = liczba miesięcy."
+    },
+    "fr": {
+     "name": "Pack Bureau — 3 agents",
+     "subtitle": "Pack · 3 agents · mensuel",
+     "desc": "Assistant de direction, Support client et Commercial : le trio qui libère le bureau. Quantité = nombre de mois."
+    },
+    "en": {
+     "name": "Office pack — 3 agents",
+     "subtitle": "Bundle · 3 agents · monthly",
+     "desc": "Executive assistant, Customer support and Sales rep: the trio that frees up the office. Quantity = number of months."
+    }
+   }
+  },
+  {
+   "id": "tr-pack-croissance",
+   "kategoria": "Pakiety agentów",
+   "rodzaj": "subskrypcja",
+   "cena": 799,
+   "vat": 0.23,
+   "stan": 9999,
+   "jednostka": "/ mies.",
+   "zdjecie": "zdjecia/specialiste-marketing.webp",
+   "kolejnosc": 101,
+   "badge": "Pakiet",
+   "teksty": {
+    "pl": {
+     "name": "Pakiet Wzrost — 4 agentów",
+     "subtitle": "Pakiet · 4 agentów · miesięcznie",
+     "desc": "Marketing, Community manager, Handlowiec i Sprzedaż-planogramy: przyciągnąć i sprzedać. Ilość = liczba miesięcy."
+    },
+    "fr": {
+     "name": "Pack Croissance — 4 agents",
+     "subtitle": "Pack · 4 agents · mensuel",
+     "desc": "Marketing, Community manager, Commercial et Vente-planogramme : faire venir et faire acheter. Quantité = nombre de mois."
+    },
+    "en": {
+     "name": "Growth pack — 4 agents",
+     "subtitle": "Bundle · 4 agents · monthly",
+     "desc": "Marketing, Community manager, Sales rep and Retail: bring customers in and make them buy. Quantity = number of months."
+    }
+   }
+  },
+  {
+   "id": "tr-pack-reseau",
+   "kategoria": "Pakiety agentów",
+   "rodzaj": "subskrypcja",
+   "cena": 749,
+   "vat": 0.23,
+   "stan": 9999,
+   "jednostka": "/ mies.",
+   "zdjecie": "zdjecia/animateur-reseau.webp",
+   "kolejnosc": 102,
+   "badge": "Pakiet",
+   "teksty": {
+    "pl": {
+     "name": "Pakiet Sieć i franczyza — 4 agentów",
+     "subtitle": "Pakiet · 4 agentów · miesięcznie",
+     "desc": "Animator sieci, Trener, Kontroler jakości i Kupiec: spójna i dobrze zaopatrzona sieć. Ilość = liczba miesięcy."
+    },
+    "fr": {
+     "name": "Pack Réseau & franchise — 4 agents",
+     "subtitle": "Pack · 4 agents · mensuel",
+     "desc": "Animateur réseau, Formateur, Contrôle qualité et Acheteur : un réseau homogène et bien approvisionné. Quantité = nombre de mois."
+    },
+    "en": {
+     "name": "Network & franchise pack — 4 agents",
+     "subtitle": "Bundle · 4 agents · monthly",
+     "desc": "Network coordinator, Trainer, Quality control and Buyer: a consistent, well-supplied network. Quantity = number of months."
+    }
+   }
+  },
+  {
+   "id": "tr-pack-troupe",
+   "kategoria": "Pakiety agentów",
+   "rodzaj": "subskrypcja",
+   "cena": 2490,
+   "vat": 0.23,
+   "stan": 9999,
+   "jednostka": "/ mies.",
+   "zdjecie": "zdjecia/directeur-financier.webp",
+   "kolejnosc": 103,
+   "badge": "Pakiet",
+   "teksty": {
+    "pl": {
+     "name": "Cała drużyna — 13 agentów",
+     "subtitle": "Pakiet · 13 agentów · miesięcznie",
+     "desc": "Wszystkich 13 agentów Trooper dla całej firmy. Ilość = liczba miesięcy."
+    },
+    "fr": {
+     "name": "La troupe complète — 13 agents",
+     "subtitle": "Pack · 13 agents · mensuel",
+     "desc": "Les 13 agents Trooper, pour toute l'entreprise. Quantité = nombre de mois."
+    },
+    "en": {
+     "name": "The full troop — 13 agents",
+     "subtitle": "Bundle · 13 agents · monthly",
+     "desc": "All 13 Trooper agents, for the whole company. Quantity = number of months."
+    }
+   }
+  }
+ ],
+ "jezyki": [
+  "en",
+  "fr"
+ ]
+}

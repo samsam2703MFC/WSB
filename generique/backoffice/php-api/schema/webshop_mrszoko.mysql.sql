@@ -1689,3 +1689,263 @@ CREATE TABLE IF NOT EXISTS `wsm_czat` (
   KEY `ix_wsm_czat_ip` (`ip`, `created_at`),
   KEY `ix_wsm_czat_zrodlo` (`zrodlo`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --- Agents IA — module « agenci » (agenci.php, espace client /trooper/) ------------
+CREATE TABLE IF NOT EXISTS `wsm_ai_agents` (
+  `kod`          VARCHAR(60)  NOT NULL,
+  `produit`      VARCHAR(60)  NOT NULL DEFAULT '',
+  `nom`          VARCHAR(200) NOT NULL DEFAULT '',
+  `wersja`       INT UNSIGNED NOT NULL DEFAULT 1,
+  `def_json`     MEDIUMTEXT,
+  `instructions` TEXT,
+  `credits_mois` INT UNSIGNED NOT NULL DEFAULT 0,
+  `statut`       VARCHAR(20)  NOT NULL DEFAULT 'publie',
+  `motif`        VARCHAR(250) NOT NULL DEFAULT '',
+  `updated_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_by`   VARCHAR(120) NOT NULL DEFAULT '',
+  PRIMARY KEY (`kod`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_agent_wersje` (
+  `id`           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `kod`          VARCHAR(60)  NOT NULL,
+  `wersja`       INT UNSIGNED NOT NULL,
+  `def_json`     MEDIUMTEXT,
+  `instructions` TEXT,
+  `note`         VARCHAR(250) NOT NULL DEFAULT '',
+  `created_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by`   VARCHAR(120) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_agent_wersje` (`kod`, `wersja`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_paquets` (
+  `produit`    VARCHAR(60)  NOT NULL,
+  `agents`     VARCHAR(1000) NOT NULL DEFAULT '',
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`produit`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_profils` (
+  `kod`        VARCHAR(30)  NOT NULL,
+  `nom`        VARCHAR(120) NOT NULL DEFAULT '',
+  `modele`     VARCHAR(80)  NOT NULL DEFAULT 'claude-opus-5-5',
+  `effort`     VARCHAR(10)  NOT NULL DEFAULT 'medium',
+  `max_tokens` INT UNSIGNED NOT NULL DEFAULT 4000,
+  `prix_in`    DECIMAL(10,4) NOT NULL DEFAULT 0,
+  `prix_out`   DECIMAL(10,4) NOT NULL DEFAULT 0,
+  `prix_date`  VARCHAR(10)  NOT NULL DEFAULT '',
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_by` VARCHAR(120) NOT NULL DEFAULT '',
+  PRIMARY KEY (`kod`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_firmy` (
+  `id`              INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `nom`             VARCHAR(200) NOT NULL DEFAULT '',
+  `email`           VARCHAR(200) NOT NULL DEFAULT '',
+  `activite`        VARCHAR(1000) NOT NULL DEFAULT '',
+  `objectifs`       VARCHAR(1000) NOT NULL DEFAULT '',
+  `ton`             VARCHAR(300) NOT NULL DEFAULT '',
+  `site`            VARCHAR(300) NOT NULL DEFAULT '',
+  `langue`          VARCHAR(5)   NOT NULL DEFAULT 'fr',
+  `fuseau`          VARCHAR(60)  NOT NULL DEFAULT 'Europe/Paris',
+  `etat`            VARCHAR(30)  NOT NULL DEFAULT 'en_attente',
+  `donnees`         VARCHAR(30)  NOT NULL DEFAULT 'conservees',
+  `essai_debut`     DATETIME NULL,
+  `essai_fin`       DATETIME NULL,
+  `purge_le`        DATETIME NULL,
+  `purge_faite`     DATETIME NULL,
+  `onboarding`      TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `mode_demo`       TINYINT(1)   NOT NULL DEFAULT 0,
+  `budget_global`   INT UNSIGNED NOT NULL DEFAULT 0,
+  `exceptions_json` VARCHAR(2000) NOT NULL DEFAULT '{}',
+  `motif`           VARCHAR(250) NOT NULL DEFAULT '',
+  `created_at`      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `ix_wsm_ai_firmy_etat` (`etat`, `essai_fin`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_membres` (
+  `id`           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firma_id`     INT UNSIGNED NOT NULL,
+  `email`        VARCHAR(200) NOT NULL,
+  `nom`          VARCHAR(200) NOT NULL DEFAULT '',
+  `role`         VARCHAR(20)  NOT NULL DEFAULT 'collaborateur',
+  `statut`       VARCHAR(20)  NOT NULL DEFAULT 'invite',
+  `postes`       VARCHAR(1000) NOT NULL DEFAULT '*',
+  `peut_valider` TINYINT(1)   NOT NULL DEFAULT 0,
+  `created_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `last_login`   DATETIME NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_membres` (`firma_id`, `email`),
+  KEY `ix_wsm_ai_membres_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_jetons` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `email`      VARCHAR(200) NOT NULL,
+  `hash`       CHAR(64)     NOT NULL,
+  `but`        VARCHAR(20)  NOT NULL DEFAULT 'connexion',
+  `expires_at` DATETIME NOT NULL,
+  `used_at`    DATETIME NULL,
+  `ip`         VARCHAR(45)  NOT NULL DEFAULT '',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_jetons_hash` (`hash`),
+  KEY `ix_wsm_ai_jetons_email` (`email`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_postes` (
+  `id`            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firma_id`      INT UNSIGNED NOT NULL,
+  `agent_kod`     VARCHAR(60)  NOT NULL,
+  `statut`        VARCHAR(20)  NOT NULL DEFAULT 'a_configurer',
+  `origine`       VARCHAR(20)  NOT NULL DEFAULT 'essai',
+  `valide_jusqu`  DATETIME NULL,
+  `credits_mois`  INT UNSIGNED NOT NULL DEFAULT 0,
+  `budget_client` INT UNSIGNED NOT NULL DEFAULT 0,
+  `config_json`   TEXT,
+  `test_ok_at`    DATETIME NULL,
+  `active_at`     DATETIME NULL,
+  `alertes`       VARCHAR(200) NOT NULL DEFAULT '',
+  `motif`         VARCHAR(250) NOT NULL DEFAULT '',
+  `created_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_postes` (`firma_id`, `agent_kod`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_provisions` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `order_id`   INT UNSIGNED NOT NULL,
+  `product_id` VARCHAR(60)  NOT NULL,
+  `firma_id`   INT UNSIGNED NOT NULL,
+  `mois`       INT UNSIGNED NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_provisions` (`order_id`, `product_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_sources` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firma_id`   INT UNSIGNED NOT NULL,
+  `poste_id`   INT UNSIGNED NOT NULL DEFAULT 0,
+  `titre`      VARCHAR(200) NOT NULL DEFAULT '',
+  `type`       VARCHAR(30)  NOT NULL DEFAULT 'texte',
+  `contenu`    MEDIUMTEXT,
+  `donnees`    VARCHAR(20)  NOT NULL DEFAULT 'masquees',
+  `pii_json`   VARCHAR(1000) NOT NULL DEFAULT '{}',
+  `statut`     VARCHAR(20)  NOT NULL DEFAULT 'pret',
+  `taille`     INT UNSIGNED NOT NULL DEFAULT 0,
+  `membre_id`  INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `ix_wsm_ai_sources_firma` (`firma_id`, `poste_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_taches` (
+  `id`                INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firma_id`          INT UNSIGNED NOT NULL,
+  `poste_id`          INT UNSIGNED NOT NULL,
+  `membre_id`         INT UNSIGNED NOT NULL DEFAULT 0,
+  `automatisation_id` INT UNSIGNED NOT NULL DEFAULT 0,
+  `fonction`          VARCHAR(60)  NOT NULL DEFAULT '',
+  `demande`           TEXT,
+  `statut`            VARCHAR(20)  NOT NULL DEFAULT 'en_attente',
+  `mode`              VARCHAR(10)  NOT NULL DEFAULT 'demo',
+  `test`              TINYINT(1)   NOT NULL DEFAULT 0,
+  `resultat`          MEDIUMTEXT,
+  `references_json`   TEXT,
+  `manque_json`       TEXT,
+  `action_json`       TEXT,
+  `action_statut`     VARCHAR(30)  NOT NULL DEFAULT '',
+  `credits_reserves`  INT UNSIGNED NOT NULL DEFAULT 0,
+  `credits`           INT UNSIGNED NOT NULL DEFAULT 0,
+  `tokens_in`         INT UNSIGNED NOT NULL DEFAULT 0,
+  `tokens_out`        INT UNSIGNED NOT NULL DEFAULT 0,
+  `cout_micro`        INT UNSIGNED NOT NULL DEFAULT 0,
+  `modele`            VARCHAR(80)  NOT NULL DEFAULT '',
+  `wersja`            INT UNSIGNED NOT NULL DEFAULT 0,
+  `masques`           INT UNSIGNED NOT NULL DEFAULT 0,
+  `erreur`            VARCHAR(500) NOT NULL DEFAULT '',
+  `created_at`        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `ix_wsm_ai_taches_firma` (`firma_id`, `statut`, `created_at`),
+  KEY `ix_wsm_ai_taches_poste` (`poste_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_validations` (
+  `id`            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tache_id`      INT UNSIGNED NOT NULL,
+  `firma_id`      INT UNSIGNED NOT NULL,
+  `membre_id`     INT UNSIGNED NOT NULL DEFAULT 0,
+  `decision`      VARCHAR(20)  NOT NULL DEFAULT '',
+  `contenu_final` TEXT,
+  `commentaire`   VARCHAR(500) NOT NULL DEFAULT '',
+  `created_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_validations_tache` (`tache_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_automatisations` (
+  `id`          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firma_id`    INT UNSIGNED NOT NULL,
+  `poste_id`    INT UNSIGNED NOT NULL,
+  `nom`         VARCHAR(200) NOT NULL DEFAULT '',
+  `fonction`    VARCHAR(60)  NOT NULL DEFAULT '',
+  `demande`     TEXT,
+  `frequence`   VARCHAR(20)  NOT NULL DEFAULT 'hebdo',
+  `heure`       TINYINT UNSIGNED NOT NULL DEFAULT 8,
+  `jour`        TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  `actif`       TINYINT(1)   NOT NULL DEFAULT 0,
+  `prochaine`   DATETIME NULL,
+  `derniere`    DATETIME NULL,
+  `credits_max` INT UNSIGNED NOT NULL DEFAULT 0,
+  `membre_id`   INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `ix_wsm_ai_auto_prochaine` (`actif`, `prochaine`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_apis` (
+  `id`              INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firma_id`        INT UNSIGNED NOT NULL,
+  `nom`             VARCHAR(200) NOT NULL,
+  `categorie`       VARCHAR(40)  NOT NULL DEFAULT 'autre',
+  `base_url`        VARCHAR(500) NOT NULL,
+  `spec_source`     VARCHAR(500) NOT NULL DEFAULT '',
+  `spec_titre`      VARCHAR(200) NOT NULL DEFAULT '',
+  `operations_json` MEDIUMTEXT,
+  `ops_actives`     TEXT,
+  `auth_type`       VARCHAR(20)  NOT NULL DEFAULT 'bearer',
+  `auth_nom`        VARCHAR(100) NOT NULL DEFAULT '',
+  `secret`          TEXT,
+  `secret_fin`      VARCHAR(8)   NOT NULL DEFAULT '',
+  `masquer`         TINYINT(1)   NOT NULL DEFAULT 1,
+  `postes`          VARCHAR(500) NOT NULL DEFAULT '*',
+  `test_operation`  VARCHAR(120) NOT NULL DEFAULT '',
+  `statut`          VARCHAR(20)  NOT NULL DEFAULT 'a_tester',
+  `test_at`         DATETIME NULL,
+  `test_msg`        VARCHAR(500) NOT NULL DEFAULT '',
+  `membre_id`       INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at`      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `ix_wsm_ai_apis_firma` (`firma_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_conso` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firma_id`   INT UNSIGNED NOT NULL,
+  `agent_kod`  VARCHAR(60)  NOT NULL,
+  `mois`       CHAR(7)      NOT NULL,
+  `modele`     VARCHAR(80)  NOT NULL DEFAULT '',
+  `appels`     INT UNSIGNED NOT NULL DEFAULT 0,
+  `credits`    INT UNSIGNED NOT NULL DEFAULT 0,
+  `tokens_in`  BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `tokens_out` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `cout_micro` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_conso` (`firma_id`, `agent_kod`, `mois`, `modele`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_journal` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firma_id`   INT UNSIGNED NOT NULL DEFAULT 0,
+  `acteur`     VARCHAR(200) NOT NULL DEFAULT '',
+  `action`     VARCHAR(60)  NOT NULL DEFAULT '',
+  `detail`     VARCHAR(1000) NOT NULL DEFAULT '',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `ix_wsm_ai_journal_firma` (`firma_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

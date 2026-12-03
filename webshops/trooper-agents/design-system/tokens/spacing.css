@@ -1,0 +1,8 @@
+/* MyCobotBuddy — espacements (spécification §5).
+   La spécification compte en pas de 8 px (8 / 16 / 24 / 40 / 64) ; la grille
+   du code est de 4 px et ses multiples de 8 tombent juste. On garde donc la
+   grille du contrat (défauts) et on ne pose ici que la largeur du contenu :
+   1320 px (29/11/2026 : six vignettes par rangée sur grand écran). */
+:root {
+  --container: 1320px;   /* large : plus de produits par rangée */
+}

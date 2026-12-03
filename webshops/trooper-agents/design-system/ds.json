@@ -1,0 +1,48 @@
+{
+  "nom": "Trooper",
+  "logo": "assets/logo.svg",
+  "theme_color": "#FFFFFF",
+  "asystent": "Troop",
+  "fichiers": [
+    "tokens/colors.css",
+    "tokens/typography.css",
+    "tokens/spacing.css",
+    "tokens/radius.css",
+    "tokens/shadow.css",
+    "tokens/motion.css",
+    "tokens/fonts.css"
+  ],
+  "polices": {
+    "inter": [
+      "Inter",
+      "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif",
+      "Inter — jedna rodzina dla całego sklepu, w duchu Apple"
+    ]
+  },
+  "wyglad": {
+    "font_body": "inter",
+    "font_head": "same",
+    "font_head_baza": "inter",
+    "brand": "#1B1F4B",
+    "accent": "#1B1F4B",
+    "bg": "#FFFFFF",
+    "przyciski": "marka"
+  },
+  "email": {
+    "tlo": "#F5F5F8",
+    "karta": "#FFFFFF",
+    "tekst": "#1B1F4B",
+    "cichy": "#5C5F7E",
+    "akcent": "#1B1F4B",
+    "linia": "#E8E8EE"
+  },
+  "tryby": false,
+  "ceny_eur": [
+    "en",
+    "fr"
+  ],
+  "rozmowa": true,
+  "motyw_ciemny": true,
+  "czat": true,
+  "agenci": true
+}

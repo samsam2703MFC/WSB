@@ -1355,3 +1355,253 @@ CREATE TABLE IF NOT EXISTS wsm_czat (
 );
 CREATE INDEX IF NOT EXISTS ix_wsm_czat_ip ON wsm_czat (ip, created_at);
 CREATE INDEX IF NOT EXISTS ix_wsm_czat_zrodlo ON wsm_czat (zrodlo, created_at);
+
+-- --- Agents IA — module « agenci » (agenci.php, espace client /trooper/) ------------
+-- Le MODÈLE d'un agent (définition, instructions versionnées) est séparé de son
+-- INSTANCE chez une entreprise (wsm_ai_postes) : une mise à jour globale
+-- n'écrase ni les réglages ni les connaissances d'un client.
+CREATE TABLE IF NOT EXISTS wsm_ai_agents (
+  kod          TEXT PRIMARY KEY,
+  produit      TEXT NOT NULL DEFAULT '',
+  nom          TEXT NOT NULL DEFAULT '',
+  wersja       INTEGER NOT NULL DEFAULT 1,
+  def_json     TEXT NOT NULL DEFAULT '{}',
+  instructions TEXT NOT NULL DEFAULT '',
+  credits_mois INTEGER NOT NULL DEFAULT 0,
+  statut       TEXT NOT NULL DEFAULT 'publie',
+  motif        TEXT NOT NULL DEFAULT '',
+  updated_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_by   TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS wsm_ai_agent_wersje (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  kod          TEXT NOT NULL,
+  wersja       INTEGER NOT NULL,
+  def_json     TEXT NOT NULL DEFAULT '{}',
+  instructions TEXT NOT NULL DEFAULT '',
+  note         TEXT NOT NULL DEFAULT '',
+  created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_by   TEXT NOT NULL DEFAULT '',
+  UNIQUE (kod, wersja)
+);
+CREATE TABLE IF NOT EXISTS wsm_ai_paquets (
+  produit    TEXT PRIMARY KEY,
+  agents     TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS wsm_ai_profils (
+  kod        TEXT PRIMARY KEY,
+  nom        TEXT NOT NULL DEFAULT '',
+  modele     TEXT NOT NULL DEFAULT 'claude-opus-5-5',
+  effort     TEXT NOT NULL DEFAULT 'medium',
+  max_tokens INTEGER NOT NULL DEFAULT 4000,
+  prix_in    REAL NOT NULL DEFAULT 0,
+  prix_out   REAL NOT NULL DEFAULT 0,
+  prix_date  TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_by TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS wsm_ai_firmy (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  nom             TEXT NOT NULL DEFAULT '',
+  email           TEXT NOT NULL DEFAULT '',
+  activite        TEXT NOT NULL DEFAULT '',
+  objectifs       TEXT NOT NULL DEFAULT '',
+  ton             TEXT NOT NULL DEFAULT '',
+  site            TEXT NOT NULL DEFAULT '',
+  langue          TEXT NOT NULL DEFAULT 'fr',
+  fuseau          TEXT NOT NULL DEFAULT 'Europe/Paris',
+  etat            TEXT NOT NULL DEFAULT 'en_attente',
+  donnees         TEXT NOT NULL DEFAULT 'conservees',
+  essai_debut     TEXT NULL,
+  essai_fin       TEXT NULL,
+  purge_le        TEXT NULL,
+  purge_faite     TEXT NULL,
+  onboarding      INTEGER NOT NULL DEFAULT 0,
+  mode_demo       INTEGER NOT NULL DEFAULT 0,
+  budget_global   INTEGER NOT NULL DEFAULT 0,
+  exceptions_json TEXT NOT NULL DEFAULT '{}',
+  motif           TEXT NOT NULL DEFAULT '',
+  created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_firmy_etat ON wsm_ai_firmy (etat, essai_fin);
+CREATE TABLE IF NOT EXISTS wsm_ai_membres (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id     INTEGER NOT NULL,
+  email        TEXT NOT NULL,
+  nom          TEXT NOT NULL DEFAULT '',
+  role         TEXT NOT NULL DEFAULT 'collaborateur',
+  statut       TEXT NOT NULL DEFAULT 'invite',
+  postes       TEXT NOT NULL DEFAULT '*',
+  peut_valider INTEGER NOT NULL DEFAULT 0,
+  created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_login   TEXT NULL,
+  UNIQUE (firma_id, email)
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_membres_email ON wsm_ai_membres (email);
+CREATE TABLE IF NOT EXISTS wsm_ai_jetons (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  email      TEXT NOT NULL,
+  hash       TEXT NOT NULL UNIQUE,
+  but        TEXT NOT NULL DEFAULT 'connexion',
+  expires_at TEXT NOT NULL,
+  used_at    TEXT NULL,
+  ip         TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_jetons_email ON wsm_ai_jetons (email, created_at);
+CREATE TABLE IF NOT EXISTS wsm_ai_postes (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id      INTEGER NOT NULL,
+  agent_kod     TEXT NOT NULL,
+  statut        TEXT NOT NULL DEFAULT 'a_configurer',
+  origine       TEXT NOT NULL DEFAULT 'essai',
+  valide_jusqu  TEXT NULL,
+  credits_mois  INTEGER NOT NULL DEFAULT 0,
+  budget_client INTEGER NOT NULL DEFAULT 0,
+  config_json   TEXT NOT NULL DEFAULT '{}',
+  test_ok_at    TEXT NULL,
+  active_at     TEXT NULL,
+  alertes       TEXT NOT NULL DEFAULT '',
+  motif         TEXT NOT NULL DEFAULT '',
+  created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (firma_id, agent_kod)
+);
+CREATE TABLE IF NOT EXISTS wsm_ai_provisions (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id   INTEGER NOT NULL,
+  product_id TEXT NOT NULL,
+  firma_id   INTEGER NOT NULL,
+  mois       INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (order_id, product_id)
+);
+CREATE TABLE IF NOT EXISTS wsm_ai_sources (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id   INTEGER NOT NULL,
+  poste_id   INTEGER NOT NULL DEFAULT 0,
+  titre      TEXT NOT NULL DEFAULT '',
+  type       TEXT NOT NULL DEFAULT 'texte',
+  contenu    TEXT NOT NULL DEFAULT '',
+  donnees    TEXT NOT NULL DEFAULT 'masquees',
+  pii_json   TEXT NOT NULL DEFAULT '{}',
+  statut     TEXT NOT NULL DEFAULT 'pret',
+  taille     INTEGER NOT NULL DEFAULT 0,
+  membre_id  INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_sources_firma ON wsm_ai_sources (firma_id, poste_id);
+CREATE TABLE IF NOT EXISTS wsm_ai_taches (
+  id                INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id          INTEGER NOT NULL,
+  poste_id          INTEGER NOT NULL,
+  membre_id         INTEGER NOT NULL DEFAULT 0,
+  automatisation_id INTEGER NOT NULL DEFAULT 0,
+  fonction          TEXT NOT NULL DEFAULT '',
+  demande           TEXT NOT NULL DEFAULT '',
+  statut            TEXT NOT NULL DEFAULT 'en_attente',
+  mode              TEXT NOT NULL DEFAULT 'demo',
+  test              INTEGER NOT NULL DEFAULT 0,
+  resultat          TEXT NOT NULL DEFAULT '',
+  references_json   TEXT NOT NULL DEFAULT '[]',
+  manque_json       TEXT NOT NULL DEFAULT '[]',
+  action_json       TEXT NOT NULL DEFAULT '',
+  action_statut     TEXT NOT NULL DEFAULT '',
+  credits_reserves  INTEGER NOT NULL DEFAULT 0,
+  credits           INTEGER NOT NULL DEFAULT 0,
+  tokens_in         INTEGER NOT NULL DEFAULT 0,
+  tokens_out        INTEGER NOT NULL DEFAULT 0,
+  cout_micro        INTEGER NOT NULL DEFAULT 0,
+  modele            TEXT NOT NULL DEFAULT '',
+  wersja            INTEGER NOT NULL DEFAULT 0,
+  masques           INTEGER NOT NULL DEFAULT 0,
+  erreur            TEXT NOT NULL DEFAULT '',
+  created_at        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_taches_firma ON wsm_ai_taches (firma_id, statut, created_at);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_taches_poste ON wsm_ai_taches (poste_id, created_at);
+CREATE TABLE IF NOT EXISTS wsm_ai_validations (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  tache_id      INTEGER NOT NULL UNIQUE,
+  firma_id      INTEGER NOT NULL,
+  membre_id     INTEGER NOT NULL DEFAULT 0,
+  decision      TEXT NOT NULL DEFAULT '',
+  contenu_final TEXT NOT NULL DEFAULT '',
+  commentaire   TEXT NOT NULL DEFAULT '',
+  created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS wsm_ai_automatisations (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id    INTEGER NOT NULL,
+  poste_id    INTEGER NOT NULL,
+  nom         TEXT NOT NULL DEFAULT '',
+  fonction    TEXT NOT NULL DEFAULT '',
+  demande     TEXT NOT NULL DEFAULT '',
+  frequence   TEXT NOT NULL DEFAULT 'hebdo',
+  heure       INTEGER NOT NULL DEFAULT 8,
+  jour        INTEGER NOT NULL DEFAULT 1,
+  actif       INTEGER NOT NULL DEFAULT 0,
+  prochaine   TEXT NULL,
+  derniere    TEXT NULL,
+  credits_max INTEGER NOT NULL DEFAULT 0,
+  membre_id   INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_auto_prochaine ON wsm_ai_automatisations (actif, prochaine);
+-- Les API du client (son Swagger/OpenAPI, son URL, son jeton) : ses agents
+-- s'en servent. Le jeton est CHIFFRÉ (sodium, clé hors de la base) et ne se
+-- relit jamais. Lectures (GET) automatiques ; écritures après validation.
+CREATE TABLE IF NOT EXISTS wsm_ai_apis (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id        INTEGER NOT NULL,
+  nom             TEXT NOT NULL,
+  categorie       TEXT NOT NULL DEFAULT 'autre',
+  base_url        TEXT NOT NULL,
+  spec_source     TEXT NOT NULL DEFAULT '',
+  spec_titre      TEXT NOT NULL DEFAULT '',
+  operations_json TEXT NOT NULL DEFAULT '[]',
+  ops_actives     TEXT NOT NULL DEFAULT '',
+  auth_type       TEXT NOT NULL DEFAULT 'bearer',
+  auth_nom        TEXT NOT NULL DEFAULT '',
+  secret          TEXT NOT NULL DEFAULT '',
+  secret_fin      TEXT NOT NULL DEFAULT '',
+  masquer         INTEGER NOT NULL DEFAULT 1,
+  postes          TEXT NOT NULL DEFAULT '*',
+  test_operation  TEXT NOT NULL DEFAULT '',
+  statut          TEXT NOT NULL DEFAULT 'a_tester',
+  test_at         TEXT,
+  test_msg        TEXT NOT NULL DEFAULT '',
+  membre_id       INTEGER NOT NULL DEFAULT 0,
+  created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_apis_firma ON wsm_ai_apis (firma_id);
+-- Consommation AGRÉGÉE, sans contenu : elle survit à la purge des données
+-- métier (coûts, facturation), comme le demande la spec (§13, §14).
+CREATE TABLE IF NOT EXISTS wsm_ai_conso (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id   INTEGER NOT NULL,
+  agent_kod  TEXT NOT NULL,
+  mois       TEXT NOT NULL,
+  modele     TEXT NOT NULL DEFAULT '',
+  appels     INTEGER NOT NULL DEFAULT 0,
+  credits    INTEGER NOT NULL DEFAULT 0,
+  tokens_in  INTEGER NOT NULL DEFAULT 0,
+  tokens_out INTEGER NOT NULL DEFAULT 0,
+  cout_micro INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (firma_id, agent_kod, mois, modele)
+);
+CREATE TABLE IF NOT EXISTS wsm_ai_journal (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id   INTEGER NOT NULL DEFAULT 0,
+  acteur     TEXT NOT NULL DEFAULT '',
+  action     TEXT NOT NULL DEFAULT '',
+  detail     TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_journal_firma ON wsm_ai_journal (firma_id, created_at);

@@ -1,0 +1,12 @@
+/* MyCobotBuddy — mouvement, « style Apple » : rien ne saute, rien ne se
+   soulève. Un survol change une teinte, en douceur. */
+:root {
+  --ease-out:  cubic-bezier(.25, .1, .25, 1);
+  --ease-soft: var(--ease-out);
+  --dur-fast:  .15s;
+  --dur-base:  .25s;
+  --lift:      none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0s; --dur-base: 0s; }
+}

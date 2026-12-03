@@ -419,6 +419,38 @@ Editorial content is additive on deploy: `php migrate.php --sync-content` adds
 strings shipped since the last release **without** overwriting anything edited
 from the console.
 
+## AI agents (Trooper) — `agenci.php`, `agenci_api.php`
+
+The `agenci` feature (Console → Funkcje) turns a shop into a seller of AI
+agents on subscription (`webshops/trooper-agents`). The library holds all the
+business rules; three surfaces call it:
+
+- **the client space** `generique/trooper/` (served at `/trooper/`): trial
+  sign-up, magic-link login, the client's admin (onboarding, agents, documents,
+  **API connections**, team, consumption, subscription, privacy) and the
+  working app (requests, tasks, approvals, automations);
+- **the console** screens *Agenci AI* (`agenci.php`, `firmy.php`,
+  `zuzycie.php`, `modele.php`);
+- **the clock** `zegar.php` (`wsm_ai_zegar`: trial ends, expired approvals,
+  purges, automations) and **payment** (`wsm_order_mark_paid` →
+  `wsm_ai_sur_paiement`, idempotent per order line).
+
+**Client APIs.** Each client declares its own APIs: a Swagger / OpenAPI
+document (URL or pasted JSON), a base URL, an auth scheme (Bearer, header key,
+query key, Basic, none) and a token. Tokens are encrypted with libsodium under
+`trooper_cle` (config, base64 of 32 bytes) or, failing that, a key file
+generated once in the data directory — losing it means every client re-enters
+its tokens. During a task, allowed operations are offered to Claude as tools:
+**reads (GET/HEAD) run at once**, responses masked before the model sees them;
+**writes (POST/PUT/PATCH/DELETE) never run during the task** — they become an
+action awaiting approval, and run only once an authorised person approves
+(arguments editable, masked labels must be replaced first). HTTPS only, no
+redirects, the resolved address is pinned, private/reserved ranges refused.
+
+Without `anthropic_api_key`, tasks run as a clearly marked demo. Operator
+guide: `webshops/trooper-agents/README.md`. Tests:
+`php tests/e2e_agenci.php`.
+
 ## Endpoints
 
 | Method | Route | Source table(s) |
