@@ -298,7 +298,69 @@ ok('la page recharge existe et est routée', $page !== '' && str_contains($idx, 
 ok('la page crée la commande puis envoie vers « zaplac »', str_contains($page, 'wsm_ai_recharge_commande') && str_contains($page, 'zaplac/'));
 ok('sans Stripe : « paiement indisponible » et pas de bouton jaune', str_contains($page, 'wsm_stripe_ready()') && str_contains($page, 'Le paiement en ligne est indisponible'));
 $shopIdx = (string) file_get_contents(dirname(__DIR__, 3) . '/shop/index.php');
-ok('la page commande de la boutique renvoie une recharge vers Trooper « Consommation »', str_contains($shopIdx, "'tr-recharge'") && str_contains($shopIdx, "wsm_ai_url('conso')"));
+ok('la page commande de la boutique renvoie une recharge vers Trooper « Consommation »', str_contains($shopIdx, 'WSM_AI_PRODUIT_RECHARGE') && str_contains($shopIdx, "wsm_ai_url('conso')"));
+
+// ---- 7. Tour de correction : panier mêlé, trace, rejeu, facture, frontière publique --------------
+echo "\n-- 7. recharge : sûreté du crédit et facture --\n";
+$cmdBrute = function (string $code, string $email, array $lignes, array $extra = []) use ($pdo): int {
+    $cols = ['code' => $code, 'access_token' => bin2hex(random_bytes(8)), 'email' => $email, 'first_name' => 'T', 'last_name' => 'T',
+             'company' => 'Brute', 'lang' => 'fr', 'status' => 'nowe', 'payment_status' => 'oczekuje', 'total_gross' => 0];
+    $cols = array_replace($cols, $extra);
+    if (!isset($extra['total_gross'])) foreach ($lignes as [, , $lg]) $cols['total_gross'] += $lg;
+    $pdo->prepare('INSERT INTO wsm_orders (' . implode(',', array_keys($cols)) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')')->execute(array_values($cols));
+    $id = (int) $pdo->lastInsertId();
+    foreach ($lignes as [$prod, $qty, $lg]) $pdo->prepare("INSERT INTO wsm_order_items (order_id, product_id, name, qty, unit_gross, line_gross) VALUES (?,?,?,?,?,?)")->execute([$id, $prod, $prod, $qty, intdiv($lg, max(1, $qty)), $lg]);
+    return $id;
+};
+$evts = fn(int $id, string $ev) => (int) $pdo->query("SELECT COUNT(*) FROM wsm_order_events WHERE order_id = $id AND event = '$ev'")->fetchColumn();
+$soldeAvant = wsm_ai_solde($pdo, $idR);
+$om = $cmdBrute('TR-MIXTE', 'prop@recharge.test', [['tr-recharge', 100, 10000], ['tr-agent-commercial', 1, 24900]], ['source' => 'trooper-recharge-' . $idR]);
+wsm_order_mark_paid($pdo, $om, 'e2e');
+ok('commande mixte payée : aucun crédit, événement écrit', wsm_ai_solde($pdo, $idR) === $soldeAvant && $evts($om, 'trooper_recharge_non_creditee') === 1);
+$om2 = $cmdBrute('TR-PORT', 'prop@recharge.test', [['tr-recharge', 100, 10000]], ['source' => 'trooper-recharge-' . $idR, 'shipping_gross' => 1500, 'total_gross' => 11500]);
+wsm_order_mark_paid($pdo, $om2, 'e2e');
+ok('recharge avec frais de port : aucun crédit, événement écrit', wsm_ai_solde($pdo, $idR) === $soldeAvant && $evts($om2, 'trooper_recharge_non_creditee') === 1);
+
+$on = $cmdBrute('TR-ORPHELINE', 'inconnu2@nulle.part', [['tr-recharge', 50, 5000]]);
+wsm_order_mark_paid($pdo, $on, 'e2e');
+ok('recharge payée sans entreprise : événement écrit, rien créé', $evts($on, 'trooper_recharge_non_creditee') === 1 && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_solde WHERE ref = 'commande:$on'")->fetchColumn() === 0);
+$pdo->prepare("UPDATE wsm_orders SET email = 'prop@recharge.test' WHERE id = ?")->execute([$on]);
+wsm_order_mark_paid($pdo, $on, 'e2e');      // le webhook redélivré
+wsm_order_mark_paid($pdo, $on, 'e2e');
+ok('adresse corrigée puis rejeu : crédité une seule fois', wsm_ai_solde($pdo, $idR) === $soldeAvant + 5000 && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_solde WHERE ref = 'commande:$on'")->fetchColumn() === 1, wsm_ai_solde($pdo, $idR));
+
+// Propriétaire de deux entreprises : la commande nomme celle qui est créditée, et celle-là seule.
+$idV = wsm_ai_firma_creer($pdo, 'Vieille SA', 'deux@recharge.test', 'abonne', 'Deux Firmes');
+$idN = wsm_ai_firma_creer($pdo, 'Nouvelle SA', 'deux@recharge.test', 'abonne', 'Deux Firmes');
+[, , $cV] = wsm_ai_recharge_commande($pdo, wsm_ai_firma($pdo, $idV), wsm_ai_membre($pdo, $idV, 'deux@recharge.test'), 60);
+wsm_order_mark_paid($pdo, (int) $cV['id'], 'e2e');
+ok('deux entreprises : la commande étiquetée crédite l\'ancienne, pas la plus récente', wsm_ai_solde($pdo, $idV) === 6000 && wsm_ai_solde($pdo, $idN) === 0, [wsm_ai_solde($pdo, $idV), wsm_ai_solde($pdo, $idN)]);
+$ot = $cmdBrute('TR-ETIQ', 'deux@recharge.test', [['tr-recharge', 50, 5000]], ['source' => 'trooper-recharge-' . $idR]);
+wsm_order_mark_paid($pdo, $ot, 'e2e');
+ok('étiquette d\'une entreprise dont l\'adresse n\'est pas membre : personne n\'est crédité (pas de repli)',
+   wsm_ai_solde($pdo, $idN) === 0 && wsm_ai_solde($pdo, $idV) === 6000 && $evts($ot, 'trooper_recharge_non_creditee') === 1);
+
+// La facture : l'identité de l'abonnement payé (NIP, adresse), facture demandée.
+$oa = $cmdBrute('TR-ABO-NIP', 'fact@recharge.test', [['tr-agent-commercial', 1, 24900]],
+    ['client_type' => 'firma', 'company' => 'Facture Sp. z o.o.', 'nip' => '5260250995', 'invoice' => 1, 'bill_street' => 'Prosta', 'bill_building' => '1',
+     'bill_postcode' => '00-001', 'bill_city' => 'Warszawa', 'bill_country' => 'PL']);
+wsm_order_mark_paid($pdo, $oa, 'e2e');
+$idF = (int) $pdo->query("SELECT firma_id FROM wsm_ai_provisions WHERE order_id = $oa")->fetchColumn();
+[$okF, , $cF] = wsm_ai_recharge_commande($pdo, wsm_ai_firma($pdo, $idF), wsm_ai_membre($pdo, $idF, 'fact@recharge.test'), 100);
+$rF = $okF ? $pdo->query("SELECT * FROM wsm_orders WHERE id = " . (int) $cF['id'])->fetch() : [];
+ok('firme provisionnée par un abonnement avec NIP : recharge en client firma, même NIP, facture demandée',
+   $okF && $rF['client_type'] === 'firma' && $rF['nip'] === '5260250995' && (int) $rF['invoice'] === 1 && $rF['company'] === 'Facture Sp. z o.o.'
+   && $rF['bill_city'] === 'Warszawa' && (int) $rF['total_gross'] === 10000, $rF);
+ok('… la page ne promet plus une facture sans condition', !str_contains($page, 'Facture et TVA : celles de la commande'));
+
+// La frontière publique : ni le produit caché, ni les options internes ne passent par la boutique.
+[$qp, $eq] = wsm_shop_quote($pdo, [['id' => 'tr-recharge', 'qty' => 5]], wsm_ai_livraison_numerique($pdo), 'fr');
+ok('devis public sur tr-recharge : refusé', $eq !== [] && !$qp['lines'], $eq);
+$corps = ['items' => [['id' => 'tr-recharge', 'qty' => 200]], 'qty_max' => 5000, 'produits_caches' => ['tr-recharge'], 'delivery_method' => wsm_ai_livraison_numerique($pdo),
+          'email' => 'a@b.pl', 'phone' => '500600700', 'first_name' => 'A', 'last_name' => 'B', 'consent_terms' => 1];
+$n1 = $nbCmd();
+[$oPub, $ePub] = wsm_shop_create_order($pdo, $corps);
+ok('commande publique de tr-recharge, avec qty_max et produits_caches dans le corps : refusée, rien créé', $oPub === null && $ePub !== [] && $nbCmd() === $n1, $ePub);
 
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

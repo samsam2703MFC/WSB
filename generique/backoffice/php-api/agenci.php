@@ -831,9 +831,11 @@ function wsm_ai_sur_paiement(PDO $pdo, int $orderId): array {
         if ($agents) $lignes[] = [(string) $l['product_id'], max(1, (int) $l['qty']), $agents];
     }
     // Une recharge crédite le solde et s'arrête là : ni entreprise, ni agent, ni changement d'état.
-    // Le total de la commande est celui qui a été encaissé : un panier mêlé n'est jamais crédité en entier.
-    if ($recharge && !$lignes) return ['agents' => 0, 'recharge' => wsm_ai_recharge_crediter($pdo, $order) > 0];
-    if (!$lignes) return ['agents' => 0];
+    // Le crédit est le total encaissé : on ne l'accorde donc que si TOUTES les lignes sont la
+    // recharge et sans frais de port. Un panier mêlé ne crédite rien (trace pour le personnel) ; ses
+    // éventuels agents sont provisionnés comme d'habitude.
+    $credite = $recharge ? wsm_ai_recharge_crediter($pdo, $order) > 0 : false;
+    if (!$lignes) return ['agents' => 0, 'recharge' => $credite];
 
     $email = strtolower(trim((string) $order['email']));
     $propre = !$pdo->inTransaction();

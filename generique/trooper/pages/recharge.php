@@ -45,7 +45,7 @@ tr_head(t('Recharger'), $ctx, 'recharge');
       <?php endforeach; ?>
     </fieldset>
     <label><?= e(t('Autre montant (zł)')) ?> <input type="number" name="libre" min="<?= $min ?>" step="1" inputmode="numeric" placeholder="<?= e(t('%d zł au minimum', $min)) ?>"></label>
-    <p class="doux petit"><?= e(t('Paiement sécurisé par carte, sur la page de paiement de la boutique. Le solde est crédité dès que le paiement est confirmé. Facture et TVA : celles de la commande.')) ?></p>
+    <p class="doux petit"><?= e(t('Paiement sécurisé par carte, sur la page de paiement de la boutique. Le solde est crédité dès que le paiement est confirmé. Une facture avec TVA est émise à l\'identité de votre commande d\'abonnement si elle portait un NIP ; sinon, vous recevez un reçu.')) ?></p>
     <p><button class="btn primaire" type="submit"><?= e(t('Payer')) ?></button></p>
   </form>
 <?php endif; ?>

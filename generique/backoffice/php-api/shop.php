@@ -1971,7 +1971,16 @@ function wsm_order_mark_paid(PDO $pdo, int $orderId, string $actor = 'stripe'): 
                           paid_at = CURRENT_TIMESTAMP
                     WHERE id = ? AND payment_status <> 'oplacone'");
     $u->execute([$orderId]);
-    if ($u->rowCount() === 0) return false;                  // déjà encaissée (ou inconnue)
+    if ($u->rowCount() === 0) {                              // déjà encaissée (ou inconnue)
+        // Une recharge Trooper payée mais pas créditée (adresse inconnue, panne) se rejoue ici : le
+        // webhook ou le retour redélivré réessaie, la référence UNIQUE interdit tout double crédit.
+        $ai = __DIR__ . '/agenci.php';
+        if (is_file($ai)) {
+            try { require_once $ai; wsm_ai_recharge_rejouer($pdo, $orderId); }
+            catch (Throwable $e) { error_log('[trooper] rejeu de la recharge ' . $orderId . ' : ' . $e->getMessage()); }
+        }
+        return false;
+    }
     // Les tentatives Stripe ne passent PAS en bloc à « opłacone » : seule la
     // session réellement payée l'est (wsm_stripe_apply_session). Une page
     // « Zapłać » rechargée trois fois ouvre trois sessions ; les marquer
