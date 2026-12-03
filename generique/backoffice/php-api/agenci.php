@@ -1433,7 +1433,8 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
         $user = ($doc !== '' ? "<sources>\n$doc</sources>\n\n" : "(Aucun document de référence fourni.)\n\n") . "Demande :\n" . $t['demande'];
         [$outils, $carte] = wsm_ai_api_outils($pdo, $firma, $poste);
         $marque = wsm_ai_marque_de($pdo, $firma);
-        $blocMarque = $marque ? wsm_ai_charte_prompt($marque, wsm_ai_charte($pdo, (int) $marque['id'])) : '';
+        $charte = $marque ? wsm_ai_charte($pdo, (int) $marque['id']) : [];
+        $blocMarque = $marque ? wsm_ai_charte_prompt($marque, $charte, wsm_ai_charte_biblio($pdo, $firma, $charte)) : '';
         $body = [
             'model' => $profil['modele'], 'max_tokens' => $profil['max_tokens'],
             'system' => [['type' => 'text', 'text' => wsm_ai_prompt_systeme($firma, $poste, $fn, (bool) $t['test'], $outils !== [], $blocMarque, $marque !== null && wsm_ai_marque_proprietaire($marque, $firma)), 'cache_control' => ['type' => 'ephemeral']]],

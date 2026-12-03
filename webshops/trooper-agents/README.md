@@ -169,6 +169,24 @@ une livraison ultérieure), et un **réseau de franchisés**.
 - **Droits** : un franchisé ne voit jamais les données d'un autre client ;
   seul le propriétaire de la marque lit, en lecture seule, les données de
   portée magasin de ses franchisés.
+- **Importer la charte depuis un PDF** (Administration → Marque, propriétaire
+  de la marque ; la console le fait pour une marque sans propriétaire).
+  Fichiers : le PDF de la charte (50 Mo, 100 pages au plus), les polices
+  (TTF, OTF, WOFF2, 10 Mo) et les illustrations (JPEG, PNG, WebP, GIF, SVG
+  si le serveur sait le convertir ; 8 Mo). Les envois partent en morceaux de
+  1 Mo ; un envoi inachevé est effacé après 24 h. Le coût de la lecture est
+  estimé et affiché avant le clic, puis compté dans la consommation de
+  l'entreprise (agent « import-charte »), sauf plafond global atteint. La
+  lecture range une proposition comparée à la charte actuelle : rien n'est
+  écrit sans le clic « Appliquer la proposition », champ par champ. Le
+  fichier confié au fournisseur du modèle est supprimé juste après la lecture,
+  réussie ou non. Sans clé, une proposition d'exemple, marquée, est montrée.
+- **Dans les agents** : le bloc « La marque » du prompt cite les
+  typographies (nom et usage), les polices dont le fichier est disponible et
+  les illustrations (titre et usage), jamais un chemin ni un identifiant.
+- **Un franchisé qui quitte la marque** devient propriétaire d'une marque
+  provisoire : son ton propre passe dans la charte de cette marque (puis est
+  effacé de sa fiche), l'agent le garde donc une seule fois.
 - **Console** : l'écran « Marki i sklepy » liste les marques, leurs magasins et
   leurs clients rattachés.
 

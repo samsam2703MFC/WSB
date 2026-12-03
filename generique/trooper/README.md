@@ -78,3 +78,39 @@ Puis importer le catalogue (`php backoffice/php-api/migrate.php --import-katalog
 « agenci » dans la console, et ouvrir `http://127.0.0.1:8099/trooper/?p=essai`.
 Sans serveur de messagerie, le lien de confirmation se lit dans le journal des
 e-mails de la console.
+
+## Importer la charte depuis un PDF
+
+Sur la page `marque` (propriétaire de la marque seulement), le bloc
+« Importer la charte » reçoit trois sortes de fichiers : le **PDF** de la charte
+(50 Mo, 100 pages au plus), des **polices** (TTF, OTF, WOFF2, 10 Mo) et des
+**illustrations** (JPEG, PNG, WebP, GIF, SVG selon le serveur ; 8 Mo). Le type
+est reconnu par le contenu du fichier, jamais par son nom. Chaque envoi part en
+morceaux de 1 Mo (`envoi.js`, avec une barre de progression) ; un envoi
+inachevé est effacé après 24 h.
+
+1. Déposez le PDF : la médiathèque de la marque le garde, avec le **coût
+   estimé** de sa lecture (pages, crédits), affiché avant tout clic.
+2. « Lire la charte » : le PDF est lu, puis le fichier confié au fournisseur du
+   modèle est **supprimé aussitôt**, que la lecture réussisse ou non. Les
+   crédits sont comptés sur l'entreprise ; la lecture est refusée si son
+   plafond global est atteint.
+3. L'écran de **comparaison** montre, champ par champ, la charte actuelle et la
+   proposition (ton, mots à éviter, hashtags, exemples, couleurs,
+   typographies). **Rien n'est écrit sans le clic « Appliquer la
+   proposition »** ; décochez ce que vous gardez. « Ignorer la proposition »
+   l'efface sans rien changer.
+
+Les polices déposées sont reliées aux typographies de la charte du même nom, et
+les agents citent les typographies et les illustrations de la marque par leur
+nom, leur titre et leur usage. Sans clé du service, une proposition d'exemple,
+clairement marquée, remplace la lecture.
+
+Captures (bureau 1280 px et iPhone 13, en polonais, français, anglais et
+néerlandais) dans `docs/trooper-import-charte/` :
+`import-<bureau|iphone13>-<pl|fr|en|nl>.png` (le bloc d'import),
+`envoi-…` (un envoi en cours) et `comparaison-…` (l'écran de comparaison).
+
+![Bloc d'import, bureau](../../docs/trooper-import-charte/import-bureau-fr.png)
+![Envoi en cours, iPhone 13](../../docs/trooper-import-charte/envoi-iphone13-fr.png)
+![Comparaison, bureau](../../docs/trooper-import-charte/comparaison-bureau-fr.png)

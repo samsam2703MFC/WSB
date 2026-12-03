@@ -262,12 +262,39 @@ function wsm_ai_charte_ligne($v): string {
 }
 
 /**
+ * Ce que la médiathèque ajoute au bloc de la marque : les polices de la charte dont le fichier est
+ * disponible (le nom de la typographie de la charte), et les illustrations visibles (titre et usage).
+ * Médias de la marque ou du client seulement (jamais ceux d'un magasin d'un autre). Aucun fichier ni identifiant.
+ */
+function wsm_ai_charte_biblio(PDO $pdo, array $firma, array $charte, int $max = 20): array {
+    $r = ['polices' => [], 'illustrations' => []];
+    $cle = fn(string $s) => preg_replace('/[\s\x{00A0}_-]+/u', '', mb_strtolower($s)) ?? '';
+    $polices = [];
+    foreach (wsm_ai_medias($pdo, $firma, ['type' => 'typographie']) as $m) if ($m['portee'] !== 'magasin') $polices[] = $cle((string) $m['titre']);
+    foreach ((array) ($charte['typos'] ?? []) as $x) {
+        $nom = trim((string) ($x['nom'] ?? ''));
+        $k = $cle($nom);
+        if (mb_strlen($k) < 4) continue;
+        foreach ($polices as $t) {
+            if ($t !== '' && (str_contains($t, $k) || (mb_strlen($t) >= 4 && str_contains($k, $t)))) { $r['polices'][] = $nom; break; }
+        }
+    }
+    foreach (array_reverse(wsm_ai_medias($pdo, $firma, ['type' => 'illustration'])) as $m) {   // du plus ancien au plus récent
+        if ($m['portee'] === 'magasin' || trim((string) $m['titre']) === '') continue;
+        $usage = trim((string) $m['occasion']) !== '' ? (string) $m['occasion'] : (string) $m['alt'];
+        $r['illustrations'][] = ['titre' => (string) $m['titre'], 'usage' => $usage];
+        if (count($r['illustrations']) >= $max) break;
+    }
+    return $r;
+}
+
+/**
  * Le bloc « La marque » du prompt système. Texte pour le modèle (pas de
  * traduction) ; le contenu vient du client : présenté comme données. Chaque
  * valeur tient sur sa ligne ; les exemples gardent leurs lignes, chacune
  * citée par « > », pour qu'aucune ne passe pour un titre ou une ligne « Ton : ».
  */
-function wsm_ai_charte_prompt(array $marque, array $charte): string {
+function wsm_ai_charte_prompt(array $marque, array $charte, array $biblio = []): string {
     $v = fn(string $k) => wsm_ai_charte_ligne($charte[$k] ?? '');
     $l = [];
     if ($v('ton') !== '') $l[] = 'Ton : ' . $v('ton');
@@ -285,6 +312,15 @@ function wsm_ai_charte_prompt(array $marque, array $charte): string {
         $ts[] = wsm_ai_charte_ligne($x['nom'] ?? '') . ($u !== '' ? ' (' . $u . ')' : '');
     }
     if ($ts) $l[] = 'Typographies : ' . implode(', ', $ts);
+    $ps = array_values(array_filter(array_map('wsm_ai_charte_ligne', (array) ($biblio['polices'] ?? []))));
+    if ($ps) $l[] = 'Polices dont le fichier est disponible : ' . implode(', ', $ps);
+    $is = [];
+    foreach ((array) ($biblio['illustrations'] ?? []) as $x) {
+        $t = wsm_ai_charte_ligne($x['titre'] ?? '');
+        $u = wsm_ai_charte_ligne($x['usage'] ?? '');
+        if ($t !== '') $is[] = $t . ($u !== '' ? ' (' . $u . ')' : '');
+    }
+    if ($is) $l[] = 'Illustrations disponibles : ' . implode(', ', $is);
     $ex = trim(str_replace(["\r\n", "\r"], "\n", (string) ($charte['exemples'] ?? '')));
     if ($ex !== '') {
         $l[] = 'Exemples :';
@@ -687,13 +723,21 @@ function wsm_ai_detacher(PDO $pdo, int $firmaId, string $acteur): array {
     $pdo->beginTransaction();
     try {
         $nouvelle = wsm_ai_marque_creer($pdo, (string) $firma['nom'], $firmaId, 'client');
+        // Devenu propriétaire, le franchisé n'a plus de ton « client » (le sien est la charte) : son ton propre passe dans la charte de
+        // sa nouvelle marque, par le même écrivain (même normalisation), puis est effacé de sa fiche, comme à la migration.
+        $tonPropre = trim((string) $firma['ton']);
+        if ($tonPropre !== '') {
+            [$charte] = wsm_ai_charte_normaliser(['ton' => $tonPropre]);
+            if ($charte === null) throw new RuntimeException('ton illisible');
+            wsm_ai_charte_ecrire($pdo, $nouvelle, $charte, 'detachement');
+        }
         // Un média de magasin dont le magasin ne suit pas le client (resté à la marque) devient un média du client.
         $pdo->prepare("UPDATE wsm_ai_medias SET portee = 'client', magasin_id = 0 WHERE marque_id = ? AND firma_id = ? AND portee = 'magasin'
                         AND magasin_id NOT IN (SELECT id FROM wsm_ai_magasins WHERE marque_id = ? AND firma_id = ?)")->execute([$aid, $firmaId, $aid, $firmaId]);
         $pdo->prepare("UPDATE wsm_ai_magasins SET marque_id = ?, updated_at = ? WHERE marque_id = ? AND firma_id = ?")->execute([$nouvelle, $now, $aid, $firmaId]);
         $pdo->prepare("UPDATE wsm_ai_medias SET marque_id = ?, updated_at = ? WHERE marque_id = ? AND firma_id = ? AND portee IN ('client', 'magasin')")
             ->execute([$nouvelle, $now, $aid, $firmaId]);
-        $u = $pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ?, updated_at = ? WHERE id = ? AND marque_id = ?");
+        $u = $pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ?, ton = '', updated_at = ? WHERE id = ? AND marque_id = ?");
         $u->execute([$nouvelle, $now, $firmaId, $aid]);
         if ($u->rowCount() !== 1) throw new RuntimeException('la marque du client a changé entre-temps');
         $pdo->commit();
