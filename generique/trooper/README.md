@@ -42,6 +42,15 @@ pages/        une page par écran, fermé au web (.htaccess) et chaque page
   que la fin, un champ vide le garde.
 - **Supprimer l'espace** exige une connexion de moins de 15 minutes et le nom
   de l'entreprise recopié.
+- **Fichiers privés** : les médias (photos, vidéos, documents, logos) vivent
+  dans `wsm_data_dir()/trooper-medias`, dossier fermé au web (`.htaccess`).
+  Un fichier n'est servi que par la page `media`, après contrôle des droits :
+  sinon 404 sans corps, jamais de lien direct.
+- **Droits par portée** : un média est de portée *entreprise* (le client),
+  *magasin* ou *marque*. Un franchisé ne voit jamais les données d'un autre
+  client ; seul le propriétaire de la marque lit, en lecture seule, ce qui
+  est de portée magasin chez ses franchisés. Une invitation (`rejoindre`)
+  rattache un client à une marque.
 - Une tâche s'exécute après la réponse (`fastcgi_finish_request`) ; la page de
   la tâche se recharge seule tant qu'elle tourne.
 
