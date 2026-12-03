@@ -243,6 +243,21 @@ function wsm_ai_journal_lire(PDO $pdo, int $firmaId, int $limite = 30): array {
     } catch (Throwable $e) { return []; }
 }
 
+/**
+ * Le détail d'une ligne du journal, dans la langue courante, à l'affichage seulement (le texte gardé en base ne change pas) :
+ * le code du type de média (« typographie ») devient son libellé, le marqueur « exemple » et le compte de crédits sont traduits.
+ */
+function wsm_ai_journal_detail(string $action, string $detail): string {
+    if ($action === 'media_ajoute' && preg_match('/^(\S+) (.*)$/us', $detail, $m) && isset(WSM_AI_MEDIA_TYPES[$m[1]])) {
+        return wsm_ai_t(WSM_AI_MEDIA_TYPES[$m[1]]) . ' ' . $m[2];
+    }
+    if ($action === 'charte_lue') {
+        if (preg_match('/^exemple, (.*)$/us', $detail, $m)) return wsm_ai_t('exemple') . ', ' . $m[1];
+        if (preg_match('/^(.*), (\d+) crédit\(s\)$/us', $detail, $m)) return $m[1] . ', ' . wsm_ai_t('%d crédit(s)', (int) $m[2]);
+    }
+    return $detail;
+}
+
 /** La clé Claude de la boutique (Klucze i integracje → anthropic_api_key). */
 function wsm_ai_cle(): string {
     if (is_file(__DIR__ . '/translate.php')) {

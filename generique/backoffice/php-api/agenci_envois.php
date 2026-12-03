@@ -17,6 +17,7 @@
 declare(strict_types=1);
 
 const WSM_AI_ENVOI_MORCEAU = 1048576;   // 1 Mo
+const WSM_AI_ENVOI_INACTIF = 900;   // secondes sans morceau reçu avant qu'un envoi soit tenu pour abandonné
 const WSM_AI_ENVOIS_MAX_MEMBRE = 3;                // envois en cours par membre
 const WSM_AI_ENVOIS_MAX_FIRMA = 200 * 1048576;     // somme des tailles annoncées des envois en cours d'une entreprise
 
@@ -65,6 +66,8 @@ function wsm_ai_envoi_ouvrir(array $firma, array $membre, string $nom, int $tail
             if (!preg_match('/^[a-f0-9]{24}$/', $nomDossier) || !is_file("$racine/$nomDossier/envoi.json")) continue;
             $x = json_decode((string) @file_get_contents("$racine/$nomDossier/envoi.json"), true);
             if (!is_array($x) || (int) ($x['firma_id'] ?? 0) !== (int) $firma['id']) continue;
+            // Un envoi inactif depuis plus de 15 minutes est abandonné (le navigateur n'en reprend aucun) : il ne compte pas et il est effacé.
+            if (time() - (int) @filemtime("$racine/$nomDossier") > WSM_AI_ENVOI_INACTIF && !is_link("$racine/$nomDossier")) { wsm_ai_envoi_effacer("$racine/$nomDossier"); continue; }
             $volume += (int) ($x['taille'] ?? 0);
             if ((int) ($x['membre_id'] ?? 0) === (int) $membre['id']) $siens++;
         }
@@ -118,7 +121,7 @@ function wsm_ai_envoi_morceau(array $firma, array $membre, string $id, int $inde
  * (mêmes droits, mêmes contrôles de contenu) et efface l'envoi. $meta : la portée,
  * le magasin, le titre… Même retour que wsm_ai_media_ajouter_chemin : [ok, message, id].
  * $deposer (la console, pour une marque sans propriétaire) : fn(chemin, nom d'origine, meta complète) => même retour ; par défaut la médiathèque du client.
- * Un refus avant l'assemblage garde le dossier (l'envoi peut être repris).
+ * Un refus avant l'assemblage garde le dossier (l'envoi peut être repris) ; après l'assemblage, le dossier est effacé quel que soit le verdict du contenu.
  */
 function wsm_ai_envoi_finir(PDO $pdo, array $firma, array $membre, string $id, array $meta, ?callable $deposer = null): array {
     $env = wsm_ai_envoi_meta($firma, $membre, $id);
@@ -151,7 +154,8 @@ function wsm_ai_envoi_finir(PDO $pdo, array $firma, array $membre, string $id, a
     $meta = ['type' => (string) $env['type']] + $meta;
     $r = $deposer !== null ? $deposer($assemble, (string) $env['nom'], $meta) : wsm_ai_media_ajouter_chemin($pdo, $firma, $membre, $assemble, (string) $env['nom'], $meta);
     @unlink($assemble);
-    if ($r[0]) wsm_ai_envoi_effacer($d);   // avant de rendre le verrou : un second « finir » ne retrouve plus rien
+    // Succès ou refus de contenu, l'envoi est fini : un refus est final (relancer sur les mêmes morceaux échouerait pareil) et ne doit pas occuper une place.
+    wsm_ai_envoi_effacer($d);   // avant de rendre le verrou : un second « finir » ne retrouve plus rien
     fclose($verrou);
     return $r;
 }

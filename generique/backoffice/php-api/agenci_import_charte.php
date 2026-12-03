@@ -137,7 +137,7 @@ function wsm_ai_charte_prix(PDO $pdo, array $profil, int $tin, int $tout): array
 
 /**
  * L'estimation affichée avant la lecture : pages du PDF, crédits (profil « classification »).
- * 'erreur' est non vide si la lecture est refusée d'avance (protégé, plus de 100 pages, illisible).
+ * 'erreur' est non vide si la lecture est refusée d'avance (protégé, plus de 100 pages comptées exactement).
  * 'approx' : le nombre de pages n'a pas pu être compté (PDF à objets compressés), estimé d'après la taille.
  */
 function wsm_ai_charte_estimer(PDO $pdo, array $media): array {
@@ -146,11 +146,11 @@ function wsm_ai_charte_estimer(PDO $pdo, array $media): array {
     if ($a === null) return ['pages' => 0, 'credits' => 0, 'erreur' => wsm_ai_t('Le fichier du PDF est introuvable.'), 'approx' => false];
     $pages = $a['pages'] > 0 ? $a['pages'] : wsm_ai_charte_pdf_pages_compresse($chemin);
     $approx = $pages === 0;
-    // Page tree illisible : estimation d'après la taille, sans plafond (un très gros fichier peut être refusé) ; la limite de 100 pages du fournisseur reste le dernier garde-fou.
+    // Page tree illisible : estimation d'après la taille, jamais un refus local (le compte n'est pas exact) ; la limite de 100 pages du fournisseur est le garde-fou (4xx au dépôt, rien compté).
     if ($approx) $pages = max(1, (int) ceil(((int) filesize($chemin)) / 61440));
     $erreur = '';
     if ($a['chiffre']) $erreur = wsm_ai_t('Ce PDF est protégé par un mot de passe : retirez la protection puis déposez-le de nouveau.');
-    elseif ($pages > WSM_AI_CHARTE_PAGES_MAX) $erreur = wsm_ai_t('Ce PDF compte %d pages : la lecture en accepte 100 au plus. Déposez seulement les pages de la charte.', $pages);
+    elseif (!$approx && $pages > WSM_AI_CHARTE_PAGES_MAX) $erreur = wsm_ai_t('Ce PDF compte %d pages : la lecture en accepte 100 au plus. Déposez seulement les pages de la charte.', $pages);
     $profil = wsm_ai_profil_resolu($pdo, [], 'classification');
     [, $credits] = wsm_ai_charte_prix($pdo, $profil, $pages * WSM_AI_CHARTE_JETONS_PAGE, WSM_AI_CHARTE_JETONS_SORTIE);
     return ['pages' => $pages, 'credits' => $credits, 'erreur' => $erreur, 'approx' => $approx];
@@ -273,6 +273,8 @@ function wsm_ai_charte_lire(PDO $pdo, array $firma, array $membre, int $mediaId)
     $marque = wsm_ai_marque_de($pdo, $firma);
     if (!$marque) return [false, wsm_ai_t('Ce compte n\'a pas de marque.')];
     if (!wsm_ai_marque_proprietaire($marque, $firma)) return [false, wsm_ai_t('Seul le propriétaire de la marque modifie sa charte.')];
+    // Même règle que les nouvelles tâches (wsm_ai_tache_creer) : une lecture est payante, elle est réservée aux entreprises en essai ou abonnées.
+    if (!in_array((string) ($firma['etat'] ?? ''), ['essai', 'abonne'], true)) return [false, wsm_ai_t('Votre espace ne permet pas de nouvelles tâches (%s).', isset(WSM_AI_ETATS[$firma['etat']]) ? wsm_ai_t(WSM_AI_ETATS[$firma['etat']]) : $firma['etat'])];
     [$media, $chemin, $err] = wsm_ai_charte_media($pdo, $firma, $mediaId);
     if ($media === null) return [false, $err];
     return wsm_ai_charte_lire_fichier($pdo, $firma, $marque, $media, $chemin, (string) ($membre['email'] ?? ''));

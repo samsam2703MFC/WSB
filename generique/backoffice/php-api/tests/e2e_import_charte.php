@@ -185,6 +185,30 @@ ok('une autre entreprise n\'est pas gênée', wsm_ai_envoi_ouvrir($fB, $mB, 'b.p
 $envoyer($fF, $mF, $trois[0][1], [$faux(10)]);
 ok('terminer un envoi libère une place', wsm_ai_envoi_finir($pdo, $fF, $mF, $trois[0][1], ['portee' => 'client', 'titre' => 'Libère'])[0] && wsm_ai_envoi_ouvrir($fF, $mF, 'apres.pdf', 10, 'document')[0]);
 $vider();
+// Un refus de contenu est final : le dossier part, trois refus ne bloquent donc pas le membre.
+for ($i = 0; $i < 3; $i++) {
+    [, $idR] = wsm_ai_envoi_ouvrir($fF, $mF, "refus$i.pdf", 100, 'document');
+    $envoyer($fF, $mF, $idR, [str_repeat('Z', 100)]);
+    $rR = wsm_ai_envoi_finir($pdo, $fF, $mF, $idR, ['portee' => 'client', 'titre' => "Refus $i"]);
+    if ($rR[0] || is_dir($dossier($idR))) break;
+}
+ok('un contenu refusé efface son dossier d\'envoi', $i === 3 && !$rR[0] && count(glob("$envois/*", GLOB_ONLYDIR) ?: []) === 0, [$i, $rR]);
+ok('après trois refus, une quatrième ouverture réussit', wsm_ai_envoi_ouvrir($fF, $mF, 'quatrieme.pdf', 100, 'document')[0]);
+$vider();
+// Un envoi inactif depuis plus de 15 minutes ne compte plus dans le plafond (et il est effacé) ; un envoi vivant compte.
+$ids = [];
+for ($i = 0; $i < 3; $i++) $ids[] = wsm_ai_envoi_ouvrir($fF, $mF, "inactif$i.pdf", 10, 'document')[1];
+touch($dossier($ids[0]), time() - 16 * 60);
+touch($dossier($ids[1]), time() - 20 * 60);
+[$okI, , ] = wsm_ai_envoi_ouvrir($fF, $mF, 'apres-inactifs.pdf', 10, 'document');
+ok('deux envois inactifs depuis plus de 15 min ne comptent pas : la 4e ouverture réussit, les inactifs sont effacés',
+   $okI && !is_dir($dossier($ids[0])) && !is_dir($dossier($ids[1])) && is_dir($dossier($ids[2])));
+$vider();
+$vivants = [];
+for ($i = 0; $i < 3; $i++) $vivants[] = wsm_ai_envoi_ouvrir($fF, $mF, "vivant$i.pdf", 10, 'document')[1];
+touch($dossier($vivants[0]), time() - 10 * 60);
+ok('des envois de moins de 15 min comptent toujours : la 4e ouverture est refusée', !wsm_ai_envoi_ouvrir($fF, $mF, 'trop.pdf', 10, 'document')[0] && is_dir($dossier($vivants[0])));
+$vider();
 $gros = 50 * $Mo;
 $cinquante = [];
 for ($i = 0; $i < 3; $i++) $cinquante[] = wsm_ai_envoi_ouvrir($fF, $mF, "video$i.mp4", $gros, 'video')[0];
@@ -632,6 +656,43 @@ $fPlaf = wsm_ai_firma($pdo, $idF);
 ok('plafond global atteint : refus avant tout appel', !$ok8 && $msg8 !== '' && $appelsM === [] && $appelsF === [], $msg8);
 $pdo->prepare("UPDATE wsm_ai_firmy SET budget_global = 0 WHERE id = ?")->execute([$idF]);
 
+// L'état de l'entreprise : seules les entreprises en essai ou abonnées lisent (comme pour les nouvelles tâches).
+$etatMsg = [];
+foreach (['suspendu', 'essai_expire', 'abonnement_expire', 'en_attente'] as $etat) {
+    $remise();
+    $pdo->prepare("UPDATE wsm_ai_firmy SET etat = ? WHERE id = ?")->execute([$etat, $idF]);
+    $avantE = $credits();
+    [$okE, $etatMsg[$etat]] = wsm_ai_charte_lire($pdo, wsm_ai_firma($pdo, $idF), $mF, $idPdf);
+    ok("entreprise « $etat » : lecture refusée avant tout dépôt ou appel, aucun crédit, rien rangé", !$okE && $etatMsg[$etat] !== '' && $appelsM === [] && $appelsF === [] && $credits() === $avantE && wsm_ai_charte_proposition($pdo, $marqueId) === null, $etatMsg[$etat]);
+}
+ok('le message de l\'état est celui des nouvelles tâches', $etatMsg['suspendu'] === wsm_ai_t('Votre espace ne permet pas de nouvelles tâches (%s).', wsm_ai_t(WSM_AI_ETATS['suspendu'])), $etatMsg['suspendu']);
+foreach (['essai', 'abonne'] as $etat) {
+    $remise();
+    $pdo->prepare("UPDATE wsm_ai_firmy SET etat = ? WHERE id = ?")->execute([$etat, $idF]);
+    [$okE] = wsm_ai_charte_lire($pdo, wsm_ai_firma($pdo, $idF), $mF, $idPdf);
+    ok("entreprise « $etat » : la lecture a lieu", $okE && count($appelsM) === 1);
+}
+$pdo->prepare("UPDATE wsm_ai_firmy SET etat = 'essai' WHERE id = ?")->execute([$idF]);
+
+// Le journal à l'affichage : type de média et marqueur « exemple » traduits, le texte gardé ne change pas.
+$jt = [];
+foreach (['pl', 'en', 'nl'] as $lg) {
+    wsm_ai_langue($lg);
+    $jt[$lg] = [wsm_ai_journal_detail('media_ajoute', 'typographie Gotham Bold (#5)'), wsm_ai_journal_detail('charte_lue', 'exemple, Atelier (#2)'), wsm_ai_journal_detail('charte_lue', 'Atelier (#2), 12 crédit(s)')];
+}
+wsm_ai_langue('fr');
+ok('journal : le type « typographie » est rendu par son libellé traduit (pl, en, nl)', str_starts_with($jt['pl'][0], 'Typografia Gotham Bold') && str_starts_with($jt['en'][0], 'Typography Gotham Bold') && str_starts_with($jt['nl'][0], 'Typografie Gotham Bold'), $jt);
+ok('journal : le marqueur « exemple » est traduit (pl, en, nl)', str_starts_with($jt['pl'][1], 'przykład, ') && str_starts_with($jt['en'][1], 'example, ') && str_starts_with($jt['nl'][1], 'voorbeeld, ') && str_ends_with($jt['pl'][1], 'Atelier (#2)'), $jt);
+ok('journal : le compte de crédits est traduit, le français et les autres lignes restent tels quels',
+   $jt['pl'][2] === 'Atelier (#2), 12 kredyt(ów)' && wsm_ai_journal_detail('media_ajoute', 'typographie Gotham Bold (#5)') === 'Typographie Gotham Bold (#5)' && wsm_ai_journal_detail('media_modifie', 'photo X (#1)') === 'photo X (#1)', $jt);
+foreach (['photo', 'logo', 'document', 'illustration', 'video'] as $tcode) {
+    wsm_ai_langue('en');
+    $bonT = wsm_ai_journal_detail('media_ajoute', "$tcode Titre (#1)") === wsm_ai_t(WSM_AI_MEDIA_TYPES[$tcode]) . ' Titre (#1)' && !str_starts_with(wsm_ai_journal_detail('media_ajoute', "$tcode Titre (#1)"), "$tcode ");
+    wsm_ai_langue('fr');
+    if (!$bonT) break;
+}
+ok('journal : tous les codes de type (photo, logo, document, illustration, video) passent par leur libellé', $bonT);
+
 // Droits : franchisé, collaborateur, média d'une autre marque.
 $remise();
 [$ok9] = wsm_ai_charte_lire($pdo, $fB, $mB, $idPdf);
@@ -663,10 +724,21 @@ $grosSansArbre = "$tmp/gros.pdf";
 file_put_contents($grosSansArbre, "%PDF-1.5\n" . str_repeat('z', 7 * 1048576));
 $idGros = $depC(file_get_contents($grosSansArbre), 'gros.pdf');
 $eg = wsm_ai_charte_estimer($pdo, wsm_ai_media($pdo, $idGros));
-ok('arbre illisible : estimation d\'après la taille, sans plafond à 100, donc refusable', $eg['approx'] === true && $eg['pages'] > 100 && $eg['erreur'] !== '', $eg);
+ok('arbre illisible : estimation d\'après la taille, marquée approximative, jamais refusée localement', $eg['approx'] === true && $eg['pages'] > 100 && $eg['erreur'] === '', $eg);
+$remise();
+wsm_ai_transport($modeleOk($reponse)); wsm_ai_fichiers_transport($fichiersOk());
+[$okG] = wsm_ai_charte_lire($pdo, $fF, $mF, $idGros);
+ok('PDF de 7 Mo à pages incomptables : la lecture va jusqu\'au transport (la limite du fournisseur décide)', $okG && count($appelsF) === 2 && count($appelsM) === 1, $appelsF);
+$remise();
+wsm_ai_fichiers_transport($fichiersOk(400));
+$avantG = $credits();
+[$okG2, $msgG2] = wsm_ai_charte_lire($pdo, $fF, $mF, $idGros);
+ok('PDF de 7 Mo refusé par le fournisseur (4xx) : message clair, aucun crédit', !$okG2 && $msgG2 !== '' && $credits() === $avantG && $appelsM === [], $msgG2);
+wsm_ai_fichiers_transport($fichiersOk());
 
 // Erreurs HTTP : service (401/403), occupé (429/5xx), refus du PDF (autre 4xx).
 $msgs = [];
+$avantC = $credits();
 foreach ([401, 403, 429, 503, 413] as $c) {
     $remise();
     wsm_ai_fichiers_transport($fichiersOk($c));
