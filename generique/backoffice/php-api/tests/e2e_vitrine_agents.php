@@ -84,8 +84,8 @@ ok('pas plus de trois agents (la limite de l\'essai)', str_contains($va, "'max' 
 
 echo "-- 4. essai et abonnement --\n";
 $essai = $lire('generique/trooper/pages/essai.php');
-ok("l'essai coche les agents de ?agents=a,b,c (au plus la limite)", str_contains($essai, "array_slice(explode(',', (string) \$_GET['agents']), 0, \$max)"));
-ok("l'essai coche encore l'agent de ?agent=kod", str_contains($essai, "[(string) \$_GET['agent']]"));
+ok("l'essai coche les agents de ?agents=a,b,c (au plus la limite)", str_contains($essai, "array_slice(explode(',', \$_GET['agents']), 0, \$max)"));
+ok("l'essai coche encore l'agent de ?agent=kod", str_contains($essai, "is_string(\$_GET['agent'] ?? null) ? [\$_GET['agent']]"));
 ok("« Commander » (espace client) ouvre l'abonnement sur la fiche", str_contains($lire('generique/backoffice/php-api/agenci.php'), "rawurlencode((string) \$r['slug']) . '?abonnement=1'"));
 ok('la fiche ne montre la commande que pour ?abonnement=1', str_contains($va, "if (empty(\$_GET['abonnement'])) return '';") && str_contains($va, 'name="add"'));
 
@@ -107,7 +107,7 @@ ok('les textes français du code (espace client, vitrine, e-mails)', ($t = array
 // Les littéraux affichés hors traduction (séparateurs, cases vides) : hors commentaires.
 $code = [];
 foreach (array_merge(glob("$racine/generique/trooper/*.php") ?: [], glob("$racine/generique/trooper/pages/*.php") ?: [],
-                     ["$api/agenci.php", "$api/agenci_api.php", "$racine/generique/shop/vitrine_agents.php", "$racine/generique/shop/vitrine-agents.js"]) as $f) {
+                     ["$api/agenci.php", "$api/agenci_api.php", "$api/agenci_marques.php", "$api/agenci_medias.php", "$racine/generique/shop/vitrine_agents.php", "$racine/generique/shop/vitrine-agents.js"]) as $f) {
     foreach (token_get_all((string) file_get_contents($f)) as $tok) {
         if (is_array($tok) && !in_array($tok[0], [T_COMMENT, T_DOC_COMMENT], true) && str_contains($tok[1], $D)) $code[] = basename($f) . ':' . $tok[2];
     }
@@ -209,6 +209,29 @@ ok('pas de bouton jaune répété dans une liste', $jauneEnListe === [], $jauneE
 $poste = $lire('generique/trooper/pages/poste.php');
 ok('configurer, tester, activer : un seul jaune, à l\'étape où l\'on en est',
    !str_contains($poste, 'class="btn primaire"') && substr_count($poste, '<?= $bouton(') === 3 && str_contains($lire('generique/trooper/pages/admin.php'), "? 'sombre' : 'primaire'"));
+// Les pages de la marque : Marque, Magasins, Rejoindre, Médiathèque, et media
+// (les fichiers, servis après contrôle, sans HTML).
+$tr = "$racine/generique/trooper";
+$idx = $lire('generique/trooper/index.php');
+foreach (['marque', 'magasins', 'rejoindre'] as $pg) ok("la page $pg est routée", str_contains($idx, "'$pg'") && is_file("$tr/pages/$pg.php"));
+ok('rejoindre est publique, media ne l\'est pas', preg_match("/TR_PUBLIQUES = \[[^\]]*'rejoindre'/", $idx) && !preg_match("/TR_PUBLIQUES = \[[^\]]*'media'/", $idx));
+ok('l\'entreprise ne porte plus le ton', !str_contains((string) file_get_contents("$tr/pages/entreprise.php"), 'name="ton"'));
+foreach (['marque', 'magasins', 'rejoindre'] as $pg) ok("$pg : au plus un bouton jaune", is_file("$tr/pages/$pg.php") && substr_count((string) file_get_contents("$tr/pages/$pg.php"), 'primaire') <= 1);
+foreach (['mediatheque', 'media'] as $pg) ok("la page $pg est routée", str_contains($idx, "'$pg'") && is_file("$tr/pages/$pg.php"));
+ok('ni mediatheque ni media ne sont publiques', !preg_match("/TR_PUBLIQUES = \[[^\]]*'(mediatheque|media)'/", $idx));
+ok('mediatheque : au plus un bouton jaune', is_file("$tr/pages/mediatheque.php") && substr_count((string) file_get_contents("$tr/pages/mediatheque.php"), 'primaire') <= 1);
+ok('le menu donne la Médiathèque après la Marque', str_contains($tlib, "'marque' => t('Marque'), 'mediatheque' => t('Médiathèque')"));
+$pmt = is_file("$tr/pages/mediatheque.php") ? (string) file_get_contents("$tr/pages/mediatheque.php") : '';
+ok('la médiathèque : envoi en multipart, vignettes paresseuses, icône pour document et vidéo',
+   str_contains($pmt, 'enctype="multipart/form-data"') && str_contains($pmt, 'loading="lazy"') && str_contains($pmt, 'wsm_ai_media_ajouter(') && str_contains($pmt, "'document', 'video'"));
+$pmd = is_file("$tr/pages/media.php") ? (string) file_get_contents("$tr/pages/media.php") : '';
+ok('media : aucun HTML, les en-têtes de la spec, un nom assaini, readfile puis exit',
+   $pmd !== '' && !str_contains($pmd, 'tr_head(') && !str_contains($pmd, 'tr_foot(') && str_contains($pmd, 'wsm_ai_media_fichier(')
+   && str_contains($pmd, "header('X-Content-Type-Options: nosniff')") && str_contains($pmd, "header('Cache-Control: private, max-age=300')")
+   && str_contains($pmd, '[^A-Za-z0-9._-]') && str_contains($pmd, 'readfile(') && str_contains($pmd, 'http_response_code(404)') && str_contains($pmd, 'session_write_close()'));
+$tcssN2 = (string) preg_replace('~/\*.*?\*/~s', '', $tcss);
+ok('la grille de vignettes : proportion fixe (pas de saut de mise en page), colonnes souples',
+   (bool) preg_match('/\.grille-medias \{[^}]*grid-template-columns: repeat\(auto-fill, minmax\(/', $tcssN2) && (bool) preg_match('/\.media-vignette \{[^}]*aspect-ratio:/', $tcssN2));
 ok("le texte de l'accueil sans alerte est traduit",
    count(array_filter(['pl', 'en', 'nl'], fn($l) => isset((require "$api/agenci_lang/$l.php")['Tout est en ordre : rien ne demande votre attention.']))) === 3);
 

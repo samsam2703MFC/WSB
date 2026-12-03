@@ -3,9 +3,10 @@
 //  index.php, l'aiguillage de l'espace client Trooper : ?p=<page>.
 //
 //  Pages publiques : connexion, essai, lien (ouverture d'un lien reçu par
-//  e-mail). Toutes les autres exigent une session ET une entreprise choisie.
+//  e-mail), rejoindre (invitation à rejoindre une marque). Toutes les autres exigent une session ET une entreprise choisie.
 //  Les pages vivent dans pages/ (fermé au web) et ne sont jamais appelées
-//  directement.
+//  directement. La page « media » rend un fichier, pas du HTML : elle ne
+//  passe jamais par tr_head() et sort d'elle-même.
 // ============================================================================
 declare(strict_types=1);
 
@@ -28,12 +29,12 @@ if (!wsm_ai_wlaczone($pdo)) {
     exit;
 }
 
-const TR_PUBLIQUES = ['connexion', 'essai', 'lien', 'sortie'];
-const TR_PAGES = ['connexion', 'essai', 'lien', 'sortie', 'choisir',
+const TR_PUBLIQUES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre'];
+const TR_PAGES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre', 'choisir',
                   'accueil', 'mes-agents', 'agent', 'taches', 'tache', 'validations', 'automatisations',
-                  'admin', 'entreprise', 'agents', 'poste', 'connaissances', 'connexions', 'equipe', 'conso', 'abonnement', 'confidentialite', 'export'];
+                  'admin', 'entreprise', 'marque', 'mediatheque', 'media', 'magasins', 'agents', 'poste', 'connaissances', 'connexions', 'equipe', 'conso', 'abonnement', 'confidentialite', 'export'];
 
-$p = (string) ($_GET['p'] ?? '');
+$p = is_string($_GET['p'] ?? null) ? $_GET['p'] : '';
 $ctx = tr_ctx();
 $connecte = $ctx['email'] !== '' || $ctx['support'] !== null;
 
@@ -46,7 +47,10 @@ if (!in_array($p, TR_PUBLIQUES, true)) {
 }
 
 if (tr_post()) {
-    if (!tr_csrf_ok()) { http_response_code(400); tr_aller($p === 'lien' ? 'connexion' : $p, [], t('La page a expiré : recommencez.'), 'err'); }
+    // Un envoi plus lourd que ce que PHP accepte arrive VIDE (ni champs ni jeton) : le dire, plutôt que « la page a expiré ».
+    if (!$_POST && !$_FILES && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) tr_aller($p, [], t('L\'envoi est trop lourd pour le serveur : choisissez un fichier plus léger.'), 'err');
+    $garder = in_array($p, ['rejoindre', 'essai'], true) && is_string($_GET['i'] ?? null) && $_GET['i'] !== '' ? ['i' => $_GET['i']] : [];
+    if (!tr_csrf_ok()) { http_response_code(400); tr_aller($p === 'lien' ? 'connexion' : $p, $garder, t('La page a expiré : recommencez.'), 'err'); }
     // L'accès support ne modifie RIEN : seule la sortie est permise.
     if ($ctx['support'] !== null && $p !== 'sortie') tr_aller($p, array_diff_key($_GET, ['p' => 1]), t('Accès support : lecture seule.'), 'err');
 }

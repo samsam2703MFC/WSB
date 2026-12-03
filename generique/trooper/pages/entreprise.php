@@ -7,6 +7,7 @@ $f = $ctx['firma'];
 if (tr_post()) {
     $in = $_POST;
     $in['mode_demo'] = !empty($_POST['mode_demo']) ? 1 : 0;
+    $in['ton'] = (string) $f['ton'];   // le ton se règle dans la charte de la marque ; l'ancien reste, jamais effacé ici
     [$ok, $msg] = wsm_ai_firma_profil($pdo, $f, $ctx['membre'], $in);
     if ($ok) tr_aller('entreprise', [], $msg);
     tr_flash($msg, 'err');
@@ -30,8 +31,7 @@ tr_head(t('Entreprise'), $ctx, 'entreprise');
     <textarea name="activite" rows="3" maxlength="2000" placeholder="<?= e(t('Ex. : distributeur de matériel de cuisine professionnelle pour la restauration, 12 personnes, Lyon.')) ?>"><?= $v('activite') ?></textarea></label>
   <label><?= e(t('Objectifs')) ?> <small><?= e(t('Ce que les agents doivent vous aider à obtenir.')) ?></small>
     <textarea name="objectifs" rows="3" maxlength="2000" placeholder="<?= e(t('Ex. : répondre aux devis dans la journée, relancer les prospects, désengorger le support.')) ?>"><?= $v('objectifs') ?></textarea></label>
-  <label><?= e(t('Ton et éléments de marque')) ?> <small><?= e(t('Vouvoiement, style, mots à éviter, signature commune.')) ?></small>
-    <textarea name="ton" rows="2" maxlength="1000" placeholder="<?= e(t('Ex. : vouvoiement, chaleureux et précis, jamais de superlatifs.')) ?>"><?= $v('ton') ?></textarea></label>
+  <p class="doux petit"><?= th('Le ton, les mots à éviter, les couleurs et les logos se règlent dans la charte de la <a href="%s">marque</a>.', tr_url('marque')) ?></p>
   <div class="trois">
     <label><?= e(t('Langue de travail')) ?> <select name="langue">
       <?php foreach (WSM_AI_LANGUES as $k => $l): ?><option value="<?= e($k) ?>"<?= $f['langue'] === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?>

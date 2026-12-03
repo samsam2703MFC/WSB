@@ -148,6 +148,30 @@ devient disponible que si une API de cette catégorie est connectée, testée et
 ouverte à l'agent. Sinon, l'agent prépare un brouillon que le client envoie
 lui-même.
 
+## Marques, magasins, franchisés, médiathèque
+
+Chaque client appartient à une **marque** (créée d'office à son nom, la sienne
+tant qu'il est seul). Une marque porte une **charte** (ton, couleurs, logos)
+que les prompts des agents reprennent (les e-mails la reprendront dans
+une livraison ultérieure), et un **réseau de franchisés**.
+
+- **Marque** (Administration → Marque) : la charte, les logos, et le réseau.
+  Le propriétaire de la marque invite un franchisé par e-mail ; le lien
+  (`?p=rejoindre`) rattache l'espace du franchisé à la marque (GET ne
+  consomme rien, POST rattache).
+- **Magasins** (Administration → Magasins) : les points de vente d'un client,
+  chacun avec ses infos et ses médias.
+- **Médiathèque** (Administration → Médiathèque) : photos, vidéos, documents
+  et logos, envoyés, filtrés, modifiés, de portée *entreprise*, *magasin* ou
+  *marque*. Les fichiers sont privés (`trooper-medias` dans le dossier de
+  données, fermé au web) et ne sortent que par la page `media`, après
+  contrôle des droits.
+- **Droits** : un franchisé ne voit jamais les données d'un autre client ;
+  seul le propriétaire de la marque lit, en lecture seule, les données de
+  portée magasin de ses franchisés.
+- **Console** : l'écran « Marki i sklepy » liste les marques, leurs magasins et
+  leurs clients rattachés.
+
 ## Support
 
 Console → Agenci AI → Firmy → une entreprise → « Accès support » (avec un
@@ -160,4 +184,5 @@ l'entreprise, que ses admins lisent dans Administration → Confidentialité.
 ```bash
 php generique/backoffice/php-api/tests/e2e_agenci.php
 php generique/backoffice/php-api/tests/e2e_vitrine_agents.php
+php generique/backoffice/php-api/tests/e2e_marques.php
 ```

@@ -1757,10 +1757,12 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_firmy` (
   `budget_global`   INT UNSIGNED NOT NULL DEFAULT 0,
   `exceptions_json` VARCHAR(2000) NOT NULL DEFAULT '{}',
   `motif`           VARCHAR(250) NOT NULL DEFAULT '',
+  `marque_id`       INT UNSIGNED NOT NULL DEFAULT 0,
   `created_at`      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `ix_wsm_ai_firmy_etat` (`etat`, `essai_fin`)
+  KEY `ix_wsm_ai_firmy_etat` (`etat`, `essai_fin`),
+  KEY `ix_wsm_ai_firmy_marque` (`marque_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `wsm_ai_membres` (
   `id`           INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -1948,4 +1950,89 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_journal` (
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `ix_wsm_ai_journal_firma` (`firma_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_marques` (
+  `id`                    INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `nom`                   VARCHAR(200) NOT NULL DEFAULT '',
+  `proprietaire_firma_id` INT UNSIGNED NOT NULL DEFAULT 0,
+  `origine`               VARCHAR(20)  NOT NULL DEFAULT 'client',
+  `code_externe`          VARCHAR(80)  NOT NULL DEFAULT '',
+  `created_at`            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_magasins` (
+  `id`           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `marque_id`    INT UNSIGNED NOT NULL DEFAULT 0,
+  `firma_id`     INT UNSIGNED NOT NULL DEFAULT 0,
+  `nom`          VARCHAR(200) NOT NULL DEFAULT '',
+  `adresse`      VARCHAR(300) NOT NULL DEFAULT '',
+  `code_postal`  VARCHAR(20)  NOT NULL DEFAULT '',
+  `ville`        VARCHAR(120) NOT NULL DEFAULT '',
+  `pays`         CHAR(2)      NOT NULL DEFAULT 'FR',
+  `horaires`     VARCHAR(1000) NOT NULL DEFAULT '',
+  `code_externe` VARCHAR(80)  NOT NULL DEFAULT '',
+  `created_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `ix_wsm_ai_magasins_marque` (`marque_id`),
+  KEY `ix_wsm_ai_magasins_firma` (`firma_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_medias` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `marque_id`  INT UNSIGNED NOT NULL DEFAULT 0,
+  `firma_id`   INT UNSIGNED NOT NULL DEFAULT 0,
+  `magasin_id` INT UNSIGNED NOT NULL DEFAULT 0,
+  `portee`     VARCHAR(10)  NOT NULL DEFAULT '',
+  `type`       VARCHAR(10)  NOT NULL DEFAULT '',
+  `role`       VARCHAR(20)  NOT NULL DEFAULT '',
+  `fichier`    VARCHAR(80)  NOT NULL DEFAULT '',
+  `mime`       VARCHAR(60)  NOT NULL DEFAULT '',
+  `octets`     INT UNSIGNED NOT NULL DEFAULT 0,
+  `largeur`    INT UNSIGNED NOT NULL DEFAULT 0,
+  `hauteur`    INT UNSIGNED NOT NULL DEFAULT 0,
+  `titre`      VARCHAR(200) NOT NULL DEFAULT '',
+  `alt`        VARCHAR(300) NOT NULL DEFAULT '',
+  `mots_cles`  VARCHAR(500) NOT NULL DEFAULT '',
+  `occasion`   VARCHAR(100) NOT NULL DEFAULT '',
+  `produit`    VARCHAR(200) NOT NULL DEFAULT '',
+  `langue`     VARCHAR(5)   NOT NULL DEFAULT '',
+  `publie_le`  DATE NULL,
+  `expire_le`  DATE NULL,
+  `credit`     VARCHAR(200) NOT NULL DEFAULT '',
+  `droits`     VARCHAR(300) NOT NULL DEFAULT '',
+  `membre_id`  INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `ix_wsm_ai_medias_marque` (`marque_id`, `portee`),
+  KEY `ix_wsm_ai_medias_firma` (`firma_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_chartes` (
+  `marque_id`     INT UNSIGNED NOT NULL,
+  `ton`           VARCHAR(1000) NOT NULL DEFAULT '',
+  `mots_eviter`   VARCHAR(1000) NOT NULL DEFAULT '',
+  `hashtags`      VARCHAR(500)  NOT NULL DEFAULT '',
+  `exemples`      TEXT NULL,
+  `couleurs_json` TEXT NULL,
+  `typos_json`    TEXT NULL,
+  `updated_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_by`    VARCHAR(200) NOT NULL DEFAULT '',
+  PRIMARY KEY (`marque_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_invitations` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `marque_id`  INT UNSIGNED NOT NULL DEFAULT 0,
+  `email`      VARCHAR(200) NOT NULL DEFAULT '',
+  `firma_nom`  VARCHAR(200) NOT NULL DEFAULT '',
+  `magasins`   VARCHAR(500) NOT NULL DEFAULT '',
+  `hash`       CHAR(64) NOT NULL,
+  `par`        VARCHAR(200) NOT NULL DEFAULT '',
+  `expires_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `used_at`    DATETIME NULL,
+  `firma_id`   INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_invitations_hash` (`hash`),
+  KEY `ix_wsm_ai_invitations_marque` (`marque_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
