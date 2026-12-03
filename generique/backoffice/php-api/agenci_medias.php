@@ -215,7 +215,14 @@ function wsm_ai_media_svg_sur(string $svg): bool {
     $s = html_entity_decode($svg, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     foreach ([$svg, $s] as $t) {
         if (preg_match('/<\s*(?:[\w-]+:)?(script|foreignObject|iframe|embed|object)\b/i', $t)) return false;
-        if (preg_match('/<!DOCTYPE[^>\[]*\b(SYSTEM|PUBLIC)\b/i', $t)) return false;
+        if (preg_match_all('/<!DOCTYPE[^>]*>?/i', $t, $dt)) {
+            // Seuls les DOCTYPE officiels du W3C passent, sans sous-ensemble interne ; rien n'est jamais téléchargé (LIBXML_NONET).
+            foreach ($dt[0] as $d) {
+                $officiel = preg_match('~^<!DOCTYPE\s+svg\s+PUBLIC\s+"-//W3C//DTD SVG (?:1\.1|1\.1 Basic|1\.1 Tiny)//EN"\s+"http://www\.w3\.org/Graphics/SVG/1\.[A-Za-z0-9/._-]+"\s*>$~i', $d)
+                         || preg_match('~^<!DOCTYPE\s+svg\s+PUBLIC\s+"-//W3C//DTD SVG 1\.0//EN"\s+"http://www\.w3\.org/TR/2001/REC-SVG-20010904/DTD/svg10\.dtd"\s*>$~i', $d);
+                if (!$officiel) return false;
+            }
+        }
         if (preg_match('/<\s*(?:[\w-]+:)?(set|animate)\b[^>]*attributeName\s*=\s*["\']?\s*(?:xlink:)?href/i', $t)) return false;
         if (preg_match('/[\s"\'\/]on[a-z]+\s*=/i', $t)) return false;
         if (preg_match('/<!ENTITY/i', $t)) return false;

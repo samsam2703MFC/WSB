@@ -423,6 +423,9 @@ ok('un width non numérique est refusé', wsm_ai_media_svg_valide('<svg xmlns="h
 foreach ([
     'svg:script' => '<svg xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg"><svg:script>alert(1)</svg:script></svg>',
     's:foreignObject' => '<s:svg xmlns:s="http://www.w3.org/2000/svg"><s:foreignObject><div/></s:foreignObject></s:svg>',
+    'DOCTYPE avec sous-ensemble interne' => '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [ <!ELEMENT x ANY> ]><svg xmlns="http://www.w3.org/2000/svg"/>',
+    'DOCTYPE public id non W3C' => '<!DOCTYPE svg PUBLIC "-//EVIL//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg xmlns="http://www.w3.org/2000/svg"/>',
+    'DOCTYPE W3C mais adresse étrangère' => '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://evil.test/svg11.dtd"><svg xmlns="http://www.w3.org/2000/svg"/>',
     'DOCTYPE SYSTEM' => '<!DOCTYPE svg SYSTEM "http://evil.test/x.dtd"><svg xmlns="http://www.w3.org/2000/svg"/>',
     'DOCTYPE PUBLIC' => '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://evil.test/svg11.dtd"><svg xmlns="http://www.w3.org/2000/svg"/>',
     'SMIL set sur href' => '<svg xmlns="http://www.w3.org/2000/svg"><a href="#x"><set attributeName="href" to="javascript:alert(1)"/><text>x</text></a></svg>',
@@ -431,6 +434,15 @@ foreach ([
 ] as $nomSvg => $contenuSvg) {
     [$okX, $msgX] = $dep($contenuSvg, 'x.svg', 'illustration');
     ok("wsm_ai_media_svg_sur refuse : $nomSvg (et le dépôt aussi)", !wsm_ai_media_svg_sur($contenuSvg) && !$okX && $nbMedias() === $avant && $aucunSvg());
+}
+$illustrator = '<?xml version="1.0" encoding="utf-8"?>' . "\n" . '<!-- Generator: Adobe Illustrator 27 -->' . "\n"
+    . '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">' . "\n"
+    . '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" width="40px" height="30px" viewBox="0 0 40 30"><rect width="40" height="30" fill="#c81e1e"/></svg>';
+ok('un SVG 1.1 d\'Illustrator (DOCTYPE W3C officiel) passe le filtre et la validation', wsm_ai_media_svg_sur($illustrator) && wsm_ai_media_svg_valide($illustrator) === ''
+   && wsm_ai_media_svg_sur('<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.0//EN" "http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd"><svg xmlns="http://www.w3.org/2000/svg"/>'));
+if (!wsm_ai_media_svg_dispo()) {
+    [$okIl, $msgIl] = $dep($illustrator, 'ai.svg', 'illustration');
+    ok('Illustrator sans Imagick : refusé pour la raison Imagick, pas pour le DOCTYPE', !$okIl && $msgIl === wsm_ai_t('Ce serveur n\'accepte pas le SVG : exportez l\'illustration en PNG, JPEG ou WebP.') && $aucunSvg(), $msgIl);
 }
 ok('une animation sans lien (animate sur fill) reste permise', wsm_ai_media_svg_sur('<svg xmlns="http://www.w3.org/2000/svg"><rect><animate attributeName="fill" values="red;blue"/></rect></svg>'));
 if (wsm_ai_media_svg_dispo()) {
