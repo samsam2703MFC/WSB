@@ -90,7 +90,8 @@ Qui fournit les numéros (choix du PDG) :
   client ; Trooper porte le consentement, les désinscriptions et les coûts.
 
 Facturation (choix du PDG) : les crédits mensuels de l'abonnement **restent** ;
-le solde rechargé paie le **dépassement**, avec une marge.
+le solde rechargé paie le **dépassement**, avec une marge ; le solde inutilisé
+est **gardé** (PDG, « le garder »).
 
 Découpage (choix du PDG, « A ») : **trois livraisons dans l'ordre**, chacune
 utilisable seule (section 6). L'inscription de Trooper comme fournisseur
@@ -114,11 +115,29 @@ WhatsApp chez Twilio et Meta est lancée tout de suite, en parallèle.
   passe qu'une fois (contrainte d'unicité en base).
 - **Messages reçus** : toujours enregistrés et toujours montrés, même solde
   vide. Leur coût est compté ; il peut rendre le solde légèrement négatif
-  (plafond réglable, par défaut −5 €), jamais au point de perdre un message.
+  (plafond réglable, par défaut −20 zł), jamais au point de perdre un message.
+- **Devise** : le solde est tenu en **złotys**, comme tout paiement de la
+  boutique (`stripe.php` encaisse en PLN ; l'euro n'est qu'affiché). Le taux
+  de change réglé dans la console est USD vers PLN ; l'équivalent en euros est
+  affiché au même titre que dans la boutique.
 - **Recharge** : depuis l'espace client (page « Consommation »), montants
-  proposés 20, 50, 100 € ou libre (minimum 10 €), par Checkout Stripe intégré
-  de la boutique trooper-agents. Créditée seulement sur webhook signé ou
-  session relue ; facture comme une commande de la boutique.
+  proposés 100, 200, 500 zł ou libre (minimum 50 zł), par Checkout Stripe
+  intégré de la boutique trooper-agents. Créditée seulement sur webhook signé
+  ou session relue.
+- **TVA et facture** : une recharge est traitée comme une commande de la
+  boutique : payée TTC, facturée tout de suite (acompte), avec la TVA et le
+  KSeF de la boutique, autoliquidation comprise pour un client professionnel
+  de l'UE quand la boutique l'applique déjà. Le solde est tenu en TTC et les
+  prix affichés sont TTC. La commission Stripe de la plateforme est absorbée
+  par la marge. (Validé par le PDG.)
+- **Plafonds du client** : le plafond par agent (`budget_client`) et le plafond
+  global de l'entreprise (`budget_global`) s'appliquent toujours ; le solde
+  paie le dépassement des crédits du mois de **tous** les agents, dans la
+  limite de ces plafonds.
+- **Fin d'abonnement** : le solde restant est **conservé** sans limite de
+  durée, pour un retour du client ; il n'est ni remboursé ni perdu. Le grand
+  livre survit à la purge des données (comme `wsm_ai_conso`), débarrassé des
+  numéros de téléphone et des références personnelles.
 - **Recharge automatique** (option) : la carte est enregistrée à la première
   recharge ; sous un seuil choisi, Trooper débite le montant choisi, au plus
   une fois par 24 h ; un échec désactive l'option et prévient par e-mail.
@@ -131,9 +150,22 @@ WhatsApp chez Twilio et Meta est lancée tout de suite, en parallèle.
 
 - Un numéro par entreprise cliente, **inclus** dans l'abonnement du
   Commercial (Trooper absorbe la location), dans le pays de l'entreprise.
-- En option, un numéro propre à un **magasin** de l'entreprise, loué chaque
-  mois sur le solde (prix fournisseur × marge). Les conversations de ce numéro
-  sont rangées sous ce magasin.
+- En option, un numéro propre à un **magasin**, loué chaque mois sur le solde
+  (prix fournisseur × marge). Le numéro appartient à l'entreprise qui
+  **exploite** le magasin (`wsm_ai_magasins.firma_id`) : pour un magasin
+  franchisé, c'est le franchisé qui le commande, le paie, et son propre
+  Commercial répond ; le propriétaire de la marque ne voit pas ces
+  conversations. Les conversations de ce numéro sont rangées sous ce magasin.
+- **Loyer impayé** (solde insuffisant) : envois suspendus sur ce numéro, les
+  messages reçus restent enregistrés ; le numéro est gardé 30 jours avec des
+  e-mails de relance, puis libéré.
+- **Essai** : pas de numéro réel pendant l'essai (dossier réglementaire et
+  coût) ; conversations de démonstration et envoi d'un SMS de test vers le
+  téléphone du client. Le numéro est attribué à l'abonnement. Pas de recharge
+  pendant l'essai.
+- **Pays sans numéro SMS dans les deux sens** chez Twilio : WhatsApp pour les
+  réponses, SMS sortants sous le nom de la marque (expéditeur alphanumérique,
+  sans réponse possible) ; la console le signale à la commande du numéro.
 - Achat, dossier réglementaire, libération : depuis la console ; le client
   remplit son dossier dans « Entreprise » (raison sociale, adresse, justificatif
   déposé dans la médiathèque).
@@ -146,9 +178,9 @@ WhatsApp chez Twilio et Meta est lancée tout de suite, en parallèle.
 
 - Un fil par couple (numéro de l'entreprise, numéro du contact), tous canaux
   confondus, avec le canal de chaque message.
-- Visible par les administrateurs de l'entreprise et les membres qui ont le
-  droit « commercial » ; un fil d'un numéro de magasin est visible aussi par
-  les membres de ce magasin. Jamais par une autre entreprise.
+- Visible par les administrateurs de l'entreprise propriétaire du numéro et
+  par ses membres qui ont accès à l'agent Commercial. Jamais par une autre
+  entreprise, franchisé ou propriétaire de marque compris.
 - Un message reçu crée une tâche du Commercial, fonction « Répondre à un
   message » : l'agent lit le fil (les 20 derniers messages) et les sources du
   poste (offres, tarifs, charte), prépare la réponse ; elle arrive « à
@@ -224,8 +256,10 @@ l'entreprise Trooper chez Meta.
 - Numéro d'entreprise inclus, numéro de magasin payant (proposé, non
   contredit).
 - Recharge automatique en option, au plus une fois par 24 h.
-- Minimum de recharge 10 € ; solde négatif toléré jusqu'à −5 € pour les seuls
-  messages reçus.
+- Recharges proposées 100, 200, 500 zł, minimum 50 zł ; solde négatif toléré
+  jusqu'à −20 zł pour les seuls messages reçus.
+- Numéro de magasin rattaché à l'entreprise qui exploite le magasin ; pas de
+  numéro pendant l'essai ; loyer impayé : 30 jours puis libération.
 - Marge par défaut 30 %.
 - Pièces jointes reçues signalées mais non conservées.
 - Les messages reçus d'un fil sont limités aux 20 derniers dans le contexte de
