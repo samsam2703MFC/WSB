@@ -77,6 +77,13 @@ function tr_langue_init(): string {
     return wsm_ai_langue($l ?? 'fr');
 }
 
+/** Deux messages que l'horloge écrit tels quels en base, en français : traduits à l'affichage. */
+function tr_message_stocke(string $m): string {
+    $connus = ['Tâche interrompue avant la fin : relancez-la.' => t('Tâche interrompue avant la fin : relancez-la.'),
+               'Accès terminé avant le démarrage.' => t('Accès terminé avant le démarrage.')];
+    return $connus[$m] ?? $m;
+}
+
 /** L'adresse de la page courante dans une autre langue. */
 function tr_url_langue(string $l): string {
     $q = array_filter($_GET, fn($v, $k) => is_string($v) && $k !== 'lang', ARRAY_FILTER_USE_BOTH);

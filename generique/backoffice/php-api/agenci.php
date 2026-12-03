@@ -341,6 +341,7 @@ function wsm_ai_agents(PDO $pdo, bool $publiesSeulement = false): array {
     foreach ($pdo->query("SELECT * FROM wsm_ai_agents ORDER BY nom")->fetchAll() ?: [] as $r) {
         if ($publiesSeulement && $r['statut'] !== 'publie') continue;
         $r['def'] = wsm_ai_def_locale(json_decode((string) $r['def_json'], true) ?: []);
+        $r['nom'] = wsm_ai_nom_agent($r);
         $out[(string) $r['kod']] = $r;
     }
     // L'ordre du catalogue (celui du fichier) plutôt que l'alphabet.
@@ -354,7 +355,14 @@ function wsm_ai_agent(PDO $pdo, string $kod): ?array {
     $r = $st->fetch();
     if (!$r) return null;
     $r['def'] = wsm_ai_def_locale(json_decode((string) $r['def_json'], true) ?: []);
+    $r['nom'] = wsm_ai_nom_agent($r);
     return $r;
+}
+
+/** Le nom de l'agent dans la langue courante (la colonne garde le français). */
+function wsm_ai_nom_agent(array $r): string {
+    $n = $r['def']['nom'] ?? null;
+    return is_array($n) ? (wsm_ai_txt($n) ?: (string) $r['nom']) : (string) $r['nom'];
 }
 
 /** Les agents qu'un produit de la boutique donne : un agent seul, ou ceux d'un pack. @return list<string> */
@@ -1817,8 +1825,9 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
             $c->execute([(int) $a['id'], date('Y-m-01 00:00:00', $now)]);
             if ((int) $c->fetchColumn() >= (int) $a['credits_max']) { wsm_ai_journal($pdo, (int) $f['id'], 'trooper', 'auto_plafond', (string) $a['nom']); continue; }
         }
-        [$ok, $msg, $tid] = wsm_ai_tache_creer($pdo, $f, $poste, $m, (string) $a['fonction'], (string) $a['demande'], ['automatisation_id' => (int) $a['id']]);
-        if ($ok) { wsm_ai_tache_executer($pdo, $tid); $n['automatisations']++; }
+        // Dans la langue de l'entreprise : messages d'erreur et réponse de démonstration enregistrés sur la tâche.
+        [$ok, $msg, $tid] = wsm_ai_dans_langue((string) $f['langue'], fn() => wsm_ai_tache_creer($pdo, $f, $poste, $m, (string) $a['fonction'], (string) $a['demande'], ['automatisation_id' => (int) $a['id']]));
+        if ($ok) { wsm_ai_dans_langue((string) $f['langue'], fn() => wsm_ai_tache_executer($pdo, $tid)); $n['automatisations']++; }
         else wsm_ai_journal($pdo, (int) $f['id'], 'trooper', 'auto_echec', $a['nom'] . ' — ' . $msg);
     }
     return $n;

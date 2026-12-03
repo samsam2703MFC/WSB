@@ -42,7 +42,7 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
     <span class="doux petit"><?= e(t('Cette page se met à jour toute seule.')) ?></span></p></section>
 <?php elseif (in_array($t['statut'], ['echouee', 'annulee'], true)): ?>
   <section class="carte zone-danger"><h2><?= e($t['statut'] === 'echouee' ? t('La tâche a échoué') : t('La tâche a été annulée')) ?></h2>
-    <p><?= e($t['erreur'] ?: t('Aucune précision.')) ?></p>
+    <p><?= e($t['erreur'] !== '' ? tr_message_stocke((string) $t['erreur']) : t('Aucune précision.')) ?></p>
     <?php if ($et = wsm_ai_poste_etat($pdo, $f, $p)): if ($et['code'] === 'actif' || ($t['test'] && tr_admin($ctx))): ?>
       <form method="post"><?= tr_csrf_field() ?><button class="btn" name="relancer" value="1" type="submit"><?= e(t('Relancer la même demande')) ?></button></form>
     <?php endif; endif; ?>
