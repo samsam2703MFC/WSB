@@ -1386,14 +1386,14 @@ Het Trooper-team',
     'Aucune carte enregistrée : faites d\'abord une recharge ci-dessus, elle fournit la carte.' => 'Geen kaart opgeslagen: waardeer hierboven eerst op, daarmee wordt de kaart opgeslagen.',
     'Bonjour,
 
-La recharge automatique du solde de « %s » a échoué (%s). Elle est désactivée et rien d\'autre n\'est débité.
+La recharge automatique du solde de « %s » a échoué (%s). Elle est désactivée. Votre solde ne change que lorsque le paiement est confirmé.
 
 Faites une recharge à la main pour enregistrer une carte valide, puis réactivez la recharge automatique :
 %s
 
 L\'équipe Trooper' => 'Hallo,
 
-Het automatisch opwaarderen van het saldo van “%s” is mislukt (%s). Het is uitgeschakeld en er wordt verder niets afgeschreven.
+Het automatisch opwaarderen van het saldo van “%s” is mislukt (%s). Het is uitgeschakeld. Uw saldo verandert pas wanneer de betaling is bevestigd.
 
 Waardeer handmatig op om een geldige kaart op te slaan en schakel automatisch opwaarderen daarna weer in:
 %s
@@ -1409,4 +1409,5 @@ Het Trooper-team',
     'Seuil (zł)' => 'Drempel (zł)',
     'Seuls le propriétaire et les administrateurs règlent la recharge automatique.' => 'Alleen de eigenaar en beheerders kunnen automatisch opwaarderen instellen.',
     'Trooper : la recharge automatique a échoué' => 'Trooper: automatisch opwaarderen is mislukt',
+    'Seuil de %d zł au plus.' => 'Drempel van hooguit %d zł.',
 ];

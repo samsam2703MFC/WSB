@@ -1888,7 +1888,7 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
 
 function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
     $now = $now ?? time();
-    $n = ['essais_expires' => 0, 'abonnements_expires' => 0, 'validations_expirees' => 0, 'purges' => 0, 'automatisations' => 0, 'rappels' => 0, 'taches_interrompues' => 0, 'envois_nettoyes' => 0, 'recharges_auto' => 0];
+    $n = ['essais_expires' => 0, 'abonnements_expires' => 0, 'validations_expirees' => 0, 'purges' => 0, 'automatisations' => 0, 'rappels' => 0, 'taches_interrompues' => 0, 'envois_nettoyes' => 0, 'recharges_auto' => 0, 'recharges_reglees' => 0];
     if (!wsm_ai_installe($pdo)) return $n;
     $maint = wsm_ai_maintenant($now);
     $ret = (int) wsm_ai_param($pdo, 'retention_jours');
@@ -1987,12 +1987,22 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
         if ($ok) { wsm_ai_dans_langue((string) $f['langue'], fn() => wsm_ai_tache_executer($pdo, $tid)); $n['automatisations']++; }
         else wsm_ai_journal($pdo, (int) $f['id'], 'trooper', 'auto_echec', $a['nom'] . ' · ' . $msg);
     }
-    // 7. Recharge automatique : toute entreprise abonnée qui l'a activée et dont le verrou de 24 h est levé.
-    //    Rattrape aussi un débit fait dans une transaction (qui ne lance rien lui-même).
-    $st = $pdo->prepare("SELECT * FROM wsm_ai_firmy WHERE etat = 'abonne' AND solde_auto = 1 AND (solde_auto_at IS NULL OR solde_auto_at <= ?) ORDER BY id LIMIT 50");
-    $st->execute([wsm_ai_maintenant($now - 86400)]);
-    foreach ($st->fetchAll() ?: [] as $f) {
-        if (wsm_ai_solde_auto_verifier($pdo, $f, $now) !== null) $n['recharges_auto']++;
+    // 7. Recharge automatique. D'abord la relecture des prélèvements restés en attente (sans dépendre du webhook),
+    //    puis les entreprises éligibles, filtrées en SQL (option, abonnée, carte, hors démonstration, verrou de 24 h levé,
+    //    solde disponible sous le seuil) : celles qui sont au-dessus de leur seuil ne prennent pas la place des autres.
+    if (!function_exists('wsm_stripe_ready')) require_once __DIR__ . '/stripe.php';
+    if (wsm_stripe_ready() && wsm_ai_cle() !== '') {
+        try { $n['recharges_reglees'] = wsm_stripe_auto_relire($pdo, $now); } catch (Throwable $e) { error_log('[trooper] relecture : ' . $e->getMessage()); }
+        $st = $pdo->prepare("SELECT f.* FROM wsm_ai_firmy f
+                              WHERE f.etat = 'abonne' AND f.solde_auto = 1 AND f.mode_demo = 0 AND f.stripe_customer <> '' AND f.stripe_pm <> ''
+                                AND f.solde_auto_seuil > 0 AND (f.solde_auto_at IS NULL OR f.solde_auto_at <= ?)
+                                AND (SELECT COALESCE(SUM(montant),0) FROM wsm_ai_solde WHERE firma_id = f.id)
+                                  - (SELECT COALESCE(SUM(solde_reserve),0) FROM wsm_ai_taches WHERE firma_id = f.id AND statut = 'en_cours') < f.solde_auto_seuil * 100
+                              ORDER BY f.id LIMIT 50");
+        $st->execute([wsm_ai_utc($now - 86400)]);
+        foreach ($st->fetchAll() ?: [] as $f) {
+            if (wsm_ai_solde_auto_verifier($pdo, $f, $now) !== null) $n['recharges_auto']++;
+        }
     }
     return $n;
 }

@@ -1386,14 +1386,14 @@ Zespół Trooper',
     'Aucune carte enregistrée : faites d\'abord une recharge ci-dessus, elle fournit la carte.' => 'Brak zapisanej karty: najpierw wykonaj doładowanie powyżej, ono zapisze kartę.',
     'Bonjour,
 
-La recharge automatique du solde de « %s » a échoué (%s). Elle est désactivée et rien d\'autre n\'est débité.
+La recharge automatique du solde de « %s » a échoué (%s). Elle est désactivée. Votre solde ne change que lorsque le paiement est confirmé.
 
 Faites une recharge à la main pour enregistrer une carte valide, puis réactivez la recharge automatique :
 %s
 
 L\'équipe Trooper' => 'Dzień dobry,
 
-Automatyczne doładowanie salda „%s” nie powiodło się (%s). Zostało wyłączone i nic więcej nie jest pobierane.
+Automatyczne doładowanie salda „%s” nie powiodło się (%s). Zostało wyłączone. Twoje saldo zmienia się tylko po potwierdzeniu płatności.
 
 Wykonaj doładowanie ręcznie, aby zapisać ważną kartę, a następnie włącz je ponownie:
 %s
@@ -1409,4 +1409,5 @@ Zespół Trooper',
     'Seuil (zł)' => 'Próg (zł)',
     'Seuls le propriétaire et les administrateurs règlent la recharge automatique.' => 'Automatyczne doładowanie ustawia tylko właściciel i administratorzy.',
     'Trooper : la recharge automatique a échoué' => 'Trooper: automatyczne doładowanie nie powiodło się',
+    'Seuil de %d zł au plus.' => 'Próg: najwyżej %d zł.',
 ];

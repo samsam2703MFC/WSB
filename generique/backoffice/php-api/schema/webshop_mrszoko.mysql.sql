@@ -1763,6 +1763,7 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_firmy` (
   `solde_auto_montant` INT UNSIGNED NOT NULL DEFAULT 0,
   `stripe_customer`    VARCHAR(64)  NOT NULL DEFAULT '',
   `stripe_pm`          VARCHAR(64)  NOT NULL DEFAULT '',
+  `stripe_compte`      VARCHAR(64)  NOT NULL DEFAULT '',
   `solde_alerte_at`    DATETIME NULL,
   `solde_auto_at`      DATETIME NULL,
   `created_at`      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

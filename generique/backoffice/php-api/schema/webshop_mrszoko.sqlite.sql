@@ -1428,6 +1428,7 @@ CREATE TABLE IF NOT EXISTS wsm_ai_firmy (
   solde_auto_montant INTEGER NOT NULL DEFAULT 0,
   stripe_customer    TEXT NOT NULL DEFAULT '',
   stripe_pm          TEXT NOT NULL DEFAULT '',
+  stripe_compte      TEXT NOT NULL DEFAULT '',
   solde_alerte_at    TEXT NULL,
   solde_auto_at      TEXT NULL,
   created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,

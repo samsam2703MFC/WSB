@@ -1386,14 +1386,14 @@ The Trooper team',
     'Aucune carte enregistrée : faites d\'abord une recharge ci-dessus, elle fournit la carte.' => 'No card saved: make a top-up above first, it saves the card.',
     'Bonjour,
 
-La recharge automatique du solde de « %s » a échoué (%s). Elle est désactivée et rien d\'autre n\'est débité.
+La recharge automatique du solde de « %s » a échoué (%s). Elle est désactivée. Votre solde ne change que lorsque le paiement est confirmé.
 
 Faites une recharge à la main pour enregistrer une carte valide, puis réactivez la recharge automatique :
 %s
 
 L\'équipe Trooper' => 'Hello,
 
-The automatic top-up of the balance of “%s” failed (%s). It has been turned off and nothing else is charged.
+The automatic top-up of the balance of “%s” failed (%s). It has been turned off. Your balance only changes once the payment is confirmed.
 
 Make a top-up by hand to save a valid card, then turn automatic top-up back on:
 %s
@@ -1409,4 +1409,5 @@ The Trooper team',
     'Seuil (zł)' => 'Threshold (zł)',
     'Seuls le propriétaire et les administrateurs règlent la recharge automatique.' => 'Only the owner and administrators can set automatic top-up.',
     'Trooper : la recharge automatique a échoué' => 'Trooper: automatic top-up failed',
+    'Seuil de %d zł au plus.' => 'Threshold of %d zł at most.',
 ];

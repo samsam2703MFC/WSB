@@ -441,14 +441,14 @@ $collabQ = wsm_ai_membre($pdo, $idQ, 'collab@auto.test');
 // Réglages : refus.
 [$o1, $m1] = wsm_ai_solde_auto_regler($pdo, $fQ(), $propQ, true, 100, 200);
 ok('activer sans carte enregistrée : refus « faites d\'abord une recharge »', $o1 === false && str_contains($m1, "faites d'abord une recharge") && (int) $fQ()['solde_auto'] === 0, $m1);
-$pdo->prepare("UPDATE wsm_ai_firmy SET stripe_customer = 'cus_x', stripe_pm = 'pm_x' WHERE id = ?")->execute([$idQ]);
+$pdo->prepare("UPDATE wsm_ai_firmy SET stripe_customer = 'cus_x', stripe_pm = 'pm_x', stripe_compte = 'acct_1Sklep' WHERE id = ?")->execute([$idQ]);
 [$o2] = wsm_ai_solde_auto_regler($pdo, $fQ(), $propQ, true, -1, 200);
 [$o3, $m3] = wsm_ai_solde_auto_regler($pdo, $fQ(), $propQ, true, 100, 49);
 [$o4] = wsm_ai_solde_auto_regler($pdo, $fQ(), $propQ, true, 100, 10001);
 [$o5] = wsm_ai_solde_auto_regler($pdo, $fQ(), $collabQ, true, 100, 200);
 ok('seuil négatif, montant < 50 ou > 10000, collaborateur : refusés',
    $o2 === false && $o3 === false && str_contains($m3, '50 zł au moins') && $o4 === false && $o5 === false && (int) $fQ()['solde_auto'] === 0);
-$pdo->prepare("UPDATE wsm_ai_firmy SET stripe_customer = '', stripe_pm = '' WHERE id = ?")->execute([$idQ]);
+$pdo->prepare("UPDATE wsm_ai_firmy SET stripe_customer = '', stripe_pm = '', stripe_compte = '' WHERE id = ?")->execute([$idQ]);
 
 // Une recharge à la main : la session garde la carte et crée le client Stripe.
 [$okQ, , $cmdQ] = wsm_ai_recharge_commande($pdo, $fQ(), $propQ, 200);
@@ -495,7 +495,7 @@ $piM2 = ['id' => 'pi_man_2', 'status' => 'succeeded', 'amount' => 6000, 'currenc
 [, $h2] = wsm_stripe_webhook($pdo, $raw2, $sig2);
 [, $h2b] = wsm_stripe_webhook($pdo, $raw2, $sig2);
 ok('payment_intent.succeeded signé d\'une recharge : +6000 une fois, carte mise à jour', $h2 === 200 && $h2b === 200 && wsm_ai_solde($pdo, $idQ) === 26000 && $fQ()['stripe_pm'] === 'pm_auto2', wsm_ai_solde($pdo, $idQ));
-$pdo->prepare("UPDATE wsm_ai_firmy SET stripe_customer = 'cus_auto1', stripe_pm = 'pm_auto1' WHERE id = ?")->execute([$idQ]);
+$pdo->prepare("UPDATE wsm_ai_firmy SET stripe_customer = 'cus_auto1', stripe_pm = 'pm_auto1', stripe_compte = 'acct_1Sklep' WHERE id = ?")->execute([$idQ]);
 
 // Activation, puis le seuil : 100 zł, montant 200 zł, solde 90 zł.
 [$oOn, $mOn] = wsm_ai_solde_auto_regler($pdo, $fQ(), $propQ, true, 100, 200);
@@ -519,7 +519,7 @@ ok('le PaymentIntent : 20000 pln, client, carte, hors session, confirmé, comman
    && $pc['idem'] === 'pi-' . $code1, $pc);
 ok('la commande porte l\'étiquette de l\'entreprise et sa tentative est enregistrée', $o1r['source'] === 'trooper-recharge-' . $idQ
    && (int) $pdo->query("SELECT COUNT(*) FROM wsm_payments WHERE order_id = " . (int) $o1r['id'] . " AND provider = 'stripe' AND status = 'oplacone'")->fetchColumn() === 1);
-ok('solde_auto_at posé', $fQ()['solde_auto_at'] !== null && $fQ()['solde_auto_at'] !== '');
+ok('solde_auto_at posé, en UTC', abs(strtotime($fQ()['solde_auto_at'] . ' UTC') - time()) < 30, $fQ()['solde_auto_at']);
 // Deuxième vérification dans les 24 h : rien, même sous le seuil.
 wsm_ai_solde_mouvement($pdo, $idQ, 'ajustement', -(wsm_ai_solde($pdo, $idQ) - 5000), 'test:auto4', '', 'test');
 ok('deuxième vérification dans les 24 h : rien', wsm_ai_solde_auto_verifier($pdo, $fQ()) === null && $posts() === 1);
@@ -530,12 +530,12 @@ ok('l\'horloge à +25 h : une nouvelle recharge', $z['recharges_auto'] === 1 && 
 
 // Deux vérifications simultanées (même instantané de l'entreprise) : un seul prélèvement.
 $idC = wsm_ai_firma_creer($pdo, 'Course SA', 'prop@course.test', 'abonne', 'Cora Course');
-$pdo->prepare("UPDATE wsm_ai_firmy SET stripe_customer = 'cus_c', stripe_pm = 'pm_c', solde_auto = 1, solde_auto_seuil = 100, solde_auto_montant = 100 WHERE id = ?")->execute([$idC]);
+$pdo->prepare("UPDATE wsm_ai_firmy SET stripe_customer = 'cus_c', stripe_pm = 'pm_c', stripe_compte = 'acct_1Sklep', solde_auto = 1, solde_auto_seuil = 100, solde_auto_montant = 100 WHERE id = ?")->execute([$idC]);
 $vieux = wsm_ai_firma($pdo, $idC);
 $avant = $posts();
 $ra = wsm_ai_solde_auto_verifier($pdo, $vieux);
 $rb = wsm_ai_solde_auto_verifier($pdo, $vieux);
-ok('deux vérifications du même instantané : un seul prélèvement', $ra !== null && $rb === null && $posts() === $avant + 1, [$ra, $rb]);
+ok('deux vérifications successives du même instantané (le verrou SQL est dans le UPDATE) : un seul prélèvement', $ra !== null && $rb === null && $posts() === $avant + 1, [$ra, $rb]);
 
 // Garde-fous : démonstration, entreprise non abonnée, Stripe pas prêt, transaction ouverte.
 $cas = function (string $nom, callable $prepare) use ($pdo, &$posts, $idQ, $fQ) {
@@ -557,7 +557,6 @@ $cas('option désactivée : rien', fn() => $pdo->prepare("UPDATE wsm_ai_firmy SE
 
 // Le débit d'une tâche déclenche la vérification, seulement après le commit.
 $pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 1, solde_auto_at = NULL, etat = 'abonne', mode_demo = 0 WHERE id = ?")->execute([$idQ]);
-$pdo->exec("UPDATE wsm_ai_solde SET montant = montant WHERE 0");
 wsm_ai_solde_mouvement($pdo, $idQ, 'ajustement', 10000 - wsm_ai_solde($pdo, $idQ), 'test:auto5', '', 'test');   // exactement 100 zł
 $tt = ['id' => 777, 'solde_reserve' => 2000, 'credits_reserves' => 0];
 $avant = $posts();
@@ -590,7 +589,32 @@ $echec = function (string $mode, string $nom) use ($pdo, $idQ, $fQ, &$piMode, &$
 };
 $echec('declined', 'carte refusée');
 $echec('requires_action', 'authentification demandée');
-$echec('panne', 'panne de transport');
+$piMode = 'succeeded';
+
+// Pas de réponse de Stripe : en attente (pas d'échec), l'horloge rejoue UNE fois la même requête.
+$piMode = 'panne'; $mails = [];
+$pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 1, solde_auto_at = NULL, etat = 'abonne', mode_demo = 0 WHERE id = ?")->execute([$idQ]);
+wsm_ai_solde_mouvement($pdo, $idQ, 'ajustement', 1000 - wsm_ai_solde($pdo, $idQ), 'test:panne1', '', 'test');
+$codeT = wsm_ai_solde_auto_verifier($pdo, $fQ());
+ok('panne de transport : en attente, l\'option reste active, aucun e-mail', $codeT !== null && (int) $fQ()['solde_auto'] === 1 && !$mails
+   && (int) $pdo->query("SELECT COUNT(*) FROM wsm_payments p JOIN wsm_orders o ON o.id = p.order_id WHERE o.code = " . $pdo->quote($codeT) . " AND p.status = 'hs_attente'")->fetchColumn() === 1);
+$piMode = 'succeeded';
+$av = $posts();
+$z = wsm_ai_zegar($pdo, time() + 60);
+$idemPanne = array_values(array_filter($appels, fn($a) => $a['p'] === '/v1/payment_intents' && $a['m'] === 'POST'));
+ok('l\'horloge rejoue la requête avec la même clé d\'idempotence : crédité une fois, pas d\'échec',
+   $posts() === $av + 1 && end($idemPanne)['idem'] === 'pi-' . $codeT && wsm_ai_solde($pdo, $idQ) === 21000 && (int) $fQ()['solde_auto'] === 1 && !$mails && $z['recharges_reglees'] === 1,
+   [$posts() - $av, wsm_ai_solde($pdo, $idQ), $z]);
+wsm_ai_zegar($pdo, time() + 120);
+ok('… un tour de plus ne rejoue rien', $posts() === $av + 1 && wsm_ai_solde($pdo, $idQ) === 21000);
+// Deux pannes de suite : échec (désactivation, e-mail).
+$piMode = 'panne'; $mails = [];
+$pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 1, solde_auto_at = NULL WHERE id = ?")->execute([$idQ]);
+wsm_ai_solde_mouvement($pdo, $idQ, 'ajustement', 1000 - wsm_ai_solde($pdo, $idQ), 'test:panne2', '', 'test');
+$codeT2 = wsm_ai_solde_auto_verifier($pdo, $fQ());
+wsm_ai_zegar($pdo, time() + 60);
+ok('deux pannes de suite : une seule relance, puis échec (option désactivée, e-mail)', $codeT2 !== null && (int) $fQ()['solde_auto'] === 0 && count($mails) === 1 && wsm_ai_solde($pdo, $idQ) === 1000,
+   [$codeT2, count($mails)]);
 $piMode = 'succeeded';
 
 // payment_intent.succeeded signé : pour une réponse synchrone « processing », le webhook règle.
@@ -618,6 +642,92 @@ ok('événement signé d\'un autre compte : non crédité', $hA === 409 && wsm_a
 ok('payment_intent.succeeded signé : +20000 une seule fois (même événement rejoué, autre événement du même PaymentIntent)',
    $hG === 200 && $hG2 === 200 && $hG3 === 200 && wsm_ai_solde($pdo, $idQ) === 21000, wsm_ai_solde($pdo, $idQ));
 $piMode = 'succeeded';
+
+// « processing » puis relecture de l'horloge (sans webhook) : crédité une fois, l'option reste active.
+$piMode = 'processing'; $mails = [];
+$pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 1, solde_auto_at = NULL WHERE id = ?")->execute([$idQ]);
+wsm_ai_solde_mouvement($pdo, $idQ, 'ajustement', 1000 - wsm_ai_solde($pdo, $idQ), 'test:lect1', '', 'test');
+$codeL = wsm_ai_solde_auto_verifier($pdo, $fQ());
+$trId = (string) $pdo->query("SELECT p.tr_id FROM wsm_payments p JOIN wsm_orders o ON o.id = p.order_id WHERE o.code = " . $pdo->quote($codeL))->fetchColumn();
+$oL = $pdo->query("SELECT * FROM wsm_orders WHERE code = " . $pdo->quote($codeL))->fetch();
+$pis[$trId] = ['id' => $trId, 'status' => 'processing', 'amount' => (int) $oL['total_gross'], 'currency' => 'pln', 'customer' => 'cus_auto1', 'payment_method' => 'pm_auto1', 'metadata' => ['order_code' => $codeL, 'trooper_auto' => '1']];
+wsm_ai_zegar($pdo, time() + 60);
+ok('relecture : toujours « processing », on attend', wsm_ai_solde($pdo, $idQ) === 1000 && (int) $fQ()['solde_auto'] === 1);
+$pis[$trId]['status'] = 'succeeded';
+$zL = wsm_ai_zegar($pdo, time() + 120);
+wsm_ai_zegar($pdo, time() + 180);
+ok('relecture sans webhook : « succeeded », crédité une seule fois, l\'option reste active, pas d\'e-mail',
+   wsm_ai_solde($pdo, $idQ) === 21000 && (int) $fQ()['solde_auto'] === 1 && !$mails && $zL['recharges_reglees'] === 1, [wsm_ai_solde($pdo, $idQ), $zL]);
+// Relecture d'un PaymentIntent resté « requires_payment_method » : échec après le court délai.
+$pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 1, solde_auto_at = NULL WHERE id = ?")->execute([$idQ]);
+wsm_ai_solde_mouvement($pdo, $idQ, 'ajustement', 1000 - wsm_ai_solde($pdo, $idQ), 'test:lect2', '', 'test');
+$codeL2 = wsm_ai_solde_auto_verifier($pdo, $fQ());
+$trId2 = (string) $pdo->query("SELECT p.tr_id FROM wsm_payments p JOIN wsm_orders o ON o.id = p.order_id WHERE o.code = " . $pdo->quote($codeL2))->fetchColumn();
+$oL2 = $pdo->query("SELECT * FROM wsm_orders WHERE code = " . $pdo->quote($codeL2))->fetch();
+$pis[$trId2] = ['id' => $trId2, 'status' => 'requires_payment_method', 'amount' => (int) $oL2['total_gross'], 'currency' => 'pln', 'metadata' => ['order_code' => $codeL2, 'trooper_auto' => '1']];
+wsm_ai_zegar($pdo, time() + 10);
+$restait = (int) $fQ()['solde_auto'] === 1;
+$mails = [];
+wsm_ai_zegar($pdo, time() + 300);
+ok('PaymentIntent resté « requires_payment_method » : en attente 2 minutes, puis échec (désactivée, e-mail)', $restait && (int) $fQ()['solde_auto'] === 0 && count($mails) === 1);
+$piMode = 'succeeded';
+
+// Une carte enregistrée sur un autre compte Stripe est ignorée ; un client disparu est oublié.
+$pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 1, solde_auto_at = NULL, stripe_customer = 'cus_vieux', stripe_pm = 'pm_vieux', stripe_compte = 'acct_ANCIEN' WHERE id = ?")->execute([$idQ]);
+wsm_ai_solde_mouvement($pdo, $idQ, 'ajustement', 1000 - wsm_ai_solde($pdo, $idQ), 'test:vieux', '', 'test');
+$avV = $posts(); $mails = [];
+ok('carte d\'un autre compte : pas de prélèvement, option désactivée, e-mail', wsm_ai_solde_auto_verifier($pdo, $fQ()) === null && $posts() === $avV && (int) $fQ()['solde_auto'] === 0 && count($mails) === 1);
+[$oV, $mV] = wsm_ai_solde_auto_regler($pdo, $fQ(), $propQ, true, 100, 200);
+ok('… et on ne peut pas la réactiver avec cette carte', $oV === false && str_contains($mV, "faites d'abord une recharge"));
+$cmdV = wsm_ai_recharge_commande($pdo, $fQ(), $propQ, 80)[2];
+wsm_stripe_checkout($pdo, $cmdV, 'https://trooper.test/retour');
+$pv = $sessions[count($sessions) - 1]['params'];
+ok('Checkout : le client d\'un autre compte est ignoré (customer_creation always, e-mail)', !isset($pv['customer']) && ($pv['customer_creation'] ?? '') === 'always' && !empty($pv['customer_email']), $pv);
+// Un client enregistré sur le bon compte mais disparu chez Stripe : resource_missing, on l'oublie, la session s'ouvre.
+$pdo->prepare("UPDATE wsm_ai_firmy SET stripe_customer = 'cus_mort', stripe_pm = 'pm_mort', stripe_compte = 'acct_1Sklep' WHERE id = ?")->execute([$idQ]);
+$ancien = wsm_stripe_transport();
+wsm_stripe_transport(function ($m, $p, $params, $acct, $idem) use ($ancien) {
+    if ($m === 'POST' && $p === '/v1/checkout/sessions' && ($params['customer'] ?? '') === 'cus_mort') return [400, ['error' => ['code' => 'resource_missing', 'message' => 'No such customer: cus_mort']]];
+    return $ancien($m, $p, $params, $acct, $idem);
+});
+$cmdV2 = wsm_ai_recharge_commande($pdo, $fQ(), $propQ, 90)[2];
+$rV = wsm_stripe_checkout($pdo, $cmdV2, 'https://trooper.test/retour');
+$pv2 = $sessions[count($sessions) - 1]['params'];
+ok('Checkout avec un client disparu : resource_missing, carte oubliée, la session s\'ouvre sans customer',
+   $rV['client_secret'] !== '' && !isset($pv2['customer']) && ($pv2['customer_creation'] ?? '') === 'always' && $fQ()['stripe_customer'] === '' && $fQ()['stripe_pm'] === '' && $fQ()['stripe_compte'] === '', [$rV, $pv2]);
+wsm_stripe_transport($ancien);
+// Prélèvement hors session avec une carte disparue : échec, carte oubliée.
+$pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 1, solde_auto_at = NULL, stripe_customer = 'cus_mort', stripe_pm = 'pm_mort', stripe_compte = 'acct_1Sklep' WHERE id = ?")->execute([$idQ]);
+wsm_stripe_transport(function ($m, $p, $params, $acct, $idem) use ($ancien) {
+    if ($m === 'POST' && $p === '/v1/payment_intents') return [400, ['error' => ['code' => 'resource_missing', 'message' => 'No such customer']]];
+    return $ancien($m, $p, $params, $acct, $idem);
+});
+$mails = [];
+wsm_ai_solde_auto_verifier($pdo, $fQ());
+ok('hors session avec un client disparu : échec, carte oubliée, e-mail', (int) $fQ()['solde_auto'] === 0 && $fQ()['stripe_customer'] === '' && count($mails) === 1);
+wsm_stripe_transport($ancien);
+$pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 1, solde_auto_at = NULL, stripe_customer = 'cus_auto1', stripe_pm = 'pm_auto1', stripe_compte = 'acct_1Sklep' WHERE id = ?")->execute([$idQ]);
+[$oH] = wsm_ai_solde_auto_regler($pdo, $fQ(), $propQ, true, 10001, 200);
+ok('seuil au-dessus de 10000 zł refusé', $oH === false);
+
+// L'horloge atteint une entreprise sous son seuil même derrière 60 entreprises au-dessus du leur.
+$ids = [];
+for ($i = 0; $i < 60; $i++) {
+    $ii = wsm_ai_firma_creer($pdo, "Riche $i", "riche$i@auto.test", 'abonne');
+    $pdo->prepare("UPDATE wsm_ai_firmy SET stripe_customer = 'cus_r', stripe_pm = 'pm_r', stripe_compte = 'acct_1Sklep', solde_auto = 1, solde_auto_seuil = 100, solde_auto_montant = 100 WHERE id = ?")->execute([$ii]);
+    $pdo->prepare("INSERT INTO wsm_ai_postes (firma_id, agent_kod, statut, origine, valide_jusqu, created_at, updated_at) VALUES (?,?,?,?,?,?,?)")->execute([$ii, 'commercial', 'actif', 'abonnement', '2099-01-01 00:00:00', wsm_ai_maintenant(), wsm_ai_maintenant()]);
+    wsm_ai_solde_mouvement($pdo, $ii, 'recharge', 50000, 'test:riche' . $i, '', 'test');
+}
+$idP = wsm_ai_firma_creer($pdo, 'Pauvre SA', 'pauvre@auto.test', 'abonne');
+$pdo->prepare("UPDATE wsm_ai_firmy SET stripe_customer = 'cus_p', stripe_pm = 'pm_p', stripe_compte = 'acct_1Sklep', solde_auto = 1, solde_auto_seuil = 100, solde_auto_montant = 100 WHERE id = ?")->execute([$idP]);
+$pdo->prepare("INSERT INTO wsm_ai_postes (firma_id, agent_kod, statut, origine, valide_jusqu, created_at, updated_at) VALUES (?,?,?,?,?,?,?)")->execute([$idP, 'commercial', 'actif', 'abonnement', '2099-01-01 00:00:00', wsm_ai_maintenant(), wsm_ai_maintenant()]);
+wsm_ai_solde_mouvement($pdo, $idP, 'recharge', 3000, 'test:pauvre', '', 'test');
+$pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 0 WHERE id = ?")->execute([$idQ]);
+$pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 0 WHERE id = ?")->execute([$idC]);
+$avP = $posts();
+$zP = wsm_ai_zegar($pdo, time() + 3 * 86400);
+ok('60 entreprises au-dessus de leur seuil puis une dessous : l\'horloge atteint la dernière', $zP['recharges_auto'] === 1 && $posts() === $avP + 1 && wsm_ai_solde($pdo, $idP) === 13000, [$zP['recharges_auto'], wsm_ai_solde($pdo, $idP)]);
+$pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 0 WHERE id <> ?")->execute([$idQ]);
 
 // payment_intent.payment_failed signé : désactive, prévient, journalise (recharge automatique seulement).
 $pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 1, solde_auto_at = NULL WHERE id = ?")->execute([$idQ]);

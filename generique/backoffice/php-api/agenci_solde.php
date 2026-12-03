@@ -24,6 +24,7 @@ function wsm_ai_solde_colonnes(PDO $pdo): void {
         'solde_auto_montant' => ['INT UNSIGNED NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'],
         'stripe_customer'    => ["VARCHAR(64) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
         'stripe_pm'          => ["VARCHAR(64) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
+        'stripe_compte'      => ["VARCHAR(64) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
         'solde_alerte_at'    => ['DATETIME NULL', 'TEXT NULL'],
         'solde_auto_at'      => ['DATETIME NULL', 'TEXT NULL'],
     ]);
@@ -184,6 +185,49 @@ function wsm_ai_recharge_commande_creer(PDO $pdo, array $firma, string $nom, int
     return [true, wsm_ai_t('Commande %s créée.', $order['code']), $order];
 }
 
+/** L'entreprise nommée par l'étiquette (source) d'une commande de recharge, 0 sans étiquette. */
+function wsm_ai_recharge_etiquette(array $order): int {
+    return preg_match('/^trooper-recharge-(\d+)$/', (string) ($order['source'] ?? ''), $m) ? (int) $m[1] : 0;
+}
+
+/**
+ * L'entreprise d'une commande de recharge, pour le crédit comme pour la carte gardée. Étiquetée : celle-là
+ * seule, et seulement si l'adresse de la commande est la sienne ou celle d'un propriétaire ou administrateur
+ * (sinon personne, pas de repli). Sans étiquette : le propriétaire ou administrateur de cette adresse. 0 si aucune.
+ */
+function wsm_ai_recharge_firma(PDO $pdo, array $order): int {
+    $email = strtolower(trim((string) ($order['email'] ?? '')));
+    $tag = wsm_ai_recharge_etiquette($order);
+    if ($tag > 0) {
+        $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f WHERE f.id = ? AND f.donnees <> 'supprimees'
+                                AND (f.email = ? OR EXISTS (SELECT 1 FROM wsm_ai_membres x WHERE x.firma_id = f.id AND x.email = ?
+                                                             AND x.role IN ('proprietaire','admin') AND x.statut <> 'desactive'))");
+        $st->execute([$tag, $email, $email]);
+        return (int) ($st->fetchColumn() ?: 0);
+    }
+    $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id
+                          WHERE m.email = ? AND m.role IN ('proprietaire','admin') AND m.statut <> 'desactive' AND f.donnees <> 'supprimees'
+                          ORDER BY CASE m.role WHEN 'proprietaire' THEN 0 ELSE 1 END, f.id DESC LIMIT 1");
+    $st->execute([$email]);
+    return (int) ($st->fetchColumn() ?: 0);
+}
+
+/** Un instant en UTC pour solde_auto_at : la fenêtre de 24 h ne dépend ni du fuseau ni de l'heure d'été. */
+function wsm_ai_utc(int $t): string { return gmdate('Y-m-d H:i:s', $t); }
+
+/** La carte enregistrée de l'entreprise sert-elle ? Client et carte présents, et enregistrés sur le compte connecté actuel. */
+function wsm_ai_carte_valide(array $firma): bool {
+    if (!function_exists('wsm_stripe_account')) require_once __DIR__ . '/stripe.php';
+    return (string) ($firma['stripe_customer'] ?? '') !== '' && (string) ($firma['stripe_pm'] ?? '') !== ''
+        && (string) ($firma['stripe_compte'] ?? '') === wsm_stripe_account() && wsm_stripe_account() !== '';
+}
+
+/** Oublie la carte d'une entreprise (client ou carte disparus chez Stripe, compte changé). */
+function wsm_ai_carte_oublier(PDO $pdo, int $firmaId): void {
+    $pdo->prepare("UPDATE wsm_ai_firmy SET stripe_customer = '', stripe_pm = '', stripe_compte = '' WHERE id = ?")->execute([$firmaId]);
+    wsm_ai_journal($pdo, $firmaId, 'stripe', 'carte_oubliee', 'client ou carte introuvable chez Stripe');
+}
+
 /** Une trace sur la commande (visible du personnel) et dans le journal du serveur : jamais de silence. */
 function wsm_ai_recharge_trace(PDO $pdo, array $order, string $detail): void {
     error_log('[trooper] recharge non créditée, commande ' . $order['code'] . ' : ' . $detail);
@@ -208,21 +252,7 @@ function wsm_ai_recharge_crediter(PDO $pdo, array $order): int {
     }
     try {
         $email = strtolower(trim((string) $order['email']));
-        $firmaId = 0;
-        if (preg_match('/^trooper-recharge-(\d+)$/', (string) ($order['source'] ?? ''), $m)) {
-            // L'entreprise est nommée : on crédite celle-là, ou personne.
-            $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f WHERE f.id = ? AND f.donnees <> 'supprimees'
-                                    AND (f.email = ? OR EXISTS (SELECT 1 FROM wsm_ai_membres x WHERE x.firma_id = f.id AND x.email = ?
-                                                                 AND x.role IN ('proprietaire','admin') AND x.statut <> 'desactive'))");
-            $st->execute([(int) $m[1], $email, $email]);
-            $firmaId = (int) ($st->fetchColumn() ?: 0);
-        } else {
-            $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id
-                                  WHERE m.email = ? AND m.role IN ('proprietaire','admin') AND m.statut <> 'desactive' AND f.donnees <> 'supprimees'
-                                  ORDER BY CASE m.role WHEN 'proprietaire' THEN 0 ELSE 1 END, f.id DESC LIMIT 1");
-            $st->execute([$email]);
-            $firmaId = (int) ($st->fetchColumn() ?: 0);
-        }
+        $firmaId = wsm_ai_recharge_firma($pdo, $order);
         if ($firmaId === 0) {
             wsm_ai_recharge_trace($pdo, $order, 'aucune entreprise Trooper ne correspond à ' . $email);
             return 0;
@@ -274,9 +304,10 @@ function wsm_ai_solde_auto_regler(PDO $pdo, array $firma, array $membre, bool $a
     }
     $min = (int) wsm_ai_param($pdo, 'recharge_min');
     if ($seuilZl < 0) return [false, wsm_ai_t('Le seuil ne peut pas être négatif.')];
+    if ($seuilZl > WSM_AI_RECHARGE_MAX) return [false, wsm_ai_t('Seuil de %d zł au plus.', WSM_AI_RECHARGE_MAX)];
     if ($montantZl < $min) return [false, wsm_ai_t('Recharge de %d zł au moins.', $min)];
     if ($montantZl > WSM_AI_RECHARGE_MAX) return [false, wsm_ai_t('Recharge de %d zł au plus.', WSM_AI_RECHARGE_MAX)];
-    if ((string) $cur['stripe_pm'] === '' || (string) $cur['stripe_customer'] === '') {
+    if (!wsm_ai_carte_valide($cur)) {
         return [false, wsm_ai_t('Pour activer la recharge automatique, faites d\'abord une recharge : votre carte est enregistrée à ce paiement.')];
     }
     $pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 1, solde_auto_seuil = ?, solde_auto_montant = ?, updated_at = ? WHERE id = ?")
@@ -304,15 +335,16 @@ function wsm_ai_solde_auto_echec(PDO $pdo, array $firma, ?array $order, string $
     }
     error_log('[trooper] recharge automatique en échec, entreprise ' . $id . ' : ' . $raison);
     if (!$change) return;
+    $cur = wsm_ai_firma($pdo, $id) ?: $firma;
     wsm_ai_journal($pdo, $id, 'trooper', 'recharge_auto_echec', ($order ? $order['code'] . ' · ' : '') . $raison);
     $st = $pdo->prepare("SELECT email FROM wsm_ai_membres WHERE firma_id = ? AND role = 'proprietaire' AND statut <> 'desactive' ORDER BY id LIMIT 1");
     $st->execute([$id]);
     $dest = (string) ($st->fetchColumn() ?: $firma['email']);
     wsm_ai_dans_langue((string) ($firma['langue'] ?? 'fr'), fn() => wsm_ai_mail($pdo, $dest,
         wsm_ai_t('Trooper : la recharge automatique a échoué'),
-        wsm_ai_t("Bonjour,\n\nLa recharge automatique du solde de « %s » a échoué (%s). Elle est désactivée et rien d'autre n'est débité.\n\nFaites une recharge à la main pour enregistrer une carte valide, puis réactivez la recharge automatique :\n%s\n\nL'équipe Trooper",
+        wsm_ai_t("Bonjour,\n\nLa recharge automatique du solde de « %s » a échoué (%s). Elle est désactivée. Votre solde ne change que lorsque le paiement est confirmé.\n\nFaites une recharge à la main pour enregistrer une carte valide, puis réactivez la recharge automatique :\n%s\n\nL'équipe Trooper",
             $firma['nom'], $raison, wsm_ai_url('recharge')),
-        'recharge_auto_echec:' . $id . ':' . ($order ? (int) $order['id'] : 0)));
+        'recharge_auto_echec:' . $id . ':' . ($order ? (int) $order['id'] : 0) . ':' . (string) ($cur['solde_auto_at'] ?? wsm_ai_utc(time()))));
 }
 
 /**
@@ -334,11 +366,15 @@ function wsm_ai_solde_auto_verifier(PDO $pdo, array $firma, ?int $now = null): ?
         if ((string) $f['stripe_customer'] === '' || (string) $f['stripe_pm'] === '') return null;
         if (!function_exists('wsm_stripe_ready')) require_once __DIR__ . '/stripe.php';
         if (!wsm_stripe_ready()) return null;
+        if (!wsm_ai_carte_valide($f)) {     // carte enregistrée sur un autre compte Stripe : on ne prélève pas, on le dit
+            wsm_ai_solde_auto_echec($pdo, $f, null, 'carte enregistrée sur un autre compte de paiement');
+            return null;
+        }
         if (wsm_ai_solde_disponible($pdo, (int) $f['id']) >= (int) $f['solde_auto_seuil'] * 100) return null;
 
         $lock = $pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto_at = :now WHERE id = :id AND solde_auto = 1 AND etat = 'abonne'
                                   AND (solde_auto_at IS NULL OR solde_auto_at <= :limite)");
-        $lock->execute([':now' => wsm_ai_maintenant($now), ':id' => (int) $f['id'], ':limite' => wsm_ai_maintenant($now - 86400)]);
+        $lock->execute([':now' => wsm_ai_utc($now), ':id' => (int) $f['id'], ':limite' => wsm_ai_utc($now - 86400)]);
         if ($lock->rowCount() !== 1) return null;
 
         [$ok, $msg, $order] = wsm_ai_recharge_commande_creer($pdo, $f, '', (int) $f['solde_auto_montant']);
