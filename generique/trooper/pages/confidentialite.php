@@ -79,7 +79,7 @@ tr_head(t('Confidentialité'), $ctx, 'confidentialite');
           <tr>
             <td data-l="<?= e(t('Date')) ?>" class="petit"><?= e(tr_date((string) $j['created_at'], $f, true)) ?></td>
             <td data-l="<?= e(t('Action')) ?>"><?= $sup ? tr_tag(t('Accès support'), 'warn') . ' ' : e(t(TR_JOURNAL[(string) $j['action']] ?? ucfirst(str_replace('_', ' ', (string) $j['action'])))) ?>
-              <?php if ((string) $j['detail'] !== ''): ?><div class="petit"><?= e((string) $j['detail']) ?></div><?php endif; ?></td>
+              <?php if ((string) $j['detail'] !== ''): ?><div class="petit"><?= e(wsm_ai_journal_detail((string) $j['action'], (string) $j['detail'])) ?></div><?php endif; ?></td>
             <td data-l="<?= e(t('Par')) ?>" class="petit"><?= e((string) $j['acteur']) ?></td>
           </tr>
         <?php endforeach; ?>

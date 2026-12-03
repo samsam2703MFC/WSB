@@ -291,6 +291,13 @@ const TR_JOURNAL = [
     'validation_approuver' => 'Action approuvée', 'validation_refuser' => 'Action refusée',
     'export' => 'Export des données', 'nettoyage_tests' => 'Données de test nettoyées', 'historique_efface' => 'Historique d\'un agent effacé',
     'lien_console' => 'Lien envoyé par Trooper', 'purge' => 'Données supprimées',
+    'budget_80' => 'Budget utilisé à 80 %', 'budget_100' => 'Budget épuisé',
+    'marque_creee' => 'Marque créée', 'marque_renommee' => 'Marque renommée', 'marque_proprietaire' => 'Propriétaire de la marque changé',
+    'marque_rattachee' => 'Rattachement à la marque', 'marque_detachee' => 'Départ de la marque', 'invitation_envoyee' => 'Invitation envoyée',
+    'charte_lue' => 'Charte lue', 'charte_importee' => 'Charte importée', 'charte_modifiee' => 'Charte modifiée',
+    'magasin_cree' => 'Magasin créé', 'magasin_modifie' => 'Magasin modifié', 'magasin_supprime' => 'Magasin supprimé',
+    'media_ajoute' => 'Média ajouté', 'media_modifie' => 'Média modifié', 'media_supprime' => 'Média supprimé',
+    'exceptions_modele' => 'Exceptions du modèle modifiées',
 ];
 
 /** Un markdown très simple (titres, listes, gras), échappé d'abord. */
@@ -398,6 +405,20 @@ function tr_foot(): void {
     echo '</main><footer class="pied"><div class="pied-in">' . tr_logo('clair', 22)
        . '<span>' . e(t('Trooper : vos agents IA, à votre service.')) . '</span>'
        . '<span>' . e(t('Les documents servent de références ; ils n\'entraînent aucun modèle.')) . '</span></div></footer></body></html>';
+}
+
+/**
+ * Un champ fichier habillé : le vrai <input type="file"> couvre tout le champ, transparent,
+ * et garde le clavier, le lecteur d'écran et la validation du navigateur ; on voit un
+ * bouton « Choisir un fichier » et le nom du fichier choisi, dans la langue de la page
+ * (le champ natif parle la langue du navigateur et se tronque en « No fi…osen »).
+ */
+function tr_champ_fichier(string $nom, string $accept = '', bool $requis = false): string {
+    $vide = t('Aucun fichier choisi');
+    return '<span class="fichier"><input type="file" name="' . e($nom) . '"' . ($accept !== '' ? ' accept="' . e($accept) . '"' : '') . ($requis ? ' required' : '')
+         . ' onchange="var n=this.parentNode.querySelector(\'.fichier-nom\'),f=this.files&&this.files[0];n.textContent=f?f.name:n.getAttribute(\'data-vide\');n.title=n.textContent">'
+         . '<span class="btn fichier-bouton" aria-hidden="true">' . e(t('Choisir un fichier')) . '</span>'
+         . '<span class="fichier-nom" aria-hidden="true" data-vide="' . e($vide) . '" title="' . e($vide) . '">' . e($vide) . '</span></span>';
 }
 
 /** Une page vide élégante (état « vide » de la spec), avec Troop, neutre. */

@@ -66,7 +66,7 @@ tr_head(t('Accueil'), $ctx, 'accueil');
   <ul class="taches">
   <?php foreach ($recent as $t): ?>
     <li><a href="<?= e(tr_url('tache', ['id' => $t['id']])) ?>"><b><?= e($noms[$t['agent_kod']] ?? $t['agent_kod']) ?></b>
-      <span class="extrait"><?= e(mb_substr((string) $t['demande'], 0, 110)) ?></span></a>
+      <span class="extrait" title="<?= e(mb_substr((string) $t['demande'], 0, 300)) ?>"><?= e(mb_substr((string) $t['demande'], 0, 110)) ?></span></a>
       <span class="meta"><?= tr_statut_tache($t['statut']) ?> <small class="doux"><?= e(tr_date($t['created_at'], $f, true)) ?></small></span></li>
   <?php endforeach; ?>
   </ul>

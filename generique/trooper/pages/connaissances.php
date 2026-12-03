@@ -61,7 +61,7 @@ tr_head(t('Connaissances'), $ctx, 'connaissances');
     </div>
     <label><?= e(t('Texte')) ?> <small><?= e(t('Collez le contenu (FAQ, grille tarifaire, procédure…), ou joignez un fichier texte ci-dessous.')) ?></small>
       <textarea name="texte" rows="<?= $apercu ? 6 : 10 ?>" maxlength="200000"><?= e($texte) ?></textarea></label>
-    <label><?= e(t('Fichier')) ?> <small><?= e(t('.txt, .md, .csv, .tsv, .json, .html : 2 Mo au plus')) ?></small><input type="file" name="fichier" accept=".txt,.md,.csv,.tsv,.json,.html,.htm"></label>
+    <label><?= e(t('Fichier')) ?> <small><?= e(t('.txt, .md, .csv, .tsv, .json, .html : 2 Mo au plus')) ?></small><?= tr_champ_fichier('fichier', '.txt,.md,.csv,.tsv,.json,.html,.htm') ?></label>
     <?php if ($apercu): ?>
       <div class="encadre">
         <?php if ($apercu['trouves']): ?>

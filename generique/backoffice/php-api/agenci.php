@@ -34,6 +34,8 @@ require_once __DIR__ . '/agenci_api.php';
 require_once __DIR__ . '/agenci_marques.php';
 require_once __DIR__ . '/media.php';
 require_once __DIR__ . '/agenci_medias.php';
+require_once __DIR__ . '/agenci_envois.php';
+require_once __DIR__ . '/agenci_import_charte.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
@@ -184,6 +186,7 @@ function wsm_ai_pret(PDO $pdo): void {
         foreach (WSM_AI_PROFILS_DEFAUT as $kod => $p) $st->execute([$kod, $p[0], $p[1], $p[2], $p[3], $p[4], $p[5], $p[6], wsm_ai_maintenant()]);
     }
     wsm_ai_marques_pret($pdo);
+    if (!wsm_table_exists($pdo, 'wsm_ai_chartes_propositions')) wsm_apply_schema($pdo);   // base d'avant l'import de charte
     $fait[$k] = true;
 }
 
@@ -238,6 +241,21 @@ function wsm_ai_journal_lire(PDO $pdo, int $firmaId, int $limite = 30): array {
         $st->execute([$firmaId]);
         return $st->fetchAll();
     } catch (Throwable $e) { return []; }
+}
+
+/**
+ * Le détail d'une ligne du journal, dans la langue courante, à l'affichage seulement (le texte gardé en base ne change pas) :
+ * le code du type de média (« typographie ») devient son libellé, le marqueur « exemple » et le compte de crédits sont traduits.
+ */
+function wsm_ai_journal_detail(string $action, string $detail): string {
+    if ($action === 'media_ajoute' && preg_match('/^(\S+) (.*)$/us', $detail, $m) && isset(WSM_AI_MEDIA_TYPES[$m[1]])) {
+        return wsm_ai_t(WSM_AI_MEDIA_TYPES[$m[1]]) . ' ' . $m[2];
+    }
+    if ($action === 'charte_lue') {
+        if (preg_match('/^exemple, (.*)$/us', $detail, $m)) return wsm_ai_t('exemple') . ', ' . $m[1];
+        if (preg_match('/^(.*), (\d+) crédit\(s\)$/us', $detail, $m)) return $m[1] . ', ' . wsm_ai_t('%d crédit(s)', (int) $m[2]);
+    }
+    return $detail;
 }
 
 /** La clé Claude de la boutique (Klucze i integracje → anthropic_api_key). */
@@ -758,7 +776,7 @@ function wsm_ai_essai_demarrer(PDO $pdo, array $firma, array $membre): array {
                          WHERE id = ? AND etat = 'en_attente' AND essai_debut IS NULL");
     $u->execute([wsm_ai_maintenant($deb), wsm_ai_maintenant($fin), wsm_ai_maintenant($fin + $ret * 86400), wsm_ai_maintenant(), (int) $firma['id']]);
     if ($u->rowCount() === 0) return [false, wsm_ai_t('L\'essai a déjà démarré.')];
-    wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'essai_demarre', "$jours jours");
+    wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'essai_demarre', wsm_ai_t('%d jours', $jours));
     return [true, wsm_ai_t('Votre essai de %s jours a démarré.', $jours)];
 }
 
@@ -1133,8 +1151,8 @@ function wsm_ai_source_ajouter(PDO $pdo, array $firma, array $membre, int $poste
         ->execute([(int) $firma['id'], $posteId, $titre, in_array($type, $types, true) ? $type : 'texte', $contenu, $donnees,
                    json_encode(['trouves' => $an['trouves'], 'rh' => $an['rh']], JSON_UNESCAPED_UNICODE), mb_strlen($contenu), (int) $membre['id'], $now, $now]);
     $id = (int) $pdo->lastInsertId();
-    wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'source_ajoutee', "S$id « $titre » · " . WSM_AI_SOURCES_DONNEES[$donnees]
-        . ($an['trouves'] ? ' · repérés : ' . implode(', ', array_map(fn($k, $v) => "{$k}×{$v}", array_keys($an['trouves']), $an['trouves'])) : ''));
+    wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'source_ajoutee', "S$id « $titre » · " . wsm_ai_t(WSM_AI_SOURCES_DONNEES[$donnees])
+        . ($an['trouves'] ? ' · ' . wsm_ai_t('repérés : %s', implode(', ', array_map(fn($k, $v) => "{$k}×{$v}", array_keys($an['trouves']), $an['trouves']))) : ''));
     return [true, wsm_ai_t('Document ajouté : %s.', wsm_ai_t(WSM_AI_SOURCES_DONNEES[$donnees])), $id];
 }
 
@@ -1430,7 +1448,8 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
         $user = ($doc !== '' ? "<sources>\n$doc</sources>\n\n" : "(Aucun document de référence fourni.)\n\n") . "Demande :\n" . $t['demande'];
         [$outils, $carte] = wsm_ai_api_outils($pdo, $firma, $poste);
         $marque = wsm_ai_marque_de($pdo, $firma);
-        $blocMarque = $marque ? wsm_ai_charte_prompt($marque, wsm_ai_charte($pdo, (int) $marque['id'])) : '';
+        $charte = $marque ? wsm_ai_charte($pdo, (int) $marque['id']) : [];
+        $blocMarque = $marque ? wsm_ai_charte_prompt($marque, $charte, wsm_ai_charte_biblio($pdo, $firma, $charte)) : '';
         $body = [
             'model' => $profil['modele'], 'max_tokens' => $profil['max_tokens'],
             'system' => [['type' => 'text', 'text' => wsm_ai_prompt_systeme($firma, $poste, $fn, (bool) $t['test'], $outils !== [], $blocMarque, $marque !== null && wsm_ai_marque_proprietaire($marque, $firma)), 'cache_control' => ['type' => 'ephemeral']]],
@@ -1794,7 +1813,7 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
 
 function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
     $now = $now ?? time();
-    $n = ['essais_expires' => 0, 'abonnements_expires' => 0, 'validations_expirees' => 0, 'purges' => 0, 'automatisations' => 0, 'rappels' => 0, 'taches_interrompues' => 0];
+    $n = ['essais_expires' => 0, 'abonnements_expires' => 0, 'validations_expirees' => 0, 'purges' => 0, 'automatisations' => 0, 'rappels' => 0, 'taches_interrompues' => 0, 'envois_nettoyes' => 0];
     if (!wsm_ai_installe($pdo)) return $n;
     $maint = wsm_ai_maintenant($now);
     $ret = (int) wsm_ai_param($pdo, 'retention_jours');
@@ -1855,6 +1874,8 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
                          WHERE statut = 'en_cours' AND updated_at < ?");
     $u->execute([$maint, wsm_ai_maintenant($now - 900)]);
     $n['taches_interrompues'] = $u->rowCount();
+    // 4c. Envois en morceaux inachevés depuis plus de 24 h : effacés.
+    $n['envois_nettoyes'] = wsm_ai_envois_nettoyer();
     // 5. Purges à échéance (la souscription avant l'échéance a déjà remis « conservées »).
     $st = $pdo->prepare("SELECT id FROM wsm_ai_firmy WHERE donnees = 'suppression_programmee' AND purge_le IS NOT NULL AND purge_le <= ? AND etat IN ('essai_expire','abonnement_expire')");
     $st->execute([$maint]);

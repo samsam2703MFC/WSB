@@ -290,7 +290,7 @@ function va_carte_agent(array $a): string {
         . '<span class="va-carte-media">' . va_illu($a) . '</span>'
         . '<span class="va-carte-corps"><b class="va-carte-nom">' . e($a['nom']) . '</b>' . va_prix($a['p'])
         . '<span class="va-carte-fn">' . e(wsm_ai_txt($d['accroche'] ?? '')) . '</span>'
-        . ($ex !== '' ? '<span class="va-carte-ex"><span>' . e(vt('Exemple : « %s »', $ex)) . '</span></span>' : '')
+        . ($ex !== '' ? '<span class="va-carte-ex"><span title="' . e($ex) . '">' . e(vt('Exemple : « %s »', $ex)) . '</span></span>' : '')
         . '<span class="va-carte-conn">' . e(va_connexions($a)) . '</span></span></a>';
 }
 
@@ -427,8 +427,8 @@ function va_page_accueil(PDO $pdo, array $S, string $lang, array $langs, int $ca
     <p class="va-intro"><?= e(vt('Chacun reprend les tâches répétitives d\'un poste. Prix par mois, crédits inclus.')) ?></p>
     <div class="va-grille-agents">
       <?php foreach ($c['agents'] as $a) echo va_carte_agent($a); ?>
+      <?= va_banniere_conseil($S) ?>
     </div>
-    <?= va_banniere_conseil($S) ?>
   </section>
 
   <?= va_section_terrain() ?>

@@ -8,6 +8,9 @@
 //  La charte et les médias de la marque ne s'écrivent ici QUE tant que la
 //  marque n'a pas de propriétaire : ensuite ils sont à lui.
 //  Le contenu des médias des clients n'est PAS affiché (seulement des nombres).
+//  Pour une marque sans propriétaire, la console importe aussi la charte depuis un PDF :
+//  dépôt en morceaux (point d'envoi « ?wysylka=1 » de cet écran), lecture, comparaison,
+//  puis « Zastosuj propozycję » (seul ce clic écrit dans la charte).
 // ============================================================================
 declare(strict_types=1);
 
@@ -36,6 +39,49 @@ $lignes = function (string $txt, array $cles): array {
     }
     return $r;
 };
+
+// --- Point d'envoi en morceaux (envoi.js) : JSON, console seulement, marque sans propriétaire seulement ---
+if (isset($_GET['wysylka'])) {
+    if (($_GET['wysylka'] ?? '') === 'js' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {   // le même script que l'espace client, sans copie
+        header('Content-Type: application/javascript; charset=utf-8');
+        readfile(dirname(__DIR__) . '/trooper/envoi.js');
+        exit;
+    }
+    $json = function (int $code, array $j): never {
+        http_response_code($code);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($j, JSON_UNESCAPED_UNICODE);
+        exit;
+    };
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { header('Allow: POST'); $json(405, ['ok' => false, 'message' => 'Ten adres przyjmuje tylko wysyłki.']); }
+    $_POST['_t'] = is_string($_POST['_csrf'] ?? null) ? $_POST['_csrf'] : '';   // envoi.js envoie le jeton sous « _csrf »
+    if (!console_csrf_ok()) $json(400, ['ok' => false, 'message' => 'Strona wygasła: odśwież ją i spróbuj jeszcze raz.']);
+    if (!$isAdmin) $json(403, ['ok' => false, 'message' => 'Tylko podgląd, brak uprawnień do zmian.']);
+    // « console » : l'envoi appartient à la console (entreprise 0), à l'administrateur qui l'a ouvert.
+    $firmaK = ['id' => 0, 'nom' => 'console'];
+    $czlonekK = ['id' => (int) ($me['id'] ?? 0), 'role' => 'admin', 'statut' => 'actif', 'email' => $kto];
+    $idEnvoi = is_string($_POST['id'] ?? null) ? $_POST['id'] : '';
+    $pole = fn(string $k): string => is_string($_POST[$k] ?? null) ? $_POST[$k] : '';
+    switch ($pole('action')) {
+        case 'ouvrir':
+            [$ok, $r] = wsm_ai_envoi_ouvrir($firmaK, $czlonekK, $pole('nom'), (int) $pole('taille'), $pole('type'));
+            $ok ? $json(200, ['ok' => true, 'id' => $r]) : $json(400, ['ok' => false, 'message' => $r]);
+        case 'morceau':
+            $x = $_FILES['morceau'] ?? [];
+            if (!is_array($x) || !is_string($x['tmp_name'] ?? null) || (int) ($x['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($x['tmp_name'])) {
+                $json(400, ['ok' => false, 'message' => 'Fragment nie dotarł: zacznij od nowa.']);
+            }
+            [$ok, $r] = wsm_ai_envoi_morceau($firmaK, $czlonekK, $idEnvoi, ctype_digit($pole('index')) ? (int) $pole('index') : -1, $x['tmp_name']);
+            $ok ? $json(200, ['ok' => true]) : $json(400, ['ok' => false, 'message' => $r]);
+        case 'finir':
+            $mq = wsm_ai_marque($pdo, (int) $pole('marque'));
+            if (!$mq || (int) $mq['proprietaire_firma_id'] > 0) $json(403, ['ok' => false, 'message' => wsm_ai_t('Cette marque a un propriétaire : c\'est lui qui gère sa médiathèque.')]);
+            [$ok, $r, $mediaId] = wsm_ai_envoi_finir($pdo, $firmaK, $czlonekK, $idEnvoi, [], fn(string $chemin, string $nom, array $meta) => wsm_ai_media_console_ajouter($pdo, (int) $mq['id'], $chemin, $nom, $meta, $kto));
+            $ok ? $json(200, ['ok' => true, 'message' => $r, 'media_id' => $mediaId]) : $json(400, ['ok' => false, 'message' => $r]);
+        default:
+            $json(400, ['ok' => false, 'message' => 'Nieznana akcja.']);
+    }
+}
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!console_csrf_ok()) { http_response_code(400); exit('Bad request.'); }
@@ -73,6 +119,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             'typos' => $lignes((string) ($_POST['typos'] ?? ''), ['nom', 'usage', 'source']),
         ], $kto);
         $kind = $ok ? 'ok' : 'err';
+    } elseif (isset($_POST['czytaj']) || isset($_POST['zastosuj']) || isset($_POST['odrzuc'])) {
+        // L'import de la charte depuis un PDF : seulement une marque sans propriétaire (la bibliothèque le revérifie).
+        $mqI = wsm_ai_marque($pdo, $id);
+        if (!$mqI) { $flash = 'Nie znaleziono marki.'; $kind = 'err'; }
+        elseif ((int) $mqI['proprietaire_firma_id'] > 0) { $flash = wsm_ai_t('Cette marque a un propriétaire : seul lui modifie sa charte.'); $kind = 'err'; }
+        elseif (isset($_POST['czytaj'])) {
+            @set_time_limit(300);   // la lecture d'un PDF de 100 pages prend plusieurs dizaines de secondes
+            [$ok, $flash] = wsm_ai_charte_lire_console($pdo, $id, (int) ($_POST['media'] ?? 0), $kto);
+            $kind = $ok ? 'ok' : 'err';
+        } elseif (isset($_POST['zastosuj'])) {
+            [$ok, $flash] = wsm_ai_charte_appliquer_console($pdo, $id, array_values(array_filter((array) ($_POST['pola'] ?? []), 'is_string')), $kto);
+            $kind = $ok ? 'ok' : 'err';
+        } else {
+            wsm_ai_charte_proposition_effacer($pdo, $id);
+            $flash = 'Propozycja odrzucona: karta marki nie zmieniła się.'; $kind = 'ok';
+        }
     } elseif (isset($_POST['plik_wyslij'])) {
         $up = $_FILES['plik'] ?? [];
         $tmp = (string) ($up['tmp_name'] ?? '');
@@ -174,11 +236,11 @@ else:
     <div class="panel">
       <h2>Klienci marki</h2>
       <?php if (!$klienci): ?><p class="muted">Brak klientów.</p><?php endif; ?>
-      <ul><?php foreach ($klienci as $k): ?>
+      <ul class="klienci"><?php foreach ($klienci as $k): ?>
         <li><a href="firmy.php?id=<?= (int) $k['id'] ?>"><?= h((string) $k['nom']) ?></a>
           <?= (int) $k['id'] === (int) $m['proprietaire_firma_id'] ? agenci_st('właściciel', 'ok') : '' ?>
           <?php if ($isAdmin && (int) $k['id'] !== (int) $m['proprietaire_firma_id']): ?>
-          <form method="post" style="display:inline"><?= console_csrf_field() ?><input type="hidden" name="id" value="<?= $mid ?>">
+          <form method="post"><?= console_csrf_field() ?><input type="hidden" name="id" value="<?= $mid ?>">
             <button type="submit" name="odepnij" value="<?= (int) $k['id'] ?>" onclick="return confirm('Odłączyć tego klienta od marki? Dostanie własną markę.')">Odłącz</button></form>
           <?php endif; ?></li>
       <?php endforeach; ?></ul>
@@ -266,6 +328,89 @@ else:
       <div class="row-form"><input type="file" name="plik" required>
         <button type="submit" name="plik_wyslij" value="1" class="primary">Wyślij plik</button></div>
     </form>
+    <?php endif; ?>
+  </div>
+
+  <?php
+    $propozycja = wsm_ai_charte_proposition($pdo, $mid);
+    $polaEtykiety = ['ton' => 'Ton', 'mots_eviter' => 'Słowa do unikania', 'hashtags' => 'Hashtagi', 'exemples' => 'Przykłady', 'couleurs' => 'Kolory', 'typos' => 'Typografie'];
+    $roznice = $propozycja ? wsm_ai_charte_champs_differents($karta, $propozycja['proposition']) : [];
+    $propo = $propozycja ? $propozycja['proposition'] + ['ton' => '', 'mots_eviter' => '', 'hashtags' => '', 'exemples' => '', 'couleurs' => [], 'typos' => []] : [];
+    $pokaz = function (string $k, $v, bool $zPropozycji) use ($pdo, $mid): string {
+        if (is_array($v) ? !$v : trim((string) $v) === '') return '<span class="muted">pusto</span>';
+        if ($k === 'couleurs') {
+            return implode('<br>', array_map(fn($c) => (preg_match('/^#[0-9A-Fa-f]{6}$/', (string) ($c['hex'] ?? '')) ? '<span style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--border-subtle);vertical-align:-2px;background:' . h((string) $c['hex']) . '"></span> ' : '')
+                . '<b>' . h((string) ($c['nom'] ?? '')) . '</b> <span class="mono">' . h((string) ($c['hex'] ?? '')) . '</span>' . (trim((string) ($c['usage'] ?? '')) !== '' ? ' <span class="muted">' . h((string) $c['usage']) . '</span>' : ''), (array) $v));
+        }
+        if ($k === 'typos') {
+            return implode('<br>', array_map(function ($t) use ($pdo, $mid, $zPropozycji) {
+                $mx = $zPropozycji && (int) ($t['media_id'] ?? 0) > 0 ? wsm_ai_media($pdo, (int) $t['media_id']) : null;   // une proposition d'exemple n'a pas de media_id
+                return '<b>' . h((string) ($t['nom'] ?? '')) . '</b>' . (trim((string) ($t['usage'] ?? '')) !== '' ? ' <span class="muted">' . h((string) $t['usage']) . '</span>' : '')
+                    . ($mx && (int) $mx['marque_id'] === $mid ? ' <span class="st">plik: ' . h((string) $mx['titre']) . '</span>' : '');
+            }, (array) $v));
+        }
+        return nl2br(h((string) $v));
+    };
+    $pdfy = [];
+    if (!$propozycja) foreach (array_slice(array_filter($pdo->query("SELECT * FROM wsm_ai_medias WHERE marque_id = " . $mid . " AND portee = 'marque' AND type = 'document' ORDER BY id DESC LIMIT 20")->fetchAll() ?: [], fn($x) => $x['mime'] === 'application/pdf'), 0, 3) as $x) {
+        $pdfy[] = ['media' => $x, 'est' => wsm_ai_charte_estimer($pdo, $x)];
+    }
+  ?>
+  <div class="panel">
+    <h2>Import karty z PDF</h2>
+    <?php if ($propozycja): ?>
+    <p class="hint">Propozycja odczytana <?= h(agenci_data($propozycja['created_at'], true)) ?><?= $propozycja['exemple'] ? ' <span class="st warn">przykład</span> (PDF nie został odczytany, tryb demonstracyjny)' : '' ?>.
+      Nic nie trafia do karty marki przed kliknięciem „Zastosuj propozycję”. Pola, które się różnią, są zaznaczone.</p>
+    <?php foreach ($propozycja['avertissements'] as $av): ?><p class="flash err"><?= h((string) $av) ?></p><?php endforeach; ?>
+    <?php if ($isAdmin): ?>
+    <form method="post"><?= console_csrf_field() ?><input type="hidden" name="id" value="<?= $mid ?>">
+      <div class="tablewrap"><table class="rwd">
+        <thead><tr><th>Pole</th><th>Aktualna karta</th><th>Propozycja</th></tr></thead>
+        <tbody>
+        <?php foreach ($polaEtykiety as $k => $et): $roznica = !empty($roznice[$k]); $pusta = is_array($propo[$k]) ? !$propo[$k] : trim((string) $propo[$k]) === ''; ?>
+        <tr>
+          <td data-l="Pole"><label><input type="checkbox" name="pola[]" value="<?= h($k) ?>"<?= $roznica && !$pusta ? ' checked' : '' ?>> <b><?= h($et) ?></b></label><?= $roznica ? '' : ' <span class="st ok">bez zmian</span>' ?></td>
+          <td data-l="Aktualna karta"><?= $pokaz($k, $karta[$k], false) ?></td>
+          <td data-l="Propozycja"><?= $pokaz($k, $propo[$k], true) ?></td>
+        </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table></div>
+      <div class="row-form">
+        <button type="submit" name="zastosuj" value="1" class="primary">Zastosuj propozycję</button>
+        <button type="submit" name="odrzuc" value="1">Odrzuć propozycję</button>
+      </div>
+    </form>
+    <?php endif; ?>
+    <?php else: ?>
+    <p class="hint">Wgraj PDF z kartą graficzną marki: odczyt proponuje ton, kolory i typografie. Nic się nie zmienia, dopóki nie porównasz i nie zastosujesz propozycji.</p>
+    <?php if ($isAdmin): ?>
+    <div class="row-form" style="align-items:flex-start">
+    <?php foreach ([['document', 'Karta (PDF)', 'application/pdf'], ['typographie', 'Czcionki (TTF, OTF, WOFF2)', '.ttf,.otf,.woff2'], ['illustration', 'Ilustracje', 'image/jpeg,image/png,image/webp,image/gif']] as [$typW, $etW, $accW]): ?>
+      <form method="post" enctype="multipart/form-data" class="box" style="padding:10px 14px;margin:0" data-envoi="marki.php?wysylka=1" data-retour="marki.php?id=<?= $mid ?>"
+            data-t-progres="Wysyłanie: {n} %" data-t-fin="Składanie i kontrola pliku…" data-t-erreur="Wysyłka się nie udała: sprawdź połączenie i spróbuj jeszcze raz.">
+        <input type="hidden" name="_csrf" value="<?= h(console_csrf()) ?>"><input type="hidden" name="marque" value="<?= $mid ?>"><input type="hidden" name="type" value="<?= h($typW) ?>">
+        <label class="field"><span><?= h($etW) ?></span><input type="file" name="plik_import" accept="<?= h($accW) ?>" required></label>
+        <button type="submit">Wyślij</button>
+      </form>
+    <?php endforeach; ?>
+    </div>
+    <script defer src="marki.php?wysylka=js"></script>
+    <?php endif; ?>
+    <h3>Odczyt karty</h3>
+    <?php if (!$pdfy): ?><p class="muted">Najpierw wyślij plik PDF: pojawi się tu razem z kosztem odczytu.</p><?php else: ?>
+    <ul>
+    <?php foreach ($pdfy as $x): $es = $x['est']; ?>
+      <li><b><?= h((string) ($x['media']['titre'] ?: 'Karta')) ?></b>
+        <small class="muted"><?= $es['erreur'] === '' ? h(($es['approx'] ? 'ok. ' : '') . $es['pages'] . ' str., ok. ' . $es['credits'] . ' kred.') : h($es['erreur']) ?></small>
+        <?php if ($isAdmin && $es['erreur'] === ''): ?>
+        <form method="post" style="display:inline"><?= console_csrf_field() ?><input type="hidden" name="id" value="<?= $mid ?>"><input type="hidden" name="media" value="<?= (int) $x['media']['id'] ?>">
+          <button type="submit" name="czytaj" value="1">Przeczytaj kartę</button></form>
+        <?php endif; ?></li>
+    <?php endforeach; ?>
+    </ul>
+    <p class="hint">Odczyt nie jest rozliczany z żadnym klientem: marka bez właściciela nie ma budżetu, zużycie trafia do dziennika.</p>
+    <?php endif; ?>
     <?php endif; ?>
   </div>
   <?php else: ?>

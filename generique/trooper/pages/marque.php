@@ -5,6 +5,9 @@
 // Les droits sont revérifiés par la bibliothèque (agenci_marques.php), sauf
 // le détachement, dont les rôles se vérifient ici (wsm_ai_detacher ne les
 // contrôle pas, par construction).
+// Le propriétaire peut aussi importer la charte depuis un PDF (agenci_import_charte.php) :
+// la lecture range une PROPOSITION, comparée à la charte actuelle ; seul le clic
+// « Appliquer la proposition » écrit, champ par champ, ce qui est coché.
 defined('TROOPER') || exit;
 tr_exiger($ctx, 'admin');
 $f = $ctx['firma']; $m = $ctx['membre'];
@@ -41,6 +44,23 @@ if (tr_post()) {
         if ($ok) tr_aller('marque', [], $msg);
         tr_flash($msg, 'err');
         if ($proprio) $charte = $in + $charte;   // la saisie reste à l'écran, pour qui peut l'écrire
+    } elseif (isset($_POST['depot']) || isset($_POST['lire']) || isset($_POST['appliquer']) || isset($_POST['ignorer'])) {
+        // L'import de la charte : le propriétaire seul (la bibliothèque le revérifie).
+        if (!$proprio) tr_aller('marque', [], t('Seul le propriétaire de la marque modifie sa charte.'), 'err');
+        if (isset($_POST['depot'])) {   // sans JavaScript : l'envoi classique (envoi.js sinon, en morceaux)
+            $typeDepot = tr_champ('type');
+            if (!in_array($typeDepot, ['document', 'typographie', 'illustration'], true)) tr_aller('marque', [], t('Type de média inconnu.'), 'err');
+            [$ok, $msg] = wsm_ai_media_ajouter($pdo, $f, $m, is_array($_FILES['fichier'] ?? null) ? $_FILES['fichier'] : [], ['type' => $typeDepot, 'portee' => 'marque']);
+        } elseif (isset($_POST['lire'])) {
+            @set_time_limit(300);   // la lecture d'un PDF de 100 pages prend plusieurs dizaines de secondes
+            [$ok, $msg] = wsm_ai_charte_lire($pdo, $f, $m, (int) tr_champ('media'));
+        } elseif (isset($_POST['appliquer'])) {
+            [$ok, $msg] = wsm_ai_charte_appliquer($pdo, $f, $m, array_values(array_filter((array) ($_POST['champs'] ?? []), 'is_string')));
+        } else {
+            wsm_ai_charte_proposition_effacer($pdo, $mid);
+            [$ok, $msg] = [true, t('Proposition écartée : la charte n\'a pas changé.')];
+        }
+        tr_aller('marque', [], $msg, $ok ? 'ok' : 'err');
     } elseif (isset($_POST['inviter'])) {
         [$ok, $msg, $secours] = wsm_ai_invitation_creer($pdo, $f, $m, tr_champ('email'), tr_champ('entreprise'),
             array_map('intval', array_filter((array) ($_POST['magasins'] ?? []), 'is_string')));
@@ -81,12 +101,78 @@ $couleurs = array_values((array) $charte['couleurs']);
 $typos = array_values((array) $charte['typos']);
 $vide = trim($charte['ton'] . $charte['mots_eviter'] . $charte['hashtags'] . $charte['exemples']) === '' && !$couleurs && !$typos;
 
+$proposition = $proprio ? wsm_ai_charte_proposition($pdo, $mid) : null;
+$import = [];   // les PDF de la marque, avec leur estimation (pages, crédits), pour « Lire la charte »
+if ($proprio && !$proposition) {
+    foreach (array_slice(array_filter(wsm_ai_medias($pdo, $f, ['type' => 'document', 'portee' => 'marque']), fn($x) => $x['mime'] === 'application/pdf'), 0, 3) as $x) $import[] = ['media' => $x, 'estimation' => wsm_ai_charte_estimer($pdo, $x)];
+}
+$nbDepots = [];
+if ($proprio && !$proposition) foreach (['typographie', 'illustration'] as $k) $nbDepots[$k] = count(wsm_ai_medias($pdo, $f, ['type' => $k, 'portee' => 'marque']));
+
+$champsCharte = ['ton' => t('Ton'), 'mots_eviter' => t('Mots à éviter'), 'hashtags' => t('Hashtags'), 'exemples' => t('Exemples'), 'couleurs' => t('Couleurs'), 'typos' => t('Typographies')];
+$propose = []; $differents = [];
+if ($proposition) {
+    $propose = $proposition['proposition'] + ['ton' => '', 'mots_eviter' => '', 'hashtags' => '', 'exemples' => '', 'couleurs' => [], 'typos' => []];
+    $differents = wsm_ai_charte_champs_differents($charte, $proposition['proposition']);
+}
+/** Le champ est-il vide dans la proposition ? (Un champ que le PDF ne donne pas n'est jamais coché d'office : il effacerait la charte.) */
+$propVide = fn(string $k): bool => is_array($propose[$k] ?? null) ? !$propose[$k] : trim((string) ($propose[$k] ?? '')) === '';
+/** Un champ pour la comparaison  ; $issue : la valeur vient de la proposition (une police peut y être reliée à un fichier de la médiathèque). */
+$rendre = function (string $k, $v, bool $issue) use ($pastille, $pdo, $f): string {
+    if (is_array($v) && !$v || (!is_array($v) && trim((string) $v) === '')) return '<p class="doux petit">' . e(t('Vide')) . '</p>';
+    if ($k === 'couleurs') {
+        $r = '<ul class="couleurs">';
+        foreach ((array) $v as $c) $r .= '<li>' . $pastille((string) ($c['hex'] ?? '')) . '<b>' . e((string) ($c['nom'] ?? '')) . '</b> <span class="mono">' . e((string) ($c['hex'] ?? '')) . '</span>'
+            . (trim((string) ($c['usage'] ?? '')) !== '' ? ' <span class="doux">' . e((string) $c['usage']) . '</span>' : '') . '</li>';
+        return $r . '</ul>';
+    }
+    if ($k === 'typos') {
+        $r = '<ul class="couleurs">';
+        foreach ((array) $v as $x) {
+            $fichier = '';
+            $mx = $issue && (int) ($x['media_id'] ?? 0) > 0 ? wsm_ai_media($pdo, (int) $x['media_id']) : null;   // les propositions d'exemple n'ont pas de media_id
+            if ($mx && wsm_ai_media_visible($pdo, $f, $mx)) $fichier = (string) ($mx['titre'] ?? '');
+            $r .= '<li><b>' . e((string) ($x['nom'] ?? '')) . '</b>' . (trim((string) ($x['usage'] ?? '')) !== '' ? ' <span class="doux">' . e((string) $x['usage']) . '</span>' : '')
+                . ($fichier !== '' ? ' ' . tr_tag(t('Fichier : %s', $fichier), 'info') : '') . '</li>';
+        }
+        return $r . '</ul>';
+    }
+    return '<p class="texte">' . e((string) $v) . '</p>';
+};
+
 tr_head(t('Marque'), $ctx, 'marque');
 ?>
 <div class="titre-ligne"><h1><?= e($marque['nom']) ?></h1><?= tr_tag($proprio ? t('Propriétaire') : t('Franchisé')) ?></div>
 <p class="intro"><?= $proprio ? e(t('Vous êtes propriétaire de la marque.')) . ' ' . e(t('Sa charte et ses logos sont donnés à chacun de vos agents, et à ceux de vos franchisés.'))
                              : e(t('Votre espace fait partie de cette marque : sa charte et ses logos sont donnés à vos agents.')) ?></p>
 <div class="colonnes">
+<div class="colonne">
+<?php if ($proposition): ?>
+  <section class="carte comparaison">
+    <div class="entete-carte"><h2><?= e(t('Proposition de charte')) ?></h2>
+      <span><?php if ($proposition['exemple']): ?><?= tr_tag(t('exemple'), 'warn') ?> <?php endif; ?><span class="doux petit"><?= e(t('Lue le %s', tr_date($proposition['created_at'], $f, true))) ?></span></span></div>
+    <?php if ($proposition['exemple']): ?><p class="petit"><?= e(t('Ceci est un exemple : le PDF n\'a pas été lu (mode démonstration). Appliquez-le seulement pour essayer.')) ?></p><?php endif; ?>
+    <?php if ($proposition['avertissements']): ?>
+    <ul class="alertes avertissements"><?php foreach ($proposition['avertissements'] as $av): ?><li class="alerte"><?= e((string) $av) ?></li><?php endforeach; ?></ul>
+    <?php endif; ?>
+    <p class="doux petit"><?= e(t('Rien n\'est écrit dans la charte avant votre clic. Les champs qui changent sont cochés ; décochez ce que vous gardez tel quel.')) ?></p>
+    <form method="post" class="pile"><?= tr_csrf_field() ?>
+      <?php foreach ($champsCharte as $k => $libelle): $diff = !empty($differents[$k]); ?>
+      <div class="cmp-champ">
+        <label class="coche cmp-titre"><input type="checkbox" name="champs[]" value="<?= e($k) ?>"<?= $diff && !$propVide($k) ? ' checked' : '' ?>><span><?= e($libelle) ?></span></label>
+        <?php if (!$diff): ?><?= tr_tag(t('Identique'), 'ok') ?><?php endif; ?>
+        <div class="cmp-cols">
+          <div><h3 class="cmp-legende"><?= e(t('Charte actuelle')) ?></h3><?= $rendre($k, $charte[$k], false) ?></div>
+          <div><h3 class="cmp-legende"><?= e(t('Proposition')) ?></h3><?= $rendre($k, $propose[$k], true) ?></div>
+        </div>
+      </div>
+      <?php endforeach; ?>
+      <div class="actions cmp-actions"><button class="btn primaire" type="submit" name="appliquer" value="1"><?= e(t('Appliquer la proposition')) ?></button>
+        <button class="btn" type="submit" form="ignorer-proposition" name="ignorer" value="1" formnovalidate><?= e(t('Ignorer la proposition')) ?></button></div>
+    </form>
+    <form method="post" id="ignorer-proposition" hidden><?= tr_csrf_field() ?></form>
+  </section>
+<?php else: ?>
   <section class="carte">
     <div class="entete-carte"><h2><?= e(t('Charte')) ?></h2>
       <?php if ($charte['updated_at'] !== ''): ?><span class="doux petit"><?= e(t('Modifiée le %s', tr_date($charte['updated_at'], $f))) ?></span><?php endif; ?></div>
@@ -146,6 +232,51 @@ tr_head(t('Marque'), $ctx, 'marque');
     <?php endif; ?>
     <?php endif; ?>
   </section>
+  <?php if ($proprio): ?>
+  <section class="carte import-charte">
+    <h2><?= e(t('Importer la charte')) ?></h2>
+    <p class="doux petit"><?= e(t('Déposez le PDF de votre charte graphique : une lecture en propose le ton, les couleurs et les typographies. Rien n\'est changé avant que vous compariez et appliquiez.')) ?></p>
+    <div class="depots">
+    <?php foreach ([['document', t('Charte (PDF)'), 'application/pdf', t('PDF, %d Mo au plus.', intdiv(WSM_AI_MEDIA_MAX['document'], 1048576))],
+                    ['typographie', t('Polices'), '.ttf,.otf,.woff2', t('TTF, OTF ou WOFF2, %d Mo au plus.', intdiv(WSM_AI_MEDIA_MAX['typographie'], 1048576))],
+                    ['illustration', t('Illustrations'), 'image/jpeg,image/png,image/webp,image/gif' . (wsm_ai_media_svg_dispo() ? ',image/svg+xml' : ''),
+                     t('JPEG, PNG, WebP, GIF%s, %d Mo au plus.', wsm_ai_media_svg_dispo() ? ', SVG' : '', intdiv(WSM_AI_MEDIA_MAX['illustration'], 1048576))]] as [$typeDepot, $titreDepot, $accept, $aide]): ?>
+      <form method="post" enctype="multipart/form-data" class="depot pile" data-envoi="<?= e(tr_url('envoi')) ?>" data-retour="<?= e(tr_url('marque')) ?>"
+            data-t-progres="<?= e(t('Envoi en cours : %s', '{n} %')) ?>" data-t-fin="<?= e(t('Assemblage et contrôle du fichier…')) ?>"
+            data-t-erreur="<?= e(t('L\'envoi a échoué : vérifiez votre connexion, puis recommencez.')) ?>"><?= tr_csrf_field() ?>
+        <input type="hidden" name="depot" value="1"><input type="hidden" name="type" value="<?= e($typeDepot) ?>"><input type="hidden" name="portee" value="marque">
+        <label><?= e($titreDepot) ?> <?= tr_champ_fichier('fichier', $accept, true) ?><small><?= e($aide) ?></small></label>
+        <div class="depot-actions"><button class="btn" type="submit"><?= e(t('Déposer')) ?></button></div>
+      </form>
+    <?php endforeach; ?>
+    </div>
+    <?php if ($nbDepots['typographie'] + $nbDepots['illustration'] > 0): ?>
+    <p class="doux petit"><?= e(t('Déjà dans la médiathèque de la marque : %d police(s), %d illustration(s).', $nbDepots['typographie'], $nbDepots['illustration'])) ?>
+      <a href="<?= e(tr_url('mediatheque', ['type' => 'typographie'])) ?>"><?= e(t('Médiathèque')) ?></a></p>
+    <?php endif; ?>
+    <h3><?= e(t('Lire la charte')) ?></h3>
+    <?php if (!$import): ?>
+      <p class="doux petit"><?= e(t('Déposez d\'abord un PDF : il apparaît ici, avec le coût de sa lecture.')) ?></p>
+    <?php else: ?>
+    <ul class="lectures">
+    <?php foreach ($import as $x): $est = $x['estimation']; ?>
+      <li>
+        <span class="lecture-nom"><b><?= e($x['media']['titre'] ?: t('Charte')) ?></b>
+          <small class="doux"><?php if ($est['erreur'] === ''): ?><?= e(($est['approx'] ? t('environ %d pages', $est['pages']) : tn((int) $est['pages'], '%d page', '%d pages'))
+              . ', ' . tn((int) $est['credits'], 'environ %d crédit', 'environ %d crédits')) ?><?php else: ?><?= e($est['erreur']) ?><?php endif; ?></small></span>
+        <?php if ($est['erreur'] === ''): ?>
+        <form method="post" class="actions"><?= tr_csrf_field() ?><input type="hidden" name="media" value="<?= (int) $x['media']['id'] ?>">
+          <button class="btn" type="submit" name="lire" value="1"><?= e(t('Lire la charte')) ?></button></form>
+        <?php endif; ?>
+      </li>
+    <?php endforeach; ?>
+    </ul>
+    <p class="doux petit"><?= e(t('Les crédits de la lecture sont comptés sur votre entreprise. La lecture peut prendre une minute.')) ?></p>
+    <?php endif; ?>
+  </section>
+  <?php endif; ?>
+<?php endif; ?>
+</div>
   <aside>
     <section class="carte">
       <h2><?= e(t('Logos')) ?></h2>
@@ -233,4 +364,5 @@ tr_head(t('Marque'), $ctx, 'marque');
     <a href="<?= e(tr_url('marque', ['reseau' => 1])) ?>#reseau"><?= e(t('Inviter un franchisé')) ?></a></p>
 </section>
 <?php endif; ?>
+<?php if ($proprio && !$proposition): ?><script defer src="envoi.js?v=<?= (int) @filemtime(__DIR__ . '/../envoi.js') ?>"></script><?php endif; ?>
 <?php tr_foot();

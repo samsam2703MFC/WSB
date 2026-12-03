@@ -147,7 +147,7 @@ body { font-family: var(--va-text); font-size: 15px; line-height: 1.5; color: va
 .va-carte-corps { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; flex: 1; }
 .va-carte-nom { font-family: var(--va-display); font-weight: 700; font-size: 19px; line-height: 1.15; color: var(--va-ink); }
 .va-carte-fn { font-size: 14px; line-height: 1.45; color: var(--va-soft); }
-.va-carte-ex { font-size: 12.5px; line-height: 1.45; color: var(--va-ink); background: var(--va-page); border-radius: var(--va-r-md); padding: 8px 10px; }
+.va-carte-ex { font-size: 12.5px; line-height: 1.45; color: var(--va-ink); background: var(--va-page); border-radius: var(--va-r-md); padding: 11px 12px; }
 .va-carte-ex > span { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .va-carte-conn { font-size: 12px; line-height: 1.4; color: var(--va-soft); margin-top: auto; padding-top: 4px; }
 .va-terrain-secteur { font-size: 17px; font-weight: 600; margin: 34px 0 12px; }
@@ -175,6 +175,15 @@ body { font-family: var(--va-text); font-size: 15px; line-height: 1.5; color: va
 .va-banniere-action { flex: none; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
 .va-banniere-action::after { content: "›"; font-size: 18px; line-height: 1; }
 .va-banniere .troop-postac { width: 26px; height: 34px; animation: none; flex: none; }
+/* Dans la grille des agents, le bandeau prend la place laissée libre sur la dernière rangée (4, 3 ou
+   2 colonnes) : jamais une carte seule sur sa rangée. Une case : il devient une carte, Troop en haut. */
+.va-grille-agents > .va-banniere { margin-top: 0; grid-column: 1 / -1; }
+.va-grille-agents > .va-banniere:nth-child(4n+2) { grid-column: span 3; }
+.va-grille-agents > .va-banniere:nth-child(4n+3) { grid-column: span 2; }
+.va-grille-agents > .va-banniere:nth-child(4n+4) { grid-column: span 1; }
+.va-grille-agents > .va-banniere:not(:nth-child(4n+1)) { flex-direction: column; justify-content: center; align-items: flex-start; padding: 22px; }
+.va-grille-agents > .va-banniere:not(:nth-child(4n+1)) .troop-postac { width: 52px; height: 71px; }
+.va-grille-agents > .va-banniere:not(:nth-child(4n+1)) > span:nth-child(2) { flex: none; max-width: 420px; }
 
 /* ---- Les trois étapes : « 1. Choisir », « 2. Nourrir », « 3. Tester » ---------------- */
 .va-etapes { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -218,7 +227,8 @@ body { font-family: var(--va-text); font-size: 15px; line-height: 1.5; color: va
 .va-fonctions { list-style: none; margin: 0; padding: 0; background: var(--va-surface); border: var(--va-trait) solid var(--va-line); border-radius: var(--va-r-xl); overflow: hidden; }
 .va-fonctions li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 11px 16px; border-top: var(--va-trait) solid var(--va-line); font-size: 14.5px; }
 .va-fonctions li:first-child { border-top: 0; }
-.va-niveau { flex: none; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: var(--va-r-sm); background: var(--va-menthe); }
+.va-fonctions li > :first-child { min-width: 0; }
+.va-niveau { flex: none; max-width: 45%; text-align: right; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: var(--va-r-sm); background: var(--va-menthe); }
 .va-niveau--preparer { background: var(--va-soleil); }
 .va-niveau--agir { background: var(--va-surprise); }
 .va-gain { display: flex; flex-direction: column; gap: 6px; border: 0; padding: 20px 22px; }
@@ -294,16 +304,31 @@ body { font-family: var(--va-text); font-size: 15px; line-height: 1.5; color: va
 .va-reco b { font-family: var(--va-display); font-weight: 700; font-size: 17px; line-height: 1.15; }
 .va-reco small { color: var(--va-soft); font-size: 13.5px; }
 .va-reco em { font-style: normal; font-size: 12px; font-weight: 500; color: var(--va-soft); }
-.va-conseil-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.va-conseil-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 
 /* ---- Tablette et téléphone ---------------------------------------------------------- */
 @media (max-width: 1100px) {
   .va-grille-agents, .va-grille-packs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .va-grille-agents > .va-banniere:nth-child(n) { grid-column: 1 / -1; flex-direction: row; align-items: center; padding: 12px 18px 12px 14px; }
+  .va-grille-agents > .va-banniere:nth-child(n) .troop-postac { width: 26px; height: 34px; }
+  .va-grille-agents > .va-banniere:nth-child(n) > span:nth-child(2) { flex: 1; max-width: none; }
+  .va-grille-agents > .va-banniere:nth-child(3n+2) { grid-column: span 2; }
+  .va-grille-agents > .va-banniere:nth-child(3n+3) { grid-column: span 1; }
+  .va-grille-agents > .va-banniere:is(:nth-child(3n+2), :nth-child(3n+3)) { flex-direction: column; justify-content: center; align-items: flex-start; padding: 22px; }
+  .va-grille-agents > .va-banniere:is(:nth-child(3n+2), :nth-child(3n+3)) .troop-postac { width: 52px; height: 71px; }
+  .va-grille-agents > .va-banniere:is(:nth-child(3n+2), :nth-child(3n+3)) > span:nth-child(2) { flex: none; }
   .va-heros h1 { font-size: 44px; }
 }
 @media (max-width: 980px) {
   :root { --va-marge: 28px; }
   .va-grille-agents, .va-grille-packs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .va-grille-agents > .va-banniere:nth-child(n) { grid-column: 1 / -1; flex-direction: row; align-items: center; padding: 12px 18px 12px 14px; }
+  .va-grille-agents > .va-banniere:nth-child(n) .troop-postac { width: 26px; height: 34px; }
+  .va-grille-agents > .va-banniere:nth-child(n) > span:nth-child(2) { flex: 1; }
+  .va-grille-agents > .va-banniere:nth-child(2n) { grid-column: span 1; flex-direction: column; justify-content: center; align-items: flex-start; padding: 22px; }
+  .va-grille-agents > .va-banniere:nth-child(2n) .troop-postac { width: 52px; height: 71px; }
+  .va-grille-agents > .va-banniere:nth-child(2n) > span:nth-child(2) { flex: none; }
+  .va-gain b { font-size: 30px; }
   .va-nav { display: none; }
   .va-haut.va-ouvert .va-nav { display: flex; flex-direction: column; gap: 14px; position: absolute; left: 12px; right: 12px; top: calc(100% + 6px);
                                background: var(--va-surface); border-radius: var(--va-r-xl); padding: 18px 20px; box-shadow: var(--va-ombre-fenetre); }
@@ -346,6 +371,17 @@ body { font-family: var(--va-text); font-size: 15px; line-height: 1.5; color: va
   .va-pied { margin-top: 56px; }
   .va-pied-in { flex-direction: column; }
   .va-choix-grille { grid-template-columns: 1fr; }
+  /* Cibles tactiles : 40 px au moins sous le doigt. Les boutons grandissent ; les liens et petits
+     contrôles gardent leur dessin, leur zone de toucher s'étend par un pseudo-élément transparent. */
+  .btn, .va-btn--sm, .va-choix { min-height: 40px; }
+  .va-marque, .va-troop, .va-menu, .va-langues a, .va-fil a, .va-droite .va-btn, .crumbs a { position: relative; }   /* .va-fermer est déjà en position absolue */
+  .va-marque::after, .va-troop::after, .va-menu::after, .va-fermer::after, .va-langues a::after, .va-fil a::after, .va-droite .va-btn::after, .crumbs a::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%); }
+  .va-langues a { min-width: 34px; text-align: center; }
+  .va-haut.va-ouvert .va-nav { gap: 0; }
+  .va-haut.va-ouvert .va-nav a { display: flex; align-items: center; min-height: 40px; }
+  .va-pied-liens { row-gap: 0; }
+  .va-pied-liens a { display: flex; align-items: center; min-height: 40px; }
 }
 @media (max-width: 520px) {
   .va-grille-agents, .va-grille-packs { grid-template-columns: 1fr; }

@@ -17,7 +17,8 @@ tr_head(t('Validations'), $ctx, 'validations');
   <?php foreach ($liste as $t): $a = json_decode((string) $t['action_json'], true) ?: []; $n = count((array) ($a['appels'] ?? []));
         $reste = max(0, (int) ceil((strtotime((string) $t['updated_at']) + $exp * 3600 - time()) / 3600)); ?>
     <li><a href="<?= e(tr_url('tache', ['id' => $t['id']])) ?>"><b><?= e($noms[(int) $t['poste_id']] ?? '') ?></b>
-      <span class="extrait"><?= $n ? e(t('%d appel(s) d\'API à valider', $n)) : e(trim(($a['objet'] ?? '') !== '' ? $a['objet'] : mb_substr((string) ($a['contenu'] ?? ''), 0, 100))) ?></span></a>
+      <?php $extrait = $n ? t('%d appel(s) d\'API à valider', $n) : trim(($a['objet'] ?? '') !== '' ? $a['objet'] : mb_substr((string) ($a['contenu'] ?? ''), 0, 100)); ?>
+      <span class="extrait" title="<?= e($extrait) ?>"><?= e($extrait) ?></span></a>
       <span class="meta"><?= tr_tag(t('Expire dans %d h', $reste), $reste < 12 ? 'warn' : '') ?></span></li>
   <?php endforeach; ?>
   </ul>

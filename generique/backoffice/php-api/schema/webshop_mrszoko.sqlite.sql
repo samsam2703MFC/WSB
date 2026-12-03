@@ -1672,6 +1672,17 @@ CREATE TABLE IF NOT EXISTS wsm_ai_chartes (
   updated_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_by    TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS wsm_ai_chartes_propositions (
+  id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+  marque_id           INTEGER NOT NULL UNIQUE,
+  media_id            INTEGER NOT NULL DEFAULT 0,
+  proposition_json    TEXT NULL,
+  avertissements_json TEXT NULL,
+  credits             INTEGER NOT NULL DEFAULT 0,
+  exemple             INTEGER NOT NULL DEFAULT 0,
+  created_at          TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_by          TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS wsm_ai_invitations (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   marque_id  INTEGER NOT NULL DEFAULT 0,

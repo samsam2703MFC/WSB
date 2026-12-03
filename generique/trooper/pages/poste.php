@@ -63,7 +63,7 @@ tr_head($p['agent']['nom'], $ctx, 'agents');
       <label><?= e(t('Plafond de crédits de cet agent')) ?> <small><?= e($b['essai'] ? t('Au plus %d (pour l\'essai). 0 = le plafond de votre offre.', (int) $p['credits_mois'])
                                                                         : t('Au plus %d (par mois). 0 = le plafond de votre offre.', (int) $p['credits_mois'])) ?></small>
         <input type="number" name="budget_client" min="0" max="<?= (int) $p['credits_mois'] ?>" value="<?= (int) $p['budget_client'] ?>"></label>
-      <div><button class="<?= $bouton('configurer') ?>" name="configurer" value="1" type="submit"><?= e(t('Enregistrer les réglages')) ?></button>
+      <div class="actions"><button class="<?= $bouton('configurer') ?>" name="configurer" value="1" type="submit"><?= e(t('Enregistrer les réglages')) ?></button>
         <small class="doux"><?= e(t('Modifier les réglages d\'un agent pas encore actif demande un nouveau test.')) ?></small></div>
     </form>
   </section>
