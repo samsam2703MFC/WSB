@@ -172,13 +172,13 @@ function wsm_ai_media_creer(PDO $pdo, int $marqueId, int $firmaId, int $magasinI
     if ($type === 'photo' || $type === 'logo') {
         [$nom, $code, $largeur, $hauteur] = wsm_media_reencoder($chemin, $dir, $type === 'logo');
         if ($nom === null) {
-            return [false, wsm_ai_t([
-                'pas_image' => 'Ce fichier n\'est pas une image.',
-                'format'    => 'Formats acceptés : JPEG, PNG, WebP, GIF.',
-                'gd'        => 'Le serveur ne sait pas traiter les images.',
-                'lecture'   => 'Cette image est illisible.',
-                'dossier'   => 'Le dossier des médias n\'est pas disponible.',
-            ][(string) $code] ?? 'L\'écriture du fichier a échoué.'), 0];
+            return [false, [
+                'pas_image' => wsm_ai_t('Ce fichier n\'est pas une image.'),
+                'format'    => wsm_ai_t('Formats acceptés : JPEG, PNG, WebP, GIF.'),
+                'gd'        => wsm_ai_t('Le serveur ne sait pas traiter les images.'),
+                'lecture'   => wsm_ai_t('Cette image est illisible.'),
+                'dossier'   => wsm_ai_t('Le dossier des médias n\'est pas disponible.'),
+            ][(string) $code] ?? wsm_ai_t('L\'écriture du fichier a échoué.'), 0];
         }
         $ext = strtolower(pathinfo($nom, PATHINFO_EXTENSION));
     } else {
