@@ -867,7 +867,11 @@ function wsm_ai_poste_prerequis(PDO $pdo, array $firma, array $poste): array {
         if (!empty($c['requis']) && trim((string) ($poste['config'][$c['id']] ?? '')) === '') $manque[] = wsm_ai_t('Réglage : %s', $c['label']);
     }
     $n = wsm_ai_nb_sources($pdo, (int) $firma['id'], (int) $poste['id']);
-    if ($n === 0) $manque[] = wsm_ai_t('Au moins un document (« %s »)', implode(' », « ', (array) ($poste['def']['sources']['indispensables'] ?? [wsm_ai_t('document de référence')])));
+    if ($n === 0) {
+        // Chaque titre entre les guillemets de la langue (« » en français, “ ” en anglais…).
+        $docs = array_map(fn($x) => wsm_ai_t('« %s »', (string) $x), (array) ($poste['def']['sources']['indispensables'] ?? [wsm_ai_t('document de référence')]));
+        $manque[] = wsm_ai_t('Au moins un document (%s)', implode(', ', $docs));
+    }
     return ['ok' => !$manque, 'manque' => $manque, 'sources' => $n, 'test_ok' => !empty($poste['test_ok_at'])];
 }
 
