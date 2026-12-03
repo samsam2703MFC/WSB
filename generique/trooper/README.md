@@ -21,7 +21,7 @@ pages/        une page par écran, fermé au web (.htaccess) et chaque page
 |---|---|
 | Publiques | `connexion`, `essai` (agents cochés d'avance par `?agent=kod` ou `?agents=a,b,c`, au plus la limite de l'essai), `lien` (lien reçu par e-mail), `rejoindre` (invitation à rejoindre une marque : GET ne consomme rien, POST rattache un espace), `sortie` |
 | Travail (tout membre) | `accueil`, `mes-agents`, `agent`, `taches`, `tache`, `validations`, `automatisations` |
-| Administration (propriétaire, admins) | `admin` (mise en route), `entreprise`, `marque` (charte, logos, réseau de franchisés), `mediatheque` (photos, vidéos, documents, logos ; envoi, filtres, modification), `magasins`, `agents`, `poste`, `connaissances`, `connexions`, `equipe`, `conso`, `abonnement`, `confidentialite`, `export` |
+| Administration (propriétaire, admins) | `admin` (mise en route), `entreprise`, `marque` (charte, logos, réseau de franchisés), `mediatheque` (photos, vidéos, documents, logos ; envoi, filtres, modification), `magasins`, `agents`, `poste`, `connaissances`, `connexions`, `equipe`, `conso`, `recharge`, `abonnement`, `confidentialite`, `export` |
 | Plusieurs entreprises | `choisir` |
 | Fichiers | `media` (`?p=media&id=N` : le fichier d'un média, après contrôle des droits ; 404 sans corps sinon ; aucun HTML) |
 
@@ -114,3 +114,71 @@ néerlandais) dans `docs/trooper-import-charte/` :
 ![Bloc d'import, bureau](../../docs/trooper-import-charte/import-bureau-fr.png)
 ![Envoi en cours, iPhone 13](../../docs/trooper-import-charte/envoi-iphone13-fr.png)
 ![Comparaison, bureau](../../docs/trooper-import-charte/comparaison-bureau-fr.png)
+
+## Le solde prépayé et la recharge
+
+Un abonnement donne des **crédits par mois et par agent**. Au-delà, une
+entreprise abonnée peut payer ses tâches sur un **solde**, rechargé par carte.
+
+- **Qui paie, dans cet ordre** : les crédits du mois du poste, puis le solde de
+  l'entreprise. Si les deux sont épuisés, la tâche est refusée avant de commencer
+  (jamais de dépassement facturé), avec un lien « Recharger » quand c'est le
+  solde qui manque. Pas de débordement pendant l'essai, ni en mode démonstration,
+  ni sur un agent dont le client a fixé un budget (`budget_client`). Le plafond
+  de l'entreprise (`budget_global`) limite tous les crédits du mois, inclus et
+  payés : quand c'est lui qui bloque, le message ne propose pas de recharger.
+- **Le solde** est tenu en złotys, TVA comprise, en grosze (entier). La carte
+  « Solde » de la page Consommation le montre en zł et en euros (cours moyen NBP
+  de la boutique, arrondi vers le bas à la dizaine, rien sans cours), avec le prix
+  d'un crédit, le seuil d'alerte, l'état de la recharge automatique et les 20
+  derniers mouvements. Ce qui n'est pas dépensé est conservé sans limite. Jamais
+  négatif dans cette livraison.
+- **Le prix d'un crédit** au-delà de l'inclus = coût fournisseur × (1 + **marge**)
+  × **taux USD→PLN** × (1 + **TVA**). Défauts : crédit = 0,02 USD, marge 30 %,
+  4,00 PLN pour 1 USD, TVA 23 %, soit 0,128 zł le crédit. Tout se règle dans la
+  console, « Modele i limity » (`credit_usd`, `marge_pct`, `usd_pln`, `tva_pct`,
+  `recharge_min`).
+- **Recharge à la main** (page `recharge`, propriétaire et administrateurs) :
+  100, 200, 500 zł ou un montant libre (50 zł au moins). C'est une vraie commande
+  de la boutique (produit caché `tr-recharge`, 1 zł TTC pièce, quantité = montant),
+  payée par le même Stripe, avec la même TVA et la même facture. Le solde n'est
+  crédité que quand la boutique marque la commande payée (webhook signé ou session
+  relue chez Stripe). Sans Stripe configuré, la recharge est indisponible : jamais
+  d'argent fictif.
+- **Recharge automatique** : sous un seuil, d'un montant choisi, avec la carte de
+  la dernière recharge, au plus une fois par 24 h. Un échec la désactive et prévient
+  le propriétaire par e-mail. Les prélèvements restés en attente sont relus par
+  l'horloge, sans dépendre du webhook.
+- **Alerte de solde bas** : sous le seuil de la recharge automatique, sinon sous
+  50 zł, un seul e-mail au propriétaire et aux administrateurs et un bandeau en
+  haut de l'espace ; pas d'autre e-mail tant que le solde n'est pas remonté au-dessus
+  du seuil. L'alerte à 80 % des crédits d'un agent dit ce qui se passe au-delà
+  (le solde paie, ou il faut recharger).
+- **Le grand livre** (`wsm_ai_solde`) : une ligne par mouvement, montant signé,
+  référence unique (`commande:<id>`, `tache:<id>`, `ajustement:…`). Types :
+  `recharge`, `debit`, `ajustement`, `remboursement`. Il survit à la purge (comme
+  `wsm_ai_conso`), sans libellé ni auteur, et figure dans l'export.
+
+### Pour l'équipe
+
+- **Marquer à la main une commande de recharge « opłacone »** dans la console de la
+  boutique **crédite le solde** : c'est un geste volontaire du personnel, comme le
+  rattachement d'un agent à une commande d'abonnement, et il se voit dans le grand
+  livre. À ne faire que pour un paiement réellement reçu.
+- Console, « Firmy klientów », fiche d'une entreprise : le **saldo**, ses mouvements,
+  la **correction** (`ajustement`, montant positif ou négatif, un motif obligatoire
+  que le client voit, jamais sous zéro, signée du compte console et journalisée) et
+  la liste des recharges payées qui n'ont pas de ligne au grand livre, avec
+  « Ponów zaksięgowanie » (idempotent, journalisé).
+- **Webhook Stripe** : l'endpoint de la console (« Płatności ») doit être abonné à
+  `checkout.session.*`, `payment_intent.succeeded` et `payment_intent.payment_failed`.
+- **À vérifier une fois en mode test Stripe réel** : le prélèvement hors session
+  (carte enregistrée, `off_session`) de la recharge automatique n'a été exercé
+  qu'avec un transport simulé. Avant d'ouvrir la recharge automatique aux clients,
+  faire une recharge à la main en mode test avec une carte de test, puis laisser
+  le solde passer sous le seuil et contrôler le PaymentIntent, le crédit et la
+  facture.
+
+Captures (bureau 1280 px et iPhone 13, en polonais, français, anglais et
+néerlandais) dans `docs/trooper-solde/` : `conso-<bureau|iphone13>-<lang>.png`
+(Consommation avec un solde) et `recharge-…` (la page Recharger).

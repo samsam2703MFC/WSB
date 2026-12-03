@@ -260,6 +260,7 @@ function wsm_ai_recharge_crediter(PDO $pdo, array $order): int {
         $ok = wsm_ai_solde_mouvement($pdo, $firmaId, 'recharge', (int) $order['total_gross'], 'commande:' . (int) $order['id'],
                                      wsm_ai_t('Recharge %s', (string) $order['code']), 'stripe');
         if ($ok) wsm_ai_journal($pdo, $firmaId, 'paiement', 'recharge', 'commande ' . $order['code'] . ' · ' . wsm_money((int) $order['total_gross']) . ' zł');
+        if ($ok) wsm_ai_solde_alerte_sure($pdo, $firmaId);   // remonté au-dessus du seuil : l'alerte se réarme
         return $firmaId;
     } catch (Throwable $e) {
         // Jamais d'exception vers le chemin de paiement : la commande reste payée, la trace est écrite, le rejeu réessaiera.
@@ -387,4 +388,149 @@ function wsm_ai_solde_auto_verifier(PDO $pdo, array $firma, ?int $now = null): ?
         error_log('[trooper] recharge automatique : ' . $e->getMessage());
         return null;
     }
+}
+
+// ---------------------------------------------------------------------------
+//  L'alerte de solde bas et les gestes de la console
+// ---------------------------------------------------------------------------
+
+/** Un montant en grosze, en zł pour les messages : « 187,66 ». */
+function wsm_ai_zl(int $grosze): string { return number_format($grosze / 100, 2, ',', ' '); }
+
+/** Le seuil d'alerte par défaut, en zł, quand la recharge automatique n'en fixe pas. */
+const WSM_AI_SOLDE_SEUIL_DEFAUT = 50;
+
+/** Le seuil d'alerte d'une entreprise, en grosze : celui de la recharge automatique si elle est réglée, sinon 50 zł. */
+function wsm_ai_solde_seuil(array $firma): int {
+    $s = !empty($firma['solde_auto']) ? (int) ($firma['solde_auto_seuil'] ?? 0) : 0;
+    return ($s > 0 ? $s : WSM_AI_SOLDE_SEUIL_DEFAUT) * 100;
+}
+
+/**
+ * Le solde est-il sous le seuil d'alerte ? Seulement pour une entreprise abonnée qui s'en est servie (un grand
+ * livre non vide) : une entreprise qui n'a jamais rechargé n'a pas de « solde bas ». On compare le solde du grand
+ * livre, pas le disponible : une réservation de tâche, passagère, ne fait ni sonner ni taire l'alerte.
+ */
+function wsm_ai_solde_bas(PDO $pdo, array $firma): bool {
+    if (($firma['etat'] ?? '') !== 'abonne') return false;
+    $id = (int) $firma['id'];
+    $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_solde WHERE firma_id = ?");
+    $st->execute([$id]);
+    return (int) $st->fetchColumn() > 0 && wsm_ai_solde($pdo, $id) < wsm_ai_solde_seuil($firma);
+}
+
+/**
+ * L'alerte de solde bas : UN e-mail (propriétaire et administrateurs, dans la langue de l'entreprise) à
+ * chaque passage sous le seuil, puis plus rien tant que le solde n'est pas remonté au-dessus (solde_alerte_at est
+ * alors remis à zéro). Idempotente : le marquage est un UPDATE conditionnel, un seul appel concurrent l'emporte.
+ */
+function wsm_ai_solde_alerte(PDO $pdo, array $firma): void {
+    $id = (int) $firma['id'];
+    $f = wsm_ai_firma($pdo, $id) ?: $firma;
+    $marque = (string) ($f['solde_alerte_at'] ?? '') !== '';
+    if (!wsm_ai_solde_bas($pdo, $f)) {
+        if ($marque) $pdo->prepare("UPDATE wsm_ai_firmy SET solde_alerte_at = NULL WHERE id = ? AND solde_alerte_at IS NOT NULL")->execute([$id]);
+        return;
+    }
+    if ($marque) return;
+    $now = wsm_ai_utc(time());
+    $u = $pdo->prepare("UPDATE wsm_ai_firmy SET solde_alerte_at = ? WHERE id = ? AND solde_alerte_at IS NULL");
+    $u->execute([$now, $id]);
+    if ($u->rowCount() !== 1) return;
+    $solde = wsm_ai_solde($pdo, $id);
+    $seuil = wsm_ai_solde_seuil($f);
+    // Une occurrence = un passage sous le seuil (l'UPDATE conditionnel ci-dessus la rend unique) : sa clé d'e-mail lui est propre.
+    $occ = $now . ':' . bin2hex(random_bytes(4));
+    wsm_ai_journal($pdo, $id, 'trooper', 'solde_bas', wsm_ai_zl($solde) . ' zł, seuil ' . wsm_ai_zl($seuil) . ' zł');
+    foreach (wsm_ai_membres($pdo, $id) as $m) {
+        if (!in_array($m['role'], ['proprietaire', 'admin'], true) || $m['statut'] === 'desactive') continue;
+        wsm_ai_dans_langue((string) $f['langue'], fn() => wsm_ai_mail($pdo, (string) $m['email'], wsm_ai_t('Trooper : solde bas, %s zł', wsm_ai_zl($solde)),
+            wsm_ai_t("Bonjour,\n\nLe solde de « %s » est de %s zł, sous le seuil de %s zł. Quand les crédits du mois d'un agent sont épuisés, une tâche que le solde ne couvre plus est refusée.\n\nRecharger le solde : %s\n\nVous ne recevrez pas d'autre message tant que le solde ne sera pas repassé au-dessus du seuil.\n\nL'équipe Trooper",
+                     (string) $f['nom'], wsm_ai_zl($solde), wsm_ai_zl($seuil), wsm_ai_url('recharge')),
+            'solde:' . $id . ':' . $occ . ':' . $m['id']));
+    }
+}
+
+/** L'alerte, sans jamais remonter d'exception vers l'appelant (paiement, tâche, horloge). */
+function wsm_ai_solde_alerte_sure(PDO $pdo, int $firmaId): void {
+    try { $f = wsm_ai_firma($pdo, $firmaId); if ($f) wsm_ai_solde_alerte($pdo, $f); }
+    catch (Throwable $e) { error_log('[trooper] alerte de solde : ' . $e->getMessage()); }
+}
+
+/**
+ * Le geste de la console : corriger le solde d'une entreprise (ligne `ajustement`, signée du compte console,
+ * journalisée, visible du client). Montant en grosze, positif ou négatif ; jamais de solde négatif dans cette
+ * livraison, donc un retrait ne dépasse pas le solde DISPONIBLE (moins ce que les tâches en cours ont réservé).
+ * Un motif est exigé. $me, quand il est donné, est le compte console : il doit pouvoir écrire sur l'écran des
+ * entreprises. Messages en polonais (console).
+ *
+ * @return array [bool, message]
+ */
+function wsm_ai_solde_ajuster_console(PDO $pdo, int $firmaId, int $montantGrosze, string $motif, string $kto, ?array $me = null): array {
+    if ($me !== null && wsm_droit_ecran($me, 'firmy.php') !== 'w') return [false, 'Brak uprawnień do zmiany salda tej firmy.'];
+    $f = wsm_ai_firma($pdo, $firmaId);
+    if (!$f || $f['donnees'] === 'supprimees') return [false, 'Nie ma takiej firmy albo jej dane są usunięte.'];
+    $motif = trim($motif);
+    if ($motif === '') return [false, 'Podaj powód korekty: klient zobaczy go w historii salda.'];
+    if ($montantGrosze === 0) return [false, 'Kwota korekty nie może być zerowa.'];
+    if (abs($montantGrosze) > 100000000) return [false, 'Kwota korekty jest zbyt duża.'];
+    if ($montantGrosze < 0) {
+        $dispo = wsm_ai_solde_disponible($pdo, $firmaId);
+        if (-$montantGrosze > $dispo) return [false, 'Saldo nie może spaść poniżej zera: do dyspozycji jest ' . wsm_ai_zl($dispo) . ' zł (saldo bez kwot zarezerwowanych przez trwające zadania).'];
+    }
+    $ref = 'ajustement:' . $firmaId . ':' . bin2hex(random_bytes(8));
+    $pdo->beginTransaction();
+    try {
+        if (wsm_ai_mysql()) $pdo->prepare("SELECT id FROM wsm_ai_firmy WHERE id = ? FOR UPDATE")->execute([$firmaId]);
+        if ($montantGrosze < 0 && -$montantGrosze > wsm_ai_solde_disponible($pdo, $firmaId)) { $pdo->rollBack(); return [false, 'Saldo nie może spaść poniżej zera.']; }
+        if (!wsm_ai_solde_mouvement($pdo, $firmaId, 'ajustement', $montantGrosze, $ref, mb_substr($motif, 0, 200), $kto)) { $pdo->rollBack(); return [false, 'Nie udało się zapisać korekty.']; }
+        wsm_ai_journal($pdo, $firmaId, $kto, 'solde_ajuste', ($montantGrosze > 0 ? '+' : '') . wsm_ai_zl($montantGrosze) . ' zł · ' . mb_substr($motif, 0, 200));
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+    wsm_ai_solde_alerte_sure($pdo, $firmaId);
+    return [true, 'Korekta zapisana: ' . ($montantGrosze > 0 ? '+' : '') . wsm_ai_zl($montantGrosze) . ' zł. Nowe saldo: ' . wsm_ai_zl(wsm_ai_solde($pdo, $firmaId)) . ' zł.'];
+}
+
+/**
+ * Les commandes de recharge PAYÉES de cette entreprise sans ligne au grand livre (le crédit a échoué ou n'a pas
+ * eu lieu), pour la console. L'entreprise est celle que `wsm_ai_recharge_firma` désigne : le crédit se rejouera
+ * exactement là.
+ *
+ * @return list<array>
+ */
+function wsm_ai_recharges_a_rejouer(PDO $pdo, int $firmaId): array {
+    $st = $pdo->prepare("SELECT o.* FROM wsm_orders o
+                          WHERE o.payment_status = 'oplacone'
+                            AND EXISTS (SELECT 1 FROM wsm_order_items i WHERE i.order_id = o.id AND i.product_id = ?)
+                          ORDER BY o.id DESC LIMIT 300");
+    $st->execute([WSM_AI_PRODUIT_RECHARGE]);
+    $out = [];
+    foreach ($st->fetchAll() ?: [] as $o) {
+        $x = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_solde WHERE ref = ?");
+        $x->execute(['commande:' . (int) $o['id']]);
+        if ((int) $x->fetchColumn() === 0 && wsm_ai_recharge_firma($pdo, $o) === $firmaId) $out[] = $o;
+    }
+    return $out;
+}
+
+/**
+ * Rejoue, depuis la console, le crédit d'une commande de recharge payée de CETTE entreprise. Idempotent (la
+ * référence du grand livre ne passe qu'une fois). Journalisé. Messages en polonais.
+ *
+ * @return array [bool, message]
+ */
+function wsm_ai_recharge_rejouer_console(PDO $pdo, int $firmaId, int $orderId, string $kto, ?array $me = null): array {
+    if ($me !== null && wsm_droit_ecran($me, 'firmy.php') !== 'w') return [false, 'Brak uprawnień do księgowania doładowań tej firmy.'];
+    $cible = null;
+    foreach (wsm_ai_recharges_a_rejouer($pdo, $firmaId) as $o) if ((int) $o['id'] === $orderId) $cible = $o;
+    if (!$cible) return [false, 'To zamówienie nie czeka na zaksięgowanie w tej firmie (opłacone doładowanie bez wpisu w saldzie).'];
+    wsm_ai_recharge_rejouer($pdo, $orderId);
+    $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_solde WHERE ref = ? AND firma_id = ?");
+    $st->execute(['commande:' . $orderId, $firmaId]);
+    if ((int) $st->fetchColumn() !== 1) return [false, 'Nie udało się zaksięgować: powód jest w zdarzeniach zamówienia ' . $cible['code'] . '.'];
+    wsm_ai_journal($pdo, $firmaId, $kto, 'recharge_rejouee', 'commande ' . $cible['code'] . ' · ' . wsm_ai_zl((int) $cible['total_gross']) . ' zł');
+    return [true, 'Zaksięgowano doładowanie ' . $cible['code'] . ': ' . wsm_ai_zl((int) $cible['total_gross']) . ' zł.'];
 }

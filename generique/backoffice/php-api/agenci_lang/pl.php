@@ -419,7 +419,6 @@ Zespół Trooper',
     'Chaque mois' => 'Co miesiąc',
     'Chaque samedi à %s' => 'W każdą sobotę o %s',
     'Chaque semaine' => 'Co tydzień',
-    'Chaque tâche consomme des crédits, selon sa taille. Une tâche qui dépasserait le budget restant est refusée avant de commencer : jamais de dépassement facturé. Alertes à 80 % et 100 %.' => 'Każde zadanie zużywa kredyty zależnie od swojej wielkości. Zadanie, które przekroczyłoby pozostały budżet, jest odrzucane przed rozpoczęciem: nigdy nie płacisz za przekroczenie. Alerty przy 80% i 100%.',
     'Chaque vendredi à %s' => 'W każdy piątek o %s',
     'Charte' => 'Wytyczne marki',
     'Charte / ton' => 'Wytyczne / ton',
@@ -1410,4 +1409,41 @@ Zespół Trooper',
     'Seuls le propriétaire et les administrateurs règlent la recharge automatique.' => 'Automatyczne doładowanie ustawia tylko właściciel i administratorzy.',
     'Trooper : la recharge automatique a échoué' => 'Trooper: automatyczne doładowanie nie powiodło się',
     'Seuil de %d zł au plus.' => 'Próg: najwyżej %d zł.',
+    'Ajustement Trooper' => 'Korekta Trooper',
+    'Ajustement Trooper : %s' => 'Korekta Trooper: %s',
+    'Alerte sous %s zł.' => 'Alert poniżej %s zł.',
+    'Au-delà des crédits du mois, un crédit coûte %s zł, TVA comprise. Le solde est en złotys et ce que vous ne dépensez pas est conservé.' => 'Po wykorzystaniu kredytów miesięcznych jeden kredyt kosztuje %s zł z VAT. Saldo jest w złotych, a niewydane środki zostają na koncie.',
+    'Au-delà, il faut recharger le solde pour continuer.' => 'Dalej trzeba doładować saldo, aby kontynuować.',
+    'Au-delà, le solde de l\'entreprise (%s zł) paie la suite.' => 'Dalej płaci saldo firmy (%s zł).',
+    'Bonjour,
+
+Le solde de « %s » est de %s zł, sous le seuil de %s zł. Quand les crédits du mois d\'un agent sont épuisés, une tâche que le solde ne couvre plus est refusée.
+
+Recharger le solde : %s
+
+Vous ne recevrez pas d\'autre message tant que le solde ne sera pas repassé au-dessus du seuil.
+
+L\'équipe Trooper' => 'Dzień dobry,
+
+Saldo firmy „%s” wynosi %s zł, czyli poniżej progu %s zł. Gdy kredyty miesięczne agenta się skończą, zadanie, którego saldo już nie pokrywa, zostanie odrzucone.
+
+Doładuj saldo: %s
+
+Nie wyślemy kolejnej wiadomości, dopóki saldo nie wzrośnie powyżej progu.
+
+Zespół Trooper',
+    'Chaque tâche consomme des crédits, selon sa taille. Les crédits du mois de l\'agent paient d\'abord, puis le solde de l\'entreprise, s\'il couvre la tâche. Sinon la tâche est refusée avant de commencer : jamais de dépassement facturé. Alertes à 80 % et 100 %.' => 'Każde zadanie zużywa kredyty, zależnie od rozmiaru. Najpierw płacą kredyty miesięczne agenta, potem saldo firmy, jeśli pokrywa zadanie. W przeciwnym razie zadanie jest odrzucane przed startem: nigdy nie fakturujemy przekroczenia. Alerty przy 80 % i 100 %.',
+    'Le solde prend le relais quand les crédits du mois sont épuisés. Il est réservé aux entreprises abonnées.' => 'Saldo przejmuje płatności, gdy kredyty miesięczne się skończą. Jest dostępne tylko dla firm z abonamentem.',
+    'Montant' => 'Kwota',
+    'Mouvement' => 'Operacja',
+    'Recharge' => 'Doładowanie',
+    'Recharge automatique : activée, de %d zł quand le solde passe sous %d zł.' => 'Doładowanie automatyczne: włączone, o %d zł, gdy saldo spadnie poniżej %d zł.',
+    'Recharge automatique : désactivée.' => 'Doładowanie automatyczne: wyłączone.',
+    'Remboursement' => 'Zwrot',
+    'Régler' => 'Ustaw',
+    'Solde' => 'Saldo',
+    'Solde bas : %s. Quand les crédits du mois d\'un agent sont épuisés, une tâche que le solde ne couvre plus est refusée.' => 'Niskie saldo: %s. Gdy kredyty miesięczne agenta się skończą, zadanie, którego saldo już nie pokrywa, zostanie odrzucone.',
+    'Trooper : solde bas, %s zł' => 'Trooper: niskie saldo, %s zł',
+    'Tâche n°%d' => 'Zadanie nr %d',
+    'Tâches au-delà des crédits' => 'Zadania ponad kredyty',
 ];

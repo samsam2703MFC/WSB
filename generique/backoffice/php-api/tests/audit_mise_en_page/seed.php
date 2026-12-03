@@ -138,6 +138,21 @@ wsm_ai_charte_ecrire($pdo, $mqI, ['ton' => 'Ciepło i prosto.', 'mots_eviter' =>
     'couleurs' => [['nom' => 'Zieleń', 'hex' => '#2E7D32', 'usage' => 'tła']], 'typos' => [['nom' => 'Lato', 'usage' => 'tekst', 'source' => 'Google Fonts']]], 'audit');
 wsm_ai_poste_assurer($pdo, $idI, 'community-manager', 'essai', 200);
 
+// Un indépendant ABONNÉ avec un solde : la carte « Solde » de Consommation, la page « Recharger » (recharge automatique réglée), le cours de l'euro de la boutique.
+$pdo->prepare("UPDATE wsm_ai_firmy SET etat = 'abonne', solde_auto = 1, solde_auto_seuil = 90, solde_auto_montant = 200, stripe_customer = 'cus_audit', stripe_pm = 'pm_audit', stripe_compte = 'acct_audit' WHERE id = ?")->execute([$idI]);
+wsm_ai_solde_mouvement($pdo, $idI, 'recharge', 20000, 'stripe:audit1', 'Recharge 200 zł', 'stripe');
+wsm_ai_solde_mouvement($pdo, $idI, 'recharge', 10000, 'stripe:audit2', 'Recharge 100 zł', 'stripe');
+wsm_ai_solde_mouvement($pdo, $idI, 'debit', -4321, 'tache:101', 'Tâche #101', 'systeme');
+wsm_ai_solde_mouvement($pdo, $idI, 'debit', -6913, 'tache:102', 'Tâche #102', 'systeme');
+wsm_ai_solde_mouvement($pdo, $idI, 'ajustement', 1500, 'ajustement:audit', 'Geste commercial', 'support@trooper.test');
+// Une recharge payée dont le crédit a échoué : la console propose « Ponów zaksięgowanie ».
+$pdo->prepare("INSERT INTO wsm_orders (code, access_token, email, first_name, last_name, company, lang, status, payment_status, total_gross, source) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+    ->execute(['TR-AUDIT-1', bin2hex(random_bytes(8)), 'independant@atelier.test', 'J', 'B', 'Kwiaciarnia', 'pl', 'nowe', 'oplacone', 5000, 'trooper-recharge-' . $idI]);
+$oidAudit = (int) $pdo->lastInsertId();
+$pdo->prepare("INSERT INTO wsm_order_items (order_id, product_id, name, qty, unit_gross, line_gross) VALUES (?,?,?,?,?,?)")->execute([$oidAudit, 'tr-recharge', 'Recharge Trooper', 50, 100, 5000]);
+$pdo->prepare("INSERT INTO wsm_settings (cle, val) VALUES ('kurs.eur', ?) ON CONFLICT(cle) DO UPDATE SET val = excluded.val")
+    ->execute([json_encode(['mid' => 4.2, 'data' => date('Y-m-d'), 'pobrano' => time()])]);
+
 $photo = "$tmp/photo.jpg"; $im = imagecreatetruecolor(600, 400); imagefill($im, 0, 0, imagecolorallocate($im, 200, 90, 40)); imagejpeg($im, $photo);
 $png = "$tmp/logo.png"; $im = imagecreatetruecolor(240, 80); imagefill($im, 0, 0, imagecolorallocate($im, 27, 31, 75)); imagepng($im, $png);
 wsm_ai_media_ajouter_chemin($pdo, $fF, $mF, $png, 'logo.png', ['type' => 'logo', 'portee' => 'marque', 'role' => 'logo_principal', 'titre' => 'Logo principal de la marque']);
@@ -162,6 +177,6 @@ wsm_ai_charte_ecrire($pdo, $marqueId, ['ton' => 'Chaleureux, simple et direct, e
 
 foreach (get_defined_vars() as $v) if ($v instanceof PDOStatement) $v->closeCursor();
 echo json_encode(['ok' => true, 'proposition' => [$okP, $msgP], 'a_valider' => $aValider, 'tache' => $tid2, 'poste' => (int) $pc['id'],
-                  'magasin' => $mag1, 'invitation' => $invitation, 'marque' => $marqueId,
+                  'magasin' => $mag1, 'invitation' => $invitation, 'marque' => $marqueId, 'firma_solde' => $idI,
                   'comptes' => ['proprio' => 'proprio@atelier.test', 'franchise' => 'franchise@atelier.test', 'membre' => 'membre@atelier.test', 'independant' => 'independant@atelier.test'],
                   'console' => ['email' => 'audit%d@konsola.test', 'mdp' => 'Audyt-Ukladu-2026!']], JSON_UNESCAPED_UNICODE), "\n";

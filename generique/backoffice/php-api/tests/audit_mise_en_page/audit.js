@@ -186,6 +186,7 @@ function pagesConsole() {
         { nom: 'agenci-commercial', url: C('agenci.php?kod=commercial') },
         { nom: 'firmy', url: C('firmy.php') },
         { nom: 'firmy-fiche', url: C('firmy.php?id=1') },
+        { nom: 'firmy-solde', url: () => `/backoffice/firmy.php?id=${SEED.firma_solde}` },
         { nom: 'marki', url: C('marki.php') },
         { nom: 'marki-fiche', url: () => `/backoffice/marki.php?id=${SEED.marque}` },
         { nom: 'marki-sklep', url: () => `/backoffice/marki.php?id=${SEED.marque}&sklep=${SEED.magasin}#sklep` },

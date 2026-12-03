@@ -419,7 +419,6 @@ Het Trooper-team',
     'Chaque mois' => 'Elke maand',
     'Chaque samedi à %s' => 'Elke zaterdag om %s',
     'Chaque semaine' => 'Elke week',
-    'Chaque tâche consomme des crédits, selon sa taille. Une tâche qui dépasserait le budget restant est refusée avant de commencer : jamais de dépassement facturé. Alertes à 80 % et 100 %.' => 'Elke taak verbruikt credits, afhankelijk van de omvang. Een taak die het resterende budget zou overschrijden, wordt geweigerd voordat ze begint: u betaalt nooit voor een overschrijding. Meldingen bij 80% en 100%.',
     'Chaque vendredi à %s' => 'Elke vrijdag om %s',
     'Charte' => 'Merkrichtlijnen',
     'Charte / ton' => 'Huisstijl / toon',
@@ -1410,4 +1409,41 @@ Het Trooper-team',
     'Seuls le propriétaire et les administrateurs règlent la recharge automatique.' => 'Alleen de eigenaar en beheerders kunnen automatisch opwaarderen instellen.',
     'Trooper : la recharge automatique a échoué' => 'Trooper: automatisch opwaarderen is mislukt',
     'Seuil de %d zł au plus.' => 'Drempel van hooguit %d zł.',
+    'Ajustement Trooper' => 'Trooper-correctie',
+    'Ajustement Trooper : %s' => 'Trooper-correctie: %s',
+    'Alerte sous %s zł.' => 'Waarschuwing onder %s zł.',
+    'Au-delà des crédits du mois, un crédit coûte %s zł, TVA comprise. Le solde est en złotys et ce que vous ne dépensez pas est conservé.' => 'Na de maandelijkse credits kost één credit %s zł, inclusief btw. Het saldo staat in zloty en wat u niet uitgeeft, blijft bewaard.',
+    'Au-delà, il faut recharger le solde pour continuer.' => 'Daarna moet het saldo worden opgewaardeerd om door te gaan.',
+    'Au-delà, le solde de l\'entreprise (%s zł) paie la suite.' => 'Daarna betaalt het saldo van het bedrijf (%s zł) de rest.',
+    'Bonjour,
+
+Le solde de « %s » est de %s zł, sous le seuil de %s zł. Quand les crédits du mois d\'un agent sont épuisés, une tâche que le solde ne couvre plus est refusée.
+
+Recharger le solde : %s
+
+Vous ne recevrez pas d\'autre message tant que le solde ne sera pas repassé au-dessus du seuil.
+
+L\'équipe Trooper' => 'Hallo,
+
+Het saldo van “%s” is %s zł, onder de drempel van %s zł. Zodra de maandelijkse credits van een agent op zijn, wordt een taak die het saldo niet meer dekt geweigerd.
+
+Saldo opwaarderen: %s
+
+U ontvangt geen nieuw bericht zolang het saldo niet weer boven de drempel is.
+
+Het Trooper-team',
+    'Chaque tâche consomme des crédits, selon sa taille. Les crédits du mois de l\'agent paient d\'abord, puis le solde de l\'entreprise, s\'il couvre la tâche. Sinon la tâche est refusée avant de commencer : jamais de dépassement facturé. Alertes à 80 % et 100 %.' => 'Elke taak verbruikt credits, afhankelijk van de omvang. Eerst betalen de maandelijkse credits van de agent, daarna het saldo van het bedrijf, als dat de taak dekt. Anders wordt de taak geweigerd voordat ze begint: nooit een gefactureerde overschrijding. Waarschuwingen bij 80 % en 100 %.',
+    'Le solde prend le relais quand les crédits du mois sont épuisés. Il est réservé aux entreprises abonnées.' => 'Het saldo neemt het over wanneer de maandelijkse credits op zijn. Het is voorbehouden aan bedrijven met een abonnement.',
+    'Montant' => 'Bedrag',
+    'Mouvement' => 'Mutatie',
+    'Recharge' => 'Opwaardering',
+    'Recharge automatique : activée, de %d zł quand le solde passe sous %d zł.' => 'Automatische opwaardering: aan, %d zł wanneer het saldo onder %d zł komt.',
+    'Recharge automatique : désactivée.' => 'Automatische opwaardering: uit.',
+    'Remboursement' => 'Terugbetaling',
+    'Régler' => 'Instellen',
+    'Solde' => 'Saldo',
+    'Solde bas : %s. Quand les crédits du mois d\'un agent sont épuisés, une tâche que le solde ne couvre plus est refusée.' => 'Laag saldo: %s. Zodra de maandelijkse credits van een agent op zijn, wordt een taak die het saldo niet meer dekt geweigerd.',
+    'Trooper : solde bas, %s zł' => 'Trooper: laag saldo, %s zł',
+    'Tâche n°%d' => 'Taak nr. %d',
+    'Tâches au-delà des crédits' => 'Taken boven de credits',
 ];

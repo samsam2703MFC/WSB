@@ -391,7 +391,9 @@ ok('pays de facturation non desservi : la recharge se crée, la facture garde so
 // ---- 9. La recharge automatique ----------------------------------------------------------------
 echo "\n-- 9. recharge automatique --\n";
 $mails = [];
-wsm_mail_transport(function (array $m) use (&$mails) { $mails[] = $m; return [true, '']; });
+// Les alertes de solde bas (section 10, objet « … solde bas, 45,00 zł », dans la langue de l'entreprise) ne comptent pas ici :
+// ces tests comptent les e-mails de la recharge automatique, dont l'objet ne porte jamais de montant.
+wsm_mail_transport(function (array $m) use (&$mails) { if (!str_contains((string) $m['subject'], ' zł')) $mails[] = $m; return [true, '']; });
 $appels = [];                       // tous les appels Stripe, dans l'ordre
 $piMode = 'succeeded';              // comment répond la création d'un PaymentIntent hors session
 $sessionPaid = [];                  // session => PaymentIntent relu chez Stripe
@@ -819,6 +821,190 @@ ok('commande de boutique : non réglée par payment_intent.succeeded', $pdo->que
 $page = (string) file_get_contents(dirname(__DIR__, 3) . '/trooper/pages/recharge.php');
 ok('la page recharge règle la recharge automatique (formulaire, CSRF global, un seul bouton jaune)',
    str_contains($page, 'wsm_ai_solde_auto_regler') && substr_count($page, 'btn primaire') === 1);
+
+
+// ---- 10. Le solde dans « Consommation », les alertes, la console ------------------------------
+echo "\n-- 10. carte Solde, bandeau, alertes, console --\n";
+require_once dirname(__DIR__, 3) . '/trooper/lib.php';
+$mails = [];
+wsm_mail_transport(function (array $m) use (&$mails) { $mails[] = $m; return [true, '']; });
+$ctxDe = fn(array $f, array $m) => ['firma' => $f, 'membre' => $m, 'support' => null, 'email' => (string) $m['email'], 'firmy' => [$f]];
+$rendre = function (array $ctx, string $lang = 'fr') use ($pdo) { return wsm_ai_dans_langue($lang, fn() => tr_solde_carte($ctx, $pdo)); };
+
+// Le taux de la boutique (NBP) : 4,20 PLN pour 1 EUR.
+$pdo->prepare("INSERT INTO wsm_settings (cle, val) VALUES ('kurs.eur', ?) ON CONFLICT(cle) DO UPDATE SET val = excluded.val")
+    ->execute([json_encode(['mid' => 4.2, 'data' => date('Y-m-d'), 'pobrano' => time()])]);
+$idS = wsm_ai_firma_creer($pdo, 'Solde SA', 'prop@solde10.test', 'abonne', 'Paul Prop');
+$fS = fn() => wsm_ai_firma($pdo, $idS);
+$propS = wsm_ai_membre($pdo, $idS, 'prop@solde10.test');
+wsm_ai_membre_enregistrer($pdo, $fS(), $propS, 'collab@solde10.test', 'Colette', 'collaborateur', [], false);
+$collS = wsm_ai_membre($pdo, $idS, 'collab@solde10.test');
+wsm_ai_solde_mouvement($pdo, $idS, 'recharge', 20000, 'stripe:s10_1', 'Recharge 200 zł', 'stripe');
+wsm_ai_solde_mouvement($pdo, $idS, 'debit', -1234, 'tache:42', 'Tâche #42', 'systeme');
+$pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 1, solde_auto_seuil = 90, solde_auto_montant = 200 WHERE id = ?")->execute([$idS]);
+$h = $rendre($ctxDe($fS(), $propS));
+ok('carte : le solde en zł (187,66 zł) et en euros au taux de la boutique (≈ 40 €)', str_contains($h, '187,66 zł') && str_contains($h, '≈ 40 €'), $h);
+ok('carte : le prix d\'un crédit au-delà (0,128 zł, TVA comprise)', str_contains($h, '0,128'));
+ok('carte : le seuil (celui de la recharge automatique) et l\'état de la recharge automatique', str_contains($h, '90 zł') && str_contains($h, '200 zł') && str_contains($h, 'activée'));
+ok('carte : un mouvement a son libellé (Tâche n°42, Recharge)', str_contains($h, 'Tâche n°42') && str_contains($h, '+200,00 zł') && str_contains($h, '-12,34 zł'));
+ok('carte : une seule action jaune, « Recharger », pour le propriétaire', substr_count($h, 'btn primaire') === 1 && str_contains($h, 'p=recharge'), substr_count($h, 'btn primaire'));
+$hc = $rendre($ctxDe($fS(), $collS));
+ok('collaborateur : voit le solde, aucun bouton ni lien de recharge', str_contains($hc, '187,66 zł') && !str_contains($hc, 'btn') && !str_contains($hc, 'p=recharge'));
+// Sans cours connu (autre connexion : le cours est gardé en mémoire par connexion), jamais d'euro inventé.
+$pdo->exec("DELETE FROM wsm_settings WHERE cle = 'kurs.eur'");
+$pdoNeuf = new PDO('sqlite:' . getenv('WSM_SQLITE_PATH'), null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+ok('sans cours de la boutique : pas d\'euro inventé', !str_contains(wsm_ai_dans_langue('fr', fn() => tr_solde_carte($ctxDe($fS(), $propS), $pdoNeuf)), '€'));
+$pdo->prepare("INSERT INTO wsm_settings (cle, val) VALUES ('kurs.eur', ?)")->execute([json_encode(['mid' => 4.2, 'data' => date('Y-m-d'), 'pobrano' => time()])]);
+$pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 0 WHERE id = ?")->execute([$idS]);
+$h0 = $rendre($ctxDe($fS(), $propS));
+ok('recharge automatique éteinte : seuil de 50 zł et « désactivée »', str_contains($h0, '50 zł') && str_contains($h0, 'désactivée'));
+for ($i = 1; $i <= 25; $i++) wsm_ai_solde_mouvement($pdo, $idS, 'recharge', 100, "stripe:bulk$i", '', 'stripe');
+ok('au plus 20 mouvements', substr_count($rendre($ctxDe($fS(), $propS)), 'class="mvt"') === 20);
+$pdo->exec("DELETE FROM wsm_ai_solde WHERE ref LIKE 'stripe:bulk%'");
+foreach (['pl', 'en', 'nl'] as $lg) {
+    $x = $rendre($ctxDe($fS(), $propS), $lg);
+    ok("carte en $lg : traduite, sans « — »", !str_contains($x, 'Recharger') && !str_contains($x, 'Au-delà') && !str_contains($x, "\u{2014}") && str_contains($x, '187,66'), $lg);
+}
+$a1 = wsm_ai_dans_langue('en', fn() => tr_solde_bandeau($ctxDe($fS(), $propS), $pdo));
+ok('solde au-dessus du seuil : pas de bandeau', $a1 === '');
+
+// Alerte : sous le seuil (50 zł sans recharge automatique), un e-mail et un bandeau, pas un second.
+$idL = wsm_ai_firma_creer($pdo, 'Alerte SA', 'prop@alerte.test', 'abonne', 'Alice');
+$fL = fn() => wsm_ai_firma($pdo, $idL);
+$propL = wsm_ai_membre($pdo, $idL, 'prop@alerte.test');
+wsm_ai_membre_enregistrer($pdo, $fL(), $propL, 'collab@alerte.test', 'Colin', 'collaborateur', [], false);
+$collL = wsm_ai_membre($pdo, $idL, 'collab@alerte.test');
+$mails = [];
+wsm_ai_solde_alerte($pdo, $fL());
+ok('jamais rechargée : aucune alerte', count($mails) === 0 && !wsm_ai_solde_bas($pdo, $fL()));
+wsm_ai_solde_mouvement($pdo, $idL, 'recharge', 6000, 'stripe:al1', '', 'stripe');
+wsm_ai_solde_alerte($pdo, $fL());
+ok('60 zł (au-dessus de 50) : aucune alerte', count($mails) === 0);
+wsm_ai_solde_mouvement($pdo, $idL, 'debit', -1500, 'tache:901', '', 'systeme');   // 45 zł
+wsm_ai_solde_alerte($pdo, $fL());
+ok('45 zł : un e-mail au propriétaire', count($mails) === 1 && $mails[0]['to'] === 'prop@alerte.test' && str_contains($mails[0]['body'], '45,00'), count($mails));
+ok('… et solde_alerte_at est posé', (string) $fL()['solde_alerte_at'] !== '');
+ok('le bandeau est là pour l\'administrateur, avec un lien « Recharger »', str_contains(tr_solde_bandeau($ctxDe($fL(), $propL), $pdo), 'p=recharge'));
+$bc = tr_solde_bandeau($ctxDe($fL(), $collL), $pdo);
+ok('… et pour le collaborateur, sans lien', str_contains($bc, '45,00 zł') && !str_contains($bc, '<a '), $bc);
+wsm_ai_solde_alerte($pdo, $fL()); wsm_ai_solde_alerte($pdo, $fL());
+wsm_ai_solde_mouvement($pdo, $idL, 'debit', -100, 'tache:902', '', 'systeme');
+wsm_ai_solde_alerte($pdo, $fL());
+ok('pas de second e-mail tant que le solde n\'est pas remonté', count($mails) === 1, count($mails));
+wsm_ai_solde_mouvement($pdo, $idL, 'recharge', 10000, 'stripe:al2', '', 'stripe');   // 135 zł
+wsm_ai_solde_alerte($pdo, $fL());
+ok('solde remonté : l\'alerte est remise à zéro, pas d\'e-mail', (string) ($fL()['solde_alerte_at'] ?? '') === '' && count($mails) === 1);
+ok('… et le bandeau disparaît', tr_solde_bandeau($ctxDe($fL(), $propL), $pdo) === '');
+wsm_ai_solde_mouvement($pdo, $idL, 'debit', -9500, 'tache:903', '', 'systeme');   // 49 zł
+wsm_ai_solde_alerte($pdo, $fL());
+ok("repassé sous le seuil : un nouvel e-mail", count($mails) === 2 && str_contains($mails[1]["body"], "49,00"), count($mails));
+// Seuil de la recharge automatique.
+$pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 1, solde_auto_seuil = 40, solde_auto_montant = 100, solde_alerte_at = NULL WHERE id = ?")->execute([$idL]);
+$mails = [];
+wsm_ai_solde_alerte($pdo, $fL());
+ok('seuil de la recharge automatique (40 zł) : 45 zł ne sonne pas', count($mails) === 0 && !wsm_ai_solde_bas($pdo, $fL()));
+$pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto_seuil = 60 WHERE id = ?")->execute([$idL]);
+wsm_ai_solde_alerte($pdo, $fL());
+ok('seuil de la recharge automatique (60 zł) : 45 zł sonne', count($mails) === 1);
+// L'horloge fait le même travail (rattrape un solde corrigé, remet à zéro).
+$pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 0 WHERE id = ?")->execute([$idL]);
+wsm_ai_solde_mouvement($pdo, $idL, 'recharge', 20000, 'stripe:al3', '', 'stripe');
+$zz = wsm_ai_zegar($pdo);
+ok('l\'horloge remet l\'alerte à zéro quand le solde est remonté', (string) ($fL()['solde_alerte_at'] ?? '') === '', [$zz, $fL()['solde_alerte_at'], wsm_ai_solde($pdo, $idL), $fL()['etat']]);
+$idEs = wsm_ai_firma_creer($pdo, 'Essai Alerte', 'prop@essal.test', 'essai');
+wsm_ai_solde_mouvement($pdo, $idEs, 'recharge', 100, 'stripe:es1', '', 'stripe');
+$mails = [];
+wsm_ai_solde_alerte($pdo, wsm_ai_firma($pdo, $idEs));
+ok('entreprise en essai : jamais d\'alerte de solde', count($mails) === 0);
+
+// Alertes de crédits à 80 % : l'e-mail dit ce qui se passe au-delà.
+wsm_config_overlay(['anthropic_api_key' => 'sk-ant-test-0000']);
+$mails = [];
+[$fa, $pa] = $monter('abonne', 0, 10000, 80);
+wsm_ai_alertes_budget($pdo, $fa, wsm_ai_poste($pdo, (int) $fa['id'], (int) $pa['id']));
+ok('80 % avec du solde : « le solde paie la suite »', count($mails) >= 1 && str_contains($mails[0]['body'], 'le solde de l\'entreprise (100,00 zł) paie la suite'), $mails[0]['body'] ?? null);
+$mails = [];
+[$fb, $pb] = $monter('abonne', 0, 0, 80);
+wsm_ai_alertes_budget($pdo, $fb, wsm_ai_poste($pdo, (int) $fb['id'], (int) $pb['id']));
+ok('80 % sans solde : « il faut recharger le solde »', count($mails) >= 1 && str_contains($mails[0]['body'], 'il faut recharger le solde pour continuer'), $mails[0]['body'] ?? null);
+$mails = [];
+[$fc2, $pc2] = $monter('abonne', 100, 10000, 80);
+wsm_ai_alertes_budget($pdo, $fc2, wsm_ai_poste($pdo, (int) $fc2['id'], (int) $pc2['id']));
+ok('poste plafonné par le client : rien sur le solde', count($mails) >= 1 && !str_contains($mails[0]['body'], 'solde'), $mails[0]['body'] ?? null);
+$mails = [];
+[$fd, $pd] = $monter('abonne', 0, 10000, 100);
+wsm_ai_alertes_budget($pdo, $fd, wsm_ai_poste($pdo, (int) $fd['id'], (int) $pd['id']));
+ok('100 % avec du solde : les tâches ne sont pas dites bloquées', count($mails) >= 1 && !str_contains($mails[0]['body'], 'bloquées') && str_contains($mails[0]['body'], 'paie la suite'), $mails[0]['body'] ?? null);
+
+// Le plafond de l'entreprise n'invite pas à recharger ; le solde manquant, si.
+[$fp, $pp, $mp] = $monter('abonne', 0, 0, 98);
+$pdo->prepare("UPDATE wsm_ai_firmy SET budget_global = 99 WHERE id = ?")->execute([(int) $fp['id']]);
+[$oP, $msgP] = wsm_ai_tache_creer($pdo, wsm_ai_firma($pdo, (int) $fp['id']), $pp, $mp, 'repondre', 'Plafond et solde vide');
+ok('plafond d\'entreprise atteint ET solde vide : message du plafond, sans « Recharger »', $oP === false && str_contains($msgP, 'plafond mensuel') && !str_contains($msgP, 'Recharger'), $msgP);
+[$fq, $pq, $mq] = $monter('abonne', 0, 0, 100);
+[$oQ, $msgQ] = wsm_ai_tache_creer($pdo, $fq, $pq, $mq, 'repondre', 'Solde vide, pas de plafond');
+ok('c\'est le solde qui manque : « Recharger »', $oQ === false && str_contains($msgQ, 'Recharger'), $msgQ);
+wsm_config_overlay(['anthropic_api_key' => '']);
+
+// Console : ajustement.
+$mails = [];
+$idK = wsm_ai_firma_creer($pdo, 'Console SA', 'prop@console.test', 'abonne', 'Karol');
+$adminK = ['role' => WSM_ROLE_ADMIN, 'email' => 'staff@console.test', 'nom' => 'Staff'];
+$lectK = ['role' => 'Podgląd', 'email' => 'lecteur@console.test', 'nom' => 'Lecteur'];
+[$o1, $m1] = wsm_ai_solde_ajuster_console($pdo, $idK, 5000, '', 'staff@console.test', $adminK);
+ok('ajustement sans motif refusé (en polonais)', $o1 === false && str_contains($m1, 'powód') && wsm_ai_solde($pdo, $idK) === 0, $m1);
+[$o2, $m2] = wsm_ai_solde_ajuster_console($pdo, $idK, 5000, 'Geste commercial', 'staff@console.test', $adminK);
+$lg = $pdo->query("SELECT * FROM wsm_ai_solde WHERE firma_id = $idK")->fetchAll();
+ok('avec motif : ligne ajustement signée du compte console', $o2 === true && count($lg) === 1 && $lg[0]['type'] === 'ajustement' && (int) $lg[0]['montant'] === 5000
+   && $lg[0]['created_by'] === 'staff@console.test' && $lg[0]['libelle'] === 'Geste commercial', [$o2, $m2, $lg]);
+ok('… journalisé', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_journal WHERE firma_id = $idK AND action = 'solde_ajuste' AND acteur = 'staff@console.test'")->fetchColumn() === 1);
+[$o3] = wsm_ai_solde_ajuster_console($pdo, $idK, 5000, 'Geste commercial', 'staff@console.test', $adminK);
+ok('deux ajustements identiques : deux lignes (référence unique par ajustement)', $o3 === true && wsm_ai_solde($pdo, $idK) === 10000);
+[$o4, $m4] = wsm_ai_solde_ajuster_console($pdo, $idK, -10001, 'Trop', 'staff@console.test', $adminK);
+ok('retrait au-delà du solde : refusé, jamais négatif', $o4 === false && wsm_ai_solde($pdo, $idK) === 10000, $m4);
+[$o5] = wsm_ai_solde_ajuster_console($pdo, $idK, -10000, 'Correction', 'staff@console.test', $adminK);
+ok('retrait exact du solde : accepté, solde 0', $o5 === true && wsm_ai_solde($pdo, $idK) === 0);
+wsm_ai_solde_mouvement($pdo, $idK, 'recharge', 3000, 'stripe:k1', '', 'stripe');
+$posteK = wsm_ai_poste_assurer($pdo, $idK, 'assistant-commercial', 'abonnement', 100);
+$pdo->prepare("INSERT INTO wsm_ai_taches (firma_id, poste_id, statut, solde_reserve) VALUES (?,?,?,?)")->execute([$idK, $posteK ?: 1, 'en_cours', 2000]);
+[$o6, $m6] = wsm_ai_solde_ajuster_console($pdo, $idK, -2000, 'Tâche en cours', 'staff@console.test', $adminK);
+ok('le disponible compte : une tâche a réservé 20 zł, retirer 20 zł sur 30 est refusé', $o6 === false && wsm_ai_solde($pdo, $idK) === 3000, $m6);
+$pdo->exec("DELETE FROM wsm_ai_taches WHERE firma_id = $idK");
+[$o7] = wsm_ai_solde_ajuster_console($pdo, $idK, 100, 'Sans droit', 'lecteur@console.test', $lectK);
+ok('compte console sans droit d\'écriture : refusé', $o7 === false && wsm_ai_solde($pdo, $idK) === 3000);
+[$o8] = wsm_ai_solde_ajuster_console($pdo, 999999, 100, 'Inconnue', 'staff@console.test', $adminK);
+ok('entreprise inconnue : refusée', $o8 === false);
+[$o9] = wsm_ai_solde_ajuster_console($pdo, $idK, 0, 'Zéro', 'staff@console.test', $adminK);
+ok('montant nul refusé', $o9 === false);
+
+// Console : rejouer un crédit.
+$oPay = $cmdBrute('TR-REJ-1', 'prop@console.test', [['tr-recharge', 70, 7000]], ['source' => 'trooper-recharge-' . $idK, 'payment_status' => 'oplacone']);
+$oAutre = $cmdBrute('TR-REJ-2', 'prop@alerte.test', [['tr-recharge', 40, 4000]], ['source' => 'trooper-recharge-' . $idL, 'payment_status' => 'oplacone']);
+$oNonPaye = $cmdBrute('TR-REJ-3', 'prop@console.test', [['tr-recharge', 30, 3000]], ['source' => 'trooper-recharge-' . $idK]);
+$liste = array_map(fn($o) => (int) $o['id'], wsm_ai_recharges_a_rejouer($pdo, $idK));
+ok('la liste ne montre que les recharges payées sans ligne, de CETTE entreprise', $liste === [$oPay], $liste);
+[$r0] = wsm_ai_recharge_rejouer_console($pdo, $idK, $oAutre, 'staff@console.test', $adminK);
+ok('rejouer la commande d\'une autre entreprise : refusé', $r0 === false);
+[$r1] = wsm_ai_recharge_rejouer_console($pdo, $idK, $oPay, 'lecteur@console.test', $lectK);
+ok('rejouer sans droit : refusé, rien crédité', $r1 === false && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_solde WHERE ref = 'commande:$oPay'")->fetchColumn() === 0);
+$avantK = wsm_ai_solde($pdo, $idK);
+[$r2, $mr2] = wsm_ai_recharge_rejouer_console($pdo, $idK, $oPay, 'staff@console.test', $adminK);
+ok('rejouer : crédité (7000), journalisé', $r2 === true && wsm_ai_solde($pdo, $idK) === $avantK + 7000
+   && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_journal WHERE firma_id = $idK AND action = 'recharge_rejouee'")->fetchColumn() === 1, [$r2, $mr2]);
+[$r3] = wsm_ai_recharge_rejouer_console($pdo, $idK, $oPay, 'staff@console.test', $adminK);
+ok('rejouer deux fois : refusé, jamais crédité deux fois', $r3 === false && wsm_ai_solde($pdo, $idK) === $avantK + 7000 && wsm_ai_recharges_a_rejouer($pdo, $idK) === []);
+
+// Statique : console, page, README, garde-fous.
+$rac = dirname(__DIR__, 4);
+$fm = (string) file_get_contents("$rac/generique/backoffice/firmy.php");
+ok('console : formulaires de correction et de réécriture, CSRF, droit d\'écriture', str_contains($fm, 'koryguj') && str_contains($fm, 'zaksieguj')
+   && str_contains($fm, 'wsm_ai_solde_ajuster_console') && str_contains($fm, 'wsm_ai_recharge_rejouer_console') && substr_count($fm, 'console_csrf_field()') >= 9);
+$cs = (string) file_get_contents("$rac/generique/trooper/pages/conso.php");
+ok('conso : la carte Solde est en tête, aucun bouton jaune propre à la page', str_contains($cs, 'tr_solde_carte') && substr_count($cs, 'primaire') === 0);
+$rd = (string) file_get_contents("$rac/generique/trooper/README.md");
+ok('README : solde, prix d\'un crédit, recharge manuelle et automatique, grand livre, « opłacone », webhook, test Stripe à faire',
+   preg_match('/solde/i', $rd) && str_contains($rd, 'marge') && str_contains($rd, 'opłacone') && str_contains($rd, 'payment_intent.payment_failed')
+   && str_contains($rd, 'checkout.session.*') && str_contains($rd, 'grand livre') && str_contains($rd, 'mode test'));
 
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

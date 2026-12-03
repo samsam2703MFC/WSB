@@ -57,7 +57,7 @@ tr_head(t('Recharger'), $ctx, 'recharge');
 <?php endif; ?>
 </section>
 <?php if ($abonne): ?>
-<section class="carte">
+<section class="carte" id="auto">
   <h2><?= e(t('Recharge automatique')) ?></h2>
   <p class="doux"><?= e(t('Quand le solde disponible passe sous le seuil, il est rechargé du montant choisi avec la carte de votre dernière recharge, au plus une fois par 24 heures. Si le paiement échoue, la recharge automatique se désactive et le propriétaire est prévenu par e-mail.')) ?></p>
 <?php if ((string) ($f['stripe_pm'] ?? '') === ''): ?>

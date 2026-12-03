@@ -419,7 +419,6 @@ The Trooper team',
     'Chaque mois' => 'Every month',
     'Chaque samedi à %s' => 'Every Saturday at %s',
     'Chaque semaine' => 'Every week',
-    'Chaque tâche consomme des crédits, selon sa taille. Une tâche qui dépasserait le budget restant est refusée avant de commencer : jamais de dépassement facturé. Alertes à 80 % et 100 %.' => 'Each task uses credits, depending on its size. A task that would exceed the remaining budget is refused before it starts: you are never billed for overruns. Alerts at 80% and 100% each budget period.',
     'Chaque vendredi à %s' => 'Every Friday at %s',
     'Charte' => 'Brand guidelines',
     'Charte / ton' => 'Brand guidelines / tone',
@@ -1410,4 +1409,41 @@ The Trooper team',
     'Seuls le propriétaire et les administrateurs règlent la recharge automatique.' => 'Only the owner and administrators can set automatic top-up.',
     'Trooper : la recharge automatique a échoué' => 'Trooper: automatic top-up failed',
     'Seuil de %d zł au plus.' => 'Threshold of %d zł at most.',
+    'Ajustement Trooper' => 'Trooper adjustment',
+    'Ajustement Trooper : %s' => 'Trooper adjustment: %s',
+    'Alerte sous %s zł.' => 'Alert below %s zł.',
+    'Au-delà des crédits du mois, un crédit coûte %s zł, TVA comprise. Le solde est en złotys et ce que vous ne dépensez pas est conservé.' => 'Beyond the monthly credits, one credit costs %s zł, VAT included. The balance is in złoty and whatever you do not spend is kept.',
+    'Au-delà, il faut recharger le solde pour continuer.' => 'Beyond that, the balance must be topped up to continue.',
+    'Au-delà, le solde de l\'entreprise (%s zł) paie la suite.' => 'Beyond that, the company balance (%s zł) pays for the rest.',
+    'Bonjour,
+
+Le solde de « %s » est de %s zł, sous le seuil de %s zł. Quand les crédits du mois d\'un agent sont épuisés, une tâche que le solde ne couvre plus est refusée.
+
+Recharger le solde : %s
+
+Vous ne recevrez pas d\'autre message tant que le solde ne sera pas repassé au-dessus du seuil.
+
+L\'équipe Trooper' => 'Hello,
+
+The balance of “%s” is %s zł, below the %s zł threshold. When an agent\'s monthly credits run out, a task that the balance no longer covers is refused.
+
+Top up the balance: %s
+
+You will not receive another message until the balance is back above the threshold.
+
+The Trooper team',
+    'Chaque tâche consomme des crédits, selon sa taille. Les crédits du mois de l\'agent paient d\'abord, puis le solde de l\'entreprise, s\'il couvre la tâche. Sinon la tâche est refusée avant de commencer : jamais de dépassement facturé. Alertes à 80 % et 100 %.' => 'Every task uses credits, depending on its size. The agent\'s monthly credits pay first, then the company balance, if it covers the task. Otherwise the task is refused before it starts: you are never billed for overruns. Alerts at 80% and 100%.',
+    'Le solde prend le relais quand les crédits du mois sont épuisés. Il est réservé aux entreprises abonnées.' => 'The balance takes over when the monthly credits run out. It is reserved for subscribed companies.',
+    'Montant' => 'Amount',
+    'Mouvement' => 'Movement',
+    'Recharge' => 'Top-up',
+    'Recharge automatique : activée, de %d zł quand le solde passe sous %d zł.' => 'Automatic top-up: on, %d zł when the balance falls below %d zł.',
+    'Recharge automatique : désactivée.' => 'Automatic top-up: off.',
+    'Remboursement' => 'Refund',
+    'Régler' => 'Set up',
+    'Solde' => 'Balance',
+    'Solde bas : %s. Quand les crédits du mois d\'un agent sont épuisés, une tâche que le solde ne couvre plus est refusée.' => 'Low balance: %s. When an agent\'s monthly credits run out, a task that the balance no longer covers is refused.',
+    'Trooper : solde bas, %s zł' => 'Trooper: low balance, %s zł',
+    'Tâche n°%d' => 'Task no. %d',
+    'Tâches au-delà des crédits' => 'Tasks beyond the credits',
 ];

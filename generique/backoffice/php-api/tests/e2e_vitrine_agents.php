@@ -253,5 +253,15 @@ ok('tr-recharge : 1 zł TTC, TVA 23 %, ukryty (hors vitrine et rayons)', ($rech[
 ok('tr-recharge : nommé « Recharge Trooper » / « Doładowanie Trooper »', ($rech['teksty']['fr']['name'] ?? '') === 'Recharge Trooper' && ($rech['teksty']['pl']['name'] ?? '') === 'Doładowanie Trooper');
 ok('la vitrine ne le liste pas : elle lit wsm_shop_products (shop_visible = 1)', !str_contains($va, 'tr-recharge'));
 
+echo "-- 10. le solde dans Consommation : un seul bouton jaune, pas de tiret cadratin --\n";
+$conso = $lire('generique/trooper/pages/conso.php');
+ok('conso : la carte Solde est en tête et la page n\'a pas de bouton jaune propre', str_contains($conso, 'tr_solde_carte($ctx, $pdo)') && substr_count($conso, 'primaire') === 0);
+$carte = substr($tlib, (int) strpos($tlib, 'function tr_solde_carte'), (int) strpos($tlib, 'function tr_solde_bandeau') - (int) strpos($tlib, 'function tr_solde_carte'));
+ok('la carte Solde : « Recharger » est le seul bouton jaune, et seulement pour qui peut recharger', substr_count($carte, 'btn primaire') === 1 && str_contains($carte, 'tr_admin($ctx)'));
+ok('le bandeau de solde bas est un lien, jamais un bouton', !str_contains(substr($tlib, (int) strpos($tlib, 'function tr_solde_bandeau'), 700), 'btn'));
+ok('le texte de Consommation ne promet plus un refus sans condition', !str_contains($conso, 'Une tâche qui dépasserait le budget restant est refusée avant de commencer'));
+foreach (['generique/trooper/pages/conso.php', 'generique/trooper/pages/recharge.php', 'generique/trooper/README.md', 'generique/backoffice/php-api/agenci_solde.php'] as $f10)
+    ok("$f10 : aucun tiret cadratin visible", !str_contains($lire($f10), "\u{2014}"));
+
 echo "\n" . ($fail === 0 ? "OK : $pass assertions" : "ÉCHEC : $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);
