@@ -1,33 +1,38 @@
-/* Trooper Shop, le design system du front end de la boutique (03/12/2026) :
-   le « style Troop ». Il remplace, POUR LA VITRINE SEULEMENT, la direction
-   « style Apple » du 29/11/2026 : l'espace client (/trooper/) et la console
-   gardent leur style sobre, et les jetons du contrat (colors.css…) ne
-   bougent pas. Source : l'artifact « Trooper Shop » (tokens.json), noms
-   repris tels quels, préfixés --trp- pour ne rien heurter.
+/* Trooper Shop, le design system du front end de la boutique (03/12/2026).
+   Couleurs et typographie : celles de l'artifact « Trooper Shop »
+   (tokens.json), noms repris tels quels, préfixés --trp- pour ne rien
+   heurter ; les jetons du contrat (colors.css…) ne bougent pas.
+   Les formes : le même jour, le PDG l'a réadapté « dans un style plus
+   Apple, minimaliste, en gardant les couleurs et la typo ». Les contours
+   marine de 3 px et les ombres pleines décalées du « style Troop » laissent
+   la place à un filet de 1 px et à des ombres floues, à peine visibles.
+   La vitrine (generique/shop/vitrine-agents.css) et l'espace client
+   (generique/trooper/trooper.css) le partagent ; la console garde son style.
 
-   Les cinq règles : tout est cerné de marine (3 px les cartes, boutons et
-   bandeaux ; 2 px les filtres, étiquettes et encarts) ; l'ombre est pleine et
-   décalée, jamais floue, et seuls les cartes agent et le bouton principal en
-   portent une ; un seul bouton jaune par écran ; des angles de plus en plus
-   ronds avec la taille ; Troop sur chaque écran, son humeur dit l'état. */
+   Les cinq règles : un filet de 1 px sépare, rien n'est cerné de marine ;
+   l'ombre est floue et légère, et seules les cartes qu'on clique et les
+   fenêtres en portent ; un seul bouton jaune par écran ; des rectangles aux
+   coins arrondis, jamais de pilules ; Troop paraît en petit, son humeur dit
+   l'état. */
 :root {
-  /* ---- Couleurs ------------------------------------------------------- */
-  --trp-ink:         #1B1F4B;  /* tout le texte, tous les contours, l'ombre */
+  /* ---- Couleurs (inchangées) ------------------------------------------- */
+  --trp-ink:         #1B1F4B;  /* tout le texte, le bouton sombre */
   --trp-ink-soft:    #4A4F86;  /* texte secondaire, sur clair seulement */
   --trp-on-ink:      #FFFFFF;
-  --trp-on-ink-soft: #AEB3DA;  /* secondaire sur marine (pied de page) */
+  --trp-on-ink-soft: #AEB3DA;  /* secondaire sur marine */
   --trp-brand:       #FFC933;  /* le bouton principal ; jamais du texte */
-  --trp-page:        #F6F6FF;  /* fond des fiches, encarts « Exemple » */
-  --trp-beige:       #ECE4DB;  /* fond de l'accueil, vignettes d'agent */
-  --trp-surface:     #FFFFFF;
+  --trp-page:        #F6F6FF;  /* les bandes et les tuiles, le gris clair d'Apple */
+  --trp-beige:       #ECE4DB;  /* le fond des images de poste et de Troop */
+  --trp-surface:     #FFFFFF;  /* la page, les cartes */
   --trp-lilac:       #DCE0FA;
   --trp-blush:       #FF9BB5;  /* décor seulement */
-  --trp-line:        #E1E3F0;
+  --trp-line:        #E1E3F0;  /* le filet */
+  --trp-line-strong: #CDD0E3;  /* le contour des champs et des boutons blancs */
   --trp-success:     #1F9D5C;
   --trp-danger:      #D93A2B;
   --trp-danger-bg:   #FFF0EC;
 
-  /* Les fonds d'humeur : étiquettes et scènes ; le texte posé dessus reste en ink. */
+  /* Les fonds d'humeur : étiquettes, tuiles de chiffres ; le texte posé dessus reste en ink. */
   --trp-mood-calme-bg:     #CAD4FF;
   --trp-mood-ecoute-bg:    #BEEAF0;
   --trp-mood-soleil-bg:    #FFE6A3;
@@ -38,26 +43,26 @@
   --trp-mood-nuit-bg:      #D9DCF2;
   --trp-mood-menthe-bg:    #C8F0DA;
 
-  /* ---- Typographie ---------------------------------------------------- */
-  --trp-font-display: 'Baloo 2', system-ui, sans-serif;   /* titres, boutons : 800 */
-  --trp-font-text:    'Work Sans', system-ui, sans-serif; /* le reste : 400, 500, 600 */
+  /* ---- Typographie (inchangée) ------------------------------------------
+     Baloo 2 pour les titres et les boutons, en 600 et 700 (le trait plus
+     fin du style Apple) ; Work Sans pour le reste, en 400 et 500. */
+  --trp-font-display: 'Baloo 2', system-ui, sans-serif;
+  --trp-font-text:    'Work Sans', system-ui, sans-serif;
 
-  /* ---- Espacements, rayons, ombres, contours ---------------------------- */
+  /* ---- Espacements, rayons, ombres, filets ---------------------------- */
   --trp-space-4: 4px;   --trp-space-8: 8px;   --trp-space-12: 12px; --trp-space-16: 16px;
   --trp-space-20: 20px; --trp-space-24: 24px; --trp-space-36: 36px; --trp-space-40: 40px;
   --trp-space-48: 48px; --trp-space-56: 56px;
 
-  --trp-radius-sm:   10px;  /* encart dans une carte */
-  --trp-radius-md:   14px;  /* étiquettes, bouton sombre de l'en-tête */
-  --trp-radius-lg:   16px;  /* boutons, encarts d'information */
-  --trp-radius-xl:   20px;  /* bandeaux */
-  --trp-radius-2xl:  24px;  /* cartes agent */
-  --trp-radius-3xl:  28px;  /* scène d'accueil */
-  --trp-radius-pill: 999px; /* filtres */
+  --trp-radius-sm:   6px;   /* étiquettes, petits encarts */
+  --trp-radius-md:   10px;  /* boutons, champs, choix */
+  --trp-radius-lg:   14px;  /* encarts, bandeaux, images */
+  --trp-radius-xl:   18px;  /* cartes et tuiles */
+  --trp-radius-2xl:  24px;  /* grandes surfaces : scène, bande d'essai, fenêtres */
 
-  --trp-shadow-button: 4px 5px 0 #1B1F4B;
-  --trp-shadow-card:   5px 6px 0 #1B1F4B;
-
-  --trp-border-strong: 3px;
-  --trp-border-medium: 2px;
+  --trp-border: 1px;        /* le seul trait */
+  --trp-shadow-card:  0 1px 2px rgba(27, 31, 75, .04), 0 2px 10px rgba(27, 31, 75, .04);
+  --trp-shadow-hover: 0 2px 4px rgba(27, 31, 75, .05), 0 12px 30px rgba(27, 31, 75, .09);
+  --trp-shadow-float: 0 18px 50px rgba(27, 31, 75, .18);  /* fenêtres, menu ouvert */
+  --trp-focus-ring:   0 0 0 3px #CAD4FF;                   /* le focus des champs */
 }

@@ -26,7 +26,7 @@ tr_head(t('Agents'), $ctx, 'agents');
       <?php if ($et['cause'] !== ''): ?><p class="doux petit"><?= e($et['cause']) ?></p><?php endif; ?>
       <p class="doux petit"><?= e(t('%d crédits restants sur %d', (int) $b['restant'], (int) $b['plafond'])) ?></p>
       <p class="actions">
-        <a class="btn<?= in_array($et['code'], ['a_configurer', 'pret_a_tester', 'pret_a_activer'], true) ? ' primaire' : '' ?>" href="<?= e(tr_url('poste', ['id' => $p['id']])) ?>">
+        <a class="btn<?= in_array($et['code'], ['a_configurer', 'pret_a_tester', 'pret_a_activer'], true) ? ' sombre' : '' ?>" href="<?= e(tr_url('poste', ['id' => $p['id']])) ?>">
           <?= e(['a_configurer' => t('Configurer'), 'pret_a_tester' => t('Tester mon agent'), 'pret_a_activer' => t('Activer')][$et['code']] ?? t('Réglages')) ?></a>
         <?php if ($et['code'] === 'actif'): ?><a class="btn" href="<?= e(tr_url('agent', ['id' => $p['id']])) ?>"><?= e(t('Ouvrir')) ?></a><?php endif; ?>
       </p>

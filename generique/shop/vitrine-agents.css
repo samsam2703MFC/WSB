@@ -1,9 +1,10 @@
 /* Vitrine d'agents IA (vitrine_agents.php), dans le design system « Trooper
-   Shop » (03/12/2026) : le style Troop. Tout est cerné de marine (3 px les
-   cartes, boutons et bandeaux, 2 px les étiquettes et encarts) ; l'ombre est
-   pleine et décalée, et seuls les cartes agent et le bouton principal en
-   portent ; un seul bouton jaune par écran ; Baloo 2 pour les titres et les
-   boutons, Work Sans pour le reste ; Troop sur chaque écran.
+   Shop » réadapté le 03/12/2026 « dans un style plus Apple, minimaliste, en
+   gardant les couleurs et la typo » : page blanche, bandes et tuiles lavande
+   pâle, un filet de 1 px, des ombres floues à peine visibles, des rectangles
+   aux coins arrondis (jamais de pilules), de l'air ; Baloo 2 pour les titres
+   et les boutons, Work Sans pour le reste ; un seul bouton jaune par écran ;
+   Troop en petit, sauf dans la scène d'accueil.
    Les jetons viennent du design system (tokens/trooper-shop.css) ; les
    valeurs de secours ci-dessous sont les mêmes, pour qu'un jeton manquant ne
    casse rien. */
@@ -18,337 +19,337 @@
   --va-beige: var(--trp-beige, #ECE4DB);
   --va-surface: var(--trp-surface, #FFFFFF);
   --va-lilac: var(--trp-lilac, #DCE0FA);
+  --va-line: var(--trp-line, #E1E3F0);
+  --va-line-fort: var(--trp-line-strong, #CDD0E3);
   --va-calme: var(--trp-mood-calme-bg, #CAD4FF);
   --va-soleil: var(--trp-mood-soleil-bg, #FFE6A3);
   --va-surprise: var(--trp-mood-surprise-bg, #FFD6E8);
   --va-menthe: var(--trp-mood-menthe-bg, #C8F0DA);
-  --va-travail: var(--trp-mood-travail-bg, #FFD9B8);
   --va-display: var(--trp-font-display, 'Baloo 2', system-ui, sans-serif);
   --va-text: var(--trp-font-text, 'Work Sans', system-ui, sans-serif);
-  --va-fort: var(--trp-border-strong, 3px);
-  --va-moyen: var(--trp-border-medium, 2px);
-  --va-r-sm: var(--trp-radius-sm, 10px);
-  --va-r-md: var(--trp-radius-md, 14px);
-  --va-r-lg: var(--trp-radius-lg, 16px);
-  --va-r-xl: var(--trp-radius-xl, 20px);
+  --va-trait: var(--trp-border, 1px);
+  --va-r-sm: var(--trp-radius-sm, 6px);
+  --va-r-md: var(--trp-radius-md, 10px);
+  --va-r-lg: var(--trp-radius-lg, 14px);
+  --va-r-xl: var(--trp-radius-xl, 18px);
   --va-r-2xl: var(--trp-radius-2xl, 24px);
-  --va-r-3xl: var(--trp-radius-3xl, 28px);
-  --va-ombre-btn: var(--trp-shadow-button, 4px 5px 0 #1B1F4B);
-  --va-ombre-carte: var(--trp-shadow-card, 5px 6px 0 #1B1F4B);
-  --va-wrap: 1280px;
-  --va-marge: 48px;
+  --va-ombre-carte: var(--trp-shadow-card, 0 1px 2px rgba(27, 31, 75, .04), 0 2px 10px rgba(27, 31, 75, .04));
+  --va-ombre-survol: var(--trp-shadow-hover, 0 2px 4px rgba(27, 31, 75, .05), 0 12px 30px rgba(27, 31, 75, .09));
+  --va-ombre-fenetre: var(--trp-shadow-float, 0 18px 50px rgba(27, 31, 75, .18));
+  --va-wrap: 1200px;
+  --va-marge: 40px;
   /* Les pages communes de la boutique (contact, conditions, panier) prennent
      aussi les polices du design system : la vitrine passe après Wygląd. */
   --font-sans: var(--va-text);
   --font-display: var(--va-display);
 }
 
-/* Fond : beige à l'accueil, lavande pâle (page) sur les fiches et ailleurs. */
-body { font-family: var(--va-text); font-size: 15px; line-height: 1.45; color: var(--va-ink); background: var(--va-page); }
-body.strona-start { background: var(--va-beige); }
+body { font-family: var(--va-text); font-size: 15px; line-height: 1.5; color: var(--va-ink); background: var(--va-surface); -webkit-font-smoothing: antialiased; }
 .va-wrap { max-width: var(--va-wrap); margin: 0 auto; padding: 0 var(--va-marge); box-sizing: border-box; }
 .va-main h1, .va-main h2, .va-main h3, .va-conseil h2, .va-conseil h3, .va-bande h2 {
-  font-family: var(--va-display); font-weight: 800; color: var(--va-ink); letter-spacing: 0; margin: 0; text-wrap: balance;
+  font-family: var(--va-display); font-weight: 700; color: var(--va-ink); letter-spacing: -0.01em; margin: 0; text-wrap: balance;
 }
 .va-doux { color: var(--va-soft); }
-:where(.va-haut, .va-main, .va-pied, .va-conseil) :focus-visible { outline: 3px solid var(--va-ink); outline-offset: 3px; }
+:where(.va-haut, .va-main, .va-pied, .va-conseil) :focus-visible { outline: 2px solid var(--va-ink); outline-offset: 2px; }
 
 /* ---- Boutons ------------------------------------------------------------------
-   Secondaire (blanc), principal (jaune, ombre pleine, un seul par écran),
-   sombre (compact, l'en-tête). */
+   Rectangles aux coins arrondis, sans contour marine ni ombre. Le principal est
+   jaune (un seul par écran), le secondaire lavande pâle, le sombre (l'en-tête)
+   marine. */
 .va-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box;
-          font-family: var(--va-display); font-weight: 800; font-size: 19px; line-height: 1.2; color: var(--va-ink);
-          background: var(--va-surface); border: var(--va-fort) solid var(--va-ink); border-radius: var(--va-r-lg);
-          padding: 12px 22px; text-decoration: none; cursor: pointer; white-space: nowrap;
-          transition: transform .08s ease, box-shadow .08s ease, background .12s; }
-.va-btn:hover { background: var(--va-page); }
-.va-btn--primaire { background: var(--va-brand); box-shadow: var(--va-ombre-btn); }
-.va-btn--primaire:hover { background: var(--va-brand); transform: translate(-1px, -1px); box-shadow: 5px 6px 0 var(--va-ink); }
-.va-btn--primaire:active { transform: translate(4px, 5px); box-shadow: none; }
-.va-btn--sombre { font-family: var(--va-text); font-weight: 600; font-size: 15px; background: var(--va-ink); color: var(--va-on-ink);
-                  border: 0; border-radius: var(--va-r-md); padding: 11px 18px; }
-.va-btn--sombre:hover { background: var(--va-ink); color: var(--va-on-ink); text-decoration: underline; text-underline-offset: 3px; }
-.va-btn--sm { font-size: 16px; padding: 8px 16px; }
-.va-btn[disabled] { opacity: .45; cursor: default; transform: none; box-shadow: none; }
-.va-btn .troop-postac { width: 22px; height: 30px; margin: -6px 0; animation: none; flex: none; }
-.va-lien { background: none; border: 0; padding: 0; font: inherit; font-size: 15px; font-weight: 500; color: var(--va-ink); text-decoration: none; cursor: pointer; }
+          font-family: var(--va-display); font-weight: 600; font-size: 16px; line-height: 1.25; color: var(--va-ink);
+          background: var(--va-page); border: var(--va-trait) solid transparent; border-radius: var(--va-r-md);
+          padding: 10px 20px; text-decoration: none; cursor: pointer; white-space: nowrap; transition: background .15s, filter .15s; }
+.va-btn:hover { background: var(--va-lilac); }
+.va-btn--primaire { background: var(--va-brand); }
+.va-btn--primaire:hover { background: var(--va-brand); filter: brightness(.96); }
+.va-btn--sombre { font-family: var(--va-text); font-weight: 500; font-size: 13.5px; background: var(--va-ink); color: var(--va-on-ink); padding: 7px 14px; }
+.va-btn--sombre:hover { background: var(--va-soft); color: var(--va-on-ink); }
+.va-btn--sm { font-size: 14.5px; padding: 7px 14px; }
+.va-btn[disabled] { opacity: .4; cursor: default; filter: none; }
+.va-btn .troop-postac { width: 18px; height: 24px; margin: -4px 0; animation: none; flex: none; }
+.va-lien { background: none; border: 0; padding: 0; font: inherit; font-size: 13.5px; font-weight: 400; color: var(--va-ink); text-decoration: none; cursor: pointer; }
 .va-lien:hover { text-decoration: underline; text-underline-offset: 3px; }
-.va-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.va-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
-/* ---- En-tête : posé sur le fond de la page, sans filet ni ombre ------------------ */
-.va-haut { position: relative; z-index: 30; }
-.va-haut-in { max-width: var(--va-wrap); margin: 0 auto; padding: 22px var(--va-marge); box-sizing: border-box;
-              display: flex; align-items: center; gap: 28px; }
+/* ---- En-tête : blanc translucide, collé en haut, fermé par un filet ------------- */
+.va-haut { position: sticky; top: 0; z-index: 30; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: saturate(180%) blur(18px);
+           backdrop-filter: saturate(180%) blur(18px); border-bottom: var(--va-trait) solid var(--va-line); }
+.va-haut-in { max-width: var(--va-wrap); margin: 0 auto; padding: 10px var(--va-marge); box-sizing: border-box;
+              display: flex; align-items: center; gap: 28px; min-height: 56px; }
 .va-marque { display: flex; align-items: center; flex: none; }
-.va-marque img { display: block; height: 44px; width: auto; }
-.va-nav { display: flex; gap: 28px; }
-.va-nav a { color: var(--va-ink); text-decoration: none; font-size: 15px; font-weight: 500; }
-.va-nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.va-marque img { display: block; height: 30px; width: auto; }
+.va-nav { display: flex; gap: 24px; }
+.va-nav a { color: var(--va-ink); text-decoration: none; font-size: 13.5px; font-weight: 400; opacity: .85; }
+.va-nav a:hover { opacity: 1; }
 .va-nav-mobile { display: none; }
 .va-nav .va-langues--menu { display: none; }
-.va-droite { margin-left: auto; display: flex; align-items: center; gap: 12px; }
-.va-troop { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 6px; border-radius: var(--va-r-md);
-            border: var(--va-moyen) solid var(--va-ink); background: var(--va-surface); color: var(--va-ink);
-            text-decoration: none; font-size: 14px; font-weight: 600; }
-.va-troop:hover { background: var(--va-calme); }
-.va-troop .troop-postac { width: 22px; height: 30px; animation: none; }
-.va-langues { display: inline-flex; gap: 4px; }
-.va-langues a { padding: 3px 8px; border-radius: 999px; border: var(--va-moyen) solid transparent; font-size: 12px; font-weight: 600;
-                letter-spacing: .04em; color: var(--va-ink); text-decoration: none; }
-.va-langues a:hover { border-color: var(--va-ink); }
-.va-langues a[aria-current] { background: var(--va-ink); color: var(--va-on-ink); border-color: var(--va-ink); }
-.va-panier { display: inline-flex; align-items: center; gap: 4px; color: var(--va-ink); text-decoration: none; font-size: 13px; font-weight: 600; }
-.va-menu { display: none; background: var(--va-surface); border: var(--va-moyen) solid var(--va-ink); border-radius: var(--va-r-md);
-           padding: 6px; color: var(--va-ink); cursor: pointer; }
+.va-droite { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.va-troop { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 6px; border-radius: var(--va-r-md);
+            background: var(--va-page); color: var(--va-ink); text-decoration: none; font-size: 13px; font-weight: 500; }
+.va-troop:hover { background: var(--va-lilac); }
+.va-troop .troop-postac { width: 18px; height: 24px; animation: none; }
+/* Les langues : un sélecteur segmenté, la langue courante en blanc. */
+.va-langues { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--va-r-md); background: var(--va-page); }
+.va-langues a { padding: 2px 7px; border-radius: 8px; font-size: 11.5px; font-weight: 500; letter-spacing: .02em; color: var(--va-soft); text-decoration: none; }
+.va-langues a:hover { color: var(--va-ink); }
+.va-langues a[aria-current] { background: var(--va-surface); color: var(--va-ink); box-shadow: var(--va-ombre-carte); }
+.va-panier { display: inline-flex; align-items: center; gap: 4px; color: var(--va-ink); text-decoration: none; font-size: 13px; font-weight: 500; }
+.va-menu { display: none; background: none; border: 0; border-radius: var(--va-r-md); padding: 6px; color: var(--va-ink); cursor: pointer; }
+.va-menu:hover { background: var(--va-page); }
 
 /* ---- Héros et sections ------------------------------------------------------------ */
-.va-sur { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--va-soft); margin: 0 0 12px; }
-.va-heros { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: 40px; align-items: center; padding-top: 28px; padding-bottom: 24px; }
-.va-heros h1 { font-size: 64px; line-height: 1.02; text-wrap: balance; }
-.va-chapo { font-size: 19px; line-height: 1.5; color: var(--va-ink); max-width: 560px; margin: 18px 0 28px; }
-.va-note { font-size: 14px; line-height: 1.5; color: var(--va-soft); margin: 14px 0 0; }
-.va-heros--simple { display: block; }
-.va-heros--simple .va-chapo { margin-bottom: 22px; }
+.va-sur { font-size: 13px; font-weight: 500; color: var(--va-soft); margin: 0 0 10px; }
+.va-heros { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 48px; align-items: center; padding-top: 56px; padding-bottom: 8px; }
+.va-heros h1 { font-size: 52px; line-height: 1.04; }
+.va-chapo { font-size: 18px; line-height: 1.5; color: var(--va-soft); max-width: 540px; margin: 16px 0 26px; }
+.va-note { font-size: 13px; line-height: 1.5; color: var(--va-soft); margin: 12px 0 0; }
+.va-heros--simple { display: block; padding-top: 32px; }
+.va-heros--simple .va-chapo { margin-bottom: 20px; }
 
-/* La scène d'accueil : Troop sur le ton de son humeur, et ce que ses agents viennent de préparer. */
-.va-scene { position: relative; margin: 0; min-height: 380px; border: var(--va-fort) solid var(--va-ink); border-radius: var(--va-r-3xl);
-            background: var(--va-calme); overflow: hidden; display: flex; align-items: flex-end; justify-content: flex-start; padding: 28px 32px 22px; box-sizing: border-box; }
-.va-scene::before { content: ""; position: absolute; right: -40px; top: -40px; width: 220px; height: 220px; border-radius: 50%;
-                    background: var(--va-surface); border: var(--va-fort) solid var(--va-ink); }
-.va-scene .troop-postac { position: relative; width: 180px; height: 247px; flex: none; animation: none; }
+/* La scène d'accueil : Troop sur lavande pâle, et ce que ses agents viennent de
+   préparer, en notifications. */
+.va-scene { position: relative; margin: 0; min-height: 360px; border-radius: var(--va-r-2xl); background: var(--va-page);
+            overflow: hidden; display: flex; align-items: flex-end; justify-content: flex-start; padding: 28px 32px 24px; box-sizing: border-box; }
+.va-scene .troop-postac { position: relative; width: 150px; height: 206px; flex: none; animation: none; }
 .va-tags { list-style: none; margin: 0; padding: 0; position: absolute; right: 28px; top: 50%; transform: translateY(-50%);
-           display: flex; flex-direction: column; align-items: flex-end; gap: 12px; max-width: 56%; }
-.va-tag { display: inline-block; font-size: 14px; font-weight: 600; line-height: 1.5; color: var(--va-ink); background: var(--va-surface);
-          border: var(--va-moyen) solid var(--va-ink); border-radius: var(--va-r-md); padding: 10px 14px; }
-.va-tag--menthe { background: var(--va-menthe); }
-.va-tag--soleil { background: var(--va-soleil); }
-.va-tag--surprise { background: var(--va-surprise); }
+           display: flex; flex-direction: column; align-items: flex-end; gap: 10px; max-width: 58%; }
+.va-tag { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 500; line-height: 1.4; color: var(--va-ink); background: var(--va-surface);
+          border-radius: var(--va-r-lg); padding: 10px 14px 10px 10px; box-shadow: var(--va-ombre-carte); }
+.va-tag::before { content: ""; flex: none; width: 22px; height: 22px; border-radius: var(--va-r-sm); background: var(--va-lilac); }
+.va-tag--menthe::before { background: var(--va-menthe); }
+.va-tag--soleil::before { background: var(--va-soleil); }
+.va-tag--surprise::before { background: var(--va-surprise); }
 
-.va-section { padding-top: 56px; padding-bottom: 0; }
-.va-section h2 { font-size: 30px; line-height: 1.05; }
-.va-intro { font-size: 16px; line-height: 1.5; color: var(--va-soft); margin: 8px 0 24px; max-width: 680px; }
-.va-section > h2 + .va-grille3, .va-section > h2 + .va-etapes, .va-section > h2 + .va-sorties, .va-section > h2 + .va-infos { margin-top: 24px; }
+.va-section { padding-top: 72px; padding-bottom: 0; scroll-margin-top: 40px; }  /* l'ancre ne passe pas sous l'en-tête collé */
+.va-section h2 { font-size: 32px; line-height: 1.1; }
+.va-intro { font-size: 16px; line-height: 1.5; color: var(--va-soft); margin: 8px 0 26px; max-width: 640px; }
+.va-section > h2 + .va-grille3, .va-section > h2 + .va-etapes, .va-section > h2 + .va-sorties, .va-section > h2 + .va-infos,
+.va-section > h2 + .va-grille-agents { margin-top: 26px; }
 
-/* ---- Cartes --------------------------------------------------------------------- */
-.va-carte { display: block; background: var(--va-surface); border: var(--va-fort) solid var(--va-ink); border-radius: var(--va-r-2xl);
+/* ---- Cartes ----------------------------------------------------------------------
+   Blanches, un filet, une ombre à peine visible ; elle grandit au survol. */
+.va-carte { display: block; background: var(--va-surface); border: var(--va-trait) solid var(--va-line); border-radius: var(--va-r-xl);
             padding: 18px 20px; color: var(--va-ink); text-decoration: none; box-sizing: border-box; }
-.va-carte h3 { font-size: 22px; line-height: 1.1; margin-bottom: 8px; }
-.va-carte p { margin: 0; color: var(--va-soft); font-size: 15px; line-height: 1.45; }
-.va-grille3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.va-carte h3 { font-size: 19px; line-height: 1.2; margin-bottom: 6px; }
+.va-carte p { margin: 0; color: var(--va-soft); font-size: 14.5px; line-height: 1.5; }
+.va-grille3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 
 /* La carte d'un agent : la carte entière est le lien, sans bouton dedans. */
-.va-grille-agents { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; padding: 0 6px 6px 0; }
+.va-grille-agents { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .va-carte-agent, .va-carte-pack { display: flex; flex-direction: column; padding: 0; overflow: hidden; box-shadow: var(--va-ombre-carte);
-                                  transition: transform .1s ease, box-shadow .1s ease; }
-.va-carte-agent:hover, .va-carte-pack:hover { transform: translate(-2px, -2px); box-shadow: 7px 8px 0 var(--va-ink); }
-.va-carte-agent:active, .va-carte-pack:active { transform: translate(5px, 6px); box-shadow: none; }
-.va-carte-media { display: flex; align-items: center; justify-content: center; gap: 4px; height: 190px; background: var(--va-beige);
-                  border-bottom: var(--va-fort) solid var(--va-ink); flex: none; }
-.va-carte-media .va-illu { width: 150px; height: 150px; }
+                                  transition: box-shadow .2s ease, transform .2s ease; }
+.va-carte-agent:hover, .va-carte-pack:hover { box-shadow: var(--va-ombre-survol); transform: translateY(-2px); }
+.va-carte-media { display: flex; align-items: center; justify-content: center; gap: 4px; height: 168px; background: var(--va-beige); flex: none; }
+.va-carte-media .va-illu { width: 136px; height: 136px; }
 .va-carte-media--pack { padding: 0 14px; gap: 6px; }
-.va-carte-media--pack .va-illu { flex: 0 1 84px; min-width: 0; width: 84px; height: auto; aspect-ratio: 1; }
-.va-carte-corps { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 18px; flex: 1; }
-.va-carte-nom { font-family: var(--va-display); font-weight: 800; font-size: 22px; line-height: 1.1; color: var(--va-ink); }
-.va-carte-fn { font-size: 15px; line-height: 1.45; color: var(--va-soft); }
-.va-carte-ex { font-size: 13px; line-height: 1.4; color: var(--va-ink); background: var(--va-page); border-radius: var(--va-r-sm); padding: 8px 10px; }
+.va-carte-media--pack .va-illu { flex: 0 1 76px; min-width: 0; width: 76px; height: auto; aspect-ratio: 1; }
+.va-carte-corps { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; flex: 1; }
+.va-carte-nom { font-family: var(--va-display); font-weight: 700; font-size: 19px; line-height: 1.15; color: var(--va-ink); }
+.va-carte-fn { font-size: 14px; line-height: 1.45; color: var(--va-soft); }
+.va-carte-ex { font-size: 12.5px; line-height: 1.45; color: var(--va-ink); background: var(--va-page); border-radius: var(--va-r-md); padding: 8px 10px; }
 .va-carte-ex > span { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.va-carte-conn { font-size: 12px; line-height: 1.4; color: var(--va-soft); margin-top: auto; }
+.va-carte-conn { font-size: 12px; line-height: 1.4; color: var(--va-soft); margin-top: auto; padding-top: 4px; }
 .va-illu { width: 52px; height: 52px; object-fit: contain; display: block; }
-.va-prix { color: var(--va-ink); font-weight: 600; font-size: 14px; line-height: 1.5; }
+.va-prix { color: var(--va-ink); font-weight: 500; font-size: 13.5px; line-height: 1.5; }
 .va-prix .cena-jedn { color: var(--va-soft); font-weight: 400; }
-.va-grille-packs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; padding: 0 6px 6px 0; }
-.va-pack-agents { font-size: 15px; line-height: 1.45; color: var(--va-soft); }
+.va-grille-packs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.va-pack-agents { font-size: 14px; line-height: 1.45; color: var(--va-soft); }
 
 /* Le bandeau sous la grille : un seul par page. */
-.va-banniere { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-top: 28px; background: var(--va-surface);
-               border: var(--va-fort) solid var(--va-ink); border-radius: var(--va-r-xl); padding: 18px 22px; font-size: 16px; line-height: 1.5;
-               color: var(--va-ink); text-decoration: none; }
+.va-banniere { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 20px; background: var(--va-page);
+               border-radius: var(--va-r-lg); padding: 12px 18px 12px 14px; font-size: 14.5px; line-height: 1.5;
+               color: var(--va-ink); text-decoration: none; transition: background .15s; }
+.va-banniere:hover { background: var(--va-lilac); }
 .va-banniere b { font-weight: 600; }
 .va-banniere > span:nth-child(2) { flex: 1; }
-.va-banniere-action { flex: none; font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
-.va-banniere-action::after { content: "→"; }
-.va-banniere:hover .va-banniere-action { text-decoration: underline; text-underline-offset: 3px; }
-.va-banniere .troop-postac { width: 30px; height: 40px; animation: none; flex: none; }
+.va-banniere-action { flex: none; font-weight: 500; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.va-banniere-action::after { content: "›"; font-size: 18px; line-height: 1; }
+.va-banniere .troop-postac { width: 26px; height: 34px; animation: none; flex: none; }
 
 /* ---- Les trois étapes : « 1. Choisir », « 2. Nourrir », « 3. Tester » ---------------- */
-.va-etapes { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.va-etapes > li { background: var(--va-surface); border: var(--va-fort) solid var(--va-ink); border-radius: var(--va-r-2xl); padding: 20px 22px; }
-.va-etapes h3 { font-size: 22px; line-height: 1.1; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
-.va-num { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--va-brand);
-          border: var(--va-moyen) solid var(--va-ink); font-size: 18px; flex: none; }
+.va-etapes { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.va-etapes > li { background: var(--va-page); border-radius: var(--va-r-xl); padding: 22px 24px; }
+.va-etapes h3 { font-size: 20px; line-height: 1.2; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+.va-num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--va-r-md); background: var(--va-soleil);
+          font-size: 15px; font-weight: 700; flex: none; }
 .va-etapes > li:nth-child(2) .va-num { background: var(--va-menthe); }
 .va-etapes > li:nth-child(3) .va-num { background: var(--va-calme); }
-.va-etapes p { margin: 0; color: var(--va-soft); }
+.va-etapes p { margin: 0; color: var(--va-soft); font-size: 14.5px; }
 
-/* ---- Encarts d'information : intitulé en capitales, lignes courtes ---------------- */
-.va-infos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
-.va-info { display: flex; flex-direction: column; gap: 6px; background: var(--va-surface); border: var(--va-moyen) solid var(--va-ink);
-           border-radius: var(--va-r-lg); padding: 14px 16px; font-size: 14px; line-height: 1.5; color: var(--va-ink); }
-.va-info-titre { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--va-soft); margin: 0; }
-.va-info h3 { font-family: var(--va-display); font-weight: 800; font-size: 22px; line-height: 1.1; margin: 0 0 2px; }
-.va-info p { margin: 0; color: var(--va-soft); font-size: 15px; }
+/* ---- Encarts d'information : tuiles lavande pâle, intitulé discret --------------- */
+.va-infos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.va-info { display: flex; flex-direction: column; gap: 6px; background: var(--va-page); border-radius: var(--va-r-xl); padding: 18px 20px;
+           font-size: 14px; line-height: 1.5; color: var(--va-ink); box-sizing: border-box; }
+.va-info-titre { font-size: 13px; font-weight: 500; color: var(--va-soft); margin: 0; }
+.va-info h3 { font-family: var(--va-display); font-weight: 700; font-size: 18px; line-height: 1.2; margin: 0 0 2px; }
+.va-info p { margin: 0; color: var(--va-soft); font-size: 14.5px; }
 .va-info ul { margin: 0; padding-left: 18px; }
 .va-info li { margin: 2px 0; }
 
 /* ---- Fiche d'un agent ----------------------------------------------------------- */
-.va-fil { padding-top: 4px; font-size: 14px; color: var(--va-soft); }
-.va-fil a { color: var(--va-ink); font-weight: 500; text-decoration: none; }
-.va-fil a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.va-agent-tete { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 48px; align-items: center; padding-top: 20px; }
-.va-agent-illu { background: var(--va-beige); border: var(--va-fort) solid var(--va-ink); border-radius: var(--va-r-3xl); aspect-ratio: 1;
-                 display: grid; place-items: center; }
+.va-fil { padding-top: 20px; font-size: 13px; color: var(--va-soft); }
+.va-fil a { color: var(--va-soft); text-decoration: none; }
+.va-fil a:hover { color: var(--va-ink); text-decoration: underline; text-underline-offset: 3px; }
+.va-agent-tete { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 48px; align-items: center; padding-top: 18px; }
+.va-agent-illu { background: var(--va-beige); border-radius: var(--va-r-2xl); aspect-ratio: 1; display: grid; place-items: center; }
 .va-illu--grand { width: 78%; height: auto; aspect-ratio: 1; }
-.va-agent-txt h1 { font-size: 44px; line-height: 1; }
-.va-agent-txt .va-chapo { margin: 14px 0 14px; }
-.va-agent-prix { margin: 0 0 22px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; font-size: 14px; }
-.va-agent-prix .va-prix { font-size: 19px; }
+.va-agent-txt h1 { font-size: 44px; line-height: 1.05; }
+.va-agent-txt .va-chapo { margin: 12px 0 12px; }
+.va-agent-prix { margin: 0 0 22px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; font-size: 13.5px; }
+.va-agent-prix .va-prix { font-size: 17px; }
 .va-deux { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 48px; }
 .va-deux h2 { margin-bottom: 12px; }
-.va-deux h3 { font-family: var(--va-display); font-weight: 800; font-size: 22px; line-height: 1.1; margin: 22px 0 10px; }
+.va-deux h3 { font-family: var(--va-display); font-weight: 700; font-size: 19px; line-height: 1.2; margin: 22px 0 10px; }
 .va-deux .va-h3-haut { margin-top: 0; }
-.va-section.va-deux > div:last-child > .va-h3-haut { margin-top: 42px; }
-.va-texte { font-size: 16px; line-height: 1.5; color: var(--va-ink); margin: 0; }
+.va-section.va-deux > div:last-child > .va-h3-haut { margin-top: 46px; }
+.va-texte { font-size: 16px; line-height: 1.55; color: var(--va-ink); margin: 0; }
 .va-liste { margin: 0; padding-left: 20px; }
 .va-liste li { margin: 4px 0; }
-.va-fonctions { list-style: none; margin: 0; padding: 0; background: var(--va-surface); border: var(--va-fort) solid var(--va-ink); border-radius: var(--va-r-2xl); overflow: hidden; }
-.va-fonctions li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 16px; border-top: var(--va-moyen) solid var(--va-ink); font-size: 15px; }
+.va-fonctions { list-style: none; margin: 0; padding: 0; background: var(--va-surface); border: var(--va-trait) solid var(--va-line); border-radius: var(--va-r-xl); overflow: hidden; }
+.va-fonctions li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 11px 16px; border-top: var(--va-trait) solid var(--va-line); font-size: 14.5px; }
 .va-fonctions li:first-child { border-top: 0; }
-.va-niveau { flex: none; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: var(--va-r-md); border: var(--va-moyen) solid var(--va-ink); background: var(--va-menthe); }
+.va-niveau { flex: none; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: var(--va-r-sm); background: var(--va-menthe); }
 .va-niveau--preparer { background: var(--va-soleil); }
 .va-niveau--agir { background: var(--va-surprise); }
-.va-gain { display: flex; flex-direction: column; gap: 6px; }
-.va-gain b { font-family: var(--va-display); font-size: 44px; font-weight: 800; line-height: 1; color: var(--va-ink); }
-.va-gain span { color: var(--va-soft); font-size: 15px; }
-.va-grille3 > .va-gain:nth-child(1) { background: var(--va-menthe); }
-.va-grille3 > .va-gain:nth-child(2) { background: var(--va-soleil); }
-.va-grille3 > .va-gain:nth-child(3) { background: var(--va-calme); }
-.va-grille3 > .va-gain span { color: var(--va-ink); }
-.va-sorties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.va-sortie { display: flex; flex-direction: column; gap: 12px; }
+.va-gain { display: flex; flex-direction: column; gap: 6px; border: 0; padding: 20px 22px; }
+.va-gain b { font-family: var(--va-display); font-size: 38px; font-weight: 700; line-height: 1; color: var(--va-ink); letter-spacing: -0.01em; }
+.va-gain span { color: var(--va-ink); font-size: 14.5px; }
+/* Les tons d'humeur, adoucis : une teinte, pas un aplat. */
+.va-grille3 > .va-gain:nth-child(1) { background: color-mix(in srgb, var(--va-menthe) 45%, var(--va-surface)); }
+.va-grille3 > .va-gain:nth-child(2) { background: color-mix(in srgb, var(--va-soleil) 50%, var(--va-surface)); }
+.va-grille3 > .va-gain:nth-child(3) { background: color-mix(in srgb, var(--va-calme) 40%, var(--va-surface)); }
+.va-sorties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.va-sortie { display: flex; flex-direction: column; gap: 12px; background: var(--va-page); border: 0; }
 .va-sortie h3 { margin: 0; }
-.va-demande { margin: 0; font-size: 15px; color: var(--va-ink); display: flex; gap: 10px; align-items: baseline; }
-.va-demande span, .va-doc-qui { flex: none; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--va-soft); }
-.va-doc { background: var(--va-page); border: var(--va-moyen) solid var(--va-ink); border-radius: var(--va-r-lg); padding: 12px 14px; font-size: 14px; line-height: 1.6; color: var(--va-ink); flex: 1; }
+.va-demande { margin: 0; font-size: 14.5px; color: var(--va-ink); display: flex; gap: 10px; align-items: baseline; }
+.va-demande span, .va-doc-qui { flex: none; font-size: 12px; font-weight: 500; color: var(--va-soft); }
+.va-doc { background: var(--va-surface); border-radius: var(--va-r-lg); padding: 12px 14px; font-size: 13.5px; line-height: 1.6; color: var(--va-ink); flex: 1;
+          box-shadow: var(--va-ombre-carte); }
 .va-doc-qui { display: block; margin-bottom: 6px; }
 .va-abonner { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 16px 18px; }
 .va-abonner p { flex: 1 1 100%; color: var(--va-ink); }
-.va-abonner label { font-weight: 600; font-size: 14px; }
-.va-abonner select { font: inherit; font-weight: 400; padding: 8px 10px; border: var(--va-moyen) solid var(--va-ink); border-radius: var(--va-r-sm); margin-left: 6px; background: var(--va-surface); color: var(--va-ink); }
+.va-abonner label { font-weight: 500; font-size: 14px; }
+.va-abonner select { font: inherit; font-weight: 400; padding: 7px 10px; border: var(--va-trait) solid var(--va-line-fort); border-radius: var(--va-r-md); margin-left: 6px; background: var(--va-surface); color: var(--va-ink); }
 
-/* ---- Bandeau d'essai : la scène de fin, Troop et l'appel à l'essai -------------------- */
-.va-bande { margin-top: 64px; }
-.va-bande-in { display: flex; align-items: center; gap: 28px; background: var(--va-lilac); border: var(--va-fort) solid var(--va-ink);
-               border-radius: var(--va-r-3xl); padding: 28px 32px; }
-.va-bande-in > .troop-postac { width: 96px; height: 130px; flex: none; animation: none; }
+/* ---- Bande d'essai : la marine, Troop, et le jaune posé dessus ------------------------ */
+.va-bande { margin-top: 80px; }
+.va-bande-in { display: flex; align-items: center; gap: 24px; background: var(--va-ink); color: var(--va-on-ink); border-radius: var(--va-r-2xl); padding: 28px 32px; }
+.va-bande-in > .troop-postac { width: 64px; height: 88px; flex: none; animation: none; }
 .va-bande-txt { flex: 1; }
-.va-bande h2 { font-size: 30px; line-height: 1.05; margin: 0 0 8px; }
-.va-bande p { margin: 0; color: var(--va-ink); max-width: 560px; font-size: 16px; line-height: 1.5; }
+.va-bande h2 { font-size: 28px; line-height: 1.1; margin: 0 0 6px; color: var(--va-on-ink); }
+.va-bande p { margin: 0; color: var(--va-on-ink-soft); max-width: 560px; font-size: 15px; line-height: 1.5; }
+.va-bande .va-btn:not(.va-btn--primaire) { background: rgba(255, 255, 255, .12); color: var(--va-on-ink); }
+.va-bande .va-btn:not(.va-btn--primaire):hover { background: rgba(255, 255, 255, .2); }
 
-/* ---- Pied : la marine, le logo foncé ------------------------------------------------ */
-.va-pied { background: var(--va-ink); color: var(--va-on-ink); margin-top: 64px; }
-.va-pied-in { max-width: var(--va-wrap); margin: 0 auto; padding: 36px var(--va-marge) 44px; box-sizing: border-box; display: flex; justify-content: space-between; gap: 36px; }
-.va-pied .va-marque img { height: 40px; }
-.va-pied-marque p { margin: 12px 0 0; color: var(--va-on-ink-soft); font-size: 14px; line-height: 1.5; max-width: 440px; }
-.va-legal { font-size: 13px !important; }
+/* ---- Pied : lavande pâle, petit, le logo clair ----------------------------------------- */
+.va-pied { background: var(--va-page); color: var(--va-soft); margin-top: 80px; border-top: var(--va-trait) solid var(--va-line); }
+.va-pied-in { max-width: var(--va-wrap); margin: 0 auto; padding: 32px var(--va-marge) 40px; box-sizing: border-box; display: flex; justify-content: space-between; gap: 36px; }
+.va-pied .va-marque img { height: 26px; }
+.va-pied-marque p { margin: 10px 0 0; color: var(--va-soft); font-size: 12.5px; line-height: 1.55; max-width: 440px; }
+.va-legal { font-size: 12px !important; }
 .va-pied-liens { display: grid; grid-template-columns: repeat(2, auto); gap: 8px 32px; align-content: start; }
-.va-pied-liens a { color: var(--va-on-ink); text-decoration: none; font-size: 15px; font-weight: 500; }
+.va-pied-liens a { color: var(--va-ink); text-decoration: none; font-size: 13px; }
 .va-pied-liens a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---- Le conseiller ---------------------------------------------------------------- */
-.va-conseil { border: var(--va-fort) solid var(--va-ink); padding: 0; border-radius: var(--va-r-3xl); width: min(660px, calc(100vw - 24px));
-              max-height: calc(100vh - 40px); box-shadow: 8px 10px 0 var(--va-ink); color: var(--va-ink); background: var(--va-surface); font-family: var(--va-text); }
-.va-conseil::backdrop { background: rgba(27, 31, 75, .45); }
-.va-conseil-in { position: relative; padding: 24px 26px 22px; }
+.va-conseil { border: 0; padding: 0; border-radius: var(--va-r-2xl); width: min(620px, calc(100vw - 24px));
+              max-height: calc(100vh - 40px); box-shadow: var(--va-ombre-fenetre); color: var(--va-ink); background: var(--va-surface); font-family: var(--va-text); }
+.va-conseil::backdrop { background: rgba(27, 31, 75, .32); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.va-conseil-in { position: relative; padding: 22px 24px 20px; }
 .va-conseil [hidden] { display: none !important; }
-.va-fermer { position: absolute; top: 14px; right: 16px; width: 36px; height: 36px; border: var(--va-moyen) solid var(--va-ink); border-radius: 50%;
-             background: var(--va-surface); font-size: 20px; line-height: 1; color: var(--va-ink); cursor: pointer; padding: 0; }
-.va-fermer:hover { background: var(--va-page); }
-.va-conseil-tete { display: flex; gap: 16px; align-items: center; margin: -4px 40px 18px 0; padding: 12px 16px; background: var(--va-calme);
-                   border: var(--va-moyen) solid var(--va-ink); border-radius: var(--va-r-xl); }
-.va-conseil-tete .troop-postac { width: 50px; height: 68px; animation: none; flex: none; }
-.va-conseil h2 { font-size: 22px; line-height: 1.1; margin: 0 0 4px; }
-.va-conseil h3 { font-size: 22px; line-height: 1.1; margin: 0 0 4px; }
+.va-fermer { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border: 0; border-radius: var(--va-r-md);
+             background: var(--va-page); font-size: 18px; line-height: 1; color: var(--va-soft); cursor: pointer; padding: 0; }
+.va-fermer:hover { background: var(--va-lilac); color: var(--va-ink); }
+.va-conseil-tete { display: flex; gap: 14px; align-items: center; margin: -2px 40px 18px 0; }
+.va-conseil-tete .troop-postac { width: 40px; height: 54px; animation: none; flex: none; }
+.va-conseil h2 { font-size: 21px; line-height: 1.15; margin: 0 0 2px; }
+.va-conseil h3 { font-size: 19px; line-height: 1.2; margin: 0 0 4px; }
 .va-conseil p { margin: 0; font-size: 14px; line-height: 1.5; }
-.va-etape-n { font-size: 12px !important; color: var(--va-soft); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px !important; }
-.va-choix-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.va-choix { text-align: left; font: inherit; font-size: 15px; font-weight: 500; color: var(--va-ink); background: var(--va-surface);
-            border: var(--va-moyen) solid var(--va-ink); border-radius: var(--va-r-md); padding: 11px 14px; cursor: pointer; transition: background .1s; }
+.va-conseil-tete p { color: var(--va-soft); }
+.va-etape-n { font-size: 12.5px !important; color: var(--va-soft); font-weight: 500; margin-bottom: 4px !important; }
+.va-etape { padding-top: 16px; border-top: var(--va-trait) solid var(--va-line); }
+.va-choix-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.va-choix { text-align: left; font: inherit; font-size: 14px; font-weight: 400; color: var(--va-ink); background: var(--va-surface);
+            border: var(--va-trait) solid var(--va-line-fort); border-radius: var(--va-r-md); padding: 10px 13px; cursor: pointer; transition: background .12s, border-color .12s; }
 .va-choix:hover { background: var(--va-page); }
-.va-choix[aria-pressed="true"] { background: var(--va-ink); color: var(--va-on-ink); }
+.va-choix[aria-pressed="true"] { background: var(--va-ink); border-color: var(--va-ink); color: var(--va-on-ink); }
 .va-conseil-pied { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
 .va-conseil-pied [data-va-suivant] { margin-left: auto; }
-.va-reco { list-style: none; padding: 0; margin: 16px 0 20px; display: grid; gap: 10px; }
-.va-reco a { display: flex; gap: 14px; align-items: center; padding: 10px 14px; border: var(--va-moyen) solid var(--va-ink); border-radius: var(--va-r-lg);
-             text-decoration: none; color: inherit; background: var(--va-surface); }
+.va-reco { list-style: none; padding: 0; margin: 14px 0 18px; display: grid; gap: 8px; }
+.va-reco a { display: flex; gap: 14px; align-items: center; padding: 8px 12px 8px 8px; border: var(--va-trait) solid var(--va-line); border-radius: var(--va-r-lg);
+             text-decoration: none; color: inherit; background: var(--va-surface); transition: background .12s; }
 .va-reco a:hover { background: var(--va-page); }
-.va-reco img { width: 52px; height: 52px; object-fit: contain; flex: none; background: var(--va-beige); border-radius: var(--va-r-sm); }
+.va-reco img { width: 52px; height: 52px; object-fit: contain; flex: none; background: var(--va-beige); border-radius: var(--va-r-md); }
 .va-reco span { display: flex; flex-direction: column; gap: 2px; }
-.va-reco b { font-family: var(--va-display); font-weight: 800; font-size: 19px; line-height: 1.1; }
-.va-reco small { color: var(--va-soft); font-size: 14px; }
-.va-reco em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--va-ink); }
-.va-conseil-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.va-reco b { font-family: var(--va-display); font-weight: 700; font-size: 17px; line-height: 1.15; }
+.va-reco small { color: var(--va-soft); font-size: 13.5px; }
+.va-reco em { font-style: normal; font-size: 12px; font-weight: 500; color: var(--va-soft); }
+.va-conseil-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
-/* ---- Tablette et téléphone (l'en-tête mobile n'est pas dessiné : proposition) ------- */
+/* ---- Tablette et téléphone ---------------------------------------------------------- */
 @media (max-width: 1100px) {
   .va-grille-agents, .va-grille-packs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .va-heros h1 { font-size: 52px; }
+  .va-heros h1 { font-size: 44px; }
 }
 @media (max-width: 980px) {
-  :root { --va-marge: 32px; }
+  :root { --va-marge: 28px; }
   .va-grille-agents, .va-grille-packs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .va-nav { display: none; }
-  .va-haut.va-ouvert .va-nav { display: flex; flex-direction: column; gap: 14px; position: absolute; left: 12px; right: 12px; top: calc(100% - 8px);
-                               background: var(--va-surface); border: var(--va-fort) solid var(--va-ink); border-radius: var(--va-r-xl); padding: 18px 20px; }
+  .va-haut.va-ouvert .va-nav { display: flex; flex-direction: column; gap: 14px; position: absolute; left: 12px; right: 12px; top: calc(100% + 6px);
+                               background: var(--va-surface); border-radius: var(--va-r-xl); padding: 18px 20px; box-shadow: var(--va-ombre-fenetre); }
+  .va-haut.va-ouvert .va-nav a { font-size: 15px; }
   .va-haut.va-ouvert .va-nav-mobile { display: block; }
   .va-menu { display: inline-flex; }
   .va-cache-mobile { display: none; }
-  .va-heros { grid-template-columns: 1fr; gap: 28px; }
-  .va-scene { min-height: 320px; }
+  .va-heros { grid-template-columns: 1fr; gap: 28px; padding-top: 36px; }
+  .va-scene { min-height: 300px; }
   .va-infos { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 720px) {
   :root { --va-marge: 20px; }
-  .va-haut-in { gap: 10px; padding-top: 16px; padding-bottom: 16px; }
-  .va-marque img { height: 34px; }
+  .va-haut-in { gap: 10px; min-height: 52px; padding-top: 8px; padding-bottom: 8px; }
+  .va-marque img { height: 26px; }
   .va-droite { gap: 8px; }
   .va-troop-txt { display: none; }
   .va-troop { padding: 3px 6px; }
-  .va-heros { padding-top: 12px; }
-  .va-heros h1 { font-size: 40px; }
-  .va-chapo { font-size: 17px; }
-  .va-btn { font-size: 17px; padding: 11px 18px; white-space: normal; text-align: center; }
-  .va-btn--sombre { font-size: 14px; padding: 9px 12px; }
+  .va-heros { padding-top: 24px; }
+  .va-heros h1 { font-size: 36px; }
+  .va-chapo { font-size: 16px; }
+  .va-btn { white-space: normal; text-align: center; }
+  .va-btn--sombre { font-size: 13px; padding: 6px 11px; }
   .va-heros .va-actions .va-btn, .va-agent-txt .va-actions .va-btn { width: 100%; }
   .va-scene { min-height: 0; flex-direction: column; align-items: flex-start; padding: 20px; gap: 16px; }
-  .va-scene::before { width: 150px; height: 150px; }
-  .va-scene .troop-postac { width: 120px; height: 165px; }
+  .va-scene .troop-postac { width: 104px; height: 143px; }
   .va-tags { position: static; transform: none; align-items: flex-start; max-width: none; }
-  .va-section { padding-top: 44px; }
+  .va-section { padding-top: 52px; }
   .va-section h2 { font-size: 26px; }
   .va-grille3, .va-etapes, .va-sorties, .va-deux, .va-infos { grid-template-columns: 1fr; }
   .va-deux { gap: 8px; }
-  .va-section.va-deux > div:last-child > .va-h3-haut { margin-top: 12px; }
+  .va-section.va-deux > div:last-child > .va-h3-haut { margin-top: 14px; }
   .va-agent-tete { grid-template-columns: 1fr; gap: 18px; padding-top: 12px; }
-  .va-agent-illu { width: 150px; border-radius: var(--va-r-2xl); }
-  .va-agent-txt h1 { font-size: 36px; }
+  .va-agent-illu { width: 140px; border-radius: var(--va-r-xl); }
+  .va-agent-txt h1 { font-size: 34px; }
   .va-banniere { flex-direction: column; align-items: flex-start; }
+  .va-bande { margin-top: 56px; }
   .va-bande-in { flex-direction: column; align-items: flex-start; padding: 22px 20px; }
-  .va-bande-in > .troop-postac { width: 70px; height: 95px; }
+  .va-bande-in > .troop-postac { width: 52px; height: 71px; }
+  .va-pied { margin-top: 56px; }
   .va-pied-in { flex-direction: column; }
   .va-choix-grille { grid-template-columns: 1fr; }
-  .va-langues a { padding: 3px 6px; }
 }
 @media (max-width: 520px) {
   .va-grille-agents, .va-grille-packs { grid-template-columns: 1fr; }
-  .va-carte-media { height: 150px; }
-  .va-carte-media .va-illu { width: 120px; height: 120px; }
-  .va-carte-media--pack .va-illu { width: 84px; height: auto; }
+  .va-carte-media { height: 140px; }
+  .va-carte-media .va-illu { width: 112px; height: 112px; }
+  .va-carte-media--pack .va-illu { width: 76px; height: auto; }
   /* Les langues passent dans le menu. */
   .va-droite .va-langues { display: none; }
-  .va-haut.va-ouvert .va-langues--menu { display: inline-flex; margin-top: 4px; }
+  .va-haut.va-ouvert .va-langues--menu { display: inline-flex; align-self: flex-start; margin-top: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .va-btn, .va-carte-agent, .va-carte-pack { transition: none; }
+  .va-btn, .va-carte-agent, .va-carte-pack, .va-banniere, .va-choix, .va-reco a { transition: none; }
+  .va-carte-agent:hover, .va-carte-pack:hover { transform: none; }
 }
 
 /* ---- Le panier ne sert qu'à l'abonnement : rien à vendre en plus -------------------- */

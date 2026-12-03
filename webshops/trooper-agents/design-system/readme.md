@@ -3,49 +3,104 @@
 Boutique d'agents IA pour les entreprises (abonnements mensuels), avec l'espace
 client Trooper (`generique/trooper/`). Issu de MyCobotBuddy le 03/12/2026.
 
-## La vitrine : le design system « Trooper Shop » (03/12/2026)
+## Le design system « Trooper Shop », en style Apple (03/12/2026)
 
-Le même jour, le client a livré **le design system du front end** (artifact
+Le 03/12/2026, le client a livré **le design system du front end** (artifact
 « Trooper Shop », maquettes 1a accueil, 1b catalogue, 1c fiche agent) : le
-**style Troop**. Il remplace, **pour la vitrine seulement** (`/shop/`), la
-direction « style Apple » ci-dessous, qui reste celle de l'espace client et
-de la console (« un style sobre », dit le design system lui-même).
+« style Troop » (contours marine de 3 px, ombres pleines décalées, Baloo 2
+800). Il a d'abord habillé la vitrine (`/shop/`, samsam2703MFC/WSB#215), puis
+l'espace client. Le même jour, le PDG l'a fait **réadapter « dans un style
+plus Apple, minimaliste, en gardant les couleurs et la typo »**, pour la
+vitrine **et** l'espace client (`/trooper/`). Seule la console garde son
+style sobre.
 
-- Tout est **cerné de marine** `#1B1F4B` : 3 px les cartes, boutons, bandeaux
-  et la scène ; 2 px les étiquettes, encarts et réponses du conseiller.
-- **L'ombre est pleine et décalée**, jamais floue : 5 × 6 px sous les cartes
-  agent, 4 × 5 px sous le bouton principal ; rien d'autre n'en porte.
-- **Un seul bouton jaune** (`#FFC933`) par écran : l'essai. L'en-tête n'a que
-  le bouton sombre « Essayer ».
-- **Baloo 2** 800 pour les titres et les boutons, **Work Sans** pour le reste,
-  hébergées ici (`fonts/`, mêmes fichiers que Poszła w las).
-- Fonds : **beige** `#ECE4DB` à l'accueil, **lavande pâle** `#F6F6FF` sur les
-  fiches ; les tons d'humeur (menthe, soleil, rose, bleu calme) pour les
-  étiquettes et les scènes.
-- **Troop sur chaque écran** : la scène d'accueil (avec trois étiquettes
-  « Domaine · résultat »), le conseiller, le bandeau de fin de page.
-- La carte d'un agent : son image de poste sur beige, nom, prix, fonction,
-  « Exemple : « … » », « Connexion : … » ; la carte entière est le lien.
-- Pas de thème sombre (le design system n'en définit pas) : `motyw_ciemny`
-  est coupé.
+Ce qui reste du design system : **ses couleurs** (marine `#1B1F4B`, jaune
+`#FFC933`, lavande pâle `#F6F6FF`, beige `#ECE4DB`, tons d'humeur), **sa
+typographie** (Baloo 2 pour les titres et les boutons, Work Sans pour le
+reste, hébergées ici, mêmes fichiers que Poszła w las), **un seul bouton
+jaune par écran**, **les logos officiels** et **Troop dont l'humeur dit
+l'état**. Ce qui change, ce sont les formes :
+
+- **un filet de 1 px** (`#E1E3F0`) sépare ; rien n'est cerné de marine ; les
+  champs et les boutons blancs ont un contour à peine plus marqué (`#CDD0E3`) ;
+- **des ombres floues, à peine visibles** (teintées marine, jamais pleines ni
+  décalées) : seules les cartes qu'on clique (agents, packs) et les fenêtres
+  (conseiller, menu ouvert) en portent, et elle grandit au survol ; le bouton
+  jaune n'en a pas ;
+- **des rectangles aux coins arrondis**, jamais de pilules : 6 px les
+  étiquettes, 10 px les boutons et les champs, 14 px les encarts, 18 px les
+  cartes, 24 px les grandes surfaces ;
+- **un trait plus fin** : Baloo 2 en 700 pour les titres, 600 pour les
+  boutons ; Work Sans en 400 et 500, en petit (14 à 15 px) ;
+- **page blanche**, tuiles et bandes **lavande pâle** (le gris clair d'Apple),
+  le **beige** sous les images de poste et de Troop, les **tons d'humeur
+  adoucis** pour les étiquettes, les gains et l'humeur de l'accueil ;
+- **Troop en petit**, sauf dans la scène d'accueil de la vitrine.
 
 Les jetons sont dans `tokens/trooper-shop.css`, préfixés `--trp-` (les noms
 du design system) pour ne rien heurter : les jetons du contrat ne bougent
-pas, l'espace client garde Inter et ses filets fins. La feuille de la vitrine
-est `generique/shop/vitrine-agents.css`. Ce que le design system ne dessine
-pas encore (en-tête mobile, pied de page, panier) suit ses règles, en
-proposition.
+pas. Les couleurs et les polices y sont celles de l'artifact ; les rayons,
+le filet (`--trp-border: 1px`) et les ombres (`--trp-shadow-card`,
+`-hover`, `-float`, `--trp-focus-ring`) sont ceux du style Apple. Pas de
+thème sombre (le design system n'en définit pas) : `motyw_ciemny` est coupé.
+
+### La vitrine (`generique/shop/vitrine-agents.css`)
+
+- En-tête **blanc translucide, collé en haut**, fermé d'un filet : logo clair,
+  liens, « Troop vous conseille », les langues en sélecteur segmenté,
+  « Se connecter » et le bouton sombre « Essayer » (pas de jaune en haut).
+- **Accueil** : la scène de Troop sur lavande pâle, ses trois résultats en
+  notifications blanches (« Domaine · résultat ») ; les trois étapes
+  (Choisir, Nourrir, Tester) en tuiles lavande ; les cartes agent blanches,
+  image de poste sur beige, nom, prix, fonction, « Exemple : « … » »,
+  « Connexion : … » (la carte entière est le lien) ; le bandeau « Lequel
+  choisir ? » ; les packs ; « Sous votre contrôle » en tuiles.
+- **Fiche agent** : l'image sur beige, les fonctions dans une liste à
+  filets, les gains sur les tons d'humeur adoucis, les exemples de sorties
+  en tuiles, « Avec votre accord », « Limites », « À fournir ».
+- La **bande d'essai** en marine, seul aplat sombre de la page : le jaune y
+  est posé dessus. Le **pied** est lavande pâle, petit, avec le logo clair.
+- Le **conseiller** de Troop : une fenêtre blanche, une ombre flottante, les
+  choix en rectangles, la réponse retenue en marine.
+
+### L'espace client (`generique/trooper/trooper.css`)
+
+- En-tête blanc translucide collé en haut, le **menu en onglets**, la page
+  courante soulignée de marine ; le pied lavande pâle avec le logo clair.
+- Cartes blanches à filet ; tuiles de chiffres lavande ; étiquettes sur les
+  tons d'humeur, toujours avec leur libellé ; champs à contour fin, le focus
+  en anneau lavande ; tableaux à filets.
+- **Un seul bouton jaune par écran** (`.btn.primaire`) : les boutons répétés
+  dans une liste (un par agent, par automatisation) sont marine
+  (`.btn.sombre`) ; la page d'un poste donne le jaune à l'étape où l'on en
+  est (activer, sinon tester, sinon enregistrer) ; la mise en route le donne
+  à « Démarrer mon essai » tant que l'essai attend.
+- **Troop, en petit, dit l'état** : sur l'accueil, sa tuile prend une teinte
+  légère de son humeur (très content sans alerte, inquiet devant un budget
+  bas ou une API en panne, fâché devant un agent suspendu ou un budget
+  épuisé) ; très content sur les pages publiques, neutre sur les pages
+  vides, inquiet devant un « accès insuffisant ». Les dessins sont ceux de
+  l'assistant de direction (`obrazy/postes/assistant-direction-h1…h5`) ; les
+  cartes d'agent gardent leur image de poste, à l'humeur du budget.
+- Le ton reste le vouvoiement : le tutoiement (« chef ») que le design
+  system prévoit pour l'application mobile de Troop n'est pas appliqué ici.
+
+Ce que le design system ne dessine pas (en-tête mobile, pied, panier,
+champs, tableaux, menu de l'application) suit ces règles, en proposition.
 
 **Les logos officiels** (version 3b : chaque « o » est une tête de Troop) sont
 dans `obrazy/logo/`, tels que livrés, sans retouche : `troop-logo-clair.svg`
-(en-tête, sur fond clair), `troop-logo-fonce.svg` (pied, sur la marine),
-`troop-icone-jaune.svg` (icône d'app). `assets/logo.svg` est cette icône
-jaune, avec `aria-label="Trooper"` : l'onglet, l'espace client, les e-mails.
-Ne pas les redessiner, recolorer ni incliner ; hauteur minimale 28 px.
+(l'en-tête et le pied, de la vitrine comme de l'espace client, tous sur fond
+clair), `troop-logo-fonce.svg` (pour un fond marine ; plus utilisé depuis que
+les pieds sont clairs), `troop-icone-jaune.svg` (icône d'app).
+`assets/logo.svg` est cette icône jaune, avec `aria-label="Trooper"` :
+l'onglet et les e-mails. Ne pas les redessiner, recolorer ni incliner ;
+hauteur minimale 22 px.
 
-## L'espace client : le style Apple (29/11/2026)
+## Avant : le style Apple aux couleurs de Troop (29/11/2026)
 
-**Direction (29/11/2026, décision du PDG)** : garder le **style Apple** de la
+**Direction (29/11/2026, décision du PDG ; le 03/12/2026, le design system
+« Trooper Shop » la reprend, avec ses couleurs et sa typo)** : garder le **style Apple** de la
 boutique commune, **ultra-minimaliste**, aux couleurs de **Trooper** (« Troop »,
 l'assistant IA de la société), avec **seulement le logo de Troop, de temps en
 temps, petit**. Pas de mascotte en grand, pas d'effets « dessin animé ».
@@ -77,13 +132,14 @@ Source des couleurs et du logo : le handoff « Trooper, assistant IA mobile »
 Wygląd : boutons à la couleur de marque (`przyciski: marka`), Inter pour tout.
 Dans la vitrine, `vitrine-agents.css` passe après Wygląd et pose Work Sans et
 Baloo 2 (`--font-sans`, `--font-display`) sur toutes les pages du shop.
+L'espace client lit les mêmes jetons `--trp-` (Baloo 2, Work Sans).
 
 ## Le logo de Troop, et où il paraît
 
 Jusqu'au 03/12/2026, `assets/logo.svg` était le Troop entier (planche TRP-001)
 sur une tuile bleue `#3D5AFE`. C'est désormais l'icône officielle du design
-system « Trooper Shop » (voir plus haut) : l'onglet, l'espace client, les
-e-mails. La vitrine affiche les logos officiels de `obrazy/logo/`.
+system « Trooper Shop » (voir plus haut) : l'onglet et les e-mails. La
+vitrine et l'espace client affichent le logo officiel clair de `obrazy/logo/`.
 
 Un logo déposé depuis la console (Ustawienia → Sklep) l'emporte sur l'icône
 pour l'onglet ; l'en-tête et le pied de la vitrine gardent les logos officiels.
@@ -158,3 +214,6 @@ cyrillic-ext. Source : paquets npm `@fontsource-variable/inter`,
   l'assistant d'achat horizontal où Troop accompagne le client. Deux modes
   (Kupuj, Rozwiązania i SaaS), 20 assistants métier, et le même assistant pas
   à pas en mode SaaS, avec Troop en couleur secondaire cyan.
+- 03/12/2026 : le design system « Trooper Shop » du client (style Troop) sur
+  la vitrine, puis l'espace client ; le même jour, réadapté en style Apple
+  minimaliste, mêmes couleurs et même typo, pour les deux.

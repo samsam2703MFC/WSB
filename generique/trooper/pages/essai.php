@@ -22,7 +22,7 @@ tr_head(t('Essai gratuit'), $ctx, '');
 ?>
 <section class="accueil-public">
   <div class="carte large">
-    <h1><?= e(t('Essayer Trooper %d jours', $jours)) ?></h1>
+    <div class="titre-troop"><?= tr_troop(1, 88) ?><h1><?= e(t('Essayer Trooper %d jours', $jours)) ?></h1></div>
     <p class="doux"><?= e(t('Sans carte bancaire. À la fin, rien n\'est prélevé : vous choisissez une offre, ou vous partez avec vos données.')) ?></p>
     <?php if ($msg !== ''): ?><div class="flash <?= e($kind) ?>" role="status"><?= e($msg) ?></div><?php endif; ?>
     <?php if (!$fait): ?>

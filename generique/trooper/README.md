@@ -11,7 +11,8 @@ ce dossier n'est que l'interface. Guide d'exploitation :
 ```
 index.php     l'aiguillage : ?p=<page>, en-têtes de sécurité, session, CSRF
 lib.php       session, contexte (entreprise, membre, rôle), mise en page, aides
-trooper.css   la feuille de style (jetons du design system de la boutique)
+trooper.css   la feuille de style : le design system « Trooper Shop » de la
+              boutique en style Apple (jetons --trp-), comme la vitrine
 pages/        une page par écran, fermé au web (.htaccess) et chaque page
               s'arrête si elle n'est pas appelée par index.php
 ```

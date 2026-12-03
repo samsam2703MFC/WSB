@@ -33,6 +33,10 @@ $b = wsm_ai_budget($pdo, $f, $p);
 $profils = wsm_ai_profils($pdo);
 $sources = wsm_ai_sources($pdo, (int) $f['id'], null, (int) $p['id']);
 $tests = wsm_ai_taches($pdo, (int) $f['id'], null, ['poste_id' => $p['id'], 'test' => 1], 5);
+// Un seul bouton jaune par écran : l'activation quand le test a réussi, sinon le test
+// quand il est possible, sinon l'enregistrement des réglages.
+$jaune = $et['code'] === 'pret_a_activer' ? 'activer' : ($pr['ok'] && !in_array($et['code'], ['expire', 'suspendu'], true) ? 'tester' : 'configurer');
+$bouton = fn(string $etape) => $etape === $jaune ? 'btn primaire' : 'btn sombre';
 $niveaux = ['lire' => t('Consulter'), 'preparer' => t('Préparer un brouillon'), 'agir' => t('Agir (après validation)')];
 tr_head($p['agent']['nom'], $ctx, 'agents');
 ?>
@@ -59,7 +63,7 @@ tr_head($p['agent']['nom'], $ctx, 'agents');
       <label><?= e(t('Plafond de crédits de cet agent')) ?> <small><?= e($b['essai'] ? t('Au plus %d (pour l\'essai). 0 = le plafond de votre offre.', (int) $p['credits_mois'])
                                                                         : t('Au plus %d (par mois). 0 = le plafond de votre offre.', (int) $p['credits_mois'])) ?></small>
         <input type="number" name="budget_client" min="0" max="<?= (int) $p['credits_mois'] ?>" value="<?= (int) $p['budget_client'] ?>"></label>
-      <div><button class="btn primaire" name="configurer" value="1" type="submit"><?= e(t('Enregistrer les réglages')) ?></button>
+      <div><button class="<?= $bouton('configurer') ?>" name="configurer" value="1" type="submit"><?= e(t('Enregistrer les réglages')) ?></button>
         <small class="doux"><?= e(t('Modifier les réglages d\'un agent pas encore actif demande un nouveau test.')) ?></small></div>
     </form>
   </section>
@@ -80,13 +84,13 @@ tr_head($p['agent']['nom'], $ctx, 'agents');
         </select></label>
         <label><?= e(t('Demande de test')) ?> <textarea name="demande" rows="4" required><?= e((string) ($d['test']['demande'] ?? '')) ?></textarea></label>
         <p class="doux petit"><?= e(t('Résultat attendu : %s', (string) ($d['test']['attendu'] ?? ''))) ?></p>
-        <div><button class="btn primaire" name="tester" value="1" type="submit"><?= e(t('Lancer le test')) ?></button></div>
+        <div><button class="<?= $bouton('tester') ?>" name="tester" value="1" type="submit"><?= e(t('Lancer le test')) ?></button></div>
       </form>
       <?php if ($tests): ?><p class="petit"><?= e(t('Derniers tests :')) ?>
         <?php foreach ($tests as $t): ?><a href="<?= e(tr_url('tache', ['id' => $t['id']])) ?>">#<?= (int) $t['id'] ?></a> <?= tr_statut_tache($t['statut']) ?> <?php endforeach; ?></p><?php endif; ?>
       <?php if ($et['code'] === 'pret_a_activer'): ?>
         <form method="post" class="activer"><?= tr_csrf_field() ?><p><?= e(t('Le test a réussi. L\'activation ne souscrit aucun abonnement.')) ?></p>
-          <button class="btn primaire" name="activer" value="1" type="submit"><?= e(t('Activer %s', $p['agent']['nom'])) ?></button></form>
+          <button class="<?= $bouton('activer') ?>" name="activer" value="1" type="submit"><?= e(t('Activer %s', $p['agent']['nom'])) ?></button></form>
       <?php endif; ?>
     <?php endif; ?>
   </section>

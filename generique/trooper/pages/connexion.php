@@ -11,7 +11,7 @@ tr_head(t('Connexion'), $ctx, '');
 ?>
 <section class="accueil-public">
   <div class="carte etroite">
-    <h1><?= e(t('Se connecter à Trooper')) ?></h1>
+    <div class="titre-troop"><?= tr_troop(1, 88) ?><h1><?= e(t('Se connecter à Trooper')) ?></h1></div>
     <p class="doux"><?= e(t('Sans mot de passe : nous vous envoyons un lien de connexion, valable 30 minutes et une seule fois.')) ?></p>
     <?php if ($msg !== ''): ?><div class="flash <?= e($kind) ?>" role="status"><?= e($msg) ?></div><?php endif; ?>
     <form method="post" class="pile">

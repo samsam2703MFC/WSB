@@ -124,9 +124,9 @@ function va_langues(array $langs): array {
 }
 
 // ---- En-tête et pied ---------------------------------------------------------
-// Le design system « Trooper Shop » (03/12/2026) : le logo officiel clair sur
-// le fond de la page, le foncé sur la marine du pied ; un seul bouton jaune
-// par écran (l'en-tête n'a que le bouton sombre « Essayer »).
+// Le design system « Trooper Shop », réadapté en style Apple (03/12/2026) : le
+// logo officiel clair dans l'en-tête blanc et dans le pied lavande pâle ; un
+// seul bouton jaune par écran (l'en-tête n'a que le bouton sombre « Essayer »).
 
 /** Un logo officiel du design system (obrazy/logo/), ou le logo de la boutique. */
 function va_logo(string $variante): string {
@@ -184,7 +184,7 @@ function va_footer(array $S, string $lang): void {
 <footer class="va-pied">
   <div class="va-pied-in">
     <div class="va-pied-marque">
-      <a class="va-marque" href="<?= e(u()) ?>"><img src="<?= e(va_logo('fonce')) ?>" alt="<?= e($marque) ?>" width="112" height="40"></a>
+      <a class="va-marque" href="<?= e(u()) ?>"><img src="<?= e(va_logo('clair')) ?>" alt="<?= e($marque) ?>" width="123" height="44"></a>
       <p><?= e(vt('Vos agents IA, à votre service. Vos documents servent de références ; ils n\'entraînent aucun modèle.')) ?></p>
       <?php if (($S['seller.name'] ?? '') !== ''): ?>
       <p class="va-legal"><?= e($S['seller.name']) ?><br><?= e($S['seller.address'] ?? '') ?><br><?= e($S['seller.ids'] ?? '') ?></p>

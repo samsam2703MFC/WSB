@@ -14,8 +14,12 @@
 //    5. aucun tiret cadratin « — » dans les textes Trooper (demande du
 //       client, 03/12/2026), dans aucune langue ;
 //    6. tous les textes de la vitrine sont traduits (pl, en, nl) ;
-//    7. le design system « Trooper Shop » (03/12/2026) l'habille : jetons,
-//       polices, logos officiels intacts, ombres pleines, un seul jaune.
+//    7. le design system « Trooper Shop », réadapté en style Apple le
+//       03/12/2026 (mêmes couleurs, même typo), l'habille : jetons, polices,
+//       logos officiels intacts, un filet de 1 px, des ombres floues et
+//       légères, pas de pilules, un seul jaune ;
+//    8. l'espace client (/trooper/) prend le même habit : jetons, logos,
+//       Troop dont l'humeur dit l'état, un seul jaune par écran.
 //
 //  Hors ligne, sans serveur ni base.
 // ============================================================================
@@ -119,10 +123,19 @@ foreach (['pl', 'en', 'nl'] as $l) {
     ok("vitrine traduite en $l", ($m = array_values(array_diff(array_keys($vit), array_keys($d)))) === [], array_slice($m, 0, 5));
 }
 
-echo "-- 7. le design system « Trooper Shop » (03/12/2026) habille la vitrine --\n";
+echo "-- 7. le design system « Trooper Shop », style Apple, habille la vitrine --\n";
 $dsDir = "$racine/webshops/trooper-agents/design-system";
-ok('ses jetons --trp- sont chargés', in_array('tokens/trooper-shop.css', (array) ($dsT['fichiers'] ?? []), true)
-   && str_contains($lire('webshops/trooper-agents/design-system/tokens/trooper-shop.css'), '--trp-shadow-card:   5px 6px 0 #1B1F4B;'));
+$jetons = $lire('webshops/trooper-agents/design-system/tokens/trooper-shop.css');
+ok('ses jetons --trp- sont chargés', in_array('tokens/trooper-shop.css', (array) ($dsT['fichiers'] ?? []), true) && str_contains($jetons, '--trp-ink:         #1B1F4B;'));
+ok('les couleurs et la typo du design system restent (marine, jaune, lavande, beige ; Baloo 2, Work Sans)',
+   str_contains($jetons, '--trp-brand:       #FFC933;') && str_contains($jetons, '--trp-page:        #F6F6FF;') && str_contains($jetons, '--trp-beige:       #ECE4DB;')
+   && str_contains($jetons, "--trp-font-display: 'Baloo 2'") && str_contains($jetons, "--trp-font-text:    'Work Sans'"));
+// Le style Apple : un filet de 1 px, des ombres floues et légères (jamais
+// pleines ni décalées), pas de pilules.
+preg_match_all('/--trp-shadow-[a-z]+:\s*([^;]+);/', $jetons, $om);
+$pleines = array_values(array_filter($om[1], fn($v) => !str_contains($v, 'rgba(') || preg_match('/\d+px \d+px 0 #/', $v)));
+ok('les ombres du design system sont floues et légères', count($om[1]) >= 3 && $pleines === [], $pleines);
+ok('un seul trait, de 1 px', str_contains($jetons, '--trp-border: 1px;') && !str_contains($jetons, '--trp-border-strong') && !str_contains($jetons, '--trp-radius-pill'));
 $fonts = $lire('webshops/trooper-agents/design-system/tokens/fonts.css');
 $polices = [];
 foreach (['baloo-2-latin-wght-normal', 'baloo-2-latin-ext-wght-normal', 'work-sans-latin-wght-normal', 'work-sans-latin-ext-wght-normal'] as $f) {
@@ -138,15 +151,25 @@ $logos = ['troop-logo-clair.svg' => 'e1d3b6a9578fd27fac305123659375428374f325aa2
           'troop-icone-jaune.svg' => '1f6e44f6881ba26c9238486a3ab16c94417d48728aa02f01740e3fd5de2cbee0'];
 $retouches = array_keys(array_filter($logos, fn($h, $f) => @hash_file('sha256', "$dsDir/obrazy/logo/$f") !== $h, ARRAY_FILTER_USE_BOTH));
 ok('les logos officiels sont ceux du design system, octet pour octet', $retouches === [], $retouches);
-ok("l'en-tête porte le logo clair, le pied le logo foncé", str_contains($va, "va_logo('clair')") && str_contains($va, "va_logo('fonce')"));
-$css = $lire('generique/shop/vitrine-agents.css');
-$css = (string) preg_replace('~/\*.*?\*/~s', '', $css);
-preg_match_all('/box-shadow:\s*([^;}]+)/', $css, $m);
-$floues = array_values(array_filter(array_map('trim', $m[1]), fn($v) => !preg_match('/^(none|var\(--va-ombre-(btn|carte)\)|\d+px \d+px 0 var\(--va-ink\))$/', $v)));
-ok("l'ombre est pleine et décalée, jamais floue", $m[1] && $floues === [], $floues);
-ok('les cartes agent et le bouton principal portent l\'ombre',
-   (bool) preg_match('/\.va-carte-agent, \.va-carte-pack \{[^}]*box-shadow: var\(--va-ombre-carte\)/', $css)
-   && (bool) preg_match('/\.va-btn--primaire \{[^}]*box-shadow: var\(--va-ombre-btn\)/', $css));
+ok("l'en-tête blanc et le pied lavande portent le logo clair", substr_count($va, "va_logo('clair')") === 2 && !str_contains($va, "va_logo('fonce')"));
+/** Ce qu'une feuille Apple ne fait pas : contour de plus de 1 px, ombre hors des jetons, pilule. */
+$horsApple = function (string $css, string $pre): array {
+    $css = (string) preg_replace('~/\*.*?\*/~s', '', $css);
+    $css = (string) preg_replace('/\.sablier \{[^}]*\}/', '', $css);  // un anneau qui tourne, pas un contour
+    $h = [];
+    preg_match_all('/\bborder(?:-(?:top|right|bottom|left))?:\s*([^;}]+)/', $css, $b);
+    foreach ($b[1] as $v) if (preg_match('/\b([2-9]|\d{2,})px solid\b/', $v) && !preg_match('/^2px solid transparent$/', trim($v)) && !str_contains($v, 'border-top-color')) $h[] = 'border: ' . trim($v);
+    preg_match_all('/box-shadow:\s*([^;}]+)/', $css, $o);
+    foreach ($o[1] as $v) if (!preg_match('/^(none|var\(--' . $pre . '-(ombre-[a-z]+|anneau)\))$/', trim($v))) $h[] = 'box-shadow: ' . trim($v);
+    if (preg_match_all('/border-radius:\s*(999px|9999px)/', $css, $p)) $h[] = 'pilule';
+    return $h;
+};
+$vcss = $lire('generique/shop/vitrine-agents.css');
+ok('la vitrine : un filet de 1 px, des ombres légères par les jetons, pas de pilules', ($x = $horsApple($vcss, 'va')) === [], $x);
+ok('les cartes agent portent l\'ombre légère, qui grandit au survol ; le bouton principal n\'en a pas',
+   (bool) preg_match('/\.va-carte-agent, \.va-carte-pack \{[^}]*box-shadow: var\(--va-ombre-carte\)/', $vcss)
+   && (bool) preg_match('/\.va-carte-agent:hover, \.va-carte-pack:hover \{[^}]*box-shadow: var\(--va-ombre-survol\)/', $vcss)
+   && !preg_match('/\.va-btn--primaire[^{]*\{[^}]*box-shadow/', $vcss));
 // Un seul bouton jaune par écran : un par bloc de page, jamais dans l'en-tête.
 preg_match('/function va_header\(.*?\n}\n/s', $va, $hd);
 ok("l'en-tête n'a pas de bouton jaune (le sombre « Essayer »)", isset($hd[0]) && !str_contains($hd[0], 'va-btn--primaire') && str_contains($hd[0], 'va-btn--sombre'));
@@ -155,6 +178,39 @@ $deux = array_values(array_filter($blocs[0], fn($b) => substr_count($b, 'va-btn-
 ok('pas deux boutons jaunes dans un même bloc', $deux === [], array_map(fn($b) => substr($b, 0, 80), $deux));
 ok('la carte entière est le lien, sans bouton dedans',
    (bool) preg_match("/function va_carte_agent\(.*?return '<a class=\"va-carte va-carte-agent\"(?:(?!va-btn).)*?<\/a>';/s", $va));
+
+echo "-- 8. l'espace client (/trooper/) prend le même habit --\n";
+$tcss = $lire('generique/trooper/trooper.css');
+$tlib = $lire('generique/trooper/lib.php');
+ok("sa feuille lit les jetons --trp- du design system, avec des valeurs de secours",
+   str_contains($tcss, '--t-ombre-carte: var(--trp-shadow-card, 0 1px 2px rgba(27, 31, 75, .04)') && str_contains($tcss, "--t-display: var(--trp-font-display, 'Baloo 2'")
+   && str_contains($tcss, "--t-font: var(--trp-font-text, 'Work Sans'") && str_contains($tcss, '--t-sun: var(--trp-brand, #FFC933);'));
+ok('un filet de 1 px, des ombres légères par les jetons, pas de pilules', ($x = $horsApple($tcss, 't')) === [], $x);
+$tcssN = (string) preg_replace('~/\*.*?\*/~s', '', $tcss);
+ok('les cartes agent portent l\'ombre légère ; le bouton principal n\'en a pas',
+   (bool) preg_match('/\.carte\.poste \{[^}]*box-shadow: var\(--t-ombre-carte\)/', $tcssN)
+   && (bool) preg_match('/\.agent-tuile \{[^}]*box-shadow: var\(--t-ombre-carte\)/', $tcssN)
+   && !preg_match('/\.btn\.primaire[^{]*\{[^}]*box-shadow/', $tcssN));
+ok("l'en-tête et le pied portent le logo clair",
+   str_contains($tlib, "'obrazy/logo/troop-logo-' . \$variante . '.svg'") && str_contains($tlib, "tr_logo('clair', 22)") && str_contains($tlib, "'\">' . tr_logo() . '</a>'"));
+ok('Troop est là, et son humeur dit l\'état (accueil, pages publiques, pages vides)',
+   str_contains($tlib, "'obrazy/postes/assistant-direction-h' . \$h . '.svg'") && str_contains($lire('generique/trooper/pages/accueil.php'), 'tr_troop($humeur')
+   && str_contains($tlib, 'tr_troop(3, 104)') && str_contains($lire('generique/trooper/pages/connexion.php'), 'tr_troop(1'));
+foreach (glob("$racine/webshops/trooper-agents/design-system/obrazy/postes/assistant-direction-h[1-5].svg") as $f) $h5[] = basename($f);
+ok('les cinq humeurs de Troop existent', count($h5 ?? []) === 5);
+// Un seul bouton jaune par écran : les listes (un bouton par agent ou par
+// automatisation) n'en ont pas ; la mise en route et la page d'un agent le
+// donnent à une seule étape.
+$jauneEnListe = array_values(array_filter(['mes-agents', 'agents', 'automatisations'], function ($p) use ($lire) {
+    preg_match_all('/<\?php foreach.*?endforeach; \?>/s', $lire("generique/trooper/pages/$p.php"), $boucles);
+    return (bool) array_filter($boucles[0], fn($b) => str_contains($b, 'primaire'));
+}));
+ok('pas de bouton jaune répété dans une liste', $jauneEnListe === [], $jauneEnListe);
+$poste = $lire('generique/trooper/pages/poste.php');
+ok('configurer, tester, activer : un seul jaune, à l\'étape où l\'on en est',
+   !str_contains($poste, 'class="btn primaire"') && substr_count($poste, '<?= $bouton(') === 3 && str_contains($lire('generique/trooper/pages/admin.php'), "? 'sombre' : 'primaire'"));
+ok("le texte de l'accueil sans alerte est traduit",
+   count(array_filter(['pl', 'en', 'nl'], fn($l) => isset((require "$api/agenci_lang/$l.php")['Tout est en ordre : rien ne demande votre attention.']))) === 3);
 
 echo "\n" . ($fail === 0 ? "OK : $pass assertions" : "ÉCHEC : $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

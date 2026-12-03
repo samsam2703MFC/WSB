@@ -37,7 +37,7 @@ tr_head(t('Ouvrir Trooper'), $ctx, '');
 ?>
 <section class="accueil-public">
   <div class="carte etroite">
-    <h1><?= e(t('Ouvrir votre espace Trooper')) ?></h1>
+    <div class="titre-troop"><?= tr_troop(1, 88) ?><h1><?= e(t('Ouvrir votre espace Trooper')) ?></h1></div>
     <p class="doux"><?= e(t('Cliquez pour vous connecter. Ce lien ne sert qu\'une fois.')) ?></p>
     <form method="post"><?= tr_csrf_field() ?><input type="hidden" name="j" value="<?= e($j) ?>">
       <button class="btn primaire" type="submit"><?= e(t('Continuer')) ?></button></form>
