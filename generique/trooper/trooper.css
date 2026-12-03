@@ -128,6 +128,9 @@ h2.section { margin-top: 36px; }
    ombre légère qui grandit au survol. */
 .carte { background: var(--t-card); border: var(--t-trait) solid var(--t-line); border-radius: var(--t-r-xl); padding: 20px 22px; margin-bottom: 16px; }
 .carte > :last-child { margin-bottom: 0; }
+.solde .montant { font-size: 28px; line-height: 1.2; margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
+.solde .montant b { font-weight: 600; }
+.solde table { margin-top: 14px; }
 .entete-carte { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 10px; }
 .entete-carte h2 { margin: 0; }
 .entete-carte > a:not(.btn) { font-size: 13px; }

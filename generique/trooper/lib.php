@@ -27,6 +27,7 @@ require_once $TR_API . '/db.php';
 require_once $TR_API . '/auth.php';
 require_once $TR_API . '/agenci.php';
 require_once $TR_API . '/ds.php';
+require_once $TR_API . '/kurs.php';   // le cours NBP de l'euro, celui de la boutique
 
 function e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 
@@ -326,7 +327,9 @@ function tr_md(string $t): string {
 function tr_menu(array $ctx): array {
     $travail = ['accueil' => t('Accueil'), 'mes-agents' => t('Mes agents'), 'taches' => t('Tâches'), 'validations' => t('Validations'), 'automatisations' => t('Automatisations')];
     $admin = ['admin' => t('Mise en route'), 'entreprise' => t('Entreprise'), 'marque' => t('Marque'), 'mediatheque' => t('Médiathèque'), 'magasins' => t('Magasins'), 'agents' => t('Agents'), 'connaissances' => t('Connaissances'), 'connexions' => t('Connexions'),
-              'equipe' => t('Équipe'), 'conso' => t('Consommation'), 'abonnement' => t('Abonnement'), 'confidentialite' => t('Confidentialité')];
+              'equipe' => t('Équipe'), 'conso' => t('Consommation'), 'recharge' => t('Recharger'), 'abonnement' => t('Abonnement'), 'confidentialite' => t('Confidentialité')];
+    // Un collaborateur voit la consommation en lecture seule (le solde) : une entrée dans son menu.
+    if (!tr_admin($ctx)) $travail['conso'] = t('Consommation');
     return [t('Travail') => $travail] + (tr_admin($ctx) ? [t('Administration') => $admin] : []);
 }
 
@@ -399,6 +402,89 @@ function tr_bandeaux(array $ctx): void {
     } elseif ($f['etat'] === 'suspendu') {
         echo '<div class="bandeau attention">' . e($f['motif'] !== '' ? t('Espace suspendu : %s. Contactez le support Trooper.', $f['motif']) : t('Espace suspendu. Contactez le support Trooper.')) . '</div>';
     }
+    echo tr_solde_bandeau($ctx, tr_pdo());
+}
+
+/** L'équivalent en euros d'un solde, au cours NBP de la boutique, arrondi à l'euro le plus proche (un solde n'est pas un prix affiché) : « ≈ 40 € », ou '' sans cours. */
+function tr_eur(PDO $pdo, int $grosze): string {
+    $k = function_exists('wsm_kurs_get') ? wsm_kurs_get($pdo) : null;
+    $eur = $k && $grosze > 0 ? (int) round($grosze / 100 / (float) $k['mid']) : 0;
+    return $eur > 0 ? '≈ ' . number_format($eur, 0, ',', ' ') . ' €' : '';
+}
+
+/** Un montant en grosze, « 187,66 zł », signé si $signe. */
+function tr_zl(int $grosze, bool $signe = false): string {
+    return ($signe && $grosze > 0 ? '+' : '') . number_format($grosze / 100, 2, ',', ' ') . ' zł';
+}
+
+/** Le libellé d'un mouvement du grand livre, dans la langue de la page (jamais le texte stocké, écrit dans la langue du moment). */
+function tr_solde_libelle(array $l, array $codes): string {
+    $ref = (string) $l['ref'];
+    switch ((string) $l['type']) {
+        case 'recharge':
+            $code = preg_match('/^commande:(\d+)$/', $ref, $m) ? ($codes[(int) $m[1]] ?? '') : '';
+            return $code !== '' ? t('Recharge %s', $code) : t('Recharge');
+        case 'debit':
+            return preg_match('/^tache:(\d+)$/', $ref, $m) ? t('Tâche n°%d', (int) $m[1]) : t('Tâches au-delà des crédits');
+        case 'ajustement':
+            return trim((string) $l['libelle']) !== '' ? t('Ajustement Trooper : %s', (string) $l['libelle']) : t('Ajustement Trooper');
+        case 'remboursement':
+            return t('Remboursement');
+    }
+    return (string) $l['libelle'];
+}
+
+/** La carte « Solde » de Consommation : solde, prix d'un crédit, seuil, recharge automatique, 20 derniers mouvements. */
+function tr_solde_carte(array $ctx, PDO $pdo): string {
+    $f = $ctx['firma'];
+    $id = (int) $f['id'];
+    $lignes = wsm_ai_solde_lignes($pdo, $id, 20);
+    $h = '<section class="carte solde"><h2>' . e(t('Solde')) . '</h2>';
+    if (($f['etat'] ?? '') !== 'abonne' && !$lignes) {
+        return $h . '<p class="doux">' . e(t('Le solde prend le relais quand les crédits du mois sont épuisés. Il est réservé aux entreprises abonnées.')) . '</p></section>';
+    }
+    $solde = wsm_ai_solde($pdo, $id);
+    $eur = tr_eur($pdo, $solde);
+    $h .= '<p class="montant"><b>' . e(tr_zl($solde)) . '</b>' . ($eur !== '' ? ' <span class="doux">' . e($eur) . '</span>' : '') . '</p>';
+    $h .= '<p class="doux petit">' . e(t('Au-delà des crédits du mois, un crédit coûte %s zł, TVA comprise. Le solde est en złotys et ce que vous ne dépensez pas est conservé.',
+            number_format(wsm_ai_prix_credit($pdo) / 100, 3, ',', ' '))) . '</p>';
+    $h .= '<p class="petit">' . e(t('Alerte sous %s zł.', number_format(wsm_ai_solde_seuil($f) / 100, 0, ',', ' ')));
+    if (wsm_ai_solde_auto_actif($pdo)) {      // réglage console éteint : la carte ne parle pas de recharge automatique
+        $auto = !empty($f['solde_auto']) && (int) $f['solde_auto_seuil'] > 0
+            ? t('Recharge automatique : activée, de %d zł quand le solde passe sous %d zł.', (int) $f['solde_auto_montant'], (int) $f['solde_auto_seuil'])
+            : t('Recharge automatique : désactivée.');
+        $h .= ' ' . e($auto) . (tr_admin($ctx) ? ' <a href="' . e(tr_url('recharge')) . '#auto">' . e(t('Régler')) . '</a>' : '');
+    }
+    $h .= '</p>';
+    if (tr_admin($ctx)) {
+        if (($f['etat'] ?? '') === 'abonne') $h .= '<p><a class="btn primaire" href="' . e(tr_url('recharge')) . '">' . e(t('Recharger')) . '</a></p>';
+    } else {
+        $h .= '<p class="doux petit">' . e(t('Seuls le propriétaire et les administrateurs rechargent le solde.')) . '</p>';
+    }
+    if ($lignes) {
+        $ids = [];
+        foreach ($lignes as $l) if ($l['type'] === 'recharge' && preg_match('/^commande:(\d+)$/', (string) $l['ref'], $m)) $ids[] = (int) $m[1];
+        $codes = [];
+        if ($ids) {
+            $st = $pdo->query("SELECT id, code FROM wsm_orders WHERE id IN (" . implode(',', $ids) . ")");
+            foreach ($st ? $st->fetchAll() : [] as $o) $codes[(int) $o['id']] = (string) $o['code'];
+        }
+        $h .= '<table class="rwd"><thead><tr><th>' . e(t('Date')) . '</th><th>' . e(t('Mouvement')) . '</th><th class="num">' . e(t('Montant')) . '</th></tr></thead><tbody>';
+        foreach ($lignes as $l) {
+            $h .= '<tr class="mvt"><td data-l="' . e(t('Date')) . '">' . e(tr_date((string) $l['created_at'], $f)) . '</td><td data-l="' . e(t('Mouvement')) . '">' . e(tr_solde_libelle($l, $codes))
+                . '</td><td class="num" data-l="' . e(t('Montant')) . '">' . e(tr_zl((int) $l['montant'], true)) . '</td></tr>';
+        }
+        $h .= '</tbody></table>';
+    }
+    return $h . '</section>';
+}
+
+/** Le bandeau « solde bas » de l'en-tête, '' si le solde est au-dessus du seuil. Un lien (jamais un bouton) pour qui peut recharger. */
+function tr_solde_bandeau(array $ctx, PDO $pdo): string {
+    $f = $ctx['firma'];
+    if (!$f || !wsm_ai_solde_bas($pdo, $f)) return '';
+    return '<div class="bandeau attention">' . e(t('Solde bas : %s. Quand les crédits du mois d\'un agent sont épuisés, une tâche que le solde ne couvre plus est refusée.', tr_zl(wsm_ai_solde($pdo, (int) $f['id']))))
+         . (tr_admin($ctx) ? ' <a href="' . e(tr_url('recharge')) . '">' . e(t('Recharger')) . '</a>' : '') . '</div>';
 }
 
 function tr_foot(): void {

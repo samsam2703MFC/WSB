@@ -36,6 +36,7 @@ require_once __DIR__ . '/media.php';
 require_once __DIR__ . '/agenci_medias.php';
 require_once __DIR__ . '/agenci_envois.php';
 require_once __DIR__ . '/agenci_import_charte.php';
+require_once __DIR__ . '/agenci_solde.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
@@ -45,6 +46,11 @@ const WSM_AI_PARAMS = [
     'retention_jours'   => [30,   'Conservation après la fin (jours)', 1, 365],
     'credit_usd'        => [0.02, 'Valeur d\'un crédit (USD de coût IA)', 0.001, 10],
     'validation_heures' => [72,   'Une validation expire après (heures)', 1, 720],
+    'marge_pct'         => [30,   'Marża Trooper na przekroczeniu (%)', 0, 300],
+    'usd_pln'           => [4.0,  'Kurs USD→PLN', 1, 10],
+    'tva_pct'           => [23,   'VAT (%)', 0, 30],
+    'recharge_min'      => [50,   'Minimalne doładowanie (zł)', 10, 1000],
+    'solde_auto_actif'  => [0,    'Doładowanie automatyczne dla klientów (0 = wyłączone, 1 = włączone)', 0, 1],
 ];
 
 /** Les profils de modèle par type de tâche (spec §14). Tous sur Opus 5.5 au départ ; changer est un choix du super admin. */
@@ -187,6 +193,7 @@ function wsm_ai_pret(PDO $pdo): void {
     }
     wsm_ai_marques_pret($pdo);
     if (!wsm_table_exists($pdo, 'wsm_ai_chartes_propositions')) wsm_apply_schema($pdo);   // base d'avant l'import de charte
+    wsm_ai_solde_colonnes($pdo);   // base d'avant le solde prépayé : table et colonnes
     $fait[$k] = true;
 }
 
@@ -818,11 +825,18 @@ function wsm_ai_sur_paiement(PDO $pdo, int $orderId): array {
     $it = $pdo->prepare("SELECT product_id, qty FROM wsm_order_items WHERE order_id = ?");
     $it->execute([$orderId]);
     $lignes = [];
+    $recharge = false;
     foreach ($it->fetchAll() ?: [] as $l) {
+        if ((string) $l['product_id'] === WSM_AI_PRODUIT_RECHARGE) { $recharge = true; continue; }
         $agents = wsm_ai_agents_du_produit($pdo, (string) $l['product_id']);
         if ($agents) $lignes[] = [(string) $l['product_id'], max(1, (int) $l['qty']), $agents];
     }
-    if (!$lignes) return ['agents' => 0];
+    // Une recharge crédite le solde et s'arrête là : ni entreprise, ni agent, ni changement d'état.
+    // Le crédit est le total encaissé : on ne l'accorde donc que si TOUTES les lignes sont la
+    // recharge et sans frais de port. Un panier mêlé ne crédite rien (trace pour le personnel) ; ses
+    // éventuels agents sont provisionnés comme d'habitude.
+    $credite = $recharge ? wsm_ai_recharge_crediter($pdo, $order) > 0 : false;
+    if (!$lignes) return ['agents' => 0, 'recharge' => $credite];
 
     $email = strtolower(trim((string) $order['email']));
     $propre = !$pdo->inTransaction();
@@ -1044,6 +1058,32 @@ function wsm_ai_conso_mois_firma(PDO $pdo, int $firmaId, ?string $mois = null): 
     $st = $pdo->prepare("SELECT COALESCE(SUM(credits),0) FROM wsm_ai_conso WHERE firma_id = ? AND mois = ?");
     $st->execute([$firmaId, $mois ?? date('Y-m')]);
     return (int) $st->fetchColumn();
+}
+
+/**
+ * QUI PAIE UNE TÂCHE ESTIMÉE : d'abord les crédits du mois du poste, puis, pour
+ * le reste, le solde prépayé de l'entreprise. Ne réserve rien : l'appelant
+ * écrit `credits` (credits_reserves) et `solde` (solde_reserve, en grosze) sur
+ * la tâche, sous le verrou de la ligne du poste et de celle de l'entreprise.
+ * Pas de débordement pendant l'essai, ni pour un poste plafonné par le client
+ * (budget_client > 0), ni en démonstration (jamais d'argent pour du faux).
+ * @return array{ok:bool,credits:int,solde:int,raison:string,solde_manque?:bool}
+ */
+function wsm_ai_couverture(PDO $pdo, array $firma, array $poste, int $estime): array {
+    $b = wsm_ai_budget($pdo, $firma, $poste);
+    if ($b['restant'] >= $estime) return ['ok' => true, 'credits' => $estime, 'solde' => 0, 'raison' => ''];
+    $refus = $b['restant'] <= 0 ? ($b['remise'] ? wsm_ai_t('Le budget de cet agent est épuisé jusqu\'au %s.', wsm_ai_date($b['remise'], (string) $firma['fuseau']))
+                                                : wsm_ai_t('Le budget de cet agent est épuisé pour l\'essai.'))
+                                : wsm_ai_t("Crédits insuffisants : cette tâche peut en coûter jusqu'à %s, il en reste %s.", $estime, $b['restant']);
+    $peut = ($firma['etat'] ?? '') === 'abonne' && (int) $poste['budget_client'] <= 0 && wsm_ai_cle() !== '' && empty($firma['mode_demo']);
+    if (!$peut) return ['ok' => false, 'credits' => 0, 'solde' => 0, 'raison' => $refus, 'solde_manque' => false];
+    $besoin = wsm_ai_credits_en_grosze($pdo, $estime - $b['restant']);
+    if ($besoin > wsm_ai_solde_disponible($pdo, (int) $firma['id'])) {
+        // solde_manque : c'est le solde qui manque (et seulement lui) ; l'appelant peut avoir un autre refus plus fort (plafond).
+        return ['ok' => false, 'credits' => 0, 'solde' => 0, 'solde_manque' => true,
+                'raison' => wsm_ai_t("Crédits du mois épuisés et solde insuffisant : cette tâche peut en coûter jusqu'à %s. Recharger le solde pour continuer.", $estime)];
+    }
+    return ['ok' => true, 'credits' => $b['restant'], 'solde' => $besoin, 'raison' => ''];
 }
 
 /** L'illustration de l'humeur du poste (ds/<slug>/obrazy/postes/<poste>-h<n>.svg). */
@@ -1290,23 +1330,26 @@ function wsm_ai_tache_creer(PDO $pdo, array $firma, array $poste, array $membre,
     try {
         // Les tâches concurrentes ne dépassent pas ensemble le plafond : la ligne du poste sert de verrou (MySQL).
         if (wsm_ai_mysql()) $pdo->prepare("SELECT id FROM wsm_ai_postes WHERE id = ? FOR UPDATE")->execute([(int) $poste['id']]);
-        $b = wsm_ai_budget($pdo, $firma, $poste);
-        if ($b['restant'] < $estime) {
+        // Le solde de l'entreprise est lu sous le même verrou : deux tâches ne réservent pas le même argent.
+        if (wsm_ai_mysql()) $pdo->prepare("SELECT id FROM wsm_ai_firmy WHERE id = ? FOR UPDATE")->execute([(int) $firma['id']]);
+        $cv = wsm_ai_couverture($pdo, $firma, $poste, $estime);
+        $plafondAtteint = (int) $firma['budget_global'] > 0 && wsm_ai_conso_mois_firma($pdo, (int) $firma['id']) + $estime > (int) $firma['budget_global'];
+        if (!$cv['ok']) {
             $pdo->rollBack();
             wsm_ai_alertes_budget($pdo, $firma, $poste);      // idempotent : prévient une fois si le seuil vient d'être franchi
-            return [false, $b['restant'] <= 0 ? ($b['remise'] ? wsm_ai_t('Le budget de cet agent est épuisé jusqu\'au %s.', wsm_ai_date($b['remise'], (string) $firma['fuseau']))
-                                                                : wsm_ai_t('Le budget de cet agent est épuisé pour l\'essai.'))
-                                               : wsm_ai_t("Crédits insuffisants : cette tâche peut en coûter jusqu'à %s, il en reste %s.", $estime, $b['restant']), 0];
+            // Quand le plafond de l'entreprise bloquerait de toute façon, on n'invite pas à recharger : le solde ne le lèverait pas.
+            if (!empty($cv['solde_manque']) && $plafondAtteint) return [false, wsm_ai_t('Le plafond mensuel fixé pour votre entreprise est atteint.'), 0];
+            return [false, $cv['raison'], 0];
         }
-        if ((int) $firma['budget_global'] > 0 && wsm_ai_conso_mois_firma($pdo, (int) $firma['id']) + $estime > (int) $firma['budget_global']) {
+        if ($plafondAtteint) {
             $pdo->rollBack();
             return [false, wsm_ai_t('Le plafond mensuel fixé pour votre entreprise est atteint.'), 0];
         }
         $pdo->prepare("INSERT INTO wsm_ai_taches (firma_id, poste_id, membre_id, automatisation_id, fonction, demande, statut, mode, test, resultat, references_json, manque_json,
-                              action_json, action_statut, credits_reserves, modele, wersja, masques, created_at, updated_at)
-                       VALUES (?,?,?,?,?,?, 'en_cours', ?, ?, '', '[]', '[]', '', '', ?, ?, ?, ?, ?, ?)")
+                              action_json, action_statut, credits_reserves, solde_reserve, modele, wersja, masques, created_at, updated_at)
+                       VALUES (?,?,?,?,?,?, 'en_cours', ?, ?, '', '[]', '[]', '', '', ?, ?, ?, ?, ?, ?, ?)")
             ->execute([(int) $firma['id'], (int) $poste['id'], (int) $membre['id'], $autoId, $fonction, $an['masque'], $mode, $test ? 1 : 0,
-                       $estime, $mode === 'claude' ? $profil['modele'] : 'démonstration', (int) $poste['agent']['wersja'], array_sum($an['trouves']), $now, $now]);
+                       $cv['credits'], $cv['solde'], $mode === 'claude' ? $profil['modele'] : 'démonstration', (int) $poste['agent']['wersja'], array_sum($an['trouves']), $now, $now]);
         $id = (int) $pdo->lastInsertId();
         $pdo->commit();
     } catch (Throwable $e) {
@@ -1352,6 +1395,41 @@ function wsm_ai_conso_ajouter(PDO $pdo, int $firmaId, string $kod, string $model
         $pdo->prepare("INSERT INTO wsm_ai_conso (firma_id, agent_kod, mois, modele, appels, credits, tokens_in, tokens_out, cout_micro) VALUES (?,?,?,?,1,?,?,?,?)")
             ->execute([$firmaId, $kod, $mois, $modele, $credits, $tin, $tout, $cout]);
     } catch (Throwable $e) { $u->execute($args); }
+}
+
+/**
+ * Écrit la consommation réelle d'une tâche ET, si elle avait réservé sur le solde,
+ * débite la part au-delà de ses crédits du mois (réf. `tache:<id>`) : tout dans
+ * une même transaction, sous le verrou de l'entreprise (MySQL), le solde étant
+ * lu dans ce verrou. Le débit est plafonné au solde : jamais négatif, l'écart
+ * est journalisé. Une tâche sans réservation sur le solde n'y touche jamais.
+ */
+function wsm_ai_conso_regler(PDO $pdo, array $t, int $firmaId, string $kod, string $modele, int $credits, int $tin, int $tout, int $cout): void {
+    $propre = !$pdo->inTransaction();
+    $debite = false;
+    if ($propre) $pdo->beginTransaction();
+    try {
+        if ($propre && wsm_ai_mysql()) $pdo->prepare("SELECT id FROM wsm_ai_firmy WHERE id = ? FOR UPDATE")->execute([$firmaId]);
+        wsm_ai_conso_ajouter($pdo, $firmaId, $kod, $modele, $credits, $tin, $tout, $cout);
+        if ((int) ($t['solde_reserve'] ?? 0) > 0) {
+            $du = wsm_ai_credits_en_grosze($pdo, max(0, $credits - (int) $t['credits_reserves']));
+            $pris = min($du, max(0, wsm_ai_solde($pdo, $firmaId)));
+            if ($pris > 0) $debite = wsm_ai_solde_mouvement($pdo, $firmaId, 'debit', -$pris, 'tache:' . (int) $t['id'], 'Tâche #' . (int) $t['id'], 'systeme');
+            if ($pris < $du) wsm_ai_journal($pdo, $firmaId, 'systeme', 'solde_plafonne', 'tache:' . (int) $t['id'] . ', dû ' . $du . ', débité ' . $pris . ' grosze');
+            $pdo->prepare("UPDATE wsm_ai_taches SET solde_reserve = 0 WHERE id = ?")->execute([(int) $t['id']]);
+        }
+        if ($propre) $pdo->commit();
+    } catch (Throwable $e) {
+        if ($propre && $pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+    // Le solde vient de baisser : la recharge automatique est-elle due ? Après le commit seulement, jamais
+    // dans une transaction ouverte (l'appel à Stripe ne tient aucun verrou) ; sinon l'horloge rattrape.
+    if ($debite && $propre) {
+        try { $f = wsm_ai_firma($pdo, $firmaId); if ($f && (int) $f['solde_auto'] === 1) wsm_ai_solde_auto_verifier($pdo, $f); }
+        catch (Throwable $e) { error_log('[trooper] recharge automatique après débit : ' . $e->getMessage()); }
+        wsm_ai_solde_alerte_sure($pdo, $firmaId);   // sous le seuil (et pas rechargé à l'instant) : un e-mail, une fois
+    }
 }
 
 /** Le prompt système : règles du poste (version), entreprise, réglages du poste, fonction. */
@@ -1423,7 +1501,7 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
     $firma = wsm_ai_firma($pdo, (int) $t['firma_id']);
     $poste = $firma ? wsm_ai_poste($pdo, (int) $firma['id'], (int) $t['poste_id']) : null;
     $finir = function (string $statut, array $set = []) use ($pdo, $id): void {
-        $cols = ['statut = ?', 'credits_reserves = 0', 'updated_at = ?'];
+        $cols = ['statut = ?', 'credits_reserves = 0', 'solde_reserve = 0', 'updated_at = ?'];
         $vals = [$statut, wsm_ai_maintenant()];
         foreach ($set as $k => $v) { $cols[] = "$k = ?"; $vals[] = $v; }
         $vals[] = $id;
@@ -1460,7 +1538,7 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
         if ($outils) $body['tools'] = $outils;
         // La boucle : l'agent appelle les API du client (lectures exécutées, écritures mises de côté), puis répond.
         $u = ['input_tokens' => 0, 'cache_creation_input_tokens' => 0, 'cache_read_input_tokens' => 0, 'output_tokens' => 0];
-        $plafondUsd = max(1, (int) $t['credits_reserves']) * 3 * wsm_ai_param($pdo, 'credit_usd');
+        $plafondUsd = max(1, (int) $t['credits_reserves'] + wsm_ai_grosze_en_credits($pdo, (int) $t['solde_reserve'])) * 3 * wsm_ai_param($pdo, 'credit_usd');
         $code = 0; $d = null; $arret = '';
         for ($tour = 0; ; $tour++) {
             try { [$code, $d] = (wsm_ai_transport())($body); }
@@ -1492,7 +1570,7 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
         $cout = (int) round($usd * 1e6);
         $credits = $tin + $tout > 0 ? max(1, (int) ceil($usd / max(0.0001, wsm_ai_param($pdo, 'credit_usd')))) : 0;
         $modele = (string) (is_array($d) ? ($d['model'] ?? $profil['modele']) : $profil['modele']);
-        if ($credits > 0) wsm_ai_conso_ajouter($pdo, (int) $firma['id'], (string) $poste['agent_kod'], $modele, $credits, $tin, $tout, $cout);
+        if ($credits > 0) wsm_ai_conso_regler($pdo, $t, (int) $firma['id'], (string) $poste['agent_kod'], $modele, $credits, $tin, $tout, $cout);
         $compta = ['credits' => $credits, 'tokens_in' => $tin, 'tokens_out' => $tout, 'cout_micro' => $cout, 'modele' => $modele];
         if ($arret !== '') { $finir('echouee', ['erreur' => $arret] + $compta); return [false, $arret]; }
         if ($code !== 200 || !is_array($d)) {
@@ -1554,16 +1632,23 @@ function wsm_ai_alertes_budget(PDO $pdo, array $firma, array $poste): void {
         $cle = "$per:$seuil";
         if (str_contains((string) $poste['alertes'], $cle)) return;
         $pdo->prepare("UPDATE wsm_ai_postes SET alertes = ? WHERE id = ?")->execute([mb_substr(trim($poste['alertes'] . ' ' . $cle), -200), (int) $poste['id']]);
+        // Ce qui se passe au-delà : le solde paie si l'entreprise y a droit (abonnée, poste non plafonné par le client, hors démonstration).
+        $deborde = ($firma['etat'] ?? '') === 'abonne' && (int) $poste['budget_client'] <= 0 && wsm_ai_cle() !== '' && empty($firma['mode_demo']);
+        $solde = $deborde ? wsm_ai_solde($pdo, (int) $firma['id']) : 0;
+        $bloque = $seuil === 100 && !($deborde && $solde > 0);
         $msg = $poste['agent']['nom'] . " : $seuil % du budget utilisé ({$b['utilise']} / {$b['plafond']} crédits)."
-             . ($seuil === 100 ? ' Les nouvelles tâches sont bloquées' . ($b['remise'] ? ' jusqu\'au ' . wsm_ai_date($b['remise'], (string) $firma['fuseau']) : '') . '.' : '');
+             . ($bloque ? ' Les nouvelles tâches sont bloquées' . ($b['remise'] ? ' jusqu\'au ' . wsm_ai_date($b['remise'], (string) $firma['fuseau']) : '') . '.' : '')
+             . ($deborde ? ($solde > 0 ? ' Au-delà, le solde de l\'entreprise (' . wsm_ai_zl($solde) . ' zł) paie.' : ' Au-delà, il faut recharger le solde.') : '');
         wsm_ai_journal($pdo, (int) $firma['id'], 'trooper', 'budget_' . $seuil, $msg);
         foreach (wsm_ai_membres($pdo, (int) $firma['id']) as $m) {
             if (!in_array($m['role'], ['proprietaire', 'admin'], true) || $m['statut'] === 'desactive') continue;
             wsm_ai_dans_langue((string) $firma['langue'], fn() => wsm_ai_mail($pdo, (string) $m['email'], wsm_ai_t('Trooper : %s %% du budget de « %s »', $seuil, $poste['agent']['nom']),
                 wsm_ai_t("Bonjour,\n\n%s\n\nDétail : %s\n\nL'équipe Trooper",
                     wsm_ai_t('%s : %s %% du budget utilisé (%s / %s crédits).', $poste['agent']['nom'], $seuil, $b['utilise'], $b['plafond'])
-                    . ($seuil === 100 ? ' ' . ($b['remise'] ? wsm_ai_t('Les nouvelles tâches sont bloquées jusqu\'au %s.', wsm_ai_date($b['remise'], (string) $firma['fuseau']))
-                                                            : wsm_ai_t('Les nouvelles tâches sont bloquées.')) : ''),
+                    . ($bloque ? ' ' . ($b['remise'] ? wsm_ai_t('Les nouvelles tâches sont bloquées jusqu\'au %s.', wsm_ai_date($b['remise'], (string) $firma['fuseau']))
+                                                      : wsm_ai_t('Les nouvelles tâches sont bloquées.')) : '')
+                    . ($deborde ? ' ' . ($solde > 0 ? wsm_ai_t('Au-delà, le solde de l\'entreprise (%s zł) paie la suite.', wsm_ai_zl($solde))
+                                                    : wsm_ai_t('Au-delà, il faut recharger le solde pour continuer.')) : ''),
                     wsm_ai_url('conso')),
                 'budget:' . $poste['id'] . ':' . $cle . ':' . $m['id']));
         }
@@ -1732,6 +1817,7 @@ function wsm_ai_export(PDO $pdo, int $firmaId): array {
             'api' => $q("SELECT nom, categorie, base_url, spec_source, spec_titre, ops_actives, auth_type, auth_nom, secret_fin, masquer, postes, statut, created_at FROM wsm_ai_apis WHERE firma_id = ?"),
             'marque' => wsm_ai_marques_export($pdo, $f),
             'consommation' => $q("SELECT agent_kod, mois, appels, credits FROM wsm_ai_conso WHERE firma_id = ?"),
+            'solde' => $q("SELECT type, montant, ref, libelle, created_at FROM wsm_ai_solde WHERE firma_id = ? ORDER BY id"),
             'journal' => $q("SELECT acteur, action, detail, created_at FROM wsm_ai_journal WHERE firma_id = ?")];
 }
 
@@ -1761,8 +1847,8 @@ function wsm_ai_effacer_historique(PDO $pdo, array $firma, array $membre, int $p
 /**
  * PURGE des données métier d'une entreprise : sources, tâches, validations,
  * automatisations, demandes de connexion, réglages des postes, membres, liens.
- * Restent : la consommation agrégée (coûts, sans contenu) et un journal
- * minimal. Les pièces de facturation (commandes, factures) relèvent de la
+ * Restent : la consommation agrégée (coûts, sans contenu), le grand livre du
+ * solde (sans libellé ni auteur) et un journal minimal. Les pièces de facturation (commandes, factures) relèvent de la
  * boutique et de leur propre durée légale : elles ne sont pas touchées ici.
  */
 function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): array {
@@ -1784,6 +1870,8 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
             $st->execute([$firmaId]);
             $n[$t] = $st->rowCount();
         }
+        // Le grand livre du solde reste (comptabilité), mais sans libellé ni auteur : aucune donnée personnelle.
+        $pdo->prepare("UPDATE wsm_ai_solde SET libelle = '', created_by = '' WHERE firma_id = ?")->execute([$firmaId]);
         $pdo->prepare("UPDATE wsm_ai_postes SET config_json = '{}', statut = 'a_configurer', test_ok_at = NULL, active_at = NULL, valide_jusqu = NULL, updated_at = ? WHERE firma_id = ?")
             ->execute([wsm_ai_maintenant(), $firmaId]);
         foreach ($emails as $e) {
@@ -1813,8 +1901,11 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
 
 function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
     $now = $now ?? time();
-    $n = ['essais_expires' => 0, 'abonnements_expires' => 0, 'validations_expirees' => 0, 'purges' => 0, 'automatisations' => 0, 'rappels' => 0, 'taches_interrompues' => 0, 'envois_nettoyes' => 0];
+    $n = ['essais_expires' => 0, 'abonnements_expires' => 0, 'validations_expirees' => 0, 'purges' => 0, 'automatisations' => 0, 'rappels' => 0, 'taches_interrompues' => 0, 'envois_nettoyes' => 0, 'recharges_auto' => 0, 'recharges_reglees' => 0, 'alertes_solde' => 0];
     if (!wsm_ai_installe($pdo)) return $n;
+    // Le même ajustement de schéma que les pages : sans lui, juste après un déploiement, les étapes qui lisent
+    // les colonnes du solde lèveraient chaque minute jusqu'à la première page ouverte.
+    try { wsm_ai_pret($pdo); } catch (Throwable $e) { error_log('[trooper] horloge, schéma : ' . $e->getMessage()); }
     $maint = wsm_ai_maintenant($now);
     $ret = (int) wsm_ai_param($pdo, 'retention_jours');
 
@@ -1870,7 +1961,7 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
     $u->execute([$maint, $exp]);
     $n['validations_expirees'] = $u->rowCount();
     // 4b. Tâches restées « en cours » (requête interrompue) : échouées, réservation rendue.
-    $u = $pdo->prepare("UPDATE wsm_ai_taches SET statut = 'echouee', credits_reserves = 0, erreur = 'Tâche interrompue avant la fin : relancez-la.', updated_at = ?
+    $u = $pdo->prepare("UPDATE wsm_ai_taches SET statut = 'echouee', credits_reserves = 0, solde_reserve = 0, erreur = 'Tâche interrompue avant la fin : relancez-la.', updated_at = ?
                          WHERE statut = 'en_cours' AND updated_at < ?");
     $u->execute([$maint, wsm_ai_maintenant($now - 900)]);
     $n['taches_interrompues'] = $u->rowCount();
@@ -1912,13 +2003,44 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
         if ($ok) { wsm_ai_dans_langue((string) $f['langue'], fn() => wsm_ai_tache_executer($pdo, $tid)); $n['automatisations']++; }
         else wsm_ai_journal($pdo, (int) $f['id'], 'trooper', 'auto_echec', $a['nom'] . ' · ' . $msg);
     }
+    // 7. Recharge automatique. D'abord la relecture des prélèvements restés en attente (sans dépendre du webhook),
+    //    puis les entreprises éligibles, filtrées en SQL (option, abonnée, carte, hors démonstration, verrou de 24 h levé,
+    //    solde disponible sous le seuil) : celles qui sont au-dessus de leur seuil ne prennent pas la place des autres.
+    if (!function_exists('wsm_stripe_ready')) require_once __DIR__ . '/stripe.php';
+    //    La relecture ne dépend que de Stripe (une clé Anthropic retirée ne laisse pas un prélèvement en attente) et
+    //    tourne même réglage éteint : ce qui est en vol n'est jamais perdu. Les nouveaux prélèvements exigent le réglage allumé.
+    if (wsm_stripe_ready()) {
+        try { $n['recharges_reglees'] = wsm_stripe_auto_relire($pdo, $now); } catch (Throwable $e) { error_log('[trooper] relecture : ' . $e->getMessage()); }
+    }
+    if (wsm_stripe_ready() && wsm_ai_cle() !== '' && wsm_ai_solde_auto_actif($pdo)) {
+        $st = $pdo->prepare("SELECT f.* FROM wsm_ai_firmy f
+                              WHERE f.etat = 'abonne' AND f.solde_auto = 1 AND f.mode_demo = 0 AND f.stripe_customer <> '' AND f.stripe_pm <> ''
+                                AND f.solde_auto_seuil > 0 AND (f.solde_auto_at IS NULL OR f.solde_auto_at <= ?)
+                                AND (SELECT COALESCE(SUM(montant),0) FROM wsm_ai_solde WHERE firma_id = f.id)
+                                  - (SELECT COALESCE(SUM(solde_reserve),0) FROM wsm_ai_taches WHERE firma_id = f.id AND statut = 'en_cours') < f.solde_auto_seuil * 100
+                              ORDER BY f.id LIMIT 50");
+        $st->execute([wsm_ai_utc($now - 86400)]);
+        foreach ($st->fetchAll() ?: [] as $f) {
+            if (wsm_ai_solde_auto_verifier($pdo, $f, $now) !== null) $n['recharges_auto']++;
+        }
+    }
+    // 8. Alerte de solde bas, et sa remise à zéro quand le solde est remonté (un solde crédité par la console, un paiement
+    //    rattrapé…). Les entreprises à traiter sont choisies en SQL : une fois traitées, elles ne le sont plus.
+    $somme = "(SELECT COALESCE(SUM(montant),0) FROM wsm_ai_solde WHERE firma_id = f.id)";
+    $seuil = "(CASE WHEN f.solde_auto = 1 AND f.solde_auto_seuil > 0 THEN f.solde_auto_seuil ELSE " . WSM_AI_SOLDE_SEUIL_DEFAUT . " END) * 100";
+    $st = $pdo->query("SELECT f.* FROM wsm_ai_firmy f
+                        WHERE EXISTS (SELECT 1 FROM wsm_ai_solde s0 WHERE s0.firma_id = f.id)
+                          AND ((f.solde_alerte_at IS NULL AND f.etat = 'abonne' AND $somme < $seuil)
+                            OR (f.solde_alerte_at IS NOT NULL AND (f.etat <> 'abonne' OR $somme >= $seuil)))
+                        ORDER BY f.id LIMIT 100");
+    foreach ($st->fetchAll() ?: [] as $f) { wsm_ai_solde_alerte_sure($pdo, (int) $f['id'], $now); $n['alertes_solde']++; }
     return $n;
 }
 
 /** Fin d'accès : automatisations en pause, tâches non démarrées annulées, demandes de connexion closes. */
 function wsm_ai_fin_acces(PDO $pdo, int $firmaId, string $maint): void {
     $pdo->prepare("UPDATE wsm_ai_automatisations SET actif = 0, updated_at = ? WHERE firma_id = ? AND actif = 1")->execute([$maint, $firmaId]);
-    $pdo->prepare("UPDATE wsm_ai_taches SET statut = 'annulee', erreur = 'Accès terminé avant le démarrage.', credits_reserves = 0, updated_at = ? WHERE firma_id = ? AND statut = 'en_attente'")
+    $pdo->prepare("UPDATE wsm_ai_taches SET statut = 'annulee', erreur = 'Accès terminé avant le démarrage.', credits_reserves = 0, solde_reserve = 0, updated_at = ? WHERE firma_id = ? AND statut = 'en_attente'")
         ->execute([$maint, $firmaId]);
     $pdo->prepare("UPDATE wsm_ai_taches SET action_statut = 'expiree', statut = 'annulee', updated_at = ? WHERE firma_id = ? AND action_statut = 'a_valider'")->execute([$maint, $firmaId]);
 }

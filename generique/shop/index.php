@@ -303,7 +303,7 @@ if ($method === 'POST') {
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
         $oZ = wsm_order_by_code($pdo, (string) ($seg[1] ?? ''), (string) ($_GET['t'] ?? ''));
-        if (!$oZ || $oZ['payment_status'] === 'oplacone' || $oZ['status'] === 'anulowane' || !wsm_stripe_ready()) {
+        if (!$oZ || $oZ['payment_status'] === 'oplacone' || $oZ['status'] === 'anulowane' || !wsm_stripe_ready() || wsm_stripe_hors_session_en_cours($pdo, $oZ)) {
             http_response_code(409);
             echo json_encode(['error' => 'unavailable']);
             exit;
@@ -2540,7 +2540,7 @@ if ($page === 'moje-zamowienie') {
 // ensuite sur la page de la commande, qui relit la session chez Stripe.
 if ($page === 'zaplac' && count($seg) === 2) {
     $o = wsm_order_by_code($pdo, (string) ($seg[1] ?? ''), (string) ($_GET['t'] ?? ''));
-    if ($o && ($o['payment_status'] === 'oplacone' || $o['status'] === 'anulowane' || !wsm_stripe_ready())) {
+    if ($o && ($o['payment_status'] === 'oplacone' || $o['status'] === 'anulowane' || !wsm_stripe_ready() || wsm_stripe_hors_session_en_cours($pdo, $o))) {
         redirect(u('zamowienie/' . rawurlencode($o['code']), ['t' => $o['access_token']]));
     }
     layout_head($S, $lang, $langs, $S['pay.title'] ?? '', '', 'zaplac');
@@ -2626,7 +2626,9 @@ if ($page === 'zamowienie') {
     }
     // Le bouton « Zapłać teraz » mène à la page de paiement intégrée, pour
     // une commande pas encore payée, tant que Stripe est prêt.
-    $payUrl = (wsm_stripe_ready() && in_array($o['payment_status'], ['oczekuje', 'nieudane'], true) && $o['status'] !== 'anulowane')
+    // Une recharge Trooper dont le prélèvement automatique est en cours ne se paie pas à la main (double prélèvement).
+    $payUrl = (wsm_stripe_ready() && in_array($o['payment_status'], ['oczekuje', 'nieudane'], true) && $o['status'] !== 'anulowane'
+               && !wsm_stripe_hors_session_en_cours($pdo, $o))
         ? u('zaplac/' . rawurlencode($o['code']), ['t' => $o['access_token']]) : '';
     // Le paragon fiscal : son lien quand l'imprimante l'a émis, sinon ce qui
     // va se passer. Rien du tout sans caisse branchée, ni pour une facture.
@@ -2685,6 +2687,13 @@ if ($page === 'zamowienie') {
       <?php elseif ($o['payment_status'] === 'niedostepne' || ($o['payment']['status'] ?? '') === 'niedostepne'): ?>
         <?php notice('warn', $S['order.pay_unavailable'] ?? ''); ?>
       <?php endif; ?>
+      <?php // Une recharge du solde Trooper : le retour mène à la consommation, où le solde a monté.
+            require_once $WSM_API_DIR . '/agenci.php';
+            $rechargeTr = false;
+            foreach ($o['items'] as $l) if ((string) ($l['product_id'] ?? '') === WSM_AI_PRODUIT_RECHARGE) $rechargeTr = true;
+            if ($rechargeTr) { ?>
+        <p><a href="<?= e(wsm_ai_url('conso')) ?>"><?= e($S['order.trooper_back'] ?? 'Wróć do Trooper, zakładka Zużycie') ?></a></p>
+      <?php } ?>
       <p class="mono muted"><?= e($S['order.keep_link'] ?? '') ?></p>
     </aside>
   </div>

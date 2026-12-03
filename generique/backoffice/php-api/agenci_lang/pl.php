@@ -419,7 +419,6 @@ Zespół Trooper',
     'Chaque mois' => 'Co miesiąc',
     'Chaque samedi à %s' => 'W każdą sobotę o %s',
     'Chaque semaine' => 'Co tydzień',
-    'Chaque tâche consomme des crédits, selon sa taille. Une tâche qui dépasserait le budget restant est refusée avant de commencer : jamais de dépassement facturé. Alertes à 80 % et 100 %.' => 'Każde zadanie zużywa kredyty zależnie od swojej wielkości. Zadanie, które przekroczyłoby pozostały budżet, jest odrzucane przed rozpoczęciem: nigdy nie płacisz za przekroczenie. Alerty przy 80% i 100%.',
     'Chaque vendredi à %s' => 'W każdy piątek o %s',
     'Charte' => 'Wytyczne marki',
     'Charte / ton' => 'Wytyczne / ton',
@@ -490,6 +489,7 @@ Zespół Trooper',
     'Crédits : %d utilisés, %d restants sur %d pour l\'essai.' => 'Kredyty: wykorzystano %d, pozostało %d z %d na okres próbny.',
     'Crédits : %d utilisés, %d restants sur %d, remise à zéro le %s.' => 'Kredyty: wykorzystano %d, pozostało %d z %d; odnowienie puli: %s.',
     'Crédits insuffisants : cette tâche peut en coûter jusqu\'à %s, il en reste %s.' => 'Za mało kredytów: to zadanie może kosztować do %s, a pozostało %s.',
+    'Crédits du mois épuisés et solde insuffisant : cette tâche peut en coûter jusqu\'à %s. Recharger le solde pour continuer.' => 'Kredyty miesięczne wyczerpane, a saldo jest za małe: to zadanie może kosztować do %s. Doładuj saldo, aby kontynuować.',
     'Crédits max par exécution' => 'Maks. kredytów na uruchomienie',
     'Créer (en pause)' => 'Utwórz (jako wstrzymaną)',
     'Créer un espace pour cette marque' => 'Utwórz przestrzeń dla tej marki',
@@ -1363,4 +1363,88 @@ Zespół Trooper',
     'Propriétaire de la marque changé' => 'Zmieniono właściciela marki',
     'Rattachement à la marque' => 'Dołączenie do marki',
     'repérés : %s' => 'wykryto: %s',
+    '%d zł au minimum' => 'minimum %d zł',
+    'Autre montant (zł)' => 'Inna kwota (zł)',
+    'Choisir un montant' => 'Wybierz kwotę',
+    'Choisissez un montant.' => 'Wybierz kwotę.',
+    'Commande %s créée.' => 'Zamówienie %s utworzone.',
+    'La commande de recharge n\'a pas pu être créée.' => 'Nie udało się utworzyć zamówienia doładowania.',
+    'La recharge est réservée aux entreprises abonnées.' => 'Doładowanie jest dostępne tylko dla firm z aktywną subskrypcją.',
+    'Le paiement en ligne est indisponible pour le moment.' => 'Płatność online jest chwilowo niedostępna.',
+    'Le solde prend le relais quand les crédits du mois d\'un agent sont épuisés. Il est en złotys, TVA comprise, et ce que vous ne dépensez pas est conservé sans limite.' => 'Saldo przejmuje zadania, gdy skończą się miesięczne kredyty agenta. Jest w złotych, z VAT, a niewykorzystane środki zostają bez limitu czasu.',
+    'Paiement sécurisé par carte, sur la page de paiement de la boutique. Le solde est crédité dès que le paiement est confirmé. Une facture avec TVA est émise à l\'identité de votre commande d\'abonnement si elle portait un NIP ; sinon, vous recevez un reçu.' => 'Bezpieczna płatność kartą na stronie płatności sklepu. Saldo zostanie zasilone zaraz po potwierdzeniu płatności. Faktura z VAT jest wystawiana na dane z Twojego zamówienia abonamentu, jeśli podano NIP; w przeciwnym razie otrzymasz paragon.',
+    'Payer' => 'Zapłać',
+    'Recharge %s' => 'Doładowanie %s',
+    'Recharge de %d zł au moins.' => 'Doładowanie od %d zł.',
+    'Recharge de %d zł au plus.' => 'Doładowanie do %d zł.',
+    'Recharger' => 'Doładuj',
+    'Recharger le solde' => 'Doładuj saldo',
+    'Seuls le propriétaire et les administrateurs rechargent le solde.' => 'Saldo doładowuje tylko właściciel i administratorzy.',
+    'Solde actuel' => 'Aktualne saldo',
+    'Activer la recharge automatique' => 'Włącz automatyczne doładowanie',
+    'Aucune carte enregistrée : faites d\'abord une recharge ci-dessus, elle fournit la carte.' => 'Brak zapisanej karty: najpierw wykonaj doładowanie powyżej, ono zapisze kartę.',
+    'Bonjour,
+
+La recharge automatique du solde de « %s » a échoué (%s). Elle est désactivée. Votre solde ne change que lorsque le paiement est confirmé.
+
+Faites une recharge à la main pour enregistrer une carte valide, puis réactivez la recharge automatique :
+%s
+
+L\'équipe Trooper' => 'Dzień dobry,
+
+Automatyczne doładowanie salda „%s” nie powiodło się (%s). Zostało wyłączone. Twoje saldo zmienia się tylko po potwierdzeniu płatności.
+
+Wykonaj doładowanie ręcznie, aby zapisać ważną kartę, a następnie włącz je ponownie:
+%s
+
+Zespół Trooper',
+    'Le seuil ne peut pas être négatif.' => 'Próg nie może być ujemny.',
+    'Montant rechargé (zł)' => 'Kwota doładowania (zł)',
+    'Pour activer la recharge automatique, faites d\'abord une recharge : votre carte est enregistrée à ce paiement.' => 'Aby włączyć automatyczne doładowanie, najpierw wykonaj doładowanie: karta zostaje zapisana przy tej płatności.',
+    'Quand le solde disponible passe sous le seuil, il est rechargé du montant choisi avec la carte de votre dernière recharge, au plus une fois par 24 heures. Si le paiement échoue, la recharge automatique se désactive et le propriétaire est prévenu par e-mail.' => 'Gdy dostępne saldo spadnie poniżej progu, jest doładowywane wybraną kwotą kartą z ostatniego doładowania, najwyżej raz na 24 godziny. Jeśli płatność się nie powiedzie, automatyczne doładowanie się wyłącza, a właściciel dostaje e-mail.',
+    'Recharge automatique' => 'Automatyczne doładowanie',
+    'Recharge automatique activée.' => 'Automatyczne doładowanie włączone.',
+    'Recharge automatique désactivée.' => 'Automatyczne doładowanie wyłączone.',
+    'La recharge automatique n\'est pas encore disponible.' => 'Automatyczne doładowanie nie jest jeszcze dostępne.',
+    'Seuil (zł)' => 'Próg (zł)',
+    'Seuls le propriétaire et les administrateurs règlent la recharge automatique.' => 'Automatyczne doładowanie ustawia tylko właściciel i administratorzy.',
+    'Trooper : la recharge automatique a échoué' => 'Trooper: automatyczne doładowanie nie powiodło się',
+    'Seuil de %d zł au plus.' => 'Próg: najwyżej %d zł.',
+    'Ajustement Trooper' => 'Korekta Trooper',
+    'Ajustement Trooper : %s' => 'Korekta Trooper: %s',
+    'Alerte sous %s zł.' => 'Alert poniżej %s zł.',
+    'Au-delà des crédits du mois, un crédit coûte %s zł, TVA comprise. Le solde est en złotys et ce que vous ne dépensez pas est conservé.' => 'Po wykorzystaniu kredytów miesięcznych jeden kredyt kosztuje %s zł z VAT. Saldo jest w złotych, a niewydane środki zostają na koncie.',
+    'Au-delà, il faut recharger le solde pour continuer.' => 'Dalej trzeba doładować saldo, aby kontynuować.',
+    'Au-delà, le solde de l\'entreprise (%s zł) paie la suite.' => 'Dalej płaci saldo firmy (%s zł).',
+    'Bonjour,
+
+Le solde de « %s » est de %s zł, sous le seuil de %s zł. Quand les crédits du mois d\'un agent sont épuisés, une tâche que le solde ne couvre plus est refusée.
+
+Recharger le solde : %s
+
+Vous ne recevrez pas d\'autre message tant que le solde ne sera pas repassé au-dessus du seuil.
+
+L\'équipe Trooper' => 'Dzień dobry,
+
+Saldo firmy „%s” wynosi %s zł, czyli poniżej progu %s zł. Gdy kredyty miesięczne agenta się skończą, zadanie, którego saldo już nie pokrywa, zostanie odrzucone.
+
+Doładuj saldo: %s
+
+Nie wyślemy kolejnej wiadomości, dopóki saldo nie wzrośnie powyżej progu.
+
+Zespół Trooper',
+    'Chaque tâche consomme des crédits, selon sa taille. Les crédits du mois de l\'agent paient d\'abord, puis le solde de l\'entreprise, s\'il couvre la tâche. Sinon la tâche est refusée avant de commencer : jamais de dépassement facturé. Alertes à 80 % et 100 %.' => 'Każde zadanie zużywa kredyty, zależnie od rozmiaru. Najpierw płacą kredyty miesięczne agenta, potem saldo firmy, jeśli pokrywa zadanie. W przeciwnym razie zadanie jest odrzucane przed startem: nigdy nie fakturujemy przekroczenia. Alerty przy 80 % i 100 %.',
+    'Le solde prend le relais quand les crédits du mois sont épuisés. Il est réservé aux entreprises abonnées.' => 'Saldo przejmuje płatności, gdy kredyty miesięczne się skończą. Jest dostępne tylko dla firm z abonamentem.',
+    'Montant' => 'Kwota',
+    'Mouvement' => 'Operacja',
+    'Recharge' => 'Doładowanie',
+    'Recharge automatique : activée, de %d zł quand le solde passe sous %d zł.' => 'Doładowanie automatyczne: włączone, o %d zł, gdy saldo spadnie poniżej %d zł.',
+    'Recharge automatique : désactivée.' => 'Doładowanie automatyczne: wyłączone.',
+    'Remboursement' => 'Zwrot',
+    'Régler' => 'Ustaw',
+    'Solde' => 'Saldo',
+    'Solde bas : %s. Quand les crédits du mois d\'un agent sont épuisés, une tâche que le solde ne couvre plus est refusée.' => 'Niskie saldo: %s. Gdy kredyty miesięczne agenta się skończą, zadanie, którego saldo już nie pokrywa, zostanie odrzucone.',
+    'Trooper : solde bas, %s zł' => 'Trooper: niskie saldo, %s zł',
+    'Tâche n°%d' => 'Zadanie nr %d',
+    'Tâches au-delà des crédits' => 'Zadania ponad kredyty',
 ];

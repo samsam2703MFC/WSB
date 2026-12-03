@@ -1758,6 +1758,14 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_firmy` (
   `exceptions_json` VARCHAR(2000) NOT NULL DEFAULT '{}',
   `motif`           VARCHAR(250) NOT NULL DEFAULT '',
   `marque_id`       INT UNSIGNED NOT NULL DEFAULT 0,
+  `solde_auto`         TINYINT(1)   NOT NULL DEFAULT 0,
+  `solde_auto_seuil`   INT UNSIGNED NOT NULL DEFAULT 0,
+  `solde_auto_montant` INT UNSIGNED NOT NULL DEFAULT 0,
+  `stripe_customer`    VARCHAR(64)  NOT NULL DEFAULT '',
+  `stripe_pm`          VARCHAR(64)  NOT NULL DEFAULT '',
+  `stripe_compte`      VARCHAR(64)  NOT NULL DEFAULT '',
+  `solde_alerte_at`    DATETIME NULL,
+  `solde_auto_at`      DATETIME NULL,
   `created_at`      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -1855,6 +1863,7 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_taches` (
   `action_json`       TEXT,
   `action_statut`     VARCHAR(30)  NOT NULL DEFAULT '',
   `credits_reserves`  INT UNSIGNED NOT NULL DEFAULT 0,
+  `solde_reserve`     INT UNSIGNED NOT NULL DEFAULT 0,
   `credits`           INT UNSIGNED NOT NULL DEFAULT 0,
   `tokens_in`         INT UNSIGNED NOT NULL DEFAULT 0,
   `tokens_out`        INT UNSIGNED NOT NULL DEFAULT 0,
@@ -1940,6 +1949,23 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_conso` (
   `cout_micro` BIGINT UNSIGNED NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `ux_wsm_ai_conso` (`firma_id`, `agent_kod`, `mois`, `modele`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Le SOLDE prépayé d'une entreprise, en grosze (PLN, TTC) : un grand livre,
+-- une ligne par mouvement, montant signé (débit négatif). ref est UNIQUE : un
+-- paiement ou un débit ne passe qu'une fois. Comme wsm_ai_conso, il survit à
+-- la purge, sans libelle ni created_by.
+CREATE TABLE IF NOT EXISTS `wsm_ai_solde` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firma_id`   INT UNSIGNED NOT NULL,
+  `type`       VARCHAR(20)  NOT NULL,
+  `montant`    INT NOT NULL DEFAULT 0,
+  `ref`        VARCHAR(120) NOT NULL,
+  `libelle`    VARCHAR(250) NOT NULL DEFAULT '',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` VARCHAR(200) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_solde_ref` (`ref`),
+  KEY `ix_wsm_ai_solde_firma` (`firma_id`, `id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `wsm_ai_journal` (
   `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,

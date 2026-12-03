@@ -419,7 +419,6 @@ Het Trooper-team',
     'Chaque mois' => 'Elke maand',
     'Chaque samedi à %s' => 'Elke zaterdag om %s',
     'Chaque semaine' => 'Elke week',
-    'Chaque tâche consomme des crédits, selon sa taille. Une tâche qui dépasserait le budget restant est refusée avant de commencer : jamais de dépassement facturé. Alertes à 80 % et 100 %.' => 'Elke taak verbruikt credits, afhankelijk van de omvang. Een taak die het resterende budget zou overschrijden, wordt geweigerd voordat ze begint: u betaalt nooit voor een overschrijding. Meldingen bij 80% en 100%.',
     'Chaque vendredi à %s' => 'Elke vrijdag om %s',
     'Charte' => 'Merkrichtlijnen',
     'Charte / ton' => 'Huisstijl / toon',
@@ -490,6 +489,7 @@ Het Trooper-team',
     'Crédits : %d utilisés, %d restants sur %d pour l\'essai.' => 'Credits: %d gebruikt, nog %d van %d voor de proefperiode.',
     'Crédits : %d utilisés, %d restants sur %d, remise à zéro le %s.' => 'Credits: %d gebruikt, nog %d van %d, reset op %s.',
     'Crédits insuffisants : cette tâche peut en coûter jusqu\'à %s, il en reste %s.' => 'Onvoldoende credits: deze taak kan tot %s credits kosten, er zijn er nog %s.',
+    'Crédits du mois épuisés et solde insuffisant : cette tâche peut en coûter jusqu\'à %s. Recharger le solde pour continuer.' => 'Maandelijkse credits op en het saldo is te laag: deze taak kan tot %s credits kosten. Waardeer het saldo op om door te gaan.',
     'Crédits max par exécution' => 'Max. credits per uitvoering',
     'Créer (en pause)' => 'Aanmaken (gepauzeerd)',
     'Créer un espace pour cette marque' => 'Een omgeving voor dit merk aanmaken',
@@ -1363,4 +1363,88 @@ Het Trooper-team',
     'Propriétaire de la marque changé' => 'Merkeigenaar gewijzigd',
     'Rattachement à la marque' => 'Aangesloten bij het merk',
     'repérés : %s' => 'gevonden: %s',
+    '%d zł au minimum' => 'minimaal %d zł',
+    'Autre montant (zł)' => 'Ander bedrag (zł)',
+    'Choisir un montant' => 'Kies een bedrag',
+    'Choisissez un montant.' => 'Kies een bedrag.',
+    'Commande %s créée.' => 'Bestelling %s aangemaakt.',
+    'La commande de recharge n\'a pas pu être créée.' => 'De bestelling voor de opwaardering kon niet worden aangemaakt.',
+    'La recharge est réservée aux entreprises abonnées.' => 'Opwaarderen is alleen mogelijk voor bedrijven met een abonnement.',
+    'Le paiement en ligne est indisponible pour le moment.' => 'Online betalen is momenteel niet beschikbaar.',
+    'Le solde prend le relais quand les crédits du mois d\'un agent sont épuisés. Il est en złotys, TVA comprise, et ce que vous ne dépensez pas est conservé sans limite.' => 'Het saldo neemt het over wanneer de maandelijkse credits van een agent op zijn. Het staat in zloty, inclusief btw, en wat u niet uitgeeft blijft onbeperkt bewaard.',
+    'Paiement sécurisé par carte, sur la page de paiement de la boutique. Le solde est crédité dès que le paiement est confirmé. Une facture avec TVA est émise à l\'identité de votre commande d\'abonnement si elle portait un NIP ; sinon, vous recevez un reçu.' => 'Veilige betaling met kaart op de betaalpagina van de winkel. Het saldo wordt bijgeschreven zodra de betaling is bevestigd. Een btw-factuur wordt uitgereikt op de gegevens van uw abonnementsbestelling als daarop een NIP stond; anders ontvangt u een bon.',
+    'Payer' => 'Betalen',
+    'Recharge %s' => 'Opwaardering %s',
+    'Recharge de %d zł au moins.' => 'Opwaardering van minimaal %d zł.',
+    'Recharge de %d zł au plus.' => 'Opwaardering van maximaal %d zł.',
+    'Recharger' => 'Opwaarderen',
+    'Recharger le solde' => 'Saldo opwaarderen',
+    'Seuls le propriétaire et les administrateurs rechargent le solde.' => 'Alleen de eigenaar en beheerders kunnen het saldo opwaarderen.',
+    'Solde actuel' => 'Huidig saldo',
+    'Activer la recharge automatique' => 'Automatisch opwaarderen inschakelen',
+    'Aucune carte enregistrée : faites d\'abord une recharge ci-dessus, elle fournit la carte.' => 'Geen kaart opgeslagen: waardeer hierboven eerst op, daarmee wordt de kaart opgeslagen.',
+    'Bonjour,
+
+La recharge automatique du solde de « %s » a échoué (%s). Elle est désactivée. Votre solde ne change que lorsque le paiement est confirmé.
+
+Faites une recharge à la main pour enregistrer une carte valide, puis réactivez la recharge automatique :
+%s
+
+L\'équipe Trooper' => 'Hallo,
+
+Het automatisch opwaarderen van het saldo van “%s” is mislukt (%s). Het is uitgeschakeld. Uw saldo verandert pas wanneer de betaling is bevestigd.
+
+Waardeer handmatig op om een geldige kaart op te slaan en schakel automatisch opwaarderen daarna weer in:
+%s
+
+Het Trooper-team',
+    'Le seuil ne peut pas être négatif.' => 'De drempel mag niet negatief zijn.',
+    'Montant rechargé (zł)' => 'Opwaardeerbedrag (zł)',
+    'Pour activer la recharge automatique, faites d\'abord une recharge : votre carte est enregistrée à ce paiement.' => 'Waardeer eerst op om automatisch opwaarderen in te schakelen: uw kaart wordt bij die betaling opgeslagen.',
+    'Quand le solde disponible passe sous le seuil, il est rechargé du montant choisi avec la carte de votre dernière recharge, au plus une fois par 24 heures. Si le paiement échoue, la recharge automatique se désactive et le propriétaire est prévenu par e-mail.' => 'Zodra het beschikbare saldo onder de drempel komt, wordt het opgewaardeerd met het gekozen bedrag via de kaart van uw laatste opwaardering, hoogstens eenmaal per 24 uur. Mislukt de betaling, dan schakelt automatisch opwaarderen zichzelf uit en krijgt de eigenaar een e-mail.',
+    'Recharge automatique' => 'Automatisch opwaarderen',
+    'Recharge automatique activée.' => 'Automatisch opwaarderen ingeschakeld.',
+    'Recharge automatique désactivée.' => 'Automatisch opwaarderen uitgeschakeld.',
+    'La recharge automatique n\'est pas encore disponible.' => 'Automatisch opwaarderen is nog niet beschikbaar.',
+    'Seuil (zł)' => 'Drempel (zł)',
+    'Seuls le propriétaire et les administrateurs règlent la recharge automatique.' => 'Alleen de eigenaar en beheerders kunnen automatisch opwaarderen instellen.',
+    'Trooper : la recharge automatique a échoué' => 'Trooper: automatisch opwaarderen is mislukt',
+    'Seuil de %d zł au plus.' => 'Drempel van hooguit %d zł.',
+    'Ajustement Trooper' => 'Trooper-correctie',
+    'Ajustement Trooper : %s' => 'Trooper-correctie: %s',
+    'Alerte sous %s zł.' => 'Waarschuwing onder %s zł.',
+    'Au-delà des crédits du mois, un crédit coûte %s zł, TVA comprise. Le solde est en złotys et ce que vous ne dépensez pas est conservé.' => 'Na de maandelijkse credits kost één credit %s zł, inclusief btw. Het saldo staat in zloty en wat u niet uitgeeft, blijft bewaard.',
+    'Au-delà, il faut recharger le solde pour continuer.' => 'Daarna moet het saldo worden opgewaardeerd om door te gaan.',
+    'Au-delà, le solde de l\'entreprise (%s zł) paie la suite.' => 'Daarna betaalt het saldo van het bedrijf (%s zł) de rest.',
+    'Bonjour,
+
+Le solde de « %s » est de %s zł, sous le seuil de %s zł. Quand les crédits du mois d\'un agent sont épuisés, une tâche que le solde ne couvre plus est refusée.
+
+Recharger le solde : %s
+
+Vous ne recevrez pas d\'autre message tant que le solde ne sera pas repassé au-dessus du seuil.
+
+L\'équipe Trooper' => 'Hallo,
+
+Het saldo van “%s” is %s zł, onder de drempel van %s zł. Zodra de maandelijkse credits van een agent op zijn, wordt een taak die het saldo niet meer dekt geweigerd.
+
+Saldo opwaarderen: %s
+
+U ontvangt geen nieuw bericht zolang het saldo niet weer boven de drempel is.
+
+Het Trooper-team',
+    'Chaque tâche consomme des crédits, selon sa taille. Les crédits du mois de l\'agent paient d\'abord, puis le solde de l\'entreprise, s\'il couvre la tâche. Sinon la tâche est refusée avant de commencer : jamais de dépassement facturé. Alertes à 80 % et 100 %.' => 'Elke taak verbruikt credits, afhankelijk van de omvang. Eerst betalen de maandelijkse credits van de agent, daarna het saldo van het bedrijf, als dat de taak dekt. Anders wordt de taak geweigerd voordat ze begint: nooit een gefactureerde overschrijding. Waarschuwingen bij 80 % en 100 %.',
+    'Le solde prend le relais quand les crédits du mois sont épuisés. Il est réservé aux entreprises abonnées.' => 'Het saldo neemt het over wanneer de maandelijkse credits op zijn. Het is voorbehouden aan bedrijven met een abonnement.',
+    'Montant' => 'Bedrag',
+    'Mouvement' => 'Mutatie',
+    'Recharge' => 'Opwaardering',
+    'Recharge automatique : activée, de %d zł quand le solde passe sous %d zł.' => 'Automatische opwaardering: aan, %d zł wanneer het saldo onder %d zł komt.',
+    'Recharge automatique : désactivée.' => 'Automatische opwaardering: uit.',
+    'Remboursement' => 'Terugbetaling',
+    'Régler' => 'Instellen',
+    'Solde' => 'Saldo',
+    'Solde bas : %s. Quand les crédits du mois d\'un agent sont épuisés, une tâche que le solde ne couvre plus est refusée.' => 'Laag saldo: %s. Zodra de maandelijkse credits van een agent op zijn, wordt een taak die het saldo niet meer dekt geweigerd.',
+    'Trooper : solde bas, %s zł' => 'Trooper: laag saldo, %s zł',
+    'Tâche n°%d' => 'Taak nr. %d',
+    'Tâches au-delà des crédits' => 'Taken boven de credits',
 ];

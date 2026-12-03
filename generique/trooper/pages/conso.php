@@ -1,7 +1,7 @@
 <?php
 // Consommation et budgets par poste : des crédits, l'humeur de Troop, et les plafonds.
+// Un collaborateur n'y voit, en lecture seule, que la carte Solde (ni bouton, ni lien vers les plafonds).
 defined('TROOPER') || exit;
-tr_exiger($ctx, 'admin');
 $f = $ctx['firma'];
 $postes = wsm_ai_postes($pdo, (int) $f['id']);
 $mois = [];
@@ -15,7 +15,9 @@ $global = wsm_ai_conso_mois_firma($pdo, (int) $f['id']);
 tr_head(t('Consommation'), $ctx, 'conso');
 ?>
 <h1><?= e(t('Consommation')) ?></h1>
-<p class="intro"><?= e(t('Chaque tâche consomme des crédits, selon sa taille. Une tâche qui dépasserait le budget restant est refusée avant de commencer : jamais de dépassement facturé. Alertes à 80 % et 100 %.')) ?></p>
+<p class="intro"><?= e(t('Chaque tâche consomme des crédits, selon sa taille. Les crédits du mois de l\'agent paient d\'abord, puis le solde de l\'entreprise, s\'il couvre la tâche. Sinon la tâche est refusée avant de commencer : jamais de dépassement facturé. Alertes à 80 % et 100 %.')) ?></p>
+<?= tr_solde_carte($ctx, $pdo) ?>
+<?php if (!tr_admin($ctx)) { tr_foot(); return; } ?>
 <?php if ((int) $f['budget_global'] > 0): ?>
 <section class="carte"><h2><?= e(t('Plafond de l\'entreprise')) ?></h2>
   <p><?= e(t('%d crédits utilisés ce mois sur %d, tous agents.', (int) $global, (int) $f['budget_global'])) ?> <a href="<?= e(tr_url('entreprise')) ?>"><?= e(t('Modifier')) ?></a></p>

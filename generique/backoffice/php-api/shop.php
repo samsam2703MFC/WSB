@@ -854,12 +854,17 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
         : ['status' => 'skipped']);
     $reverseCharge = wsm_shop_reverse_charge($pdo, $country, $vies);
 
+    // Plafond de quantité et produits hors vitrine : la boutique publique garde
+    // ses garde-fous, seules les commandes créées par le code (la recharge
+    // Trooper : quantité = montant en zł, produit non listé) les relèvent.
+    $qtyMax = max(1, (int) ($opts['qty_max'] ?? WSM_SHOP_MAX_QTY));
+    $caches = array_map('strval', (array) ($opts['produits_caches'] ?? []));
     $wanted = [];
     foreach ($items as $it) {
         $id  = trim((string) ($it['id'] ?? ''));
         $qty = (int) ($it['qty'] ?? 0);
         if ($id === '' || $qty <= 0) continue;
-        if ($qty > WSM_SHOP_MAX_QTY) $qty = WSM_SHOP_MAX_QTY;
+        if ($qty > $qtyMax) $qty = $qtyMax;
         $wanted[$id] = ($wanted[$id] ?? 0) + $qty;   // le même produit deux fois = une seule ligne
     }
     if (!$wanted) $e['items'] = 'koszyk pusty';
@@ -872,7 +877,8 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
     $picked = [];
     $fizyczny = false;   // le panier contient-il au moins un objet à expédier ?
     foreach ($wanted as $id => $qty) {
-        $st = $pdo->prepare("SELECT * FROM wsm_products WHERE id = ? AND shop_visible = 1 AND active = 1");
+        $st = $pdo->prepare("SELECT * FROM wsm_products WHERE id = ? AND active = 1"
+                          . (in_array((string) $id, $caches, true) ? '' : ' AND shop_visible = 1'));
         $st->execute([$id]);
         $r = $st->fetch();
         if (!$r) { $e['items'] = 'produkt niedostępny: ' . $id; continue; }
@@ -1532,12 +1538,55 @@ function wsm_shop_create_order(PDO $pdo, array $body): array {
     $vies = wsm_vies_check($pdo, (string) $buyer['vat_eu']);
     if (wsm_vies_blocks($vies)) return [null, ['vat_eu' => $vies['reason'] ?: 'nieznany w VIES']];
 
+    // Le reste (devis refait avec le pays et le régime de TVA, stock, lignes,
+    // expédition, bon, événements) vit dans wsm_order_creer(), que la recharge
+    // Trooper réutilise : une seule façon d'écrire une commande.
+    $client = $buyer + [
+        'delivery_method' => $method,
+        'vies'    => $vies,
+        'voucher' => $code_bon,
+        'source'  => (string) ($body['source'] ?? ''),
+        // L'accord pour un e-paragon (fiskal.php, règle 3). La case n'est
+        // proposée que lorsqu'une caisse fiscale est branchée : absente,
+        // on n'écrit rien plutôt qu'un « oui » qu'on n'a pas demandé.
+        'paragon_forma' => !array_key_exists('e_paragon', $body) || $body['e_paragon'] === null ? ''
+                         : (!empty($body['e_paragon']) ? 'e' : 'papier'),
+    ];
+    return wsm_order_creer($pdo, $client, (array) ($body['items'] ?? []), $lang);
+}
+
+/**
+ * Écrit la commande : devis refait (pays, régime de TVA, bon), stock
+ * décrémenté, lignes figées, expédition préparée, accusé de réception. Tout
+ * dans une transaction, une commande à moitié écrite serait pire qu'une
+ * commande refusée. Commune au panier (wsm_shop_create_order) et à la
+ * recharge Trooper (wsm_ai_recharge_commande).
+ *
+ * $client : l'acheteur DÉJÀ validé (wsm_validate_buyer) plus delivery_method,
+ * vies, voucher, source, paragon_forma. Pour une commande créée par le code :
+ * sans_remise (aucun tarif pro), qty_max (relève le plafond de quantité) et produits_caches (ids hors
+ * vitrine commandables) ; la boutique publique ne les passe jamais.
+ * $lignes : [['id' => produit, 'qty' => n], ...].
+ *
+ * @return array [commande|null, erreurs]
+ */
+function wsm_order_creer(PDO $pdo, array $client, array $lignes, string $lang): array {
+    $buyer  = $client;
+    $method = (string) ($client['delivery_method'] ?? 'inpost_locker');
+    $vies   = (array) ($client['vies'] ?? ['status' => 'skipped']);
+    $code_bon = (string) ($client['voucher'] ?? '');
+    $body = ['items' => $lignes, 'source' => (string) ($client['source'] ?? '')];
+    $optsHors = array_filter(['qty_max' => $client['qty_max'] ?? null, 'produits_caches' => $client['produits_caches'] ?? null],
+                             fn($v) => $v !== null);
+
     // Le devis est REFAIT avec le pays et le régime de TVA : c'est lui qui fait
     // foi, pas celui qu'a vu le navigateur.
     $shipCountry = (string) ($buyer['ship_country'] ?: WSM_SHOP_HOME_COUNTRY);
-    [$quote, $qErr2] = wsm_shop_quote($pdo, (array) ($body['items'] ?? []), $method, $lang,
-        ['country' => $shipCountry, 'vies' => $vies, 'email' => (string) ($buyer['email'] ?? ''),
-         'voucher' => $code_bon]);
+    [$quote, $qErr2] = wsm_shop_quote($pdo, $lignes, $method, $lang,
+        ['country' => $shipCountry, 'vies' => $vies,
+         // sans_remise : un montant à créditer ne se rabote pas (tarif pro).
+         'email' => !empty($client['sans_remise']) ? '' : (string) ($buyer['email'] ?? ''),
+         'voucher' => $code_bon] + $optsHors);
     if ($qErr2) return [null, $qErr2];
 
     // Un code tapé et refusé ARRÊTE la commande. Laisser passer serait faire
@@ -1585,11 +1634,7 @@ function wsm_shop_create_order(PDO $pdo, array $body): array {
             'first_name' => $buyer['first_name'], 'last_name' => $buyer['last_name'],
             'company' => $buyer['company'], 'nip' => $buyer['nip'], 'vat_eu' => $buyer['vat_eu'],
             'invoice' => $buyer['invoice'],
-            // L'accord pour un e-paragon (fiskal.php, règle 3). La case n'est
-            // proposée que lorsqu'une caisse fiscale est branchée : absente,
-            // on n'écrit rien plutôt qu'un « oui » qu'on n'a pas demandé.
-            'paragon_forma' => !array_key_exists('e_paragon', $body) || $body['e_paragon'] === null ? ''
-                             : (!empty($body['e_paragon']) ? 'e' : 'papier'),
+            'paragon_forma' => (string) ($client['paragon_forma'] ?? ''),
             'bill_street' => $buyer['bill_street'], 'bill_building' => $buyer['bill_building'],
             'bill_postcode' => $buyer['bill_postcode'], 'bill_city' => $buyer['bill_city'],
             'bill_country' => $buyer['bill_country'],
@@ -1926,7 +1971,16 @@ function wsm_order_mark_paid(PDO $pdo, int $orderId, string $actor = 'stripe'): 
                           paid_at = CURRENT_TIMESTAMP
                     WHERE id = ? AND payment_status <> 'oplacone'");
     $u->execute([$orderId]);
-    if ($u->rowCount() === 0) return false;                  // déjà encaissée (ou inconnue)
+    if ($u->rowCount() === 0) {                              // déjà encaissée (ou inconnue)
+        // Une recharge Trooper payée mais pas créditée (adresse inconnue, panne) se rejoue ici : le
+        // webhook ou le retour redélivré réessaie, la référence UNIQUE interdit tout double crédit.
+        $ai = __DIR__ . '/agenci.php';
+        if (is_file($ai)) {
+            try { require_once $ai; wsm_ai_recharge_rejouer($pdo, $orderId); }
+            catch (Throwable $e) { error_log('[trooper] rejeu de la recharge ' . $orderId . ' : ' . $e->getMessage()); }
+        }
+        return false;
+    }
     // Les tentatives Stripe ne passent PAS en bloc à « opłacone » : seule la
     // session réellement payée l'est (wsm_stripe_apply_session). Une page
     // « Zapłać » rechargée trois fois ouvre trois sessions ; les marquer

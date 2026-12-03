@@ -111,7 +111,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Płatności' => null]);
   </p>
   <dl class="kv">
     <dt>Adres webhooka</dt><dd class="adres"><?= h(wsm_stripe_webhook_url()) ?></dd>
-    <dt>Zdarzenia</dt><dd>checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, dla <b>kont połączonych</b> (Connect)</dd>
+    <dt>Zdarzenia</dt><dd>checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, payment_intent.succeeded, payment_intent.payment_failed, dla <b>kont połączonych</b> (Connect)</dd>
     <dt>Konto sklepu</dt><dd class="adres"><?= $acct !== '' ? h($acct) : '-' ?></dd>
   </dl>
 </form>

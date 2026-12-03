@@ -419,7 +419,6 @@ The Trooper team',
     'Chaque mois' => 'Every month',
     'Chaque samedi à %s' => 'Every Saturday at %s',
     'Chaque semaine' => 'Every week',
-    'Chaque tâche consomme des crédits, selon sa taille. Une tâche qui dépasserait le budget restant est refusée avant de commencer : jamais de dépassement facturé. Alertes à 80 % et 100 %.' => 'Each task uses credits, depending on its size. A task that would exceed the remaining budget is refused before it starts: you are never billed for overruns. Alerts at 80% and 100% each budget period.',
     'Chaque vendredi à %s' => 'Every Friday at %s',
     'Charte' => 'Brand guidelines',
     'Charte / ton' => 'Brand guidelines / tone',
@@ -490,6 +489,7 @@ The Trooper team',
     'Crédits : %d utilisés, %d restants sur %d pour l\'essai.' => 'Credits: %d used, %d of %d left for the trial.',
     'Crédits : %d utilisés, %d restants sur %d, remise à zéro le %s.' => 'Credits: %d used, %d of %d left, reset on %s.',
     'Crédits insuffisants : cette tâche peut en coûter jusqu\'à %s, il en reste %s.' => 'Not enough credits: this task may cost up to %s, and %s are left.',
+    'Crédits du mois épuisés et solde insuffisant : cette tâche peut en coûter jusqu\'à %s. Recharger le solde pour continuer.' => 'Monthly credits used up and the balance is too low: this task may cost up to %s. Top up the balance to continue.',
     'Crédits max par exécution' => 'Max credits per run',
     'Créer (en pause)' => 'Create (paused)',
     'Créer un espace pour cette marque' => 'Create a workspace for this brand',
@@ -1363,4 +1363,88 @@ The Trooper team',
     'Propriétaire de la marque changé' => 'Brand owner changed',
     'Rattachement à la marque' => 'Joined the brand',
     'repérés : %s' => 'found: %s',
+    '%d zł au minimum' => '%d zł minimum',
+    'Autre montant (zł)' => 'Other amount (zł)',
+    'Choisir un montant' => 'Choose an amount',
+    'Choisissez un montant.' => 'Choose an amount.',
+    'Commande %s créée.' => 'Order %s created.',
+    'La commande de recharge n\'a pas pu être créée.' => 'The top-up order could not be created.',
+    'La recharge est réservée aux entreprises abonnées.' => 'Top-ups are only available to subscribed companies.',
+    'Le paiement en ligne est indisponible pour le moment.' => 'Online payment is unavailable for now.',
+    'Le solde prend le relais quand les crédits du mois d\'un agent sont épuisés. Il est en złotys, TVA comprise, et ce que vous ne dépensez pas est conservé sans limite.' => 'The balance takes over when an agent\'s monthly credits run out. It is in zloty, VAT included, and what you do not spend is kept with no time limit.',
+    'Paiement sécurisé par carte, sur la page de paiement de la boutique. Le solde est crédité dès que le paiement est confirmé. Une facture avec TVA est émise à l\'identité de votre commande d\'abonnement si elle portait un NIP ; sinon, vous recevez un reçu.' => 'Secure card payment on the shop\'s payment page. The balance is credited as soon as the payment is confirmed. A VAT invoice is issued with the details of your subscription order if it carried a tax ID (NIP); otherwise you receive a receipt.',
+    'Payer' => 'Pay',
+    'Recharge %s' => 'Top-up %s',
+    'Recharge de %d zł au moins.' => 'Top-up of at least %d zł.',
+    'Recharge de %d zł au plus.' => 'Top-up of at most %d zł.',
+    'Recharger' => 'Top up',
+    'Recharger le solde' => 'Top up the balance',
+    'Seuls le propriétaire et les administrateurs rechargent le solde.' => 'Only the owner and administrators can top up the balance.',
+    'Solde actuel' => 'Current balance',
+    'Activer la recharge automatique' => 'Turn on automatic top-up',
+    'Aucune carte enregistrée : faites d\'abord une recharge ci-dessus, elle fournit la carte.' => 'No card saved: make a top-up above first, it saves the card.',
+    'Bonjour,
+
+La recharge automatique du solde de « %s » a échoué (%s). Elle est désactivée. Votre solde ne change que lorsque le paiement est confirmé.
+
+Faites une recharge à la main pour enregistrer une carte valide, puis réactivez la recharge automatique :
+%s
+
+L\'équipe Trooper' => 'Hello,
+
+The automatic top-up of the balance of “%s” failed (%s). It has been turned off. Your balance only changes once the payment is confirmed.
+
+Make a top-up by hand to save a valid card, then turn automatic top-up back on:
+%s
+
+The Trooper team',
+    'Le seuil ne peut pas être négatif.' => 'The threshold cannot be negative.',
+    'Montant rechargé (zł)' => 'Top-up amount (zł)',
+    'Pour activer la recharge automatique, faites d\'abord une recharge : votre carte est enregistrée à ce paiement.' => 'To turn on automatic top-up, make a top-up first: your card is saved with that payment.',
+    'Quand le solde disponible passe sous le seuil, il est rechargé du montant choisi avec la carte de votre dernière recharge, au plus une fois par 24 heures. Si le paiement échoue, la recharge automatique se désactive et le propriétaire est prévenu par e-mail.' => 'When the available balance falls below the threshold, it is topped up by the chosen amount with the card from your last top-up, at most once every 24 hours. If the payment fails, automatic top-up turns itself off and the owner is told by e-mail.',
+    'Recharge automatique' => 'Automatic top-up',
+    'Recharge automatique activée.' => 'Automatic top-up turned on.',
+    'Recharge automatique désactivée.' => 'Automatic top-up turned off.',
+    'La recharge automatique n\'est pas encore disponible.' => 'Automatic top-up is not available yet.',
+    'Seuil (zł)' => 'Threshold (zł)',
+    'Seuls le propriétaire et les administrateurs règlent la recharge automatique.' => 'Only the owner and administrators can set automatic top-up.',
+    'Trooper : la recharge automatique a échoué' => 'Trooper: automatic top-up failed',
+    'Seuil de %d zł au plus.' => 'Threshold of %d zł at most.',
+    'Ajustement Trooper' => 'Trooper adjustment',
+    'Ajustement Trooper : %s' => 'Trooper adjustment: %s',
+    'Alerte sous %s zł.' => 'Alert below %s zł.',
+    'Au-delà des crédits du mois, un crédit coûte %s zł, TVA comprise. Le solde est en złotys et ce que vous ne dépensez pas est conservé.' => 'Beyond the monthly credits, one credit costs %s zł, VAT included. The balance is in złoty and whatever you do not spend is kept.',
+    'Au-delà, il faut recharger le solde pour continuer.' => 'Beyond that, the balance must be topped up to continue.',
+    'Au-delà, le solde de l\'entreprise (%s zł) paie la suite.' => 'Beyond that, the company balance (%s zł) pays for the rest.',
+    'Bonjour,
+
+Le solde de « %s » est de %s zł, sous le seuil de %s zł. Quand les crédits du mois d\'un agent sont épuisés, une tâche que le solde ne couvre plus est refusée.
+
+Recharger le solde : %s
+
+Vous ne recevrez pas d\'autre message tant que le solde ne sera pas repassé au-dessus du seuil.
+
+L\'équipe Trooper' => 'Hello,
+
+The balance of “%s” is %s zł, below the %s zł threshold. When an agent\'s monthly credits run out, a task that the balance no longer covers is refused.
+
+Top up the balance: %s
+
+You will not receive another message until the balance is back above the threshold.
+
+The Trooper team',
+    'Chaque tâche consomme des crédits, selon sa taille. Les crédits du mois de l\'agent paient d\'abord, puis le solde de l\'entreprise, s\'il couvre la tâche. Sinon la tâche est refusée avant de commencer : jamais de dépassement facturé. Alertes à 80 % et 100 %.' => 'Every task uses credits, depending on its size. The agent\'s monthly credits pay first, then the company balance, if it covers the task. Otherwise the task is refused before it starts: you are never billed for overruns. Alerts at 80% and 100%.',
+    'Le solde prend le relais quand les crédits du mois sont épuisés. Il est réservé aux entreprises abonnées.' => 'The balance takes over when the monthly credits run out. It is reserved for subscribed companies.',
+    'Montant' => 'Amount',
+    'Mouvement' => 'Movement',
+    'Recharge' => 'Top-up',
+    'Recharge automatique : activée, de %d zł quand le solde passe sous %d zł.' => 'Automatic top-up: on, %d zł when the balance falls below %d zł.',
+    'Recharge automatique : désactivée.' => 'Automatic top-up: off.',
+    'Remboursement' => 'Refund',
+    'Régler' => 'Set up',
+    'Solde' => 'Balance',
+    'Solde bas : %s. Quand les crédits du mois d\'un agent sont épuisés, une tâche que le solde ne couvre plus est refusée.' => 'Low balance: %s. When an agent\'s monthly credits run out, a task that the balance no longer covers is refused.',
+    'Trooper : solde bas, %s zł' => 'Trooper: low balance, %s zł',
+    'Tâche n°%d' => 'Task no. %d',
+    'Tâches au-delà des crédits' => 'Tasks beyond the credits',
 ];

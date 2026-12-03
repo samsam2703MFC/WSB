@@ -173,6 +173,7 @@ function pagesClient() {
             await Promise.all([pg.waitForLoadState('load'), f.$eval('button[type=submit]', (b) => b.click())]); await pg.waitForTimeout(200); } },
         { nom: 'conso', url: T('conso'), roles: tous },
         { nom: 'abonnement', url: T('abonnement'), roles: tous },
+        { nom: 'recharge', url: T('recharge'), roles: tous },
         { nom: 'confidentialite', url: T('confidentialite'), roles: tous },
         { nom: 'page-inconnue', url: T('nexiste-pas'), roles: ['proprio'] },
     ].map((x) => ({ ...x, zone: 'client' }));
@@ -185,6 +186,7 @@ function pagesConsole() {
         { nom: 'agenci-commercial', url: C('agenci.php?kod=commercial') },
         { nom: 'firmy', url: C('firmy.php') },
         { nom: 'firmy-fiche', url: C('firmy.php?id=1') },
+        { nom: 'firmy-solde', url: () => `/backoffice/firmy.php?id=${SEED.firma_solde}` },
         { nom: 'marki', url: C('marki.php') },
         { nom: 'marki-fiche', url: () => `/backoffice/marki.php?id=${SEED.marque}` },
         { nom: 'marki-sklep', url: () => `/backoffice/marki.php?id=${SEED.marque}&sklep=${SEED.magasin}#sklep` },

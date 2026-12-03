@@ -42,6 +42,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } elseif (isset($_POST['wyjatki'])) {
         [$ok, $flash] = wsm_ai_exceptions_zapisz($pdo, $id, (array) ($_POST['model'] ?? []), $kto);
         $kind = $ok ? 'ok' : 'err';
+    } elseif (isset($_POST['koryguj'])) {
+        $kw = str_replace([' ', ','], ['', '.'], trim((string) ($_POST['kwota'] ?? '')));
+        if (!preg_match('/^[+-]?\d+(\.\d{1,2})?$/', $kw)) { $flash = 'Podaj kwotę w złotych, np. 50 albo -12,50.'; $kind = 'err'; }
+        else {
+            [$ok, $flash] = wsm_ai_solde_ajuster_console($pdo, $id, (int) round((float) $kw * 100), (string) ($_POST['powod'] ?? ''), $kto, $me, (string) ($_POST['nonce'] ?? ''));
+            $kind = $ok ? 'ok' : 'err';
+        }
+        // POST puis redirection : un rafraîchissement ne rejoue pas la correction.
+        if (session_status() === PHP_SESSION_ACTIVE) { $_SESSION['firmy_flash'] = [$flash, $kind]; header('Location: firmy.php?id=' . $id, true, 303); exit; }
+    } elseif (isset($_POST['zaksieguj'])) {
+        [$ok, $flash] = wsm_ai_recharge_rejouer_console($pdo, $id, (int) $_POST['zaksieguj'], $kto, $me);
+        $kind = $ok ? 'ok' : 'err';
+        if (session_status() === PHP_SESSION_ACTIVE) { $_SESSION['firmy_flash'] = [$flash, $kind]; header('Location: firmy.php?id=' . $id, true, 303); exit; }
     } elseif (isset($_POST['usun'])) {
         $f = wsm_ai_firma($pdo, $id);
         if (!$f || trim((string) ($_POST['potwierdz'] ?? '')) !== (string) $f['nom']) { $flash = 'Wpisz dokładnie nazwę firmy, aby potwierdzić.'; $kind = 'err'; }
@@ -49,6 +62,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     }
 }
 
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !empty($_SESSION['firmy_flash'])) { [$flash, $kind] = $_SESSION['firmy_flash']; unset($_SESSION['firmy_flash']); }
 $f = $id > 0 ? wsm_ai_firma($pdo, $id) : null;
 console_head($f ? (string) $f['nom'] : 'Firmy klientów', $me, AGENCI_CSS, '');
 console_flash($flash, $kind);
@@ -118,6 +132,9 @@ else:
     $st->execute([(int) $f['id']]);
     $taches = array_column($st->fetchAll() ?: [], 'n', 'statut');
     $exc = json_decode((string) $f['exceptions_json'], true) ?: [];
+    $saldo = wsm_ai_solde($pdo, (int) $f['id']);
+    $saldoLinie = wsm_ai_solde_lignes($pdo, (int) $f['id'], 20);
+    $doZaksiegowania = wsm_ai_recharges_a_rejouer($pdo, (int) $f['id']);
 ?>
   <div class="kol2">
     <div class="panel">
@@ -190,6 +207,41 @@ else:
       </tr>
       <?php endforeach; ?>
       </tbody>
+    </table></div>
+    <?php endif; ?>
+  </div>
+
+  <div class="panel">
+    <h2>Saldo przedpłacone</h2>
+    <p>Saldo: <b><?= h(agenci_zl($saldo)) ?></b> · do dyspozycji: <?= h(agenci_zl(wsm_ai_solde_disponible($pdo, (int) $f['id']))) ?>
+      · próg alertu: <?= h(agenci_zl(wsm_ai_solde_seuil($f))) ?>
+      · doładowanie automatyczne: <?= !empty($f['solde_auto']) ? 'tak (od ' . (int) $f['solde_auto_seuil'] . ' zł, o ' . (int) $f['solde_auto_montant'] . ' zł)' : 'nie' ?></p>
+    <?php if ($doZaksiegowania): ?>
+    <h3>Opłacone doładowania bez wpisu w saldzie</h3>
+    <p class="hint">Płatność jest przyjęta, ale saldo nie zostało zasilone (błąd księgowania). Przycisk ponawia księgowanie: nie da się zaksięgować dwa razy.</p>
+    <ul><?php foreach ($doZaksiegowania as $o): ?>
+      <li><span class="mono"><?= h((string) $o['code']) ?></span>, <?= h(agenci_zl((int) $o['total_gross'])) ?>, <?= h(agenci_data((string) $o['created_at'], true)) ?>
+        <?php if ($isAdmin): ?><form method="post"><?= console_csrf_field() ?><input type="hidden" name="id" value="<?= (int) $f['id'] ?>">
+          <button type="submit" name="zaksieguj" value="<?= (int) $o['id'] ?>">Ponów zaksięgowanie</button></form><?php endif; ?></li>
+    <?php endforeach; ?></ul>
+    <?php endif; ?>
+    <?php if ($isAdmin && $f['donnees'] !== 'supprimees'): ?>
+    <form method="post" class="row-form"><?= console_csrf_field() ?><input type="hidden" name="id" value="<?= (int) $f['id'] ?>">
+      <input type="hidden" name="nonce" value="<?= h(bin2hex(random_bytes(12))) ?>">
+      <input type="text" name="kwota" placeholder="Kwota w zł (ujemna = odjęcie)" inputmode="decimal" required>
+      <input type="text" name="powod" placeholder="Powód (widoczny dla klienta)" maxlength="200" required>
+      <button type="submit" name="koryguj" value="1">Koryguj saldo</button></form>
+    <p class="hint">Saldo nie może spaść poniżej zera. Korekta trafia do historii salda klienta i do dziennika.</p>
+    <?php endif; ?>
+    <?php if (!$saldoLinie): ?><p class="muted">Brak ruchów.</p><?php else: ?>
+    <div class="tablewrap"><table class="rwd">
+      <thead><tr><th>Data</th><th>Rodzaj</th><th>Opis</th><th class="num">Kwota</th><th>Kto</th></tr></thead>
+      <tbody><?php foreach ($saldoLinie as $l): ?>
+        <tr><td data-l="Data"><?= h(agenci_data((string) $l['created_at'], true)) ?></td><td data-l="Rodzaj"><?= h(['recharge' => 'Doładowanie', 'debit' => 'Obciążenie zadaniem', 'ajustement' => 'Korekta', 'remboursement' => 'Zwrot'][$l['type']] ?? 'Inny') ?></td>
+          <td data-l="Opis"><?= h($l['type'] === 'ajustement' ? (string) $l['libelle'] : (preg_match('/^(commande|tache):(\d+)$/', (string) $l['ref'], $mm) ? ($mm[1] === 'tache' ? 'Zadanie nr ' : 'Zamówienie nr ') . $mm[2] : 'Płatność Stripe')) ?></td>
+          <td data-l="Kwota" class="num"><?= h(($l['montant'] > 0 ? '+' : '') . agenci_zl((int) $l['montant'])) ?></td>
+          <td data-l="Kto"><?= h((string) $l['created_by']) ?></td></tr>
+      <?php endforeach; ?></tbody>
     </table></div>
     <?php endif; ?>
   </div>
