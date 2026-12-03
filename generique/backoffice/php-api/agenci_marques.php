@@ -536,7 +536,11 @@ function wsm_ai_rattacher_deplacer(PDO $pdo, array $firma, array $cible, ?array 
         $u = $pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ?, updated_at = ? WHERE id = ? AND marque_id = ?");
         $u->execute([$nouvelle, $now, $fid, $aid]);
         if ($u->rowCount() !== 1) throw new RuntimeException('la marque du client a changé entre-temps');
-        $pdo->prepare("DELETE FROM wsm_ai_marques WHERE id = ?")->execute([$aid]);
+        // Les invitations en attente de la marque provisoire n'ont plus d'objet. Un autre client vivant sur cette marque : tout est annulé.
+        $pdo->prepare("UPDATE wsm_ai_invitations SET used_at = ? WHERE marque_id = ? AND used_at IS NULL")->execute([$now, $aid]);
+        $d = $pdo->prepare("DELETE FROM wsm_ai_marques WHERE id = ? AND NOT EXISTS (SELECT 1 FROM wsm_ai_firmy WHERE marque_id = ? AND id <> ? AND donnees <> 'supprimees')");
+        $d->execute([$aid, $aid, $fid]);
+        if ($d->rowCount() !== 1) throw new RuntimeException('un autre client est sur la marque provisoire');
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
@@ -610,4 +614,95 @@ function wsm_ai_detacher(PDO $pdo, int $firmaId, string $acteur): array {
     wsm_ai_journal($pdo, $firmaId, $acteur, 'marque_detachee', $detail);
     if ((int) $ancienne['proprietaire_firma_id'] > 0) wsm_ai_journal($pdo, (int) $ancienne['proprietaire_firma_id'], $acteur, 'marque_detachee', $detail);
     return [true, wsm_ai_t('L\'espace %s a quitté la marque %s.', $firma['nom'], $ancienne['nom'])];
+}
+
+
+// ---------------------------------------------------------------------------
+//  Export et purge (spec §13)
+// ---------------------------------------------------------------------------
+
+/** Les métadonnées d'un média pour l'export : le nom stocké, jamais le contenu ni un chemin absolu. */
+function wsm_ai_marques_export_media(array $l): array {
+    return array_intersect_key($l, array_flip(['id', 'portee', 'magasin_id', 'type', 'role', 'fichier', 'mime', 'octets', 'largeur', 'hauteur', 'titre', 'alt',
+        'mots_cles', 'occasion', 'produit', 'langue', 'publie_le', 'expire_le', 'credit', 'droits', 'created_at', 'updated_at']));
+}
+
+/**
+ * Ce que Trooper garde de la marque pour ce client : son nom, ses magasins, ses
+ * médias de portée client et magasin. Le propriétaire de la marque reçoit en
+ * plus la charte, les magasins de la marque et les médias de portée marque ;
+ * un franchisé ne reçoit jamais de données de marque.
+ */
+function wsm_ai_marques_export(PDO $pdo, array $firma): array {
+    $fid = (int) $firma['id'];
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    if (!$marque) return [];
+    $mid = (int) $marque['id'];
+    $proprio = wsm_ai_marque_proprietaire($marque, $firma);
+    $champs = 'id, nom, adresse, code_postal, ville, pays, horaires, created_at, updated_at';
+    $st = $pdo->prepare("SELECT $champs FROM wsm_ai_magasins WHERE marque_id = ? AND firma_id = ? ORDER BY id");
+    $st->execute([$mid, $fid]);
+    $r = ['marque' => ['nom' => (string) $marque['nom'], 'proprietaire' => $proprio], 'magasins' => $st->fetchAll() ?: []];
+    $st = $pdo->prepare("SELECT * FROM wsm_ai_medias WHERE marque_id = ? AND firma_id = ? AND portee IN ('client', 'magasin') ORDER BY id");
+    $st->execute([$mid, $fid]);
+    $r['medias'] = array_map('wsm_ai_marques_export_media', $st->fetchAll() ?: []);
+    if ($proprio) {
+        $r['charte'] = wsm_ai_charte($pdo, $mid);
+        $st = $pdo->prepare("SELECT $champs FROM wsm_ai_magasins WHERE marque_id = ? ORDER BY id");
+        $st->execute([$mid]);
+        $r['magasins_marque'] = $st->fetchAll() ?: [];
+        $st = $pdo->prepare("SELECT * FROM wsm_ai_medias WHERE marque_id = ? AND portee = 'marque' ORDER BY id");
+        $st->execute([$mid]);
+        $r['medias_marque'] = array_map('wsm_ai_marques_export_media', $st->fetchAll() ?: []);
+    }
+    return $r;
+}
+
+/** Les noms de fichiers (valides) de ces lignes de médias. */
+function wsm_ai_marques_noms_fichiers(array $lignes): array {
+    $r = [];
+    foreach ($lignes as $l) if (wsm_ai_media_nom_valide((string) $l['fichier'])) $r[] = (string) $l['fichier'];
+    return $r;
+}
+
+/** Efface les fichiers, APRÈS la validation de la transaction : un échec est journalisé, il n'annule rien. */
+function wsm_ai_marques_effacer_fichiers(array $noms): void {
+    foreach (array_unique($noms) as $n) {
+        if (!wsm_ai_media_nom_valide((string) $n)) continue;
+        $chemin = wsm_ai_media_dir() . '/' . $n;
+        if (file_exists($chemin) && !@unlink($chemin)) error_log('wsm_ai_marques_effacer_fichiers : impossible d\'effacer ' . $chemin);
+    }
+}
+
+/**
+ * La part « marque » de la purge d'un client, À APPELER DANS la transaction de
+ * wsm_ai_purger : ses médias de portée client et magasin (lignes), ses
+ * magasins sans exploitant, la marque sans propriétaire s'il la possédait ;
+ * s'il est le dernier client de la marque, ses médias, charte, magasins,
+ * invitations et la marque elle-même. Renvoie les fichiers à effacer, que
+ * l'appelant efface après la validation (wsm_ai_marques_effacer_fichiers).
+ * @return string[]
+ */
+function wsm_ai_marques_purger_client(PDO $pdo, int $firmaId): array {
+    $f = wsm_ai_firma($pdo, $firmaId);
+    $now = wsm_ai_maintenant();
+    $st = $pdo->prepare("SELECT fichier FROM wsm_ai_medias WHERE firma_id = ? AND portee IN ('client', 'magasin')");
+    $st->execute([$firmaId]);
+    $fichiers = wsm_ai_marques_noms_fichiers($st->fetchAll() ?: []);
+    $pdo->prepare("DELETE FROM wsm_ai_medias WHERE firma_id = ? AND portee IN ('client', 'magasin')")->execute([$firmaId]);
+    $pdo->prepare("UPDATE wsm_ai_magasins SET firma_id = 0, updated_at = ? WHERE firma_id = ?")->execute([$now, $firmaId]);
+    $pdo->prepare("UPDATE wsm_ai_marques SET proprietaire_firma_id = 0, updated_at = ? WHERE proprietaire_firma_id = ?")->execute([$now, $firmaId]);
+    $mid = (int) ($f['marque_id'] ?? 0);
+    if ($mid <= 0) return $fichiers;
+    $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_firmy WHERE marque_id = ? AND id <> ? AND donnees NOT IN ('supprimees', 'suppression_en_cours')");
+    $st->execute([$mid, $firmaId]);
+    if ((int) $st->fetchColumn() > 0) return $fichiers;
+    $st = $pdo->prepare("SELECT fichier FROM wsm_ai_medias WHERE marque_id = ?");
+    $st->execute([$mid]);
+    $fichiers = array_merge($fichiers, wsm_ai_marques_noms_fichiers($st->fetchAll() ?: []));
+    foreach (['wsm_ai_medias', 'wsm_ai_chartes', 'wsm_ai_magasins', 'wsm_ai_invitations'] as $t) {
+        $pdo->prepare("DELETE FROM $t WHERE marque_id = ?")->execute([$mid]);
+    }
+    $pdo->prepare("DELETE FROM wsm_ai_marques WHERE id = ?")->execute([$mid]);
+    return $fichiers;
 }

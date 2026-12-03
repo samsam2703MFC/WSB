@@ -1710,6 +1710,7 @@ function wsm_ai_export(PDO $pdo, int $firmaId): array {
             'taches' => $q("SELECT id, poste_id, fonction, demande, statut, mode, resultat, references_json, manque_json, action_json, action_statut, credits, created_at FROM wsm_ai_taches WHERE firma_id = ?"),
             'automatisations' => $q("SELECT nom, fonction, demande, frequence, heure, jour, actif, created_at FROM wsm_ai_automatisations WHERE firma_id = ?"),
             'api' => $q("SELECT nom, categorie, base_url, spec_source, spec_titre, ops_actives, auth_type, auth_nom, secret_fin, masquer, postes, statut, created_at FROM wsm_ai_apis WHERE firma_id = ?"),
+            'marque' => wsm_ai_marques_export($pdo, $f),
             'consommation' => $q("SELECT agent_kod, mois, appels, credits FROM wsm_ai_conso WHERE firma_id = ?"),
             'journal' => $q("SELECT acteur, action, detail, created_at FROM wsm_ai_journal WHERE firma_id = ?")];
 }
@@ -1754,8 +1755,10 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
     if ($u->rowCount() !== 1) return [false, wsm_ai_t('Une suppression est déjà en cours.')];
     $emails = array_column(wsm_ai_membres($pdo, $firmaId), 'email');
     $n = [];
+    $fichiers = [];
     $pdo->beginTransaction();
     try {
+        $fichiers = wsm_ai_marques_purger_client($pdo, $firmaId);
         foreach (['wsm_ai_validations', 'wsm_ai_taches', 'wsm_ai_sources', 'wsm_ai_automatisations', 'wsm_ai_apis', 'wsm_ai_membres'] as $t) {
             $st = $pdo->prepare("DELETE FROM $t WHERE firma_id = ?");
             $st->execute([$firmaId]);
@@ -1778,6 +1781,7 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
         $pdo->prepare("UPDATE wsm_ai_firmy SET donnees = 'conservees' WHERE id = ? AND donnees = 'suppression_en_cours'")->execute([$firmaId]);
         return [false, wsm_ai_t('La suppression a échoué ; rien n\'a été effacé. Réessayez.')];
     }
+    wsm_ai_marques_effacer_fichiers($fichiers);   // après la validation : un échec d'effacement n'annule pas la purge
     wsm_ai_journal($pdo, $firmaId, $acteur, 'purge', $motif . ' · ' . implode(', ', array_map(fn($k, $v) => substr($k, 7) . ":$v", array_keys($n), $n)));
     return [true, wsm_ai_t('Données supprimées : %s document(s), %s tâche(s), %s accès.', $n['wsm_ai_sources'], $n['wsm_ai_taches'], $n['wsm_ai_membres'])];
 }

@@ -359,5 +359,75 @@ ok('ni à une marque inconnue', !wsm_ai_rattacher_console($pdo, (int) $fD['id'],
 [$okDc] = wsm_ai_detacher($pdo, $idL, 'console:support@trooper.test');
 ok('la console le détache', $okDc && (int) wsm_ai_firma($pdo, $idL)['marque_id'] !== $mqC);
 
+// Un autre client vivant arrive sur la marque provisoire pendant le rattachement (simulé par un déclencheur) : tout est annulé, le jeton reste utilisable.
+$idQ = wsm_ai_firma_creer($pdo, 'Quentin', 'q@exemple.test', 'essai');
+$idR = wsm_ai_firma_creer($pdo, 'Raphael', 'r@exemple.test', 'essai');
+$fQ = wsm_ai_firma($pdo, $idQ); $mQ = wsm_ai_membre($pdo, $idQ, 'q@exemple.test');
+$mqQ = (int) $fQ['marque_id'];
+[, , $idPhotoQ] = wsm_ai_media_ajouter_chemin($pdo, $fQ, $mQ, $photo, 'q.jpg', ['type' => 'photo', 'portee' => 'marque']);
+wsm_ai_invitation_creer($pdo, $fQ, $mQ, 'p@exemple.test', 'P', []);                       // une invitation en attente de la marque provisoire
+$nPend = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_invitations WHERE marque_id = ? AND used_at IS NULL");
+wsm_ai_invitation_creer($pdo, $franchiseur, $mFr, 'q@exemple.test', 'Quentin', []);
+$jQ = $lien('q@exemple.test', 'rejoindre');
+$pdo->exec("CREATE TRIGGER e2e_course AFTER UPDATE OF marque_id ON wsm_ai_firmy WHEN NEW.id = $idQ BEGIN UPDATE wsm_ai_firmy SET marque_id = OLD.marque_id WHERE id = $idR; END");
+[$okQr] = wsm_ai_rattacher($pdo, $jQ, $idQ);
+$pdo->exec("DROP TRIGGER e2e_course");
+$nPend->execute([$mqQ]);
+ok('un autre client vivant sur la marque provisoire : rattachement refusé, rien ne bouge, le jeton reste lisible', !$okQr
+    && (int) wsm_ai_firma($pdo, $idQ)['marque_id'] === $mqQ && wsm_ai_marque($pdo, $mqQ) !== null && wsm_ai_media($pdo, $idPhotoQ)['portee'] === 'marque'
+    && wsm_ai_invitation_lire($pdo, $jQ) !== null && (int) $nPend->fetchColumn() === 1);
+$pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = (SELECT marque_id FROM wsm_ai_firmy WHERE id = ?) WHERE id = ?")->execute([$idR, $idR]);
+$pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ? WHERE id = ?")->execute([wsm_ai_marque_creer($pdo, 'Raphael', $idR, 'client'), $idR]);   // R repart sur sa marque
+[$okQ2] = wsm_ai_rattacher($pdo, $jQ, $idQ);
+$nPend->execute([$mqQ]);
+ok('rattaché une fois seul, les invitations en attente de l\'ancienne marque sont invalidées', $okQ2 && wsm_ai_marque($pdo, $mqQ) === null && (int) $nPend->fetchColumn() === 0);
+
+echo "\n-- 6. export et purge --\n";
+wsm_ai_charte_enregistrer($pdo, $franchiseur, $mFr, ['ton' => 'tutoiement, joyeux', 'hashtags' => '#atelier']);   // la section 4 a vidé le ton
+$exA = wsm_ai_export($pdo, (int) $fA['id']);
+ok('l\'export de A contient ses médias, pas ceux de la marque', isset($exA['marque']['medias']) && !isset($exA['marque']['medias_marque']) && !isset($exA['marque']['charte'])
+    && $exA['marque']['marque']['proprietaire'] === false);
+ok('l\'export de A ne porte que des noms de fichiers', !str_contains(json_encode($exA), $tmp) && array_reduce($exA['marque']['medias'], fn($c, $x) => $c && !str_contains($x['fichier'], '/'), true));
+$exD = wsm_ai_export($pdo, (int) $fD['id']);
+ok('l\'export de Dupont : ses médias client et magasin, avec le nom de fichier', in_array($idPhotoD, array_column($exD['marque']['medias'], 'id'), true) && in_array($idVitrineD, array_column($exD['marque']['medias'], 'id'), true)
+    && !in_array($idLogo, array_column($exD['marque']['medias'], 'id'), true) && count($exD['marque']['magasins']) >= 1);
+$exF = wsm_ai_export($pdo, (int) $franchiseur['id']);
+ok('l\'export du franchiseur contient la charte et les médias de la marque', isset($exF['marque']['charte']) && $exF['marque']['charte']['ton'] === 'tutoiement, joyeux'
+    && in_array($idLogo, array_column($exF['marque']['medias_marque'], 'id'), true) && $exF['marque']['marque']['proprietaire'] === true);
+ok('l\'export du franchiseur ne porte pas les médias privés d\'un franchisé', !in_array($idPhotoD, array_column($exF['marque']['medias'], 'id'), true)
+    && !in_array($idPhotoD, array_column($exF['marque']['medias_marque'], 'id'), true));
+
+$fichiersMarque = array_column($pdo->query("SELECT fichier FROM wsm_ai_medias WHERE marque_id = $marqueId")->fetchAll(), 'fichier');
+$cheminsA = [];
+foreach ($pdo->query("SELECT fichier FROM wsm_ai_medias WHERE firma_id = " . (int) $fA['id'] . " AND portee IN ('client','magasin')")->fetchAll() as $l) $cheminsA[] = wsm_ai_media_dir() . '/' . $l['fichier'];
+$pdo->prepare("INSERT INTO wsm_ai_invitations (marque_id, email, firma_nom, magasins, hash, par, expires_at, created_at) VALUES (?,?,?,?,?,?,?,?)")
+    ->execute([$marqueId, 'attente@exemple.test', 'Attente', '', hash('sha256', 'attente'), 'fr', wsm_ai_maintenant(time() + 86400), wsm_ai_maintenant()]);
+wsm_ai_purger($pdo, (int) $franchiseur['id'], 'e2e', 'fin d\'essai');
+$m = wsm_ai_marque($pdo, $marqueId);
+ok('le franchiseur purgé : la marque reste, sans propriétaire', $m !== null && (int) $m['proprietaire_firma_id'] === 0);
+ok('ses franchisés gardent le logo et la charte', wsm_ai_media_fichier($pdo, $fA, $idLogo) !== null && wsm_ai_charte($pdo, $marqueId)['ton'] === 'tutoiement, joyeux');
+ok('ses magasins restent à la marque, sans exploitant', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_magasins WHERE marque_id = $marqueId")->fetchColumn() > 0
+    && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_magasins WHERE firma_id = " . (int) $franchiseur['id'])->fetchColumn() === 0);
+
+// Tous les clients encore rattachés à la marque partent ici : le dernier emporte la marque.
+$restants = wsm_ai_marque_clients($pdo, $marqueId);
+echo "  (clients encore rattachés : " . implode(', ', array_map(fn($x) => $x['nom'] . ' #' . $x['id'], $restants)) . ")\n";
+foreach ($restants as $x) {
+    ok('la marque tient tant qu\'un client y reste (' . $x['nom'] . ')', wsm_ai_marque($pdo, $marqueId) !== null);
+    wsm_ai_purger($pdo, (int) $x['id'], 'e2e', 'test');
+}
+ok('le dernier client parti : la marque et ses fichiers disparaissent', wsm_ai_marque($pdo, $marqueId) === null && !is_file($cheminLogo));
+$orph = 0;
+foreach (['wsm_ai_medias', 'wsm_ai_chartes', 'wsm_ai_magasins', 'wsm_ai_invitations'] as $t) $orph += (int) $pdo->query("SELECT COUNT(*) FROM $t WHERE marque_id = $marqueId")->fetchColumn();
+ok('aucune ligne ne pointe plus vers la marque (médias, charte, magasins, invitations)', $orph === 0);
+$restes = array_filter(array_merge(array_map(fn($f) => wsm_ai_media_dir() . '/' . $f, $fichiersMarque), $cheminsA), 'is_file');
+ok('tous les fichiers de la marque et du client A sont effacés', $restes === [], $restes);
+ok('les médias de Dupont (marque à part) ne sont pas touchés par la purge d\'une autre marque', wsm_ai_media($pdo, $idPhotoD) !== null);
+ok('la purge est journalisée', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_journal WHERE action = 'purge'")->fetchColumn() >= 3);
+// Un fichier hors motif n'est jamais effacé.
+$hors = "$tmp/hors.txt"; file_put_contents($hors, 'x');
+wsm_ai_marques_effacer_fichiers(['../hors.txt', 'hors.txt']);
+ok('un nom hors motif n\'est jamais effacé', is_file($hors));
+
 echo "\n" . ($fail ? "✗ $fail échec(s), $pass réussite(s)\n" : "✓ $pass vérifications, toutes vertes\n");
 exit($fail ? 1 : 0);
