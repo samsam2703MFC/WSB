@@ -284,7 +284,22 @@ wsm_ai_code_verifier($pdo, 'essai', '+48600555002', 'e2@x.test', $dernier_code('
 wsm_ai_essai_confirmer($pdo, $f2, 'e2@x.test', '+48600555002');
 $nm = count($mails); $ns = count($sms());
 [$o, $m, $lien, $c3] = $essai(['email' => 'e2@x.test', 'telephone' => '+48 600 555 003']);
-ok('propriétaire avec numéro : pas de code, message générique', $o && $c3 === null && $m === 'Un espace existe déjà pour cette adresse : connectez-vous avec votre numéro de portable.' && count($sms()) === $ns, [$o, $m, $c3]);
+$msgLien = 'Un espace Trooper existe déjà pour cette adresse : nous vous avons envoyé un lien de connexion.';
+$msgTel = 'Un espace existe déjà pour cette adresse : connectez-vous avec votre numéro de portable.';
+ok('propriétaire avec numéro, adresse non prouvée : un lien part, le message le dit (N4)', $o && $c3 === null && $m === $msgLien && count($sms()) === $ns && count($mails) === $nm + 1, [$o, $m, $c3]);
+// Adresse prouvée avec numéro : aucun lien, on renvoie vers le portable.
+wsm_ai_firma_creer($pdo, 'Firme P', 'prouve@x.test', 'essai');
+wsm_ai_tel_poser_email($pdo, 'prouve@x.test', '+48600555777');
+$pdo->exec("UPDATE wsm_ai_membres SET email_verifie = 1 WHERE email = 'prouve@x.test'");
+$nm = count($mails);
+[$o, $m, , $c3] = $essai(['email' => 'prouve@x.test', 'telephone' => '+48 600 555 004']);
+ok('propriétaire avec numéro, adresse prouvée : pas de lien, message « portable » (N4)', $o && $c3 === null && $m === $msgTel && count($mails) === $nm, [$o, $m]);
+// Panne SMSAPI récente : le lien est permis, le message dit qu'il est parti.
+$pdo->prepare("INSERT INTO wsm_ai_sms_freins (sorte, cle, quand) VALUES ('panne', 'smsapi', ?)")->execute([time()]);
+$nm = count($mails);
+[$o, $m, , $c3] = $essai(['email' => 'prouve@x.test', 'telephone' => '+48 600 555 004']);
+ok('panne SMSAPI : lien envoyé, message « lien » (N4)', $o && $c3 === null && $m === $msgLien && count($mails) === $nm + 1, [$o, $m]);
+$pdo->exec("DELETE FROM wsm_ai_sms_freins WHERE sorte = 'panne'");
 // Échec d'envoi : l'entreprise reste en attente.
 putenv("WSM_AI_SMS_FICHIER=$tmp/dossier-inexistant/sms.txt");
 $avant = $nf();
@@ -418,8 +433,8 @@ $ins200 = $pdo->prepare("INSERT INTO wsm_ai_sms_freins (sorte, cle, quand) VALUE
 for ($i = 0; $i < 200; $i++) $ins200->execute([time() - 60]);
 $ns = count($sms());
 ok('200 SMS dans l\'heure : le suivant est refusé', wsm_ai_code_envoyer($pdo, 'portable', '+48600246811', 'j@x.test', 0, '10.2.1.1', 'fr') === 'limit' && count($sms()) === $ns);
-ok('connexion : numéro connu et inconnu répondent pareil (limit)', wsm_ai_code_envoyer($pdo, 'connexion', '+48600100200', '', 0, '10.2.1.2', 'fr') === 'limit'
-    && wsm_ai_code_envoyer($pdo, 'connexion', '+48600246999', '', 0, '10.2.1.3', 'fr') === 'limit');
+ok('connexion : numéro connu et inconnu répondent pareil (ok), plafond global plein ou non', wsm_ai_code_envoyer($pdo, 'connexion', '+48600100200', '', 0, '10.2.1.2', 'fr') === 'ok'
+    && wsm_ai_code_envoyer($pdo, 'connexion', '+48600246999', '', 0, '10.2.1.3', 'fr') === 'ok');
 $pdo->exec("UPDATE wsm_ai_sms_freins SET quand = quand - 3600 WHERE sorte = 'sms-global'");
 ok('une heure plus tard : ça repart', wsm_ai_code_envoyer($pdo, 'portable', '+48600246812', 'j@x.test', 0, '10.2.1.4', 'fr') === 'ok');
 ok('un numéro inconnu (connexion) ne compte pas dans le plafond global', (function () use ($pdo) {
@@ -427,7 +442,45 @@ ok('un numéro inconnu (connexion) ne compte pas dans le plafond global', (funct
     wsm_ai_code_envoyer($pdo, 'connexion', '+48600246998', '', 0, '10.2.1.5', 'fr');
     return (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_freins WHERE sorte = 'sms-global' AND quand >= " . (time() - 3600))->fetchColumn() === $n;
 })());
+// N1+N2 : les plafonds par numéro/jour et global ne protègent que les numéros non prouvés (essai, portable, changer).
 $pdo->exec('DELETE FROM wsm_ai_sms_freins');
+$TK = '+48600100200';   // numéro connu
+$r = [];
+for ($i = 0; $i < 12; $i++) {
+    $pdo->exec("UPDATE wsm_ai_sms_freins SET quand = quand - 1000 WHERE sorte = 'sms-tel'");
+    $r[] = wsm_ai_code_envoyer($pdo, 'connexion', $TK, '', 0, '10.4.0.' . $i, 'fr');
+}
+ok('connexion : 12 demandes espacées pour un numéro connu envoient toutes un code (pas de verrou 24 h) (N1)', $r === array_fill(0, 12, 'ok'), $r);
+ok('connexion : aucune ligne sms-tel-jour', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_freins WHERE sorte = 'sms-tel-jour'")->fetchColumn() === 0);
+ok('connexion : le frein 3 par quart d\'heure reste', (function () use ($pdo) {
+    $pdo->exec('DELETE FROM wsm_ai_sms_freins');
+    $t = '+48600100200'; $x = [];
+    for ($i = 0; $i < 4; $i++) $x[] = wsm_ai_code_envoyer($pdo, 'connexion', $t, '', 0, '10.4.1.' . $i, 'fr');
+    return $x === ['ok', 'ok', 'ok', 'limit'];
+})());
+$pdo->exec('DELETE FROM wsm_ai_sms_freins');
+for ($i = 0; $i < 200; $i++) $ins200->execute([time() - 60]);
+$ns = count($sms());
+ok('plafond global plein : connexion d\'un numéro connu envoie encore un code (N2)', wsm_ai_code_envoyer($pdo, 'connexion', $TK, '', 0, '10.4.2.1', 'fr') === 'ok' && count($sms()) === $ns + 1);
+ok('plafond global plein : reconnexion aussi (N2)', wsm_ai_code_envoyer($pdo, 'reconnexion', $TK, 'a@x.test', 0, '10.4.2.2', 'fr') === 'ok');
+ok('plafond global plein : numéro inconnu en connexion répond pareil (ok)', wsm_ai_code_envoyer($pdo, 'connexion', '+48600246997', '', 0, '10.4.2.3', 'fr') === 'ok');
+ok('connexion ne compte pas dans le plafond global', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_freins WHERE sorte = 'sms-global'")->fetchColumn() === 200);
+ok('plafond global plein : essai refusé', wsm_ai_code_envoyer($pdo, 'essai', '+48600246996', 'k@x.test', 0, '10.4.2.4', 'fr') === 'limit');
+ok('plafond global plein : changer refusé', wsm_ai_code_envoyer($pdo, 'changer', '+48600246995', 'k@x.test', 0, '10.4.2.5', 'fr') === 'limit');
+$pdo->exec('DELETE FROM wsm_ai_sms_freins');
+$r = [];
+for ($i = 0; $i < 11; $i++) {
+    $pdo->exec("UPDATE wsm_ai_sms_freins SET quand = quand - 1000 WHERE sorte = 'sms-tel'");
+    $r[] = wsm_ai_code_envoyer($pdo, 'essai', '+48600246994', 'k@x.test', 0, '10.4.3.' . $i, 'fr');
+}
+ok('essai : plafond par numéro et par jour toujours appliqué (11e refusé)', array_slice($r, 0, 10) === array_fill(0, 10, 'ok') && $r[10] === 'limit', $r);
+$pdo->exec('DELETE FROM wsm_ai_sms_freins');
+// N5 : le schéma SMS n'est vérifié qu'une fois par PDO et par requête (preuve : une table retirée n'est pas recréée au second appel).
+$pdo->exec('DROP TABLE wsm_ai_sms_freins');
+wsm_ai_sms_pret($pdo);
+ok('sms_pret : une seule vérification de schéma par PDO', !wsm_table_exists($pdo, 'wsm_ai_sms_freins'));
+wsm_apply_schema($pdo);
+ok('schéma réappliqué pour la suite', wsm_table_exists($pdo, 'wsm_ai_sms_freins'));
 
 echo "\n-- codes périmés purgés (m5), envois simultanés (m6) --\n";
 $pdo->prepare("INSERT INTO wsm_ai_codes_sms (but, telephone, email, firma_id, hash, expire, essais, created_at) VALUES ('connexion', '+48600135791', '', 0, 'h', ?, 0, ?)")->execute([time() - 4000, wsm_ai_maintenant()]);

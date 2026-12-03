@@ -79,6 +79,10 @@ function wsm_ai_tel_masque(string $e164): string {
  * La colonne passe AVANT le schéma : son index l'exige.
  */
 function wsm_ai_sms_pret(PDO $pdo): void {
+    static $fait = [];   // une vérification de schéma par PDO et par requête (comme wsm_ai_pret)
+    $k = spl_object_id($pdo);
+    if (isset($fait[$k])) return;
+    $fait[$k] = true;
     wsm_ensure_columns($pdo, 'wsm_ai_membres', [
         'telephone' => ["VARCHAR(20) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
         // 0 = adresse jamais prouvée (espace d'essai ouvert par SMS) : un numéro non prouvé cède devant l'adresse prouvée par un lien.
@@ -213,8 +217,9 @@ function wsm_ai_firmy_du_tel(PDO $pdo, string $tel): array {
  * Envoie un code. 'ok' | 'tel' (numéro illisible, sans indicatif hors du polonais, ou pays non pris en charge) | 'limit' | 'sms'.
  * $but : connexion | essai | portable | changer | reconnexion. $langue : la langue de l'interface (lecture du
  * numéro, texte du SMS). Pour « connexion », un numéro sans membre rend 'ok' sans rien envoyer (même réponse
- * qu'un numéro connu) : les freins par IP, par numéro et le plafond global (regardé sans compter) répondent
- * avant, pareil pour les deux ; seul un SMS réellement envoyé compte dans le plafond global.
+ * qu'un numéro connu) : les freins par IP et par numéro (3 par quart d'heure) répondent avant, pareil pour les deux.
+ * Le plafond par numéro et par jour et le plafond global ne valent que pour essai/portable/changer ; seul un SMS
+ * réellement envoyé à un de ces numéros compte dans le plafond global.
  */
 function wsm_ai_code_envoyer(PDO $pdo, string $but, string $tel, string $email, int $firmaId, string $ip, string $langue = 'fr'): string {
     wsm_ai_pret($pdo);
@@ -222,11 +227,16 @@ function wsm_ai_code_envoyer(PDO $pdo, string $but, string $tel, string $email, 
     $tel = wsm_ai_tel($tel, $langue);
     if ($tel === '') return 'tel';
     if (wsm_ai_sms_frein($pdo, 'sms-tel', $tel, WSM_AI_LIMITE_SMS_TEL)) return 'limit';
-    if (wsm_ai_sms_frein($pdo, 'sms-tel-jour', $tel, WSM_AI_LIMITE_SMS_TEL_JOUR)) return 'limit';
-    if (wsm_ai_sms_frein($pdo, 'sms-global', 'global', WSM_AI_LIMITE_SMS_GLOBAL, false)) return 'limit';
+    // Plafond par numéro et par jour, et plafond global : UNIQUEMENT pour un numéro pas encore prouvé (essai, portable, changer).
+    // Sur connexion/reconnexion ils laisseraient n'importe qui enfermer un membre 24 h, ou vider le plafond global pour que personne n'entre.
+    $neuf = in_array($but, ['essai', 'portable', 'changer'], true);
+    if ($neuf) {
+        if (wsm_ai_sms_frein($pdo, 'sms-tel-jour', $tel, WSM_AI_LIMITE_SMS_TEL_JOUR)) return 'limit';
+        if (wsm_ai_sms_frein($pdo, 'sms-global', 'global', WSM_AI_LIMITE_SMS_GLOBAL, false)) return 'limit';
+    }
     $email = strtolower(trim($email));
     if ($but === 'connexion' && !wsm_ai_firmy_du_tel($pdo, $tel)) return 'ok';
-    if (wsm_ai_sms_frein($pdo, 'sms-global', 'global', WSM_AI_LIMITE_SMS_GLOBAL)) return 'limit';
+    if ($neuf && wsm_ai_sms_frein($pdo, 'sms-global', 'global', WSM_AI_LIMITE_SMS_GLOBAL)) return 'limit';
     $code = sprintf('%06d', random_int(0, 999999));
     $efface = fn() => $pdo->prepare("DELETE FROM wsm_ai_codes_sms WHERE but = ? AND telephone = ? AND email = ?")->execute([$but, $tel, $email]);
     $efface();

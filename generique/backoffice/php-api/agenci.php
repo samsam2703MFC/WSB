@@ -794,8 +794,9 @@ function wsm_ai_essai_inscrire(PDO $pdo, array $in, string $ip): array {
         // un code vers le numéro saisi, pour CETTE entreprise. Le propriétaire avec numéro garde le lien générique d'avant.
         if ($sms && $existant['etat'] === 'en_attente' && (string) $existant['telephone'] === '' && (string) $existant['statut'] === 'invite' && trim((string) $existant['last_login']) === '') return wsm_ai_essai_code($pdo, $tel, $email, (int) $existant['id'], $ip);
         // Le lien ne part que s'il sert (wsm_ai_lien_permis) ; un propriétaire qui a un numéro entre avec son numéro.
+        $lienPermis = wsm_ai_lien_permis($pdo, $email);
         [, , $lien] = wsm_ai_connexion_demander($pdo, $email, $ip);
-        if ($sms && (string) $existant['telephone'] !== '') return [true, wsm_ai_t('Un espace existe déjà pour cette adresse : connectez-vous avec votre numéro de portable.'), null, null];
+        if ($sms && (string) $existant['telephone'] !== '' && !$lienPermis) return [true, wsm_ai_t('Un espace existe déjà pour cette adresse : connectez-vous avec votre numéro de portable.'), null, null];
         return [true, wsm_ai_t('Un espace Trooper existe déjà pour cette adresse : nous vous avons envoyé un lien de connexion.'), $lien, null];
     }
     // Une invitation rejouée ne crée jamais un second espace.

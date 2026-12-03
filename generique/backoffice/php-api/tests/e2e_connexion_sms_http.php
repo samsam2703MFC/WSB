@@ -274,7 +274,7 @@ $n2->get('?p=accueil');
 ok('la session est une session de téléphone, l\'espace est ouvert', $n2->page() !== 'connexion' && $n2->page() !== 'portable', $n2->url);
 $n3 = $nav();
 $n3->post('?p=essai', $champs + ['tel' => '+48 600 100 401']);
-ok('re-soumission de l\'adresse (propriétaire déjà avec numéro) : pas de code, « connectez-vous avec votre numéro »', $n3->page() === 'essai' && $n3->a('Un espace existe déjà pour cette adresse : connectez-vous avec votre numéro de portable.') && $nb_sms('+48600100401') === 0, $n3->texte());
+ok('re-soumission de l\'adresse (propriétaire avec numéro, adresse non prouvée) : pas de code, le lien envoyé est annoncé (N4)', $n3->page() === 'essai' && $n3->a('Un espace Trooper existe déjà pour cette adresse : nous vous avons envoyé un lien de connexion.') && !$n3->a('connectez-vous avec votre numéro') && $nb_sms('+48600100401') === 0, $n3->texte());
 $n4 = $nav();
 $n4->post('?p=essai', ['email' => 'zoe2@essai.test', 'entreprise' => 'Zoe Deux', 'agents' => ['commercial'], 'accepte' => '1', 'tel' => '+48 600 100 402']);
 $n4->post('?p=code', ['action' => 'renvoyer']);
