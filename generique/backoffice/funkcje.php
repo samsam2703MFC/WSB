@@ -45,7 +45,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
 $ds = wsm_ds();
 $zDs = ['czat' => !empty($ds['czat']), 'rozmowa' => !empty($ds['rozmowa']), 'motyw_ciemny' => !empty($ds['motyw_ciemny']),
-        'ceny_eur' => isset($ds['ceny_eur']), 'tryby' => !empty($ds['tryby']), 'agenci' => !empty($ds['agenci'])];
+        'ceny_eur' => isset($ds['ceny_eur']), 'tryby' => !empty($ds['tryby']), 'agenci' => !empty($ds['agenci']),
+        'buddycorp' => !empty($ds['buddycorp'])];
 $kurs = wsm_kurs_get($pdo);
 $eurC = wsm_funkcja_eur_langs($pdo);
 $eurDs = array_map('strval', (array) ($ds['ceny_eur'] ?? []));

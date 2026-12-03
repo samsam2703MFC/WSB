@@ -46,6 +46,7 @@
   "rozmowa": true,
   "motyw_ciemny": true,
   "czat": true,
+  "buddycorp": "mycobotbuddy",
   "rozwiazania": [
     {
       "id": "nadziewacz",

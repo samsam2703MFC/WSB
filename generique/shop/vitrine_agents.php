@@ -202,6 +202,7 @@ function va_footer(array $S, string $lang): void {
     </nav>
   </div>
 </footer>
+<?= function_exists('buddycorp_html') ? buddycorp_html($lang) : '' ?>
 <?= va_conseiller_html($S) ?>
 <script src="<?= e(asset('shop.js')) ?>" defer></script>
 <script src="<?= e(asset('vitrine-agents.js')) ?>" defer></script>

@@ -48,6 +48,7 @@ if (is_file($WSM_API_DIR . '/sections.php')) require_once $WSM_API_DIR . '/secti
 // déploiement le dit.
 if (is_file($WSM_API_DIR . '/metody.php')) require_once $WSM_API_DIR . '/metody.php';
 if (is_file(__DIR__ . '/znaki.php')) require_once __DIR__ . '/znaki.php';
+if (is_file(__DIR__ . '/buddycorp.php')) require_once __DIR__ . '/buddycorp.php';   // la ligne BuddyCorp sous le pied des sites du groupe
 require_once $WSM_API_DIR . '/stripe.php';
 // Google et Meta : réglages, accord du visiteur, événements de mesure.
 if (is_file($WSM_API_DIR . '/reklama.php')) require_once $WSM_API_DIR . '/reklama.php';

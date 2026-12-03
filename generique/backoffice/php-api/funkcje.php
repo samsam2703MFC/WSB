@@ -22,6 +22,7 @@ const WSM_FUNKCJE = [
     'ceny_eur'     => ['Ceny w euro', 'Wybór zł | € w menu języka; domyślnie wg kraju klienta. Kurs NBP, w dół do dziesiątek. Płatność zawsze w złotych.'],
     'tryby'        => ['Dwa tryby: Kupuj / Rozwiązania', 'Przełącznik w nagłówku: sklep z wyszukiwarką Troopa albo strona rozwiązań i SaaS.'],
     'agenci'       => ['Agenci AI (Trooper)', 'Sprzedaż agentów AI w abonamencie: przestrzeń klienta /trooper/, okres próbny 14 dni, ekrany „Agenci AI” w konsoli.'],
+    'buddycorp'    => ['Linia BuddyCorp', 'Pod stopką: „© BuddyCorp. Wszelkie prawa zastrzeżone.” i linki do MyCobotBuddy, Trooper i The Franchise Buddy, z logo.'],
 ];
 
 /** Les langues qui affichent l'euro quand le pays du client ne dit rien (sans liste du design system). */
