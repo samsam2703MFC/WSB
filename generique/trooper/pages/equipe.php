@@ -28,7 +28,7 @@ tr_head(t('Équipe'), $ctx, 'equipe');
 <h1><?= e(t('Équipe et droits')) ?></h1>
 <p class="intro"><?= e(t('L\'accès à un agent ne donne pas accès à tout : un collaborateur ne voit que les agents qu\'on lui ouvre, leurs documents et leurs tâches. Les administrateurs configurent ; le propriétaire gère aussi l\'abonnement et la suppression de l\'espace.')) ?></p>
 <section class="carte">
-  <table class="rwd"><thead><tr><th><?= e(t('Personne')) ?></th><th><?= e(t('Rôle')) ?></th><th><?= e(t('Agents')) ?></th><th><?= e(t('Valide')) ?></th><th><?= e(t('Portable')) ?></th><th><?= e(t('Dernière connexion')) ?></th><th></th></tr></thead><tbody>
+  <table class="rwd equipe"><thead><tr><th><?= e(t('Personne')) ?></th><th><?= e(t('Rôle')) ?></th><th><?= e(t('Agents')) ?></th><th><?= e(t('Valide')) ?></th><th><?= e(t('Portable')) ?></th><th><?= e(t('Dernière connexion')) ?></th><th></th></tr></thead><tbody>
   <?php foreach ($membres as $x): $l = wsm_ai_postes_du_membre($x); ?>
     <tr class="<?= $x['statut'] === 'desactive' ? 'indispo' : '' ?>">
       <td data-l="<?= e(t('Personne')) ?>"><b><?= e($x['nom'] ?: $x['email']) ?></b><br><small class="doux"><?= e($x['email']) ?></small></td>

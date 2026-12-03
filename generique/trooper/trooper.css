@@ -207,6 +207,7 @@ a.poste:hover { border-color: var(--t-line-fort); background: var(--t-page); }
 
 /* ---- Formulaires : un contour fin, le focus en anneau lavande ----------------- */
 .pile { display: flex; flex-direction: column; gap: 12px; }
+.carte.etroite form + form, .carte.etroite form + p { margin-top: 12px; }   /* « Valider » puis « Renvoyer le code » : deux formulaires l'un sous l'autre */
 label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 500; color: var(--t-ink); }
 label small { font-weight: 400; color: var(--t-soft); font-size: 12px; }
 input[type=text], input[type=email], input[type=url], input[type=password], input[type=number], input[type=file], input[type=date], input[type=search], select, textarea {
@@ -248,6 +249,9 @@ fieldset.radios { display: flex; flex-direction: column; gap: 8px; }
 button.lien { background: none; border: 0; padding: 0; font: inherit; color: var(--t-ink); text-decoration: underline; text-decoration-color: var(--t-line-fort); text-underline-offset: 3px; cursor: pointer; }
 button.lien:hover { text-decoration-color: var(--t-ink); }
 button.lien.danger { color: var(--t-err); }
+table.rwd td > form.actions button.lien { white-space: nowrap; }
+table.rwd td > form.actions:has(button[name="effacer_tel"]) { flex-direction: column; align-items: flex-start; gap: 12px; }   /* Équipe : trois actions, une par ligne (« Effacer le numéro » ne se coupe pas) */
+@media (min-width: 601px) { table.rwd.equipe th, table.rwd.equipe td { padding-left: 6px; padding-right: 6px; } }   /* sept colonnes : un peu plus serrées pour tenir à 768 px */
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
 
 /* ---- Tableaux : en-têtes discrets, lignes séparées d'un filet. ---------------- */
@@ -486,8 +490,8 @@ a.media-vignette:hover { filter: brightness(.97); }
      contrôles gardent leur dessin, leur zone de toucher s'étend par un pseudo-élément transparent. */
   .btn { min-height: 40px; }
   .langues a { min-width: 34px; text-align: center; }
-  .langues a, button.lien, .haut .marque { position: relative; }
-  .langues a::after, button.lien::after, .haut .marque::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%); }
+  .langues a, button.lien, .qui a.lien, .haut .marque { position: relative; }
+  .langues a::after, button.lien::after, .qui a.lien::after, .haut .marque::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .sablier { animation: none; }

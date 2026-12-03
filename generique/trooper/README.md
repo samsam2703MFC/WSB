@@ -199,3 +199,57 @@ entreprise abonnée peut payer ses tâches sur un **solde**, rechargé par carte
 Captures (bureau 1280 px et iPhone 13, en polonais, français, anglais et
 néerlandais) dans `docs/trooper-solde/` : `conso-<bureau|iphone13>-<lang>.png`
 (Consommation avec un solde) et `recharge-…` (la page Recharger).
+
+## Connexion par code SMS
+
+L'espace client s'ouvre par **un numéro de portable et un code à 6 chiffres reçu
+par SMS** (plus de lien de connexion par e-mail, sauf repli ci-dessous). L'e-mail
+reste pour les factures, les alertes et les invitations. Pages : `connexion`
+(le numéro), `code` (le code), `portable` (« Ajoutez votre portable » ou
+« Changer de numéro »). Captures dans `docs/trooper-connexion-sms/`.
+
+- **Parcours d'un membre** : sur « Connexion », saisir son portable, puis le code
+  reçu. Un numéro membre de plusieurs
+  entreprises choisit ensuite son espace. La réponse est la même que le numéro
+  soit connu ou non, et un code faux ou périmé se dit toujours « Code incorrect
+  ou expiré ».
+- **Essai** : le formulaire demande aussi le portable ; l'espace s'ouvre avec le
+  code reçu (plus de lien de vérification). Le code prouve le numéro, pas
+  l'adresse : tant que l'adresse n'est pas prouvée, son vrai titulaire la
+  reprend avec le lien reçu par e-mail puis « Ajoutez votre portable » : son
+  numéro prend alors la place de celui saisi à l'essai, et l'espace ouvert avec
+  son adresse devient le sien.
+- **Invitation** (équipe, franchisé) : toujours envoyée par e-mail ; en
+  l'acceptant, la personne saisit son portable et le code, puis entre.
+- **Ancien membre sans numéro** : le lien reçu par e-mail marche encore, mais
+  il ouvre seulement « Ajoutez votre portable » (numéro, puis code), rien
+  d'autre. Une fois le numéro vérifié, le lien ne connecte plus ce membre. Les
+  nouveaux liens se demandent par « Recevoir un lien par e-mail » sur la page
+  de connexion (`?p=connexion&par=email`).
+- **Changer de numéro** : en haut de page, « Mon portable » ; on saisit le
+  nouveau numéro et on le confirme par un code envoyé dessus. Un administrateur
+  peut aussi effacer le numéro d'un membre de son entreprise (page Équipe,
+  « Effacer le numéro » ; la colonne Portable montre le numéro masqué ou
+  « À ajouter ») : le membre repasse par « Ajoutez votre portable ».
+- **Numéro perdu** (téléphone perdu, plus de ligne) : l'équipe Trooper ouvre la
+  fiche de l'entreprise dans la console (Firmy) et clique « Usuń numer » sur le
+  membre. La personne reçoit ensuite un lien du propriétaire (ou de l'équipe),
+  entre par ce lien, puis enregistre un nouveau numéro. Le propriétaire qui a
+  lui-même perdu son numéro passe par l'équipe Trooper.
+- **Repli quand SMSAPI n'est pas réglé** : sans jeton et sans nom d'expéditeur,
+  rien ne part par SMS. La page de connexion, l'essai et l'invitation reviennent
+  alors au lien par e-mail d'avant, la console (Firmy) affiche une alerte, et
+  personne n'est enfermé dehors.
+- **Réglage de SMSAPI** : dans la console, Ustawienia → SMS (clé API SMSAPI et
+  nom d'expéditeur). Les SMS sont payés par Trooper, jamais prélevés sur le
+  solde du client. Le texte est écrit dans la langue du membre, sans accents
+  (« Trooper : votre code 123456, valable 5 min »).
+- **Limites et durée** : un code vaut 5 minutes et 5 essais ; au plus 3 codes
+  par numéro par quart d'heure, 10 envois par adresse IP par heure, 20 essais
+  par adresse IP par quart d'heure (les mêmes limites que la console). Au-delà,
+  un message « Trop de demandes » invite à réessayer plus tard. Le code est
+  stocké haché. La durée de la session ne change pas.
+
+Pour les tests et l'audit, `WSM_AI_SMS_FICHIER` envoie les SMS dans un fichier
+au lieu de SMSAPI (jamais réglé en production) ; l'audit de mise en page le
+règle seul (`tests/audit_mise_en_page/`).
