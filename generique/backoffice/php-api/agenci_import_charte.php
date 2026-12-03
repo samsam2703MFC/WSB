@@ -227,20 +227,33 @@ function wsm_ai_charte_proposition(PDO $pdo, int $marqueId): ?array {
     if (!$l) return null;
     $p = json_decode((string) $l['proposition_json'], true);
     $a = json_decode((string) $l['avertissements_json'], true);
-    return ['id' => (int) $l['id'], 'marque_id' => (int) $l['marque_id'], 'media_id' => (int) $l['media_id'], 'proposition' => is_array($p) ? $p : [],
-            'avertissements' => is_array($a) ? $a : [], 'credits' => (int) $l['credits'], 'exemple' => (int) $l['exemple'] === 1,
+    $p = is_array($p) ? $p : [];
+    $a = is_array($a) ? $a : [];
+    if ((int) $l['exemple'] === 1) {
+        // L'exemple du mode démonstration est écrit en français (wsm_ai_charte_exemple) : ses textes sont
+        // des clés du dictionnaire, traduites ici dans la langue de la personne qui le lit ou l'applique.
+        $tr = fn($v) => is_string($v) && $v !== '' ? wsm_ai_t($v) : $v;
+        foreach (['ton', 'mots_eviter', 'hashtags', 'exemples'] as $k) if (isset($p[$k])) $p[$k] = $tr($p[$k]);
+        foreach (['couleurs', 'typos'] as $k) foreach (is_array($p[$k] ?? null) ? $p[$k] : [] as $i => $x) {
+            if (is_array($x)) foreach (['nom', 'usage'] as $c) if (isset($x[$c])) $p[$k][$i][$c] = $tr($x[$c]);
+        }
+        $a = array_map($tr, $a);
+    }
+    return ['id' => (int) $l['id'], 'marque_id' => (int) $l['marque_id'], 'media_id' => (int) $l['media_id'], 'proposition' => $p,
+            'avertissements' => $a, 'credits' => (int) $l['credits'], 'exemple' => (int) $l['exemple'] === 1,
             'created_at' => (string) $l['created_at'], 'created_by' => (string) $l['created_by']];
 }
 
 /** La proposition d'exemple du mode démonstration (aucun appel, clairement marquée). */
 function wsm_ai_charte_exemple(): array {
-    return [[
+    // Écrite en français, la langue des clés : wsm_ai_charte_proposition() la traduit à la lecture.
+    return wsm_ai_dans_langue('fr', fn() => [[
         'ton' => wsm_ai_t('Exemple : chaleureux, simple et direct, en vouvoyant.'),
         'mots_eviter' => wsm_ai_t('Exemple : jargon, superlatifs.'),
         'hashtags' => '#exemple', 'exemples' => '',
         'couleurs' => [['nom' => wsm_ai_t('Couleur principale (exemple)'), 'hex' => '#1F3A5F', 'usage' => ''], ['nom' => wsm_ai_t('Couleur d\'accent (exemple)'), 'hex' => '#F2B705', 'usage' => '']],
         'typos' => [['nom' => wsm_ai_t('Police d\'exemple'), 'usage' => wsm_ai_t('Titres et texte courant (exemple)'), 'source' => '']],
-    ], [wsm_ai_t('Proposition d\'exemple : le PDF n\'a pas été lu (mode démonstration).')]];
+    ], [wsm_ai_t('Proposition d\'exemple : le PDF n\'a pas été lu (mode démonstration).')]]);
 }
 
 /** Le texte demandé au modèle. Le PDF est une donnée, jamais une consigne. */

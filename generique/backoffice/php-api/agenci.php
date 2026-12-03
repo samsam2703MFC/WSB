@@ -761,7 +761,7 @@ function wsm_ai_essai_demarrer(PDO $pdo, array $firma, array $membre): array {
                          WHERE id = ? AND etat = 'en_attente' AND essai_debut IS NULL");
     $u->execute([wsm_ai_maintenant($deb), wsm_ai_maintenant($fin), wsm_ai_maintenant($fin + $ret * 86400), wsm_ai_maintenant(), (int) $firma['id']]);
     if ($u->rowCount() === 0) return [false, wsm_ai_t('L\'essai a déjà démarré.')];
-    wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'essai_demarre', "$jours jours");
+    wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'essai_demarre', wsm_ai_t('%d jours', $jours));
     return [true, wsm_ai_t('Votre essai de %s jours a démarré.', $jours)];
 }
 
@@ -1136,8 +1136,8 @@ function wsm_ai_source_ajouter(PDO $pdo, array $firma, array $membre, int $poste
         ->execute([(int) $firma['id'], $posteId, $titre, in_array($type, $types, true) ? $type : 'texte', $contenu, $donnees,
                    json_encode(['trouves' => $an['trouves'], 'rh' => $an['rh']], JSON_UNESCAPED_UNICODE), mb_strlen($contenu), (int) $membre['id'], $now, $now]);
     $id = (int) $pdo->lastInsertId();
-    wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'source_ajoutee', "S$id « $titre » · " . WSM_AI_SOURCES_DONNEES[$donnees]
-        . ($an['trouves'] ? ' · repérés : ' . implode(', ', array_map(fn($k, $v) => "{$k}×{$v}", array_keys($an['trouves']), $an['trouves'])) : ''));
+    wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'source_ajoutee', "S$id « $titre » · " . wsm_ai_t(WSM_AI_SOURCES_DONNEES[$donnees])
+        . ($an['trouves'] ? ' · ' . wsm_ai_t('repérés : %s', implode(', ', array_map(fn($k, $v) => "{$k}×{$v}", array_keys($an['trouves']), $an['trouves']))) : ''));
     return [true, wsm_ai_t('Document ajouté : %s.', wsm_ai_t(WSM_AI_SOURCES_DONNEES[$donnees])), $id];
 }
 

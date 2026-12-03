@@ -291,6 +291,13 @@ const TR_JOURNAL = [
     'validation_approuver' => 'Action approuvée', 'validation_refuser' => 'Action refusée',
     'export' => 'Export des données', 'nettoyage_tests' => 'Données de test nettoyées', 'historique_efface' => 'Historique d\'un agent effacé',
     'lien_console' => 'Lien envoyé par Trooper', 'purge' => 'Données supprimées',
+    'budget_80' => 'Budget utilisé à 80 %', 'budget_100' => 'Budget épuisé',
+    'marque_creee' => 'Marque créée', 'marque_renommee' => 'Marque renommée', 'marque_proprietaire' => 'Propriétaire de la marque changé',
+    'marque_rattachee' => 'Rattachement à la marque', 'marque_detachee' => 'Départ de la marque', 'invitation_envoyee' => 'Invitation envoyée',
+    'charte_lue' => 'Charte lue', 'charte_importee' => 'Charte importée', 'charte_modifiee' => 'Charte modifiée',
+    'magasin_cree' => 'Magasin créé', 'magasin_modifie' => 'Magasin modifié', 'magasin_supprime' => 'Magasin supprimé',
+    'media_ajoute' => 'Média ajouté', 'media_modifie' => 'Média modifié', 'media_supprime' => 'Média supprimé',
+    'exceptions_modele' => 'Exceptions du modèle modifiées',
 ];
 
 /** Un markdown très simple (titres, listes, gras), échappé d'abord. */
