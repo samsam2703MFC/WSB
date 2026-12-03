@@ -11,20 +11,23 @@ $agents = wsm_ai_agents($pdo, true);
 $msg = ''; $kind = 'ok'; $fait = false;
 // Une invitation à rejoindre une marque (?i=, depuis la page « Rejoindre ») : l'espace naît dans la marque,
 // à l'adresse invitée. La lire ne la consomme pas ; l'inscription la consomme.
-$jeton = (string) ($_POST['invitation'] ?? $_GET['i'] ?? '');
+$jeton = tr_champ('invitation') !== '' ? tr_champ('invitation') : (is_string($_GET['i'] ?? null) ? $_GET['i'] : '');
 $inv = $jeton !== '' ? wsm_ai_invitation_lire($pdo, $jeton) : null;
 if ($jeton !== '' && !$inv && !tr_post()) { $msg = t('Cette invitation n\'est plus valable : demandez-en une nouvelle.'); $kind = 'err'; }
 if (tr_post()) {
-    $in = $_POST;
-    if ($inv) $in['email'] = (string) $inv['email'];
+    // Des champs texte, et des agents en liste de textes : un « champ[] » forgé ne devient jamais « Array ».
+    $in = array_map(fn($v) => is_string($v) ? $v : '', $_POST);
+    $in['agents'] = array_values(array_filter((array) ($_POST['agents'] ?? []), 'is_string'));
+    // L'invitation lue dans ?i= vaut pour l'inscription, même si le champ caché manque.
+    if ($inv) { $in['email'] = (string) $inv['email']; $in['invitation'] = $jeton; }
     [$ok, $msg] = wsm_ai_essai_inscrire($pdo, $in, tr_ip());
     $kind = $ok ? 'ok' : 'err';
     $fait = $ok;
 }
 // Les agents déjà cochés : ceux du formulaire, sinon ceux de la vitrine
 // (?agent=kod depuis une fiche, ?agents=a,b,c depuis le conseiller de Troop).
-$coches = array_map('strval', (array) ($_POST['agents'] ?? (isset($_GET['agents']) ? array_slice(explode(',', (string) $_GET['agents']), 0, $max)
-          : (isset($_GET['agent']) ? [(string) $_GET['agent']] : []))));
+$coches = array_values(array_filter((array) ($_POST['agents'] ?? (is_string($_GET['agents'] ?? null) ? array_slice(explode(',', $_GET['agents']), 0, $max)
+          : (is_string($_GET['agent'] ?? null) ? [$_GET['agent']] : []))), 'is_string'));
 tr_head(t('Essai gratuit'), $ctx, '');
 ?>
 <section class="accueil-public">

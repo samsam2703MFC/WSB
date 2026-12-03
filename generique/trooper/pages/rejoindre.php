@@ -6,12 +6,12 @@
 // revérifie), puis ouvre la session de cette adresse sur cet espace.
 defined('TROOPER') || exit;
 
-$i = (string) ($_POST['i'] ?? $_GET['i'] ?? '');
+$i = tr_champ('i') !== '' ? tr_champ('i') : (is_string($_GET['i'] ?? null) ? $_GET['i'] : '');
 $inv = wsm_ai_invitation_lire($pdo, $i);
 $espaces = $inv ? wsm_ai_invitation_espaces($pdo, $inv) : [];
 
 if (tr_post() && $inv) {
-    $fid = (int) ($_POST['firma'] ?? 0);
+    $fid = (int) tr_champ('firma');
     if (!in_array($fid, array_column($espaces, 'id'), true)) {
         tr_aller('rejoindre', ['i' => $i], t('Cet espace ne peut pas rejoindre la marque avec cette invitation.'), 'err');
     }

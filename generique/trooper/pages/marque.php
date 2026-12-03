@@ -25,7 +25,7 @@ $lignes = function ($brut, array $champs): array {
     foreach ((array) $brut as $x) {
         if (!is_array($x)) continue;
         $l = [];
-        foreach ($champs as $c) $l[$c] = trim((string) ($x[$c] ?? ''));
+        foreach ($champs as $c) $l[$c] = is_string($x[$c] ?? null) ? trim($x[$c]) : '';
         if (implode('', $l) !== '') $r[] = $l;
     }
     return $r;
@@ -34,16 +34,16 @@ $lignes = function ($brut, array $champs): array {
 $charte = wsm_ai_charte($pdo, $mid);
 if (tr_post()) {
     if (isset($_POST['charte'])) {
-        $in = ['ton' => (string) ($_POST['ton'] ?? ''), 'mots_eviter' => (string) ($_POST['mots_eviter'] ?? ''), 'hashtags' => (string) ($_POST['hashtags'] ?? ''),
-               'exemples' => (string) ($_POST['exemples'] ?? ''), 'couleurs' => $lignes($_POST['couleurs'] ?? [], ['nom', 'hex', 'usage']),
+        $in = ['ton' => tr_champ('ton'), 'mots_eviter' => tr_champ('mots_eviter'), 'hashtags' => tr_champ('hashtags'),
+               'exemples' => tr_champ('exemples'), 'couleurs' => $lignes($_POST['couleurs'] ?? [], ['nom', 'hex', 'usage']),
                'typos' => $lignes($_POST['typos'] ?? [], ['nom', 'usage', 'source'])];
         [$ok, $msg] = wsm_ai_charte_enregistrer($pdo, $f, $m, $in);
         if ($ok) tr_aller('marque', [], $msg);
         tr_flash($msg, 'err');
-        $charte = $in + $charte;   // la saisie reste à l'écran
+        if ($proprio) $charte = $in + $charte;   // la saisie reste à l'écran, pour qui peut l'écrire
     } elseif (isset($_POST['inviter'])) {
-        [$ok, $msg, $secours] = wsm_ai_invitation_creer($pdo, $f, $m, (string) ($_POST['email'] ?? ''), (string) ($_POST['entreprise'] ?? ''),
-            array_map('intval', (array) ($_POST['magasins'] ?? [])));
+        [$ok, $msg, $secours] = wsm_ai_invitation_creer($pdo, $f, $m, tr_champ('email'), tr_champ('entreprise'),
+            array_map('intval', array_filter((array) ($_POST['magasins'] ?? []), 'is_string')));
         // Le lien de secours n'est jamais montré : il ouvrirait l'espace de l'invité à qui le lit.
         if ($ok) tr_aller('marque', ['reseau' => 1], $secours === null ? $msg : t('L\'invitation est enregistrée, mais l\'e-mail n\'a pas pu partir : vérifiez l\'adresse, ou réessayez plus tard.'),
                           $secours === null ? 'ok' : 'err');
@@ -52,9 +52,9 @@ if (tr_post()) {
         // Le propriétaire de la marque (et de son espace) retire un franchisé, son nom recopié.
         if (!$proprio || !tr_proprio($ctx)) tr_aller('marque', [], t('Seul le propriétaire de la marque retire un franchisé.'), 'err');
         $cible = null;
-        foreach ($autres as $c) if ((int) $c['id'] === (int) $_POST['retirer']) $cible = $c;
+        foreach ($autres as $c) if ((int) $c['id'] === (int) tr_champ('retirer')) $cible = $c;
         if (!$cible) tr_aller('marque', ['reseau' => 1], t('Client introuvable.'), 'err');
-        if (trim((string) ($_POST['confirmation'] ?? '')) !== trim((string) $cible['nom'])) {
+        if (trim(tr_champ('confirmation')) !== trim((string) $cible['nom'])) {
             tr_aller('marque', ['reseau' => 1], t('Recopiez exactement le nom de l\'entreprise pour confirmer.'), 'err');
         }
         [$ok, $msg] = wsm_ai_detacher($pdo, (int) $cible['id'], (string) $m['email']);
@@ -62,7 +62,7 @@ if (tr_post()) {
     } elseif (isset($_POST['quitter'])) {
         // Le propriétaire de l'espace franchisé quitte la marque, son nom recopié.
         if ($proprio || !tr_proprio($ctx)) tr_aller('marque', [], t('Seul le propriétaire de l\'espace quitte la marque.'), 'err');
-        if (trim((string) ($_POST['confirmation'] ?? '')) !== trim((string) $marque['nom'])) {
+        if (trim(tr_champ('confirmation')) !== trim((string) $marque['nom'])) {
             tr_aller('marque', [], t('Recopiez exactement le nom de la marque pour confirmer.'), 'err');
         }
         [$ok, $msg] = wsm_ai_detacher($pdo, (int) $f['id'], (string) $m['email']);
@@ -212,7 +212,7 @@ tr_head(t('Marque'), $ctx, 'marque');
       <label><?= e(t('Entreprise')) ?> <input type="text" name="entreprise" maxlength="200" value="<?= tr_val('entreprise') ?>"></label>
       <label><?= e(t('E-mail')) ?> <input type="email" name="email" required value="<?= tr_val('email') ?>"></label>
     </div>
-    <?php if ($magasins): $coches = array_map('intval', (array) ($_POST['magasins'] ?? [])); ?>
+    <?php if ($magasins): $coches = array_map('intval', array_filter((array) ($_POST['magasins'] ?? []), 'is_string')); ?>
     <fieldset><legend><?= e(t('Magasins à lui confier')) ?></legend>
       <div class="grille-choix">
       <?php foreach ($magasins as $x): ?>
