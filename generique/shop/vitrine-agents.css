@@ -150,7 +150,9 @@ body { font-family: var(--va-text); font-size: 15px; line-height: 1.5; color: va
 .va-carte-ex { font-size: 12.5px; line-height: 1.45; color: var(--va-ink); background: var(--va-page); border-radius: var(--va-r-md); padding: 11px 12px; }
 .va-carte-ex > span { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .va-carte-conn { font-size: 12px; line-height: 1.4; color: var(--va-soft); margin-top: auto; padding-top: 4px; }
-.va-terrain-secteur { font-size: 17px; font-weight: 600; margin: 34px 0 12px; }
+.va-main .va-terrain-secteur { font-size: 17px; font-weight: 600; margin: 34px 0 12px; }
+.va-terrain-tete { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.va-terrain-avatar { flex: none; width: 64px; height: 56px; border-radius: var(--va-r-md); object-fit: cover; }
 .va-grille-terrain { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .va-carte-terrain { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; text-decoration: none; color: inherit; }
 .va-carte-terrain .va-carte-fn { font-size: 13.5px; }
