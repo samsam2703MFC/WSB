@@ -1423,6 +1423,13 @@ CREATE TABLE IF NOT EXISTS wsm_ai_firmy (
   exceptions_json TEXT NOT NULL DEFAULT '{}',
   motif           TEXT NOT NULL DEFAULT '',
   marque_id       INTEGER NOT NULL DEFAULT 0,
+  solde_auto         INTEGER NOT NULL DEFAULT 0,
+  solde_auto_seuil   INTEGER NOT NULL DEFAULT 0,
+  solde_auto_montant INTEGER NOT NULL DEFAULT 0,
+  stripe_customer    TEXT NOT NULL DEFAULT '',
+  stripe_pm          TEXT NOT NULL DEFAULT '',
+  solde_alerte_at    TEXT NULL,
+  solde_auto_at      TEXT NULL,
   created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -1513,6 +1520,7 @@ CREATE TABLE IF NOT EXISTS wsm_ai_taches (
   action_json       TEXT NOT NULL DEFAULT '',
   action_statut     TEXT NOT NULL DEFAULT '',
   credits_reserves  INTEGER NOT NULL DEFAULT 0,
+  solde_reserve     INTEGER NOT NULL DEFAULT 0,
   credits           INTEGER NOT NULL DEFAULT 0,
   tokens_in         INTEGER NOT NULL DEFAULT 0,
   tokens_out        INTEGER NOT NULL DEFAULT 0,
@@ -1598,6 +1606,20 @@ CREATE TABLE IF NOT EXISTS wsm_ai_conso (
   cout_micro INTEGER NOT NULL DEFAULT 0,
   UNIQUE (firma_id, agent_kod, mois, modele)
 );
+-- Le SOLDE prépayé (grosze, PLN, TTC) : grand livre, montant signé, ref UNIQUE.
+-- Survit à la purge comme wsm_ai_conso, sans libelle ni created_by.
+CREATE TABLE IF NOT EXISTS wsm_ai_solde (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id   INTEGER NOT NULL,
+  type       TEXT NOT NULL,
+  montant    INTEGER NOT NULL DEFAULT 0,
+  ref        TEXT NOT NULL,
+  libelle    TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_by TEXT NOT NULL DEFAULT '',
+  UNIQUE (ref)
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_solde_firma ON wsm_ai_solde (firma_id, id);
 CREATE TABLE IF NOT EXISTS wsm_ai_journal (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   firma_id   INTEGER NOT NULL DEFAULT 0,

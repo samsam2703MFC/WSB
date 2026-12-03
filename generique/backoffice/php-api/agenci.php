@@ -36,6 +36,7 @@ require_once __DIR__ . '/media.php';
 require_once __DIR__ . '/agenci_medias.php';
 require_once __DIR__ . '/agenci_envois.php';
 require_once __DIR__ . '/agenci_import_charte.php';
+require_once __DIR__ . '/agenci_solde.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
@@ -45,6 +46,10 @@ const WSM_AI_PARAMS = [
     'retention_jours'   => [30,   'Conservation après la fin (jours)', 1, 365],
     'credit_usd'        => [0.02, 'Valeur d\'un crédit (USD de coût IA)', 0.001, 10],
     'validation_heures' => [72,   'Une validation expire après (heures)', 1, 720],
+    'marge_pct'         => [30,   'Marża Trooper na przekroczeniu (%)', 0, 300],
+    'usd_pln'           => [4.0,  'Kurs USD→PLN', 1, 10],
+    'tva_pct'           => [23,   'VAT (%)', 0, 30],
+    'recharge_min'      => [50,   'Minimalne doładowanie (zł)', 10, 1000],
 ];
 
 /** Les profils de modèle par type de tâche (spec §14). Tous sur Opus 5.5 au départ ; changer est un choix du super admin. */
@@ -187,6 +192,7 @@ function wsm_ai_pret(PDO $pdo): void {
     }
     wsm_ai_marques_pret($pdo);
     if (!wsm_table_exists($pdo, 'wsm_ai_chartes_propositions')) wsm_apply_schema($pdo);   // base d'avant l'import de charte
+    wsm_ai_solde_colonnes($pdo);   // base d'avant le solde prépayé : table et colonnes
     $fait[$k] = true;
 }
 
@@ -1732,6 +1738,7 @@ function wsm_ai_export(PDO $pdo, int $firmaId): array {
             'api' => $q("SELECT nom, categorie, base_url, spec_source, spec_titre, ops_actives, auth_type, auth_nom, secret_fin, masquer, postes, statut, created_at FROM wsm_ai_apis WHERE firma_id = ?"),
             'marque' => wsm_ai_marques_export($pdo, $f),
             'consommation' => $q("SELECT agent_kod, mois, appels, credits FROM wsm_ai_conso WHERE firma_id = ?"),
+            'solde' => $q("SELECT type, montant, ref, libelle, created_at FROM wsm_ai_solde WHERE firma_id = ? ORDER BY id"),
             'journal' => $q("SELECT acteur, action, detail, created_at FROM wsm_ai_journal WHERE firma_id = ?")];
 }
 
@@ -1761,8 +1768,8 @@ function wsm_ai_effacer_historique(PDO $pdo, array $firma, array $membre, int $p
 /**
  * PURGE des données métier d'une entreprise : sources, tâches, validations,
  * automatisations, demandes de connexion, réglages des postes, membres, liens.
- * Restent : la consommation agrégée (coûts, sans contenu) et un journal
- * minimal. Les pièces de facturation (commandes, factures) relèvent de la
+ * Restent : la consommation agrégée (coûts, sans contenu), le grand livre du
+ * solde (sans libellé ni auteur) et un journal minimal. Les pièces de facturation (commandes, factures) relèvent de la
  * boutique et de leur propre durée légale : elles ne sont pas touchées ici.
  */
 function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): array {
@@ -1784,6 +1791,8 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
             $st->execute([$firmaId]);
             $n[$t] = $st->rowCount();
         }
+        // Le grand livre du solde reste (comptabilité), mais sans libellé ni auteur : aucune donnée personnelle.
+        $pdo->prepare("UPDATE wsm_ai_solde SET libelle = '', created_by = '' WHERE firma_id = ?")->execute([$firmaId]);
         $pdo->prepare("UPDATE wsm_ai_postes SET config_json = '{}', statut = 'a_configurer', test_ok_at = NULL, active_at = NULL, valide_jusqu = NULL, updated_at = ? WHERE firma_id = ?")
             ->execute([wsm_ai_maintenant(), $firmaId]);
         foreach ($emails as $e) {
