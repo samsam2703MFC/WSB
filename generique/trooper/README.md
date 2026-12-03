@@ -19,9 +19,9 @@ pages/        une page par écran, fermé au web (.htaccess) et chaque page
 
 | Partie | Pages |
 |---|---|
-| Publiques | `connexion`, `essai` (agents cochés d'avance par `?agent=kod` ou `?agents=a,b,c`, au plus la limite de l'essai), `lien` (lien reçu par e-mail), `sortie` |
+| Publiques | `connexion`, `essai` (agents cochés d'avance par `?agent=kod` ou `?agents=a,b,c`, au plus la limite de l'essai), `lien` (lien reçu par e-mail), `rejoindre` (invitation à rejoindre une marque : GET ne consomme rien, POST rattache un espace), `sortie` |
 | Travail (tout membre) | `accueil`, `mes-agents`, `agent`, `taches`, `tache`, `validations`, `automatisations` |
-| Administration (propriétaire, admins) | `admin` (mise en route), `entreprise`, `agents`, `poste`, `connaissances`, `connexions`, `equipe`, `conso`, `abonnement`, `confidentialite`, `export` |
+| Administration (propriétaire, admins) | `admin` (mise en route), `entreprise`, `marque` (charte, logos, réseau de franchisés), `magasins`, `agents`, `poste`, `connaissances`, `connexions`, `equipe`, `conso`, `abonnement`, `confidentialite`, `export` |
 | Plusieurs entreprises | `choisir` |
 
 ## Règles tenues partout

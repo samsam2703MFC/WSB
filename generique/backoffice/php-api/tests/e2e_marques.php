@@ -257,6 +257,7 @@ wsm_ai_charte_enregistrer($pdo, $fD, $mD, ['ton' => 'vouvoiement, sobre']);
 [$okI, $msgI] = wsm_ai_invitation_creer($pdo, $franchiseur, $mFr, 'Dupont@exemple.test ', 'Dupont SARL', [$lille]);
 $j = $lien('dupont@exemple.test', 'rejoindre');           // le jeton de l'e-mail
 ok('le franchiseur invite un franchisé', $okI && strlen($j) === 48, $msgI);
+ok('l\'invitation est en attente pour la marque (page Marque)', in_array('dupont@exemple.test', array_column(wsm_ai_invitations_en_attente($pdo, $marqueId), 'email'), true));
 $hI = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_invitations WHERE hash = ?");
 $hI->execute([hash('sha256', $j)]); $nHache = (int) $hI->fetchColumn();
 $hI->execute([$j]);
@@ -289,6 +290,8 @@ $jr = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_journal WHERE action = 'marque_
 $jr->execute([(int) $fD['id'], (int) $franchiseur['id']]);
 ok('le rattachement est journalisé des deux côtés', (int) $jr->fetchColumn() === 2);
 ok('l\'invitation ne sert qu\'une fois', !wsm_ai_rattacher($pdo, $j, (int) $fD['id'])[0] && wsm_ai_invitation_lire($pdo, $j) === null);
+ok('une invitation utilisée n\'est plus en attente', !in_array('dupont@exemple.test', array_column(wsm_ai_invitations_en_attente($pdo, $marqueId), 'email'), true)
+    && in_array('autre@exemple.test', array_column(wsm_ai_invitations_en_attente($pdo, $marqueId), 'email'), true));
 ok('un client qui n\'est pas à l\'adresse invitée ne peut pas se rattacher', !wsm_ai_rattacher($pdo, $j2, (int) $fB['id'])[0] && (int) wsm_ai_firma($pdo, (int) $fB['id'])['marque_id'] === $marqueId);
 ok('un refus ne consomme pas l\'invitation', wsm_ai_invitation_lire($pdo, $j2) !== null);
 // Deux clics simultanés : l'autre a consommé l'invitation entre la lecture et le déplacement ; rien ne bouge.

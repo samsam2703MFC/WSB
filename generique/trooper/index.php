@@ -3,7 +3,7 @@
 //  index.php, l'aiguillage de l'espace client Trooper : ?p=<page>.
 //
 //  Pages publiques : connexion, essai, lien (ouverture d'un lien reçu par
-//  e-mail). Toutes les autres exigent une session ET une entreprise choisie.
+//  e-mail), rejoindre (invitation à rejoindre une marque). Toutes les autres exigent une session ET une entreprise choisie.
 //  Les pages vivent dans pages/ (fermé au web) et ne sont jamais appelées
 //  directement.
 // ============================================================================
@@ -28,10 +28,10 @@ if (!wsm_ai_wlaczone($pdo)) {
     exit;
 }
 
-const TR_PUBLIQUES = ['connexion', 'essai', 'lien', 'sortie'];
-const TR_PAGES = ['connexion', 'essai', 'lien', 'sortie', 'choisir',
+const TR_PUBLIQUES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre'];
+const TR_PAGES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre', 'choisir',
                   'accueil', 'mes-agents', 'agent', 'taches', 'tache', 'validations', 'automatisations',
-                  'admin', 'entreprise', 'agents', 'poste', 'connaissances', 'connexions', 'equipe', 'conso', 'abonnement', 'confidentialite', 'export'];
+                  'admin', 'entreprise', 'marque', 'magasins', 'agents', 'poste', 'connaissances', 'connexions', 'equipe', 'conso', 'abonnement', 'confidentialite', 'export'];
 
 $p = (string) ($_GET['p'] ?? '');
 $ctx = tr_ctx();
@@ -46,7 +46,7 @@ if (!in_array($p, TR_PUBLIQUES, true)) {
 }
 
 if (tr_post()) {
-    if (!tr_csrf_ok()) { http_response_code(400); tr_aller($p === 'lien' ? 'connexion' : $p, [], t('La page a expiré : recommencez.'), 'err'); }
+    if (!tr_csrf_ok()) { http_response_code(400); tr_aller($p === 'lien' ? 'connexion' : $p, $p === 'rejoindre' ? ['i' => (string) ($_GET['i'] ?? '')] : [], t('La page a expiré : recommencez.'), 'err'); }
     // L'accès support ne modifie RIEN : seule la sortie est permise.
     if ($ctx['support'] !== null && $p !== 'sortie') tr_aller($p, array_diff_key($_GET, ['p' => 1]), t('Accès support : lecture seule.'), 'err');
 }

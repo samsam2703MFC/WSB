@@ -462,6 +462,14 @@ function wsm_ai_invitation_lire(PDO $pdo, string $jeton): ?array {
     return $st->fetch() ?: null;
 }
 
+/** Les invitations de la marque encore valables (ni utilisées ni expirées), les plus récentes d'abord. Jamais le hachage. */
+function wsm_ai_invitations_en_attente(PDO $pdo, int $marqueId): array {
+    $st = $pdo->prepare("SELECT id, email, firma_nom, magasins, par, expires_at, created_at FROM wsm_ai_invitations
+                          WHERE marque_id = ? AND used_at IS NULL AND expires_at > ? ORDER BY id DESC");
+    $st->execute([$marqueId, wsm_ai_maintenant()]);
+    return $st->fetchAll() ?: [];
+}
+
 /**
  * Les espaces que l'invitation peut rattacher : ceux dont l'adresse invitée est
  * le propriétaire et dont la marque est provisoire (jamais un espace déjà sur

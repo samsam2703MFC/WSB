@@ -107,7 +107,7 @@ ok('les textes français du code (espace client, vitrine, e-mails)', ($t = array
 // Les littéraux affichés hors traduction (séparateurs, cases vides) : hors commentaires.
 $code = [];
 foreach (array_merge(glob("$racine/generique/trooper/*.php") ?: [], glob("$racine/generique/trooper/pages/*.php") ?: [],
-                     ["$api/agenci.php", "$api/agenci_api.php", "$racine/generique/shop/vitrine_agents.php", "$racine/generique/shop/vitrine-agents.js"]) as $f) {
+                     ["$api/agenci.php", "$api/agenci_api.php", "$api/agenci_marques.php", "$api/agenci_medias.php", "$racine/generique/shop/vitrine_agents.php", "$racine/generique/shop/vitrine-agents.js"]) as $f) {
     foreach (token_get_all((string) file_get_contents($f)) as $tok) {
         if (is_array($tok) && !in_array($tok[0], [T_COMMENT, T_DOC_COMMENT], true) && str_contains($tok[1], $D)) $code[] = basename($f) . ':' . $tok[2];
     }
@@ -209,6 +209,14 @@ ok('pas de bouton jaune répété dans une liste', $jauneEnListe === [], $jauneE
 $poste = $lire('generique/trooper/pages/poste.php');
 ok('configurer, tester, activer : un seul jaune, à l\'étape où l\'on en est',
    !str_contains($poste, 'class="btn primaire"') && substr_count($poste, '<?= $bouton(') === 3 && str_contains($lire('generique/trooper/pages/admin.php'), "? 'sombre' : 'primaire'"));
+// Les pages de la marque : Marque, Magasins, Rejoindre (la médiathèque et ses
+// images arrivent avec leurs pages).
+$tr = "$racine/generique/trooper";
+$idx = $lire('generique/trooper/index.php');
+foreach (['marque', 'magasins', 'rejoindre'] as $pg) ok("la page $pg est routée", str_contains($idx, "'$pg'") && is_file("$tr/pages/$pg.php"));
+ok('rejoindre est publique, media ne l\'est pas', preg_match("/TR_PUBLIQUES = \[[^\]]*'rejoindre'/", $idx) && !preg_match("/TR_PUBLIQUES = \[[^\]]*'media'/", $idx));
+ok('l\'entreprise ne porte plus le ton', !str_contains((string) file_get_contents("$tr/pages/entreprise.php"), 'name="ton"'));
+foreach (['marque', 'magasins', 'rejoindre'] as $pg) ok("$pg : au plus un bouton jaune", is_file("$tr/pages/$pg.php") && substr_count((string) file_get_contents("$tr/pages/$pg.php"), 'primaire') <= 1);
 ok("le texte de l'accueil sans alerte est traduit",
    count(array_filter(['pl', 'en', 'nl'], fn($l) => isset((require "$api/agenci_lang/$l.php")['Tout est en ordre : rien ne demande votre attention.']))) === 3);
 

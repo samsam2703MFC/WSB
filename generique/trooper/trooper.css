@@ -339,6 +339,31 @@ ul.trace li { padding: 4px 0; }
 .choix b { font-family: var(--t-display); font-weight: 700; font-size: 16px; }
 .choix span { font-size: 12.5px; color: var(--t-soft); }
 
+/* ---- Marque et magasins : la charte (une pastille par couleur), les logos,
+   le réseau de franchisés. Des lignes denses, un filet, rien de plus. ------- */
+.carte > h3:first-child { margin-top: 0; }
+.texte { white-space: pre-line; overflow-wrap: anywhere; }
+.pastille { display: inline-block; width: 18px; height: 18px; flex: none; border-radius: var(--t-r-sm); border: var(--t-trait) solid var(--t-line-fort); background: var(--t-card); vertical-align: -4px; }
+.lignes-charte { display: flex; flex-direction: column; gap: 6px; }
+.ligne-couleur { display: grid; grid-template-columns: 18px minmax(0, 1fr) 96px minmax(0, 1.6fr); gap: 8px; align-items: center; }
+.ligne-typo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; }
+.ligne-couleur input, .ligne-typo input { padding: 6px 9px; font-size: 13.5px; }
+dl.charte { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 0; }
+dl.charte dt { color: var(--t-soft); font-size: 13px; }
+dl.charte dd { margin: 0; }
+ul.couleurs { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+ul.couleurs li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+ul.logos { list-style: none; padding: 0; margin: 0 0 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+ul.logos li { display: flex; align-items: center; gap: 10px; font-size: 13px; min-width: 0; }
+.vignette { display: grid; place-items: center; width: 52px; height: 52px; flex: none; border-radius: var(--t-r-md); background: var(--t-page); overflow: hidden; }
+.vignette.fonce { background: var(--t-ink); }
+.vignette img { max-width: 44px; max-height: 44px; object-fit: contain; }
+details.retirer summary { color: var(--t-err); font-weight: 400; }
+details.retirer[open] summary { margin-bottom: 8px; }
+details.retirer form { max-width: 380px; }
+table.magasins td > form.actions { justify-content: flex-end; flex-wrap: nowrap; }
+tr.edition td { background: var(--t-page); }
+
 /* ---- Mobile ---------------------------------------------------------------- */
 @media (max-width: 860px) {
   :root { --t-marge: 20px; }
@@ -376,6 +401,14 @@ ul.trace li { padding: 4px 0; }
   ul.taches li { flex-direction: column; align-items: flex-start; }
   .agent-tete { flex-direction: column; align-items: flex-start; }
   .pied-in { padding: 18px 14px 24px; }
+  .ligne-couleur { grid-template-columns: 18px minmax(0, 1fr) 92px; }
+  .ligne-couleur .usage { grid-column: 2 / -1; }
+  .ligne-typo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ligne-typo .source { grid-column: 1 / -1; }
+  dl.charte { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  dl.charte dd { margin-bottom: 8px; }
+  table.rwd tr.edition td { display: block; text-align: left; padding: 12px; }
+  table.magasins td > form.actions { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sablier { animation: none; }

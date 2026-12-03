@@ -9,8 +9,15 @@ $credits = (int) wsm_ai_param($pdo, 'essai_credits');
 $ret = (int) wsm_ai_param($pdo, 'retention_jours');
 $agents = wsm_ai_agents($pdo, true);
 $msg = ''; $kind = 'ok'; $fait = false;
+// Une invitation à rejoindre une marque (?i=, depuis la page « Rejoindre ») : l'espace naît dans la marque,
+// à l'adresse invitée. La lire ne la consomme pas ; l'inscription la consomme.
+$jeton = (string) ($_POST['invitation'] ?? $_GET['i'] ?? '');
+$inv = $jeton !== '' ? wsm_ai_invitation_lire($pdo, $jeton) : null;
+if ($jeton !== '' && !$inv && !tr_post()) { $msg = t('Cette invitation n\'est plus valable : demandez-en une nouvelle.'); $kind = 'err'; }
 if (tr_post()) {
-    [$ok, $msg] = wsm_ai_essai_inscrire($pdo, $_POST, tr_ip());
+    $in = $_POST;
+    if ($inv) $in['email'] = (string) $inv['email'];
+    [$ok, $msg] = wsm_ai_essai_inscrire($pdo, $in, tr_ip());
     $kind = $ok ? 'ok' : 'err';
     $fait = $ok;
 }
@@ -24,15 +31,21 @@ tr_head(t('Essai gratuit'), $ctx, '');
   <div class="carte large">
     <div class="titre-troop"><?= tr_troop(1, 88) ?><h1><?= e(t('Essayer Trooper %d jours', $jours)) ?></h1></div>
     <p class="doux"><?= e(t('Sans carte bancaire. À la fin, rien n\'est prélevé : vous choisissez une offre, ou vous partez avec vos données.')) ?></p>
+    <?php if ($inv): ?><p><?= th('Vous rejoignez la marque <b>%s</b>.', (string) $inv['marque_nom']) ?></p><?php endif; ?>
     <?php if ($msg !== ''): ?><div class="flash <?= e($kind) ?>" role="status"><?= e($msg) ?></div><?php endif; ?>
     <?php if (!$fait): ?>
     <form method="post" class="pile">
       <?= tr_csrf_field() ?>
+      <?php if ($inv): ?><input type="hidden" name="invitation" value="<?= e($jeton) ?>"><?php endif; ?>
       <div class="deux">
-        <label><?= e(t('Entreprise')) ?> <input type="text" name="entreprise" required maxlength="200" value="<?= tr_val('entreprise') ?>"></label>
+        <label><?= e(t('Entreprise')) ?> <input type="text" name="entreprise" required maxlength="200" value="<?= tr_val('entreprise', (string) ($inv['firma_nom'] ?? '')) ?>"></label>
         <label><?= e(t('Votre nom')) ?> <input type="text" name="nom" maxlength="200" autocomplete="name" value="<?= tr_val('nom') ?>"></label>
       </div>
+      <?php if ($inv): ?>
+      <label><?= e(t('Adresse e-mail professionnelle')) ?> <input type="email" name="email" readonly value="<?= e((string) $inv['email']) ?>"></label>
+      <?php else: ?>
       <label><?= e(t('Adresse e-mail professionnelle')) ?> <input type="email" name="email" required autocomplete="email" value="<?= tr_val('email') ?>"></label>
+      <?php endif; ?>
       <fieldset>
         <legend><?= e(t('Les agents à essayer : %d au plus', $max)) ?></legend>
         <div class="grille-choix">
