@@ -169,6 +169,40 @@ ok('personne n\'efface le propriétaire', wsm_ai_membre_tel_effacer($pdo, $firma
     && wsm_ai_membre_tel_effacer($pdo, $firma, $par('p@x.test'), $id('p@x.test'))[0] === false);
 ok('un admin n\'efface pas un admin', wsm_ai_membre_tel_effacer($pdo, $firma, $par('ad@x.test'), $id('ad@x.test'))[0] === false);
 
+echo "\n-- numéro vide --\n";
+$sans = (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_membres WHERE telephone = ''")->fetchColumn();
+ok('il existe des lignes sans numéro', $sans > 0);
+ok('firmy_du_tel vide : rien', wsm_ai_firmy_du_tel($pdo, '') === []);
+ok('tel_changer depuis vide : 0', wsm_ai_tel_changer($pdo, '', '+48600123123') === 0);
+ok('tel_changer vers vide : 0', wsm_ai_tel_changer($pdo, '+48600777888', '') === 0);
+ok('tel_poser_email vide : 0', wsm_ai_tel_poser_email($pdo, 'a@x.test', '') === 0 && wsm_ai_tel_poser_email($pdo, '', '+48600123123') === 0);
+$av = (string) $pdo->query("SELECT GROUP_CONCAT(statut) FROM wsm_ai_membres")->fetchColumn();
+wsm_ai_membres_connectes_tel($pdo, '');
+ok('connectes_tel vide : rien ne change', (string) $pdo->query("SELECT GROUP_CONCAT(statut) FROM wsm_ai_membres")->fetchColumn() === $av);
+ok('lignes sans numéro intactes', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_membres WHERE telephone = ''")->fetchColumn() === $sans);
+
+echo "\n-- concurrence (deux connexions) --\n";
+$pdo2 = new PDO('sqlite:' . $tmp . '/base.sqlite');
+$pdo2->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$pdo2->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+$tc = '+48600888999';
+wsm_ai_firma_creer($pdo, 'Firme R', 'r@x.test', 'essai');
+wsm_ai_tel_poser_email($pdo, 'r@x.test', $tc);
+wsm_ai_code_envoyer($pdo, 'connexion', $tc, '', 0, '1.1.1.1');
+$cc = $dernier_code($tc);
+$r1 = wsm_ai_code_verifier($pdo, 'connexion', $tc, '', $cc, '1.1.1.2')['wynik'];
+$r2 = wsm_ai_code_verifier($pdo2, 'connexion', $tc, '', $cc, '1.1.1.3')['wynik'];
+ok('le même bon code deux fois (deux connexions) : un seul ok', $r1 === 'ok' && $r2 !== 'ok', [$r1, $r2]);
+wsm_ai_code_envoyer($pdo, 'connexion', $tc, '', 0, '1.1.1.1');
+$cc = $dernier_code($tc);
+$bad = $cc === '123456' ? '654321' : '123456';
+$res = [];
+for ($i = 0; $i < 7; $i++) $res[] = wsm_ai_code_verifier($i % 2 ? $pdo2 : $pdo, 'connexion', $tc, '', $bad, '1.1.2.' . $i)['wynik'];
+ok('au plus 5 essais comptés, puis limit', array_slice($res, 0, 5) === array_fill(0, 5, 'zly') && $res[5] === 'limit', $res);
+// Frein : l'inscription précède le décompte, la ligne refusée est retirée.
+$n = 0; for ($i = 0; $i < 5; $i++) if (wsm_ai_sms_frein($pdo2, 'burst', 'k', [3, 900])) $n++;
+ok('frein : 3 passent, 2 refusées, 3 lignes gardées', $n === 2 && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_freins WHERE sorte = 'burst'")->fetchColumn() === 3, $n);
+
 echo "\n-- divers --\n";
 ok('changer le numéro', wsm_ai_tel_changer($pdo, '+48600111222', '+48600777888') === 1);
 wsm_ai_membres_connectes_tel($pdo, '+48600777888');

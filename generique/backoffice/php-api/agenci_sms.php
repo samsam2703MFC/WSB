@@ -28,6 +28,11 @@ function wsm_ai_tel(string $saisi): string {
     return wsm_mkt_phone($saisi);
 }
 
+/** Un numéro non vide déjà en E.164 : le seul qu'on ose chercher ou écrire en base ('' correspond à toutes les lignes sans numéro). */
+function wsm_ai_tel_valide(string $tel): bool {
+    return $tel !== '' && $tel === wsm_ai_tel($tel);
+}
+
 /** « +48 ••• ••200 » : de quoi reconnaître son numéro sans le montrer. */
 function wsm_ai_tel_masque(string $e164): string {
     if (strlen($e164) < 7) return '•••';
@@ -66,10 +71,20 @@ function wsm_ai_sms_pret(PDO $pdo): void {
 function wsm_ai_sms_frein(PDO $pdo, string $sorte, string $cle, array $limite, bool $compter = true): bool {
     $now = time();
     $pdo->prepare("DELETE FROM wsm_ai_sms_freins WHERE quand < ?")->execute([$now - 86400]);
-    $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_sms_freins WHERE sorte = ? AND cle = ? AND quand >= ?");
-    $st->execute([$sorte, $cle, $now - (int) $limite[1]]);
-    if ((int) $st->fetchColumn() >= (int) $limite[0]) return true;
-    if ($compter) $pdo->prepare("INSERT INTO wsm_ai_sms_freins (sorte, cle, quand) VALUES (?,?,?)")->execute([$sorte, $cle, $now]);
+    $cnt = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_sms_freins WHERE sorte = ? AND cle = ? AND quand >= ?");
+    if (!$compter) {
+        $cnt->execute([$sorte, $cle, $now - (int) $limite[1]]);
+        return (int) $cnt->fetchColumn() >= (int) $limite[0];
+    }
+    // On inscrit D'ABORD, puis on compte (la ligne qu'on vient d'ajouter comprise) : des appels
+    // simultanés se voient les uns les autres, ils ne passent pas tous sur le même décompte.
+    $pdo->prepare("INSERT INTO wsm_ai_sms_freins (sorte, cle, quand) VALUES (?,?,?)")->execute([$sorte, $cle, $now]);
+    $id = (int) $pdo->lastInsertId();
+    $cnt->execute([$sorte, $cle, $now - (int) $limite[1]]);
+    if ((int) $cnt->fetchColumn() > (int) $limite[0]) {
+        $pdo->prepare("DELETE FROM wsm_ai_sms_freins WHERE id = ?")->execute([$id]);
+        return true;
+    }
     return false;
 }
 
@@ -105,6 +120,7 @@ function wsm_ai_sms_envoyer(string $tel, string $texte): bool {
  * autre espace de la même adresse a un numéro).
  */
 function wsm_ai_firmy_du_tel(PDO $pdo, string $tel): array {
+    if (!wsm_ai_tel_valide($tel)) return [];
     $st = $pdo->prepare("SELECT f.*, m.role AS m_role, m.id AS m_id, m.email AS m_email FROM wsm_ai_membres m JOIN wsm_ai_firmy f ON f.id = m.firma_id
                           WHERE m.telephone = ? AND m.statut <> 'desactive' AND f.donnees <> 'supprimees' ORDER BY f.nom");
     $st->execute([$tel]);
@@ -144,21 +160,35 @@ function wsm_ai_code_verifier(PDO $pdo, string $but, string $tel, string $email,
     $email = strtolower(trim($email));
     $code = trim($code);
     if ($tel === '' || !preg_match('/^\d{6}$/', $code)) return ['wynik' => 'zly', 'firma' => 0];
-    $st = $pdo->prepare("SELECT hash, expire, essais, firma_id FROM wsm_ai_codes_sms WHERE but = ? AND telephone = ? AND email = ?");
-    $st->execute([$but, $tel, $email]);
+    $cle = [$but, $tel, $email];
+    $usun = fn() => $pdo->prepare("DELETE FROM wsm_ai_codes_sms WHERE but = ? AND telephone = ? AND email = ?")->execute($cle);
+    // L'essai se prend par UNE écriture conditionnelle : seules les requêtes qui la gagnent comparent,
+    // et jamais plus de WSM_AI_CODE_ESSAIS, quel que soit le nombre de requêtes simultanées.
+    $u = $pdo->prepare("UPDATE wsm_ai_codes_sms SET essais = essais + 1 WHERE but = ? AND telephone = ? AND email = ? AND essais < ? AND expire >= ?");
+    $u->execute([$but, $tel, $email, WSM_AI_CODE_ESSAIS, time()]);
+    if ($u->rowCount() !== 1) {
+        $st = $pdo->prepare("SELECT expire, essais FROM wsm_ai_codes_sms WHERE but = ? AND telephone = ? AND email = ?");
+        $st->execute($cle);
+        $r = $st->fetch();
+        if (!$r || (int) $r['expire'] < time()) { $usun(); return ['wynik' => 'stary', 'firma' => 0]; }
+        $usun();
+        return ['wynik' => 'limit', 'firma' => 0];
+    }
+    $st = $pdo->prepare("SELECT hash, firma_id FROM wsm_ai_codes_sms WHERE but = ? AND telephone = ? AND email = ?");
+    $st->execute($cle);
     $r = $st->fetch();
-    $usun = fn() => $pdo->prepare("DELETE FROM wsm_ai_codes_sms WHERE but = ? AND telephone = ? AND email = ?")->execute([$but, $tel, $email]);
-    if (!$r || (int) $r['expire'] < time()) { $usun(); return ['wynik' => 'stary', 'firma' => 0]; }
-    if ((int) $r['essais'] >= WSM_AI_CODE_ESSAIS) { $usun(); return ['wynik' => 'limit', 'firma' => 0]; }
-    // L'essai est compté AVANT la comparaison : deux requêtes simultanées ne doublent pas les essais.
-    $pdo->prepare("UPDATE wsm_ai_codes_sms SET essais = essais + 1 WHERE but = ? AND telephone = ? AND email = ?")->execute([$but, $tel, $email]);
+    if (!$r) return ['wynik' => 'stary', 'firma' => 0];
     if (!hash_equals((string) $r['hash'], wsm_ai_code_hash($but, $tel, $email, $code))) return ['wynik' => 'zly', 'firma' => 0];
-    $usun();
+    // Une seule requête gagne la suppression : deux envois simultanés du bon code n'ouvrent qu'une fois.
+    $d = $pdo->prepare("DELETE FROM wsm_ai_codes_sms WHERE but = ? AND telephone = ? AND email = ? AND hash = ?");
+    $d->execute([$but, $tel, $email, $r['hash']]);
+    if ($d->rowCount() !== 1) return ['wynik' => 'stary', 'firma' => 0];
     return ['wynik' => 'ok', 'firma' => (int) $r['firma_id']];
 }
 
 /** Pose le numéro sur les lignes non désactivées de cette adresse qui n'en ont pas ; ne remplace jamais un numéro. */
 function wsm_ai_tel_poser_email(PDO $pdo, string $email, string $tel): int {
+    if (!wsm_ai_tel_valide($tel) || trim($email) === '') return 0;
     $st = $pdo->prepare("UPDATE wsm_ai_membres SET telephone = ? WHERE email = ? AND telephone = '' AND statut <> 'desactive'");
     $st->execute([$tel, strtolower(trim($email))]);
     return $st->rowCount();
@@ -166,6 +196,7 @@ function wsm_ai_tel_poser_email(PDO $pdo, string $email, string $tel): int {
 
 /** Remplace un numéro par un autre sur toutes les lignes qui le portent. */
 function wsm_ai_tel_changer(PDO $pdo, string $ancien, string $nouveau): int {
+    if (!wsm_ai_tel_valide($ancien) || !wsm_ai_tel_valide($nouveau)) return 0;
     $st = $pdo->prepare("UPDATE wsm_ai_membres SET telephone = ? WHERE telephone = ?");
     $st->execute([$nouveau, $ancien]);
     return $st->rowCount();
@@ -185,6 +216,7 @@ function wsm_ai_lien_permis(PDO $pdo, string $email): bool {
 
 /** Un code juste vaut ouverture : les lignes de ce numéro passent actives. */
 function wsm_ai_membres_connectes_tel(PDO $pdo, string $tel): void {
+    if (!wsm_ai_tel_valide($tel)) return;
     $pdo->prepare("UPDATE wsm_ai_membres SET statut = 'actif', last_login = ? WHERE telephone = ? AND statut <> 'desactive'")
         ->execute([wsm_ai_maintenant(), $tel]);
 }
