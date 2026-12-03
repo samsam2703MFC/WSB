@@ -15,23 +15,23 @@ if (tr_post()) {
     $fait = $ok;
 }
 $coches = array_map('strval', (array) ($_POST['agents'] ?? (isset($_GET['agent']) ? [(string) $_GET['agent']] : [])));
-tr_head('Essai gratuit', $ctx, '');
+tr_head(t('Essai gratuit'), $ctx, '');
 ?>
 <section class="accueil-public">
   <div class="carte large">
-    <h1>Essayer Trooper <?= $jours ?> jours</h1>
-    <p class="doux">Sans carte bancaire. À la fin, rien n'est prélevé : vous choisissez une offre, ou vous partez avec vos données.</p>
+    <h1><?= e(t('Essayer Trooper %d jours', $jours)) ?></h1>
+    <p class="doux"><?= e(t('Sans carte bancaire. À la fin, rien n\'est prélevé : vous choisissez une offre, ou vous partez avec vos données.')) ?></p>
     <?php if ($msg !== ''): ?><div class="flash <?= e($kind) ?>" role="status"><?= e($msg) ?></div><?php endif; ?>
     <?php if (!$fait): ?>
     <form method="post" class="pile">
       <?= tr_csrf_field() ?>
       <div class="deux">
-        <label>Entreprise <input type="text" name="entreprise" required maxlength="200" value="<?= tr_val('entreprise') ?>"></label>
-        <label>Votre nom <input type="text" name="nom" maxlength="200" autocomplete="name" value="<?= tr_val('nom') ?>"></label>
+        <label><?= e(t('Entreprise')) ?> <input type="text" name="entreprise" required maxlength="200" value="<?= tr_val('entreprise') ?>"></label>
+        <label><?= e(t('Votre nom')) ?> <input type="text" name="nom" maxlength="200" autocomplete="name" value="<?= tr_val('nom') ?>"></label>
       </div>
-      <label>Adresse e-mail professionnelle <input type="email" name="email" required autocomplete="email" value="<?= tr_val('email') ?>"></label>
+      <label><?= e(t('Adresse e-mail professionnelle')) ?> <input type="email" name="email" required autocomplete="email" value="<?= tr_val('email') ?>"></label>
       <fieldset>
-        <legend>Les agents à essayer — <?= $max ?> au plus</legend>
+        <legend><?= e(t('Les agents à essayer — %d au plus', $max)) ?></legend>
         <div class="grille-choix">
         <?php foreach ($agents as $k => $a): ?>
           <label class="case-agent"><input type="checkbox" name="agents[]" value="<?= e($k) ?>"<?= in_array($k, $coches, true) ? ' checked' : '' ?>>
@@ -40,20 +40,20 @@ tr_head('Essai gratuit', $ctx, '');
         </div>
       </fieldset>
       <div class="encadre">
-        <b>Les conditions de l'essai</b>
+        <b><?= e(t('Les conditions de l\'essai')) ?></b>
         <ul>
-          <li><?= $jours ?> jours à partir du clic « Démarrer mon essai » — pas avant. Ajouter un collègue ou un agent ne prolonge pas la durée.</li>
-          <li><?= $max ?> agents au plus, <?= $credits ?> crédits chacun pour toute la durée. Une tâche qui dépasserait le budget est refusée : jamais de dépassement facturé.</li>
-          <li>Aucune facturation automatique. Passer à l'abonnement demande un choix et un paiement de votre part.</li>
-          <li>À la fin sans abonnement : nouvelles tâches arrêtées, vos données gardées <?= $ret ?> jours (export possible), puis supprimées.</li>
-          <li>Vos documents servent de références aux réponses ; ils n'entraînent aucun modèle. Les données sensibles détectées sont masquées avant usage.</li>
+          <li><?= e(t('%d jours à partir du clic « Démarrer mon essai » — pas avant. Ajouter un collègue ou un agent ne prolonge pas la durée.', $jours)) ?></li>
+          <li><?= e(t('%d agents au plus, %d crédits chacun pour toute la durée. Une tâche qui dépasserait le budget est refusée : jamais de dépassement facturé.', $max, $credits)) ?></li>
+          <li><?= e(t('Aucune facturation automatique. Passer à l\'abonnement demande un choix et un paiement de votre part.')) ?></li>
+          <li><?= e(t('À la fin sans abonnement : nouvelles tâches arrêtées, vos données gardées %d jours (export possible), puis supprimées.', $ret)) ?></li>
+          <li><?= e(t('Vos documents servent de références aux réponses ; ils n\'entraînent aucun modèle. Les données sensibles détectées sont masquées avant usage.')) ?></li>
         </ul>
       </div>
-      <label class="coche"><input type="checkbox" name="accepte" value="1" required<?= !empty($_POST['accepte']) ? ' checked' : '' ?>> J'ai lu ces conditions et je les accepte.</label>
-      <button class="btn primaire" type="submit">Recevoir mon lien de confirmation</button>
+      <label class="coche"><input type="checkbox" name="accepte" value="1" required<?= !empty($_POST['accepte']) ? ' checked' : '' ?>> <?= e(t('J\'ai lu ces conditions et je les accepte.')) ?></label>
+      <button class="btn primaire" type="submit"><?= e(t('Recevoir mon lien de confirmation')) ?></button>
     </form>
     <?php endif; ?>
-    <p class="doux petit">Déjà un espace ? <a href="<?= e(tr_url('connexion')) ?>">Se connecter</a></p>
+    <p class="doux petit"><?= th('Déjà un espace ? <a href="%s">Se connecter</a>', tr_url('connexion')) ?></p>
   </div>
 </section>
 <?php tr_foot();

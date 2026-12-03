@@ -98,12 +98,14 @@
    "nom": {
     "fr": "Assistant de direction",
     "pl": "Asystent zarządu",
-    "en": "Executive assistant"
+    "en": "Executive assistant",
+    "nl": "Directieassistent"
    },
    "accroche": {
     "fr": "Emails, agenda, comptes rendus et relances, préparés pour vous.",
     "pl": "E-maile, kalendarz, notatki ze spotkań i przypomnienia — przygotowane za Ciebie.",
-    "en": "Emails, calendar, meeting notes and follow-ups, prepared for you."
+    "en": "Emails, calendar, meeting notes and follow-ups, prepared for you.",
+    "nl": "E-mails, agenda, verslagen en herinneringen, voor u voorbereid."
    },
    "mission": "Décharger la direction des tâches de secrétariat : trier et résumer les emails, rédiger les réponses, préparer les comptes rendus et organiser les rendez-vous.",
    "resultats": [
@@ -222,12 +224,14 @@
    "nom": {
     "fr": "Directeur financier",
     "pl": "Dyrektor finansowy",
-    "en": "Finance director"
+    "en": "Finance director",
+    "nl": "Financieel directeur"
    },
    "accroche": {
     "fr": "Indicateurs, trésorerie et rapport mensuel à partir de vos exports.",
     "pl": "Wskaźniki, płynność i raport miesięczny na podstawie Twoich eksportów.",
-    "en": "KPIs, cash and a monthly report from your exports."
+    "en": "KPIs, cash and a monthly report from your exports.",
+    "nl": "Kpi's, kasstroom en een maandrapport op basis van uw exports."
    },
    "mission": "Analyser les chiffres de l'entreprise et produire un rapport de pilotage clair : écarts aux objectifs, trésorerie, marges, points d'alerte.",
    "resultats": [
@@ -322,12 +326,14 @@
    "nom": {
     "fr": "Acheteur (centrale d'achat)",
     "pl": "Kupiec (centrala zakupów)",
-    "en": "Buyer (purchasing)"
+    "en": "Buyer (purchasing)",
+    "nl": "Inkoper (inkoopcentrale)"
    },
    "accroche": {
     "fr": "Comparatifs fournisseurs, bons de commande et préparation des négociations.",
     "pl": "Porównania dostawców, zamówienia i przygotowanie negocjacji.",
-    "en": "Supplier comparisons, purchase orders and negotiation prep."
+    "en": "Supplier comparisons, purchase orders and negotiation prep.",
+    "nl": "Leveranciersvergelijkingen, bestelbonnen en voorbereiding van onderhandelingen."
    },
    "mission": "Aider la centrale d'achat à comparer les offres, préparer les commandes et les négociations à partir des tarifs et conditions fournis.",
    "resultats": [
@@ -421,12 +427,14 @@
    "nom": {
     "fr": "Commercial",
     "pl": "Handlowiec",
-    "en": "Sales rep"
+    "en": "Sales rep",
+    "nl": "Verkoper"
    },
    "accroche": {
     "fr": "Réponses commerciales, devis et suivi des prospects.",
     "pl": "Odpowiedzi handlowe, oferty i prowadzenie leadów.",
-    "en": "Sales replies, quotes and lead follow-up."
+    "en": "Sales replies, quotes and lead follow-up.",
+    "nl": "Commerciële antwoorden, offertes en opvolging van leads."
    },
    "mission": "Préparer des réponses commerciales et des devis justes à partir de vos offres et tarifs, qualifier les prospects et organiser les relances.",
    "resultats": [
@@ -536,12 +544,14 @@
    "nom": {
     "fr": "Support client",
     "pl": "Obsługa klienta",
-    "en": "Customer support"
+    "en": "Customer support",
+    "nl": "Klantenservice"
    },
    "accroche": {
     "fr": "Répond aux questions de vos clients à partir de votre FAQ et de vos procédures.",
     "pl": "Odpowiada klientom na podstawie Twojego FAQ i procedur.",
-    "en": "Answers your customers from your FAQ and procedures."
+    "en": "Answers your customers from your FAQ and procedures.",
+    "nl": "Beantwoordt de vragen van uw klanten op basis van uw FAQ en procedures."
    },
    "mission": "Répondre aux questions des clients et préparer le traitement des demandes (livraison, retour, réclamation, assistance technique) en suivant vos procédures.",
    "resultats": [
@@ -638,12 +648,14 @@
    "nom": {
     "fr": "Spécialiste vente et planogramme",
     "pl": "Specjalista ds. sprzedaży i planogramów",
-    "en": "Retail & planogram specialist"
+    "en": "Retail & planogram specialist",
+    "nl": "Specialist verkoop en planogram"
    },
    "accroche": {
     "fr": "Analyse des ventes magasin et implantation des rayons.",
     "pl": "Analiza sprzedaży w sklepie i układ półek.",
-    "en": "Store sales analysis and shelf layouts."
+    "en": "Store sales analysis and shelf layouts.",
+    "nl": "Analyse van winkelverkopen en schapindeling."
    },
    "mission": "Analyser les ventes par magasin et par produit, proposer des implantations (planogrammes) et des actions commerciales en point de vente.",
    "resultats": [
@@ -734,12 +746,14 @@
    "nom": {
     "fr": "Spécialiste marketing",
     "pl": "Specjalista ds. marketingu",
-    "en": "Marketing specialist"
+    "en": "Marketing specialist",
+    "nl": "Marketingspecialist"
    },
    "accroche": {
     "fr": "Calendrier éditorial, campagnes et contenus dans votre charte.",
     "pl": "Kalendarz treści, kampanie i teksty zgodne z Twoją marką.",
-    "en": "Editorial calendar, campaigns and on-brand content."
+    "en": "Editorial calendar, campaigns and on-brand content.",
+    "nl": "Contentkalender, campagnes en content in uw huisstijl."
    },
    "mission": "Préparer le calendrier marketing et les contenus (newsletters, pages, annonces) à partir de votre charte, de vos produits et de vos offres.",
    "resultats": [
@@ -827,12 +841,14 @@
    "nom": {
     "fr": "Community manager",
     "pl": "Community manager",
-    "en": "Community manager"
+    "en": "Community manager",
+    "nl": "Communitymanager"
    },
    "accroche": {
     "fr": "Posts, réponses aux commentaires et veille de vos réseaux.",
     "pl": "Posty, odpowiedzi na komentarze i monitoring sieci społecznościowych.",
-    "en": "Posts, comment replies and social listening."
+    "en": "Posts, comment replies and social listening.",
+    "nl": "Posts, antwoorden op reacties en monitoring van uw sociale netwerken."
    },
    "mission": "Animer vos réseaux sociaux : proposer des posts, préparer les réponses aux commentaires et signaler ce qui demande une réaction.",
    "resultats": [
@@ -919,12 +935,14 @@
    "nom": {
     "fr": "Recruteur",
     "pl": "Rekruter",
-    "en": "Recruiter"
+    "en": "Recruiter",
+    "nl": "Recruiter"
    },
    "accroche": {
     "fr": "Annonces, tri des candidatures et préparation des entretiens.",
     "pl": "Ogłoszenia, selekcja CV i przygotowanie rozmów.",
-    "en": "Job ads, CV screening and interview prep."
+    "en": "Job ads, CV screening and interview prep.",
+    "nl": "Vacatures, selectie van sollicitaties en voorbereiding van gesprekken."
    },
    "mission": "Rédiger les annonces, trier les candidatures selon vos critères et préparer les entretiens, dans le respect de la non-discrimination.",
    "resultats": [
@@ -1018,12 +1036,14 @@
    "nom": {
     "fr": "Formateur",
     "pl": "Trener",
-    "en": "Trainer"
+    "en": "Trainer",
+    "nl": "Trainer"
    },
    "accroche": {
     "fr": "Modules de formation, quiz et parcours d'intégration.",
     "pl": "Moduły szkoleniowe, quizy i ścieżki wdrożenia.",
-    "en": "Training modules, quizzes and onboarding paths."
+    "en": "Training modules, quizzes and onboarding paths.",
+    "nl": "Trainingsmodules, quizzen en onboardingtrajecten."
    },
    "mission": "Transformer vos procédures et savoir-faire en modules de formation courts, quiz et parcours d'intégration des nouveaux.",
    "resultats": [
@@ -1099,12 +1119,14 @@
    "nom": {
     "fr": "Animateur réseau",
     "pl": "Animator sieci",
-    "en": "Network coordinator"
+    "en": "Network coordinator",
+    "nl": "Netwerkcoördinator"
    },
    "accroche": {
     "fr": "Visites des points de vente, plans d'action et comptes rendus réseau.",
     "pl": "Wizyty w punktach, plany działań i raporty z sieci.",
-    "en": "Store visits, action plans and network reports."
+    "en": "Store visits, action plans and network reports.",
+    "nl": "Winkelbezoeken, actieplannen en netwerkverslagen."
    },
    "mission": "Aider l'animation d'un réseau de franchisés ou de magasins : préparer les visites, rédiger les comptes rendus et suivre les plans d'action.",
    "resultats": [
@@ -1198,12 +1220,14 @@
    "nom": {
     "fr": "Contrôle qualité",
     "pl": "Kontroler jakości",
-    "en": "Quality control"
+    "en": "Quality control",
+    "nl": "Kwaliteitscontrole"
    },
    "accroche": {
     "fr": "Checklists, non-conformités et rapports d'audit qualité.",
     "pl": "Listy kontrolne, niezgodności i raporty z audytów.",
-    "en": "Checklists, non-conformities and quality audit reports."
+    "en": "Checklists, non-conformities and quality audit reports.",
+    "nl": "Checklists, afwijkingen en kwaliteitsauditrapporten."
    },
    "mission": "Préparer les contrôles qualité (HACCP, hygiène, produit), analyser les relevés et rédiger les fiches de non-conformité et rapports d'audit.",
    "resultats": [
@@ -1286,12 +1310,14 @@
    "nom": {
     "fr": "Responsable production",
     "pl": "Kierownik produkcji",
-    "en": "Production manager"
+    "en": "Production manager",
+    "nl": "Productiemanager"
    },
    "accroche": {
     "fr": "Planning de production, rendements et pertes.",
     "pl": "Plan produkcji, wydajność i straty.",
-    "en": "Production planning, yields and waste."
+    "en": "Production planning, yields and waste.",
+    "nl": "Productieplanning, rendementen en verliezen."
    },
    "mission": "Construire le planning de production à partir des commandes et capacités, suivre les rendements et réduire les pertes.",
    "resultats": [

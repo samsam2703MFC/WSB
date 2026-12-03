@@ -2,7 +2,7 @@
 // Export JSON de tout ce que Trooper garde pour l'entreprise (propriétaire et administrateurs).
 defined('TROOPER') || exit;
 tr_exiger($ctx, 'admin');
-if ($ctx['support']) tr_aller('confidentialite', [], 'Accès support : l\'export est réservé à l\'entreprise.', 'err');
+if ($ctx['support']) tr_aller('confidentialite', [], t('Accès support : l\'export est réservé à l\'entreprise.'), 'err');
 $f = $ctx['firma'];
 $data = wsm_ai_export($pdo, (int) $f['id']);
 wsm_ai_journal($pdo, (int) $f['id'], (string) $ctx['membre']['email'], 'export', $ctx['support'] ? 'accès support' : '');

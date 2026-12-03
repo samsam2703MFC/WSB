@@ -66,6 +66,89 @@ const WSM_AI_STATUTS_TACHE = [
 const WSM_AI_SOURCES_DONNEES = ['masquees' => 'Données masquées', 'reelles' => 'Données réelles', 'fictives' => 'Données fictives'];
 
 // ---------------------------------------------------------------------------
+//  Langues des clients : fr (la source), pl, en, nl
+//
+//  Tout texte qui atteint un CLIENT (espace /trooper/, messages, e-mails,
+//  contenu des agents) passe par wsm_ai_t('texte français', ...$valeurs).
+//  La clé est le texte français ; les valeurs variables sont des arguments
+//  (%s, %d), jamais collées dans la clé. Un « % » littéral s'écrit « %% »
+//  dans une clé qui reçoit des arguments. Les dictionnaires :
+//  agenci_lang/<langue>.php. Une clé absente reste en français : jamais de
+//  texte vide. La console (en polonais) n'est pas concernée.
+// ---------------------------------------------------------------------------
+
+const WSM_AI_LANGUES = ['fr' => 'Français', 'pl' => 'Polski', 'en' => 'English', 'nl' => 'Nederlands'];
+
+/** La langue des textes rendus aux clients. Sans réglage : le français. */
+function wsm_ai_langue(?string $nouvelle = null): string {
+    static $l = 'fr';
+    if ($nouvelle !== null && isset(WSM_AI_LANGUES[$nouvelle])) $l = $nouvelle;
+    return $l;
+}
+
+/** Le dictionnaire d'une langue (clé = texte français). */
+function wsm_ai_dico(string $lang): array {
+    static $cache = [];
+    if ($lang === 'fr' || !isset(WSM_AI_LANGUES[$lang])) return [];
+    if (!isset($cache[$lang])) {
+        $f = __DIR__ . '/agenci_lang/' . $lang . '.php';
+        $d = is_file($f) ? include $f : [];
+        $cache[$lang] = is_array($d) ? $d : [];
+    }
+    return $cache[$lang];
+}
+
+/**
+ * Exécute $fn dans la langue d'une entreprise, puis revient à la langue
+ * courante : les e-mails partis de l'horloge ou d'un paiement (sans page
+ * ouverte) s'écrivent dans la langue du client, pas dans celle du serveur.
+ */
+function wsm_ai_dans_langue(string $lang, callable $fn) {
+    $avant = wsm_ai_langue();
+    wsm_ai_langue($lang);
+    try { return $fn(); } finally { wsm_ai_langue($avant); }
+}
+
+/** Un texte pour le client, dans sa langue ; les arguments remplissent %s / %d. */
+function wsm_ai_t(string $fr, ...$args): string {
+    $s = wsm_ai_dico(wsm_ai_langue())[$fr] ?? $fr;
+    if (!$args) return $s;
+    try { return vsprintf($s, $args); }
+    catch (Throwable $e) {   // une traduction mal formée ne casse jamais la page
+        try { return vsprintf($fr, $args); } catch (Throwable $e2) { return $fr; }
+    }
+}
+
+/**
+ * Le contenu d'un agent dans la langue courante : la définition porte, pour
+ * chaque langue, une surcouche « i18n.<langue> » (mêmes clés que le
+ * français). « fonctions » et « champs » se fusionnent par id ; le reste se
+ * remplace. Sans surcouche : le français.
+ */
+function wsm_ai_def_locale(array $def, ?string $lang = null): array {
+    $lang ??= wsm_ai_langue();
+    $sur = $def['i18n'][$lang] ?? null;
+    if ($lang === 'fr' || !is_array($sur)) return $def;
+    foreach ($sur as $k => $v) {
+        if (in_array($k, ['fonctions', 'champs'], true) && is_array($v)) {
+            $parId = [];
+            foreach ($v as $it) if (is_array($it) && isset($it['id'])) $parId[(string) $it['id']] = $it;
+            foreach ((array) ($def[$k] ?? []) as $i => $it) {
+                $t = $parId[(string) ($it['id'] ?? '')] ?? null;
+                if ($t) foreach ($t as $ck => $cv) if ($ck !== 'id' && is_string($cv) && $cv !== '') $def[$k][$i][$ck] = $cv;
+            }
+        } elseif ($k === 'test' && is_array($v)) {
+            $def['test'] = array_merge((array) ($def['test'] ?? []), array_filter($v, fn($x) => is_string($x) && $x !== ''));
+        } elseif ($k === 'sources' && is_array($v)) {
+            $def['sources'] = array_merge((array) ($def['sources'] ?? []), $v);
+        } elseif ($v !== '' && $v !== []) {
+            $def[$k] = $v;
+        }
+    }
+    return $def;
+}
+
+// ---------------------------------------------------------------------------
 //  Socle
 // ---------------------------------------------------------------------------
 
@@ -257,7 +340,7 @@ function wsm_ai_agents(PDO $pdo, bool $publiesSeulement = false): array {
     $out = [];
     foreach ($pdo->query("SELECT * FROM wsm_ai_agents ORDER BY nom")->fetchAll() ?: [] as $r) {
         if ($publiesSeulement && $r['statut'] !== 'publie') continue;
-        $r['def'] = json_decode((string) $r['def_json'], true) ?: [];
+        $r['def'] = wsm_ai_def_locale(json_decode((string) $r['def_json'], true) ?: []);
         $out[(string) $r['kod']] = $r;
     }
     // L'ordre du catalogue (celui du fichier) plutôt que l'alphabet.
@@ -270,7 +353,7 @@ function wsm_ai_agent(PDO $pdo, string $kod): ?array {
     $st->execute([$kod]);
     $r = $st->fetch();
     if (!$r) return null;
-    $r['def'] = json_decode((string) $r['def_json'], true) ?: [];
+    $r['def'] = wsm_ai_def_locale(json_decode((string) $r['def_json'], true) ?: []);
     return $r;
 }
 
@@ -299,7 +382,10 @@ function wsm_ai_connecteurs(PDO $pdo): array {
     try {
         $v = $pdo->query("SELECT val FROM wsm_settings WHERE cle = 'ai.connecteurs'")->fetchColumn();
         $c = $v !== false ? json_decode((string) $v, true) : null;
-        return is_array($c) ? $c : [];
+        if (!is_array($c)) return [];
+        $l = wsm_ai_langue();
+        foreach ($c as $k => $con) if (is_array($con) && is_array($con['i18n'][$l] ?? null)) $c[$k] = array_merge($con, $con['i18n'][$l]);
+        return $c;
     } catch (Throwable $e) { return []; }
 }
 
@@ -412,7 +498,7 @@ function wsm_ai_firma(PDO $pdo, int $id): ?array {
 function wsm_ai_firma_creer(PDO $pdo, string $nom, string $email, string $etat, string $nomPersonne = '', string $langue = 'fr'): int {
     $now = wsm_ai_maintenant();
     $pdo->prepare("INSERT INTO wsm_ai_firmy (nom, email, etat, donnees, langue, created_at, updated_at) VALUES (?,?,?, 'conservees', ?, ?, ?)")
-        ->execute([mb_substr(trim($nom), 0, 200), strtolower(trim($email)), $etat, in_array($langue, ['fr', 'en', 'pl'], true) ? $langue : 'fr', $now, $now]);
+        ->execute([mb_substr(trim($nom), 0, 200), strtolower(trim($email)), $etat, isset(WSM_AI_LANGUES[$langue]) ? $langue : 'fr', $now, $now]);
     $id = (int) $pdo->lastInsertId();
     $pdo->prepare("INSERT INTO wsm_ai_membres (firma_id, email, nom, role, statut, postes, peut_valider, created_at) VALUES (?,?,?, 'proprietaire', 'invite', '*', 1, ?)")
         ->execute([$id, strtolower(trim($email)), mb_substr(trim($nomPersonne), 0, 200), $now]);
@@ -472,14 +558,14 @@ function wsm_ai_peut(array $m, string $droit, ?array $poste = null): bool {
 
 /** Inviter (ou modifier) un membre. Un admin ne crée ni ne modifie un propriétaire ou un autre admin. */
 function wsm_ai_membre_enregistrer(PDO $pdo, array $firma, array $par, string $email, string $nom, string $role, array $postes, bool $valider): array {
-    if (!wsm_ai_peut($par, 'admin')) return [false, 'Seuls le propriétaire et les administrateurs gèrent l\'équipe.'];
+    if (!wsm_ai_peut($par, 'admin')) return [false, wsm_ai_t('Seuls le propriétaire et les administrateurs gèrent l\'équipe.')];
     $email = strtolower(trim($email));
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return [false, 'Adresse e-mail invalide.'];
-    if (!in_array($role, ['admin', 'collaborateur'], true)) return [false, 'Rôle invalide.'];
-    if ($role === 'admin' && !wsm_ai_peut($par, 'proprietaire')) return [false, 'Seul le propriétaire nomme un administrateur.'];
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return [false, wsm_ai_t('Adresse e-mail invalide.')];
+    if (!in_array($role, ['admin', 'collaborateur'], true)) return [false, wsm_ai_t('Rôle invalide.')];
+    if ($role === 'admin' && !wsm_ai_peut($par, 'proprietaire')) return [false, wsm_ai_t('Seul le propriétaire nomme un administrateur.')];
     $ex = wsm_ai_membre($pdo, (int) $firma['id'], $email);
-    if ($ex && $ex['role'] === 'proprietaire') return [false, 'Le propriétaire ne se modifie pas ici.'];
-    if ($ex && $ex['role'] === 'admin' && !wsm_ai_peut($par, 'proprietaire')) return [false, 'Seul le propriétaire modifie un administrateur.'];
+    if ($ex && $ex['role'] === 'proprietaire') return [false, wsm_ai_t('Le propriétaire ne se modifie pas ici.')];
+    if ($ex && $ex['role'] === 'admin' && !wsm_ai_peut($par, 'proprietaire')) return [false, wsm_ai_t('Seul le propriétaire modifie un administrateur.')];
     // Les postes cités doivent appartenir à CETTE entreprise.
     $ids = [];
     foreach ($postes as $p) if (wsm_ai_poste($pdo, (int) $firma['id'], (int) $p)) $ids[] = (int) $p;
@@ -488,7 +574,7 @@ function wsm_ai_membre_enregistrer(PDO $pdo, array $firma, array $par, string $e
         $pdo->prepare("UPDATE wsm_ai_membres SET nom = ?, role = ?, postes = ?, peut_valider = ? WHERE id = ?")
             ->execute([mb_substr(trim($nom), 0, 200), $role, $lp, $valider ? 1 : 0, (int) $ex['id']]);
         wsm_ai_journal($pdo, (int) $firma['id'], (string) $par['email'], 'membre_modifie', "$email ($role)");
-        return [true, 'Membre mis à jour.'];
+        return [true, wsm_ai_t('Membre mis à jour.')];
     }
     $pdo->prepare("DELETE FROM wsm_ai_membres WHERE firma_id = ? AND email = ? AND statut = 'desactive'")->execute([(int) $firma['id'], $email]);
     $pdo->prepare("INSERT INTO wsm_ai_membres (firma_id, email, nom, role, statut, postes, peut_valider, created_at) VALUES (?,?,?,?, 'invite', ?, ?, ?)")
@@ -496,25 +582,24 @@ function wsm_ai_membre_enregistrer(PDO $pdo, array $firma, array $par, string $e
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $par['email'], 'membre_invite', "$email ($role)");
     $j = wsm_ai_jeton_creer($pdo, $email, 'invitation', '', 72 * 60);
     if ($j !== null) {
-        wsm_ai_mail($pdo, $email, 'Invitation à rejoindre ' . $firma['nom'] . ' sur Trooper',
-            "Bonjour,\n\n" . ($par['nom'] ?: $par['email']) . " vous invite à travailler avec les agents IA de « {$firma['nom']} » sur Trooper.\n\n"
-            . "Pour vous connecter (lien valable 72 heures, une seule fois) :\n" . wsm_ai_url('lien', ['j' => $j]) . "\n\n"
-            . "Ensuite, demandez simplement un nouveau lien de connexion avec votre adresse.\n\n— Trooper");
+        wsm_ai_mail($pdo, $email, wsm_ai_t('Invitation à rejoindre %s sur Trooper', $firma['nom']),
+            wsm_ai_t("Bonjour,\n\n%s vous invite à travailler avec les agents IA de « %s » sur Trooper.\n\nPour vous connecter (lien valable 72 heures, une seule fois) :\n%s\n\nEnsuite, demandez simplement un nouveau lien de connexion avec votre adresse.\n\n— Trooper",
+                $par['nom'] ?: $par['email'], $firma['nom'], wsm_ai_url('lien', ['j' => $j])));
     }
-    return [true, 'Invitation envoyée à ' . $email . '.'];
+    return [true, wsm_ai_t('Invitation envoyée à %s.', $email)];
 }
 
 function wsm_ai_membre_desactiver(PDO $pdo, array $firma, array $par, int $id): array {
-    if (!wsm_ai_peut($par, 'admin')) return [false, 'Action réservée aux administrateurs.'];
+    if (!wsm_ai_peut($par, 'admin')) return [false, wsm_ai_t('Action réservée aux administrateurs.')];
     $st = $pdo->prepare("SELECT * FROM wsm_ai_membres WHERE id = ? AND firma_id = ?");
     $st->execute([$id, (int) $firma['id']]);
     $m = $st->fetch();
-    if (!$m) return [false, 'Membre introuvable.'];
-    if ($m['role'] === 'proprietaire') return [false, 'Le propriétaire ne peut pas être retiré.'];
-    if ($m['role'] === 'admin' && !wsm_ai_peut($par, 'proprietaire')) return [false, 'Seul le propriétaire retire un administrateur.'];
+    if (!$m) return [false, wsm_ai_t('Membre introuvable.')];
+    if ($m['role'] === 'proprietaire') return [false, wsm_ai_t('Le propriétaire ne peut pas être retiré.')];
+    if ($m['role'] === 'admin' && !wsm_ai_peut($par, 'proprietaire')) return [false, wsm_ai_t('Seul le propriétaire retire un administrateur.')];
     $pdo->prepare("UPDATE wsm_ai_membres SET statut = 'desactive' WHERE id = ?")->execute([$id]);
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $par['email'], 'membre_retire', (string) $m['email']);
-    return [true, 'Accès retiré à ' . $m['email'] . '.'];
+    return [true, wsm_ai_t('Accès retiré à %s.', $m['email'])];
 }
 
 // ---------------------------------------------------------------------------
@@ -548,15 +633,14 @@ function wsm_ai_jeton_utiliser(PDO $pdo, string $j): ?array {
 /** Envoie un lien de connexion si l'adresse est connue. Répond pareil dans les deux cas (pas d'énumération). */
 function wsm_ai_connexion_demander(PDO $pdo, string $email, string $ip): array {
     $email = strtolower(trim($email));
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return [false, 'Adresse e-mail invalide.', null];
-    if (!wsm_ai_firmy_de($pdo, $email)) return [true, 'Si cette adresse a un espace Trooper, un lien de connexion vient de lui être envoyé.', null];
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return [false, wsm_ai_t('Adresse e-mail invalide.'), null];
+    if (!wsm_ai_firmy_de($pdo, $email)) return [true, wsm_ai_t('Si cette adresse a un espace Trooper, un lien de connexion vient de lui être envoyé.'), null];
     $j = wsm_ai_jeton_creer($pdo, $email, 'connexion', $ip);
-    if ($j === null) return [false, 'Trop de demandes pour cette adresse. Réessayez dans une heure.', null];
+    if ($j === null) return [false, wsm_ai_t('Trop de demandes pour cette adresse. Réessayez dans une heure.'), null];
     $lien = wsm_ai_url('lien', ['j' => $j]);
-    $ok = wsm_ai_mail($pdo, $email, 'Votre lien de connexion Trooper',
-        "Bonjour,\n\nVoici votre lien de connexion à Trooper (valable 30 minutes, une seule fois) :\n$lien\n\n"
-        . "Si vous n'avez rien demandé, ignorez ce message.\n\n— Trooper");
-    return [true, 'Si cette adresse a un espace Trooper, un lien de connexion vient de lui être envoyé.', $ok ? null : $lien];
+    $ok = wsm_ai_mail($pdo, $email, wsm_ai_t('Votre lien de connexion Trooper'),
+        wsm_ai_t("Bonjour,\n\nVoici votre lien de connexion à Trooper (valable 30 minutes, une seule fois) :\n%s\n\nSi vous n'avez rien demandé, ignorez ce message.\n\n— Trooper", $lien));
+    return [true, wsm_ai_t('Si cette adresse a un espace Trooper, un lien de connexion vient de lui être envoyé.'), $ok ? null : $lien];
 }
 
 // ---------------------------------------------------------------------------
@@ -574,14 +658,14 @@ function wsm_ai_essai_inscrire(PDO $pdo, array $in, string $ip): array {
     $email = strtolower(trim((string) ($in['email'] ?? '')));
     $nom = trim((string) ($in['entreprise'] ?? ''));
     $personne = trim((string) ($in['nom'] ?? ''));
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return [false, 'Adresse e-mail invalide.', null];
-    if (mb_strlen($nom) < 2) return [false, 'Indiquez le nom de votre entreprise.', null];
-    if (empty($in['accepte'])) return [false, 'Merci de lire et d\'accepter les conditions de l\'essai.', null];
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return [false, wsm_ai_t('Adresse e-mail invalide.'), null];
+    if (mb_strlen($nom) < 2) return [false, wsm_ai_t('Indiquez le nom de votre entreprise.'), null];
+    if (empty($in['accepte'])) return [false, wsm_ai_t('Merci de lire et d\'accepter les conditions de l\'essai.'), null];
     $max = (int) wsm_ai_param($pdo, 'essai_agents');
     $publies = wsm_ai_agents($pdo, true);
     $choix = array_values(array_unique(array_filter(array_map('strval', (array) ($in['agents'] ?? [])), fn($k) => isset($publies[$k]))));
-    if (!$choix) return [false, 'Choisissez au moins un agent à essayer.', null];
-    if (count($choix) > $max) return [false, "L'essai comprend au plus $max agents.", null];
+    if (!$choix) return [false, wsm_ai_t('Choisissez au moins un agent à essayer.'), null];
+    if (count($choix) > $max) return [false, wsm_ai_t("L'essai comprend au plus %s agents.", $max), null];
 
     // Un essai existe déjà pour cette adresse (propriétaire) : on renvoie un lien, sans en créer un second.
     $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id
@@ -589,7 +673,7 @@ function wsm_ai_essai_inscrire(PDO $pdo, array $in, string $ip): array {
     $st->execute([$email]);
     if ($st->fetchColumn() !== false) {
         [, , $lien] = wsm_ai_connexion_demander($pdo, $email, $ip);
-        return [true, 'Un espace Trooper existe déjà pour cette adresse : nous vous avons envoyé un lien de connexion.', $lien];
+        return [true, wsm_ai_t('Un espace Trooper existe déjà pour cette adresse : nous vous avons envoyé un lien de connexion.'), $lien];
     }
     $pdo->beginTransaction();
     try {
@@ -597,19 +681,19 @@ function wsm_ai_essai_inscrire(PDO $pdo, array $in, string $ip): array {
         $credits = (int) wsm_ai_param($pdo, 'essai_credits');
         foreach ($choix as $kod) wsm_ai_poste_assurer($pdo, $id, $kod, 'essai', $credits);
         $pdo->commit();
-    } catch (Throwable $e) { $pdo->rollBack(); return [false, 'Inscription impossible pour le moment.', null]; }
+    } catch (Throwable $e) { $pdo->rollBack(); return [false, wsm_ai_t('Inscription impossible pour le moment.'), null]; }
     wsm_ai_journal($pdo, $id, $email, 'essai_inscription', implode(', ', $choix));
     $j = wsm_ai_jeton_creer($pdo, $email, 'essai', $ip, 24 * 60);
     $lien = wsm_ai_url('lien', ['j' => (string) $j]);
-    $ok = $j !== null && wsm_ai_mail($pdo, $email, 'Confirmez votre essai Trooper',
-        "Bonjour" . ($personne !== '' ? " $personne" : '') . ",\n\nPour confirmer votre adresse et démarrer l'essai de « $nom » :\n$lien\n\n"
-        . "Le lien est valable 24 heures. L'essai ne commence qu'au clic sur « Démarrer mon essai ».\n\n— Trooper");
-    return [true, 'Vérifiez votre boîte : un lien de confirmation vient de partir à ' . $email . '.', $ok ? null : $lien];
+    $ok = $j !== null && wsm_ai_mail($pdo, $email, wsm_ai_t('Confirmez votre essai Trooper'),
+        wsm_ai_t("%s\n\nPour confirmer votre adresse et démarrer l'essai de « %s » :\n%s\n\nLe lien est valable 24 heures. L'essai ne commence qu'au clic sur « Démarrer mon essai ».\n\n— Trooper",
+            $personne !== '' ? wsm_ai_t('Bonjour %s,', $personne) : wsm_ai_t('Bonjour,'), $nom, $lien));
+    return [true, wsm_ai_t('Vérifiez votre boîte : un lien de confirmation vient de partir à %s.', $email), $ok ? null : $lien];
 }
 
 /** Démarre l'essai (clic confirmé). Idempotent : un essai déjà démarré ne redémarre jamais. */
 function wsm_ai_essai_demarrer(PDO $pdo, array $firma, array $membre): array {
-    if (!wsm_ai_peut($membre, 'proprietaire')) return [false, 'Seul le propriétaire démarre l\'essai.'];
+    if (!wsm_ai_peut($membre, 'proprietaire')) return [false, wsm_ai_t('Seul le propriétaire démarre l\'essai.')];
     $jours = (int) wsm_ai_param($pdo, 'essai_jours');
     $ret = (int) wsm_ai_param($pdo, 'retention_jours');
     $deb = time();
@@ -617,9 +701,9 @@ function wsm_ai_essai_demarrer(PDO $pdo, array $firma, array $membre): array {
     $u = $pdo->prepare("UPDATE wsm_ai_firmy SET etat = 'essai', essai_debut = ?, essai_fin = ?, purge_le = ?, updated_at = ?
                          WHERE id = ? AND etat = 'en_attente' AND essai_debut IS NULL");
     $u->execute([wsm_ai_maintenant($deb), wsm_ai_maintenant($fin), wsm_ai_maintenant($fin + $ret * 86400), wsm_ai_maintenant(), (int) $firma['id']]);
-    if ($u->rowCount() === 0) return [false, 'L\'essai a déjà démarré.'];
+    if ($u->rowCount() === 0) return [false, wsm_ai_t('L\'essai a déjà démarré.')];
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'essai_demarre', "$jours jours");
-    return [true, "Votre essai de $jours jours a démarré."];
+    return [true, wsm_ai_t('Votre essai de %s jours a démarré.', $jours)];
 }
 
 /** Jours restants d'essai (null hors essai). */
@@ -678,7 +762,7 @@ function wsm_ai_sur_paiement(PDO $pdo, int $orderId): array {
         $firmaId = (int) ($st->fetchColumn() ?: 0);
         if ($firmaId === 0) {
             $nom = trim((string) $order['company']) ?: trim($order['first_name'] . ' ' . $order['last_name']) ?: $email;
-            $lang = in_array((string) $order['lang'], ['fr', 'en', 'pl'], true) ? (string) $order['lang'] : 'fr';
+            $lang = isset(WSM_AI_LANGUES[(string) $order['lang']]) ? (string) $order['lang'] : 'fr';
             $firmaId = wsm_ai_firma_creer($pdo, $nom, $email, 'abonne', trim($order['first_name'] . ' ' . $order['last_name']), $lang);
             $nouvelleFirma = true;
         }
@@ -712,11 +796,14 @@ function wsm_ai_sur_paiement(PDO $pdo, int $orderId): array {
     if ($nouveaux > 0) {
         wsm_ai_journal($pdo, $firmaId, 'paiement', 'abonnement', 'commande ' . $order['code'] . " — $nouveaux agent(s)");
         $j = wsm_ai_jeton_creer($pdo, $email, 'bienvenue', '', 72 * 60);
-        wsm_ai_mail($pdo, $email, 'Vos agents Trooper sont prêts',
-            "Bonjour,\n\nMerci pour votre commande " . $order['code'] . ". Vos agents vous attendent dans votre espace Trooper"
-            . ($nouvelleFirma ? ', créé pour vous' : '') . ".\n\nPour vous connecter (lien valable 72 heures, une seule fois) :\n"
-            . wsm_ai_url('lien', ['j' => (string) $j]) . "\n\nEnsuite : présentez votre entreprise, ajoutez vos documents, testez puis activez chaque agent.\n\n— Trooper",
-            'paiement:' . $orderId);
+        $lf = $pdo->prepare("SELECT langue FROM wsm_ai_firmy WHERE id = ?");
+        $lf->execute([$firmaId]);
+        wsm_ai_dans_langue((string) $lf->fetchColumn(), fn() => wsm_ai_mail($pdo, $email, wsm_ai_t('Vos agents Trooper sont prêts'),
+            wsm_ai_t("Bonjour,\n\n%s\n\nPour vous connecter (lien valable 72 heures, une seule fois) :\n%s\n\nEnsuite : présentez votre entreprise, ajoutez vos documents, testez puis activez chaque agent.\n\n— Trooper",
+                $nouvelleFirma ? wsm_ai_t('Merci pour votre commande %s. Vos agents vous attendent dans votre espace Trooper, créé pour vous.', $order['code'])
+                               : wsm_ai_t('Merci pour votre commande %s. Vos agents vous attendent dans votre espace Trooper.', $order['code']),
+                wsm_ai_url('lien', ['j' => (string) $j])),
+            'paiement:' . $orderId));
     }
     return ['agents' => $nouveaux, 'firma_id' => $firmaId];
 }
@@ -769,28 +856,28 @@ function wsm_ai_nb_sources(PDO $pdo, int $firmaId, int $posteId): int {
 function wsm_ai_poste_prerequis(PDO $pdo, array $firma, array $poste): array {
     $manque = [];
     foreach ((array) ($poste['def']['champs'] ?? []) as $c) {
-        if (!empty($c['requis']) && trim((string) ($poste['config'][$c['id']] ?? '')) === '') $manque[] = 'Réglage : ' . $c['label'];
+        if (!empty($c['requis']) && trim((string) ($poste['config'][$c['id']] ?? '')) === '') $manque[] = wsm_ai_t('Réglage : %s', $c['label']);
     }
     $n = wsm_ai_nb_sources($pdo, (int) $firma['id'], (int) $poste['id']);
-    if ($n === 0) $manque[] = 'Au moins un document (« ' . implode(' », « ', (array) ($poste['def']['sources']['indispensables'] ?? ['document de référence'])) . ' »)';
+    if ($n === 0) $manque[] = wsm_ai_t('Au moins un document (« %s »)', implode(' », « ', (array) ($poste['def']['sources']['indispensables'] ?? [wsm_ai_t('document de référence')])));
     return ['ok' => !$manque, 'manque' => $manque, 'sources' => $n, 'test_ok' => !empty($poste['test_ok_at'])];
 }
 
 /** L'état affiché d'un poste, avec sa cause réelle (spec §11). @return array{code:string,libelle:string,cause:string} */
 function wsm_ai_poste_etat(PDO $pdo, array $firma, array $poste): array {
-    if (($poste['agent']['statut'] ?? '') === 'suspendu') return ['code' => 'suspendu', 'libelle' => 'Suspendu', 'cause' => 'Suspendu par Trooper : ' . ($poste['agent']['motif'] ?: 'incident en cours')];
-    if (($poste['statut'] ?? '') === 'suspendu') return ['code' => 'suspendu', 'libelle' => 'Suspendu', 'cause' => (string) ($poste['motif'] ?: 'Suspendu par l\'équipe Trooper')];
-    if (($firma['etat'] ?? '') === 'suspendu') return ['code' => 'suspendu', 'libelle' => 'Suspendu', 'cause' => 'Espace suspendu : ' . ($firma['motif'] ?: 'contactez le support')];
+    if (($poste['agent']['statut'] ?? '') === 'suspendu') return ['code' => 'suspendu', 'libelle' => wsm_ai_t('Suspendu'), 'cause' => wsm_ai_t('Suspendu par Trooper : %s', $poste['agent']['motif'] ?: wsm_ai_t('incident en cours'))];
+    if (($poste['statut'] ?? '') === 'suspendu') return ['code' => 'suspendu', 'libelle' => wsm_ai_t('Suspendu'), 'cause' => (string) ($poste['motif'] ?: wsm_ai_t('Suspendu par l\'équipe Trooper'))];
+    if (($firma['etat'] ?? '') === 'suspendu') return ['code' => 'suspendu', 'libelle' => wsm_ai_t('Suspendu'), 'cause' => wsm_ai_t('Espace suspendu : %s', $firma['motif'] ?: wsm_ai_t('contactez le support'))];
     if (!wsm_ai_poste_couvert($firma, $poste)) {
-        $c = ($poste['origine'] ?? '') === 'abonnement' ? 'Abonnement terminé le ' . wsm_ai_date($poste['valide_jusqu'], (string) $firma['fuseau'])
-                                                    : (($firma['etat'] ?? '') === 'en_attente' ? 'Essai pas encore démarré' : 'Essai terminé');
-        return ['code' => 'expire', 'libelle' => 'Non couvert', 'cause' => $c];
+        $c = ($poste['origine'] ?? '') === 'abonnement' ? wsm_ai_t('Abonnement terminé le %s', wsm_ai_date($poste['valide_jusqu'], (string) $firma['fuseau']))
+                                                    : (($firma['etat'] ?? '') === 'en_attente' ? wsm_ai_t('Essai pas encore démarré') : wsm_ai_t('Essai terminé'));
+        return ['code' => 'expire', 'libelle' => wsm_ai_t('Non couvert'), 'cause' => $c];
     }
-    if (($poste['statut'] ?? '') === 'actif') return ['code' => 'actif', 'libelle' => 'Actif', 'cause' => ''];
+    if (($poste['statut'] ?? '') === 'actif') return ['code' => 'actif', 'libelle' => wsm_ai_t('Actif'), 'cause' => ''];
     $pr = wsm_ai_poste_prerequis($pdo, $firma, $poste);
-    if (!$pr['ok']) return ['code' => 'a_configurer', 'libelle' => 'À configurer', 'cause' => 'Il manque : ' . implode(' ; ', $pr['manque'])];
-    if (!$pr['test_ok']) return ['code' => 'pret_a_tester', 'libelle' => 'Prêt à tester', 'cause' => 'Lancez la tâche de test, puis activez.'];
-    return ['code' => 'pret_a_activer', 'libelle' => 'Prêt à activer', 'cause' => 'Test réussi : vous pouvez activer l\'agent.'];
+    if (!$pr['ok']) return ['code' => 'a_configurer', 'libelle' => wsm_ai_t('À configurer'), 'cause' => wsm_ai_t('Il manque : %s', implode(' ; ', $pr['manque']))];
+    if (!$pr['test_ok']) return ['code' => 'pret_a_tester', 'libelle' => wsm_ai_t('Prêt à tester'), 'cause' => wsm_ai_t('Lancez la tâche de test, puis activez.')];
+    return ['code' => 'pret_a_activer', 'libelle' => wsm_ai_t('Prêt à activer'), 'cause' => wsm_ai_t('Test réussi : vous pouvez activer l\'agent.')];
 }
 
 /**
@@ -806,8 +893,8 @@ function wsm_ai_fonctions(PDO $pdo, array $poste): array {
         $apis = $c === null ? [] : wsm_ai_apis_du_poste($pdo, (int) $poste['firma_id'], (int) $poste['id'], (string) $c);
         $f['dispo'] = $c === null || $apis !== [];
         $f['apis'] = array_column($apis, 'nom');
-        $f['raison'] = $f['dispo'] ? '' : 'Nécessite une API « ' . ($conn[$c]['nom'] ?? $c) . ' » : ajoutez-la dans Connexions (Swagger, URL, jeton), '
-                                          . 'testez-la et ouvrez-la à cet agent. En attendant, demandez un brouillon et envoyez-le vous-même.';
+        $f['raison'] = $f['dispo'] ? '' : wsm_ai_t('Nécessite une API « %s » : ajoutez-la dans Connexions (Swagger, URL, jeton), testez-la et ouvrez-la à cet agent. En attendant, demandez un brouillon et envoyez-le vous-même.',
+                                                    $conn[$c]['nom'] ?? $c);
         $out[] = $f;
     }
     return $out;
@@ -815,7 +902,7 @@ function wsm_ai_fonctions(PDO $pdo, array $poste): array {
 
 /** Enregistre les réglages d'un poste (étape 5). */
 function wsm_ai_poste_configurer(PDO $pdo, array $firma, array $membre, array $poste, array $valeurs, int $budgetClient): array {
-    if (!wsm_ai_peut($membre, 'admin')) return [false, 'Réservé aux administrateurs.'];
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Réservé aux administrateurs.')];
     $cfg = $poste['config'];
     foreach ((array) ($poste['def']['champs'] ?? []) as $c) {
         if (array_key_exists($c['id'], $valeurs)) $cfg[$c['id']] = mb_substr(trim((string) $valeurs[$c['id']]), 0, 1000);
@@ -826,18 +913,18 @@ function wsm_ai_poste_configurer(PDO $pdo, array $firma, array $membre, array $p
     $pdo->prepare("UPDATE wsm_ai_postes SET config_json = ?, budget_client = ?, test_ok_at = CASE WHEN ? = 1 AND statut <> 'actif' THEN NULL ELSE test_ok_at END, updated_at = ? WHERE id = ? AND firma_id = ?")
         ->execute([json_encode($cfg, JSON_UNESCAPED_UNICODE), $budgetClient, $change ? 1 : 0, wsm_ai_maintenant(), (int) $poste['id'], (int) $firma['id']]);
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'poste_configure', (string) $poste['agent_kod']);
-    return [true, 'Réglages enregistrés.'];
+    return [true, wsm_ai_t('Réglages enregistrés.')];
 }
 
 /** Activer : seulement après un test réussi et des prérequis satisfaits. N'abonne à rien. */
 function wsm_ai_poste_activer(PDO $pdo, array $firma, array $membre, array $poste): array {
-    if (!wsm_ai_peut($membre, 'admin')) return [false, 'Réservé aux administrateurs.'];
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Réservé aux administrateurs.')];
     $e = wsm_ai_poste_etat($pdo, $firma, $poste);
-    if ($e['code'] !== 'pret_a_activer') return [false, $e['cause'] !== '' ? $e['cause'] : 'Cet agent ne peut pas être activé maintenant.'];
+    if ($e['code'] !== 'pret_a_activer') return [false, $e['cause'] !== '' ? $e['cause'] : wsm_ai_t('Cet agent ne peut pas être activé maintenant.')];
     $pdo->prepare("UPDATE wsm_ai_postes SET statut = 'actif', active_at = ?, updated_at = ? WHERE id = ? AND firma_id = ?")
         ->execute([wsm_ai_maintenant(), wsm_ai_maintenant(), (int) $poste['id'], (int) $firma['id']]);
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'poste_active', (string) $poste['agent_kod']);
-    return [true, $poste['agent']['nom'] . ' est actif. Ouvrez Trooper pour lui confier une tâche.'];
+    return [true, wsm_ai_t('%s est actif. Ouvrez Trooper pour lui confier une tâche.', $poste['agent']['nom'])];
 }
 
 /** Les mois (AAAA-MM) de la période de budget du poste : le mois courant, ou toute la durée de l'essai. */
@@ -962,14 +1049,14 @@ function wsm_ai_pii_analyser(string $t): array {
  * (jeu de démonstration). Le texte brut n'est JAMAIS conservé à côté.
  */
 function wsm_ai_source_ajouter(PDO $pdo, array $firma, array $membre, int $posteId, string $titre, string $type, string $texte, string $traitement): array {
-    if (!wsm_ai_peut($membre, 'admin')) return [false, 'Seuls les administrateurs ajoutent des connaissances.', 0];
-    if (($firma['donnees'] ?? '') !== 'conservees' && ($firma['donnees'] ?? '') !== 'suppression_programmee') return [false, 'Les données de cet espace sont en cours de suppression.', 0];
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Seuls les administrateurs ajoutent des connaissances.'), 0];
+    if (($firma['donnees'] ?? '') !== 'conservees' && ($firma['donnees'] ?? '') !== 'suppression_programmee') return [false, wsm_ai_t('Les données de cet espace sont en cours de suppression.'), 0];
     $titre = mb_substr(trim($titre), 0, 200);
     $texte = trim(str_replace("\r\n", "\n", $texte));
-    if ($titre === '') return [false, 'Donnez un titre à ce document.', 0];
-    if (mb_strlen($texte) < 20) return [false, 'Le texte est trop court pour servir de référence.', 0];
-    if (mb_strlen($texte) > 200000) return [false, 'Texte trop long (200 000 caractères au plus) : découpez-le en plusieurs documents.', 0];
-    if ($posteId !== 0 && !wsm_ai_poste($pdo, (int) $firma['id'], $posteId)) return [false, 'Agent inconnu.', 0];
+    if ($titre === '') return [false, wsm_ai_t('Donnez un titre à ce document.'), 0];
+    if (mb_strlen($texte) < 20) return [false, wsm_ai_t('Le texte est trop court pour servir de référence.'), 0];
+    if (mb_strlen($texte) > 200000) return [false, wsm_ai_t('Texte trop long (200 000 caractères au plus) : découpez-le en plusieurs documents.'), 0];
+    if ($posteId !== 0 && !wsm_ai_poste($pdo, (int) $firma['id'], $posteId)) return [false, wsm_ai_t('Agent inconnu.'), 0];
     $an = wsm_ai_pii_analyser($texte);
     $donnees = $traitement === 'reelles' ? 'reelles' : ($traitement === 'fictives' ? 'fictives' : 'masquees');
     $contenu = $donnees === 'masquees' ? $an['masque'] : $texte;
@@ -988,7 +1075,7 @@ function wsm_ai_source_ajouter(PDO $pdo, array $firma, array $membre, int $poste
     $id = (int) $pdo->lastInsertId();
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'source_ajoutee', "S$id « $titre » — " . WSM_AI_SOURCES_DONNEES[$donnees]
         . ($an['trouves'] ? ' — repérés : ' . implode(', ', array_map(fn($k, $v) => "{$k}×{$v}", array_keys($an['trouves']), $an['trouves'])) : ''));
-    return [true, 'Document ajouté : ' . WSM_AI_SOURCES_DONNEES[$donnees] . '.', $id];
+    return [true, wsm_ai_t('Document ajouté : %s.', wsm_ai_t(WSM_AI_SOURCES_DONNEES[$donnees])), $id];
 }
 
 /** Les sources visibles : communes + celles des postes ouverts au membre. */
@@ -1010,12 +1097,12 @@ function wsm_ai_source(PDO $pdo, int $firmaId, int $id): ?array {
 
 /** Supprime EFFECTIVEMENT une source (pas d'index ni de cache à part : la ligne est la seule copie). */
 function wsm_ai_source_supprimer(PDO $pdo, array $firma, array $membre, int $id): array {
-    if (!wsm_ai_peut($membre, 'admin')) return [false, 'Réservé aux administrateurs.'];
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Réservé aux administrateurs.')];
     $s = wsm_ai_source($pdo, (int) $firma['id'], $id);
-    if (!$s) return [false, 'Document introuvable.'];
+    if (!$s) return [false, wsm_ai_t('Document introuvable.')];
     $pdo->prepare("DELETE FROM wsm_ai_sources WHERE id = ? AND firma_id = ?")->execute([$id, (int) $firma['id']]);
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'source_supprimee', "S$id « {$s['titre']} »");
-    return [true, 'Document supprimé. Les réponses déjà produites qui le citaient restent dans l\'historique tant que vous ne les effacez pas.'];
+    return [true, wsm_ai_t('Document supprimé. Les réponses déjà produites qui le citaient restent dans l\'historique tant que vous ne les effacez pas.')];
 }
 
 /** Choisit les sources utiles à une demande : pertinence par mots, plafond de volume (spec §14). */
@@ -1095,19 +1182,19 @@ function wsm_ai_schema(): array {
 function wsm_ai_tache_creer(PDO $pdo, array $firma, array $poste, array $membre, string $fonction, string $demande, array $opts = []): array {
     $test = !empty($opts['test']);
     $autoId = (int) ($opts['automatisation_id'] ?? 0);
-    if ((int) $poste['firma_id'] !== (int) $firma['id']) return [false, 'Agent introuvable.', 0];
-    if (!wsm_ai_peut($membre, 'utiliser', $poste)) return [false, 'Vous n\'avez pas accès à cet agent.', 0];
-    if ($test && !wsm_ai_peut($membre, 'admin')) return [false, 'Le test est réservé aux administrateurs.', 0];
-    if (!in_array((string) ($firma['etat'] ?? ''), ['essai', 'abonne'], true)) return [false, 'Votre espace ne permet pas de nouvelles tâches (' . (WSM_AI_ETATS[$firma['etat']] ?? $firma['etat']) . ').', 0];
+    if ((int) $poste['firma_id'] !== (int) $firma['id']) return [false, wsm_ai_t('Agent introuvable.'), 0];
+    if (!wsm_ai_peut($membre, 'utiliser', $poste)) return [false, wsm_ai_t('Vous n\'avez pas accès à cet agent.'), 0];
+    if ($test && !wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Le test est réservé aux administrateurs.'), 0];
+    if (!in_array((string) ($firma['etat'] ?? ''), ['essai', 'abonne'], true)) return [false, wsm_ai_t('Votre espace ne permet pas de nouvelles tâches (%s).', isset(WSM_AI_ETATS[$firma['etat']]) ? wsm_ai_t(WSM_AI_ETATS[$firma['etat']]) : $firma['etat']), 0];
     $e = wsm_ai_poste_etat($pdo, $firma, $poste);
     if ($test ? !in_array($e['code'], ['pret_a_tester', 'pret_a_activer', 'actif'], true) : $e['code'] !== 'actif') return [false, $e['libelle'] . ' — ' . $e['cause'], 0];
     $fn = null;
     foreach (wsm_ai_fonctions($pdo, $poste) as $f) if ($f['id'] === $fonction) $fn = $f;
-    if (!$fn) return [false, 'Fonction inconnue.', 0];
+    if (!$fn) return [false, wsm_ai_t('Fonction inconnue.'), 0];
     if (!$fn['dispo']) return [false, $fn['raison'], 0];
     $demande = trim($demande);
-    if (mb_strlen($demande) < 5) return [false, 'Décrivez votre demande.', 0];
-    if (mb_strlen($demande) > 20000) return [false, 'Demande trop longue (20 000 caractères au plus) : ajoutez plutôt le texte comme document.', 0];
+    if (mb_strlen($demande) < 5) return [false, wsm_ai_t('Décrivez votre demande.'), 0];
+    if (mb_strlen($demande) > 20000) return [false, wsm_ai_t('Demande trop longue (20 000 caractères au plus) : ajoutez plutôt le texte comme document.'), 0];
 
     // Masquage de la demande avant transmission au modèle (spec §13). Sur données fictives, rien à masquer — on masque quand même.
     $an = wsm_ai_pii_analyser($demande);
@@ -1129,12 +1216,13 @@ function wsm_ai_tache_creer(PDO $pdo, array $firma, array $poste, array $membre,
         if ($b['restant'] < $estime) {
             $pdo->rollBack();
             wsm_ai_alertes_budget($pdo, $firma, $poste);      // idempotent : prévient une fois si le seuil vient d'être franchi
-            return [false, $b['restant'] <= 0 ? 'Le budget de cet agent est épuisé' . ($b['remise'] ? ' jusqu\'au ' . wsm_ai_date($b['remise'], (string) $firma['fuseau']) : ' pour l\'essai') . '.'
-                                               : "Crédits insuffisants : cette tâche peut en coûter jusqu'à $estime, il en reste {$b['restant']}.", 0];
+            return [false, $b['restant'] <= 0 ? ($b['remise'] ? wsm_ai_t('Le budget de cet agent est épuisé jusqu\'au %s.', wsm_ai_date($b['remise'], (string) $firma['fuseau']))
+                                                                : wsm_ai_t('Le budget de cet agent est épuisé pour l\'essai.'))
+                                               : wsm_ai_t("Crédits insuffisants : cette tâche peut en coûter jusqu'à %s, il en reste %s.", $estime, $b['restant']), 0];
         }
         if ((int) $firma['budget_global'] > 0 && wsm_ai_conso_mois_firma($pdo, (int) $firma['id']) + $estime > (int) $firma['budget_global']) {
             $pdo->rollBack();
-            return [false, 'Le plafond mensuel fixé pour votre entreprise est atteint.', 0];
+            return [false, wsm_ai_t('Le plafond mensuel fixé pour votre entreprise est atteint.'), 0];
         }
         $pdo->prepare("INSERT INTO wsm_ai_taches (firma_id, poste_id, membre_id, automatisation_id, fonction, demande, statut, mode, test, resultat, references_json, manque_json,
                               action_json, action_statut, credits_reserves, modele, wersja, masques, created_at, updated_at)
@@ -1145,9 +1233,9 @@ function wsm_ai_tache_creer(PDO $pdo, array $firma, array $poste, array $membre,
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
-        return [false, 'La tâche n\'a pas pu être créée.', 0];
+        return [false, wsm_ai_t('La tâche n\'a pas pu être créée.'), 0];
     }
-    return [true, array_sum($an['trouves']) > 0 ? array_sum($an['trouves']) . ' donnée(s) sensible(s) masquée(s) avant envoi.' : '', $id];
+    return [true, array_sum($an['trouves']) > 0 ? wsm_ai_t('%s donnée(s) sensible(s) masquée(s) avant envoi.', array_sum($an['trouves'])) : '', $id];
 }
 
 function wsm_ai_tache(PDO $pdo, int $firmaId, int $id): ?array {
@@ -1195,7 +1283,7 @@ function wsm_ai_prompt_systeme(array $firma, array $poste, array $fn, bool $test
         $v = trim((string) ($poste['config'][$c['id']] ?? ''));
         if ($v !== '') $cfg[] = '- ' . $c['label'] . ' : ' . $v;
     }
-    $langues = ['fr' => 'français', 'en' => 'anglais', 'pl' => 'polonais'];
+    $langues = ['fr' => 'français', 'en' => 'anglais', 'pl' => 'polonais', 'nl' => 'néerlandais'];
     $s = trim((string) $poste['agent']['instructions']) . "\n\n## L'entreprise cliente\n"
        . 'Nom : ' . $firma['nom'] . "\n"
        . ($firma['activite'] !== '' ? 'Activité : ' . $firma['activite'] . "\n" : '')
@@ -1216,28 +1304,28 @@ function wsm_ai_prompt_systeme(array $firma, array $poste, array $fn, bool $test
 
 /** Une réponse de démonstration, déterministe, clairement marquée — aucun moteur IA, aucun effet externe. */
 function wsm_ai_demo(array $poste, array $fn, string $demande, array $sources, array $apis = []): array {
-    $l = ["**Démonstration — réponse simulée.** Aucun moteur IA n'a été appelé (pas de clé Claude configurée, ou espace en mode démonstration).", '',
-          '## Ce que l\'agent « ' . $poste['agent']['nom'] . ' » ferait', '- Fonction : ' . $fn['nom'],
-          '- Demande reçue : « ' . mb_substr($demande, 0, 300) . (mb_strlen($demande) > 300 ? '…' : '') . ' »'];
+    $l = [wsm_ai_t("**Démonstration — réponse simulée.** Aucun moteur IA n'a été appelé (pas de clé Claude configurée, ou espace en mode démonstration)."), '',
+          '## ' . wsm_ai_t('Ce que l\'agent « %s » ferait', $poste['agent']['nom']), '- ' . wsm_ai_t('Fonction : %s', $fn['nom']),
+          '- ' . wsm_ai_t('Demande reçue : « %s »', mb_substr($demande, 0, 300) . (mb_strlen($demande) > 300 ? '…' : ''))];
     if ($sources) {
-        $l[] = '- Documents qu\'il consulterait :';
+        $l[] = '- ' . wsm_ai_t('Documents qu\'il consulterait :');
         foreach ($sources as $s) $l[] = '  - S' . $s['id'] . ' « ' . $s['titre'] . ' »';
     } else {
-        $l[] = '- Aucun document de référence : il le signalerait au lieu d\'inventer.';
+        $l[] = '- ' . wsm_ai_t('Aucun document de référence : il le signalerait au lieu d\'inventer.');
     }
     foreach ($apis as $a) {
         $nl = count(array_filter($a['operations'], fn($o) => $o['lecture'] && in_array($o['id'], $a['actives'], true)));
-        $l[] = '- API « ' . $a['nom'] . ' » : ' . $nl . ' lecture(s) qu\'il pourrait faire, ' . (count($a['actives']) - $nl) . ' écriture(s) qu\'il proposerait à la validation.';
+        $l[] = '- ' . wsm_ai_t('API « %s » : %s lecture(s) qu\'il pourrait faire, %s écriture(s) qu\'il proposerait à la validation.', $a['nom'], $nl, count($a['actives']) - $nl);
     }
     $l[] = '';
-    $l[] = 'Exemple de résultat attendu : ' . (string) ($poste['def']['test']['attendu'] ?? 'un brouillon fondé sur vos documents.');
+    $l[] = wsm_ai_t('Exemple de résultat attendu : %s', (string) ($poste['def']['test']['attendu'] ?? wsm_ai_t('un brouillon fondé sur vos documents.')));
     $action = ['type' => 'aucune', 'destinataire' => '', 'objet' => '', 'contenu' => ''];
     if (($fn['type_tache'] ?? '') === 'redaction' && !empty($poste['def']['validation'])) {
-        $action = ['type' => 'email', 'destinataire' => '[DESTINATAIRE]', 'objet' => '[Démonstration] ' . $fn['nom'],
-                   'contenu' => "Bonjour,\n\n(Contenu simulé — en mode réel, le brouillon serait rédigé ici à partir de vos documents.)\n\nCordialement"];
+        $action = ['type' => 'email', 'destinataire' => wsm_ai_t('[DESTINATAIRE]'), 'objet' => wsm_ai_t('[Démonstration] %s', $fn['nom']),
+                   'contenu' => wsm_ai_t("Bonjour,\n\n(Contenu simulé — en mode réel, le brouillon serait rédigé ici à partir de vos documents.)\n\nCordialement")];
     }
     return ['resultat' => implode("\n", $l), 'references' => array_map(fn($s) => 'S' . $s['id'], $sources),
-            'manque' => $sources ? [] : ['Documents de référence de l\'entreprise'], 'action' => $action];
+            'manque' => $sources ? [] : [wsm_ai_t('Documents de référence de l\'entreprise')], 'action' => $action];
 }
 
 /**
@@ -1250,7 +1338,7 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
     $st = $pdo->prepare("SELECT * FROM wsm_ai_taches WHERE id = ?");
     $st->execute([$id]);
     $t = $st->fetch();
-    if (!$t || $t['statut'] !== 'en_cours') return [false, 'Tâche introuvable ou déjà traitée.'];
+    if (!$t || $t['statut'] !== 'en_cours') return [false, wsm_ai_t('Tâche introuvable ou déjà traitée.')];
     $firma = wsm_ai_firma($pdo, (int) $t['firma_id']);
     $poste = $firma ? wsm_ai_poste($pdo, (int) $firma['id'], (int) $t['poste_id']) : null;
     $finir = function (string $statut, array $set = []) use ($pdo, $id): void {
@@ -1260,13 +1348,13 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
         $vals[] = $id;
         $pdo->prepare("UPDATE wsm_ai_taches SET " . implode(', ', $cols) . " WHERE id = ? AND statut = 'en_cours'")->execute($vals);
     };
-    if (!$firma || !$poste || !$poste['agent']) { $finir('echouee', ['erreur' => 'Agent ou entreprise introuvable.']); return [false, 'Agent introuvable.']; }
+    if (!$firma || !$poste || !$poste['agent']) { $finir('echouee', ['erreur' => wsm_ai_t('Agent ou entreprise introuvable.')]); return [false, wsm_ai_t('Agent introuvable.')]; }
     $e = wsm_ai_poste_etat($pdo, $firma, $poste);
     $okEtat = $t['test'] ? in_array($e['code'], ['pret_a_tester', 'pret_a_activer', 'actif'], true) : $e['code'] === 'actif';
-    if (!$okEtat || !in_array($firma['etat'], ['essai', 'abonne'], true)) { $finir('annulee', ['erreur' => $e['cause'] ?: 'Accès retiré.']); return [false, $e['cause']]; }
+    if (!$okEtat || !in_array($firma['etat'], ['essai', 'abonne'], true)) { $finir('annulee', ['erreur' => $e['cause'] ?: wsm_ai_t('Accès retiré.')]); return [false, $e['cause']]; }
     $fn = null;
     foreach (wsm_ai_fonctions($pdo, $poste) as $f) if ($f['id'] === $t['fonction']) $fn = $f;
-    if (!$fn || !$fn['dispo']) { $finir('echouee', ['erreur' => 'Fonction indisponible.']); return [false, 'Fonction indisponible.']; }
+    if (!$fn || !$fn['dispo']) { $finir('echouee', ['erreur' => wsm_ai_t('Fonction indisponible.')]); return [false, wsm_ai_t('Fonction indisponible.')]; }
 
     $sources = wsm_ai_sources_pour($pdo, (int) $firma['id'], (int) $poste['id'], (string) $t['demande']);
     $credits = 1; $tin = 0; $tout = 0; $cout = 0; $modele = 'démonstration';
@@ -1298,8 +1386,8 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
             if (($d['stop_reason'] ?? '') !== 'tool_use') break;
             $usdSoFar = ($u['input_tokens'] * $profil['prix_in'] + $u['cache_creation_input_tokens'] * $profil['prix_in'] * 1.25
                        + $u['cache_read_input_tokens'] * $profil['prix_in'] * 0.1 + $u['output_tokens'] * $profil['prix_out']) / 1e6;
-            if ($tour >= WSM_AI_API_MAX_TOURS) { $arret = 'Trop d\'appels d\'API pour une seule tâche : précisez la demande.'; break; }
-            if ($usdSoFar > $plafondUsd) { $arret = 'La tâche dépassait le budget prévu : arrêtée. Précisez la demande.'; break; }
+            if ($tour >= WSM_AI_API_MAX_TOURS) { $arret = wsm_ai_t('Trop d\'appels d\'API pour une seule tâche : précisez la demande.'); break; }
+            if ($usdSoFar > $plafondUsd) { $arret = wsm_ai_t('La tâche dépassait le budget prévu : arrêtée. Précisez la demande.'); break; }
             $contenu = [];
             $resultats = [];
             foreach ((array) ($d['content'] ?? []) as $c) {
@@ -1324,19 +1412,19 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
         $compta = ['credits' => $credits, 'tokens_in' => $tin, 'tokens_out' => $tout, 'cout_micro' => $cout, 'modele' => $modele];
         if ($arret !== '') { $finir('echouee', ['erreur' => $arret] + $compta); return [false, $arret]; }
         if ($code !== 200 || !is_array($d)) {
-            $finir('echouee', ['erreur' => 'Le moteur IA n\'a pas répondu (' . ($code ?: 'réseau') . '). Vous pouvez relancer la tâche.'] + $compta);
-            return [false, 'Le moteur IA n\'a pas répondu.'];
+            $finir('echouee', ['erreur' => wsm_ai_t('Le moteur IA n\'a pas répondu (%s). Vous pouvez relancer la tâche.', $code ?: wsm_ai_t('réseau'))] + $compta);
+            return [false, wsm_ai_t('Le moteur IA n\'a pas répondu.')];
         }
         if (($d['stop_reason'] ?? '') === 'refusal') {
-            $finir('echouee', ['erreur' => 'Le modèle a refusé cette demande.'] + $compta);
-            return [false, 'Demande refusée par le modèle.'];
+            $finir('echouee', ['erreur' => wsm_ai_t('Le modèle a refusé cette demande.')] + $compta);
+            return [false, wsm_ai_t('Demande refusée par le modèle.')];
         }
         $txt = '';
         foreach ((array) ($d['content'] ?? []) as $c) if (($c['type'] ?? '') === 'text') $txt .= (string) $c['text'];
         $j = json_decode($txt, true);
         if (!is_array($j) || !isset($j['resultat'])) {
-            $finir('echouee', ['erreur' => ($d['stop_reason'] ?? '') === 'max_tokens' ? 'Réponse trop longue pour la limite du poste : réduisez la demande.' : 'Réponse illisible.'] + $compta);
-            return [false, 'Réponse illisible.'];
+            $finir('echouee', ['erreur' => ($d['stop_reason'] ?? '') === 'max_tokens' ? wsm_ai_t('Réponse trop longue pour la limite du poste : réduisez la demande.') : wsm_ai_t('Réponse illisible.')] + $compta);
+            return [false, wsm_ai_t('Réponse illisible.')];
         }
         $res = $j;
     } else {
@@ -1370,7 +1458,7 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
         $pdo->prepare("UPDATE wsm_ai_postes SET test_ok_at = ?, updated_at = ? WHERE id = ?")->execute([wsm_ai_maintenant(), wsm_ai_maintenant(), (int) $poste['id']]);
     }
     wsm_ai_alertes_budget($pdo, $firma, wsm_ai_poste($pdo, (int) $firma['id'], (int) $poste['id']) ?? $poste);
-    return [true, $statut === 'a_valider' ? 'Résultat prêt — une action attend votre validation.' : 'Résultat prêt.'];
+    return [true, $statut === 'a_valider' ? wsm_ai_t('Résultat prêt — une action attend votre validation.') : wsm_ai_t('Résultat prêt.')];
 }
 
 /** Alertes 80 % et 100 % : une fois par période et par seuil, aux propriétaire et administrateurs. */
@@ -1387,8 +1475,13 @@ function wsm_ai_alertes_budget(PDO $pdo, array $firma, array $poste): void {
         wsm_ai_journal($pdo, (int) $firma['id'], 'trooper', 'budget_' . $seuil, $msg);
         foreach (wsm_ai_membres($pdo, (int) $firma['id']) as $m) {
             if (!in_array($m['role'], ['proprietaire', 'admin'], true) || $m['statut'] === 'desactive') continue;
-            wsm_ai_mail($pdo, (string) $m['email'], "Trooper — $seuil % du budget de « {$poste['agent']['nom']} »",
-                "Bonjour,\n\n$msg\n\nDétail : " . wsm_ai_url('conso') . "\n\n— Trooper", 'budget:' . $poste['id'] . ':' . $cle . ':' . $m['id']);
+            wsm_ai_dans_langue((string) $firma['langue'], fn() => wsm_ai_mail($pdo, (string) $m['email'], wsm_ai_t('Trooper — %s %% du budget de « %s »', $seuil, $poste['agent']['nom']),
+                wsm_ai_t("Bonjour,\n\n%s\n\nDétail : %s\n\n— Trooper",
+                    wsm_ai_t('%s : %s %% du budget utilisé (%s / %s crédits).', $poste['agent']['nom'], $seuil, $b['utilise'], $b['plafond'])
+                    . ($seuil === 100 ? ' ' . ($b['remise'] ? wsm_ai_t('Les nouvelles tâches sont bloquées jusqu\'au %s.', wsm_ai_date($b['remise'], (string) $firma['fuseau']))
+                                                            : wsm_ai_t('Les nouvelles tâches sont bloquées.')) : ''),
+                    wsm_ai_url('conso')),
+                'budget:' . $poste['id'] . ':' . $cle . ':' . $m['id']));
         }
         return;
     }
@@ -1405,28 +1498,28 @@ function wsm_ai_alertes_budget(PDO $pdo, array $firma, array $poste): void {
  */
 function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, string $decision, string $contenu = '', string $commentaire = '', array $appelsEdites = []): array {
     $t = wsm_ai_tache($pdo, (int) $firma['id'], $tacheId);
-    if (!$t) return [false, 'Tâche introuvable.'];
+    if (!$t) return [false, wsm_ai_t('Tâche introuvable.')];
     $poste = wsm_ai_poste($pdo, (int) $firma['id'], (int) $t['poste_id']);
-    if (!$poste || !wsm_ai_peut($membre, 'valider', $poste)) return [false, 'Vous n\'avez pas le droit de valider pour cet agent.'];
-    if ($t['action_statut'] !== 'a_valider') return [false, 'Cette action a déjà été traitée.'];
+    if (!$poste || !wsm_ai_peut($membre, 'valider', $poste)) return [false, wsm_ai_t('Vous n\'avez pas le droit de valider pour cet agent.')];
+    if ($t['action_statut'] !== 'a_valider') return [false, wsm_ai_t('Cette action a déjà été traitée.')];
     $exp = (int) wsm_ai_param($pdo, 'validation_heures');
     if (strtotime((string) $t['updated_at']) < time() - $exp * 3600) {
         $pdo->prepare("UPDATE wsm_ai_taches SET action_statut = 'expiree', statut = 'annulee', updated_at = ? WHERE id = ? AND action_statut = 'a_valider'")
             ->execute([wsm_ai_maintenant(), $tacheId]);
-        return [false, "Validation expirée (plus de $exp heures) : rien n'a été envoyé."];
+        return [false, wsm_ai_t("Validation expirée (plus de %s heures) : rien n'a été envoyé.", $exp)];
     }
-    if (!in_array($decision, ['approuver', 'refuser'], true)) return [false, 'Décision inconnue.'];
+    if (!in_array($decision, ['approuver', 'refuser'], true)) return [false, wsm_ai_t('Décision inconnue.')];
     $action = (array) ($t['action'] ?? []);
     $appels = (array) ($action['appels'] ?? []);
     if ($decision === 'approuver' && $appels) {
         foreach ($appels as $i => $a) {
             if (isset($appelsEdites[$i]) && trim((string) $appelsEdites[$i]) !== '') {
                 $j = json_decode((string) $appelsEdites[$i], true);
-                if (!is_array($j)) return [false, 'Appel n° ' . ($i + 1) . ' : arguments JSON invalides.'];
+                if (!is_array($j)) return [false, wsm_ai_t('Appel n° %s : arguments JSON invalides.', $i + 1)];
                 $appels[$i]['args'] = $j;
             }
             $restes = wsm_ai_api_libelles_restants($appels[$i]['args'] ?? []);
-            if ($restes) return [false, 'Appel n° ' . ($i + 1) . ' : remplacez d\'abord les données masquées (' . implode(', ', $restes) . ') par les vraies valeurs.'];
+            if ($restes) return [false, wsm_ai_t('Appel n° %s : remplacez d\'abord les données masquées (%s) par les vraies valeurs.', $i + 1, implode(', ', $restes))];
         }
     }
     $final = $decision === 'approuver' ? (trim($contenu) !== '' ? mb_substr(trim($contenu), 0, 20000) : (string) ($action['contenu'] ?? '')) : '';
@@ -1434,7 +1527,7 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     $etape = $decision === 'refuser' ? 'refusee' : ($appels ? 'execution' : 'a_envoyer_par_vous');
     $u = $pdo->prepare("UPDATE wsm_ai_taches SET action_statut = ?, statut = ?, updated_at = ? WHERE id = ? AND firma_id = ? AND action_statut = 'a_valider'");
     $u->execute([$etape, $decision === 'approuver' ? 'terminee' : 'refusee', wsm_ai_maintenant(), $tacheId, (int) $firma['id']]);
-    if ($u->rowCount() !== 1) return [false, 'Cette action a déjà été traitée.'];
+    if ($u->rowCount() !== 1) return [false, wsm_ai_t('Cette action a déjà été traitée.')];
     try {
         $pdo->prepare("INSERT INTO wsm_ai_validations (tache_id, firma_id, membre_id, decision, contenu_final, commentaire, created_at) VALUES (?,?,?,?,?,?,?)")
             ->execute([$tacheId, (int) $firma['id'], (int) $membre['id'], $decision,
@@ -1442,16 +1535,16 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
                        mb_substr($commentaire, 0, 500), wsm_ai_maintenant()]);
     } catch (Throwable $e) { /* la décision est déjà écrite sur la tâche */ }
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'validation_' . $decision, "tâche #$tacheId");
-    if ($decision === 'refuser') return [true, 'Refusé. Rien n\'a été envoyé.'];
-    if (!$appels) return [true, 'Approuvé. Aucune API n\'est branchée pour cette action : copiez le contenu et envoyez-le vous-même — Trooper n\'a rien envoyé.'];
+    if ($decision === 'refuser') return [true, wsm_ai_t('Refusé. Rien n\'a été envoyé.')];
+    if (!$appels) return [true, wsm_ai_t('Approuvé. Aucune API n\'est branchée pour cette action : copiez le contenu et envoyez-le vous-même — Trooper n\'a rien envoyé.')];
     $res = wsm_ai_api_executer_proposes($pdo, $firma, (int) $poste['id'], $appels);
     $ok = count(array_filter($res, fn($r) => $r['ok']));
     $action['appels'] = $appels;
     $action['resultats'] = $res;
     $pdo->prepare("UPDATE wsm_ai_taches SET action_json = ?, action_statut = ?, updated_at = ? WHERE id = ?")
         ->execute([json_encode($action, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $ok === count($res) ? 'executee' : 'echec_partiel', wsm_ai_maintenant(), $tacheId]);
-    return [$ok === count($res), "Approuvé : $ok appel(s) sur " . count($res) . ' exécuté(s) avec succès.'
-        . ($ok < count($res) ? ' Voir le détail des échecs ci-dessous.' : '')];
+    return [$ok === count($res), wsm_ai_t('Approuvé : %s appel(s) sur %s exécuté(s) avec succès.', $ok, count($res))
+        . ($ok < count($res) ? ' ' . wsm_ai_t('Voir le détail des échecs ci-dessous.') : '')];
 }
 
 // ---------------------------------------------------------------------------
@@ -1482,15 +1575,15 @@ function wsm_ai_auto_prochaine(array $a, string $fuseau, ?int $now = null): stri
 }
 
 function wsm_ai_auto_creer(PDO $pdo, array $firma, array $membre, array $poste, array $in): array {
-    if (!wsm_ai_peut($membre, 'utiliser', $poste)) return [false, 'Vous n\'avez pas accès à cet agent.'];
+    if (!wsm_ai_peut($membre, 'utiliser', $poste)) return [false, wsm_ai_t('Vous n\'avez pas accès à cet agent.')];
     $nom = mb_substr(trim((string) ($in['nom'] ?? '')), 0, 200);
     $demande = trim((string) ($in['demande'] ?? ''));
     $freq = (string) ($in['frequence'] ?? 'hebdo');
-    if ($nom === '' || mb_strlen($demande) < 5) return [false, 'Donnez un nom et une demande.'];
-    if (!in_array($freq, ['quotidien', 'hebdo', 'mensuel'], true)) return [false, 'Fréquence invalide.'];
+    if ($nom === '' || mb_strlen($demande) < 5) return [false, wsm_ai_t('Donnez un nom et une demande.')];
+    if (!in_array($freq, ['quotidien', 'hebdo', 'mensuel'], true)) return [false, wsm_ai_t('Fréquence invalide.')];
     $ok = false;
     foreach (wsm_ai_fonctions($pdo, $poste) as $f) if ($f['id'] === ($in['fonction'] ?? '') && $f['dispo']) $ok = true;
-    if (!$ok) return [false, 'Fonction indisponible pour une automatisation.'];
+    if (!$ok) return [false, wsm_ai_t('Fonction indisponible pour une automatisation.')];
     $now = wsm_ai_maintenant();
     $pdo->prepare("INSERT INTO wsm_ai_automatisations (firma_id, poste_id, nom, fonction, demande, frequence, heure, jour, actif, prochaine, credits_max, membre_id, created_at, updated_at)
                    VALUES (?,?,?,?,?,?,?,?, 0, NULL, ?, ?, ?, ?)")
@@ -1498,7 +1591,7 @@ function wsm_ai_auto_creer(PDO $pdo, array $firma, array $membre, array $poste, 
                    max(0, min(23, (int) ($in['heure'] ?? 8))), max(1, min(28, (int) ($in['jour'] ?? 1))), max(0, (int) ($in['credits_max'] ?? 0)),
                    (int) $membre['id'], $now, $now]);
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'auto_creee', $nom);
-    return [true, 'Automatisation créée, EN PAUSE : activez-la quand vous êtes prêt.'];
+    return [true, wsm_ai_t('Automatisation créée, EN PAUSE : activez-la quand vous êtes prêt.')];
 }
 
 function wsm_ai_auto(PDO $pdo, int $firmaId, int $id): ?array {
@@ -1516,24 +1609,24 @@ function wsm_ai_autos(PDO $pdo, int $firmaId, ?array $membre = null): array {
 
 function wsm_ai_auto_basculer(PDO $pdo, array $firma, array $membre, int $id, bool $actif): array {
     $a = wsm_ai_auto($pdo, (int) $firma['id'], $id);
-    if (!$a) return [false, 'Automatisation introuvable.'];
+    if (!$a) return [false, wsm_ai_t('Automatisation introuvable.')];
     $poste = wsm_ai_poste($pdo, (int) $firma['id'], (int) $a['poste_id']);
-    if (!$poste || !wsm_ai_peut($membre, 'utiliser', $poste)) return [false, 'Accès refusé.'];
-    if ($actif && wsm_ai_poste_etat($pdo, $firma, $poste)['code'] !== 'actif') return [false, 'L\'agent doit être actif pour lancer une automatisation.'];
+    if (!$poste || !wsm_ai_peut($membre, 'utiliser', $poste)) return [false, wsm_ai_t('Accès refusé.')];
+    if ($actif && wsm_ai_poste_etat($pdo, $firma, $poste)['code'] !== 'actif') return [false, wsm_ai_t('L\'agent doit être actif pour lancer une automatisation.')];
     $pdo->prepare("UPDATE wsm_ai_automatisations SET actif = ?, prochaine = ?, updated_at = ? WHERE id = ?")
         ->execute([$actif ? 1 : 0, $actif ? wsm_ai_auto_prochaine($a, (string) $firma['fuseau']) : null, wsm_ai_maintenant(), $id]);
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], $actif ? 'auto_activee' : 'auto_pause', (string) $a['nom']);
-    return [true, $actif ? 'Automatisation activée.' : 'Automatisation en pause.'];
+    return [true, $actif ? wsm_ai_t('Automatisation activée.') : wsm_ai_t('Automatisation en pause.')];
 }
 
 function wsm_ai_auto_supprimer(PDO $pdo, array $firma, array $membre, int $id): array {
     $a = wsm_ai_auto($pdo, (int) $firma['id'], $id);
-    if (!$a) return [false, 'Automatisation introuvable.'];
+    if (!$a) return [false, wsm_ai_t('Automatisation introuvable.')];
     $poste = wsm_ai_poste($pdo, (int) $firma['id'], (int) $a['poste_id']);
-    if (!$poste || !wsm_ai_peut($membre, 'utiliser', $poste)) return [false, 'Accès refusé.'];
+    if (!$poste || !wsm_ai_peut($membre, 'utiliser', $poste)) return [false, wsm_ai_t('Accès refusé.')];
     $pdo->prepare("DELETE FROM wsm_ai_automatisations WHERE id = ? AND firma_id = ?")->execute([$id, (int) $firma['id']]);
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'auto_supprimee', (string) $a['nom']);
-    return [true, 'Automatisation supprimée.'];
+    return [true, wsm_ai_t('Automatisation supprimée.')];
 }
 
 // ---------------------------------------------------------------------------
@@ -1559,25 +1652,25 @@ function wsm_ai_export(PDO $pdo, int $firmaId): array {
 
 /** Nettoie les données de test : tâches de test et documents marqués « fictifs ». */
 function wsm_ai_nettoyer_tests(PDO $pdo, array $firma, array $membre): array {
-    if (!wsm_ai_peut($membre, 'admin')) return [false, 'Réservé aux administrateurs.'];
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Réservé aux administrateurs.')];
     $a = $pdo->prepare("DELETE FROM wsm_ai_taches WHERE firma_id = ? AND test = 1");
     $a->execute([(int) $firma['id']]);
     $b = $pdo->prepare("DELETE FROM wsm_ai_sources WHERE firma_id = ? AND donnees = 'fictives'");
     $b->execute([(int) $firma['id']]);
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'nettoyage_tests', $a->rowCount() . ' tâche(s), ' . $b->rowCount() . ' document(s)');
-    return [true, $a->rowCount() . ' tâche(s) de test et ' . $b->rowCount() . ' document(s) fictif(s) supprimés.'];
+    return [true, wsm_ai_t('%s tâche(s) de test et %s document(s) fictif(s) supprimés.', $a->rowCount(), $b->rowCount())];
 }
 
 /** Efface l'historique des tâches d'un agent (conversations, résultats, validations). La consommation agrégée reste. */
 function wsm_ai_effacer_historique(PDO $pdo, array $firma, array $membre, int $posteId): array {
-    if (!wsm_ai_peut($membre, 'admin')) return [false, 'Réservé aux administrateurs.'];
-    if (!wsm_ai_poste($pdo, (int) $firma['id'], $posteId)) return [false, 'Agent introuvable.'];
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Réservé aux administrateurs.')];
+    if (!wsm_ai_poste($pdo, (int) $firma['id'], $posteId)) return [false, wsm_ai_t('Agent introuvable.')];
     $pdo->prepare("DELETE FROM wsm_ai_validations WHERE firma_id = ? AND tache_id IN (SELECT id FROM wsm_ai_taches WHERE firma_id = ? AND poste_id = ?)")
         ->execute([(int) $firma['id'], (int) $firma['id'], $posteId]);
     $st = $pdo->prepare("DELETE FROM wsm_ai_taches WHERE firma_id = ? AND poste_id = ? AND statut <> 'en_cours'");
     $st->execute([(int) $firma['id'], $posteId]);
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'historique_efface', "poste #$posteId — " . $st->rowCount() . ' tâche(s)');
-    return [true, $st->rowCount() . ' tâche(s) effacée(s).'];
+    return [true, wsm_ai_t('%s tâche(s) effacée(s).', $st->rowCount())];
 }
 
 /**
@@ -1589,12 +1682,12 @@ function wsm_ai_effacer_historique(PDO $pdo, array $firma, array $membre, int $p
  */
 function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): array {
     $f = wsm_ai_firma($pdo, $firmaId);
-    if (!$f) return [false, 'Entreprise introuvable.'];
-    if ($f['donnees'] === 'supprimees') return [false, 'Les données sont déjà supprimées.'];
+    if (!$f) return [false, wsm_ai_t('Entreprise introuvable.')];
+    if ($f['donnees'] === 'supprimees') return [false, wsm_ai_t('Les données sont déjà supprimées.')];
     // Atomique face à une souscription de dernière minute : seule cette écriture fait passer « en cours ».
     $u = $pdo->prepare("UPDATE wsm_ai_firmy SET donnees = 'suppression_en_cours', updated_at = ? WHERE id = ? AND donnees <> 'suppression_en_cours' AND donnees <> 'supprimees'");
     $u->execute([wsm_ai_maintenant(), $firmaId]);
-    if ($u->rowCount() !== 1) return [false, 'Une suppression est déjà en cours.'];
+    if ($u->rowCount() !== 1) return [false, wsm_ai_t('Une suppression est déjà en cours.')];
     $emails = array_column(wsm_ai_membres($pdo, $firmaId), 'email');
     $n = [];
     $pdo->beginTransaction();
@@ -1619,10 +1712,10 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
     } catch (Throwable $e) {
         $pdo->rollBack();
         $pdo->prepare("UPDATE wsm_ai_firmy SET donnees = 'conservees' WHERE id = ? AND donnees = 'suppression_en_cours'")->execute([$firmaId]);
-        return [false, 'La suppression a échoué ; rien n\'a été effacé. Réessayez.'];
+        return [false, wsm_ai_t('La suppression a échoué ; rien n\'a été effacé. Réessayez.')];
     }
     wsm_ai_journal($pdo, $firmaId, $acteur, 'purge', $motif . ' — ' . implode(', ', array_map(fn($k, $v) => substr($k, 7) . ":$v", array_keys($n), $n)));
-    return [true, 'Données supprimées : ' . $n['wsm_ai_sources'] . ' document(s), ' . $n['wsm_ai_taches'] . ' tâche(s), ' . $n['wsm_ai_membres'] . ' accès.'];
+    return [true, wsm_ai_t('Données supprimées : %s document(s), %s tâche(s), %s accès.', $n['wsm_ai_sources'], $n['wsm_ai_taches'], $n['wsm_ai_membres'])];
 }
 
 // ---------------------------------------------------------------------------
@@ -1648,10 +1741,10 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
         if ($u->rowCount() !== 1) continue;
         wsm_ai_fin_acces($pdo, (int) $f['id'], $maint);
         wsm_ai_journal($pdo, (int) $f['id'], 'trooper', 'essai_expire', 'suppression programmée le ' . substr($purge, 0, 10));
-        wsm_ai_mail($pdo, (string) $f['email'], 'Votre essai Trooper est terminé',
-            "Bonjour,\n\nL'essai de « {$f['nom']} » est terminé : les nouvelles tâches sont arrêtées et rien ne vous sera facturé.\n\n"
-            . "Vos données sont conservées jusqu'au " . wsm_ai_date($purge, (string) $f['fuseau']) . ". D'ici là, vous pouvez souscrire (tout est gardé), exporter ou tout supprimer :\n"
-            . wsm_ai_url('abonnement') . "\n\n— Trooper", 'essai_fin:' . $f['id']);
+        wsm_ai_dans_langue((string) $f['langue'], fn() => wsm_ai_mail($pdo, (string) $f['email'], wsm_ai_t('Votre essai Trooper est terminé'),
+            wsm_ai_t("Bonjour,\n\nL'essai de « %s » est terminé : les nouvelles tâches sont arrêtées et rien ne vous sera facturé.\n\nVos données sont conservées jusqu'au %s. D'ici là, vous pouvez souscrire (tout est gardé), exporter ou tout supprimer :\n%s\n\n— Trooper",
+                $f['nom'], wsm_ai_date($purge, (string) $f['fuseau']), wsm_ai_url('abonnement')),
+            'essai_fin:' . $f['id']));
         $n['essais_expires']++;
     }
     // 2. Abonnements dont plus aucun poste n'est couvert.
@@ -1677,10 +1770,11 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
     foreach ($st->fetchAll() ?: [] as $f) {
         $j = wsm_ai_jours_restants($f, $now);
         if ($j !== 3 && $j !== 1) continue;
-        if (wsm_ai_mail($pdo, (string) $f['email'], "Trooper — votre essai se termine dans $j jour" . ($j > 1 ? 's' : ''),
-            "Bonjour,\n\nL'essai de « {$f['nom']} » se termine le " . wsm_ai_date((string) $f['essai_fin'], (string) $f['fuseau'], true) . ".\n"
-            . "Rien ne sera facturé automatiquement. Pour garder vos agents et vos réglages, choisissez une offre :\n" . wsm_ai_url('abonnement') . "\n\n— Trooper",
-            "rappel:$j:" . $f['id'])) $n['rappels']++;
+        if (wsm_ai_dans_langue((string) $f['langue'], fn() => wsm_ai_mail($pdo, (string) $f['email'],
+            $j > 1 ? wsm_ai_t('Trooper — votre essai se termine dans %s jours', $j) : wsm_ai_t('Trooper — votre essai se termine dans %s jour', $j),
+            wsm_ai_t("Bonjour,\n\nL'essai de « %s » se termine le %s.\nRien ne sera facturé automatiquement. Pour garder vos agents et vos réglages, choisissez une offre :\n%s\n\n— Trooper",
+                $f['nom'], wsm_ai_date((string) $f['essai_fin'], (string) $f['fuseau'], true), wsm_ai_url('abonnement')),
+            "rappel:$j:" . $f['id']))) $n['rappels']++;
     }
     // 4. Validations expirées : rien ne part.
     $exp = wsm_ai_maintenant($now - (int) wsm_ai_param($pdo, 'validation_heures') * 3600);
@@ -1866,7 +1960,8 @@ function wsm_ai_recettes(PDO $pdo, string $mois): array {
 // ---------------------------------------------------------------------------
 
 /** Un texte du catalogue : chaîne simple ou {fr, pl, en}. */
-function wsm_ai_txt($v, string $lang = 'fr'): string {
+function wsm_ai_txt($v, ?string $lang = null): string {
+    $lang ??= wsm_ai_langue();
     if (is_array($v)) return (string) ($v[$lang] ?? $v['fr'] ?? (reset($v) ?: ''));
     return (string) ($v ?? '');
 }
@@ -1901,7 +1996,7 @@ function wsm_ai_firma_profil(PDO $pdo, array $firma, array $membre, array $in): 
     $site = trim((string) ($in['site'] ?? ''));
     if ($site !== '' && !preg_match('#^https?://[^\s]+$#i', $site)) $site = 'https://' . ltrim($site, '/');
     if ($site !== '' && !filter_var($site, FILTER_VALIDATE_URL)) return [false, 'Adresse du site invalide.'];
-    $langue = in_array((string) ($in['langue'] ?? ''), ['fr', 'en', 'pl'], true) ? (string) $in['langue'] : (string) $firma['langue'];
+    $langue = isset(WSM_AI_LANGUES[(string) ($in['langue'] ?? '')]) ? (string) $in['langue'] : (string) $firma['langue'];
     $fuseau = (string) ($in['fuseau'] ?? $firma['fuseau']);
     if (!in_array($fuseau, DateTimeZone::listIdentifiers(), true)) $fuseau = 'Europe/Paris';
     $budget = max(0, (int) ($in['budget_global'] ?? $firma['budget_global']));

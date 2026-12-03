@@ -10,6 +10,6 @@ if (tr_post()) {
     }
     session_destroy();
     tr_session();
-    tr_aller('connexion', [], 'Vous êtes déconnecté.');
+    tr_aller('connexion', [], t('Vous êtes déconnecté.'));
 }
 tr_aller('connexion');

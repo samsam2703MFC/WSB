@@ -39,7 +39,8 @@
   "tryby": false,
   "ceny_eur": [
     "en",
-    "fr"
+    "fr",
+    "nl"
   ],
   "rozmowa": true,
   "motyw_ciemny": true,
