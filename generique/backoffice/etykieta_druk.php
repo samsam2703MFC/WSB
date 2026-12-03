@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  etykieta_druk.php — l'étiquette d'expédition, format A6.
+//  etykieta_druk.php, l'étiquette d'expédition, format A6.
 //
 //  Deux cas, et il ne faut pas les confondre :
 //
@@ -28,7 +28,7 @@ $labelUrl = (string) ($ship['label_url'] ?? '');
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= h($o['code']) ?> — etykieta</title>
+<title><?= h($o['code']) ?>, etykieta</title>
 <link rel="stylesheet" href="_ds/mister-szoko/global.css">
 <link rel="stylesheet" href="_ds/mister-szoko/brand.css">
 <style>
@@ -103,7 +103,7 @@ $labelUrl = (string) ($ship['label_url'] ?? '');
 
   <div class="facts">
     <span>Waga<b><?= number_format($o['weight_g'] / 1000, 2, ',', ' ') ?> kg</b></span>
-    <span>Gabaryt<b><?= h($o['parcel_template'] ?: '—') ?></b></span>
+    <span>Gabaryt<b><?= h($o['parcel_template'] ?: '-') ?></b></span>
     <span>Pozycji<b><?= count($o['items']) ?></b></span>
   </div>
 
@@ -114,7 +114,7 @@ $labelUrl = (string) ($ship['label_url'] ?? '');
 
   <?php if ($tracking === ''): ?>
   <p class="warn">
-    Etykieta wewnętrzna — nie zastępuje listu przewozowego. Po utworzeniu przesyłki w InPost
+    Etykieta wewnętrzna, nie zastępuje listu przewozowego. Po utworzeniu przesyłki w InPost
     obowiązuje etykieta przewoźnika, z kodem kreskowym.
   </p>
   <?php else: ?>

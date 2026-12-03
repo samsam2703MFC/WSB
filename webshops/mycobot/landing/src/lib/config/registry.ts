@@ -1,10 +1,10 @@
 /**
- * The variable registry — the ONLY thing about per-tenant configuration that is
+ * The variable registry, the ONLY thing about per-tenant configuration that is
  * hard-coded.
  *
  * The back office never knows any variable in particular: it reads this registry
  * through GET /api/app-config/schema and generates its own form. Adding a variable
- * is one entry here — no admin screen, no migration, no table column.
+ * is one entry here, no admin screen, no migration, no table column.
  *
  * A variable can parameterise an existing behaviour. It cannot create one. The
  * moment a value would need to carry logic ({"if": "stock < x"}), that is a plugin,
@@ -33,18 +33,18 @@ export type Variable =
   | (BaseVariable & { type: 'select'; default: string; options: { value: string; label: string }[] })
   | (BaseVariable & { type: 'list'; default: string[]; of?: 'module' | 'text' })
   | (BaseVariable & { type: 'file'; default: string | null; accept?: string })
-  /** Picks one entry of the data catalogue. Never a raw URL — see catalogue.ts. */
+  /** Picks one entry of the data catalogue. Never a raw URL, see catalogue.ts. */
   | (BaseVariable & { type: 'source'; default: ResourceKey; allowed: ResourceKey[] });
 
 /**
- * The families a tenant may pick from — exactly the ones the app already loads.
+ * The families a tenant may pick from, exactly the ones the app already loads.
  * An open text field here would mean a client's theme pulling a font from a host
  * nobody vetted, on every page of their PWA.
  */
 const FONT_OPTIONS = [
-  { value: 'manrope', label: 'Manrope — display' },
-  { value: 'plex-sans', label: 'IBM Plex Sans — UI' },
-  { value: 'system', label: 'Système — sans téléchargement' },
+  { value: 'manrope', label: 'Manrope, display' },
+  { value: 'plex-sans', label: 'IBM Plex Sans, UI' },
+  { value: 'system', label: 'Système, sans téléchargement' },
 ];
 
 export const REGISTRY: readonly Variable[] = [
@@ -53,7 +53,7 @@ export const REGISTRY: readonly Variable[] = [
     label: 'Couleur primaire',
     type: 'color',
     default: '#7b4488',
-    hint: 'Appliquée en custom property — aucun CSS n’est buildé par client.',
+    hint: 'Appliquée en custom property, aucun CSS n’est buildé par client.',
   },
   {
     key: 'theme.primary_ink',
@@ -156,10 +156,10 @@ export const REGISTRY: readonly Variable[] = [
     type: 'select',
     default: '12',
     options: [
-      { value: '4', label: 'Net — 4px' },
-      { value: '8', label: 'Modéré — 8px' },
-      { value: '12', label: 'Doux — 12px' },
-      { value: '16', label: 'Très doux — 16px' },
+      { value: '4', label: 'Net, 4px' },
+      { value: '8', label: 'Modéré, 8px' },
+      { value: '12', label: 'Doux, 12px' },
+      { value: '16', label: 'Très doux, 16px' },
     ],
   },
   {
@@ -168,7 +168,7 @@ export const REGISTRY: readonly Variable[] = [
     type: 'select',
     default: 'soft',
     options: [
-      { value: 'none', label: 'Aucune — à plat' },
+      { value: 'none', label: 'Aucune, à plat' },
       { value: 'soft', label: 'Douce' },
       { value: 'strong', label: 'Marquée' },
     ],
@@ -179,9 +179,9 @@ export const REGISTRY: readonly Variable[] = [
     type: 'select',
     default: 'normal',
     options: [
-      { value: 'compact', label: 'Compacte — terrain' },
+      { value: 'compact', label: 'Compacte, terrain' },
       { value: 'normal', label: 'Normale' },
-      { value: 'comfortable', label: 'Confortable — tablette' },
+      { value: 'comfortable', label: 'Confortable, tablette' },
     ],
     hint: 'Met l’échelle d’espacement à l’échelle. Une caisse tactile n’a pas les mêmes cibles qu’un back-office.',
   },
@@ -240,7 +240,7 @@ export const REGISTRY: readonly Variable[] = [
     type: 'text',
     default: 'The Franchise Buddy',
     maxLength: 60,
-    hint: 'Alimente le manifest — c’est le nom sous l’icône sur le téléphone.',
+    hint: 'Alimente le manifest, c’est le nom sous l’icône sur le téléphone.',
   },
   {
     key: 'format.currency',
@@ -248,9 +248,9 @@ export const REGISTRY: readonly Variable[] = [
     type: 'select',
     default: 'EUR',
     options: [
-      { value: 'EUR', label: 'EUR — euro' },
-      { value: 'CHF', label: 'CHF — franc suisse' },
-      { value: 'GBP', label: 'GBP — livre sterling' },
+      { value: 'EUR', label: 'EUR, euro' },
+      { value: 'CHF', label: 'CHF, franc suisse' },
+      { value: 'GBP', label: 'GBP, livre sterling' },
     ],
   },
 ];
@@ -289,23 +289,23 @@ export function registryDefaults(): ConfigValues {
 
 /**
  * Validates one value against its declaration. Validation happens on write, in the
- * back office — never on read in the PWA. An invalid colour must be refused in the
+ * back office, never on read in the PWA. An invalid colour must be refused in the
  * console, not discovered by a paying customer's phone.
  */
 export function validate(key: string, value: ConfigValue): string | null {
   const v = variable(key);
   if (!v) return `Variable inconnue : ${key}.`;
-  if (value === null) return v.type === 'file' ? null : 'Valeur vide — supprimez la surcharge pour hériter.';
+  if (value === null) return v.type === 'file' ? null : 'Valeur vide, supprimez la surcharge pour hériter.';
 
   switch (v.type) {
-    // Shape only. Legibility is a property of a *pair* — a colour and whatever sits
-    // on it — so it is checked in validateTheme against the resolved set, where the
+    // Shape only. Legibility is a property of a *pair*, a colour and whatever sits
+    // on it, so it is checked in validateTheme against the resolved set, where the
     // other half of the pair is actually known.
     case 'color':
       return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? null : 'Attendu : #RRGGBB.';
     case 'text': {
       if (typeof value !== 'string') return 'Attendu : du texte.';
-      if (v.maxLength && value.length > v.maxLength) return `${value.length} caractères — maximum ${v.maxLength}.`;
+      if (v.maxLength && value.length > v.maxLength) return `${value.length} caractères, maximum ${v.maxLength}.`;
       return null;
     }
     case 'number': {
@@ -346,8 +346,8 @@ function hex(values: ConfigValues, key: string, fallback: string): string {
  * Legibility checks across the resolved theme.
  *
  * These are pair checks, so they cannot live in validate(): a colour is not readable
- * or unreadable on its own. They are advisory while editing — otherwise you could not
- * set a light primary *then* switch its ink — and blocking at publish, which is the
+ * or unreadable on its own. They are advisory while editing, otherwise you could not
+ * set a light primary *then* switch its ink, and blocking at publish, which is the
  * last point where refusing is still cheap.
  */
 export function validateTheme(values: ConfigValues): Record<string, string> {
@@ -390,7 +390,7 @@ export function validateTheme(values: ConfigValues): Record<string, string> {
   for (const pair of pairs) {
     const ratio = contrastWith(pair.fg, pair.bg);
     if (ratio < pair.min) {
-      errors[pair.key] = `Contraste ${ratio.toFixed(1)}:1 pour ${pair.label} — sous ${pair.min}:1.`;
+      errors[pair.key] = `Contraste ${ratio.toFixed(1)}:1 pour ${pair.label}, sous ${pair.min}:1.`;
     }
   }
   return errors;

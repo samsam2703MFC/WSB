@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  produkty.php — écran « Produits et photos » de la console marque.
+//  produkty.php, écran « Produits et photos » de la console marque.
 //
 //  C'est ici qu'on envoie une photo de produit. Le fichier est décodé et
 //  ré-encodé côté serveur (media.php), donc ce qui atterrit dans la boutique
@@ -58,8 +58,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         // LE PROBLÈME EXACT, RAPPORTÉ PAR LA MAISON : « je crée un produit,
         // j'ouvre la liste des catégories, et je ne peux choisir que
         // Czekolada ». C'était vrai. Le ménage a désactivé les cinq catégories
-        // héritées de la maquette de boulangerie — Pieczywo, Lody, Katering… —
-        // et il n'en restait plus qu'une seule active. La liste déroulante
+        // héritées de la maquette de boulangerie, Pieczywo, Lody, Katering… // et il n'en restait plus qu'une seule active. La liste déroulante
         // disait donc la vérité, et cette vérité était un cul-de-sac : un
         // champ obligatoire avec un seul choix possible.
         //
@@ -69,21 +68,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         // l'architecture de l'écran avant de pouvoir ranger un produit.
         //
         // ON RÉSOUT LE NOM ICI, AVANT TOUT LE RESTE, et on le pose dans
-        // category_id : les deux chemins d'enregistrement — création et
-        // édition — lisent ce champ-là et n'ont pas à savoir d'où il vient.
+        // category_id : les deux chemins d'enregistrement, création et
+        // édition, lisent ce champ-là et n'ont pas à savoir d'où il vient.
         // Un troisième endroit où traiter la catégorie aurait divergé.
         $katNowa = trim((string) ($_POST['kat_nowa'] ?? ''));
         // ON NE CRÉE PAS UN RAYON POUR UNE SAISIE QUI VA ÊTRE REFUSÉE. À la
         // création, le nom du produit est le seul champ qui peut tout faire
         // échouer ; sans cette garde, une fiche envoyée sans nom laisserait
-        // derrière elle une catégorie neuve — et une catégorie ne se supprime
+        // derrière elle une catégorie neuve, et une catégorie ne se supprime
         // pas, elle s'éteint. La corbeille se remplirait de « Mąk », « Maka »,
         // « Mąka  » au premier tâtonnement.
         if ($katNowa !== '' && !(isset($_POST['nowy']) && trim((string) ($_POST['nazwa'] ?? '')) === '')) {
             [$kidN, $quoi] = wsm_categorie_assure($pdo, $katNowa);
             if ($kidN > 0) {
                 // Le nom tapé l'emporte sur la liste déroulante : les deux
-                // chemins d'enregistrement — création et édition — lisent
+                // chemins d'enregistrement, création et édition, lisent
                 // category_id et n'ont pas à savoir d'où il vient. Un
                 // troisième endroit où traiter la catégorie aurait divergé.
                 $_POST['category_id'] = (string) $kidN;
@@ -102,7 +101,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         // ---- CRÉER UN PRODUIT ----------------------------------------------
         //
         // CE CHEMIN N'EXISTAIT PAS. L'écran s'appelle « Produkty », on y
-        // modifie et on y supprime — donc on suppose qu'on peut y ajouter. Les
+        // modifie et on y supprime, donc on suppose qu'on peut y ajouter. Les
         // 22 produits de la base venaient tous du fichier de semis ou
         // d'anciennes maquettes, et rien ne le disait.
         //
@@ -118,8 +117,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         // ---- CRÉER UN PRODUIT ----------------------------------------------
         //
         // La création ne fait QUE poser la ligne minimale : identifiant,
-        // catégorie, nom. Tout le reste — prix, photo, textes, gramatura,
-        // dimensions — est appliqué juste après par le chemin d'EDITION, avec
+        // catégorie, nom. Tout le reste, prix, photo, textes, gramatura,
+        // dimensions, est appliqué juste après par le chemin d'EDITION, avec
         // ses validations. C'est ce qui rend les deux formulaires identiques
         // par construction : il n'y a pas deux codes d'enregistrement, il y en
         // a un, et la creation lui donne un produit sur lequel travailler.
@@ -140,14 +139,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if (!$fieldErrors) {
                 // L'identifiant est une CLE : commandes, magasin, factures et
                 // documents le portent pour toujours. Il se derive du nom et
-                // se rend unique — deux produits qui le partagent, ce sont
+                // se rend unique, deux produits qui le partagent, ce sont
                 // deux histoires qui se melangent.
                 $newId = wsm_slug_libre($pdo, wsm_slugify($nazwa, 'produkt'), 'id');
                 // L'ADRESSE EST POSEE DES L'INSERTION. Derivee apres coup, elle
                 // laissait la ligne sans slug quand la suite refusait un autre
                 // champ : un produit orphelin, invisible et invendable, cree a
                 // chaque tentative ratee. Le champ du formulaire est forcement
-                // vide a la creation — le produit n'avait pas encore de nom
+                // vide a la creation, le produit n'avait pas encore de nom
                 // quand la fiche a ete rendue.
                 $newSlug = trim((string) ($_POST['slug'] ?? ''));
                 $newSlug = wsm_slug_libre($pdo,
@@ -170,7 +169,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Dodanie produktu', 'wsm_products ' . $newId, 'Siec');
                     // LE SLUG NE PEUT PAS ÊTRE SAISI À LA CRÉATION : au moment
                     // où la fiche est rendue, le produit n'a pas encore de nom,
-                    // donc le champ part vide — et le validateur le refuse, à
+                    // donc le champ part vide, et le validateur le refuse, à
                     // juste titre, puisqu'un produit sans adresse ne se vend
                     // pas. On le dérive donc du nom qui vient d'être tapé. Il
                     // reste visible et modifiable sur la fiche qui se rouvre.
@@ -190,8 +189,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         // ---- CATÉGORIES ----------------------------------------------------
         //
         // Elles n'étaient éditables NULLE PART. Six lignes posées au semis,
-        // dont cinq héritées d'une maquette de boulangerie — Pieczywo, Lody,
-        // Katering — pour une chocolaterie. Le champ est obligatoire sur
+        // dont cinq héritées d'une maquette de boulangerie, Pieczywo, Lody,
+        // Katering, pour une chocolaterie. Le champ est obligatoire sur
         // chaque produit : on choisissait donc forcément une étiquette fausse.
         //
         // On ne SUPPRIME pas : une catégorie effacée laisserait ses produits
@@ -222,7 +221,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 } else {
                     // MÊME RÈGLE QUE DEPUIS LA FICHE PRODUIT. Avant, taper ici
                     // le nom d'un rayon éteint répondait « ce nom existe
-                    // déjà » — vrai, et parfaitement inutile : le rayon était
+                    // déjà », vrai, et parfaitement inutile : le rayon était
                     // dans le tableau juste au-dessus, avec son bouton
                     // « Włącz ». Deux gestes pour un, et il fallait avoir
                     // compris pourquoi.
@@ -249,7 +248,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $n = (int) $pdo->query("SELECT COUNT(*) FROM wsm_products WHERE category_id = " . $kid)->fetchColumn();
             $pdo->prepare("UPDATE wsm_categories SET active = ? WHERE id = ?")->execute([$on, $kid]);
             $flash = ($on ? 'Włączono' : 'Wyłączono') . ' kategorię'
-                   . ($n && !$on ? ' — nosi ją nadal ' . $n . ' produkt(ów)' : '') . '.';
+                   . ($n && !$on ? ', nosi ją nadal ' . $n . ' produkt(ów)' : '') . '.';
             wsm_audit($pdo, (string) ($me['nom'] ?? ''), $on ? 'Włączenie' : 'Wyłączenie',
                       'wsm_categories #' . $kid, 'Sieć');
         }
@@ -292,12 +291,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             //
             // LA CRÉATION REFUSÉE FAIT PARTIE DE CETTE LISTE. Quand elle
             // réussit, elle se poursuit volontairement dans le chemin
-            // d'édition — c'est ce qui fait qu'il n'y a qu'un seul code
+            // d'édition, c'est ce qui fait qu'il n'y a qu'un seul code
             // d'enregistrement. Quand elle échoue, l'identifiant est vide, et
             // la fiche tombait ici avec « Nie znaleziono produktu » : un
             // message qui parle d'un produit inexistant à quelqu'un qui
             // essayait justement d'en créer un, et qui EFFAÇAIT au passage la
-            // vraie raison du refus — « nazwa wymagana » — affichée sous le
+            // vraie raison du refus, « nazwa wymagana », affichée sous le
             // champ concerné.
         }
         // EN VENTE / CACHÉ, D'UN CLIC DANS LA LISTE (client, 28.11.2026 : « les
@@ -311,9 +310,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if (!$cur) {
                 $flash = 'Nie znaleziono produktu.'; $kind = 'err';
             } elseif ($on && !(int) $cur['active']) {
-                $flash = 'Produkt jest wyłączony — najpierw go włącz.'; $kind = 'err';
+                $flash = 'Produkt jest wyłączony, najpierw go włącz.'; $kind = 'err';
             } elseif ($on && trim((string) $cur['slug']) === '') {
-                $flash = 'Produkt nie ma adresu w sklepie (slug) — uzupełnij go w fiszce.'; $kind = 'err';
+                $flash = 'Produkt nie ma adresu w sklepie (slug), uzupełnij go w fiszce.'; $kind = 'err';
             } elseif ($on && ($braki = wsm_produkt_braki($pdo, $id, $profil['wym']))) {
                 $flash = 'Do wystawienia brakuje: ' . implode(', ', $braki) . '. Uzupełnij fiszkę.'; $kind = 'err';
             } else {
@@ -331,7 +330,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $pdo->prepare("UPDATE wsm_products SET active = ?, shop_visible = CASE WHEN ? = 0 THEN 0 ELSE shop_visible END WHERE id = ?")
                 ->execute([$on, $on, $id]);
             wsm_audit($pdo, (string) ($me['nom'] ?? ''), $on ? 'Włączenie produktu' : 'Wyłączenie produktu', 'wsm_products ' . $id, 'Sieć');
-            $flash = $on ? 'Produkt włączony: ' . $id : 'Produkt wyłączony — zniknął ze sklepu i z magazynu.';
+            $flash = $on ? 'Produkt włączony: ' . $id : 'Produkt wyłączony, zniknął ze sklepu i z magazynu.';
             $kind = 'ok';
             if (!empty($_POST['lista'])) $openId = '';
         }
@@ -339,7 +338,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         // par une commande ou par une facture ne peut pas disparaître : le
         // document deviendrait illisible, et une facture doit se relire à
         // l'identique dans dix ans. Dans ce cas on propose la désactivation.
-        // ARCHIVER (client, 28.11.2026 : « pouvoir effacer — archiver un produit »).
+        // ARCHIVER (client, 28.11.2026 : « pouvoir effacer, archiver un produit »).
         // Le produit sort de la vente ET de la liste, sans rien perdre : commandes,
         // factures et mouvements de stock le nomment toujours. Il se retrouve sous
         // « Archiwum » et se restaure d'un geste (il revient éteint : on vérifie
@@ -350,7 +349,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             else $pdo->prepare("UPDATE wsm_products SET statut = 'Opublikowany' WHERE id = ?")->execute([$id]);
             wsm_audit($pdo, (string) ($me['nom'] ?? ''), $arch ? 'Archiwizacja produktu' : 'Przywrócenie z archiwum', 'wsm_products ' . $id, 'Sieć');
             $flash = $arch ? 'Zarchiwizowano produkt ' . $id . '. Znajdziesz go w filtrze „Archiwum”.'
-                           : 'Przywrócono produkt ' . $id . ' z archiwum — jest wyłączony, włącz go, gdy będzie gotowy.';
+                           : 'Przywrócono produkt ' . $id . ' z archiwum, jest wyłączony, włącz go, gdy będzie gotowy.';
             $kind = 'ok';
             $openId = '';
         }
@@ -363,7 +362,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $moved = (int) $st->fetchColumn();
             if ($used > 0) {
                 $flash = 'Nie można usunąć: produkt występuje w ' . $used . ' pozycjach zamówień. '
-                       . 'Dokumenty muszą pozostać czytelne — zarchiwizuj go zamiast usuwać.';
+                       . 'Dokumenty muszą pozostać czytelne, zarchiwizuj go zamiast usuwać.';
                 $kind = 'err';
             } elseif ($moved > 0) {
                 $flash = 'Nie można usunąć: produkt ma ' . $moved . ' ruchów magazynowych. Zarchiwizuj go zamiast usuwać.';
@@ -408,7 +407,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
             // ── LE CODE EAN ET LE CODE INTERNE (SKU) ─────────────────────
             // Demande du magasin (26/11/2026) : le scanner reconnaît le produit
-            // par son EAN — à la réception, à l'emballage, à la sortie. Un code
+            // par son EAN, à la réception, à l'emballage, à la sortie. Un code
             // déjà porté par une autre fiche, ou à la clé de contrôle fausse,
             // est refusé ici plutôt que découvert devant le scanner.
             $eanNew = null; $skuNew = null;
@@ -451,7 +450,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $wantStock = isset($_POST['stock']) ? max(0, (int) $_POST['stock']) : null;
             $body['shop_visible'] = !empty($_POST['shop_visible']) ? 1 : 0;
             // Le nom tient dans sa colonne (VARCHAR(160)) : au-delà, MySQL
-            // refuse l'enregistrement entier — on le dit sur le champ.
+            // refuse l'enregistrement entier, on le dit sur le champ.
             if (mb_strlen(trim((string) ($_POST['nazwa'] ?? ''))) > WSM_PRODUCT_NAME_MAX) {
                 $fieldErrors['nazwa'] = 'maks. ' . WSM_PRODUCT_NAME_MAX . ' znaków';
             }
@@ -468,7 +467,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             } elseif (isset($_POST['image_url'])) {
                 // LE CHAMP VIDE VEUT DIRE « JE N'Y TOUCHE PAS », JAMAIS
                 // « efface ». Quand la photo est un fichier envoyé, le
-                // formulaire rend ce champ VIDE — c'est un champ d'adresse
+                // formulaire rend ce champ VIDE, c'est un champ d'adresse
                 // externe, une adresse media/ n'a rien à y faire. La condition
                 // d'avant comparait ce vide à « media/xyz.webp », les trouvait
                 // différents, et posait une chaîne vide : chaque « Zapisz »
@@ -514,7 +513,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if (!empty($_POST['wideo__on'])) {
                 $lignes = array_values(array_filter(array_map('trim', preg_split('/\R/', (string) ($_POST['wideo'] ?? '')) ?: []), fn($l) => $l !== ''));
                 $zle = array_values(array_filter($lignes, fn($l) => wsm_wideo_norm($l) === ''));
-                if ($zle) $fieldErrors['wideo'] = 'nie rozpoznano: ' . mb_substr(implode(', ', $zle), 0, 120) . ' — wklej link z YouTube albo Vimeo';
+                if ($zle) $fieldErrors['wideo'] = 'nie rozpoznano: ' . mb_substr(implode(', ', $zle), 0, 120) . ', wklej link z YouTube albo Vimeo';
                 elseif (count(wsm_wideo_clean($lignes)) < count(array_unique(array_map('wsm_wideo_norm', $lignes)))) $fieldErrors['wideo'] = 'maks. ' . WSM_WIDEO_MAX . ' filmy';
                 else $wideoNew = wsm_wideo_clean($lignes);
             }
@@ -532,7 +531,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     $set = []; $vals = [];
                     foreach ($cols as $k => $v) { $set[] = "$k = ?"; $vals[] = $v; }
                     // null = saisie inexploitable : on NE TOUCHE PAS au prix.
-                    // L'ancien code écrivait (float) d'une chaîne à espaces —
+                    // L'ancien code écrivait (float) d'une chaîne à espaces,
                     // « 1 234,50 » devenait 1,00 zł, en silence.
                     if (isset($_POST['prix']) && trim((string) $_POST['prix']) !== '') {
                         $pr = wsm_parse_price((string) $_POST['prix']);
@@ -541,7 +540,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         else { $set[] = 'prix = ?'; $vals[] = $pr; }
                     }
                     // La marque est une référence : la chaîne vide veut dire
-                    // « aucune », et NULL est le bon marqueur en base — 0
+                    // « aucune », et NULL est le bon marqueur en base, 0
                     // pointerait vers une ligne qui n'existe pas.
                     // La categorie n'etait modifiable NULLE PART : posee au
                     // semis, figee pour toujours. Elle est obligatoire en base,
@@ -590,7 +589,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     }
                     // ── Les trois textes, dans la langue de base ──────────
                     //
-                    // wsm_cms_save() refuse une clé absente de la base — garde
+                    // wsm_cms_save() refuse une clé absente de la base, garde
                     // juste, elle empêche un POST d'inventer des clés. Mais un
                     // produit peut n'avoir jamais eu de description : on pose
                     // donc la ligne vide AVANT, sinon la saisie serait avalée
@@ -610,7 +609,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     // LES PROPRIÉTÉS, ligne à ligne : product.<id>.prop.<n>.k/.v,
                     // des textes traduisibles dans Treści comme la description.
                     // Une ligne vide jamais remplie ne crée rien ; une ligne
-                    // remplie puis vidée est vidée — la fiche n'en montre plus.
+                    // remplie puis vidée est vidée, la fiche n'en montre plus.
                     foreach ((array) ($_POST['prop'] ?? []) as $n => $ligne) {
                         $n = (int) $n;
                         if ($n < 1 || $n > WSM_PRODUCT_PROPS_MAX || !is_array($ligne)) continue;
@@ -646,7 +645,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     if (!empty($_POST['remove_image']) && $old !== '') wsm_media_delete($old);
                     if ($galNew !== null) foreach (array_diff($galOld, $galNew) as $g) wsm_media_delete($g);
                     $flash = $creation
-                        ? 'Utworzono ' . $id . '. Produkt jest NIEWIDOCZNY w sklepie — '
+                        ? 'Utworzono ' . $id . '. Produkt jest NIEWIDOCZNY w sklepie, '
                           . 'sprawdź fiszkę i zaznacz „W sprzedaży", gdy będzie gotowy.'
                         : 'Zapisano: ' . $id;
                     $kind = 'ok';
@@ -657,7 +656,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     if (!$creation && !empty($body['shop_visible']) && !(int) ($cur['shop_visible'] ?? 0)
                         && ($braki = wsm_produkt_braki($pdo, $id, $profil['wym']))) {
                         $pdo->prepare("UPDATE wsm_products SET shop_visible = 0 WHERE id = ?")->execute([$id]);
-                        $flash = 'Zapisano, ale produkt NIE jest w sprzedaży — brakuje: ' . implode(', ', $braki) . '.';
+                        $flash = 'Zapisano, ale produkt NIE jest w sprzedaży, brakuje: ' . implode(', ', $braki) . '.';
                         $kind = 'warn';
                     }
                 }
@@ -679,19 +678,19 @@ $brandCounts = wsm_brand_counts($pdo);
 // colonnes de wsm_products : ce sont des textes traduits, `product.<id>.name`
 // et compagnie, que la boutique lit dans wsm_shop_i18n (shop.php : `$S[...]
 // ?? $r['nom']`). Ils vivaient donc uniquement dans l'écran Treści, à l'autre
-// bout de la console — et cet écran-ci, celui du produit, n'en portait aucun.
+// bout de la console, et cet écran-ci, celui du produit, n'en portait aucun.
 //
 // Résultat, rapporté depuis la boutique : « zdjęcie się dodaje ale opis nie
 // chce się zmienić ». La photo est sur cet écran, le texte non. Rien n'était
 // écrasé : il n'y avait simplement nulle part où l'écrire.
 // ─── LE SLUG MANQUANT BLOQUAIT TOUT ────────────────────────────────────────
 //
-// 13 produits sur 22 n'ont pas de slug — des lignes d'avant la boutique, que
+// 13 produits sur 22 n'ont pas de slug, des lignes d'avant la boutique, que
 // personne n'a jamais rouvertes. Or wsm_validate_product_shop() le déclare
 // « wymagany », et le formulaire le poste toujours, même vide : TOUT
 // enregistrement sur ces produits était donc refusé en bloc, avec l'erreur
 // posée sur un champ que personne n'éditait. On changeait un prix, une
-// description, et rien n'entrait — « jakby były nadpisane ».
+// description, et rien n'entrait, « jakby były nadpisane ».
 //
 // On propose donc une adresse, VISIBLE dans le champ avant d'enregistrer. Pas
 // de génération silencieuse : le slug est l'adresse publique du produit, on
@@ -713,7 +712,7 @@ $slugProp = function (string $nom, string $id) use ($pdo): string {
 // UN CHAMP REFUSÉ NE DOIT PAS EFFACER LES DOUZE AUTRES.
 //
 // En cas d'erreur, la fiche se rechargeait depuis la BASE : tout ce qui venait
-// d'être tapé — prix, description, gramatura — disparaissait, et seul un petit
+// d'être tapé, prix, description, gramatura, disparaissait, et seul un petit
 // « wymagany » sous un champ qu'on n'éditait pas expliquait pourquoi. De
 // l'extérieur, ça se lit exactement comme « zmiany nie chcą wejść ».
 //
@@ -726,7 +725,7 @@ $enCreation = false;
 $vv = function (string $champ, string $defaut) use (&$fieldErrors, &$openId, &$id, &$enCreation) {
     // LA FICHE DE CRÉATION N'A PAS D'IDENTIFIANT, et c'est par l'identifiant
     // qu'on reconnaît la fiche à re-remplir. Sans ce premier cas, une création
-    // refusée — un nom oublié, une catégorie non choisie — renvoyait un
+    // refusée, un nom oublié, une catégorie non choisie, renvoyait un
     // formulaire vierge : tout ce qui avait été tapé était à retaper. Le
     // drapeau est indispensable, car un identifiant vide « vise » aussi les
     // vingt-deux fiches produit qui se dessinent juste après.
@@ -747,7 +746,7 @@ $katWszystkie = $pdo->query(
 $katGlowne = array_values(array_filter($katWszystkie, fn($k) => (int) $k['parent_id'] === 0 && (int) $k['active'] === 1));
 /** La liste « rayon parent » d'un formulaire de catégorie. */
 $rodzicSelect = function (int $actuel, int $soi = 0) use ($katGlowne): string {
-    $h = '<select name="kat_rodzic" aria-label="Kategoria nadrzędna"><option value="0">— główna —</option>';
+    $h = '<select name="kat_rodzic" aria-label="Kategoria nadrzędna"><option value="0">główna</option>';
     foreach ($katGlowne as $g) {
         if ((int) $g['id'] === $soi) continue;
         $h .= '<option value="' . (int) $g['id'] . '"' . ($actuel === (int) $g['id'] ? ' selected' : '') . '>w: ' . h((string) $g['name']) . '</option>';
@@ -774,7 +773,7 @@ try {
     foreach ($pdo->query("SELECT product_id, unit_cost FROM wsm_stock_moves WHERE kind = 'przyjecie' AND unit_cost > 0 ORDER BY id") as $m)
         $ostatniZakup[(string) $m['product_id']] = (int) $m['unit_cost'];
 } catch (Throwable $e) { /* magasin pas encore créé */ }
-/** [zysk netto / szt. en grosze, marża %] — null quand la cena zakupu est inconnue. */
+/** [zysk netto / szt. en grosze, marża %], null quand la cena zakupu est inconnue. */
 $zysk = function (array $p) use ($ostatniZakup): ?array {
     $koszt = (int) round(((float) ($p['base_cost'] ?? 0)) * 100);
     if ($koszt <= 0) $koszt = $ostatniZakup[(string) $p['id']] ?? 0;
@@ -835,7 +834,7 @@ console_head('Produkty i zdjęcia', $me, <<<'CSS'
   .sum-meta { font-family: var(--font-sans); font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
   .sum-txt { min-width: 0; flex: 1 1 auto; }
   /* Les états : trois colonnes de largeur fixe, des rectangles aux coins
-     arrondis de même hauteur — l'œil lit la colonne, pas chaque ligne. */
+     arrondis de même hauteur, l'œil lit la colonne, pas chaque ligne. */
   .sum-right { margin-left: auto; flex: none; display: grid; grid-template-columns: 138px 188px 92px; gap: 8px; align-items: center; }
   .st { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 34px; padding: 0 10px; box-sizing: border-box;
         border-radius: 9px; border: 0; font: 600 12.5px/1 var(--font-sans); white-space: nowrap; text-decoration: none;
@@ -945,12 +944,12 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
   <?php if (!$isAdmin): ?>
     <p class="warnbox">Twoja rola pozwala tylko przeglądać. Zmiany może zapisywać rola <b>Centrala</b>.</p>
   <?php elseif (!$writable): ?>
-    <p class="warnbox">Katalog <code>shop/media/</code> nie jest zapisywalny — wgrywanie zdjęć nie zadziała.
+    <p class="warnbox">Katalog <code>shop/media/</code> nie jest zapisywalny, wgrywanie zdjęć nie zadziała.
       Na serwerze: <code>chown www-data shop/media</code>.</p>
   <?php endif; ?>
 
   <p class="hint">
-    Zdjęcie wgrywasz tutaj — plik jest po stronie serwera <b>ponownie zakodowany</b> i zmniejszony
+    Zdjęcie wgrywasz tutaj, plik jest po stronie serwera <b>ponownie zakodowany</b> i zmniejszony
     (maks. 1400 px, WebP), więc do sklepu trafia lekki obraz bez metadanych. Przyjmujemy JPEG, PNG,
     WebP i GIF do 8 MB. Zamiast pliku możesz też podać adres <code>https://</code>.
     Produkt pojawia się w sklepie dopiero po zaznaczeniu <b>W sprzedaży</b> i nadaniu adresu (slug).
@@ -974,7 +973,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
   // ─── UNE SEULE FICHE, POUR CRÉER COMME POUR MODIFIER ──────────────────────
   //
   // « Le nouveau produit doit avoir exactement le même formulaire que la
-  // fiche » — et la bonne façon de le tenir n'est pas de recopier le
+  // fiche », et la bonne façon de le tenir n'est pas de recopier le
   // formulaire, c'est de n'en avoir qu'UN. Deux copies divergent au premier
   // champ ajouté, et c'est celle qu'on utilise le moins qui devient fausse :
   // ici la création, donc le moment où l'on décide de tout.
@@ -1005,11 +1004,11 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
       <?php if ($img !== ''): ?>
         <img class="thumb" src="<?= h(img_src($img)) ?>" alt="">
       <?php else: ?>
-        <div class="thumb empty<?= $vis ? ' pilne' : '' ?>"<?= $vis ? ' title="W sprzedaży bez zdjęcia — klient widzi kolorowy kafelek"' : '' ?>>brak<br>zdjęcia</div>
+        <div class="thumb empty<?= $vis ? ' pilne' : '' ?>"<?= $vis ? ' title="W sprzedaży bez zdjęcia, klient widzi kolorowy kafelek"' : '' ?>>brak<br>zdjęcia</div>
       <?php endif; ?>
       <div class="sum-txt">
         <div class="sum-name"><?= $nowy ? '+ Nowy produkt' : h((string) $p['nom']) ?></div>
-        <div class="sum-meta"><?php if ($nowy): ?>Ta sama fiszka co przy edycji — wypełniasz, co wiesz, resztę później.<?php else: ?>
+        <div class="sum-meta"><?php if ($nowy): ?>Ta sama fiszka co przy edycji, wypełniasz, co wiesz, resztę później.<?php else: ?>
           <?= h($id) ?> · <?= h((string) ($p['cat'] ?? '')) ?> · <?= h(zl($p['prix'])) ?>
           · VAT <?= h(wsm_vat_percent((float) ($p['vat_rate'] ?? 0.23))) ?> %<?php endif; ?></div>
       </div>
@@ -1024,7 +1023,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
         <?php if (!$nowy): $pf = 'pf-' . preg_replace('/[^A-Za-z0-9_-]/', '_', $id); ?>
         <?php if (!$act): ?>
           <?php if ($isAdmin): ?>
-          <button class="st st-bad" form="<?= h($pf) ?>" name="aktywacja" value="1" title="Produkt wyłączony — kliknij, aby go włączyć"><i class="sw"></i>Wyłączony</button>
+          <button class="st st-bad" form="<?= h($pf) ?>" name="aktywacja" value="1" title="Produkt wyłączony, kliknij, aby go włączyć"><i class="sw"></i>Wyłączony</button>
           <?php else: ?><span class="st st-bad"><i class="sw"></i>Wyłączony</span><?php endif; ?>
         <?php elseif ($isAdmin): ?>
           <button class="st <?= $vis ? 'st-on' : 'st-off' ?>" form="<?= h($pf) ?>" name="widocznosc" value="<?= $vis ? '0' : '1' ?>"
@@ -1042,7 +1041,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
               $stanTit = ($p['stock_widoczny'] ?? null) !== null ? 'Klient widzi ' . (int) $p['stock_widoczny'] : 'Stan w magazynie';
               $stanLien = console_ouvre($me, 'magazyn_produkt.php'); ?>
         <?php if ($stanLien): ?>
-          <a class="st st-stan<?= (int) $p['stock'] <= 0 ? ' zero' : '' ?>" href="magazyn_produkt.php?id=<?= h(urlencode($id)) ?>" title="<?= h($stanTit) ?> — otwórz w magazynie"><?= h($stanTxt) ?></a>
+          <a class="st st-stan<?= (int) $p['stock'] <= 0 ? ' zero' : '' ?>" href="magazyn_produkt.php?id=<?= h(urlencode($id)) ?>" title="<?= h($stanTit) ?>, otwórz w magazynie"><?= h($stanTxt) ?></a>
         <?php else: ?><span class="st st-stan<?= (int) $p['stock'] <= 0 ? ' zero' : '' ?>" title="<?= h($stanTit) ?>"><?= h($stanTxt) ?></span><?php endif; ?>
         <?php endif; ?>
       </div>
@@ -1114,7 +1113,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
             <input type="text" name="nazwa" value="<?= h($vv('nazwa', $txt((string) $p['id'], 'name'))) ?>"
                    maxlength="120"<?= $isAdmin ? '' : ' disabled' ?>>
             <?php if (isset($fieldErrors['nazwa']) && $open): ?><small class="err"><?= h($fieldErrors['nazwa']) ?></small><?php endif; ?>
-            <small>Widoczna w sklepie i na dokumentach. Tłumaczenia — w <a class="view" href="tresci.php?sekcja=product">Treściach</a>.</small>
+            <small>Widoczna w sklepie i na dokumentach. Tłumaczenia, w <a class="view" href="tresci.php?sekcja=product">Treściach</a>.</small>
           </label>
           <?php // LA CATÉGORIE N'ÉTAIT MODIFIABLE NULLE PART. Obligatoire en
                 // base, posée au semis, figée ensuite : un produit rangé au
@@ -1125,7 +1124,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
                   // le formulaire en réclamant un choix dans la liste. Le
                   // contrôle reste côté serveur, où il voit les deux champs. ?>
             <select name="category_id"<?= $isAdmin ? '' : ' disabled' ?>>
-              <?php if ($nowy): ?><option value="">— wybierz —</option><?php endif; ?>
+              <?php if ($nowy): ?><option value="">wybierz</option><?php endif; ?>
               <?php $catAkt = (int) $vv('category_id', (string) (int) $p['category_id']);
                     foreach ($kategorie as $k): ?>
               <option value="<?= (int) $k['id'] ?>"<?= $catAkt === (int) $k['id'] ? ' selected' : '' ?>><?= (int) $k['parent_id'] > 0 ? '↳ ' : '' ?><?= h((string) $k['name']) ?></option>
@@ -1136,7 +1135,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
             <?php endif; ?>
             <?php if ($isAdmin): ?>
             <?php // Taper un nom ici crée le rayon et y range le produit, du
-                  // même geste. Un nom déjà pris — y compris un rayon éteint —
+                  // même geste. Un nom déjà pris, y compris un rayon éteint,
                   // rallume celui qui existe au lieu de refuser. ?>
             <input type="text" name="kat_nowa" maxlength="80" placeholder="albo wpisz nową kategorię"
                    value="<?= h($vv('kat_nowa', '')) ?>">
@@ -1165,7 +1164,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
             <?php endif; ?>
           </label>
           <?php // ZA ILE KUPUJEMY, ZA ILE SPRZEDAJEMY, ILE ZYSKU NA 1 SZTUCE
-                // (Szoko, 26/11/2026) — sur toutes les fiches, cachées comprises. ?>
+                // (Szoko, 26/11/2026), sur toutes les fiches, cachées comprises. ?>
           <?php $kosztFiche = (float) ($p['base_cost'] ?? 0); $ost = $ostatniZakup[(string) $id] ?? 0; ?>
           <label class="f">Cena zakupu netto (zł)
             <input type="text" name="koszt" id="koszt-<?= h($id) ?>" inputmode="decimal" data-koszt<?= $maRec ? ' readonly' : '' ?>
@@ -1173,12 +1172,12 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
                    placeholder="<?= $ost > 0 ? h(number_format($ost / 100, 2, ',', '')) : '0,00' ?>"<?= $isAdmin ? '' : ' disabled' ?>>
             <?php if (isset($fieldErrors['koszt']) && $open): ?>
               <small class="err"><?= h($fieldErrors['koszt']) ?></small>
-            <?php elseif ($maRec): ?><small><b>Z receptury</b> — surowce i koszty dodatkowe. Zmieniasz ją w <?= console_lien($me, 'kalkulacja.php?id=' . rawurlencode($id), 'Kalkulacji marży') ?: 'Kalkulacji marży' ?>.</small>
-            <?php else: ?><small>Za ile kupujemy 1 szt., bez VAT.<?= $ost > 0 ? ' Ostatnie przyjęcie (PZ): ' . h(number_format($ost / 100, 2, ',', ' ')) . ' zł — użyte, jeśli pole jest puste.' : '' ?> Widzi to tylko zespół.</small><?php endif; ?>
+            <?php elseif ($maRec): ?><small><b>Z receptury</b>, surowce i koszty dodatkowe. Zmieniasz ją w <?= console_lien($me, 'kalkulacja.php?id=' . rawurlencode($id), 'Kalkulacji marży') ?: 'Kalkulacji marży' ?>.</small>
+            <?php else: ?><small>Za ile kupujemy 1 szt., bez VAT.<?= $ost > 0 ? ' Ostatnie przyjęcie (PZ): ' . h(number_format($ost / 100, 2, ',', ' ')) . ' zł, użyte, jeśli pole jest puste.' : '' ?> Widzi to tylko zespół.</small><?php endif; ?>
           </label>
           <div class="f zysk-box" data-zysk data-vat="<?= h((string) (float) ($p['vat_rate'] ?? 0.23)) ?>" data-ost="<?= (int) $ost ?>">
             <span>Zysk na 1 sprzedanej szt.</span>
-            <b data-zysk-out>—</b>
+            <b data-zysk-out>-</b>
             <small data-zysk-opis>Cena sprzedaży netto − cena zakupu netto.</small>
             <?php if (!$nowy && ($kl = console_lien($me, 'kalkulacja.php?id=' . rawurlencode($id), $maRec ? '⚖ Kalkulacja marży' : '⚖ Policz z receptury', 'kalk-btn')) !== ''): ?><?= $kl ?><?php endif; ?>
           </div>
@@ -1186,7 +1185,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
             <input type="number" name="stock" min="0" value="<?= (int) $p['stock'] ?>"<?= $isAdmin ? '' : ' disabled' ?>>
             <?php if (isset($fieldErrors['stock']) && $open): ?>
               <small class="err"><?= h($fieldErrors['stock']) ?></small>
-            <?php else: ?><small>Zamówienie ponad stan przechodzi — klient dostaje mail „skontaktujemy się”.</small><?php endif; ?>
+            <?php else: ?><small>Zamówienie ponad stan przechodzi, klient dostaje mail „skontaktujemy się”.</small><?php endif; ?>
           </label>
           <label class="f">Zdjęcie (plik)
             <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif"<?= $isAdmin ? '' : ' disabled' ?>>
@@ -1209,7 +1208,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
           <label class="f" style="grid-column:1/-1">Opis
             <textarea name="opis" rows="6"<?= $isAdmin ? '' : ' disabled' ?>><?= h($vv('opis', $txt((string) $p['id'], 'desc'))) ?></textarea>
             <small>Tekst na stronie produktu. Pusta linia = nowy akapit, „- ” na początku linii = punkt listy, **pogrubienie**.
-              Opakowanie, skład czy wartości odżywcze wpisz niżej — sklep pokaże je w osobnych tabelach.</small>
+              Opakowanie, skład czy wartości odżywcze wpisz niżej, sklep pokaże je w osobnych tabelach.</small>
           </label>
           <label class="f">Gramatura
             <input type="text" name="unit_label" value="<?= h($vv('unit_label', (string) $p['unit_label'])) ?>" placeholder="1 kg"<?= $isAdmin ? '' : ' disabled' ?>>
@@ -1217,7 +1216,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
           </label>
           <label class="f">Etykieta
             <input type="text" name="badge" value="<?= h($vv('badge', (string) $p['badge'])) ?>" placeholder="bestseller"<?= $isAdmin ? '' : ' disabled' ?>>
-            <small>bestseller · nowosc · prezent — tłumaczone w wsm_shop_i18n.</small>
+            <small>bestseller · nowosc · prezent, tłumaczone w wsm_shop_i18n.</small>
           </label>
         </div></details>
 
@@ -1231,14 +1230,14 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
                    placeholder="https://…"<?= $isAdmin ? '' : ' disabled' ?>>
             <?php if (isset($fieldErrors['image_url']) && $open): ?>
               <small class="err"><?= h($fieldErrors['image_url']) ?></small>
-            <?php else: ?><small>Tylko https — inaczej przeglądarka zablokuje obraz.</small><?php endif; ?>
+            <?php else: ?><small>Tylko https, inaczej przeglądarka zablokuje obraz.</small><?php endif; ?>
           </label>
           <div style="grid-column:1/-1"<?= $off('galeria') ? ' hidden' : '' ?>>
           <?php // LA GALERIE : les photos en plus de la principale, montrées sur la
                 // fiche produit (la photo principale reste celle des cartes et du panier).
                 $gal = wsm_galeria_decode((string) ($p['galeria'] ?? '')); ?>
           <fieldset class="fs">
-            <legend>Galeria <small>— dodatkowe zdjęcia na stronie produktu, maks. <?= WSM_GALERIA_MAX ?></small></legend>
+            <legend>Galeria <small>dodatkowe zdjęcia na stronie produktu, maks. <?= WSM_GALERIA_MAX ?></small></legend>
             <?php if ($isAdmin): ?><input type="hidden" name="galeria__on" value="1"><?php endif; ?>
             <?php if ($gal): ?>
             <div class="galeria-lista">
@@ -1259,7 +1258,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
           </fieldset>
           <?php // LES VIDÉOS de la fiche, après les photos du carrousel (shop.php : wsm_wideo_norm). ?>
           <fieldset class="fs">
-            <legend>Wideo <small>— filmy w galerii na stronie produktu, maks. <?= WSM_WIDEO_MAX ?></small></legend>
+            <legend>Wideo <small>filmy w galerii na stronie produktu, maks. <?= WSM_WIDEO_MAX ?></small></legend>
             <?php if ($isAdmin): ?><input type="hidden" name="wideo__on" value="1"><?php endif; ?>
             <label class="f">Linki do filmów (YouTube lub Vimeo), jeden w wierszu
               <textarea name="wideo" rows="3" placeholder="https://www.youtube.com/watch?v=…&#10;https://vimeo.com/…"<?= $isAdmin ? '' : ' disabled' ?>><?=
@@ -1298,14 +1297,14 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
               <small class="err"><?= h($fieldErrors['weight_g']) ?></small>
             <?php else: ?><small>Waga produktu. Wchodzi w wagę paczki.</small><?php endif; ?>
           </label>
-          <label class="f">Wymiary (mm) — dł. × szer. × wys.
+          <label class="f">Wymiary (mm), dł. × szer. × wys.
             <span class="wym">
               <input type="text" name="length_mm" value="<?= h($vv('length_mm', (string) (int) ($p['length_mm'] ?? 0))) ?>"<?= $isAdmin ? '' : ' disabled' ?>>
               <input type="text" name="width_mm"  value="<?= h($vv('width_mm',  (string) (int) ($p['width_mm'] ?? 0))) ?>"<?= $isAdmin ? '' : ' disabled' ?>>
               <input type="text" name="height_mm" value="<?= h($vv('height_mm', (string) (int) ($p['height_mm'] ?? 0))) ?>"<?= $isAdmin ? '' : ' disabled' ?>>
             </span>
             <small>Gabaryt paczkomatu wylicza się z tych trzech liczb<?php
-              $gab = (string) ($p['parcel_template'] ?? ''); echo $gab !== '' ? ' — teraz: <b>' . h($gab) . '</b>' : ''; ?>.</small>
+              $gab = (string) ($p['parcel_template'] ?? ''); echo $gab !== '' ? ', teraz: <b>' . h($gab) . '</b>' : ''; ?>.</small>
           </label>
         </div></details>
 
@@ -1323,7 +1322,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
           <label class="f">Kod wewnętrzny (SKU)
             <input type="text" name="sku" value="<?= h($vv('sku', (string) ($p['sku'] ?? ''))) ?>" maxlength="64"
                    placeholder="MS-0001"<?= $isAdmin ? '' : ' disabled' ?>>
-            <small>Twój własny kod — na dokumentach magazynowych i listach do pakowania.</small>
+            <small>Twój własny kod, na dokumentach magazynowych i listach do pakowania.</small>
           </label>
         </div></details>
 
@@ -1348,7 +1347,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
                  '', '', $blad(['brand_id', 'origin', 'prop']), $off('wlasciwosci')) ?>
           <label class="f">Marka
             <select name="brand_id"<?= $isAdmin ? '' : ' disabled' ?>>
-              <option value="">— bez marki —</option>
+              <option value="">bez marki</option>
               <?php foreach ($brands as $b): ?>
               <option value="<?= (int) $b['id'] ?>"<?= (int) ($p['brand_id'] ?? 0) === (int) $b['id'] ? ' selected' : '' ?>>
                 <?= h((string) $b['name']) ?><?= (int) $b['active'] === 1 ? '' : ' (wyłączona)' ?>
@@ -1362,7 +1361,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
             <input type="text" name="origin" value="<?= h($vv('origin', (string) $p['origin'])) ?>" placeholder="Madagaskar"<?= $isAdmin ? '' : ' disabled' ?>>
           </label>
           <?php if (!$nowy):
-            // LES PROPRIÉTÉS ET LES VALEURS NUTRITIVES — en champs, plus dans
+            // LES PROPRIÉTÉS ET LES VALEURS NUTRITIVES, en champs, plus dans
             // la description. Les lignes remplies, plus trois vides : il en
             // vient trois autres à chaque enregistrement, jusqu'à douze.
             $pid = (string) $p['id'];
@@ -1374,7 +1373,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
                          3 => ['Skład', 'cukier, masło kakaowe, mleko w proszku…'], 4 => ['Przechowywanie', 'W suchym i zacienionym miejscu'],
                          5 => ['Kraj pochodzenia', 'Belgia']]; ?>
           <fieldset class="fs">
-            <legend>Właściwości produktu <small>— tabela pod opisem w sklepie. Tłumaczenia: Treści → product.<?= h($pid) ?>.prop</small></legend>
+            <legend>Właściwości produktu <small>tabela pod opisem w sklepie. Tłumaczenia: Treści → product.<?= h($pid) ?>.prop</small></legend>
             <?php for ($n = 1; $n <= min(WSM_PRODUCT_PROPS_MAX, max($derniere + 3, 5)); $n++): ?>
             <div class="props-row">
               <input type="text" name="prop[<?= $n ?>][k]" maxlength="80" aria-label="Nazwa <?= $n ?>"
@@ -1399,7 +1398,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
           </label>
           <?php if (!$nowy): $pid = (string) $p['id']; ?>
           <fieldset class="fs">
-            <legend>Wartości odżywcze w 100 g <small>— same liczby, np. 32,5 albo &lt;0,5; jednostki dopisuje sklep. Puste = bez tabeli.</small></legend>
+            <legend>Wartości odżywcze w 100 g <small>same liczby, np. 32,5 albo &lt;0,5; jednostki dopisuje sklep. Puste = bez tabeli.</small></legend>
             <input type="hidden" name="nutri__on" value="1">
             <?php $nAkt = wsm_nutrition_decode((string) ($p['nutrition'] ?? ''));
                   $nLbl = ['energy_kj' => 'Wartość energetyczna (kJ)', 'energy_kcal' => 'Wartość energetyczna (kcal)', 'fat' => 'Tłuszcz (g)',
@@ -1443,7 +1442,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
         <div class="actions">
           <?php if ($nowy): ?>
           <button class="primary" type="submit" name="nowy" value="1">Utwórz produkt</button>
-          <small style="color:var(--text-muted)">Powstaje NIEWIDOCZNY w sklepie — sprzedaż włączasz sam, gdy fiszka jest gotowa.</small>
+          <small style="color:var(--text-muted)">Powstaje NIEWIDOCZNY w sklepie, sprzedaż włączasz sam, gdy fiszka jest gotowa.</small>
           <?php else: ?>
           <button class="primary" type="submit">Zapisz</button>
           <?php endif; ?>
@@ -1462,8 +1461,8 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
         <p style="font-size:12.5px;color:var(--text-muted);line-height:1.6;margin:0 0 10px">
           <b>Wyłączenie</b> zdejmuje produkt ze sklepu i z magazynu, ale zostawia historię:
           dawne zamówienia i faktury nadal go nazywają. To niemal zawsze właściwy ruch.
-          <b>Archiwizacja</b> chowa go także z tej listy (filtr „Archiwum”) — bez utraty historii.
-          <b>Usunięcie</b> jest możliwe tylko wtedy, gdy nic się do produktu nie odwołuje —
+          <b>Archiwizacja</b> chowa go także z tej listy (filtr „Archiwum”), bez utraty historii.
+          <b>Usunięcie</b> jest możliwe tylko wtedy, gdy nic się do produktu nie odwołuje,
           inaczej dokumenty przestałyby być czytelne.
         </p>
         <div class="actions">
@@ -1528,7 +1527,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
 <details class="panel kat-panel" id="kategorie"<?= $katOtwarte ? ' open' : '' ?>>
   <summary><h2>Zarządzaj kategoriami</h2><span class="muted small"><?= count($katWszystkie) ?> kategorii</span></summary>
   <p class="lead">
-    Każdy produkt musi mieć kategorię — to pole obowiązkowe w bazie. Kategorii się NIE USUWA:
+    Każdy produkt musi mieć kategorię, to pole obowiązkowe w bazie. Kategorii się NIE USUWA:
     produkty, które ją noszą, zostałyby z martwym odwołaniem. Wyłączona kategoria znika z list
     wyboru, ale nie rusza tego, co już jest do niej przypisane.
   </p>
@@ -1576,7 +1575,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
   <?php if ($isAdmin && !$archiwum) $fiszka([], true); ?>
   <?php if ($archiwum): ?><p class="muted kat-pusto">Produkty w archiwum: poza sklepem i poza listą, z pełną historią zamówień i faktur. Otwórz produkt, aby go przywrócić.</p><?php endif; ?>
 
-  <?php if ($katFiltr > 0 && !$rowsWidok): ?><p class="muted kat-pusto">Ta kategoria nie ma jeszcze produktów. Dodaj pierwszy powyżej — kategoria jest już wybrana.</p><?php endif; ?>
+  <?php if ($katFiltr > 0 && !$rowsWidok): ?><p class="muted kat-pusto">Ta kategoria nie ma jeszcze produktów. Dodaj pierwszy powyżej, kategoria jest już wybrana.</p><?php endif; ?>
   <?php foreach ($rowsWidok as $p) $fiszka($p); ?>
 
 
@@ -1594,7 +1593,7 @@ $editB = isset($_GET['marka']) ? wsm_brand($pdo, (int) $_GET['marka']) : null;
   <h2>Marki</h2>
   <p class="muted small">
     Logo marki pokazuje się na kafelku w katalogu i na karcie produktu w sklepie.
-    Wgrywany plik zachowuje <b>przezroczystość</b> — logo z przezroczystym tłem nie dostanie
+    Wgrywany plik zachowuje <b>przezroczystość</b>, logo z przezroczystym tłem nie dostanie
     kremowego prostokąta. Marka bez logo pokazuje swoją nazwę: pusty kadr wygląda jak zepsuty obrazek.
   </p>
 
@@ -1615,7 +1614,7 @@ $editB = isset($_GET['marka']) ? wsm_brand($pdo, (int) $_GET['marka']) : null;
         <code class="muted" style="font-size:11.5px"><?= h((string) $b['slug']) ?></code></td>
       <td data-l="Strona"><?= (string) $b['site_url'] !== ''
             ? '<a href="' . h((string) $b['site_url']) . '" target="_blank" rel="noopener">otwórz ↗</a>'
-            : '<span class="muted">—</span>' ?></td>
+            : '<span class="muted">-</span>' ?></td>
       <td data-l="Produkty" class="num"><?= $n ?></td>
       <td data-l="Stan"><span class="tag <?= (int) $b['active'] === 1 ? 'ok' : 'off' ?>">
             <?= (int) $b['active'] === 1 ? 'czynna' : 'wyłączona' ?></span></td>
@@ -1642,7 +1641,7 @@ $editB = isset($_GET['marka']) ? wsm_brand($pdo, (int) $_GET['marka']) : null;
   <?php endif; ?>
 
   <?php if ($isAdmin): ?>
-  <h3><?= $editB ? 'Edycja marki — ' . h((string) $editB['name']) : 'Nowa marka' ?></h3>
+  <h3><?= $editB ? 'Edycja marki, ' . h((string) $editB['name']) : 'Nowa marka' ?></h3>
   <form method="post" enctype="multipart/form-data" class="grid2">
     <input type="hidden" name="_t" value="<?= h($csrf) ?>">
     <input type="hidden" name="marka_zapisz" value="<?= (int) ($editB['id'] ?? 0) ?>">
@@ -1659,7 +1658,7 @@ $editB = isset($_GET['marka']) ? wsm_brand($pdo, (int) $_GET['marka']) : null;
              placeholder="np. kontakt handlowy, warunki"></label>
     <label class="field" style="display:flex;align-items:center;gap:8px">
       <input type="checkbox" name="active" value="1" <?= !$editB || (int) $editB['active'] === 1 ? 'checked' : '' ?>>
-      <span style="margin:0">Czynna — widoczna w sklepie</span></label>
+      <span style="margin:0">Czynna, widoczna w sklepie</span></label>
     <?php if ($editB && (string) $editB['logo_url'] !== ''): ?>
     <label class="field" style="display:flex;align-items:center;gap:8px">
       <input type="checkbox" name="remove_logo" value="1">
@@ -1688,7 +1687,7 @@ document.querySelectorAll('[data-zysk]').forEach(function (box) {
     var b = num(prix && prix.value), r = num(vat && vat.value); if (r === null) r = parseFloat(box.dataset.vat) || 0.23;
     if (r > 1) r = r / 100;
     var k = num(koszt && koszt.value); if (k === null || k === 0) k = (parseInt(box.dataset.ost, 10) || 0) / 100;
-    if (b === null || !k) { out.textContent = '—'; out.className = ''; opis.textContent = 'Wpisz cenę zakupu netto, żeby policzyć zysk.'; return; }
+    if (b === null || !k) { out.textContent = '-'; out.className = ''; opis.textContent = 'Wpisz cenę zakupu netto, żeby policzyć zysk.'; return; }
     var netto = b / (1 + r), z = netto - k;
     out.textContent = zl(z) + ' · marża ' + (netto > 0 ? (z / netto * 100).toFixed(1).replace('.', ',') : '0') + ' %';
     out.className = z < 0 ? 'minus' : '';

@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  marketing.php — le socle de la newsletter et des SMS : QUI a dit oui, à
+//  marketing.php, le socle de la newsletter et des SMS : QUI a dit oui, à
 //  QUOI, QUAND, et comment on le laisse partir.
 //
 //  Ce que le CRM d'Atelier By fait déjà (newsletter en blocs, SMS par SMSAPI)
@@ -14,7 +14,7 @@
 //      l'UODO ; « il a coché ceci, tel jour, depuis cette adresse », si.
 //   2. DOUBLE OPT-IN POUR L'E-MAIL. Une adresse tapée sur le site reçoit un
 //      lien de confirmation ; tant qu'il n'est pas cliqué, rien ne part. Sans
-//      ça, n'importe qui inscrit n'importe qui — et les plaintes pour
+//      ça, n'importe qui inscrit n'importe qui, et les plaintes pour
 //      indésirables tombent sur le domaine, donc sur les confirmations de
 //      commande.
 //   3. LES SMS NE PARTENT QU'AVEC UNE CASE SMS. Acheter ne vaut pas accord
@@ -70,7 +70,7 @@ function wsm_mkt_ensure(PDO $pdo): void {
 
 /**
  * La clé qui signe les liens de désinscription. Dérivée du jeton
- * d'administration, comme celle du formulaire de contact — jamais une
+ * d'administration, comme celle du formulaire de contact, jamais une
  * constante écrite dans ce dépôt public.
  */
 function wsm_mkt_secret(): string {
@@ -94,7 +94,7 @@ function wsm_mkt_lang(string $l): string {
 
 /**
  * Le numéro en E.164. « 600 100 200 » et « +48 600 100 200 » sont la même
- * personne ; un numéro qu'on ne sait pas lire rend '' — on n'invente pas un
+ * personne ; un numéro qu'on ne sait pas lire rend '', on n'invente pas un
  * destinataire.
  */
 function wsm_mkt_phone(string $raw): string {
@@ -181,7 +181,7 @@ function wsm_mkt_sms_stop_url(string $smsToken): string {
 // ---------------------------------------------------------------------------
 
 /**
- * Inscrit une personne — à la newsletter, aux SMS, ou aux deux.
+ * Inscrit une personne, à la newsletter, aux SMS, ou aux deux.
  *
  * @param array $in email, phone, name, lang, source, newsletter (bool), sms (bool),
  *                  ip, tekst_email, tekst_sms (le texte exact des cases)
@@ -332,7 +332,7 @@ function wsm_mkt_sms_token(PDO $pdo): string {
     return bin2hex(random_bytes(6));
 }
 
-/** L'e-mail « confirmez votre inscription » — en file, et tenté tout de suite. */
+/** L'e-mail « confirmez votre inscription », en file, et tenté tout de suite. */
 function wsm_mkt_send_confirmation(PDO $pdo, string $email, string $lang, string $token): bool {
     if (!wsm_mkt_hote_ok()) return false;
     $lien = wsm_shop_base_url() . '/newsletter/potwierdz?t=' . $token;
@@ -340,10 +340,10 @@ function wsm_mkt_send_confirmation(PDO $pdo, string $email, string $lang, string
     $corps = str_replace(['{link}', '{sklep}'], [$lien, wsm_brand_name()],
         wsm_mkt_t($pdo, $lang, 'nl.confirm_body',
             "Dziękujemy za zapis do newslettera {sklep}.\n\nPotwierdź adres, klikając w link:\n{link}\n\n"
-          . "Jeśli to nie Ty, zignoruj tę wiadomość — bez potwierdzenia nic nie wyślemy."));
+          . "Jeśli to nie Ty, zignoruj tę wiadomość, bez potwierdzenia nic nie wyślemy."));
     $id = wsm_mail_queue($pdo, [
         'email' => $email, 'direction' => 'wyjscie',
-        'subject' => $sujet . ' — ' . wsm_brand_name(), 'body' => $corps,
+        'subject' => $sujet . ', ' . wsm_brand_name(), 'body' => $corps,
         'template_code' => 'newsletter-potwierdzenie',
         'event_key' => 'nlpotw-' . substr(hash('sha256', $email . '|' . $token), 0, 40),
         'actor' => 'newsletter',
@@ -405,7 +405,7 @@ function wsm_mkt_unsub_sms(PDO $pdo, string $tokenOuNumero, string $ref = ''): b
     $tel = wsm_mkt_phone($tokenOuNumero);
     if ($tel === '') {
         // Un jeton : on retrouve SON numéro, puis toutes les fiches qui le
-        // portent — le public dédoublonne par numéro, une seule fiche oubliée
+        // portent, le public dédoublonne par numéro, une seule fiche oubliée
         // suffirait à faire repartir le SMS.
         $q = $pdo->prepare("SELECT phone FROM wsm_subscribers WHERE sms_token = ? AND sms_token <> ''");
         $q->execute([$tokenOuNumero]);
@@ -482,7 +482,7 @@ function wsm_mkt_audience_email(PDO $pdo, string $segment): array {
     $refus = wsm_mkt_refus($pdo);
     $langs = wsm_mkt_langs_acheteurs($pdo);
     // Interrupteur fermé (par défaut) : un acheteur ne reçoit la newsletter que
-    // s'il a AUSSI coché la case et confirmé — les segments d'acheteurs
+    // s'il a AUSSI coché la case et confirmé, les segments d'acheteurs
     // (fidèles, endormis, firmes…) deviennent des filtres sur les inscrits.
     $sansZgody = wsm_mkt_klienci_bez_zgody();
     $zgody = [];
@@ -564,7 +564,7 @@ function wsm_mkt_kpis(PDO $pdo): array {
  * ÉCOULE LA FILE, par petites quantités.
  *
  * E-mails : seulement ceux des campagnes, confirmations et relances (clés
- * WSM_MKT_POMPE_CLES) — un message préparé à la main dans Poczta attend la
+ * WSM_MKT_POMPE_CLES), un message préparé à la main dans Poczta attend la
  * main. Jamais plus vieux qu'une semaine. Sans poste configurée, rien ne
  * bouge (un échec marquerait toute la file en erreur pour rien). Trois échecs
  * de suite : le serveur ne répond pas, on s'arrête.
@@ -578,7 +578,7 @@ function wsm_mkt_pump(PDO $pdo, int $maxMail = 20, int $maxSms = 20, float $budg
     $debut = microtime(true);
     if ($maxMail > 0) {
         if (!wsm_mail_enabled()) {
-            $out['uwagi'][] = 'poczta nieskonfigurowana — wiadomości czekają w kolejce';
+            $out['uwagi'][] = 'poczta nieskonfigurowana, wiadomości czekają w kolejce';
         } else {
             $ou = implode(' OR ', array_map(fn($p) => 'event_key LIKE ' . $pdo->quote($p . '%'), WSM_MKT_POMPE_CLES));
             $st = $pdo->prepare("SELECT id, email, event_key FROM wsm_messages WHERE direction = 'wyjscie' AND status = 'kolejka'
@@ -622,7 +622,7 @@ function wsm_mkt_pump(PDO $pdo, int $maxMail = 20, int $maxSms = 20, float $budg
                     // lignes par minute) et la pompe s'arrête.
                     $ph = implode(',', array_fill(0, count($serie), '?'));
                     $pdo->prepare("UPDATE wsm_messages SET status = 'kolejka' WHERE status = 'blad' AND id IN ($ph)")->execute($serie);
-                    $out['uwagi'][] = 'serwer poczty nie odpowiada — wstrzymano, wiadomości czekają w kolejce';
+                    $out['uwagi'][] = 'serwer poczty nie odpowiada, wstrzymano, wiadomości czekają w kolejce';
                     break;
                 }
             }

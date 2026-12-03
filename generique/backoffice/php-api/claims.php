@@ -1,19 +1,19 @@
 <?php
 // ============================================================================
-//  claims.php — réclamations et rétractations.
+//  claims.php, réclamations et rétractations.
 //
 //  CE QUE LA LOI POLONAISE IMPOSE, ET QUE LE CODE DOIT REFLÉTER :
 //
-//   • ODSTĄPIENIE OD UMOWY — le consommateur qui achète à distance a
+//   • ODSTĄPIENIE OD UMOWY, le consommateur qui achète à distance a
 //     QUATORZE JOURS pour se rétracter, sans avoir à se justifier. Le délai
 //     court à partir de la RÉCEPTION, pas de la commande.
-//   • REKLAMACJA (rękojmia) — DEUX ANS pour un défaut. Le vendeur a
+//   • REKLAMACJA (rękojmia), DEUX ANS pour un défaut. Le vendeur a
 //     QUATORZE JOURS pour répondre ; passé ce délai sans réponse, la
 //     demande est réputée ACCEPTÉE. Ce dernier point est la raison d'être
 //     de l'écran : un silence de deux semaines coûte le produit.
 //
 //  LE CODE NE DÉCIDE JAMAIS À LA PLACE DE LA LOI NI DU COMMERÇANT. Il ne
-//  refuse pas une demande hors délai — il AFFICHE le délai, et laisse un
+//  refuse pas une demande hors délai, il AFFICHE le délai, et laisse un
 //  humain trancher. Un refus automatique sur une date mal saisie ferait
 //  perdre un client à qui on devait quelque chose.
 //
@@ -26,7 +26,7 @@
 //   2. LA DEMANDE EST FIGÉE SUR LA COMMANDE. Le prix peut changer demain ;
 //      ce qui a été payé ce jour-là ne bouge plus.
 //   3. UNE DEMANDE NE SE SUPPRIME PAS. Elle se clôt, avec sa raison. Une
-//      réclamation effacée est une preuve détruite — et le client, lui, a
+//      réclamation effacée est une preuve détruite, et le client, lui, a
 //      gardé son courriel.
 //   4. LE COMPTEUR DE JOURS EST TOUJOURS VISIBLE, y compris quand il est
 //      dépassé. C'est ce chiffre qui fait agir.
@@ -38,7 +38,7 @@ require_once __DIR__ . '/db.php';
 /** Les deux natures de demande. */
 const WSM_CLAIM_TYPES = [
     'zwrot'      => 'Odstąpienie od umowy (14 dni)',
-    'reklamacja' => 'Reklamacja — wada towaru (rękojmia)',
+    'reklamacja' => 'Reklamacja, wada towaru (rękojmia)',
 ];
 
 /** Les états, dans l'ordre de la vie d'un dossier. */
@@ -118,13 +118,13 @@ function wsm_claim_open(PDO $pdo, int $orderId, string $type, string $raison,
 
     // Le dossier entre AUSSI dans la messagerie : c'est là qu'on répond, et
     // un dossier qu'on ne voit pas dans sa boîte n'obtient pas de réponse.
-    // L'envoi ne peut pas faire échouer l'ouverture — la demande est déjà
+    // L'envoi ne peut pas faire échouer l'ouverture, la demande est déjà
     // écrite, et un serveur de courrier muet ne doit pas priver quelqu'un de
     // son droit de rétractation.
     try {
         require_once __DIR__ . '/inbox.php';
         wsm_inbox_store($pdo, (string) $o['email'],
-            $numero . ' — ' . WSM_CLAIM_TYPES[$type] . ' — ' . (string) $o['code'],
+            $numero . ', ' . WSM_CLAIM_TYPES[$type] . ', ' . (string) $o['code'],
             $raison, 'zgloszenie');
     } catch (Throwable $e) { /* la boîte peut être indisponible */ }
     return [$id, 'Zgłoszenie ' . $numero . ' zostało przyjęte. Odpowiemy w ciągu '
@@ -250,7 +250,7 @@ function wsm_claim_update(PDO $pdo, int $id, string $statut, string $decision,
     if ($rembourse > 0) $m .= ' Zwrot ' . wsm_claim_zl($rembourse) . '.';
     if ($rogne) {
         $m .= ' UWAGA: kwota została ograniczona do ' . wsm_claim_zl($borne)
-            . ' — tyle pozostało z zapłaconych ' . wsm_claim_zl((int) $c['paid_gross']) . '.';
+            . ', tyle pozostało z zapłaconych ' . wsm_claim_zl((int) $c['paid_gross']) . '.';
     }
     return [true, $m];
 }

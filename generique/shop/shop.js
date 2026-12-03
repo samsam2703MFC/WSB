@@ -1,5 +1,5 @@
 /* ============================================================================
-   Mister Szoko — boutique : confort, pas fondation.
+   Mister Szoko, boutique : confort, pas fondation.
    La page est déjà complète et cliquable quand ce fichier arrive (il est en
    `defer`). Tout ce qu'il fait, un formulaire POST le fait déjà sans lui :
      · ajouter au panier sans recharger la page ;
@@ -41,8 +41,8 @@
   /* Ce que le compteur de l'en-tête ne dit pas assez fort.
      Un chiffre qui passe de 0 à 1 en haut à droite est invisible sur un
      téléphone : le pouce est en bas, le regard sur le bouton. On confirme
-     donc à l'endroit où l'on a cliqué, et on offre le chemin vers le panier
-     — sans quoi il faut aller le chercher dans l'en-tête. */
+     donc à l'endroit où l'on a cliqué, et on offre le chemin vers le panier,
+     sans quoi il faut aller le chercher dans l'en-tête. */
   function confirmAdded(form) {
     var host = form.parentNode;
     if (!host) return;
@@ -85,7 +85,7 @@
     if (!window.fetch) return;                         // navigateur ancien : POST classique
     ev.preventDefault();
     // Le bouton du formulaire ET ceux qui le visent de l'extérieur (la barre
-    // d'achat du bas, form="kup-form") : tous se figent pendant l'envoi —
+    // d'achat du bas, form="kup-form") : tous se figent pendant l'envoi,
     // sinon deux pressions sur la barre ajoutent deux fois la quantité.
     var btns = Array.prototype.slice.call(form.querySelectorAll('button[type="submit"]'));
     if (form.id) btns = btns.concat(Array.prototype.slice.call(document.querySelectorAll('button[form="' + form.id + '"]')));
@@ -151,7 +151,7 @@
              pct: next ? Math.max(0, Math.min(100, Math.floor(g * 100 / next.g))) : 100 };
   }
   // Le texte de Treści, ses accolades remplies, ce qui est entre crochets en
-  // gras — avec des nœuds de texte : rien de ce qui vient de la base n'est
+  // gras, avec des nœuds de texte : rien de ce qui vient de la base n'est
   // interprété comme du HTML.
   function zdanie(el, tpl, vals) {
     if (!el) return;
@@ -253,7 +253,7 @@
   // ON LIT LE TYPE DE SERVICE, PAS LE NOM DE LA MÉTHODE. La ligne d'avant
   // testait « r.value === 'inpost_courier' ». Avec un deuxième transporteur ce
   // test est faux pour lui : le client choisit le coursier DPD et la caisse
-  // lui montre le champ « Paczkomat » en cachant l'adresse — il n'a alors
+  // lui montre le champ « Paczkomat » en cachant l'adresse, il n'a alors
   // aucun endroit où écrire où livrer. Le serveur pose le type sur chaque
   // bouton (data-kind), parce que lui seul le connaît.
   var locker = document.querySelector('[data-ship-locker]');
@@ -291,7 +291,7 @@
   //
   // Le bloc est rendu `hidden` par le serveur et RÉVÉLÉ ici : sans JavaScript,
   // un bouton « choisir sur la carte » qui n'ouvre rien serait pire que pas de
-  // bouton du tout. Le champ texte reste la source de vérité — la carte ne
+  // bouton du tout. Le champ texte reste la source de vérité, la carte ne
   // fait que le remplir, et on peut toujours corriger à la main.
   var geo = document.querySelector('[data-geo]');
   if (geo) {
@@ -309,13 +309,13 @@
       //
       // Le repli plus bas ne se déclenche que si la carte n'arrive pas. Mais
       // elle peut très bien arriver et refuser : « Brak dostępu, sprawdź czy
-      // token został wygenerowany dla odpowiedniej witryny » — le composant est
+      // token został wygenerowany dla odpowiedniej witryny », le composant est
       // défini, la boîte a sa hauteur, et rien ne bronche. Le client reste
       // devant un refus sans savoir que le champ au-dessus marche toujours.
       //
       // On ne tente pas de lire leur message : il est chez eux, en trois
       // langues, et il changera. On montre la sortie tant que la carte est
-      // ouverte — utile quand elle marche, salutaire quand elle refuse.
+      // ouverte, utile quand elle marche, salutaire quand elle refuse.
       if (aide) aide.hidden = boite.hidden;
       if (boite.hidden) return;
 
@@ -326,7 +326,7 @@
       //
       // ON DEMANDE AU NAVIGATEUR, ON NE MESURE PAS. Le premier jet regardait
       // la hauteur de la boîte : c'était juste tant que rien ne dimensionnait
-      // le composant, et faux dès qu'on lui a donné une hauteur en CSS — la
+      // le composant, et faux dès qu'on lui a donné une hauteur en CSS, la
       // balise inconnue prenait la hauteur, le repli mesurait 460 px et se
       // taisait. `customElements.get()` répond à la vraie question : le script
       // a-t-il défini le composant, oui ou non.
@@ -361,7 +361,7 @@
       if (choisi) {
         var adr = [d.address && d.address.line1, d.address && d.address.line2]
           .filter(Boolean).join(', ');
-        choisi.textContent = code + (adr ? ' — ' + adr : '');
+        choisi.textContent = code + (adr ? ', ' + adr : '');
         choisi.hidden = false;
       }
       boite.hidden = true;
@@ -377,7 +377,7 @@
   // font hésiter ; tant qu'il est plus bas, on n'a encore rien choisi.
   // Calculé au défilement et pas par IntersectionObserver : un saut (ancre,
   // retour sur la page) va de « sous l'écran » à « au-dessus » sans jamais le
-  // croiser, et l'observateur ne se déclenchait pas — la barre restait cachée.
+  // croiser, et l'observateur ne se déclenchait pas, la barre restait cachée.
   var pasekKup = document.querySelector('[data-kup-pasek]');
   var glowny = document.querySelector('#kup-form button[type="submit"]');
   if (pasekKup && glowny) {
@@ -510,8 +510,8 @@
   // ---- Panier : tout se recalcule sur place ------------------------------
   //
   // « − », « + », une quantité tapée, la corbeille, le mode de livraison, le
-  // code : chaque geste part au serveur EN ARRIÈRE-PLAN, et la réponse — la
-  // même page, rendue par le même code — remplace le contenu de <main>. Le
+  // code : chaque geste part au serveur EN ARRIÈRE-PLAN, et la réponse, la
+  // même page, rendue par le même code, remplace le contenu de <main>. Le
   // navigateur ne calcule rien : les prix, la remise et le port viennent du
   // devis du serveur, comme sans JavaScript.
   //

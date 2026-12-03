@@ -4,7 +4,7 @@
 # Ce workflow ne déploie rien lui-même : il ouvre une connexion SSH avec une clé
 # dont la commande est forcée côté serveur (deploy/tfb-update-trigger.sh), et
 # c'est le serveur qui décide de ce qui s'exécute. Le runner n'a donc jamais le
-# droit de faire autre chose que « lance la mise à jour » — même compromis, il ne
+# droit de faire autre chose que « lance la mise à jour », même compromis, il ne
 # peut pas ouvrir un shell.
 #
 # Pour la même raison que la sync (voir sync-modules.yml), on ne construit pas

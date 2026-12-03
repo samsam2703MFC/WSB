@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  e2e_allegro.php — le second canal, et les deux façons de s'y blesser.
+//  e2e_allegro.php, le second canal, et les deux façons de s'y blesser.
 //
 //  CE QU'ON NE PEUT PAS TESTER, ET QU'ON N'INVENTE PAS. Allegro exige un
 //  compte vendeur et une application OAuth. Nous n'en avons pas. Aucun appel
 //  réseau n'est donc simulé ici : ce qui se prouve, c'est ce qui se décide
-//  AVANT l'appel — et c'est là que sont les deux vrais dangers.
+//  AVANT l'appel, et c'est là que sont les deux vrais dangers.
 //
 //   1. LE STOCK PARTAGÉ. Les mêmes cinquante tablettes affichées ici ET
 //      là-bas se vendent CENT fois. Le second acheteur reçoit une excuse, et
@@ -16,7 +16,7 @@
 //      perd le client en plus.
 //
 //  Et deux ennuis qui coûtent une journée chacun :
-//   3. un produit sans EAN — Allegro refuse l'offre ;
+//   3. un produit sans EAN, Allegro refuse l'offre ;
 //   4. un titre coupé au milieu d'un mot.
 //
 //  Usage :  php tests/e2e_allegro.php
@@ -33,7 +33,7 @@ require_once dirname(__DIR__) . '/db.php';
 require_once dirname(__DIR__) . '/allegro.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end Allegro (kanał zamknięty, reguły otwarte)\n\n";
+echo "webshop_mrszoko, end-to-end Allegro (kanał zamknięty, reguły otwarte)\n\n";
 
 // ---- 1. Fermé sans identifiants ------------------------------------------------------
 echo "-- bez danych dostępowych wszystko jest zamknięte --\n";
@@ -49,7 +49,7 @@ ok('et le message dit pourquoi', str_contains($msg, 'nie jest skonfigurowane'), 
 // ouvrir l'intégration. C'est la même règle que tpay et InPost.
 wsm_config_overlay(['allegro' => ['client_id' => 'xxxx', 'client_secret' => 'xxxx',
                                   'refresh_token' => 'xxxx', 'seller_id' => 'xxxx']]);
-ok('« xxxx » compte pour VIDE — sinon on ouvre sur du vent', wsm_allegro_enabled() === false);
+ok('« xxxx » compte pour VIDE, sinon on ouvre sur du vent', wsm_allegro_enabled() === false);
 ok('et il reste signalé comme manquant', count(wsm_allegro_manquants()) === 4);
 wsm_config_overlay(['allegro' => ['client_id' => 'reel', 'client_secret' => 'reel',
                                   'refresh_token' => 'reel', 'seller_id' => 'S1']]);
@@ -59,7 +59,7 @@ wsm_config_overlay(['allegro' => ['client_id' => '', 'client_secret' => '',
                                   'refresh_token' => '', 'seller_id' => '']]);
 ok('on referme proprement', wsm_allegro_enabled() === false);
 
-// ---- 2. LE STOCK PARTAGÉ — le vrai danger --------------------------------------------
+// ---- 2. LE STOCK PARTAGÉ, le vrai danger --------------------------------------------
 echo "\n-- nigdy nie wystawiamy całego stanu --\n";
 $p = wsm_allegro_stock_plan(100);
 ok('sur 100 en stock, on ne publie pas 100', (int) $p['publikowalne'] < 100, $p);
@@ -101,14 +101,14 @@ $offre = wsm_allegro_offer(['id' => 'x', 'nom' => 'Czekolada', 'ean' => '5901234
 $publie = (int) round(((float) $offre['sellingMode']['price']['amount']) * 100);
 ok('le prix publié n\'est JAMAIS inférieur au prix boutique', $publie >= 10000, $publie);
 ok('il est remonté au plancher', $publie === $plancher, [$publie, $plancher]);
-ok('et écrit avec deux décimales et un point — ce qu\'Allegro attend',
+ok('et écrit avec deux décimales et un point, ce qu\'Allegro attend',
    (bool) preg_match('/^\d+\.\d{2}$/', (string) $offre['sellingMode']['price']['amount']),
    $offre['sellingMode']['price']['amount']);
 ok('la devise est PLN', $offre['sellingMode']['price']['currency'] === 'PLN');
 
 // ---- 4. Le titre se coupe sur un mot ------------------------------------------------------
 echo "\n-- tytuł ucinany na słowie, nigdy w środku --\n";
-$long = 'Czekolada ciemna 70 % — tabliczka rzemieślnicza z Ghany, 1 kg, pakowana ręcznie';
+$long = 'Czekolada ciemna 70 %, tabliczka rzemieślnicza z Ghany, 1 kg, pakowana ręcznie';
 $t = wsm_allegro_titre($long);
 ok('le titre respecte la borne d\'Allegro', mb_strlen($t) <= WSM_ALLEGRO_TITRE_MAX, [mb_strlen($t), $t]);
 ok('il ne finit pas au milieu d\'un mot',
@@ -168,5 +168,5 @@ $n = array_values($k['przyczyny']);
 $trie = $n; rsort($trie);
 ok('et triées de la plus fréquente à la moins', $n === $trie, $n);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

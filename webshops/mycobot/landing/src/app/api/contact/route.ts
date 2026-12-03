@@ -4,7 +4,7 @@ import { DEFAULT_LOCALE, isLocale } from '@/lib/i18n/config';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 
 /**
- * POST /api/contact — writes a tfb_contact_messages row (§3.1).
+ * POST /api/contact, writes a tfb_contact_messages row (§3.1).
  *
  * Anti-spam: a honeypot field (`website`) that real users never fill, plus a
  * per-IP rate limit. Both fail closed with a 2xx-shaped "accepted" so a bot

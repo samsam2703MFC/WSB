@@ -14,7 +14,7 @@
 </IfModule>
 
 # Only index.php may be reached over HTTP. Every other PHP file (migrate.php,
-# seed.php, db.php, delivery.php, config*.php) is include-only — deny direct
+# seed.php, db.php, delivery.php, config*.php) is include-only, deny direct
 # web access so nobody can trigger a migrate/seed or read config over the web.
 # (Denying HTTP access does NOT stop index.php from include()'ing them.)
 <FilesMatch "\.php$">

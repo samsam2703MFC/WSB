@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  magazyn_druk.php — le bon de magasin, tel qu'il s'imprime.
+//  magazyn_druk.php, le bon de magasin, tel qu'il s'imprime.
 //
 //  Inclus par magazyn.php avec $doc. Un PZ se classe avec la facture d'achat ;
 //  un WZ part avec le colis et se signe à la réception. Les deux tiennent sur
@@ -77,7 +77,7 @@ $cfg = (array) (wsm_config()['invoice'] ?? []);
     </div>
     <div>
       <h2><?= $d['kind'] === 'PZ' ? 'Dostawca' : 'Odbiorca' ?></h2>
-      <p><b><?= h($d['partner']) ?: '—' ?></b>
+      <p><b><?= h($d['partner']) ?: '-' ?></b>
         <?= $d['ref'] !== '' ? '<br>' . ($d['kind'] === 'PZ' ? 'Faktura zakupu: ' : 'Zamówienie: ') . h($d['ref']) : '' ?></p>
     </div>
   </div>
@@ -100,11 +100,11 @@ $cfg = (array) (wsm_config()['invoice'] ?? []);
       <tr>
         <td><?= $i ?></td>
         <td><?= h((string) ($l['product_name'] ?: $l['product_id'])) ?></td>
-        <td><?= h((string) ($l['sku'] ?? '')) ?: '—' ?></td>
+        <td><?= h((string) ($l['sku'] ?? '')) ?: '-' ?></td>
         <td class="num"><?= $q ?></td>
         <?php if ($d['kind'] === 'PZ'): ?>
-        <td class="num"><?= (int) $l['unit_cost'] > 0 ? $zl((int) $l['unit_cost']) : '—' ?></td>
-        <td class="num"><?= $v > 0 ? $zl($v) : '—' ?></td>
+        <td class="num"><?= (int) $l['unit_cost'] > 0 ? $zl((int) $l['unit_cost']) : '-' ?></td>
+        <td class="num"><?= $v > 0 ? $zl($v) : '-' ?></td>
         <?php endif; ?>
       </tr>
       <?php endforeach; ?>

@@ -1,5 +1,5 @@
 <?php
-// Une tâche : la demande, le résultat et ses références, ce qui manque, et l'action proposée —
+// Une tâche : la demande, le résultat et ses références, ce qui manque, et l'action proposée,
 // avec la validation (approuver, corriger, refuser). Les appels d'API proposés se corrigent en JSON.
 defined('TROOPER') || exit;
 $f = $ctx['firma']; $m = $ctx['membre'];

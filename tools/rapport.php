@@ -98,7 +98,7 @@ if (is_file($API . '/ksef.php')) {
         $n = wsm_ksef_poza_rejestrem($pdo);
         gene('KSeF nieskonfigurowany' . ($n > 0 ? " — $n faktur poza rejestrem" : ''),
              'ekran KSeF — XML FA(2) pobierzesz i złożysz ręcznie; brakuje: '
-             . implode(', ', array_map(fn($s) => explode(' —', $s)[0], wsm_ksef_manquants())));
+             . implode(', ', array_map(fn($s) => explode(',', $s)[0], wsm_ksef_manquants())));
     }
 } else { saute('KSeF', 'brak pliku ksef.php'); }
 

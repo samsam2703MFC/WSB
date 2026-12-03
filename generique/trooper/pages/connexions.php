@@ -1,5 +1,5 @@
 <?php
-// Étape 4 — Connecter vos services : VOS API, décrites par leur Swagger / OpenAPI.
+// Étape 4, Connecter vos services : VOS API, décrites par leur Swagger / OpenAPI.
 //
 // Le client donne : l'adresse (ou le contenu) du Swagger, l'URL de base, la
 // manière de s'authentifier et le jeton. Trooper lit les opérations, le client

@@ -1,16 +1,16 @@
 <?php
 // ============================================================================
-//  stripe.php — encaissement des commandes par Stripe Connect.
+//  stripe.php, encaissement des commandes par Stripe Connect.
 //
 //  QUI EST QUI. La plateforme (le propriétaire de l'outil) détient le compte
 //  Stripe principal et ses clés. La boutique est un COMPTE CONNECTÉ : c'est
 //  elle qui vend, qui encaisse et qui apparaît sur le relevé du client
 //  (« direct charge »). À chaque paiement, Stripe verse à la plateforme sa
-//  commission (application fee) — le taux de Platforma, TVA comprise — et
+//  commission (application fee), le taux de Platforma, TVA comprise, et
 //  le reste à la boutique. Le loyer, lui, reste au décompte mensuel.
 //
 //  INTÉGRÉ, PAS REDIRIGÉ. Le formulaire de paiement (BLIK, Przelewy24, carte,
-//  Apple Pay, Google Pay — ce que le tableau de bord Stripe active) s'affiche
+//  Apple Pay, Google Pay, ce que le tableau de bord Stripe active) s'affiche
 //  DANS la page « Zapłać » de la boutique (Checkout ui_mode embedded_page) ;
 //  l'ouverture du compte, ses paiements et ses virements s'affichent DANS la
 //  console (Connect embedded components). Le navigateur ne voit jamais que
@@ -19,7 +19,7 @@
 //  CE QUI FAIT FOI. Comme pour tpay avant : jamais le retour navigateur. Une
 //  commande ne passe « opłacone » que sur (1) un webhook dont la signature
 //  HMAC est vérifiée, ou (2) une session relue CHEZ STRIPE avec la clé
-//  secrète — et dans les deux cas le montant, la devise, la commande et le
+//  secrète, et dans les deux cas le montant, la devise, la commande et le
 //  compte connecté sont recomparés. L'idempotence tient à la base (event_key
 //  UNIQUE), pas à un test applicatif qui perdrait une course.
 //
@@ -79,7 +79,7 @@ function wsm_stripe_ready(): bool {
 
 /**
  * Appel HTTP vers l'API Stripe (form-encoded). Renvoie [code, corps décodé].
- * $account : l'en-tête Stripe-Account — l'appel agit AU NOM du compte
+ * $account : l'en-tête Stripe-Account, l'appel agit AU NOM du compte
  * connecté (direct charge). $idem : clé d'idempotence pour une création.
  */
 function wsm_stripe_http(string $method, string $path, array $params = [], string $account = '', string $idem = ''): array {
@@ -106,7 +106,7 @@ function wsm_stripe_http(string $method, string $path, array $params = [], strin
 }
 
 /**
- * LE TRANSPORT, REMPLAÇABLE — comme pour tpay, InPost, VIES et le registre MF.
+ * LE TRANSPORT, REMPLAÇABLE, comme pour tpay, InPost, VIES et le registre MF.
  * Sans lui, aucun test ne pourrait éprouver ce qui compte : une clé de test en
  * production, un compte connecté qui n'a pas fini son ouverture, un webhook
  * qui arrive avant le retour du client.
@@ -127,7 +127,7 @@ function wsm_stripe_err($res, int $code): string {
     return $m !== '' ? $m : ('HTTP ' . $code);
 }
 
-/** L'adresse que Stripe doit appeler (webhook) — à coller dans Workbench. */
+/** L'adresse que Stripe doit appeler (webhook), à coller dans Workbench. */
 function wsm_stripe_webhook_url(): string {
     return wsm_api_base_url() . '/shop/stripe/webhook';
 }
@@ -152,7 +152,7 @@ function wsm_stripe_account_store(PDO $pdo, string $acct, string $actor = ''): v
 /**
  * Crée le compte connecté de la boutique. La boutique paie ses frais Stripe
  * et Stripe porte le risque des paiements (losses) : c'est le schéma du
- * « direct charge » — la boutique est le vendeur aux yeux du client. Elle
+ * « direct charge », la boutique est le vendeur aux yeux du client. Elle
  * garde aussi l'accès complet au tableau de bord Stripe.
  *
  * @return array [acct_…|null, erreur|null]
@@ -237,7 +237,7 @@ function wsm_stripe_account_session(): array {
  *   · compte connecté absent ou pas fini : personne ne peut payer non plus,
  *     et c'est la boutique qui doit agir (écran Płatności) ;
  *   · secret du webhook absent : le client paie, Stripe confirme, la boutique
- *     refuse la confirmation — la commande reste impayée sur de l'argent
+ *     refuse la confirmation, la commande reste impayée sur de l'argent
  *     encaissé. La panne la plus chère, parce qu'invisible des deux côtés.
  *
  * @return array{0:string,1:string} [état 'ok'|'uwaga'|'zle', phrase polonaise]
@@ -250,19 +250,19 @@ function wsm_stripe_diag(): array {
     if ($brak) return ['zle', 'Brak: ' . implode(' i ', $brak) . '. Bez tego klient nie zapłaci.'];
     $tryb = $c['test'] ? 'testowy' : 'produkcyjny';
     if ($c['test'] !== str_starts_with($c['publishable_key'], 'pk_test_')) {
-        return ['zle', 'Klucz tajny i publiczny pochodzą z różnych trybów (test / produkcja) — to najczęstsza pomyłka.'];
+        return ['zle', 'Klucz tajny i publiczny pochodzą z różnych trybów (test / produkcja), to najczęstsza pomyłka.'];
     }
     [$code, $res] = wsm_stripe_call('GET', '/v1/balance');
     if ($code === 401 || $code === 403) return ['zle', 'Stripe odrzucił klucz tajny (' . $code . ').'];
-    if ($code < 200 || $code >= 300)   return ['uwaga', 'Stripe odpowiedział ' . $code . ' — spróbuj ponownie za chwilę.'];
+    if ($code < 200 || $code >= 300)   return ['uwaga', 'Stripe odpowiedział ' . $code . ', spróbuj ponownie za chwilę.'];
     if (wsm_stripe_account() === '') {
-        return ['uwaga', 'Klucze działają (tryb ' . $tryb . '), ale sklep nie ma jeszcze konta Stripe — załóż je na ekranie Płatności.'];
+        return ['uwaga', 'Klucze działają (tryb ' . $tryb . '), ale sklep nie ma jeszcze konta Stripe, załóż je na ekranie Płatności.'];
     }
     $st = wsm_stripe_account_state();
     if (empty($st['ok']))              return ['zle', 'Konto sklepu ' . wsm_stripe_account() . ' nie odpowiada: ' . ($st['error'] ?? '')];
-    if (empty($st['charges_enabled'])) return ['uwaga', 'Konto sklepu nie przyjmuje jeszcze płatności — dokończ zakładanie konta na ekranie Płatności.'];
+    if (empty($st['charges_enabled'])) return ['uwaga', 'Konto sklepu nie przyjmuje jeszcze płatności, dokończ zakładanie konta na ekranie Płatności.'];
     if (!wsm_stripe_can_verify()) {
-        return ['uwaga', 'Płatności działają, ale BRAKUJE sekretu webhooka. Klient zapłaci, a sklep odrzuci potwierdzenie — '
+        return ['uwaga', 'Płatności działają, ale BRAKUJE sekretu webhooka. Klient zapłaci, a sklep odrzuci potwierdzenie, '
                        . 'zamówienie zostanie jako nieopłacone mimo pobranych pieniędzy.'];
     }
     return ['ok', 'Płatności działają (tryb ' . $tryb . ').' . ($c['test'] ? ' To tryb testowy: prawdziwe pieniądze NIE są pobierane.' : '')];
@@ -274,7 +274,7 @@ function wsm_stripe_diag(): array {
 
 /**
  * La commission prélevée par Stripe sur CETTE commande : le taux et la base de
- * Platforma (brut, ou marchandise seule), TVA de la plateforme comprise — le
+ * Platforma (brut, ou marchandise seule), TVA de la plateforme comprise, le
  * décompte mensuel la reprend ensuite comme « déjà payée ». Sans module
  * Platforma, rien n'est prélevé : on ne prend pas d'argent sur une règle
  * qu'on ne sait pas lire.
@@ -332,7 +332,7 @@ function wsm_stripe_checkout(PDO $pdo, array $order, string $returnUrl): array {
                 'currency'     => 'pln',
                 'unit_amount'  => $total,
                 'product_data' => [
-                    'name'        => wsm_brand_name() . ' — ' . $order['code'],
+                    'name'        => wsm_brand_name() . ', ' . $order['code'],
                     'description' => ($n > 0 ? $n . ' poz. · ' : '') . 'z dostawą, VAT wliczony',
                 ],
             ],
@@ -397,7 +397,7 @@ function wsm_stripe_apply_session(PDO $pdo, array $s, string $account, string $s
 }
 
 /**
- * Relit une session CHEZ STRIPE (clé secrète) — pour la page de retour, qui
+ * Relit une session CHEZ STRIPE (clé secrète), pour la page de retour, qui
  * n'attend pas le webhook pour dire « payé ». Le navigateur ne donne qu'un
  * identifiant ; tout le reste vient de Stripe et se recompare.
  */
@@ -420,7 +420,7 @@ function wsm_stripe_session_sync(PDO $pdo, array $order, string $sessionId): str
 /**
  * L'en-tête Stripe-Signature : « t=1730000000,v1=hex[,v1=hex] ».
  * HMAC-SHA256( secret, t . '.' . corps brut ), comparé avec hash_equals, et
- * pas plus vieux que la tolérance — sinon un webhook capté se rejouerait.
+ * pas plus vieux que la tolérance, sinon un webhook capté se rejouerait.
  */
 function wsm_stripe_signature_ok(string $raw, string $header, ?int $now = null): bool {
     $secret = wsm_stripe_cfg()['webhook_secret'];

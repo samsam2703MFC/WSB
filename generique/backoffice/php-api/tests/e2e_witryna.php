@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_witryna.php — la vitrine dit ce que l'équipe a demandé.
+//  e2e_witryna.php, la vitrine dit ce que l'équipe a demandé.
 //
 //  Deux courriers de l'équipe, en octobre 2026. Le premier : contact sur
 //  l'accueil, logos de livraison et de paiement, fiche produit en trois
@@ -15,7 +15,7 @@
 //      contenu ne réécrit jamais un texte déjà en base : sans migration, la
 //      production garderait « Market Levano » sous un déploiement vert. Mais
 //      une règle rejouée à chaque déploiement reprendrait à l'équipe ce
-//      qu'elle remet exprès — « Mister Szoko » est ce que dit le logo. D'où
+//      qu'elle remet exprès, « Mister Szoko » est ce que dit le logo. D'où
 //      un marqueur : jouée une fois, plus jamais. Seuls les seuils LIVRÉS
 //      passent à 700 zł ; un seuil réglé dans Dostawa ne bouge pas. Les deux
 //      voies (PHP, et le SQL de production traduit en SQLite) sont jouées
@@ -54,7 +54,7 @@ require_once dirname(__DIR__) . '/layout.php';
 require_once dirname(dirname(__DIR__), 2) . '/shop/znaki.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end witryna (Szoko Shop)\n\n";
+echo "webshop_mrszoko, end-to-end witryna (Szoko Shop)\n\n";
 
 $sfx = bin2hex(random_bytes(3));
 $racine = dirname(__DIR__, 4);
@@ -98,7 +98,7 @@ $consoleTxt = '';
 foreach (glob($racine . '/generique/backoffice/*.php') as $f) foreach (file($f) as $l) if (!preg_match('#^\s*(//|\*|/\*)#', $l)) $consoleTxt .= $l;
 ok('plus un ancien nom affiché par la console', !str_contains($consoleTxt, 'Market Levano') && !str_contains($consoleTxt, 'Mister Szoko'));
 // Sans logo déposé, la console, l'écran de connexion et la vitrine prennent le
-// logo du design system de la boutique (ds.php) — chez Szoko, le logo d'origine.
+// logo du design system de la boutique (ds.php), chez Szoko, le logo d'origine.
 ok('la console et l\'écran de connexion reprennent le logo du design system', str_contains($lire('generique/backoffice/console.php'), "'../shop/' . wsm_ds_logo_path()")
    && str_contains($lire('generique/backoffice/login.php'), "'../shop/' . wsm_ds_logo_path()") && !str_contains($consoleTxt, 'logo.svg'));
 ok('le design system de Szoko porte le logo d\'origine', json_decode($lire('webshops/szoko/design-system/ds.json'), true)['logo'] === 'assets/logo.png');
@@ -239,7 +239,7 @@ ok('par défaut, les modes de livraison ACTIFS', wsm_metody_auto($pdo, 'wysylka'
 ok('… et DPD Pickup n\'y est pas tant que la caisse ne l\'offre pas', !in_array('dpd_pickup', wsm_metody_auto($pdo, 'wysylka'), true));
 $stripeAvant = wsm_config()['stripe'] ?? [];
 wsm_config_overlay(['stripe' => ['secret_key' => '', 'publishable_key' => '', 'account' => '']]);
-ok('sans Stripe prêt, aucun moyen de paiement promis — plus de virement', wsm_metody_auto($pdo, 'platnosc') === []);
+ok('sans Stripe prêt, aucun moyen de paiement promis, plus de virement', wsm_metody_auto($pdo, 'platnosc') === []);
 wsm_config_overlay(['stripe' => ['secret_key' => 'sk_test_x', 'publishable_key' => 'pk_test_x', 'account' => '']]);
 ok('… même avec les clés, tant que la boutique n\'a pas de compte', wsm_metody_auto($pdo, 'platnosc') === []);
 wsm_config_overlay(['stripe' => ['account' => 'acct_test1']]);
@@ -258,7 +258,7 @@ $avantM = $pdo->query("SELECT val FROM wsm_settings WHERE cle = 'metody_platnosc
 wsm_settings_save($pdo, ['metody_platnosci__multi' => '1', 'metody_platnosci' => ['visa', 'blik', '<script>']], 'test');
 ok('la console enregistre les cases cochées, dans l\'ordre, sans intrus', $pdo->query("SELECT val FROM wsm_settings WHERE cle = 'metody_platnosci'")->fetchColumn() === 'blik,visa');
 wsm_settings_save($pdo, ['metody_platnosci__multi' => '1'], 'test');
-ok('tout décoché s\'enregistre « brak » — pas « inchangé »', $pdo->query("SELECT val FROM wsm_settings WHERE cle = 'metody_platnosci'")->fetchColumn() === 'brak');
+ok('tout décoché s\'enregistre « brak », pas « inchangé »', $pdo->query("SELECT val FROM wsm_settings WHERE cle = 'metody_platnosci'")->fetchColumn() === 'brak');
 $pdo->prepare("DELETE FROM wsm_settings WHERE cle = 'metody_platnosci'")->execute();
 if ($avantM !== false) $pdo->prepare("INSERT INTO wsm_settings (cle, val, secret, updated_at, updated_by) VALUES ('metody_platnosci', ?, 0, ?, 'test')")->execute([$avantM, date('Y-m-d H:i:s')]);
 ok('sans le témoin, un autre formulaire ne touche pas au choix', (function () use ($pdo) {
@@ -302,13 +302,13 @@ $base = 'http://localhost:8091';
 $ctx = stream_context_create(['http' => ['timeout' => 8, 'ignore_errors' => true, 'header' => "Accept-Language: pl\r\n"]]);
 $get = fn(string $p) => @file_get_contents($base . $p, false, $ctx);
 $h = $get('/?lang=pl&t=' . microtime(true));
-if ($h === false) { echo "  (sklep na 8091 nie odpowiada — pominięte)\n"; }
+if ($h === false) { echo "  (sklep na 8091 nie odpowiada, pominięte)\n"; }
 else {
     $brand = $val('brand') ?: 'Szoko Shop';
     ok('le nom à côté du logo d\'origine', str_contains($h, '<span class="head-nazwa">' . htmlspecialchars($brand) . '</span>') && str_contains($h, 'ds/szoko/logo.png') && !str_contains($h, 'logo.svg'));
     ok('pas une trace des anciens noms, ni de l\'adresse Market Levano', !str_contains($h, 'Market Levano') && !str_contains($h, 'Mister Szoko') && !str_contains(strtolower($h), 'marketlevano@'));
     // Le haut de page est maintenant le premier slajd (le boulanger) ; sans
-    // slajd en ligne, l'illustration d'origine revient — voir e2e_slajdy.
+    // slajd en ligne, l'illustration d'origine revient, voir e2e_slajdy.
     ok('le haut de page : les slajdy, sinon l\'illustration', str_contains($h, '<section class="hero hero--slajdy"') || str_contains($h, '<section class="hero hero--art"'));
     // Le bandeau du haut : la livraison gratuite au seuil de la caisse, l'heure limite.
     $prog = (int) $pdo->query("SELECT MIN(free_from) FROM wsm_shipping_methods WHERE active = 1 AND free_from > 0")->fetchColumn();
@@ -384,5 +384,5 @@ else {
     ok('« nazwa obok logo = 0 » : le logo seul, le nom dans son alt', !str_contains($h0, 'head-nazwa') && str_contains($h0, 'alt="' . htmlspecialchars($brand) . '" height="44"'));
 }
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

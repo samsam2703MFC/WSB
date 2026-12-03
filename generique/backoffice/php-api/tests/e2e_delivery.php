@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_delivery.php — end-to-end proof that the delivery module is 100%
+//  e2e_delivery.php, end-to-end proof that the delivery module is 100%
 //  functional against the LIVE HTTP API (not just the DB layer).
 //
 //  It drives the full lifecycle over HTTP:
@@ -40,13 +40,13 @@ function http(string $method, string $url, ?array $body = null, ?string $token =
     return [$code, json_decode($raw ?: 'null', true)];
 }
 
-echo "webshop_mrszoko — end-to-end delivery test\n";
+echo "webshop_mrszoko, end-to-end delivery test\n";
 echo "base: $BASE\n\n";
 
 // --- 0. sanity: API up ------------------------------------------------------
 [$c, $kpis] = http('GET', "$BASE/franchisor/kpis", null, $TOKEN);
 ok('API reachable (GET /franchisor/kpis → 200)', $c === 200 && is_array($kpis), $c);
-if ($c !== 200) { echo "\nAPI not reachable — start it with ./serve.sh\n"; exit(1); }
+if ($c !== 200) { echo "\nAPI not reachable, start it with ./serve.sh\n"; exit(1); }
 
 // --- 1. baseline KPIs -------------------------------------------------------
 [, $k0] = http('GET', "$BASE/franchisor/delivery-kpis", null, $TOKEN);

@@ -1,15 +1,15 @@
 <?php
 // ============================================================================
-//  siec.php — ce que le SIÈGE décide pour chaque boutique du réseau.
+//  siec.php, ce que le SIÈGE décide pour chaque boutique du réseau.
 //
 //  Toutes les fonctions développées pour une boutique le sont pour toutes :
 //  le code est le même partout. Le siège (superadmin BuddyCorp) choisit,
 //  boutique par boutique :
 //
-//    1. si la boutique est BRANCHÉE — débranchée, sa vitrine répond 503
+//    1. si la boutique est BRANCHÉE, débranchée, sa vitrine répond 503
 //       « chwilowo nieczynny » et ne prend plus de commande ; sa console reste
 //       ouverte (on y prépare la réouverture), avec un bandeau qui le dit ;
-//    2. quelles FONCTIONS (modules de la console) sont actives — une fonction
+//    2. quelles FONCTIONS (modules de la console) sont actives, une fonction
 //       coupée disparaît du rail et son écran répond « wyłączona ».
 //
 //  OÙ C'EST ÉCRIT. Dans la table centrale (centrala.php), sous la boutique,
@@ -67,7 +67,7 @@ function wsb_siec_funkcje_katalog(): array {
         'rabaty'     => ['Rabaty', 'Kody rabatowe i promocje.', ['rabaty.php']],
         'kreator'    => ['Kreator strony', 'Układ strony, slajdy, strony i bloki.', ['budowa.php', 'uklad.php', 'slajdy.php', 'strony.php']],
         'allegro'    => ['Allegro', 'Drugi kanał sprzedaży: oferty i zamówienia z Allegro.', ['allegro.php']],
-        'kalkulacja' => ['Kalkulacja marży', 'Receptury, baza surowców i koszty — marża każdego produktu.', ['kalkulacja.php']],
+        'kalkulacja' => ['Kalkulacja marży', 'Receptury, baza surowców i koszty, marża każdego produktu.', ['kalkulacja.php']],
     ];
 }
 
@@ -108,7 +108,7 @@ function wsb_produkty_rodzaje(): array {
     ];
 }
 
-/** Le profil lu dans sa valeur JSON — absent : toutes les parties, aucune exigence. */
+/** Le profil lu dans sa valeur JSON, absent : toutes les parties, aucune exigence. */
 function wsb_produkty_z_json(?string $v): array {
     $d = wsb_siec_json($v);
     $cz = wsb_produkty_czesci(); $wy = wsb_produkty_wymagania();
@@ -140,7 +140,7 @@ function wsb_siec_z_kluczy(array $k): array {
 }
 
 // ---------------------------------------------------------------------------
-//  CÔTÉ BOUTIQUE — la vitrine et la console lisent ce que le siège a décidé.
+//  CÔTÉ BOUTIQUE, la vitrine et la console lisent ce que le siège a décidé.
 // ---------------------------------------------------------------------------
 
 /** L'état réseau de LA boutique courante (cache : wsb_klucze en tient un). */
@@ -180,7 +180,7 @@ function wsm_sklep_wylaczony_strona(string $nazwa): never {
     header('Cache-Control: no-store');
     $n = htmlspecialchars($nazwa, ENT_QUOTES, 'UTF-8');
     echo '<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-       . '<meta name="robots" content="noindex"><title>' . $n . ' — chwilowo nieczynny</title>'
+       . '<meta name="robots" content="noindex"><title>' . $n . ', chwilowo nieczynny</title>'
        . '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f5f5f7;color:#1d1d1f;'
        . 'font:17px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif}'
        . 'main{max-width:440px;text-align:center}h1{margin:0 0 10px;font-size:28px;font-weight:600;letter-spacing:-.02em}'
@@ -191,7 +191,7 @@ function wsm_sklep_wylaczony_strona(string $nazwa): never {
 }
 
 // ---------------------------------------------------------------------------
-//  CÔTÉ SIÈGE — lire et décider, boutique par boutique.
+//  CÔTÉ SIÈGE, lire et décider, boutique par boutique.
 // ---------------------------------------------------------------------------
 
 /** L'état réseau d'une boutique, lu par le siège. */
@@ -199,7 +199,7 @@ function wsb_siec_stan(string $boutique): array {
     return wsb_siec_z_kluczy(wsb_klucze($boutique, true));
 }
 
-/** Débranche une boutique. $powod reste interne (journal, siège) — le client ne le voit pas. */
+/** Débranche une boutique. $powod reste interne (journal, siège), le client ne le voit pas. */
 function wsb_siec_wylacz(PDO $pdo, string $boutique, string $kto, string $powod = ''): void {
     $v = json_encode(['od' => date('Y-m-d H:i:s'), 'kto' => $kto, 'powod' => mb_substr(trim($powod), 0, 200)], JSON_UNESCAPED_UNICODE);
     wsb_zapisz($pdo, $boutique, WSB_SIEC_WYLACZONY, (string) $v, $kto, 'sklep wyłączony', trim($powod));
@@ -240,8 +240,8 @@ function wsb_siec_produkty_zapisz(PDO $pdo, string $boutique, string $rodzaj, ar
     $przed = wsb_siec_stan($boutique)['produkty'];
     if ($przed === $nowy) return false;
     $pusty = $nowy['rodzaj'] === '' && !$nowy['off'] && !$nowy['wym'];
-    $opis = ($nowy['rodzaj'] !== '' ? $nowy['rodzaj'] . '; ' : '') . 'bez: ' . ($nowy['off'] ? implode(', ', $nowy['off']) : '—')
-          . '; wymagane: ' . ($nowy['wym'] ? implode(', ', $nowy['wym']) : '—');
+    $opis = ($nowy['rodzaj'] !== '' ? $nowy['rodzaj'] . '; ' : '') . 'bez: ' . ($nowy['off'] ? implode(', ', $nowy['off']) : '-')
+          . '; wymagane: ' . ($nowy['wym'] ? implode(', ', $nowy['wym']) : '-');
     wsb_zapisz($pdo, $boutique, WSB_SIEC_PRODUKTY, $pusty ? '' : (string) json_encode($nowy), $kto, 'profil produktów', $opis);
     return true;
 }

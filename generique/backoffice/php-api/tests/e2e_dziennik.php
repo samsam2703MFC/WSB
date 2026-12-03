@@ -1,13 +1,13 @@
 <?php
 // ============================================================================
-//  e2e_dziennik.php — le journal des erreurs, et son panneau du Pulpit.
+//  e2e_dziennik.php, le journal des erreurs, et son panneau du Pulpit.
 //
 //  En production, une requête refusée par MySQL et rattrapée par un « catch »
 //  qui rend un tableau vide ne laissait AUCUNE trace : c'est ainsi qu'une
 //  date comparée à '' a fait afficher 0 dans le B2B et le CRM sans que
 //  personne le sache. Ce qui est démontré :
 //
-//   1. TOUTE REQUÊTE REFUSÉE EST ÉCRITE, avec la requête — y compris quand
+//   1. TOUTE REQUÊTE REFUSÉE EST ÉCRITE, avec la requête, y compris quand
 //      le code l'avale ensuite. Le comportement ne change pas : l'exception
 //      remonte telle quelle.
 //   2. PAS D'AVALANCHE : la même erreur dans une requête ne s'écrit qu'une fois.
@@ -31,7 +31,7 @@ function ok(string $label, bool $cond, $got = null) {
 
 require_once dirname(__DIR__) . '/db.php';
 $pdo = wsm_bootstrap();
-echo "webshop_mrszoko — end-to-end dziennik błędów\n\n";
+echo "webshop_mrszoko, end-to-end dziennik błędów\n\n";
 
 $f = wsm_journal_plik();
 $avant  = is_file($f) ? file_get_contents($f) : null;
@@ -86,5 +86,5 @@ ok('le journal ne se sert pas par le web (data/ en 404, .log refusé)', str_cont
 if ($avant !== null) file_put_contents($f, $avant);
 if ($avant1 !== null) file_put_contents($f . '.1', $avant1);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

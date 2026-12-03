@@ -1,12 +1,12 @@
 <?php
 // ============================================================================
-//  e2e_platform.php — preuve que le décompte du propriétaire tient debout.
+//  e2e_platform.php, preuve que le décompte du propriétaire tient debout.
 //
 //  Ce module chiffre ce que la boutique doit à celui qui la loue. Deux choses
 //  peuvent mal tourner, et elles n'ont pas la même gravité :
 //
 //   1. LA PORTE. Si le droit d'entrer se donnait depuis la console, le
-//      locataire pourrait ouvrir — et réécrire — la page qui calcule son
+//      locataire pourrait ouvrir, et réécrire, la page qui calcule son
 //      loyer. On vérifie donc qu'aucun rôle, aucun jeton de service et aucune
 //      valeur de remplissage n'ouvre le module, et qu'une liste vide le ferme
 //      entièrement au lieu de le laisser entrebâillé.
@@ -32,7 +32,7 @@ require_once dirname(__DIR__) . '/db.php';
 require_once dirname(__DIR__) . '/platform.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end platforma (najem · prowizja · rozliczenie)\n\n";
+echo "webshop_mrszoko, end-to-end platforma (najem · prowizja · rozliczenie)\n\n";
 
 // ---- 1. La porte -------------------------------------------------------------
 echo "-- brama superadmina --\n";
@@ -58,7 +58,7 @@ ok('le second de la liste aussi',
     wsm_is_superadmin(['email' => 'drugi@example.com']) === true);
 
 // LE POINT CENTRAL : le rôle le plus élevé de la console n'ouvre pas la porte.
-ok('un compte Centrala N\'EST PAS superadmin — le locataire ne lit pas son loyer',
+ok('un compte Centrala N\'EST PAS superadmin, le locataire ne lit pas son loyer',
     wsm_is_superadmin(['email' => 'szef@misterszoko.com', 'role' => 'Centrala']) === false);
 // Le jeton de service vaut Centrala : il ne doit pas hériter du superadmin,
 // sinon tout script qui connaît le jeton lirait ce module.
@@ -79,7 +79,7 @@ ok('la table des décomptes aussi', wsm_table_exists($pdo, 'wsm_platform_periods
 //  en facture. C'est le genre d'écart qu'on découvre au rapprochement bancaire.
 echo "\n-- kwota z przecinkiem --\n";
 ok('le point décimal marche', wsm_plat_grosze('450.50') === 45_050, wsm_plat_grosze('450.50'));
-ok('la VIRGULE aussi — sinon on perdrait les grosze en silence',
+ok('la VIRGULE aussi, sinon on perdrait les grosze en silence',
     wsm_plat_grosze('450,50') === 45_050, wsm_plat_grosze('450,50'));
 ok('les espaces de séparation des milliers sont ignorés',
     wsm_plat_grosze("1 250,00") === 125_000, wsm_plat_grosze("1 250,00"));
@@ -116,7 +116,7 @@ ok('le port reste TOUJOURS affiché, quelle que soit la base',
 $vide = wsm_platform_compute('2026-01', ['gross' => 0, 'goods_gross' => 0,
                                          'shipping_gross' => 0, 'net' => 0, 'orders' => 0], $t15);
 ok('sans vente la prowizja est nulle', $vide['commission_net'] === 0);
-ok('mais le czynsz reste dû — c\'est un loyer, pas une commission',
+ok('mais le czynsz reste dû, c\'est un loyer, pas une commission',
     $vide['total_net'] === 20_000, $vide['total_net']);
 
 // Une base inconnue ne doit pas faire tomber le calcul dans le vide : on
@@ -177,7 +177,7 @@ $avant = (int) $p1['total_gross'];
 $tauxAvant = (float) $p1['rate'];
 
 // LE TEST QUI COMPTE : on change le contrat APRÈS l'émission. Le décompte ne
-// doit pas bouger d'un grosz — sinon ce n'est pas une note, c'est un calcul
+// doit pas bouger d'un grosz, sinon ce n'est pas une note, c'est un calcul
 // qui se refait dans le dos de celui qui l'a reçue.
 [$t3, $e3] = wsm_platform_terms_save($pdo, [
     'rent_net' => '9999.00', 'rate' => '90', 'basis' => 'brutto',
@@ -217,7 +217,7 @@ ok('la série couvre douze mois', count($serie) === 12, count($serie));
 ok('elle commence par le mois en cours', $serie[0]['ym'] === $moisCourant, $serie[0]['ym']);
 
 $tot = wsm_platform_totals($serie);
-ok('le mois en cours est hors du « dû » — il n\'est pas facturable',
+ok('le mois en cours est hors du « dû », il n\'est pas facturable',
     $tot['running'] === (int) $serie[0]['total_gross'], [$tot['running'], $serie[0]['total_gross']]);
 ok('le décompte émis compte dans le dû', $tot['due'] >= $avant, [$tot['due'], $avant]);
 ok('non réglé, il reste en attente', $tot['outstanding'] === $tot['due'] - $tot['paid'], $tot);
@@ -248,5 +248,5 @@ $pdo->exec("DELETE FROM wsm_platform_terms");
 $pdo->exec("DELETE FROM wsm_platform_periods");
 wsm_config_overlay(['superadmin_emails' => '']);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

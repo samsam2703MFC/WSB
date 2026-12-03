@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  pulpit.php — le tableau de bord DU WEBSHOP.
+//  pulpit.php, le tableau de bord DU WEBSHOP.
 //
 //  La console héritée affiche un « Pulpit sieci » : chiffre d'affaires réseau,
 //  boutiques de Bruxelles, adoption de la whitelist. C'est le tableau de bord
-//  d'une franchise, pas d'une boutique en ligne — il vient de la démonstration
+//  d'une franchise, pas d'une boutique en ligne, il vient de la démonstration
 //  d'origine et ne dit rien de Mister Szoko.
 //
 //  Cet écran-ci ne montre que ce qui existe vraiment : les commandes, l'argent
@@ -68,7 +68,7 @@ $statusLabel = ['nowe' => 'Nowe', 'oplacone' => 'Opłacone', 'w_realizacji' => '
 // ─── LE PASSAGE DES COMMANDES, AUJOURD'HUI ──────────────────────────────────
 //
 // Huit tuiles de même poids ne disaient pas ce qui presse. Une seule bande
-// suit le chemin d'une commande — payer, préparer, expédier — avec, en rouge,
+// suit le chemin d'une commande, payer, préparer, expédier, avec, en rouge,
 // ce qui a dépassé l'échéance. Chaque étape ouvre la file de Zamówienia qui
 // porte EXACTEMENT le même ensemble (mêmes statuts, même seuil d'échéance) :
 // un chiffre qui annonce 7 et ouvre 5 lignes fait chercher les deux autres.
@@ -100,9 +100,9 @@ $dzis  = $jours[(int) date('w', $teraz)] . ' ' . (int) date('j', $teraz) . ' ' .
 // attend, puis ce qui gêne la vente, puis ce qu'il est bon de savoir.
 $zadania = [];
 $poTerm = $przeplyw[4][2];
-if ($poTerm > 0) $zadania[] = ['alert', $poTerm, 'Wyślij zaległe paczki', 'Obiecane klientom — termin minął', 'zamowienia.php?kolejka=termin', 'Pokaż', true];
+if ($poTerm > 0) $zadania[] = ['alert', $poTerm, 'Wyślij zaległe paczki', 'Obiecane klientom, termin minął', 'zamowienia.php?kolejka=termin', 'Pokaż', true];
 if ($toConfirm > 0) $zadania[] = ['info', $toConfirm, 'Potwierdź zamówienia ponad stan', 'Klient czeka na wiadomość z terminem', 'zamowienia.php?kolejka=przygotowanie', 'Przejrzyj', false];
-if ((int) $mail['failed'] > 0) $zadania[] = ['alert', (int) $mail['failed'], 'Wiadomości, które nie wyszły', 'Klient ich nie dostał — sprawdź pocztę', 'poczta.php', 'Poczta', false];
+if ((int) $mail['failed'] > 0) $zadania[] = ['alert', (int) $mail['failed'], 'Wiadomości, które nie wyszły', 'Klient ich nie dostał, sprawdź pocztę', 'poczta.php', 'Poczta', false];
 if ($noPhoto > 0) $zadania[] = ['wait', $noPhoto, 'Dodaj zdjęcia produktów', 'Klient widzi teraz tylko kolorowy kafelek', 'produkty.php', 'Dodaj', false];
 if ($lowStock) $zadania[] = ['wait', count($lowStock), 'Produkty na wyczerpaniu', implode(', ', array_map(fn($p) => $p['nom'] . ' (' . (int) $p['stock'] . ')', array_slice($lowStock, 0, 3))), 'magazyn.php', 'Magazyn', false];
 foreach ($alertes as $a) $zadania[] = ['mute', '', (string) $a['nom'], $a['texte'] . ' ' . $a['geste'], (string) $a['href'], 'Klient', false];
@@ -127,7 +127,7 @@ if ($startLien !== ''): ?>
 
 <?php if ($missing): ?>
 <p class="wk-note"><b><?= count($missing) === 1 ? 'Integracja czeka' : count($missing) . ' integracje czekają' ?> na dane</b>
-  <span><?= h(implode(' · ', $missing)) ?> — pola są wypełnione „xxxx”.</span>
+  <span><?= h(implode(' · ', $missing)) ?>, pola są wypełnione „xxxx”.</span>
   <?php $lienUst = console_lien($me, 'ustawienia.php', 'Uzupełnij'); ?>
   <?= $lienUst !== '' ? $lienUst : '<span>Uzupełnia je administrator.</span>' ?></p>
 <?php endif; ?>
@@ -206,7 +206,7 @@ if ($startLien !== ''): ?>
 <?php if ($bledyWidac && ($bledy['razem'] > 0 || $bledyNota !== '')): ?>
 <div class="panel bledy" id="bledy">
   <h2>Dziennik błędów <span class="code"><?= (int) $bledy['razem'] ?></span></h2>
-  <p class="muted small">Każde zapytanie odrzucone przez bazę i każdy nieprzewidziany błąd strony — od <?= h((string) $bledy['od']) ?>,
+  <p class="muted small">Każde zapytanie odrzucone przez bazę i każdy nieprzewidziany błąd strony, od <?= h((string) $bledy['od']) ?>,
     w tym <b><?= (int) $bledy['tydzien'] ?></b> z ostatnich 7 dni. Jeśli coś się powtarza, prześlij te wiersze.</p>
   <?php if ($bledyNota !== ''): ?><p class="warnbox"><?= h($bledyNota) ?></p><?php endif; ?>
   <div class="tablewrap">
@@ -229,16 +229,16 @@ if ($startLien !== ''): ?>
   <form method="post" style="margin-top:12px">
     <?= console_csrf_field() ?>
     <button type="submit" name="bledy_przejrzane" value="1">Oznacz jako przejrzane</button>
-    <span class="muted small">— lista zacznie się od nowa; te wpisy zostają w archiwum (bledy.log.1).</span>
+    <span class="muted small">lista zacznie się od nowa; te wpisy zostają w archiwum (bledy.log.1).</span>
   </form>
 </div>
 <?php endif; ?>
 
 <?php if ($bledyWidac && !$bledy['zapis']): ?>
-<p class="warnbox" id="bledy">Dziennik błędów: serwer <b>nie może zapisywać</b> do katalogu api/data —
+<p class="warnbox" id="bledy">Dziennik błędów: serwer <b>nie może zapisywać</b> do katalogu api/data,
   błędy nie są notowane, więc pusty dziennik nic nie znaczy. Trzeba nadać serwerowi WWW prawo zapisu do api/data.</p>
 <?php elseif ($bledyWidac && $bledy['razem'] === 0): ?>
-<p class="bledy-ok" id="bledy">Dziennik błędów: pusty<?= ($_GET['bledy'] ?? '') === 'przejrzane' ? ' — oznaczony jako przejrzany' : '' ?>.
+<p class="bledy-ok" id="bledy">Dziennik błędów: pusty<?= ($_GET['bledy'] ?? '') === 'przejrzane' ? ', oznaczony jako przejrzany' : '' ?>.
   Każde odrzucone zapytanie albo błąd strony pojawi się tutaj.</p>
 <?php endif; ?>
 <?php console_foot();

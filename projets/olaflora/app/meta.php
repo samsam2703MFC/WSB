@@ -1,5 +1,5 @@
 <?php
-// Public : l'adresse de rappel (webhook) des formulaires de prospects Meta — Facebook ET
+// Public : l'adresse de rappel (webhook) des formulaires de prospects Meta, Facebook ET
 // Instagram (Lead Ads). À coller dans l'application Meta, champ « leadgen » de la Page.
 //
 //  GET  : vérification de Meta (hub.challenge), avec le jeton choisi dans le back office.

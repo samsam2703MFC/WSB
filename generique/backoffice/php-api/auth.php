@@ -1,16 +1,16 @@
 <?php
 // ============================================================================
-//  auth.php — authentification de l'API webshop_mrszoko.
+//  auth.php, authentification de l'API webshop_mrszoko.
 //
 //  Deux voies, aucune valeur par défaut (fail-closed) :
-//   1. SESSION UTILISATEUR — e-mail + mot de passe (wsm_users.password_hash,
+//   1. SESSION UTILISATEUR, e-mail + mot de passe (wsm_users.password_hash,
 //      hachage password_hash/PASSWORD_DEFAULT). Cookie de session HttpOnly,
 //      SameSite=Lax, Secure dès que la requête est en HTTPS. C'est la voie des
 //      humains ; les rôles de wsm_users sont RÉELLEMENT appliqués.
-//   2. JETON DE SERVICE — en-tête X-Admin-Token, pour l'automatisation et les
+//   2. JETON DE SERVICE, en-tête X-Admin-Token, pour l'automatisation et les
 //      tests. Doit être configuré explicitement (config.local.php ou
 //      WSM_ADMIN_TOKEN) : si aucun jeton n'est configuré, cette voie est
-//      entièrement désactivée — jamais de secret « par défaut ».
+//      entièrement désactivée, jamais de secret « par défaut ».
 //
 //  Règles appliquées :
 //   • /landing/content        → public (c'est le site vitrine)
@@ -28,8 +28,8 @@ require_once __DIR__ . '/logowanie_konsola.php';
  * wsm_login() signale ses refus par wsm_fail(), qui est défini par le ROUTEUR
  * d'API : il écrit un corps JSON et sort. Une page HTML qui appellerait
  * wsm_login() recevrait donc `{"error":"bad_credentials"}` au milieu de son
- * formulaire. Plutôt que de recopier la logique de connexion — verrouillage,
- * compteur d'échecs, régénération de session, réhachage — dans un second
+ * formulaire. Plutôt que de recopier la logique de connexion, verrouillage,
+ * compteur d'échecs, régénération de session, réhachage, dans un second
  * endroit qui aurait dérivé, on donne ici un défaut qui LÈVE. Le routeur
  * déclare la sienne avant d'inclure ce fichier (PHP déclare les fonctions de
  * premier niveau à la compilation), donc l'API garde son comportement exact.
@@ -51,7 +51,7 @@ const WSM_PASSWORD_MIN     = 10;
 //  Ils décrivent une boutique en ligne qui vend du chocolat, pas un réseau de
 //  franchise : « Centrala » et « Franczyza » venaient de la maquette d'origine
 //  et ne nommaient le métier de personne. Surtout, l'ancien modèle était
-//  BINAIRE — Centrala écrivait tout, Franczyza ne lisait que tout — ce qui
+//  BINAIRE, Centrala écrivait tout, Franczyza ne lisait que tout, ce qui
 //  oblige à donner les clés de la facturation à quelqu'un qui doit seulement
 //  imprimer des étiquettes.
 //
@@ -73,7 +73,7 @@ const WSM_ROLE_SUPERADMIN = 'Superadmin';
 const WSM_ROLES_ANCIENS = ['Centrala' => WSM_ROLE_ADMIN, 'Franczyza' => 'Podgląd'];
 
 /**
- * LES PROFILS TELS QUE LE CODE LES DÉFINIT — le défaut, et le recours.
+ * LES PROFILS TELS QUE LE CODE LES DÉFINIT, le défaut, et le recours.
  *
  * Séparée de wsm_roles() depuis que la console peut les redéfinir (roles.php) :
  * il faut pouvoir montrer « ce que dit le code » à côté de « ce qui a été
@@ -82,7 +82,7 @@ const WSM_ROLES_ANCIENS = ['Centrala' => WSM_ROLE_ADMIN, 'Franczyza' => 'Podglą
  */
 function wsm_roles_base(): array {
     // Les écrans « métier » de chaque rôle. Les impressions (…_druk.php) et
-    // les étiquettes suivent l'écran qui les ouvre — la liste de ces
+    // les étiquettes suivent l'écran qui les ouvre, la liste de ces
     // satellites, et la règle, sont dans roles.php (wsm_profil_satellites).
     $vente  = ['zamowienia.php' => 'w', 'zamowienie_druk.php' => 'w',
                'klienci.php' => 'w', 'kontrahenci.php' => 'w', 'poczta.php' => 'w', 'rozmowy.php' => 'w', 'czat.php' => 'r',
@@ -106,32 +106,32 @@ function wsm_roles_base(): array {
 
     return [
         // Le propriétaire de la plateforme. Seul rôle qui ouvre l'écran de
-        // facturation de la plateforme — et seul rôle qui peut l'attribuer
+        // facturation de la plateforme, et seul rôle qui peut l'attribuer
         // (voir wsm_peut_donner_role) : sinon un Administrator compromis se
         // hisserait tout seul jusqu'à sa propre facture.
         WSM_ROLE_SUPERADMIN => ['ecrans' => '*', 'ecrit' => true, 'super' => true,
             // CES PHRASES SONT LUES PAR L'UTILISATEUR, pas par nous : elles
             // s'affichent dans la liste déroulante de Użytkownicy au moment
             // d'attribuer un rôle, et maintenant dans le tableau des profils.
-            // Les deux premières étaient restées en français — la console est
+            // Les deux premières étaient restées en français, la console est
             // polonaise, et personne ne l'avait vu tant qu'on ne les avait pas
             // mises côte à côte.
-            'aide' => 'Superadmin — wszystko, łącznie z rozliczeniem platformy'],
+            'aide' => 'Superadmin, wszystko, łącznie z rozliczeniem platformy'],
         WSM_ROLE_ADMIN => ['ecrans' => '*', 'ecrit' => true,
-            'aide' => 'Administrator — cały sklep, bez rozliczenia platformy'],
+            'aide' => 'Administrator, cały sklep, bez rozliczenia platformy'],
         'Sprzedaż' => ['ecrans' => $vente,
-            'aide' => 'Sprzedaż — zamówienia, klienci, poczta, zgłoszenia, rabaty'],
+            'aide' => 'Sprzedaż, zamówienia, klienci, poczta, zgłoszenia, rabaty'],
         'Magazyn' => ['ecrans' => $stock,
-            'aide' => 'Magazyn — wysyłka, stany, produkty i etykiety'],
+            'aide' => 'Magazyn, wysyłka, stany, produkty i etykiety'],
         'Księgowość' => ['ecrans' => $compta,
-            'aide' => 'Księgowość — faktury, KSeF, dane kontrahentów'],
+            'aide' => 'Księgowość, faktury, KSeF, dane kontrahentów'],
         // Lecture seule PARTOUT sauf les écrans qui donnent les clés : les
         // comptes et les réglages (jetons, mots de passe) ne se regardent pas
         // « juste pour voir ».
-        // Płatności aussi : ses composants Stripe remboursent et contestent —
+        // Płatności aussi : ses composants Stripe remboursent et contestent,
         // ce ne sont pas des écrans « à regarder ».
         'Podgląd' => ['ecrans' => '*', 'ecrit' => false, 'sauf' => ['uzytkownicy.php', 'ustawienia.php', 'platnosci.php'],
-            'aide' => 'Podgląd — wszystko do czytania, nic do zmiany'],
+            'aide' => 'Podgląd, wszystko do czytania, nic do zmiany'],
     ];
 }
 
@@ -140,7 +140,7 @@ function wsm_roles_base(): array {
  * lieu (roles.php).
  *
  * Le test function_exists() n'est pas une précaution de style : auth.php est
- * chargé par des chemins qui ne connaissent pas roles.php — la boutique
+ * chargé par des chemins qui ne connaissent pas roles.php, la boutique
  * publique, migrate.php, une suite de tests. Sans lui, ajouter la surcouche
  * aurait fait tomber la vitrine en « undefined function », c'est-à-dire tout
  * casser pour un écran d'administration que le client ne voit jamais.
@@ -162,7 +162,7 @@ function wsm_role_de(?array $u): string {
  * Le droit d'un compte sur un écran : 'w', 'r' ou '' (interdit).
  *
  * Un écran absent de la liste d'un rôle n'est pas « à voir plus tard » : il
- * est fermé. C'est le sens de la liste — on énumère ce qu'on ouvre, jamais ce
+ * est fermé. C'est le sens de la liste, on énumère ce qu'on ouvre, jamais ce
  * qu'on ferme, sinon chaque écran livré serait ouvert à tous par défaut.
  */
 /**
@@ -170,14 +170,14 @@ function wsm_role_de(?array $u): string {
  *
  * Un refus ordinaire se dit : « cet écran n'est pas de ton métier » est un
  * 403, il aide, et on sait à qui demander. L'écran de la plateforme est d'une
- * autre nature — il chiffre ce que la boutique doit à qui la lui loue. Un 403
+ * autre nature, il chiffre ce que la boutique doit à qui la lui loue. Un 403
  * confirmerait à un locataire curieux qu'il y a quelque chose derrière, et
  * c'est déjà la moitié du travail de qui cherche.
  *
  * La règle vit ici, et pas dans la page : la page ne s'exécute jamais, le
  * garde de console_boot() répond avant elle. Elle y était écrite en
  * commentaire et n'était plus appliquée depuis que les écrans sont gardés en
- * amont — un 403 partait à sa place.
+ * amont, un 403 partait à sa place.
  */
 function wsm_ecran_cache(string $ecran): bool {
     return strtolower(basename($ecran)) === 'superadmin.php';
@@ -211,7 +211,7 @@ function wsm_is_https(): bool {
 
 /**
  * L'empreinte de CETTE boutique. Plusieurs boutiques partagent le même serveur
- * (et, servies par l'adresse IP — http://<IP>/szoko/, /mycobot/… — le même
+ * (et, servies par l'adresse IP, http://<IP>/szoko/, /mycobot/… le même
  * hôte : leurs cookies se mêlent). Sans elle, une connexion à la console d'une
  * boutique ouvrait celle d'à côté (même numéro d'utilisateur, autre base).
  */
@@ -263,7 +263,7 @@ function wsm_current_user(PDO $pdo): ?array {
     if (PHP_SAPI === 'cli') return null;
     wsm_session_start();
     $uid = $_SESSION['uid'] ?? null;
-    // Entrée par SMS : le jeton de 24 h fait foi — il rouvre la session PHP expirée, et
+    // Entrée par SMS : le jeton de 24 h fait foi, il rouvre la session PHP expirée, et
     // la session finit avec lui (expiré, numéro retiré de la liste au siège).
     $sms = isset($_COOKIE[wsm_log_ciastko()]) ? wsm_log_sesja($pdo) : null;
     if ($sms !== null) {
@@ -324,7 +324,7 @@ function wsm_require_read(PDO $pdo): array {
  * connaissent, eux, le leur.
  *
  * Le rôle est lu par wsm_role_de() et pas comparé à la main : un compte encore
- * en « Centrala » — base non migrée, session déjà ouverte — doit continuer de
+ * en « Centrala », base non migrée, session déjà ouverte, doit continuer de
  * travailler. Comparer la chaîne brute l'aurait éjecté au premier
  * déploiement, et c'est exactement ce qui est arrivé au test d'authentification
  * avant cette ligne.
@@ -396,7 +396,7 @@ function wsm_public_user(array $u): array {
         'role'   => $u['role'] ?? '',
         'portee' => $u['portee'] ?? '',
         // L'API n'a pas d'écran : « admin » y veut dire « peut écrire ».
-        // Seuls les deux rôles qui écrivent partout l'obtiennent — un rôle
+        // Seuls les deux rôles qui écrivent partout l'obtiennent, un rôle
         // métier passe par les écrans, qui appliquent SON périmètre.
         'admin'  => !empty($u['service'])
                     || in_array(wsm_role_de($u), [WSM_ROLE_ADMIN, WSM_ROLE_SUPERADMIN], true),
@@ -430,19 +430,19 @@ function wsm_set_password(PDO $pdo, string $email, string $password, string $rol
 /**
  * LE MÊME TRAVAIL, ÉMIS EN SQL AU LIEU D'ÊTRE EXÉCUTÉ.
  *
- * POURQUOI CETTE VOIE EXISTE — et pourquoi le mot de passe administrateur
+ * POURQUOI CETTE VOIE EXISTE, et pourquoi le mot de passe administrateur
  * n'est JAMAIS arrivé en production jusqu'ici. Le php en ligne de commande du
  * serveur n'a pas pdo_mysql : `wsm_pdo()` y lève « could not find driver »
  * avant la première requête. Le déploiement appelait pourtant
  * `php migrate.php --set-password` sur cette machine, dans un `if` dont
- * l'échec était rattrapé — il affichait « WSM_ADMIN_PASSWORD refusé », passait
+ * l'échec était rattrapé, il affichait « WSM_ADMIN_PASSWORD refusé », passait
  * au vert, et le compte gardait le mot de passe d'avant. Le secret pouvait
  * être posé, changé, refait : rien n'atteignait la base. C'est exactement la
  * panne de `--sync-content`, sur un autre objet.
  *
  * Émettre du SQL ne demande aucune connexion. password_hash() non plus. La
- * machine qui déploie peut donc calculer le hachage, et le client mysql — qui,
- * lui, marche là-bas — pose le résultat.
+ * machine qui déploie peut donc calculer le hachage, et le client mysql, qui,
+ * lui, marche là-bas, pose le résultat.
  *
  * CE QUI VOYAGE EST UN HACHAGE, JAMAIS LE MOT DE PASSE. Le SQL produit ici
  * peut traverser un scp, dormir dans /tmp et finir dans un journal sans rien
@@ -451,16 +451,16 @@ function wsm_set_password(PDO $pdo, string $email, string $password, string $rol
  *
  * POURQUOI PAS `ON DUPLICATE KEY UPDATE`, qui tiendrait en une instruction :
  * il repose ENTIÈREMENT sur la clé unique uq_wsm_users_email. Elle est bien
- * dans le fichier de schéma — mais rien, dans aucun contrôle de déploiement,
+ * dans le fichier de schéma, mais rien, dans aucun contrôle de déploiement,
  * ne vérifie qu'elle est en base sur ce serveur-là, dont les tables ont
  * plusieurs générations. Si elle manquait, l'instruction n'échouerait pas :
  * elle créerait un SECOND compte avec la même adresse, et la connexion
  * prendrait l'un des deux au hasard. Un doublon silencieux vaut moins qu'une
  * dépendance en moins. On compte d'abord, on écrit ensuite, et l'insertion se
- * lit dans une table dérivée — elle ne touche donc jamais wsm_users.
+ * lit dans une table dérivée, elle ne touche donc jamais wsm_users.
  *
  * On ne réécrit ni le nom ni le rôle d'un compte existant : seulement de quoi
- * entrer, et le déverrouillage qui va avec — reprendre la main sur un compte
+ * entrer, et le déverrouillage qui va avec, reprendre la main sur un compte
  * verrouillé par cinq essais ratés est justement le jour où l'on se sert de
  * ceci.
  */
@@ -479,10 +479,10 @@ function wsm_set_password_sql(string $email, string $password, string $role = WS
 
     // Le SELECT final n'est pas décoratif : c'est la PREUVE que la ligne porte
     // bien ce hachage-là. Sans lui on saurait que le SQL a tourné, pas qu'il a
-    // touché quelque chose — et c'est précisément la nuance qui a laissé trois
+    // touché quelque chose, et c'est précisément la nuance qui a laissé trois
     // déploiements se dire verts. Il ne sort ni le mot de passe ni le hachage.
     return <<<SQL
--- Mister Szoko — mot de passe d'un compte de la console.
+-- Mister Szoko, mot de passe d'un compte de la console.
 -- Produit par migrate.php --set-password-sql. Ne contient AUCUN mot de passe
 -- en clair : seul le hachage bcrypt voyage, et il ne se relit pas.
 SELECT COUNT(*) INTO @wsm_konto FROM wsm_users WHERE LOWER(email) = $e;

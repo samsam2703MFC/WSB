@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  inbox.php — lire un message entrant et y reconnaître une commande.
+//  inbox.php, lire un message entrant et y reconnaître une commande.
 //
 //  Un mail n'est pas un bon de commande. Il est écrit à la main, en trois
 //  langues, avec des fautes, des abréviations et des quantités exprimées de
@@ -10,14 +10,14 @@
 //      confiance, la ligne exacte d'où il vient et la quantité devinée. Rien
 //      n'est commandé sans qu'un humain ait cliqué.
 //   2. CE QUI N'EST PAS RECONNU EST MONTRÉ. Une ligne qui ressemble à une
-//      demande mais qu'on n'a pas su rattacher est signalée telle quelle —
+//      demande mais qu'on n'a pas su rattacher est signalée telle quelle,
 //      l'ignorer en silence ferait perdre des commandes sans qu'on le sache.
 //   3. LE PRIX RESTE CELUI DU CATALOGUE. Le mail peut proposer un montant :
 //      il n'est jamais retenu. C'est le moteur de prix qui décide, comme pour
 //      une commande passée en ligne.
 //
 //  L'analyse est volontairement simple et lisible : SKU, EAN, puis nom
-//  normalisé. Pas de devinette floue qui produirait des commandes fausses —
+//  normalisé. Pas de devinette floue qui produirait des commandes fausses,
 //  mieux vaut ne pas reconnaître que reconnaître de travers.
 // ============================================================================
 declare(strict_types=1);
@@ -60,7 +60,7 @@ function wsm_inbox_index(PDO $pdo): array {
 /**
  * La quantité citée dans une ligne. On accepte les formes réellement
  * rencontrées : « 3 x », « x3 », « 3 szt », « 3 worki », « ilość: 3 ».
- * En l'absence de nombre, 1 — c'est la lecture la plus prudente.
+ * En l'absence de nombre, 1, c'est la lecture la plus prudente.
  */
 function wsm_inbox_qty(string $line): int {
     $l = mb_strtolower($line);
@@ -101,7 +101,7 @@ function wsm_inbox_parse(PDO $pdo, string $body): array {
             if ($p['sku'] !== '' && str_contains(strtoupper($line), $p['sku'])) { $hit = $p; $how = 'SKU ' . $p['sku']; break; }
             if ($p['ean'] !== '' && str_contains($line, $p['ean']))             { $hit = $p; $how = 'EAN ' . $p['ean']; break; }
         }
-        // 2. Le nom complet tel quel — et parmi les noms contenus dans la
+        // 2. Le nom complet tel quel, et parmi les noms contenus dans la
         //    ligne, LE PLUS LONG. Sans ce tri, « Praliny orzechowe duże »
         //    tomberait sur « Praliny orzechowe » simplement parce qu'il vient
         //    en premier dans le catalogue : on livrerait le mauvais article
@@ -117,11 +117,11 @@ function wsm_inbox_parse(PDO $pdo, string $body): array {
             }
             if (count($best) === 1) { $hit = $best[0]; $how = 'pełna nazwa'; }
             elseif (count($best) > 1) {
-                $unknown[] = ['line' => $line, 'why' => 'pasuje do kilku produktów — doprecyzuj'];
+                $unknown[] = ['line' => $line, 'why' => 'pasuje do kilku produktów, doprecyzuj'];
                 continue;
             }
         }
-        // 3. Tous les mots significatifs du nom présents dans la ligne — et
+        // 3. Tous les mots significatifs du nom présents dans la ligne, et
         //    un seul produit qui corresponde. Deux candidats : on renonce,
         //    parce qu'un mauvais produit coûte plus cher qu'un non-reconnu.
         if (!$hit) {
@@ -134,7 +134,7 @@ function wsm_inbox_parse(PDO $pdo, string $body): array {
             }
             if (count($cands) === 1) { $hit = $cands[0]; $how = 'słowa nazwy'; }
             elseif (count($cands) > 1) {
-                $unknown[] = ['line' => $line, 'why' => 'pasuje do kilku produktów — doprecyzuj'];
+                $unknown[] = ['line' => $line, 'why' => 'pasuje do kilku produktów, doprecyzuj'];
                 continue;
             }
         }

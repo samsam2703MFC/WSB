@@ -20,7 +20,7 @@ export interface AdminSession {
 function secret(): Uint8Array {
   const raw = process.env.ADMIN_SESSION_SECRET;
   if (!raw || raw.length < 32) {
-    throw new Error('ADMIN_SESSION_SECRET is missing or shorter than 32 characters — see .env.example.');
+    throw new Error('ADMIN_SESSION_SECRET is missing or shorter than 32 characters, see .env.example.');
   }
   return new TextEncoder().encode(raw);
 }

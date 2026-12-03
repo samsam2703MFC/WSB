@@ -6,7 +6,7 @@ import React from 'react';
 export interface TooltipProps {
   /** The trigger. Wrap exactly one interactive element. */
   children: React.ReactNode;
-  /** Short label — a fragment, no full stop. */
+  /** Short label, a fragment, no full stop. */
   content: React.ReactNode;
   placement?: 'top' | 'bottom' | 'left' | 'right';
   style?: React.CSSProperties;

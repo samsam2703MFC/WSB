@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import '../globals.css';
 
 /**
- * Root layout for the shareable theme page — a third root layout, in its own route
+ * Root layout for the shareable theme page, a third root layout, in its own route
  * group, because it belongs to neither the 8-locale landing nor the French-only
  * console: it is a link you hand to one client.
  *

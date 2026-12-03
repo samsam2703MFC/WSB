@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_golive.php — le grand ménage d'avant l'ouverture.
+//  e2e_golive.php, le grand ménage d'avant l'ouverture.
 //
 //  POURQUOI IL EXISTE. Une boutique qu'on met au point accumule des centaines
 //  de commandes de test. Le jour de l'ouverture, ces chiffres ne sont pas
@@ -8,7 +8,7 @@
 //  qui n'a jamais eu lieu, les factures partent de FV/240 au lieu de FV/1, et
 //  le magasin affiche des stocks venus d'un essai de septembre.
 //
-//  CE QUE CE TEST GARDE — et chaque point est une façon de tout casser :
+//  CE QUE CE TEST GARDE, et chaque point est une façon de tout casser :
 //
 //  1. LE CATALOGUE SURVIT. Un ménage qui emporte les produits, les réglages ou
 //     les comptes n'est pas un ménage, c'est une réinstallation. Et il
@@ -39,14 +39,14 @@ require_once dirname(__DIR__) . '/auth.php';
 require_once dirname(__DIR__) . '/shop.php';
 require_once dirname(__DIR__) . '/golive.php';
 
-echo "webshop_mrszoko — end-to-end zerowanie przed startem\n\n";
+echo "webshop_mrszoko, end-to-end zerowanie przed startem\n\n";
 
 // ON TRAVAILLE SUR UNE COPIE. Un test qui vide la vraie base de développement
-// emporterait le travail de tout le monde — et il suffirait de le lancer par
+// emporterait le travail de tout le monde, et il suffirait de le lancer par
 // distraction.
 $src = dirname(__DIR__) . '/data/webshop_mrszoko.sqlite';
 $tmp = sys_get_temp_dir() . '/wsm_golive_' . bin2hex(random_bytes(4)) . '.sqlite';
-if (!is_file($src)) { echo "  (base de développement absente — rien à copier)\n"; exit(0); }
+if (!is_file($src)) { echo "  (base de développement absente, rien à copier)\n"; exit(0); }
 copy($src, $tmp);
 register_shutdown_function(fn() => @unlink($tmp));
 $pdo = new PDO('sqlite:' . $tmp, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);

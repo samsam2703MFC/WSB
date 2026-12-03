@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_crm.php — preuve que la fiche client ne raconte pas d'histoires.
+//  e2e_crm.php, preuve que la fiche client ne raconte pas d'histoires.
 //
 //  Ce qui est démontré, dans l'ordre du danger :
 //
@@ -27,7 +27,7 @@ require_once dirname(__DIR__) . '/db.php';
 require_once dirname(__DIR__) . '/crm.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end CRM (klienci, plakietki, notatki)\n\n";
+echo "webshop_mrszoko, end-to-end CRM (klienci, plakietki, notatki)\n\n";
 
 $sfx = bin2hex(random_bytes(3));
 $mail = "crm.$sfx@example.com";
@@ -66,7 +66,7 @@ ok('le chiffre d\'affaires exclut l\'impayée ET l\'annulée',
     (int) $moi['revenue'] === 30000, $moi['revenue']);
 ok('l\'impayée est comptée à part, pour qu\'elle se voie',
     (int) $moi['unpaid'] === 1, $moi['unpaid']);
-ok('une commande annulée n\'est PAS un impayé — elle n\'existe plus',
+ok('une commande annulée n\'est PAS un impayé, elle n\'existe plus',
     (int) $moi['unpaid'] === 1, $moi['unpaid']);
 
 // ---- 2. Le client, c'est l'adresse ---------------------------------------------------
@@ -77,7 +77,7 @@ $n = 0; $moi2 = null;
 foreach ($liste2 as $c) if (strtolower($c['email']) === $mail) { $n++; $moi2 = $c; }
 ok('une adresse en majuscules N\'EST PAS un second client', $n === 1, $n);
 ok('et son achat s\'ajoute au total', (int) $moi2['revenue'] === 45000, $moi2['revenue']);
-ok('le nom retenu est celui de la commande la PLUS RÉCENTE — la correction gagne',
+ok('le nom retenu est celui de la commande la PLUS RÉCENTE, la correction gagne',
     str_contains(mb_strtoupper((string) $moi2['name']), 'POPRAWIONY'), $moi2['name']);
 
 // ---- 3. Les badges se calculent ---------------------------------------------------------
@@ -86,7 +86,7 @@ $seuil = wsm_crm_seuil_vip($liste2);
 $bd = wsm_crm_badges($moi2, $seuil);
 ok('trois achats payés font un habitué', isset($bd['staly']), array_keys($bd));
 ok('l\'impayé est signalé', isset($bd['nieoplacone']), array_keys($bd));
-ok('il n\'est pas « nowy » — il a payé', !isset($bd['nowy']), array_keys($bd));
+ok('il n\'est pas « nowy », il a payé', !isset($bd['nowy']), array_keys($bd));
 
 // Quelqu'un qui n'a jamais payé n'est PAS un client endormi : il n'a jamais
 // commencé. La différence compte, parce qu'on ne relance pas les deux pareil.
@@ -97,7 +97,7 @@ $jm = null;
 foreach ($liste3 as $c) if (strtolower($c['email']) === $jamais) $jm = $c;
 $bj = wsm_crm_badges($jm, wsm_crm_seuil_vip($liste3));
 ok('un curieux qui n\'a jamais payé est « bez zakupu »', isset($bj['nowy']), array_keys($bj));
-ok('et il n\'est PAS marqué « śpiący » — on ne perd pas ce qu\'on n\'a jamais eu',
+ok('et il n\'est PAS marqué « śpiący », on ne perd pas ce qu\'on n\'a jamais eu',
     !isset($bj['spiacy']), array_keys($bj));
 
 // Un vrai dormeur : a payé, puis plus rien depuis longtemps.
@@ -108,12 +108,12 @@ $dm = null;
 foreach ($liste4 as $c) if (strtolower($c['email']) === $dort) $dm = $c;
 $bdm = wsm_crm_badges($dm, wsm_crm_seuil_vip($liste4));
 ok('un client qui a payé puis disparu est « śpiący »', isset($bdm['spiacy']), array_keys($bdm));
-ok('et le badge dit depuis COMBIEN de jours — un « inactif » sans durée n\'aide personne',
+ok('et le badge dit depuis COMBIEN de jours, un « inactif » sans durée n\'aide personne',
     preg_match('/\d+ dni/', (string) ($bdm['spiacy'] ?? '')) === 1, $bdm['spiacy'] ?? null);
 
 // Le badge de haut de panier annonce un FAIT, pas une proportion : sur un jeu
 // où beaucoup de clients partagent le même montant, « top 10 % » s'affiche sur
-// bien plus de 10 % — et personne ne va vérifier.
+// bien plus de 10 %, et personne ne va vérifier.
 foreach ($liste4 as $c) {
     $b = wsm_crm_badges($c, $seuil);
     if (isset($b['vip'])) {
@@ -217,7 +217,7 @@ for ($i = 0; $i < 4; $i++) $cmd($frais, 'dostarczone', 'oplacone', 30000, date('
 $al4 = wsm_crm_alerts($pdo, 200);
 $bruit = false;
 foreach ($al4 as $a) if ($a['email'] === $frais && $a['type'] === 'decroche') $bruit = true;
-ok('un habitué qui a commandé hier ne déclenche rien — une alerte de trop tue les alertes',
+ok('un habitué qui a commandé hier ne déclenche rien, une alerte de trop tue les alertes',
     $bruit === false);
 
 // ---- 8. Concentration, cohortes, nouveaux contre fidèles ---------------------------------
@@ -244,7 +244,7 @@ $somme = 0;
 foreach ($nvr as $m) $somme += (int) $m['nouveau'] + (int) $m['fidele'];
 ok('aucune part n\'est négative', $somme >= 0, $somme);
 
-// Le PREMIER achat compte comme « nouveau », le suivant comme « fidèle » —
+// Le PREMIER achat compte comme « nouveau », le suivant comme « fidèle »,
 // sinon la courbe raconte l'inverse de ce qui se passe.
 $sep = "sep.$sfx@example.com";
 $cmd($sep, 'dostarczone', 'oplacone', 10000, date('Y-m-d H:i:s', time() - 40 * 86400));
@@ -255,7 +255,7 @@ foreach ($nvr2 as $m) { $nNouv += (int) $m['nouveau']; $nFid += (int) $m['fidele
 ok('le second achat bascule du côté « fidèle »', $nFid > 0, [$nNouv, $nFid]);
 ok('et le premier reste du côté « nouveau »', $nNouv > 0, [$nNouv, $nFid]);
 
-// ---- 7. Ce qu'il achète : pièces, kilos — et un produit renommé reste un produit -----------------
+// ---- 7. Ce qu'il achète : pièces, kilos, et un produit renommé reste un produit -----------------
 //
 // L'équipe parle en kilos (« ten kontrahent bierze 100 kg miesięcznie »),
 // jamais en pièces ni en zlotys. Et le regroupement se fait par IDENTIFIANT :
@@ -274,10 +274,10 @@ $li->execute([$o2, "prod-c-$sfx", 'Kakao',                        1, 10000,  250
 $li->execute([$o3, "prod-a-$sfx", 'Tabliczka 70%',              100, 90000, 10000]);
 $fk = wsm_crm_client($pdo, $kup);
 $top = $fk['top'] ?? [];
-ok('trois produits, pas quatre — le renommé est regroupé', count($top) === 3, array_column($top, 'name'));
+ok('trois produits, pas quatre, le renommé est regroupé', count($top) === 3, array_column($top, 'name'));
 $pa = null; foreach ($top as $tp) if (($tp['product_id'] ?? '') === "prod-a-$sfx") $pa = $tp;
 ok('le produit renommé porte son nom le plus récent', ($pa['name'] ?? '') === 'Tabliczka 70%', $pa['name'] ?? null);
-ok('ses pièces s\'additionnent — l\'impayée exclue', (int) ($pa['q'] ?? 0) === 15, $pa['q'] ?? null);
+ok('ses pièces s\'additionnent, l\'impayée exclue', (int) ($pa['q'] ?? 0) === 15, $pa['q'] ?? null);
 ok('ses kilos aussi', (int) ($pa['g'] ?? 0) === 1500, $pa['g'] ?? null);
 ok('trié par valeur, le meilleur d\'abord',
    ($top[0]['product_id'] ?? '') === "prod-a-$sfx" && (int) ($top[0]['v'] ?? 0) === 30000, $top[0] ?? null);
@@ -296,5 +296,5 @@ foreach ([$mail, strtoupper($mail), $jamais, $dort, $parti, $frais, $sep, $kup] 
     $pdo->prepare("DELETE FROM wsm_orders WHERE LOWER(email) = ?")->execute([strtolower($m)]);
 }
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

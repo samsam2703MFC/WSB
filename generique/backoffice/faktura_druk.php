@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  faktura_druk.php — le document lui-même, tel qu'il s'imprime.
+//  faktura_druk.php, le document lui-même, tel qu'il s'imprime.
 //
 //  Inclus par faktury.php avec $i (la facture hydratée). Volontairement sans
 //  la console autour : c'est une page qui doit tenir sur une feuille A4 et
 //  produire un PDF correct par l'impression du navigateur. Pas de
-//  bibliothèque PDF à maintenir pour un document d'une page — et le résultat
+//  bibliothèque PDF à maintenir pour un document d'une page, et le résultat
 //  est identique sur tous les postes, parce que le rendu est du HTML.
 //
 //  Rien n'est recalculé ici : tout vient de la facture, figée à l'émission.
@@ -21,7 +21,7 @@ $zl = fn(int $g) => number_format($g / 100, 2, ',', ' ');
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= h($i['number']) ?> — <?= h($i['seller_name']) ?></title>
+<title><?= h($i['number']) ?>, <?= h($i['seller_name']) ?></title>
 <link rel="stylesheet" href="_ds/mister-szoko/global.css">
 <link rel="stylesheet" href="_ds/mister-szoko/brand.css">
 <style>
@@ -97,7 +97,7 @@ $zl = fn(int $g) => number_format($g / 100, 2, ',', ' ');
 <?php if ($i['kind'] === 'paragon'):
   // La ventilation par TAUX, pas par ligne : c'est ce que porte un ticket, et
   // c'est ce qu'un comptable y cherche. Les lettres A/B/C/D sont la convention
-  // polonaise — A = 23 %, B = 8 %, C = 5 %, D = 0 %.
+  // polonaise, A = 23 %, B = 8 %, C = 5 %, D = 0 %.
   $lettre = fn(float $t): string => [23 => 'A', 8 => 'B', 5 => 'C', 0 => 'D'][(int) round($t * 100)] ?? 'A';
   $parTaux = wsm_paragon_ptu($i['items']); ?>
 <div class="ticket">
@@ -147,7 +147,7 @@ $zl = fn(int $g) => number_format($g / 100, 2, ',', ' ');
         // en a l'air sans l'être se retrouve produit à l'administration. ?>
   <div class="t-note">
     Dokument sprzedaży dla klienta indywidualnego bez NIP.<br>
-    <b>Nie jest paragonem fiskalnym</b> — nie pochodzi z kasy rejestrującej.
+    <b>Nie jest paragonem fiskalnym</b>, nie pochodzi z kasy rejestrującej.
     <?php if ($i['note'] !== ''): ?><br><?= h($i['note']) ?><?php endif; ?>
   </div>
 </div>
@@ -228,7 +228,7 @@ $zl = fn(int $g) => number_format($g / 100, 2, ',', ' ');
   </div>
 
   <?php if ($i['reverse_charge']): ?>
-  <div class="rc"><b>Odwrotne obciążenie</b> — podatek rozlicza nabywca
+  <div class="rc"><b>Odwrotne obciążenie</b>, podatek rozlicza nabywca
     (art. 28b ustawy o VAT / mechanizm odwrotnego obciążenia w obrocie wewnątrzwspólnotowym).</div>
   <?php endif; ?>
 
@@ -237,10 +237,10 @@ $zl = fn(int $g) => number_format($g / 100, 2, ',', ' ');
     Płatność przelewem na rachunek:<br>
     <b><?= h($i['iban']) ?></b><?= $i['bank'] !== '' ? ' · ' . h($i['bank']) : '' ?><br>
     W tytule prosimy podać numer <b><?= h($i['number']) ?></b>.
-    <?php if ($i['paid']): ?><br><b>Zapłacono</b> — dokument nie wymaga przelewu.<?php endif; ?>
+    <?php if ($i['paid']): ?><br><b>Zapłacono</b>, dokument nie wymaga przelewu.<?php endif; ?>
   </div>
   <?php else: ?>
-  <div class="pay">Dokument dla klienta indywidualnego bez NIP — e-paragon, nie faktura.</div>
+  <div class="pay">Dokument dla klienta indywidualnego bez NIP, e-paragon, nie faktura.</div>
   <?php endif; ?>
 
   <?php if ($i['kind'] === 'proforma'): ?>

@@ -213,7 +213,7 @@ $copier = function (string $de, string $vers) use (&$copier): void {
 foreach ($systemes as $slug => $s) {
     $out = rtrim($sortie, '/') . "/$slug";
     @mkdir($out, 0775, true);
-    $tete = "/* Généré par tools/build-ds.php depuis webshops/$slug/design-system — ne pas éditer. */\n";
+    $tete = "/* Généré par tools/build-ds.php depuis webshops/$slug/design-system, ne pas éditer. */\n";
 
     $tokens = $tete . $defauts($s['defs']);
     foreach ($s['css'] as $f => $txt) $tokens .= "\n/* ---- $f ---- */\n" . trim($txt) . "\n";

@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 /**
- * sections.php — le KREATOR : des pages composées de sections, depuis la console.
+ * sections.php, le KREATOR : des pages composées de sections, depuis la console.
  *
  * Strony donnait une page = un titre, un chapeau, un corps, une image. Un
  * site se compose autrement : un bandeau avec photo, puis un texte à deux
  * colonnes, puis une galerie, puis trois tuiles, puis une question-réponse,
  * puis un appel à l'action. Chacune de ces briques est ici une SECTION d'un
  * TYPE connu, avec ses champs, son image ou ses images, ses textes dans les
- * trois langues — et la vitrine sait la rendre (lib.php, sekcja_html).
+ * trois langues, et la vitrine sait la rendre (lib.php, sekcja_html).
  *
  * TROIS CIBLES pour une section : la page d'accueil (page_id = 0, où elle
  * prend place dans Układ strony au milieu des sections intégrées), une page
@@ -47,10 +47,10 @@ function wsm_section_types(): array {
     if ($t !== null) return $t;
     $cel = ['home', 'strona'];
     return $t = [
-        'hero' => ['label' => 'Nagłówek ze zdjęciem', 'opis' => 'Duże zdjęcie w tle, tytuł, hasło, przycisk — jak u góry strony głównej.',
+        'hero' => ['label' => 'Nagłówek ze zdjęciem', 'opis' => 'Duże zdjęcie w tle, tytuł, hasło, przycisk, jak u góry strony głównej.',
             'pola' => ['title', 'lead', 'cta'], 'obraz' => true, 'items' => null,
             'styl' => ['srodek'], 'ustawienia' => ['wysokosc' => ['Wysokość', ['normalny' => 'Normalna', 'wysoki' => 'Wysoka']]], 'cel' => $cel],
-        'tekst' => ['label' => 'Tekst', 'opis' => 'Tytuł i treść — akapity, listy, pogrubienia, linki, obrazy w tekście.',
+        'tekst' => ['label' => 'Tekst', 'opis' => 'Tytuł i treść, akapity, listy, pogrubienia, linki, obrazy w tekście.',
             'pola' => ['title', 'body'], 'obraz' => false, 'items' => null,
             'styl' => ['waski'], 'ustawienia' => ['kolumny' => ['Kolumny', ['1' => 'Jedna', '2' => 'Dwie']]], 'cel' => $cel],
         'tekst_foto' => ['label' => 'Tekst ze zdjęciem', 'opis' => 'Zdjęcie obok tekstu, z przyciskiem. Karta jasna albo ciemna.',
@@ -63,11 +63,11 @@ function wsm_section_types(): array {
             'pola' => ['title'], 'obraz' => false,
             'items' => ['max' => 12, 'pola' => ['t' => 'Podpis'], 'obraz' => true],
             'styl' => [], 'ustawienia' => ['kolumny' => ['Kolumny', ['2' => 'Dwie', '3' => 'Trzy', '4' => 'Cztery']]], 'cel' => $cel],
-        'kafelki' => ['label' => 'Kafelki', 'opis' => 'Do sześciu kart z ikoną, tytułem i opisem — jak trzy obietnice.',
+        'kafelki' => ['label' => 'Kafelki', 'opis' => 'Do sześciu kart z ikoną, tytułem i opisem, jak trzy obietnice.',
             'pola' => ['title', 'lead'], 'obraz' => false,
             'items' => ['max' => 6, 'pola' => ['t' => 'Tytuł kafelka', 'd' => 'Opis'], 'obraz' => true],
             'styl' => [], 'ustawienia' => ['kolumny' => ['Kolumny', ['2' => 'Dwie', '3' => 'Trzy', '4' => 'Cztery']]], 'cel' => $cel],
-        'baner' => ['label' => 'Baner z przyciskiem', 'opis' => 'Pasek z tytułem, zdaniem i przyciskiem — zaproszenie do działania.',
+        'baner' => ['label' => 'Baner z przyciskiem', 'opis' => 'Pasek z tytułem, zdaniem i przyciskiem, zaproszenie do działania.',
             'pola' => ['title', 'lead', 'cta'], 'obraz' => false, 'items' => null,
             'styl' => ['ciemny', 'akcent'], 'ustawienia' => [], 'cel' => $cel],
         'faq' => ['label' => 'Pytania i odpowiedzi', 'opis' => 'Do dziesięciu pytań, każde rozwijane kliknięciem.',
@@ -80,7 +80,7 @@ function wsm_section_types(): array {
         'odstep' => ['label' => 'Odstęp / linia', 'opis' => 'Powietrze między sekcjami, z linią albo bez.',
             'pola' => [], 'obraz' => false, 'items' => null,
             'styl' => ['linia'], 'ustawienia' => ['rozmiar' => ['Rozmiar', ['maly' => 'Mały', 'duzy' => 'Duży']]], 'cel' => $cel],
-        'ogloszenie' => ['label' => 'Pasek ogłoszeń (cały sklep)', 'opis' => 'Jedno zdanie nad nagłówkiem, na każdej stronie — promocja, przerwa, nowość. Z linkiem.',
+        'ogloszenie' => ['label' => 'Pasek ogłoszeń (cały sklep)', 'opis' => 'Jedno zdanie nad nagłówkiem, na każdej stronie, promocja, przerwa, nowość. Z linkiem.',
             'pola' => ['body', 'cta'], 'obraz' => false, 'items' => null,
             'styl' => ['ciemny', 'akcent'], 'ustawienia' => [], 'cel' => ['site']],
     ];
@@ -283,10 +283,10 @@ function wsm_section_save(PDO $pdo, ?int $id, array $in, string $actor = '', arr
         $t[$lang] = $row;
     }
     // Une section sans aucun texte polonais ni image ni items n'est pas une
-    // section — sauf l'odstęp, qui n'a rien à dire.
+    // section, sauf l'odstęp, qui n'a rien à dire.
     $pl = $t[WSM_SECTION_BASE_LANG] ?? null;
     $plVide = !$pl || implode('', $pl) === '';
-    if ($type !== 'odstep' && $plVide && $img === '') $errs['title'] = 'Wpisz coś po polsku — to język bazowy, na który spadają pozostałe';
+    if ($type !== 'odstep' && $plVide && $img === '') $errs['title'] = 'Wpisz coś po polsku, to język bazowy, na który spadają pozostałe';
 
     if ($errs) return null;
 

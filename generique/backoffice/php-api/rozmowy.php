@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  rozmowy.php — « Umów rozmowę » : le client demande qu'on le rappelle.
+//  rozmowy.php, « Umów rozmowę » : le client demande qu'on le rappelle.
 //
 //  LA DEMANDE (PDG, 29/11/2026) : « un assistant Troop dans le coin haut à
 //  droite, visible partout et tout le temps : prends rendez-vous avec nous ;
@@ -10,7 +10,7 @@
 //  LE CHEMIN :
 //   1. Le client laisse son nom, la façon dont il veut être joint (téléphone,
 //      SMS ou e-mail) et de quoi le joindre. Mêmes garde-fous que le contact,
-//      par le même code : champ piège, jeton horodaté signé, plafond par IP —
+//      par le même code : champ piège, jeton horodaté signé, plafond par IP,
 //      compté AVEC les messages du contact, car c'est la même porte.
 //   2. La demande entre dans la messagerie (Poczta), comme un courrier reçu,
 //      et dans wsm_rozmowy. Le client reçoit un accusé : SMS s'il a donné un
@@ -95,7 +95,7 @@ function wsm_rozmowa_sms_tekst(string $rodzaj, string $lang, array $vars): strin
 
 /**
  * Le client demande qu'on le rappelle.
- * @return array{0:int, 1:array<string,string>} [id, erreurs] — les clés
+ * @return array{0:int, 1:array<string,string>} [id, erreurs], les clés
  *         d'erreur (name, phone, email, consent, _limit, _bot, _db) sont
  *         traduites par la boutique ; les valeurs sont pour le journal.
  */
@@ -138,7 +138,7 @@ function wsm_rozmowa_submit(PDO $pdo, array $in, string $lang = 'pl'): array {
     // plafond du formulaire de contact (wsm_contact_trop).
     $mid = wsm_mail_queue($pdo, [
         'email' => $mail, 'direction' => 'wejscie',
-        'subject' => 'Umów rozmowę — ' . $imie . ' (' . $kanalPl . ')',
+        'subject' => 'Umów rozmowę, ' . $imie . ' (' . $kanalPl . ')',
         'body' => $tresc, 'actor' => 'formularz|' . $ip,
     ]);
     try {
@@ -163,7 +163,7 @@ function wsm_rozmowa_get(PDO $pdo, int $id): ?array {
 }
 
 /**
- * Prévient le client — l'accusé (« potwierdzenie ») ou le rappel 5 minutes
+ * Prévient le client, l'accusé (« potwierdzenie ») ou le rappel 5 minutes
  * avant (« przypomnienie »). Un SMS s'il a un numéro et que SMSAPI est
  * configuré, à une heure décente ; sinon un e-mail s'il a une adresse.
  * Silencieux à la moindre panne : la demande est DÉJÀ enregistrée.
@@ -207,7 +207,7 @@ function wsm_rozmowa_powiadom(PDO $pdo, int $id, string $rodzaj): string {
 
 /**
  * Les demandes, pour la console : les nouvelles d'abord (la plus ancienne en
- * tête — elle attend depuis le plus longtemps), puis les appels prévus dans
+ * tête, elle attend depuis le plus longtemps), puis les appels prévus dans
  * l'ordre de l'heure, puis les trente dernières closes.
  * @return array{nowe:array, zaplanowane:array, zamkniete:array}
  */
@@ -234,7 +234,7 @@ function wsm_rozmowa_zaplanuj(PDO $pdo, int $id, int $ts, string $actor): array 
                    updated_at = ?, updated_by = ? WHERE id = ?")
         ->execute([date('Y-m-d H:i:s', $ts), date('Y-m-d H:i:s', wsm_rozmowa_teraz()), mb_substr($actor, 0, 120), $id]);
     return [true, 'Rozmowa z ' . $r['imie'] . ' o ' . wsm_rozmowa_fmt($ts, 'H:i') . (wsm_rozmowa_fmt($ts, 'Y-m-d') !== wsm_rozmowa_fmt(wsm_rozmowa_teraz(), 'Y-m-d') ? ' (' . wsm_rozmowa_fmt($ts, 'd.m') . ')' : '')
-                  . ' — przypomnienie pójdzie ' . WSM_ROZMOWA_PRZED_MIN . ' min wcześniej.'];
+                  . ', przypomnienie pójdzie ' . WSM_ROZMOWA_PRZED_MIN . ' min wcześniej.'];
 }
 
 /** Zrobiona, anulowana, ou de nouveau « nowa ». */
@@ -244,7 +244,7 @@ function wsm_rozmowa_status(PDO $pdo, int $id, string $status, string $actor): a
     if (!$r) return [false, 'Nie ma takiej prośby.'];
     $pdo->prepare("UPDATE wsm_rozmowy SET status = ?, updated_at = ?, updated_by = ? WHERE id = ?")
         ->execute([$status, date('Y-m-d H:i:s', wsm_rozmowa_teraz()), mb_substr($actor, 0, 120), $id]);
-    return [true, $r['imie'] . ' — ' . WSM_ROZMOWA_STATUSY[$status] . '.'];
+    return [true, $r['imie'] . ', ' . WSM_ROZMOWA_STATUSY[$status] . '.'];
 }
 
 /**

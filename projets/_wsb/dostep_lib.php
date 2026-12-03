@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  dostep_lib.php — l'entrée des écrans internes d'un projet (Back office…) par
+//  dostep_lib.php, l'entrée des écrans internes d'un projet (Back office…) par
 //  la PORTE GÉNÉRALE WSB, la même que celle des consoles de boutique :
 //
 //    1. le numéro de téléphone → un code de 6 chiffres par SMS (valable 5 minutes) ;
@@ -13,7 +13,7 @@
 //  site : projets/<nom>/centrala.php. Il ne voit ni la liste, ni le jeton SMSAPI.
 //
 //  LISTE VIDE. Tant que le sklep n'a pas de compte, le mot de passe du projet sert
-//  (projets/<nom>/htpasswd), vérifié ici — Apache ne le demande plus lui-même.
+//  (projets/<nom>/htpasswd), vérifié ici, Apache ne le demande plus lui-même.
 //
 //  Toutes les 15 minutes, le siège redit si le numéro a toujours un compte : retiré
 //  de la liste → la session se ferme. Siège injoignable : la session continue

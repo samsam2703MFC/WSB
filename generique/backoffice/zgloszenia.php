@@ -1,16 +1,16 @@
 <?php
 // ============================================================================
-//  zgloszenia.php — réclamations, rétractations, et liens directs.
+//  zgloszenia.php, réclamations, rétractations, et liens directs.
 //
 //  POURQUOI CES DEUX CHOSES SUR LE MÊME ÉCRAN : ce sont les deux bouts d'une
-//  même journée. Le lien fait venir, la réclamation fait revenir — ou partir.
+//  même journée. Le lien fait venir, la réclamation fait revenir, ou partir.
 //  Les séparer sur deux pages obligerait à ouvrir les deux chaque matin.
 //
 //  LE CHIFFRE QUI COMMANDE L'ÉCRAN : les jours restants avant que le silence
 //  vaille acceptation. Le droit polonais donne QUATORZE JOURS pour répondre à
 //  une réclamation ; passé ce délai sans réponse, elle est réputée acceptée.
 //  Ce n'est pas une bonne pratique, c'est le prix du produit. Les dossiers
-//  sont donc triés par URGENCE, pas par date d'ouverture — un dossier neuf ne
+//  sont donc triés par URGENCE, pas par date d'ouverture, un dossier neuf ne
 //  doit jamais passer devant un dossier qui expire demain.
 // ============================================================================
 declare(strict_types=1);
@@ -102,12 +102,12 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Zgłoszenia' => null]);
 ?>
 
   <p class="hint">
-    <b>Milczenie kosztuje towar.</b> Na reklamację masz <b>14 dni</b> na odpowiedź —
+    <b>Milczenie kosztuje towar.</b> Na reklamację masz <b>14 dni</b> na odpowiedź,
     po tym terminie uznaje się ją za <b>przyjętą</b>. Dlatego lista jest ułożona
     według <b>pozostałych dni</b>, nie według daty wpłynięcia: świeże zgłoszenie
     nigdy nie wyprzedza tego, które wygasa jutro.
     Odstąpienie od umowy przysługuje przez 14 dni od odbioru; reklamacja z tytułu
-    wady — przez 2 lata. <b>Zwrot nigdy nie przekroczy tego, co zapłacono.</b>
+    wady, przez 2 lata. <b>Zwrot nigdy nie przekroczy tego, co zapłacono.</b>
   </p>
 
   <div class="kpis">
@@ -140,7 +140,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Zgłoszenia' => null]);
         <span class="jours<?= $cls ?>">
           <?= (int) $c['reponse_reste'] >= 0
               ? (int) $c['reponse_reste'] . ' dni na odpowiedź'
-              : 'PO TERMINIE o ' . abs((int) $c['reponse_reste']) . ' dni — milczenie = zgoda' ?>
+              : 'PO TERMINIE o ' . abs((int) $c['reponse_reste']) . ' dni, milczenie = zgoda' ?>
         </span>
         <?php else: ?>
         <span class="jours"><?= h((string) $c['statut_label']) ?></span>
@@ -167,7 +167,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Zgłoszenia' => null]);
           </select></label>
         <label>Zwrot (zł)
           <input type="text" name="zwrot" inputmode="decimal" placeholder="0,00"></label>
-        <label>Decyzja — to trafi do klienta
+        <label>Decyzja, to trafi do klienta
           <textarea name="decision" rows="2"><?= h((string) $c['decision']) ?></textarea></label>
         <button class="primary" type="submit" name="zapisz_zgl" value="1">Zapisz</button>
       </form>
@@ -179,11 +179,11 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Zgłoszenia' => null]);
   <div class="panel">
     <h2>Linki bezpośrednie</h2>
     <p class="hint" style="margin-bottom:14px">
-      Link, którego nie da się policzyć, wraca co roku „bo działał” — a to opinia, nie liczba.
+      Link, którego nie da się policzyć, wraca co roku „bo działał”, a to opinia, nie liczba.
       <b>Kliknięcia i zamówienia to dwie kolumny</b>, nigdy jeden wskaźnik: tysiąc kliknięć bez
       sprzedaży i dziesięć kliknięć z dwiema sprzedażami to dwie różne historie.
-      Link może od razu <b>ustawić kod rabatowy</b> — inaczej klient szuka, gdzie go wpisać, i zamyka kartę.
-      <b>Nie śledzimy ludzi</b>: żadnego ciasteczka identyfikującego, żadnego adresu IP — tylko nazwa
+      Link może od razu <b>ustawić kod rabatowy</b>, inaczej klient szuka, gdzie go wpisać, i zamyka kartę.
+      <b>Nie śledzimy ludzi</b>: żadnego ciasteczka identyfikującego, żadnego adresu IP, tylko nazwa
       linku zapisana na zamówieniu.
     </p>
     <?php if ($links): ?>
@@ -197,7 +197,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Zgłoszenia' => null]);
         <td data-l="Link"><b><?= h((string) $l['nom']) ?></b><br>
           <span class="url"><?= h(wsm_link_url($baseSklep, (string) $l['code'])) ?></span></td>
         <td data-l="Cel"><?= h((string) $l['cible_label']) ?></td>
-        <td data-l="Kod"><?= trim((string) $l['kod']) !== '' ? '<b class="url">' . h((string) $l['kod']) . '</b>' : '—' ?></td>
+        <td data-l="Kod"><?= trim((string) $l['kod']) !== '' ? '<b class="url">' . h((string) $l['kod']) . '</b>' : '-' ?></td>
         <td data-l="Kliknięć" class="num"><?= (int) $l['klikniec'] ?></td>
         <td data-l="Zamówień" class="num"><?= (int) $l['zamowien'] ?></td>
         <td data-l="Obrót" class="num"><?= h(wsm_claim_zl((int) $l['obrot'])) ?></td>
@@ -225,7 +225,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Zgłoszenia' => null]);
     <form class="add" method="post">
       <input type="hidden" name="_t" value="<?= h($csrf) ?>">
       <input type="hidden" name="nowy_link" value="1">
-      <label>Nazwa — do czego służy
+      <label>Nazwa, do czego służy
         <input type="text" name="nom" placeholder="np. newsletter listopad"
                value="<?= h((string) ($linkPost['nom'] ?? '')) ?>"></label>
       <label>Cel
@@ -236,7 +236,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Zgłoszenia' => null]);
         </select></label>
       <label>Produkt (dla karty i koszyka)
         <select name="produkt">
-          <option value="">—</option>
+          <option value="">-</option>
           <?php foreach ($produits as $p): ?>
           <option value="<?= h((string) $p['id']) ?>"<?= ($linkPost['produkt'] ?? '') === (string) $p['id'] ? ' selected' : '' ?>><?= h((string) $p['nom']) ?></option>
           <?php endforeach; ?>

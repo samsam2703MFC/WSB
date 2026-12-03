@@ -1,12 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Icon } from './Icon';
 
-/** Read-only status pill. Not interactive — use Tag for removable filters. */
+/** Read-only status pill. Not interactive, use Tag for removable filters. */
 export interface BadgeProps {
   children?: ReactNode;
   /** `warm` is reserved for the "Nouveau" module badge. */
   tone?: 'neutral' | 'brand' | 'warm' | 'success' | 'warning' | 'danger' | 'info' | 'inverse';
-  /** Leading status dot — the house style for location/compliance state. */
+  /** Leading status dot, the house style for location/compliance state. */
   dot?: boolean;
   /** Icon name from public/icons, shown instead of / next to the dot. */
   icon?: string;

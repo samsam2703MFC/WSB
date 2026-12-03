@@ -1,5 +1,5 @@
 /**
- * Stripe integration — STUBBED.
+ * Stripe integration, STUBBED.
  *
  * The `stripe` package is deliberately not a dependency yet: no keys were
  * available for this cut. Everything Stripe-shaped funnels through this module so
@@ -40,7 +40,7 @@ export async function createCheckoutSession(req: CheckoutRequest): Promise<Check
   if (!stripeConfigured()) {
     return {
       status: 'stub',
-      reason: 'STRIPE_SECRET_KEY absent — aucune session Checkout créée.',
+      reason: 'STRIPE_SECRET_KEY absent, aucune session Checkout créée.',
     };
   }
   // Real implementation goes here (see the header comment). Until then a
@@ -56,12 +56,12 @@ export type WebhookVerification =
 
 /**
  * Verifies the `stripe-signature` header. Refuses everything while
- * STRIPE_WEBHOOK_SECRET is unset — an unverified webhook must never be trusted to
+ * STRIPE_WEBHOOK_SECRET is unset, an unverified webhook must never be trusted to
  * mutate tfb_subscriptions.
  */
 export async function verifyWebhook(rawBody: string, signature: string | null): Promise<WebhookVerification> {
   if (!STRIPE_WEBHOOK_SECRET) {
-    return { ok: false, reason: 'STRIPE_WEBHOOK_SECRET absent — webhook refusé.' };
+    return { ok: false, reason: 'STRIPE_WEBHOOK_SECRET absent, webhook refusé.' };
   }
   if (!signature) {
     return { ok: false, reason: 'En-tête stripe-signature manquant.' };
@@ -72,7 +72,7 @@ export async function verifyWebhook(rawBody: string, signature: string | null): 
 
 export async function createBillingPortalSession(customerId: string, returnUrl: string): Promise<CheckoutResult> {
   if (!stripeConfigured()) {
-    return { status: 'stub', reason: 'STRIPE_SECRET_KEY absent — portail client indisponible.' };
+    return { status: 'stub', reason: 'STRIPE_SECRET_KEY absent, portail client indisponible.' };
   }
   throw new Error(`Stripe est configuré mais createBillingPortalSession n'est pas implémenté (${customerId} → ${returnUrl}).`);
 }

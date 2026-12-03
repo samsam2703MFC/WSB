@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_inpost_kanal.php — le canal InPost, de bout en bout.
+//  e2e_inpost_kanal.php, le canal InPost, de bout en bout.
 //
 //  CE QUI MANQUAIT POUR « FINIR » L'INTÉGRATION. La création du colis et
 //  l'étiquette existaient depuis longtemps. Deux morceaux manquaient, et ce
@@ -17,7 +17,7 @@
 //
 //  Le transport est remplaçable : un test ne dérange jamais InPost, et c'est
 //  le seul moyen d'éprouver un jeton périmé ou une organisation de sandbox
-//  avec un jeton de production — les deux pannes qui arrivent vraiment.
+//  avec un jeton de production, les deux pannes qui arrivent vraiment.
 //
 //  Usage :  php tests/e2e_inpost_kanal.php
 // ============================================================================
@@ -36,7 +36,7 @@ require_once dirname(__DIR__) . '/shop.php';
 require_once dirname(__DIR__) . '/inpost.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end kanal InPost\n\n";
+echo "webshop_mrszoko, end-to-end kanal InPost\n\n";
 
 // On force une configuration en mémoire : le dépôt est public, aucun vrai
 // jeton n'y vit, et le test ne doit rien exiger du serveur.
@@ -125,7 +125,7 @@ ok('… et ne fait pas avancer la commande', $st === 'wyslane' && $av === 0, [$s
 $sh = (string) $pdo->query("SELECT status FROM wsm_shipments WHERE order_id = $oid")->fetchColumn();
 ok('… mais l\'état du colis est écrit', $sh === 'sent_from_source_branch', $sh);
 
-// Livré : LA seule transition automatique. Le reste ne touche pas la commande —
+// Livré : LA seule transition automatique. Le reste ne touche pas la commande,
 // faire reculer une commande sur un statut mal interprété serait pire que de
 // ne rien savoir.
 wsm_inpost_transport(fn() => [200, ['status' => 'delivered']]);

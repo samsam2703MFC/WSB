@@ -6,7 +6,7 @@ export const LOCALES = ['fr', 'en', 'nl', 'de', 'pl', 'uk', 'ru', 'ar'] as const
 
 export type Locale = (typeof LOCALES)[number];
 
-/** French is tfb_languages.is_default — the fallback for every missing string. */
+/** French is tfb_languages.is_default, the fallback for every missing string. */
 export const DEFAULT_LOCALE: Locale = (process.env.DEFAULT_LOCALE as Locale) || 'fr';
 
 /** Arabic is the only RTL locale (tfb_languages.is_rtl). */

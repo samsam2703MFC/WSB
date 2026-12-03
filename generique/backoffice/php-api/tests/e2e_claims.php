@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  e2e_claims.php — réclamations, rétractations, et liens tracés.
+//  e2e_claims.php, réclamations, rétractations, et liens tracés.
 //
 //  CE QUI COÛTE LE PLUS CHER ICI : le silence. Le droit polonais donne
 //  QUATORZE JOURS pour répondre à une réclamation ; passé ce délai sans
-//  réponse, elle est réputée ACCEPTÉE. Ne rien faire coûte donc le produit —
+//  réponse, elle est réputée ACCEPTÉE. Ne rien faire coûte donc le produit,
 //  et c'est la seule règle du logiciel où l'inaction a un prix.
 //
 //  Ce qui est démontré, dans l'ordre du danger :
@@ -15,7 +15,7 @@
 //      n'est pas un retard annulé.
 //   3. L'URGENCE COMMANDE LE TRI, pas la date d'ouverture.
 //   4. LE DÉLAI DE RÉTRACTATION SE COMPTE DEPUIS LA DATE LA PLUS TARDIVE
-//      DONT ON EST SÛR — compter depuis la commande volerait des jours.
+//      DONT ON EST SÛR, compter depuis la commande volerait des jours.
 //   5. DEUX DOSSIERS OUVERTS SUR LE MÊME SUJET, JAMAIS.
 //   6. UNE DEMANDE NE SE SUPPRIME PAS.
 //   7. UN LIEN COMPTE SES CLICS ET SES VENTES SÉPARÉMENT, et ne promet
@@ -42,7 +42,7 @@ wsm_mail_transport(fn(array $m) => [true, '']);
 wsm_claims_ensure($pdo);
 wsm_links_ensure($pdo);
 
-echo "webshop_mrszoko — end-to-end zgłoszenia i linki\n\n";
+echo "webshop_mrszoko, end-to-end zgłoszenia i linki\n\n";
 
 $sfx = bin2hex(random_bytes(3));
 register_shutdown_function(function () use ($pdo, $sfx) {
@@ -122,7 +122,7 @@ $pdo->prepare("UPDATE wsm_claims SET created_at = ? WHERE id = ?")
     ->execute([date('Y-m-d H:i:s', time() - 20 * 86400), $cid]);
 $vieux = wsm_claim_get($pdo, $cid);
 ok('vingt jours plus tard le compteur est NÉGATIF', (int) $vieux['reponse_reste'] < 0, $vieux['reponse_reste']);
-ok('et le silence vaut désormais acceptation — c\'est la loi', $vieux['milczenie_zgoda'] === true);
+ok('et le silence vaut désormais acceptation, c\'est la loi', $vieux['milczenie_zgoda'] === true);
 
 // ---- 3. Le tri met l'urgence devant --------------------------------------------------------
 echo "\n-- pilne idą pierwsze --\n";
@@ -133,7 +133,7 @@ ok('le dossier en retard passe devant le dossier neuf',
    ($rangs[$cid] ?? 99) < ($rangs[$cid3] ?? -1), $rangs);
 $restes = array_map(fn($x) => (int) $x['reponse_reste'], $liste);
 $trie = $restes; sort($trie);
-ok('les restes sont bien croissants — le plus urgent d\'abord', $restes === $trie, $restes);
+ok('les restes sont bien croissants, le plus urgent d\'abord', $restes === $trie, $restes);
 
 // ---- 4. Le remboursement est BORNÉ ----------------------------------------------------------
 echo "\n-- zwrot nigdy nie przekracza zapłaconego --\n";
@@ -156,7 +156,7 @@ ok('et n\'a rien rendu', (int) wsm_claim_get($pdo, $cid3)['refund_gross'] === 0)
 // Règle 6 : la ligne SUBSISTE.
 $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_claims WHERE id = ?");
 $st->execute([$cid]);
-ok('le dossier clos SUBSISTE — une preuve ne se détruit pas', (int) $st->fetchColumn() === 1);
+ok('le dossier clos SUBSISTE, une preuve ne se détruit pas', (int) $st->fetchColumn() === 1);
 
 // ---- 5. Le délai de rétractation part de la date la plus tardive ------------------------------
 echo "\n-- termin odstąpienia liczy się od najpóźniejszej pewnej daty --\n";
@@ -204,12 +204,12 @@ wsm_promo_save($pdo, ['code' => 'LNK' . $sfx, 'kind' => 'procent', 'pct' => '10'
                                     'produkt' => $pid, 'kod' => 'LNK' . $sfx], 'test');
 ok('un lien complet est créé', $lc !== '', $lm);
 ok('son code est court et lisible', strlen($lc) >= 4 && strlen($lc) <= 12, $lc);
-ok('sans O/0/I/1/l — on le dicte au téléphone', !preg_match('/[O0I1]/', $lc), $lc);
+ok('sans O/0/I/1/l, on le dicte au téléphone', !preg_match('/[O0I1]/', $lc), $lc);
 
 $l = wsm_link_find($pdo, $lc);
 ok('on le retrouve par son code', $l !== null && (string) $l['produkt'] === $pid);
 // Le code est stocké NORMALISÉ (majuscules) : c'est ce que la caisse
-// comparera, et le lien doit porter exactement cette forme-là — sinon il
+// comparera, et le lien doit porter exactement cette forme-là, sinon il
 // promettrait un code que le panier ne reconnaîtrait pas.
 ok('et il porte le code de réduction, sous sa forme normalisée',
    (string) $l['kod'] === strtoupper('LNK' . $sfx), $l['kod']);
@@ -240,7 +240,7 @@ ok('la source est FIGÉE sur la commande', (string) $st->fetchColumn() === $lc);
 $vu = null;
 foreach (wsm_links_list($pdo) as $x) if ((string) $x['code'] === $lc) $vu = $x;
 ok('le lien compte désormais une commande', $vu && (int) $vu['zamowien'] === 1, $vu['zamowien'] ?? null);
-ok('mais zéro de chiffre d\'affaires — elle n\'est pas payée',
+ok('mais zéro de chiffre d\'affaires, elle n\'est pas payée',
    $vu && (int) $vu['obrot'] === 0, $vu['obrot'] ?? null);
 wsm_order_mark_paid($pdo, (int) $oL['id'], 'test');
 $vu = null;
@@ -298,5 +298,5 @@ foreach ([
 if ($hote === null) unset($_SERVER['HTTP_HOST']); else $_SERVER['HTTP_HOST'] = $hote;
 if ($uri === null) unset($_SERVER['REQUEST_URI']); else $_SERVER['REQUEST_URI'] = $uri;
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

@@ -6,7 +6,7 @@ import { LOCALES, DEFAULT_LOCALE, isLocale } from '@/lib/i18n/config';
  * the visitor's Accept-Language when it names one we serve, and French otherwise
  * (tfb_languages.is_default).
  *
- * /api and /admin are untouched — the console is French-only and the API takes its
+ * /api and /admin are untouched, the console is French-only and the API takes its
  * locale from ?lang=.
  */
 function pickLocale(request: NextRequest): string {
@@ -45,7 +45,7 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   // Everything except the API, the back office, the per-tenant theme page, and Next's
-  // own assets. /preview/<slug> is a link handed to one client and is not localised —
+  // own assets. /preview/<slug> is a link handed to one client and is not localised,
   // without this it would be redirected to /fr/preview/<slug>, which does not exist.
   matcher: ['/((?!api|admin|preview|_next|favicon.ico|icons|brand).*)'],
 };

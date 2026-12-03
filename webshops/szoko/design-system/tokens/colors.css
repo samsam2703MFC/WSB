@@ -1,4 +1,4 @@
-/* Szoko Shop — Color system
+/* Szoko Shop, Color system
    Rooted in the logo's deep chocolate brown (#41281A).
    Warm, edible palette: chocolate darks, cream neutrals, caramel + berry accents.
 
@@ -11,7 +11,7 @@
    Les anciens noms (--choco-*, --cream-*, --caramel-*…) restent en fin de
    fichier, en ALIAS : les prototypes de ce dossier et les teintes produit déjà
    enregistrées en base (swatch_from / swatch_to) les emploient encore. Le code
-   n'a plus le droit de s'en servir — tools/build-ds.php --check le refuse. */
+   n'a plus le droit de s'en servir, tools/build-ds.php --check le refuse. */
 :root {
   /* ---- Brand scale (chocolate) ---- */
   --brand-950: #1C0D06;
@@ -25,7 +25,7 @@
   --brand-200: #D8BCA3;
   --brand-100: #ECDECE;
 
-  /* ---- Paper scale (cream — warm neutrals / surfaces) ---- */
+  /* ---- Paper scale (cream, warm neutrals / surfaces) ---- */
   --paper-50:  #FBF6EF; /* page background */
   --paper-100: #F5ECDE;
   --paper-200: #ECDECB;
@@ -41,11 +41,11 @@
 
   /* ---- Accents ---- */
   --accent-600: #A96A2C;
-  --accent-500: #C68A3C; /* warm gold caramel — primary accent */
+  --accent-500: #C68A3C; /* warm gold caramel, primary accent */
   --accent-400: #DDA556;
   --highlight:  #E0B24A; /* foil / premium highlight */
   --sale-strong: #8E2A45;
-  --sale:        #A93A57; /* raspberry pairing — sale / editorial pop */
+  --sale:        #A93A57; /* raspberry pairing, sale / editorial pop */
   --pistachio:   #7C8A4E; /* garnish green */
 
   /* ---- Semantic (warm-tuned) ---- */
@@ -90,7 +90,7 @@
   --price:          var(--brand-800);
 
   /* ================= Surfaces de la boutique (habit « Apple ») ========== */
-  --paper:        #FFFFFF;   /* le papier — Wygląd → Tło strony le change */
+  --paper:        #FFFFFF;   /* le papier, Wygląd → Tło strony le change */
   --paper-soft:   #F7F3EE;   /* les bandes et panneaux gris chaud */
   --hairline:     #EBE3D9;   /* les filets entre les lignes */
   --hairline-soft: #EFE4D8;  /* le contour des vignettes du panier */
@@ -103,7 +103,7 @@
   --link-hover: color-mix(in srgb, var(--accent-600) 64%, black);
 
   /* ================= La console (commune à toutes les boutiques, avec
-     les neutres de la marque) — gris chauds de l'habit « Apple » ========= */
+     les neutres de la marque), gris chauds de l'habit « Apple » ========= */
   --bo-page:        #F5F3F0;
   --bo-raised:      #F7F5F2;
   --bo-sunken:      #EFEBE6;
@@ -120,7 +120,7 @@
   --shadow-tint: 46, 22, 12;
   --scrim-tint:  43, 26, 18;
 
-  /* ================= Anciens noms — alias, pour les prototypes et les
+  /* ================= Anciens noms, alias, pour les prototypes et les
      teintes produit enregistrées en base. Interdits dans le code. ========= */
   --choco-950: var(--brand-950);
   --choco-900: var(--brand-900);

@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_budowa.php — le Kreator : la boutique composée en sections (sections.php,
+//  e2e_budowa.php, le Kreator : la boutique composée en sections (sections.php,
 //  budowa.php, sekcja_html dans la vitrine).
 //
 //  Ce qui est démontré, dans l'ordre du danger :
@@ -9,12 +9,12 @@
 //      image, ses items, ses styles, et où il peut se poser. Le pasek ogłoszeń
 //      ne va que sur tout le site ; les autres sur l'accueil et les pages.
 //   2. LE REFUS AVANT L'ÉCRITURE : type inconnu, mauvaise cible, texte sans
-//      polonais, image hors médiathèque, bouton javascript:, corps trop long —
+//      polonais, image hors médiathèque, bouton javascript:, corps trop long,
 //      rien n'est écrit tant qu'il y a un refus, et l'écran sait pourquoi.
 //   3. LE POLONAIS EST LA GRILLE : une traduction remplit la même case (3e
 //      photo = 3e légende), champ par champ ; une case vide montre le polonais.
 //   4. L'ACCUEIL EST UNE SEULE FILE : Układ voit les sections, les cache, les
-//      monte au-dessus du catalogue — jamais au-dessus du nagłówek — et le
+//      monte au-dessus du catalogue, jamais au-dessus du nagłówek, et le
 //      nagłówek natif peut céder la place à celui du Kreator.
 //   5. LA PAGE SERVIE (boutique sur 8091) porte les sections à leur place,
 //      le HTML saisi devenu texte, le pasek sur toutes les pages avec un lien
@@ -41,7 +41,7 @@ require_once dirname(__DIR__) . '/sections.php';
 require_once dirname(__DIR__) . '/layout.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end Kreator strony (sekcje)\n\n";
+echo "webshop_mrszoko, end-to-end Kreator strony (sekcje)\n\n";
 
 $sfx = bin2hex(random_bytes(3));
 $racine = dirname(__DIR__, 4);
@@ -66,19 +66,19 @@ wsm_sections_ensure($pdo);
 ok('les deux tables existent après ensure', wsm_table_exists($pdo, 'wsm_sections') && wsm_table_exists($pdo, 'wsm_section_i18n'));
 
 // ---- 2. Refus ------------------------------------------------------------------------------
-echo "\n-- odmowy: zły rodzaj, złe miejsce, bez polskiego, zły obraz, zły adres — nic nie zapisane --\n";
+echo "\n-- odmowy: zły rodzaj, złe miejsce, bez polskiego, zły obraz, zły adres, nic nie zapisane --\n";
 ok('un type inconnu est refusé', $sv(['page_id' => 0, 'type' => 'wideo', 't' => ['pl' => ['title' => 'x']]]) === null && isset($E['type']), $E);
 ok('le pasek ogłoszeń sur l\'accueil est refusé', $sv(['page_id' => 0, 'type' => 'ogloszenie', 't' => ['pl' => ['body' => 'x']]]) === null && isset($E['page_id']), $E);
 ok('des kafelki sur tout le site sont refusés', $sv(['page_id' => -1, 'type' => 'kafelki', 't' => ['pl' => ['title' => 'x']]]) === null && isset($E['page_id']), $E);
 ok('une page inexistante est refusée', $sv(['page_id' => 999999, 'type' => 'tekst', 't' => ['pl' => ['title' => 'x']]]) === null && isset($E['page_id']), $E);
-ok('un texte seulement en anglais est refusé — le polonais est la base', $sv(['page_id' => 0, 'type' => 'tekst', 't' => ['en' => ['title' => 'Only EN']]]) === null && isset($E['title']), $E);
+ok('un texte seulement en anglais est refusé, le polonais est la base', $sv(['page_id' => 0, 'type' => 'tekst', 't' => ['en' => ['title' => 'Only EN']]]) === null && isset($E['title']), $E);
 ok('une image hors médiathèque est refusée', $sv(['page_id' => 0, 'type' => 'foto', 'image_url' => 'http://evil.test/x.png', 't' => ['pl' => ['lead' => 'x']]]) === null && isset($E['image_url']), $E);
 ok('une image d\'item hors médiathèque est refusée', $sv(['page_id' => 0, 'type' => 'galeria', 't' => ['pl' => ['title' => 'x', 'items' => [['t' => 'a', 'img' => 'http://evil.test/x.png']]]]]) === null && isset($E['items']), $E);
 ok('un bouton javascript: est refusé', $sv(['page_id' => 0, 'type' => 'baner', 't' => ['pl' => ['title' => 'x', 'cta_label' => 'go', 'cta_url' => 'javascript:alert(1)']]]) === null && isset($E['cta_url']), $E);
 ok('un corps trop long est refusé', $sv(['page_id' => 0, 'type' => 'tekst', 't' => ['pl' => ['title' => 'x', 'body' => str_repeat('a', WSM_PAGE_BODY_MAX + 1)]]]) === null && isset($E['body']), $E);
 ok('rien n\'a été écrit par ces refus', (int) $pdo->query("SELECT COUNT(*) FROM wsm_sections WHERE updated_by = 'test'")->fetchColumn() === 0);
 $idOd = $sv(['page_id' => 0, 'type' => 'odstep', 'published' => 1, 'styl' => ['linia', 'nieznany'], 'ustawienia' => ['rozmiar' => 'ogromny']]);
-ok('un odstęp sans rien est accepté — il est fait de rien', $idOd !== null, $E);
+ok('un odstęp sans rien est accepté, il est fait de rien', $idOd !== null, $E);
 $od = wsm_section_get($pdo, (int) $idOd);
 ok('un style inconnu tombe, un réglage inconnu prend le défaut', $od['styl'] === ['linia'] && $od['ustawienia'] === ['rozmiar' => 'maly'], [$od['styl'], $od['ustawienia']]);
 
@@ -140,7 +140,7 @@ for ($i = 0; $i < 20; $i++) wsm_layout_move($pdo, 'home', "sekcja:$idK", 'up', '
 ok('… jusqu\'au-dessus du catalogue', array_search("sekcja:$idK", $cles(), true) < array_search('katalog', $cles(), true), $cles());
 $c = $cles();
 ok('… jamais au-dessus du nagłówek ni du pasek', $c[0] === 'hero' && $c[1] === 'pasek' && $c[2] === "sekcja:$idK", $c);
-ok('le nagłówek natif se cache — un nagłówek du Kreator peut prendre sa place', wsm_layout_toggle($pdo, 'home', 'hero', 'test') && wsm_layout_get($pdo, 'home')[0]['on'] === 0);
+ok('le nagłówek natif se cache, un nagłówek du Kreator peut prendre sa place', wsm_layout_toggle($pdo, 'home', 'hero', 'test') && wsm_layout_get($pdo, 'home')[0]['on'] === 0);
 wsm_layout_toggle($pdo, 'home', 'hero', 'test');
 ok('le catalogue, lui, reste', !wsm_layout_toggle($pdo, 'home', 'katalog', 'test'));
 
@@ -150,7 +150,7 @@ $pg = wsm_page_save($pdo, null, ['kind' => 'strona', 'slug' => "kreator-$sfx", '
     't' => ['pl' => ['title' => "Kreator $sfx", 'body' => 'Treść strony.']]], 'test', $E);
 ok('une page d\'essai existe', $pg !== null, $E);
 $blok = wsm_page_save($pdo, null, ['kind' => 'blok', 'published' => 1, 't' => ['pl' => ['title' => "Blok $sfx", 'body' => 'b']]], 'test', $E);
-ok('une section sous un BLOC est refusée — un bloc n\'a pas de page', $sv(['page_id' => $blok, 'type' => 'tekst', 't' => ['pl' => ['title' => 'x']]]) === null && isset($E['page_id']), $E);
+ok('une section sous un BLOC est refusée, un bloc n\'a pas de page', $sv(['page_id' => $blok, 'type' => 'tekst', 't' => ['pl' => ['title' => 'x']]]) === null && isset($E['page_id']), $E);
 $idT = $sv(['page_id' => $pg, 'type' => 'tekst', 'published' => 1, 'ustawienia' => ['kolumny' => '2'],
     't' => ['pl' => ['title' => 'Tekst', 'body' => "Akapit z **pogrubieniem** i <script>alert(1)</script>.\n\n- raz\n- dwa"]]]);
 $idQ = $sv(['page_id' => $pg, 'type' => 'faq', 'published' => 1,
@@ -185,7 +185,7 @@ $get = function (string $path) use ($base): ?string {
     return $h === false ? null : $h;
 };
 $h = $get('/');
-if ($h === null) { echo "  (sklep na 8091 nie odpowiada — pominięte)\n"; }
+if ($h === null) { echo "  (sklep na 8091 nie odpowiada, pominięte)\n"; }
 else {
     ok('l\'accueil porte les kafelki, à leur place (avant le catalogue)', str_contains($h, 'id="sek-' . $idK . '"') && strpos($h, 'id="sek-' . $idK . '"') < strpos($h, 'id="katalog"'));
     ok('… l\'item avec son icône de la médiathèque, en trois colonnes', preg_match('/class="promise-ikona" src="[^"]*media\/aaaaaaaaaaaaaaaaaaaaaaaa\.webp"/', $h) === 1 && str_contains($h, 'kafelki kafelki--3'));
@@ -248,5 +248,5 @@ foreach ($pdo->query("SELECT id FROM wsm_sections WHERE updated_by = 'test'")->f
 if ($blok) wsm_page_delete($pdo, (int) $blok);
 wsm_layout_reset($pdo, 'home');
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

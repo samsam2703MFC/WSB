@@ -1,9 +1,9 @@
 <?php
 // ============================================================================
-//  e2e_upsell.php — preuve que les suggestions ne mentent pas.
+//  e2e_upsell.php, preuve que les suggestions ne mentent pas.
 //
 //  UNE SUGGESTION EST UNE AFFIRMATION. « Souvent acheté ensemble » sous deux
-//  produits que personne n'a jamais commandés ensemble est un mensonge —
+//  produits que personne n'a jamais commandés ensemble est un mensonge,
 //  petit, invisible, et qui décrédibilise le reste de la page le jour où
 //  quelqu'un le remarque.
 //
@@ -33,7 +33,7 @@ require_once dirname(__DIR__) . '/shop.php';
 require_once dirname(__DIR__) . '/upsell.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end propozycje produktów\n\n";
+echo "webshop_mrszoko, end-to-end propozycje produktów\n\n";
 
 $sfx = bin2hex(random_bytes(3));
 register_shutdown_function(function () use ($pdo, $sfx) {
@@ -113,7 +113,7 @@ ok('il y a des suggestions', count($sug) > 0, count($sug));
 $parId = [];
 foreach ($sug as $x) $parId[$x['product']['id']] = $x;
 ok('B est proposé', isset($parId[$B]));
-ok('et marqué « razem » — c\'est vrai', ($parId[$B]['source'] ?? '') === 'razem', $parId[$B]['source'] ?? null);
+ok('et marqué « razem », c\'est vrai', ($parId[$B]['source'] ?? '') === 'razem', $parId[$B]['source'] ?? null);
 ok('avec le nombre de commandes communes', (int) ($parId[$B]['n'] ?? 0) === 2, $parId[$B]['n'] ?? null);
 
 foreach ($sug as $x) {
@@ -124,8 +124,8 @@ foreach ($sug as $x) {
 }
 // Le repli lui-même, appelé seul : sur MySQL 8, sa première requête (AVG et
 // une colonne nue) tombait sous ONLY_FULL_GROUP_BY, le try l'avalait, et la
-// boutique n'en proposait plus aucun — sans qu'aucun test ne le voie.
-ok('le repli « même rayon » répond — MySQL compris', count(wsm_upsell_voisins($pdo, [$A], 3)) > 0);
+// boutique n'en proposait plus aucun, sans qu'aucun test ne le voie.
+ok('le repli « même rayon » répond, MySQL compris', count(wsm_upsell_voisins($pdo, [$A], 3)) > 0);
 ok('la clé de libellé distingue les deux',
    wsm_upsell_cle('razem') !== wsm_upsell_cle('kategoria'));
 ok('et « razem » a bien sa propre clé', wsm_upsell_cle('razem') === 'upsell.together');
@@ -135,7 +135,7 @@ echo "\n-- nigdy tego, co już jest w koszyku --\n";
 $sug2 = wsm_upsell_for($pdo, [$A, $B], 'pl');
 $ids2 = array_map(fn($x) => $x['product']['id'], $sug2);
 ok('A n\'est pas proposé', !in_array($A, $ids2, true), $ids2);
-ok('B non plus — il est déjà pris', !in_array($B, $ids2, true), $ids2);
+ok('B non plus, il est déjà pris', !in_array($B, $ids2, true), $ids2);
 
 // ---- 5. Jamais ce qu'on ne peut pas vendre -----------------------------------------------
 echo "\n-- nigdy tego, czego nie da się sprzedać --\n";
@@ -180,5 +180,5 @@ foreach (['pl', 'en', 'uk'] as $l) {
     ok("« upsell.shelf » existe en $l", trim((string) ($S['upsell.shelf'] ?? '')) !== '', $l);
 }
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

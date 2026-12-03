@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  delivery.php — server-authoritative delivery (livraison) module.
+//  delivery.php, server-authoritative delivery (livraison) module.
 //  Owns the status machine and every mutation; the front-end calls these as an
 //  API and never mutates a delivery directly.
 //
@@ -47,9 +47,9 @@ function wsm_delivery_shape(array $r): array {
     return [
         'id'         => (int) $r['id'],
         'ref'        => $r['ref'],
-        'client'     => $r['client'] ?? '—',
+        'client'     => $r['client'] ?? '-',
         'client_code'=> $r['client_code'] ?? '',
-        'point'      => $r['point'] ?? '—',
+        'point'      => $r['point'] ?? '-',
         'adresse'    => $r['adresse'] ?? '',
         'driver'     => $r['driver'] ?? '',
         'driver_color'=> $r['driver_color'] ?? '#8D1D2C',
@@ -76,7 +76,7 @@ function wsm_delivery_events(PDO $pdo, int $id): array {
     return $st->fetchAll();
 }
 
-/** KPIs computed live from wsm_deliveries — proof the module is data-driven. */
+/** KPIs computed live from wsm_deliveries, proof the module is data-driven. */
 function wsm_delivery_kpis(PDO $pdo): array {
     $rows = $pdo->query("SELECT status, COUNT(*) n, COALESCE(SUM(ca),0) ca, COALESCE(SUM(couts),0) couts
                          FROM wsm_deliveries GROUP BY status")->fetchAll();
@@ -166,7 +166,7 @@ function wsm_delivery_assign(PDO $pdo, int $id, ?int $driverId, ?int $roundId, s
     }
     $st = $pdo->prepare("UPDATE wsm_deliveries SET driver_id=?, round_id=?, status=? WHERE id=?");
     $st->execute([$driverId, $roundId, 'assignée', $id]);
-    wsm_delivery_log($pdo, $id, 'assignée', 'Kierowca ' . ($driverName ?: '—'), $actor);
+    wsm_delivery_log($pdo, $id, 'assignée', 'Kierowca ' . ($driverName ?: '-'), $actor);
     return wsm_delivery_get($pdo, $id);
 }
 

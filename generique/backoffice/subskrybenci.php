@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  subskrybenci.php — qui a dit oui, à quoi, quand ; et qui a dit non.
+//  subskrybenci.php, qui a dit oui, à quoi, quand ; et qui a dit non.
 //
 //  C'est le REGISTRE DES CONSENTEMENTS : pour chaque adresse, la date, la
 //  source (pied de page, caisse), le texte exact de la case cochée et
 //  l'adresse IP. C'est lui qu'on montre si quelqu'un demande « d'où tenez-vous
-//  mon adresse ? » — d'où l'export CSV.
+//  mon adresse ? », d'où l'export CSV.
 //
 //  « Usuń dane » (droit à l'effacement) supprime la fiche, mais GARDE le refus
 //  sur la fiche client : sinon l'adresse reviendrait au prochain achat, et on
@@ -75,7 +75,7 @@ $st = $pdo->prepare("SELECT * FROM wsm_subscribers" . ($where ? ' WHERE ' . impl
 $st->execute($args);
 $rows = $st->fetchAll();
 $kpi = wsm_mkt_kpis($pdo);
-$etiq = ['aktywny' => ['ok', 'aktywny'], 'oczekuje' => ['wait', 'czeka na potwierdzenie'], 'wypisany' => ['bad', 'wypisany'], '' => ['', '—']];
+$etiq = ['aktywny' => ['ok', 'aktywny'], 'oczekuje' => ['wait', 'czeka na potwierdzenie'], 'wypisany' => ['bad', 'wypisany'], '' => ['', '-']];
 
 console_head('Subskrybenci', $me, <<<'CSS'
   .hint { color: var(--text-muted); font-size: 13.5px; margin: 0 0 18px; max-width: 86ch; line-height: 1.6; }
@@ -110,7 +110,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Subskrybenci' =>
 <div class="panel"><div class="tablewrap"><table class="rwd">
   <thead><tr><th>Adres</th><th>Źródło</th><th>Newsletter</th><th>SMS</th><th>Zgoda</th><th></th></tr></thead>
   <tbody>
-  <?php if (!$rows): ?><tr><td colspan="6" class="muted">Nikogo — zapisy przychodzą ze stopki sklepu i z kasy.</td></tr><?php endif; ?>
+  <?php if (!$rows): ?><tr><td colspan="6" class="muted">Nikogo, zapisy przychodzą ze stopki sklepu i z kasy.</td></tr><?php endif; ?>
   <?php foreach ($rows as $r): [$ce, $le] = $etiq[(string) $r['email_status']] ?? ['', (string) $r['email_status']];
         [$cs, $ls] = $etiq[(string) $r['sms_status']] ?? ['', (string) $r['sms_status']]; ?>
   <tr>

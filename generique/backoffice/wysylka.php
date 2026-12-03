@@ -1,14 +1,14 @@
 <?php
 // ============================================================================
-//  wysylka.php — le panneau d'expédition.
+//  wysylka.php, le panneau d'expédition.
 //
 //  CE QUE CET ÉCRAN EXISTE POUR EMPÊCHER : une commande payée dont le colis
-//  n'est jamais créé. Elle ne fait aucun bruit — elle est payée, elle attend,
+//  n'est jamais créé. Elle ne fait aucun bruit, elle est payée, elle attend,
 //  et personne ne la cherche. Le client, lui, attend aussi, puis écrit, puis
 //  demande son argent. Un numéro de téléphone manquant suffit.
 //
 //  Le compteur « zablokowanych » est donc le chiffre de la page, en rouge, et
-//  chaque blocage est nommé À CÔTÉ de la commande — pas dans un journal.
+//  chaque blocage est nommé À CÔTÉ de la commande, pas dans un journal.
 //
 //  Sans jeton InPost, l'écran reste utile : il dit que la configuration
 //  manque, et la file sert alors de liste de colis à faire à la main.
@@ -48,21 +48,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } elseif (isset($_POST['odswiez']) && wsm_inpost_enabled()) {
         // LA VIE DU COLIS APRES SON DEPART. Sans ca, une commande restait
         // « Wysłane » pour toujours et la boutique etait le dernier endroit ou
-        // l'on apprenait qu'elle avait ete livree — le client, lui, le voyait
+        // l'on apprenait qu'elle avait ete livree, le client, lui, le voyait
         // sur le site du transporteur.
         [$vus, $av] = wsm_inpost_sync($pdo);
         $flash = 'Sprawdzono ' . $vus . ' przesyłek· zamówień oznaczonych jako dostarczone: ' . $av . '.';
         $kind  = 'ok';
     } elseif (!wsm_inpost_enabled()) {
         // LE TRANSPORTEUR FERMÉ SE DIT AVANT D'ESSAYER, PAS APRÈS.
-        // « Prêt » qualifiait la COMMANDE — téléphone, adresse, poids — et
+        // « Prêt » qualifiait la COMMANDE, téléphone, adresse, poids, et
         // ignorait si le canal était seulement ouvert. Le bouton annonçait
         // donc « Nadaj wszystkie gotowe (146) », lançait cent quarante-six
         // appels voués à l'échec, et rendait « Utworzono 0 przesyłek.
         // Zablokowanych: 146 ». Un compteur qui promet ce qu'il ne peut pas
         // tenir est la même faute que le bouton qui annonçait 300 sous une
         // liste de 200.
-        $flash = 'Kanał InPost jest zamknięty — bez tokenu i identyfikatora organizacji '
+        $flash = 'Kanał InPost jest zamknięty, bez tokenu i identyfikatora organizacji '
                . 'żadna przesyłka nie powstanie. Uzupełnij je w Ustawieniach.';
         $kind = 'err';
     } elseif (isset($_POST['nadaj'])) {
@@ -138,7 +138,7 @@ if ($detail) {
 ?>
 
   <p class="hint">
-    Zamówienie <b>zapłacone</b>, którego paczka nigdy nie powstała, <b>nie robi żadnego hałasu</b> —
+    Zamówienie <b>zapłacone</b>, którego paczka nigdy nie powstała, <b>nie robi żadnego hałasu</b>,
     jest opłacone, czeka, i nikt go nie szuka. Klient też czeka, potem pisze, potem prosi o zwrot.
     Wystarczy brakujący numer telefonu. Dlatego <b>to, co blokuje, jest nazwane obok zamówienia</b>,
     a nie w dzienniku. Lista pokazuje wyłącznie <b>zapłacone</b>: paczka do niezapłaconego zamówienia
@@ -149,7 +149,7 @@ if ($detail) {
   <div class="panel" style="border-color: color-mix(in srgb, var(--warn, #9a6a00) 40%, transparent)">
     <h2>InPost nie jest skonfigurowany</h2>
     <p class="hint">
-      Brakuje tokenu i identyfikatora organizacji — uzupełnij je w <a href="ustawienia.php">Integracjach</a>.
+      Brakuje tokenu i identyfikatora organizacji, uzupełnij je w <a href="ustawienia.php">Integracjach</a>.
       Do tego czasu <b>ten ekran nadal działa jako lista rzeczy do zrobienia</b>: paczki nadajesz ręcznie,
       a widzisz tu dokładnie które i co im brakuje.
     </p>
@@ -176,7 +176,7 @@ if ($detail) {
 
   <div class="kpis">
     <div class="kpi"><b><?= (int) $k['do_wyslania'] ?></b><span>do wysłania</span></div>
-    <div class="kpi pret"><b><?= (int) $k['gotowe'] ?></b><span>gotowych — nic nie brakuje</span></div>
+    <div class="kpi pret"><b><?= (int) $k['gotowe'] ?></b><span>gotowych, nic nie brakuje</span></div>
     <div class="kpi<?= $k['bloquees'] > 0 ? ' alarme' : '' ?>"><b><?= (int) $k['bloquees'] ?></b><span>zablokowanych</span></div>
     <div class="kpi"><b><?= (int) $k['wyslane'] ?></b><span>nadanych łącznie</span></div>
   </div>
@@ -228,10 +228,10 @@ if ($detail) {
       <?php if ($isAdmin && !$configure): ?>
       <?php // Canal fermé : pas de bouton qui promette. La raison est ICI, à
             // l'endroit où l'on allait cliquer, et pas seulement dans le
-            // bandeau du haut — c'est la même règle que l'écran KSeF. ?>
+            // bandeau du haut, c'est la même règle que l'écran KSeF. ?>
       <div class="barre">
         <span class="hint" style="margin:0">
-          <b>Nic stąd nie wyjdzie</b>, dopóki kanał InPost jest zamknięty — dlatego nie ma
+          <b>Nic stąd nie wyjdzie</b>, dopóki kanał InPost jest zamknięty, dlatego nie ma
           tu przycisku, który by to obiecywał. Lista poniżej pozostaje listą pracy: te paczki
           nadaje się na razie ręcznie.
         </span>
@@ -246,7 +246,7 @@ if ($detail) {
                 onclick="return confirm('Nadać wszystkie <?= (int) $k['gotowe'] ?> gotowych przesyłek? Tego nie da się cofnąć.');"
                 <?= (int) $k['gotowe'] === 0 ? ' disabled' : '' ?>>
           Nadaj wszystkie gotowe (<?= (int) $k['gotowe'] ?>)</button>
-        <span class="hint" style="margin:0">Zablokowanych nie da się zaznaczyć — najpierw uzupełnij dane w zamówieniu.</span>
+        <span class="hint" style="margin:0">Zablokowanych nie da się zaznaczyć, najpierw uzupełnij dane w zamówieniu.</span>
       </div>
       <?php endif; ?>
     </form>

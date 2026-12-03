@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  lib.php — socle de l'espace client Trooper (/trooper/).
+//  lib.php, socle de l'espace client Trooper (/trooper/).
 //
 //  Une seule adresse pour l'ADMIN CLIENT (propriétaire, administrateurs) et
 //  l'APPLICATION de travail (collaborateurs) : le menu suit le rôle, et
 //  CHAQUE opération est revérifiée côté serveur par php-api/agenci.php
-//  (wsm_ai_peut) — l'interface ne fait que cacher ce qui serait refusé.
+//  (wsm_ai_peut), l'interface ne fait que cacher ce qui serait refusé.
 //
 //  Connexion sans mot de passe : un lien à usage unique par e-mail. Le lien
 //  s'ouvre sur un bouton « Continuer » (POST) : les antivirus de messagerie
@@ -15,7 +15,7 @@
 //  elle ne se mêle ni à la console ni au panier de la boutique.
 //
 //  Accès support : la console ouvre un lien « support:<entreprise> » de
-//  30 minutes — lecture seule, bandeau visible, journalisé chez le client.
+//  30 minutes, lecture seule, bandeau visible, journalisé chez le client.
 // ============================================================================
 declare(strict_types=1);
 

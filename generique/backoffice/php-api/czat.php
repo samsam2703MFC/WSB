@@ -1,8 +1,8 @@
 <?php
 // ============================================================================
-//  czat.php — « Czat z Troopem » : l'assistant qui aide le client, en direct.
+//  czat.php, « Czat z Troopem » : l'assistant qui aide le client, en direct.
 //
-//  LA DEMANDE (PDG, 29/11/2026) : « peut-être un chat box pour les aider » —
+//  LA DEMANDE (PDG, 29/11/2026) : « peut-être un chat box pour les aider »,
 //  « avec l'IA, et un repli ». Deux moteurs, une seule réponse :
 //
 //   1. CLAUDE (Claude Opus 5.5, effort « low » : un chat doit répondre vite),
@@ -14,7 +14,7 @@
 //      montrer (des identifiants du catalogue, vérifiés ici), et s'il faut
 //      proposer « Umów rozmowę ». Il n'invente ni prix, ni délai, ni remise.
 //   2. LE REPLI, sans clé, en panne, au-delà du plafond ou sur un refus :
-//      la recherche de Troop (la boutique la passe en $repli) — les produits
+//      la recherche de Troop (la boutique la passe en $repli), les produits
 //      et le kit qu'elle trouve, ou l'invitation à demander un rappel.
 //
 //  CE QUE ÇA COÛTE EST BORNÉ : 30 messages par adresse IP et par heure, 1 500
@@ -71,7 +71,7 @@ function wsm_czat_schema(): array {
 }
 
 /**
- * Le prompt système : stable pour une langue et une devise données — il porte
+ * Le prompt système : stable pour une langue et une devise données, il porte
  * le catalogue, mis en cache (cache_control) : seuls les messages changent.
  * $katalog : [['id','nazwa','cena','rayon','opis'], …] déjà dans la langue et la devise du visiteur.
  */
@@ -103,7 +103,7 @@ function wsm_czat_system(string $marka, string $lang, string $waluta, array $kat
 
 /**
  * Demande une réponse à Claude.
- * @param array $historia [['role' => 'user'|'assistant', 'text' => …], …] — le dernier est la question.
+ * @param array $historia [['role' => 'user'|'assistant', 'text' => …], …], le dernier est la question.
  * @return array{ok:bool, odpowiedz:string, produkty:array, rozmowa:bool, blad:string}
  */
 function wsm_czat_ai(array $system, array $historia): array {

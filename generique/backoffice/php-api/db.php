@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  db.php — PDO factory for webshop_mrszoko. Connects to MySQL in prod or the
+//  db.php, PDO factory for webshop_mrszoko. Connects to MySQL in prod or the
 //  local SQLite mirror in dev/CI, and can bootstrap the schema on demand.
 // ============================================================================
 
@@ -27,7 +27,7 @@ function wsm_config(): array {
 }
 
 /**
- * Surcouche de configuration posée à l'exécution — c'est par là que les
+ * Surcouche de configuration posée à l'exécution, c'est par là que les
  * réglages saisis dans le back-office (settings.php) entrent en vigueur.
  * Séparée de wsm_config() pour une raison mécanique : lire la base exige une
  * connexion, et ouvrir la connexion exige la configuration. La surcouche est
@@ -43,7 +43,7 @@ function wsm_config_overlay(?array $patch = null): array {
 /**
  * LE NOM DE LA BOUTIQUE, là où il ne passe pas par la vitrine : titres de la
  * console, objets et signatures des e-mails, description du paiement. Il vit
- * dans Treści (clé « brand », en polonais) — un seul endroit à changer, et
+ * dans Treści (clé « brand », en polonais), un seul endroit à changer, et
  * pas un nom écrit en dur dans dix fichiers. Mister Szoko, puis Market
  * Levano, puis Szoko Shop : trois noms en deux semaines, ce n'est pas fini.
  */
@@ -61,14 +61,14 @@ function wsm_brand_name(): string {
 }
 
 /**
- * LE JOURNAL DES ERREURS, côté serveur : data/bledy.log (hors du site — le
+ * LE JOURNAL DES ERREURS, côté serveur : data/bledy.log (hors du site, le
  * dossier data/ répond 404 et n'est pas touché par le déploiement).
  *
  * Pourquoi un journal à nous : en production, une requête refusée par MySQL
  * et rattrapée par un « catch » qui rend un tableau vide ne laisse AUCUNE
  * trace. C'est ainsi qu'une comparaison de date à '' a fait afficher 0 dans
  * le B2B et le CRM sans que personne le sache. Désormais chaque refus de la
- * base est écrit ici, avec la requête — et le déploiement en affiche la fin.
+ * base est écrit ici, avec la requête, et le déploiement en affiche la fin.
  *
  * Les tests (ligne de commande) n'écrivent pas, sauf WSM_JOURNAL=1 : ils
  * provoquent des erreurs exprès.
@@ -117,7 +117,7 @@ function wsm_journal_lire(int $n = 20): array {
 
 /**
  * « Przejrzane » : les entrées lues passent en archive (« .1 », qui remplace
- * l'archive précédente) et la liste repart de zéro — le Pulpit ne montre
+ * l'archive précédente) et la liste repart de zéro, le Pulpit ne montre
  * plus que ce qui est arrivé APRÈS. Rien n'est effacé tant qu'une nouvelle
  * revue n'a pas eu lieu.
  */
@@ -138,8 +138,8 @@ function wsm_sql_trace(PDOException $e, string $sql): void {
 
 /**
  * PDO, avec une seule différence : toute requête refusée est écrite au
- * journal AVANT de remonter. Le comportement ne change pas — l'exception
- * remonte telle quelle, les « catch » existants font ce qu'ils faisaient —
+ * journal AVANT de remonter. Le comportement ne change pas, l'exception
+ * remonte telle quelle, les « catch » existants font ce qu'ils faisaient,
  * mais plus aucun refus n'est muet.
  */
 class WsmPDO extends PDO {
@@ -179,7 +179,7 @@ function wsm_pdo(): PDO {
     if ($cfg['engine'] === 'mysql') {
         $m = $cfg['mysql'];
         $dsn = "mysql:host={$m['host']};port={$m['port']};dbname={$m['name']};charset=utf8mb4";
-        // rowCount() d'un UPDATE : les lignes TROUVÉES, comme SQLite — pas
+        // rowCount() d'un UPDATE : les lignes TROUVÉES, comme SQLite, pas
         // seulement celles qui ont changé. Tout le code (et tous les tests,
         // joués sous SQLite) lit « > 0 » comme « la ligne existe et a été
         // traitée » ; sans ce drapeau, réécrire une valeur identique passait
@@ -217,7 +217,7 @@ function wsm_apply_schema(PDO $pdo): void {
     $file = __DIR__ . '/schema/webshop_mrszoko.' . ($cfg['engine'] === 'mysql' ? 'mysql' : 'sqlite') . '.sql';
     $sql = file_get_contents($file);
     if ($cfg['engine'] === 'mysql') {
-        // Target the CONFIGURED database (the connection's dbname — e.g. the
+        // Target the CONFIGURED database (the connection's dbname, e.g. the
         // server's `mrszoko`), which may differ from the canonical file's
         // webshop_mrszoko: drop the file's CREATE DATABASE / USE statements and
         // run everything else in the connected schema, statement by statement
@@ -271,7 +271,7 @@ function wsm_bootstrap(bool $seed = true): PDO {
     wsm_settings_apply($pdo);
     // Les profils redéfinis en console (roles.php). On CHARGE le fichier ici et
     // pas dans chaque écran : un droit qui s'applique sur un chemin et pas sur
-    // un autre est la panne la plus coûteuse de ce dépôt — deux listes qui
+    // un autre est la panne la plus coûteuse de ce dépôt, deux listes qui
     // décident de la même chose et ne disent pas pareil. Le coût est nul tant
     // que personne ne consulte un profil : la surcouche ne lit la base qu'au
     // premier appel de wsm_roles(), et la boutique publique n'en fait aucun.
@@ -281,7 +281,7 @@ function wsm_bootstrap(bool $seed = true): PDO {
 }
 
 /**
- * CE QUE LA BASE A REFUSÉ, DIT À LA PERSONNE DEVANT L'ÉCRAN — et écrit en
+ * CE QUE LA BASE A REFUSÉ, DIT À LA PERSONNE DEVANT L'ÉCRAN, et écrit en
  * entier dans le journal PHP du serveur. « Nie udało się utworzyć produktu »,
  * sans motif, a laissé l'équipe devant un mur : la cause (un identifiant trop
  * long pour MySQL) n'était lisible nulle part. Le motif dit ici est court et
@@ -303,7 +303,7 @@ function wsm_db_powod(Throwable $e, string $kontekst = ''): string {
 /**
  * TOUT OU RIEN. Une page, c'est une ligne et ses textes : enregistrés en deux
  * temps hors transaction, une erreur au second laissait la ligne SANS textes
- * (les anciens déjà effacés) — et la liste de Strony tombait ensuite dessus.
+ * (les anciens déjà effacés), et la liste de Strony tombait ensuite dessus.
  * Dans une transaction déjà ouverte, c'est elle qui décide.
  */
 function wsm_tx(PDO $pdo, callable $fn): mixed {
@@ -324,7 +324,7 @@ function wsm_tx(PDO $pdo, callable $fn): mixed {
  *
  * Sous SQLite une date est du texte : « pas encore expédiée » peut y valoir
  * NULL ou ''. Sous MySQL 8, en mode strict, comparer une colonne DATETIME à
- * '' est une ERREUR (1292/1525) — pas un faux, une exception. Le code écrit
+ * '' est une ERREUR (1292/1525), pas un faux, une exception. Le code écrit
  * pour les deux, « shipped_at IS NULL OR shipped_at = '' », passait donc
  * tous les tests (SQLite) et faisait tomber en production le passage d'une
  * commande en « Wysłane ». Ces trois fonctions disent la même chose dans la
@@ -365,7 +365,7 @@ function wsm_table_columns(PDO $pdo, string $table): array {
 
 /**
  * Ajoute à une table les colonnes manquantes. Nécessaire car
- * CREATE TABLE IF NOT EXISTS ne touche pas une table déjà créée — c'est le cas
+ * CREATE TABLE IF NOT EXISTS ne touche pas une table déjà créée, c'est le cas
  * de la base MySQL de production. Idempotent.
  *
  * @param array $cols  colonne => [déclaration MySQL, déclaration SQLite]
@@ -374,7 +374,7 @@ function wsm_table_columns(PDO $pdo, string $table): array {
  * L'HEURE DE LA BASE, pas celle de PHP.
  *
  * created_at, paid_at et shipped_at sont écrits par CURRENT_TIMESTAMP : c'est
- * l'horloge du serveur de base qui les pose, dans SON fuseau — UTC pour
+ * l'horloge du serveur de base qui les pose, dans SON fuseau, UTC pour
  * SQLite, celui de la session pour MySQL. Les comparer à time() de PHP, c'est
  * comparer deux horloges qu'aucune règle n'oblige à être d'accord.
  *
@@ -414,7 +414,7 @@ function wsm_ensure_columns(PDO $pdo, string $table, array $cols): void {
  * TROISIÈME FOIS QUE CETTE LEÇON SE PAIE. Les modèles de mail n'arrivaient
  * pas ; les libellés de la boutique non plus ; et wsm_langs n'existait pas
  * encore sur le serveur parce qu'elle n'est créée que par un écran
- * authentifié — que ni un visiteur ni le déploiement n'ouvrent jamais.
+ * authentifié, que ni un visiteur ni le déploiement n'ouvrent jamais.
  *
  * Le schéma est idempotent (CREATE TABLE IF NOT EXISTS) : le rejouer quand
  * une table manque ne coûte qu'une fois et répare tout seul. Une base déjà
@@ -422,7 +422,7 @@ function wsm_ensure_columns(PDO $pdo, string $table, array $cols): void {
  */
 function wsm_ensure_nouvelles_tables(PDO $pdo): void {
     // Pas de garde statique : elle rendrait la fonction non idempotente dans
-    // un même processus — une table supprimée entre deux appels ne reviendrait
+    // un même processus, une table supprimée entre deux appels ne reviendrait
     // pas, et c'est exactement ce qu'un test a attrapé. Six SHOW TABLES ne
     // valent pas ce risque, et les autres wsm_ensure_* n'en ont pas non plus.
     foreach (['wsm_langs', 'wsm_i18n_history', 'wsm_message_tr',
@@ -472,7 +472,7 @@ function wsm_ensure_auth_columns(PDO $pdo): void {
 
 /**
  * Colonnes exigées par tpay (payeur, facture, TVA) et InPost (destinataire,
- * point de retrait, poids/dimensions du colis) — voir commerce.php.
+ * point de retrait, poids/dimensions du colis), voir commerce.php.
  */
 function wsm_ensure_commerce_columns(PDO $pdo): void {
     $txt = fn(int $n, string $d = "''") => ["VARCHAR($n) NOT NULL DEFAULT $d", "TEXT NOT NULL DEFAULT $d"];
@@ -561,7 +561,7 @@ function wsm_ensure_countries(PDO $pdo): void {
         // pour savoir s'il fallait un code de point relais ou une adresse. Ça
         // marchait tant qu'il n'existait que deux services. Le jour où l'on
         // ajoute un transporteur, chacun de ces quatorze tests répond « adresse »
-        // par défaut — et la caisse réclame une rue pour un point relais, ou
+        // par défaut, et la caisse réclame une rue pour un point relais, ou
         // l'inverse. On le range donc à côté de la méthode, une fois.
         //
         //   'punkt' = le client désigne un point (Paczkomat, DPD Pickup)
@@ -571,7 +571,7 @@ function wsm_ensure_countries(PDO $pdo): void {
         'kind'      => ["VARCHAR(12) NOT NULL DEFAULT 'adres'", "TEXT NOT NULL DEFAULT 'adres'"],
         // LE POIDS PLANCHER. Sans lui, un transporteur de palettes se propose
         // pour une commande d'une tablette : le client le choisit, et le
-        // transporteur refuse le colis — après la vente.
+        // transporteur refuse le colis, après la vente.
         'min_weight_g' => ['INT NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'],
     ]);
     // Les deux services historiques n'ont jamais porté ce champ : on le pose
@@ -584,7 +584,7 @@ function wsm_ensure_countries(PDO $pdo): void {
     wsm_ensure_columns($pdo, 'wsm_orders', [
         'reverse_charge' => ['TINYINT(1) NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'],
         // QUAND LE COLIS EST PARTI. Sans cette date, on sait qu'une commande
-        // est « Wysłane » mais pas si elle l'a été dans le délai promis — et
+        // est « Wysłane » mais pas si elle l'a été dans le délai promis, et
         // une promesse dont on ne mesure jamais la tenue n'est pas une
         // promesse. Elle est posée une fois et jamais réécrite : c'est un
         // fait, pas un état.
@@ -593,7 +593,7 @@ function wsm_ensure_countries(PDO $pdo): void {
     // DEUX REGISTRES, UNE TABLE, ET JAMAIS LE MEME SENS. wsm_vies_checks garde
     // maintenant aussi les reponses de la Biala lista du ministere. Sans cette
     // colonne, une reponse du ministere serait relue comme une reponse de
-    // VIES — et l'autoliquidation serait accordee, ou refusee, sur une preuve
+    // VIES, et l'autoliquidation serait accordee, ou refusee, sur une preuve
     // qui n'en est pas une.
     wsm_ensure_columns($pdo, 'wsm_vies_checks', [
         'source' => ["VARCHAR(8) NOT NULL DEFAULT 'vies'", "TEXT NOT NULL DEFAULT 'vies'"],
@@ -651,7 +651,7 @@ function wsm_ensure_trade(PDO $pdo): void {
 
 /**
  * Messagerie : modèles, file des messages, réglages d'intégration. Les modèles
- * ne sont semés qu'une fois — ensuite c'est la console qui les écrit, et un
+ * ne sont semés qu'une fois, ensuite c'est la console qui les écrit, et un
  * déploiement ne doit jamais réécrire un texte que quelqu'un a corrigé.
  */
 function wsm_ensure_mail(PDO $pdo): void {
@@ -729,7 +729,7 @@ function wsm_table_exists(PDO $pdo, string $table): bool {
  * Boutique en ligne : tables commande/paiement/expédition + colonnes vitrine
  * sur wsm_products. La base de production existe déjà, donc
  * CREATE TABLE IF NOT EXISTS suffit pour les nouvelles tables mais PAS pour
- * les nouvelles colonnes d'une table déjà créée — d'où wsm_ensure_columns.
+ * les nouvelles colonnes d'une table déjà créée, d'où wsm_ensure_columns.
  * Idempotent : appelé à chaque requête, ne fait rien quand tout est en place.
  */
 function wsm_ensure_shop(PDO $pdo): void {
@@ -784,7 +784,7 @@ function wsm_ensure_shop(PDO $pdo): void {
         } else {
             // BASE DÉJÀ EN SERVICE : on ajoute UNIQUEMENT les libellés
             // nouveaux. Sans ça, une page livrée après la mise en route
-            // s'afficherait en production avec des champs sans étiquette —
+            // s'afficherait en production avec des champs sans étiquette,
             // et ça marcherait parfaitement en développement, où la base est
             // refaite. C'est exactement l'omission qui avait rendu muets les
             // modèles de mail ajoutés après le démarrage.

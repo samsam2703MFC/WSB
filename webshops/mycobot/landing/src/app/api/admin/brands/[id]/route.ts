@@ -5,7 +5,7 @@ import { deleteUpload } from '@/lib/storage';
 
 type Ctx = { params: Promise<{ id: string }> };
 
-/** PATCH /api/admin/brands/:id — rename, reorder, toggle is_active, set logo_path. */
+/** PATCH /api/admin/brands/:id, rename, reorder, toggle is_active, set logo_path. */
 export async function PATCH(request: Request, ctx: Ctx) {
   return withAdmin<Ctx>(async (_session, c) => {
     const id = intParam((await c.params).id);
@@ -17,7 +17,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
     const brand = await prisma.brand.findUnique({ where: { id } });
     if (!brand) return notFound('Enseigne introuvable.');
 
-    // Replacing a logo orphans the previous file — remove it from disk.
+    // Replacing a logo orphans the previous file, remove it from disk.
     if (body.logoPath !== undefined && brand.logoPath && brand.logoPath !== body.logoPath) {
       await deleteUpload(brand.logoPath);
     }
@@ -36,7 +36,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
   })(request, ctx);
 }
 
-/** DELETE /api/admin/brands/:id — also drops its tfb_translations rows. */
+/** DELETE /api/admin/brands/:id, also drops its tfb_translations rows. */
 export async function DELETE(request: Request, ctx: Ctx) {
   return withAdmin<Ctx>(async (_session, c) => {
     const id = intParam((await c.params).id);

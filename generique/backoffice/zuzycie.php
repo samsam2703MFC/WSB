@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  zuzycie.php — Agenci AI → Zużycie i koszty.
+//  zuzycie.php, Agenci AI → Zużycie i koszty.
 //
 //  Ce que les agents coûtent (tokens, coût IA en dollars, au prix des profils
 //  datés) face à ce qu'ils rapportent (commandes payées de produits « agents »,
-//  en złotys) — par mois, par entreprise et par agent. Sans aucun contenu :
+//  en złotys), par mois, par entreprise et par agent. Sans aucun contenu :
 //  la consommation est agrégée et survit à la suppression des données.
 // ============================================================================
 declare(strict_types=1);
@@ -57,7 +57,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Zużycie i koszty' => null]);
     <div class="kpi"><b><?= number_format($tot['appels'], 0, ',', ' ') ?></b><span>Zadania</span></div>
     <div class="kpi"><b><?= number_format(($tot['tin'] + $tot['tout']) / 1000, 0, ',', ' ') ?> k</b><span>Tokeny</span></div>
   </div>
-  <p class="hint">Koszt liczony z cen profili (Modele i limity) — sprawdź ich datę. Przychód: zamówienia opłacone w tym miesiącu z produktów agentów
+  <p class="hint">Koszt liczony z cen profili (Modele i limity), sprawdź ich datę. Przychód: zamówienia opłacone w tym miesiącu z produktów agentów
     i pakietów. Waluty są różne: porównanie wymaga kursu.
     API klientów: <?= (int) ($gestes['api_lecture'] ?? 0) ?> odczytów, <?= (int) ($gestes['api_ecriture'] ?? 0) ?> zapisów po akceptacji ·
     Walidacje: <?= (int) ($gestes['validation_approuver'] ?? 0) ?> zaakceptowanych, <?= (int) ($gestes['validation_refuser'] ?? 0) ?> odrzuconych ·
@@ -92,15 +92,15 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Zużycie i koszty' => null]);
       <?php if (!$parFirma): ?><p class="muted">Brak.</p><?php endif; ?>
       <ol><?php foreach (array_slice($parFirma, 0, 10, true) as $fid => $c):
             $nm = ''; foreach ($matrice as $r) if ((int) $r['firma_id'] === $fid) { $nm = (string) $r['nom']; break; } ?>
-        <li><a href="firmy.php?id=<?= (int) $fid ?>"><?= h($nm ?: '#' . $fid) ?></a> — <?= h(agenci_usd($c)) ?></li>
+        <li><a href="firmy.php?id=<?= (int) $fid ?>"><?= h($nm ?: '#' . $fid) ?></a>, <?= h(agenci_usd($c)) ?></li>
       <?php endforeach; ?></ol>
     </div>
     <div class="panel">
       <h2>Zadania nieudane i anulowane</h2>
-      <p class="hint">Bez treści — tylko liczby. Powód widzi klient w swoim zadaniu.</p>
+      <p class="hint">Bez treści, tylko liczby. Powód widzi klient w swoim zadaniu.</p>
       <?php if (!$echecs): ?><p class="muted">Brak.</p><?php endif; ?>
       <ul><?php foreach ($echecs as $e): ?>
-        <li><a href="firmy.php?id=<?= (int) $e['firma_id'] ?>"><?= h((string) ($e['nom'] ?? '#' . $e['firma_id'])) ?></a> —
+        <li><a href="firmy.php?id=<?= (int) $e['firma_id'] ?>"><?= h((string) ($e['nom'] ?? '#' . $e['firma_id'])) ?></a>,
           <?= (int) $e['n'] ?> × <?= h(WSM_AI_STATUTS_TACHE[$e['statut']] ?? $e['statut']) ?></li>
       <?php endforeach; ?></ul>
     </div>

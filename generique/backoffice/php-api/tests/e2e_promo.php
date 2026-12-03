@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_promo.php — preuve qu'un code de réduction fait quelque chose, et
+//  e2e_promo.php, preuve qu'un code de réduction fait quelque chose, et
 //  surtout qu'il ne fait JAMAIS ce qu'il ne doit pas.
 //
 //  CE QUI NE MARCHAIT PAS AVANT CE MODULE : la table `wsm_vouchers` existait
@@ -13,13 +13,13 @@
 //   1. UN BON NE REND JAMAIS D'ARGENT. 50 zł sur un panier de 30 zł enlèvent
 //      30 zł. Le total ne passe pas sous zéro.
 //   2. LA TVA RESTE JUSTE sur un panier à deux taux. Retrancher en bloc
-//      donnerait une facture fausse — et une facture fausse se corrige devant
+//      donnerait une facture fausse, et une facture fausse se corrige devant
 //      l'administration.
 //   3. UN POURCENTAGE NE S'EMPILE PAS sur le palier ni sur le tarif pro.
 //   4. UN CODE À USAGE UNIQUE NE PASSE PAS DEUX FOIS, même si deux commandes
 //      sont créées à la suite avec le même code déjà validé au devis.
 //   5. UN CODE PÉRIMÉ, PAS ENCORE OUVERT, SOUS LE MINIMUM OU RETIRÉ est
-//      refusé — avec un message qui dit quoi faire.
+//      refusé, avec un message qui dit quoi faire.
 //   6. UNE COMMANDE AVEC UN CODE REFUSÉ N'EST PAS CRÉÉE. Laisser passer
 //      ferait payer le prix plein à quelqu'un qui croit avoir une réduction.
 //
@@ -41,7 +41,7 @@ $pdo = wsm_bootstrap();
 wsm_mail_transport(fn(array $m) => [true, '']);
 wsm_promo_ensure($pdo);
 
-echo "webshop_mrszoko — end-to-end kody rabatowe\n\n";
+echo "webshop_mrszoko, end-to-end kody rabatowe\n\n";
 
 $sfx = bin2hex(random_bytes(3));
 
@@ -97,7 +97,7 @@ ok('un bon de 500 zł sur un panier de 50 zł n\'enlève que 50 zł',
 ok('la marchandise tombe à zéro, pas en dessous', (int) $q['items_gross'] === 0, $q['items_gross']);
 ok('et le total reste positif ou nul', (int) $q['total_gross'] >= 0, $q['total_gross']);
 ok('la TVA de la marchandise tombe à zéro elle aussi', (int) $q['items_vat'] === 0, $q['items_vat']);
-ok('le port, lui, reste dû — un bon ne paie pas le transporteur',
+ok('le port, lui, reste dû, un bon ne paie pas le transporteur',
    (int) $q['shipping_gross'] > 0, $q['shipping_gross']);
 
 // ---- 2. La TVA reste juste sur un panier à deux taux ------------------------------------
@@ -153,7 +153,7 @@ if ($palier > 10.0) {
        $qty <= WSM_SHOP_MAX_QTY && $qty * ((int) ceil($seuil / $qty) + 50) > $seuil);
     [$q4] = wsm_shop_quote($pdo, [['id' => $lourd, 'qty' => $qty]],
                            'inpost_courier', 'pl', ['voucher' => $dix['code']]);
-    ok('un palier supérieur GAGNE contre le bon — jamais la somme des deux',
+    ok('un palier supérieur GAGNE contre le bon, jamais la somme des deux',
        (float) $q4['discount_percent'] === $palier, [$q4['discount_percent'], $palier]);
     ok('et la remise annoncée n\'est pas ' . ($palier + 10) . ' %',
        (float) $q4['discount_percent'] < $palier + 10.0);
@@ -193,14 +193,14 @@ wsm_promo_disable($pdo, (int) $retire['id'], 'test');
 ok('un bon retiré est refusé', wsm_promo_check($pdo, $retire['code'], 10000)['ok'] === false);
 $stRet = $pdo->prepare("SELECT COUNT(*) FROM wsm_vouchers WHERE id = ?");
 $stRet->execute([(int) $retire['id']]);
-ok('mais la ligne SUBSISTE — une commande passée doit rester explicable',
+ok('mais la ligne SUBSISTE, une commande passée doit rester explicable',
    (int) $stRet->fetchColumn() === 1);
 
 ok('un code inconnu est refusé', wsm_promo_check($pdo, 'NIEMAGOWCALE', 10000)['ok'] === false);
 ok('un code vide aussi', wsm_promo_check($pdo, '', 10000)['ok'] === false);
 
 // UN CODE QUI N'ENLÈVE RIEN. La table portait déjà des lignes de
-// démonstration — décrites dans une colonne de texte, sans valeur
+// démonstration, décrites dans une colonne de texte, sans valeur
 // exploitable. Acceptées, elles auraient dit « code appliqué » et laissé
 // payer le prix plein. Trouvé en regardant l'écran, pas le code.
 $pdo->prepare("INSERT INTO wsm_vouchers (code, valeur, type, validite, kind, pct, active)
@@ -237,8 +237,8 @@ ok('un montant se lit avec ou sans diacritique',
 
 // promo.php doit tenir DEBOUT SEUL. Il se sert de wsm_split_vat(), qui vit
 // dans shop.php : la dépendance marchait par chance, parce que la boutique
-// charge shop.php d'abord. Ailleurs — une tâche planifiée, un contrôle de
-// déploiement — elle tombait sur « Call to undefined function ».
+// charge shop.php d'abord. Ailleurs, une tâche planifiée, un contrôle de
+// déploiement, elle tombait sur « Call to undefined function ».
 $php = PHP_BINARY;
 $seul = escapeshellarg(dirname(__DIR__) . '/promo.php');
 exec("$php -r " . escapeshellarg(
@@ -250,7 +250,7 @@ ok('promo.php se charge SEUL, sans shop.php', $rc === 0 && trim(implode('', $sor
 
 $genere = wsm_promo_code($pdo);
 ok('un code engendré fait la bonne longueur', strlen($genere) === WSM_PROMO_CODE_LEN, $genere);
-ok('et ne contient ni O ni 0 ni I ni 1 — on se le dicte au téléphone',
+ok('et ne contient ni O ni 0 ni I ni 1, on se le dicte au téléphone',
    !preg_match('/[O0I1]/', $genere), $genere);
 
 // ---- 7. L'usage unique tient à la commande, pas au devis ---------------------------------
@@ -275,12 +275,12 @@ ok('le code est GELÉ sur la commande', $o1 && (string) $o1['voucher_code'] === 
 ok('avec le montant obtenu', $o1 && (int) $o1['voucher_amount'] === 1000, $o1['voucher_amount'] ?? null);
 
 [$o2, $e2] = wsm_shop_create_order($pdo, $acheteur($unique['code']));
-ok('la SECONDE est refusée — le quota est épuisé', $o2 === null, $o2['code'] ?? null);
+ok('la SECONDE est refusée, le quota est épuisé', $o2 === null, $o2['code'] ?? null);
 ok('et l\'erreur porte sur le code, pas sur la base', isset($e2['voucher']), $e2);
 
 $st = $pdo->prepare("SELECT used FROM wsm_vouchers WHERE id = ?");
 $st->execute([(int) $unique['id']]);
-ok('le compteur vaut exactement 1 — la commande refusée n\'a rien consommé',
+ok('le compteur vaut exactement 1, la commande refusée n\'a rien consommé',
    (int) $st->fetchColumn() === 1);
 
 $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_voucher_uses WHERE voucher_id = ?");
@@ -326,5 +326,5 @@ ok('après un usage, cette adresse ne peut plus',
 ok('mais une AUTRE adresse le peut encore',
    wsm_promo_check($pdo, $parAdresse['code'], 10000, "ktos.inny.$sfx@example.com")['ok'] === true);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

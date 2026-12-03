@@ -37,7 +37,7 @@ export interface SectionRow {
   sortOrder: number;
 }
 
-/** tfb_sections — order and activation. The landing renders active rows in sort_order. */
+/** tfb_sections, order and activation. The landing renders active rows in sort_order. */
 export function SectionsList({ sections }: { sections: SectionRow[] }) {
   const router = useRouter();
   const { flash, slot } = useToast();
@@ -65,7 +65,7 @@ export function SectionsList({ sections }: { sections: SectionRow[] }) {
         padding="none"
         style={{ maxWidth: 900 }}
         title="Sections de la landing"
-        subtitle="Ordre et activation — tfb_sections"
+        subtitle="Ordre et activation, tfb_sections"
         footer="Le front rend les sections actives dans l'ordre de sort_order."
       >
         <div>
@@ -106,7 +106,7 @@ export interface ModuleRow {
   updatedAt: string;
 }
 
-/** tfb_modules — the list the morning routine fills in. */
+/** tfb_modules, the list the morning routine fills in. */
 export function ModulesTable({ modules }: { modules: ModuleRow[] }) {
   const router = useRouter();
   const { flash, slot } = useToast();
@@ -160,7 +160,7 @@ export function ModulesTable({ modules }: { modules: ModuleRow[] }) {
             ),
           },
           { key: 'group', label: 'Groupe', sortable: true },
-          { key: 'repo', label: 'Dépôt', render: (r) => <span className="fb-num" style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>{r.repo ?? '—'}</span> },
+          { key: 'repo', label: 'Dépôt', render: (r) => <span className="fb-num" style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>{r.repo ?? '-'}</span> },
           { key: 'screenshotCount', label: 'Screenshots', align: 'right', render: (r) => <span className="fb-num">{r.screenshotCount}</span> },
           { key: 'isNew', label: 'Nouveau', render: (r) => (r.isNew ? <Badge tone="warm" size="sm">Nouveau</Badge> : null) },
           { key: 'isActive', label: 'Actif', render: (r) => <Switch size="sm" checked={r.isActive} onChange={(checked) => toggle(r, checked)} /> },
@@ -402,7 +402,7 @@ export interface MessageRow {
   createdAt: string;
 }
 
-/** tfb_contact_messages — each message renders in its own language and direction. */
+/** tfb_contact_messages, each message renders in its own language and direction. */
 export function MessagesInbox({ messages }: { messages: MessageRow[] }) {
   const router = useRouter();
   const { flash, slot } = useToast();
@@ -461,7 +461,7 @@ export function MessagesInbox({ messages }: { messages: MessageRow[] }) {
                     </span>
                   </span>
                   <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', width: '100%' }}>
-                    {m.company ?? '—'} · {m.createdAt}
+                    {m.company ?? '-'} · {m.createdAt}
                   </span>
                 </button>
               );
@@ -471,7 +471,7 @@ export function MessagesInbox({ messages }: { messages: MessageRow[] }) {
         {selected && (
           <Card
             title={selected.name}
-            subtitle={`${selected.company ?? '—'} · ${selected.email}`}
+            subtitle={`${selected.company ?? '-'} · ${selected.email}`}
             actions={<Badge tone="neutral" size="sm">{(selected.languageCode ?? 'fr').toUpperCase()}</Badge>}
             padding="lg"
             footer={

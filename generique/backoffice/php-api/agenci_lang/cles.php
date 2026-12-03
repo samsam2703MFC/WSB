@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  agenci_lang/cles.php — l'inventaire des textes de l'espace client Trooper.
+//  agenci_lang/cles.php, l'inventaire des textes de l'espace client Trooper.
 //
 //    php agenci_lang/cles.php            bilan : clés, manquantes, en trop
 //    php agenci_lang/cles.php --json     toutes les clés (avec leurs fichiers),

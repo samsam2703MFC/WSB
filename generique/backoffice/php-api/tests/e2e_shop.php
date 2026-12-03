@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_shop.php — preuve que la boutique encaisse juste et ne se laisse pas
+//  e2e_shop.php, preuve que la boutique encaisse juste et ne se laisse pas
 //  dicter ses prix.
 //
 //  Ce qu'on cherche à démontrer, dans l'ordre d'importance :
@@ -18,7 +18,7 @@ $TOKEN = $argv[2] ?? getenv('WSM_ADMIN_TOKEN') ?: 'dev-admin-token';
 
 $pass = 0; $fail = 0;
 // La configuration n'est lue qu'une fois, au premier chargement de config.php.
-// Ces deux variables doivent donc être posées AVANT le moindre require — sinon
+// Ces deux variables doivent donc être posées AVANT le moindre require, sinon
 // le code de sécurité tpay arrive trop tard et la signature ne se vérifie plus.
 // (Le serveur de dev, lui, tourne dans un autre processus sans ces variables :
 // le test « sans code configuré → 503 » reste donc valable.)
@@ -50,14 +50,14 @@ function badField(array $r, string $field): bool {
     return ($r[0] ?? 0) === 422 && isset($r[1]['fields'][$field]);
 }
 
-echo "webshop_mrszoko — end-to-end sklep (katalog · koszyk · zamówienie · tpay)\n";
+echo "webshop_mrszoko, end-to-end sklep (katalog · koszyk · zamówienie · tpay)\n";
 echo "base: $BASE\n\n";
 
 // ---- 1. Catalogue public ---------------------------------------------------
 echo "-- katalog (publiczny, 3 języki) --\n";
 [$c, $cat] = http('GET', "$BASE/shop/catalog");
 ok('katalog dostępny bez logowania', $c === 200 && !empty($cat['products']), $c);
-if ($c !== 200) { echo "\nAPI injoignable — lancez ./serve.sh\n"; exit(1); }
+if ($c !== 200) { echo "\nAPI injoignable, lancez ./serve.sh\n"; exit(1); }
 
 $products = $cat['products'];
 ok('produkty mają cenę, wagę i stan', (bool) array_filter($products, fn($p) => $p['price'] > 0 && $p['weight_g'] > 0));
@@ -166,7 +166,7 @@ $big = null;
 foreach ($products as $p) if ($p['weight_g'] >= 3000) $big = $p;
 if ($big) {
     // 8 sacs de 3 kg = 24,8 kg : sous la limite de poids, donc c'est bien le
-    // VOLUME qui doit faire tomber le gabarit — pas un refus pour surcharge.
+    // VOLUME qui doit faire tomber le gabarit, pas un refus pour surcharge.
     [, $q1] = http('POST', "$BASE/shop/quote", ['items' => [['id' => $big['id'], 'qty' => 1]]]);
     [, $q8] = http('POST', "$BASE/shop/quote", ['items' => [['id' => $big['id'], 'qty' => 8]]]);
     ok('gabaryt liczony z objętości całego koszyka, nie z jednej sztuki',
@@ -196,7 +196,7 @@ $r = http('POST', "$BASE/shop/order", array_merge($buyer, ['invoice' => true, 'n
 ok('faktura z błędnym NIP → 422', badField($r, 'nip'), $r);
 
 // On remet du stock avant de mesurer : à force de tourner, la suite finissait
-// par commander un article épuisé — et un décrément plancherait à zéro, ce qui
+// par commander un article épuisé, et un décrément plancherait à zéro, ce qui
 // faisait échouer l'assertion sans qu'aucun code soit en cause.
 (function () {
     require_once dirname(__DIR__) . '/db.php';
@@ -213,7 +213,7 @@ $code = $order['code'] ?? ''; $tok = $order['token'] ?? '';
 ok('numer zamówienia w formacie MS-RRMMDD-NNNN', preg_match('/^MS-\d{6}-\d{4}$/', $code) === 1, $code);
 // On compare à un devis de la MÊME quantité, jamais à une extrapolation.
 // Multiplier le devis d'une unité par deux suppose que la livraison reste
-// payante — or franchir le seuil de franco la rend gratuite, et l'assertion
+// payante, or franchir le seuil de franco la rend gratuite, et l'assertion
 // accusait alors la commande d'un écart que le client, lui, appelle un cadeau.
 [, $qDeux] = http('POST', "$BASE/shop/quote",
                   ['items' => [['id' => $prod['id'], 'qty' => 2]], 'delivery_method' => 'inpost_locker']);
@@ -334,7 +334,7 @@ ok('powtarzane zamówienia z tego samego adresu → 429', $last === 429, $last);
 
 // ---- 5bis. Rabat au poids et rupture de stock -------------------------------
 // Deux règles commerciales : le kilogramme baisse avec le volume, et une
-// commande qui dépasse le stock passe quand même — on rappelle le client.
+// commande qui dépasse le stock passe quand même, on rappelle le client.
 echo "-- rabat ilościowy i brak w magazynie --\n";
 require_once dirname(__DIR__) . '/db.php';
 require_once dirname(__DIR__) . '/shop.php';
@@ -450,7 +450,7 @@ $pdoV->prepare("UPDATE wsm_products SET vat_rate = 0.05 WHERE id = ?")->execute(
 ok('le taux du produit est réellement appliqué', $q05['items_vat'] < $q23['items_vat'],
     [$q23['items_vat'], $q05['items_vat']]);
 ok('à 5 % : netto + VAT == brutto', $q05['items_net'] + $q05['items_vat'] === $q05['items_gross']);
-ok('le prix affiché ne bouge pas — c\'est la répartition qui change',
+ok('le prix affiché ne bouge pas, c\'est la répartition qui change',
     $q05['items_gross'] === $q23['items_gross'], [$q23['items_gross'], $q05['items_gross']]);
 
 // Deux taux dans le même panier : la ventilation doit les distinguer.
@@ -536,7 +536,7 @@ $avantWZ = (int) $pdoV->query("SELECT stock FROM wsm_products WHERE id = " . $pd
 [$wz, $wzErr] = wsm_stock_issue_wz($pdoV, $ordM, 'test');
 ok('le bon de livraison est émis', $wz !== null, $wzErr);
 ok('son numéro suit la série WZ', str_starts_with((string) ($wz['number'] ?? ''), 'WZ/'), $wz['number'] ?? null);
-ok('il ne touche pas au stock — la marchandise est déjà sortie à la commande',
+ok('il ne touche pas au stock, la marchandise est déjà sortie à la commande',
     (int) $pdoV->query("SELECT stock FROM wsm_products WHERE id = " . $pdoV->quote($sid))->fetchColumn() === $avantWZ);
 ok('il rattache les sorties de la commande', count($wz['lines'] ?? []) >= 1, count($wz['lines'] ?? []));
 [$wz2] = wsm_stock_issue_wz($pdoV, $ordM, 'test');

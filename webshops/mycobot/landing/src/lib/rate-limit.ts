@@ -3,7 +3,7 @@
  *
  * Deliberately simple: it holds counters in memory, so it protects a single
  * instance only. Behind more than one Node process, move this to Redis or the
- * reverse proxy — the call sites do not change.
+ * reverse proxy, the call sites do not change.
  */
 
 type Bucket = { count: number; resetAt: number };
@@ -21,7 +21,7 @@ function sweep(now: number) {
 export interface RateLimitResult {
   ok: boolean;
   remaining: number;
-  /** Seconds until the window resets — goes into Retry-After. */
+  /** Seconds until the window resets, goes into Retry-After. */
   retryAfter: number;
 }
 

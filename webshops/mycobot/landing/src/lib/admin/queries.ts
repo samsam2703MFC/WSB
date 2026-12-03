@@ -25,7 +25,7 @@ export async function getEditorLanguages(): Promise<EditorLanguage[]> {
  * value for every active language, '' where no row exists.
  *
  * `seedFields` guarantees the editor shows a row even before any translation has
- * been written — otherwise a brand-new module would render an empty table with
+ * been written, otherwise a brand-new module would render an empty table with
  * nothing to type into.
  */
 export async function getTranslationGrid(
@@ -52,7 +52,7 @@ export async function getTranslationGrid(
   }));
 }
 
-/** Fields the seed writes per entity type — the editor's starting rows. */
+/** Fields the seed writes per entity type, the editor's starting rows. */
 export const SEED_FIELDS: Record<string, string[]> = {
   module: ['name', 'description', 'bullets', 'metric_value', 'metric_label'],
   plan: ['name', 'description', 'features'],

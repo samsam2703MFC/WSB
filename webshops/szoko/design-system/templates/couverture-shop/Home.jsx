@@ -7,7 +7,7 @@ function Hero({ onShop, onPro }) {
       <div style={{ maxWidth: 'var(--container)', margin: '0 auto', padding: 'var(--space-10) var(--space-6)' }}>
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: 'var(--tracking-caps)', textTransform: 'uppercase', color: 'var(--caramel-400)', marginBottom: 20 }}>Kuwertura · Pastylki</div>
         <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(30px, 5vw, 46px)', lineHeight: 1.08, margin: '0 0 18px', fontWeight: 600, letterSpacing: '-0.01em', maxWidth: 620 }}>Kuwertura dla profesjonalistów. Najlepsza cena za kilogram.</h1>
-        <p style={{ fontSize: 16, lineHeight: 1.6, color: 'var(--cream-200)', maxWidth: 480, margin: '0 0 28px' }}>Ciemna, mleczna, biała, ruby — 2,5 / 10 / 20 kg. Ceny netto.</p>
+        <p style={{ fontSize: 16, lineHeight: 1.6, color: 'var(--cream-200)', maxWidth: 480, margin: '0 0 28px' }}>Ciemna, mleczna, biała, ruby, 2,5 / 10 / 20 kg. Ceny netto.</p>
         <div style={{ display: 'flex', gap: 22, alignItems: 'center', flexWrap: 'wrap' }}>
           <Button variant="accent" onClick={onShop}>Zobacz katalog</Button>
           <a style={{ color: 'var(--cream-200)', fontSize: 14.5, fontWeight: 600, cursor: 'pointer', borderBottom: '1px solid var(--choco-500)', paddingBottom: 2 }} onClick={onPro}>Konto pro od 40 kg/mies. →</a>
@@ -35,7 +35,7 @@ function Home({ cur, query, onOpen, onAdd, onOpenBundle, onPro }) {
         <div style={{ maxWidth: 'var(--container)', margin: '0 auto', padding: 'var(--space-7) var(--space-6)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap' }}>
           <div>
             <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, color: 'var(--text-strong)' }}>Kupujesz ponad 40 kg miesięcznie?</div>
-            <div style={{ fontSize: 14.5, color: 'var(--text-muted)', marginTop: 4 }}>Załóż konto pro — rabaty lojalnościowe i zakup w 4 kliknięciach.</div>
+            <div style={{ fontSize: 14.5, color: 'var(--text-muted)', marginTop: 4 }}>Załóż konto pro, rabaty lojalnościowe i zakup w 4 kliknięciach.</div>
           </div>
           <Button variant="primary" onClick={onPro} iconRight={<Icon name="arrowRight" size={17} />}>Otwórz konto pro</Button>
         </div>

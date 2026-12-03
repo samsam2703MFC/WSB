@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_landing.php — end-to-end proof of the multilingual landing content API.
+//  e2e_landing.php, end-to-end proof of the multilingual landing content API.
 //
 //  Checks over live HTTP:
 //    • GET /landing/content serves the 3 languages (pl default, uk, en)
@@ -41,12 +41,12 @@ function http(string $method, string $url, ?array $body = null, ?string $token =
     return [$code, json_decode($raw ?: 'null', true)];
 }
 
-echo "webshop_mrszoko — end-to-end landing i18n test\n";
+echo "webshop_mrszoko, end-to-end landing i18n test\n";
 echo "base: $BASE\n\n";
 
 [$code, $d] = http('GET', "$BASE/landing/content");
 ok('API reachable (GET /landing/content → 200)', $code === 200, $code);
-if ($code !== 200) { echo "\nAPI not reachable — start it with ./serve.sh\n"; exit(1); }
+if ($code !== 200) { echo "\nAPI not reachable, start it with ./serve.sh\n"; exit(1); }
 
 ok('default lang is pl', ($d['lang'] ?? '') === 'pl', $d['lang'] ?? null);
 ok('3 langs available (pl, uk, en)', ($d['langs'] ?? []) === ['en', 'pl', 'uk'] || count(array_intersect(['pl','uk','en'], $d['langs'] ?? [])) === 3, $d['langs'] ?? null);

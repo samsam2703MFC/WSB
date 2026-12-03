@@ -1,4 +1,4 @@
-/* MyCobotBuddy — mouvement, « style Apple » : rien ne saute, rien ne se
+/* MyCobotBuddy, mouvement, « style Apple » : rien ne saute, rien ne se
    soulève. Un survol change une teinte, en douceur. */
 :root {
   --ease-out:  cubic-bezier(.25, .1, .25, 1);

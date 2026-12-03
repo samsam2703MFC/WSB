@@ -1,10 +1,10 @@
 <?php
-// logowanie.php — l'entrée des écrans internes d'un projet par la porte générale WSB
+// logowanie.php, l'entrée des écrans internes d'un projet par la porte générale WSB
 // (dostep_lib.php) : numéro de téléphone → code de 6 chiffres par SMS → session de 24 heures,
 // puis l'écran demandé (?wroc=Poczta.dc.html ; par défaut le Back office). Aussi : « Wyloguj ».
 //
-// LES ADRESSES SIMPLES (Apache, serveur/wsm projet_brama) : https://olaflora.pl/admin — le panel :
-// la connexion si besoin, sinon le Back office tout de suite — et https://olaflora.pl/logowanie.
+// LES ADRESSES SIMPLES (Apache, serveur/wsm projet_brama) : https://olaflora.pl/admin, le panel :
+// la connexion si besoin, sinon le Back office tout de suite, et https://olaflora.pl/logowanie.
 // L'ancienne _wsb/logowanie.php répond toujours.
 //
 // LA MARQUE DU PROJET : son logo (app/marka.php) ; ses polices et ses couleurs, celles du
@@ -44,7 +44,7 @@ $csrf = (string) $_SESSION['csrf'];
 $post = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
 if ($post && !hash_equals($csrf, (string) ($_POST['csrf'] ?? ''))) {
     http_response_code(400);
-    exit('Formularz wygasł — odśwież stronę.');
+    exit('Formularz wygasł, odśwież stronę.');
 }
 $krok = $post ? (string) ($_POST['krok'] ?? '') : '';
 $msg = ''; $err = '';
@@ -83,7 +83,7 @@ try {
             $err = match ($r) {
                 'limit' => 'Za dużo prób. Poproś o nowy kod za kwadrans.',
                 'blad'  => 'Chwilowy problem z serwerem. Spróbuj ponownie za chwilę.',
-                default => 'Kod wygasł — poproś o nowy.',
+                default => 'Kod wygasł, poproś o nowy.',
             };
         }
     } elseif (!$post && ($panel || isset($_GET['wroc'])) && ds_zalogowany() !== null) {

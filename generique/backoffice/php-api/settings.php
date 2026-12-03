@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  settings.php — les réglages d'intégration saisis depuis le back-office.
+//  settings.php, les réglages d'intégration saisis depuis le back-office.
 //
 //  Pourquoi une table plutôt que le fichier serveur : les identifiants tpay,
 //  InPost et le compte d'envoi de courrier arrivent APRÈS la mise en ligne, et
 //  celui qui les reçoit n'a pas d'accès SSH. L'écran Ustawienia les prend, la
-//  base les garde, et rien ne part dans le dépôt — qui est public.
+//  base les garde, et rien ne part dans le dépôt, qui est public.
 //
 //  Trois règles, appliquées ici et nulle part ailleurs :
 //
@@ -70,7 +70,7 @@ function wsm_settings_fields(): array {
 
         // KSeF ÉTAIT LA SEULE INTÉGRATION SANS ÉCRAN. tpay, InPost, DPD, la
         // poste et la facturation se règlent depuis la console ; le registre
-        // national, lui, ne se réglait que par variables d'environnement —
+        // national, lui, ne se réglait que par variables d'environnement,
         // donc par un accès au serveur. « Fail-closed » veut dire fermé tant
         // qu'on n'a pas les identifiants ; encore faut-il pouvoir les poser.
         //
@@ -105,26 +105,26 @@ function wsm_settings_fields(): array {
 
         // GOOGLE : être trouvé (Search Console), mesurer (GA4), payer les
         // conversions (Ads) et apparaître dans l'onglet Zakupy (Merchant
-        // Center, qui lit le flux /feed/produkty.xml). Tout est public — un
-        // identifiant de balise se lit dans le code de n'importe quelle page —
+        // Center, qui lit le flux /feed/produkty.xml). Tout est public, un
+        // identifiant de balise se lit dans le code de n'importe quelle page,
         // sauf qu'aucun ne se charge avant l'accord du visiteur (reklama.php).
         'google.site_verification' => ['google', 'Kod weryfikacji Search Console', ['google', 'site_verification'], 'WSM_GOOGLE_SITE_VERIFICATION', 'text',
                              'Search Console → Dodaj usługę → Prefiks URL → metoda „Tag HTML”: wklej tylko wartość content="…".'],
         'google.ga4_id'     => ['google', 'Identyfikator GA4 (G-…)', ['google', 'ga4_id'], 'WSM_GOOGLE_GA4_ID', 'text',
                              'Google Analytics → Administracja → Strumienie danych → Identyfikator pomiaru. Ładuje się dopiero po zgodzie „analityczne”.'],
-        'google.ads_id'     => ['google', 'Google Ads — identyfikator konwersji (AW-…)', ['google', 'ads_id'], 'WSM_GOOGLE_ADS_ID', 'text',
+        'google.ads_id'     => ['google', 'Google Ads, identyfikator konwersji (AW-…)', ['google', 'ads_id'], 'WSM_GOOGLE_ADS_ID', 'text',
                              'Google Ads → Cele → Konwersje → Zakup → Skonfiguruj tag samodzielnie. Ładuje się dopiero po zgodzie „marketingowe”.'],
-        'google.ads_label'  => ['google', 'Google Ads — etykieta konwersji „zakup”', ['google', 'ads_label'], 'WSM_GOOGLE_ADS_LABEL', 'text',
+        'google.ads_label'  => ['google', 'Google Ads, etykieta konwersji „zakup”', ['google', 'ads_label'], 'WSM_GOOGLE_ADS_LABEL', 'text',
                              'Druga część send_to: AW-123/<etykieta>. Bez niej zakup nie liczy się jako konwersja.'],
-        'google.merchant_id' => ['google', 'Merchant Center — ID konta', ['google', 'merchant_id'], 'WSM_GOOGLE_MERCHANT_ID', 'text',
+        'google.merchant_id' => ['google', 'Merchant Center, ID konta', ['google', 'merchant_id'], 'WSM_GOOGLE_MERCHANT_ID', 'text',
                              'Tylko do linku w konsoli. Plik produktów dla Merchant Center: /feed/produkty.xml.'],
         'bing.site_verification' => ['google', 'Kod weryfikacji Bing Webmaster', ['bing', 'site_verification'], 'WSM_BING_SITE_VERIFICATION', 'text',
                              'Opcjonalnie. Bing Webmaster Tools → metoda „Meta tag”: wartość content="…".'],
 
         // META : Facebook et Instagram. Le pixel et le domaine sont publics ;
         // les deux jetons (Conversions API, Page) ouvrent la publicité et la
-        // page de la marque — ils ne quittent jamais le serveur.
-        'meta.pixel_id'     => ['meta', 'Piksel Meta — ID zbioru danych', ['meta', 'pixel_id'], 'WSM_META_PIXEL_ID', 'text',
+        // page de la marque, ils ne quittent jamais le serveur.
+        'meta.pixel_id'     => ['meta', 'Piksel Meta, ID zbioru danych', ['meta', 'pixel_id'], 'WSM_META_PIXEL_ID', 'text',
                              'Menedżer zdarzeń → Źródła danych → ID (same cyfry). Ładuje się dopiero po zgodzie „marketingowe”.'],
         'meta.capi_token'   => ['meta', 'Token Conversions API', ['meta', 'capi_token'], 'WSM_META_CAPI_TOKEN', 'secret',
                              'Menedżer zdarzeń → zbiór danych → Ustawienia → Conversions API → Wygeneruj token. Zakup wysyłany z serwera, tylko gdy klient zgodził się na marketing.'],
@@ -132,17 +132,17 @@ function wsm_settings_fields(): array {
                              'Opcjonalnie, na czas testów (TEST12345). Puste = zdarzenia produkcyjne.'],
         'meta.domain_verification' => ['meta', 'Weryfikacja domeny (Facebook)', ['meta', 'domain_verification'], 'WSM_META_DOMAIN_VERIFICATION', 'text',
                              'Business Manager → Bezpieczeństwo marki → Domeny → metoda „Meta-tag”: wartość content="…".'],
-        'meta.page_id'      => ['meta', 'Strona Facebook — ID', ['meta', 'page_id'], 'WSM_META_PAGE_ID', 'text',
+        'meta.page_id'      => ['meta', 'Strona Facebook, ID', ['meta', 'page_id'], 'WSM_META_PAGE_ID', 'text',
                              'Strona → Informacje → Przejrzystość strony → Identyfikator strony.'],
         'meta.page_token'   => ['meta', 'Token strony (publikowanie)', ['meta', 'page_token'], 'WSM_META_PAGE_TOKEN', 'secret',
                              'Bezterminowy token strony z uprawnieniami pages_manage_posts, pages_read_engagement, instagram_basic, instagram_content_publish. Nigdy nie opuszcza serwera.'],
-        'meta.ig_user_id'   => ['meta', 'Instagram — ID konta firmowego', ['meta', 'ig_user_id'], 'WSM_META_IG_USER_ID', 'text',
+        'meta.ig_user_id'   => ['meta', 'Instagram, ID konta firmowego', ['meta', 'ig_user_id'], 'WSM_META_IG_USER_ID', 'text',
                              'Konto firmowe połączone ze stroną. Przycisk „Sprawdź połączenie” w Marketing → Meta odczyta je sam.'],
         // Les boutons « Obserwuj » du pied de page (instagram.php) : de simples liens, sans script de Meta.
-        'meta.instagram_url' => ['meta', 'Instagram — adres profilu', ['meta', 'instagram_url'], 'WSM_META_INSTAGRAM_URL', 'text',
-                             'https://www.instagram.com/nazwa/ — przycisk w stopce sklepu. Puste = nazwa z połączonego konta (jeśli jest).'],
-        'meta.facebook_url'  => ['meta', 'Facebook — adres strony', ['meta', 'facebook_url'], 'WSM_META_FACEBOOK_URL', 'text',
-                             'https://www.facebook.com/nazwa — przycisk w stopce sklepu.'],
+        'meta.instagram_url' => ['meta', 'Instagram, adres profilu', ['meta', 'instagram_url'], 'WSM_META_INSTAGRAM_URL', 'text',
+                             'https://www.instagram.com/nazwa/, przycisk w stopce sklepu. Puste = nazwa z połączonego konta (jeśli jest).'],
+        'meta.facebook_url'  => ['meta', 'Facebook, adres strony', ['meta', 'facebook_url'], 'WSM_META_FACEBOOK_URL', 'text',
+                             'https://www.facebook.com/nazwa, przycisk w stopce sklepu.'],
         'meta.graph_version' => ['meta', 'Wersja Graph API', ['meta', 'graph_version'], 'WSM_META_GRAPH_VERSION', 'text',
                              'Puste = v23.0. Zmieniaj, gdy Meta ogłosi wycofanie wersji.'],
 
@@ -161,7 +161,7 @@ function wsm_settings_fields(): array {
         'fakturownia.domena'        => ['paragon', 'Adres konta Fakturowni', ['fakturownia', 'domena'], 'WSM_FAKTUROWNIA_DOMENA', 'text',
                                         'Np. szoko.fakturownia.pl (albo samo „szoko”).'],
         'fakturownia.api_token'     => ['paragon', 'Kod autoryzacyjny API', ['fakturownia', 'api_token'], 'WSM_FAKTUROWNIA_TOKEN', 'secret',
-                                        'Fakturownia → Ustawienia → Ustawienia konta → Integracja. Wystawia dokumenty fiskalne w imieniu firmy — nigdy nie opuszcza serwera.'],
+                                        'Fakturownia → Ustawienia → Ustawienia konta → Integracja. Wystawia dokumenty fiskalne w imieniu firmy, nigdy nie opuszcza serwera.'],
         'fakturownia.drukarka'      => ['paragon', 'Drukarka fiskalna', ['fakturownia', 'drukarka'], 'WSM_FAKTUROWNIA_DRUKARKA', 'text',
                                         'Nazwa z przycisku „Sprawdź połączenie”. Puste = drukarka domyślna w Fakturowni.'],
         'fakturownia.webhook_token' => ['paragon', 'Token webhooka', ['fakturownia', 'webhook_token'], 'WSM_FAKTUROWNIA_WEBHOOK_TOKEN', 'secret',
@@ -169,39 +169,39 @@ function wsm_settings_fields(): array {
 
         'inpost.token'           => ['inpost', 'Token ShipX (serwerowy)',  ['inpost', 'token'],           'WSM_INPOST_TOKEN',           'secret', 'Nigdy nie opuszcza serwera.'],
         'inpost.organization_id' => ['inpost', 'ID organizacji',           ['inpost', 'organization_id'], 'WSM_INPOST_ORG_ID',          'text',   'Numer organizacji w ShipX.'],
-        'inpost.geowidget_token' => ['inpost', 'Token Geowidget (publiczny)', ['inpost', 'geowidget_token'], 'WSM_INPOST_GEOWIDGET_TOKEN', 'text', 'Trafia do strony — to token przeglądarkowy.'],
+        'inpost.geowidget_token' => ['inpost', 'Token Geowidget (publiczny)', ['inpost', 'geowidget_token'], 'WSM_INPOST_GEOWIDGET_TOKEN', 'text', 'Trafia do strony, to token przeglądarkowy.'],
         'inpost.sandbox'         => ['inpost', 'Środowisko', ['inpost', 'sandbox'], 'WSM_INPOST_SANDBOX', 'select:1|0', '1 = sandbox, 0 = produkcja.'],
 
         'dpd.login'    => ['dpd', 'Login DPD',            ['dpd', 'login'],    'WSM_DPD_LOGIN',    'text',   'Z panelu DPD (usługi webowe).'],
         'dpd.password' => ['dpd', 'Hasło DPD',            ['dpd', 'password'], 'WSM_DPD_PASSWORD', 'secret', 'Nigdy nie opuszcza serwera.'],
         'dpd.fid'      => ['dpd', 'Numer klienta (FID)',  ['dpd', 'fid'],      'WSM_DPD_FID',      'text',   'Bez niego DPD nie wie, komu policzyć transport.'],
         'dpd.sandbox'  => ['dpd', 'Środowisko', ['dpd', 'sandbox'], 'WSM_DPD_SANDBOX', 'select:1|0', '1 = testy, 0 = produkcja (prawdziwe paczki).'],
-        'dpd.sender_name'     => ['dpd', 'Nadawca — nazwa',   ['dpd', 'sender_name'],     'WSM_DPD_SENDER_NAME',     'text', 'Drukowane na etykiecie. Bez adresu zwrotnego paczka nie wraca.'],
-        'dpd.sender_address'  => ['dpd', 'Nadawca — ulica i numer', ['dpd', 'sender_address'], 'WSM_DPD_SENDER_ADDRESS', 'text', ''],
-        'dpd.sender_postcode' => ['dpd', 'Nadawca — kod',     ['dpd', 'sender_postcode'], 'WSM_DPD_SENDER_POSTCODE', 'text', ''],
-        'dpd.sender_city'     => ['dpd', 'Nadawca — miasto',  ['dpd', 'sender_city'],     'WSM_DPD_SENDER_CITY',     'text', ''],
-        'dpd.sender_phone'    => ['dpd', 'Nadawca — telefon', ['dpd', 'sender_phone'],    'WSM_DPD_SENDER_PHONE',    'text', 'Kurier dzwoni tu, nie do klienta.'],
+        'dpd.sender_name'     => ['dpd', 'Nadawca, nazwa',   ['dpd', 'sender_name'],     'WSM_DPD_SENDER_NAME',     'text', 'Drukowane na etykiecie. Bez adresu zwrotnego paczka nie wraca.'],
+        'dpd.sender_address'  => ['dpd', 'Nadawca, ulica i numer', ['dpd', 'sender_address'], 'WSM_DPD_SENDER_ADDRESS', 'text', ''],
+        'dpd.sender_postcode' => ['dpd', 'Nadawca, kod',     ['dpd', 'sender_postcode'], 'WSM_DPD_SENDER_POSTCODE', 'text', ''],
+        'dpd.sender_city'     => ['dpd', 'Nadawca, miasto',  ['dpd', 'sender_city'],     'WSM_DPD_SENDER_CITY',     'text', ''],
+        'dpd.sender_phone'    => ['dpd', 'Nadawca, telefon', ['dpd', 'sender_phone'],    'WSM_DPD_SENDER_PHONE',    'text', 'Kurier dzwoni tu, nie do klienta.'],
 
         // ─── CE QUE DÉCLENCHE UN CHANGEMENT D'ÉTAT ────────────────────────
         //
         // Ces quatre réglages décident de ce qui part au fisc et au client.
         // Ils ne s'affichent PAS dans Ustawienia : ils vivent derrière la
         // porte du Superadmin, avec le tableau qui explique chacun d'eux.
-        // Les déclarer ici quand même donne trois choses gratuitement — le
+        // Les déclarer ici quand même donne trois choses gratuitement, le
         // stockage, la priorité serveur > base, et la variable d'environnement.
         //
         // TOUS ONT UN DÉFAUT « ACTIVÉ » LU DANS LE CODE, pas dans config.php :
         // une base vide doit se comporter exactement comme avant, et un
         // réglage absent ne doit jamais éteindre une obligation légale.
-        'orders.doc_status'   => ['zamowienia', 'Stan, który wystawia dokument', ['orders', 'doc_status'], 'WSM_ORDER_DOC_STATUS', 'select:wyslane|oplacone|dostarczone|nigdy', 'Domyślnie „wysłane". „nigdy" wyłącza automat — dokumenty wystawia się wtedy ręcznie.'],
+        'orders.doc_status'   => ['zamowienia', 'Stan, który wystawia dokument', ['orders', 'doc_status'], 'WSM_ORDER_DOC_STATUS', 'select:wyslane|oplacone|dostarczone|nigdy', 'Domyślnie „wysłane". „nigdy" wyłącza automat, dokumenty wystawia się wtedy ręcznie.'],
         // LE DÉLAI PROMIS, RÉGLABLE. La vitrine annonce « Wysyłka w 24 h ».
-        // Écrit en dur, ce chiffre aurait vécu à deux endroits — le texte de la
-        // vitrine et le compteur de la console — et ils auraient divergé le
+        // Écrit en dur, ce chiffre aurait vécu à deux endroits, le texte de la
+        // vitrine et le compteur de la console, et ils auraient divergé le
         // jour où l'un des deux change.
         'orders.ship_h'       => ['zamowienia', 'Obiecany czas wysyłki (godz.)', ['orders', 'ship_h'], 'WSM_ORDER_SHIP_H', 'text', 'Liczony od zapłaty, od 1 do 720 godz. Domyślnie 24. Tyle samo powinno stać w Treściach, w obietnicy na stronie.'],
-        'orders.doc_mail'     => ['zamowienia', 'Wysyłać dokument mailem', ['orders', 'doc_mail'], 'WSM_ORDER_DOC_MAIL', 'select:1|0', 'Wyłączenie nie kasuje dokumentu — tylko go nie wysyła.'],
+        'orders.doc_mail'     => ['zamowienia', 'Wysyłać dokument mailem', ['orders', 'doc_mail'], 'WSM_ORDER_DOC_MAIL', 'select:1|0', 'Wyłączenie nie kasuje dokumentu, tylko go nie wysyła.'],
         'orders.doc_ksef'     => ['zamowienia', 'Zgłaszać fakturę do KSeF', ['orders', 'doc_ksef'], 'WSM_ORDER_DOC_KSEF', 'select:1|0', 'Wyłączone: faktura czeka w kolejce KSeF i wysyła się ręcznie.'],
-        'orders.vies_recheck' => ['zamowienia', 'Sprawdzać VIES przed wystawieniem', ['orders', 'vies_recheck'], 'WSM_ORDER_VIES_RECHECK', 'select:1|0', 'Wyłączenie zostawia status z chwili zamówienia — przy WDT to ryzyko podatkowe.'],
+        'orders.vies_recheck' => ['zamowienia', 'Sprawdzać VIES przed wystawieniem', ['orders', 'vies_recheck'], 'WSM_ORDER_VIES_RECHECK', 'select:1|0', 'Wyłączenie zostawia status z chwili zamówienia, przy WDT to ryzyko podatkowe.'],
 
         'mail.transport'   => ['mail', 'Sposób wysyłki', ['mail', 'transport'], 'WSM_MAIL_TRANSPORT', 'select:mail|smtp', 'mail = funkcja serwera, smtp = konto pocztowe.'],
         'mail.from'        => ['mail', 'Adres nadawcy',  ['mail', 'from'],      'WSM_MAIL_FROM',      'text',   'Bez niego poczta jest wyłączona.'],
@@ -217,9 +217,9 @@ function wsm_settings_fields(): array {
         // L'IMAGE DU HERO. Le haut de la page d'accueil était un dégradé :
         // joli, mais muet. Une photo y dit en une seconde ce que le texte met
         // trois lignes à expliquer. Elle se dépose ici, comme une photo de
-        // produit — même stockage, mêmes contrôles, même limite de 8 Mo.
+        // produit, même stockage, mêmes contrôles, même limite de 8 Mo.
         'hero_image' => ['sklep', 'Zdjęcie na stronie głównej', ['shop', 'hero_image'], 'WSM_SHOP_HERO', 'image',
-                         'Zapasowe tło nagłówka — widoczne tylko wtedy, gdy żaden slajd nie jest w danym dniu widoczny. Zdjęcia, które się zmieniają, ustawia się w Oferta → Slajdy.'],
+                         'Zapasowe tło nagłówka, widoczne tylko wtedy, gdy żaden slajd nie jest w danym dniu widoczny. Zdjęcia, które się zmieniają, ustawia się w Oferta → Slajdy.'],
 
         // LES ICÔNES DES TROIS PROMESSES (« Wysyłka 24h », « Paczkomat /
         // kurier », « Pakowanie termiczne »). Le texte vit dans Treści ; ici
@@ -239,29 +239,29 @@ function wsm_settings_fields(): array {
         'logo_image'     => ['sklep', 'Logo sklepu', ['shop', 'logo_image'], 'WSM_SHOP_LOGO', 'ikona',
                              'Górna belka, stopka i ikona karty. PNG lub WebP z przezroczystym tłem, szerokość ok. 300–600 px. Puste = logo z repozytorium.'],
         'logo_nazwa'     => ['sklep', 'Nazwa sklepu obok logo', ['shop', 'logo_nazwa'], 'WSM_SHOP_LOGO_NAZWA', 'select:1|0',
-                             '1 = obok logo stoi nazwa sklepu (Treści → brand). 0 = samo logo — gdy wgrane logo zawiera już nazwę.'],
+                             '1 = obok logo stoi nazwa sklepu (Treści → brand). 0 = samo logo, gdy wgrane logo zawiera już nazwę.'],
         // LE SITE DE LA MARQUE (Ola flora, 28/11/2026 : « en cliquant sur le logo, on
         // revient sur olaflora.pl »). Rempli : le logo y mène, dans la langue choisie,
         // avec un signe « ← » à côté. Vide : le logo ramène à l'accueil de la boutique.
         'strona_glowna'  => ['sklep', 'Logo prowadzi na stronę marki', ['shop', 'strona_glowna'], 'WSM_SHOP_STRONA_GLOWNA', 'text',
-                             'Adres strony firmy, np. https://olaflora.pl/ — kliknięcie w logo sklepu wraca na nią (w języku wybranym w sklepie), obok logo pokazuje się znak „←”. Puste = logo prowadzi na stronę główną sklepu.'],
+                             'Adres strony firmy, np. https://olaflora.pl/, kliknięcie w logo sklepu wraca na nią (w języku wybranym w sklepie), obok logo pokazuje się znak „←”. Puste = logo prowadzi na stronę główną sklepu.'],
         // LES LOGOS DE LIVRAISON ET DE PAIEMENT (pied de page, fiche produit).
         // Rien de coché jamais enregistré = la réalité : modes actifs, Stripe.
-        'metody_wysylki'   => ['sklep', 'Sposoby wysyłki — logotypy dla klienta', ['shop', 'metody_wysylki'], 'WSM_SHOP_METODY_WYSYLKI', wsm_metody_typ('wysylka'),
-                               'Pokazywane w stopce każdej strony i przy przycisku „Dodaj do koszyka”. Zaznacz tylko to, co kasa naprawdę oferuje — DPD Pickup dopiero wtedy, gdy będzie w kasie.'],
-        'metody_platnosci' => ['sklep', 'Formy płatności — logotypy dla klienta', ['shop', 'metody_platnosci'], 'WSM_SHOP_METODY_PLATNOSCI', wsm_metody_typ('platnosc'),
-                               'Jak wyżej. Dopóki Stripe nie przyjmuje płatności, domyślnie nic — po uruchomieniu Stripe: BLIK, karty, portfele i Przelewy24.'],
+        'metody_wysylki'   => ['sklep', 'Sposoby wysyłki, logotypy dla klienta', ['shop', 'metody_wysylki'], 'WSM_SHOP_METODY_WYSYLKI', wsm_metody_typ('wysylka'),
+                               'Pokazywane w stopce każdej strony i przy przycisku „Dodaj do koszyka”. Zaznacz tylko to, co kasa naprawdę oferuje, DPD Pickup dopiero wtedy, gdy będzie w kasie.'],
+        'metody_platnosci' => ['sklep', 'Formy płatności, logotypy dla klienta', ['shop', 'metody_platnosci'], 'WSM_SHOP_METODY_PLATNOSCI', wsm_metody_typ('platnosc'),
+                               'Jak wyżej. Dopóki Stripe nie przyjmuje płatności, domyślnie nic, po uruchomieniu Stripe: BLIK, karty, portfele i Przelewy24.'],
 
         // L'ADRESSE DES RETOURS, exigée par tpay : règlement, pied de page,
         // page « Zwroty ». Les trois champs ou rien : une adresse à moitié
         // remplie renverrait un colis nulle part, donc tant qu'il en manque
         // un, la vitrine montre l'adresse du siège (Treści → seller.address).
-        'zwrot_odbiorca' => ['sklep', 'Zwroty — odbiorca', ['shop', 'zwrot_odbiorca'], 'WSM_SHOP_ZWROT_ODBIORCA', 'text',
-                             'Nazwa na paczce zwrotnej, np. nazwa firmy albo „Szoko Shop — zwroty”. Puste = sprzedawca z Treści (seller.name).'],
-        'zwrot_ulica'    => ['sklep', 'Zwroty — ulica i numer', ['shop', 'zwrot_ulica'], 'WSM_SHOP_ZWROT_ULICA', 'text',
-                             'Adres, na który klient odsyła towar: w regulaminie, w stopce i na stronie „Zwroty” (wymóg operatorów płatności). Ulica, kod i miasto razem — dopóki któregoś brakuje, pokazujemy adres siedziby z Treści (seller.address).'],
-        'zwrot_kod'      => ['sklep', 'Zwroty — kod pocztowy', ['shop', 'zwrot_kod'], 'WSM_SHOP_ZWROT_KOD', 'text', 'Np. 50-078.'],
-        'zwrot_miasto'   => ['sklep', 'Zwroty — miasto', ['shop', 'zwrot_miasto'], 'WSM_SHOP_ZWROT_MIASTO', 'text', ''],
+        'zwrot_odbiorca' => ['sklep', 'Zwroty, odbiorca', ['shop', 'zwrot_odbiorca'], 'WSM_SHOP_ZWROT_ODBIORCA', 'text',
+                             'Nazwa na paczce zwrotnej, np. nazwa firmy albo „Szoko Shop, zwroty”. Puste = sprzedawca z Treści (seller.name).'],
+        'zwrot_ulica'    => ['sklep', 'Zwroty, ulica i numer', ['shop', 'zwrot_ulica'], 'WSM_SHOP_ZWROT_ULICA', 'text',
+                             'Adres, na który klient odsyła towar: w regulaminie, w stopce i na stronie „Zwroty” (wymóg operatorów płatności). Ulica, kod i miasto razem, dopóki któregoś brakuje, pokazujemy adres siedziby z Treści (seller.address).'],
+        'zwrot_kod'      => ['sklep', 'Zwroty, kod pocztowy', ['shop', 'zwrot_kod'], 'WSM_SHOP_ZWROT_KOD', 'text', 'Np. 50-078.'],
+        'zwrot_miasto'   => ['sklep', 'Zwroty, miasto', ['shop', 'zwrot_miasto'], 'WSM_SHOP_ZWROT_MIASTO', 'text', ''],
 
         'shop_url' => ['sklep', 'Publiczny adres sklepu', ['shop_url'], 'WSM_SHOP_URL', 'text', 'Używany w linkach wysyłanych klientom i w powrocie z płatności Stripe.'],
 
@@ -269,11 +269,11 @@ function wsm_settings_fields(): array {
         // Rien n'est en dur dans le code. Le vendeur change d'adresse ou de
         // banque sans redéploiement, et une facture déjà émise garde SA copie
         // (voir invoice.php) : modifier ces champs ne réécrit pas le passé.
-        'invoice.seller_name'    => ['faktura', 'Sprzedawca — nazwa',     ['invoice', 'seller_name'],    'WSM_INV_SELLER_NAME',    'text',   'Pełna nazwa z KRS.'],
-        'invoice.seller_nip'     => ['faktura', 'Sprzedawca — NIP',       ['invoice', 'seller_nip'],     'WSM_INV_SELLER_NIP',     'text',   'Bez prefiksu PL na fakturze krajowej.'],
-        'invoice.seller_address' => ['faktura', 'Sprzedawca — adres',     ['invoice', 'seller_address'], 'WSM_INV_SELLER_ADDRESS', 'text',   'Ulica, kod, miasto, kraj.'],
-        'invoice.seller_phone'   => ['faktura', 'Sprzedawca — telefon',   ['invoice', 'seller_phone'],   'WSM_INV_SELLER_PHONE',   'text',   'Na fakturach, korektach, paragonach i proformach. Puste = telefon ze stopki sklepu (Treści → footer.phone).'],
-        'invoice.seller_email'   => ['faktura', 'Sprzedawca — e-mail',    ['invoice', 'seller_email'],   'WSM_INV_SELLER_EMAIL',   'text',   'Jak wyżej. Puste = e-mail ze stopki sklepu (Treści → footer.email).'],
+        'invoice.seller_name'    => ['faktura', 'Sprzedawca, nazwa',     ['invoice', 'seller_name'],    'WSM_INV_SELLER_NAME',    'text',   'Pełna nazwa z KRS.'],
+        'invoice.seller_nip'     => ['faktura', 'Sprzedawca, NIP',       ['invoice', 'seller_nip'],     'WSM_INV_SELLER_NIP',     'text',   'Bez prefiksu PL na fakturze krajowej.'],
+        'invoice.seller_address' => ['faktura', 'Sprzedawca, adres',     ['invoice', 'seller_address'], 'WSM_INV_SELLER_ADDRESS', 'text',   'Ulica, kod, miasto, kraj.'],
+        'invoice.seller_phone'   => ['faktura', 'Sprzedawca, telefon',   ['invoice', 'seller_phone'],   'WSM_INV_SELLER_PHONE',   'text',   'Na fakturach, korektach, paragonach i proformach. Puste = telefon ze stopki sklepu (Treści → footer.phone).'],
+        'invoice.seller_email'   => ['faktura', 'Sprzedawca, e-mail',    ['invoice', 'seller_email'],   'WSM_INV_SELLER_EMAIL',   'text',   'Jak wyżej. Puste = e-mail ze stopki sklepu (Treści → footer.email).'],
         'invoice.place'          => ['faktura', 'Miejsce wystawienia',    ['invoice', 'place'],          'WSM_INV_PLACE',          'text',   'Zwykle siedziba firmy.'],
         'invoice.iban'           => ['faktura', 'Numer rachunku (IBAN)',  ['invoice', 'iban'],           'WSM_INV_IBAN',           'text',   'Trafia na każdą fakturę z przelewem.'],
         'invoice.bank'           => ['faktura', 'Nazwa banku',            ['invoice', 'bank'],           'WSM_INV_BANK',           'text',   'Obok numeru rachunku.'],
@@ -298,7 +298,7 @@ function wsm_settings_all(PDO $pdo): array {
 /**
  * BOUTIQUE RELIÉE À LA CENTRALE (centrala.php) : ses clés d'intégration
  * viennent de la table de BuddyCorp, et d'elle seule. Une copie locale
- * restée dans wsm_settings est ignorée — sinon une clé retirée au siège
+ * restée dans wsm_settings est ignorée, sinon une clé retirée au siège
  * continuerait de servir ici.
  */
 function wsm_settings_centrala(array $vals): array {
@@ -337,7 +337,7 @@ function wsm_config_at(array $path) {
 }
 
 /**
- * Superpose les réglages de la base sur la configuration — mais UNIQUEMENT
+ * Superpose les réglages de la base sur la configuration, mais UNIQUEMENT
  * là où le fichier serveur et l'environnement n'ont rien dit. Appelé une fois
  * par requête, depuis wsm_bootstrap().
  */
@@ -364,7 +364,7 @@ function wsm_settings_apply(PDO $pdo): void {
         $fichier = is_string($cur) && $cur !== '';
         // LES FACTURES. config.php porte en défaut l'identité de Szoko (société,
         // NIP, adresse) : « le fichier a parlé » valait aussi pour ce défaut, et
-        // Integracje → Faktura ne servait à rien — Ola flora aurait facturé sous
+        // Integracje → Faktura ne servait à rien, Ola flora aurait facturé sous
         // le NIP d'une autre société (28/11/2026). Ici, seul le fichier de la
         // boutique (ou l'environnement) l'emporte sur la console, pas le défaut.
         if ($fichier && $grp === 'faktura' && $cur === wsm_config_defaut_at($path)) $fichier = false;
@@ -385,23 +385,23 @@ function wsm_settings_apply(PDO $pdo): void {
 /**
  * Range une clé PEM collée dans le formulaire et rend SON CHEMIN.
  *
- * Le certificat public du Ministère n'est pas un secret — il est publié. Mais
+ * Le certificat public du Ministère n'est pas un secret, il est publié. Mais
  * c'est un FICHIER que la configuration désigne par un chemin, pas une valeur :
  * le poser demandait donc un accès au serveur, et l'écran ne servait à rien.
- * On le colle, on l'écrit sous data/ — répertoire exclu du rsync, donc il
+ * On le colle, on l'écrit sous data/, répertoire exclu du rsync, donc il
  * survit aux déploiements, et refusé par le .htaccess de l'API, donc il ne se
  * télécharge pas.
  *
  * Le contenu est vérifié AVANT d'être écrit : un fichier qui n'est pas une clé
  * ferait échouer l'ouverture de session KSeF sans jamais dire pourquoi.
  *
- * @return array{0:string,1:string} [chemin, erreur] — l'un des deux est vide.
+ * @return array{0:string,1:string} [chemin, erreur], l'un des deux est vide.
  */
 function wsm_setting_pem_store(string $pem): array {
     $pem = trim($pem);
     if (!preg_match('/^-----BEGIN (PUBLIC KEY|CERTIFICATE)-----/', $pem)
         || !preg_match('/-----END (PUBLIC KEY|CERTIFICATE)-----$/', $pem)) {
-        return ['', 'to nie wygląda na klucz PEM — brak linii BEGIN/END'];
+        return ['', 'to nie wygląda na klucz PEM, brak linii BEGIN/END'];
     }
     if (function_exists('openssl_pkey_get_public')) {
         $ok = @openssl_pkey_get_public($pem) !== false
@@ -422,13 +422,13 @@ function wsm_setting_pem_store(string $pem): array {
 /**
  * Enregistre le formulaire. Un champ laissé sur son masque (•••) ne touche à
  * rien : c'est la façon de modifier un réglage sans retaper les secrets.
- * Renvoie la liste des clés modifiées — les VALEURS ne sont jamais renvoyées.
+ * Renvoie la liste des clés modifiées, les VALEURS ne sont jamais renvoyées.
  */
 function wsm_settings_save(PDO $pdo, array $post, string $actor = '', array &$refus = [], ?array $groupes = null): array {
     $refus = [];
     $fields = wsm_settings_fields();
     // UN ÉCRAN N'ÉCRIT QUE SES GROUPES. Sans ce filtre, un formulaire forgé
-    // sur Integracje pouvait écrire n'importe quel réglage — y compris la clé
+    // sur Integracje pouvait écrire n'importe quel réglage, y compris la clé
     // Stripe de la plateforme, qui n'appartient pas à la boutique.
     if ($groupes !== null) $fields = array_filter($fields, fn($f) => in_array($f[0], $groupes, true));
     $now = date('Y-m-d H:i:s');
@@ -505,14 +505,14 @@ function wsm_settings_save(PDO $pdo, array $post, string $actor = '', array &$re
 // ---------------------------------------------------------------------------
 
 /**
- * Les groupes qui sont des intégrations — et rien d'autre. La base de données,
+ * Les groupes qui sont des intégrations, et rien d'autre. La base de données,
  * le jeton d'administration, la liste et le code du superadmin ne se collent
  * JAMAIS depuis un navigateur : ce sont les clés de la maison, pas des
  * intégrations, et qui les aurait pourrait se donner le reste.
  */
 const WSM_SETTINGS_KLUCZE = [
     'claude'  => 'Claude (AI)',
-    'stripe'  => 'Stripe — płatności',
+    'stripe'  => 'Stripe, płatności',
     'ksef'    => 'KSeF',
     'paragon' => 'Fakturownia + Paragony.pl',
     'inpost'  => 'InPost',
@@ -544,7 +544,7 @@ function wsm_settings_klucze_fields(): array {
  * (stripe.secret_key). Une clé PEM peut tenir sur plusieurs lignes.
  *
  * Rien n'est écrit ici : on rend ce qui sera enregistré, au format du
- * formulaire, et ce qui ne l'a pas été — par NOM seulement, jamais la valeur.
+ * formulaire, et ce qui ne l'a pas été, par NOM seulement, jamais la valeur.
  *
  * @return array{wartosci: array<string,string>, nieznane: list<string>, bledne: array<string,string>}
  */
@@ -592,7 +592,7 @@ function wsm_settings_parse_paste(string $tekst): array {
 
 /**
  * Ce que l'écran affiche : par champ, la valeur montrable, sa provenance et
- * son état. Un secret n'est JAMAIS renvoyé — seulement le fait qu'il existe.
+ * son état. Un secret n'est JAMAIS renvoyé, seulement le fait qu'il existe.
  */
 function wsm_settings_view(PDO $pdo): array {
     $vals = wsm_settings_all($pdo);

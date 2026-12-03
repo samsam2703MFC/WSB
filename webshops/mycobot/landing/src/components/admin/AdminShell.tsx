@@ -6,7 +6,7 @@ import { Icon, IconButton, Badge, SidebarNav, type SidebarSection } from '@/desi
 
 /**
  * The console chrome: the ink rail (248px, 68px collapsed) and the 60px topbar.
- * Navigation is real routing — each rail row is a route, so the browser's back
+ * Navigation is real routing, each rail row is a route, so the browser's back
  * button and deep links work.
  */
 

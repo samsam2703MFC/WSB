@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_posty.php — la médiathèque classée et les posts Facebook / Instagram.
+//  e2e_posty.php, la médiathèque classée et les posts Facebook / Instagram.
 //
 //   1. la médiathèque : classement vérifié, tags propres, filtres, JPEG des
 //      réseaux (cadre Instagram 4:5–1,91:1, jamais coupé) ;
@@ -33,7 +33,7 @@ wsm_social_ensure($pdo);
 wsm_mediateka_ensure($pdo);
 $BO = getenv('WSM_BO_URL') ?: 'http://localhost:8093/backoffice';
 
-echo "webshop_mrszoko — end-to-end mediateka i posty Facebook / Instagram\n\n";
+echo "webshop_mrszoko, end-to-end mediateka i posty Facebook / Instagram\n\n";
 
 $sfx = bin2hex(random_bytes(3));
 $cat = (string) $pdo->query("SELECT id FROM wsm_categories LIMIT 1")->fetchColumn();
@@ -277,7 +277,7 @@ $req = function (string $method, string $url, array $post = [], ?string $jar = n
     return [$code, substr($raw, 0, $hl), substr($raw, $hl)];
 };
 [$c0, , $h0] = $req('GET', "$BO/login.php");
-if ($c0 === 0) { echo "  (konsola nieosiągalna pod $BO — część HTTP pominięta)\n"; }
+if ($c0 === 0) { echo "  (konsola nieosiągalna pod $BO, część HTTP pominięta)\n"; }
 else {
     $mdp = 'Test-' . bin2hex(random_bytes(6)) . '!';
     wsm_set_password($pdo, $email, $mdp, WSM_ROLE_ADMIN, 'Test posty');
@@ -297,5 +297,5 @@ else {
     @unlink($jar);
 }
 
-echo "\n" . ($fail === 0 ? "ALL PASS" : "FAILED") . " — $pass passed, $fail failed\n";
+echo "\n" . ($fail === 0 ? "ALL PASS" : "FAILED") . ", $pass passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

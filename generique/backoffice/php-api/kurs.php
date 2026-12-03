@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  kurs.php — le cours de l'euro (NBP) et les prix affichés en euros.
+//  kurs.php, le cours de l'euro (NBP) et les prix affichés en euros.
 //
 //  LA DÉCISION (PDG, 29/11/2026) : dans les langues étrangères que la boutique
 //  désigne (design system → « ceny_eur »), les prix s'affichent en EUROS, au

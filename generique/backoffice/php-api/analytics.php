@@ -1,19 +1,19 @@
 <?php
 // ============================================================================
-//  analytics.php — la marge, le port, et ce que le mois va donner.
+//  analytics.php, la marge, le port, et ce que le mois va donner.
 //
 //  Un chiffre d'affaires ne dit pas si l'affaire gagne de l'argent. Trois
 //  questions y répondent, et ce fichier ne calcule qu'elles :
 //
-//   1. MARŻA BRUTTO — ce qui reste du prix de vente HT une fois la matière
+//   1. MARŻA BRUTTO, ce qui reste du prix de vente HT une fois la matière
 //      payée. Le coût est celui FIGÉ SUR LA LIGNE au moment de la vente
 //      (wsm_order_items.unit_cost) : recalculer une marge de mars avec le prix
 //      d'achat de juillet donnerait un chiffre faux et flatteur.
-//   2. WYNIK PO DOSTAWIE — la même marge, diminuée de ce que la livraison a
+//   2. WYNIK PO DOSTAWIE, la même marge, diminuée de ce que la livraison a
 //      coûté EN PLUS de ce que le client a payé pour elle. C'est là que part
 //      l'argent d'une boutique en ligne, et c'est invisible sur un compte de
 //      résultat mensuel.
-//   3. POKRYCIE KOSZTU DOSTAWY — quel pourcentage du coût de transport le
+//   3. POKRYCIE KOSZTU DOSTAWY, quel pourcentage du coût de transport le
 //      client paie. 100 % : le port est neutre. 60 % : quatre złoty sur dix
 //      sortent de la marge, à chaque colis.
 //
@@ -21,7 +21,7 @@
 //
 //   • On ne calcule une marge QUE sur les lignes dont le coût est connu. Un
 //      produit sans prix de revient n'est pas compté comme une marge de 100 %
-//      — il serait le seul à « rapporter » et fausserait tout. Chaque série
+//, il serait le seul à « rapporter » et fausserait tout. Chaque série
 //      rapporte donc sa COUVERTURE : la part du chiffre d'affaires sur
 //      laquelle le calcul a réellement pu se faire.
 //   • Une prévision est une extrapolation, pas une promesse. Elle vaut ce que
@@ -34,12 +34,12 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
 // wsm_grosze() vit dans shop.php. Ce fichier s'en servait DÉJÀ sans le dire,
-// en comptant sur l'écran appelant pour l'avoir chargé — ce qui marche jusqu'au
+// en comptant sur l'écran appelant pour l'avoir chargé, ce qui marche jusqu'au
 // jour où on appelle une de ces fonctions depuis une vérification de
 // déploiement, où rien d'autre n'est chargé. On le déclare.
 require_once __DIR__ . '/shop.php';
 
-/** Le taux de marge nette visé — la cible du plan, pas une observation. */
+/** Le taux de marge nette visé, la cible du plan, pas une observation. */
 const WSM_VAL_TARGET_RATE = 0.15;
 
 /** Le multiple appliqué au résultat annuel. Convention de place pour une
@@ -74,7 +74,7 @@ function wsm_ship_costs(PDO $pdo): array {
  *
  * Seules les commandes ENCAISSÉES comptent : une marge sur une facture impayée
  * est une marge qu'on n'a pas. C'est la même règle que le graphique du chiffre
- * d'affaires — deux écrans qui compteraient différemment seraient pires que
+ * d'affaires, deux écrans qui compteraient différemment seraient pires que
  * pas d'écran du tout.
  *
  * @return array [['label','ym','revenue','cogs','margin','ship_paid','ship_cost',
@@ -112,8 +112,8 @@ function wsm_margin_series(PDO $pdo, int $months = 12): array {
     }
 
     // Repli pour l'historique : les commandes passées AVANT que la colonne
-    // existe n'ont pas de coût figé. Plutôt que de les exclure — ce qui
-    // viderait le graphique — on retombe sur le prix de revient courant du
+    // existe n'ont pas de coût figé. Plutôt que de les exclure, ce qui
+    // viderait le graphique, on retombe sur le prix de revient courant du
     // produit, et la couverture affichée dit sur quelle part on a pu calculer.
     $base = [];
     foreach ($pdo->query("SELECT id, base_cost FROM wsm_products")->fetchAll() ?: [] as $p) {
@@ -160,7 +160,7 @@ function wsm_margin_series(PDO $pdo, int $months = 12): array {
  * La méthode est délibérément simple et explicable : on prend ce qui est déjà
  * réalisé, on le divise par les jours écoulés, on multiplie par la longueur du
  * mois. Une régression sur douze points serait plus savante et pas plus juste
- * sur une boutique jeune — et personne ne pourrait vérifier le chiffre de
+ * sur une boutique jeune, et personne ne pourrait vérifier le chiffre de
  * tête, ce qui est le meilleur moyen de ne jamais s'apercevoir qu'il est faux.
  *
  * La fiabilité n'est pas décorative : à deux jours écoulés, l'extrapolation
@@ -214,7 +214,7 @@ function wsm_forecast(PDO $pdo, array $series): array {
 }
 
 /**
- * Ce que vaut l'affaire, selon deux lectures — et le détail du calcul.
+ * Ce que vaut l'affaire, selon deux lectures, et le détail du calcul.
  *
  * Deux chiffres, une seule formule :
  *
@@ -231,7 +231,7 @@ function wsm_forecast(PDO $pdo, array $series): array {
  * ne bricole pas une moyenne sur un échantillon trop mince : on prend le taux
  * cible de 15 % et on MARQUE le chiffre comme théorique. Une valorisation
  * présentée comme mesurée alors qu'elle est postulée est pire qu'une absence
- * de valorisation — elle se retrouve dans un business plan, puis en face
+ * de valorisation, elle se retrouve dans un business plan, puis en face
  * d'un investisseur.
  *
  * Le multiple de 4,5 est une convention de place pour une petite boutique en
@@ -288,7 +288,7 @@ function wsm_margin_totals(array $series): array {
 //
 //  La question se pose tous les jours et se répond au doigt mouillé : on met
 //  « darmowa dostawa od 200 zł » parce que le voisin le fait. Or elle a une
-//  réponse arithmétique, et une seule donnée manque pour la calculer — le taux
+//  réponse arithmétique, et une seule donnée manque pour la calculer, le taux
 //  de marge. Il est déjà mesuré ici, mois par mois, sur les commandes
 //  ENCAISSÉES et sur les seules lignes dont le prix de revient est connu.
 //
@@ -309,7 +309,7 @@ function wsm_margin_totals(array $series): array {
 //  « itemsGross >= free_from » : rendre un seuil net le ferait atteindre trop
 //  tôt de tout le montant de la TVA, et l'on offrirait le port en dessous du
 //  point d'équilibre en croyant l'avoir calculé. On convertit donc, avec le
-//  taux de TVA moyen du catalogue — et l'écran affiche les deux nombres et le
+//  taux de TVA moyen du catalogue, et l'écran affiche les deux nombres et le
 //  taux utilisé, pour que la conversion se vérifie de tête.
 // ---------------------------------------------------------------------------
 
@@ -324,10 +324,10 @@ const WSM_FRANCO_COUVERTURE_MIN = 0.5;
  * deviné : le présenter comme calculé est exactement l'erreur que ce fichier
  * refuse ailleurs.
  *
- *   1. « sprzedaz » — mesurée sur les commandes encaissées. La seule qui vaut.
- *   2. « katalog »  — la marge théorique du catalogue (prix − prix de revient).
+ *   1. « sprzedaz », mesurée sur les commandes encaissées. La seule qui vaut.
+ *   2. « katalog », la marge théorique du catalogue (prix − prix de revient).
  *      Vraie sur le papier, muette sur ce qui se vend vraiment.
- *   3. « brak »     — rien à mesurer. On ne renvoie AUCUN taux, et l'écran
+ *   3. « brak », rien à mesurer. On ne renvoie AUCUN taux, et l'écran
  *      demande à la place de le saisir. On ne comble pas un trou par 15 %.
  *
  * @return array{taux:float, source:string, couverture:float, base:int, produits:int}
@@ -349,7 +349,7 @@ function wsm_marge_taux(PDO $pdo, array $series): array {
     }
 
     // 2. Ce qui est en rayon. On ne compte que les produits dont le prix de
-    //    revient est renseigné — un produit sans coût n'est pas un produit à
+    //    revient est renseigné, un produit sans coût n'est pas un produit à
     //    100 % de marge, c'est un produit qu'on ne sait pas juger.
     try {
         $rows = $pdo->query("SELECT prix, base_cost FROM wsm_products
@@ -397,7 +397,7 @@ function wsm_franco_seuil(int $coutNet, float $taux, float $garde = 0.0, float $
     $non = fn(string $r) => ['net' => 0, 'brut' => 0, 'possible' => false, 'raison' => $r];
     if ($coutNet <= 0)                 return $non('koszt przesyłki nieznany');
     if ($taux <= 0)                    return $non('marża nieznana albo zerowa');
-    if ($taux >= 1)                    return $non('marża powyżej 100 % — sprawdź ceny zakupu');
+    if ($taux >= 1)                    return $non('marża powyżej 100 %, sprawdź ceny zakupu');
     if ($garde < 0 || $garde >= 1)     return $non('zatrzymywana część marży poza zakresem');
 
     $eff = $taux * (1 - $garde);

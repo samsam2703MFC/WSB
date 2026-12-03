@@ -22,7 +22,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
     const plan = await prisma.plan.findUnique({ where: { id } });
     if (!plan) return notFound('Plan introuvable.');
 
-    // Exactly one featured plan per grid — promoting one demotes the rest.
+    // Exactly one featured plan per grid, promoting one demotes the rest.
     const updates = [];
     if (body.isFeatured === true) {
       updates.push(prisma.plan.updateMany({ where: { id: { not: id } }, data: { isFeatured: false } }));
@@ -47,7 +47,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
   })(request, ctx);
 }
 
-/** DELETE /api/admin/plans/:id — refused while subscriptions reference it. */
+/** DELETE /api/admin/plans/:id, refused while subscriptions reference it. */
 export async function DELETE(request: Request, ctx: Ctx) {
   return withAdmin<Ctx>(async (_session, c) => {
     const id = intParam((await c.params).id);

@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  uzytkownicy.php — les comptes et les rôles.
+//  uzytkownicy.php, les comptes et les rôles.
 //
 //  L'écran de la console héritée listait les utilisateurs et ne pouvait rien
 //  écrire : il n'existait aucune route d'écriture côté API. Changer un rôle
@@ -14,11 +14,11 @@
 //      Sans cette règle, un clic malheureux ferme la console à tout le monde
 //      et il faut un accès SSH pour rentrer.
 //   2. UN MOT DE PASSE NE SE RELIT PAS. On le pose, on ne l'affiche jamais.
-//      Minimum dix caractères — le même plancher que le déploiement.
+//      Minimum dix caractères, le même plancher que le déploiement.
 //   3. TOUT CHANGEMENT EST DANS L'AUDIT, avec l'auteur réel.
 //
 //  Lecture : tout compte dont le rôle ouvre cet écran. Écriture : Administrator
-//  et Superadmin — et seul un Superadmin peut en désigner un autre.
+//  et Superadmin, et seul un Superadmin peut en désigner un autre.
 // ============================================================================
 declare(strict_types=1);
 
@@ -46,7 +46,7 @@ function admins_restants(PDO $pdo, int $exceptId = 0): int {
 
 // L'ECRAN LE PLUS SENSIBLE DE LA MAISON N'AVAIT PAS DE JETON. On y cree des
 // comptes, on y pose des mots de passe, et on peut desormais y supprimer
-// quelqu'un — le tout sur un simple POST. Une page piegee ouverte dans un
+// quelqu'un, le tout sur un simple POST. Une page piegee ouverte dans un
 // autre onglet suffisait : le navigateur joint le cookie de session tout seul,
 // et le journal d'audit aurait note le geste au nom de la victime.
 $csrf = console_csrf();
@@ -82,7 +82,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $msg = wsm_set_password($pdo, $email, $pass, $role, $nom);
                 $msg = str_contains($msg, 'créé')
                     ? 'Utworzono konto ' . $email . '.'
-                    : 'Konto ' . $email . ' istniało — ustawiono nowe hasło.';
+                    : 'Konto ' . $email . ' istniało, ustawiono nowe hasło.';
                 wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Konto', $email . ' · ' . $role, 'Sieć');
                 $flash = $msg;
             } catch (InvalidArgumentException $e) {
@@ -106,7 +106,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             } elseif (($act === 0 || !$ecrit)
                       && in_array((string) $u['role'], [WSM_ROLE_ADMIN, WSM_ROLE_SUPERADMIN, 'Centrala'], true)
                       && admins_restants($pdo, $id) === 0) {
-                $flash = 'To ostatnie konto z pełnym dostępem — po tej zmianie nikt nie wszedłby do konsoli.';
+                $flash = 'To ostatnie konto z pełnym dostępem, po tej zmianie nikt nie wszedłby do konsoli.';
                 $kind = 'err';
             } else {
                 $pdo->prepare("UPDATE wsm_users SET nom = ?, role = ?, portee = ?, act = ? WHERE id = ?")
@@ -133,7 +133,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $flash = $e->getMessage(); $kind = 'err';
             }
         } elseif (isset($_POST['przelacz'])) {
-            // DESACTIVER D'UN BOUTON. C'etait deja possible — une case a cocher
+            // DESACTIVER D'UN BOUTON. C'etait deja possible, une case a cocher
             // au milieu du formulaire d'edition, qu'il fallait ensuite
             // enregistrer. Personne ne l'a trouvee. Le geste le plus courant
             // d'un ecran de comptes merite son propre bouton, avec les MEMES
@@ -144,7 +144,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             } elseif ($act === 0
                       && in_array((string) $u['role'], [WSM_ROLE_ADMIN, WSM_ROLE_SUPERADMIN, 'Centrala'], true)
                       && admins_restants($pdo, $id) === 0) {
-                $flash = 'To ostatnie konto z pełnym dostępem — po tej zmianie nikt nie wszedłby do konsoli.';
+                $flash = 'To ostatnie konto z pełnym dostępem, po tej zmianie nikt nie wszedłby do konsoli.';
                 $kind = 'err';
             } elseif (!wsm_peut_donner_role($me, (string) $u['role'])) {
                 // On ne touche pas a un compte dont on ne pourrait pas donner
@@ -155,14 +155,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 wsm_audit($pdo, (string) ($me['nom'] ?? ''), $act ? 'Włączenie konta' : 'Wyłączenie konta',
                           (string) $u['email'], 'Sieć');
                 $flash = $act ? 'Konto ' . $u['email'] . ' włączone.'
-                              : 'Konto ' . $u['email'] . ' wyłączone — nie zaloguje się, ale zostaje na liście.';
+                              : 'Konto ' . $u['email'] . ' wyłączone, nie zaloguje się, ale zostaje na liście.';
             }
         } elseif (isset($_POST['usun'])) {
             // ─── SUPPRIMER, ET SEULEMENT QUAND C'EST SANS RISQUE ──────────
             //
             // Desactiver suffit presque toujours : le compte ne se connecte
             // plus, et son nom reste lisible partout ou le journal d'audit le
-            // cite. Supprimer sert au vrai cas — une adresse tapee de travers,
+            // cite. Supprimer sert au vrai cas, une adresse tapee de travers,
             // un compte cree par erreur, un prestataire parti pour de bon.
             //
             // MEME GARDE-FOUS QUE LA DESACTIVATION, plus un : on exige que
@@ -176,13 +176,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $flash = 'Nie możesz usunąć konta o roli ' . $u['role'] . '.'; $kind = 'err';
             } elseif (in_array((string) $u['role'], [WSM_ROLE_ADMIN, WSM_ROLE_SUPERADMIN, 'Centrala'], true)
                       && admins_restants($pdo, $id) === 0) {
-                $flash = 'To ostatnie konto z pełnym dostępem — po usunięciu nikt nie wszedłby do konsoli.';
+                $flash = 'To ostatnie konto z pełnym dostępem, po usunięciu nikt nie wszedłby do konsoli.';
                 $kind = 'err';
             } elseif ($conf !== strtolower((string) $u['email'])) {
                 $flash = 'Wpisz adres konta, żeby potwierdzić usunięcie.'; $kind = 'err';
             } else {
                 // LE JOURNAL D'ABORD. Ecrit apres la suppression, il pourrait
-                // manquer si celle-ci echoue a mi-chemin — et un compte
+                // manquer si celle-ci echoue a mi-chemin, et un compte
                 // disparu sans trace est exactement ce qu'un audit doit
                 // empecher.
                 wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Usunięcie konta',
@@ -217,7 +217,7 @@ function role_ouvre(string $role): array {
 $users = $pdo->query("SELECT * FROM wsm_users ORDER BY act DESC, role, nom")->fetchAll() ?: [];
 // Les rôles proposés, et RIEN de plus : « Superadmin » n'apparaît que dans la
 // liste d'un Superadmin. Le refus vit aussi côté serveur
-// (wsm_peut_donner_role) — une liste déroulante n'est pas un contrôle
+// (wsm_peut_donner_role), une liste déroulante n'est pas un contrôle
 // d'accès, elle se modifie dans le navigateur en quinze secondes.
 $roles = [];
 foreach (wsm_roles() as $r => $def) {
@@ -246,7 +246,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Użytkownicy' => null]);
 <div class="panel">
   <h2>Konta i role</h2>
   <p class="why">
-    <b>Centrala</b> widzi i zmienia wszystko. <b>Franczyza</b> tylko czyta — otwiera każdy ekran,
+    <b>Centrala</b> widzi i zmienia wszystko. <b>Franczyza</b> tylko czyta, otwiera każdy ekran,
     ale przyciski zapisu są dla niej wyłączone (to samo ograniczenie działa w API, nie tylko
     w przeglądarce). Konta bez hasła nie mogą się zalogować w ogóle.
     Nie da się wyłączyć własnego konta ani ostatniej Centrali: inaczej konsola zamknęłaby się
@@ -289,18 +289,18 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Użytkownicy' => null]);
             </select></label>
           <?php // « Zakres » était un champ de texte libre qui ne filtrait RIEN :
                 // on pouvait y écrire « tylko Wrocław » et croire que ça
-                // restreignait quelque chose. Ce qui décide, c'est la rôle —
+                // restreignait quelque chose. Ce qui décide, c'est la rôle,
                 // alors on montre ce qu'elle ouvre, au lieu d'un champ qui
                 // fait semblant. ?>
           <label class="field"><span>Co otwiera ta rola</span>
-            <span class="ouvre"><?= h(implode(' · ', role_ouvre((string) $u['role']))) ?: '—' ?></span></label>
+            <span class="ouvre"><?= h(implode(' · ', role_ouvre((string) $u['role']))) ?: '-' ?></span></label>
           <label class="field" style="display:flex;gap:10px;align-items:center;margin-top:22px">
             <input type="checkbox" name="act" value="1"<?= $u['act'] ? ' checked' : '' ?><?= $isAdmin ? '' : ' disabled' ?>>
             <span style="margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--text-strong)">Konto aktywne</span>
           </label>
         </div>
         <dl class="kv" style="margin:6px 0 14px">
-          <dt>Ostatnie logowanie</dt><dd><?= h((string) ($u['last_login'] ?? '')) ?: '—' ?></dd>
+          <dt>Ostatnie logowanie</dt><dd><?= h((string) ($u['last_login'] ?? '')) ?: '-' ?></dd>
           <dt>Nieudane próby</dt><dd><?= (int) ($u['failed_attempts'] ?? 0) ?></dd>
         </dl>
         <div class="actions">
@@ -309,8 +309,8 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Użytkownicy' => null]);
           <button type="submit" name="odblokuj" value="1">Odblokuj</button>
           <?php endif; ?>
           <?php // LE GESTE LE PLUS COURANT A SON PROPRE BOUTON. Il existait
-                // deja — une case a cocher au milieu du formulaire, qu'il
-                // fallait ensuite enregistrer — et personne ne l'a trouvee.
+                // deja, une case a cocher au milieu du formulaire, qu'il
+                // fallait ensuite enregistrer, et personne ne l'a trouvee.
                 // Il ne remplace pas la case : les deux ecrivent la meme
                 // colonne, avec les memes garde-fous. ?>
           <?php if ($isAdmin && (int) $u['id'] !== (int) ($me['id'] ?? 0)): ?>
@@ -321,14 +321,14 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Użytkownicy' => null]);
 
       <?php // ─── SUPPRIMER : dernier recours, et il se merite ────────────────
             //
-            // Desactiver suffit presque toujours — le compte ne se connecte
+            // Desactiver suffit presque toujours, le compte ne se connecte
             // plus, et son nom reste lisible partout ou le journal le cite.
             // Supprimer sert au vrai cas : une adresse tapee de travers, un
             // compte cree par erreur, un prestataire parti pour de bon.
             //
             // L'ADRESSE SE RETAPE. Un bouton « Usuń » a cote d'un bouton
             // « Zapisz » se clique par erreur ; une adresse, non. Le champ est
-            // la garde, pas une fenetre de confirmation — qu'on apprend a
+            // la garde, pas une fenetre de confirmation, qu'on apprend a
             // valider sans lire. ?>
       <?php if ($isAdmin && (int) $u['id'] !== (int) ($me['id'] ?? 0)): ?>
       <details class="usun-konto">
@@ -348,7 +348,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Użytkownicy' => null]);
 
       <?php if ($isAdmin): ?>
       <h3>Nowe hasło</h3>
-      <p class="why">Hasła nie da się odczytać — można je tylko ustawić na nowo.
+      <p class="why">Hasła nie da się odczytać, można je tylko ustawić na nowo.
         Minimum <?= WSM_PASSWORD_MIN ?> znaków. W dzienniku audytu zapisuje się sam fakt zmiany.</p>
       <form method="post" class="actions">
         <?= console_csrf_field() ?>
@@ -365,7 +365,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Użytkownicy' => null]);
 <?php if ($isAdmin): ?>
 <div class="panel">
   <h2>Nowe konto</h2>
-  <p class="why">Konto powstaje od razu z hasłem — konto bez hasła istnieje, ale nie może się
+  <p class="why">Konto powstaje od razu z hasłem, konto bez hasła istnieje, ale nie może się
     zalogować, więc nikomu nie służy.</p>
   <form method="post">
         <?= console_csrf_field() ?>

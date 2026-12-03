@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Mister Szoko — console (export structurel ; marque dans brand.css)
-   global.css — Design System & CSS Reference
+   Mister Szoko, console (export structurel ; marque dans brand.css)
+   global.css, Design System & CSS Reference
    Source: LAtelier_Design_System.docx (09/04/2026)
    ==========================================================================
 
@@ -17,14 +17,14 @@
 
 
 /* --------------------------------------------------------------------------
-   POLICES — IL N'Y EN A AUCUNE ICI, ET C'EST VOLONTAIRE.
+   POLICES, IL N'Y EN A AUCUNE ICI, ET C'EST VOLONTAIRE.
 
    Cet export déclarait autrefois douze polices pour deux familles
    ('Gotham', 'Vank') dont les fichiers .otf/.ttf ne sont plus dans le dépôt.
    Elles ne servaient plus à rien depuis que brand.css réaffecte --font-ui et
    --font-accent aux jetons du design system : aucune propriété ne résolvait
    plus vers ces noms, et les douze règles restaient là à décrire des fichiers
-   absents. Une déclaration morte n'est pas neutre — elle se lit comme une
+   absents. Une déclaration morte n'est pas neutre, elle se lit comme une
    consigne, et le premier qui écrira `font-family: Gotham` obtiendra la police
    par défaut du système sans comprendre pourquoi.
 
@@ -35,40 +35,40 @@
 
 
 /* ==========================================================================
-   1. TOKENS — :root
+   1. TOKENS :root
    ========================================================================== */
 :root {
   /* --- Brand palette ----------------------------------------------------- */
-  --color-primary:            var(--brand);   /* Ruby Red — primary actions, badges, borders */
-  --color-secondary:          var(--accent);   /* Abricot — linked state, delivery mode ON */
-  --color-bg:                 var(--bg-page-alt);   /* Beige — page background */
-  --color-surface:            #FFFFFF;   /* Blanc — cards, panels */
-  --color-text:               var(--ink-900);   /* Noir — body text */
-  --color-text-muted:         var(--ink-500);   /* Muted grey — secondary text, placeholders */
+  --color-primary:            var(--brand);   /* Ruby Red, primary actions, badges, borders */
+  --color-secondary:          var(--accent);   /* Abricot, linked state, delivery mode ON */
+  --color-bg:                 var(--bg-page-alt);   /* Beige, page background */
+  --color-surface:            #FFFFFF;   /* Blanc, cards, panels */
+  --color-text:               var(--ink-900);   /* Noir, body text */
+  --color-text-muted:         var(--ink-500);   /* Muted grey, secondary text, placeholders */
 
   /* Semantic aliases used by components */
   --color-text-primary:       var(--color-text);
   --color-text-secondary:     var(--color-text-muted);
-  --color-background-secondary: var(--bg-page);         /* faint beige — input / secondary surfaces */
+  --color-background-secondary: var(--bg-page);         /* faint beige, input / secondary surfaces */
   --color-border-secondary:   rgba(46, 22, 12, 0.18);
   --color-border-tertiary:    rgba(46, 22, 12, 0.10);
 
   /* State + accent colors */
   --color-linked:             var(--accent);   /* Office client linked (Abricot) */
   --color-collect:            var(--brand);   /* Not linked / collect mode */
-  --color-on-abricot:         var(--brand-600);   /* Dark amber — text on Abricot backgrounds */
+  --color-on-abricot:         var(--brand-600);   /* Dark amber, text on Abricot backgrounds */
   --color-collection-border:  var(--accent-600);   /* Deep amber */
   --color-collection-fill:    var(--highlight);   /* Collection badge background */
   --color-collection-icon:    var(--brand-800);   /* Collection badge icon/label */
 
   /* Website / marketing accents */
-  --color-popup:              var(--brand-600);   /* Third color — Pop-Up markers & badges */
+  --color-popup:              var(--brand-600);   /* Third color, Pop-Up markers & badges */
   --color-ink:                var(--ink-900);   /* Illustration stroke ink */
 
   /* --- Typography -------------------------------------------------------- */
   /* Aucun nom de famille n'est écrit ici : les trois jetons pointent vers
      ceux du design system (tokens/typography.css, chargé par brand.css).
-     Le repli `system-ui` ne sert que si cette feuille était ouverte seule —
+     Le repli `system-ui` ne sert que si cette feuille était ouverte seule,
      mieux vaut la police du système qu'un nom de famille qui n'existe nulle
      part, lequel donne exactement le même rendu en le cachant.
      Chaîne de résolution : --font-sans / --font-display (design system)
@@ -120,14 +120,14 @@
   --spacing-lg:               24px;
   --spacing-xl:               32px;
 
-  /* --- PACKAGING — accents de variété (confitures & miels) ---------------
+  /* --- PACKAGING, accents de variété (confitures & miels) ---------------
      ⚠ PORTÉE LIMITÉE : ces couleurs s'appliquent UNIQUEMENT au packaging
      (étiquettes 65×45 mm et pastille couvercle Ø52 mm). Elles ne remplacent
      PAS la palette de marque (--color-primary, --color-secondary, etc.).
-     Usage : pastille couleur / accent de variété — jamais en fond pleine
+     Usage : pastille couleur / accent de variété, jamais en fond pleine
      surface. Fond d'étiquette : toujours blanc (--color-surface). @kind color
      -------------------------------------------------------------------- */
-  /* Confitures — fruits rouges */
+  /* Confitures, fruits rouges */
   --pkg-fraise:               var(--brand);   /* Ruby Red maison */
   --pkg-framboise:            #A61E4D;   /* Rosé magenta profond */
   --pkg-groseille:            #C41E3A;   /* Rouge vif éclatant */
@@ -136,21 +136,21 @@
   --pkg-myrtille:             #3B3468;   /* Bleu-violet */
   --pkg-cassis:               #2E1A47;   /* Violet nuit */
 
-  /* Confitures — fruits jaunes / orangés */
+  /* Confitures, fruits jaunes / orangés */
   --pkg-abricot:              #E8964B;   /* Abricot saturé (dérivé Abricot Pastel) */
   --pkg-peche:                #F4A97F;   /* Pêche douce */
   --pkg-mirabelle:            #E8B84B;   /* Jaune doré */
   --pkg-orange-amere:         #D97B29;   /* Orange brûlé */
   --pkg-coing:                #D9A441;   /* Ambre rosé */
 
-  /* Confitures — autres */
+  /* Confitures, autres */
   --pkg-rhubarbe:             #C96A6E;   /* Rose-vert (dominante rosée) */
   --pkg-figue:                #6E3B5C;   /* Violet chaud */
   --pkg-prune:                #5C3A6E;   /* Violet prune (prune / quetsche) */
   --pkg-poire:                #C8C87A;   /* Vert-jaune doux */
   --pkg-pomme:                #A8C47A;   /* Vert tendre */
 
-  /* Miels — dégradé d'ambres (clair → foncé = intensité du goût) */
+  /* Miels, dégradé d'ambres (clair → foncé = intensité du goût) */
   --pkg-miel-acacia:          #F5DFA8;   /* Ambre très clair */
   --pkg-miel-colza:           #EFD9A0;   /* Crème clair */
   --pkg-miel-toutes-fleurs:   #E3B155;   /* Ambre classique */
@@ -189,7 +189,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Strict typography — native form controls inherit the brand font.
+/* Strict typography, native form controls inherit the brand font.
    Browsers default <input>, <textarea>, <select>, <button> to a system UA
    font; force them onto --font-ui so there is zero visual drift. */
 input,
@@ -391,7 +391,7 @@ option {
   line-height: 1;
 }
 
-/* Office Client icon — circular, state-dependent */
+/* Office Client icon, circular, state-dependent */
 .office-icon {
   width: 22px;
   height: 22px;
@@ -418,7 +418,7 @@ option {
   color: var(--color-text-secondary);
 }
 
-/* Mobile navbar — stacked (4 rows) */
+/* Mobile navbar, stacked (4 rows) */
 @media (max-width: 599px) {
   .navbar--mobile {
     display: grid;
@@ -534,13 +534,13 @@ option {
   font-weight: var(--weight-medium);
 }
 
-/* Illustration placeholder (admin upload — dashed outline if unset) */
+/* Illustration placeholder (admin upload, dashed outline if unset) */
 .category-badge__tile--empty {
   border: 1.5px dashed var(--color-border-secondary);
   background: transparent;
 }
 
-/* Collection badge — distinct visual */
+/* Collection badge, distinct visual */
 .collection-badge__tile {
   width: 64px;
   height: 64px;
@@ -618,7 +618,7 @@ option {
   gap: 6px;
 }
 
-/* Line 1 — Portions row */
+/* Line 1, Portions row */
 .portions {
   display: flex;
   justify-content: center;
@@ -652,7 +652,7 @@ option {
   fill: var(--color-primary);
 }
 
-/* Line 2 — Name + price */
+/* Line 2, Name + price */
 .product-card__name-row {
   display: flex;
   justify-content: space-between;
@@ -666,7 +666,7 @@ option {
   font-weight: var(--weight-medium);
   color: var(--color-text-primary);
   line-height: 1.3;
-  /* No truncation — show full name */
+  /* No truncation, show full name */
 }
 
 .product-card__price {
@@ -677,7 +677,7 @@ option {
   white-space: nowrap;
 }
 
-/* Line 3 — Allergens + icons + (+) */
+/* Line 3, Allergens + icons + (+) */
 .product-card__meta-row {
   display: flex;
   align-items: center;
@@ -1063,7 +1063,7 @@ option {
    11. BUTTONS & INTERACTIVE ELEMENTS
    ========================================================================== */
 
-/* Primary CTA — full-width in basket/checkout contexts */
+/* Primary CTA, full-width in basket/checkout contexts */
 .btn-primary {
   background: var(--color-primary);
   color: var(--color-surface);
@@ -1098,7 +1098,7 @@ option {
 
 
 /* ==========================================================================
-   12. ABSOLUTE RULES — enforced via CSS where possible
+   12. ABSOLUTE RULES, enforced via CSS where possible
    ==========================================================================
    Many rules are behavioral (JS-level) and cannot be enforced in CSS alone:
      - Mode toggle = instant clear (basket + date picker) → JS
@@ -1125,11 +1125,11 @@ option {
 
 
 /* ==========================================================================
-   GLOBAL — Section breathing room (design-system rule)
+   GLOBAL, Section breathing room (design-system rule)
    Every section gets symmetric top + bottom padding so nothing touches edges
    ========================================================================== */
 
-/* Universal section padding — applies to ALL <section> elements unless
+/* Universal section padding, applies to ALL <section> elements unless
    explicitly overridden. 48px = --space-lg equivalent at desktop. */
 section {
   padding-top: 48px;

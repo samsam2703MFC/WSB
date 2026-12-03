@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * start.php — L'ASSISTANT DE DÉMARRAGE : quoi faire, dans quel ordre, et où.
+ * start.php, L'ASSISTANT DE DÉMARRAGE : quoi faire, dans quel ordre, et où.
  *
  * Créer une boutique (base, domaine, design system) prend quelques minutes.
  * La rendre prête à vendre prend des jours, et dépend surtout de choses
@@ -17,7 +17,7 @@ declare(strict_types=1);
  * pas à la main. « Stripe : fait » coché par quelqu'un qui croit l'avoir
  * fait, sur une boutique qui ne peut pas encaisser, est pire qu'une case
  * vide : il éteint la seule alerte qui restait. On ne coche à la main que ce
- * que rien ne peut prouver — des textes juridiques relus, un logo qui
+ * que rien ne peut prouver, des textes juridiques relus, un logo qui
  * convient.
  *
  * Les coches manuelles vivent dans wsm_settings sous « start.* », avec qui
@@ -57,9 +57,9 @@ function wsm_start_zerowanie(PDO $pdo): bool {
  *   'tytul'  => titre,
  *   'po_co'  => pourquoi, en une phrase,
  *   'zrobic' => ce qu'il y a à faire, en gestes,
- *   'gdzie'  => [[libellé, adresse], …] — un écran de la console (« x.php »),
+ *   'gdzie'  => [[libellé, adresse], …], un écran de la console (« x.php »),
  *               une page de la boutique (« ../shop/… ») ou un site (https://…),
- *   'wykryj' => fn(PDO): ?array — [fait, ce qu'on a constaté], ou null si
+ *   'wykryj' => fn(PDO): ?array, [fait, ce qu'on a constaté], ou null si
  *               rien ne peut le prouver (étape cochée à la main),
  *   'opcja'  => true si l'étape n'est pas nécessaire pour ouvrir,
  *   'funkcja'=> la fonction du siège (siec.php) qui porte l'étape : coupée
@@ -70,9 +70,9 @@ function wsm_start_etapy(): array {
     return [
         'tozsamosc' => [
             'tytul'  => 'Nazwa, logo i kolory',
-            'po_co'  => 'To pierwsze, co widzi klient — i to, co trafia na faktury, e-maile i do Google.',
+            'po_co'  => 'To pierwsze, co widzi klient, i to, co trafia na faktury, e-maile i do Google.',
             'zrobic' => ['Wpisz nazwę sklepu (klucz „brand”) w Treściach.',
-                         'Wgraj logo (Integracje → Sklep) — bez niego sklep pokazuje logo z design systemu.',
+                         'Wgraj logo (Integracje → Sklep), bez niego sklep pokazuje logo z design systemu.',
                          'Sprawdź kolory i czcionki w Wyglądzie.'],
             'gdzie'  => [['Treści', 'tresci.php'], ['Integracje → Sklep', 'ustawienia.php'], ['Wygląd', 'wyglad.php']],
             'wykryj' => null,
@@ -92,8 +92,8 @@ function wsm_start_etapy(): array {
         ],
         'prawne' => [
             'tytul'  => 'Regulamin, prywatność, zwroty',
-            'po_co'  => 'Bez nich nie wolno sprzedawać — i Stripe ich wymaga. Teksty muszą mówić o TEJ firmie.',
-            'zrobic' => ['Przeczytaj regulamin i politykę prywatności — nazwa firmy, adres, NIP, terminy.',
+            'po_co'  => 'Bez nich nie wolno sprzedawać, i Stripe ich wymaga. Teksty muszą mówić o TEJ firmie.',
+            'zrobic' => ['Przeczytaj regulamin i politykę prywatności, nazwa firmy, adres, NIP, terminy.',
                          'Wpisz adres do zwrotów (Integracje → Sklep).',
                          'Zaznacz, gdy teksty są sprawdzone przez Ciebie lub prawnika.'],
             'gdzie'  => [['Treści', 'tresci.php'], ['Regulamin w sklepie', '../shop/regulamin'], ['Prywatność w sklepie', '../shop/prywatnosc'], ['Zwroty w sklepie', '../shop/zwroty']],
@@ -116,9 +116,9 @@ function wsm_start_etapy(): array {
                          'Sprawdź, czy diagnoza na tym ekranie świeci na zielono.'],
             'gdzie'  => [['Płatności', 'platnosci.php']],
             'wykryj' => function (PDO $pdo): array {
-                if (!wsm_stripe_enabled()) return [false, 'Platforma nie ma jeszcze kluczy Stripe — to zadanie Superadmina.'];
+                if (!wsm_stripe_enabled()) return [false, 'Platforma nie ma jeszcze kluczy Stripe, to zadanie Superadmina.'];
                 if (wsm_stripe_account() === '') return [false, 'Sklep nie ma jeszcze konta Stripe.'];
-                if (!wsm_stripe_can_verify()) return [false, 'Brakuje sekretu webhooka — płatności nie zostaną potwierdzone.'];
+                if (!wsm_stripe_can_verify()) return [false, 'Brakuje sekretu webhooka, płatności nie zostaną potwierdzone.'];
                 return [true, 'Konto ' . wsm_stripe_account() . ' podpięte' . (wsm_stripe_cfg()['test'] ? ' (tryb testowy).' : '.')];
             },
         ],
@@ -131,7 +131,7 @@ function wsm_start_etapy(): array {
             'wykryj' => function (PDO $pdo): array {
                 $przewoznik = wsm_inpost_enabled() || wsm_dpd_enabled();
                 $metody = wsm_start_compte($pdo, "SELECT COUNT(*) FROM wsm_shipping_methods WHERE active = 1");
-                if (!$przewoznik) return [false, 'Brak kluczy InPost i DPD — etykiety trzeba by robić ręcznie.'];
+                if (!$przewoznik) return [false, 'Brak kluczy InPost i DPD, etykiety trzeba by robić ręcznie.'];
                 if ($metody === 0) return [false, 'Żadna metoda dostawy nie jest włączona.'];
                 return [true, $metody . ' aktywn' . ($metody === 1 ? 'a metoda' : 'e metody') . ' dostawy, przewoźnik podpięty.'];
             },
@@ -162,7 +162,7 @@ function wsm_start_etapy(): array {
         'meta' => [
             'funkcja' => 'social',
             'tytul'  => 'Facebook i Instagram',
-            'po_co'  => 'Posty z konsoli, katalog produktów, piksel i reklamy — wszystko wisi na stronie FB i koncie IG firmy.',
+            'po_co'  => 'Posty z konsoli, katalog produktów, piksel i reklamy, wszystko wisi na stronie FB i koncie IG firmy.',
             'zrobic' => ['Załóż stronę na Facebooku dla sklepu.',
                          'Załóż konto Instagram, przełącz je na konto firmowe i połącz ze stroną.',
                          'W Meta Business Suite zweryfikuj domenę sklepu i utwórz piksel.',
@@ -175,7 +175,7 @@ function wsm_start_etapy(): array {
                 if (!wsm_start_rempli(['meta', 'page_id']))    $brak[] = 'strona FB';
                 if (!wsm_start_rempli(['meta', 'ig_user_id'])) $brak[] = 'konto IG';
                 if ($brak) return [false, 'Niepodpięte: ' . implode(', ', $brak) . '.'];
-                return [true, 'Strona FB i konto IG podpięte' . (wsm_start_rempli(['meta', 'pixel_id']) ? ', piksel też.' : ' — piksel jeszcze nie.')];
+                return [true, 'Strona FB i konto IG podpięte' . (wsm_start_rempli(['meta', 'pixel_id']) ? ', piksel też.' : ', piksel jeszcze nie.')];
             },
         ],
         'google' => [
@@ -196,7 +196,7 @@ function wsm_start_etapy(): array {
         'newsletter' => [
             'funkcja' => 'newsletter',
             'tytul'  => 'Newsletter i SMS',
-            'po_co'  => 'Najtańszy powrót klienta. Opcjonalne na start — ale zgody zbierają się od pierwszego dnia.',
+            'po_co'  => 'Najtańszy powrót klienta. Opcjonalne na start, ale zgody zbierają się od pierwszego dnia.',
             'zrobic' => ['Sprawdź formularz zapisu w stopce.', 'Jeśli chcesz SMS-y: załóż konto SMSAPI i wpisz token.'],
             'gdzie'  => [['Newsletter', 'newsletter.php'], ['SMS', 'sms.php'], ['Integracje → SMS', 'ustawienia.php']],
             'wykryj' => fn(PDO $pdo): array => wsm_start_rempli(['smsapi', 'token'])
@@ -211,9 +211,9 @@ function wsm_start_etapy(): array {
                          'Sprawdź e-maile, wydrukuj etykietę, wystaw fakturę.'],
             'gdzie'  => [['Otwórz sklep', '../shop/'], ['Zamówienia', 'zamowienia.php']],
             'wykryj' => function (PDO $pdo): array {
-                if (wsm_start_zerowanie($pdo)) return [true, 'Testy zrobione — dane testowe już wyczyszczone.'];
+                if (wsm_start_zerowanie($pdo)) return [true, 'Testy zrobione, dane testowe już wyczyszczone.'];
                 $n = wsm_start_compte($pdo, "SELECT COUNT(*) FROM wsm_orders WHERE payment_status = 'oplacone'");
-                return [$n > 0, $n > 0 ? $n . ' opłacon' . ($n === 1 ? 'e zamówienie' : 'e zamówienia') . ' — przejdź je do końca.' : 'Jeszcze żadne zamówienie nie zostało opłacone.'];
+                return [$n > 0, $n > 0 ? $n . ' opłacon' . ($n === 1 ? 'e zamówienie' : 'e zamówienia') . ', przejdź je do końca.' : 'Jeszcze żadne zamówienie nie zostało opłacone.'];
             },
         ],
         'zerowanie' => [
@@ -232,7 +232,7 @@ function wsm_start_etapy(): array {
             'gdzie'  => [['Płatności', 'platnosci.php'], ['Posty FB / IG', 'posty.php'], ['Newsletter', 'newsletter.php']],
             'wykryj' => function (PDO $pdo): array {
                 if (!wsm_stripe_ready()) return [false, 'Płatności jeszcze nie działają.'];
-                return wsm_stripe_cfg()['test'] ? [false, 'Stripe jest jeszcze w trybie testowym.'] : [true, 'Stripe produkcyjny — sklep przyjmuje prawdziwe płatności.'];
+                return wsm_stripe_cfg()['test'] ? [false, 'Stripe jest jeszcze w trybie testowym.'] : [true, 'Stripe produkcyjny, sklep przyjmuje prawdziwe płatności.'];
             },
         ],
     ];
@@ -270,13 +270,13 @@ function wsm_start_etat(PDO $pdo): array {
     foreach (wsm_start_etapy() as $k => $e) {
         if (isset($e['funkcja']) && in_array($e['funkcja'], $off, true)) {
             $out[$k] = ['fait' => false, 'mode' => 'off', 'reczne' => false, 'off' => true,
-                        'opis' => 'Funkcja wyłączona przez centralę — krok pominięty.'];
+                        'opis' => 'Funkcja wyłączona przez centralę, krok pominięty.'];
             continue;
         }
         if ($e['wykryj'] === null) {
             $c = $coches[$k] ?? null;
             $out[$k] = ['fait' => $c !== null, 'mode' => $c !== null ? 'reczne' : 'brak', 'reczne' => true,
-                        'opis' => $c !== null ? 'Zaznaczone przez ' . ($c['kto'] ?: '—') . ', ' . substr($c['kiedy'], 0, 16) . '.' : 'Do zaznaczenia ręcznie, gdy zrobione.'];
+                        'opis' => $c !== null ? 'Zaznaczone przez ' . ($c['kto'] ?: '-') . ', ' . substr($c['kiedy'], 0, 16) . '.' : 'Do zaznaczenia ręcznie, gdy zrobione.'];
             continue;
         }
         try { [$ok, $opis] = ($e['wykryj'])($pdo); }
@@ -302,7 +302,7 @@ function wsm_start_cocher(PDO $pdo, string $cle, bool $fait, string $actor): boo
 
 /**
  * L'avancement : ce que le Siège affichera, et ce que le pulpit résume.
- * Les étapes optionnelles ne comptent pas — une boutique peut ouvrir sans SMS.
+ * Les étapes optionnelles ne comptent pas, une boutique peut ouvrir sans SMS.
  *
  * @return array{fait:int, razem:int, nastepny:?string}
  */

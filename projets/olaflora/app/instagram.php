@@ -1,6 +1,6 @@
 <?php
 // Public : relit en arrière-plan les derniers posts Instagram du site (une fois par heure
-// au plus — le cache décide, un visiteur ne peut pas faire appeler Meta plus souvent).
+// au plus, le cache décide, un visiteur ne peut pas faire appeler Meta plus souvent).
 // adapt.js l'appelle sans attendre la réponse quand strona.php dit « odswiez ».
 declare(strict_types=1);
 require __DIR__ . '/ustawienia_lib.php';

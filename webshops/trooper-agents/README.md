@@ -1,4 +1,4 @@
-# Trooper — la boutique d'agents IA
+# Trooper, la boutique d'agents IA
 
 Trooper vend des **agents IA en abonnement** à des entreprises : support
 client, commercial, assistant de direction, marketing, recruteur… Chaque agent
@@ -17,14 +17,14 @@ Trois surfaces, un seul code (`generique/`) :
 
 ```
 trooper-agents/
-  boutique.json        la fiche serveur (nom, design system, langue fr) — aucun secret
+  boutique.json        la fiche serveur (nom, design system, langue fr), aucun secret
   design-system/       la marque Trooper (navy #1B1F4B, bleu #3D5AFE, Inter, Troop)
                        + obrazy/postes/<poste>-h<1..5>.svg : Troop par poste et par humeur
   agenci/agenci.json   les 13 agents : mission, fonctions, sources, réglages,
                        connexions, validations, test, conservation, gains,
                        exemples de sorties, instructions
   katalog/katalog.json le catalogue de la vitrine (abonnements par agent, packs,
-                       textes pl / fr / en / nl, diaporama) — il importe agenci.json
+                       textes pl / fr / en / nl, diaporama), il importe agenci.json
 ```
 
 ## La vitrine : choisir, nourrir, tester
@@ -115,7 +115,7 @@ catalogue et son panier.
 
 Dans **Administration → Connexions**, le client branche ses propres outils :
 
-- le **Swagger / OpenAPI** (une adresse, ou le JSON collé) — Trooper en lit les
+- le **Swagger / OpenAPI** (une adresse, ou le JSON collé), Trooper en lit les
   opérations ;
 - l'**URL de base** ;
 - l'**authentification** : jeton Bearer, clé dans un en-tête, clé dans
@@ -140,7 +140,7 @@ lui-même.
 ## Support
 
 Console → Agenci AI → Firmy → une entreprise → « Accès support » (avec un
-motif) : un lien de 30 minutes, **en lecture seule** — aucune modification,
+motif) : un lien de 30 minutes, **en lecture seule**, aucune modification,
 aucun export. L'accès est inscrit, avec son motif, dans le journal de
 l'entreprise, que ses admins lisent dans Administration → Confidentialité.
 

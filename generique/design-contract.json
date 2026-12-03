@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "a_quoi_ca_sert": "La SEULE interface entre le code (boutique + console) et un design system. Le code n'emploie que ces noms ; chaque design system leur donne sa valeur. Un jeton sans « defaut » est OBLIGATOIRE : c'est l'identité de la marque. Un jeton avec « defaut » peut être omis — tools/build-ds.php pose alors la valeur par défaut, exprimée à partir des jetons obligatoires. Ajouter un jeton ici = l'ajouter à TOUS les design systems (ou lui donner un défaut).",
+  "a_quoi_ca_sert": "La SEULE interface entre le code (boutique + console) et un design system. Le code n'emploie que ces noms ; chaque design system leur donne sa valeur. Un jeton sans « defaut » est OBLIGATOIRE : c'est l'identité de la marque. Un jeton avec « defaut » peut être omis, tools/build-ds.php pose alors la valeur par défaut, exprimée à partir des jetons obligatoires. Ajouter un jeton ici = l'ajouter à TOUS les design systems (ou lui donner un défaut).",
   "console": "La console est commune à toutes les boutiques : elle ne prend du design system que les jetons du groupe « couleurs » (et le logo). Polices, espacements et rayons de la console ne changent pas d'une boutique à l'autre.",
   "groupes": {
     "couleurs": {
@@ -88,7 +88,7 @@
       "--bo-text":         { "role": "Console : texte courant (jamais var(--text-body) : la console le redéfinit à partir d'ici)", "defaut": "var(--ink-900)" },
       "--bo-text-muted":   { "role": "Console : texte secondaire", "defaut": "var(--ink-500)" },
 
-      "--shadow-tint": { "role": "Teinte des ombres en triplet r, g, b — rgba(var(--shadow-tint), .08)" },
+      "--shadow-tint": { "role": "Teinte des ombres en triplet r, g, b, rgba(var(--shadow-tint), .08)" },
       "--scrim-tint":  { "role": "Teinte des voiles posés sur les photos, triplet r, g, b", "defaut": "var(--shadow-tint)" }
     },
 
@@ -97,15 +97,15 @@
       "--font-sans":    { "role": "Famille du texte" },
       "--font-mono":    { "role": "Famille des identifiants (n° de commande, NIP, IBAN)", "defaut": "ui-monospace, 'SF Mono', Menlo, monospace" },
 
-      "--text-2xs": { "role": "12 px — plancher, rien en dessous", "defaut": "0.75rem" },
+      "--text-2xs": { "role": "12 px, plancher, rien en dessous", "defaut": "0.75rem" },
       "--text-xs":  { "role": "13 px", "defaut": "0.8125rem" },
       "--text-sm":  { "role": "14 px", "defaut": "0.875rem" },
-      "--text-md":  { "role": "16 px — base", "defaut": "1rem" },
+      "--text-md":  { "role": "16 px, base", "defaut": "1rem" },
       "--text-lg":  { "role": "18 px", "defaut": "1.125rem" },
       "--text-xl":  { "role": "22 px", "defaut": "1.375rem" },
       "--text-2xl": { "role": "28 px", "defaut": "1.75rem" },
       "--text-3xl": { "role": "36 px", "defaut": "2.25rem" },
-      "--text-4xl": { "role": "48 px — titre du haut de page", "defaut": "3rem" },
+      "--text-4xl": { "role": "48 px, titre du haut de page", "defaut": "3rem" },
 
       "--weight-regular":  { "role": "Graisse normale", "defaut": "400" },
       "--weight-medium":   { "role": "Graisse moyenne", "defaut": "500" },

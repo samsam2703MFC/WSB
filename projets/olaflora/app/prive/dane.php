@@ -27,7 +27,7 @@ if ($ekran === 'Back office') {
             $czeka = (int) floor((time() - strtotime((string) $r['received_at'])) / 86400);
             $doss[] = ['no' => $r['number'], 'mode' => 'zapytanie', 'who' => $who, 'when' => of_data_pl($r['event_date']),
                        'where' => (string) ($r['venue_text'] ?? ''), 'sum' => $r['estimated_total_gr'] !== null ? '≈ ' . of_zl((int) $r['estimated_total_gr']) : '',
-                       'stage' => 'zapytanie', 'next' => 'Odpowiedzieć — czeka ' . $czeka . ' ' . ($czeka === 1 ? 'dzień' : 'dni'), 'brand' => 'of', 'go' => 'zap'];
+                       'stage' => 'zapytanie', 'next' => 'Odpowiedzieć, czeka ' . $czeka . ' ' . ($czeka === 1 ? 'dzień' : 'dni'), 'brand' => 'of', 'go' => 'zap'];
         }
     }
     $out['ZAP'] = $zap;

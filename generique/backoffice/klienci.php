@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  klienci.php — les gens qui achètent, enfin visibles.
+//  klienci.php, les gens qui achètent, enfin visibles.
 //
 //  Jusqu'ici la console montrait six « kontrahenci » saisis à la main pour la
 //  TVA intracommunautaire, et pas une seule des personnes qui ont réellement
@@ -9,7 +9,7 @@
 //  Deux écrans en un :
 //   • LA LISTE répond à « qui sont mes clients » : chiffre d'affaires,
 //     nombre d'achats, dernière fois, et des badges qui se calculent au
-//     moment de l'affichage — un « VIP » rangé en base reste VIP trois ans
+//     moment de l'affichage, un « VIP » rangé en base reste VIP trois ans
 //     après sa dernière commande.
 //   • LA FICHE répond à « que s'est-il passé avec celui-là » : ses commandes,
 //     ses factures, son courrier, ce qu'il achète, et les notes qu'on a
@@ -83,7 +83,7 @@ $fiche = $mail !== '' ? wsm_crm_client($pdo, $mail) : null;
 $vus = wsm_crm_filtre($liste, $q, $seg, $seuil);
 $onglet = in_array($_GET['widok'] ?? '', ['analiza', 'b2b'], true) ? (string) $_GET['widok'] : 'lista';
 
-/** Les segments proposés, avec leur compte réel — un filtre vide se voit. */
+/** Les segments proposés, avec leur compte réel, un filtre vide se voit. */
 $segments = ['staly' => 'Stali', 'vip' => 'Wysoki obrót', 'spiacy' => 'Śpiący',
              'b2b' => 'Firmy', 'nieoplacone' => 'Z nieopłaconymi',
              'pierwszy' => 'Po pierwszym zakupie', 'nowy' => 'Bez zakupu'];
@@ -94,7 +94,7 @@ foreach ($liste as $c) foreach (wsm_crm_badges($c, $seuil) as $b => $_) {
 
 /** Depuis combien de jours, en clair. */
 function depuis(string $d): string {
-    if ($d === '') return '—';
+    if ($d === '') return '-';
     $j = (int) floor((time() - strtotime($d)) / 86400);
     if ($j <= 0) return 'dziś';
     if ($j === 1) return 'wczoraj';
@@ -198,7 +198,7 @@ console_crumbs($fiche
   <p class="why">
     <b>Otwarcie daje CENĘ, nigdy KREDYTU.</b> Rabat <?= h(number_format(WSM_B2B_REMISE, 0, ',', ' ')) ?> %
     wchodzi od razu; termin płatności i limit kredytowy zostają puste, dopóki człowiek ich nie
-    ustawi. Rabat kosztuje część marży — linia kredytowa kosztuje całą fakturę.
+    ustawi. Rabat kosztuje część marży, linia kredytowa kosztuje całą fakturę.
   </p>
   <p class="why">
     Rabaty się <b>nie sumują</b>: próg wagowy i rabat firmowy odpowiadają na to samo pytanie,
@@ -229,7 +229,7 @@ console_crumbs($fiche
           <?php if ($c['company'] !== '' && $c['company'] !== $c['name']): ?><br><span style="font-size:12px;color:var(--text-muted)"><?= h($c['company']) ?></span><?php endif; ?>
         </td>
         <td data-l="Waga" class="num"><b><?= h(number_format((float) $c['kg'], 1, ',', ' ')) ?> kg</b></td>
-        <td data-l="Rabat" class="num"><?= $c['remise'] > 0 ? h(number_format((float) $c['remise'], 1, ',', ' ')) . ' %' : '—' ?></td>
+        <td data-l="Rabat" class="num"><?= $c['remise'] > 0 ? h(number_format((float) $c['remise'], 1, ',', ' ')) . ' %' : '-' ?></td>
         <td data-l="Stan">
           <?php if ($c['actif']): ?><span class="bdg b2b">konto firmowe</span>
           <?php elseif ($c['eligible']): ?><span class="bdg spiacy">uprawniony</span>
@@ -252,7 +252,7 @@ console_crumbs($fiche
     </tbody>
   </table>
   <p class="why" style="margin-top:12px">
-    Konto zamyka się <b>ręcznie</b>. Gdy wolumen spadnie, ekran to pokaże — ale odcięcie
+    Konto zamyka się <b>ręcznie</b>. Gdy wolumen spadnie, ekran to pokaże, ale odcięcie
     ceny bez uprzedzenia to najlepszy sposób, żeby stracić klienta.
   </p>
   <?php endif; ?>
@@ -271,7 +271,7 @@ console_crumbs($fiche
   <h2>Co czeka na człowieka <span class="code"><?= count($alertes) ?></span></h2>
   <p class="why">
     Alert to <b>rzecz do zrobienia</b>, nie statystyka. „47 klientów" nie jest alertem;
-    „Anna Nowak kupowała co miesiąc i milczy od 140 dni" jest — bo można podnieść słuchawkę.
+    „Anna Nowak kupowała co miesiąc i milczy od 140 dni" jest, bo można podnieść słuchawkę.
     Żadnych wymyślonych wskaźników: tylko liczby, które da się sprawdzić.
   </p>
   <?php if (!$alertes): ?>
@@ -300,7 +300,7 @@ console_crumbs($fiche
   <h2>Skąd bierze się obrót</h2>
   <p class="why">
     Dwa sklepy mogą mieć tę samą krzywą sprzedaży: jeden zatrzymuje klientów, drugi ich
-    wymienia. <b>To nie jest ten sam interes</b> — i nie widać tego na żadnym wykresie obrotu.
+    wymienia. <b>To nie jest ten sam interes</b>, i nie widać tego na żadnym wykresie obrotu.
     Ciemny słupek to klienci, którzy wrócili; jasny to pierwszy zakup.
   </p>
   <?php if ($maxNvr <= 0): ?>
@@ -352,7 +352,7 @@ console_crumbs($fiche
   <p class="why">
     Kohorty: z klientów, których <b>pierwszy</b> zakup przypadł na dany miesiąc, ilu kupiło
     ponownie. To jedyna miara, która mówi, czy sklep buduje bazę, czy co miesiąc zaczyna
-    od zera. Ostatnie miesiące zawsze wyglądają gorzej — ci klienci po prostu nie mieli
+    od zera. Ostatnie miesiące zawsze wyglądają gorzej, ci klienci po prostu nie mieli
     jeszcze czasu wrócić.
   </p>
   <table class="rwd">
@@ -383,7 +383,7 @@ console_crumbs($fiche
 <div class="panel">
   <h2>Klienci <span class="code"><?= count($vus) ?> z <?= count($liste) ?></span></h2>
   <p class="why">
-    Klientem jest <b>adres e-mail</b> — to jedyne, co łączy dwa zamówienia tej samej osoby.
+    Klientem jest <b>adres e-mail</b>, to jedyne, co łączy dwa zamówienia tej samej osoby.
     Nazwisko wpisuje się za każdym razem inaczej, adres się zmienia. Liczy się tylko to,
     co <b>naprawdę zapłacone</b>: klient z trzema nieopłaconymi zamówieniami nie jest dobrym
     klientem, a pokazanie go jako takiego kazałoby podjąć decyzję handlową na pieniądzach,
@@ -396,7 +396,7 @@ console_crumbs($fiche
 
   <?php if ($seuil > 0): ?>
   <p class="why" style="margin-bottom:8px">
-    „Wysoki obrót" zaczyna się od <b><?= h(pln($seuil)) ?></b> — to próg dziesiątego percentyla.
+    „Wysoki obrót" zaczyna się od <b><?= h(pln($seuil)) ?></b>, to próg dziesiątego percentyla.
     Klientów z tą plakietką bywa więcej niż 10 %, bo wielu ma dokładnie tę samą kwotę;
     dlatego plakietka mówi <b>fakt</b>, a nie odsetek.
   </p>
@@ -450,7 +450,7 @@ console_crumbs($fiche
     </tbody>
   </table>
   <?php if (count($vus) > 300): ?>
-  <p class="why" style="margin-top:10px">Pokazano 300 z <?= count($vus) ?> — zawęź wyszukiwanie.</p>
+  <p class="why" style="margin-top:10px">Pokazano 300 z <?= count($vus) ?>, zawęź wyszukiwanie.</p>
   <?php endif; ?>
   <?php endif; ?>
 </div>
@@ -489,9 +489,9 @@ console_crumbs($fiche
     <div class="m"><b><?= h(depuis((string) $fiche['last_at'])) ?></b><span>Ostatnie zamówienie</span></div>
   </div>
   <p class="why">
-    Pierwsze zamówienie: <b><?= h(substr((string) $fiche['first_at'], 0, 10) ?: '—') ?></b>.
+    Pierwsze zamówienie: <b><?= h(substr((string) $fiche['first_at'], 0, 10) ?: '-') ?></b>.
     <?php if ((int) $fiche['unpaid'] > 0): ?>
-    Ma <b style="color:var(--danger)"><?= (int) $fiche['unpaid'] ?></b> nieopłaconych zamówień —
+    Ma <b style="color:var(--danger)"><?= (int) $fiche['unpaid'] ?></b> nieopłaconych zamówień,
     nie liczą się do obrotu.
     <?php endif; ?>
   </p>
@@ -523,7 +523,7 @@ console_crumbs($fiche
     <p class="why">
       Ilości, nie linie: dziesięć razy kilogram to nie to samo co raz dziesięć kilogramów.
       Liczone tylko z zapłaconych zamówień. Produkt, któremu zmieniono nazwę, zostaje
-      jednym wierszem — liczy się to, co kupiono, nie jak się wtedy nazywało.
+      jednym wierszem, liczy się to, co kupiono, nie jak się wtedy nazywało.
     </p>
     <table class="rwd">
       <thead><tr><th>Produkt</th><th class="num">Sztuk</th><th class="num">Waga</th><th class="num">Wartość</th></tr></thead>

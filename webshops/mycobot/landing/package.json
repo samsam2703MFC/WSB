@@ -2,7 +2,7 @@
   "name": "landing-tfb",
   "version": "0.1.0",
   "private": true,
-  "description": "The Franchise Buddy — commercial landing + back office",
+  "description": "The Franchise Buddy, commercial landing + back office",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

@@ -18,10 +18,10 @@ import { PriceTag } from './PriceTag';
 <PriceTag amount="8.50" was="10.00" size="lg" />
 ```
 
-- **Button** — variants `primary` (chocolate), `accent` (caramel), `secondary`
+- **Button**, variants `primary` (chocolate), `accent` (caramel), `secondary`
   (outline), `ghost`; sizes sm/md/lg; `block`, `iconLeft`/`iconRight`, `as="a"`.
-- **IconButton** — circular; `solid`/`soft`/`ghost`/`outline`; pass one `<Icon/>`.
-- **Tag** — uppercase mono eyebrow; tones origin/accent/berry/plain.
-- **Badge** — image flag; tones sale/new/gold/soft.
-- **PriceTag** — monospace figures; pass `was` for struck-through sale price.
-- **Icon** — line glyphs by `name`; `StarIcon` supports `filled`.
+- **IconButton**, circular; `solid`/`soft`/`ghost`/`outline`; pass one `<Icon/>`.
+- **Tag**, uppercase mono eyebrow; tones origin/accent/berry/plain.
+- **Badge**, image flag; tones sale/new/gold/soft.
+- **PriceTag**, monospace figures; pass `was` for struck-through sale price.
+- **Icon**, line glyphs by `name`; `StarIcon` supports `filled`.

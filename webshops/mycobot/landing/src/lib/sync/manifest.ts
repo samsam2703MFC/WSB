@@ -1,5 +1,5 @@
 /**
- * `.tfb/module.json` — the fiche a module repository publishes about itself.
+ * `.tfb/module.json`, the fiche a module repository publishes about itself.
  *
  * The landing owns no product copy of its own: each module repo describes what it
  * is, which functions it ships and which screens prove them, and `npm run
@@ -7,7 +7,7 @@
  * tfb_module_screenshots / tfb_translations. A repo evolves, its manifest evolves,
  * the landing follows on the next run.
  *
- * Copy is a `{ locale: string }` map. `fr` is required — it is what every other
+ * Copy is a `{ locale: string }` map. `fr` is required, it is what every other
  * locale falls back to (tfb_languages.is_default). Any of the 8 active locales may
  * be present; unknown codes are reported and skipped rather than written.
  */
@@ -20,7 +20,7 @@ export type LocalisedString = { fr: string } & Record<string, string>;
 export interface ManifestScreenshot {
   /** Path to the image inside the module repo, e.g. "docs/landing/agenda.png". */
   file: string;
-  /** Alt text per locale. Optional — the landing falls back to a generic caption. */
+  /** Alt text per locale. Optional, the landing falls back to a generic caption. */
   alt?: LocalisedString;
 }
 
@@ -31,7 +31,7 @@ export interface ManifestFeature {
   /** Icon file stem in the landing's public/icons. */
   icon?: string;
   name: LocalisedString;
-  /** What the function does, in prose — this is what the landing renders. */
+  /** What the function does, in prose, this is what the landing renders. */
   description: LocalisedString;
   screenshots?: ManifestScreenshot[];
 }
@@ -44,7 +44,7 @@ export interface ManifestMetric {
 }
 
 export interface ModuleManifest {
-  /** Matches tfb_modules.key. Immutable — it is the sync's join key. */
+  /** Matches tfb_modules.key. Immutable, it is the sync's join key. */
   key: string;
   /** URL segment: /[locale]/modules/<slug>. */
   slug: string;
@@ -57,7 +57,7 @@ export interface ModuleManifest {
   name: LocalisedString;
   /** One line, shown on the module card. */
   description: LocalisedString;
-  /** A paragraph — what the module is for, who uses it. */
+  /** A paragraph, what the module is for, who uses it. */
   overview?: LocalisedString;
   metric?: ManifestMetric;
   /** General frames, shown in the module hero carousel. */
@@ -81,7 +81,7 @@ function localised(value: unknown, where: string): LocalisedString {
   }
   const fr = value.fr;
   if (typeof fr !== 'string' || fr.trim() === '') {
-    throw new ManifestError(`${where}.fr est obligatoire — c'est la locale de repli.`);
+    throw new ManifestError(`${where}.fr est obligatoire, c'est la locale de repli.`);
   }
   return value as LocalisedString;
 }
@@ -99,7 +99,7 @@ function screenshots(value: unknown, where: string): ManifestScreenshot[] {
     if (typeof file !== 'string' || file.trim() === '') {
       throw new ManifestError(`${where}[${i}].file est obligatoire.`);
     }
-    // The file is fetched from the repo — a path escaping it is a bug or an attack.
+    // The file is fetched from the repo, a path escaping it is a bug or an attack.
     if (file.startsWith('/') || file.includes('..') || /^https?:/i.test(file)) {
       throw new ManifestError(`${where}[${i}].file doit être un chemin relatif dans le dépôt.`);
     }

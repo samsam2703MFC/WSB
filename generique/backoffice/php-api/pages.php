@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 /**
- * pages.php — les PAGES et les BLOCS de la boutique, écrits depuis la console.
+ * pages.php, les PAGES et les BLOCS de la boutique, écrits depuis la console.
  *
  * Treści corrige les textes que la boutique porte déjà ; Wygląd change son
  * habit. Il manquait le troisième geste d'un CMS : AJOUTER. Une page « O nas »,
  * une « FAQ », une actualité, un bandeau avec une photo et un bouton au milieu
- * de l'accueil — sans toucher au code, sans redéploiement, dans les trois
+ * de l'accueil, sans toucher au code, sans redéploiement, dans les trois
  * langues.
  *
  * DEUX SORTES, UNE TABLE. Une « strona » a une adresse (/o-nas) et peut entrer
@@ -36,7 +36,7 @@ const WSM_PAGE_BODY_MAX  = 20000;
 const WSM_PAGE_KINDS = ['strona', 'blok'];
 
 /**
- * Où un bloc s'insère dans l'accueil — PREMIÈRE version de Strony. L'ordre
+ * Où un bloc s'insère dans l'accueil, PREMIÈRE version de Strony. L'ordre
  * se règle désormais dans Układ strony (layout.php) ; la colonne ne sert
  * plus qu'à placer un bloc ancien la première fois qu'Układ le découvre.
  */
@@ -50,7 +50,7 @@ const WSM_PAGE_PLACEMENTS = [
 const WSM_PAGE_STYLE = [
     'ciemny'     => 'Ciemne tło (kolor marki, jasny tekst)',
     'foto_prawo' => 'Zdjęcie po prawej stronie tekstu',
-    'szeroki'    => 'Bez karty — na całą szerokość',
+    'szeroki'    => 'Bez karty, na całą szerokość',
 ];
 
 /** Les routes de la boutique et les dossiers servis : aucune page ne peut les prendre. */
@@ -88,7 +88,7 @@ function wsm_page_styl(string|array $v): array {
 
 /**
  * Une adresse propre à partir d'un titre : minuscules, sans diacritiques,
- * tirets. « O nas — Mister Szoko » devient « o-nas-mister-szoko ». Le
+ * tirets. « O nas, Mister Szoko » devient « o-nas-mister-szoko ». Le
  * polonais ET l'ukrainien sont translittérés : « Про нас » donne « pro-nas »,
  * pas une chaîne vide qu'il faudrait inventer à la main.
  */
@@ -198,7 +198,7 @@ function wsm_page_textes(PDO $pdo, int $id, string $lang): array {
     return $out;
 }
 
-/** La page publique derrière une adresse — null si elle n'existe pas ou n'est pas publiée. */
+/** La page publique derrière une adresse, null si elle n'existe pas ou n'est pas publiée. */
 function wsm_page_find(PDO $pdo, string $slug, string $lang, bool $tylkoOpublikowane = true): ?array {
     wsm_pages_ensure($pdo);
     if ($slug === '' || in_array($slug, WSM_PAGE_RESERVED, true)) return null;
@@ -224,7 +224,7 @@ function wsm_page_liens(PDO $pdo, string $lang, string $ou = 'nav'): array {
     return $out;
 }
 
-/** UN bloc publié, textes repliés, pour la vitrine — null s'il n'est pas à montrer. */
+/** UN bloc publié, textes repliés, pour la vitrine, null s'il n'est pas à montrer. */
 function wsm_page_blok(PDO $pdo, int $id, string $lang): ?array {
     wsm_pages_ensure($pdo);
     $st = $pdo->prepare("SELECT * FROM wsm_pages WHERE id = ? AND kind = 'blok' AND published = 1");
@@ -275,7 +275,7 @@ function wsm_page_save(PDO $pdo, ?int $id, array $in, string $actor = '', array 
         $t[$lang] = $row;
     }
     $titrePl = trim((string) ($t[WSM_PAGE_BASE_LANG]['title'] ?? ''));
-    if ($titrePl === '') $errs['title'] = 'Tytuł po polsku jest wymagany — to język bazowy, na który spadają pozostałe';
+    if ($titrePl === '') $errs['title'] = 'Tytuł po polsku jest wymagany, to język bazowy, na który spadają pozostałe';
 
     $slug = null;
     if ($kind === 'strona') {
@@ -330,7 +330,7 @@ function wsm_page_save(PDO $pdo, ?int $id, array $in, string $actor = '', array 
         $del = $pdo->prepare("DELETE FROM wsm_page_i18n WHERE page_id = ? AND lang = ?");
         // `lead` ENTRE ACCENTS GRAVES : c'est un mot réservé de MySQL 8 (la
         // fonction de fenêtre LEAD). Nu, l'ordre passait sous SQLite et tombait
-        // en production — aucune page de Strony ne s'enregistrait.
+        // en production, aucune page de Strony ne s'enregistrait.
         $ins = $pdo->prepare("INSERT INTO wsm_page_i18n (`page_id`, `lang`, `title`, `lead`, `body`, `meta_desc`, `cta_label`, `cta_url`)
                               VALUES (?,?,?,?,?,?,?,?)");
         foreach ($t as $lang => $row) {
@@ -359,7 +359,7 @@ function wsm_page_delete(PDO $pdo, int $id): ?array {
 /**
  * Une adresse acceptable pour un lien ou un bouton : https, locale (/…, #…),
  * ou l'adresse d'une page de la boutique (lettres, chiffres, tirets). Tout
- * le reste — javascript:, data:, http: en clair — n'est pas un lien.
+ * le reste, javascript:, data:, http: en clair, n'est pas un lien.
  */
 function wsm_page_url_ok(string $url): bool {
     $url = trim($url);
@@ -385,7 +385,7 @@ function wsm_page_img_ok(string $src): bool {
  * des liens ou des images.
  *
  * @param callable|null $url  résout une adresse relative (« o-nas »,
- *                            « media/x.webp ») vers la boutique — u() côté
+ *                            « media/x.webp ») vers la boutique, u() côté
  *                            vitrine. Sans lui, l'adresse reste telle quelle.
  */
 function wsm_page_render(string $body, ?callable $url = null): string {

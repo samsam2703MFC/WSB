@@ -6,6 +6,6 @@
 #
 # La commande est écrite en entier, options comprises : sudoers compare la ligne
 # de commande littéralement, donc `systemctl start autre.service` est refusé.
-# N'ajoutez jamais de joker ici — `systemctl *` donnerait le droit de tout arrêter.
+# N'ajoutez jamais de joker ici, `systemctl *` donnerait le droit de tout arrêter.
 
 deploy ALL=(root) NOPASSWD: /bin/systemctl start --no-block tfb-sync.service

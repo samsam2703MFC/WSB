@@ -18,7 +18,7 @@ export interface EditorField {
 /**
  * The 8-language editor: one column per active locale, the default locale first.
  *
- * An empty cell is not stored as '' — it is deleted, because an absent
+ * An empty cell is not stored as '', it is deleted, because an absent
  * tfb_translations row is exactly what makes the resolver fall back to French.
  * The cell says so, so nobody mistakes a blank for a bug.
  */
@@ -142,7 +142,7 @@ export function TranslationEditor({
                         value={r.values[l.code] ?? ''}
                         onChange={set(fieldIndex, l.code)}
                         placeholder={r.values[defaultCode] ?? ''}
-                        error={!r.values[l.code] ? `Vide — fallback ${defaultCode.toUpperCase()}` : undefined}
+                        error={!r.values[l.code] ? `Vide, fallback ${defaultCode.toUpperCase()}` : undefined}
                         // Arabic cells are authored right-to-left in the Arabic face.
                         style={{ direction: l.isRtl ? 'rtl' : 'ltr', fontFamily: l.isRtl ? 'var(--font-arabic)' : undefined }}
                       />

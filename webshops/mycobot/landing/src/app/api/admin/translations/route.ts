@@ -4,7 +4,7 @@ import { withAdmin, readJson, badRequest } from '@/lib/api';
 import { isLocale } from '@/lib/i18n/config';
 
 /**
- * The translation editor's endpoint (§3.3) — every entity, all 8 languages.
+ * The translation editor's endpoint (§3.3), every entity, all 8 languages.
  *
  * GET  /api/admin/translations?entityType=module&entityId=4
  *      → { fields: [{ field, values: { fr: '…', en: '…', … } }] }
@@ -38,8 +38,8 @@ export async function GET(request: Request) {
       byField.get(r.field)![r.languageCode] = r.value;
     }
 
-    // Report every active language per field, empty string where nothing exists —
-    // the editor renders those cells as "Vide — fallback FR".
+    // Report every active language per field, empty string where nothing exists,
+    // the editor renders those cells as "Vide, fallback FR".
     const fields = [...byField.entries()].map(([field, values]) => ({
       field,
       values: Object.fromEntries(languages.map((l) => [l.code, values[l.code] ?? ''])),
@@ -81,7 +81,7 @@ export async function PUT(request: Request) {
           entityType_entityId_field_languageCode: { entityType, entityId: entityId as number, field, languageCode },
         };
         if (value === '') {
-          // Clearing a cell removes the row rather than storing '' — an absent row
+          // Clearing a cell removes the row rather than storing '', an absent row
           // is what makes the fallback resolver pick the default locale.
           deletes.push(prisma.translation.deleteMany({ where: { entityType, entityId: entityId as number, field, languageCode } }));
         } else {

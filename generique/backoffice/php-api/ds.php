@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 /**
- * ds.php — LE DESIGN SYSTEM DE CETTE BOUTIQUE.
+ * ds.php, LE DESIGN SYSTEM DE CETTE BOUTIQUE.
  *
  * Toutes les boutiques partagent le même code ; chacune porte son design
  * system (webshops/<slug>/design-system/), désigné par la configuration :
  *
  *     'design_system' => 'mycobot'      (config.local.php, ou WSM_DESIGN_SYSTEM)
  *
- * Ce choix appartient au SERVEUR, pas à la console — comme le taux de
+ * Ce choix appartient au SERVEUR, pas à la console, comme le taux de
  * commission : le propriétaire d'une boutique règle ses couleurs dans
  * Wygląd, il ne change pas de marque d'un clic.
  *
@@ -16,7 +16,7 @@ declare(strict_types=1);
  * shop/ds/<slug>/ (tokens.css, colors.css, theme.css, fonts/, logo, ds.json).
  * C'est ce que le visiteur télécharge. En développement, si la compilation
  * n'a pas tourné, on lit le manifeste à la source (webshops/<slug>/design-system/)
- * pour que Wygląd et les tests gardent leurs défauts — la page, elle,
+ * pour que Wygląd et les tests gardent leurs défauts, la page, elle,
  * n'aura pas de styles : `php tools/build-ds.php generique/shop/ds`.
  *
  * UN SLUG INCONNU RETOMBE SUR « szoko », il ne casse pas la boutique : une
@@ -58,7 +58,7 @@ function wsm_ds_compile(): bool {
 
 /**
  * Le manifeste : nom, logo, polices proposées dans Wygląd, défauts de Wygląd.
- * Toujours un tableau complet — un manifeste abîmé ne doit pas faire tomber
+ * Toujours un tableau complet, un manifeste abîmé ne doit pas faire tomber
  * l'écran Wygląd, il retombe sur les valeurs historiques de la boutique.
  */
 function wsm_ds(): array {

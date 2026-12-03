@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  index.php — webshop_mrszoko API router (Console marque · franchisor).
+//  index.php, webshop_mrszoko API router (Console marque · franchisor).
 //  Serves /franchisor/* endpoints. Reads shape data exactly as the front-end
 //  expects; writes require the admin token (X-Admin-Token). Every response is
 //  JSON. This is the single wiring point between the UI and the wsm_ tables.
@@ -44,7 +44,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') { http_response_code(20
 
 function wsm_send($data, int $code = 200): void { http_response_code($code); echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit; }
 function wsm_fail(string $msg, int $code = 400): void { wsm_send(['error' => $msg], $code); }
-/** Erreurs de validation champ par champ — le formulaire les affiche en place. */
+/** Erreurs de validation champ par champ, le formulaire les affiche en place. */
 function wsm_fail_fields(array $errors): void { wsm_send(['error' => 'validation', 'fields' => $errors], 422); }
 
 /** Prochain code client libre (CL-0001, CL-0002…). */
@@ -100,7 +100,7 @@ if ($aroute !== '') {
 }
 
 // ======================= LANDING (public, read-only) ========================
-// GET /landing/content?lang=pl|uk|en — everything the landing page renders:
+// GET /landing/content?lang=pl|uk|en, everything the landing page renders:
 // UI strings for the language + the product cards (texts resolved server-side
 // from wsm_landing_i18n). Public: the landing is the public site.
 if ($method === 'GET' && $lroute === 'content') {
@@ -148,7 +148,7 @@ if ($method === 'GET' && $lroute === 'content') {
 
 // ======================= BOUTIQUE EN LIGNE (public) =========================
 // La boutique est le site public : catalogue, devis, commande et suivi sont
-// ouverts. Ce qui est verrouillé, c'est ce qui coûte de l'argent — les prix
+// ouverts. Ce qui est verrouillé, c'est ce qui coûte de l'argent, les prix
 // sont recalculés en base à chaque étape et la notification de paiement est
 // signée. Voir shop.php et stripe.php.
 if ($sroute !== '') {
@@ -171,7 +171,7 @@ if ($sroute !== '') {
     }
 
     // Devis : le seul chiffrage qui fasse foi. Le panier envoie des id et des
-    // quantités, rien d'autre — un « price » dans le corps est ignoré.
+    // quantités, rien d'autre, un « price » dans le corps est ignoré.
     if ($method === 'POST' && $sroute === 'quote') {
         $b = wsm_body();
         [$q, $e] = wsm_shop_quote($pdo, (array) ($b['items'] ?? []),
@@ -184,7 +184,7 @@ if ($sroute !== '') {
              // Le code de réduction est jugé ICI, pas à la caisse : l'acheteur
              // doit voir ce qu'il enlève AVANT de saisir son adresse. Un code
              // refusé revient en `voucher_error`, en polonais, avec le geste
-             // à faire — et ne fait pas échouer le devis.
+             // à faire, et ne fait pas échouer le devis.
              'voucher' => (string) ($b['voucher'] ?? '')]);
         if ($e) wsm_send(['error' => 'validation', 'fields' => $e, 'quote' => $q], 422);
         wsm_send($q);
@@ -209,7 +209,7 @@ if ($sroute !== '') {
 
         // Le paiement se fait dans la page « Zapłać » de la boutique, où le
         // formulaire Stripe est intégré : on rend son adresse. La session
-        // Stripe s'ouvre là-bas, à l'affichage — pas ici, où personne ne
+        // Stripe s'ouvre là-bas, à l'affichage, pas ici, où personne ne
         // paierait dans la minute.
         $base = wsm_shop_base_url();
         $q = '?t=' . $order['access_token'];
@@ -242,7 +242,7 @@ if ($sroute !== '') {
     }
 
     // Désinscription « un clic » (RFC 8058) : l'adresse de l'en-tête
-    // List-Unsubscribe. La messagerie POSTe sans formulaire ni cookie — le
+    // List-Unsubscribe. La messagerie POSTe sans formulaire ni cookie, le
     // jeton signé suffit. Un GET (quelqu'un a collé l'adresse) mène à la page
     // de la boutique, qui demande confirmation : les antivirus de messagerie
     // ouvrent les liens tout seuls, et ne doivent pas désinscrire à la place
@@ -273,7 +273,7 @@ if ($sroute !== '') {
     }
 
     // Webhook Fakturownia (`invoice:update`) : il DÉSIGNE un reçu, que
-    // fiskal.php relit chez Fakturownia avec notre propre jeton — le corps
+    // fiskal.php relit chez Fakturownia avec notre propre jeton, le corps
     // n'est jamais cru. 200 aussi pour ce qui ne nous concerne pas : 25
     // échecs de suite et Fakturownia coupe le webhook.
     if ($method === 'POST' && $sroute === 'fakturownia/webhook') {
@@ -304,7 +304,7 @@ if ($method === 'GET') {
             // C'est le même défaut que les boutiques belges, en pire : sur un
             // tableau de bord, un nombre plausible ne se met pas en doute, il
             // se retient et sert à décider. On les calcule donc, et depuis la
-            // MÊME fonction que notre écran Pulpit — deux tableaux de bord qui
+            // MÊME fonction que notre écran Pulpit, deux tableaux de bord qui
             // se contredisent sont pires qu'un seul qui manque.
             $k = wsm_shop_kpis($pdo);
             $zl = fn(int $g): string => number_format($g / 100, 2, ',', "\u{202F}") . "\u{202F}zł";
@@ -401,7 +401,7 @@ if ($method === 'GET') {
                 'shop_url' => wsm_shop_base_url(),
             ]);
     }
-    // /franchisor/orders/{id} — la commande complète, avec sa charge InPost
+    // /franchisor/orders/{id}, la commande complète, avec sa charge InPost
     if (preg_match('#^orders/(\d+)$#', $route, $mm)) {
         $o = wsm_order_by_id($pdo, (int) $mm[1]);
         if (!$o) wsm_fail('order_not_found', 404);
@@ -425,7 +425,7 @@ if ($method === 'GET') {
 // ============================ WRITE ENDPOINTS ===============================
 if ($method === 'POST') {
     // Écriture : rôle siège (Centrala) ou jeton de service. L'acteur réel est
-    // journalisé dans l'audit — plus de « Konsola marki » générique.
+    // journalisé dans l'audit, plus de « Konsola marki » générique.
     $actor = wsm_require_write($pdo);
     $actorName = (string) ($actor['nom'] ?: 'Konsola marki');
     $body = wsm_body();
@@ -604,7 +604,7 @@ if ($method === 'POST') {
 
         // ---- landing content (Mister Szoko public site) --------------------
         case 'landing-string': {
-            // Upsert {lang,k,v} — or delete the key when v is null/absent.
+            // Upsert {lang,k,v}, or delete the key when v is null/absent.
             if (empty($body['lang']) || empty($body['k'])) wsm_fail('lang_and_k_required');
             wsm_ensure_landing($pdo);
             if (!array_key_exists('v', $body) || $body['v'] === null) {
@@ -623,7 +623,7 @@ if ($method === 'POST') {
         }
 
         case 'landing-product': {
-            // Upsert one product card — or delete it with {delete: id}.
+            // Upsert one product card, or delete it with {delete: id}.
             wsm_ensure_landing($pdo);
             if (!empty($body['delete'])) {
                 $pdo->prepare("DELETE FROM wsm_landing_products WHERE id=?")->execute([(string) $body['delete']]);

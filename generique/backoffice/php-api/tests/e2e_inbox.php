@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_inbox.php — preuve qu'un mail de client devient une commande juste.
+//  e2e_inbox.php, preuve qu'un mail de client devient une commande juste.
 //
 //  Le risque de cette fonctionnalité n'est pas de rater une reconnaissance :
 //  c'est d'en réussir une FAUSSE. Une commande créée avec le mauvais produit,
@@ -33,7 +33,7 @@ require_once dirname(__DIR__) . '/inbox.php';
 $pdo = wsm_bootstrap();
 wsm_mail_transport(fn(array $m) => [true, '']);   // aucun e-mail ne part d'un test
 
-echo "webshop_mrszoko — end-to-end skrzynka (rozpoznanie produktów z maila)\n\n";
+echo "webshop_mrszoko, end-to-end skrzynka (rozpoznanie produktów z maila)\n\n";
 
 // ---- Un petit catalogue, dont deux produits volontairement proches ----------
 $sfx = bin2hex(random_bytes(3));
@@ -49,7 +49,7 @@ $mk = function (string $nom, string $sku, string $ean, float $prix, int $stock) 
 $gorzka = $mk('Czekolada gorzka ' . $sfx, 'GOR' . $sfx, '590000000' . substr($sfx, 0, 4), 24.90, 100);
 $mleczna = $mk('Czekolada mleczna ' . $sfx, 'MLE' . $sfx, '591111111' . substr($sfx, 0, 4), 19.90, 3);
 // Deux produits qui partagent tous leurs mots significatifs : le piège. Le nom
-// de A est contenu dans celui de B — c'est le cas où un catalogue mal lu fait
+// de A est contenu dans celui de B, c'est le cas où un catalogue mal lu fait
 // livrer le petit format à la place du grand.
 $pralA = $mk('Praliny orzechowe ' . $sfx, 'PRA' . $sfx, '', 39.00, 50);
 $pralB = $mk('Praliny orzechowe ' . $sfx . ' duze', 'PRB' . $sfx, '', 59.00, 50);
@@ -60,8 +60,8 @@ $dupB = $mk('Kakao surowe ' . $sfx, 'KAB' . $sfx, '', 17.00, 50);
 // ---- 1. Normalisation --------------------------------------------------------
 echo "-- normalizacja --\n";
 ok('les diacritiques polonais sont repliés',
-    wsm_inbox_norm('Czekolada GORZKA 70% — ŚĆŻŹŁ') === 'czekolada gorzka 70 sczzl',
-    wsm_inbox_norm('Czekolada GORZKA 70% — ŚĆŻŹŁ'));
+    wsm_inbox_norm('Czekolada GORZKA 70%, ŚĆŻŹŁ') === 'czekolada gorzka 70 sczzl',
+    wsm_inbox_norm('Czekolada GORZKA 70%, ŚĆŻŹŁ'));
 ok('les espaces multiples sont réduits', wsm_inbox_norm("  a   b  ") === 'a b');
 ok('une ligne vide reste vide', wsm_inbox_norm('   ') === '');
 
@@ -100,7 +100,7 @@ ok('la salutation n\'est pas prise pour une commande',
     !array_filter($r['lines'], fn($l) => str_contains($l['line'], 'Dzień dobry')));
 
 // EAN seul
-$e = wsm_inbox_parse($pdo, "590000000" . substr($sfx, 0, 4) . " — 4 sztuki");
+$e = wsm_inbox_parse($pdo, "590000000" . substr($sfx, 0, 4) . ", 4 sztuki");
 ok('l\'EAN seul suffit', ($e['items'][$gorzka] ?? 0) === 4, $e['items']);
 
 // ---- 4. Ce qu'on refuse de deviner -------------------------------------------
@@ -140,7 +140,7 @@ $msgId = wsm_inbox_store($pdo, 'Jan Kowalski <jan.test@example.com>', 'Zamówien
 ok('le message entrant est enregistré', $msgId > 0, $msgId);
 $msg = $pdo->query("SELECT * FROM wsm_messages WHERE id = " . (int) $msgId)->fetch();
 ok('il est rangé du côté « entrant »', ($msg['direction'] ?? '') === 'wejscie', $msg['direction'] ?? null);
-ok('le corps est conservé tel quel — c\'est la pièce justificative',
+ok('le corps est conservé tel quel, c\'est la pièce justificative',
     str_contains((string) $msg['body'], "GOR{$sfx}"));
 
 $p = wsm_inbox_parse($pdo, (string) $msg['body']);
@@ -195,5 +195,5 @@ foreach ([$gorzka, $mleczna, $pralA, $pralB, $dupA, $dupB] as $id) {
     $pdo->prepare("DELETE FROM wsm_products WHERE id = ?")->execute([$id]);
 }
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

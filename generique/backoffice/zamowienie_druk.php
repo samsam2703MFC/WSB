@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  zamowienie_druk.php — le bon de commande imprimable.
+//  zamowienie_druk.php, le bon de commande imprimable.
 //
 //  Inclus par zamowienia.php avec $o (la commande hydratée). Deux usages :
-//  la feuille qui accompagne la préparation en atelier — ce qu'il faut sortir,
-//  dans quel ordre, avec ce qui manque signalé — et l'exemplaire qu'on glisse
+//  la feuille qui accompagne la préparation en atelier, ce qu'il faut sortir,
+//  dans quel ordre, avec ce qui manque signalé, et l'exemplaire qu'on glisse
 //  dans le colis.
 //
 //  Ce n'est PAS une facture : aucun numéro fiscal, aucune mention de TVA
@@ -21,7 +21,7 @@ $manque = array_filter($o['items'], fn($l) => (int) ($l['backorder'] ?? 0) > 0);
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= h($o['code']) ?> — zamówienie</title>
+<title><?= h($o['code']) ?>, zamówienie</title>
 <link rel="stylesheet" href="_ds/mister-szoko/global.css">
 <link rel="stylesheet" href="_ds/mister-szoko/brand.css">
 <style>
@@ -105,7 +105,7 @@ $manque = array_filter($o['items'], fn($l) => (int) ($l['backorder'] ?? 0) > 0);
     <span>Data <b><?= h(substr((string) $o['created_at'], 0, 16)) ?></b></span>
     <span>Płatność <b><?= h($o['payment_status']) ?></b></span>
     <span>Waga <b><?= number_format($o['weight_g'] / 1000, 2, ',', ' ') ?> kg</b></span>
-    <span>Gabaryt <b><?= h($o['parcel_template'] ?: '—') ?></b></span>
+    <span>Gabaryt <b><?= h($o['parcel_template'] ?: '-') ?></b></span>
     <?php if (($o['discount_percent'] ?? 0) > 0): ?><span>Rabat <b>−<?= (int) $o['discount_percent'] ?> %</b></span><?php endif; ?>
   </div>
 
@@ -119,14 +119,14 @@ $manque = array_filter($o['items'], fn($l) => (int) ($l['backorder'] ?? 0) > 0);
       <tr>
         <td class="tick"><span></span></td>
         <td><?= h((string) $l['name']) ?></td>
-        <td><?= h((string) ($l['sku'] ?? '')) ?: '—' ?></td>
+        <td><?= h((string) ($l['sku'] ?? '')) ?: '-' ?></td>
         <td class="num"><?= (int) $l['qty'] ?></td>
-        <td class="num"><?= (int) ($l['backorder'] ?? 0) ?: '—' ?></td>
+        <td class="num"><?= (int) ($l['backorder'] ?? 0) ?: '-' ?></td>
         <td class="num"><?= $zl((int) $l['line_gross']) ?></td>
       </tr>
       <?php endforeach; ?>
       <tr>
-        <td class="tick"></td><td>Dostawa — <?= h($o['delivery_method']) ?></td><td></td>
+        <td class="tick"></td><td>Dostawa, <?= h($o['delivery_method']) ?></td><td></td>
         <td class="num"></td><td class="num"></td><td class="num"><?= $zl((int) $o['shipping_gross']) ?></td>
       </tr>
     </tbody>
@@ -138,10 +138,10 @@ $manque = array_filter($o['items'], fn($l) => (int) ($l['backorder'] ?? 0) > 0);
 
   <?php if ($manque): ?>
   <div class="warn">
-    <b>Uwaga — pozycje do wykonania.</b> Część towaru nie była na stanie w chwili zamówienia.
+    <b>Uwaga, pozycje do wykonania.</b> Część towaru nie była na stanie w chwili zamówienia.
     Klient został o tym powiadomiony mailem. Nie pakuj tego zamówienia jako kompletnego:
     <?php foreach ($manque as $l): ?>
-      <br>· <?= h((string) $l['name']) ?> — brakuje <?= (int) $l['backorder'] ?> szt.
+      <br>· <?= h((string) $l['name']) ?>, brakuje <?= (int) $l['backorder'] ?> szt.
     <?php endforeach; ?>
   </div>
   <?php endif; ?>
@@ -151,7 +151,7 @@ $manque = array_filter($o['items'], fn($l) => (int) ($l['backorder'] ?? 0) > 0);
   <?php endif; ?>
 
   <p class="note" style="color:var(--text-muted)">
-    Dokument roboczy zamówienia — nie jest fakturą ani paragonem.
+    Dokument roboczy zamówienia, nie jest fakturą ani paragonem.
   </p>
 
   <div class="sign">

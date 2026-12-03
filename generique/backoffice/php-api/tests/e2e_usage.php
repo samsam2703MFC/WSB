@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_usage.php — l'enregistreur de pages.
+//  e2e_usage.php, l'enregistreur de pages.
 //
 //  UN ENREGISTREUR EST UNE RESPONSABILITÉ, PAS UNE COMMODITÉ. Il tourne sur
 //  chaque page, il écrit en base à chaque vue, et il note ce que fait une
@@ -8,16 +8,16 @@
 //
 //   1. IL RAMASSE DES DONNÉES PERSONNELLES SANS QU'ON L'AIT VOULU. L'adresse
 //      d'un écran de back-office porte des numéros de commande et des noms de
-//      clients (« ?szukaj=Kowalski »). Enregistrer l'URL complète — le geste
-//      naturel — transforme un journal d'ergonomie en fichier nominatif.
+//      clients (« ?szukaj=Kowalski »). Enregistrer l'URL complète, le geste
+//      naturel, transforme un journal d'ergonomie en fichier nominatif.
 //   2. IL DEVIENT UNE SURVEILLANCE DU PERSONNEL. « Qui a ouvert quoi à
 //      quelle heure » ne sert à aucune décision d'ergonomie, et se retourne
 //      contre l'équipe. On note le RÔLE. La question « où passe le temps »
 //      trouve sa réponse ; la question « qu'a fait Anna » devient impossible.
 //   3. IL CASSE LA PAGE QU'IL MESURE. Un enregistreur qui lève une exception
-//      fait tomber l'écran — et il tourne sur TOUS les écrans.
+//      fait tomber l'écran, et il tourne sur TOUS les écrans.
 //
-//  Le reste — agrégation, écrans morts, enchaînements — est ce pour quoi on
+//  Le reste, agrégation, écrans morts, enchaînements, est ce pour quoi on
 //  l'a écrit : savoir quoi ranger, et ne pas ranger au jugé.
 //
 //  Usage :  php tests/e2e_usage.php
@@ -34,7 +34,7 @@ require_once dirname(__DIR__) . '/db.php';
 require_once dirname(__DIR__) . '/usage.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end rejestrator stron\n\n";
+echo "webshop_mrszoko, end-to-end rejestrator stron\n\n";
 
 $pdo->exec("DELETE FROM wsm_page_views");
 $pdo->exec("DELETE FROM wsm_page_paths");
@@ -110,7 +110,7 @@ $morts = wsm_usage_morts($pdo, $livres);
 ok('un écran livré et jamais ouvert est nommé', isset($morts['allegro.php']), array_keys($morts));
 ok('et il l\'est avec son libellé, pas son fichier', ($morts['allegro.php'] ?? '') === 'Allegro');
 ok('un écran ouvert n\'y figure pas', !isset($morts['zamowienia.php']), array_keys($morts));
-ok('pulpit jamais ouvert y figure aussi — aucun passe-droit', isset($morts['pulpit.php']));
+ok('pulpit jamais ouvert y figure aussi, aucun passe-droit', isset($morts['pulpit.php']));
 
 // ---- 5. Ça ne casse JAMAIS la page ----------------------------------------
 //  Le contrôle qui compte le plus. L'enregistreur tourne sur tous les écrans :
@@ -134,7 +134,7 @@ try {
 } catch (Throwable $ex) { $casseL = true; }
 ok('les lectures non plus', !$casseL);
 ok('elles rendent du vide, pas une erreur', ($a ?? null) === [] && ($f ?? null) === '');
-ok('et « personne n\'ouvre rien » reste vrai — tous les écrans sont nommés',
+ok('et « personne n\'ouvre rien » reste vrai, tous les écrans sont nommés',
    count($e ?? []) === count($livres), count($e ?? []));
 
 // On remet la base d'aplomb pour les suites suivantes.
@@ -155,5 +155,5 @@ ok('mais une durée impossible vaut zéro, pas une moyenne fausse',
 $pdo->exec("DELETE FROM wsm_page_views");
 $pdo->exec("DELETE FROM wsm_page_paths");
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

@@ -3,7 +3,7 @@
 #
 #   ⚠ VÉRIFIEZ D'ABORD QU'IL N'EXISTE PAS DÉJÀ :
 #       systemctl status tfb-landing
-#     S'il tourne, ne copiez pas ce fichier — vous écraseriez une unité qui
+#     S'il tourne, ne copiez pas ce fichier, vous écraseriez une unité qui
 #     fonctionne, avec des chemins qui ne sont pas les vôtres. Passez directement
 #     à tfb-update.service, qui redémarre le service existant.
 #
@@ -17,7 +17,7 @@
 # Vérifier :  systemctl status tfb-landing && journalctl -u tfb-landing -n 50
 
 [Unit]
-Description=TFB — landing et back office (Next.js)
+Description=TFB, landing et back office (Next.js)
 After=network-online.target mysql.service
 Wants=network-online.target
 

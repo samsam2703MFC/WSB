@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  vies.php — vérification des numéros de TVA intracommunautaire auprès de
+//  vies.php, vérification des numéros de TVA intracommunautaire auprès de
 //  VIES (VAT Information Exchange System, Commission européenne).
 //
 //  Jusqu'ici on ne vérifiait que la FORME : « PL5252248481 » ressemblait à un
-//  numéro de TVA, donc il passait. Ressembler ne suffit pas — c'est VIES qui
+//  numéro de TVA, donc il passait. Ressembler ne suffit pas, c'est VIES qui
 //  dit si le numéro existe, et à quelle entreprise il appartient.
 //
 //  ── La règle qui compte ───────────────────────────────────────────────────
@@ -30,7 +30,7 @@ require_once __DIR__ . '/commerce.php';
 
 const WSM_VIES_ENDPOINT = 'https://ec.europa.eu/taxation_customs/vies/rest-api/check-vat-number';
 const WSM_VIES_TTL      = 2592000;   // 30 jours : un contrôle ne se refait pas à chaque écran
-const WSM_VIES_TIMEOUT  = 6;         // s — au-delà, un formulaire paraît planté
+const WSM_VIES_TIMEOUT  = 6;         // s, au-delà, un formulaire paraît planté
 
 /** États que NOUS produisons, indépendants du vocabulaire de VIES. */
 const WSM_VIES_STATUSES = ['valid', 'invalid', 'unavailable', 'skipped'];
@@ -122,7 +122,7 @@ function wsm_vies_interpret(int $httpCode, $res): array {
         ];
     }
     if ($err === 'INVALID' || ($httpCode === 200 && array_key_exists('isValid', $res) && $res['isValid'] === false && $err === '')) {
-        // LE NUMÉRO DE CONSULTATION COMPTE AUSSI POUR UN REFUS — et sans doute
+        // LE NUMÉRO DE CONSULTATION COMPTE AUSSI POUR UN REFUS, et sans doute
         // plus. Il prouve qu'on a vérifié le jour de la livraison, donc qu'on
         // avait raison de NE PAS appliquer l'autoliquidation. Il n'était gardé
         // que sur la réponse positive : la preuve manquait exactement dans le
@@ -151,7 +151,7 @@ function wsm_vies_cached(PDO $pdo, string $vat, int $ttl): ?array {
     // et empêcher le contrôle de réussir plus tard.
     // `source` : la table sert desormais aussi a la Biala lista du ministere.
     // Sans ce filtre, une reponse du ministere serait relue comme une reponse
-    // de VIES, et l'autoliquidation serait accordee — ou refusee — sur une
+    // de VIES, et l'autoliquidation serait accordee, ou refusee, sur une
     // preuve qui n'en est pas une. Les lignes d'avant la colonne sont NULL,
     // et elles viennent toutes de VIES : elles restent lisibles.
     $st = $pdo->prepare("SELECT * FROM wsm_vies_checks
@@ -172,7 +172,7 @@ function wsm_vies_cached(PDO $pdo, string $vat, int $ttl): ?array {
 }
 
 /**
- * Vérifie un numéro. Renvoie toujours un tableau — jamais d'exception : un
+ * Vérifie un numéro. Renvoie toujours un tableau, jamais d'exception : un
  * contrôle de TVA ne doit pas pouvoir faire tomber une commande.
  *
  * @param bool $force ignore le cache (bouton « Sprawdź ponownie »)

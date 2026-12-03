@@ -132,7 +132,7 @@ export function LicensesTable({ licenses, fixture }: { licenses: License[]; fixt
             render: (r) => (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <span style={{ font: 'var(--weight-medium) var(--text-base)/1.3 var(--font-sans)' }}>{r.tenant}</span>
-                <span style={{ font: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{r.store ?? 'store_id NULL — licence tenant'}</span>
+                <span style={{ font: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{r.store ?? 'store_id NULL, licence tenant'}</span>
               </div>
             ),
           },
@@ -145,12 +145,12 @@ export function LicensesTable({ licenses, fixture }: { licenses: License[]; fixt
           },
           {
             key: 'discount_percent', label: 'Remise', align: 'right',
-            render: (r) => (r.discount_percent ? <span className="fb-num">-{r.discount_percent}%</span> : <span style={{ color: 'var(--text-tertiary)' }}>—</span>),
+            render: (r) => (r.discount_percent ? <span className="fb-num">-{r.discount_percent}%</span> : <span style={{ color: 'var(--text-tertiary)' }}>-</span>),
           },
           { key: 'unit_price', label: 'Prix', align: 'right', sortable: true, render: (r) => <span className="fb-num">{euro(r.unit_price)}</span> },
           {
             key: 'current_period_end', label: 'Fin de période', align: 'right',
-            render: (r) => <span className="fb-num" style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>{r.current_period_end ?? '—'}</span>,
+            render: (r) => <span className="fb-num" style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>{r.current_period_end ?? '-'}</span>,
           },
           { key: 'status', label: 'Statut', render: (r) => <LicenseStatusBadge value={r.status} /> },
           {
@@ -253,7 +253,7 @@ export function InvoicesTable({ invoices }: { invoices: BillingSnapshot['invoice
             render: (r) => (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <span style={{ font: 'var(--type-body)' }}>{r.tenant}</span>
-                <span style={{ font: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{r.store ?? '—'}</span>
+                <span style={{ font: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{r.store ?? '-'}</span>
               </div>
             ),
           },
@@ -334,7 +334,7 @@ export function PackagesPanel({ packages, tiers }: { packages: BillingSnapshot['
 
       <Card
         padding="none"
-        title={`Paliers tarifaires — ${selected}`}
+        title={`Paliers tarifaires, ${selected}`}
         subtitle="pricing_tiers · le palier applicable dépend du nombre de licences du tenant"
         footer="valid_to NULL = palier en vigueur. Un nouveau palier n'affecte pas les abonnements Stripe déjà créés."
       >
@@ -352,7 +352,7 @@ export function PackagesPanel({ packages, tiers }: { packages: BillingSnapshot['
               return (
                 <tr key={t.id} style={{ opacity: inEffect ? 1 : 0.6 }}>
                   <td style={tdStyle}>
-                    <span className="fb-num" style={{ font: 'var(--type-body)' }}>{t.min_qty} — {t.max_qty === null ? '∞' : t.max_qty}</span>
+                    <span className="fb-num" style={{ font: 'var(--type-body)' }}>{t.min_qty} - {t.max_qty === null ? '∞' : t.max_qty}</span>
                   </td>
                   <td style={{ ...tdStyle, textAlign: 'end' }}>
                     <span className="fb-num" style={{ fontWeight: 'var(--weight-medium)' }}>{euro(t.unit_price)}</span>
@@ -430,7 +430,7 @@ export function SyncQueueTable({ rows, fixture }: { rows: BillingSnapshot['sync'
         ]}
         rows={rows as (BillingSnapshot['sync'][number] & Record<string, unknown>)[]}
         total={rows.length}
-        emptyLabel="File vide — toutes les licences sont synchronisées."
+        emptyLabel="File vide, toutes les licences sont synchronisées."
         toolbar={<Button size="sm" iconLeft="play" disabled={fixture || rows.length === 0} onClick={() => replay()}>Tout rejouer</Button>}
       />
       <SourceNote>
@@ -561,14 +561,14 @@ export function TenantDetail({
       )}
 
       {tab === 'factures' && (
-        <Card padding="none" title="Factures" subtitle="invoices — dédupliquées par stripe_invoice_id">
+        <Card padding="none" title="Factures" subtitle="invoices, dédupliquées par stripe_invoice_id">
           <div>
             {invoices.map((i) => (
               <div key={i.id} style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', padding: 'var(--space-3) var(--space-5)', borderTop: '1px solid var(--border-subtle)' }}>
                 <Icon name="file-text" size={16} color="var(--text-tertiary)" />
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 1, flex: 1, minWidth: 0 }}>
                   <span className="fb-num" style={{ font: 'var(--weight-medium) var(--text-sm)/1.3 var(--font-sans)' }}>{i.stripe_invoice_id}</span>
-                  <span style={{ font: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{i.store ?? '—'} · {i.period}</span>
+                  <span style={{ font: 'var(--type-caption)', color: 'var(--text-tertiary)' }}>{i.store ?? '-'} · {i.period}</span>
                 </div>
                 <span className="fb-num" style={{ width: 96, textAlign: 'end' }}>{euro(i.amount_due)}</span>
                 <InvoiceStatusBadge value={i.status} />

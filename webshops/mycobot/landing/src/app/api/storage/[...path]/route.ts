@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { CONTENT_TYPES, resolveStoragePath } from '@/lib/storage';
 
 /**
- * GET /api/storage/<category>/<file> — serves an uploaded file.
+ * GET /api/storage/<category>/<file>, serves an uploaded file.
  *
  * Media never lives in the database (prompt_technique_tfb.md §0): the row keeps a
  * relative path like "/storage/screenshots/scan-a1b2c3.png" and this route resolves
@@ -43,7 +43,7 @@ export async function GET(
     body = await readFile(target);
   } catch {
     // A missing file is the normal state for a seeded path whose capture has not
-    // been uploaded yet — the carousel shows its placeholder on a 404.
+    // been uploaded yet, the carousel shows its placeholder on a 404.
     return NextResponse.json({ error: 'Fichier introuvable.' }, { status: 404 });
   }
 

@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  shipping.php — la file d'expédition : ce qui doit partir, et ce qui coince.
+//  shipping.php, la file d'expédition : ce qui doit partir, et ce qui coince.
 //
 //  LE PROBLÈME QUE CE MODULE RÉSOUT. Une commande payée dont le colis n'est
 //  jamais créé ne fait AUCUN bruit. Elle n'apparaît nulle part comme un
 //  problème : elle est payée, elle est « nowe », et elle attend. Le client,
-//  lui, attend aussi — puis écrit, puis se plaint, puis demande son argent.
+//  lui, attend aussi, puis écrit, puis se plaint, puis demande son argent.
 //  Un numéro de téléphone manquant suffit à produire exactement ça.
 //
 //  D'où la règle qui tient tout le fichier :
@@ -13,7 +13,7 @@
 //      CE QUI BLOQUE EST NOMMÉ, EN TOUTES LETTRES, À CÔTÉ DE LA COMMANDE.
 //
 //  « brakujace_dane: telefon » n'est pas un message pour un humain pressé.
-//  « Brak telefonu — kurier nie ma jak zadzwonić » l'est : il dit ce qui
+//  « Brak telefonu, kurier nie ma jak zadzwonić » l'est : il dit ce qui
 //  manque ET pourquoi ça compte.
 //
 //  QUATRE RÈGLES DE FOND :
@@ -53,10 +53,10 @@ const WSM_SHIP_STATUSES = [
  * cette ligne.
  */
 const WSM_SHIP_BLOCKERS = [
-    'telefon'        => 'Brak telefonu — kurier nie ma jak zadzwonić',
-    'e-mail'         => 'Brak e-maila — nie wyślemy numeru śledzenia',
+    'telefon'        => 'Brak telefonu, kurier nie ma jak zadzwonić',
+    'e-mail'         => 'Brak e-maila, nie wyślemy numeru śledzenia',
     'odbiorca'       => 'Brak nazwiska odbiorcy',
-    'waga'           => 'Waga zerowa — przewoźnik odrzuci przesyłkę',
+    'waga'           => 'Waga zerowa, przewoźnik odrzuci przesyłkę',
     'paczkomat'      => 'Nie wybrano paczkomatu',
     // Une commande dont la méthode ne désigne aucun transporteur connu. Elle
     // ne doit surtout pas s'afficher comme prête : on la verrait échouer au
@@ -78,7 +78,7 @@ function wsm_ship_blocker_label(string $code): string {
 //
 //  Cette file appelait wsm_inpost_blockers() et wsm_inpost_create() en dur.
 //  Tant qu'il n'y avait qu'InPost, ça se lisait comme une simplification ;
-//  avec un second transporteur, ça devient un piège muet — une commande DPD
+//  avec un second transporteur, ça devient un piège muet, une commande DPD
 //  serait présentée à l'API d'InPost, qui la refuserait pour une raison sans
 //  aucun rapport avec ce qui cloche vraiment.
 //
@@ -96,17 +96,17 @@ const WSM_SHIP_ADAPTERS = [
 // ---------------------------------------------------------------------------
 //  LES TRANSPORTEURS QU'ON CONNAÎT ET QU'ON NE PILOTE PAS
 //
-//  Fresh Logistic prend des palettes à partir de 200 kg. On n'a pas son API —
+//  Fresh Logistic prend des palettes à partir de 200 kg. On n'a pas son API,
 //  et même avec, une palette ne s'expédie pas d'un clic : il y a un créneau à
 //  convenir, un hayon à demander, une température à déclarer.
 //
-//  Sans cette liste, un tel transporteur retombait sur « przewoznik » —
+//  Sans cette liste, un tel transporteur retombait sur « przewoznik »,
 //  « Nieznany przewoźnik ». C'est FAUX et ça envoie chercher la panne dans la
 //  configuration : on croit à un identifiant mal saisi alors que la commande
 //  est parfaitement normale et attend simplement un coup de téléphone.
 //
 //  Une commande chez eux passe donc les MÊMES contrôles de données que les
-//  autres — un destinataire sans téléphone bloque une palette comme un colis —
+//  autres, un destinataire sans téléphone bloque une palette comme un colis,
 //  et s'arrête juste avant l'envoi automatique, en le disant.
 // ---------------------------------------------------------------------------
 const WSM_SHIP_MANUELS = ['fresh' => 'Fresh Logistic'];
@@ -147,7 +147,7 @@ function wsm_ship_adapter(PDO $pdo, array $order): ?array {
 }
 
 /**
- * Ce qui manque pour expédier — posé au BON transporteur.
+ * Ce qui manque pour expédier, posé au BON transporteur.
  *
  * Un transporteur inconnu ne rend pas « rien ne manque » : ce serait afficher
  * la commande comme prête et la voir échouer au moment du clic, sans que la
@@ -178,7 +178,7 @@ function wsm_ship_create(PDO $pdo, array $order): array {
     // commande est bonne, c'est l'expédition qui se fait au téléphone.
     $manuel = wsm_ship_manuel($pdo, $order);
     if ($manuel !== '') {
-        return [null, 'nadanie_reczne: ' . $manuel . ' — umów odbiór i wpisz numer listu ręcznie'];
+        return [null, 'nadanie_reczne: ' . $manuel . ', umów odbiór i wpisz numer listu ręcznie'];
     }
     return [null, 'brak_przewoznika: ' . wsm_ship_carrier($pdo, (string) ($order['delivery_method'] ?? ''))];
 }
@@ -186,7 +186,7 @@ function wsm_ship_create(PDO $pdo, array $order): array {
 /**
  * La file : ce qui est payé et n'est pas encore parti.
  *
- * Règle 1 — SEULEMENT L'ENCAISSÉ. Une commande impayée n'a rien à faire
+ * Règle 1, SEULEMENT L'ENCAISSÉ. Une commande impayée n'a rien à faire
  * dans une file d'expédition : la proposer, c'est inviter à donner la
  * marchandise un jour de rush.
  *
@@ -270,7 +270,7 @@ function wsm_ship_kpis(PDO $pdo, ?array $file = null): array {
  * Crée les expéditions d'un lot de commandes.
  *
  * Règle 2 : une commande qui porte déjà un numéro de suivi est SAUTÉE, pas
- * recréée — deux colis, c'est deux fois le port et un retour à gérer.
+ * recréée, deux colis, c'est deux fois le port et un retour à gérer.
  * Règle 3 : un échec n'arrête pas les suivants, et le compte rendu nomme
  * chaque commande bloquée avec sa raison.
  *
@@ -285,11 +285,11 @@ function wsm_ship_batch(PDO $pdo, array $orderIds, string $actor = 'konsola'): a
         $id = (int) $id;
         if ($id <= 0) continue;
         $o = wsm_order_by_id($pdo, $id);
-        if (!$o) { $bledy[] = "#$id — nie znaleziono zamówienia"; continue; }
+        if (!$o) { $bledy[] = "#$id, nie znaleziono zamówienia"; continue; }
 
         // Règle 1 : jamais un colis pour une commande impayée.
         if ((string) $o['payment_status'] !== 'oplacone') {
-            $bledy[] = $o['code'] . ' — niezapłacone, nie wysyłamy';
+            $bledy[] = $o['code'] . ', niezapłacone, nie wysyłamy';
             continue;
         }
         // Règle 2 : déjà parti ?
@@ -305,11 +305,11 @@ function wsm_ship_batch(PDO $pdo, array $orderIds, string $actor = 'konsola'): a
         }
 
         // Le message d'erreur brut sert au journal ; l'écran veut du polonais.
-        $bledy[] = $o['code'] . ' — ' . wsm_ship_erreur_humaine((string) $err);
+        $bledy[] = $o['code'] . ', ' . wsm_ship_erreur_humaine((string) $err);
     }
 
     $m = 'Utworzono ' . $faits . ' przesyłek.';
-    if ($sautes > 0) $m .= ' Pominięto ' . $sautes . ' — miały już numer śledzenia.';
+    if ($sautes > 0) $m .= ' Pominięto ' . $sautes . ', miały już numer śledzenia.';
     if ($bledy) $m .= ' Zablokowanych: ' . count($bledy) . '.';
     return ['utworzone' => $faits, 'pominiete' => $sautes, 'bledy' => $bledy, 'message' => $m];
 }
@@ -318,18 +318,18 @@ function wsm_ship_batch(PDO $pdo, array $orderIds, string $actor = 'konsola'): a
  * Traduit une erreur de l'adaptateur en phrase utilisable.
  *
  * « inpost_nieskonfigurowany » ne dit à personne quoi faire. « Brak tokenu
- * InPost — uzupełnij w Ustawieniach » le dit.
+ * InPost, uzupełnij w Ustawieniach » le dit.
  */
 function wsm_ship_erreur_humaine(string $err): string {
     if ($err === 'inpost_nieskonfigurowany') {
-        return 'Brak tokenu InPost — uzupełnij w Ustawieniach. Do tego czasu paczki nadajesz ręcznie.';
+        return 'Brak tokenu InPost, uzupełnij w Ustawieniach. Do tego czasu paczki nadajesz ręcznie.';
     }
     if ($err === 'dpd_nieskonfigurowany') {
-        return 'Brak danych DPD (login, hasło, FID) — uzupełnij w Ustawieniach. Do tego czasu paczki nadajesz ręcznie.';
+        return 'Brak danych DPD (login, hasło, FID), uzupełnij w Ustawieniach. Do tego czasu paczki nadajesz ręcznie.';
     }
     if (str_starts_with($err, 'brak_przewoznika: ')) {
         return 'Nieznany przewoźnik « ' . substr($err, strlen('brak_przewoznika: '))
-             . ' » — sprawdź metodę dostawy tego zamówienia.';
+             . ' », sprawdź metodę dostawy tego zamówienia.';
     }
     if (str_starts_with($err, 'brakujace_dane: ')) {
         $codes = array_map('trim', explode(',', substr($err, strlen('brakujace_dane: '))));

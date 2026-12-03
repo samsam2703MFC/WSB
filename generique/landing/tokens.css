@@ -1,4 +1,4 @@
-/* Mister Szoko Design System — global entry point.
+/* Mister Szoko Design System, global entry point.
    Consumers link this one file. Keep as @import lines only. */
 @import "tokens/fonts.css";
 @import "tokens/colors.css";

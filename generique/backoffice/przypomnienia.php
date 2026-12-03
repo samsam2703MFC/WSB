@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  przypomnienia.php — les commandes créées et jamais payées.
+//  przypomnienia.php, les commandes créées et jamais payées.
 //
 //  CE QUE CET ÉCRAN MONTRE : de l'argent déjà à moitié gagné. Le client a
 //  choisi ses articles, rempli son adresse, et s'est arrêté au paiement. Il
-//  n'a pas dit non — il a été interrompu.
+//  n'a pas dit non, il a été interrompu.
 //
 //  ET CE QU'IL EMPÊCHE : le harcèlement. Deux messages, puis silence. Le
 //  troisième ne récupère personne, fait perdre le client pour de bon, et
@@ -65,10 +65,10 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Przypomnienia' => null]);
 
   <p class="hint">
     To pieniądze <b>w połowie zarobione</b>: klient wybrał towar, wpisał adres i zatrzymał się
-    na płatności. Nie powiedział „nie” — został przerwany.
+    na płatności. Nie powiedział „nie”, został przerwany.
     <b>Dwa listy, potem cisza.</b> Trzeci nikogo nie odzyskuje, traci klienta na dobre
     i wysyła nasz adres nadawcy do spamu. Odstęp między listami to
-    <b><?= (int) (WSM_RELANCE_ODSTEP_H / 24) ?> dni</b> — bez niego stare zamówienie dostałoby
+    <b><?= (int) (WSM_RELANCE_ODSTEP_H / 24) ?> dni</b>, bez niego stare zamówienie dostałoby
     oba listy w tej samej minucie. Po <?= (int) WSM_RELANCE_ABANDON_JOURS ?> dniach zamówienie
     uznajemy za porzucone i milkniemy.
     <b>Nic nie leci prosto do SMTP</b>: listy wchodzą do kolejki.

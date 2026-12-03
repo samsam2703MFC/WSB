@@ -1,19 +1,19 @@
 <?php
 // ============================================================================
-//  e2e_marketing.php — newsletter, SMS (SMSAPI) et rédaction IA.
+//  e2e_marketing.php, newsletter, SMS (SMSAPI) et rédaction IA.
 //
 //  Sans réseau, sans vraie clé, sans vrai SMS (le dépôt est public) :
 //
-//   1. le consentement — preuve gardée, double opt-in, numéro lisible ;
-//   2. les publics — acheteurs + inscrits confirmés, jamais un refus ; les
+//   1. le consentement, preuve gardée, double opt-in, numéro lisible ;
+//   2. les publics, acheteurs + inscrits confirmés, jamais un refus ; les
 //      SMS seulement avec la case SMS ;
-//   3. la sortie — un lien signé, un refus qui survit, un STOP respecté ;
-//   4. le prix d'un SMS — GSM-7, Unicode, sans accents, ligne de sortie ;
-//   5. SMSAPI — ce qui part, ce qui est refusé, la nuit, les accusés ;
-//   6. la newsletter — rendu, traductions, liens suivis, envoi en file ;
-//   7. le courrier — HTML + texte, désinscription en un clic ;
-//   8. la pompe — ce qu'elle écoule, ce qu'elle laisse ;
-//   9. l'IA — elle propose, elle n'invente ni produit ni code ;
+//   3. la sortie, un lien signé, un refus qui survit, un STOP respecté ;
+//   4. le prix d'un SMS, GSM-7, Unicode, sans accents, ligne de sortie ;
+//   5. SMSAPI, ce qui part, ce qui est refusé, la nuit, les accusés ;
+//   6. la newsletter, rendu, traductions, liens suivis, envoi en file ;
+//   7. le courrier, HTML + texte, désinscription en un clic ;
+//   8. la pompe, ce qu'elle écoule, ce qu'elle laisse ;
+//   9. l'IA, elle propose, elle n'invente ni produit ni code ;
 //  10. les écrans, la boutique, les routes.
 //
 //  Usage :  php tests/e2e_marketing.php
@@ -37,7 +37,7 @@ wsm_mkt_ensure($pdo);
 $racine = dirname(__DIR__, 4);
 $lire = fn(string $rel) => (string) @file_get_contents($racine . '/' . $rel);
 
-echo "webshop_mrszoko — end-to-end marketing (newsletter, SMS, AI)\n\n";
+echo "webshop_mrszoko, end-to-end marketing (newsletter, SMS, AI)\n\n";
 
 $sfx = substr(bin2hex(random_bytes(4)), 0, 8);
 $avant = ['smsapi' => wsm_config()['smsapi'] ?? [], 'mail' => wsm_config()['mail'] ?? [],
@@ -424,7 +424,7 @@ ok('trois échecs de suite : la pompe s\'arrête (le 4e attend)', $r['mail_bledy
 $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_messages WHERE event_key IN (?,?,?) AND status = 'kolejka'");
 $st->execute(['nl-0-' . $mail('p1'), 'nl-0-' . $mail('p2'), 'nl-0-' . $mail('p3')]);
 ok('… et ces trois-là retournent en file : une panne ne marque pas la campagne en erreur, trois lignes par minute', (int) $st->fetchColumn() === 3);
-wsm_mail_transport(fn() => [false, 'SMTP: odbiorca odrzucony — 550 no such user']);
+wsm_mail_transport(fn() => [false, 'SMTP: odbiorca odrzucony, 550 no such user']);
 $r = wsm_mkt_pump($pdo, 3, 0);
 ok('une ADRESSE refusée n\'est pas une panne : la pompe continue, la ligne reste en erreur',
    $r['mail_bledy'] === 3 && !str_contains(implode(' ', $r['uwagi']), 'wstrzymano'));
@@ -516,7 +516,7 @@ $f = wsm_settings_fields();
 ok('Integracje : le jeton SMSAPI est un secret, la plateforme un choix pl|com',
    ($f['smsapi.token'][4] ?? '') === 'secret' && ($f['smsapi.region'][4] ?? '') === 'select:pl|com');
 $ust = $lire('generique/backoffice/ustawienia.php');
-ok('Integracje : panneau SMS avec test', str_contains($ust, "'sms'    => ['Marketing — newsletter i SMS (SMSAPI)'") && str_contains($ust, "'sms' => 'wsm_sms_diag'"));
+ok('Integracje : panneau SMS avec test', str_contains($ust, "'sms'    => ['Marketing, newsletter i SMS (SMSAPI)'") && str_contains($ust, "'sms' => 'wsm_sms_diag'"));
 ok('Integracje : l\'envoi aux acheteurs sans consentement est un choix, fermé par défaut',
    ($f['marketing.klienci_bez_zgody'][4] ?? '') === 'select:1|0' && str_contains((string) ($f['marketing.klienci_bez_zgody'][5] ?? ''), 'art. 398')
    && str_contains($lire('generique/backoffice/php-api/config.php'), "(getenv('WSM_MKT_KLIENCI_BEZ_ZGODY') ?: '0') === '1'"));
@@ -549,5 +549,5 @@ function console_sections_marketing(string $racine): bool {
 }
 function WSM_PAGE_RESERVED_TEST(): array { require_once dirname(__DIR__) . '/pages.php'; return WSM_PAGE_RESERVED; }
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

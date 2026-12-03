@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_analytics.php — preuve que la marge affichée est la vraie marge.
+//  e2e_analytics.php, preuve que la marge affichée est la vraie marge.
 //
 //  Un graphique faux est pire qu'un graphique absent : on le croit. Ce qui est
 //  démontré ici, dans l'ordre du danger :
@@ -34,7 +34,7 @@ require_once dirname(__DIR__) . '/mail.php';
 $pdo = wsm_bootstrap();
 wsm_mail_transport(fn(array $m) => [true, '']);   // aucun e-mail ne part d'un test
 
-echo "webshop_mrszoko — end-to-end analityka (marża · dostawa · prognoza)\n\n";
+echo "webshop_mrszoko, end-to-end analityka (marża · dostawa · prognoza)\n\n";
 
 // ---- Un jeu d'essai isolé ----------------------------------------------------
 //  Deux produits : l'un avec un prix de revient, l'autre SANS. C'est tout le
@@ -91,7 +91,7 @@ ok('le catalogue public non plus', !str_contains($pub, 'base_cost'));
 echo "\n-- marża liczona tylko tam, gdzie znamy koszt --\n";
 
 // Mesuré en DELTA autour de l'encaissement : sur une base partagée, comparer
-// un total mensuel à une constante ne prouve rien — ce qui compte est ce que
+// un total mensuel à une constante ne prouve rien, ce qui compte est ce que
 // CETTE vente ajoute.
 $m0 = wsm_margin_series($pdo, 1)[0];
 $pdo->prepare("UPDATE wsm_orders SET payment_status = 'oplacone' WHERE id = ?")->execute([(int) $o1['id']]);
@@ -110,7 +110,7 @@ $apres = wsm_margin_series($pdo, 1)[0];
 
 ok('la vente sans coût augmente bien le chiffre d\'affaires',
     $apres['revenue'] > $avant['revenue'], [$avant['revenue'], $apres['revenue']]);
-ok('mais elle n\'ajoute AUCUNE marge — pas 100 %',
+ok('mais elle n\'ajoute AUCUNE marge, pas 100 %',
     $apres['margin'] === $avant['margin'], [$avant['margin'], $apres['margin']]);
 // On compare les montants bruts, pas le pourcentage arrondi : sur une base de
 // développement déjà chargée, deux ventes ne déplacent pas la deuxième décimale.
@@ -153,14 +153,14 @@ ok('la couverture tombe sous 100 %', $m['coverage_pct'] < 100, $m['coverage_pct'
 ok('et elle vaut payé / coût', abs($m['coverage_pct'] - round($m['ship_paid'] / $m['ship_cost'] * 100, 1)) < 0.05,
     $m['coverage_pct']);
 
-// Sans coût saisi, on retombe sur le tarif — et on le dit.
+// Sans coût saisi, on retombe sur le tarif, et on le dit.
 $pdo->prepare("UPDATE wsm_shipping_methods SET cost_net = 0 WHERE id = ?")->execute(['inpost_locker']);
 $c2 = wsm_ship_costs($pdo);
 ok('sans coût saisi, on prend le tarif de vente', ($c2['inpost_locker']['cost'] ?? 0) === 1000, $c2['inpost_locker'] ?? null);
 ok('et l\'écran est averti que ce n\'est pas un vrai coût',
     ($c2['inpost_locker']['known'] ?? true) === false);
 // Sans coût saisi, le rapport compare ce que le client a payé au TARIF du
-// mode — pas à un coût inventé. (« Il ne peut jamais dépasser 100 % » était
+// mode, pas à un coût inventé. (« Il ne peut jamais dépasser 100 % » était
 // faux : une commande payée avant une baisse de tarif le dépasse, et la
 // suite jouée sous MySQL l'a montré.) Le chiffre utile est ailleurs : une
 // livraison offerte le fait BAISSER, la franchise se paie sur la marge.
@@ -168,7 +168,7 @@ $m2 = wsm_margin_series($pdo, 1)[0];
 $paye = 0; $tarif = 0;
 foreach ($pdo->query("SELECT delivery_method, shipping_net FROM wsm_orders
                        WHERE status <> 'anulowane' AND payment_status = 'oplacone'")->fetchAll() as $o) {
-    // Le mois courant seulement — wsm_margin_series($pdo, 1) n'en voit pas d'autre.
+    // Le mois courant seulement, wsm_margin_series($pdo, 1) n'en voit pas d'autre.
     $paye += (int) $o['shipping_net'];
     $tarif += $c2[(string) $o['delivery_method']]['cost'] ?? (int) $o['shipping_net'];
 }
@@ -228,7 +228,7 @@ ok('un mois sans données donne zéro, pas une division par zéro',
 ok('et sa fiabilité est basse', $vide['trust'] === 'niska');
 
 // ---- La valorisation : la formule, et le mot « théorique » -------------------------
-//  Le vrai risque de cet écran n'est pas une erreur d'arithmétique — c'est un
+//  Le vrai risque de cet écran n'est pas une erreur d'arithmétique, c'est un
 //  chiffre postulé qui se présente comme mesuré. Il finit dans un business
 //  plan, puis en face de quelqu'un qui le prend au sérieux.
 echo "\n-- wycena --\n";
@@ -241,7 +241,7 @@ $vTheo = wsm_valuation(
 ok('sous 50 % de couverture la valorisation est marquée théorique', $vTheo['theoretical'] === true, $vTheo);
 ok('et le taux retenu est la cible, pas la moyenne du maigre échantillon',
     abs($vTheo['actual_rate'] - 0.15) < 1e-9, $vTheo['actual_rate']);
-ok('les deux montants sont alors identiques — c\'est la même formule',
+ok('les deux montants sont alors identiques, c\'est la même formule',
     $vTheo['actual_value'] === $vTheo['target_value'], [$vTheo['actual_value'], $vTheo['target_value']]);
 ok('objectif = CA × 15 % × 4,5', $vTheo['target_value'] === (int) round(100_000 * 0.15 * 4.5),
     $vTheo['target_value']);
@@ -292,5 +292,5 @@ foreach ([$o1, $o2 ?? null, $o3 ?? null, $o4 ?? null] as $o) {
     if ($o) $pdo->prepare("DELETE FROM wsm_orders WHERE id = ?")->execute([(int) $o['id']]);
 }
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

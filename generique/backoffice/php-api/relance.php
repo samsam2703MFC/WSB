@@ -1,12 +1,12 @@
 <?php
 // ============================================================================
-//  relance.php — les commandes créées et jamais payées.
+//  relance.php, les commandes créées et jamais payées.
 //
 //  LE TROU QUE CE FICHIER BOUCHE. Les relances existaient pour les FACTURES.
 //  Une facture n'existe qu'après le paiement : une commande abandonnée à la
 //  caisse n'en a donc jamais, et personne ne la relançait. Le rapport d'état
 //  en comptait presque mille dans la base de développement, et la production
-//  n'a AUCUNE commande payée. Ce sont des ventes déjà à moitié faites — le
+//  n'a AUCUNE commande payée. Ce sont des ventes déjà à moitié faites, le
 //  client a choisi, rempli son adresse, et s'est arrêté au paiement.
 //
 //  CINQ RÈGLES, ET LA PREMIÈRE EST LA PLUS IMPORTANTE :
@@ -37,7 +37,7 @@ require_once __DIR__ . '/mail.php';
 /**
  * Les deux étapes, en heures depuis la création.
  *
- * La première est courte — un panier abandonné se rattrape le jour même,
+ * La première est courte, un panier abandonné se rattrape le jour même,
  * pas la semaine suivante. La seconde laisse le temps d'une paie.
  */
 const WSM_RELANCE_ETAPES = [
@@ -53,7 +53,7 @@ const WSM_RELANCE_ABANDON_JOURS = 30;
  *
  * Sans lui, une commande déjà vieille de cinq jours franchit les DEUX seuils
  * d'un coup : le premier passage du travailleur envoie le rappel, le second
- * envoie le « dernier rappel » — deux messages à la même personne dans la
+ * envoie le « dernier rappel », deux messages à la même personne dans la
  * même minute. C'est exactement le harcèlement que la règle 1 interdit, et
  * ça se produisait parce que les seuils se comptaient depuis la COMMANDE et
  * jamais depuis le MESSAGE PRÉCÉDENT.
@@ -80,7 +80,7 @@ function wsm_relance_possible(): bool {
 /** Ce qui empêche de relancer, dit en clair. */
 function wsm_relance_blocage(): string {
     if (wsm_relance_possible()) return '';
-    return 'Stripe nie przyjmuje jeszcze płatności — link do zapłaty prowadziłby donikąd. '
+    return 'Stripe nie przyjmuje jeszcze płatności, link do zapłaty prowadziłby donikąd. '
          . 'Dokończ konfigurację na ekranie Płatności; do tego czasu nie wysyłamy przypomnień.';
 }
 
@@ -149,7 +149,7 @@ function wsm_relance_deja(PDO $pdo, int $orderId): int {
 }
 
 /**
- * Quand la dernière relance est partie, en horodatage — ou null s'il n'y en
+ * Quand la dernière relance est partie, en horodatage, ou null s'il n'y en
  * a jamais eu.
  */
 function wsm_relance_dernier(PDO $pdo, int $orderId): ?int {
@@ -165,11 +165,11 @@ function wsm_relance_dernier(PDO $pdo, int $orderId): ?int {
 }
 
 /**
- * Envoie — c'est-à-dire MET EN FILE — les relances dues.
+ * Envoie, c'est-à-dire MET EN FILE, les relances dues.
  *
  * Rien ne part vers SMTP d'ici : les messages entrent en `kolejka` comme
  * tous les autres, et le travailleur de fond les écoule. C'est ce qui évite
- * qu'une centaine de relances d'un coup coûte la réputation du domaine — et
+ * qu'une centaine de relances d'un coup coûte la réputation du domaine, et
  * avec elle les confirmations de commande.
  *
  * @return array ['wyslane'=>int, 'pominiete'=>int, 'message'=>string]
@@ -193,7 +193,7 @@ function wsm_relance_run(PDO $pdo, string $actor = 'automat', int $limit = 200):
         }
 
         // ON MET EN FILE, ON N'ENVOIE PAS. wsm_mail_auto() remet le message à
-        // SMTP dans la seconde — c'est juste pour UNE confirmation déclenchée
+        // SMTP dans la seconde, c'est juste pour UNE confirmation déclenchée
         // par UN client. Ici c'est un LOT : deux cents messages poussés d'un
         // coup depuis une IP qui n'en envoie jamais coûtent la réputation du
         // domaine, et avec elle les confirmations de commande, qui n'ont rien
@@ -202,7 +202,7 @@ function wsm_relance_run(PDO $pdo, string $actor = 'automat', int $limit = 200):
         // Règle 3 : la clé porte la commande ET l'étape. Rejouer ne renvoie rien.
         $cle = WSM_RELANCE_CLE . '-' . (int) $o['id'] . '-' . (int) $x['etape'];
         // PAS « zadanie_zaplaty » NI « przypomnienie » : ces deux-là demandent
-        // un VIREMENT et donnent un numéro de compte — c'est le bon texte
+        // un VIREMENT et donnent un numéro de compte, c'est le bon texte
         // pour une proforma B2B, et le mauvais pour un panier abandonné.
         // Demander un RIB à quelqu'un qui allait payer par carte le fait
         // renoncer une seconde fois.
@@ -232,7 +232,7 @@ function wsm_relance_run(PDO $pdo, string $actor = 'automat', int $limit = 200):
     }
 
     $m = 'W kolejce: ' . $n . ' przypomnień.';
-    if ($skip > 0) $m .= ' Pominięto ' . $skip . ' — już wysłane albo opłacone w międzyczasie.';
+    if ($skip > 0) $m .= ' Pominięto ' . $skip . ', już wysłane albo opłacone w międzyczasie.';
     if ($n > 0) $m .= ' Nic nie poszło jeszcze do SMTP: kolejka wypuszcza je stopniowo.';
     return ['wyslane' => $n, 'pominiete' => $skip, 'message' => $m];
 }

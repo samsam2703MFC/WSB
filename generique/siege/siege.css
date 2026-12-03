@@ -1,5 +1,5 @@
 /* ============================================================================
-   BuddyCorp — superadmin. Clair et léger, à la manière d'Apple (client,
+   BuddyCorp, superadmin. Clair et léger, à la manière d'Apple (client,
    28 nov. 2026 : « plus léger, plus style Apple ») : la police du système,
    beaucoup d'air, des listes groupées sans bordure, des interrupteurs iOS.
    La prune TF Buddy (#7B4488) reste la couleur de l'action, et seulement
@@ -484,7 +484,7 @@ input:focus, select:focus, textarea:focus { outline: none; background: var(--car
 
 /* --- La roue ⚙ : réglages et clés (Klucze, Logowanie), en bas de la colonne --
    Client, 28.11.2026 : « les paramètres et les clés dans un menu avec roue
-   paramètre, que ça reste simple » — même geste que dans les consoles. */
+   paramètre, que ça reste simple », même geste que dans les consoles. */
 .zebatka { position: relative; order: -2; flex: 1 0 100%; }
 .zebatka summary { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; cursor: pointer; list-style: none;
                    color: var(--encre); font: 450 14px/1.3 var(--ui); user-select: none; }

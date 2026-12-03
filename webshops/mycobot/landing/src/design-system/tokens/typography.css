@@ -1,4 +1,4 @@
-/* Type scale — 1.26 ratio off a 15px UI base. Display sizes are for marketing + headers. */
+/* Type scale, 1.26 ratio off a 15px UI base. Display sizes are for marketing + headers. */
 :root {
   --text-2xs: 11px;
   --text-xs: 12px;

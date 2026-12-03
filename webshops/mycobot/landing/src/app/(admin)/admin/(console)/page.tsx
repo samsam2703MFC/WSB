@@ -85,7 +85,7 @@ export default async function BillingDashboard() {
           <div>
             {b.sync.length === 0 && (
               <div style={{ padding: 'var(--space-6) var(--space-5)', font: 'var(--type-body)', color: 'var(--text-tertiary)', borderTop: '1px solid var(--border-subtle)' }}>
-                File vide — toutes les licences sont synchronisées.
+                File vide, toutes les licences sont synchronisées.
               </div>
             )}
             {b.sync.map((s) => (
@@ -109,7 +109,7 @@ export default async function BillingDashboard() {
       <Card
         padding="none"
         title="Derniers événements"
-        subtitle="license_events — idempotence par stripe_event_id"
+        subtitle="license_events, idempotence par stripe_event_id"
         actions={
           <Link href="/admin/events" style={{ textDecoration: 'none' }}>
             <Button variant="secondary" size="sm">Tout voir</Button>

@@ -84,18 +84,18 @@ function ProductEditModal({ product: p, onClose }) {
           {/* SEO */}
           <div style={{ border: '1px solid var(--border-subtle)', borderRadius: 10, padding: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <b style={{ color: 'var(--text-strong)', fontSize: 14 }}>SEO — Google friendly</b>
+              <b style={{ color: 'var(--text-strong)', fontSize: 14 }}>SEO, Google friendly</b>
               <Tag tone="origin" icon={<Icon name="check" size={12} />}>Indeksowanie OK</Tag>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <Input label="Slug (adres URL)" defaultValue={'/sklep/' + p.id} hint="Krótki, z myślnikami, bez polskich znaków." />
-              <Input label="Meta title" defaultValue={p.name + ' — czekolada kuwertura | Mister Szoko'} />
-              <Input label="Meta description" defaultValue={p.blurb} hint="150–160 znaków — marka, % kakao, słowo kluczowe." />
+              <Input label="Meta title" defaultValue={p.name + ', czekolada kuwertura | Mister Szoko'} />
+              <Input label="Meta description" defaultValue={p.blurb} hint="150–160 znaków, marka, % kakao, słowo kluczowe." />
               <div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>Podgląd w Google</div>
                 <div style={{ background: 'var(--surface-card)', border: '1px solid var(--border-subtle)', borderRadius: 8, padding: 14 }}>
                   <div style={{ fontSize: 12, color: '#006621' }}>misterszoko.pl › sklep › {p.id}</div>
-                  <div style={{ fontSize: 16, color: '#1a0dab', marginTop: 2 }}>{p.name} — czekolada kuwertura | Mister Szoko</div>
+                  <div style={{ fontSize: 16, color: '#1a0dab', marginTop: 2 }}>{p.name}, czekolada kuwertura | Mister Szoko</div>
                   <div style={{ fontSize: 12.5, color: '#545454', marginTop: 2 }}>{p.blurb}</div>
                 </div>
               </div>
@@ -115,16 +115,16 @@ function ProductEditModal({ product: p, onClose }) {
 function Magazyn() {
   const [tab, setTab] = React.useState('stan');
   const [ins, setIns] = React.useState([
-    { date: '18/07', prod: 'Ciemna 70% — Ghana · Karton 20 kg', qty: 40, price: '312,00 zł', sup: 'Callebaut Polska' },
+    { date: '18/07', prod: 'Ciemna 70%, Ghana · Karton 20 kg', qty: 40, price: '312,00 zł', sup: 'Callebaut Polska' },
     { date: '15/07', prod: 'Mleczna 33% · Worek 10 kg', qty: 60, price: '158,00 zł', sup: 'Callebaut Polska' },
     { date: '11/07', prod: 'Ruby RB1 · Worek 2,5 kg', qty: 24, price: '68,50 zł', sup: 'Barry Callebaut' },
   ]);
   const [cors, setCors] = React.useState([
     { date: '19/07', prod: 'Mleczna 33% · Worek 10 kg', qty: -1, reason: 'Uszkodzony worek', note: 'Worek rozdarty przy rozładunku', op: 'M. Nowak' },
-    { date: '15/07', prod: 'Ruby RB1 · Worek 2,5 kg', qty: -2, reason: 'Próbka dla klienta', note: 'Degustacja — Horeca Kraków', op: 'A. Wiśniewska' },
+    { date: '15/07', prod: 'Ruby RB1 · Worek 2,5 kg', qty: -2, reason: 'Próbka dla klienta', note: 'Degustacja, Horeca Kraków', op: 'A. Wiśniewska' },
   ]);
   const outs = [
-    { date: '21/07', client: 'Cukiernia Demo', prod: 'Ciemna 70% — Ghana · Karton 20 kg', qty: 2, ref: 'FV/2026/00042' },
+    { date: '21/07', client: 'Cukiernia Demo', prod: 'Ciemna 70%, Ghana · Karton 20 kg', qty: 2, ref: 'FV/2026/00042' },
     { date: '21/07', client: 'Café Praha s.r.o.', prod: 'Ciemna 54% · Worek 10 kg', qty: 3, ref: 'FV/2026/00041' },
     { date: '20/07', client: 'Horeca Kraków', prod: 'Mleczna 33% · Worek 10 kg', qty: 8, ref: 'FV/2026/00040' },
     { date: '20/07', client: 'A. Kowalska', prod: 'Mleczna Karmel · Worek 2,5 kg', qty: 1, ref: 'PAR/2026/01204' },
@@ -142,7 +142,7 @@ function Magazyn() {
       <div style={{ ...magCard, display: 'flex', alignItems: 'flex-end', gap: 14, flexWrap: 'wrap' }} className="no-print">
         <div style={{ marginRight: 'auto' }}>
           <b style={{ color: 'var(--text-strong)', fontSize: 15 }}>Raport magazynowy</b>
-          <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 3 }}>Miesiąc, rok lub dowolny zakres dat — do wydruku.</div>
+          <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 3 }}>Miesiąc, rok lub dowolny zakres dat, do wydruku.</div>
         </div>
         <div><div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-strong)', marginBottom: 5 }}>Zakres</div>
           <select style={selStyle}><option>Ten miesiąc (lipiec 2026)</option><option>Ten rok (2026)</option><option>Własny zakres…</option></select></div>
@@ -156,7 +156,7 @@ function Magazyn() {
         const moves = [
           ...ins.map((r) => ({ date: r.date, type: 'Przyjęcie', prod: r.prod, q: +r.qty, det: r.sup, doc: 'PZ' })),
           ...outs.map((r) => ({ date: r.date, type: 'Wydanie', prod: r.prod, q: -r.qty, det: r.client, doc: r.ref })),
-          ...cors.map((r) => ({ date: r.date, type: 'Korekta', prod: r.prod, q: r.qty, det: r.reason + ' — ' + r.note + ' (' + r.op + ')', doc: 'KOR' })),
+          ...cors.map((r) => ({ date: r.date, type: 'Korekta', prod: r.prod, q: r.qty, det: r.reason + ', ' + r.note + ' (' + r.op + ')', doc: 'KOR' })),
         ].sort((a, b) => b.date.localeCompare(a.date));
         const sumIn = ins.reduce((s, r) => s + +r.qty, 0), sumOut = outs.reduce((s, r) => s + +r.qty, 0), sumCor = cors.reduce((s, r) => s + +r.qty, 0);
         const chip = (txt, col) => <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12.5, fontWeight: 600, color: col, background: 'var(--surface-sunken)', borderRadius: 999, padding: '6px 12px' }}>{txt}</span>;
@@ -214,7 +214,7 @@ function Magazyn() {
             {inp(fi.qty, (e) => setFi({ ...fi, qty: e.target.value }), 'Ilość (szt.)')}
             {inp(fi.price, (e) => setFi({ ...fi, price: e.target.value }), 'Cena zakupu/szt.')}
             {inp(fi.sup, (e) => setFi({ ...fi, sup: e.target.value }), 'Dostawca')}
-            <Button variant="accent" size="sm" disabled={!fi.prod || !fi.qty} onClick={() => { setIns([{ date: today, prod: fi.prod, qty: +fi.qty, price: fi.price || '—', sup: fi.sup || '—' }, ...ins]); setFi({ prod: '', qty: '', price: '', sup: '' }); }}>Przyjmij</Button>
+            <Button variant="accent" size="sm" disabled={!fi.prod || !fi.qty} onClick={() => { setIns([{ date: today, prod: fi.prod, qty: +fi.qty, price: fi.price || '-', sup: fi.sup || '-' }, ...ins]); setFi({ prod: '', qty: '', price: '', sup: '' }); }}>Przyjmij</Button>
           </div>
         </div>
         <MagTable head={['Data', 'Produkt · opakowanie', 'Ilość', 'Cena zakupu/szt.', 'Dostawca']} rows={ins.map((r) => [r.date, <b style={{ color: 'var(--text-strong)' }}>{r.prod}</b>, <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--success)' }}>+{r.qty} szt.</span>, <span style={{ fontFamily: 'var(--font-mono)' }}>{r.price}</span>, r.sup])} />
@@ -235,7 +235,7 @@ function Magazyn() {
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr auto', gap: 10, marginTop: 10, alignItems: 'center' }}>
             {inp(fc.note, (e) => setFc({ ...fc, note: e.target.value }), 'Uwaga operatora (np. worek rozdarty przy rozładunku)')}
             {inp(fc.op, (e) => setFc({ ...fc, op: e.target.value }), 'Operator')}
-            <Button variant="accent" size="sm" disabled={!fc.prod || !fc.qty} onClick={() => { setCors([{ date: today, prod: fc.prod, qty: +fc.qty, reason: fc.reason, note: fc.note || '—', op: fc.op || '—' }, ...cors]); setFc({ prod: '', qty: '', reason: 'Uszkodzony worek', note: '', op: '' }); }}>Zapisz korektę</Button>
+            <Button variant="accent" size="sm" disabled={!fc.prod || !fc.qty} onClick={() => { setCors([{ date: today, prod: fc.prod, qty: +fc.qty, reason: fc.reason, note: fc.note || '-', op: fc.op || '-' }, ...cors]); setFc({ prod: '', qty: '', reason: 'Uszkodzony worek', note: '', op: '' }); }}>Zapisz korektę</Button>
           </div>
         </div>
         <MagTable head={['Data', 'Produkt · opakowanie', '±', 'Powód', 'Uwaga operatora', 'Operator']} rows={cors.map((r) => [r.date, <b style={{ color: 'var(--text-strong)' }}>{r.prod}</b>, <span style={{ fontFamily: 'var(--font-mono)', color: r.qty < 0 ? 'var(--berry-600)' : 'var(--success)' }}>{r.qty > 0 ? '+' : ''}{r.qty} szt.</span>, <Tag tone={r.reason === 'Próbka dla klienta' ? 'accent' : 'plain'}>{r.reason}</Tag>, <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{r.note}</span>, r.op])} />

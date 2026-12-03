@@ -107,7 +107,7 @@ function ShopHome({ onOpenProduct, onAdd }) {
           <div style={{ background: 'var(--surface-card)', padding: 'var(--space-9)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
             <Tag tone="accent" style={{ alignSelf: 'flex-start', marginBottom: 16 }}>The atelier</Tag>
             <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-4xl)', lineHeight: 1.05, margin: '0 0 16px', color: 'var(--text-strong)', fontWeight: 400 }}>Slow chocolate, made by hand</h2>
-            <p style={{ fontSize: 'var(--text-lg)', lineHeight: 1.6, color: 'var(--text-muted)', margin: '0 0 26px' }}>We roast, conch and temper in tiny batches so each bar keeps its origin's character — a clean snap and a long finish.</p>
+            <p style={{ fontSize: 'var(--text-lg)', lineHeight: 1.6, color: 'var(--text-muted)', margin: '0 0 26px' }}>We roast, conch and temper in tiny batches so each bar keeps its origin's character, a clean snap and a long finish.</p>
             <Button variant="primary" style={{ alignSelf: 'flex-start' }} iconRight={<Icon name="arrowRight" size={18} />}>Read our story</Button>
           </div>
         </div>

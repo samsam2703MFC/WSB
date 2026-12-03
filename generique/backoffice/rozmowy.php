@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  rozmowy.php — « Umów rozmowę » : les clients qui demandent qu'on les
+//  rozmowy.php, « Umów rozmowę » : les clients qui demandent qu'on les
 //  rappelle (le bouton de Troop, en haut à droite de la boutique).
 //
 //  CE QUE CET ÉCRAN FAIT : fixer l'heure de l'appel. C'est elle qui déclenche
-//  la promesse faite au client — « on t'envoie un SMS 5 minutes avant » : la
+//  la promesse faite au client, « on t'envoie un SMS 5 minutes avant » : la
 //  tâche de chaque minute (zegar.php) l'envoie, ou un e-mail sans numéro.
 //  Les nouvelles demandes d'abord, la plus ancienne en tête : elle attend
 //  depuis le plus longtemps. « Za 5 min » rappelle tout de suite le client
@@ -87,13 +87,13 @@ $kontakt = function (array $r) use ($kanal): string {
 
   <p class="hint">
     Klient kliknął <b>„Umów rozmowę”</b> (Troop w prawym górnym rogu sklepu) i czeka na telefon.
-    <b>Ustal godzinę</b> — 5 minut wcześniej klient dostanie <b>SMS</b> (albo e-mail, jeśli nie podał numeru).
+    <b>Ustal godzinę</b>, 5 minut wcześniej klient dostanie <b>SMS</b> (albo e-mail, jeśli nie podał numeru).
     „Za 5 min” wysyła przypomnienie od razu. Przypomnienia nie wychodzą w nocy (21:00–8:00) ani po czasie.
   </p>
   <?php if (!wsm_sms_enabled()): ?>
   <div class="panel" style="border-color: color-mix(in srgb, var(--warn, #9a6a00) 40%, transparent)">
     <h2>SMS nie jest skonfigurowany</h2>
-    <p class="hint" style="margin:0">Bez SMSAPI (Integracje → SMS) przypomnienie pójdzie e-mailem — tylko do klientów, którzy podali adres.</p>
+    <p class="hint" style="margin:0">Bez SMSAPI (Integracje → SMS) przypomnienie pójdzie e-mailem, tylko do klientów, którzy podali adres.</p>
   </div>
   <?php endif; ?>
 

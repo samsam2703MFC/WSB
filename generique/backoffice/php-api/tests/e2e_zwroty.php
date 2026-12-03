@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_zwroty.php — l'adresse où le client renvoie un colis, là où tpay
+//  e2e_zwroty.php, l'adresse où le client renvoie un colis, là où tpay
 //  l'exige : dans le règlement, en bas de chaque page à côté des données de
 //  la société, et sur une page à part (« Zwroty »).
 //
@@ -8,7 +8,7 @@
 //
 //   1. UNE SEULE ADRESSE, JAMAIS À MOITIÉ. Rue, code et ville se posent
 //      ensemble dans Integracje → Sklep ; tant qu'il en manque un, c'est
-//      l'adresse du siège (Treści) — pas une rue sans ville. Le masque d'un
+//      l'adresse du siège (Treści), pas une rue sans ville. Le masque d'un
 //      réglage vidé (« xxxx ») n'est pas une adresse.
 //   2. LE RÈGLEMENT LA DONNE, Y COMPRIS EN PRODUCTION. Le fichier de contenu
 //      ne réécrit jamais un texte déjà en base : une migration à un seul coup
@@ -18,7 +18,7 @@
 //      dans Treści n'est pas touché.
 //   3. LA PAGE SERVIE (8091) : « Zwroty » dans les trois langues, l'adresse
 //      complète, le lien en haut et en pied de page, le règlement qui la
-//      cite, le plan du site — et la même adresse partout quand elle change.
+//      cite, le plan du site, et la même adresse partout quand elle change.
 //
 //  Usage :  php tests/e2e_zwroty.php
 // ============================================================================
@@ -39,7 +39,7 @@ require_once dirname(__DIR__) . '/pages.php';
 require_once dirname(__DIR__) . '/cms.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end zwroty (adres do zwrotów)\n\n";
+echo "webshop_mrszoko, end-to-end zwroty (adres do zwrotów)\n\n";
 
 $sfx = bin2hex(random_bytes(3));
 $racine = dirname(__DIR__, 4);
@@ -155,7 +155,7 @@ $base = 'http://localhost:8091';
 $ctx = stream_context_create(['http' => ['timeout' => 8, 'ignore_errors' => true, 'header' => "Accept-Language: pl\r\n"]]);
 $get = fn(string $p) => @file_get_contents($base . $p, false, $ctx);
 $h = @file_get_contents($base . '/zwroty?lang=pl&t=' . microtime(true), false, $ctx);     // ici : $http_response_header vit dans CETTE portée
-if ($h === false) { echo "  (sklep na 8091 nie odpowiada — pominięte)\n"; }
+if ($h === false) { echo "  (sklep na 8091 nie odpowiada, pominięte)\n"; }
 else {
     $code = (int) (preg_match('#^HTTP/\S+ (\d+)#', $http_response_header[0] ?? '', $m) ? $m[1] : 0);
     $siegeAdr = array_values(array_filter(array_map('trim', explode(',', (string) $val('seller.address'))), fn($l) => $l !== ''));
@@ -197,5 +197,5 @@ else {
     ok('la commande : l\'adresse sous le formulaire de retrait', str_contains($lire('generique/shop/index.php'), '<p class="muted claim-adres"><?= e($S[\'returns.address\'] ?? \'\') ?>: <?= e(zwrot_adres_linia($S)) ?>'));
 }
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

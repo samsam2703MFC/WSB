@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  formularze.php — les formulaires publics (/f/<slug>) et ce qu'ils reçoivent.
+//  formularze.php, les formulaires publics (/f/<slug>) et ce qu'ils reçoivent.
 //
 //  Le formulaire de contact répond à « une question ». Ceux-ci servent à
 //  VENDRE : une pâtisserie qui veut un tarif de gros, un chef qui veut
@@ -14,7 +14,7 @@
 //  plus qu'un autre.
 //
 //  LA PREUVE DE L'ACCORD est le texte exact affiché à côté de la case,
-//  recomposé par le serveur — jamais renvoyé par le navigateur. La case
+//  recomposé par le serveur, jamais renvoyé par le navigateur. La case
 //  newsletter, quand le formulaire la propose, passe par l'inscription
 //  normale (wsm_mkt_subscribe) : double confirmation par e-mail comprise.
 // ============================================================================
@@ -50,7 +50,7 @@ function wsm_form_szablony(): array {
     return [
         'hurt' => [
             'nazwa' => 'Współpraca hurtowa (B2B)', 'slug' => 'hurt',
-            'wstep' => 'Prowadzisz cukiernię, piekarnię, kawiarnię albo sklep? Zostaw dane — przygotujemy ofertę hurtową na czekoladę, kuwerturę i produkty cukiernicze, z cenami od wagi zamówienia.',
+            'wstep' => 'Prowadzisz cukiernię, piekarnię, kawiarnię albo sklep? Zostaw dane, przygotujemy ofertę hurtową na czekoladę, kuwerturę i produkty cukiernicze, z cenami od wagi zamówienia.',
             'podziekowanie' => 'Dziękujemy! Oferta hurtowa trafi na Twój e-mail w ciągu jednego dnia roboczego.',
             'pola' => [$firma, $nip, $imie, $email, $tel,
                 ['id' => 'rodzaj', 'typ' => 'select', 'etykieta' => 'Rodzaj działalności', 'wymagane' => true,
@@ -61,7 +61,7 @@ function wsm_form_szablony(): array {
         ],
         'probki' => [
             'nazwa' => 'Zamów próbki czekolady', 'slug' => 'probki',
-            'wstep' => 'Dla cukierni i pracowni: wybierz czekolady do przetestowania, a wyślemy próbki. Zanim zamówisz kilogramy — sprawdź, jak pracują u Ciebie.',
+            'wstep' => 'Dla cukierni i pracowni: wybierz czekolady do przetestowania, a wyślemy próbki. Zanim zamówisz kilogramy, sprawdź, jak pracują u Ciebie.',
             'podziekowanie' => 'Dziękujemy! Potwierdzimy wysyłkę próbek e-mailem.',
             'pola' => [$firma, $nip, $imie, $email, $tel,
                 ['id' => 'adres', 'typ' => 'textarea', 'etykieta' => 'Adres dostawy próbek', 'wymagane' => true, 'opcje' => []],
@@ -69,7 +69,7 @@ function wsm_form_szablony(): array {
         ],
         'warsztaty' => [
             'nazwa' => 'Zapisy na warsztaty czekoladowe', 'slug' => 'warsztaty',
-            'wstep' => 'Temperowanie, pralinki, tabliczki z dodatkami — praktyczne warsztaty w małej grupie. Zapisz się, a potwierdzimy miejsce i szczegóły.',
+            'wstep' => 'Temperowanie, pralinki, tabliczki z dodatkami, praktyczne warsztaty w małej grupie. Zapisz się, a potwierdzimy miejsce i szczegóły.',
             'podziekowanie' => 'Dziękujemy za zapis! Potwierdzenie miejsca wyślemy e-mailem.',
             'pola' => [$imie, $email, $tel,
                 ['id' => 'termin', 'typ' => 'select', 'etykieta' => 'Termin', 'wymagane' => true, 'opcje' => ['Do ustalenia']],
@@ -77,8 +77,8 @@ function wsm_form_szablony(): array {
                 ['id' => 'wiadomosc', 'typ' => 'textarea', 'etykieta' => 'Uwagi (np. alergie)', 'wymagane' => false, 'opcje' => []]],
         ],
         'prezenty' => [
-            'nazwa' => 'Prezenty firmowe — zapytanie', 'slug' => 'prezenty-firmowe',
-            'wstep' => 'Czekoladowe upominki dla klientów i pracowników: na święta, jubileusz, konferencję. Napisz, ile i na kiedy — przygotujemy propozycję.',
+            'nazwa' => 'Prezenty firmowe, zapytanie', 'slug' => 'prezenty-firmowe',
+            'wstep' => 'Czekoladowe upominki dla klientów i pracowników: na święta, jubileusz, konferencję. Napisz, ile i na kiedy, przygotujemy propozycję.',
             'podziekowanie' => 'Dziękujemy! Propozycję wyślemy w ciągu dwóch dni roboczych.',
             'pola' => [$firma,
                 ['id' => 'nip', 'typ' => 'nip', 'etykieta' => 'NIP', 'wymagane' => false, 'opcje' => []],
@@ -128,7 +128,7 @@ function wsm_form_pola_clean(array $raw): array {
     }
     if (!$out) $err[] = 'Formularz potrzebuje co najmniej jednego pola.';
     $emails = array_filter($out, fn($p) => $p['typ'] === 'email');
-    if (!$emails) $err[] = 'Dodaj pole typu „E-mail” — bez niego nie ma jak odpowiedzieć.';
+    if (!$emails) $err[] = 'Dodaj pole typu „E-mail”, bez niego nie ma jak odpowiedzieć.';
     return [$out, $err];
 }
 
@@ -224,7 +224,7 @@ function wsm_form_delete(PDO $pdo, int $id): void {
  *
  * @param array $in      $_POST du formulaire public
  * @param array $teksty  ['zgoda' => texte exact de la case RODO, 'nl' => texte exact de la case newsletter]
- * @return array{0:?int, 1:array} [id, erreurs champ => message] — '_bot' : refus silencieux
+ * @return array{0:?int, 1:array} [id, erreurs champ => message], '_bot' : refus silencieux
  */
 function wsm_form_submit(PDO $pdo, array $form, array $in, array $teksty, string $lang = 'pl'): array {
     require_once __DIR__ . '/mail.php';
@@ -232,7 +232,7 @@ function wsm_form_submit(PDO $pdo, array $form, array $in, array $teksty, string
     [$okStamp, $pourquoi] = wsm_contact_stamp_ok((string) ($in['_ts'] ?? ''));
     if (!$okStamp) return [null, ['_bot' => $pourquoi]];
     $ip = wsm_contact_ip();
-    if (wsm_contact_trop($pdo, $ip)) return [null, ['_limit' => 'zbyt wiele zgłoszeń — spróbuj za godzinę']];
+    if (wsm_contact_trop($pdo, $ip)) return [null, ['_limit' => 'zbyt wiele zgłoszeń, spróbuj za godzinę']];
 
     $e = []; $dane = []; $email = '';
     foreach ($form['pola_list'] as $p) {
@@ -281,7 +281,7 @@ function wsm_form_submit(PDO $pdo, array $form, array $in, array $teksty, string
     $json = json_encode($dane, JSON_UNESCAPED_UNICODE);
     // Une réponse de plus de 60 ko n'est pas un humain qui écrit : un robot
     // qui remplit tous les champs au maximum. Refusée avant la base.
-    if ($json === false || strlen($json) > 60000) return [null, ['_limit' => 'zgłoszenie jest za długie — skróć wiadomość']];
+    if ($json === false || strlen($json) > 60000) return [null, ['_limit' => 'zgłoszenie jest za długie, skróć wiadomość']];
 
     $nl = !empty($form['newsletter']) && !empty($in['zgoda_nl']) && $email !== '';
     $pdo->prepare("INSERT INTO wsm_form_entries (form_id, dane, email, status, zgoda_tekst, newsletter, ip, lang, created_at)
@@ -299,7 +299,7 @@ function wsm_form_submit(PDO $pdo, array $form, array $in, array $teksty, string
     }
     $corps = 'Formularz „' . $form['nazwa'] . '” (/f/' . $form['slug'] . ') · język: ' . $lang . "\n\n" . implode("\n", $lignes);
     wsm_mail_queue($pdo, ['email' => $email, 'direction' => 'wejscie',
-                          'subject' => $form['nazwa'] . ' — ' . ($dane['firma'] ?? ($dane['imie'] ?? $email)),
+                          'subject' => $form['nazwa'] . ', ' . ($dane['firma'] ?? ($dane['imie'] ?? $email)),
                           'body' => $corps, 'actor' => 'formularz|' . $ip]);
     if ((string) $form['powiadom'] !== '') {
         wsm_mail_queue($pdo, ['email' => (string) $form['powiadom'], 'subject' => 'Nowe zgłoszenie: ' . $form['nazwa'],

@@ -2,7 +2,7 @@ import { getBillingSnapshot } from '@/lib/billing/client';
 import { SyncQueueTable } from '@/components/admin/BillingTables';
 import { BillingFixtureNotice } from '@/components/admin/shared';
 
-/** sync_queue — attempts, next_retry, last_error, replay. */
+/** sync_queue, attempts, next_retry, last_error, replay. */
 export default async function SyncPage() {
   const b = await getBillingSnapshot();
   return (

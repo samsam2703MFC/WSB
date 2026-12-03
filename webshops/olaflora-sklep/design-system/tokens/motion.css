@@ -1,4 +1,4 @@
-/* Poszła w las — mouvement rapide et discret : 120 ms survol et appui, 200 ms
+/* Poszła w las, mouvement rapide et discret : 120 ms survol et appui, 200 ms
    changements d'état, 420 ms entrée à l'écran ; cubic-bezier(.2,.7,.3,1).
    Fondus et courts glissements seulement. L'appui descend d'1 px ; RIEN ne
    s'agrandit, rien ne se soulève au survol. */

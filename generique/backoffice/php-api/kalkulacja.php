@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  kalkulacja.php — la marge d'un produit, calculée depuis sa recette.
+//  kalkulacja.php, la marge d'un produit, calculée depuis sa recette.
 //
 //  Client, 28.11.2026 : « pour chaque produit, un bouton calcul des marges où
 //  ils peuvent créer la recette du produit de façon facile (tableau avec
@@ -310,7 +310,7 @@ function wsm_kalk_szablon_usun(PDO $pdo, int $id): void {
 /**
  * Lit le formulaire d'une recette. Une ligne sans matière première (ou à
  * quantité nulle) est ignorée ; « nowy » + un nom crée la matière première
- * au passage. Rend [recette, erreurs] — rien n'est écrit ici.
+ * au passage. Rend [recette, erreurs], rien n'est écrit ici.
  */
 function wsm_kalk_z_formularza(PDO $pdo, array $post): array {
     $e = [];

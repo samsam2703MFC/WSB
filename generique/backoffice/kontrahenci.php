@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  kontrahenci.php — écran « Kontrahenci i VAT UE » de la console marque.
+//  kontrahenci.php, écran « Kontrahenci i VAT UE » de la console marque.
 //
 //  Ce que cet écran sert à voir d'un coup d'œil : quels numéros de TVA sont
 //  vérifiés, lesquels n'ont pas pu l'être, et lesquels doivent l'être à nouveau.
@@ -42,7 +42,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Weryfikacja', 'VIES ' . $checked['vat_eu'], 'Sieć');
         }
         $labels = ['valid' => 'Numer prawidłowy', 'invalid' => 'Numer nieznany w VIES',
-                   'unavailable' => 'VIES nie odpowiedział — spróbuj później',
+                   'unavailable' => 'VIES nie odpowiedział, spróbuj później',
                    'skipped' => 'Weryfikacja pominięta'];
         $flash = ($labels[$checked['status']] ?? $checked['status'])
                . ($checked['reason'] !== '' ? ' · ' . $checked['reason'] : '');
@@ -79,16 +79,16 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kontrahenci' => null]);
 
   <p class="hint">
     Numery VAT UE są sprawdzane w <b>VIES</b> (Komisja Europejska) przy zapisie kontrahenta i w kasie sklepu.
-    Numer, którego VIES <b>nie zna</b>, jest odrzucany. Gdy VIES <b>nie odpowiada</b> — a zdarza się to
-    regularnie, bo pyta administracje krajowe na żywo — zapis przechodzi i wpis trafia tutaj do ponownego
+    Numer, którego VIES <b>nie zna</b>, jest odrzucany. Gdy VIES <b>nie odpowiada</b>, a zdarza się to
+    regularnie, bo pyta administracje krajowe na żywo, zapis przechodzi i wpis trafia tutaj do ponownego
     sprawdzenia. Blokowanie sprzedaży z powodu awarii po stronie Komisji byłoby gorsze od problemu,
     który chcemy uniknąć.
     <?php if (!wsm_vies_can_prove()): ?>
       <br><b>Uwaga:</b> nie podano naszego numeru VAT (<code>WSM_VIES_REQUESTER</code>), więc VIES nie wydaje
-      numeru konsultacji — nie ma dowodu na potrzeby kontroli.
+      numeru konsultacji, nie ma dowodu na potrzeby kontroli.
     <?php endif; ?>
     <?php if (!$cfg['enabled']): ?>
-      <br><b>Weryfikacja VIES jest wyłączona</b> — numery są sprawdzane tylko pod kątem formatu.
+      <br><b>Weryfikacja VIES jest wyłączona</b>, numery są sprawdzane tylko pod kątem formatu.
     <?php endif; ?>
   </p>
 
@@ -112,12 +112,12 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kontrahenci' => null]);
     </form>
     <?php if ($checked && ($checked['status'] ?? '') === 'valid'): ?>
     <p style="margin:14px 0 0;font-size:13.5px;line-height:1.6">
-      <b><?= h($checked['name'] ?: '—') ?></b><br>
+      <b><?= h($checked['name'] ?: '-') ?></b><br>
       <span class="muted"><?= h($checked['address'] ?? '') ?></span><br>
-      <span class="mono muted">Nr konsultacji: <?= h($checked['consultation'] ?: '— (brak naszego numeru VAT)') ?></span>
+      <span class="mono muted">Nr konsultacji: <?= h($checked['consultation'] ?: '(brak naszego numeru VAT)') ?></span>
       <?php if (wsm_vies_reverse_charge($checked)): ?>
         <br><span class="tag rc">Kwalifikuje się do odwrotnego obciążenia</span>
-        <small class="muted"> — sklep nadal nalicza polski VAT: wysyłamy wyłącznie do Polski.</small>
+        <small class="muted"> sklep nadal nalicza polski VAT: wysyłamy wyłącznie do Polski.</small>
       <?php endif; ?>
     </p>
     <?php endif; ?>
@@ -133,19 +133,19 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kontrahenci' => null]);
       $st  = (string) $r['vat_status'];
       $cls = ['valid' => 'ok', 'invalid' => 'err', 'unavailable' => 'warn'][$st] ?? '';
       $lbl = ['valid' => 'Potwierdzony', 'invalid' => 'Nieznany', 'unavailable' => 'Brak odpowiedzi',
-              'skipped' => 'Pominięty'][$st] ?? '—'; ?>
+              'skipped' => 'Pominięty'][$st] ?? '-'; ?>
     <tr>
       <td data-l="Kontrahent"><?= h((string) $r['raison']) ?><br><small class="muted mono"><?= h((string) $r['code']) ?> · <?= h((string) $r['client_type']) ?></small></td>
-      <td data-l="NIP" class="mono"><?= h((string) $r['nip']) ?: '—' ?></td>
-      <td data-l="VAT UE" class="mono"><?= $vat !== '' ? h($vat) : '<span class="muted">—</span>' ?>
+      <td data-l="NIP" class="mono"><?= h((string) $r['nip']) ?: '-' ?></td>
+      <td data-l="VAT UE" class="mono"><?= $vat !== '' ? h($vat) : '<span class="muted">-</span>' ?>
         <?php if ($vat !== '' && wsm_vies_reverse_charge(['status' => $st, 'country' => substr($vat, 0, 2)])): ?>
           <br><span class="tag rc">odwrotne obciążenie</span>
         <?php endif; ?>
       </td>
       <td data-l="Status"><?php if ($vat !== ''): ?><span class="tag <?= h($cls) ?>"><?= h($lbl) ?></span>
             <?php if (($r['vat_name'] ?? '') !== ''): ?><br><small class="muted"><?= h((string) $r['vat_name']) ?></small><?php endif; ?>
-          <?php else: ?><span class="muted">—</span><?php endif; ?></td>
-      <td data-l="Sprawdzono" class="mono"><?= h(substr((string) ($r['vat_checked_at'] ?? ''), 0, 16)) ?: '—' ?>
+          <?php else: ?><span class="muted">-</span><?php endif; ?></td>
+      <td data-l="Sprawdzono" class="mono"><?= h(substr((string) ($r['vat_checked_at'] ?? ''), 0, 16)) ?: '-' ?>
         <?php if (($r['vat_consultation'] ?? '') !== ''): ?><br><small class="muted"><?= h((string) $r['vat_consultation']) ?></small><?php endif; ?>
       </td>
       <td data-l="">

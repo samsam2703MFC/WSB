@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  logowanie_konsola.php — l'entrée par SMS d'une console de boutique : la porte
+//  logowanie_konsola.php, l'entrée par SMS d'une console de boutique : la porte
 //  générale WSB (logowanie_wsb.php), vue d'ici.
 //
 //  QUAND. Dès que le sklep de la boutique (son code de 3 lettres, ex. OLA) a au

@@ -1,4 +1,4 @@
-# agenci_lang/ — les langues de l'espace client Trooper
+# agenci_lang/, les langues de l'espace client Trooper
 
 L'espace client (`/trooper/`) et la vitrine d'agents (`/shop/`, quand le
 design system l'allume) parlent **français, polonais, anglais et
@@ -25,7 +25,7 @@ casse rien, elle attend sa traduction.
   même dictionnaire, langue de la boutique (`?lang=`). Les libellés de
   l'assistant de Troop (`VA_BESOINS`, `VA_ACTIVITES`, `VA_TAILLES`,
   `VA_NIVEAUX`) sont des clés comme les autres.
-- Les valeurs variables passent en arguments `%s`, `%d` — jamais collées dans
+- Les valeurs variables passent en arguments `%s`, `%d`, jamais collées dans
   la clé. Avec des arguments, un « % » littéral s'écrit `%%`.
 - La langue de la page : `?lang=` (retenue en session et dans un cookie d'un
   an), sinon la langue du navigateur, sinon le français. Le sélecteur
@@ -59,7 +59,7 @@ Règles d'une traduction : mêmes `%s` / `%d` dans le même ordre, mêmes balise
 HTML pour les clés passées à `th()`, et le vocabulaire déjà employé (agent IA,
 crédits, validation, connexion…).
 
-**Pas de tiret cadratin** (« — ») dans les textes Trooper, en aucune langue
+**Pas de tiret cadratin** (U+2014) dans les textes Trooper, en aucune langue
 (demande du client) : une virgule, deux-points ou des parenthèses à la place.
 `tests/e2e_vitrine_agents.php` le vérifie, avec le bilan des traductions de la
 vitrine.

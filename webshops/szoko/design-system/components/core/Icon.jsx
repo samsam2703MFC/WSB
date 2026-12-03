@@ -1,6 +1,6 @@
 import React from 'react';
 
-// Curated icon set — paths derived from Lucide (ISC-licensed), inlined so the
+// Curated icon set, paths derived from Lucide (ISC-licensed), inlined so the
 // component library is self-contained (no CDN dependency inside the bundle).
 // Stroke style matches the brand: 1.75px, round caps/joins, currentColor.
 const PATHS = {

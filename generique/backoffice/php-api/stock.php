@@ -1,14 +1,14 @@
 <?php
 // ============================================================================
-//  stock.php — le magasin : ce qui entre, ce qui sort, ce qui reste.
+//  stock.php, le magasin : ce qui entre, ce qui sort, ce qui reste.
 //
 //  Jusqu'ici le stock était un nombre qu'on écrasait dans la fiche produit.
 //  Un nombre sans histoire ne répond à aucune des questions qu'on se pose
 //  vraiment : pourquoi il en manque, qui a corrigé, quand la dernière palette
 //  est arrivée, à quel prix, et combien de jours il reste avant la rupture.
 //
-//  Donc : wsm_products.stock reste la quantité qui décide de la vente — c'est
-//  elle qu'on décrémente sous transaction — mais TOUT changement passe par
+//  Donc : wsm_products.stock reste la quantité qui décide de la vente, c'est
+//  elle qu'on décrémente sous transaction, mais TOUT changement passe par
 //  wsm_stock_apply(), qui écrit un mouvement. Le stock devient une somme
 //  vérifiable, pas une valeur posée.
 //
@@ -16,7 +16,7 @@
 //    przyjecie  une entrée (livraison fournisseur), avec prix d'achat
 //    sprzedaz   une sortie provoquée par une commande
 //    zwrot      un retour client
-//    korekta    tout le reste : casse, dégustation, inventaire — motif exigé
+//    korekta    tout le reste : casse, dégustation, inventaire, motif exigé
 // ============================================================================
 declare(strict_types=1);
 
@@ -34,7 +34,7 @@ const WSM_STOCK_COVER_LOW = 14;
 
 /**
  * Applique un mouvement : met à jour la quantité ET l'inscrit au journal.
- * Le stock ne descend jamais sous zéro — une commande au-delà du stock est
+ * Le stock ne descend jamais sous zéro, une commande au-delà du stock est
  * acceptée (voir shop.php), mais on ne prétend pas avoir −3 sacs.
  *
  * @param int   $delta  positif = entrée, négatif = sortie
@@ -80,7 +80,7 @@ function wsm_stock_log(PDO $pdo, string $productId, int $delta, string $kind, in
 }
 
 /**
- * Porte la quantité à une valeur absolue — c'est ce que fait la fiche produit.
+ * Porte la quantité à une valeur absolue, c'est ce que fait la fiche produit.
  * Enregistré comme correction, avec le motif : « j'ai compté 42 » est une
  * information, « le stock vaut 42 » n'en est pas une.
  */
@@ -114,7 +114,7 @@ function wsm_stock_moves(PDO $pdo, array $f = []): array {
 /**
  * L'état du magasin, produit par produit : ce qui reste, ce qui s'est vendu
  * sur 30 jours, et combien de jours cela couvre. La couverture est le seul
- * chiffre qui dise s'il faut commander — un stock de 5 est confortable pour
+ * chiffre qui dise s'il faut commander, un stock de 5 est confortable pour
  * un produit qui part une fois par mois, critique pour un autre.
  */
 function wsm_stock_overview(PDO $pdo, int $days = 30): array {
@@ -191,7 +191,7 @@ function wsm_stock_kpis(PDO $pdo): array {
 //
 //  Une réception n'est pas un ajustement ligne par ligne : c'est UNE livraison,
 //  d'UN fournisseur, sur UNE facture d'achat, avec plusieurs articles. La saisir
-//  article par article fait perdre exactement ce qui compte — que ces douze
+//  article par article fait perdre exactement ce qui compte, que ces douze
 //  sacs et ces trois cartons sont arrivés ensemble, ce jour-là, sur ce bon.
 //
 //  Symétriquement, la sortie s'accompagne d'un bon de livraison : le papier qui
@@ -202,7 +202,7 @@ function wsm_stock_kpis(PDO $pdo): array {
 
 const WSM_STOCK_DOC_KINDS = ['PZ' => 'Przyjęcie zewnętrzne', 'WZ' => 'Wydanie zewnętrzne'];
 
-/** Numéro du document : PZ/007/07/26 — même logique de série que les factures. */
+/** Numéro du document : PZ/007/07/26, même logique de série que les factures. */
 function wsm_stock_doc_number(PDO $pdo, string $kind, string $date): array {
     $series = substr($date, 0, 4) . '-' . substr($date, 5, 2);
     $st = $pdo->prepare("SELECT COALESCE(MAX(seq), 0) FROM wsm_stock_docs WHERE kind = ? AND series = ?");
@@ -214,7 +214,7 @@ function wsm_stock_doc_number(PDO $pdo, string $kind, string $date): array {
 
 /**
  * Enregistre une réception à plusieurs lignes. Tout ou rien : si une ligne est
- * refusée, aucune n'entre — un bon à moitié saisi est pire qu'un bon absent,
+ * refusée, aucune n'entre, un bon à moitié saisi est pire qu'un bon absent,
  * parce que personne ne sait ce qui manque.
  *
  * @param array $lines  [['product_id'=>…, 'qty'=>int, 'unit_cost'=>grosze], …]
@@ -254,7 +254,7 @@ function wsm_stock_receive_lines(array $lines): array {
 /**
  * Le cœur du bon d'entrée, SANS transaction : c'est l'appelant qui la tient.
  * Une facture d'achat (zakupy.php) écrit son PZ, relie chaque ligne à son
- * mouvement et se marque reçue dans la même transaction — tout ou rien.
+ * mouvement et se marque reçue dans la même transaction, tout ou rien.
  *
  * @return array{0:int, 1:string, 2:list<int>} [id du PZ, numéro, id des mouvements dans l'ordre des lignes]
  */
@@ -341,7 +341,7 @@ function wsm_stock_receive_scan(PDO $pdo, ?int $docId, array $head, string $pid,
  * Le bon de livraison d'une commande. La marchandise est déjà sortie du stock
  * au moment de la commande (c'est ce qui empêche de vendre deux fois le même
  * sac) : ce document ne bouge donc RIEN. Il nomme ce qui part, lui donne un
- * numéro, et rattache les mouvements déjà écrits — de sorte qu'en rouvrant le
+ * numéro, et rattache les mouvements déjà écrits, de sorte qu'en rouvrant le
  * bon on retrouve exactement les sorties correspondantes.
  */
 function wsm_stock_issue_wz(PDO $pdo, array $order, string $actor = ''): array {
@@ -393,7 +393,7 @@ function wsm_stock_doc_by_id(PDO $pdo, int $id): ?array {
     return $d ? wsm_stock_doc_hydrate($pdo, $d) : null;
 }
 
-/** Le document et ses lignes — c'est-à-dire les mouvements qu'il a produits. */
+/** Le document et ses lignes, c'est-à-dire les mouvements qu'il a produits. */
 function wsm_stock_doc_hydrate(PDO $pdo, array $d): array {
     $st = $pdo->prepare("SELECT m.*, p.nom AS product_name, p.sku
                            FROM wsm_stock_moves m

@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  index.php — l'aiguillage de l'espace client Trooper : ?p=<page>.
+//  index.php, l'aiguillage de l'espace client Trooper : ?p=<page>.
 //
 //  Pages publiques : connexion, essai, lien (ouverture d'un lien reçu par
 //  e-mail). Toutes les autres exigent une session ET une entreprise choisie.

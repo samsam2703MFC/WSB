@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_przyjecie.php — la facture d'achat devient un PZ, et l'article se
+//  e2e_przyjecie.php, la facture d'achat devient un PZ, et l'article se
 //  raconte de bout en bout.
 //
 //   1. lire les nombres d'une facture polonaise (1 234,56 · 23% · zw · NIP) ;
@@ -31,7 +31,7 @@ wsm_zak_ensure($pdo);
 $racine = dirname(__DIR__, 4);
 $lire = fn(string $rel) => (string) @file_get_contents($racine . '/' . $rel);
 
-echo "webshop_mrszoko — end-to-end przyjęcie z faktury zakupu\n\n";
+echo "webshop_mrszoko, end-to-end przyjęcie z faktury zakupu\n\n";
 
 $sfx = substr(bin2hex(random_bytes(4)), 0, 8);
 $NIP_DOST = '5260001246';                                  // NIP de test (somme de contrôle sans importance ici)
@@ -364,5 +364,5 @@ ok('le formulaire de dépôt n\'apparaît qu\'à qui peut écrire sur les factur
 ok('schéma : trois tables, MySQL et SQLite', substr_count($lire('generique/backoffice/php-api/schema/webshop_mrszoko.mysql.sql'), 'wsm_purchase_') >= 3
    && substr_count($lire('generique/backoffice/php-api/schema/webshop_mrszoko.sqlite.sql'), 'CREATE TABLE IF NOT EXISTS wsm_purchase_') === 3);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

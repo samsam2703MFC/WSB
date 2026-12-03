@@ -43,7 +43,7 @@ function ViesBox({ cur, onResult, result }) {
         <input type="checkbox" checked={isCompany} onChange={(e) => { setIsCompany(e.target.checked); if (!e.target.checked) { setState('idle'); onResult(null); } }} style={{ width: 20, height: 20, marginTop: 2, accentColor: 'var(--brand)' }} />
         <span><b style={{ color: 'var(--text-strong)' }}>Kupuję jako firma</b><br /><span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Weryfikacja numeru VAT UE w systemie VIES (Komisja Europejska).</span></span>
       </label>
-      {!isCompany && <div style={{ marginTop: 14, fontSize: 13, color: 'var(--text-muted)', background: 'var(--surface-raised)', borderRadius: 'var(--radius-sm)', padding: '10px 12px' }}>Bez numeru NIP otrzymasz <b>e-paragon</b> na e-mail — zgodnie z polskimi przepisami (bez faktury).</div>}
+      {!isCompany && <div style={{ marginTop: 14, fontSize: 13, color: 'var(--text-muted)', background: 'var(--surface-raised)', borderRadius: 'var(--radius-sm)', padding: '10px 12px' }}>Bez numeru NIP otrzymasz <b>e-paragon</b> na e-mail, zgodnie z polskimi przepisami (bez faktury).</div>}
       {isCompany && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end' }}>
@@ -54,10 +54,10 @@ function ViesBox({ cur, onResult, result }) {
           {state === 'down' && <div style={{ background: 'rgba(176,64,46,0.10)', color: 'var(--danger)', borderRadius: 'var(--radius-md)', padding: 12, fontSize: 13 }}>Numer nieprawidłowy lub serwis VIES niedostępny. Sprawdź format lub spróbuj ponownie.</div>}
           {state === 'ok' && result && (
             <div style={{ background: 'rgba(78,124,74,0.10)', borderRadius: 'var(--radius-md)', padding: 14, fontSize: 13.5, lineHeight: 1.5 }}>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', color: 'var(--success)', fontWeight: 700, marginBottom: 6 }}><Icon name="check" size={16} /> Numer prawidłowy — {result.vat}</div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', color: 'var(--success)', fontWeight: 700, marginBottom: 6 }}><Icon name="check" size={16} /> Numer prawidłowy, {result.vat}</div>
               <div style={{ color: 'var(--text-body)' }}>{result.name} · {result.addr}</div>
               <div style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: 11.5, marginTop: 6 }}>Zapytanie {result.ref} · {result.when}</div>
-              {result.reverse && <div style={{ marginTop: 10 }}><Tag tone="berry">Odwrotne obciążenie — reverse charge</Tag></div>}
+              {result.reverse && <div style={{ marginTop: 10 }}><Tag tone="berry">Odwrotne obciążenie, reverse charge</Tag></div>}
             </div>
           )}
         </div>
@@ -85,7 +85,7 @@ function Summary({ items, cur, shipping, vies }) {
       ))}
       <div style={{ borderTop: '1px solid var(--border-subtle)', margin: '12px 0', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 7, fontFamily: 'var(--font-mono)', fontSize: 13.5 }}>
         <Row k="Suma netto" v={fmt(cur, netto)} />
-        {reverse ? <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--berry-600)' }}><span>VAT — odwrotne obciążenie</span><span>0,00</span></div>
+        {reverse ? <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--berry-600)' }}><span>VAT, odwrotne obciążenie</span><span>0,00</span></div>
           : Object.entries(vatByRate).map(([r, amt]) => <Row key={r} k={`VAT ${Math.round(r*100)}%`} v={fmt(cur, amt)} />)}
         <Row k="Dostawa" v={ship === 0 ? 'Gratis' : fmt(cur, ship)} />
       </div>
@@ -130,7 +130,7 @@ function Checkout({ items, cur, onBack, onDone }) {
           )}
           {step === 1 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {[['std', 'Kurier — 48 h', base === 0 ? 'Gratis' : fmt(cur, base)], ['exp', 'Kurier ekspres — 24 h', fmt(cur, base + (cur === 'PLN' ? 20 : 4.7))], ['inpost', 'InPost Paczkomat® — 24/7', fmt(cur, cur === 'PLN' ? 15.9 : 3.7)]].map(([k, t, p]) => (
+              {[['std', 'Kurier, 48 h', base === 0 ? 'Gratis' : fmt(cur, base)], ['exp', 'Kurier ekspres, 24 h', fmt(cur, base + (cur === 'PLN' ? 20 : 4.7))], ['inpost', 'InPost Paczkomat®, 24/7', fmt(cur, cur === 'PLN' ? 15.9 : 3.7)]].map(([k, t, p]) => (
                 <div key={k} onClick={() => setMethod(k)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 18px', borderRadius: 'var(--radius-md)', background: 'var(--surface-card)', boxShadow: method === k ? 'inset 0 0 0 2px var(--brand)' : 'inset 0 0 0 1.5px var(--border-default)', cursor: 'pointer', transition: 'box-shadow var(--dur-fast) var(--ease-out)' }}>
                   <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                     {k === 'inpost' ? <span style={{ background: '#FFCB04', color: '#3F3F3F', fontWeight: 800, fontSize: 12, borderRadius: 6, padding: '5px 8px', letterSpacing: '0.02em' }}>InPost</span> : <Icon name="truck" size={22} style={{ color: 'var(--brand)' }} />}
@@ -164,7 +164,7 @@ function Checkout({ items, cur, onBack, onDone }) {
               <PayOpt id="card" cur={cur} sel={pay} setSel={setPay} title="Karta płatnicza" desc="Visa / Mastercard przez Stripe" />
               {pay === 'card' && <div style={{ background: 'var(--surface-card)', borderRadius: 'var(--radius-md)', padding: 18, boxShadow: 'inset 0 0 0 1.5px var(--border-default)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}><div style={{ gridColumn: '1/-1' }}><Input label="Numer karty" placeholder="4242 4242 4242 4242" /></div><Input label="Ważność" placeholder="12/28" /><Input label="CVC" placeholder="123" /></div>}
               {pay === 'blik' && <div style={{ background: 'var(--surface-card)', borderRadius: 'var(--radius-md)', padding: 18, boxShadow: 'inset 0 0 0 1.5px var(--border-default)', maxWidth: 220 }}><Input label="Kod BLIK" placeholder="123 456" /></div>}
-              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Tryb testowy Stripe — brak rzeczywistych płatności.</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Tryb testowy Stripe, brak rzeczywistych płatności.</div>
             </div>
           )}
           <div><Button variant="accent" size="lg" onClick={next} iconRight={<Icon name={step === 3 ? 'check' : 'arrowRight'} size={18} />} disabled={step === 1 && method === 'inpost' && !locker}>{step === 3 ? 'Zapłać ' + fmt(cur, netto + (vies && vies.reverse ? 0 : items.reduce((s, l) => s + l.v.netto[cur] * l.qty * window.MSlib.prod(l.pid).vat, 0)) + shipping) : 'Dalej'}</Button></div>

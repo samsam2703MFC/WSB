@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  centrala_cli.php — la centrale BuddyCorp en ligne de commande, pour wsm.
+//  centrala_cli.php, la centrale BuddyCorp en ligne de commande, pour wsm.
 //  Lancé avec la configuration du SIÈGE (WSM_CONFIG_FILE) : lui seul a la
 //  clé maîtresse.
 //
@@ -14,7 +14,7 @@
 //    php centrala_cli.php zapisz <slug> <cle>            valeur lue sur l'entrée standard
 //                                                        (jamais en argument : visible dans ps)
 //    php centrala_cli.php logowanie                      l'entrée générale vue du siège : chaque sklep,
-//                                                        ses comptes (combien), sa ligne de clés — jamais un numéro
+//                                                        ses comptes (combien), sa ligne de clés, jamais un numéro
 // ============================================================================
 declare(strict_types=1);
 
@@ -48,7 +48,7 @@ switch ($cmd) {
     case 'reprendre-cles':
         // Les clés d'intégration d'une boutique DÉMÉNAGÉE : celles de sa base
         // (wsm_settings) et celles de son ancien fichier de configuration
-        // passent dans la table centrale — sinon, reliée à la centrale, la
+        // passent dans la table centrale, sinon, reliée à la centrale, la
         // boutique les ignorerait. Une clé déjà posée au siège n'est pas
         // remplacée. N'affiche que des NOMS.
         require_once __DIR__ . '/settings.php';
@@ -91,7 +91,7 @@ switch ($cmd) {
         // Les comptes de connexion SMS d'un site recopiés vers un autre (client,
         // 28.11.2026 : « la console de Mister Szoko par code SMS, avec les accès
         // d'Ola et de Sam »). Fusion : un numéro n'apparaît qu'une fois, avec le rôle
-        // du site source ; les autres comptes du site cible restent. N'affiche que des NOMBRES — le journal est public.
+        // du site source ; les autres comptes du site cible restent. N'affiche que des NOMBRES, le journal est public.
         require_once __DIR__ . '/logowanie_wsb.php';
         wsb_schema($pdo);
         $z = wsb_sklep_dla($pdo, (string) ($argv[2] ?? ''), false);
@@ -109,7 +109,7 @@ switch ($cmd) {
         break;
     case 'logowanie':
         // Pour le journal du déploiement (public) : des codes, des noms de sites, des nombres et
-        // des dates — jamais un numéro de téléphone ni un jeton.
+        // des dates, jamais un numéro de téléphone ni un jeton.
         require_once __DIR__ . '/logowanie_wsb.php';
         wsb_schema($pdo);
         foreach (wsb_sklepy_lista($pdo) as $s) {

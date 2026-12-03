@@ -13,11 +13,11 @@ import { ThemePreview } from '@/components/preview/ThemePreview';
 type Params = { params: Promise<{ tenant: string }>; searchParams: Promise<{ draft?: string }> };
 
 /**
- * GET /preview/<slug> — one client's whole interface, on one page.
+ * GET /preview/<slug>, one client's whole interface, on one page.
  *
  * Every component the product is built from, rendered with that client's resolved
  * theme: buttons, dropdowns, fields, cards, tables, feedback and the full icon set.
- * The link is meant to be handed to the customer, so it needs no session — it shows
+ * The link is meant to be handed to the customer, so it needs no session, it shows
  * branding, never their data.
  *
  * `?draft=1` renders what the console is editing rather than what is published, and
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const assets = themeAssets(values);
 
   return {
-    title: `${tenant?.name ?? slug} — thème`,
+    title: `${tenant?.name ?? slug}, thème`,
     robots: { index: false, follow: false },
     ...(assets.favicon ? { icons: { icon: assets.favicon } } : {}),
   };

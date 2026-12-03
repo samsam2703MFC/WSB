@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  instagram.php — Instagram et Facebook CÔTÉ VISITEUR (26.11.2026).
+//  instagram.php, Instagram et Facebook CÔTÉ VISITEUR (26.11.2026).
 //
 //  · Les boutons « Obserwuj » du pied de page : les adresses des profils
 //    (Marketing → Meta : meta.instagram_url, meta.facebook_url). Un lien
-//    simple — aucun script de Meta, aucun cookie, rien à consentir.
+//    simple, aucun script de Meta, aucun cookie, rien à consentir.
 //  · Le bandeau « Instagram » de l'accueil : les derniers posts du compte
 //    déjà relié pour publier (meta.ig_user_id + meta.page_token), lus PAR LE
 //    SERVEUR et gardés une heure. Le navigateur du client ne parle jamais à
@@ -57,7 +57,7 @@ function wsm_ig_cache_ecrire(array $v): void {
 }
 
 /**
- * Les derniers posts : [['src','link','alt','video'], …] — la lecture gardée si elle a
+ * Les derniers posts : [['src','link','alt','video'], …], la lecture gardée si elle a
  * moins d'une heure, sinon une nouvelle (6 s au plus ; un échec garde l'ancienne).
  */
 function wsm_ig_feed(int $n = 6, bool $forcer = false): array {

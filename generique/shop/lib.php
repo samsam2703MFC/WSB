@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  lib.php — socle de la boutique Mister Szoko.
+//  lib.php, socle de la boutique Mister Szoko.
 //
 //  Les pages sont rendues PAR LE SERVEUR, depuis la base. C'est le choix qui
 //  rend la boutique rapide : la première réponse HTML contient déjà les
 //  produits, les prix et les textes. Rien n'attend un aller-retour JavaScript
-//  pour s'afficher, et la boutique fonctionne même sans JavaScript — le panier
+//  pour s'afficher, et la boutique fonctionne même sans JavaScript, le panier
 //  passe par un cookie et des formulaires, pas par une application cliente.
 //
 //  Aucun libellé n'est écrit ici : tout vient de wsm_shop_i18n via shop.php.
@@ -34,17 +34,17 @@ function funkcja_on(string $k, bool $zDs): bool {
 }
 if (is_file($WSM_API_DIR . '/instagram.php')) require_once $WSM_API_DIR . '/instagram.php';   // Instagram et Facebook côté visiteur
 // Les pages et blocs écrits dans la console (Strony). Fail-soft : si le
-// fichier manque à l'assemblage, la boutique vit sans pages — et le contrôle
-// de déploiement le dit — au lieu de tomber entière.
+// fichier manque à l'assemblage, la boutique vit sans pages, et le contrôle
+// de déploiement le dit, au lieu de tomber entière.
 if (is_file($WSM_API_DIR . '/pages.php')) require_once $WSM_API_DIR . '/pages.php';
 // L'ordre des sections, du menu et du pied de page (Układ strony). Même
 // règle : absent, la boutique garde son ordre d'origine, tout visible.
 if (is_file($WSM_API_DIR . '/layout.php')) require_once $WSM_API_DIR . '/layout.php';
 // Les sections du Kreator (sections.php). Même règle : absent, la boutique
-// vit sans sections — et le contrôle de déploiement le dit.
+// vit sans sections, et le contrôle de déploiement le dit.
 if (is_file($WSM_API_DIR . '/sections.php')) require_once $WSM_API_DIR . '/sections.php';
 // Les logos de livraison et de paiement (quoi montrer) et les dessins de la
-// boutique (comment). Absents, la vitrine vit sans eux — le contrôle de
+// boutique (comment). Absents, la vitrine vit sans eux, le contrôle de
 // déploiement le dit.
 if (is_file($WSM_API_DIR . '/metody.php')) require_once $WSM_API_DIR . '/metody.php';
 if (is_file(__DIR__ . '/znaki.php')) require_once __DIR__ . '/znaki.php';
@@ -88,7 +88,7 @@ const WSM_SOURCE_COOKIE = 'ms_zrodlo';
 // ici pour que la boutique n'ait pas à charger ce fichier pour lire une URL.
 const WSM_LINK_PARAM_PUB = 'l';
 
-/** Échappement HTML — appliqué à TOUTE valeur venant de la base ou du client. */
+/** Échappement HTML, appliqué à TOUTE valeur venant de la base ou du client. */
 function e(?string $s): string {
     return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
@@ -100,8 +100,8 @@ function zl(int $grosze): string {
 
 // ---------------------------------------------------------------------------
 //  LES PRIX EN EUROS (php-api/kurs.php). Dans les langues que le design system
-//  désigne (ds.json → « ceny_eur »), les prix à REGARDER — catalogue, fiche,
-//  kits, Troop, assistant — s'affichent en euros : cours NBP, arrondis vers le
+//  désigne (ds.json → « ceny_eur »), les prix à REGARDER, catalogue, fiche,
+//  kits, Troop, assistant, s'affichent en euros : cours NBP, arrondis vers le
 //  bas à la dizaine. Là où l'on PAIE (panier, caisse, commande, e-mails), on
 //  garde le złoty réellement prélevé : zl(). Pas de cours connu : złotys.
 // ---------------------------------------------------------------------------
@@ -140,7 +140,7 @@ function waluta_kraj(): string {
 
 /**
  * LA DEVISE AFFICHÉE : celle que le visiteur a choisie (cookie « waluta »,
- * sélecteur PLN | EUR de l'en-tête) ; sinon celle de son pays — złoty en
+ * sélecteur PLN | EUR de l'en-tête) ; sinon celle de son pays, złoty en
  * Pologne, euro ailleurs ; sinon celle de la langue de la page (ceny_eur).
  */
 function waluta(): string {
@@ -212,7 +212,7 @@ function cena_rownowartosc(int $grosze): string {
     return $k ? '≈' . "\u{00A0}" . eur_fmt(wsm_kurs_eur($grosze, $k['mid'])) : '';
 }
 
-/** Racine URL de la boutique, déduite du script — aucun chemin en dur. */
+/** Racine URL de la boutique, déduite du script, aucun chemin en dur. */
 function shop_base(): string {
     static $base = null;
     if ($base !== null) return $base;
@@ -233,7 +233,7 @@ function u(string $path = '', array $q = []): string {
 /**
  * URL d'une ressource statique, suffixée d'une empreinte de son contenu.
  *
- * Le .htaccess garde css/js/images une semaine — c'est ce qu'on veut pour la
+ * Le .htaccess garde css/js/images une semaine, c'est ce qu'on veut pour la
  * vitesse. Mais un fichier au nom fixe et au cache long, c'est une correction
  * de style invisible pendant sept jours pour qui a déjà visité le site. La
  * signature change dès que le fichier change : le cache reste long ET juste.
@@ -256,7 +256,7 @@ function route_segments(): array {
 }
 
 // ---------------------------------------------------------------------------
-//  Panier — un cookie, pas une application cliente.
+//  Panier, un cookie, pas une application cliente.
 //  Le cookie ne contient que des identifiants et des quantités. Les prix
 //  n'y sont jamais : ils sont relus en base à chaque affichage.
 // ---------------------------------------------------------------------------
@@ -291,12 +291,12 @@ function cart_write(array $cart): void {
 }
 
 // ---------------------------------------------------------------------------
-//  Le code de réduction — un cookie, comme le panier.
+//  Le code de réduction, un cookie, comme le panier.
 //
 //  Il DOIT survivre au passage panier → caisse : un acheteur qui saisit son
 //  code puis le voit disparaître à l'écran suivant croit l'avoir perdu, et
 //  c'est le moment précis où l'on abandonne un panier. Rien de sensible n'y
-//  est stocké : le code seul, revalidé en base à chaque affichage — un cookie
+//  est stocké : le code seul, revalidé en base à chaque affichage, un cookie
 //  trafiqué ne peut donc rien accorder.
 // ---------------------------------------------------------------------------
 function voucher_read(): string {
@@ -319,12 +319,12 @@ function voucher_write(string $code): void {
 }
 
 // ---------------------------------------------------------------------------
-//  La source — d'où vient ce visiteur.
+//  La source, d'où vient ce visiteur.
 //
 //  UN CODE DE CAMPAGNE, PAS UNE IDENTITÉ. Rien ici ne désigne une personne :
 //  ni identifiant, ni adresse, ni empreinte. Le cookie porte le nom du lien
 //  cliqué, il est recopié sur la commande, et c'est tout ce qu'on saura
-//  jamais — l'équivalent d'un « vu en vitrine » noté sur un ticket.
+//  jamais, l'équivalent d'un « vu en vitrine » noté sur un ticket.
 //
 //  Trente jours : au-delà, attribuer une vente à un lien cliqué le mois
 //  dernier revient à s'attribuer un mérite qu'on ne peut pas prouver.
@@ -396,7 +396,7 @@ function redirect(string $path, int $code = 303): void {
  *
  * La base garde « media/xxx.webp », un chemin RELATIF à la racine de la
  * boutique. Tel quel dans une page servie sous /p/mon-produit, le navigateur
- * le résout en /p/media/xxx.webp — et l'image est cassée sur toutes les fiches
+ * le résout en /p/media/xxx.webp, et l'image est cassée sur toutes les fiches
  * produit, alors qu'elle s'affiche parfaitement sur la page d'accueil. On le
  * ramène donc toujours à la racine de la boutique.
  */
@@ -409,7 +409,7 @@ function media_src(string $url): string {
 /**
  * Le thème réglé dans Wygląd (console) : polices, couleurs, coins, et les
  * blocs de l'accueil à montrer. theme.php vit dans l'API ; s'il manque à
- * l'assemblage, la boutique garde son habit par défaut au lieu de tomber —
+ * l'assemblage, la boutique garde son habit par défaut au lieu de tomber,
  * et le contrôle de déploiement, lui, le dit.
  */
 function theme_values(): array {
@@ -484,7 +484,7 @@ function procent_txt(float $p): string {
 
 /**
  * Une phrase de palier : le texte de Treści échappé, {x} et {p} remplis, et
- * ce qui est entre crochets en gras — « Dodaj kolejne [{x}], aby uzyskać
+ * ce qui est entre crochets en gras, « Dodaj kolejne [{x}], aby uzyskać
  * [rabat {p} %] ». Les crochets laissent l'équipe choisir ce qui ressort sans
  * écrire de HTML ; un texte sans crochets s'affiche simplement sans gras.
  * shop.js applique la même règle, avec des nœuds de texte (pas d'innerHTML).
@@ -496,7 +496,7 @@ function zdanie_html(string $tpl, array $vals): string {
 
 /**
  * LES PALIERS DE REMISE AU POIDS, du plus léger au plus lourd :
- * [['g' => 3000, 'p' => 5.0], …]. La table est celle de Rabaty — la même que
+ * [['g' => 3000, 'p' => 5.0], …]. La table est celle de Rabaty, la même que
  * la caisse lit (wsm_discount_tiers) : ce que la fiche promet est ce que le
  * panier accorde.
  */
@@ -535,7 +535,7 @@ function stan_progu(array $progi, int $g): array {
 /**
  * Ce que pèse DÉJÀ le panier, en grammes. La fiche produit compte avec lui :
  * « Dodaj kolejne 10 kg » doit parler du panier qu'on a, pas d'un panier
- * vide. Seuls les produits vendables comptent — exactement ceux que la caisse
+ * vide. Seuls les produits vendables comptent, exactement ceux que la caisse
  * pèse (wsm_shop_quote).
  */
 function waga_koszyka(PDO $pdo, array $cart): int {
@@ -600,13 +600,13 @@ function logo_nazwa_on(): bool {
 }
 
 /**
- * L'ADRESSE OÙ LE CLIENT RENVOIE UN COLIS — retour dans les 14 jours ou
+ * L'ADRESSE OÙ LE CLIENT RENVOIE UN COLIS, retour dans les 14 jours ou
  * réclamation. tpay l'exige à trois endroits : le règlement, le pied de page
  * à côté des données de la société, une page à part (« Zwroty »). Les trois
  * lisent CETTE fonction : une adresse, un seul endroit à corriger.
  *
  * Rue, code et ville se posent ensemble dans Integracje → Sklep. Tant qu'il
- * en manque un, c'est l'adresse du siège (Treści, seller.address) — une
+ * en manque un, c'est l'adresse du siège (Treści, seller.address), une
  * adresse à moitié remplie renverrait un colis nulle part.
  *
  * @return array{odbiorca:string, linie:list<string>, wlasny:bool}
@@ -635,7 +635,7 @@ function zwrot_adres_linia(array $S): string {
 /**
  * Le lien d'appel d'un numéro tel qu'on l'écrit (« 660 884 677 ») : chiffres
  * seuls, et l'indicatif polonais quand il manque. Un numéro illisible ne fait
- * pas de lien — un tel: faux sonne chez quelqu'un d'autre.
+ * pas de lien, un tel: faux sonne chez quelqu'un d'autre.
  */
 function tel_href(string $tel): string {
     $c = preg_replace('/[^0-9+]/', '', $tel) ?? '';
@@ -789,11 +789,11 @@ function blok_html(PDO $pdo, string $lang, int $id): void {
  * UNE SECTION DU KREATOR, rendue. $v vient de wsm_section_view() : textes
  * repliés, items décodés, images validées. Chaque type a son gabarit ; les
  * styles cochés deviennent des classes « sek--… », stylées dans shop.css.
- * Tout texte passe par e() ou par la grammaire de pages.php — jamais brut.
+ * Tout texte passe par e() ou par la grammaire de pages.php, jamais brut.
  *
  * $opt['h1'] : le nagłówek natif est caché, le premier nagłówek du Kreator
  * porte le h1 de la page. $opt['home_anchors'] : la section n'est pas sur
- * l'accueil, un bouton « #katalog » renvoie donc à l'accueil — l'ancre
+ * l'accueil, un bouton « #katalog » renvoie donc à l'accueil, l'ancre
  * n'existe pas ailleurs.
  */
 function sekcja_html(array $v, array $opt = []): void {
@@ -922,7 +922,7 @@ function sekcja_html(array $v, array $opt = []): void {
     <blockquote class="cytat">
       <?php if ($img !== ''): ?><img class="cytat-foto" src="<?= e(media_src($img)) ?>" alt="" width="72" height="72" loading="lazy" decoding="async"><?php endif; ?>
       <p>„<?= e($v['body']) ?>”</p>
-      <?php if ($v['lead'] !== ''): ?><footer>— <?= e($v['lead']) ?></footer><?php endif; ?>
+      <?php if ($v['lead'] !== ''): ?><footer><?= e($v['lead']) ?></footer><?php endif; ?>
     </blockquote>
   </section>
             <?php
@@ -960,7 +960,7 @@ function sekcje_html(PDO $pdo, string $lang, int $pageId): void {
 /**
  * L'icône d'une promesse (1 camion, 2 colis, 3 troisième promesse), là où une
  * fiche produit la reprend : celle déposée dans Integracje → Sklep si elle
- * existe — comme sur l'accueil —, sinon le dessin de la maison (znaki.php).
+ * existe, comme sur l'accueil, sinon le dessin de la maison (znaki.php).
  * La fiche montrait toujours le dessin, même quand la boutique avait déposé
  * les siennes : deux icônes différentes pour la même promesse.
  */
@@ -974,7 +974,7 @@ function ikona_promesse(int $i): string {
 
 /**
  * L'unité DE PRIX, collée au montant : « / mies. », « / osoba », « / rok ».
- * Seulement quand l'unité commence par « / » — chez Szoko, « 1 kg » décrit le
+ * Seulement quand l'unité commence par « / », chez Szoko, « 1 kg » décrit le
  * conditionnement (il s'affiche ailleurs), pas ce que paie le montant.
  */
 function cena_jednostka(array $p): string {
@@ -1024,7 +1024,7 @@ function product_galeria(array $p): string {
     $urls = array_values(array_filter(array_merge([(string) ($p['image'] ?? '')], (array) ($p['galeria'] ?? [])),
                                       fn($u) => (string) $u !== ''));
     // LES VIDÉOS (29/11/2026), après les photos, dans le même carrousel. Une
-    // vidéo n'est qu'une FAÇADE — la photo du produit, un ▶ — jusqu'au clic :
+    // vidéo n'est qu'une FAÇADE, la photo du produit, un ▶, jusqu'au clic :
     // alors seulement shop.js pose l'iframe (YouTube sans cookie, Vimeo sans
     // suivi). Rien ne se charge chez Google tant qu'on n'a rien demandé ; sans
     // JavaScript, le ▶ ouvre la vidéo chez YouTube ou Vimeo.
@@ -1034,7 +1034,7 @@ function product_galeria(array $p): string {
     $n = count($urls) + count($wideo);
     $tor = $min = '';
     foreach ($urls as $i => $u) {
-        $alt = $i === 0 ? (string) $p['name'] : $p['name'] . ' — ' . ($i + 1) . '/' . $n;
+        $alt = $i === 0 ? (string) $p['name'] : $p['name'] . ', ' . ($i + 1) . '/' . $n;
         $tor .= '<img class="product-photo" id="foto-' . ($i + 1) . '" src="' . e(media_src((string) $u)) . '" alt="' . e($alt) . '"'
               . ($i === 0 ? ' fetchpriority="high"' : ' loading="lazy"') . ' decoding="async">';
         $min .= '<a class="galeria-min' . ($i === 0 ? ' is-on" aria-current="true' : '') . '" href="#foto-' . ($i + 1) . '"'
@@ -1047,7 +1047,7 @@ function product_galeria(array $p): string {
         $zrodlo = str_starts_with($w, 'yt:') ? 'YouTube' : 'Vimeo';
         $tor .= '<div class="product-photo galeria-wideo" id="foto-' . $k . '">'
               . '<a class="wideo-fasada" href="' . e(wsm_wideo_url($w)) . '" target="_blank" rel="noopener" data-wideo="' . e(wsm_wideo_embed($w)) . '"'
-              . ' aria-label="' . e($play . ' ' . ($j + 1) . ' — ' . $p['name']) . '">' . $poster
+              . ' aria-label="' . e($play . ' ' . ($j + 1) . ', ' . $p['name']) . '">' . $poster
               . '<span class="wideo-play" aria-hidden="true"></span>'
               . '<span class="wideo-txt">' . e((string) ($S['product.video'] ?? 'Wideo')) . ' · ' . $zrodlo . '</span></a></div>';
         $min .= '<a class="galeria-min galeria-min--wideo" href="#foto-' . $k . '" aria-label="' . e($play . ' ' . ($j + 1)) . '">'
@@ -1081,7 +1081,7 @@ function brand_mark(?array $b, string $class = 'brand-mark'): string {
 // ═══ LES DEUX DOCUMENTS QUE LA LOI EXIGE ═══════════════════════════════════
 //
 // Regulamin et Polityka Prywatności. L'opérateur de paiement a refusé
-// d'activer le compte tant qu'ils n'étaient pas publiés — et il avait raison
+// d'activer le compte tant qu'ils n'étaient pas publiés, et il avait raison
 // deux fois : la case à cocher de la caisse disait « Akceptuję regulamin » en
 // ne pointant sur rien du tout. On faisait accepter un document inexistant.
 //
@@ -1110,7 +1110,7 @@ function legal_valeurs(PDO $pdo, array $S): array {
         foreach ($st as $m) {
             $nom = (string) ($S['ship.' . $m['id'] . '.label'] ?? $m['id']);
             $brut = (int) round((int) $m['price_net'] * (1 + (float) $m['vat_rate']));
-            $l = '- **' . $nom . '** — ' . number_format($brut / 100, 2, ',', ' ') . ' zł';
+            $l = '- **' . $nom . '**, ' . number_format($brut / 100, 2, ',', ' ') . ' zł';
             if ((int) $m['free_from'] > 0) {
                 $l .= ', bezpłatnie od ' . number_format((int) $m['free_from'] / 100, 2, ',', ' ') . ' zł';
             }
@@ -1127,7 +1127,7 @@ function legal_valeurs(PDO $pdo, array $S): array {
         // seo_origin() vit dans seo.php, que lib.php NE CHARGE PAS : l'appeler
         // nu faisait tomber en « undefined function » tout appelant qui n'avait
         // pas charge les deux. La vitrine les charge tous les deux, donc ca ne
-        // se voyait pas — jusqu'au premier autre appelant.
+        // se voyait pas, jusqu'au premier autre appelant.
         '{adres_www}'  => (function_exists('seo_origin') && seo_origin() !== '')
                             ? seo_origin() . shop_base() . '/' : shop_base() . '/',
         '{wysylka_h}'  => (string) $h,
@@ -1141,7 +1141,7 @@ function legal_valeurs(PDO $pdo, array $S): array {
  * Le corps d'une section, rendu SANS jamais laisser passer de HTML.
  *
  * Le texte vient d'un champ éditable en console. Y accepter du HTML ferait de
- * l'écran Treści une porte d'entrée pour du script sur la vitrine — la faille
+ * l'écran Treści une porte d'entrée pour du script sur la vitrine, la faille
  * la plus banale qui soit. On échappe TOUT, puis on rend une grammaire
  * minuscule et sûre : un paragraphe par ligne vide, une liste par lignes qui
  * commencent par « - », et **gras**.
@@ -1166,7 +1166,7 @@ function legal_corps(string $txt, array $vals): string {
     return $out;
 }
 
-/** **gras** — sur du texte DÉJÀ échappé, donc sans risque d'injection. */
+/** **gras**, sur du texte DÉJÀ échappé, donc sans risque d'injection. */
 function legal_gras(string $s): string {
     $s = e($s);
     return (string) preg_replace('/\*\*(.+?)\*\*/u', '<strong>$1</strong>', $s);
@@ -1192,7 +1192,7 @@ function legal_sections(array $pl, string $prefixe, array $vals): array {
 }
 
 // ============================================================================
-//  GOOGLE ET META — la vitrine ne charge leurs scripts qu'après le « oui »
+//  GOOGLE ET META, la vitrine ne charge leurs scripts qu'après le « oui »
 //  (reklama.php). Ici, la colle : réglages, événements de la page, bannière.
 // ============================================================================
 
@@ -1226,7 +1226,7 @@ function ads_head(): string {
 }
 
 /**
- * La bannière d'accord. Deux boutons de même poids — « Akceptuję » et
+ * La bannière d'accord. Deux boutons de même poids, « Akceptuję » et
  * « Tylko niezbędne » : un refus caché derrière « Ustawienia » n'est pas un
  * choix libre, et l'UODO le dit. Masquée par défaut : zgody.js l'ouvre
  * quand aucun choix n'est encore fait. Sans JavaScript, rien ne se charge
@@ -1252,7 +1252,7 @@ function ads_banner(array $S): string {
     return $h;
 }
 
-/** Le lien « Ustawienia cookies » du pied de page — seulement s'il y a une bannière. */
+/** Le lien « Ustawienia cookies » du pied de page, seulement s'il y a une bannière. */
 function ads_footer_link(array $S): string {
     $k = function_exists('wsm_ads_kategorie') ? wsm_ads_kategorie(ads_cfg()) : [];
     if (!$k) return '';
@@ -1339,7 +1339,7 @@ function troop_zestawy(array $products, string $lang): array {
         $txt = fn($v) => is_array($v) ? (string) ($v[$lang] ?? $v['pl'] ?? reset($v)) : (string) $v;
         // Un « asystent zawodowy » (assistant métier) porte en plus son poste
         // (« rola »), sa branche (« branza ») et les produits qui sont sa
-        // couche logicielle (« ai ») — marqués comme tels sur la page.
+        // couche logicielle (« ai »), marqués comme tels sur la page.
         $out[] = ['id' => (string) ($z['id'] ?? ''), 'nazwa' => $txt($z['nazwa'] ?? ''), 'opis' => $txt($z['opis'] ?? ''),
                   'rola' => isset($z['rola']) ? $txt($z['rola']) : '', 'branza' => (string) ($z['branza'] ?? ''),
                   'ai' => array_map('strval', (array) ($z['ai'] ?? [])),
@@ -1388,7 +1388,7 @@ function troop_zestaw_dla(array $zestawy, string $q): ?array {
     return $best;
 }
 
-/** Le formulaire qui met un kit entier au panier — le même chemin que « Dodaj do koszyka ». */
+/** Le formulaire qui met un kit entier au panier, le même chemin que « Dodaj do koszyka ». */
 function troop_zestaw_form(array $z, string $label, string $class = 'btn btn--brand btn--sm'): string {
     $h = '<form method="post" action="' . e(u('koszyk')) . '" data-add data-cena="' . (int) $z['suma'] . '">' . csrf_field();
     foreach ($z['produkty'] as $p) $h .= '<input type="hidden" name="zestaw[]" value="' . e((string) $p['id']) . '">';
@@ -1444,7 +1444,7 @@ function troop_wyniki_html(array $products, string $q, array $S, string $lang): 
     if (!$trouves && !$kit) {
         $zdanie = $humor === 'confus'
             ? troop_t($S, 'troop.unclear', 'Nie do końca rozumiem. Napisz, do czego potrzebujesz cobota, albo podaj kod produktu (np. COB-P15).')
-            : troop_t($S, 'troop.none', 'Nic nie znalazłem. Opisz, czego potrzebujesz — odpowiemy tego samego dnia roboczego.');
+            : troop_t($S, 'troop.none', 'Nic nie znalazłem. Opisz, czego potrzebujesz, odpowiemy tego samego dnia roboczego.');
         return $h . '<p class="troop-dymek"><b>' . e(troop_nazwa($S)) . ':</b> ' . e($zdanie)
              . ' <a href="' . e(u('kontakt', ['temat' => 'wspolpraca'])) . '">' . e(troop_t($S, 'troop.contact', 'Napisz do nas')) . ' ›</a></p></div>';
     }
@@ -1456,8 +1456,8 @@ function troop_wyniki_html(array $products, string $q, array $S, string $lang): 
             . '<a href="' . e(u('rozwiazania')) . '#' . e($kit['id']) . '">' . e(troop_t($S, 'troop.kit_more', 'Szczegóły rozwiązania')) . ' ›</a></span>';
     } else {
         $h .= e(str_replace('{n}', (string) count($trouves), $humor === 'moze'
-            ? troop_t($S, 'troop.partial', 'To może być to — {n} podobnych. Dodaj jednym kliknięciem albo doprecyzuj pytanie.')
-            : troop_t($S, 'troop.found', 'Znalazłem {n} — dodaj jednym kliknięciem.')));
+            ? troop_t($S, 'troop.partial', 'To może być to, {n} podobnych. Dodaj jednym kliknięciem albo doprecyzuj pytanie.')
+            : troop_t($S, 'troop.found', 'Znalazłem {n}, dodaj jednym kliknięciem.')));
     }
     $h .= '</div>';
     if ($trouves) {
@@ -1506,7 +1506,7 @@ function asystent_html(array $o, array $S): string {
   <?php // L'ASSISTANT D'ACHAT, PAS À PAS : sous la photo de l'accueil (Układ
         // strony → « asystent ») et, d'une autre couleur, en tête de la page
         // Rozwiązania i SaaS (sur ses seuls rayons : SaaS, intégration…).
-        // une FRISE HORIZONTALE — rayon, sorte (sous-rayon), modèle, quantité —
+        // une FRISE HORIZONTALE, rayon, sorte (sous-rayon), modèle, quantité,
         // et sous elle les choix de l'étape en cours ; au bout, le panier.
         // Le personnage de la marque (Troop chez MyCobotBuddy) se tient au-dessus
         // de l'étape en cours et change d'humeur en chemin : le design system
@@ -1549,7 +1549,7 @@ function asystent_html(array $o, array $S): string {
     <div class="asystent-in">
       <div class="asystent-glowa">
         <h2 id="<?= e($id) ?>-h"><?= e($asT('asystent.title', 'Asystent {nazwa}')) ?></h2>
-        <p><?= e($asT('asystent.sub', 'Wybierz kategorię, rodzaj i model — {nazwa} doda je do koszyka.')) ?></p>
+        <p><?= e($asT('asystent.sub', 'Wybierz kategorię, rodzaj i model, {nazwa} doda je do koszyka.')) ?></p>
         <?php if ($asK): ?><a class="asystent-reset" href="<?= e($asQ([])) ?>"><?= e($asT('asystent.reset', 'Zacznij od nowa')) ?></a><?php endif; ?>
       </div>
       <ol class="asystent-tor">
@@ -1611,8 +1611,8 @@ function asystent_html(array $o, array $S): string {
 
 // ---------------------------------------------------------------------------
 //  « UMÓW ROZMOWĘ » (php-api/rozmowy.php) : le bouton de l'assistant dans le
-//  coin haut à droite de l'en-tête — visible partout, l'en-tête restant collé
-//  en haut —, la fenêtre qu'il ouvre, et la page /rozmowa qui fait la même
+//  coin haut à droite de l'en-tête, visible partout, l'en-tête restant collé
+//  en haut, la fenêtre qu'il ouvre, et la page /rozmowa qui fait la même
 //  chose sans JavaScript. Allumé par le design system (ds.json → « rozmowa »).
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
@@ -1656,12 +1656,12 @@ function rozmowa_blad(array $S, string $cle): string {
     $k = 'rozmowa.' . ($map[$cle] ?? 'err_retry');
     $def = ['rozmowa.err_name' => 'Podaj imię.', 'rozmowa.err_phone' => 'Podaj poprawny numer telefonu.',
             'rozmowa.err_email' => 'Podaj poprawny adres e-mail.', 'rozmowa.err_consent' => 'Zaznacz zgodę, żebyśmy mogli się z Tobą skontaktować.',
-            'rozmowa.err_limit' => 'Zbyt wiele próśb — spróbuj za godzinę.', 'rozmowa.err_retry' => 'Coś poszło nie tak. Spróbuj jeszcze raz.'];
+            'rozmowa.err_limit' => 'Zbyt wiele próśb, spróbuj za godzinę.', 'rozmowa.err_retry' => 'Coś poszło nie tak. Spróbuj jeszcze raz.'];
     return troop_t($S, $k, $def[$k] ?? '');
 }
 
 /**
- * Le formulaire de la demande — le même dans la fenêtre et sur la page.
+ * Le formulaire de la demande, le même dans la fenêtre et sur la page.
  * Trois façons d'être joint (téléphone, SMS, e-mail) ; le numéro est demandé
  * pour les deux premières, l'adresse pour la troisième. Mêmes garde-fous que
  * le contact : piège, jeton horodaté signé, et le jeton anti-CSRF.
@@ -1697,7 +1697,7 @@ function rozmowa_form_html(array $S, array $v = [], array $err = [], string $idp
         . '<textarea id="' . e($idp) . '-temat" name="temat" rows="2" maxlength="600">' . e((string) ($v['temat'] ?? '')) . '</textarea></p>'
         . '<p class="field' . (isset($err['consent']) ? ' has-error' : '') . '" data-pole="consent"><label class="check" for="' . e($idp) . '-consent">'
         . '<input type="checkbox" id="' . e($idp) . '-consent" name="consent" value="1"' . (!empty($v['consent']) ? ' checked' : '') . '>'
-        . '<span>' . e($t('zgoda', 'Zgadzam się na kontakt w sprawie mojej prośby — telefonicznie, SMS-em lub e-mailem.')) . '</span></label>'
+        . '<span>' . e($t('zgoda', 'Zgadzam się na kontakt w sprawie mojej prośby, telefonicznie, SMS-em lub e-mailem.')) . '</span></label>'
         . '<small class="err" data-blad' . (isset($err['consent']) ? '' : ' hidden') . '>' . e(isset($err['consent']) ? rozmowa_blad($S, 'consent') : '') . '</small></p>'
         . '<button class="btn btn--brand btn--block" type="submit">' . e($t('wyslij', 'Oddzwońcie do mnie')) . '</button>'
         . '</form>';
@@ -1730,7 +1730,7 @@ function rozmowa_okno_html(array $S): string {
 
 // ---------------------------------------------------------------------------
 //  « CZAT Z TROOPEM » (php-api/czat.php) : la bulle en bas à droite, sa
-//  fenêtre, et ce que la boutique donne au modèle — le catalogue dans la
+//  fenêtre, et ce que la boutique donne au modèle, le catalogue dans la
 //  langue et la devise du visiteur, les kits. Le repli sans IA est la
 //  recherche de Troop. Allumé par le design system (ds.json → « czat »).
 // ---------------------------------------------------------------------------
@@ -1774,10 +1774,10 @@ function czat_repli(array $products, string $q, array $S, string $lang): array {
                 array_map(fn($p) => (string) $p['id'], array_slice($kit['produkty'], 0, 4)), false];
     }
     if ($trouves) {
-        return [str_replace('{n}', (string) count($trouves), troop_t($S, (int) $jakosc >= 2 ? 'troop.found' : 'troop.partial', 'Znalazłem {n} — dodaj jednym kliknięciem.')),
+        return [str_replace('{n}', (string) count($trouves), troop_t($S, (int) $jakosc >= 2 ? 'troop.found' : 'troop.partial', 'Znalazłem {n}, dodaj jednym kliknięciem.')),
                 array_map(fn($p) => (string) $p['id'], array_slice($trouves, 0, 4)), false];
     }
-    return [troop_t($S, 'czat.nie_wiem', 'Tego nie wiem na pewno. Zostaw numer — oddzwonimy i doradzimy.'), [], true];
+    return [troop_t($S, 'czat.nie_wiem', 'Tego nie wiem na pewno. Zostaw numer, oddzwonimy i doradzimy.'), [], true];
 }
 
 /** La bulle et sa fenêtre, une fois en bas de chaque page. */
@@ -1790,10 +1790,10 @@ function czat_okno_html(array $S): string {
          . '<span class="troop-postac" data-humor="salut" aria-hidden="true"></span><span class="czat-babel-txt">' . e($t('przycisk', 'Zapytaj Troopa')) . '</span></button>'
          . '<section class="czat-panel" id="czat-panel" hidden aria-labelledby="czat-h">'
          . '<header class="czat-glowa"><span class="troop-postac" data-humor="salut" aria-hidden="true" data-czat-humor></span>'
-         . '<div><h2 id="czat-h">' . e($t('tytul', 'Troop — asystent MyCobotBuddy')) . '</h2><small>' . e($t('ai_note', 'Odpowiada asystent AI. Ceny i szczegóły sprawdzisz na karcie produktu.')) . '</small></div>'
+         . '<div><h2 id="czat-h">' . e($t('tytul', 'Troop, asystent MyCobotBuddy')) . '</h2><small>' . e($t('ai_note', 'Odpowiada asystent AI. Ceny i szczegóły sprawdzisz na karcie produktu.')) . '</small></div>'
          . '<button type="button" class="czat-zamknij" data-czat-zamknij aria-label="' . e($t('zamknij', 'Zamknij')) . '">×</button></header>'
          . '<div class="czat-lista" data-czat-lista aria-live="polite">'
-         . '<div class="czat-msg czat-msg--troop"><p>' . e($t('powitanie', 'Cześć! Jestem Troop. Powiedz, co chcesz zautomatyzować — dobiorę cobota, chwytak albo gotowy zestaw.')) . '</p></div></div>'
+         . '<div class="czat-msg czat-msg--troop"><p>' . e($t('powitanie', 'Cześć! Jestem Troop. Powiedz, co chcesz zautomatyzować, dobiorę cobota, chwytak albo gotowy zestaw.')) . '</p></div></div>'
          . '<form class="czat-form" data-czat-form><label class="sr-only" for="czat-q">' . e($t('placeholder', 'Napisz pytanie…')) . '</label>'
          . '<input id="czat-q" name="q" type="text" maxlength="800" autocomplete="off" placeholder="' . e($t('placeholder', 'Napisz pytanie…')) . '" required>'
          . '<button class="btn btn--brand btn--sm" type="submit">' . e($t('wyslij', 'Wyślij')) . '</button></form>'

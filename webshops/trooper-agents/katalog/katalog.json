@@ -1,5 +1,5 @@
 {
- "_opis": "Catalogue de Trooper — agents IA (boutique trooper-agents). Import : php migrate.php --import-katalog <ce fichier> (ou wsm katalog trooper-agents). Rejouable. Généré depuis la même source que agenci/agenci.json. Prix TTC en złoty par mois, crédits et packs : EXEMPLES à valider avant l'ouverture. Images : illustrations des postes du handoff Trooper (packs M04/M05), rendues en 1200 px.",
+ "_opis": "Catalogue de Trooper, agents IA (boutique trooper-agents). Import : php migrate.php --import-katalog <ce fichier> (ou wsm katalog trooper-agents). Rejouable. Généré depuis la même source que agenci/agenci.json. Prix TTC en złoty par mois, crédits et packs : EXEMPLES à valider avant l'ouverture. Images : illustrations des postes du handoff Trooper (packs M04/M05), rendues en 1200 px.",
  "agenci": "../agenci/agenci.json",
  "kategorie": [
   {

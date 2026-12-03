@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_haslo.php — le mot de passe de la console, posé PAR LE DÉPLOIEMENT.
+//  e2e_haslo.php, le mot de passe de la console, posé PAR LE DÉPLOIEMENT.
 //
 //  CE QUI ÉTAIT CASSÉ, ET DEPUIS QUAND. Le déploiement appelait, sur le
 //  serveur, `php migrate.php --set-password "$EMAIL" "$PASS"`. Ce serveur n'a
@@ -8,17 +8,17 @@
 //  driver » avant la première requête. L'échec était rattrapé par un `if`, qui
 //  écrivait « WSM_ADMIN_PASSWORD refusé », passait à la suite, et laissait le
 //  déploiement vert. Autrement dit : le secret pouvait être posé, changé,
-//  refait — RIEN n'atteignait jamais la base. C'est la panne de
+//  refait, RIEN n'atteignait jamais la base. C'est la panne de
 //  `--sync-content`, sur un autre objet, découverte de la même façon.
 //
 //  LA VOIE QUI MARCHE : émettre le SQL. password_hash() n'a besoin d'aucune
 //  base, le client mysql du serveur en a une. Ce qui voyage est un hachage
-//  bcrypt, jamais le mot de passe — c'est le point que cette suite garde.
+//  bcrypt, jamais le mot de passe, c'est le point que cette suite garde.
 //
 //  Elle ne peut pas jouer le SQL (il est MySQL, la boucle locale est SQLite),
 //  alors elle vérifie ce qui se vérifie sans base : la forme du SQL, ce qu'il
 //  ne contient PAS, et surtout que le hachage émis ouvre bien la porte au mot
-//  de passe demandé — password_verify() sur ce qui sort du SQL.
+//  de passe demandé, password_verify() sur ce qui sort du SQL.
 //
 //  Usage :  php tests/e2e_haslo.php
 // ============================================================================
@@ -35,7 +35,7 @@ require_once dirname(__DIR__) . '/delivery.php';
 require_once dirname(__DIR__) . '/auth.php';
 require_once dirname(__DIR__) . '/seed.php';
 
-/** Relit un littéral `_utf8mb4 0x…` — c'est ainsi qu'on inspecte le SQL émis. */
+/** Relit un littéral `_utf8mb4 0x…`, c'est ainsi qu'on inspecte le SQL émis. */
 function dehex(string $lit): string {
     return preg_match('/_utf8mb4 0x([0-9a-f]+)/i', $lit, $m) ? hex2bin($m[1]) : '';
 }
@@ -45,7 +45,7 @@ function tous_hex(string $sql): array {
     return array_map('hex2bin', $m[1]);
 }
 
-echo "webshop_mrszoko — end-to-end hasło konsoli (SQL)\n\n";
+echo "webshop_mrszoko, end-to-end hasło konsoli (SQL)\n\n";
 
 $MDP = 'Zażółć-gęślą-jaźń-2026!';
 $SQL = wsm_set_password_sql('Admin@MisterSzoko.com', $MDP);
@@ -156,7 +156,7 @@ ok('mot de passe trop court : code 2', $c === 2, $c);
 ok('… et RIEN sur la sortie standard (le fichier .sql reste vide)', trim($o) === '', $o);
 [$o, $c] = $run($MDP, escapeshellarg('pas-un-email'));
 ok('e-mail invalide : code 2, sortie standard vide', $c === 2 && trim($o) === '', [$c, $o]);
-// Rôle et nom passent en argument — eux ne sont pas des secrets.
+// Rôle et nom passent en argument, eux ne sont pas des secrets.
 [$o, $c] = $run($MDP, escapeshellarg('chef@misterszoko.com') . ' ' . escapeshellarg(WSM_ROLE_SUPERADMIN) . ' ' . escapeshellarg('Sam'));
 ok('rôle et nom se passent en argument', $c === 0
    && in_array(WSM_ROLE_SUPERADMIN, tous_hex($o), true) && in_array('Sam', tous_hex($o), true), $c);
@@ -165,7 +165,7 @@ ok('rôle et nom se passent en argument', $c === 0
 //
 // Deux chemins pour un seul effet : celui-ci doit poser exactement ce que
 // wsm_set_password() pose. On le vérifie sur SQLite, où la voie normale
-// tourne, en comparant ce qui compte — la porte s'ouvre-t-elle.
+// tourne, en comparant ce qui compte, la porte s'ouvre-t-elle.
 echo "\n-- ta sama robota co droga z bazą --\n";
 $tmp = sys_get_temp_dir() . '/wsm-haslo-' . getmypid() . '.sqlite';
 @unlink($tmp);

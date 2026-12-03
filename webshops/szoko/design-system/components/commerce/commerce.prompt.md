@@ -14,7 +14,7 @@ import { RatingStars } from './RatingStars';
   rating={4.6} count={128} onAdd={() => {}} />
 ```
 
-- **ProductCard** — full tile: image (or chocolate placeholder), corner `badge`,
+- **ProductCard**, full tile: image (or chocolate placeholder), corner `badge`,
   wishlist toggle, `origin`/`cocoa` tags, serif `name`, `rating`, `PriceTag`,
   add-to-basket. Lifts on hover. Pass `image` URL for real photography.
-- **RatingStars** — gold stars 0–5; `showValue` adds the numeric value + `count`.
+- **RatingStars**, gold stars 0–5; `showValue` adds the numeric value + `count`.

@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  agenci.php — le module « Agents IA » (Trooper).
+//  agenci.php, le module « Agents IA » (Trooper).
 //
 //  Une boutique qui vend des agents IA (webshops/trooper-agents) vend des
 //  ABONNEMENTS (produits « subskrypcja », un mois par unité). Ce fichier fait
@@ -19,13 +19,13 @@
 //    · la CONSOMMATION agrégée (survit à la purge) et le JOURNAL.
 //
 //  LES CONNEXIONS : le client branche SES API (Swagger / OpenAPI, URL, jeton)
-//  dans son admin — agenci_api.php. Ses agents les lisent tout seuls ; ils
+//  dans son admin, agenci_api.php. Ses agents les lisent tout seuls ; ils
 //  n'y ÉCRIVENT qu'après une validation humaine. Une fonction qui demande une
 //  connexion (CRM, messagerie…) n'est disponible que si une API de cette
 //  catégorie est connectée et ouverte à l'agent. Sans API, une action validée
 //  devient « à envoyer par vous » : Trooper n'agit jamais à l'aveugle.
 //
-//  Spec : handoff « Trooper — assistant IA mobile », Trooper_Structure_Flows_Prompt.md.
+//  Spec : handoff « Trooper, assistant IA mobile », Trooper_Structure_Flows_Prompt.md.
 // ============================================================================
 declare(strict_types=1);
 
@@ -224,7 +224,7 @@ function wsm_ai_journal(PDO $pdo, int $firmaId, string $acteur, string $action, 
     } catch (Throwable $e) { /* le journal ne fait jamais échouer l'opération */ }
 }
 
-/** Les dernières lignes du journal d'une entreprise — montrées à ses admins (Confidentialité), accès support compris. */
+/** Les dernières lignes du journal d'une entreprise, montrées à ses admins (Confidentialité), accès support compris. */
 function wsm_ai_journal_lire(PDO $pdo, int $firmaId, int $limite = 30): array {
     try {
         $st = $pdo->prepare("SELECT acteur, action, detail, created_at FROM wsm_ai_journal WHERE firma_id = ? ORDER BY id DESC LIMIT " . max(1, min(200, $limite)));
@@ -740,7 +740,7 @@ function wsm_ai_poste_assurer(PDO $pdo, int $firmaId, string $kod, string $origi
 }
 
 /**
- * Appelé par wsm_order_mark_paid() — donc seulement quand le paiement est
+ * Appelé par wsm_order_mark_paid(), donc seulement quand le paiement est
  * CONFIRMÉ par le prestataire (une page de retour ne suffit pas). Idempotent :
  * chaque ligne (commande, produit) ne s'applique qu'une fois (wsm_ai_provisions).
  * Un agent déjà présent est PROLONGÉ, jamais dupliqué. Un essai converti
@@ -795,7 +795,7 @@ function wsm_ai_sur_paiement(PDO $pdo, int $orderId): array {
                 $nouveaux++;
             }
         }
-        // L'abonnement l'emporte sur l'essai et ANNULE la purge programmée — sauf si elle a déjà commencé.
+        // L'abonnement l'emporte sur l'essai et ANNULE la purge programmée, sauf si elle a déjà commencé.
         $pdo->prepare("UPDATE wsm_ai_firmy SET etat = 'abonne', purge_le = NULL,
                               donnees = CASE WHEN donnees = 'suppression_programmee' THEN 'conservees' ELSE donnees END, updated_at = ?
                         WHERE id = ? AND etat <> 'suspendu'")->execute([wsm_ai_maintenant(), $firmaId]);
@@ -955,7 +955,7 @@ function wsm_ai_periode(array $firma, array $poste, ?int $now = null): array {
 }
 
 /**
- * LE BUDGET D'UN POSTE : plafond, déjà consommé (consommation agrégée —
+ * LE BUDGET D'UN POSTE : plafond, déjà consommé (consommation agrégée,
  * qu'effacer une conversation ne rembourse pas), réservé par les tâches en
  * cours, et l'humeur de Troop qui en découle (H1 ravi → H5 épuisé).
  */
@@ -1211,7 +1211,7 @@ function wsm_ai_tache_creer(PDO $pdo, array $firma, array $poste, array $membre,
     if (mb_strlen($demande) < 5) return [false, wsm_ai_t('Décrivez votre demande.'), 0];
     if (mb_strlen($demande) > 20000) return [false, wsm_ai_t('Demande trop longue (20 000 caractères au plus) : ajoutez plutôt le texte comme document.'), 0];
 
-    // Masquage de la demande avant transmission au modèle (spec §13). Sur données fictives, rien à masquer — on masque quand même.
+    // Masquage de la demande avant transmission au modèle (spec §13). Sur données fictives, rien à masquer, on masque quand même.
     $an = wsm_ai_pii_analyser($demande);
     $mode = (wsm_ai_cle() !== '' && empty($firma['mode_demo'])) ? 'claude' : 'demo';
     $type = (string) ($fn['type_tache'] ?? 'redaction');
@@ -1317,7 +1317,7 @@ function wsm_ai_prompt_systeme(array $firma, array $poste, array $fn, bool $test
     return $s;
 }
 
-/** Une réponse de démonstration, déterministe, clairement marquée — aucun moteur IA, aucun effet externe. */
+/** Une réponse de démonstration, déterministe, clairement marquée, aucun moteur IA, aucun effet externe. */
 function wsm_ai_demo(array $poste, array $fn, string $demande, array $sources, array $apis = []): array {
     $l = [wsm_ai_t("**Démonstration : réponse simulée.** Aucun moteur IA n'a été appelé (pas de clé Claude configurée, ou espace en mode démonstration)."), '',
           '## ' . wsm_ai_t('Ce que l\'agent « %s » ferait', $poste['agent']['nom']), '- ' . wsm_ai_t('Fonction : %s', $fn['nom']),

@@ -12,7 +12,7 @@ import { LOCALES, dirFor, isLocale } from '@/lib/i18n/config';
 /**
  * No generateStaticParams: the landing is entirely DB-driven, so prerendering all 8
  * locales would make every build depend on a reachable MySQL. Each locale is
- * rendered on first request and then ISR-cached (see `revalidate` on the pages) —
+ * rendered on first request and then ISR-cached (see `revalidate` on the pages),
  * the copy is still in the HTML for crawlers.
  */
 export const dynamicParams = true;
@@ -20,7 +20,7 @@ export const dynamicParams = true;
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   return {
-    title: 'The Franchise Buddy — ERP SaaS pour franchises',
+    title: 'The Franchise Buddy, ERP SaaS pour franchises',
     description:
       'ERP tout-en-un pour les franchises et chaînes de magasins en restauration et retail : shop, facturation, offres, scan, marketing, CEObot et PWA.',
     alternates: {

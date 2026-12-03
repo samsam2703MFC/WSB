@@ -1,5 +1,5 @@
 <?php
-// Essai et abonnement : état commercial, état des données, et le chemin vers l'offre — jamais de prélèvement automatique.
+// Essai et abonnement : état commercial, état des données, et le chemin vers l'offre, jamais de prélèvement automatique.
 defined('TROOPER') || exit;
 tr_exiger($ctx, 'admin');
 $f = $ctx['firma'];

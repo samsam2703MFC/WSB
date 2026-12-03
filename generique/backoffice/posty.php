@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * posty.php — les posts Facebook et Instagram : écrire, choisir les photos,
+ * posty.php, les posts Facebook et Instagram : écrire, choisir les photos,
  * planifier, publier, et voir ce que chacun a rapporté.
  *
  * TROIS VUES : la liste (ce qui est prévu et ce qui est parti), le
@@ -10,7 +10,7 @@ declare(strict_types=1);
  *
  * L'ÉDITEUR NE PUBLIE RIEN EN DOUCE. Trois boutons, trois gestes :
  * « Zapisz szkic » garde, « Zaplanuj » met en file pour la date, « Opublikuj
- * teraz » part sur-le-champ. Un post publié ne se réécrit plus — il se
+ * teraz » part sur-le-champ. Un post publié ne se réécrit plus, il se
  * duplique : Meta ne permet pas de changer la photo, et la console ne doit
  * pas raconter autre chose que la page.
  */
@@ -44,22 +44,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } elseif (isset($_POST['uzyj'])) {
         $in['tekst'] = (string) $_POST['uzyj'];
         $brouillon = $in; $id = $pid; $widok = 'edycja';
-        $flash = 'Wstawiono propozycję — przeczytaj, popraw i zapisz.'; $kind = 'warn';
+        $flash = 'Wstawiono propozycję, przeczytaj, popraw i zapisz.'; $kind = 'warn';
     } elseif (isset($_POST['akcja'])) {
         $akcja = in_array($_POST['akcja'], ['szkic', 'zaplanuj', 'teraz'], true) ? (string) $_POST['akcja'] : 'szkic';
         [$nid, $err] = wsm_social_save($pdo, $pid ?: null, $in, $akcja, $qui);
         if ($err) {
             $brouillon = $in; $id = $pid; $widok = 'edycja';
-            $flash = 'Nie zapisano — popraw zaznaczone pola.'; $kind = 'err';
+            $flash = 'Nie zapisano, popraw zaznaczone pola.'; $kind = 'err';
         } else {
             wsm_audit($pdo, $qui, 'Posty FB/IG', ($akcja === 'szkic' ? 'szkic' : ($akcja === 'teraz' ? 'publikacja' : 'zaplanowano')) . ' #' . $nid, 'Sieć');
             $msg = 'Zapisano szkic.';
-            if ($akcja === 'zaplanuj') $msg = 'Zaplanowano — post wyjdzie o wskazanej godzinie.';
+            if ($akcja === 'zaplanuj') $msg = 'Zaplanowano, post wyjdzie o wskazanej godzinie.';
             if ($akcja === 'teraz') {
                 $etat = wsm_social_publish($pdo, $nid, $shop, true);
                 $p = wsm_social_get($pdo, $nid);
                 $msg = $etat === 'opublikowany' ? 'Opublikowano.' : ('Publikacja: ' . (WSM_SOCIAL_STATUSY[$etat] ?? $etat)
-                     . ' — ' . trim(($p['fb_error'] !== '' ? 'Facebook: ' . $p['fb_error'] . ' ' : '') . ($p['ig_error'] !== '' ? 'Instagram: ' . $p['ig_error'] : '')));
+                     . ', ' . trim(($p['fb_error'] !== '' ? 'Facebook: ' . $p['fb_error'] . ' ' : '') . ($p['ig_error'] !== '' ? 'Instagram: ' . $p['ig_error'] : '')));
             }
             header('Location: posty.php?id=' . $nid . '&ok=' . rawurlencode($msg) . '&k=' . (str_starts_with($msg, 'Publikacja') ? 'err' : 'ok'), true, 303);
             exit;
@@ -74,7 +74,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $flash = 'Ponowiono: ' . (WSM_SOCIAL_STATUSY[$etat] ?? $etat) . '.'; $kind = $etat === 'opublikowany' ? 'ok' : 'err';
         } else { $flash = 'Tego posta nie da się ponowić.'; $kind = 'err'; }
     } elseif (isset($_POST['usun'])) {
-        $flash = wsm_social_delete($pdo, (int) $_POST['usun']) ? 'Usunięto.' : 'Opublikowanego posta nie usuwa się stąd — usuń go na Facebooku/Instagramie.';
+        $flash = wsm_social_delete($pdo, (int) $_POST['usun']) ? 'Usunięto.' : 'Opublikowanego posta nie usuwa się stąd, usuń go na Facebooku/Instagramie.';
         $kind = str_starts_with($flash, 'Usunięto') ? 'ok' : 'err';
         $widok = 'lista'; $id = 0;
     }
@@ -137,7 +137,7 @@ console_flash($flash, $kind);
 console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Posty FB / IG' => $widok === 'lista' ? null : 'posty.php']);
 ?>
 <?php if (!$cfg['fb'] && !$cfg['ig_ok']): ?>
-<p class="warnbox">Facebook i Instagram nie są jeszcze połączone (Marketing → <a href="meta.php">Meta</a>: ID strony, token strony, ID Instagrama). Posty można pisać i planować — wyjdą po połączeniu.</p>
+<p class="warnbox">Facebook i Instagram nie są jeszcze połączone (Marketing → <a href="meta.php">Meta</a>: ID strony, token strony, ID Instagrama). Posty można pisać i planować, wyjdą po połączeniu.</p>
 <?php elseif ($cfg['ig_ok'] && $igAdres !== ''): ?>
 <p class="warnbox">Instagram: <?= h($igAdres) ?>. Facebook działa normalnie.</p>
 <?php endif; ?>
@@ -160,7 +160,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Posty FB / IG' =
       $st = wsm_mkt_link_stats($pdo, (string) $r['link_code']);
       $kan = array_filter(explode(',', (string) $r['kanaly']));
       $tagK = function (string $k) use ($r, $kan): string {
-          if (!in_array($k, $kan, true)) return '<span class="muted">—</span>';
+          if (!in_array($k, $kan, true)) return '<span class="muted">-</span>';
           $s = (string) $r[$k . '_status'];
           if ($s === 'ok') return '<span class="tag ok">opublikowany</span>' . ($r[$k . '_url'] !== '' ? ' <a href="' . h((string) $r[$k . '_url']) . '" target="_blank" rel="noopener">zobacz ↗</a>' : '');
           if ($s === 'blad') return '<span class="tag bad" title="' . h((string) $r[$k . '_error']) . '">błąd</span><br><small class="muted">' . h(mb_substr((string) $r[$k . '_error'], 0, 90)) . '</small>';
@@ -173,8 +173,8 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Posty FB / IG' =
           <?php if ($r['product_id'] !== ''): ?><br><small class="muted">Produkt: <?= h((string) ($nomProd[$r['product_id']] ?? $r['product_id'])) ?></small><?php endif; ?></td>
         <td data-l="Facebook"><?= $tagK('fb') ?></td>
         <td data-l="Instagram"><?= $tagK('ig') ?></td>
-        <td data-l="Kliknięcia" class="num"><?= $r['link_code'] !== '' ? (int) $st['klikniec'] : '—' ?></td>
-        <td data-l="Zamówienia" class="num"><?= $r['link_code'] !== '' ? (int) $st['zamowien'] . ' · ' . h(number_format($st['obrot'] / 100, 2, ',', ' ')) . ' zł' : '—' ?></td>
+        <td data-l="Kliknięcia" class="num"><?= $r['link_code'] !== '' ? (int) $st['klikniec'] : '-' ?></td>
+        <td data-l="Zamówienia" class="num"><?= $r['link_code'] !== '' ? (int) $st['zamowien'] . ' · ' . h(number_format($st['obrot'] / 100, 2, ',', ' ')) . ' zł' : '-' ?></td>
         <td><?php if ($isAdmin): ?><form method="post" class="actions" style="margin:0"><?= console_csrf_field() ?>
           <?php if (in_array($r['status'], ['blad', 'czesciowo'], true)): ?><button type="submit" name="ponow" value="<?= (int) $r['id'] ?>">Ponów</button><?php endif; ?>
           <button type="submit" name="duplikuj" value="<?= (int) $r['id'] ?>">Duplikuj</button>
@@ -183,7 +183,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Posty FB / IG' =
     <?php endforeach; ?>
     </tbody>
   </table></div>
-  <p class="hint" style="margin-top:12px">Kliknięcia i zamówienia liczy link do produktu dodawany do postów na Facebooku (na Instagramie link w opisie się nie klika — tam działa „link w bio”).</p>
+  <p class="hint" style="margin-top:12px">Kliknięcia i zamówienia liczy link do produktu dodawany do postów na Facebooku (na Instagramie link w opisie się nie klika, tam działa „link w bio”).</p>
 </div>
 
 <?php elseif ($widok === 'kalendarz'):
@@ -201,7 +201,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Posty FB / IG' =
       <a class="btn" href="posty.php?widok=kalendarz">dziś</a>
       <a class="btn" href="posty.php?widok=kalendarz&amp;m=<?= h($next) ?>">następny ›</a></span>
   </h2>
-  <p class="hint">Na czerwono — okazje, które sprzedają czekoladę. Zaplanuj post na kilka dni przed nimi: wtedy klienci szukają prezentu.</p>
+  <p class="hint">Na czerwono, okazje, które sprzedają czekoladę. Zaplanuj post na kilka dni przed nimi: wtedy klienci szukają prezentu.</p>
   <div class="kal">
     <?php foreach (['pon', 'wt', 'śr', 'czw', 'pt', 'sob', 'nd'] as $d): ?><div class="tyg"><?= $d ?></div><?php endforeach; ?>
     <?php for ($i = 0; $i < 42; $i++): $t = strtotime("+$i days", $debut); $dk = date('Y-m-d', $t);
@@ -237,7 +237,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Posty FB / IG' =
   $wybrane = array_values(array_filter((array) $v['media'], 'is_string'));
 ?>
 <?php if ($post && !$edit): ?>
-<p class="warnbox">Ten post jest <?= h(mb_strtolower(WSM_SOCIAL_STATUSY[(string) $post['status']] ?? '')) ?> — nie da się go zmienić. „Duplikuj” tworzy kopię do edycji.</p>
+<p class="warnbox">Ten post jest <?= h(mb_strtolower(WSM_SOCIAL_STATUSY[(string) $post['status']] ?? '')) ?>, nie da się go zmienić. „Duplikuj” tworzy kopię do edycji.</p>
 <?php endif; ?>
 <form method="post" action="posty.php<?= $post ? '?id=' . (int) $post['id'] : '' ?>" class="ed">
   <?= console_csrf_field() ?>
@@ -251,7 +251,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Posty FB / IG' =
       <?php foreach ($propozycje as $w): ?>
       <div class="war"><p><?= h($w) ?></p><button type="submit" name="uzyj" value="<?= h($w) ?>">Użyj tej wersji</button></div>
       <?php endforeach; ?>
-      <p class="hint" style="margin:8px 0 0">Claude pisze tylko z faktów podanych w poleceniu i z karty produktu — bez wymyślonych cen i promocji. Zawsze przeczytaj przed publikacją.</p>
+      <p class="hint" style="margin:8px 0 0">Claude pisze tylko z faktów podanych w poleceniu i z karty produktu, bez wymyślonych cen i promocji. Zawsze przeczytaj przed publikacją.</p>
     </div>
     <?php endif; ?>
 
@@ -267,7 +267,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Posty FB / IG' =
       <?php if (isset($err['tekst'])): ?><p class="err-pole"><?= h($err['tekst']) ?></p><?php endif; ?>
       <div class="grid2">
         <label class="field"><span>Produkt (na Facebooku dopisze link z licznikiem kliknięć)</span>
-          <select name="product_id"<?= $dis ?>><option value="">— bez produktu —</option>
+          <select name="product_id"<?= $dis ?>><option value="">bez produktu</option>
             <?php foreach ($produits as $p): ?><option value="<?= h((string) $p['id']) ?>"<?= (string) $v['product_id'] === (string) $p['id'] ? ' selected' : '' ?>><?= h((string) $p['name']) ?></option><?php endforeach; ?>
           </select></label>
         <label class="field"><span>Data i godzina publikacji</span>
@@ -300,7 +300,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Posty FB / IG' =
           <span class="nr"><?= $pos !== false ? $pos + 1 : '' ?></span>
         </label>
         <?php endforeach; ?>
-        <?php if (!$media): ?><p class="muted">Mediateka jest pusta — <a href="media.php">dodaj zdjęcia</a>.</p><?php endif; ?>
+        <?php if (!$media): ?><p class="muted">Mediateka jest pusta, <a href="media.php">dodaj zdjęcia</a>.</p><?php endif; ?>
       </div>
     </div>
 
@@ -314,7 +314,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Posty FB / IG' =
     <?php if ($post): ?>
       <?php foreach (['fb' => 'Facebook', 'ig' => 'Instagram'] as $k => $lbl): if (!in_array($k, $post['kanaly_list'], true)) continue; ?>
       <p class="hint" style="margin:4px 0"><b><?= $lbl ?>:</b>
-        <?= $post[$k . '_status'] === 'ok' ? 'opublikowany' . ($post[$k . '_url'] !== '' ? ' — <a href="' . h((string) $post[$k . '_url']) . '" target="_blank" rel="noopener">zobacz ↗</a>' : '')
+        <?= $post[$k . '_status'] === 'ok' ? 'opublikowany' . ($post[$k . '_url'] !== '' ? ', <a href="' . h((string) $post[$k . '_url']) . '" target="_blank" rel="noopener">zobacz ↗</a>' : '')
            : ($post[$k . '_status'] === 'blad' ? '<span class="err-pole">' . h((string) $post[$k . '_error']) . '</span>' : 'czeka') ?></p>
       <?php endforeach; ?>
       <?php if ($isAdmin): ?>

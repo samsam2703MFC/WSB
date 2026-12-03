@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  console.php — le châssis commun aux écrans de la console marque.
+//  console.php, le châssis commun aux écrans de la console marque.
 //
 //  Chaque écran (Zamówienia, Produkty, Poczta…) est une page PHP autonome,
 //  rendue côté serveur. Ce fichier porte ce qu'elles partagent : l'amorçage,
 //  la session, la barre de navigation et la feuille de style. Avant lui,
-//  chaque écran recopiait 60 lignes de CSS — corriger l'affichage sur
+//  chaque écran recopiait 60 lignes de CSS, corriger l'affichage sur
 //  téléphone aurait voulu dire corriger cinq fois la même chose.
 //
 //  Le format mobile n'est pas une option : la personne qui suit les commandes
@@ -18,7 +18,7 @@ declare(strict_types=1);
 
 /**
  * Amorce un écran : en-têtes, base, session. Renvoie [PDO, utilisateur, admin].
- * Sans session, renvoie vers la console qui porte l'écran de connexion —
+ * Sans session, renvoie vers la console qui porte l'écran de connexion,
  * exactement la règle de l'API, pas un contrôle parallèle.
  */
 function console_boot(): array {
@@ -74,7 +74,7 @@ function console_boot(): array {
     //
     // Le troisième élément rendu s'appelait « isAdmin » et voulait dire « le
     // rôle est Centrala ». Il veut maintenant dire « ce compte peut ÉCRIRE sur
-    // CET écran » — ce que les cent trente endroits qui s'en servent testaient
+    // CET écran », ce que les cent trente endroits qui s'en servent testaient
     // déjà en pratique. Le sens change, pas les appels : c'est ce qui permet
     // de passer d'un modèle binaire à cinq rôles sans réécrire chaque écran,
     // et donc sans risquer d'en oublier un ouvert.
@@ -82,7 +82,7 @@ function console_boot(): array {
 
     // UNE FONCTION COUPÉE PAR LE SIÈGE se garde comme un écran interdit : le
     // rail ne la montre plus, et l'adresse retenue ne l'ouvre pas non plus.
-    // Le message dit à qui s'adresser — ce n'est pas une affaire de rôle.
+    // Le message dit à qui s'adresser, ce n'est pas une affaire de rôle.
     $coupee = console_funkcja_wylaczona($ecran);
     if ($coupee !== null) {
         http_response_code(403);
@@ -91,7 +91,7 @@ function console_boot(): array {
            . '<title>Funkcja wyłączona</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;'
            . 'background:#f5f5f7;color:#1d1d1f;font:17px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif">'
            . '<main style="max-width:460px;text-align:center"><h1 style="font-size:26px;font-weight:600;margin:0 0 10px">'
-           . h($coupee) . ' — funkcja wyłączona</h1><p style="color:#6e6e73;margin:0 0 20px">Ta funkcja nie jest włączona dla tego sklepu. '
+           . h($coupee) . ', funkcja wyłączona</h1><p style="color:#6e6e73;margin:0 0 20px">Ta funkcja nie jest włączona dla tego sklepu. '
            . 'Włącza ją centrala BuddyCorp.</p><a href="pulpit.php" style="color:#7b4488;font-weight:600;text-decoration:none">Wróć do pulpitu</a></main></body></html>');
     }
 
@@ -101,7 +101,7 @@ function console_boot(): array {
     //
     // wsm_droit_ecran() ne connaît que les rôles : pour un Administrator,
     // superadmin.php répond ''. Le garde ci-dessous rendrait donc un 404
-    // AVANT que la page ait pu demander le code — l'entrée serait dans le
+    // AVANT que la page ait pu demander le code, l'entrée serait dans le
     // rail et mènerait à une porte murée. On ouvre le passage ici ; la page,
     // elle, exige toujours le code avant d'afficher quoi que ce soit.
     if ($droit === '' && $ecran === 'superadmin.php') {
@@ -116,14 +116,14 @@ function console_boot(): array {
         // DEUX REFUS QUI NE DISENT PAS LA MÊME CHOSE.
         //
         // « Cet écran n'est pas de ton métier » est un 403 : il existe, il ne
-        // t'est pas ouvert, et le dire aide — on sait à qui demander.
+        // t'est pas ouvert, et le dire aide, on sait à qui demander.
         //
         // L'écran de la plateforme, lui, chiffre ce que la boutique doit à
         // qui la lui loue. Un 403 confirmerait à un locataire curieux qu'il y
         // a quelque chose derrière ; superadmin.php écrit d'ailleurs cette
         // règle en toutes lettres et rend un 404. Sauf que depuis que
         // console_boot() garde les écrans, c'est le 403 générique qui partait
-        // en premier — la règle était écrite, plus appliquée. Elle l'est de
+        // en premier, la règle était écrite, plus appliquée. Elle l'est de
         // nouveau ici, avant que le reste ne s'exécute. Le « qui » est dans
         // auth.php (wsm_ecran_cache) pour qu'une suite puisse le tenir.
         if (wsm_ecran_cache($ecran)) {
@@ -140,7 +140,7 @@ function console_boot(): array {
         exit('<!doctype html><meta charset="utf-8"><title>Brak dostępu</title>'
            . '<p style="font:16px/1.6 system-ui;max-width:60ch;margin:12vh auto;padding:0 20px">'
            . '<b>Ten ekran nie należy do roli ' . $r . '.</b><br>'
-           . 'Nie chodzi o pomyłkę — po prostu nie jest częścią Twojej pracy. '
+           . 'Nie chodzi o pomyłkę, po prostu nie jest częścią Twojej pracy. '
            . 'Jeśli powinien być, poproś administratora o zmianę roli.<br>'
            . '<a href="pulpit.php">← Wróć na pulpit</a></p>');
     }
@@ -152,14 +152,14 @@ function console_boot(): array {
  * L'ENREGISTREUR DE PAGES, branché au seul endroit par lequel tout passe.
  *
  * Il est posé ICI et nulle part ailleurs : chaque écran de la console démarre
- * par console_boot(), donc aucun ne peut être oublié — et un écran ajouté
+ * par console_boot(), donc aucun ne peut être oublié, et un écran ajouté
  * demain est mesuré sans que personne ait à y penser. C'est la même raison
  * qui a fait dériver la liste du rail depuis console_sections() plutôt que de
  * la recopier : une seconde liste à tenir à jour est une liste qui ment.
  *
  * ON MESURE À L'EXTINCTION, pas maintenant. À cette ligne la page n'est pas
  * rendue, donc sa durée n'existe pas encore. register_shutdown_function()
- * s'exécute quoi qu'il arrive — y compris pour les écrans qui se terminent
+ * s'exécute quoi qu'il arrive, y compris pour les écrans qui se terminent
  * par un exit(), comme les impressions et les étiquettes, qui autrement
  * n'auraient jamais été comptés.
  *
@@ -190,7 +190,7 @@ function wsm_console_mesure(PDO $pdo, array $me, string $ecran): void {
 /** Le répertoire de l'API, quel que soit le nom du dossier déployé. */
 // Le chemin enregistré en base est relatif à la boutique (« media/… ») :
 // depuis /backoffice/ il faut remonter d'un cran pour l'afficher. Partagé,
-// parce que deux écrans l'utilisent — recopié, il aurait divergé le jour où
+// parce que deux écrans l'utilisent, recopié, il aurait divergé le jour où
 // le répertoire des médias change.
 if (!function_exists('img_src')) {
     function img_src(string $url): string {
@@ -201,7 +201,7 @@ if (!function_exists('img_src')) {
 /**
  * Le logo de la console et des documents, au-dessus du rail : celui déposé
  * pour la boutique (Ustawienia → Sklep), sinon celui de son design system.
- * La console est la MÊME pour toutes les boutiques — le logo et les couleurs
+ * La console est la MÊME pour toutes les boutiques, le logo et les couleurs
  * sont les deux seules choses qui changent de l'une à l'autre.
  */
 function console_logo_src(): string {
@@ -229,7 +229,7 @@ function console_api_dir(): string {
  * LE JETON ANTI-CSRF DE LA CONSOLE, en un seul endroit.
  *
  * POURQUOI IL MONTE ICI. Sept écrans le fabriquaient chacun dans leur coin,
- * six lignes identiques recopiées — et SIX AUTRES acceptaient des POST sans
+ * six lignes identiques recopiées, et SIX AUTRES acceptaient des POST sans
  * jeton du tout : Ustawienia, où l'on colle un mot de passe SMTP, Użytkownicy,
  * où l'on crée des comptes et où l'on peut maintenant en supprimer, Treści,
  * Poczta, Magazyn, Faktury.
@@ -280,7 +280,7 @@ function pln(int $g): string { return number_format($g / 100, 2, ',', "\u{202F}"
  * Les écrans PHP, dans l'ordre du travail réel.
  *
  * « Superadmin » n'apparaît que pour le propriétaire de la plateforme, et
- * l'appartenance se lit dans la configuration du serveur — pas dans un rôle
+ * l'appartenance se lit dans la configuration du serveur, pas dans un rôle
  * de la base, que la console saurait écrire. Ce n'est pas la protection : la
  * page se garde elle-même. C'est simplement qu'un lien mort ou interdit dans
  * le rail invite à essayer, et n'apprend rien à personne.
@@ -299,8 +299,8 @@ function console_menu(?array $me = null): array {
  * À seize entrées, une liste plate n'est plus une liste : c'est un mur. On
  * lit du haut vers le bas jusqu'à retrouver le mot cherché, chaque fois, et
  * rien n'apprend où vivent les choses. Les sections répondent à la question
- * qu'on se pose vraiment — « où est-ce que je regarde une commande », « où
- * est-ce que je change un prix » — et elles rendent la position stable.
+ * qu'on se pose vraiment, « où est-ce que je regarde une commande », « où
+ * est-ce que je change un prix », et elles rendent la position stable.
  *
  * Pulpit reste seul en tête, sans titre : c'est le point de départ, pas une
  * catégorie. Les réglages et les clés ne sont plus dans le rail : ils vivent
@@ -313,20 +313,20 @@ function console_menu(?array $me = null): array {
  * travail. Trois choses s'en ressentaient, et toutes les trois coûtaient un
  * aller-retour par jour :
  *
- *  · « Sprzedaż » portait SIX entrées, dont la facturation ET l'expédition —
+ *  · « Sprzedaż » portait SIX entrées, dont la facturation ET l'expédition,
  *    deux métiers, deux personnes, deux moments. La section la plus consultée
  *    était donc la plus longue à parcourir.
  *  · « Magazyn » vivait sous « Katalog », loin de « Wysyłka ». C'est pourtant
  *    la MÊME personne qui regarde le stock et qui prépare le colis : elle
  *    traversait le rail à chaque paquet.
  *  · « Ustawienia » contenait une entrée nommée « Ustawienia ». Le libellé ne
- *    disait rien de ce qu'on y trouve — des clés d'intégration — et se
+ *    disait rien de ce qu'on y trouve, des clés d'intégration, et se
  *    confondait avec le titre au-dessus. Il s'appelle maintenant
  *    « Integracje », qui est ce que la page contient.
  *
  * Aucune section ne passe cinq entrées, et aucune ne porte le nom d'un de ses
- * écrans. Ce qui reste à trancher — faut-il rapprocher deux écrans qui
- * s'enchaînent tout le temps ? — se lira dans l'enregistreur de pages
+ * écrans. Ce qui reste à trancher, faut-il rapprocher deux écrans qui
+ * s'enchaînent tout le temps ? se lira dans l'enregistreur de pages
  * (Superadmin → « Co po czym »), qui existe exactement pour ça. On ne réordonne
  * pas au jugé une seconde fois.
  *
@@ -336,7 +336,7 @@ function console_sections(?array $me = null): array {
     // CETTE FONCTION S'APPELLE AUSSI SEULE, sans passer par console_boot() :
     // le déploiement lui demande la liste des écrans à vérifier, et les deux
     // harnais d'audit aussi. Les règles de rôles vivent dans auth.php, que
-    // seul console_boot() chargeait — appelée de l'extérieur, elle tombait
+    // seul console_boot() chargeait, appelée de l'extérieur, elle tombait
     // donc en « undefined function ». La garde du déploiement l'a vu (liste
     // vide = échec), mais mieux vaut que la fonction se suffise.
     if (!function_exists('wsm_droit_ecran')) {
@@ -348,7 +348,7 @@ function console_sections(?array $me = null): array {
     $s = [
         // Le tableau de bord n'appartient à aucune section : il les résume.
         // « Start sklepu » est passé sous la roue (Konfiguracja) : le Pulpit
-        // dit « Start sklepu : X z 13 — następny krok » tant qu'il reste à faire.
+        // dit « Start sklepu : X z 13, następny krok » tant qu'il reste à faire.
         '' => ['pulpit.php' => 'Pulpit'],
 
         // CE QU'UN CLIENT A DEMANDÉ. La commande, ce qui la prolonge, ce qui
@@ -371,7 +371,7 @@ function console_sections(?array $me = null): array {
 
         // CE QUI RENTRE, et de quoi le prouver. Audyt est ici et pas dans les
         // réglages : on y lit la marge, le résultat après port et la
-        // prévision — c'est de l'argent, pas de la configuration.
+        // prévision, c'est de l'argent, pas de la configuration.
         'Pieniądze' => [
             'platnosci.php' => 'Płatności',
             'faktury.php' => 'Faktury',
@@ -478,20 +478,20 @@ function console_sections(?array $me = null): array {
     //
     //   1. le rôle Superadmin en base ;
     //   2. l'appartenance déclarée côté serveur (superadmin_emails) ;
-    //   3. LE CODE DU JOUR — un Administrator voit l'entrée et entre en
+    //   3. LE CODE DU JOUR, un Administrator voit l'entrée et entre en
     //      tapant le code. C'est le seul des trois qui ne demande rien
     //      d'autre que de connaître le code.
     //
     //  POURQUOI LE TROISIÈME. Avec les deux premiers seulement, l'entrée
     //  n'apparaissait pour PERSONNE : aucun compte ne portait le rôle, la
     //  liste du serveur n'était pas renseignée, et seul un Superadmin peut en
-    //  désigner un autre. Le rail était juste — et vide. Un lien qu'aucun
+    //  désigner un autre. Le rail était juste, et vide. Un lien qu'aucun
     //  œil ne voit ne mène nulle part.
     //
     //  CE QUE ÇA COÛTE, DIT FRANCHEMENT : le code devient la clé de l'écran
     //  qui chiffre le loyer. Qui le voit une fois par-dessus une épaule l'a.
-    //  Il n'est donc proposé qu'aux comptes Administrator — pas à la vente,
-    //  pas au magasin, pas à la lecture seule — et l'écran compte les essais.
+    //  Il n'est donc proposé qu'aux comptes Administrator, pas à la vente,
+    //  pas au magasin, pas à la lecture seule, et l'écran compte les essais.
     $plat = console_api_dir() . '/platform.php';
     if ($me && is_file($plat)) {
         require_once $plat;
@@ -530,7 +530,7 @@ function console_sections(?array $me = null): array {
  *
  * Client, 28.11.2026 : « réorganiser le rail avec les paramètres et les
  * exploitations ; les paramètres et les clés, les mettre dans un menu avec
- * roue paramètre — il faut que ça reste simple d'utilisation ». Le rail ne
+ * roue paramètre, il faut que ça reste simple d'utilisation ». Le rail ne
  * porte plus que le travail du jour ; ce qui se règle une fois s'ouvre d'un
  * clic sur la roue, en bas de la colonne, au même endroit sur chaque écran.
  *
@@ -570,7 +570,7 @@ function console_ikona_zebatki(): string {
  * Elle sert au rail ET aux liens que les écrans posent dans leur corps. Ce
  * n'est pas de la coquetterie : le tableau de bord proposait « Poczta »,
  * « Produkty » et « Ustawienia » à un compte qui reçoit 403 sur les trois. Le
- * rail, lui, était juste — il filtrait déjà. Deux endroits décidaient du même
+ * rail, lui, était juste, il filtrait déjà. Deux endroits décidaient du même
  * accès et ne disaient pas pareil, et c'est le deuxième qu'on voit en
  * arrivant sur la console le matin.
  *
@@ -591,7 +591,7 @@ function console_ouvre(?array $me, string $fichier): bool {
         && wsm_super_par_code($me);
 }
 
-/** Clair, sombre ou auto (php-api/motyw.php) — commun au siège et à toutes les consoles. */
+/** Clair, sombre ou auto (php-api/motyw.php), commun au siège et à toutes les consoles. */
 function console_motyw(): string {
     require_once console_api_dir() . '/motyw.php';
     return wsb_motyw();
@@ -664,7 +664,7 @@ function console_head(string $title, array $me, string $extraCss = '', string $b
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script src="<?= h(console_asset('motyw.js')) ?>" defer></script>
-<title><?= h($title) ?> — <?= h(wsm_brand_name()) ?></title>
+<title><?= h($title) ?>, <?= h(wsm_brand_name()) ?></title>
 <link rel="icon" href="<?= h(console_logo_src()) ?>">
 <link rel="stylesheet" href="_ds/mister-szoko/global.css">
 <link rel="stylesheet" href="_ds/mister-szoko/brand.css">
@@ -693,7 +693,7 @@ function console_head(string $title, array $me, string $extraCss = '', string $b
 
     <nav class="menu">
       <?php // Le rail est rangé par métier (console_sections). Une section
-            // sans titre — le Pulpit — s'affiche sans en-tête : c'est le point
+            // sans titre, le Pulpit, s'affiche sans en-tête : c'est le point
             // de départ, pas une catégorie. ?>
       <?php
       // Le rail : le travail du jour. Les réglages et les clés (Konfiguracja,
@@ -769,7 +769,7 @@ function console_head(string $title, array $me, string $extraCss = '', string $b
 
 /**
  * La barre d'onglets du téléphone (Warsztat) : les quatre écrans qu'on ouvre
- * debout, en magasin — et « Więcej », qui ouvre le tiroir complet. Un écran
+ * debout, en magasin, et « Więcej », qui ouvre le tiroir complet. Un écran
  * fermé au profil n'y figure pas : on ne montre pas une porte fermée.
  */
 function console_tabbar(?array $me): string {
@@ -804,7 +804,7 @@ function console_foot(): void {
 
 /**
  * URL d'un fichier statique avec l'empreinte de son contenu. Sans elle, le
- * cache d'une semaine posé par .htaccess sert une feuille de style périmée —
+ * cache d'une semaine posé par .htaccess sert une feuille de style périmée,
  * la mise en forme corrigée dans le dépôt n'arrive jamais à l'écran.
  */
 function console_asset(string $file): string {

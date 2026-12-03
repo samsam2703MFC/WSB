@@ -1,5 +1,5 @@
 <?php
-// Étape 3 — Donner des connaissances : vérifier, masquer, puis seulement enregistrer (spec §6, §13).
+// Étape 3, Donner des connaissances : vérifier, masquer, puis seulement enregistrer (spec §6, §13).
 defined('TROOPER') || exit;
 $f = $ctx['firma']; $m = $ctx['membre'];
 $admin = tr_admin($ctx);

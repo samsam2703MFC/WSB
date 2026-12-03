@@ -8,7 +8,7 @@ import type { FilterOp } from '@/lib/data/catalogue';
 /**
  * The introspection wizard.
  *
- * It reads information_schema and writes a *proposal* — never a route. The order of
+ * It reads information_schema and writes a *proposal*, never a route. The order of
  * the steps is the argument: the view warning comes before the form, columns are
  * opt-in rather than opt-out, and the tenant column gates the last step, because a
  * multi-tenant read without a server-side scope is the one mistake that leaks one
@@ -112,7 +112,7 @@ export function CatalogueImport() {
       setCreateViewSql(body.createViewSql ?? null);
       setSuggestedViewName(body.suggestedViewName ?? '');
 
-      // Opt-in defaults: sensitive columns stay off, and so does the tenant column —
+      // Opt-in defaults: sensitive columns stay off, and so does the tenant column,
       // it is there to filter with, not to hand back.
       const tenantGuess = body.columns.find((c) => c.tenantCandidate)?.name ?? '';
       const on = body.columns.filter((c) => !c.sensitive && c.name !== tenantGuess);
@@ -190,7 +190,7 @@ export function CatalogueImport() {
         size="lg"
         style={{ width: 1000, maxHeight: '86vh' }}
         title="Importer depuis une table"
-        description="Produit une entrée de catalogue à relire — aucune route n’est créée."
+        description="Produit une entrée de catalogue à relire, aucune route n’est créée."
         onClose={() => setOpen(false)}
         footer={
           <>
@@ -216,7 +216,7 @@ export function CatalogueImport() {
               {sourceError && (
                 <Notice tone="danger" icon="circle-alert">
                   {sourceError} L’introspection lit <span className="fb-num">information_schema</span> sur la connexion
-                  courante — vérifiez <span className="fb-num">DATABASE_URL</span>.
+                  courante, vérifiez <span className="fb-num">DATABASE_URL</span>.
                 </Notice>
               )}
               <Input
@@ -301,7 +301,7 @@ export function CatalogueImport() {
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                             <Icon name="lock" size={12} />{c.sensitive}
                           </span>
-                        ) : c.indexedHint ? 'indexée' : '—'}
+                        ) : c.indexedHint ? 'indexée' : '-'}
                       </span>
                       <Select
                         size="sm"
@@ -336,7 +336,7 @@ export function CatalogueImport() {
                 })}
               </div>
               <p style={{ font: 'var(--type-caption)', color: 'var(--text-tertiary)', marginTop: 'var(--space-2)' }}>
-                Le tri n’est proposé que sur les colonnes indexées — un tri libre sur{' '}
+                Le tri n’est proposé que sur les colonnes indexées, un tri libre sur{' '}
                 {picked.rows.toLocaleString('fr-FR')} lignes est un déni de service que le client déclenche sans le vouloir.
                 Sur une vue, MySQL ne tient pas de statistiques : « indexée » est une indication par nom, pas une garantie.
               </p>
@@ -351,7 +351,7 @@ export function CatalogueImport() {
               </Notice>
               <Select
                 label="Colonne portant le tenant"
-                options={columns.map((c) => ({ value: c.name, label: `${c.name} — ${c.columnType}` }))}
+                options={columns.map((c) => ({ value: c.name, label: `${c.name}, ${c.columnType}` }))}
                 value={tenantColumn}
                 onChange={(e) => {
                   setTenantColumn(e.target.value);

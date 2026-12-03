@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  metody.php — ce que la boutique MONTRE de ses modes de livraison et de
+//  metody.php, ce que la boutique MONTRE de ses modes de livraison et de
 //  paiement : les logos du pied de page et de la fiche produit.
 //
 //  L'équipe voulait, comme sur les boutiques qu'elle connaît, « jakie formy ma
@@ -10,7 +10,7 @@
 //  propose pas, c'est faire chercher au client une option qui n'existe pas. Par
 //  défaut, la liste suit donc la réalité : les modes de livraison ACTIFS
 //  (Dostawa), et pour le paiement, ce que Stripe encaisse quand la boutique
-//  peut encaisser — sinon rien : sans Stripe prêt, aucun moyen ne marche, et
+//  peut encaisser, sinon rien : sans Stripe prêt, aucun moyen ne marche, et
 //  il n'y a plus de virement (tout passe par Stripe). Integracje → Sklep
 //  permet de choisir à la main ; ce choix-là fait foi, y compris « rien ».
 // ============================================================================

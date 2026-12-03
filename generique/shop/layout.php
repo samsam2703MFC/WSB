@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  layout.php — enveloppe commune des pages de la boutique.
+//  layout.php, enveloppe commune des pages de la boutique.
 //
 //  Sur la performance, trois décisions se voient dans ce fichier :
 //   · la police est demandée par un <link> précédé de deux <link preconnect>,
-//     pas par un @import enfoui dans une feuille — sinon le navigateur ne la
+//     pas par un @import enfoui dans une feuille, sinon le navigateur ne la
 //     découvre qu'après avoir téléchargé toute la chaîne d'imports ;
 //   · les deux feuilles de style sont sur la même origine et se chargent en
 //     parallèle (aucune n'en importe une autre) ;
@@ -14,7 +14,7 @@
 
 
 /**
- * @param string $page  premier segment de route ('' = catalogue) — décide si
+ * @param string $page  premier segment de route ('' = catalogue), décide si
  *                      la page entre dans un index. Voir seo.php, règle 1 :
  *                      panier, caisse et suivi de commande n'y entrent jamais.
  * @param string $image adresse absolue d'une vignette de partage, si la page
@@ -54,8 +54,8 @@ if ($dsTheme !== '') echo '<style id="ds-theme">' . str_replace('</', '<\\/', $d
 // émis ici auparavant étaient relatifs : Google les ignore en bloc, sans un
 // mot dans la Search Console. Ils n'ont donc jamais rien fait.
 seo_head($page, $lang, $langs, $title, $desc, WSM_SHOP_DEFAULT_LANG, $image, $seo);
-// Google et Meta : codes de vérification, puis — seulement s'il y a des
-// balises réglées — la config de zgody.js. Aucun script tiers ici : ils ne
+// Google et Meta : codes de vérification, puis, seulement s'il y a des
+// balises réglées, la config de zgody.js. Aucun script tiers ici : ils ne
 // se chargent qu'après l'accord du visiteur.
 echo ads_head();
 ?>
@@ -73,7 +73,7 @@ echo ads_head();
 /**
  * Fil d'Ariane. Deux raisons d'exister, aucune décorative :
  *  • sur un téléphone, il donne le chemin du retour sans dépendre du bouton
- *    « précédent » — celui-ci renvoie à la liste de résultats d'un moteur de
+ *    « précédent », celui-ci renvoie à la liste de résultats d'un moteur de
  *    recherche, pas au catalogue ;
  *  • balisé en schema.org, il est repris tel quel par Google sous le titre,
  *    ce qui remplace une URL illisible par « Sklep › Katalog › Produit ».
@@ -113,7 +113,7 @@ function layout_header(array $S, string $lang, array $langs, int $cartCount): vo
 <header class="site-head">
   <div class="wrap head-in">
     <?php // Avec un site de marque (strona_glowna) : le logo y ramène, et le
-          // signe « ← » le dit — il bouge au survol, l'adresse s'affiche
+          // signe « ← » le dit, il bouge au survol, l'adresse s'affiche
           // dessous. Sans : l'accueil de la boutique, comme avant.
           $site = strona_glowna($lang);
           $wroc = $site ? (string) ($S['head.wroc'] ?? '') : '';
@@ -180,7 +180,7 @@ function layout_header(array $S, string $lang, array $langs, int $cartCount): vo
         <span class="cart-label"><?= e($S['nav.cart'] ?? '') ?></span>
         <span class="cart-count<?= $cartCount ? '' : ' is-zero' ?>" data-cart-count><?= $cartCount ?></span>
       </a>
-      <?php // « UMÓW ROZMOWĘ » : Troop, tout à droite de l'en-tête collé en haut —
+      <?php // « UMÓW ROZMOWĘ » : Troop, tout à droite de l'en-tête collé en haut,
             // visible partout et tout le temps (lib.php → rozmowa_przycisk_html). ?>
       <?= motyw_przycisk_html($S) ?>
       <?= rozmowa_przycisk_html($S) ?>
@@ -206,7 +206,7 @@ function layout_footer(array $S, string $lang = ''): void {
     <?php nl_form($S); ?>
   </div></section>
   <?php endif; ?>
-  <?php // COMMENT PAYER, COMMENT RECEVOIR — sur toutes les pages, avant de
+  <?php // COMMENT PAYER, COMMENT RECEVOIR, sur toutes les pages, avant de
         // commander. Ce que la caisse offre vraiment (metody.php). ?>
   <?php $metody = metody_html(wsm_pdo(), $S, 'metody--stopka'); if ($metody !== ''): ?>
   <div class="foot-metody"><div class="wrap"><?= $metody ?></div></div>
@@ -239,11 +239,11 @@ function layout_footer(array $S, string $lang = ''): void {
         <a href="<?= e(u('zwroty')) ?>"><?= e($S['returns.footer_link'] ?? '') ?></a>
       </p>
       <?php endif; ?>
-      <?php // OBSERWUJ : les profils réglés dans Marketing → Meta. De simples liens —
+      <?php // OBSERWUJ : les profils réglés dans Marketing → Meta. De simples liens,
             // aucun script de Meta sur la page, donc rien à consentir. ?>
       <?php $prof = function_exists('wsm_social_profils') ? array_filter(wsm_social_profils()) : []; if ($prof): ?>
       <p class="foot-social"><span class="seller-label"><?= e($S['social.follow'] ?? 'Obserwuj nas') ?></span>
-        <?php foreach ($prof as $k => $url): ?><a href="<?= e($url) ?>" target="_blank" rel="noopener" aria-label="<?= e(($k === 'instagram' ? 'Instagram' : 'Facebook') . ' — ' . ($S['brand'] ?? '')) ?>"><?= wsm_social_ikona($k) ?><span><?= $k === 'instagram' ? 'Instagram' : 'Facebook' ?></span></a><?php endforeach; ?>
+        <?php foreach ($prof as $k => $url): ?><a href="<?= e($url) ?>" target="_blank" rel="noopener" aria-label="<?= e(($k === 'instagram' ? 'Instagram' : 'Facebook') . ', ' . ($S['brand'] ?? '')) ?>"><?= wsm_social_ikona($k) ?><span><?= $k === 'instagram' ? 'Instagram' : 'Facebook' ?></span></a><?php endforeach; ?>
       </p>
       <?php endif; ?>
       <p class="foot-copy"><?= e(date('Y')) ?> · <?= e($S['brand'] ?? '') ?> · <?= e($S['footer.rights'] ?? '') ?></p>
@@ -252,9 +252,9 @@ function layout_footer(array $S, string $lang = ''): void {
       <?php // L'ORDRE VIENT D'UKŁAD STRONY, mais deux liens n'y ont pas
             // d'interrupteur : le règlement et la politique de confidentialité.
             // « W ŁATWO DOSTĘPNYM MIEJSCU », mot pour mot ce que demande
-            // l'opérateur de paiement — et la loi avant lui. Le pied de page
+            // l'opérateur de paiement, et la loi avant lui. Le pied de page
             // est le seul endroit présent sur TOUTES les pages, y compris sur
-            // téléphone où la barre du haut disparaît — d'où aussi le suivi
+            // téléphone où la barre du haut disparaît, d'où aussi le suivi
             // de commande ici, et pas seulement en haut.
             foreach (liens_uklad(wsm_pdo(), $S, $lang, 'footer') as $l): ?>
       <a href="<?= e($l['href']) ?>"><?= e($l['label']) ?></a>

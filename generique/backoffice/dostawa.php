@@ -1,18 +1,18 @@
 <?php
 // ============================================================================
-//  dostawa.php — UNE seule page pour décider de la livraison.
+//  dostawa.php, UNE seule page pour décider de la livraison.
 //
 //  POURQUOI CET ÉCRAN EXISTE. La même décision se prenait à trois endroits :
 //  les pays desservis dans « Kraje », les tarifs et le poids dans « Treści »,
 //  et la marge dans « Audyt ». Or ces trois choses ne se règlent pas
-//  séparément — le seuil de gratuité du port dépend du coût du colis, qui
+//  séparément, le seuil de gratuité du port dépend du coût du colis, qui
 //  dépend du transporteur, qui dépend du pays. On les regardait l'une après
 //  l'autre en gardant la précédente en tête, ce qui est exactement la façon de
 //  se tromper d'un facteur dix sans s'en apercevoir.
 //
 //  ET SURTOUT : « darmowa dostawa od 200 zł » se décidait au doigt mouillé,
 //  parce que le voisin affiche 200. La question a pourtant une réponse
-//  arithmétique — il ne manquait que le taux de marge, qui est mesuré depuis
+//  arithmétique, il ne manquait que le taux de marge, qui est mesuré depuis
 //  toujours dans analytics.php. Le calcul est ici, avec sa formule écrite à
 //  côté du résultat.
 //
@@ -31,7 +31,7 @@ require_once $API . '/cms.php';           // wsm_cms_grosze()
 require_once $API . '/analytics.php';
 // WSM_SHIP_MANUELS : les transporteurs connus qu'aucune API ne pilote. Sans ce
 // require, la carte tombait en « Undefined constant » au premier tour de
-// boucle — page à moitié rendue, formulaire ouvert et jamais fermé.
+// boucle, page à moitié rendue, formulaire ouvert et jamais fermé.
 require_once $API . '/shipping.php';
 
 $csrf = (string) ($_COOKIE['ms_bo_csrf'] ?? '');
@@ -85,7 +85,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 wsm_cms_grosze($row['price_net'] ?? ''),
                 wsm_cms_grosze($row['cost_net'] ?? ''),
                 // LE PLANCHER, saisi en kilos. Zéro veut dire « pas de
-                // minimum » — c'est le cas de tous les transporteurs sauf
+                // minimum », c'est le cas de tous les transporteurs sauf
                 // celui qui prend des palettes.
                 max(0, $enGrammes($row['min_weight_kg'] ?? '0')),
                 // Jamais zéro : un poids maximum à 0 refuserait TOUTES les
@@ -107,13 +107,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         }
         if ($fermes) {
             $flash .= ' Uwaga: ' . implode(', ', array_keys($fermes))
-                    . ' — przewoźnik tam jeździ, ale kraj nie jest otwarty na sprzedaż (Kraje).';
+                    . ', przewoźnik tam jeździ, ale kraj nie jest otwarty na sprzedaż (Kraje).';
         }
 
     } elseif (isset($_POST['ustaw_prog'])) {
         // On écrit le seuil CALCULÉ, pas un nombre tapé : c'est tout l'objet
         // de l'écran. Le montant voyage dans le formulaire parce qu'il est
-        // affiché juste à côté — le recalculer ici pourrait donner autre chose
+        // affiché juste à côté, le recalculer ici pourrait donner autre chose
         // que ce qui a été lu, et on aurait cliqué sur un chiffre pour en
         // enregistrer un autre.
         $id  = (string) $_POST['ustaw_prog'];
@@ -123,7 +123,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Próg darmowej dostawy',
                       $id . ' → ' . $val . ' gr', 'Sieć');
             $flash = 'Ustawiono próg dla ' . $id . ' na ' . pln($val) . ' brutto.';
-        } else { $flash = 'Nie ma czego ustawić — próg nie został policzony.'; $kind = 'err'; }
+        } else { $flash = 'Nie ma czego ustawić, próg nie został policzony.'; $kind = 'err'; }
     }
 }
 
@@ -141,7 +141,7 @@ $etiquette = function (string $id) use ($pdo): string {
 };
 $zl2 = fn($g) => number_format(((int) $g) / 100, 2, '.', '');
 
-// LES PAYS, EN DEUX TAS. Ouverts d'abord — c'est là qu'on choisit ; fermés
+// LES PAYS, EN DEUX TAS. Ouverts d'abord, c'est là qu'on choisit ; fermés
 // repliés dessous, parce qu'on prépare parfois un transporteur avant d'ouvrir
 // le marché, et surtout parce qu'un pays coché mais fermé DOIT rester affiché :
 // une case non rendue n'est pas envoyée, donc l'enregistrement l'effacerait
@@ -163,7 +163,7 @@ $kg = function ($g): string {
  * Sans cette garde, « 100 » perd son zéro final et devient « 1 » : la formule
  * affichait « marża × 1 % » là où elle voulait dire 100 %, et un taux de TVA
  * de 20 % se serait lu « 2 % ». La chaîne est juste dans les deux cas où on
- * l'a regardée (23 % et 5 %, qui n'ont pas de zéro final) — c'est exactement
+ * l'a regardée (23 % et 5 %, qui n'ont pas de zéro final), c'est exactement
  * ce qui fait passer ce genre de faute.
  */
 $pct = function (float $r, int $d = 1): string {
@@ -187,7 +187,7 @@ console_head('Dostawa', $me, <<<'CSS'
   .prog small { display: block; font-size: 12px; color: var(--text-muted); margin-top: 3px; }
   .impossible { color: var(--warning); font-size: 12.5px; }
   /* UNE CARTE PAR MÉTHODE, et pas une ligne de tableau. Sept champs plus
-     vingt-sept pays ne tiennent pas dans une rangée — et surtout pas sur le
+     vingt-sept pays ne tiennent pas dans une rangée, et surtout pas sur le
      téléphone depuis lequel on regarde la boutique dans l'atelier. */
   .met { border: 1px solid var(--border-subtle); border-radius: 12px;
          padding: 14px 16px 16px; margin: 0 0 16px; min-width: 0; }
@@ -220,7 +220,7 @@ console_flash($flash, $kind);
   <div class="kpi"><b><?= count(array_filter($methods, fn($m) => (int) $m['active'] === 1)) ?></b><span>Czynne metody</span></div>
   <div class="kpi"><b><?= $actifs ?></b><span>Kraje otwarte na sprzedaż</span></div>
   <div class="kpi<?= $marge['source'] === 'sprzedaz' ? '' : ' hot' ?>">
-    <b><?= $marge['taux'] > 0 ? h($pct($marge['taux'])) : '—' ?></b><span>Marża</span></div>
+    <b><?= $marge['taux'] > 0 ? h($pct($marge['taux'])) : '-' ?></b><span>Marża</span></div>
   <div class="kpi"><b><?= h($pct($vat, 0)) ?></b><span>Średni VAT</span></div>
 </div>
 
@@ -228,18 +228,18 @@ console_flash($flash, $kind);
   <h2>Metody dostawy</h2>
   <p class="why">
     Wszystko, co decyduje o dostawie, w jednej karcie na metodę. <b>Kraje</b> zaznacza się
-    z listy — nie wpisuje. Kraj otwarty na sprzedaż, ale bez przewoźnika,
+    z listy, nie wpisuje. Kraj otwarty na sprzedaż, ale bez przewoźnika,
     <b>nie pozwoli złożyć zamówienia</b>, i kasa powie to wprost.
     <br>
     <b>Waga od / do</b> decyduje, co klient w ogóle zobaczy. Paczkomat kończy się na 25 kg,
     a transport paletowy <b>zaczyna</b> od 200 kg: metoda, która nie weźmie tego koszyka,
     nie pokazuje się w kasie. Wcześniej pokazywała się i odmawiała po wyborze.
     <br>
-    <b>Koszt u przewoźnika</b> to Wasz rachunek za paczkę — klient go nie widzi. Bez niego
+    <b>Koszt u przewoźnika</b> to Wasz rachunek za paczkę, klient go nie widzi. Bez niego
     nie da się policzyć progu darmowej dostawy niżej, ani zobaczyć w
     <a href="audyt.php">Audycie</a>, jaką część dostawy pokrywa klient.
     <br>
-    O tym, <b>gdzie w ogóle sprzedajecie</b>, decyduje ekran <a href="kraje.php">Kraje</a> —
+    O tym, <b>gdzie w ogóle sprzedajecie</b>, decyduje ekran <a href="kraje.php">Kraje</a>,
     to nie jest ta sama decyzja: otwarcie kraju pociąga VAT i OSS, nie tylko paczkę.
   </p>
 
@@ -249,11 +249,11 @@ console_flash($flash, $kind);
     <?php foreach ($methods as $m): $id = (string) $m['id'];
       $sien = array_filter(array_map('trim', explode(',', strtoupper((string) ($m['countries'] ?? '')))));
       $aLui = fn(string $c) => in_array($c, $sien, true);
-      // LES CODES QUE LA TABLE DES PAYS NE CONNAÎT PAS DU TOUT — pas ceux qui
+      // LES CODES QUE LA TABLE DES PAYS NE CONNAÎT PAS DU TOUT, pas ceux qui
       // sont simplement fermés à la vente : ceux-là ont leur case dans le
       // repli, cochée, et survivent à l'enregistrement. La comparaison portait
       // sur les seuls pays OUVERTS, si bien qu'un « DE » fermé s'annonçait
-      // « absent de la table » et promettait d'être effacé — alors qu'il est
+      // « absent de la table » et promettait d'être effacé, alors qu'il est
       // là et qu'il ne bougera pas.
       $extras = array_values(array_diff($sien, array_map('strtoupper',
                 array_column($tousPaysBase, 'code'))));
@@ -286,7 +286,7 @@ console_flash($flash, $kind);
           <select name="d[<?= h($id) ?>][kind]"<?= $isAdmin ? '' : ' disabled' ?>>
             <option value="adres"<?= wsm_ship_kind_row($m) === 'adres' ? ' selected' : '' ?>>Pod adres</option>
             <option value="punkt"<?= wsm_ship_kind_row($m) === 'punkt' ? ' selected' : '' ?>>Do punktu</option>
-            <option value="brak"<?= wsm_ship_kind_row($m) === 'brak' ? ' selected' : '' ?>>Bez wysyłki (usługa, licencja) — tylko dla koszyka bez towaru</option>
+            <option value="brak"<?= wsm_ship_kind_row($m) === 'brak' ? ' selected' : '' ?>>Bez wysyłki (usługa, licencja), tylko dla koszyka bez towaru</option>
             <option value="odbior"<?= wsm_ship_kind_row($m) === 'odbior' ? ' selected' : '' ?>>Odbiór osobisty (w sklepie / pracowni)</option>
           </select></label>
 
@@ -320,7 +320,7 @@ console_flash($flash, $kind);
       <div class="kraje">
         <span class="tytul">Kraje</span>
         <?php if (!$ouverts): ?>
-          <p class="why" style="margin:0">Żaden kraj nie jest otwarty na sprzedaż —
+          <p class="why" style="margin:0">Żaden kraj nie jest otwarty na sprzedaż,
             otwórz go w <a href="kraje.php">Krajach</a>.</p>
         <?php else: ?>
         <div class="kratka">
@@ -333,7 +333,7 @@ console_flash($flash, $kind);
         <?php endif; ?>
 
         <?php if ($fermes || $extras): ?>
-        <?php // Repliés, parce qu'on ne choisit presque jamais dedans — mais
+        <?php // Repliés, parce qu'on ne choisit presque jamais dedans, mais
               // présents, parce qu'on prépare parfois un transporteur avant
               // d'ouvrir le marché, et parce que ceux qui sont DÉJÀ cochés
               // disparaîtraient à l'enregistrement s'ils n'étaient pas rendus. ?>
@@ -371,7 +371,7 @@ console_flash($flash, $kind);
   //  LA PROVENANCE DU TAUX AVANT LE TAUX.
   //
   //  Un seuil calculé sur une marge devinée est un seuil deviné. On dit donc
-  //  d'abord d'où vient le nombre — vendu, catalogue, ou rien — et on refuse
+  //  d'abord d'où vient le nombre, vendu, catalogue, ou rien, et on refuse
   //  de calculer quand il n'y a rien, plutôt que de combler avec 15 %.
   // ==========================================================================
   ?>
@@ -379,18 +379,18 @@ console_flash($flash, $kind);
     <?php if ($marge['source'] === 'sprzedaz'): ?>
       <span class="src mesure">zmierzona</span>
       Marża <b><?= h($pct($marge['taux'])) ?></b> policzona z <b>opłaconych</b> zamówień z ostatnich
-      12 miesięcy — tylko z linii, dla których znany jest koszt zakupu
+      12 miesięcy, tylko z linii, dla których znany jest koszt zakupu
       (<?= h($pct($marge['couverture'])) ?> obrotu).
     <?php elseif ($marge['source'] === 'katalog'): ?>
       <span class="src devine">z cennika</span>
       Za mało sprzedaży, żeby zmierzyć marżę, więc liczymy ją z <b>katalogu</b>:
       <b><?= h($pct($marge['taux'])) ?></b> na <?= (int) $marge['produits'] ?> produktach, które mają
-      wpisany koszt zakupu. To marża <b>na papierze</b> — nie mówi, co się naprawdę sprzedaje.
+      wpisany koszt zakupu. To marża <b>na papierze</b>, nie mówi, co się naprawdę sprzedaje.
     <?php else: ?>
       <span class="src devine">brak danych</span>
       <b>Nie da się policzyć progu.</b> Żaden produkt nie ma wpisanego kosztu zakupu, a sprzedaży
       jest za mało, żeby marżę zmierzyć. Uzupełnij <b>koszt zakupu</b> w
-      <a href="produkty.php">Produktach</a> — bez niego każdy próg tutaj byłby zgadywaniem
+      <a href="produkty.php">Produktach</a>, bez niego każdy próg tutaj byłby zgadywaniem
       podanym jako wynik.
     <?php endif; ?>
   </p>
@@ -400,7 +400,7 @@ console_flash($flash, $kind);
     <label class="field" style="margin:0;max-width:320px">
       <span>Ile marży zostawiamy sobie (%)</span>
       <input name="garde" inputmode="decimal" value="<?= h(rtrim(rtrim(number_format($garde * 100, 1, '.', ''), '0'), '.')) ?>">
-      <span class="hint">0 % znaczy: zamówienie przy progu <b>wychodzi na zero</b> — cała marża
+      <span class="hint">0 % znaczy: zamówienie przy progu <b>wychodzi na zero</b>, cała marża
         idzie na paczkę. Wpisz 30, jeśli chcesz, żeby zostawało 30 % marży.</span>
     </label>
     <button type="submit">Przelicz</button>
@@ -410,8 +410,8 @@ console_flash($flash, $kind);
     próg netto = koszt paczki ÷ (marża × (1 − zatrzymana część))
     &nbsp;=&nbsp; koszt ÷ (<?= h($pct($marge['taux'])) ?> × <?= h($pct(1 - $garde, 0)) ?>)
     <br>
-    próg brutto = próg netto × (1 + VAT <?= h($pct($vat, 0)) ?>)
-    &nbsp;— bo kasa porównuje próg z kwotą <b>brutto</b> koszyka
+    próg brutto = próg netto × (1 + VAT <?= h($pct($vat, 0)) ?>),
+    &nbsp;bo kasa porównuje próg z kwotą <b>brutto</b> koszyka
   </p>
 
   <div class="tablewrap" style="margin-top:14px">
@@ -430,7 +430,7 @@ console_flash($flash, $kind);
       $actuel = (int) $m['free_from']; ?>
       <tr>
         <td data-l="Metoda"><b><?= h($etiquette($id)) ?></b></td>
-        <td data-l="Koszt paczki" class="num"><?= $cout > 0 ? h(pln($cout)) : '—' ?></td>
+        <td data-l="Koszt paczki" class="num"><?= $cout > 0 ? h(pln($cout)) : '-' ?></td>
         <?php if (!$s['possible']): ?>
           <td data-l="Próg" class="num" colspan="4"><span class="impossible"><?= h($s['raison']) ?></span></td>
           <td></td>
@@ -444,7 +444,7 @@ console_flash($flash, $kind);
           <td data-l="Dziś ustawione" class="num">
             <?= $actuel > 0 ? h(pln($actuel)) : '<span style="color:var(--text-muted)">brak</span>' ?>
             <?php if ($actuel > 0 && $actuel < $s['brut']): ?>
-              <br><small class="impossible">niżej niż próg — dopłacacie</small>
+              <br><small class="impossible">niżej niż próg, dopłacacie</small>
             <?php endif; ?>
           </td>
           <td data-l="">
@@ -463,7 +463,7 @@ console_flash($flash, $kind);
   </div>
 
   <p class="why" style="margin-top:14px">
-    <b>Czego ten rachunek nie wie.</b> Liczy średnią — jedno zamówienie za 300 zł na produktach
+    <b>Czego ten rachunek nie wie.</b> Liczy średnią, jedno zamówienie za 300 zł na produktach
     o niskiej marży nadal może dokładać do paczki. I zakłada <b>jedną paczkę na zamówienie</b>:
     przy dwóch przesyłkach próg jest dwa razy wyższy. To liczba do rozmowy, nie wyrocznia.
   </p>

@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  agenci_api.php — les API du client, branchées sur ses agents Trooper.
+//  agenci_api.php, les API du client, branchées sur ses agents Trooper.
 //
 //  Dans son admin (Connexions), le client déclare SES API : le Swagger /
 //  OpenAPI (une adresse ou le JSON collé), l'URL de base, l'authentification
@@ -13,7 +13,7 @@
 //      est masquée (données personnelles) avant d'être montrée au modèle ;
 //    · ÉCRITURE (POST, PUT, PATCH, DELETE) : JAMAIS exécutée pendant la tâche.
 //      Elle devient une action « à valider » ; un humain autorisé relit, corrige
-//      au besoin, approuve — et c'est seulement là que le serveur l'exécute.
+//      au besoin, approuve, et c'est seulement là que le serveur l'exécute.
 //
 //  Sécurité, dite franchement :
 //    · le jeton est chiffré (libsodium) avec une clé hors de la base et ne

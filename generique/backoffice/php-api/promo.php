@@ -1,12 +1,12 @@
 <?php
 // ============================================================================
-//  promo.php — les bons de réduction : ce qu'ils enlèvent, et ce qu'ils ne
+//  promo.php, les bons de réduction : ce qu'ils enlèvent, et ce qu'ils ne
 //  peuvent jamais enlever.
 //
 //  CE QUI NE MARCHAIT PAS. La table `wsm_vouchers` existait depuis le premier
 //  jour. Elle était LISTÉE dans la console et LUE nulle part ailleurs. Aucune
 //  caisse n'a jamais accepté un code. C'est le même défaut que la remise
-//  professionnelle : un objet qui a l'air d'agir et n'agit pas — et celui-là
+//  professionnelle : un objet qui a l'air d'agir et n'agit pas, et celui-là
 //  se serait vu le jour où un client aurait tapé le code d'une campagne.
 //
 //  SIX RÈGLES, DANS L'ORDRE DE CE QU'ELLES COÛTENT SI ON LES OUBLIE :
@@ -20,7 +20,7 @@
 //      prenez ». LE MEILLEUR DES TROIS s'applique. C'est déjà la règle entre
 //      paliers, et entre palier et tarif pro.
 //
-//   3. UN MONTANT FIXE, LUI, S'APPLIQUE APRÈS — mais sur la MARCHANDISE
+//   3. UN MONTANT FIXE, LUI, S'APPLIQUE APRÈS, mais sur la MARCHANDISE
 //      seule. Un bon ne paie pas le transporteur : le port est un débours,
 //      pas une marge. Sauf le bon « livraison offerte », dont c'est l'objet.
 //
@@ -29,7 +29,7 @@
 //      et 23 % n'a pas un seul taux : retrancher en bloc fausserait la
 //      facture, et une facture fausse se corrige devant l'administration.
 //
-//   5. UN BON À USAGE UNIQUE NE PEUT PAS ÊTRE UTILISÉ DEUX FOIS — et la
+//   5. UN BON À USAGE UNIQUE NE PEUT PAS ÊTRE UTILISÉ DEUX FOIS, et la
 //      preuve ne se fait pas au devis. Deux onglets ouverts en même temps
 //      passent tous les deux la validation. Le compteur se prend À LA
 //      CRÉATION DE LA COMMANDE, par un UPDATE conditionnel dont on lit le
@@ -37,7 +37,7 @@
 //
 //   6. UNE UTILISATION SE GRAVE. Quel bon, quelle commande, quel montant,
 //      quand. Sans cette trace, personne ne peut dire ce qu'une campagne a
-//      coûté — et un bon révoqué effacerait l'histoire des commandes qui
+//      coûté, et un bon révoqué effacerait l'histoire des commandes qui
 //      l'avaient légitimement utilisé.
 // ============================================================================
 declare(strict_types=1);
@@ -49,8 +49,8 @@ require_once __DIR__ . '/db.php';
 // TVA = TTC » ici en ferait deux versions, qui divergeraient un jour sur un
 // arrondi. On la charge donc explicitement quand elle manque.
 //
-// Sans cette ligne, promo.php marchait dans la boutique — où shop.php est
-// toujours chargé d'abord — et TOMBAIT partout ailleurs : la vérification de
+// Sans cette ligne, promo.php marchait dans la boutique, où shop.php est
+// toujours chargé d'abord, et TOMBAIT partout ailleurs : la vérification de
 // déploiement l'a fait tomber du premier coup, avec « Call to undefined
 // function wsm_split_vat() ». Une dépendance accidentelle n'est pas une
 // dépendance : c'est un ordre de chargement qu'on a eu de la chance d'avoir.
@@ -150,7 +150,7 @@ function wsm_promo_check(PDO $pdo, string $code, int $itemsGross, string $email 
     if (!(int) ($b['active'] ?? 1)) return $non('Ten kod został wycofany.');
 
     // UN CODE QUI N'ENLÈVE RIEN N'EST PAS UN CODE. La table portait déjà des
-    // lignes de démonstration — BIENVENUE, MARQUE15 — décrites en toutes
+    // lignes de démonstration, BIENVENUE, MARQUE15, décrites en toutes
     // lettres dans une colonne de texte et sans aucune valeur exploitable.
     // Acceptées, elles auraient répondu « code appliqué » et laissé payer le
     // prix plein : pire qu'un refus, parce que l'acheteur ne vérifie plus.
@@ -220,7 +220,7 @@ function wsm_promo_spread(array &$lines, int $montant, bool $reverseCharge = fal
         $parts[$i] = $part;
         $donne += $part;
     }
-    // Le reliquat sur la plus grosse ligne — celle qui l'absorbe sans changer
+    // Le reliquat sur la plus grosse ligne, celle qui l'absorbe sans changer
     // de sens, et jamais au-delà de son propre montant.
     $reste = $montant - $donne;
     if ($reste > 0) {
@@ -253,7 +253,7 @@ function wsm_promo_spread(array &$lines, int $montant, bool $reverseCharge = fal
 /**
  * Grave l'utilisation d'un bon, et LA REFUSE si le quota vient d'être atteint.
  *
- * C'EST ICI QUE LA DOUBLE DÉPENSE SE JOUE — pas au devis. Deux onglets
+ * C'EST ICI QUE LA DOUBLE DÉPENSE SE JOUE, pas au devis. Deux onglets
  * ouverts passent tous les deux la validation à la même seconde ; seul un
  * UPDATE conditionnel départage, et c'est la base qui compte les lignes
  * touchées, pas nous.
@@ -338,10 +338,10 @@ function wsm_promo_label(array $b): string {
     if ($kind === 'wysylka') return 'Darmowa wysyłka';
     if ($kind === 'kwota') {
         $k = (int) ($b['kwota'] ?? 0);
-        return $k > 0 ? '−' . wsm_promo_zl($k) : 'bez efektu — popraw lub wycofaj';
+        return $k > 0 ? '−' . wsm_promo_zl($k) : 'bez efektu, popraw lub wycofaj';
     }
     $p = (float) ($b['pct'] ?? 0);
-    if ($p <= 0) return 'bez efektu — popraw lub wycofaj';
+    if ($p <= 0) return 'bez efektu, popraw lub wycofaj';
     return '−' . rtrim(rtrim(number_format($p, 2, ',', ' '), '0'), ',') . ' %';
 }
 
@@ -422,7 +422,7 @@ function wsm_promo_save(PDO $pdo, array $in, string $actor): array {
 }
 
 /**
- * « 200 », « 200,00 », « 200 zł » — ou « 200 zl » en grosze.
+ * « 200 », « 200,00 », « 200 zł », ou « 200 zl » en grosze.
  *
  * Le « zl » sans diacritique est accepté : c'est ce qu'on tape sur un clavier
  * pressé, et refuser un montant pour un accent manquant ferait croire à un

@@ -3,7 +3,7 @@ import { withAdmin } from '@/lib/api';
 import { listSources } from '@/lib/data/introspect';
 
 /**
- * GET /api/admin/catalogue/sources — tables and views in the connection's own schema.
+ * GET /api/admin/catalogue/sources, tables and views in the connection's own schema.
  *
  * Read-only and admin-gated. Listing what exists is the wizard's first step; it
  * exposes nothing on its own, and it never reaches outside DATABASE().
@@ -14,7 +14,7 @@ export const GET = withAdmin(async () => {
   } catch (error) {
     console.error('Catalogue introspection failed', error);
     return NextResponse.json(
-      { error: 'Introspection impossible — la base n’a pas répondu.', sources: [] },
+      { error: 'Introspection impossible, la base n’a pas répondu.', sources: [] },
       { status: 503 },
     );
   }

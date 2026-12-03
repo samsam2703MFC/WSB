@@ -1,12 +1,12 @@
 /**
- * Introspection — reads information_schema to *propose* catalogue entries.
+ * Introspection, reads information_schema to *propose* catalogue entries.
  *
  * Introspection is excellent at proposing and disastrous at serving. Nothing here
  * ever exposes a route: it produces a declaration that a human reviews and commits,
  * and the runtime keeps serving only what is in catalogue.ts. That is what stops the
  * contents of a database from becoming a public API by accident.
  *
- * Read-only, admin-gated, and scoped to the connection's own schema — every query
+ * Read-only, admin-gated, and scoped to the connection's own schema, every query
  * pins TABLE_SCHEMA = DATABASE(), so this can never enumerate another database on
  * the same server.
  */
@@ -17,7 +17,7 @@ import { isIdentifier, type FilterOp } from './catalogue';
 export interface SourceSummary {
   name: string;
   kind: 'table' | 'view';
-  /** MySQL's estimate — good enough to warn about sorting a large source. */
+  /** MySQL's estimate, good enough to warn about sorting a large source. */
   rows: number;
   columns: number;
 }
@@ -29,13 +29,13 @@ export interface ColumnSummary {
   nullable: boolean;
   /**
    * Indexed on at least one base table carrying a column of this name. For a view
-   * MySQL keeps no statistics, so this is a name-based hint, not a guarantee — the
+   * MySQL keeps no statistics, so this is a name-based hint, not a guarantee, the
    * console labels it as such.
    */
   indexedHint: boolean;
   /** Looks like a tenant discriminator, so it can be preselected. */
   tenantCandidate: boolean;
-  /** Looks commercially or personally sensitive — unchecked by default. */
+  /** Looks commercially or personally sensitive, unchecked by default. */
   sensitive: string | null;
   /** Operators worth offering for this type. */
   suggestedFilters: FilterOp[];
@@ -101,7 +101,7 @@ async function indexedNames(): Promise<Set<string>> {
  * default: what is indexed, what looks like the tenant, and what should stay off.
  */
 export async function describeSource(name: string): Promise<ColumnSummary[] | null> {
-  // The name reaches a bound parameter, never string interpolation — but it is
+  // The name reaches a bound parameter, never string interpolation, but it is
   // checked anyway so a malformed value fails here rather than at the database.
   if (!isIdentifier(name)) return null;
 
@@ -136,7 +136,7 @@ export async function describeSource(name: string): Promise<ColumnSummary[] | nu
 
 /**
  * The CREATE VIEW that turns a bare table into something safe to expose. Returned as
- * text for someone to run — this app never issues DDL. A back office that can alter
+ * text for someone to run, this app never issues DDL. A back office that can alter
  * the shape of a database is a back office that can do it by accident.
  */
 export function createViewStatement(table: string, viewName: string, columns: string[]): string | null {

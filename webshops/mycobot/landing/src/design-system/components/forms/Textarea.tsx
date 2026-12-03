@@ -9,7 +9,7 @@ export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextArea
   error?: string;
   rows?: number;
   maxLength?: number;
-  /** Shows a "used / max" counter — requires maxLength and a controlled value. */
+  /** Shows a "used / max" counter, requires maxLength and a controlled value. */
   showCount?: boolean;
   wrapperStyle?: React.CSSProperties;
 }

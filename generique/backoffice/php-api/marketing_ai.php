@@ -1,9 +1,9 @@
 <?php
 // ============================================================================
-//  marketing_ai.php — rédiger et traduire avec Claude, sans jamais envoyer.
+//  marketing_ai.php, rédiger et traduire avec Claude, sans jamais envoyer.
 //
 //  L'IA PROPOSE, UNE PERSONNE DISPOSE. Tout ce qui sort d'ici atterrit dans
-//  le BROUILLON — newsletter ou SMS — et rien ne part sans relecture, sans
+//  le BROUILLON, newsletter ou SMS, et rien ne part sans relecture, sans
 //  próbka, sans le bouton d'envoi. Une machine se trompe avec aplomb : une
 //  remise inventée de 30 % envoyée à mille clients engage la boutique.
 //
@@ -13,7 +13,7 @@
 //      reste est refusé par la validation (wsm_nl_bloki_propres, liste des
 //      produits autorisés).
 //   3. UN SMS SE MESURE : la ligne de désinscription est comptée, et une
-//      variante qui dépasse un SMS est signalée — le prix double.
+//      variante qui dépasse un SMS est signalée, le prix double.
 //   4. LES MARQUEURS ({imie}, {kod}, {link}) TRAVERSENT INTACTS, sinon la
 //      traduction est refusée (même règle que translate.php).
 // ============================================================================
@@ -73,7 +73,7 @@ function wsm_ai_json(string $t): ?array {
 }
 
 function wsm_ai_ton(): string {
-    return "Piszesz dla " . wsm_brand_name() . " — polskiego sklepu internetowego z czekoladą i produktami cukierniczymi "
+    return "Piszesz dla " . wsm_brand_name() . ", polskiego sklepu internetowego z czekoladą i produktami cukierniczymi "
          . "(dla domu i dla firm). Ton: ciepły, rzeczowy, apetyczny, bez wykrzykników co zdanie, bez emoji. "
          . "Zwracasz się do klienta na „Ty”. NIGDY nie wymyślasz rabatów, cen, terminów ani właściwości zdrowotnych: "
          . "używasz WYŁĄCZNIE faktów podanych w poleceniu.";
@@ -94,7 +94,7 @@ function wsm_ai_newsletter(PDO $pdo, string $brief, array $ids, string $kod = ''
         if (!$p) continue;
         $ok[(string) $p['id']] = true;
         $faits[] = '- id ' . $p['id'] . ': ' . $p['name'] . ', ' . wsm_nl_zl((int) $p['price'])
-                 . ($p['subtitle'] !== '' ? ' — ' . $p['subtitle'] : '');
+                 . ($p['subtitle'] !== '' ? ', ' . $p['subtitle'] : '');
     }
     $sys = wsm_ai_ton() . "\n\nZwracasz WYŁĄCZNIE obiekt JSON: {\"temat\":…, \"preheader\":…, \"bloki\":[…]}.\n"
          . "Bloki (pole \"typ\"): naglowek {tekst}, tekst {tekst; akapity rozdzielone pustą linią, **pogrubienie** dozwolone}, "
@@ -106,7 +106,7 @@ function wsm_ai_newsletter(PDO $pdo, string $brief, array $ids, string $kod = ''
     [$t, $err] = wsm_ai_call($sys, $user, 2500);
     if ($err !== null) return [null, $err];
     $d = wsm_ai_json($t);
-    if (!$d) return [null, 'Odpowiedź nie dała się odczytać — spróbuj jeszcze raz.'];
+    if (!$d) return [null, 'Odpowiedź nie dała się odczytać, spróbuj jeszcze raz.'];
     $bloki = wsm_nl_bloki_propres($d['bloki'] ?? []);
     foreach ($bloki as $i => $b) {
         if ($b['typ'] === 'produkty') {
@@ -117,7 +117,7 @@ function wsm_ai_newsletter(PDO $pdo, string $brief, array $ids, string $kod = ''
         if ($b['typ'] === 'kod' && $kod !== '') $bloki[$i]['kod'] = $kod;
     }
     $bloki = array_values($bloki);
-    if (!$bloki) return [null, 'Propozycja była pusta — spróbuj inaczej opisać temat.'];
+    if (!$bloki) return [null, 'Propozycja była pusta, spróbuj inaczej opisać temat.'];
     return [['temat' => mb_substr(trim((string) ($d['temat'] ?? '')), 0, 250),
              'preheader' => mb_substr(trim((string) ($d['preheader'] ?? '')), 0, 250), 'bloki' => $bloki], null];
 }
@@ -133,11 +133,11 @@ function wsm_ai_sms(PDO $pdo, string $brief, string $kod = '', bool $ascii = tru
     $pied = "\n" . str_replace('{stop}', wsm_mkt_sms_stop_url('abcd2345'), wsm_mkt_t($pdo, 'pl', 'nl.sms_footer', 'Rezygnacja: {stop}'));
     // La place qui reste dans UN SMS (160 en GSM-7) une fois la ligne de sortie comptée.
     $place = max(40, 160 - wsm_sms_parts($ascii ? wsm_sms_ascii($pied) : $pied)['znaki']);
-    $sys = wsm_ai_ton() . "\n\nPiszesz SMS marketingowy. Zwracasz WYŁĄCZNIE obiekt JSON {\"warianty\":[\"…\",\"…\",\"…\"]} — trzy różne propozycje.\n"
-         . "Każda do $place znaków (dopisek o rezygnacji dodajemy sami — NIE dodawaj go). Bez emoji. "
+    $sys = wsm_ai_ton() . "\n\nPiszesz SMS marketingowy. Zwracasz WYŁĄCZNIE obiekt JSON {\"warianty\":[\"…\",\"…\",\"…\"]}, trzy różne propozycje.\n"
+         . "Każda do $place znaków (dopisek o rezygnacji dodajemy sami, NIE dodawaj go). Bez emoji. "
          . "Na początku nazwa sklepu (" . wsm_brand_name() . "). Możesz użyć {imie} i {link} (adres sklepu) najwyżej raz"
          . ($kod !== '' ? ", a kod rabatowy zapisz jako {kod}." : ".") . ($ascii ? " Pisz bez polskich znaków (a zamiast ą, l zamiast ł…), bo SMS jest wtedy tańszy." : "");
-    $user = "Polecenie: $brief\n" . ($kod !== '' ? "Kod rabatowy: $kod\n" : "Brak kodu rabatowego — nie wspominaj o rabacie.\n");
+    $user = "Polecenie: $brief\n" . ($kod !== '' ? "Kod rabatowy: $kod\n" : "Brak kodu rabatowego, nie wspominaj o rabacie.\n");
     [$t, $err] = wsm_ai_call($sys, $user, 800);
     if ($err !== null) return [[], $err];
     $d = wsm_ai_json($t);
@@ -151,7 +151,7 @@ function wsm_ai_sms(PDO $pdo, string $brief, string $kod = '', bool $ascii = tru
         $p = wsm_sms_parts($mesure);
         $out[] = ['tekst' => mb_substr($v, 0, 600), 'czesci' => $p['czesci'], 'znaki' => $p['znaki']];
     }
-    return $out ? [array_slice($out, 0, 3), null] : [[], 'Odpowiedź nie dała się odczytać — spróbuj jeszcze raz.'];
+    return $out ? [array_slice($out, 0, 3), null] : [[], 'Odpowiedź nie dała się odczytać, spróbuj jeszcze raz.'];
 }
 
 /**
@@ -173,7 +173,7 @@ function wsm_ai_translate_nl(array $nl, string $cible): array {
     [$t, $err] = wsm_ai_call($sys, json_encode($src, JSON_UNESCAPED_UNICODE), 4000);
     if ($err !== null) return [null, $err];
     $d = wsm_ai_json($t);
-    if (!$d) return [null, 'Odpowiedź nie dała się odczytać — spróbuj jeszcze raz.'];
+    if (!$d) return [null, 'Odpowiedź nie dała się odczytać, spróbuj jeszcze raz.'];
     $out = ['temat' => '', 'preheader' => '', 'bloki' => []];
     $refus = 0;
     foreach ($src as $k => $pl) {
@@ -182,7 +182,7 @@ function wsm_ai_translate_nl(array $nl, string $cible): array {
         if (preg_match('/^b(\d+)\.(\w+)$/', $k, $m)) $out['bloki'][(int) $m[1]][$m[2]] = $v;
         else $out[$k] = $v;
     }
-    return [$out, $refus > 0 ? $refus . ' tekst(y) odrzucone (zgubione znaczniki) — uzupełnij je ręcznie.' : null];
+    return [$out, $refus > 0 ? $refus . ' tekst(y) odrzucone (zgubione znaczniki), uzupełnij je ręcznie.' : null];
 }
 
 /** Traduit le texte d'un SMS (marqueurs intacts). @return array{0:string, 1:?string} */
@@ -194,6 +194,6 @@ function wsm_ai_translate_sms(string $texte, string $cible, bool $ascii = false)
     [$t, $err] = wsm_ai_call($sys, $texte, 600);
     if ($err !== null) return ['', $err];
     $v = trim((string) (wsm_ai_json($t)['tekst'] ?? ''));
-    if ($v === '' || !wsm_tr_placeholders_ok($texte, $v)) return ['', 'Tłumaczenie zgubiło znaczniki — popraw ręcznie.'];
+    if ($v === '' || !wsm_tr_placeholders_ok($texte, $v)) return ['', 'Tłumaczenie zgubiło znaczniki, popraw ręcznie.'];
     return [$cible === 'en' && $ascii ? wsm_sms_ascii($v) : $v, null];
 }

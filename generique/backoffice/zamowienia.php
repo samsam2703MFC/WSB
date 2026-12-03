@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  zamowienia.php — écran Commandes de la console marque.
+//  zamowienia.php, écran Commandes de la console marque.
 //
 //  Volontairement séparé du fichier exporté par Claude Design (193 Ko générés,
 //  qu'un patch à la main rendrait irrécupérables au prochain export). C'est une
@@ -21,14 +21,14 @@ require_once $API . '/mail.php';
 require_once $API . '/stock.php';
 // wsm_invoice_kind_for() : l'écran annonce QUEL document partira au passage à
 // « wysłane ». Sans ce require, le function_exists() plus bas répondrait non et
-// la ligne disparaîtrait en silence — le pire des deux mondes.
+// la ligne disparaîtrait en silence, le pire des deux mondes.
 require_once $API . '/invoice.php';
 
 $flash = ''; $flashKind = 'ok';
 
 // ─── CSRF ────────────────────────────────────────────────────────────────
 //
-// CET ÉCRAN N'EN AVAIT AUCUN. Il change l'état d'une commande — et depuis
+// CET ÉCRAN N'EN AVAIT AUCUN. Il change l'état d'une commande, et depuis
 // aujourd'hui ce changement ÉMET UN DOCUMENT FISCAL, l'envoie au client et le
 // dépose au registre national. Une image distante pointant sur un POST
 // suffisait à faire expédier et facturer une commande à l'insu de la personne
@@ -59,13 +59,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         //
         // Vingt colis à sortir, c'était vingt allers-retours. On coche, on
         // pousse une fois. Chaque commande passe par LA MÊME porte que le
-        // bouton d'une ligne — wsm_order_status_set() — donc chacune reçoit
+        // bouton d'une ligne, wsm_order_status_set(), donc chacune reçoit
         // le document qui lui revient, son mail et son dépôt au registre.
         //
         // UNE COMMANDE BLOQUÉE NE PART PAS AVEC LE LOT. Sans les données
         // du vendeur la facture ne peut pas naître : elle serait expédiée
         // sans document, et on ne le verrait qu'au dépouillement. Le
-        // contrôle est refait ICI, côté serveur — la case décochée dans la
+        // contrôle est refait ICI, côté serveur, la case décochée dans la
         // page ne prouve rien.
         $ids = array_slice(array_map('intval', (array) ($_POST['ids'] ?? [])), 0, 100);
         $fait = 0; $refus = []; $docs = [];
@@ -100,7 +100,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $order = wsm_order_vies_refresh($pdo, $order);
             $vs = strtolower((string) ($order['vat']['status'] ?? ''));
             $flash = $order['code'] . ' · VIES: ' . ($vs !== '' ? $vs : 'brak odpowiedzi')
-                   . ' — przy „Wysłane" powstanie: ' . wsm_invoice_kind_for($order)['kind'] . '.';
+                   . ', przy „Wysłane" powstanie: ' . wsm_invoice_kind_for($order)['kind'] . '.';
             $flashKind = $vs === 'invalid' ? 'err' : 'ok';
 
         } elseif (isset($_POST['oplac'])) {
@@ -113,7 +113,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             } else {
                 wsm_order_mark_paid($pdo, $id, (string) ($me['nom'] ?? '') ?: 'ręcznie');
                 $fresh = wsm_order_by_id($pdo, $id) ?: $order;
-                $flash = $order['code'] . ' · zapłata odnotowana ręcznie — '
+                $flash = $order['code'] . ' · zapłata odnotowana ręcznie, '
                        . ($statusLabel[$fresh['status']] ?? $fresh['status']);
             }
 
@@ -131,7 +131,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         } elseif (isset($_POST['fiskal'])) {
             // LA CAISSE À LA MAIN : un paragon qui n'est pas passé (canal
             // branché après coup, Fakturownia muette, impression refusée).
-            // C'est le seul endroit qui relance une IMPRESSION — la ligne
+            // C'est le seul endroit qui relance une IMPRESSION, la ligne
             // « Kasa » a demandé de vérifier l'imprimante avant ce clic.
             $doc = wsm_invoice_for_order($pdo, $id);
             if (!$doc || (string) $doc['kind'] !== 'paragon') { $flash = 'Nie ma paragonu do wysłania.'; $flashKind = 'err'; }
@@ -148,13 +148,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             // la liste. Ces boutons sont devenus des étapes, qui postent un
             // statut comme la fiche : les branches ne servaient plus rien, et
             // un chemin que personne n'emprunte est un chemin que personne ne
-            // corrige — celui qui n'émettra pas de document au prochain
+            // corrige, celui qui n'émettra pas de document au prochain
             // changement de règle.
             $new = (string) $_POST['status'];
             if (!in_array($new, WSM_ORDER_STATUSES, true)) {
                 $flash = 'Nieznany status.'; $flashKind = 'err';
             } elseif ($new === (string) $order['status']) {
-                $flash = 'Zamówienie już ma ten status — nic nie zmieniono.';
+                $flash = 'Zamówienie już ma ten status, nic nie zmieniono.';
             } else {
                 // Le point unique : passer à « wysłane » émet la facture ou
                 // l'e-paragon, l'envoie et le dépose au KSeF.
@@ -188,7 +188,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         } elseif (isset($_POST['wz'])) {
             [$d, $err] = wsm_stock_issue_wz($pdo, $order, (string) ($me['nom'] ?? ''));
             if ($err !== null) { $flash = $err; $flashKind = 'err'; }
-            else $flash = 'Wystawiono ' . $d['number'] . ' — dokument wydania.';
+            else $flash = 'Wystawiono ' . $d['number'] . ', dokument wydania.';
         } elseif (isset($_POST['ship'])) {
             [$sh, $err] = wsm_inpost_create($pdo, $order);
             if ($err !== null) { $flash = 'InPost: ' . $err; $flashKind = 'err'; }
@@ -205,7 +205,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     //    documents fiscaux, « voulez-vous renvoyer le formulaire ? » est une
     //    question qu'on ne devrait jamais avoir à se poser.
     //  · On repartait EN HAUT d'une liste de deux cents commandes. Un geste
-    //    au milieu de la liste, et il faut re-dérouler jusqu'à sa place —
+    //    au milieu de la liste, et il faut re-dérouler jusqu'à sa place,
     //    quarante fois par jour, au téléphone, une main prise par un colis.
     //
     // L'ancre ramène à la ligne touchée, et le message survit dans la
@@ -234,7 +234,7 @@ if (isset($_SESSION['zam_flash'])) {
 $detail = isset($_GET['id']) ? wsm_order_by_id($pdo, (int) $_GET['id']) : null;
 
 // Vues imprimables : la feuille de préparation et l'étiquette. Sorties avant
-// tout rendu de la console — ce sont des documents, pas des écrans.
+// tout rendu de la console, ce sont des documents, pas des écrans.
 if ($detail && isset($_GET['druk']))     { $o = $detail; include __DIR__ . '/zamowienie_druk.php'; exit; }
 if ($detail && isset($_GET['etykieta'])) { $o = $detail; include __DIR__ . '/etykieta_druk.php'; exit; }
 // ─── LES FILES DE TRAVAIL ────────────────────────────────────────────────
@@ -253,7 +253,7 @@ $KOLEJKI = [
     'wysylka'       => ['Do wysłania',      ['w_realizacji']],
     // LA FILE QUI RÉPOND À « QU'EST-CE QUI TRAÎNE ». Ce n'est pas un statut :
     // c'est une date dépassée. Elle croise donc les trois états où un colis
-    // peut encore partir — payé, en préparation — avec l'échéance promise.
+    // peut encore partir, payé, en préparation, avec l'échéance promise.
     // Sans elle, trouver les retards demandait de lire 200 lignes une par une,
     // c'est-à-dire de ne jamais les chercher.
     'termin'        => ['Po terminie',      ['nowe', 'oplacone', 'w_realizacji']],
@@ -292,12 +292,12 @@ foreach ($KOLEJKI as $k => [$nazwa, $sts]) {
 // Elles ne répondent pas à la même question, et c'est pour ça qu'elles
 // coexistent au lieu de se remplacer :
 //
-//  · LISTA — une commande par ligne, 46 px. Pour chercher, comparer des
+//  · LISTA, une commande par ligne, 46 px. Pour chercher, comparer des
 //    montants, trier, cocher un lot. C'est la vue de bureau.
-//  · TABLICA — trois colonnes, une par étape. La POSITION dit l'état, donc
+//  · TABLICA, trois colonnes, une par étape. La POSITION dit l'état, donc
 //    plus rien ne le répète, et l'on voit LA CHARGE : trois à préparer, une
 //    coincée à l'expédition. Aucune liste ne montre ça. C'est la vue de
-//    l'atelier — au prix du tri et de la recherche, qu'elle n'a pas.
+//    l'atelier, au prix du tri et de la recherche, qu'elle n'a pas.
 //
 // Le même calcul nourrit les deux. Un seul wsm_order_preflight() et un seul
 // wsm_order_etapy() par commande, dans $dane() : deux vues qui calculeraient
@@ -308,13 +308,13 @@ $widok = (string) ($_GET['widok'] ?? 'lista');
 if (!isset($WIDOKI[$widok])) $widok = 'lista';
 
 // La tablica montre les trois files À LA FOIS : la file choisie n'a plus de
-// sens pour elle, et le lot non plus — on ne coche pas dans un tableau dont
+// sens pour elle, et le lot non plus, on ne coche pas dans un tableau dont
 // les colonnes sont déjà le tri.
 $TABL = ['przygotowanie', 'wysylka', 'wyslane'];
 if ($widok === 'tablica') $hurtowa = false;
 
 // LE RETARD SE FILTRE EN SQL, PAS APRÈS COUP. Filtrer les 200 dernières
-// commandes en PHP montrerait les retards RÉCENTS et cacherait les vieux —
+// commandes en PHP montrerait les retards RÉCENTS et cacherait les vieux,
 // exactement ceux qu'on cherche. Ce sont les plus anciens qui remontent en
 // premier ici, à l'inverse de tout le reste de l'écran : un retard de trois
 // jours passe avant un retard de deux heures.
@@ -335,18 +335,18 @@ if ($widok === 'tablica') {
 }
 
 /**
- * Tout ce qu'une ligne — ou une carte — doit savoir, calculé UNE fois.
+ * Tout ce qu'une ligne, ou une carte, doit savoir, calculé UNE fois.
  *
  * Le verdict se lit sur $pf['blok'], pas sur un comptage refait ici : c'est
  * la même liste qui décide si la case du lot est cochable et si le serveur
  * acceptera l'envoi. Un deuxième comptage, écrit à côté, aurait dérivé au
- * premier point ajouté au contrôle — et l'écran aurait annoncé « gotowe »
+ * premier point ajouté au contrôle, et l'écran aurait annoncé « gotowe »
  * sur une commande que l'envoi refuse.
  */
 // L'HEURE DE LA BASE, LUE UNE FOIS. paid_at et shipped_at sont écrits par
 // CURRENT_TIMESTAMP : c'est l'horloge du serveur de base qui les pose. Les
 // comparer à celle de PHP, c'est comparer deux pendules que rien n'oblige à
-// être d'accord — et un décalage d'une heure afficherait « po terminie » sur
+// être d'accord, et un décalage d'une heure afficherait « po terminie » sur
 // des commandes payées il y a dix minutes. Une requête, pas deux cents.
 $teraz = wsm_db_now($pdo);
 
@@ -354,7 +354,7 @@ $dane = function (array $o) use ($pdo, $teraz): array {
     $pf    = wsm_order_preflight($pdo, $o);
     $etapy = wsm_order_etapy($pdo, $o);
     // « wyjdzie z uwagą » ne dit rien : on garde le texte du PREMIER
-    // avertissement, qui lui dit quelque chose — « brak wpłaty », et non un
+    // avertissement, qui lui dit quelque chose, « brak wpłaty », et non un
     // adjectif. Une alerte qu'on ne peut pas lire est une alerte qu'on cesse
     // de lire, et elle apparaît sur presque chaque commande.
     $uwagi = 0; $uwagaTxt = '';
@@ -399,9 +399,9 @@ console_crumbs($detail
 ?>
   <?php if (!$cfg['stripe'] || !$cfg['inpost']): ?>
   <p class="warnbox">
-    <?php if (!$cfg['stripe']): ?>Stripe nie przyjmuje jeszcze płatności — zamówienia powstają, ale nie da się ich opłacić online (ekran <a href="platnosci.php">Płatności</a>).<?php endif; ?>
+    <?php if (!$cfg['stripe']): ?>Stripe nie przyjmuje jeszcze płatności, zamówienia powstają, ale nie da się ich opłacić online (ekran <a href="platnosci.php">Płatności</a>).<?php endif; ?>
     <?php if (!$cfg['stripe'] && !$cfg['inpost']): ?><br><?php endif; ?>
-    <?php if (!$cfg['inpost']): ?>InPost ShipX nie jest skonfigurowany — etykiet nie można utworzyć automatycznie.<?php endif; ?>
+    <?php if (!$cfg['inpost']): ?>InPost ShipX nie jest skonfigurowany, etykiet nie można utworzyć automatycznie.<?php endif; ?>
   </p>
   <?php endif; ?>
 
@@ -435,19 +435,19 @@ console_crumbs($detail
         <?php
         // ─── VIES : L'ÉTAT DU NUMÉRO, ET CE QU'IL ENTRAÎNE ────────────────
         //
-        // Sans cette ligne, on ne savait pas — avant l'expédition — si la
+        // Sans cette ligne, on ne savait pas, avant l'expédition, si la
         // commande partirait avec une facture ou un e-paragon. On le
         // découvrait après, dans Faktury. Or c'est AVANT que ça se corrige :
         // un numéro refusé se discute avec le client pendant qu'on prépare le
         // colis, pas une fois le document déposé au registre national.
         //
         // Le numéro de CONSULTATION est affiché parce que c'est lui la preuve
-        // en contrôle fiscal — pas la date, pas le nom.
+        // en contrôle fiscal, pas la date, pas le nom.
         $vs = strtolower((string) ($o['vat_status'] ?? ($o['vat']['status'] ?? '')));
         $ve = trim((string) ($o['vat_eu'] ?? ''));
         if ($ve !== '' || $vs !== ''):
           $et = ['valid' => ['ok',  'VIES: potwierdzony'],
-                 'invalid' => ['no', 'VIES: ODRZUCONY — będzie paragon'],
+                 'invalid' => ['no', 'VIES: ODRZUCONY, będzie paragon'],
                  'unavailable' => ['', 'VIES: niedostępny'],
                  'skipped' => ['',    'VIES: niesprawdzony']][$vs] ?? ['', 'VIES: niesprawdzony'];
           $doc = function_exists('wsm_invoice_kind_for') ? wsm_invoice_kind_for($o) : null; ?>
@@ -461,14 +461,14 @@ console_crumbs($detail
             <br><small class="muted">nr konsultacji <span class="code"><?= h((string) ($o['vat']['consultation'] ?? $o['vat_consultation'])) ?></span></small>
           <?php endif; ?>
           <?php if ($doc): ?>
-            <br><small class="muted">Przy „wysłane": <b><?= h($doc['kind']) ?></b> — <?= h($doc['raison']) ?>.
+            <br><small class="muted">Przy „wysłane": <b><?= h($doc['kind']) ?></b>, <?= h($doc['raison']) ?>.
               VIES zostanie sprawdzony ponownie tuż przed wystawieniem.</small>
           <?php endif; ?>
         </dd>
         <?php endif; ?>
         <dt>Dostawa</dt><dd><?= h($o['delivery_method']) ?><?= $o['inpost_point'] !== '' ? ' · ' . h($o['inpost_point']) : '' ?>
           <?php if ($o['delivery_method'] === 'inpost_courier'): ?><br><?= h($o['ship']['street'] . ' ' . $o['ship']['building']) ?>, <?= h($o['ship']['postcode'] . ' ' . $o['ship']['city']) ?><?php endif; ?></dd>
-        <dt>Paczka</dt><dd><?= number_format($o['weight_g'] / 1000, 2, ',', ' ') ?> kg · gabaryt <?= h($o['parcel_template'] ?: '—') ?>
+        <dt>Paczka</dt><dd><?= number_format($o['weight_g'] / 1000, 2, ',', ' ') ?> kg · gabaryt <?= h($o['parcel_template'] ?: '-') ?>
           <small class="muted"> (szacunek z wymiarów)</small></dd>
         <?php if (($o['note'] ?? '') !== ''): ?><dt>Uwagi</dt><dd><?= h($o['note']) ?></dd><?php endif; ?>
       </dl>
@@ -525,7 +525,7 @@ console_crumbs($detail
     <?php
     // Ce qu'on imprime réellement pour un colis : le bon de préparation, le WZ
     // qui part avec la marchandise et se signe à la réception, et l'étiquette.
-    // L'étiquette du transporteur est celle qui fait foi dès qu'elle existe —
+    // L'étiquette du transporteur est celle qui fait foi dès qu'elle existe,
     // la nôtre ne sert qu'à défaut, et le dit sur la feuille.
     $shipRow = $pdo->prepare("SELECT shipment_id, tracking_number FROM wsm_shipments WHERE order_id = ? ORDER BY id DESC LIMIT 1");
     $shipRow->execute([(int) $o['id']]);
@@ -548,19 +548,19 @@ console_crumbs($detail
       $nomEt   = $carrier === 'dpd' ? 'DPD' : 'InPost';
       ?>
       <?php if ($maPrzesylke): ?>
-      <a class="code" href="<?= h($ecranEt) ?>?id=<?= (int) $o['id'] ?>" target="_blank" rel="noopener">Etykieta <?= h($nomEt) ?> — A6 ↗</a>
-      <a class="code" href="<?= h($ecranEt) ?>?id=<?= (int) $o['id'] ?>&amp;format=a4" target="_blank" rel="noopener">Etykieta <?= h($nomEt) ?> — A4 ↗</a>
+      <a class="code" href="<?= h($ecranEt) ?>?id=<?= (int) $o['id'] ?>" target="_blank" rel="noopener">Etykieta <?= h($nomEt) ?>, A6 ↗</a>
+      <a class="code" href="<?= h($ecranEt) ?>?id=<?= (int) $o['id'] ?>&amp;format=a4" target="_blank" rel="noopener">Etykieta <?= h($nomEt) ?>, A4 ↗</a>
       <?php endif; ?>
       <a class="code" href="zamowienia.php?id=<?= (int) $o['id'] ?>&amp;etykieta=1" target="_blank" rel="noopener">Etykieta wewnętrzna ↗</a>
     </p>
     <p class="muted small" style="margin-top:4px">
       <?php if ($maPrzesylke): ?>
-        Na paczkę naklejamy <b>etykietę <?= h($nomEt) ?></b> — to ona ma kod kreskowy i tylko ona jest
+        Na paczkę naklejamy <b>etykietę <?= h($nomEt) ?></b>, to ona ma kod kreskowy i tylko ona jest
         listem przewozowym. A6 na drukarkę etykiet, A4 na zwykłą kartkę.
         Etykieta wewnętrzna to opis pomocniczy, nie przewozowy.
       <?php else: ?>
         Przesyłka nie została jeszcze utworzona w <?= h($nomEt) ?>, więc etykiety przewoźnika nie ma.
-        Do tego czasu można wydrukować <b>etykietę wewnętrzną</b> — nie zastępuje listu przewozowego.
+        Do tego czasu można wydrukować <b>etykietę wewnętrzną</b>, nie zastępuje listu przewozowego.
       <?php endif; ?>
       <?php if (!$wzRow): ?>
         <br>WZ pojawi się tu do druku po utworzeniu dokumentu wydania.
@@ -569,7 +569,7 @@ console_crumbs($detail
 
     <h2 style="margin-top:26px">Ładunek ShipX</h2>
     <p style="font-size:13px;color:var(--text-muted);margin:0 0 10px">
-      Dokładnie to, co poleci do InPost. Widoczne także zanim integracja zostanie włączona — braki widać od razu.
+      Dokładnie to, co poleci do InPost. Widoczne także zanim integracja zostanie włączona, braki widać od razu.
     </p>
     <?php if ($blockers): ?><p class="flash err">Brakuje: <?= h(implode(', ', $blockers)) ?></p><?php endif; ?>
     <pre><?= h(json_encode(wsm_inpost_payload($o), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?></pre>
@@ -627,11 +627,11 @@ console_crumbs($detail
       <?php endforeach; ?>
     </nav>
     <?php else: ?>
-    <p class="kolejki-zast">Trzy kolumny, trzy etapy — <b><?= (int) $licznik['wszystkie'] ?></b> zamówień w bazie.</p>
+    <p class="kolejki-zast">Trzy kolumny, trzy etapy, <b><?= (int) $licznik['wszystkie'] ?></b> zamówień w bazie.</p>
     <?php endif; ?>
 
     <?php // DEUX VUES, PAS DEUX ÉCRANS. Le choix vit dans l'adresse : un
-          // signet, un lien envoyé à quelqu'un, un retour arrière — tout
+          // signet, un lien envoyé à quelqu'un, un retour arrière, tout
           // retombe sur la vue qu'on avait. ?>
     <nav class="widoki" aria-label="Widok listy">
       <?php foreach ($WIDOKI as $w => $nazwa): ?>
@@ -643,7 +643,7 @@ console_crumbs($detail
   <?php if ($hurtowa && $isAdmin): ?>
   <?php // LE FORMULAIRE DU LOT VIT HORS DU TABLEAU, et les cases s'y rattachent
         // par leur attribut « form ». Un formulaire qui envelopperait les
-        // lignes serait imbriqué dans ceux des étapes — interdit en HTML, et le
+        // lignes serait imbriqué dans ceux des étapes, interdit en HTML, et le
         // navigateur en avale un des deux sans rien dire. ?>
   <form method="post" id="hurt" class="hurt">
     <input type="hidden" name="_t" value="<?= h($csrf) ?>">
@@ -656,7 +656,7 @@ console_crumbs($detail
   //
   // Il sert aux deux vues et aux deux endroits de chaque vue (le geste du
   // jour, en grand ; les autres étapes, repliées). Écrit deux fois, il aurait
-  // divergé sur la confirmation — celle qui empêche d'expédier par erreur.
+  // divergé sur la confirmation, celle qui empêche d'expédier par erreur.
   $przycisk = function (array $e, array $o, string $extra = '') use ($csrf) { ?>
     <button class="etap <?= h($e['etat']) ?><?= $extra !== '' ? ' ' . $extra : '' ?>"
             name="status" value="<?= h($e['code']) ?>"
@@ -670,7 +670,7 @@ console_crumbs($detail
   //
   // C'est LE changement. Ces cinq points dépliés en permanence dans une
   // colonne trop étroite donnaient quatre lignes de texte orange par
-  // commande — 420 px de haut pour un colis, deux colis par écran, sur la
+  // commande, 420 px de haut pour un colis, deux colis par écran, sur la
   // vue la plus utilisée de la maison. Or ce sont des informations de
   // DIAGNOSTIC (« pourquoi celui-là ne part pas »), posées au milieu d'un
   // outil de BALAYAGE (« qu'est-ce qu'il y a à faire aujourd'hui »).
@@ -685,7 +685,7 @@ console_crumbs($detail
 
   // ─── LE TIROIR ────────────────────────────────────────────────────────────
   //
-  // Ouvert par :target — donc par le navigateur, sans une ligne de
+  // Ouvert par :target, donc par le navigateur, sans une ligne de
   // JavaScript, et sur le téléphone de la réserve comme ailleurs. Il porte
   // les cinq points AVEC leurs gestes, et le reste du chemin : la ligne
   // au-dessus n'a plus qu'un seul bouton, toujours à la même place.
@@ -697,13 +697,13 @@ console_crumbs($detail
       <?php $t = $d['termin']; if ($t['terme']): ?>
       <p class="termin-ligne t-<?= h($d['tEt'][0]) ?>">
         <b><?= h($d['tEt'][2]) ?></b>
-        <span>Obiecany czas: <?= (int) $t['delai_h'] ?> godz. od zapłaty — zmienia się w Ustawieniach.</span>
+        <span>Obiecany czas: <?= (int) $t['delai_h'] ?> godz. od zapłaty, zmienia się w Ustawieniach.</span>
       </p>
       <?php endif; ?>
       <ul class="przed-lista">
         <?php foreach ($d['pf']['lignes'] as $lg): ?>
         <li class="<?= h($lg['etat']) ?>">
-          <span class="co"><i aria-hidden="true"><?= ['ok' => '✓', 'no' => '✗', 'wa' => '!', 'brak' => '—'][$lg['etat']] ?? '·' ?></i><?= h($lg['co']) ?></span>
+          <span class="co"><i aria-hidden="true"><?= ['ok' => '✓', 'no' => '✗', 'wa' => '!', 'brak' => '-'][$lg['etat']] ?? '·' ?></i><?= h($lg['co']) ?></span>
           <span class="val"><?= h($lg['val']) ?></span>
           <?php if ($isAdmin && ($lg['agir'] ?? '') !== ''): ?>
           <button class="etap kasa" name="<?= h($lg['agir']) ?>" value="1"><?= h($lg['agirTxt'] ?? 'Zrób') ?></button>
@@ -716,7 +716,7 @@ console_crumbs($detail
         <span class="inne-l">Inny status:</span>
         <?php foreach ($d['autres'] as $e): ?>
           <?php if ($e['etat'] === 'niemozliwy'): ?>
-          <span class="etap niemozliwy" title="Zamówienie anulowane — stanu już nie zmienisz"><?= h($e['txt']) ?></span>
+          <span class="etap niemozliwy" title="Zamówienie anulowane, stanu już nie zmienisz"><?= h($e['txt']) ?></span>
           <?php else: $przycisk($e, $o); endif; ?>
         <?php endforeach; ?>
       </div>
@@ -780,7 +780,7 @@ console_crumbs($detail
       <?php // Le jeton EST le lien qui ouvre le tiroir : une cible de plus à
             // viser au pouce serait une cible de trop. ?>
       <td data-l="Przed wysyłką">
-        <a class="werd w-<?= h($wKl) ?>" href="#s<?= (int) $o['id'] ?>" title="<?= h($wTyt) ?> — pokaż szczegóły">
+        <a class="werd w-<?= h($wKl) ?>" href="#s<?= (int) $o['id'] ?>" title="<?= h($wTyt) ?>, pokaż szczegóły">
           <span class="dokchip <?= $d['pf']['kind'] === 'faktura' ? 'f' : 'p' ?>"><?= h(strtoupper($d['pf']['kind'])) ?></span>
           <b><?= h($wTxt) ?></b><i aria-hidden="true">▾</i>
         </a>
@@ -792,7 +792,7 @@ console_crumbs($detail
         <?php // UN BOUTON QUI VA ÉCHOUER EST PIRE QU'AUCUN BOUTON : il fait
               // cliquer, attendre, puis lire une erreur. L'étape qui émet le
               // document, sur une commande que le contrôle bloque, part en
-              // erreur — et l'envoi par lot refuse DÉJÀ ces commandes côté
+              // erreur, et l'envoi par lot refuse DÉJÀ ces commandes côté
               // serveur. La ligne disait le contraire du lot. ?>
         <a class="etap zablokowany" href="#s<?= (int) $o['id'] ?>"
            title="<?= h(implode(' · ', $d['pf']['blok'])) ?>">Nie wyjdzie</a>
@@ -803,11 +803,11 @@ console_crumbs($detail
           <input type="hidden" name="powiadom" value="1">
           <?php $przycisk($d['suiv'], $o, 'glowny'); ?>
         </form>
-        <?php else: ?><span class="dt">—</span><?php endif; ?>
+        <?php else: ?><span class="dt">-</span><?php endif; ?>
       </td>
     </tr>
     <?php // Le tiroir : une ligne de tableau à part, pleine largeur. C'est
-          // toute la différence — cinq points côte à côte au lieu de cinq
+          // toute la différence, cinq points côte à côte au lieu de cinq
           // paragraphes empilés dans une colonne de 180 px. ?>
     <tr id="s<?= (int) $o['id'] ?>" class="szuflada"><td colspan="9">
       <form method="post">
@@ -826,7 +826,7 @@ console_crumbs($detail
 <?php else: ?>
   <?php // ═══ VUE « TABLICA » ═════════════════════════════════════════════════
         // La position dit l'état : plus une seule pastille ne le répète. Et
-        // l'on voit LA CHARGE — trois à préparer, une coincée à l'expédition —
+        // l'on voit LA CHARGE, trois à préparer, une coincée à l'expédition,
         // ce qu'aucune liste ne montre. En échange, pas de tri et pas de lot :
         // c'est l'écran de l'atelier, pas celui de la recherche. ?>
   <div class="tablica">
@@ -897,7 +897,7 @@ console_crumbs($detail
 
 <?php if ($hurtowa && $isAdmin && $orders): ?>
   <?php // LA BARRE DU LOT. Le libellé se met à jour par un script minuscule ;
-        // sans lui il reste générique et le bouton marche quand même —
+        // sans lui il reste générique et le bouton marche quand même,
         // l'envoi, lui, ne dépend d'aucun JavaScript. ?>
   <div class="lot">
     <div class="lot-in">
@@ -906,7 +906,7 @@ console_crumbs($detail
               data-pyt="Wysłać zaznaczone zamówienia? Wystawi to dokumenty i wyśle je do klientów.">
         Wyślij zaznaczone
       </button>
-      <p id="lotinfo">Zaznacz zamówienia, które wychodzą — dokument, mail i KSeF pójdą za każdym.</p>
+      <p id="lotinfo">Zaznacz zamówienia, które wychodzą, dokument, mail i KSeF pójdą za każdym.</p>
     </div>
   </div>
   <script>

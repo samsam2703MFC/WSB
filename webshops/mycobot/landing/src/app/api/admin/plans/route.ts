@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withAdmin, readJson, badRequest } from '@/lib/api';
 
-/** GET /api/admin/plans — plans with their subscriber counts (§3.3). */
+/** GET /api/admin/plans, plans with their subscriber counts (§3.3). */
 export const GET = withAdmin(async () => {
   const plans = await prisma.plan.findMany({
     orderBy: { sortOrder: 'asc' },
@@ -13,7 +13,7 @@ export const GET = withAdmin(async () => {
   });
 });
 
-/** POST /api/admin/plans — amount is in cents; null means "sur devis". */
+/** POST /api/admin/plans, amount is in cents; null means "sur devis". */
 export async function POST(request: Request) {
   return withAdmin(async () => {
     const body = await readJson<{

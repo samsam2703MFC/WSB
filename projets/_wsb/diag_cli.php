@@ -1,7 +1,7 @@
 <?php
-// diag_cli.php — en ligne de commande seulement (wsm, à chaque push) : ce projet parle-t-il à
+// diag_cli.php, en ligne de commande seulement (wsm, à chaque push) : ce projet parle-t-il à
 // la porte générale WSB ? La même requête que la page de connexion (dostep_lib.php : stan),
-// et une ligne pour le journal — public : ni clé, ni numéro, ni jeton ; l'état, ou l'erreur.
+// et une ligne pour le journal, public : ni clé, ni numéro, ni jeton ; l'état, ou l'erreur.
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/dostep_lib.php';

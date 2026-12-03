@@ -1,7 +1,7 @@
 -- =====================================================================
--- Ola flora — données de départ (seed), spécification §4.
+-- Ola flora, données de départ (seed), spécification §4.
 -- Idempotent : INSERT IGNORE + identifiants explicites (et clés UNIQUE
--- naturelles) — une seconde exécution ne modifie rien.
+-- naturelles), une seconde exécution ne modifie rien.
 -- Un seul tenant (id 1, « Ola flora »), une marque (id 1, « ola flora »).
 -- Aucune donnée personnelle : NIP, adresse, téléphones, e-mails, compte
 -- bancaire, identifiant Tpay laissés vides.
@@ -52,7 +52,7 @@ INSERT IGNORE INTO of_tenants
 VALUES
 (1, 'Ola flora', 'olaflora.pl', NULL, '#cdcb9a', '', 'studio', 'mies', 'aktywny');
 
--- 4.1 Bibliothèque photo du catalogue (20, assets/photos/*.jpeg — fichiers absents du paquet)
+-- 4.1 Bibliothèque photo du catalogue (20, assets/photos/*.jpeg, fichiers absents du paquet)
 INSERT IGNORE INTO of_media
   (id, tenant_id, kind, path, filename, mime, bytes, alt, gallery_category, display_scale, in_public_gallery, sort)
 VALUES
@@ -161,7 +161,7 @@ INSERT IGNORE INTO of_brands
   (id, tenant_id, slug, name, display_name, color_hex, dot_token, logo_media_id,
    sender_name, sender_email, mail_footer, mail_signature, number_prefix, public_domain)
 VALUES
-(1, 1, 'of', 'ola flora', 'Ola flora — dekoracje ślubne', '#cdcb9a', NULL, NULL,
+(1, 1, 'of', 'ola flora', 'Ola flora, dekoracje ślubne', '#cdcb9a', NULL, NULL,
  'Ola flora', '', 'Ola flora · dekoracje ślubne · {{mail}} · {{telefon}}', 'Ola\nOla flora', 'OF', 'olaflora.pl');
 
 -- ---------------------------------------------------------------------
@@ -185,9 +185,9 @@ VALUES
 -- ---------------------------------------------------------------------
 
 INSERT IGNORE INTO of_settings (id, tenant_id, brand_id, skey, svalue, value_type, label) VALUES
-(1,  1, NULL, 'company_name',              'Ola flora — dekoracje ślubne', 'text', 'Nazwa pracowni'),
+(1,  1, NULL, 'company_name',              'Ola flora, dekoracje ślubne', 'text', 'Nazwa pracowni'),
 (2,  1, NULL, 'brand_color_hex',           '#cdcb9a', 'text', 'Kolor marki'),
-(3,  1, NULL, 'brand_color_options',       '["#cdcb9a","#465802","#f1acc0","#730216","#f2edbd","#6c2c25"]', 'json', 'Kolor marki — opcje'),
+(3,  1, NULL, 'brand_color_options',       '["#cdcb9a","#465802","#f1acc0","#730216","#f2edbd","#6c2c25"]', 'json', 'Kolor marki, opcje'),
 (4,  1, NULL, 'nip',                       '', 'text', 'NIP'),
 (5,  1, NULL, 'address',                   '', 'text', 'Adres pracowni'),
 (6,  1, NULL, 'phone',                     '', 'text', 'Telefon'),
@@ -196,9 +196,9 @@ INSERT IGNORE INTO of_settings (id, tenant_id, brand_id, skey, svalue, value_typ
 (9,  1, NULL, 'shop_domain',               'olaflora.pl', 'text', 'Domena sklepu'),
 (10, 1, NULL, 'instagram',                 '@olaflora', 'text', 'Instagram'),
 (11, 1, NULL, 'atelier_address',           '', 'text', 'Adres startowy do liczenia km'),
-(12, 1, NULL, 'atelier_lat',               '', 'text', 'Atelier — szerokość geogr.'),
-(13, 1, NULL, 'atelier_lng',               '', 'text', 'Atelier — długość geogr.'),
-(14, 1, NULL, 'tpay_merchant_id',          '', 'text', 'Tpay — ID sprzedawcy'),
+(12, 1, NULL, 'atelier_lat',               '', 'text', 'Atelier, szerokość geogr.'),
+(13, 1, NULL, 'atelier_lng',               '', 'text', 'Atelier, długość geogr.'),
+(14, 1, NULL, 'tpay_merchant_id',          '', 'text', 'Tpay, ID sprzedawcy'),
 (15, 1, NULL, 'bank_account',              '', 'text', 'Numer konta'),
 (16, 1, NULL, 'km_rate_gr',                '320', 'money_gr', 'Stawka za kilometr'),
 (17, 1, NULL, 'km_own_cost_gr',            '185', 'money_gr', 'Koszt własny kilometra'),
@@ -214,50 +214,50 @@ INSERT IGNORE INTO of_settings (id, tenant_id, brand_id, skey, svalue, value_typ
 (27, 1, NULL, 'form_target_email',         '', 'text', 'Mail docelowy formularza'),
 (28, 1, NULL, 'form_sla_text',             'dwa dni robocze', 'text', 'Czas odpowiedzi (formularz)'),
 (29, 1, NULL, 'call_base_price_gr',        '267500', 'money_gr', 'Cena pakietu bazowego (asystent) = suma pozycji'),
-(30, 1, NULL, 'final_payment_days_before', '14', 'int', 'Płatność końcowa — dni przed wydarzeniem'),
+(30, 1, NULL, 'final_payment_days_before', '14', 'int', 'Płatność końcowa, dni przed wydarzeniem'),
 (31, 1, NULL, 'live_offer_deposit_days',   '7', 'int', 'Trzymanie terminu po rozmowie (dni)'),
 (32, 1, NULL, 'inquiry_number_prefix',     'ZAP', 'text', 'Prefiks numeru zapytania'),
 (33, 1, NULL, 'creator_defaults_json',
  '{"hours":{"from":"08:00","to":"22:00"},"transport":[{"code":"bus","qty":1,"mode":"blok","hours":8},{"code":"laweta","qty":1,"mode":"blok","hours":4},{"code":"kurier","qty":0,"mode":"godz","hours":3}],"personel":[{"code":"florystka","qty":3,"mode":"godz","hours":8},{"code":"asystent","qty":2,"mode":"godz","hours":6},{"code":"kierownik","qty":1,"mode":"blok","hours":8},{"code":"demontaz","qty":2,"mode":"godz","hours":3}],"sprzet":[{"code":"waza40","qty":12,"mode":"blok"},{"code":"stelaz","qty":1,"mode":"blok"},{"code":"lampion","qty":24,"mode":"blok"}],"default_package":"piwonia"}',
- 'json', 'Kreator oferty — ustawienia domyślne'),
+ 'json', 'Kreator oferty, ustawienia domyślne'),
 (34, 1, NULL, 'client_addons_json',
  '[{"code":"swiece","label":"Świece na stołach, 60 szt.","price_gr":48000,"default_on":true},{"code":"brama2","label":"Druga ścianka do zdjęć","price_gr":160000,"default_on":false},{"code":"demontaz","label":"Demontaż tej samej nocy","price_gr":60000,"default_on":false}]',
  'json', 'Dodatki w widoku klienta'),
-(35, 1, NULL, 'call_budget_chips_json',    '[400000,600000,800000,1000000,1500000]', 'json', 'Asystent — chipy budżetu (gr)'),
-(36, 1, NULL, 'call_guest_options_json',   '[30,50,70,90,110,130,150,200]', 'json', 'Asystent — liczba gości (stoły = ceil(n/10))'),
+(35, 1, NULL, 'call_budget_chips_json',    '[400000,600000,800000,1000000,1500000]', 'json', 'Asystent, chipy budżetu (gr)'),
+(36, 1, NULL, 'call_guest_options_json',   '[30,50,70,90,110,130,150,200]', 'json', 'Asystent, liczba gości (stoły = ceil(n/10))'),
 (37, 1, NULL, 'offer_pdf_terms_json',
  '[{"title":"Ważność oferty","text":"30 dni od wystawienia. Po tym terminie ceny kwiatów weryfikuję ponownie."},{"title":"Zadatek","text":"30% przy podpisaniu, płatne linkiem Tpay. Blokuje termin w kalendarzu."},{"title":"Rata druga","text":"35%, 90 dni przed weselem."},{"title":"Płatność końcowa","text":"35%, 14 dni przed weselem."},{"title":"Zmiany w zakresie","text":"Do 30 dni przed terminem bez opłat. Później tylko dodatki, bez zmniejszania zakresu."},{"title":"Rezygnacja","text":"Zadatek pokrywa zamówione kwiaty i rezerwację terminu, nie podlega zwrotowi."},{"title":"Wizja lokalna","text":"Jedno spotkanie w miejscu przyjęcia w cenie, ustalane po podpisaniu."}]',
- 'json', 'Oferta PDF — warunki (str. 3)'),
+ 'json', 'Oferta PDF, warunki (str. 3)'),
 (38, 1, NULL, 'live_offer_terms',
- 'Termin rezerwujemy po wpłacie zadatku. Zmiany zakresu bez kosztów do 30 dni przed ślubem. Kwiaty dobieramy do sezonu — jeśli któryś gatunek będzie niedostępny, proponujemy zamiennik w tej samej cenie. Pełna umowa przyjdzie mailem razem z linkiem do płatności.',
- 'text', 'Oferta na żywo — warunki'),
+ 'Termin rezerwujemy po wpłacie zadatku. Zmiany zakresu bez kosztów do 30 dni przed ślubem. Kwiaty dobieramy do sezonu, jeśli któryś gatunek będzie niedostępny, proponujemy zamiennik w tej samej cenie. Pełna umowa przyjdzie mailem razem z linkiem do płatności.',
+ 'text', 'Oferta na żywo, warunki'),
 (39, 1, NULL, 'contract_payment_text',
  'Płatność linkiem Tpay (przelew, BLIK, karta) albo przelewem na konto {{konto}}. W tytule numer oferty {{numer_oferty}}. Za termin płatności uznaje się dzień zaksięgowania środków. Opóźnienie powyżej 7 dni uprawnia wykonawcę do wstrzymania realizacji do czasu wpłaty.',
- 'text', 'Umowa — akapit płatności'),
+ 'text', 'Umowa, akapit płatności'),
 (40, 1, NULL, 'contract_final_text',
  'Umowę sporządzono w dwóch jednobrzmiących egzemplarzach, po jednym dla każdej ze stron. Podpisanie skanu i odesłanie mailem jest równoważne. Załącznikiem do umowy jest oferta {{numer_oferty}} wraz z wyceną pozycja po pozycji i harmonogramem dnia.',
- 'text', 'Umowa — akapit końcowy'),
+ 'text', 'Umowa, akapit końcowy'),
 (41, 1, NULL, 'disclaimer_seasonal',
  'Zdjęcia pokazują styl kompozycji, nie są zamówionym produktem. Kwiaty to towar świeży i sezonowy.',
- 'text', 'Zastrzeżenie — sezonowość'),
+ 'text', 'Zastrzeżenie, sezonowość'),
 (42, 1, NULL, 'disclaimer_wholesale',
- 'Ceny policzone są według stawek i cen kwiatów z tego dnia. Przy tak długim wyprzedzeniu ceny hurtowe mogą się zmienić — jeśli w chwili dopłaty koszt zakupu wzrośnie, przedstawimy wyliczenie różnicy i poprosimy o jej wyrównanie. Zmiana zawsze jest pokazana pozycja po pozycji, przed płatnością.',
- 'text', 'Zastrzeżenie — ceny hurtowe'),
+ 'Ceny policzone są według stawek i cen kwiatów z tego dnia. Przy tak długim wyprzedzeniu ceny hurtowe mogą się zmienić, jeśli w chwili dopłaty koszt zakupu wzrośnie, przedstawimy wyliczenie różnicy i poprosimy o jej wyrównanie. Zmiana zawsze jest pokazana pozycja po pozycji, przed płatnością.',
+ 'text', 'Zastrzeżenie, ceny hurtowe'),
 (43, 1, NULL, 'pdf_day_schedule_json',
- '[{"at":"06:30","what":"Wyjazd z pracowni, kwiaty w chłodni transportowej"},{"at":"08:00","what":"Montaż dekoracji w kościele"},{"at":"11:00","what":"Dostawa bukietu i butonierek do Panny Młodej"},{"at":"12:30","what":"Montaż sali: stoły, brama, strefa tortu"},{"at":"15:00","what":"Ceremonia — zespół zostaje do przeniesienia kompozycji"},{"at":"22:00","what":"Koniec obsługi; demontaż po ostatnim tańcu"}]',
- 'json', 'Oferta PDF — przykładowy harmonogram dnia'),
+ '[{"at":"06:30","what":"Wyjazd z pracowni, kwiaty w chłodni transportowej"},{"at":"08:00","what":"Montaż dekoracji w kościele"},{"at":"11:00","what":"Dostawa bukietu i butonierek do Panny Młodej"},{"at":"12:30","what":"Montaż sali: stoły, brama, strefa tortu"},{"at":"15:00","what":"Ceremonia, zespół zostaje do przeniesienia kompozycji"},{"at":"22:00","what":"Koniec obsługi; demontaż po ostatnim tańcu"}]',
+ 'json', 'Oferta PDF, przykładowy harmonogram dnia'),
 (44, 1, NULL, 'day_template_json',
- '{"typowy":[{"at":"07:30","min":60,"what":"Załadunek w pracowni","where":"pracownia","team":"2 florystki + kierowca","kind":"zaladunek"},{"at":"09:00","min":150,"what":"Montaż ceremonii","where":"kościół","team":"3 florystki","kind":"montaz"},{"at":"12:30","min":30,"what":"Przejazd na salę","where":null,"team":"cały zespół","kind":"przejazd"},{"at":"13:00","min":210,"what":"Dekoracja sali i stołów","where":"sala","team":"3 florystki + pomoc","kind":"montaz"},{"at":"16:30","min":60,"what":"Ceremonia — obecność na miejscu","where":null,"team":"1 florystka","kind":"obecnosc"},{"at":"23:30","min":90,"what":"Demontaż i odbiór sprzętu","where":"sala","team":"2 florystki","kind":"demontaz"}],"plener":["Brama i ławki w plenerze","Stoły prostokątne, girlandy","Ceremonia w plenerze"],"duzy":["Załadunek — duża realizacja","Instalacja wisząca w stodole","Stoły mieszane i strefa tortu","Demontaż nocny"]}',
- 'json', 'Zapytania — „jak wygląda ten dzień” (szablon)'),
+ '{"typowy":[{"at":"07:30","min":60,"what":"Załadunek w pracowni","where":"pracownia","team":"2 florystki + kierowca","kind":"zaladunek"},{"at":"09:00","min":150,"what":"Montaż ceremonii","where":"kościół","team":"3 florystki","kind":"montaz"},{"at":"12:30","min":30,"what":"Przejazd na salę","where":null,"team":"cały zespół","kind":"przejazd"},{"at":"13:00","min":210,"what":"Dekoracja sali i stołów","where":"sala","team":"3 florystki + pomoc","kind":"montaz"},{"at":"16:30","min":60,"what":"Ceremonia, obecność na miejscu","where":null,"team":"1 florystka","kind":"obecnosc"},{"at":"23:30","min":90,"what":"Demontaż i odbiór sprzętu","where":"sala","team":"2 florystki","kind":"demontaz"}],"plener":["Brama i ławki w plenerze","Stoły prostokątne, girlandy","Ceremonia w plenerze"],"duzy":["Załadunek, duża realizacja","Instalacja wisząca w stodole","Stoły mieszane i strefa tortu","Demontaż nocny"]}',
+ 'json', 'Zapytania, „jak wygląda ten dzień” (szablon)'),
 (45, 1, NULL, 'form_kinds_json',
  '[{"kind":"text","label":"tekst","example":"jedno pole, np. „Pałac Ożarów Mazowiecki”"},{"kind":"two_fields","label":"dwa pola","example":"dwa pola obok siebie, np. imię i imię"},{"kind":"date","label":"kalendarz","example":"wybór dnia z kalendarza, np. 13 czerwca 2026"},{"kind":"choice","label":"wybór (jedna)","example":"lista kafelków, jedna odpowiedź, np. „okrągłe”"},{"kind":"multi","label":"wielokrotny","example":"kafelki, wiele odpowiedzi, np. słodki stół + księga gości"},{"kind":"choice_photo","label":"wybór + zdjęcie","example":"kafelki ze zdjęciem stylu, np. „boho”"},{"kind":"colors","label":"palety kolorów","example":"paleta + akcenty + pole na uwagi"},{"kind":"number","label":"liczba","example":"licznik ze strzałkami, np. 8 stołów"},{"kind":"contact","label":"kontakt","example":"mail i telefon, z walidacją"},{"kind":"long_text","label":"długi tekst","example":"pole wielolinijkowe na opis wizji"}]',
- 'json', 'Formularz — typy odpowiedzi'),
-(46, 1, NULL, 'form_calendar_start',       '2027-06', 'text', 'Formularz — miesiąc startowy kalendarza'),
+ 'json', 'Formularz, typy odpowiedzi'),
+(46, 1, NULL, 'form_calendar_start',       '2027-06', 'text', 'Formularz, miesiąc startowy kalendarza'),
 (47, 1, NULL, 'gallery_categories_json',
  '[{"code":null,"label":"wszystko"},{"code":"bukiety","label":"bukiety"},{"code":"ceremonia","label":"ceremonia"},{"code":"sala","label":"sala"},{"code":"detale","label":"detale"},{"code":"firmy","label":"dla firm"},{"code":"kwiaty","label":"kwiaty"},{"code":"para","label":"para młoda"}]',
- 'json', 'Strona — kategorie galerii'),
-(48, 1, NULL, 'realisation_moods_json',    '["bez zgrzytów","dobrze, z poprawkami","było ciężko","nie powtarzam"]', 'json', 'Realizacje — ocena „Jak poszło?”'),
-(49, 1, NULL, 'realisation_photo_slots_json', '[{"code":"okladka","label":"okładka"},{"code":"ceremonia","label":"ceremonia"},{"code":"sala","label":"sala"},{"code":"detale","label":"detale"}]', 'json', 'Realizacje — sloty zdjęć');
+ 'json', 'Strona, kategorie galerii'),
+(48, 1, NULL, 'realisation_moods_json',    '["bez zgrzytów","dobrze, z poprawkami","było ciężko","nie powtarzam"]', 'json', 'Realizacje, ocena „Jak poszło?”'),
+(49, 1, NULL, 'realisation_photo_slots_json', '[{"code":"okladka","label":"okładka"},{"code":"ceremonia","label":"ceremonia"},{"code":"sala","label":"sala"},{"code":"detale","label":"detale"}]', 'json', 'Realizacje, sloty zdjęć');
 
 -- Intégrations : configuration non secrète seulement, statut « nieskonfig »
 INSERT IGNORE INTO of_integrations (id, tenant_id, kind, config_json, secret_enc, status) VALUES
@@ -286,7 +286,7 @@ INSERT IGNORE INTO of_venues (id, tenant_id, name, address, kind, distance_km, r
 (12, 1, 'Hotel Bristol, Warszawa',                    NULL, 'hotel',    6.0, 1);
 
 -- ---------------------------------------------------------------------
--- 4.7 Formularz (wizard) — 12 kroków
+-- 4.7 Formularz (wizard), 12 kroków
 -- ---------------------------------------------------------------------
 
 INSERT IGNORE INTO of_form_questions
@@ -301,17 +301,17 @@ VALUES
 (4,  1, 1, 'goscie',      4,  'skala',       'Ilu gości planujecie?',
      'Liczba gości przekłada się wprost na liczbę kompozycji.', 'Osiemdziesiąt osób to zwykle dziesięć stołów.', 'choice', 1, 0, 10, NULL, NULL),
 (5,  1, 1, 'stoly',       5,  'układ sali',  'Jakie stoły będą na sali?',
-     'Okrągłe biorą niskie kompozycje, prostokątne — biegnące girlandy.', 'Prostokątne stoły pozwalają na girlandy przez cały blat.', 'choice', 1, 0, 14, NULL, NULL),
+     'Okrągłe biorą niskie kompozycje, prostokątne, biegnące girlandy.', 'Prostokątne stoły pozwalają na girlandy przez cały blat.', 'choice', 1, 0, 14, NULL, NULL),
 (6,  1, 1, 'prezydialny', 6,  'układ sali',  'Siedzicie z gośćmi czy przy osobnym stole?',
-     'Stół prezydialny dekoruję inaczej — z frontem widocznym dla sali.', 'Front stołu prezydialnego widzi cała sala.', 'choice', 1, 0, 17, NULL, NULL),
+     'Stół prezydialny dekoruję inaczej, z frontem widocznym dla sali.', 'Front stołu prezydialnego widzi cała sala.', 'choice', 1, 0, 17, NULL, NULL),
 (7,  1, 1, 'ceremonia',   7,  'ceremonia',   'Gdzie będzie ceremonia?',
-     'Kościół, plener czy urząd — każde miejsce ma inne zasady montażu.', 'W plenerze liczy się wiatr i godzina słońca.', 'choice', 1, 0, 18, NULL, NULL),
+     'Kościół, plener czy urząd, każde miejsce ma inne zasady montażu.', 'W plenerze liczy się wiatr i godzina słońca.', 'choice', 1, 0, 18, NULL, NULL),
 (8,  1, 1, 'dodatki',     8,  'zakres',      'Co jeszcze dekorujemy?',
-     'Zaznaczcie wszystko, co planujecie — także to niepewne.', 'Strefy dodatkowe wyceniam osobną pozycją.', 'multi', 1, 0, 6, NULL, NULL),
+     'Zaznaczcie wszystko, co planujecie, także to niepewne.', 'Strefy dodatkowe wyceniam osobną pozycją.', 'multi', 1, 0, 6, NULL, NULL),
 (9,  1, 1, 'styl',        9,  'styl',        'Jaki styl jest Wam najbliższy?',
-     'Wybierzcie jeden — pokażę, jakie kwiaty za nim stoją.', NULL, 'choice_photo', 1, 0, 3, NULL, NULL),
+     'Wybierzcie jeden, pokażę, jakie kwiaty za nim stoją.', NULL, 'choice_photo', 1, 0, 3, NULL, NULL),
 (10, 1, 1, 'kolory',      10, 'kolorystyka', 'Jaka kolorystyka Wam się podoba?',
-     'Wybierzcie paletę, potem dorzućcie akcent. Napiszcie też, czego na pewno nie chcecie.', 'Paleta zmienia się z sezonem — dobieram najbliższą odmianę.', 'colors', 1, 0, 4, 'Biel, kremy, dużo zieleni. Bez różu.', 2),
+     'Wybierzcie paletę, potem dorzućcie akcent. Napiszcie też, czego na pewno nie chcecie.', 'Paleta zmienia się z sezonem, dobieram najbliższą odmianę.', 'colors', 1, 0, 4, 'Biel, kremy, dużo zieleni. Bez różu.', 2),
 (11, 1, 1, 'budzet',      11, 'budżet',      'Jaki budżet planujecie?',
      'Widełki wystarczą. Dzięki nim od razu proponuję realny zakres.', 'Podaję ceny pozycja po pozycji, bez ryczałtu.', 'choice', 1, 0, 9, NULL, NULL),
 (12, 1, 1, 'kontakt',     12, 'na koniec',   'Gdzie mam wysłać propozycję?',
@@ -359,9 +359,9 @@ INSERT IGNORE INTO of_form_question_options (id, question_id, label, sort, photo
 (903, 9, 'nowoczesny',            3, 13, 'Antorium, storczyki, mocna forma i mało gatunków.'),
 (904, 9, 'minimalistyczny',       4, 11, 'Jeden gatunek, powtórzony. Kalie albo tulipany.'),
 (905, 9, 'garden / naturalny',    5, 1,  'Kosmos, dzika marchew, trawy i zioła.'),
-(906, 9, 'glamour',               6, 9,  'Róże, hortensje, amarantus — pełne, ciężkie kompozycje.'),
+(906, 9, 'glamour',               6, 9,  'Róże, hortensje, amarantus, pełne, ciężkie kompozycje.'),
 (907, 9, 'boho',                  7, 20, 'Cynie, dalie, suchy pampas i wstążki.'),
-(908, 9, 'jeszcze nie wiemy',     8, 4,  'Bez obaw — dobierzemy razem przy pierwszej rozmowie.'),
+(908, 9, 'jeszcze nie wiemy',     8, 4,  'Bez obaw, dobierzemy razem przy pierwszej rozmowie.'),
 -- budżet
 (1101, 11, '8 000 – 15 000 zł',  1, NULL, NULL),
 (1102, 11, '15 000 – 25 000 zł', 2, NULL, NULL),
@@ -423,18 +423,18 @@ VALUES
 (6,  1, 1, 'oltarz',        'OF-CER-01', 2, 'Dekoracja ołtarza, podstawowa',            65000, 23000, 'kpl.', 1,  1, 16,   NULL, 'kwiaty', 1, 6),
 (7,  1, 1, 'lawki',         'OF-CER-02', 2, 'Dekoracja ławek',                           6000,  1800, 'szt.', 10, 0, 2,    'Co druga ławka wystarcza, żeby przejście wyglądało na pełne.', 'kwiaty', 1, 7),
 (8,  1, 1, 'luk',           'OF-CER-03', 2, 'Łuk kwiatowy na ceremonię w plenerze',    240000, 82000, 'kpl.', 1,  0, 4,    'W plenerze łuk zastępuje ołtarz, a potem przenosimy go na salę jako tło do zdjęć.', 'kwiaty', 1, 8),
-(9,  1, 1, 'platki',        'OF-CER-04', 2, 'Płatki dla dzieci',                         9000,  2500, 'kpl.', 1,  0, 17,   'Dzieci sypią płatki przed Wami — goście to uwielbiają.', 'kwiaty', 1, 9),
+(9,  1, 1, 'platki',        'OF-CER-04', 2, 'Płatki dla dzieci',                         9000,  2500, 'kpl.', 1,  0, 17,   'Dzieci sypią płatki przed Wami, goście to uwielbiają.', 'kwiaty', 1, 9),
 (10, 1, 1, 'przeniesienie', 'OF-CER-05', 2, 'Przeniesienie dekoracji z kościoła na salę', 38000, 16000, 'usł.', 1,  0, 5,    'Te same kwiaty pracują dwa razy: rano w kościele, wieczorem na sali.', 'kwiaty', 1, 10),
 (11, 1, 1, 'stoly',         'OF-PRZ-01', 3, 'Kompozycja na stół gościnny, niska',       18000,  6000, 'szt.', 8,  1, 14,   NULL, 'kwiaty', 1, 11),
 (12, 1, 1, 'prezydialny',   'OF-PRZ-02', 3, 'Girlanda na stół prezydialny',            120000, 38000, 'kpl.', 1,  0, 15,   'Wasz stół jest na co drugim zdjęciu z przyjęcia.', 'kwiaty', 1, 12),
-(13, 1, 1, 'slodki',        'OF-PRZ-03', 3, 'Dekoracja słodkiego stołu',                65000, 19000, 'kpl.', 1,  0, NULL, 'Tort i ciasta stoją cały wieczór — kwiaty robią z nich osobne miejsce.', 'kwiaty', 1, 13),
+(13, 1, 1, 'slodki',        'OF-PRZ-03', 3, 'Dekoracja słodkiego stołu',                65000, 19000, 'kpl.', 1,  0, NULL, 'Tort i ciasta stoją cały wieczór, kwiaty robią z nich osobne miejsce.', 'kwiaty', 1, 13),
 (14, 1, 1, 'lustro',        'OF-PRZ-04', 3, 'Lustro selfie z kwiatami',                 85000, 24000, 'kpl.', 1,  0, NULL, 'Goście sami robią zdjęcia. To dekoracja, która pracuje przez cały wieczór.', 'kwiaty', 1, 14),
 (15, 1, 1, 'scianka',       'OF-PRZ-05', 3, 'Ścianka kwiatowa',                        280000, 95000, 'kpl.', 1,  0, 6,    'Jedno miejsce, w którym każdy chce mieć zdjęcie z Wami.', 'kwiaty', 1, 15),
 (16, 1, 1, 'ksiega',        'OF-PRZ-06', 3, 'Stojak na księgę gości z kwiatami',        24000,  7000, 'kpl.', 1,  0, NULL, 'Mały akcent przy wejściu, goście od razu wiedzą, gdzie się wpisać.', 'kwiaty', 1, 16),
 (17, 1, 1, 'lampiony',      'OF-PRZ-07', 3, 'Świece i lampiony, wynajem',                1200,   300, 'szt.', 30, 0, NULL, 'Wieczorem to światło robi nastrój.', 'kwiaty', 1, 17),
 (18, 1, 1, 'dojazd',        'OF-USL-01', 4, 'Dojazd do 30 km od pracowni',              12000,  6000, 'usł.', 1,  1, NULL, NULL, 'transport', 1, 18),
 (19, 1, 1, 'florystka',     'OF-USL-02', 4, 'Florystka na miejscu, 8 h',                76000, 42000, 'usł.', 1,  0, NULL, 'Ktoś od nas pilnuje dekoracji przez cały dzień i poprawia, co trzeba.', 'personel', 1, 19),
-(20, 1, 1, 'demontaz',      'OF-USL-03', 4, 'Demontaż po weselu',                       45000, 22000, 'usł.', 1,  0, NULL, 'Rano po weselu nie musicie nic sprzątać — zabieramy wszystko sami.', 'personel', 1, 20);
+(20, 1, 1, 'demontaz',      'OF-USL-03', 4, 'Demontaż po weselu',                       45000, 22000, 'usł.', 1,  0, NULL, 'Rano po weselu nie musicie nic sprzątać, zabieramy wszystko sami.', 'personel', 1, 20);
 
 INSERT IGNORE INTO of_catalogue_upgrades (id, item_id, name, price_gr, cost_gr, photo_media_id, pitch) VALUES
 (1, 1,  'Bukiet z piwonią i różą ogrodową',     60000,  21000, 9,    'Piwonie są w czerwcu w szczycie. Bukiet będzie pełniejszy i dłużej trzyma formę.'),
@@ -448,9 +448,9 @@ INSERT IGNORE INTO of_catalogue_upgrades (id, item_id, name, price_gr, cost_gr, 
 -- (pakiet bazowy : 42000 + 4500 + 65000 + 8 × 18000 + 12000 = 267 500 gr).
 INSERT IGNORE INTO of_packages (id, tenant_id, brand_id, code, label, fixed_price_gr, is_default, sort) VALUES
 (1, 1, 1, 'bazowy',   'Pakiet bazowy ola flora',  NULL, 0, 0),
-(2, 1, 1, 'kamelia',  'Kamelia — podstawowy',     NULL, 0, 1),
-(3, 1, 1, 'piwonia',  'Piwonia — pełny',          NULL, 1, 2),
-(4, 1, 1, 'magnolia', 'Magnolia — rozbudowany',   NULL, 0, 3);
+(2, 1, 1, 'kamelia',  'Kamelia, podstawowy',     NULL, 0, 1),
+(3, 1, 1, 'piwonia',  'Piwonia, pełny',          NULL, 1, 2),
+(4, 1, 1, 'magnolia', 'Magnolia, rozbudowany',   NULL, 0, 3);
 
 -- Kreator : « ołtarz 1 350 zł » = wersja rozbudowana (use_upgrade = 1),
 -- « brama / ścianka 2 400 zł » = łuk kwiatowy (OF-CER-03).
@@ -492,7 +492,7 @@ VALUES
 -- transport
 (7,  1, NULL, 'bus',       'transport', 'Bus 9-osobowy z kierowcą',       NULL, NULL, 64000, 9500,  5800, NULL, NULL, 'blok', 1, 1),
 (8,  1, NULL, 'laweta',    'transport', 'Przyczepa na konstrukcje',       NULL, NULL, 28000, 4500,  2600, NULL, NULL, 'blok', 1, 2),
-(9,  1, NULL, 'kurier',    'transport', 'Drugi kurs — świeże kwiaty',     NULL, NULL, 32000, 7000,  4000, NULL, NULL, 'godz', 1, 3),
+(9,  1, NULL, 'kurier',    'transport', 'Drugi kurs, świeże kwiaty',     NULL, NULL, 32000, 7000,  4000, NULL, NULL, 'godz', 1, 3),
 -- personel
 (10, 1, NULL, 'florystka', 'personel',  'Florystka',                      NULL, NULL, 78000, 9500,  5200, NULL, NULL, 'godz', 1, 1),
 (11, 1, NULL, 'asystent',  'personel',  'Asystent montażu',               NULL, NULL, 52000, 6500,  3800, NULL, NULL, 'godz', 1, 2),
@@ -500,7 +500,7 @@ VALUES
 (13, 1, NULL, 'demontaz',  'personel',  'Obsługa demontażu (noc)',        NULL, NULL, 60000, 8500,  4800, NULL, NULL, 'godz', 1, 4);
 
 -- ---------------------------------------------------------------------
--- 4.9 Zmienne i szablony maili — un seul système, syntaxe {{zmienna}}
+-- 4.9 Zmienne i szablony maili, un seul système, syntaxe {{zmienna}}
 -- (variables de la Poczta {x} renommées : {imiona}→{{para}},
 --  {data}→{{data_wydarzenia}}, {telefon pracowni}→{{telefon}} …)
 -- ---------------------------------------------------------------------
@@ -554,23 +554,23 @@ VALUES
  'Termin {{data_wydarzenia}} jest już zajęty',
  'Dzień dobry {{para}},\n\nbardzo dziękuję za zapytanie. Niestety {{data_wydarzenia}} mam już komplet wesel i nie mogę przyjąć kolejnego.\n\nJeśli termin jest jeszcze do zmiany, chętnie sprawdzę sąsiednie soboty.\n\n{{podpis}}', 2),
 (3, 1, 1, 'oferta_weselna', 'oferty', 'Oferta weselna',
- 'Wasza oferta — Ola flora',
- 'Cześć {{para}},\n\nw załączniku oferta na {{data_wydarzenia}}, {{miejsce}}. Rozbiłam ją na cztery bloki: kwiaty, zespół, dojazd i wynajem sprzętu — żebyście widzieli, z czego składa się każda złotówka.\n\nSuma: {{kwota}}. Zadatek {{zadatek}} (30%) rezerwuje termin, pozostałe dwie raty po 35% płacicie 90 i 14 dni przed weselem.\n\nOferta jest ważna do {{waznosc}}. Jeśli coś chcecie zmienić — piszcie, poprawiam i wysyłam nową wersję.\n\nOla',
+ 'Wasza oferta, Ola flora',
+ 'Cześć {{para}},\n\nw załączniku oferta na {{data_wydarzenia}}, {{miejsce}}. Rozbiłam ją na cztery bloki: kwiaty, zespół, dojazd i wynajem sprzętu, żebyście widzieli, z czego składa się każda złotówka.\n\nSuma: {{kwota}}. Zadatek {{zadatek}} (30%) rezerwuje termin, pozostałe dwie raty po 35% płacicie 90 i 14 dni przed weselem.\n\nOferta jest ważna do {{waznosc}}. Jeśli coś chcecie zmienić, piszcie, poprawiam i wysyłam nową wersję.\n\nOla',
  '["oferta_pdf","umowa_pdf","link_tpay"]', 'ręcznie, z kreatora oferty', 1,
- 'Wasza oferta — Ola flora',
- 'Cześć {{para}},\n\nw załączniku oferta na {{data_wydarzenia}}, {{miejsce}}. Rozbiłam ją na cztery bloki: kwiaty, zespół, dojazd i wynajem sprzętu — żebyście widzieli, z czego składa się każda złotówka.\n\nSuma: {{kwota}}. Zadatek {{zadatek}} (30%) rezerwuje termin, pozostałe dwie raty po 35% płacicie 90 i 14 dni przed weselem.\n\nOferta jest ważna do {{waznosc}}. Jeśli coś chcecie zmienić — piszcie, poprawiam i wysyłam nową wersję.\n\nOla', 3),
-(4, 1, 1, 'oferta_link_na_zywo', 'oferty', 'Oferta weselna — link na żywo',
+ 'Wasza oferta, Ola flora',
+ 'Cześć {{para}},\n\nw załączniku oferta na {{data_wydarzenia}}, {{miejsce}}. Rozbiłam ją na cztery bloki: kwiaty, zespół, dojazd i wynajem sprzętu, żebyście widzieli, z czego składa się każda złotówka.\n\nSuma: {{kwota}}. Zadatek {{zadatek}} (30%) rezerwuje termin, pozostałe dwie raty po 35% płacicie 90 i 14 dni przed weselem.\n\nOferta jest ważna do {{waznosc}}. Jeśli coś chcecie zmienić, piszcie, poprawiam i wysyłam nową wersję.\n\nOla', 3),
+(4, 1, 1, 'oferta_link_na_zywo', 'oferty', 'Oferta weselna, link na żywo',
  'Wasza oferta, Ola flora ({{numer}})',
  'Dzień dobry {{para}},\n\nw załączniku oferta dekoracji na {{data_wydarzenia}}, {{miejsce}}. Całość: {{kwota}}.\n\nOfertę możecie też oglądać na żywo pod linkiem: {{link_oferty}}\nTermin rezerwuję po wpłacie zadatku {{zadatek}}.\n\n{{podpis}}',
  '["oferta_pdf","link_tpay"]', 'ręcznie, z Poczty / asystenta rozmowy', 1,
  'Wasza oferta, Ola flora ({{numer}})',
  'Dzień dobry {{para}},\n\nw załączniku oferta dekoracji na {{data_wydarzenia}}, {{miejsce}}. Całość: {{kwota}}.\n\nOfertę możecie też oglądać na żywo pod linkiem: {{link_oferty}}\nTermin rezerwuję po wpłacie zadatku {{zadatek}}.\n\n{{podpis}}', 4),
-(5, 1, 1, 'oferta_kreator', 'oferty', 'Wysyłka oferty — treść z kreatora',
+(5, 1, 1, 'oferta_kreator', 'oferty', 'Wysyłka oferty, treść z kreatora',
  'Wasza oferta, Ola flora ({{numer}})',
- 'Cześć {{para}},\n\nwysyłamy Waszą ofertę. Klikając link niżej widzicie ją na żywo — możecie włączać i wyłączać opcje, suma przelicza się od razu.\n\nZadatek {{zadatek}} opłacacie przez Tpay, dwie kolejne raty (po 35%) — 90 i 14 dni przed terminem.\n\nOla',
+ 'Cześć {{para}},\n\nwysyłamy Waszą ofertę. Klikając link niżej widzicie ją na żywo, możecie włączać i wyłączać opcje, suma przelicza się od razu.\n\nZadatek {{zadatek}} opłacacie przez Tpay, dwie kolejne raty (po 35%), 90 i 14 dni przed terminem.\n\nOla',
  '["oferta_pdf","link_tpay"]', 'domyślna treść okna „Wyślij ofertę” w kreatorze', 1,
  'Wasza oferta, Ola flora ({{numer}})',
- 'Cześć {{para}},\n\nwysyłamy Waszą ofertę. Klikając link niżej widzicie ją na żywo — możecie włączać i wyłączać opcje, suma przelicza się od razu.\n\nZadatek {{zadatek}} opłacacie przez Tpay, dwie kolejne raty (po 35%) — 90 i 14 dni przed terminem.\n\nOla', 5),
+ 'Cześć {{para}},\n\nwysyłamy Waszą ofertę. Klikając link niżej widzicie ją na żywo, możecie włączać i wyłączać opcje, suma przelicza się od razu.\n\nZadatek {{zadatek}} opłacacie przez Tpay, dwie kolejne raty (po 35%), 90 i 14 dni przed terminem.\n\nOla', 5),
 (6, 1, 1, 'przypomnienie_oferta', 'oferty', 'Przypomnienie o ofercie',
  'Czy oferta na {{data_wydarzenia}} jest aktualna?',
  'Dzień dobry {{para}},\n\nwracam do oferty {{numer}}. Trzymam dla Was termin jeszcze przez kilka dni. Jeśli coś chcecie zmienić, napiszcie, poprawię.\n\n{{podpis}}',
@@ -583,11 +583,11 @@ VALUES
  '["link_tpay"]', 'automat, +1 dzień od akceptacji oferty', 1,
  'Zadatek {{zadatek}} do {{termin}}',
  'Dzień dobry {{para}},\n\nprzypominam o zadatku {{zadatek}} za dekoracje na {{data_wydarzenia}}. Termin płatności: {{termin}}.\n\nLink do płatności: {{link_tpay}}\n\n{{podpis}}', 7),
-(8, 1, 1, 'przypomnienie_zadatek_termin', 'platnosci', 'Przypomnienie o zadatku — trzymany termin',
- 'Zadatek za {{data_wydarzenia}} — przypomnienie',
+(8, 1, 1, 'przypomnienie_zadatek_termin', 'platnosci', 'Przypomnienie o zadatku, trzymany termin',
+ 'Zadatek za {{data_wydarzenia}}, przypomnienie',
  'Cześć {{para}},\n\nTermin {{data_wydarzenia}} trzymam dla Was do {{waznosc}}. Zadatek {{zadatek}} można zapłacić tym linkiem: {{link_tpay}}.\n\nPo zaksięgowaniu dostaniecie potwierdzenie i wchodzimy w projekt dekoracji.\n\nOla',
  '["link_tpay"]', 'ręcznie / automat (Parametry: D-7 od akceptacji)', 1,
- 'Zadatek za {{data_wydarzenia}} — przypomnienie',
+ 'Zadatek za {{data_wydarzenia}}, przypomnienie',
  'Cześć {{para}},\n\nTermin {{data_wydarzenia}} trzymam dla Was do {{waznosc}}. Zadatek {{zadatek}} można zapłacić tym linkiem: {{link_tpay}}.\n\nPo zaksięgowaniu dostaniecie potwierdzenie i wchodzimy w projekt dekoracji.\n\nOla', 8),
 (9, 1, 1, 'potwierdzenie_platnosci', 'platnosci', 'Potwierdzenie płatności',
  'Wpłata zaksięgowana, {{numer}}',
@@ -596,10 +596,10 @@ VALUES
  'Wpłata zaksięgowana, {{numer}}',
  'Dzień dobry {{para}},\n\npotwierdzam wpłatę {{kwota}}. Faktura w załączniku. Termin {{data_wydarzenia}} jest Wasz.\n\n{{podpis}}', 9),
 (10, 1, 1, 'potwierdzenie_platnosci_tpay', 'platnosci', 'Potwierdzenie płatności Tpay',
- 'Płatność zaksięgowana — dziękujemy',
+ 'Płatność zaksięgowana, dziękujemy',
  'Dzień dobry,\n\nPłatność {{kwota}} została zaksięgowana. Zamówienie na {{data_wydarzenia}} jest potwierdzone.\n\nFaktura idzie osobnym mailem w ciągu dwóch dni roboczych.\n\nDziękujemy.',
  '[]', 'automat, po zaksięgowaniu raty II i III', 1,
- 'Płatność zaksięgowana — dziękujemy',
+ 'Płatność zaksięgowana, dziękujemy',
  'Dzień dobry,\n\nPłatność {{kwota}} została zaksięgowana. Zamówienie na {{data_wydarzenia}} jest potwierdzone.\n\nFaktura idzie osobnym mailem w ciągu dwóch dni roboczych.\n\nDziękujemy.', 10),
 (11, 1, 1, 'plan_dnia', 'realizacja', 'Plan dnia przed weselem',
  'Plan montażu na {{data_wydarzenia}}',
@@ -625,7 +625,7 @@ VALUES
 (4,  1, 1, 'oferta_mail_d3',      4,  'stage_enter',  'oferta_wyslana',       NULL,             3,   NULL,
      'mail', 6,    NULL, 'Przypomnienie o ofercie, link na żywo w mailu (scala „oferta bez odpowiedzi” z Poczty).', 1),
 (5,  1, 1, 'oferta_sms_wygasa',   5,  'stage_enter',  'oferta_wyslana',       NULL,             23,  NULL,
-     'sms',  NULL, 'Oferta wygasa za 7 dni — pytania?', 'Oferta wygasa za 7 dni — pytania? (D+23 przy ważności 30 dni)', 1),
+     'sms',  NULL, 'Oferta wygasa za 7 dni, pytania?', 'Oferta wygasa za 7 dni, pytania? (D+23 przy ważności 30 dni)', 1),
 (6,  1, 1, 'akcept_mail_d0',      6,  'stage_enter',  'oferta_zaakceptowana', NULL,             0,   NULL,
      'mail', NULL, NULL, 'Umowa i link Tpay na zadatek 30%.', 1),
 (7,  1, 1, 'akcept_zadatek_d1',   7,  'system_event', NULL,                   'offer_accepted', 1,   NULL,
@@ -689,11 +689,11 @@ INSERT IGNORE INTO of_contract_clauses (id, tenant_id, brand_id, sort, ckey, tit
  'Strony dążą do porozumienia. W braku ugody sprawę rozstrzyga sąd właściwy dla siedziby wykonawcy. W sprawach nieuregulowanych stosuje się Kodeks cywilny.', 1);
 
 -- ---------------------------------------------------------------------
--- 4.5 Retroplan — un seul modèle = RETRO_TASKS ∪ RELANS, trié par offset
+-- 4.5 Retroplan, un seul modèle = RETRO_TASKS ∪ RELANS, trié par offset
 -- ---------------------------------------------------------------------
 
 INSERT IGNORE INTO of_retro_templates (id, tenant_id, brand_id, name, is_default) VALUES
-(1, 1, 1, 'Wesele — retroplan standardowy', 1);
+(1, 1, 1, 'Wesele, retroplan standardowy', 1);
 
 INSERT IGNORE INTO of_retro_template_steps (id, template_id, sort, offset_days, name, default_assignee, channel, kind) VALUES
 (1,  1, 1,  -300, 'Rozmowa i wysłanie oferty',            'właścicielka',      NULL,         'zadanie'),
@@ -714,19 +714,19 @@ INSERT IGNORE INTO of_retro_template_steps (id, template_id, sort, offset_days, 
 (16, 1, 16,    1, 'Demontaż i zwrot sprzętu',             'transport i montaż', NULL,        'zadanie');
 
 -- ---------------------------------------------------------------------
--- 4.6 Cartes de mission — checklists de base par rôle
+-- 4.6 Cartes de mission, checklists de base par rôle
 -- ---------------------------------------------------------------------
 
 INSERT IGNORE INTO of_mission_templates
   (id, tenant_id, role, name, sort, window_start, window_end, meet_time, meet_place, transport, kit_text)
 VALUES
-(1, 1, 'kierownik montażu', 'Checklista bazowa — kierownik montażu', 1, '07:30:00', '16:00:00', '07:30:00', 'atelier',
+(1, 1, 'kierownik montażu', 'Checklista bazowa, kierownik montażu', 1, '07:30:00', '16:00:00', '07:30:00', 'atelier',
  'Bus 9-os. (prowadzi transport)', '1× stelaż łukowy 2,4 m\n12× wazon szklany 40 cm\n2× podstawa dębowa'),
-(2, 1, 'florystka', 'Checklista bazowa — florystka', 2, '06:00:00', '14:00:00', '06:00:00', 'chłodnia',
+(2, 1, 'florystka', 'Checklista bazowa, florystka', 2, '06:00:00', '14:00:00', '06:00:00', 'chłodnia',
  'Bus 9-os.', '24× lampion szklany\nskrzynki transportowe'),
-(3, 1, 'transport i montaż', 'Checklista bazowa — transport i montaż', 3, '07:00:00', '17:00:00', '07:00:00', 'garaż',
+(3, 1, 'transport i montaż', 'Checklista bazowa, transport i montaż', 3, '07:00:00', '17:00:00', '07:00:00', 'garaż',
  'Bus + przyczepa na konstrukcje', 'przyczepa na konstrukcje\npasy\n2× drabina'),
-(4, 1, 'obsługa demontażu', 'Checklista bazowa — obsługa demontażu', 4, '22:00:00', '01:00:00', '22:00:00', 'na miejscu',
+(4, 1, 'obsługa demontażu', 'Checklista bazowa, obsługa demontażu', 4, '22:00:00', '01:00:00', '22:00:00', 'na miejscu',
  'Bus 9-os.', 'zwrot całego sprzętu do magazynu');
 
 INSERT IGNORE INTO of_mission_template_tasks (id, template_id, sort, at_time, name) VALUES
@@ -744,7 +744,7 @@ INSERT IGNORE INTO of_mission_template_tasks (id, template_id, sort, at_time, na
 (12, 3, 3, '08:00:00', 'Dojazd 14 km'),
 (13, 3, 4, '13:00:00', 'Drugi kurs po świeże kwiaty'),
 (14, 4, 1, '22:15:00', 'Demontaż stelaża'),
-(15, 4, 2, '23:00:00', 'Spis sprzętu — braki i uszkodzenia'),
+(15, 4, 2, '23:00:00', 'Spis sprzętu, braki i uszkodzenia'),
 (16, 4, 3, '00:30:00', 'Zwrot do magazynu');
 
 -- ---------------------------------------------------------------------
@@ -752,7 +752,7 @@ INSERT IGNORE INTO of_mission_template_tasks (id, template_id, sort, at_time, na
 -- ---------------------------------------------------------------------
 
 INSERT IGNORE INTO of_call_scripts (id, tenant_id, brand_id, name, base_package_id, base_price_gr, is_default) VALUES
-(1, 1, 1, 'Rozmowa weselna — domyślny', 1, 267500, 1);
+(1, 1, 1, 'Rozmowa weselna, domyślny', 1, 267500, 1);
 
 INSERT IGNORE INTO of_call_script_steps (id, script_id, sort, skey, kind, title, minutes, say_text) VALUES
 (1, 1, 1, 's1', 'intro',   'dzień dobry',      2,
@@ -760,9 +760,9 @@ INSERT IGNORE INTO of_call_script_steps (id, script_id, sort, skey, kind, title,
 (2, 1, 2, 's2', 'talk',    'przedstawienie',   5,
  'Robimy tylko wesela. Najpierw projekt dekoracji, potem zadatek 30%, a w dniu ślubu przyjeżdżamy, montujemy i wychodzimy, zanim przyjdą goście.'),
 (3, 1, 3, 's3', 'budget',  'budżet',           3,
- 'Jaki budżet przeznaczacie na kwiaty i dekoracje? Nie musi być dokładny — pomoże mi dobrać to, co ma sens.'),
+ 'Jaki budżet przeznaczacie na kwiaty i dekoracje? Nie musi być dokładny, pomoże mi dobrać to, co ma sens.'),
 (4, 1, 4, 's4', 'library', 'dobór dekoracji',  15,
- 'W pakiecie bazowym macie już bukiet, ołtarz i stoły. Z resztą budżetu możemy zrobić kilka rzeczy — pokażę, co daje najwięcej na zdjęciach.'),
+ 'W pakiecie bazowym macie już bukiet, ołtarz i stoły. Z resztą budżetu możemy zrobić kilka rzeczy, pokażę, co daje najwięcej na zdjęciach.'),
 (5, 1, 5, 's5', 'summary', 'podsumowanie',     5,
  'Podsumuję, co wybraliśmy. Ofertę z linkiem do zadatku wyślę dziś do 18:00, a termin trzymam dla Was przez 7 dni.');
 
@@ -782,7 +782,7 @@ INSERT IGNORE INTO of_call_script_step_items (step_id, catalogue_item_id, sort) 
 (4, 14, 1), (4, 13, 2), (4, 19, 3);  -- s4 : lustro, słodki stół, florystka
 
 -- ---------------------------------------------------------------------
--- 4.12 CMS — witryna „ola flora”
+-- 4.12 CMS, witryna „ola flora”
 -- ---------------------------------------------------------------------
 
 INSERT IGNORE INTO of_sites (id, tenant_id, brand_id, label, base_url, live) VALUES
@@ -803,7 +803,7 @@ INSERT IGNORE INTO of_pages (id, site_id, slug, label, tab_anchor, visible, sort
 -- poser ici : tant qu'une section n'est pas publiée, la page garde son texte.
 
 -- ---------------------------------------------------------------------
--- 4.13 Realizacje — słowniki tagów
+-- 4.13 Realizacje, słowniki tagów
 -- ---------------------------------------------------------------------
 
 INSERT IGNORE INTO of_tags (id, tenant_id, group_code, label, sort) VALUES
@@ -831,3 +831,32 @@ INSERT IGNORE INTO of_tags (id, tenant_id, group_code, label, sort) VALUES
 (32, 1, 'dekoracja', 'strefa tortu',       12),
 (33, 1, 'dekoracja', 'plan sali',          13),
 (34, 1, 'dekoracja', 'ścianka do zdjęć',   14);
+
+-- =====================================================================
+-- Sans tiret cadratin (décembre 2026) : comme tous les fronts, les textes
+-- livrés ci-dessus n'en portent plus, et ceux déjà en base le perdent ici
+-- (« a [tiret] b » devient « a, b » ; en tête de ligne il part ; seul, il
+-- devient « - »). En hexadécimal : un tiret recopié dans un .sql traverse
+-- plusieurs encodages avant MySQL. Idempotent : rejoué, il ne trouve plus rien.
+-- =====================================================================
+UPDATE of_automation_rules SET description = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(description, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE description LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_automation_rules SET sms_body = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(sms_body, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE sms_body LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_brands SET display_name = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(display_name, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE display_name LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_call_script_steps SET say_text = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(say_text, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE say_text LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_call_scripts SET name = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(name, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE name LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_catalogue_items SET pitch = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(pitch, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE pitch LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_form_question_options SET description = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(description, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE description LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_form_questions SET caption = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(caption, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE caption LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_form_questions SET hint = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(hint, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE hint LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_mail_templates SET name = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(name, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE name LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_mail_templates SET subject = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(subject, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE subject LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_mail_templates SET body = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(body, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE body LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_mail_templates SET default_subject = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(default_subject, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE default_subject LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_mail_templates SET default_body = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(default_body, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE default_body LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_mission_template_tasks SET name = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(name, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE name LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_mission_templates SET name = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(name, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE name LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_packages SET label = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(label, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE label LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_resources SET name = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(name, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE name LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_retro_templates SET name = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(name, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE name LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_settings SET label = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(label, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE label LIKE CONCAT('%', _utf8mb4 0xe28094, '%');
+UPDATE of_settings SET svalue = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(svalue, _utf8mb4 0x20e2809420, _utf8mb4 0x2c20), _utf8mb4 0x0ae2809420, _utf8mb4 0x0a), _utf8mb4 0x20e28094, _utf8mb4 0x2c), _utf8mb4 0xe2809420, ''), _utf8mb4 0xe28094, _utf8mb4 0x2d) WHERE svalue LIKE CONCAT('%', _utf8mb4 0xe28094, '%');

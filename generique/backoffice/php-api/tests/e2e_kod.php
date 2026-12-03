@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_kod.php — le code du jour de l'écran plateforme.
+//  e2e_kod.php, le code du jour de l'écran plateforme.
 //
 //  CE QUE CE VERROU EST, ET CE QU'IL N'EST PAS.
 //
@@ -22,13 +22,13 @@
 //      les fichiers livrés.
 //
 //      LA BASE UTILISÉE ICI (481502) EST INVENTÉE POUR CE FICHIER. Le premier
-//      jet reprenait le vrai nombre « parce que c'est un test » — et il
+//      jet reprenait le vrai nombre « parce que c'est un test », et il
 //      serait parti sur GitHub aussi sûrement que dans config.php. Un test
 //      n'est pas un endroit privé : il est livré comme le reste.
 //
 //  ET LE CAS QU'ON OUBLIE TOUJOURS : sans code configuré, le verrou ne doit
 //  PAS s'appliquer. Fermer par défaut rendrait l'écran inatteignable pour
-//  toujours — l'impasse exacte qu'on vient de réparer sur superadmin_emails.
+//  toujours, l'impasse exacte qu'on vient de réparer sur superadmin_emails.
 //
 //  Usage :  php tests/e2e_kod.php
 // ============================================================================
@@ -45,7 +45,7 @@ require_once dirname(__DIR__) . '/delivery.php';
 require_once dirname(__DIR__) . '/auth.php';
 require_once dirname(__DIR__) . '/platform.php';
 
-echo "webshop_mrszoko — end-to-end kod dnia\n\n";
+echo "webshop_mrszoko, end-to-end kod dnia\n\n";
 
 // ---- 1. Sans code configuré, aucun verrou ---------------------------------
 echo "-- bez skonfigurowanego kodu nie ma zamka --\n";
@@ -53,7 +53,7 @@ wsm_config_overlay(['superadmin_code' => '']);
 ok('le verrou n\'est pas actif', wsm_super_code_actif() === false);
 ok('et il n\'attend rien', wsm_super_code_attendu() === '');
 // LE point : ne pas transformer l'absence de réglage en porte murée.
-ok('n\'importe quelle saisie passe — sinon l\'écran serait perdu à jamais',
+ok('n\'importe quelle saisie passe, sinon l\'écran serait perdu à jamais',
    wsm_super_code_ok('') === true && wsm_super_code_ok('0000000') === true);
 
 // « xxxx » est la marque de « pas encore renseigné » dans tout ce projet.
@@ -75,7 +75,7 @@ ok('le code fait sept chiffres', preg_match('/^[0-9]{7}$/', $att) === 1, $att);
 ok('il commence par la base', str_starts_with($att, '481502'));
 ok('et finit par le jour ISO du jour', substr($att, -1) === date('N'), substr($att, -1));
 
-// Sept jours, sept codes, tous différents du précédent — c'est toute la
+// Sept jours, sept codes, tous différents du précédent, c'est toute la
 // raison d'être de la partie qui tourne.
 $vus = [];
 for ($i = 0; $i < 7; $i++) {
@@ -106,7 +106,7 @@ ok('un code plus long est refusé', wsm_super_code_ok($att . '0') === false);
 //
 //  Sans cette voie, l'entrée n'apparaissait pour PERSONNE : aucun compte ne
 //  portait le rôle Superadmin, la liste du serveur était vide, et seul un
-//  Superadmin peut en désigner un autre. Le rail était juste — et vide.
+//  Superadmin peut en désigner un autre. Le rail était juste, et vide.
 //
 //  Elle ne s'ouvre qu'aux ADMINISTRATEURS : le code se voit par-dessus une
 //  épaule, et cet écran chiffre ce que la boutique doit à qui la lui loue.
@@ -186,10 +186,10 @@ ok('le refus ne dit rien du code attendu',
 // Le code ouvre un privilège : l'identifiant de session ne doit pas survivre.
 ok('la session est régénérée à l\'entrée', str_contains($src, 'session_regenerate_id(true)'));
 // Une rafale d'essais sur CET écran mérite une trace nominative.
-ok('le verrouillage est journalisé', str_contains($src, 'Kod dnia — zablokowany'));
-ok('l\'entrée aussi', str_contains($src, 'Kod dnia — wejście'));
+ok('le verrouillage est journalisé', str_contains($src, 'Kod dnia, zablokowany'));
+ok('l\'entrée aussi', str_contains($src, 'Kod dnia, wejście'));
 
 wsm_config_overlay(['superadmin_code' => '']);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

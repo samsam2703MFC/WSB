@@ -1,5 +1,5 @@
 <?php
-// straz.php — posé par Apache devant chaque script de _wsb/prive (auto_prepend_file)
+// straz.php, posé par Apache devant chaque script de _wsb/prive (auto_prepend_file)
 // quand le projet est relié à la porte générale WSB (serveur/wsm, projet_blocs) :
 //   - SMS ouvert : sans session valable, 401 {"error":"logowanie"} (stockage.js renvoie
 //     alors à la connexion) ; avec, l'auteur des changements est le téléphone (masqué) ;

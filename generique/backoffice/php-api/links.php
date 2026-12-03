@@ -1,9 +1,9 @@
 <?php
 // ============================================================================
-//  links.php — les liens directs, et ce qu'ils rapportent VRAIMENT.
+//  links.php, les liens directs, et ce qu'ils rapportent VRAIMENT.
 //
-//  LE PROBLÈME QU'ILS RÉSOLVENT. On partage un lien — dans un courriel, sur
-//  Facebook, au dos d'une carte glissée dans un colis — et trois mois plus
+//  LE PROBLÈME QU'ILS RÉSOLVENT. On partage un lien, dans un courriel, sur
+//  Facebook, au dos d'une carte glissée dans un colis, et trois mois plus
 //  tard personne ne sait s'il a vendu quoi que ce soit. On reconduit alors
 //  la campagne « parce qu'elle marchait bien », ce qui est une opinion.
 //
@@ -11,7 +11,7 @@
 //
 //   1. il emmène quelque part (un produit, le panier, la boutique) ;
 //   2. il peut poser un code de réduction, pour que l'offre annoncée dans le
-//      message soit celle vue à l'écran — sinon le visiteur cherche où taper
+//      message soit celle vue à l'écran, sinon le visiteur cherche où taper
 //      son code et referme l'onglet ;
 //   3. il se COMPTE : clics, puis commandes et chiffre d'affaires réellement
 //      encaissés. Un clic n'est pas une vente, et les deux nombres sont
@@ -19,7 +19,7 @@
 //
 //  CE QU'IL NE FAIT PAS : suivre les gens. Aucun cookie de pistage, aucun
 //  identifiant personnel. On enregistre la SOURCE sur la commande, comme on
-//  noterait « vu en vitrine » sur un ticket — pas le trajet d'un individu.
+//  noterait « vu en vitrine » sur un ticket, pas le trajet d'un individu.
 // ============================================================================
 declare(strict_types=1);
 
@@ -80,14 +80,14 @@ function wsm_link_create(PDO $pdo, array $in, string $actor): array {
     if (!isset(WSM_LINK_CIBLES[$cible])) return ['', 'Nieznany cel linku.'];
 
     $nom = trim((string) ($in['nom'] ?? ''));
-    if ($nom === '') return ['', 'Nazwij link — inaczej za miesiąc nikt nie będzie wiedział, co to było.'];
+    if ($nom === '') return ['', 'Nazwij link, inaczej za miesiąc nikt nie będzie wiedział, co to było.'];
 
     $produkt = trim((string) ($in['produkt'] ?? ''));
     if (in_array($cible, ['produkt', 'koszyk'], true)) {
         if ($produkt === '') return ['', 'Wybierz produkt.'];
         $st = $pdo->prepare("SELECT 1 FROM wsm_products WHERE id = ? AND active = 1 AND shop_visible = 1");
         $st->execute([$produkt]);
-        if (!$st->fetchColumn()) return ['', 'Ten produkt nie jest widoczny w sklepie — link prowadziłby donikąd.'];
+        if (!$st->fetchColumn()) return ['', 'Ten produkt nie jest widoczny w sklepie, link prowadziłby donikąd.'];
     } else {
         $produkt = '';
     }

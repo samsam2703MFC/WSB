@@ -43,7 +43,7 @@ const statusTone = (s) => s === 'Opłacone' ? 'new' : s === 'Wysłane' ? 'gold' 
 function OrderModal({ order: o, onClose }) {
   if (!o) return null;
   const lines = [
-    { n: 'Ciemna 70% — Ghana', f: 'Karton 20 kg', q: 2, p: 416.00 },
+    { n: 'Ciemna 70%, Ghana', f: 'Karton 20 kg', q: 2, p: 416.00 },
     { n: 'Mleczna 33%', f: 'Worek 10 kg', q: 1, p: 211.20 },
   ];
   const netto = lines.reduce((s, l) => s + l.p * l.q, 0);
@@ -72,7 +72,7 @@ function OrderModal({ order: o, onClose }) {
             <div style={{ background: 'var(--surface-card)', borderRadius: 'var(--radius-md)', padding: 14, fontSize: 13.5, lineHeight: 1.55 }}>
               <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-muted)', marginBottom: 6 }}>Dostawa i faktura</div>
               <span style={{ background: '#FFCB04', color: '#3F3F3F', fontWeight: 800, fontSize: 10.5, borderRadius: 5, padding: '3px 6px' }}>InPost</span> <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>WAW04A · nr 662 004 813</span><br />
-              {o.doc === 'par' ? <>Dokument: <b>e-paragon</b> (B2C, bez faktury — zgodnie z ustawą)</> : <>KSeF: {o.ksef ? <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--success)' }}>✓ {o.ksef}</span> : <span style={{ color: 'var(--caramel-600)', fontSize: 12.5 }}>oczekuje na wysyłkę</span>}</>}
+              {o.doc === 'par' ? <>Dokument: <b>e-paragon</b> (B2C, bez faktury, zgodnie z ustawą)</> : <>KSeF: {o.ksef ? <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--success)' }}>✓ {o.ksef}</span> : <span style={{ color: 'var(--caramel-600)', fontSize: 12.5 }}>oczekuje na wysyłkę</span>}</>}
             </div>
           </div>
           <div style={{ background: 'var(--surface-card)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
@@ -85,7 +85,7 @@ function OrderModal({ order: o, onClose }) {
             ))}
             <div style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 5, fontFamily: 'var(--font-mono)', fontSize: 13 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-body)' }}><span>Suma netto</span><span>{fmt('PLN', netto)}</span></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: rc ? 'var(--berry-600)' : 'var(--text-body)' }}><span>{rc ? 'VAT — odwrotne obciążenie' : 'VAT 23%'}</span><span>{fmt('PLN', vat)}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: rc ? 'var(--berry-600)' : 'var(--text-body)' }}><span>{rc ? 'VAT, odwrotne obciążenie' : 'VAT 23%'}</span><span>{fmt('PLN', vat)}</span></div>
               <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-strong)', fontWeight: 700, fontSize: 15, borderTop: '1px solid var(--border-subtle)', paddingTop: 8, marginTop: 3 }}><span>Razem brutto</span><span>{fmt('PLN', netto + vat)}</span></div>
             </div>
           </div>
@@ -93,10 +93,10 @@ function OrderModal({ order: o, onClose }) {
             <Act icon="arrowRight" primary>Drukuj zamówienie</Act>
             <Act icon="truck">Etykieta InPost</Act>
             <Act icon="gift">{o.doc === 'par' ? 'Pobierz e-paragon' : 'Pobierz fakturę PDF'}</Act>
-            <Act icon="x">Anuluj zamówienie — e-mail do klienta</Act>
+            <Act icon="x">Anuluj zamówienie, e-mail do klienta</Act>
             <Act icon="user">Zablokuj klienta</Act>
           </div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: -4, paddingBottom: 8 }}>Korekta możliwa dopiero po wystawieniu faktury (zakładka Faktury). Dopóki to zamówienie — można je anulować (klient dostaje e-mail) lub zablokować klienta.</div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: -4, paddingBottom: 8 }}>Korekta możliwa dopiero po wystawieniu faktury (zakładka Faktury). Dopóki to zamówienie, można je anulować (klient dostaje e-mail) lub zablokować klienta.</div>
         </div>
       </div>
     </div>
@@ -219,7 +219,7 @@ function Invoices() {
         <b style={{ fontFamily: 'var(--font-mono)' }}>{o.id}</b>, o.cust,
         <span style={{ fontFamily: 'var(--font-mono)' }}>{fmt(o.cur, o.total)}</span>,
         o.doc === 'par' ? <Tag tone="accent">e-paragon · B2C</Tag> : o.status === 'Reverse charge' ? <Tag tone="berry">reverse charge</Tag> : <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>VAT {o.vat}</span>,
-        o.doc === 'par' ? <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>n/d — e-paragon</span> : o.ksef ? <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--success)', display: 'inline-flex', alignItems: 'center', gap: 5 }}><Icon name="check" size={13} />{o.ksef}</span> : <Button variant="secondary" size="sm">Wyślij do KSeF</Button>,
+        o.doc === 'par' ? <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>n/d, e-paragon</span> : o.ksef ? <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--success)', display: 'inline-flex', alignItems: 'center', gap: 5 }}><Icon name="check" size={13} />{o.ksef}</span> : <Button variant="secondary" size="sm">Wyślij do KSeF</Button>,
         <div style={{ display: 'flex', gap: 6 }}><Button variant="secondary" size="sm" iconLeft={<Icon name="arrowRight" size={14} />}>PDF</Button><Button variant="ghost" size="sm">Korekta</Button></div>,
       ])} />
     </div>
@@ -236,7 +236,7 @@ function Clients() {
     { n: 'Cukiernia Demo', v: 'PL1234567890', t: 'b2b', note: 'PL', o: 24, m: '4 120 zł', y: '38 900 zł' },
     { n: 'Café Praha s.r.o.', v: 'CZ12345678', t: 'b2b', note: 'odwrotne obciążenie', o: 8, m: '1 240 €', y: '9 830 €' },
     { n: 'Horeca Kraków', v: 'PL9876543210', t: 'hurt', note: 'PL', o: 41, m: '11 480 zł', y: '96 400 zł' },
-    { n: 'A. Kowalska', v: '—', t: 'b2c', note: '', o: 3, m: '172 zł', y: '1 260 zł' },
+    { n: 'A. Kowalska', v: '-', t: 'b2c', note: '', o: 3, m: '172 zł', y: '1 260 zł' },
     { n: 'Backhaus GmbH', v: 'DE123456789', t: 'hurt', note: 'odwrotne obciążenie', o: 12, m: '3 940 €', y: '31 200 €' },
   ];
   return (
@@ -293,12 +293,12 @@ function Settings() {
       <div style={{ background: 'var(--surface-card)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-6)', boxShadow: 'var(--shadow-xs)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <b style={{ color: 'var(--text-strong)' }}>Integracja KSeF (Krajowy System e-Faktur)</b>
-          <Tag tone="origin" icon={<Icon name="check" size={12} />}>Połączono — aktywna sesja</Tag>
+          <Tag tone="origin" icon={<Icon name="check" size={12} />}>Połączono, aktywna sesja</Tag>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, marginTop: 14 }}>
           <Select label="Środowisko" options={['Test (ksef-test.mf.gov.pl)', 'Production (ksef.mf.gov.pl)']} />
           <Input label="NIP wystawcy" defaultValue="5252525252" />
-          <div style={{ gridColumn: '1/-1' }}><Input label="Token autoryzacyjny" type="password" defaultValue="••••••••••••••••••••" hint="Automatyczna wysyłka każdej wystawionej faktury · ostatnia wysyłka: FV/2026/00042 — dziś 14:32" /></div>
+          <div style={{ gridColumn: '1/-1' }}><Input label="Token autoryzacyjny" type="password" defaultValue="••••••••••••••••••••" hint="Automatyczna wysyłka każdej wystawionej faktury · ostatnia wysyłka: FV/2026/00042, dziś 14:32" /></div>
         </div>
       </div>
       <div style={{ background: 'var(--surface-card)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-6)', boxShadow: 'var(--shadow-xs)' }}>
@@ -310,24 +310,24 @@ function Settings() {
       </div>
       <div style={{ background: 'var(--surface-card)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-6)', boxShadow: 'var(--shadow-xs)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <b style={{ color: 'var(--text-strong)' }}>SEO — Google friendly</b>
+          <b style={{ color: 'var(--text-strong)' }}>SEO, Google friendly</b>
           <Tag tone="origin" icon={<Icon name="check" size={12} />}>Sitemap aktualna · Search Console połączono</Tag>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, marginTop: 14 }}>
-          <Input label="Szablon meta title" defaultValue="{produkt} — czekolada kuwertura | Mister Szoko" />
+          <Input label="Szablon meta title" defaultValue="{produkt}, czekolada kuwertura | Mister Szoko" />
           <Input label="Domena" defaultValue="misterszoko.pl" />
-          <div style={{ gridColumn: '1/-1' }}><Input label="Domyślny meta description" defaultValue="Czekolada kuwertura dla profesjonalistów — Callebaut, Valrhona, Cacao Barry. Worki 2,5–20 kg, ceny netto, dostawa 48 h." hint="Przyjazne adresy URL, sitemap.xml i dane strukturalne Product/Offer generowane automatycznie." /></div>
+          <div style={{ gridColumn: '1/-1' }}><Input label="Domyślny meta description" defaultValue="Czekolada kuwertura dla profesjonalistów, Callebaut, Valrhona, Cacao Barry. Worki 2,5–20 kg, ceny netto, dostawa 48 h." hint="Przyjazne adresy URL, sitemap.xml i dane strukturalne Product/Offer generowane automatycznie." /></div>
         </div>
       </div>
       <div style={{ background: 'var(--surface-card)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-6)', boxShadow: 'var(--shadow-xs)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <b style={{ color: 'var(--text-strong)' }}>Integracja InPost (Paczkomat® / ShipX)</b>
-          <Tag tone="origin" icon={<Icon name="check" size={12} />}>Połączono — Geowidget aktywny</Tag>
+          <Tag tone="origin" icon={<Icon name="check" size={12} />}>Połączono, Geowidget aktywny</Tag>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, marginTop: 14 }}>
           <Select label="Usługa" options={['Paczkomat 24/7', 'Kurier InPost']} />
           <Input label="Cena Paczkomat (PLN)" defaultValue="15,90" />
-          <div style={{ gridColumn: '1/-1' }}><Input label="Token API ShipX" type="password" defaultValue="••••••••••••••••" hint="Etykiety i śledzenie generowane automatycznie · ostatnia paczka: FV/2026/00040 — dziś 11:05" /></div>
+          <div style={{ gridColumn: '1/-1' }}><Input label="Token API ShipX" type="password" defaultValue="••••••••••••••••" hint="Etykiety i śledzenie generowane automatycznie · ostatnia paczka: FV/2026/00040, dziś 11:05" /></div>
         </div>
       </div>
       <div><Button variant="accent">Zapisz</Button></div>

@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { DEFAULT_LOCALE } from '@/lib/i18n/config';
 import { PlansTable } from '@/components/admin/ContentScreens';
 
-/** tfb_plans — the landing's pricing cards and their Stripe price links. */
+/** tfb_plans, the landing's pricing cards and their Stripe price links. */
 export default async function PlansPage() {
   const [plans, names] = await Promise.all([
     prisma.plan.findMany({

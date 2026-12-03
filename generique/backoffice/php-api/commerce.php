@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  commerce.php — données exigées par tpay.com (paiement) et InPost (envoi).
+//  commerce.php, données exigées par tpay.com (paiement) et InPost (envoi).
 //
 //  Ce fichier ne parle à aucune des deux API : il garantit que la BASE
 //  contient, et dans le bon format, tout ce que ces intégrations réclameront.
@@ -22,9 +22,9 @@ declare(strict_types=1);
 
 /** Gabarits de casier InPost, en millimètres (côté ouverture × profondeur). */
 const WSM_INPOST_TEMPLATES = [
-    'A' => ['max' => [80, 380, 640],  'label' => 'A — 8 × 38 × 64 cm'],
-    'B' => ['max' => [190, 380, 640], 'label' => 'B — 19 × 38 × 64 cm'],
-    'C' => ['max' => [410, 380, 640], 'label' => 'C — 41 × 38 × 64 cm'],
+    'A' => ['max' => [80, 380, 640],  'label' => 'A, 8 × 38 × 64 cm'],
+    'B' => ['max' => [190, 380, 640], 'label' => 'B, 19 × 38 × 64 cm'],
+    'C' => ['max' => [410, 380, 640], 'label' => 'C, 41 × 38 × 64 cm'],
 ];
 const WSM_INPOST_MAX_WEIGHT_G = 25000;          // 25 kg par colis
 const WSM_VAT_RATES_PL = [0.0, 0.05, 0.08, 0.23];
@@ -56,7 +56,7 @@ function wsm_valid_postcode(string $raw): bool {
 
 /**
  * NIP polonais : 10 chiffres avec somme de contrôle pondérée.
- * Un NIP faux fait rejeter la facture — on le vérifie à la saisie, pas après.
+ * Un NIP faux fait rejeter la facture, on le vérifie à la saisie, pas après.
  */
 function wsm_valid_nip(string $raw): bool {
     $d = preg_replace('/\D+/', '', $raw) ?? '';
@@ -73,8 +73,8 @@ function wsm_normalize_nip(string $raw): string {
 }
 
 /**
- * Préfixes pays reconnus par VIES : les 27 États membres — la Grèce s'écrit EL
- * et non GR — plus XI pour l'Irlande du Nord depuis le Brexit.
+ * Préfixes pays reconnus par VIES : les 27 États membres, la Grèce s'écrit EL
+ * et non GR, plus XI pour l'Irlande du Nord depuis le Brexit.
  */
 const WSM_VAT_EU_COUNTRIES = [
     'AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'EL', 'ES', 'FI', 'FR', 'HR', 'HU',
@@ -85,7 +85,7 @@ const WSM_VAT_EU_COUNTRIES = [
  * Numéro de TVA intracommunautaire : 2 lettres pays + 2 à 12 caractères.
  *
  * Le code pays est vérifié contre la vraie liste, pas contre « deux lettres » :
- * « PASUNNUMERO » a beau ressembler à un numéro, PA n'est pas un État membre —
+ * « PASUNNUMERO » a beau ressembler à un numéro, PA n'est pas un État membre,
  * et une interrogation VIES pour un pays qui n'y participe pas ne peut rien
  * donner d'autre qu'une erreur.
  */
@@ -101,7 +101,7 @@ function wsm_valid_inpost_point(string $raw): bool {
 }
 
 /**
- * Gabarit InPost déduit des dimensions (mm). Renvoie 'A', 'B', 'C' — ou ''
+ * Gabarit InPost déduit des dimensions (mm). Renvoie 'A', 'B', 'C', ou ''
  * si le colis dépasse le plus grand casier (⇒ envoi par coursier).
  */
 function wsm_inpost_template(int $l, int $w, int $h): string {
@@ -255,8 +255,8 @@ function wsm_validate_product_logistics(array $in): array {
  * LE RAYON QUI PORTE CE NOM, quitte à le créer ou à le rallumer.
  *
  * POURQUOI CETTE FONCTION EXISTE. Le nom d'une catégorie arrive de deux
- * endroits — le panneau « Kategorie » et le champ « albo wpisz nową kategorię »
- * de la fiche produit — et les deux doivent traiter les mêmes trois cas de la
+ * endroits, le panneau « Kategorie » et le champ « albo wpisz nową kategorię »
+ * de la fiche produit, et les deux doivent traiter les mêmes trois cas de la
  * même façon. Écrite deux fois, la règle aurait divergé au premier correctif,
  * et la moitié des gens auraient eu l'ancienne.
  *
@@ -285,7 +285,7 @@ function wsm_validate_product_logistics(array $in): array {
  * UN SEUL NIVEAU D'IMBRICATION : le parent doit être lui-même de premier
  * niveau, et une catégorie qui range déjà des sous-catégories ne peut pas
  * devenir sous-catégorie à son tour. Sinon la vitrine, qui montre deux
- * étages, perdrait le troisième — et ses produits avec.
+ * étages, perdrait le troisième, et ses produits avec.
  */
 function wsm_kat_rodzic(PDO $pdo, int $id, int $parent): bool {
     if ($parent === $id) return false;
@@ -319,7 +319,7 @@ function wsm_categorie_assure(PDO $pdo, string $nom): array {
         return [(int) $pdo->lastInsertId(), 'cree'];
     } catch (Throwable $e) {
         // Le nom est unique en base. Une exception qui remonte jusqu'à l'écran
-        // rendrait une page 500 — la saisie du produit disparaîtrait avec.
+        // rendrait une page 500, la saisie du produit disparaîtrait avec.
         return [0, 'refuse'];
     }
 }

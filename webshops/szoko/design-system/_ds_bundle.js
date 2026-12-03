@@ -11,7 +11,7 @@ const __ds_scope = {};
 // components/core/Badge.jsx
 try { (() => {
 function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
-// Marketing flag for product imagery — "New", "-20%", "Bestseller".
+// Marketing flag for product imagery, "New", "-20%", "Bestseller".
 const tones = {
   sale: {
     background: 'var(--sale)',
@@ -179,7 +179,7 @@ Object.assign(__ds_scope, { Button });
 // components/core/Icon.jsx
 try { (() => {
 function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
-// Curated icon set — paths derived from Lucide (ISC-licensed), inlined so the
+// Curated icon set, paths derived from Lucide (ISC-licensed), inlined so the
 // component library is self-contained (no CDN dependency inside the bundle).
 // Stroke style matches the brand: 1.75px, round caps/joins, currentColor.
 const PATHS = {

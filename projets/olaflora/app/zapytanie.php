@@ -8,7 +8,7 @@ $in = json_decode((string) file_get_contents('php://input'), true);
 if (!is_array($in)) { of_json(['error' => 'json'], 400); exit; }
 $v = is_array($in['vals'] ?? null) ? $in['vals'] : [];
 // Formulaire rempli en anglais ou en allemand : les réponses À CHOIX reviennent en polonais
-// (le dictionnaire relu, à l'envers) — le back office lit toujours les mêmes valeurs. Le texte
+// (le dictionnaire relu, à l'envers), le back office lit toujours les mêmes valeurs. Le texte
 // libre (noms, salle, remarques) reste tel qu'il a été écrit.
 $jezyk = in_array($in['lang'] ?? '', ['en', 'de'], true) ? (string) $in['lang'] : 'pl';
 if ($jezyk !== 'pl') {

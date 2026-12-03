@@ -14,7 +14,7 @@ export interface DialogProps {
   /** One or two lines explaining the consequence of the action. */
   description?: string;
   children?: React.ReactNode;
-  /** Right-aligned action row — secondary then primary. */
+  /** Right-aligned action row, secondary then primary. */
   footer?: React.ReactNode;
   /** sm = 400px, md = 520px, lg = 680px. */
   size?: 'sm' | 'md' | 'lg';
@@ -26,7 +26,7 @@ export interface DialogProps {
 }
 
 export function Dialog({ open = true, title, description, children, footer, size = 'md', tone = 'default', onClose, style, ...rest }: DialogProps) {
-  // Escape closes — a modal that traps keyboard users is an AA failure.
+  // Escape closes, a modal that traps keyboard users is an AA failure.
   React.useEffect(() => {
     if (!open || !onClose) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };

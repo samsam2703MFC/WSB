@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 /**
- * uklad.php — l'ORDRE des choses, réglé sans ouvrir le code.
+ * uklad.php, l'ORDRE des choses, réglé sans ouvrir le code.
  *
  * Trois listes : les sections de la page d'accueil, les liens de la barre du
  * haut, ceux du pied de page. Chaque entrée monte, descend, se montre ou se
- * cache — d'un clic, sans JavaScript, et la boutique suit à la seconde. Les
+ * cache, d'un clic, sans JavaScript, et la boutique suit à la seconde. Les
  * blocs écrits dans Strony et les pages cochées « w menu » / « w stopce »
  * entrent dans ces listes tout seuls ; ici on ne règle que leur place.
  *
@@ -47,21 +47,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if (wsm_layout_toggle($pdo, $co, $k, $qui)) {
             wsm_audit($pdo, $qui, 'Układ strony', "$co: $k pokaż/ukryj", 'Sklep');
             $flash = 'Zmieniono widoczność. Sklep już to pokazuje.';
-        } else { $flash = 'Ten element jest stały — nie da się go ukryć.'; $kind = 'err'; }
+        } else { $flash = 'Ten element jest stały, nie da się go ukryć.'; $kind = 'err'; }
     } elseif (isset($_POST['przywroc'])) {
         if (empty($_POST['na_pewno'])) { $flash = 'Zaznacz „tak, przywróć”, żeby wrócić do kolejności domyślnej.'; $kind = 'err'; }
         else {
             wsm_layout_reset($pdo, $co);
             wsm_audit($pdo, $qui, 'Układ strony', "$co: przywrócono domyślny", 'Sklep');
-            $flash = 'Przywrócono kolejność domyślną. Bloki i strony zostały — tylko ich kolejność wróciła do początkowej.';
+            $flash = 'Przywrócono kolejność domyślną. Bloki i strony zostały, tylko ich kolejność wróciła do początkowej.';
         }
     }
 }
 
 $listy = [
-    'home'   => ['Strona główna — sekcje od góry do dołu', 'Nagłówek jest zawsze pierwszy; pasek należy do nagłówka. Katalogu nie da się ukryć. Blok ukryty to blok nieopublikowany — w Stronach widać go jako szkic.'],
-    'nav'    => ['Górne menu — linki od lewej do prawej', 'Na telefonie górne menu znika; to, co ma być dostępne zawsze, musi być też w stopce.'],
-    'footer' => ['Stopka — linki', 'Regulamin i polityka prywatności są stałe: wymaga ich prawo i operator płatności. Strona ukryta tu to strona bez haczyka „w stopce”.'],
+    'home'   => ['Strona główna, sekcje od góry do dołu', 'Nagłówek jest zawsze pierwszy; pasek należy do nagłówka. Katalogu nie da się ukryć. Blok ukryty to blok nieopublikowany, w Stronach widać go jako szkic.'],
+    'nav'    => ['Górne menu, linki od lewej do prawej', 'Na telefonie górne menu znika; to, co ma być dostępne zawsze, musi być też w stopce.'],
+    'footer' => ['Stopka, linki', 'Regulamin i polityka prywatności są stałe: wymaga ich prawo i operator płatności. Strona ukryta tu to strona bez haczyka „w stopce”.'],
 ];
 
 $css = <<<CSS
@@ -81,11 +81,11 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Układ strony' => null]);
 ?>
 
 <p class="why">
-  Tu ustawia się <b>kolejność</b> sekcji strony głównej oraz linków w górnym menu i w stopce — i to, co widać, a co nie.
+  Tu ustawia się <b>kolejność</b> sekcji strony głównej oraz linków w górnym menu i w stopce, i to, co widać, a co nie.
   Nowe sekcje (zdjęcia, galerie, kafelki, pytania, banery…) dodaje się w <a href="budowa.php">Kreatorze strony</a>;
   teksty są w <a href="tresci.php">Treściach</a>, kolory i czcionki w <a href="wyglad.php">Wyglądzie</a>,
   nowe strony w <a href="strony.php">Stronach</a>. Każda zmiana jest widoczna od razu i odwracalna.
-  <?php if (!$isAdmin): ?><em>Twoja rola tylko ogląda — zmienia Centrala.</em><?php endif; ?>
+  <?php if (!$isAdmin): ?><em>Twoja rola tylko ogląda, zmienia Centrala.</em><?php endif; ?>
 </p>
 
 <?php foreach ($listy as $co => [$tytul, $why]): $liste = wsm_layout_get($pdo, $co); $n = count($liste); ?>
@@ -102,7 +102,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Układ strony' => null]);
           <?= h($it['label']) ?>
           <?php if ($it['type'] === 'sekcja'): ?> <a class="code" href="budowa.php?cel=home&amp;id=<?= (int) $it['id'] ?>">edytuj</a>
           <?php elseif ($it['type'] !== 'builtin'): ?> <a class="code" href="strony.php?id=<?= (int) $it['id'] ?>">edytuj</a><?php endif; ?>
-          <?php if ($it['k'] === 'pasek'): ?><br><small class="muted">w nagłówku — nie przesuwa się osobno</small><?php endif; ?>
+          <?php if ($it['k'] === 'pasek'): ?><br><small class="muted">w nagłówku, nie przesuwa się osobno</small><?php endif; ?>
           <?php if ($it['k'] === 'hero'): ?> <a class="code" href="slajdy.php">slajdy</a><?php endif; ?>
         </td>
         <td data-l="Stan">

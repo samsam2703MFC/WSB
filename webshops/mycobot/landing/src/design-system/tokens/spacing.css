@@ -1,4 +1,4 @@
-/* Spacing — 4px base. Console density uses 1–6; marketing sections use 12–32. */
+/* Spacing, 4px base. Console density uses 1–6; marketing sections use 12–32. */
 :root {
   --space-0: 0px;
   --space-05: 2px;

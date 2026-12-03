@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  translate.php — remplir les traductions manquantes avec Claude.
+//  translate.php, remplir les traductions manquantes avec Claude.
 //
 //  CE QUE CE FICHIER NE FAIT PAS. Il ne traduit jamais par-dessus un texte
 //  existant. Une traduction relue par un humain vaut mieux qu'une traduction
@@ -13,7 +13,7 @@
 //      service tiers gratuit : la fonction se déclare indisponible et l'écran
 //      n'affiche pas le bouton. « xxxx » ne compte pas comme une clé.
 //   2. LE RÉSULTAT EST MARQUÉ `auto`. Une machine se trompe avec aplomb.
-//      Tant qu'une personne n'a pas relu, l'écran doit pouvoir le dire —
+//      Tant qu'une personne n'a pas relu, l'écran doit pouvoir le dire,
 //      sinon la seule information qui permet de relire est perdue.
 //   3. LES PLACEHOLDERS SONT SACRÉS. « {qty} szt. » traduit en « {ilość} pcs »
 //      casse le rendu : la variable ne sera pas remplacée et le client lira
@@ -157,7 +157,7 @@ function wsm_tr_fill(PDO $pdo, string $table, string $cible, string $actor, ?int
     $r = ['written' => 0, 'skipped' => 0, 'placeholder_rejected' => 0, 'errors' => []];
     if (!wsm_tr_enabled())          { $r['errors'][] = 'tłumaczenie automatyczne nie jest skonfigurowane'; return $r; }
     if (!isset(WSM_LANG_TABLES[$table])) { $r['errors'][] = 'nieznana tabela'; return $r; }
-    if ($cible === WSM_LANG_BASE)   { $r['errors'][] = 'polski jest źródłem — nie tłumaczy się go na siebie'; return $r; }
+    if ($cible === WSM_LANG_BASE)   { $r['errors'][] = 'polski jest źródłem, nie tłumaczy się go na siebie'; return $r; }
     if (!isset(WSM_LANGS[$cible]))  { $r['errors'][] = 'nieznany język'; return $r; }
 
     wsm_i18n_ensure_origin($pdo);
@@ -216,7 +216,7 @@ function wsm_tr_pending(PDO $pdo, string $lang): int {
     return $n;
 }
 
-/** Marque un texte comme relu par un humain — il cesse d'être « à vérifier ». */
+/** Marque un texte comme relu par un humain, il cesse d'être « à vérifier ». */
 function wsm_tr_approve(PDO $pdo, string $table, string $lang, string $key): bool {
     if (!isset(WSM_LANG_TABLES[$table])) return false;
     if (!in_array('origin', wsm_table_columns($pdo, $table), true)) return false;
@@ -235,7 +235,7 @@ function wsm_tr_approve(PDO $pdo, string $table, string $lang, string $key): boo
 //   1. L'ORIGINAL NE SE REMPLACE JAMAIS. Ce que le client a écrit est la
 //      pièce ; la traduction n'est qu'une aide à la lecture. Écraser le corps
 //      du message par sa traduction ferait disparaître la seule version qui
-//      fasse foi — et une machine se trompe.
+//      fasse foi, et une machine se trompe.
 //
 //   2. RIEN NE PART SANS QU'UN HUMAIN AIT LU LE TEXTE TRADUIT. On propose la
 //      traduction dans le champ de rédaction, modifiable ; on ne l'envoie pas
@@ -281,7 +281,7 @@ const WSM_TR_PARTAGE = [
 /** Poids : un signe exclusif vaut plus qu'un mot, un mot plus qu'une lettre partagée. */
 const WSM_TR_POIDS = ['exclusif' => 5, 'mot' => 3, 'partage' => 1];
 
-/** Mots outils fréquents — départage quand les diacritiques manquent. */
+/** Mots outils fréquents, départage quand les diacritiques manquent. */
 const WSM_TR_MOTS = [
     'pl' => ['dzień dobry', 'proszę', 'dziękuję', 'zamówienie', 'czy', 'jest', 'nie', 'oraz'],
     'en' => ['hello', 'please', 'thanks', 'thank you', 'order', 'would', 'could', 'the '],
@@ -302,7 +302,7 @@ const WSM_TR_MOTS = [
  * instantanément. Appeler un modèle pour reconnaître « Dzień dobry » serait
  * payer pour ce qu'on sait déjà.
  *
- * @return array [code, confiance 0..1] — 'pl' par défaut, la langue de la maison
+ * @return array [code, confiance 0..1], 'pl' par défaut, la langue de la maison
  */
 function wsm_tr_detect(string $texte): array {
     $t = mb_strtolower(trim($texte));
@@ -435,7 +435,7 @@ function wsm_tr_message(PDO $pdo, int $messageId, string $cible, string $actor =
 
     [$src] = wsm_tr_detect((string) $m['subject'] . "\n" . (string) $m['body']);
     if ($src === $cible) {
-        // Rien à traduire — mais on le RANGE quand même, avec la source
+        // Rien à traduire, mais on le RANGE quand même, avec la source
         // détectée : sinon l'écran redemande la traduction à chaque ouverture
         // d'un message déjà dans la bonne langue.
         $st2 = $pdo->prepare("INSERT INTO wsm_message_tr

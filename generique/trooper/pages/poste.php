@@ -1,5 +1,5 @@
 <?php
-// Étapes 5 et 6 — Configurer un agent, le tester, l'activer. La page répond aux questions du guide (spec §7).
+// Étapes 5 et 6, Configurer un agent, le tester, l'activer. La page répond aux questions du guide (spec §7).
 defined('TROOPER') || exit;
 tr_exiger($ctx, 'admin');
 $f = $ctx['firma']; $m = $ctx['membre'];

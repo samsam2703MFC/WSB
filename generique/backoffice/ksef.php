@@ -1,12 +1,12 @@
 <?php
 // ============================================================================
-//  ksef.php — le registre national des factures, vu d'ici.
+//  ksef.php, le registre national des factures, vu d'ici.
 //
 //  L'ÉCRAN EST UTILE ALORS MÊME QUE LE CANAL EST FERMÉ, et c'est tout son
 //  intérêt. Sans jeton d'autorisation, il fait déjà les deux choses qui
 //  coûtent cher à découvrir tard :
 //
-//   · il CONSTRUIT le document XML FA(2) et le donne à télécharger — on peut
+//   · il CONSTRUIT le document XML FA(2) et le donne à télécharger, on peut
 //     le déposer à la main sur le portail du ministère dès aujourd'hui ;
 //   · il dit, facture par facture, CE QUI EMPÊCHERAIT le dépôt. « Sprzedaż
 //     wewnątrzwspólnotowa bez numeru VAT-UE » est une correction de dix
@@ -103,13 +103,13 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'KSeF' => null]);
 ?>
 
   <p class="hint">
-    Ten ekran działa, <b>zanim</b> kanał zostanie otwarty — i po to istnieje. Każdą fakturę
+    Ten ekran działa, <b>zanim</b> kanał zostanie otwarty, i po to istnieje. Każdą fakturę
     można już dziś <b>pobrać jako XML&nbsp;FA(2)</b> i złożyć ręcznie w aplikacji Ministerstwa.
     Pokazuje też, co <b>zablokowałoby</b> wysyłkę: „sprzedaż wewnątrzwspólnotowa bez numeru
     VAT-UE nabywcy” to dziesięć minut poprawki, a odkryta w trakcie kontroli kosztuje polską
     stawkę od całej sprzedaży.
     <b>Numer KSeF zapisuje się raz.</b> Drugie wysłanie tej samej faktury utworzyłoby duplikat
-    w rejestrze państwowym, który da się usunąć wyłącznie korektą — dlatego faktura z numerem
+    w rejestrze państwowym, który da się usunąć wyłącznie korektą, dlatego faktura z numerem
     nie wraca do kolejki.
     Uwaga na daty: dla urzędu faktura jest wystawiona w dniu, w którym <b>KSeF ją przyjmie</b>,
     a nie w dniu wydruku.
@@ -119,7 +119,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'KSeF' => null]);
   <div class="panel" style="border-color: color-mix(in srgb, var(--warn, #9a6a00) 40%, transparent)">
     <h2>Kanał KSeF jest zamknięty</h2>
     <p class="hint" style="margin-bottom:10px">
-      Brakuje danych dostępowych. Trafiają wyłącznie na serwer —
+      Brakuje danych dostępowych. Trafiają wyłącznie na serwer,
       do <code>config.local.php</code> lub zmiennych środowiskowych.
       <b>Nigdy do repozytorium</b>, które jest publiczne. Token KSeF ma moc podpisu
       pod każdą naszą fakturą.
@@ -130,10 +130,10 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'KSeF' => null]);
   </div>
   <?php else: ?>
   <div class="panel">
-    <h2>Kanał KSeF jest otwarty — środowisko <?= h($cfg['env']) ?></h2>
+    <h2>Kanał KSeF jest otwarty, środowisko <?= h($cfg['env']) ?></h2>
     <p class="hint" style="margin:0">
       <?php if ($cfg['env'] !== 'prod'): ?>
-        To jest środowisko testowe. Faktury tu złożone <b>nie mają mocy prawnej</b> —
+        To jest środowisko testowe. Faktury tu złożone <b>nie mają mocy prawnej</b>,
         żeby wysyłać naprawdę, ustaw <code>WSM_KSEF_ENV=prod</code> i token z produkcji.
       <?php else: ?>
         Środowisko produkcyjne. Każda wysyłka jest <b>ostateczna</b>.
@@ -159,7 +159,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'KSeF' => null]);
       <p class="hint" style="margin:0 0 14px">
         Poza rejestrem jest <b><?= (int) $k['wszystkie'] ?></b> faktur; pokazujemy
         <b><?= count($file) ?></b> najnowszych. Liczniki powyżej opisują <b>to, co widać</b>,
-        a nie całość — inaczej przycisk obiecywałby więcej, niż lista pokazuje.
+        a nie całość, inaczej przycisk obiecywałby więcej, niż lista pokazuje.
       </p>
       <?php endif; ?>
       <?php foreach ($file as $x): $inv = $x['inv']; ?>
@@ -201,7 +201,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'KSeF' => null]);
       <?php elseif ($gotowe): ?>
       <p class="hint" style="margin:16px 0 0">
         <b><?= count($gotowe) ?></b> faktur jest gotowych, ale kanał jest zamknięty.
-        Pobierz XML i złóż je w aplikacji Ministerstwa — dokument jest ten sam.
+        Pobierz XML i złóż je w aplikacji Ministerstwa, dokument jest ten sam.
       </p>
       <?php endif; ?>
     <?php endif; ?>

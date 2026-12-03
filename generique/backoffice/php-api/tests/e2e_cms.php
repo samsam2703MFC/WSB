@@ -1,17 +1,17 @@
 <?php
 // ============================================================================
-//  e2e_cms.php — preuve que le CMS pilote vraiment les pages publiques.
+//  e2e_cms.php, preuve que le CMS pilote vraiment les pages publiques.
 //
 //  Un écran d'édition qui écrit dans une table que personne ne lit serait pire
 //  qu'inutile : on croirait avoir corrigé la boutique. Les assertions vont
-//  donc jusqu'au bout de la chaîne — on écrit par le CMS, puis on RELIT par la
+//  donc jusqu'au bout de la chaîne, on écrit par le CMS, puis on RELIT par la
 //  fonction qu'utilise réellement la vitrine.
 //
 //  Ce qu'on démontre :
 //
 //   1. LE TEXTE ÉDITÉ ARRIVE SUR LA PAGE. wsm_shop_strings() rend la nouvelle
 //      valeur, sans cache à vider.
-//   2. UNE TRADUCTION VIDE NE FAIT PAS DE TROU. Elle retombe sur le polonais —
+//   2. UNE TRADUCTION VIDE NE FAIT PAS DE TROU. Elle retombe sur le polonais,
 //      c'est ce qui rend « effacer » une opération sûre.
 //   3. ON N'ÉCRIT QUE CE QUI CHANGE. Renvoyer une section entière inchangée ne
 //      produit aucune écriture, donc aucune ligne d'audit mensongère.
@@ -36,7 +36,7 @@ require_once dirname(__DIR__) . '/cms.php';
 $pdo = wsm_bootstrap();
 wsm_ensure_landing($pdo);
 
-echo "webshop_mrszoko — end-to-end CMS (treści dwóch stron publicznych)\n\n";
+echo "webshop_mrszoko, end-to-end CMS (treści dwóch stron publicznych)\n\n";
 
 // ---- 1. Les deux sites sont réels --------------------------------------------
 echo "-- strony --\n";
@@ -55,7 +55,7 @@ echo "\n-- wczytanie --\n";
 $T = $sites['sklep']['table'];
 $langs = wsm_cms_langs($pdo, $T);
 ok('les trois langues sont là', count(array_intersect(['pl', 'uk', 'en'], $langs)) === 3, $langs);
-ok('le polonais vient en premier — c\'est la langue de repli', $langs[0] === 'pl', $langs);
+ok('le polonais vient en premier, c\'est la langue de repli', $langs[0] === 'pl', $langs);
 
 $content = wsm_cms_load($pdo, $T, $langs);
 ok('le contenu de la boutique est chargé', count($content) > 100, count($content));
@@ -218,7 +218,7 @@ ok('les cartes de la gamme sont éditables', $cards > 0, $cards);
 // La synchronisation de contenu est un INSERT IGNORE : elle protège le travail
 // fait en console, et elle avale en silence tout texte MODIFIÉ dans le dépôt.
 // Le déploiement passe au vert, le site affiche l'ancienne phrase, rien ne le
-// signale. wsm_content_forces() est la sortie de secours — encore faut-il
+// signale. wsm_content_forces() est la sortie de secours, encore faut-il
 // qu'elle morde, et qu'elle morde des clés qui existent.
 require_once dirname(__DIR__) . '/seed.php';
 
@@ -318,5 +318,5 @@ foreach ($langs as $l) {
 ok('le texte d\'origine de la boutique est rétabli',
     (wsm_shop_strings($pdo, 'pl')[$key] ?? '') === $avant['pl'], $avant['pl']);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

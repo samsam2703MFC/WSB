@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_b2b.php — preuve que « compte professionnel » change quelque chose.
+//  e2e_b2b.php, preuve que « compte professionnel » change quelque chose.
 //
 //  CE QUI NE MARCHAIT PAS AVANT CE MODULE : les colonnes `remise` et `franco`
 //  existaient sur la fiche client et n'étaient lues NULLE PART. Un client
@@ -11,7 +11,7 @@
 //  Ce qui est démontré, dans l'ordre du danger :
 //
 //   1. LES REMISES NE S'EMPILENT PAS. 20 % de palier + 12 % de tarif pro
-//      feraient 30 % — toute la marge, sur une commande que personne n'a
+//      feraient 30 %, toute la marge, sur une commande que personne n'a
 //      relue. La MEILLEURE des deux s'applique.
 //   2. LE TARIF PRO S'APPLIQUE VRAIMENT au montant facturé.
 //   3. L'ACTIVATION AUTOMATIQUE DONNE UN PRIX, JAMAIS UN CRÉDIT.
@@ -35,7 +35,7 @@ require_once dirname(__DIR__) . '/mail.php';
 $pdo = wsm_bootstrap();
 wsm_mail_transport(fn(array $m) => [true, '']);
 
-echo "webshop_mrszoko — end-to-end konto firmowe (próg, rabat, franco)\n\n";
+echo "webshop_mrszoko, end-to-end konto firmowe (próg, rabat, franco)\n\n";
 
 $sfx  = bin2hex(random_bytes(3));
 
@@ -90,7 +90,7 @@ $mk = function (string $email, string $paiement, int $qty, string $quand) use ($
 };
 
 $recent = date('Y-m-d H:i:s', time() - 10 * 86400);
-$mk($zwy, 'oczekuje', 150, $recent);        // 150 kg — mais IMPAYÉS
+$mk($zwy, 'oczekuje', 150, $recent);        // 150 kg, mais IMPAYÉS
 ok('une commande impayée ne pèse rien', (int) wsm_b2b_poids($pdo, $zwy) === 0, wsm_b2b_poids($pdo, $zwy));
 
 $mk($pro, 'oplacone', 60, $recent);
@@ -132,7 +132,7 @@ ok('la remise professionnelle est posée',
 ok('la fiche existe bien', $f !== null);
 ok('AUCUN paiement différé n\'a été accordé automatiquement',
     $f !== null && trim((string) ($f['paiement'] ?? '')) === '', $f['paiement'] ?? null);
-ok('AUCUN plafond d\'encours non plus — une remise coûte une marge, '
+ok('AUCUN plafond d\'encours non plus, une remise coûte une marge, '
    . 'un crédit coûte la facture',
     $f !== null && (float) str_replace(',', '.', (string) ($f['plafond'] ?? 0)) == 0.0,
     $f['plafond'] ?? null);
@@ -150,7 +150,7 @@ $pdo->prepare("INSERT INTO wsm_clients (code, email, raison, client_type, remise
 [$okC] = wsm_b2b_activer($pdo, $main, 'test', true);
 ok('le compte s\'ouvre sur une fiche existante', $okC === true);
 $fm = wsm_b2b_fiche($pdo, $main);
-ok('la remise de 25 % saisie à la main N\'EST PAS ramenée à 12 % — '
+ok('la remise de 25 % saisie à la main N\'EST PAS ramenée à 12 %, '
    . 'quelqu\'un l\'avait mise là pour une raison',
     abs((float) $fm['remise'] - 25.0) < 0.01, $fm['remise'] ?? null);
 
@@ -180,7 +180,7 @@ echo "\n-- rabaty się NIE sumują --\n";
 $attendu = (float) 20.0;
 ok('sur un gros volume, c\'est le palier au poids qui gagne',
     abs((float) ($qGros['discount_percent'] ?? 0) - $attendu) < 0.01, $qGros['discount_percent'] ?? null);
-ok('les deux ne se cumulent PAS — 20 % + 12 % feraient 30 %, soit toute la marge',
+ok('les deux ne se cumulent PAS, 20 % + 12 % feraient 30 %, soit toute la marge',
     (float) ($qGros['discount_percent'] ?? 0) < 30.0, $qGros['discount_percent'] ?? null);
 
 // À l'inverse, un compte à remise forte l'emporte sur un petit palier.
@@ -240,14 +240,14 @@ $r = wsm_b2b_scan($pdo, 'test');
 ok('le passage ouvre le compte', wsm_b2b_actif($pdo, $auto) === true, $r);
 ok('et il le compte', (int) $r['ouverts'] >= 1, $r);
 $r2 = wsm_b2b_scan($pdo, 'test');
-ok('rejouer le passage n\'ouvre rien de plus — il est idempotent',
+ok('rejouer le passage n\'ouvre rien de plus, il est idempotent',
     !in_array($auto, $r2['emails'], true), $r2);
 
 // La fermeture est manuelle, jamais automatique (règle 5).
 [$okF] = wsm_b2b_fermer($pdo, $auto, 'test');
 ok('un compte se ferme à la main', $okF === true && wsm_b2b_actif($pdo, $auto) === false);
 $r3 = wsm_b2b_scan($pdo, 'test');
-ok('mais le volume étant toujours là, le passage le rouvre — '
+ok('mais le volume étant toujours là, le passage le rouvre, '
    . 'la règle est le volume, pas l\'humeur',
     wsm_b2b_actif($pdo, $auto) === true, $r3);
 
@@ -262,5 +262,5 @@ $pdo->prepare("DELETE FROM wsm_order_items WHERE product_id = ?")->execute([$pid
 $pdo->prepare("DELETE FROM wsm_stock_moves WHERE product_id = ?")->execute([$pid]);
 $pdo->prepare("DELETE FROM wsm_products WHERE id = ?")->execute([$pid]);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

@@ -4,7 +4,7 @@ import { verifyPassword } from '@/lib/auth/password';
 import { createSession, destroySession, type AdminRole } from '@/lib/auth/session';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 
-/** POST /api/admin/auth/login — authenticates against tfb_admin_users (§3.3). */
+/** POST /api/admin/auth/login, authenticates against tfb_admin_users (§3.3). */
 export async function POST(request: Request) {
   const limit = rateLimit(`login:${clientIp(request)}`, 10, 15 * 60 * 1000);
   if (!limit.ok) {
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   return NextResponse.json({ ok: true, email: user.email, role: user.role });
 }
 
-/** DELETE /api/admin/auth/login — sign out. */
+/** DELETE /api/admin/auth/login, sign out. */
 export async function DELETE() {
   await destroySession();
   return NextResponse.json({ ok: true });

@@ -1,6 +1,6 @@
-/* Ola flora — couleurs.
+/* Ola flora, couleurs.
    Source : design system « Poszła w las · Ola flora » (zip « Back office CRM
-   floral », 26/11/2026), portée .brand-of — la palette « atelier » du site Ola
+   floral », 26/11/2026), portée .brand-of, la palette « atelier » du site Ola
    flora 2026 : fonds de lin, encre terre d'ombre, l'olive #465802 partagée avec
    Poszła w las en accent (boutons, liens). Le rose #F1ACC0 et la framboise
    #730216 sont ceux de la planche officielle (Colors.pdf) : le rose en touche
@@ -24,7 +24,7 @@
   --of-olive:     #465802;   /* l'accent, partagé avec Poszła w las */
   --of-olive-800: #33400A;
   --of-olive-900: #222B06;
-  --of-pink:      #F1ACC0;   /* planche officielle — en touche seulement */
+  --of-pink:      #F1ACC0;   /* planche officielle, en touche seulement */
   --of-pink-200:  #FCEEF2;
   --of-raspberry: #730216;
   /* Noms du système commun (theme.css, hérité de Poszła w las) : le champ et l'encre. */
@@ -34,7 +34,7 @@
   --pwl-cream: var(--of-linen-50);
 
   /* ================= Contrat : échelle de marque (olive) =============== */
-  /* Sklep (maquettes validées, 26/11/2026) : l'ENCRE est la marque — boutons,
+  /* Sklep (maquettes validées, 26/11/2026) : l'ENCRE est la marque, boutons,
      en-têtes, bandeaux en terre d'ombre ; l'olive reste l'accent (dates, liens). */
   --brand-950: #161310;
   --brand-900: #1F1B18;
@@ -66,7 +66,7 @@
   --accent-400: var(--of-pink);
   --highlight:  var(--of-pink);
 
-  /* ================= Contrat : états — sourds, chauds =================== */
+  /* ================= Contrat : états, sourds, chauds =================== */
   --success: #5B7A2A;
   --warning: #A86F12;
   --danger:  var(--of-raspberry);

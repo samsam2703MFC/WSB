@@ -1,21 +1,21 @@
 <?php
 // ============================================================================
-//  e2e_fiskal.php — le paragon fiscal : Fakturownia + Paragony.pl.
+//  e2e_fiskal.php, le paragon fiscal : Fakturownia + Paragony.pl.
 //
 //  Une caisse « virtuelle » n'est pas permise à une boutique de chocolat : le
 //  paragon fiscal passe par une imprimante online, pilotée par Fakturownia.
 //  Ce test éprouve, sans réseau et sans vrai jeton (le dépôt est public) :
 //
-//   1. le réglage — le jeton ne part que vers *.fakturownia.pl ;
-//   2. le diagnostic — chaque panne dite à part, et le nom des imprimantes ;
-//   3. canal fermé — rien ne change pour la boutique ;
-//   4. l'envoi — le reçu bâti depuis le document figé, au grosz près, avec
+//   1. le réglage, le jeton ne part que vers *.fakturownia.pl ;
+//   2. le diagnostic, chaque panne dite à part, et le nom des imprimantes ;
+//   3. canal fermé, rien ne change pour la boutique ;
+//   4. l'envoi, le reçu bâti depuis le document figé, au grosz près, avec
 //      notre numéro comme `oid` unique, puis l'impression demandée ;
-//   5. l'accord du client — e-paragon s'il a coché, papier sinon ;
-//   6. le webhook — il désigne, on relit ; le client reçoit son lien une fois ;
-//   7. les pannes — une création perdue se RETROUVE, une impression ratée ne
+//   5. l'accord du client, e-paragon s'il a coché, papier sinon ;
+//   6. le webhook, il désigne, on relit ; le client reçoit son lien une fois ;
+//   7. les pannes, une création perdue se RETROUVE, une impression ratée ne
 //      se rejoue qu'à la main ;
-//   8. le document « à la paye » — le paiement Stripe émet enfin le paragon ;
+//   8. le document « à la paye », le paiement Stripe émet enfin le paragon ;
 //   9. la console, la caisse, la page de commande.
 //
 //  Usage :  php tests/e2e_fiskal.php
@@ -40,7 +40,7 @@ $pdo = wsm_bootstrap();
 $racine = dirname(__DIR__, 4);
 $lire = fn(string $rel) => (string) @file_get_contents($racine . '/' . $rel);
 
-echo "webshop_mrszoko — end-to-end kasa fiskalna (Fakturownia)\n\n";
+echo "webshop_mrszoko, end-to-end kasa fiskalna (Fakturownia)\n\n";
 
 $sfx = substr(bin2hex(random_bytes(4)), 0, 8);
 $cfgAvant = wsm_config()['fakturownia'] ?? [];
@@ -137,7 +137,7 @@ $appels = [];
 $repond(fn() => [200, [['id' => 7, 'name' => 'POSNET-1']]]);
 wsm_config_overlay(['orders' => array_replace($ordAvant, ['doc_status' => 'wyslane'])]);
 [$k, $m] = wsm_fiskal_diag();
-ok('document émis à « Wysłane » : « uwaga » — la prépaye s\'enregistre à la paye, et le papier doit entrer dans le colis',
+ok('document émis à « Wysłane » : « uwaga », la prépaye s\'enregistre à la paye, et le papier doit entrer dans le colis',
    $k === 'uwaga' && str_contains($m, 'Opłacone') && str_contains($m, 'POSNET-1'), [$k, $m]);
 wsm_config_overlay(['orders' => array_replace($ordAvant, ['doc_status' => 'oplacone'])]);
 $appels = [];
@@ -231,7 +231,7 @@ ok('corps illisible : 400', $c === 400);
 ok('mauvais jeton : 403, et rien relu', $c === 403 && $appels === []);
 [$c, $b] = wsm_fiskal_webhook($pdo, json_encode(['id' => 123456, 'api_token' => 'tajne-' . $sfx]));
 ok('reçu qui n\'est pas à nous : 200 « ignored » (sinon Fakturownia coupe le webhook)', $c === 200 && isset($b['ignored']) && $appels === []);
-// Le corps prétend un lien : il n'est PAS cru — on relit chez Fakturownia.
+// Le corps prétend un lien : il n'est PAS cru, on relit chez Fakturownia.
 [$c, $b] = wsm_fiskal_webhook($pdo, json_encode(['id' => 9001, 'api_token' => 'tajne-' . $sfx,
                                                  'deal' => ['e_receipt_view_url' => 'https://evil.example/x']]));
 $doc = $docDe($oE);
@@ -325,7 +325,7 @@ $repond(fn($m, $p) => $m === 'POST' ? [201, ['id' => 9011]] : [200, ['code' => '
 wsm_fiskal_run($pdo, 20);
 ok('… et la relance automatique le reprend (sans reçu, rien n\'a pu être imprimé)', $docDe($oX)['fiskal_status'] === 'zlecony' && $docDe($oX)['fiskal_id'] === '9011');
 
-// d) La main relance : l'e-paragon existait déjà — on n'imprime rien.
+// d) La main relance : l'e-paragon existait déjà, on n'imprime rien.
 $appels = [];
 $repond(fn($m, $p) => $p === '/invoices/9003.json' ? [200, ['id' => 9003, 'e_receipt_view_url' => $lien]] : [200, ['code' => 'success']]);
 [$etat] = wsm_fiskal_wyslij($pdo, $docDe($oD), $oD, 'test', true);
@@ -425,5 +425,5 @@ ok('l\'aide ne dit plus « décochez »', !str_contains($seed['strings']['pl']['
 ok('aucun vrai jeton dans le dépôt (config lit l\'environnement)',
    str_contains($lire('generique/backoffice/php-api/config.php'), "getenv('WSM_FAKTUROWNIA_TOKEN')"));
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

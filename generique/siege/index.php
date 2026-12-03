@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  siege/ — le superadmin BuddyCorp. UN site, à part des boutiques
+//  siege/, le superadmin BuddyCorp. UN site, à part des boutiques
 //  (admin.<domaine>), le seul qui détienne la clé maîtresse de la table
 //  centrale : il lit et écrit les clés d'intégration de TOUTES les boutiques,
 //  et décide pour chacune (php-api/siec.php) si elle est branchée et quelles
@@ -21,7 +21,7 @@
 //    ?p=wyloguj   fin de session
 //
 //  Habillage (client, 28 nov. 2026 : « plus léger, plus style Apple ») :
-//  siege.css — clair, aéré, listes groupées, la prune TF Buddy pour l'action.
+//  siege.css, clair, aéré, listes groupées, la prune TF Buddy pour l'action.
 // ============================================================================
 declare(strict_types=1);
 
@@ -57,7 +57,7 @@ if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(24));
 $csrf = $_SESSION['csrf'];
 $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
-if ($post && !hash_equals($csrf, (string) ($_POST['csrf'] ?? ''))) { http_response_code(400); exit('Formularz wygasł — odśwież stronę.'); }
+if ($post && !hash_equals($csrf, (string) ($_POST['csrf'] ?? ''))) { http_response_code(400); exit('Formularz wygasł, odśwież stronę.'); }
 
 $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 $p = (string) ($_GET['p'] ?? '');
@@ -165,8 +165,8 @@ if ($kto === null) {
     } elseif ($post && ($_POST['a'] ?? '') === 'etap2') {
         $r = (($_SESSION['wsb_etap']['tel'] ?? '') === '') ? 'zly' : wsb_etap2($pdo, (string) ($_POST['sms'] ?? ''), $ip);
         if ($r === 'ok') { header('Location: ?p=przeglad', true, 303); exit; }
-        $err = ['zly' => 'Kod SMS jest nieprawidłowy.', 'stary' => 'Kod SMS wygasł — zacznij od nowa.',
-                'brak' => 'Sesja logowania wygasła — zacznij od nowa.', 'limit' => 'Zbyt wiele prób — zacznij od nowa za 15 minut.'][$r]
+        $err = ['zly' => 'Kod SMS jest nieprawidłowy.', 'stary' => 'Kod SMS wygasł, zacznij od nowa.',
+                'brak' => 'Sesja logowania wygasła, zacznij od nowa.', 'limit' => 'Zbyt wiele prób, zacznij od nowa za 15 minut.'][$r]
               ?? 'SMSAPI nie odpowiada. Spróbuj ponownie.';
         $etap2 = is_array($_SESSION['wsb_etap'] ?? null);
     } elseif (isset($_GET['od-nowa'])) {
@@ -276,11 +276,11 @@ function konsola_btn(string $slug, string $csrf, string $klasa = 'glowny maly'):
     $h = fn($x) => htmlspecialchars((string) $x, ENT_QUOTES, 'UTF-8');
     return '<form method="post" action="?p=sso" target="_blank" class="inline">'
          . '<input type="hidden" name="csrf" value="' . $h($csrf) . '"><input type="hidden" name="b" value="' . $h($slug) . '">'
-         . '<button class="' . $h($klasa) . '" title="Wejście bez hasła — link jednorazowy, ważny 1 minutę">Konsola ' . ikona('strzalka') . '</button></form>';
+         . '<button class="' . $h($klasa) . '" title="Wejście bez hasła, link jednorazowy, ważny 1 minutę">Konsola ' . ikona('strzalka') . '</button></form>';
 }
 
 // ============================================================================
-//  PRZEGLĄD — le mois : ce qui demande une action, l'argent, chaque boutique.
+//  PRZEGLĄD, le mois : ce qui demande une action, l'argent, chaque boutique.
 // ============================================================================
 if ($p === 'przeglad') {
     $sklepy = zbierz($pdo, $siege);
@@ -358,7 +358,7 @@ if ($p === 'przeglad') {
             <div><dt>Obrót</dt><dd><?= $h($zl0($d['teraz']['gross'])) ?></dd></div>
             <div><dt>Do zapłaty</dt><dd><?= $h($zl0($r['do_zaplaty'])) ?></dd></div>
           </dl>
-          <?php else: ?><span class="liczby pusto-liczby">—</span><?php endif; ?>
+          <?php else: ?><span class="liczby pusto-liczby">-</span><?php endif; ?>
           <?= ikona('szewron') ?>
         </a>
         <?php endforeach; ?>
@@ -369,7 +369,7 @@ if ($p === 'przeglad') {
 }
 
 // ============================================================================
-//  SKLEPY — le réseau : qui est branché, où en est chacun.
+//  SKLEPY, le réseau : qui est branché, où en est chacun.
 // ============================================================================
 if ($p === 'sklepy') {
     if (isset($_GET['ok'])) $msg = (string) $_GET['ok'] === 'wlaczony' ? 'Sklep włączony. Klienci znów mogą zamawiać.' : '';
@@ -420,7 +420,7 @@ if ($p === 'sklepy') {
 }
 
 // ============================================================================
-//  SKLEP — une boutique : interrupteur, fonctions, Start sklepu, chiffres.
+//  SKLEP, une boutique : interrupteur, fonctions, Start sklepu, chiffres.
 // ============================================================================
 if ($p === 'sklep') {
     $b = (string) ($_GET['b'] ?? '');
@@ -500,7 +500,7 @@ if ($p === 'sklep') {
           <h2>Wyłączyć <?= $h($s['nazwa']) ?>?</h2>
           <ul>
             <li>Klienci zobaczą stronę „Sklep jest chwilowo nieczynny” i nie złożą zamówienia.</li>
-            <li>Konsola sklepu działa dalej — zespół widzi informację, że sklep wyłączyła centrala.</li>
+            <li>Konsola sklepu działa dalej, zespół widzi informację, że sklep wyłączyła centrala.</li>
             <li>Zamówienia już opłacone kończą się normalnie. Włączysz sklep jednym ruchem.</li>
           </ul>
           <label class="pole-pion"><span>Powód (widoczny tylko w centrali i dzienniku)</span>
@@ -511,7 +511,7 @@ if ($p === 'sklep') {
         <div class="stan-wiersz">
           <span class="rozciag">
             <b><?= $w === null ? 'Sklep włączony' : 'Sklep wyłączony' ?></b>
-            <small><?php if ($w === null): ?>Klienci widzą sklep i mogą zamawiać.<?php else: ?>Od <?= $h($w['od'] !== '' ? date('d.m.Y H:i', strtotime($w['od'])) : '—') ?>, wyłączył <?= $h($w['kto'] ?: '—') ?><?= $w['powod'] !== '' ? '. Powód: ' . $h($w['powod']) : '' ?>.<?php endif; ?></small>
+            <small><?php if ($w === null): ?>Klienci widzą sklep i mogą zamawiać.<?php else: ?>Od <?= $h($w['od'] !== '' ? date('d.m.Y H:i', strtotime($w['od'])) : '-') ?>, wyłączył <?= $h($w['kto'] ?: '-') ?><?= $w['powod'] !== '' ? '. Powód: ' . $h($w['powod']) : '' ?>.<?php endif; ?></small>
           </span>
           <?= przelacznik($s, $csrf, 'sklep') ?>
         </div>
@@ -525,7 +525,7 @@ if ($p === 'sklep') {
             <?php if ($start && !empty($start['ok'])): ?>
             <div class="start-gora">
               <div><b class="duza"><?= (int) $start['fait'] ?> <small>z <?= (int) $start['razem'] ?></small></b>
-                <span class="szary"><?= $start['nastepny'] !== null ? 'Następny krok: ' . $h($start['nastepny_tytul']) : 'Wszystkie kroki zrobione — sklep gotowy do sprzedaży.' ?></span></div>
+                <span class="szary"><?= $start['nastepny'] !== null ? 'Następny krok: ' . $h($start['nastepny_tytul']) : 'Wszystkie kroki zrobione, sklep gotowy do sprzedaży.' ?></span></div>
               <?= linijka($start) ?>
             </div>
             <ol class="etapy">
@@ -567,7 +567,7 @@ if ($p === 'sklep') {
           <form method="post" class="lista funkcje profil-produktow">
             <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="produkty">
             <div class="funkcja rodzaj-sklepu">
-              <span class="rozciag"><b>Rodzaj sklepu</b><small>Gotowy zestaw poniżej — „Zastosuj zestaw” ustawia części i wymagania; potem każde można zmienić.</small>
+              <span class="rozciag"><b>Rodzaj sklepu</b><small>Gotowy zestaw poniżej, „Zastosuj zestaw” ustawia części i wymagania; potem każde można zmienić.</small>
                 <span class="rodzaje">
                   <?php foreach (wsb_produkty_rodzaje() as $rk => [$rnom]): ?>
                   <label class="rodzaj"><input type="radio" name="rodzaj" value="<?= $h($rk) ?>"<?= $pp['rodzaj'] === $rk ? ' checked' : '' ?>><span><?= $h($rnom) ?></span></label>
@@ -602,9 +602,9 @@ if ($p === 'sklep') {
         <div class="kafel"><span>Zamówienia</span><b><?= (int) $d['teraz']['orders'] ?></b><small>poprzednio <?= (int) $d['poprz']['orders'] ?></small></div>
         <div class="kafel"><span>Obrót brutto</span><b><?= $h($zl0($d['teraz']['gross'])) ?></b><small>poprzednio <?= $h($zl0($d['poprz']['gross'])) ?></small></div>
         <div class="kafel akcent"><span>Do zapłaty BuddyCorp</span><b><?= $h($zl0($r['do_zaplaty'])) ?></b><small>prowizja <?= $h($zl($r['prowizja'])) ?>, czynsz <?= $h($zl($r['czynsz'])) ?></small></div>
-        <div class="kafel"><span>Produkty w sprzedaży</span><b><?= (int) $d['produkty'] ?></b><small>ostatnie zamówienie <?= $h($d['ostatnie'] !== '' ? date('d.m.Y', strtotime($d['ostatnie'])) : '—') ?></small></div>
+        <div class="kafel"><span>Produkty w sprzedaży</span><b><?= (int) $d['produkty'] ?></b><small>ostatnie zamówienie <?= $h($d['ostatnie'] !== '' ? date('d.m.Y', strtotime($d['ostatnie'])) : '-') ?></small></div>
       </section>
-      <p class="przypis">Warunki: <?= $h(rtrim(rtrim(number_format($wa['rate'] * 100, 2, ',', ''), '0'), ',')) ?> % <?= $wa['basis'] === 'towar' ? 'od wartości towaru' : 'od obrotu brutto' ?><?= $wa['ustalone'] ? '' : ' (domyślne — nie ustawiono ich w konsoli sklepu)' ?>.</p>
+      <p class="przypis">Warunki: <?= $h(rtrim(rtrim(number_format($wa['rate'] * 100, 2, ',', ''), '0'), ',')) ?> % <?= $wa['basis'] === 'towar' ? 'od wartości towaru' : 'od obrotu brutto' ?><?= $wa['ustalone'] ? '' : ' (domyślne, nie ustawiono ich w konsoli sklepu)' ?>.</p>
       <?php endif; ?>
 
       <div class="kolumny">
@@ -646,10 +646,10 @@ if ($p === 'sklep') {
           <section class="lista dane-techniczne">
             <dl>
               <div><dt>Identyfikator</dt><dd><?= $h($s['slug']) ?></dd></div>
-              <div><dt>Wersja kodu</dt><dd><?= $h((string) $d['wersja'] ?: '—') ?></dd></div>
-              <div><dt>Commit</dt><dd><?= $h(substr((string) $d['commit'], 0, 7) ?: '—') ?></dd></div>
-              <div><dt>Wygląd i katalog</dt><dd><?= $h((string) $d['webshop'] ?: '—') ?></dd></div>
-              <div><dt>Na serwerze od</dt><dd><?= $h((string) $d['od'] !== '' ? date('d.m.Y', strtotime((string) $d['od'])) : '—') ?></dd></div>
+              <div><dt>Wersja kodu</dt><dd><?= $h((string) $d['wersja'] ?: '-') ?></dd></div>
+              <div><dt>Commit</dt><dd><?= $h(substr((string) $d['commit'], 0, 7) ?: '-') ?></dd></div>
+              <div><dt>Wygląd i katalog</dt><dd><?= $h((string) $d['webshop'] ?: '-') ?></dd></div>
+              <div><dt>Na serwerze od</dt><dd><?= $h((string) $d['od'] !== '' ? date('d.m.Y', strtotime((string) $d['od'])) : '-') ?></dd></div>
             </dl>
             <a class="wiersz-lista wiecej" href="?p=nowy&amp;b=<?= $h($s['slug']) ?>"><span class="rozciag">Asystent uruchomienia (domena, HTTPS)</span><?= ikona('szewron') ?></a>
           </section>
@@ -660,11 +660,11 @@ if ($p === 'sklep') {
 }
 
 // ============================================================================
-//  NOWY SKLEP — l'assistant : du nom à la boutique ouverte.
+//  NOWY SKLEP, l'assistant : du nom à la boutique ouverte.
 //
 //  Créer la boutique sur le serveur demande root (base, site, certificat) :
 //  le siège ne le fait pas, il NOTE le plan, compose la commande exacte à
-//  coller, puis VÉRIFIE chaque étape par ce qu'il constate — le dossier de la
+//  coller, puis VÉRIFIE chaque étape par ce qu'il constate, le dossier de la
 //  boutique, sa base, le DNS, le certificat, les comptes, son Start sklepu.
 // ============================================================================
 if ($p === 'nowy') {
@@ -677,10 +677,10 @@ if ($p === 'nowy') {
         $mail = trim((string) ($_POST['email'] ?? ''));
         if ($nazwa === '') $err = 'Podaj nazwę sklepu.';
         elseif (!preg_match('/^[a-z0-9][a-z0-9-]{1,39}$/', $slug) || in_array($slug, ['siege', $siege], true)) $err = 'Identyfikator: małe litery, cyfry i myślniki (2–40 znaków), np. ola-flora.';
-        elseif (!preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/', $dom)) $err = 'Domena wygląda na niepoprawną — wpisz np. olaflora.pl.';
+        elseif (!preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/', $dom)) $err = 'Domena wygląda na niepoprawną, wpisz np. olaflora.pl.';
         elseif ($ws !== '' && !preg_match('/^[a-z0-9][a-z0-9-]{0,39}$/', $ws)) $err = 'Wygląd i katalog: nazwa folderu z webshops/ (małe litery, cyfry, myślniki).';
         elseif ($mail !== '' && !filter_var($mail, FILTER_VALIDATE_EMAIL)) $err = 'Adres e-mail administratora jest niepoprawny.';
-        elseif (sklep_znany($pdo, $siege, $slug)) $err = 'Sklep „' . $slug . '” już jest w sieci — otwórz go z listy Sklepy.';
+        elseif (sklep_znany($pdo, $siege, $slug)) $err = 'Sklep „' . $slug . '” już jest w sieci, otwórz go z listy Sklepy.';
         else {
             wsb_boutique_enregistrer($pdo, $slug, $nazwa, $dom);
             wsb_siec_plan($pdo, $slug, $ws, $mail, $kto_m, $dom);
@@ -717,7 +717,7 @@ if ($p === 'nowy') {
         <label class="wiersz"><span>Domena</span><input name="domena" required value="<?= $f('domena') ?>" placeholder="olaflora.pl" inputmode="url"></label>
         <label class="wiersz"><span>Wygląd i katalog</span><input name="webshop" value="<?= $f('webshop') ?>" placeholder="taki sam jak identyfikator"></label>
         <label class="wiersz"><span>E-mail administratora</span><input name="email" type="email" value="<?= $f('email') ?>" placeholder="domyślny z serwera"></label>
-        <div class="stopka-formularza"><span class="szary">Identyfikator to nazwa folderu i bazy — nie zmienia się później. „Wygląd i katalog” to folder z webshops/ w repozytorium.</span><button class="glowny">Dalej</button></div>
+        <div class="stopka-formularza"><span class="szary">Identyfikator to nazwa folderu i bazy, nie zmienia się później. „Wygląd i katalog” to folder z webshops/ w repozytorium.</span><button class="glowny">Dalej</button></div>
       </form>
       <?php if ($w_toku): ?>
       <h2 class="sekcja">W toku</h2>
@@ -759,14 +759,14 @@ if ($p === 'nowy') {
     $kroki = [
         ['Wpis w centrali', true, 'Sklep jest w rejestrze BuddyCorp od ' . date('d.m.Y', strtotime((string) ($s['rej']['creee'] ?? 'now'))) . '.', ''],
         ['Utworzenie na serwerze', $s['na_serwerze'],
-            $s['na_serwerze'] ? 'Folder, baza i konfiguracja istnieją.' : 'Zaloguj się na serwer i wklej polecenie. Hasło administratora pokaże się raz — zapisz je.', 'komenda'],
+            $s['na_serwerze'] ? 'Folder, baza i konfiguracja istnieją.' : 'Zaloguj się na serwer i wklej polecenie. Hasło administratora pokaże się raz, zapisz je.', 'komenda'],
         ['Baza danych', $baza, $baza ? 'Baza sklepu odpowiada.' : 'Pojawi się po utworzeniu sklepu na serwerze.', ''],
         ['Domena wskazuje na serwer', $dnsOk,
             $dom === '' ? 'Sklep nie ma domeny.' : ($dnsOk ? $dom . ' → ' . $ipSerwera . '.' : ($dns ? $dom . ' wskazuje na ' . implode(', ', $dns) . ', a serwer to ' . ($ipSerwera ?: 'nieznany adres') . '. Popraw rekord A u rejestratora.' : 'U rejestratora domeny dodaj rekord A: ' . $dom . ' → ' . ($ipSerwera ?: 'adres IP serwera') . ' (i www, jeśli chcesz). Zmiana DNS trwa do kilku godzin.')), ''],
         ['Certyfikat HTTPS', $https, $https ? 'https://' . $dom . ' ma ważny certyfikat.' : 'Gdy domena wskazuje na serwer, wydaj certyfikat poleceniem: sudo wsm https ' . $b, 'https'],
         ['Logowanie zespołu (SMS)', $konta > 0, $konta > 0 ? $konta . ' kont(a) logują się kodem SMS.' : 'Dodaj numery telefonów zespołu w zakładce Logowanie. Bez tego konsola działa na hasło.', 'logowanie'],
         ['Start sklepu', $startOk, $start && !empty($start['ok'])
-            ? ($startOk ? 'Wszystkie kroki zrobione — sklep gotowy do sprzedaży.' : $start['fait'] . ' z ' . $start['razem'] . ' kroków. Następny: ' . $start['nastepny_tytul'] . '.')
+            ? ($startOk ? 'Wszystkie kroki zrobione, sklep gotowy do sprzedaży.' : $start['fait'] . ' z ' . $start['razem'] . ' kroków. Następny: ' . $start['nastepny_tytul'] . '.')
             : 'Lista kroków sklepu (płatności, dostawa, produkty…) pojawi się po utworzeniu na serwerze.', 'start'],
     ];
     $zrobione = count(array_filter($kroki, fn($k) => $k[1]));
@@ -847,7 +847,7 @@ if ($p === 'logowanie') {
                 $linie[$n] = $n . '; ' . mb_substr($imie, 0, 80) . '; ' . $r;
             }
             if ($zle) {
-                $err = $sk['kod'] . ' : nieprawidłowy numer — ' . implode(', ', $zle) . '. Wpisz go z numerem kierunkowym, np. +48 600 000 000. Nic nie zapisano.';
+                $err = $sk['kod'] . ' : nieprawidłowy numer, ' . implode(', ', $zle) . '. Wpisz go z numerem kierunkowym, np. +48 600 000 000. Nic nie zapisano.';
                 $wpisane[$sk['kod']] = ['nazwa' => (string) ($_POST['nazwa'] ?? ''), 'konta' => $wiersze];
             } else {
                 wsb_sklep_nazwa($pdo, $sk['kod'], (string) ($_POST['nazwa'] ?? ''));
@@ -927,7 +927,7 @@ if ($p === 'logowanie') {
       <form method="post" class="lista formularz" autocomplete="off">
         <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="smsapiwsb">
         <label class="wiersz"><span>Token OAuth</span>
-          <input name="token" type="password" autocomplete="new-password" placeholder="<?= isset($wsb['smsapiwsb.token']) ? 'Ustawiony — wklej nowy, aby zmienić' : ($zapasowy ? 'Brak — używany token siedziby' : 'Wklej token z uprawnieniem „SMS”') ?>"></label>
+          <input name="token" type="password" autocomplete="new-password" placeholder="<?= isset($wsb['smsapiwsb.token']) ? 'Ustawiony, wklej nowy, aby zmienić' : ($zapasowy ? 'Brak, używany token siedziby' : 'Wklej token z uprawnieniem „SMS”') ?>"></label>
         <?php if (isset($wsb['smsapiwsb.token'])): ?><div class="wiersz"><span>Token ustawiony</span><label class="usun"><input type="checkbox" name="token_usun" value="1"> Usuń token</label></div><?php endif; ?>
         <label class="wiersz"><span>Nadawca</span><input name="nadawca" maxlength="11" value="<?= $h((string) ($wsb['smsapiwsb.nadawca'] ?? '')) ?>" placeholder="zatwierdzony w SMSAPI, maks. 11 znaków"></label>
         <label class="wiersz"><span>Platforma</span><select name="region"><?php foreach (['pl' => 'smsapi.pl', 'com' => 'smsapi.com'] as $v => $l): ?><option value="<?= $v ?>"<?= ($wsb['smsapiwsb.region'] ?? 'pl') === $v ? ' selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select></label>
@@ -939,7 +939,7 @@ if ($p === 'logowanie') {
 
 if ($p === 'projekty') {
     $projekty = wsb_projekty_serwera();
-    // Entrée par SMS : son sklep (code) a des comptes — le mot de passe ne sert plus.
+    // Entrée par SMS : son sklep (code) a des comptes, le mot de passe ne sert plus.
     foreach ($projekty as $nom => $pr) {
         $sk = wsb_sklep_dla($pdo, (string) $nom);
         $n = $sk ? count(wsb_konta($sk['kod'])) : 0;
@@ -975,7 +975,7 @@ if ($p === 'dziennik') {
     $rows = $st->fetchAll();
     strona('Dziennik', function () use ($h, $rows, $b, $slugi, $nazwy) {
         $dzien = ''; ?>
-      <header class="naglowek"><div><h1>Dziennik</h1><p class="podtytul">Kto, co i kiedy zmienił — nazwy kluczy, nigdy ich wartości. Ostatnie 300 zdarzeń.</p></div></header>
+      <header class="naglowek"><div><h1>Dziennik</h1><p class="podtytul">Kto, co i kiedy zmienił, nazwy kluczy, nigdy ich wartości. Ostatnie 300 zdarzeń.</p></div></header>
       <nav class="segment" aria-label="Sklep">
         <a href="?p=dziennik" class="<?= $b === '' ? 'on' : '' ?>">Wszystkie</a>
         <?php foreach ($slugi as $s): ?><a href="?p=dziennik&amp;b=<?= $h($s) ?>" class="<?= $s === $b ? 'on' : '' ?>"><?= $h($nazwy[$s] ?? $s) ?></a><?php endforeach; ?>
@@ -1016,7 +1016,7 @@ if ($post && ($_POST['a'] ?? '') === 'zapisz') {
 }
 $wart = wsb_klucze($b, true);
 $meta = wsb_klucze_meta($pdo, $b);
-if (isset($_GET['ok'])) $msg = (int) $_GET['ok'] > 0 ? 'Zapisano zmian: ' . (int) $_GET['ok'] . '.' : 'Bez zmian — wszystkie pola były puste.';
+if (isset($_GET['ok'])) $msg = (int) $_GET['ok'] > 0 ? 'Zapisano zmian: ' . (int) $_GET['ok'] . '.' : 'Bez zmian, wszystkie pola były puste.';
 
 strona('Klucze integracji', function () use ($h, $csrf, $b, $slugi, $nazwy, $pola, $wart, $meta, $msg, $err) {
     $razem = count($pola); $ust = count(array_intersect_key($wart, $pola)); ?>
@@ -1053,9 +1053,9 @@ strona('Klucze integracji', function () use ($h, $csrf, $b, $slugi, $nazwy, $pol
             <?php foreach (explode('|', substr($type, 7)) as $o) echo '<option' . (($wart[$k] ?? null) === $o ? ' selected' : '') . '>' . $h($o) . '</option>'; ?>
             </select>
           <?php elseif ($type === 'pem'): ?>
-            <textarea id="<?= $h($f) ?>" name="<?= $h($f) ?>" rows="3" placeholder="<?= $jest ? 'Ustawiony — wklej nowy, aby zmienić' : '-----BEGIN PUBLIC KEY-----' ?>"></textarea>
+            <textarea id="<?= $h($f) ?>" name="<?= $h($f) ?>" rows="3" placeholder="<?= $jest ? 'Ustawiony, wklej nowy, aby zmienić' : '-----BEGIN PUBLIC KEY-----' ?>"></textarea>
           <?php elseif ($type === 'secret'): ?>
-            <input id="<?= $h($f) ?>" name="<?= $h($f) ?>" type="password" autocomplete="new-password" placeholder="<?= $jest ? 'Ustawiony — wklej nowy, aby zmienić' : 'Wklej klucz' ?>">
+            <input id="<?= $h($f) ?>" name="<?= $h($f) ?>" type="password" autocomplete="new-password" placeholder="<?= $jest ? 'Ustawiony, wklej nowy, aby zmienić' : 'Wklej klucz' ?>">
           <?php else: ?>
             <input id="<?= $h($f) ?>" name="<?= $h($f) ?>" placeholder="<?= $h($jest ? $wart[$k] : 'Nie ustawiono') ?>">
           <?php endif; ?>

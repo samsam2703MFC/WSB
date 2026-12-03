@@ -1,5 +1,5 @@
 # ============================================================================
-#  Boutique Mister Szoko — routage et sécurité.
+#  Boutique Mister Szoko, routage et sécurité.
 #  Ce fichier NE PEUT PAS hériter des règles mod_rewrite du dossier parent :
 #  RewriteEngine se réactive répertoire par répertoire. Tout ce qui doit
 #  s'appliquer ici est donc réécrit ici, redirection HTTPS comprise.
