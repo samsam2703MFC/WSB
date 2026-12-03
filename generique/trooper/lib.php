@@ -148,16 +148,16 @@ function tr_ip(): string { return (string) ($_SERVER['REMOTE_ADDR'] ?? ''); }
 //  Qui est là ? Le contexte : e-mail, entreprise, membre, support
 // ---------------------------------------------------------------------------
 
-/** @return array{email:string, firma:?array, membre:?array, support:?array, firmy:array} */
+/** @return array{email:string, tel:string, firma:?array, membre:?array, support:?array, firmy:array} */
 function tr_ctx(): array {
     static $ctx = null;
     if ($ctx !== null) return $ctx;
     $pdo = tr_pdo();
     $s = $_SESSION['tr'] ?? [];
-    $ctx = ['email' => (string) ($s['email'] ?? ''), 'firma' => null, 'membre' => null, 'support' => null, 'firmy' => []];
+    $ctx = ['email' => (string) ($s['email'] ?? ''), 'tel' => '', 'firma' => null, 'membre' => null, 'support' => null, 'firmy' => []];
     if (!empty($s['support'])) {
         $sup = $s['support'];
-        if ((int) $sup['jusqu'] < time()) { unset($_SESSION['tr']); return $ctx = ['email' => '', 'firma' => null, 'membre' => null, 'support' => null, 'firmy' => []]; }
+        if ((int) $sup['jusqu'] < time()) { unset($_SESSION['tr']); return $ctx = ['email' => '', 'tel' => '', 'firma' => null, 'membre' => null, 'support' => null, 'firmy' => []]; }
         $f = wsm_ai_firma($pdo, (int) $sup['firma']);
         if (!$f || $f['donnees'] === 'supprimees') { unset($_SESSION['tr']); return $ctx; }
         $ctx['firma'] = $f;
@@ -168,7 +168,27 @@ function tr_ctx(): array {
         $ctx['firmy'] = [$f];
         return $ctx;
     }
+    $tel = (string) ($s['tel'] ?? '');
+    if ($tel !== '') {
+        // Session par téléphone : les entreprises sont relues à CHAQUE requête. Un numéro effacé ferme l'accès à la requête suivante.
+        $ctx['tel'] = $tel;
+        $ctx['firmy'] = wsm_ai_firmy_du_tel($pdo, $tel);
+        if (!$ctx['firmy']) { unset($_SESSION['tr']); $ctx['email'] = ''; return $ctx; }
+        $fid = (int) ($s['firma'] ?? 0);
+        $choisie = null;
+        foreach ($ctx['firmy'] as $f) if ((int) $f['id'] === $fid) $choisie = $f;
+        $ctx['email'] = (string) ($choisie['m_email'] ?? $ctx['firmy'][0]['m_email']);
+        if ($choisie) {
+            $m = wsm_ai_membre($pdo, $fid, (string) $choisie['m_email']);
+            if ($m) { $ctx['firma'] = wsm_ai_firma($pdo, $fid); $ctx['membre'] = $m; }
+        }
+        if (!$ctx['membre']) unset($_SESSION['tr']['firma']);
+        else $_SESSION['tr']['email'] = $ctx['email'];
+        return $ctx;
+    }
     if ($ctx['email'] === '') return $ctx;
+    // Une session ouverte par un lien e-mail, le SMS actif : elle ne sert qu'à donner un numéro. Aucune entreprise, aucun menu.
+    if (wsm_ai_sms_actif()) return $ctx;
     $ctx['firmy'] = wsm_ai_firmy_de($pdo, $ctx['email']);
     $fid = (int) ($s['firma'] ?? 0);
     if ($fid > 0) {
@@ -180,9 +200,44 @@ function tr_ctx(): array {
     return $ctx;
 }
 
-function tr_ouvrir_session(string $email, int $firmaId = 0): void {
+function tr_ouvrir_session(string $email, int $firmaId = 0, string $tel = ''): void {
     session_regenerate_id(true);
-    $_SESSION['tr'] = ['email' => strtolower(trim($email)), 'firma' => $firmaId, 'at' => time()];
+    $_SESSION['tr'] = ['email' => strtolower(trim($email)), 'tel' => $tel, 'firma' => $firmaId, 'at' => time()];
+}
+
+/**
+ * Après une preuve d'identité (lien e-mail, code SMS) : choisit l'entreprise et redirige.
+ * Essai : l'entreprise en attente du propriétaire ; une seule entreprise : elle ; sinon « choisir ».
+ * Un lien e-mail, le SMS actif : session sans entreprise, direction « portable ».
+ */
+function tr_entree(PDO $pdo, array $firmy, string $email, string $tel, string $but): never {
+    if (!$firmy) {
+        if ($tel === '') tr_ouvrir_session($email);
+        tr_aller('connexion', [], $tel !== '' ? t('Aucun espace Trooper n\'est relié à ce numéro.') : t('Aucun espace Trooper n\'est ouvert pour cette adresse.'), 'err');
+    }
+    if ($tel === '' && wsm_ai_sms_actif()) { tr_ouvrir_session($email); tr_aller('portable'); }
+    $choix = 0;
+    if ($but === 'essai') {
+        foreach ($firmy as $f) if ($f['m_role'] === 'proprietaire' && $f['etat'] === 'en_attente') $choix = (int) $f['id'];
+    }
+    if ($choix === 0 && count($firmy) === 1) $choix = (int) $firmy[0]['id'];
+    $membreEmail = $email;
+    foreach ($firmy as $f) if ((int) $f['id'] === $choix && $tel !== '') $membreEmail = (string) $f['m_email'];
+    tr_ouvrir_session($membreEmail !== '' ? $membreEmail : (string) ($firmy[0]['m_email'] ?? ''), $choix, $tel);
+    if ($choix === 0) tr_aller('choisir');
+    $f = wsm_ai_firma($pdo, $choix);
+    $m = wsm_ai_membre($pdo, $choix, $membreEmail);
+    $admin = $m && wsm_ai_peut($m, 'admin');
+    if ($but === 'essai' || ($admin && $f && ($f['etat'] === 'en_attente' || !array_filter(wsm_ai_postes($pdo, $choix), fn($p) => $p['statut'] === 'actif')))) {
+        tr_aller('admin', [], t('Bienvenue sur Trooper.'));
+    }
+    tr_aller('accueil', [], t('Bienvenue.'));
+}
+
+/** Un code vient de partir : le ranger en session (lié à son but) et ouvrir la page où on le saisit. */
+function tr_code_attendre(string $but, string $tel, string $email = '', int $firmaId = 0): never {
+    $_SESSION['tr_code'] = ['but' => $but, 'tel' => $tel, 'email' => strtolower(trim($email)), 'firma' => $firmaId, 'at' => time()];
+    tr_aller('code');
 }
 
 function tr_admin(array $ctx): bool { return $ctx['membre'] !== null && wsm_ai_peut($ctx['membre'], 'admin'); }
@@ -351,6 +406,7 @@ function tr_head(string $titre, array $ctx, string $actif, array $opts = []): vo
         echo '<span class="moi">' . e($ctx['support'] ? t('Support Trooper') : ($ctx['membre']['nom'] ?: $ctx['email'])) . ' · ' . e(t(WSM_AI_ROLES[$ctx['membre']['role']] ?? '')) . '</span>';
     }
     echo tr_langues();
+    if ($f && $ctx['membre'] && !$ctx['support'] && wsm_ai_sms_actif()) echo '<a class="lien" href="' . e(tr_url('portable')) . '">' . e(t('Mon portable')) . '</a>';
     if ($f && $ctx['membre']) echo '<form method="post" action="' . e(tr_url('sortie')) . '">' . tr_csrf_field() . '<button class="lien" type="submit">' . e(t('Se déconnecter')) . '</button></form>';
     echo '</div></header>';
     if ($f && $ctx['membre']) {

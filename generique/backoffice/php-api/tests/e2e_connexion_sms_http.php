@@ -1,0 +1,239 @@
+<?php
+// ============================================================================
+//  e2e_connexion_sms_http.php, la connexion par numéro de portable de l'espace
+//  client Trooper, par HTTP : serveur intégré (router.php de l'audit), base
+//  SQLite semée par audit_mise_en_page/seed.php, SMS capturés dans un fichier.
+//  Usage : php tests/e2e_connexion_sms_http.php
+// ============================================================================
+
+$pass = 0; $fail = 0;
+function ok(string $label, bool $cond, $got = null) {
+    global $pass, $fail;
+    if ($cond) { $pass++; echo "  ✓ $label\n"; }
+    else { $fail++; echo "  ✗ $label" . ($got !== null ? "  (got: " . mb_substr(is_string($got) ? $got : json_encode($got, JSON_UNESCAPED_UNICODE), 0, 300) . ")" : "") . "\n"; }
+}
+
+$ici = __DIR__;
+$gen = dirname($ici, 3);
+$tmp = sys_get_temp_dir() . '/wsm-connexion-sms-http-' . getmypid();
+@mkdir($tmp, 0775, true);
+$fichier = "$tmp/sms.txt";
+$env = ['WSM_DB_ENGINE' => 'sqlite', 'WSM_SQLITE_PATH' => "$tmp/base.sqlite", 'WSM_DATA_DIR' => $tmp, 'WSM_MEDIA_DIR' => "$tmp/media",
+        'WSM_DESIGN_SYSTEM' => 'trooper-agents', 'WSM_AI_SMS_FICHIER' => $fichier, 'WSM_SMSAPI_TOKEN' => 'test', 'WSM_SMSAPI_NADAWCA' => 'Trooper'];
+foreach ($env as $k => $v) putenv("$k=$v");
+$serveur = null;
+register_shutdown_function(function () use ($tmp, &$serveur) {
+    if (is_resource($serveur)) { proc_terminate($serveur); proc_close($serveur); }
+    shell_exec('rm -rf ' . escapeshellarg($tmp));
+});
+
+// ---- base semée, serveur ------------------------------------------------------
+exec('php ' . escapeshellarg("$ici/audit_mise_en_page/seed.php") . ' init ' . escapeshellarg($tmp) . ' 2>&1', $out, $rc);
+if ($rc !== 0) { echo "seed KO : " . implode("\n", $out) . "\n"; exit(1); }
+$jeton = fn(string $email): string => trim((string) shell_exec('php ' . escapeshellarg("$ici/audit_mise_en_page/seed.php") . ' jeton ' . escapeshellarg($tmp) . ' ' . escapeshellarg($email)));
+
+$s = stream_socket_server('tcp://127.0.0.1:0', $en, $es); $port = (int) explode(':', stream_socket_get_name($s, false))[1]; fclose($s);
+$serveur = proc_open(['php', '-d', 'display_errors=0', '-d', 'log_errors=1', '-S', "127.0.0.1:$port", '-t', $gen, "$ici/audit_mise_en_page/router.php"],
+    [0 => ['file', '/dev/null', 'r'], 1 => ['file', "$tmp/serveur.log", 'w'], 2 => ['file', "$tmp/serveur.log", 'w']], $pipes, $gen, array_merge($_ENV, getenv(), $env, ['PHP_CLI_SERVER_WORKERS' => '2']));
+$base = "http://127.0.0.1:$port";
+for ($i = 0; $i < 50; $i++) { if (@fsockopen('127.0.0.1', $port)) break; usleep(100000); }
+
+// ---- client : un navigateur = un fichier de cookies ----------------------------
+class Nav {
+    public string $jar; public string $url = ''; public string $corps = ''; public array $chaine = [];
+    function __construct(public string $base, string $jar) { $this->jar = $jar; }
+    private function req(string $m, string $u, array $post = []): array {
+        $c = curl_init($this->base . $u);
+        curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_FOLLOWLOCATION => false, CURLOPT_COOKIEJAR => $this->jar,
+            CURLOPT_COOKIEFILE => $this->jar, CURLOPT_TIMEOUT => 20, CURLOPT_HTTPHEADER => ['Accept-Language: fr']]);
+        if ($m === 'POST') { curl_setopt($c, CURLOPT_POST, true); curl_setopt($c, CURLOPT_POSTFIELDS, http_build_query($post)); }
+        $r = (string) curl_exec($c);
+        $h = (int) curl_getinfo($c, CURLINFO_HEADER_SIZE);
+        $code = (int) curl_getinfo($c, CURLINFO_RESPONSE_CODE);
+        curl_close($c);
+        $loc = preg_match('/^Location:\s*(\S+)/mi', substr($r, 0, $h), $mm) ? $mm[1] : '';
+        return [$code, $loc, substr($r, $h)];
+    }
+    /** Suit les redirections ; $this->url = la page finale (« ?p=… »), $this->corps = son HTML. */
+    function aller(string $m, string $u, array $post = []): static {
+        $this->chaine = [];
+        for ($i = 0; $i < 8; $i++) {
+            [$code, $loc, $corps] = $this->req($m, $u, $post);
+            $this->url = $u; $this->corps = $corps;
+            if ($loc === '') return $this;
+            $this->chaine[] = $loc;
+            $u = '/trooper/' . ltrim($loc, './'); $m = 'GET'; $post = [];
+            if (str_starts_with($loc, './')) $u = '/trooper/' . substr($loc, 2);
+        }
+        return $this;
+    }
+    function get(string $u): static { return $this->aller('GET', '/trooper/' . $u); }
+    function post(string $u, array $champs): static {
+        if (!preg_match('/name="_csrf" value="([^"]+)"/', $this->corps)) $this->get('?p=connexion');   // pas de page vue : en ouvrir une pour avoir le jeton
+        $csrf = preg_match('/name="_csrf" value="([^"]+)"/', $this->corps, $m) ? $m[1] : '';
+        return $this->aller('POST', '/trooper/' . $u, $champs + ['_csrf' => $csrf]);
+    }
+    function page(): string { return preg_match('/[?&]p=([a-z-]+)/', $this->url, $m) ? $m[1] : ''; }
+    function texte(): string { return html_entity_decode(strip_tags($this->corps), ENT_QUOTES, 'UTF-8'); }
+    function a(string $s): bool { return str_contains($this->texte(), $s) || str_contains($this->corps, $s); }
+}
+$nav = fn() => new Nav($base, "$tmp/cj-" . bin2hex(random_bytes(4)) . '.txt');
+
+$sms = fn(): array => is_file($fichier) && trim((string) file_get_contents($fichier)) !== '' ? preg_split('/\n(?=\+\d)/', trim((string) file_get_contents($fichier))) : [];
+$code_de = function (string $tel) use ($sms): string {
+    foreach (array_reverse($sms()) as $l) {
+        [$t, $txt] = explode("\t", $l, 2) + ['', ''];
+        if ($t === $tel && preg_match('/\b(\d{6})\b/', $txt, $m)) return $m[1];
+    }
+    return '';
+};
+$nb_sms = fn(string $tel): int => count(array_filter($sms(), fn($l) => str_starts_with($l, $tel . "\t")));
+$mauvais = fn(string $bon): string => $bon === '000000' ? '111111' : '000000';
+$ouvrir_lien = function (Nav $n, string $email) use ($jeton): Nav {
+    $n->get('?p=lien&j=' . $jeton($email));
+    return $n->post('?p=lien', ['j' => preg_match('/name="j" value="([^"]+)"/', $n->corps, $m) ? $m[1] : '']);
+};
+
+// Les comptes de la base (côté serveur : mêmes variables), pour poser des numéros et des lignes.
+require_once dirname(__DIR__) . '/db.php';
+require_once dirname(__DIR__) . '/delivery.php';
+require_once dirname(__DIR__) . '/auth.php';
+require_once dirname(__DIR__) . '/katalog.php';
+require_once dirname(__DIR__) . '/shop.php';
+require_once dirname(__DIR__) . '/mail.php';
+require_once dirname(__DIR__) . '/agenci.php';
+$pdo = wsm_bootstrap();
+wsm_ai_pret($pdo);
+
+$T1 = '+48600100201'; $T2 = '+48600100202'; $INCONNU = '+48600999999'; $TF = '+48600100300';
+
+echo "-- ancien membre sans numéro : lien e-mail, puis « Ajoutez votre portable » --\n";
+$n = $nav();
+$ouvrir_lien($n, 'membre@atelier.test');
+ok('le lien e-mail mène à portable', $n->page() === 'portable', $n->url);
+ok('titre « Ajoutez votre portable »', $n->a('Ajoutez votre portable'));
+foreach (['accueil', 'choisir', 'admin', 'marque', 'taches'] as $p) {
+    $n->get("?p=$p");
+    ok("session e-mail : $p renvoie vers portable", $n->page() === 'portable', $n->url);
+}
+$n->get('?p=portable');
+ok('portable ne montre aucune donnée d\'entreprise', !$n->a('Wrocław'), $n->texte());
+$n->post('?p=portable', ['tel' => '600 100 201']);
+ok('portable -> code', $n->page() === 'code', $n->url);
+ok('numéro masqué sur la page du code', $n->a('+48 ••• ••201'), $n->texte());
+ok('un SMS est parti', $nb_sms($T1) === 1);
+$bon = $code_de($T1);
+ok('le code est lu dans le fichier', preg_match('/^\d{6}$/', $bon) === 1, $bon);
+$n->post('?p=code', ['code' => $mauvais($bon)]);
+ok('portable : mauvais code -> « Code incorrect. »', $n->page() === 'code' && $n->a('Code incorrect.'), $n->texte());
+$n->post('?p=code', ['code' => $bon]);
+ok('bon code -> espace ouvert (accueil)', $n->page() === 'accueil' && $n->a('Se déconnecter'), $n->url);
+ok('le numéro est posé sur la ligne', (string) $pdo->query("SELECT telephone FROM wsm_ai_membres WHERE email = 'membre@atelier.test'")->fetchColumn() === $T1);
+$n->get('?p=code');
+ok('code sans attente -> connexion', $n->page() === 'connexion', $n->url);
+$n2 = $nav();
+$ouvrir_lien($n2, 'membre@atelier.test');
+ok('le lien e-mail rejoué -> connexion avec le message du numéro', $n2->page() === 'connexion' && $n2->a('avec votre numéro de portable'), $n2->url);
+$n2->get('?p=accueil');
+ok('...et aucune session n\'est ouverte', $n2->page() === 'connexion', $n2->url);
+
+echo "-- connexion par numéro --\n";
+$n = $nav();
+$n->get('?p=connexion');
+ok('champ tel', $n->a('type="tel"') && $n->a('autocomplete="tel"') && $n->a('Recevoir mon code'));
+$n->post('?p=connexion', ['tel' => 'abc']);
+ok('numéro invalide', $n->page() === 'connexion' && $n->a('Numéro de portable invalide.'), $n->texte());
+$n->post('?p=connexion', ['tel' => '600 100 201']);
+ok('connexion -> code', $n->page() === 'code' && $n->a('+48 ••• ••201') && $n->a('autocomplete="one-time-code"'), $n->url);
+$av = $nb_sms($T1);
+$bon = $code_de($T1);
+$n->post('?p=code', ['code' => $mauvais($bon)]);
+$texteZly = $n->texte();
+ok('mauvais code -> « Code incorrect ou expiré. »', $n->a('Code incorrect ou expiré.'), $texteZly);
+$n->post('?p=code', ['code' => $bon]);
+ok('bon code -> espace ouvert', $n->page() === 'accueil' && $n->a('Se déconnecter'), $n->url);
+ok('lien « Mon portable »', $n->a('?p=portable') && $n->a('Mon portable'));
+
+echo "-- numéro inconnu : même page, aucun SMS --\n";
+$n = $nav();
+$avant = count($sms());
+$n->post('?p=connexion', ['tel' => '600 999 999']);
+ok('numéro inconnu -> la même page code', $n->page() === 'code' && $n->a('Saisissez le code envoyé au +48 ••• ••999'), $n->texte());
+ok('aucun SMS', count($sms()) === $avant);
+$n->post('?p=code', ['code' => '123456']);
+ok('même message d\'erreur que pour un mauvais code', $n->a('Code incorrect ou expiré.') && !$n->a('Ce code a expiré'), $n->texte());
+
+echo "-- ligne invitée sans numéro : absente en session téléphone, présente après portable --\n";
+$pdo->prepare("UPDATE wsm_ai_membres SET telephone = ? WHERE email = 'franchise@atelier.test'")->execute([$TF]);
+$idF = (int) $pdo->query("SELECT id FROM wsm_ai_firmy WHERE email = 'proprio@atelier.test'")->fetchColumn();
+$fF = wsm_ai_firma($pdo, $idF); $mF = wsm_ai_membre($pdo, $idF, 'proprio@atelier.test');
+[$okI] = wsm_ai_membre_enregistrer($pdo, $fF, $mF, 'franchise@atelier.test', 'Małgorzata', 'collaborateur', [], false);
+ok('ligne invitée créée', $okI === true);
+$n = $nav();
+$n->post('?p=connexion', ['tel' => '600 100 300']);
+$n->post('?p=code', ['code' => $code_de($TF)]);
+ok('connexion de l\'ancien numéro : espace (une seule entreprise)', $n->page() === 'accueil' || $n->page() === 'admin', $n->url);
+$n->get('?p=choisir');
+ok('choisir : l\'entreprise sans numéro est absente', $n->a('Franczyza') && !$n->a('Wrocław Południe'), $n->texte());
+$e = $nav();
+$ouvrir_lien($e, 'franchise@atelier.test');
+ok('lien e-mail permis (une ligne sans numéro) -> portable', $e->page() === 'portable', $e->url);
+$e->get('?p=portable');
+ok('portable (session e-mail) ne révèle aucune autre entreprise', !$e->a('Franczyza') && !$e->a('Wrocław'), $e->texte());
+foreach (['choisir', 'accueil', 'marque'] as $p) { $e->get("?p=$p"); ok("session e-mail : $p renvoie vers portable", $e->page() === 'portable', $e->url); }
+$e->get('?p=portable');
+$e->post('?p=portable', ['tel' => '600 100 300']);
+$e->post('?p=code', ['code' => $code_de($TF)]);
+ok('après portable : session téléphone', $e->page() === 'choisir', $e->url);
+ok('choisir liste les deux entreprises', $e->a('Franczyza') && $e->a('Wrocław Południe'), $e->texte());
+$e->post('?p=choisir', ['firma' => (string) $idF]);
+ok('choisir une entreprise ouvre l\'espace', $e->page() === 'accueil', $e->url);
+
+echo "-- changer de numéro --\n";
+$n = $nav();
+$n->post('?p=connexion', ['tel' => '600 100 201']);
+$n->post('?p=code', ['code' => $code_de($T1)]);
+$n->get('?p=portable');
+ok('Changer de numéro, numéro actuel masqué', $n->a('Changer de numéro') && $n->a('+48 ••• ••201'), $n->texte());
+$n->post('?p=portable', ['tel' => '600 100 201']);
+ok('le même numéro est refusé', $n->page() === 'portable' && $nb_sms($T2) === 0, $n->url);
+$n->post('?p=portable', ['tel' => '600 100 202']);
+ok('code envoyé au nouveau numéro', $n->page() === 'code' && $n->a('+48 ••• ••202') && $nb_sms($T2) === 1, $n->url);
+$n->post('?p=code', ['code' => $code_de($T2)]);
+ok('numéro changé -> accueil, message', $n->page() === 'accueil' && $n->a('Votre numéro est enregistré.'), $n->texte());
+$avant = $nb_sms($T1);
+$pdo->exec('DELETE FROM wsm_ai_sms_freins');   // le frein par IP (10 envois/h) : tout ce test part de 127.0.0.1
+$o = $nav();
+$o->post('?p=connexion', ['tel' => '600 100 201']);
+ok('l\'ancien numéro ne reçoit plus rien', $nb_sms($T1) === $avant);
+$o->post('?p=code', ['code' => '123456']);
+ok('...et ne connecte plus', $o->page() === 'code');
+
+echo "-- effacer le numéro ferme l'accès à la requête suivante --\n";
+$n->get('?p=accueil');
+ok('avant : connecté', $n->page() === 'accueil');
+$pdo->prepare("UPDATE wsm_ai_membres SET telephone = '' WHERE email = 'membre@atelier.test'")->execute();
+$n->get('?p=accueil');
+ok('après : renvoyé à la connexion', $n->page() === 'connexion', $n->url);
+
+echo "-- code périmé : même message ; numéro/but jamais repris du formulaire --\n";
+$pdo->exec('DELETE FROM wsm_ai_sms_freins');
+$pdo->prepare("UPDATE wsm_ai_membres SET telephone = ? WHERE email = 'membre@atelier.test'")->execute([$T2]);
+$n = $nav();
+$n->post('?p=connexion', ['tel' => '600 100 202']);
+$pdo->exec('UPDATE wsm_ai_codes_sms SET expire = ' . (time() - 5));
+$n->post('?p=code', ['code' => $code_de($T2)]);
+ok('code périmé -> « Code incorrect ou expiré. »', $n->a('Code incorrect ou expiré.') && !$n->a('Ce code a expiré'), $n->texte());
+$n->post('?p=code', ['code' => '123456', 'tel' => $T1, 'but' => 'portable', 'email' => 'proprio@atelier.test']);
+ok('le numéro et le but du formulaire sont ignorés', $n->page() === 'code' && $n->a('••200') === false && $n->a('••202'), $n->texte());
+$m = $nav();
+$m->post('?p=code', ['code' => '123456', 'tel' => $T2]);
+ok('la page du code sans demande en session -> connexion', $m->page() === 'connexion', $m->url);
+
+echo "-- repli e-mail --\n";
+$n = $nav();
+$n->get('?p=connexion&par=email');
+ok('?par=email montre le formulaire e-mail', $n->a('name="email"') && $n->a('Recevoir mon lien'));
+
+echo "\n$pass ok, $fail échec(s)\n";
+exit($fail ? 1 : 0);

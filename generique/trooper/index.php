@@ -29,8 +29,8 @@ if (!wsm_ai_wlaczone($pdo)) {
     exit;
 }
 
-const TR_PUBLIQUES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre'];
-const TR_PAGES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre', 'choisir',
+const TR_PUBLIQUES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre', 'code'];
+const TR_PAGES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre', 'code', 'portable', 'choisir',
                   'accueil', 'mes-agents', 'agent', 'taches', 'tache', 'validations', 'automatisations',
                   'admin', 'entreprise', 'marque', 'mediatheque', 'media', 'magasins', 'agents', 'poste', 'connaissances', 'connexions', 'equipe', 'conso', 'recharge', 'abonnement', 'confidentialite', 'export', 'envoi'];
 
@@ -41,12 +41,15 @@ $connecte = $ctx['email'] !== '' || $ctx['support'] !== null;
 // L'envoi en morceaux répond en JSON : ses refus (session, jeton, droits) sont des codes HTTP, jamais des redirections.
 if ($p === 'envoi') { require __DIR__ . '/pages/envoi.php'; exit; }
 
-if ($p === '') $p = !$connecte ? 'connexion' : ($ctx['firma'] ? 'accueil' : 'choisir');
+// Une session ouverte par un lien e-mail, le SMS actif : rien d'autre que « portable » et la sortie (et les pages publiques).
+$sessionEmail = $connecte && $ctx['support'] === null && $ctx['tel'] === '' && wsm_ai_sms_actif();
+if ($p === '') $p = !$connecte ? 'connexion' : ($sessionEmail ? 'portable' : ($ctx['firma'] ? 'accueil' : 'choisir'));
 if (!in_array($p, TR_PAGES, true)) { http_response_code(404); $p = $connecte && $ctx['firma'] ? 'accueil' : 'connexion'; }
 
 if (!in_array($p, TR_PUBLIQUES, true)) {
     if (!$connecte) tr_aller('connexion', [], t('Connectez-vous pour continuer.'), 'info');
-    if ($p !== 'choisir' && !$ctx['firma']) tr_aller('choisir');
+    if ($sessionEmail && $p !== 'portable') tr_aller('portable');
+    if ($p !== 'choisir' && $p !== 'portable' && !$ctx['firma']) tr_aller('choisir');
 }
 
 if (tr_post()) {
