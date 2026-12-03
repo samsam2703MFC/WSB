@@ -32,6 +32,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/agenci_api.php';
 require_once __DIR__ . '/agenci_marques.php';
+require_once __DIR__ . '/media.php';
+require_once __DIR__ . '/agenci_medias.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [

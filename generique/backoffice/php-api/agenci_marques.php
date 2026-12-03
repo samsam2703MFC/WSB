@@ -29,7 +29,10 @@ function wsm_ai_marques_colonne(PDO $pdo): void {
         } else {
             $pdo->exec("CREATE INDEX IF NOT EXISTS ix_wsm_ai_firmy_marque ON wsm_ai_firmy (marque_id)");
         }
-    } catch (Throwable $e) { /* concurrence : une autre requête vient de le créer */ }
+    } catch (Throwable $e) {
+        // Concurrence (une autre requête vient de créer l'index) le plus souvent ; le reste doit se voir.
+        error_log('wsm_ai_marques_colonne : index marque_id : ' . $e->getMessage());
+    }
 }
 
 /** Colonne puis migration, si un client actif n'a pas de marque. Une requête indexée quand tout est fait. */

@@ -1,0 +1,307 @@
+<?php
+// ============================================================================
+//  agenci_medias.php, la médiathèque de Trooper : photos, vidéos, documents et
+//  logos, rangés par marque, par client ou par magasin.
+//
+//  Les fichiers vivent HORS du dossier public (wsm_data_dir()/trooper-medias)
+//  et ne sortent que par wsm_ai_media_fichier(), qui contrôle les droits :
+//    · un franchisé ne voit jamais ce qu'un autre client a rangé ;
+//    · le propriétaire de la marque lit les médias de portée magasin de ses
+//      franchisés, sans pouvoir les modifier ;
+//    · ce que l'on ne peut pas voir est null, sans rien dire de plus (un
+//      identifiant deviné ne confirme pas qu'un fichier existe).
+//
+//  Un fichier est ce que son CONTENU dit, jamais ce que son nom ou le
+//  navigateur annonce : image décodée et ré-encodée par GD, PDF reconnu à ses
+//  premiers octets, MP4 à son « ftyp ». Le nom stocké est tiré au sort.
+// ============================================================================
+declare(strict_types=1);
+
+const WSM_AI_MEDIA_TYPES = ['photo' => 'Photo', 'video' => 'Vidéo', 'document' => 'Document', 'logo' => 'Logo'];
+const WSM_AI_LOGO_ROLES  = ['logo_principal' => 'Logo principal', 'logo_clair' => 'Logo clair', 'logo_fonce' => 'Logo foncé', 'icone' => 'Icône'];
+const WSM_AI_PORTEES     = ['marque' => 'Toute la marque', 'client' => 'Notre entreprise', 'magasin' => 'Un magasin'];
+
+const WSM_AI_MEDIA_MAX = ['photo' => 8 * 1048576, 'logo' => 8 * 1048576, 'document' => 20 * 1048576, 'video' => 50 * 1048576];
+const WSM_AI_MEDIA_MIMES = ['webp' => 'image/webp', 'jpg' => 'image/jpeg', 'png' => 'image/png', 'pdf' => 'application/pdf', 'mp4' => 'video/mp4'];
+/** Métadonnées modifiables : champ => longueur maximale. */
+const WSM_AI_MEDIA_META = ['titre' => 200, 'alt' => 300, 'mots_cles' => 500, 'occasion' => 100, 'produit' => 200, 'langue' => 5, 'credit' => 200, 'droits' => 300];
+
+/** Le dossier privé des médias, créé au besoin avec un .htaccess qui refuse tout accès web. */
+function wsm_ai_media_dir(): string {
+    $d = wsm_data_dir() . '/trooper-medias';
+    if (!is_dir($d)) @mkdir($d, 0775, true);
+    $h = $d . '/.htaccess';
+    if (is_dir($d) && !is_file($h)) @file_put_contents($h, "Require all denied\n");
+    return $d;
+}
+
+/** La ligne brute, sans contrôle d'accès : usage interne, jamais avec un identifiant venu du navigateur. */
+function wsm_ai_media(PDO $pdo, int $id): ?array {
+    if ($id <= 0) return null;
+    $st = $pdo->prepare("SELECT * FROM wsm_ai_medias WHERE id = ?");
+    $st->execute([$id]);
+    return $st->fetch() ?: null;
+}
+
+/** Ce client possède-t-il la marque de ce média ? */
+function wsm_ai_media_proprio(PDO $pdo, array $firma, int $marqueId): bool {
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    return $marque !== null && (int) $marque['id'] === $marqueId && wsm_ai_marque_proprietaire($marque, $firma);
+}
+
+function wsm_ai_media_visible(PDO $pdo, array $firma, array $media): bool {
+    $mid = (int) ($firma['marque_id'] ?? 0);
+    if ($mid <= 0 || (int) $media['marque_id'] !== $mid) return false;
+    if ($media['portee'] === 'marque') return true;
+    if ((int) $media['firma_id'] === (int) $firma['id']) return true;
+    return $media['portee'] === 'magasin' && wsm_ai_media_proprio($pdo, $firma, $mid);
+}
+
+function wsm_ai_media_modifiable(PDO $pdo, array $firma, array $media): bool {
+    if (!wsm_ai_media_visible($pdo, $firma, $media)) return false;
+    if ($media['portee'] === 'marque') return wsm_ai_media_proprio($pdo, $firma, (int) $media['marque_id']);
+    return (int) $media['firma_id'] === (int) $firma['id'];
+}
+
+/** Les médias visibles par ce client. Filtres : portee, type, magasin_id, q. */
+function wsm_ai_medias(PDO $pdo, array $firma, array $filtres = []): array {
+    $mid = (int) ($firma['marque_id'] ?? 0);
+    if ($mid <= 0) return [];
+    $where = ['marque_id = ?'];
+    $args = [$mid];
+    if (wsm_ai_media_proprio($pdo, $firma, $mid)) {
+        $where[] = "(portee = 'marque' OR firma_id = ? OR portee = 'magasin')";
+    } else {
+        $where[] = "(portee = 'marque' OR firma_id = ?)";
+    }
+    $args[] = (int) $firma['id'];
+    $portee = (string) ($filtres['portee'] ?? '');
+    if (isset(WSM_AI_PORTEES[$portee])) { $where[] = 'portee = ?'; $args[] = $portee; }
+    $type = (string) ($filtres['type'] ?? '');
+    if (isset(WSM_AI_MEDIA_TYPES[$type])) { $where[] = 'type = ?'; $args[] = $type; }
+    if ((int) ($filtres['magasin_id'] ?? 0) > 0) { $where[] = 'magasin_id = ?'; $args[] = (int) $filtres['magasin_id']; }
+    $q = trim((string) ($filtres['q'] ?? ''));
+    if ($q !== '') {
+        $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
+        $cols = [];
+        foreach (['titre', 'alt', 'mots_cles', 'produit', 'occasion'] as $c) { $cols[] = "$c LIKE ? ESCAPE '\\'"; $args[] = $like; }
+        $where[] = '(' . implode(' OR ', $cols) . ')';
+    }
+    $st = $pdo->prepare("SELECT * FROM wsm_ai_medias WHERE " . implode(' AND ', $where) . " ORDER BY id DESC");
+    $st->execute($args);
+    $lignes = $st->fetchAll() ?: [];
+    foreach ($lignes as &$l) $l['modifiable'] = wsm_ai_media_modifiable($pdo, $firma, $l);
+    return $lignes;
+}
+
+/** Un nom de fichier que nous avons produit nous-mêmes, jamais autre chose. */
+function wsm_ai_media_nom_valide(string $f): bool {
+    return (bool) preg_match('/^[a-f0-9]{24}\.(webp|jpg|png|pdf|mp4)$/', $f);
+}
+
+/** Le fichier à servir, s'il est visible de ce client et présent sur disque ; null sinon. */
+function wsm_ai_media_fichier(PDO $pdo, array $firma, int $id): ?array {
+    $m = wsm_ai_media($pdo, $id);
+    if (!$m || !wsm_ai_media_visible($pdo, $firma, $m)) return null;
+    if (!wsm_ai_media_nom_valide((string) $m['fichier'])) return null;
+    $chemin = wsm_ai_media_dir() . '/' . $m['fichier'];
+    if (!is_file($chemin)) return null;
+    $ext = strtolower(pathinfo($chemin, PATHINFO_EXTENSION));
+    $nom = trim((string) $m['titre']) !== '' ? (string) $m['titre'] : 'media-' . $id;
+    $nom = preg_replace('/[^\p{L}\p{N} ._-]+/u', '', $nom) ?: 'media-' . $id;
+    return [
+        'chemin' => $chemin,
+        'mime'   => WSM_AI_MEDIA_MIMES[$ext] ?? 'application/octet-stream',
+        'nom'    => $nom . '.' . $ext,
+        'inline' => $m['type'] !== 'document',
+    ];
+}
+
+/** Le logo d'un rôle donné pour une marque ; null s'il n'y en a pas. */
+function wsm_ai_media_logo(PDO $pdo, int $marqueId, string $role): ?array {
+    if (!isset(WSM_AI_LOGO_ROLES[$role])) return null;
+    $st = $pdo->prepare("SELECT * FROM wsm_ai_medias WHERE marque_id = ? AND portee = 'marque' AND type = 'logo' AND role = ? ORDER BY id DESC LIMIT 1");
+    $st->execute([$marqueId, $role]);
+    return $st->fetch() ?: null;
+}
+
+/** Une date AAAA-MM-JJ[ HH:MM[:SS]] ou null. */
+function wsm_ai_media_date($v): ?string {
+    $v = trim((string) $v);
+    if ($v === '') return null;
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/', $v, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) return null;
+    return $v;
+}
+
+/** Les métadonnées reçues, nettoyées ; seules les clés présentes sont renvoyées. */
+function wsm_ai_media_meta(array $in): array {
+    $r = [];
+    foreach (WSM_AI_MEDIA_META as $c => $max) {
+        if (array_key_exists($c, $in)) $r[$c] = mb_substr(trim((string) $in[$c]), 0, $max);
+    }
+    foreach (['publie_le', 'expire_le'] as $c) {
+        if (array_key_exists($c, $in)) $r[$c] = wsm_ai_media_date($in[$c]);
+    }
+    return $r;
+}
+
+/** Les 4 octets « ftyp » d'un MP4 sont aux positions 4 à 7, le PDF commence par %PDF-. */
+function wsm_ai_media_signature(string $chemin, string $type): bool {
+    $h = @fopen($chemin, 'rb');
+    if (!$h) return false;
+    $b = (string) fread($h, 12);
+    fclose($h);
+    return $type === 'document' ? substr($b, 0, 5) === '%PDF-' : substr($b, 4, 4) === 'ftyp';
+}
+
+/**
+ * Le cœur du dépôt : valide le contenu, écrit le fichier, insère la ligne.
+ * Les droits sont vérifiés par l'appelant. Renvoie [ok, message, id].
+ */
+function wsm_ai_media_creer(PDO $pdo, int $marqueId, int $firmaId, int $magasinId, string $portee, array $membre, string $chemin, string $nomOrigine, array $meta, string $acteur, int $journalFirmaId): array {
+    $type = (string) ($meta['type'] ?? '');
+    if (!isset(WSM_AI_MEDIA_TYPES[$type])) return [false, wsm_ai_t('Type de média inconnu.'), 0];
+    if (!is_file($chemin) || !is_readable($chemin)) return [false, wsm_ai_t('Fichier illisible.'), 0];
+    $taille = (int) filesize($chemin);
+    if ($taille <= 0) return [false, wsm_ai_t('Fichier vide.'), 0];
+    if ($taille > WSM_AI_MEDIA_MAX[$type]) return [false, wsm_ai_t('Fichier trop lourd (%d Mo au plus).', intdiv(WSM_AI_MEDIA_MAX[$type], 1048576)), 0];
+
+    $dir = wsm_ai_media_dir();
+    if (!is_dir($dir) || !is_writable($dir)) return [false, wsm_ai_t('Le dossier des médias n\'est pas disponible.'), 0];
+    $largeur = 0; $hauteur = 0;
+    if ($type === 'photo' || $type === 'logo') {
+        [$nom, $code, $largeur, $hauteur] = wsm_media_reencoder($chemin, $dir, $type === 'logo');
+        if ($nom === null) {
+            return [false, wsm_ai_t([
+                'pas_image' => 'Ce fichier n\'est pas une image.',
+                'format'    => 'Formats acceptés : JPEG, PNG, WebP, GIF.',
+                'gd'        => 'Le serveur ne sait pas traiter les images.',
+                'lecture'   => 'Cette image est illisible.',
+                'dossier'   => 'Le dossier des médias n\'est pas disponible.',
+            ][(string) $code] ?? 'L\'écriture du fichier a échoué.'), 0];
+        }
+        $ext = strtolower(pathinfo($nom, PATHINFO_EXTENSION));
+    } else {
+        if (!wsm_ai_media_signature($chemin, $type)) {
+            return [false, $type === 'document' ? wsm_ai_t('Seuls les documents PDF sont acceptés.') : wsm_ai_t('Seules les vidéos MP4 sont acceptées.'), 0];
+        }
+        $ext = $type === 'document' ? 'pdf' : 'mp4';
+        $nom = bin2hex(random_bytes(12)) . '.' . $ext;
+        if (!@copy($chemin, $dir . '/' . $nom)) return [false, wsm_ai_t('L\'écriture du fichier a échoué.'), 0];
+        @chmod($dir . '/' . $nom, 0644);
+    }
+    $cible = $dir . '/' . $nom;
+
+    $v = wsm_ai_media_meta($meta);
+    if (($v['titre'] ?? '') === '') {
+        $v['titre'] = mb_substr(trim(pathinfo(basename(str_replace('\\', '/', $nomOrigine)), PATHINFO_FILENAME)), 0, 200);
+    }
+    $role = (string) ($meta['role'] ?? '');
+    if ($type !== 'logo' || $portee !== 'marque' || !isset(WSM_AI_LOGO_ROLES[$role])) $role = '';
+    $now = wsm_ai_maintenant();
+    try {
+        $pdo->prepare("INSERT INTO wsm_ai_medias (marque_id, firma_id, magasin_id, portee, type, role, fichier, mime, octets, largeur, hauteur, titre, alt, mots_cles, occasion, produit, langue, publie_le, expire_le, credit, droits, membre_id, created_at, updated_at)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+            ->execute([$marqueId, $firmaId, $magasinId, $portee, $type, $role, $nom, WSM_AI_MEDIA_MIMES[$ext], (int) filesize($cible), $largeur, $hauteur,
+                $v['titre'], $v['alt'] ?? '', $v['mots_cles'] ?? '', $v['occasion'] ?? '', $v['produit'] ?? '', $v['langue'] ?? '',
+                $v['publie_le'] ?? null, $v['expire_le'] ?? null, $v['credit'] ?? '', $v['droits'] ?? '', (int) ($membre['id'] ?? 0), $now, $now]);
+        $id = (int) $pdo->lastInsertId();
+    } catch (Throwable $e) {
+        @unlink($cible);   // pas de fichier sans ligne
+        error_log('wsm_ai_media_creer : ' . $e->getMessage());
+        return [false, wsm_ai_t('L\'enregistrement du média a échoué.'), 0];
+    }
+    if ($role !== '') wsm_ai_media_role_unique($pdo, $marqueId, $role, $id);
+    wsm_ai_journal($pdo, $journalFirmaId, $acteur, 'media_ajoute', $type . ' ' . $v['titre'] . ' (#' . $id . ')');
+    return [true, wsm_ai_t('Média ajouté.'), $id];
+}
+
+/** Un seul logo par rôle et par marque : les autres perdent ce rôle. */
+function wsm_ai_media_role_unique(PDO $pdo, int $marqueId, string $role, int $garde): void {
+    $pdo->prepare("UPDATE wsm_ai_medias SET role = '' WHERE marque_id = ? AND portee = 'marque' AND role = ? AND id <> ?")
+        ->execute([$marqueId, $role, $garde]);
+}
+
+/** Dépôt depuis un fichier local (tests, console, import) : droits puis contenu. Renvoie [ok, message, id]. */
+function wsm_ai_media_ajouter_chemin(PDO $pdo, array $firma, array $membre, string $chemin, string $nomOrigine, array $meta): array {
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Seuls le propriétaire et les administrateurs gèrent la médiathèque.'), 0];
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    if (!$marque) return [false, wsm_ai_t('Ce compte n\'a pas de marque.'), 0];
+    $portee = (string) ($meta['portee'] ?? '');
+    $magasinId = 0;
+    if ($portee === 'marque') {
+        if (!wsm_ai_marque_proprietaire($marque, $firma)) return [false, wsm_ai_t('Seul le propriétaire de la marque dépose un média pour toute la marque.'), 0];
+    } elseif ($portee === 'client') {
+        // rien de plus : c'est à ce client
+    } elseif ($portee === 'magasin') {
+        $magasinId = (int) ($meta['magasin_id'] ?? 0);
+        $m = wsm_ai_magasin($pdo, $firma, $magasinId);
+        if (!$m || (int) $m['firma_id'] !== (int) $firma['id']) return [false, wsm_ai_t('Magasin introuvable.'), 0];
+    } else {
+        return [false, wsm_ai_t('Portée inconnue.'), 0];
+    }
+    return wsm_ai_media_creer($pdo, (int) $marque['id'], (int) $firma['id'], $magasinId, $portee, $membre, $chemin, $nomOrigine, $meta,
+        (string) ($membre['email'] ?? ''), (int) $firma['id']);
+}
+
+/** Dépôt depuis un envoi HTTP : une entrée de $_FILES. Renvoie [ok, message, id]. */
+function wsm_ai_media_ajouter(PDO $pdo, array $firma, array $membre, array $fichier, array $meta): array {
+    $err = (int) ($fichier['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($err === UPLOAD_ERR_NO_FILE) return [false, wsm_ai_t('Aucun fichier choisi.'), 0];
+    if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) return [false, wsm_ai_t('Fichier trop lourd.'), 0];
+    if ($err !== UPLOAD_ERR_OK) return [false, wsm_ai_t('Échec de l\'envoi (code %d).', $err), 0];
+    $tmp = (string) ($fichier['tmp_name'] ?? '');
+    if ($tmp === '' || !is_uploaded_file($tmp)) return [false, wsm_ai_t('Fichier invalide.'), 0];
+    return wsm_ai_media_ajouter_chemin($pdo, $firma, $membre, $tmp, (string) ($fichier['name'] ?? ''), $meta);
+}
+
+/** Pour la console : portée marque, firma_id = 0, seulement si la marque n'a pas de propriétaire. */
+function wsm_ai_media_console_ajouter(PDO $pdo, int $marqueId, string $chemin, string $nomOrigine, array $meta, string $kto): array {
+    $marque = wsm_ai_marque($pdo, $marqueId);
+    if (!$marque) return [false, wsm_ai_t('Marque introuvable.'), 0];
+    if ((int) $marque['proprietaire_firma_id'] > 0) return [false, wsm_ai_t('Cette marque a un propriétaire : c\'est lui qui gère sa médiathèque.'), 0];
+    return wsm_ai_media_creer($pdo, $marqueId, 0, 0, 'marque', [], $chemin, $nomOrigine, $meta, 'console:' . $kto, 0);
+}
+
+/** Modifie les métadonnées (jamais le fichier, le type ni la portée). Renvoie [ok, message]. */
+function wsm_ai_media_modifier(PDO $pdo, array $firma, array $membre, int $id, array $meta): array {
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Seuls le propriétaire et les administrateurs gèrent la médiathèque.')];
+    $m = wsm_ai_media($pdo, $id);
+    if (!$m || !wsm_ai_media_visible($pdo, $firma, $m)) return [false, wsm_ai_t('Média introuvable.')];
+    if (!wsm_ai_media_modifiable($pdo, $firma, $m)) return [false, wsm_ai_t('Ce média n\'est pas le vôtre : vous pouvez le consulter, pas le modifier.')];
+    $v = wsm_ai_media_meta($meta);
+    if (array_key_exists('titre', $v) && $v['titre'] === '') unset($v['titre']);   // un média garde un titre
+    $role = null;
+    if ($m['type'] === 'logo' && $m['portee'] === 'marque' && array_key_exists('role', $meta)) {
+        $r = (string) $meta['role'];
+        $role = isset(WSM_AI_LOGO_ROLES[$r]) ? $r : '';
+        $v['role'] = $role;
+    }
+    if (!$v) return [true, wsm_ai_t('Média enregistré.')];
+    $set = []; $args = [];
+    foreach ($v as $c => $val) { $set[] = "$c = ?"; $args[] = $val; }
+    $set[] = 'updated_at = ?'; $args[] = wsm_ai_maintenant();
+    $args[] = $id;
+    $pdo->prepare("UPDATE wsm_ai_medias SET " . implode(', ', $set) . " WHERE id = ?")->execute($args);
+    if ($role !== null && $role !== '') wsm_ai_media_role_unique($pdo, (int) $m['marque_id'], $role, $id);
+    wsm_ai_journal($pdo, (int) $firma['id'], (string) ($membre['email'] ?? ''), 'media_modifie', ($v['titre'] ?? $m['titre']) . ' (#' . $id . ')');
+    return [true, wsm_ai_t('Média enregistré.')];
+}
+
+/** Supprime la ligne ET le fichier. La ligne ne part qu'une fois le fichier parti (ou déjà absent). */
+function wsm_ai_media_supprimer(PDO $pdo, array $firma, array $membre, int $id): array {
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Seuls le propriétaire et les administrateurs gèrent la médiathèque.')];
+    $m = wsm_ai_media($pdo, $id);
+    if (!$m || !wsm_ai_media_visible($pdo, $firma, $m)) return [false, wsm_ai_t('Média introuvable.')];
+    if (!wsm_ai_media_modifiable($pdo, $firma, $m)) return [false, wsm_ai_t('Ce média n\'est pas le vôtre : vous pouvez le consulter, pas le supprimer.')];
+    if (wsm_ai_media_nom_valide((string) $m['fichier'])) {
+        $chemin = wsm_ai_media_dir() . '/' . $m['fichier'];
+        if (file_exists($chemin) && !@unlink($chemin)) {
+            error_log('wsm_ai_media_supprimer : impossible d\'effacer ' . $chemin);
+            return [false, wsm_ai_t('Le fichier n\'a pas pu être effacé, le média est conservé.')];
+        }
+    }
+    $pdo->prepare("DELETE FROM wsm_ai_medias WHERE id = ?")->execute([$id]);
+    wsm_ai_journal($pdo, (int) $firma['id'], (string) ($membre['email'] ?? ''), 'media_supprime', $m['titre'] . ' (#' . $id . ')');
+    return [true, wsm_ai_t('Média supprimé.')];
+}
