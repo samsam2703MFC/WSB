@@ -1,4 +1,4 @@
-# Trooper : les données de marque et de magasin qui nourrissent les agents
+# Trooper : les données de marque et de magasin qui nourrissent les agents, et les applications
 
 Design, 03/12/2026. Demandé par le PDG pendant la conversation sur la mise en
 route des agents (« Nourrir »). Ce document dit **quoi** construire et
@@ -146,7 +146,7 @@ Chaque donnée a une **portée** :
 |---|---|---|---|---|
 | **marque** | `marque_id`, `magasin_id` vide | tous les clients de la marque | le propriétaire de la marque | charte, logos, médiathèque de la marque, catalogue, procédures, standards du réseau, règles de merchandising, normes qualité |
 | **client** | `marque_id`, `firma_id`, `magasin_id` vide | ce client seulement | ses administrateurs | fournisseurs et tarifs, budget et objectifs, organigramme, exemples d'e-mails, grille salariale |
-| **magasin** | `marque_id`, `firma_id`, `magasin_id` | le client qui exploite ce magasin | ses administrateurs | ventes, rayons et vitrines, photos des rayons, équipe et horaires, capacités des équipements, non-conformités |
+| **magasin** | `marque_id`, `firma_id`, `magasin_id` | le client qui exploite ce magasin, et le propriétaire de la marque en lecture (voir 7) | ses administrateurs | ventes, rayons et vitrines, photos des rayons, équipe et horaires, capacités des équipements, non-conformités |
 
 Le franchiseur, lorsqu'il est client, **possède la marque** et modifie ses
 données. Les franchisés **lisent** les données de la marque et ajoutent les
@@ -357,6 +357,38 @@ du design**, pas une décision du PDG.
   publique). Pour une publication Instagram, Trooper fabrique une adresse
   publique temporaire du seul média publié, qui expire après la publication.
 
+### 5.12 Paramètres généraux : les applications mobile et desktop
+
+Demandé par le PDG : « dans les paramètres généraux, il faut un lien vers
+l'application mobile, et un lien vers l'application desktop (embed) à
+intégrer à chaque… », puis « plus une ligne de code pour le Trooper AI
+assistant qui est partout dans la page, à la demande ».
+
+- Une page **Paramètres généraux** dans l'espace client (administrateurs)
+  regroupe ce qui vaut pour tout le client, dont une rubrique
+  **Applications** :
+  - **Application mobile** : le lien d'installation (App Store, Google Play
+    ou application web) et un QR code à scanner depuis le téléphone ;
+  - **Application desktop (embed)** : le lien vers l'application de bureau
+    et le code pour l'intégrer dans un autre outil ;
+  - **Assistant Trooper en une ligne** : une seule ligne de code
+    (`<script src="…/trooper/assistant.js" data-client="…"></script>`) que le
+    client colle dans son site ou son outil. Sur **chaque page** où elle est
+    collée, Troop apparaît en petit dans un coin ; **à la demande** (un clic),
+    l'assistant s'ouvre par-dessus la page et donne accès aux agents du
+    client. Fermé, il ne gêne rien. Un bouton « Copier » et un aperçu.
+- Les adresses des applications mobile et desktop sont réglées par l'équipe
+  Trooper dans la console ; tant qu'une adresse n'est pas réglée, sa ligne ne
+  s'affiche pas.
+- L'assistant intégré respecte les règles de l'espace client : la personne
+  doit être connectée à Trooper (sinon il propose de se connecter, sans rien
+  montrer d'autre), il ne s'affiche que sur les sites que le client a
+  autorisés (liste d'adresses dans les paramètres), et il ne voit que les
+  agents ouverts à cette personne. Attention pour le constructeur : la
+  session actuelle (`SameSite=Lax`) n'est pas envoyée dans un cadre servi
+  sur un autre site ; l'assistant intégré a besoin de son propre mode de
+  connexion.
+
 ## 6. Découpage en étapes
 
 Chaque étape est livrée seule (tests, quatre langues, captures, PR, fusion et
@@ -373,20 +405,33 @@ déploiement avec l'accord du PDG) :
    tâches).
 3. **Les réseaux sociaux** : Instagram et Facebook d'abord (Meta), puis
    LinkedIn et TikTok quand leurs validations sont obtenues.
-4. **L'import TF Buddy** : marques, magasins, supports marketing, ventes,
+4. **Les applications** : page « Paramètres généraux », liens vers les
+   applications mobile et desktop, et l'assistant Trooper en une ligne de
+   code (5.12). Cette étape ne dépend pas des précédentes et peut passer
+   avant si le PDG le souhaite.
+5. **L'import TF Buddy** : marques, magasins, supports marketing, ventes,
    produits, en remplissant les mêmes types (sous réserve d'un accès en
    lecture à TF Buddy pour une application, à vérifier).
 
-## 7. Questions ouvertes (au PDG)
+## 7. Choix par défaut
 
-1. **Le franchiseur voit-il les données des magasins de ses franchisés**
-   (ventes, non-conformités, application des SOP) ? L'animateur réseau et le
-   contrôle qualité du franchiseur en ont besoin ; aujourd'hui (5.2), un
-   magasin n'est vu que par son exploitant.
-2. **Les checklists et les tâches du formateur** : des documents seulement, ou
-   des listes que les équipes cochent dans Trooper (attribuées, avec échéance
-   et rappel), ou envoyées dans TF Buddy, qui a déjà des rappels de tâches par
-   magasin ?
+Deux questions posées au PDG sont restées sans réponse ; le design retient
+la recommandation, à corriger s'il le souhaite :
+
+1. **Le franchiseur lit les données des magasins de ses franchisés** (ventes,
+   non-conformités, application des SOP), **sans pouvoir les modifier**. Les
+   franchisés ne se voient jamais entre eux. C'est ce qui permet à
+   l'animateur réseau et au contrôle qualité du franchiseur de travailler sur
+   tout le réseau. (Ajoute une quatrième règle de visibilité à 5.2.)
+2. **Les checklists et les tâches du formateur sont d'abord des documents**,
+   rangés comme les procédures et lisibles par les agents et les équipes. Les
+   faire cocher en magasin (attribution, échéance, rappel) sera un chantier à
+   part, ou passera par TF Buddy, qui a déjà des rappels de tâches par
+   magasin.
+
+3. **« À intégrer à chaque… »** est lu comme **chaque page** du site ou de
+   l'outil du client, d'après le message suivant du PDG (« partout dans la
+   page, à la demande »).
 
 ## 8. Laissé au constructeur
 
