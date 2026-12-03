@@ -1383,6 +1383,9 @@ cmd_projet() {
   if [ "$du_depot" = 1 ]; then
     rm -rf "$d/site.nouveau"; cp -r "$DEPOT/projets/$n/site" "$d/site.nouveau"
     dire "site pris dans le dépôt (projets/$n/site) : $(find "$d/site.nouveau" -type f | wc -l) fichiers"
+    # Le code commun des projets, comme pour un zip : la porte des écrans internes (brama,
+    # logowanie), celle de l'API privée (straz.php, posé par Apache devant _wsb/prive).
+    rm -rf "$d/site.nouveau/_wsb"; cp -r "$DEPOT/projets/_wsb" "$d/site.nouveau/_wsb"
   else
   t=$(mktemp -d); chmod 700 "$t"
   curl -fsSL --max-time 1800 -o "$t/z" "$url" || { rm -rf "$t"; mourir "téléchargement impossible (partage « tous les utilisateurs disposant du lien » ?)"; }

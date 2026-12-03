@@ -63,6 +63,13 @@ const VA_TAILLES = [
 ];
 const VA_NIVEAUX = ['lire' => 'Lit', 'preparer' => 'Prépare', 'agir' => 'Agit après votre accord'];
 
+// ---- Les agents de terrain -------------------------------------------------
+// Demande du PDG (03/12/2026) : les agents de terrain sont les ouvriers de la
+// troupe (« fraiseur, coupeur de gâteau, dépalettiseur… ») : les cobots de
+// MyCobotBuddy, un par métier, dans leur propre section, chacun relié à son
+// métier sur MyCobotBuddy. Les métiers sont lus dans le design system de
+// MyCobotBuddy (ds.json → « rozwiazania », « branze ») : un seul endroit.
+
 // ---- Données ---------------------------------------------------------------
 
 /** Les agents publiés, chacun avec son produit de la boutique (prix, fiche). */
@@ -144,6 +151,7 @@ function va_header(array $S, string $lang, array $langs, int $cartCount): void {
     <a class="va-marque" href="<?= e(u()) ?>"><img src="<?= e(va_logo('clair')) ?>" alt="<?= e($marque) ?>" width="123" height="44"></a>
     <nav class="va-nav" id="va-nav" aria-label="<?= e(vt('Menu')) ?>">
       <a href="<?= e(u()) ?>#agents"><?= e(vt('Agents')) ?></a>
+      <a href="<?= e(u()) ?>#terrain"><?= e(vt('Agents de terrain')) ?></a>
       <a href="<?= e(u()) ?>#comment"><?= e(vt('Comment ça marche')) ?></a>
       <a href="<?= e(u()) ?>#packs"><?= e(vt('Packs')) ?></a>
       <a class="va-nav-mobile" href="<?= e(va_espace('connexion')) ?>"><?= e(vt('Se connecter')) ?></a>
@@ -202,6 +210,7 @@ function va_footer(array $S, string $lang): void {
     </nav>
   </div>
 </footer>
+<?= function_exists('buddycorp_html') ? buddycorp_html($lang) : '' ?>
 <?= va_conseiller_html($S) ?>
 <script src="<?= e(asset('shop.js')) ?>" defer></script>
 <script src="<?= e(asset('vitrine-agents.js')) ?>" defer></script>
@@ -283,6 +292,54 @@ function va_carte_agent(array $a): string {
         . '<span class="va-carte-fn">' . e(wsm_ai_txt($d['accroche'] ?? '')) . '</span>'
         . ($ex !== '' ? '<span class="va-carte-ex"><span>' . e(vt('Exemple : « %s »', $ex)) . '</span></span>' : '')
         . '<span class="va-carte-conn">' . e(va_connexions($a)) . '</span></span></a>';
+}
+
+/**
+ * Les métiers de cobot de MyCobotBuddy, par secteur, dans la langue de la page :
+ * [secteur => ['nom' => …, 'metiers' => [id => [nom, description]]]].
+ */
+function va_metiers_cobots(): array {
+    static $m = null;
+    if ($m !== null) return $m;
+    $m = [];
+    $ds = null;
+    foreach ([wsm_ds_compile_dir('mycobot'), wsm_ds_source_dir('mycobot')] as $d) {
+        if (is_file($d . '/ds.json')) { $ds = json_decode((string) file_get_contents($d . '/ds.json'), true); break; }
+    }
+    $lang = (string) ($GLOBALS['lang'] ?? 'fr');
+    $txt = fn($t) => is_array($t) ? (string) ($t[$lang] ?? $t['fr'] ?? $t['en'] ?? '') : '';
+    foreach ((array) ($ds['branze'] ?? []) as $b) {
+        if (is_array($b) && (string) ($b['id'] ?? '') !== '') $m[(string) $b['id']] = ['nom' => $txt($b['nazwa'] ?? null), 'metiers' => []];
+    }
+    foreach ((array) ($ds['rozwiazania'] ?? []) as $r) {
+        if (!is_array($r) || (string) ($r['id'] ?? '') === '' || !isset($m[(string) ($r['branza'] ?? '')])) continue;
+        $nom = $txt($r['rola'] ?? null);
+        if ($nom !== '') $m[(string) $r['branza']]['metiers'][(string) $r['id']] = [$nom, $txt($r['opis'] ?? null)];
+    }
+    return array_filter($m, fn($b) => $b['metiers'] && $b['nom'] !== '');
+}
+
+/** La section des agents de terrain : les cobots ouvriers de MyCobotBuddy, par secteur, chacun lié à son métier. */
+function va_section_terrain(): string {
+    $secteurs = va_metiers_cobots();
+    if (!$secteurs) return '';
+    $lien = fn(string $chemin) => function_exists('buddycorp_lien') ? buddycorp_lien('mycobotbuddy', $chemin) : '';
+    $h = '<section class="va-section va-wrap" id="terrain"><h2>' . e(vt('Les agents de terrain')) . '</h2>'
+       . '<p class="va-intro">' . e(vt('Les ouvriers de la troupe : chacun est un cobot MyCobotBuddy qui tient un poste, en production, à l\'atelier ou à l\'entrepôt. Ils travaillent avec vos agents : le Responsable production prépare leur plan, le Contrôle qualité suit ce qu\'ils produisent.')) . '</p>';
+    foreach ($secteurs as $b) {
+        $h .= '<h3 class="va-terrain-secteur">' . e($b['nom']) . '</h3><div class="va-grille-terrain">';
+        foreach ($b['metiers'] as $id => [$nom, $desc]) {
+            $href = $lien('rozwiazania#' . $id);
+            $corps = '<b class="va-carte-nom">' . e($nom) . '</b>' . ($desc !== '' ? '<span class="va-carte-fn">' . e($desc) . '</span>' : '');
+            $h .= $href !== ''
+                ? '<a class="va-carte va-carte-terrain" href="' . e($href) . '">' . $corps . '</a>'
+                : '<div class="va-carte va-carte-terrain">' . $corps . '</div>';
+        }
+        $h .= '</div>';
+    }
+    $tous = $lien('rozwiazania#asystenci');
+    if ($tous !== '') $h .= '<p class="va-terrain-lien"><a class="va-lien" href="' . e($tous) . '">' . e(vt('Voir les métiers des cobots sur MyCobotBuddy')) . ' ›</a></p>';
+    return $h . '</section>';
 }
 
 function va_trois_etapes(?array $a = null): string {
@@ -373,6 +430,8 @@ function va_page_accueil(PDO $pdo, array $S, string $lang, array $langs, int $ca
     </div>
     <?= va_banniere_conseil($S) ?>
   </section>
+
+  <?= va_section_terrain() ?>
 
   <?php if ($c['packs']): ?>
   <section class="va-section va-wrap" id="packs">

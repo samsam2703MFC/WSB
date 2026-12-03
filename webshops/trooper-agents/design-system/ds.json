@@ -57,5 +57,6 @@
   "motyw_ciemny": false,
   "czat": true,
   "agenci": true,
-  "vitrine_agents": true
+  "vitrine_agents": true,
+  "buddycorp": "trooper"
 }
