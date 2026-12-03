@@ -68,6 +68,57 @@ function wsm_ai_marque_proprietaire(array $marque, array $firma): bool {
     return $p > 0 && $p === (int) ($firma['id'] ?? -1);
 }
 
+/** Toutes les marques pour la console, avec leurs effectifs (clients vivants, magasins) et le nom du propriétaire. */
+function wsm_ai_marques_toutes(PDO $pdo): array {
+    return $pdo->query("SELECT m.*,
+            (SELECT COUNT(*) FROM wsm_ai_firmy f WHERE f.marque_id = m.id AND f.donnees <> 'supprimees') AS nb_clients,
+            (SELECT COUNT(*) FROM wsm_ai_magasins s WHERE s.marque_id = m.id) AS nb_magasins,
+            COALESCE((SELECT p.nom FROM wsm_ai_firmy p WHERE p.id = m.proprietaire_firma_id), '') AS proprietaire_nom
+          FROM wsm_ai_marques m ORDER BY m.nom, m.id")->fetchAll() ?: [];
+}
+
+/** Le nom d'une marque : 2 à 200 caractères, espaces de bord ôtés. Renvoie [nom, erreur ou '']. */
+function wsm_ai_marque_nom_valide(string $nom): array {
+    $nom = trim($nom);
+    if (mb_strlen($nom) < 2 || mb_strlen($nom) > 200) return [$nom, wsm_ai_t('Le nom de la marque compte de 2 à 200 caractères.')];
+    return [$nom, ''];
+}
+
+/** La console crée une marque, sans propriétaire. Renvoie [ok, message, id]. */
+function wsm_ai_marque_console_creer(PDO $pdo, string $nom, string $kto): array {
+    [$nom, $err] = wsm_ai_marque_nom_valide($nom);
+    if ($err !== '') return [false, $err, 0];
+    $id = wsm_ai_marque_creer($pdo, $nom, 0, 'console');
+    wsm_ai_journal($pdo, 0, 'console:' . $kto, 'marque_creee', $nom . ' (#' . $id . ')');
+    return [true, wsm_ai_t('Marque créée.'), $id];
+}
+
+/** La console renomme une marque. Renvoie [ok, message]. */
+function wsm_ai_marque_renommer(PDO $pdo, int $id, string $nom, string $kto): array {
+    $marque = wsm_ai_marque($pdo, $id);
+    if (!$marque) return [false, wsm_ai_t('Marque introuvable.')];
+    [$nom, $err] = wsm_ai_marque_nom_valide($nom);
+    if ($err !== '') return [false, $err];
+    $pdo->prepare("UPDATE wsm_ai_marques SET nom = ?, updated_at = ? WHERE id = ?")->execute([$nom, wsm_ai_maintenant(), $id]);
+    wsm_ai_journal($pdo, 0, 'console:' . $kto, 'marque_renommee', $marque['nom'] . ' > ' . $nom . ' (#' . $id . ')');
+    return [true, wsm_ai_t('Marque renommée.')];
+}
+
+/** La console désigne le propriétaire : un client rattaché à la marque, ou 0 (aucun). Renvoie [ok, message]. */
+function wsm_ai_marque_proprietaire_definir(PDO $pdo, int $marqueId, int $firmaId, string $kto): array {
+    $marque = wsm_ai_marque($pdo, $marqueId);
+    if (!$marque) return [false, wsm_ai_t('Marque introuvable.')];
+    $nom = '';
+    if ($firmaId !== 0) {
+        $trouve = false;
+        foreach (wsm_ai_marque_clients($pdo, $marqueId) as $c) if ((int) $c['id'] === $firmaId) { $trouve = true; $nom = (string) $c['nom']; }
+        if (!$trouve) return [false, wsm_ai_t('Le propriétaire doit être un client rattaché à la marque.')];
+    }
+    $pdo->prepare("UPDATE wsm_ai_marques SET proprietaire_firma_id = ?, updated_at = ? WHERE id = ?")->execute([$firmaId, wsm_ai_maintenant(), $marqueId]);
+    wsm_ai_journal($pdo, max(0, $firmaId), 'console:' . $kto, 'marque_proprietaire', $marque['nom'] . ' (#' . $marqueId . ') : ' . ($firmaId > 0 ? $nom . ' (#' . $firmaId . ')' : 'aucun'));
+    return [true, wsm_ai_t('Propriétaire de la marque enregistré.')];
+}
+
 /** Les clients rattachés à la marque, hors espaces supprimés. */
 function wsm_ai_marque_clients(PDO $pdo, int $marqueId): array {
     $st = $pdo->prepare("SELECT * FROM wsm_ai_firmy WHERE marque_id = ? AND donnees <> 'supprimees' ORDER BY nom, id");
@@ -549,6 +600,7 @@ function wsm_ai_rattacher_deplacer(PDO $pdo, array $firma, array $cible, ?array 
         $d = $pdo->prepare("DELETE FROM wsm_ai_marques WHERE id = ? AND NOT EXISTS (SELECT 1 FROM wsm_ai_firmy WHERE marque_id = ? AND id <> ? AND donnees <> 'supprimees')");
         $d->execute([$aid, $aid, $fid]);
         if ($d->rowCount() !== 1) throw new RuntimeException('un autre client est sur la marque provisoire');
+        $pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = 0 WHERE marque_id = ? AND id <> ?")->execute([$aid, $fid]);   // un espace supprimé ne pointe plus vers une marque disparue
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
@@ -699,6 +751,8 @@ function wsm_ai_marques_purger_client(PDO $pdo, int $firmaId): array {
     $fichiers = wsm_ai_marques_noms_fichiers($st->fetchAll() ?: []);
     $pdo->prepare("DELETE FROM wsm_ai_medias WHERE firma_id = ? AND portee IN ('client', 'magasin')")->execute([$firmaId]);
     $pdo->prepare("UPDATE wsm_ai_magasins SET firma_id = 0, updated_at = ? WHERE firma_id = ?")->execute([$now, $firmaId]);
+    // Les invitations étaient un acte du propriétaire : sans lui, la console seule rattache à la marque.
+    $pdo->prepare("UPDATE wsm_ai_invitations SET used_at = ? WHERE used_at IS NULL AND marque_id IN (SELECT id FROM wsm_ai_marques WHERE proprietaire_firma_id = ?)")->execute([$now, $firmaId]);
     $pdo->prepare("UPDATE wsm_ai_marques SET proprietaire_firma_id = 0, updated_at = ? WHERE proprietaire_firma_id = ?")->execute([$now, $firmaId]);
     $mid = (int) ($f['marque_id'] ?? 0);
     if ($mid <= 0) return $fichiers;
@@ -712,5 +766,6 @@ function wsm_ai_marques_purger_client(PDO $pdo, int $firmaId): array {
         $pdo->prepare("DELETE FROM $t WHERE marque_id = ?")->execute([$mid]);
     }
     $pdo->prepare("DELETE FROM wsm_ai_marques WHERE id = ?")->execute([$mid]);
+    $pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = 0 WHERE marque_id = ?")->execute([$mid]);   // les clients purgés ne pointent plus vers la marque disparue
     return $fichiers;
 }

@@ -523,6 +523,33 @@ $journal = (string) @file_get_contents($journalSrv);
 ok('aucun avertissement PHP côté serveur', !preg_match('/(Warning|Notice|Deprecated|Fatal error|Array to string)/', $journal), substr($journal, 0, 600));
 if ($pidSrv > 0) @exec("kill $pidSrv 2>/dev/null; for i in $(seq 50); do kill -0 $pidSrv 2>/dev/null || break; sleep 0.1; done");
 
+echo "\n-- 8. console --\n";
+// $fC : un client indépendant, créé ici.
+[$okC] = wsm_ai_essai_inscrire($pdo, ['email' => 'console-c@exemple.test', 'entreprise' => 'Console C SARL', 'agents' => ['commercial'], 'accepte' => 1], '1.2.3.4');
+$fC = wsm_ai_firma($pdo, (int) (wsm_ai_firmy_de($pdo, 'console-c@exemple.test')[0]['id'] ?? 0));
+ok('un client indépendant pour la console', $okC && $fC !== null);
+[$okM, , $idM] = wsm_ai_marque_console_creer($pdo, 'Réseau Console', 'admin@console');
+ok('la console crée une marque sans propriétaire', $okM && (int) wsm_ai_marque($pdo, $idM)['proprietaire_firma_id'] === 0 && wsm_ai_marque($pdo, $idM)['origine'] === 'console');
+ok('un nom trop court est refusé', !wsm_ai_marque_console_creer($pdo, ' x ', 'admin@console')[0]);
+ok('la console renomme une marque', wsm_ai_marque_renommer($pdo, $idM, '  Réseau Console 2 ', 'admin@console')[0] && wsm_ai_marque($pdo, $idM)['nom'] === 'Réseau Console 2'
+   && !wsm_ai_marque_renommer($pdo, $idM, str_repeat('a', 201), 'admin@console')[0] && !wsm_ai_marque_renommer($pdo, 999999, 'Valide', 'admin@console')[0]);
+ok('la console tient sa charte tant qu\'elle n\'a pas de propriétaire', wsm_ai_charte_console($pdo, $idM, ['ton' => 'sobre'], 'admin@console')[0]);
+$tousM = array_values(array_filter(wsm_ai_marques_toutes($pdo), fn($x) => (int) $x['id'] === $idM));
+ok('la liste des marques donne clients, magasins et propriétaire', count($tousM) === 1 && (int) $tousM[0]['nb_clients'] === 0 && (int) $tousM[0]['nb_magasins'] === 0 && $tousM[0]['proprietaire_nom'] === '');
+ok('la console rattache un client à la marque', wsm_ai_rattacher_console($pdo, (int) $fC['id'], $idM, 'admin@console')[0]);
+[$okMag, , $idMag] = wsm_ai_magasin_console($pdo, $idM, ['nom' => 'Console Lyon', 'firma_id' => (int) $fC['id']], 0, 'admin@console');
+ok('la console crée un magasin de la marque', $okMag && $idMag > 0);
+wsm_ai_marque_proprietaire_definir($pdo, $idM, (int) $fC['id'], 'admin@console');
+ok('le propriétaire est défini', (int) wsm_ai_marque($pdo, $idM)['proprietaire_firma_id'] === (int) $fC['id']);
+$tousM = array_values(array_filter(wsm_ai_marques_toutes($pdo), fn($x) => (int) $x['id'] === $idM));
+ok('la liste montre le propriétaire, 1 client, 1 magasin', $tousM[0]['proprietaire_nom'] === 'Console C SARL' && (int) $tousM[0]['nb_clients'] === 1 && (int) $tousM[0]['nb_magasins'] === 1);
+ok('une fois possédée, la console ne modifie plus la charte', !wsm_ai_charte_console($pdo, $idM, ['ton' => 'autre'], 'admin@console')[0]);
+ok('une fois possédée, la console ne dépose plus de média de marque', !wsm_ai_media_console_ajouter($pdo, $idM, $photo, 'p.jpg', ['type' => 'photo'], 'admin@console')[0]);
+ok('le propriétaire doit être un client rattaché', !wsm_ai_marque_proprietaire_definir($pdo, $idM, (int) $fB['id'], 'admin@console')[0]);
+ok('le propriétaire se retire (0)', wsm_ai_marque_proprietaire_definir($pdo, $idM, 0, 'admin@console')[0] && (int) wsm_ai_marque($pdo, $idM)['proprietaire_firma_id'] === 0);
+ok('sans propriétaire, la console dépose un logo de marque', wsm_ai_media_console_ajouter($pdo, $idM, $png, 'logo.png', ['type' => 'logo', 'role' => 'logo_principal'], 'admin@console')[0]);
+ok('la console détache le client de la marque', wsm_ai_detacher($pdo, (int) $fC['id'], 'console:admin@console')[0] && (int) wsm_ai_firma($pdo, (int) $fC['id'])['marque_id'] !== $idM);
+
 echo "\n-- 6. export et purge --\n";
 wsm_ai_charte_enregistrer($pdo, $franchiseur, $mFr, ['ton' => 'tutoiement, joyeux', 'hashtags' => '#atelier']);   // la section 4 a vidé le ton
 $exA = wsm_ai_export($pdo, (int) $fA['id']);
@@ -546,6 +573,8 @@ $pdo->prepare("INSERT INTO wsm_ai_invitations (marque_id, email, firma_nom, maga
 wsm_ai_purger($pdo, (int) $franchiseur['id'], 'e2e', 'fin d\'essai');
 $m = wsm_ai_marque($pdo, $marqueId);
 ok('le franchiseur purgé : la marque reste, sans propriétaire', $m !== null && (int) $m['proprietaire_firma_id'] === 0);
+$invAtt = $pdo->prepare("SELECT used_at FROM wsm_ai_invitations WHERE hash = ?"); $invAtt->execute([hash('sha256', 'attente')]);
+ok('le propriétaire purgé, la marque survivante n\'a plus d\'invitation en attente (acte du propriétaire)', $invAtt->fetchColumn() !== null && wsm_ai_invitations_en_attente($pdo, $marqueId) === []);
 ok('ses franchisés gardent le logo et la charte', wsm_ai_media_fichier($pdo, $fA, $idLogo) !== null && wsm_ai_charte($pdo, $marqueId)['ton'] === 'tutoiement, joyeux');
 ok('ses magasins restent à la marque, sans exploitant', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_magasins WHERE marque_id = $marqueId")->fetchColumn() > 0
     && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_magasins WHERE firma_id = " . (int) $franchiseur['id'])->fetchColumn() === 0);
@@ -553,10 +582,12 @@ ok('ses magasins restent à la marque, sans exploitant', (int) $pdo->query("SELE
 // Tous les clients encore rattachés à la marque partent ici : le dernier emporte la marque.
 $restants = wsm_ai_marque_clients($pdo, $marqueId);
 echo "  (clients encore rattachés : " . implode(', ', array_map(fn($x) => $x['nom'] . ' #' . $x['id'], $restants)) . ")\n";
+$idsRestants = array_map(fn($x) => (int) $x['id'], $restants);
 foreach ($restants as $x) {
     ok('la marque tient tant qu\'un client y reste (' . $x['nom'] . ')', wsm_ai_marque($pdo, $marqueId) !== null);
     wsm_ai_purger($pdo, (int) $x['id'], 'e2e', 'test');
 }
+ok('les clients purgés ne pointent plus vers la marque disparue', $idsRestants !== [] && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_firmy WHERE marque_id = $marqueId")->fetchColumn() === 0);
 ok('le dernier client parti : la marque et ses fichiers disparaissent', wsm_ai_marque($pdo, $marqueId) === null && !is_file($cheminLogo));
 $orph = 0;
 foreach (['wsm_ai_medias', 'wsm_ai_chartes', 'wsm_ai_magasins', 'wsm_ai_invitations'] as $t) $orph += (int) $pdo->query("SELECT COUNT(*) FROM $t WHERE marque_id = $marqueId")->fetchColumn();

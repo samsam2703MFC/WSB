@@ -123,6 +123,8 @@ else:
     <div class="panel">
       <h2><?= h((string) $f['nom']) ?> <?= agenci_etat((string) $f['etat']) ?></h2>
       <p><?= h((string) $f['email']) ?> · język <?= h((string) $f['langue']) ?> · <?= h((string) $f['fuseau']) ?></p>
+      <?php $mq = wsm_ai_marque_de($pdo, $f); ?>
+      <p>Marka: <?= $mq ? '<a href="marki.php?id=' . (int) $mq['id'] . '"><b>' . h((string) $mq['nom']) . '</b></a>' . (wsm_ai_marque_proprietaire($mq, $f) ? ' (właściciel)' : ' (franczyzobiorca)') : '<span class="muted">brak</span>' ?></p>
       <?php if ($f['etat'] === 'suspendu'): ?><p><b>Powód zawieszenia:</b> <?= h((string) $f['motif']) ?></p><?php endif; ?>
       <p>Próba: <?= h(agenci_data($f['essai_debut'])) ?> → <?= h(agenci_data($f['essai_fin'])) ?>
         <?= $f['etat'] === 'essai' ? ' (' . (int) wsm_ai_jours_restants($f) . ' dni)' : '' ?></p>

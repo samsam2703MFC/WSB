@@ -443,6 +443,7 @@ function console_sections(?array $me = null): array {
         'Agenci AI' => [
             'agenci.php'  => 'Agenci',
             'firmy.php'   => 'Firmy klientów',
+            'marki.php'   => 'Marki i sklepy',
             'zuzycie.php' => 'Zużycie i koszty',
             'modele.php'  => 'Modele i limity',
         ],
