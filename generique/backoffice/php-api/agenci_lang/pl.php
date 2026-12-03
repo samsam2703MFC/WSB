@@ -1269,4 +1269,6 @@ Zespół Trooper',
     'Le morceau n\'est pas arrivé : recommencez.' => 'Część nie dotarła: spróbuj ponownie.',
     'Morceau hors de l\'envoi.' => 'Część spoza tego wysyłania.',
     'Morceau trop lourd (1 Mo au plus).' => 'Część jest za duża (maks. 1 MB).',
+    'Trop d\'envois en cours (%d au plus) : terminez-les, ou attendez qu\'ils expirent (24 h).' => 'Zbyt wiele wysyłań w toku (maks. %d): dokończ je lub poczekaj, aż wygasną (24 h).',
+    'Les envois en cours de votre entreprise dépassent %d Mo : terminez-les, ou attendez qu\'ils expirent (24 h).' => 'Wysyłania w toku Twojej firmy przekraczają %d MB: dokończ je lub poczekaj, aż wygasną (24 h).',
 ];

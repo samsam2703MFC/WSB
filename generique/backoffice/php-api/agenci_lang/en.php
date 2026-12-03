@@ -1269,4 +1269,6 @@ The Trooper team',
     'Le morceau n\'est pas arrivé : recommencez.' => 'The piece did not arrive: try again.',
     'Morceau hors de l\'envoi.' => 'Piece outside this upload.',
     'Morceau trop lourd (1 Mo au plus).' => 'Piece too large (1 MB at most).',
+    'Trop d\'envois en cours (%d au plus) : terminez-les, ou attendez qu\'ils expirent (24 h).' => 'Too many uploads in progress (%d at most): finish them, or wait for them to expire (24 h).',
+    'Les envois en cours de votre entreprise dépassent %d Mo : terminez-les, ou attendez qu\'ils expirent (24 h).' => 'Your company\'s uploads in progress exceed %d MB: finish them, or wait for them to expire (24 h).',
 ];

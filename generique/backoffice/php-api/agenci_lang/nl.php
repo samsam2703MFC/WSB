@@ -1269,4 +1269,6 @@ Het Trooper-team',
     'Le morceau n\'est pas arrivé : recommencez.' => 'Het deel is niet aangekomen: probeer het opnieuw.',
     'Morceau hors de l\'envoi.' => 'Deel valt buiten deze upload.',
     'Morceau trop lourd (1 Mo au plus).' => 'Deel te groot (maximaal 1 MB).',
+    'Trop d\'envois en cours (%d au plus) : terminez-les, ou attendez qu\'ils expirent (24 h).' => 'Te veel uploads bezig (maximaal %d): rond ze af of wacht tot ze verlopen (24 u).',
+    'Les envois en cours de votre entreprise dépassent %d Mo : terminez-les, ou attendez qu\'ils expirent (24 h).' => 'De lopende uploads van je bedrijf overschrijden %d MB: rond ze af of wacht tot ze verlopen (24 u).',
 ];

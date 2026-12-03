@@ -17,6 +17,8 @@
 declare(strict_types=1);
 
 const WSM_AI_ENVOI_MORCEAU = 1048576;   // 1 Mo
+const WSM_AI_ENVOIS_MAX_MEMBRE = 3;                // envois en cours par membre
+const WSM_AI_ENVOIS_MAX_FIRMA = 200 * 1048576;     // somme des tailles annoncées des envois en cours d'une entreprise
 
 /** Le dossier privé des envois en cours, créé au besoin avec un .htaccess qui refuse tout accès web. */
 function wsm_ai_envois_dir(): string {
@@ -52,16 +54,35 @@ function wsm_ai_envoi_ouvrir(array $firma, array $membre, string $nom, int $tail
     if (!isset(WSM_AI_MEDIA_MAX[$type])) return [false, wsm_ai_t('Type de média inconnu.')];
     if ($taille <= 0) return [false, wsm_ai_t('Fichier vide.')];
     if ($taille > WSM_AI_MEDIA_MAX[$type]) return [false, wsm_ai_t('Fichier trop lourd (%d Mo au plus).', intdiv(WSM_AI_MEDIA_MAX[$type], 1048576))];
-    $id = bin2hex(random_bytes(12));
-    $d = wsm_ai_envoi_dossier($id);
-    if (!is_dir(dirname($d)) || !is_writable(dirname($d)) || !@mkdir($d, 0775)) return [false, wsm_ai_t('Le dossier des envois n\'est pas disponible.')];
-    $meta = ['firma_id' => (int) $firma['id'], 'membre_id' => (int) $membre['id'], 'nom' => mb_substr(basename(str_replace('\\', '/', $nom)), 0, 255),
-             'taille' => $taille, 'type' => $type, 'morceaux' => [], 'cree' => time()];
-    if (@file_put_contents("$d/envoi.json", json_encode($meta, JSON_UNESCAPED_UNICODE)) === false) {
-        @rmdir($d);
-        return [false, wsm_ai_t('Le dossier des envois n\'est pas disponible.')];
+    // Le disque n'est pas à vendre : un nombre d'envois en cours par membre, un volume par entreprise (sous verrou, le temps de compter et de créer).
+    $racine = wsm_ai_envois_dir();
+    if (!is_dir($racine) || !is_writable($racine)) return [false, wsm_ai_t('Le dossier des envois n\'est pas disponible.')];
+    $verrou = @fopen("$racine/.verrou", 'c');
+    if (!$verrou || !flock($verrou, LOCK_EX)) return [false, wsm_ai_t('Le dossier des envois n\'est pas disponible.')];
+    try {
+        $siens = 0; $volume = 0;
+        foreach (scandir($racine) ?: [] as $nomDossier) {
+            if (!preg_match('/^[a-f0-9]{24}$/', $nomDossier) || !is_file("$racine/$nomDossier/envoi.json")) continue;
+            $x = json_decode((string) @file_get_contents("$racine/$nomDossier/envoi.json"), true);
+            if (!is_array($x) || (int) ($x['firma_id'] ?? 0) !== (int) $firma['id']) continue;
+            $volume += (int) ($x['taille'] ?? 0);
+            if ((int) ($x['membre_id'] ?? 0) === (int) $membre['id']) $siens++;
+        }
+        if ($siens >= WSM_AI_ENVOIS_MAX_MEMBRE) return [false, wsm_ai_t('Trop d\'envois en cours (%d au plus) : terminez-les, ou attendez qu\'ils expirent (24 h).', WSM_AI_ENVOIS_MAX_MEMBRE)];
+        if ($volume + $taille > WSM_AI_ENVOIS_MAX_FIRMA) return [false, wsm_ai_t('Les envois en cours de votre entreprise dépassent %d Mo : terminez-les, ou attendez qu\'ils expirent (24 h).', intdiv(WSM_AI_ENVOIS_MAX_FIRMA, 1048576))];
+        $id = bin2hex(random_bytes(12));
+        $d = wsm_ai_envoi_dossier($id);
+        if (!@mkdir($d, 0775)) return [false, wsm_ai_t('Le dossier des envois n\'est pas disponible.')];
+        $meta = ['firma_id' => (int) $firma['id'], 'membre_id' => (int) $membre['id'], 'nom' => mb_substr(basename(str_replace('\\', '/', $nom)), 0, 255),
+                 'taille' => $taille, 'type' => $type, 'morceaux' => [], 'cree' => time()];
+        if (@file_put_contents("$d/envoi.json", json_encode($meta, JSON_UNESCAPED_UNICODE)) === false) {
+            @rmdir($d);
+            return [false, wsm_ai_t('Le dossier des envois n\'est pas disponible.')];
+        }
+        return [true, $id];
+    } finally {
+        flock($verrou, LOCK_UN); fclose($verrou);
     }
-    return [true, $id];
 }
 
 /** Reçoit un morceau (réécrire le même index est permis : reprise). [ok, message]. */
@@ -108,6 +129,8 @@ function wsm_ai_envoi_finir(PDO $pdo, array $firma, array $membre, string $id, a
     }
     $verrou = @fopen("$d/envoi.json", 'r');
     if (!$verrou || !flock($verrou, LOCK_EX | LOCK_NB)) return [false, wsm_ai_t('Cet envoi est déjà en cours de traitement.'), 0];
+    // Un autre « finir » a pu terminer entre notre lecture et ce verrou : le dossier a alors disparu (il part AVANT que le verrou soit rendu).
+    if (!is_file("$d/envoi.json")) { fclose($verrou); return [false, wsm_ai_t('Envoi introuvable : recommencez.'), 0]; }
     $assemble = "$d/assemble.bin";
     $sortie = @fopen($assemble, 'wb');
     if (!$sortie) { fclose($verrou); return [false, wsm_ai_t('L\'écriture du fichier a échoué.'), 0]; }
@@ -126,14 +149,14 @@ function wsm_ai_envoi_finir(PDO $pdo, array $firma, array $membre, string $id, a
     }
     $r = wsm_ai_media_ajouter_chemin($pdo, $firma, $membre, $assemble, (string) $env['nom'], ['type' => (string) $env['type']] + $meta);
     @unlink($assemble);
+    if ($r[0]) wsm_ai_envoi_effacer($d);   // avant de rendre le verrou : un second « finir » ne retrouve plus rien
     fclose($verrou);
-    if ($r[0]) wsm_ai_envoi_effacer($d);
     return $r;
 }
 
 /** Efface un dossier d'envoi (fichiers puis dossier). */
 function wsm_ai_envoi_effacer(string $d): void {
-    foreach (glob("$d/{,.}*", GLOB_BRACE) ?: [] as $f) if (is_file($f)) @unlink($f);
+    foreach (@scandir($d) ?: [] as $f) if ($f !== '.' && $f !== '..' && is_file("$d/$f")) @unlink("$d/$f");
     @rmdir($d);
 }
 

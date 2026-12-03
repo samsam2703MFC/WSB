@@ -61,9 +61,12 @@ $envoyer = function (array $f, array $m, string $id, array $morceaux, array $ind
     }
     return $r;
 };
+$envois = wsm_data_dir() . '/trooper-envois';
 $dossier = fn(string $id): string => wsm_data_dir() . '/trooper-envois/' . $id;
 $nbMedias = fn(): int => (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_medias")->fetchColumn();
 $meta = ['portee' => 'client', 'titre' => 'Charte 3,4 Mo'];
+/** Efface tous les envois en cours (le plafond par membre est de 3 : les scénarios repartent de zéro). */
+$vider = function () { foreach (glob(wsm_data_dir() . '/trooper-envois/*', GLOB_ONLYDIR) ?: [] as $d) wsm_ai_envoi_effacer($d); };
 
 $contenu = $faux((int) (3.4 * $Mo));
 $morceaux = $decouper($contenu);
@@ -100,6 +103,7 @@ ok('un morceau manquant : refus dit, rien d\'assemblé, dossier gardé', !$okF3 
 $envoyer($fF, $mF, $id3, $morceaux, [2]);
 ok('après reprise du morceau manquant, l\'envoi se termine', wsm_ai_envoi_finir($pdo, $fF, $mF, $id3, ['portee' => 'client', 'titre' => 'Repris'])[0] && $nbMedias() === 3);
 
+$vider();
 // Taille annoncée 3 Mo, 3,4 Mo reçus.
 [, $id4] = wsm_ai_envoi_ouvrir($fF, $mF, 'menteur.pdf', 3 * $Mo, 'document');
 $r = $envoyer($fF, $mF, $id4, $morceaux);
@@ -119,6 +123,7 @@ file_put_contents($dossier($id5) . '/envoi.json', json_encode($j));
 [$okF5, $msgF5] = wsm_ai_envoi_finir($pdo, $fF, $mF, $id5, $meta);
 ok('taille assemblée différente de la taille annoncée : refus, aucun média', !$okF5 && $nbMedias() === 3 && !is_file($dossier($id5) . '/assemble.bin'), $msgF5);
 
+$vider();
 // Morceau trop lourd.
 [, $id6] = wsm_ai_envoi_ouvrir($fF, $mF, 'lourd.pdf', 5 * $Mo, 'document');
 file_put_contents("$tmp/gros.bin", str_repeat('a', (int) (1.5 * $Mo)));
@@ -129,14 +134,17 @@ ok('un morceau vide est refusé', !wsm_ai_envoi_morceau($fF, $mF, $id6, 0, "$tmp
 ok('un index négatif est refusé', !wsm_ai_envoi_morceau($fF, $mF, $id6, -1, "$tmp/piece.bin")[0]);
 ok('un chemin absent est refusé', !wsm_ai_envoi_morceau($fF, $mF, $id6, 0, "$tmp/nexiste-pas.bin")[0]);
 
+$vider();
 // Ouvrir : limites par type, droits.
 ok('ouvrir : au-delà du maximum du type, refusé', !wsm_ai_envoi_ouvrir($fF, $mF, 'x.jpg', WSM_AI_MEDIA_MAX['photo'] + 1, 'photo')[0]);
 ok('ouvrir : au maximum du type, accepté', wsm_ai_envoi_ouvrir($fF, $mF, 'x.jpg', WSM_AI_MEDIA_MAX['photo'], 'photo')[0]);
 ok('ouvrir : type inconnu, taille nulle ou négative refusés', !wsm_ai_envoi_ouvrir($fF, $mF, 'x', 10, 'police')[0] && !wsm_ai_envoi_ouvrir($fF, $mF, 'x.pdf', 0, 'document')[0] && !wsm_ai_envoi_ouvrir($fF, $mF, 'x.pdf', -5, 'document')[0]);
 ok('ouvrir : un collaborateur ne dépose rien', !wsm_ai_envoi_ouvrir($fF, $mC, 'x.pdf', 100, 'document')[0]);
+$vider();
 [, $idNom] = wsm_ai_envoi_ouvrir($fF, $mF, '../../etc/passwd', 10, 'document');
 ok('le nom d\'origine n\'est jamais un chemin', json_decode((string) file_get_contents($dossier($idNom) . '/envoi.json'), true)['nom'] === 'passwd');
 
+$vider();
 // Qui peut toucher à quel envoi.
 [, $idP] = wsm_ai_envoi_ouvrir($fF, $mF, 'prive.pdf', 2 * $Mo, 'document');
 $deux = $decouper($faux(2 * $Mo));
@@ -155,6 +163,7 @@ ok('des identifiants mal formés (« ../x » et autres) sont refusés', !$mauvai
 ok('un identifiant bien formé mais inconnu est refusé', !wsm_ai_envoi_morceau($fF, $mF, str_repeat('0', 24), 0, "$tmp/piece.bin")[0] && !wsm_ai_envoi_finir($pdo, $fF, $mF, str_repeat('0', 24), $meta)[0]);
 ok('rien n\'a été écrit hors des dossiers d\'envoi', !is_dir(wsm_data_dir() . '/x') && !is_dir(dirname(wsm_data_dir()) . '/x'));
 
+$vider();
 // Le contenu est contrôlé par la médiathèque, comme pour un envoi classique.
 [, $idHtml] = wsm_ai_envoi_ouvrir($fF, $mF, 'faux.pdf', 3000, 'document');
 $envoyer($fF, $mF, $idHtml, ['<html><script>alert(1)</script></html>' . str_repeat(' ', 3000 - 38)]);
@@ -164,6 +173,44 @@ ok('un faux PDF assemblé est refusé par la médiathèque (signature)', !$okH &
 $envoyer($fF, $mF, $idRef, [$faux(100)]);
 ok('les droits de la médiathèque s\'appliquent (portée marque refusée à un franchisé)', !wsm_ai_envoi_finir($pdo, $fB, $mB, $idRef, ['portee' => 'marque'])[0]);
 
+// Plafonds : 3 envois en cours par membre, 200 Mo annoncés par entreprise.
+$vider();
+$trois = [];
+for ($i = 0; $i < 3; $i++) $trois[] = wsm_ai_envoi_ouvrir($fF, $mF, "plafond$i.pdf", 10, 'document');
+[$okQ, $msgQ] = wsm_ai_envoi_ouvrir($fF, $mF, 'plafond3.pdf', 10, 'document');
+ok('un membre ouvre 3 envois, pas un 4e (message dit, rien créé)', $trois[0][0] && $trois[1][0] && $trois[2][0] && !$okQ && $msgQ !== ''
+   && count(glob("$envois/*", GLOB_ONLYDIR)) === 3, $msgQ);
+ok('un autre membre de la même entreprise garde ses 3 envois', wsm_ai_envoi_ouvrir($fF, $mA2, 'autre.pdf', 10, 'document')[0]);
+ok('une autre entreprise n\'est pas gênée', wsm_ai_envoi_ouvrir($fB, $mB, 'b.pdf', 10, 'document')[0]);
+$envoyer($fF, $mF, $trois[0][1], [$faux(10)]);
+ok('terminer un envoi libère une place', wsm_ai_envoi_finir($pdo, $fF, $mF, $trois[0][1], ['portee' => 'client', 'titre' => 'Libère'])[0] && wsm_ai_envoi_ouvrir($fF, $mF, 'apres.pdf', 10, 'document')[0]);
+$vider();
+$gros = 50 * $Mo;
+$cinquante = [];
+for ($i = 0; $i < 3; $i++) $cinquante[] = wsm_ai_envoi_ouvrir($fF, $mF, "video$i.mp4", $gros, 'video')[0];
+ok('150 Mo annoncés par un membre : acceptés', $cinquante === [true, true, true]);
+ok('200 Mo au total pour l\'entreprise : accepté', wsm_ai_envoi_ouvrir($fF, $mA2, 'video3.mp4', $gros, 'video')[0]);
+[$okV, $msgV] = wsm_ai_envoi_ouvrir($fF, $mA2, 'video4.mp4', 1, 'video');
+ok('au-delà de 200 Mo annoncés pour l\'entreprise : refusé et dit', !$okV && str_contains($msgV, '200') && count(glob("$envois/*", GLOB_ONLYDIR)) === 4, $msgV);
+ok('les 200 Mo d\'une entreprise ne gênent pas une autre', wsm_ai_envoi_ouvrir($fB, $mB, 'video-b.mp4', $gros, 'video')[0]);
+$vider();
+// Un second « finir » sur le même envoi (séquentiel) : aucun second média.
+[, $idDeux] = wsm_ai_envoi_ouvrir($fF, $mF, 'deux.pdf', 100, 'document');
+$envoyer($fF, $mF, $idDeux, [$faux(100)]);
+$avantDeux = $nbMedias();
+$a = wsm_ai_envoi_finir($pdo, $fF, $mF, $idDeux, ['portee' => 'client', 'titre' => 'Une seule fois']);
+$b = wsm_ai_envoi_finir($pdo, $fF, $mF, $idDeux, ['portee' => 'client', 'titre' => 'Une seule fois']);
+ok('deux « finir » de suite : un seul média, le second est refusé', $a[0] && !$b[0] && $nbMedias() === $avantDeux + 1 && !is_dir($dossier($idDeux)), [$a, $b]);
+// Le même, avec un « finir » qui a lu la méta avant la fin du premier : le dossier a disparu, le verrou obtenu ne suffit pas.
+[, $idTrois] = wsm_ai_envoi_ouvrir($fF, $mF, 'trois.pdf', 100, 'document');
+$envoyer($fF, $mF, $idTrois, [$faux(100)]);
+$tenu = fopen($dossier($idTrois) . '/envoi.json', 'r');   // le « B » qui a déjà ouvert la méta
+$a = wsm_ai_envoi_finir($pdo, $fF, $mF, $idTrois, ['portee' => 'client', 'titre' => 'Premier']);
+ok('le dossier part avant le rendu du verrou : un second finir qui attendait n\'ajoute rien', $a[0] && !is_file($dossier($idTrois) . '/envoi.json') && flock($tenu, LOCK_EX | LOCK_NB) && !is_file($dossier($idTrois) . '/envoi.json'));
+fclose($tenu);
+$vider();
+
+$vider();
 // Nettoyage.
 $envois = wsm_data_dir() . '/trooper-envois';
 [, $vieux] = wsm_ai_envoi_ouvrir($fF, $mF, 'vieux.pdf', 10, 'document');
@@ -178,8 +225,6 @@ ok('le nettoyage efface l\'envoi de 25 h et garde celui de 1 h', $n >= 1 && !is_
 ok('le nettoyage ne touche qu\'aux dossiers d\'envoi (24 hex) et au .htaccess', is_dir("$envois/pas-un-envoi") && is_file("$envois/.htaccess"));
 ok('le nettoyage compte ce qu\'il efface', $n === 1 || $n === $avantN - count(glob("$envois/*", GLOB_ONLYDIR)), $n);
 ok('un âge maximal plus court efface davantage', wsm_ai_envois_nettoyer(1800) >= 1 && !is_dir($dossier($recent)));
-touch($dossier($id6), time() - 25 * 3600);
-file_put_contents("$tmp/gros.bin", 'x'); touch($dossier($id6) . '/p0.tmp', time() - 25 * 3600);
 [, $horloge] = wsm_ai_envoi_ouvrir($fF, $mF, 'horloge.pdf', 10, 'document');
 touch($dossier($horloge), time() - 30 * 3600);
 $z = wsm_ai_zegar($pdo);
@@ -189,6 +234,7 @@ foreach (glob("$envois/*", GLOB_ONLYDIR) ?: [] as $d) if (preg_match('/^[a-f0-9]
 ok('plus aucun envoi de plus de 24 h après l\'horloge', !$resteVieux);
 
 // ---------------------------------------------------------------------------
+$vider();
 echo "\n-- 2. la route ?p=envoi et le script envoi.js --\n";
 foreach (get_defined_vars() as $v) if ($v instanceof PDOStatement) $v->closeCursor();
 require_once dirname(__DIR__) . '/funkcje.php';
