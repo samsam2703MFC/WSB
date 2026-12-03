@@ -108,7 +108,7 @@ tr_head($p['agent']['nom'], $ctx, 'agents');
     <?php foreach (['indispensables' => t('Indispensable'), 'recommandees' => t('Recommandé'), 'facultatives' => t('Facultatif')] as $k => $l): if (empty($d['sources'][$k])) continue; ?>
       <p class="petit"><?= th('<b>%s</b> : %s', $l, wsm_ai_liste($d['sources'][$k])) ?></p>
     <?php endforeach; ?>
-    <p class="petit"><?= th('Documents disponibles pour lui : <b>%d</b> — <a href="%s">gérer</a>', count($sources), tr_url('connaissances', ['poste' => $p['id']])) ?></p>
+    <p class="petit"><?= th('Documents disponibles pour lui : <b>%d</b> (<a href="%s">gérer</a>)', count($sources), tr_url('connaissances', ['poste' => $p['id']])) ?></p>
     <?php if (!empty($d['connexions'])): ?>
       <p class="petit"><?= th('<b>Connexions utiles</b> : %s. Sans elles, il travaille sur vos documents et prépare des brouillons que vous envoyez.',
                               implode(', ', array_map(fn($c) => $conn[$c]['nom'] ?? $c, $d['connexions']))) ?></p>
@@ -125,7 +125,7 @@ tr_head($p['agent']['nom'], $ctx, 'agents');
     <p class="petit"><?= e((string) ($d['conservation'] ?? '')) ?></p>
     <p class="petit"><?= e($b['remise'] ? t('Crédits : %d utilisés, %d restants sur %d, remise à zéro le %s.', (int) $b['utilise'], (int) $b['restant'], (int) $b['plafond'], tr_date($b['remise'], $f))
                                         : t('Crédits : %d utilisés, %d restants sur %d pour l\'essai.', (int) $b['utilise'], (int) $b['restant'], (int) $b['plafond'])) ?></p>
-    <p class="petit doux"><?= e(t('Modèle : %s — Claude, choisi par Trooper selon la tâche.',
+    <p class="petit doux"><?= e(t('Modèle : %s (Claude, choisi par Trooper selon la tâche).',
                                   implode(', ', array_unique(array_map(fn($fn) => t($profils[$fn['type_tache']]['nom'] ?? $fn['type_tache']), $fonctions))))) ?></p>
   </section>
 </aside>

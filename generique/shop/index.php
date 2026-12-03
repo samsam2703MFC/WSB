@@ -17,6 +17,7 @@ declare(strict_types=1);
 require __DIR__ . '/lib.php';
 require __DIR__ . '/seo.php';
 require __DIR__ . '/layout.php';
+require __DIR__ . '/vitrine_agents.php';   // la vitrine d'agents IA (Trooper), si le design system l'allume
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
@@ -541,6 +542,12 @@ if ($method === 'POST') {
 $cartCount = cart_count($cart);
 
 // ---------------------------------------------------------------- CATALOGUE -
+// Une boutique d'agents IA (design system → vitrine_agents) : une vitrine sans
+// panier, l'accueil des agents et de Troop. Voir vitrine_agents.php.
+if ($page === '' && va_on()) {
+    va_page_accueil($pdo, $S, $lang, $langs, $cartCount);
+    exit;
+}
 if ($page === '') {
     // ─── LE RAYON DEMANDÉ ────────────────────────────────────────────────────
     //
@@ -1011,6 +1018,9 @@ if ($page === 'p') {
         layout_footer($S);
         exit;
     }
+    // La fiche d'un agent ou d'un pack : sa fonction, ce qu'il fait gagner,
+    // ses exemples de sorties, et l'essai. Un autre produit garde sa fiche.
+    if (va_on() && va_page_produit($pdo, $S, $lang, $langs, $cartCount, $p)) exit;
     $related = array_values(array_filter(wsm_shop_products($pdo, $lang), fn($x) => $x['id'] !== $p['id']));
     $related = array_slice($related, 0, 4);
     $stockLabel = $p['stock'] <= 0 ? ($S['product.on_demand'] ?? '')

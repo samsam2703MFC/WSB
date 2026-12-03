@@ -45,5 +45,6 @@
   "rozmowa": true,
   "motyw_ciemny": true,
   "czat": true,
-  "agenci": true
+  "agenci": true,
+  "vitrine_agents": true
 }

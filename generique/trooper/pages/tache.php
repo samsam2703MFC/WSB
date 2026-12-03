@@ -54,7 +54,7 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
   <h2><?= e(t('Résultat')) ?></h2>
   <div class="md"><?= tr_md((string) $t['resultat']) ?></div>
   <?php if ($sources): ?><p class="refs petit"><b><?= e(t('Sources :')) ?></b> <?php foreach ($sources as $r => $ti): ?><span class="ref"><?= e($r) ?> · <?= e($ti) ?></span> <?php endforeach; ?></p><?php endif; ?>
-  <?php if ($t['manque']): ?><div class="encadre petit"><?= th('<b>Ce qui manquait pour aller plus loin</b> — l\'agent ne l\'a pas inventé :') ?>
+  <?php if ($t['manque']): ?><div class="encadre petit"><?= th('<b>Ce qui manquait pour aller plus loin</b> : l\'agent ne l\'a pas inventé :') ?>
     <ul><?php foreach ($t['manque'] as $x): ?><li><?= e($x) ?></li><?php endforeach; ?></ul>
     <?php if (tr_admin($ctx)): ?><a href="<?= e(tr_url('connaissances', ['poste' => $p['id']])) ?>"><?= e(t('Ajouter un document')) ?></a><?php endif; ?></div><?php endif; ?>
 </section>
@@ -62,7 +62,7 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
 
 <?php if ($a && ($a['contenu'] ?? '') !== '' || $appels): ?>
 <section class="carte action" id="action">
-  <div class="entete-carte"><h2><?= e(t('Action proposée')) ?></h2><?= tr_tag(t(TR_ACTIONS[$t['action_statut']] ?? ($t['action_statut'] ?: '—')), in_array($t['action_statut'], ['executee', 'a_envoyer_par_vous'], true) ? 'ok' : ($t['action_statut'] === 'a_valider' ? 'warn' : '')) ?></div>
+  <div class="entete-carte"><h2><?= e(t('Action proposée')) ?></h2><?= tr_tag(t(TR_ACTIONS[$t['action_statut']] ?? ($t['action_statut'] ?: '-')), in_array($t['action_statut'], ['executee', 'a_envoyer_par_vous'], true) ? 'ok' : ($t['action_statut'] === 'a_valider' ? 'warn' : '')) ?></div>
   <?php $valider = $t['action_statut'] === 'a_valider' && $peutValider; ?>
   <?php if ($valider): ?><form method="post" class="pile"><?= tr_csrf_field() ?><?php endif; ?>
   <?php if (($a['contenu'] ?? '') !== ''): ?>
@@ -72,7 +72,7 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
       <?php if (($a['objet'] ?? '') !== ''): ?><dt><?= e(t('Objet')) ?></dt><dd><?= e($a['objet']) ?></dd><?php endif; ?>
     </dl>
     <?php if ($valider): ?>
-      <label><?= e(t('Contenu — corrigez-le si besoin')) ?> <textarea name="contenu" rows="10"><?= e((string) $a['contenu']) ?></textarea></label>
+      <label><?= e(t('Contenu : corrigez-le si besoin')) ?> <textarea name="contenu" rows="10"><?= e((string) $a['contenu']) ?></textarea></label>
     <?php else: ?>
       <pre class="contenu" id="contenu"><?= e((string) $a['contenu']) ?></pre>
       <?php if ($t['action_statut'] === 'a_envoyer_par_vous'): ?><p class="petit"><?= e(t('Aucune API n\'est branchée pour cet envoi : copiez ce texte et envoyez-le vous-même.')) ?>
@@ -82,7 +82,7 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
 
   <?php if ($appels): ?>
     <h3><?= e(t('Appels à vos API')) ?></h3>
-    <p class="petit doux"><?= e(t('Rien n\'a été envoyé. Ces écritures partent seulement si vous approuvez — et seulement si l\'API et l\'opération sont toujours connectées et permises.')) ?></p>
+    <p class="petit doux"><?= e(t('Rien n\'a été envoyé. Ces écritures partent seulement si vous approuvez, et seulement si l\'API et l\'opération sont toujours connectées et permises.')) ?></p>
     <?php foreach ($appels as $i => $ap): $restes = wsm_ai_api_libelles_restants($ap['args'] ?? []); ?>
       <div class="appel">
         <p><span class="mono meth <?= e(strtolower((string) $ap['methode'])) ?>"><?= e($ap['methode']) ?></span> <span class="mono"><?= e($ap['chemin']) ?></span> <small class="doux">· <?= e($ap['api']) ?></small></p>
@@ -121,7 +121,7 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
   <h2><?= e(t('Appels faits pendant la tâche')) ?></h2>
   <ul class="trace"><?php foreach ($a['trace'] as $x): ?>
     <li><span class="mono meth <?= e(strtolower((string) $x['methode'])) ?>"><?= e($x['methode']) ?></span> <span class="mono"><?= e($x['chemin']) ?></span>
-      — <?= e($x['statut'] === 'propose' ? t('proposé, non exécuté') : t('lu (%s)', $x['statut'])) ?> <small class="doux"><?= e($x['api']) ?></small></li>
+      · <?= e($x['statut'] === 'propose' ? t('proposé, non exécuté') : t('lu (%s)', $x['statut'])) ?> <small class="doux"><?= e($x['api']) ?></small></li>
   <?php endforeach; ?></ul>
 </section>
 <?php endif; ?>

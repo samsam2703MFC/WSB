@@ -15,7 +15,7 @@ tr_head(t('Abonnement'), $ctx, 'abonnement');
   <h2><?= e(t(WSM_AI_ETATS[$f['etat']] ?? $f['etat'])) ?></h2>
   <dl class="dates">
     <?php if ($f['essai_debut']): ?><dt><?= e(t('Essai')) ?></dt><dd><?= e(t('du %s au %s', tr_date($f['essai_debut'], $f), tr_date($f['essai_fin'], $f))) ?></dd><?php endif; ?>
-    <dt><?= e(t('Vos données')) ?></dt><dd><?= e(t(WSM_AI_DONNEES[$f['donnees']] ?? $f['donnees'])) ?><?= $f['purge_le'] ? ' — ' . e(t('suppression prévue le %s si vous ne vous abonnez pas', tr_date($f['purge_le'], $f))) : '' ?></dd>
+    <dt><?= e(t('Vos données')) ?></dt><dd><?= e(t(WSM_AI_DONNEES[$f['donnees']] ?? $f['donnees'])) ?><?= $f['purge_le'] ? ', ' . e(t('suppression prévue le %s si vous ne vous abonnez pas', tr_date($f['purge_le'], $f))) : '' ?></dd>
   </dl>
   <table class="rwd"><thead><tr><th><?= e(t('Agent')) ?></th><th><?= e(t('Couvert par')) ?></th><th><?= e(t('Jusqu\'au')) ?></th></tr></thead><tbody>
   <?php foreach ($postes as $p): ?>

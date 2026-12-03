@@ -253,8 +253,8 @@ function tr_statut_tache(string $s): string {
 }
 
 const TR_ACTIONS = [
-    'apercu' => 'Aperçu (test : rien n\'est envoyé)', 'a_valider' => 'En attente de validation', 'refusee' => 'Refusée — rien n\'a été envoyé',
-    'expiree' => 'Expirée — rien n\'a été envoyé', 'a_envoyer_par_vous' => 'Approuvée — à envoyer par vous', 'execution' => 'Exécution en cours',
+    'apercu' => 'Aperçu (test : rien n\'est envoyé)', 'a_valider' => 'En attente de validation', 'refusee' => 'Refusée : rien n\'a été envoyé',
+    'expiree' => 'Expirée : rien n\'a été envoyé', 'a_envoyer_par_vous' => 'Approuvée : à envoyer par vous', 'execution' => 'Exécution en cours',
     'executee' => 'Exécutée', 'echec_partiel' => 'Exécutée en partie',
 ];
 
@@ -339,7 +339,7 @@ function tr_head(string $titre, array $ctx, string $actif, array $opts = []): vo
     }
     echo '<main id="contenu">';
     if ($ctx['support']) {
-        echo '<div class="bandeau support">' . th('Accès support Trooper — <b>lecture seule</b>, jusqu\'à %s. Cet accès est inscrit dans le journal de l\'entreprise.', date('H:i', (int) $ctx['support']['jusqu'])) . '</div>';
+        echo '<div class="bandeau support">' . th('Accès support Trooper : <b>lecture seule</b>, jusqu\'à %s. Cet accès est inscrit dans le journal de l\'entreprise.', date('H:i', (int) $ctx['support']['jusqu'])) . '</div>';
     }
     if ($f) tr_bandeaux($ctx);
     if (!empty($_SESSION['tr_flash'])) {
@@ -354,8 +354,8 @@ function tr_bandeaux(array $ctx): void {
     $f = $ctx['firma'];
     $demo = wsm_ai_cle() === '' || !empty($f['mode_demo']);
     if ($demo) echo '<div class="bandeau demo">' . (wsm_ai_cle() === ''
-                       ? th('<b>Mode démonstration</b> — les réponses sont simulées et aucune action réelle n\'est faite.')
-                       : th('<b>Mode démonstration</b> — les réponses sont simulées et aucune action réelle n\'est faite (désactivable dans Entreprise).')) . '</div>';
+                       ? th('<b>Mode démonstration</b> : les réponses sont simulées et aucune action réelle n\'est faite.')
+                       : th('<b>Mode démonstration</b> : les réponses sont simulées et aucune action réelle n\'est faite (désactivable dans Entreprise).')) . '</div>';
     $j = wsm_ai_jours_restants($f);
     if ($f['etat'] === 'essai' && $j !== null) {
         $fin = tr_date($f['essai_fin'], $f);
@@ -376,7 +376,7 @@ function tr_bandeaux(array $ctx): void {
 }
 
 function tr_foot(): void {
-    echo '</main><footer class="pied"><span>' . e(t('Trooper — vos agents IA, à votre service.')) . '</span>'
+    echo '</main><footer class="pied"><span>' . e(t('Trooper : vos agents IA, à votre service.')) . '</span>'
        . '<span>' . e(t('Les documents servent de références ; ils n\'entraînent aucun modèle.')) . '</span></footer></body></html>';
 }
 

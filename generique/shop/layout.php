@@ -48,7 +48,8 @@ function layout_head(array $S, string $lang, array $langs, string $title = '',
 $dsTheme = wsm_ds_theme_css();
 if ($dsTheme !== '') echo '<style id="ds-theme">' . str_replace('</', '<\\/', $dsTheme) . "</style>\n";
 ?>
-<?= theme_head() ?><?php
+<?= theme_head() ?><?php if (function_exists('va_on') && va_on()): ?><link rel="stylesheet" href="<?= e(asset('vitrine-agents.css')) ?>">
+<?php endif; ?><?php
 // Robots, canonique, grappe hreflang ABSOLUE et partage social. Les hreflang
 // émis ici auparavant étaient relatifs : Google les ignore en bloc, sans un
 // mot dans la Search Console. Ils n'ont donc jamais rien fait.
@@ -99,6 +100,8 @@ function layout_crumbs(array $items): void {
 }
 
 function layout_header(array $S, string $lang, array $langs, int $cartCount): void {
+    // La vitrine d'agents IA a son propre en-tête (Troop, l'essai, sans panier).
+    if (function_exists('va_on') && va_on()) { va_header($S, $lang, $langs, $cartCount); return; }
     // Les neuf langues du projet. Le code court sert d'étiquette ; « UA »
     // et non « UK », parce qu'un visiteur ukrainien lit UK comme britannique.
     $codeLabel = ['pl' => 'PL', 'en' => 'EN', 'uk' => 'UA', 'de' => 'DE',
@@ -189,6 +192,7 @@ function layout_header(array $S, string $lang, array $langs, int $cartCount): vo
 
 function layout_footer(array $S, string $lang = ''): void {
     if ($lang === '') $lang = (string) ($GLOBALS['lang'] ?? WSM_SHOP_DEFAULT_LANG);
+    if (function_exists('va_on') && va_on()) { va_footer($S, $lang); return; }
     ?>
 <footer class="site-foot">
   <?php // LA NEWSLETTER, en haut du pied, sur toutes les pages : c'est là qu'on
