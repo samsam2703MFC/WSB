@@ -1990,12 +1990,12 @@ function wsm_ai_offre(PDO $pdo, string $produit): array {
 
 /** Présenter l'entreprise (étape 1) et les réglages de l'espace. */
 function wsm_ai_firma_profil(PDO $pdo, array $firma, array $membre, array $in): array {
-    if (!wsm_ai_peut($membre, 'admin')) return [false, 'Réservé au propriétaire et aux administrateurs.'];
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Réservé au propriétaire et aux administrateurs.')];
     $nom = mb_substr(trim((string) ($in['nom'] ?? $firma['nom'])), 0, 200);
-    if (mb_strlen($nom) < 2) return [false, 'Le nom de l\'entreprise est obligatoire.'];
+    if (mb_strlen($nom) < 2) return [false, wsm_ai_t('Le nom de l\'entreprise est obligatoire.')];
     $site = trim((string) ($in['site'] ?? ''));
     if ($site !== '' && !preg_match('#^https?://[^\s]+$#i', $site)) $site = 'https://' . ltrim($site, '/');
-    if ($site !== '' && !filter_var($site, FILTER_VALIDATE_URL)) return [false, 'Adresse du site invalide.'];
+    if ($site !== '' && !filter_var($site, FILTER_VALIDATE_URL)) return [false, wsm_ai_t('Adresse du site invalide.')];
     $langue = isset(WSM_AI_LANGUES[(string) ($in['langue'] ?? '')]) ? (string) $in['langue'] : (string) $firma['langue'];
     $fuseau = (string) ($in['fuseau'] ?? $firma['fuseau']);
     if (!in_array($fuseau, DateTimeZone::listIdentifiers(), true)) $fuseau = 'Europe/Paris';
@@ -2006,7 +2006,7 @@ function wsm_ai_firma_profil(PDO $pdo, array $firma, array $membre, array $in): 
                    mb_substr(trim((string) ($in['ton'] ?? '')), 0, 1000), mb_substr($site, 0, 300), $langue, $fuseau, $budget, $demo,
                    wsm_ai_maintenant(), (int) $firma['id']]);
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'entreprise_modifiee', $demo ? 'mode démonstration' : '');
-    return [true, 'Présentation enregistrée.'];
+    return [true, wsm_ai_t('Présentation enregistrée.')];
 }
 
 /** Une étape d'onboarding qui ne se déduit pas des données (2 : agents vus, 4 : connexions vues). */
@@ -2034,18 +2034,18 @@ function wsm_ai_onboarding(PDO $pdo, array $firma): array {
     }
     $bits = (int) $firma['onboarding'];
     return [
-        ['n' => 1, 'titre' => 'Présenter votre entreprise', 'fait' => trim((string) $firma['activite']) !== '', 'page' => 'entreprise',
-         'texte' => 'Activité, objectifs, ton : ce que chaque agent doit savoir de vous.'],
-        ['n' => 2, 'titre' => 'Découvrir les agents', 'fait' => ($bits & (1 << 2)) !== 0, 'page' => 'agents',
-         'texte' => 'Ce que fait chacun, ce qui est inclus dans votre offre, ce qui est à configurer.'],
-        ['n' => 3, 'titre' => 'Ajouter vos documents', 'fait' => $nbSources > 0, 'page' => 'connaissances',
-         'texte' => 'FAQ, tarifs, procédures : vos agents répondent à partir de vos sources, vérifiées et masquées.'],
-        ['n' => 4, 'titre' => 'Connecter vos services', 'fait' => $apis !== [] || ($bits & (1 << 4)) !== 0, 'page' => 'connexions',
-         'texte' => 'Vos API (Swagger, URL, jeton). Facultatif : beaucoup de fonctions marchent sans.'],
-        ['n' => 5, 'titre' => 'Configurer chaque agent', 'fait' => $postes !== [] && $configures === count($postes), 'page' => 'agents',
-         'texte' => $configures . ' sur ' . count($postes) . ' agent(s) configuré(s).'],
-        ['n' => 6, 'titre' => 'Tester et activer', 'fait' => $actifs > 0, 'page' => 'agents',
-         'texte' => $actifs . ' agent(s) actif(s). Un agent testé s\'active sans attendre les autres.'],
+        ['n' => 1, 'titre' => wsm_ai_t('Présenter votre entreprise'), 'fait' => trim((string) $firma['activite']) !== '', 'page' => 'entreprise',
+         'texte' => wsm_ai_t('Activité, objectifs, ton : ce que chaque agent doit savoir de vous.')],
+        ['n' => 2, 'titre' => wsm_ai_t('Découvrir les agents'), 'fait' => ($bits & (1 << 2)) !== 0, 'page' => 'agents',
+         'texte' => wsm_ai_t('Ce que fait chacun, ce qui est inclus dans votre offre, ce qui est à configurer.')],
+        ['n' => 3, 'titre' => wsm_ai_t('Ajouter vos documents'), 'fait' => $nbSources > 0, 'page' => 'connaissances',
+         'texte' => wsm_ai_t('FAQ, tarifs, procédures : vos agents répondent à partir de vos sources, vérifiées et masquées.')],
+        ['n' => 4, 'titre' => wsm_ai_t('Connecter vos services'), 'fait' => $apis !== [] || ($bits & (1 << 4)) !== 0, 'page' => 'connexions',
+         'texte' => wsm_ai_t('Vos API (Swagger, URL, jeton). Facultatif : beaucoup de fonctions marchent sans.')],
+        ['n' => 5, 'titre' => wsm_ai_t('Configurer chaque agent'), 'fait' => $postes !== [] && $configures === count($postes), 'page' => 'agents',
+         'texte' => wsm_ai_t('%s sur %s agent(s) configuré(s).', $configures, count($postes))],
+        ['n' => 6, 'titre' => wsm_ai_t('Tester et activer'), 'fait' => $actifs > 0, 'page' => 'agents',
+         'texte' => wsm_ai_t('%s agent(s) actif(s). Un agent testé s\'active sans attendre les autres.', $actifs)],
     ];
 }
 
@@ -2057,8 +2057,8 @@ function wsm_ai_membre_connecte(PDO $pdo, string $email): void {
 
 /** Le propriétaire supprime tout l'espace (nom recopié à l'identique ; réauthentification vérifiée par l'appelant). */
 function wsm_ai_espace_supprimer(PDO $pdo, array $firma, array $membre, string $nomSaisi): array {
-    if (!wsm_ai_peut($membre, 'proprietaire')) return [false, 'Seul le propriétaire peut supprimer l\'espace.'];
-    if (trim($nomSaisi) !== trim((string) $firma['nom'])) return [false, 'Recopiez exactement le nom de l\'entreprise pour confirmer.'];
+    if (!wsm_ai_peut($membre, 'proprietaire')) return [false, wsm_ai_t('Seul le propriétaire peut supprimer l\'espace.')];
+    if (trim($nomSaisi) !== trim((string) $firma['nom'])) return [false, wsm_ai_t('Recopiez exactement le nom de l\'entreprise pour confirmer.')];
     return wsm_ai_purger($pdo, (int) $firma['id'], (string) $membre['email'], 'suppression demandée par le propriétaire');
 }
 

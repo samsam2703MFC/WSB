@@ -136,14 +136,14 @@ function wsm_ai_ip_publique(string $ip): bool {
  */
 function wsm_ai_api_cible(string $url): array {
     $p = parse_url($url);
-    if (!$p || empty($p['host'])) return [false, 'Adresse invalide.', ''];
-    if (strtolower((string) ($p['scheme'] ?? '')) !== 'https') return [false, 'L\'adresse doit commencer par https:// (les appels non chiffrés sont refusés).', ''];
-    if (isset($p['user']) || isset($p['pass'])) return [false, 'Pas d\'identifiants dans l\'adresse : utilisez le champ d\'authentification.', ''];
+    if (!$p || empty($p['host'])) return [false, wsm_ai_t('Adresse invalide.'), ''];
+    if (strtolower((string) ($p['scheme'] ?? '')) !== 'https') return [false, wsm_ai_t('L\'adresse doit commencer par https:// (les appels non chiffrés sont refusés).'), ''];
+    if (isset($p['user']) || isset($p['pass'])) return [false, wsm_ai_t('Pas d\'identifiants dans l\'adresse : utilisez le champ d\'authentification.'), ''];
     $h = strtolower(trim((string) $p['host'], '[]'));
-    if ($h === 'localhost' || str_ends_with($h, '.localhost') || str_ends_with($h, '.local') || str_ends_with($h, '.internal')) return [false, 'Adresse interne refusée.', ''];
+    if ($h === 'localhost' || str_ends_with($h, '.localhost') || str_ends_with($h, '.local') || str_ends_with($h, '.internal')) return [false, wsm_ai_t('Adresse interne refusée.'), ''];
     $ips = filter_var($h, FILTER_VALIDATE_IP) ? [$h] : (wsm_ai_api_resolveur())($h);
-    if (!$ips) return [false, 'Nom de domaine introuvable : ' . $h . '.', ''];
-    foreach ($ips as $ip) if (!wsm_ai_ip_publique($ip)) return [false, 'Cette adresse mène à un réseau privé ou réservé : refusée.', ''];
+    if (!$ips) return [false, wsm_ai_t('Nom de domaine introuvable : %s.', $h), ''];
+    foreach ($ips as $ip) if (!wsm_ai_ip_publique($ip)) return [false, wsm_ai_t('Cette adresse mène à un réseau privé ou réservé : refusée.'), ''];
     return [true, '', $ips[0]];
 }
 
@@ -172,7 +172,7 @@ function wsm_ai_api_curl(string $method, string $url, array $headers, ?string $b
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $err = curl_errno($ch) && !$trop ? curl_error($ch) : '';
     curl_close($ch);
-    if ($trop) return [$code, $recu, 'Réponse trop volumineuse (plus de 2 Mo) : tronquée.'];
+    if ($trop) return [$code, $recu, wsm_ai_t('Réponse trop volumineuse (plus de 2 Mo) : tronquée.')];
     return [$code, $recu, $err];
 }
 
@@ -181,7 +181,7 @@ function wsm_ai_api_http(string $method, string $url, array $headers = [], ?stri
     [$ok, $msg, $ip] = wsm_ai_api_cible($url);
     if (!$ok) return [0, '', $msg];
     try { return (wsm_ai_api_transport())(strtoupper($method), $url, $headers, $body, $ip); }
-    catch (Throwable $e) { return [0, '', 'Appel impossible.']; }
+    catch (Throwable $e) { return [0, '', wsm_ai_t('Appel impossible.')]; }
 }
 
 // ---------------------------------------------------------------------------
@@ -248,11 +248,11 @@ function wsm_ai_openapi_lire(string $texte, string $sourceUrl = ''): array {
     $texte = trim($texte);
     $doc = json_decode($texte, true);
     if (!is_array($doc) && function_exists('yaml_parse')) { $doc = @yaml_parse($texte); }
-    if (!is_array($doc)) return [false, 'Document illisible. Fournissez le Swagger / OpenAPI au format JSON (souvent /openapi.json, /swagger.json ou /v3/api-docs).', []];
+    if (!is_array($doc)) return [false, wsm_ai_t('Document illisible. Fournissez le Swagger / OpenAPI au format JSON (souvent /openapi.json, /swagger.json ou /v3/api-docs).'), []];
     $v3 = isset($doc['openapi']) && str_starts_with((string) $doc['openapi'], '3');
     $v2 = (string) ($doc['swagger'] ?? '') === '2.0';
-    if (!$v3 && !$v2) return [false, 'Ce n\'est pas un document OpenAPI 3 ni Swagger 2.0.', []];
-    if (empty($doc['paths']) || !is_array($doc['paths'])) return [false, 'Le document ne décrit aucune opération (« paths » vide).', []];
+    if (!$v3 && !$v2) return [false, wsm_ai_t('Ce n\'est pas un document OpenAPI 3 ni Swagger 2.0.'), []];
+    if (empty($doc['paths']) || !is_array($doc['paths'])) return [false, wsm_ai_t('Le document ne décrit aucune opération (« paths » vide).'), []];
 
     // L'URL de base proposée.
     $base = '';
@@ -315,8 +315,8 @@ function wsm_ai_openapi_lire(string $texte, string $sourceUrl = ''): array {
                       'lecture' => in_array(strtoupper($m), WSM_AI_API_LECTURE, true)];
         }
     }
-    if (!$ops) return [false, 'Aucune opération trouvée dans le document.', []];
-    return [true, count($ops) . ' opération(s) trouvée(s).', ['titre' => mb_substr((string) ($doc['info']['title'] ?? ''), 0, 200),
+    if (!$ops) return [false, wsm_ai_t('Aucune opération trouvée dans le document.'), []];
+    return [true, wsm_ai_t('%s opération(s) trouvée(s).', count($ops)), ['titre' => mb_substr((string) ($doc['info']['title'] ?? ''), 0, 200),
             'version' => (string) ($doc['info']['version'] ?? ''), 'base' => rtrim($base, '/'), 'operations' => $ops]];
 }
 
@@ -363,7 +363,7 @@ function wsm_ai_apis_du_poste(PDO $pdo, int $firmaId, int $posteId, ?string $cat
 function wsm_ai_openapi_telecharger(string $url, array $entetes): array {
     [$code, $corps, $err] = wsm_ai_api_http('GET', $url, array_merge(['Accept: application/json, application/yaml;q=0.8, */*;q=0.5'], $entetes));
     if ($err !== '' && $code === 0) return [false, $err, ''];
-    if ($code < 200 || $code >= 300) return [false, "Le Swagger n'a pas pu être téléchargé (réponse $code).", ''];
+    if ($code < 200 || $code >= 300) return [false, wsm_ai_t("Le Swagger n'a pas pu être téléchargé (réponse %s).", $code), ''];
     return [true, '', $corps];
 }
 
@@ -386,28 +386,28 @@ function wsm_ai_api_auth(string $type, string $nom, string $secret): array {
  * @return array{0:bool,1:string,2:int}
  */
 function wsm_ai_api_enregistrer(PDO $pdo, array $firma, array $membre, array $in, int $id = 0): array {
-    if (!wsm_ai_peut($membre, 'admin')) return [false, 'Seuls le propriétaire et les administrateurs branchent des API.', 0];
-    if (!in_array((string) ($firma['donnees'] ?? ''), ['conservees', 'suppression_programmee'], true)) return [false, 'Les données de cet espace sont en cours de suppression.', 0];
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Seuls le propriétaire et les administrateurs branchent des API.'), 0];
+    if (!in_array((string) ($firma['donnees'] ?? ''), ['conservees', 'suppression_programmee'], true)) return [false, wsm_ai_t('Les données de cet espace sont en cours de suppression.'), 0];
     $ex = $id > 0 ? wsm_ai_api($pdo, (int) $firma['id'], $id) : null;
-    if ($id > 0 && !$ex) return [false, 'API introuvable.', 0];
+    if ($id > 0 && !$ex) return [false, wsm_ai_t('API introuvable.'), 0];
     $nom = mb_substr(trim((string) ($in['nom'] ?? '')), 0, 200);
-    if ($nom === '') return [false, 'Donnez un nom à cette API (ex. « Notre CRM »).', 0];
+    if ($nom === '') return [false, wsm_ai_t('Donnez un nom à cette API (ex. « Notre CRM »).'), 0];
     $cats = array_merge(array_keys(wsm_ai_connecteurs($pdo)), ['autre']);
     $cat = in_array((string) ($in['categorie'] ?? ''), $cats, true) ? (string) $in['categorie'] : 'autre';
     $auth = array_key_exists((string) ($in['auth_type'] ?? ''), WSM_AI_API_AUTH) ? (string) $in['auth_type'] : 'bearer';
     $authNom = trim((string) ($in['auth_nom'] ?? ''));
-    if (in_array($auth, ['header', 'query'], true) && !preg_match('/^[A-Za-z0-9_.-]{1,100}$/', $authNom)) return [false, 'Indiquez le nom de l\'en-tête ou du paramètre qui porte la clé (ex. X-API-Key).', 0];
+    if (in_array($auth, ['header', 'query'], true) && !preg_match('/^[A-Za-z0-9_.-]{1,100}$/', $authNom)) return [false, wsm_ai_t('Indiquez le nom de l\'en-tête ou du paramètre qui porte la clé (ex. X-API-Key).'), 0];
     $secretSaisi = trim((string) ($in['secret'] ?? ''));
-    if (preg_match('/[\r\n]/', $secretSaisi . $authNom)) return [false, 'Le jeton ne doit pas contenir de retour à la ligne.', 0];
+    if (preg_match('/[\r\n]/', $secretSaisi . $authNom)) return [false, wsm_ai_t('Le jeton ne doit pas contenir de retour à la ligne.'), 0];
     $secretClair = $secretSaisi !== '' ? $secretSaisi : null;
     if ($secretClair === null && $ex) {
         $st = $pdo->prepare("SELECT secret FROM wsm_ai_apis WHERE id = ?");
         $st->execute([$id]);
         $secretClair = wsm_ai_dechiffrer((string) $st->fetchColumn());
-        if ($secretClair === null) return [false, 'Le jeton enregistré ne peut plus être lu : ressaisissez-le.', 0];
+        if ($secretClair === null) return [false, wsm_ai_t('Le jeton enregistré ne peut plus être lu : ressaisissez-le.'), 0];
     }
     $secretClair = $secretClair ?? '';
-    if ($auth !== 'aucune' && $secretClair === '') return [false, 'Indiquez le jeton (ou choisissez « Aucune authentification »).', 0];
+    if ($auth !== 'aucune' && $secretClair === '') return [false, wsm_ai_t('Indiquez le jeton (ou choisissez « Aucune authentification »).'), 0];
     [$hAuth, $qAuth] = wsm_ai_api_auth($auth, $authNom, $secretClair);
 
     // Le Swagger : nouveau document, ou celui déjà enregistré.
@@ -415,7 +415,7 @@ function wsm_ai_api_enregistrer(PDO $pdo, array $firma, array $membre, array $in
     $specTexte = trim((string) ($in['spec_texte'] ?? ''));
     $spec = null;
     if ($specTexte !== '') {
-        if (strlen($specTexte) > WSM_AI_API_MAX_OCTETS) return [false, 'Document trop volumineux (2 Mo au plus).', 0];
+        if (strlen($specTexte) > WSM_AI_API_MAX_OCTETS) return [false, wsm_ai_t('Document trop volumineux (2 Mo au plus).'), 0];
         [$ok, $msg, $spec] = wsm_ai_openapi_lire($specTexte, $specUrl);
         if (!$ok) return [false, $msg, 0];
         $source = 'collé';
@@ -427,13 +427,13 @@ function wsm_ai_api_enregistrer(PDO $pdo, array $firma, array $membre, array $in
         if (!$ok) return [false, $msg, 0];
         $source = $specUrl;
     } elseif (!$ex) {
-        return [false, 'Indiquez l\'adresse du Swagger / OpenAPI ou collez son contenu JSON.', 0];
+        return [false, wsm_ai_t('Indiquez l\'adresse du Swagger / OpenAPI ou collez son contenu JSON.'), 0];
     }
     $ops = $spec !== null ? $spec['operations'] : $ex['operations'];
     $base = rtrim(trim((string) ($in['base_url'] ?? '')), '/');
     if ($base === '') $base = $spec['base'] ?? ($ex['base_url'] ?? '');
     [$ok, $msg] = wsm_ai_api_cible($base . '/');
-    if (!$ok) return [false, 'URL de base : ' . $msg, 0];
+    if (!$ok) return [false, wsm_ai_t('URL de base : %s', $msg), 0];
 
     // Les opérations permises : celles cochées ; à la création, toutes les lectures.
     $idsOps = array_column($ops, 'id');
@@ -476,16 +476,16 @@ function wsm_ai_api_enregistrer(PDO $pdo, array $firma, array $membre, array $in
         $id = (int) $pdo->lastInsertId();
         wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'api_ajoutee', "API #$id « $nom » — " . count($ops) . ' opération(s)');
     }
-    return [true, 'API enregistrée (' . count($actives) . ' opération(s) permise(s)). Testez la connexion pour la rendre utilisable.', $id];
+    return [true, wsm_ai_t('API enregistrée (%s opération(s) permise(s)). Testez la connexion pour la rendre utilisable.', count($actives)), $id];
 }
 
 function wsm_ai_api_supprimer(PDO $pdo, array $firma, array $membre, int $id): array {
-    if (!wsm_ai_peut($membre, 'admin')) return [false, 'Réservé aux administrateurs.'];
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Réservé aux administrateurs.')];
     $a = wsm_ai_api($pdo, (int) $firma['id'], $id);
-    if (!$a) return [false, 'API introuvable.'];
+    if (!$a) return [false, wsm_ai_t('API introuvable.')];
     $pdo->prepare("DELETE FROM wsm_ai_apis WHERE id = ? AND firma_id = ?")->execute([$id, (int) $firma['id']]);
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'api_supprimee', "API #$id « {$a['nom']} » — jeton effacé");
-    return [true, 'API supprimée, jeton effacé.'];
+    return [true, wsm_ai_t('API supprimée, jeton effacé.')];
 }
 
 /** Le jeton déchiffré (usage interne seulement). */
@@ -503,14 +503,14 @@ function wsm_ai_api_secret(PDO $pdo, int $apiId): ?string {
  */
 function wsm_ai_api_appeler(PDO $pdo, array $api, array $op, array $args): array {
     $secret = wsm_ai_api_secret($pdo, (int) $api['id']);
-    if ($secret === null) return ['code' => 0, 'corps' => '', 'erreur' => 'Jeton illisible : ressaisissez-le dans Connexions.', 'url' => ''];
+    if ($secret === null) return ['code' => 0, 'corps' => '', 'erreur' => wsm_ai_t('Jeton illisible : ressaisissez-le dans Connexions.'), 'url' => ''];
     [$h, $q] = wsm_ai_api_auth((string) $api['auth_type'], (string) $api['auth_nom'], $secret);
     $chemin = (string) $op['chemin'];
     $query = [];
     foreach ((array) $op['params'] as $p) {
         $v = $args[$p['nom']] ?? null;
         if ($v === null || $v === '') {
-            if (!empty($p['requis'])) return ['code' => 0, 'corps' => '', 'erreur' => 'Paramètre requis manquant : ' . $p['nom'], 'url' => ''];
+            if (!empty($p['requis'])) return ['code' => 0, 'corps' => '', 'erreur' => wsm_ai_t('Paramètre requis manquant : %s', $p['nom']), 'url' => ''];
             continue;
         }
         if (is_array($v)) $v = implode(',', array_map('strval', $v));
@@ -518,7 +518,7 @@ function wsm_ai_api_appeler(PDO $pdo, array $api, array $op, array $args): array
         if ($p['in'] === 'path') $chemin = str_replace('{' . $p['nom'] . '}', rawurlencode((string) $v), $chemin);
         else $query[$p['nom']] = (string) $v;
     }
-    if (preg_match('/\{[^}]+\}/', $chemin)) return ['code' => 0, 'corps' => '', 'erreur' => 'Paramètre de chemin manquant.', 'url' => ''];
+    if (preg_match('/\{[^}]+\}/', $chemin)) return ['code' => 0, 'corps' => '', 'erreur' => wsm_ai_t('Paramètre de chemin manquant.'), 'url' => ''];
     $url = rtrim((string) $api['base_url'], '/') . '/' . ltrim($chemin, '/');
     $tout = $query + $q;
     if ($tout) $url .= (str_contains($url, '?') ? '&' : '?') . http_build_query($tout);
@@ -542,27 +542,28 @@ function wsm_ai_api_op(array $api, string $opId): ?array {
 
 /** Teste la connexion : l'opération de test choisie (lecture sans paramètre requis), sinon la première qui convient. */
 function wsm_ai_api_tester(PDO $pdo, array $firma, array $membre, int $id): array {
-    if (!wsm_ai_peut($membre, 'admin')) return [false, 'Réservé aux administrateurs.'];
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Réservé aux administrateurs.')];
     $api = wsm_ai_api($pdo, (int) $firma['id'], $id);
-    if (!$api) return [false, 'API introuvable.'];
+    if (!$api) return [false, wsm_ai_t('API introuvable.')];
     $cands = array_values(array_filter($api['operations'], fn($o) => $o['lecture'] && $o['methode'] === 'GET'
         && !array_filter($o['params'], fn($p) => !empty($p['requis']))));
     $op = null;
     foreach ($cands as $o) if ($o['id'] === $api['test_operation']) $op = $o;
     $op = $op ?? ($cands[0] ?? null);
     if (!$op) {
-        $msg = 'Aucune opération de lecture sans paramètre obligatoire pour tester. Choisissez-en une ou ajoutez-en une à votre Swagger.';
+        $msg = wsm_ai_t('Aucune opération de lecture sans paramètre obligatoire pour tester. Choisissez-en une ou ajoutez-en une à votre Swagger.');
         $pdo->prepare("UPDATE wsm_ai_apis SET statut = 'erreur', test_at = ?, test_msg = ? WHERE id = ?")->execute([wsm_ai_maintenant(), $msg, $id]);
         return [false, $msg];
     }
     $r = wsm_ai_api_appeler($pdo, $api, $op, []);
     $ok = $r['code'] >= 200 && $r['code'] < 300;
-    $msg = $ok ? "Connexion réussie : {$op['methode']} {$op['chemin']} → {$r['code']}."
+    $msg = $ok ? wsm_ai_t('Connexion réussie : %s %s → %s.', $op['methode'], $op['chemin'], $r['code'])
                : ($r['code'] === 0 ? (($r['url'] ?? '') === '' && $r['erreur'] !== ''
-                                         ? 'Échec : ' . $r['erreur'] . '.'   // refusé avant l'appel (jeton, paramètre, adresse)
-                                         : "Échec : l'API n'a pas répondu — vérifiez l'URL de base (HTTPS), le pare-feu et le certificat"
-                                           . ($r['erreur'] !== '' ? ' (détail : ' . $r['erreur'] . ').' : '.'))
-                  : "Échec : {$op['methode']} {$op['chemin']} → {$r['code']}" . (in_array($r['code'], [401, 403], true) ? ' (jeton refusé ou droits insuffisants).' : '.'));
+                                         ? wsm_ai_t('Échec : %s.', $r['erreur'])   // refusé avant l'appel (jeton, paramètre, adresse)
+                                         : ($r['erreur'] !== '' ? wsm_ai_t("Échec : l'API n'a pas répondu — vérifiez l'URL de base (HTTPS), le pare-feu et le certificat (détail : %s).", $r['erreur'])
+                                                                : wsm_ai_t("Échec : l'API n'a pas répondu — vérifiez l'URL de base (HTTPS), le pare-feu et le certificat.")))
+                  : (in_array($r['code'], [401, 403], true) ? wsm_ai_t('Échec : %s %s → %s (jeton refusé ou droits insuffisants).', $op['methode'], $op['chemin'], $r['code'])
+                                                            : wsm_ai_t('Échec : %s %s → %s.', $op['methode'], $op['chemin'], $r['code'])));
     $pdo->prepare("UPDATE wsm_ai_apis SET statut = ?, test_at = ?, test_msg = ?, test_operation = ? WHERE id = ?")
         ->execute([$ok ? 'ok' : 'erreur', wsm_ai_maintenant(), mb_substr($msg, 0, 500), $op['id'], $id]);
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'api_test', "API #$id — " . ($ok ? 'ok' : 'échec ' . $r['code']));
@@ -644,7 +645,7 @@ function wsm_ai_api_executer_proposes(PDO $pdo, array $firma, int $posteId, arra
         $op = $api ? wsm_ai_api_op($api, (string) ($a['op'] ?? '')) : null;
         $ligne = ['api' => (string) ($a['api'] ?? ''), 'methode' => (string) ($a['methode'] ?? ''), 'chemin' => (string) ($a['chemin'] ?? ''), 'code' => 0, 'ok' => false, 'detail' => ''];
         if (!$api || !$op || $api['statut'] !== 'ok' || !wsm_ai_api_pour_poste($api, $posteId) || !in_array($op['id'], $api['actives'], true)) {
-            $ligne['detail'] = 'Non exécuté : API ou opération retirée, désactivée ou non connectée.';
+            $ligne['detail'] = wsm_ai_t('Non exécuté : API ou opération retirée, désactivée ou non connectée.');
         } else {
             $r = wsm_ai_api_appeler($pdo, $api, $op, (array) ($a['args'] ?? []));
             $ligne['code'] = $r['code'];
