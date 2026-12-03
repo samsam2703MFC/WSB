@@ -5,6 +5,8 @@ tr_exiger($ctx, 'admin');
 $f = $ctx['firma']; $m = $ctx['membre'];
 $postes = wsm_ai_postes($pdo, (int) $f['id']);
 $recent = (time() - (int) ($_SESSION['tr']['at'] ?? 0)) < 15 * 60;
+// Session par téléphone : l'identité se reprouve par un code SMS au numéro de la session (but « reconnexion »).
+$parSms = $ctx['tel'] !== '' && wsm_ai_sms_actif();
 
 if (tr_post()) {
     if (isset($_POST['nettoyer'])) {
@@ -16,12 +18,17 @@ if (tr_post()) {
         [$ok, $msg] = wsm_ai_effacer_historique($pdo, $f, $m, (int) $_POST['poste']);
         tr_aller('confidentialite', [], $msg, $ok ? 'ok' : 'err');
     }
-    if (isset($_POST['relien'])) {
+    if (isset($_POST['recode']) && $parSms) {
+        $r = wsm_ai_code_envoyer($pdo, 'reconnexion', $ctx['tel'], '', 0, tr_ip(), wsm_ai_langue());
+        if ($r === 'ok') tr_code_attendre('reconnexion', $ctx['tel']);
+        tr_aller('confidentialite', [], $r === 'limit' ? t('Trop de demandes. Réessayez dans quelques minutes.') : t('L\'envoi du SMS a échoué. Réessayez dans un instant.'), 'err');
+    }
+    if (isset($_POST['relien']) && !$parSms) {
         wsm_ai_connexion_demander($pdo, (string) $m['email'], tr_ip());
         tr_aller('confidentialite', [], t('Un lien de reconnexion vient de partir à %s. Ouvrez-le, puis revenez ici.', $m['email']));
     }
     if (isset($_POST['supprimer_espace'])) {
-        if (!$recent) tr_aller('confidentialite', [], t('Pour supprimer l\'espace, reconnectez-vous d\'abord (lien par e-mail).'), 'err');
+        if (!$recent) tr_aller('confidentialite', [], $parSms ? t('Pour supprimer l\'espace, confirmez d\'abord votre identité (code par SMS).') : t('Pour supprimer l\'espace, reconnectez-vous d\'abord (lien par e-mail).'), 'err');
         [$ok, $msg] = wsm_ai_espace_supprimer($pdo, $f, $m, (string) ($_POST['confirmation'] ?? ''));
         if (!$ok) tr_aller('confidentialite', [], $msg, 'err');
         unset($_SESSION['tr']['firma']);
@@ -106,7 +113,10 @@ tr_head(t('Confidentialité'), $ctx, 'confidentialite');
   <section class="carte zone-danger">
     <h2><?= e(t('Supprimer l\'espace')) ?></h2>
     <p class="petit"><?= e(t('Supprime définitivement : documents, tâches et résultats, validations, automatisations, API et jetons, réglages des agents, accès de toute l\'équipe. Restent : la consommation agrégée, un journal minimal, et dans la boutique les commandes et factures (obligation légale). Ce n\'est pas réversible.')) ?></p>
-    <?php if (!$recent): ?>
+    <?php if (!$recent && $parSms): ?>
+      <p class="petit"><?= e(t('Par sécurité, confirmez d\'abord votre identité : nous envoyons un code par SMS au %s.', wsm_ai_tel_masque($ctx['tel']))) ?></p>
+      <form method="post"><?= tr_csrf_field() ?><button class="btn" name="recode" value="1" type="submit"><?= e(t('Recevoir un code de confirmation')) ?></button></form>
+    <?php elseif (!$recent): ?>
       <p class="petit"><?= e(t('Par sécurité, reconnectez-vous d\'abord : nous envoyons un lien à %s.', $m['email'])) ?></p>
       <form method="post"><?= tr_csrf_field() ?><button class="btn" name="relien" value="1" type="submit"><?= e(t('Recevoir un lien de reconnexion')) ?></button></form>
     <?php else: ?>

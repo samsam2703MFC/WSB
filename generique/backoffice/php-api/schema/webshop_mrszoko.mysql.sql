@@ -1783,9 +1783,33 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_membres` (
   `peut_valider` TINYINT(1)   NOT NULL DEFAULT 0,
   `created_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `last_login`   DATETIME NULL,
+  `telephone`    VARCHAR(20)  NOT NULL DEFAULT '',
+  `email_verifie` TINYINT(1)  NOT NULL DEFAULT 1,
   PRIMARY KEY (`id`),
   UNIQUE KEY `ux_wsm_ai_membres` (`firma_id`, `email`),
-  KEY `ix_wsm_ai_membres_email` (`email`)
+  KEY `ix_wsm_ai_membres_email` (`email`),
+  KEY `ix_wsm_ai_membres_tel` (`telephone`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_codes_sms` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `but`        VARCHAR(20)  NOT NULL,
+  `telephone`  VARCHAR(20)  NOT NULL,
+  `email`      VARCHAR(200) NOT NULL DEFAULT '',
+  `firma_id`   INT UNSIGNED NOT NULL DEFAULT 0,
+  `hash`       VARCHAR(64)  NOT NULL,
+  `expire`     INT UNSIGNED NOT NULL,
+  `essais`     INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_codes_sms` (`but`, `telephone`, `email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_sms_freins` (
+  `id`    INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `sorte` VARCHAR(20)  NOT NULL,
+  `cle`   VARCHAR(64)  NOT NULL,
+  `quand` INT UNSIGNED NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_wsm_ai_sms_freins` (`sorte`, `cle`, `quand`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `wsm_ai_jetons` (
   `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,

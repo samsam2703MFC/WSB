@@ -1447,4 +1447,97 @@ Zespół Trooper',
     'Trooper : solde bas, %s zł' => 'Trooper: niskie saldo, %s zł',
     'Tâche n°%d' => 'Zadanie nr %d',
     'Tâches au-delà des crédits' => 'Zadania ponad kredyty',
+    'Le numéro du propriétaire ne s\'efface pas ici.' => 'Numer właściciela nie jest tu usuwany.',
+    'Seul le propriétaire efface le numéro d\'un administrateur.' => 'Numer administratora usuwa tylko właściciel.',
+    'Vous ne pouvez pas effacer votre propre numéro.' => 'Nie możesz usunąć własnego numeru.',
+    'Numéro effacé pour %s.' => 'Numer usunięty dla %s.',
+    'Ajoutez votre portable' => 'Dodaj numer telefonu komórkowego',
+    'Aucun espace Trooper n\'est relié à ce numéro.' => 'Z tym numerem nie jest powiązana żadna przestrzeń Trooper.',
+    'C\'est déjà votre numéro.' => 'To już Twój numer.',
+    'Ce code a expiré. Demandez-en un nouveau.' => 'Ten kod wygasł. Poproś o nowy.',
+    'Changer de numéro' => 'Zmień numer',
+    'Code de connexion' => 'Kod logowania',
+    'Code incorrect ou expiré.' => 'Kod jest nieprawidłowy lub wygasł.',
+    'Code incorrect.' => 'Nieprawidłowy kod.',
+    'Code à 6 chiffres' => 'Kod 6-cyfrowy',
+    'Connectez-vous avec votre numéro de portable.' => 'Zaloguj się numerem telefonu komórkowego.',
+    'Désormais, Trooper s\'ouvre avec un code reçu par SMS. Saisissez votre numéro de portable : nous y envoyons un code.' => 'Od teraz Trooper otwiera się kodem otrzymanym SMS-em. Wpisz numer telefonu komórkowego: wyślemy na niego kod.',
+    'L\'envoi du SMS a échoué. Réessayez dans un instant.' => 'Nie udało się wysłać SMS-a. Spróbuj ponownie za chwilę.',
+    'Mon portable' => 'Mój numer',
+    'Numéro de portable' => 'Numer telefonu komórkowego',
+    'Numéro de portable invalide.' => 'Nieprawidłowy numer telefonu komórkowego.',
+    'Pas encore de portable enregistré ? <a href="%s">Recevoir un lien par e-mail</a>' => 'Nie masz jeszcze zapisanego numeru? <a href="%s">Otrzymaj link e-mailem</a>',
+    'Recevoir mon code' => 'Otrzymaj kod',
+    'Renvoyer le code' => 'Wyślij kod ponownie',
+    'Saisissez le code envoyé au %s' => 'Wpisz kod wysłany na numer %s',
+    'Saisissez votre code' => 'Wpisz swój kod',
+    'Sans mot de passe : nous envoyons un code par SMS sur votre portable.' => 'Bez hasła: wysyłamy kod SMS-em na Twój telefon komórkowy.',
+    'Trop d\'essais. Demandez un nouveau code.' => 'Zbyt wiele prób. Poproś o nowy kod.',
+    'Trop de demandes. Réessayez dans quelques minutes.' => 'Zbyt wiele próśb. Spróbuj ponownie za kilka minut.',
+    'Un nouveau code vient d\'être envoyé.' => 'Nowy kod został właśnie wysłany.',
+    'Valider' => 'Zatwierdź',
+    'Votre espace s\'ouvre maintenant avec votre numéro de portable.' => 'Twoja przestrzeń otwiera się teraz numerem telefonu komórkowego.',
+    'Votre numéro actuel : %s. Saisissez le nouveau : nous y envoyons un code.' => 'Twój obecny numer: %s. Wpisz nowy: wyślemy na niego kod.',
+    'Votre numéro est enregistré.' => 'Twój numer został zapisany.',
+    'Portable' => 'Telefon',
+    'À ajouter' => 'Do dodania',
+    'Effacer le numéro' => 'Usuń numer',
+    'Effacer le numéro de cette personne ? Elle devra en enregistrer un nouveau.' => 'Usunąć numer tej osoby? Będzie musiała zapisać nowy.',
+    'Adresse e-mail confirmée' => 'Adres e-mail potwierdzony',
+    'Bonjour,
+
+%s vous invite à travailler avec les agents IA de « %s » sur Trooper.
+
+Pour accepter (lien valable 72 heures, une seule fois) :
+%s
+
+Vous y ajouterez votre numéro de portable et recevrez un code par SMS. Ensuite, vous vous connecterez toujours avec ce numéro et un code reçu par SMS.
+
+L\'équipe Trooper' => 'Dzień dobry,
+
+%s zaprasza Cię do pracy z agentami AI firmy „%s” w Trooper.
+
+Aby przyjąć zaproszenie (link ważny 72 godziny, jednorazowy):
+%s
+
+Dodasz tam swój numer telefonu komórkowego i otrzymasz kod SMS-em. Potem zawsze będziesz logować się tym numerem i kodem otrzymanym SMS-em.
+
+Zespół Trooper',
+    'Bonjour,
+
+Pour confirmer votre adresse e-mail sur Trooper, ouvrez ce lien dans le navigateur où vous êtes connecté à Trooper avec votre numéro de portable (valable 7 jours, une seule fois) :
+%s
+
+Si vous n\'avez pas ouvert d\'espace Trooper, ignorez ce message.
+
+L\'équipe Trooper' => 'Dzień dobry,
+
+Aby potwierdzić swój adres e-mail w Trooper, otwórz ten link w przeglądarce, w której jesteś zalogowany do Trooper swoim numerem telefonu komórkowego (link ważny 7 dni, jednorazowy):
+%s
+
+Jeśli nie zakładałeś przestrzeni Trooper, zignoruj tę wiadomość.
+
+Zespół Trooper',
+    'Ce numéro est déjà utilisé par une autre personne de cette entreprise.' => 'Ten numer jest już używany przez inną osobę z tej firmy.',
+    'Ce pays n\'est pas encore pris en charge pour les SMS.' => 'Ten kraj nie jest jeszcze obsługiwany przez SMS-y.',
+    'Confirmez votre adresse e-mail Trooper' => 'Potwierdź swój adres e-mail w Trooper',
+    'Identité confirmée : vous pouvez supprimer l\'espace pendant 15 minutes.' => 'Tożsamość potwierdzona: przez 15 minut możesz usunąć przestrzeń.',
+    'Les SMS ne partent pas pour le moment : recevez un lien par e-mail.' => 'SMS-y nie są w tej chwili wysyłane: otrzymaj link e-mailem.',
+    'Lien de confirmation envoyé à %s.' => 'Link potwierdzający wysłany na adres %s.',
+    'Numéro d\'un membre effacé' => 'Usunięto numer członka zespołu',
+    'Numéro de portable changé' => 'Zmieniono numer telefonu komórkowego',
+    'Numéro de portable enregistré' => 'Zapisano numer telefonu komórkowego',
+    'Numéro de portable remplacé' => 'Zastąpiono numer telefonu komórkowego',
+    'Numéro effacé par l\'équipe Trooper' => 'Numer usunięty przez zespół Trooper',
+    'Ouvrez ce lien dans le navigateur où vous êtes connecté à Trooper.' => 'Otwórz ten link w przeglądarce, w której jesteś zalogowany do Trooper.',
+    'Par sécurité, confirmez d\'abord votre identité : nous envoyons un code par SMS au %s.' => 'Dla bezpieczeństwa najpierw potwierdź swoją tożsamość: wyślemy kod SMS-em na numer %s.',
+    'Pas reçu de SMS ? <a href="%s">Recevoir un lien par e-mail</a>' => 'Nie dostałeś SMS-a? <a href="%s">Otrzymaj link e-mailem</a>',
+    'Pour supprimer l\'espace, confirmez d\'abord votre identité (code par SMS).' => 'Aby usunąć przestrzeń, najpierw potwierdź swoją tożsamość (kod SMS).',
+    'Recevoir un code de confirmation' => 'Otrzymaj kod potwierdzający',
+    'Renvoyer le lien de confirmation' => 'Wyślij ponownie link potwierdzający',
+    'Saisissez votre numéro avec l\'indicatif du pays, par exemple +33 6 12 34 56 78.' => 'Wpisz numer z kierunkowym kraju, na przykład +48 600 100 200.',
+    'Un espace existe déjà pour cette adresse : connectez-vous avec votre numéro de portable.' => 'Dla tego adresu istnieje już przestrzeń: zaloguj się numerem telefonu komórkowego.',
+    'Votre adresse e-mail est confirmée.' => 'Twój adres e-mail został potwierdzony.',
+    'Votre adresse e-mail n\'est pas encore confirmée : une commande passée avec elle ne serait pas ajoutée à cet espace. <a href="%s">Confirmez-la</a>.' => 'Twój adres e-mail nie jest jeszcze potwierdzony: zamówienie złożone z tym adresem nie zostałoby dodane do tej przestrzeni. <a href="%s">Potwierdź go</a>.',
+    'Votre adresse e-mail n\'est pas encore confirmée.' => 'Twój adres e-mail nie jest jeszcze potwierdzony.',
 ];

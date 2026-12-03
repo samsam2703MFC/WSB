@@ -577,6 +577,24 @@ function wsm_ai_invitation_lire(PDO $pdo, string $jeton): ?array {
     return $st->fetch() ?: null;
 }
 
+/**
+ * L'invitation déjà consommée dont l'espace est resté en attente, sans numéro et jamais ouvert (envoi du code échoué) :
+ * le formulaire d'essai peut la rejouer pour renvoyer un code. null dans tout autre état.
+ */
+function wsm_ai_invitation_en_attente(PDO $pdo, string $jeton): ?array {
+    if (!preg_match('/^[a-f0-9]{48}$/', $jeton)) return null;
+    $st = $pdo->prepare("SELECT i.*, mq.nom AS marque_nom FROM wsm_ai_invitations i JOIN wsm_ai_marques mq ON mq.id = i.marque_id
+                          WHERE i.hash = ? AND i.used_at IS NOT NULL AND i.firma_id IS NOT NULL AND i.expires_at > ?");
+    $st->execute([hash('sha256', $jeton), wsm_ai_maintenant()]);
+    $inv = $st->fetch();
+    if (!$inv) return null;
+    $c = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id
+                         WHERE f.id = ? AND f.etat = 'en_attente' AND f.donnees <> 'supprimees' AND m.role = 'proprietaire' AND m.email = ?
+                           AND m.telephone = '' AND m.statut = 'invite' AND (m.last_login IS NULL OR m.last_login = '')");
+    $c->execute([(int) $inv['firma_id'], strtolower(trim((string) $inv['email']))]);
+    return (int) $c->fetchColumn() > 0 ? $inv : null;
+}
+
 /** Les invitations de la marque encore valables (ni utilisées ni expirées), les plus récentes d'abord. Jamais le hachage. */
 function wsm_ai_invitations_en_attente(PDO $pdo, int $marqueId): array {
     $st = $pdo->prepare("SELECT id, email, firma_nom, magasins, par, expires_at, created_at FROM wsm_ai_invitations

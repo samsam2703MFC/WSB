@@ -58,7 +58,7 @@ const RAPIDE = drapeau('rapide');
 const ZONES = arg('zones', 'vitrine,client,console').split(',');
 const LANGS = arg('langs', RAPIDE ? 'fr,nl' : 'pl,fr,en,nl').split(',');
 const WIDTHS = arg('widths', RAPIDE ? '768,390' : '1440,1024,768,390').split(',').map(Number);
-const ROLES = arg('roles', 'public,proprio,franchise,membre,independant').split(',');
+const ROLES = arg('roles', 'public,proprio,franchise,membre,independant,sanstel').split(',');
 const FILTRE = arg('pages', '') ? new RegExp(arg('pages')) : null;
 const WORKERS = Number(arg('workers', '4'));
 const OUT = path.resolve(arg('out', ICI));
@@ -76,6 +76,16 @@ if (REVUE) fs.mkdirSync(path.join(OUT, 'revue'), { recursive: true });
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-mise-en-page-'));
 fs.mkdirSync(path.join(TMP, 'media'), { recursive: true });
 const SEED = JSON.parse(execFileSync('php', [path.join(ICI, 'seed.php'), 'init', TMP], { encoding: 'utf8' }).trim().split('\n').pop());
+execFileSync('php', [path.join(ICI, 'seed.php'), 'tels', TMP]);
+const vider = () => execFileSync('php', [path.join(ICI, 'seed.php'), 'vider', TMP]);
+const FICHIER_SMS = path.join(TMP, 'sms.txt');
+// Le dernier code reçu par SMS pour ce numéro (le SMS va dans un fichier, voir WSM_AI_SMS_FICHIER).
+function codeRecu(tel) {
+    const recs = fs.readFileSync(FICHIER_SMS, 'utf8').split(/\n(?=\+\d)/).filter((r) => r.startsWith(tel + '\t'));
+    const m = recs.length && recs[recs.length - 1].match(/\b(\d{6})\b/);
+    if (!m) throw new Error('aucun code SMS pour ' + tel);
+    return m[1];
+}
 const jeton = (email) => execFileSync('php', [path.join(ICI, 'seed.php'), 'jeton', TMP, email], { encoding: 'utf8' }).trim();
 
 function portLibre() {
@@ -85,7 +95,7 @@ let serveur = null;
 async function demarrer() {
     const port = await portLibre();
     const env = { ...process.env, WSM_DB_ENGINE: 'sqlite', WSM_SQLITE_PATH: path.join(TMP, 'base.sqlite'), WSM_DATA_DIR: TMP,
-                  WSM_MEDIA_DIR: path.join(TMP, 'media'), WSM_DESIGN_SYSTEM: 'trooper-agents', PHP_CLI_SERVER_WORKERS: String(Math.max(2, WORKERS)) };
+                  WSM_MEDIA_DIR: path.join(TMP, 'media'), WSM_DESIGN_SYSTEM: 'trooper-agents', WSM_SMSAPI_TOKEN: 'audit', WSM_SMSAPI_NADAWCA: 'Trooper', WSM_AI_SMS_FICHIER: FICHIER_SMS, PHP_CLI_SERVER_WORKERS: String(Math.max(2, WORKERS)) };
     serveur = spawn('php', ['-d', 'display_errors=0', '-d', 'log_errors=1', '-S', `127.0.0.1:${port}`, '-t', GENERIQUE, path.join(ICI, 'router.php')],
                     { env, stdio: ['ignore', fs.openSync(path.join(TMP, 'serveur.log'), 'a'), fs.openSync(path.join(TMP, 'serveur.log'), 'a')] });
     const base = `http://127.0.0.1:${port}`;
@@ -131,6 +141,15 @@ function pagesClient() {
     const pub = [
         { nom: 'connexion', url: T('connexion') },
         { nom: 'connexion-flash', url: T('accueil'), note: 'redirection vers la connexion avec un message' },
+        { nom: 'connexion-email', url: T('connexion', '&par=email') },
+        { nom: 'code', url: T('connexion'), avant: async (pg, base, l) => {
+            vider(); await pg.fill('main input[name=tel]', SEED.tels.proprio);
+            await Promise.all([pg.waitForNavigation(), pg.click('main form button[type=submit]')]); } },
+        { nom: 'code-faux', url: T('connexion'), avant: async (pg, base, l) => {
+            vider(); await pg.fill('main input[name=tel]', SEED.tels.proprio);
+            await Promise.all([pg.waitForNavigation(), pg.click('main form button[type=submit]')]);
+            await pg.fill('main input[name=code]', '000000');
+            await Promise.all([pg.waitForNavigation(), pg.click('main form button[type=submit]')]); } },
         { nom: 'essai', url: T('essai') },
         { nom: 'essai-agents', url: T('essai', '&agents=commercial,support-client,acheteur') },
         { nom: 'lien', url: T('lien', '&j=0000') },
@@ -140,6 +159,8 @@ function pagesClient() {
         { nom: 'rejoindre-invalide', url: T('rejoindre', '&i=abc') },
     ].map((x) => ({ ...x, zone: 'client', roles: ['public'] }));
     const conn = [
+        { nom: 'portable', url: T('portable'), roles: ['sanstel'] },
+        { nom: 'portable-changer', url: T('portable'), roles: ['proprio', 'franchise', 'membre', 'independant'] },
         { nom: 'accueil', url: T('accueil'), roles: tous },
         { nom: 'choisir', url: T('choisir'), roles: tous },
         { nom: 'mes-agents', url: T('mes-agents'), roles: tous },
@@ -500,7 +521,7 @@ async function entourer(pg, constats) {
 }
 
 // ---- connexion ------------------------------------------------------------------
-const EMAILS = () => ({ proprio: SEED.comptes.proprio, franchise: SEED.comptes.franchise, membre: SEED.comptes.membre, independant: SEED.comptes.independant });
+const EMAILS = () => ({ proprio: SEED.comptes.proprio, franchise: SEED.comptes.franchise, membre: SEED.comptes.membre, independant: SEED.comptes.independant, sanstel: SEED.comptes.sanstel });
 async function connecter(ctx, base, role, largeur) {
     const pg = await ctx.newPage();
     if (role === 'console') {
@@ -509,6 +530,15 @@ async function connecter(ctx, base, role, largeur) {
         await pg.fill('input[name=password]', SEED.console.mdp);
         await Promise.all([pg.waitForNavigation(), pg.click('form button[type=submit]')]);
         if (pg.url().includes('login.php')) throw new Error('connexion à la console refusée : ' + SEED.console.email.replace('%d', String(largeur)) + ' ' + (await pg.textContent('main, body')).replace(/\s+/g, ' ').slice(0, 200));
+    } else if (SEED.tels[role]) {
+        // Le SMS est actif : on entre comme un membre, par son numéro et le code reçu.
+        vider();
+        await pg.goto(`${base}/trooper/?p=connexion&lang=fr`);
+        await pg.fill('main input[name=tel]', SEED.tels[role]);
+        await Promise.all([pg.waitForNavigation(), pg.click('main form button[type=submit]')]);
+        await pg.fill('main input[name=code]', codeRecu(SEED.tels[role]));
+        await Promise.all([pg.waitForNavigation(), pg.click('main form button[type=submit]')]);
+        if (/p=(connexion|code)/.test(pg.url())) throw new Error('connexion à l\'espace client refusée : ' + role);
     } else if (role !== 'public') {
         await pg.goto(`${base}/trooper/?p=lien&j=${jeton(EMAILS()[role])}`);
         await Promise.all([pg.waitForNavigation(), pg.click('main form button[type=submit]')]);

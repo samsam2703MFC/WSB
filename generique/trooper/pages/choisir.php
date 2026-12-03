@@ -5,7 +5,11 @@ defined('TROOPER') || exit;
 if (tr_post()) {
     $fid = (int) ($_POST['firma'] ?? 0);
     foreach ($ctx['firmy'] as $f) {
-        if ((int) $f['id'] === $fid) { $_SESSION['tr']['firma'] = $fid; tr_aller('accueil'); }
+        if ((int) $f['id'] === $fid) {
+            $_SESSION['tr']['firma'] = $fid;
+            if ($ctx['tel'] !== '') $_SESSION['tr']['email'] = (string) $f['m_email'];   // session par téléphone : l'adresse de CETTE ligne
+            tr_aller('accueil');
+        }
     }
     tr_aller('choisir', [], t('Entreprise inconnue.'), 'err');
 }

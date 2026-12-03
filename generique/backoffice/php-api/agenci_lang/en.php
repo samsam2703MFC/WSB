@@ -1447,4 +1447,97 @@ The Trooper team',
     'Trooper : solde bas, %s zł' => 'Trooper: low balance, %s zł',
     'Tâche n°%d' => 'Task no. %d',
     'Tâches au-delà des crédits' => 'Tasks beyond the credits',
+    'Le numéro du propriétaire ne s\'efface pas ici.' => 'The owner\'s number is not erased here.',
+    'Seul le propriétaire efface le numéro d\'un administrateur.' => 'Only the owner erases an administrator\'s number.',
+    'Vous ne pouvez pas effacer votre propre numéro.' => 'You cannot erase your own number.',
+    'Numéro effacé pour %s.' => 'Number erased for %s.',
+    'Ajoutez votre portable' => 'Add your mobile number',
+    'Aucun espace Trooper n\'est relié à ce numéro.' => 'No Trooper space is linked to this number.',
+    'C\'est déjà votre numéro.' => 'This is already your number.',
+    'Ce code a expiré. Demandez-en un nouveau.' => 'This code has expired. Request a new one.',
+    'Changer de numéro' => 'Change number',
+    'Code de connexion' => 'Sign-in code',
+    'Code incorrect ou expiré.' => 'Incorrect or expired code.',
+    'Code incorrect.' => 'Incorrect code.',
+    'Code à 6 chiffres' => '6-digit code',
+    'Connectez-vous avec votre numéro de portable.' => 'Sign in with your mobile number.',
+    'Désormais, Trooper s\'ouvre avec un code reçu par SMS. Saisissez votre numéro de portable : nous y envoyons un code.' => 'From now on, Trooper opens with a code received by SMS. Enter your mobile number: we will send a code to it.',
+    'L\'envoi du SMS a échoué. Réessayez dans un instant.' => 'The SMS could not be sent. Try again in a moment.',
+    'Mon portable' => 'My mobile',
+    'Numéro de portable' => 'Mobile number',
+    'Numéro de portable invalide.' => 'Invalid mobile number.',
+    'Pas encore de portable enregistré ? <a href="%s">Recevoir un lien par e-mail</a>' => 'No mobile number saved yet? <a href="%s">Get a link by e-mail</a>',
+    'Recevoir mon code' => 'Send me my code',
+    'Renvoyer le code' => 'Resend the code',
+    'Saisissez le code envoyé au %s' => 'Enter the code sent to %s',
+    'Saisissez votre code' => 'Enter your code',
+    'Sans mot de passe : nous envoyons un code par SMS sur votre portable.' => 'No password: we send a code by SMS to your mobile.',
+    'Trop d\'essais. Demandez un nouveau code.' => 'Too many attempts. Request a new code.',
+    'Trop de demandes. Réessayez dans quelques minutes.' => 'Too many requests. Try again in a few minutes.',
+    'Un nouveau code vient d\'être envoyé.' => 'A new code has just been sent.',
+    'Valider' => 'Confirm',
+    'Votre espace s\'ouvre maintenant avec votre numéro de portable.' => 'Your space now opens with your mobile number.',
+    'Votre numéro actuel : %s. Saisissez le nouveau : nous y envoyons un code.' => 'Your current number: %s. Enter the new one: we will send a code to it.',
+    'Votre numéro est enregistré.' => 'Your number is saved.',
+    'Portable' => 'Mobile',
+    'À ajouter' => 'To be added',
+    'Effacer le numéro' => 'Delete number',
+    'Effacer le numéro de cette personne ? Elle devra en enregistrer un nouveau.' => 'Delete this person\'s number? They will need to register a new one.',
+    'Adresse e-mail confirmée' => 'Email address confirmed',
+    'Bonjour,
+
+%s vous invite à travailler avec les agents IA de « %s » sur Trooper.
+
+Pour accepter (lien valable 72 heures, une seule fois) :
+%s
+
+Vous y ajouterez votre numéro de portable et recevrez un code par SMS. Ensuite, vous vous connecterez toujours avec ce numéro et un code reçu par SMS.
+
+L\'équipe Trooper' => 'Hello,
+
+%s has invited you to work with the AI agents of “%s” on Trooper.
+
+To accept (link valid for 72 hours, single use):
+%s
+
+There you will add your mobile number and receive a code by text message. After that, you will always sign in with this number and a code received by text message.
+
+The Trooper team',
+    'Bonjour,
+
+Pour confirmer votre adresse e-mail sur Trooper, ouvrez ce lien dans le navigateur où vous êtes connecté à Trooper avec votre numéro de portable (valable 7 jours, une seule fois) :
+%s
+
+Si vous n\'avez pas ouvert d\'espace Trooper, ignorez ce message.
+
+L\'équipe Trooper' => 'Hello,
+
+To confirm your email address on Trooper, open this link in the browser where you are signed in to Trooper with your mobile number (valid for 7 days, single use):
+%s
+
+If you did not open a Trooper space, please ignore this message.
+
+The Trooper team',
+    'Ce numéro est déjà utilisé par une autre personne de cette entreprise.' => 'This number is already used by another person in this company.',
+    'Ce pays n\'est pas encore pris en charge pour les SMS.' => 'This country is not yet supported for text messages.',
+    'Confirmez votre adresse e-mail Trooper' => 'Confirm your Trooper email address',
+    'Identité confirmée : vous pouvez supprimer l\'espace pendant 15 minutes.' => 'Identity confirmed: you can delete the space for the next 15 minutes.',
+    'Les SMS ne partent pas pour le moment : recevez un lien par e-mail.' => 'Text messages are not going out at the moment: receive a link by email.',
+    'Lien de confirmation envoyé à %s.' => 'Confirmation link sent to %s.',
+    'Numéro d\'un membre effacé' => 'Member\'s number removed',
+    'Numéro de portable changé' => 'Mobile number changed',
+    'Numéro de portable enregistré' => 'Mobile number saved',
+    'Numéro de portable remplacé' => 'Mobile number replaced',
+    'Numéro effacé par l\'équipe Trooper' => 'Number removed by the Trooper team',
+    'Ouvrez ce lien dans le navigateur où vous êtes connecté à Trooper.' => 'Open this link in the browser where you are signed in to Trooper.',
+    'Par sécurité, confirmez d\'abord votre identité : nous envoyons un code par SMS au %s.' => 'For security, first confirm your identity: we will send a code by text message to %s.',
+    'Pas reçu de SMS ? <a href="%s">Recevoir un lien par e-mail</a>' => 'No text message? <a href="%s">Receive a link by email</a>',
+    'Pour supprimer l\'espace, confirmez d\'abord votre identité (code par SMS).' => 'To delete the space, first confirm your identity (code by text message).',
+    'Recevoir un code de confirmation' => 'Receive a confirmation code',
+    'Renvoyer le lien de confirmation' => 'Resend the confirmation link',
+    'Saisissez votre numéro avec l\'indicatif du pays, par exemple +33 6 12 34 56 78.' => 'Enter your number with the country code, for example +33 6 12 34 56 78.',
+    'Un espace existe déjà pour cette adresse : connectez-vous avec votre numéro de portable.' => 'A space already exists for this address: sign in with your mobile number.',
+    'Votre adresse e-mail est confirmée.' => 'Your email address is confirmed.',
+    'Votre adresse e-mail n\'est pas encore confirmée : une commande passée avec elle ne serait pas ajoutée à cet espace. <a href="%s">Confirmez-la</a>.' => 'Your email address is not confirmed yet: an order placed with it would not be added to this space. <a href="%s">Confirm it</a>.',
+    'Votre adresse e-mail n\'est pas encore confirmée.' => 'Your email address is not confirmed yet.',
 ];

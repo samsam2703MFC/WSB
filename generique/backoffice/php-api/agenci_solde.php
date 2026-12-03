@@ -196,6 +196,7 @@ function wsm_ai_recharge_etiquette(array $order): int {
  * (sinon personne, pas de repli). Sans étiquette : le propriétaire ou administrateur de cette adresse. 0 si aucune.
  */
 function wsm_ai_recharge_firma(PDO $pdo, array $order): int {
+    wsm_ai_sms_pret($pdo);   // email_verifie sur une base d'avant la connexion par SMS
     $email = strtolower(trim((string) ($order['email'] ?? '')));
     $tag = wsm_ai_recharge_etiquette($order);
     if ($tag > 0) {
@@ -205,8 +206,9 @@ function wsm_ai_recharge_firma(PDO $pdo, array $order): int {
         $st->execute([$tag, $email, $email]);
         return (int) ($st->fetchColumn() ?: 0);
     }
+    // Sans étiquette : seules les lignes à adresse PROUVÉE comptent (un essai par SMS à l'adresse d'autrui ne capte rien).
     $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id
-                          WHERE m.email = ? AND m.role IN ('proprietaire','admin') AND m.statut <> 'desactive' AND f.donnees <> 'supprimees'
+                          WHERE m.email = ? AND m.role IN ('proprietaire','admin') AND m.statut <> 'desactive' AND m.email_verifie = 1 AND f.donnees <> 'supprimees'
                           ORDER BY CASE m.role WHEN 'proprietaire' THEN 0 ELSE 1 END, f.id DESC LIMIT 1");
     $st->execute([$email]);
     return (int) ($st->fetchColumn() ?: 0);

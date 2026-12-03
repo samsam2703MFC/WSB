@@ -12,13 +12,15 @@
 //  Usage :
 //    php seed.php init  <dossier>            crée la base, imprime le JSON des comptes
 //    php seed.php jeton <dossier> <email>    imprime un jeton de connexion neuf
+//    php seed.php tels  <dossier>            pose un portable à chaque compte de l'audit (l'audit entre par SMS ; les e2e partent de comptes sans numéro)
+//    php seed.php vider <dossier>            efface les freins d'envoi de SMS (l'audit ouvre bien plus de sessions qu'un humain)
 //  Aucune écriture hors de <dossier>.
 // ============================================================================
 declare(strict_types=1);
 
 $mode = $argv[1] ?? '';
 $tmp  = rtrim((string) ($argv[2] ?? ''), '/');
-if (!in_array($mode, ['init', 'jeton'], true) || $tmp === '') { fwrite(STDERR, "usage: php seed.php init|jeton <dossier> [email]\n"); exit(2); }
+if (!in_array($mode, ['init', 'jeton', 'vider', 'tels'], true) || $tmp === '') { fwrite(STDERR, "usage: php seed.php init|jeton <dossier> [email]\n"); exit(2); }
 @mkdir("$tmp/media", 0775, true);
 putenv("WSM_SQLITE_PATH=$tmp/base.sqlite");
 putenv('WSM_DB_ENGINE=sqlite');
@@ -41,6 +43,14 @@ $mails = [];
 wsm_mail_transport(function (array $m) use (&$mails) { $mails[] = $m; return [true, '']; });
 wsm_ai_pret($pdo);
 
+if ($mode === 'tels') {
+    foreach (['proprio@atelier.test' => '+48600000001', 'franchise@atelier.test' => '+48600000002', 'membre@atelier.test' => '+48600000003', 'independant@atelier.test' => '+48600000004'] as $e => $t) wsm_ai_tel_poser_email($pdo, $e, $t);
+    exit(0);
+}
+if ($mode === 'vider') {
+    $pdo->exec('DELETE FROM wsm_ai_sms_freins');
+    exit(0);
+}
 if ($mode === 'jeton') {
     echo wsm_ai_jeton_creer($pdo, (string) ($argv[3] ?? ''), 'connexion', '', 60), "\n";
     exit(0);
@@ -66,7 +76,10 @@ foreach ([1440, 1024, 768, 390] as $w) wsm_set_password($pdo, "audit$w@konsola.t
 
 // ---- le propriétaire de marque, avec des données -----------------------------
 [$o, $msg] = wsm_ai_essai_inscrire($pdo, ['email' => 'proprio@atelier.test', 'entreprise' => 'L\'Atelier by Wrocław Południe', 'nom' => 'Anna Kowalska-Nowakowska',
-    'agents' => ['commercial', 'support-client', 'acheteur'], 'accepte' => 1], '127.0.0.1');
+    'agents' => ['commercial', 'support-client', 'acheteur'], 'accepte' => 1, 'telephone' => '+48600000001'], '127.0.0.1');
+// Avec le canal SMS actif l'inscription envoie un code : la graine n'en garde ni le code ni le frein.
+$pdo->exec('DELETE FROM wsm_ai_codes_sms');
+$pdo->exec('DELETE FROM wsm_ai_sms_freins');
 $idF = (int) $pdo->query("SELECT id FROM wsm_ai_firmy WHERE email = 'proprio@atelier.test'")->fetchColumn();
 $fF = wsm_ai_firma($pdo, $idF);
 $mF = wsm_ai_membre($pdo, $idF, 'proprio@atelier.test');
@@ -81,6 +94,7 @@ $fF = wsm_ai_firma($pdo, $idF);
 $postesF = wsm_ai_postes($pdo, $idF);
 $pc = null; foreach ($postesF as $p) if ($p['agent_kod'] === 'commercial') $pc = $p;
 wsm_ai_membre_enregistrer($pdo, $fF, $mF, 'membre@atelier.test', 'Zbigniew Przybyszewski', 'collaborateur', [(int) $pc['id']], false);
+wsm_ai_membre_enregistrer($pdo, $fF, $mF, 'sanstel@atelier.test', 'Ewa Bez-Telefonu', 'collaborateur', [(int) $pc['id']], false);   // sans portable : « Ajoutez votre portable »
 wsm_ai_membre_enregistrer($pdo, $fF, $mF, 'admin2@atelier.test', 'Admin Deux', 'admin', [], true);
 $mC = wsm_ai_membre($pdo, $idF, 'membre@atelier.test');
 
@@ -178,5 +192,6 @@ wsm_ai_charte_ecrire($pdo, $marqueId, ['ton' => 'Chaleureux, simple et direct, e
 foreach (get_defined_vars() as $v) if ($v instanceof PDOStatement) $v->closeCursor();
 echo json_encode(['ok' => true, 'proposition' => [$okP, $msgP], 'a_valider' => $aValider, 'tache' => $tid2, 'poste' => (int) $pc['id'],
                   'magasin' => $mag1, 'invitation' => $invitation, 'marque' => $marqueId, 'firma_solde' => $idI,
-                  'comptes' => ['proprio' => 'proprio@atelier.test', 'franchise' => 'franchise@atelier.test', 'membre' => 'membre@atelier.test', 'independant' => 'independant@atelier.test'],
+                  'comptes' => ['proprio' => 'proprio@atelier.test', 'franchise' => 'franchise@atelier.test', 'membre' => 'membre@atelier.test', 'independant' => 'independant@atelier.test', 'sanstel' => 'sanstel@atelier.test'],
+                  'tels' => ['proprio' => '+48600000001', 'franchise' => '+48600000002', 'membre' => '+48600000003', 'independant' => '+48600000004'],
                   'console' => ['email' => 'audit%d@konsola.test', 'mdp' => 'Audyt-Ukladu-2026!']], JSON_UNESCAPED_UNICODE), "\n";

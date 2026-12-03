@@ -36,6 +36,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } elseif (isset($_POST['link'])) {
         [$ok, $flash, $link] = wsm_ai_lien_proprietaire($pdo, $id, $kto);
         $kind = $ok ? 'ok' : 'err';
+    } elseif (isset($_POST['usun_tel'])) {
+        // Numer zgubiony: znika ze WSZYSTKICH przestrzeni tej osoby (każdy wiersz z tym numerem, każda firma).
+        $n = wsm_ai_console_tel_effacer($pdo, $id, (int) $_POST['usun_tel'], $kto);
+        $flash = $n > 0 ? 'Numer usunięty we wszystkich przestrzeniach tej osoby (wierszy: ' . $n . ').' : 'Nie ma takiej osoby albo nie ma numeru.'; $kind = $n > 0 ? 'ok' : 'err';
     } elseif (isset($_POST['serwis'])) {
         [$ok, $flash, $link] = wsm_ai_support_ouvrir($pdo, $id, (string) ($me['email'] ?? ''), (string) ($_POST['motif'] ?? ''));
         $kind = $ok ? 'ok' : 'err';
@@ -84,6 +88,12 @@ if (!$f):
     $st->execute($args);
     $firmy = $st->fetchAll() ?: [];
     $liczby = [];
+    $panne = wsm_ai_sms_actif() ? wsm_ai_sms_panne_derniere($pdo) : 0;
+    if (!wsm_ai_sms_actif()): ?>
+  <div class="panel"><p><b>SMSAPI nie jest skonfigurowane:</b> klienci logują się linkiem e-mail. Ustaw token i nadawcę w Ustawienia → SMS.</p></div>
+<?php elseif ($panne >= time() - 86400): ?>
+  <div class="panel"><p><b>SMSAPI nie wysyła SMS-ów (ostatni błąd: <?= h(date('d.m.Y H:i', $panne)) ?>).</b> Klienci logują się linkiem e-mail. Sprawdź środki i nadawcę w panelu SMSAPI.</p></div>
+<?php endif;
     foreach ($pdo->query("SELECT etat, COUNT(*) n FROM wsm_ai_firmy GROUP BY etat")->fetchAll() ?: [] as $r) $liczby[(string) $r['etat']] = (int) $r['n'];
 ?>
   <div class="kpis">
@@ -167,8 +177,16 @@ else:
       <form method="post" class="row-form"><?= console_csrf_field() ?><input type="hidden" name="id" value="<?= (int) $f['id'] ?>">
         <button type="submit" name="zawies" value="0" class="primary">Przywróć firmę</button></form>
       <?php endif; ?>
+      <?php
+        $stW = $pdo->prepare("SELECT email FROM wsm_ai_membres WHERE firma_id = ? AND role = 'proprietaire' AND statut <> 'desactive'");
+        $stW->execute([(int) $f['id']]);
+        $emailW = (string) $stW->fetchColumn();
+        // SMS aktywny, a właściciel ma numer: link nic by nie otworzył (wsm_ai_lien_permis), nie generujemy martwego linku.
+        $linkMartwy = $emailW !== '' && !wsm_ai_lien_permis($pdo, $emailW);
+      ?>
       <form method="post" class="row-form"><?= console_csrf_field() ?><input type="hidden" name="id" value="<?= (int) $f['id'] ?>">
-        <button type="submit" name="link" value="1">Link logowania dla właściciela (1 h)</button></form>
+        <button type="submit" name="link" value="1"<?= $linkMartwy ? ' disabled' : '' ?>>Link logowania dla właściciela (1 h)</button>
+        <?php if ($linkMartwy): ?><small class="muted">Właściciel ma numer: link nic nie otworzy. Najpierw usuń numer.</small><?php endif; ?></form>
       <form method="post" class="row-form"><?= console_csrf_field() ?><input type="hidden" name="id" value="<?= (int) $f['id'] ?>">
         <input type="text" name="motif" placeholder="Powód dostępu serwisowego" minlength="5" maxlength="300" required>
         <button type="submit" name="serwis" value="1">Dostęp serwisowy (30 min, podgląd)</button></form>
@@ -252,7 +270,12 @@ else:
       <?php if (!$membres): ?><p class="muted">Brak (dane usunięte).</p><?php endif; ?>
       <ul><?php foreach ($membres as $m): ?>
         <li><?= h((string) $m['email']) ?>, <?= h(AGENCI_ROLE[$m['role']] ?? $m['role']) ?>
-          <small class="muted"><?= $m['statut'] === 'desactive' ? 'wyłączony' : ($m['statut'] === 'invite' ? 'zaproszony' : 'ostatnio ' . h(agenci_data($m['last_login'], true))) ?></small></li>
+          <small class="muted"><?= $m['statut'] === 'desactive' ? 'wyłączony' : ($m['statut'] === 'invite' ? 'zaproszony' : 'ostatnio ' . h(agenci_data($m['last_login'], true))) ?></small>
+          <small class="muted"><?= (string) ($m['telephone'] ?? '') !== '' ? h(wsm_ai_tel_masque((string) $m['telephone'])) : 'brak numeru' ?></small>
+          <?php if ($isAdmin && (string) ($m['telephone'] ?? '') !== ''): ?>
+          <form method="post" class="row-form" style="display:inline"><?= console_csrf_field() ?><input type="hidden" name="id" value="<?= (int) $f['id'] ?>">
+            <button type="submit" name="usun_tel" value="<?= (int) $m['id'] ?>" onclick="return confirm(<?= h(json_encode('Usunąć numer? Zniknie ze wszystkich przestrzeni tej osoby (każda firma, w której ma ten numer). Osoba zaloguje się linkiem e-mail i poda nowy numer.', JSON_UNESCAPED_UNICODE)) ?>)">Usuń numer</button></form>
+          <?php endif; ?></li>
       <?php endforeach; ?></ul>
       <h2 style="margin-top:18px">API klienta</h2>
       <?php if (!$apis): ?><p class="muted">Brak podłączonych API.</p><?php endif; ?>
