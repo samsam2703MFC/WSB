@@ -558,7 +558,10 @@ function wsm_ai_api_tester(PDO $pdo, array $firma, array $membre, int $id): arra
     $r = wsm_ai_api_appeler($pdo, $api, $op, []);
     $ok = $r['code'] >= 200 && $r['code'] < 300;
     $msg = $ok ? "Connexion réussie : {$op['methode']} {$op['chemin']} → {$r['code']}."
-               : ($r['code'] === 0 ? 'Échec : ' . ($r['erreur'] ?: 'pas de réponse') . '.'
+               : ($r['code'] === 0 ? (($r['url'] ?? '') === '' && $r['erreur'] !== ''
+                                         ? 'Échec : ' . $r['erreur'] . '.'   // refusé avant l'appel (jeton, paramètre, adresse)
+                                         : "Échec : l'API n'a pas répondu — vérifiez l'URL de base (HTTPS), le pare-feu et le certificat"
+                                           . ($r['erreur'] !== '' ? ' (détail : ' . $r['erreur'] . ').' : '.'))
                   : "Échec : {$op['methode']} {$op['chemin']} → {$r['code']}" . (in_array($r['code'], [401, 403], true) ? ' (jeton refusé ou droits insuffisants).' : '.'));
     $pdo->prepare("UPDATE wsm_ai_apis SET statut = ?, test_at = ?, test_msg = ?, test_operation = ? WHERE id = ?")
         ->execute([$ok ? 'ok' : 'erreur', wsm_ai_maintenant(), mb_substr($msg, 0, 500), $op['id'], $id]);

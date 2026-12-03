@@ -1,0 +1,109 @@
+# Trooper — la boutique d'agents IA
+
+Trooper vend des **agents IA en abonnement** à des entreprises : support
+client, commercial, assistant de direction, marketing, recruteur… Chaque agent
+occupe un « poste » chez le client, apprend de ses documents, peut utiliser
+ses API, et **ne fait rien d'important sans l'accord d'un humain**.
+
+Trois surfaces, un seul code (`generique/`) :
+
+| Surface | Adresse | Pour qui |
+|---|---|---|
+| La vitrine | `/shop/` | les visiteurs : fiches des agents, packs de crédits, commande et paiement |
+| L'espace client | `/trooper/` | chaque entreprise cliente : son admin (mise en route, agents, documents, **API**, équipe, consommation, abonnement, confidentialité) et l'application (demandes, tâches, validations, automatisations) |
+| La console | `/backoffice/` → « Agenci AI » | l'exploitant : agents et instructions, entreprises clientes, consommation, modèles et limites, accès support |
+
+## Ce dossier
+
+```
+trooper-agents/
+  boutique.json        la fiche serveur (nom, design system, langue fr) — aucun secret
+  design-system/       la marque Trooper (navy #1B1F4B, bleu #3D5AFE, Inter, Troop)
+                       + obrazy/postes/<poste>-h<1..5>.svg : Troop par poste et par humeur
+  agenci/agenci.json   les 13 agents : mission, fonctions, sources, réglages,
+                       connexions, validations, test, conservation, instructions
+  katalog/katalog.json le catalogue de la vitrine (abonnements par agent, packs,
+                       textes fr / en / pl, diaporama) — il importe agenci.json
+```
+
+## Mise en route, clé en main
+
+1. **Créer la boutique** sur le serveur (voir `serveur/README.md`) :
+   `sudo wsm version` puis `sudo wsm creer trooper-agents <domaine>`.
+   Le catalogue et les agents sont importés ; `wsm katalog trooper-agents`
+   les réimporte après une retouche.
+2. **Console → Funkcje** : activer « Agenci AI (Trooper) ». Sans cela,
+   `/trooper/` répond « indisponible » (503) et la console cache ses écrans.
+3. **Console → Klucze i integracje** : la clé Claude (`anthropic_api_key`).
+   Sans clé, les tâches tournent en **démonstration**, clairement marquée
+   comme telle dans l'espace client ; rien de réel n'est envoyé.
+4. **Console → Agenci AI → Modele i limity** : relire les réglages de départ
+   (essai 14 jours, 3 agents, 60 crédits par agent, conservation 30 jours,
+   valeur du crédit) et les profils de modèle. Les prix et crédits du
+   catalogue sont des **exemples à valider** avant l'ouverture.
+5. **Clé de chiffrement des jetons d'API** (recommandé) : poser
+   `trooper_cle` (32 octets en base64, `php -r 'echo base64_encode(random_bytes(32));'`)
+   dans la configuration de la boutique. Sans elle, une clé est générée une
+   fois dans le dossier de données (droits 600). **Perdre la clé, c'est faire
+   ressaisir leurs jetons à tous les clients.**
+6. L'horloge (`wsm zegar --toutes`, chaque minute par `/etc/cron.d/wsm-zegar`)
+   fait le reste : fins d'essai, validations expirées, purges, automatisations.
+
+## Le parcours d'un client
+
+1. **Essai** (`/trooper/?p=essai`, le bouton du diaporama) : entreprise, nom,
+   e-mail, jusqu'à 3 agents, conditions acceptées. Il reçoit un lien de
+   confirmation ; l'essai de 14 jours ne commence qu'au clic « Démarrer mon
+   essai ». Pas de carte, aucun prélèvement automatique.
+2. **Mise en route** (admin) : présenter l'entreprise → découvrir les agents →
+   ajouter des documents (données sensibles détectées et masquées) → connecter
+   ses API → configurer chaque agent → le tester → l'activer. Un agent testé
+   s'active sans attendre les autres.
+3. **Travail** : chaque membre ouvre ses agents, fait une demande, suit la
+   tâche, valide les actions proposées. Les automatisations reprennent une
+   demande à heure fixe.
+4. **Abonnement** : le client commande dans la vitrine **avec l'e-mail du
+   propriétaire de l'espace**. Le paiement confirmé par le prestataire ouvre ou
+   prolonge les agents achetés (idempotent : une commande ne s'applique qu'une
+   fois) et annule une purge prévue.
+5. **Fin** : sans abonnement, les nouvelles tâches s'arrêtent, les données
+   restent 30 jours (export possible), puis sont supprimées.
+
+## Les API du client (Connexions)
+
+Dans **Administration → Connexions**, le client branche ses propres outils :
+
+- le **Swagger / OpenAPI** (une adresse, ou le JSON collé) — Trooper en lit les
+  opérations ;
+- l'**URL de base** ;
+- l'**authentification** : jeton Bearer, clé dans un en-tête, clé dans
+  l'adresse, Basic (identifiant:mot de passe) ou aucune ;
+- le **jeton**, chiffré sur le serveur, jamais réaffiché (seulement ses 4
+  derniers caractères) ;
+- les **opérations permises** et les **agents** qui y ont droit ;
+- un **test** (une lecture sans paramètre obligatoire), lancé à
+  l'enregistrement.
+
+Règle de sécurité, sans exception : les **lectures** (GET, HEAD) sont faites
+par l'agent tout seul, réponses masquées avant d'être montrées au modèle ; les
+**écritures** (POST, PUT, PATCH, DELETE) ne partent **qu'après validation**
+par une personne habilitée, qui peut corriger les arguments avant d'approuver.
+HTTPS seulement, pas de redirection, adresses internes refusées.
+
+Une fonction d'agent qui demande une connexion (CRM, messagerie, agenda…) ne
+devient disponible que si une API de cette catégorie est connectée, testée et
+ouverte à l'agent. Sinon, l'agent prépare un brouillon que le client envoie
+lui-même.
+
+## Support
+
+Console → Agenci AI → Firmy → une entreprise → « Accès support » (avec un
+motif) : un lien de 30 minutes, **en lecture seule** — aucune modification,
+aucun export. L'accès est inscrit, avec son motif, dans le journal de
+l'entreprise, que ses admins lisent dans Administration → Confidentialité.
+
+## Tests
+
+```bash
+php generique/backoffice/php-api/tests/e2e_agenci.php
+```

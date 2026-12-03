@@ -63,11 +63,11 @@ if (!$a):
     <div class="tablewrap"><table class="rwd">
       <thead><tr><th>Agent</th><th>Kategoria</th><th class="num">Cena / mies.</th><th class="num">Kredyty / mies.</th><th class="num">Wersja</th><th class="num">Firmy</th><th>Status</th></tr></thead>
       <tbody>
-      <?php foreach ($agents as $k => $r): $d = $r['def']; $u = $uzycie[$k] ?? ['n' => 0, 'aktywne' => 0]; ?>
+      <?php foreach ($agents as $k => $r): $d = $r['def']; $u = $uzycie[$k] ?? ['n' => 0, 'aktywne' => 0]; $o = wsm_ai_offre($pdo, (string) $r['produit']); ?>
       <tr>
         <td data-l="Agent"><a href="agenci.php?kod=<?= h($k) ?>"><b><?= h((string) $r['nom']) ?></b></a><br><small class="mono"><?= h((string) $r['produit']) ?></small></td>
-        <td data-l="Kategoria"><?= h((string) ($d['categorie'] ?? '')) ?></td>
-        <td data-l="Cena / mies." class="num"><?= h((string) ($d['prix'] ?? '—')) ?> zł</td>
+        <td data-l="Kategoria"><?= h($o['categorie'] ?: '—') ?></td>
+        <td data-l="Cena / mies." class="num"><?= $o['prix'] !== null ? h(number_format($o['prix'], 2, ',', ' ')) . ' zł' : '—' ?></td>
         <td data-l="Kredyty / mies." class="num"><?= (int) $r['credits_mois'] ?></td>
         <td data-l="Wersja" class="num">v<?= (int) $r['wersja'] ?></td>
         <td data-l="Firmy" class="num"><?= (int) $u['n'] ?> <small>(<?= (int) $u['aktywne'] ?> aktywnych)</small></td>
@@ -97,9 +97,10 @@ else:
   <div class="kol2">
     <div class="panel">
       <h2><?= h((string) $a['nom']) ?> <?= $a['statut'] === 'publie' ? agenci_st('Opublikowany', 'ok') : agenci_st('Zawieszony', 'err') ?></h2>
-      <p><?= h((string) ($d['accroche'] ?? '')) ?></p>
+      <p><?= h(wsm_ai_txt($d['accroche'] ?? '', 'pl')) ?></p>
       <p class="muted"><?= h((string) ($d['mission'] ?? '')) ?></p>
-      <p><b>Cena:</b> <?= h((string) ($d['prix'] ?? '—')) ?> zł / mies. · <b>Kredyty:</b> <?= (int) $a['credits_mois'] ?> / mies. · <b>Wersja:</b> v<?= (int) $a['wersja'] ?></p>
+      <?php $o = wsm_ai_offre($pdo, (string) $a['produit']); ?>
+      <p><b>Cena:</b> <?= $o['prix'] !== null ? h(number_format($o['prix'], 2, ',', ' ')) . ' zł' : '—' ?> / mies. · <b>Kredyty:</b> <?= (int) $a['credits_mois'] ?> / mies. · <b>Wersja:</b> v<?= (int) $a['wersja'] ?></p>
       <h3>Funkcje</h3>
       <ul>
       <?php foreach ((array) ($d['fonctions'] ?? []) as $f): ?>

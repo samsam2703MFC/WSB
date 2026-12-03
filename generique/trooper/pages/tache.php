@@ -1,0 +1,138 @@
+<?php
+// Une tâche : la demande, le résultat et ses références, ce qui manque, et l'action proposée —
+// avec la validation (approuver, corriger, refuser). Les appels d'API proposés se corrigent en JSON.
+defined('TROOPER') || exit;
+$f = $ctx['firma']; $m = $ctx['membre'];
+$t = wsm_ai_tache($pdo, (int) $f['id'], (int) ($_GET['id'] ?? 0));
+$p = $t ? wsm_ai_poste($pdo, (int) $f['id'], (int) $t['poste_id']) : null;
+if (!$t || !$p || !wsm_ai_peut($m, 'utiliser', $p)) tr_aller('taches', [], 'Tâche introuvable.', 'err');
+$peutValider = wsm_ai_peut($m, 'valider', $p);
+
+if (tr_post()) {
+    $q = ['id' => $t['id']];
+    if (isset($_POST['decision'])) {
+        [$ok, $msg] = wsm_ai_valider($pdo, $f, $m, (int) $t['id'], (string) $_POST['decision'], (string) ($_POST['contenu'] ?? ''),
+                                     (string) ($_POST['commentaire'] ?? ''), array_map('strval', (array) ($_POST['args'] ?? [])));
+        tr_aller('tache', $q, $msg, $ok ? 'ok' : 'err');
+    }
+    if (isset($_POST['relancer']) && in_array($t['statut'], ['echouee', 'annulee'], true)) {
+        [$ok, $msg, $id] = wsm_ai_tache_creer($pdo, $f, $p, $m, (string) $t['fonction'], (string) $t['demande'], ['test' => (bool) $t['test']]);
+        if (!$ok) tr_aller('tache', $q, $msg, 'err');
+        tr_flash('Tâche relancée.');
+        tr_executer_puis($id, 'tache', ['id' => $id]);
+    }
+}
+$fn = null;
+foreach ((array) ($p['def']['fonctions'] ?? []) as $x) if ($x['id'] === $t['fonction']) $fn = $x;
+$a = $t['action'] ?? null;
+$appels = (array) ($a['appels'] ?? []);
+$sources = [];
+foreach ($t['references'] as $r) { $s = wsm_ai_source($pdo, (int) $f['id'], (int) substr((string) $r, 1)); $sources[$r] = $s ? $s['titre'] : 'document supprimé depuis'; }
+$enCours = $t['statut'] === 'en_cours';
+tr_head('Tâche #' . $t['id'], $ctx, 'taches', $enCours ? ['refresh' => 3] : []);
+?>
+<p class="fil"><a href="<?= e(tr_url('taches')) ?>">Tâches</a> › <a href="<?= e(tr_url('agent', ['id' => $p['id']])) ?>"><?= e($p['agent']['nom']) ?></a> › #<?= (int) $t['id'] ?></p>
+<div class="titre-ligne"><h1><?= e($fn['nom'] ?? $t['fonction']) ?></h1><?= tr_statut_tache($t['statut']) ?>
+  <?= $t['mode'] === 'demo' ? tr_tag('Démonstration', 'info') : tr_tag('Réel') ?><?= $t['test'] ? tr_tag('Test : actions en aperçu', 'info') : '' ?></div>
+
+<div class="colonnes">
+<div>
+<?php if ($enCours): ?>
+  <section class="carte attente"><div class="sablier" aria-hidden="true"></div><p><b><?= e($p['agent']['nom']) ?> travaille…</b><br>
+    <span class="doux petit">Cette page se met à jour toute seule.</span></p></section>
+<?php elseif (in_array($t['statut'], ['echouee', 'annulee'], true)): ?>
+  <section class="carte zone-danger"><h2><?= $t['statut'] === 'echouee' ? 'La tâche a échoué' : 'La tâche a été annulée' ?></h2>
+    <p><?= e($t['erreur'] ?: 'Aucune précision.') ?></p>
+    <?php if ($et = wsm_ai_poste_etat($pdo, $f, $p)): if ($et['code'] === 'actif' || ($t['test'] && tr_admin($ctx))): ?>
+      <form method="post"><?= tr_csrf_field() ?><button class="btn" name="relancer" value="1" type="submit">Relancer la même demande</button></form>
+    <?php endif; endif; ?>
+  </section>
+<?php endif; ?>
+
+<?php if ($t['resultat'] !== ''): ?>
+<section class="carte resultat">
+  <h2>Résultat</h2>
+  <div class="md"><?= tr_md((string) $t['resultat']) ?></div>
+  <?php if ($sources): ?><p class="refs petit"><b>Sources :</b> <?php foreach ($sources as $r => $ti): ?><span class="ref"><?= e($r) ?> · <?= e($ti) ?></span> <?php endforeach; ?></p><?php endif; ?>
+  <?php if ($t['manque']): ?><div class="encadre petit"><b>Ce qui manquait pour aller plus loin</b> — l'agent ne l'a pas inventé :
+    <ul><?php foreach ($t['manque'] as $x): ?><li><?= e($x) ?></li><?php endforeach; ?></ul>
+    <?php if (tr_admin($ctx)): ?><a href="<?= e(tr_url('connaissances', ['poste' => $p['id']])) ?>">Ajouter un document</a><?php endif; ?></div><?php endif; ?>
+</section>
+<?php endif; ?>
+
+<?php if ($a && ($a['contenu'] ?? '') !== '' || $appels): ?>
+<section class="carte action" id="action">
+  <div class="entete-carte"><h2>Action proposée</h2><?= tr_tag(TR_ACTIONS[$t['action_statut']] ?? ($t['action_statut'] ?: '—'), in_array($t['action_statut'], ['executee', 'a_envoyer_par_vous'], true) ? 'ok' : ($t['action_statut'] === 'a_valider' ? 'warn' : '')) ?></div>
+  <?php $valider = $t['action_statut'] === 'a_valider' && $peutValider; ?>
+  <?php if ($valider): ?><form method="post" class="pile"><?= tr_csrf_field() ?><?php endif; ?>
+  <?php if (($a['contenu'] ?? '') !== ''): ?>
+    <dl class="dates petit">
+      <dt>Type</dt><dd><?= e($a['type'] ?? '') ?></dd>
+      <?php if (($a['destinataire'] ?? '') !== ''): ?><dt>Destinataire</dt><dd><?= e($a['destinataire']) ?></dd><?php endif; ?>
+      <?php if (($a['objet'] ?? '') !== ''): ?><dt>Objet</dt><dd><?= e($a['objet']) ?></dd><?php endif; ?>
+    </dl>
+    <?php if ($valider): ?>
+      <label>Contenu — corrigez-le si besoin <textarea name="contenu" rows="10"><?= e((string) $a['contenu']) ?></textarea></label>
+    <?php else: ?>
+      <pre class="contenu" id="contenu"><?= e((string) $a['contenu']) ?></pre>
+      <?php if ($t['action_statut'] === 'a_envoyer_par_vous'): ?><p class="petit">Aucune API n'est branchée pour cet envoi : copiez ce texte et envoyez-le vous-même.
+        <button type="button" class="btn" onclick="navigator.clipboard.writeText(document.getElementById('contenu').innerText);this.textContent='Copié'">Copier</button></p><?php endif; ?>
+    <?php endif; ?>
+  <?php endif; ?>
+
+  <?php if ($appels): ?>
+    <h3>Appels à vos API</h3>
+    <p class="petit doux">Rien n'a été envoyé. Ces écritures partent seulement si vous approuvez — et seulement si l'API et l'opération sont toujours connectées et permises.</p>
+    <?php foreach ($appels as $i => $ap): $restes = wsm_ai_api_libelles_restants($ap['args'] ?? []); ?>
+      <div class="appel">
+        <p><span class="mono meth <?= e(strtolower((string) $ap['methode'])) ?>"><?= e($ap['methode']) ?></span> <span class="mono"><?= e($ap['chemin']) ?></span> <small class="doux">· <?= e($ap['api']) ?></small></p>
+        <?php if ($valider): ?>
+          <label>Arguments (JSON) <?php if ($restes): ?><small class="attention">Remplacez les données masquées <?= e(implode(', ', $restes)) ?> par les vraies valeurs avant d'approuver.</small><?php endif; ?>
+            <textarea name="args[<?= (int) $i ?>]" rows="6" class="mono"><?= e(json_encode($ap['args'] ?? new stdClass(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?></textarea></label>
+        <?php else: ?>
+          <pre class="mono petit"><?= e(json_encode($ap['args'] ?? new stdClass(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?></pre>
+        <?php endif; ?>
+        <?php if (isset($a['resultats'][$i])): $r = $a['resultats'][$i]; ?>
+          <p class="petit"><?= $r['ok'] ? tr_tag('Exécuté · ' . $r['code'], 'ok') : tr_tag('Échec' . ($r['code'] ? ' · ' . $r['code'] : ''), 'err') ?> <span class="doux"><?= e(mb_substr((string) $r['detail'], 0, 300)) ?></span></p>
+        <?php endif; ?>
+      </div>
+    <?php endforeach; ?>
+  <?php endif; ?>
+
+  <?php if ($valider): ?>
+    <label>Commentaire (facultatif) <input type="text" name="commentaire" maxlength="500"></label>
+    <div class="actions"><button class="btn primaire" name="decision" value="approuver" type="submit"><?= $appels ? 'Approuver et exécuter' : 'Approuver' ?></button>
+      <button class="btn danger" name="decision" value="refuser" type="submit">Refuser</button></div>
+  </form>
+  <?php elseif ($t['action_statut'] === 'a_valider'): ?>
+    <p class="petit doux">En attente d'une personne habilitée à valider pour cet agent.</p>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
+</div>
+<aside>
+<section class="carte petit">
+  <h2>Demande</h2>
+  <p class="demande"><?= nl2br(e((string) $t['demande'])) ?></p>
+  <?php if ((int) $t['masques'] > 0): ?><p class="doux"><?= (int) $t['masques'] ?> donnée(s) sensible(s) masquée(s) avant envoi.</p><?php endif; ?>
+</section>
+<?php if (!empty($a['trace'])): ?>
+<section class="carte petit">
+  <h2>Appels faits pendant la tâche</h2>
+  <ul class="trace"><?php foreach ($a['trace'] as $x): ?>
+    <li><span class="mono meth <?= e(strtolower((string) $x['methode'])) ?>"><?= e($x['methode']) ?></span> <span class="mono"><?= e($x['chemin']) ?></span>
+      — <?= $x['statut'] === 'propose' ? 'proposé, non exécuté' : 'lu (' . e($x['statut']) . ')' ?> <small class="doux"><?= e($x['api']) ?></small></li>
+  <?php endforeach; ?></ul>
+</section>
+<?php endif; ?>
+<section class="carte petit">
+  <h2>Détails</h2>
+  <dl class="dates">
+    <dt>Créée</dt><dd><?= e(tr_date($t['created_at'], $f, true)) ?></dd>
+    <dt>Crédits</dt><dd><?= (int) $t['credits'] ?></dd>
+    <?php if (tr_admin($ctx)): ?><dt>Moteur</dt><dd><?= e($t['modele']) ?> · v<?= (int) $t['wersja'] ?></dd><?php endif; ?>
+  </dl>
+</section>
+</aside>
+</div>
+<?php tr_foot();

@@ -6,6 +6,7 @@
 #    <site>/shop/               la vitrine (+ ds/<slug>/ : chaque design system compilé)
 #    <site>/backoffice/         la console
 #    <site>/backoffice/api/     l'API PHP (sans data/, sans base, sans config locale)
+#    <site>/trooper/            l'espace client des Agents IA (admin client + application)
 #    <site>/.htaccess           en-têtes de sécurité
 #    <site>/index.html          « / » → la boutique
 #
@@ -62,6 +63,12 @@ HTML
 #    répond (sinon 404) que sur le site du siège : lui seul a, dans sa
 #    configuration, la clé maîtresse et la liste des téléphones.
 cp -r "$G/siege" "$SITE/siege"
+
+# -- trooper/ : l'espace client des Agents IA (/trooper/). Présent dans chaque
+#    version, mais il ne répond (sinon 503) que si la fonction « agenci » est
+#    activée pour la boutique. pages/ est fermé au web (.htaccess) et chaque
+#    page refuse d'être appelée hors de index.php.
+cp -r "$G/trooper" "$SITE/trooper"
 
 # -- landing/ : l'ancienne page d'accueil, qui ne fait plus que rediriger —
 #    mais son content_seed.json nourrit le jeu de départ (seed.php le lit en

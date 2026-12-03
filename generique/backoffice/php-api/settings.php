@@ -90,7 +90,7 @@ function wsm_settings_fields(): array {
                              . 'Prawo komunikacji elektronicznej (art. 398) wymaga uprzedniej zgody, a wyjątek dla dotychczasowych klientów jest w Polsce niepewny. Włącz tylko po opinii prawnika.'],
         // Claude : traductions, rédaction des newsletters et SMS, lecture des factures PDF.
         'anthropic_api_key' => ['claude', 'Klucz API Claude', ['anthropic_api_key'], 'WSM_ANTHROPIC_API_KEY', 'secret',
-                             'console.anthropic.com → API Keys. Tłumaczenia, pisanie newsletterów i SMS-ów, odczyt faktur zakupu z PDF.'],
+                             'console.anthropic.com → API Keys. Tłumaczenia, pisanie newsletterów i SMS-ów, odczyt faktur zakupu z PDF, agenci AI (Trooper).'],
 
         // Allegro : la deuxième vitrine (allegro.php).
         'allegro.client_id'     => ['allegro', 'Client ID', ['allegro', 'client_id'], 'WSM_ALLEGRO_CLIENT_ID', 'text',

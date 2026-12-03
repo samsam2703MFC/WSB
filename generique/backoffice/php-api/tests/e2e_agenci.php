@@ -404,5 +404,13 @@ echo "\n-- eksport --\n";
 $x = json_encode(wsm_ai_export($pdo, (int) $fa['id']), JSON_UNESCAPED_UNICODE);
 ok('export complet, sans jeton chiffré ni en clair', str_contains($x, 'Tarifs') && str_contains($x, 'CRM') && !str_contains($x, 'tok_SECRET') && !str_contains($x, '"v1:'));
 
+echo "\n-- dostęp serwisowy --\n";
+[$sOk, , $sLien] = wsm_ai_support_ouvrir($pdo, (int) $fa['id'], 'serwis@trooper.test', 'Sprawdzenie błędu API');
+ok('dostęp serwisowy: link 30 min', $sOk && str_contains($sLien, 'p=lien'));
+ok('powód bez 5 znaków: odmowa', wsm_ai_support_ouvrir($pdo, (int) $fa['id'], 'serwis@trooper.test', 'x')[0] === false);
+$jr = wsm_ai_journal_lire($pdo, (int) $fa['id'], 5);
+ok('klient widzi dostęp w dzienniku, z powodem', ($jr[0]['action'] ?? '') === 'acces_support' && str_contains((string) $jr[0]['detail'], 'Sprawdzenie błędu API'));
+ok('dziennik innej firmy: nic z tej', !in_array('Sprawdzenie błędu API', array_column(wsm_ai_journal_lire($pdo, 999999), 'detail'), true));
+
 echo "\n" . ($fail ? "✗ $fail échec(s), $pass réussite(s)\n" : "✓ $pass vérifications, toutes vertes\n");
 exit($fail ? 1 : 0);

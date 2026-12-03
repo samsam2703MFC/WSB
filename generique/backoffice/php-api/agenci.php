@@ -138,6 +138,15 @@ function wsm_ai_journal(PDO $pdo, int $firmaId, string $acteur, string $action, 
     } catch (Throwable $e) { /* le journal ne fait jamais échouer l'opération */ }
 }
 
+/** Les dernières lignes du journal d'une entreprise — montrées à ses admins (Confidentialité), accès support compris. */
+function wsm_ai_journal_lire(PDO $pdo, int $firmaId, int $limite = 30): array {
+    try {
+        $st = $pdo->prepare("SELECT acteur, action, detail, created_at FROM wsm_ai_journal WHERE firma_id = ? ORDER BY id DESC LIMIT " . max(1, min(200, $limite)));
+        $st->execute([$firmaId]);
+        return $st->fetchAll();
+    } catch (Throwable $e) { return []; }
+}
+
 /** La clé Claude de la boutique (Klucze i integracje → anthropic_api_key). */
 function wsm_ai_cle(): string {
     if (is_file(__DIR__ . '/translate.php')) {
@@ -1618,7 +1627,7 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
 
 // ---------------------------------------------------------------------------
 //  L'horloge : expirations, validations, purges, automatisations
-//  (zegar.php, chaque minute ; cli : php agenci_cli.php tick)
+//  (zegar.php, chaque minute, lancé par « wsm zegar --toutes » depuis /etc/cron.d)
 // ---------------------------------------------------------------------------
 
 function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
@@ -1850,4 +1859,120 @@ function wsm_ai_recettes(PDO $pdo, string $mois): array {
     $st->execute(array_merge([$deb, date('Y-m-01 00:00:00', (int) strtotime('+1 month', (int) strtotime($deb)))], $prods));
     $r = $st->fetch();
     return ['total' => (int) $r['t'], 'lignes' => (int) $r['n']];
+}
+
+// ---------------------------------------------------------------------------
+//  Espace client (generique/trooper/) : profil, onboarding, offre, suppression
+// ---------------------------------------------------------------------------
+
+/** Un texte du catalogue : chaîne simple ou {fr, pl, en}. */
+function wsm_ai_txt($v, string $lang = 'fr'): string {
+    if (is_array($v)) return (string) ($v[$lang] ?? $v['fr'] ?? (reset($v) ?: ''));
+    return (string) ($v ?? '');
+}
+
+/** L'offre d'un agent dans la boutique : prix TTC, rayon, adresse de la fiche. Fail-soft. */
+function wsm_ai_offre(PDO $pdo, string $produit): array {
+    $o = ['prix' => null, 'categorie' => '', 'url' => '', 'visible' => false];
+    if ($produit === '') return $o;
+    try {
+        $st = $pdo->prepare("SELECT p.prix, p.slug, p.shop_visible, c.name AS cat FROM wsm_products p LEFT JOIN wsm_categories c ON c.id = p.category_id WHERE p.id = ?");
+        $st->execute([$produit]);
+        $r = $st->fetch();
+    } catch (Throwable $e) { $r = false; }
+    if (!$r) return $o;
+    $o['prix'] = (float) $r['prix'];
+    $o['categorie'] = (string) ($r['cat'] ?? '');
+    $o['visible'] = (int) $r['shop_visible'] === 1;
+    if ((string) $r['slug'] !== '') {
+        try {
+            if (!function_exists('wsm_shop_base_url')) require_once __DIR__ . '/shop.php';
+            $o['url'] = rtrim(wsm_shop_base_url(), '/') . '/p/' . rawurlencode((string) $r['slug']);
+        } catch (Throwable $e) { $o['url'] = ''; }
+    }
+    return $o;
+}
+
+/** Présenter l'entreprise (étape 1) et les réglages de l'espace. */
+function wsm_ai_firma_profil(PDO $pdo, array $firma, array $membre, array $in): array {
+    if (!wsm_ai_peut($membre, 'admin')) return [false, 'Réservé au propriétaire et aux administrateurs.'];
+    $nom = mb_substr(trim((string) ($in['nom'] ?? $firma['nom'])), 0, 200);
+    if (mb_strlen($nom) < 2) return [false, 'Le nom de l\'entreprise est obligatoire.'];
+    $site = trim((string) ($in['site'] ?? ''));
+    if ($site !== '' && !preg_match('#^https?://[^\s]+$#i', $site)) $site = 'https://' . ltrim($site, '/');
+    if ($site !== '' && !filter_var($site, FILTER_VALIDATE_URL)) return [false, 'Adresse du site invalide.'];
+    $langue = in_array((string) ($in['langue'] ?? ''), ['fr', 'en', 'pl'], true) ? (string) $in['langue'] : (string) $firma['langue'];
+    $fuseau = (string) ($in['fuseau'] ?? $firma['fuseau']);
+    if (!in_array($fuseau, DateTimeZone::listIdentifiers(), true)) $fuseau = 'Europe/Paris';
+    $budget = max(0, (int) ($in['budget_global'] ?? $firma['budget_global']));
+    $demo = array_key_exists('mode_demo', $in) ? (!empty($in['mode_demo']) ? 1 : 0) : (int) $firma['mode_demo'];
+    $pdo->prepare("UPDATE wsm_ai_firmy SET nom = ?, activite = ?, objectifs = ?, ton = ?, site = ?, langue = ?, fuseau = ?, budget_global = ?, mode_demo = ?, updated_at = ? WHERE id = ?")
+        ->execute([$nom, mb_substr(trim((string) ($in['activite'] ?? '')), 0, 2000), mb_substr(trim((string) ($in['objectifs'] ?? '')), 0, 2000),
+                   mb_substr(trim((string) ($in['ton'] ?? '')), 0, 1000), mb_substr($site, 0, 300), $langue, $fuseau, $budget, $demo,
+                   wsm_ai_maintenant(), (int) $firma['id']]);
+    wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'entreprise_modifiee', $demo ? 'mode démonstration' : '');
+    return [true, 'Présentation enregistrée.'];
+}
+
+/** Une étape d'onboarding qui ne se déduit pas des données (2 : agents vus, 4 : connexions vues). */
+function wsm_ai_onboarding_marquer(PDO $pdo, int $firmaId, int $etape): void {
+    $bit = 1 << max(0, min(10, $etape));
+    $pdo->prepare("UPDATE wsm_ai_firmy SET onboarding = onboarding | ? WHERE id = ?")->execute([$bit, $firmaId]);
+}
+
+/**
+ * La progression de l'onboarding, déduite de ce qui existe : elle se reprend
+ * où on l'a laissée, et un agent configuré s'active sans attendre les autres.
+ * @return list<array{n:int, titre:string, fait:bool, page:string, texte:string}>
+ */
+function wsm_ai_onboarding(PDO $pdo, array $firma): array {
+    $fid = (int) $firma['id'];
+    $postes = wsm_ai_postes($pdo, $fid);
+    $nbSources = (int) (function () use ($pdo, $fid) { $s = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_sources WHERE firma_id = ? AND statut = 'pret'"); $s->execute([$fid]); return $s->fetchColumn(); })();
+    $apis = wsm_ai_apis($pdo, $fid);
+    $configures = 0; $actifs = 0;
+    foreach ($postes as $p) {
+        $ok = true;
+        foreach ((array) ($p['def']['champs'] ?? []) as $c) if (!empty($c['requis']) && trim((string) ($p['config'][$c['id']] ?? '')) === '') $ok = false;
+        if ($ok) $configures++;
+        if ($p['statut'] === 'actif') $actifs++;
+    }
+    $bits = (int) $firma['onboarding'];
+    return [
+        ['n' => 1, 'titre' => 'Présenter votre entreprise', 'fait' => trim((string) $firma['activite']) !== '', 'page' => 'entreprise',
+         'texte' => 'Activité, objectifs, ton : ce que chaque agent doit savoir de vous.'],
+        ['n' => 2, 'titre' => 'Découvrir les agents', 'fait' => ($bits & (1 << 2)) !== 0, 'page' => 'agents',
+         'texte' => 'Ce que fait chacun, ce qui est inclus dans votre offre, ce qui est à configurer.'],
+        ['n' => 3, 'titre' => 'Ajouter vos documents', 'fait' => $nbSources > 0, 'page' => 'connaissances',
+         'texte' => 'FAQ, tarifs, procédures : vos agents répondent à partir de vos sources, vérifiées et masquées.'],
+        ['n' => 4, 'titre' => 'Connecter vos services', 'fait' => $apis !== [] || ($bits & (1 << 4)) !== 0, 'page' => 'connexions',
+         'texte' => 'Vos API (Swagger, URL, jeton). Facultatif : beaucoup de fonctions marchent sans.'],
+        ['n' => 5, 'titre' => 'Configurer chaque agent', 'fait' => $postes !== [] && $configures === count($postes), 'page' => 'agents',
+         'texte' => $configures . ' sur ' . count($postes) . ' agent(s) configuré(s).'],
+        ['n' => 6, 'titre' => 'Tester et activer', 'fait' => $actifs > 0, 'page' => 'agents',
+         'texte' => $actifs . ' agent(s) actif(s). Un agent testé s\'active sans attendre les autres.'],
+    ];
+}
+
+/** Ouverture de session : le membre invité devient actif, sa dernière connexion est notée. */
+function wsm_ai_membre_connecte(PDO $pdo, string $email): void {
+    $pdo->prepare("UPDATE wsm_ai_membres SET statut = 'actif', last_login = ? WHERE email = ? AND statut <> 'desactive'")
+        ->execute([wsm_ai_maintenant(), strtolower(trim($email))]);
+}
+
+/** Le propriétaire supprime tout l'espace (nom recopié à l'identique ; réauthentification vérifiée par l'appelant). */
+function wsm_ai_espace_supprimer(PDO $pdo, array $firma, array $membre, string $nomSaisi): array {
+    if (!wsm_ai_peut($membre, 'proprietaire')) return [false, 'Seul le propriétaire peut supprimer l\'espace.'];
+    if (trim($nomSaisi) !== trim((string) $firma['nom'])) return [false, 'Recopiez exactement le nom de l\'entreprise pour confirmer.'];
+    return wsm_ai_purger($pdo, (int) $firma['id'], (string) $membre['email'], 'suppression demandée par le propriétaire');
+}
+
+/** Les validations qu'un membre peut traiter. */
+function wsm_ai_a_valider(PDO $pdo, array $firma, array $membre): array {
+    $out = [];
+    foreach (wsm_ai_taches($pdo, (int) $firma['id'], $membre, ['statut' => 'a_valider'], 200) as $t) {
+        $p = wsm_ai_poste($pdo, (int) $firma['id'], (int) $t['poste_id']);
+        if ($p && wsm_ai_peut($membre, 'valider', $p)) $out[] = $t;
+    }
+    return $out;
 }

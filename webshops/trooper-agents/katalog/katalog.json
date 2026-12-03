@@ -149,7 +149,7 @@
  "slajdy": [
   {
    "zdjecie": "zdjecia/hero.webp",
-   "link": "trooper/essai",
+   "link": "../trooper/?p=essai",
    "teksty": {
     "pl": {
      "eyebrow": "Agenci AI dla firm",
