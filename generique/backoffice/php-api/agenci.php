@@ -1730,6 +1730,102 @@ function wsm_ai_fin_acces(PDO $pdo, int $firmaId, string $maint): void {
 }
 
 // ---------------------------------------------------------------------------
+//  Console : les gestes de l'équipe Trooper sur une entreprise (journalisés)
+// ---------------------------------------------------------------------------
+
+/** L'état qu'aurait l'entreprise sans suspension : abonnement couvert, essai en cours, etc. */
+function wsm_ai_etat_naturel(PDO $pdo, array $f, ?int $now = null): string {
+    $now = $now ?? time();
+    $st = $pdo->prepare("SELECT MAX(valide_jusqu) FROM wsm_ai_postes WHERE firma_id = ? AND origine = 'abonnement'");
+    $st->execute([(int) $f['id']]);
+    $max = $st->fetchColumn();
+    if ($max && strtotime((string) $max) >= $now) return 'abonne';
+    if (!empty($f['essai_fin']) && strtotime((string) $f['essai_fin']) >= $now) return 'essai';
+    if (empty($f['essai_debut']) && !$max) return 'en_attente';
+    return $max ? 'abonnement_expire' : 'essai_expire';
+}
+
+/** Prolonger l'essai de N jours (y compris un essai terminé dont les données sont encore là). */
+function wsm_ai_essai_prolonger(PDO $pdo, int $firmaId, int $jours, string $kto): array {
+    $f = wsm_ai_firma($pdo, $firmaId);
+    if (!$f) return [false, 'Nie ma takiej firmy.'];
+    if ($jours < 1 || $jours > 90) return [false, 'Od 1 do 90 dni.'];
+    if (!in_array($f['etat'], ['essai', 'essai_expire'], true) || in_array($f['donnees'], ['suppression_en_cours', 'supprimees'], true))
+        return [false, 'Przedłużyć można tylko trwający albo zakończony okres próbny, którego dane jeszcze istnieją.'];
+    $fin = max(time(), (int) strtotime((string) $f['essai_fin'])) + $jours * 86400;
+    $ret = (int) wsm_ai_param($pdo, 'retention_jours');
+    $pdo->prepare("UPDATE wsm_ai_firmy SET etat = 'essai', essai_fin = ?, purge_le = ?, donnees = 'conservees', updated_at = ? WHERE id = ?")
+        ->execute([wsm_ai_maintenant($fin), wsm_ai_maintenant($fin + $ret * 86400), wsm_ai_maintenant(), $firmaId]);
+    wsm_ai_journal($pdo, $firmaId, $kto, 'essai_prolonge', "+$jours j → " . date('Y-m-d', $fin));
+    return [true, "Okres próbny przedłużony do " . date('d.m.Y', $fin) . '.'];
+}
+
+/** Suspendre ou réactiver une entreprise (incident, impayé, abus). Le motif est montré au client. */
+function wsm_ai_firma_suspendre(PDO $pdo, int $firmaId, bool $suspendre, string $motif, string $kto): array {
+    $f = wsm_ai_firma($pdo, $firmaId);
+    if (!$f) return [false, 'Nie ma takiej firmy.'];
+    if ($suspendre) {
+        if (trim($motif) === '') return [false, 'Podaj powód — klient go zobaczy.'];
+        $pdo->prepare("UPDATE wsm_ai_firmy SET etat = 'suspendu', motif = ?, updated_at = ? WHERE id = ?")->execute([mb_substr(trim($motif), 0, 250), wsm_ai_maintenant(), $firmaId]);
+        wsm_ai_fin_acces($pdo, $firmaId, wsm_ai_maintenant());
+        wsm_ai_journal($pdo, $firmaId, $kto, 'suspendu', $motif);
+        return [true, 'Firma zawieszona.'];
+    }
+    if ($f['etat'] !== 'suspendu') return [false, 'Firma nie jest zawieszona.'];
+    $etat = wsm_ai_etat_naturel($pdo, $f);
+    $pdo->prepare("UPDATE wsm_ai_firmy SET etat = ?, motif = '', updated_at = ? WHERE id = ?")->execute([$etat, wsm_ai_maintenant(), $firmaId]);
+    wsm_ai_journal($pdo, $firmaId, $kto, 'reactive', $etat);
+    return [true, 'Firma przywrócona (' . (WSM_AI_ETATS[$etat] ?? $etat) . ').'];
+}
+
+/** Les exceptions de modèle d'une entreprise, par type de tâche (vide = le profil). */
+function wsm_ai_exceptions_zapisz(PDO $pdo, int $firmaId, array $v, string $kto): array {
+    $out = [];
+    foreach (array_keys(WSM_AI_PROFILS_DEFAUT) as $type) {
+        $m = trim((string) ($v[$type] ?? ''));
+        if ($m === '') continue;
+        if (!preg_match('/^claude-[a-z0-9.-]{3,60}$/', $m)) return [false, "Model dla „{$type}”: identyfikator w formie claude-…."];
+        $out[$type] = $m;
+    }
+    $pdo->prepare("UPDATE wsm_ai_firmy SET exceptions_json = ?, updated_at = ? WHERE id = ?")->execute([json_encode($out ?: new stdClass()), wsm_ai_maintenant(), $firmaId]);
+    wsm_ai_journal($pdo, $firmaId, $kto, 'exceptions_modele', $out ? json_encode($out) : 'aucune');
+    return [true, $out ? 'Wyjątki zapisane.' : 'Wyjątki usunięte — obowiązują profile.'];
+}
+
+/**
+ * Un lien de connexion pour le propriétaire, généré depuis la console (il n'a
+ * plus accès à sa boîte, par exemple). Journalisé, visible par le client.
+ */
+function wsm_ai_lien_proprietaire(PDO $pdo, int $firmaId, string $kto): array {
+    $f = wsm_ai_firma($pdo, $firmaId);
+    if (!$f || $f['donnees'] === 'supprimees') return [false, 'Nie ma takiej firmy albo jej dane są usunięte.', ''];
+    $st = $pdo->prepare("SELECT email FROM wsm_ai_membres WHERE firma_id = ? AND role = 'proprietaire' AND statut <> 'desactive'");
+    $st->execute([$firmaId]);
+    $email = (string) $st->fetchColumn();
+    if ($email === '') return [false, 'Firma nie ma właściciela.', ''];
+    $j = wsm_ai_jeton_creer($pdo, $email, 'connexion', '', 60);
+    if ($j === null) return [false, 'Zbyt wiele linków dla tego adresu w ostatniej godzinie.', ''];
+    wsm_ai_journal($pdo, $firmaId, $kto, 'lien_console', "lien de connexion généré pour $email (1 h)");
+    return [true, "Link dla $email, ważny 1 godzinę, jednorazowy.", wsm_ai_url('lien', ['j' => $j])];
+}
+
+/**
+ * ACCÈS SUPPORT : explicite, motivé, limité à 30 minutes, en LECTURE SEULE,
+ * journalisé et visible par le client dans son journal. Le lien est pour la
+ * personne de la console qui le demande, pas pour le client.
+ */
+function wsm_ai_support_ouvrir(PDO $pdo, int $firmaId, string $emailConsole, string $motif): array {
+    $f = wsm_ai_firma($pdo, $firmaId);
+    if (!$f || $f['donnees'] === 'supprimees') return [false, 'Nie ma takiej firmy albo jej dane są usunięte.', ''];
+    if (mb_strlen(trim($motif)) < 5) return [false, 'Podaj powód dostępu (min. 5 znaków) — trafi do dziennika klienta.', ''];
+    if (!filter_var($emailConsole, FILTER_VALIDATE_EMAIL)) return [false, 'Twoje konto konsoli nie ma adresu e-mail.', ''];
+    $j = wsm_ai_jeton_creer($pdo, $emailConsole, 'support:' . $firmaId, '', 30);
+    if ($j === null) return [false, 'Zbyt wiele linków w ostatniej godzinie.', ''];
+    wsm_ai_journal($pdo, $firmaId, $emailConsole, 'acces_support', mb_substr(trim($motif), 0, 300) . ' — 30 min, lecture seule');
+    return [true, 'Dostęp serwisowy: 30 minut, tylko podgląd, zapisany w dzienniku klienta.', wsm_ai_url('lien', ['j' => $j])];
+}
+
+// ---------------------------------------------------------------------------
 //  Console : chiffres de pilotage
 // ---------------------------------------------------------------------------
 
