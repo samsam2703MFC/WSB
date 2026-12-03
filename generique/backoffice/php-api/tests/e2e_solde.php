@@ -396,7 +396,8 @@ $appels = [];                       // tous les appels Stripe, dans l'ordre
 $piMode = 'succeeded';              // comment répond la création d'un PaymentIntent hors session
 $sessionPaid = [];                  // session => PaymentIntent relu chez Stripe
 $pis = [];                          // PaymentIntents relus
-wsm_stripe_transport(function ($m, $p, $params, $acct, $idem) use (&$appels, &$piMode, &$sessions, &$pis) {
+$recherche = [];
+wsm_stripe_transport(function ($m, $p, $params, $acct, $idem) use (&$appels, &$piMode, &$sessions, &$pis, &$recherche) {
     $appels[] = ['m' => $m, 'p' => $p, 'params' => $params, 'acct' => $acct, 'idem' => $idem];
     if ($m === 'POST' && $p === '/v1/checkout/sessions') {
         $sid = 'cs_test_a' . (count($sessions) + 1);
@@ -411,6 +412,10 @@ wsm_stripe_transport(function ($m, $p, $params, $acct, $idem) use (&$appels, &$p
             'payment_intent' => ['id' => 'pi_decl_' . count($appels), 'status' => 'requires_payment_method'] + $pi]]];
         if ($piMode === 'panne') return [0, null];
         return [200, $pi];
+    }
+    if ($m === 'GET' && $p === '/v1/payment_intents/search') {
+        foreach ($recherche as $c => $pi) if (str_contains((string) ($params['query'] ?? ''), $c)) return [200, ['data' => [$pi]]];
+        return [200, ['data' => []]];
     }
     if ($m === 'GET' && str_starts_with($p, '/v1/payment_intents/')) {
         $id = substr($p, strlen('/v1/payment_intents/'));
@@ -600,19 +605,19 @@ ok('panne de transport : en attente, l\'option reste active, aucun e-mail', $cod
    && (int) $pdo->query("SELECT COUNT(*) FROM wsm_payments p JOIN wsm_orders o ON o.id = p.order_id WHERE o.code = " . $pdo->quote($codeT) . " AND p.status = 'hs_attente'")->fetchColumn() === 1);
 $piMode = 'succeeded';
 $av = $posts();
-$z = wsm_ai_zegar($pdo, time() + 60);
+$z = wsm_ai_zegar($pdo, time() + 200);
 $idemPanne = array_values(array_filter($appels, fn($a) => $a['p'] === '/v1/payment_intents' && $a['m'] === 'POST'));
 ok('l\'horloge rejoue la requête avec la même clé d\'idempotence : crédité une fois, pas d\'échec',
    $posts() === $av + 1 && end($idemPanne)['idem'] === 'pi-' . $codeT && wsm_ai_solde($pdo, $idQ) === 21000 && (int) $fQ()['solde_auto'] === 1 && !$mails && $z['recharges_reglees'] === 1,
    [$posts() - $av, wsm_ai_solde($pdo, $idQ), $z]);
-wsm_ai_zegar($pdo, time() + 120);
+wsm_ai_zegar($pdo, time() + 260);
 ok('… un tour de plus ne rejoue rien', $posts() === $av + 1 && wsm_ai_solde($pdo, $idQ) === 21000);
 // Deux pannes de suite : échec (désactivation, e-mail).
 $piMode = 'panne'; $mails = [];
 $pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 1, solde_auto_at = NULL WHERE id = ?")->execute([$idQ]);
 wsm_ai_solde_mouvement($pdo, $idQ, 'ajustement', 1000 - wsm_ai_solde($pdo, $idQ), 'test:panne2', '', 'test');
 $codeT2 = wsm_ai_solde_auto_verifier($pdo, $fQ());
-wsm_ai_zegar($pdo, time() + 60);
+wsm_ai_zegar($pdo, time() + 200);
 ok('deux pannes de suite : une seule relance, puis échec (option désactivée, e-mail)', $codeT2 !== null && (int) $fQ()['solde_auto'] === 0 && count($mails) === 1 && wsm_ai_solde($pdo, $idQ) === 1000,
    [$codeT2, count($mails)]);
 $piMode = 'succeeded';
@@ -642,6 +647,60 @@ ok('événement signé d\'un autre compte : non crédité', $hA === 409 && wsm_a
 ok('payment_intent.succeeded signé : +20000 une seule fois (même événement rejoué, autre événement du même PaymentIntent)',
    $hG === 200 && $hG2 === 200 && $hG3 === 200 && wsm_ai_solde($pdo, $idQ) === 21000, wsm_ai_solde($pdo, $idQ));
 $piMode = 'succeeded';
+
+// Reprise d'un prélèvement dont la réponse s'est perdue : recherche d'abord, nouvel essai identique ensuite, jamais après 23 h.
+$reset = function (string $ref) use ($pdo, $idQ) {
+    $pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 1, solde_auto_at = NULL, stripe_customer = 'cus_auto1', stripe_pm = 'pm_auto1', stripe_compte = 'acct_1Sklep' WHERE id = ?")->execute([$idQ]);
+    wsm_ai_solde_mouvement($pdo, $idQ, 'ajustement', 1000 - wsm_ai_solde($pdo, $idQ), $ref, '', 'test');
+};
+$derniersPost = function () use (&$appels) { return array_values(array_filter($appels, fn($a) => $a['p'] === '/v1/payment_intents' && $a['m'] === 'POST')); };
+// a) la recherche trouve un PaymentIntent réussi : crédité une fois, aucun POST.
+$piMode = 'panne'; $mails = []; $reset('test:rep1');
+$codeR = wsm_ai_solde_auto_verifier($pdo, $fQ());
+$oR = $pdo->query("SELECT * FROM wsm_orders WHERE code = " . $pdo->quote($codeR))->fetch();
+$recherche[$codeR] = ['id' => 'pi_trouve1', 'status' => 'succeeded', 'amount' => (int) $oR['total_gross'], 'currency' => 'pln', 'customer' => 'cus_auto1', 'payment_method' => 'pm_auto1', 'metadata' => ['order_code' => $codeR, 'trooper_auto' => '1']];
+$av = $posts();
+wsm_ai_zegar($pdo, time() + 30);
+ok('moins de 2 minutes : on attend, on ne cherche pas encore', $posts() === $av && wsm_ai_solde($pdo, $idQ) === 1000);
+wsm_ai_zegar($pdo, time() + 200); wsm_ai_zegar($pdo, time() + 260);
+ok('la recherche trouve un PaymentIntent réussi : crédité une seule fois, aucun nouveau POST, l\'option reste active',
+   $posts() === $av && wsm_ai_solde($pdo, $idQ) === 21000 && (int) $fQ()['solde_auto'] === 1 && !$mails, [$posts() - $av, wsm_ai_solde($pdo, $idQ)]);
+unset($recherche[$codeR]);
+// b) rien trouvé à 1 h : un seul nouvel essai, même clé, paramètres d'origine, même si la carte a changé entre-temps.
+$piMode = 'panne'; $mails = []; $reset('test:rep2');
+$codeB = wsm_ai_solde_auto_verifier($pdo, $fQ());
+$pdo->prepare("UPDATE wsm_ai_firmy SET stripe_customer = 'cus_nouveau', stripe_pm = 'pm_nouveau' WHERE id = ?")->execute([$idQ]);
+$piMode = 'succeeded';
+$av = $posts();
+wsm_ai_zegar($pdo, time() + 3600); wsm_ai_zegar($pdo, time() + 3700);
+$lp = $derniersPost();
+$p1 = $lp[count($lp) - 1] ?? null; $p0 = $lp[count($lp) - 2] ?? null;
+ok('rien trouvé à 1 h : un seul nouvel essai, même clé, paramètres de la première tentative (pas la carte actuelle)',
+   $posts() === $av + 1 && $p1['idem'] === 'pi-' . $codeB && $p1['params']['customer'] === 'cus_auto1' && $p1['params']['payment_method'] === 'pm_auto1'
+   && $p1["params"] === $p0["params"] && wsm_ai_solde($pdo, $idQ) === 21000 && (int) $fQ()["solde_auto"] === 1 && !$mails, [$posts() - $av, wsm_ai_solde($pdo, $idQ), $p1["params"] ?? null, $mails]);
+// c) rien trouvé à 25 h : plus aucun POST, échec, événement pour le personnel, e-mail.
+$piMode = 'panne'; $mails = []; $reset('test:rep3');
+$codeC = wsm_ai_solde_auto_verifier($pdo, $fQ());
+$piMode = 'succeeded';
+$av = $posts();
+wsm_ai_zegar($pdo, time() + 25 * 3600);
+ok('rien trouvé à 25 h : aucun POST, échec, événement « état inconnu » pour le personnel, e-mail',
+   $posts() === $av && (int) $fQ()['solde_auto'] === 0 && count($mails) === 1 && wsm_ai_solde($pdo, $idQ) === 1000
+   && (int) $pdo->query("SELECT COUNT(*) FROM wsm_order_events e JOIN wsm_orders o ON o.id = e.order_id WHERE o.code = " . $pdo->quote($codeC) . " AND e.event = 'trooper_recharge_etat_inconnu'")->fetchColumn() === 1);
+$pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 0 WHERE id = ?")->execute([$idQ]);
+// Des lignes qui ne se résoudront jamais (PaymentIntent inconnu de Stripe) ne bloquent pas la relecture des suivantes.
+for ($i = 0; $i < 60; $i++) {
+    $oo = $cmdBrute('TR-404-' . $i, 'prop@auto.test', [['tr-recharge', 50, 5000]], ['source' => 'trooper-recharge-' . $idQ]);
+    $pdo->prepare("INSERT INTO wsm_payments (order_id, provider, tr_id, tr_title, amount, currency, status) VALUES (?, 'stripe', ?, ?, 5000, 'PLN', 'oczekuje')")->execute([$oo, 'pi_gone' . $i, 'TR-404-' . $i]);
+}
+$ook = $cmdBrute('TR-LISIBLE', 'prop@auto.test', [['tr-recharge', 50, 5000]], ['source' => 'trooper-recharge-' . $idQ]);
+$pdo->prepare("INSERT INTO wsm_payments (order_id, provider, tr_id, tr_title, amount, currency, status) VALUES (?, 'stripe', 'pi_lisible', 'TR-LISIBLE', 5000, 'PLN', 'oczekuje')")->execute([$ook]);
+$pis['pi_lisible'] = ['id' => 'pi_lisible', 'status' => 'succeeded', 'amount' => 5000, 'currency' => 'pln', 'customer' => 'cus_auto1', 'payment_method' => 'pm_auto1', 'metadata' => ['order_code' => 'TR-LISIBLE']];
+$sAv = wsm_ai_solde($pdo, $idQ);
+wsm_ai_zegar($pdo, time() + 400); wsm_ai_zegar($pdo, time() + 460);
+ok('60 lignes à jamais introuvables puis une lisible : l\'horloge atteint la lisible',
+   wsm_ai_solde($pdo, $idQ) === $sAv + 5000 && (int) $pdo->query("SELECT COUNT(*) FROM wsm_payments WHERE status = 'introuvable'")->fetchColumn() === 60, [wsm_ai_solde($pdo, $idQ) - $sAv]);
+ok('… chaque ligne abandonnée a son événement', (int) $pdo->query("SELECT COUNT(*) FROM wsm_order_events WHERE event = 'trooper_recharge_auto_introuvable'")->fetchColumn() === 60);
 
 // « processing » puis relecture de l'horloge (sans webhook) : crédité une fois, l'option reste active.
 $piMode = 'processing'; $mails = [];

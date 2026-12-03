@@ -377,24 +377,28 @@ function wsm_stripe_recharge_carte_session(PDO $pdo, array $order, array $s, str
     } catch (Throwable $e) { error_log('[trooper] relecture du PaymentIntent : ' . $e->getMessage()); }
 }
 
-function wsm_stripe_hors_session_params(PDO $pdo, array $order, string $customer, string $pm): array {
+function wsm_stripe_hors_session_params(array $order, string $customer, string $pm, int $fee): array {
     $params = [
         'amount' => (int) $order['total_gross'], 'currency' => 'pln', 'customer' => $customer, 'payment_method' => $pm,
         'off_session' => 'true', 'confirm' => 'true',
         'description' => wsm_brand_name() . ' ' . $order['code'],
         'metadata' => ['order_code' => (string) $order['code'], 'trooper_auto' => '1'],
     ];
-    $fee = wsm_stripe_fee($pdo, $order);
     if ($fee > 0) $params['application_fee_amount'] = $fee;
     return $params;
 }
 
-/** POST du PaymentIntent hors session, clé d'idempotence dérivée de la commande : un rejeu rend le même PaymentIntent. */
-function wsm_stripe_hors_session_appel(PDO $pdo, array $order, string $customer, string $pm): array {
+/** POST du PaymentIntent hors session, clé d'idempotence dérivée de la commande : un rejeu (moins de 24 h) rend le même PaymentIntent. */
+function wsm_stripe_hors_session_appel(array $order, array $params): array {
     try {
-        return wsm_stripe_call('POST', '/v1/payment_intents', wsm_stripe_hors_session_params($pdo, $order, $customer, $pm), wsm_stripe_account(), 'pi-' . $order['code']);
+        return wsm_stripe_call('POST', '/v1/payment_intents', $params, wsm_stripe_account(), 'pi-' . $order['code']);
     } catch (Throwable $e) { return [0, null]; }
 }
+
+/** Le délai au-delà duquel Stripe n'honore plus la clé d'idempotence (24 h), avec une heure de marge. */
+const WSM_STRIPE_REPRISE_MAX = 23 * 3600;
+/** Délai d'indexation de la recherche Stripe : on ne cherche pas avant. */
+const WSM_STRIPE_RECHERCHE_APRES = 120;
 
 /**
  * Interprète la réponse de Stripe pour une tentative hors session et range l'issue sur sa ligne wsm_payments.
@@ -456,18 +460,53 @@ function wsm_stripe_paiement_hors_session(PDO $pdo, array $order, string $custom
         wsm_order_event($pdo, (int) $order['id'], 'platnosc_niedostepna', 'Stripe nieskonfigurowany', 'system');
         return ['status' => 'echec', 'payment_intent' => '', 'error' => 'Stripe indisponible'];
     }
-    [$code, $res] = wsm_stripe_hors_session_appel($pdo, $order, $customer, $pm);
+    $fee = wsm_stripe_fee($pdo, $order);
+    // Les paramètres EXACTS de cette tentative sont gardés AVANT l'appel : si la réponse se perd, la reprise
+    // renvoie la même requête (même clé, mêmes paramètres), jamais reconstruite avec la carte du moment.
+    wsm_order_event($pdo, (int) $order['id'], 'trooper_hs_params', json_encode(['t' => time(), 'c' => $customer, 'p' => $pm, 'f' => $fee]), 'system');
+    [$code, $res] = wsm_stripe_hors_session_appel($order, wsm_stripe_hors_session_params($order, $customer, $pm, $fee));
     $pdo->prepare("INSERT INTO wsm_payments (order_id, provider, tr_id, tr_title, amount, currency, status, app_fee) VALUES (?,?,?,?,?,?,?,?)")
-        ->execute([$order['id'], 'stripe', '', $order['code'], $total, 'PLN', 'oczekuje', wsm_stripe_fee($pdo, $order)]);
+        ->execute([$order['id'], 'stripe', '', $order['code'], $total, 'PLN', 'oczekuje', $fee]);
     return wsm_stripe_hors_session_issue($pdo, $order, (int) $pdo->lastInsertId(), $code, $res, false);
 }
 
+/** Sort une ligne de paiement du lot à relire (statut terminal) et le dit sur la commande : elle ne bloque plus les suivantes. */
+function wsm_stripe_auto_terminer(PDO $pdo, int $rowId, array $order, string $statut, string $evenement, string $detail): void {
+    $pdo->prepare("UPDATE wsm_payments SET status = ? WHERE id = ?")->execute([$statut, $rowId]);
+    wsm_order_event($pdo, (int) $order['id'], $evenement, $detail, 'trooper');
+    error_log('[trooper] recharge automatique ' . $order['code'] . ' : ' . $detail);
+}
+
 /**
- * Relecture de l'horloge, qui ne dépend pas du webhook : les recharges automatiques restées en attente
- * (PaymentIntent « processing », ou requête sans réponse). Un PaymentIntent « succeeded » est appliqué avec les
- * contrôles du webhook (crédit une seule fois) ; « requires_payment_method », « canceled » ou « requires_action »
- * au-delà de 2 minutes : échec. « processing » : on attend. Sans réponse, UN nouvel essai avec la même clé
- * d'idempotence (Stripe rend le PaymentIntent d'origine ou le crée une seule fois).
+ * Ce qu'un PaymentIntent authentique dit d'une recharge automatique en attente : « succeeded » est appliqué avec
+ * les contrôles du webhook (crédit une fois) ; « requires_payment_method », « canceled », « requires_action » au-delà de
+ * 2 minutes : échec ; « processing » : null (on attend).
+ */
+function wsm_stripe_auto_pi_traiter(PDO $pdo, array $pi, array $order, array $firma, int $rowId, int $now): ?array {
+    $statut = (string) ($pi['status'] ?? '');
+    if ($statut === 'succeeded') {
+        $pdo->prepare("UPDATE wsm_payments SET tr_id = ? WHERE id = ?")->execute([(string) ($pi['id'] ?? ''), $rowId]);
+        $ok = wsm_stripe_apply_intent($pdo, $pi, wsm_stripe_account(), 'stripe') === 'oplacone';
+        if (!$ok) $pdo->prepare("UPDATE wsm_payments SET status = 'nieudane' WHERE id = ?")->execute([$rowId]);
+        return ['status' => $ok ? 'oplacone' : 'echec', 'error' => 'paiement non conforme à la commande'];
+    }
+    if (in_array($statut, ['requires_payment_method', 'canceled', 'requires_action'], true)) {
+        $depuis = !empty($firma['solde_auto_at']) ? (int) strtotime($firma['solde_auto_at'] . ' UTC') : 0;
+        if ($now - $depuis < 120) return null;
+        $pdo->prepare("UPDATE wsm_payments SET status = 'nieudane', tr_id = ? WHERE id = ?")->execute([(string) ($pi['id'] ?? ''), $rowId]);
+        return ['status' => 'echec', 'error' => 'statut ' . $statut];
+    }
+    return null;
+}
+
+/**
+ * Relecture de l'horloge, qui ne dépend pas du webhook : les recharges automatiques restées en attente.
+ *  - PaymentIntent connu (« processing » à la réponse) : relu chez Stripe, voir wsm_stripe_auto_pi_traiter.
+ *  - Requête sans réponse (état inconnu) : après 2 minutes, RECHERCHE chez Stripe un PaymentIntent portant le code de la
+ *    commande ; trouvé, on l'adopte. Introuvable et moins de 23 h : UN nouvel essai, mêmes paramètres et même clé
+ *    d'idempotence que le premier (Stripe rend alors le PaymentIntent d'origine ou le crée une fois). Introuvable à
+ *    23 h ou plus : plus aucun POST (la clé n'est plus honorée, ce serait un second prélèvement), échec, événement pour le personnel.
+ *  - Ligne qui ne se résoudra jamais (PaymentIntent inconnu de Stripe, entreprise disparue) : statut terminal et événement.
  *
  * @return int nombre de recharges réglées ou échouées
  */
@@ -485,29 +524,44 @@ function wsm_stripe_auto_relire(PDO $pdo, ?int $now = null): int {
             $o = $pdo->prepare("SELECT * FROM wsm_orders WHERE id = ?");
             $o->execute([(int) $row['oid']]);
             $order = $o->fetch();
-            $fid = $order ? wsm_ai_recharge_firma($pdo, $order) : 0;
+            if (!$order) continue;
+            $fid = wsm_ai_recharge_firma($pdo, $order);
             $firma = $fid > 0 ? wsm_ai_firma($pdo, $fid) : null;
-            if (!$order || !$firma) continue;
+            if (!$firma) { wsm_stripe_auto_terminer($pdo, (int) $row['pid'], $order, 'orpheline', 'trooper_recharge_auto_orpheline', 'entreprise introuvable : relecture abandonnée'); continue; }
+            $rowId = (int) $row['pid'];
+            $r = null;
             if ($row['pstatus'] === 'hs_attente') {
-                if (!wsm_ai_carte_valide($firma)) { $r = ['status' => 'echec', 'error' => 'carte indisponible']; $pdo->prepare("UPDATE wsm_payments SET status = 'nieudane' WHERE id = ?")->execute([(int) $row['pid']]); }
-                else {
-                    [$code, $res] = wsm_stripe_hors_session_appel($pdo, $order, (string) $firma['stripe_customer'], (string) $firma['stripe_pm']);
-                    $r = wsm_stripe_hors_session_issue($pdo, $order, (int) $row['pid'], $code, $res, true);
+                $ev = $pdo->prepare("SELECT detail FROM wsm_order_events WHERE order_id = ? AND event = 'trooper_hs_params' ORDER BY id LIMIT 1");
+                $ev->execute([(int) $order['id']]);
+                $prm = json_decode((string) ($ev->fetchColumn() ?: ''), true);
+                $age = $now - (int) ($prm['t'] ?? 0);
+                if ($age < WSM_STRIPE_RECHERCHE_APRES && $prm) continue;
+                [$cs, $rs] = wsm_stripe_call('GET', '/v1/payment_intents/search', ['query' => "metadata['order_code']:'" . $order['code'] . "'", 'limit' => 1], wsm_stripe_account());
+                $trouve = ($cs >= 200 && $cs < 300 && is_array($rs)) ? ($rs['data'][0] ?? null) : false;
+                if (is_array($trouve) && (string) ($trouve['id'] ?? '') !== '') {
+                    $r = wsm_stripe_auto_pi_traiter($pdo, $trouve, $order, $firma, $rowId, $now);
+                    if ($r === null) $pdo->prepare("UPDATE wsm_payments SET status = 'oczekuje', tr_id = ? WHERE id = ?")->execute([(string) $trouve['id'], $rowId]);   // « processing » : désormais relu par son id
+                } elseif ($trouve === false) {
+                    continue;                                          // recherche indisponible : au prochain tour
+                } elseif (!$prm || $age >= WSM_STRIPE_REPRISE_MAX) {
+                    // Aucun PaymentIntent trouvé et la clé d'idempotence n'est plus sûre : on ne renvoie RIEN.
+                    wsm_stripe_auto_terminer($pdo, $rowId, $order, 'nieudane', 'trooper_recharge_etat_inconnu', 'état du prélèvement inconnu (aucune réponse de Stripe, aucun PaymentIntent trouvé) : à vérifier chez Stripe');
+                    $r = ['status' => 'echec', 'error' => 'état du prélèvement inconnu, à vérifier chez Stripe'];
+                } else {
+                    $params = wsm_stripe_hors_session_params($order, (string) $prm['c'], (string) $prm['p'], (int) $prm['f']);   // ceux de la première tentative
+                    [$code, $res] = wsm_stripe_hors_session_appel($order, $params);
+                    $r = wsm_stripe_hors_session_issue($pdo, $order, $rowId, $code, $res, true);
                 }
             } else {
                 [$code, $pi] = wsm_stripe_call('GET', '/v1/payment_intents/' . rawurlencode((string) $row['tr_id']), [], wsm_stripe_account());
+                if ($code === 404 || wsm_stripe_introuvable($pi)) {
+                    wsm_stripe_auto_terminer($pdo, $rowId, $order, 'introuvable', 'trooper_recharge_auto_introuvable', 'PaymentIntent ' . $row['tr_id'] . ' inconnu de Stripe : relecture abandonnée');
+                    continue;
+                }
                 if ($code < 200 || $code >= 300 || !is_array($pi)) continue;
-                $statut = (string) ($pi['status'] ?? '');
-                if ($statut === 'succeeded') {
-                    $r = ['status' => wsm_stripe_apply_intent($pdo, $pi, wsm_stripe_account(), 'stripe') === 'oplacone' ? 'oplacone' : 'echec', 'error' => 'paiement non conforme à la commande'];
-                    if ($r['status'] === 'echec') $pdo->prepare("UPDATE wsm_payments SET status = 'nieudane' WHERE id = ?")->execute([(int) $row['pid']]);
-                } elseif (in_array($statut, ['requires_payment_method', 'canceled', 'requires_action'], true)) {
-                    $depuis = !empty($firma['solde_auto_at']) ? (int) strtotime($firma['solde_auto_at'] . ' UTC') : 0;
-                    if ($now - $depuis < 120) continue;
-                    $pdo->prepare("UPDATE wsm_payments SET status = 'nieudane' WHERE id = ?")->execute([(int) $row['pid']]);
-                    $r = ['status' => 'echec', 'error' => 'statut ' . $statut];
-                } else continue;                                          // processing : on attend
+                $r = wsm_stripe_auto_pi_traiter($pdo, $pi, $order, $firma, $rowId, $now);
             }
+            if ($r === null) continue;
             if ($r['status'] === 'echec') wsm_ai_solde_auto_echec($pdo, $firma, $order, (string) ($r['error'] ?? ''));
             if ($r['status'] !== 'oczekuje') $n++;
         } catch (Throwable $e) { error_log('[trooper] relecture de la recharge automatique : ' . $e->getMessage()); }
