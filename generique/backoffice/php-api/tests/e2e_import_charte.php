@@ -292,6 +292,16 @@ $jetonC = $csrf($http('?p=accueil')['body']) ?: $csrf($http('?p=agent')['body'])
 ok('le collaborateur a un jeton CSRF valide pour ce test', $jetonC !== '');
 $pasAdminR = $http('?p=envoi', ['_csrf' => $jetonC !== '' ? $jetonC : 'x', 'action' => 'ouvrir', 'nom' => 'a.pdf', 'taille' => '10', 'type' => 'document']);
 ok('route : un collaborateur n\'ouvre aucun envoi', ($pasAdminR['json']['ok'] ?? null) === false && $pasAdminR['code'] === 403);
+// Accès support (lecture seule) : 403, rien d'ouvert.
+[$oks, , $urlSup] = wsm_ai_support_ouvrir($pdo, $idF, 'support@trooper.test', 'test envoi lecture seule');
+preg_match('/[?&]j=([a-f0-9]+)/', (string) $urlSup, $mj); $jSup = $mj[1] ?? '';
+@unlink($jarre);
+$http('?p=lien', ['_csrf' => $csrf($http('?p=lien&j=' . $jSup)['body']), 'j' => $jSup]);
+$jetonS = $csrf($http('?p=mediatheque')['body']);
+$avantS = count(glob("$envois/*", GLOB_ONLYDIR) ?: []);
+$supR = $http('?p=envoi', ['_csrf' => $jetonS, 'action' => 'ouvrir', 'nom' => 'a.pdf', 'taille' => '10', 'type' => 'document']);
+ok('route : un accès support (lecture seule) reçoit 403 et n\'ouvre rien', $oks && $jetonS !== '' && $supR['code'] === 403 && ($supR['json']['ok'] ?? null) === false
+   && count(glob("$envois/*", GLOB_ONLYDIR) ?: []) === $avantS, [$oks, $supR['code'], $supR['body']]);
 $journal = (string) @file_get_contents($journalSrv);
 ok('aucun avertissement PHP côté serveur', !preg_match('/(Warning|Notice|Deprecated|Fatal error|Array to string)/', $journal), substr($journal, 0, 600));
 if ($pidSrv > 0) @exec("kill $pidSrv 2>/dev/null; for i in $(seq 50); do kill -0 $pidSrv 2>/dev/null || break; sleep 0.1; done");
