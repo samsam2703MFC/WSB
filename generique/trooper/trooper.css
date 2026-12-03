@@ -45,6 +45,10 @@ ul, ol { margin: 0 0 10px; padding-left: 20px; }
 .qui { display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--t-muted); flex-wrap: wrap; justify-content: flex-end; }
 .qui .firma { color: var(--t-ink); font-weight: 600; text-decoration: none; }
 .qui form { margin: 0; }
+.langues { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--t-soft, #F5F5F8); }
+.langues a { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--t-muted); text-decoration: none; }
+.langues a:hover { color: var(--t-ink); }
+.langues a[aria-current] { background: var(--t-card, #fff); color: var(--t-ink); box-shadow: 0 1px 2px rgba(27,31,75,.12); }
 
 .menu { display: flex; flex-wrap: wrap; column-gap: 22px; padding: 8px 24px 0; border-bottom: 1px solid var(--t-line); }
 .menu .groupe { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }

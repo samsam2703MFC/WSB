@@ -563,6 +563,13 @@ function slajd_href(string $link): string {
     if (str_starts_with($link, '//')) return '';
     if ($link[0] === '#' || $link[0] === '/' || preg_match('~^https?://~i', $link)) return $link;
     if (preg_match('~^[a-z][a-z0-9+.-]*:~i', $link)) return '';
+    // Un lien vers une autre application de la même boutique (« ../trooper/… »)
+    // emporte la langue choisie ici, comme le lien du logo (strona_glowna).
+    $lang = (string) ($GLOBALS['lang'] ?? '');
+    if (str_starts_with($link, '../') && preg_match('/^[a-z]{2}$/', $lang) && !preg_match('/[?&]lang=/', $link)) {
+        $link = (string) preg_replace('/#.*$/', '', $link);
+        $link .= (str_contains($link, '?') ? '&' : '?') . 'lang=' . $lang;
+    }
     return u($link);
 }
 
@@ -972,8 +979,20 @@ function ikona_promesse(int $i): string {
  */
 function cena_jednostka(array $p): string {
     $u = trim((string) ($p['unit'] ?? ''));
-    return str_starts_with($u, '/') ? '<span class="cena-jedn"> ' . e($u) . '</span>' : '';
+    if (!str_starts_with($u, '/')) return '';
+    // Saisie en polonais dans le catalogue : dite dans la langue de la page
+    // (Trooper : « 249 zł / mois », « / month », « / maand »).
+    $lang = (string) ($GLOBALS['lang'] ?? 'pl');
+    $u = CENA_JEDNOSTKI[$u][$lang] ?? $u;
+    return '<span class="cena-jedn"> ' . e($u) . '</span>';
 }
+
+/** Les unités de prix connues, traduites ; une unité absente d'ici s'affiche telle quelle. */
+const CENA_JEDNOSTKI = [
+    '/ mies.' => ['en' => '/ month', 'fr' => '/ mois', 'nl' => '/ maand', 'de' => '/ Monat', 'uk' => '/ міс.', 'cs' => '/ měs.', 'sk' => '/ mes.', 'hu' => '/ hó'],
+    '/ rok'   => ['en' => '/ year', 'fr' => '/ an', 'nl' => '/ jaar', 'de' => '/ Jahr', 'uk' => '/ рік', 'cs' => '/ rok', 'sk' => '/ rok', 'hu' => '/ év'],
+    '/ osoba' => ['en' => '/ person', 'fr' => '/ personne', 'nl' => '/ persoon', 'de' => '/ Person', 'uk' => '/ особа', 'cs' => '/ osoba', 'sk' => '/ osoba', 'hu' => '/ fő'],
+];
 
 /** Ce que <head> imprime après shop.css : les jetons redéfinis, ou rien. */
 function theme_head(): string {

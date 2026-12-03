@@ -30,6 +30,75 @@ require_once $TR_API . '/ds.php';
 
 function e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 
+// ---------------------------------------------------------------------------
+//  Langues : français (source), polonais, anglais, néerlandais
+//
+//  t('Texte français', ...$valeurs)  → texte brut (à échapper avec e()) ;
+//  th('Texte <b>français</b> %s', …) → HTML : la clé peut porter des balises
+//  simples, les valeurs sont échappées (sauf celles passées par tr_html()).
+//  Les dictionnaires : backoffice/php-api/agenci_lang/<langue>.php.
+// ---------------------------------------------------------------------------
+
+/** Un morceau de HTML déjà sûr, passé tel quel à th(). */
+final class TrHtml { public function __construct(public string $h) {} public function __toString(): string { return $this->h; } }
+function tr_html(string $h): TrHtml { return new TrHtml($h); }
+
+function t(string $fr, ...$a): string { return wsm_ai_t($fr, ...$a); }
+function th(string $fr, ...$a): string {
+    return wsm_ai_t($fr, ...array_map(fn($x) => $x instanceof TrHtml ? (string) $x : (is_string($x) ? e($x) : $x), $a));
+}
+/** Singulier ou pluriel : deux clés, le nombre en argument. */
+function tn(int $n, string $un, string $plusieurs, ...$a): string { return t($n === 1 ? $un : $plusieurs, $n, ...$a); }
+
+/**
+ * La langue de la page : ?lang= (retenue en session et dans un cookie d'un an),
+ * sinon la session, le cookie, la langue du navigateur ; à défaut le français.
+ */
+function tr_langue_init(): string {
+    $ok = fn($l) => is_string($l) && isset(WSM_AI_LANGUES[$l]);
+    $l = null;
+    if ($ok($_GET['lang'] ?? null)) {
+        $l = (string) $_GET['lang'];
+        $_SESSION['tr_lang'] = $l;
+        if (PHP_SAPI !== 'cli' && !headers_sent()) {
+            $chemin = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/trooper/index.php'))), '/') . '/';
+            setcookie('trooper_lang', $l, ['expires' => time() + 365 * 86400, 'path' => $chemin, 'secure' => wsm_is_https(), 'httponly' => true, 'samesite' => 'Lax']);
+        }
+    } elseif ($ok($_SESSION['tr_lang'] ?? null)) {
+        $l = (string) $_SESSION['tr_lang'];
+    } elseif ($ok($_COOKIE['trooper_lang'] ?? null)) {
+        $l = (string) $_COOKIE['trooper_lang'];
+    } else {
+        foreach (explode(',', strtolower((string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''))) as $part) {
+            $c = substr(trim(explode(';', $part)[0]), 0, 2);
+            if ($ok($c)) { $l = $c; break; }
+        }
+    }
+    return wsm_ai_langue($l ?? 'fr');
+}
+
+/** Deux messages que l'horloge écrit tels quels en base, en français : traduits à l'affichage. */
+function tr_message_stocke(string $m): string {
+    $connus = ['Tâche interrompue avant la fin : relancez-la.' => t('Tâche interrompue avant la fin : relancez-la.'),
+               'Accès terminé avant le démarrage.' => t('Accès terminé avant le démarrage.')];
+    return $connus[$m] ?? $m;
+}
+
+/** L'adresse de la page courante dans une autre langue. */
+function tr_url_langue(string $l): string {
+    $q = array_filter($_GET, fn($v, $k) => is_string($v) && $k !== 'lang', ARRAY_FILTER_USE_BOTH);
+    return './?' . http_build_query($q + ['lang' => $l]);
+}
+
+function tr_langues(): string {
+    $h = '<nav class="langues" aria-label="' . e(t('Langue')) . '">';
+    foreach (WSM_AI_LANGUES as $c => $nom) {
+        $h .= '<a href="' . e(tr_url_langue($c)) . '" hreflang="' . e($c) . '" lang="' . e($c) . '" title="' . e($nom) . '"'
+            . ($c === wsm_ai_langue() ? ' aria-current="true"' : '') . '>' . strtoupper($c) . '</a>';
+    }
+    return $h . '</nav>';
+}
+
 function tr_pdo(): PDO {
     static $pdo = null;
     if ($pdo === null) { $pdo = wsm_pdo(); wsm_ai_pret($pdo); }
@@ -122,9 +191,11 @@ function tr_proprio(array $ctx): bool { return $ctx['membre'] !== null && wsm_ai
 function tr_exiger(array $ctx, string $droit): void {
     $ok = $droit === 'proprietaire' ? tr_proprio($ctx) : tr_admin($ctx);
     if ($ok) return;
-    tr_head('Accès insuffisant', $ctx, '');
-    echo '<div class="vide"><h1>Accès insuffisant</h1><p>Cette page est réservée ' . ($droit === 'proprietaire' ? 'au propriétaire' : 'au propriétaire et aux administrateurs')
-       . ' de l\'espace. Demandez-leur si vous en avez besoin.</p><p><a class="btn" href="' . e(tr_url('accueil')) . '">Retour à l\'accueil</a></p></div>';
+    tr_head(t('Accès insuffisant'), $ctx, '');
+    echo '<div class="vide"><h1>' . e(t('Accès insuffisant')) . '</h1><p>'
+       . e($droit === 'proprietaire' ? t('Cette page est réservée au propriétaire de l\'espace. Demandez-lui si vous en avez besoin.')
+                                     : t('Cette page est réservée au propriétaire et aux administrateurs de l\'espace. Demandez-leur si vous en avez besoin.'))
+       . '</p><p><a class="btn" href="' . e(tr_url('accueil')) . '">' . e(t('Retour à l\'accueil')) . '</a></p></div>';
     tr_foot();
     exit;
 }
@@ -173,12 +244,12 @@ function tr_tag(string $texte, string $classe = ''): string {
 /** L'état d'un poste, avec sa couleur. */
 function tr_etat_poste(array $e): string {
     $c = ['actif' => 'ok', 'pret_a_activer' => 'ok', 'pret_a_tester' => 'info', 'a_configurer' => 'warn', 'expire' => 'err', 'suspendu' => 'err'][$e['code']] ?? '';
-    return tr_tag($e['libelle'], $c);
+    return tr_tag($e['libelle'], $c);   // déjà traduit par la bibliothèque
 }
 
 function tr_statut_tache(string $s): string {
     $c = ['terminee' => 'ok', 'a_valider' => 'warn', 'en_cours' => 'info', 'echouee' => 'err', 'annulee' => 'err', 'refusee' => 'err'][$s] ?? '';
-    return tr_tag(WSM_AI_STATUTS_TACHE[$s] ?? $s, $c);
+    return tr_tag(t(WSM_AI_STATUTS_TACHE[$s] ?? $s), $c);
 }
 
 const TR_ACTIONS = [
@@ -197,7 +268,8 @@ const TR_JOURNAL = [
     'api_lecture' => 'Lecture dans une API', 'api_ecriture' => 'Écriture dans une API (validée)',
     'membre_invite' => 'Membre invité', 'membre_modifie' => 'Membre modifié', 'membre_retire' => 'Membre retiré',
     'auto_creee' => 'Automatisation créée', 'auto_pause' => 'Automatisation en pause', 'auto_supprimee' => 'Automatisation supprimée',
-    'auto_echec' => 'Automatisation en échec', 'auto_plafond' => 'Automatisation arrêtée (budget)',
+    'auto_activee' => 'Automatisation activée', 'auto_echec' => 'Automatisation en échec', 'auto_plafond' => 'Automatisation arrêtée (budget)',
+    'validation_approuver' => 'Action approuvée', 'validation_refuser' => 'Action refusée',
     'export' => 'Export des données', 'nettoyage_tests' => 'Données de test nettoyées', 'historique_efface' => 'Historique d\'un agent effacé',
     'lien_console' => 'Lien envoyé par Trooper', 'purge' => 'Données supprimées',
 ];
@@ -226,16 +298,16 @@ function tr_md(string $t): string {
 
 /** Le menu : le travail pour tous, l'administration selon le rôle. */
 function tr_menu(array $ctx): array {
-    $travail = ['accueil' => 'Accueil', 'mes-agents' => 'Mes agents', 'taches' => 'Tâches', 'validations' => 'Validations', 'automatisations' => 'Automatisations'];
-    $admin = ['admin' => 'Mise en route', 'entreprise' => 'Entreprise', 'agents' => 'Agents', 'connaissances' => 'Connaissances', 'connexions' => 'Connexions',
-              'equipe' => 'Équipe', 'conso' => 'Consommation', 'abonnement' => 'Abonnement', 'confidentialite' => 'Confidentialité'];
-    return ['Travail' => $travail] + (tr_admin($ctx) ? ['Administration' => $admin] : []);
+    $travail = ['accueil' => t('Accueil'), 'mes-agents' => t('Mes agents'), 'taches' => t('Tâches'), 'validations' => t('Validations'), 'automatisations' => t('Automatisations')];
+    $admin = ['admin' => t('Mise en route'), 'entreprise' => t('Entreprise'), 'agents' => t('Agents'), 'connaissances' => t('Connaissances'), 'connexions' => t('Connexions'),
+              'equipe' => t('Équipe'), 'conso' => t('Consommation'), 'abonnement' => t('Abonnement'), 'confidentialite' => t('Confidentialité')];
+    return [t('Travail') => $travail] + (tr_admin($ctx) ? [t('Administration') => $admin] : []);
 }
 
 function tr_head(string $titre, array $ctx, string $actif, array $opts = []): void {
     $f = $ctx['firma'];
     $css = __DIR__ . '/trooper.css';
-    echo '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
+    echo '<!doctype html><html lang="' . e(wsm_ai_langue()) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
     echo '<meta name="robots" content="noindex, nofollow"><title>' . e($titre) . ' · Trooper</title>';
     if (!empty($opts['refresh'])) echo '<meta http-equiv="refresh" content="' . (int) $opts['refresh'] . '">';
     $logo = wsm_ds_compile() ? tr_ds((string) (wsm_ds()['logo'] ?? 'logo.svg')) : tr_ds('logo.svg');
@@ -243,17 +315,18 @@ function tr_head(string $titre, array $ctx, string $actif, array $opts = []): vo
     foreach (['fonts.css', 'tokens.css'] as $c) { $u = wsm_ds_compile() ? tr_ds($c) : ''; if ($u !== '') echo '<link rel="stylesheet" href="' . e($u) . '">'; }
     echo '<link rel="stylesheet" href="trooper.css?v=' . (is_file($css) ? filemtime($css) : 1) . '"></head><body>';
     echo '<header class="haut"><a class="marque" href="' . e(tr_url($ctx['membre'] ? 'accueil' : '')) . '">' . tr_logo() . '<span>Trooper</span></a>';
+    echo '<div class="qui">';
     if ($f && $ctx['membre']) {
-        echo '<div class="qui">';
-        if (count($ctx['firmy']) > 1 && !$ctx['support']) echo '<a class="firma" href="' . e(tr_url('choisir')) . '" title="Changer d\'entreprise">' . e($f['nom']) . ' ▾</a>';
+        if (count($ctx['firmy']) > 1 && !$ctx['support']) echo '<a class="firma" href="' . e(tr_url('choisir')) . '" title="' . e(t('Changer d\'entreprise')) . '">' . e($f['nom']) . ' ▾</a>';
         else echo '<span class="firma">' . e($f['nom']) . '</span>';
-        echo '<span class="moi">' . e($ctx['support'] ? 'Support Trooper' : ($ctx['membre']['nom'] ?: $ctx['email'])) . ' · ' . e(WSM_AI_ROLES[$ctx['membre']['role']] ?? '') . '</span>';
-        echo '<form method="post" action="' . e(tr_url('sortie')) . '">' . tr_csrf_field() . '<button class="lien" type="submit">Se déconnecter</button></form></div>';
+        echo '<span class="moi">' . e($ctx['support'] ? t('Support Trooper') : ($ctx['membre']['nom'] ?: $ctx['email'])) . ' · ' . e(t(WSM_AI_ROLES[$ctx['membre']['role']] ?? '')) . '</span>';
     }
-    echo '</header>';
+    echo tr_langues();
+    if ($f && $ctx['membre']) echo '<form method="post" action="' . e(tr_url('sortie')) . '">' . tr_csrf_field() . '<button class="lien" type="submit">' . e(t('Se déconnecter')) . '</button></form>';
+    echo '</div></header>';
     if ($f && $ctx['membre']) {
         $nbVal = count(wsm_ai_a_valider(tr_pdo(), $f, $ctx['membre']));
-        echo '<nav class="menu" aria-label="Menu principal">';
+        echo '<nav class="menu" aria-label="' . e(t('Menu principal')) . '">';
         foreach (tr_menu($ctx) as $groupe => $pages) {
             echo '<div class="groupe"><span class="gtitre">' . e($groupe) . '</span>';
             foreach ($pages as $p => $l) {
@@ -266,8 +339,7 @@ function tr_head(string $titre, array $ctx, string $actif, array $opts = []): vo
     }
     echo '<main id="contenu">';
     if ($ctx['support']) {
-        echo '<div class="bandeau support">Accès support Trooper — <b>lecture seule</b>, jusqu\'à ' . e(date('H:i', (int) $ctx['support']['jusqu']))
-           . '. Cet accès est inscrit dans le journal de l\'entreprise.</div>';
+        echo '<div class="bandeau support">' . th('Accès support Trooper — <b>lecture seule</b>, jusqu\'à %s. Cet accès est inscrit dans le journal de l\'entreprise.', date('H:i', (int) $ctx['support']['jusqu'])) . '</div>';
     }
     if ($f) tr_bandeaux($ctx);
     if (!empty($_SESSION['tr_flash'])) {
@@ -281,27 +353,31 @@ function tr_head(string $titre, array $ctx, string $actif, array $opts = []): vo
 function tr_bandeaux(array $ctx): void {
     $f = $ctx['firma'];
     $demo = wsm_ai_cle() === '' || !empty($f['mode_demo']);
-    if ($demo) echo '<div class="bandeau demo"><b>Mode démonstration</b> — les réponses sont simulées et aucune action réelle n\'est faite'
-                   . (wsm_ai_cle() === '' ? '.' : ' (désactivable dans Entreprise).') . '</div>';
+    if ($demo) echo '<div class="bandeau demo">' . (wsm_ai_cle() === ''
+                       ? th('<b>Mode démonstration</b> — les réponses sont simulées et aucune action réelle n\'est faite.')
+                       : th('<b>Mode démonstration</b> — les réponses sont simulées et aucune action réelle n\'est faite (désactivable dans Entreprise).')) . '</div>';
     $j = wsm_ai_jours_restants($f);
     if ($f['etat'] === 'essai' && $j !== null) {
-        echo '<div class="bandeau' . ($j <= 3 ? ' attention' : '') . '">Essai : ' . ($j === 0 ? 'dernier jour' : "$j jour" . ($j > 1 ? 's' : '') . ' restant' . ($j > 1 ? 's' : ''))
-           . ', jusqu\'au ' . e(tr_date($f['essai_fin'], $f)) . '. Aucun prélèvement automatique.'
-           . (tr_proprio($ctx) ? ' <a href="' . e(tr_url('abonnement')) . '">Choisir une offre</a>' : '') . '</div>';
+        $fin = tr_date($f['essai_fin'], $f);
+        echo '<div class="bandeau' . ($j <= 3 ? ' attention' : '') . '">'
+           . e($j === 0 ? t('Essai : dernier jour, jusqu\'au %s. Aucun prélèvement automatique.', $fin)
+                        : tn($j, 'Essai : %d jour restant, jusqu\'au %s. Aucun prélèvement automatique.', 'Essai : %d jours restants, jusqu\'au %s. Aucun prélèvement automatique.', $fin))
+           . (tr_proprio($ctx) ? ' <a href="' . e(tr_url('abonnement')) . '">' . e(t('Choisir une offre')) . '</a>' : '') . '</div>';
     } elseif ($f['etat'] === 'en_attente') {
-        echo '<div class="bandeau">Votre essai n\'a pas encore commencé. ' . (tr_proprio($ctx) ? '<a href="' . e(tr_url('admin')) . '">Démarrer mon essai</a>' : 'Le propriétaire le démarre.') . '</div>';
+        echo '<div class="bandeau">' . e(t('Votre essai n\'a pas encore commencé.')) . ' '
+           . (tr_proprio($ctx) ? '<a href="' . e(tr_url('admin')) . '">' . e(t('Démarrer mon essai')) . '</a>' : e(t('Le propriétaire le démarre.'))) . '</div>';
     } elseif (in_array($f['etat'], ['essai_expire', 'abonnement_expire'], true)) {
-        echo '<div class="bandeau attention">' . e(WSM_AI_ETATS[$f['etat']]) . ' : les nouvelles tâches sont arrêtées.'
-           . (!empty($f['purge_le']) && $f['donnees'] !== 'supprimees' ? ' Vos données seront supprimées le ' . e(tr_date($f['purge_le'], $f)) . '.' : '')
-           . (tr_proprio($ctx) ? ' <a href="' . e(tr_url('abonnement')) . '">S\'abonner</a> · <a href="' . e(tr_url('confidentialite')) . '">Exporter</a>' : '') . '</div>';
+        echo '<div class="bandeau attention">' . e(t('%s : les nouvelles tâches sont arrêtées.', t(WSM_AI_ETATS[$f['etat']])))
+           . (!empty($f['purge_le']) && $f['donnees'] !== 'supprimees' ? ' ' . e(t('Vos données seront supprimées le %s.', tr_date($f['purge_le'], $f))) : '')
+           . (tr_proprio($ctx) ? ' <a href="' . e(tr_url('abonnement')) . '">' . e(t('S\'abonner')) . '</a> · <a href="' . e(tr_url('confidentialite')) . '">' . e(t('Exporter')) . '</a>' : '') . '</div>';
     } elseif ($f['etat'] === 'suspendu') {
-        echo '<div class="bandeau attention">Espace suspendu' . ($f['motif'] !== '' ? ' : ' . e($f['motif']) : '') . '. Contactez le support Trooper.</div>';
+        echo '<div class="bandeau attention">' . e($f['motif'] !== '' ? t('Espace suspendu : %s. Contactez le support Trooper.', $f['motif']) : t('Espace suspendu. Contactez le support Trooper.')) . '</div>';
     }
 }
 
 function tr_foot(): void {
-    echo '</main><footer class="pied"><span>Trooper — vos agents IA, à votre service.</span>'
-       . '<span>Les documents servent de références ; ils n\'entraînent aucun modèle.</span></footer></body></html>';
+    echo '</main><footer class="pied"><span>' . e(t('Trooper — vos agents IA, à votre service.')) . '</span>'
+       . '<span>' . e(t('Les documents servent de références ; ils n\'entraînent aucun modèle.')) . '</span></footer></body></html>';
 }
 
 /** Une page vide élégante (état « vide » de la spec). */
@@ -322,7 +398,7 @@ function tr_executer_puis(int $tacheId, string $page, array $q): never {
     $url = tr_url($page, $q);
     if (function_exists('fastcgi_finish_request')) {
         header('Location: ' . $url, true, 303);
-        echo '<a href="' . e($url) . '">Continuer</a>';
+        echo '<a href="' . e($url) . '">' . e(t('Continuer')) . '</a>';
         fastcgi_finish_request();
         wsm_ai_tache_executer(tr_pdo(), $tacheId);
         exit;

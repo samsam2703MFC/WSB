@@ -23,8 +23,21 @@ trooper-agents/
   agenci/agenci.json   les 13 agents : mission, fonctions, sources, réglages,
                        connexions, validations, test, conservation, instructions
   katalog/katalog.json le catalogue de la vitrine (abonnements par agent, packs,
-                       textes fr / en / pl, diaporama) — il importe agenci.json
+                       textes pl / fr / en / nl, diaporama) — il importe agenci.json
 ```
+
+## Langues
+
+- **La vitrine** : polonais, français, anglais, néerlandais (textes, catégories,
+  fiches, livraison dans `katalog.json` ; prix en euros pour fr / en / nl).
+- **L'espace client** : les mêmes quatre langues, au choix du visiteur
+  (FR · PL · EN · NL en haut de page) ; le lien « Essayer » de la vitrine
+  l'ouvre dans la langue de la vitrine.
+- **Les agents** : nom, accroche, mission, fonctions, exemples, réglages,
+  validations, test et conservation dans `agenci.json` (`i18n.pl/en/nl`), de
+  même pour les connecteurs. Les instructions restent en français ; l'agent
+  répond dans la langue choisie par l'entreprise (Administration → Entreprise),
+  qui est aussi celle des e-mails automatiques.
 
 ## Mise en route, clé en main
 

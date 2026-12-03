@@ -13,27 +13,26 @@ $faites = count(array_filter($etapes, fn($e) => $e['fait']));
 $suivante = null;
 foreach ($etapes as $e) if (!$e['fait']) { $suivante = $e; break; }
 $postes = wsm_ai_postes($pdo, (int) $f['id']);
-tr_head('Mise en route', $ctx, 'admin');
+tr_head(t('Mise en route'), $ctx, 'admin');
 ?>
-<h1>Mise en route</h1>
+<h1><?= e(t('Mise en route')) ?></h1>
 <?php if ($f['etat'] === 'en_attente'): ?>
 <section class="carte mise-en-avant">
-  <h2>Démarrer mon essai</h2>
-  <p>Votre adresse est vérifiée. L'essai de <b><?= (int) wsm_ai_param($pdo, 'essai_jours') ?> jours</b> commence au clic ci-dessous — pas avant :
-     prenez le temps de lire ce qui est inclus.</p>
+  <h2><?= e(t('Démarrer mon essai')) ?></h2>
+  <p><?= th('Votre adresse est vérifiée. L\'essai de <b>%d jours</b> commence au clic ci-dessous — pas avant : prenez le temps de lire ce qui est inclus.', (int) wsm_ai_param($pdo, 'essai_jours')) ?></p>
   <ul class="doux">
-    <li><?= count($postes) ?> agent(s) : <?= e(implode(', ', array_map(fn($p) => $p['agent']['nom'], $postes))) ?>.</li>
-    <li><?= (int) wsm_ai_param($pdo, 'essai_credits') ?> crédits par agent pour tout l'essai ; une tâche qui dépasserait le budget est refusée.</li>
-    <li>Aucun prélèvement à la fin. Vos données sont gardées <?= (int) wsm_ai_param($pdo, 'retention_jours') ?> jours après, puis supprimées si vous ne vous abonnez pas.</li>
+    <li><?= e(t('%d agent(s) : %s.', count($postes), implode(', ', array_map(fn($p) => $p['agent']['nom'], $postes)))) ?></li>
+    <li><?= e(t('%d crédits par agent pour tout l\'essai ; une tâche qui dépasserait le budget est refusée.', (int) wsm_ai_param($pdo, 'essai_credits'))) ?></li>
+    <li><?= e(t('Aucun prélèvement à la fin. Vos données sont gardées %d jours après, puis supprimées si vous ne vous abonnez pas.', (int) wsm_ai_param($pdo, 'retention_jours'))) ?></li>
   </ul>
   <?php if (tr_proprio($ctx)): ?>
-  <form method="post"><?= tr_csrf_field() ?><button class="btn primaire" name="demarrer" value="1" type="submit">Démarrer mon essai</button></form>
-  <?php else: ?><p class="doux">Seul le propriétaire démarre l'essai.</p><?php endif; ?>
+  <form method="post"><?= tr_csrf_field() ?><button class="btn primaire" name="demarrer" value="1" type="submit"><?= e(t('Démarrer mon essai')) ?></button></form>
+  <?php else: ?><p class="doux"><?= e(t('Seul le propriétaire démarre l\'essai.')) ?></p><?php endif; ?>
 </section>
 <?php endif; ?>
 
 <section class="carte">
-  <div class="entete-carte"><h2>Votre progression</h2><span class="doux"><?= $faites ?> / <?= count($etapes) ?></span></div>
+  <div class="entete-carte"><h2><?= e(t('Votre progression')) ?></h2><span class="doux"><?= $faites ?> / <?= count($etapes) ?></span></div>
   <div class="barre" role="progressbar" aria-valuemin="0" aria-valuemax="<?= count($etapes) ?>" aria-valuenow="<?= $faites ?>"><span style="width:<?= round($faites / count($etapes) * 100) ?>%"></span></div>
   <ol class="etapes">
   <?php foreach ($etapes as $e): ?>
@@ -43,12 +42,12 @@ tr_head('Mise en route', $ctx, 'admin');
     </li>
   <?php endforeach; ?>
   </ol>
-  <?php if ($suivante): ?><p><a class="btn primaire" href="<?= e(tr_url($suivante['page'])) ?>">Continuer : <?= e($suivante['titre']) ?></a></p>
-  <?php else: ?><p><a class="btn primaire" href="<?= e(tr_url('accueil')) ?>">Ouvrir Trooper</a></p><?php endif; ?>
+  <?php if ($suivante): ?><p><a class="btn primaire" href="<?= e(tr_url($suivante['page'])) ?>"><?= e(t('Continuer : %s', $suivante['titre'])) ?></a></p>
+  <?php else: ?><p><a class="btn primaire" href="<?= e(tr_url('accueil')) ?>"><?= e(t('Ouvrir Trooper')) ?></a></p><?php endif; ?>
 </section>
 
 <section class="carte">
-  <h2>Vos agents</h2>
+  <h2><?= e(t('Vos agents')) ?></h2>
   <div class="grille-postes">
   <?php foreach ($postes as $p): $et = wsm_ai_poste_etat($pdo, $f, $p); ?>
     <a class="poste" href="<?= e(tr_url('poste', ['id' => $p['id']])) ?>">
@@ -59,12 +58,12 @@ tr_head('Mise en route', $ctx, 'admin');
   </div>
 </section>
 <section class="carte">
-  <h2>Dates de votre espace</h2>
+  <h2><?= e(t('Dates de votre espace')) ?></h2>
   <dl class="dates">
-    <dt>État</dt><dd><?= e(WSM_AI_ETATS[$f['etat']] ?? $f['etat']) ?></dd>
-    <?php if ($f['essai_debut']): ?><dt>Essai</dt><dd>du <?= e(tr_date($f['essai_debut'], $f)) ?> au <?= e(tr_date($f['essai_fin'], $f)) ?></dd><?php endif; ?>
-    <dt>Données</dt><dd><?= e(WSM_AI_DONNEES[$f['donnees']] ?? $f['donnees']) ?><?= $f['purge_le'] ? ' — suppression prévue le ' . e(tr_date($f['purge_le'], $f)) . ' sans abonnement' : '' ?></dd>
-    <dt>Fuseau horaire</dt><dd><?= e($f['fuseau']) ?></dd>
+    <dt><?= e(t('État')) ?></dt><dd><?= e(t(WSM_AI_ETATS[$f['etat']] ?? $f['etat'])) ?></dd>
+    <?php if ($f['essai_debut']): ?><dt><?= e(t('Essai')) ?></dt><dd><?= e(t('du %s au %s', tr_date($f['essai_debut'], $f), tr_date($f['essai_fin'], $f))) ?></dd><?php endif; ?>
+    <dt><?= e(t('Données')) ?></dt><dd><?= e(t(WSM_AI_DONNEES[$f['donnees']] ?? $f['donnees'])) ?><?= $f['purge_le'] ? ' — ' . e(t('suppression prévue le %s sans abonnement', tr_date($f['purge_le'], $f))) : '' ?></dd>
+    <dt><?= e(t('Fuseau horaire')) ?></dt><dd><?= e($f['fuseau']) ?></dd>
   </dl>
 </section>
 <?php tr_foot();

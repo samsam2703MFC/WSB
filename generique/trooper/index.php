@@ -17,12 +17,13 @@ header('Referrer-Policy: same-origin');
 header('Cache-Control: no-store');
 
 tr_session();
+tr_langue_init();
 $pdo = tr_pdo();
 
 if (!wsm_ai_wlaczone($pdo)) {
     http_response_code(503);
-    tr_head('Indisponible', ['firma' => null, 'membre' => null, 'support' => null, 'email' => '', 'firmy' => []], '');
-    echo tr_vide('Espace Trooper indisponible', 'Ce service n\'est pas ouvert sur cette boutique pour le moment.');
+    tr_head(t('Indisponible'), ['firma' => null, 'membre' => null, 'support' => null, 'email' => '', 'firmy' => []], '');
+    echo tr_vide(t('Espace Trooper indisponible'), t('Ce service n\'est pas ouvert sur cette boutique pour le moment.'));
     tr_foot();
     exit;
 }
@@ -40,14 +41,14 @@ if ($p === '') $p = !$connecte ? 'connexion' : ($ctx['firma'] ? 'accueil' : 'cho
 if (!in_array($p, TR_PAGES, true)) { http_response_code(404); $p = $connecte && $ctx['firma'] ? 'accueil' : 'connexion'; }
 
 if (!in_array($p, TR_PUBLIQUES, true)) {
-    if (!$connecte) tr_aller('connexion', [], 'Connectez-vous pour continuer.', 'info');
+    if (!$connecte) tr_aller('connexion', [], t('Connectez-vous pour continuer.'), 'info');
     if ($p !== 'choisir' && !$ctx['firma']) tr_aller('choisir');
 }
 
 if (tr_post()) {
-    if (!tr_csrf_ok()) { http_response_code(400); tr_aller($p === 'lien' ? 'connexion' : $p, [], 'La page a expiré : recommencez.', 'err'); }
+    if (!tr_csrf_ok()) { http_response_code(400); tr_aller($p === 'lien' ? 'connexion' : $p, [], t('La page a expiré : recommencez.'), 'err'); }
     // L'accès support ne modifie RIEN : seule la sortie est permise.
-    if ($ctx['support'] !== null && $p !== 'sortie') tr_aller($p, array_diff_key($_GET, ['p' => 1]), 'Accès support : lecture seule.', 'err');
+    if ($ctx['support'] !== null && $p !== 'sortie') tr_aller($p, array_diff_key($_GET, ['p' => 1]), t('Accès support : lecture seule.'), 'err');
 }
 
 require __DIR__ . '/pages/' . $p . '.php';
