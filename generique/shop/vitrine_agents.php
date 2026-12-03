@@ -124,6 +124,15 @@ function va_langues(array $langs): array {
 }
 
 // ---- En-tête et pied ---------------------------------------------------------
+// Le design system « Trooper Shop » (03/12/2026) : le logo officiel clair sur
+// le fond de la page, le foncé sur la marine du pied ; un seul bouton jaune
+// par écran (l'en-tête n'a que le bouton sombre « Essayer »).
+
+/** Un logo officiel du design system (obrazy/logo/), ou le logo de la boutique. */
+function va_logo(string $variante): string {
+    $f = 'obrazy/logo/troop-logo-' . $variante . '.svg';
+    return is_file(__DIR__ . '/' . wsm_ds_path($f)) ? u(wsm_ds_path($f)) : logo_src();
+}
 
 function va_header(array $S, string $lang, array $langs, int $cartCount): void {
     va_init();
@@ -132,12 +141,17 @@ function va_header(array $S, string $lang, array $langs, int $cartCount): void {
     ?>
 <header class="va-haut">
   <div class="va-haut-in">
-    <a class="va-marque" href="<?= e(u()) ?>"><img src="<?= e(logo_src()) ?>" alt="" width="28" height="28"><span><?= e($marque) ?></span></a>
+    <a class="va-marque" href="<?= e(u()) ?>"><img src="<?= e(va_logo('clair')) ?>" alt="<?= e($marque) ?>" width="123" height="44"></a>
     <nav class="va-nav" id="va-nav" aria-label="<?= e(vt('Menu')) ?>">
       <a href="<?= e(u()) ?>#agents"><?= e(vt('Agents')) ?></a>
       <a href="<?= e(u()) ?>#comment"><?= e(vt('Comment ça marche')) ?></a>
       <a href="<?= e(u()) ?>#packs"><?= e(vt('Packs')) ?></a>
       <a class="va-nav-mobile" href="<?= e(va_espace('connexion')) ?>"><?= e(vt('Se connecter')) ?></a>
+      <div class="va-langues va-langues--menu" role="group" aria-label="<?= e(vt('Langue')) ?>">
+        <?php foreach (va_langues($langs) as $l): ?>
+        <a href="<?= e($self . '?lang=' . $l) ?>" lang="<?= e($l) ?>"<?= $l === $lang ? ' aria-current="true"' : '' ?>><?= e(strtoupper($l)) ?></a>
+        <?php endforeach; ?>
+      </div>
     </nav>
     <div class="va-droite">
       <a class="va-troop" href="<?= e(u()) ?>#agents" data-va-conseil>
@@ -150,12 +164,12 @@ function va_header(array $S, string $lang, array $langs, int $cartCount): void {
         <?php endforeach; ?>
       </div>
       <?php if ($cartCount > 0): ?>
-      <a class="va-panier" href="<?= e(u('koszyk')) ?>" aria-label="<?= e($S['a11y.cart'] ?? '') ?>"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg><span><?= $cartCount ?></span></a>
+      <a class="va-panier" href="<?= e(u('koszyk')) ?>" aria-label="<?= e($S['a11y.cart'] ?? '') ?>"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg><span><?= $cartCount ?></span></a>
       <?php endif; ?>
       <a class="va-lien va-cache-mobile" href="<?= e(va_espace('connexion')) ?>"><?= e(vt('Se connecter')) ?></a>
-      <a class="va-btn va-btn--plein va-btn--sm" href="<?= e(va_essai()) ?>"><?= e(vt('Essayer')) ?></a>
+      <a class="va-btn va-btn--sombre" href="<?= e(va_essai()) ?>"><?= e(vt('Essayer')) ?></a>
       <button class="va-menu" type="button" aria-expanded="false" aria-controls="va-nav" aria-label="<?= e(vt('Menu')) ?>">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9h16M4 15h16"/></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9h16M4 15h16"/></svg>
       </button>
     </div>
   </div>
@@ -170,7 +184,7 @@ function va_footer(array $S, string $lang): void {
 <footer class="va-pied">
   <div class="va-pied-in">
     <div class="va-pied-marque">
-      <a class="va-marque" href="<?= e(u()) ?>"><img src="<?= e(logo_src()) ?>" alt="" width="24" height="24" loading="lazy"><span><?= e($marque) ?></span></a>
+      <a class="va-marque" href="<?= e(u()) ?>"><img src="<?= e(va_logo('fonce')) ?>" alt="<?= e($marque) ?>" width="112" height="40"></a>
       <p><?= e(vt('Vos agents IA, à votre service. Vos documents servent de références ; ils n\'entraînent aucun modèle.')) ?></p>
       <?php if (($S['seller.name'] ?? '') !== ''): ?>
       <p class="va-legal"><?= e($S['seller.name']) ?><br><?= e($S['seller.address'] ?? '') ?><br><?= e($S['seller.ids'] ?? '') ?></p>
@@ -229,17 +243,17 @@ function va_conseiller_html(array $S): string {
         . '<button class="va-fermer" type="button" data-va-fermer aria-label="' . e(vt('Fermer')) . '">×</button>'
         . '<div class="va-conseil-tete"><span class="troop-postac" data-humor="salut" data-va-humeur aria-hidden="true"></span>'
         . '<div><h2 id="va-conseil-t">' . e(vt('%s vous aide à choisir', $troop)) . '</h2>'
-        . '<p class="va-doux">' . e(vt('Trois questions, puis les agents qui vous feront gagner le plus de temps.')) . '</p></div></div>'
+        . '<p>' . e(vt('Trois questions, puis les agents qui vous feront gagner le plus de temps.')) . '</p></div></div>'
         . $etape(1, vt('Qu\'est-ce qui vous prend le plus de temps ?'), vt('Deux choix au plus.'), $opt('besoin', $besoins, true))
         . $etape(2, vt('Quelle est votre activité ?'), '', $opt('activite', $activites, false))
         . $etape(3, vt('Combien êtes-vous dans l\'entreprise ?'), '', $opt('taille', $tailles, false))
         . '<section class="va-etape" data-etape="4" hidden><h3>' . e(vt('Ma recommandation')) . '</h3>'
         . '<p class="va-doux">' . e(vt('Essayez-les 14 jours, sans carte bancaire : vous les nourrissez de vos documents, puis vous les testez sur vos vrais cas.')) . '</p>'
         . '<ul class="va-reco" data-va-reco></ul>'
-        . '<div class="va-conseil-actions"><a class="va-btn va-btn--plein" data-va-essai href="' . e(va_essai()) . '">' . e(vt('Essayer')) . '</a>'
-        . '<button type="button" class="va-btn" data-va-recommencer>' . e(vt('Recommencer')) . '</button></div></section>'
+        . '<div class="va-conseil-actions"><a class="va-btn va-btn--primaire" data-va-essai href="' . e(va_essai()) . '">' . e(vt('Essayer')) . '</a>'
+        . '<button type="button" class="va-btn va-btn--sm" data-va-recommencer>' . e(vt('Recommencer')) . '</button></div></section>'
         . '<div class="va-conseil-pied"><button type="button" class="va-lien" data-va-retour hidden>' . e(vt('Retour')) . '</button>'
-        . '<button type="button" class="va-btn va-btn--plein" data-va-suivant disabled>' . e(vt('Continuer')) . '</button></div>'
+        . '<button type="button" class="va-btn va-btn--primaire" data-va-suivant disabled>' . e(vt('Continuer')) . '</button></div>'
         . '</div>'
         . '<script type="application/json" id="va-conseil-data">' . str_replace('</', '<\\/', (string) json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '</script>'
         . '</dialog>';
@@ -247,12 +261,28 @@ function va_conseiller_html(array $S): string {
 
 // ---- Les blocs des pages ---------------------------------------------------------
 
+/** Les connexions d'un agent, nommées dans la langue de la page. */
+function va_connexions(array $a): string {
+    static $conn = null;
+    $conn ??= wsm_ai_connecteurs(wsm_pdo());
+    $l = array_map(fn($k) => (string) ($conn[$k]['nom'] ?? $k), (array) ($a['def']['connexions'] ?? []));
+    return $l ? vt('Connexion : %s', implode(', ', $l)) : vt('Connexion : aucune, vos documents suffisent');
+}
+
+/**
+ * La carte d'un agent (design system : AgentCard) : son image de poste sur
+ * beige, son nom, son prix, sa fonction, un exemple de demande, la connexion
+ * qu'il lui faut. La carte entière est le lien vers sa fiche, sans bouton.
+ */
 function va_carte_agent(array $a): string {
     $d = $a['def'];
+    $ex = trim((string) (((array) ($d['exemples'] ?? []))[0] ?? ''));
     return '<a class="va-carte va-carte-agent" href="' . e(va_fiche($a['p'])) . '">'
-        . va_illu($a)
-        . '<span class="va-carte-txt"><b>' . e($a['nom']) . '</b><span>' . e(wsm_ai_txt($d['accroche'] ?? '')) . '</span></span>'
-        . '<span class="va-carte-pied">' . va_prix($a['p']) . '<span class="va-fleche">' . e(vt('Découvrir')) . '</span></span></a>';
+        . '<span class="va-carte-media">' . va_illu($a) . '</span>'
+        . '<span class="va-carte-corps"><b class="va-carte-nom">' . e($a['nom']) . '</b>' . va_prix($a['p'])
+        . '<span class="va-carte-fn">' . e(wsm_ai_txt($d['accroche'] ?? '')) . '</span>'
+        . ($ex !== '' ? '<span class="va-carte-ex"><span>' . e(vt('Exemple : « %s »', $ex)) . '</span></span>' : '')
+        . '<span class="va-carte-conn">' . e(va_connexions($a)) . '</span></span></a>';
 }
 
 function va_trois_etapes(?array $a = null): string {
@@ -269,7 +299,7 @@ function va_trois_etapes(?array $a = null): string {
         : vt('Prenez l\'agent du poste à décharger : commercial, support, assistant de direction… %s vous aide à choisir.', troop_nazwa($GLOBALS['S'] ?? []));
     $l = [[vt('Choisir'), $choisir], [vt('Nourrir'), $nourrir], [vt('Tester'), $tester]];
     $h = '<ol class="va-etapes">';
-    foreach ($l as $i => [$t, $x]) $h .= '<li class="va-carte"><span class="va-num">' . ($i + 1) . '</span><h3>' . e($t) . '</h3><p>' . e($x) . '</p></li>';
+    foreach ($l as $i => [$t, $x]) $h .= '<li><h3><span class="va-num" aria-hidden="true">' . ($i + 1) . '</span>' . e($t) . '</h3><p>' . e($x) . '</p></li>';
     return $h . '</ol>';
 }
 
@@ -279,16 +309,25 @@ function va_confiance(): string {
         [vt('Vos documents restent à vous'), vt('Ils servent de références aux réponses et n\'entraînent aucun modèle. Export ou suppression à tout moment.')],
         [vt('Données sensibles masquées'), vt('Emails, téléphones, numéros de compte détectés dans vos documents sont masqués avant usage.')],
     ];
-    $h = '<div class="va-grille3">';
-    foreach ($l as [$t, $x]) $h .= '<div class="va-carte va-carte--plate"><h3>' . e($t) . '</h3><p>' . e($x) . '</p></div>';
+    $h = '<div class="va-infos">';
+    foreach ($l as [$t, $x]) $h .= '<div class="va-info"><h3>' . e($t) . '</h3><p>' . e($x) . '</p></div>';
     return $h . '</div>';
 }
 
+/** La scène de fin de page : Troop, l'essai (le bouton jaune) et le conseil. */
 function va_bandeau_essai(array $kods = [], string $titre = ''): string {
-    return '<section class="va-bande"><div class="va-wrap va-bande-in"><div><h2>' . e($titre !== '' ? $titre : vt('Essayez 14 jours, gratuitement')) . '</h2>'
+    return '<section class="va-bande va-wrap"><div class="va-bande-in"><span class="troop-postac" data-humor="pouce" aria-hidden="true"></span>'
+        . '<div class="va-bande-txt"><h2>' . e($titre !== '' ? $titre : vt('Essayez 14 jours, gratuitement')) . '</h2>'
         . '<p>' . e(vt('Sans carte bancaire. Rien n\'est prélevé à la fin de l\'essai : vous choisissez une offre, ou vous partez avec vos données.')) . '</p></div>'
-        . '<div class="va-actions"><a class="va-btn va-btn--clair" href="' . e(va_essai($kods)) . '">' . e(vt('Commencer l\'essai')) . '</a>'
-        . '<a class="va-btn va-btn--contour" href="#" data-va-conseil>' . e(vt('Me faire conseiller')) . '</a></div></div></section>';
+        . '<div class="va-actions"><a class="va-btn va-btn--primaire" href="' . e(va_essai($kods)) . '">' . e(vt('Commencer l\'essai')) . '</a>'
+        . '<a class="va-btn" href="#" data-va-conseil>' . e(vt('Me faire conseiller')) . '</a></div></div></section>';
+}
+
+/** Le bandeau sous la grille des agents (un seul par page) : Troop aide à choisir. */
+function va_banniere_conseil(array $S): string {
+    return '<a class="va-banniere" href="#conseil" data-va-conseil><span class="troop-postac" data-humor="cherche" aria-hidden="true"></span>'
+        . '<span><b>' . e(vt('Lequel choisir ?')) . '</b> ' . e(vt('Trois questions, puis les agents qui vous feront gagner le plus de temps.')) . '</span>'
+        . '<span class="va-banniere-action">' . e(vt('%s vous aide à choisir', troop_nazwa($S))) . '</span></a>';
 }
 
 // ---- Accueil ---------------------------------------------------------------------
@@ -300,14 +339,24 @@ function va_page_accueil(PDO $pdo, array $S, string $lang, array $langs, int $ca
     ?>
 <main class="va-main">
   <section class="va-heros va-wrap">
-    <p class="va-sur"><?= e(vt('Agents IA pour les entreprises')) ?></p>
-    <h1><?= e(vt('Votre troupe d\'agents IA.')) ?></h1>
-    <p class="va-chapo"><?= e(vt('Choisissez un agent, nourrissez-le de vos documents, testez-le sur vos vrais cas. Il travaille ensuite à vos côtés, sous votre contrôle.')) ?></p>
-    <div class="va-actions">
-      <a class="va-btn va-btn--plein va-btn--grand" href="<?= e(va_essai()) ?>"><?= e(vt('Essayer 14 jours gratuitement')) ?></a>
-      <a class="va-btn va-btn--grand" href="#agents" data-va-conseil><span class="troop-postac" data-humor="idee" aria-hidden="true"></span><?= e(vt('%s vous aide à choisir', troop_nazwa($S))) ?></a>
+    <div class="va-heros-txt">
+      <p class="va-sur"><?= e(vt('Agents IA pour les entreprises')) ?></p>
+      <h1><?= e(vt('Votre troupe d\'agents IA.')) ?></h1>
+      <p class="va-chapo"><?= e(vt('Choisissez un agent, nourrissez-le de vos documents, testez-le sur vos vrais cas. Il travaille ensuite à vos côtés, sous votre contrôle.')) ?></p>
+      <div class="va-actions">
+        <a class="va-btn va-btn--primaire" href="<?= e(va_essai()) ?>"><?= e(vt('Essayer 14 jours gratuitement')) ?></a>
+        <a class="va-btn" href="#agents" data-va-conseil><span class="troop-postac" data-humor="idee" aria-hidden="true"></span><?= e(vt('%s vous aide à choisir', troop_nazwa($S))) ?></a>
+      </div>
+      <p class="va-note"><?= e(vt('Sans carte bancaire. Rien n\'est prélevé à la fin de l\'essai.')) ?></p>
     </div>
-    <p class="va-note"><?= e(vt('Sans carte bancaire. Rien n\'est prélevé à la fin de l\'essai.')) ?></p>
+    <figure class="va-scene">
+      <span class="troop-postac" data-humor="salut" aria-hidden="true"></span>
+      <ul class="va-tags">
+        <li class="va-tag va-tag--menthe"><?= e(vt('Support · 18 réponses prêtes')) ?></li>
+        <li class="va-tag va-tag--soleil"><?= e(vt('Devis · 3 relances proposées')) ?></li>
+        <li class="va-tag va-tag--surprise"><?= e(vt('Emails · 5 brouillons à valider')) ?></li>
+      </ul>
+    </figure>
   </section>
 
   <section class="va-section va-wrap" id="comment">
@@ -317,14 +366,12 @@ function va_page_accueil(PDO $pdo, array $S, string $lang, array $langs, int $ca
   </section>
 
   <section class="va-section va-wrap" id="agents">
-    <div class="va-titre-ligne">
-      <div><h2><?= e(vt('Les agents')) ?></h2>
-      <p class="va-intro"><?= e(vt('Chacun reprend les tâches répétitives d\'un poste. Prix par mois, crédits inclus.')) ?></p></div>
-      <a class="va-btn" href="#" data-va-conseil><span class="troop-postac" data-humor="cherche" aria-hidden="true"></span><?= e(vt('Lequel choisir ?')) ?></a>
-    </div>
+    <h2><?= e(vt('Les agents')) ?></h2>
+    <p class="va-intro"><?= e(vt('Chacun reprend les tâches répétitives d\'un poste. Prix par mois, crédits inclus.')) ?></p>
     <div class="va-grille-agents">
       <?php foreach ($c['agents'] as $a) echo va_carte_agent($a); ?>
     </div>
+    <?= va_banniere_conseil($S) ?>
   </section>
 
   <?php if ($c['packs']): ?>
@@ -333,11 +380,14 @@ function va_page_accueil(PDO $pdo, array $S, string $lang, array $langs, int $ca
     <p class="va-intro"><?= e(vt('Plusieurs agents qui travaillent ensemble, à prix réduit.')) ?></p>
     <div class="va-grille-packs">
       <?php foreach ($c['packs'] as $pk): ?>
+      <?php $noms = array_map(fn($k) => $c['agents'][$k]['nom'], $pk['agents']); ?>
       <a class="va-carte va-carte-pack" href="<?= e(va_fiche($pk['p'])) ?>">
-        <b><?= e((string) $pk['p']['name']) ?></b>
-        <?php $noms = array_map(fn($k) => $c['agents'][$k]['nom'], $pk['agents']); ?>
-        <span class="va-pack-agents"><?= e(count($noms) > 4 ? vt('Les %d agents de Trooper', count($noms)) : implode(', ', $noms)) ?></span>
-        <span class="va-carte-pied"><?= va_prix($pk['p']) ?><span class="va-fleche"><?= e(vt('Découvrir')) ?></span></span>
+        <span class="va-carte-media va-carte-media--pack"><?php foreach (array_slice($pk['agents'], 0, 4) as $k) echo va_illu($c['agents'][$k]); ?></span>
+        <span class="va-carte-corps">
+          <b class="va-carte-nom"><?= e((string) $pk['p']['name']) ?></b>
+          <?= va_prix($pk['p']) ?>
+          <span class="va-pack-agents"><?= e(count($noms) > 4 ? vt('Les %d agents de Trooper', count($noms)) : implode(', ', $noms)) ?></span>
+        </span>
       </a>
       <?php endforeach; ?>
     </div>
@@ -381,13 +431,13 @@ function va_page_produit(PDO $pdo, array $S, string $lang, array $langs, int $ca
 /** L'abonnement (venu de l'espace client) : la seule porte vers le panier. */
 function va_abonner(array $p): string {
     if (empty($_GET['abonnement'])) return '';
-    $h = '<form class="va-carte va-abonner" method="post" action="' . e(u('p/' . $p['slug'])) . '">' . csrf_field()
+    $h = '<form class="va-info va-abonner" method="post" action="' . e(u('p/' . $p['slug'])) . '">' . csrf_field()
        . '<input type="hidden" name="add" value="' . e((string) $p['id']) . '">'
        . '<p><b>' . e(vt('Vous êtes déjà client : s\'abonner')) . '</b><br><span class="va-doux">'
        . e(vt('Commandez avec l\'adresse de votre espace : dès le paiement confirmé, l\'agent y est ajouté, réglages et documents intacts.')) . '</span></p>'
        . '<label>' . e(vt('Durée')) . ' <select name="qty">';
     foreach ([1, 3, 6, 12] as $n) $h .= '<option value="' . $n . '">' . e(vt('%d mois', $n)) . '</option>';
-    return $h . '</select></label><button class="va-btn va-btn--plein" type="submit">' . e(vt('Commander')) . '</button></form>';
+    return $h . '</select></label><button class="va-btn va-btn--sm" type="submit">' . e(vt('Commander')) . '</button></form>';
 }
 
 function va_fiche_agent(array $c, array $a, array $p): void {
@@ -395,6 +445,7 @@ function va_fiche_agent(array $c, array $a, array $p): void {
     $kod = (string) $a['kod'];
     $gains = (array) ($d['gains'] ?? []);
     $sorties = (array) ($d['sorties'] ?? []);
+    $sources = ['indispensables' => vt('Indispensable'), 'recommandees' => vt('Recommandé')];
     ?>
   <nav class="va-fil va-wrap" aria-label="<?= e(vt('Vous êtes ici')) ?>"><a href="<?= e(u()) ?>#agents"><?= e(vt('Agents')) ?></a> <span aria-hidden="true">›</span> <span><?= e($a['nom']) ?></span></nav>
   <section class="va-agent-tete va-wrap">
@@ -403,10 +454,10 @@ function va_fiche_agent(array $c, array $a, array $p): void {
       <p class="va-sur"><?= e(vt('Agent IA')) ?></p>
       <h1><?= e($a['nom']) ?></h1>
       <p class="va-chapo"><?= e(wsm_ai_txt($d['accroche'] ?? '')) ?></p>
-      <p class="va-agent-prix"><?= va_prix($p) ?> <span class="va-doux"><?= e(vt('%d crédits par mois inclus', (int) $a['credits_mois'])) ?></span></p>
+      <p class="va-agent-prix"><?= va_prix($p) ?> <span class="va-doux"><?= e(vt('%d crédits par mois inclus', (int) $a['credits_mois'])) ?> · <?= e(va_connexions($a)) ?></span></p>
       <div class="va-actions">
-        <a class="va-btn va-btn--plein va-btn--grand" href="<?= e(va_essai([$kod])) ?>"><?= e(vt('Essayer cet agent 14 jours')) ?></a>
-        <a class="va-btn va-btn--grand" href="#" data-va-conseil><span class="troop-postac" data-humor="idee" aria-hidden="true"></span><?= e(vt('Me faire conseiller')) ?></a>
+        <a class="va-btn va-btn--primaire" href="<?= e(va_essai([$kod])) ?>"><?= e(vt('Essayer cet agent 14 jours')) ?></a>
+        <a class="va-btn" href="#" data-va-conseil><span class="troop-postac" data-humor="idee" aria-hidden="true"></span><?= e(vt('Me faire conseiller')) ?></a>
       </div>
       <p class="va-note"><?= e(vt('Sans carte bancaire. Rien n\'est prélevé à la fin de l\'essai.')) ?></p>
       <?= va_abonner($p) ?>
@@ -465,27 +516,31 @@ function va_fiche_agent(array $c, array $a, array $p): void {
     <?= va_trois_etapes($a) ?>
   </section>
 
-  <section class="va-section va-wrap va-deux">
-    <div>
-      <h2><?= e(vt('Sous votre contrôle')) ?></h2>
+  <section class="va-section va-wrap">
+    <h2><?= e(vt('Sous votre contrôle')) ?></h2>
+    <div class="va-infos">
       <?php if (!empty($d['validation'])): ?>
-      <h3><?= e(vt('Il vous demande votre accord avant de')) ?></h3>
-      <ul class="va-liste"><?php foreach ((array) $d['validation'] as $v): ?><li><?= e((string) $v) ?></li><?php endforeach; ?></ul>
+      <div class="va-info"><p class="va-info-titre"><?= e(vt('Avec votre accord')) ?></p>
+        <ul><?php foreach ((array) $d['validation'] as $v): ?><li><?= e((string) $v) ?></li><?php endforeach; ?></ul></div>
       <?php endif; ?>
-    </div>
-    <div>
       <?php if (!empty($d['limites'])): ?>
-      <h3 class="va-h3-haut"><?= e(vt('Ce qu\'il ne fait pas')) ?></h3>
-      <ul class="va-liste"><?php foreach ((array) $d['limites'] as $v): ?><li><?= e((string) $v) ?></li><?php endforeach; ?></ul>
+      <div class="va-info"><p class="va-info-titre"><?= e(vt('Limites')) ?></p>
+        <ul><?php foreach ((array) $d['limites'] as $v): ?><li><?= e((string) $v) ?></li><?php endforeach; ?></ul></div>
       <?php endif; ?>
-      <?php if (!empty($d['conservation'])): ?><p class="va-note"><?= e((string) $d['conservation']) ?></p><?php endif; ?>
+      <?php if (array_filter(array_map(fn($k) => $d['sources'][$k] ?? [], array_keys($sources)))): ?>
+      <div class="va-info"><p class="va-info-titre"><?= e(vt('À fournir')) ?></p>
+        <?php foreach ($sources as $k => $lib): if (empty($d['sources'][$k])) continue; ?>
+        <span><b><?= e($lib) ?> :</b> <?= e(wsm_ai_liste((array) $d['sources'][$k])) ?></span>
+        <?php endforeach; ?></div>
+      <?php endif; ?>
     </div>
+    <?php if (!empty($d['conservation'])): ?><p class="va-note"><?= e((string) $d['conservation']) ?></p><?php endif; ?>
   </section>
 
   <?php $autres = array_slice(array_values(array_filter($c['agents'], fn($x) => $x['kod'] !== $kod)), 0, 4); if ($autres): ?>
   <section class="va-section va-wrap">
     <h2><?= e(vt('Les autres agents')) ?></h2>
-    <div class="va-grille-agents va-grille-agents--4"><?php foreach ($autres as $x) echo va_carte_agent($x); ?></div>
+    <div class="va-grille-agents"><?php foreach ($autres as $x) echo va_carte_agent($x); ?></div>
   </section>
   <?php endif; ?>
   <?= va_bandeau_essai([$kod], vt('Essayez %s 14 jours', $a['nom'])) ?>
@@ -496,14 +551,14 @@ function va_fiche_pack(array $c, array $pack, array $p): void {
     $kods = $pack['agents'];
     ?>
   <nav class="va-fil va-wrap" aria-label="<?= e(vt('Vous êtes ici')) ?>"><a href="<?= e(u()) ?>#packs"><?= e(vt('Packs')) ?></a> <span aria-hidden="true">›</span> <span><?= e((string) $p['name']) ?></span></nav>
-  <section class="va-heros va-heros--gauche va-wrap">
+  <section class="va-heros va-heros--simple va-wrap">
     <p class="va-sur"><?= e(vt('Pack')) ?></p>
     <h1><?= e((string) $p['name']) ?></h1>
     <p class="va-chapo"><?= e(tn_va(count($kods))) ?></p>
     <p class="va-agent-prix"><?= va_prix($p) ?></p>
     <div class="va-actions">
-      <a class="va-btn va-btn--plein va-btn--grand" href="<?= e(va_essai(array_slice($kods, 0, 3))) ?>"><?= e(vt('Essayer 14 jours gratuitement')) ?></a>
-      <a class="va-btn va-btn--grand" href="#" data-va-conseil><span class="troop-postac" data-humor="idee" aria-hidden="true"></span><?= e(vt('Me faire conseiller')) ?></a>
+      <a class="va-btn va-btn--primaire" href="<?= e(va_essai(array_slice($kods, 0, 3))) ?>"><?= e(vt('Essayer 14 jours gratuitement')) ?></a>
+      <a class="va-btn" href="#" data-va-conseil><span class="troop-postac" data-humor="idee" aria-hidden="true"></span><?= e(vt('Me faire conseiller')) ?></a>
     </div>
     <p class="va-note"><?= e(vt('L\'essai porte sur trois agents au plus : choisissez ceux à tester en premier.')) ?></p>
     <?= va_abonner($p) ?>

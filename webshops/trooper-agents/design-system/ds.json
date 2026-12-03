@@ -1,7 +1,7 @@
 {
   "nom": "Trooper",
   "logo": "assets/logo.svg",
-  "theme_color": "#FFFFFF",
+  "theme_color": "#F6F6FF",
   "asystent": "Troop",
   "fichiers": [
     "tokens/colors.css",
@@ -10,9 +10,20 @@
     "tokens/radius.css",
     "tokens/shadow.css",
     "tokens/motion.css",
-    "tokens/fonts.css"
+    "tokens/fonts.css",
+    "tokens/trooper-shop.css"
   ],
   "polices": {
+    "worksans": [
+      "Work Sans",
+      "'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "Work Sans, tekst (design system Trooper Shop)"
+    ],
+    "baloo": [
+      "Baloo 2",
+      "'Baloo 2', 'Work Sans', system-ui, sans-serif",
+      "Baloo 2, nagłówki i przyciski (design system Trooper Shop)"
+    ],
     "inter": [
       "Inter",
       "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif",
@@ -43,7 +54,7 @@
     "nl"
   ],
   "rozmowa": true,
-  "motyw_ciemny": true,
+  "motyw_ciemny": false,
   "czat": true,
   "agenci": true,
   "vitrine_agents": true

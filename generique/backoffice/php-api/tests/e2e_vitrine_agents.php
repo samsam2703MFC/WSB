@@ -13,7 +13,9 @@
 //       (?abonnement=1), la seule porte vers le panier ;
 //    5. aucun tiret cadratin « — » dans les textes Trooper (demande du
 //       client, 03/12/2026), dans aucune langue ;
-//    6. tous les textes de la vitrine sont traduits (pl, en, nl).
+//    6. tous les textes de la vitrine sont traduits (pl, en, nl) ;
+//    7. le design system « Trooper Shop » (03/12/2026) l'habille : jetons,
+//       polices, logos officiels intacts, ombres pleines, un seul jaune.
 //
 //  Hors ligne, sans serveur ni base.
 // ============================================================================
@@ -116,6 +118,43 @@ foreach (['pl', 'en', 'nl'] as $l) {
     $d = include "$api/agenci_lang/$l.php";
     ok("vitrine traduite en $l", ($m = array_values(array_diff(array_keys($vit), array_keys($d)))) === [], array_slice($m, 0, 5));
 }
+
+echo "-- 7. le design system « Trooper Shop » (03/12/2026) habille la vitrine --\n";
+$dsDir = "$racine/webshops/trooper-agents/design-system";
+ok('ses jetons --trp- sont chargés', in_array('tokens/trooper-shop.css', (array) ($dsT['fichiers'] ?? []), true)
+   && str_contains($lire('webshops/trooper-agents/design-system/tokens/trooper-shop.css'), '--trp-shadow-card:   5px 6px 0 #1B1F4B;'));
+$fonts = $lire('webshops/trooper-agents/design-system/tokens/fonts.css');
+$polices = [];
+foreach (['baloo-2-latin-wght-normal', 'baloo-2-latin-ext-wght-normal', 'work-sans-latin-wght-normal', 'work-sans-latin-ext-wght-normal'] as $f) {
+    if (!is_file("$dsDir/fonts/$f.woff2") || !str_contains($fonts, "url(fonts/$f.woff2)")) $polices[] = $f;
+}
+ok('Baloo 2 et Work Sans hébergées ici (latin et latin-ext, pour le polonais)', $polices === [], $polices);
+ok('les pages communes de la boutique prennent aussi Work Sans et Baloo 2',
+   (bool) preg_match('/:root \{[^}]*--font-sans: var\(--va-text\);[^}]*--font-display: var\(--va-display\);/', $lire('generique/shop/vitrine-agents.css')));
+ok('pas de thème sombre : le design system n\'en définit pas', ($dsT['motyw_ciemny'] ?? null) === false);
+// Les logos officiels, tels que livrés : ni redessinés, ni recolorés.
+$logos = ['troop-logo-clair.svg' => 'e1d3b6a9578fd27fac305123659375428374f325aa2c6d638006243453bc99bb',
+          'troop-logo-fonce.svg' => '1b5ff755bf431efff45db28814b9e629437a4ce766bad99d50d9420a8cb52d0c',
+          'troop-icone-jaune.svg' => '1f6e44f6881ba26c9238486a3ab16c94417d48728aa02f01740e3fd5de2cbee0'];
+$retouches = array_keys(array_filter($logos, fn($h, $f) => @hash_file('sha256', "$dsDir/obrazy/logo/$f") !== $h, ARRAY_FILTER_USE_BOTH));
+ok('les logos officiels sont ceux du design system, octet pour octet', $retouches === [], $retouches);
+ok("l'en-tête porte le logo clair, le pied le logo foncé", str_contains($va, "va_logo('clair')") && str_contains($va, "va_logo('fonce')"));
+$css = $lire('generique/shop/vitrine-agents.css');
+$css = (string) preg_replace('~/\*.*?\*/~s', '', $css);
+preg_match_all('/box-shadow:\s*([^;}]+)/', $css, $m);
+$floues = array_values(array_filter(array_map('trim', $m[1]), fn($v) => !preg_match('/^(none|var\(--va-ombre-(btn|carte)\)|\d+px \d+px 0 var\(--va-ink\))$/', $v)));
+ok("l'ombre est pleine et décalée, jamais floue", $m[1] && $floues === [], $floues);
+ok('les cartes agent et le bouton principal portent l\'ombre',
+   (bool) preg_match('/\.va-carte-agent, \.va-carte-pack \{[^}]*box-shadow: var\(--va-ombre-carte\)/', $css)
+   && (bool) preg_match('/\.va-btn--primaire \{[^}]*box-shadow: var\(--va-ombre-btn\)/', $css));
+// Un seul bouton jaune par écran : un par bloc de page, jamais dans l'en-tête.
+preg_match('/function va_header\(.*?\n}\n/s', $va, $hd);
+ok("l'en-tête n'a pas de bouton jaune (le sombre « Essayer »)", isset($hd[0]) && !str_contains($hd[0], 'va-btn--primaire') && str_contains($hd[0], 'va-btn--sombre'));
+preg_match_all('/<(section|figure)\b.*?<\/\1>/s', $va, $blocs);
+$deux = array_values(array_filter($blocs[0], fn($b) => substr_count($b, 'va-btn--primaire') > 1));
+ok('pas deux boutons jaunes dans un même bloc', $deux === [], array_map(fn($b) => substr($b, 0, 80), $deux));
+ok('la carte entière est le lien, sans bouton dedans',
+   (bool) preg_match("/function va_carte_agent\(.*?return '<a class=\"va-carte va-carte-agent\"(?:(?!va-btn).)*?<\/a>';/s", $va));
 
 echo "\n" . ($fail === 0 ? "OK : $pass assertions" : "ÉCHEC : $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);
