@@ -203,7 +203,7 @@
   // ---- La boutique (index.html) ---------------------------------------------
   function articles() {
     var out = [];
-    T.socle.forEach(function (s) { out.push({ g: 'socle', k: s.k, nom: s.nom, desc: s.desc, rayon: s.rayon, ecran: s.ecran }); });
+    T.socle.forEach(function (s) { out.push({ g: 'socle', k: s.k, nom: s.nom, desc: s.desc, rayon: s.rayon, ecran: s.ecran, page: s.page }); });
     T.modules.forEach(function (m) { out.push({ g: 'modules', k: m.k, nom: m.nom, desc: m.desc, rayon: m.rayon, prix: m.prix, inclus: m.inclus }); });
     T.materiel.forEach(function (m) { out.push({ g: 'materiel', k: m.k, nom: m.nom, desc: m.desc, rayon: 'materiel', prix: m.prix }); });
     T.services.forEach(function (s) { out.push({ g: 'services', k: s.k, nom: s.nom, desc: s.desc, rayon: 'services', prix: s.prix }); });
@@ -211,10 +211,14 @@
   }
   function carte(a, f) {
     var photo = a.ecran
-      ? '<img src="assets/ecrans/' + h(a.ecran) + '.webp" alt="" width="1440" height="1000" loading="lazy" decoding="async">'
+      ? '<img src="assets/ecrans/' + h(a.ecran) + '.webp" alt="" width="1440" height="900" loading="lazy" decoding="async">'
       : svg(ICO[a.k] || ICO.formule);
     var prix = '', bouton = '';
-    if (a.g === 'socle') prix = '<span class="ws-card__note">Inclus dans toutes les formules</span>';
+    if (a.g === 'socle') {
+      prix = '<span class="ws-card__note">Inclus dans toutes les formules</span>';
+      // La page du dashboard : ses fonctions, écran par écran.
+      if (a.page) bouton = '<a class="ws-card__lien" href="' + h(a.page) + '">Les fonctions ›</a>';
+    }
     else {
       var dedans = a.g === 'modules' && inclus(a, f);
       var on = a.g === 'materiel' ? !!etat.materiel[a.k] : !!etat[a.g][a.k];

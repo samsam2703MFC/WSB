@@ -8,8 +8,8 @@
     { "k": "enterprise", "nom": "Enterprise", "prix": null, "max": null, "desc": "Tous les modules, plusieurs enseignes, l’API." }
   ],
   "socle": [
-    { "k": "bof", "nom": "Back office franchiseur", "rayon": "siege", "desc": "Résultat et performance des magasins, budgets, projets, scoring.", "ecran": "cockpit-siege" },
-    { "k": "bofe", "nom": "Back office franchisé", "rayon": "magasin", "desc": "La journée du magasin : objectif, ventes en direct, équipe, commandes.", "ecran": "journee-magasin" }
+    { "k": "bof", "nom": "Back office franchiseur", "rayon": "siege", "desc": "Résultat et performance des magasins, budgets, projets, scoring.", "ecran": "cockpit-siege", "page": "dashboard-marque.html" },
+    { "k": "bofe", "nom": "Back office franchisé", "rayon": "magasin", "desc": "La journée du magasin : objectif, ventes en direct, équipe, commandes.", "ecran": "journee-magasin", "page": "dashboard-franchise.html" }
   ],
   "modules": [
     { "k": "con", "nom": "Consultant", "prix": 19, "rayon": "siege", "inclus": ["enterprise"], "desc": "Visites, rapports, plans et projets de développement suivis." },

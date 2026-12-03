@@ -56,6 +56,16 @@ ok('module « Plateformes de livraison » : en option, inclus dans Enterprise', 
 $ia = array_values(array_filter($T['modules'] ?? [], fn($m) => $m['k'] === 'ia'))[0] ?? null;
 ok('module « Assistant IA » : en option, inclus dans Enterprise', $ia !== null && $ia['prix'] > 0 && ($ia['inclus'] ?? []) === ['enterprise'], $ia);
 ok('l’accueil présente les agents Trooper, reliés à la base, avec le lien vers Trooper', str_contains($accueil, 'id="assistant-ia"') && str_contains($accueil, 'Animateur réseau') && str_contains($accueil, 'Responsable production') && str_contains($accueil, 'data-bc="trooper" data-bc-chemin="#agents"') && str_contains($accueil, 'n’entraînent aucun modèle'));
+// Les deux dashboards : une page chacun, chaque fonction avec sa capture.
+foreach (['dashboard-marque.html' => [15, 'marque'], 'dashboard-franchise.html' => [18, 'franchise']] as $page => [$n, $dossier]) {
+    $h = (string) @file_get_contents("$P/site/$page");
+    preg_match_all('/<article id="([a-z-]+)" class="ws-fonc__item">.*?<img src="assets\/ecrans\/' . $dossier . '\/([a-z-]+)\.webp"/s', $h, $m);
+    ok("$page : $n fonctions, chacune avec sa capture", count($m[1]) === $n && $m[1] === $m[2], [count($m[1]), array_diff($m[1], $m[2])]);
+    ok("$page : dans la navigation de l’accueil", str_contains($accueil, 'href="' . $page . '"'));
+    ok("$page : ni nom ni logo d’une vraie marque", !preg_match('/atelier/i', $h));
+}
+$socle = array_column($T['socle'] ?? [], 'page', 'k');
+ok('les cartes du socle mènent aux pages des dashboards', $socle === ['bof' => 'dashboard-marque.html', 'bofe' => 'dashboard-franchise.html'], $socle);
 
 echo "-- 2. la demande de devis --\n";
 cp_r("$P/site", $site);

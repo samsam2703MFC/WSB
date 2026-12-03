@@ -23,6 +23,8 @@
 <label class="ws-search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5.2-5.2"></path></svg><input id="recherche" type="search" placeholder="Rechercher un module, un appareil…" aria-label="Rechercher dans la boutique" aria-controls="grille"></label>
 <nav class="ws-nav__right" aria-label="Le site">
 <a class="ws-nav__lien" href="#ecosysteme">Écosystème</a>
+<a class="ws-nav__lien" href="dashboard-marque.html">Dashboard marque</a>
+<a class="ws-nav__lien" href="dashboard-franchise.html">Dashboard franchisé</a>
 <a class="ws-nav__lien" href="#formules">Formules</a>
 <a id="panier-lien" class="ws-nav__cart" href="panier.html" aria-label="Panier"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6M9 20h.01M17 20h.01"></path></svg><span id="panier-nb" class="ws-nav__badge">0</span></a>
 </nav>
@@ -37,8 +39,9 @@
 <div class="ws-hero__actions">
 <a class="ws-cta" href="abonnement.html">Composer mon abonnement</a>
 <a class="ws-linkbtn" href="#formules">Comparer les formules ›</a>
+<a class="ws-linkbtn" href="dashboard-marque.html">Les fonctions, écran par écran ›</a>
 </div>
-<img class="ws-hero__shot" src="assets/ecrans/cockpit-siege.webp" alt="Le cockpit du siège : la performance de chaque magasin du réseau" width="1440" height="1000" fetchpriority="high">
+<a href="dashboard-marque.html" aria-label="Le dashboard de la marque : ses fonctions, écran par écran" style="display: contents"><img class="ws-hero__shot" src="assets/ecrans/cockpit-siege.webp" alt="Le dashboard de la marque : la performance de chaque magasin du réseau" width="1440" height="900" fetchpriority="high"></a>
 </section>
 
 <section id="ecosysteme" class="ws-eco" aria-labelledby="t-eco">
@@ -54,7 +57,8 @@
 <h3 class="ws-h3">The Franchise Buddy</h3>
 <p>Le siège voit chaque magasin, le franchisé suit sa journée : ventes en direct, stocks, commandes, équipe, webshop et livraison.</p>
 <ul><li>Back office franchiseur et franchisé</li><li>Caisse, webshop, livraison, cuisine</li><li>Un abonnement par point de vente</li></ul>
-<a class="ws-eco__lien" href="#boutique">Voir les modules ›</a>
+<a class="ws-eco__lien" href="dashboard-marque.html">Le dashboard de la marque ›</a>
+<a class="ws-eco__lien" href="dashboard-franchise.html" style="margin-top: 0; padding-top: 0">Le dashboard du franchisé ›</a>
 </article>
 <article class="ws-eco__carte">
 <span class="ws-eco__logo"><img src="assets/buddycorp/trooper.svg" alt="" width="26" height="26"></span>
@@ -159,9 +163,10 @@
 <section class="ws-panel" aria-labelledby="t-ecran" style="display: flex; flex-direction: column; gap: 20px">
 <div class="ws-sectionhead"><h2 id="t-ecran" class="ws-h2">Dans l’écran. <em>Pour de vrai.</em></h2><span class="ws-muted" style="font-size: 12px">Captures du logiciel, magasin de démonstration</span></div>
 <div class="ws-ecrans">
-<figure><img src="assets/ecrans/ventes-semaine.webp" alt="Les ventes du magasin semaine par semaine et par catégorie" width="1440" height="900" loading="lazy" decoding="async"><figcaption>Les produits du magasin, semaine par semaine.</figcaption></figure>
+<figure><img src="assets/ecrans/ventes-semaine.webp" alt="La semaine du magasin : le chiffre d’affaires de chaque jour face à l’objectif" width="1440" height="900" loading="lazy" decoding="async"><figcaption>La semaine du magasin, jour par jour face à l’objectif.</figcaption></figure>
 <figure><img src="assets/ecrans/planning-equipe.webp" alt="Le planning de l’équipe avec ses frais de personnel" width="1440" height="900" loading="lazy" decoding="async"><figcaption>Le planning de l’équipe et ses frais de personnel.</figcaption></figure>
 </div>
+<p class="ws-note" style="display: flex; flex-wrap: wrap; gap: 8px 24px"><a class="ws-linkbtn" href="dashboard-marque.html" style="font-size: 15px">Les 15 fonctions du dashboard de la marque ›</a><a class="ws-linkbtn" href="dashboard-franchise.html" style="font-size: 15px">Les 18 fonctions du dashboard franchisé ›</a></p>
 </section>
 
 <section id="formules" class="ws-panel ws-panel--tight" aria-labelledby="t-cmp">
