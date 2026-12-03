@@ -9,6 +9,9 @@ $paquets = wsm_ai_paquets($pdo);
 tr_head(t('Abonnement'), $ctx, 'abonnement');
 ?>
 <h1><?= e(t('Essai et abonnement')) ?></h1>
+<?php if (!$ctx['support'] && (int) ($ctx['membre']['email_verifie'] ?? 1) === 0): // une commande n'est rattachée qu'à une adresse prouvée ?>
+<div class="flash info" role="status"><?= th('Votre adresse e-mail n\'est pas encore confirmée : une commande passée avec elle ne serait pas ajoutée à cet espace. <a href="%s">Confirmez-la</a>.', tr_url('portable')) ?></div>
+<?php endif; ?>
 <div class="colonnes">
 <section class="carte">
   <h2><?= e(t(WSM_AI_ETATS[$f['etat']] ?? $f['etat'])) ?></h2>

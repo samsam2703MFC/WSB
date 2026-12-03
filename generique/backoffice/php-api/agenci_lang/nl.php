@@ -1483,4 +1483,61 @@ Het Trooper-team',
     'À ajouter' => 'Toe te voegen',
     'Effacer le numéro' => 'Nummer wissen',
     'Effacer le numéro de cette personne ? Elle devra en enregistrer un nouveau.' => 'Het nummer van deze persoon wissen? Die moet een nieuw nummer registreren.',
+    'Adresse e-mail confirmée' => 'E-mailadres bevestigd',
+    'Bonjour,
+
+%s vous invite à travailler avec les agents IA de « %s » sur Trooper.
+
+Pour accepter (lien valable 72 heures, une seule fois) :
+%s
+
+Vous y ajouterez votre numéro de portable et recevrez un code par SMS. Ensuite, vous vous connecterez toujours avec ce numéro et un code reçu par SMS.
+
+L\'équipe Trooper' => 'Goedendag,
+
+%s nodigt u uit om op Trooper met de AI-agents van “%s” te werken.
+
+Uitnodiging aannemen (link 72 uur geldig, eenmalig te gebruiken):
+%s
+
+U voegt daar uw mobiele nummer toe en ontvangt een code per sms. Daarna logt u altijd in met dit nummer en een code die u per sms ontvangt.
+
+Het Trooper-team',
+    'Bonjour,
+
+Pour confirmer votre adresse e-mail sur Trooper, ouvrez ce lien dans le navigateur où vous êtes connecté à Trooper avec votre numéro de portable (valable 7 jours, une seule fois) :
+%s
+
+Si vous n\'avez pas ouvert d\'espace Trooper, ignorez ce message.
+
+L\'équipe Trooper' => 'Goedendag,
+
+Om uw e-mailadres op Trooper te bevestigen, opent u deze link in de browser waarin u met uw mobiele nummer bij Trooper bent ingelogd (7 dagen geldig, eenmalig te gebruiken):
+%s
+
+Heeft u geen Trooper-ruimte geopend? Dan kunt u dit bericht negeren.
+
+Het Trooper-team',
+    'Ce numéro est déjà utilisé par une autre personne de cette entreprise.' => 'Dit nummer wordt al gebruikt door een andere persoon van dit bedrijf.',
+    'Ce pays n\'est pas encore pris en charge pour les SMS.' => 'Dit land wordt nog niet ondersteund voor sms.',
+    'Confirmez votre adresse e-mail Trooper' => 'Bevestig uw e-mailadres voor Trooper',
+    'Identité confirmée : vous pouvez supprimer l\'espace pendant 15 minutes.' => 'Identiteit bevestigd: u kunt de ruimte de komende 15 minuten verwijderen.',
+    'Les SMS ne partent pas pour le moment : recevez un lien par e-mail.' => 'Er worden op dit moment geen sms\'jes verstuurd: ontvang een link per e-mail.',
+    'Lien de confirmation envoyé à %s.' => 'Bevestigingslink verstuurd naar %s.',
+    'Numéro d\'un membre effacé' => 'Nummer van een lid verwijderd',
+    'Numéro de portable changé' => 'Mobiel nummer gewijzigd',
+    'Numéro de portable enregistré' => 'Mobiel nummer opgeslagen',
+    'Numéro de portable remplacé' => 'Mobiel nummer vervangen',
+    'Numéro effacé par l\'équipe Trooper' => 'Nummer verwijderd door het Trooper-team',
+    'Ouvrez ce lien dans le navigateur où vous êtes connecté à Trooper.' => 'Open deze link in de browser waarin u bij Trooper bent ingelogd.',
+    'Par sécurité, confirmez d\'abord votre identité : nous envoyons un code par SMS au %s.' => 'Bevestig voor de veiligheid eerst uw identiteit: we sturen een code per sms naar %s.',
+    'Pas reçu de SMS ? <a href="%s">Recevoir un lien par e-mail</a>' => 'Geen sms ontvangen? <a href="%s">Ontvang een link per e-mail</a>',
+    'Pour supprimer l\'espace, confirmez d\'abord votre identité (code par SMS).' => 'Om de ruimte te verwijderen, bevestigt u eerst uw identiteit (code per sms).',
+    'Recevoir un code de confirmation' => 'Ontvang een bevestigingscode',
+    'Renvoyer le lien de confirmation' => 'Bevestigingslink opnieuw versturen',
+    'Saisissez votre numéro avec l\'indicatif du pays, par exemple +33 6 12 34 56 78.' => 'Voer uw nummer in met de landcode, bijvoorbeeld +31 6 12 34 56 78.',
+    'Un espace existe déjà pour cette adresse : connectez-vous avec votre numéro de portable.' => 'Er bestaat al een ruimte voor dit adres: log in met uw mobiele nummer.',
+    'Votre adresse e-mail est confirmée.' => 'Uw e-mailadres is bevestigd.',
+    'Votre adresse e-mail n\'est pas encore confirmée : une commande passée avec elle ne serait pas ajoutée à cet espace. <a href="%s">Confirmez-la</a>.' => 'Uw e-mailadres is nog niet bevestigd: een bestelling met dit adres zou niet aan deze ruimte worden toegevoegd. <a href="%s">Bevestig het</a>.',
+    'Votre adresse e-mail n\'est pas encore confirmée.' => 'Uw e-mailadres is nog niet bevestigd.',
 ];

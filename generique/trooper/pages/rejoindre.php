@@ -19,7 +19,7 @@ if (tr_post() && $inv) {
     if (!$ok) tr_aller('rejoindre', ['i' => $i], $msg, 'err');
     $email = (string) $inv['email'];
     // Le SMS actif et un numéro déjà posé sur cette ligne : on se connecte avec le numéro, pas avec l'invitation.
-    if (wsm_ai_sms_actif()) {
+    if (wsm_ai_sms_porte($pdo)) {
         $st = $pdo->prepare("SELECT telephone FROM wsm_ai_membres WHERE firma_id = ? AND email = ?");
         $st->execute([$fid, strtolower(trim($email))]);
         if (wsm_ai_tel_valide((string) $st->fetchColumn())) tr_aller('connexion', [], $msg . ' ' . t('Connectez-vous avec votre numéro de portable.'));

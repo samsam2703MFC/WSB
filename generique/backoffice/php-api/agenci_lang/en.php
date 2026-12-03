@@ -1483,4 +1483,61 @@ The Trooper team',
     'À ajouter' => 'To be added',
     'Effacer le numéro' => 'Delete number',
     'Effacer le numéro de cette personne ? Elle devra en enregistrer un nouveau.' => 'Delete this person\'s number? They will need to register a new one.',
+    'Adresse e-mail confirmée' => 'Email address confirmed',
+    'Bonjour,
+
+%s vous invite à travailler avec les agents IA de « %s » sur Trooper.
+
+Pour accepter (lien valable 72 heures, une seule fois) :
+%s
+
+Vous y ajouterez votre numéro de portable et recevrez un code par SMS. Ensuite, vous vous connecterez toujours avec ce numéro et un code reçu par SMS.
+
+L\'équipe Trooper' => 'Hello,
+
+%s has invited you to work with the AI agents of “%s” on Trooper.
+
+To accept (link valid for 72 hours, single use):
+%s
+
+There you will add your mobile number and receive a code by text message. After that, you will always sign in with this number and a code received by text message.
+
+The Trooper team',
+    'Bonjour,
+
+Pour confirmer votre adresse e-mail sur Trooper, ouvrez ce lien dans le navigateur où vous êtes connecté à Trooper avec votre numéro de portable (valable 7 jours, une seule fois) :
+%s
+
+Si vous n\'avez pas ouvert d\'espace Trooper, ignorez ce message.
+
+L\'équipe Trooper' => 'Hello,
+
+To confirm your email address on Trooper, open this link in the browser where you are signed in to Trooper with your mobile number (valid for 7 days, single use):
+%s
+
+If you did not open a Trooper space, please ignore this message.
+
+The Trooper team',
+    'Ce numéro est déjà utilisé par une autre personne de cette entreprise.' => 'This number is already used by another person in this company.',
+    'Ce pays n\'est pas encore pris en charge pour les SMS.' => 'This country is not yet supported for text messages.',
+    'Confirmez votre adresse e-mail Trooper' => 'Confirm your Trooper email address',
+    'Identité confirmée : vous pouvez supprimer l\'espace pendant 15 minutes.' => 'Identity confirmed: you can delete the space for the next 15 minutes.',
+    'Les SMS ne partent pas pour le moment : recevez un lien par e-mail.' => 'Text messages are not going out at the moment: receive a link by email.',
+    'Lien de confirmation envoyé à %s.' => 'Confirmation link sent to %s.',
+    'Numéro d\'un membre effacé' => 'Member\'s number removed',
+    'Numéro de portable changé' => 'Mobile number changed',
+    'Numéro de portable enregistré' => 'Mobile number saved',
+    'Numéro de portable remplacé' => 'Mobile number replaced',
+    'Numéro effacé par l\'équipe Trooper' => 'Number removed by the Trooper team',
+    'Ouvrez ce lien dans le navigateur où vous êtes connecté à Trooper.' => 'Open this link in the browser where you are signed in to Trooper.',
+    'Par sécurité, confirmez d\'abord votre identité : nous envoyons un code par SMS au %s.' => 'For security, first confirm your identity: we will send a code by text message to %s.',
+    'Pas reçu de SMS ? <a href="%s">Recevoir un lien par e-mail</a>' => 'No text message? <a href="%s">Receive a link by email</a>',
+    'Pour supprimer l\'espace, confirmez d\'abord votre identité (code par SMS).' => 'To delete the space, first confirm your identity (code by text message).',
+    'Recevoir un code de confirmation' => 'Receive a confirmation code',
+    'Renvoyer le lien de confirmation' => 'Resend the confirmation link',
+    'Saisissez votre numéro avec l\'indicatif du pays, par exemple +33 6 12 34 56 78.' => 'Enter your number with the country code, for example +33 6 12 34 56 78.',
+    'Un espace existe déjà pour cette adresse : connectez-vous avec votre numéro de portable.' => 'A space already exists for this address: sign in with your mobile number.',
+    'Votre adresse e-mail est confirmée.' => 'Your email address is confirmed.',
+    'Votre adresse e-mail n\'est pas encore confirmée : une commande passée avec elle ne serait pas ajoutée à cet espace. <a href="%s">Confirmez-la</a>.' => 'Your email address is not confirmed yet: an order placed with it would not be added to this space. <a href="%s">Confirm it</a>.',
+    'Votre adresse e-mail n\'est pas encore confirmée.' => 'Your email address is not confirmed yet.',
 ];

@@ -5,18 +5,20 @@ defined('TROOPER') || exit;
 
 $c = $_SESSION['tr_code'] ?? null;
 $but = is_array($c) ? (string) ($c['but'] ?? '') : '';
-$valide = is_array($c) && in_array($but, ['connexion', 'essai', 'portable', 'changer'], true) && wsm_ai_tel_valide((string) ($c['tel'] ?? ''))
+$valide = is_array($c) && in_array($but, ['connexion', 'essai', 'portable', 'changer', 'reconnexion'], true) && wsm_ai_tel_valide((string) ($c['tel'] ?? ''))
        && time() - (int) ($c['at'] ?? 0) <= 600 && wsm_ai_sms_actif();
-// Un code « portable » ou « changer » n'a de sens que dans la session qui l'a demandé.
+// Un code « portable », « changer » ou « reconnexion » n'a de sens que dans la session qui l'a demandé.
 if ($valide && $but === 'portable') $valide = $ctx['tel'] === '' && $ctx['support'] === null && $ctx['email'] !== '' && $ctx['email'] === (string) $c['email'];
 if ($valide && $but === 'changer') $valide = $ctx['tel'] !== '' && $ctx['tel'] !== (string) $c['tel'];
+if ($valide && $but === 'reconnexion') $valide = $ctx['support'] === null && $ctx['tel'] !== '' && $ctx['tel'] === (string) $c['tel'];
 if (!$valide) {
     unset($_SESSION['tr_code']);
     tr_aller('connexion');
 }
 $tel = (string) $c['tel'];
 $email = (string) $c['email'];
-$retour = $but === 'essai' ? 'essai' : ($but === 'connexion' ? 'connexion' : 'portable');
+$retour = match ($but) { 'essai' => 'essai', 'connexion' => 'connexion', 'reconnexion' => 'confidentialite', default => 'portable' };
+$dejaPris = t('Ce numéro est déjà utilisé par une autre personne de cette entreprise.');
 
 if (tr_post()) {
     $action = tr_champ('action');
@@ -46,16 +48,23 @@ if (tr_post()) {
             wsm_ai_membres_connectes_tel($pdo, $tel);
             tr_entree($pdo, wsm_ai_firmy_du_tel($pdo, $tel), '', $tel, 'connexion');
         case 'portable':
+            if (wsm_ai_tel_conflit_email($pdo, $email, $tel)) tr_aller('portable', [], $dejaPris, 'err');
             wsm_ai_tel_poser_email($pdo, $email, $tel);
             wsm_ai_membres_connectes_tel($pdo, $tel);
             tr_entree($pdo, wsm_ai_firmy_du_tel($pdo, $tel), $email, $tel, 'connexion');
         case 'changer':
             $ancien = $ctx['tel'];
+            if (wsm_ai_tel_conflit_changer($pdo, $ancien, $tel)) tr_aller('portable', [], $dejaPris, 'err');
             $firma = (int) ($_SESSION['tr']['firma'] ?? 0);
             wsm_ai_tel_changer($pdo, $ancien, $tel);
             tr_ouvrir_session($ctx['email'], $firma, $tel);
             tr_aller('accueil', [], t('Votre numéro est enregistré.'));
+        case 'reconnexion':
+            // L'identité est de nouveau prouvée : la session repart de maintenant (« at »), même entreprise, même numéro.
+            tr_ouvrir_session($ctx['email'], (int) ($_SESSION['tr']['firma'] ?? 0), $tel);
+            tr_aller('confidentialite', [], t('Identité confirmée : vous pouvez supprimer l\'espace pendant 15 minutes.'));
         default:   // essai : le numéro n'est posé que sur le propriétaire de CETTE entreprise (jamais sur les autres lignes de l'adresse)
+            if (wsm_ai_tel_conflit_firma($pdo, (int) $r['firma'], $email, $tel)) tr_aller('essai', [], $dejaPris, 'err');
             if (!wsm_ai_essai_confirmer($pdo, (int) $r['firma'], $email, $tel)) tr_aller('connexion', [], t('Code incorrect.'), 'err');
             tr_entree($pdo, wsm_ai_firmy_du_tel($pdo, $tel), '', $tel, 'essai');
     }
@@ -76,7 +85,10 @@ tr_head(t('Code de connexion'), $ctx, '');
       <?= tr_csrf_field() ?><input type="hidden" name="action" value="renvoyer">
       <button class="btn" type="submit"><?= e(t('Renvoyer le code')) ?></button>
     </form>
-    <p class="doux petit"><a href="<?= e(tr_url($retour)) ?>"><?= e(t('Changer de numéro')) ?></a></p>
+    <?php if ($but === 'connexion'): ?>
+    <p class="doux petit"><?= th('Pas reçu de SMS ? <a href="%s">Recevoir un lien par e-mail</a>', tr_url('connexion', ['par' => 'email'])) ?></p>
+    <?php endif; ?>
+    <p class="doux petit"><a href="<?= e(tr_url($retour)) ?>"><?= e($but === 'reconnexion' ? t('Annuler') : t('Changer de numéro')) ?></a></p>
   </div>
 </section>
 <?php tr_foot();

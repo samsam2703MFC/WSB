@@ -1,6 +1,7 @@
 <?php
 // Ouverture d'un lien reçu par e-mail. GET montre un bouton ; POST consomme le lien
-// (les antivirus de messagerie qui visitent les liens ne le « brûlent » pas).
+// (les antivirus de messagerie qui visitent les liens ne le « brûlent » pas). Le lien « verifier » confirme une
+// adresse dans la session par téléphone en cours, sans jamais en ouvrir une.
 defined('TROOPER') || exit;
 
 $j = (string) ($_POST['j'] ?? $_GET['j'] ?? '');
@@ -15,6 +16,14 @@ if (tr_post()) {
         tr_aller('accueil', [], t('Accès support ouvert pour 30 minutes, en lecture seule.'));
     }
     $email = (string) $r['email'];
+    // « Confirmer votre adresse » (essai ouvert par SMS) : seulement dans la session du numéro qui porte cette adresse non prouvée.
+    // Le lien n'ouvre jamais de session ; ouvert ailleurs, il est dit clairement (et reste consommé).
+    if ($but === 'verifier') {
+        if ($ctx['support'] === null && $ctx['tel'] !== '' && wsm_ai_email_verifier($pdo, $ctx['tel'], $email) > 0) {
+            tr_aller($ctx['firma'] ? 'accueil' : 'choisir', [], t('Votre adresse e-mail est confirmée.'));
+        }
+        tr_aller('connexion', [], t('Ouvrez ce lien dans le navigateur où vous êtes connecté à Trooper.'), 'err');
+    }
     // Le SMS actif : le lien e-mail ne sert qu'à poser un premier numéro (une ligne sans numéro), jamais à entrer.
     if (!wsm_ai_lien_permis($pdo, $email)) tr_aller('connexion', [], t('Votre espace s\'ouvre maintenant avec votre numéro de portable.'), 'info');
     wsm_ai_membre_connecte($pdo, $email);

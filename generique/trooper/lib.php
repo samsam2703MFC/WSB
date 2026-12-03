@@ -188,7 +188,8 @@ function tr_ctx(): array {
     }
     if ($ctx['email'] === '') return $ctx;
     // Une session ouverte par un lien e-mail, le SMS actif : elle ne sert qu'à donner un numéro. Aucune entreprise, aucun menu.
-    if (wsm_ai_sms_actif()) return $ctx;
+    // Sauf pendant une panne récente de SMSAPI : le lien e-mail ouvre alors l'espace comme avant (relu à chaque requête).
+    if (wsm_ai_sms_porte($pdo)) return $ctx;
     $ctx['firmy'] = wsm_ai_firmy_de($pdo, $ctx['email']);
     $fid = (int) ($s['firma'] ?? 0);
     if ($fid > 0) {
@@ -215,7 +216,7 @@ function tr_entree(PDO $pdo, array $firmy, string $email, string $tel, string $b
         if ($tel === '') tr_ouvrir_session($email);
         tr_aller('connexion', [], $tel !== '' ? t('Aucun espace Trooper n\'est relié à ce numéro.') : t('Aucun espace Trooper n\'est ouvert pour cette adresse.'), 'err');
     }
-    if ($tel === '' && wsm_ai_sms_actif()) { tr_ouvrir_session($email); tr_aller('portable'); }
+    if ($tel === '' && wsm_ai_sms_porte($pdo)) { tr_ouvrir_session($email); tr_aller('portable'); }
     $choix = 0;
     if ($but === 'essai') {
         foreach ($firmy as $f) if ($f['m_role'] === 'proprietaire' && $f['etat'] === 'en_attente') $choix = (int) $f['id'];
@@ -354,6 +355,9 @@ const TR_JOURNAL = [
     'magasin_cree' => 'Magasin créé', 'magasin_modifie' => 'Magasin modifié', 'magasin_supprime' => 'Magasin supprimé',
     'media_ajoute' => 'Média ajouté', 'media_modifie' => 'Média modifié', 'media_supprime' => 'Média supprimé',
     'exceptions_modele' => 'Exceptions du modèle modifiées',
+    'membre_tel_efface' => 'Numéro d\'un membre effacé', 'tel_efface_console' => 'Numéro effacé par l\'équipe Trooper',
+    'tel_pose' => 'Numéro de portable enregistré', 'tel_remplace' => 'Numéro de portable remplacé', 'tel_change' => 'Numéro de portable changé',
+    'email_confirme' => 'Adresse e-mail confirmée',
 ];
 
 /** Un markdown très simple (titres, listes, gras), échappé d'abord. */
@@ -406,7 +410,7 @@ function tr_head(string $titre, array $ctx, string $actif, array $opts = []): vo
         echo '<span class="moi">' . e($ctx['support'] ? t('Support Trooper') : ($ctx['membre']['nom'] ?: $ctx['email'])) . ' · ' . e(t(WSM_AI_ROLES[$ctx['membre']['role']] ?? '')) . '</span>';
     }
     echo tr_langues();
-    if ($f && $ctx['membre'] && !$ctx['support'] && wsm_ai_sms_actif()) echo '<a class="lien" href="' . e(tr_url('portable')) . '">' . e(t('Mon portable')) . '</a>';
+    if ($f && $ctx['membre'] && !$ctx['support'] && wsm_ai_sms_actif() && ($ctx['tel'] !== '' || wsm_ai_sms_porte(tr_pdo()))) echo '<a class="lien" href="' . e(tr_url('portable')) . '">' . e(t('Mon portable')) . '</a>';
     if ($f && $ctx['membre']) echo '<form method="post" action="' . e(tr_url('sortie')) . '">' . tr_csrf_field() . '<button class="lien" type="submit">' . e(t('Se déconnecter')) . '</button></form>';
     echo '</div></header>';
     if ($f && $ctx['membre']) {

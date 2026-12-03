@@ -42,7 +42,8 @@ $connecte = $ctx['email'] !== '' || $ctx['support'] !== null;
 if ($p === 'envoi') { require __DIR__ . '/pages/envoi.php'; exit; }
 
 // Une session ouverte par un lien e-mail, le SMS actif : rien d'autre que « portable » et la sortie (et les pages publiques).
-$sessionEmail = $connecte && $ctx['support'] === null && $ctx['tel'] === '' && wsm_ai_sms_actif();
+// Pendant une panne récente de SMSAPI (marqueur de moins de 30 min, relu à chaque requête), le lien e-mail ouvre l'espace.
+$sessionEmail = $connecte && $ctx['support'] === null && $ctx['tel'] === '' && wsm_ai_sms_porte($pdo);
 if ($p === '') $p = !$connecte ? 'connexion' : ($sessionEmail ? 'portable' : ($ctx['firma'] ? 'accueil' : 'choisir'));
 if (!in_array($p, TR_PAGES, true)) { http_response_code(404); $p = $connecte && $ctx['firma'] ? 'accueil' : 'connexion'; }
 
