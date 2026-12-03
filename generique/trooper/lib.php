@@ -318,7 +318,7 @@ function tr_md(string $t): string {
 /** Le menu : le travail pour tous, l'administration selon le rôle. */
 function tr_menu(array $ctx): array {
     $travail = ['accueil' => t('Accueil'), 'mes-agents' => t('Mes agents'), 'taches' => t('Tâches'), 'validations' => t('Validations'), 'automatisations' => t('Automatisations')];
-    $admin = ['admin' => t('Mise en route'), 'entreprise' => t('Entreprise'), 'marque' => t('Marque'), 'magasins' => t('Magasins'), 'agents' => t('Agents'), 'connaissances' => t('Connaissances'), 'connexions' => t('Connexions'),
+    $admin = ['admin' => t('Mise en route'), 'entreprise' => t('Entreprise'), 'marque' => t('Marque'), 'mediatheque' => t('Médiathèque'), 'magasins' => t('Magasins'), 'agents' => t('Agents'), 'connaissances' => t('Connaissances'), 'connexions' => t('Connexions'),
               'equipe' => t('Équipe'), 'conso' => t('Consommation'), 'abonnement' => t('Abonnement'), 'confidentialite' => t('Confidentialité')];
     return [t('Travail') => $travail] + (tr_admin($ctx) ? [t('Administration') => $admin] : []);
 }
@@ -430,3 +430,6 @@ function tr_executer_puis(int $tacheId, string $page, array $q): never {
 
 /** Les champs d'un formulaire, gardés après une erreur. */
 function tr_val(string $k, string $def = ''): string { return e(isset($_POST[$k]) && is_string($_POST[$k]) ? $_POST[$k] : $def); }
+
+/** Un champ texte reçu en POST ; un tableau (« champ[] ») n'en est pas un : chaîne vide. */
+function tr_champ(string $k): string { return isset($_POST[$k]) && is_string($_POST[$k]) ? $_POST[$k] : ''; }

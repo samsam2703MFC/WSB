@@ -125,24 +125,47 @@ function wsm_ai_media_logo(PDO $pdo, int $marqueId, string $role): ?array {
     return $st->fetch() ?: null;
 }
 
-/** Une date AAAA-MM-JJ[ HH:MM[:SS]] ou null. */
-function wsm_ai_media_date($v): ?string {
+/** Une date AAAA-MM-JJ qui existe ; null si vide ; false sinon (heure, autre format, 30 février). */
+function wsm_ai_media_date($v): string|false|null {
+    if ($v === null) return null;
+    if (!is_scalar($v)) return false;
     $v = trim((string) $v);
     if ($v === '') return null;
-    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/', $v, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) return null;
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) return false;
     return $v;
 }
 
-/** Les métadonnées reçues, nettoyées ; seules les clés présentes sont renvoyées. */
+/** Une valeur reçue en texte : un tableau (champ « x[] » d'un formulaire) n'en est pas une. */
+function wsm_ai_media_texte($v): string {
+    return is_scalar($v) ? (string) $v : '';
+}
+
+/**
+ * Les métadonnées reçues, nettoyées ; seules les clés présentes (et scalaires)
+ * sont renvoyées. Renvoie [valeurs, erreur] : une date invalide est refusée,
+ * jamais enregistrée à moitié.
+ */
 function wsm_ai_media_meta(array $in): array {
     $r = [];
     foreach (WSM_AI_MEDIA_META as $c => $max) {
-        if (array_key_exists($c, $in)) $r[$c] = mb_substr(trim((string) $in[$c]), 0, $max);
+        if (array_key_exists($c, $in) && is_scalar($in[$c])) $r[$c] = mb_substr(trim((string) $in[$c]), 0, $max);
     }
-    foreach (['publie_le', 'expire_le'] as $c) {
-        if (array_key_exists($c, $in)) $r[$c] = wsm_ai_media_date($in[$c]);
+    if (array_key_exists('publie_le', $in)) {
+        $d = wsm_ai_media_date($in['publie_le']);
+        if ($d === false) return [$r, wsm_ai_t('La date de publication n\'est pas une date valide (AAAA-MM-JJ).')];
+        $r['publie_le'] = $d;
     }
-    return $r;
+    if (array_key_exists('expire_le', $in)) {
+        $d = wsm_ai_media_date($in['expire_le']);
+        if ($d === false) return [$r, wsm_ai_t('La date d\'expiration n\'est pas une date valide (AAAA-MM-JJ).')];
+        $r['expire_le'] = $d;
+    }
+    return [$r, ''];
+}
+
+/** L'expiration ne précède pas la publication. */
+function wsm_ai_media_dates_ok(?string $publie, ?string $expire): bool {
+    return $publie === null || $expire === null || $publie === '' || $expire === '' || substr($expire, 0, 10) >= substr($publie, 0, 10);
 }
 
 /** Les 4 octets « ftyp » d'un MP4 sont aux positions 4 à 7, le PDF commence par %PDF-. */
@@ -159,8 +182,11 @@ function wsm_ai_media_signature(string $chemin, string $type): bool {
  * Les droits sont vérifiés par l'appelant. Renvoie [ok, message, id].
  */
 function wsm_ai_media_creer(PDO $pdo, int $marqueId, int $firmaId, int $magasinId, string $portee, array $membre, string $chemin, string $nomOrigine, array $meta, string $acteur, int $journalFirmaId): array {
-    $type = (string) ($meta['type'] ?? '');
+    $type = wsm_ai_media_texte($meta['type'] ?? '');
     if (!isset(WSM_AI_MEDIA_TYPES[$type])) return [false, wsm_ai_t('Type de média inconnu.'), 0];
+    [$v, $err] = wsm_ai_media_meta($meta);   // avant d'écrire le moindre fichier
+    if ($err !== '') return [false, $err, 0];
+    if (!wsm_ai_media_dates_ok($v['publie_le'] ?? null, $v['expire_le'] ?? null)) return [false, wsm_ai_t('La date d\'expiration précède la date de publication.'), 0];
     if (!is_file($chemin) || !is_readable($chemin)) return [false, wsm_ai_t('Fichier illisible.'), 0];
     $taille = (int) filesize($chemin);
     if ($taille <= 0) return [false, wsm_ai_t('Fichier vide.'), 0];
@@ -192,11 +218,10 @@ function wsm_ai_media_creer(PDO $pdo, int $marqueId, int $firmaId, int $magasinI
     }
     $cible = $dir . '/' . $nom;
 
-    $v = wsm_ai_media_meta($meta);
     if (($v['titre'] ?? '') === '') {
         $v['titre'] = mb_substr(trim(pathinfo(basename(str_replace('\\', '/', $nomOrigine)), PATHINFO_FILENAME)), 0, 200);
     }
-    $role = (string) ($meta['role'] ?? '');
+    $role = wsm_ai_media_texte($meta['role'] ?? '');
     if ($type !== 'logo' || $portee !== 'marque' || !isset(WSM_AI_LOGO_ROLES[$role])) $role = '';
     $now = wsm_ai_maintenant();
     try {
@@ -227,14 +252,14 @@ function wsm_ai_media_ajouter_chemin(PDO $pdo, array $firma, array $membre, stri
     if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Seuls le propriétaire et les administrateurs gèrent la médiathèque.'), 0];
     $marque = wsm_ai_marque_de($pdo, $firma);
     if (!$marque) return [false, wsm_ai_t('Ce compte n\'a pas de marque.'), 0];
-    $portee = (string) ($meta['portee'] ?? '');
+    $portee = wsm_ai_media_texte($meta['portee'] ?? '');
     $magasinId = 0;
     if ($portee === 'marque') {
         if (!wsm_ai_marque_proprietaire($marque, $firma)) return [false, wsm_ai_t('Seul le propriétaire de la marque dépose un média pour toute la marque.'), 0];
     } elseif ($portee === 'client') {
         // rien de plus : c'est à ce client
     } elseif ($portee === 'magasin') {
-        $magasinId = (int) ($meta['magasin_id'] ?? 0);
+        $magasinId = (int) wsm_ai_media_texte($meta['magasin_id'] ?? 0);
         $m = wsm_ai_magasin($pdo, $firma, $magasinId);
         if (!$m || (int) $m['firma_id'] !== (int) $firma['id']) return [false, wsm_ai_t('Magasin introuvable.'), 0];
     } else {
@@ -269,10 +294,14 @@ function wsm_ai_media_modifier(PDO $pdo, array $firma, array $membre, int $id, a
     $m = wsm_ai_media($pdo, $id);
     if (!$m || !wsm_ai_media_visible($pdo, $firma, $m)) return [false, wsm_ai_t('Média introuvable.')];
     if (!wsm_ai_media_modifiable($pdo, $firma, $m)) return [false, wsm_ai_t('Ce média n\'est pas le vôtre : vous pouvez le consulter, pas le modifier.')];
-    $v = wsm_ai_media_meta($meta);
+    [$v, $err] = wsm_ai_media_meta($meta);
+    if ($err !== '') return [false, $err];
+    $publie = array_key_exists('publie_le', $v) ? $v['publie_le'] : $m['publie_le'];
+    $expire = array_key_exists('expire_le', $v) ? $v['expire_le'] : $m['expire_le'];
+    if (!wsm_ai_media_dates_ok($publie, $expire)) return [false, wsm_ai_t('La date d\'expiration précède la date de publication.')];
     if (array_key_exists('titre', $v) && $v['titre'] === '') unset($v['titre']);   // un média garde un titre
     $role = null;
-    if ($m['type'] === 'logo' && $m['portee'] === 'marque' && array_key_exists('role', $meta)) {
+    if ($m['type'] === 'logo' && $m['portee'] === 'marque' && array_key_exists('role', $meta) && is_scalar($meta['role'])) {
         $r = (string) $meta['role'];
         $role = isset(WSM_AI_LOGO_ROLES[$r]) ? $r : '';
         $v['role'] = $role;
@@ -282,8 +311,13 @@ function wsm_ai_media_modifier(PDO $pdo, array $firma, array $membre, int $id, a
     foreach ($v as $c => $val) { $set[] = "$c = ?"; $args[] = $val; }
     $set[] = 'updated_at = ?'; $args[] = wsm_ai_maintenant();
     $args[] = $id;
-    $pdo->prepare("UPDATE wsm_ai_medias SET " . implode(', ', $set) . " WHERE id = ?")->execute($args);
-    if ($role !== null && $role !== '') wsm_ai_media_role_unique($pdo, (int) $m['marque_id'], $role, $id);
+    try {
+        $pdo->prepare("UPDATE wsm_ai_medias SET " . implode(', ', $set) . " WHERE id = ?")->execute($args);
+        if ($role !== null && $role !== '') wsm_ai_media_role_unique($pdo, (int) $m['marque_id'], $role, $id);
+    } catch (Throwable $e) {
+        error_log('wsm_ai_media_modifier : ' . $e->getMessage());
+        return [false, wsm_ai_t('L\'enregistrement du média a échoué.')];
+    }
     wsm_ai_journal($pdo, (int) $firma['id'], (string) ($membre['email'] ?? ''), 'media_modifie', ($v['titre'] ?? $m['titre']) . ' (#' . $id . ')');
     return [true, wsm_ai_t('Média enregistré.')];
 }

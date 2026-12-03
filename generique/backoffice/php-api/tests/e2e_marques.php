@@ -180,6 +180,34 @@ ok('filtre par portée et magasin', array_map('intval', array_column(wsm_ai_medi
 [$okM] = wsm_ai_media_modifier($pdo, $fA, $mA, $mediaA, ['titre' => 'Vitrine d\'hiver', 'alt' => 'La vitrine', 'type' => 'logo', 'portee' => 'marque', 'fichier' => 'x']);
 $ligne = wsm_ai_media($pdo, $mediaA);
 ok('modifier ne change que les métadonnées', $okM && $ligne['titre'] === 'Vitrine d\'hiver' && $ligne['alt'] === 'La vitrine' && $ligne['type'] === 'photo' && $ligne['portee'] === 'magasin' && $ligne['fichier'] !== 'x');
+// Des valeurs venues d'un formulaire : un tableau n'est jamais « Array », une date est AAAA-MM-JJ et valide.
+$avert = [];
+set_error_handler(function ($n, $s) use (&$avert) { $avert[] = $s; return true; });
+[$okArr] = wsm_ai_media_modifier($pdo, $fA, $mA, $mediaA, ['titre' => ['x'], 'alt' => ['y' => 'z'], 'role' => ['logo_principal']]);
+restore_error_handler();
+$ligne = wsm_ai_media($pdo, $mediaA);
+ok('un tableau reçu n\'écrit ni « Array » ni d\'avertissement', $okArr && $avert === [] && $ligne['titre'] === 'Vitrine d\'hiver' && $ligne['alt'] === 'La vitrine', $avert);
+[$okD1, $msgD1] = wsm_ai_media_modifier($pdo, $fA, $mA, $mediaA, ['publie_le' => '2026-02-30']);
+ok('une date impossible est refusée, avec un message', !$okD1 && $msgD1 !== '' && wsm_ai_media($pdo, $mediaA)['publie_le'] === null, $msgD1);
+ok('une date avec une heure est refusée', !wsm_ai_media_modifier($pdo, $fA, $mA, $mediaA, ['expire_le' => '2026-12-01 10:00'])[0]);
+ok('une date au mauvais format est refusée', !wsm_ai_media_modifier($pdo, $fA, $mA, $mediaA, ['publie_le' => '01/12/2026'])[0]);
+[$okD2] = wsm_ai_media_modifier($pdo, $fA, $mA, $mediaA, ['publie_le' => '2026-12-01', 'expire_le' => '2027-01-31']);
+ok('des dates valides sont enregistrées', $okD2 && wsm_ai_media($pdo, $mediaA)['publie_le'] === '2026-12-01' && wsm_ai_media($pdo, $mediaA)['expire_le'] === '2027-01-31');
+ok('une expiration avant la publication est refusée', !wsm_ai_media_modifier($pdo, $fA, $mA, $mediaA, ['expire_le' => '2026-11-30'])[0] && wsm_ai_media($pdo, $mediaA)['expire_le'] === '2027-01-31');
+[$okD3] = wsm_ai_media_modifier($pdo, $fA, $mA, $mediaA, ['publie_le' => '', 'expire_le' => '']);
+ok('une date vide efface la date', $okD3 && wsm_ai_media($pdo, $mediaA)['publie_le'] === null && wsm_ai_media($pdo, $mediaA)['expire_le'] === null);
+$avant = count(glob(wsm_ai_media_dir() . '/*') ?: []);
+ok('un dépôt avec une date invalide est refusé, sans fichier laissé', !wsm_ai_media_ajouter_chemin($pdo, $fA, $mA, $photo, 'd.jpg', ['type' => 'photo', 'portee' => 'client', 'expire_le' => '2026-13-01'])[0]
+    && count(glob(wsm_ai_media_dir() . '/*') ?: []) === $avant);
+$avert = [];
+set_error_handler(function ($n, $s) use (&$avert) { $avert[] = $s; return true; });
+[$okTab, $msgTab] = wsm_ai_media_ajouter_chemin($pdo, $fA, $mA, $photo, 'tab.jpg', ['type' => ['photo'], 'portee' => ['client'], 'magasin_id' => ['1']]);
+restore_error_handler();
+ok('un type ou une portée en tableau : refusé, sans avertissement', !$okTab && $avert === [], [$msgTab, $avert]);
+$pdo->exec("CREATE TRIGGER e2e_panne BEFORE UPDATE ON wsm_ai_medias WHEN NEW.id = $mediaA BEGIN SELECT RAISE(ABORT, 'panne'); END");
+try { [$okP, $msgP] = wsm_ai_media_modifier($pdo, $fA, $mA, $mediaA, ['titre' => 'Panne']); } catch (Throwable $e) { $okP = null; $msgP = $e->getMessage(); }
+$pdo->exec("DROP TRIGGER e2e_panne");
+ok('une écriture qui échoue renvoie un refus, pas une exception', $okP === false && $msgP !== '' && wsm_ai_media($pdo, $mediaA)['titre'] === 'Vitrine d\'hiver', $msgP);
 [$okC, , $idCons] = wsm_ai_media_console_ajouter($pdo, $marqueId, $png, 'c.png', ['type' => 'logo'], 'support@trooper.test');
 ok('la console ne dépose pas dans une marque qui a un propriétaire', !$okC);
 $marqueLibre = wsm_ai_marque_creer($pdo, 'Marque console', 0, 'console');
@@ -384,6 +412,116 @@ $pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ? WHERE id = ?")->execute([ws
 [$okQ2] = wsm_ai_rattacher($pdo, $jQ, $idQ);
 $nPend->execute([$mqQ]);
 ok('rattaché une fois seul, les invitations en attente de l\'ancienne marque sont invalidées', $okQ2 && wsm_ai_marque($pdo, $mqQ) === null && (int) $nPend->fetchColumn() === 0);
+
+echo "\n-- 7. pages --\n";
+// Les pages Médiathèque et media, servies par un vrai serveur PHP sur la même base.
+// $idA2 : une photo du magasin de A ; $idB : une photo de portée client de B
+// (l'identifiant du client B n'est plus utilisé après la section 5).
+[, , $douai] = wsm_ai_magasin_enregistrer($pdo, $franchiseur, $mFr, ['nom' => 'Douai', 'firma_id' => (int) $fA['id']]);
+[, , $idA2] = wsm_ai_media_ajouter_chemin($pdo, $fA, $mA, $photo, 'douai.jpg', ['type' => 'photo', 'portee' => 'magasin', 'magasin_id' => $douai, 'titre' => 'Vitrine de Douai']);
+[, , $idB] = wsm_ai_media_ajouter_chemin($pdo, $fB, $mB, $photo, 'b.jpg', ['type' => 'photo', 'portee' => 'client', 'titre' => 'Vitrine de B']);
+file_put_contents("$tmp/carte.pdf", "%PDF-1.4\n1 0 obj<<>>endobj\n");
+[, , $idDocA] = wsm_ai_media_ajouter_chemin($pdo, $fA, $mA, "$tmp/carte.pdf", 'carte.pdf', ['type' => 'document', 'portee' => 'client', 'titre' => 'Carte d\'été "spéciale" / 2026']);
+ok('les médias de la section sont déposés', $douai > 0 && $idA2 > 0 && $idB > 0 && $idDocA > 0);
+require_once dirname(__DIR__) . '/funkcje.php';
+wsm_funkcja_zapisz($pdo, 'agenci', true, 'e2e');
+// Une requête SQLite lue à moitié garde un verrou de lecture : le serveur ne pourrait plus écrire.
+foreach (get_defined_vars() as $v) if ($v instanceof PDOStatement) $v->closeCursor();
+$srv = stream_socket_server('tcp://127.0.0.1:0');
+$port = (int) substr(strrchr((string) stream_socket_get_name($srv, false), ':'), 1);
+fclose($srv);
+$journalSrv = "$tmp/serveur.log";
+$env = 'WSM_DB_ENGINE=sqlite WSM_SQLITE_PATH=' . escapeshellarg("$tmp/base.sqlite") . ' WSM_DATA_DIR=' . escapeshellarg($tmp)
+     . ' WSM_MEDIA_DIR=' . escapeshellarg("$tmp/media") . ' WSM_DESIGN_SYSTEM=trooper-agents';
+$pidSrv = (int) trim((string) shell_exec("$env " . escapeshellarg(PHP_BINARY) . " -d display_errors=0 -d log_errors=1 -S 127.0.0.1:$port -t " . escapeshellarg(dirname(__DIR__, 3))
+     . ' > ' . escapeshellarg($journalSrv) . ' 2>&1 & echo $!'));
+register_shutdown_function(function () use ($pidSrv) { if ($pidSrv > 0) @exec("kill $pidSrv 2>/dev/null"); });
+$jarre = "$tmp/cookies.txt";
+/** Une requête au serveur : code, type, en-têtes, corps. Le cookie de session suit, sauf $sansCookie. */
+$http = function (string $q, ?array $post = null, bool $sansCookie = false) use ($port, $jarre): array {
+    $ch = curl_init("http://127.0.0.1:$port/trooper/" . $q);
+    $h = [];
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_HEADERFUNCTION => function ($c, $l) use (&$h) { if (str_contains($l, ':')) { [$k, $v] = explode(':', $l, 2); $h[strtolower(trim($k))] = trim($v); } return strlen($l); }]);
+    if (!$sansCookie) curl_setopt_array($ch, [CURLOPT_COOKIEFILE => $jarre, CURLOPT_COOKIEJAR => $jarre]);
+    if ($post !== null) curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $post]);
+    $b = curl_exec($ch);
+    $r = ['code' => (int) curl_getinfo($ch, CURLINFO_HTTP_CODE), 'type' => (string) ($h['content-type'] ?? ''), 'h' => $h, 'body' => (string) $b];
+    curl_close($ch);
+    return $r;
+};
+$get = fn(string $q) => $http($q);
+$getSansCookie = fn(string $q) => $http($q, null, true);
+$csrf = fn(string $html) => preg_match('/name="_csrf" value="([a-f0-9]+)"/', $html, $x) ? $x[1] : '';
+for ($i = 0; $i < 50 && $get('?p=connexion')['code'] === 0; $i++) usleep(100000);
+ok('le serveur de test répond', $get('?p=connexion')['code'] === 200, substr((string) @file_get_contents($journalSrv), 0, 300));
+$jA = wsm_ai_jeton_creer($pdo, 'a@atelier.test', 'connexion', '', 30);
+$pageLien = $get('?p=lien&j=' . $jA);
+$conn = $http('?p=lien', ['_csrf' => $csrf($pageLien['body']), 'j' => $jA]);
+ok('A ouvre sa session par un lien', $conn['code'] === 303 && !str_contains($conn['h']['location'] ?? '', 'connexion'), $conn['h']['location'] ?? $conn['code']);
+
+ok('A reçoit la photo de son magasin', $get("?p=media&id=$idA2")['code'] === 200 && str_starts_with($get("?p=media&id=$idA2")['type'], 'image/'));
+ok('A reçoit 404 pour la photo de B', $get("?p=media&id=$idB")['code'] === 404 && $get("?p=media&id=$idB")['body'] === '');
+ok('sans session : pas de fichier', $getSansCookie("?p=media&id=$idA2")['code'] !== 200);
+ok('la médiathèque de A ne liste pas la photo de B', !str_contains($get('?p=mediatheque')['body'], 'Vitrine de B'));
+
+$img = $get("?p=media&id=$idA2");
+$ficA2 = wsm_ai_media_fichier($pdo, $fA, $idA2);
+ok('la photo : les octets du fichier, en ligne, sans deviner le type, en cache privé 5 min',
+   $img['body'] === file_get_contents($ficA2['chemin']) && ($img['h']['content-disposition'] ?? '') === 'inline' && ($img['h']['x-content-type-options'] ?? '') === 'nosniff'
+   && ($img['h']['cache-control'] ?? '') === 'private, max-age=300' && (int) ($img['h']['content-length'] ?? -1) === filesize($ficA2['chemin'])
+   && !isset($img['h']['pragma']) && !isset($img['h']['expires']), $img['h']);
+$doc = $get("?p=media&id=$idDocA");
+ok('le document : à télécharger, nom assaini', $doc['code'] === 200 && $doc['type'] === 'application/pdf'
+   && preg_match('/^attachment; filename="[A-Za-z0-9._-]+\.pdf"$/', $doc['h']['content-disposition'] ?? '') === 1 && str_starts_with($doc['body'], '%PDF-'), $doc['h']['content-disposition'] ?? '');
+ok('un identifiant absent ou mal formé : 404 sans corps', ($x = $get('?p=media&id=999999'))['code'] === 404 && $x['body'] === ''
+   && ($y = $get('?p=media&id[]=1'))['code'] === 404 && $y['body'] === '');
+$med = $get('?p=mediatheque');
+ok('la médiathèque de A liste ses médias, en vignettes paresseuses', $med['code'] === 200 && str_contains($med['body'], 'Vitrine de Douai')
+   && str_contains($med['body'], 'src="./?p=media&amp;id=' . $idA2 . '" loading="lazy"'));
+ok('le document a une icône, pas une image', !str_contains($med['body'], 'src="./?p=media&amp;id=' . $idDocA . '"'));
+ok('un seul bouton jaune', substr_count($med['body'], 'btn primaire') === 1);
+$envoi = fn(string $html) => preg_match('/<form[^>]*id="envoi".*?<\/form>/s', $html, $x) ? $x[0] : '';
+ok('la portée « toute la marque » n\'est pas proposée au franchisé', $envoi($med['body']) !== '' && !str_contains($envoi($med['body']), '<option value="marque"') && !str_contains($envoi($med['body']), 'name="role"'));
+
+// Envoi, modification, suppression par la page, avec le jeton CSRF.
+$avant = count(wsm_ai_medias($pdo, $fA));
+$env1 = $http('?p=mediatheque', ['_csrf' => $csrf($med['body']), 'type' => 'photo', 'portee' => 'magasin', 'magasin_id' => (string) $douai,
+                                 'titre' => 'Envoyée par la page', 'publie_le' => '2026-12-01', 'fichier' => new CURLFile($photo, 'image/jpeg', 'envoi.jpg')]);
+$nouveaux = array_values(array_filter(wsm_ai_medias($pdo, $fA), fn($x) => $x['titre'] === 'Envoyée par la page'));
+ok('A envoie une photo de son magasin par la page', $env1['code'] === 303 && count(wsm_ai_medias($pdo, $fA)) === $avant + 1 && $nouveaux
+   && (int) $nouveaux[0]['magasin_id'] === $douai && $nouveaux[0]['publie_le'] === '2026-12-01', $env1['code']);
+$idEnv = (int) ($nouveaux[0]['id'] ?? 0);
+$env2 = $http('?p=mediatheque', ['_csrf' => $csrf($med['body']), 'type' => 'photo', 'portee' => 'marque', 'titre' => 'Pour toute la marque', 'fichier' => new CURLFile($photo, 'image/jpeg', 'm.jpg')]);
+ok('la portée marque, forcée par A, est refusée et dite', $env2['code'] === 200 && str_contains($env2['body'], 'flash err') && !array_filter(wsm_ai_medias($pdo, $fA), fn($x) => $x['titre'] === 'Pour toute la marque'));
+ok('après un refus, la saisie reste à l\'écran', str_contains($env2['body'], 'value="Pour toute la marque"'));
+$env3 = $http('?p=mediatheque', ['_csrf' => $csrf($med['body']), 'type' => 'photo', 'portee' => 'client', 'titre[0]' => 'x', 'alt[a]' => 'y', 'fichier' => new CURLFile($photo, 'image/jpeg', 'tab.jpg')]);
+ok('des champs en tableau ne cassent rien', $env3['code'] === 303);
+$mod = $http('?p=mediatheque&m=' . $idEnv, ['_csrf' => $csrf($med['body']), 'modifier' => (string) $idEnv, 'titre' => 'Titre modifié', 'alt' => 'Texte alternatif', 'expire_le' => '2026-02-30']);
+ok('une date invalide à la modification : refusée, dite, la saisie reste', $mod['code'] === 200 && str_contains($mod['body'], 'flash err') && str_contains($mod['body'], 'value="Titre modifié"')
+   && wsm_ai_media($pdo, $idEnv)['titre'] === 'Envoyée par la page');
+$mod2 = $http('?p=mediatheque&m=' . $idEnv, ['_csrf' => $csrf($med['body']), 'modifier' => (string) $idEnv, 'titre' => 'Titre modifié', 'alt' => 'Texte alternatif', 'expire_le' => '2027-02-28']);
+ok('A modifie le média', $mod2['code'] === 303 && wsm_ai_media($pdo, $idEnv)['titre'] === 'Titre modifié' && wsm_ai_media($pdo, $idEnv)['expire_le'] === '2027-02-28');
+$edit = $get('?p=mediatheque&m=' . $idEnv);
+ok('le formulaire de modification n\'a pas de champ fichier ni de bouton jaune', str_contains($edit['body'], 'name="modifier"') && !str_contains($edit['body'], 'type="file"') && !str_contains($edit['body'], 'btn primaire'));
+ok('A ne modifie pas un média de B', $http('?p=mediatheque', ['_csrf' => $csrf($med['body']), 'modifier' => (string) $idB, 'titre' => 'Volé'])['code'] !== 500 && wsm_ai_media($pdo, $idB)['titre'] === 'Vitrine de B');
+$sup = $http('?p=mediatheque', ['_csrf' => $csrf($med['body']), 'supprimer' => (string) $idEnv]);
+ok('A supprime le média', $sup['code'] === 303 && wsm_ai_media($pdo, $idEnv) === null);
+ok('sans jeton CSRF, rien ne s\'envoie', $http('?p=mediatheque', ['supprimer' => (string) $idA2])['code'] === 303 && wsm_ai_media($pdo, $idA2) !== null);
+$filtre = $get('?p=mediatheque&type=document');
+ok('filtre par type', str_contains($filtre['body'], 'Carte d') && !str_contains($filtre['body'], 'Vitrine de Douai'));
+ok('les filtres en tableau ne cassent rien', $get('?p=mediatheque&type[]=photo&q[]=x&portee[]=a&magasin_id[]=1')['code'] === 200);
+$jFr = wsm_ai_jeton_creer($pdo, 'fr@atelier.test', 'connexion', '', 30);
+@unlink($jarre);
+$http('?p=lien', ['_csrf' => $csrf($get('?p=lien&j=' . $jFr)['body']), 'j' => $jFr]);
+$medFr = $get('?p=mediatheque');
+ok('le franchiseur lit la photo du magasin de A, sans pouvoir la modifier', str_contains($medFr['body'], 'Vitrine de Douai') && $get("?p=media&id=$idA2")['code'] === 200
+   && !str_contains($medFr['body'], 'name="supprimer" value="' . $idA2 . '"'));
+ok('le franchiseur peut ranger un média pour toute la marque, et choisir un rôle de logo', str_contains($envoi($medFr['body']), '<option value="marque"') && str_contains($envoi($medFr['body']), 'name="role"'));
+ok('la page Marque montre le logo de la marque', str_contains($get('?p=marque')['body'], 'src="./?p=media&amp;id=' . (int) wsm_ai_media_logo($pdo, $marqueId, 'logo_principal')['id'] . '"'));
+$journal = (string) @file_get_contents($journalSrv);
+ok('aucun avertissement PHP côté serveur', !preg_match('/(Warning|Notice|Deprecated|Fatal error|Array to string)/', $journal), substr($journal, 0, 600));
+if ($pidSrv > 0) @exec("kill $pidSrv 2>/dev/null; for i in $(seq 50); do kill -0 $pidSrv 2>/dev/null || break; sleep 0.1; done");
 
 echo "\n-- 6. export et purge --\n";
 wsm_ai_charte_enregistrer($pdo, $franchiseur, $mFr, ['ton' => 'tutoiement, joyeux', 'hashtags' => '#atelier']);   // la section 4 a vidé le ton
