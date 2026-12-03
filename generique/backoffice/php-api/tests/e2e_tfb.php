@@ -5,7 +5,7 @@
 //    1. le site est complet : pages, assets, tarifs lisibles ;
 //    2. la demande de devis (_wsb/app/demande.php) : le devis est RECALCULÉ par le
 //       serveur avec assets/tarifs.json (formule possible selon les points de vente,
-//       modules inclus, année = 10 mois), champs obligatoires, champ piège, limite ;
+//       modules inclus, facturation mensuelle seulement), champs obligatoires, champ piège, limite ;
 //    3. l'API privée (_wsb/prive/app/demandes.php) liste et marque les demandes ;
 //    4. lib.php n'est jamais servi seul ; aucun tiret cadratin dans les textes.
 //
@@ -39,6 +39,10 @@ foreach (['index.html', 'abonnement.html', 'panier.html', 'merci.html', 'Back of
     ok("site/$f", is_file("$P/site/$f"));
 $T = json_decode((string) file_get_contents("$P/site/assets/tarifs.json"), true);
 ok('tarifs.json lisible, trois formules', is_array($T) && count($T['formules'] ?? []) === 3);
+$annuel = [];
+foreach (array_merge(glob("$P/site/*.html"), ["$P/site/assets/site.js", "$P/site/assets/tarifs.json"]) as $f)
+    if (preg_match('/data-act="fact"|Annuel|annuel_mois_offerts|mois offerts/u', (string) file_get_contents($f))) $annuel[] = basename($f);
+ok('aucune facturation annuelle proposée', $annuel === [], $annuel);
 $manquants = [];
 foreach (glob("$P/site/*.html") as $page) {
     preg_match_all('/(?:src|href)="(assets\/[^"#?]+)"/', (string) file_get_contents($page), $m);
@@ -77,14 +81,15 @@ function req(string $meth, string $chemin, $corps = null, string $type = 'applic
 }
 $client = ['societe' => 'Réseau Exemple SRL', 'nom' => 'Camille Exemple', 'email' => 'camille@exemple.be', 'pays' => 'LU', 'tva' => 'LU 1234 5678', 'paiement' => 'sepa', 'accord' => true];
 
-// Starter pour 12 points de vente : passe en Pro ; Webshop y est inclus, Consultant non ; à l'année.
+// Starter pour 12 points de vente : passe en Pro ; Webshop y est inclus, Consultant non ;
+// « annee » envoyé par un ancien panier : facturé au mois quand même.
 [$c, $j] = req('POST', '_wsb/app/demande.php', ['panier' => ['formule' => 'starter', 'pdv' => 12, 'facturation' => 'annee', 'modules' => ['con' => true, 'web' => true], 'materiel' => ['pos' => 2], 'services' => ['mer' => true]], 'client' => $client, 'site_web' => '']);
 ok('demande acceptée, numéro TFB-AAAA-0001', $c === 200 && ($j['numero'] ?? '') === 'TFB-' . date('Y') . '-0001', [$c, $j]);
 [$c, $j] = req('GET', '_wsb/prive/app/demandes.php');
 $d = $j['demandes'][0] ?? [];
 ok('Starter au-delà de 9 points de vente → Pro', ($d['formule'] ?? '') === 'pro', $d['formule'] ?? null);
-ok('par mois : (149 + 19) × 12 = 2 016 €', ($d['mensuel_ht_cents'] ?? 0) === 201600, $d['mensuel_ht_cents'] ?? null);
-ok('par an : 10 mois payés = 20 160 €', ($d['recurrent_ht_cents'] ?? 0) === 2016000, $d['recurrent_ht_cents'] ?? null);
+ok('par mois : (149 + 19) × 12 points de vente = 2 016 €', ($d['mensuel_ht_cents'] ?? 0) === 201600, $d['mensuel_ht_cents'] ?? null);
+ok('facturation mensuelle seulement : chaque mois = 2 016 €, « annee » ignoré', ($d['recurrent_ht_cents'] ?? 0) === 201600 && ($d['facturation'] ?? '') === 'mois', [$d['recurrent_ht_cents'] ?? null, $d['facturation'] ?? null]);
 ok('une fois : 2 × 1 290 + 1 500 = 4 080 €', ($d['unique_ht_cents'] ?? 0) === 408000, $d['unique_ht_cents'] ?? null);
 ok('Webshop inclus dans Pro : pas de ligne', !in_array('web', array_column($d['lignes'] ?? [], 'k'), true));
 ok('n° de TVA nettoyé', ($d['tva'] ?? '') === 'LU12345678', $d['tva'] ?? null);

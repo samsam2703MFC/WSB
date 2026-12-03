@@ -2,7 +2,6 @@
   "_note": "Les tarifs du site The Franchise Buddy, HT, en euros. Un seul endroit : le site (assets/site.js) les affiche, le serveur (_wsb/app/demande.php) recalcule chaque demande avec eux. Prix indicatifs, pas encore validés (03/12/2026).",
   "tva_pct": 21,
   "pays_tva": "BE",
-  "annuel_mois_offerts": 2,
   "formules": [
     { "k": "starter", "nom": "Starter", "prix": 89, "max": 9, "desc": "Jusqu’à 9 points de vente." },
     { "k": "pro", "nom": "Pro", "prix": 149, "max": 49, "desc": "Webshop, Livraison et Cuisine inclus." },

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Composer son abonnement · The Franchise Buddy</title>
-<meta name="description" content="Formule, nombre de points de vente, modules, facturation, matériel : composez votre abonnement The Franchise Buddy, le devis se met à jour en direct.">
+<meta name="description" content="Formule, nombre de points de vente, modules, matériel : composez votre abonnement The Franchise Buddy, le devis se met à jour en direct.">
 <meta name="theme-color" content="#F4EFE8">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/logo-64.png">
 <link rel="apple-touch-icon" href="assets/logo-192.png">
@@ -16,10 +16,6 @@
 
 <header class="ws-nav">
 <a class="ws-brand" href="./"><img class="ws-brand__logo" src="assets/logo-64.png" alt="" width="24" height="24"><span class="ws-brand__name">The Franchise Buddy</span></a>
-<div class="ws-capsule" role="group" aria-label="Facturation">
-<button type="button" class="is-active" data-act="fact" data-v="mois" aria-pressed="true">Mensuel</button>
-<button type="button" data-act="fact" data-v="annee" aria-pressed="false">Annuel</button>
-</div>
 <nav class="ws-nav__right" aria-label="Le site">
 <a class="ws-nav__lien" href="./#ecosysteme">Écosystème</a>
 <a class="ws-nav__lien" href="./#formules">Formules</a>
@@ -56,17 +52,8 @@
 <div id="choix-modules" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px"></div>
 </section>
 
-<section class="ws-panel" aria-labelledby="t-fact" style="display: flex; flex-direction: column; gap: 12px">
-<p class="ws-kicker">4 · Facturation</p>
-<h2 id="t-fact" class="ws-basket__title">Au mois ou à l’année ?</h2>
-<div class="ws-tabs" role="group" aria-labelledby="t-fact" style="align-self: flex-start">
-<button type="button" class="ws-tab is-active" data-act="fact" data-v="mois" aria-pressed="true">Mensuelle</button>
-<button type="button" class="ws-tab" data-act="fact" data-v="annee" aria-pressed="false">Annuelle, 2 mois offerts</button>
-</div>
-</section>
-
 <section class="ws-panel" aria-labelledby="t-mat" style="display: flex; flex-direction: column; gap: 12px">
-<p class="ws-kicker">5 · Matériel et mise en route</p>
+<p class="ws-kicker">4 · Matériel et mise en route</p>
 <h2 id="t-mat" class="ws-basket__title">Facultatif</h2>
 <ul id="choix-materiel" class="ws-rows" aria-labelledby="t-mat"></ul>
 <div id="choix-services" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px"></div>
