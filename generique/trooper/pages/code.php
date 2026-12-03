@@ -27,9 +27,9 @@ if (tr_post()) {
     }
     $r = wsm_ai_code_verifier($pdo, $but, $tel, $email, tr_champ('code'), tr_ip());
     if ($r['wynik'] !== 'ok') {
-        // Connexion : un code faux et un code périmé se disent pareil (un numéro inconnu n'a jamais de code).
+        // Connexion : un code faux, périmé ou trop essayé se disent pareil (un numéro inconnu n'a jamais de code).
         $msg = match ($r['wynik']) {
-            'limit' => t('Trop d\'essais. Demandez un nouveau code.'),
+            'limit' => $but === 'connexion' ? t('Code incorrect ou expiré.') : t('Trop d\'essais. Demandez un nouveau code.'),
             'stary' => $but === 'connexion' ? t('Code incorrect ou expiré.') : t('Ce code a expiré. Demandez-en un nouveau.'),
             default => $but === 'connexion' ? t('Code incorrect ou expiré.') : t('Code incorrect.'),
         };

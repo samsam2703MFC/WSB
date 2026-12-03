@@ -230,6 +230,21 @@ $m = $nav();
 $m->post('?p=code', ['code' => '123456', 'tel' => $T2]);
 ok('la page du code sans demande en session -> connexion', $m->page() === 'connexion', $m->url);
 
+echo "-- six mauvais codes : numéro connu et inconnu indiscernables --\n";
+$pdo->exec('DELETE FROM wsm_ai_sms_freins');
+$suite = function (string $saisi, string $tel) use ($nav, $code_de, $mauvais): array {
+    $n = $nav();
+    $n->post('?p=connexion', ['tel' => $saisi]);
+    $bon = $code_de($tel);
+    $textes = [];
+    for ($i = 0; $i < 6; $i++) { $n->post('?p=code', ['code' => $mauvais($bon)]); $textes[] = $n->texte(); }
+    return $textes;
+};
+$connu = $suite('600 100 202', $T2);
+$inconnu = $suite('600 999 999', $INCONNU);
+ok('numéro connu : les six réponses sont « Code incorrect ou expiré. »', count(array_filter($connu, fn($t) => str_contains($t, 'Code incorrect ou expiré.') && !str_contains($t, 'Trop d'))) === 6);
+ok('inconnu et connu : textes identiques, sauf les derniers chiffres du numéro', array_map(fn($t) => preg_replace('/\+48 ••• ••\d+/', 'N', $t), $connu) === array_map(fn($t) => preg_replace('/\+48 ••• ••\d+/', 'N', $t), $inconnu));
+
 echo "-- repli e-mail --\n";
 $n = $nav();
 $n->get('?p=connexion&par=email');
