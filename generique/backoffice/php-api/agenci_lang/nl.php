@@ -1382,4 +1382,31 @@ Het Trooper-team',
     'Recharger le solde' => 'Saldo opwaarderen',
     'Seuls le propriétaire et les administrateurs rechargent le solde.' => 'Alleen de eigenaar en beheerders kunnen het saldo opwaarderen.',
     'Solde actuel' => 'Huidig saldo',
+    'Activer la recharge automatique' => 'Automatisch opwaarderen inschakelen',
+    'Aucune carte enregistrée : faites d\'abord une recharge ci-dessus, elle fournit la carte.' => 'Geen kaart opgeslagen: waardeer hierboven eerst op, daarmee wordt de kaart opgeslagen.',
+    'Bonjour,
+
+La recharge automatique du solde de « %s » a échoué (%s). Elle est désactivée et rien d\'autre n\'est débité.
+
+Faites une recharge à la main pour enregistrer une carte valide, puis réactivez la recharge automatique :
+%s
+
+L\'équipe Trooper' => 'Hallo,
+
+Het automatisch opwaarderen van het saldo van “%s” is mislukt (%s). Het is uitgeschakeld en er wordt verder niets afgeschreven.
+
+Waardeer handmatig op om een geldige kaart op te slaan en schakel automatisch opwaarderen daarna weer in:
+%s
+
+Het Trooper-team',
+    'Le seuil ne peut pas être négatif.' => 'De drempel mag niet negatief zijn.',
+    'Montant rechargé (zł)' => 'Opwaardeerbedrag (zł)',
+    'Pour activer la recharge automatique, faites d\'abord une recharge : votre carte est enregistrée à ce paiement.' => 'Waardeer eerst op om automatisch opwaarderen in te schakelen: uw kaart wordt bij die betaling opgeslagen.',
+    'Quand le solde disponible passe sous le seuil, il est rechargé du montant choisi avec la carte de votre dernière recharge, au plus une fois par 24 heures. Si le paiement échoue, la recharge automatique se désactive et le propriétaire est prévenu par e-mail.' => 'Zodra het beschikbare saldo onder de drempel komt, wordt het opgewaardeerd met het gekozen bedrag via de kaart van uw laatste opwaardering, hoogstens eenmaal per 24 uur. Mislukt de betaling, dan schakelt automatisch opwaarderen zichzelf uit en krijgt de eigenaar een e-mail.',
+    'Recharge automatique' => 'Automatisch opwaarderen',
+    'Recharge automatique activée.' => 'Automatisch opwaarderen ingeschakeld.',
+    'Recharge automatique désactivée.' => 'Automatisch opwaarderen uitgeschakeld.',
+    'Seuil (zł)' => 'Drempel (zł)',
+    'Seuls le propriétaire et les administrateurs règlent la recharge automatique.' => 'Alleen de eigenaar en beheerders kunnen automatisch opwaarderen instellen.',
+    'Trooper : la recharge automatique a échoué' => 'Trooper: automatisch opwaarderen is mislukt',
 ];

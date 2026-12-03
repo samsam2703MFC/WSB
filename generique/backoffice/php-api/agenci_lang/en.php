@@ -1382,4 +1382,31 @@ The Trooper team',
     'Recharger le solde' => 'Top up the balance',
     'Seuls le propriétaire et les administrateurs rechargent le solde.' => 'Only the owner and administrators can top up the balance.',
     'Solde actuel' => 'Current balance',
+    'Activer la recharge automatique' => 'Turn on automatic top-up',
+    'Aucune carte enregistrée : faites d\'abord une recharge ci-dessus, elle fournit la carte.' => 'No card saved: make a top-up above first, it saves the card.',
+    'Bonjour,
+
+La recharge automatique du solde de « %s » a échoué (%s). Elle est désactivée et rien d\'autre n\'est débité.
+
+Faites une recharge à la main pour enregistrer une carte valide, puis réactivez la recharge automatique :
+%s
+
+L\'équipe Trooper' => 'Hello,
+
+The automatic top-up of the balance of “%s” failed (%s). It has been turned off and nothing else is charged.
+
+Make a top-up by hand to save a valid card, then turn automatic top-up back on:
+%s
+
+The Trooper team',
+    'Le seuil ne peut pas être négatif.' => 'The threshold cannot be negative.',
+    'Montant rechargé (zł)' => 'Top-up amount (zł)',
+    'Pour activer la recharge automatique, faites d\'abord une recharge : votre carte est enregistrée à ce paiement.' => 'To turn on automatic top-up, make a top-up first: your card is saved with that payment.',
+    'Quand le solde disponible passe sous le seuil, il est rechargé du montant choisi avec la carte de votre dernière recharge, au plus une fois par 24 heures. Si le paiement échoue, la recharge automatique se désactive et le propriétaire est prévenu par e-mail.' => 'When the available balance falls below the threshold, it is topped up by the chosen amount with the card from your last top-up, at most once every 24 hours. If the payment fails, automatic top-up turns itself off and the owner is told by e-mail.',
+    'Recharge automatique' => 'Automatic top-up',
+    'Recharge automatique activée.' => 'Automatic top-up turned on.',
+    'Recharge automatique désactivée.' => 'Automatic top-up turned off.',
+    'Seuil (zł)' => 'Threshold (zł)',
+    'Seuls le propriétaire et les administrateurs règlent la recharge automatique.' => 'Only the owner and administrators can set automatic top-up.',
+    'Trooper : la recharge automatique a échoué' => 'Trooper: automatic top-up failed',
 ];

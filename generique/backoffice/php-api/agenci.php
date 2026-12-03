@@ -1401,6 +1401,7 @@ function wsm_ai_conso_ajouter(PDO $pdo, int $firmaId, string $kod, string $model
  */
 function wsm_ai_conso_regler(PDO $pdo, array $t, int $firmaId, string $kod, string $modele, int $credits, int $tin, int $tout, int $cout): void {
     $propre = !$pdo->inTransaction();
+    $debite = false;
     if ($propre) $pdo->beginTransaction();
     try {
         if ($propre && wsm_ai_mysql()) $pdo->prepare("SELECT id FROM wsm_ai_firmy WHERE id = ? FOR UPDATE")->execute([$firmaId]);
@@ -1408,7 +1409,7 @@ function wsm_ai_conso_regler(PDO $pdo, array $t, int $firmaId, string $kod, stri
         if ((int) ($t['solde_reserve'] ?? 0) > 0) {
             $du = wsm_ai_credits_en_grosze($pdo, max(0, $credits - (int) $t['credits_reserves']));
             $pris = min($du, max(0, wsm_ai_solde($pdo, $firmaId)));
-            if ($pris > 0) wsm_ai_solde_mouvement($pdo, $firmaId, 'debit', -$pris, 'tache:' . (int) $t['id'], 'Tâche #' . (int) $t['id'], 'systeme');
+            if ($pris > 0) $debite = wsm_ai_solde_mouvement($pdo, $firmaId, 'debit', -$pris, 'tache:' . (int) $t['id'], 'Tâche #' . (int) $t['id'], 'systeme');
             if ($pris < $du) wsm_ai_journal($pdo, $firmaId, 'systeme', 'solde_plafonne', 'tache:' . (int) $t['id'] . ', dû ' . $du . ', débité ' . $pris . ' grosze');
             $pdo->prepare("UPDATE wsm_ai_taches SET solde_reserve = 0 WHERE id = ?")->execute([(int) $t['id']]);
         }
@@ -1416,6 +1417,12 @@ function wsm_ai_conso_regler(PDO $pdo, array $t, int $firmaId, string $kod, stri
     } catch (Throwable $e) {
         if ($propre && $pdo->inTransaction()) $pdo->rollBack();
         throw $e;
+    }
+    // Le solde vient de baisser : la recharge automatique est-elle due ? Après le commit seulement, jamais
+    // dans une transaction ouverte (l'appel à Stripe ne tient aucun verrou) ; sinon l'horloge rattrape.
+    if ($debite && $propre) {
+        try { $f = wsm_ai_firma($pdo, $firmaId); if ($f && (int) $f['solde_auto'] === 1) wsm_ai_solde_auto_verifier($pdo, $f); }
+        catch (Throwable $e) { error_log('[trooper] recharge automatique après débit : ' . $e->getMessage()); }
     }
 }
 
@@ -1881,7 +1888,7 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
 
 function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
     $now = $now ?? time();
-    $n = ['essais_expires' => 0, 'abonnements_expires' => 0, 'validations_expirees' => 0, 'purges' => 0, 'automatisations' => 0, 'rappels' => 0, 'taches_interrompues' => 0, 'envois_nettoyes' => 0];
+    $n = ['essais_expires' => 0, 'abonnements_expires' => 0, 'validations_expirees' => 0, 'purges' => 0, 'automatisations' => 0, 'rappels' => 0, 'taches_interrompues' => 0, 'envois_nettoyes' => 0, 'recharges_auto' => 0];
     if (!wsm_ai_installe($pdo)) return $n;
     $maint = wsm_ai_maintenant($now);
     $ret = (int) wsm_ai_param($pdo, 'retention_jours');
@@ -1979,6 +1986,13 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
         [$ok, $msg, $tid] = wsm_ai_dans_langue((string) $f['langue'], fn() => wsm_ai_tache_creer($pdo, $f, $poste, $m, (string) $a['fonction'], (string) $a['demande'], ['automatisation_id' => (int) $a['id']]));
         if ($ok) { wsm_ai_dans_langue((string) $f['langue'], fn() => wsm_ai_tache_executer($pdo, $tid)); $n['automatisations']++; }
         else wsm_ai_journal($pdo, (int) $f['id'], 'trooper', 'auto_echec', $a['nom'] . ' · ' . $msg);
+    }
+    // 7. Recharge automatique : toute entreprise abonnée qui l'a activée et dont le verrou de 24 h est levé.
+    //    Rattrape aussi un débit fait dans une transaction (qui ne lance rien lui-même).
+    $st = $pdo->prepare("SELECT * FROM wsm_ai_firmy WHERE etat = 'abonne' AND solde_auto = 1 AND (solde_auto_at IS NULL OR solde_auto_at <= ?) ORDER BY id LIMIT 50");
+    $st->execute([wsm_ai_maintenant($now - 86400)]);
+    foreach ($st->fetchAll() ?: [] as $f) {
+        if (wsm_ai_solde_auto_verifier($pdo, $f, $now) !== null) $n['recharges_auto']++;
     }
     return $n;
 }

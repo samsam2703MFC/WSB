@@ -1382,4 +1382,31 @@ Zespół Trooper',
     'Recharger le solde' => 'Doładuj saldo',
     'Seuls le propriétaire et les administrateurs rechargent le solde.' => 'Saldo doładowuje tylko właściciel i administratorzy.',
     'Solde actuel' => 'Aktualne saldo',
+    'Activer la recharge automatique' => 'Włącz automatyczne doładowanie',
+    'Aucune carte enregistrée : faites d\'abord une recharge ci-dessus, elle fournit la carte.' => 'Brak zapisanej karty: najpierw wykonaj doładowanie powyżej, ono zapisze kartę.',
+    'Bonjour,
+
+La recharge automatique du solde de « %s » a échoué (%s). Elle est désactivée et rien d\'autre n\'est débité.
+
+Faites une recharge à la main pour enregistrer une carte valide, puis réactivez la recharge automatique :
+%s
+
+L\'équipe Trooper' => 'Dzień dobry,
+
+Automatyczne doładowanie salda „%s” nie powiodło się (%s). Zostało wyłączone i nic więcej nie jest pobierane.
+
+Wykonaj doładowanie ręcznie, aby zapisać ważną kartę, a następnie włącz je ponownie:
+%s
+
+Zespół Trooper',
+    'Le seuil ne peut pas être négatif.' => 'Próg nie może być ujemny.',
+    'Montant rechargé (zł)' => 'Kwota doładowania (zł)',
+    'Pour activer la recharge automatique, faites d\'abord une recharge : votre carte est enregistrée à ce paiement.' => 'Aby włączyć automatyczne doładowanie, najpierw wykonaj doładowanie: karta zostaje zapisana przy tej płatności.',
+    'Quand le solde disponible passe sous le seuil, il est rechargé du montant choisi avec la carte de votre dernière recharge, au plus une fois par 24 heures. Si le paiement échoue, la recharge automatique se désactive et le propriétaire est prévenu par e-mail.' => 'Gdy dostępne saldo spadnie poniżej progu, jest doładowywane wybraną kwotą kartą z ostatniego doładowania, najwyżej raz na 24 godziny. Jeśli płatność się nie powiedzie, automatyczne doładowanie się wyłącza, a właściciel dostaje e-mail.',
+    'Recharge automatique' => 'Automatyczne doładowanie',
+    'Recharge automatique activée.' => 'Automatyczne doładowanie włączone.',
+    'Recharge automatique désactivée.' => 'Automatyczne doładowanie wyłączone.',
+    'Seuil (zł)' => 'Próg (zł)',
+    'Seuls le propriétaire et les administrateurs règlent la recharge automatique.' => 'Automatyczne doładowanie ustawia tylko właściciel i administratorzy.',
+    'Trooper : la recharge automatique a échoué' => 'Trooper: automatyczne doładowanie nie powiodło się',
 ];
