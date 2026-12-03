@@ -66,7 +66,10 @@ foreach ([1440, 1024, 768, 390] as $w) wsm_set_password($pdo, "audit$w@konsola.t
 
 // ---- le propriétaire de marque, avec des données -----------------------------
 [$o, $msg] = wsm_ai_essai_inscrire($pdo, ['email' => 'proprio@atelier.test', 'entreprise' => 'L\'Atelier by Wrocław Południe', 'nom' => 'Anna Kowalska-Nowakowska',
-    'agents' => ['commercial', 'support-client', 'acheteur'], 'accepte' => 1], '127.0.0.1');
+    'agents' => ['commercial', 'support-client', 'acheteur'], 'accepte' => 1, 'telephone' => '+48600000001'], '127.0.0.1');
+// Avec le canal SMS actif l'inscription envoie un code : la graine n'en garde ni le code ni le frein.
+$pdo->exec('DELETE FROM wsm_ai_codes_sms');
+$pdo->exec('DELETE FROM wsm_ai_sms_freins');
 $idF = (int) $pdo->query("SELECT id FROM wsm_ai_firmy WHERE email = 'proprio@atelier.test'")->fetchColumn();
 $fF = wsm_ai_firma($pdo, $idF);
 $mF = wsm_ai_membre($pdo, $idF, 'proprio@atelier.test');

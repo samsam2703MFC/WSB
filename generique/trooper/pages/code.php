@@ -35,6 +35,11 @@ if (tr_post()) {
         };
         tr_aller('code', [], $msg, 'err');
     }
+    // Essai : l'entreprise vient de la session ET du code ; elles doivent être la même, sinon rien n'est ouvert.
+    if ($but === 'essai' && ((int) $r['firma'] <= 0 || (int) $r['firma'] !== (int) ($c['firma'] ?? 0))) {
+        unset($_SESSION['tr_code']);
+        tr_aller('essai', [], t('Code incorrect.'), 'err');
+    }
     unset($_SESSION['tr_code']);
     switch ($but) {
         case 'connexion':
@@ -50,8 +55,9 @@ if (tr_post()) {
             wsm_ai_tel_changer($pdo, $ancien, $tel);
             tr_ouvrir_session($ctx['email'], $firma, $tel);
             tr_aller('accueil', [], t('Votre numéro est enregistré.'));
-        default:   // essai : la suite est celle de la création d'un espace d'essai (tâche suivante)
-            tr_aller('connexion');
+        default:   // essai : le numéro n'est posé que sur le propriétaire de CETTE entreprise (jamais sur les autres lignes de l'adresse)
+            if (!wsm_ai_essai_confirmer($pdo, (int) $r['firma'], $email, $tel)) tr_aller('connexion', [], t('Code incorrect.'), 'err');
+            tr_entree($pdo, wsm_ai_firmy_du_tel($pdo, $tel), '', $tel, 'essai');
     }
 }
 tr_head(t('Code de connexion'), $ctx, '');

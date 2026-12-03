@@ -9,6 +9,7 @@ $credits = (int) wsm_ai_param($pdo, 'essai_credits');
 $ret = (int) wsm_ai_param($pdo, 'retention_jours');
 $agents = wsm_ai_agents($pdo, true);
 $msg = ''; $kind = 'ok'; $fait = false;
+$sms = wsm_ai_sms_actif();
 // Une invitation à rejoindre une marque (?i=, depuis la page « Rejoindre ») : l'espace naît dans la marque,
 // à l'adresse invitée. La lire ne la consomme pas ; l'inscription la consomme.
 $jeton = tr_champ('invitation') !== '' ? tr_champ('invitation') : (is_string($_GET['i'] ?? null) ? $_GET['i'] : '');
@@ -20,7 +21,10 @@ if (tr_post()) {
     $in['agents'] = array_values(array_filter((array) ($_POST['agents'] ?? []), 'is_string'));
     // L'invitation lue dans ?i= vaut pour l'inscription, même si le champ caché manque.
     if ($inv) { $in['email'] = (string) $inv['email']; $in['invitation'] = $jeton; }
-    [$ok, $msg] = wsm_ai_essai_inscrire($pdo, $in, tr_ip());
+    $in['telephone'] = $in['tel'] ?? '';
+    [$ok, $msg, , $code] = wsm_ai_essai_inscrire($pdo, $in, tr_ip());
+    // Un code SMS est parti : la suite se passe sur la page du code (numéro, adresse et entreprise rangés en session).
+    if ($ok && $code) tr_code_attendre('essai', $code['tel'], $code['email'], $code['firma']);
     $kind = $ok ? 'ok' : 'err';
     $fait = $ok;
 }
@@ -49,6 +53,9 @@ tr_head(t('Essai gratuit'), $ctx, '');
       <?php else: ?>
       <label><?= e(t('Adresse e-mail professionnelle')) ?> <input type="email" name="email" required autocomplete="email" value="<?= tr_val('email') ?>"></label>
       <?php endif; ?>
+      <?php if ($sms): ?>
+      <label><?= e(t('Numéro de portable')) ?> <input type="tel" name="tel" required autocomplete="tel" inputmode="tel" value="<?= tr_val('tel') ?>"></label>
+      <?php endif; ?>
       <fieldset>
         <legend><?= e(t('Les agents à essayer : %d au plus', $max)) ?></legend>
         <div class="grille-choix">
@@ -69,7 +76,7 @@ tr_head(t('Essai gratuit'), $ctx, '');
         </ul>
       </div>
       <label class="coche"><input type="checkbox" name="accepte" value="1" required<?= !empty($_POST['accepte']) ? ' checked' : '' ?>> <?= e(t('J\'ai lu ces conditions et je les accepte.')) ?></label>
-      <button class="btn primaire" type="submit"><?= e(t('Recevoir mon lien de confirmation')) ?></button>
+      <button class="btn primaire" type="submit"><?= e($sms ? t('Recevoir mon code') : t('Recevoir mon lien de confirmation')) ?></button>
     </form>
     <?php endif; ?>
     <p class="doux petit"><?= th('Déjà un espace ? <a href="%s">Se connecter</a>', tr_url('connexion')) ?></p>

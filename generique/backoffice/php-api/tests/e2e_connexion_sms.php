@@ -203,6 +203,82 @@ ok('au plus 5 essais comptés, puis limit', array_slice($res, 0, 5) === array_fi
 $n = 0; for ($i = 0; $i < 5; $i++) if (wsm_ai_sms_frein($pdo2, 'burst', 'k', [3, 900])) $n++;
 ok('frein : 3 passent, 2 refusées, 3 lignes gardées', $n === 2 && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_freins WHERE sorte = 'burst'")->fetchColumn() === 3, $n);
 
+echo "\n-- essai ouvert par un code SMS --\n";
+$racine = dirname(__DIR__, 4);
+$katalogue = "$racine/webshops/trooper-agents/katalog";
+wsm_katalog_import($pdo, json_decode((string) file_get_contents("$katalogue/katalog.json"), true), $katalogue);
+$agents_essai = ['commercial'];
+$essai = fn(array $o) => wsm_ai_essai_inscrire($pdo, $o + ['entreprise' => 'Essai SMS', 'agents' => $agents_essai, 'accepte' => 1], '3.3.3.3');
+$nf = fn(): int => (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_firmy")->fetchColumn();
+$avant = $nf();
+[$o, $m, , $c] = $essai(['email' => 'e1@x.test']);
+ok('SMS actif sans numéro : refus, aucune entreprise', !$o && $m === 'Numéro de portable invalide.' && $nf() === $avant && $c === null, $m);
+[$o, $m, , $c] = $essai(['email' => 'e1@x.test', 'telephone' => 'abc']);
+ok('numéro illisible : refus, aucune entreprise', !$o && $nf() === $avant && $c === null, $m);
+$nm = count($mails);
+$TE = '+48600444555';
+[$o, $m, $lien, $c] = $essai(['email' => 'E1@x.test', 'telephone' => '600 444 555']);
+ok('essai avec numéro : ok, code rendu', $o && is_array($c) && $c['tel'] === $TE && $c['email'] === 'e1@x.test' && $c['firma'] > 0 && $lien === null, [$o, $m, $c]);
+ok('un SMS est parti, aucun e-mail de lien', $dernier_code($TE) !== '' && count($mails) === $nm);
+$fE = (int) $c['firma'];
+ok('entreprise en attente, propriétaire sans numéro', (string) $pdo->query("SELECT etat FROM wsm_ai_firmy WHERE id = $fE")->fetchColumn() === 'en_attente'
+    && (string) $pdo->query("SELECT telephone FROM wsm_ai_membres WHERE firma_id = $fE AND role = 'proprietaire'")->fetchColumn() === '');
+ok('le numéro n\'ouvre rien tant que le code n\'est pas confirmé', wsm_ai_firmy_du_tel($pdo, $TE) === []);
+$bon = $dernier_code($TE);
+$v = wsm_ai_code_verifier($pdo, 'essai', $TE, 'e1@x.test', $bon === '123456' ? '654321' : '123456', $ip);
+ok('mauvais code : refus', $v['wynik'] === 'zly');
+$v = wsm_ai_code_verifier($pdo, 'essai', $TE, 'e1@x.test', $bon, $ip);
+ok('bon code : ok et firma liée', $v['wynik'] === 'ok' && $v['firma'] === $fE, $v);
+ok('confirmer pour une autre entreprise : rien', wsm_ai_essai_confirmer($pdo, $fE + 999, 'e1@x.test', $TE) === false);
+ok('confirmer : une ligne', wsm_ai_essai_confirmer($pdo, $fE, 'e1@x.test', $TE) === true);
+$l = $pdo->query("SELECT telephone, statut, last_login FROM wsm_ai_membres WHERE firma_id = $fE AND role = 'proprietaire'")->fetch();
+ok('numéro posé, ligne active', $l['telephone'] === $TE && $l['statut'] === 'actif' && $l['last_login'] !== '', $l);
+ok('confirmer deux fois : false', wsm_ai_essai_confirmer($pdo, $fE, 'e1@x.test', $TE) === false);
+ok('firmy_du_tel : la nouvelle entreprise, propriétaire', count(wsm_ai_firmy_du_tel($pdo, $TE)) === 1 && wsm_ai_firmy_du_tel($pdo, $TE)[0]['m_role'] === 'proprietaire');
+
+// Usurpation : l'adresse d'un tiers, collaborateur ailleurs et invité ailleurs, avec le numéro de l'usurpateur.
+$fV = wsm_ai_firma_creer($pdo, 'Firme Victime', 'boss@x.test', 'essai');
+$fW = wsm_ai_firma_creer($pdo, 'Firme Invitante', 'boss2@x.test', 'essai');
+foreach ([$fV, $fW] as $fx) $pdo->prepare("INSERT INTO wsm_ai_membres (firma_id, email, nom, role, statut, postes, peut_valider, created_at) VALUES (?, 'victime@x.test', '', 'membre', 'invite', '*', 0, ?)")->execute([$fx, wsm_ai_maintenant()]);
+$TU = '+48600777111';
+[$o, , , $c] = $essai(['email' => 'victime@x.test', 'telephone' => $TU, 'entreprise' => 'Essai usurpé']);
+ok('essai à l\'adresse d\'un collaborateur : ok', $o && $c !== null);
+$v = wsm_ai_code_verifier($pdo, 'essai', $TU, 'victime@x.test', $dernier_code($TU), $ip);
+wsm_ai_essai_confirmer($pdo, (int) $c['firma'], 'victime@x.test', $TU);
+$ft = wsm_ai_firmy_du_tel($pdo, $TU);
+ok('le numéro de l\'usurpateur ne voit que la nouvelle entreprise', count($ft) === 1 && (int) $ft[0]['id'] === (int) $c['firma'], array_column($ft, 'id'));
+ok('les lignes collaborateur de la victime restent sans numéro et invitées',
+    (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_membres WHERE email = 'victime@x.test' AND role = 'membre' AND telephone = '' AND statut = 'invite'")->fetchColumn() === 2);
+
+// Adresse déjà propriétaire d'une entreprise en attente, sans numéro : un code pour CETTE entreprise.
+$nf0 = $nf();
+[$o, $m, $lien, $c1] = $essai(['email' => 'e2@x.test', 'telephone' => '600 555 001']);
+$f2 = (int) $c1['firma'];
+$nm = count($mails);
+[$o, $m, $lien, $c2] = $essai(['email' => 'e2@x.test', 'telephone' => '600 555 002', 'entreprise' => 'Autre nom']);
+ok('re-soumission, propriétaire sans numéro : un code vers le nouveau numéro, même entreprise', $o && is_array($c2) && $c2['firma'] === $f2 && $c2['tel'] === '+48600555002' && $nf() === $nf0 + 1 && count($mails) === $nm, [$o, $m, $c2]);
+ok('et le SMS est parti', $dernier_code('+48600555002') !== '');
+// Propriétaire avec numéro : comportement d'avant (lien générique, pas de code).
+wsm_ai_code_verifier($pdo, 'essai', '+48600555002', 'e2@x.test', $dernier_code('+48600555002'), $ip);
+wsm_ai_essai_confirmer($pdo, $f2, 'e2@x.test', '+48600555002');
+$nm = count($mails); $ns = count($sms());
+[$o, $m, $lien, $c3] = $essai(['email' => 'e2@x.test', 'telephone' => '600 555 003']);
+ok('propriétaire avec numéro : pas de code, message générique', $o && $c3 === null && $m === 'Un espace Trooper existe déjà pour cette adresse : nous vous avons envoyé un lien de connexion.' && count($sms()) === $ns, [$o, $m, $c3]);
+// Échec d'envoi : l'entreprise reste en attente.
+putenv("WSM_AI_SMS_FICHIER=$tmp/dossier-inexistant/sms.txt");
+$avant = $nf();
+[$o, $m, , $c4] = $essai(['email' => 'e3@x.test', 'telephone' => '600 555 010']);
+putenv("WSM_AI_SMS_FICHIER=$fichier");
+ok('envoi SMS impossible : erreur, entreprise gardée en attente', !$o && $c4 === null && $nf() === $avant + 1 && $m === 'L\'envoi du SMS a échoué. Réessayez dans un instant.', [$o, $m]);
+[$o, , , $c5] = $essai(['email' => 'e3@x.test', 'telephone' => '600 555 010']);
+ok('nouvel envoi du formulaire : un code pour l\'entreprise en attente (pas de doublon)', $o && is_array($c5) && $nf() === $avant + 1, $c5);
+// SMS inactif : le lien e-mail d'avant.
+wsm_config_overlay(['smsapi' => ['token' => '', 'nadawca' => '']]);
+$nm = count($mails);
+[$o, $m, $lien, $c6] = $essai(['email' => 'e4@x.test']);
+ok('SMS inactif : lien e-mail, pas de code', $o && $c6 === null && count($mails) === $nm + 1 && str_contains($mails[$nm]['subject'] ?? json_encode($mails[$nm]), 'essai'), [$o, $m]);
+wsm_config_overlay(['smsapi' => ['token' => 't', 'nadawca' => 'Trooper']]);
+
 echo "\n-- divers --\n";
 ok('changer le numéro', wsm_ai_tel_changer($pdo, '+48600111222', '+48600777888') === 1);
 wsm_ai_membres_connectes_tel($pdo, '+48600777888');
