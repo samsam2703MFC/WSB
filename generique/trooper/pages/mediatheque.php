@@ -119,10 +119,12 @@ tr_head(t('Médiathèque'), $ctx, 'mediatheque');
     <h2><?= e(t('Ajouter un média')) ?></h2>
     <?php $type = tr_val('type', 'photo'); $portee = tr_val('portee', isset($portees['client']) ? 'client' : (string) array_key_first($portees)); $plus = false;
           foreach (['mots_cles', 'occasion', 'produit', 'langue', 'publie_le', 'expire_le', 'credit', 'droits'] as $k) $plus = $plus || tr_val($k) !== ''; ?>
-    <form method="post" enctype="multipart/form-data" class="pile" id="envoi" data-media><?= tr_csrf_field() ?>
+    <form method="post" enctype="multipart/form-data" class="pile" id="envoi" data-media data-envoi="<?= e(tr_url('envoi')) ?>" data-retour="<?= e(tr_url('mediatheque', $filtres)) ?>"
+          data-t-progres="<?= e(t('Envoi en cours : %s', '{n} %')) ?>" data-t-fin="<?= e(t('Assemblage et contrôle du fichier…')) ?>"
+          data-t-erreur="<?= e(t('L\'envoi a échoué : vérifiez votre connexion, puis recommencez.')) ?>"><?= tr_csrf_field() ?>
       <label><?= e(t('Fichier')) ?> <input type="file" name="fichier" required accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,video/mp4">
         <small><?= e(t('Photo ou logo : JPEG, PNG, WebP ou GIF, %d Mo au plus. Document : PDF, %d Mo. Vidéo : MP4, %d Mo.', $mo, intdiv(WSM_AI_MEDIA_MAX['document'], 1048576), intdiv(WSM_AI_MEDIA_MAX['video'], 1048576))) ?>
-          <?php if ($serveur > 0 && $serveur < WSM_AI_MEDIA_MAX['video']): ?><?= e(t('Ce serveur accepte %d Mo au plus par envoi.', max(1, intdiv($serveur, 1048576)))) ?><?php endif; ?></small></label>
+          <?php if ($serveur > 0 && $serveur < WSM_AI_MEDIA_MAX['video']): ?><noscript><?= e(t('Ce serveur accepte %d Mo au plus par envoi.', max(1, intdiv($serveur, 1048576)))) ?></noscript><?php endif; ?></small></label>
       <div class="deux">
         <label><?= e(t('Type')) ?> <select name="type">
           <?php foreach (WSM_AI_MEDIA_TYPES as $k => $l): ?><option value="<?= e($k) ?>"<?= $k === $type ? ' selected' : '' ?>><?= e(t($l)) ?></option><?php endforeach; ?>
@@ -220,6 +222,7 @@ tr_head(t('Médiathèque'), $ctx, 'mediatheque');
     <?php endif; ?>
   </div>
 </div>
+<script defer src="envoi.js?v=<?= (int) @filemtime(__DIR__ . '/../envoi.js') ?>"></script>
 <script>
 // Le magasin ne sert qu'à la portée « magasin » ; le rôle, qu'à un logo de toute la marque.
 document.querySelectorAll('form[data-media]').forEach(function (f) {

@@ -34,6 +34,7 @@ require_once __DIR__ . '/agenci_api.php';
 require_once __DIR__ . '/agenci_marques.php';
 require_once __DIR__ . '/media.php';
 require_once __DIR__ . '/agenci_medias.php';
+require_once __DIR__ . '/agenci_envois.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
@@ -1794,7 +1795,7 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
 
 function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
     $now = $now ?? time();
-    $n = ['essais_expires' => 0, 'abonnements_expires' => 0, 'validations_expirees' => 0, 'purges' => 0, 'automatisations' => 0, 'rappels' => 0, 'taches_interrompues' => 0];
+    $n = ['essais_expires' => 0, 'abonnements_expires' => 0, 'validations_expirees' => 0, 'purges' => 0, 'automatisations' => 0, 'rappels' => 0, 'taches_interrompues' => 0, 'envois_nettoyes' => 0];
     if (!wsm_ai_installe($pdo)) return $n;
     $maint = wsm_ai_maintenant($now);
     $ret = (int) wsm_ai_param($pdo, 'retention_jours');
@@ -1855,6 +1856,8 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
                          WHERE statut = 'en_cours' AND updated_at < ?");
     $u->execute([$maint, wsm_ai_maintenant($now - 900)]);
     $n['taches_interrompues'] = $u->rowCount();
+    // 4c. Envois en morceaux inachevés depuis plus de 24 h : effacés.
+    $n['envois_nettoyes'] = wsm_ai_envois_nettoyer();
     // 5. Purges à échéance (la souscription avant l'échéance a déjà remis « conservées »).
     $st = $pdo->prepare("SELECT id FROM wsm_ai_firmy WHERE donnees = 'suppression_programmee' AND purge_le IS NOT NULL AND purge_le <= ? AND etat IN ('essai_expire','abonnement_expire')");
     $st->execute([$maint]);

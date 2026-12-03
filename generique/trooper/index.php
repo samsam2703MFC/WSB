@@ -5,7 +5,7 @@
 //  Pages publiques : connexion, essai, lien (ouverture d'un lien reçu par
 //  e-mail), rejoindre (invitation à rejoindre une marque). Toutes les autres exigent une session ET une entreprise choisie.
 //  Les pages vivent dans pages/ (fermé au web) et ne sont jamais appelées
-//  directement. La page « media » rend un fichier, pas du HTML : elle ne
+//  directement. La page « envoi » répond en JSON (envoi en morceaux, POST). La page « media » rend un fichier, pas du HTML : elle ne
 //  passe jamais par tr_head() et sort d'elle-même.
 // ============================================================================
 declare(strict_types=1);
@@ -32,11 +32,14 @@ if (!wsm_ai_wlaczone($pdo)) {
 const TR_PUBLIQUES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre'];
 const TR_PAGES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre', 'choisir',
                   'accueil', 'mes-agents', 'agent', 'taches', 'tache', 'validations', 'automatisations',
-                  'admin', 'entreprise', 'marque', 'mediatheque', 'media', 'magasins', 'agents', 'poste', 'connaissances', 'connexions', 'equipe', 'conso', 'abonnement', 'confidentialite', 'export'];
+                  'admin', 'entreprise', 'marque', 'mediatheque', 'media', 'magasins', 'agents', 'poste', 'connaissances', 'connexions', 'equipe', 'conso', 'abonnement', 'confidentialite', 'export', 'envoi'];
 
 $p = is_string($_GET['p'] ?? null) ? $_GET['p'] : '';
 $ctx = tr_ctx();
 $connecte = $ctx['email'] !== '' || $ctx['support'] !== null;
+
+// L'envoi en morceaux répond en JSON : ses refus (session, jeton, droits) sont des codes HTTP, jamais des redirections.
+if ($p === 'envoi') { require __DIR__ . '/pages/envoi.php'; exit; }
 
 if ($p === '') $p = !$connecte ? 'connexion' : ($ctx['firma'] ? 'accueil' : 'choisir');
 if (!in_array($p, TR_PAGES, true)) { http_response_code(404); $p = $connecte && $ctx['firma'] ? 'accueil' : 'connexion'; }

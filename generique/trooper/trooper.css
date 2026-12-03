@@ -455,3 +455,8 @@ a.media-vignette:hover { filter: brightness(.97); }
   .btn, .agent-tuile, .carte.poste, .kpi { transition: none; }
   .agent-tuile:hover { transform: none; }
 }
+/* Envoi en morceaux (envoi.js) : barre et message sous le bouton */
+.envoi-suivi { margin-top: 10px; }
+.envoi-suivi progress { display: block; width: 100%; height: 8px; accent-color: var(--t-ink); }
+.envoi-suivi p { margin: 6px 0 0; }
+.envoi-erreur { color: #8A1F14; }

@@ -19,7 +19,7 @@ PHP_SAPI === 'cli' || exit;
 $api = dirname(__DIR__);
 $gen = dirname($api, 2);
 $fichiers = array_merge(glob("$gen/trooper/*.php") ?: [], glob("$gen/trooper/pages/*.php") ?: [],
-                        ["$api/agenci.php", "$api/agenci_api.php", "$api/agenci_marques.php", "$api/agenci_medias.php", "$gen/shop/vitrine_agents.php"]);
+                        ["$api/agenci.php", "$api/agenci_api.php", "$api/agenci_marques.php", "$api/agenci_medias.php", "$api/agenci_envois.php", "$gen/shop/vitrine_agents.php"]);
 const CONSTANTES = ['WSM_AI_PROFILS_DEFAUT', 'WSM_AI_ROLES', 'WSM_AI_ETATS', 'WSM_AI_STATUTS_TACHE', 'WSM_AI_SOURCES_DONNEES', 'WSM_AI_DONNEES',
                     'WSM_AI_API_AUTH', 'WSM_AI_API_STATUTS', 'WSM_AI_MEDIA_TYPES', 'WSM_AI_LOGO_ROLES', 'WSM_AI_PORTEES', 'TR_ACTIONS', 'TR_JOURNAL',
                     'VA_BESOINS', 'VA_ACTIVITES', 'VA_TAILLES', 'VA_NIVEAUX'];
