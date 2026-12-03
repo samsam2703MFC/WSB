@@ -37,6 +37,9 @@ Seuls les numéros de la liste reçoivent un code ; la page répond pareil pour 
 - **Adresse du panel** : `https://olaflora.pl/admin`, la connexion si besoin (logo du projet,
   `app/marka.php` ; polices et couleurs de son design system, `_ds/…/tokens`), sinon le Back
   office tout de suite. Aussi `https://olaflora.pl/logowanie` (« Wyloguj »).
+- **Langue** : la page de connexion et le SMS sont en polonais, en français si `app/marka.php`
+  dit `'langue' => 'fr'` (The Franchise Buddy : `/tfb/admin`, couleurs `'kolory'` du site).
+  Un numéro se tape avec l'indicatif (+32…, +33…) : « 0470… » est refusé comme illisible.
 - **La boutique dans le Back office** : « Sklep · produkty i zamówienia » (barre latérale, `adapt.js`)
   ouvre sa console à `https://olaflora.pl/sklep/backoffice/` (`app/marka.php` : `'sklep'`), sans
   second code : `_wsb/sklep.php` demande au siège un lien d'une minute (`?k=`, signé pour cette

@@ -48,13 +48,31 @@ function ds_cfg(): ?array {
     return $c;
 }
 
+/**
+ * La marque du projet (app/marka.php, posé dans _wsb/app/ par wsm) : 'logo', 'logo_largeur',
+ * 'podpis', 'langue' (pl par défaut, fr), 'kolory' (les couleurs de la page de connexion), 'sklep'.
+ */
+function ds_marka(): array {
+    static $m = null;
+    if ($m !== null) return $m;
+    $f = __DIR__ . '/app/marka.php';
+    $v = is_file($f) ? (include $f) : [];
+    return $m = is_array($v) ? $v : [];
+}
+
+/** La langue de la porte de ce projet : celle de la page de connexion et du SMS. */
+function ds_jezyk(): string {
+    return (ds_marka()['langue'] ?? '') === 'fr' ? 'fr' : 'pl';
+}
+
 /** « +48 530-668-683 », « 530668683 », « 0048… » → « +48530668683 » ; '' si ce n'est pas un numéro. */
 function ds_tel(string $t): string {
     $t = trim($t);
     $d = preg_replace('/\D+/', '', $t) ?? '';
     if (str_starts_with($d, '00')) $d = substr($d, 2);
     elseif (strlen($d) === 9 && !str_starts_with($t, '+')) $d = '48' . $d;   // numéro polonais sans indicatif
-    return (strlen($d) >= 10 && strlen($d) <= 15) ? '+' . $d : '';
+    // « 0470 11 12 22 » : un numéro national sans indicatif (aucun indicatif ne commence par 0).
+    return (strlen($d) >= 10 && strlen($d) <= 15 && $d[0] !== '0') ? '+' . $d : '';
 }
 
 function ds_tel_maska(string $e164): string {
@@ -182,7 +200,7 @@ function ds_haslo_odmowa(bool $json = false): never {
 
 /** Étape 1. 'ok' | 'tel' | 'limit' | 'sms' (le SMS n'est pas parti, ou le siège ne répond pas). */
 function ds_wyslij_kod(string $tel, string $host = ''): string {
-    $r = ds_api('kod', ['tel' => $tel, 'ip' => ds_ip(), 'host' => $host]);
+    $r = ds_api('kod', ['tel' => $tel, 'ip' => ds_ip(), 'host' => $host, 'j' => ds_jezyk()]);
     return $r === null ? 'sms' : (string) ($r['wynik'] ?? 'sms');
 }
 

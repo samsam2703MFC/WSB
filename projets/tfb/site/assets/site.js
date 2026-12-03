@@ -18,6 +18,7 @@
     web: 'M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6M9 20h.01M17 20h.01',
     liv: 'M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01',
     pla: 'M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5',
+    ia: 'M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',
     cui: 'M4 3v8a3 3 0 0 0 6 0V3M7 3v18M17 3c-2 2-3 5-3 8h3v10',
     aff: 'M3 4h18v12H3zM8 20h8M12 16v4',
     pos: 'M3 4h18v12H3zM8 20h8M12 16v4',
@@ -74,7 +75,7 @@
   }
 
   // ---- Le panier --------------------------------------------------------------
-  function vide() { return { formule: '', pdv: 1, facturation: 'mois', modules: {}, materiel: {}, services: {} }; }
+  function vide() { return { formule: '', pdv: 1, modules: {}, materiel: {}, services: {} }; }
   function lire() {
     var e = vide();
     try {
@@ -82,7 +83,6 @@
       if (v && typeof v === 'object') {
         e.formule = typeof v.formule === 'string' ? v.formule : '';
         e.pdv = Math.max(1, Math.min(9999, parseInt(v.pdv, 10) || 1));
-        e.facturation = v.facturation === 'annee' ? 'annee' : 'mois';
         ['modules', 'materiel', 'services'].forEach(function (g) { if (v[g] && typeof v[g] === 'object') e[g] = v[g]; });
       }
     } catch (x) { /* panier illisible : on repart d'un panier vide */ }
@@ -106,13 +106,10 @@
     Object.keys(etat.services).forEach(function (k) { if (!etat.services[k]) delete etat.services[k]; });
   }
   function inclus(m, f) { return !!f && m.inclus && m.inclus.indexOf(f.k) >= 0; }
-  function parMois(prix) { // le prix mensuel affiché, payé à l'année : 2 mois offerts
-    return etat.facturation === 'annee' ? Math.round(prix * (12 - T.annuel_mois_offerts) / 12 * 100) / 100 : prix;
-  }
 
   /** Le devis du panier, calculé comme le serveur le recalcule. */
   function devis() {
-    var f = formule(etat.formule), n = etat.pdv, an = etat.facturation === 'annee';
+    var f = formule(etat.formule), n = etat.pdv;
     var mois = [], une = [], tMois = 0, tUne = 0, surDevis = false;
     if (f && f.prix == null) { surDevis = true; mois.push({ type: 'formule', k: f.k, nom: 'Formule ' + f.nom, qte: n, unit: null, montant: null, d: ICO.formule }); }
     else if (f) { tMois += f.prix * n; mois.push({ type: 'formule', k: f.k, nom: 'Formule ' + f.nom, qte: n, unit: f.prix, montant: f.prix * n, d: ICO.formule }); }
@@ -132,14 +129,10 @@
       tUne += s.prix;
       une.push({ type: 'services', k: s.k, nom: s.nom, qte: 1, unit: s.prix, montant: s.prix, d: ICO[s.k] });
     });
-    var off = T.annuel_mois_offerts;
-    // Payé à l'année : chaque ligne d'abonnement compte 12 mois, puis les mois offerts sont déduits.
-    mois.forEach(function (l) { l.periode = l.montant == null ? null : l.montant * (an ? 12 : 1); });
     return {
-      f: f, n: n, an: an, surDevis: surDevis, mois: mois, une: une,
+      f: f, n: n, surDevis: surDevis, mois: mois, une: une,
       mensuel: surDevis ? null : tMois,
-      recurrent: surDevis ? null : (an ? tMois * (12 - off) : tMois),
-      remise: an && !surDevis ? tMois * off : 0,
+      recurrent: surDevis ? null : tMois,
       unique: tUne,
       nb: mois.length + une.length
     };
@@ -157,15 +150,10 @@
     var nb = $('#panier-nb'), a = $('#panier-lien');
     if (nb) nb.textContent = String(d.nb);
     if (a) a.setAttribute('aria-label', 'Panier, ' + d.nb + (d.nb > 1 ? ' lignes' : ' ligne'));
-    document.querySelectorAll('[data-act="fact"]').forEach(function (b) {
-      var on = b.getAttribute('data-v') === etat.facturation;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
   }
   function lignesResume(lignes) {
     return lignes.map(function (l) {
-      return '<div class="ws-line"><span class="ws-line__qty">' + h(l.qte + ' ×') + '</span><span class="ws-line__name">' + h(l.nom) + '</span><span class="ws-line__amount">' + h(l.montant == null ? 'Sur devis' : eur(l.periode != null ? l.periode : l.montant)) + '</span></div>';
+      return '<div class="ws-line"><span class="ws-line__qty">' + h(l.qte + ' ×') + '</span><span class="ws-line__name">' + h(l.nom) + '</span><span class="ws-line__amount">' + h(l.montant == null ? 'Sur devis' : eur(l.montant)) + '</span></div>';
     }).join('');
   }
   /** Le devis en carte à droite (boutique, abonnement). */
@@ -179,11 +167,11 @@
       el.innerHTML = html;
       return;
     }
-    html += '<p class="ws-basket__sub">' + h(d.f ? 'Formule ' + d.f.nom + ', ' + d.n + (d.n > 1 ? ' points de vente' : ' point de vente') + ', facturation ' + (d.an ? 'annuelle.' : 'mensuelle.') : 'Choisissez encore une formule.') + '</p>';
+    html += '<p class="ws-basket__sub">' + h(d.f ? 'Formule ' + d.f.nom + ', ' + d.n + (d.n > 1 ? ' points de vente' : ' point de vente') + ', facturation mensuelle.' : 'Choisissez encore une formule.') + '</p>';
     if (d.mois.length) {
       var mois = d.mois.slice();
-      html += '<div class="ws-lines">' + lignesResume(mois) + (d.remise ? '<div class="ws-line"><span class="ws-line__qty"></span><span class="ws-line__name">' + h(T.annuel_mois_offerts + ' mois offerts sur l’année') + '</span><span class="ws-line__amount">' + h('−' + eur(d.remise)) + '</span></div>' : '') + '</div>'
-        + '<div class="ws-total"><span>' + (d.an ? 'Par an' : 'Par mois') + '</span><span class="ws-total__amount">' + h(d.recurrent == null ? 'Sur devis' : eur(d.recurrent)) + '</span></div>';
+      html += '<div class="ws-lines">' + lignesResume(mois) + '</div>'
+        + '<div class="ws-total"><span>Par mois</span><span class="ws-total__amount">' + h(d.recurrent == null ? 'Sur devis' : eur(d.recurrent)) + '</span></div>';
     }
     if (d.une.length) {
       html += '<p class="ws-kicker" style="margin-top: 8px">Une fois</p><div class="ws-lines">' + lignesResume(d.une) + '</div>'
@@ -215,7 +203,7 @@
   // ---- La boutique (index.html) ---------------------------------------------
   function articles() {
     var out = [];
-    T.socle.forEach(function (s) { out.push({ g: 'socle', k: s.k, nom: s.nom, desc: s.desc, rayon: s.rayon, ecran: s.ecran }); });
+    T.socle.forEach(function (s) { out.push({ g: 'socle', k: s.k, nom: s.nom, desc: s.desc, rayon: s.rayon, ecran: s.ecran, page: s.page }); });
     T.modules.forEach(function (m) { out.push({ g: 'modules', k: m.k, nom: m.nom, desc: m.desc, rayon: m.rayon, prix: m.prix, inclus: m.inclus }); });
     T.materiel.forEach(function (m) { out.push({ g: 'materiel', k: m.k, nom: m.nom, desc: m.desc, rayon: 'materiel', prix: m.prix }); });
     T.services.forEach(function (s) { out.push({ g: 'services', k: s.k, nom: s.nom, desc: s.desc, rayon: 'services', prix: s.prix }); });
@@ -223,16 +211,20 @@
   }
   function carte(a, f) {
     var photo = a.ecran
-      ? '<img src="assets/ecrans/' + h(a.ecran) + '.webp" alt="" width="1440" height="1000" loading="lazy" decoding="async">'
+      ? '<img src="assets/ecrans/' + h(a.ecran) + '.webp" alt="" width="1440" height="900" loading="lazy" decoding="async">'
       : svg(ICO[a.k] || ICO.formule);
     var prix = '', bouton = '';
-    if (a.g === 'socle') prix = '<span class="ws-card__note">Inclus dans toutes les formules</span>';
+    if (a.g === 'socle') {
+      prix = '<span class="ws-card__note">Inclus dans toutes les formules</span>';
+      // La page du dashboard : ses fonctions, écran par écran.
+      if (a.page) bouton = '<a class="ws-card__lien" href="' + h(a.page) + '">Les fonctions ›</a>';
+    }
     else {
       var dedans = a.g === 'modules' && inclus(a, f);
       var on = a.g === 'materiel' ? !!etat.materiel[a.k] : !!etat[a.g][a.k];
       if (dedans) prix = '<span class="ws-card__note">' + h('Inclus dans ' + f.nom) + '</span>';
       else {
-        prix = '<span class="ws-card__price">' + h(a.g === 'modules' ? eur(parMois(a.prix)) + ' / mois' : eur(a.prix) + ' HT') + '</span>';
+        prix = '<span class="ws-card__price">' + h(a.g === 'modules' ? eur(a.prix) + ' / mois' : eur(a.prix) + ' HT') + '</span>';
         bouton = '<button type="button" class="ws-add' + (on ? ' is-on' : '') + '" data-act="bascule" data-g="' + a.g + '" data-k="' + h(a.k) + '" aria-pressed="' + on + '" aria-label="' + h((on ? 'Retirer ' : 'Ajouter ') + a.nom) + '">' + svg(on ? ICO.check : ICO.plus) + '</button>';
       }
     }
@@ -255,17 +247,18 @@
     $('#grille').innerHTML = liste.length ? liste.map(function (a) { return carte(a, d.f); }).join('')
       : '<p class="ws-empty">Rien ne correspond à « ' + h(ui.q.trim()) + ' ». Essayez « caisse », « livraison » ou « étiquettes ».</p>';
     var depart = T.formules.filter(function (f) { return f.prix != null; })[0];
-    $('#hero-prix').textContent = eur(parMois(depart.prix));
-    rendrePlateformes();
+    $('#hero-prix').textContent = eur(depart.prix);
+    rendreSectionModule('pla', '#plat-ajout', '#plat-prix');
+    rendreSectionModule('ia', '#ia-ajout', '#ia-prix');
     rendreComparatif();
     rendreResume(d, '<a class="ws-cta ws-cta--block" href="panier.html">Voir le panier</a>');
   }
-  // La section des plateformes de livraison : son prix et son bouton suivent le panier.
-  function rendrePlateformes() {
-    var m = T.modules.filter(function (x) { return x.k === 'pla'; })[0], b = $('#plat-ajout');
+  // Les sections d'un module sur l'accueil (plateformes, assistant IA) : prix et bouton suivent le panier.
+  function rendreSectionModule(k, bouton, prix) {
+    var m = T.modules.filter(function (x) { return x.k === k; })[0], b = $(bouton);
     if (!m || !b) return;
-    var f = formule(etat.formule), dedans = inclus(m, f), on = !!etat.modules.pla;
-    $('#plat-prix').textContent = dedans ? 'Inclus dans ' + f.nom + '.' : eur(parMois(m.prix)) + ' HT par mois et par point de vente, inclus dans Enterprise.';
+    var f = formule(etat.formule), dedans = inclus(m, f), on = !!etat.modules[k];
+    $(prix).textContent = dedans ? 'Inclus dans ' + f.nom + '.' : eur(m.prix) + ' HT par mois et par point de vente, inclus dans Enterprise.';
     b.hidden = dedans;
     b.className = on ? 'ws-btn' : 'ws-cta';
     b.setAttribute('aria-pressed', on);
@@ -281,6 +274,7 @@
       ['Points de vente', [T_('Jusqu’à 9'), T_('Jusqu’à 49'), T_('Sans limite')]],
       ['Webshop, Livraison, Cuisine', [O, Y, Y]],
       ['Consultant, Fournisseurs, Affichage', [O, O, Y]],
+      ['Assistant IA, les agents Trooper', [O, O, Y]],
       ['Plateformes de livraison', [O, O, Y]],
       ['Plusieurs enseignes', [N, N, Y]],
       ['API et intégrations', [N, N, Y]],
@@ -290,8 +284,8 @@
       + T.formules.map(function (f) { return '<span role="columnheader" class="c">' + h(f.nom) + '</span>'; }).join('') + '</div>'
       + '<div class="ws-cmp__row" role="row"><span role="rowheader" class="ws-muted">Par point de vente</span>'
       + T.formules.map(function (f) {
-        return '<span role="cell" class="c"><span class="ws-cmp__price">' + h(f.prix == null ? 'Sur devis' : eur(parMois(f.prix))) + '</span><span class="ws-cmp__sub">'
-          + h(f.prix == null ? 'selon votre réseau' : (etat.facturation === 'annee' ? 'par mois, payé à l’année' : 'par mois')) + '</span></span>';
+        return '<span role="cell" class="c"><span class="ws-cmp__price">' + h(f.prix == null ? 'Sur devis' : eur(f.prix)) + '</span><span class="ws-cmp__sub">'
+          + h(f.prix == null ? 'selon votre réseau' : 'par mois') + '</span></span>';
       }).join('') + '</div>'
       + lignes.map(function (l) {
         return '<div class="ws-cmp__row" role="row"><span role="rowheader">' + h(l[0]) + '</span>'
@@ -370,7 +364,7 @@
     var sous = l.type === 'materiel' ? eur(l.unit) + ' HT l’unité'
       : l.type === 'services' ? 'Service, une fois'
       : l.unit == null ? d.n + (d.n > 1 ? ' points de vente' : ' point de vente') + ', prix selon votre réseau'
-      : eur(l.unit) + ' HT × ' + d.n + (d.n > 1 ? ' points de vente' : ' point de vente') + (d.an ? ' × 12 mois' : '');
+      : eur(l.unit) + ' HT × ' + d.n + (d.n > 1 ? ' points de vente' : ' point de vente');
     var milieu = l.type === 'materiel' ? stepper('Quantité, ' + l.nom, 'qte', l.k, l.qte, 1)
       : l.type === 'formule' ? '<a class="ws-linkbtn" href="abonnement.html" style="font-size: 15px">Modifier</a>'
       : '<span></span>';
@@ -378,7 +372,7 @@
       : '<button type="button" class="ws-iconbtn" data-act="retirer" data-g="' + l.type + '" data-k="' + h(l.k) + '" aria-label="' + h('Retirer ' + l.nom) + '">' + svg(ICO.poubelle) + '</button>';
     return '<li class="ws-row"><span class="ws-row__ico">' + svg(l.d || ICO.formule) + '</span>'
       + '<span class="ws-row__main"><strong>' + h(l.nom) + '</strong><span>' + h(sous) + '</span></span>'
-      + milieu + '<span class="ws-row__amount">' + h(l.montant == null ? 'Sur devis' : eur(l.periode != null ? l.periode : l.montant, true)) + '</span>' + retirer + '</li>';
+      + milieu + '<span class="ws-row__amount">' + h(l.montant == null ? 'Sur devis' : eur(l.montant, true)) + '</span>' + retirer + '</li>';
   }
   function rendrePanier(d) {
     var plein = d.nb > 0;
@@ -388,9 +382,7 @@
     sansFormule.hidden = !!d.f;
     if (!d.f) rendreFormules($('#panier-formules'));
     rendrePdv($('#panier-pdv'));
-    $('#t-mois').textContent = d.an ? 'Chaque année' : 'Chaque mois';
-    $('#lignes-mois').innerHTML = (d.mois.map(function (l) { return ligneRow(l, d); }).join('')
-      + (d.remise ? '<li class="ws-row"><span class="ws-row__ico">' + svg(ICO.check) + '</span><span class="ws-row__main"><strong>' + h(T.annuel_mois_offerts + ' mois offerts') + '</strong><span>Facturation annuelle</span></span><span></span><span class="ws-row__amount" style="color: var(--color-ok)">' + h('−' + eur(d.remise, true)) + '</span><span class="ws-row__vide"></span></li>' : ''))
+    $('#lignes-mois').innerHTML = d.mois.map(function (l) { return ligneRow(l, d); }).join('')
       || '<li class="ws-row ws-row--seule"><span class="ws-muted" style="font-size: 15px">Aucun abonnement pour l’instant.</span></li>';
     $('#lignes-une').innerHTML = d.une.map(function (l) { return ligneRow(l, d); }).join('')
       || '<li class="ws-row ws-row--seule"><span class="ws-muted" style="font-size: 15px">Pas de matériel ni de mise en route. <a class="ws-linkbtn" style="font-size: 15px" href="abonnement.html#t-mat">En ajouter ›</a></span></li>';
@@ -401,14 +393,14 @@
     if (!el) return;
     var t = tva(d);
     var premier = d.surDevis ? 'Sur devis' : eur(d.recurrent || 0, true);
-    el.innerHTML = '<div class="ws-line"><span class="ws-line__name">' + (d.an ? 'Première année' : 'Premier mois') + '</span><span class="ws-line__amount">' + h(premier) + '</span></div>'
+    el.innerHTML = '<div class="ws-line"><span class="ws-line__name">' + 'Premier mois' + '</span><span class="ws-line__amount">' + h(premier) + '</span></div>'
       + '<div class="ws-line"><span class="ws-line__name">Matériel et mise en route</span><span class="ws-line__amount">' + h(eur(d.unique, true)) + '</span></div>'
       + '<div class="ws-line"><span class="ws-line__name">Total HT</span><span class="ws-line__amount">' + h(eur(t.premier, true)) + '</span></div>'
       + '<div class="ws-line"><span class="ws-line__name">' + h(t.auto ? 'TVA, autoliquidation' : 'TVA ' + T.tva_pct + ' %') + '</span><span class="ws-line__amount">' + h(eur(t.montant, true)) + '</span></div>';
     $('#recap-ttc').textContent = eur(t.ttc, true) + (d.surDevis ? ' + formule' : '');
     $('#recap-suite').textContent = d.surDevis
       ? 'La formule Enterprise est chiffrée avec vous, selon votre réseau.'
-      : d.recurrent ? 'Ensuite ' + eur(d.recurrent, true) + ' HT ' + (d.an ? 'par an' : 'par mois') + (t.auto ? ', TVA autoliquidée sous réserve de vérification du n° de TVA.' : '.') : 'Aucun abonnement dans le panier.';
+      : d.recurrent ? 'Ensuite ' + eur(d.recurrent, true) + ' HT ' + 'par mois' + (t.auto ? ', TVA autoliquidée sous réserve de vérification du n° de TVA.' : '.') : 'Aucun abonnement dans le panier.';
   }
   function envoyer(e) {
     e.preventDefault();
@@ -482,8 +474,7 @@
       return;
     }
     changer(function () {
-      if (act === 'fact') etat.facturation = v === 'annee' ? 'annee' : 'mois';
-      else if (act === 'formule') {
+      if (act === 'formule') {
         var f = formule(v);
         etat.formule = v;
         if (f && f.max != null && etat.pdv > f.max) etat.pdv = f.max;

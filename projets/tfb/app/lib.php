@@ -50,7 +50,6 @@ function tfb_devis(array $p, array $T): array {
     if ($f && $f['max'] !== null && $pdv > (int) $f['max']) {
         foreach ($T['formules'] as $g) if ($g['max'] === null || (int) $g['max'] >= $pdv) { $f = $g; break; }
     }
-    $an = ($p['facturation'] ?? '') === 'annee';
     $lignes = []; $mois = 0; $une = 0; $surDevis = false;
     if ($f) {
         if ($f['prix'] === null) $surDevis = true; else $mois += (int) $f['prix'] * 100 * $pdv;
@@ -73,13 +72,12 @@ function tfb_devis(array $p, array $T): array {
         $une += (int) $s['prix'] * 100;
         $lignes[] = ['type' => 'service', 'k' => $s['k'], 'nom' => $s['nom'], 'qte' => 1, 'unit' => (int) $s['prix'] * 100];
     }
-    $off = (int) ($T['annuel_mois_offerts'] ?? 0);
     return [
         'formule' => $f['k'] ?? '',
         'pdv' => $pdv,
-        'facturation' => $an ? 'annee' : 'mois',
+        'facturation' => 'mois', // facturation mensuelle seulement (03/12/2026)
         'mensuel' => $surDevis ? null : $mois,
-        'recurrent' => $surDevis ? null : ($an ? $mois * (12 - $off) : $mois),
+        'recurrent' => $surDevis ? null : $mois,
         'unique' => $une,
         'lignes' => $lignes,
     ];

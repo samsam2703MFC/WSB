@@ -52,7 +52,8 @@ function wsb_log_tel(string $t): string {
     $d = preg_replace('/\D+/', '', $t) ?? '';
     if (str_starts_with($d, '00')) $d = substr($d, 2);
     elseif (strlen($d) === 9 && !str_starts_with($t, '+')) $d = '48' . $d;   // numéro polonais sans indicatif
-    return (strlen($d) >= 10 && strlen($d) <= 15) ? '+' . $d : '';
+    // « 0470 11 12 22 » : un numéro national sans indicatif (aucun indicatif ne commence par 0).
+    return (strlen($d) >= 10 && strlen($d) <= 15 && $d[0] !== '0') ? '+' . $d : '';
 }
 
 function wsb_log_maska(string $e164): string {
@@ -200,7 +201,7 @@ function wsb_log_kod_hash(string $strona, string $tel, string $kod): string {
  * Étape 1 : envoie un code. Rend 'ok' | 'tel' (numéro illisible) | 'limit' | 'sms'.
  * 'ok' AUSSI pour un numéro sans compte (rien n'est envoyé) : voir l'en-tête.
  */
-function wsb_log_wyslij(PDO $pdo, string $strona, array $sklep, string $wpisany, string $ip, string $host): string {
+function wsb_log_wyslij(PDO $pdo, string $strona, array $sklep, string $wpisany, string $ip, string $host, string $jezyk = 'pl'): string {
     require_once __DIR__ . '/siege_auth.php';     // wsb_hamulec()
     if (!wsb_hamulec($pdo, 'l-sms-ip', $ip, WSB_LOG_LIMIT_SMS_IP)) return 'limit';
     $tel = wsb_log_tel($wpisany);
@@ -214,9 +215,11 @@ function wsb_log_wyslij(PDO $pdo, string $strona, array $sklep, string $wpisany,
     $pdo->prepare("DELETE FROM wsb_logowanie_kody WHERE strona = ? AND tel = ?")->execute([$strona, $tel]);
     $pdo->prepare("INSERT INTO wsb_logowanie_kody (strona, tel, kod, wygasa, proby) VALUES (?,?,?,?,0)")
         ->execute([$strona, $tel, wsb_log_kod_hash($strona, $tel, $kod), time() + WSB_LOG_KOD_SEK]);
-    // Sans polskich znaków : le SMS reste en GSM-7 (160 caractères). La dernière ligne
+    // Sans polskich znaków ni accents : le SMS reste en GSM-7 (160 caractères). La langue est
+    // celle du site qui demande (« j », projets : app/marka.php). La dernière ligne
     // « @domaine #code » laisse l'iPhone proposer le code, sur ce site seulement.
-    $tekst = wsb_log_ascii($sklep['nazwa'] !== '' ? $sklep['nazwa'] : $sklep['kod']) . ' - kod logowania: ' . $kod . ' (wazny 5 minut).';
+    $tekst = wsb_log_ascii($sklep['nazwa'] !== '' ? $sklep['nazwa'] : $sklep['kod'])
+           . ($jezyk === 'fr' ? ' - code de connexion : ' . $kod . ' (valable 5 minutes).' : ' - kod logowania: ' . $kod . ' (wazny 5 minut).');
     $host = strtolower((string) preg_replace('/:\d+$/', '', $host));
     if (preg_match('/^(?=.*[a-z])[a-z0-9-]+(\.[a-z0-9-]+)+$/', $host)) $tekst .= "\n\n@" . $host . ' #' . $kod;
     if (!wsb_log_sms($tel, $tekst)) {
@@ -285,7 +288,7 @@ function wsb_log_obsluz(PDO $pdo, string $cialo, string $podpis, array $strony, 
             break;
         case 'kod':
             $odp['wynik'] = $sklep['aktywny'] === 1
-                ? wsb_log_wyslij($pdo, $strona, $sklep, (string) ($d['tel'] ?? ''), $ip, (string) ($d['host'] ?? '')) : 'limit';
+                ? wsb_log_wyslij($pdo, $strona, $sklep, (string) ($d['tel'] ?? ''), $ip, (string) ($d['host'] ?? ''), (string) ($d['j'] ?? 'pl')) : 'limit';
             break;
         case 'sprawdz':
             $odp += $sklep['aktywny'] === 1
