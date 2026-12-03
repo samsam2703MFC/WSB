@@ -1,0 +1,63 @@
+/* Trooper Shop, le design system du front end de la boutique (03/12/2026) :
+   le « style Troop ». Il remplace, POUR LA VITRINE SEULEMENT, la direction
+   « style Apple » du 29/11/2026 : l'espace client (/trooper/) et la console
+   gardent leur style sobre, et les jetons du contrat (colors.css…) ne
+   bougent pas. Source : l'artifact « Trooper Shop » (tokens.json), noms
+   repris tels quels, préfixés --trp- pour ne rien heurter.
+
+   Les cinq règles : tout est cerné de marine (3 px les cartes, boutons et
+   bandeaux ; 2 px les filtres, étiquettes et encarts) ; l'ombre est pleine et
+   décalée, jamais floue, et seuls les cartes agent et le bouton principal en
+   portent une ; un seul bouton jaune par écran ; des angles de plus en plus
+   ronds avec la taille ; Troop sur chaque écran, son humeur dit l'état. */
+:root {
+  /* ---- Couleurs ------------------------------------------------------- */
+  --trp-ink:         #1B1F4B;  /* tout le texte, tous les contours, l'ombre */
+  --trp-ink-soft:    #4A4F86;  /* texte secondaire, sur clair seulement */
+  --trp-on-ink:      #FFFFFF;
+  --trp-on-ink-soft: #AEB3DA;  /* secondaire sur marine (pied de page) */
+  --trp-brand:       #FFC933;  /* le bouton principal ; jamais du texte */
+  --trp-page:        #F6F6FF;  /* fond des fiches, encarts « Exemple » */
+  --trp-beige:       #ECE4DB;  /* fond de l'accueil, vignettes d'agent */
+  --trp-surface:     #FFFFFF;
+  --trp-lilac:       #DCE0FA;
+  --trp-blush:       #FF9BB5;  /* décor seulement */
+  --trp-line:        #E1E3F0;
+  --trp-success:     #1F9D5C;
+  --trp-danger:      #D93A2B;
+  --trp-danger-bg:   #FFF0EC;
+
+  /* Les fonds d'humeur : étiquettes et scènes ; le texte posé dessus reste en ink. */
+  --trp-mood-calme-bg:     #CAD4FF;
+  --trp-mood-ecoute-bg:    #BEEAF0;
+  --trp-mood-soleil-bg:    #FFE6A3;
+  --trp-mood-reflexion-bg: #E0D4FF;
+  --trp-mood-travail-bg:   #FFD9B8;
+  --trp-mood-surprise-bg:  #FFD6E8;
+  --trp-mood-alerte-bg:    #FFD0C8;
+  --trp-mood-nuit-bg:      #D9DCF2;
+  --trp-mood-menthe-bg:    #C8F0DA;
+
+  /* ---- Typographie ---------------------------------------------------- */
+  --trp-font-display: 'Baloo 2', system-ui, sans-serif;   /* titres, boutons : 800 */
+  --trp-font-text:    'Work Sans', system-ui, sans-serif; /* le reste : 400, 500, 600 */
+
+  /* ---- Espacements, rayons, ombres, contours ---------------------------- */
+  --trp-space-4: 4px;   --trp-space-8: 8px;   --trp-space-12: 12px; --trp-space-16: 16px;
+  --trp-space-20: 20px; --trp-space-24: 24px; --trp-space-36: 36px; --trp-space-40: 40px;
+  --trp-space-48: 48px; --trp-space-56: 56px;
+
+  --trp-radius-sm:   10px;  /* encart dans une carte */
+  --trp-radius-md:   14px;  /* étiquettes, bouton sombre de l'en-tête */
+  --trp-radius-lg:   16px;  /* boutons, encarts d'information */
+  --trp-radius-xl:   20px;  /* bandeaux */
+  --trp-radius-2xl:  24px;  /* cartes agent */
+  --trp-radius-3xl:  28px;  /* scène d'accueil */
+  --trp-radius-pill: 999px; /* filtres */
+
+  --trp-shadow-button: 4px 5px 0 #1B1F4B;
+  --trp-shadow-card:   5px 6px 0 #1B1F4B;
+
+  --trp-border-strong: 3px;
+  --trp-border-medium: 2px;
+}

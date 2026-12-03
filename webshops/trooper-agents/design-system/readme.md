@@ -1,8 +1,49 @@
 # Trooper, design system
 
 Boutique d'agents IA pour les entreprises (abonnements mensuels), avec l'espace
-client Trooper (`generique/trooper/`). Même habit que MyCobotBuddy, dont il est
-issu le 03/12/2026 : mêmes couleurs, même logo, même style Apple.
+client Trooper (`generique/trooper/`). Issu de MyCobotBuddy le 03/12/2026.
+
+## La vitrine : le design system « Trooper Shop » (03/12/2026)
+
+Le même jour, le client a livré **le design system du front end** (artifact
+« Trooper Shop », maquettes 1a accueil, 1b catalogue, 1c fiche agent) : le
+**style Troop**. Il remplace, **pour la vitrine seulement** (`/shop/`), la
+direction « style Apple » ci-dessous, qui reste celle de l'espace client et
+de la console (« un style sobre », dit le design system lui-même).
+
+- Tout est **cerné de marine** `#1B1F4B` : 3 px les cartes, boutons, bandeaux
+  et la scène ; 2 px les étiquettes, encarts et réponses du conseiller.
+- **L'ombre est pleine et décalée**, jamais floue : 5 × 6 px sous les cartes
+  agent, 4 × 5 px sous le bouton principal ; rien d'autre n'en porte.
+- **Un seul bouton jaune** (`#FFC933`) par écran : l'essai. L'en-tête n'a que
+  le bouton sombre « Essayer ».
+- **Baloo 2** 800 pour les titres et les boutons, **Work Sans** pour le reste,
+  hébergées ici (`fonts/`, mêmes fichiers que Poszła w las).
+- Fonds : **beige** `#ECE4DB` à l'accueil, **lavande pâle** `#F6F6FF` sur les
+  fiches ; les tons d'humeur (menthe, soleil, rose, bleu calme) pour les
+  étiquettes et les scènes.
+- **Troop sur chaque écran** : la scène d'accueil (avec trois étiquettes
+  « Domaine · résultat »), le conseiller, le bandeau de fin de page.
+- La carte d'un agent : son image de poste sur beige, nom, prix, fonction,
+  « Exemple : « … » », « Connexion : … » ; la carte entière est le lien.
+- Pas de thème sombre (le design system n'en définit pas) : `motyw_ciemny`
+  est coupé.
+
+Les jetons sont dans `tokens/trooper-shop.css`, préfixés `--trp-` (les noms
+du design system) pour ne rien heurter : les jetons du contrat ne bougent
+pas, l'espace client garde Inter et ses filets fins. La feuille de la vitrine
+est `generique/shop/vitrine-agents.css`. Ce que le design system ne dessine
+pas encore (en-tête mobile, pied de page, panier) suit ses règles, en
+proposition.
+
+**Les logos officiels** (version 3b : chaque « o » est une tête de Troop) sont
+dans `obrazy/logo/`, tels que livrés, sans retouche : `troop-logo-clair.svg`
+(en-tête, sur fond clair), `troop-logo-fonce.svg` (pied, sur la marine),
+`troop-icone-jaune.svg` (icône d'app). `assets/logo.svg` est cette icône
+jaune, avec `aria-label="Trooper"` : l'onglet, l'espace client, les e-mails.
+Ne pas les redessiner, recolorer ni incliner ; hauteur minimale 28 px.
+
+## L'espace client : le style Apple (29/11/2026)
 
 **Direction (29/11/2026, décision du PDG)** : garder le **style Apple** de la
 boutique commune, **ultra-minimaliste**, aux couleurs de **Trooper** (« Troop »,
@@ -34,15 +75,18 @@ Source des couleurs et du logo : le handoff « Trooper, assistant IA mobile »
 | `--lift` | `none` | rien ne se soulève au survol |
 
 Wygląd : boutons à la couleur de marque (`przyciski: marka`), Inter pour tout.
+Dans la vitrine, `vitrine-agents.css` passe après Wygląd et pose Work Sans et
+Baloo 2 (`--font-sans`, `--font-display`) sur toutes les pages du shop.
 
 ## Le logo de Troop, et où il paraît
 
-`assets/logo.svg` : **le vrai Troop, en entier**, la planche TRP-001
-« Content » tirée telle quelle du handoff (tête, corps, bras ; contour marine,
-écran marine, yeux jaunes), posée sur une tuile bleue `#3D5AFE` aux coins
-arrondis, comme une icône d'app. Il est dans l'en-tête, le pied et l'onglet.
+Jusqu'au 03/12/2026, `assets/logo.svg` était le Troop entier (planche TRP-001)
+sur une tuile bleue `#3D5AFE`. C'est désormais l'icône officielle du design
+system « Trooper Shop » (voir plus haut) : l'onglet, l'espace client, les
+e-mails. La vitrine affiche les logos officiels de `obrazy/logo/`.
 
-Un logo déposé depuis la console (Ustawienia → Sklep) l'emporte sur celui-ci.
+Un logo déposé depuis la console (Ustawienia → Sklep) l'emporte sur l'icône
+pour l'onglet ; l'en-tête et le pied de la vitrine gardent les logos officiels.
 
 ## L'assistant d'achat : Troop tout au long du chemin
 
@@ -68,8 +112,9 @@ humeurs `<poste>-h1.svg` … `-h5.svg` (H1 ravi → H5 épuisé), plus
   H1 sous 50 %, H2 sous 80 %, H3 sous 90 %, H4 sous 100 %, H5 au-delà.
   Le Support client utilise les dessins de l'assistant technique.
 
-Aucune mascotte en grand dans la boutique : les dessins restent dans les
-vignettes, le style de la page reste Apple.
+Dans la vitrine, depuis le design system « Trooper Shop », chaque carte
+agent montre l'humeur H1 (« très content ») sur beige, et la fiche la montre
+en grand.
 
 ## Interrupteurs (`ds.json`)
 

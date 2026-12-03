@@ -34,9 +34,15 @@ vitrine aux couleurs de Trooper (`generique/shop/vitrine_agents.php`,
 `vitrine-agents.css`, `vitrine-agents.js`), **sans panier** : on vient pour
 l'essai, pas pour acheter.
 
-- **Accueil** : les trois étapes (choisir l'agent, le nourrir de ses
-  documents, le tester sur un vrai cas), les 13 agents, les packs, « Sous
-  votre contrôle », l'essai.
+Son habit est le design system **« Trooper Shop »** (03/12/2026, le « style
+Troop ») : contours marine, ombres pleines décalées, Baloo 2 et Work Sans, un
+seul bouton jaune par écran, Troop sur chaque écran, les logos officiels.
+Détails dans `design-system/readme.md` ; l'espace client garde son style sobre.
+
+- **Accueil** : la scène de Troop, les trois étapes (choisir l'agent, le
+  nourrir de ses documents, le tester sur un vrai cas), les 13 agents (chaque
+  carte dit sa fonction, un exemple de demande et la connexion qu'il lui
+  faut), les packs, « Sous votre contrôle », l'essai.
 - **Une page par agent** : ce qu'il fait (fonctions, et s'il lit, prépare ou
   agit après accord), **ce qu'il fait gagner** (3 ordres de grandeur, pas des
   promesses), **des exemples de ce qu'il produit** (2 sorties sur données
