@@ -21,6 +21,7 @@ const WSM_FUNKCJE = [
     'motyw_ciemny' => ['Tryb ciemny', 'Przycisk księżyc / słońce w nagłówku (wymaga ciemnej palety w design systemie).'],
     'ceny_eur'     => ['Ceny w euro', 'Wybór zł | € w menu języka; domyślnie wg kraju klienta. Kurs NBP, w dół do dziesiątek. Płatność zawsze w złotych.'],
     'tryby'        => ['Dwa tryby: Kupuj / Rozwiązania', 'Przełącznik w nagłówku: sklep z wyszukiwarką Troopa albo strona rozwiązań i SaaS.'],
+    'agenci'       => ['Agenci AI (Trooper)', 'Sprzedaż agentów AI w abonamencie: przestrzeń klienta /trooper/, okres próbny 14 dni, ekrany „Agenci AI” w konsoli.'],
 ];
 
 /** Les langues qui affichent l'euro quand le pays du client ne dit rien (sans liste du design system). */

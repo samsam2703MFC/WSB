@@ -1,0 +1,113 @@
+/* MyCobotBuddy — couleurs : « style Apple », aux couleurs de Trooper.
+   Source : handoff « Trooper (Troop) », assistant IA mobile (28/11/2026).
+
+   Ultra-minimaliste (décision du 29/11/2026 : « garder un style Apple,
+   seulement avec le logo de Trooper ») : du blanc, des bandes gris lavande à
+   peine teintées, et UNE couleur — la marine de Troop (#1B1F4B) — pour le
+   texte, les titres et tous les boutons. Le jaune de Troop (#FFC933) n'existe
+   presque pas : il vit dans son logo (yeux, antenne), et ne revient qu'en
+   petites touches sur fond marine. Pas de dégradé, pas de pastel en aplat.
+
+   Les noms à gauche sont ceux du CONTRAT (generique/design-contract.json) :
+   c'est ce que le code de la boutique et de la console lit. */
+:root {
+  /* ================= La palette ========================================== */
+  --troop-ink:    #1B1F4B;   /* la marine de Troop : texte, boutons */
+  --troop-night:  #2A2F6B;   /* survol des boutons, cartes sombres */
+  --troop-deep:   #12153A;
+  --troop-sun:    #FFC933;   /* le jaune de Troop : touches rares, sur marine */
+  --gray-text:    #5C5F7E;   /* texte secondaire (6:1 sur blanc) */
+  --gray-quiet:   #8A8CA3;
+  --gray-line:    #D9DAE3;
+  --gray-hair:    #E8E8EE;
+  --gray-band:    #F5F5F8;   /* les bandes, le pied — le #F5F5F7 d'Apple, teinté lavande */
+  --gray-chip:    #EEEEF3;
+
+  /* ================= Contrat : échelle de marque (marine) ================ */
+  --brand-950: var(--troop-deep);
+  --brand-900: var(--troop-ink);
+  --brand-800: var(--troop-night);
+  --brand-700: var(--troop-ink);     /* la couleur du logo */
+  --brand-600: #3A3F78;
+  --brand-500: #4A4F86;
+  --brand-400: #6E73A8;
+  --brand-300: #9A9ECB;
+  --brand-200: #C3C6E6;              /* texte discret sur fond sombre */
+  --brand-100: #E6E8F8;
+
+  /* ================= Contrat : neutres =================================== */
+  --paper-50:  #FFFFFF;
+  --paper-100: var(--gray-band);
+  --paper-200: var(--gray-hair);
+  --paper-300: var(--gray-line);
+  --paper-400: var(--gray-quiet);
+
+  --ink-900: var(--troop-ink);
+  --ink-700: #33375F;
+  --ink-500: var(--gray-text);
+  --ink-300: var(--gray-quiet);
+  --white:   #FFFFFF;
+
+  /* ================= Contrat : accent =====================================
+     Monochrome : l'accent EST la marine. Seul le sur-titre posé sur une
+     bande marine prend le jaune de Troop. */
+  --accent-600: var(--gray-text);    /* sur-titres sur clair : gris, discret */
+  --accent-500: var(--troop-ink);
+  --accent-400: var(--troop-sun);    /* sur-titres sur fond marine */
+  --highlight:  var(--troop-sun);
+
+  /* ================= Contrat : sémantique ================================ */
+  --success: #1B7F4C;
+  --warning: #9A5C00;
+  --danger:  #C8352B;
+  --info:    var(--gray-text);
+  --sale:    var(--danger);
+
+  /* ================= Contrat : rôles ===================================== */
+  --bg-page:        #FFFFFF;
+  --bg-page-alt:    var(--gray-band);
+  --surface-card:   #FFFFFF;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: var(--gray-band);
+
+  --text-strong:    var(--troop-ink);
+  --text-body:      var(--troop-ink);
+  --text-muted:     var(--gray-text);
+  --text-on-accent: #FFFFFF;
+
+  --border-subtle:  var(--gray-hair);
+  --border-default: var(--gray-line);
+  --border-strong:  var(--troop-ink);
+
+  --accent:         var(--accent-500);
+  --accent-hover:   var(--troop-night);
+  --accent-quiet:   var(--gray-band);
+
+  --brand:          var(--brand-700);
+  --brand-hover:    var(--troop-night);
+  --brand-quiet:    var(--gray-band);
+  --on-brand:       #FFFFFF;
+
+  /* LE bouton : une pilule marine, texte blanc. */
+  --action:         var(--troop-ink);
+  --action-hover:   var(--troop-night);
+  --on-action:      #FFFFFF;
+
+  --focus-ring:     #5468FF;
+  --price:          var(--troop-ink);
+
+  /* ================= Contrat : surfaces de la boutique =================== */
+  --paper:         #FFFFFF;
+  --paper-soft:    var(--gray-band);
+  --hairline:      var(--gray-hair);
+  --hairline-soft: var(--gray-band);
+  --field-line:    var(--gray-line);
+  --chip:          var(--gray-chip);
+  --track:         var(--gray-hair);
+  --track-strong:  var(--gray-line);
+  --link:          var(--troop-ink);
+  --link-hover:    var(--gray-text);
+
+  --shadow-tint: 27, 31, 75;   /* la marine de Troop, jamais du noir */
+  --scrim-tint:  18, 21, 58;
+}

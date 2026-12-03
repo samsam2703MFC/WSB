@@ -101,7 +101,7 @@ function wsm_shop_base_url(): string {
     }
 
     $path = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?? '/';
-    foreach (['/backoffice', '/shop', '/landing'] as $surface) {
+    foreach (['/backoffice', '/shop', '/landing', '/trooper'] as $surface) {
         $cut = strpos($path, $surface . '/');
         if ($cut !== false) { $path = substr($path, 0, $cut); break; }
         if (str_ends_with(rtrim($path, '/'), $surface)) {
@@ -1968,6 +1968,17 @@ function wsm_order_mark_paid(PDO $pdo, int $orderId, string $actor = 'stripe'): 
     if ($paid && is_file($rek)) {
         require_once $rek;
         wsm_capi_on_paid($pdo, $orderId);
+    }
+    // LES AGENTS IA ACHETÉS (boutique Trooper) : postes créés ou prolongés,
+    // purge annulée, e-mail de bienvenue. Idempotent par (commande, produit) ;
+    // une boutique sans le module (pas de tables) n'est pas concernée, et une
+    // erreur ici ne fait jamais échouer l'encaissement.
+    $ai = __DIR__ . '/agenci.php';
+    if ($paid && is_file($ai)) {
+        try {
+            require_once $ai;
+            wsm_ai_sur_paiement($pdo, $orderId);
+        } catch (Throwable $e) { error_log('[trooper] provisionnement de la commande ' . $orderId . ' : ' . $e->getMessage()); }
     }
     return true;
 }

@@ -42,4 +42,17 @@ try {
 } catch (Throwable $e) {
     echo 'zegar: rozmowy — ' . $e->getMessage() . "\n";
 }
+// Les agents IA (boutique Trooper) : fins d'essai, purges, validations
+// expirées, automatisations. Seulement là où le module est installé.
+try {
+    if (is_file(__DIR__ . '/agenci.php')) {
+        require_once __DIR__ . '/agenci.php';
+        if (wsm_ai_installe($pdo)) {
+            $n = array_filter(wsm_ai_zegar($pdo));
+            if ($n) echo 'zegar: agenci — ' . implode(', ', array_map(fn($k, $v) => "$k $v", array_keys($n), $n)) . "\n";
+        }
+    }
+} catch (Throwable $e) {
+    echo 'zegar: agenci — ' . $e->getMessage() . "\n";
+}
 flock($verrou, LOCK_UN);

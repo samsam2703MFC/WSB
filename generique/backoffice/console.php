@@ -436,6 +436,17 @@ function console_sections(?array $me = null): array {
             'media.php'    => 'Media',
         ],
 
+        // LES AGENTS IA VENDUS EN ABONNEMENT (boutique Trooper) : le catalogue
+        // des agents et leurs instructions versionnées, les entreprises
+        // clientes, ce que ça consomme, les modèles. Seulement là où le module
+        // est allumé (Funkcje sklepu → Agenci AI).
+        'Agenci AI' => [
+            'agenci.php'  => 'Agenci',
+            'firmy.php'   => 'Firmy klientów',
+            'zuzycie.php' => 'Zużycie i koszty',
+            'modele.php'  => 'Modele i limity',
+        ],
+
         // ── SOUS LA ROUE (console_sekcje_ustawien) ──────────────────────────
         // Client, 28.11.2026 : « les paramètres et les clés, les mettre dans un
         // menu avec roue paramètre ». Ce qu'on règle une fois et qu'on rouvre
@@ -487,6 +498,17 @@ function console_sections(?array $me = null): array {
         if (wsm_is_superadmin($me) || wsm_super_par_code($me)) {
             $s['Platforma'] = ['superadmin.php' => 'Superadmin'];
         }
+    }
+
+    // Le module Agents IA n'apparaît que là où il est allumé. Appelée sans
+    // compte (déploiement, audits), la liste reste complète.
+    if ($me) {
+        $on = false;
+        try {
+            $ai = console_api_dir() . '/agenci.php';
+            if (is_file($ai)) { require_once $ai; $on = wsm_ai_wlaczone(wsm_pdo()); }
+        } catch (Throwable $e) { $on = false; }
+        if (!$on) unset($s['Agenci AI']);
     }
 
     // ON NE MONTRE QUE CE QUI S'OUVRE. Un rail qui propose un écran interdit
