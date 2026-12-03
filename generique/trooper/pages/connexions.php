@@ -185,7 +185,7 @@ tr_head(t('Connexions'), $ctx, 'connexions');
     </div>
     <label><?= e(t('Jeton / clé d\'API')) ?> <small><?= $auth === 'basic' ? e(t('Écrivez identifiant:motdepasse.')) . ' ' : '' ?><?= e(t('Créez-le dans votre outil avec les seuls droits nécessaires.')) ?></small>
       <input type="password" name="secret" autocomplete="new-password" spellcheck="false"
-        placeholder="<?= e($api && $api['a_secret'] ? t('Enregistré (%s), laissez vide pour le garder', $api['secret_fin']) : t('Collez le jeton')) ?>"></label>
+        placeholder="<?= e($api && $api['a_secret'] ? t('Enregistré (%s) : laissez vide pour le garder', $api['secret_fin']) : t('Collez le jeton')) ?>"></label>
     <p class="petit doux"><?= e(t('Chiffré sur le serveur, jamais réaffiché ni transmis aux agents.')) ?></p>
   </section>
 

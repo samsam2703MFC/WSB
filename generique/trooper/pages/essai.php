@@ -14,7 +14,10 @@ if (tr_post()) {
     $kind = $ok ? 'ok' : 'err';
     $fait = $ok;
 }
-$coches = array_map('strval', (array) ($_POST['agents'] ?? (isset($_GET['agent']) ? [(string) $_GET['agent']] : [])));
+// Les agents déjà cochés : ceux du formulaire, sinon ceux de la vitrine
+// (?agent=kod depuis une fiche, ?agents=a,b,c depuis le conseiller de Troop).
+$coches = array_map('strval', (array) ($_POST['agents'] ?? (isset($_GET['agents']) ? array_slice(explode(',', (string) $_GET['agents']), 0, $max)
+          : (isset($_GET['agent']) ? [(string) $_GET['agent']] : []))));
 tr_head(t('Essai gratuit'), $ctx, '');
 ?>
 <section class="accueil-public">
@@ -31,7 +34,7 @@ tr_head(t('Essai gratuit'), $ctx, '');
       </div>
       <label><?= e(t('Adresse e-mail professionnelle')) ?> <input type="email" name="email" required autocomplete="email" value="<?= tr_val('email') ?>"></label>
       <fieldset>
-        <legend><?= e(t('Les agents à essayer, %d au plus', $max)) ?></legend>
+        <legend><?= e(t('Les agents à essayer : %d au plus', $max)) ?></legend>
         <div class="grille-choix">
         <?php foreach ($agents as $k => $a): ?>
           <label class="case-agent"><input type="checkbox" name="agents[]" value="<?= e($k) ?>"<?= in_array($k, $coches, true) ? ' checked' : '' ?>>

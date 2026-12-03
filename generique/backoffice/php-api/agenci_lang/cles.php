@@ -18,9 +18,10 @@ PHP_SAPI === 'cli' || exit;
 $api = dirname(__DIR__);
 $gen = dirname($api, 2);
 $fichiers = array_merge(glob("$gen/trooper/*.php") ?: [], glob("$gen/trooper/pages/*.php") ?: [],
-                        ["$api/agenci.php", "$api/agenci_api.php"]);
+                        ["$api/agenci.php", "$api/agenci_api.php", "$gen/shop/vitrine_agents.php"]);
 const CONSTANTES = ['WSM_AI_PROFILS_DEFAUT', 'WSM_AI_ROLES', 'WSM_AI_ETATS', 'WSM_AI_STATUTS_TACHE', 'WSM_AI_SOURCES_DONNEES', 'WSM_AI_DONNEES',
-                    'WSM_AI_API_AUTH', 'WSM_AI_API_STATUTS', 'TR_ACTIONS', 'TR_JOURNAL'];
+                    'WSM_AI_API_AUTH', 'WSM_AI_API_STATUTS', 'TR_ACTIONS', 'TR_JOURNAL',
+                    'VA_BESOINS', 'VA_ACTIVITES', 'VA_TAILLES', 'VA_NIVEAUX'];
 
 $cles = [];
 $ajouter = function (string $k, string $ou, bool $html) use (&$cles) {
@@ -42,7 +43,7 @@ foreach ($fichiers as $fichier) {
     $n = count($toks);
     for ($i = 0; $i < $n; $i++) {
         $t = $toks[$i];
-        if (!is_array($t) || $t[0] !== T_STRING || !in_array($t[1], ['t', 'th', 'tn', 'wsm_ai_t'], true) || ($toks[$i + 1] ?? null) !== '(') continue;
+        if (!is_array($t) || $t[0] !== T_STRING || !in_array($t[1], ['t', 'th', 'tn', 'wsm_ai_t', 'vt'], true) || ($toks[$i + 1] ?? null) !== '(') continue;
         $avant = $toks[$i - 1] ?? null;
         if (is_array($avant) && in_array($avant[0], [T_FUNCTION, T_OBJECT_OPERATOR, T_DOUBLE_COLON, T_NEW], true)) continue;
         // Les arguments de premier niveau

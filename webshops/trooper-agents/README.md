@@ -9,7 +9,7 @@ Trois surfaces, un seul code (`generique/`) :
 
 | Surface | Adresse | Pour qui |
 |---|---|---|
-| La vitrine | `/shop/` | les visiteurs : fiches des agents, packs de crédits, commande et paiement |
+| La vitrine | `/shop/` | les visiteurs : une page par agent, les packs, l'assistant de Troop, l'essai gratuit (pas de panier) |
 | L'espace client | `/trooper/` | chaque entreprise cliente : son admin (mise en route, agents, documents, **API**, équipe, consommation, abonnement, confidentialité) et l'application (demandes, tâches, validations, automatisations) |
 | La console | `/backoffice/` → « Agenci AI » | l'exploitant : agents et instructions, entreprises clientes, consommation, modèles et limites, accès support |
 
@@ -21,10 +21,36 @@ trooper-agents/
   design-system/       la marque Trooper (navy #1B1F4B, bleu #3D5AFE, Inter, Troop)
                        + obrazy/postes/<poste>-h<1..5>.svg : Troop par poste et par humeur
   agenci/agenci.json   les 13 agents : mission, fonctions, sources, réglages,
-                       connexions, validations, test, conservation, instructions
+                       connexions, validations, test, conservation, gains,
+                       exemples de sorties, instructions
   katalog/katalog.json le catalogue de la vitrine (abonnements par agent, packs,
                        textes pl / fr / en / nl, diaporama), il importe agenci.json
 ```
+
+## La vitrine : choisir, nourrir, tester
+
+Le design system allume `vitrine_agents` (`ds.json`) : la boutique devient une
+vitrine aux couleurs de Trooper (`generique/shop/vitrine_agents.php`,
+`vitrine-agents.css`, `vitrine-agents.js`), **sans panier** : on vient pour
+l'essai, pas pour acheter.
+
+- **Accueil** : les trois étapes (choisir l'agent, le nourrir de ses
+  documents, le tester sur un vrai cas), les 13 agents, les packs, « Sous
+  votre contrôle », l'essai.
+- **Une page par agent** : ce qu'il fait (fonctions, et s'il lit, prépare ou
+  agit après accord), **ce qu'il fait gagner** (3 ordres de grandeur, pas des
+  promesses), **des exemples de ce qu'il produit** (2 sorties sur données
+  fictives), son démarrage en trois étapes, ses limites et sa conservation.
+  Ces textes viennent de `agenci.json` (`gains`, `sorties`, traduits dans
+  `i18n`).
+- **Troop dans l'en-tête** ouvre un assistant : trois questions (besoins,
+  activité, taille) → les agents conseillés (au plus 3, la limite de l'essai)
+  → l'essai, ces agents déjà cochés (`/trooper/?p=essai&agents=a,b,c`).
+- **Le panier** n'apparaît que pour payer un abonnement (voir le parcours,
+  étape 4) : l'icône ne s'affiche que s'il contient quelque chose.
+
+Les autres boutiques ne sont pas touchées : sans le drapeau, `/shop/` garde son
+catalogue et son panier.
 
 ## Langues
 
@@ -76,8 +102,10 @@ trooper-agents/
 3. **Travail** : chaque membre ouvre ses agents, fait une demande, suit la
    tâche, valide les actions proposées. Les automatisations reprennent une
    demande à heure fixe.
-4. **Abonnement** : le client commande dans la vitrine **avec l'e-mail du
-   propriétaire de l'espace**. Le paiement confirmé par le prestataire ouvre ou
+4. **Abonnement** : depuis l'espace client (Administration → Abonnement →
+   « Commander »), le client arrive sur la page de l'agent ou du pack avec
+   `?abonnement=1`, seule page qui montre le bouton d'achat, et commande **avec
+   l'e-mail du propriétaire de l'espace**. Le paiement confirmé par le prestataire ouvre ou
    prolonge les agents achetés (idempotent : une commande ne s'applique qu'une
    fois) et annule une purge prévue.
 5. **Fin** : sans abonnement, les nouvelles tâches s'arrêtent, les données
@@ -120,4 +148,5 @@ l'entreprise, que ses admins lisent dans Administration → Confidentialité.
 
 ```bash
 php generique/backoffice/php-api/tests/e2e_agenci.php
+php generique/backoffice/php-api/tests/e2e_vitrine_agents.php
 ```

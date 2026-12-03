@@ -69,7 +69,7 @@ tr_head(t('Automatisations'), $ctx, 'automatisations');
       <label><?= e(t('Nom')) ?> <input type="text" name="nom" required maxlength="200" placeholder="<?= e(t('Rapport commercial du lundi')) ?>" value="<?= tr_val('nom') ?>"></label>
       <label><?= e(t('Agent et fonction')) ?> <select name="fonction_choix" id="fonction_choix" required>
         <?php foreach ($postes as $p): foreach (wsm_ai_fonctions($pdo, $p) as $x): if (!$x['dispo']) continue; ?>
-          <option value="<?= (int) $p['id'] ?>|<?= e($x['id']) ?>"><?= e($p['agent']['nom'] . ', ' . $x['nom']) ?></option>
+          <option value="<?= (int) $p['id'] ?>|<?= e($x['id']) ?>"><?= e($p['agent']['nom'] . ' · ' . $x['nom']) ?></option>
         <?php endforeach; endforeach; ?></select></label>
     </div>
     <label><?= e(t('Demande')) ?> <textarea name="demande" rows="4" required maxlength="20000"><?= tr_val('demande') ?></textarea></label>

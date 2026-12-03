@@ -1,0 +1,236 @@
+/* Vitrine d'agents IA (vitrine_agents.php), dans le design system de Trooper :
+   l'habit de l'espace client. Blanc, marine, filets fins, rectangles aux coins
+   arrondis (jamais de pilules), Inter en petit, dense. Le jaune reste rare. */
+
+:root {
+  --va-ink: var(--troop-ink, #1B1F4B);
+  --va-body: var(--text-body, #2A2D52);
+  --va-muted: var(--text-muted, #5C5F7E);
+  --va-line: var(--hairline, #E8E8EE);
+  --va-soft: var(--paper-soft, #F5F5F8);
+  --va-card: var(--surface-card, #FFFFFF);
+  --va-blue: #3D5AFE;
+  --va-sun: var(--troop-sun, #FFC933);
+  --va-r-sm: 6px;
+  --va-r: 10px;
+  --va-r-lg: 14px;
+  --va-wrap: 1120px;
+}
+
+body { font-size: 14px; line-height: 1.55; color: var(--va-body); background: var(--va-card); }
+.va-wrap { max-width: var(--va-wrap); margin: 0 auto; padding: 0 24px; }
+.va-main h1, .va-main h2, .va-main h3 { color: var(--va-ink); letter-spacing: -0.015em; margin: 0; font-family: inherit; }
+.va-doux { color: var(--va-muted); }
+
+/* ---- Boutons ---------------------------------------------------------------- */
+.va-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 14px; border-radius: var(--va-r);
+          border: 1px solid var(--va-line); background: var(--va-card); color: var(--va-ink); font: inherit; font-size: 13.5px; font-weight: 500;
+          text-decoration: none; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
+.va-btn:hover { border-color: color-mix(in srgb, var(--va-ink) 30%, transparent); background: var(--va-soft); }
+.va-btn--plein { background: var(--va-ink); border-color: var(--va-ink); color: #fff; }
+.va-btn--plein:hover { background: color-mix(in srgb, var(--va-ink) 88%, white); border-color: transparent; }
+.va-btn--sm { padding: 6px 12px; font-size: 13px; }
+.va-btn--grand { padding: 11px 18px; font-size: 14px; }
+.va-btn--clair { background: #fff; color: var(--va-ink); border-color: #fff; }
+.va-btn--clair:hover { background: #fff; opacity: .92; }
+.va-btn--contour { background: transparent; color: #fff; border-color: rgba(255,255,255,.4); }
+.va-btn--contour:hover { background: rgba(255,255,255,.08); border-color: #fff; }
+.va-btn[disabled] { opacity: .4; cursor: default; }
+.va-btn .troop-postac { width: 18px; height: 24px; margin: -4px 0; animation: none; }
+.va-lien { background: none; border: 0; padding: 0; font: inherit; font-size: 13.5px; color: var(--va-ink); text-decoration: none; cursor: pointer; }
+.va-lien:hover { text-decoration: underline; }
+.va-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+/* ---- En-tête ---------------------------------------------------------------- */
+.va-haut { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--va-card) 92%, transparent);
+           backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px); border-bottom: 1px solid var(--va-line); }
+.va-haut-in { max-width: var(--va-wrap); margin: 0 auto; padding: 9px 24px; display: flex; align-items: center; gap: 22px; }
+.va-marque { display: flex; align-items: center; gap: 9px; color: var(--va-ink); text-decoration: none; font-weight: 600; font-size: 15px; letter-spacing: -0.01em; }
+.va-marque img { border-radius: 7px; display: block; }
+.va-nav { display: flex; gap: 20px; }
+.va-nav a { color: var(--va-muted); text-decoration: none; font-size: 13.5px; }
+.va-nav a:hover { color: var(--va-ink); }
+.va-nav-mobile { display: none; }
+.va-droite { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.va-troop { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 6px; border-radius: var(--va-r); border: 1px solid var(--va-line);
+            color: var(--va-ink); text-decoration: none; font-size: 13px; font-weight: 500; }
+.va-troop:hover { background: var(--va-soft); }
+.va-troop .troop-postac { width: 20px; height: 27px; animation: none; }
+.va-langues { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--va-soft); }
+.va-langues a { padding: 3px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--va-muted); text-decoration: none; }
+.va-langues a:hover { color: var(--va-ink); }
+.va-langues a[aria-current] { background: var(--va-card); color: var(--va-ink); box-shadow: 0 1px 2px rgba(27,31,75,.12); }
+.va-panier { display: inline-flex; align-items: center; gap: 4px; color: var(--va-ink); text-decoration: none; font-size: 12px; font-weight: 600; }
+.va-menu { display: none; background: none; border: 0; padding: 4px; color: var(--va-ink); cursor: pointer; }
+
+/* ---- Héros et sections ---------------------------------------------------------- */
+.va-heros { text-align: center; padding-top: 64px; padding-bottom: 40px; }
+.va-heros--gauche { text-align: left; padding-top: 28px; }
+.va-sur { font-size: 12.5px; font-weight: 600; color: var(--va-muted); margin: 0 0 8px; letter-spacing: .01em; }
+.va-heros h1 { font-size: 44px; line-height: 1.08; font-weight: 600; letter-spacing: -0.03em; }
+.va-chapo { font-size: 16px; color: var(--va-body); max-width: 620px; margin: 14px auto 22px; }
+.va-heros--gauche .va-chapo { margin-left: 0; }
+.va-heros .va-actions { justify-content: center; }
+.va-heros--gauche .va-actions { justify-content: flex-start; }
+.va-note { font-size: 12.5px; color: var(--va-muted); margin: 12px 0 0; }
+.va-section { padding-top: 44px; padding-bottom: 8px; }
+.va-section h2 { font-size: 22px; font-weight: 600; }
+.va-intro { color: var(--va-muted); margin: 6px 0 18px; max-width: 680px; }
+.va-section > h2 + .va-grille3, .va-section > h2 + .va-etapes, .va-section > h2 + .va-sorties { margin-top: 16px; }
+.va-titre-ligne { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.va-titre-ligne .va-intro { margin-bottom: 18px; }
+.va-titre-ligne .va-btn { margin-bottom: 18px; }
+
+/* ---- Cartes --------------------------------------------------------------------- */
+.va-carte { display: block; background: var(--va-card); border: 1px solid var(--va-line); border-radius: var(--va-r-lg); padding: 16px 18px;
+            color: inherit; text-decoration: none; }
+a.va-carte { transition: border-color .15s, box-shadow .15s; }
+a.va-carte:hover { border-color: color-mix(in srgb, var(--va-ink) 25%, transparent); box-shadow: 0 10px 30px -14px rgba(27,31,75,.25); }
+.va-carte h3 { font-size: 14.5px; font-weight: 600; margin-bottom: 6px; }
+.va-carte p { margin: 0; color: var(--va-muted); font-size: 13.5px; }
+.va-carte--plate { background: var(--va-soft); border-color: transparent; }
+.va-grille3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.va-grille-agents { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.va-carte-agent { display: flex; flex-direction: column; gap: 10px; }
+.va-illu { width: 52px; height: 52px; object-fit: contain; display: block; }
+.va-carte-txt { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.va-carte-txt b { color: var(--va-ink); font-size: 14.5px; font-weight: 600; }
+.va-carte-txt span { color: var(--va-muted); font-size: 13px; line-height: 1.45; }
+.va-carte-pied { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-top: 1px solid var(--va-line); padding-top: 10px; margin-top: 2px; }
+.va-prix { color: var(--va-ink); font-weight: 600; font-size: 13.5px; }
+.va-prix .cena-jedn { color: var(--va-muted); font-weight: 400; }
+.va-fleche { color: var(--va-ink); font-size: 13px; }
+.va-fleche::after { content: " ›"; }
+.va-grille-packs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.va-carte-pack { display: flex; flex-direction: column; gap: 6px; }
+.va-carte-pack b { color: var(--va-ink); font-size: 14.5px; }
+.va-pack-agents { color: var(--va-muted); font-size: 13px; flex: 1; }
+
+/* ---- Les trois étapes ---------------------------------------------------------- */
+.va-etapes { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; counter-reset: none; }
+.va-etapes li { position: relative; padding-top: 18px; }
+.va-num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--va-ink); color: #fff;
+          font-size: 12px; font-weight: 600; margin-bottom: 10px; }
+.va-etapes li:first-child .va-num { background: var(--va-blue); }
+
+/* ---- Fiche d'un agent ----------------------------------------------------------- */
+.va-fil { padding-top: 18px; font-size: 12.5px; color: var(--va-muted); }
+.va-fil a { color: var(--va-muted); text-decoration: none; }
+.va-fil a:hover { color: var(--va-ink); }
+.va-agent-tete { display: grid; grid-template-columns: 200px 1fr; gap: 36px; align-items: center; padding-top: 22px; padding-bottom: 12px; }
+.va-agent-illu { background: var(--va-soft); border-radius: 18px; aspect-ratio: 1; display: grid; place-items: center; }
+.va-illu--grand { width: 72%; height: auto; aspect-ratio: 1; }
+.va-agent-txt h1 { font-size: 36px; line-height: 1.1; font-weight: 600; letter-spacing: -0.025em; }
+.va-agent-txt .va-chapo { margin: 10px 0 12px; }
+.va-agent-prix { margin: 0 0 16px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.va-agent-prix .va-prix { font-size: 18px; }
+.va-deux { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; }
+.va-deux h2 { margin-bottom: 10px; }
+.va-deux h3 { font-size: 14.5px; font-weight: 600; margin: 18px 0 8px; }
+.va-deux .va-h3-haut { margin-top: 0; }
+.va-section.va-deux > div:last-child > .va-h3-haut { margin-top: 38px; }
+.va-texte { font-size: 15px; color: var(--va-body); margin: 0; }
+.va-liste { margin: 0; padding-left: 18px; }
+.va-liste li { margin: 3px 0; }
+.va-fonctions { list-style: none; margin: 0; padding: 0; border: 1px solid var(--va-line); border-radius: var(--va-r-lg); }
+.va-fonctions li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--va-line); font-size: 13.5px; }
+.va-fonctions li:first-child { border-top: 0; }
+.va-niveau { flex: none; font-size: 11.5px; font-weight: 500; padding: 2px 7px; border-radius: 6px; background: var(--va-soft); color: var(--va-muted); }
+.va-niveau--agir { background: color-mix(in srgb, var(--va-sun) 22%, white); color: #6B4E00; }
+.va-gain { display: flex; flex-direction: column; gap: 4px; }
+.va-gain b { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; color: var(--va-ink); line-height: 1.15; }
+.va-gain span { color: var(--va-muted); font-size: 13.5px; }
+.va-sorties { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.va-sortie { display: flex; flex-direction: column; gap: 10px; }
+.va-sortie h3 { margin: 0; }
+.va-demande { margin: 0; font-size: 13.5px; color: var(--va-body); display: flex; gap: 8px; align-items: baseline; }
+.va-demande span { flex: none; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--va-muted); }
+.va-doc { background: var(--va-soft); border-radius: var(--va-r); padding: 12px 14px; font-size: 13px; line-height: 1.6; color: var(--va-body); flex: 1; }
+.va-doc-qui { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--va-blue); margin-bottom: 6px; }
+.va-abonner { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.va-abonner p { flex: 1 1 100%; color: var(--va-body); }
+.va-abonner select { font: inherit; padding: 6px 8px; border: 1px solid var(--va-line); border-radius: var(--va-r-sm); margin-left: 6px; background: var(--va-card); color: var(--va-ink); }
+
+/* ---- Bandeau d'essai et pied ---------------------------------------------------- */
+.va-bande { background: var(--va-ink); color: #fff; margin-top: 56px; }
+.va-bande-in { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-top: 32px; padding-bottom: 32px; }
+.va-bande h2 { color: #fff; font-size: 22px; font-weight: 600; margin: 0 0 6px; }
+.va-bande p { margin: 0; color: rgba(255,255,255,.72); max-width: 560px; }
+.va-pied { border-top: 1px solid var(--va-line); }
+.va-pied-in { max-width: var(--va-wrap); margin: 0 auto; padding: 28px 24px 40px; display: flex; justify-content: space-between; gap: 32px; }
+.va-pied-marque p { margin: 8px 0 0; color: var(--va-muted); font-size: 12.5px; max-width: 420px; }
+.va-legal { font-size: 12px !important; }
+.va-pied-liens { display: grid; grid-template-columns: repeat(2, auto); gap: 6px 28px; align-content: start; }
+.va-pied-liens a { color: var(--va-muted); text-decoration: none; font-size: 13px; }
+.va-pied-liens a:hover { color: var(--va-ink); }
+
+/* ---- Le conseiller ---------------------------------------------------------------- */
+.va-conseil { border: 0; padding: 0; border-radius: 18px; width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 40px);
+              box-shadow: 0 30px 80px -20px rgba(27,31,75,.45); color: var(--va-body); background: var(--va-card); }
+.va-conseil::backdrop { background: rgba(27,31,75,.35); backdrop-filter: blur(3px); }
+.va-conseil-in { position: relative; padding: 22px 24px 20px; }
+.va-conseil [hidden] { display: none !important; }
+.va-fermer { position: absolute; top: 12px; right: 14px; border: 0; background: none; font-size: 22px; line-height: 1; color: var(--va-muted); cursor: pointer; padding: 4px; }
+.va-conseil-tete { display: flex; gap: 14px; align-items: center; margin-bottom: 16px; padding-right: 24px; }
+.va-conseil-tete .troop-postac { width: 46px; height: 62px; animation: none; }
+.va-conseil h2 { font-size: 18px; font-weight: 600; color: var(--va-ink); margin: 0 0 2px; letter-spacing: -0.015em; }
+.va-conseil h3 { font-size: 15px; font-weight: 600; color: var(--va-ink); margin: 0 0 4px; }
+.va-conseil p { margin: 0; font-size: 13px; }
+.va-etape-n { font-size: 11.5px !important; color: var(--va-muted); font-weight: 600; margin-bottom: 4px !important; }
+.va-choix-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.va-choix { text-align: left; font: inherit; font-size: 13.5px; color: var(--va-ink); background: var(--va-card); border: 1px solid var(--va-line);
+            border-radius: var(--va-r); padding: 10px 12px; cursor: pointer; transition: border-color .12s, background .12s; }
+.va-choix:hover { border-color: color-mix(in srgb, var(--va-ink) 30%, transparent); }
+.va-choix[aria-pressed="true"] { border-color: var(--va-ink); background: color-mix(in srgb, var(--va-ink) 5%, white); box-shadow: inset 0 0 0 1px var(--va-ink); }
+.va-conseil-pied { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+.va-conseil-pied [data-va-suivant] { margin-left: auto; }
+.va-reco { list-style: none; padding: 0; margin: 14px 0 16px; display: grid; gap: 8px; }
+.va-reco a { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--va-line); border-radius: var(--va-r); text-decoration: none; color: inherit; }
+.va-reco a:hover { border-color: color-mix(in srgb, var(--va-ink) 30%, transparent); }
+.va-reco img { width: 40px; height: 40px; object-fit: contain; flex: none; }
+.va-reco span { display: flex; flex-direction: column; gap: 1px; }
+.va-reco b { color: var(--va-ink); font-size: 14px; }
+.va-reco small { color: var(--va-muted); font-size: 12.5px; }
+.va-reco em { font-style: normal; font-size: 11.5px; color: var(--va-blue); font-weight: 500; }
+.va-conseil-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ---- Sombre : les jetons du design system suivent ; le reste ici ------------------ */
+[data-motyw="ciemny"] .va-btn--plein { background: #fff; color: var(--va-ink); border-color: #fff; }
+[data-motyw="ciemny"] .va-choix[aria-pressed="true"] { background: rgba(255,255,255,.06); }
+
+/* ---- Téléphone -------------------------------------------------------------------- */
+@media (max-width: 980px) {
+  .va-grille-agents, .va-grille-packs { grid-template-columns: repeat(2, 1fr); }
+  .va-nav { display: none; }
+  .va-haut.va-ouvert .va-nav { display: flex; flex-direction: column; gap: 12px; position: absolute; left: 0; right: 0; top: 100%;
+                               background: var(--va-card); border-bottom: 1px solid var(--va-line); padding: 14px 24px; }
+  .va-haut.va-ouvert .va-nav-mobile { display: block; }
+  .va-menu { display: inline-flex; }
+  .va-cache-mobile { display: none; }
+}
+@media (max-width: 720px) {
+  .va-wrap, .va-haut-in { padding-left: 16px; padding-right: 16px; }
+  .va-haut-in { gap: 10px; }
+  .va-droite { gap: 8px; }
+  .va-troop-txt { display: none; }
+  .va-troop { padding: 3px 6px; }
+  .va-heros { padding-top: 40px; }
+  .va-heros h1 { font-size: 32px; }
+  .va-grille3, .va-etapes, .va-sorties, .va-deux { grid-template-columns: 1fr; }
+  .va-deux { gap: 8px; }
+  .va-section.va-deux > div:last-child > .va-h3-haut { margin-top: 8px; }
+  .va-agent-tete { grid-template-columns: 1fr; gap: 16px; }
+  .va-agent-illu { width: 120px; }
+  .va-agent-txt h1 { font-size: 28px; }
+  .va-titre-ligne { display: block; }
+  .va-bande-in, .va-pied-in { flex-direction: column; align-items: flex-start; }
+  .va-choix-grille { grid-template-columns: 1fr; }
+  .va-langues a { padding: 3px 5px; }
+}
+@media (max-width: 460px) {
+  .va-grille-agents, .va-grille-packs { grid-template-columns: 1fr; }
+  .va-marque span { display: none; }
+}
+
+/* ---- Le panier ne sert qu'à l'abonnement : rien à vendre en plus -------------------- */
+.strona-koszyk .upsell, .strona-koszyk .dostawa-obraz, .strona-kasa .dostawa-obraz { display: none; }
