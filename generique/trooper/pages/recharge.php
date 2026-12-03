@@ -11,6 +11,7 @@ $min = (int) wsm_ai_param($pdo, 'recharge_min');
 $pret = wsm_stripe_ready();
 $propose = [100, 200, 500];
 
+$autoOuvert = wsm_ai_solde_auto_actif($pdo);   // réglage de la console : éteint tant que le paiement réel n'a pas été essayé
 if (tr_post() && tr_champ('reglage') === 'auto') {
     $seuil = trim(tr_champ('seuil')); $mt = trim(tr_champ('montant_auto'));
     [$ok, $msg] = wsm_ai_solde_auto_regler($pdo, $f, $ctx['membre'], tr_champ('actif') === '1',
@@ -56,7 +57,7 @@ tr_head(t('Recharger'), $ctx, 'recharge');
   </form>
 <?php endif; ?>
 </section>
-<?php if ($abonne): ?>
+<?php if ($abonne && $autoOuvert): ?>
 <section class="carte" id="auto">
   <h2><?= e(t('Recharge automatique')) ?></h2>
   <p class="doux"><?= e(t('Quand le solde disponible passe sous le seuil, il est rechargé du montant choisi avec la carte de votre dernière recharge, au plus une fois par 24 heures. Si le paiement échoue, la recharge automatique se désactive et le propriétaire est prévenu par e-mail.')) ?></p>

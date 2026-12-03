@@ -395,6 +395,19 @@ function wsm_stripe_hors_session_appel(array $order, array $params): array {
     } catch (Throwable $e) { return [0, null]; }
 }
 
+/**
+ * Un prélèvement hors session est-il EN COURS (ligne non terminale, sans session Checkout) sur cette commande ? Alors la
+ * commande ne se paie pas à la main : ce serait un second prélèvement dont rien ne créditerait le solde.
+ */
+function wsm_stripe_hors_session_en_cours(PDO $pdo, array $order): bool {
+    try {
+        $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_payments WHERE order_id = ? AND provider = 'stripe' AND status IN ('oczekuje','hs_attente')
+                                AND (tr_id = '' OR SUBSTR(tr_id, 1, 3) = 'pi_')");
+        $st->execute([(int) $order['id']]);
+        return (int) $st->fetchColumn() > 0;
+    } catch (Throwable $e) { return false; }
+}
+
 /** Le délai au-delà duquel Stripe n'honore plus la clé d'idempotence (24 h), avec une heure de marge. */
 const WSM_STRIPE_REPRISE_MAX = 23 * 3600;
 /** Délai d'indexation de la recherche Stripe : on ne cherche pas avant. */
@@ -402,8 +415,9 @@ const WSM_STRIPE_RECHERCHE_APRES = 120;
 
 /**
  * Interprète la réponse de Stripe pour une tentative hors session et range l'issue sur sa ligne wsm_payments.
- * $dernier : plus de nouvel essai. Une absence de réponse (transport) avant le dernier essai reste EN ATTENTE
- * (la carte a pu être débitée : on ne conclut pas à l'échec), l'horloge rejoue la même requête.
+ * $dernier : c'est un nouvel essai de l'horloge. Une absence de réponse (transport, 5xx) reste TOUJOURS EN ATTENTE, au premier
+ * essai comme au nouvel essai (la carte a pu être débitée : on ne conclut pas à l'échec) ; l'horloge cherche, rejoue la même
+ * requête, ou sort à 23 h avec un événement « état inconnu ».
  *
  * @return array ['status' => 'oplacone'|'oczekuje'|'echec', 'payment_intent', 'error']
  */
@@ -426,11 +440,12 @@ function wsm_stripe_hors_session_issue(PDO $pdo, array $order, int $rowId, int $
         return ['status' => 'oczekuje', 'payment_intent' => $piId, 'error' => ''];
     }
     if ($piId === '' && ($code === 0 || $code >= 500)) {                  // pas de réponse exploitable de Stripe
-        if (!$dernier) {
-            $maj('hs_attente');
-            wsm_order_event($pdo, (int) $order['id'], 'platnosc_utworzona', 'Stripe sans réponse, nouvel essai à l\'horloge', 'system');
-            return ['status' => 'oczekuje', 'payment_intent' => '', 'error' => ''];
-        }
+        // Dans les 23 h, une absence de réponse n'est JAMAIS concluante, y compris au nouvel essai : la carte a pu être
+        // débitée. La ligne reste en attente ; la recherche, le même essai (même clé) et la sortie à 23 h de l'horloge
+        // (wsm_stripe_auto_relire) la règlent. $dernier ne change que la trace (un événement par minute serait du bruit).
+        $maj('hs_attente');
+        if (!$dernier) wsm_order_event($pdo, (int) $order['id'], 'platnosc_utworzona', 'Stripe sans réponse, nouvel essai à l\'horloge', 'system');
+        return ['status' => 'oczekuje', 'payment_intent' => '', 'error' => ''];
     }
     if (wsm_stripe_introuvable($res)) {                                   // client ou carte disparus chez Stripe : on les oublie
         wsm_stripe_ai();
@@ -514,6 +529,21 @@ function wsm_stripe_auto_relire(PDO $pdo, ?int $now = null): int {
     $now = $now ?? time();
     if (!wsm_stripe_ready()) return 0;
     wsm_stripe_ai();
+    // Une recharge automatique dont les paramètres ont été gardés avant l'appel (trooper_hs_params) mais qui n'a AUCUNE ligne
+    // de paiement : l'écriture de la ligne a échoué après l'appel (la carte a pu être débitée). On lui rend une ligne
+    // « hs_attente » : la recherche chez Stripe, puis la reprise, la règlent comme tout état inconnu.
+    try {
+        $orph = $pdo->query("SELECT o.id, o.total_gross, o.code FROM wsm_orders o
+                              WHERE o.source LIKE 'trooper-recharge-%' AND o.payment_status NOT IN ('oplacone','nieudane')
+                                AND EXISTS (SELECT 1 FROM wsm_order_events e WHERE e.order_id = o.id AND e.event = 'trooper_hs_params')
+                                AND NOT EXISTS (SELECT 1 FROM wsm_payments p WHERE p.order_id = o.id AND p.provider = 'stripe')
+                              ORDER BY o.id LIMIT 50");
+        foreach ($orph->fetchAll() ?: [] as $o) {
+            $pdo->prepare("INSERT INTO wsm_payments (order_id, provider, tr_id, tr_title, amount, currency, status) VALUES (?,?,?,?,?,?,?)")
+                ->execute([(int) $o['id'], 'stripe', '', $o['code'], (int) $o['total_gross'], 'PLN', 'hs_attente']);
+            wsm_order_event($pdo, (int) $o['id'], 'platnosc_utworzona', 'Prélèvement sans ligne de paiement : relu par la recherche chez Stripe', 'system');
+        }
+    } catch (Throwable $e) { error_log('[trooper] recharges sans ligne de paiement : ' . $e->getMessage()); }
     $st = $pdo->query("SELECT p.id AS pid, p.tr_id, p.status AS pstatus, o.id AS oid FROM wsm_payments p JOIN wsm_orders o ON o.id = p.order_id
                         WHERE p.provider = 'stripe' AND o.payment_status <> 'oplacone' AND o.source LIKE 'trooper-recharge-%'
                           AND ((p.status = 'oczekuje' AND SUBSTR(p.tr_id, 1, 3) = 'pi_') OR p.status = 'hs_attente')
@@ -570,6 +600,25 @@ function wsm_stripe_auto_relire(PDO $pdo, ?int $now = null): int {
 }
 
 /**
+ * Un SECOND paiement confirmé sur une recharge déjà payée (deux onglets, deux sessions Checkout) : l'argent est entré
+ * et rien ne le crédite (la commande ne passe payée qu'une fois, le crédit non plus). On ne le laisse pas muet : un
+ * événement de commande pour le personnel (à rembourser) et une ligne d'error_log. $trId : la session ou le PaymentIntent
+ * relu ; la ligne de paiement qui le porte n'est pas encore « oplacone » (un rejeu du premier paiement ne déclenche rien).
+ */
+function wsm_stripe_double_paiement(PDO $pdo, array $order, string $trId, string $source): void {
+    try {
+        if ($trId === '' || (string) $order['payment_status'] !== 'oplacone' || !wsm_stripe_est_recharge($pdo, $order)) return;
+        $st = $pdo->prepare("SELECT status FROM wsm_payments WHERE provider = 'stripe' AND order_id = ? AND tr_id = ? LIMIT 1");
+        $st->execute([(int) $order['id'], $trId]);
+        $statut = $st->fetchColumn();
+        if ($statut === false || $statut === 'oplacone') return;
+        wsm_order_event($pdo, (int) $order['id'], 'trooper_double_paiement',
+            'Stripe ' . $trId . ' payé alors que la commande était déjà payée : rien n\'est crédité, à REMBOURSER chez Stripe', $source);
+        error_log('[trooper] double paiement, commande ' . $order['code'] . ' : ' . $trId . ' à rembourser');
+    } catch (Throwable $e) { error_log('[trooper] double paiement : ' . $e->getMessage()); }
+}
+
+/**
  * Applique à une commande de RECHARGE ce qu'un PaymentIntent AUTHENTIQUE dit de lui (réponse de l'API ou
  * webhook signé) : compte, devise, montant recomparés. Les autres commandes ne passent pas par ici
  * (leur session Checkout fait foi). Idempotent : la commande ne passe payée qu'une fois.
@@ -595,6 +644,8 @@ function wsm_stripe_apply_intent(PDO $pdo, array $pi, string $account, string $s
     }
     if ((string) ($pi['status'] ?? '') !== 'succeeded') return 'oczekuje';
     $pid = (string) ($pi['id'] ?? '');
+    // Le PaymentIntent d'une session Checkout n'a pas sa ligne (celle-ci porte la session) : seul un prélèvement automatique est suivi ici.
+    if ((string) ($pi['metadata']['trooper_auto'] ?? '') === '1') wsm_stripe_double_paiement($pdo, $order, $pid, $source);
     if ($pid !== '') $pdo->prepare("UPDATE wsm_payments SET status = 'oplacone' WHERE provider = 'stripe' AND tr_id = ?")->execute([$pid]);
     wsm_order_mark_paid($pdo, (int) $order['id'], 'stripe');
     wsm_stripe_recharge_carte($pdo, $order, $pi, $account);
@@ -646,6 +697,9 @@ function wsm_stripe_checkout(PDO $pdo, array $order, string $returnUrl): array {
             ->execute([$order['id'], 'stripe', $order['code'], $total, 'PLN', 'niedostepne']);
         wsm_order_event($pdo, (int) $order['id'], 'platnosc_niedostepna', 'Stripe nieskonfigurowany', 'system');
         return ['status' => 'niedostepne', 'client_secret' => '', 'session_id' => '', 'error' => ''];
+    }
+    if (wsm_stripe_hors_session_en_cours($pdo, $order)) {   // déjà en cours de paiement : aucune session ne s'ouvre
+        return ['status' => 'en_cours', 'client_secret' => '', 'session_id' => '', 'error' => ''];
     }
     $fee = wsm_stripe_fee($pdo, $order);
     $n = 0;
@@ -702,6 +756,18 @@ function wsm_stripe_checkout(PDO $pdo, array $order, string $returnUrl): array {
         [$code, $res] = wsm_stripe_call('POST', '/v1/checkout/sessions', $params, wsm_stripe_account(),
             'cs-' . $order['code'] . '-' . bin2hex(random_bytes(6)));
     }
+    if (($code < 200 || $code >= 300) && wsm_stripe_est_recharge($pdo, $order)
+        && (isset($params['customer']) || isset($params['customer_creation']) || isset($params['payment_intent_data']['setup_future_usage']))) {
+        // Les paramètres « garder la carte » ne doivent JAMAIS empêcher une recharge à la main : un seul nouvel essai
+        // avec le Checkout simple de la boutique (sans client, sans création de client, sans carte gardée).
+        $raison = wsm_stripe_err($res, $code);
+        unset($params['customer'], $params['customer_creation'], $params['payment_intent_data']['setup_future_usage']);
+        if (filter_var((string) ($order['email'] ?? ''), FILTER_VALIDATE_EMAIL)) $params['customer_email'] = (string) $order['email'];
+        wsm_order_event($pdo, (int) $order['id'], 'trooper_checkout_simple', 'Stripe a refusé les paramètres carte gardée (' . $raison . ') : paiement ouvert sans enregistrer la carte', 'system');
+        error_log('[trooper] recharge ' . $order['code'] . ' : Checkout sans carte gardée (' . $raison . ')');
+        [$code, $res] = wsm_stripe_call('POST', '/v1/checkout/sessions', $params, wsm_stripe_account(),
+            'cs-' . $order['code'] . '-' . bin2hex(random_bytes(6)));
+    }
     $sid = (string) ($res['id'] ?? '');
     $cs  = (string) ($res['client_secret'] ?? '');
     $ok  = $code >= 200 && $code < 300 && $sid !== '' && $cs !== '';
@@ -740,6 +806,7 @@ function wsm_stripe_apply_session(PDO $pdo, array $s, string $account, string $s
     $sid = (string) ($s['id'] ?? '');
     $status = (string) ($s['payment_status'] ?? '');
     if ($status === 'paid' || $status === 'no_payment_required') {
+        wsm_stripe_double_paiement($pdo, $order, $sid, $source);
         if ($sid !== '') {
             $pdo->prepare("UPDATE wsm_payments SET status = 'oplacone' WHERE provider = 'stripe' AND tr_id = ?")
                 ->execute([$sid]);

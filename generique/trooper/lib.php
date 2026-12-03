@@ -448,11 +448,14 @@ function tr_solde_carte(array $ctx, PDO $pdo): string {
     $h .= '<p class="montant"><b>' . e(tr_zl($solde)) . '</b>' . ($eur !== '' ? ' <span class="doux">' . e($eur) . '</span>' : '') . '</p>';
     $h .= '<p class="doux petit">' . e(t('Au-delà des crédits du mois, un crédit coûte %s zł, TVA comprise. Le solde est en złotys et ce que vous ne dépensez pas est conservé.',
             number_format(wsm_ai_prix_credit($pdo) / 100, 3, ',', ' '))) . '</p>';
-    $auto = !empty($f['solde_auto']) && (int) $f['solde_auto_seuil'] > 0
-        ? t('Recharge automatique : activée, de %d zł quand le solde passe sous %d zł.', (int) $f['solde_auto_montant'], (int) $f['solde_auto_seuil'])
-        : t('Recharge automatique : désactivée.');
-    $h .= '<p class="petit">' . e(t('Alerte sous %s zł.', number_format(wsm_ai_solde_seuil($f) / 100, 0, ',', ' '))) . ' ' . e($auto)
-        . (tr_admin($ctx) ? ' <a href="' . e(tr_url('recharge')) . '#auto">' . e(t('Régler')) . '</a>' : '') . '</p>';
+    $h .= '<p class="petit">' . e(t('Alerte sous %s zł.', number_format(wsm_ai_solde_seuil($f) / 100, 0, ',', ' ')));
+    if (wsm_ai_solde_auto_actif($pdo)) {      // réglage console éteint : la carte ne parle pas de recharge automatique
+        $auto = !empty($f['solde_auto']) && (int) $f['solde_auto_seuil'] > 0
+            ? t('Recharge automatique : activée, de %d zł quand le solde passe sous %d zł.', (int) $f['solde_auto_montant'], (int) $f['solde_auto_seuil'])
+            : t('Recharge automatique : désactivée.');
+        $h .= ' ' . e($auto) . (tr_admin($ctx) ? ' <a href="' . e(tr_url('recharge')) . '#auto">' . e(t('Régler')) . '</a>' : '');
+    }
+    $h .= '</p>';
     if (tr_admin($ctx)) {
         if (($f['etat'] ?? '') === 'abonne') $h .= '<p><a class="btn primaire" href="' . e(tr_url('recharge')) . '">' . e(t('Recharger')) . '</a></p>';
     } else {

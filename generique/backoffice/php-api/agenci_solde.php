@@ -285,6 +285,11 @@ function wsm_ai_recharge_rejouer(PDO $pdo, int $orderId): void {
 //  boutique). Un échec, quel qu'il soit, désactive l'option et prévient le propriétaire.
 // ---------------------------------------------------------------------------
 
+/** La recharge automatique est-elle ouverte aux clients ? Éteinte par défaut : la console l'allume après un essai réel en mode test Stripe. */
+function wsm_ai_solde_auto_actif(PDO $pdo): bool {
+    return wsm_ai_param($pdo, 'solde_auto_actif') >= 1;
+}
+
 /**
  * Règle la recharge automatique. Propriétaire et administrateurs seulement. On ne l'active pas sans carte
  * enregistrée (une recharge payée à la main en fournit une). Désactiver n'exige rien.
@@ -297,6 +302,7 @@ function wsm_ai_solde_auto_regler(PDO $pdo, array $firma, array $membre, bool $a
     $cur = wsm_ai_firma($pdo, $id);
     if (!$cur) return [false, wsm_ai_t('Entreprise introuvable.')];
     $maint = wsm_ai_maintenant();
+    if ($actif && !wsm_ai_solde_auto_actif($pdo)) return [false, wsm_ai_t('La recharge automatique n\'est pas encore disponible.')];
     if (!$actif) {
         $u = $pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 0, updated_at = ? WHERE id = ?");
         $u->execute([$maint, $id]);
@@ -361,6 +367,7 @@ function wsm_ai_solde_auto_verifier(PDO $pdo, array $firma, ?int $now = null): ?
     if ($pdo->inTransaction()) return null;
     $now = $now ?? time();
     try {
+        if (!wsm_ai_solde_auto_actif($pdo)) return null;                            // réglage console éteint : rien n'est prélevé
         $f = wsm_ai_firma($pdo, (int) ($firma['id'] ?? 0));
         if (!$f || (int) $f['solde_auto'] !== 1 || (string) $f['etat'] !== 'abonne') return null;
         if (!empty($f['mode_demo']) || wsm_ai_cle() === '') return null;           // jamais de prélèvement en démonstration

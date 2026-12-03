@@ -50,6 +50,7 @@ const WSM_AI_PARAMS = [
     'usd_pln'           => [4.0,  'Kurs USD→PLN', 1, 10],
     'tva_pct'           => [23,   'VAT (%)', 0, 30],
     'recharge_min'      => [50,   'Minimalne doładowanie (zł)', 10, 1000],
+    'solde_auto_actif'  => [0,    'Doładowanie automatyczne dla klientów (0 = wyłączone, 1 = włączone)', 0, 1],
 ];
 
 /** Les profils de modèle par type de tâche (spec §14). Tous sur Opus 5.5 au départ ; changer est un choix du super admin. */
@@ -1902,6 +1903,9 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
     $now = $now ?? time();
     $n = ['essais_expires' => 0, 'abonnements_expires' => 0, 'validations_expirees' => 0, 'purges' => 0, 'automatisations' => 0, 'rappels' => 0, 'taches_interrompues' => 0, 'envois_nettoyes' => 0, 'recharges_auto' => 0, 'recharges_reglees' => 0, 'alertes_solde' => 0];
     if (!wsm_ai_installe($pdo)) return $n;
+    // Le même ajustement de schéma que les pages : sans lui, juste après un déploiement, les étapes qui lisent
+    // les colonnes du solde lèveraient chaque minute jusqu'à la première page ouverte.
+    try { wsm_ai_pret($pdo); } catch (Throwable $e) { error_log('[trooper] horloge, schéma : ' . $e->getMessage()); }
     $maint = wsm_ai_maintenant($now);
     $ret = (int) wsm_ai_param($pdo, 'retention_jours');
 
@@ -2003,8 +2007,12 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
     //    puis les entreprises éligibles, filtrées en SQL (option, abonnée, carte, hors démonstration, verrou de 24 h levé,
     //    solde disponible sous le seuil) : celles qui sont au-dessus de leur seuil ne prennent pas la place des autres.
     if (!function_exists('wsm_stripe_ready')) require_once __DIR__ . '/stripe.php';
-    if (wsm_stripe_ready() && wsm_ai_cle() !== '') {
+    //    La relecture ne dépend que de Stripe (une clé Anthropic retirée ne laisse pas un prélèvement en attente) et
+    //    tourne même réglage éteint : ce qui est en vol n'est jamais perdu. Les nouveaux prélèvements exigent le réglage allumé.
+    if (wsm_stripe_ready()) {
         try { $n['recharges_reglees'] = wsm_stripe_auto_relire($pdo, $now); } catch (Throwable $e) { error_log('[trooper] relecture : ' . $e->getMessage()); }
+    }
+    if (wsm_stripe_ready() && wsm_ai_cle() !== '' && wsm_ai_solde_auto_actif($pdo)) {
         $st = $pdo->prepare("SELECT f.* FROM wsm_ai_firmy f
                               WHERE f.etat = 'abonne' AND f.solde_auto = 1 AND f.mode_demo = 0 AND f.stripe_customer <> '' AND f.stripe_pm <> ''
                                 AND f.solde_auto_seuil > 0 AND (f.solde_auto_at IS NULL OR f.solde_auto_at <= ?)
