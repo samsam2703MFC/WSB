@@ -7,7 +7,7 @@ import { getSession } from '@/lib/auth/session';
  * GET /api/app-config?tenant=<slug>[&draft=1]
  *
  * Everything a tenant's PWA reads at boot: theme, navigation, feature flags and the
- * package codes the tenant is entitled to. One endpoint, one extra dimension — the
+ * package codes the tenant is entitled to. One endpoint, one extra dimension, the
  * same shape GET /api/landing already has for `lang`.
  *
  * This payload is presentation configuration, not customer data, so it is served by

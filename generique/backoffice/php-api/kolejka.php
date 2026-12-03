@@ -1,9 +1,9 @@
 <?php
 // ============================================================================
-//  kolejka.php — la pompe de la file, lancée par la tâche planifiée.
+//  kolejka.php, la pompe de la file, lancée par la tâche planifiée.
 //
 //  Chaque minute (tâche planifiée du serveur) : quelques e-mails de
-//  campagne et quelques SMS partent, jamais plus — la réputation du domaine
+//  campagne et quelques SMS partent, jamais plus, la réputation du domaine
 //  se perd en une minute et se regagne en un mois. Sans poste ni SMSAPI
 //  configurés, rien ne bouge et rien n'est marqué en erreur.
 //
@@ -31,7 +31,7 @@ if (!flock($verrou, LOCK_EX | LOCK_NB)) { echo "kolejka: poprzedni przebieg jesz
 $pdo = wsm_bootstrap();
 $r = wsm_mkt_pump($pdo, max(0, (int) ($argv[1] ?? 30)), max(0, (int) ($argv[2] ?? 30)), 50.0);
 echo 'kolejka: e-mail ' . $r['mail'] . ($r['mail_bledy'] ? ' (błędy ' . $r['mail_bledy'] . ')' : '')
-   . ', sms ' . $r['sms'] . ($r['uwagi'] ? ' — ' . implode('; ', $r['uwagi']) : '') . "\n";
+   . ', sms ' . $r['sms'] . ($r['uwagi'] ? ', ' . implode('; ', $r['uwagi']) : '') . "\n";
 
 // LES POSTS PLANIFIÉS ET LES ACHATS POUR META. Chacun dans son try : une
 // panne de Meta ne doit pas empêcher la newsletter de partir, ni l'inverse.
@@ -51,6 +51,6 @@ try {
     $c = wsm_capi_pump($pdo, 20);
     if ($c['wyslane'] || $c['bledy']) echo 'kolejka: meta zakupy ' . $c['wyslane'] . ($c['bledy'] ? ' (błędy ' . $c['bledy'] . ')' : '') . "\n";
 } catch (Throwable $e) {
-    echo 'kolejka: posty/meta — ' . $e->getMessage() . "\n";
+    echo 'kolejka: posty/meta, ' . $e->getMessage() . "\n";
 }
 flock($verrou, LOCK_UN);

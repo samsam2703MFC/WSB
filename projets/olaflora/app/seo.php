@@ -1,5 +1,5 @@
 <?php
-// Public : sert une page du site AVEC ses balises de référencement dans le <head> —
+// Public : sert une page du site AVEC ses balises de référencement dans le <head>,
 // titre, description, adresse canonique, versions PL/EN/DE (hreflang), aperçu de partage
 // (Open Graph : Facebook, Instagram, WhatsApp ne lisent PAS le JavaScript), la fiche de la
 // pracownia pour Google (JSON-LD « Florist ») et la vérification de la Search Console.
@@ -47,7 +47,7 @@ $t[] = '<meta property="og:image" content="' . $h($og) . '"><meta property="og:l
 $t[] = '<meta name="twitter:card" content="summary_large_image">';
 if (preg_match('~^[A-Za-z0-9_\-]{10,100}$~', (string) ($g['gsc'] ?? ''))) $t[] = '<meta name="google-site-verification" content="' . $h($g['gsc']) . '">';
 
-// La fiche de la pracownia : un fleuriste, avec ce qui est renseigné — rien d'inventé.
+// La fiche de la pracownia : un fleuriste, avec ce qui est renseigné, rien d'inventé.
 $f = $seo['firma'];
 $ld = ['@context' => 'https://schema.org', '@type' => 'Florist', 'name' => $f['nazwa'] ?: 'Ola flora', 'url' => $adres, 'image' => $og];
 if ($f['opis'] !== '') $ld['description'] = $f['opis'];
@@ -64,10 +64,14 @@ $same = array_values(array_filter([(string) ($ig['profil'] ?? ''), (string) ($g[
 if ($same) $ld['sameAs'] = $same;
 $t[] = '<script type="application/ld+json">' . json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . '</script>';
 
-// Google (Analytics, Ads) : seulement l'identifiant — adapt.js ne charge rien sans l'accord du visiteur.
+// Google (Analytics, Ads) : seulement l'identifiant, adapt.js ne charge rien sans l'accord du visiteur.
 // Il doit précéder adapt.js (en tête du <head>) ; le reste va à la fin du <head>, après le charset.
 $google = "\n<script>window.__ofGoogle=" . json_encode($gp, JSON_HEX_TAG) . ";</script>";
-$blok = "<!-- SEO : back office → Integracje i SEO -->\n" . implode("\n", $t) . "\n";
+// Sans tiret cadratin, comme tous les fronts, même si un titre enregistré dans le back
+// office en porte un : « a \u{2014} b » devient « a, b » (les mêmes règles que adapt.js).
+$bezKreski = fn(string $x): string => str_replace([" \u{2014} ", "\n\u{2014} ", " \u{2014}", "\u{2014} ", "\u{2014}"],
+                                                   [', ', "\n", ',', '', '-'], $x);
+$blok = "<!-- SEO : back office → Integracje i SEO -->\n" . $bezKreski(implode("\n", $t)) . "\n";
 $html = preg_replace('~<title>.*?</title>~is', '', $html, 1) ?? $html;
 $html = preg_replace('~<html(?![^>]*\blang=)([^>]*)>~i', '<html lang="' . $jezyk . '"$1>', $html, 1) ?? $html;
 $html = preg_replace('~(<html[^>]*\blang=")[a-z-]+(")~i', '${1}' . $jezyk . '$2', $html, 1) ?? $html;

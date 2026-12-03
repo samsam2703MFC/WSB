@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  slajdy.php — les slajdy du haut de la page d'accueil.
+//  slajdy.php, les slajdy du haut de la page d'accueil.
 //
 //  L'équipe voulait « 4-5 zdjęć, które co jakiś czas się zmieniają », la main
 //  sur le défilement (automatique ou non), et des NOUVELLES datées : « od … do
@@ -12,7 +12,7 @@
 //   1. LA DATE EST CELLE DE VARSOVIE. Le serveur tourne en UTC : entre minuit
 //      et une heure du matin (deux en été), « dziś » serait encore hier, et la
 //      promotion de Noël partirait une heure trop tard.
-//   2. UNE DATE ABSENTE EST NULL, jamais '' — MySQL strict refuse une date
+//   2. UNE DATE ABSENTE EST NULL, jamais '', MySQL strict refuse une date
 //      vide (c'est ce qui avait cassé « Wysłane » en production).
 //   3. « 31 listopada » N'EXISTE PAS. Une date se vérifie au calendrier
 //      (checkdate) : une date impossible est refusée avec le motif, pas
@@ -21,7 +21,7 @@
 //      textes home.* de Treści) : une période terminée ne laisse jamais un
 //      trou noir en haut de la boutique.
 //
-//  Le premier slajd — le boulanger, « Pewne składniki. Udane wypieki. » — est
+//  Le premier slajd, le boulanger, « Pewne składniki. Udane wypieki. », est
 //  posé UNE fois, à la création des tables (marqueur slajdy.zalozone) : s'il
 //  est supprimé ensuite, il ne revient pas.
 // ============================================================================
@@ -67,7 +67,7 @@ function wsm_slajdy_ensure(PDO $pdo): void {
 
 /**
  * Le premier slajd : la photo du boulanger et les textes home.* livrés dans
- * shop/content_seed.json — le fichier, pas la base : au premier passage
+ * shop/content_seed.json, le fichier, pas la base : au premier passage
  * après un déploiement, la base peut encore porter les anciens textes.
  */
 function wsm_slajd_pierwszy(PDO $pdo): void {
@@ -138,7 +138,7 @@ function wsm_slajd_teksty(PDO $pdo, int $id): array {
     return $out;
 }
 
-/** Tous les slajdy, dans l'ordre, avec leurs textes — pour la console. */
+/** Tous les slajdy, dans l'ordre, avec leurs textes, pour la console. */
 function wsm_slajdy_lista(PDO $pdo): array {
     try {
         $rows = $pdo->query("SELECT * FROM wsm_slides ORDER BY sort_order, id")->fetchAll() ?: [];

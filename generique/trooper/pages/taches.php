@@ -29,7 +29,7 @@ tr_head(t('Tâches'), $ctx, 'taches');
       <td data-l="<?= e(t('Agent')) ?>"><?= e($noms[(int) $t['poste_id']] ?? $t['agent_kod']) ?></td>
       <td data-l="<?= e(t('État')) ?>"><?= tr_statut_tache($t['statut']) ?></td>
       <td data-l="<?= e(t('Mode')) ?>"><?= e($t['mode'] === 'demo' ? t('Démonstration') : t('Réel')) ?><?= $t['test'] ? ' · ' . e(t('test')) : '' ?></td>
-      <td data-l="<?= e(t('Crédits')) ?>" class="num"><?= (int) $t['credits'] ?: '—' ?></td>
+      <td data-l="<?= e(t('Crédits')) ?>" class="num"><?= (int) $t['credits'] ?: '-' ?></td>
       <td data-l="<?= e(t('Date')) ?>"><?= e(tr_date($t['created_at'], $f, true)) ?></td></tr>
   <?php endforeach; ?>
   </tbody></table>

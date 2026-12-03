@@ -3,7 +3,7 @@ import { DEFAULT_LOCALE } from '@/lib/i18n/config';
 import { formatDate } from '@/lib/admin/queries';
 import { ModulesTable } from '@/components/admin/ContentScreens';
 
-/** tfb_modules — fed by the morning routine, edited here. */
+/** tfb_modules, fed by the morning routine, edited here. */
 export default async function ModulesPage() {
   const [modules, names] = await Promise.all([
     prisma.module.findMany({
@@ -24,7 +24,7 @@ export default async function ModulesPage() {
         key: m.key,
         slug: m.slug,
         name: nameById.get(m.id) ?? m.key,
-        group: m.moduleGroup ?? '—',
+        group: m.moduleGroup ?? '-',
         repo: m.repo,
         isNew: m.isNew,
         isActive: m.isActive,

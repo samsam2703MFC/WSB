@@ -1,18 +1,18 @@
 <?php
 // ============================================================================
-//  e2e_ksef_ustawienia.php — KSeF se règle depuis la console, pas par SSH.
+//  e2e_ksef_ustawienia.php, KSeF se règle depuis la console, pas par SSH.
 //
 //  CE QUI MANQUAIT. tpay, InPost, DPD, la poste et la facturation ont leurs
 //  champs dans l'écran Ustawienia. Le registre national, non : ses trois
 //  réglages ne vivaient que dans des variables d'environnement. « Fermé tant
-//  qu'on n'a pas les identifiants » est la bonne règle — mais encore faut-il
+//  qu'on n'a pas les identifiants » est la bonne règle, mais encore faut-il
 //  pouvoir les poser, et il fallait un accès au serveur pour ça.
 //
 //  LE CAS DIFFICILE EST LA CLÉ PUBLIQUE. La configuration la désigne par un
 //  CHEMIN, pas par une valeur : la poser demandait de déposer un fichier sur
-//  la machine. Ici on colle son contenu, le serveur l'écrit sous data/ — hors
+//  la machine. Ici on colle son contenu, le serveur l'écrit sous data/, hors
 //  rsync, donc il survit aux déploiements, et refusé par le .htaccess de
-//  l'API — puis range le chemin dans le réglage. L'écran suffit.
+//  l'API, puis range le chemin dans le réglage. L'écran suffit.
 //
 //  Usage :  php tests/e2e_ksef_ustawienia.php
 // ============================================================================
@@ -32,7 +32,7 @@ require_once dirname(__DIR__) . '/shop.php';
 require_once dirname(__DIR__) . '/invoice.php';
 require_once dirname(__DIR__) . '/ksef.php';
 
-echo "webshop_mrszoko — end-to-end KSeF w Ustawieniach\n\n";
+echo "webshop_mrszoko, end-to-end KSeF w Ustawieniach\n\n";
 
 $pdo = wsm_bootstrap();
 $avant = (int) $pdo->query("SELECT COUNT(*) FROM wsm_settings WHERE cle LIKE 'ksef.%'")->fetchColumn();
@@ -104,7 +104,7 @@ ok('le NIP est herite de la facturation',
 
 // ---- 5. Champ vide = on ne touche à rien ----------------------------------
 //
-// Sinon il faudrait recoller la clé à chaque enregistrement de l'écran — et
+// Sinon il faudrait recoller la clé à chaque enregistrement de l'écran, et
 // le jour où on ne la recolle pas, KSeF se refermerait sans prévenir.
 echo "\n-- puste pole niczego nie rusza --\n";
 $r = [];
@@ -117,7 +117,7 @@ ok('et le reste du formulaire s enregistre', wsm_ksef_cfg()['env'] === 'demo', w
 // est le seul sens de l'erreur qu'on ne peut pas rattraper.
 //
 // Testé sur wsm_ksef_cfg(), là où le repli vit. Passer par l'écran ne le
-// montrerait pas : wsm_settings_apply() n'applique qu'UNE fois par requête —
+// montrerait pas : wsm_settings_apply() n'applique qu'UNE fois par requête,
 // en production chaque requête repart de la base, mais ici tout est dans le
 // même processus, et la deuxième écriture ne redescendrait pas.
 foreach (['produkcja', 'produkcyjne', '', 'xxxx', 'nimportequoi'] as $tordu) {
@@ -159,7 +159,7 @@ echo "\n(remis en etat : $avant reglage(s) ksef au depart, 0 laisse)\n";
 // C'est la même règle que pour la photo d'un produit, et le même piège : là,
 // le formulaire rendait le champ vide et chaque « Zapisz » effaçait l'image.
 // Ici l'écran poste un <input type="file"> qui reste vide tant qu'on ne
-// choisit rien — enregistrer les réglages ne doit pas décrocher la photo du
+// choisit rien, enregistrer les réglages ne doit pas décrocher la photo du
 // haut de page.
 echo "\n-- pole obrazu: puste to nie znaczy skasuj --\n";
 $champs = wsm_settings_fields();

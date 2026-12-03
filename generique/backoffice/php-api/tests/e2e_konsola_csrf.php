@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  e2e_konsola_csrf.php — aucun écran de la console n'accepte un POST nu.
+//  e2e_konsola_csrf.php, aucun écran de la console n'accepte un POST nu.
 //
 //  CE QU'ON A TROUVÉ. Sept écrans fabriquaient le jeton chacun dans leur coin,
 //  six lignes identiques recopiées. Et SIX AUTRES acceptaient des POST sans
-//  jeton du tout : Ustawienia — où l'on colle un mot de passe SMTP —,
-//  Użytkownicy — où l'on crée des comptes —, Treści, Poczta, Magazyn, Faktury.
+//  jeton du tout : Ustawienia, où l'on colle un mot de passe SMTP,
+//  Użytkownicy, où l'on crée des comptes, Treści, Poczta, Magazyn, Faktury.
 //
 //  CE QUE ÇA COÛTE. Une page piégée, ouverte dans un onglet par quelqu'un dont
 //  la session de console est ouverte dans un autre, poste vers l'écran des
@@ -28,7 +28,7 @@ function ok(string $label, bool $cond, $got = null) {
     else { $fail++; echo "  ✗ $label" . ($got !== null ? "  (got: " . json_encode($got, JSON_UNESCAPED_UNICODE) . ")" : "") . "\n"; }
 }
 
-echo "webshop_mrszoko — end-to-end token CSRF konsoli\n\n";
+echo "webshop_mrszoko, end-to-end token CSRF konsoli\n\n";
 
 $dir = dirname(__DIR__, 2);                       // generique/backoffice
 $src = (string) @file_get_contents($dir . '/console.php');
@@ -42,7 +42,7 @@ ok('console_csrf_ok() existe',     str_contains($src, 'function console_csrf_ok(
 ok('la comparaison est à temps constant', str_contains($src, 'hash_equals'));
 // HttpOnly : une page tierce peut faire POSTER le navigateur, elle ne doit
 // jamais pouvoir LIRE le cookie pour en recopier la valeur. C'est toute la
-// protection — sans ce drapeau, le jeton ne protège plus rien.
+// protection, sans ce drapeau, le jeton ne protège plus rien.
 ok('le cookie est HttpOnly', preg_match("/console_csrf\(\).*?'httponly' => true/s", $src) === 1);
 
 echo "\n-- kazdy ekran, ktory przyjmuje POST, sprawdza token --\n";
@@ -80,7 +80,7 @@ ok('… on ne supprime pas le dernier compte à plein accès',
 ok('… et l\'adresse doit être retapée',
    str_contains($u, "\$_POST['potwierdz']"));
 // L'AUDIT EST ÉCRIT AVANT LA SUPPRESSION : écrit après, il pourrait manquer si
-// celle-ci échoue à mi-chemin — et un compte disparu sans trace est exactement
+// celle-ci échoue à mi-chemin, et un compte disparu sans trace est exactement
 // ce qu'un journal doit empêcher.
 $posAudit = strpos($u, "'Usunięcie konta'");
 $posDel   = strpos($u, 'DELETE FROM wsm_users');

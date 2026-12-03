@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 /**
- * media.php — la médiathèque : tout ce qui a été déposé, et à quoi ça sert.
+ * media.php, la médiathèque : tout ce qui a été déposé, et à quoi ça sert.
  *
  * Les images arrivent par quatre écrans (produits, marques, réglages, pages)
  * et personne ne les voyait ensemble. Résultat connu d'avance : un dossier qui
  * grossit, des fichiers que plus rien ne cite, et aucun moyen de savoir
  * lequel on peut jeter. Ici chaque fichier porte ses USAGES, lus dans la base
- * au moment de l'affichage — pas rangés quelque part où ils vieilliraient.
+ * au moment de l'affichage, pas rangés quelque part où ils vieilliraient.
  *
  * ON NE SUPPRIME QUE CE QUI NE SERT NULLE PART, et en deux gestes. Une image
  * citée dans une page n'a pas de bouton de suppression : la retirer casserait
@@ -15,9 +15,9 @@ declare(strict_types=1);
  *
  * Le dépôt direct sert surtout aux pages : une photo à insérer dans un texte
  * via ![opis](media/…). « Ikona / logo » garde la transparence, « zdjęcie »
- * est aplati sur crème — la même règle qu'ailleurs (media.php, API).
+ * est aplati sur crème, la même règle qu'ailleurs (media.php, API).
  *
- * CHAQUE FICHIER A UN NOM. L'adresse est un hash — stable, sûre, illisible ;
+ * CHAQUE FICHIER A UN NOM. L'adresse est un hash, stable, sûre, illisible ;
  * le nom est pris du fichier envoyé et se change ici, en une ligne. C'est ce
  * nom que montrent le Kreator et Strony quand on choisit une photo.
  */
@@ -58,7 +58,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if (!wsm_media_title_set($pdo, $url, $nazwa, $qui)) { $flash = 'Nie udało się nazwać pliku ' . $url . '.'; $kind = 'err'; }
         else {
             wsm_audit($pdo, $qui, 'Media', 'nazwano ' . $url . ' „' . wsm_media_title_clean($nazwa) . '”', 'Sklep');
-            $flash = wsm_media_title_clean($nazwa) !== '' ? 'Nazwano „' . wsm_media_title_clean($nazwa) . '”.' : 'Usunięto nazwę — plik został.';
+            $flash = wsm_media_title_clean($nazwa) !== '' ? 'Nazwano „' . wsm_media_title_clean($nazwa) . '”.' : 'Usunięto nazwę, plik został.';
         }
     } elseif (isset($_POST['opisz'])) {
         $url = (string) $_POST['opisz'];
@@ -68,7 +68,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } elseif (isset($_POST['usun'])) {
         $url = (string) $_POST['usun'];
         if (empty($_POST['na_pewno'])) { $flash = 'Zaznacz „tak, usuń”, żeby usunąć plik.'; $kind = 'err'; }
-        elseif (isset(wsm_media_usages($pdo)[$url])) { $flash = 'Ten plik jest używany — najpierw podmień go tam, gdzie służy.'; $kind = 'err'; }
+        elseif (isset(wsm_media_usages($pdo)[$url])) { $flash = 'Ten plik jest używany, najpierw podmień go tam, gdzie służy.'; $kind = 'err'; }
         elseif (!wsm_media_delete($url)) { $flash = 'Nie udało się usunąć pliku ' . $url . '.'; $kind = 'err'; }
         else { wsm_audit($pdo, $qui, 'Media', 'usunięto ' . $url, 'Sklep'); $flash = 'Usunięto ' . $url . '.'; }
     }
@@ -133,9 +133,9 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Media' => null]);
 </div>
 
 <p class="why">
-  Każde zdjęcie wgrane w Produktach, Markach, Integracjach, Stronach i Kreatorze ląduje tu. Przy pliku widać, <b>gdzie służy</b> —
+  Każde zdjęcie wgrane w Produktach, Markach, Integracjach, Stronach i Kreatorze ląduje tu. Przy pliku widać, <b>gdzie służy</b>,
   liczone w chwili wyświetlenia, nie zapisane. Usunąć można tylko plik, którego nic nie cytuje.
-  Każdy plik ma <b>nazwę</b> — z nazwy pliku przy wgraniu, do zmiany tutaj; adres (<code>media/…</code>) jest stały i to on jest zapisany
+  Każdy plik ma <b>nazwę</b>, z nazwy pliku przy wgraniu, do zmiany tutaj; adres (<code>media/…</code>) jest stały i to on jest zapisany
   w produktach, stronach i sekcjach. W treści strony zdjęcie wstawia się przez <code>![opis](media/plik.webp)</code>.
   <b>Kategoria i okazja</b> (np. „Pralinki” + „Walentynki”) pozwalają szybko znaleźć zdjęcie do posta na Facebooku i Instagramie;
   <b>opis alternatywny</b> czytają osoby niewidome i Google Grafika.
@@ -151,15 +151,15 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Media' => null]);
       <small>JPEG · PNG · WebP · GIF, maks. 8 MB. Duże zdjęcia są zmniejszane do 1400 px.</small></label>
     <label class="field"><span>Rodzaj</span>
       <select name="rodzaj">
-        <option value="zdjecie">Zdjęcie — tło kremowe, lżejszy plik</option>
-        <option value="ikona">Ikona / logo — zachowaj przezroczystość</option>
+        <option value="zdjecie">Zdjęcie, tło kremowe, lżejszy plik</option>
+        <option value="ikona">Ikona / logo, zachowaj przezroczystość</option>
       </select></label>
     <label class="field"><span>Nazwa</span>
-      <input type="text" name="nazwa" maxlength="120" placeholder="puste = z nazwy pliku, np. „Tabliczka 70 % — front”">
+      <input type="text" name="nazwa" maxlength="120" placeholder="puste = z nazwy pliku, np. „Tabliczka 70 %, front”">
       <small>Pod tą nazwą plik pojawi się w Kreatorze i w Stronach. Można ją zmienić później.</small></label>
-    <label class="field"><span>Kategoria</span><?= $choix('kategoria', WSM_MEDIATEKA_KATEGORIE, '', '— bez kategorii —') ?></label>
-    <label class="field"><span>Okazja</span><?= $choix('okazja', WSM_MEDIATEKA_OKAZJE, '', '— bez okazji —') ?></label>
-    <label class="field"><span>Produkt na zdjęciu</span><?= $choix('product_id', $nomProd, '', '— żaden —') ?></label>
+    <label class="field"><span>Kategoria</span><?= $choix('kategoria', WSM_MEDIATEKA_KATEGORIE, '', 'bez kategorii') ?></label>
+    <label class="field"><span>Okazja</span><?= $choix('okazja', WSM_MEDIATEKA_OKAZJE, '', 'bez okazji') ?></label>
+    <label class="field"><span>Produkt na zdjęciu</span><?= $choix('product_id', $nomProd, '', 'żaden') ?></label>
     <label class="field"><span>Opis alternatywny (co widać na zdjęciu)</span>
       <input type="text" name="alt" maxlength="250" placeholder="np. Tabliczka gorzkiej czekolady 70 % na drewnianej desce"></label>
   </div>
@@ -186,7 +186,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Media' => null]);
       <img src="<?= h(img_src($m['url'])) ?>" alt="<?= h($m['title']) ?>" loading="lazy">
       <?php if ($isAdmin): ?>
       <form method="post" class="nazwa"><?= console_csrf_field() ?>
-        <input type="text" name="nazwa" value="<?= h($m['title']) ?>" maxlength="120" placeholder="bez nazwy — nadaj" aria-label="Nazwa pliku">
+        <input type="text" name="nazwa" value="<?= h($m['title']) ?>" maxlength="120" placeholder="bez nazwy, nadaj" aria-label="Nazwa pliku">
         <button class="btn sm ghost" type="submit" name="nazwij" value="<?= h($m['url']) ?>">Zapisz</button>
       </form>
       <?php else: ?>
@@ -206,9 +206,9 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Media' => null]);
       <?php if ($isAdmin): ?>
       <details class="opis"><summary>Opis i kategoria</summary>
         <form method="post"><?= console_csrf_field() ?>
-          <?= $choix('kategoria', WSM_MEDIATEKA_KATEGORIE, (string) $mm['kategoria'], '— kategoria —', 'Kategoria') ?>
-          <?= $choix('okazja', WSM_MEDIATEKA_OKAZJE, (string) $mm['okazja'], '— okazja —', 'Okazja') ?>
-          <?= $choix('product_id', $nomProd, (string) $mm['product_id'], '— produkt —', 'Produkt') ?>
+          <?= $choix('kategoria', WSM_MEDIATEKA_KATEGORIE, (string) $mm['kategoria'], 'kategoria', 'Kategoria') ?>
+          <?= $choix('okazja', WSM_MEDIATEKA_OKAZJE, (string) $mm['okazja'], 'okazja', 'Okazja') ?>
+          <?= $choix('product_id', $nomProd, (string) $mm['product_id'], 'produkt', 'Produkt') ?>
           <input type="text" name="alt" maxlength="250" value="<?= h((string) $mm['alt']) ?>" placeholder="Opis alternatywny" aria-label="Opis alternatywny">
           <input type="text" name="tagi" maxlength="250" value="<?= h((string) $mm['tagi']) ?>" placeholder="tagi, np. kuwertura, temperowanie" aria-label="Tagi">
           <button class="btn sm ghost" type="submit" name="opisz" value="<?= h($m['url']) ?>">Zapisz opis</button>

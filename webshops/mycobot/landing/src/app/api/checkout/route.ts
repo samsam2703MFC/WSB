@@ -4,7 +4,7 @@ import { createCheckoutSession, stripeConfigured } from '@/lib/stripe';
 import { rateLimit, clientIp } from '@/lib/rate-limit';
 
 /**
- * POST /api/checkout — starts a Stripe Checkout session from the plan's
+ * POST /api/checkout, starts a Stripe Checkout session from the plan's
  * stripe_price_id and returns the redirect URL (§3.2).
  *
  * Stripe is stubbed in this cut: with no keys configured the route answers 200
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   const plan = await prisma.plan.findFirst({ where: { key: planKey, isActive: true } });
   if (!plan) return NextResponse.json({ error: 'Plan inconnu ou inactif.' }, { status: 404 });
 
-  // amount NULL means "sur devis" — those plans route to the contact form, never
+  // amount NULL means "sur devis", those plans route to the contact form, never
   // to Checkout.
   if (plan.amount == null) {
     return NextResponse.json({ status: 'contact', planKey: plan.key }, { status: 200 });

@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  logowanie_wsb.php — L'ENTRÉE GÉNÉRALE WSB, la même pour toutes les consoles
+//  logowanie_wsb.php, L'ENTRÉE GÉNÉRALE WSB, la même pour toutes les consoles
 //  (boutiques, projets comme le site d'Ola flora) :
 //
 //    1. le numéro de téléphone → un code de 6 chiffres par SMS (le compte
@@ -87,7 +87,7 @@ function wsb_sklepy_lista(PDO $pdo): array {
 
 /**
  * Le sklep d'un site du serveur. Absent : la règle des 3 premières lettres le range
- * dans le sklep de ce code (créé au besoin) — olaflora-sklep rejoint OLA.
+ * dans le sklep de ce code (créé au besoin), olaflora-sklep rejoint OLA.
  */
 function wsb_sklep_dla(PDO $pdo, string $strona, bool $utworz = true): ?array {
     if (!preg_match('/^[a-z0-9][a-z0-9-]{1,39}$/', $strona)) return null;
@@ -256,7 +256,7 @@ function wsb_log_sprawdz(PDO $pdo, string $strona, array $sklep, string $wpisany
 // ---------------------------------------------------------------------------
 
 /**
- * Traite une requête signée. $strony : les sites du serveur (boutiques et projets) —
+ * Traite une requête signée. $strony : les sites du serveur (boutiques et projets),
  * seuls ceux-là peuvent parler ; $boutiques : ceux qui ont une console (cibles de « sso »).
  * Rend [code HTTP, corps (string), signature ('' si aucune)].
  */

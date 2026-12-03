@@ -36,7 +36,7 @@ function App() {
   const count = Object.values(cart).reduce((s, l) => s + l.qty, 0);
   const items = Object.values(cart);
   const flash = (m) => { setToast(m); clearTimeout(tt.current); tt.current = setTimeout(() => setToast(''), 2200); };
-  const add = (p, v, qty = 1) => { const key = p.id + '_' + v.key; setCart((c) => ({ ...c, [key]: { key, pid: p.id, v, qty: (c[key]?.qty || 0) + qty } })); flash(`${p.name} (${v.label}) — dodano do koszyka`); };
+  const add = (p, v, qty = 1) => { const key = p.id + '_' + v.key; setCart((c) => ({ ...c, [key]: { key, pid: p.id, v, qty: (c[key]?.qty || 0) + qty } })); flash(`${p.name} (${v.label}), dodano do koszyka`); };
   const setQty = (key, n) => setCart((c) => ({ ...c, [key]: { ...c[key], qty: n } }));
   const remove = (key) => setCart((c) => { const n = { ...c }; delete n[key]; return n; });
   const upgrade = (pid, big) => { const p = window.MSlib.prod(pid); setCart((c) => { const n = { ...c }; delete n[pid + '_s25']; const k = pid + '_s10'; n[k] = { key: k, pid, v: big, qty: (n[k]?.qty || 0) + 1 }; return n; }); flash('Opakowanie zaktualizowane'); };

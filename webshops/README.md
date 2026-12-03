@@ -1,12 +1,12 @@
-# webshops — une boutique par dossier
+# webshops, une boutique par dossier
 
-Le code est commun (`generique/`). Ce qui est propre à une boutique — sa fiche,
-son design, son catalogue de départ — vit ici, un dossier par boutique :
+Le code est commun (`generique/`). Ce qui est propre à une boutique, sa fiche,
+son design, son catalogue de départ, vit ici, un dossier par boutique :
 
 ```
 webshops/
   <boutique>/
-    boutique.json     nom, design system, domaine, catalogue — AUCUN secret
+    boutique.json     nom, design system, domaine, catalogue, AUCUN secret
     design-system/    sa marque (voir DESIGN-SYSTEMS.md)
   mycobot/katalog/
     katalog.json      catégories, sous-catégories, produits, modes de livraison,
@@ -14,7 +14,7 @@ webshops/
     zdjecia/          images importées avec le catalogue (WebP / PNG)
       src/            leurs sources SVG
   mycobot/landing/    la landing MyCobotBuddy (MCB) : application Next.js,
-                      reprise du dépôt landing_tfb — voir son README.md.
+                      reprise du dépôt landing_tfb, voir son README.md.
                       Elle ne fait PAS partie de la version assemblée des
                       boutiques (serveur/assembler.sh ne lit que generique/).
 ```
@@ -25,7 +25,7 @@ webshops/
    `boutique.json`, `design-system/` (et `ds.json`), le catalogue s'il y en a un.
 2. `php tools/build-ds.php --check`, pousser sur GitHub.
 3. Sur le serveur : `sudo wsm version` puis
-   `sudo wsm creer <nouvelle> <domaine>` — voir `serveur/README.md`.
+   `sudo wsm creer <nouvelle> <domaine>`, voir `serveur/README.md`.
 
 ## Importer un catalogue à la main
 
@@ -36,7 +36,7 @@ php migrate.php --import-katalog ../../../webshops/mycobot/katalog/katalog.json
 
 Rejouable : met à jour, ne duplique rien. Une photo ou une icône déposée
 depuis la console n'est jamais écrasée ; les prix suivent le fichier, le stock
-(`stan`) non — il n'est posé qu'à la création du produit. Des photos en plus
+(`stan`) non, il n'est posé qu'à la création du produit. Des photos en plus
 de la principale : `"galeria": ["zdjecia/b.webp", "zdjecia/c.webp"]` (8 au
 plus, montrées sur la fiche produit, gérées ensuite dans Produkty). Pour
 REMPLACER les photos d'un produit déjà en ligne depuis le fichier (y compris
@@ -48,9 +48,9 @@ refusé en bloc, sans rien écrire. Voir `generique/backoffice/php-api/katalog.p
 
 | `rodzaj` | Exemple | À la caisse |
 | --- | --- | --- |
-| `towar` | chwytak, skaner | transporteur (InPost, DPD, palette) selon le poids — `waga_g` obligatoire |
-| `usluga` | szkolenie, wdrożenie | — |
-| `subskrypcja` | licence, abonnement SaaS | — |
+| `towar` | chwytak, skaner | transporteur (InPost, DPD, palette) selon le poids, `waga_g` obligatoire |
+| `usluga` | szkolenie, wdrożenie | - |
+| `subskrypcja` | licence, abonnement SaaS | - |
 
 Un panier sans aucun `towar` ne propose QUE le mode « bez wysyłki » (kind
 `brak`, déclaré dans `dostawa`), sans adresse ni Paczkomat. Dès qu'un objet
@@ -62,7 +62,7 @@ file des étiquettes. `"dostawa_tylko": true` dans le catalogue éteint les
 transporteurs posés d'office (InPost, DPD…) : la boutique ne livre que par ses
 propres modes (la console peut les rallumer).
 
-## Ola flora — sklep (`olaflora-sklep`)
+## Ola flora, sklep (`olaflora-sklep`)
 
 Sklep sezonowy : dekoracje świąteczne et wianki, d'après les maquettes validées
 (`docs/makiety-olaflora-sklep/`). Produits, prix et photos = EXEMPLES des
@@ -74,7 +74,7 @@ projet Ola flora : `https://<IP>/olaflora/sklep/` (`projet_ip` +
 `projet_dossier`, lien posé par `wsm ip`) ; sa console :
 `https://<IP>/olaflora-sklep/backoffice/`.
 
-## MyCobotBuddy — à valider
+## MyCobotBuddy, à valider
 
 - **Prix indicatifs**, à revoir avant l'ouverture.
 - **Images provisoires** : illustrations dessinées (`zdjecia/src/*.svg`), à

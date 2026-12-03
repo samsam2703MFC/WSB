@@ -16,7 +16,7 @@ export async function GET(request: Request, ctx: Ctx) {
 }
 
 /**
- * POST /api/admin/modules/:id/screenshots — multipart upload (§3.4).
+ * POST /api/admin/modules/:id/screenshots, multipart upload (§3.4).
  * Writes each file under <STORAGE_PATH>/screenshots/ and stores the relative path.
  */
 export async function POST(request: Request, ctx: Ctx) {
@@ -63,7 +63,7 @@ export async function POST(request: Request, ctx: Ctx) {
 }
 
 /**
- * PUT /api/admin/modules/:id/screenshots — reorder the carousel.
+ * PUT /api/admin/modules/:id/screenshots, reorder the carousel.
  * Body: { order: [{ id, sortOrder }] }
  */
 export async function PUT(request: Request, ctx: Ctx) {

@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  funkcje.php — les fonctions de la boutique qu'on allume dans la console.
+//  funkcje.php, les fonctions de la boutique qu'on allume dans la console.
 //
 //  PDG, 29/11/2026 : « tout est bien sûr disponible dans le back office ».
 //  Le design system d'une marque dit ce qui est allumé PAR DÉFAUT (ds.json :
@@ -16,7 +16,7 @@ require_once __DIR__ . '/db.php';
 
 /** Les fonctions, leur nom à l'écran, et ce qu'elles font (une phrase). */
 const WSM_FUNKCJE = [
-    'czat'         => ['Czat z Troopem', 'Bańka w prawym dolnym rogu: asystent odpowiada klientom (AI, gdy jest klucz Claude; bez klucza — wyszukiwarka Troopa).'],
+    'czat'         => ['Czat z Troopem', 'Bańka w prawym dolnym rogu: asystent odpowiada klientom (AI, gdy jest klucz Claude; bez klucza, wyszukiwarka Troopa).'],
     'rozmowa'      => ['Umów rozmowę', 'Przycisk w nagłówku: klient zostawia numer, Ty ustalasz godzinę w Kontakty → Rozmowy, 5 min wcześniej dostaje SMS.'],
     'motyw_ciemny' => ['Tryb ciemny', 'Przycisk księżyc / słońce w nagłówku (wymaga ciemnej palety w design systemie).'],
     'ceny_eur'     => ['Ceny w euro', 'Wybór zł | € w menu języka; domyślnie wg kraju klienta. Kurs NBP, w dół do dziesiątek. Płatność zawsze w złotych.'],
@@ -65,7 +65,7 @@ function wsm_funkcja_zapisz(PDO $pdo, string $k, ?bool $stan, string $kto): arra
         $pdo->prepare("INSERT INTO wsm_settings (cle, val, secret, updated_at, updated_by) VALUES (?,?,0,?,?)")
             ->execute([$cle, $stan ? '1' : '0', date('Y-m-d H:i:s'), mb_substr($kto, 0, 120)]);
     }
-    return [true, WSM_FUNKCJE[$k][0] . ' — ' . ($stan === null ? 'jak w design systemie' : ($stan ? 'włączone' : 'wyłączone')) . '.'];
+    return [true, WSM_FUNKCJE[$k][0] . ', ' . ($stan === null ? 'jak w design systemie' : ($stan ? 'włączone' : 'wyłączone')) . '.'];
 }
 
 /** Les langues « euro » (codes à deux lettres) ; vide = celles du design system. */

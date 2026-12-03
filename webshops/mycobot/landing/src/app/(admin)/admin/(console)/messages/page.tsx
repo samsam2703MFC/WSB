@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { formatDateTime } from '@/lib/admin/queries';
 import { MessagesInbox } from '@/components/admin/ContentScreens';
 
-/** tfb_contact_messages — the landing's contact form lands here. */
+/** tfb_contact_messages, the landing's contact form lands here. */
 export default async function MessagesPage() {
   const messages = await prisma.contactMessage.findMany({ orderBy: { createdAt: 'desc' }, take: 200 });
   return (

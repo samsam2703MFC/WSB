@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_invoice.php — preuve que la facturation tient devant un contrôle.
+//  e2e_invoice.php, preuve que la facturation tient devant un contrôle.
 //
 //  Ce qu'on démontre, dans l'ordre d'importance :
 //
@@ -14,7 +14,7 @@
 //      égale le total de la commande, livraison comprise.
 //   4. ON NE MODIFIE PAS UNE FACTURE. On émet une correction qui référence
 //      l'originale, et l'originale ne bouge pas.
-//   5. UN PARTICULIER SANS NIP REÇOIT UN E-PARAGON, pas une facture — et sa
+//   5. UN PARTICULIER SANS NIP REÇOIT UN E-PARAGON, pas une facture, et sa
 //      numérotation est séparée, sinon les factures auraient des trous.
 //
 //  Usage :  php tests/e2e_invoice.php
@@ -34,7 +34,7 @@ require_once dirname(__DIR__) . '/mail.php';
 $pdo = wsm_bootstrap();
 wsm_mail_transport(fn(array $m) => [true, '']);   // aucun e-mail ne part d'un test
 
-echo "webshop_mrszoko — end-to-end faktury (numeracja · dokument · korekta)\n\n";
+echo "webshop_mrszoko, end-to-end faktury (numeracja · dokument · korekta)\n\n";
 
 // ---- 1. Le format du numéro ------------------------------------------------
 echo "-- format numeru --\n";
@@ -139,7 +139,7 @@ ok('cinq documents, cinq numéros distincts', count(array_unique($numbers)) === 
 // La continuité s'apprécie DANS UNE SÉRIE, pas à travers toutes. Le rang
 // repart à 1 chaque mois (series = « 2026-08 ») : c'est le comportement voulu
 // et l'index UNIQUE porte sur le couple (série, rang). Comparer des rangs de
-// juillet à ceux d'août produisait un « trou » à chaque bascule de mois — ce
+// juillet à ceux d'août produisait un « trou » à chaque bascule de mois, ce
 // test passait tant que la base ne contenait qu'un seul mois, et tombait le
 // premier du suivant. En production il aurait crié tous les 1ᵉʳ du mois.
 $st = $pdo->query("SELECT series, seq FROM wsm_invoices WHERE kind_group = 'faktura'
@@ -190,7 +190,7 @@ $fvSeqs = (int) $pdo->query("SELECT COUNT(*) FROM wsm_invoices WHERE kind_group 
 $parSeqs = (int) $pdo->query("SELECT COUNT(*) FROM wsm_invoices WHERE kind_group = 'paragon'")->fetchColumn();
 ok('les deux suites sont séparées', $parSeqs >= 1 && $fvSeqs >= 5, [$fvSeqs, $parSeqs]);
 
-// Sans données vendeur, une facture est refusée — mais un paragon passe.
+// Sans données vendeur, une facture est refusée, mais un paragon passe.
 wsm_config_overlay(['invoice' => ['iban' => '']]);
 ok('sans rachunek, la facture est refusée', wsm_invoice_blockers() !== []);
 [$o4] = wsm_shop_create_order($pdo, $b2b);
@@ -225,7 +225,7 @@ $colonnes = wsm_table_columns($pdo, 'wsm_invoices');
 foreach (['ksef_number', 'ksef_status', 'ksef_at'] as $c) {
     if (!in_array($c, $colonnes, true)) { ok("colonne $c prête pour KSeF", false); break; }
 }
-ok('les colonnes KSeF existent déjà — l\'intégration n\'exigera pas de migration',
+ok('les colonnes KSeF existent déjà, l\'intégration n\'exigera pas de migration',
     in_array('ksef_number', $colonnes, true) && in_array('ksef_status', $colonnes, true));
 
 // ---- 9. Proforma --------------------------------------------------------------
@@ -247,11 +247,11 @@ ok('elle reprend le total de la commande', (int) $pro['total_gross'] === (int) $
     [$pro['total_gross'], $oPro['total_gross']]);
 ok('netto + VAT == brutto sur la proforma',
     $pro['total_net'] + $pro['total_vat'] === $pro['total_gross']);
-ok('la commande n\'a toujours pas de facture — une proforma n\'en est pas une',
+ok('la commande n\'a toujours pas de facture, une proforma n\'en est pas une',
     wsm_invoice_for_order($pdo, (int) $oPro['id']) === null
     || (wsm_invoice_for_order($pdo, (int) $oPro['id'])['kind'] ?? '') !== 'faktura');
 
-// Sur base d'une facture : le cas demandé — on repart d'un document émis.
+// Sur base d'une facture : le cas demandé, on repart d'un document émis.
 [$pro2, $ePro2] = wsm_invoice_proforma($pdo, $inv, 'test');
 ok('proforma tirée d\'une facture existante', $pro2 !== null, $ePro2);
 ok('elle pointe la facture d\'origine', (int) ($pro2['corrects_id'] ?? 0) === (int) $inv['id']);
@@ -269,7 +269,7 @@ ok('la facture d\'origine reste intacte', (string) $invRelu['number'] === (strin
 // ---- 10. Relances --------------------------------------------------------------
 //  On ne relance qu'une facture impayée dont l'échéance est passée. Jamais un
 //  paragon, jamais une proforma (qui EST une demande de paiement), jamais une
-//  facture réglée — et jamais deux fois le même jour.
+//  facture réglée, et jamais deux fois le même jour.
 echo "\n-- monity i przypomnienia --\n";
 $pdo->prepare("UPDATE wsm_invoices SET due_at = ?, paid = 0 WHERE id = ?")
     ->execute([date('Y-m-d', time() - 20 * 86400), (int) $inv['id']]);
@@ -325,5 +325,5 @@ ok('une facture payée ne figure plus dans les échues',
 // ---- Nettoyage ---------------------------------------------------------------
 $pdo->prepare("DELETE FROM wsm_products WHERE id = ?")->execute([$pid]);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

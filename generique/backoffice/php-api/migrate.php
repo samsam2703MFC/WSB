@@ -1,13 +1,13 @@
 <?php
 // ============================================================================
-//  migrate.php — CLI. Creates the webshop_mrszoko schema and seeds it.
+//  migrate.php, CLI. Creates the webshop_mrszoko schema and seeds it.
 //
 //  Usage:
 //    php migrate.php            # create schema + seed if empty (idempotent)
 //    php migrate.php --fresh    # drop everything and rebuild from scratch
 //    php migrate.php --no-seed  # schema only
 //
-//  Comptes (authentification — voir auth.php) :
+//  Comptes (authentification, voir auth.php) :
 //    php migrate.php --set-password <email> <mot-de-passe> [role] [nom]
 //        crée le compte s'il n'existe pas, sinon repose son mot de passe.
 //    php migrate.php --ensure-admin <email> <mot-de-passe>
@@ -33,13 +33,13 @@ $args = array_slice($argv, 1);
 // ---- Voies « j'émets du SQL » (sortie immédiate, AUCUNE base) --------------
 //
 // POURQUOI ELLES EXISTENT. Le php en ligne de commande du serveur de
-// production n'a pas pdo_mysql — l'étape de vérification du déploiement le
+// production n'a pas pdo_mysql, l'étape de vérification du déploiement le
 // mesure et l'écrit à chaque passage. `php migrate.php --rebrand` et
 // `--sync-content` n'y ont donc JAMAIS rien fait, et leur échec était avalé
 // par un `|| echo` : des déploiements verts qui ne synchronisaient rien.
 //
 // Émettre du SQL ne demande aucune connexion. Le serveur peut donc produire
-// le script, et le client mysql — qui, lui, marche là-bas — l'exécute. Le
+// le script, et le client mysql, qui, lui, marche là-bas, l'exécute. Le
 // travail est décrit UNE fois (seed.php) et rendu de deux façons, plutôt que
 // réécrit en SQL à côté, ce qui aurait dérivé au premier champ ajouté.
 //
@@ -76,7 +76,7 @@ if (in_array('--sync-content-sql', $args, true)) {
 //  Un argument de ligne de commande est lisible dans `ps` par n'importe quel
 //  compte de la machine pendant toute la durée de l'appel, il se dépose dans
 //  l'historique du shell de qui l'a tapé, et il ressort dans les traces d'un
-//  `set -x`. Il arrive donc par l'entrée standard — et il n'en ressort jamais :
+//  `set -x`. Il arrive donc par l'entrée standard, et il n'en ressort jamais :
 //  ce qui sort d'ici est du SQL qui ne porte qu'un hachage bcrypt.
 //
 //      printf '%s' "$MOT_DE_PASSE" \
@@ -92,13 +92,13 @@ if (($sp = array_search('--set-password-sql', $args, true)) !== false) {
     $role  = (string) ($args[$sp + 2] ?? WSM_ROLE_ADMIN);
     $nom   = (string) ($args[$sp + 3] ?? '');
     // rtrim sur les seules fins de ligne : un mot de passe a le droit de finir
-    // par une espace, et `printf '%s'` n'en ajoute pas — mais un `echo` d'un
+    // par une espace, et `printf '%s'` n'en ajoute pas, mais un `echo` d'un
     // opérateur pressé, si.
     $pass  = rtrim((string) stream_get_contents(STDIN), "\r\n");
     try {
         echo wsm_set_password_sql($email, $pass, $role, $nom);
     } catch (InvalidArgumentException $e) {
-        fwrite(STDERR, "erreur : " . $e->getMessage() . " — rien n'a été émis\n");
+        fwrite(STDERR, "erreur : " . $e->getMessage() . ", rien n'a été émis\n");
         fwrite(STDERR, "usage: printf '%s' \"\$PASS\" | php migrate.php --set-password-sql <email> [role] [nom]\n");
         exit(2);
     }
@@ -176,12 +176,12 @@ if (in_array('--sync-content', $args, true)) {
 // ---- Rebranding L'Atelier → Mister Szoko (sortie immédiate) ----------------
 // Les bases déjà seedées portent les libellés de démonstration L'Atelier. Ce
 // passage les réécrit en place. Idempotent : une fois exécuté, REPLACE() ne
-// trouve plus rien à remplacer. Ne touche qu'à des libellés d'affichage —
+// trouve plus rien à remplacer. Ne touche qu'à des libellés d'affichage,
 // aucun identifiant, aucune clé technique.
 /**
  * Les libellés de démonstration à réécrire, et rien d'autre : aucun
  * identifiant, aucune clé technique. Sortis en fonction pour que la voie
- * exécutée et la voie SQL décrivent LE MÊME travail — deux listes auraient
+ * exécutée et la voie SQL décrivent LE MÊME travail, deux listes auraient
  * divergé, et c'est celle de production qu'on ne relit jamais.
  */
 function wsm_rebrand_ops(): array {
@@ -208,7 +208,7 @@ if (in_array('--rebrand', $args, true)) {
             echo "  $t.$c : ignoré (" . $e->getMessage() . ")\n";
         }
     }
-    echo $total ? "rebranding appliqué ($total lignes)\n" : "rien à rebrander — déjà Mister Szoko\n";
+    echo $total ? "rebranding appliqué ($total lignes)\n" : "rien à rebrander, déjà Mister Szoko\n";
     exit(0);
 }
 
@@ -223,7 +223,7 @@ if (in_array('--rebrand', $args, true)) {
 //
 //  1. ON NE SUPPRIME QUE LES CINQ IDENTIFIANTS CONNUS. Pas de TRUNCATE : le
 //     jour où quelqu'un ouvre un second point de vente, ce passage ne doit pas
-//     l'effacer. Il est idempotent — rejoué, il ne trouve plus rien.
+//     l'effacer. Il est idempotent, rejoué, il ne trouve plus rien.
 //  2. ON NE TOUCHE PAS À L'AUDIT. Cinq lignes y nomment ces boutiques. Un
 //     journal d'audit est le récit de ce qui s'est passé ; le réécrire pour
 //     faire propre est exactement ce qu'un journal d'audit existe pour
@@ -241,7 +241,7 @@ if (in_array('--purge-demo-shops', $args, true)) {
     $trouve = $avant->fetchAll();
 
     if (!$trouve) {
-        echo "rien à retirer — aucune boutique de démonstration en base\n";
+        echo "rien à retirer, aucune boutique de démonstration en base\n";
     } else {
         $pdo->beginTransaction();
         try {
@@ -262,7 +262,7 @@ if (in_array('--purge-demo-shops', $args, true)) {
             $s->execute($demo);
             $pdo->commit();
 
-            foreach ($trouve as $t) echo "  retirée : {$t['id']} — {$t['nom']}\n";
+            foreach ($trouve as $t) echo "  retirée : {$t['id']}, {$t['nom']}\n";
             echo "  liens portée→boutique retirés : $liens\n";
             echo "  portées ramenées au réseau     : $portees\n";
         } catch (Throwable $e) {
@@ -280,7 +280,7 @@ if (in_array('--purge-demo-shops', $args, true)) {
         $aud = (int) $pdo->query("SELECT COUNT(*) FROM wsm_audit
                                    WHERE shop IN ('Bruxelles-Centre','Anderlecht','Uccle','Schaerbeek','Louvain')")
                          ->fetchColumn();
-        if ($aud > 0) echo "  NON TOUCHÉ — $aud ligne(s) d'audit nomment encore ces villes (c'est l'histoire, elle reste)\n";
+        if ($aud > 0) echo "  NON TOUCHÉ, $aud ligne(s) d'audit nomment encore ces villes (c'est l'histoire, elle reste)\n";
     } catch (Throwable $e) { /* table absente : rien à dire */ }
     exit(0);
 }
@@ -298,7 +298,7 @@ if ($idx !== false || $ensure !== false) {
     }
     $pdo = wsm_bootstrap();                       // garantit schéma + colonnes d'auth
     if ($ensure !== false && wsm_has_login_account($pdo)) {
-        echo "un compte de connexion existe déjà — aucun changement\n";
+        echo "un compte de connexion existe déjà, aucun changement\n";
         exit(0);
     }
     try {

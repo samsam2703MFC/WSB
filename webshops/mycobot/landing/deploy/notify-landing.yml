@@ -44,7 +44,7 @@ jobs:
     steps:
       - name: Dépôt non configuré
         if: env.HOST == ''
-        run: echo "::notice::TFB_SSH_HOST n'est pas défini — la landing se mettra à jour au prochain passage du minuteur."
+        run: echo "::notice::TFB_SSH_HOST n'est pas défini, la landing se mettra à jour au prochain passage du minuteur."
 
       - name: Préparer la clé
         if: env.HOST != ''
@@ -61,7 +61,7 @@ jobs:
           else
             # Sans empreinte connue, on accepte celle présentée au premier contact.
             # Ça protège des suivants, pas du premier : renseignez TFB_SSH_KNOWN_HOSTS.
-            echo "::warning::TFB_SSH_KNOWN_HOSTS absent — l'empreinte du serveur n'est pas vérifiée."
+            echo "::warning::TFB_SSH_KNOWN_HOSTS absent, l'empreinte du serveur n'est pas vérifiée."
             ssh-keyscan -p "$PORT" -H "$HOST" > ~/.ssh/known_hosts 2>/dev/null
           fi
           chmod 600 ~/.ssh/known_hosts

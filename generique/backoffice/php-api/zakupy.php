@@ -1,9 +1,9 @@
 <?php
 // ============================================================================
-//  zakupy.php — la facture d'achat devient un bon d'entrée (PZ).
+//  zakupy.php, la facture d'achat devient un bon d'entrée (PZ).
 //
 //  Le fournisseur envoie une facture ; la saisir à la main, ligne par ligne,
-//  c'est recopier des chiffres qui existent déjà — et se tromper d'un zéro.
+//  c'est recopier des chiffres qui existent déjà, et se tromper d'un zéro.
 //  Ici on la LIT :
 //
 //    - XML KSeF (FA(2), FA(3)) : depuis 2026 toute facture B2B polonaise
@@ -164,7 +164,7 @@ function wsm_zak_checks(array $inv, string $notreNip = ''): array {
     if ($inv['number'] === '') $add('uwaga', 'Brak numeru faktury: wpisz go, żeby nie przyjąć tej samej faktury dwa razy.');
     if ($inv['issued_at'] === '') $add('uwaga', 'Brak daty wystawienia.');
     if ($inv['supplier_nip'] === '') $add('uwaga', 'Brak NIP sprzedawcy: dopasowania zapamiętają się po nazwie.');
-    if ($inv['currency'] !== 'PLN') $add('blad', 'Faktura w walucie ' . $inv['currency'] . ': koszty magazynu są w złotych — przyjmij ją ręcznie po przeliczeniu.');
+    if ($inv['currency'] !== 'PLN') $add('blad', 'Faktura w walucie ' . $inv['currency'] . ': koszty magazynu są w złotych, przyjmij ją ręcznie po przeliczeniu.');
     $notreNip = wsm_zak_nip($notreNip);
     if ($notreNip !== '' && $inv['buyer_nip'] !== '' && $inv['buyer_nip'] !== $notreNip) {
         $add('uwaga', 'Nabywcą na fakturze jest NIP ' . $inv['buyer_nip'] . ', nie nasza firma.');
@@ -389,7 +389,7 @@ function wsm_zak_supplier_key(string $nip, string $nom): string {
 }
 
 /**
- * Les clés d'une ligne, de la plus sûre à la moins sûre : EAN, code, nom —
+ * Les clés d'une ligne, de la plus sûre à la moins sûre : EAN, code, nom,
  * chacune avec l'UNITÉ de la facture : le facteur appris pour « 25 kg » ne
  * vaut rien pour « 10 worków » du même article.
  * @return list<string>
@@ -453,7 +453,7 @@ function wsm_zak_factor_guess(array $l, array $p): float {
  */
 function wsm_zak_suggest(PDO $pdo, string $supplierKey, array $l, array $produits): array {
     $vide = ['product_id' => null, 'factor' => 1.0, 'dopasowanie' => '', 'score' => 0];
-    // 1. Ce qu'on a appris chez ce fournisseur — EAN, code ou nom.
+    // 1. Ce qu'on a appris chez ce fournisseur, EAN, code ou nom.
     $cles = wsm_zak_line_keys($l);
     $q = $pdo->prepare("SELECT product_id, factor FROM wsm_purchase_map WHERE supplier_key = ? AND line_key = ?");
     foreach ($cles as $k) {
@@ -511,7 +511,7 @@ function wsm_zak_produits(PDO $pdo): array {
 /**
  * La quantité en sztuk, et si elle ne tombe pas juste (un facteur faux se voit
  * ici). 30 kg × 0,3333 (1/3 gardé à 4 décimales) = 9,999 : c'est 10, pas une
- * erreur — on tolère 0,5 % ; 7,5 sacs, eux, restent refusés.
+ * erreur, on tolère 0,5 % ; 7,5 sacs, eux, restent refusés.
  */
 function wsm_zak_stock_qty(float $qty, float $factor): array {
     $x = $qty * $factor;
@@ -616,7 +616,7 @@ function wsm_zak_get(PDO $pdo, int $id): ?array {
 /** Une AUTRE facture du même fournisseur, même numéro, déjà reçue ? */
 function wsm_zak_doublon(PDO $pdo, array $inv): ?array {
     if (trim((string) $inv['number']) === '') return null;
-    // Le fournisseur : par NIP quand on le connaît, sinon par nom — jamais
+    // Le fournisseur : par NIP quand on le connaît, sinon par nom, jamais
     // « NIP vide = NIP vide », qui confondrait deux fournisseurs inconnus.
     $nip = (string) $inv['supplier_nip'];
     $st = $pdo->prepare("SELECT i.id, i.doc_id, d.number AS pz FROM wsm_purchase_invoices i LEFT JOIN wsm_stock_docs d ON d.id = i.doc_id
@@ -694,7 +694,7 @@ function wsm_zak_reject(PDO $pdo, int $id, string $actor): array {
     return [true, 'Odrzucono. Plik zostaje w archiwum, ale nie wejdzie na stan.'];
 }
 
-/** Ce qui empêche de recevoir, ligne par ligne — affiché avant le bouton, vérifié au clic. */
+/** Ce qui empêche de recevoir, ligne par ligne, affiché avant le bouton, vérifié au clic. */
 function wsm_zak_blocages(array $inv): array {
     $out = [];
     foreach ($inv['uwagi'] as $u) {

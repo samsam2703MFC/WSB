@@ -12,5 +12,5 @@ export interface SectionHeadingProps extends React.HTMLAttributes<HTMLDivElement
   /** Use light text for placement on chocolate panels. @default false */
   invert?: boolean;
 }
-/** Editorial section header — eyebrow + serif title + lead. */
+/** Editorial section header, eyebrow + serif title + lead. */
 export function SectionHeading(props: SectionHeadingProps): JSX.Element;

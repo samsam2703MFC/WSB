@@ -1,5 +1,5 @@
 {
- "_opis": "Catalogue de Trooper — agents IA (boutique trooper-agents). Import : php migrate.php --import-katalog <ce fichier> (ou wsm katalog trooper-agents). Rejouable. Généré depuis la même source que agenci/agenci.json. Prix TTC en złoty par mois, crédits et packs : EXEMPLES à valider avant l'ouverture. Images : illustrations des postes du handoff Trooper (packs M04/M05), rendues en 1200 px.",
+ "_opis": "Catalogue de Trooper, agents IA (boutique trooper-agents). Import : php migrate.php --import-katalog <ce fichier> (ou wsm katalog trooper-agents). Rejouable. Généré depuis la même source que agenci/agenci.json. Prix TTC en złoty par mois, crédits et packs : EXEMPLES à valider avant l'ouverture. Images : illustrations des postes du handoff Trooper (packs M04/M05), rendues en 1200 px.",
  "agenci": "../agenci/agenci.json",
  "kategorie": [
   {
@@ -82,19 +82,19 @@
    "kolejnosc": 1,
    "teksty": {
     "pl": {
-     "label": "Dostęp online — bez wysyłki",
+     "label": "Dostęp online, bez wysyłki",
      "note": "Po opłaceniu link do Twojej przestrzeni Trooper przychodzi e-mailem."
     },
     "fr": {
-     "label": "Accès en ligne — sans expédition",
+     "label": "Accès en ligne, sans expédition",
      "note": "Après paiement, le lien vers votre espace Trooper arrive par e-mail."
     },
     "en": {
-     "label": "Online access — no shipping",
+     "label": "Online access, no shipping",
      "note": "Once paid, the link to your Trooper space arrives by e-mail."
     },
     "nl": {
-     "label": "Online toegang — geen verzending",
+     "label": "Online toegang, geen verzending",
      "note": "Na betaling ontvangt u de link naar uw Trooper-ruimte per e-mail."
     }
    }
@@ -105,13 +105,13 @@
  "teksty": {
   "pl": {
    "brand": "Trooper",
-   "meta.title": "Trooper — agenci AI dla firm",
+   "meta.title": "Trooper, agenci AI dla firm",
    "meta.desc": "Agenci AI do pracy biurowej, sprzedaży, marketingu, sieci i produkcji. 14 dni za darmo, bez karty.",
    "footer.tagline": "Agenci AI, którzy znają Twoją firmę",
    "catalog.title": "Agenci",
    "catalog.sub": "Wybierz agenta albo pakiet. Każdy uczy się z Twoich dokumentów i niczego nie wysyła bez Twojej zgody.",
    "promise.title": "Dlaczego Trooper.",
-   "promise.sub": "Agenci, którzy pracują na Twoich danych — pod Twoją kontrolą.",
+   "promise.sub": "Agenci, którzy pracują na Twoich danych, pod Twoją kontrolą.",
    "promise.1.t": "14 dni za darmo",
    "promise.1.d": "Bez karty. Po okresie próbnym nic nie jest pobierane automatycznie.",
    "promise.2.t": "Nic bez Twojej zgody",
@@ -123,13 +123,13 @@
   },
   "fr": {
    "brand": "Trooper",
-   "meta.title": "Trooper — agents IA pour les entreprises",
+   "meta.title": "Trooper, agents IA pour les entreprises",
    "meta.desc": "Des agents IA pour le bureau, la vente, le marketing, le réseau et la production. 14 jours gratuits, sans carte.",
    "footer.tagline": "Des agents IA qui connaissent votre entreprise",
    "catalog.title": "Les agents",
    "catalog.sub": "Choisissez un agent ou un pack. Chacun apprend de vos documents et n'envoie rien sans votre accord.",
    "promise.title": "Pourquoi Trooper.",
-   "promise.sub": "Des agents qui travaillent sur vos données — sous votre contrôle.",
+   "promise.sub": "Des agents qui travaillent sur vos données, sous votre contrôle.",
    "promise.1.t": "14 jours gratuits",
    "promise.1.d": "Sans carte bancaire. Rien n'est prélevé automatiquement à la fin de l'essai.",
    "promise.2.t": "Rien sans votre accord",
@@ -141,13 +141,13 @@
   },
   "en": {
    "brand": "Trooper",
-   "meta.title": "Trooper — AI agents for businesses",
+   "meta.title": "Trooper, AI agents for businesses",
    "meta.desc": "AI agents for the office, sales, marketing, networks and production. 14 days free, no card.",
    "footer.tagline": "AI agents that know your business",
    "catalog.title": "The agents",
    "catalog.sub": "Pick an agent or a bundle. Each learns from your documents and sends nothing without your approval.",
    "promise.title": "Why Trooper.",
-   "promise.sub": "Agents that work on your data — under your control.",
+   "promise.sub": "Agents that work on your data, under your control.",
    "promise.1.t": "14 days free",
    "promise.1.d": "No card. Nothing is charged automatically when the trial ends.",
    "promise.2.t": "Nothing without your approval",
@@ -159,13 +159,13 @@
   },
   "nl": {
    "brand": "Trooper",
-   "meta.title": "Trooper — AI-agenten voor bedrijven",
+   "meta.title": "Trooper, AI-agenten voor bedrijven",
    "meta.desc": "AI-agenten voor kantoor, verkoop, marketing, netwerken en productie. 14 dagen gratis, zonder creditcard.",
    "footer.tagline": "AI-agenten die uw bedrijf kennen",
    "catalog.title": "De agenten",
    "catalog.sub": "Kies een agent of een pakket. Elke agent leert van uw documenten en verstuurt niets zonder uw akkoord.",
    "promise.title": "Waarom Trooper.",
-   "promise.sub": "Agenten die met uw gegevens werken — onder uw controle.",
+   "promise.sub": "Agenten die met uw gegevens werken, onder uw controle.",
    "promise.1.t": "14 dagen gratis",
    "promise.1.d": "Geen creditcard. Aan het einde van de proefperiode wordt niets automatisch afgeschreven.",
    "promise.2.t": "Niets zonder uw akkoord",
@@ -221,22 +221,22 @@
    "kolejnosc": 1,
    "teksty": {
     "pl": {
-     "name": "Asystent zarządu — agent AI",
+     "name": "Asystent zarządu, agent AI",
      "subtitle": "Agent AI · abonament miesięczny · 400 kredytów / mies.",
-     "desc": "E-maile, kalendarz, notatki ze spotkań i przypomnienia — przygotowane za Ciebie. Ilość = liczba miesięcy."
+     "desc": "E-maile, kalendarz, notatki ze spotkań i przypomnienia, przygotowane za Ciebie. Ilość = liczba miesięcy."
     },
     "fr": {
-     "name": "Assistant de direction — agent IA",
+     "name": "Assistant de direction, agent IA",
      "subtitle": "Agent IA · abonnement mensuel · 400 crédits / mois",
      "desc": "Emails, agenda, comptes rendus et relances, préparés pour vous. Décharger la direction des tâches de secrétariat : trier et résumer les emails, rédiger les réponses, préparer les comptes rendus et organiser les rendez-vous. Quantité = nombre de mois."
     },
     "en": {
-     "name": "Executive assistant — AI agent",
+     "name": "Executive assistant, AI agent",
      "subtitle": "AI agent · monthly subscription · 400 credits / month",
      "desc": "Emails, calendar, meeting notes and follow-ups, prepared for you. Quantity = number of months."
     },
     "nl": {
-     "name": "Directieassistent — AI-agent",
+     "name": "Directieassistent, AI-agent",
      "subtitle": "AI-agent · maandabonnement · 400 credits / maand",
      "desc": "E-mails, agenda, vergaderverslagen en herinneringen, voor u voorbereid. Aantal = aantal maanden."
     }
@@ -254,22 +254,22 @@
    "kolejnosc": 2,
    "teksty": {
     "pl": {
-     "name": "Dyrektor finansowy — agent AI",
+     "name": "Dyrektor finansowy, agent AI",
      "subtitle": "Agent AI · abonament miesięczny · 300 kredytów / mies.",
      "desc": "Wskaźniki, płynność i raport miesięczny na podstawie Twoich eksportów. Ilość = liczba miesięcy."
     },
     "fr": {
-     "name": "Directeur financier — agent IA",
+     "name": "Directeur financier, agent IA",
      "subtitle": "Agent IA · abonnement mensuel · 300 crédits / mois",
      "desc": "Indicateurs, trésorerie et rapport mensuel à partir de vos exports. Analyser les chiffres de l'entreprise et produire un rapport de pilotage clair : écarts aux objectifs, trésorerie, marges, points d'alerte. Quantité = nombre de mois."
     },
     "en": {
-     "name": "Finance director — AI agent",
+     "name": "Finance director, AI agent",
      "subtitle": "AI agent · monthly subscription · 300 credits / month",
      "desc": "KPIs, cash and a monthly report from your exports. Quantity = number of months."
     },
     "nl": {
-     "name": "Financieel directeur — AI-agent",
+     "name": "Financieel directeur, AI-agent",
      "subtitle": "AI-agent · maandabonnement · 300 credits / maand",
      "desc": "Kerncijfers, kasstroom en een maandrapport op basis van uw exports. Aantal = aantal maanden."
     }
@@ -287,22 +287,22 @@
    "kolejnosc": 3,
    "teksty": {
     "pl": {
-     "name": "Kupiec (centrala zakupów) — agent AI",
+     "name": "Kupiec (centrala zakupów), agent AI",
      "subtitle": "Agent AI · abonament miesięczny · 300 kredytów / mies.",
      "desc": "Porównania dostawców, zamówienia i przygotowanie negocjacji. Ilość = liczba miesięcy."
     },
     "fr": {
-     "name": "Acheteur (centrale d'achat) — agent IA",
+     "name": "Acheteur (centrale d'achat), agent IA",
      "subtitle": "Agent IA · abonnement mensuel · 300 crédits / mois",
      "desc": "Comparatifs fournisseurs, bons de commande et préparation des négociations. Aider la centrale d'achat à comparer les offres, préparer les commandes et les négociations à partir des tarifs et conditions fournis. Quantité = nombre de mois."
     },
     "en": {
-     "name": "Buyer (purchasing) — AI agent",
+     "name": "Buyer (purchasing), AI agent",
      "subtitle": "AI agent · monthly subscription · 300 credits / month",
      "desc": "Supplier comparisons, purchase orders and negotiation prep. Quantity = number of months."
     },
     "nl": {
-     "name": "Inkoper (centrale inkoop) — AI-agent",
+     "name": "Inkoper (centrale inkoop), AI-agent",
      "subtitle": "AI-agent · maandabonnement · 300 credits / maand",
      "desc": "Leveranciersvergelijkingen, bestelbonnen en voorbereiding van onderhandelingen. Aantal = aantal maanden."
     }
@@ -320,22 +320,22 @@
    "kolejnosc": 4,
    "teksty": {
     "pl": {
-     "name": "Handlowiec — agent AI",
+     "name": "Handlowiec, agent AI",
      "subtitle": "Agent AI · abonament miesięczny · 400 kredytów / mies.",
      "desc": "Odpowiedzi handlowe, oferty i prowadzenie leadów. Ilość = liczba miesięcy."
     },
     "fr": {
-     "name": "Commercial — agent IA",
+     "name": "Commercial, agent IA",
      "subtitle": "Agent IA · abonnement mensuel · 400 crédits / mois",
      "desc": "Réponses commerciales, devis et suivi des prospects. Préparer des réponses commerciales et des devis justes à partir de vos offres et tarifs, qualifier les prospects et organiser les relances. Quantité = nombre de mois."
     },
     "en": {
-     "name": "Sales rep — AI agent",
+     "name": "Sales rep, AI agent",
      "subtitle": "AI agent · monthly subscription · 400 credits / month",
      "desc": "Sales replies, quotes and lead follow-up. Quantity = number of months."
     },
     "nl": {
-     "name": "Verkoper — AI-agent",
+     "name": "Verkoper, AI-agent",
      "subtitle": "AI-agent · maandabonnement · 400 credits / maand",
      "desc": "Commerciële antwoorden, offertes en opvolging van prospects. Aantal = aantal maanden."
     }
@@ -353,22 +353,22 @@
    "kolejnosc": 5,
    "teksty": {
     "pl": {
-     "name": "Obsługa klienta — agent AI",
+     "name": "Obsługa klienta, agent AI",
      "subtitle": "Agent AI · abonament miesięczny · 500 kredytów / mies.",
      "desc": "Odpowiada klientom na podstawie Twojego FAQ i procedur. Ilość = liczba miesięcy."
     },
     "fr": {
-     "name": "Support client — agent IA",
+     "name": "Support client, agent IA",
      "subtitle": "Agent IA · abonnement mensuel · 500 crédits / mois",
      "desc": "Répond aux questions de vos clients à partir de votre FAQ et de vos procédures. Répondre aux questions des clients et préparer le traitement des demandes (livraison, retour, réclamation, assistance technique) en suivant vos procédures. Quantité = nombre de mois."
     },
     "en": {
-     "name": "Customer support — AI agent",
+     "name": "Customer support, AI agent",
      "subtitle": "AI agent · monthly subscription · 500 credits / month",
      "desc": "Answers your customers from your FAQ and procedures. Quantity = number of months."
     },
     "nl": {
-     "name": "Klantenservice — AI-agent",
+     "name": "Klantenservice, AI-agent",
      "subtitle": "AI-agent · maandabonnement · 500 credits / maand",
      "desc": "Beantwoordt uw klanten op basis van uw FAQ en procedures. Aantal = aantal maanden."
     }
@@ -386,22 +386,22 @@
    "kolejnosc": 6,
    "teksty": {
     "pl": {
-     "name": "Specjalista ds. sprzedaży i planogramów — agent AI",
+     "name": "Specjalista ds. sprzedaży i planogramów, agent AI",
      "subtitle": "Agent AI · abonament miesięczny · 300 kredytów / mies.",
      "desc": "Analiza sprzedaży w sklepie i układ półek. Ilość = liczba miesięcy."
     },
     "fr": {
-     "name": "Spécialiste vente et planogramme — agent IA",
+     "name": "Spécialiste vente et planogramme, agent IA",
      "subtitle": "Agent IA · abonnement mensuel · 300 crédits / mois",
      "desc": "Analyse des ventes magasin et implantation des rayons. Analyser les ventes par magasin et par produit, proposer des implantations (planogrammes) et des actions commerciales en point de vente. Quantité = nombre de mois."
     },
     "en": {
-     "name": "Retail & planogram specialist — AI agent",
+     "name": "Retail & planogram specialist, AI agent",
      "subtitle": "AI agent · monthly subscription · 300 credits / month",
      "desc": "Store sales analysis and shelf layouts. Quantity = number of months."
     },
     "nl": {
-     "name": "Specialist verkoop en planogram — AI-agent",
+     "name": "Specialist verkoop en planogram, AI-agent",
      "subtitle": "AI-agent · maandabonnement · 300 credits / maand",
      "desc": "Analyse van winkelverkopen en schapindeling. Aantal = aantal maanden."
     }
@@ -419,22 +419,22 @@
    "kolejnosc": 7,
    "teksty": {
     "pl": {
-     "name": "Specjalista ds. marketingu — agent AI",
+     "name": "Specjalista ds. marketingu, agent AI",
      "subtitle": "Agent AI · abonament miesięczny · 400 kredytów / mies.",
      "desc": "Kalendarz treści, kampanie i teksty zgodne z Twoją marką. Ilość = liczba miesięcy."
     },
     "fr": {
-     "name": "Spécialiste marketing — agent IA",
+     "name": "Spécialiste marketing, agent IA",
      "subtitle": "Agent IA · abonnement mensuel · 400 crédits / mois",
      "desc": "Calendrier éditorial, campagnes et contenus dans votre charte. Préparer le calendrier marketing et les contenus (newsletters, pages, annonces) à partir de votre charte, de vos produits et de vos offres. Quantité = nombre de mois."
     },
     "en": {
-     "name": "Marketing specialist — AI agent",
+     "name": "Marketing specialist, AI agent",
      "subtitle": "AI agent · monthly subscription · 400 credits / month",
      "desc": "Editorial calendar, campaigns and on-brand content. Quantity = number of months."
     },
     "nl": {
-     "name": "Marketingspecialist — AI-agent",
+     "name": "Marketingspecialist, AI-agent",
      "subtitle": "AI-agent · maandabonnement · 400 credits / maand",
      "desc": "Redactiekalender, campagnes en content in uw huisstijl. Aantal = aantal maanden."
     }
@@ -452,22 +452,22 @@
    "kolejnosc": 8,
    "teksty": {
     "pl": {
-     "name": "Community manager — agent AI",
+     "name": "Community manager, agent AI",
      "subtitle": "Agent AI · abonament miesięczny · 400 kredytów / mies.",
      "desc": "Posty, odpowiedzi na komentarze i monitoring sieci społecznościowych. Ilość = liczba miesięcy."
     },
     "fr": {
-     "name": "Community manager — agent IA",
+     "name": "Community manager, agent IA",
      "subtitle": "Agent IA · abonnement mensuel · 400 crédits / mois",
      "desc": "Posts, réponses aux commentaires et veille de vos réseaux. Animer vos réseaux sociaux : proposer des posts, préparer les réponses aux commentaires et signaler ce qui demande une réaction. Quantité = nombre de mois."
     },
     "en": {
-     "name": "Community manager — AI agent",
+     "name": "Community manager, AI agent",
      "subtitle": "AI agent · monthly subscription · 400 credits / month",
      "desc": "Posts, comment replies and social listening. Quantity = number of months."
     },
     "nl": {
-     "name": "Communitymanager — AI-agent",
+     "name": "Communitymanager, AI-agent",
      "subtitle": "AI-agent · maandabonnement · 400 credits / maand",
      "desc": "Posts, antwoorden op reacties en monitoring van uw sociale media. Aantal = aantal maanden."
     }
@@ -485,22 +485,22 @@
    "kolejnosc": 9,
    "teksty": {
     "pl": {
-     "name": "Rekruter — agent AI",
+     "name": "Rekruter, agent AI",
      "subtitle": "Agent AI · abonament miesięczny · 300 kredytów / mies.",
      "desc": "Ogłoszenia, selekcja CV i przygotowanie rozmów. Ilość = liczba miesięcy."
     },
     "fr": {
-     "name": "Recruteur — agent IA",
+     "name": "Recruteur, agent IA",
      "subtitle": "Agent IA · abonnement mensuel · 300 crédits / mois",
      "desc": "Annonces, tri des candidatures et préparation des entretiens. Rédiger les annonces, trier les candidatures selon vos critères et préparer les entretiens, dans le respect de la non-discrimination. Quantité = nombre de mois."
     },
     "en": {
-     "name": "Recruiter — AI agent",
+     "name": "Recruiter, AI agent",
      "subtitle": "AI agent · monthly subscription · 300 credits / month",
      "desc": "Job ads, CV screening and interview prep. Quantity = number of months."
     },
     "nl": {
-     "name": "Recruiter — AI-agent",
+     "name": "Recruiter, AI-agent",
      "subtitle": "AI-agent · maandabonnement · 300 credits / maand",
      "desc": "Vacatureteksten, selectie van cv's en voorbereiding van sollicitatiegesprekken. Aantal = aantal maanden."
     }
@@ -518,22 +518,22 @@
    "kolejnosc": 10,
    "teksty": {
     "pl": {
-     "name": "Trener — agent AI",
+     "name": "Trener, agent AI",
      "subtitle": "Agent AI · abonament miesięczny · 300 kredytów / mies.",
      "desc": "Moduły szkoleniowe, quizy i ścieżki wdrożenia. Ilość = liczba miesięcy."
     },
     "fr": {
-     "name": "Formateur — agent IA",
+     "name": "Formateur, agent IA",
      "subtitle": "Agent IA · abonnement mensuel · 300 crédits / mois",
      "desc": "Modules de formation, quiz et parcours d'intégration. Transformer vos procédures et savoir-faire en modules de formation courts, quiz et parcours d'intégration des nouveaux. Quantité = nombre de mois."
     },
     "en": {
-     "name": "Trainer — AI agent",
+     "name": "Trainer, AI agent",
      "subtitle": "AI agent · monthly subscription · 300 credits / month",
      "desc": "Training modules, quizzes and onboarding paths. Quantity = number of months."
     },
     "nl": {
-     "name": "Trainer — AI-agent",
+     "name": "Trainer, AI-agent",
      "subtitle": "AI-agent · maandabonnement · 300 credits / maand",
      "desc": "Opleidingsmodules, quizzen en onboardingtrajecten. Aantal = aantal maanden."
     }
@@ -551,22 +551,22 @@
    "kolejnosc": 11,
    "teksty": {
     "pl": {
-     "name": "Animator sieci — agent AI",
+     "name": "Animator sieci, agent AI",
      "subtitle": "Agent AI · abonament miesięczny · 300 kredytów / mies.",
      "desc": "Wizyty w punktach, plany działań i raporty z sieci. Ilość = liczba miesięcy."
     },
     "fr": {
-     "name": "Animateur réseau — agent IA",
+     "name": "Animateur réseau, agent IA",
      "subtitle": "Agent IA · abonnement mensuel · 300 crédits / mois",
      "desc": "Visites des points de vente, plans d'action et comptes rendus réseau. Aider l'animation d'un réseau de franchisés ou de magasins : préparer les visites, rédiger les comptes rendus et suivre les plans d'action. Quantité = nombre de mois."
     },
     "en": {
-     "name": "Network coordinator — AI agent",
+     "name": "Network coordinator, AI agent",
      "subtitle": "AI agent · monthly subscription · 300 credits / month",
      "desc": "Store visits, action plans and network reports. Quantity = number of months."
     },
     "nl": {
-     "name": "Netwerkcoördinator — AI-agent",
+     "name": "Netwerkcoördinator, AI-agent",
      "subtitle": "AI-agent · maandabonnement · 300 credits / maand",
      "desc": "Winkelbezoeken, actieplannen en netwerkrapporten. Aantal = aantal maanden."
     }
@@ -584,22 +584,22 @@
    "kolejnosc": 12,
    "teksty": {
     "pl": {
-     "name": "Kontroler jakości — agent AI",
+     "name": "Kontroler jakości, agent AI",
      "subtitle": "Agent AI · abonament miesięczny · 300 kredytów / mies.",
      "desc": "Listy kontrolne, niezgodności i raporty z audytów. Ilość = liczba miesięcy."
     },
     "fr": {
-     "name": "Contrôle qualité — agent IA",
+     "name": "Contrôle qualité, agent IA",
      "subtitle": "Agent IA · abonnement mensuel · 300 crédits / mois",
      "desc": "Checklists, non-conformités et rapports d'audit qualité. Préparer les contrôles qualité (HACCP, hygiène, produit), analyser les relevés et rédiger les fiches de non-conformité et rapports d'audit. Quantité = nombre de mois."
     },
     "en": {
-     "name": "Quality control — AI agent",
+     "name": "Quality control, AI agent",
      "subtitle": "AI agent · monthly subscription · 300 credits / month",
      "desc": "Checklists, non-conformities and quality audit reports. Quantity = number of months."
     },
     "nl": {
-     "name": "Kwaliteitscontrole — AI-agent",
+     "name": "Kwaliteitscontrole, AI-agent",
      "subtitle": "AI-agent · maandabonnement · 300 credits / maand",
      "desc": "Checklists, non-conformiteiten en kwaliteitsauditrapporten. Aantal = aantal maanden."
     }
@@ -617,22 +617,22 @@
    "kolejnosc": 13,
    "teksty": {
     "pl": {
-     "name": "Kierownik produkcji — agent AI",
+     "name": "Kierownik produkcji, agent AI",
      "subtitle": "Agent AI · abonament miesięczny · 300 kredytów / mies.",
      "desc": "Plan produkcji, wydajność i straty. Ilość = liczba miesięcy."
     },
     "fr": {
-     "name": "Responsable production — agent IA",
+     "name": "Responsable production, agent IA",
      "subtitle": "Agent IA · abonnement mensuel · 300 crédits / mois",
      "desc": "Planning de production, rendements et pertes. Construire le planning de production à partir des commandes et capacités, suivre les rendements et réduire les pertes. Quantité = nombre de mois."
     },
     "en": {
-     "name": "Production manager — AI agent",
+     "name": "Production manager, AI agent",
      "subtitle": "AI agent · monthly subscription · 300 credits / month",
      "desc": "Production planning, yields and waste. Quantity = number of months."
     },
     "nl": {
-     "name": "Productieverantwoordelijke — AI-agent",
+     "name": "Productieverantwoordelijke, AI-agent",
      "subtitle": "AI-agent · maandabonnement · 300 credits / maand",
      "desc": "Productieplanning, rendementen en verliezen. Aantal = aantal maanden."
     }
@@ -651,22 +651,22 @@
    "badge": "Pakiet",
    "teksty": {
     "pl": {
-     "name": "Pakiet Biuro — 3 agentów",
+     "name": "Pakiet Biuro, 3 agentów",
      "subtitle": "Pakiet · 3 agentów · miesięcznie",
      "desc": "Asystent zarządu, Obsługa klienta i Handlowiec: trio, które odciąża biuro. Ilość = liczba miesięcy."
     },
     "fr": {
-     "name": "Pack Bureau — 3 agents",
+     "name": "Pack Bureau, 3 agents",
      "subtitle": "Pack · 3 agents · mensuel",
      "desc": "Assistant de direction, Support client et Commercial : le trio qui libère le bureau. Quantité = nombre de mois."
     },
     "en": {
-     "name": "Office pack — 3 agents",
+     "name": "Office pack, 3 agents",
      "subtitle": "Bundle · 3 agents · monthly",
      "desc": "Executive assistant, Customer support and Sales rep: the trio that frees up the office. Quantity = number of months."
     },
     "nl": {
-     "name": "Kantoorpakket — 3 agenten",
+     "name": "Kantoorpakket, 3 agenten",
      "subtitle": "Pakket · 3 agenten · per maand",
      "desc": "Directieassistent, Klantenservice en Verkoper: het trio dat het kantoor ontlast. Aantal = aantal maanden."
     }
@@ -685,22 +685,22 @@
    "badge": "Pakiet",
    "teksty": {
     "pl": {
-     "name": "Pakiet Wzrost — 4 agentów",
+     "name": "Pakiet Wzrost, 4 agentów",
      "subtitle": "Pakiet · 4 agentów · miesięcznie",
      "desc": "Marketing, Community manager, Handlowiec i Sprzedaż-planogramy: przyciągnąć i sprzedać. Ilość = liczba miesięcy."
     },
     "fr": {
-     "name": "Pack Croissance — 4 agents",
+     "name": "Pack Croissance, 4 agents",
      "subtitle": "Pack · 4 agents · mensuel",
      "desc": "Marketing, Community manager, Commercial et Vente-planogramme : faire venir et faire acheter. Quantité = nombre de mois."
     },
     "en": {
-     "name": "Growth pack — 4 agents",
+     "name": "Growth pack, 4 agents",
      "subtitle": "Bundle · 4 agents · monthly",
      "desc": "Marketing, Community manager, Sales rep and Retail: bring customers in and make them buy. Quantity = number of months."
     },
     "nl": {
-     "name": "Groeipakket — 4 agenten",
+     "name": "Groeipakket, 4 agenten",
      "subtitle": "Pakket · 4 agenten · per maand",
      "desc": "Marketing, Communitymanager, Verkoper en Verkoop in de winkel: klanten aantrekken en laten kopen. Aantal = aantal maanden."
     }
@@ -719,22 +719,22 @@
    "badge": "Pakiet",
    "teksty": {
     "pl": {
-     "name": "Pakiet Sieć i franczyza — 4 agentów",
+     "name": "Pakiet Sieć i franczyza, 4 agentów",
      "subtitle": "Pakiet · 4 agentów · miesięcznie",
      "desc": "Animator sieci, Trener, Kontroler jakości i Kupiec: spójna i dobrze zaopatrzona sieć. Ilość = liczba miesięcy."
     },
     "fr": {
-     "name": "Pack Réseau & franchise — 4 agents",
+     "name": "Pack Réseau & franchise, 4 agents",
      "subtitle": "Pack · 4 agents · mensuel",
      "desc": "Animateur réseau, Formateur, Contrôle qualité et Acheteur : un réseau homogène et bien approvisionné. Quantité = nombre de mois."
     },
     "en": {
-     "name": "Network & franchise pack — 4 agents",
+     "name": "Network & franchise pack, 4 agents",
      "subtitle": "Bundle · 4 agents · monthly",
      "desc": "Network coordinator, Trainer, Quality control and Buyer: a consistent, well-supplied network. Quantity = number of months."
     },
     "nl": {
-     "name": "Netwerk- en franchisepakket — 4 agenten",
+     "name": "Netwerk- en franchisepakket, 4 agenten",
      "subtitle": "Pakket · 4 agenten · per maand",
      "desc": "Netwerkcoördinator, Trainer, Kwaliteitscontrole en Inkoper: een consistent en goed bevoorraad netwerk. Aantal = aantal maanden."
     }
@@ -753,22 +753,22 @@
    "badge": "Pakiet",
    "teksty": {
     "pl": {
-     "name": "Cała drużyna — 13 agentów",
+     "name": "Cała drużyna, 13 agentów",
      "subtitle": "Pakiet · 13 agentów · miesięcznie",
      "desc": "Wszystkich 13 agentów Trooper dla całej firmy. Ilość = liczba miesięcy."
     },
     "fr": {
-     "name": "La troupe complète — 13 agents",
+     "name": "La troupe complète, 13 agents",
      "subtitle": "Pack · 13 agents · mensuel",
      "desc": "Les 13 agents Trooper, pour toute l'entreprise. Quantité = nombre de mois."
     },
     "en": {
-     "name": "The full troop — 13 agents",
+     "name": "The full troop, 13 agents",
      "subtitle": "Bundle · 13 agents · monthly",
      "desc": "All 13 Trooper agents, for the whole company. Quantity = number of months."
     },
     "nl": {
-     "name": "Het volledige team — 13 agenten",
+     "name": "Het volledige team, 13 agenten",
      "subtitle": "Pakket · 13 agenten · per maand",
      "desc": "Alle 13 Trooper-agenten, voor het hele bedrijf. Aantal = aantal maanden."
     }

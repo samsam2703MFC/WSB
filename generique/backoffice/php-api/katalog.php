@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * katalog.php — LE CATALOGUE DE DÉPART D'UNE BOUTIQUE, depuis un fichier.
+ * katalog.php, LE CATALOGUE DE DÉPART D'UNE BOUTIQUE, depuis un fichier.
  *
  * Chaque boutique a sa base, et donc son catalogue. Celui de Szoko vient du
  * jeu de démonstration (seed.php) ; une boutique neuve part d'un fichier
@@ -20,7 +20,7 @@ declare(strict_types=1);
  * IL N'ÉCRASE PAS LE TRAVAIL DE LA CONSOLE SUR LA VITRINE. Une photo déposée
  * depuis la console (image_url) et un produit retiré de la vente à la main
  * restent ce qu'ils sont : le fichier pose un point de départ, la console
- * fait foi ensuite. Les prix, eux, suivent le fichier — c'est lui qu'on
+ * fait foi ensuite. Les prix, eux, suivent le fichier, c'est lui qu'on
  * corrige quand un tarif est revu avant l'ouverture. Le stock (« stan »),
  * non : il n'est posé qu'à la création du produit, les ventes et le magasin
  * le tiennent ensuite. Les photos en plus (« galeria ») suivent la règle de
@@ -44,7 +44,7 @@ require_once __DIR__ . '/stock.php';      // wsm_stock_apply() : la fusion des d
 
 /**
  * Une image du fichier de catalogue, DÉCODÉE puis RÉ-ENCODÉE en WebP dans
- * media/, sous un nom tiré au sort — la même règle que l'envoi depuis la
+ * media/, sous un nom tiré au sort, la même règle que l'envoi depuis la
  * console (media.php) : ce qui atterrit dans media/ est une image que nous
  * avons fabriquée, pas un fichier recopié.
  *
@@ -144,23 +144,23 @@ function wsm_katalog_check(array $k, string $base = ''): array {
         if (!isset(WSM_RODZAJE[(string) ($p['rodzaj'] ?? 'towar')])) $e[] = "produkt $id: rodzaj " . implode(' | ', array_keys(WSM_RODZAJE));
         if (!is_numeric($p['cena'] ?? null) || (float) $p['cena'] <= 0) $e[] = "produkt $id: cena > 0";
         if (!in_array((float) ($p['vat'] ?? 0.23), [0.0, 0.05, 0.08, 0.23], true)) $e[] = "produkt $id: VAT 0 / 0.05 / 0.08 / 0.23";
-        if (($p['rodzaj'] ?? 'towar') === 'towar' && (int) ($p['waga_g'] ?? 0) <= 0) $e[] = "produkt $id: towar musi mieć wagę (waga_g) — bez niej przewoźnik go nie wyceni";
+        if (($p['rodzaj'] ?? 'towar') === 'towar' && (int) ($p['waga_g'] ?? 0) <= 0) $e[] = "produkt $id: towar musi mieć wagę (waga_g), bez niej przewoźnik go nie wyceni";
         if (trim((string) ($p['teksty']['pl']['name'] ?? $p['nazwa'] ?? '')) === '') $e[] = "produkt $id: brak nazwy";
         $img((string) ($p['zdjecie'] ?? ''), "produkt $id");
         if (isset($p['wideo'])) {
             if (!is_array($p['wideo'])) $e[] = "produkt $id: wideo = lista linków";
-            else foreach ($p['wideo'] as $w) if (wsm_wideo_norm((string) $w) === '') $e[] = "produkt $id: wideo — nie rozpoznano „" . mb_substr((string) $w, 0, 60) . "” (YouTube albo Vimeo)";
+            else foreach ($p['wideo'] as $w) if (wsm_wideo_norm((string) $w) === '') $e[] = "produkt $id: wideo, nie rozpoznano „" . mb_substr((string) $w, 0, 60) . "” (YouTube albo Vimeo)";
         }
         $gal = $p['galeria'] ?? [];
         if (!is_array($gal) || !array_is_list($gal)) $e[] = "produkt $id: galeria = lista zdjęć";
-        elseif (count($gal) > WSM_GALERIA_MAX) $e[] = "produkt $id: galeria — maks. " . WSM_GALERIA_MAX . ' zdjęć';
+        elseif (count($gal) > WSM_GALERIA_MAX) $e[] = "produkt $id: galeria, maks. " . WSM_GALERIA_MAX . ' zdjęć';
         else foreach ($gal as $j => $rel) $img((string) $rel, "produkt $id, galeria #" . ($j + 1));
         if (isset($p['zdjecia_wersja']) && (!is_int($p['zdjecia_wersja']) || $p['zdjecia_wersja'] < 1)) $e[] = "produkt $id: zdjecia_wersja = liczba ≥ 1";
         if (array_key_exists('aktywny', $p) && !is_bool($p['aktywny'])) $e[] = "produkt $id: aktywny = true | false";
         if (isset($p['scalone_z'])) {
             if (!is_array($p['scalone_z']) || !array_is_list($p['scalone_z'])) $e[] = "produkt $id: scalone_z = lista id";
             else foreach ($p['scalone_z'] as $stary) {
-                if ((string) $stary === $id) $e[] = "produkt $id: scalone_z — produkt nie scala się sam ze sobą";
+                if ((string) $stary === $id) $e[] = "produkt $id: scalone_z, produkt nie scala się sam ze sobą";
                 $scalone[(string) $stary][] = $id;
             }
         }
@@ -169,7 +169,7 @@ function wsm_katalog_check(array $k, string $base = ''): array {
     // la vente, et il ne part que dans UN produit (sinon son stock compterait deux fois).
     foreach ($scalone as $stary => $dokad) {
         if (!isset($ids[$stary])) $e[] = "scalone_z: nieznany produkt „{$stary}”";
-        if (count($dokad) > 1) $e[] = "scalone_z: „{$stary}” scalony w " . implode(' i ', $dokad) . ' — tylko w jeden produkt';
+        if (count($dokad) > 1) $e[] = "scalone_z: „{$stary}” scalony w " . implode(' i ', $dokad) . ', tylko w jeden produkt';
         foreach ((array) $k['produkty'] as $p) {
             if ((string) ($p['id'] ?? '') === $stary && ($p['aktywny'] ?? null) !== false) $e[] = "scalone_z: „{$stary}” musi mieć aktywny: false";
         }
@@ -296,7 +296,7 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
                 // LE STOCK D'UN PRODUIT DÉJÀ LÀ NE SUIT PAS LE FICHIER. Les ventes
                 // le font baisser, le magasin le corrige (avec une trace) : un
                 // second import pour ajouter UN produit remettait tous les
-                // autres au chiffre du fichier — des pièces déjà vendues
+                // autres au chiffre du fichier, des pièces déjà vendues
                 // redevenaient disponibles. « stan » ne pose que le stock de départ.
                 $maj = $commun;
                 unset($maj['stock']);
@@ -308,12 +308,12 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
                 $pdo->prepare("INSERT INTO wsm_products (" . implode(', ', $cols) . ") VALUES ("
                               . implode(',', array_fill(0, count($cols), '?')) . ")")->execute($vals);
             }
-            // La photo et la galerie : posées seulement si le produit n'en a pas —
+            // La photo et la galerie : posées seulement si le produit n'en a pas,
             // celles déposées depuis la console ne se font pas écraser par un import.
             // SAUF « zdjecia_wersja » plus haut que celle déjà appliquée : c'est la
             // demande explicite de remplacer les photos par celles du fichier (Ola
             // flora, 28/11/2026 : « zamień zdjęcie główne » sur un produit déjà en
-            // ligne — rejouer le fichier n'y changeait rien). Les anciennes photos
+            // ligne, rejouer le fichier n'y changeait rien). Les anciennes photos
             // quittent media/ une fois l'import validé.
             $act = $pdo->prepare("SELECT image_url, galeria, zdjecia_wersja FROM wsm_products WHERE id = ?");
             $act->execute([$id]);
@@ -346,7 +346,7 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
                 $pdo->prepare("UPDATE wsm_products SET wideo = ? WHERE id = ?")->execute([wsm_wideo_encode((array) $p['wideo']), $id]);
             }
             if ($odswiez) $pdo->prepare("UPDATE wsm_products SET zdjecia_wersja = ? WHERE id = ?")->execute([$wersja, $id]);
-            // « aktywny » : false = retiré de la vente (comme « Wyłącz » dans Produkty —
+            // « aktywny » : false = retiré de la vente (comme « Wyłącz » dans Produkty,
             // ni effacé, ni oublié : commandes et factures le nomment toujours) ; true =
             // remis en vente. Absent : la console fait foi (Ola flora, 28/11/2026 :
             // « à part les trois wianki, tous les autres produits inactifs »).
@@ -367,8 +367,8 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
         // ---- Doublons fusionnés (« scalone_z ») ---------------------------------
         // PDG, 02/12/2026 : « fusionne les doublons ». L'ancien produit reste en
         // base (commandes et factures le nomment) mais hors vente ; ce qu'il a en
-        // stock — le chiffre de la base, pas celui du fichier : des pièces ont pu
-        // se vendre — passe sur le produit qui reste. Deux mouvements « Korekta »,
+        // stock, le chiffre de la base, pas celui du fichier : des pièces ont pu
+        // se vendre, passe sur le produit qui reste. Deux mouvements « Korekta »,
         // un de chaque côté : Magazyn montre d'où vient le stock.
         foreach ((array) ($k['produkty'] ?? []) as $p) {
             $id = (string) $p['id'];
@@ -393,7 +393,7 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
 
         // ---- Vente au poids : les paliers de remise au kilo ---------------------
         // Une boutique de cobots ne vend pas au kilo : « rabaty_wagowe: false »
-        // éteint les paliers (hérités d'un jeu de démonstration) — et avec eux
+        // éteint les paliers (hérités d'un jeu de démonstration), et avec eux
         // le prix au kilo et les cartes « 3,3 kg / rabat 5 % » de la fiche.
         if (array_key_exists('rabaty_wagowe', $k) && $k['rabaty_wagowe'] === false) {
             $pdo->exec("UPDATE wsm_discount_tiers SET active = 0");
@@ -419,7 +419,7 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
         // Sans réglage, la configuration retombe sur la société de Szoko : une
         // boutique neuve facturerait sous un autre NIP. Le fichier fait foi tant
         // que personne n'a modifié la valeur dans la console (updated_by =
-        // 'katalog') — corriger un NIP dans le fichier doit corriger les factures
+        // 'katalog'), corriger un NIP dans le fichier doit corriger les factures
         // (Ola flora, 28/11/2026 : premier NIP celui d'une homonyme).
         foreach ((array) ($k['faktura'] ?? []) as $cle => $v) {
             $cle = 'invoice.' . $cle;
@@ -484,7 +484,7 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
 
     // LE NOM DE LA BOUTIQUE PARTOUT, à chaque import : les libellés et les modèles d'e-mail
     // venus du semis (seed.php, content_seed.json) signent « Szoko Shop » ; boutique-vierge ne
-    // renommait que les libellés présents ce jour-là — les e-mails, et ce qu'une langue ajoutée
+    // renommait que les libellés présents ce jour-là, les e-mails, et ce qu'une langue ajoutée
     // ensuite apporte (l'allemand), partaient au nom de Szoko.
     $marque = trim((string) ($k['teksty']['pl']['brand'] ?? ''));
     if ($bilan['ok'] && $marque !== '' && $marque !== 'Szoko Shop') {
@@ -495,7 +495,7 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
         } catch (Throwable $e) { /* table absente (base très ancienne) : rien à renommer */ }
     }
 
-    // « jezyki » : les langues PUBLIÉES de la boutique (ex. Ola flora : pl, en, de — pas
+    // « jezyki » : les langues PUBLIÉES de la boutique (ex. Ola flora : pl, en, de, pas
     // d'ukrainien). Même règle que la console : une langue sous le seuil de couverture
     // n'est pas publiée, c'est dit dans le bilan ; le polonais reste toujours.
     if ($bilan['ok'] && !empty($k['jezyki']) && is_file(__DIR__ . '/i18n.php')) {
@@ -518,11 +518,11 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
         if (is_array($d)) {
             $r = wsm_ai_definitions_import($pdo, $d, 'katalog');
             $bilan['agenci'] = $r['agents'] . ' agentów (' . $r['nouveaux'] . ' nowych, ' . $r['versions'] . ' nowych wersji), ' . $r['paquets'] . ' pakietów'
-                             . ($r['erreurs'] ? ' — ✗ ' . implode('; ', $r['erreurs']) : '');
+                             . ($r['erreurs'] ? ', ✗ ' . implode('; ', $r['erreurs']) : '');
         }
     }
     // « uklad_ukryj » : les sections intégrées de l'accueil à cacher (ex. Ola flora :
-    // ["hero", "pasek"] — la boutique s'ouvre sur ses produits). Les autres gardent leur
+    // ["hero", "pasek"], la boutique s'ouvre sur ses produits). Les autres gardent leur
     // état ; une section « fixe » (le katalog) ne se cache jamais. Réversible dans Układ.
     if ($bilan['ok'] && isset($k['uklad_ukryj']) && is_file(__DIR__ . '/layout.php')) {
         require_once __DIR__ . '/layout.php';
@@ -546,12 +546,12 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
  * UNE BOUTIQUE NEUVE PART D'UNE PAGE BLANCHE, pas de la vitrine de Szoko.
  *
  * Le schéma se remplit du jeu de démonstration (seed.php) : il porte tous
- * les libellés de l'interface — sans lui, boutons et menus seraient vides —
+ * les libellés de l'interface, sans lui, boutons et menus seraient vides,
  * mais aussi le chocolat, et surtout l'identité légale de Szoko (société,
  * NIP, adresse, téléphone, e-mail). Une autre société ne peut pas ouvrir sous
  * le NIP d'une autre. On garde les libellés, et :
  *   · « Szoko Shop » devient le nom de la boutique, dans toutes les langues ;
- *   · le vendeur, le téléphone et l'e-mail deviennent « DO UZUPEŁNIENIA » —
+ *   · le vendeur, le téléphone et l'e-mail deviennent « DO UZUPEŁNIENIA »,
  *     visible exprès : l'assistant Start le réclame avant l'ouverture ;
  *   · produits, rayons et slajdy de démonstration sont retirés de la vente
  *     (désactivés, pas effacés) ;

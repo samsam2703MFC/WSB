@@ -1,5 +1,5 @@
 # ============================================================================
-#  Mister Szoko — en-têtes de sécurité du site (/mrszoko).
+#  Mister Szoko, en-têtes de sécurité du site (/mrszoko).
 #  Déployé à la racine du site. Le bloc de redirection HTTPS n'est PAS ici :
 #  le déploiement l'ajoute uniquement après avoir VÉRIFIÉ que TLS répond sur
 #  le serveur (imposer https sans certificat fonctionnel casserait le site).
@@ -12,7 +12,7 @@
   Header always set X-Frame-Options "SAMEORIGIN"
   # Ne fuite pas l'URL complète vers les sites externes.
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
-  # Aucune API sensible du navigateur, sauf l'appareil photo — pour ce site
+  # Aucune API sensible du navigateur, sauf l'appareil photo, pour ce site
   # seulement (self) : la console lit les codes EAN au téléphone (kamera.js).
   Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(self), payment=()"
 </IfModule>

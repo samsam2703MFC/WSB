@@ -1,15 +1,15 @@
 <?php
 // ============================================================================
-//  e2e_progi.php — la fiche produit et le panier des maquettes de l'équipe.
+//  e2e_progi.php, la fiche produit et le panier des maquettes de l'équipe.
 //
 //  « Kup 15 kg, aby otrzymać rabat 10 % … na poziomie kupowania danych
 //  produktów, a nie na końcu zakupów », puis le panier : DPD, InPost,
-//  Paczkomat en image, la livraison gratuite, les kilos qui manquent —
+//  Paczkomat en image, la livraison gratuite, les kilos qui manquent,
 //  « zintegrowane pod względem ilości kg i cen danego koszyka ». Ce qui est
 //  démontré :
 //
 //   1. LES ÉCRITURES : « 10 kg », « 5,85 kg », « rabat 5 % », les crochets
-//      en gras — et le texte de Treści échappé.
+//      en gras, et le texte de Treści échappé.
 //   2. LE CALCUL DU PALIER compte le panier déjà rempli plus la quantité ;
 //      les paliers sont ceux de Rabaty, que la caisse applique.
 //   3. LA FICHE SERVIE porte la boîte, les paliers et le poids du panier pour
@@ -43,7 +43,7 @@ if (!function_exists('kg_txt')) {
         if (preg_match('/^function ' . $f . '\(.*?^}\n/sm', $code, $m)) eval($m[0]);
     }
 }
-echo "webshop_mrszoko — end-to-end progi rabatowe i koszyk\n\n";
+echo "webshop_mrszoko, end-to-end progi rabatowe i koszyk\n\n";
 $nb = "\u{00A0}";
 
 // ---- 1. Les écritures -------------------------------------------------------------
@@ -100,7 +100,7 @@ $req = function (string $method, string $path, array $cart = [], array $post = [
 echo "\n-- karta produktu (8091) --\n";
 $r = $req('GET', '/p/' . $A['slug'], [$B['id'] => 1]);
 $h = (string) $r['body'];
-if ($r['body'] === null) { echo "  (sklep na 8091 nie odpowiada — pominięte)\n"; }
+if ($r['body'] === null) { echo "  (sklep na 8091 nie odpowiada, pominięte)\n"; }
 else {
     // L'habit « Apple » : la page porte sa classe, le bloc d'achat ses cartes
     // de quantité (une par palier encore à atteindre, plus « inna ilość ») et
@@ -136,7 +136,7 @@ echo "\n-- koszyk (8091) --\n";
 $cart = [$A['id'] => 1, $B['id'] => 1];
 $k = $req('GET', '/koszyk?dostawa=dpd_courier', $cart);
 $h = (string) $k['body'];
-if ($k['body'] === null) { echo "  (sklep na 8091 nie odpowiada — pominięte)\n"; }
+if ($k['body'] === null) { echo "  (sklep na 8091 nie odpowiada, pominięte)\n"; }
 else {
     [$q] = wsm_shop_quote($pdo, [['id' => $A['id'], 'qty' => 1], ['id' => $B['id'], 'qty' => 1]], 'dpd_courier', 'pl');
     ok('le bloc vivant que shop.js remplace', str_contains($h, '<div class="koszyk-zywy" data-koszyk>') && substr_count($h, 'data-koszyk-form') === 3);
@@ -151,7 +151,7 @@ else {
     if (!$q['shipping_free'] && $prog > 0) {
         ok('sous le seuil : ce qui manque, en zł, et la barre', str_contains($h, '<div class="darmowa">') && str_contains($h, 'Do darmowej dostawy brakuje <b>' . htmlspecialchars(zl($prog - $q['items_gross'])) . '</b>.'));
     } else {
-        ok('(panier déjà au seuil — bannière verte)', str_contains($h, 'darmowa--ok'));
+        ok('(panier déjà au seuil, bannière verte)', str_contains($h, 'darmowa--ok'));
     }
     $st = stan_progu($progi, (int) $q['weight_g']);
     if ($st['next'] && $st['next']['p'] > (float) $q['discount_percent']) {
@@ -195,5 +195,5 @@ else {
     })());
 }
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

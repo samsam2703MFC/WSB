@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_katalog.php — sous-catégories, types de produit, « bez wysyłki », et
+//  e2e_katalog.php, sous-catégories, types de produit, « bez wysyłki », et
 //  l'import du catalogue de départ d'une boutique (MyCobotBuddy).
 //
 //  Ce qu'il tient :
@@ -40,7 +40,7 @@ $fichier = "$racine/webshops/mycobot/katalog/katalog.json";
 $k = json_decode((string) file_get_contents($fichier), true);
 $base = dirname($fichier);
 
-echo "webshop_mrszoko — end-to-end katalog\n\n";
+echo "webshop_mrszoko, end-to-end katalog\n\n";
 
 // ---- 0. Szoko d'abord : rien ne change ------------------------------------------------
 echo "-- Szoko bez zmian --\n";
@@ -94,7 +94,7 @@ $pdo->exec("UPDATE wsm_products SET image_url = 'media/aaaaaaaaaaaaaaaaaaaaaaaa.
 $b2 = wsm_katalog_import($pdo, $k, $base);
 ok('second import : rien de dupliqué', $b2['ok'] && $nb("SELECT COUNT(*) FROM wsm_products WHERE id LIKE 'mcb-%' OR id LIKE 'cob-%'") === $nProd
    && $nb("SELECT COUNT(*) FROM wsm_categories WHERE parent_id > 0") === $nSous && $nb("SELECT COUNT(*) FROM wsm_slides WHERE active = 1") === 1, $b2);
-ok('… aucune nouvelle photo — celles en place restent, celle de la console aussi',
+ok('… aucune nouvelle photo, celles en place restent, celle de la console aussi',
    $b2['zdjecia'] === 0 && $nb("SELECT COUNT(*) FROM wsm_products WHERE image_url = 'media/aaaaaaaaaaaaaaaaaaaaaaaa.webp'") === 1);
 ok('… le prix, lui, suit le fichier', (float) $pdo->query("SELECT prix FROM wsm_products WHERE id = 'mcb-acc-plyta'")->fetchColumn() === 590.0);
 ok('… la fusion ne recompte rien au second passage', ($b2['scalone'] ?? null) === [] && $stan('cob-p17') === (int) $prev['cob-p17']['stan'] + (int) $prev['mcb-acc-plyta']['stan']);
@@ -153,5 +153,5 @@ $buyer = ['email' => 'a@example.com', 'phone' => '600700800', 'first_name' => 'O
 ok('sans expédition : ni point ni adresse exigés', !array_intersect(array_keys($err), ['inpost_point', 'ship_street', 'ship_building', 'ship_city', 'ship_postcode']), $err);
 ok('la console dit « Bez wysyłki »', wsm_ship_opis($pdo, 'bez_wysylki') === 'Bez wysyłki');
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

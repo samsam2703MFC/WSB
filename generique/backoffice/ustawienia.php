@@ -1,17 +1,17 @@
 <?php
 // ============================================================================
-//  ustawienia.php — les identifiants d'intégration, saisis ici.
+//  ustawienia.php, les identifiants d'intégration, saisis ici.
 //
 //  Les champs sont livrés avec « xxxx » : tant qu'on ne les remplace pas,
 //  l'intégration reste éteinte plutôt qu'à moitié branchée. Un secret déjà
-//  enregistré n'est jamais réaffiché — l'écran montre des points et le mot
+//  enregistré n'est jamais réaffiché, l'écran montre des points et le mot
 //  « ustawione ». Le laisser tel quel ne le modifie pas.
 //
 //  Ce que le serveur impose (config.local.php, variables d'environnement) est
 //  affiché comme verrouillé : un navigateur ne renverse pas un réglage posé
 //  par l'exploitant.
 //
-//  Écriture : Centrala uniquement. Les valeurs ne sont jamais journalisées —
+//  Écriture : Centrala uniquement. Les valeurs ne sont jamais journalisées,
 //  l'audit ne retient QUE la liste des clés modifiées.
 // ============================================================================
 declare(strict_types=1);
@@ -45,7 +45,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } elseif (isset($_POST['test_polaczenia'])) {
         // ON N'ENREGISTRE RIEN ICI. Le bouton teste ce qui est DEJA en base :
         // tester ce qui vient d'etre tape sans l'enregistrer dirait « ca
-        // marche » sur des identifiants que la boutique n'a pas — et l'inverse
+        // marche » sur des identifiants que la boutique n'a pas, et l'inverse
         // est pire encore. On enregistre d'abord, on teste ensuite.
         $quoi = (string) $_POST['test_polaczenia'];
         $fn = ['stripe' => 'wsm_stripe_diag', 'inpost' => 'wsm_inpost_diag', 'paragon' => 'wsm_fiskal_diag',
@@ -66,18 +66,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         } else {
             $id = wsm_mail_queue($pdo, [
                 'email' => $to, 'direction' => 'wyjscie',
-                'subject' => wsm_brand_name() . ' — test poczty',
+                'subject' => wsm_brand_name() . ', test poczty',
                 'body' => "To jest wiadomość testowa z konsoli " . wsm_brand_name() . ".\nJeśli ją widzisz, wysyłka działa.",
                 'actor' => (string) ($me['nom'] ?? ''),
             ]);
             [$ok, $err] = $id ? wsm_mail_send($pdo, $id) : [false, 'nie zapisano wiadomości'];
             $flash = $ok ? 'Wysłano wiadomość testową na ' . $to
-                         : 'Nie wysłano: ' . ($err ?: 'nieznany błąd') . ' — wiadomość została w kolejce.';
+                         : 'Nie wysłano: ' . ($err ?: 'nieznany błąd') . ', wiadomość została w kolejce.';
             $flashKind = $ok ? 'ok' : 'err';
         }
     } else {
         $refus = [];
-        // Tous les groupes de l'écran — SAUF « stripe » : les clés de la
+        // Tous les groupes de l'écran, SAUF « stripe » : les clés de la
         // plateforme ne s'écrivent que depuis Płatności, par le superadmin.
         $grupyEkranu = array_values(array_diff(array_unique(array_column(wsm_settings_fields(), 0)), ['stripe']));
         $changed = wsm_settings_save($pdo, $_POST, (string) ($me['nom'] ?? ''), $refus, $grupyEkranu);
@@ -86,7 +86,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         // session échouerait beaucoup plus tard, sur une facture réelle.
         if ($refus) {
             $flash = 'Odrzucone: ' . implode(' · ', array_map(
-                fn($k, $e) => $k . ' — ' . $e, array_keys($refus), $refus));
+                fn($k, $e) => $k . ', ' . $e, array_keys($refus), $refus));
             $flashKind = 'err';
             if ($changed) $flash .= ' · zapisano pozostałe (' . count($changed) . ')';
             wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Ustawienia integracji',
@@ -109,17 +109,17 @@ if (isset($_GET['ok'])) $flash = (string) $_GET['ok'];
 
 $view = wsm_settings_view($pdo);
 $groups = [
-    'inpost' => ['InPost ShipX — wysyłka', 'Token serwerowy służy do tworzenia etykiet. Token Geowidget trafia do strony sklepu — to token przeglądarkowy.'],
-    'dpd'    => ['DPD Polska — wysyłka pod adres', 'Login, hasło i numer klienta (FID) z panelu DPD. Adres nadawcy jest drukowany na etykiecie: bez niego paczka odrzucona w doręczeniu nie ma dokąd wrócić. API DPD to SOAP — serwer musi mieć rozszerzenie php-soap.'],
-    'sms'    => ['Marketing — newsletter i SMS (SMSAPI)', 'Jak w CRM: token OAuth z panelu SMSAPI i zatwierdzona nazwa nadawcy. SMS-y wychodzą tylko do osób ze zgodą SMS, między 8:00 a 21:00, z linkiem wypisania. Newsletter wychodzi przez Pocztę, domyślnie tylko do osób ze zgodą. Kampanie: Marketing → Newsletter, SMS.'],
-    'claude' => ['Claude (AI) — tłumaczenia, teksty, faktury PDF', 'Jeden klucz do trzech rzeczy: tłumaczenia sklepu, pisanie newsletterów i SMS-ów, odczyt faktur zakupu z PDF. Bez niego te przyciski się nie pokazują, a faktury wczytuje się tylko jako XML z KSeF.'],
-    'allegro' => ['Allegro — druga witryna', 'Dane aplikacji z apps.developer.allegro.pl i token konta sprzedawcy. Najpierw sandbox, potem produkcja.'],
-    'google' => ['Google — Search Console, Analytics, Ads, Merchant', 'Kody i identyfikatory Google. Skrypty ładują się dopiero po zgodzie klienta w banerze cookies. Instrukcja krok po kroku, plik produktów i audyt kart: Marketing → Google i SEO.'],
-    'meta'   => ['Meta — Facebook i Instagram', 'Piksel, Conversions API (zakupy z serwera, tylko za zgodą marketingową), weryfikacja domeny i token strony do publikowania postów. Instrukcja i test połączenia: Marketing → Meta.'],
-    'mail'   => ['Poczta — wiadomości do klientów', 'Bez adresu nadawcy wiadomości czekają w kolejce w zakładce Poczta i nic nie ginie.'],
-    'paragon' => ['E-paragon fiskalny — Fakturownia + Paragony.pl', 'Paragon sklepu staje się paragonem FISKALNYM: sklep tworzy go w Fakturowni, a drukarka fiskalna online firmy go rejestruje. Potrzebne: konto Fakturowni z modułem Paragony.pl, drukarka fiskalna online i włączony komputer z programem Paragony.pl. Klient, który zaznaczy zgodę w kasie, dostaje e-paragon mailem; pozostali — paragon papierowy do paczki. W Fakturowni NIE włączaj „automatycznej fiskalizacji po API”: zleca ją sklep, a dwa zlecenia to dwa paragony. W Superadminie ustaw wystawianie dokumentu przy „Opłacone”: kasa rejestruje przedpłatę w chwili wpłaty, a papierowy paragon zdążysz włożyć do paczki.'],
-    'ksef'   => ['KSeF — krajowy rejestr faktur', 'NIP bierze się z sekcji Faktury — nie powtarzamy go tutaj. Paragony nie idą do rejestru i tak ma być: zgłoszenie paragonu wpisałoby do rejestru dokument, który dla urzędu nie istnieje.'],
-    'faktura' => ['Faktury', 'Te dane trafiają na każdy wystawiony dokument. Zmiana nie przepisuje faktur już wystawionych — każda z nich trzyma własną kopię.'],
+    'inpost' => ['InPost ShipX, wysyłka', 'Token serwerowy służy do tworzenia etykiet. Token Geowidget trafia do strony sklepu, to token przeglądarkowy.'],
+    'dpd'    => ['DPD Polska, wysyłka pod adres', 'Login, hasło i numer klienta (FID) z panelu DPD. Adres nadawcy jest drukowany na etykiecie: bez niego paczka odrzucona w doręczeniu nie ma dokąd wrócić. API DPD to SOAP, serwer musi mieć rozszerzenie php-soap.'],
+    'sms'    => ['Marketing, newsletter i SMS (SMSAPI)', 'Jak w CRM: token OAuth z panelu SMSAPI i zatwierdzona nazwa nadawcy. SMS-y wychodzą tylko do osób ze zgodą SMS, między 8:00 a 21:00, z linkiem wypisania. Newsletter wychodzi przez Pocztę, domyślnie tylko do osób ze zgodą. Kampanie: Marketing → Newsletter, SMS.'],
+    'claude' => ['Claude (AI), tłumaczenia, teksty, faktury PDF', 'Jeden klucz do trzech rzeczy: tłumaczenia sklepu, pisanie newsletterów i SMS-ów, odczyt faktur zakupu z PDF. Bez niego te przyciski się nie pokazują, a faktury wczytuje się tylko jako XML z KSeF.'],
+    'allegro' => ['Allegro, druga witryna', 'Dane aplikacji z apps.developer.allegro.pl i token konta sprzedawcy. Najpierw sandbox, potem produkcja.'],
+    'google' => ['Google, Search Console, Analytics, Ads, Merchant', 'Kody i identyfikatory Google. Skrypty ładują się dopiero po zgodzie klienta w banerze cookies. Instrukcja krok po kroku, plik produktów i audyt kart: Marketing → Google i SEO.'],
+    'meta'   => ['Meta, Facebook i Instagram', 'Piksel, Conversions API (zakupy z serwera, tylko za zgodą marketingową), weryfikacja domeny i token strony do publikowania postów. Instrukcja i test połączenia: Marketing → Meta.'],
+    'mail'   => ['Poczta, wiadomości do klientów', 'Bez adresu nadawcy wiadomości czekają w kolejce w zakładce Poczta i nic nie ginie.'],
+    'paragon' => ['E-paragon fiskalny, Fakturownia + Paragony.pl', 'Paragon sklepu staje się paragonem FISKALNYM: sklep tworzy go w Fakturowni, a drukarka fiskalna online firmy go rejestruje. Potrzebne: konto Fakturowni z modułem Paragony.pl, drukarka fiskalna online i włączony komputer z programem Paragony.pl. Klient, który zaznaczy zgodę w kasie, dostaje e-paragon mailem; pozostali, paragon papierowy do paczki. W Fakturowni NIE włączaj „automatycznej fiskalizacji po API”: zleca ją sklep, a dwa zlecenia to dwa paragony. W Superadminie ustaw wystawianie dokumentu przy „Opłacone”: kasa rejestruje przedpłatę w chwili wpłaty, a papierowy paragon zdążysz włożyć do paczki.'],
+    'ksef'   => ['KSeF, krajowy rejestr faktur', 'NIP bierze się z sekcji Faktury, nie powtarzamy go tutaj. Paragony nie idą do rejestru i tak ma być: zgłoszenie paragonu wpisałoby do rejestru dokument, który dla urzędu nie istnieje.'],
+    'faktura' => ['Faktury', 'Te dane trafiają na każdy wystawiony dokument. Zmiana nie przepisuje faktur już wystawionych, każda z nich trzyma własną kopię.'],
     'sklep'  => ['Sklep', ''],
 ];
 
@@ -159,7 +159,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Integracje' => null]);
 
 <p class="warnbox">
   Pola wypełnione <b>xxxx</b> czekają na prawdziwe dane. Dopóki tam są, integracja
-  jest wyłączona — sklep działa, ale nie pobierze płatności ani nie utworzy etykiety.
+  jest wyłączona, sklep działa, ale nie pobierze płatności ani nie utworzy etykiety.
   Zapisane hasła i tokeny nie są nigdy pokazywane ponownie; puste pole hasła oznacza
   „nie zmieniaj”.
 </p>
@@ -169,15 +169,15 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Integracje' => null]);
 //
 // Les champs sont déclarés dans settings.php ; les panneaux, ici. Deux listes,
 // et rien ne les appariait : les dix champs DPD ont été déclarés, enregistrés,
-// documentés — et jamais affichés, parce qu'aucun panneau ne portait leur
+// documentés, et jamais affichés, parce qu'aucun panneau ne portait leur
 // groupe. array_filter() les écartait en silence, et l'écran avait l'air
 // parfaitement normal.
 //
 // On ne peut pas fusionner les deux listes : un panneau porte un titre et une
 // explication, un champ porte un libellé et un type. Mais on peut refuser de
 // se taire.
-// Un groupe peut être réglé AILLEURS à dessein. « zamowienia » — ce qu'un
-// changement d'état déclenche — vit derrière la porte du Superadmin, avec le
+// Un groupe peut être réglé AILLEURS à dessein. « zamowienia », ce qu'un
+// changement d'état déclenche, vit derrière la porte du Superadmin, avec le
 // tableau qui explique chaque interrupteur : ces cases décident de ce qui part
 // au fisc, elles n'ont pas leur place à côté d'un mot de passe SMTP. On le
 // déclare ici pour que la garde continue d'attraper les VRAIS orphelins.
@@ -190,7 +190,7 @@ if ($orphelins): ?>
 <p class="warnbox">
   <b>Uwaga dla wdrażającego :</b> pola z grup
   <b><?= h(implode(', ', array_keys($orphelins))) ?></b> są zadeklarowane,
-  ale żaden panel ich nie pokazuje — nikt ich tu nie ustawi.
+  ale żaden panel ich nie pokazuje, nikt ich tu nie ustawi.
   Dopisz grupę w <code>ustawienia.php</code>.
 </p>
 <?php endif; ?>
@@ -201,10 +201,10 @@ if ($orphelins): ?>
       // modifiables que par le superadmin. Ici, l'état et le test. ?>
 <form method="post" class="panel">
   <?= console_csrf_field() ?>
-  <h2>Stripe — płatności
+  <h2>Stripe, płatności
     <span class="tag <?= $state['stripe'] ? 'ok' : 'bad' ?>"><?= $state['stripe'] ? 'działa' : 'wyłączone' ?></span></h2>
   <p class="muted small">Wszystkie płatności (BLIK, Przelewy24, karta, Apple Pay, Google Pay) przyjmuje Stripe, w formularzu
-    osadzonym w kasie sklepu. Konto sklepu, jego płatności i wypłaty — na ekranie <a href="platnosci.php">Płatności</a>.</p>
+    osadzonym w kasie sklepu. Konto sklepu, jego płatności i wypłaty, na ekranie <a href="platnosci.php">Płatności</a>.</p>
   <p class="actions" style="margin:0">
     <button type="submit" name="test_polaczenia" value="stripe" formnovalidate>Sprawdź połączenie</button>
     <a class="btn" href="platnosci.php">Otwórz Płatności</a>
@@ -224,7 +224,7 @@ if ($orphelins): ?>
     // LE DIAGNOSTIC DU SÉLECTEUR DE PACZKOMAT.
     //
     // Quand la clé ne convient pas, la caisse affiche « Brak dostępu, sprawdź
-    // czy token został wygenerowany dla odpowiedniej witryny » — une phrase
+    // czy token został wygenerowany dla odpowiedniej witryny », une phrase
     // d'InPost qui ne nomme NI le site attendu, NI celui qui sert la boutique,
     // et qui recouvre trois causes différentes. On ne peut rien vérifier
     // auprès d'InPost, mais la clé est un JWT : elle porte ses déclarations en
@@ -241,7 +241,7 @@ if ($orphelins): ?>
     <?php // ─── « EST-CE QUE ÇA MARCHE ? », POSÉ LÀ OÙ L'ON COLLE ────────────
           //
           // Coller un identifiant et n'avoir aucun retour, c'est l'apprendre le
-          // jour où un client a payé — ou pire, le jour où il n'a PAS pu payer
+          // jour où un client a payé, ou pire, le jour où il n'a PAS pu payer
           // et où personne n'était devant l'écran. Le bouton vit à côté du
           // champ, pas sur un autre écran : c'est ici qu'on vient, et c'est ici
           // qu'on se demande si c'est bon.
@@ -257,7 +257,7 @@ if ($orphelins): ?>
     <?php // L'adresse à coller chez Fakturownia : sans le webhook, le lien de
           // l'e-paragon n'arrive qu'à l'ouverture de la console. ?>
     <?php if ($g === 'sms'): ?>
-      <p class="muted small" style="margin:0 0 14px">Raporty doręczeń: sklep podaje adres sam przy każdym SMS-ie (wymaga HTTPS) —
+      <p class="muted small" style="margin:0 0 14px">Raporty doręczeń: sklep podaje adres sam przy każdym SMS-ie (wymaga HTTPS),
         <code><?= h(preg_replace('/k=.*/', 'k=…', wsm_sms_raport_url())) ?></code>. Nic nie trzeba wklejać w panelu SMSAPI.</p>
     <?php endif; ?>
     <?php if ($g === 'paragon'): ?>
@@ -317,7 +317,7 @@ if ($orphelins): ?>
           <input type="text" name="<?= h($f['form']) ?>" value="<?= h((string) $f['show']) ?>"
                  autocomplete="off" spellcheck="false"<?= $f['locked'] ? ' disabled' : '' ?>>
         <?php endif; ?>
-        <span class="hint"><?= h($f['help']) ?><?php if ($f['locked']): ?> Ustawione na serwerze (<?= h($f['env']) ?>) — tu tylko do wglądu.<?php endif; ?></span>
+        <span class="hint"><?= h($f['help']) ?><?php if ($f['locked']): ?> Ustawione na serwerze (<?= h($f['env']) ?>), tu tylko do wglądu.<?php endif; ?></span>
       </<?= $multi ? 'div' : 'label' ?>>
     <?php endforeach; ?>
     </div>
@@ -345,7 +345,7 @@ if ($orphelins): ?>
 <div class="panel">
   <h2>Gdzie to jest zapisane</h2>
   <p class="small">
-    Wartości wpisane tutaj trafiają do bazy (tabela <code>wsm_settings</code>), nigdy do repozytorium —
+    Wartości wpisane tutaj trafiają do bazy (tabela <code>wsm_settings</code>), nigdy do repozytorium,
     ono jest publiczne. Jeśli to samo ustawienie jest podane na serwerze
     (<code>config.local.php</code> lub zmienna środowiskowa), <b>serwer ma pierwszeństwo</b>
     i pole jest tutaj zablokowane.

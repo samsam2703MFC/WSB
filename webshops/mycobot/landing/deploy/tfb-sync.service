@@ -11,7 +11,7 @@
 #   sudo systemctl start tfb-sync.service && journalctl -u tfb-sync -n 40 --no-pager
 
 [Unit]
-Description=TFB — synchronise les modules depuis les dépôts
+Description=TFB, synchronise les modules depuis les dépôts
 After=network-online.target mysql.service
 Wants=network-online.target
 

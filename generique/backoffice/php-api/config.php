@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  config.php — connection + auth config for the webshop_mrszoko API.
+//  config.php, connection + auth config for the webshop_mrszoko API.
 //  Everything is env-driven (no secrets hardcoded). Copy nothing: this file
 //  reads the environment and falls back to a local SQLite database so the API
 //  runs out-of-the-box for dev / CI / the end-to-end delivery test.
@@ -13,7 +13,7 @@
 //    WSM_ADMIN_TOKEN=<service token>   (en-tête X-Admin-Token, automatisation)
 //
 //  Les humains ne se connectent PAS avec ce jeton : ils ouvrent une session
-//  (e-mail + mot de passe) — voir auth.php. Le jeton n'a pas de valeur par
+//  (e-mail + mot de passe), voir auth.php. Le jeton n'a pas de valeur par
 //  défaut : s'il est vide, la voie jeton est désactivée.
 //
 //  Local / CI (SQLite, default):
@@ -42,21 +42,21 @@ $cfg = [
     // les requêtes portent une session par cookie.
     'cors_origin' => getenv('WSM_CORS_ORIGIN') ?: '',
 
-    // Adresse publique de la boutique — sert à composer les URL de retour et
+    // Adresse publique de la boutique, sert à composer les URL de retour et
     // de notification envoyées à tpay. Vide : déduite de la requête en cours.
     'shop_url' => getenv('WSM_SHOP_URL') ?: '',
 
     // Le design system de CETTE boutique (webshops/<slug>/design-system/) : couleurs,
     // polices, logo par défaut. Toutes les boutiques partagent le code ;
     // celle-ci porte celui-là. Réglé par le serveur, jamais depuis la console
-    // — voir ds.php. Inconnu ou absent : « szoko ».
+    //, voir ds.php. Inconnu ou absent : « szoko ».
     'design_system' => getenv('WSM_DESIGN_SYSTEM') ?: 'szoko',
 
     // ---- Vitrine : ce qui se règle depuis la console -----------------------
     // VIDE PAR DÉFAUT, et ce n'est pas un détail : wsm_settings_apply() laisse
     // la main au fichier de configuration dès qu'il a posé une valeur non
     // vide. Une valeur en dur ici rendrait le champ de l'écran Ustawienia
-    // inopérant — il accepterait l'image, dirait « Zapisano », et rien ne
+    // inopérant, il accepterait l'image, dirait « Zapisano », et rien ne
     // changerait sur le site.
     'shop' => [
         'hero_image'     => getenv('WSM_SHOP_HERO') ?: '',
@@ -66,7 +66,7 @@ $cfg = [
         'promise_icon_2' => getenv('WSM_SHOP_ICON_2') ?: '',
         'promise_icon_3' => getenv('WSM_SHOP_ICON_3') ?: '',
         'logo_image'     => getenv('WSM_SHOP_LOGO') ?: '',
-        // Le préfixe des numéros de commande (MS-261126-0001) — par boutique,
+        // Le préfixe des numéros de commande (MS-261126-0001), par boutique,
         // dans sa configuration (boutique.json → « prefiks_zamowien », posé par wsm creer).
         'order_prefix'   => getenv('WSM_ORDER_PREFIX') ?: 'MS',
         // Les logos de livraison et de paiement montrés au client (metody.php).
@@ -83,7 +83,7 @@ $cfg = [
         // exigée par tpay : dans le règlement, en pied de page, sur la page
         // « Zwroty ». Vide ici : tant que rue, code et ville ne sont pas
         // posés dans Integracje → Sklep, c'est l'adresse du siège (Treści,
-        // seller.address) qui s'affiche — jamais une adresse à moitié.
+        // seller.address) qui s'affiche, jamais une adresse à moitié.
         'zwrot_odbiorca'   => getenv('WSM_SHOP_ZWROT_ODBIORCA') ?: '',
         'zwrot_ulica'      => getenv('WSM_SHOP_ZWROT_ULICA') ?: '',
         'zwrot_kod'        => getenv('WSM_SHOP_ZWROT_KOD') ?: '',
@@ -110,14 +110,14 @@ $cfg = [
 
     // ---- VIES : vérification des numéros de TVA intracommunautaire ---------
     // Service public de la Commission européenne : aucun identifiant requis.
-    // `requester` est NOTRE numéro de TVA — sans lui, VIES ne délivre pas de
+    // `requester` est NOTRE numéro de TVA, sans lui, VIES ne délivre pas de
     // numéro de consultation, et il n'y a donc pas de preuve opposable.
     // `enabled=0` coupe l'appel réseau (utile en CI ou hors ligne) : les
     // numéros ne sont alors validés que sur la forme.
     'vies' => [
         'enabled'   => (getenv('WSM_VIES_ENABLED') ?: '1') !== '0',
-        // Notre numéro de TVA. Ce n'est PAS un secret — il figure au registre
-        // public KRS — et il doit être présent pour que VIES délivre un numéro
+        // Notre numéro de TVA. Ce n'est PAS un secret, il figure au registre
+        // public KRS, et il doit être présent pour que VIES délivre un numéro
         // de consultation opposable. Surchargeable par l'environnement.
         'requester' => getenv('WSM_VIES_REQUESTER') ?: 'PL8971902620',
         'timeout'   => (int) (getenv('WSM_VIES_TIMEOUT') ?: 6),
@@ -128,7 +128,7 @@ $cfg = [
     // Tout est vide par défaut : sans adresse d'expéditeur, la messagerie
     // n'envoie rien et garde les messages en file, visibles dans la console.
     // Ces réglages se saisissent aussi depuis le back-office (écran
-    // Ustawienia) — mais ce qui est posé ici l'emporte. Le mot de passe SMTP
+    // Ustawienia), mais ce qui est posé ici l'emporte. Le mot de passe SMTP
     // n'a rien à faire dans ce fichier : ce dépôt est public.
     'mail' => [
         'transport'   => getenv('WSM_MAIL_TRANSPORT') ?: '',   // mail | smtp
@@ -145,7 +145,7 @@ $cfg = [
 
     // ---- Faktury : les mentions du document --------------------------------
     // Le NIP et l'adresse figurent au registre public KRS : ce ne sont pas des
-    // secrets. Le numéro de compte non plus — il est destiné à être imprimé.
+    // secrets. Le numéro de compte non plus, il est destiné à être imprimé.
     // Ils vivent néanmoins en base (écran Ustawienia) pour se corriger sans
     // redéploiement ; ce qui est posé ici l'emporte.
     'invoice' => [
@@ -178,7 +178,7 @@ $cfg = [
     //  FERMÉ tant que ces champs sont vides, et « xxxx » compte pour vide.
     //  L'adresse d'expéditeur n'est pas décorative : DPD l'imprime sur
     //  l'étiquette, et un colis refusé à l'arrivée sans adresse de retour ne
-    //  revient jamais. L'API est du SOAP — l'extension php-soap doit être là.
+    //  revient jamais. L'API est du SOAP, l'extension php-soap doit être là.
     'dpd' => [
         'login'    => getenv('WSM_DPD_LOGIN') ?: '',
         'password' => getenv('WSM_DPD_PASSWORD') ?: '',
@@ -197,7 +197,7 @@ $cfg = [
     //  c'est la valeur d'un champ de démonstration, et la prendre pour un
     //  identifiant ouvrirait une intégration sur du vent.
     //  Le secret et le jeton de rafraîchissement ne vivent QUE côté serveur
-    //  (config.local.php ou variables d'environnement) — jamais dans le dépôt,
+    //  (config.local.php ou variables d'environnement), jamais dans le dépôt,
     //  qui est public.
     'allegro' => [
         'client_id'     => getenv('WSM_ALLEGRO_CLIENT_ID') ?: '',
@@ -212,7 +212,7 @@ $cfg = [
     //  Le jeton d'autorisation est délivré par l'application KSeF au NIP du
     //  vendeur : il vaut signature sur toutes nos factures, et n'a donc rien
     //  à faire dans ce dépôt, qui est public. `public_key` est le CHEMIN sur
-    //  le serveur du fichier de clé publique du ministère — sans lui le
+    //  le serveur du fichier de clé publique du ministère, sans lui le
     //  jeton ne peut pas être chiffré, donc aucune session ne s'ouvre.
     //  `env` : test (défaut) | demo | prod.
     'ksef' => [
@@ -220,7 +220,7 @@ $cfg = [
         'token'      => getenv('WSM_KSEF_TOKEN') ?: '',
         'public_key' => getenv('WSM_KSEF_PUBLIC_KEY') ?: '',
         // VIDE, pas 'test' : une valeur en dur ici rendrait le champ de
-        // l'écran Ustawienia inopérant — wsm_settings_apply() laisse la main
+        // l'écran Ustawienia inopérant, wsm_settings_apply() laisse la main
         // au fichier dès qu'il a parlé. Le repli sur 'test' vit dans
         // wsm_ksef_cfg(), qui valide aussi la valeur contre test|demo|prod.
         'env'        => getenv('WSM_KSEF_ENV') ?: '',
@@ -269,7 +269,7 @@ $cfg = [
     // commission). Il ne peut donc pas être ouvert par un rôle attribuable
     // depuis la console : un compte Centrala qui pourrait se hisser
     // superadmin pourrait réécrire sa propre facture. L'identité vient d'ICI
-    // et de nulle part ailleurs — ni d'une colonne, ni d'une case à cocher.
+    // et de nulle part ailleurs, ni d'une colonne, ni d'une case à cocher.
     //
     // Liste d'adresses séparées par des virgules. VIDE = module entièrement
     // fermé (fail-closed) : invisible dans le rail, et la page répond 404.
@@ -283,20 +283,20 @@ $cfg = [
     // ---- Claude : traduction automatique du contenu -------------------------
     // Sert à remplir les traductions MANQUANTES du site (voir translate.php).
     // AUCUN défaut : sans clé, le bouton n'apparaît pas et rien n'est à
-    // moitié fait. La clé vit dans config.local.php sur le serveur — ce dépôt
+    // moitié fait. La clé vit dans config.local.php sur le serveur, ce dépôt
     // est public, elle n'a rien à y faire.
     'anthropic_api_key' => getenv('WSM_ANTHROPIC_API_KEY') ?: '',
 ];
 
 // Optional local override (untracked, gitignored): drop a config.local.php on the
-// server that `return`s an array of keys to override — e.g. real MySQL creds and
-// the admin token — without editing this file or setting env vars.
+// server that `return`s an array of keys to override, e.g. real MySQL creds and
+// the admin token, without editing this file or setting env vars.
 //   <?php return ['engine'=>'mysql','mysql'=>[...],'admin_token'=>'...'];
 //
 // PLUSIEURS BOUTIQUES, UN SEUL CODE (serveur/, webshops/) : le code est
 // partagé, la configuration ne l'est pas. Le serveur web donne à chaque
 // boutique son fichier par WSM_CONFIG_FILE (Apache : SetEnv dans le
-// VirtualHost). Sans lui, on lit config.local.php à côté du code — le
+// VirtualHost). Sans lui, on lit config.local.php à côté du code, le
 // fonctionnement d'une installation seule, inchangé.
 // Les valeurs AVANT le fichier de la boutique : settings.php s'en sert pour
 // distinguer une valeur par défaut du code d'une valeur posée par le serveur.

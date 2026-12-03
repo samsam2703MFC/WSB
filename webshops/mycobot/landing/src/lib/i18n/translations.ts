@@ -4,7 +4,7 @@ import { DEFAULT_LOCALE } from './config';
 /**
  * tfb_translations entity types in use.
  *
- * `ui` is a single pseudo-entity (entity_id = 0) whose `field` is a dotted key —
+ * `ui` is a single pseudo-entity (entity_id = 0) whose `field` is a dotted key,
  * 'hero.title', 'nav.modules', 'group.finance'. It is how the landing keeps zero
  * hard-coded copy without inventing a table per section.
  */
@@ -33,7 +33,7 @@ export async function loadEntityTranslations(
     select: { entityId: true, field: true, languageCode: true, value: true },
   });
 
-  // Default locale first, then let the requested locale overwrite it — one pass,
+  // Default locale first, then let the requested locale overwrite it, one pass,
   // and a blank requested value never wins over a present fallback.
   for (const r of rows) {
     if (r.languageCode !== DEFAULT_LOCALE) continue;

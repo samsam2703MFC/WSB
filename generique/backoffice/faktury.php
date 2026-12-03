@@ -1,12 +1,12 @@
 <?php
 // ============================================================================
-//  faktury.php — les factures : émission, consultation, correction, envoi.
+//  faktury.php, les factures : émission, consultation, correction, envoi.
 //
 //  Trois choses qu'on ne peut pas faire ici, volontairement :
-//   • modifier une facture émise — on émet une correction, qui référence
+//   • modifier une facture émise, on émet une correction, qui référence
 //     l'originale ; c'est la seule voie légale ;
-//   • sauter un numéro — le rang est attribué en base, dans la transaction ;
-//   • émettre sans les données du vendeur — l'écran refuse et dit lesquelles
+//   • sauter un numéro, le rang est attribué en base, dans la transaction ;
+//   • émettre sans les données du vendeur, l'écran refuse et dit lesquelles
 //     manquent, plutôt que de produire un document inutilisable.
 //
 //  Le document lui-même s'imprime depuis le navigateur (Ctrl+P → PDF) : la
@@ -55,7 +55,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         }
     } elseif (isset($_POST['proforma'])) {
         // Proforma d'une facture existante : c'est le cas légitime de « refaire »
-        // un document — la proforma n'étant pas fiscale, on peut la réémettre.
+        // un document, la proforma n'étant pas fiscale, on peut la réémettre.
         $src = wsm_invoice_by_id($pdo, (int) $_POST['proforma']);
         if (!$src) { $flash = 'Nie znaleziono dokumentu.'; $kind = 'err'; }
         else {
@@ -88,7 +88,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if ($id === 0) {
                 $flash = $ev === 'przypomnienie'
                     ? 'Przypomnienie do tego dokumentu już dziś wysłano.'
-                    : 'Nie wysłano — brak szablonu lub adresu odbiorcy.';
+                    : 'Nie wysłano, brak szablonu lub adresu odbiorcy.';
                 $kind = 'err';
             } else {
                 wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Monit', 'wsm_invoices ' . $inv['number'] . ' / ' . $ev, 'Sieć');
@@ -119,7 +119,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             else {
                 [$ok, $err] = wsm_mail_send($pdo, $id);
                 $pdo->prepare("UPDATE wsm_invoices SET sent_at = CURRENT_TIMESTAMP WHERE id = ?")->execute([(int) $inv['id']]);
-                $flash = $ok ? 'Wysłano na ' . $inv['buyer_email'] : ('W kolejce — ' . $err);
+                $flash = $ok ? 'Wysłano na ' . $inv['buyer_email'] : ('W kolejce, ' . $err);
                 $kind  = $ok ? 'ok' : 'err';
             }
         }
@@ -158,7 +158,7 @@ console_crumbs($detail
 
 <?php if ($missing): ?>
 <p class="warnbox">
-  Nie da się wystawić faktury — brakuje: <b><?= h(implode(', ', $missing)) ?></b>.
+  Nie da się wystawić faktury, brakuje: <b><?= h(implode(', ', $missing)) ?></b>.
   Uzupełnij w <a href="ustawienia.php">Integracjach</a>, sekcja „faktura”.
   E-paragony dla klientów bez NIP działają mimo to.
 </p>
@@ -182,7 +182,7 @@ console_crumbs($detail
           if ($kt !== ''): ?><span class="tag <?= h($kc) ?>"><?= h($kt) ?></span><?php endif; ?>
     <?php if (($i['fiskal_url'] ?? '') !== ''): ?><a class="tag ok" href="<?= h($i['fiskal_url']) ?>" target="_blank" rel="noopener">otwórz e-paragon</a><?php endif; ?>
   </h2>
-  <?php if (($i['fiskal_note'] ?? '') !== ''): ?><p class="warnbox">Kasa fiskalna: <?= h($i['fiskal_note']) ?> — ponowisz z ekranu Zamówienia.</p><?php endif; ?>
+  <?php if (($i['fiskal_note'] ?? '') !== ''): ?><p class="warnbox">Kasa fiskalna: <?= h($i['fiskal_note']) ?>, ponowisz z ekranu Zamówienia.</p><?php endif; ?>
   <div class="cols">
     <dl class="kv">
       <dt>Nabywca</dt><dd><?= h($i['buyer_name']) ?><?= $i['buyer_nip'] !== '' ? '<br>NIP ' . h($i['buyer_nip']) : '' ?>
@@ -232,12 +232,12 @@ console_crumbs($detail
   </div>
   <?php if ($i['kind'] === 'proforma'): ?>
   <p class="muted small">Proforma nie jest fakturą VAT: nie odlicza się z niej podatku i nie trafia do
-    ewidencji. Służy do zapłaty z góry — po wpłacie wystawia się właściwy dokument.</p>
+    ewidencji. Służy do zapłaty z góry, po wpłacie wystawia się właściwy dokument.</p>
   <?php endif; ?>
 
   <?php if ($isAdmin && $i['kind'] === 'faktura'): ?>
   <h3>Korekta</h3>
-  <p class="muted small">Faktury nie zmienia się — wystawia się korektę, która wskazuje oryginał.
+  <p class="muted small">Faktury nie zmienia się, wystawia się korektę, która wskazuje oryginał.
     Podaj kwotę brutto <b>po korekcie</b> i przyczynę.</p>
   <form method="post" class="grid2">
       <?= console_csrf_field() ?>
@@ -257,7 +257,7 @@ console_crumbs($detail
 <div class="panel">
   <h2>Do wystawienia</h2>
   <p class="muted small">Zamówienia opłacone, które nie mają jeszcze dokumentu.
-    Klient z NIP-em dostaje fakturę, klient bez NIP-u — e-paragon.</p>
+    Klient z NIP-em dostaje fakturę, klient bez NIP-u, e-paragon.</p>
   <div class="tablewrap">
   <table class="rwd">
     <thead><tr><th>Zamówienie</th><th>Nabywca</th><th>NIP</th><th class="num">Brutto</th><th></th></tr></thead>
@@ -266,7 +266,7 @@ console_crumbs($detail
     <tr>
       <td data-l="Zamówienie"><a class="code" href="zamowienia.php?id=<?= (int) $o['id'] ?>"><?= h($o['code']) ?></a></td>
       <td data-l="Nabywca"><?= h(trim(($o['company'] ?: $o['first_name'] . ' ' . $o['last_name']))) ?></td>
-      <td data-l="NIP"><?= $o['nip'] !== '' ? h($o['nip']) : '<span class="muted">— e-paragon</span>' ?></td>
+      <td data-l="NIP"><?= $o['nip'] !== '' ? h($o['nip']) : '<span class="muted">e-paragon</span>' ?></td>
       <td data-l="Brutto" class="num"><?= h(pln((int) $o['total_gross'])) ?></td>
       <td data-l="">
         <?php if ($isAdmin): ?>
@@ -288,7 +288,7 @@ console_crumbs($detail
 
 <?php if ($overdue): ?>
 <div class="panel">
-  <h2>Po terminie — <?= count($overdue) ?></h2>
+  <h2>Po terminie, <?= count($overdue) ?></h2>
   <p class="muted small">Faktury niezapłacone, których termin minął. Przypomnienie wychodzi
     automatycznie po <b><?= (int) wsm_invoice_cfg()['reminder_days'] ?></b> dniach zwłoki
     (ustawienia → faktura); tutaj można je wysłać ręcznie, raz dziennie na dokument.</p>

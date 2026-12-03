@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * kalkulacja.php — Kalkulacja marży : la recette de chaque produit, la base
+ * kalkulacja.php, Kalkulacja marży : la recette de chaque produit, la base
  * des matières premières et de leurs catégories, les frais types.
  *
  * Client, 28.11.2026 : « pour chaque produit, un bouton calcul des marges où
@@ -61,7 +61,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             wsm_audit($pdo, $kto, 'Receptura zapisana', 'wsm_products ' . $pid . ' koszt ' . number_format((float) $w['razem'], 2, '.', ''), 'Sieć');
             $wroc('id=' . rawurlencode($pid), 'receptura');
         }
-        $bledy = $e; $wpisane = $_POST; $flash = 'Popraw zaznaczone pola — nic nie zapisano.'; $kind = 'err';
+        $bledy = $e; $wpisane = $_POST; $flash = 'Popraw zaznaczone pola, nic nie zapisano.'; $kind = 'err';
     } elseif ($a === 'receptura_usun' && $pid !== '') {
         wsm_kalk_usun($pdo, $pid);
         wsm_audit($pdo, $kto, 'Receptura usunięta', 'wsm_products ' . $pid, 'Sieć');
@@ -104,13 +104,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 }
 $komunikaty = [
     'receptura' => 'Zapisano recepturę. Koszt całkowity jest teraz ceną zakupu produktu.',
-    'usunieta' => 'Usunięto recepturę. Cena zakupu zostaje taka, jaka była — możesz ją wpisywać ręcznie w fiszce.',
+    'usunieta' => 'Usunięto recepturę. Cena zakupu zostaje taka, jaka była, możesz ją wpisywać ręcznie w fiszce.',
     'cena' => 'Ustawiono nową cenę sprzedaży produktu.',
     'surowiec' => 'Zapisano surowiec. Receptury, które go używają, przeliczone.',
     'surowiec_nowy' => 'Dodano surowiec do bazy.',
-    'surowiec_ukryty' => 'Surowiec jest w recepturach — ukryto go z listy wyboru (receptury liczą dalej).',
+    'surowiec_ukryty' => 'Surowiec jest w recepturach, ukryto go z listy wyboru (receptury liczą dalej).',
     'surowiec_usuniety' => 'Usunięto surowiec.',
-    'kat' => 'Zapisano kategorię.', 'kat_usunieta' => 'Usunięto kategorię — jej surowce zostały bez kategorii.',
+    'kat' => 'Zapisano kategorię.', 'kat_usunieta' => 'Usunięto kategorię, jej surowce zostały bez kategorii.',
     'szablon' => 'Zapisano koszt.', 'szablon_usuniety' => 'Usunięto koszt.',
 ];
 if ($flash === '' && isset($komunikaty[(string) ($_GET['ok'] ?? '')])) $flash = $komunikaty[(string) $_GET['ok']];
@@ -236,10 +236,10 @@ if ($widok === 'produkty'):
         <tr>
           <td><a href="kalkulacja.php?id=<?= h(rawurlencode($id)) ?>"><b><?= h((string) $r['nom']) ?></b></a><?= (int) $r['shop_visible'] ? '' : ' <span class="muted">· ukryty</span>' ?></td>
           <td class="num"><?= h(kz((float) $r['prix'])) ?></td>
-          <td class="num"><?= $k > 0 ? h(kz($k)) : '—' ?></td>
+          <td class="num"><?= $k > 0 ? h(kz($k)) : '-' ?></td>
           <td class="hide-m"><?= isset($zRec[$id]) ? '<span class="kz-st ok">receptura</span>' : ($k > 0 ? '<span class="kz-st">ręcznie</span>' : '') ?></td>
-          <td class="num"><?= $k > 0 ? h(kz($z)) : '—' ?></td>
-          <td class="num"><?= $k > 0 ? h(kn($m, 1)) . ' %' : '—' ?> <span class="kz-st <?= $st[0] ?>"><?= h($st[1]) ?></span></td>
+          <td class="num"><?= $k > 0 ? h(kz($z)) : '-' ?></td>
+          <td class="num"><?= $k > 0 ? h(kn($m, 1)) . ' %' : '-' ?> <span class="kz-st <?= $st[0] ?>"><?= h($st[1]) ?></span></td>
           <td class="num"><a href="kalkulacja.php?id=<?= h(rawurlencode($id)) ?>"><?= isset($zRec[$id]) ? 'Receptura →' : '+ Receptura' ?></a></td>
         </tr>
       <?php endforeach; ?>
@@ -263,7 +263,7 @@ elseif ($widok === 'receptura'):
     }
     ksort($poGrupach);
     $opcje = function (int $wybrany) use ($poGrupach): string {
-        $o = '<option value="">— wybierz surowiec —</option>';
+        $o = '<option value="">wybierz surowiec</option>';
         foreach ($poGrupach as $g => $lista) {
             $o .= '<optgroup label="' . h($g) . '">';
             foreach ($lista as $s) $o .= '<option value="' . $s['id'] . '" data-j="' . h($s['jednostka']) . '" data-c="' . h((string) $s['cena']) . '" data-k="' . h($g) . '"'
@@ -287,7 +287,7 @@ elseif ($widok === 'receptura'):
             . '<td><input class="num" name="q[' . $i . ']" value="' . ($q > 0 ? h(kn($q)) : '') . '" inputmode="decimal" placeholder="0" data-q aria-label="Ilość"' . $dis . '></td>'
             . '<td><span class="auto" data-wj>' . h($s['jednostka'] ?? '') . '</span></td>'
             . '<td class="num hide-m"><span class="auto" data-wc>' . ($s ? h(kzc($s['cena'])) : '') . '</span></td>'
-            . '<td class="num koszt" data-wk>' . ($s && $q > 0 ? h(kz($q * $s['cena'])) : '—') . '</td>'
+            . '<td class="num koszt" data-wk>' . ($s && $q > 0 ? h(kz($q * $s['cena'])) : '-') . '</td>'
             . '<td>' . ($dis === '' ? '<button type="button" class="x" data-usun title="Usuń wiersz" aria-label="Usuń wiersz">×</button>' : '') . '</td></tr>';
     };
     $wierszK = function (int $i, array $k) use ($dis, $bledy): string {
@@ -300,7 +300,7 @@ elseif ($widok === 'receptura'):
             . '<td class="sp"><select name="ks[' . $i . ']" data-sp aria-label="Sposób liczenia"' . $dis . '>' . $o . '</select></td>'
             . '<td><input class="num" name="ki[' . $i . ']" value="' . h(kn((float) $k['ilosc'])) . '" inputmode="decimal" data-ki aria-label="Ilość albo procent"' . $dis . '></td>'
             . '<td><input class="num" name="kw[' . $i . ']" value="' . h(kn((float) $k['stawka'])) . '" inputmode="decimal" data-kw aria-label="Stawka w zł"' . $dis . '></td>'
-            . '<td class="num koszt" data-kk>—</td>'
+            . '<td class="num koszt" data-kk>-</td>'
             . '<td>' . ($dis === '' ? '<button type="button" class="x" data-usun title="Usuń" aria-label="Usuń koszt">×</button>' : '') . '</td></tr>';
     };
     $img = (string) ($produkt['image_url'] ?? '');
@@ -320,7 +320,7 @@ elseif ($widok === 'receptura'):
       <div>
         <section class="panel">
           <h2>Surowce</h2>
-          <p class="hint">Wybierz z bazy — jednostka i cena podstawiają się same. Brakuje surowca? „＋ nowy surowiec…” na końcu listy dodaje go do bazy przy zapisie.</p>
+          <p class="hint">Wybierz z bazy, jednostka i cena podstawiają się same. Brakuje surowca? „＋ nowy surowiec…” na końcu listy dodaje go do bazy przy zapisie.</p>
           <div class="kz-wyd">
             <label>Z tej receptury powstaje <input name="wydajnosc" value="<?= h(kn((float) $rec['wydajnosc'])) ?>" inputmode="decimal" data-wyd<?= $dis ?>> szt.</label>
             <span class="muted">Surowce i koszty dzielą się na tyle sztuk (np. partia czekolady = 10 tabliczek); prowizja % liczy się od ceny 1 szt.</span>
@@ -368,7 +368,7 @@ elseif ($widok === 'receptura'):
         <div class="kz-sug" data-b="sugbox"<?= $wynik['sugestia'] === null ? ' hidden' : '' ?>>Cena dla tej marży: <b data-b="sug"><?= $wynik['sugestia'] !== null ? h(kz($wynik['sugestia'], 0)) : '' ?></b> brutto</div>
         <?php if ($dis === ''): ?>
         <div class="actions" style="margin-top:14px"><button class="primary" type="submit">Zapisz recepturę</button></div>
-        <p class="muted" style="font-size:12.5px;margin:8px 0 0">Zapis wpisuje koszt całkowity jako cenę zakupu produktu — lista Produkty pokaże zysk od razu.<?= $maRec && $rec['zmieniono'] !== '' ? ' Ostatnio: ' . h(date('d.m.Y H:i', strtotime($rec['zmieniono']))) . ($rec['kto'] !== '' ? ', ' . h($rec['kto']) : '') . '.' : '' ?></p>
+        <p class="muted" style="font-size:12.5px;margin:8px 0 0">Zapis wpisuje koszt całkowity jako cenę zakupu produktu, lista Produkty pokaże zysk od razu.<?= $maRec && $rec['zmieniono'] !== '' ? ' Ostatnio: ' . h(date('d.m.Y H:i', strtotime($rec['zmieniono']))) . ($rec['kto'] !== '' ? ', ' . h($rec['kto']) : '') . '.' : '' ?></p>
         <?php endif; ?>
       </aside>
     </div>
@@ -414,14 +414,14 @@ elseif ($widok === 'receptura'):
         tr.querySelector('[data-wj]').textContent = nowy ? '' : (o && o.dataset.j) || '';
         tr.querySelector('[data-wc]').textContent = sel.value && !nowy ? zl(c, c < 1 ? 4 : 2) : '';
         var k = sel.value ? q * c : 0; sur += k;
-        tr.querySelector('[data-wk]').textContent = sel.value && q ? zl(k) : '—';
+        tr.querySelector('[data-wk]').textContent = sel.value && q ? zl(k) : '-';
       });
       f.querySelectorAll('#kz-k tr[data-kr]').forEach(function (tr) {
         var sp = tr.querySelector('[data-sp]').value, il = num(tr.querySelector('[data-ki]').value), sw = num(tr.querySelector('[data-kw]').value), k = 0;
         var named = tr.querySelector('input').value.trim() !== '';
         tr.querySelector('[data-kw]').disabled = sp === 'proc' || f.dataset.ro === '1';
         tr.querySelector('[data-ki]').disabled = sp === 'stala' || f.dataset.ro === '1';
-        if (!named) { tr.querySelector('[data-kk]').textContent = '—'; return; }
+        if (!named) { tr.querySelector('[data-kk]').textContent = '-'; return; }
         if (sp === 'proc') { proc += il / 100; k = il / 100 * brutto; }
         else if (sp === 'stala') { stale += sw; k = sw / wyd; }
         else { stale += il * sw; k = il * sw / wyd; }
@@ -487,7 +487,7 @@ elseif ($widok === 'surowce'):
     $aktywne = array_filter($surowce, fn($s) => $s['aktywny']); ?>
   <section class="panel">
     <h2>Baza surowców</h2>
-    <p class="hint">Wspólna dla wszystkich produktów. Zmiana ceny przelicza od razu każdą recepturę, w której surowiec występuje — i cenę zakupu tych produktów.</p>
+    <p class="hint">Wspólna dla wszystkich produktów. Zmiana ceny przelicza od razu każdą recepturę, w której surowiec występuje, i cenę zakupu tych produktów.</p>
     <datalist id="kz-jedn"><?php foreach (WSM_KALK_JEDNOSTKI as $j) echo '<option value="' . h($j) . '">'; ?></datalist>
     <div class="tablewrap"><table class="kz-tab rwd-k">
       <thead><tr><th style="width:28%">Surowiec</th><th>Kategoria</th><th style="width:9%">Jedn.</th><th class="num" style="width:13%">Cena netto / jedn.</th><th class="hide-m">Dostawca</th><th class="num hide-m">W produktach</th><th></th></tr></thead>
@@ -519,7 +519,7 @@ elseif ($widok === 'surowce'):
       <?php endif; ?>
       </tbody>
     </table></div>
-    <?php if (!$aktywne): ?><p class="muted">Baza jest pusta — dodaj pierwszy surowiec w wierszu powyżej albo prosto z receptury produktu.</p><?php endif; ?>
+    <?php if (!$aktywne): ?><p class="muted">Baza jest pusta, dodaj pierwszy surowiec w wierszu powyżej albo prosto z receptury produktu.</p><?php endif; ?>
   </section>
 <?php
 // ═══════════════════════════════════════════════════════════════════════════
@@ -563,7 +563,7 @@ elseif ($widok === 'koszty'):
     }; ?>
   <section class="panel">
     <h2>Koszty stałe</h2>
-    <p class="hint">Koszty, które wracają w każdym produkcie: robocizna (godziny × stawka), opakowanie (kwota), prowizja za płatność (% ceny brutto). Zaznaczone jako „domyślny” wchodzą same do każdej nowej receptury — tam można je zmienić albo usunąć.</p>
+    <p class="hint">Koszty, które wracają w każdym produkcie: robocizna (godziny × stawka), opakowanie (kwota), prowizja za płatność (% ceny brutto). Zaznaczone jako „domyślny” wchodzą same do każdej nowej receptury, tam można je zmienić albo usunąć.</p>
     <div class="tablewrap"><table class="kz-tab rwd-k">
       <thead><tr><th style="width:30%">Koszt</th><th>Sposób liczenia</th><th class="num" style="width:12%">Ilość / %</th><th class="num" style="width:13%">Stawka (zł)</th><th>Domyślny</th><th></th></tr></thead>
       <tbody>
@@ -592,7 +592,7 @@ elseif ($widok === 'koszty'):
       <?php endif; ?>
       </tbody>
     </table></div>
-    <p class="muted" style="font-size:12.5px">Przykład: Robocizna — ilość × stawka, 1,5 × 45 zł · Opakowanie — kwota stała, 12 zł · Prowizja Przelewy24 — % ceny brutto, 1,9.</p>
+    <p class="muted" style="font-size:12.5px">Przykład: Robocizna, ilość × stawka, 1,5 × 45 zł · Opakowanie, kwota stała, 12 zł · Prowizja Przelewy24, % ceny brutto, 1,9.</p>
   </section>
 <?php endif;
 console_foot();

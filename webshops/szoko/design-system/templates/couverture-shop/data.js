@@ -1,4 +1,4 @@
-// ---- Mister Szoko Pro — B2B couverture webshop (prototype data) ----
+// ---- Mister Szoko Pro, B2B couverture webshop (prototype data) ----
 // Prices are NETTO (HT). Brutto (TTC) = netto * (1 + vat). Prix/kg dérivé.
 // Conditionnements dégressifs : 2,5 kg (plein tarif) / 10 kg (−12 %/kg) / 20 kg (−20 %/kg).
 
@@ -42,27 +42,27 @@ window.MS = {
     volumeTiers: [ { min: 3, pct: 5 }, { min: 5, pct: 8 }, { min: 8, pct: 12 } ], // par référence, cartons
   },
   products: [
-    P({ id: 'noir70', brand: 'Callebaut', cat: 'dark', color: '#4a2c1a', name: 'Ciemna 70% — Ghana', cacao: '70 %', origin: 'Ghana', fluidity: 3,
-      blurb: 'Uniwersalna ciemna kuwertura, wyrazisty i drzewny profil kakao. Średnia płynność — idealna do oblewania i formowania.',
+    P({ id: 'noir70', brand: 'Callebaut', cat: 'dark', color: '#4a2c1a', name: 'Ciemna 70%, Ghana', cacao: '70 %', origin: 'Ghana', fluidity: 3,
+      blurb: 'Uniwersalna ciemna kuwertura, wyrazisty i drzewny profil kakao. Średnia płynność, idealna do oblewania i formowania.',
       ingredients: 'Miazga kakaowa, cukier, tłuszcz kakaowy, emulgator (lecytyna słonecznikowa), wanilia.',
       variants: makeVariants(26.0, ['Dostępny', 'Dostępny', 'Ostatnie sztuki']) }),
     P({ id: 'noir54', brand: 'Callebaut', cat: 'dark', color: '#5a3826', name: 'Ciemna 54%', cacao: '54 %', origin: 'Mieszanka', fluidity: 4,
       blurb: 'Łagodna, okrągła ciemna czekolada o wysokiej płynności. Koń roboczy pracowni: ganache i praliny.',
       ingredients: 'Cukier, miazga kakaowa, tłuszcz kakaowy, emulgator (lecytyna słonecznikowa), wanilia.',
       variants: makeVariants(22.5, ['Dostępny', 'Dostępny', 'Dostępny']) }),
-    P({ id: 'noir80', brand: 'Valrhona', cat: 'dark', color: '#3a2114', name: 'Ciemna 80% — Grand Cru', cacao: '80 %', origin: 'Madagascar', fluidity: 2,
+    P({ id: 'noir80', brand: 'Valrhona', cat: 'dark', color: '#3a2114', name: 'Ciemna 80%, Grand Cru', cacao: '80 %', origin: 'Madagascar', fluidity: 2,
       blurb: 'Intensywny grand cru z owocową kwasowością. Niska płynność: grube formy, tabliczki z charakterem.',
       ingredients: 'Miazga kakaowa, cukier, tłuszcz kakaowy, wanilia.',
       variants: makeVariants(32.0, ['Dostępny', 'Ostatnie sztuki', 'Na zamówienie']) }),
     P({ id: 'lait33', brand: 'Callebaut', cat: 'milk', color: '#8a5a34', name: 'Mleczna 33%', cacao: '33 %', origin: 'Mieszanka', fluidity: 4,
-      blurb: 'Kremowa i mleczna, wysoka płynność. Oblewanie, dekoracje i formowanie — do wszystkiego.',
+      blurb: 'Kremowa i mleczna, wysoka płynność. Oblewanie, dekoracje i formowanie, do wszystkiego.',
       ingredients: 'Cukier, mleko pełne w proszku, tłuszcz kakaowy, miazga kakaowa, emulgator, wanilia.',
       variants: makeVariants(24.0, ['Dostępny', 'Dostępny', 'Dostępny']) }),
     P({ id: 'laitcar', brand: 'Cacao Barry', cat: 'special', color: '#a9702f', name: 'Mleczna Karmel', cacao: '31 %', origin: 'Mieszanka', fluidity: 3,
       blurb: 'Nuty masła karmelowego i gotowanego mleka. Specjalność, która sprzedaje witrynę.',
       ingredients: 'Cukier, mleko pełne w proszku, tłuszcz kakaowy, mleko karmelizowane w proszku, sól, emulgator.',
       variants: makeVariants(27.0, ['Dostępny', 'Dostępny', 'Ostatnie sztuki']) }),
-    P({ id: 'blanc29', brand: 'Callebaut', cat: 'white', color: '#c9a86a', name: 'Biała 29%', cacao: '29 %', origin: '—', fluidity: 4,
+    P({ id: 'blanc29', brand: 'Callebaut', cat: 'white', color: '#c9a86a', name: 'Biała 29%', cacao: '29 %', origin: '-', fluidity: 4,
       blurb: 'Biała z wanilią, wysoka płynność. Idealna baza do barwienia i jasnych oblewów.',
       ingredients: 'Cukier, tłuszcz kakaowy, mleko pełne w proszku, emulgator (lecytyna), wanilia.',
       variants: makeVariants(25.0, ['Dostępny', 'Dostępny', 'Dostępny']) }),
@@ -70,8 +70,8 @@ window.MS = {
       blurb: 'Naturalnie różowa kuwertura ruby, kwaskowe nuty czerwonych owoców. Gwarantowany efekt.',
       ingredients: 'Cukier, mleko pełne w proszku, tłuszcz kakaowy, miazga kakaowa, kwas cytrynowy, aromat.',
       variants: makeVariants(34.0, ['Dostępny', 'Ostatnie sztuki', 'Na zamówienie']) }),
-    P({ id: 'lait38', brand: 'Cacao Barry', cat: 'milk', color: '#7a4d2c', name: 'Mleczna 38% — Intensywna', cacao: '38 %', origin: 'Mieszanka', fluidity: 3,
-      blurb: 'Mleczna z większą ilością kakao, mniej słodka — profil pro. Świetna w ganache montée.',
+    P({ id: 'lait38', brand: 'Cacao Barry', cat: 'milk', color: '#7a4d2c', name: 'Mleczna 38%, Intensywna', cacao: '38 %', origin: 'Mieszanka', fluidity: 3,
+      blurb: 'Mleczna z większą ilością kakao, mniej słodka, profil pro. Świetna w ganache montée.',
       ingredients: 'Cukier, mleko pełne w proszku, miazga kakaowa, tłuszcz kakaowy, emulgator, wanilia.',
       variants: makeVariants(26.5, ['Dostępny', 'Dostępny', 'Dostępny']) }),
   ],

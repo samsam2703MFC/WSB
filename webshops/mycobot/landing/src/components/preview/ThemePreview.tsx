@@ -13,7 +13,7 @@ import type { ThemeAssets } from '@/lib/config/theme';
  * One client's whole interface on one page.
  *
  * Nothing here is styled for the preview: every component is the one the product
- * ships, and the client's theme reaches them the only way it ever does — as custom
+ * ships, and the client's theme reaches them the only way it ever does, as custom
  * properties on a wrapper. If a colour reads badly here, it reads badly in the app,
  * which is the point of handing this link over before anything is built.
  */
@@ -60,7 +60,7 @@ export function ThemePreview(props: ThemePreviewProps) {
   const [plan, setPlan] = React.useState('mensuel');
   const [dialog, setDialog] = React.useState(false);
   const [toast, setToast] = React.useState(true);
-  const [note, setNote] = React.useState('Livraison décalée à 14 h — prévenir le magasin de Lyon.');
+  const [note, setNote] = React.useState('Livraison décalée à 14 h, prévenir le magasin de Lyon.');
 
   const tenantOverrides = new Set(resolutions.filter((r) => r.from === 'tenant').map((r) => r.key));
 
@@ -82,14 +82,14 @@ export function ThemePreview(props: ThemePreviewProps) {
             <div style={{ minWidth: 0 }}>
               <h1 style={{ font: 'var(--type-heading-3)', letterSpacing: 'var(--tracking-tight)' }}>{tenantName}</h1>
               <p style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)', marginTop: 2 }}>
-                Charte appliquée — chaque élément ci-dessous est le composant réel du produit.
+                Charte appliquée, chaque élément ci-dessous est le composant réel du produit.
               </p>
             </div>
             <div style={{ marginInlineStart: 'auto', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
               {draft ? (
-                <Badge tone="warning" dot size="sm">Brouillon — non servi</Badge>
+                <Badge tone="warning" dot size="sm">Brouillon, non servi</Badge>
               ) : (
-                <Badge tone="success" dot size="sm">Publié — <span className="fb-num">v{version}</span></Badge>
+                <Badge tone="success" dot size="sm">Publié, <span className="fb-num">v{version}</span></Badge>
               )}
               <Badge tone="neutral" size="sm">{overrides} personnalisation(s)</Badge>
               <Badge tone="neutral" size="sm"><span className="fb-num">{slug}</span></Badge>
@@ -134,10 +134,10 @@ export function ThemePreview(props: ThemePreviewProps) {
                 messages d’erreur. Elle doit rester lisible sur un écran de caisse comme sur un téléphone.
               </p>
               <p style={{ font: 'var(--type-body-sm)', marginTop: 'var(--space-2)', color: 'var(--text-tertiary)' }}>
-                Texte secondaire — aides de saisie et légendes.
+                Texte secondaire, aides de saisie et légendes.
               </p>
               <p className="fb-num" style={{ font: 'var(--type-data)', marginTop: 'var(--space-3)' }}>
-                1 234,56 € · SKU-40912 · 2026-08-02 — chiffres et identifiants, toujours en chasse fixe.
+                1 234,56 € · SKU-40912 · 2026-08-02, chiffres et identifiants, toujours en chasse fixe.
               </p>
             </Card>
           </Section>
@@ -174,7 +174,7 @@ export function ThemePreview(props: ThemePreviewProps) {
               <Label>Boutons icône</Label>
               <Row>
                 {(['ghost', 'secondary', 'primary'] as const).map((variant) => (
-                  <IconButton key={variant} icon="pencil" label={`Modifier — ${variant}`} variant={variant} />
+                  <IconButton key={variant} icon="pencil" label={`Modifier, ${variant}`} variant={variant} />
                 ))}
                 <IconButton icon="trash-2" label="Supprimer" variant="secondary" />
                 <IconButton icon="search" label="Rechercher" active />
@@ -227,7 +227,7 @@ export function ThemePreview(props: ThemePreviewProps) {
                   error="Aucun entrepôt rattaché à ce magasin."
                   wrapperStyle={{ marginTop: 'var(--space-3)' }}
                 />
-                <Select label="Liste désactivée" options={['—']} disabled wrapperStyle={{ marginTop: 'var(--space-3)' }} />
+                <Select label="Liste désactivée" options={['-']} disabled wrapperStyle={{ marginTop: 'var(--space-3)' }} />
 
                 <div style={{ marginTop: 'var(--space-4)', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
                   <Switch label="Programme de fidélité" description="Cumul de points sur chaque ticket." checked={loyalty} onChange={setLoyalty} />
@@ -409,7 +409,7 @@ export function ThemePreview(props: ThemePreviewProps) {
           </Section>
 
           {/* ------------------------------------------------------- icônes ---- */}
-          <Section id="icones" title={`Icônes — ${icons.length} glyphes`} note="Aucune icône n'est dessinée à la main ; tout vient de public/icons.">
+          <Section id="icones" title={`Icônes, ${icons.length} glyphes`} note="Aucune icône n'est dessinée à la main ; tout vient de public/icons.">
             <Card padding="lg">
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(112px, 1fr))', gap: 'var(--space-3)' }}>
                 {icons.map((name) => (
@@ -425,7 +425,7 @@ export function ThemePreview(props: ThemePreviewProps) {
           </Section>
 
           <footer style={{ padding: 'var(--space-6) 0', color: 'var(--text-tertiary)', font: 'var(--type-caption)' }}>
-            Page générée depuis la fiche client — thème {draft ? 'en brouillon' : `publié v${version}`}. Aucune donnée
+            Page générée depuis la fiche client, thème {draft ? 'en brouillon' : `publié v${version}`}. Aucune donnée
             client n’y figure.
           </footer>
         </main>

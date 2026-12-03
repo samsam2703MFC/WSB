@@ -1,8 +1,8 @@
-# Ola flora — design system
+# Ola flora, design system
 
 Décoration florale de mariages et d'événements, pracownia florystyczna. Source :
 design system « Poszła w las · Ola flora » fourni avec les maquettes (zip « Back
-office CRM floral », 26/11/2026), portée `.brand-of` — la palette **atelier** du
+office CRM floral », 26/11/2026), portée `.brand-of`, la palette **atelier** du
 site Ola flora 2026 :
 
 | Rôle | Valeur |
@@ -21,13 +21,13 @@ la phrase, sur-titres en minuscules (« OLA FLORA » en capitales est le logo).
 
 Notes reprises de Poszła w las :
 
-# Poszła w las — design system
+# Poszła w las, design system
 
 *Pracownia roślinna* à Varsovie : boutique en ligne, bouquets, plantes en pot,
 compositions séchées, entretien de plantes en entreprise, compositions
 funéraires, bons cadeaux, ateliers.
 
-**Source** : « Poszła w las · Ola flora — design system » (fourni le 12/11/2026),
+**Source** : « Poszła w las · Ola flora, design system » (fourni le 12/11/2026),
 partie visuelle. Seul le document est arrivé : **ni logos, ni polices, ni
 fichiers de tokens**. Les valeurs ci-dessous sont celles que le document écrit ;
 les échelles qu'il ne donne pas sont calculées à partir de l'olive.
@@ -61,7 +61,7 @@ les sections.
   metadata are lowercase mono » (contenu) et « mono … always uppercase with
   0.12em tracking » (fondations visuelles). Les fondations visuelles l'emportent
   ici ; c'est une ligne à changer dans `theme.css` (`text-transform`).
-- **Aucun dégradé** — sauf les vignettes de couleur des produits SANS photo
+- **Aucun dégradé**, sauf les vignettes de couleur des produits SANS photo
   (style historique du code, en ligne). Elles disparaissent dès qu'une vraie
   photo est déposée.
 - **Ukrainien** : aucune des trois polices n'a de cyrillique ; la boutique

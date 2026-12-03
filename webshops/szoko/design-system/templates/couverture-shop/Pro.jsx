@@ -18,7 +18,7 @@ function RemiseForm({ cur, remise, onApply }) {
         <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, margin: 0, color: 'var(--text-strong)', fontWeight: 600 }}>Twój rabat lojalnościowy</h2>
         {applied && <Tag tone="berry">Aktywny rabat: −{remise}%</Tag>}
       </div>
-      <p style={{ margin: '0 0 18px', fontSize: 14, color: 'var(--text-muted)', lineHeight: 1.5 }}>Podaj swój obrót czekoladą z ostatnich 3 miesięcy — Twój rabat procentowy zostanie od razu zastosowany do wszystkich zamówień.</p>
+      <p style={{ margin: '0 0 18px', fontSize: 14, color: 'var(--text-muted)', lineHeight: 1.5 }}>Podaj swój obrót czekoladą z ostatnich 3 miesięcy, Twój rabat procentowy zostanie od razu zastosowany do wszystkich zamówień.</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12, marginBottom: 14 }}>
         {months.map((m, i) => (
           <Input key={m} label={m} placeholder={'0 ' + (cur === 'PLN' ? 'zł' : '€')} inputMode="numeric" value={vals[i]}
@@ -54,11 +54,11 @@ function ProSpace({ cur, remise, setRemise }) {
   return (
     <div style={{ maxWidth: 'var(--container)', margin: '0 auto', padding: 'var(--space-6)' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, flexWrap: 'wrap', marginBottom: 6 }}>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-3xl)', margin: 0, color: 'var(--text-strong)', fontWeight: 600 }}>Strefa pro — Cukiernia Demo</h1>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-3xl)', margin: 0, color: 'var(--text-strong)', fontWeight: 600 }}>Strefa pro, Cukiernia Demo</h1>
         <Tag tone="accent" icon={<Icon name="check" size={12} />}>Zakup w maks. 4 kliknięciach</Tag>
         <Tag tone="origin">Dostęp pro: 40 kg+ / mies.</Tag>
       </div>
-      <p style={{ margin: '0 0 var(--space-6)', color: 'var(--text-muted)', fontSize: 15 }}>Adres i płatność zapisane — kliknij opakowanie, potem „Zapłać”. To wszystko. W tym miesiącu kupiłeś już <b style={{ color: 'var(--text-strong)' }}>62 kg</b> — dostęp pro utrzymany (próg 40 kg).</p>
+      <p style={{ margin: '0 0 var(--space-6)', color: 'var(--text-muted)', fontSize: 15 }}>Adres i płatność zapisane, kliknij opakowanie, potem „Zapłać”. To wszystko. W tym miesiącu kupiłeś już <b style={{ color: 'var(--text-strong)' }}>62 kg</b>, dostęp pro utrzymany (próg 40 kg).</p>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 'var(--space-6)', alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>

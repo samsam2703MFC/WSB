@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  agenci.php — Agenci AI → Agenci.
+//  agenci.php, Agenci AI → Agenci.
 //
 //  Le catalogue des agents vendus : ce qu'ils font, leurs instructions
 //  VERSIONNÉES (une modification crée une version, une restauration aussi :
@@ -22,7 +22,7 @@ $flash = ''; $kind = 'ok';
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!console_csrf_ok()) { http_response_code(400); exit('Bad request.'); }
     $kod = (string) ($_POST['kod'] ?? '');
-    if (!$isAdmin) { $flash = 'Tylko podgląd — brak uprawnień do zmian.'; $kind = 'err'; }
+    if (!$isAdmin) { $flash = 'Tylko podgląd, brak uprawnień do zmian.'; $kind = 'err'; }
     elseif (isset($_POST['statut'])) {
         [$ok, $flash] = wsm_ai_agent_statut($pdo, $kod, (string) $_POST['statut'], (string) ($_POST['motif'] ?? ''), $kto);
         $kind = $ok ? 'ok' : 'err';
@@ -54,10 +54,10 @@ if (!$a):
   <p class="hint">
     Agenci sprzedawani w abonamencie. Definicje i ceny przychodzą z katalogu sklepu (Oferta → Produkty pokazuje produkty
     <span class="mono">tr-agent-…</span>). Tutaj: <b>instrukcje</b> z historią wersji i <b>zawieszenie</b> agenta u wszystkich klientów
-    w razie incydentu — klient widzi powód.
+    w razie incydentu, klient widzi powód.
   </p>
   <?php if (!$agents): ?>
-  <div class="panel"><p class="muted">Brak agentów. Zaimportuj katalog sklepu (Start sklepu → katalog) — plik <span class="mono">agenci/agenci.json</span>.</p></div>
+  <div class="panel"><p class="muted">Brak agentów. Zaimportuj katalog sklepu (Start sklepu → katalog), plik <span class="mono">agenci/agenci.json</span>.</p></div>
   <?php else: ?>
   <div class="panel">
     <div class="tablewrap"><table class="rwd">
@@ -66,8 +66,8 @@ if (!$a):
       <?php foreach ($agents as $k => $r): $d = $r['def']; $u = $uzycie[$k] ?? ['n' => 0, 'aktywne' => 0]; $o = wsm_ai_offre($pdo, (string) $r['produit']); ?>
       <tr>
         <td data-l="Agent"><a href="agenci.php?kod=<?= h($k) ?>"><b><?= h((string) $r['nom']) ?></b></a><br><small class="mono"><?= h((string) $r['produit']) ?></small></td>
-        <td data-l="Kategoria"><?= h($o['categorie'] ?: '—') ?></td>
-        <td data-l="Cena / mies." class="num"><?= $o['prix'] !== null ? h(number_format($o['prix'], 2, ',', ' ')) . ' zł' : '—' ?></td>
+        <td data-l="Kategoria"><?= h($o['categorie'] ?: '-') ?></td>
+        <td data-l="Cena / mies." class="num"><?= $o['prix'] !== null ? h(number_format($o['prix'], 2, ',', ' ')) . ' zł' : '-' ?></td>
         <td data-l="Kredyty / mies." class="num"><?= (int) $r['credits_mois'] ?></td>
         <td data-l="Wersja" class="num">v<?= (int) $r['wersja'] ?></td>
         <td data-l="Firmy" class="num"><?= (int) $u['n'] ?> <small>(<?= (int) $u['aktywne'] ?> aktywnych)</small></td>
@@ -80,7 +80,7 @@ if (!$a):
   <div class="panel">
     <h2>Pakiety</h2>
     <?php foreach ($paquets as $prod => $lista): ?>
-      <p><span class="mono"><?= h($prod) ?></span> — <?= h(implode(', ', array_map(fn($k) => (string) ($agents[$k]['nom'] ?? $k), $lista))) ?></p>
+      <p><span class="mono"><?= h($prod) ?></span>, <?= h(implode(', ', array_map(fn($k) => (string) ($agents[$k]['nom'] ?? $k), $lista))) ?></p>
     <?php endforeach; ?>
     <?php if (!$paquets): ?><p class="muted">Brak pakietów.</p><?php endif; ?>
   </div>
@@ -100,7 +100,7 @@ else:
       <p><?= h(wsm_ai_txt($d['accroche'] ?? '', 'pl')) ?></p>
       <p class="muted"><?= h((string) ($d['mission'] ?? '')) ?></p>
       <?php $o = wsm_ai_offre($pdo, (string) $a['produit']); ?>
-      <p><b>Cena:</b> <?= $o['prix'] !== null ? h(number_format($o['prix'], 2, ',', ' ')) . ' zł' : '—' ?> / mies. · <b>Kredyty:</b> <?= (int) $a['credits_mois'] ?> / mies. · <b>Wersja:</b> v<?= (int) $a['wersja'] ?></p>
+      <p><b>Cena:</b> <?= $o['prix'] !== null ? h(number_format($o['prix'], 2, ',', ' ')) . ' zł' : '-' ?> / mies. · <b>Kredyty:</b> <?= (int) $a['credits_mois'] ?> / mies. · <b>Wersja:</b> v<?= (int) $a['wersja'] ?></p>
       <h3>Funkcje</h3>
       <ul>
       <?php foreach ((array) ($d['fonctions'] ?? []) as $f): ?>
@@ -128,7 +128,7 @@ else:
       <h2 style="margin-top:22px">Historia wersji</h2>
       <ul class="dziennik">
       <?php foreach ($wersje as $w): ?>
-        <li><time><?= h(agenci_data((string) $w['created_at'], true)) ?></time><b>v<?= (int) $w['wersja'] ?></b> — <?= h((string) $w['note'] ?: '—') ?> <small class="muted"><?= h((string) $w['created_by']) ?></small>
+        <li><time><?= h(agenci_data((string) $w['created_at'], true)) ?></time><b>v<?= (int) $w['wersja'] ?></b>, <?= h((string) $w['note'] ?: '-') ?> <small class="muted"><?= h((string) $w['created_by']) ?></small>
           <?php if ((int) $w['wersja'] !== (int) $a['wersja'] && $isAdmin): ?>
           <form method="post" style="display:inline"><?= console_csrf_field() ?><input type="hidden" name="kod" value="<?= h($kod) ?>">
             <button type="submit" name="przywroc" value="<?= (int) $w['wersja'] ?>" class="ghost">Przywróć</button></form>

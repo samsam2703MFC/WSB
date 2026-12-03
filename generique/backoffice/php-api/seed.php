@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  seed.php — reference/demo data for webshop_mrszoko (engine-agnostic).
+//  seed.php, reference/demo data for webshop_mrszoko (engine-agnostic).
 //  This is the ONLY place default business data lives on the server side; it
 //  mirrors the front-end dev seed so behaviour is identical whether the API is
 //  live or not. Runs once on a fresh database (see wsm_bootstrap()).
@@ -33,8 +33,8 @@ function wsm_seed(PDO $pdo): void {
     // La table reste, vide : plus personne ne la lit.
 
     // ---- Shops --------------------------------------------------------------
-    // AUCUNE. La maquette d'origine peuplait cinq boutiques belges — Bruxelles-
-    // Centre, Anderlecht, Uccle, Schaerbeek, Louvain — avec leur chiffre
+    // AUCUNE. La maquette d'origine peuplait cinq boutiques belges, Bruxelles-
+    // Centre, Anderlecht, Uccle, Schaerbeek, Louvain, avec leur chiffre
     // d'affaires et leur taux d'adoption. C'était le décor d'une démonstration
     // de franchise ; l'affaire réelle est UNE boutique à Wrocław.
     //
@@ -71,10 +71,10 @@ function wsm_seed(PDO $pdo): void {
         ['p-foiegras', 'Katering', 'Foie gras mi-cuit', 28.00, 12.00, 'Opublikowany', '', 1, 0, 41, null, [350, 150, 90, 70]],
         ['p-glace', 'Lody', 'Lody rzemieślnicze', 6.50, 2.10, 'Opublikowany', 'Lato', 0, 0, 30, null, [500, 120, 120, 110]],
         // menu products (menu builder)
-        ['p-midi', 'Menu i zestawy', "Menu lunchowe — Szoko Shop", 8.50, 2.40, 'Opublikowany', '', 0, 0, 0, 'on'],
-        ['p-gouter', 'Menu i zestawy', "Zestaw podwieczorkowy — Szoko Shop", 3.20, 0.90, 'Opublikowany', '', 0, 0, 0, 'on'],
-        ['p-cafe', 'Menu i zestawy', "Café Gourmand — Szoko Shop", 6.50, 2.10, 'Opublikowany', '', 0, 0, 0, 'off'],
-        ['p-brunch', 'Menu i zestawy', "Brunch weekendowy — Szoko Shop", 18.00, 5.50, 'Opublikowany', '', 0, 0, 0, null],
+        ['p-midi', 'Menu i zestawy', "Menu lunchowe, Szoko Shop", 8.50, 2.40, 'Opublikowany', '', 0, 0, 0, 'on'],
+        ['p-gouter', 'Menu i zestawy', "Zestaw podwieczorkowy, Szoko Shop", 3.20, 0.90, 'Opublikowany', '', 0, 0, 0, 'on'],
+        ['p-cafe', 'Menu i zestawy', "Café Gourmand, Szoko Shop", 6.50, 2.10, 'Opublikowany', '', 0, 0, 0, 'off'],
+        ['p-brunch', 'Menu i zestawy', "Brunch weekendowy, Szoko Shop", 18.00, 5.50, 'Opublikowany', '', 0, 0, 0, null],
     ];
     foreach ($products as $i => $p) {
         // Logistique InPost + TVA tpay : gabarit déduit des dimensions.
@@ -142,7 +142,7 @@ function wsm_seed(PDO $pdo): void {
         ['order_confirm', 'PL', 'Twoje zamówienie {{commande_ref}} jest potwierdzone'],
         ['order_ready', 'PL', 'Twoje zamówienie jest gotowe'],
         ['invoice', 'PL', 'Faktura {{commande_ref}}'],
-        ['office_onboarding', 'PL', 'Witamy — Twoje konto {{bureau}}'],
+        ['office_onboarding', 'PL', 'Witamy, Twoje konto {{bureau}}'],
         ['office_reject', 'PL', 'Twój wniosek o przyłączenie'],
         ['delivery_confirmed', 'PL', 'Twoja dostawa {{livraison_ref}} jest potwierdzona'],
     ] as $t) $ins('wsm_email_templates', ['cle' => $t[0], 'langue' => $t[1], 'sujet' => $t[2]]);
@@ -152,8 +152,8 @@ function wsm_seed(PDO $pdo): void {
     // belges de démonstration. Celles-ci n'existent plus (voir plus haut), donc
     // les liens aussi disparaissent : une ligne wsm_user_shops qui désigne une
     // boutique absente n'est pas une donnée, c'est un compte qui ne voit rien.
-    // Les comptes eux-mêmes restent — l'écran Użytkownicy a besoin de montrer
-    // autre chose qu'une seule ligne — mais leur portée redevient le réseau.
+    // Les comptes eux-mêmes restent, l'écran Użytkownicy a besoin de montrer
+    // autre chose qu'une seule ligne, mais leur portée redevient le réseau.
     // Un compte par rôle : c'est ce qui rend l'écran Użytkownicy lisible dès la
     // première ouverture, et ce qui permet de VOIR ce que chaque rôle ouvre
     // sans créer quatre comptes à la main.
@@ -180,34 +180,34 @@ function wsm_seed(PDO $pdo): void {
     // ---- Catchment ----------------------------------------------------------
     foreach ([
         ['Bruxelles Capitale (19 gmin)', '1000 · 1020 · 1030 · 1040 · 1050', 1, 1, null],
-        ['Brabant flamand — peryferie', '1600 · 1700 · 1800 · 3000', 1, 1, null],
+        ['Brabant flamand, peryferie', '1600 · 1700 · 1800 · 3000', 1, 1, null],
     ] as $z) $ins('wsm_catchment', ['name' => $z[0], 'postcodes' => $z[1], 'exclusive' => $z[2], 'active' => $z[3], 'shop_id' => $z[4]]);
 
     // ---- Delivery module ----------------------------------------------------
     // Clients + their delivery points
     $clients = [
         ['CL-0021', 'Le Cirio SA', 'horeca', 'aktywny', 'BE 0421.111.222', '30 dni koniec mies.', 6000, 3200, '250 €', '8 %', 'Miesięczna',
-            ['Brasserie — wejście od tyłu', 'Rue de la Bourse 18, 1000 Bruxelles', '08:00–11:00', 'Pn Wt Śr Cz Pt So', 'QR', 230, 50.8481, 4.3520, ['inpost_locker', 'WAW01M', 'Marszałkowska', '104', '00-026', 'Warszawa', '512340011', 'zamowienia@lecirio.pl']],
+            ['Brasserie, wejście od tyłu', 'Rue de la Bourse 18, 1000 Bruxelles', '08:00–11:00', 'Pn Wt Śr Cz Pt So', 'QR', 230, 50.8481, 4.3520, ['inpost_locker', 'WAW01M', 'Marszałkowska', '104', '00-026', 'Warszawa', '512340011', 'zamowienia@lecirio.pl']],
             ['firma', 'zamowienia@lecirio.pl', '512340011', '', '', '5252248481', 'PL5252248481', 'Marszałkowska', '104', '00-026', 'Warszawa', 'PL']],
         ['CL-0044', 'Rocco Forte', 'horeca', 'aktywny', 'BE 0455.222.333', '30 dni', 8000, 2600, '300 €', '10 %', 'Tygodniowa',
-            ['Kuchnia — rampa serwisowa', "Rue de l'Amigo 1-3, 1000 Bruxelles", '07:30–10:00', 'Pn Wt Śr Cz Pt', 'PIN', 205, 50.8455, 4.3519, ['inpost_courier', '', 'Floriańska', '12', '31-019', 'Kraków', '512340022', 'kuchnia@roccoforte.pl']],
+            ['Kuchnia, rampa serwisowa', "Rue de l'Amigo 1-3, 1000 Bruxelles", '07:30–10:00', 'Pn Wt Śr Cz Pt', 'PIN', 205, 50.8455, 4.3519, ['inpost_courier', '', 'Floriańska', '12', '31-019', 'Kraków', '512340022', 'kuchnia@roccoforte.pl']],
             ['firma', 'kuchnia@roccoforte.pl', '512340022', '', '', '6751745962', 'PL6751745962', 'Floriańska', '12', '31-019', 'Kraków', 'PL']],
-        ['CL-0052', 'Belga SPRL', 'horeca', 'zawieszony', 'BE 0466.333.444', '7 dni', 4000, 4120, '—', '5 %', 'Za dostawę',
-            ['Taras — dostęp Flagey', 'Place Eugène Flagey 18, 1050 Ixelles', '09:00–11:30', 'Wt Śr Cz Pt So', 'Podpis', 60, 50.8275, 4.3705, ['inpost_locker', 'LOD24A', 'Piotrkowska', '58', '90-105', 'Łódź', '512340033', 'biuro@belga.pl']],
+        ['CL-0052', 'Belga SPRL', 'horeca', 'zawieszony', 'BE 0466.333.444', '7 dni', 4000, 4120, '-', '5 %', 'Za dostawę',
+            ['Taras, dostęp Flagey', 'Place Eugène Flagey 18, 1050 Ixelles', '09:00–11:30', 'Wt Śr Cz Pt So', 'Podpis', 60, 50.8275, 4.3705, ['inpost_locker', 'LOD24A', 'Piotrkowska', '58', '90-105', 'Łódź', '512340033', 'biuro@belga.pl']],
             ['firma', 'biuro@belga.pl', '512340033', '', '', '9542752600', 'PL9542752600', 'Piotrkowska', '58', '90-105', 'Łódź', 'PL']],
         ['CL-0060', 'Dandoy', 'retail', 'aktywny', 'BE 0401.444.555', '30 dni', 5000, 1900, '200 €', '6 %', 'Miesięczna',
-            ['Sklep Sablon — tył', 'Rue Charles Buls 14, 1000 Bruxelles', '08:00–10:30', 'Pn Śr Pt', 'QR', 180, 50.8459, 4.3524, ['inpost_courier', '', 'Długa', '7', '80-827', 'Gdańsk', '512340044', 'sklep@dandoy.pl']],
+            ['Sklep Sablon, tył', 'Rue Charles Buls 14, 1000 Bruxelles', '08:00–10:30', 'Pn Śr Pt', 'QR', 180, 50.8459, 4.3524, ['inpost_courier', '', 'Długa', '7', '80-827', 'Gdańsk', '512340044', 'sklep@dandoy.pl']],
             ['firma', 'sklep@dandoy.pl', '512340044', '', '', '5213017228', 'PL5213017228', 'Długa', '7', '80-827', 'Gdańsk', 'PL']],
         ['CL-0071', 'KBC Group', 'corporate', 'aktywny', 'BE 0403.227.515', '30 dni koniec mies.', 12000, 5400, '400 €', '12 %', 'Miesięczna',
-            ['Kafeteria HQ — hala dostaw', 'Havenlaan 2, 3000 Leuven', '07:00–09:00', 'Pn Wt Śr Cz Pt', 'PIN', -15, 50.8798, 4.7005, ['inpost_courier', '', 'Świdnicka', '40', '50-024', 'Wrocław', '512340055', 'kafeteria@kbc.pl']],
+            ['Kafeteria HQ, hala dostaw', 'Havenlaan 2, 3000 Leuven', '07:00–09:00', 'Pn Wt Śr Cz Pt', 'PIN', -15, 50.8798, 4.7005, ['inpost_courier', '', 'Świdnicka', '40', '50-024', 'Wrocław', '512340055', 'kafeteria@kbc.pl']],
             ['firma', 'kafeteria@kbc.pl', '512340055', '', '', '5252248481', 'PL5252248481', 'Świdnicka', '40', '50-024', 'Wrocław', 'PL']],
-        ['CL-0088', 'Événements Sud', 'event', 'prospekt', 'BE 0788.555.666', 'Gotówka', 2000, 0, '—', '0 %', 'Za dostawę',
-            ['Zamek — dostęp kateringu', 'Chaussée de Bruxelles 100, 1410 Waterloo', '11:00–13:00', 'So Nd', 'Zostawienie', -78, 50.7147, 4.3990, ['inpost_locker', 'POZ103', 'Zamkowa', '3', '61-768', 'Poznań', '512340066', 'anna.nowak@example.pl']],
+        ['CL-0088', 'Événements Sud', 'event', 'prospekt', 'BE 0788.555.666', 'Gotówka', 2000, 0, '-', '0 %', 'Za dostawę',
+            ['Zamek, dostęp kateringu', 'Chaussée de Bruxelles 100, 1410 Waterloo', '11:00–13:00', 'So Nd', 'Zostawienie', -78, 50.7147, 4.3990, ['inpost_locker', 'POZ103', 'Zamkowa', '3', '61-768', 'Poznań', '512340066', 'anna.nowak@example.pl']],
             ['osoba', 'anna.nowak@example.pl', '512340066', 'Anna', 'Nowak', '', '', 'Zamkowa', '3', '61-768', 'Poznań', 'PL']],
     ];
     $pointId = [];  // client code → point id
     foreach ($clients as $c) {
-        // Champs tpay (payeur + facture) / InPost (destinataire) — NIP à somme
+        // Champs tpay (payeur + facture) / InPost (destinataire), NIP à somme
         // de contrôle valide, téléphones à 9 chiffres, codes postaux NN-NNN.
         $x = $c[12] ?? [];
         $cid = $ins('wsm_clients', ['code' => $c[0], 'raison' => $c[1], 'seg' => $c[2], 'statut' => $c[3],
@@ -327,7 +327,7 @@ function wsm_seed_bundle(callable $ins, string $pid, string $bid, string $name, 
 }
 
 /**
- * Landing Mister Szoko — peuple wsm_landing_i18n + wsm_landing_products depuis
+ * Landing Mister Szoko, peuple wsm_landing_i18n + wsm_landing_products depuis
  * la SOURCE UNIQUE landing/content_seed.json (aucun texte en dur, ni ici ni
  * dans la page ; app.js utilise le même fichier comme repli hors-API).
  * Idempotent : vide puis réinsère les deux tables (contenu éditorial pur).
@@ -363,13 +363,13 @@ function wsm_seed_landing(PDO $pdo): void {
 }
 
 /**
- * Boutique en ligne — peuple wsm_shop_i18n, wsm_shipping_methods et les
+ * Boutique en ligne, peuple wsm_shop_i18n, wsm_shipping_methods et les
  * colonnes vitrine de wsm_products depuis la SOURCE UNIQUE
  * shop/content_seed.json. Même principe que la landing : un seul fichier
  * décrit le contenu, la base le sert, les pages ne contiennent aucun libellé.
  *
  * Idempotent et NON destructif pour les commandes : les textes et les tarifs
- * sont remplacés, les produits sont créés ou mis à jour — jamais supprimés,
+ * sont remplacés, les produits sont créés ou mis à jour, jamais supprimés,
  * parce qu'une ligne de commande passée y fait référence.
  */
 function wsm_seed_shop(PDO $pdo): void {
@@ -478,7 +478,7 @@ function wsm_sync_content(PDO $pdo): array {
     // wsm_content_forces() pour la règle, identique côté SQL de déploiement.
     [$maj, $sup] = wsm_content_applique_forces($pdo, $livre);
 
-    // Modes de livraison : ajoutés s'ils manquent, jamais retarifés d'office —
+    // Modes de livraison : ajoutés s'ils manquent, jamais retarifés d'office,
     // un prix de port se décide en console, pas au déploiement.
     $sel = $pdo->prepare('SELECT 1 FROM wsm_shipping_methods WHERE id = ?');
     $insS = $pdo->prepare('INSERT INTO wsm_shipping_methods
@@ -518,7 +518,7 @@ function wsm_sync_content(PDO $pdo): array {
  *
  * La synchronisation est un INSERT IGNORE, et c'est la bonne règle par défaut :
  * un libellé retouché depuis Treści ne doit pas être écrasé au déploiement
- * suivant. Elle a un revers exact, et il est silencieux — un texte MODIFIÉ
+ * suivant. Elle a un revers exact, et il est silencieux, un texte MODIFIÉ
  * dans le fichier n'atteint jamais une base qui connaît déjà sa clé. On croit
  * avoir changé la vitrine, le déploiement passe au vert, et le site affiche
  * toujours l'ancienne phrase. Rien ne le signale.
@@ -527,7 +527,7 @@ function wsm_sync_content(PDO $pdo): array {
  * dépôt fait autorité, et celles qui n'ont plus de lecteur. Elle vit ICI et
  * pas dans les deux fonctions de synchronisation, parce que la voie SQLite
  * (développement, tests) et la voie SQL (production) auraient divergé au
- * premier ajout — et c'est la version de production que personne ne relit.
+ * premier ajout, et c'est la version de production que personne ne relit.
  *
  * Y inscrire une clé, c'est décider qu'on reprend la main dessus : ce qui a
  * pu être écrit en console sera remplacé. On le fait pour un bloc réécrit, pas
@@ -538,34 +538,67 @@ function wsm_sync_content(PDO $pdo): array {
 /**
  * DES REMPLACEMENTS EN PLACE, pas des réécritures.
  *
- * « force » remplace une valeur entière par celle du fichier — donc écrase ce
+ * « force » remplace une valeur entière par celle du fichier, donc écrase ce
  * que quelqu'un a tapé dans Treści. Pour retirer un CARACTÈRE de tout le site,
  * c'est trop brutal : on perdrait les descriptions écrites à la main pour
  * corriger une ponctuation.
  *
  * Ici on retouche la valeur telle qu'elle est en base, où qu'elle vienne :
- * REPLACE() sur la colonne. Le tiret cadratin part, le reste du texte — y
- * compris ce qui a été écrit après la livraison — ne bouge pas.
+ * REPLACE() sur la colonne. Le tiret cadratin part, le reste du texte, y
+ * compris ce qui a été écrit après la livraison, ne bouge pas.
  *
  * Idempotent : rejoué, il ne trouve plus rien à remplacer.
  *
  * @return list<array{0:string,1:string,2:string,3:string}> [table, colonne, de, vers]
  */
 function wsm_content_remplacements(): array {
-    return [
-        // Le tiret cadratin ne doit plus paraître sur la vitrine. Les 86
-        // occurrences livrées étaient toutes de la forme « espace — espace »,
-        // donc une seule règle suffit, et la virgule se lit naturellement en
-        // polonais : « Dostawa gratis — próg osiągnięty » devient « Dostawa
-        // gratis, próg osiągnięty ».
-        ['wsm_shop_i18n', 'v', ' — ', ', '],
-        // PAS DE NOM DE MARQUE ICI. Une règle jouée à chaque déploiement ne
-        // distingue pas « jamais touché » de « réécrit exprès » : avec
-        // « Mister Szoko → Market Levano » ici, l'équipe ne pouvait plus
-        // écrire « Mister Szoko » nulle part — or c'est ce que dit le logo
-        // qu'elle vient de reprendre. Les changements de nom sont des
-        // migrations à un seul coup : wsm_content_jednorazowe().
+    // LE TIRET CADRATIN NE PARAÎT PLUS SUR AUCUN FRONT (décembre 2026) :
+    // vitrine, page d'origine, pages et blocs de Treści, slajdy, e-maux,
+    // noms de produit, formulaires. D'abord sur la vitrine seule (wsm_shop_i18n,
+    // « espace tiret espace » → virgule), maintenant partout où un texte
+    // livré, ou tapé ensuite dans la console, arrive devant un client.
+    //
+    // La virgule se lit naturellement dans toutes les langues de la boutique :
+    // « Dostawa gratis [tiret] próg osiągnięty » devient « Dostawa gratis,
+    // próg osiągnięty ». Le tiret est écrit \u{2014} : le code lui-même n'en porte
+    // plus un seul, et une recherche du caractère dans le dépôt ne trouve que
+    // ce qui reconnaît un ancien texte.
+    //
+    // L'ORDRE COMPTE : d'abord la forme courante (espace des deux côtés), puis
+    // le tiret en tête de ligne (une signature « [tiret] Szoko Shop » : il part), en fin
+    // de ligne (virgule), en tête de texte (il part), et ce qui reste, collé
+    // (« 10[tiret]20 », une case vide) devient un trait d'union.
+    $d = "\u{2014}";
+    $regles = [[" $d ", ', '], ["\n$d ", "\n"], [" $d", ','], ["$d ", ''], [$d, '-']];
+    $colonnes = [
+        'wsm_shop_i18n'      => ['v'],
+        'wsm_landing_i18n'   => ['v'],
+        'wsm_mail_templates' => ['name', 'subject', 'body'],
+        'wsm_email_templates' => ['sujet'],
+        'wsm_page_i18n'      => ['title', 'lead', 'body', 'meta_desc', 'cta_label'],
+        'wsm_section_i18n'   => ['title', 'lead', 'body', 'cta_label', 'items'],
+        'wsm_slide_i18n'     => ['eyebrow', 'title', 'tekst', 'cta_label'],
+        'wsm_products'       => ['nom', 'badge'],
+        'wsm_categories'     => ['name'],
+        'wsm_shops'          => ['nom'],
+        'wsm_bundles'        => ['name', 'description'],
+        'wsm_bundle_slots'   => ['label'],
+        'wsm_discount_tiers' => ['label'],
+        'wsm_forms'          => ['nazwa', 'wstep', 'podziekowanie', 'pola'],
     ];
+    // PAS DE NOM DE MARQUE ICI. Une règle jouée à chaque déploiement ne
+    // distingue pas « jamais touché » de « réécrit exprès » : avec
+    // « Mister Szoko → Market Levano » ici, l'équipe ne pouvait plus
+    // écrire « Mister Szoko » nulle part, or c'est ce que dit le logo
+    // qu'elle vient de reprendre. Les changements de nom sont des
+    // migrations à un seul coup : wsm_content_jednorazowe().
+    $out = [];
+    foreach ($colonnes as $table => $cols) {
+        foreach ($cols as $col) {
+            foreach ($regles as [$de, $vers]) $out[] = [$table, $col, $de, $vers];
+        }
+    }
+    return $out;
 }
 
 /**
@@ -576,7 +609,7 @@ function wsm_content_remplacements(): array {
  * reposé dans Dostawa. Ces opérations-ci ne passent qu'UNE fois par base :
  * un marqueur dans wsm_settings (« migracja.<nom> ») dit qu'elles ont eu
  * lieu, et le déploiement suivant les saute. Même liste pour la voie
- * SQLite et pour le SQL de production — lue au même endroit.
+ * SQLite et pour le SQL de production, lue au même endroit.
  *
  * Chaque opération ne touche que ce qui est encore LIVRÉ : un REPLACE ne
  * remplace que le nom, une mise à jour exige la valeur d'origine mot pour
@@ -599,11 +632,11 @@ function wsm_content_jednorazowe(): array {
     }
     // (Cette migration passait aussi pro@misterszoko.com → MarketLevano@gmail.com.
     // L'équipe a repris l'ancienne adresse fin octobre : l'opération est
-    // retirée — jouée sur une base neuve, elle aurait défait ce retour. En
+    // retirée, jouée sur une base neuve, elle aurait défait ce retour. En
     // production elle a déjà eu lieu, et migracja.2026_10_email_pro la défait.)
     $ops['migracja.2026_10_szoko_shop'] = $nom;
 
-    // DARMOWA DOSTAWA OD 700 ZŁ, WYSYŁKA DO 12:00 — la politique annoncée par
+    // DARMOWA DOSTAWA OD 700 ZŁ, WYSYŁKA DO 12:00, la politique annoncée par
     // l'équipe. Les seuils livrés (200 zł Paczkomat, 300 zł kurier) passent à
     // 700 zł ; un seuil déjà réglé autrement dans Dostawa ne bouge pas. Les
     // deux phrases des promesses suivent : l'heure dans un seul texte
@@ -627,7 +660,7 @@ function wsm_content_jednorazowe(): array {
 
     // ADRES DO ZWROTÓW W REGULAMINIE (tpay, octobre 2026). Le règlement vit
     // en base : le fichier de contenu ne le réécrit plus. La phrase entre
-    // devant une phrase d'ancrage restée telle que livrée — un paragraphe
+    // devant une phrase d'ancrage restée telle que livrée, un paragraphe
     // réécrit dans Treści n'est pas touché, et le contrôle de déploiement dit
     // alors que l'adresse manque au règlement. {adres_zwrotu} est rempli à
     // l'affichage (zwrot_adres) : changer l'adresse ne demande pas de
@@ -641,8 +674,8 @@ function wsm_content_jednorazowe(): array {
 
     // L'ANCIENNE ADRESSE ET LE NUMÉRO AVEC +48 (fin octobre 2026). L'équipe
     // reprend pro@misterszoko.com partout où MarketLevano@gmail.com était
-    // écrit — textes de la boutique, de la page d'origine, messages aux
-    // clients —, sous toutes les casses qu'une main a pu taper. Le numéro
+    // écrit, textes de la boutique, de la page d'origine, messages aux
+    // clients, sous toutes les casses qu'une main a pu taper. Le numéro
     // passe à « +48 660 884 677 », seulement là où il est encore tel que livré.
     $m = [];
     foreach (['MarketLevano@gmail.com', 'marketlevano@gmail.com', 'Marketlevano@gmail.com', 'MARKETLEVANO@GMAIL.COM'] as $ancien) {
@@ -678,7 +711,7 @@ function wsm_content_jednorazowe(): array {
     // nommaient tpay changent PHRASE PAR PHRASE (REPLACE) : un paragraphe déjà
     // réécrit dans Treści garde ses mots, et le contrôle de déploiement dit
     // alors qu'il nomme encore tpay. Le règlement et la politique : à faire
-    // relire — l'opérateur change, donc le destinataire des données aussi.
+    // relire, l'opérateur change, donc le destinataire des données aussi.
     $s = [];
     foreach ([
         ['pl', 'checkout.pay_info', 'Płatność obsługuje tpay.com. Po złożeniu zamówienia przeniesiemy Cię na stronę płatności.', 'Płatność obsługuje Stripe. Po złożeniu zamówienia zapłacisz na następnej stronie sklepu — BLIK, Przelewy24, kartą, Apple Pay lub Google Pay.'],
@@ -699,8 +732,8 @@ function wsm_content_jednorazowe(): array {
     $ops['migracja.2026_10_stripe'] = $s;
 
     // LA MÊME, APRÈS LA VIRGULE. wsm_content_remplacements() change à chaque
-    // déploiement « — » en « , » : en base, la ligne de la politique se lit
-    // « **operator płatności**, Krajowy Integrator… » — la migration ci-dessus
+    // déploiement «, » en « , » : en base, la ligne de la politique se lit
+    // « **operator płatności**, Krajowy Integrator… », la migration ci-dessus
     // cherchait le tiret, et le déploiement l'a dit (« 1 tekst wspomina
     // tpay »). Les deux graphies, cette fois.
     $s2 = [];
@@ -768,7 +801,7 @@ function wsm_content_applique_jednorazowe(PDO $pdo): int {
 /**
  * LE MÉNAGE : ce qui reste d'une maquette et qu'on ne veut plus voir.
  *
- * Cinq catégories — Pieczywo, Lody, Katering… — sont arrivées avec la maquette
+ * Cinq catégories, Pieczywo, Lody, Katering… sont arrivées avec la maquette
  * de boulangerie qui a précédé la chocolaterie. Le champ est obligatoire sur
  * chaque produit, donc on choisissait forcément une étiquette fausse. Et deux
  * produits « test-dpd-… », nés d'une mise au point du transporteur, se
@@ -779,7 +812,7 @@ function wsm_content_applique_jednorazowe(PDO $pdo): int {
  *  · ON NE SUPPRIME RIEN. La colonne category_id est NOT NULL : une catégorie
  *    effacée laisserait ses produits avec une référence morte. Un produit
  *    effacé emporterait le sens des commandes et des factures qui le nomment.
- *    On désactive, on masque — l'histoire reste lisible.
+ *    On désactive, on masque, l'histoire reste lisible.
  *  · UNE CATÉGORIE QUI TIENT ENCORE UN PRODUIT N'EST PAS TOUCHÉE. Si quelqu'un
  *    s'en sert pour de vrai, la maquette n'est plus une maquette.
  *
@@ -793,7 +826,7 @@ function wsm_content_menage(): array {
     // une catégorie active parce qu'un produit qu'on s'apprête à masquer y était
     // encore rangé.
     $ops = [
-        // Les produits de mise au point DPD : masqués, pas effacés — une
+        // Les produits de mise au point DPD : masqués, pas effacés, une
         // commande de test peut les nommer, et un document doit rester lisible.
         ['UPDATE wsm_products SET shop_visible = 0 WHERE id LIKE ? AND shop_visible = 1',
          ['test-dpd-%']],
@@ -801,7 +834,7 @@ function wsm_content_menage(): array {
     foreach (['Pieczywo', 'Ciasta świeże', 'Katering', 'Lody', 'Menu i zestawy'] as $nom) {
         // « Aucun produit VISIBLE », pas « aucun produit » : les articles de
         // l'ancienne maquette dorment déjà, masqués, dans ces rayons. Exiger
-        // la table vide n'aurait jamais rien retiré — la boutique garderait
+        // la table vide n'aurait jamais rien retiré, la boutique garderait
         // pour toujours un menu déroulant qui propose surtout du faux.
         //
         // Les produits gardent leur référence : la colonne est NOT NULL, et
@@ -813,7 +846,7 @@ function wsm_content_menage(): array {
     // LE TITRE DU CATALOGUE, quand il est encore celui d'origine. La
     // boutique vend aussi des sucres et des farines : « Nasze czekolady »
     // au-dessus d'un rayon « Mąki » serait faux. On ne remplace que la phrase
-    // LIVRÉE, mot pour mot — un titre retouché dans Treści reste intact.
+    // LIVRÉE, mot pour mot, un titre retouché dans Treści reste intact.
     foreach ([['pl', 'Nasze czekolady', 'Nasze produkty'], ['uk', 'Наш шоколад', 'Наші продукти'],
               ['en', 'Our chocolate', 'Our products']] as [$l, $de, $vers]) {
         $ops[] = ['UPDATE wsm_shop_i18n SET v = ? WHERE k = ? AND lang = ? AND v = ?', [$vers, 'catalog.title', $l, $de]];
@@ -924,7 +957,7 @@ function wsm_content_livre(): array {
             $out['ship'][] = [
                 'id' => (string) ($m['id'] ?? ''), 'carrier' => (string) ($m['carrier'] ?? 'inpost'),
                 // 'punkt' ou 'adres'. Sans ce champ, une méthode livrée
-                // arriverait en base sur le défaut de la colonne — « adres » —
+                // arriverait en base sur le défaut de la colonne, « adres »,
                 // et un Paczkomat réclamerait une rue au client.
                 'kind' => (string) ($m['kind'] ?? 'adres'),
                 'sort_order' => (int) ($m['sort_order'] ?? 0), 'active' => (int) ($m['active'] ?? 1),
@@ -945,7 +978,7 @@ function wsm_content_livre(): array {
  *
  * Pas par goût de l'obscurité : ces chaînes sont du contenu éditorial en trois
  * langues, pleines d'apostrophes, de guillemets, d'accents et de retours à la
- * ligne. Les échapper à la main, c'est une famille de bogues — et une famille
+ * ligne. Les échapper à la main, c'est une famille de bogues, et une famille
  * d'injections. En hexadécimal il n'y a plus rien à échapper : les octets
  * passent tels quels, et l'introducteur `_utf8mb4` dit à MySQL comment les
  * lire. La chaîne vide n'a pas d'hexadécimal, d'où le cas à part.
@@ -959,13 +992,13 @@ function wsm_sql_txt(string $s): string {
  *
  * Pourquoi cette voie existe : le php en ligne de commande du serveur de
  * production n'a pas pdo_mysql. `php migrate.php --sync-content` n'y a donc
- * JAMAIS rien fait, et l'échec était avalé par un `|| echo` — trois
+ * JAMAIS rien fait, et l'échec était avalé par un `|| echo`, trois
  * déploiements verts n'ont rien synchronisé. Émettre du SQL ne demande aucune
  * base : le serveur peut le faire, et le client mysql, lui, marche.
  *
  * `INSERT IGNORE` porte exactement la règle du mode exécuté : la clé primaire
- * est (lang, k), donc un libellé déjà présent — y compris retouché depuis la
- * console — est laissé intact.
+ * est (lang, k), donc un libellé déjà présent, y compris retouché depuis la
+ * console, est laissé intact.
  */
 function wsm_sync_content_sql(): string {
     $livre = wsm_content_livre();
@@ -974,7 +1007,7 @@ function wsm_sync_content_sql(): string {
     // ── LA COLONNE AVANT LA LIGNE ────────────────────────────────────────
     //
     // Ce SQL tourne AVANT que l'application ait démarré une seule fois. Or
-    // c'est wsm_bootstrap() — donc le SAPI web, donc une visite — qui ajoute
+    // c'est wsm_bootstrap(), donc le SAPI web, donc une visite, qui ajoute
     // les colonnes récentes. Résultat au déploiement 90 : le SQL nommait la
     // colonne `kind`, MySQL ne la connaissait pas encore, tout le lot est
     // tombé, et le `|| echo` a avalé l'échec. La méthode DPD n'est jamais
@@ -988,7 +1021,7 @@ function wsm_sync_content_sql(): string {
         // Littéraux ASCII SIMPLES ici, pas les hexadécimaux utf8mb4 utilisés
         // pour le contenu : information_schema porte ses propres collations, et
         // comparer un _utf8mb4 à ses colonnes peut lever « Illegal mix of
-        // collations » — ce qui ferait tomber tout le lot, exactement comme la
+        // collations », ce qui ferait tomber tout le lot, exactement comme la
         // colonne manquante vient de le faire. Un nom de table et un nom de
         // colonne n'ont de toute façon jamais d'accent.
         $out[] = "SET @c := (SELECT COUNT(*) FROM information_schema.columns"
@@ -996,7 +1029,7 @@ function wsm_sync_content_sql(): string {
                . " AND column_name = '$col');";
         // L'ordre voyage DANS une chaîne SQL : ses propres apostrophes doivent
         // donc être doublées. Sans ça, « DEFAULT 'adres' » referme la chaîne au
-        // milieu et MySQL refuse tout le lot — le défaut qu'on est en train de
+        // milieu et MySQL refuse tout le lot, le défaut qu'on est en train de
         // réparer, reproduit un étage plus bas.
         $ordre = str_replace("'", "''", "ALTER TABLE `$table` ADD COLUMN `$col` $decl");
         $out[] = "SET @s := IF(@c = 0, '$ordre', 'SELECT 1');";
@@ -1007,7 +1040,7 @@ function wsm_sync_content_sql(): string {
     // Ce SQL tourne avant que l'application ait démarré une seule fois, donc
     // avant que wsm_bootstrap() ait pu poser min_weight_g. Sans cet ordre,
     // l'INSERT de Fresh Logistic nomme une colonne inconnue et TOUT le lot
-    // tombe — y compris les libellés des autres transporteurs.
+    // tombe, y compris les libellés des autres transporteurs.
     $ajoute('wsm_shipping_methods', 'min_weight_g', 'INT NOT NULL DEFAULT 0');
 
     // ─── LES TEXTES QU'INSERT IGNORE N'AURAIT JAMAIS LIVRÉS ──────────────
@@ -1205,7 +1238,7 @@ We will write again as soon as the parcel is on its way.
 Szoko Shop", 'zamowienie'];
 
     // ---- Commande au-delà du stock ----------------------------------------
-    $t[] = ['na_zamowienie', 'pl', 'Zamówienie ponad stan — kontakt', 'Zamówienie {{numer}} — skontaktujemy się mailowo',
+    $t[] = ['na_zamowienie', 'pl', 'Zamówienie ponad stan, kontakt', 'Zamówienie {{numer}}, skontaktujemy się mailowo',
 "Dzień dobry {{imie}},
 
 zamówienie {{numer}} zostało przyjęte. Część pozycji robimy dla Państwa
@@ -1217,7 +1250,7 @@ Reszta zamówienia czeka spakowana. Podgląd: {{link}}
 
 Szoko Shop", 'na_zamowienie'];
 
-    $t[] = ['na_zamowienie', 'uk', 'Замовлення понад запас — контакт', 'Замовлення {{numer}} — ми напишемо вам',
+    $t[] = ['na_zamowienie', 'uk', 'Замовлення понад запас, контакт', 'Замовлення {{numer}}, ми напишемо вам',
 "Доброго дня, {{imie}}!
 
 Замовлення {{numer}} прийнято. Частину позицій ми виготовляємо свіжими,
@@ -1229,7 +1262,7 @@ Szoko Shop", 'na_zamowienie'];
 
 Szoko Shop", 'na_zamowienie'];
 
-    $t[] = ['na_zamowienie', 'en', 'Order beyond stock — contact', 'Order {{numer}} — we will contact you by e-mail',
+    $t[] = ['na_zamowienie', 'en', 'Order beyond stock, contact', 'Order {{numer}}, we will contact you by e-mail',
 "Hello {{imie}},
 
 order {{numer}} has been accepted. Some items are made fresh for you,
@@ -1298,7 +1331,7 @@ Tracking: {{link}}
 Szoko Shop", 'wysylka'];
 
     // ---- Demande de paiement (proforma) ------------------------------------
-    $t[] = ['zadanie_zaplaty', 'pl', 'Prośba o płatność', 'Prośba o płatność — {{numer}}',
+    $t[] = ['zadanie_zaplaty', 'pl', 'Prośba o płatność', 'Prośba o płatność, {{numer}}',
 "Dzień dobry {{imie}},
 
 w załączeniu prośba o płatność za zamówienie {{numer}} na kwotę {{kwota}}.
@@ -1313,7 +1346,7 @@ Po zaksięgowaniu wpłaty wystawimy fakturę i ruszamy z realizacją.
 
 Szoko Shop", 'zadanie_zaplaty'];
 
-    $t[] = ['zadanie_zaplaty', 'en', 'Payment request', 'Payment request — {{numer}}',
+    $t[] = ['zadanie_zaplaty', 'en', 'Payment request', 'Payment request, {{numer}}',
 "Hello {{imie}},
 
 please find our payment request for order {{numer}}, total {{kwota}}.
@@ -1328,7 +1361,7 @@ We issue the invoice and start production as soon as the payment clears.
 
 Szoko Shop", 'zadanie_zaplaty'];
 
-    $t[] = ['zadanie_zaplaty', 'uk', 'Запит на оплату', 'Запит на оплату — {{numer}}',
+    $t[] = ['zadanie_zaplaty', 'uk', 'Запит на оплату', 'Запит на оплату, {{numer}}',
 "Доброго дня, {{imie}}!
 
 Надсилаємо запит на оплату замовлення {{numer}} на суму {{kwota}}.
@@ -1344,39 +1377,39 @@ Szoko Shop", 'zadanie_zaplaty'];
 Szoko Shop", 'zadanie_zaplaty'];
 
     // ---- Relance ------------------------------------------------------------
-    $t[] = ['przypomnienie', 'pl', 'Przypomnienie o płatności', 'Przypomnienie — {{numer}} po terminie',
+    $t[] = ['przypomnienie', 'pl', 'Przypomnienie o płatności', 'Przypomnienie, {{numer}} po terminie',
 "Dzień dobry {{imie}},
 
 przypominamy o niezapłaconej fakturze {{numer}} na kwotę {{kwota}},
 z terminem płatności {{termin}}.
 
 Jeśli przelew został już wykonany, prosimy potraktować tę wiadomość jako
-bezprzedmiotową i dać nam znać — sprawdzimy księgowanie.
+bezprzedmiotową i dać nam znać, sprawdzimy księgowanie.
 
 Rachunek: {{rachunek}}
 
 Szoko Shop", 'przypomnienie'];
 
-    $t[] = ['przypomnienie', 'en', 'Payment reminder', 'Reminder — {{numer}} overdue',
+    $t[] = ['przypomnienie', 'en', 'Payment reminder', 'Reminder, {{numer}} overdue',
 "Hello {{imie}},
 
 a reminder about unpaid invoice {{numer}}, total {{kwota}}, due {{termin}}.
 
 If the transfer has already been made, please disregard this message and let
-us know — we will check our records.
+us know, we will check our records.
 
 Account: {{rachunek}}
 
 Szoko Shop", 'przypomnienie'];
 
-    $t[] = ['przypomnienie', 'uk', 'Нагадування про оплату', 'Нагадування — {{numer}} прострочено',
+    $t[] = ['przypomnienie', 'uk', 'Нагадування про оплату', 'Нагадування, {{numer}} прострочено',
 "Доброго дня, {{imie}}!
 
 Нагадуємо про несплачений рахунок {{numer}} на суму {{kwota}},
-термін оплати — {{termin}}.
+термін оплати, {{termin}}.
 
 Якщо переказ уже здійснено, просимо вважати це повідомлення неактуальним
-і повідомити нас — ми перевіримо зарахування.
+і повідомити нас, ми перевіримо зарахування.
 
 Рахунок: {{rachunek}}
 
@@ -1451,7 +1484,7 @@ Szoko Shop", 'wyslane'];
     $t[] = ['dostarczone', 'pl', 'Dostarczone', 'Zamówienie {{numer}} dostarczone',
 "Dzień dobry {{imie}},
 
-zamówienie {{numer}} zostało dostarczone. Mamy nadzieję, że wszystko dotarło w porządku —
+zamówienie {{numer}} zostało dostarczone. Mamy nadzieję, że wszystko dotarło w porządku,
 jeśli coś jest nie tak, prosimy o odpowiedź na tę wiadomość.
 
 Szoko Shop", 'dostarczone'];
@@ -1459,7 +1492,7 @@ Szoko Shop", 'dostarczone'];
     $t[] = ['dostarczone', 'en', 'Delivered', 'Order {{numer}} delivered',
 "Hello {{imie}},
 
-order {{numer}} has been delivered. We hope everything arrived in good condition —
+order {{numer}} has been delivered. We hope everything arrived in good condition,
 if anything is wrong, simply reply to this message.
 
 Szoko Shop", 'dostarczone'];
@@ -1467,7 +1500,7 @@ Szoko Shop", 'dostarczone'];
     $t[] = ['dostarczone', 'uk', 'Доставлено', 'Замовлення {{numer}} доставлено',
 "Доброго дня, {{imie}}!
 
-Замовлення {{numer}} доставлено. Сподіваємось, усе прибуло в порядку —
+Замовлення {{numer}} доставлено. Сподіваємось, усе прибуло в порядку,
 якщо щось не так, просто дайте відповідь на цей лист.
 
 Szoko Shop", 'dostarczone'];
@@ -1476,7 +1509,7 @@ Szoko Shop", 'dostarczone'];
 "Dzień dobry {{imie}},
 
 zamówienie {{numer}} zostało anulowane. Jeśli była to pomyłka albo płatność już wyszła,
-prosimy o kontakt — wyjaśnimy to od razu.
+prosimy o kontakt, wyjaśnimy to od razu.
 
 Szoko Shop", 'anulowane'];
 
@@ -1484,7 +1517,7 @@ Szoko Shop", 'anulowane'];
 "Hello {{imie}},
 
 order {{numer}} has been cancelled. If this was a mistake, or your payment has already left,
-please get in touch — we will sort it out straight away.
+please get in touch, we will sort it out straight away.
 
 Szoko Shop", 'anulowane'];
 
@@ -1492,7 +1525,7 @@ Szoko Shop", 'anulowane'];
 "Доброго дня, {{imie}}!
 
 Замовлення {{numer}} скасовано. Якщо це помилка або оплата вже пішла,
-будь ласка, зв'яжіться з нами — ми одразу все з'ясуємо.
+будь ласка, зв'яжіться з нами, ми одразу все з'ясуємо.
 
 Szoko Shop", 'anulowane'];
 
@@ -1502,7 +1535,7 @@ Szoko Shop", 'anulowane'];
     $t[] = ['formularz', 'pl', 'Potwierdzenie kontaktu', 'Otrzymaliśmy Twoją wiadomość',
 "Dzień dobry {{imie}},
 
-dziękujemy za wiadomość — temat: {{temat}}. Zapisaliśmy ją i odpowiemy
+dziękujemy za wiadomość, temat: {{temat}}. Zapisaliśmy ją i odpowiemy
 tak szybko, jak to możliwe.
 
 Ten e-mail jest tylko potwierdzeniem: nie trzeba na niego odpowiadać.
@@ -1513,7 +1546,7 @@ Szoko Shop
     $t[] = ['formularz', 'en', 'Contact confirmation', 'We have received your message',
 "Hello {{imie}},
 
-thank you for writing — subject: {{temat}}. Your message has been saved and
+thank you for writing, subject: {{temat}}. Your message has been saved and
 we will get back to you as soon as we can.
 
 This e-mail is a confirmation only; there is no need to reply to it.
@@ -1524,10 +1557,10 @@ Szoko Shop
     $t[] = ['formularz', 'uk', 'Підтвердження звернення', 'Ми отримали ваше повідомлення',
 "Доброго дня, {{imie}}!
 
-Дякуємо за звернення — тема: {{temat}}. Ми зберегли ваше повідомлення
+Дякуємо за звернення, тема: {{temat}}. Ми зберегли ваше повідомлення
 й відповімо якнайшвидше.
 
-Цей лист — лише підтвердження, відповідати на нього не потрібно.
+Цей лист, лише підтвердження, відповідати на нього не потрібно.
 
 Szoko Shop
 {{sklep}}", 'formularz'];
@@ -1536,7 +1569,7 @@ Szoko Shop
     //  ELLE PORTE LE LIEN, PAS UN RIB. Le client a choisi ses articles et
     //  s'est arrêté au paiement : lui demander un virement le fait renoncer
     //  une seconde fois. Et le ton reste celui d'un rappel, jamais d'une
-    //  relance de recouvrement — il ne doit rien, il n'a pas fini.
+    //  relance de recouvrement, il ne doit rien, il n'a pas fini.
     $t[] = ['niedokonczone', 'pl', 'Zamówienie czeka', 'Twoje zamówienie {{numer}} czeka na opłacenie',
 "Dzień dobry {{imie}},
 
@@ -1547,7 +1580,7 @@ zamówienie {{numer}} jest gotowe, brakuje tylko płatności:
 Do zapłaty: {{kwota}}. Płatność zajmie chwilę:
 {{link}}
 
-Jeśli zmieniłeś zdanie — nic nie musisz robić, zamówienie samo wygaśnie.
+Jeśli zmieniłeś zdanie, nic nie musisz robić, zamówienie samo wygaśnie.
 
 Szoko Shop
 {{sklep}}", 'niedokonczone'];
@@ -1555,14 +1588,14 @@ Szoko Shop
     $t[] = ['niedokonczone', 'en', 'Your order is waiting', 'Your order {{numer}} is waiting for payment',
 "Hello {{imie}},
 
-order {{numer}} is ready — only the payment is missing:
+order {{numer}} is ready, only the payment is missing:
 
 {{pozycje}}
 
 Amount: {{kwota}}. Paying takes a moment:
 {{link}}
 
-Changed your mind? Do nothing — the order will simply expire.
+Changed your mind? Do nothing, the order will simply expire.
 
 Szoko Shop
 {{sklep}}", 'niedokonczone'];
@@ -1570,24 +1603,24 @@ Szoko Shop
     $t[] = ['niedokonczone', 'uk', 'Замовлення чекає', 'Ваше замовлення {{numer}} чекає на оплату',
 "Доброго дня, {{imie}}!
 
-Замовлення {{numer}} готове — бракує лише оплати:
+Замовлення {{numer}} готове, бракує лише оплати:
 
 {{pozycje}}
 
 До сплати: {{kwota}}. Оплата займе хвилину:
 {{link}}
 
-Передумали? Нічого не робіть — замовлення просто скасується.
+Передумали? Нічого не робіть, замовлення просто скасується.
 
 Szoko Shop
 {{sklep}}", 'niedokonczone'];
 
     // Le dernier message le DIT. « Ostatnie » évite au client de se demander
     // combien il en recevra encore, et nous évite d'en envoyer un troisième.
-    $t[] = ['niedokonczone2', 'pl', 'Ostatnie przypomnienie', 'Ostatnie przypomnienie — {{numer}}',
+    $t[] = ['niedokonczone2', 'pl', 'Ostatnie przypomnienie', 'Ostatnie przypomnienie, {{numer}}',
 "Dzień dobry {{imie}},
 
-to ostatnia wiadomość w sprawie zamówienia {{numer}} — więcej nie napiszemy.
+to ostatnia wiadomość w sprawie zamówienia {{numer}}, więcej nie napiszemy.
 
 Do zapłaty: {{kwota}}
 {{link}}
@@ -1597,10 +1630,10 @@ Jeśli nie chcesz go realizować, po prostu zignoruj ten list.
 Szoko Shop
 {{sklep}}", 'niedokonczone2'];
 
-    $t[] = ['niedokonczone2', 'en', 'Last reminder', 'Last reminder — {{numer}}',
+    $t[] = ['niedokonczone2', 'en', 'Last reminder', 'Last reminder, {{numer}}',
 "Hello {{imie}},
 
-this is the last message about order {{numer}} — we will not write again.
+this is the last message about order {{numer}}, we will not write again.
 
 Amount: {{kwota}}
 {{link}}
@@ -1610,10 +1643,10 @@ If you no longer want it, simply ignore this e-mail.
 Szoko Shop
 {{sklep}}", 'niedokonczone2'];
 
-    $t[] = ['niedokonczone2', 'uk', 'Останнє нагадування', 'Останнє нагадування — {{numer}}',
+    $t[] = ['niedokonczone2', 'uk', 'Останнє нагадування', 'Останнє нагадування, {{numer}}',
 "Доброго дня, {{imie}}!
 
-Це останній лист щодо замовлення {{numer}} — більше не писатимемо.
+Це останній лист щодо замовлення {{numer}}, більше не писатимемо.
 
 До сплати: {{kwota}}
 {{link}}
@@ -1626,7 +1659,7 @@ Szoko Shop
     // ---- Abonnement : l'échéance est PRÊTE, elle n'est pas PRÉLEVÉE --------
     //  Ce texte est le contrat. Rien n'est débité : la boutique n'enregistre
     //  aucune carte. Écrire « pobraliśmy » ferait du premier renouvellement
-    //  un litige — et donnerait raison au client.
+    //  un litige, et donnerait raison au client.
 
 
 
@@ -1649,7 +1682,7 @@ Wir melden uns, sobald das Paket unterwegs ist.
 
 Szoko Shop", 'zamowienie'];
 
-    $t[] = ['na_zamowienie', 'de', 'Bestellung über Lagerbestand — Kontakt', 'Bestellung {{numer}} — wir melden uns per E-Mail',
+    $t[] = ['na_zamowienie', 'de', 'Bestellung über Lagerbestand, Kontakt', 'Bestellung {{numer}}, wir melden uns per E-Mail',
 "Hallo {{imie}},
 
 deine Bestellung {{numer}} ist eingegangen. Einige Artikel stellen wir frisch für dich her,
@@ -1679,7 +1712,7 @@ Sendungsverfolgung: {{link}}
 
 Szoko Shop", 'wysylka'];
 
-    $t[] = ['zadanie_zaplaty', 'de', 'Zahlungsaufforderung', 'Zahlungsaufforderung — {{numer}}',
+    $t[] = ['zadanie_zaplaty', 'de', 'Zahlungsaufforderung', 'Zahlungsaufforderung, {{numer}}',
 "Hallo {{imie}},
 
 anbei unsere Zahlungsaufforderung für die Bestellung {{numer}} über {{kwota}}.
@@ -1694,13 +1727,13 @@ Sobald die Zahlung eingegangen ist, stellen wir die Rechnung aus und legen los.
 
 Szoko Shop", 'zadanie_zaplaty'];
 
-    $t[] = ['przypomnienie', 'de', 'Zahlungserinnerung', 'Erinnerung — {{numer}} überfällig',
+    $t[] = ['przypomnienie', 'de', 'Zahlungserinnerung', 'Erinnerung, {{numer}} überfällig',
 "Hallo {{imie}},
 
 wir möchten dich an die offene Rechnung {{numer}} über {{kwota}} erinnern, fällig am {{termin}}.
 
 Falls du die Überweisung bereits getätigt hast, betrachte diese Nachricht bitte als gegenstandslos und
-gib uns kurz Bescheid — wir prüfen den Zahlungseingang.
+gib uns kurz Bescheid, wir prüfen den Zahlungseingang.
 
 Konto: {{rachunek}}
 
@@ -1730,7 +1763,7 @@ Szoko Shop", 'wyslane'];
     $t[] = ['dostarczone', 'de', 'Zugestellt', 'Bestellung {{numer}} zugestellt',
 "Hallo {{imie}},
 
-deine Bestellung {{numer}} wurde zugestellt. Wir hoffen, dass alles gut angekommen ist —
+deine Bestellung {{numer}} wurde zugestellt. Wir hoffen, dass alles gut angekommen ist,
 falls etwas nicht stimmt, antworte einfach auf diese Nachricht.
 
 Szoko Shop", 'dostarczone'];
@@ -1739,14 +1772,14 @@ Szoko Shop", 'dostarczone'];
 "Hallo {{imie}},
 
 deine Bestellung {{numer}} wurde storniert. Falls das ein Versehen war oder deine Zahlung bereits unterwegs ist,
-melde dich bitte bei uns — wir klären das sofort.
+melde dich bitte bei uns, wir klären das sofort.
 
 Szoko Shop", 'anulowane'];
 
     $t[] = ['formularz', 'de', 'Kontaktbestätigung', 'Wir haben deine Nachricht erhalten',
 "Hallo {{imie}},
 
-danke für deine Nachricht — Betreff: {{temat}}. Wir haben sie gespeichert und
+danke für deine Nachricht, Betreff: {{temat}}. Wir haben sie gespeichert und
 melden uns so schnell wie möglich bei dir.
 
 Diese E-Mail ist nur eine Bestätigung, du musst nicht darauf antworten.
@@ -1757,22 +1790,22 @@ Szoko Shop
     $t[] = ['niedokonczone', 'de', 'Deine Bestellung wartet', 'Deine Bestellung {{numer}} wartet auf die Zahlung',
 "Hallo {{imie}},
 
-deine Bestellung {{numer}} ist bereit — es fehlt nur noch die Zahlung:
+deine Bestellung {{numer}} ist bereit, es fehlt nur noch die Zahlung:
 
 {{pozycje}}
 
 Zu zahlen: {{kwota}}. Die Zahlung dauert nur einen Moment:
 {{link}}
 
-Du hast es dir anders überlegt? Dann musst du nichts tun — die Bestellung verfällt von selbst.
+Du hast es dir anders überlegt? Dann musst du nichts tun, die Bestellung verfällt von selbst.
 
 Szoko Shop
 {{sklep}}", 'niedokonczone'];
 
-    $t[] = ['niedokonczone2', 'de', 'Letzte Erinnerung', 'Letzte Erinnerung — {{numer}}',
+    $t[] = ['niedokonczone2', 'de', 'Letzte Erinnerung', 'Letzte Erinnerung, {{numer}}',
 "Hallo {{imie}},
 
-das ist unsere letzte Nachricht zur Bestellung {{numer}} — danach schreiben wir nicht mehr.
+das ist unsere letzte Nachricht zur Bestellung {{numer}}, danach schreiben wir nicht mehr.
 
 Zu zahlen: {{kwota}}
 {{link}}
@@ -1796,7 +1829,7 @@ Nous vous écrirons dès que le colis sera en route.
 
 Szoko Shop", 'zamowienie'];
 
-    $t[] = ['na_zamowienie', 'fr', 'Commande au-delà du stock — contact', 'Commande {{numer}} — nous vous contacterons par e-mail',
+    $t[] = ['na_zamowienie', 'fr', 'Commande au-delà du stock, contact', 'Commande {{numer}}, nous vous contacterons par e-mail',
 "Bonjour {{imie}},
 
 Votre commande {{numer}} a bien été reçue. Certains articles sont préparés frais pour vous,
@@ -1826,7 +1859,7 @@ Suivi du colis : {{link}}
 
 Szoko Shop", 'wysylka'];
 
-    $t[] = ['zadanie_zaplaty', 'fr', 'Demande de paiement', 'Demande de paiement — {{numer}}',
+    $t[] = ['zadanie_zaplaty', 'fr', 'Demande de paiement', 'Demande de paiement, {{numer}}',
 "Bonjour {{imie}},
 
 Veuillez trouver ci-joint notre demande de paiement pour la commande {{numer}} d'un montant de {{kwota}}.
@@ -1841,12 +1874,12 @@ Dès réception du paiement, nous émettrons la facture et lancerons votre comma
 
 Szoko Shop", 'zadanie_zaplaty'];
 
-    $t[] = ['przypomnienie', 'fr', 'Rappel de paiement', 'Rappel — échéance dépassée pour {{numer}}',
+    $t[] = ['przypomnienie', 'fr', 'Rappel de paiement', 'Rappel, échéance dépassée pour {{numer}}',
 "Bonjour {{imie}},
 
 Nous vous rappelons que la facture {{numer}} d'un montant de {{kwota}}, dont l'échéance était fixée au {{termin}}, n'est pas encore réglée.
 
-Si vous avez déjà effectué le virement, merci de ne pas tenir compte de ce message et de nous le signaler —
+Si vous avez déjà effectué le virement, merci de ne pas tenir compte de ce message et de nous le signaler,
 nous vérifierons la réception du paiement.
 
 Compte : {{rachunek}}
@@ -1877,7 +1910,7 @@ Szoko Shop", 'wyslane'];
     $t[] = ['dostarczone', 'fr', 'Livrée', 'Commande {{numer}} livrée',
 "Bonjour {{imie}},
 
-Votre commande {{numer}} a été livrée. Nous espérons que tout est bien arrivé —
+Votre commande {{numer}} a été livrée. Nous espérons que tout est bien arrivé,
 si quelque chose ne va pas, il vous suffit de répondre à ce message.
 
 Szoko Shop", 'dostarczone'];
@@ -1886,14 +1919,14 @@ Szoko Shop", 'dostarczone'];
 "Bonjour {{imie}},
 
 Votre commande {{numer}} a été annulée. S'il s'agit d'une erreur ou si votre paiement est déjà parti,
-contactez-nous — nous réglerons cela tout de suite.
+contactez-nous, nous réglerons cela tout de suite.
 
 Szoko Shop", 'anulowane'];
 
     $t[] = ['formularz', 'fr', 'Confirmation de contact', 'Nous avons bien reçu votre message',
 "Bonjour {{imie}},
 
-Merci pour votre message — objet : {{temat}}. Nous l'avons bien enregistré et
+Merci pour votre message, objet : {{temat}}. Nous l'avons bien enregistré et
 vous répondrons dès que possible.
 
 Cet e-mail est une simple confirmation : inutile d'y répondre.
@@ -1904,22 +1937,22 @@ Szoko Shop
     $t[] = ['niedokonczone', 'fr', 'Votre commande vous attend', 'Votre commande {{numer}} est en attente de paiement',
 "Bonjour {{imie}},
 
-Votre commande {{numer}} est prête — il ne manque plus que le paiement :
+Votre commande {{numer}} est prête, il ne manque plus que le paiement :
 
 {{pozycje}}
 
 Montant à régler : {{kwota}}. Le paiement ne prend qu'un instant :
 {{link}}
 
-Vous avez changé d'avis ? Vous n'avez rien à faire — la commande expirera d'elle-même.
+Vous avez changé d'avis ? Vous n'avez rien à faire, la commande expirera d'elle-même.
 
 Szoko Shop
 {{sklep}}", 'niedokonczone'];
 
-    $t[] = ['niedokonczone2', 'fr', 'Dernier rappel', 'Dernier rappel — {{numer}}',
+    $t[] = ['niedokonczone2', 'fr', 'Dernier rappel', 'Dernier rappel, {{numer}}',
 "Bonjour {{imie}},
 
-Ceci est notre dernier message concernant la commande {{numer}} — nous ne vous écrirons plus à ce sujet.
+Ceci est notre dernier message concernant la commande {{numer}}, nous ne vous écrirons plus à ce sujet.
 
 Montant à régler : {{kwota}}
 {{link}}
@@ -1943,7 +1976,7 @@ We laten van ons horen zodra het pakket onderweg is.
 
 Szoko Shop", 'zamowienie'];
 
-    $t[] = ['na_zamowienie', 'nl', 'Bestelling boven voorraad — contact', 'Bestelling {{numer}} — we nemen per e-mail contact op',
+    $t[] = ['na_zamowienie', 'nl', 'Bestelling boven voorraad, contact', 'Bestelling {{numer}}, we nemen per e-mail contact op',
 "Hallo {{imie}},
 
 We hebben je bestelling {{numer}} ontvangen. Sommige artikelen maken we vers voor je,
@@ -1973,7 +2006,7 @@ Pakket volgen: {{link}}
 
 Szoko Shop", 'wysylka'];
 
-    $t[] = ['zadanie_zaplaty', 'nl', 'Betaalverzoek', 'Betaalverzoek — {{numer}}',
+    $t[] = ['zadanie_zaplaty', 'nl', 'Betaalverzoek', 'Betaalverzoek, {{numer}}',
 "Hallo {{imie}},
 
 Hierbij ons betaalverzoek voor bestelling {{numer}} van {{kwota}}.
@@ -1988,12 +2021,12 @@ Zodra je betaling binnen is, maken we de factuur op en gaan we aan de slag.
 
 Szoko Shop", 'zadanie_zaplaty'];
 
-    $t[] = ['przypomnienie', 'nl', 'Betalingsherinnering', 'Herinnering — vervaldatum {{numer}} verstreken',
+    $t[] = ['przypomnienie', 'nl', 'Betalingsherinnering', 'Herinnering, vervaldatum {{numer}} verstreken',
 "Hallo {{imie}},
 
 We willen je herinneren aan de openstaande factuur {{numer}} van {{kwota}}, met vervaldatum {{termin}}.
 
-Heb je het bedrag al overgemaakt? Dan kun je dit bericht als niet verzonden beschouwen —
+Heb je het bedrag al overgemaakt? Dan kun je dit bericht als niet verzonden beschouwen,
 laat het ons even weten, dan controleren we de ontvangst van de betaling.
 
 Rekening: {{rachunek}}
@@ -2024,7 +2057,7 @@ Szoko Shop", 'wyslane'];
     $t[] = ['dostarczone', 'nl', 'Bezorgd', 'Bestelling {{numer}} bezorgd',
 "Hallo {{imie}},
 
-Je bestelling {{numer}} is bezorgd. We hopen dat alles goed is aangekomen —
+Je bestelling {{numer}} is bezorgd. We hopen dat alles goed is aangekomen,
 is er iets niet in orde, antwoord dan gewoon op dit bericht.
 
 Szoko Shop", 'dostarczone'];
@@ -2033,14 +2066,14 @@ Szoko Shop", 'dostarczone'];
 "Hallo {{imie}},
 
 Je bestelling {{numer}} is geannuleerd. Was dit een vergissing, of heb je al betaald?
-Neem dan contact met ons op — we lossen het meteen op.
+Neem dan contact met ons op, we lossen het meteen op.
 
 Szoko Shop", 'anulowane'];
 
     $t[] = ['formularz', 'nl', 'Contactbevestiging', 'We hebben je bericht ontvangen',
 "Hallo {{imie}},
 
-Bedankt voor je bericht — onderwerp: {{temat}}. We hebben het opgeslagen en
+Bedankt voor je bericht, onderwerp: {{temat}}. We hebben het opgeslagen en
 nemen zo snel mogelijk contact met je op.
 
 Deze e-mail is alleen een bevestiging, je hoeft er niet op te antwoorden.
@@ -2051,22 +2084,22 @@ Szoko Shop
     $t[] = ['niedokonczone', 'nl', 'Je bestelling wacht', 'Je bestelling {{numer}} wacht op betaling',
 "Hallo {{imie}},
 
-Je bestelling {{numer}} staat klaar — alleen de betaling ontbreekt nog:
+Je bestelling {{numer}} staat klaar, alleen de betaling ontbreekt nog:
 
 {{pozycje}}
 
 Te betalen: {{kwota}}. Betalen duurt maar even:
 {{link}}
 
-Toch van gedachten veranderd? Dan hoef je niets te doen — de bestelling vervalt vanzelf.
+Toch van gedachten veranderd? Dan hoef je niets te doen, de bestelling vervalt vanzelf.
 
 Szoko Shop
 {{sklep}}", 'niedokonczone'];
 
-    $t[] = ['niedokonczone2', 'nl', 'Laatste herinnering', 'Laatste herinnering — {{numer}}',
+    $t[] = ['niedokonczone2', 'nl', 'Laatste herinnering', 'Laatste herinnering, {{numer}}',
 "Hallo {{imie}},
 
-Dit is ons laatste bericht over bestelling {{numer}} — daarna mailen we je er niet meer over.
+Dit is ons laatste bericht over bestelling {{numer}}, daarna mailen we je er niet meer over.
 
 Te betalen: {{kwota}}
 {{link}}
@@ -2077,84 +2110,84 @@ Szoko Shop
 {{sklep}}", 'niedokonczone2'];
 
     // ---- « Umów rozmowę » (rozmowy.php) : l'accusé et le rappel 5 min avant ----
-    $t[] = ['rozmowa', 'pl', 'Umów rozmowę — potwierdzenie', 'Oddzwonimy do Ciebie',
+    $t[] = ['rozmowa', 'pl', 'Umów rozmowę, potwierdzenie', 'Oddzwonimy do Ciebie',
 "Dzień dobry {{imie}},
 
-dziękujemy za prośbę o rozmowę. Oddzwonimy najszybciej, jak to możliwe — 5 minut wcześniej wyślemy przypomnienie.
+dziękujemy za prośbę o rozmowę. Oddzwonimy najszybciej, jak to możliwe, 5 minut wcześniej wyślemy przypomnienie.
 
 Szoko Shop
 {{sklep}}", 'rozmowa'];
-    $t[] = ['rozmowa_przypomnienie', 'pl', 'Umów rozmowę — przypomnienie', 'Za 5 minut rozmowa',
+    $t[] = ['rozmowa_przypomnienie', 'pl', 'Umów rozmowę, przypomnienie', 'Za 5 minut rozmowa',
 "Dzień dobry {{imie}},
 
 za 5 minut (ok. {{godzina}}) zadzwonimy do Ciebie. Do usłyszenia!
 
 Szoko Shop
 {{sklep}}", 'rozmowa_przypomnienie'];
-    $t[] = ['rozmowa', 'en', 'Book a call — confirmation', 'We will call you back',
+    $t[] = ['rozmowa', 'en', 'Book a call, confirmation', 'We will call you back',
 "Hello {{imie}},
 
 thank you for asking us to call. We will call you back as soon as possible and remind you 5 minutes before.
 
 Szoko Shop
 {{sklep}}", 'rozmowa'];
-    $t[] = ['rozmowa_przypomnienie', 'en', 'Book a call — reminder', 'Your call in 5 minutes',
+    $t[] = ['rozmowa_przypomnienie', 'en', 'Book a call, reminder', 'Your call in 5 minutes',
 "Hello {{imie}},
 
 we will call you in 5 minutes (around {{godzina}}). Talk soon!
 
 Szoko Shop
 {{sklep}}", 'rozmowa_przypomnienie'];
-    $t[] = ['rozmowa', 'uk', 'Замовити дзвінок — підтвердження', 'Ми вам передзвонимо',
+    $t[] = ['rozmowa', 'uk', 'Замовити дзвінок, підтвердження', 'Ми вам передзвонимо',
 "Добрий день, {{imie}}!
 
 Дякуємо за запит. Ми передзвонимо якнайшвидше, а за 5 хвилин до розмови надішлемо нагадування.
 
 Szoko Shop
 {{sklep}}", 'rozmowa'];
-    $t[] = ['rozmowa_przypomnienie', 'uk', 'Замовити дзвінок — нагадування', 'Розмова за 5 хвилин',
+    $t[] = ['rozmowa_przypomnienie', 'uk', 'Замовити дзвінок, нагадування', 'Розмова за 5 хвилин',
 "Добрий день, {{imie}}!
 
 За 5 хвилин (близько {{godzina}}) ми вам зателефонуємо. До зв’язку!
 
 Szoko Shop
 {{sklep}}", 'rozmowa_przypomnienie'];
-    $t[] = ['rozmowa', 'de', 'Rückruf — Bestätigung', 'Wir rufen Sie zurück',
+    $t[] = ['rozmowa', 'de', 'Rückruf, Bestätigung', 'Wir rufen Sie zurück',
 "Hallo {{imie}},
 
 danke für Ihre Rückrufbitte. Wir rufen Sie so schnell wie möglich zurück und erinnern Sie 5 Minuten vorher.
 
 Szoko Shop
 {{sklep}}", 'rozmowa'];
-    $t[] = ['rozmowa_przypomnienie', 'de', 'Rückruf — Erinnerung', 'Ihr Gespräch in 5 Minuten',
+    $t[] = ['rozmowa_przypomnienie', 'de', 'Rückruf, Erinnerung', 'Ihr Gespräch in 5 Minuten',
 "Hallo {{imie}},
 
 wir rufen Sie in 5 Minuten an (gegen {{godzina}}). Bis gleich!
 
 Szoko Shop
 {{sklep}}", 'rozmowa_przypomnienie'];
-    $t[] = ['rozmowa', 'fr', 'Rendez-vous — confirmation', 'Nous vous rappelons',
+    $t[] = ['rozmowa', 'fr', 'Rendez-vous, confirmation', 'Nous vous rappelons',
 "Bonjour {{imie}},
 
 Merci pour votre demande. Nous vous rappelons au plus vite et vous prévenons 5 minutes avant.
 
 Szoko Shop
 {{sklep}}", 'rozmowa'];
-    $t[] = ['rozmowa_przypomnienie', 'fr', 'Rendez-vous — rappel', 'Votre appel dans 5 minutes',
+    $t[] = ['rozmowa_przypomnienie', 'fr', 'Rendez-vous, rappel', 'Votre appel dans 5 minutes',
 "Bonjour {{imie}},
 
 Nous vous appelons dans 5 minutes (vers {{godzina}}). À tout de suite !
 
 Szoko Shop
 {{sklep}}", 'rozmowa_przypomnienie'];
-    $t[] = ['rozmowa', 'nl', 'Terugbelverzoek — bevestiging', 'We bellen je terug',
+    $t[] = ['rozmowa', 'nl', 'Terugbelverzoek, bevestiging', 'We bellen je terug',
 "Hallo {{imie}},
 
 Bedankt voor je verzoek. We bellen je zo snel mogelijk terug en sturen 5 minuten vooraf een herinnering.
 
 Szoko Shop
 {{sklep}}", 'rozmowa'];
-    $t[] = ['rozmowa_przypomnienie', 'nl', 'Terugbelverzoek — herinnering', 'Je gesprek over 5 minuten',
+    $t[] = ['rozmowa_przypomnienie', 'nl', 'Terugbelverzoek, herinnering', 'Je gesprek over 5 minuten',
 "Hallo {{imie}},
 
 We bellen je over 5 minuten (rond {{godzina}}). Tot zo!
@@ -2168,7 +2201,7 @@ Szoko Shop
 /**
  * Les modèles ajoutés APRÈS la mise en service.
  *
- * Le semis complet ne tourne qu'une fois, sur une base vide — c'est voulu :
+ * Le semis complet ne tourne qu'une fois, sur une base vide, c'est voulu :
  * un déploiement ne doit jamais réécrire un texte que quelqu'un a corrigé à la
  * main. Mais un modèle entièrement NOUVEAU n'écrase rien, et sans lui la
  * fonction qui l'utilise reste muette. On n'insère donc que les couples

@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  social.php — les posts Facebook et Instagram, écrits ici, publiés par Meta.
+//  social.php, les posts Facebook et Instagram, écrits ici, publiés par Meta.
 //
 //  UN POST, DEUX CANAUX, DEUX RÉSULTATS. Facebook peut accepter ce
 //  qu'Instagram refuse (une photo trop étroite, un lien d'image injoignable).
 //  Chaque canal garde donc son état, son identifiant, son lien et son erreur ;
-//  « Ponów » ne republie QUE le canal qui a échoué — sinon la page Facebook
+//  « Ponów » ne republie QUE le canal qui a échoué, sinon la page Facebook
 //  recevrait le même post deux fois.
 //
 //  PUBLIER, C'EST RÉCLAMER D'ABORD. Le post passe de « zaplanowany » à
@@ -55,9 +55,9 @@ function wsm_social_cfg(): array {
 function wsm_social_ig_adres(string $shopUrl): string {
     $p = parse_url($shopUrl);
     $host = (string) ($p['host'] ?? '');
-    if (($p['scheme'] ?? '') !== 'https') return 'sklep nie jest pod adresem https — Instagram nie pobierze zdjęć';
+    if (($p['scheme'] ?? '') !== 'https') return 'sklep nie jest pod adresem https, Instagram nie pobierze zdjęć';
     if ($host === '' || $host === 'localhost' || filter_var($host, FILTER_VALIDATE_IP)) {
-        return 'sklep działa pod adresem IP (' . $host . ') — Instagram pobiera zdjęcia tylko z domeny z certyfikatem; podłącz domenę';
+        return 'sklep działa pod adresem IP (' . $host . '), Instagram pobiera zdjęcia tylko z domeny z certyfikatem; podłącz domenę';
     }
     return '';
 }
@@ -78,8 +78,8 @@ function wsm_social_clean(PDO $pdo, array $in): array {
     // Seuls les caractères de contrôle partent : les jointures invisibles
     // (U+200D) qui composent un emoji restent, sinon 👩‍🍳 deviendrait deux images.
     $tekst = trim(preg_replace('/[\x{0}-\x{8}\x{B}\x{C}\x{E}-\x{1F}\x{7F}]/u', '', $tekst) ?? '');
-    if (mb_strlen($tekst) > WSM_SOCIAL_MAX_ZNAKOW) $err['tekst'] = 'Najwyżej ' . WSM_SOCIAL_MAX_ZNAKOW . ' znaków (limit Instagrama) — jest ' . mb_strlen($tekst) . '.';
-    if (count(wsm_social_hashtagi($tekst)) > WSM_SOCIAL_MAX_HASHTAG) $err['tekst'] = 'Najwyżej ' . WSM_SOCIAL_MAX_HASHTAG . ' hashtagów — Instagram odrzuci cały post.';
+    if (mb_strlen($tekst) > WSM_SOCIAL_MAX_ZNAKOW) $err['tekst'] = 'Najwyżej ' . WSM_SOCIAL_MAX_ZNAKOW . ' znaków (limit Instagrama), jest ' . mb_strlen($tekst) . '.';
+    if (count(wsm_social_hashtagi($tekst)) > WSM_SOCIAL_MAX_HASHTAG) $err['tekst'] = 'Najwyżej ' . WSM_SOCIAL_MAX_HASHTAG . ' hashtagów, Instagram odrzuci cały post.';
     $media = [];
     foreach ((array) ($in['media'] ?? []) as $u) {
         $u = (string) $u;
@@ -135,11 +135,11 @@ function wsm_social_save(PDO $pdo, ?int $id, array $in, string $akcja, string $a
     if ($id) {
         $old = wsm_social_get($pdo, $id);
         if (!$old) return [0, ['_' => 'Nie ma takiego posta.']];
-        if (!in_array((string) $old['status'], ['szkic', 'zaplanowany', 'blad'], true)) return [$id, ['_' => 'Ten post jest już opublikowany (albo w trakcie) — zduplikuj go, zamiast zmieniać.']];
+        if (!in_array((string) $old['status'], ['szkic', 'zaplanowany', 'blad'], true)) return [$id, ['_' => 'Ten post jest już opublikowany (albo w trakcie), zduplikuj go, zamiast zmieniać.']];
     }
     if ($akcja === 'zaplanuj') {
         if ($p['termin'] === null) $err['termin'] = 'Podaj datę i godzinę publikacji.';
-        elseif (strtotime($p['termin']) < time() - 300) $err['termin'] = 'Ta data już minęła — wybierz „Opublikuj teraz” albo późniejszą godzinę.';
+        elseif (strtotime($p['termin']) < time() - 300) $err['termin'] = 'Ta data już minęła, wybierz „Opublikuj teraz” albo późniejszą godzinę.';
     }
     if ($akcja !== 'szkic') {
         $cfg = wsm_social_cfg();
@@ -165,7 +165,7 @@ function wsm_social_save(PDO $pdo, ?int $id, array $in, string $akcja, string $a
         // MySQL compte 0 ligne quand rien n'a changé.)
         $apres = wsm_social_get($pdo, $id);
         if (!$apres || (string) $apres['status'] !== $status || (string) $apres['tekst'] !== $p['tekst']) {
-            return [$id, ['_' => 'Ten post właśnie się publikuje — odśwież stronę i sprawdź jego stan.']];
+            return [$id, ['_' => 'Ten post właśnie się publikuje, odśwież stronę i sprawdź jego stan.']];
         }
     } else {
         $pdo->prepare("INSERT INTO wsm_social_posts (tekst, media, product_id, kanaly, termin, status, updated_at, created_by, created_at)
@@ -292,7 +292,7 @@ function wsm_social_publish_ig(PDO $pdo, array $post, array $cfg, string $shopUr
         $s = $call('GET', $cid, ['fields' => 'status_code']);
         $code = (string) ($s['data']['status_code'] ?? '');
         if ($code === 'FINISHED') break;
-        if ($code === 'ERROR' || $code === 'EXPIRED') return ['ok' => false, 'error' => 'Instagram nie przyjął zdjęcia (' . $code . ') — sprawdź, czy adres zdjęcia otwiera się z internetu'];
+        if ($code === 'ERROR' || $code === 'EXPIRED') return ['ok' => false, 'error' => 'Instagram nie przyjął zdjęcia (' . $code . '), sprawdź, czy adres zdjęcia otwiera się z internetu'];
         (wsm_social_sleep())(2);
     }
     $pub = $call('POST', $cfg['ig'] . '/media_publish', ['creation_id' => $cid]);
@@ -362,8 +362,8 @@ function wsm_social_retry(PDO $pdo, int $id): bool {
 /** Les posts restés « publikowanie » trop longtemps : déclarés interrompus, pas relancés. */
 function wsm_social_stale(PDO $pdo): int {
     $u = $pdo->prepare("UPDATE wsm_social_posts SET status = 'blad',
-                               fb_error = CASE WHEN fb_status = 'ok' THEN fb_error ELSE 'przerwane — sprawdź stronę na Facebooku, zanim ponowisz' END,
-                               ig_error = CASE WHEN ig_status = 'ok' THEN ig_error ELSE 'przerwane — sprawdź profil na Instagramie, zanim ponowisz' END
+                               fb_error = CASE WHEN fb_status = 'ok' THEN fb_error ELSE 'przerwane, sprawdź stronę na Facebooku, zanim ponowisz' END,
+                               ig_error = CASE WHEN ig_status = 'ok' THEN ig_error ELSE 'przerwane, sprawdź profil na Instagramie, zanim ponowisz' END
                          WHERE status = 'publikowanie' AND claimed_at < ?");
     $u->execute([date('Y-m-d H:i:s', time() - WSM_SOCIAL_ZAWIESZONY)]);
     return $u->rowCount();
@@ -433,7 +433,7 @@ function wsm_social_ai(PDO $pdo, string $brief, string $productId = '', array $k
         require_once __DIR__ . '/shop.php';
         $p = wsm_shop_product($pdo, $productId, 'pl');
         if ($p) {
-            $faits = "Produkt: " . $p['name'] . ($p['subtitle'] !== '' ? ' — ' . $p['subtitle'] : '')
+            $faits = "Produkt: " . $p['name'] . ($p['subtitle'] !== '' ? ', ' . $p['subtitle'] : '')
                    . ', cena ' . number_format($p['price'] / 100, 2, ',', ' ') . ' zł'
                    . ($p['cocoa'] !== '' ? ', kakao ' . $p['cocoa'] : '') . ($p['origin'] !== '' ? ', pochodzenie ' . $p['origin'] : '')
                    . ($p['unit'] !== '' ? ', ' . $p['unit'] : '') . ".\n";
@@ -443,9 +443,9 @@ function wsm_social_ai(PDO $pdo, string $brief, string $productId = '', array $k
     $ig = in_array('ig', $kanaly, true);
     $sys = str_replace('bez emoji', 'z najwyżej dwoma emoji w całym poście', wsm_ai_ton())
          . "\n\nPiszesz posty na " . ($ig ? 'Facebooka i Instagram' : 'Facebooka') . " marki. Zwracasz WYŁĄCZNIE obiekt JSON "
-         . "{\"propozycje\":[\"…\",\"…\",\"…\"]} — trzy różne wersje (krótka, opowieść, praktyczna/przepis).\n"
+         . "{\"propozycje\":[\"…\",\"…\",\"…\"]}, trzy różne wersje (krótka, opowieść, praktyczna/przepis).\n"
          . "Każda: pierwsze zdanie przyciąga uwagę (widać je przed „więcej”), 300–900 znaków, akapity rozdzielone pustą linią, "
-         . "na końcu wezwanie do działania" . ($ig ? ' („link w bio” zamiast linku — na Instagramie link się nie klika)' : '')
+         . "na końcu wezwanie do działania" . ($ig ? ' („link w bio” zamiast linku, na Instagramie link się nie klika)' : '')
          . " i 5–10 trafnych polskich hashtagów w ostatniej linii (np. #czekolada #cukiernia #wypieki). "
          . "Bez linków. Bez cen, jeśli nie podano ich w poleceniu ani w danych produktu.";
     $user = "Polecenie: $brief\n\n" . ($faits !== '' ? $faits : "Bez konkretnego produktu.\n");
@@ -458,7 +458,7 @@ function wsm_social_ai(PDO $pdo, string $brief, string $productId = '', array $k
         if ($x !== '') $out[] = mb_substr($x, 0, WSM_SOCIAL_MAX_ZNAKOW);
         if (count($out) >= 3) break;
     }
-    return $out ? [$out, null] : [[], 'Odpowiedź nie dała się odczytać — spróbuj jeszcze raz.'];
+    return $out ? [$out, null] : [[], 'Odpowiedź nie dała się odczytać, spróbuj jeszcze raz.'];
 }
 
 /** Sprawdza połączenie ze stroną i odczytuje konto Instagram powiązane ze stroną. */
@@ -486,7 +486,7 @@ function wsm_social_okazje(int $rok): array {
     $i = intdiv($c, 4); $k = $c % 4; $l = (32 + 2 * $e + 2 * $i - $h - $k) % 7; $m = intdiv($a + 11 * $h + 22 * $l, 451);
     $mois = intdiv($h + $l - 7 * $m + 114, 31); $jour = (($h + $l - 7 * $m + 114) % 31) + 1;
     $wielkanoc = mktime(12, 0, 0, $mois, $jour, $rok);
-    // Le lendemain du quatrième JEUDI (Thanksgiving) — pas le « quatrième
+    // Le lendemain du quatrième JEUDI (Thanksgiving), pas le « quatrième
     // vendredi » : quand novembre commence un vendredi, ce n'est pas le même jour.
     $bf = strtotime("fourth thursday of november $rok") + 86400;
     $o = [

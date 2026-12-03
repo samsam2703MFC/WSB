@@ -67,7 +67,7 @@ const TOKEN = process.env.GITHUB_TOKEN ?? '';
  *
  * The Contents API honours a token, so it is the only way into a private repo.
  * raw.githubusercontent does NOT: hand it an `Authorization` header it doesn't
- * accept and it answers **404**, not 401 — a missing token looks exactly like a
+ * accept and it answers **404**, not 401, a missing token looks exactly like a
  * missing file, which is the worst possible failure mode for this script.
  *
  * So: with a token, ask the API. If the token turns out to be wrong or scoped
@@ -98,10 +98,10 @@ async function fetchFromRaw(repo: string, ref: string, file: string): Promise<Bu
   return Buffer.from(await res.arrayBuffer());
 }
 
-/** Reads one file from a repo — local clone when --from-disk, GitHub otherwise. */
+/** Reads one file from a repo, local clone when --from-disk, GitHub otherwise. */
 async function readRepoFile(repo: string, ref: string, file: string, opts: Options): Promise<Buffer | null> {
   if (opts.fromDisk) {
-    // Clones are named after the repo, lowercased — that is how `git clone` lands them.
+    // Clones are named after the repo, lowercased, that is how `git clone` lands them.
     const dir = path.join(opts.fromDisk, repo.split('/')[1]!.toLowerCase());
     try {
       return await readFile(path.join(dir, file));
@@ -114,7 +114,7 @@ async function readRepoFile(repo: string, ref: string, file: string, opts: Optio
     const viaApi = await fetchFromApi(repo, ref, file);
     if (viaApi !== 'unauthorised') return viaApi;
     apiDisabled = true;
-    console.warn('  ! GITHUB_TOKEN refusé par l’API GitHub — lecture publique via raw pour la suite');
+    console.warn('  ! GITHUB_TOKEN refusé par l’API GitHub, lecture publique via raw pour la suite');
   }
   return fetchFromRaw(repo, ref, file);
 }
@@ -133,7 +133,7 @@ async function storeScreenshot(
 ): Promise<string | null> {
   const ext = path.extname(shot.file).toLowerCase();
   if (!IMAGE_EXT.has(ext)) {
-    console.warn(`  ! ${moduleKey} : ${shot.file} — extension non gérée, ignorée`);
+    console.warn(`  ! ${moduleKey} : ${shot.file}, extension non gérée, ignorée`);
     return null;
   }
   const bytes = await readRepoFile(repo, ref, shot.file, opts);
@@ -169,7 +169,7 @@ function pushLocalised(
       unknown.add(languageCode);
       continue;
     }
-    // An empty string would defeat the fallback — an absent row is what it keys off.
+    // An empty string would defeat the fallback, an absent row is what it keys off.
     if (text.trim() === '') continue;
     rows.push({ entityType, entityId, field, languageCode, value: text });
   }
@@ -181,7 +181,7 @@ async function syncModule(manifest: ModuleManifest, repo: string, ref: string, o
 
   if (opts.dryRun) {
     const shots = (manifest.screenshots?.length ?? 0) + (manifest.features ?? []).reduce((n, f) => n + (f.screenshots?.length ?? 0), 0);
-    console.log(`  ${manifest.key} — ${manifest.features?.length ?? 0} fonction(s), ${shots} capture(s), locales ${Object.keys(manifest.name).join('/')}`);
+    console.log(`  ${manifest.key}, ${manifest.features?.length ?? 0} fonction(s), ${shots} capture(s), locales ${Object.keys(manifest.name).join('/')}`);
     return;
   }
 
@@ -213,12 +213,12 @@ async function syncModule(manifest: ModuleManifest, repo: string, ref: string, o
   pushLocalised(rows, known, 'module', module.id, 'description', manifest.description, unknownLocales);
   pushLocalised(rows, known, 'module', module.id, 'overview', manifest.overview, unknownLocales);
   if (manifest.metric) {
-    // metric_value is a figure, not copy — one row in the default locale is enough,
+    // metric_value is a figure, not copy, one row in the default locale is enough,
     // and the resolver falls back to it for every other language.
     rows.push({ entityType: 'module', entityId: module.id, field: 'metric_value', languageCode: 'fr', value: manifest.metric.value });
     pushLocalised(rows, known, 'module', module.id, 'metric_label', manifest.metric.label, unknownLocales);
   }
-  // The bullet list is the function names — it keeps the older card layout truthful.
+  // The bullet list is the function names, it keeps the older card layout truthful.
   const featureNames = (manifest.features ?? []).map((f) => f.name);
   for (const locale of known) {
     const line = featureNames.map((n) => n[locale] ?? n.fr).filter(Boolean).join(LIST_SEPARATOR);
@@ -284,9 +284,9 @@ async function syncModule(manifest: ModuleManifest, repo: string, ref: string, o
   }
 
   if (unknownLocales.size > 0) {
-    console.warn(`  ! ${manifest.key} : locale(s) inconnue(s) ignorée(s) — ${[...unknownLocales].join(', ')}`);
+    console.warn(`  ! ${manifest.key} : locale(s) inconnue(s) ignorée(s), ${[...unknownLocales].join(', ')}`);
   }
-  console.log(`  ✓ ${manifest.key} — ${featureIds.size} fonction(s), ${stored.length} capture(s), ${rows.length} traduction(s)`);
+  console.log(`  ✓ ${manifest.key}, ${featureIds.size} fonction(s), ${stored.length} capture(s), ${rows.length} traduction(s)`);
 }
 
 /* -------------------------------------------------------------------- main ---- */
@@ -304,7 +304,7 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `sync:modules — ${entries.length} dépôt(s), source ${opts.fromDisk ? `disque (${opts.fromDisk})` : 'GitHub'}${opts.dryRun ? ', dry-run' : ''}`,
+    `sync:modules, ${entries.length} dépôt(s), source ${opts.fromDisk ? `disque (${opts.fromDisk})` : 'GitHub'}${opts.dryRun ? ', dry-run' : ''}`,
   );
 
   // Locales are the DB's business; a manifest can only fill in the ones that exist.
@@ -316,7 +316,7 @@ async function main(): Promise<void> {
 
   const groups = new Set<string>();
   const synced: string[] = [];
-  // A repo that has not published a fiche yet is a known state, not a break — it is
+  // A repo that has not published a fiche yet is a known state, not a break, it is
   // reported and the run stays green. A fiche that is malformed or unreachable is a
   // break, and fails the run.
   let missing = 0;
@@ -327,7 +327,7 @@ async function main(): Promise<void> {
     try {
       const bytes = await readRepoFile(entry.repo, ref, MANIFEST_PATH, opts);
       if (!bytes) {
-        console.warn(`  – ${entry.repo} : pas encore de ${MANIFEST_PATH} sur ${ref} — ignoré`);
+        console.warn(`  – ${entry.repo} : pas encore de ${MANIFEST_PATH} sur ${ref}, ignoré`);
         missing += 1;
         continue;
       }
@@ -343,7 +343,7 @@ async function main(): Promise<void> {
   }
 
   // The seed ships demo modules that no repository backs. `--retire-unlisted` takes
-  // them off the landing — deactivated, not deleted, and only when every listed repo
+  // them off the landing, deactivated, not deleted, and only when every listed repo
   // answered, so one unreachable manifest can never empty the page.
   if (opts.retireUnlisted && !opts.dryRun && !opts.only) {
     if (failures > 0 || missing > 0) {
@@ -366,13 +366,13 @@ async function main(): Promise<void> {
     const translated = new Set(uiRows.map((r) => r.field));
     for (const g of groups) {
       if (!translated.has(`group.${g.toLowerCase()}`)) {
-        console.warn(`  ! groupe « ${g} » sans traduction ui group.${g.toLowerCase()} — le filtre affichera la valeur brute`);
+        console.warn(`  ! groupe « ${g} » sans traduction ui group.${g.toLowerCase()}, le filtre affichera la valeur brute`);
       }
     }
   }
 
   console.log(
-    `sync:modules — ${synced.length} module(s) traité(s)` +
+    `sync:modules, ${synced.length} module(s) traité(s)` +
       (missing > 0 ? `, ${missing} sans fiche` : '') +
       (failures > 0 ? `, ${failures} en échec` : ''),
   );

@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  poczta.php — la messagerie de la console.
+//  poczta.php, la messagerie de la console.
 //
 //  Ce que l'écran garantit, et qui n'existait pas avant :
 //   • une commande qui dépasse le stock part avec un message au client, et ce
-//     message est VISIBLE ici — envoyé, en file, ou en erreur ;
+//     message est VISIBLE ici, envoyé, en file, ou en erreur ;
 //   • une réponse s'écrit depuis un modèle, avec les variables de la commande
 //     déjà remplacées, pour ne pas retaper le numéro et le montant ;
 //   • les modèles s'éditent en trois langues sans redéploiement.
@@ -43,7 +43,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         // c'est la pièce, et la traduction n'est qu'une aide à la lecture.
         [$tr, $errT] = wsm_tr_message($pdo, (int) $_POST['tlumacz_wiadomosc'],
                                       WSM_LANG_BASE, (string) ($me['nom'] ?? ''));
-        if ($tr) { $flash = 'Przetłumaczono — oryginał zostaje nietknięty.'; }
+        if ($tr) { $flash = 'Przetłumaczono, oryginał zostaje nietknięty.'; }
         else     { $flash = 'Nie przetłumaczono: ' . $errT; $flashKind = 'err'; }
 
     } elseif (isset($_POST['tlumacz_odpowiedz'])) {
@@ -60,7 +60,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                         'body' => (string) ($_POST['body'] ?? '')];
         } else {
             $flash = 'Przetłumaczono ' . wsm_lang_na($cible)
-                   . ' — przeczytaj i popraw przed wysłaniem.';
+                   . ', przeczytaj i popraw przed wysłaniem.';
             $trDraft = ['email' => (string) ($_POST['email'] ?? ''),
                         'subject' => (string) $suj, 'body' => (string) $cor];
         }
@@ -88,7 +88,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
             if ($id && !empty($_POST['teraz'])) {
                 [$ok, $err] = wsm_mail_send($pdo, $id);
-                $flash = $ok ? 'Wysłano do ' . $email : ('W kolejce — nie udało się wysłać: ' . $err);
+                $flash = $ok ? 'Wysłano do ' . $email : ('W kolejce, nie udało się wysłać: ' . $err);
                 $flashKind = $ok ? 'ok' : 'err';
             } else {
                 $flash = $id ? 'Wiadomość zapisana w kolejce.' : 'Nie zapisano wiadomości.';
@@ -97,7 +97,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         }
     } elseif (isset($_POST['przychodzaca'])) {
         // Un message reçu, collé à la main. Tant que la boîte IMAP n'est pas
-        // branchée, c'est ainsi qu'une demande entre dans le système — et le
+        // branchée, c'est ainsi qu'une demande entre dans le système, et le
         // reste du mécanisme est déjà celui qui servira à la relève.
         $from = wsm_inbox_address((string) ($_POST['from'] ?? ''));
         $body = (string) ($_POST['body'] ?? '');
@@ -110,7 +110,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             if ($id) { header('Location: poczta.php?id=' . $id, true, 303); exit; }
         }
     } elseif (isset($_POST['zamow'])) {
-        // Les tuiles validées deviennent une commande — par le moteur de la
+        // Les tuiles validées deviennent une commande, par le moteur de la
         // boutique, pas par un chemin parallèle.
         $msg = wsm_message_by_id($pdo, (int) $_POST['zamow']);
         $items = [];
@@ -128,13 +128,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             [$ord, $errs] = wsm_inbox_create_order($pdo, $msg, $items, $extra);
             if (!$ord) {
                 $flash = 'Nie utworzono zamówienia: ' . implode(' · ', array_map(
-                    fn($k, $v) => $k . ' — ' . $v, array_keys($errs), $errs));
+                    fn($k, $v) => $k . ', ' . $v, array_keys($errs), $errs));
                 $flashKind = 'err';
             } else {
                 wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Zamówienie z maila', $ord['code'], 'Sieć');
                 $pdo->prepare("UPDATE wsm_messages SET order_id = ? WHERE id = ?")
                     ->execute([(int) $ord['id'], (int) $msg['id']]);
-                $flash = 'Utworzono zamówienie ' . $ord['code'] . ' — sprawdź je przed potwierdzeniem.';
+                $flash = 'Utworzono zamówienie ' . $ord['code'] . ', sprawdź je przed potwierdzeniem.';
             }
         }
     } elseif (isset($_POST['szablon'])) {
@@ -225,7 +225,7 @@ console_crumbs($detail
 
 <?php if ($blockers): ?>
 <p class="warnbox">
-  Poczta jeszcze nie wysyła — brakuje: <?= h(implode(', ', $blockers)) ?>.
+  Poczta jeszcze nie wysyła, brakuje: <?= h(implode(', ', $blockers)) ?>.
   Wiadomości są zapisywane w kolejce i nic nie ginie; uzupełnij dane w
   <a href="ustawienia.php">Integracjach</a>, potem wyślij je stąd jednym kliknięciem.
 </p>
@@ -256,7 +256,7 @@ console_crumbs($detail
           <input type="text" name="name" value="<?= h($edit['name']) ?>"></label>
         <label class="field"><span>Wysyłaj automatycznie przy</span>
           <select name="event">
-            <option value="">— nie wysyłaj automatycznie —</option>
+            <option value="">nie wysyłaj automatycznie</option>
             <?php foreach (WSM_MAIL_EVENTS as $ev => $lbl): ?>
             <option value="<?= h($ev) ?>"<?= $ev === $edit['event'] ? ' selected' : '' ?>><?= h($lbl) ?></option>
             <?php endforeach; ?>
@@ -267,7 +267,7 @@ console_crumbs($detail
       <label class="field"><span>Treść</span>
         <textarea name="body" rows="14"><?= h($edit['body']) ?></textarea>
         <span class="hint">Zmienne: {{numer}} {{imie}} {{nazwisko}} {{firma}} {{kwota}} {{pozycje}}
-          {{brakujace}} {{paczkomat}} {{link}} {{data}} — wstawiane przy wysyłce.</span></label>
+          {{brakujace}} {{paczkomat}} {{link}} {{data}}, wstawiane przy wysyłce.</span></label>
       <label class="field" style="display:flex;gap:10px;align-items:center">
         <input type="checkbox" name="active" value="1"<?= $edit['active'] ? ' checked' : '' ?>>
         <span style="margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:var(--text-strong)">Szablon aktywny</span>
@@ -284,7 +284,7 @@ console_crumbs($detail
     <h2>Szablony</h2>
     <p class="muted small">
       Modele wiadomości, po jednym na język. „Wysyłaj automatycznie przy” decyduje,
-      co klient dostaje bez udziału człowieka — w szczególności wtedy, gdy zamówienie
+      co klient dostaje bez udziału człowieka, w szczególności wtedy, gdy zamówienie
       przekracza stan magazynu: zamówienie przechodzi, a klient od razu wie, że się odezwiemy.
     </p>
     <div class="tablewrap">
@@ -334,7 +334,7 @@ console_crumbs($detail
       <div class="tradu">
         <h3>Po polsku <span class="tag">tłumaczenie maszynowe</span></h3>
         <p class="muted small">
-          Oryginał powyżej zostaje nietknięty — to on jest dokumentem.
+          Oryginał powyżej zostaje nietknięty, to on jest dokumentem.
           Wykryty język: <b><?= h(wsm_lang_name((string) ($traduction['src_lang'] ?: $langDetectee))) ?></b>.
         </p>
         <?php if (($traduction['subject'] ?? '') !== ''): ?>
@@ -348,7 +348,7 @@ console_crumbs($detail
         <p class="muted small">
           Wiadomość wygląda na napisaną <b><?= h(wsm_lang_po($langDetectee)) ?></b><?php
           if ($confiance < 0.3): ?> <span class="tag">niepewne</span><?php endif; ?>.
-          Tłumaczenie zostanie zapisane obok — nie zastąpi oryginału, i płaci się za nie raz.
+          Tłumaczenie zostanie zapisane obok, nie zastąpi oryginału, i płaci się za nie raz.
         </p>
         <button class="btn sm" name="tlumacz_wiadomosc" value="<?= (int) $detail['id'] ?>">
           Przetłumacz na polski</button>
@@ -366,10 +366,10 @@ console_crumbs($detail
       $cli = wsm_inbox_client($pdo, (string) $detail['email']); ?>
     <h3>Rozpoznane pozycje</h3>
     <p class="muted small">
-      Propozycja, nie decyzja. Każdy kafelek pokazuje linię, z której pochodzi, i zgadniętą ilość —
+      Propozycja, nie decyzja. Każdy kafelek pokazuje linię, z której pochodzi, i zgadniętą ilość,
       popraw, odznacz, dopiero potem twórz zamówienie. Ceny biorą się <b>z katalogu</b>, nigdy z treści maila.
-      <?= $cli ? 'Nadawca rozpoznany jako <b>' . h((string) ($cli['raison'] ?? $cli['email'])) . '</b> — dane do wysyłki uzupełnią się same.'
-               : 'Nadawcy nie ma w kontrahentach — adres wysyłki trzeba będzie uzupełnić.' ?>
+      <?= $cli ? 'Nadawca rozpoznany jako <b>' . h((string) ($cli['raison'] ?? $cli['email'])) . '</b>, dane do wysyłki uzupełnią się same.'
+               : 'Nadawcy nie ma w kontrahentach, adres wysyłki trzeba będzie uzupełnić.' ?>
     </p>
 
     <?php if (!$an['lines']): ?>
@@ -398,7 +398,7 @@ console_crumbs($detail
       <?php
       // Une commande ne peut pas naître sans destination. Pour un client connu
       // on préremplit ; pour un inconnu, l'opérateur recopie ce qu'il lit dans
-      // le mail — c'est le seul endroit où l'humain doit taper.
+      // le mail, c'est le seul endroit où l'humain doit taper.
       $pre = fn(string $k, string $d = '') => h((string) ($cli[$k] ?? $d));
       ?>
       <h3>Wysyłka</h3>
@@ -439,10 +439,10 @@ console_crumbs($detail
     <?php if ($an['unknown']): ?>
     <h3>Nie rozpoznano</h3>
     <p class="muted small">Te linie wyglądają na prośbę, ale nie dało się ich przypisać.
-      Pokazujemy je, zamiast po cichu pominąć — inaczej gubiłoby się zamówienia.</p>
+      Pokazujemy je, zamiast po cichu pominąć, inaczej gubiłoby się zamówienia.</p>
     <ul class="small">
       <?php foreach ($an['unknown'] as $u): ?>
-      <li>„<?= h($u['line']) ?>” — <span class="muted"><?= h($u['why']) ?></span></li>
+      <li>„<?= h($u['line']) ?>”, <span class="muted"><?= h($u['why']) ?></span></li>
       <?php endforeach; ?>
     </ul>
     <?php endif; ?>
@@ -464,7 +464,7 @@ console_crumbs($detail
       <div class="grid2">
         <label class="field"><span>Zamówienie</span>
           <select name="order_id">
-            <option value="0">— bez zamówienia —</option>
+            <option value="0">bez zamówienia</option>
             <?php foreach ($orders as $o): ?>
             <option value="<?= (int) $o['id'] ?>"<?= (int) $o['id'] === $pickOrder ? ' selected' : '' ?>>
               <?= h($o['code']) ?> · <?= h($o['client']) ?><?= !empty($o['backorder']) ? ' · do potwierdzenia' : '' ?>
@@ -473,7 +473,7 @@ console_crumbs($detail
           </select></label>
         <label class="field"><span>Szablon</span>
           <select name="tpl">
-            <option value="">— pusty —</option>
+            <option value="">pusty</option>
             <?php foreach ($templates as $t): if (!$t['active']) continue; ?>
             <option value="<?= h($t['code']) ?>"<?= $t['code'] === $pickTpl ? ' selected' : '' ?>>
               <?= h($t['code']) ?> · <?= h($t['name']) ?>
@@ -514,7 +514,7 @@ console_crumbs($detail
       <p class="muted small">
         Ten klient pisze <b><?= h(wsm_lang_po($langClient)) ?></b>.
         <?php if ($iaPrete): ?>
-          Napisz po polsku i kliknij „Przetłumacz” — tekst wróci <b>do tego pola</b>, do przeczytania
+          Napisz po polsku i kliknij „Przetłumacz”, tekst wróci <b>do tego pola</b>, do przeczytania
           i poprawienia. Nic nie wychodzi, dopóki go nie wyślesz: wysłanie zdania, którego nikt nie
           przeczytał, jest dokładnie tym, czego robić nie należy.
         <?php else: ?>
@@ -529,7 +529,7 @@ console_crumbs($detail
     <h2>Wiadomość przychodząca</h2>
     <p class="muted small">
       Wklej maila od klienta. System rozpozna produkty i zaproponuje zamówienie do zatwierdzenia.
-      Gdy podłączymy skrzynkę IMAP (Ustawienia), wiadomości będą tu trafiać same — mechanizm jest ten sam.
+      Gdy podłączymy skrzynkę IMAP (Ustawienia), wiadomości będą tu trafiać same, mechanizm jest ten sam.
     </p>
     <form method="post">
       <?= console_csrf_field() ?>
@@ -573,7 +573,7 @@ console_crumbs($detail
         <td data-l="Kiedy" class="num"><?= h(substr((string) $m['created_at'], 0, 16)) ?></td>
         <td data-l="Do"><?= h($m['email']) ?></td>
         <td data-l="Temat" class="wide"><a class="code" href="poczta.php?id=<?= (int) $m['id'] ?>"><?= h($m['subject']) ?></a></td>
-        <td data-l="Zamówienie"><?= $m['order_code'] ? '<a class="code" href="zamowienia.php?id=' . (int) $m['order_id'] . '">' . h($m['order_code']) . '</a>' : '—' ?></td>
+        <td data-l="Zamówienie"><?= $m['order_code'] ? '<a class="code" href="zamowienia.php?id=' . (int) $m['order_id'] . '">' . h($m['order_code']) . '</a>' : '-' ?></td>
         <td data-l="Stan"><span class="tag <?= h($statusTag[$m['status']] ?? '') ?>"><?= h($statusLbl[$m['status']] ?? $m['status']) ?></span></td>
         <td data-l="">
           <?php if ($isAdmin && $m['status'] !== 'wyslana' && $m['direction'] === 'wyjscie'): ?>

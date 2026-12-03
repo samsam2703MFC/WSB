@@ -13,12 +13,12 @@ count → open the **basket drawer** (free-shipping progress, line items with
 quantity steppers, subtotal, checkout).
 
 ## Files
-- `data.js` — fake catalogue (`window.MS_DATA`).
-- `Header.jsx` — sticky header, announcement bar, nav, cart count.
-- `Home.jsx` — hero, story strip, filters, product grid, atelier panel.
-- `ProductPage.jsx` — PDP gallery + buy box + related.
-- `BasketDrawer.jsx` — slide-in basket with free-shipping meter.
-- `App.jsx` — state, routing, footer, toast.
+- `data.js`, fake catalogue (`window.MS_DATA`).
+- `Header.jsx`, sticky header, announcement bar, nav, cart count.
+- `Home.jsx`, hero, story strip, filters, product grid, atelier panel.
+- `ProductPage.jsx`, PDP gallery + buy box + related.
+- `BasketDrawer.jsx`, slide-in basket with free-shipping meter.
+- `App.jsx`, state, routing, footer, toast.
 
 ## Imagery
 No product photography was supplied, so all image areas render warm chocolate

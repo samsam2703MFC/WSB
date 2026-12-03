@@ -1,9 +1,9 @@
 <?php
 // ============================================================================
-//  b2b.php — le compte professionnel : qui y a droit, et ce que ça change.
+//  b2b.php, le compte professionnel : qui y a droit, et ce que ça change.
 //
 //  CE QUI NE MARCHAIT PAS. Les colonnes `remise` et `franco` existaient sur la
-//  fiche client depuis le début — et n'étaient lues NULLE PART. Un client
+//  fiche client depuis le début, et n'étaient lues NULLE PART. Un client
 //  professionnel payait exactement le même prix que tout le monde. « B2B »
 //  était une étiquette sans effet, ce qui est pire qu'une étiquette absente :
 //  on croit avoir accordé quelque chose.
@@ -11,7 +11,7 @@
 //  CINQ RÈGLES, DANS L'ORDRE D'IMPORTANCE :
 //
 //   1. LES REMISES NE S'EMPILENT PAS. Le palier au poids et la remise pro
-//      répondent à la même question — « combien vous prenez » — et cumuler
+//      répondent à la même question, « combien vous prenez », et cumuler
 //      20 % + 15 % donne 32 %, soit toute la marge. LA MEILLEURE DES DEUX
 //      s'applique, jamais les deux. C'est déjà la règle des paliers entre eux.
 //
@@ -29,7 +29,7 @@
 //      la main par quelqu'un qui avait de bonnes raisons.
 //
 //   5. UNE CONDITION ACCORDÉE NE SE RETIRE PAS TOUTE SEULE. Si le volume
-//      redescend, l'écran le signale — mais couper le tarif d'un client sans
+//      redescend, l'écran le signale, mais couper le tarif d'un client sans
 //      le prévenir est la meilleure façon de le perdre.
 // ============================================================================
 declare(strict_types=1);
@@ -216,7 +216,7 @@ function wsm_b2b_activer(PDO $pdo, string $email, string $actor, bool $auto = fa
         wsm_audit($pdo, $actor ?: 'system', $auto ? 'Automatyczne otwarcie konta B2B' : 'Otwarcie konta B2B',
                   $email, 'Sieć');
     }
-    return [true, 'Otwarto konto firmowe dla ' . $email . ' — rabat '
+    return [true, 'Otwarto konto firmowe dla ' . $email . ', rabat '
                  . number_format(WSM_B2B_REMISE, 0, ',', ' ') . ' %. '
                  . 'Termin płatności i limit kredytowy pozostają puste: to decyzja człowieka.'];
 }
@@ -225,7 +225,7 @@ function wsm_b2b_activer(PDO $pdo, string $email, string $actor, bool $auto = fa
  * Le prochain code de fiche, au format déjà en usage (« CL-0061 »).
  *
  * On repart du plus grand existant plutôt que de compter les lignes : une
- * fiche supprimée ferait sinon renaître un code déjà utilisé ailleurs — sur
+ * fiche supprimée ferait sinon renaître un code déjà utilisé ailleurs, sur
  * une facture, par exemple.
  */
 function wsm_b2b_code(PDO $pdo): string {
@@ -256,7 +256,7 @@ function wsm_b2b_scan(PDO $pdo, string $actor = 'system'): array {
 }
 
 /**
- * Retire le compte professionnel. Manuel uniquement — voir la règle 5 : un
+ * Retire le compte professionnel. Manuel uniquement, voir la règle 5 : un
  * tarif qu'on coupe sans prévenir est un client qu'on perd.
  */
 function wsm_b2b_fermer(PDO $pdo, string $email, string $actor): array {
@@ -266,5 +266,5 @@ function wsm_b2b_fermer(PDO $pdo, string $email, string $actor): array {
     if (function_exists('wsm_audit')) {
         wsm_audit($pdo, $actor, 'Zamknięcie konta B2B', $email, 'Sieć');
     }
-    return [true, 'Zamknięto konto firmowe. Rabat pozostaje na karcie — usuń go ręcznie, jeśli ma zniknąć.'];
+    return [true, 'Zamknięto konto firmowe. Rabat pozostaje na karcie, usuń go ręcznie, jeśli ma zniknąć.'];
 }

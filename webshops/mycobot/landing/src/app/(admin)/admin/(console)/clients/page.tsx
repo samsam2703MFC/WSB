@@ -6,7 +6,7 @@ import { REGISTRY } from '@/lib/config/registry';
 import { BillingFixtureNotice } from '@/components/admin/shared';
 
 /**
- * Clients — the one list that leads to everything about a customer.
+ * Clients, the one list that leads to everything about a customer.
  *
  * Before this, a client was split across two groups of the rail: their licences under
  * Facturation, their configuration under Personnalisation, and nothing tied the two
@@ -27,7 +27,7 @@ export default async function ClientsPage() {
       <Card
         padding="none"
         title="Clients"
-        subtitle="Licences, personnalisation, données et journal — une fiche par client"
+        subtitle="Licences, personnalisation, données et journal, une fiche par client"
         footer="Les tenants viennent du service de facturation ; seule la surcouche appartient à cette application."
       >
         <div>

@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  siege_dane.php — les DONNÉES GÉNÉRALES de toutes les boutiques, pour le
+//  siege_dane.php, les DONNÉES GÉNÉRALES de toutes les boutiques, pour le
 //  superadmin BuddyCorp (siege/, onglet « Przegląd »).
 //
 //  Le siège lit chaque boutique comme elle se lit elle-même : son fichier de
 //  configuration (/srv/webshops/boutiques/<b>/config.php, lisible par le
-//  serveur web) donne l'accès à SA base. LECTURE SEULE — rien n'est écrit
+//  serveur web) donne l'accès à SA base. LECTURE SEULE, rien n'est écrit
 //  dans une boutique d'ici. Une boutique muette (base injoignable) est dite,
 //  jamais montrée à zéro.
 // ============================================================================
@@ -85,7 +85,7 @@ function wsb_adres_sklepu(array $s, string $sciezka): string {
     $dom = (string) ($s['domena'] ?? '');
     // UNE ADRESSE PROVISOIRE (<boutique>.<ip>.sslip.io) NE SE MONTRE PLUS (client,
     // 28.11.2026 : « le serveur / le nom du shop / la page ») : https://<IP>/<dossier>/…
-    // — d'où qu'on ouvre le siège. Un vrai nom de domaine reste le sien.
+    //, d'où qu'on ouvre le siège. Un vrai nom de domaine reste le sien.
     $provisoire = $dom === '' || preg_match('/\.(sslip|nip)\.io$/i', $dom);
     if ($provisoire || filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
         $ip = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? $host : wsb_ip_serwera($host);
@@ -181,7 +181,7 @@ function wsb_dane_sklepu(array $s): array {
 }
 
 // ---------------------------------------------------------------------------
-//  L'AVANCEMENT « START SKLEPU » de chaque boutique — lu par la boutique
+//  L'AVANCEMENT « START SKLEPU » de chaque boutique, lu par la boutique
 //  elle-même (start_cli.php, lancé avec SA configuration), jamais deviné ici.
 // ---------------------------------------------------------------------------
 const WSB_START_TTL = 120;     // secondes : les listes lisent le cache, la fiche relit toujours

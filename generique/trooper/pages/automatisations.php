@@ -51,7 +51,7 @@ tr_head(t('Automatisations'), $ctx, 'automatisations');
     <tr><td data-l="<?= e(t('Nom')) ?>"><b><?= e($a['nom']) ?></b><br><small class="doux"><?= e($noms['f:' . $a['poste_id'] . ':' . $a['fonction']] ?? $a['fonction']) ?><?= (int) $a['credits_max'] > 0 ? ' · ' . e(t('%d crédits max / exécution', (int) $a['credits_max'])) : '' ?></small></td>
       <td data-l="<?= e(t('Agent')) ?>"><?= e($noms[(int) $a['poste_id']] ?? '') ?></td>
       <td data-l="<?= e(t('Quand')) ?>"><?= e($quand($a)) ?></td>
-      <td data-l="<?= e(t('Prochaine')) ?>"><?= $a['actif'] ? e(tr_date($a['prochaine'], $f, true)) : '—' ?></td>
+      <td data-l="<?= e(t('Prochaine')) ?>"><?= $a['actif'] ? e(tr_date($a['prochaine'], $f, true)) : '-' ?></td>
       <td data-l="<?= e(t('État')) ?>"><?= $a['actif'] ? tr_tag(t('Active'), 'ok') : tr_tag(t('En pause')) ?></td>
       <td><form method="post" class="actions"><?= tr_csrf_field() ?><input type="hidden" name="actif" value="<?= $a['actif'] ? 0 : 1 ?>">
         <button class="btn<?= $a['actif'] ? '' : ' primaire' ?>" name="basculer" value="<?= (int) $a['id'] ?>" type="submit"><?= e($a['actif'] ? t('Mettre en pause') : t('Activer')) ?></button>
@@ -69,7 +69,7 @@ tr_head(t('Automatisations'), $ctx, 'automatisations');
       <label><?= e(t('Nom')) ?> <input type="text" name="nom" required maxlength="200" placeholder="<?= e(t('Rapport commercial du lundi')) ?>" value="<?= tr_val('nom') ?>"></label>
       <label><?= e(t('Agent et fonction')) ?> <select name="fonction_choix" id="fonction_choix" required>
         <?php foreach ($postes as $p): foreach (wsm_ai_fonctions($pdo, $p) as $x): if (!$x['dispo']) continue; ?>
-          <option value="<?= (int) $p['id'] ?>|<?= e($x['id']) ?>"><?= e($p['agent']['nom'] . ' — ' . $x['nom']) ?></option>
+          <option value="<?= (int) $p['id'] ?>|<?= e($x['id']) ?>"><?= e($p['agent']['nom'] . ', ' . $x['nom']) ?></option>
         <?php endforeach; endforeach; ?></select></label>
     </div>
     <label><?= e(t('Demande')) ?> <textarea name="demande" rows="4" required maxlength="20000"><?= tr_val('demande') ?></textarea></label>

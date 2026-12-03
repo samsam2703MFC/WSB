@@ -14,6 +14,6 @@ import { Icon } from '../core/Icon';
 <QuantityStepper value={qty} onChange={setQty} />
 ```
 
-- **Input** — `label`, `hint`, `error`, `icon`, sizes md/lg. Focus shows caramel ring.
-- **Select** — native select with chevron; `options` as strings or `{value,label}`.
-- **QuantityStepper** — controlled −/＋ pill; `value`/`onChange`, `min`/`max`, sizes sm/md.
+- **Input**, `label`, `hint`, `error`, `icon`, sizes md/lg. Focus shows caramel ring.
+- **Select**, native select with chevron; `options` as strings or `{value,label}`.
+- **QuantityStepper**, controlled −/＋ pill; `value`/`onChange`, `min`/`max`, sizes sm/md.

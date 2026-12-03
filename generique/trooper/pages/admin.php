@@ -19,7 +19,7 @@ tr_head(t('Mise en route'), $ctx, 'admin');
 <?php if ($f['etat'] === 'en_attente'): ?>
 <section class="carte mise-en-avant">
   <h2><?= e(t('Démarrer mon essai')) ?></h2>
-  <p><?= th('Votre adresse est vérifiée. L\'essai de <b>%d jours</b> commence au clic ci-dessous — pas avant : prenez le temps de lire ce qui est inclus.', (int) wsm_ai_param($pdo, 'essai_jours')) ?></p>
+  <p><?= th('Votre adresse est vérifiée. L\'essai de <b>%d jours</b> commence au clic ci-dessous, pas avant : prenez le temps de lire ce qui est inclus.', (int) wsm_ai_param($pdo, 'essai_jours')) ?></p>
   <ul class="doux">
     <li><?= e(t('%d agent(s) : %s.', count($postes), implode(', ', array_map(fn($p) => $p['agent']['nom'], $postes)))) ?></li>
     <li><?= e(t('%d crédits par agent pour tout l\'essai ; une tâche qui dépasserait le budget est refusée.', (int) wsm_ai_param($pdo, 'essai_credits'))) ?></li>
@@ -62,7 +62,7 @@ tr_head(t('Mise en route'), $ctx, 'admin');
   <dl class="dates">
     <dt><?= e(t('État')) ?></dt><dd><?= e(t(WSM_AI_ETATS[$f['etat']] ?? $f['etat'])) ?></dd>
     <?php if ($f['essai_debut']): ?><dt><?= e(t('Essai')) ?></dt><dd><?= e(t('du %s au %s', tr_date($f['essai_debut'], $f), tr_date($f['essai_fin'], $f))) ?></dd><?php endif; ?>
-    <dt><?= e(t('Données')) ?></dt><dd><?= e(t(WSM_AI_DONNEES[$f['donnees']] ?? $f['donnees'])) ?><?= $f['purge_le'] ? ' — ' . e(t('suppression prévue le %s sans abonnement', tr_date($f['purge_le'], $f))) : '' ?></dd>
+    <dt><?= e(t('Données')) ?></dt><dd><?= e(t(WSM_AI_DONNEES[$f['donnees']] ?? $f['donnees'])) ?><?= $f['purge_le'] ? ', ' . e(t('suppression prévue le %s sans abonnement', tr_date($f['purge_le'], $f))) : '' ?></dd>
     <dt><?= e(t('Fuseau horaire')) ?></dt><dd><?= e($f['fuseau']) ?></dd>
   </dl>
 </section>

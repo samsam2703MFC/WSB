@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  newsletter.php — l'écran de la newsletter (éditions en blocs).
+//  newsletter.php, l'écran de la newsletter (éditions en blocs).
 //
 //  Le chemin, toujours dans cet ordre, comme pour les campagnes :
 //
@@ -58,7 +58,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $nl = wsm_nl_get($pdo, $id);
         if (!$nl) { $flash = 'Nie znaleziono newslettera.'; $kind = 'err'; }
         elseif ((string) $nl['status'] !== 'szkic' && !isset($_POST['probka'])) {
-            $flash = 'Ten newsletter już wyszedł — zduplikuj go, żeby przygotować nową wersję.'; $kind = 'err';
+            $flash = 'Ten newsletter już wyszedł, zduplikuj go, żeby przygotować nową wersję.'; $kind = 'err';
         } else {
             $in = $lireFormulaire($_POST);
             // Les gestes sur les blocs : le formulaire est enregistré d'abord,
@@ -84,7 +84,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 if ($d) {
                     wsm_nl_save($pdo, ['id' => $id, 'nazwa' => $nl['nazwa'], 'segment' => $nl['segment'], 'kod' => $nl['kod'],
                                        'temat' => $d['temat'], 'preheader' => $d['preheader'], 'bloki' => $d['bloki'], 'tlumaczenia' => []], $acteur);
-                    $flash = 'Propozycja AI wstawiona. Przeczytaj ją i popraw — nic jeszcze nie wyszło.';
+                    $flash = 'Propozycja AI wstawiona. Przeczytaj ją i popraw, nic jeszcze nie wyszło.';
                 } else { $flash = 'AI: ' . $err; $kind = 'err'; }
             } elseif (isset($_POST['ai_tlumacz']) && in_array($_POST['ai_tlumacz'], ['uk', 'en'], true)) {
                 $l = (string) $_POST['ai_tlumacz'];
@@ -152,7 +152,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Newsletter' => $
   <div class="kpi"><b><?= (int) $kpi['kolejka_mail'] ?></b><span>E-maile w kolejce</span></div>
 </div>
 <?php if (!wsm_mail_enabled()): ?>
-<p class="warnbox">Poczta wychodząca nie jest jeszcze skonfigurowana (Integracje → Poczta). Newslettery można przygotować i zaplanować — wyjdą, gdy poczta zacznie działać.</p>
+<p class="warnbox">Poczta wychodząca nie jest jeszcze skonfigurowana (Integracje → Poczta). Newslettery można przygotować i zaplanować, wyjdą, gdy poczta zacznie działać.</p>
 <?php endif; ?>
 <?php if (!wsm_mkt_adres_ok()): ?>
 <p class="warnbox">Brak „Publicznego adresu sklepu” (Integracje → Sklep). Kampanie można przygotować i przetestować, ale wysyłka czeka na ten adres: od niego zależą linki, wypisania i raporty doręczeń.</p>
@@ -162,7 +162,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Newsletter' => $
 <?php if (!$nl): ?>
   <?php // ═══ LA LISTE ═══════════════════════════════════════════════════════ ?>
   <p class="hint">Newsletter w blokach: nagłówek, tekst, zdjęcie, produkty z katalogu, kod rabatowy, przycisk. Wychodzi w języku każdego
-    odbiorcy (pl / uk / en) do klientów i potwierdzonych subskrybentów — nigdy do osób wypisanych. Link wypisania dopisuje się sam.</p>
+    odbiorcy (pl / uk / en) do klientów i potwierdzonych subskrybentów, nigdy do osób wypisanych. Link wypisania dopisuje się sam.</p>
   <?php if ($isAdmin): ?>
   <form method="post" class="actions" style="margin-bottom:18px">
     <?= console_csrf_field() ?>
@@ -177,7 +177,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Newsletter' => $
       <thead><tr><th>Nazwa</th><th>Status</th><th>Odbiorcy</th><th class="num">Wysłane</th><th class="num">W kolejce / błędy</th>
         <th class="num">Kliknięcia</th><th class="num">Zamówienia</th><th class="num">Obrót</th><th class="num">Wypisy</th><th></th></tr></thead>
       <tbody>
-      <?php $lista = wsm_nl_list($pdo); if (!$lista): ?><tr><td colspan="10" class="muted">Jeszcze nic — zacznij od „Nowy newsletter”.</td></tr><?php endif; ?>
+      <?php $lista = wsm_nl_list($pdo); if (!$lista): ?><tr><td colspan="10" class="muted">Jeszcze nic, zacznij od „Nowy newsletter”.</td></tr><?php endif; ?>
       <?php foreach ($lista as $r): ?>
       <tr>
         <td data-l="Nazwa"><a href="newsletter.php?id=<?= (int) $r['id'] ?>"><?= h((string) $r['nazwa']) ?></a><br><small class="muted"><?= h((string) $r['temat']) ?></small></td>
@@ -194,7 +194,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Newsletter' => $
       <?php endforeach; ?>
       </tbody>
     </table></div>
-    <p class="hint" style="margin-top:12px">Kliknięcia i zamówienia liczy link śledzący wydania (<code>?l=nl…</code>) — bez śledzenia osób.</p>
+    <p class="hint" style="margin-top:12px">Kliknięcia i zamówienia liczy link śledzący wydania (<code>?l=nl…</code>), bez śledzenia osób.</p>
   </div>
 
 <?php else:
@@ -213,7 +213,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Newsletter' => $
     <?php if ($szkic && $tlActif): ?>
     <div class="panel ai">
       <h2>Napisz z AI</h2>
-      <p class="hint">Opisz temat i wskaż produkty. AI zaproponuje temat, nagłówek, tekst i przycisk — <b>zastąpi obecne bloki</b>. Nic nie wychodzi bez Twojej próbki.</p>
+      <p class="hint">Opisz temat i wskaż produkty. AI zaproponuje temat, nagłówek, tekst i przycisk, <b>zastąpi obecne bloki</b>. Nic nie wychodzi bez Twojej próbki.</p>
       <label class="field"><span>O czym ma być newsletter?</span>
         <textarea name="ai_brief" rows="3" placeholder="Np. Nowa czekolada deserowa 70% na święta, przepis na trufle, darmowa dostawa od 700 zł"></textarea></label>
       <div class="prods"><?php foreach ($produits as $p): ?>
@@ -232,13 +232,13 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Newsletter' => $
         <label class="field"><span>Odbiorcy</span><select name="segment"<?= $dis ?>>
           <?php foreach (WSM_MKT_SEGMENTS as $k => $lbl): ?><option value="<?= h($k) ?>"<?= $nl['segment'] === $k ? ' selected' : '' ?>><?= h($lbl) ?></option><?php endforeach; ?>
         </select></label>
-        <label class="field"><span>Temat (z {imie} — imię)</span><input type="text" name="temat" maxlength="250" value="<?= h((string) $nl['temat']) ?>"<?= $dis ?>></label>
+        <label class="field"><span>Temat (z {imie}, imię)</span><input type="text" name="temat" maxlength="250" value="<?= h((string) $nl['temat']) ?>"<?= $dis ?>></label>
         <label class="field"><span>Zajawka (podgląd w skrzynce)</span><input type="text" name="preheader" maxlength="250" value="<?= h((string) $nl['preheader']) ?>"<?= $dis ?>></label>
         <label class="field"><span>Kod rabatowy (z Rabatów, opcjonalnie)</span><input type="text" name="kod" maxlength="40" value="<?= h((string) $nl['kod']) ?>"<?= $dis ?>></label>
       </div>
       <p class="hint" style="margin:6px 0 0">Odbiorców teraz: <b><?= (int) $prev['odbiorcow'] ?></b>
         <?php foreach ($prev['jezyki'] as $l => $n): ?> · <?= h($l) ?>: <?= (int) $n ?><?php endforeach; ?>
-        <?php foreach ($prev['bez_tlumaczenia'] as $l => $n): ?><br><b>Uwaga:</b> odbiorcy „<?= h($l) ?>” dostaną <?= (int) $n ?> tekst(y) po polsku — przetłumacz poniżej.<?php endforeach; ?>
+        <?php foreach ($prev['bez_tlumaczenia'] as $l => $n): ?><br><b>Uwaga:</b> odbiorcy „<?= h($l) ?>” dostaną <?= (int) $n ?> tekst(y) po polsku, przetłumacz poniżej.<?php endforeach; ?>
         <br><?= wsm_mkt_klienci_bez_zgody()
             ? '<b>Także kupujący bez zgody</b> (włączone w Integracjach). Wymaga opinii prawnika: PKE art. 398.'
             : 'Tylko osoby, które zaznaczyły zgodę i potwierdziły ją mailem. Segmenty klientów zawężają tę listę.' ?></p>
@@ -260,7 +260,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Newsletter' => $
         <?php elseif ($t === 'tekst'): ?>
           <label>Tekst (pusta linia = nowy akapit, **pogrubienie**)<textarea name="b[<?= $i ?>][tekst]"<?= $dis ?>><?= h((string) $b['tekst']) ?></textarea></label>
         <?php elseif ($t === 'obraz'): ?>
-          <label>Adres obrazu (https://… — z Mediów)<input type="url" name="b[<?= $i ?>][url]" value="<?= h((string) $b['url']) ?>"<?= $dis ?>></label>
+          <label>Adres obrazu (https://… z Mediów)<input type="url" name="b[<?= $i ?>][url]" value="<?= h((string) $b['url']) ?>"<?= $dis ?>></label>
           <label>Opis obrazu<input type="text" name="b[<?= $i ?>][alt]" value="<?= h((string) $b['alt']) ?>"<?= $dis ?>></label>
           <label>Link po kliknięciu (opcjonalnie)<input type="url" name="b[<?= $i ?>][link]" value="<?= h((string) $b['link']) ?>"<?= $dis ?>></label>
         <?php elseif ($t === 'produkty'): ?>
@@ -285,7 +285,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Newsletter' => $
 
     <?php foreach (['uk' => 'Ukraiński', 'en' => 'Angielski'] as $l => $lbl): $tr = (array) ($nl['tlumaczenia'][$l] ?? []); ?>
     <details class="panel"<?= $jezyk === $l ? ' open' : '' ?>>
-      <summary><b><?= h($lbl) ?></b> — <?= empty($prev['bez_tlumaczenia'][$l]) && !empty($tr) ? 'gotowe' : 'do uzupełnienia' ?></summary>
+      <summary><b><?= h($lbl) ?></b>, <?= empty($prev['bez_tlumaczenia'][$l]) && !empty($tr) ? 'gotowe' : 'do uzupełnienia' ?></summary>
       <?php if ($szkic && $tlActif): ?><p class="actions"><button type="submit" name="ai_tlumacz" value="<?= h($l) ?>">Przetłumacz z AI (zastąpi poniższe)</button></p><?php endif; ?>
       <label class="field"><span>Temat</span><input type="text" name="tl[<?= $l ?>][temat]" value="<?= h((string) ($tr['temat'] ?? '')) ?>" placeholder="<?= h((string) $nl['temat']) ?>"<?= $dis ?>></label>
       <label class="field"><span>Zajawka</span><input type="text" name="tl[<?= $l ?>][preheader]" value="<?= h((string) ($tr['preheader'] ?? '')) ?>" placeholder="<?= h((string) $nl['preheader']) ?>"<?= $dis ?>></label>
@@ -315,7 +315,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Newsletter' => $
       <label class="chk" style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" name="potwierdzam" value="1"> Próbka sprawdzona: temat, linki, ceny i kod są poprawne.</label>
       <p class="actions"><button class="btn btn--brand" type="submit" name="wyslij" value="1">Wyślij do <?= (int) $prev['odbiorcow'] ?> odbiorców</button></p>
       <?php else: ?>
-      <p class="hint">Wysłany <?= h((string) $nl['sent_at']) ?> do <?= (int) $nl['odbiorcow'] ?> odbiorców. Żeby wysłać poprawioną wersję — wróć do listy i „Duplikuj”.</p>
+      <p class="hint">Wysłany <?= h((string) $nl['sent_at']) ?> do <?= (int) $nl['odbiorcow'] ?> odbiorców. Żeby wysłać poprawioną wersję, wróć do listy i „Duplikuj”.</p>
       <?php endif; ?>
     </div>
     <?php endif; ?>

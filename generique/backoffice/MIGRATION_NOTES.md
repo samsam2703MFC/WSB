@@ -1,6 +1,6 @@
-# MIGRATION_NOTES — `backoffice_franchisor` → vraie DB
+# MIGRATION_NOTES, `backoffice_franchisor` → vraie DB
 
-> **État actuel — base `webshop_mrszoko`, tables préfixées `wsm_`.** Le backend
+> **État actuel, base `webshop_mrszoko`, tables préfixées `wsm_`.** Le backend
 > vit désormais **dans ce repo** sous `php-api/` : routeur PHP + schéma
 > `wsm_*` (MySQL canonique `php-api/schema/webshop_mrszoko.mysql.sql` + miroir
 > SQLite pour tourner/tester sans serveur) + seed + CLI `migrate.php` + **module
@@ -96,12 +96,12 @@ utilisateurs, audit **et** menu builder) lisent la vraie base. Aucun placeholder
 `contrat`, `webshop_enabled`, `brand_mandatory`, `brand_whitelist` sont des
 colonnes réelles ; KPIs & CA agrégés depuis `ws_orders`.
 
-## Reste à faire (écritures — incrément suivant)
+## Reste à faire (écritures, incrément suivant)
 
 - **Écritures** : les toggles / formulaires / mutations du menu builder
   persistent encore en `localStorage` (simulation). Les endpoints ajoutés sont
   en **lecture** ; au rechargement, la donnée serveur fait foi. Les `POST/PUT`
-  franchisor (persister toggles, CRUD, arbre formules) sont l'étape suivante —
+  franchisor (persister toggles, CRUD, arbre formules) sont l'étape suivante,
   ils réutiliseront `X-Admin-Token` et les mêmes tables.
 - **KPI « adoption whitelist »** : proxy (part de boutiques en ligne) tant qu'un
   indicateur d'adoption dédié n'est pas défini.

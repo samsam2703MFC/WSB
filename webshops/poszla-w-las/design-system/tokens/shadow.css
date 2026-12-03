@@ -1,7 +1,7 @@
-/* Poszła w las — ombres chaudes, teintées olive, et RARES : une carte qui ne
+/* Poszła w las, ombres chaudes, teintées olive, et RARES : une carte qui ne
    flotte pas prend un bord d'encre, pas une ombre. --shadow-md pour ce qui flotte
    vraiment, --shadow-lg pour les modales et les toasts. Focus : anneau olive de
-   3 px à 28 %, plus un bord d'encre — visible sur tous les fonds. */
+   3 px à 28 %, plus un bord d'encre, visible sur tous les fonds. */
 :root {
   --shadow-xs: none;
   --shadow-sm: none;

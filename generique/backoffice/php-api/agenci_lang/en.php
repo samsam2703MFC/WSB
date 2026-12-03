@@ -1,5 +1,5 @@
 <?php
-// Espace client Trooper — traductions en anglais.
+// Espace client Trooper, traductions en anglais.
 // Clé = le texte français du code (t(), th(), wsm_ai_t()) ; une clé absente
 // s'affiche en français. %s, %d… : les valeurs, dans le même ordre.
 // Régénérer après un changement de texte : voir agenci_lang/README.md.
@@ -16,7 +16,7 @@ return [
     '%d crédits restants sur %d' => '%d of %d credits left',
     '%d crédits utilisés ce mois sur %d, tous agents.' => '%d of %d credits used this month, all agents.',
     '%d donnée(s) sensible(s) masquée(s) avant envoi.' => '%d sensitive item(s) masked before sending.',
-    '%d jours à partir du clic « Démarrer mon essai » — pas avant. Ajouter un collègue ou un agent ne prolonge pas la durée.' => '%d days from the moment you click “Start my trial” — not before. Adding a colleague or an agent does not extend it.',
+    '%d jours à partir du clic « Démarrer mon essai », pas avant. Ajouter un collègue ou un agent ne prolonge pas la durée.' => '%d days from the moment you click “Start my trial”, not before. Adding a colleague or an agent does not extend it.',
     '%d lecture(s), %d écriture(s) <small class="doux">sur %d</small>' => '%d read(s), %d write(s) <small class="doux">of %d</small>',
     '%d masquage(s)' => '%d masked item(s)',
     '%d tâche(s)' => '%d task(s)',
@@ -27,14 +27,14 @@ Pour confirmer votre adresse et démarrer l\'essai de « %s » :
 
 Le lien est valable 24 heures. L\'essai ne commence qu\'au clic sur « Démarrer mon essai ».
 
-— Trooper' => '%s
+Trooper' => '%s
 
 To confirm your address and start the trial for “%s”:
 %s
 
 The link is valid for 24 hours. The trial only starts when you click “Start my trial”.
 
-— Trooper',
+Trooper',
     '%s (%d tâche(s))' => '%s (%d task(s))',
     '%s : %s %% du budget utilisé (%s / %s crédits).' => '%s: %s%% of the budget used (%s / %s credits).',
     '%s : budget épuisé' => '%s: budget used up',
@@ -54,8 +54,8 @@ The link is valid for 24 hours. The trial only starts when you click “Start my
     '(avec une connexion)' => '(with a connection)',
     '(format non pris en charge : envoi de fichiers)' => '(unsupported format: file upload)',
     '(obligatoire)' => '(required)',
-    '**Démonstration — réponse simulée.** Aucun moteur IA n\'a été appelé (pas de clé Claude configurée, ou espace en mode démonstration).' => '**Demo — simulated response.** No AI engine was called (no Claude key configured, or the workspace is in demo mode).',
-    '.txt, .md, .csv, .tsv, .json, .html — 2 Mo au plus' => '.txt, .md, .csv, .tsv, .json, .html — 2 MB max',
+    '**Démonstration, réponse simulée.** Aucun moteur IA n\'a été appelé (pas de clé Claude configurée, ou espace en mode démonstration).' => '**Demo, simulated response.** No AI engine was called (no Claude key configured, or the workspace is in demo mode).',
+    '.txt, .md, .csv, .tsv, .json, .html, 2 Mo au plus' => '.txt, .md, .csv, .tsv, .json, .html, 2 MB max',
     '0 = budget de l\'agent' => '0 = the agent\'s budget',
     '1. L\'API' => '1. The API',
     '2. Le Swagger / OpenAPI' => '2. The Swagger / OpenAPI',
@@ -67,14 +67,14 @@ The link is valid for 24 hours. The trial only starts when you click “Start my
     '<b>%d</b> document(s) : %s.' => '<b>%d</b> document(s): %s.',
     '<b>%d</b> tâche(s) et leurs résultats, dont %d de test.' => '<b>%d</b> task(s) and their results, %d of them tests.',
     '<b>%s</b> : %s' => '<b>%s</b>: %s',
-    '<b>Ce qui manquait pour aller plus loin</b> — l\'agent ne l\'a pas inventé :' => '<b>What was missing to go further</b> — the agent did not make it up:',
+    '<b>Ce qui manquait pour aller plus loin</b>, l\'agent ne l\'a pas inventé :' => '<b>What was missing to go further</b>, the agent did not make it up:',
     '<b>Connexions utiles</b> : %s. Sans elles, il travaille sur vos documents et prépare des brouillons que vous envoyez.' => '<b>Useful connections</b>: %s. Without them, it works from your documents and prepares drafts that you send.',
-    '<b>Données fictives</b> — un jeu de démonstration (supprimable d\'un clic dans Confidentialité).' => '<b>Sample data</b> — a demo set (can be deleted in one click under Privacy).',
+    '<b>Données fictives</b>, un jeu de démonstration (supprimable d\'un clic dans Confidentialité).' => '<b>Sample data</b>, a demo set (can be deleted in one click under Privacy).',
     '<b>Données réelles</b>, telles quelles (les mots de passe et clés restent masqués).' => '<b>Real data</b>, as is (passwords and keys stay masked).',
-    '<b>Mode démonstration</b> — les réponses sont simulées et aucune action réelle n\'est faite (désactivable dans Entreprise).' => '<b>Demo mode</b> — responses are simulated and no real action is taken (can be turned off under Company).',
-    '<b>Mode démonstration</b> — les réponses sont simulées et aucune action réelle n\'est faite.' => '<b>Demo mode</b> — responses are simulated and no real action is taken.',
+    '<b>Mode démonstration</b>, les réponses sont simulées et aucune action réelle n\'est faite (désactivable dans Entreprise).' => '<b>Demo mode</b>, responses are simulated and no real action is taken (can be turned off under Company).',
+    '<b>Mode démonstration</b>, les réponses sont simulées et aucune action réelle n\'est faite.' => '<b>Demo mode</b>, responses are simulated and no real action is taken.',
     '<b>Toujours validé par un humain</b> : %s.' => '<b>Always approved by a person</b>: %s.',
-    '<b>Version masquée</b> — recommandé. Seule la version nettoyée est conservée ; l\'original n\'est gardé nulle part.' => '<b>Masked version</b> — recommended. Only the cleaned version is kept; the original is not stored anywhere.',
+    '<b>Version masquée</b>, recommandé. Seule la version nettoyée est conservée ; l\'original n\'est gardé nulle part.' => '<b>Masked version</b>, recommended. Only the cleaned version is kept; the original is not stored anywhere.',
     'API ajoutée' => 'API added',
     'API déconnectée' => 'API disconnected',
     'API enregistrée (%s opération(s) permise(s)). Testez la connexion pour la rendre utilisable.' => 'API saved (%s operation(s) allowed). Test the connection to make it usable.',
@@ -96,7 +96,7 @@ The link is valid for 24 hours. The trial only starts when you click “Start my
     'Accès support' => 'Support access',
     'Accès support : l\'export est réservé à l\'entreprise.' => 'Support access: export is reserved for the company.',
     'Accès support : lecture seule.' => 'Support access: read only.',
-    'Accès support Trooper — <b>lecture seule</b>, jusqu\'à %s. Cet accès est inscrit dans le journal de l\'entreprise.' => 'Trooper support access — <b>read only</b>, until %s. This access is recorded in the company\'s activity log.',
+    'Accès support Trooper, <b>lecture seule</b>, jusqu\'à %s. Cet accès est inscrit dans le journal de l\'entreprise.' => 'Trooper support access, <b>read only</b>, until %s. This access is recorded in the company\'s activity log.',
     'Accès support ouvert pour 30 minutes, en lecture seule.' => 'Support access open for 30 minutes, read only.',
     'Accès terminé avant le démarrage.' => 'Access ended before the task started.',
     'Accès, données, révocation' => 'Access, data, revocation',
@@ -113,7 +113,7 @@ The link is valid for 24 hours. The trial only starts when you click “Start my
     'Activité' => 'Business activity',
     'Activité, objectifs, ton : ce que chaque agent doit savoir de vous.' => 'Business, goals, tone: what every agent should know about you.',
     'Administrateur' => 'Administrator',
-    'Administrateur — configure agents, documents, connexions, équipe' => 'Administrator — sets up agents, documents, connections, team',
+    'Administrateur, configure agents, documents, connexions, équipe' => 'Administrator, sets up agents, documents, connections, team',
     'Administration' => 'Administration',
     'Adresse du document' => 'Document URL',
     'Adresse du site invalide.' => 'Invalid website address.',
@@ -160,8 +160,8 @@ The link is valid for 24 hours. The trial only starts when you click “Start my
     'Approuver' => 'Approve',
     'Approuver et exécuter' => 'Approve and run',
     'Approuvé : %s appel(s) sur %s exécuté(s) avec succès.' => 'Approved: %s of %s call(s) run successfully.',
-    'Approuvé. Aucune API n\'est branchée pour cette action : copiez le contenu et envoyez-le vous-même — Trooper n\'a rien envoyé.' => 'Approved. No API is connected for this action: copy the content and send it yourself — Trooper has sent nothing.',
-    'Approuvée — à envoyer par vous' => 'Approved — for you to send',
+    'Approuvé. Aucune API n\'est branchée pour cette action : copiez le contenu et envoyez-le vous-même, Trooper n\'a rien envoyé.' => 'Approved. No API is connected for this action: copy the content and send it yourself, Trooper has sent nothing.',
+    'Approuvée, à envoyer par vous' => 'Approved, for you to send',
     'Arguments (JSON)' => 'Arguments (JSON)',
     'Attentif' => 'Watchful',
     'Au moins un document (%s)' => 'At least one document (%s)',
@@ -215,13 +215,13 @@ The link is valid for 24 hours. The trial only starts when you click “Start my
 
 Détail : %s
 
-— Trooper' => 'Hello,
+Trooper' => 'Hello,
 
 %s
 
 Details: %s
 
-— Trooper',
+Trooper',
     'Bonjour,
 
 %s
@@ -231,7 +231,7 @@ Pour vous connecter (lien valable 72 heures, une seule fois) :
 
 Ensuite : présentez votre entreprise, ajoutez vos documents, testez puis activez chaque agent.
 
-— Trooper' => 'Hello,
+Trooper' => 'Hello,
 
 %s
 
@@ -240,7 +240,7 @@ To sign in (link valid for 72 hours, single use):
 
 Next: describe your company, add your documents, then test and activate each agent.
 
-— Trooper',
+Trooper',
     'Bonjour,
 
 %s vous invite à travailler avec les agents IA de « %s » sur Trooper.
@@ -250,7 +250,7 @@ Pour vous connecter (lien valable 72 heures, une seule fois) :
 
 Ensuite, demandez simplement un nouveau lien de connexion avec votre adresse.
 
-— Trooper' => 'Hello,
+Trooper' => 'Hello,
 
 %s has invited you to work with the AI agents of “%s” on Trooper.
 
@@ -259,14 +259,14 @@ To sign in (link valid for 72 hours, single use):
 
 After that, simply request a new sign-in link with your address.
 
-— Trooper',
+Trooper',
     'Bonjour,
 
-(Contenu simulé — en mode réel, le brouillon serait rédigé ici à partir de vos documents.)
+(Contenu simulé, en mode réel, le brouillon serait rédigé ici à partir de vos documents.)
 
 Cordialement' => 'Hello,
 
-(Simulated content — in real mode, the draft would be written here from your documents.)
+(Simulated content, in real mode, the draft would be written here from your documents.)
 
 Kind regards',
     'Bonjour,
@@ -276,27 +276,27 @@ L\'essai de « %s » est terminé : les nouvelles tâches sont arrêtées et rie
 Vos données sont conservées jusqu\'au %s. D\'ici là, vous pouvez souscrire (tout est gardé), exporter ou tout supprimer :
 %s
 
-— Trooper' => 'Hello,
+Trooper' => 'Hello,
 
 The trial for “%s” has ended: new tasks are stopped and you will not be charged.
 
 Your data is kept until %s. Until then, you can subscribe (everything is kept), export or delete everything:
 %s
 
-— Trooper',
+Trooper',
     'Bonjour,
 
 L\'essai de « %s » se termine le %s.
 Rien ne sera facturé automatiquement. Pour garder vos agents et vos réglages, choisissez une offre :
 %s
 
-— Trooper' => 'Hello,
+Trooper' => 'Hello,
 
 The trial for “%s” ends on %s.
 Nothing will be charged automatically. To keep your agents and settings, choose a plan:
 %s
 
-— Trooper',
+Trooper',
     'Bonjour,
 
 Voici votre lien de connexion à Trooper (valable 30 minutes, une seule fois) :
@@ -304,14 +304,14 @@ Voici votre lien de connexion à Trooper (valable 30 minutes, une seule fois) :
 
 Si vous n\'avez rien demandé, ignorez ce message.
 
-— Trooper' => 'Hello,
+Trooper' => 'Hello,
 
 Here is your Trooper sign-in link (valid for 30 minutes, single use):
 %s
 
 If you did not request it, ignore this message.
 
-— Trooper',
+Trooper',
     'Branchez vos propres API : CRM, messagerie, agenda, ERP, boutique… Donnez leur <b>Swagger / OpenAPI</b>, leur <b>adresse</b> et un <b>jeton</b>.' => 'Connect your own APIs: CRM, email, calendar, ERP, online shop… Provide their <b>Swagger / OpenAPI</b>, their <b>URL</b> and a <b>token</b>.',
     'Budget pour toute la durée de l\'essai.' => 'Budget for the whole trial.',
     'Catalogue' => 'Catalogue',
@@ -370,7 +370,7 @@ If you did not request it, ignore this message.
     'Cochez la case pour confirmer l\'usage de données réelles non masquées.' => 'Tick the box to confirm the use of real, unmasked data.',
     'Cochez les opérations permises. %s faite par l\'agent seul · %s proposée, exécutée seulement après validation.' => 'Tick the allowed operations. %s done by the agent on its own · %s proposed, run only after approval.',
     'Collaborateur' => 'Member',
-    'Collaborateur — utilise les agents qu\'on lui ouvre' => 'Member — uses the agents made available to them',
+    'Collaborateur, utilise les agents qu\'on lui ouvre' => 'Member, uses the agents made available to them',
     'Collez le contenu (FAQ, grille tarifaire, procédure…), ou joignez un fichier texte ci-dessous.' => 'Paste the content (FAQ, price list, procedure…), or attach a text file below.',
     'Collez le jeton' => 'Paste the token',
     'Collez le texte utile (e-mail reçu, notes…). Les données sensibles sont masquées avant envoi au moteur IA.' => 'Paste the relevant text (email received, notes…). Sensitive data is masked before it is sent to the AI engine.',
@@ -395,7 +395,7 @@ If you did not request it, ignore this message.
     'Conservées' => 'Retained',
     'Consommation' => 'Usage',
     'Consulter' => 'Read',
-    'Contenu — corrigez-le si besoin' => 'Content — correct it if needed',
+    'Contenu, corrigez-le si besoin' => 'Content, correct it if needed',
     'Continuer' => 'Continue',
     'Continuer : %s' => 'Continue: %s',
     'Conversations, résultats et validations de cet agent. Ses réglages et ses documents restent. Les crédits consommés ne sont pas remboursés.' => 'This agent\'s conversations, results and approvals. Its settings and documents stay. Credits used are not refunded.',
@@ -436,7 +436,7 @@ If you did not request it, ignore this message.
     'Document supprimé. Les réponses déjà produites qui le citaient restent dans l\'historique tant que vous ne les effacez pas.' => 'Document deleted. Responses already produced that cite it stay in the history until you clear them.',
     'Document trop volumineux (2 Mo au plus).' => 'Document too large (2 MB max).',
     'Documents de référence de l\'entreprise' => 'Company reference documents',
-    'Documents disponibles pour lui : <b>%d</b> — <a href="%s">gérer</a>' => 'Documents available to it: <b>%d</b> — <a href="%s">manage</a>',
+    'Documents disponibles pour lui : <b>%d</b>, <a href="%s">gérer</a>' => 'Documents available to it: <b>%d</b>, <a href="%s">manage</a>',
     'Documents qu\'il consulterait :' => 'Documents it would consult:',
     'Donnez un nom et une demande.' => 'Enter a name and a request.',
     'Donnez un nom à cette API (ex. « Notre CRM »).' => 'Give this API a name (e.g. “Our CRM”).',
@@ -478,7 +478,7 @@ If you did not request it, ignore this message.
     'Enregistrer ce document' => 'Save this document',
     'Enregistrer et tester' => 'Save and test',
     'Enregistrer les réglages' => 'Save settings',
-    'Enregistré (%s) — laissez vide pour le garder' => 'Saved (%s) — leave empty to keep it',
+    'Enregistré (%s), laissez vide pour le garder' => 'Saved (%s), leave empty to keep it',
     'Entreprise' => 'Company',
     'Entreprise inconnue.' => 'Unknown company.',
     'Entreprise introuvable.' => 'Company not found.',
@@ -508,7 +508,7 @@ If you did not request it, ignore this message.
     'Exemple de résultat attendu : %s' => 'Example of expected result: %s',
     'Exemples :' => 'Examples:',
     'Expire dans %d h' => 'Expires in %d h',
-    'Expirée — rien n\'a été envoyé' => 'Expired — nothing was sent',
+    'Expirée, rien n\'a été envoyé' => 'Expired, nothing was sent',
     'Export de données' => 'Data export',
     'Export des données' => 'Data exported',
     'Exporter' => 'Export',
@@ -609,7 +609,7 @@ If you did not request it, ignore this message.
     'Le texte est trop court pour servir de référence.' => 'The text is too short to serve as a reference.',
     'Lecture' => 'Read',
     'Lecture dans une API' => 'API read',
-    'Les agents à essayer — %d au plus' => 'Agents to try — up to %d',
+    'Les agents à essayer, %d au plus' => 'Agents to try, up to %d',
     'Les autres agents de Trooper. Une recommandation selon vos objectifs n\'ajoute rien à votre abonnement : vous choisissez.' => 'Trooper\'s other agents. A recommendation based on your goals adds nothing to your subscription: you choose.',
     'Les conditions de l\'essai' => 'Trial terms',
     'Les dernières actions sur votre espace, sans aucun contenu. Chaque accès du support Trooper y figure, avec son motif.' => 'The latest actions in your workspace, with no content. Every Trooper support access is listed, with its reason.',
@@ -643,7 +643,7 @@ If you did not request it, ignore this message.
     'Modifier' => 'Edit',
     'Modifier %s' => 'Edit %s',
     'Modifier les réglages d\'un agent pas encore actif demande un nouveau test.' => 'Changing the settings of an agent that is not active yet requires a new test.',
-    'Modèle : %s — Claude, choisi par Trooper selon la tâche.' => 'Model: %s — Claude, chosen by Trooper according to the task.',
+    'Modèle : %s, Claude, choisi par Trooper selon la tâche.' => 'Model: %s, Claude, chosen by Trooper according to the task.',
     'Modèle de document' => 'Document template',
     'Moteur' => 'Engine',
     'Méthode' => 'Method',
@@ -679,7 +679,7 @@ If you did not request it, ignore this message.
     'Paramètre de chemin manquant.' => 'Missing path parameter.',
     'Paramètre requis manquant : %s' => 'Missing required parameter: %s',
     'Pas d\'identifiants dans l\'adresse : utilisez le champ d\'authentification.' => 'No credentials in the address: use the authentication field.',
-    'Pas encore d\'espace ? <a href="%s">Essayer gratuitement</a> — sans carte bancaire.' => 'No workspace yet? <a href="%s">Try it free</a> — no card needed.',
+    'Pas encore d\'espace ? <a href="%s">Essayer gratuitement</a>, sans carte bancaire.' => 'No workspace yet? <a href="%s">Try it free</a>, no card needed.',
     'Pensez aussi à révoquer le jeton chez le fournisseur.' => 'Remember to revoke the token with the provider too.',
     'Personne' => 'Person',
     'Peut valider les actions de ces agents (envoi d\'un e-mail, écriture dans une API…)' => 'Can approve these agents\' actions (sending an email, writing to an API…)',
@@ -721,7 +721,7 @@ If you did not request it, ignore this message.
     'Refuser' => 'Reject',
     'Refusé. Rien n\'a été envoyé.' => 'Rejected. Nothing was sent.',
     'Refusée' => 'Rejected',
-    'Refusée — rien n\'a été envoyé' => 'Rejected — nothing was sent',
+    'Refusée, rien n\'a été envoyé' => 'Rejected, nothing was sent',
     'Relancer la même demande' => 'Run the same request again',
     'Remise à zéro le %s.' => 'Resets on %s.',
     'Remplacez les données masquées %s par les vraies valeurs avant d\'approuver.' => 'Replace the masked data %s with the real values before approving.',
@@ -731,7 +731,7 @@ If you did not request it, ignore this message.
     'Retiré' => 'Removed',
     'Retour à l\'accueil' => 'Back to home',
     'Rien' => 'None',
-    'Rien n\'a été envoyé. Ces écritures partent seulement si vous approuvez — et seulement si l\'API et l\'opération sont toujours connectées et permises.' => 'Nothing has been sent. These writes go out only if you approve — and only if the API and the operation are still connected and allowed.',
+    'Rien n\'a été envoyé. Ces écritures partent seulement si vous approuvez, et seulement si l\'API et l\'opération sont toujours connectées et permises.' => 'Nothing has been sent. These writes go out only if you approve, and only if the API and the operation are still connected and allowed.',
     'Rien pour l\'instant.' => 'Nothing yet.',
     'Rien à valider' => 'Nothing to approve',
     'Rédaction courante' => 'Everyday writing',
@@ -746,7 +746,7 @@ If you did not request it, ignore this message.
     'Réservé aux administrateurs.' => 'Administrators only.',
     'Résultat' => 'Result',
     'Résultat attendu : %s' => 'Expected result: %s',
-    'Résultat prêt — une action attend votre validation.' => 'Result ready — an action is awaiting your approval.',
+    'Résultat prêt, une action attend votre validation.' => 'Result ready, an action is awaiting your approval.',
     'Résultat prêt.' => 'Result ready.',
     'Résultats récents' => 'Recent results',
     'Révoquer' => 'Revoke',
@@ -821,10 +821,10 @@ If you did not request it, ignore this message.
     'Toutes les tâches' => 'All tasks',
     'Travail' => 'Work',
     'Troop : %s' => 'Troop: %s',
-    'Trooper — %s %% du budget de « %s »' => 'Trooper — %s%% of the “%s” budget',
-    'Trooper — vos agents IA, à votre service.' => 'Trooper — your AI agents, at your service.',
-    'Trooper — votre essai se termine dans %s jour' => 'Trooper — your trial ends in %s day',
-    'Trooper — votre essai se termine dans %s jours' => 'Trooper — your trial ends in %s days',
+    'Trooper, %s %% du budget de « %s »' => 'Trooper, %s%% of the “%s” budget',
+    'Trooper, vos agents IA, à votre service.' => 'Trooper, your AI agents, at your service.',
+    'Trooper, votre essai se termine dans %s jour' => 'Trooper, your trial ends in %s day',
+    'Trooper, votre essai se termine dans %s jours' => 'Trooper, your trial ends in %s days',
     'Trop d\'appels d\'API pour une seule tâche : précisez la demande.' => 'Too many API calls for a single task: make the request more specific.',
     'Trop de demandes pour cette adresse. Réessayez dans une heure.' => 'Too many requests for this address. Try again in an hour.',
     'Type' => 'Type',
@@ -864,7 +864,7 @@ If you did not request it, ignore this message.
     'Vos documents servent de références aux réponses ; ils n\'entraînent aucun modèle. Les données sensibles détectées sont masquées avant usage.' => 'Your documents serve as references for answers; they do not train any model. Sensitive data detected is masked before use.',
     'Vos données' => 'Your data',
     'Vos données seront supprimées le %s.' => 'Your data will be deleted on %s.',
-    'Votre adresse est vérifiée. L\'essai de <b>%d jours</b> commence au clic ci-dessous — pas avant : prenez le temps de lire ce qui est inclus.' => 'Your address is verified. The <b>%d-day</b> trial starts when you click below — not before: take the time to read what is included.',
+    'Votre adresse est vérifiée. L\'essai de <b>%d jours</b> commence au clic ci-dessous, pas avant : prenez le temps de lire ce qui est inclus.' => 'Your address is verified. The <b>%d-day</b> trial starts when you click below, not before: take the time to read what is included.',
     'Votre demande' => 'Your request',
     'Votre espace ne permet pas de nouvelles tâches (%s).' => 'Your workspace does not allow new tasks (%s).',
     'Votre essai Trooper est terminé' => 'Your Trooper trial has ended',
@@ -917,8 +917,8 @@ If you did not request it, ignore this message.
     'Échec : %s %s → %s (jeton refusé ou droits insuffisants).' => 'Failed: %s %s → %s (token rejected or insufficient permissions).',
     'Échec : %s %s → %s.' => 'Failed: %s %s → %s.',
     'Échec : %s.' => 'Failed: %s.',
-    'Échec : l\'API n\'a pas répondu — vérifiez l\'URL de base (HTTPS), le pare-feu et le certificat (détail : %s).' => 'Failed: the API did not respond — check the base URL (HTTPS), the firewall and the certificate (details: %s).',
-    'Échec : l\'API n\'a pas répondu — vérifiez l\'URL de base (HTTPS), le pare-feu et le certificat.' => 'Failed: the API did not respond — check the base URL (HTTPS), the firewall and the certificate.',
+    'Échec : l\'API n\'a pas répondu, vérifiez l\'URL de base (HTTPS), le pare-feu et le certificat (détail : %s).' => 'Failed: the API did not respond, check the base URL (HTTPS), the firewall and the certificate (details: %s).',
+    'Échec : l\'API n\'a pas répondu, vérifiez l\'URL de base (HTTPS), le pare-feu et le certificat.' => 'Failed: the API did not respond, check the base URL (HTTPS), the firewall and the certificate.',
     'Échec · %s' => 'Failed · %s',
     'Échouée' => 'Failed',
     'Écriture' => 'Write',

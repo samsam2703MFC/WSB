@@ -7,7 +7,7 @@ import { Icon } from './Icon';
 export interface IconButtonProps {
   /** Icon name from public/icons. */
   icon: string;
-  /** Required — becomes aria-label and the native tooltip. */
+  /** Required, becomes aria-label and the native tooltip. */
   label: string;
   variant?: 'ghost' | 'secondary' | 'primary' | 'inverse';
   size?: 'sm' | 'md' | 'lg';

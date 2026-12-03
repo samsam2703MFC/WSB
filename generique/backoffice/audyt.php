@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  audyt.php — ce que la boutique a fait, en chiffres et en journal.
+//  audyt.php, ce que la boutique a fait, en chiffres et en journal.
 //
 //  Les graphiques sont du SVG écrit à la main. Pas de bibliothèque : une page
 //  de console n'a pas besoin de trois cents kilo-octets de JavaScript pour
@@ -61,7 +61,7 @@ function serie_jours(PDO $pdo, int $days = 30): array {
 function serie_clients(PDO $pdo, int $months = 12): array {
     $first = [];
     // LOWER(email) dans la liste ET dans le GROUP BY : MySQL 8 (ONLY_FULL_GROUP_BY)
-    // refuse une colonne nue qui n'est pas celle du regroupement — l'écran tombait.
+    // refuse une colonne nue qui n'est pas celle du regroupement, l'écran tombait.
     $rows = $pdo->query("SELECT LOWER(email) AS email, MIN(created_at) AS d FROM wsm_orders
                           WHERE email <> '' GROUP BY LOWER(email)")->fetchAll() ?: [];
     foreach ($rows as $r) $first[] = substr((string) $r['d'], 0, 7);
@@ -87,7 +87,7 @@ function top_produits(PDO $pdo, int $limit = 6): array {
 }
 
 // ---------------------------------------------------------------------------
-//  Tracés — du SVG, rien d'autre
+//  Tracés, du SVG, rien d'autre
 // ---------------------------------------------------------------------------
 
 /**
@@ -99,7 +99,7 @@ function chart_dense(int $n): string { return $n > 14 ? ' dense' : ''; }
 /**
  * Un graphique trop long ne se partage pas une rangee : il la prend entiere.
  * Huit points est la limite au-dela de laquelle une demi-largeur rend l'axe
- * illisible — douze mois serres dans 470 px se chevauchent.
+ * illisible, douze mois serres dans 470 px se chevauchent.
  */
 function chart_wide(int $n): string { return $n > 8 ? ' wide' : ''; }
 
@@ -113,7 +113,7 @@ function graph_bars(array $vals, callable $fmt, string $color = 'var(--brand)'):
     $out = '<div class="chart' . chart_dense($n) . '"><div class="bars">';
     foreach ($vals as $r) {
         $h = $max > 0 ? round($r['v'] / $max * 100, 1) : 0;
-        $out .= '<div class="bar" style="width:' . round($w, 3) . '%" title="' . h($r['label'] . ' — ' . $fmt($r['v'])) . '">'
+        $out .= '<div class="bar" style="width:' . round($w, 3) . '%" title="' . h($r['label'] . ', ' . $fmt($r['v'])) . '">'
               . '<span class="fill" style="height:' . $h . '%;background:' . $color . '"></span>'
               . '<span class="lbl">' . h($r['label']) . '</span></div>';
     }
@@ -141,7 +141,7 @@ function graph_line(array $vals, callable $fmt): string {
           . ' vector-effect="non-scaling-stroke" stroke-linejoin="round"></polyline></svg>';
     $out .= '<div class="bars ticks">';
     foreach ($vals as $r) {
-        $out .= '<div class="bar" style="width:' . round(100 / $n, 3) . '%" title="' . h($r['label'] . ' — ' . $fmt($r['v'])) . '">'
+        $out .= '<div class="bar" style="width:' . round(100 / $n, 3) . '%" title="' . h($r['label'] . ', ' . $fmt($r['v'])) . '">'
               . '<span class="lbl">' . h($r['label']) . '</span></div>';
     }
     $out .= '</div><div class="scale"><span>' . h($fmt($max)) . '</span><span>0</span></div></div>';
@@ -150,7 +150,7 @@ function graph_line(array $vals, callable $fmt): string {
 
 /**
  * Deux séries superposées, une claire et une foncée : marge brute et résultat
- * après livraison. L'écart entre les deux EST le coût du port — le montrer sur
+ * après livraison. L'écart entre les deux EST le coût du port, le montrer sur
  * un seul graphique évite d'avoir à soustraire deux chiffres de tête.
  * Les valeurs négatives sont dessinées sous la ligne zéro : un mois à perte
  * doit se voir comme une perte, pas comme une petite barre.
@@ -166,7 +166,7 @@ function graph_paire(array $vals, callable $fmt): string {
     $out = '<div class="chart' . chart_dense($n) . '"><div class="bars pair">';
     foreach ($vals as $r) {
         $out .= '<div class="bar" style="width:' . round(100 / $n, 3) . '%" title="'
-              . h($r['label'] . ' — marża ' . $fmt($r['a']) . ' · po dostawie ' . $fmt($r['b'])) . '">'
+              . h($r['label'] . ', marża ' . $fmt($r['a']) . ' · po dostawie ' . $fmt($r['b'])) . '">'
               . '<span class="plot"><span class="zero" style="top:' . $zero . '%"></span>';
         foreach ([['a', 'ma'], ['b', 'mb']] as [$k, $cls]) {
             $v = (int) $r[$k];
@@ -202,7 +202,7 @@ function graph_pourcent(array $vals): string {
         $hgt = round($v / $hi * 100, 2);
         $cls = $v >= 100 ? 'ok' : ($v >= 70 ? 'warn' : 'bad');
         $out .= '<div class="bar" style="width:' . round(100 / $n, 3) . '%" title="'
-              . h($r['label'] . ' — ' . ($vide ? 'brak wysyłek' : number_format($v, 1, ',', ' ') . ' %')) . '">'
+              . h($r['label'] . ', ' . ($vide ? 'brak wysyłek' : number_format($v, 1, ',', ' ') . ' %')) . '">'
               . '<span class="plot">'
               . ($vide ? '' : '<span class="fill ' . $cls . '" style="height:' . max(0.6, $hgt) . '%"></span>')
               . '</span><span class="lbl">' . h($r['label']) . '</span></div>';
@@ -231,14 +231,14 @@ console_head('Audyt', $me, <<<'CSS'
   .why { font-size: 13px; color: var(--text-muted); line-height: 1.6; margin: 0 0 14px; }
   /* minmax(0, 1fr) et non 1fr : « 1fr » vaut « minmax(auto, 1fr) », dont le
      minimum est le min-content de la colonne. Douze étiquettes de mois en
-     nowrap suffisaient donc à imposer 761 px au panneau — à TOUTES les
+     nowrap suffisaient donc à imposer 761 px au panneau, à TOUTES les
      largeurs, y compris 390. Le zéro autorise la colonne à descendre sous la
      taille de son contenu, et la chaîne de min-width: 0 fait le reste. */
   .charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
   @media (min-width: 900px) { .charts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   /* Un graphique trop long ne se partage pas une rangée : il la prend entière.
      Au-delà de huit points, serrer douze mois dans une demi-largeur rend l'axe
-     illisible — autant lui donner toute la place. */
+     illisible, autant lui donner toute la place. */
   .charts .wide { grid-column: 1 / -1; }
   .chart { position: relative; padding-right: 54px; min-width: 0; }
   .chart .bars { display: flex; align-items: flex-end; gap: 2px; height: 160px; min-width: 0; }
@@ -266,7 +266,7 @@ console_head('Audyt', $me, <<<'CSS'
   .rank .track { grid-column: 1 / -1; height: 6px; border-radius: 4px; background: var(--surface-sunken); }
   .rank .track i { display: block; height: 100%; border-radius: 4px; background: var(--brand); }
   /* Les segments sont posés dans un cadre à eux : sans ce cadre, une barre
-     descendant sous zéro recouvrirait l'étiquette du mois — le graphique
+     descendant sous zéro recouvrirait l'étiquette du mois, le graphique
      paraîtrait juste, avec l'axe illisible. */
   .chart .pair .plot, .chart .pct .plot { position: relative; display: block;
                                           width: 100%; flex: 1 1 auto; min-height: 0; }
@@ -312,7 +312,7 @@ console_head('Audyt', $me, <<<'CSS'
   .wyc .box > b { display: block; font-family: var(--font-display); font-size: 26px;
                   color: var(--text-strong); line-height: 1.15; }
   /* La formule peut être longue : elle défile dans son cadre plutôt que de
-     pousser la page — même raison que les tableaux larges ailleurs. */
+     pousser la page, même raison que les tableaux larges ailleurs. */
   .wyc .calc { margin: 10px 0 0; font-family: var(--font-mono); font-size: 12px;
                color: var(--text-muted); background: var(--surface-sunken);
                border-radius: 8px; padding: 8px 10px; overflow-x: auto; white-space: nowrap; }
@@ -336,30 +336,30 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Audyt' => null]);
 </div>
 
 <?php
-// Sans prix de revient, la marge vaut zéro par construction — et « wynik po
+// Sans prix de revient, la marge vaut zéro par construction, et « wynik po
 // dostawie » devient un négatif spectaculaire qui ne reflète aucune perte.
 // Afficher ce chiffre comme un résultat serait mentir par omission : tant que
 // la couverture est faible, on montre un tiret et on explique.
 $fiable = $mtot['cost_known_pct'] >= 50.0;
 ?>
 <div class="kpis">
-  <div class="kpi"><b><?= $fiable ? h(pln((int) $mtot['margin'])) : '—' ?></b><span>Marża brutto — 12 mies.</span></div>
-  <div class="kpi"><b><?= $fiable ? h(number_format((float) $mtot['margin_pct'], 1, ',', ' ')) . ' %' : '—' ?></b><span>Marża / sprzedaż netto</span></div>
+  <div class="kpi"><b><?= $fiable ? h(pln((int) $mtot['margin'])) : '-' ?></b><span>Marża brutto, 12 mies.</span></div>
+  <div class="kpi"><b><?= $fiable ? h(number_format((float) $mtot['margin_pct'], 1, ',', ' ')) . ' %' : '-' ?></b><span>Marża / sprzedaż netto</span></div>
   <div class="kpi<?= $mtot['ship_gap'] > 0 ? ' hot' : '' ?>"><b><?= h(pln((int) $mtot['ship_gap'])) ?></b><span>Dopłata do dostawy</span></div>
   <div class="kpi"><b><?= h(number_format((float) $mtot['coverage_pct'], 1, ',', ' ')) ?> %</b><span>Koszt dostawy pokryty</span></div>
-  <div class="kpi"><b><?= $fiable ? h(pln((int) $mtot['result'])) : '—' ?></b><span>Wynik po dostawie</span></div>
+  <div class="kpi"><b><?= $fiable ? h(pln((int) $mtot['result'])) : '-' ?></b><span>Wynik po dostawie</span></div>
 </div>
 
 <?php if ($mtot['cost_known_pct'] < 99.5): ?>
 <p class="warnbox">
   Marżę policzono na <b><?= h(number_format((float) $mtot['cost_known_pct'], 1, ',', ' ')) ?> %</b>
-  sprzedaży — reszta to pozycje bez ceny zakupu. Produkt bez kosztu własnego nie jest liczony
+  sprzedaży, reszta to pozycje bez ceny zakupu. Produkt bez kosztu własnego nie jest liczony
   jako marża 100 %, bo wtedy jako jedyny „zarabiałby” i zawyżał cały wykres.
   <?php if (!$fiable): ?>
   Poniżej połowy sprzedaży wynik nie znaczy nic sensownego, więc zamiast liczby pokazujemy
-  <b>—</b>: ujemny „wynik po dostawie” byłby tu artefaktem braku danych, a nie stratą.
+  <b>-</b>: ujemny „wynik po dostawie” byłby tu artefaktem braku danych, a nie stratą.
   <?php endif; ?>
-  Uzupełnij <b>koszt własny</b> w <a href="produkty.php">Produktach</a> — liczby pojawią się same,
+  Uzupełnij <b>koszt własny</b> w <a href="produkty.php">Produktach</a>, liczby pojawią się same,
   a nowe zamówienia zapamiętają koszt z chwili sprzedaży.
 </p>
 <?php endif; ?>
@@ -372,11 +372,11 @@ $mult = number_format((float) $wyc['multiple'], 1, ',', ' ');
 ?>
 <div class="panel">
   <h2>Wycena firmy
-    <?php if ($wyc['theoretical']): ?><span class="tag">teoretyczna — 15 %</span><?php endif; ?>
+    <?php if ($wyc['theoretical']): ?><span class="tag">teoretyczna, 15 %</span><?php endif; ?>
   </h2>
   <p class="why">
-    Wycena to obrót roczny pomnożony przez marżę netto i przez mnożnik <b><?= h($mult) ?></b>
-    — umowny dla małego, rentownego sklepu internetowego. Jest tu po to, żeby o niej
+    Wycena to obrót roczny pomnożony przez marżę netto i przez mnożnik <b><?= h($mult) ?></b>,
+    umowny dla małego, rentownego sklepu internetowego. Jest tu po to, żeby o niej
     dyskutować, nie żeby w nią wierzyć. Obrót roczny to sprzedaż netto z ostatnich
     dwunastu miesięcy: <b><?= h(pln((int) $wyc['revenue'])) ?></b>.
   </p>
@@ -401,13 +401,13 @@ $mult = number_format((float) $wyc['multiple'], 1, ',', ' ');
           Średniej marży netto <b>nie da się dziś zmierzyć</b>: koszt własny znamy tylko na
           <b><?= h(number_format((float) $wyc['coverage'], 1, ',', ' ')) ?> %</b> sprzedaży,
           a średnia z tak wąskiej próbki nie jest średnią. Zamiast liczyć ją z niczego
-          przyjmujemy stawkę docelową <b>15 %</b> — dlatego obie kwoty są tu równe,
+          przyjmujemy stawkę docelową <b>15 %</b>, dlatego obie kwoty są tu równe,
           i dlatego ta jest oznaczona jako <b>teoretyczna</b>.
         <?php else: ?>
           Ta sama formuła, ale ze <b>zmierzoną</b> średnią marżą netto z dwunastu miesięcy:
           wynik po koszcie towaru i po niepokrytej części dostawy, podzielony przez sprzedaż,
           na której dało się go policzyć (<b><?= h(number_format((float) $wyc['coverage'], 1, ',', ' ')) ?> %</b>
-          obrotu). To ten sam wynik co w kafelku „Wynik po dostawie” — nie inny sposób liczenia.
+          obrotu). To ten sam wynik co w kafelku „Wynik po dostawie”, nie inny sposób liczenia.
         <?php endif; ?>
       </p>
     </div>
@@ -417,19 +417,19 @@ $mult = number_format((float) $wyc['multiple'], 1, ',', ' ');
   <p class="why" style="margin:14px 0 0">
     Żeby wycena aktualna zaczęła znaczyć cokolwiek, wystarczy uzupełnić
     <b>koszt własny</b> w <a href="produkty.php">Produktach</a>. Powyżej połowy sprzedaży
-    liczba policzy się sama, znacznik „teoretyczna” zniknie, a obie kwoty się rozejdą —
+    liczba policzy się sama, znacznik „teoretyczna” zniknie, a obie kwoty się rozejdą,
     i wtedy różnica między nimi będzie tym, co realnie zostało do odrobienia.
   </p>
   <?php endif; ?>
 </div>
 
 <div class="panel">
-  <h2>Prognoza — <?= h($prev['label_curr']) ?> wobec <?= h($prev['label_prev']) ?>
+  <h2>Prognoza, <?= h($prev['label_curr']) ?> wobec <?= h($prev['label_prev']) ?>
     <span class="trust <?= $prev['trust'] === 'średnia' ? 'srednia' : h($prev['trust']) ?>">wiarygodność: <?= h($prev['trust']) ?></span></h2>
   <p class="why">
     Metoda jest prosta na tyle, żeby dała się sprawdzić w pamięci: to, co już wpłynęło,
     podzielone przez <b><?= (int) $prev['elapsed'] ?></b> dni, pomnożone przez <b><?= (int) $prev['days'] ?></b>.
-    Zakłada, że reszta miesiąca będzie podobna do początku — na początku miesiąca to założenie
+    Zakłada, że reszta miesiąca będzie podobna do początku, na początku miesiąca to założenie
     jest słabe i dlatego wiarygodność jest wtedy <b>niska</b>. To ekstrapolacja, nie obietnica.
   </p>
   <div class="fc">
@@ -443,7 +443,7 @@ $mult = number_format((float) $wyc['multiple'], 1, ',', ' ');
       </dl>
     </div>
     <div class="col now">
-      <h4>Bieżący — już zrealizowane</h4>
+      <h4>Bieżący, już zrealizowane</h4>
       <b><?= h(pln((int) $prev['curr']['result'])) ?></b>
       <dl>
         <dt>Sprzedaż netto</dt><dd><?= h(pln((int) $prev['curr']['revenue'])) ?></dd>
@@ -452,7 +452,7 @@ $mult = number_format((float) $wyc['multiple'], 1, ',', ' ');
       </dl>
     </div>
     <div class="col">
-      <h4>Bieżący — prognoza na koniec</h4>
+      <h4>Bieżący, prognoza na koniec</h4>
       <b><?= h(pln((int) $prev['forecast']['result'])) ?></b>
       <dl>
         <dt>Sprzedaż netto</dt><dd><?= h(pln((int) $prev['forecast']['revenue'])) ?></dd>
@@ -480,7 +480,7 @@ $mult = number_format((float) $wyc['multiple'], 1, ',', ' ');
 
 <div class="charts">
   <div class="panel<?= chart_wide(count($marge)) ?>">
-    <h2>Marża po kosztach dostawy — 12 miesięcy</h2>
+    <h2>Marża po kosztach dostawy, 12 miesięcy</h2>
     <p class="why">Jasny słupek to <b>marża brutto</b>: sprzedaż netto minus koszt własny towaru,
       zamrożony w chwili sprzedaży. Ciemny to ta sama marża <b>po dopłacie do przesyłek</b>.
       Odstęp między nimi to dokładnie tyle, ile kosztuje wysyłanie paczek ponad to, co płaci klient.</p>
@@ -493,13 +493,13 @@ $mult = number_format((float) $wyc['multiple'], 1, ',', ' ');
   </div>
 
   <div class="panel<?= chart_wide(count($marge)) ?>">
-    <h2>Koszt dostawy pokryty przez klienta — 12 miesięcy</h2>
+    <h2>Koszt dostawy pokryty przez klienta, 12 miesięcy</h2>
     <p class="why">Ile procent rachunku od przewoźnika płaci klient. <b>100 %</b> znaczy, że wysyłka
-      jest neutralna. Poniżej — każda paczka zjada marżę, a próg darmowej dostawy jest za nisko.
+      jest neutralna. Poniżej, każda paczka zjada marżę, a próg darmowej dostawy jest za nisko.
       <?php $unknown = array_filter(wsm_ship_costs($pdo), fn($s) => !$s['known']);
       if ($unknown): ?>
       <br><b>Uwaga:</b> dla <?= count($unknown) ?> metod nie wpisano rzeczywistego kosztu przewoźnika,
-      więc za koszt przyjęto cenę sprzedaży — wykres pokaże wtedy 100 % z definicji.
+      więc za koszt przyjęto cenę sprzedaży, wykres pokaże wtedy 100 % z definicji.
       Wpisz koszt w <a href="tresci.php?site=sklep&amp;zakladka=dostawa">Treściach → Cennik dostawy</a>.
       <?php endif; ?></p>
     <?= graph_pourcent(array_map(fn($m) => ['label' => $m['label'], 'v' => $m['coverage_pct'],
@@ -509,15 +509,15 @@ $mult = number_format((float) $wyc['multiple'], 1, ',', ' ');
 
 <div class="charts">
   <div class="panel<?= chart_wide(count($mois)) ?>">
-    <h2>Obrót — 12 miesięcy</h2>
+    <h2>Obrót, 12 miesięcy</h2>
     <p class="why">Liczy się tylko to, co <b>zapłacone</b>. Zamówienie oczekujące na płatność
-      nie jest obrotem — dopóki pieniądze nie wpłynęły, to obietnica.</p>
+      nie jest obrotem, dopóki pieniądze nie wpłynęły, to obietnica.</p>
     <?= graph_bars(array_map(fn($m) => ['label' => $m['label'], 'v' => $m['gross']], $mois),
                    fn($v) => pln((int) $v)) ?>
   </div>
 
   <div class="panel<?= chart_wide(count($mois)) ?>">
-    <h2>Zamówienia — 12 miesięcy</h2>
+    <h2>Zamówienia, 12 miesięcy</h2>
     <p class="why">Wszystkie zamówienia poza anulowanymi, także te czekające na płatność:
       tu mierzymy zainteresowanie, nie kasę.</p>
     <?= graph_bars(array_map(fn($m) => ['label' => $m['label'], 'v' => $m['orders']], $mois),
@@ -525,15 +525,15 @@ $mult = number_format((float) $wyc['multiple'], 1, ',', ' ');
   </div>
 
   <div class="panel<?= chart_wide(count($clients)) ?>">
-    <h2>Klienci — narastająco</h2>
+    <h2>Klienci, narastająco</h2>
     <p class="why">Każdy adres liczony raz, w miesiącu pierwszego zamówienia. Krzywa, która
-      się wypłaszcza, znaczy, że nowi klienci przestali przychodzić — nawet jeśli obrót rośnie.</p>
+      się wypłaszcza, znaczy, że nowi klienci przestali przychodzić, nawet jeśli obrót rośnie.</p>
     <?= graph_line(array_map(fn($c) => ['label' => $c['label'], 'v' => $c['n']], $clients),
                    fn($v) => (int) $v) ?>
   </div>
 
   <div class="panel<?= chart_wide(count($jours)) ?>">
-    <h2>Zamówienia dzień po dniu — 30 dni</h2>
+    <h2>Zamówienia dzień po dniu, 30 dni</h2>
     <p class="why">Rytm bieżący. Dziura w tym wykresie to dzień, w którym nikt nie kupił.</p>
     <?= graph_bars(array_map(fn($d) => ['label' => $d['label'], 'v' => $d['n']], $jours),
                    fn($v) => (int) $v . ' szt.', 'var(--brand-500)') ?>
@@ -558,7 +558,7 @@ $mult = number_format((float) $wyc['multiple'], 1, ',', ' ');
 
 <div class="panel">
   <h2>Dziennik audytu</h2>
-  <p class="why">Kto, co i kiedy. Każda zmiana danych w konsoli zostawia tu ślad —
+  <p class="why">Kto, co i kiedy. Każda zmiana danych w konsoli zostawia tu ślad,
     to jedyne miejsce, gdzie widać, kto zmienił cenę albo wyłączył konto.</p>
   <div class="tablewrap">
   <table class="rwd">

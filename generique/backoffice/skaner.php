@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  skaner.php — le magasin au lecteur de codes-barres (ou à l'appareil photo).
+//  skaner.php, le magasin au lecteur de codes-barres (ou à l'appareil photo).
 //
 //  Demande du magasin (Szoko, 26/11/2026) : « que le système sache à quel
 //  produit ajouter une quantité quand on scanne, et ce qui sort quand on prend
-//  des produits ». Trois modes, un seul geste — scanner :
+//  des produits ». Trois modes, un seul geste, scanner :
 //
 //    Przyjęcie   une livraison : chaque scan ajoute une pièce au bon (PZ) ;
 //                les quantités et le prix d'achat se corrigent avant d'enregistrer.
@@ -44,7 +44,7 @@ $actor = (string) ($me['nom'] ?? '');
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $json = in_array($_POST['akcja'] ?? '', ['przypisz', 'nowy', 'przyjmij1', 'zdjecie'], true);
     if (!console_csrf_ok()) {
-        if ($json) { header('Content-Type: application/json'); echo json_encode(['err' => 'Formularz wygasł — odśwież stronę.']); exit; }
+        if ($json) { header('Content-Type: application/json'); echo json_encode(['err' => 'Formularz wygasł, odśwież stronę.']); exit; }
         http_response_code(400); exit('Bad request.');
     }
     if (!$isAdmin) {
@@ -71,7 +71,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if ($q !== 1 && $q !== -1) { echo json_encode(['err' => 'ilość']); exit; }
         [$r, $err] = wsm_stock_receive_scan($pdo, (int) ($_POST['doc_id'] ?? 0) ?: null, [
             'partner' => trim((string) ($_POST['partner'] ?? '')), 'ref' => trim((string) ($_POST['ref'] ?? '')),
-            'issued_at' => date('Y-m-d'), 'note' => 'skaner — od razu na stan', 'actor' => $actor,
+            'issued_at' => date('Y-m-d'), 'note' => 'skaner, od razu na stan', 'actor' => $actor,
         ], (string) ($_POST['product_id'] ?? ''), $q, (int) round(((float) str_replace(',', '.', (string) ($_POST['cost'] ?? '0'))) * 100));
         echo json_encode($err !== null ? ['err' => $err] : ['ok' => true] + $r, JSON_UNESCAPED_UNICODE);
         exit;
@@ -90,7 +90,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     }
 
     // La photo d'un article créé depuis le scanner (fenêtre « Nieznany kod », écran 3) :
-    // seulement s'il n'en a pas encore — on ne remplace pas une photo depuis l'entrepôt.
+    // seulement s'il n'en a pas encore, on ne remplace pas une photo depuis l'entrepôt.
     if ($akcja === 'zdjecie') {
         header('Content-Type: application/json');
         require_once $API . '/media.php';
@@ -127,7 +127,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if ($err !== null) { $msg = $err; $k = 'err'; }
         else {
             wsm_audit($pdo, $actor, 'Przyjęcie (skaner)', $doc['number'] . ' · ' . $doc['units'] . ' szt.', 'Sieć');
-            $msg = 'Zapisano ' . $doc['number'] . ' — ' . $doc['units'] . ' szt. przyjęte na stan.';
+            $msg = 'Zapisano ' . $doc['number'] . ', ' . $doc['units'] . ' szt. przyjęte na stan.';
         }
     } elseif ($akcja === 'wydaj') {
         $powod = trim((string) ($_POST['powod'] ?? ''));
@@ -147,7 +147,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 }
                 $pdo->commit();
                 wsm_audit($pdo, $actor, 'Wydanie (skaner)', $szt . ' szt. · ' . $powod, 'Sieć');
-                $msg = 'Zapisano wydanie — ' . $szt . ' szt. zeszło ze stanu (' . $powod . ').';
+                $msg = 'Zapisano wydanie, ' . $szt . ' szt. zeszło ze stanu (' . $powod . ').';
             } catch (Throwable $e) {
                 if ($pdo->inTransaction()) $pdo->rollBack();
                 $msg = 'Nic nie zapisano: ' . $e->getMessage(); $k = 'err';
@@ -283,7 +283,7 @@ CSS);
     <?php endforeach; ?>
   </nav>
   <?php if ($bezEan > 0): ?>
-  <p class="muted" style="font-size:13px"><b><?= $bezEan ?></b> aktywnych produktów nie ma jeszcze kodu EAN — zeskanuj go tutaj i przypisz, albo wpisz w <a href="produkty.php">Produkty</a>.</p>
+  <p class="muted" style="font-size:13px"><b><?= $bezEan ?></b> aktywnych produktów nie ma jeszcze kodu EAN, zeskanuj go tutaj i przypisz, albo wpisz w <a href="produkty.php">Produkty</a>.</p>
   <?php endif; ?>
 
   <div class="scan">
@@ -312,7 +312,7 @@ CSS);
       <span class="ar-ikona" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7V5h3M17 5h3v2M20 17v2h-3M7 19H4v-2M8 8v8M10.5 8v8M13 8v8M16 8v8"/></svg></span>
       <div><h2 id="ar-tytul">Nieznany kod</h2><div class="ar-ean" data-ean></div></div>
     </div>
-    <p class="ar-lead">Żaden produkt w bazie nie ma tego kodu. Wybierz, co z nim zrobić — następnym razem skaner go rozpozna.</p>
+    <p class="ar-lead">Żaden produkt w bazie nie ma tego kodu. Wybierz, co z nim zrobić, następnym razem skaner go rozpozna.</p>
     <button type="button" class="ar-wybor glowny" data-idz="szukaj">
       <span class="ar-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></span>
       <span><b>Szukaj w bazie produktów</b><small>Przypisz kod do istniejącego artykułu</small></span><span class="ar-chev">›</span></button>
@@ -347,7 +347,7 @@ CSS);
     <label class="ar-foto"><span class="ar-foto-ic" id="nw-foto-podglad">📷</span>
       <span><b>Zdjęcie produktu</b><small id="nw-foto-opis">Zrób zdjęcie teraz albo dodaj później</small></span>
       <input type="file" id="nw-foto" accept="image/*" capture="environment" hidden></label>
-    <p class="ar-hint">Artykuł powstaje jako szkic — poza sklepem, dopóki go nie włączysz w Produktach.</p>
+    <p class="ar-hint">Artykuł powstaje jako szkic, poza sklepem, dopóki go nie włączysz w Produktach.</p>
     <p class="ar-blad" id="nw-blad" role="alert" hidden></p>
     <button type="button" class="ar-glowny" id="nw-ok"><?= $tryb === 'przyjecie' ? 'Dodaj i przyjmij <span id="nw-ok-n">1</span> szt.' : 'Dodaj artykuł' ?></button>
     <?php if ($tryb === 'przyjecie'): ?><button type="button" class="ar-drugi" id="nw-szkic">Zapisz szkic bez przyjęcia</button><?php endif; ?>
@@ -359,14 +359,14 @@ CSS);
 <div class="panel">
   <h2><?= $tryb === 'przyjecie' ? 'Przyjmowane na stan' : 'Schodzi ze stanu' ?></h2>
   <?php if ($tryb === 'przyjecie'): ?>
-  <label class="od-razu"><input type="checkbox" id="od-razu"> <span><b>Od razu na stan</b> — każdy skan od razu dodaje 1 szt. w Magazynie (jeden dokument PZ na całe skanowanie)</span></label>
+  <label class="od-razu"><input type="checkbox" id="od-razu"> <span><b>Od razu na stan</b>, każdy skan od razu dodaje 1 szt. w Magazynie (jeden dokument PZ na całe skanowanie)</span></label>
   <p class="od-razu-info" id="od-razu-info" hidden></p>
   <?php endif; ?>
   <div class="tablewrap">
     <table class="linie">
       <thead><tr><th>Produkt</th><th class="num">Stan teraz</th><th class="num">Ilość</th>
         <?php if ($tryb === 'przyjecie'): ?><th class="num">Cena zakupu / szt.</th><?php endif; ?><th></th></tr></thead>
-      <tbody id="linie"><tr id="pusto"><td colspan="5" class="muted">Zeskanuj pierwszy produkt — każdy skan dodaje 1 szt.</td></tr></tbody>
+      <tbody id="linie"><tr id="pusto"><td colspan="5" class="muted">Zeskanuj pierwszy produkt, każdy skan dodaje 1 szt.</td></tr></tbody>
       <tfoot><tr><td class="suma">Razem</td><td></td><td class="num suma" id="razem">0</td><td colspan="2"></td></tr></tfoot>
     </table>
   </div>
@@ -437,7 +437,7 @@ CSS);
     var p = poKodzie[kod];
     if (!p) {
       ostatniNieznany = kod; bip(false);
-      pokaz(false, 'Nieznany kod ' + kod, 'Żaden produkt nie ma tego EAN.' + (ADMIN ? ' Przypisz go do produktu z bazy albo dodaj nowy produkt — następnym razem skaner go rozpozna.' : ' Poproś Centralę o przypisanie kodu.'), '');
+      pokaz(false, 'Nieznany kod ' + kod, 'Żaden produkt nie ma tego EAN.' + (ADMIN ? ' Przypisz go do produktu z bazy albo dodaj nowy produkt, następnym razem skaner go rozpozna.' : ' Poproś Centralę o przypisanie kodu.'), '');
       if (ADMIN) otworzPrzypisanie(kod);
       return;
     }
@@ -487,17 +487,17 @@ CSS);
         if (q > 0) bip(true);
         pokaz(true, p.nom, 'EAN ' + p.ean + ' · zapisane w ' + j.number, 'Stan: ' + j.stock + ' szt.');
         info.hidden = false;
-        info.textContent = '✓ Na stanie od razu — dokument ' + j.number + ', razem ' + j.units + ' szt.';
+        info.textContent = '✓ Na stanie od razu, dokument ' + j.number + ', razem ' + j.units + ' szt.';
         rysuj(p.id);
       })
-      .catch(function () { bip(false); pokaz(false, 'Błąd połączenia', 'Skan nie zapisany — spróbuj jeszcze raz.', ''); });
+      .catch(function () { bip(false); pokaz(false, 'Błąd połączenia', 'Skan nie zapisany, spróbuj jeszcze raz.', ''); });
   }
 
   function rysuj(swiezy) {
     var tb = document.getElementById('linie');
     if (!tb) return;
     tb.innerHTML = '';
-    if (!linie.length) { tb.innerHTML = '<tr><td colspan="5" class="muted">Zeskanuj pierwszy produkt — każdy skan dodaje 1 szt.</td></tr>'; }
+    if (!linie.length) { tb.innerHTML = '<tr><td colspan="5" class="muted">Zeskanuj pierwszy produkt, każdy skan dodaje 1 szt.</td></tr>'; }
     linie.forEach(function (ln, i) {
       var tr = document.createElement('tr'); if (ln.p.id === swiezy) tr.className = 'flash';
       var td = document.createElement('td');
@@ -511,7 +511,7 @@ CSS);
         q.textContent = ln.qty + ' szt.';
       } else {
         var iq = document.createElement('input'); iq.type = 'number'; iq.min = '0'; iq.value = ln.qty;
-        iq.setAttribute('aria-label', 'Ilość — ' + ln.p.nom);
+        iq.setAttribute('aria-label', 'Ilość, ' + ln.p.nom);
         iq.addEventListener('input', function () { ln.qty = Math.max(0, parseInt(iq.value || '0', 10)); suma(); });
         q.appendChild(iq);
       }
@@ -519,7 +519,7 @@ CSS);
       if (TRYB === 'przyjecie') {
         var c = document.createElement('td'); c.className = 'num';
         var ic = document.createElement('input'); ic.type = 'text'; ic.inputMode = 'decimal'; ic.placeholder = '0,00'; ic.value = ln.cost;
-        ic.setAttribute('aria-label', 'Cena zakupu — ' + ln.p.nom);
+        ic.setAttribute('aria-label', 'Cena zakupu, ' + ln.p.nom);
         ic.addEventListener('input', function () { ln.cost = ic.value; suma(); });
         c.appendChild(ic); tr.appendChild(c);
       }
@@ -593,7 +593,7 @@ CSS);
   });
   ark.addEventListener('close', function () { pole.focus(); });
 
-  // Écran 2 : chercher dans la base — sans EAN d'abord, filtres par catégorie.
+  // Écran 2 : chercher dans la base, sans EAN d'abord, filtres par catégorie.
   function bezAkc(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l'); }
   function filtry() {
     var box = document.getElementById('ar-filtry'); box.innerHTML = '';
@@ -629,7 +629,7 @@ CSS);
       mi.className = 'ar-min';
       var t = document.createElement('span'); t.className = 'ar-t';
       var n = document.createElement('b'); n.textContent = p.nom;
-      var m = document.createElement('small'); m.textContent = (p.sku || '—') + ' · stan ' + p.stock;
+      var m = document.createElement('small'); m.textContent = (p.sku || '-') + ' · stan ' + p.stock;
       var tg = document.createElement('span'); tg.className = 'ar-tag ' + (p.ean ? 'ma' : 'bez'); tg.textContent = p.ean ? 'EAN ' + p.ean : 'bez EAN';
       t.appendChild(n); t.appendChild(m); t.appendChild(tg);
       var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'ar-przypisz'; bt.textContent = 'Przypisz';
@@ -658,7 +658,7 @@ CSS);
     foto = this.files && this.files[0] ? this.files[0] : null;
     var pod = document.getElementById('nw-foto-podglad');
     if (foto) { pod.innerHTML = ''; var im = document.createElement('img'); im.src = URL.createObjectURL(foto); pod.appendChild(im);
-      document.getElementById('nw-foto-opis').textContent = 'Zdjęcie dodane — zapisze się z artykułem'; }
+      document.getElementById('nw-foto-opis').textContent = 'Zdjęcie dodane, zapisze się z artykułem'; }
   });
   function blad(m) { var e = document.getElementById('nw-blad'); e.textContent = m; e.hidden = !m; }
   function utworz(przyjmij) {
@@ -701,7 +701,7 @@ CSS);
       .then(function (j) {
         if (j.err) { bip(false); blad('✕ ' + j.err); if (!ark.querySelector('[data-widok="nowy"]').hidden) return null; alert(j.err); return null; }
         return j;
-      }, function () { bip(false); blad('Błąd połączenia — spróbuj jeszcze raz.'); return null; });
+      }, function () { bip(false); blad('Błąd połączenia, spróbuj jeszcze raz.'); return null; });
   }
 
   // L'appareil photo du téléphone (kamera.js) : photo du code partout, vidéo en direct en https.

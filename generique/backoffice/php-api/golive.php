@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  golive.php — le grand ménage d'avant l'ouverture.
+//  golive.php, le grand ménage d'avant l'ouverture.
 //
 //  À QUOI ÇA SERT. Une boutique qu'on met au point accumule des centaines de
 //  commandes de test, leurs documents, leurs mouvements de stock et leurs
@@ -20,7 +20,7 @@
 //  LES STOCKS TOMBENT À ZÉRO, ils ne sont pas « conservés ». Le stock est le
 //  résultat des mouvements ; effacer les mouvements en gardant les quantités
 //  laisserait un nombre que plus rien ne justifie. On repart d'un magasin vide
-//  et on compte pour de vrai — c'est le seul inventaire honnête.
+//  et on compte pour de vrai, c'est le seul inventaire honnête.
 //
 //  IRRÉVERSIBLE, ET TRAITÉ COMME TEL : réservé au Superadmin, derrière le code
 //  du jour, avec un mot à retaper et un décompte affiché AVANT.
@@ -35,7 +35,7 @@ const WSM_GOLIVE_MOT = 'ZERUJ';
  *
  * L'ORDRE N'EST PAS DÉCORATIF : les enfants avant les parents. MySQL applique
  * les clés étrangères, et vider wsm_orders en premier ferait tomber la
- * transaction au milieu — on se retrouverait avec la moitié du ménage fait et
+ * transaction au milieu, on se retrouverait avec la moitié du ménage fait et
  * aucun moyen de savoir laquelle.
  *
  * @return list<string>
@@ -87,7 +87,7 @@ function wsm_golive_compte(PDO $pdo): array {
  * Le ménage lui-même.
  *
  * TOUT OU RIEN. Une transaction : si une table refuse, on remet tout en place.
- * Un ménage à moitié fait est pire que pas de ménage — il laisse des factures
+ * Un ménage à moitié fait est pire que pas de ménage, il laisse des factures
  * qui nomment des commandes disparues, et personne ne sait où il s'est arrêté.
  *
  * @return array{0:bool,1:string,2:array<string,int>} [ok, message, lignes effacées]
@@ -127,7 +127,7 @@ function wsm_golive_reset(PDO $pdo, string $actor): array {
     // MySQL garde le compteur AUTO_INCREMENT après un DELETE : la première
     // vraie commande porterait l'identifiant 553. Les numéros visibles
     // (MS-…, FV/…) se dérivent des lignes existantes, donc eux repartent seuls
-    // — mais un identifiant qui commence à 553 raconte une histoire fausse le
+    //, mais un identifiant qui commence à 553 raconte une histoire fausse le
     // jour d'un audit.
     if ($mysql) {
         foreach (wsm_golive_tables() as $t) {

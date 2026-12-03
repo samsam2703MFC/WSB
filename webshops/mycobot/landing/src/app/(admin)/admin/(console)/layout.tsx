@@ -9,7 +9,7 @@ import { catalogueEntries } from '@/lib/data/catalogue';
 
 /**
  * The authenticated console. Every screen under here is gated: no session, no
- * render — the redirect happens on the server before any query runs.
+ * render, the redirect happens on the server before any query runs.
  *
  * The rail counts are loaded once here rather than per screen.
  */

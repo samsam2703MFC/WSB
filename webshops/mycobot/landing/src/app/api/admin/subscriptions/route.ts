@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { withAdmin } from '@/lib/api';
 
 /**
- * GET /api/admin/subscriptions — read-only (§3.3). Stripe owns this data; the
+ * GET /api/admin/subscriptions, read-only (§3.3). Stripe owns this data; the
  * webhook writes it, the console only reads it.
  */
 export const GET = withAdmin(async () => {

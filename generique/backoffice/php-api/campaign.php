@@ -1,18 +1,18 @@
 <?php
 // ============================================================================
-//  campaign.php — les envois groupés, et les cinq garde-fous sans lesquels
+//  campaign.php, les envois groupés, et les cinq garde-fous sans lesquels
 //  ils font plus de mal qu'une année de silence.
 //
 //  CE QU'UN ENVOI GROUPÉ PEUT CASSER, dans l'ordre :
 //
 //   1. LA RÉPUTATION DU DOMAINE. Cent messages en une minute depuis une IP
-//      qui n'en envoie jamais, et le domaine part en liste noire — y compris
+//      qui n'en envoie jamais, et le domaine part en liste noire, y compris
 //      pour les confirmations de commande. On ne perd pas une campagne, on
 //      perd la BOUTIQUE. D'où la file : les messages entrent en `kolejka` et
 //      partent au rythme du travailleur de fond, comme tous les autres.
 //
-//   2. LE CONSENTEMENT. On n'écrit qu'à ceux qui ont ACHETÉ — une relation
-//      commerciale existante, ce que le RODO reconnaît — et jamais à une
+//   2. LE CONSENTEMENT. On n'écrit qu'à ceux qui ont ACHETÉ, une relation
+//      commerciale existante, ce que le RODO reconnaît, et jamais à une
 //      adresse récoltée autrement. Toute personne peut sortir d'un clic, et
 //      le lien de désabonnement est dans CHAQUE message : sans lui, l'envoi
 //      est illégal, pas seulement impoli.
@@ -27,7 +27,7 @@
 //      rattrape pas.
 //
 //   5. LE COMPTE. Une campagne dit combien elle a touché, et combien elle a
-//      rapporté — sinon on la reconduit sur une impression.
+//      rapporté, sinon on la reconduit sur une impression.
 // ============================================================================
 declare(strict_types=1);
 
@@ -64,7 +64,7 @@ function wsm_camp_ensure(PDO $pdo): void {
  *
  * ON NE LIT QUE DES ACHETEURS. Une adresse qui n'a jamais commandé n'a pas
  * de relation commerciale avec nous, et lui écrire serait de la prospection
- * — un autre régime juridique, et un autre métier.
+ *, un autre régime juridique, et un autre métier.
  *
  * @return array [['email','nom','commandes','obrot'], …]
  */
@@ -161,7 +161,7 @@ function wsm_camp_secret(): string {
 }
 
 /**
- * Prépare une campagne — SANS RIEN ENVOYER.
+ * Prépare une campagne, SANS RIEN ENVOYER.
  *
  * On sépare volontairement la préparation de l'envoi : c'est ce qui permet
  * de voir le nombre de destinataires et de s'envoyer un test avant que
@@ -177,7 +177,7 @@ function wsm_camp_create(PDO $pdo, array $in, string $actor): array {
     $sujet = trim((string) ($in['sujet'] ?? ''));
     $corps = trim((string) ($in['corps'] ?? ''));
     if (mb_strlen($sujet) < 3)   return [0, 'Podaj temat wiadomości.'];
-    if (mb_strlen($corps) < 20)  return [0, 'Treść jest za krótka — napisz przynajmniej kilka zdań.'];
+    if (mb_strlen($corps) < 20)  return [0, 'Treść jest za krótka, napisz przynajmniej kilka zdań.'];
 
     $nom = trim((string) ($in['nom'] ?? '')) ?: $sujet;
     try {
@@ -208,7 +208,7 @@ function wsm_camp_get(PDO $pdo, int $id): ?array {
  * Le corps personnalisé pour un destinataire, avec le lien de sortie.
  *
  * LE LIEN DE DÉSABONNEMENT EST AJOUTÉ ICI, PAS LAISSÉ À LA RÉDACTION. Un
- * humain pressé l'oublierait une fois — et une fois suffit à rendre l'envoi
+ * humain pressé l'oublierait une fois, et une fois suffit à rendre l'envoi
  * illégal.
  */
 function wsm_camp_body(array $camp, array $dest, string $baseShop): string {
@@ -216,17 +216,17 @@ function wsm_camp_body(array $camp, array $dest, string $baseShop): string {
                          (string) $camp['corps']);
     $stop = rtrim($baseShop, '/') . '/?' . WSM_CAMP_STOP_PARAM . '=' . rawurlencode((string) $dest['email'])
           . '&t=' . wsm_camp_stop_token((string) $dest['email']);
-    return $corps . "\n\n—\n"
+    return $corps . "\n\n--\n"
          . "Nie chcesz takich wiadomości? Wypisz się jednym kliknięciem:\n" . $stop . "\n";
 }
 
 /**
- * Envoie la campagne — c'est-à-dire : LA MET EN FILE.
+ * Envoie la campagne, c'est-à-dire : LA MET EN FILE.
  *
  * Rien ne part d'ici vers un serveur SMTP. Les messages entrent en `kolejka`
  * et le travailleur de fond les écoule à son rythme, exactement comme une
  * confirmation de commande. Cent messages poussés d'un coup depuis une IP
- * qui n'en envoie jamais coûteraient la réputation du domaine — et avec
+ * qui n'en envoie jamais coûteraient la réputation du domaine, et avec
  * elle, les confirmations de commande.
  *
  * L'idempotence est portée par event_key (campagne + adresse) : rejouer
@@ -259,11 +259,11 @@ function wsm_camp_send(PDO $pdo, int $id, string $baseShop, string $actor): arra
     $pdo->prepare("UPDATE wsm_campaigns SET statut = 'wyslana', wyslane = ?, sent_at = ? WHERE id = ?")
         ->execute([$files, date('Y-m-d H:i:s'), $id]);
     if (function_exists('wsm_audit')) {
-        wsm_audit($pdo, $actor, 'Wysyłka kampanii', 'wsm_campaigns #' . $id . ' — ' . $files, 'Sieć');
+        wsm_audit($pdo, $actor, 'Wysyłka kampanii', 'wsm_campaigns #' . $id . ', ' . $files, 'Sieć');
     }
 
     $m = 'W kolejce: ' . $files . ' wiadomości.';
-    if ($ignores > 0) $m .= ' Pominięto ' . $ignores . ' — już wysłane wcześniej.';
+    if ($ignores > 0) $m .= ' Pominięto ' . $ignores . ', już wysłane wcześniej.';
     $m .= ' Nic nie poszło jeszcze do SMTP: kolejka wypuszcza je stopniowo,'
         . ' żeby nie spalić reputacji domeny.';
     return ['files' => $files, 'ignores' => $ignores, 'message' => $m];

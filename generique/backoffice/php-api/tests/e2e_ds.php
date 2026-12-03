@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_ds.php — UN CODE, PLUSIEURS DESIGN SYSTEMS.
+//  e2e_ds.php, UN CODE, PLUSIEURS DESIGN SYSTEMS.
 //
 //  Toutes les boutiques (Szoko Shop, MyCobotBuddy…) partagent le même code ;
 //  chacune porte son design system (webshops/<slug>/design-system/), désigné par la
@@ -41,7 +41,7 @@ $avec = function (string $ds, string $code) use ($api, $php) {
     return $j ?? $out;
 };
 
-echo "webshop_mrszoko — end-to-end design systems\n\n";
+echo "webshop_mrszoko, end-to-end design systems\n\n";
 
 // ---- 1. Le contrat ------------------------------------------------------------------------
 echo "-- kontrakt: każdy design system go spełnia, kod z niego nie wychodzi --\n";
@@ -75,13 +75,13 @@ foreach ($systemes as $s) {
         return count($m[1]) > 0;
     })());
     // Hors commentaires : la feuille de Szoko EXPLIQUE pourquoi on ne passe
-    // plus par fonts.googleapis.com — c'est de la prose, pas une requête.
+    // plus par fonts.googleapis.com, c'est de la prose, pas une requête.
     ok("$s : aucune police demandée à Google", !preg_match('~(@import|url\()\s*["\']?https?://fonts\.(googleapis|gstatic)\.com~', (string) preg_replace('~/\*.*?\*/~s', '', $tok)));
     $col = (string) @file_get_contents("$tmp/$s/colors.css");
     ok("$s : colors.css ne porte que des couleurs (la console n'en veut pas plus)", !str_contains($col, '@font-face') && !str_contains($col, '--space-'));
 }
 ok('Szoko : le chocolat du logo est --brand-700', str_contains((string) @file_get_contents("$tmp/szoko/tokens.css"), '--brand-700: #41281A'));
-ok('MyCobotBuddy : style Apple aux couleurs de Trooper — la marine de Troop, un bouton marine au texte blanc',
+ok('MyCobotBuddy : style Apple aux couleurs de Trooper, la marine de Troop, un bouton marine au texte blanc',
    (bool) preg_match('/--troop-ink:\s*#1B1F4B/', (string) @file_get_contents("$tmp/mycobot/tokens.css"))
    && str_contains((string) @file_get_contents("$tmp/mycobot/tokens.css"), '--action:         var(--troop-ink)')
    && str_contains((string) @file_get_contents("$tmp/mycobot/tokens.css"), '--on-action:      #FFFFFF'));
@@ -92,10 +92,10 @@ ok('MyCobotBuddy : le logo est Troop en bleu, et la feuille ne réclame aucune i
    str_contains((string) @file_get_contents("$tmp/mycobot/logo.svg"), 'TRP-001')
    && str_contains((string) @file_get_contents("$tmp/mycobot/logo.svg"), 'fill="#3D5AFE"')
    && !preg_match('~url\(\s*(?!["\']?data:)~', (string) @file_get_contents("$tmp/mycobot/theme.css")));
-ok('MyCobotBuddy : pas de pilules — des rectangles aux coins arrondis',
+ok('MyCobotBuddy : pas de pilules, des rectangles aux coins arrondis',
    (bool) preg_match('/--radius-pill:\s*10px/', (string) @file_get_contents("$tmp/mycobot/tokens.css"))
    && str_contains((string) @file_get_contents("$tmp/mycobot/theme.css"), '.btn, .btn--block, .torba-glowa .btn { border-radius: var(--radius-md); }'));
-ok('MyCobotBuddy : ses retouches sont livrées — Troop accompagne l\'assistant d\'achat, une humeur par étape',
+ok('MyCobotBuddy : ses retouches sont livrées, Troop accompagne l\'assistant d\'achat, une humeur par étape',
    (fn($t) => str_contains($t, '.asystent-postac[data-krok="kategoria"]') && str_contains($t, '.asystent-postac[data-krok="ilosc"]'))
    ((string) @file_get_contents("$tmp/mycobot/theme.css")));
 $man = json_decode((string) @file_get_contents("$tmp/mycobot/ds.json"), true) ?: [];
@@ -108,7 +108,7 @@ ok('design_system = mycobot : la boutique porte MyCobotBuddy', $r === ['mycobot'
 $r = $avec('szoko', 'echo json_encode([wsm_ds_slug(), wsm_ds_logo_path(), wsm_ds_theme_css()]);');
 ok('design_system = szoko : le logo d\'origine, aucune retouche', $r === ['szoko', 'ds/szoko/logo.png', ''], $r);
 $r = $avec('nieistniejacy', 'echo json_encode(wsm_ds_slug());');
-ok('un design system inconnu retombe sur szoko — jamais une page blanche', $r === 'szoko', $r);
+ok('un design system inconnu retombe sur szoko, jamais une page blanche', $r === 'szoko', $r);
 $r = $avec('../../etc', 'echo json_encode(wsm_ds_slug());');
 ok('un chemin glissé dans la configuration est refusé', $r === 'szoko', $r);
 
@@ -129,10 +129,10 @@ ok('MyCobotBuddy : un autre accent ne change que l\'accent',
 
 $code = 'echo json_encode([wsm_theme_valide("accent", "#0A3D2E"), wsm_theme_valide("accent", "#7DEACB"), wsm_theme_fields()["accent"][4]]);';
 $r = $avec('mycobot', $code);
-ok('MyCobotBuddy : les boutons sont à la marine, l\'accent porte du blanc — sombre accepté, pastel refusé',
+ok('MyCobotBuddy : les boutons sont à la marine, l\'accent porte du blanc, sombre accepté, pastel refusé',
    is_array($r) && $r[0] === '#0A3D2E' && $r[1] === null && str_contains((string) $r[2], 'kolor marki'), $r);
 $r = $avec('szoko', $code);
-ok('Szoko : l\'accent porte du blanc — sombre accepté, pastel refusé, comme avant',
+ok('Szoko : l\'accent porte du blanc, sombre accepté, pastel refusé, comme avant',
    is_array($r) && $r[0] === '#0A3D2E' && $r[1] === null && str_contains((string) $r[2], 'kolor marki'), $r);
 
 // ---- 5. Les anciennes teintes produit ----------------------------------------------------
@@ -153,5 +153,5 @@ ok('la console pose les couleurs de la boutique APRÈS brand.css, avant console.
 ok('la console ne garde aucune couleur de marque en dur dans ses jetons',
    !preg_match('/--(bg-page-alt|surface-raised|border-default|text-body|text-muted|bo-side|bo-fill)\s*:\s*#/', $lire('generique/backoffice/console.css')));
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

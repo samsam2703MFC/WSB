@@ -1,5 +1,5 @@
 <?php
-// Étape 1 — Présenter l'entreprise : ce que chaque agent doit savoir de vous.
+// Étape 1, Présenter l'entreprise : ce que chaque agent doit savoir de vous.
 defined('TROOPER') || exit;
 tr_exiger($ctx, 'admin');
 $f = $ctx['firma'];

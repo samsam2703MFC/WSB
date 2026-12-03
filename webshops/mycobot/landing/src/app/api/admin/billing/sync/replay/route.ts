@@ -4,7 +4,7 @@ import { replaySync } from '@/lib/billing/client';
 
 /**
  * POST /api/admin/billing/sync/replay
- * Body: { queueId?: number } — one row, or every failed row when omitted.
+ * Body: { queueId?: number }, one row, or every failed row when omitted.
  */
 export async function POST(request: Request) {
   return withAdmin(async () => {

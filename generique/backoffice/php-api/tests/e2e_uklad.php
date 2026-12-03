@@ -1,13 +1,13 @@
 <?php
 // ============================================================================
-//  e2e_uklad.php — l'ordre des choses, réglé depuis la console (layout.php).
+//  e2e_uklad.php, l'ordre des choses, réglé depuis la console (layout.php).
 //
 //  Ce qui est démontré, dans l'ordre du danger :
 //
 //   1. CE QUI NE SE CACHE PAS NE SE CACHE PAS : le catalogue, le règlement et
 //      la politique de confidentialité restent, quoi qu'on poste.
 //   2. LA VÉRITÉ EST CHEZ LA PAGE : cacher un bloc le dépublie, cacher une
-//      page du menu décoche « w menu » — pas une seconde case qui contredit
+//      page du menu décoche « w menu », pas une seconde case qui contredit
 //      la première. Un bloc nouveau trouve sa place tout seul, avant le B2B ;
 //      un bloc supprimé sort de la liste.
 //   3. LE HERO RESTE PREMIER, le pasek derrière lui ; tout le reste monte et
@@ -35,7 +35,7 @@ require_once dirname(__DIR__) . '/pages.php';
 require_once dirname(__DIR__) . '/layout.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end układ strony\n\n";
+echo "webshop_mrszoko, end-to-end układ strony\n\n";
 
 $sfx = bin2hex(random_bytes(3));
 $racine = dirname(__DIR__, 4);
@@ -54,23 +54,23 @@ echo "-- domyślnie: kolejność z kodu; stałych nie da się ukryć --\n";
 ok('l\'accueil dans son ordre d\'origine', $cles('home') === ['hero', 'pasek', 'obietnice', 'katalog', 'pro', 'kontakt'], $cles('home'));
 ok('le menu aussi', $cles('nav') === ['sklep', 'b2b', 'zamowienie', 'zwroty', 'kontakt'], $cles('nav'));
 ok('et le pied de page', $cles('footer') === ['email', 'telefon', 'zamowienie', 'regulamin', 'prywatnosc', 'zwroty', 'kontakt', 'konsola'], $cles('footer'));
-// Le téléphone et l'e-mail sur l'accueil — demandés par l'équipe — se cachent
+// Le téléphone et l'e-mail sur l'accueil, demandés par l'équipe, se cachent
 // et se déplacent comme le reste ; le téléphone a aussi sa ligne en pied de page.
 ok('le bloc contact se cache', wsm_layout_toggle($pdo, 'home', 'kontakt') && wsm_layout_get($pdo, 'home')[5]['on'] === 0);
 ok('… et se remontre', wsm_layout_toggle($pdo, 'home', 'kontakt') && wsm_layout_get($pdo, 'home')[5]['on'] === 1);
 ok('le téléphone du pied de page aussi', wsm_layout_toggle($pdo, 'footer', 'telefon') && wsm_layout_toggle($pdo, 'footer', 'telefon'));
-// L'assistant d'achat attend qu'on le coche — sauf là où le design system le
+// L'assistant d'achat attend qu'on le coche, sauf là où le design system le
 // demande (MyCobotBuddy) ; ici, Szoko : tout le reste est visible.
 ok('tout est visible (sauf l\'assistant, éteint d\'office chez Szoko)', !array_filter(wsm_layout_get($pdo, 'home'), fn($it) => !$it['on'] && $it['k'] !== 'asystent'));
 $parCle = fn(string $which, string $k) => array_values(array_filter(wsm_layout_get($pdo, $which), fn($it) => $it['k'] === $k))[0] ?? [];
 ok('l\'assistant d\'achat suit la photo, éteint d\'office', array_column(wsm_layout_get($pdo, 'home'), 'k')[2] === 'asystent' && $parCle('home', 'asystent')['on'] === 0);
 ok('le catalogue ne se cache pas', !wsm_layout_toggle($pdo, 'home', 'katalog') && wsm_layout_get($pdo, 'home')[3]['on'] === 1);
 ok('le règlement et la politique non plus', !wsm_layout_toggle($pdo, 'footer', 'regulamin') && !wsm_layout_toggle($pdo, 'footer', 'prywatnosc'));
-ok('ni le suivi de commande — le pied de page est le seul endroit présent sur téléphone', !wsm_layout_toggle($pdo, 'footer', 'zamowienie'));
+ok('ni le suivi de commande, le pied de page est le seul endroit présent sur téléphone', !wsm_layout_toggle($pdo, 'footer', 'zamowienie'));
 ok('… et l\'écran peut le dire : ils sont marqués fixes',
    wsm_layout_get($pdo, 'footer')[2]['fixed'] && $parCle('home', 'katalog')['fixed']);
 // Le hero natif, lui, se cache depuis que le Kreator sait en composer un autre
-// (une photo, un titre, un bouton) — il reste épinglé en tête, mais pas fixe.
+// (une photo, un titre, un bouton), il reste épinglé en tête, mais pas fixe.
 ok('le hero natif n\'est pas fixe : le Kreator peut le remplacer', !wsm_layout_get($pdo, 'home')[0]['fixed'] && wsm_layout_get($pdo, 'home')[0]['pin'] === 'first');
 ok('… il se cache', wsm_layout_toggle($pdo, 'home', 'hero') && wsm_layout_get($pdo, 'home')[0]['on'] === 0);
 ok('… et se remontre', wsm_layout_toggle($pdo, 'home', 'hero') && wsm_layout_get($pdo, 'home')[0]['on'] === 1);
@@ -115,14 +115,14 @@ $idB2 = wsm_page_save($pdo, null, ['kind' => 'blok', 'published' => 1, 'placemen
 $ids[] = $idB2;
 ok('un bloc d\'avant (emplacement « pod obietnicami ») se place là la première fois',
    $cles('home') === ['hero', 'pasek', 'obietnice', "blok:$idB2", 'katalog', "blok:$idB", 'pro', 'kontakt'], $cles('home'));
-ok('cacher un bloc le dépublie — une seule vérité', wsm_layout_toggle($pdo, 'home', "blok:$idB")
+ok('cacher un bloc le dépublie, une seule vérité', wsm_layout_toggle($pdo, 'home', "blok:$idB")
    && (int) wsm_page_get($pdo, (int) $idB)['published'] === 0 && wsm_page_blok($pdo, (int) $idB, 'pl') === null);
 ok('… il reste dans la liste, marqué caché, à sa place', in_array("blok:$idB", $cles('home'), true)
    && array_values(array_filter(wsm_layout_get($pdo, 'home'), fn($it) => $it['k'] === "blok:$idB"))[0]['on'] === 0);
 wsm_layout_toggle($pdo, 'home', "blok:$idB");
 ok('un bloc monte au-dessus du catalogue', wsm_layout_move($pdo, 'home', "blok:$idB", 'up')
    && array_search("blok:$idB", $cles('home'), true) === array_search('katalog', $cles('home'), true) - 1, $cles('home'));
-ok('une clé avec un chiffre (b2b) survit à la lecture — le premier jet la perdait',
+ok('une clé avec un chiffre (b2b) survit à la lecture, le premier jet la perdait',
    (function () use ($pdo) { wsm_layout_write($pdo, 'nav', [['k' => 'kontakt', 'on' => 1], ['k' => 'b2b', 'on' => 0], ['k' => 'sklep', 'on' => 1], ['k' => 'zamowienie', 'on' => 1]], 'test');
        $l = wsm_layout_get($pdo, 'nav'); wsm_layout_reset($pdo, 'nav');
        // « zwroty », arrivé après cette préférence, reprend sa place d'origine.
@@ -134,7 +134,7 @@ $ids[] = $idS;
 ok('une page cochée « w menu » entre à la fin du menu', end($cles) === null || $cles('nav') === ['sklep', 'b2b', 'zamowienie', 'zwroty', 'kontakt', "strona:$idS"], $cles('nav'));
 ok('… et avant le lien console dans le pied de page', $cles('footer') === ['email', 'telefon', 'zamowienie', 'regulamin', 'prywatnosc', 'zwroty', 'kontakt', "strona:$idS", 'konsola'], $cles('footer'));
 ok('la page monte devant Kontakt', wsm_layout_move($pdo, 'nav', "strona:$idS", 'up') && $cles('nav')[4] === "strona:$idS", $cles('nav'));
-ok('la cacher du menu décoche « w menu » — et la garde dans la stopka',
+ok('la cacher du menu décoche « w menu », et la garde dans la stopka',
    wsm_layout_toggle($pdo, 'nav', "strona:$idS") && (int) wsm_page_get($pdo, (int) $idS)['in_nav'] === 0 && (int) wsm_page_get($pdo, (int) $idS)['in_footer'] === 1);
 ok('les liens visibles du menu ne la portent plus', !in_array("strona:$idS", array_column(wsm_layout_liens($pdo, 'nav'), 'k'), true));
 ok('ceux de la stopka, si', in_array("strona:$idS", array_column(wsm_layout_liens($pdo, 'footer'), 'k'), true));
@@ -226,5 +226,5 @@ foreach (WSM_LAYOUT_LISTES as $w) {
 $pdo->prepare("DELETE FROM wsm_settings WHERE cle = 'logo_image'")->execute();
 if ($avantLogo !== '') $pdo->prepare("INSERT INTO wsm_settings (cle, val, secret, updated_at, updated_by) VALUES ('logo_image', ?, 0, ?, 'test')")->execute([$avantLogo, date('Y-m-d H:i:s')]);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

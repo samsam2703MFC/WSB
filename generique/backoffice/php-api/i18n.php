@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  i18n.php — les langues de la boutique : lesquelles existent, lesquelles
+//  i18n.php, les langues de la boutique : lesquelles existent, lesquelles
 //  sont publiées, et ce qui reste à traduire.
 //
 //  QUATRE RÈGLES, DANS L'ORDRE D'IMPORTANCE :
@@ -10,12 +10,12 @@
 //      seule clé en allemand faisait apparaître un drapeau DE menant à une
 //      boutique polonaise à 99 %. Un visiteur qui clique dessus ne revient
 //      pas. La publication est donc une case à cocher, et elle est REFUSÉE
-//      sous un seuil de couverture — sauf passage en force explicite, parce
+//      sous un seuil de couverture, sauf passage en force explicite, parce
 //      qu'il y a des cas légitimes (une langue qu'on veut relire en ligne).
 //
 //   2. LE POLONAIS EST LA SOURCE ET LE FILET. Il ne se dépublie pas : c'est
 //      la langue sur laquelle tout le reste retombe. Une clé vide ailleurs
-//      n'ouvre pas un trou dans la page, elle affiche le polonais — c'est
+//      n'ouvre pas un trou dans la page, elle affiche le polonais, c'est
 //      d'ailleurs la bonne façon de dire « pas encore traduit ».
 //
 //   3. UNE TRADUCTION AUTOMATIQUE S'ANNONCE COMME TELLE. Une machine traduit
@@ -56,7 +56,7 @@ const WSM_LANGS = [
  * Le nom natif (« Українська ») est ce qu'un visiteur cherche dans un
  * sélecteur, mais il ne se décline pas : « napisaną po Українська » ne se dit
  * pas. Le polonais demande l'adverbe (« po ukraińsku ») et l'accusatif
- * (« na ukraiński ») — deux formes, donc deux colonnes, plutôt qu'un nom
+ * (« na ukraiński »), deux formes, donc deux colonnes, plutôt qu'un nom
  * recollé de force au milieu d'une phrase.
  */
 const WSM_LANG_PL = [
@@ -71,12 +71,12 @@ const WSM_LANG_PL = [
     'hu' => ['po węgiersku',  'na węgierski'],
 ];
 
-/** « po ukraińsku » — pour « wiadomość napisana … ». */
+/** « po ukraińsku », pour « wiadomość napisana … ». */
 function wsm_lang_po(string $code): string {
     return WSM_LANG_PL[$code][0] ?? ('po ' . strtoupper($code));
 }
 
-/** « na ukraiński » — pour « przetłumacz … ». */
+/** « na ukraiński », pour « przetłumacz … ». */
 function wsm_lang_na(string $code): string {
     return WSM_LANG_PL[$code][1] ?? ('na ' . strtoupper($code));
 }
@@ -102,7 +102,7 @@ const WSM_LANG_TABLES = [
  * Ce détail vaut tout le reste du fichier. La boutique servait jusqu'ici les
  * langues présentes en base (pl, uk, en). En basculant la liste publique sur
  * wsm_langs, une table vide ferait disparaître l'ukrainien et l'anglais de la
- * vitrine à la seconde du déploiement — une régression silencieuse, sur des
+ * vitrine à la seconde du déploiement, une régression silencieuse, sur des
  * pages déjà indexées. Le premier remplissage recopie donc ce qui était servi
  * hier : la bascule ne change RIEN de visible, et seules les langues ajoutées
  * ensuite demandent une décision.
@@ -137,7 +137,7 @@ function wsm_i18n_ensure(PDO $pdo): void {
     }
 }
 
-/** Le nom natif d'une langue — « Čeština », pas « tchèque ». */
+/** Le nom natif d'une langue, « Čeština », pas « tchèque ». */
 function wsm_lang_name(string $code): string {
     return WSM_LANGS[$code][0] ?? strtoupper($code);
 }
@@ -258,7 +258,7 @@ function wsm_lang_coverage_all(PDO $pdo, string $lang): array {
  * Le refus sous le seuil n'est pas une politesse : une langue à 30 % affiche
  * un menu allemand au-dessus d'un texte polonais, ce qui se lit comme un site
  * cassé. `$force` existe parce qu'on peut vouloir relire une traduction en
- * ligne avant de la finir — mais il faut le dire.
+ * ligne avant de la finir, mais il faut le dire.
  *
  * @return array [ok, message]
  */
@@ -266,14 +266,14 @@ function wsm_lang_publish(PDO $pdo, string $code, bool $published, bool $force =
     wsm_i18n_ensure($pdo);
     if (!isset(WSM_LANGS[$code])) return [false, 'nieznany język'];
     if ($code === WSM_LANG_BASE && !$published) {
-        return [false, 'polski jest językiem źródłowym — nie da się go wyłączyć'];
+        return [false, 'polski jest językiem źródłowym, nie da się go wyłączyć'];
     }
 
     if ($published && !$force) {
         $c = wsm_lang_coverage_all($pdo, $code);
         if ($c['pct'] < WSM_LANG_MIN_COVERAGE) {
             return [false, sprintf(
-                '%s przetłumaczony w %s %% — poniżej %s %% strona wygląda na zepsutą. '
+                '%s przetłumaczony w %s %%, poniżej %s %% strona wygląda na zepsutą. '
                 . 'Uzupełnij tłumaczenia albo zaznacz „opublikuj mimo to”.',
                 wsm_lang_name($code),
                 number_format($c['pct'], 1, ',', ' '),
@@ -292,7 +292,7 @@ function wsm_lang_publish(PDO $pdo, string $code, bool $published, bool $force =
         $pdo->prepare("INSERT INTO wsm_langs (code, published, sort_order) VALUES (?,?,?)")
             ->execute([$code, $published ? 1 : 0, (int) $ordre]);
     }
-    return [true, wsm_lang_name($code) . ($published ? ' — opublikowany' : ' — wycofany')];
+    return [true, wsm_lang_name($code) . ($published ? ', opublikowany' : ', wycofany')];
 }
 
 // ---------------------------------------------------------------------------
@@ -414,7 +414,7 @@ function wsm_i18n_ensure_origin(PDO $pdo): void {
     foreach (array_keys(WSM_LANG_TABLES) as $t) {
         if (!wsm_table_exists($pdo, $t)) continue;
         wsm_ensure_columns($pdo, $t, [
-            // 'human' | 'auto' — d'où vient ce texte.
+            // 'human' | 'auto', d'où vient ce texte.
             'origin' => ["VARCHAR(8) NOT NULL DEFAULT 'human'", "TEXT NOT NULL DEFAULT 'human'"],
         ]);
     }

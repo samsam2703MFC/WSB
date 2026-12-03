@@ -15,7 +15,7 @@
 #   1. build AVANT migration. Le build ne touche pas la base (aucune requête n'y
 #      est faite), donc un build raté doit laisser la base exactement où elle est.
 #      Migrer d'abord, c'est se retrouver avec un schéma en avance sur le code qui
-#      tourne encore — la panne la plus pénible à défaire.
+#      tourne encore, la panne la plus pénible à défaire.
 #   2. l'ancien .next est conservé jusqu'à ce que le nouveau build réussisse. Si
 #      le build échoue, on le remet et on NE redémarre PAS : le site continue de
 #      servir la version précédente, et personne n'est réveillé.
@@ -31,7 +31,7 @@ HEALTH_URL="${TFB_HEALTH_URL:-http://127.0.0.1:3000/api/languages}"
 ENV_FILE="${TFB_ENV_FILE:-/etc/tfb/landing.env}"
 
 log() { echo "[tfb-update] $*"; }
-fail() { echo "[tfb-update] ÉCHEC — $*" >&2; exit 1; }
+fail() { echo "[tfb-update] ÉCHEC, $*" >&2; exit 1; }
 
 # DATABASE_URL vit dans un fichier à part, en 600 : il n'a rien à faire dans un
 # script versionné, ni dans la ligne de commande où `ps` le montrerait.
@@ -50,7 +50,7 @@ cd "$APP_DIR" || fail "dépôt introuvable dans $APP_DIR"
 # --untracked-files=no volontairement : un notes.txt oublié dans le dossier n'est
 # pas une raison de refuser un correctif de sécurité.
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
-  fail "des modifications non commitées traînent dans $APP_DIR — rien n'a été touché.
+  fail "des modifications non commitées traînent dans $APP_DIR, rien n'a été touché.
        Regardez « git -C $APP_DIR status » : quelqu'un a probablement corrigé quelque chose ici."
 fi
 
@@ -60,7 +60,7 @@ BEFORE=$(git rev-parse HEAD)
 AFTER=$(git rev-parse "origin/$BRANCH")
 
 if [ "$BEFORE" = "$AFTER" ]; then
-  log "déjà à jour ($BEFORE) — rien à faire."
+  log "déjà à jour ($BEFORE), rien à faire."
   exit 0
 fi
 
@@ -92,7 +92,7 @@ if ! npm run build; then
   # alors que le build servi est l'ancien : `git log` mentirait sur ce qui tourne,
   # et un relancement répondrait « déjà à jour » sans jamais réessayer.
   git reset --hard --quiet "$BEFORE"
-  log "build raté — revenu à $BEFORE, l'ancienne version reste en ligne, aucun redémarrage."
+  log "build raté, revenu à $BEFORE, l'ancienne version reste en ligne, aucun redémarrage."
   fail "npm run build"
 fi
 rm -rf .next.previous
@@ -103,7 +103,7 @@ log "migrations"
 npx prisma migrate deploy || fail "prisma migrate deploy"
 
 log "redémarrage de $SERVICE"
-# Le script tourne sous le compte qui possède le dépôt — pas root, sinon npm ci
+# Le script tourne sous le compte qui possède le dépôt, pas root, sinon npm ci
 # sèmerait des fichiers root que ce compte ne pourrait plus réécrire. Seul le
 # redémarrage a besoin de privilèges, et il passe par une ligne sudoers qui ne
 # permet que celui-là.
@@ -117,7 +117,7 @@ fi
 # de conclure quoi que ce soit.
 for attempt in $(seq 1 30); do
   if curl -fsS --max-time 3 "$HEALTH_URL" >/dev/null 2>&1; then
-    log "en ligne — $AFTER"
+    log "en ligne, $AFTER"
     exit 0
   fi
   sleep 2

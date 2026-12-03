@@ -7,7 +7,7 @@
 #   sudo systemctl start tfb-update.service && journalctl -u tfb-update -f
 
 [Unit]
-Description=TFB — met le code du back-office à jour et redémarre son service
+Description=TFB, met le code du back-office à jour et redémarre son service
 After=network-online.target
 Wants=network-online.target
 

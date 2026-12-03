@@ -1,5 +1,5 @@
 /**
- * The shape of `GET /api/landing?lang=…` — everything the landing needs, already
+ * The shape of `GET /api/landing?lang=…`, everything the landing needs, already
  * resolved into one language with the default locale filled in behind it.
  */
 
@@ -41,7 +41,7 @@ export interface LandingModule {
   icon: string;
   /** Translated tfb_modules.module_group caption. */
   group: string;
-  /** Raw module_group value — the filter chips key off this, not the translation. */
+  /** Raw module_group value, the filter chips key off this, not the translation. */
   groupKey: string;
   name: string;
   description: string;
@@ -50,7 +50,7 @@ export interface LandingModule {
   isNew: boolean;
   redirectUrl: string | null;
   repo: string | null;
-  /** General frames — the ones not attached to a function. */
+  /** General frames, the ones not attached to a function. */
   screenshots: LandingScreenshot[];
   /** Documented functions, in sort_order, each with its own frames. */
   features: LandingFeature[];
@@ -85,7 +85,7 @@ export interface LandingPayload {
   locale: string;
   dir: 'ltr' | 'rtl';
   languages: LandingLanguage[];
-  /** Active tfb_sections in sort_order — the front renders these and nothing else. */
+  /** Active tfb_sections in sort_order, the front renders these and nothing else. */
   sections: LandingSection[];
   brands: LandingBrand[];
   modules: LandingModule[];

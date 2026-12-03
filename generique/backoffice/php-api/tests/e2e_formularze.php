@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_formularze.php — les formulaires publics (/f/<adresse>).
+//  e2e_formularze.php, les formulaires publics (/f/<adresse>).
 //
 //   1. les modèles : créés INACTIFS, adresse libre la plus proche ;
 //   2. la construction : champ e-mail obligatoire, listes avec options,
@@ -32,7 +32,7 @@ wsm_forms_ensure($pdo);
 wsm_mail_transport(fn(array $m) => [true, '']);
 $SHOP = $argv[1] ?? getenv('WSM_SHOP_URL') ?: 'http://localhost:8091';
 
-echo "webshop_mrszoko — end-to-end formularze (hurt, próbki, warsztaty, prezenty)\n\n";
+echo "webshop_mrszoko, end-to-end formularze (hurt, próbki, warsztaty, prezenty)\n\n";
 
 $sfx = bin2hex(random_bytes(3));
 $forms = []; $ips = [];
@@ -153,7 +153,7 @@ $req = function (string $method, string $url, array $post = []) use ($jar): arra
     return [$code, substr($raw, 0, $hl), substr($raw, $hl)];
 };
 [$c0] = $req('GET', $SHOP . '/');
-if ($c0 === 0) { echo "  (sklep nieosiągalny — część HTTP pominięta)\n"; }
+if ($c0 === 0) { echo "  (sklep nieosiągalny, część HTTP pominięta)\n"; }
 else {
     [$ci] = $req('GET', $SHOP . '/f/' . $f2['slug']);
     ok('formulaire inactif : 404', $ci === 404, $ci);
@@ -181,5 +181,5 @@ else {
 }
 @unlink($jar);
 
-echo "\n" . ($fail === 0 ? "ALL PASS" : "FAILED") . " — $pass passed, $fail failed\n";
+echo "\n" . ($fail === 0 ? "ALL PASS" : "FAILED") . ", $pass passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

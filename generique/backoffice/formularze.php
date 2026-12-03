@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * formularze.php — construire des formulaires publics et lire ce qu'ils
+ * formularze.php, construire des formulaires publics et lire ce qu'ils
  * reçoivent.
  *
  * On part d'un modèle (hurt B2B, próbki, warsztaty, prezenty firmowe), on
@@ -42,7 +42,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if ($e) { $flash = implode(' ', $e); $kind = 'err'; }
         else {
             wsm_audit($pdo, $qui, 'Formularze', 'nowy z szablonu #' . $nid, 'Sieć');
-            header('Location: formularze.php?id=' . $nid . '&tryb=edycja&ok=' . rawurlencode('Formularz utworzony — jest NIEAKTYWNY. Przeczytaj, popraw i zaznacz „Aktywny”.'), true, 303); exit;
+            header('Location: formularze.php?id=' . $nid . '&tryb=edycja&ok=' . rawurlencode('Formularz utworzony, jest NIEAKTYWNY. Przeczytaj, popraw i zaznacz „Aktywny”.'), true, 303); exit;
         }
     } elseif (isset($_POST['zapisz'])) {
         $pid = (int) ($_POST['id'] ?? 0);
@@ -103,7 +103,7 @@ if (!$form && $tryb !== 'edycja'):
   <div class="tablewrap"><table class="rwd">
     <thead><tr><th>Nazwa</th><th>Adres</th><th>Stan</th><th class="num">Nowe</th><th class="num">Wszystkie</th><th></th></tr></thead>
     <tbody>
-    <?php if (!$lista): ?><tr><td colspan="6" class="muted">Jeszcze żadnego — zacznij od szablonu poniżej.</td></tr><?php endif; ?>
+    <?php if (!$lista): ?><tr><td colspan="6" class="muted">Jeszcze żadnego, zacznij od szablonu poniżej.</td></tr><?php endif; ?>
     <?php foreach ($lista as $f): ?>
       <tr><td data-l="Nazwa"><a href="formularze.php?id=<?= (int) $f['id'] ?>"><?= h((string) $f['nazwa']) ?></a></td>
         <td data-l="Adres"><a href="<?= h($shop . '/f/' . $f['slug']) ?>" target="_blank" rel="noopener"><code>/f/<?= h((string) $f['slug']) ?></code> ↗</a></td>
@@ -151,8 +151,8 @@ if (!$form && $tryb !== 'edycja'):
       <label class="field"><span>Podziękowanie po wysłaniu</span><input type="text" name="podziekowanie" maxlength="500" value="<?= h((string) $v['podziekowanie']) ?>"<?= $dis ?>></label>
       <label class="field"><span>Powiadomienie o nowym zgłoszeniu na adres (opcjonalnie)</span><input type="email" name="powiadom" maxlength="200" value="<?= h((string) $v['powiadom']) ?>" placeholder="pro@misterszoko.com"<?= $dis ?>></label>
     </div>
-    <label class="chk" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" name="newsletter" value="1"<?= !empty($v['newsletter']) ? ' checked' : '' ?><?= $dis ?>> Pokaż zgodę na newsletter (niezaznaczoną — klient sam decyduje)</label>
-    <label class="chk" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" name="aktywny" value="1"<?= !empty($v['aktywny']) ? ' checked' : '' ?><?= $dis ?>> <b>Aktywny</b> — widoczny na stronie i w mapie witryny</label>
+    <label class="chk" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" name="newsletter" value="1"<?= !empty($v['newsletter']) ? ' checked' : '' ?><?= $dis ?>> Pokaż zgodę na newsletter (niezaznaczoną, klient sam decyduje)</label>
+    <label class="chk" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" name="aktywny" value="1"<?= !empty($v['aktywny']) ? ' checked' : '' ?><?= $dis ?>> <b>Aktywny</b>, widoczny na stronie i w mapie witryny</label>
   </div>
   <div class="panel"><h2>Pola</h2>
     <p class="hint">Wymagane jest pole typu „E-mail”. Zgoda na przetwarzanie danych (RODO) jest dodawana automatycznie. Pustą linię pomija się przy zapisie.
@@ -188,7 +188,7 @@ if (!$form && $tryb !== 'edycja'):
 <nav class="zakl" aria-label="Widok"><a href="formularze.php?id=<?= (int) $form['id'] ?>" aria-current="page">Zgłoszenia</a><a href="formularze.php?id=<?= (int) $form['id'] ?>&amp;tryb=edycja">Edycja</a>
   <a href="<?= h($shop . '/f/' . $form['slug']) ?>" target="_blank" rel="noopener">Zobacz na stronie ↗</a>
   <a href="formularze.php?id=<?= (int) $form['id'] ?>&amp;csv=1">Pobierz CSV</a></nav>
-<?php if (!(int) $form['aktywny']): ?><p class="warnbox">Formularz jest nieaktywny — klienci go nie widzą. Włącz go w zakładce Edycja.</p><?php endif; ?>
+<?php if (!(int) $form['aktywny']): ?><p class="warnbox">Formularz jest nieaktywny, klienci go nie widzą. Włącz go w zakładce Edycja.</p><?php endif; ?>
 <p class="hint">Adres do wklejenia w post, mail albo stronę: <code class="url"><?= h($shop . '/f/' . $form['slug']) ?></code></p>
 <form method="get" class="actions" style="margin-bottom:12px"><input type="hidden" name="id" value="<?= (int) $form['id'] ?>">
   <label>Status: <select name="status" onchange="this.form.submit()"><option value="">wszystkie (bez spamu)</option>

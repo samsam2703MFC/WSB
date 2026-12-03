@@ -1,5 +1,5 @@
-/* Mister Szoko — Shadows
-   Warm, brown-tinted shadows (never neutral grey) — like light on cocoa.
+/* Mister Szoko, Shadows
+   Warm, brown-tinted shadows (never neutral grey), like light on cocoa.
    Soft and low-contrast; product cards lift gently on hover. */
 :root {
   --shadow-xs:  0 1px 2px rgba(46, 22, 12, 0.06);

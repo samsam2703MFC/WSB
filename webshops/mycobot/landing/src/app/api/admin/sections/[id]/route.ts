@@ -4,7 +4,7 @@ import { withAdmin, readJson, badRequest, notFound, intParam } from '@/lib/api';
 
 type Ctx = { params: Promise<{ id: string }> };
 
-/** PATCH /api/admin/sections/:id — toggle is_active, change type, edit config. */
+/** PATCH /api/admin/sections/:id, toggle is_active, change type, edit config. */
 export async function PATCH(request: Request, ctx: Ctx) {
   return withAdmin<Ctx>(async (_session, c) => {
     const id = intParam((await c.params).id);

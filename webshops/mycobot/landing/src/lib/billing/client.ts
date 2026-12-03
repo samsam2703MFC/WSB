@@ -2,7 +2,7 @@ import { BILLING_FIXTURE } from './fixtures';
 import type { BillingSnapshot } from './types';
 
 /**
- * Client for the billing service (uploads/billing_service_db.sql — a separate
+ * Client for the billing service (uploads/billing_service_db.sql, a separate
  * Laravel / MySQL service).
  *
  * That service owns tenants, stores, licenses, invoices, packages, pricing_tiers,
@@ -12,7 +12,7 @@ import type { BillingSnapshot } from './types';
  *
  * With BILLING_SERVICE_URL unset, every read returns the fixture snapshot and
  * `fixture: true`, which the console surfaces in a banner. Set the env var and the
- * same functions hit the real endpoints — no screen changes.
+ * same functions hit the real endpoints, no screen changes.
  */
 
 const BASE = process.env.BILLING_SERVICE_URL || '';
@@ -40,7 +40,7 @@ async function get<T>(path: string): Promise<T> {
 
 /**
  * One snapshot for the whole billing half of the console. Falls back to the
- * fixture set — and says so — when the service is unset or unreachable, so a
+ * fixture set, and says so, when the service is unset or unreachable, so a
  * billing outage degrades the screens instead of erroring the page.
  */
 export async function getBillingSnapshot(): Promise<BillingSnapshot> {
@@ -58,19 +58,19 @@ export async function getBillingSnapshot(): Promise<BillingSnapshot> {
     ]);
     return { tenants, packages, tiers, licenses, invoices, events, sync, fixture: false };
   } catch (error) {
-    console.error('Billing service unreachable — falling back to the fixture snapshot.', error);
+    console.error('Billing service unreachable, falling back to the fixture snapshot.', error);
     return BILLING_FIXTURE;
   }
 }
 
 /**
  * Blocks a licence: status = blocked, an internal row in license_events, and a
- * sync_queue entry for /internal/license-sync. Refused while the service is unset —
+ * sync_queue entry for /internal/license-sync. Refused while the service is unset,
  * a destructive action must never look like it succeeded against fixtures.
  */
 export async function blockLicense(licenseId: string): Promise<{ ok: boolean; reason?: string }> {
   if (!billingConfigured()) {
-    return { ok: false, reason: 'BILLING_SERVICE_URL absent — aucune licence n’a été bloquée.' };
+    return { ok: false, reason: 'BILLING_SERVICE_URL absent, aucune licence n’a été bloquée.' };
   }
   const response = await fetch(`${BASE.replace(/\/$/, '')}/admin/licenses/${encodeURIComponent(licenseId)}/block`, {
     method: 'POST',
@@ -83,7 +83,7 @@ export async function blockLicense(licenseId: string): Promise<{ ok: boolean; re
 /** Replays one sync_queue row, or every failed row when no id is given. */
 export async function replaySync(queueId?: number): Promise<{ ok: boolean; reason?: string }> {
   if (!billingConfigured()) {
-    return { ok: false, reason: 'BILLING_SERVICE_URL absent — aucune synchronisation rejouée.' };
+    return { ok: false, reason: 'BILLING_SERVICE_URL absent, aucune synchronisation rejouée.' };
   }
   const path = queueId != null ? `/admin/sync-queue/${queueId}/replay` : '/admin/sync-queue/replay';
   const response = await fetch(`${BASE.replace(/\/$/, '')}${path}`, {

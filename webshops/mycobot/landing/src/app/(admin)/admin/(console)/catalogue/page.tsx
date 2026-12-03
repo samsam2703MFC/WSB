@@ -5,7 +5,7 @@ import { listProposals, proposalCode } from '@/lib/data/proposals';
 import { CatalogueImport, CatalogueProposals } from '@/components/admin/CatalogueImport';
 
 /**
- * Catalogue de données — the library of resources a tenant's PWA may read.
+ * Catalogue de données, the library of resources a tenant's PWA may read.
  *
  * Read-only on purpose. The catalogue is code: it is reviewed in a pull request and
  * versioned with the app. A console that could add a resource at runtime would put
@@ -36,7 +36,7 @@ export default async function CataloguePage() {
         <Icon name="info" size={17} style={{ marginTop: 1, flex: 'none' }} />
         <span style={{ font: 'var(--type-body-sm)' }}>
           <strong>Le runtime ne sert que les entrées déclarées ici.</strong> Une variable de type{' '}
-          <span className="fb-num">source</span> <em>choisit</em> une entrée — elle n’écrit jamais une URL ni une requête.
+          <span className="fb-num">source</span> <em>choisit</em> une entrée, elle n’écrit jamais une URL ni une requête.
           Ajouter une ressource est une entrée dans <span className="fb-num">src/lib/data/catalogue.ts</span>, relue en revue.
         </span>
       </div>
@@ -116,7 +116,7 @@ export default async function CataloguePage() {
   );
 }
 
-/** The entry as it is written in catalogue.ts — what the reviewer would see in a diff. */
+/** The entry as it is written in catalogue.ts, what the reviewer would see in a diff. */
 function declaration(key: string, r: ReturnType<typeof catalogueEntries>[number]['resource']): string {
   if (r.kind === 'proxy') {
     const params = Object.entries(r.params ?? {}).map(([name, spec]) => `    ${name}: { from: '${spec.from}' },`);

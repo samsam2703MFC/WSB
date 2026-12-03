@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_czat.php — « Czat z Troopem » : la requête à Claude, la réponse, les replis.
+//  e2e_czat.php, « Czat z Troopem » : la requête à Claude, la réponse, les replis.
 //
 //  Aucun appel réseau : le transport est remplacé. Ce qui est démontré :
 //   1. LA REQUÊTE : Claude Opus 5.5, effort « low », réponse en JSON contraint,
@@ -23,7 +23,7 @@ require_once dirname(__DIR__) . '/czat.php';
 $pdo = wsm_bootstrap();
 wsm_czat_ensure($pdo);
 
-echo "webshop_mrszoko — end-to-end czat z Troopem\n\n-- zapytanie --\n";
+echo "webshop_mrszoko, end-to-end czat z Troopem\n\n-- zapytanie --\n";
 $sys = wsm_czat_system('MyCobotBuddy', 'fr', 'EUR',
     [['id' => 'mcb-rob-5', 'nazwa' => 'Cobot 6 axes', 'cena' => '20 120 €', 'rayon' => 'Cobots', 'opis' => '5 kg']],
     [['nazwa' => 'Soudeur', 'produkty' => ['mcb-rob-10'], 'suma' => '29 360 €']], ['Rendez-vous', 'contact form: /kontakt']);
@@ -57,5 +57,5 @@ ok('le plafond par IP et par heure s\'applique', wsm_czat_limit_ip($pdo, $ip));
 ok('… pas pour une autre adresse', !wsm_czat_limit_ip($pdo, '2001:db8::dead'));
 $pdo->prepare("DELETE FROM wsm_czat WHERE ip = ?")->execute([$ip]);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

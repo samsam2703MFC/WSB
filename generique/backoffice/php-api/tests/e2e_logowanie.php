@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_logowanie.php — l'entrée générale WSB (logowanie_wsb.php) : la table des
+//  e2e_logowanie.php, l'entrée générale WSB (logowanie_wsb.php) : la table des
 //  sklepy, les listes de comptes, le compte SMSAPI de WSB, la requête signée
 //  d'une console au siège, les codes de 6 chiffres.
 //
@@ -24,7 +24,7 @@ require_once dirname(__DIR__) . '/db.php';
 require_once dirname(__DIR__) . '/settings.php';
 require_once dirname(__DIR__) . '/siege_auth.php';
 require_once dirname(__DIR__) . '/logowanie_wsb.php';
-echo "webshop — end-to-end logowanie WSB (numer → kod SMS → 24 h)\n\n";
+echo "webshop, end-to-end logowanie WSB (numer → kod SMS → 24 h)\n\n";
 
 $tmp = sys_get_temp_dir() . '/wsb-log-test-' . getmypid() . '.sqlite';
 @unlink($tmp);
@@ -162,5 +162,5 @@ ok('numéro hors liste : pas de lien', wsb_log_api('olaflora', $kO, 'sso', ['tel
 ok('une console d\'un autre sklep : jamais', wsb_log_api('olaflora', $kO, 'sso', ['tel' => '+48600100200', 'cel' => 'mycobot'])['cel'] === 'olaflora-sklep');
 ok('un sklep sans console : pas de lien', wsb_log_api('mycobot', $kM, 'sso', ['tel' => '+48600100200'])['wynik'] === 'brak');
 
-echo "\n" . ($fail === 0 ? "OK — $pass réussis, 0 en échec\n" : "ÉCHEC — $pass réussis, $fail en échec\n");
+echo "\n" . ($fail === 0 ? "OK, $pass réussis, 0 en échec\n" : "ÉCHEC, $pass réussis, $fail en échec\n");
 exit($fail === 0 ? 0 : 1);

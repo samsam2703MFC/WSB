@@ -1,4 +1,4 @@
-/* Poszła w las — typographie.
+/* Poszła w las, typographie.
    Deux voix : l'affichage, lourd et serré (−0,02em, interligne 0,92, lignes
    courtes empilées, en minuscules comme le logo) ; le texte, Work Sans 15/1,6
    jusqu'à 64 caractères. Le mono porte les prix, les sur-titres, les badges et
@@ -14,7 +14,7 @@
   --text-2xs: 0.75rem;
   --text-xs:  0.8125rem;
   --text-sm:  0.875rem;
-  --text-md:  0.9375rem;   /* 15 px — le texte courant */
+  --text-md:  0.9375rem;   /* 15 px, le texte courant */
   --text-lg:  1.125rem;
   --text-xl:  1.375rem;
   --text-2xl: 1.75rem;

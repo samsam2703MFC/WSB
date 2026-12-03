@@ -2,13 +2,13 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Icon } from './Icon';
 
 /**
- * Single KPI readout — the console's most repeated pattern. Lay 3–4 across a grid row.
+ * Single KPI readout, the console's most repeated pattern. Lay 3–4 across a grid row.
  * Value and delta are LTR-isolated so figures read correctly inside Arabic.
  */
 export interface StatTileProps {
   /** Uppercase eyebrow label. */
   label: ReactNode;
-  /** Pre-formatted headline figure — format before passing (e.g. "418 k€", "92 %"). */
+  /** Pre-formatted headline figure, format before passing (e.g. "418 k€", "92 %"). */
   value: string | number;
   /** Small trailing unit, e.g. "ce mois" or "points de vente". */
   unit?: ReactNode;

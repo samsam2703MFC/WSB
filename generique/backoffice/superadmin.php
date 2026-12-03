@@ -1,16 +1,16 @@
 <?php
 // ============================================================================
-//  superadmin.php — le décompte du propriétaire de la plateforme.
+//  superadmin.php, le décompte du propriétaire de la plateforme.
 //
 //  Cet écran ne sert pas la boutique : il sert celui qui la loue. Il répond à
-//  une seule question — combien la boutique doit-elle ce mois-ci, et pour
+//  une seule question, combien la boutique doit-elle ce mois-ci, et pour
 //  quelle raison exactement.
 //
 //  IL N'EST PAS PROTÉGÉ PAR UN RÔLE. Un rôle s'attribue depuis la console, et
 //  la console appartient à la boutique : le locataire pourrait alors ouvrir la
 //  page qui chiffre son loyer. L'autorisation vient du fichier de
 //  configuration du serveur (voir platform.php, règle 1). Sans liste
-//  configurée, la page n'existe pas — 404, pas 403 : un 403 confirmerait à un
+//  configurée, la page n'existe pas, 404, pas 403 : un 403 confirmerait à un
 //  curieux qu'il y a quelque chose derrière.
 //
 //  Tout montant affiché porte son calcul à côté. C'est la même exigence que
@@ -54,7 +54,7 @@ $kluczeEtat = function (): array {
 //  aucun compte ne portait le rôle, la liste du serveur était vide, et seul un
 //  Superadmin peut en désigner un autre. L'écran était inatteignable.
 //
-//  LE CODE RESTE EXIGÉ DANS TOUS LES CAS où il est configuré — y compris pour
+//  LE CODE RESTE EXIGÉ DANS TOUS LES CAS où il est configuré, y compris pour
 //  un vrai Superadmin. Une seule porte, une seule règle à retenir : sinon on
 //  finit par ne plus savoir qui doit taper quoi.
 // ============================================================================
@@ -75,14 +75,14 @@ if (!preg_match('/^[a-f0-9]{32}$/', $csrf)) {
 }
 
 // ============================================================================
-//  LE CODE DU JOUR — second verrou, et rien d'autre ne s'exécute avant lui.
+//  LE CODE DU JOUR, second verrou, et rien d'autre ne s'exécute avant lui.
 //
 //  L'écran est déjà derrière la connexion et le rôle Superadmin. Celui-ci
 //  ferme le cas de la session laissée ouverte : on ne tombe pas sur la
 //  facturation de la plateforme d'un clic distrait.
 //
 //  IL SE RETIENT POUR LA JOURNÉE, pas pour toujours. Redemander le code à
-//  chaque clic ferait écrire le nombre sur un papier collé à l'écran — ce qui
+//  chaque clic ferait écrire le nombre sur un papier collé à l'écran, ce qui
 //  vaut moins que pas de code du tout. Il expire au changement de jour,
 //  puisque c'est le jour qui le fabrique.
 //
@@ -105,7 +105,7 @@ if (wsm_super_code_actif() && !wsm_super_code_donne()) {
             session_regenerate_id(true);
             $_SESSION['wsm_super_code_jour'] = $jour;
             unset($_SESSION['wsm_super_code_try'], $_SESSION['wsm_super_code_lock']);
-            wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Kod dnia — wejście', 'superadmin.php', 'Platforma');
+            wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Kod dnia, wejście', 'superadmin.php', 'Platforma');
             header('Location: superadmin.php', true, 303);
             exit;
         } else {
@@ -120,7 +120,7 @@ if (wsm_super_code_actif() && !wsm_super_code_donne()) {
                 $bloque = true;
                 // Une rafale d'essais sur CET écran mérite une trace
                 // nominative : c'est la facturation de la plateforme.
-                wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Kod dnia — zablokowany',
+                wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Kod dnia, zablokowany',
                           'superadmin.php', 'Platforma');
             }
         }
@@ -172,7 +172,7 @@ if (wsm_super_code_actif() && !wsm_super_code_donne()) {
 $flash = ''; $kind = 'ok'; $errors = [];
 
 // Les écrans qu'un profil peut citer : le rail COMPLET, non filtré. Passer
-// $me donnerait la liste de celui qui regarde — on attribuerait alors des
+// $me donnerait la liste de celui qui regarde, on attribuerait alors des
 // droits en fonction de ce que l'on possède soi-même, ce qui n'a aucun sens.
 $dispo = console_menu(null);
 unset($dispo['superadmin.php']);       // ceinture : cet écran ne s'accorde pas
@@ -220,7 +220,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if (!in_array($st, ['wyslane', 'oplacone', 'dostarczone', 'nigdy'], true)) $st = 'wyslane';
         // wsm_settings_save() attend ses clés avec « __ » à la place du point :
         // c'est la forme que porte un nom de champ HTML. Lui passer la forme
-        // pointée ne lève rien — elle est simplement IGNORÉE, et l'écran
+        // pointée ne lève rien, elle est simplement IGNORÉE, et l'écran
         // annonce « enregistré » sans avoir rien enregistré.
         wsm_settings_save($pdo, [
             'orders__doc_status'   => $st,
@@ -260,7 +260,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } elseif (isset($_POST['wystaw'])) {
         [$p, $err] = wsm_platform_issue($pdo, (string) $_POST['wystaw'], $actor);
         if ($p) {
-            $flash = 'Wystawiono rozliczenie za ' . $_POST['wystaw'] . ' — '
+            $flash = 'Wystawiono rozliczenie za ' . $_POST['wystaw'] . ', '
                    . pln((int) $p['total_gross']) . ' brutto.';
             wsm_audit($pdo, $actor, 'Wystawienie rozliczenia',
                       'wsm_platform_periods ' . $_POST['wystaw'], 'Platforma');
@@ -279,7 +279,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
     } elseif (isset($_POST['klucze_zapisz']) || isset($_POST['klucze_wklej'])) {
         // ====================================================================
-        //  LES CLÉS DE TOUTES LES INTÉGRATIONS — la table, ou un bloc collé.
+        //  LES CLÉS DE TOUTES LES INTÉGRATIONS, la table, ou un bloc collé.
         //
         //  Seuls les groupes d'intégration s'écrivent (WSM_SETTINGS_KLUCZE) :
         //  jamais la base, le jeton d'administration ni le code superadmin.
@@ -309,7 +309,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $zmienione = $postK ? wsm_settings_save($pdo, $postK, $actor, $refusK, array_keys(WSM_SETTINGS_KLUCZE)) : [];
         $nom = fn(string $k) => ($champsK[$k][1] ?? $k) . ' (' . (WSM_SETTINGS_KLUCZE[$champsK[$k][0] ?? ''] ?? '') . ')';
         $m = [$zmienione ? 'Zapisano ' . count($zmienione) . ': ' . implode(', ', array_map($nom, $zmienione)) . '.' : 'Nic nie zmieniono.'];
-        if ($refusK) $m[] = 'Odrzucone: ' . implode('; ', array_map(fn($k) => $nom($k) . ' — ' . $refusK[$k], array_keys($refusK))) . '.';
+        if ($refusK) $m[] = 'Odrzucone: ' . implode('; ', array_map(fn($k) => $nom($k) . ', ' . $refusK[$k], array_keys($refusK))) . '.';
         if ($bledne) $m[] = 'Błędna wartość: ' . implode('; ', array_map(fn($n) => $n . ' (' . $bledne[$n] . ')', array_keys($bledne))) . '.';
         if ($naSerwerze) $m[] = 'Ustawione na serwerze, bez zmian: ' . implode(', ', $naSerwerze) . '.';
         if ($nieznane) {
@@ -336,7 +336,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 }
 
 // ============================================================================
-//  LA TABLE DES CLÉS — une vue à part, comme l'éditeur de profil.
+//  LA TABLE DES CLÉS, une vue à part, comme l'éditeur de profil.
 //
 //  Toutes les intégrations sur une page : ce qui est posé, d'où ça vient
 //  (base, serveur), si l'intégration marche, et un champ pour coller. Un
@@ -365,7 +365,7 @@ if (isset($_GET['klucze']) || !empty($kluczeWidok)) {
       <h2>Wklej wszystkie klucze naraz</h2>
       <p class="why">Jedna linia na klucz: <code>NAZWA=wartość</code> (jak w pliku .env), <code>NAZWA: wartość</code>
         albo dwie kolumny skopiowane z arkusza. Nazwy to zmienne z tabeli poniżej (z <code>WSM_</code> albo bez).
-        Puste linie i komentarze (#) są pomijane. Zapisują się tylko klucze integracji — nigdy baza danych ani dostęp
+        Puste linie i komentarze (#) są pomijane. Zapisują się tylko klucze integracji, nigdy baza danych ani dostęp
         administratora. Wartości nie wracają na ekran i nie trafiają do dziennika: zapisuje się tylko, KTÓRE klucze zmieniono.</p>
       <form method="post" autocomplete="off">
         <input type="hidden" name="_t" value="<?= h($csrf) ?>">
@@ -378,7 +378,7 @@ if (isset($_GET['klucze']) || !empty($kluczeWidok)) {
     <form method="post" autocomplete="off" class="panel">
       <input type="hidden" name="_t" value="<?= h($csrf) ?>">
       <h2>Wszystkie integracje</h2>
-      <p class="why">Pole sekretu jest zawsze puste — „ustawione” znaczy, że klucz jest zapisany. Puste pole sekretu = bez zmian.
+      <p class="why">Pole sekretu jest zawsze puste, „ustawione” znaczy, że klucz jest zapisany. Puste pole sekretu = bez zmian.
         Wartość ustawiona na serwerze (plik konfiguracyjny, zmienna środowiska) ma pierwszeństwo i nie zmienia się stąd.</p>
       <div class="tablewrap"><table class="klucze">
         <thead><tr><th>Pole</th><th>Zmienna</th><th>Stan</th><th>Nowa wartość</th></tr></thead>
@@ -397,7 +397,7 @@ if (isset($_GET['klucze']) || !empty($kluczeWidok)) {
             <span class="muted">ustawione na serwerze</span>
           <?php elseif ($t === 'secret'): ?>
             <input type="password" name="<?= h((string) $v['form']) ?>" autocomplete="new-password" spellcheck="false"
-                   placeholder="<?= $v['set'] ? 'ustawione — wklej, żeby zmienić' : 'wklej klucz' ?>" aria-label="<?= h((string) $v['label']) ?>">
+                   placeholder="<?= $v['set'] ? 'ustawione, wklej, żeby zmienić' : 'wklej klucz' ?>" aria-label="<?= h((string) $v['label']) ?>">
           <?php elseif ($t === 'pem'): ?>
             <textarea name="<?= h((string) $v['form']) ?>" rows="2" spellcheck="false" placeholder="-----BEGIN PUBLIC KEY-----" aria-label="<?= h((string) $v['label']) ?>"></textarea>
           <?php elseif (str_starts_with($t, 'select:')): ?>
@@ -422,11 +422,11 @@ if (isset($_GET['klucze']) || !empty($kluczeWidok)) {
 }
 
 // ============================================================================
-//  L'ÉDITEUR D'UN PROFIL — une vue à part, et pas un panneau de plus.
+//  L'ÉDITEUR D'UN PROFIL, une vue à part, et pas un panneau de plus.
 //
 //  Modifier qui ouvre quoi demande de lire vingt lignes ligne à ligne. Le
 //  poser au bas d'un écran qui chiffre déjà douze mois de loyer, c'est se
-//  tromper de case une fois sur trois. Il prend donc la page entière — et
+//  tromper de case une fois sur trois. Il prend donc la page entière, et
 //  reste DERRIÈRE la même porte : rien à garder deux fois.
 // ============================================================================
 $editProfil = isset($_GET['profil']) ? (string) $_GET['profil'] : null;
@@ -478,12 +478,12 @@ if ($editProfil !== null) {
       <h2><?= $nouveau ? 'Nowy profil' : 'Profil ' . h($vNom) ?></h2>
       <p class="why">
         Profil mówi, które ekrany ktoś <b>otwiera</b> i gdzie może <b>zmieniać</b>.
-        Ekran spoza listy nie znika tylko z menu — <b>strona sama się pilnuje</b> i odpowiada
+        Ekran spoza listy nie znika tylko z menu, <b>strona sama się pilnuje</b> i odpowiada
         odmową. Zapis <b>zastępuje</b> całą listę: to, co odznaczysz, naprawdę zniknie.
         <br>
         Kolumna „Otwierano” pokazuje, ile razy ten profil wchodził na ekran przez ostatnie
         <b>30 dni</b>. Prawo, z którego nikt nie korzysta, nie daje żadnego błędu i nikt się
-        nie skarży — dlatego łatwo je przeoczyć. Ale <b>trzydzieści dni to nie rok</b>:
+        nie skarży, dlatego łatwo je przeoczyć. Ale <b>trzydzieści dni to nie rok</b>:
         praca miesięczna (KSeF, faktury) potrafi się w tym okresie nie pokazać. To podpowiedź,
         nie wyrok.
       </p>
@@ -498,7 +498,7 @@ if ($editProfil !== null) {
                  value="<?= h($vNom) ?>" class="<?= isset($errors['rola']) ? 'bad' : '' ?>"
                  <?= $nouveau ? 'autofocus' : 'readonly' ?>>
           <?php if (isset($errors['rola'])): ?><span class="err"><?= h($errors['rola']) ?></span><?php endif; ?>
-          <?php if (!$nouveau): ?><span class="why" style="margin:0">Nazwy nie zmieniamy —
+          <?php if (!$nouveau): ?><span class="why" style="margin:0">Nazwy nie zmieniamy,
             noszą ją konta w tabeli użytkowników.</span><?php endif; ?>
         </div>
 
@@ -506,10 +506,10 @@ if ($editProfil !== null) {
           <label for="popis">Do czego służy</label>
           <input id="popis" name="profil_opis" maxlength="160" value="<?= h($vOpis) ?>"
                  class="<?= isset($errors['opis']) ? 'bad' : '' ?>"
-                 placeholder="np. Praktykant — podgląd zamówień, nic więcej">
+                 placeholder="np. Praktykant, podgląd zamówień, nic więcej">
           <?php if (isset($errors['opis'])): ?><span class="err"><?= h($errors['opis']) ?></span><?php endif; ?>
           <span class="why" style="margin:0">To zdanie widać przy nadawaniu roli
-            na ekranie Użytkownicy — samo „Sprzedaż” nikomu nie pomaga wybrać.</span>
+            na ekranie Użytkownicy, samo „Sprzedaż” nikomu nie pomaga wybrać.</span>
         </div>
 
         <table class="rwd ecr">
@@ -524,7 +524,7 @@ if ($editProfil !== null) {
             <tr>
               <td data-l="Ekran"><?= h($label) ?><br>
                 <span class="sat"><?= h((string) $f) ?><?php
-                  if ($sensible) echo ' — <b>daje klucze</b>';
+                  if ($sensible) echo ', <b>daje klucze</b>';
                   if (isset($satParent[$f])) echo ' + ' . h(implode(', ', $satParent[$f]));
                 ?></span></td>
               <td data-l="Dostęp">
@@ -536,7 +536,7 @@ if ($editProfil !== null) {
                       // et la colonne disparaît carrément. ?>
                 <select name="ekran[<?= h((string) $f) ?>]"
                         aria-label="Dostęp do ekranu <?= h($label) ?>">
-                  <option value=""<?= $cur === ''  ? ' selected' : '' ?>>— zamknięty</option>
+                  <option value=""<?= $cur === ''  ? ' selected' : '' ?>>, zamknięty</option>
                   <option value="r"<?= $cur === 'r' ? ' selected' : '' ?>>Podgląd</option>
                   <option value="w"<?= $cur === 'w' ? ' selected' : '' ?>>Podgląd i zmiana</option>
                 </select>
@@ -544,7 +544,7 @@ if ($editProfil !== null) {
               <td data-l="Otwierano (30 dni)" class="num">
                 <?php if ($n > 0): ?><span class="vu"><?= $n ?></span>
                 <?php elseif ($cur !== ''): ?><span class="dormant">ani razu</span>
-                <?php else: ?><span class="vu">—</span><?php endif; ?>
+                <?php else: ?><span class="vu">-</span><?php endif; ?>
               </td>
             </tr>
           <?php endforeach; ?>
@@ -552,8 +552,8 @@ if ($editProfil !== null) {
         </table>
         <p class="why" style="margin-top:12px">
           Wydruki i etykiety (<code>…_druk.php</code>, <code>etykieta_…</code>) nie mają tu
-          własnego wiersza — <b>idą za swoim ekranem</b>. Inaczej ktoś dostałby „Zamówienia”
-          bez prawa do wydruku, ekran by się otworzył, a przycisk odmówił — i szukałoby się
+          własnego wiersza, <b>idą za swoim ekranem</b>. Inaczej ktoś dostałby „Zamówienia”
+          bez prawa do wydruku, ekran by się otworzył, a przycisk odmówił, i szukałoby się
           usterki w drukarce.
         </p>
         <div class="actions" style="margin-top:14px">
@@ -568,7 +568,7 @@ if ($editProfil !== null) {
           <form method="post" onsubmit="return confirm('Usunąć profil <?= h($vNom) ?>?')">
             <input type="hidden" name="_t" value="<?= h($csrf) ?>">
             <p class="why" style="margin:0 0 8px">Profil utworzony w konsoli. Usunięcie jest
-              możliwe tylko wtedy, gdy nie ma go już żadne <b>aktywne konto</b> — inaczej te
+              możliwe tylko wtedy, gdy nie ma go już żadne <b>aktywne konto</b>, inaczej te
               konta cicho spadłyby na „Podgląd”, bez jednego komunikatu.</p>
             <button class="btn sm ghost" name="profil_usun" value="<?= h($vNom) ?>">Usuń profil</button>
           </form>
@@ -580,7 +580,7 @@ if ($editProfil !== null) {
             <button class="btn sm ghost" name="profil_reset" value="<?= h($vNom) ?>">Przywróć domyślne</button>
           </form>
         <?php else: ?>
-          <p class="why" style="margin:0">Profil jest dokładnie taki, jak w kodzie —
+          <p class="why" style="margin:0">Profil jest dokładnie taki, jak w kodzie,
             nie ma czego przywracać.</p>
         <?php endif; ?>
       </div>
@@ -602,8 +602,8 @@ $courant = $serie[0] ?? null;
  *
  * ON NE RONGE LES ZÉROS QU'APRÈS LA VIRGULE. Sans cette garde, pct(0.20, 0)
  * rend « 2 % » : number_format donne « 20 », et le rtrim('0') emporte le zéro
- * des dizaines. Les deux taux qu'on regardait — 23 % de TVA et 5 % de
- * commission — n'ont pas de zéro final, donc rien ne se voyait. Trouvé sur
+ * des dizaines. Les deux taux qu'on regardait, 23 % de TVA et 5 % de
+ * commission, n'ont pas de zéro final, donc rien ne se voyait. Trouvé sur
  * l'écran Dostawa, où « × 100 % » s'affichait « × 1 % ».
  */
 function pct(float $r, int $dec = 2): string {
@@ -625,7 +625,7 @@ function barres(array $serie): string {
         $lbl = '<span class="lbl">' . h(substr($p['ym'], 5) . '/' . substr($p['ym'], 2, 2)) . '</span>';
         // Zéro ne dessine RIEN. Un moignon de deux pixels se lit comme « il
         // s'est passé quelque chose de très petit » alors qu'il ne s'est rien
-        // passé du tout — et c'est une lecture qu'on ne rattrape pas.
+        // passé du tout, et c'est une lecture qu'on ne rattrape pas.
         if ($v === 0) {
             $h .= '<div class="bar" title="' . h($p['ym'] . ' · brak') . '">' . $lbl . '</div>';
             continue;
@@ -644,7 +644,7 @@ function barres(array $serie): string {
 console_head('Superadmin', $me, <<<'CSS'
   .why { font-size: 13px; color: var(--text-muted); line-height: 1.6; margin: 0 0 14px; }
   /* La formule passe à la ligne au lieu de défiler. Un calcul dont on ne voit
-     pas la fin ne se vérifie pas — et c'est toute la raison de l'afficher. */
+     pas la fin ne se vérifie pas, et c'est toute la raison de l'afficher. */
   .calc { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted);
           background: var(--surface-sunken); border-radius: 8px; padding: 9px 11px;
           margin: 8px 0 0; line-height: 1.9; }
@@ -682,7 +682,7 @@ console_head('Superadmin', $me, <<<'CSS'
                 margin-top: 5px; white-space: nowrap; min-width: 0; }
   /* Douze « 09/25 » ne tiennent pas dans un panneau étroit : ils se
      chevauchaient jusqu'à devenir une bouillie grise. Plutôt que de rogner
-     les étiquettes jusqu'à l'illisible, on n'en garde qu'une sur deux —
+     les étiquettes jusqu'à l'illisible, on n'en garde qu'une sur deux,
      l'axe reste lisible et les barres gardent leur largeur. */
   @media (max-width: 1100px) {
     .chart .lbl { display: none; }
@@ -734,12 +734,12 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Superadmin' => null]);
 
 <div class="cards">
   <div class="c hot">
-    <h4>Bieżący miesiąc — na razie</h4>
+    <h4>Bieżący miesiąc, na razie</h4>
     <b><?= h(pln((int) $tot['running'])) ?></b>
     <small>Miesiąc trwa: to nie jest jeszcze rachunek.</small>
   </div>
   <div class="c">
-    <h4>Wystawione — 12 mies.</h4>
+    <h4>Wystawione, 12 mies.</h4>
     <b><?= h(pln((int) $tot['due'])) ?></b>
     <small><?= h(pln((int) $tot['paid'])) ?> opłacone</small>
   </div>
@@ -757,7 +757,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Superadmin' => null]);
 
 <?php if ($courant): ?>
 <div class="panel" style="margin-top:20px">
-  <h2>Rachunek za <?= h($courant['ym']) ?> — krok po kroku</h2>
+  <h2>Rachunek za <?= h($courant['ym']) ?>, krok po kroku</h2>
   <p class="why">
     Liczymy tylko to, co <b>naprawdę wpłynęło</b>: zamówienia opłacone i nieanulowane,
     datowane dniem zapłaty, nie dniem złożenia. Faktura wystawiona i nieopłacona nikomu
@@ -775,12 +775,12 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Superadmin' => null]);
     <thead><tr><th>Pozycja</th><th class="num">Kwota</th><th>Skąd</th></tr></thead>
     <tbody>
       <tr>
-        <td data-l="Pozycja">Obrót brutto — towar</td>
+        <td data-l="Pozycja">Obrót brutto, towar</td>
         <td data-l="Kwota" class="num"><?= h(pln((int) $courant['goods_gross'])) ?></td>
         <td data-l="Skąd"><?= (int) $courant['orders'] ?> opłaconych zamówień</td>
       </tr>
       <tr>
-        <td data-l="Pozycja">Obrót brutto — dostawa</td>
+        <td data-l="Pozycja">Obrót brutto, dostawa</td>
         <td data-l="Kwota" class="num"><?= h(pln((int) $courant['shipping_gross'])) ?></td>
         <td data-l="Skąd">koszt przelotowy, pokazany osobno</td>
       </tr>
@@ -823,7 +823,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Superadmin' => null]);
     $surPort = (int) round($courant['shipping_gross'] * $courant['rate']); ?>
   <p class="why" style="margin-top:14px">
     Podstawa obejmuje dostawę, więc <b><?= h(pln($surPort)) ?></b> prowizji pochodzi z kosztu,
-    który tylko przez sklep przechodzi — z marży nigdy nie był. To świadomy wybór, nie
+    który tylko przez sklep przechodzi, z marży nigdy nie był. To świadomy wybór, nie
     przeoczenie: „obrót brutto” dosłownie tyle znaczy. Przełącz podstawę na
     <b>sam towar</b> poniżej, jeśli wolisz liczyć bez dostawy.
   </p>
@@ -836,7 +836,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Superadmin' => null]);
     <h2>Rozliczenia miesięczne</h2>
     <p class="why">
       Wystawić można tylko miesiąc <b>zakończony</b>: rachunek za trwający miesiąc byłby
-      częściowy. Wystawione rozliczenie <b>zamraża</b> obrót, stawkę, czynsz i VAT —
+      częściowy. Wystawione rozliczenie <b>zamraża</b> obrót, stawkę, czynsz i VAT,
       zmiana warunków w marcu nie przepisuje rachunku za luty.
     </p>
     <?= barres($serie) ?>
@@ -878,7 +878,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Superadmin' => null]);
                 <?php /* Ni vente ni loyer : il n'y a rien à facturer. Proposer
                           « Wystaw » produirait une note à 0 zł, c'est-à-dire du
                           bruit dans une suite de documents qui doit rester lisible. */ ?>
-                <span style="color:var(--text-muted);font-size:12px">—</span>
+                <span style="color:var(--text-muted);font-size:12px">-</span>
               <?php elseif ($p['frozen'] && $p['status'] === 'wystawione'): ?>
                 <button class="btn sm" name="oplacone" value="<?= h($p['ym']) ?>">Opłacone</button>
               <?php elseif ($p['frozen'] && $p['status'] === 'oplacone'): ?>
@@ -895,7 +895,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Superadmin' => null]);
   <div class="panel">
     <h2>Warunki najmu</h2>
     <p class="why">
-      Zapis nie nadpisuje poprzednich warunków — dopisuje nowe, obowiązujące od wskazanego
+      Zapis nie nadpisuje poprzednich warunków, dopisuje nowe, obowiązujące od wskazanego
       miesiąca. Dzięki temu za dwa lata nadal widać, na jakich zasadach powstał każdy
       rachunek. Miesiąca już wystawionego nie da się objąć nowymi warunkami.
     </p>
@@ -956,7 +956,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Superadmin' => null]);
     <h3 style="margin-top:20px;font-size:14px">Historia warunków</h3>
     <ul class="hist">
       <?php foreach (array_slice($histo, 0, 8) as $t): ?>
-      <li><b><?= h((string) $t['from_ym']) ?></b> —
+      <li><b><?= h((string) $t['from_ym']) ?></b>,
         czynsz <?= h(pln((int) $t['rent_net'])) ?>,
         prowizja <?= h(pct((float) $t['rate'])) ?>
         (<?= h(WSM_PLAT_BASES[$t['basis']] ?? (string) $t['basis']) ?>),
@@ -971,7 +971,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Superadmin' => null]);
 
 <?php
 // ============================================================================
-//  L'ENREGISTREUR DE PAGES — ce qu'on mesure pour ranger la console ensuite.
+//  L'ENREGISTREUR DE PAGES, ce qu'on mesure pour ranger la console ensuite.
 //
 //  Le rail a été rangé « par métier » d'après l'idée qu'on se faisait du
 //  travail réel. Personne n'a jamais vérifié. Ces quatre tableaux disent ce
@@ -993,13 +993,13 @@ $uMax     = $uEcrans ? max(array_column($uEcrans, 'n')) : 0;
 ?>
 
 <div class="panel" style="margin-top:20px">
-  <h2>Użycie konsoli — <?= (int) $uJours ?> dni</h2>
+  <h2>Użycie konsoli, <?= (int) $uJours ?> dni</h2>
   <p class="why">
     <?php if ($uDepuis === ''): ?>
-      Rejestrator dopiero ruszył — nie ma jeszcze ani jednej odsłony. Wróć tu za kilka dni:
+      Rejestrator dopiero ruszył, nie ma jeszcze ani jednej odsłony. Wróć tu za kilka dni:
       dopóki nie ma pomiarów, <b>zero nic nie znaczy</b>.
     <?php else: ?>
-      Zapisujemy <b>ekran</b>, <b>rolę</b> i <b>czas serwera</b> — nigdy osoby i nigdy adresu
+      Zapisujemy <b>ekran</b>, <b>rolę</b> i <b>czas serwera</b>, nigdy osoby i nigdy adresu
       z parametrami (numery zamówień, wyszukiwane nazwiska). Pomiar od
       <?= h($uDepuis) ?>, <?= (int) $uTotal ?> odsłon.
       Zapisy osób pozostają tam, gdzie ich miejsce: w Audycie.
@@ -1037,11 +1037,11 @@ $uMax     = $uEcrans ? max(array_column($uEcrans, 'n')) : 0;
       <p class="why" style="margin:0">
         <?php // LA sortie la plus utile, et la seule qu'un tableau de compteurs
               // ne donne pas : un écran jamais ouvert ne produit aucune ligne,
-              // donc ne s'affiche nulle part. On part du rail — ce qui est
-              // LIVRÉ — et on retire ce qui a été vu. Six écrans livrés étaient
+              // donc ne s'affiche nulle part. On part du rail, ce qui est
+              // LIVRÉ, et on retire ce qui a été vu. Six écrans livrés étaient
               // morts en production sans que personne le remarque. ?>
         Ekrany z menu, których w tym okresie nikt nie otworzył.
-        Albo są niepotrzebne, albo nie da się ich znaleźć — jedno i drugie warto wiedzieć.
+        Albo są niepotrzebne, albo nie da się ich znaleźć, jedno i drugie warto wiedzieć.
       </p>
       <?php if (!$uMorts): ?>
         <p class="why" style="margin:8px 0 0"><b>Każdy ekran był używany.</b></p>
@@ -1059,7 +1059,7 @@ $uMax     = $uEcrans ? max(array_column($uEcrans, 'n')) : 0;
       <?php else: ?>
       <ul class="flow">
         <?php foreach ($uRoles as $r): ?>
-        <li><span class="f"><?= h($r['rola'] !== '' ? $r['rola'] : '—') ?></span>
+        <li><span class="f"><?= h($r['rola'] !== '' ? $r['rola'] : '-') ?></span>
           <span class="n"><?= (int) $r['n'] ?></span></li>
         <?php endforeach; ?>
       </ul>
@@ -1087,7 +1087,7 @@ $uMax     = $uEcrans ? max(array_column($uEcrans, 'n')) : 0;
 
 <?php
 // ============================================================================
-//  LES PROFILS — DE DROIT ET DE FAIT, CÔTE À CÔTE.
+//  LES PROFILS, DE DROIT ET DE FAIT, CÔTE À CÔTE.
 //
 //  Le tableau au-dessus dit ce que l'équipe FAIT. Celui-ci dit ce qu'elle a le
 //  DROIT de faire. Les deux ne se ressemblent pas, et c'est l'écart qui vaut
@@ -1095,7 +1095,7 @@ $uMax     = $uEcrans ? max(array_column($uEcrans, 'n')) : 0;
 //
 //  Une matrice de droits ne se relit pas : elle s'écrit une fois, paraît
 //  juste, et dérive au premier écran livré. Un droit EN TROP ne provoque
-//  aucune erreur, aucune page blanche, aucune plainte — il ne se voit qu'après
+//  aucune erreur, aucune page blanche, aucune plainte, il ne se voit qu'après
 //  un incident. Confronté aux mesures, il se voit AVANT.
 //
 //  Les deux profils complets figurent ici sans bouton : les montrer et
@@ -1109,7 +1109,7 @@ $mesure = $uDepuis !== '';
 <?php $etatK = $kluczeEtat(); $okK = count(array_filter($etatK)); ?>
 <div class="panel" style="margin-top:20px">
   <h2>Klucze integracji</h2>
-  <p class="why">Wszystkie klucze w jednej tabeli — albo wklejone naraz z listy. Działa <?= $okK ?> z <?= count($etatK) ?> integracji.</p>
+  <p class="why">Wszystkie klucze w jednej tabeli, albo wklejone naraz z listy. Działa <?= $okK ?> z <?= count($etatK) ?> integracji.</p>
   <p style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px">
     <?php foreach (WSM_SETTINGS_KLUCZE as $g => $lbl): ?><span class="tag <?= !empty($etatK[$g]) ? 'ok' : 'bad' ?>"><?= h($lbl) ?></span><?php endforeach; ?>
   </p>
@@ -1117,14 +1117,14 @@ $mesure = $uDepuis !== '';
 </div>
 
 <div class="panel" style="margin-top:20px">
-  <h2>Profile — kto co otwiera</h2>
+  <h2>Profile, kto co otwiera</h2>
   <p class="why">
     Profil mówi, które ekrany ktoś otwiera i gdzie może zmieniać. Ekran spoza listy
-    <b>nie znika tylko z menu</b> — strona sama się pilnuje i odpowiada odmową.
+    <b>nie znika tylko z menu</b>, strona sama się pilnuje i odpowiada odmową.
     <br>
     Kolumna <b>„Prawa bez użycia”</b> to sedno: prawo, z którego przez 30 dni nikt nie
     skorzystał, nie daje żadnego błędu i nikt się nie skarży. Widać je dopiero wtedy, gdy
-    ktoś przejmie konto. <?php if (!$mesure): ?><b>Na razie nie ma pomiarów</b> — dopóki ich
+    ktoś przejmie konto. <?php if (!$mesure): ?><b>Na razie nie ma pomiarów</b>, dopóki ich
     nie ma, „ani razu” nic nie znaczy.<?php endif; ?>
   </p>
 
@@ -1149,7 +1149,7 @@ $mesure = $uDepuis !== '';
         <td data-l="Prawa bez użycia" class="num">
           <?php // Sans mesure, « 12 droits dormants » se lit comme un reproche
                 // alors qu'on n'a simplement rien mesuré. On se tait. ?>
-          <?php if (!$mesure): ?><span style="color:var(--text-muted)">—</span>
+          <?php if (!$mesure): ?><span style="color:var(--text-muted)">-</span>
           <?php elseif (!$p['nieuzywane']): ?><span style="color:var(--success)">0</span>
           <?php else: ?><span class="dormant" title="<?= h(implode(', ', array_keys($p['nieuzywane']))) ?>"><?= count($p['nieuzywane']) ?></span>
           <?php endif; ?>
@@ -1160,7 +1160,7 @@ $mesure = $uDepuis !== '';
           <?php else: ?>
             <?php // Pas un bouton grisé : une raison. Un bouton mort fait
                   // cliquer trois fois avant qu'on abandonne sans comprendre. ?>
-            <span style="color:var(--text-muted);font-size:12px">otwiera konta — nietykalny</span>
+            <span style="color:var(--text-muted);font-size:12px">otwiera konta, nietykalny</span>
           <?php endif; ?>
         </td>
       </tr>
@@ -1184,22 +1184,22 @@ $mesure = $uDepuis !== '';
   </div>
   <p class="why" style="margin:12px 0 0">
     <b>„Administrator” i „Superadmin” nie dają się zmienić</b>, i to nie jest niedoróbka:
-    to one otwierają ekran kont. Jedno odznaczone pole i nikt — łącznie z tym, kto je
-    odznaczył — nie wszedłby już do konsoli. Zostają drogą powrotną.
+    to one otwierają ekran kont. Jedno odznaczone pole i nikt, łącznie z tym, kto je
+    odznaczył, nie wszedłby już do konsoli. Zostają drogą powrotną.
   </p>
 </div>
 
 <?php
 // ============================================================================
-//  STATUSY I WYZWALACZE — ce que chaque état de commande déclenche.
+//  STATUSY I WYZWALACZE, ce que chaque état de commande déclenche.
 //
 //  Un état n'est plus un mot depuis que « wysłane » émet un document fiscal,
 //  l'envoie et le dépose au registre national. Ce qui se déclenche n'était
 //  écrit nulle part : il fallait lire quatre fichiers pour le savoir, et
-//  personne ne le faisait — on découvrait l'effet après l'avoir provoqué.
+//  personne ne le faisait, on découvrait l'effet après l'avoir provoqué.
 //
 //  CE TABLEAU EST CALCULÉ, PAS RECOPIÉ. Chaque ligne interroge les sources qui
-//  décident vraiment — les modèles de courrier en base, l'état du canal KSeF,
+//  décident vraiment, les modèles de courrier en base, l'état du canal KSeF,
 //  les données du vendeur. Une seconde liste tenue à la main aurait divergé au
 //  premier changement, et une table de déclencheurs fausse est pire qu'aucune.
 // ============================================================================
@@ -1210,7 +1210,7 @@ $trig = wsm_status_triggers($pdo);
   <h2>Statusy zamówień i co wyzwalają</h2>
   <p class="why">
     Stan zamówienia nie jest już tylko słowem: <b>„Wysłane" wystawia dokument podatkowy</b>,
-    wysyła go klientowi i zgłasza do KSeF. Poniżej — co dokładnie robi każdy stan, kto go
+    wysyła go klientowi i zgłasza do KSeF. Poniżej, co dokładnie robi każdy stan, kto go
     ustawia, i czy klient dostaje wiadomość.
     <br>
     Tabela jest <b>liczona z kodu i z bazy</b>, nie przepisana ręcznie: gdyby ktoś wyłączył
@@ -1226,22 +1226,22 @@ $trig = wsm_status_triggers($pdo);
         <h4>Który stan wystawia dokument</h4>
         <?php // Le <h4> de la carte n'est pas une étiquette : la synthèse
               // vocale annonçait « menu déroulant, Wysłane » sans dire de quoi
-              // il s'agit — sur l'interrupteur qui décide quand un document
+              // il s'agit, sur l'interrupteur qui décide quand un document
               // fiscal est émis. ?>
         <select name="doc_status" aria-label="Który stan zamówienia wystawia dokument">
           <?php foreach (['wyslane' => 'Wysłane (domyślnie)', 'oplacone' => 'Opłacone',
-                          'dostarczone' => 'Dostarczone', 'nigdy' => 'Nigdy — tylko ręcznie'] as $k => $lbl): ?>
+                          'dostarczone' => 'Dostarczone', 'nigdy' => 'Nigdy, tylko ręcznie'] as $k => $lbl): ?>
           <option value="<?= h($k) ?>"<?= $reg['doc_status'] === $k ? ' selected' : '' ?>><?= h($lbl) ?></option>
           <?php endforeach; ?>
         </select>
-        <small>„Opłacone" wystawia wcześniej — ale zamówienie opłacone można jeszcze
+        <small>„Opłacone" wystawia wcześniej, ale zamówienie opłacone można jeszcze
           anulować, a dokumentu już nie cofniesz.</small>
       </div>
       <div class="c">
         <h4>Dokument mailem</h4>
         <label class="check"><input type="checkbox" name="doc_mail" value="1"
           <?= $reg['doc_mail'] ? ' checked' : '' ?>><span>wysyłaj do klienta</span></label>
-        <small>Wyłączenie nie kasuje dokumentu — tylko go nie wysyła.</small>
+        <small>Wyłączenie nie kasuje dokumentu, tylko go nie wysyła.</small>
       </div>
       <div class="c">
         <h4>KSeF</h4>
@@ -1253,7 +1253,7 @@ $trig = wsm_status_triggers($pdo);
         <h4>VIES przed wystawieniem</h4>
         <label class="check"><input type="checkbox" name="vies_recheck" value="1"
           <?= $reg['vies_recheck'] ? ' checked' : '' ?>><span>sprawdzaj ponownie</span></label>
-        <small>Wyłączenie zostawia status z chwili zamówienia. Przy WDT to ryzyko podatkowe —
+        <small>Wyłączenie zostawia status z chwili zamówienia. Przy WDT to ryzyko podatkowe,
           numer mógł zostać w międzyczasie cofnięty.</small>
       </div>
     </div>
@@ -1262,7 +1262,7 @@ $trig = wsm_status_triggers($pdo);
           // cases décident de ce qui part au fisc, et chaque changement est
           // tracé nominativement dans l'Audyt. ?>
     <p class="why" style="margin:10px 0 0">
-      Każda zmiana tutaj trafia do <a href="audyt.php">Audytu</a> z nazwiskiem —
+      Każda zmiana tutaj trafia do <a href="audyt.php">Audytu</a> z nazwiskiem,
       „nikt nic nie ruszał" ma dać się sprawdzić, a nie tylko powiedzieć.
     </p>
   </form>
@@ -1298,20 +1298,20 @@ $trig = wsm_status_triggers($pdo);
   <h2>Zerowanie przed startem</h2>
   <p class="why">
     Sklep w budowie zbiera setki zamówień testowych, ich dokumenty, ruchy magazynowe
-    i listy. W dniu otwarcia te liczby nie są bezużyteczne — one <b>kłamią</b>: pulpit
+    i listy. W dniu otwarcia te liczby nie są bezużyteczne, one <b>kłamią</b>: pulpit
     pokazuje obrót, którego nie było, faktury zaczynają się od FV/240 zamiast FV/1,
     a magazyn podaje stany z wrześniowej próby.
   </p>
   <p class="why">
-    <b>Zostaje nietknięte wszystko, co opisuje sklep</b> — produkty, kategorie, marki,
+    <b>Zostaje nietknięte wszystko, co opisuje sklep</b>, produkty, kategorie, marki,
     ceny, ustawienia, konta, treści, wzory listów, kraje, sposoby dostawy, kody rabatowe.
-    <b>Znika wszystko, co opisuje działalność</b> — zamówienia, płatności, wysyłki,
+    <b>Znika wszystko, co opisuje działalność</b>, zamówienia, płatności, wysyłki,
     dokumenty, reklamacje, ruchy magazynowe, listy.
   </p>
   <p class="why">
     <b>Stany magazynowe schodzą do zera</b>, nie są zachowywane. Stan to wynik ruchów:
     kasując ruchy i zostawiając liczby, zostawilibyśmy wartość, której już nic nie
-    tłumaczy. Zaczynasz od pustego magazynu i liczysz naprawdę — to jedyna uczciwa
+    tłumaczy. Zaczynasz od pustego magazynu i liczysz naprawdę, to jedyna uczciwa
     inwentaryzacja.
   </p>
 
@@ -1323,12 +1323,12 @@ $trig = wsm_status_triggers($pdo);
     <?php // « stock niezerowy » n'est pas une table qu'on vide : c'est le
           // nombre de produits dont la quantite retombe a zero. Range sous le
           // meme titre sans un mot, il se lisait comme « 46 lignes effacees ».
-          $etiq = ['stock_niezerowy' => 'produkty — stan wróci do zera']; ?>
+          $etiq = ['stock_niezerowy' => 'produkty, stan wróci do zera']; ?>
     <?php foreach ($gl as $t => $n): if (!$n) continue; ?>
     <tr><td data-l="Co"><?= h($etiq[$t] ?? str_replace(['wsm_', '_'], ['', ' '], (string) $t)) ?></td>
         <td data-l="Wierszy" class="num"><?= (int) $n ?></td></tr>
     <?php endforeach; ?>
-    <?php if (!$glTotal): ?><tr><td class="muted" colspan="2">Nie ma czego czyścić — baza jest już pusta.</td></tr><?php endif; ?>
+    <?php if (!$glTotal): ?><tr><td class="muted" colspan="2">Nie ma czego czyścić, baza jest już pusta.</td></tr><?php endif; ?>
     </tbody>
   </table>
 

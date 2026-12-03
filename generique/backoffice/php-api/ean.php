@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  ean.php — le code EAN (GTIN) d'un produit : la clé par laquelle le magasin
+//  ean.php, le code EAN (GTIN) d'un produit : la clé par laquelle le magasin
 //  le reconnaît au scanner.
 //
 //  Demande du magasin (Szoko, 26/11/2026) : « un code EAN pour chaque produit,
-//  pour que le système sache à quel produit ajouter une quantité — à la
+//  pour que le système sache à quel produit ajouter une quantité, à la
 //  réception, quand on emballe une commande, quand on sort un produit ».
 //
 //  Trois règles :
@@ -12,7 +12,7 @@
 //      hasard à l'une ou à l'autre : le stock ment sans que personne le voie.
 //      Un EAN déjà pris est donc refusé, en nommant la fiche qui le porte.
 //   2. LA CLÉ DE CONTRÔLE EST VÉRIFIÉE. Un chiffre mal recopié depuis
-//      l'étiquette donne un code qui ne passera jamais au scanner — on le dit
+//      l'étiquette donne un code qui ne passera jamais au scanner, on le dit
 //      au moment de la saisie, pas le jour de la réception.
 //   3. 8, 12, 13 ou 14 CHIFFRES (EAN-8, UPC-A, EAN-13, GTIN-14 d'un carton).
 //      Un UPC-A (12) et le même code précédé d'un 0 (13) désignent le même
@@ -66,7 +66,7 @@ function wsm_ean_check(PDO $pdo, string $saisie, string $pid): array {
     $ean = wsm_ean_norm($saisie);
     if ($ean === '') return ['', null];
     if (!preg_match('/^(\d{8}|\d{12}|\d{13}|\d{14})$/', $ean)) return [$ean, 'EAN ma 8, 12, 13 albo 14 cyfr'];
-    if (!wsm_ean_valid($ean)) return [$ean, 'zła cyfra kontrolna — sprawdź, czy kod jest dobrze przepisany'];
+    if (!wsm_ean_valid($ean)) return [$ean, 'zła cyfra kontrolna, sprawdź, czy kod jest dobrze przepisany'];
     $autre = wsm_ean_find($pdo, $ean, $pid);
     if ($autre) return [$ean, 'ten kod ma już produkt „' . $autre['nom'] . '”'];
     return [$ean, null];

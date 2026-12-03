@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 /**
- * strony.php — les PAGES et les BLOCS de la boutique : le troisième geste du CMS.
+ * strony.php, les PAGES et les BLOCS de la boutique : le troisième geste du CMS.
  *
  * Treści corrige ce que la boutique dit déjà, Wygląd change son habit. Ici on
- * AJOUTE : une page « O nas », une FAQ, une actualité — avec son adresse, dans
+ * AJOUTE : une page « O nas », une FAQ, une actualité, avec son adresse, dans
  * la barre du haut ou le pied de page si on veut ; ou un bloc avec une photo,
  * un texte et un bouton, posé à l'un des trois emplacements de l'accueil.
  * Dans les trois langues, avec repli sur le polonais là où une traduction
@@ -12,8 +12,8 @@ declare(strict_types=1);
  *
  * PAS D'ÉDITEUR RICHE, ET C'EST VOULU. Un champ qui accepte du HTML est une
  * porte d'entrée pour du script sur la vitrine, et un éditeur visuel produit
- * du HTML qu'on ne relit jamais. On écrit du texte avec six signes — ##, -,
- * **, [lien](adresse), ![image](media/…), --- — et l'aperçu à droite montre le
+ * du HTML qu'on ne relit jamais. On écrit du texte avec six signes, ##, -,
+ * **, [lien](adresse), ![image](media/…), ---, et l'aperçu à droite montre le
  * résultat tel que la boutique le rendra, avec la même fonction.
  *
  * L'image se dépose ici comme sur une fiche produit ; les autres images du
@@ -57,7 +57,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if ($id && !$avant) { $flash = 'Takiej strony już nie ma.'; $kind = 'err'; }
         else {
             $in = $_POST;
-            // L'IMAGE : comme sur une fiche produit — vide + aucun fichier =
+            // L'IMAGE : comme sur une fiche produit, vide + aucun fichier =
             // on ne touche à rien ; la case « usuń » est un geste explicite.
             $in['image_url'] = (string) ($avant['image_url'] ?? '');
             $nouvelle = null;
@@ -80,12 +80,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     $ancienne = (string) ($avant['image_url'] ?? '');
                     if ($ancienne !== '' && $ancienne !== $in['image_url'] && !isset(wsm_media_usages($pdo)[$ancienne])) wsm_media_delete($ancienne);
                     $flash = ($id ? 'Zapisano. ' : 'Utworzono. ')
-                           . (!empty($in['published']) ? 'Strona jest opublikowana — widać ją w sklepie.' : 'To szkic: w sklepie jeszcze jej nie widać.');
+                           . (!empty($in['published']) ? 'Strona jest opublikowana, widać ją w sklepie.' : 'To szkic: w sklepie jeszcze jej nie widać.');
                 } elseif ($nouvelle !== null) {
                     wsm_media_delete($nouvelle);      // un refus ne laisse pas un fichier orphelin
                 }
             }
-            if ($errs) { $flash = 'Nie zapisano — ' . implode('; ', $errs) . '.'; $kind = 'err'; if ($id) $editId = $id; else $nowa = (string) ($in['kind'] ?? 'strona'); }
+            if ($errs) { $flash = 'Nie zapisano, ' . implode('; ', $errs) . '.'; $kind = 'err'; if ($id) $editId = $id; else $nowa = (string) ($in['kind'] ?? 'strona'); }
         }
     } elseif (isset($_POST['publikuj'])) {
         $id = (int) $_POST['publikuj'];
@@ -95,7 +95,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $pdo->prepare("UPDATE wsm_pages SET published = ?, updated_at = ?, updated_by = ? WHERE id = ?")
                 ->execute([$na, date('Y-m-d H:i:s'), mb_substr($qui, 0, 120), $id]);
             wsm_audit($pdo, $qui, $na ? 'Publikacja strony' : 'Ukrycie strony', '#' . $id, 'Sklep');
-            $flash = $na ? 'Opublikowano.' : 'Ukryto — strona została jako szkic.';
+            $flash = $na ? 'Opublikowano.' : 'Ukryto, strona została jako szkic.';
         }
     } elseif (isset($_POST['usun'])) {
         $id = (int) $_POST['usun'];
@@ -169,7 +169,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Strony i bloki' => $formulaire ? 'str
 <?php if (!$formulaire): ?>
 <p class="why">
   <b>Strona</b> ma własny adres (np. <code>/o-nas</code>) i może wejść do górnego menu lub stopki.
-  <b>Blok</b> nie ma adresu: wstawia się na stronę główną — zdjęcie, tekst, przycisk. Jego miejsce
+  <b>Blok</b> nie ma adresu: wstawia się na stronę główną, zdjęcie, tekst, przycisk. Jego miejsce
   (i kolejność sekcji) ustawia się w <a href="uklad.php">Układzie strony</a>.
   Oba piszą się tak samo, w trzech językach; tam, gdzie brakuje tłumaczenia, sklep pokazuje polski.
   Szkic nie jest widoczny w sklepie, dopóki go nie opublikujesz.
@@ -233,9 +233,9 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Strony i bloki' => $formulaire ? 'str
     <?php foreach ($bloki as $p): $pub = (int) $p['published'] === 1; ?>
       <tr>
         <td data-l="Tytuł"><a href="strony.php?id=<?= (int) $p['id'] ?>"><b><?= h($p['title'] !== '' ? $p['title'] : '(bez tytułu)') ?></b></a></td>
-        <td data-l="Pozycja"><?php if (isset($pozycja[(int) $p['id']])): ?>po: <?= h($poprzednik((int) $p['id'])) ?> <a class="code" href="uklad.php">zmień</a><?php else: ?><span class="muted">—</span><?php endif; ?></td>
+        <td data-l="Pozycja"><?php if (isset($pozycja[(int) $p['id']])): ?>po: <?= h($poprzednik((int) $p['id'])) ?> <a class="code" href="uklad.php">zmień</a><?php else: ?><span class="muted">-</span><?php endif; ?></td>
         <td data-l="Stan"><span class="bdg <?= $pub ? 'pub' : 'szkic' ?>"><?= $pub ? 'widoczny' : 'szkic' ?></span></td>
-        <td data-l="Styl"><span class="code"><?= h(str_replace(',', ' ', (string) ($p['styl'] ?? ''))) ?: '—' ?></span></td>
+        <td data-l="Styl"><span class="code"><?= h(str_replace(',', ' ', (string) ($p['styl'] ?? ''))) ?: '-' ?></span></td>
         <td data-l="Języki"><span class="code"><?= h(implode(' ', $p['langs'])) ?></span></td>
         <td>
           <?php if ($isAdmin): ?>
@@ -276,14 +276,14 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Strony i bloki' => $formulaire ? 'str
             <option value="strona"<?= $kindForm === 'strona' ? ' selected' : '' ?>>Strona z własnym adresem</option>
             <option value="blok"<?= $kindForm === 'blok' ? ' selected' : '' ?>>Blok na stronie głównej</option>
           </select>
-          <small>Zmiana rodzaju wymaga zapisu — pola poniżej dotyczą obu.</small>
+          <small>Zmiana rodzaju wymaga zapisu, pola poniżej dotyczą obu.</small>
         </label>
         <label class="field"><span>Kolejność</span>
           <input type="number" name="sort_order" min="0" max="9999" value="<?= h($val('sort_order', '100')) ?>"<?= $isAdmin ? '' : ' disabled' ?>>
           <small>Mniejsza liczba = wyżej w menu / wcześniej na stronie.</small>
         </label>
         <label class="field"><span>Adres (slug)<?php if (isset($errs['slug'])): ?> <em class="tag err">odrzucony</em><?php endif; ?></span>
-          <input type="text" name="slug" value="<?= h($slugAktualny) ?>" placeholder="np. o-nas — puste: z polskiego tytułu"<?= $isAdmin ? '' : ' disabled' ?>>
+          <input type="text" name="slug" value="<?= h($slugAktualny) ?>" placeholder="np. o-nas, puste: z polskiego tytułu"<?= $isAdmin ? '' : ' disabled' ?>>
           <small>Tylko strona. Małe litery, cyfry, myślniki. Strona będzie pod <code>/sklep/<?= h($slugAktualny !== '' ? $slugAktualny : '…') ?></code>.</small>
         </label>
         <div class="field"><span>Styl bloku</span>
@@ -295,7 +295,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Strony i bloki' => $formulaire ? 'str
         </div>
       </div>
       <div class="grid2" style="margin-top:6px">
-        <label class="chk"><input type="checkbox" name="published" value="1"<?= $pub ? ' checked' : '' ?><?= $isAdmin ? '' : ' disabled' ?>><span><b>Opublikowane</b> — widoczne w sklepie</span></label>
+        <label class="chk"><input type="checkbox" name="published" value="1"<?= $pub ? ' checked' : '' ?><?= $isAdmin ? '' : ' disabled' ?>><span><b>Opublikowane</b>, widoczne w sklepie</span></label>
         <span></span>
         <label class="chk"><input type="checkbox" name="in_nav" value="1"<?= $coche('in_nav') ? ' checked' : '' ?><?= $isAdmin ? '' : ' disabled' ?>><span>W górnym menu (tylko strona)</span></label>
         <label class="chk"><input type="checkbox" name="in_footer" value="1"<?= $coche('in_footer') ? ' checked' : '' ?><?= $isAdmin ? '' : ' disabled' ?>><span>W stopce (tylko strona)</span></label>
@@ -314,13 +314,13 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Strony i bloki' => $formulaire ? 'str
         Sześć znaków i nic więcej: <code>## Nagłówek</code>, <code>### Mniejszy</code>, <code>- punkt listy</code>,
         <code>**pogrubienie**</code>, <code>[tekst linku](adres)</code>, <code>![opis](media/plik.webp)</code>, <code>---</code> jako linia.
         Akapity oddzielaj pustą linią. Adres linku: <code>https://…</code>, <code>/sklep/…</code> albo adres innej strony sklepu, np. <code>kontakt</code>.
-        HTML nie przechodzi — wyświetli się jako tekst.
+        HTML nie przechodzi, wyświetli się jako tekst.
       </p>
       <?php foreach ($langs as $l): $brak = $l !== WSM_PAGE_BASE_LANG && trim($txt($l, 'title')) === ''; ?>
       <details class="str-lang"<?= $l === WSM_PAGE_BASE_LANG || !$brak ? ' open' : '' ?>>
         <summary><?= h($nomLang[$l] ?? strtoupper($l)) ?> <span class="code"><?= h($l) ?></span>
-          <?php if ($l === WSM_PAGE_BASE_LANG): ?><small class="muted">— język bazowy, wymagany</small>
-          <?php elseif ($brak): ?><small class="muted">— brak tłumaczenia: sklep pokaże polski</small><?php endif; ?></summary>
+          <?php if ($l === WSM_PAGE_BASE_LANG): ?><small class="muted">język bazowy, wymagany</small>
+          <?php elseif ($brak): ?><small class="muted">brak tłumaczenia: sklep pokaże polski</small><?php endif; ?></summary>
         <div class="grid2">
           <label class="field"><span>Tytuł<?php if ($l === WSM_PAGE_BASE_LANG && isset($errs['title'])): ?> <em class="tag err">wymagany</em><?php endif; ?></span>
             <input type="text" name="t[<?= h($l) ?>][title]" value="<?= h($txt($l, 'title')) ?>" maxlength="200"<?= $isAdmin ? '' : ' disabled' ?>></label>
@@ -332,9 +332,9 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Strony i bloki' => $formulaire ? 'str
         <label class="field"><span>Treść<?php if ($l === WSM_PAGE_BASE_LANG && isset($errs['body'])): ?> <em class="tag err"><?= h($errs['body']) ?></em><?php endif; ?></span>
           <textarea name="t[<?= h($l) ?>][body]" rows="14" spellcheck="true"<?= $isAdmin ? '' : ' disabled' ?>><?= h($txt($l, 'body')) ?></textarea></label>
         <div class="grid2">
-          <label class="field"><span>Przycisk — napis</span>
+          <label class="field"><span>Przycisk, napis</span>
             <input type="text" name="t[<?= h($l) ?>][cta_label]" value="<?= h($txt($l, 'cta_label')) ?>" maxlength="120" placeholder="np. Zobacz produkty"<?= $isAdmin ? '' : ' disabled' ?>></label>
-          <label class="field"><span>Przycisk — adres<?php if (isset($errs['cta_url'])): ?> <em class="tag err">odrzucony</em><?php endif; ?></span>
+          <label class="field"><span>Przycisk, adres<?php if (isset($errs['cta_url'])): ?> <em class="tag err">odrzucony</em><?php endif; ?></span>
             <input type="text" name="t[<?= h($l) ?>][cta_url]" value="<?= h($txt($l, 'cta_url')) ?>" placeholder="np. /sklep/#katalog albo kontakt"<?= $isAdmin ? '' : ' disabled' ?>></label>
         </div>
       </details>
@@ -352,7 +352,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Strony i bloki' => $formulaire ? 'str
       <h2>Podgląd <small class="muted">(po polsku, po zapisie)</small></h2>
       <?php $pl = $edit['i18n'][WSM_PAGE_BASE_LANG] ?? wsm_page_text_vide(); ?>
       <?php if (!$edit): ?>
-      <p class="why">Zapisz, a tu pojawi się treść tak, jak wyświetli ją sklep — tą samą funkcją, nie makietą.</p>
+      <p class="why">Zapisz, a tu pojawi się treść tak, jak wyświetli ją sklep, tą samą funkcją, nie makietą.</p>
       <?php else: ?>
       <div class="podglad-tresci">
         <?php if ($aImg): ?><img src="<?= h(img_src($img)) ?>" alt=""><?php endif; ?>
@@ -382,7 +382,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Strony i bloki' => $formulaire ? 'str
     <?php if ($edit && $isAdmin): ?>
     <details class="panel danger" style="margin-top:20px">
       <summary>Usuń <?= $kindForm === 'blok' ? 'blok' : 'stronę' ?></summary>
-      <p class="why">Nieodwracalne. Adres strony zacznie odpowiadać 404 — jeśli ktoś ją zalinkował, lepiej ukryć niż usuwać.</p>
+      <p class="why">Nieodwracalne. Adres strony zacznie odpowiadać 404, jeśli ktoś ją zalinkował, lepiej ukryć niż usuwać.</p>
       <label class="chk"><input type="checkbox" name="na_pewno" value="1"><span>Tak, usuń</span></label>
       <div class="actions"><button type="submit" class="niebezpieczny" name="usun" value="<?= (int) $editId ?>" formnovalidate>Usuń</button></div>
     </details>

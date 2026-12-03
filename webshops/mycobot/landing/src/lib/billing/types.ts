@@ -7,13 +7,13 @@
  * /internal/license-sync).
  *
  * That service owns this data and has its own database. This app does not model
- * those tables in Prisma — it reads them through src/lib/billing/client.ts.
+ * those tables in Prisma, it reads them through src/lib/billing/client.ts.
  */
 
-/** licenses.status — pending|trialing|active|past_due|blocked|canceled|expired. */
+/** licenses.status, pending|trialing|active|past_due|blocked|canceled|expired. */
 export type LicenseStatus = 'pending' | 'trialing' | 'active' | 'past_due' | 'blocked' | 'canceled' | 'expired';
 
-/** invoices.status — draft|open|paid|void|uncollectible. */
+/** invoices.status, draft|open|paid|void|uncollectible. */
 export type InvoiceStatus = 'draft' | 'open' | 'paid' | 'void' | 'uncollectible';
 
 export interface Tenant {
@@ -28,7 +28,7 @@ export interface Tenant {
   stores: number;
   licenses: number;
   onboarded_at: string | null;
-  /** Soft delete — NULL = active. */
+  /** Soft delete, NULL = active. */
   archived_at: string | null;
 }
 
@@ -93,7 +93,7 @@ export interface LicenseEvent {
   id: string;
   license: string;
   event_type: string;
-  /** UNIQUE in the source table — webhook idempotency. NULL = internal event. */
+  /** UNIQUE in the source table, webhook idempotency. NULL = internal event. */
   stripe_event_id: string | null;
   occurred_at: string;
 }
@@ -145,6 +145,6 @@ export const INVOICE_STATUSES = Object.keys(INVOICE_STATUS_TONE) as InvoiceStatu
 
 /** Euro amounts everywhere in the console, French formatting, 2 decimals. */
 export function euro(value: number | null | undefined): string {
-  if (value == null) return '—';
+  if (value == null) return '-';
   return value.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 });
 }

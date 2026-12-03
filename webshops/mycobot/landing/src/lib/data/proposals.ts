@@ -1,9 +1,9 @@
 /**
- * Catalogue proposals — what the introspection wizard produces.
+ * Catalogue proposals, what the introspection wizard produces.
  *
  * A proposal is inert: it is stored, listed and reviewed, and it is served by no
  * route. It becomes real only when someone pastes the generated entry into
- * catalogue.ts and it goes through review. That gap is deliberate — it is what keeps
+ * catalogue.ts and it goes through review. That gap is deliberate, it is what keeps
  * "generated" from meaning "in production".
  *
  * Stored in tfb_settings under one key, so this costs no migration either.
@@ -39,7 +39,7 @@ export function validateProposal(p: Partial<Proposal>): string | null {
   // Without a tenant column a multi-tenant read has no server-side scope, which is
   // the one failure mode that leaks one customer's rows to another.
   if (!p.tenantColumn || !isIdentifier(p.tenantColumn)) return 'La colonne portant le tenant est obligatoire.';
-  if (p.columns.includes(p.tenantColumn)) return 'La colonne de tenant ne doit pas être exposée — elle sert à filtrer, pas à sortir.';
+  if (p.columns.includes(p.tenantColumn)) return 'La colonne de tenant ne doit pas être exposée, elle sert à filtrer, pas à sortir.';
   if (!p.maxRows || p.maxRows < 1 || p.maxRows > 1000) return 'Le plafond de lignes doit être compris entre 1 et 1000.';
   for (const column of Object.keys(p.filters ?? {})) {
     if (!p.columns.includes(column)) return `Filtre sur une colonne non exposée : ${column}.`;
@@ -75,7 +75,7 @@ export async function removeProposal(key: string): Promise<void> {
   await save(items.filter((p) => p.key !== key));
 }
 
-/** The entry exactly as it would read in catalogue.ts — what a reviewer sees in the diff. */
+/** The entry exactly as it would read in catalogue.ts, what a reviewer sees in the diff. */
 export function proposalCode(p: Proposal): string {
   const filters = Object.entries(p.filters)
     .map(([column, ops]) => `    ${column}: [${ops.map((o) => `'${o}'`).join(', ')}],`)

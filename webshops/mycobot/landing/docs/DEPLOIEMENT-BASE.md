@@ -4,7 +4,7 @@ De zéro à une base `tfb_landing` peuplée, avec les 8 modules et leurs capture
 Chaque étape se vérifie avant de passer à la suivante.
 
 Prérequis : **Node ≥ 20**, **MySQL ≥ 8.0** (ou MariaDB ≥ 10.6), et un accès à la
-base — soit depuis le serveur applicatif, soit par un tunnel SSH (§1.3).
+base, soit depuis le serveur applicatif, soit par un tunnel SSH (§1.3).
 
 ---
 
@@ -46,7 +46,7 @@ SHOW GRANTS FOR 'tfb'@'localhost';
 
 Sur un hébergement mutualisé, MySQL n'écoute souvent que sur `localhost`. Deux voies :
 
-**Tunnel SSH** — la base devient joignable en local sur le port 3307 :
+**Tunnel SSH**, la base devient joignable en local sur le port 3307 :
 
 ```bash
 ssh -N -L 3307:127.0.0.1:3306 utilisateur@185.180.206.46
@@ -54,7 +54,7 @@ ssh -N -L 3307:127.0.0.1:3306 utilisateur@185.180.206.46
 # DATABASE_URL="mysql://tfb:MDP@127.0.0.1:3307/tfb_landing"
 ```
 
-**Import SQL manuel** — si aucun tunnel n'est possible, sautez à [§6](#6-repli--sans-node-sur-le-serveur).
+**Import SQL manuel**, si aucun tunnel n'est possible, sautez à [§6](#6-repli--sans-node-sur-le-serveur).
 
 ---
 
@@ -106,7 +106,7 @@ C'est l'étape qui crée les **12 tables** `tfb_`.
 npx prisma migrate deploy
 ```
 
-Sortie attendue : les deux migrations appliquées —
+Sortie attendue : les deux migrations appliquées,
 `20260730000000_init` (10 tables) et `20260730120000_module_features`
 (`tfb_module_features` + la colonne `feature_id` sur les captures).
 
@@ -133,13 +133,13 @@ Les 12 tables attendues :
 | `tfb_admin_users` | les comptes du back-office |
 | `tfb_settings` | les réglages clé/valeur |
 
-Plus `_prisma_migrations`, la table de suivi de Prisma — ne l'éditez jamais à la main.
+Plus `_prisma_migrations`, la table de suivi de Prisma, ne l'éditez jamais à la main.
 
 ---
 
 ## 4. Remplir la base
 
-### 4.1 Le seed — langues, sections, plans, compte admin
+### 4.1 Le seed, langues, sections, plans, compte admin
 
 ```bash
 npm run seed
@@ -158,7 +158,7 @@ Le seed est idempotent : il fait des upserts sur les clés naturelles, donc le
 relancer après des modifications en back-office ne casse rien (il réécrit les
 traductions des locales rédigées).
 
-### 4.2 La sync — les 8 modules réels et leurs captures
+### 4.2 La sync, les 8 modules réels et leurs captures
 
 ```bash
 npm run sync:modules -- --dry-run   # valide et rapporte, n'écrit rien
@@ -185,7 +185,7 @@ npm run sync:modules -- --from-disk /tmp/repos
 Pour un dépôt privé, exportez `GITHUB_TOKEN` (droit `contents: read`) avant de lancer.
 La sync interroge alors l'API Contents, seul chemin qui honore un jeton ; sans jeton
 valide elle retombe en lecture publique et le dit. Elle n'envoie **jamais** le jeton à
-`raw.githubusercontent`, qui répondrait 404 — un manifeste sain deviendrait
+`raw.githubusercontent`, qui répondrait 404, un manifeste sain deviendrait
 indiscernable d'un manifeste absent.
 
 **Branche lue.** Les 8 dépôts sont normalisés sur `main`. Si l'un d'eux revient à une
@@ -231,12 +231,12 @@ mkdir -p /var/www/tfb-storage/screenshots /var/www/tfb-storage/brands
 chown -R <utilisateur-node>: /var/www/tfb-storage
 ```
 
-`STORAGE_PATH` doit pointer là, et **survivre aux déploiements** — ne le mettez pas
+`STORAGE_PATH` doit pointer là, et **survivre aux déploiements**, ne le mettez pas
 dans le dossier de l'application si celui-ci est réécrit à chaque mise en ligne.
 
 ---
 
-## 6. Repli — sans Node sur le serveur
+## 6. Repli, sans Node sur le serveur
 
 Si le serveur n'a que PHP et phpMyAdmin, la structure s'importe telle quelle :
 
@@ -249,7 +249,7 @@ et leurs clés étrangères, rien d'autre.
 
 Attention : cette voie **ne crée pas** `_prisma_migrations`. Les migrations
 suivantes devront être appliquées à la main de la même façon. Préférez
-`prisma migrate deploy` chaque fois que c'est possible — au besoin par le tunnel
+`prisma migrate deploy` chaque fois que c'est possible, au besoin par le tunnel
 SSH de §1.3, depuis votre poste.
 
 Le contenu, lui, se charge depuis une machine ayant Node **et** l'accès à la base :
@@ -274,10 +274,10 @@ curl -sI localhost:3000/fr | head -1                        # 200
 
 Puis, dans un navigateur :
 
-- `/fr` — l'accueil, la grille de modules
-- `/fr/modules/signage` — l'explication du module puis chaque fonction avec sa capture
-- `/ar/modules/signage` — la même, en miroir
-- `/admin` — le back-office
+- `/fr`, l'accueil, la grille de modules
+- `/fr/modules/signage`, l'explication du module puis chaque fonction avec sa capture
+- `/ar/modules/signage`, la même, en miroir
+- `/admin`, le back-office
 
 Si une capture reste sur son placeholder : le fichier n'est pas sous `STORAGE_PATH`.
 Vérifiez `curl -sI localhost:3000/api/storage/screenshots/<fichier>.png`.
@@ -310,8 +310,8 @@ dépôt module            landing_tfb                    base            navigat
 ```
 
 **Aucun redéploiement n'est nécessaire.** Les pages de la landing sont rendues en
-ISR — `export const revalidate = 60` dans `src/app/(site)/[locale]/page.tsx` et
-`modules/[slug]/page.tsx` — donc dès que la base change, la page suivante servie
+ISR, `export const revalidate = 60` dans `src/app/(site)/[locale]/page.tsx` et
+`modules/[slug]/page.tsx`, donc dès que la base change, la page suivante servie
 après 60 secondes est régénérée avec le nouveau contenu.
 
 Le seul maillon à automatiser est donc la sync.
@@ -357,7 +357,7 @@ Sans systemd, la même chose en cron :
 C'est délibéré : la sync copie les captures dans `STORAGE_PATH`, et le disque d'un
 runner GitHub est détruit à la fin du job. Écrire depuis là remplirait la base de
 chemins vers des fichiers qui n'existent nulle part, et tous les carrousels
-retomberaient sur leur placeholder — sans la moindre erreur pour vous prévenir.
+retomberaient sur leur placeholder, sans la moindre erreur pour vous prévenir.
 
 La validation en CI reste utile : une fiche cassée se voit avant que le serveur ne
 la lise.
@@ -369,7 +369,7 @@ serveur lui-même : dès qu'une fiche change sur `main`, son workflow ouvre une 
 SSH et lance la sync. Le contenu est en ligne une minute plus tard.
 
 La clé utilisée est à **commande forcée** : elle ne peut rien faire d'autre que
-déclencher la sync. Ni shell, ni tunnel, ni copie de fichier — même entre de
+déclencher la sync. Ni shell, ni tunnel, ni copie de fichier, même entre de
 mauvaises mains, elle ne donne que le droit de rafraîchir la landing.
 
 #### a. Le compte de déploiement, sur le serveur
@@ -401,7 +401,7 @@ Générez-la sur votre poste, **sans passphrase** (personne ne sera là pour la 
 ssh-keygen -t ed25519 -N '' -C 'tfb-sync@github-actions' -f ~/.ssh/tfb-sync
 ```
 
-La publique va sur le serveur, précédée de ses restrictions — le modèle complet est
+La publique va sur le serveur, précédée de ses restrictions, le modèle complet est
 dans `deploy/authorized_keys.example` :
 
 ```bash
@@ -451,7 +451,7 @@ sudo journalctl -t tfb-sync-trigger -n 5 --no-pager   # qui a déclenché, et d'
 sudo journalctl -u tfb-sync -n 30 --no-pager          # ce que la sync a écrit
 ```
 
-Essayez ensuite d'en faire autre chose — la clé doit refuser :
+Essayez ensuite d'en faire autre chose, la clé doit refuser :
 
 ```bash
 ssh -i ~/.ssh/tfb-sync deploy@VOTRE_SERVEUR 'cat /etc/passwd'   # ne lit rien
@@ -481,12 +481,12 @@ Puis la page elle-même, une minute plus tard : `https://VOTRE_DOMAINE/fr#module
 Une fois la base en place, la mise à jour du contenu ne passe plus par un
 déploiement. Trois voies, au choix :
 
-1. **Le minuteur** — `tfb-sync.timer`, qui fait tout le travail sans vous (§9).
-2. **Le back-office** — `/admin`, pour la copie, les sections, les tarifs, les visuels.
+1. **Le minuteur**, `tfb-sync.timer`, qui fait tout le travail sans vous (§9).
+2. **Le back-office**, `/admin`, pour la copie, les sections, les tarifs, les visuels.
 3. **`npm run sync:modules`** à la main, quand vous ne voulez pas attendre le minuteur.
 
 Et en garde-fou, le workflow `.github/workflows/sync-modules.yml`, qui valide les
-fiches à chaque nuit sans écrire en base — pour qu'une fiche cassée se voie avant
+fiches à chaque nuit sans écrire en base, pour qu'une fiche cassée se voie avant
 que le serveur ne la lise (§9.2).
 
 ---
@@ -512,7 +512,7 @@ S'il tourne déjà, **ne copiez pas** `deploy/tfb-landing.service` : vous écras
 une unité qui fonctionne. Notez simplement son `WorkingDirectory` et son `User`,
 et passez au §11.2.
 
-Sinon, le §7 lance `npm start` à la main — bon pour vérifier, insuffisant pour un
+Sinon, le §7 lance `npm start` à la main, bon pour vérifier, insuffisant pour un
 serveur où rien ne relance l'application au reboot :
 
 ```bash
@@ -526,7 +526,7 @@ Adaptez `User=`, `WorkingDirectory=` et les `ReadWritePaths=` à votre installat
 
 **Un dépôt peut porter plusieurs applications.** Sur un serveur où la vitrine et
 le back-office cohabitent, deux services tournent, avec des noms proches et des
-dossiers différents — par exemple `landing-tfb.service` pour la vitrine et
+dossiers différents, par exemple `landing-tfb.service` pour la vitrine et
 `tfb-landing.service` pour le back-office. Vérifiez à quel dossier vous parlez
 avant chaque commande : `systemctl show <service> -p WorkingDirectory`.
 
@@ -555,7 +555,7 @@ une nuit où ça se passe mal :
 
 - **Le build précède les migrations.** Le build ne touche pas la base, donc un
   build raté laisse le schéma exactement où il était. Migrer d'abord, c'est se
-  retrouver avec une base en avance sur le code qui tourne — la panne la plus
+  retrouver avec une base en avance sur le code qui tourne, la panne la plus
   pénible à défaire.
 - **L'ancien `.next` est conservé jusqu'à ce que le nouveau build aboutisse.** Si
   le build échoue, il est remis en place, le dépôt revient au commit précédent, et
@@ -597,7 +597,7 @@ vérification de l'hôte, et n'importe qui capable de se placer sur le chemin
 recevrait la clé de déploiement.
 
 `.github/workflows/deploy.yml` s'occupe du reste, à chaque push sur la branche de
-production. Il ne construit rien lui-même — pour la même raison qu'au §9.2, le
+production. Il ne construit rien lui-même, pour la même raison qu'au §9.2, le
 build doit atterrir sur le disque que l'application sert.
 
 ### 11.4 Quand ça coince
@@ -606,5 +606,5 @@ build doit atterrir sur le disque que l'application sert.
 | --- | --- | --- |
 | `des modifications non commitées traînent` | quelqu'un a édité un fichier sur le serveur | `git -C /var/www/landing_tfb status`, puis commitez ou annulez |
 | `l'historique local a divergé` | un commit a été fait sur le serveur | `git -C … log --oneline -5` pour voir ce qui a été ajouté |
-| `build raté — revenu à …` | le code poussé ne compile pas | le site tourne toujours ; corrigez et repoussez |
-| `le service ne répond pas` | l'application démarre mal | `journalctl -u tfb-landing -n 50` — souvent `.env` incomplet |
+| `build raté, revenu à …` | le code poussé ne compile pas | le site tourne toujours ; corrigez et repoussez |
+| `le service ne répond pas` | l'application démarre mal | `journalctl -u tfb-landing -n 50`, souvent `.env` incomplet |

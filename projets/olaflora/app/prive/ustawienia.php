@@ -29,7 +29,7 @@ $tekst = fn(string $k, int $max = 300) => mb_substr(trim((string) ($_POST[$k] ??
 
 // ─── ZAPIS ───────────────────────────────────────────────────────────────────
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
-    if (!hash_equals($csrf, (string) ($_POST['csrf'] ?? ''))) $wroc($zakladka, '', 'Formularz wygasł — odśwież stronę i spróbuj ponownie.');
+    if (!hash_equals($csrf, (string) ($_POST['csrf'] ?? ''))) $wroc($zakladka, '', 'Formularz wygasł, odśwież stronę i spróbuj ponownie.');
     $a = (string) ($_POST['akcja'] ?? '');
     $meta = of_int($pdo, 'meta');
 
@@ -55,7 +55,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $opis = 'Strona „' . ($r['name'] ?? $page) . '”' . (!empty($r['instagram_business_account']['username']) ? ' · Instagram @' . $r['instagram_business_account']['username'] : '')
                   . ($ile === null ? ' · formularze: ' . $f['_blad'] : ' · formularze reklamowe: ' . $ile);
             of_int_zapisz($pdo, 'meta', ['strona' => (string) ($r['name'] ?? ''), 'ig_user' => (string) ($r['instagram_business_account']['username'] ?? '')], null, $ile === null ? 'blad' : 'ok', 'Test: ' . $opis);
-            $wroc('integracje', 'Połączenie działa — ' . $opis . '.', '', 'meta');
+            $wroc('integracje', 'Połączenie działa, ' . $opis . '.', '', 'meta');
         }
         if ($a === 'meta_subskrybuj') {
             $r = of_graph($page . '/subscribed_apps', ['access_token' => $tok, 'subscribed_fields' => 'leadgen'], 'POST');
@@ -133,7 +133,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         }
         $s['frazy'] = $fr;
         of_seo_zapisz($pdo, $s);
-        $wroc('seo', 'Zapisano — strona pokazuje nowe znaczniki od razu.', '', (string) ($_POST['kotwica'] ?? ''));
+        $wroc('seo', 'Zapisano, strona pokazuje nowe znaczniki od razu.', '', (string) ($_POST['kotwica'] ?? ''));
     }
     $wroc($zakladka);
 }
@@ -156,8 +156,8 @@ $kontrola = function (string $k, string $j) use ($seo): array {
     $frazy = array_values(array_filter($seo['frazy'], fn($f) => $f['strona'] === $k && $f['lang'] === $j));
     $w = [];
     $lt = mb_strlen($t); $ld = mb_strlen($d);
-    $w[] = [$lt >= 30 && $lt <= 60, $lt === 0 ? 'Brak tytułu' : "Tytuł: $lt znaków" . ($lt < 30 ? ' — za krótki (30–60)' : ($lt > 60 ? ' — Google go utnie (30–60)' : ''))];
-    $w[] = [$ld >= 70 && $ld <= 160, $ld === 0 ? 'Brak opisu' : "Opis: $ld znaków" . ($ld < 70 ? ' — za krótki (70–160)' : ($ld > 160 ? ' — Google go utnie (70–160)' : ''))];
+    $w[] = [$lt >= 30 && $lt <= 60, $lt === 0 ? 'Brak tytułu' : "Tytuł: $lt znaków" . ($lt < 30 ? ', za krótki (30–60)' : ($lt > 60 ? ', Google go utnie (30–60)' : ''))];
+    $w[] = [$ld >= 70 && $ld <= 160, $ld === 0 ? 'Brak opisu' : "Opis: $ld znaków" . ($ld < 70 ? ', za krótki (70–160)' : ($ld > 160 ? ', Google go utnie (70–160)' : ''))];
     $w[] = [$s['og'] !== '' || $j !== 'pl' || $k !== 'home', $s['og'] !== '' ? 'Zdjęcie do udostępniania wybrane' : 'Zdjęcie do udostępniania: domyślne'];
     foreach ($frazy as $f) {
         $fl = mb_strtolower($f['fraza']);
@@ -167,14 +167,14 @@ $kontrola = function (string $k, string $j) use ($seo): array {
     return ['punkty' => $w, 'wynik' => (int) round(100 * $ok / max(1, count($w)))];
 };
 $lokalne = [
-    [!empty($go['config']['gbp']), 'Profil Firmy w Google (wizytówka w Mapach)', 'Załóż albo odbierz wizytówkę: business.google.com — to ona daje miejsce w „mapce” wyników lokalnych.'],
+    [!empty($go['config']['gbp']), 'Profil Firmy w Google (wizytówka w Mapach)', 'Załóż albo odbierz wizytówkę: business.google.com, to ona daje miejsce w „mapce” wyników lokalnych.'],
     [!empty($go['config']['opinie']), 'Link do wystawiania opinii', 'W Profilu Firmy: „Poproś o opinie” → skopiuj link. Wysyłaj go parom po weselu.'],
     [!empty($go['config']['gsc']), 'Search Console zweryfikowana', 'search.google.com/search-console → „Prefiks URL” → metoda „Tag HTML” → wklej tu kod.'],
-    [$seo['firma']['miasto'] !== '' && $seo['firma']['telefon'] !== '', 'Nazwa, adres i telefon (NAP) wpisane', 'Te same dane co w Profilu Firmy i na Instagramie — Google porównuje je między sobą.'],
+    [$seo['firma']['miasto'] !== '' && $seo['firma']['telefon'] !== '', 'Nazwa, adres i telefon (NAP) wpisane', 'Te same dane co w Profilu Firmy i na Instagramie, Google porównuje je między sobą.'],
     [$seo['firma']['obszar'] !== '', 'Obszar działania', 'Miasta i regiony, w których pracujesz: Google łączy je z wyszukiwaniami „florystka ślubna + miasto”.'],
-    [!empty($ig['config']['profil']), 'Instagram powiązany ze stroną', 'Profil trafia do karty firmy (sameAs) — Google wie, że to ta sama pracownia.'],
-    [(bool) $seo['frazy'], 'Frazy do pozycjonowania', 'Kilka fraz, po których klienci szukają — każda przypisana do strony i języka.'],
-    [$brakAlt === 0, $brakAlt === 0 ? 'Wszystkie zdjęcia mają opis (alt)' : $brakAlt . ' zdjęć bez opisu (alt)', 'Opis zdjęcia czyta Google Grafika — uzupełnij go w back office → strony.'],
+    [!empty($ig['config']['profil']), 'Instagram powiązany ze stroną', 'Profil trafia do karty firmy (sameAs), Google wie, że to ta sama pracownia.'],
+    [(bool) $seo['frazy'], 'Frazy do pozycjonowania', 'Kilka fraz, po których klienci szukają, każda przypisana do strony i języka.'],
+    [$brakAlt === 0, $brakAlt === 0 ? 'Wszystkie zdjęcia mają opis (alt)' : $brakAlt . ' zdjęć bez opisu (alt)', 'Opis zdjęcia czyta Google Grafika, uzupełnij go w back office → strony.'],
     [$seo['indeksuj'], 'Strona widoczna dla Google', 'Wyłączone = noindex: Google nie pokaże strony. Włącz, gdy strona jest gotowa.'],
 ];
 $kolorWyniku = fn(int $w) => $w >= 80 ? '#465802' : ($w >= 50 ? '#9a6a12' : '#9b2c1f');
@@ -261,10 +261,10 @@ table.frazy td.poz { width: 110px; } table.frazy td.kier { width: 54px; text-ali
 
 <?php if ($zakladka === 'integracje'): ?>
 <h1>Integracje</h1>
-<p class="lead">Zapytania z reklam na Facebooku i Instagramie trafiają prosto do „Zapytań” w back office — z każdą odpowiedzią z formularza. Google mierzy ruch i zgłoszenia, a Search Console pokazuje, po czym ludzie Cię znajdują.</p>
+<p class="lead">Zapytania z reklam na Facebooku i Instagramie trafiają prosto do „Zapytań” w back office, z każdą odpowiedzią z formularza. Google mierzy ruch i zgłoszenia, a Search Console pokazuje, po czym ludzie Cię znajdują.</p>
 
 <section class="blok" id="meta">
-  <header><h2>Formularze reklamowe Meta — Facebook i Instagram</h2>
+  <header><h2>Formularze reklamowe Meta, Facebook i Instagram</h2>
     <span class="stan <?= $h($meta['status']) ?>"><?= $meta['status'] === 'ok' ? 'połączono' : ($meta['status'] === 'blad' ? 'błąd' : 'nie skonfigurowano') ?></span></header>
   <dl class="dane">
     <dt>Zapytania z Meta</dt><dd><?= $leadyMeta ?> (w tym Instagram: <?= $leadyIg ?>)</dd>
@@ -276,10 +276,10 @@ table.frazy td.poz { width: 110px; } table.frazy td.kier { width: 54px; text-ali
     <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
     <div class="siatka">
       <label class="pole">ID aplikacji Meta<input name="app_id" inputmode="numeric" value="<?= $h($meta['config']['app_id'] ?? '') ?>"></label>
-      <label class="pole">Klucz tajny aplikacji<input name="app_secret" type="password" autocomplete="off" placeholder="<?= !empty($meta['sekrety']['app_secret']) ? '•••••••• zapisany — puste = bez zmian' : '' ?>">
+      <label class="pole">Klucz tajny aplikacji<input name="app_secret" type="password" autocomplete="off" placeholder="<?= !empty($meta['sekrety']['app_secret']) ? '•••••••• zapisany, puste = bez zmian' : '' ?>">
         <?php if (!empty($meta['sekrety']['app_secret'])): ?><small><label><input type="checkbox" name="app_secret_usun" value="1"> usuń zapisany</label></small><?php endif; ?></label>
       <label class="pole">ID strony na Facebooku<input name="page_id" inputmode="numeric" value="<?= $h($meta['config']['page_id'] ?? '') ?>"></label>
-      <label class="pole">Token strony (dostęp do leadów)<input name="page_token" type="password" autocomplete="off" placeholder="<?= !empty($meta['sekrety']['page_token']) ? '•••••••• zapisany — puste = bez zmian' : '' ?>">
+      <label class="pole">Token strony (dostęp do leadów)<input name="page_token" type="password" autocomplete="off" placeholder="<?= !empty($meta['sekrety']['page_token']) ? '•••••••• zapisany, puste = bez zmian' : '' ?>">
         <?php if (!empty($meta['sekrety']['page_token'])): ?><small><label><input type="checkbox" name="page_token_usun" value="1"> usuń zapisany</label></small><?php endif; ?></label>
     </div>
     <div class="przyciski">
@@ -305,7 +305,7 @@ table.frazy td.poz { width: 110px; } table.frazy td.kier { width: 54px; text-ali
 </section>
 
 <section class="blok" id="instagram">
-  <header><h2>Instagram i Facebook — profile</h2><span class="stan <?= $h($ig['status']) ?>"><?= !empty($ig['config']['profil']) ? 'powiązano' : 'nie powiązano' ?></span></header>
+  <header><h2>Instagram i Facebook, profile</h2><span class="stan <?= $h($ig['status']) ?>"><?= !empty($ig['config']['profil']) ? 'powiązano' : 'nie powiązano' ?></span></header>
   <form method="post">
     <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
     <div class="siatka">
@@ -318,8 +318,8 @@ table.frazy td.poz { width: 110px; } table.frazy td.kier { width: 54px; text-ali
     <label class="pole" style="flex-direction:row;align-items:center;gap:10px;margin-top:14px"><input type="checkbox" name="posty" value="1" <?= $igPosty ? 'checked' : '' ?> style="width:auto">
       Pokaż ostatnie posty z Instagrama na stronie (nad stopką)</label>
     <p class="pomoc" style="margin:6px 0 0;font-size:13px;color:#6a6157">
-      <?php if (!$igRelie): ?>Posty wymagają połączenia Meta (ID strony i token strony powyżej) — strona na Facebooku musi mieć połączone konto Instagram (firmowe).
-      <?php elseif (($igc['erreur'] ?? '') !== ''): ?>Ostatni odczyt: <?= $h($igc['erreur']) ?> — sprawdź token strony (uprawnienie instagram_basic).
+      <?php if (!$igRelie): ?>Posty wymagają połączenia Meta (ID strony i token strony powyżej), strona na Facebooku musi mieć połączone konto Instagram (firmowe).
+      <?php elseif (($igc['erreur'] ?? '') !== ''): ?>Ostatni odczyt: <?= $h($igc['erreur']) ?>, sprawdź token strony (uprawnienie instagram_basic).
       <?php elseif (!empty($igc['at'])): ?>Na stronie: <?= count((array) ($igc['items'] ?? [])) ?> postów<?= !empty($igc['user']) ? ' z @' . $h($igc['user']) : '' ?> · odczytano <?= $h(date('Y-m-d H:i', (int) $igc['at'])) ?> (odświeżane co godzinę).
       <?php else: ?>Posty zostaną pobrane po zapisaniu.<?php endif; ?></p>
     <div class="przyciski"><button class="glowny" name="akcja" value="instagram_zapisz">Zapisz</button></div>
@@ -331,10 +331,10 @@ table.frazy td.poz { width: 110px; } table.frazy td.kier { width: 54px; text-ali
   <form method="post">
     <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
     <div class="siatka">
-      <label class="pole">Google Analytics 4 — identyfikator<input name="ga4" placeholder="G-XXXXXXXXXX" value="<?= $h($go['config']['ga4'] ?? '') ?>"><small>Ładuje się dopiero po zgodzie odwiedzającego (pasek cookies).</small></label>
-      <label class="pole">Search Console — kod weryfikacji<input name="gsc" placeholder="cały znacznik meta albo sam kod" value="<?= $h($go['config']['gsc'] ?? '') ?>"></label>
-      <label class="pole">Google Ads — identyfikator<input name="ads_id" placeholder="AW-123456789" value="<?= $h($go['config']['ads_id'] ?? '') ?>"></label>
-      <label class="pole">Google Ads — etykieta konwersji<input name="ads_label" placeholder="AbCdEf123" value="<?= $h($go['config']['ads_label'] ?? '') ?>"><small>Konwersja = wysłany formularz zapytania.</small></label>
+      <label class="pole">Google Analytics 4, identyfikator<input name="ga4" placeholder="G-XXXXXXXXXX" value="<?= $h($go['config']['ga4'] ?? '') ?>"><small>Ładuje się dopiero po zgodzie odwiedzającego (pasek cookies).</small></label>
+      <label class="pole">Search Console, kod weryfikacji<input name="gsc" placeholder="cały znacznik meta albo sam kod" value="<?= $h($go['config']['gsc'] ?? '') ?>"></label>
+      <label class="pole">Google Ads, identyfikator<input name="ads_id" placeholder="AW-123456789" value="<?= $h($go['config']['ads_id'] ?? '') ?>"></label>
+      <label class="pole">Google Ads, etykieta konwersji<input name="ads_label" placeholder="AbCdEf123" value="<?= $h($go['config']['ads_label'] ?? '') ?>"><small>Konwersja = wysłany formularz zapytania.</small></label>
       <label class="pole">Profil Firmy w Google (wizytówka)<input name="gbp" placeholder="https://maps.app.goo.gl/…" value="<?= $h($go['config']['gbp'] ?? '') ?>"></label>
       <label class="pole">Link do wystawienia opinii<input name="opinie" placeholder="https://g.page/r/…/review" value="<?= $h($go['config']['opinie'] ?? '') ?>"></label>
     </div>
@@ -383,7 +383,7 @@ table.frazy td.poz { width: 110px; } table.frazy td.kier { width: 54px; text-ali
       </div>
     </div>
     <div style="margin-top:14px">
-      <span style="font-size:13px;color:var(--umbra2)">Zdjęcie przy udostępnianiu (Facebook, Instagram, WhatsApp) — 1200 × 630 wygląda najlepiej</span>
+      <span style="font-size:13px;color:var(--umbra2)">Zdjęcie przy udostępnianiu (Facebook, Instagram, WhatsApp), 1200 × 630 wygląda najlepiej</span>
       <div class="galeria">
         <label title="domyślne"><input type="radio" name="s[<?= $k ?>][<?= $j ?>][og]" value="" <?= $s['og'] === '' ? 'checked' : '' ?>><img src="<?= $h($adresAbs('assets/photos/ola/kalie-jaskry-limonki.jpg')) ?>" alt="domyślne" loading="lazy"></label>
         <?php foreach (array_slice($biblioteka, 0, 60) as $zd): ?>
@@ -398,7 +398,7 @@ table.frazy td.poz { width: 110px; } table.frazy td.kier { width: 54px; text-ali
 <?php endforeach; ?>
 
 <section class="blok" id="frazy">
-  <header><h2>Pozycjonowanie — frazy</h2><span style="font-size:13px;color:var(--umbra2)">po czym klienci mają Cię znaleźć</span></header>
+  <header><h2>Pozycjonowanie, frazy</h2><span style="font-size:13px;color:var(--umbra2)">po czym klienci mają Cię znaleźć</span></header>
   <table class="frazy">
     <thead><tr><th>Fraza</th><th>Strona</th><th>Język</th><th>Pozycja w Google</th><th>Zmiana</th><th></th></tr></thead>
     <tbody id="fr-body">
@@ -409,8 +409,8 @@ table.frazy td.poz { width: 110px; } table.frazy td.kier { width: 54px; text-ali
         <td><input name="fr[<?= $i ?>][fraza]" value="<?= $h($f['fraza']) ?>" placeholder="np. florystka ślubna Wrocław"></td>
         <td><select name="fr[<?= $i ?>][strona]"><?php foreach (OF_SEO_STRONY as $k => $p): ?><option value="<?= $k ?>" <?= ($f['strona'] ?? '') === $k ? 'selected' : '' ?>><?= $k === 'home' ? 'Strona główna' : 'Oferta' ?></option><?php endforeach; ?></select></td>
         <td><select name="fr[<?= $i ?>][lang]"><?php foreach (OF_JEZYKI as $j): ?><option value="<?= $j ?>" <?= ($f['lang'] ?? '') === $j ? 'selected' : '' ?>><?= strtoupper($j) ?></option><?php endforeach; ?></select></td>
-        <td class="poz"><input name="fr[<?= $i ?>][pozycja]" inputmode="numeric" value="<?= $h($f['pozycja'] ?? '') ?>" placeholder="—" title="<?= $h(($f['sprawdzono'] ?? '') !== '' ? 'sprawdzono ' . $f['sprawdzono'] : 'wpisz pozycję po sprawdzeniu') ?>"></td>
-        <td class="kier"><?= $zm === null ? '—' : ($zm > 0 ? '<span class="w-gore">↑' . $zm . '</span>' : ($zm < 0 ? '<span class="w-dol">↓' . -$zm . '</span>' : '=')) ?></td>
+        <td class="poz"><input name="fr[<?= $i ?>][pozycja]" inputmode="numeric" value="<?= $h($f['pozycja'] ?? '') ?>" placeholder="-" title="<?= $h(($f['sprawdzono'] ?? '') !== '' ? 'sprawdzono ' . $f['sprawdzono'] : 'wpisz pozycję po sprawdzeniu') ?>"></td>
+        <td class="kier"><?= $zm === null ? '-' : ($zm > 0 ? '<span class="w-gore">↑' . $zm . '</span>' : ($zm < 0 ? '<span class="w-dol">↓' . -$zm . '</span>' : '=')) ?></td>
         <td><?php if (($f['fraza'] ?? '') !== ''): ?><a href="https://www.google.com/search?<?= $h(http_build_query(['q' => $f['fraza'], 'hl' => $f['lang'] ?? 'pl', 'gl' => 'pl', 'pws' => 0])) ?>" target="_blank" rel="noopener">sprawdź ↗</a><?php endif; ?></td>
       </tr>
     <?php endforeach; ?>
@@ -421,7 +421,7 @@ table.frazy td.poz { width: 110px; } table.frazy td.kier { width: 54px; text-ali
 </section>
 
 <section class="blok" id="firma">
-  <header><h2>Karta pracowni dla Google</h2><span style="font-size:13px;color:var(--umbra2)">dane strukturalne „Florist” — Google pokazuje je w wynikach i w Mapach</span></header>
+  <header><h2>Karta pracowni dla Google</h2><span style="font-size:13px;color:var(--umbra2)">dane strukturalne „Florist”, Google pokazuje je w wynikach i w Mapach</span></header>
   <div class="siatka">
     <?php foreach (['nazwa' => 'Nazwa', 'telefon' => 'Telefon', 'email' => 'E-mail', 'ulica' => 'Ulica i numer', 'kod' => 'Kod pocztowy', 'miasto' => 'Miasto', 'region' => 'Województwo',
                     'obszar' => 'Obszar działania (miasta, po przecinku)', 'godziny' => 'Godziny (np. Mo-Fr 09:00-17:00)', 'ceny' => 'Przedział cen ($ – $$$$)', 'lat' => 'Szerokość geogr.', 'lng' => 'Długość geogr.'] as $k => $lbl): ?>
@@ -434,7 +434,7 @@ table.frazy td.poz { width: 110px; } table.frazy td.kier { width: 54px; text-ali
 </section>
 
 <section class="blok" id="lokalne">
-  <header><h2>Widoczność lokalna — lista kontrolna</h2></header>
+  <header><h2>Widoczność lokalna, lista kontrolna</h2></header>
   <ul class="lista">
     <?php foreach ($lokalne as [$ok, $co, $jak]): ?><li class="<?= $ok ? 'tak' : 'nie' ?>"><i><?= $ok ? '✓' : '!' ?></i><div><?= $h($co) ?><?php if (!$ok): ?><small><?= $h($jak) ?></small><?php endif; ?></div></li><?php endforeach; ?>
   </ul>
@@ -472,14 +472,14 @@ function odswiez(klucz) {
   p.querySelector('.d').textContent = dd.length > 160 ? dd.slice(0, 157) + ' …' : dd;
   [t, d].forEach(function (el) { var l = document.querySelector('[data-licz="' + el.id + '"]'); if (!l) return;
     var n = el.value.length, mi = +l.getAttribute('data-min'), ma = +l.getAttribute('data-max');
-    l.textContent = '— ' + n + ' / ' + mi + '–' + ma; l.classList.toggle('zle', n < mi || n > ma); });
+    l.textContent = n + ' / ' + mi + '–' + ma; l.classList.toggle('zle', n < mi || n > ma); });
 }
 document.querySelectorAll('[data-pod]').forEach(function (el) { el.addEventListener('input', function () { odswiez(el.getAttribute('data-pod')); }); odswiez(el.getAttribute('data-pod')); });
 var dod = document.getElementById('fr-dodaj');
 if (dod) dod.addEventListener('click', function () {
   var tb = document.getElementById('fr-body'), n = tb.rows.length, r = tb.rows[0].cloneNode(true);
   r.querySelectorAll('input,select').forEach(function (el) { el.name = el.name.replace(/fr\[\d+\]/, 'fr[' + n + ']'); if (el.tagName === 'INPUT') el.value = ''; });
-  r.cells[4].textContent = '—'; r.cells[5].textContent = '';
+  r.cells[4].textContent = '-'; r.cells[5].textContent = '';
   tb.appendChild(r); r.querySelector('input').focus();
 });
 </script>

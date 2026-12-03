@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_dokument.php — facture ou e-paragon, et QUI décide.
+//  e2e_dokument.php, facture ou e-paragon, et QUI décide.
 //
 //  CE CHOIX PART AU FISC. Il décide de ce qui est déposé au registre national,
 //  de ce que le client reçoit, et de qui doit la TVA. Trois façons de le
@@ -9,12 +9,12 @@
 //   1. FACTURER UN NUMÉRO REFUSÉ PAR VIES. Le client dit être une entreprise
 //      européenne, VIES dit non, et on émet quand même une facture en
 //      autoliquidation : la TVA n'est réclamée à personne, et c'est le vendeur
-//      qui la paiera au contrôle. La ligne d'origine — « facture si la case
-//      est cochée et qu'un NIP est saisi » — faisait exactement ça.
+//      qui la paiera au contrôle. La ligne d'origine, « facture si la case
+//      est cochée et qu'un NIP est saisi », faisait exactement ça.
 //   2. REFUSER UNE FACTURE DUE. Une société polonaise avec son NIP y a droit ;
 //      VIES ne sert à rien pour une vente domestique. Lui rendre un e-paragon
 //      « parce qu'aucun appel VIES n'a eu lieu » est un document manquant, et
-//      le client le réclamera — en ayant raison.
+//      le client le réclamera, en ayant raison.
 //   3. ÉMETTRE DEUX FOIS. Le document est numéroté dans une série continue et
 //      déposé au registre : un doublon ne se retire pas, il se corrige par un
 //      avoir. L'émission doit donc survivre à quatre appels.
@@ -41,7 +41,7 @@ require_once dirname(__DIR__) . '/mail.php';
 $pdo = wsm_bootstrap();
 wsm_mail_transport(fn(array $m) => [true, '']);
 
-// LE VENDEUR DOIT ÊTRE RENSEIGNÉ, sinon AUCUNE facture ne s'émet — et ce
+// LE VENDEUR DOIT ÊTRE RENSEIGNÉ, sinon AUCUNE facture ne s'émet, et ce
 // n'est pas un détail de test : en production, tant que le numéro de compte
 // manque, une commande passée à « wysłane » repart avec « dokument nie
 // powstał ». C'est le blocage réel, et la suite le montre plus bas.
@@ -52,7 +52,7 @@ wsm_config_overlay(['invoice' => [
     'iban'           => 'PL61 1090 1014 0000 0712 1981 2874',
 ]]);
 
-echo "webshop_mrszoko — end-to-end dokument zamówienia (faktura albo paragon)\n\n";
+echo "webshop_mrszoko, end-to-end dokument zamówienia (faktura albo paragon)\n\n";
 
 // Un NIP polonais réellement valide (clé de contrôle juste) et un faux.
 $NIP_OK  = '5252248481';
@@ -66,18 +66,18 @@ $cas = [
     ['VIES a confirmé le numéro',
      ['vat_status' => 'valid', 'vat_eu' => 'DE811569869', 'invoice' => 1], 'faktura'],
     // LE cas qui coûte de l'argent : VIES a dit non.
-    ['VIES a REFUSÉ le numéro — repli sur le paragon',
+    ['VIES a REFUSÉ le numéro, repli sur le paragon',
      ['vat_status' => 'invalid', 'vat_eu' => 'DE000000000', 'nip' => $NIP_OK, 'invoice' => 1], 'paragon'],
     ['société polonaise avec un NIP valide',
      ['vat_status' => '', 'nip' => $NIP_OK, 'invoice' => 1], 'faktura'],
-    ['NIP polonais invalide — repli',
+    ['NIP polonais invalide, repli',
      ['vat_status' => '', 'nip' => $NIP_KO, 'invoice' => 1], 'paragon'],
     ['facture demandée sans aucun numéro',
      ['vat_status' => '', 'invoice' => 1], 'paragon'],
     ['particulier qui ne demande rien',
      ['vat_status' => '', 'invoice' => 0], 'paragon'],
     // VIES injoignable : on ne devine pas, on retombe sur le NIP.
-    ['VIES injoignable, NIP valide — la vente domestique reste facturable',
+    ['VIES injoignable, NIP valide, la vente domestique reste facturable',
      ['vat_status' => 'unavailable', 'nip' => $NIP_OK, 'invoice' => 1], 'faktura'],
     // Statut « valid » mais AUCUN numéro écrit : rien à mettre sur le document.
     ['statut « valid » sans numéro écrit ne fabrique pas de facture',
@@ -90,7 +90,7 @@ foreach ($cas as [$quoi, $cmd, $attendu]) {
     // LA MÊME COMMANDE, SOUS SA FORME HYDRATÉE. wsm_order_by_id() range le
     // statut VIES sous « vat.status » et non « vat_status » : une règle qui ne
     // lit que la seconde forme marche dans ce test et rate en production.
-    // C'est exactement ce qui est arrivé — un numéro refusé par VIES repassait
+    // C'est exactement ce qui est arrivé, un numéro refusé par VIES repassait
     // sur la règle du NIP, donc sur une facture.
     $hydrate = $cmd;
     unset($hydrate['vat_status']);
@@ -177,7 +177,7 @@ ok('« w realizacji » n\'émet aucun document',
 
 // ---- 5. Ce que l'état protège ---------------------------------------------
 echo "\n-- czego stan pilnuje --\n";
-// Une commande annulée ne repart pas — la règle que les deux transporteurs
+// Une commande annulée ne repart pas, la règle que les deux transporteurs
 // portaient chacun dans leur coin, et qui vit maintenant à un seul endroit.
 $o6 = $mk(['invoice' => 0]);
 wsm_order_status_set($pdo, (int) $o6['id'], 'anulowane', 'test');
@@ -213,7 +213,7 @@ ok('et le document émis est un PARAGON, pas une facture',
 ok('la date de contrôle est celle du jour',
    str_starts_with((string) ($apres7['vat']['checked_at'] ?? ''), date('Y-m-d')),
    $apres7['vat']['checked_at'] ?? '');
-ok('le numéro de consultation est gardé — c\'est LUI la preuve en contrôle',
+ok('le numéro de consultation est gardé, c\'est LUI la preuve en contrôle',
    trim((string) ($apres7['vat']['consultation'] ?? '')) !== '', $apres7['vat'] ?? []);
 
 // Une panne de VIES ne doit RIEN effacer ni bloquer l'expédition.
@@ -257,7 +257,7 @@ ok('sans rien de configuré, tout est activé',
 // Seul un « 0 » explicite coupe : ni le vide, ni « xxxx », ni un mot inconnu.
 foreach (['', 'xxxx', 'tak', 'zzz'] as $v) {
     wsm_config_overlay(['orders' => ['doc_ksef' => $v]]);
-    ok("« $v » ne coupe PAS le KSeF — seul un refus explicite coupe", wsm_orders_cfg()['doc_ksef'], $v);
+    ok("« $v » ne coupe PAS le KSeF, seul un refus explicite coupe", wsm_orders_cfg()['doc_ksef'], $v);
 }
 foreach (['0', 'nie', 'false', 'off'] as $v) {
     wsm_config_overlay(['orders' => ['doc_ksef' => $v]]);
@@ -284,7 +284,7 @@ $oB = $mk(['invoice' => 0]);
 foreach (['wyslane', 'dostarczone', 'oplacone'] as $st2) wsm_order_status_set($pdo, (int) $oB['id'], $st2, 'test');
 ok('« nigdy » n\'émet sur AUCUN état', wsm_invoice_for_order($pdo, (int) $oB['id']) === null);
 
-// Le courrier coupé n'empêche pas le document — il ne l'envoie pas.
+// Le courrier coupé n'empêche pas le document, il ne l'envoie pas.
 wsm_config_overlay(['orders' => ['doc_status' => 'wyslane', 'doc_mail' => '0']]);
 $oC = $mk(['invoice' => 0]);
 $dC = wsm_order_document($pdo, $oC, 'test');
@@ -299,12 +299,12 @@ ok('KSeF coupé : la facture est bien émise', ($dD['doc']['number'] ?? '') !== 
 ok('… et le message dit que l\'automat est éteint, pas qu\'il est cassé',
    str_contains((string) $dD['ksef'], 'wyłączony'), $dD['ksef']);
 
-// REMETTRE LES RÉGLAGES D'APLOMB — et pas avec « orders => [] ».
+// REMETTRE LES RÉGLAGES D'APLOMB, et pas avec « orders => [] ».
 //
 // wsm_config_overlay() fusionne par array_replace_recursive : un tableau VIDE
 // ne remplace rien du tout. La ligne qui prétendait rendre la main aux valeurs
 // par défaut laissait donc le courrier et le KSeF coupés pour tout ce qui
-// suit — un test écrit après elle aurait mesuré une machine à moitié éteinte
+// suit, un test écrit après elle aurait mesuré une machine à moitié éteinte
 // en croyant la mesurer au repos.
 $domyslne = fn() => wsm_config_overlay(['orders' => [
     'doc_status' => 'wyslane', 'doc_mail' => 1, 'doc_ksef' => 1, 'vies_recheck' => 1]]);
@@ -316,28 +316,28 @@ $domyslne();
 // fréquent de la maison, et l'un de ces boutons ÉMET UN DOCUMENT FISCAL. Ce
 // qui doit tenir, dans l'ordre du danger :
 //
-//  · le bouton qui émet PRÉVIENT, et il nomme le document — pas un « Czy na
+//  · le bouton qui émet PRÉVIENT, et il nomme le document, pas un « Czy na
 //    pewno? » que personne ne lit ;
 //  · l'étape actuelle n'est pas une action (un bouton qui ne fait rien envoie
 //    chercher une panne inexistante) ;
 //  · une commande annulée ne propose plus rien : wsm_order_status_set() la
 //    refuse, l'écran ne doit pas prétendre le contraire ;
-//  · on peut revenir en arrière — un doigt qui glisse se corrige sur place.
+//  · on peut revenir en arrière, un doigt qui glisse se corrige sur place.
 echo "\n-- droga zamówienia w przyciskach --\n";
 
 $oE = $mk(['invoice' => 0]);                      // paragon : ni NIP ni TVA UE
 $et = wsm_order_etapy($pdo, $oE);
 $par = fn(array $l, string $c) => current(array_filter($l, fn($e) => $e['code'] === $c)) ?: [];
 
-// Quatre étapes de colis — préparer, expédier, livrer, plus le point de
-// départ — et la sortie. « Opłacone » n'en fait plus partie : c'est l'autre
+// Quatre étapes de colis, préparer, expédier, livrer, plus le point de
+// départ, et la sortie. « Opłacone » n'en fait plus partie : c'est l'autre
 // axe, celui de l'argent.
 ok('les quatre étapes du colis, plus la sortie', count($et) === 5, count($et));
 ok('l\'étape actuelle est marquée « teraz », une seule fois',
    count(array_filter($et, fn($e) => $e['etat'] === 'teraz')) === 1,
    array_column($et, 'etat'));
 // La commande de test est « opłacone » : l'état s'affiche sous son propre
-// nom, à la place du colis — qui n'a pas bougé.
+// nom, à la place du colis, qui n'a pas bougé.
 ok('… et il porte le nom de l\'état réel de la commande',
    (current(array_filter($et, fn($e) => $e['etat'] === 'teraz'))['txt'] ?? '') === 'Opłacone',
    array_column($et, 'txt'));
@@ -347,7 +347,7 @@ ok('la suivante est mise en avant', ($par($et, 'w_realizacji')['etat'] ?? '') ==
 // toujours proposée.
 $pdo->prepare('UPDATE wsm_orders SET status = ? WHERE id = ?')->execute(['wyslane', (int) $oE['id']]);
 $etW = wsm_order_etapy($pdo, wsm_order_by_id($pdo, (int) $oE['id']));
-ok('la précédente reste proposée — on doit pouvoir se corriger',
+ok('la précédente reste proposée, on doit pouvoir se corriger',
    ($par($etW, 'w_realizacji')['etat'] ?? '') === 'przeszly', array_column($etW, 'etat'));
 $pdo->prepare('UPDATE wsm_orders SET status = ? WHERE id = ?')->execute(['oplacone', (int) $oE['id']]);
 
@@ -384,7 +384,7 @@ wsm_order_document($pdo, $oE, 'test');
 ok('une fois le document émis, on ne demande plus rien',
    ($par(wsm_order_etapy($pdo, wsm_order_by_id($pdo, (int) $oE['id'])), 'wyslane')['pyt'] ?? 'x') === '');
 
-// Une commande annulée est FIGÉE — et l'écran doit le dire, pas l'inventer.
+// Une commande annulée est FIGÉE, et l'écran doit le dire, pas l'inventer.
 $oG = $mk(['invoice' => 0]);
 $pdo->prepare('UPDATE wsm_orders SET status = ? WHERE id = ?')->execute(['anulowane', (int) $oG['id']]);
 $etG = wsm_order_etapy($pdo, wsm_order_by_id($pdo, (int) $oG['id']));
@@ -396,10 +396,10 @@ ok('… et le mot affiché est un état, pas un ordre',
 // La preuve que le verrou n'est pas décoratif : le moteur refuse aussi.
 $avant = (string) wsm_order_by_id($pdo, (int) $oG['id'])['status'];
 wsm_order_status_set($pdo, (int) $oG['id'], 'wyslane', 'test');
-ok('et le moteur refuse pour de bon — l\'écran ne ment pas',
+ok('et le moteur refuse pour de bon, l\'écran ne ment pas',
    (string) wsm_order_by_id($pdo, (int) $oG['id'])['status'] === $avant);
 
-// L'ÉCRAN COUPE LA LISTE EN TROIS — l'étape actuelle, la suivante en grand,
+// L'ÉCRAN COUPE LA LISTE EN TROIS, l'étape actuelle, la suivante en grand,
 // le reste replié sous « Inny status ». Une étape qui tomberait entre deux
 // paquets disparaîtrait de l'interface SANS ERREUR : le bouton n'existerait
 // plus, et on croirait à une règle métier. On vérifie donc que les trois
@@ -430,7 +430,7 @@ ok('arrivé au bout, plus aucune étape n\'est mise en avant',
 // « Opłacone » était au milieu du chemin des étapes. Comme la plupart des
 // commandes sont « nowe », il ressortait en GRAND BOUTON sur presque chaque
 // ligne : le geste le plus visible de l'écran le plus utilisé proposait,
-// quarante fois par jour, quelque chose que personne ne devait faire —
+// quarante fois par jour, quelque chose que personne ne devait faire,
 // l'encaissement est écrit par tpay. Et il le faisait FAUX : la commande se
 // déclarait payée pendant que payment_status restait « oczekuje ».
 echo "\n-- pieniądze i paczka to dwie osie --\n";
@@ -455,7 +455,7 @@ ok('… et sa suite est toujours la préparation',
    (current(array_filter($etO, fn($e) => $e['etat'] === 'nastepny'))['code'] ?? '') === 'w_realizacji');
 
 // LE FOND : « payée » n'est pas un mot, c'est de l'argent. Quelle que soit la
-// porte, les deux champs et la date bougent ensemble — sinon on expédie sans
+// porte, les deux champs et la date bougent ensemble, sinon on expédie sans
 // avoir encaissé, le compteur « en attente de paiement » ment, et on relance
 // quelqu'un qui a payé.
 $oQ = $mk(['invoice' => 0]);
@@ -491,7 +491,7 @@ ok('… mais une commande neuve payée passe bien à « opłacone »',
 // LE DÉFAUT LE PLUS COÛTEUX DE CET ÉCRAN, et il ne provoquait aucune erreur :
 // wsm_orders_list() ne chargeait ni vat_eu ni vat_status. Les voyants et
 // l'annonce du document lisent EXACTEMENT ces champs-là. Une commande B2B au
-// numéro confirmé par VIES s'affichait donc « VIES — brak numeru VAT UE » et
+// numéro confirmé par VIES s'affichait donc « VIES, brak numeru VAT UE » et
 // annonçait un PARAGON… pendant que l'émission, qui travaille sur la commande
 // complète, produisait une FACTURE déposée au registre national. L'écran
 // disait le contraire de ce qu'il allait faire.
@@ -522,7 +522,7 @@ ok('un état inventé ne filtre rien plutôt que de casser',
 // ---- 8. LE CONTRÔLE D'AVANT-EXPÉDITION ------------------------------------
 //
 // Il décide ce qui part et ce qui reste. Les deux cas qui comptent : celui où
-// tout est là, et celui où la facture ne peut pas naître — aujourd'hui ça se
+// tout est là, et celui où la facture ne peut pas naître, aujourd'hui ça se
 // découvre APRÈS le clic, colis déjà expédié.
 echo "\n-- lista kontrolna przed wysyłką --\n";
 
@@ -545,7 +545,7 @@ ok('… et le manque est nommé, pas seulement signalé',
    str_contains(implode(' ', $pfB['blok']), 'rachunku'), $pfB['blok']);
 // La preuve que le blocage n'est pas décoratif : l'émission échoue vraiment.
 $dB = wsm_order_document($pdo, $mk(['company' => 'Zorza', 'nip' => $NIP_OK, 'invoice' => 1]), 'test');
-ok('et l\'émission refuse pour de bon — l\'écran ne bloque pas dans le vide',
+ok('et l\'émission refuse pour de bon, l\'écran ne bloque pas dans le vide',
    ($dB['doc'] ?? null) === null, $dB['raison'] ?? '');
 wsm_config_overlay(['invoice' => ['iban' => 'PL61 1090 1014 0000 0712 1981 2874']]);
 
@@ -581,7 +581,7 @@ foreach ($ids as $i) {
 // Un paragon s'imprimait dans la mise en page d'une FACTURE : une pleine
 // feuille A4 pour deux lignes d'achat, avec des colonnes et un cadre de
 // paiement qui ne le concernent pas. Il a maintenant sa forme de ticket, et
-// la seule vraie logique de cette page est le regroupement par taux — ce
+// la seule vraie logique de cette page est le regroupement par taux, ce
 // qu'un ticket porte, et ce qu'un comptable y cherche.
 echo "\n-- paragon: rozbicie PTU wedlug stawek --\n";
 $art = fn(float $taux, int $brut, int $vat) => ['vat_rate' => $taux, 'line_gross' => $brut, 'line_vat' => $vat];
@@ -598,7 +598,7 @@ ok('les groupes sortent triés', array_keys($g) === ['A', 'C'], array_keys($g));
 //
 // EN PAIRES, PAS EN TABLEAU ASSOCIATIF : PHP convertit une clé flottante en
 // entier, donc [0.23 => 'A', 0.08 => 'B', …] s'effondre sur la clé 0 et seule
-// la dernière survit. Écrit ainsi, ce test n'en vérifiait qu'un sur quatre —
+// la dernière survit. Écrit ainsi, ce test n'en vérifiait qu'un sur quatre,
 // et il passait au vert.
 foreach ([[0.23, 'A'], [0.08, 'B'], [0.05, 'C'], [0.0, 'D']] as [$t, $lettre]) {
     $u = wsm_paragon_ptu([$art((float) $t, 1000, 0)]);
@@ -617,5 +617,5 @@ ok('… et la somme des TVA fait la TVA totale',
    array_sum(array_column($tout, 'vat')) === 2300 + 400);
 ok('un document sans ligne ne produit aucun groupe', wsm_paragon_ptu([]) === []);
 
-echo "\n" . ($fail === 0 ? "OK" : "FAILED") . " — $pass passed, $fail failed\n";
+echo "\n" . ($fail === 0 ? "OK" : "FAILED") . ", $pass passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

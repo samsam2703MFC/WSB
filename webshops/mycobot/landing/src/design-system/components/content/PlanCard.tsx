@@ -5,12 +5,12 @@ import { Button } from '../core/Button';
 
 /**
  * Pricing card built from a `tfb_plans` row. The CTA starts a Stripe Checkout session
- * (`POST /api/checkout` with the plan's stripe_price_id) — the card only reports the click.
+ * (`POST /api/checkout` with the plan's stripe_price_id), the card only reports the click.
  */
 export interface PlanCardProps {
   /** Translated plan name (tfb_translations, entity_type='plan', field 'name'). */
   name: string;
-  /** Formatted amount, e.g. "89 €" — format tfb_plans.amount/currency before passing. */
+  /** Formatted amount, e.g. "89 €", format tfb_plans.amount/currency before passing. */
   priceLabel: string;
   /** Translated interval line, e.g. "/ mois par point de vente". */
   intervalLabel?: string | null;
@@ -18,7 +18,7 @@ export interface PlanCardProps {
   description?: string;
   /** Translated feature list (field 'features'). */
   features?: string[];
-  /** tfb_plans.is_featured — ink background, warm CTA, badge. Exactly one per grid. */
+  /** tfb_plans.is_featured, ink background, warm CTA, badge. Exactly one per grid. */
   featured?: boolean;
   /** Translated badge label; defaults to "Recommandé". */
   badgeLabel?: string;

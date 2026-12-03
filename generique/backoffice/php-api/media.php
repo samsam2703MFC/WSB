@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  media.php — photos produit envoyées depuis la console.
+//  media.php, photos produit envoyées depuis la console.
 //
 //  Un fichier envoyé par un navigateur n'est pas une image parce qu'il finit
 //  par « .jpg ». Il l'est parce qu'on a réussi à le décoder. C'est la règle ici :
 //  chaque envoi est décodé puis RÉ-ENCODÉ par GD. Ce qui ressort est une image
-//  fabriquée par nous — les métadonnées, les commentaires et tout ce qui
+//  fabriquée par nous, les métadonnées, les commentaires et tout ce qui
 //  aurait pu voyager dedans sont laissés à la porte.
 //
 //  Trois autres précautions :
@@ -19,7 +19,7 @@
 declare(strict_types=1);
 
 const WSM_MEDIA_MAX_BYTES = 8 * 1024 * 1024;   // 8 Mo à l'envoi
-const WSM_MEDIA_MAX_EDGE  = 1400;              // px — au-delà c'est du poids pour rien
+const WSM_MEDIA_MAX_EDGE  = 1400;              // px, au-delà c'est du poids pour rien
 const WSM_MEDIA_QUALITY   = 82;
 
 /** Dossier physique des médias, côté serveur comme en dépôt. */
@@ -51,7 +51,7 @@ function wsm_media_readers(): array {
  * @param array $file  une entrée de $_FILES
  * @param bool  $alpha Conserver la transparence. Vrai pour un LOGO, faux pour
  *   une photo de produit. Un logo aplati sur du crème ressort en rectangle
- *   sale dès qu'on le pose ailleurs que sur cette couleur exacte — sur une
+ *   sale dès qu'on le pose ailleurs que sur cette couleur exacte, sur une
  *   carte blanche, sur un bandeau sombre, à l'impression. Une photo, elle, n'a
  *   aucune transparence à préserver et gagne à peser moins.
  */
@@ -105,7 +105,7 @@ function wsm_media_store(array $file, bool $alpha = false): array {
     if (!is_writable($dir)) { imagedestroy($dst); return [null, 'katalog media/ nie jest zapisywalny']; }
 
     // JPEG n'a pas de canal alpha : pour un logo, c'est WebP ou PNG, jamais
-    // JPEG — sinon la transparence qu'on vient de préserver serait perdue à
+    // JPEG, sinon la transparence qu'on vient de préserver serait perdue à
     // l'écriture, sans erreur ni message.
     $webp = function_exists('imagewebp');
     $ext  = $webp ? 'webp' : ($alpha ? 'png' : 'jpg');
@@ -118,7 +118,7 @@ function wsm_media_store(array $file, bool $alpha = false): array {
     if (!$written) return [null, 'zapis nie powiódł się'];
     @chmod($path, 0644);
 
-    // Le nom lisible, tiré du nom du fichier envoyé — jamais son chemin.
+    // Le nom lisible, tiré du nom du fichier envoyé, jamais son chemin.
     $url = wsm_media_url($name);
     wsm_media_title_register($url, (string) ($file['name'] ?? ''));
     return [$url, null];
@@ -133,7 +133,7 @@ function wsm_media_delete(string $url): bool {
     if (!preg_match('#^media/([a-f0-9]{24}\.(webp|jpg|png))$#', $url, $m)) return false;
     $path = wsm_media_dir() . '/' . $m[1];
     if (!is_file($path) || !@unlink($path)) return false;
-    // Le nom part avec le fichier — sans jamais faire échouer la suppression.
+    // Le nom part avec le fichier, sans jamais faire échouer la suppression.
     // La fiche de la médiathèque et les versions JPEG des réseaux aussi.
     if (function_exists('wsm_pdo')) {
         try { wsm_media_title_set(wsm_pdo(), $url, ''); } catch (Throwable $e) {}
@@ -157,13 +157,13 @@ function wsm_media_valid_url(string $url): bool {
 //  LA MÉDIATHÈQUE. Les fichiers sont déposés depuis quatre écrans (produits,
 //  marques, réglages, pages) et personne ne les voyait ensemble : un dossier
 //  qui grossit, des fichiers orphelins, et aucun moyen de savoir lequel sert
-//  encore. La liste dit, pour chaque fichier, OÙ il est utilisé — et on ne
+//  encore. La liste dit, pour chaque fichier, OÙ il est utilisé, et on ne
 //  supprime que ce qui ne sert nulle part.
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
 //  LES NOMS. Un fichier s'appelle « 7d8fbbb829e6c2d6….webp » : stable, sûr,
-//  et illisible. L'ADRESSE ne change jamais — tout ce qui cite le fichier
+//  et illisible. L'ADRESSE ne change jamais, tout ce qui cite le fichier
 //  (produits, pages, sections, réglages) continue de marcher. Le NOM, lui,
 //  est pour les gens : pris du nom du fichier à l'envoi, modifiable dans
 //  Media, montré partout où l'on choisit une photo. Rangé à part, dans
@@ -214,7 +214,7 @@ function wsm_media_title_set(PDO $pdo, string $url, string $title, string $actor
     $title = wsm_media_title_clean($title);
     if ($title === '') { $pdo->prepare("DELETE FROM wsm_media WHERE url = ?")->execute([$url]); return true; }
     // UPDATE puis INSERT : MySQL compte 0 ligne pour une mise à jour identique,
-    // d'où l'INSERT sous try — la clé primaire tranche.
+    // d'où l'INSERT sous try, la clé primaire tranche.
     $up = $pdo->prepare("UPDATE wsm_media SET title = ?, updated_by = ? WHERE url = ?");
     $up->execute([$title, mb_substr($actor, 0, 120), $url]);
     if ($up->rowCount() === 0) {
@@ -232,7 +232,7 @@ function wsm_media_label(string $url, string $title): string {
     return preg_match('#^media/([a-f0-9]{8})#', $url, $m) ? 'plik ' . $m[1] : $url;
 }
 
-/** Enregistre le nom à l'envoi — sans jamais bloquer l'envoi (table absente, base en panne). */
+/** Enregistre le nom à l'envoi, sans jamais bloquer l'envoi (table absente, base en panne). */
 function wsm_media_title_register(string $url, string $origName): void {
     $t = wsm_media_title_from_filename($origName);
     if ($t === '' || !function_exists('wsm_pdo')) return;

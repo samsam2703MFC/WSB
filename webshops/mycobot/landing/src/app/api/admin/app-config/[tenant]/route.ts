@@ -7,7 +7,7 @@ import { REGISTRY, type ConfigValue } from '@/lib/config/registry';
 type Ctx = { params: Promise<{ tenant: string }> };
 
 /**
- * GET /api/admin/app-config/:tenant — the draft, resolved layer by layer.
+ * GET /api/admin/app-config/:tenant, the draft, resolved layer by layer.
  *
  * Returns the whole chain per key rather than the winning value alone, because the
  * console has to show *why* a value is what it is: "Surchargé" versus "Hérité" is
@@ -47,10 +47,10 @@ export async function GET(request: Request, ctx: Ctx) {
 }
 
 /**
- * PUT /api/admin/app-config/:tenant — patch the draft.
+ * PUT /api/admin/app-config/:tenant, patch the draft.
  * Body: { values: { "stock.threshold": 25, "theme.logo": null } }
  *
- * `null` removes the override so the value inherits again — it never stores a blank.
+ * `null` removes the override so the value inherits again, it never stores a blank.
  * Nothing here touches what the PWA is served; that needs an explicit publish.
  */
 export async function PUT(request: Request, ctx: Ctx) {

@@ -1,19 +1,19 @@
 <?php
 // ============================================================================
-//  e2e_mailtr.php — preuve que traduire le courrier ne détruit rien.
+//  e2e_mailtr.php, preuve que traduire le courrier ne détruit rien.
 //
 //  Ce qui est démontré, dans l'ordre du danger :
 //
 //   1. L'ORIGINAL NE BOUGE PAS. Ce que le client a écrit est la pièce. Une
 //      traduction qui remplacerait le corps du message ferait disparaître la
-//      seule version qui fasse foi — et une machine se trompe.
+//      seule version qui fasse foi, et une machine se trompe.
 //   2. LA DÉTECTION NE COÛTE RIEN ET NE MENT PAS. Un alphabet et huit mots
 //      outils reconnaissent le courrier réel sans appeler personne ; quand
 //      deux langues se disputent le texte, la fonction le DIT au lieu de
 //      trancher au hasard.
 //   3. ON NE PAIE UNE TRADUCTION QU'UNE FOIS. La base porte l'unicité, donc
 //      deux clics simultanés ne font pas deux appels facturés.
-//   4. SANS CLÉ, RIEN — et proprement.
+//   4. SANS CLÉ, RIEN, et proprement.
 //
 //  Aucun appel réseau : la clé est délibérément absente, et ce qui est testé
 //  est tout ce qui l'entoure. Un test qui appellerait l'API serait lent, cher
@@ -34,7 +34,7 @@ require_once dirname(__DIR__) . '/translate.php';
 require_once dirname(__DIR__) . '/mail.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end tłumaczenie poczty\n\n";
+echo "webshop_mrszoko, end-to-end tłumaczenie poczty\n\n";
 
 // ---- 1. La détection -------------------------------------------------------------
 echo "-- wykrywanie języka --\n";
@@ -60,10 +60,10 @@ ok('le slovaque n\'est pas pris pour du polonais', $vuSk !== 'pl', $vuSk);
 
 // LA RÉGRESSION EXACTE QUI A ÉTÉ TROUVÉE ICI : « köszönöm » porte trois « ö »,
 // et l'allemand gagnait sur un texte hongrois qui ne contient pas un mot
-// d'allemand. « ä ö ü » ne sont pas allemands — le hongrois, le turc, le
+// d'allemand. « ä ö ü » ne sont pas allemands, le hongrois, le turc, le
 // finnois et le suédois les emploient aussi. Seul « ß » l'est.
 [$vuHu] = wsm_tr_detect('köszönöm');
-ok('« köszönöm » seul n\'est pas de l\'allemand — trois ö ne font pas une langue',
+ok('« köszönöm » seul n\'est pas de l\'allemand, trois ö ne font pas une langue',
     $vuHu !== 'de', $vuHu);
 [$vuDe] = wsm_tr_detect('Grüße aus Berlin, vielen Dank');
 ok('mais « ß » reste un signe allemand sûr', $vuDe === 'de', $vuDe);
@@ -121,7 +121,7 @@ ok('une adresse inconnue retombe sur le polonais',
     wsm_tr_lang_client($pdo, "personne.$sfx@example.com") === 'pl');
 ok('une adresse vide aussi', wsm_tr_lang_client($pdo, '') === 'pl');
 
-// ---- 3. Sans clé, rien — et proprement -------------------------------------------------
+// ---- 3. Sans clé, rien, et proprement -------------------------------------------------
 echo "\n-- bez klucza nic, ale czysto --\n";
 wsm_config_overlay(['anthropic_api_key' => '']);
 ok('la traduction se déclare indisponible', wsm_tr_enabled() === false);
@@ -182,7 +182,7 @@ try {
                    VALUES (?,?,?,?,?,?,?)")
         ->execute([$idPl, 'pl', 'pl', 'x', 'x', 'test', date('Y-m-d H:i:s')]);
 } catch (Throwable $e) { $dup = true; }
-ok('la base refuse un doublon — c\'est elle le garde-fou, pas le code', $dup === true);
+ok('la base refuse un doublon, c\'est elle le garde-fou, pas le code', $dup === true);
 
 // ---- 6. Le message d'un inconnu ---------------------------------------------------------------
 echo "\n-- brzegi --\n";
@@ -195,5 +195,5 @@ $pdo->prepare("DELETE FROM wsm_messages WHERE id IN (?,?)")->execute([$idIn, $id
 $pdo->prepare("DELETE FROM wsm_orders WHERE code = ?")->execute(['MS-TR-' . strtoupper($sfx)]);
 wsm_config_overlay(['anthropic_api_key' => '']);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

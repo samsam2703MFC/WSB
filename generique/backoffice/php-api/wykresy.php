@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  wykresy.php — de petits graphiques rendus côté serveur, sans bibliothèque.
+//  wykresy.php, de petits graphiques rendus côté serveur, sans bibliothèque.
 //
 //  Les traits vivent dans un SVG étiré sur la zone du graphique (2 px qui ne
 //  s'épaississent pas, vector-effect) ; le texte, les points et les zones de
-//  survol sont du HTML placé en pourcentages — le texte garde sa taille sur
+//  survol sont du HTML placé en pourcentages, le texte garde sa taille sur
 //  un téléphone comme sur un écran large, et un point reste rond.
 //
 //  Règles tenues : un seul axe ; traits de 2 px ; colonnes ≤ 24 px, bout

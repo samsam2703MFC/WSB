@@ -1,9 +1,9 @@
 <?php
 // ============================================================================
-//  inpost.php — expédition des commandes par InPost (ShipX).
+//  inpost.php, expédition des commandes par InPost (ShipX).
 //
 //  Deux services : Paczkomat (le colis part vers un casier, identifié par son
-//  code — KRA010) et coursier (adresse complète). Le reste est commun : un
+//  code, KRA010) et coursier (adresse complète). Le reste est commun : un
 //  destinataire nommé, un téléphone à 9 chiffres, un poids et un gabarit.
 //
 //  La charge utile ShipX est construite ici et exposée telle quelle au
@@ -41,7 +41,7 @@ function wsm_inpost_geowidget_token(): string {
 //  CE QUE LE JETON DU SÉLECTEUR DIT DE LUI-MÊME
 //
 //  « Brak dostępu, sprawdź czy token został wygenerowany dla odpowiedniej
-//  witryny. » — c'est le sélecteur d'InPost qui écrit ça, dans la caisse, à la
+//  witryny. », c'est le sélecteur d'InPost qui écrit ça, dans la caisse, à la
 //  place de la carte. Le client ne peut plus choisir son Paczkomat.
 //
 //  La phrase ne dit pas CE QUI cloche, et c'est là tout le problème : la clé
@@ -52,7 +52,7 @@ function wsm_inpost_geowidget_token(): string {
 //   · la clé a expiré ;
 //   · on a collé la clé SERVEUR (ShipX) à la place de la clé du sélecteur.
 //
-//  On ne peut pas la vérifier auprès d'InPost — mais on n'en a pas besoin :
+//  On ne peut pas la vérifier auprès d'InPost, mais on n'en a pas besoin :
 //  c'est un JWT, et un JWT PORTE SES PROPRES DÉCLARATIONS EN CLAIR. On les
 //  lit, on les met à côté de l'adresse réelle de la boutique, et la console
 //  dit laquelle des trois causes s'applique, au lieu de renvoyer l'exploitant
@@ -128,14 +128,14 @@ function wsm_inpost_geo_verdict(string $hote): array {
     $d = wsm_inpost_geo_diag();
     $hote = strtolower(preg_replace('/:\d+$/', '', trim($hote)));
 
-    if (!$d['present']) return ['uwaga', 'Brak tokenu — mapa się nie pokazuje, klient wpisuje kod ręcznie.'];
+    if (!$d['present']) return ['uwaga', 'Brak tokenu, mapa się nie pokazuje, klient wpisuje kod ręcznie.'];
     if (!$d['jwt']) {
         return ['zle', 'To nie wygląda na token Geowidgetu (nie jest to JWT). '
                      . 'Czy nie wkleiłeś tu tokenu serwerowego ShipX?'];
     }
     if ($d['wygasl']) {
         return ['zle', 'Token wygasł ' . date('Y-m-d', (int) $d['exp'])
-                     . ' — to dlatego mapa odpowiada „Brak dostępu”. Wygeneruj nowy.'];
+                     . ', to dlatego mapa odpowiada „Brak dostępu”. Wygeneruj nowy.'];
     }
     if ($d['domeny']) {
         // La comparaison qui tranche : le jeton nomme des sites, la boutique
@@ -144,13 +144,13 @@ function wsm_inpost_geo_verdict(string $hote): array {
             $ok = $dm === $hote
                 || (str_starts_with($dm, '*.') && str_ends_with($hote, substr($dm, 1)));
             if ($ok) {
-                return ['ok', 'Token ważny dla ' . $dm . ' — zgadza się z adresem sklepu.'
+                return ['ok', 'Token ważny dla ' . $dm . ', zgadza się z adresem sklepu.'
                             . ($d['exp'] ? ' Wygasa ' . date('Y-m-d', (int) $d['exp']) . '.' : '')];
             }
         }
         return ['zle', 'Token wygenerowano dla: ' . implode(', ', $d['domeny'])
                      . '. Sklep działa pod adresem ' . $hote
-                     . ' — dlatego mapa odpowiada „Brak dostępu”. '
+                     . ', dlatego mapa odpowiada „Brak dostępu”. '
                      . 'Wygeneruj token dla tego adresu w panelu InPost.'];
     }
     // Un JWT valide qui ne nomme aucun site : on ne prétend pas savoir.
@@ -174,8 +174,8 @@ function wsm_inpost_payload(array $order): array {
     $locker = $order['delivery_method'] === 'inpost_locker';
 
     $receiver = [
-        'first_name'   => $order['first_name'] ?: '—',
-        'last_name'    => $order['last_name'] ?: '—',
+        'first_name'   => $order['first_name'] ?: '-',
+        'last_name'    => $order['last_name'] ?: '-',
         'email'        => $order['email'],
         'phone'        => $order['phone'],
     ];
@@ -238,7 +238,7 @@ function wsm_inpost_blockers(array $order): array {
 
 /**
  * Crée l'expédition chez InPost. Renvoie [ligne d'expédition, erreur|null].
- * Sans jeton, la ligne reste `do_utworzenia` — c'est un état d'attente, pas
+ * Sans jeton, la ligne reste `do_utworzenia`, c'est un état d'attente, pas
  * un échec : la commande est payée et le colis part à la main.
  */
 /**
@@ -246,7 +246,7 @@ function wsm_inpost_blockers(array $order): array {
  *
  * Sans lui, aucun test ne peut eprouver ce qui compte : un jeton perime, une
  * organisation qui n'est pas la notre, un colis passe en « doreczona ». Ce sont
- * exactement les cas qu'on ne peut pas provoquer a volonte — et exactement ceux
+ * exactement les cas qu'on ne peut pas provoquer a volonte, et exactement ceux
  * qui arrivent un mardi matin.
  *
  * @return callable(string $methode, string $chemin, ?array $corps): array{0:int,1:mixed}
@@ -283,7 +283,7 @@ function wsm_inpost_http(string $methode, string $chemin, ?array $corps = null):
  *
  * C'est la piece qui manquait pour finir l'integration. Jusqu'ici, coller un
  * jeton dans Ustawienia ne donnait aucun retour : on l'apprenait le jour ou un
- * client avait paye, quand la creation du colis echouait — commande encaissee,
+ * client avait paye, quand la creation du colis echouait, commande encaissee,
  * colis inexistant, et personne devant l'ecran a ce moment-la.
  *
  * ON INTERROGE L'ORGANISATION, pas une route quelconque : c'est le seul appel
@@ -295,7 +295,7 @@ function wsm_inpost_http(string $methode, string $chemin, ?array $corps = null):
 function wsm_inpost_diag(): array {
     $c = wsm_inpost_cfg();
     if ($c['token'] === '' && $c['organization_id'] === '') {
-        return ['zle', 'Brak tokenu i numeru organizacji — wpisz je w Ustawieniach.'];
+        return ['zle', 'Brak tokenu i numeru organizacji, wpisz je w Ustawieniach.'];
     }
     if ($c['token'] === '')           return ['zle', 'Brak tokenu ShipX.'];
     if ($c['organization_id'] === '') return ['zle', 'Brak numeru organizacji.'];
@@ -316,7 +316,7 @@ function wsm_inpost_diag(): array {
                      . '". Token i numer organizacji muszą pochodzić z tego samego środowiska.'];
     }
     if ($code < 200 || $code >= 300) {
-        return ['uwaga', 'ShipX odpowiedział ' . $code . ' — spróbuj ponownie za chwilę.'];
+        return ['uwaga', 'ShipX odpowiedział ' . $code . ', spróbuj ponownie za chwilę.'];
     }
     $nom = trim((string) ($res['name'] ?? ''));
     return ['ok', 'Połączenie działa: ' . ($nom !== '' ? $nom . ' ' : '')
@@ -328,7 +328,7 @@ function wsm_inpost_diag(): array {
  *
  * Sans ca, une commande restait « Wysłane » pour toujours : rien ne la faisait
  * passer a « Dostarczone », et rien ne signalait un retour. Le client, lui, le
- * voit sur le site du transporteur — la boutique etait le dernier endroit ou
+ * voit sur le site du transporteur, la boutique etait le dernier endroit ou
  * l'information arrivait.
  *
  * ON NE FAIT AVANCER QUE CE QUI AVANCE. Un colis « doreczona » met la commande
@@ -435,7 +435,7 @@ function wsm_inpost_create(PDO $pdo, array $order): array {
  *
  * Elle ne s'ouvre pas d'un simple lien : ShipX exige le jeton porteur, qu'un
  * navigateur n'a pas et ne doit pas avoir. La console la récupère donc
- * elle-même et la relaie — c'est le seul moyen d'imprimer l'étiquette
+ * elle-même et la relaie, c'est le seul moyen d'imprimer l'étiquette
  * OBLIGATOIRE (celle qui porte le code-barres) sans publier le jeton.
  *
  * On ne met pas le PDF en cache : une étiquette réimprimée doit être celle que
@@ -481,7 +481,7 @@ function wsm_inpost_label(array $shipment, string $format = 'pdf', string $size 
 /**
  * Le lien public de l'étiquette, tel que ShipX le publie parfois sur l'envoi.
  * Rangé sur l'expédition quand on le voit passer : il évite un aller-retour,
- * mais ne remplace pas wsm_inpost_label() — tous les comptes n'en ont pas.
+ * mais ne remplace pas wsm_inpost_label(), tous les comptes n'en ont pas.
  */
 function wsm_inpost_remember_label(PDO $pdo, int $orderId, string $url): void {
     if (!filter_var($url, FILTER_VALIDATE_URL)) return;

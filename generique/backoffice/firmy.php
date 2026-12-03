@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  firmy.php — Agenci AI → Firmy klientów.
+//  firmy.php, Agenci AI → Firmy klientów.
 //
 //  Les entreprises clientes de Trooper : état (essai, abonnement, suspendue),
 //  dates (fin d'essai, suppression programmée), agents et budgets, membres,
@@ -26,7 +26,7 @@ $id = (int) ($_GET['id'] ?? ($_POST['id'] ?? 0));
 $flash = ''; $kind = 'ok'; $link = '';
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!console_csrf_ok()) { http_response_code(400); exit('Bad request.'); }
-    if (!$isAdmin) { $flash = 'Tylko podgląd — brak uprawnień do zmian.'; $kind = 'err'; }
+    if (!$isAdmin) { $flash = 'Tylko podgląd, brak uprawnień do zmian.'; $kind = 'err'; }
     elseif (isset($_POST['przedluz'])) {
         [$ok, $flash] = wsm_ai_essai_prolonger($pdo, $id, (int) ($_POST['dni'] ?? 0), $kto);
         $kind = $ok ? 'ok' : 'err';
@@ -92,7 +92,7 @@ if (!$f):
         <td data-l="Firma"><a href="firmy.php?id=<?= (int) $r['id'] ?>"><b><?= h((string) $r['nom']) ?></b></a><br><small><?= h((string) $r['email']) ?></small></td>
         <td data-l="Stan"><?= agenci_etat((string) $r['etat']) ?></td>
         <td data-l="Koniec próby"><?= h(agenci_data($r['essai_fin'])) ?></td>
-        <td data-l="Usunięcie danych"><?= $r['donnees'] === 'conservees' ? '—' : h(AGENCI_DANE[$r['donnees']] ?? $r['donnees']) . ($r['purge_le'] ? ' ' . h(agenci_data($r['purge_le'])) : '') ?></td>
+        <td data-l="Usunięcie danych"><?= $r['donnees'] === 'conservees' ? '-' : h(AGENCI_DANE[$r['donnees']] ?? $r['donnees']) . ($r['purge_le'] ? ' ' . h(agenci_data($r['purge_le'])) : '') ?></td>
         <td data-l="Agenci" class="num"><?= (int) $r['postes'] ?></td>
         <td data-l="Osoby" class="num"><?= (int) $r['membres'] ?></td>
         <td data-l="Od"><?= h(agenci_data($r['created_at'])) ?></td>
@@ -126,11 +126,11 @@ else:
       <?php if ($f['etat'] === 'suspendu'): ?><p><b>Powód zawieszenia:</b> <?= h((string) $f['motif']) ?></p><?php endif; ?>
       <p>Próba: <?= h(agenci_data($f['essai_debut'])) ?> → <?= h(agenci_data($f['essai_fin'])) ?>
         <?= $f['etat'] === 'essai' ? ' (' . (int) wsm_ai_jours_restants($f) . ' dni)' : '' ?></p>
-      <p>Dane: <b><?= h(AGENCI_DANE[$f['donnees']] ?? $f['donnees']) ?></b><?= $f['purge_le'] ? ' — usunięcie ' . h(agenci_data($f['purge_le'], true)) : '' ?>
-        <?= $f['purge_faite'] ? ' — usunięte ' . h(agenci_data($f['purge_faite'], true)) : '' ?></p>
+      <p>Dane: <b><?= h(AGENCI_DANE[$f['donnees']] ?? $f['donnees']) ?></b><?= $f['purge_le'] ? ', usunięcie ' . h(agenci_data($f['purge_le'], true)) : '' ?>
+        <?= $f['purge_faite'] ? ', usunięte ' . h(agenci_data($f['purge_faite'], true)) : '' ?></p>
       <p>Tryb demonstracyjny: <?= $f['mode_demo'] ? 'tak' : 'nie' ?> · Limit firmy: <?= (int) $f['budget_global'] ?: 'brak' ?></p>
       <p>Zadania: <?= $taches ? h(implode(' · ', array_map(fn($k, $v) => (WSM_AI_STATUTS_TACHE[$k] ?? $k) . " $v", array_keys($taches), $taches))) : 'brak' ?>
-        <small class="muted">(bez treści — treść należy do klienta)</small></p>
+        <small class="muted">(bez treści, treść należy do klienta)</small></p>
     </div>
     <?php if ($isAdmin && $f['donnees'] !== 'supprimees'): ?>
     <div class="panel">
@@ -197,7 +197,7 @@ else:
       <h2>Osoby</h2>
       <?php if (!$membres): ?><p class="muted">Brak (dane usunięte).</p><?php endif; ?>
       <ul><?php foreach ($membres as $m): ?>
-        <li><?= h((string) $m['email']) ?> — <?= h(AGENCI_ROLE[$m['role']] ?? $m['role']) ?>
+        <li><?= h((string) $m['email']) ?>, <?= h(AGENCI_ROLE[$m['role']] ?? $m['role']) ?>
           <small class="muted"><?= $m['statut'] === 'desactive' ? 'wyłączony' : ($m['statut'] === 'invite' ? 'zaproszony' : 'ostatnio ' . h(agenci_data($m['last_login'], true))) ?></small></li>
       <?php endforeach; ?></ul>
       <h2 style="margin-top:18px">API klienta</h2>
@@ -210,14 +210,14 @@ else:
       <h2 style="margin-top:18px">Zużycie</h2>
       <?php if (!$conso): ?><p class="muted">Brak.</p><?php endif; ?>
       <ul><?php foreach ($conso as $c): ?>
-        <li><span class="mono"><?= h((string) $c['mois']) ?></span> — <?= (int) $c['c'] ?> kredytów, <?= (int) $c['a'] ?> wywołań, <?= h(agenci_usd((int) $c['k'])) ?></li>
+        <li><span class="mono"><?= h((string) $c['mois']) ?></span>, <?= (int) $c['c'] ?> kredytów, <?= (int) $c['a'] ?> wywołań, <?= h(agenci_usd((int) $c['k'])) ?></li>
       <?php endforeach; ?></ul>
     </div>
     <div class="panel">
       <h2>Dziennik</h2>
       <ul class="dziennik">
       <?php foreach ($journal as $j): ?>
-        <li><time><?= h(agenci_data((string) $j['created_at'], true)) ?></time><b><?= h((string) $j['action']) ?></b> — <?= h((string) $j['detail']) ?> <small class="muted"><?= h((string) $j['acteur']) ?></small></li>
+        <li><time><?= h(agenci_data((string) $j['created_at'], true)) ?></time><b><?= h((string) $j['action']) ?></b>, <?= h((string) $j['detail']) ?> <small class="muted"><?= h((string) $j['acteur']) ?></small></li>
       <?php endforeach; ?>
       </ul>
     </div>

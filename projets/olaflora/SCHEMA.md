@@ -1,4 +1,4 @@
-# Ola flora — schéma MariaDB et données de départ
+# Ola flora, schéma MariaDB et données de départ
 
 Source : spécification fonctionnelle (§3 schéma relationnel, §4 seed, §5 contradictions).
 Fichiers : `schema.sql` (82 tables, 191 clés étrangères) et `seed.sql`. Aucun code applicatif.
@@ -50,7 +50,7 @@ rattachées au tenant par leur parent, en cascade.
 
 ## Les 5 décisions du client et où elles vivent
 
-1. **Une seule chaîne de 7 étapes** — table ajoutée `of_stages` (seed : 7 étapes + `odrzucone`
+1. **Une seule chaîne de 7 étapes**, table ajoutée `of_stages` (seed : 7 étapes + `odrzucone`
    hors tableau). Slugs et libellés = modèle recommandé §2.3 (`zapytanie`, `rozmowa`,
    `oferta_wyslana`, `oferta_zaakceptowana`, `zadatek_oplacony`, `doplata_oplacona`,
    `zrealizowane`) ; la colonne `short_label` porte la formulation du client (zapytanie →
@@ -59,18 +59,18 @@ rattachées au tenant par leur parent, en cascade.
    `CHECK` sur `of_events.stage`. Les automatismes (`of_automation_rules.trigger_stage`)
    utilisent ces slugs ; la relance « podziękowanie D+2 » est rattachée à `zrealizowane`
    (§4.4 la plaçait sur « dopłata opłacona »).
-2. **Validité de l'offre 30 jours** — `of_settings.offer_validity_days = 30` ; conditions PDF
+2. **Validité de l'offre 30 jours**, `of_settings.offer_validity_days = 30` ; conditions PDF
    (`offer_pdf_terms_json`) cohérentes ; le SMS « Oferta wygasa za 7 dni » passe de D+7 à
    **D+23** pour rester vrai.
-3. **3 échéances 30 / 35 / 35** — `of_installment_templates` : I zadatek 30 % à la signature
+3. **3 échéances 30 / 35 / 35**, `of_installment_templates` : I zadatek 30 % à la signature
    (3 jours ouvrés), II 35 % D-90, III 35 % D-14 (Σ = 100) ; `deposit_pct = 30` (réglage et
    défaut de `of_offers.deposit_pct`). Les textes qui disaient « reste 14 jours avant »
    (mails `oferta_weselna`, `oferta_kreator`, conditions PDF) annoncent désormais les deux
    tranches de 35 %.
-4. **Prix du paquet de base = somme des articles = 267 500 gr** — `of_packages.fixed_price_gr`
+4. **Prix du paquet de base = somme des articles = 267 500 gr**, `of_packages.fixed_price_gr`
    est `NULL` pour tous les paquets (= somme des positions) ; `of_call_scripts.base_price_gr`
    et le réglage `call_base_price_gr` = 267500.
-5. **Un seul tenant, structure multi-tenant conservée** — `of_tenants` id 1 « Ola flora »
+5. **Un seul tenant, structure multi-tenant conservée**, `of_tenants` id 1 « Ola flora »
    (plan `studio`, actif), marque id 1 « ola flora » (`of`) ; les 3 plans plateforme et les
    réglages Stripe (vides) sont semés.
 
@@ -82,7 +82,7 @@ rattachées au tenant par leur parent, en cascade.
 - **Modèles de mail** : un seul système, syntaxe `{{x}}` ; les variables de la Poczta sont
   renommées (`{imiona}`→`{{para}}`, `{data}`→`{{data_wydarzenia}}`, `{telefon pracowni}`→
   `{{telefon}}`). Les 11 textes (3 Paramètres + 7 Poczta + texte du kreator) sont gardés,
-  chacun avec un code distinct — aucun texte du client perdu.
+  chacun avec un code distinct, aucun texte du client perdu.
 - **Automatismes** : AUTO (par étape) et RULES0 (par événement) fusionnés dans
   `of_automation_rules` (14 règles, colonne `code` ajoutée) ; « oferta bez odpowiedzi +4 j »
   fusionnée avec la relance D+3 de l'étape `oferta_wyslana`.

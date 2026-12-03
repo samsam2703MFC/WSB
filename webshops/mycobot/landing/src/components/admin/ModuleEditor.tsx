@@ -112,7 +112,7 @@ export function ModuleEditor({
     router.refresh();
   };
 
-  /** Moves a frame and persists the whole new order — sort_order is the carousel. */
+  /** Moves a frame and persists the whole new order, sort_order is the carousel. */
   const move = async (index: number, direction: -1 | 1) => {
     const target = index + direction;
     if (target < 0 || target >= shots.length) return;
@@ -218,7 +218,7 @@ export function ModuleEditor({
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
               {shots.length === 0 && (
                 <p style={{ font: 'var(--type-body)', color: 'var(--text-tertiary)' }}>
-                  Aucun screenshot — le carrousel affiche un emplacement nommé sur la landing.
+                  Aucun screenshot, le carrousel affiche un emplacement nommé sur la landing.
                 </p>
               )}
               {shots.map((s, i) => (

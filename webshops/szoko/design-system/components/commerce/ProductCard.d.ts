@@ -27,7 +27,7 @@ export interface ProductCardProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * Chocolate product tile for shop grids — image with badge & wishlist, origin/
+ * Chocolate product tile for shop grids, image with badge & wishlist, origin/
  * cocoa tags, serif name, rating, price and add-to-basket.
  *
  * @startingPoint section="Commerce" subtitle="Chocolate product tile for shop grids" viewport="360x460"

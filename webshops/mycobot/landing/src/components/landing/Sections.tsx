@@ -48,7 +48,7 @@ export function Hero({ payload, onDemo }: { payload: LandingPayload; onDemo: () 
 /** The product mock: a --radius-panel frame with a header strip, over an ember glow. */
 function HeroMock({ payload }: { payload: LandingPayload }) {
   const t = useT(payload);
-  // The three rows stand in for the console's module list — abbreviated content,
+  // The three rows stand in for the console's module list, abbreviated content,
   // real component vocabulary.
   const rows: [string, string, 'success' | 'warm', string][] = [
     [payload.modules[0]?.name ?? 'Shop', payload.modules[0]?.icon ?? 'shopping-cart', 'success', t('mock.active')],
@@ -108,9 +108,9 @@ export function BrandStrip({ payload }: { payload: LandingPayload }) {
             // eslint-disable-next-line @next/next/no-img-element
             <img key={b.slug} src={b.logoPath} alt={b.name} height={26} style={{ height: 26, width: 'auto', opacity: 0.82 }} />
           ) : (
-            // No tfb_brands.logo_path uploaded yet — a dashed name chip stands in
+            // No tfb_brands.logo_path uploaded yet, a dashed name chip stands in
             // rather than an invented mark.
-            <span key={b.slug} title={`tfb_brands.logo_path — ${b.slug}`} style={{
+            <span key={b.slug} title={`tfb_brands.logo_path, ${b.slug}`} style={{
               display: 'inline-flex', alignItems: 'center', height: 34, padding: '0 12px',
               border: '1px dashed var(--border-inverse)', borderRadius: 'var(--radius-sm)',
               font: 'var(--weight-semibold) var(--text-base)/1 var(--font-display)', color: 'rgba(255,255,255,0.62)',
@@ -122,7 +122,7 @@ export function BrandStrip({ payload }: { payload: LandingPayload }) {
   );
 }
 
-/* --------------------------------------------- Modules — layout A (grid) ---- */
+/* --------------------------------------------- Modules, layout A (grid) ---- */
 
 export function ModulesGrid({ payload }: { payload: LandingPayload }) {
   const t = useT(payload);
@@ -304,8 +304,8 @@ export function Pricing({
 /* --------------------------------------------------------- Module detail ---- */
 
 /**
- * Le franchiseur d'abord, l'outil ensuite. Chaque carte met sa phrase — celle
- * qu'il dit vraiment en rendez-vous — face à ce que l'exploitation écrite en fait.
+ * Le franchiseur d'abord, l'outil ensuite. Chaque carte met sa phrase, celle
+ * qu'il dit vraiment en rendez-vous, face à ce que l'exploitation écrite en fait.
  *
  * Cinq paires, numérotées dans les traductions (pain.1p / pain.1a …), pour qu'on
  * puisse en ajouter ou en retirer depuis le back-office sans toucher au code.
@@ -347,7 +347,7 @@ export function Pains({ payload }: { payload: LandingPayload }) {
   );
 }
 
-/** Layout C — the page tfb_modules.redirect_url opens. */
+/** Layout C, the page tfb_modules.redirect_url opens. */
 export function ModuleDetail({
   payload,
   moduleKey,

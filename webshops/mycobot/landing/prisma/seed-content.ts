@@ -3,7 +3,7 @@
  * handoff (ui_kits/landing/landing-data.v2.js).
  *
  * FR is authored and is the fallback. EN and AR are authored. NL / DE / PL / UK / RU
- * are deliberately absent so they exercise the real fallback path — add rows through
+ * are deliberately absent so they exercise the real fallback path, add rows through
  * the back office's translation editor as translators deliver.
  *
  * AR is translator-review quality, not final. See README.
@@ -24,7 +24,7 @@ export const LANGUAGES = [
   { code: 'ar', name: 'العربية', isRtl: true, isDefault: false, sortOrder: 8 },
 ];
 
-/** tfb_sections — the order the landing renders in. */
+/** tfb_sections, the order the landing renders in. */
 export const SECTIONS = [
   { key: 'hero', type: 'hero', sortOrder: 1, isActive: true },
   // Ce que le franchiseur vit, avant ce que l'outil fait. Les paires
@@ -42,7 +42,7 @@ export const SECTIONS = [
 ];
 
 /**
- * tfb_brands — vide, et c'est délibéré.
+ * tfb_brands, vide, et c'est délibéré.
  *
  * La maquette listait six enseignes (Belleville Bistro, Kebab House, Sushi Loop,
  * Café Nord, Pasta Bar, Green Bowl) : aucune n'est cliente, toutes étaient
@@ -55,7 +55,7 @@ export const SECTIONS = [
 export const BRANDS: { slug: string; name: string; sortOrder: number }[] = [];
 
 /**
- * tfb_modules — vide, et c'est le point.
+ * tfb_modules, vide, et c'est le point.
  *
  * La maquette posait sept modules (shop, invoicing, offers, scan, marketing,
  * ceobot, pwa) dont aucun n'existait : ni dépôt, ni écran, ni ligne de code. Les
@@ -63,7 +63,7 @@ export const BRANDS: { slug: string; name: string; sortOrder: number }[] = [];
  * fiche `.tfb/module.json` que `npm run sync:modules` charge en base.
  *
  * Conséquence assumée : après `npm run seed`, la grille des modules est vide.
- * Elle se remplit à la première sync — voir README, « Rester à jour ».
+ * Elle se remplit à la première sync, voir README, « Rester à jour ».
  */
 export const MODULES: {
   key: string; slug: string; icon: string; moduleGroup: string;
@@ -79,7 +79,7 @@ export const MODULES: {
  * vrai, plutôt qu'un prix inventé, qui ne l'est pas.
  *
  * Renseignez les montants ici, ou dans le back-office (Tarifs), quand ils sont
- * arrêtés — et le `stripe_price_id` correspondant pour activer le paiement.
+ * arrêtés, et le `stripe_price_id` correspondant pour activer le paiement.
  */
 export const PLANS = [
   { key: 'starter', amount: null as number | null, currency: 'EUR', interval: 'month', isFeatured: false, stripePriceId: null, sortOrder: 1 },
@@ -95,17 +95,17 @@ export const UI_STRINGS: Record<AuthoredLocale, Record<string, string>> = {
   fr: {
     'pain.eyebrow': 'Le vrai enjeu',
     'pain.title': 'Un réseau ne se vend pas sur le talent de son fondateur',
-    'pain.lead': 'Il se reprend — par un nouveau franchisé, un nouveau directeur, un repreneur. Ce qui n’est écrit nulle part ne se transmet pas, et ce qui ne se transmet pas ne se valorise pas.',
+    'pain.lead': 'Il se reprend, par un nouveau franchisé, un nouveau directeur, un repreneur. Ce qui n’est écrit nulle part ne se transmet pas, et ce qui ne se transmet pas ne se valorise pas.',
     'pain.1p': '« Le savoir-faire est dans la tête de deux personnes. »',
     'pain.1a': 'Les procédures deviennent des checklists exécutées en magasin, horodatées et attribuées. Ce qui est fait est prouvable, et ce qui s’apprend s’apprend sur l’outil.',
     'pain.2p': '« Chaque point de vente fait un peu à sa façon. »',
-    'pain.2a': 'Le catalogue, les prix et les formules sont décidés au siège et appliqués partout. Ce qui est local reste local — et c’est vous qui décidez de la frontière.',
+    'pain.2a': 'Le catalogue, les prix et les formules sont décidés au siège et appliqués partout. Ce qui est local reste local, et c’est vous qui décidez de la frontière.',
     'pain.3p': '« Je découvre les chiffres à la fin du mois, quand ils arrivent. »',
     'pain.3a': 'Commandes, préparation, livraisons et incidents remontent au fil de l’eau, consolidés par enseigne. Vous arrêtez de relancer pour savoir où vous en êtes.',
     'pain.4p': '« Ouvrir un point de vente prend six mois de bricolage. »',
     'pain.4a': 'Un magasin de plus est une fiche à créer : il hérite du catalogue, des règles et des droits du réseau. La duplication est le fonctionnement normal, pas un projet.',
     'pain.5p': '« À la revente, on me demandera des preuves, pas des intentions. »',
-    'pain.5a': 'Un historique continu par magasin : vendu, contrôlé, livré, réclamé. C’est ce qu’un repreneur ou un investisseur regarde — et c’est ce qui se valorise.',
+    'pain.5a': 'Un historique continu par magasin : vendu, contrôlé, livré, réclamé. C’est ce qu’un repreneur ou un investisseur regarde, et c’est ce qui se valorise.',
     'nav.modules': 'Modules', 'nav.pricing': 'Tarifs', 'nav.contact': 'Contact', 'nav.signin': 'Connexion',
     'cta.demo': 'Demander une démo', 'cta.start': 'Commencer',
     'hero.eyebrow': 'Franchise et chaînes de magasins · Outils d’exploitation',
@@ -148,31 +148,31 @@ export const UI_STRINGS: Record<AuthoredLocale, Record<string, string>> = {
     'contact.name': 'Nom', 'contact.email': 'E-mail professionnel', 'contact.company': 'Société', 'contact.message': 'Message',
     'contact.send': 'Envoyer', 'contact.sent': 'Message reçu', 'contact.sentmsg': 'Nous répondons sous un jour ouvré.',
     'contact.error': 'Envoi impossible', 'contact.errormsg': 'Vérifiez votre e-mail et réessayez.',
-    'contact.mail': 'contact@franchisebuddy.eu', 'contact.hours': 'Lun — ven, 9h — 18h CET',
+    'contact.mail': 'contact@franchisebuddy.eu', 'contact.hours': 'Lun, ven, 9h, 18h CET',
     'footer.product': 'Produit', 'footer.company': 'Société', 'footer.legal': 'Mentions légales', 'footer.langs': 'Langues',
     'footer.tagline': 'ERP SaaS pour les franchises et chaînes de magasins en restauration et retail.',
     'footer.company.items': 'À propos|Sécurité|Contact',
     'footer.legal.items': 'Mentions légales|CGU|Sous-traitants',
-    'footer.rights': '© 2026 The Franchise Buddy — ERP SaaS',
+    'footer.rights': '© 2026 The Franchise Buddy, ERP SaaS',
     'demo.title': 'Demander une démo', 'demo.desc': 'Trente minutes, vos données, aucune diapositive.',
     'demo.locations': 'Points de vente', 'demo.cancel': 'Annuler', 'demo.confirm': 'Demander un créneau',
-    'checkout.title': 'Redirection vers Stripe', 'checkout.stub': 'Stripe n’est pas encore configuré — aucune session créée.',
+    'checkout.title': 'Redirection vers Stripe', 'checkout.stub': 'Stripe n’est pas encore configuré, aucune session créée.',
     'brand.name': 'The Franchise Buddy',
   },
   en: {
     'pain.eyebrow': 'The real stake',
     'pain.title': 'A network is not sold on its founder\'s talent',
-    'pain.lead': 'It is taken over — by a new franchisee, a new director, a buyer. What is written down nowhere cannot be handed over, and what cannot be handed over cannot be valued.',
+    'pain.lead': 'It is taken over, by a new franchisee, a new director, a buyer. What is written down nowhere cannot be handed over, and what cannot be handed over cannot be valued.',
     'pain.1p': '“The know-how is in two people\'s heads.”',
     'pain.1a': 'Procedures become checklists executed in store, timestamped and attributed. What was done is provable, and what has to be learned is learned on the tool.',
     'pain.2p': '“Every store does it slightly its own way.”',
-    'pain.2a': 'Catalogue, prices and bundles are decided at head office and applied everywhere. What is local stays local — and you draw that line.',
+    'pain.2a': 'Catalogue, prices and bundles are decided at head office and applied everywhere. What is local stays local, and you draw that line.',
     'pain.3p': '“I find out the numbers at month end, when they arrive.”',
     'pain.3a': 'Orders, preparation, deliveries and incidents come up as they happen, consolidated per brand. You stop chasing people to know where you stand.',
     'pain.4p': '“Opening a store takes six months of improvising.”',
     'pain.4a': 'One more store is one more record: it inherits the network\'s catalogue, rules and rights. Duplication is the normal mode, not a project.',
     'pain.5p': '“At resale, they will ask me for evidence, not intentions.”',
-    'pain.5a': 'A continuous per-store history: sold, checked, delivered, disputed. That is what a buyer or an investor looks at — and what gets valued.',
+    'pain.5a': 'A continuous per-store history: sold, checked, delivered, disputed. That is what a buyer or an investor looks at, and what gets valued.',
     'nav.modules': 'Modules', 'nav.pricing': 'Pricing', 'nav.contact': 'Contact', 'nav.signin': 'Sign in',
     'cta.demo': 'Book a demo', 'cta.start': 'Get started',
     'hero.eyebrow': 'Franchise networks and store chains · Operations tooling',
@@ -213,25 +213,25 @@ export const UI_STRINGS: Record<AuthoredLocale, Record<string, string>> = {
     'contact.name': 'Name', 'contact.email': 'Work email', 'contact.company': 'Company', 'contact.message': 'Message',
     'contact.send': 'Send', 'contact.sent': 'Message received', 'contact.sentmsg': 'We reply within one business day.',
     'contact.error': 'Could not send', 'contact.errormsg': 'Check your email address and try again.',
-    'contact.mail': 'contact@franchisebuddy.eu', 'contact.hours': 'Mon — Fri, 9am — 6pm CET',
+    'contact.mail': 'contact@franchisebuddy.eu', 'contact.hours': 'Mon, Fri, 9am, 6pm CET',
     'footer.product': 'Product', 'footer.company': 'Company', 'footer.legal': 'Legal', 'footer.langs': 'Languages',
     'footer.tagline': 'ERP SaaS for franchises and store chains in food and retail.',
     'footer.company.items': 'About|Security|Contact',
     'footer.legal.items': 'Legal notice|Terms|Sub-processors',
-    'footer.rights': '© 2026 The Franchise Buddy — ERP SaaS',
+    'footer.rights': '© 2026 The Franchise Buddy, ERP SaaS',
     'demo.title': 'Book a demo', 'demo.desc': 'Thirty minutes, your data, no slides.',
     'demo.locations': 'Stores', 'demo.cancel': 'Cancel', 'demo.confirm': 'Request a slot',
-    'checkout.title': 'Redirecting to Stripe', 'checkout.stub': 'Stripe is not configured yet — no session was created.',
+    'checkout.title': 'Redirecting to Stripe', 'checkout.stub': 'Stripe is not configured yet, no session was created.',
     'brand.name': 'The Franchise Buddy',
   },
   ar: {
     'pain.eyebrow': 'الرهان الحقيقي',
     'pain.title': 'الشبكة لا تُباع بموهبة مؤسّسها',
-    'pain.lead': 'بل تُستلم — من صاحب امتياز جديد أو مدير جديد أو مشترٍ. ما لا يُكتب لا يُسلَّم، وما لا يُسلَّم لا تُقدَّر قيمته.',
+    'pain.lead': 'بل تُستلم, من صاحب امتياز جديد أو مدير جديد أو مشترٍ. ما لا يُكتب لا يُسلَّم، وما لا يُسلَّم لا تُقدَّر قيمته.',
     'pain.1p': '«المعرفة في رأسي شخصين.»',
     'pain.1a': 'الإجراءات تصير قوائم مهام تُنفَّذ في الفرع، بختم زمني واسم منفّذها. ما أُنجز يمكن إثباته، وما يُتعلَّم يُتعلَّم على الأداة.',
     'pain.2p': '«كل فرع يعمل بطريقته قليلًا.»',
-    'pain.2a': 'الكتالوج والأسعار والصيغ تُقرَّر في المقر وتُطبَّق في كل مكان. وما هو محلي يبقى محليًا — وأنت من يرسم الحد.',
+    'pain.2a': 'الكتالوج والأسعار والصيغ تُقرَّر في المقر وتُطبَّق في كل مكان. وما هو محلي يبقى محليًا, وأنت من يرسم الحد.',
     'pain.3p': '«أكتشف الأرقام في آخر الشهر، إن وصلت.»',
     'pain.3a': 'الطلبات والتحضير والتسليمات والحوادث تصعد أولًا بأول، مجمّعة لكل علامة. تتوقف عن المطالبة لتعرف أين أنت.',
     'pain.4p': '«افتتاح فرع يستغرق ستة أشهر من الارتجال.»',
@@ -278,21 +278,21 @@ export const UI_STRINGS: Record<AuthoredLocale, Record<string, string>> = {
     'contact.name': 'الاسم', 'contact.email': 'البريد المهني', 'contact.company': 'الشركة', 'contact.message': 'الرسالة',
     'contact.send': 'إرسال', 'contact.sent': 'تم استلام الرسالة', 'contact.sentmsg': 'نرد خلال يوم عمل واحد.',
     'contact.error': 'تعذّر الإرسال', 'contact.errormsg': 'تحقّق من بريدك وأعد المحاولة.',
-    'contact.mail': 'contact@franchisebuddy.eu', 'contact.hours': 'الاثنين — الجمعة، 9 — 18 بتوقيت وسط أوروبا',
+    'contact.mail': 'contact@franchisebuddy.eu', 'contact.hours': 'الاثنين, الجمعة، 9, 18 بتوقيت وسط أوروبا',
     'footer.product': 'المنتج', 'footer.company': 'الشركة', 'footer.legal': 'إشعارات قانونية', 'footer.langs': 'اللغات',
     'footer.tagline': 'نظام ERP سحابي لشبكات الامتياز وسلاسل المتاجر في المطاعم والتجزئة.',
     'footer.company.items': 'من نحن|الأمان|اتصل بنا',
     'footer.legal.items': 'إشعارات قانونية|الشروط|المعالجون الفرعيون',
-    'footer.rights': '© 2026 The Franchise Buddy — ERP SaaS',
+    'footer.rights': '© 2026 The Franchise Buddy, ERP SaaS',
     'demo.title': 'اطلب عرضًا توضيحيًا', 'demo.desc': 'ثلاثون دقيقة، بياناتك، بلا عروض تقديمية.',
     'demo.locations': 'نقاط البيع', 'demo.cancel': 'إلغاء', 'demo.confirm': 'اطلب موعدًا',
-    'checkout.title': 'إعادة التوجيه إلى Stripe', 'checkout.stub': 'لم يُضبط Stripe بعد — لم تُنشأ أي جلسة.',
+    'checkout.title': 'إعادة التوجيه إلى Stripe', 'checkout.stub': 'لم يُضبط Stripe بعد, لم تُنشأ أي جلسة.',
     'brand.name': 'The Franchise Buddy',
   },
 };
 
 /**
- * tfb_translations, entity_type='module' — vide pour la même raison que MODULES.
+ * tfb_translations, entity_type='module', vide pour la même raison que MODULES.
  * La copie de chaque module (nom, description, explication, fonctions) vit dans
  * le `.tfb/module.json` de son dépôt, en français et en anglais, et arrive par
  * la sync. Le type reste exporté : le back-office et la sync s'y appuient.
@@ -340,7 +340,7 @@ export const PLAN_STRINGS: Record<AuthoredLocale, Record<string, PlanCopy>> = {
  * messages.
  */
 export const CONTACT_MESSAGES = [
-  { name: 'Exemple — direction réseau', email: 'demo-1@example.com', company: 'Enseigne de démonstration', languageCode: 'fr', status: 'new', message: 'Message d’exemple : nous ouvrons douze points de vente l’an prochain, peut-on voir la console marque et les tournées de livraison en démo ?' },
-  { name: 'Exemple — franchisé', email: 'demo-2@example.com', company: 'Point de vente de démonstration', languageCode: 'fr', status: 'new', message: 'Message d’exemple : est-ce que la console franchisé gère les clients professionnels et les créneaux de livraison ?' },
-  { name: 'Exemple — message lu', email: 'demo-3@example.com', company: 'Enseigne de démonstration', languageCode: 'en', status: 'read', message: 'Sample message: can the kitchen app and the signage run in a store with an unreliable connection?' },
+  { name: 'Exemple, direction réseau', email: 'demo-1@example.com', company: 'Enseigne de démonstration', languageCode: 'fr', status: 'new', message: 'Message d’exemple : nous ouvrons douze points de vente l’an prochain, peut-on voir la console marque et les tournées de livraison en démo ?' },
+  { name: 'Exemple, franchisé', email: 'demo-2@example.com', company: 'Point de vente de démonstration', languageCode: 'fr', status: 'new', message: 'Message d’exemple : est-ce que la console franchisé gère les clients professionnels et les créneaux de livraison ?' },
+  { name: 'Exemple, message lu', email: 'demo-3@example.com', company: 'Enseigne de démonstration', languageCode: 'en', status: 'read', message: 'Sample message: can the kitchen app and the signage run in a store with an unreliable connection?' },
 ];

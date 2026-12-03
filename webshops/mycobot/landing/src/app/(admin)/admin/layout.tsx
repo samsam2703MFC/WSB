@@ -3,14 +3,14 @@ import type { Metadata } from 'next';
 import '../../globals.css';
 
 /**
- * Root layout for the back office — a second root layout, in its own route group,
+ * Root layout for the back office, a second root layout, in its own route group,
  * because the console is French-only LTR while the landing mirrors across 8 locales.
  *
  * The rail and the auth gate live in (console)/layout.tsx so /admin/login can
  * render without them.
  */
 export const metadata: Metadata = {
-  title: 'TFB Admin — Back office',
+  title: 'TFB Admin, Back office',
   robots: { index: false, follow: false },
   icons: { icon: '/brand/logo-mark.png' },
 };

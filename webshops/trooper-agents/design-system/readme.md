@@ -1,4 +1,4 @@
-# Trooper — design system
+# Trooper, design system
 
 Boutique d'agents IA pour les entreprises (abonnements mensuels), avec l'espace
 client Trooper (`generique/trooper/`). Même habit que MyCobotBuddy, dont il est
@@ -9,9 +9,9 @@ boutique commune, **ultra-minimaliste**, aux couleurs de **Trooper** (« Troop �
 l'assistant IA de la société), avec **seulement le logo de Troop, de temps en
 temps, petit**. Pas de mascotte en grand, pas d'effets « dessin animé ».
 Le même jour, des précisions : **le vrai Troop, en bleu, comme logo**, et **pas de
-pilules — des rectangles aux coins arrondis partout, un trait plus fin**.
+pilules, des rectangles aux coins arrondis partout, un trait plus fin**.
 
-Source des couleurs et du logo : le handoff « Trooper — assistant IA mobile »
+Source des couleurs et du logo : le handoff « Trooper, assistant IA mobile »
 (28/11/2026), planches du robot (`packs/`).
 
 ## Ce que la boutique reçoit
@@ -21,7 +21,7 @@ Source des couleurs et du logo : le handoff « Trooper — assistant IA mobile �
 | `--brand-700` / `--brand-900` | `#1B1F4B` | la marine de Troop : contours et écran du robot |
 | `--action` / `--on-action` | `#1B1F4B` / `#FFFFFF` | UN bouton : la pilule marine, partout |
 | `--accent-500` | `#1B1F4B` | monochrome : l'accent est la marine |
-| `--accent-400` | `#FFC933` | le jaune de Troop (yeux, antenne) — seulement en sur-titre sur fond marine |
+| `--accent-400` | `#FFC933` | le jaune de Troop (yeux, antenne), seulement en sur-titre sur fond marine |
 | `--accent-600` (sur-titres sur clair) | `#5C5F7E` | gris marine discret (6:1 sur blanc) |
 | `--paper` (fond de page) | `#FFFFFF` | blanc, comme chez Apple |
 | `--paper-soft` (bandes, pied) | `#F5F5F8` | le `#F5F5F7` d'Apple, à peine teinté lavande |
@@ -37,7 +37,7 @@ Wygląd : boutons à la couleur de marque (`przyciski: marka`), Inter pour tout.
 
 ## Le logo de Troop, et où il paraît
 
-`assets/logo.svg` : **le vrai Troop, en entier** — la planche TRP-001
+`assets/logo.svg` : **le vrai Troop, en entier**, la planche TRP-001
 « Content » tirée telle quelle du handoff (tête, corps, bras ; contour marine,
 écran marine, yeux jaunes), posée sur une tuile bleue `#3D5AFE` aux coins
 arrondis, comme une icône d'app. Il est dans l'en-tête, le pied et l'onglet.
@@ -73,12 +73,12 @@ vignettes, le style de la page reste Apple.
 
 ## Interrupteurs (`ds.json`)
 
-- `agenci: true` — le module Agents IA (console « Agenci AI », provisionnement
+- `agenci: true`, le module Agents IA (console « Agenci AI », provisionnement
   au paiement, espace client `/trooper/`). Débrayable dans la console
   (Funkcje), comme les autres.
-- `tryby: false` — pas de mode « Rozwiązania » : il est propre aux cobots.
-- `asystent: "Troop"` — la recherche de la boutique porte le nom de Troop.
-- `ceny_eur: ["en", "fr"]` — prix montrés en euros en anglais et en français.
+- `tryby: false`, pas de mode « Rozwiązania » : il est propre aux cobots.
+- `asystent: "Troop"`, la recherche de la boutique porte le nom de Troop.
+- `ceny_eur: ["en", "fr"]`, prix montrés en euros en anglais et en français.
 
 ## `theme.css` est court exprès
 
@@ -104,7 +104,7 @@ cyrillic-ext. Source : paquets npm `@fontsource-variable/inter`,
 - 12/11/2026 : première version (spécification « Franchise Generation »,
   marine `#0A1C33` + émeraude `#02C9A0`, Archivo + Inter).
 - 26/11/2026 : refonte « pro » B2B (accueil marine à deux colonnes).
-- 03/12/2026 : Trooper — copie pour la boutique d'agents IA ; retrait des
+- 03/12/2026 : Trooper, copie pour la boutique d'agents IA ; retrait des
   kits cobots et des assistants métier cobots ; ajout des postes Trooper.
 - 29/11/2026 (MyCobotBuddy) : style Apple ultra-minimaliste aux couleurs de Trooper (ce
   fichier). L'accueil marine, l'émeraude, Archivo et le monogramme provisoire

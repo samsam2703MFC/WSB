@@ -1,18 +1,18 @@
 <?php
 // ============================================================================
-//  brand.php — les marques, et leur logo.
+//  brand.php, les marques, et leur logo.
 //
 //  Une marque est une entité à part entière, pas une chaîne recopiée sur
 //  chaque produit. C'est ce qui permet de corriger une orthographe, de
 //  remplacer un logo ou d'ajouter l'adresse du site UNE fois, et de le voir
-//  partout — plutôt que de repasser sur quarante fiches.
+//  partout, plutôt que de repasser sur quarante fiches.
 //
 //  Trois règles, dans l'ordre :
 //
 //   1. LE LOGO GARDE SA TRANSPARENCE. Un logo aplati sur un fond crème
 //      ressort en rectangle sale dès qu'on le pose sur autre chose que la
 //      couleur d'origine. Il passe donc par une variante du stockage média
-//      qui préserve le canal alpha — contrairement aux photos de produit,
+//      qui préserve le canal alpha, contrairement aux photos de produit,
 //      qu'on a raison d'aplatir.
 //   2. ON NE SUPPRIME PAS UNE MARQUE PORTÉE PAR DES PRODUITS. Même règle que
 //      pour un produit référencé par une commande : on la désactive. Elle
@@ -76,7 +76,7 @@ function wsm_brand(PDO $pdo, int $id): ?array {
     return $st->fetch() ?: null;
 }
 
-/** Combien de produits portent chaque marque — pour la console, et pour savoir
+/** Combien de produits portent chaque marque, pour la console, et pour savoir
  *  si une suppression est encore permise. */
 function wsm_brand_counts(PDO $pdo): array {
     try {
@@ -167,7 +167,7 @@ function wsm_brand_save(PDO $pdo, array $in, array $file = [], ?int $id = null):
 }
 
 /**
- * Supprime une marque — seulement si aucun produit ne la porte. Sinon on
+ * Supprime une marque, seulement si aucun produit ne la porte. Sinon on
  * refuse et on dit combien : désactiver est le bon geste, parce qu'effacer
  * laisserait des fiches pointant dans le vide.
  *
@@ -179,7 +179,7 @@ function wsm_brand_delete(PDO $pdo, int $id): array {
     $n = wsm_brand_counts($pdo)[$id] ?? 0;
     if ($n > 0) {
         return [false, 'marka jest przypisana do ' . $n . ' ' . ($n === 1 ? 'produktu' : 'produktów')
-                     . ' — wyłącz ją zamiast usuwać'];
+                     . ', wyłącz ją zamiast usuwać'];
     }
     $pdo->prepare("DELETE FROM wsm_brands WHERE id = ?")->execute([$id]);
     if (($b['logo_url'] ?? '') !== '') wsm_media_delete((string) $b['logo_url']);

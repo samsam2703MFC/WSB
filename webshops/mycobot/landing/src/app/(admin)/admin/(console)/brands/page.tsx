@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { BrandsTable } from '@/components/admin/ContentScreens';
 
-/** tfb_brands — the landing's trust strip. */
+/** tfb_brands, the landing's trust strip. */
 export default async function BrandsPage() {
   const brands = await prisma.brand.findMany({ orderBy: { sortOrder: 'asc' } });
   return (

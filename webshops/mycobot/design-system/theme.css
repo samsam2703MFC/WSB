@@ -1,7 +1,7 @@
-/* MyCobotBuddy — retouches de composants, « style Apple ».
+/* MyCobotBuddy, retouches de composants, « style Apple ».
    Décisions du 29/11/2026 : garder le style Apple de la boutique commune,
    ultra-minimaliste, aux couleurs de Trooper ; SEULEMENT le logo de Troop, en
-   bleu, de temps en temps, petit ; PAS DE PILULES — des rectangles aux coins
+   bleu, de temps en temps, petit ; PAS DE PILULES, des rectangles aux coins
    arrondis partout ; un trait plus fin. L'habit « Apple » de shop.css fait le
    gros du travail, les jetons (tokens/) donnent la marine de Troop, les
    rayons et les graisses. Ici, seulement ce que la marque corrige.
@@ -60,7 +60,7 @@ h1, h2, .tytul-2, .section-head h2, .slajd-h { letter-spacing: var(--tracking-ti
    « Tout est trop grand, réduire la typo et plus de vignettes par page. »
    shop.css fixe en dur les tailles de l'habit Apple (titres jusqu'à 72 px,
    chapeaux à 25 px, photo du haut à 540 px, sections à 80 px d'air) : ici une
-   échelle dense — corps à 14 px, haut de page à 36 px au plus — et une grille
+   échelle dense, corps à 14 px, haut de page à 36 px au plus, et une grille
    de six vignettes par rangée sur grand écran. */
 h1 { font-size: clamp(1.375rem, 2.2vw, 1.875rem); }
 .block { padding-top: clamp(28px, 3.5vw, 48px); padding-bottom: clamp(28px, 3.5vw, 48px); }
@@ -76,7 +76,7 @@ h1 { font-size: clamp(1.375rem, 2.2vw, 1.875rem); }
 .hero:not(.sek) .eyebrow { font-size: 13px; margin-bottom: 6px; }
 .hero:not(.sek) h1, .hero:not(.sek) .slajd-h { font-size: clamp(1.75rem, 3vw, 2.25rem); letter-spacing: -0.025em; margin-bottom: 10px; }
 .hero:not(.sek) .lead { font-size: clamp(14px, 1.2vw, 16px); line-height: 1.45; max-width: 46ch; margin-bottom: 18px; }
-/* La photo du haut : à la largeur du contenu, basse — un bandeau, pas une affiche
+/* La photo du haut : à la largeur du contenu, basse, un bandeau, pas une affiche
    (29/11/2026 : « that's too big »). L'assistant vient juste dessous. */
 .slajd-foto, .hero--foto:not(.sek)::after { width: min(calc(var(--container) - 48px), calc(100% - 48px)); height: clamp(150px, 16vw, 240px);
   margin-top: clamp(16px, 2.4vw, 24px); }
@@ -147,7 +147,7 @@ h1 { font-size: clamp(1.375rem, 2.2vw, 1.875rem); }
    en entier, se tient au-dessus de l'étape en cours de la frise et change
    d'humeur en chemin : il salue (TRP-004), il cherche (TRP-018), il a une idée
    (TRP-020), il lève le pouce (TRP-066). À chaque choix il arrive de la
-   gauche — un pas, pas une danse ; rien pour qui a demandé moins de
+   gauche, un pas, pas une danse ; rien pour qui a demandé moins de
    mouvement. Fichiers source : assets/troop/troop-*.svg. */
 .asystent-tor { padding-top: 74px; }
 .asystent-postac {
@@ -173,7 +173,7 @@ h1 { font-size: clamp(1.375rem, 2.2vw, 1.875rem); }
 .troop-postac[data-humor="confus"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 -10 192 236'%3E%3Cellipse cx='100' cy='216' rx='46' ry='6' fill='%231B1F4B' opacity='.13'/%3E%3Cpath d='M62 162 Q40 162 30 146' fill='none' stroke='%231B1F4B' stroke-width='15' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M62 162 Q40 162 30 146' fill='none' stroke='%23FFFFFF' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M138 162 Q160 162 170 146' fill='none' stroke='%231B1F4B' stroke-width='15' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M138 162 Q160 162 170 146' fill='none' stroke='%23FFFFFF' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='90' y='134' width='20' height='14' rx='3' fill='%231B1F4B'/%3E%3Crect x='66' y='146' width='68' height='56' rx='24' fill='%23FFFFFF' stroke='%231B1F4B' stroke-width='5'/%3E%3Ccircle cx='100' cy='174' r='11' fill='%231B1F4B'/%3E%3Ccircle cx='100' cy='174' r='5.5' fill='%23B48CFF'/%3E%3Cg transform='rotate(-8 100 140)'%3E%3Cline x1='100' y1='36' x2='100' y2='18' stroke='%231B1F4B' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='100' cy='13' r='7.5' fill='%23B48CFF' stroke='%231B1F4B' stroke-width='3.5'/%3E%3Crect x='25' y='72' width='16' height='32' rx='7' fill='%23DCE0FA' stroke='%231B1F4B' stroke-width='4'/%3E%3Crect x='159' y='72' width='16' height='32' rx='7' fill='%23DCE0FA' stroke='%231B1F4B' stroke-width='4'/%3E%3Crect x='36' y='34' width='128' height='104' rx='36' fill='%23FFFFFF'/%3E%3Cpath d='M40.8 120 H159.2 A36 36 0 0 1 128 138 H72 A36 36 0 0 1 40.8 120 Z' fill='%23DCE0FA'/%3E%3Crect x='36' y='34' width='128' height='104' rx='36' fill='none' stroke='%231B1F4B' stroke-width='5'/%3E%3Crect x='50' y='48' width='100' height='66' rx='22' fill='%231B1F4B'/%3E%3Cpath d='M62 60 Q67 55 76 55' fill='none' stroke='%23FFFFFF' stroke-width='3.5' stroke-linecap='round' opacity='.35'/%3E%3Cg transform='translate(100 81) scale(0.86) translate(-100 -85)'%3E%3Cellipse cx='78' cy='82' rx='9' ry='11' fill='%23B48CFF'/%3E%3Ccircle cx='122' cy='84' r='5' fill='%23B48CFF'/%3E%3Cpath d='M112 66 L134 70' fill='none' stroke='%23B48CFF' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M84 106 Q89 100 94 106 Q99 112 104 106 Q109 100 114 106' fill='none' stroke='%23B48CFF' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/g%3E%3Ctext x='166' y='42' fill='%231B1F4B' style='font-family:Gotham,sans-serif;font-weight:700;font-size:32px'%3E?%3C/text%3E%3C/svg%3E"); }
 .troop-postac[data-humor="decu"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 -10 192 236'%3E%3Cellipse cx='100' cy='216' rx='46' ry='6' fill='%231B1F4B' opacity='.13'/%3E%3Cpath d='M62 162 Q44 174 48 192' fill='none' stroke='%231B1F4B' stroke-width='15' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M62 162 Q44 174 48 192' fill='none' stroke='%23FFFFFF' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M138 162 Q156 174 152 192' fill='none' stroke='%231B1F4B' stroke-width='15' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M138 162 Q156 174 152 192' fill='none' stroke='%23FFFFFF' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='90' y='134' width='20' height='14' rx='3' fill='%231B1F4B'/%3E%3Crect x='66' y='146' width='68' height='56' rx='24' fill='%23FFFFFF' stroke='%231B1F4B' stroke-width='5'/%3E%3Ccircle cx='100' cy='174' r='11' fill='%231B1F4B'/%3E%3Ccircle cx='100' cy='174' r='5.5' fill='%238E95E0'/%3E%3Cg transform='rotate(0 100 140)'%3E%3Cline x1='100' y1='36' x2='100' y2='18' stroke='%231B1F4B' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='100' cy='13' r='7.5' fill='%238E95E0' stroke='%231B1F4B' stroke-width='3.5'/%3E%3Crect x='25' y='72' width='16' height='32' rx='7' fill='%23DCE0FA' stroke='%231B1F4B' stroke-width='4'/%3E%3Crect x='159' y='72' width='16' height='32' rx='7' fill='%23DCE0FA' stroke='%231B1F4B' stroke-width='4'/%3E%3Crect x='36' y='34' width='128' height='104' rx='36' fill='%23FFFFFF'/%3E%3Cpath d='M40.8 120 H159.2 A36 36 0 0 1 128 138 H72 A36 36 0 0 1 40.8 120 Z' fill='%23DCE0FA'/%3E%3Crect x='36' y='34' width='128' height='104' rx='36' fill='none' stroke='%231B1F4B' stroke-width='5'/%3E%3Crect x='50' y='48' width='100' height='66' rx='22' fill='%231B1F4B'/%3E%3Cpath d='M62 60 Q67 55 76 55' fill='none' stroke='%23FFFFFF' stroke-width='3.5' stroke-linecap='round' opacity='.35'/%3E%3Cg transform='translate(100 81) scale(0.86) translate(-100 -85)'%3E%3Cpath d='M66 78 L90 78' fill='none' stroke='%238E95E0' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M68 78 A10 10 0 0 0 88 78 Z' fill='%238E95E0'/%3E%3Cpath d='M110 78 L134 78' fill='none' stroke='%238E95E0' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M112 78 A10 10 0 0 0 132 78 Z' fill='%238E95E0'/%3E%3Cpath d='M86 112 Q100 100 114 112' fill='none' stroke='%238E95E0' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); }
 /* Dans la barre de recherche (mode « Kupuj ») et l'aide de la page
-   Rozwiązania : Troop salue, cherche, a une idée — selon la réponse. */
+   Rozwiązania : Troop salue, cherche, a une idée, selon la réponse. */
 .troop-postac { display: block; flex: none; width: 34px; height: 46px; background-position: center bottom; background-size: contain; background-repeat: no-repeat;
   animation: troop-pas .4s var(--ease-out) both; }
 .rozw-pomoc .troop-postac { width: 44px; height: 60px; }
@@ -202,7 +202,7 @@ h1 { font-size: clamp(1.375rem, 2.2vw, 1.875rem); }
 /* ---- Tryb ciemny (29/11/2026 : « un toggle dark / light ») -------------------
    La nuit de Troop (handoff, D06 « Nuit » : #2A2F6B) : un fond marine profond,
    des cartes à peine plus claires, le texte presque blanc, et les boutons au
-   bleu de Troop (#3D5AFE) — la marine des boutons disparaîtrait sur ce fond.
+   bleu de Troop (#3D5AFE), la marine des boutons disparaîtrait sur ce fond.
    Les mêmes noms du contrat, d'autres valeurs : rien d'autre ne change. */
 html[data-motyw="ciemny"] {
   color-scheme: dark;

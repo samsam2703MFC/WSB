@@ -2,7 +2,7 @@
  * A tenant's complete stylesheet, generated from its resolved variables.
  *
  * The design system is authored entirely against CSS custom properties, so a full
- * per-client theme is a list of property overrides — no CSS is built, shipped or
+ * per-client theme is a list of property overrides, no CSS is built, shipped or
  * duplicated per tenant, and a client who changes their primary colour does not
  * trigger a deploy.
  *
@@ -10,7 +10,7 @@
  * stylesheet as text, and it is a bad trade: CSS is not inert. Attribute selectors
  * with `background-image: url(...)` exfiltrate the values of inputs on the page, and
  * a single `content` rule can rewrite what a customer reads. A token set expresses
- * every legitimate theme and none of that — which is why every value below comes out
+ * every legitimate theme and none of that, which is why every value below comes out
  * of a validated enum or a `#RRGGBB` that was checked on write.
  */
 
@@ -40,7 +40,7 @@ function shift(hexColour: string, amount: number): string {
   return `#${channel(1)}${channel(3)}${channel(5)}`;
 }
 
-/** Same colour at a given alpha — for tinted badge and subtle-surface backgrounds. */
+/** Same colour at a given alpha, for tinted badge and subtle-surface backgrounds. */
 function alpha(hexColour: string, a: number): string {
   const c = (offset: number) => parseInt(hexColour.slice(offset, offset + 2), 16);
   return `rgba(${c(1)}, ${c(3)}, ${c(5)}, ${a})`;
@@ -201,7 +201,7 @@ export function themeAssets(values: ConfigValues): ThemeAssets {
   const v: ConfigValues = { ...registryDefaults(), ...values };
   const path = (key: string) => {
     const value = v[key];
-    // Only paths this app served itself — validated on write, re-checked here because
+    // Only paths this app served itself, validated on write, re-checked here because
     // this one is interpolated into markup.
     return typeof value === 'string' && value.startsWith('/storage/') && !value.includes('..') ? value : null;
   };

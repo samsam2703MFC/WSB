@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  mf.php — la Biała lista podatników VAT du ministère des Finances.
+//  mf.php, la Biała lista podatników VAT du ministère des Finances.
 //
 //  POURQUOI CE FICHIER EXISTE À CÔTÉ DE vies.php. On nous a demandé de remplir
 //  les champs d'une facture « depuis VIES » à partir du NIP. VIES ne peut pas
@@ -8,7 +8,7 @@
 //
 //    VIES NE CONNAÎT QUE LES NUMÉROS ENREGISTRÉS POUR LE COMMERCE
 //    INTRACOMMUNAUTAIRE. Une société polonaise qui vend uniquement en Pologne
-//    n'y figure pas. Interroger VIES avec son NIP répond « numer nieznany » —
+//    n'y figure pas. Interroger VIES avec son NIP répond « numer nieznany »,
 //    ce qui est vrai pour VIES et FAUX pour le client, dont le NIP est
 //    parfaitement valide. On aurait livré un bouton qui accuse d'erreur des
 //    clients irréprochables.
@@ -24,7 +24,7 @@
 //
 //  CE QUE ÇA N'EST PAS. Ce n'est pas la vérification qui protège une facture :
 //  celle-là reste VIES, au moment de la livraison, avec son numéro de
-//  consultation opposable. Ici on remplit un formulaire, rien de plus — et
+//  consultation opposable. Ici on remplit un formulaire, rien de plus, et
 //  c'est déjà beaucoup, parce qu'une adresse recopiée à la main sur une
 //  facture est une correction de facture la semaine suivante.
 // ============================================================================
@@ -56,11 +56,11 @@ function wsm_mf_nip(string $raw): string {
 }
 
 /**
- * Le transport, remplaçable — comme pour VIES.
+ * Le transport, remplaçable, comme pour VIES.
  *
  * Un test ne doit jamais appeler le ministère : ce serait lent, dépendant du
  * réseau, et impoli. C'est aussi le seul moyen d'éprouver les réponses qu'on
- * ne peut pas provoquer à volonté — un 429, un service en panne.
+ * ne peut pas provoquer à volonté, un 429, un service en panne.
  */
 function wsm_mf_transport(?callable $set = null): callable {
     static $fn = null;
@@ -98,14 +98,14 @@ function wsm_mf_interpret(int $httpCode, $res): array {
         return ['status' => 'unavailable', 'reason' => 'rejestr MF nie odpowiada (' . $httpCode . ')'];
     }
     if ($httpCode === 429) {
-        return ['status' => 'unavailable', 'reason' => 'zbyt wiele zapytań do rejestru — spróbuj za chwilę'];
+        return ['status' => 'unavailable', 'reason' => 'zbyt wiele zapytań do rejestru, spróbuj za chwilę'];
     }
     $suj = $res['result']['subject'] ?? null;
     if ($httpCode === 200 && is_array($suj)) {
         // L'ADRESSE VIENT DE DEUX CHAMPS, et jamais des deux en même temps :
         // une société a une adresse d'activité, un entrepreneur individuel une
         // adresse de résidence. N'en lire qu'un laissait la moitié des clients
-        // avec un formulaire à moitié rempli — pire qu'un formulaire vide,
+        // avec un formulaire à moitié rempli, pire qu'un formulaire vide,
         // parce qu'on croit qu'il est complet.
         $adr = trim((string) ($suj['workingAddress'] ?? ''));
         if ($adr === '') $adr = trim((string) ($suj['residenceAddress'] ?? ''));
@@ -133,7 +133,7 @@ function wsm_mf_interpret(int $httpCode, $res): array {
  *
  * `source = 'mf'` n'est pas une décoration : la table sert aux deux registres,
  * et une réponse du ministère prise pour une réponse de VIES ferait appliquer
- * — ou refuser — l'autoliquidation sur une preuve qui n'en est pas une.
+ *, ou refuser, l'autoliquidation sur une preuve qui n'en est pas une.
  */
 function wsm_mf_cached(PDO $pdo, string $nip, int $ttl): ?array {
     try {
@@ -215,7 +215,7 @@ function wsm_mf_adresse(string $adr): array {
     $out['city'] = trim(substr($adr, (int) $pos + strlen($m[1])), ' ,');
 
     // À gauche : la rue et le numéro. Le numéro est ce qui commence par un
-    // chiffre à la fin — « ul. Polna 1 lok. 3 » comme « Rynek 12A ».
+    // chiffre à la fin, « ul. Polna 1 lok. 3 » comme « Rynek 12A ».
     if (preg_match('/^(.*?)[\s,]+(\d[0-9A-Za-z\/\.\- ]*)$/u', $gauche, $mm)) {
         $out['street']   = trim($mm[1], ' ,');
         $out['building'] = trim($mm[2], ' ,');

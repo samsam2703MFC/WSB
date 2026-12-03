@@ -1,20 +1,20 @@
 /* ============================================================================
-   The Franchise Buddy (TFB) — design tokens, single file
+   The Franchise Buddy (TFB), design tokens, single file
    Generated from the design system's tokens/*.css. Copy-paste ready.
    Drop this in your app and every value below is available as a CSS variable.
-   Fonts load from Google Fonts (substitution — no brand binaries supplied).
+   Fonts load from Google Fonts (substitution, no brand binaries supplied).
    ============================================================================ */
 
 @import url("https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
 
 /* ── fonts.css ────────────────────────────────────────────────── */
-/* TFB — webfonts.
+/* TFB, webfonts.
    SUBSTITUTION NOTE: no font binaries were supplied. Families are chosen for the
    script coverage the product requires (FR/EN/NL/DE/PL Latin, UK/RU Cyrillic, AR Arabic):
-     · Manrope           — display/headings. Latin + Cyrillic.
-     · IBM Plex Sans     — UI and body. Latin + Cyrillic + Greek.
-     · IBM Plex Sans Arabic — the Arabic face for both display and body under [dir="rtl"].
-     · IBM Plex Mono     — figures, IDs, code and DB keys.
+     · Manrope, display/headings. Latin + Cyrillic.
+     · IBM Plex Sans, UI and body. Latin + Cyrillic + Greek.
+     · IBM Plex Sans Arabic, the Arabic face for both display and body under [dir="rtl"].
+     · IBM Plex Mono, figures, IDs, code and DB keys.
    Swap the src urls for self-hosted files when the brand supplies binaries. */
 :root {
   --font-display: "Manrope", "IBM Plex Sans", system-ui, sans-serif;
@@ -30,9 +30,9 @@
 }
 
 /* ── colors.css ───────────────────────────────────────────────── */
-/* Base palette — sampled from the brand mark (#7B4488) and anchored in deep navy ink. */
+/* Base palette, sampled from the brand mark (#7B4488) and anchored in deep navy ink. */
 :root {
-  /* Plum — primary brand family */
+  /* Plum, primary brand family */
   --plum-50: #f6eff8;
   --plum-100: #ebdcef;
   --plum-200: #d6bade;
@@ -44,7 +44,7 @@
   --plum-800: #3e2245;
   --plum-900: #29162e;
 
-  /* Navy — structural, serious counterweight */
+  /* Navy, structural, serious counterweight */
   --navy-50: #f1f4fb;
   --navy-100: #e1e7f5;
   --navy-200: #c2cde9;
@@ -56,7 +56,7 @@
   --navy-800: #141d3e;
   --navy-900: #0c1329;
 
-  /* Slate — cool neutrals */
+  /* Slate, cool neutrals */
   --slate-0: #ffffff;
   --slate-25: #fafbfd;
   --slate-50: #f5f6f9;
@@ -70,13 +70,13 @@
   --slate-800: #2a2f3d;
   --slate-900: #171a24;
 
-  /* Teal — analytics / positive-momentum accent */
+  /* Teal, analytics / positive-momentum accent */
   --teal-100: #d7f2f0;
   --teal-300: #74d2cc;
   --teal-500: #159e96;
   --teal-700: #0c6a66;
 
-  /* Ember — the warm "food" accent. Landing CTAs, "Nouveau" badges, highlight rules.
+  /* Ember, the warm "food" accent. Landing CTAs, "Nouveau" badges, highlight rules.
      Text on ember-500 must be navy ink, never white (AA). */
   --ember-50: #fef4e8;
   --ember-100: #fde7cb;
@@ -100,7 +100,7 @@
   --blue-500: #2a5fd0;
   --blue-700: #1c419a;
 
-  /* Alphas — for veils, overlays, hairlines on dark */
+  /* Alphas, for veils, overlays, hairlines on dark */
   --alpha-ink-04: rgba(12, 19, 41, 0.04);
   --alpha-ink-08: rgba(12, 19, 41, 0.08);
   --alpha-ink-16: rgba(12, 19, 41, 0.16);
@@ -109,7 +109,7 @@
   --alpha-white-16: rgba(255, 255, 255, 0.16);
   --alpha-white-64: rgba(255, 255, 255, 0.64);
 
-  /* Gradients — used sparingly: dark headers, brand CTAs, image protection */
+  /* Gradients, used sparingly: dark headers, brand CTAs, image protection */
   --gradient-ink: linear-gradient(155deg, #1e2b57 0%, #0c1329 62%);
   --gradient-plum: linear-gradient(138deg, #8a4c99 0%, #532d5b 100%);
   --gradient-plum-navy: linear-gradient(140deg, #7b4488 0%, #2a3a72 100%);
@@ -118,7 +118,7 @@
 }
 
 /* ── typography.css ───────────────────────────────────────────── */
-/* Type scale — 1.26 ratio off a 15px UI base. Display sizes are for marketing + headers. */
+/* Type scale, 1.26 ratio off a 15px UI base. Display sizes are for marketing + headers. */
 :root {
   --text-2xs: 11px;
   --text-xs: 12px;
@@ -167,7 +167,7 @@
 }
 
 /* ── spacing.css ──────────────────────────────────────────────── */
-/* Spacing — 4px base. Console density uses 1–6; marketing sections use 12–32. */
+/* Spacing, 4px base. Console density uses 1–6; marketing sections use 12–32. */
 :root {
   --space-0: 0px;
   --space-05: 2px;
@@ -197,7 +197,7 @@
 }
 
 /* ── radius.css ───────────────────────────────────────────────── */
-/* Corner radii — geometry echoes the round brand mark: soft, never pill-shaped for containers. */
+/* Corner radii, geometry echoes the round brand mark: soft, never pill-shaped for containers. */
 :root {
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -216,7 +216,7 @@
 }
 
 /* ── elevation.css ────────────────────────────────────────────── */
-/* Elevation — all shadows are tinted with navy ink, never neutral black. */
+/* Elevation, all shadows are tinted with navy ink, never neutral black. */
 :root {
   --shadow-xs: 0 1px 2px rgba(12, 19, 41, 0.06);
   --shadow-sm: 0 1px 3px rgba(12, 19, 41, 0.08), 0 1px 2px -1px rgba(12, 19, 41, 0.06);
@@ -232,7 +232,7 @@
 }
 
 /* ── motion.css ───────────────────────────────────────────────── */
-/* Motion — short, confident, no bounce. Interfaces settle; they don't perform. */
+/* Motion, short, confident, no bounce. Interfaces settle; they don't perform. */
 :root {
   --duration-instant: 90ms;
   --duration-fast: 140ms;
@@ -253,7 +253,7 @@
 }
 
 /* ── semantic.css ─────────────────────────────────────────────── */
-/* Semantic aliases — components reference these, never the base palette directly. */
+/* Semantic aliases, components reference these, never the base palette directly. */
 :root {
   /* Brand */
   --brand: var(--plum-500);
@@ -264,7 +264,7 @@
   --brand-on: var(--slate-0);
   --brand-ink: var(--navy-900);
 
-  /* Warm CTA — the landing's conversion colour. Always with navy ink on top. */
+  /* Warm CTA, the landing's conversion colour. Always with navy ink on top. */
   --cta-warm: var(--ember-500);
   --cta-warm-hover: var(--ember-600);
   --cta-warm-press: var(--ember-700);
@@ -318,7 +318,7 @@
   --status-info: var(--blue-500);
   --status-neutral: var(--slate-400);
 
-  /* Data-viz series — ordered; stop at 6 and repeat with 70% opacity if needed. */
+  /* Data-viz series, ordered; stop at 6 and repeat with 70% opacity if needed. */
   --chart-1: var(--plum-500);
   --chart-2: var(--navy-500);
   --chart-3: var(--teal-500);
@@ -395,7 +395,7 @@ code, kbd, samp { font-family: var(--font-mono); font-size: 0.92em; }
 /* Visible focus for keyboard users on any interactive surface (AA) */
 .fb-focusable:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
-/* Screen-reader-only label — used for carousel status and language names */
+/* Screen-reader-only label, used for carousel status and language names */
 .fb-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 @media (prefers-reduced-motion: reduce) {

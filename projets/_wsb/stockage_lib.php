@@ -1,5 +1,5 @@
 <?php
-// stockage_lib.php — la base MySQL d'un projet (wsm projet) : ce que ses pages
+// stockage_lib.php, la base MySQL d'un projet (wsm projet) : ce que ses pages
 // rangeaient dans le navigateur. Configuration : PROJET_CONFIG (posée par
 // Apache) → un fichier PHP qui rend ['dsn' => …, 'user' => …, 'pass' => …].
 declare(strict_types=1);

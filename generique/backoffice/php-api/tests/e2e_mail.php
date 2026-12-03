@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_mail.php — preuve que la promesse faite au client est tenue.
+//  e2e_mail.php, preuve que la promesse faite au client est tenue.
 //
 //  Une commande qui dépasse le stock passe quand même : c'est la règle
 //  commerciale. Elle ne vaut que si l'acheteur est prévenu. Ce qu'on démontre
@@ -11,7 +11,7 @@
 //    3. si le serveur de mail est muet, rien n'est perdu : le message reste
 //       en file, avec l'erreur, et se renvoie ;
 //    4. un secret enregistré n'est jamais réaffiché, et « xxxx » ne configure
-//       rien — l'intégration reste éteinte plutôt qu'à moitié branchée.
+//       rien, l'intégration reste éteinte plutôt qu'à moitié branchée.
 //
 //  Le transport est injecté : on prouve la logique sans envoyer un seul e-mail.
 //
@@ -31,7 +31,7 @@ require_once dirname(__DIR__) . '/mail.php';
 require_once dirname(__DIR__) . '/settings.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end poczta (szablony · automaty · ustawienia)\n\n";
+echo "webshop_mrszoko, end-to-end poczta (szablony · automaty · ustawienia)\n\n";
 
 // ---- 1. Les modèles sont des données ---------------------------------------
 echo "-- szablony --\n";
@@ -291,5 +291,5 @@ $pdo->prepare("DELETE FROM wsm_products WHERE id = ?")->execute([$pid]);
 $pdo->exec("DELETE FROM wsm_settings WHERE cle LIKE 'stripe.%'");
 wsm_config_overlay(['stripe' => ['publishable_key' => '', 'secret_key' => '']]);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

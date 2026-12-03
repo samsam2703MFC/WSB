@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  magazyn.php — le magasin : ce qui entre, ce qui sort, et le détail article
+//  magazyn.php, le magasin : ce qui entre, ce qui sort, et le détail article
 //  par article.
 //
 //  Trois idées de fond :
@@ -13,7 +13,7 @@
 //      l'enregistrement est tout-ou-rien.
 //
 //   2. UNE SORTIE S'ACCOMPAGNE D'UN BON DE LIVRAISON. La marchandise quitte
-//      le stock au moment de la commande — c'est ce qui empêche de vendre
+//      le stock au moment de la commande, c'est ce qui empêche de vendre
 //      deux fois le même sac. Le WZ ne rebouge donc rien : il nomme ce qui
 //      part, lui donne un numéro, et rattache les mouvements déjà écrits.
 //
@@ -62,7 +62,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         if ($err) { $flash = $err; $kind = 'err'; }
         else {
             wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Przyjęcie', $doc['number'] . ' · ' . $doc['units'] . ' szt.', 'Sieć');
-            $flash = 'Zapisano ' . $doc['number'] . ' — ' . $doc['units'] . ' szt.';
+            $flash = 'Zapisano ' . $doc['number'] . ', ' . $doc['units'] . ' szt.';
         }
     } elseif (isset($_POST['koryguj'])) {
         $pid    = (string) ($_POST['product_id'] ?? '');
@@ -80,7 +80,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 'actor'  => (string) ($me['nom'] ?? ''),
             ]);
             wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Korekta magazynu', $pid . ' ' . sprintf('%+d', $delta), 'Sieć');
-            $flash = 'Zapisano korektę ' . sprintf('%+d', $delta) . ' — ' . $name . ' (stan: ' . $after . ').';
+            $flash = 'Zapisano korektę ' . sprintf('%+d', $delta) . ', ' . $name . ' (stan: ' . $after . ').';
         }
     }
 }
@@ -155,7 +155,7 @@ console_crumbs($doc
 <div class="panel">
   <h2><?= h(WSM_STOCK_DOC_KINDS[$doc['kind']] ?? $doc['kind']) ?> <?= h($doc['number']) ?></h2>
   <dl class="kv">
-    <dt><?= $doc['kind'] === 'PZ' ? 'Dostawca' : 'Odbiorca' ?></dt><dd><?= h($doc['partner']) ?: '—' ?></dd>
+    <dt><?= $doc['kind'] === 'PZ' ? 'Dostawca' : 'Odbiorca' ?></dt><dd><?= h($doc['partner']) ?: '-' ?></dd>
     <dt>Data</dt><dd><?= h($doc['issued_at']) ?></dd>
     <?php if ($doc['ref'] !== ''): ?><dt><?= $doc['kind'] === 'PZ' ? 'Faktura zakupu' : 'Zamówienie' ?></dt>
       <dd><?= $doc['order_id']
@@ -166,7 +166,7 @@ console_crumbs($doc
       · <a class="code" href="przyjecie.php?id=<?= (int) $fz['id'] ?>">pozycje faktury</a><?php if (wsm_zak_file($fz)): ?>
       · <a class="code" href="przyjecie.php?id=<?= (int) $fz['id'] ?>&amp;plik=1" target="_blank" rel="noopener">plik ↗</a><?php endif; ?></dd><?php endif; ?>
     <?php if ($doc['note'] !== ''): ?><dt>Uwaga</dt><dd><?= h($doc['note']) ?></dd><?php endif; ?>
-    <dt>Wystawił</dt><dd><?= h($doc['actor']) ?: '—' ?></dd>
+    <dt>Wystawił</dt><dd><?= h($doc['actor']) ?: '-' ?></dd>
   </dl>
 
   <div class="tablewrap" style="margin-top:16px">
@@ -179,10 +179,10 @@ console_crumbs($doc
           <?= (string) ($l['sku'] ?? '') !== '' ? '<br><small class="muted">' . h((string) $l['sku']) . '</small>' : '' ?>
           <?= $fl ? '<br><small class="muted">z faktury: ' . h((string) $fl['name']) . '</small>' : '' ?></td>
         <td class="num"><?= sprintf('%+d', (int) $l['delta']) ?></td>
-        <td class="num"><?= (int) $l['unit_cost'] > 0 ? h(pln((int) $l['unit_cost'])) . ' / szt.' : '—' ?></td>
+        <td class="num"><?= (int) $l['unit_cost'] > 0 ? h(pln((int) $l['unit_cost'])) . ' / szt.' : '-' ?></td>
         <?php if ($fz): ?>
-        <td class="num"><?= $fl ? h(ctype_digit((string) $fl['vat_rate']) ? $fl['vat_rate'] . '%' : (string) $fl['vat_rate']) : '—' ?></td>
-        <td class="num"><?= $fl ? h(pln((int) $fl['net'])) . '<br><small class="muted">' . h(pln((int) $fl['gross'])) . '</small>' : '—' ?></td>
+        <td class="num"><?= $fl ? h(ctype_digit((string) $fl['vat_rate']) ? $fl['vat_rate'] . '%' : (string) $fl['vat_rate']) : '-' ?></td>
+        <td class="num"><?= $fl ? h(pln((int) $fl['net'])) . '<br><small class="muted">' . h(pln((int) $fl['gross'])) . '</small>' : '-' ?></td>
         <?php endif; ?>
         <td class="num"><?= (int) $l['stock_after'] ?></td>
       </tr>
@@ -193,14 +193,14 @@ console_crumbs($doc
 
   <?php if (!empty($doc['order_items'])): ?>
   <h3>Zamówione</h3>
-  <p class="why">To, co klient zamówił. Pozycje „do wykonania” nie opuściły magazynu —
+  <p class="why">To, co klient zamówił. Pozycje „do wykonania” nie opuściły magazynu,
     nie ma ich na tym wydaniu, bo fizycznie ich nie było.</p>
   <div class="tablewrap">
     <table>
       <tr><th>Produkt</th><th class="num">Zamówiono</th><th class="num">Do wykonania</th></tr>
       <?php foreach ($doc['order_items'] as $l): ?>
       <tr><td><?= h((string) $l['name']) ?></td><td class="num"><?= (int) $l['qty'] ?></td>
-          <td class="num"><?= (int) $l['backorder'] ?: '—' ?></td></tr>
+          <td class="num"><?= (int) $l['backorder'] ?: '-' ?></td></tr>
       <?php endforeach; ?>
     </table>
   </div>
@@ -213,10 +213,10 @@ console_crumbs($doc
 </div>
 <?php endif; ?>
 
-<?php // PRZYJĘCIE SKANEREM — prosto z Magazynu (Szoko, 26/11/2026 : « skanowanie
+<?php // PRZYJĘCIE SKANEREM, prosto z Magazynu (Szoko, 26/11/2026 : « skanowanie
       // aparatem w telefonie, po skanie aktualizacja stanu »). ?>
 <div class="skan-wejscie">
-  <a class="primary skan-btn" href="skaner.php?tryb=przyjecie">📷 Przyjmij towar — skaner / aparat</a>
+  <a class="primary skan-btn" href="skaner.php?tryb=przyjecie">📷 Przyjmij towar, skaner / aparat</a>
   <span>Zeskanuj kod EAN telefonem albo czytnikiem: z włączonym „Od razu na stan” każda sztuka trafia na stan natychmiast.</span>
   <a class="code" href="skaner.php?tryb=wydanie">Wydanie / ubytek</a>
   <a class="code" href="skaner.php?tryb=sprawdz">Sprawdź produkt</a>
@@ -232,11 +232,11 @@ console_crumbs($doc
 </div>
 
 <div class="panel">
-  <h2>Stan magazynu — szczegóły po artykule</h2>
+  <h2>Stan magazynu, szczegóły po artykule</h2>
   <p class="why">
     Kliknij produkt, żeby zobaczyć jego historię: skąd przyszły przyjęcia, gdzie poszły wydania,
     kto i dlaczego korygował. „Zapas” to liczba <b>dni sprzedaży</b> pokrytych obecnym stanem
-    (z ostatnich 30 dni) — pięć sztuk to komfort przy jednej sprzedaży miesięcznie i alarm przy
+    (z ostatnich 30 dni), pięć sztuk to komfort przy jednej sprzedaży miesięcznie i alarm przy
     jednej dziennie. „Do wykonania” to sztuki już sprzedane ponad stan.
   </p>
 
@@ -251,7 +251,7 @@ console_crumbs($doc
         <span class="fig">
           <span>stan <b><?= (int) $r['stock'] ?></b></span>
           <span>sprzedaż 30 dni <b><?= (int) $r['sold'] ?></b></span>
-          <span>zapas <b><?= $r['cover_days'] === null ? '—' : (int) $r['cover_days'] . ' dni' ?></b></span>
+          <span>zapas <b><?= $r['cover_days'] === null ? '-' : (int) $r['cover_days'] . ' dni' ?></b></span>
           <?php if ($r['owed']): ?><span>do wykonania <b><?= (int) $r['owed'] ?></b></span><?php endif; ?>
         </span>
       </span>
@@ -278,8 +278,8 @@ console_crumbs($doc
             <td data-l="Stan po" class="num"><?= (int) $m['stock_after'] ?></td>
             <td data-l="Dokument"><?= ($m['doc_id'] ?? null)
                 ? '<a class="code" href="magazyn.php?dok=' . (int) $m['doc_id'] . '">' . h((string) $m['doc']) . '</a>'
-                : (h((string) $m['doc']) ?: '—') ?></td>
-            <td data-l="Szczegóły" class="wide"><?= $det !== '' ? h($det) : '<span class="muted">—</span>' ?></td>
+                : (h((string) $m['doc']) ?: '-') ?></td>
+            <td data-l="Szczegóły" class="wide"><?= $det !== '' ? h($det) : '<span class="muted">-</span>' ?></td>
           </tr>
           <?php endforeach; ?>
           </tbody>
@@ -297,7 +297,7 @@ console_crumbs($doc
       if (wsm_droit_ecran($me, 'przyjecie.php') === 'w'): ?>
 <div class="panel">
   <h2>Przyjęcie z faktury zakupu</h2>
-  <p class="why">Najszybciej: wczytaj fakturę dostawcy — PDF albo XML z KSeF. Pozycje zostaną odczytane i dopasowane do
+  <p class="why">Najszybciej: wczytaj fakturę dostawcy, PDF albo XML z KSeF. Pozycje zostaną odczytane i dopasowane do
     produktów sklepu (z ceną netto, VAT i ilością); sprawdzasz, poprawiasz i jednym kliknięciem przyjmujesz na stan.</p>
   <form method="post" action="przyjecie.php" enctype="multipart/form-data" class="actions" style="align-items:center"
         onsubmit="var b=this.querySelector('button');b.disabled=true;b.textContent='Czytam fakturę…';">
@@ -315,7 +315,7 @@ console_crumbs($doc
     <?php foreach ($szkice as $z): ?>
     <tr>
       <td data-l="Faktura"><a class="code" href="przyjecie.php?id=<?= (int) $z['id'] ?>"><?= h($z['number'] ?: '#' . $z['id']) ?></a></td>
-      <td data-l="Dostawca"><?= h((string) $z['supplier_name']) ?: '—' ?></td>
+      <td data-l="Dostawca"><?= h((string) $z['supplier_name']) ?: '-' ?></td>
       <td data-l="Netto" class="num"><?= h(pln((int) $z['net'])) ?></td>
       <td data-l="Pozycje"><?= (int) $z['pozycji'] ?><?= (int) $z['bez_produktu'] ? ' · <span class="tag wait">' . (int) $z['bez_produktu'] . ' bez produktu</span>' : '' ?></td>
     </tr>
@@ -330,7 +330,7 @@ console_crumbs($doc
 <div class="panel">
   <h2>Nowe przyjęcie ręczne (PZ)</h2>
   <p class="why">Jedna dostawa = jeden dokument, nawet na kilka artykułów. Cena zakupu jest
-    zapisywana przy każdej pozycji — to ona pozwala później policzyć marżę na tym, co
+    zapisywana przy każdej pozycji, to ona pozwala później policzyć marżę na tym, co
     faktycznie leży w magazynie. Puste wiersze są pomijane; jeśli któraś pozycja jest błędna,
     nie zapisuje się żadna.</p>
   <form method="post">
@@ -357,7 +357,7 @@ console_crumbs($doc
                   // en-tête, mais un en-tête ne se lit pas à voix haute à
                   // chaque cellule. ?>
             <select name="line_product[<?= $i ?>]" aria-label="Produkt, wiersz <?= $i + 1 ?>">
-              <option value="">— pusty wiersz —</option>
+              <option value="">pusty wiersz</option>
               <?php foreach ($ov as $r): ?>
               <option value="<?= h($r['id']) ?>"><?= h($r['name']) ?> (stan <?= (int) $r['stock'] ?>)</option>
               <?php endforeach; ?>
@@ -386,7 +386,7 @@ console_crumbs($doc
       <label class="field"><span>Produkt</span>
         <select name="product_id" required>
           <?php foreach ($ov as $r): ?>
-          <option value="<?= h($r['id']) ?>"><?= h($r['name']) ?> — stan <?= (int) $r['stock'] ?></option>
+          <option value="<?= h($r['id']) ?>"><?= h($r['name']) ?>, stan <?= (int) $r['stock'] ?></option>
           <?php endforeach; ?>
         </select></label>
       <label class="field"><span>Zmiana (± sztuk)</span>
@@ -403,7 +403,7 @@ console_crumbs($doc
 
 <div class="panel">
   <h2>Dokumenty magazynowe</h2>
-  <p class="why">PZ — przyjęcia od dostawców. WZ — wydania do klientów, wystawiane przy zamówieniu
+  <p class="why">PZ, przyjęcia od dostawców. WZ, wydania do klientów, wystawiane przy zamówieniu
     (przycisk „Utwórz WZ” na zamówieniu). Oba mają numer, który można podać przez telefon.</p>
   <form method="get" class="actions" style="margin-bottom:12px">
     <?php // « Toutes » quoi ? À l'oreille, une liste sans nom au milieu d'un
@@ -411,7 +411,7 @@ console_crumbs($doc
     <select name="dk" aria-label="Filtruj dokumenty po rodzaju">
       <option value="">wszystkie rodzaje</option>
       <?php foreach (WSM_STOCK_DOC_KINDS as $k => $lbl): ?>
-      <option value="<?= h($k) ?>"<?= ($_GET['dk'] ?? '') === $k ? ' selected' : '' ?>><?= h($k) ?> — <?= h($lbl) ?></option>
+      <option value="<?= h($k) ?>"<?= ($_GET['dk'] ?? '') === $k ? ' selected' : '' ?>><?= h($k) ?>, <?= h($lbl) ?></option>
       <?php endforeach; ?>
     </select>
     <button type="submit">Pokaż</button>
@@ -425,8 +425,8 @@ console_crumbs($doc
     <tr>
       <td data-l="Numer"><a class="code" href="magazyn.php?dok=<?= (int) $d['id'] ?>"><?= h($d['number']) ?></a></td>
       <td data-l="Data" class="num"><?= h($d['issued_at']) ?></td>
-      <td data-l="Kontrahent"><?= h($d['partner']) ?: '—' ?></td>
-      <td data-l="Dokument"><?= h($d['ref']) ?: '—' ?></td>
+      <td data-l="Kontrahent"><?= h($d['partner']) ?: '-' ?></td>
+      <td data-l="Dokument"><?= h($d['ref']) ?: '-' ?></td>
       <td data-l="Sztuk" class="num"><?= (int) $d['units'] ?></td>
       <td data-l="Wartość" class="num"><?= h(pln((int) $d['value'])) ?></td>
     </tr>
@@ -470,7 +470,7 @@ console_crumbs($doc
       <td data-l="Stan po" class="num"><?= (int) $m['stock_after'] ?></td>
       <td data-l="Dokument"><?= ($m['doc_id'] ?? null)
           ? '<a class="code" href="magazyn.php?dok=' . (int) $m['doc_id'] . '">' . h((string) $m['doc']) . '</a>'
-          : (h((string) $m['doc']) ?: '—') ?></td>
+          : (h((string) $m['doc']) ?: '-') ?></td>
       <td data-l="Kto"><?= h((string) $m['actor']) ?></td>
     </tr>
     <?php endforeach; ?>

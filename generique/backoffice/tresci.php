@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  tresci.php — le CMS : tout le texte des deux sites publics, éditable ici.
+//  tresci.php, le CMS : tout le texte des deux sites publics, éditable ici.
 //
 //  Ce que cet écran pilote pour de vrai : toutes les chaînes qui composent la
 //  page d'accueil et la boutique, dans les neuf langues du projet, plus les
 //  quatre cartes produit de la page d'accueil. Il n'y a rien d'autre à piloter
-//  — aucun texte n'est écrit en dur dans les pages, et c'est précisément ce
+//, aucun texte n'est écrit en dur dans les pages, et c'est précisément ce
 //  qui rend ce CMS possible sans toucher au code.
 //
 //  Trois choix d'ergonomie, dans l'ordre où ils comptent :
@@ -13,18 +13,18 @@
 //   • ON TRADUIT PAR PAIRE, FACE AU POLONAIS. Traduire en changeant d'écran,
 //     c'est traduire de mémoire ; mais huit colonnes côte à côte ne tiennent
 //     sur aucun écran, et personne ne compare le hongrois au tchèque. La
-//     ligne montre donc la source et la langue en cours — l'écart se voit
+//     ligne montre donc la source et la langue en cours, l'écart se voit
 //     sans le chercher, à n'importe quel nombre de langues.
 //   • UNE SECTION À LA FOIS. Sept cents champs sur une page seraient
 //     illisibles et produiraient des enregistrements énormes. On ouvre la
-//     section qu'on veut corriger — nagłówek, koszyk, stopka — et on
+//     section qu'on veut corriger, nagłówek, koszyk, stopka, et on
 //     n'enregistre qu'elle.
 //   • CE QUI MANQUE EST COMPTÉ. Une traduction vide n'est pas une panne (la
 //     page retombe sur le polonais), mais c'est une dette : elle est affichée
 //     comme telle, avec un filtre pour n'éditer que ça.
 //
 //  Écriture : Centrala uniquement. Chaque enregistrement passe à l'audit avec
-//  la liste des clés touchées — le contenu public est une responsabilité.
+//  la liste des clés touchées, le contenu public est une responsabilité.
 // ============================================================================
 declare(strict_types=1);
 
@@ -45,7 +45,7 @@ $site  = $sites[$sk];
 
 // À huit langues, les colonnes côte à côte ne tiennent plus : à trois c'était
 // déjà serré, à huit c'est illisible sur n'importe quel écran. On travaille
-// donc PAR PAIRE — le polonais source, et la langue qu'on traduit. C'est
+// donc PAR PAIRE, le polonais source, et la langue qu'on traduit. C'est
 // aussi la façon dont on traduit vraiment : on ne compare pas le hongrois au
 // tchèque, on compare chacun à l'original.
 $registre = wsm_lang_registry($pdo);
@@ -59,7 +59,7 @@ $langs = [WSM_CMS_BASE_LANG, $cible];
 /**
  * La langue de travail voyage avec tous les liens de l'écran.
  *
- * Sans ça, ouvrir une section — ou effacer un filtre — repart sur la langue
+ * Sans ça, ouvrir une section, ou effacer un filtre, repart sur la langue
  * par défaut : on choisit « français », on clique « meta », et on se retrouve
  * à corriger l'anglais sans s'en apercevoir. Le genre d'erreur qu'on ne
  * découvre qu'en relisant la boutique.
@@ -82,7 +82,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Przywrócenie treści', $site['table'] . ' ' . $key, 'Sieć');
             $flash = 'Przywrócono tekst pierwotny dla „' . $key . '” (' . $n . ' ' . ($n === 1 ? 'język' : 'języki') . ').';
         } else {
-            $flash = 'Ten klucz nie ma tekstu pierwotnego w repozytorium — nie ma do czego wrócić.';
+            $flash = 'Ten klucz nie ma tekstu pierwotnego w repozytorium, nie ma do czego wrócić.';
             $flashKind = 'err';
         }
     } elseif (isset($_POST['publikuj'])) {
@@ -100,13 +100,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $flash = 'Tłumaczenie: ' . implode(' · ', $res['errors']); $flashKind = 'err';
         } else {
             $flash = 'Przetłumaczono ' . $res['written'] . ' tekstów na ' . wsm_lang_name($code)
-                   . ' — oznaczone jako automatyczne, do przejrzenia.';
+                   . ', oznaczone jako automatyczne, do przejrzenia.';
             if ($res['placeholder_rejected'] > 0) {
                 $flash .= ' Odrzucono ' . $res['placeholder_rejected']
-                        . ' (zgubiony znacznik typu {qty} — klient zobaczyłby surowy nawias).';
+                        . ' (zgubiony znacznik typu {qty}, klient zobaczyłby surowy nawias).';
             }
             wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Tłumaczenie automatyczne',
-                      $code . ' — ' . $res['written'] . ' tekstów', 'Sieć');
+                      $code . ', ' . $res['written'] . ' tekstów', 'Sieć');
         }
 
     } elseif (isset($_POST['cofnij_zmiane'])) {
@@ -144,7 +144,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } else {
         [$n, $keys] = wsm_cms_save($pdo, $site['table'], (array) ($_POST['t'] ?? []), $langs, (string) ($me['nom'] ?? ''));
         if ($n) {
-            wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Treści — ' . $site['label'],
+            wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Treści, ' . $site['label'],
                       implode(', ', array_slice($keys, 0, 20)) . (count($keys) > 20 ? ' …' : ''), 'Sieć');
             $flash = 'Zapisano ' . $n . ' ' . ($n === 1 ? 'tekst' : 'tekstów') . ' w ' . count($keys) . ' kluczach.';
         } else {
@@ -228,7 +228,7 @@ $css = <<<'CSS'
   .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 8px; }
   /* L'état d'une langue, et d'où vient un texte. La couleur porte le sens :
      publié = servi au visiteur, auto = écrit par une machine et pas encore relu. */
-  /* Un texte de contenu peut être une longue chaîne sans espace — une clé
+  /* Un texte de contenu peut être une longue chaîne sans espace, une clé
      recopiée, un test, une URL. Sans coupure forcée elle sort de sa cellule
      et passe SOUS le bouton d'à côté, qui devient intapable. */
   .hist-v { max-width: 420px; overflow-wrap: anywhere; word-break: break-word; }
@@ -260,7 +260,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Treści' => null,
   <div class="kpi"><b><?= count($content) ?></b><span>Kluczy</span></div>
   <?php foreach ($langs as $l): if ($l === WSM_CMS_BASE_LANG) continue; ?>
   <div class="kpi<?= $missing[$l] ? ' hot' : '' ?>"><b><?= (int) $missing[$l] ?></b>
-    <span>Bez tłumaczenia — <?= h(strtoupper($l)) ?></span></div>
+    <span>Bez tłumaczenia, <?= h(strtoupper($l)) ?></span></div>
   <?php endforeach; ?>
   <div class="kpi"><b><?= count($groups) ?></b><span>Sekcji</span></div>
 </div>
@@ -286,7 +286,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Treści' => null,
   <h2>Języki sklepu</h2>
   <p class="why">
     Polski jest <b>źródłem i siatką bezpieczeństwa</b>: brakujący tekst w innym języku nie robi
-    dziury w stronie, tylko pokazuje polski. Dlatego pusta komórka to nie awaria — to sposób
+    dziury w stronie, tylko pokazuje polski. Dlatego pusta komórka to nie awaria, to sposób
     powiedzenia „jeszcze nieprzetłumaczone”.
   </p>
   <p class="why">
@@ -294,7 +294,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Treści' => null,
     z tego, co jest w bazie: jedno przetłumaczone zdanie po niemiecku wystawiłoby flagę DE
     prowadzącą do sklepu w 99 % polskiego. Kto raz na to kliknie, nie wraca. Poniżej
     <b><?= h(number_format(WSM_LANG_MIN_COVERAGE, 0, ',', ' ')) ?> %</b> publikacja jest
-    odmawiana — chyba że świadomie zaznaczysz „mimo to”.
+    odmawiana, chyba że świadomie zaznaczysz „mimo to”.
   </p>
 
   <table class="rwd">
@@ -310,7 +310,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Treści' => null,
           <?php if ($c === WSM_CMS_BASE_LANG): ?><br><small style="color:var(--text-muted)">źródło</small><?php endif; ?>
         </td>
         <td data-l="Pokrycie" class="num">
-          <?php if ($c === WSM_CMS_BASE_LANG): ?>—<?php else: ?>
+          <?php if ($c === WSM_CMS_BASE_LANG): ?>-<?php else: ?>
             <b><?= h(number_format((float) $cv['pct'], 1, ',', ' ')) ?> %</b><br>
             <small style="color:var(--text-muted)"><?= (int) $cv['done'] ?> / <?= (int) $cv['total'] ?></small>
           <?php endif; ?>
@@ -318,7 +318,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Treści' => null,
         <td data-l="Do przejrzenia" class="num">
           <?php if ($auto > 0): ?>
             <span class="st auto" title="tłumaczenia maszynowe, jeszcze niesprawdzone"><?= (int) $auto ?></span>
-          <?php else: ?><span style="color:var(--text-muted)">—</span><?php endif; ?>
+          <?php else: ?><span style="color:var(--text-muted)">-</span><?php endif; ?>
         </td>
         <td data-l="Stan">
           <span class="st <?= $l['published'] ? 'pub' : '' ?>">
@@ -349,17 +349,17 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Treści' => null,
 </div>
 
 <div class="panel">
-  <h2>Tłumaczenie automatyczne — <?= h($site['label']) ?></h2>
+  <h2>Tłumaczenie automatyczne, <?= h($site['label']) ?></h2>
   <?php if (!$ia): ?>
     <p class="why">
-      Nie skonfigurowane. Klucz API żyje wyłącznie w <code>config.local.php</code> na serwerze —
+      Nie skonfigurowane. Klucz API żyje wyłącznie w <code>config.local.php</code> na serwerze,
       to repozytorium jest publiczne. Bez klucza nic nie działa <b>połowicznie</b>: przycisku
       po prostu nie ma.
     </p>
   <?php else: ?>
     <p class="why">
       Uzupełnia <b>tylko puste</b> pola. Tłumaczenie sprawdzone przez człowieka jest zawsze
-      warte więcej niż świeże maszynowe — nadpisanie go byłoby niszczeniem pracy bez pytania.
+      warte więcej niż świeże maszynowe, nadpisanie go byłoby niszczeniem pracy bez pytania.
       Wynik trafia jako <b>do przejrzenia</b>: maszyna myli się pewnym siebie tonem,
       a źle przetłumaczony przycisk kosztuje zamówienia.
     </p>
@@ -374,7 +374,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Treści' => null,
       <form method="post">
       <?= console_csrf_field() ?>
         <button class="btn sm" name="tlumacz" value="<?= h($c) ?>">
-          <?= h($l['name']) ?> — uzupełnij <?= (int) ($cv['total'] - $cv['done']) ?></button>
+          <?= h($l['name']) ?>, uzupełnij <?= (int) ($cv['total'] - $cv['done']) ?></button>
       </form>
       <?php endforeach; ?>
     </div>
@@ -384,7 +384,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Treści' => null,
 <div class="panel">
   <h2>Historia zmian treści</h2>
   <p class="why">
-    Co, kto, kiedy — i poprzednia wersja. Tekst publiczny, który zmienia się bez autora,
+    Co, kto, kiedy, i poprzednia wersja. Tekst publiczny, który zmienia się bez autora,
     daje się poprawić dopiero przez ponowne przeczytanie całej strony.
     Cofnięcie też trafia do historii: da się cofnąć cofnięcie.
   </p>
@@ -433,13 +433,13 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Treści' => null,
   <h2>Cennik dostawy przeniesiony</h2>
   <?php // DEUX FORMULAIRES SUR LES MÊMES COLONNES, C'EST UN JOUR OÙ L'UN
         // ÉCRASE L'AUTRE. Le tarif, le poids et le seuil se règlent maintenant
-        // au même endroit que le coût réel du colis et la marge — sans quoi on
+        // au même endroit que le coût réel du colis et la marge, sans quoi on
         // fixait un seuil de gratuité en gardant le coût du transporteur dans
         // sa tête, d'un écran à l'autre. ?>
   <p class="muted small">
     Cena, próg darmowej dostawy, maksymalna waga i zasięg krajów mają teraz jeden ekran:
     <a href="dostawa.php"><b>Dostawa</b></a>. Jest tam też rachunek, <b>od jakiej kwoty
-    zamówienia stać Was na darmową przesyłkę</b> — policzony z marży, nie z sufitu.
+    zamówienia stać Was na darmową przesyłkę</b>, policzony z marży, nie z sufitu.
   </p>
   <div class="actions"><a class="btn btn--brand" href="dostawa.php">Przejdź do Dostawy</a></div>
 </div>
@@ -449,7 +449,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Treści' => null,
 <div class="panel">
   <h2>Kafelki gamy</h2>
   <p class="muted small">Cztery karty czekolady na stronie głównej. Nazwa, opis i specyfikacja
-    każdej karty to teksty <code>product.&lt;id&gt;.name</code> w zakładce <b>Teksty</b> —
+    każdej karty to teksty <code>product.&lt;id&gt;.name</code> w zakładce <b>Teksty</b>,
     tutaj ustawia się kolejność, widoczność, płynność (0–5) i ceny orientacyjne.
     Karta odznaczona znika ze strony, ale nic nie traci.</p>
   <form method="post">
@@ -490,11 +490,11 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Treści' => null,
 <?php else: ?>
 
 <div class="panel">
-  <h2>Teksty — <?= h($site['label']) ?></h2>
+  <h2>Teksty, <?= h($site['label']) ?></h2>
   <p class="muted small">
-    Zmiana widoczna od razu po zapisaniu — strona czyta te teksty przy każdym otwarciu, nic się nie buforuje.
+    Zmiana widoczna od razu po zapisaniu, strona czyta te teksty przy każdym otwarciu, nic się nie buforuje.
     Wpisuje się <b>zwykły tekst</b>: strona sama go zabezpiecza, więc <code>&lt;b&gt;</code> pokaże się dosłownie,
-    a nie pogrubi. Puste tłumaczenie nie robi dziury — pokaże się wersja polska.
+    a nie pogrubi. Puste tłumaczenie nie robi dziury, pokaże się wersja polska.
   </p>
 
   <form method="get" class="filters">
@@ -507,7 +507,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Treści' => null,
         <?php foreach ($registre as $c => $l): if ($c === WSM_CMS_BASE_LANG) continue;
           $cv = wsm_lang_coverage_all($pdo, $c); ?>
         <option value="<?= h($c) ?>"<?= $c === $cible ? ' selected' : '' ?>>
-          <?= h($l['name']) ?> — <?= h(number_format((float) $cv['pct'], 0, ',', ' ')) ?> %<?= $l['published'] ? '' : ' (ukryty)' ?>
+          <?= h($l['name']) ?>, <?= h(number_format((float) $cv['pct'], 0, ',', ' ')) ?> %<?= $l['published'] ? '' : ' (ukryty)' ?>
         </option>
         <?php endforeach; ?>
       </select></label>
@@ -583,7 +583,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Treści' => null,
 
   <?php if ($isAdmin): ?>
   <h3>Przywróć tekst pierwotny</h3>
-  <p class="muted small">Wraca do tekstu dostarczonego z wdrożeniem — po jednym kluczu,
+  <p class="muted small">Wraca do tekstu dostarczonego z wdrożeniem, po jednym kluczu,
     we wszystkich językach. Przydaje się, gdy poprawka okazała się gorsza od oryginału.</p>
   <form method="post" class="actions">
       <?= console_csrf_field() ?>
@@ -599,7 +599,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Treści' => null,
 <?php elseif ($visible): ?>
 <div class="panel">
   <p class="muted">Wybierz sekcję powyżej, żeby edytować jej teksty.
-    Każda sekcja zapisuje się osobno — <?= count($content) ?> pól naraz nikt by nie przejrzał.</p>
+    Każda sekcja zapisuje się osobno, <?= count($content) ?> pól naraz nikt by nie przejrzał.</p>
 </div>
 <?php endif; ?>
 

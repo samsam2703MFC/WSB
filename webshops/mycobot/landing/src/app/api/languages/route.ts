@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getLanguages } from '@/lib/landing/queries';
 
-/** GET /api/languages — active tfb_languages rows with the RTL flag (§3.1). */
+/** GET /api/languages, active tfb_languages rows with the RTL flag (§3.1). */
 export async function GET() {
   try {
     const languages = await getLanguages();

@@ -50,7 +50,7 @@ export async function getLanding(locale: string): Promise<LandingPayload> {
     const groupKey = m.moduleGroup ?? '';
     const shotOf = (s: (typeof m.screenshots)[number], i: number) => ({
       src: storageUrl(s.filePath),
-      alt: field(shotT, s.id, 'alt') || `${strings['shot.alt'] ?? 'Capture'} — ${m.key} ${i + 1}`,
+      alt: field(shotT, s.id, 'alt') || `${strings['shot.alt'] ?? 'Capture'}, ${m.key} ${i + 1}`,
     });
     return {
       id: m.id,
@@ -67,7 +67,7 @@ export async function getLanding(locale: string): Promise<LandingPayload> {
       redirectUrl: m.redirectUrl,
       repo: m.repo,
       // A frame attached to a function belongs to that function, not to the
-      // module carousel — otherwise every shot would show up twice.
+      // module carousel, otherwise every shot would show up twice.
       screenshots: m.screenshots.filter((s) => s.featureId === null).map(shotOf),
       features: m.features.map((f) => ({
         id: f.id,
@@ -78,7 +78,7 @@ export async function getLanding(locale: string): Promise<LandingPayload> {
         screenshots: m.screenshots.filter((s) => s.featureId === f.id).map(shotOf),
       })),
       bullets: fieldList(moduleT, m.id, 'bullets'),
-      metric: [field(moduleT, m.id, 'metric_value', '—'), field(moduleT, m.id, 'metric_label')],
+      metric: [field(moduleT, m.id, 'metric_value', '-'), field(moduleT, m.id, 'metric_label')],
     };
   });
 

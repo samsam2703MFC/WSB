@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  cms.php — le contenu des deux sites publics, éditable depuis la console.
+//  cms.php, le contenu des deux sites publics, éditable depuis la console.
 //
 //  Il n'y a pas une ligne de texte en dur dans la vitrine ni dans la page
 //  d'accueil : tout vient de deux tables (lang, k, v), servies telles quelles.
 //  Ce fichier est donc simplement la face « écriture » de ce que les pages
-//  lisent déjà — pas un moteur de plus.
+//  lisent déjà, pas un moteur de plus.
 //
 //  Trois partis pris, qui expliquent tout le reste :
 //
@@ -15,7 +15,7 @@
 //      plutôt que de laisser quelqu'un découvrir ça en production.
 //   2. LE POLONAIS EST LA LANGUE DE REPLI. Une clé non traduite n'ouvre pas un
 //      trou dans la page : elle retombe sur le polonais. Effacer une
-//      traduction est donc sans danger — et c'est même la bonne manière de
+//      traduction est donc sans danger, et c'est même la bonne manière de
 //      dire « pas encore traduit ».
 //   3. LE FICHIER SOURCE RESTE LA RÉFÉRENCE. content_seed.json ne réécrit
 //      jamais un texte corrigé à la main, mais il permet de revenir au texte
@@ -40,7 +40,7 @@ function wsm_cms_sites(): array {
             'table' => 'wsm_shop_i18n',
             'seed'  => __DIR__ . '/../../shop/content_seed.json',
             'url'   => '../shop/',
-            'about' => 'Katalog, karta produktu, koszyk, zamówienie — wszystko, co klient czyta w sklepie.',
+            'about' => 'Katalog, karta produktu, koszyk, zamówienie, wszystko, co klient czyta w sklepie.',
         ],
         'strona' => [
             'label' => 'Strona główna',
@@ -69,7 +69,7 @@ const WSM_CMS_SECTIONS = [
     'brand' => 'Nazwa marki',
     'nav' => 'Nawigacja',
     'a11y' => 'Etykiety dostępności (czytniki ekranu)',
-    'home' => 'Strona sklepu — nagłówek',
+    'home' => 'Strona sklepu, nagłówek',
     'promise' => 'Obietnice (trzy filary)',
     'catalog' => 'Katalog',
     'product' => 'Karta produktu',
@@ -79,12 +79,12 @@ const WSM_CMS_SECTIONS = [
     'checkout' => 'Zamawianie',
     'order' => 'Potwierdzenie zamówienia',
     // Sans cette ligne, l'écran Treści afficherait un groupe intitulé « track »
-    // à quelqu'un qui vient corriger une phrase — et c'est exactement ce que
+    // à quelqu'un qui vient corriger une phrase, et c'est exactement ce que
     // le test attrape : une section sans nom lisible.
     'track' => 'Wyszukiwanie zamówienia',
     'reg' => 'Pobieranie danych z rejestru',
     // Les deux documents que tpay exige, et que la loi exige avant tpay.
-    'legal' => 'Strony prawne — nagłówki',
+    'legal' => 'Strony prawne, nagłówki',
     'terms' => 'Regulamin sklepu',
     'privacy' => 'Polityka prywatności',
     'status' => 'Statusy zamówienia',
@@ -92,9 +92,9 @@ const WSM_CMS_SECTIONS = [
     'ship' => 'Sposoby dostawy',
     'info' => 'Pasek u góry strony głównej ({prog} = próg darmowej dostawy z Dostawy)',
     'returns' => 'Strona „Zwroty” i stopka ({email}, {dni}); sam adres: Integracje → Sklep',
-    'metody' => 'Logotypy wysyłki i płatności — nagłówki',
-    'metoda' => 'Logotypy wysyłki i płatności — podpisy',
-    'nutri' => 'Wartości odżywcze — nazwy wierszy',
+    'metody' => 'Logotypy wysyłki i płatności, nagłówki',
+    'metoda' => 'Logotypy wysyłki i płatności, podpisy',
+    'nutri' => 'Wartości odżywcze, nazwy wierszy',
     'story' => 'O nas',
     'contact' => 'Formularz kontaktowy',
     'sub' => 'Subskrypcja na stronie potwierdzenia',
@@ -116,7 +116,7 @@ const WSM_CMS_SECTIONS = [
     'placeholder' => 'Teksty zastępcze',
     'fluidity' => 'Skala płynności',
     'formats' => 'Formaty',
-    'format' => 'Formaty — pozycje',
+    'format' => 'Formaty, pozycje',
     'atelier' => 'Atelier',
     'pro' => 'Panel B2B',
 ];
@@ -142,7 +142,7 @@ function wsm_cms_langs(PDO $pdo, string $table): array {
  * C'EST LA MÊME OMISSION QUI A DÉJÀ COÛTÉ CHER. Les modèles de mail n'étaient
  * semés que sur table vide : tout ce qui était livré après la mise en route
  * restait muet pour toujours. Les libellés de la boutique avaient exactement
- * le même défaut — une page ajoutée aujourd'hui s'afficherait en production
+ * le même défaut, une page ajoutée aujourd'hui s'afficherait en production
  * avec des champs sans étiquette, et personne ne verrait pourquoi, parce que
  * ça marche en développement où la base a été refaite.
  *
@@ -186,7 +186,7 @@ function wsm_cms_topup_all(PDO $pdo): int {
 /**
  * Tout le contenu d'un site, rangé par clé puis par langue :
  *   ['checkout.city' => ['pl' => 'Miasto', 'en' => 'City', 'uk' => '']]
- * Une langue absente donne une chaîne vide — c'est le signal « à traduire ».
+ * Une langue absente donne une chaîne vide, c'est le signal « à traduire ».
  */
 function wsm_cms_load(PDO $pdo, string $table, array $langs): array {
     $out = [];
@@ -201,7 +201,7 @@ function wsm_cms_load(PDO $pdo, string $table, array $langs): array {
     return $out;
 }
 
-/** Le préfixe d'une clé — sa section. */
+/** Le préfixe d'une clé, sa section. */
 function wsm_cms_prefix(string $key): string {
     $p = strpos($key, '.');
     return $p === false ? $key : substr($key, 0, $p);
@@ -209,7 +209,7 @@ function wsm_cms_prefix(string $key): string {
 
 /**
  * Les clés rangées par section. L'ordre suit WSM_CMS_SECTIONS (celui du
- * parcours du visiteur), puis l'alphabet pour tout ce qui n'y figure pas —
+ * parcours du visiteur), puis l'alphabet pour tout ce qui n'y figure pas,
  * une section ajoutée demain apparaît donc quand même, à la fin.
  */
 function wsm_cms_groups(array $content): array {
@@ -228,7 +228,7 @@ function wsm_cms_groups(array $content): array {
 }
 
 /**
- * Ce que le dépôt livre comme texte d'origine — la référence pour revenir en
+ * Ce que le dépôt livre comme texte d'origine, la référence pour revenir en
  * arrière. Lue à la demande : c'est un fichier, pas une table.
  */
 function wsm_cms_source(string $seedFile): array {

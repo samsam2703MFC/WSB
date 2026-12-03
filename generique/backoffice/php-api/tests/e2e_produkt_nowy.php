@@ -1,9 +1,9 @@
 <?php
 // ============================================================================
-//  e2e_produkt_nowy.php — créer un produit depuis la console.
+//  e2e_produkt_nowy.php, créer un produit depuis la console.
 //
 //  CE CHEMIN N'EXISTAIT PAS. L'écran s'appelle « Produkty », on y modifie et
-//  on y supprime — donc on suppose qu'on peut y ajouter. Les 22 produits de la
+//  on y supprime, donc on suppose qu'on peut y ajouter. Les 22 produits de la
 //  base venaient tous du fichier de semis ou d'anciennes maquettes, et rien
 //  ne le disait : pas de bouton grisé, pas de message, rien. On cherchait.
 //
@@ -11,7 +11,7 @@
 //
 //   · L'IDENTIFIANT EST UNE CLÉ, PAS UNE ADRESSE. Commandes, stock, factures
 //     et documents le portent pour toujours. Il se dérive du nom, mais il doit
-//     être unique — deux produits qui le partagent, ce sont deux histoires qui
+//     être unique, deux produits qui le partagent, ce sont deux histoires qui
 //     se mélangent.
 //   · UN PRODUIT NAÎT INVISIBLE. Sans photo, sans description et sans poids,
 //     il n'a rien à faire en vente. C'est l'opérateur qui l'ouvre, quand il
@@ -32,7 +32,7 @@ require_once dirname(__DIR__) . '/delivery.php';
 require_once dirname(__DIR__) . '/auth.php';
 require_once dirname(__DIR__) . '/shop.php';
 
-echo "webshop_mrszoko — end-to-end nowy produkt\n\n";
+echo "webshop_mrszoko, end-to-end nowy produkt\n\n";
 $pdo = wsm_bootstrap();
 
 // ---- 1. Le nom devient une adresse lisible --------------------------------
@@ -46,7 +46,7 @@ foreach ([
     'Świąteczna niespodzianka' => 'swiateczna-niespodzianka',
     'Żółć'                     => 'zolc',
     'Zestaw 4×250 g'           => 'zestaw-4-250-g',
-    'Łódź — Gdańsk'            => 'lodz-gdansk',
+    'Łódź, Gdańsk'            => 'lodz-gdansk',
 ] as $nom => $attendu) {
     ok("« $nom » → $attendu", wsm_slugify($nom, 'produkt') === $attendu, wsm_slugify($nom, 'produkt'));
 }
@@ -75,7 +75,7 @@ ok('un nom vide ne donne jamais une clé vide', wsm_slug_libre($pdo, '', 'id') !
 // nom dépassait une cinquantaine de lettres. L'identifiant dérivé faisait
 // jusqu'à 80 caractères, la colonne wsm_products.id en tient 48 ; SQLite
 // laissait passer, MySQL refusait. On crée ici, pour de vrai, un produit au
-// nom très long — sur le moteur où tourne le test (MySQL : celui de la prod).
+// nom très long, sur le moteur où tourne le test (MySQL : celui de la prod).
 echo "\n-- klucz mieści się w kolumnie --\n";
 $long = 'Czekolada mleczna w kaletkach Callebaut 823 33,6% 2,5 kg ' . bin2hex(random_bytes(2)) . ' edycja świąteczna dla cukierni';
 $idL = wsm_slug_libre($pdo, wsm_slugify($long, 'produkt'), 'id');
@@ -129,12 +129,12 @@ $r->execute([$id]);
 $prod = $r->fetch(PDO::FETCH_ASSOC);
 ok('le produit existe', (bool) $prod);
 ok('IL NAÎT INVISIBLE', (int) $prod['shop_visible'] === 0, $prod['shop_visible']);
-ok('mais actif — il vit dans le catalogue interne', (int) $prod['active'] === 1);
+ok('mais actif, il vit dans le catalogue interne', (int) $prod['active'] === 1);
 ok('et marqué comme brouillon', (string) $prod['statut'] === 'Szkic', $prod['statut']);
 
 // LES TROIS CLÉS DOIVENT NAÎTRE AVEC LUI. wsm_cms_save() refuse une clé
 // absente ; sans elles, la description tapée sur la fiche partirait en
-// silence — le défaut qu'on vient de réparer sur les produits existants.
+// silence, le défaut qu'on vient de réparer sur les produits existants.
 $n = (int) $pdo->query("SELECT COUNT(*) FROM wsm_shop_i18n WHERE k LIKE 'product.$id.%'")->fetchColumn();
 ok('ses trois textes existent dès la création', $n === 3, $n);
 

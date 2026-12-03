@@ -1,4 +1,4 @@
-# Webshop couverture (B2B) — prototype cliquable
+# Webshop couverture (B2B), prototype cliquable
 
 Recréation haute-fidélité du webshop **Mister Szoko Pro** : chocolat de couverture
 en callets pour les pros de la pâtisserie (marché polonais). Front boutique +
@@ -34,5 +34,5 @@ défaut ; BLIK proposé uniquement en PLN). L'interface de démo est en françai
 ## Limites (prototype)
 Aucune vraie photo produit (dégradés chocolat labellisés « Photo produit »).
 VIES, Stripe/BLIK, génération PDF et calcul TVA sont **simulés côté client** pour
-la démo — la vraie logique (PHP/MySQL, API VIES, webhooks Stripe) reste à
+la démo, la vraie logique (PHP/MySQL, API VIES, webhooks Stripe) reste à
 implémenter côté serveur. Ce prototype sert de spécification visuelle.

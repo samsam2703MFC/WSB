@@ -1,12 +1,12 @@
 <?php
 // ============================================================================
-//  siege_auth.php — l'entrée du superadmin BuddyCorp (site siege/).
+//  siege_auth.php, l'entrée du superadmin BuddyCorp (site siege/).
 //
 //  DEUX ÉTAPES, PUIS 12 HEURES :
 //    1. le numéro de téléphone + le CODE DU JOUR : JJMM suivi du jour de la
 //       semaine (lundi = 1 … dimanche = 7). Vendredi 13 novembre → 13115.
 //    2. un code aléatoire envoyé par SMS (SMSAPI « SMS Authenticator » : il
-//       génère, envoie, garde 180 s et vérifie — nous ne voyons jamais le
+//       génère, envoie, garde 180 s et vérifie, nous ne voyons jamais le
 //       code), au numéro donné, s'il figure dans la liste du serveur.
 //    → un cookie de session de 12 heures (HttpOnly, Secure, SameSite=Strict).
 //

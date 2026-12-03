@@ -1,4 +1,4 @@
-/* Motion — short, confident, no bounce. Interfaces settle; they don't perform. */
+/* Motion, short, confident, no bounce. Interfaces settle; they don't perform. */
 :root {
   --duration-instant: 90ms; /* @kind other */
   --duration-fast: 140ms; /* @kind other */

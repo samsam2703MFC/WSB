@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  kampanie.php — les envois groupés.
+//  kampanie.php, les envois groupés.
 //
 //  L'ÉCRAN EST CONSTRUIT AUTOUR D'UNE PEUR : qu'on envoie trop vite. Trois
 //  gestes séparés, dans cet ordre, et jamais un bouton unique :
@@ -13,7 +13,7 @@
 //
 //  RIEN NE PART D'ICI VERS SMTP. Les messages entrent en file et le
 //  travailleur de fond les écoule. Cent messages d'un coup depuis une IP qui
-//  n'en envoie jamais coûtent la réputation du domaine — donc les
+//  n'en envoie jamais coûtent la réputation du domaine, donc les
 //  confirmations de commande, qui n'ont rien demandé.
 // ============================================================================
 declare(strict_types=1);
@@ -89,9 +89,9 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kampanie' => null]);
 
   <p class="hint">
     <b>Nic nie leci prosto do SMTP.</b> Wysyłka wkłada listy do <b>kolejki</b>, a wypuszcza je
-    stopniowo pracownik w tle — sto listów naraz z adresu, który zwykle nic nie wysyła,
+    stopniowo pracownik w tle, sto listów naraz z adresu, który zwykle nic nie wysyła,
     kosztuje reputację domeny, a razem z nią <b>potwierdzenia zamówień</b>, które o nic nie prosiły.
-    Piszemy <b>tylko do tych, którzy kupili</b>. Każdy list niesie <b>link wypisu</b> —
+    Piszemy <b>tylko do tych, którzy kupili</b>. Każdy list niesie <b>link wypisu</b>,
     dokłada go kod, nie redakcja, bo człowiek w pośpiechu zapomni raz, a raz wystarczy.
     <b>Najpierw wyślij próbkę do siebie.</b> Literówka w temacie leci do wszystkich i nie da się jej cofnąć.
   </p>
@@ -100,7 +100,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kampanie' => null]);
     <?php foreach (WSM_CAMP_SEGMENTS as $s => $lib): ?>
     <div class="kpi"><b><?= (int) $tailles[$s] ?></b><span><?= h($lib) ?></span></div>
     <?php endforeach; ?>
-    <div class="kpi"><b><?= (int) $refus ?></b><span>rezygnacji — nie piszemy do nich</span></div>
+    <div class="kpi"><b><?= (int) $refus ?></b><span>rezygnacji, nie piszemy do nich</span></div>
   </div>
 
   <?php if ($isAdmin): ?>
@@ -110,19 +110,19 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kampanie' => null]);
       <input type="hidden" name="_t" value="<?= h($csrf) ?>">
       <input type="hidden" name="przygotuj" value="1">
       <label>Nazwa wewnętrzna
-        <input type="text" name="nom" placeholder="np. listopad — nowa tabliczka"
+        <input type="text" name="nom" placeholder="np. listopad, nowa tabliczka"
                value="<?= h((string) ($post['nom'] ?? '')) ?>"></label>
       <label>Do kogo
         <select name="segment">
           <?php foreach (WSM_CAMP_SEGMENTS as $s => $lib): ?>
           <option value="<?= h($s) ?>"<?= ($post['segment'] ?? '') === $s ? ' selected' : '' ?>>
-            <?= h($lib) ?> — <?= (int) $tailles[$s] ?> osób</option>
+            <?= h($lib) ?>, <?= (int) $tailles[$s] ?> osób</option>
           <?php endforeach; ?>
         </select></label>
       <label class="large">Temat
         <input type="text" name="sujet" placeholder="Co zobaczy klient w skrzynce"
                value="<?= h((string) ($post['sujet'] ?? '')) ?>"></label>
-      <label class="large">Treść — <code>{{imie}}</code> wstawi imię odbiorcy
+      <label class="large">Treść, <code>{{imie}}</code> wstawi imię odbiorcy
         <textarea name="corps" rows="8" placeholder="Dzień dobry {{imie}},&#10;&#10;…"><?= h((string) ($post['corps'] ?? '')) ?></textarea></label>
       <div class="large"><button class="primary" type="submit">Przygotuj (nic jeszcze nie wyśle)</button></div>
     </form>
@@ -147,7 +147,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kampanie' => null]);
       <p class="hint" style="margin:0">
         W 30 dni po wysyłce odbiorcy złożyli <b><?= (int) $c['zamowien'] ?></b> zamówień
         na <b><?= h(pln((int) $c['obrot'])) ?></b>.
-        <i>To rząd wielkości, nie dowód przyczyny — ludzie kupują też bez naszych listów.</i>
+        <i>To rząd wielkości, nie dowód przyczyny, ludzie kupują też bez naszych listów.</i>
       </p>
       <?php elseif ($isAdmin): ?>
       <div class="gestes">

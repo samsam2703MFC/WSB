@@ -1,5 +1,5 @@
 {
-  "_opis": "Catalogue de MyCobotBuddy. Import : php migrate.php --import-katalog <ce fichier> (ou wsm katalog mycobot). Rejouable. Accessoires COB-P01…P41 (28.11.2026) : prix TTC en złoty, indicatifs, alignés sur les prix publics des distributeurs (RS Components, Memidos, Allied, Vention, Unchained Robotics, Zoro) — à valider avant l'ouverture. Images : illustrations dessinées pour la boutique (zdjecia/src/*.svg), à remplacer par de vraies photos depuis la console.",
+  "_opis": "Catalogue de MyCobotBuddy. Import : php migrate.php --import-katalog <ce fichier> (ou wsm katalog mycobot). Rejouable. Accessoires COB-P01…P41 (28.11.2026) : prix TTC en złoty, indicatifs, alignés sur les prix publics des distributeurs (RS Components, Memidos, Allied, Vention, Unchained Robotics, Zoro), à valider avant l'ouverture. Images : illustrations dessinées pour la boutique (zdjecia/src/*.svg), à remplacer par de vraies photos depuis la console.",
   "kategorie": [
     {
       "nazwa": "Coboty",
@@ -234,23 +234,23 @@
       "kolejnosc": 1,
       "teksty": {
         "pl": {
-          "label": "Bez wysyłki — dostęp online lub szkolenie",
+          "label": "Bez wysyłki, dostęp online lub szkolenie",
           "note": "Licencję i dane dostępowe wysyłamy e-mailem; termin szkolenia potwierdzamy w ciągu 1 dnia roboczego."
         },
         "en": {
-          "label": "No shipping — online access or training",
+          "label": "No shipping, online access or training",
           "note": "Licence and access details are sent by e-mail; we confirm the training date within 1 business day."
         },
         "de": {
-          "label": "Ohne Versand — Online-Zugang oder Schulung",
+          "label": "Ohne Versand, Online-Zugang oder Schulung",
           "note": "Lizenz und Zugangsdaten senden wir per E-Mail; den Schulungstermin bestätigen wir innerhalb von 1 Werktag."
         },
         "fr": {
-          "label": "Sans expédition — accès en ligne ou formation",
+          "label": "Sans expédition, accès en ligne ou formation",
           "note": "Licence et identifiants envoyés par e-mail ; date de formation confirmée sous 1 jour ouvré."
         },
         "nl": {
-          "label": "Geen verzending — online toegang of training",
+          "label": "Geen verzending, online toegang of training",
           "note": "Licentie en inloggegevens sturen we per e-mail; de trainingsdatum bevestigen we binnen 1 werkdag."
         }
       }
@@ -297,37 +297,37 @@
   "teksty": {
     "pl": {
       "brand": "MyCobotBuddy",
-      "meta.title": "MyCobotBuddy — oprogramowanie, akcesoria i szkolenia dla cobotów",
+      "meta.title": "MyCobotBuddy, oprogramowanie, akcesoria i szkolenia dla cobotów",
       "meta.desc": "Coboty, akcesoria, rozwiązania na zamówienie, oprogramowanie SaaS i integracja stanowisk zrobotyzowanych.",
       "footer.tagline": "Wszystko, czego potrzebuje Twój cobot",
       "catalog.title": "Oferta",
-      "catalog.sub": "Coboty, akcesoria, rozwiązania na zamówienie, oprogramowanie i integracja — wszystko w jednym miejscu.",
+      "catalog.sub": "Coboty, akcesoria, rozwiązania na zamówienie, oprogramowanie i integracja, wszystko w jednym miejscu.",
       "promise.title": "Dlaczego MyCobotBuddy.",
       "promise.sub": "Jeden partner od wyboru chwytaka po szkolenie zespołu.",
       "promise.1.t": "Wysyłka w 24 h",
       "promise.1.d": "Akcesoria z magazynu wysyłamy tego samego dnia przy zamówieniu do 12:00.",
       "promise.2.t": "Licencja od ręki",
-      "promise.2.d": "Oprogramowanie aktywujemy zdalnie — dane dostępowe przychodzą e-mailem.",
+      "promise.2.d": "Oprogramowanie aktywujemy zdalnie, dane dostępowe przychodzą e-mailem.",
       "promise.3.t": "Szkolą inżynierowie",
       "promise.3.d": "Szkolenia na prawdziwych cobotach, w małych grupach, z certyfikatem.",
       "story.pro.eyebrow": "Dla integratorów",
       "story.pro.title": "Wdrażasz coboty u klientów? Mamy dla Ciebie warunki partnerskie.",
-      "story.pro.text": "Napisz do MyCobotBuddy — odpowiadamy tego samego dnia roboczego.",
+      "story.pro.text": "Napisz do MyCobotBuddy, odpowiadamy tego samego dnia roboczego.",
       "story.pro.cta": "Napisz do MyCobotBuddy",
       "home.title": "Twój cobot. Gotowy do pracy.",
       "footer.rights": "Wszelkie prawa zastrzeżone. Zdjęcie główne: Shixart1985, CC BY 2.0 (Wikimedia Commons)."
     },
     "en": {
       "brand": "MyCobotBuddy",
-      "meta.title": "MyCobotBuddy — software, accessories and training for cobots",
+      "meta.title": "MyCobotBuddy, software, accessories and training for cobots",
       "catalog.title": "Our offer",
-      "catalog.sub": "Cobots, accessories, made-to-order solutions, software and integration — all in one place.",
+      "catalog.sub": "Cobots, accessories, made-to-order solutions, software and integration, all in one place.",
       "promise.title": "Why MyCobotBuddy.",
       "promise.sub": "One partner from choosing a gripper to training your team.",
       "promise.1.t": "Shipped in 24 h",
       "promise.1.d": "In-stock accessories ship the same day when ordered by 12:00.",
       "promise.2.t": "Licence right away",
-      "promise.2.d": "Software is activated remotely — access details arrive by e-mail.",
+      "promise.2.d": "Software is activated remotely, access details arrive by e-mail.",
       "promise.3.t": "Trained by engineers",
       "promise.3.d": "Training on real cobots, in small groups, with a certificate.",
       "home.title": "Your cobot. Ready to work.",
@@ -336,66 +336,66 @@
     },
     "de": {
       "brand": "MyCobotBuddy",
-      "meta.title": "MyCobotBuddy — Software, Zubehör und Schulungen für Cobots",
+      "meta.title": "MyCobotBuddy, Software, Zubehör und Schulungen für Cobots",
       "meta.desc": "Cobots, Zubehör, maßgefertigte Lösungen, SaaS-Software und Integration von Roboterzellen.",
       "footer.tagline": "Alles, was Ihr Cobot braucht",
       "catalog.title": "Angebot",
-      "catalog.sub": "Cobots, Zubehör, maßgefertigte Lösungen, Software und Integration — alles an einem Ort.",
+      "catalog.sub": "Cobots, Zubehör, maßgefertigte Lösungen, Software und Integration, alles an einem Ort.",
       "promise.title": "Warum MyCobotBuddy.",
-      "promise.sub": "Ein Partner — von der Greiferauswahl bis zur Schulung Ihres Teams.",
+      "promise.sub": "Ein Partner, von der Greiferauswahl bis zur Schulung Ihres Teams.",
       "promise.1.t": "Versand in 24 h",
       "promise.1.d": "Zubehör ab Lager versenden wir am selben Tag bei Bestellung bis 12:00 Uhr.",
       "promise.2.t": "Lizenz sofort",
-      "promise.2.d": "Wir aktivieren die Software aus der Ferne — die Zugangsdaten kommen per E-Mail.",
+      "promise.2.d": "Wir aktivieren die Software aus der Ferne, die Zugangsdaten kommen per E-Mail.",
       "promise.3.t": "Ingenieure schulen",
       "promise.3.d": "Schulungen an echten Cobots, in kleinen Gruppen, mit Zertifikat.",
       "story.pro.eyebrow": "Für Integratoren",
       "story.pro.title": "Sie integrieren Cobots bei Kunden? Wir haben Partnerkonditionen für Sie.",
-      "story.pro.text": "Schreiben Sie an MyCobotBuddy — wir antworten am selben Werktag.",
+      "story.pro.text": "Schreiben Sie an MyCobotBuddy, wir antworten am selben Werktag.",
       "story.pro.cta": "An MyCobotBuddy schreiben",
       "home.title": "Ihr Cobot. Einsatzbereit.",
       "footer.rights": "Alle Rechte vorbehalten. Titelbild: Shixart1985, CC BY 2.0 (Wikimedia Commons)."
     },
     "fr": {
       "brand": "MyCobotBuddy",
-      "meta.title": "MyCobotBuddy — logiciels, accessoires et formations pour cobots",
+      "meta.title": "MyCobotBuddy, logiciels, accessoires et formations pour cobots",
       "meta.desc": "Cobots, accessoires, solutions sur mesure, logiciels SaaS et intégration de postes robotisés.",
       "footer.tagline": "Tout ce dont votre cobot a besoin",
       "catalog.title": "Notre offre",
-      "catalog.sub": "Cobots, accessoires, solutions sur mesure, logiciels et intégration — tout au même endroit.",
+      "catalog.sub": "Cobots, accessoires, solutions sur mesure, logiciels et intégration, tout au même endroit.",
       "promise.title": "Pourquoi MyCobotBuddy.",
       "promise.sub": "Un seul partenaire, du choix du préhenseur à la formation de votre équipe.",
       "promise.1.t": "Expédition en 24 h",
       "promise.1.d": "Les accessoires en stock partent le jour même pour toute commande passée avant 12:00.",
       "promise.2.t": "Licence immédiate",
-      "promise.2.d": "Nous activons le logiciel à distance — vos identifiants arrivent par e-mail.",
+      "promise.2.d": "Nous activons le logiciel à distance, vos identifiants arrivent par e-mail.",
       "promise.3.t": "Formés par des ingénieurs",
       "promise.3.d": "Des formations sur de vrais cobots, en petits groupes, avec certificat.",
       "story.pro.eyebrow": "Pour les intégrateurs",
       "story.pro.title": "Vous déployez des cobots chez vos clients ? Nous avons des conditions partenaires pour vous.",
-      "story.pro.text": "Écrivez à MyCobotBuddy — nous répondons le jour même (jours ouvrés).",
+      "story.pro.text": "Écrivez à MyCobotBuddy, nous répondons le jour même (jours ouvrés).",
       "story.pro.cta": "Écrire à MyCobotBuddy",
       "home.title": "Votre cobot. Prêt à travailler.",
       "footer.rights": "Tous droits réservés. Photo principale : Shixart1985, CC BY 2.0 (Wikimedia Commons)."
     },
     "nl": {
       "brand": "MyCobotBuddy",
-      "meta.title": "MyCobotBuddy — software, accessoires en trainingen voor cobots",
+      "meta.title": "MyCobotBuddy, software, accessoires en trainingen voor cobots",
       "meta.desc": "Cobots, accessoires, oplossingen op maat, SaaS-software en integratie van robotwerkplekken.",
       "footer.tagline": "Alles wat je cobot nodig heeft",
       "catalog.title": "Aanbod",
-      "catalog.sub": "Cobots, accessoires, oplossingen op maat, software en integratie — alles op één plek.",
+      "catalog.sub": "Cobots, accessoires, oplossingen op maat, software en integratie, alles op één plek.",
       "promise.title": "Waarom MyCobotBuddy.",
       "promise.sub": "Eén partner, van de keuze van de grijper tot de training van je team.",
       "promise.1.t": "Verzending binnen 24 h",
       "promise.1.d": "Accessoires uit voorraad versturen we dezelfde dag bij bestelling vóór 12:00.",
       "promise.2.t": "Licentie direct",
-      "promise.2.d": "We activeren de software op afstand — je inloggegevens komen per e-mail.",
+      "promise.2.d": "We activeren de software op afstand, je inloggegevens komen per e-mail.",
       "promise.3.t": "Training door engineers",
       "promise.3.d": "Trainingen op echte cobots, in kleine groepen, met certificaat.",
       "story.pro.eyebrow": "Voor integrators",
       "story.pro.title": "Implementeer je cobots bij klanten? Wij hebben partnervoorwaarden voor je.",
-      "story.pro.text": "Schrijf naar MyCobotBuddy — we antwoorden nog dezelfde werkdag.",
+      "story.pro.text": "Schrijf naar MyCobotBuddy, we antwoorden nog dezelfde werkdag.",
       "story.pro.cta": "Schrijf naar MyCobotBuddy",
       "home.title": "Je cobot. Klaar voor het werk.",
       "footer.rights": "Alle rechten voorbehouden. Hoofdfoto: Shixart1985, CC BY 2.0 (Wikimedia Commons)."
@@ -409,31 +409,31 @@
         "pl": {
           "eyebrow": "Robotyka współpracująca",
           "title": "Twój cobot. Gotowy do pracy.",
-          "tekst": "Coboty, akcesoria, oprogramowanie i integracja na zamówienie — od jednego partnera.",
+          "tekst": "Coboty, akcesoria, oprogramowanie i integracja na zamówienie, od jednego partnera.",
           "cta_label": "Zobacz ofertę"
         },
         "en": {
           "eyebrow": "Collaborative robotics",
           "title": "Your cobot. Ready to work.",
-          "tekst": "Cobots, accessories, software and made-to-order integration — from one partner.",
+          "tekst": "Cobots, accessories, software and made-to-order integration, from one partner.",
           "cta_label": "See the offer"
         },
         "de": {
           "eyebrow": "Kollaborative Robotik",
           "title": "Ihr Cobot. Einsatzbereit.",
-          "tekst": "Cobots, Zubehör, Software und Integration auf Anfrage — von einem Partner.",
+          "tekst": "Cobots, Zubehör, Software und Integration auf Anfrage, von einem Partner.",
           "cta_label": "Angebot ansehen"
         },
         "fr": {
           "eyebrow": "Robotique collaborative",
           "title": "Votre cobot. Prêt à travailler.",
-          "tekst": "Cobots, accessoires, logiciels et intégration sur mesure — un seul partenaire.",
+          "tekst": "Cobots, accessoires, logiciels et intégration sur mesure, un seul partenaire.",
           "cta_label": "Voir l'offre"
         },
         "nl": {
           "eyebrow": "Collaboratieve robotica",
           "title": "Je cobot. Klaar voor het werk.",
-          "tekst": "Cobots, accessoires, software en integratie op maat — van één partner.",
+          "tekst": "Cobots, accessoires, software en integratie op maat, van één partner.",
           "cta_label": "Bekijk het aanbod"
         }
       }
@@ -451,27 +451,27 @@
       "zdjecie": "zdjecia/robot-5.webp",
       "teksty": {
         "pl": {
-          "name": "Cobot 6-osiowy — udźwig 5 kg, zasięg 900 mm",
+          "name": "Cobot 6-osiowy, udźwig 5 kg, zasięg 900 mm",
           "subtitle": "Cobot · 5 kg · 900 mm · wysyłka paletą",
           "desc": "Lekki cobot do pick & place, montażu i obsługi maszyn. Programowanie z tabletu lub przez prowadzenie ręką, sterownik i panel w zestawie. Uruchomienie u klienta wyceniamy osobno."
         },
         "en": {
-          "name": "6-axis cobot — 5 kg payload, 900 mm reach",
+          "name": "6-axis cobot, 5 kg payload, 900 mm reach",
           "subtitle": "Cobot · 5 kg · 900 mm · pallet shipping",
           "desc": "Lightweight cobot for pick & place, assembly and machine tending. Program it from a tablet or by hand-guiding; controller and teach pendant included. On-site commissioning quoted separately."
         },
         "de": {
-          "name": "6-Achs-Cobot — 5 kg Traglast, 900 mm Reichweite",
+          "name": "6-Achs-Cobot, 5 kg Traglast, 900 mm Reichweite",
           "subtitle": "Cobot · 5 kg · 900 mm · Palettenversand",
           "desc": "Leichter Cobot für Pick & Place, Montage und Maschinenbeschickung. Programmierung per Tablet oder Handführung, Steuerung und Programmierhandgerät inklusive. Inbetriebnahme vor Ort bieten wir separat an."
         },
         "fr": {
-          "name": "Cobot 6 axes — charge utile 5 kg, portée 900 mm",
+          "name": "Cobot 6 axes, charge utile 5 kg, portée 900 mm",
           "subtitle": "Cobot · 5 kg · 900 mm · livraison sur palette",
           "desc": "Cobot léger pour le pick & place, l'assemblage et le chargement de machines. Programmation sur tablette ou par guidage manuel ; contrôleur et boîtier d'apprentissage inclus. Mise en service sur site chiffrée séparément."
         },
         "nl": {
-          "name": "6-assige cobot — 5 kg laadvermogen, 900 mm bereik",
+          "name": "6-assige cobot, 5 kg laadvermogen, 900 mm bereik",
           "subtitle": "Cobot · 5 kg · 900 mm · palletverzending",
           "desc": "Lichte cobot voor pick & place, assemblage en machinebelading. Programmeren via tablet of met handgeleiding; controller en teach pendant inbegrepen. Inbedrijfstelling op locatie offreren we apart."
         }
@@ -490,27 +490,27 @@
       "zdjecie": "zdjecia/robot-10.webp",
       "teksty": {
         "pl": {
-          "name": "Cobot 6-osiowy — udźwig 10 kg, zasięg 1300 mm",
+          "name": "Cobot 6-osiowy, udźwig 10 kg, zasięg 1300 mm",
           "subtitle": "Cobot · 10 kg · 1300 mm · wysyłka paletą",
           "desc": "Uniwersalny cobot do obsługi maszyn CNC, pakowania i kontroli jakości. Duży zasięg, powtarzalność ±0,05 mm, sterownik i panel w zestawie."
         },
         "en": {
-          "name": "6-axis cobot — 10 kg payload, 1300 mm reach",
+          "name": "6-axis cobot, 10 kg payload, 1300 mm reach",
           "subtitle": "Cobot · 10 kg · 1300 mm · pallet shipping",
           "desc": "All-round cobot for CNC tending, packing and quality inspection. Long reach, ±0.05 mm repeatability, controller and teach pendant included."
         },
         "de": {
-          "name": "6-Achs-Cobot — 10 kg Traglast, 1300 mm Reichweite",
+          "name": "6-Achs-Cobot, 10 kg Traglast, 1300 mm Reichweite",
           "subtitle": "Cobot · 10 kg · 1300 mm · Palettenversand",
           "desc": "Vielseitiger Cobot für CNC-Maschinenbeschickung, Verpackung und Qualitätsprüfung. Große Reichweite, Wiederholgenauigkeit ±0,05 mm, Steuerung und Programmierhandgerät inklusive."
         },
         "fr": {
-          "name": "Cobot 6 axes — charge utile 10 kg, portée 1300 mm",
+          "name": "Cobot 6 axes, charge utile 10 kg, portée 1300 mm",
           "subtitle": "Cobot · 10 kg · 1300 mm · livraison sur palette",
           "desc": "Cobot polyvalent pour le chargement de machines CNC, l'emballage et le contrôle qualité. Grande portée, répétabilité ±0,05 mm, contrôleur et boîtier d'apprentissage inclus."
         },
         "nl": {
-          "name": "6-assige cobot — 10 kg laadvermogen, 1300 mm bereik",
+          "name": "6-assige cobot, 10 kg laadvermogen, 1300 mm bereik",
           "subtitle": "Cobot · 10 kg · 1300 mm · palletverzending",
           "desc": "Veelzijdige cobot voor CNC-machinebelading, verpakken en kwaliteitscontrole. Groot bereik, herhaalnauwkeurigheid ±0,05 mm, controller en teach pendant inbegrepen."
         }
@@ -528,27 +528,27 @@
       "zdjecie": "zdjecia/robot-paleta.webp",
       "teksty": {
         "pl": {
-          "name": "Cobot do paletyzacji — udźwig 20 kg, zasięg 1700 mm",
+          "name": "Cobot do paletyzacji, udźwig 20 kg, zasięg 1700 mm",
           "subtitle": "Cobot · 20 kg · 1700 mm · wysyłka paletą",
           "desc": "Cobot do paletyzacji na końcu linii: kartony do 18 kg, palety do 1,8 m wysokości. Gotowe szablony wzorów paletyzacji w oprogramowaniu."
         },
         "en": {
-          "name": "Palletising cobot — 20 kg payload, 1700 mm reach",
+          "name": "Palletising cobot, 20 kg payload, 1700 mm reach",
           "subtitle": "Cobot · 20 kg · 1700 mm · pallet shipping",
           "desc": "End-of-line palletising cobot: cartons up to 18 kg, pallets up to 1.8 m high. Ready-made palletising pattern templates in the software."
         },
         "de": {
-          "name": "Palettier-Cobot — 20 kg Traglast, 1700 mm Reichweite",
+          "name": "Palettier-Cobot, 20 kg Traglast, 1700 mm Reichweite",
           "subtitle": "Cobot · 20 kg · 1700 mm · Palettenversand",
           "desc": "Palettier-Cobot für das Linienende: Kartons bis 18 kg, Paletten bis 1,8 m Höhe. Fertige Vorlagen für Palettiermuster in der Software."
         },
         "fr": {
-          "name": "Cobot de palettisation — charge utile 20 kg, portée 1700 mm",
+          "name": "Cobot de palettisation, charge utile 20 kg, portée 1700 mm",
           "subtitle": "Cobot · 20 kg · 1700 mm · livraison sur palette",
           "desc": "Cobot de palettisation en fin de ligne : cartons jusqu'à 18 kg, palettes jusqu'à 1,8 m de haut. Modèles de plans de palettisation prêts à l'emploi dans le logiciel."
         },
         "nl": {
-          "name": "Palletiseercobot — 20 kg laadvermogen, 1700 mm bereik",
+          "name": "Palletiseercobot, 20 kg laadvermogen, 1700 mm bereik",
           "subtitle": "Cobot · 20 kg · 1700 mm · palletverzending",
           "desc": "Palletiseercobot voor het einde van de lijn: dozen tot 18 kg, pallets tot 1,8 m hoog. Kant-en-klare sjablonen voor stapelpatronen in de software."
         }
@@ -647,27 +647,27 @@
         "pl": {
           "name": "Chwytak podciśnieniowy z 4 przyssawkami",
           "subtitle": "Chwytak · do 10 kg",
-          "desc": "Elektryczna pompa w zestawie — bez sprężonego powietrza. Do kartonów, płyt i opakowań do 10 kg."
+          "desc": "Elektryczna pompa w zestawie, bez sprężonego powietrza. Do kartonów, płyt i opakowań do 10 kg."
         },
         "en": {
           "name": "Vacuum gripper with 4 suction cups",
           "subtitle": "Gripper · up to 10 kg",
-          "desc": "Built-in electric pump — no compressed air needed. For boxes, panels and packaging up to 10 kg."
+          "desc": "Built-in electric pump, no compressed air needed. For boxes, panels and packaging up to 10 kg."
         },
         "de": {
           "name": "Vakuumgreifer mit 4 Saugern",
           "subtitle": "Greifer · bis 10 kg",
-          "desc": "Elektrische Pumpe inklusive — ohne Druckluft. Für Kartons, Platten und Verpackungen bis 10 kg."
+          "desc": "Elektrische Pumpe inklusive, ohne Druckluft. Für Kartons, Platten und Verpackungen bis 10 kg."
         },
         "fr": {
           "name": "Préhenseur à vide à 4 ventouses",
           "subtitle": "Préhenseur · jusqu'à 10 kg",
-          "desc": "Pompe électrique incluse — sans air comprimé. Pour cartons, panneaux et emballages jusqu'à 10 kg."
+          "desc": "Pompe électrique incluse, sans air comprimé. Pour cartons, panneaux et emballages jusqu'à 10 kg."
         },
         "nl": {
           "name": "Vacuümgrijper met 4 zuignappen",
           "subtitle": "Grijper · tot 10 kg",
-          "desc": "Elektrische pomp inbegrepen — geen perslucht nodig. Voor dozen, platen en verpakkingen tot 10 kg."
+          "desc": "Elektrische pomp inbegrepen, geen perslucht nodig. Voor dozen, platen en verpakkingen tot 10 kg."
         }
       },
       "waga_g": 800,
@@ -955,27 +955,27 @@
       "zdjecie": "zdjecia/zam-chwytak.webp",
       "teksty": {
         "pl": {
-          "name": "Chwytak na zamówienie — projekt i prototyp",
+          "name": "Chwytak na zamówienie, projekt i prototyp",
           "subtitle": "Na zamówienie · projekt 3D · prototyp",
           "desc": "Projektujemy chwytak pod Twój detal: analiza, model 3D, prototyp z druku 3D do testów na Twoim cobocie. Kwota odliczana od zamówienia wersji seryjnej."
         },
         "en": {
-          "name": "Custom gripper — design and prototype",
+          "name": "Custom gripper, design and prototype",
           "subtitle": "Made to order · 3D design · prototype",
           "desc": "We design a gripper for your part: analysis, 3D model, a 3D-printed prototype to test on your cobot. The amount is deducted from the production order."
         },
         "de": {
-          "name": "Maßgefertigter Greifer — Konstruktion und Prototyp",
+          "name": "Maßgefertigter Greifer, Konstruktion und Prototyp",
           "subtitle": "Maßgefertigt · 3D-Konstruktion · Prototyp",
           "desc": "Wir konstruieren einen Greifer für Ihr Teil: Analyse, 3D-Modell, 3D-gedruckter Prototyp zum Testen an Ihrem Cobot. Der Betrag wird bei Bestellung der Serienversion angerechnet."
         },
         "fr": {
-          "name": "Préhenseur sur mesure — conception et prototype",
+          "name": "Préhenseur sur mesure, conception et prototype",
           "subtitle": "Sur mesure · conception 3D · prototype",
           "desc": "Nous concevons un préhenseur adapté à votre pièce : analyse, modèle 3D, prototype imprimé en 3D à tester sur votre cobot. Montant déduit de la commande de la version série."
         },
         "nl": {
-          "name": "Grijper op maat — ontwerp en prototype",
+          "name": "Grijper op maat, ontwerp en prototype",
           "subtitle": "Op maat · 3D-ontwerp · prototype",
           "desc": "We ontwerpen een grijper voor jouw onderdeel: analyse, 3D-model en een 3D-geprint prototype om op je eigen cobot te testen. Het bedrag wordt verrekend met de bestelling van de serieversie."
         }
@@ -992,27 +992,27 @@
       "zdjecie": "zdjecia/zam-szczeki.webp",
       "teksty": {
         "pl": {
-          "name": "Szczęki chwytaka pod Twój detal — para",
+          "name": "Szczęki chwytaka pod Twój detal, para",
           "subtitle": "Na zamówienie · aluminium · 10 dni roboczych",
           "desc": "Frezowane szczęki do chwytaka dwupalcowego, dopasowane do kształtu Twojego detalu. Przyślij rysunek lub próbkę, wykonanie w 10 dni roboczych."
         },
         "en": {
-          "name": "Custom gripper fingers for your part — pair",
+          "name": "Custom gripper fingers for your part, pair",
           "subtitle": "Made to order · aluminium · 10 business days",
           "desc": "Milled fingers for the two-finger gripper, shaped to your part. Send a drawing or a sample; ready in 10 business days."
         },
         "de": {
-          "name": "Greiferbacken für Ihr Teil — Paar",
+          "name": "Greiferbacken für Ihr Teil, Paar",
           "subtitle": "Maßgefertigt · Aluminium · 10 Arbeitstage",
-          "desc": "Gefräste Backen für den 2-Finger-Greifer, passend zur Form Ihres Teils. Senden Sie uns eine Zeichnung oder ein Muster — Fertigung in 10 Arbeitstagen."
+          "desc": "Gefräste Backen für den 2-Finger-Greifer, passend zur Form Ihres Teils. Senden Sie uns eine Zeichnung oder ein Muster, Fertigung in 10 Arbeitstagen."
         },
         "fr": {
-          "name": "Mors de préhenseur pour votre pièce — la paire",
+          "name": "Mors de préhenseur pour votre pièce, la paire",
           "subtitle": "Sur mesure · aluminium · 10 jours ouvrés",
           "desc": "Mors usinés pour préhenseur 2 doigts, adaptés à la forme de votre pièce. Envoyez-nous un plan ou un échantillon ; fabrication en 10 jours ouvrés."
         },
         "nl": {
-          "name": "Grijperbekken voor jouw onderdeel — per paar",
+          "name": "Grijperbekken voor jouw onderdeel, per paar",
           "subtitle": "Op maat · aluminium · 10 werkdagen",
           "desc": "Gefreesde bekken voor de tweevingergrijper, afgestemd op de vorm van jouw onderdeel. Stuur een tekening of een monster; klaar in 10 werkdagen."
         }
@@ -1030,27 +1030,27 @@
       "zdjecie": "zdjecia/zam-stanowisko.webp",
       "teksty": {
         "pl": {
-          "name": "Stanowisko i podstawa na wymiar — projekt",
+          "name": "Stanowisko i podstawa na wymiar, projekt",
           "subtitle": "Na zamówienie · projekt i wycena wykonania",
           "desc": "Stół, podstawa lub cała cela dopasowana do Twojej hali i procesu. Projekt z rysunkami i wyceną wykonania; kwota odliczana od zamówienia."
         },
         "en": {
-          "name": "Custom station and pedestal — design",
+          "name": "Custom station and pedestal, design",
           "subtitle": "Made to order · design and build quote",
           "desc": "A table, pedestal or full cell fitted to your shop floor and process. Design with drawings and a build quote; the amount is deducted from the order."
         },
         "de": {
-          "name": "Station und Sockel nach Maß — Konstruktion",
+          "name": "Station und Sockel nach Maß, Konstruktion",
           "subtitle": "Maßgefertigt · Konstruktion und Fertigungsangebot",
           "desc": "Tisch, Sockel oder komplette Zelle, abgestimmt auf Ihre Halle und Ihren Prozess. Konstruktion mit Zeichnungen und Fertigungsangebot; der Betrag wird bei der Bestellung angerechnet."
         },
         "fr": {
-          "name": "Poste et socle sur mesure — conception",
+          "name": "Poste et socle sur mesure, conception",
           "subtitle": "Sur mesure · conception et devis de réalisation",
           "desc": "Table, socle ou cellule complète adaptés à votre atelier et à votre process. Conception avec plans et devis de réalisation ; montant déduit de la commande."
         },
         "nl": {
-          "name": "Werkplek en sokkel op maat — ontwerp",
+          "name": "Werkplek en sokkel op maat, ontwerp",
           "subtitle": "Op maat · ontwerp en offerte voor de bouw",
           "desc": "Tafel, sokkel of complete cel, afgestemd op jouw hal en proces. Ontwerp met tekeningen en een offerte voor de bouw; het bedrag wordt verrekend met de bestelling."
         }
@@ -1067,27 +1067,27 @@
       "zdjecie": "zdjecia/zam-oslony.webp",
       "teksty": {
         "pl": {
-          "name": "Osłony i wygrodzenia na wymiar — projekt",
+          "name": "Osłony i wygrodzenia na wymiar, projekt",
           "subtitle": "Na zamówienie · zgodnie z oceną ryzyka",
           "desc": "Wygrodzenia, drzwi z ryglem bezpieczeństwa i osłony dobrane do oceny ryzyka Twojego stanowiska. Projekt i wycena; kwota odliczana od zamówienia."
         },
         "en": {
-          "name": "Custom guards and fencing — design",
+          "name": "Custom guards and fencing, design",
           "subtitle": "Made to order · based on the risk assessment",
           "desc": "Fencing, interlocked doors and guards matched to the risk assessment of your station. Design and quote; the amount is deducted from the order."
         },
         "de": {
-          "name": "Schutzzäune und Verkleidungen nach Maß — Konstruktion",
+          "name": "Schutzzäune und Verkleidungen nach Maß, Konstruktion",
           "subtitle": "Maßgefertigt · gemäß Risikobeurteilung",
           "desc": "Schutzzäune, Türen mit Sicherheitszuhaltung und Verkleidungen, abgestimmt auf die Risikobeurteilung Ihrer Station. Konstruktion und Angebot; der Betrag wird bei der Bestellung angerechnet."
         },
         "fr": {
-          "name": "Protecteurs et clôtures sur mesure — conception",
+          "name": "Protecteurs et clôtures sur mesure, conception",
           "subtitle": "Sur mesure · selon l'appréciation des risques",
           "desc": "Clôtures, portes à interverrouillage et protecteurs choisis selon l'appréciation des risques de votre poste. Conception et devis ; montant déduit de la commande."
         },
         "nl": {
-          "name": "Afschermingen en hekwerk op maat — ontwerp",
+          "name": "Afschermingen en hekwerk op maat, ontwerp",
           "subtitle": "Op maat · volgens de risicobeoordeling",
           "desc": "Hekwerk, deuren met veiligheidsvergrendeling en afschermingen, afgestemd op de risicobeoordeling van jouw werkplek. Ontwerp en offerte; het bedrag wordt verrekend met de bestelling."
         }
@@ -1104,27 +1104,27 @@
       "zdjecie": "zdjecia/saas-monitoring.webp",
       "teksty": {
         "pl": {
-          "name": "Monitoring floty cobotów — abonament miesięczny",
+          "name": "Monitoring floty cobotów, abonament miesięczny",
           "subtitle": "SaaS · 1 cobot · miesięcznie",
           "desc": "Stan każdego cobota na żywo: dostępność, cykle, alarmy i OEE w jednym panelu. Powiadomienia e-mail i SMS, eksport do Excela. Cena za jednego cobota."
         },
         "en": {
-          "name": "Cobot fleet monitoring — monthly plan",
+          "name": "Cobot fleet monitoring, monthly plan",
           "subtitle": "SaaS · 1 cobot · monthly",
           "desc": "Live status of every cobot: availability, cycles, alarms and OEE in one dashboard. E-mail and SMS alerts, Excel export. Price per cobot."
         },
         "de": {
-          "name": "Cobot-Flottenmonitoring — Monatsabo",
+          "name": "Cobot-Flottenmonitoring, Monatsabo",
           "subtitle": "SaaS · 1 Cobot · monatlich",
           "desc": "Der Status jedes Cobots live: Verfügbarkeit, Zyklen, Alarme und OEE in einem Dashboard. Benachrichtigungen per E-Mail und SMS, Export nach Excel. Preis pro Cobot."
         },
         "fr": {
-          "name": "Supervision de flotte de cobots — abonnement mensuel",
+          "name": "Supervision de flotte de cobots, abonnement mensuel",
           "subtitle": "SaaS · 1 cobot · mensuel",
           "desc": "L'état de chaque cobot en direct : disponibilité, cycles, alarmes et TRS dans un seul tableau de bord. Alertes par e-mail et SMS, export Excel. Prix par cobot."
         },
         "nl": {
-          "name": "Monitoring cobotvloot — maandabonnement",
+          "name": "Monitoring cobotvloot, maandabonnement",
           "subtitle": "SaaS · 1 cobot · per maand",
           "desc": "De status van elke cobot live: beschikbaarheid, cycli, alarmen en OEE in één dashboard. Meldingen per e-mail en sms, export naar Excel. Prijs per cobot."
         }
@@ -1141,27 +1141,27 @@
       "zdjecie": "zdjecia/saas-monitoring.webp",
       "teksty": {
         "pl": {
-          "name": "Monitoring floty cobotów — licencja roczna",
+          "name": "Monitoring floty cobotów, licencja roczna",
           "subtitle": "SaaS · 1 cobot · 12 miesięcy",
           "desc": "Ten sam panel co w abonamencie miesięcznym, dwa miesiące taniej. Historia danych przez 24 miesiące i raport miesięczny w PDF."
         },
         "en": {
-          "name": "Cobot fleet monitoring — annual licence",
+          "name": "Cobot fleet monitoring, annual licence",
           "subtitle": "SaaS · 1 cobot · 12 months",
           "desc": "The same dashboard as the monthly plan, two months cheaper. 24 months of data history and a monthly PDF report."
         },
         "de": {
-          "name": "Cobot-Flottenmonitoring — Jahreslizenz",
+          "name": "Cobot-Flottenmonitoring, Jahreslizenz",
           "subtitle": "SaaS · 1 Cobot · 12 Monate",
           "desc": "Dasselbe Dashboard wie im Monatsabo, zwei Monate günstiger. 24 Monate Datenhistorie und ein monatlicher PDF-Bericht."
         },
         "fr": {
-          "name": "Supervision de flotte de cobots — licence annuelle",
+          "name": "Supervision de flotte de cobots, licence annuelle",
           "subtitle": "SaaS · 1 cobot · 12 mois",
           "desc": "Le même tableau de bord que l'abonnement mensuel, avec deux mois offerts. Historique des données sur 24 mois et rapport mensuel en PDF."
         },
         "nl": {
-          "name": "Monitoring cobotvloot — jaarlicentie",
+          "name": "Monitoring cobotvloot, jaarlicentie",
           "subtitle": "SaaS · 1 cobot · 12 maanden",
           "desc": "Hetzelfde dashboard als bij het maandabonnement, twee maanden voordeliger. 24 maanden datahistorie en een maandelijks pdf-rapport."
         }
@@ -1179,27 +1179,27 @@
       "zdjecie": "zdjecia/saas-predykcja.webp",
       "teksty": {
         "pl": {
-          "name": "Konserwacja predykcyjna — moduł roczny",
+          "name": "Konserwacja predykcyjna, moduł roczny",
           "subtitle": "SaaS · dodatek · 12 miesięcy",
           "desc": "Analiza prądów i temperatur przegubów przewiduje zużycie, zanim zatrzyma linię. Dodatek do monitoringu floty."
         },
         "en": {
-          "name": "Predictive maintenance — annual module",
+          "name": "Predictive maintenance, annual module",
           "subtitle": "SaaS · add-on · 12 months",
           "desc": "Joint current and temperature analysis predicts wear before it stops the line. Add-on to fleet monitoring."
         },
         "de": {
-          "name": "Vorausschauende Wartung — Jahresmodul",
+          "name": "Vorausschauende Wartung, Jahresmodul",
           "subtitle": "SaaS · Add-on · 12 Monate",
           "desc": "Die Analyse von Gelenkströmen und -temperaturen erkennt Verschleiß, bevor er die Linie stoppt. Add-on zum Flottenmonitoring."
         },
         "fr": {
-          "name": "Maintenance prédictive — module annuel",
+          "name": "Maintenance prédictive, module annuel",
           "subtitle": "SaaS · option · 12 mois",
           "desc": "L'analyse des courants et des températures des articulations anticipe l'usure avant qu'elle n'arrête la ligne. Option de la supervision de flotte."
         },
         "nl": {
-          "name": "Voorspellend onderhoud — jaarmodule",
+          "name": "Voorspellend onderhoud, jaarmodule",
           "subtitle": "SaaS · add-on · 12 maanden",
           "desc": "Analyse van stroom en temperatuur in de gewrichten voorspelt slijtage voordat die de lijn stillegt. Add-on voor vlootmonitoring."
         }
@@ -1216,27 +1216,27 @@
       "zdjecie": "zdjecia/saas-offline.webp",
       "teksty": {
         "pl": {
-          "name": "Programowanie offline — licencja roczna, 1 stanowisko",
+          "name": "Programowanie offline, licencja roczna, 1 stanowisko",
           "subtitle": "SaaS · 1 stanowisko · 12 miesięcy",
           "desc": "Programuj i testuj trajektorie na komputerze, bez zatrzymywania produkcji. Biblioteka chwytaków, wykrywanie kolizji, eksport programu do cobota."
         },
         "en": {
-          "name": "Offline programming — annual licence, 1 seat",
+          "name": "Offline programming, annual licence, 1 seat",
           "subtitle": "SaaS · 1 seat · 12 months",
           "desc": "Program and test trajectories on your computer without stopping production. Gripper library, collision detection, program export to the cobot."
         },
         "de": {
-          "name": "Offline-Programmierung — Jahreslizenz, 1 Arbeitsplatz",
+          "name": "Offline-Programmierung, Jahreslizenz, 1 Arbeitsplatz",
           "subtitle": "SaaS · 1 Arbeitsplatz · 12 Monate",
           "desc": "Programmieren und testen Sie Bahnen am Computer, ohne die Produktion anzuhalten. Greiferbibliothek, Kollisionserkennung, Programmexport auf den Cobot."
         },
         "fr": {
-          "name": "Programmation hors ligne — licence annuelle, 1 poste",
+          "name": "Programmation hors ligne, licence annuelle, 1 poste",
           "subtitle": "SaaS · 1 poste · 12 mois",
           "desc": "Programmez et testez vos trajectoires sur ordinateur, sans arrêter la production. Bibliothèque de préhenseurs, détection de collisions, export du programme vers le cobot."
         },
         "nl": {
-          "name": "Offline programmeren — jaarlicentie, 1 werkplek",
+          "name": "Offline programmeren, jaarlicentie, 1 werkplek",
           "subtitle": "SaaS · 1 werkplek · 12 maanden",
           "desc": "Programmeer en test trajecten op je computer, zonder de productie stil te leggen. Grijperbibliotheek, botsingsdetectie, export van het programma naar de cobot."
         }
@@ -1253,27 +1253,27 @@
       "zdjecie": "zdjecia/saas-offline.webp",
       "teksty": {
         "pl": {
-          "name": "Symulacja celi zrobotyzowanej — pakiet 3 miesiące",
+          "name": "Symulacja celi zrobotyzowanej, pakiet 3 miesiące",
           "subtitle": "SaaS · 3 miesiące",
           "desc": "Sprawdź czas cyklu i rozmieszczenie celi przed zakupem sprzętu. Idealne na etap ofertowania."
         },
         "en": {
-          "name": "Robotic cell simulation — 3-month pack",
+          "name": "Robotic cell simulation, 3-month pack",
           "subtitle": "SaaS · 3 months",
           "desc": "Check cycle time and cell layout before buying hardware. Ideal for the quoting stage."
         },
         "de": {
-          "name": "Roboterzellen-Simulation — 3-Monats-Paket",
+          "name": "Roboterzellen-Simulation, 3-Monats-Paket",
           "subtitle": "SaaS · 3 Monate",
           "desc": "Prüfen Sie Taktzeit und Zellenlayout vor dem Kauf der Hardware. Ideal für die Angebotsphase."
         },
         "fr": {
-          "name": "Simulation de cellule robotisée — pack 3 mois",
+          "name": "Simulation de cellule robotisée, pack 3 mois",
           "subtitle": "SaaS · 3 mois",
           "desc": "Vérifiez le temps de cycle et l'implantation de la cellule avant d'acheter le matériel. Idéal en phase de chiffrage."
         },
         "nl": {
-          "name": "Simulatie van een robotcel — pakket 3 maanden",
+          "name": "Simulatie van een robotcel, pakket 3 maanden",
           "subtitle": "SaaS · 3 maanden",
           "desc": "Controleer de cyclustijd en de indeling van de cel voordat je hardware koopt. Ideaal in de offertefase."
         }
@@ -1290,27 +1290,27 @@
       "zdjecie": "zdjecia/wsparcie.webp",
       "teksty": {
         "pl": {
-          "name": "Wsparcie zdalne Premium — 12 miesięcy",
+          "name": "Wsparcie zdalne Premium, 12 miesięcy",
           "subtitle": "Wsparcie · 12 miesięcy",
           "desc": "Inżynier na wideo w ciągu 4 godzin roboczych, zdalny dostęp do cobota, kopie zapasowe programów."
         },
         "en": {
-          "name": "Premium remote support — 12 months",
+          "name": "Premium remote support, 12 months",
           "subtitle": "Support · 12 months",
           "desc": "An engineer on video within 4 business hours, remote access to the cobot, program backups."
         },
         "de": {
-          "name": "Premium-Fernsupport — 12 Monate",
+          "name": "Premium-Fernsupport, 12 Monate",
           "subtitle": "Support · 12 Monate",
           "desc": "Ein Ingenieur per Video innerhalb von 4 Arbeitsstunden, Fernzugriff auf den Cobot, Backups Ihrer Programme."
         },
         "fr": {
-          "name": "Assistance à distance Premium — 12 mois",
+          "name": "Assistance à distance Premium, 12 mois",
           "subtitle": "Assistance · 12 mois",
           "desc": "Un ingénieur en visio sous 4 heures ouvrées, accès à distance au cobot, sauvegarde des programmes."
         },
         "nl": {
-          "name": "Premium support op afstand — 12 maanden",
+          "name": "Premium support op afstand, 12 maanden",
           "subtitle": "Support · 12 maanden",
           "desc": "Een engineer via video binnen 4 werkuren, toegang op afstand tot de cobot, back-ups van je programma's."
         }
@@ -1327,27 +1327,27 @@
       "zdjecie": "zdjecia/saas-monitoring.webp",
       "teksty": {
         "pl": {
-          "name": "Wdrożenie platformy — konfiguracja zdalna",
+          "name": "Wdrożenie platformy, konfiguracja zdalna",
           "subtitle": "Usługa · online",
           "desc": "Podłączamy Twoje coboty do monitoringu, ustawiamy alarmy i uczymy zespół korzystać z panelu. 2 sesje online."
         },
         "en": {
-          "name": "Platform onboarding — remote setup",
+          "name": "Platform onboarding, remote setup",
           "subtitle": "Service · online",
           "desc": "We connect your cobots to monitoring, set up alarms and train your team on the dashboard. 2 online sessions."
         },
         "de": {
-          "name": "Plattform-Einführung — Einrichtung aus der Ferne",
+          "name": "Plattform-Einführung, Einrichtung aus der Ferne",
           "subtitle": "Dienstleistung · online",
           "desc": "Wir binden Ihre Cobots an das Monitoring an, richten Alarme ein und schulen Ihr Team im Umgang mit dem Dashboard. 2 Online-Sitzungen."
         },
         "fr": {
-          "name": "Déploiement de la plateforme — configuration à distance",
+          "name": "Déploiement de la plateforme, configuration à distance",
           "subtitle": "Service · en ligne",
           "desc": "Nous connectons vos cobots à la supervision, configurons les alarmes et formons votre équipe au tableau de bord. 2 sessions en ligne."
         },
         "nl": {
-          "name": "Implementatie van het platform — configuratie op afstand",
+          "name": "Implementatie van het platform, configuratie op afstand",
           "subtitle": "Dienst · online",
           "desc": "We koppelen je cobots aan de monitoring, stellen alarmen in en leren je team werken met het dashboard. 2 online sessies."
         }
@@ -1438,27 +1438,27 @@
       "zdjecie": "zdjecia/int-inzynier.webp",
       "teksty": {
         "pl": {
-          "name": "Integracja pod klucz — dzień pracy inżyniera",
+          "name": "Integracja pod klucz, dzień pracy inżyniera",
           "subtitle": "Integracja · u klienta · programowanie",
           "desc": "Montaż, programowanie i dostrojenie aplikacji na Twojej linii. Liczba dni wynika z audytu lub projektu."
         },
         "en": {
-          "name": "Turnkey integration — engineer day",
+          "name": "Turnkey integration, engineer day",
           "subtitle": "Integration · on site · programming",
           "desc": "Installation, programming and fine-tuning of the application on your line. The number of days follows from the audit or the design."
         },
         "de": {
-          "name": "Schlüsselfertige Integration — Ingenieurtag",
+          "name": "Schlüsselfertige Integration, Ingenieurtag",
           "subtitle": "Integration · vor Ort · Programmierung",
           "desc": "Montage, Programmierung und Feinabstimmung der Anwendung an Ihrer Linie. Die Anzahl der Tage ergibt sich aus Audit oder Planung."
         },
         "fr": {
-          "name": "Intégration clé en main — journée d'ingénieur",
+          "name": "Intégration clé en main, journée d'ingénieur",
           "subtitle": "Intégration · sur site · programmation",
           "desc": "Installation, programmation et réglage fin de l'application sur votre ligne. Le nombre de jours découle de l'audit ou de la conception."
         },
         "nl": {
-          "name": "Turnkey-integratie — engineeringdag",
+          "name": "Turnkey-integratie, engineeringdag",
           "subtitle": "Integratie · op locatie · programmeren",
           "desc": "Montage, programmering en fijnafstelling van de applicatie op jouw lijn. Het aantal dagen volgt uit de audit of het ontwerp."
         }
@@ -1512,27 +1512,27 @@
       "zdjecie": "zdjecia/szkolenie-sala.webp",
       "teksty": {
         "pl": {
-          "name": "Cobot od zera — szkolenie 1-dniowe, stacjonarnie",
+          "name": "Cobot od zera, szkolenie 1-dniowe, stacjonarnie",
           "subtitle": "Szkolenie · 1 dzień · maks. 8 osób",
           "desc": "Uruchomienie, bezpieczeństwo, pierwsze programy pick & place. Praca na prawdziwym cobocie, maks. 8 osób. Certyfikat ukończenia."
         },
         "en": {
-          "name": "Cobot from scratch — 1-day on-site training",
+          "name": "Cobot from scratch, 1-day on-site training",
           "subtitle": "Training · 1 day · max 8 people",
           "desc": "Start-up, safety, first pick & place programs. Hands-on with a real cobot, max 8 people. Certificate of completion."
         },
         "de": {
-          "name": "Cobot von Grund auf — 1-tägige Präsenzschulung",
+          "name": "Cobot von Grund auf, 1-tägige Präsenzschulung",
           "subtitle": "Schulung · 1 Tag · max. 8 Personen",
           "desc": "Inbetriebnahme, Sicherheit, erste Pick & Place-Programme. Arbeit am echten Cobot, max. 8 Personen. Teilnahmezertifikat."
         },
         "fr": {
-          "name": "Le cobot de A à Z — formation d'1 jour en présentiel",
+          "name": "Le cobot de A à Z, formation d'1 jour en présentiel",
           "subtitle": "Formation · 1 jour · 8 personnes max.",
           "desc": "Mise en service, sécurité, premiers programmes de pick & place. Pratique sur un vrai cobot, 8 personnes max. Certificat de fin de formation."
         },
         "nl": {
-          "name": "Cobot vanaf nul — 1-daagse klassikale training",
+          "name": "Cobot vanaf nul, 1-daagse klassikale training",
           "subtitle": "Training · 1 dag · max. 8 personen",
           "desc": "Inbedrijfstelling, veiligheid, eerste pick & place-programma's. Werken met een echte cobot, max. 8 personen. Certificaat van deelname."
         }
@@ -1587,27 +1587,27 @@
       "zdjecie": "zdjecia/szkolenie-sala.webp",
       "teksty": {
         "pl": {
-          "name": "Programowanie zaawansowane — 2 dni",
+          "name": "Programowanie zaawansowane, 2 dni",
           "subtitle": "Szkolenie · 2 dni · maks. 6 osób",
           "desc": "Zmienne, warunki, pętle, komunikacja z PLC, obsługa błędów. Każdy uczestnik kończy z własnym programem produkcyjnym."
         },
         "en": {
-          "name": "Advanced programming — 2 days",
+          "name": "Advanced programming, 2 days",
           "subtitle": "Training · 2 days · max 6 people",
           "desc": "Variables, conditions, loops, PLC communication, error handling. Every participant leaves with their own production program."
         },
         "de": {
-          "name": "Fortgeschrittene Programmierung — 2 Tage",
+          "name": "Fortgeschrittene Programmierung, 2 Tage",
           "subtitle": "Schulung · 2 Tage · max. 6 Personen",
           "desc": "Variablen, Bedingungen, Schleifen, SPS-Kommunikation, Fehlerbehandlung. Jeder Teilnehmer geht mit einem eigenen Produktionsprogramm nach Hause."
         },
         "fr": {
-          "name": "Programmation avancée — 2 jours",
+          "name": "Programmation avancée, 2 jours",
           "subtitle": "Formation · 2 jours · 6 personnes max.",
           "desc": "Variables, conditions, boucles, communication avec l'automate, gestion des erreurs. Chaque participant repart avec son propre programme de production."
         },
         "nl": {
-          "name": "Geavanceerd programmeren — 2 dagen",
+          "name": "Geavanceerd programmeren, 2 dagen",
           "subtitle": "Training · 2 dagen · max. 6 personen",
           "desc": "Variabelen, voorwaarden, lussen, communicatie met de PLC, foutafhandeling. Elke deelnemer gaat naar huis met een eigen productieprogramma."
         }
@@ -1624,27 +1624,27 @@
       "zdjecie": "zdjecia/chwytak-vac.webp",
       "teksty": {
         "pl": {
-          "name": "Paletyzacja i pick & place — warsztat",
+          "name": "Paletyzacja i pick & place, warsztat",
           "subtitle": "Warsztat · 1 dzień",
           "desc": "Wzory paletowe, chwytaki podciśnieniowe, optymalizacja czasu cyklu. Na końcu działająca cela paletyzacji."
         },
         "en": {
-          "name": "Palletising and pick & place — workshop",
+          "name": "Palletising and pick & place, workshop",
           "subtitle": "Workshop · 1 day",
           "desc": "Pallet patterns, vacuum grippers, cycle-time optimisation. You finish with a working palletising cell."
         },
         "de": {
-          "name": "Palettierung und Pick & Place — Workshop",
+          "name": "Palettierung und Pick & Place, Workshop",
           "subtitle": "Workshop · 1 Tag",
           "desc": "Palettiermuster, Vakuumgreifer, Taktzeitoptimierung. Am Ende steht eine funktionierende Palettierzelle."
         },
         "fr": {
-          "name": "Palettisation et pick & place — atelier",
+          "name": "Palettisation et pick & place, atelier",
           "subtitle": "Atelier · 1 jour",
           "desc": "Plans de palettisation, préhenseurs à vide, optimisation du temps de cycle. À la clé : une cellule de palettisation opérationnelle."
         },
         "nl": {
-          "name": "Palletiseren en pick & place — workshop",
+          "name": "Palletiseren en pick & place, workshop",
           "subtitle": "Workshop · 1 dag",
           "desc": "Stapelpatronen, vacuümgrijpers, optimalisatie van de cyclustijd. Aan het eind staat er een werkende palletiseercel."
         }
@@ -1698,29 +1698,29 @@
       "zdjecie": "zdjecia/wsparcie.webp",
       "teksty": {
         "pl": {
-          "name": "Konsultacja online z inżynierem — 2 godziny",
+          "name": "Konsultacja online z inżynierem, 2 godziny",
           "subtitle": "Konsultacja · online · 2 h",
-          "desc": "Twoje stanowisko, Twój problem, nasz inżynier na wideo. Przygotuj zdjęcia celi — resztę zrobimy razem."
+          "desc": "Twoje stanowisko, Twój problem, nasz inżynier na wideo. Przygotuj zdjęcia celi, resztę zrobimy razem."
         },
         "en": {
-          "name": "Online consultation with an engineer — 2 hours",
+          "name": "Online consultation with an engineer, 2 hours",
           "subtitle": "Consultation · online · 2 h",
-          "desc": "Your workstation, your problem, our engineer on video. Bring photos of the cell — we'll do the rest together."
+          "desc": "Your workstation, your problem, our engineer on video. Bring photos of the cell, we'll do the rest together."
         },
         "de": {
-          "name": "Online-Beratung mit einem Ingenieur — 2 Stunden",
+          "name": "Online-Beratung mit einem Ingenieur, 2 Stunden",
           "subtitle": "Beratung · online · 2 h",
-          "desc": "Ihr Arbeitsplatz, Ihr Problem, unser Ingenieur per Video. Halten Sie Fotos der Zelle bereit — den Rest machen wir gemeinsam."
+          "desc": "Ihr Arbeitsplatz, Ihr Problem, unser Ingenieur per Video. Halten Sie Fotos der Zelle bereit, den Rest machen wir gemeinsam."
         },
         "fr": {
-          "name": "Consultation en ligne avec un ingénieur — 2 heures",
+          "name": "Consultation en ligne avec un ingénieur, 2 heures",
           "subtitle": "Consultation · en ligne · 2 h",
-          "desc": "Votre poste, votre problème, notre ingénieur en visio. Préparez des photos de la cellule — nous ferons le reste ensemble."
+          "desc": "Votre poste, votre problème, notre ingénieur en visio. Préparez des photos de la cellule, nous ferons le reste ensemble."
         },
         "nl": {
-          "name": "Online consult met een engineer — 2 uur",
+          "name": "Online consult met een engineer, 2 uur",
           "subtitle": "Consult · online · 2 h",
-          "desc": "Jouw werkplek, jouw probleem, onze engineer via video. Zorg voor foto's van de cel — de rest doen we samen."
+          "desc": "Jouw werkplek, jouw probleem, onze engineer via video. Zorg voor foto's van de cel, de rest doen we samen."
         }
       }
     },
@@ -1980,12 +1980,12 @@
         "pl": {
           "name": "Palce standardowe według modelu chwytaka",
           "subtitle": "Palce i szczęki · według modelu",
-          "desc": "Palce i szczęki do chwytaków równoległych — standardowe, miękkie, spożywcze lub dopasowane do Twojego detalu. Podaj model robota lub chwytaka w uwagach do zamówienia."
+          "desc": "Palce i szczęki do chwytaków równoległych, standardowe, miękkie, spożywcze lub dopasowane do Twojego detalu. Podaj model robota lub chwytaka w uwagach do zamówienia."
         },
         "en": {
           "name": "Standard fingers by gripper model",
           "subtitle": "Fingers & jaws · by model",
-          "desc": "Fingers and jaws for parallel grippers — standard, soft, food-grade or matched to your part. State the robot or gripper model in the order notes."
+          "desc": "Fingers and jaws for parallel grippers, standard, soft, food-grade or matched to your part. State the robot or gripper model in the order notes."
         },
         "de": {
           "name": "Standardfinger nach Greifermodell",
@@ -1995,12 +1995,12 @@
         "fr": {
           "name": "Doigts standard par modèle de préhenseur",
           "subtitle": "Doigts et mors · selon modèle",
-          "desc": "Doigts et mors pour préhenseurs parallèles — standard, souples, alimentaires ou adaptés à votre pièce. Indiquez le modèle de robot ou de préhenseur dans les remarques de commande."
+          "desc": "Doigts et mors pour préhenseurs parallèles, standard, souples, alimentaires ou adaptés à votre pièce. Indiquez le modèle de robot ou de préhenseur dans les remarques de commande."
         },
         "nl": {
           "name": "Standaardvingers per grijpermodel",
           "subtitle": "Vingers en bekken · per model",
-          "desc": "Vingers en bekken voor parallelgrijpers — standaard, zacht, voedselveilig of afgestemd op jouw onderdeel. Vermeld het model van je robot of grijper in de opmerkingen bij je bestelling."
+          "desc": "Vingers en bekken voor parallelgrijpers, standaard, zacht, voedselveilig of afgestemd op jouw onderdeel. Vermeld het model van je robot of grijper in de opmerkingen bij je bestelling."
         }
       }
     },
@@ -2020,12 +2020,12 @@
         "pl": {
           "name": "Miękkie palce silikonowe",
           "subtitle": "Palce i szczęki",
-          "desc": "Palce i szczęki do chwytaków równoległych — standardowe, miękkie, spożywcze lub dopasowane do Twojego detalu."
+          "desc": "Palce i szczęki do chwytaków równoległych, standardowe, miękkie, spożywcze lub dopasowane do Twojego detalu."
         },
         "en": {
           "name": "Soft silicone fingers",
           "subtitle": "Fingers & jaws",
-          "desc": "Fingers and jaws for parallel grippers — standard, soft, food-grade or matched to your part."
+          "desc": "Fingers and jaws for parallel grippers, standard, soft, food-grade or matched to your part."
         },
         "de": {
           "name": "Weiche Silikonfinger",
@@ -2035,12 +2035,12 @@
         "fr": {
           "name": "Doigts souples silicone",
           "subtitle": "Doigts et mors",
-          "desc": "Doigts et mors pour préhenseurs parallèles — standard, souples, alimentaires ou adaptés à votre pièce."
+          "desc": "Doigts et mors pour préhenseurs parallèles, standard, souples, alimentaires ou adaptés à votre pièce."
         },
         "nl": {
           "name": "Zachte siliconen vingers",
           "subtitle": "Vingers en bekken",
-          "desc": "Vingers en bekken voor parallelgrijpers — standaard, zacht, voedselveilig of afgestemd op jouw onderdeel."
+          "desc": "Vingers en bekken voor parallelgrijpers, standaard, zacht, voedselveilig of afgestemd op jouw onderdeel."
         }
       }
     },
@@ -2060,12 +2060,12 @@
         "pl": {
           "name": "Wykrywalne szczęki spożywcze (niebieskie)",
           "subtitle": "Palce i szczęki",
-          "desc": "Palce i szczęki do chwytaków równoległych — standardowe, miękkie, spożywcze lub dopasowane do Twojego detalu."
+          "desc": "Palce i szczęki do chwytaków równoległych, standardowe, miękkie, spożywcze lub dopasowane do Twojego detalu."
         },
         "en": {
           "name": "Detectable food-grade jaws (blue)",
           "subtitle": "Fingers & jaws",
-          "desc": "Fingers and jaws for parallel grippers — standard, soft, food-grade or matched to your part."
+          "desc": "Fingers and jaws for parallel grippers, standard, soft, food-grade or matched to your part."
         },
         "de": {
           "name": "Detektierbare lebensmittelechte Backen (blau)",
@@ -2075,12 +2075,12 @@
         "fr": {
           "name": "Mors alimentaires détectables (bleus)",
           "subtitle": "Doigts et mors",
-          "desc": "Doigts et mors pour préhenseurs parallèles — standard, souples, alimentaires ou adaptés à votre pièce."
+          "desc": "Doigts et mors pour préhenseurs parallèles, standard, souples, alimentaires ou adaptés à votre pièce."
         },
         "nl": {
           "name": "Detecteerbare voedselveilige bekken (blauw)",
           "subtitle": "Vingers en bekken",
-          "desc": "Vingers en bekken voor parallelgrijpers — standaard, zacht, voedselveilig of afgestemd op jouw onderdeel."
+          "desc": "Vingers en bekken voor parallelgrijpers, standaard, zacht, voedselveilig of afgestemd op jouw onderdeel."
         }
       }
     },
@@ -2100,12 +2100,12 @@
         "pl": {
           "name": "Nakładki i okładziny zamienne",
           "subtitle": "Palce i szczęki",
-          "desc": "Palce i szczęki do chwytaków równoległych — standardowe, miękkie, spożywcze lub dopasowane do Twojego detalu."
+          "desc": "Palce i szczęki do chwytaków równoległych, standardowe, miękkie, spożywcze lub dopasowane do Twojego detalu."
         },
         "en": {
           "name": "Replacement pads and coatings",
           "subtitle": "Fingers & jaws",
-          "desc": "Fingers and jaws for parallel grippers — standard, soft, food-grade or matched to your part."
+          "desc": "Fingers and jaws for parallel grippers, standard, soft, food-grade or matched to your part."
         },
         "de": {
           "name": "Ersatzauflagen und Beschichtungen",
@@ -2115,12 +2115,12 @@
         "fr": {
           "name": "Patins et revêtements de rechange",
           "subtitle": "Doigts et mors",
-          "desc": "Doigts et mors pour préhenseurs parallèles — standard, souples, alimentaires ou adaptés à votre pièce."
+          "desc": "Doigts et mors pour préhenseurs parallèles, standard, souples, alimentaires ou adaptés à votre pièce."
         },
         "nl": {
           "name": "Vervangende pads en bekleding",
           "subtitle": "Vingers en bekken",
-          "desc": "Vingers en bekken voor parallelgrijpers — standaard, zacht, voedselveilig of afgestemd op jouw onderdeel."
+          "desc": "Vingers en bekken voor parallelgrijpers, standaard, zacht, voedselveilig of afgestemd op jouw onderdeel."
         }
       }
     },
@@ -2140,12 +2140,12 @@
         "pl": {
           "name": "Palce na wymiar",
           "subtitle": "Palce i szczęki · na wymiar",
-          "desc": "Palce i szczęki do chwytaków równoległych — standardowe, miękkie, spożywcze lub dopasowane do Twojego detalu. Cena orientacyjna „od” — dokładną wycenę wysyłamy po otrzymaniu modelu lub rysunku."
+          "desc": "Palce i szczęki do chwytaków równoległych, standardowe, miękkie, spożywcze lub dopasowane do Twojego detalu. Cena orientacyjna „od”, dokładną wycenę wysyłamy po otrzymaniu modelu lub rysunku."
         },
         "en": {
           "name": "Custom fingers",
           "subtitle": "Fingers & jaws · made to measure",
-          "desc": "Fingers and jaws for parallel grippers — standard, soft, food-grade or matched to your part. Indicative starting price — exact quote once we receive the model or drawing."
+          "desc": "Fingers and jaws for parallel grippers, standard, soft, food-grade or matched to your part. Indicative starting price, exact quote once we receive the model or drawing."
         },
         "de": {
           "name": "Finger nach Maß",
@@ -2155,12 +2155,12 @@
         "fr": {
           "name": "Doigts sur mesure",
           "subtitle": "Doigts et mors · sur mesure",
-          "desc": "Doigts et mors pour préhenseurs parallèles — standard, souples, alimentaires ou adaptés à votre pièce. Prix indicatif « à partir de » — devis précis après réception du modèle ou du plan."
+          "desc": "Doigts et mors pour préhenseurs parallèles, standard, souples, alimentaires ou adaptés à votre pièce. Prix indicatif « à partir de », devis précis après réception du modèle ou du plan."
         },
         "nl": {
           "name": "Vingers op maat",
           "subtitle": "Vingers en bekken · op maat",
-          "desc": "Vingers en bekken voor parallelgrijpers — standaard, zacht, voedselveilig of afgestemd op jouw onderdeel. Richtprijs “vanaf” — een exacte offerte sturen we na ontvangst van het model of de tekening."
+          "desc": "Vingers en bekken voor parallelgrijpers, standaard, zacht, voedselveilig of afgestemd op jouw onderdeel. Richtprijs “vanaf”, een exacte offerte sturen we na ontvangst van het model of de tekening."
         }
       },
       "badge": "Na wymiar"
@@ -2633,12 +2633,12 @@
         "pl": {
           "name": "Pokrowce na wymiar",
           "subtitle": "Pokrowce i ochrona · na wymiar",
-          "desc": "Chronią cobota przed pyłem, wodą, środkami myjącymi i zarysowaniami; dopasowane do modelu robota. Cena orientacyjna „od” — dokładną wycenę wysyłamy po otrzymaniu modelu lub rysunku."
+          "desc": "Chronią cobota przed pyłem, wodą, środkami myjącymi i zarysowaniami; dopasowane do modelu robota. Cena orientacyjna „od”, dokładną wycenę wysyłamy po otrzymaniu modelu lub rysunku."
         },
         "en": {
           "name": "Custom covers",
           "subtitle": "Covers & protection · made to measure",
-          "desc": "Protect the cobot from dust, water, cleaning agents and scratches; fitted to the robot model. Indicative starting price — exact quote once we receive the model or drawing."
+          "desc": "Protect the cobot from dust, water, cleaning agents and scratches; fitted to the robot model. Indicative starting price, exact quote once we receive the model or drawing."
         },
         "de": {
           "name": "Schutzhüllen nach Maß",
@@ -2648,12 +2648,12 @@
         "fr": {
           "name": "Housses sur mesure",
           "subtitle": "Housses et protection · sur mesure",
-          "desc": "Protègent le cobot de la poussière, de l'eau, des produits de nettoyage et des rayures ; ajustées au modèle. Prix indicatif « à partir de » — devis précis après réception du modèle ou du plan."
+          "desc": "Protègent le cobot de la poussière, de l'eau, des produits de nettoyage et des rayures ; ajustées au modèle. Prix indicatif « à partir de », devis précis après réception du modèle ou du plan."
         },
         "nl": {
           "name": "Hoezen op maat",
           "subtitle": "Hoezen en bescherming · op maat",
-          "desc": "Beschermen de cobot tegen stof, water, reinigingsmiddelen en krassen; passend bij het robotmodel. Richtprijs “vanaf” — een exacte offerte sturen we na ontvangst van het model of de tekening."
+          "desc": "Beschermen de cobot tegen stof, water, reinigingsmiddelen en krassen; passend bij het robotmodel. Richtprijs “vanaf”, een exacte offerte sturen we na ontvangst van het model of de tekening."
         }
       },
       "badge": "Na wymiar"
@@ -3000,12 +3000,12 @@
         "pl": {
           "name": "Przyrządy pozycjonujące na wymiar",
           "subtitle": "Podstawy i wózki · na wymiar",
-          "desc": "Stabilne posadowienie cobota: na stałe, mobilnie lub na kolumnie, z płytą pod podstawę robota. Cena orientacyjna „od” — dokładną wycenę wysyłamy po otrzymaniu modelu lub rysunku."
+          "desc": "Stabilne posadowienie cobota: na stałe, mobilnie lub na kolumnie, z płytą pod podstawę robota. Cena orientacyjna „od”, dokładną wycenę wysyłamy po otrzymaniu modelu lub rysunku."
         },
         "en": {
           "name": "Custom positioning fixtures",
           "subtitle": "Pedestals & carts · made to measure",
-          "desc": "Stable cobot mounting: fixed, mobile or on a column, with a plate matching the robot's base. Indicative starting price — exact quote once we receive the model or drawing."
+          "desc": "Stable cobot mounting: fixed, mobile or on a column, with a plate matching the robot's base. Indicative starting price, exact quote once we receive the model or drawing."
         },
         "de": {
           "name": "Positioniervorrichtungen nach Maß",
@@ -3015,12 +3015,12 @@
         "fr": {
           "name": "Gabarits de posage sur mesure",
           "subtitle": "Socles et chariots · sur mesure",
-          "desc": "Une base stable pour le cobot : fixe, mobile ou sur colonne, avec platine adaptée au pied du robot. Prix indicatif « à partir de » — devis précis après réception du modèle ou du plan."
+          "desc": "Une base stable pour le cobot : fixe, mobile ou sur colonne, avec platine adaptée au pied du robot. Prix indicatif « à partir de », devis précis après réception du modèle ou du plan."
         },
         "nl": {
           "name": "Positioneermallen op maat",
           "subtitle": "Sokkels en wagens · op maat",
-          "desc": "Een stabiele basis voor de cobot: vast, mobiel of op een kolom, met een plaat passend bij de robotvoet. Richtprijs “vanaf” — een exacte offerte sturen we na ontvangst van het model of de tekening."
+          "desc": "Een stabiele basis voor de cobot: vast, mobiel of op een kolom, met een plaat passend bij de robotvoet. Richtprijs “vanaf”, een exacte offerte sturen we na ontvangst van het model of de tekening."
         }
       },
       "badge": "Na wymiar"
@@ -3201,12 +3201,12 @@
         "pl": {
           "name": "Moduły górne na wymiar (półki, uchwyty na pojemniki)",
           "subtitle": "Części do robotów mobilnych (AMR) · na wymiar",
-          "desc": "Części eksploatacyjne i moduły do autonomicznych robotów mobilnych; dobór po modelu i numerze seryjnym. Cena orientacyjna „od” — dokładną wycenę wysyłamy po otrzymaniu modelu lub rysunku."
+          "desc": "Części eksploatacyjne i moduły do autonomicznych robotów mobilnych; dobór po modelu i numerze seryjnym. Cena orientacyjna „od”, dokładną wycenę wysyłamy po otrzymaniu modelu lub rysunku."
         },
         "en": {
           "name": "Custom top modules (shelves, bin holders)",
           "subtitle": "Mobile robot (AMR) parts · made to measure",
-          "desc": "Wear parts and modules for autonomous mobile robots; selected by model and serial number. Indicative starting price — exact quote once we receive the model or drawing."
+          "desc": "Wear parts and modules for autonomous mobile robots; selected by model and serial number. Indicative starting price, exact quote once we receive the model or drawing."
         },
         "de": {
           "name": "Aufbaumodule nach Maß (Regale, Behälterhalter)",
@@ -3216,12 +3216,12 @@
         "fr": {
           "name": "Modules supérieurs sur mesure (étagères, supports de bacs)",
           "subtitle": "Pièces pour robots mobiles (AMR) · sur mesure",
-          "desc": "Pièces d'usure et modules pour robots mobiles autonomes ; choisis selon le modèle et le numéro de série. Prix indicatif « à partir de » — devis précis après réception du modèle ou du plan."
+          "desc": "Pièces d'usure et modules pour robots mobiles autonomes ; choisis selon le modèle et le numéro de série. Prix indicatif « à partir de », devis précis après réception du modèle ou du plan."
         },
         "nl": {
           "name": "Topmodules op maat (schappen, bakhouders)",
           "subtitle": "Onderdelen voor mobiele robots (AMR) · op maat",
-          "desc": "Slijtdelen en modules voor autonome mobiele robots; keuze op basis van model en serienummer. Richtprijs “vanaf” — een exacte offerte sturen we na ontvangst van het model of de tekening."
+          "desc": "Slijtdelen en modules voor autonome mobiele robots; keuze op basis van model en serienummer. Richtprijs “vanaf”, een exacte offerte sturen we na ontvangst van het model of de tekening."
         }
       },
       "badge": "Na wymiar"
@@ -3242,12 +3242,12 @@
         "pl": {
           "name": "Akumulatory (na zapytanie)",
           "subtitle": "Części do robotów mobilnych (AMR) · na zapytanie",
-          "desc": "Części eksploatacyjne i moduły do autonomicznych robotów mobilnych; dobór po modelu i numerze seryjnym. Cena orientacyjna — pojemność i model potwierdzamy w wycenie przed realizacją."
+          "desc": "Części eksploatacyjne i moduły do autonomicznych robotów mobilnych; dobór po modelu i numerze seryjnym. Cena orientacyjna, pojemność i model potwierdzamy w wycenie przed realizacją."
         },
         "en": {
           "name": "Batteries (on quote)",
           "subtitle": "Mobile robot (AMR) parts · on quote",
-          "desc": "Wear parts and modules for autonomous mobile robots; selected by model and serial number. Indicative price — capacity and model are confirmed in a quote before ordering."
+          "desc": "Wear parts and modules for autonomous mobile robots; selected by model and serial number. Indicative price, capacity and model are confirmed in a quote before ordering."
         },
         "de": {
           "name": "Batterien (auf Anfrage)",
@@ -3257,12 +3257,12 @@
         "fr": {
           "name": "Batteries (sur devis)",
           "subtitle": "Pièces pour robots mobiles (AMR) · sur devis",
-          "desc": "Pièces d'usure et modules pour robots mobiles autonomes ; choisis selon le modèle et le numéro de série. Prix indicatif — capacité et modèle confirmés sur devis avant commande."
+          "desc": "Pièces d'usure et modules pour robots mobiles autonomes ; choisis selon le modèle et le numéro de série. Prix indicatif, capacité et modèle confirmés sur devis avant commande."
         },
         "nl": {
           "name": "Accu's (op aanvraag)",
           "subtitle": "Onderdelen voor mobiele robots (AMR) · op aanvraag",
-          "desc": "Slijtdelen en modules voor autonome mobiele robots; keuze op basis van model en serienummer. Richtprijs — capaciteit en model bevestigen we in de offerte vóór levering."
+          "desc": "Slijtdelen en modules voor autonome mobiele robots; keuze op basis van model en serienummer. Richtprijs, capaciteit en model bevestigen we in de offerte vóór levering."
         }
       },
       "badge": "Na zapytanie"

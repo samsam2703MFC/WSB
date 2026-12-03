@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  modele.php — Agenci AI → Modele i limity.
+//  modele.php, Agenci AI → Modele i limity.
 //
 //  Les PROFILS de modèle par type de tâche (extraction, rédaction, analyse) :
 //  modèle Claude, niveau d'effort, plafond de sortie, prix au million de
@@ -26,7 +26,7 @@ $kto = (string) ($me['email'] ?? $me['nom'] ?? 'konsola');
 $flash = ''; $kind = 'ok';
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!console_csrf_ok()) { http_response_code(400); exit('Bad request.'); }
-    if (!$isAdmin) { $flash = 'Tylko podgląd — brak uprawnień do zmian.'; $kind = 'err'; }
+    if (!$isAdmin) { $flash = 'Tylko podgląd, brak uprawnień do zmian.'; $kind = 'err'; }
     elseif (isset($_POST['profil'])) {
         [$ok, $flash] = wsm_ai_profil_zapisz($pdo, (string) $_POST['profil'], $_POST, $kto);
         $kind = $ok ? 'ok' : 'err';
@@ -47,7 +47,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 $profils = wsm_ai_profils($pdo);
 $cle = wsm_ai_cle() !== '';
 $chiffr = (string) (wsm_config()['trooper_cle'] ?? '') !== '' ? 'w konfiguracji serwera (trooper_cle)'
-        : (is_file(rtrim(wsm_data_dir(), '/') . '/trooper-api.key') ? 'plik w katalogu danych (trooper-api.key) — zrób kopię zapasową' : 'zostanie utworzony przy pierwszym API klienta');
+        : (is_file(rtrim(wsm_data_dir(), '/') . '/trooper-api.key') ? 'plik w katalogu danych (trooper-api.key), zrób kopię zapasową' : 'zostanie utworzony przy pierwszym API klienta');
 
 console_head('Modele i limity', $me, AGENCI_CSS, '');
 console_flash($flash, $kind);
@@ -56,10 +56,10 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Modele i limity' => null]);
   <div class="kol2">
     <div class="panel">
       <h2>Klucze</h2>
-      <p>Klucz Claude: <?= $cle ? agenci_st('ustawiony', 'ok') : agenci_st('brak — agenci działają w trybie demonstracyjnym', 'warn') ?>
+      <p>Klucz Claude: <?= $cle ? agenci_st('ustawiony', 'ok') : agenci_st('brak, agenci działają w trybie demonstracyjnym', 'warn') ?>
         <?= console_lien($me, 'ustawienia.php', 'Klucze i integracje') ?></p>
       <p>Klucz szyfrujący tokeny API klientów: <?= h($chiffr) ?>.</p>
-      <p class="hint">Bez klucza szyfrującego tokeny klientów nie dają się odczytać — trzeba je wpisać ponownie. Na kilku serwerach ustaw ten sam
+      <p class="hint">Bez klucza szyfrującego tokeny klientów nie dają się odczytać, trzeba je wpisać ponownie. Na kilku serwerach ustaw ten sam
         <span class="mono">trooper_cle</span> (base64, 32 bajty) w config.local.php.</p>
     </div>
     <div class="panel">
@@ -78,7 +78,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Modele i limity' => null]);
   <div class="panel">
     <h2>Profile modeli</h2>
     <p class="hint">Każde zadanie używa profilu swojego typu. Zmiana działa od następnego zadania. Ceny za milion tokenów (wejście / wyjście)
-      służą do liczenia kosztu i kredytów — podaj datę, kiedy je sprawdzono.</p>
+      służą do liczenia kosztu i kredytów, podaj datę, kiedy je sprawdzono.</p>
     <?php foreach ($profils as $k => $p): ?>
     <form method="post" class="box" style="border:1px solid var(--border-subtle);border-radius:10px;padding:12px 14px;margin:10px 0">
       <?= console_csrf_field() ?><input type="hidden" name="profil" value="<?= h($k) ?>">

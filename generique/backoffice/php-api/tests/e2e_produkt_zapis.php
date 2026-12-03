@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_produkt_zapis.php — ce qu'un « Zapisz » enregistre vraiment.
+//  e2e_produkt_zapis.php, ce qu'un « Zapisz » enregistre vraiment.
 //
 //  L'AUDIT QUI A MENÉ ICI. Rapport depuis la boutique : « nazwa się zmienia
 //  ale cena, gramatura, adres w sklepie się nie zmienia ». On a changé chaque
@@ -11,7 +11,7 @@
 //      espace : « 1 234,50 » devenait 1.0. Mille deux cent trente-quatre
 //      zlotys vendus un zloty, sans un mot, et le chiffre s'affichait ensuite
 //      comme s'il avait toujours été là.
-//   2. LA GRAMATURE. Aucun champ, sur aucun écran — alors qu'elle décide du
+//   2. LA GRAMATURE. Aucun champ, sur aucun écran, alors qu'elle décide du
 //      gabarit InPost, donc du prix payé pour expédier.
 //   3. LE REFUS DESTRUCTEUR. Un seul champ invalide et la fiche se rechargeait
 //      DEPUIS LA BASE : les douze autres saisies partaient avec. Vu de
@@ -32,14 +32,14 @@ require_once dirname(__DIR__) . '/delivery.php';
 require_once dirname(__DIR__) . '/auth.php';
 require_once dirname(__DIR__) . '/shop.php';
 
-echo "webshop_mrszoko — end-to-end zapis produktu\n\n";
+echo "webshop_mrszoko, end-to-end zapis produktu\n\n";
 
 // ---- 1. Le prix tel qu'un humain l'écrit ----------------------------------
 echo "-- cena tak, jak pisze ja czlowiek --\n";
 foreach ([
     '64,90'      => 64.90,
     '64.90'      => 64.90,
-    '1 234,50'   => 1234.50,   // espace ordinaire — l'ancien code rendait 1.0
+    '1 234,50'   => 1234.50,   // espace ordinaire, l'ancien code rendait 1.0
     "1\u{00A0}234,50" => 1234.50,   // espace insécable
     "1\u{202F}234,50" => 1234.50,   // espace fine, clavier polonais
     '1.234,50'   => 1234.50,   // point de milliers, virgule décimale
@@ -51,7 +51,7 @@ foreach ([
     ok(sprintf('« %s » vaut %s', $saisi, $attendu), $v !== null && abs($v - $attendu) < 0.0001, $v);
 }
 // RIEN D'EXPLOITABLE NE DOIT DONNER ZÉRO. Écrire 0 sur une saisie qu'on n'a
-// pas comprise, c'est offrir le produit — l'appelant doit pouvoir refuser.
+// pas comprise, c'est offrir le produit, l'appelant doit pouvoir refuser.
 foreach (['', '   ', 'abc', 'zł', '-'] as $rien) {
     ok('« ' . $rien . ' » ne donne pas 0 mais null', wsm_parse_price($rien) === null, wsm_parse_price($rien));
 }

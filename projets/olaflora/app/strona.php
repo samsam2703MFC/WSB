@@ -1,6 +1,6 @@
 <?php
 // Public : ce que la page « Ola flora - wesela v2 » doit afficher à la place du
-// texte d'origine — seulement les sections PUBLIÉES (jamais les brouillons).
+// texte d'origine, seulement les sections PUBLIÉES (jamais les brouillons).
 declare(strict_types=1);
 require __DIR__ . '/ustawienia_lib.php';
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') { of_json(['error' => 'metoda'], 405); exit; }

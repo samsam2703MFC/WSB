@@ -1,13 +1,13 @@
 <?php
 // ============================================================================
-//  e2e_i18n.php — preuve que huit langues ne cassent pas la boutique.
+//  e2e_i18n.php, preuve que huit langues ne cassent pas la boutique.
 //
 //  Ce qui est démontré, dans l'ordre du danger :
 //
 //   1. LA MIGRATION NE DÉPUBLIE RIEN. La liste publique passe de « ce qui
 //      est en base » à « ce qui est coché ». Si le premier remplissage ne
 //      reprenait pas l'existant, l'ukrainien et l'anglais disparaîtraient de
-//      la vitrine à la seconde du déploiement — sur des pages déjà indexées,
+//      la vitrine à la seconde du déploiement, sur des pages déjà indexées,
 //      et sans une ligne dans les journaux.
 //   2. UNE LANGUE À MOITIÉ TRADUITE NE SE PUBLIE PAS TOUTE SEULE. Un drapeau
 //      DE au-dessus d'un texte polonais se lit comme un site cassé.
@@ -33,7 +33,7 @@ require_once dirname(__DIR__) . '/translate.php';
 require_once dirname(__DIR__) . '/shop.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end języki (publikacja · pokrycie · tłumaczenie)\n\n";
+echo "webshop_mrszoko, end-to-end języki (publikacja · pokrycie · tłumaczenie)\n\n";
 
 // ---- 1. Le registre ------------------------------------------------------------
 echo "-- rejestr --\n";
@@ -44,7 +44,7 @@ ok('le polonais est la source', WSM_LANG_BASE === 'pl');
 ok('chaque langue porte son nom NATIF',
     wsm_lang_name('cs') === 'Čeština' && wsm_lang_name('hu') === 'Magyar',
     [wsm_lang_name('cs'), wsm_lang_name('hu')]);
-ok('l\'ukrainien s\'étiquette UA et non UK — UK se lit « britannique »',
+ok('l\'ukrainien s\'étiquette UA et non UK, UK se lit « britannique »',
     wsm_lang_short('uk') === 'UA', wsm_lang_short('uk'));
 ok('les tables de contenu existent', wsm_table_exists($pdo, 'wsm_langs')
     && wsm_table_exists($pdo, 'wsm_i18n_history'));
@@ -103,7 +103,7 @@ ok('et on peut la retirer', !in_array('de', wsm_lang_published($pdo), true));
 
 // LE FILET : le polonais ne se coupe pas.
 [$okPl, $msgPl] = wsm_lang_publish($pdo, 'pl', false);
-ok('le polonais ne se dépublie pas — c\'est le repli de tout le reste',
+ok('le polonais ne se dépublie pas, c\'est le repli de tout le reste',
     $okPl === false, $msgPl);
 ok('il reste servi', in_array('pl', wsm_lang_published($pdo), true));
 
@@ -135,17 +135,17 @@ ok('le total ne bouge donc pas', $cv2['total'] === $cv['total'], [$cv['total'], 
 // ---- 5. Les marqueurs ------------------------------------------------------------------
 echo "\n-- znaczniki przeżywają tłumaczenie --\n";
 ok('les marqueurs sont repérés',
-    wsm_tr_placeholders('Koszyk {qty} — {total} zł') === ['{qty}', '{total}'],
-    wsm_tr_placeholders('Koszyk {qty} — {total} zł'));
+    wsm_tr_placeholders('Koszyk {qty}, {total} zł') === ['{qty}', '{total}'],
+    wsm_tr_placeholders('Koszyk {qty}, {total} zł'));
 ok('une traduction fidèle passe',
     wsm_tr_placeholders_ok('Koszyk {qty}', 'Panier {qty}'));
-ok('un marqueur TRADUIT est rejeté — le client lirait « {ilość} »',
+ok('un marqueur TRADUIT est rejeté, le client lirait « {ilość} »',
     !wsm_tr_placeholders_ok('Koszyk {qty}', 'Panier {ilosc}'));
 ok('un marqueur PERDU est rejeté',
     !wsm_tr_placeholders_ok('Koszyk {qty}', 'Panier'));
 ok('un marqueur EN TROP est rejeté',
     !wsm_tr_placeholders_ok('Koszyk', 'Panier {qty}'));
-ok('l\'ordre peut changer — les langues ne rangent pas les mots pareil',
+ok('l\'ordre peut changer, les langues ne rangent pas les mots pareil',
     wsm_tr_placeholders_ok('{a} i {b}', '{b} und {a}'));
 ok('les marqueurs printf comptent aussi',
     !wsm_tr_placeholders_ok('%s zł', 'zł'));
@@ -201,7 +201,7 @@ ok('et le texte est bien l\'ancien',
     wsm_i18n_get($pdo, 'wsm_shop_i18n', 'fr', $k1) === 'Commander',
     wsm_i18n_get($pdo, 'wsm_shop_i18n', 'fr', $k1));
 $h2 = wsm_i18n_history($pdo, ['lang' => 'fr', 'k' => $k1], 5);
-ok('le retour est LUI-MÊME journalisé — on peut annuler l\'annulation',
+ok('le retour est LUI-MÊME journalisé, on peut annuler l\'annulation',
     ($h2[0]['origin'] ?? '') === 'revert', $h2[0]['origin'] ?? null);
 [$okRev2] = wsm_i18n_revert($pdo, (int) $h[0]['id'], 'test');
 ok('rejouer un retour déjà appliqué ne fait rien', $okRev2 === false);
@@ -226,5 +226,5 @@ foreach ([$k1, $k2, $k3] as $k) {
     $pdo->prepare("DELETE FROM wsm_i18n_history WHERE k = ?")->execute([$k]);
 }
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

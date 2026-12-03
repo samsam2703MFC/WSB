@@ -1,5 +1,5 @@
 <?php
-// Public : sitemap.xml (à déclarer dans la Search Console) — chaque page publique dans
+// Public : sitemap.xml (à déclarer dans la Search Console), chaque page publique dans
 // chaque langue, avec ses versions sœurs (hreflang).
 declare(strict_types=1);
 require __DIR__ . '/ustawienia_lib.php';

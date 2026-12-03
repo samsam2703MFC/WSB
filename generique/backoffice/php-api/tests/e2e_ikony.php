@@ -1,17 +1,17 @@
 <?php
 // ============================================================================
-//  e2e_ikony.php — les icônes des trois promesses de la page d'accueil.
+//  e2e_ikony.php, les icônes des trois promesses de la page d'accueil.
 //
 //  Ce qui est démontré, dans l'ordre du danger :
 //
 //   1. LES TROIS CHAMPS EXISTENT, du bon type (« ikona » : transparence
 //      conservée), dans le bon groupe, et visent la configuration de la
-//      vitrine — sans quoi Ustawienia enregistre dans le vide.
+//      vitrine, sans quoi Ustawienia enregistre dans le vide.
 //   2. CONFIG.PHP CONNAÎT LES CLÉS, vides : une valeur en dur rendrait le
 //      champ inopérant (wsm_settings_apply laisse la main au fichier).
 //   3. ENREGISTRER SANS FICHIER NE DÉCROCHE PAS L'ICÔNE ; la case « Usuń »,
 //      elle, est un geste explicite.
-//   4. LA VALEUR REDESCEND jusqu'à la vitrine, et la page l'AFFICHE —
+//   4. LA VALEUR REDESCEND jusqu'à la vitrine, et la page l'AFFICHE,
 //      vérifié sur la page servie quand un serveur de boutique tourne.
 //
 //  Usage :  php tests/e2e_ikony.php
@@ -30,7 +30,7 @@ require_once dirname(__DIR__) . '/auth.php';
 require_once dirname(__DIR__) . '/settings.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end ikony obietnic\n\n";
+echo "webshop_mrszoko, end-to-end ikony obietnic\n\n";
 
 $racine = dirname(__DIR__, 4);   // la racine du dépôt : tests → php-api → backoffice → mrszoko → ici
 $lire = fn(string $rel) => (string) @file_get_contents($racine . '/' . $rel);
@@ -53,12 +53,12 @@ $champs = wsm_settings_fields();
 for ($i = 1; $i <= 3; $i++) {
     $c = $champs["promise_icon_$i"] ?? null;
     ok("promise_icon_$i existe", $c !== null);
-    ok("… de type « ikona » — pas « image »", ($c[4] ?? '') === 'ikona', $c[4] ?? null);
+    ok("… de type « ikona », pas « image »", ($c[4] ?? '') === 'ikona', $c[4] ?? null);
     ok("… dans le groupe de la vitrine", ($c[0] ?? '') === 'sklep', $c[0] ?? null);
     ok("… et vise shop.promise_icon_$i", ($c[2] ?? []) === ['shop', "promise_icon_$i"], $c[2] ?? null);
 }
 ok('« ikona » et « image » sont des champs fichier', wsm_setting_obraz('ikona') && wsm_setting_obraz('image'));
-ok('seule l\'icône garde sa transparence — une photo a un fond', wsm_setting_alpha('ikona') && !wsm_setting_alpha('image'));
+ok('seule l\'icône garde sa transparence, une photo a un fond', wsm_setting_alpha('ikona') && !wsm_setting_alpha('image'));
 ok('un texte n\'est pas un fichier', !wsm_setting_obraz('text') && !wsm_setting_obraz('secret'));
 ok('l\'écran Ustawienia sait afficher le type', str_contains($lire('generique/backoffice/ustawienia.php'), "'ikona'"));
 ok('… sur damier, pour voir la transparence', str_contains($lire('generique/backoffice/console.css'), '.ust-ikona'));
@@ -118,7 +118,7 @@ if ($home === false || $home === '') {
     $h0 = (string) @file_get_contents($base . '/?t=' . (time() + 1), false, $ctx);
     // Sans icône déposée, le dessin en ligne (znaki.php) : la page ne dépend
     // toujours d'aucun fichier, et elle n'est plus un bloc de texte nu.
-    ok('sans icône déposée, l\'icône dessinée revient — la page ne dépend d\'aucun fichier',
+    ok('sans icône déposée, l\'icône dessinée revient, la page ne dépend d\'aucun fichier',
        !str_contains($h0, 'dddddddddddddddddddddddd') && substr_count($h0, 'promise-ikona--rys') === 3 && !str_contains($h0, '<img class="promise-ikona"'));
 }
 
@@ -126,5 +126,5 @@ if ($home === false || $home === '') {
 $pdo->prepare("DELETE FROM wsm_settings WHERE cle LIKE 'promise_icon_%'")->execute();
 foreach ($avant as $cle => $val) $pose($cle, $val);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

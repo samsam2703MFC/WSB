@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_seo.php — preuve que les moteurs lisent la bonne chose.
+//  e2e_seo.php, preuve que les moteurs lisent la bonne chose.
 //
 //  Ce qui est démontré, dans l'ordre du danger :
 //
@@ -8,7 +8,7 @@
 //      un nom, une adresse et le détail d'un achat. Un lien partagé une fois,
 //      ou suivi par un robot depuis une boîte mail, et la commande de
 //      quelqu'un devient cherchable. C'est une fuite de données, pas un sujet
-//      de référencement — d'où sa place en tête.
+//      de référencement, d'où sa place en tête.
 //   2. LES hreflang SONT ABSOLUS. Google jette une grappe relative en entier,
 //      sans un mot dans la Search Console. La boutique en émettait depuis le
 //      premier jour : ils n'ont jamais rien fait.
@@ -42,11 +42,11 @@ function get(string $url): array {
     return [$c, (string) $b];
 }
 
-echo "webshop_mrszoko — end-to-end SEO ($BASE)\n\n";
+echo "webshop_mrszoko, end-to-end SEO ($BASE)\n\n";
 
 [$c0, $home] = get($BASE . '/');
 if ($c0 !== 200) {
-    echo "Sklep nieosiągalny ($c0) — uruchom ./serve.sh\n";
+    echo "Sklep nieosiągalny ($c0), uruchom ./serve.sh\n";
     exit(0);
 }
 
@@ -56,7 +56,7 @@ foreach (['koszyk' => 'panier', 'kasa' => 'caisse', 'zamowienie/MS-TEST' => 'sui
     [$c, $h] = get($BASE . '/' . $p);
     ok("le $nom est en noindex", str_contains($h, 'name="robots" content="noindex'),
         substr($h, 0, 0) ?: $c);
-    ok("le $nom n'annonce pas de canonique — deux consignes se contrediraient",
+    ok("le $nom n'annonce pas de canonique, deux consignes se contrediraient",
         !str_contains($h, 'rel="canonical"'));
     ok("le $nom n'émet pas de grappe de langues", !str_contains($h, 'hreflang='));
 }
@@ -64,7 +64,7 @@ foreach (['koszyk' => 'panier', 'kasa' => 'caisse', 'zamowienie/MS-TEST' => 'sui
 [$cr, $robots] = get($BASE . '/robots.txt');
 ok('robots.txt est servi', $cr === 200, $cr);
 foreach (['koszyk', 'kasa', 'zamowienie'] as $p) {
-    ok("robots.txt interdit /$p — un robot mal élevé ne lit pas la page pour rien",
+    ok("robots.txt interdit /$p, un robot mal élevé ne lit pas la page pour rien",
         str_contains($robots, "Disallow: ") && str_contains($robots, "/$p"), $robots);
 }
 ok('robots.txt désigne le sitemap', str_contains($robots, 'Sitemap:'), $robots);
@@ -74,13 +74,13 @@ echo "\n-- hreflang bezwzględne --\n";
 preg_match_all('/<link rel="alternate" hreflang="([a-z-]+)" href="([^"]+)">/', $home, $m, PREG_SET_ORDER);
 ok('le catalogue émet une grappe', count($m) >= 2, count($m));
 $relatifs = array_values(array_filter($m, fn($x) => !preg_match('#^https?://#i', $x[2])));
-ok('AUCUN hreflang n\'est relatif — Google les ignore en bloc',
+ok('AUCUN hreflang n\'est relatif, Google les ignore en bloc',
     $relatifs === [], array_map(fn($x) => $x[2], $relatifs));
 
 $codes = array_map(fn($x) => $x[1], $m);
 ok('la grappe contient x-default', in_array('x-default', $codes, true), $codes);
 ok('elle contient le polonais', in_array('pl', $codes, true), $codes);
-ok('elle est réciproque — la page se cite elle-même',
+ok('elle est réciproque, la page se cite elle-même',
     in_array('pl', $codes, true), $codes);
 
 // La langue par défaut ne traîne pas de « ?lang=pl » : deux adresses pour la
@@ -99,7 +99,7 @@ ok('elle est absolue', preg_match('#^https?://#i', $mc[1] ?? '') === 1, $mc[1] ?
 // de la polonaise, sinon la page anglaise n'existe plus pour le moteur.
 [$ce, $en] = get($BASE . '/?lang=en');
 preg_match('/<link rel="canonical" href="([^"]+)">/', $en, $me2);
-ok('la page anglaise a sa PROPRE canonique — sinon elle disparaît de l\'index',
+ok('la page anglaise a sa PROPRE canonique, sinon elle disparaît de l\'index',
     !empty($me2[1]) && str_contains($me2[1], 'lang=en'), $me2[1] ?? null);
 ok('et son attribut lang suit', preg_match('/<html lang="en"/', $en) === 1);
 
@@ -124,7 +124,7 @@ ok('il ne liste AUCUNE page personnelle',
     !str_contains($sitemap, '/koszyk') && !str_contains($sitemap, '/kasa')
     && !str_contains($sitemap, '/zamowienie'), 'sitemap');
 $xml = @simplexml_load_string($sitemap);
-ok('le XML est bien formé — un sitemap invalide est ignoré en silence',
+ok('le XML est bien formé, un sitemap invalide est ignoré en silence',
     $xml !== false);
 
 // ---- 6. Le produit : le prix balisé EST le prix affiché ------------------------------------
@@ -143,18 +143,18 @@ if (preg_match('#href="([^"]*/p/[a-z0-9-]+)"#i', $home, $mp)) {
     ok('et une offre', isset($ld['offers']['price']), $ld['offers'] ?? null);
 
     $prix = (string) ($ld['offers']['price'] ?? '');
-    ok('le prix est écrit avec un POINT — une virgule fait rejeter le bloc',
+    ok('le prix est écrit avec un POINT, une virgule fait rejeter le bloc',
         $prix !== '' && !str_contains($prix, ','), $prix);
     // LE TEST QUI COMPTE : le même montant se retrouve dans la page visible.
     $affiche = str_replace('.', ',', $prix);
-    ok('le prix balisé apparaît tel quel dans la page — sinon les résultats '
+    ok('le prix balisé apparaît tel quel dans la page, sinon les résultats '
        . 'enrichis sautent pour tout le site',
         $prix !== '' && str_contains($prod, $affiche), [$prix, $affiche]);
     ok('la devise est le złoty', ($ld['offers']['priceCurrency'] ?? '') === 'PLN');
     ok('la disponibilité est déclarée',
         str_contains((string) ($ld['offers']['availability'] ?? ''), 'schema.org/'),
         $ld['offers']['availability'] ?? null);
-    ok('l\'état du produit aussi — sans lui l\'offre est incomplète',
+    ok('l\'état du produit aussi, sans lui l\'offre est incomplète',
         isset($ld['offers']['itemCondition']));
     ok('l\'URL de l\'offre est absolue',
         preg_match('#^https?://#i', (string) ($ld['offers']['url'] ?? '')) === 1);
@@ -165,7 +165,7 @@ if (preg_match('#href="([^"]*/p/[a-z0-9-]+)"#i', $home, $mp)) {
     ok('le JSON-LD ne contient pas de </script> brut',
         !str_contains($mj[1] ?? '', '</script'), 'jsonld');
 } else {
-    echo "  (aucun produit au catalogue — section ignorée)\n";
+    echo "  (aucun produit au catalogue, section ignorée)\n";
 }
 
 // ---- 7. La carte d'identité du vendeur -------------------------------------------------------
@@ -180,7 +180,7 @@ ok('et le site (WebSite : le nom affiché au-dessus de l\'adresse)', in_array('W
 echo "\n-- udostępnianie --\n";
 ok('titre Open Graph', str_contains($home, 'property="og:title"'));
 ok('adresse Open Graph', str_contains($home, 'property="og:url"'));
-ok('locale au format long (pl_PL) — la forme courte est ignorée',
+ok('locale au format long (pl_PL), la forme courte est ignorée',
     str_contains($home, 'og:locale" content="pl_PL"'));
 ok('carte Twitter', str_contains($home, 'name="twitter:card"'));
 
@@ -198,7 +198,7 @@ ok('les descriptions sont du texte, coupé avant 160 caractères', mb_strlen($de
 if (preg_match('#href="[^"]*\?k=(\d+)#', $home, $mk) || preg_match('#<loc>[^<]*\?k=(\d+)</loc>#', $sitemap, $mk)) {
     [$ck, $kat] = get($BASE . '/?k=' . $mk[1]);
     ok('un rayon répond', $ck === 200, $ck);
-    ok('sa canonique garde ?k= — sinon il se déclare copie de l\'accueil', str_contains($canon($kat), '?k=' . $mk[1]), $canon($kat));
+    ok('sa canonique garde ?k=, sinon il se déclare copie de l\'accueil', str_contains($canon($kat), '?k=' . $mk[1]), $canon($kat));
     ok('son titre n\'est pas celui de l\'accueil', $titre($kat) !== '' && $titre($kat) !== $titre($home), [$titre($kat), $titre($home)]);
     ok('ni sa description', $descr($kat) !== $descr($home));
     ok('il se déclare collection (CollectionPage + ItemList)', str_contains($kat, '"@type":"CollectionPage"') && str_contains($kat, '"@type":"ItemList"'));
@@ -206,7 +206,7 @@ if (preg_match('#href="[^"]*\?k=(\d+)#', $home, $mk) || preg_match('#<loc>[^<]*\
     ok('ses hreflang gardent ?k=', (bool) preg_match('#hreflang="en" href="[^"]*\?k=' . $mk[1] . '&(amp;)?lang=en"#', $kat));
     ok('le sitemap liste les rayons', str_contains($sitemap, '?k=' . $mk[1]));
 } else {
-    echo "  (aucun rayon au catalogue — section ignorée)\n";
+    echo "  (aucun rayon au catalogue, section ignorée)\n";
 }
 ok('le sitemap déclare l\'espace des photos (Google Images)', str_contains($sitemap, 'xmlns:image='));
 if (isset($prod) && str_contains($prod, 'property="og:image"')) ok('… et les photos des fiches', str_contains($sitemap, '<image:loc>'));
@@ -218,7 +218,7 @@ if (isset($prod)) {
     ok('fiche : le prix pour Facebook/Instagram (product:price:amount)', str_contains($prod, 'property="product:price:amount"'));
     ok('fiche : priceValidUntil (sinon un avertissement par fiche)', preg_match('/^\d{4}-12-31$/', (string) ($ld['offers']['priceValidUntil'] ?? '')) === 1, $ld['offers']['priceValidUntil'] ?? null);
     $dispo = (string) ($ld['offers']['availability'] ?? '');
-    ok('fiche : jamais « OutOfStock » — sans stock, le produit se commande (BackOrder)', !str_contains($dispo, 'OutOfStock'), $dispo);
+    ok('fiche : jamais « OutOfStock », sans stock, le produit se commande (BackOrder)', !str_contains($dispo, 'OutOfStock'), $dispo);
     ok('fiche : la description balisée est du texte', !str_contains((string) ($ld['description'] ?? ''), '<'));
 }
 [$c404, $p404] = get($BASE . '/p/ce-produit-n-existe-pas');
@@ -229,5 +229,5 @@ if ($cl === 200) ok('le règlement a sa propre description', $descr($reg) !== ''
 [$cc, $kon] = get($BASE . '/kontakt');
 if ($cc === 200) ok('la page contact se déclare ContactPage', str_contains($kon, '"@type":"ContactPage"'));
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

@@ -1,12 +1,12 @@
 <?php
 // ============================================================================
-//  rabaty.php — écran « Rabaty ilościowe » de la console marque.
+//  rabaty.php, écran « Rabaty ilościowe » de la console marque.
 //
 //  La remise se calcule sur le POIDS total du panier, pas sur le montant :
 //  c'est le kilogramme qui baisse avec le volume, et c'est ce que la boutique
 //  promet depuis le début.
 //
-//  Un seul palier s'applique — le plus élevé atteint. Les paliers ne se
+//  Un seul palier s'applique, le plus élevé atteint. Les paliers ne se
 //  cumulent jamais : deux remises de 12 % et 20 % ne font pas 32 %.
 // ============================================================================
 declare(strict_types=1);
@@ -125,7 +125,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Rabaty' => null]);
 ?>
 
   <p class="hint">
-    Rabat liczy się od <b>wagi całego koszyka</b>, nie od kwoty — to kilogram tanieje wraz z ilością.
+    Rabat liczy się od <b>wagi całego koszyka</b>, nie od kwoty, to kilogram tanieje wraz z ilością.
     Obowiązuje <b>jeden próg</b>: najwyższy osiągnięty. Progi nigdy się nie sumują (12 % i 20 % to nie 32 %).
     Rabat obniża ceny produktów; dostawa i próg darmowej wysyłki liczone są już od kwoty po rabacie.
     W koszyku klient widzi, ile brakuje do następnego progu.
@@ -133,7 +133,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Rabaty' => null]);
 
   <div class="panel">
     <h2>Progi</h2>
-    <?php if (!$tiers): ?><p class="muted">Brak progów — rabat nie jest naliczany.</p><?php endif; ?>
+    <?php if (!$tiers): ?><p class="muted">Brak progów, rabat nie jest naliczany.</p><?php endif; ?>
     <?php foreach ($tiers as $t): ?>
     <div class="tier">
       <form method="post">
@@ -185,10 +185,10 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Rabaty' => null]);
   <div class="panel">
     <h2>Kody rabatowe</h2>
     <p class="hint" style="margin-bottom:14px">
-      Kod <b>procentowy nie sumuje się</b> z rabatem ilościowym ani z ceną firmową — działa
+      Kod <b>procentowy nie sumuje się</b> z rabatem ilościowym ani z ceną firmową, działa
       <b>lepszy z nich</b>. Kod <b>kwotowy</b> odejmuje się po rabacie, tylko od towaru
       (dostawy nie opłaca żaden kod poza „darmowa wysyłka”), i <b>nigdy nie oddaje pieniędzy</b>:
-      50 zł na koszyku za 30 zł zdejmuje 30 zł. Wycofany kod zostaje na liście —
+      50 zł na koszyku za 30 zł zdejmuje 30 zł. Wycofany kod zostaje na liście,
       zamówienia, które go użyły, muszą pozostać wytłumaczalne.
     </p>
     <?php if (!$bons): ?><p class="muted">Brak kodów.</p><?php endif; ?>
@@ -204,10 +204,10 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Rabaty' => null]);
             <?= $czynny ? '' : ' <small>(wycofany)</small>' ?>
             <?php if (trim((string) $b['note']) !== ''): ?><br><small class="muted"><?= h((string) $b['note']) ?></small><?php endif; ?></td>
         <td data-l="Rabat"><?= h((string) $b['libelle']) ?></td>
-        <td data-l="Od kwoty" class="num"><?= (int) $b['min_gross'] > 0 ? h(wsm_promo_zl((int) $b['min_gross'])) : '—' ?></td>
+        <td data-l="Od kwoty" class="num"><?= (int) $b['min_gross'] > 0 ? h(wsm_promo_zl((int) $b['min_gross'])) : '-' ?></td>
         <td data-l="Ważny do"><?= trim((string) $b['ends_at']) !== '' ? h(substr((string) $b['ends_at'], 0, 10)) : 'bezterminowo' ?></td>
         <td data-l="Użycia" class="num"><?= (int) $s['uses'] ?><?= (int) $b['max_uses'] > 0 ? ' / ' . (int) $b['max_uses'] : '' ?></td>
-        <td data-l="Koszt" class="num"><?= (int) $s['amount'] > 0 ? h(wsm_promo_zl((int) $s['amount'])) : '—' ?></td>
+        <td data-l="Koszt" class="num"><?= (int) $s['amount'] > 0 ? h(wsm_promo_zl((int) $s['amount'])) : '-' ?></td>
         <td class="num">
           <?php if ($isAdmin && $czynny): ?>
           <form method="post" style="display:inline">
@@ -277,9 +277,9 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Rabaty' => null]);
       <tr>
         <td data-l="Sztuk"><?= $n ?></td>
         <td data-l="Waga" class="num"><?= h(kg($tw)) ?></td>
-        <td data-l="Rabat" class="num"><?= $pc > 0 ? '−' . rtrim(rtrim(number_format($pc, 2, ',', ''), '0'), ',') . ' %' : '—' ?></td>
+        <td data-l="Rabat" class="num"><?= $pc > 0 ? '−' . rtrim(rtrim(number_format($pc, 2, ',', ''), '0'), ',') . ' %' : '-' ?></td>
         <td data-l="Do zapłaty" class="num"><?= number_format($tot, 2, ',', ' ') ?> zł</td>
-        <td data-l="Cena / kg" class="num ex"><?= $tw > 0 ? number_format($tot / ($tw / 1000), 2, ',', ' ') . ' zł' : '—' ?></td>
+        <td data-l="Cena / kg" class="num ex"><?= $tw > 0 ? number_format($tot / ($tw / 1000), 2, ',', ' ') . ' zł' : '-' ?></td>
       </tr>
       <?php endforeach; ?>
       </tbody>

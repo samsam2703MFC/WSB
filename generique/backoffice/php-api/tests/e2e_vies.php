@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_vies.php — preuve que la vérification VIES distingue « ce numéro n'existe
+//  e2e_vies.php, preuve que la vérification VIES distingue « ce numéro n'existe
 //  pas » de « je n'ai pas pu demander ».
 //
 //  C'est TOUT l'enjeu. VIES interroge chaque administration nationale en direct,
@@ -45,7 +45,7 @@ require_once dirname(__DIR__) . '/db.php';
 require_once dirname(__DIR__) . '/vies.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end VIES (numéros de TVA intracommunautaire)\n";
+echo "webshop_mrszoko, end-to-end VIES (numéros de TVA intracommunautaire)\n";
 echo "base: $BASE\n\n";
 
 // ---- 1. Découpage du numéro ------------------------------------------------
@@ -79,7 +79,7 @@ ok('erreur serveur (503) → unavailable', wsm_vies_interpret(503, null)['status
 
 echo "-- ce qui bloque une saisie --\n";
 ok('seul « invalid » bloque', wsm_vies_blocks(['status' => 'invalid']));
-ok('« unavailable » ne bloque PAS — sinon une panne de la Commission arrête les ventes',
+ok('« unavailable » ne bloque PAS, sinon une panne de la Commission arrête les ventes',
     !wsm_vies_blocks(['status' => 'unavailable']));
 ok('« valid » ne bloque pas', !wsm_vies_blocks(['status' => 'valid']));
 ok('« skipped » ne bloque pas', !wsm_vies_blocks(['status' => 'skipped']));
@@ -216,7 +216,7 @@ $deMethods = wsm_shipping_methods($pdo, 'pl', 'DE');
 // ON VÉRIFIE LA RÈGLE, PAS UN NOMBRE. Cette ligne exigeait « la Pologne a
 // exactement 2 méthodes » : elle est devenue rouge le jour où l'on a ajouté
 // DPD, alors que rien n'était cassé. Un test qui fige un compte se casse à
-// chaque enrichissement du catalogue et n'apprend rien sur la règle — qui
+// chaque enrichissement du catalogue et n'apprend rien sur la règle, qui
 // est, elle, la seule chose à protéger : un Paczkomat est polonais.
 $punkt = fn(array $ms): array => array_values(array_filter($ms, fn($m) => ($m['kind'] ?? '') === 'punkt'));
 ok('la Pologne se voit bien proposer un point de retrait', $punkt($plMethods) !== [],

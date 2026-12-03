@@ -1,11 +1,11 @@
 <?php
 // ============================================================================
-//  sms.php — l'écran des campagnes SMS (SMSAPI, comme le CRM).
+//  sms.php, l'écran des campagnes SMS (SMSAPI, comme le CRM).
 //
 //  Un SMS se paie au morceau : l'écran montre, AVANT l'envoi, le texte exact
 //  qui part (prénom, code, lien, ligne de désinscription), sa longueur, le
 //  nombre de SMS facturés par message et le coût estimé de la campagne.
-//  Les destinataires sont ceux qui ont coché la case SMS — et eux seuls.
+//  Les destinataires sont ceux qui ont coché la case SMS, et eux seuls.
 // ============================================================================
 declare(strict_types=1);
 
@@ -48,7 +48,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
             if (isset($_POST['ai_sms']) && $szkic) {
                 [$warianty, $err] = wsm_ai_sms($pdo, (string) ($_POST['ai_brief'] ?? ''), (string) $c['kod'], !empty($c['ascii']));
-                $flash = $err ?? 'Trzy propozycje poniżej — wybierz jedną („Użyj”), potem popraw.';
+                $flash = $err ?? 'Trzy propozycje poniżej, wybierz jedną („Użyj”), potem popraw.';
                 $kind = $err ? 'err' : 'ok';
             } elseif (isset($_POST['ai_tlumacz']) && $szkic && in_array($_POST['ai_tlumacz'], ['uk', 'en'], true)) {
                 $l = (string) $_POST['ai_tlumacz'];
@@ -109,7 +109,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'SMS' => $c ? 'sm
   <div class="kpi"><b><?= h($zl($cfg['cena'])) ?></b><span>Cena 1 SMS-a</span></div>
 </div>
 <?php if (!wsm_sms_enabled()): ?>
-<p class="warnbox">SMSAPI nie jest jeszcze podłączone (Integracje → SMS: token OAuth i nazwa nadawcy). Kampanie można przygotować — wyjdą po podłączeniu.</p>
+<p class="warnbox">SMSAPI nie jest jeszcze podłączone (Integracje → SMS: token OAuth i nazwa nadawcy). Kampanie można przygotować, wyjdą po podłączeniu.</p>
 <?php endif; ?>
 <?php if (!wsm_mkt_adres_ok()): ?>
 <p class="warnbox">Brak „Publicznego adresu sklepu” (Integracje → Sklep). Kampanie można przygotować i przetestować, ale wysyłka czeka na ten adres: od niego zależą linki, wypisania i raporty doręczeń.</p>
@@ -118,7 +118,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'SMS' => $c ? 'sm
 
 <?php if (!$c): ?>
   <p class="hint">SMS-y wychodzą tylko do osób, które zaznaczyły zgodę na SMS (w kasie albo w formularzu newslettera), między 8:00 a 21:00.
-    Każdy SMS kończy się krótkim linkiem do wypisania — dopisywanym automatycznie.</p>
+    Każdy SMS kończy się krótkim linkiem do wypisania, dopisywanym automatycznie.</p>
   <?php if ($isAdmin): ?>
   <form method="post" class="actions" style="margin-bottom:18px"><?= console_csrf_field() ?>
     <button class="btn btn--brand" type="submit" name="nowa" value="1">+ Nowa kampania SMS</button>
@@ -177,7 +177,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'SMS' => $c ? 'sm
         <label class="field"><span>Kod rabatowy ({kod})</span><input type="text" name="kod" value="<?= h((string) $c['kod']) ?>"<?= $dis ?>></label>
         <label class="chk" style="display:flex;gap:8px;align-items:center;margin-top:22px"><input type="checkbox" name="ascii" value="1"<?= !empty($c['ascii']) ? ' checked' : '' ?><?= $dis ?>> Bez polskich znaków (160 zamiast 70 znaków w SMS-ie)</label>
       </div>
-      <label class="field"><span>Treść — {imie}, {kod}, {link} (adres sklepu z licznikiem kliknięć)</span>
+      <label class="field"><span>Treść, {imie}, {kod}, {link} (adres sklepu z licznikiem kliknięć)</span>
         <textarea class="sms" name="tresc" maxlength="600" data-sms data-ascii="<?= !empty($c['ascii']) ? 1 : 0 ?>"<?= $dis ?>><?= h((string) $c['tresc']) ?></textarea></label>
       <div class="licz" data-licz></div>
       <?php foreach (['uk' => 'Ukraiński', 'en' => 'Angielski'] as $l => $lbl): ?>
@@ -195,7 +195,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'SMS' => $c ? 'sm
       <?php if ($szkic): ?>
       <p class="hint">Do wysłania: <b><?= (int) $pv['odbiorcow'] ?></b> SMS-ów · <?= (int) $pv['czesci'] ?> części do zapłaty ·
         koszt około <b><?= h($zl((int) $pv['koszt'])) ?></b><?php foreach ($pv['jezyki'] as $l => $n): ?> · <?= h($l) ?>: <?= (int) $n ?><?php endforeach; ?>.
-        <?= wsm_sms_godziny_ok() ? '' : ' Teraz jest noc — kolejka ruszy o 8:00.' ?></p>
+        <?= wsm_sms_godziny_ok() ? '' : ' Teraz jest noc, kolejka ruszy o 8:00.' ?></p>
       <?php if (wsm_mkt_decide($me)): ?>
       <label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" name="potwierdzam" value="1"> Próbka sprawdzona, koszt zaakceptowany.</label>
       <p class="actions"><button class="btn btn--brand" type="submit" name="wyslij" value="1">Wyślij do <?= (int) $pv['odbiorcow'] ?> osób</button></p>
@@ -212,7 +212,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'SMS' => $c ? 'sm
       <div class="tel"><div class="nad"><?= h($cfg['nadawca'] !== '' ? $cfg['nadawca'] : 'NADAWCA') ?></div>
         <div class="bulle"><?= h($pv['przyklad']) ?></div></div>
       <p class="licz<?= $pv['licznik']['czesci'] > 1 ? ' drogo' : '' ?>"><?= (int) $pv['licznik']['znaki'] ?> znaków · <?= h($pv['licznik']['kodowanie']) ?> ·
-        <?= (int) $pv['licznik']['czesci'] ?> SMS<?= $pv['licznik']['czesci'] > 1 ? ' — płacisz kilka razy za każdego odbiorcę' : '' ?></p>
+        <?= (int) $pv['licznik']['czesci'] ?> SMS<?= $pv['licznik']['czesci'] > 1 ? ', płacisz kilka razy za każdego odbiorcę' : '' ?></p>
       <p class="hint">Przykład dla „Anna”, z linkiem wypisania. Po zmianie treści kliknij „Zapisz i przelicz”.</p>
     </div>
   </div>

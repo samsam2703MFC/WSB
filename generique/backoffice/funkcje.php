@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  funkcje.php — Konfiguracja → Funkcje sklepu.
+//  funkcje.php, Konfiguracja → Funkcje sklepu.
 //
 //  PDG, 29/11/2026 : « tout est bien sûr disponible dans le back office ».
 //  Ce que le design system allume par défaut (le chat de Troop, « Umów
@@ -94,8 +94,8 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Funkcje sklepu' => null]);
 
   <div class="panel">
     <h2>Ceny w euro</h2>
-    <p class="hint" style="margin-bottom:8px">Klient z Polski widzi złote, z innych krajów — euro (kraj z ustawień przeglądarki); zawsze może przełączyć zł | €.
-      Gdy kraju nie da się ustalić, decyduje język strony — zaznacz języki, które mają pokazywać euro.</p>
+    <p class="hint" style="margin-bottom:8px">Klient z Polski widzi złote, z innych krajów, euro (kraj z ustawień przeglądarki); zawsze może przełączyć zł | €.
+      Gdy kraju nie da się ustalić, decyduje język strony, zaznacz języki, które mają pokazywać euro.</p>
     <form method="post">
       <input type="hidden" name="_t" value="<?= h($csrf) ?>">
       <div class="langs">
@@ -111,12 +111,12 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Funkcje sklepu' => null]);
     <h2>Kurs euro (NBP)</h2>
     <?php if ($kurs): ?>
       <p><b>1 € = <?= h(number_format($kurs['mid'], 4, ',', '')) ?> zł</b>
-        <span class="muted">— tabela A NBP z <?= h(date('d.m.Y', (int) strtotime($kurs['data']))) ?>,
+        <span class="muted">tabela A NBP z <?= h(date('d.m.Y', (int) strtotime($kurs['data']))) ?>,
         pobrany <?= h(date('d.m H:i', (int) $kurs['pobrano'])) ?></span></p>
-      <p class="hint" style="margin:0">Ceny w euro: kurs NBP, zawsze w dół do pełnej dziesiątki (poniżej 10 € — do pełnego euro).
+      <p class="hint" style="margin:0">Ceny w euro: kurs NBP, zawsze w dół do pełnej dziesiątki (poniżej 10 €, do pełnego euro).
         Kurs odświeża się co 6 godzin.</p>
     <?php else: ?>
-      <p class="hint" style="margin:0">Brak aktualnego kursu — sklep pokazuje złote. Kliknij „Pobierz kurs teraz”.</p>
+      <p class="hint" style="margin:0">Brak aktualnego kursu, sklep pokazuje złote. Kliknij „Pobierz kurs teraz”.</p>
     <?php endif; ?>
     <form method="post" style="margin-top:12px"><input type="hidden" name="_t" value="<?= h($csrf) ?>">
       <button type="submit" name="kurs" value="1">Pobierz kurs teraz</button></form>

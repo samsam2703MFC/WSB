@@ -1,4 +1,4 @@
-// motyw.js — clair, sombre, auto (php-api/motyw.php) : bascule sur place, sans
+// motyw.js, clair, sombre, auto (php-api/motyw.php) : bascule sur place, sans
 // recharger ; le cookie fait que le serveur pose le bon thème dès la page
 // suivante. Sans ce fichier, les liens « ?motyw=… » font la même chose.
 document.addEventListener('click', function (e) {

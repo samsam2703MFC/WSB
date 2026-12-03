@@ -1,7 +1,7 @@
 /**
  * Execution for the two catalogue kinds.
  *
- * Everything that reaches SQL as an identifier comes from the catalogue — never from
+ * Everything that reaches SQL as an identifier comes from the catalogue, never from
  * the request. The request may only name a filter that the catalogue already
  * declares, and its value is always a bound parameter. That is the whole safety
  * argument, and it is why the catalogue is code rather than rows in a table.
@@ -35,7 +35,7 @@ export class RequestRefused extends Error {
 
 /**
  * Reads filter[col][op]=value, limit and order out of a URL against one resource.
- * Anything the resource does not declare is refused rather than ignored — silently
+ * Anything the resource does not declare is refused rather than ignored, silently
  * dropping a filter would return more rows than the caller asked for.
  */
 export function parseRequest(url: URL, r: QueryResource): RequestOptions {
@@ -49,7 +49,7 @@ export function parseRequest(url: URL, r: QueryResource): RequestOptions {
     const allowed = r.filters[column];
     if (!allowed) throw new RequestRefused(`Filtre non déclaré pour cette ressource : ${column}.`);
     if (!allowed.includes(op as FilterOp)) {
-      throw new RequestRefused(`Opérateur « ${op} » non autorisé sur ${column} — déclarés : ${allowed.join(', ')}.`);
+      throw new RequestRefused(`Opérateur « ${op} » non autorisé sur ${column}, déclarés : ${allowed.join(', ')}.`);
     }
     filters.push({ column, op: op as FilterOp, value });
   }
@@ -62,7 +62,7 @@ export function parseRequest(url: URL, r: QueryResource): RequestOptions {
   if (orderBy) {
     const [column, dir] = orderBy.split(':');
     if (!column || !r.orderable.includes(column)) {
-      throw new RequestRefused(`Tri non autorisé — colonnes triables : ${r.orderable.join(', ') || 'aucune'}.`);
+      throw new RequestRefused(`Tri non autorisé, colonnes triables : ${r.orderable.join(', ') || 'aucune'}.`);
     }
     order = { column, dir: dir === 'asc' ? 'asc' : 'desc' };
   }
@@ -128,7 +128,7 @@ export async function runQueryResource(
 
 /**
  * MySQL's driver hands back BIGINT as a JS bigint and DATE as a Date, neither of
- * which JSON.stringify can be trusted with — a bigint makes it throw outright, which
+ * which JSON.stringify can be trusted with, a bigint makes it throw outright, which
  * turned every resource with an id column into a 503. Normalising here rather than in
  * the route keeps the catalogue's output shape the same for every caller.
  *
@@ -155,7 +155,7 @@ function normaliseRow(row: Record<string, unknown>): Record<string, unknown> {
 
 /**
  * Calls a tenant's own service. The host is never in the catalogue and never in this
- * repo — it comes from tenants.internal_api_url, which the billing service owns.
+ * repo, it comes from tenants.internal_api_url, which the billing service owns.
  */
 export async function runProxyResource(
   r: ProxyResource,
@@ -167,7 +167,7 @@ export async function runProxyResource(
   if (!tenant) throw new RequestRefused(`Tenant inconnu : ${slug}.`, 404);
   if (snapshot.fixture) {
     throw new RequestRefused(
-      'BILLING_SERVICE_URL absent — l’URL du service du tenant vient des fixtures, aucun appel n’est fait.',
+      'BILLING_SERVICE_URL absent, l’URL du service du tenant vient des fixtures, aucun appel n’est fait.',
       503,
     );
   }

@@ -16,7 +16,7 @@ export interface DataTableColumn<T> {
   width?: number | string;
   /** Makes the header clickable and shows the sort chevron. */
   sortable?: boolean;
-  /** Custom cell renderer — return a Badge, Switch, IconButton row, etc. */
+  /** Custom cell renderer, return a Badge, Switch, IconButton row, etc. */
   render?: (row: T) => React.ReactNode;
 }
 
@@ -39,7 +39,7 @@ export interface DataTableProps<T> {
   /** Total row count from the API, shown in the footer. */
   total?: number;
   onPage?: (page: number) => void;
-  /** Right side of the toolbar — usually a "Nouveau" Button and filters. */
+  /** Right side of the toolbar, usually a "Nouveau" Button and filters. */
   toolbar?: React.ReactNode;
   emptyLabel?: string;
   onRowClick?: (row: T) => void;

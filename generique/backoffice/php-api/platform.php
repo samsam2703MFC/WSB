@@ -1,27 +1,27 @@
 <?php
 // ============================================================================
-//  platform.php — ce que la boutique doit au propriétaire de la plateforme.
+//  platform.php, ce que la boutique doit au propriétaire de la plateforme.
 //
 //  Deux lignes de revenu, et rien d'autre :
 //
-//    CZYNSZ      — la location. Un montant fixe par mois, dû que la boutique
+//    CZYNSZ, la location. Un montant fixe par mois, dû que la boutique
 //                  vende ou non. C'est le loyer de l'outil.
-//    PROWIZJA    — 15 % du volume brut encaissé dans le mois. Elle suit
+//    PROWIZJA, 15 % du volume brut encaissé dans le mois. Elle suit
 //                  l'activité : pas de vente, pas de commission.
 //
 //  QUATRE RÈGLES, DANS L'ORDRE D'IMPORTANCE :
 //
 //   1. LE SUPERADMIN N'EST PAS UN RÔLE DE LA BASE. Ce module chiffre ce que
 //      la boutique doit à son propriétaire. Si le droit d'y entrer était une
-//      colonne ou une case à cocher, un compte Centrala compromis — ou
-//      simplement curieux — pourrait se l'attribuer et réécrire sa propre
+//      colonne ou une case à cocher, un compte Centrala compromis, ou
+//      simplement curieux, pourrait se l'attribuer et réécrire sa propre
 //      facture. L'identité vient du fichier de configuration du serveur, que
 //      la console ne sait pas écrire. Sans liste, le module n'existe pas :
 //      absent du rail, 404 sur la page.
 //
 //   2. UN DÉCOMPTE ÉMIS EST FIGÉ. Il recopie le volume, le taux, le loyer et
 //      la TVA au moment de l'émission. Changer le taux en mars ne doit pas
-//      réécrire la note de février — c'est la même règle que les factures et
+//      réécrire la note de février, c'est la même règle que les factures et
 //      que le coût figé sur une ligne de commande. Un décompte qu'on peut
 //      recalculer après coup n'est pas un décompte, c'est une estimation.
 //
@@ -34,7 +34,7 @@
 //   4. LE PORT EST MONTRÉ À PART. « Volume brut » pris au pied de la lettre
 //      inclut les frais de livraison, qui sont un coût qui transite : les
 //      facturer à 15 % prend de l'argent qui n'a jamais été une marge. On ne
-//      tranche pas à la place du propriétaire — on applique la base choisie,
+//      tranche pas à la place du propriétaire, on applique la base choisie,
 //      on affiche TOUJOURS la part du port, et on laisse basculer d'un clic.
 // ============================================================================
 declare(strict_types=1);
@@ -81,7 +81,7 @@ function wsm_plat_grosze($saisi): int {
  * Les adresses superadmin, lues UNIQUEMENT dans la configuration du serveur.
  *
  * Jamais depuis la base : voir la règle 1 en tête de fichier. Une liste vide
- * ferme le module — c'est le comportement voulu, pas une panne.
+ * ferme le module, c'est le comportement voulu, pas une panne.
  *
  * @return string[] adresses en minuscules
  */
@@ -101,7 +101,7 @@ function wsm_superadmin_emails(): array {
 }
 
 // ---------------------------------------------------------------------------
-//  LE CODE DU JOUR — un second verrou sur l'écran de la plateforme
+//  LE CODE DU JOUR, un second verrou sur l'écran de la plateforme
 //
 //  L'écran est déjà derrière la connexion ET le rôle Superadmin. Ce code est
 //  un verrou de PLUS, demandé pour que la facturation de la plateforme ne
@@ -109,19 +109,19 @@ function wsm_superadmin_emails(): array {
 //
 //  LE NOMBRE DE BASE NE VIT PAS DANS CE DÉPÔT, et ce n'est pas négociable :
 //  le dépôt est PUBLIC. Un code écrit ici serait lisible par n'importe qui
-//  sur GitHub dans la minute — il ne verrouillerait donc rien du tout. Il se
+//  sur GitHub dans la minute, il ne verrouillerait donc rien du tout. Il se
 //  règle par WSM_SUPERADMIN_CODE, comme tous les autres secrets.
 //
 //  CE QUE CE CODE VAUT, DIT FRANCHEMENT. Six chiffres fixes plus un chiffre
 //  qui suit le jour de la semaine, ce n'est pas un secret fort : la partie
 //  qui tourne ne rajoute que sept possibilités, et qui voit le code un lundi
 //  connaît celui du mardi. C'est un verrou contre l'ouverture distraite et
-//  contre l'écran laissé sans surveillance — pas contre quelqu'un qui
+//  contre l'écran laissé sans surveillance, pas contre quelqu'un qui
 //  cherche. D'où le comptage des essais : sans lui, sept chiffres se
 //  devinent en quelques secondes.
 //
 //  SANS CODE CONFIGURÉ, LE VERROU NE S'APPLIQUE PAS. Le fermer par défaut
-//  rendrait l'écran inatteignable pour toujours — exactement l'impasse qu'on
+//  rendrait l'écran inatteignable pour toujours, exactement l'impasse qu'on
 //  vient de réparer sur superadmin_emails.
 // ---------------------------------------------------------------------------
 const WSM_SUPER_CODE_MAX  = 5;      // essais avant pause
@@ -132,13 +132,13 @@ const WSM_SUPER_CODE_LOCK = 900;    // 15 min, comme la page de connexion
  *
  * Le rôle Superadmin et la liste du serveur restent les deux voies nobles.
  * Celle-ci est la troisième, et c'est la seule qui n'exige rien d'autre que
- * de connaître le code du jour — donc la seule qui rende l'entrée visible
+ * de connaître le code du jour, donc la seule qui rende l'entrée visible
  * quand aucun compte ne porte encore le rôle.
  *
  * ELLE NE S'OUVRE QU'AUX ADMINISTRATEURS. Pas à la vente, pas au magasin,
  * pas à la lecture seule : le code se voit par-dessus une épaule, et cet
  * écran chiffre ce que la boutique doit à qui la lui loue. Restreindre à
- * l'administrateur ne rend pas le code fort — ça réduit le nombre de gens à
+ * l'administrateur ne rend pas le code fort, ça réduit le nombre de gens à
  * qui il suffit de le voir passer.
  */
 function wsm_super_par_code(?array $u): bool {
@@ -202,7 +202,7 @@ function wsm_is_superadmin(?array $user): bool {
     //
     // La liste du serveur (superadmin_emails) désigne le PREMIER superadmin :
     // sans elle, aucun compte ne porterait le rôle et personne ne pourrait
-    // jamais entrer — ni l'attribuer, puisque seul un Superadmin fabrique un
+    // jamais entrer, ni l'attribuer, puisque seul un Superadmin fabrique un
     // Superadmin. Elle reste donc l'amorçage, et le recours si le dernier
     // compte superadmin est perdu.
     //
@@ -235,7 +235,7 @@ function wsm_ensure_platform(PDO $pdo): void {
  * L'historique est en AJOUT SEUL : modifier le contrat écrit une nouvelle
  * ligne valable à partir d'un mois, il n'écrase jamais la précédente. On peut
  * donc relire, deux ans plus tard, à quelles conditions un décompte a été
- * établi — et un décompte déjà émis n'a de toute façon plus besoin de cette
+ * établi, et un décompte déjà émis n'a de toute façon plus besoin de cette
  * table, puisqu'il a figé ses valeurs.
  *
  * @param ?string $ym  'YYYY-MM' ; null = le mois courant
@@ -301,7 +301,7 @@ function wsm_platform_terms_save(PDO $pdo, array $in, string $actor = ''): array
                               WHERE ym >= ? AND status <> 'szkic' ORDER BY ym LIMIT 1");
         $st->execute([$from]);
         if ($fige = $st->fetchColumn()) {
-            $e['from_ym'] = 'rozliczenie za ' . $fige . ' jest już wystawione — '
+            $e['from_ym'] = 'rozliczenie za ' . $fige . ' jest już wystawione, '
                           . 'wybierz miesiąc późniejszy';
         }
     }
@@ -334,13 +334,13 @@ function wsm_platform_terms_history(PDO $pdo): array {
 /**
  * Ce que la boutique a RÉELLEMENT encaissé dans le mois.
  *
- * Payé et non annulé — rien d'autre. Une commande facturée mais impayée n'a
+ * Payé et non annulé, rien d'autre. Une commande facturée mais impayée n'a
  * rapporté d'argent à personne, et la commission sur une vente qui n'existe
  * pas se réclame une fois, puis se rembourse.
  *
  * On date sur `paid_at` et non sur `created_at` : une commande de fin janvier
  * réglée le 2 février a apporté son argent en février. À défaut de `paid_at`
- * — l'historique d'avant la colonne — on retombe sur la création.
+ *, l'historique d'avant la colonne, on retombe sur la création.
  *
  * @return array ['gross','goods_gross','shipping_gross','net','orders']
  */
@@ -374,7 +374,7 @@ function wsm_platform_volume(PDO $pdo, string $ym): array {
  * LA COMMISSION DÉJÀ ENCAISSÉE PAR STRIPE (application fee) sur les mêmes
  * commandes que le volume du mois. Le décompte la montre et la déduit de ce
  * qui reste à payer : sans cela, la boutique paierait deux fois la même
- * commission — une fois à chaque paiement, une fois en fin de mois.
+ * commission, une fois à chaque paiement, une fois en fin de mois.
  */
 function wsm_platform_fees_collected(PDO $pdo, string $ym): int {
     $cols = wsm_table_columns($pdo, 'wsm_orders');
@@ -472,7 +472,7 @@ function wsm_platform_compute(string $ym, array $volume, array $terms): array {
  *
  * DEUX REFUS DÉLIBÉRÉS :
  *  • le mois en cours, parce qu'il n'est pas fini et que la note serait
- *    partielle — on ne facture pas un mois avant son dernier jour ;
+ *    partielle, on ne facture pas un mois avant son dernier jour ;
  *  • un mois déjà émis, parce qu'un décompte figé ne se refige pas.
  *
  * @return array [décompte|null, message d'erreur]
@@ -480,7 +480,7 @@ function wsm_platform_compute(string $ym, array $volume, array $terms): array {
 function wsm_platform_issue(PDO $pdo, string $ym, string $actor = ''): array {
     wsm_ensure_platform($pdo);
     if (!preg_match('/^\d{4}-\d{2}$/', $ym)) return [null, 'nieprawidłowy miesiąc'];
-    if ($ym >= date('Y-m')) return [null, 'miesiąc jeszcze się nie skończył — rozliczenie byłoby częściowe'];
+    if ($ym >= date('Y-m')) return [null, 'miesiąc jeszcze się nie skończył, rozliczenie byłoby częściowe'];
 
     $st = $pdo->prepare("SELECT * FROM wsm_platform_periods WHERE ym = ?");
     $st->execute([$ym]);
@@ -522,7 +522,7 @@ function wsm_platform_mark_paid(PDO $pdo, string $ym, bool $paid = true): array 
 }
 
 /**
- * Les N derniers mois, du plus récent au plus ancien — figés et calculés
+ * Les N derniers mois, du plus récent au plus ancien, figés et calculés
  * mélangés, chacun disant ce qu'il est.
  */
 function wsm_platform_series(PDO $pdo, int $months = 12): array {

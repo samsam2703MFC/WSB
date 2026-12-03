@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  e2e_login.php — la porte. C'est la seule page dont l'échec n'a pas de
+//  e2e_login.php, la porte. C'est la seule page dont l'échec n'a pas de
 //  repli : si elle ne marche pas, personne n'entre nulle part.
 //
-//  CE QU'ELLE REMPLACE. On entrait par la console de franchise exportée —
-//  1,2 Mo de React et un portier en JavaScript — qui, une fois l'identité
+//  CE QU'ELLE REMPLACE. On entrait par la console de franchise exportée,
+//  1,2 Mo de React et un portier en JavaScript, qui, une fois l'identité
 //  établie, renvoyait aussitôt vers pulpit.php. Toute cette application ne
 //  servait qu'à porter deux champs et un bouton.
 //
@@ -21,7 +21,7 @@
 //   3. LE VERROUILLAGE S'ANNONCE. Cinq essais et le compte se ferme quinze
 //      minutes ; sans message, on ressaie vingt fois et on croit à une panne.
 //   4. LE MOT DE PASSE NE REVIENT JAMAIS DANS LA PAGE. Ni en valeur de champ,
-//      ni dans l'URL — d'où la redirection après succès.
+//      ni dans l'URL, d'où la redirection après succès.
 //   5. LE JETON ANTI-CSRF EST EXIGÉ. Sinon un site tiers fait POSTer le
 //      navigateur de quelqu'un d'identifié.
 //
@@ -59,10 +59,10 @@ function req(string $method, string $url, array $post = [], ?string $jar = null)
     return [$code, substr($raw, 0, $hlen), substr($raw, $hlen)];
 }
 
-echo "webshop_mrszoko — end-to-end logowanie (drzwi do konsoli)\n\n";
+echo "webshop_mrszoko, end-to-end logowanie (drzwi do konsoli)\n\n";
 
 [$c, , $html] = req('GET', "$BO/login.php");
-if ($c === 0) { echo "Konsola nieosiągalna ($BO) — uruchom serwer\n"; exit(0); }
+if ($c === 0) { echo "Konsola nieosiągalna ($BO), uruchom serwer\n"; exit(0); }
 
 // ---- 1. La page existe et se suffit --------------------------------------
 echo "-- strona logowania stoi sama --\n";
@@ -71,7 +71,7 @@ ok('le champ e-mail est là', str_contains($html, 'name="email"'));
 ok('le champ mot de passe est là', str_contains($html, 'name="password"'));
 ok('le jeton anti-CSRF est dans le formulaire', str_contains($html, 'name="_t"'));
 // LE point de tout l'exercice : plus de dépendance à un script.
-ok('AUCUN <script> — la porte ne dépend plus de JavaScript', !str_contains($html, '<script'));
+ok('AUCUN <script>, la porte ne dépend plus de JavaScript', !str_contains($html, '<script'));
 ok('la page se dit non indexable', str_contains($html, 'noindex'));
 ok('les autocomplete aident le gestionnaire de mots de passe',
     str_contains($html, 'autocomplete="username"') && str_contains($html, 'autocomplete="current-password"'));
@@ -117,7 +117,7 @@ ok('et le dit sans accuser l\'utilisateur', str_contains($hNo, 'wygasła') || st
 echo "\n-- hasło nigdy nie wraca na stronę --\n";
 ok('le mot de passe saisi n\'est pas réaffiché', !str_contains($hBad, 'CeQueJeVeux-1'));
 ok('le champ mot de passe n\'a jamais de value', !preg_match('/name="password"[^>]*value=/', $hBad));
-ok('l\'e-mail, lui, est repris — retaper son adresse après une faute de frappe agace',
+ok('l\'e-mail, lui, est repris, retaper son adresse après une faute de frappe agace',
     str_contains($hBad, 'personne.nexiste.pas@misterszoko.test'));
 
 // ---- 6. Le succès redirige, il n'affiche pas ------------------------------
@@ -129,7 +129,7 @@ $tok2 = $m2[1] ?? '';
 $mail = getenv('WSM_E2E_LOGIN_EMAIL') ?: '';
 $pass2 = getenv('WSM_E2E_LOGIN_PASS') ?: '';
 if ($mail === '' || $pass2 === '') {
-    echo "  · succès non exercé (WSM_E2E_LOGIN_EMAIL / _PASS non fournis) — ne compte PAS pour vert\n";
+    echo "  · succès non exercé (WSM_E2E_LOGIN_EMAIL / _PASS non fournis), ne compte PAS pour vert\n";
 } else {
     [$cOk, $hdr] = req('POST', "$BO/login.php", ['_t' => $tok2, 'email' => $mail, 'password' => $pass2], $jar2);
     ok('bon mot de passe → redirection 303', $cOk === 303, $cOk);
@@ -141,5 +141,5 @@ if ($mail === '' || $pass2 === '') {
 }
 @unlink($jar); @unlink($jar2);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

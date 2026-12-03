@@ -6,5 +6,5 @@
   "domaine": "xxxx",
   "alias": [],
   "langue": "pl",
-  "_note": "Szoko : catalogue et textes dans la base actuelle (ancien serveur) — à migrer avec wsm importer-base, pas à recréer."
+  "_note": "Szoko : catalogue et textes dans la base actuelle (ancien serveur), à migrer avec wsm importer-base, pas à recréer."
 }

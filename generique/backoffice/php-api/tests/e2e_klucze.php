@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_klucze.php — Superadmin : les clés de toutes les intégrations, dans
+//  e2e_klucze.php, Superadmin : les clés de toutes les intégrations, dans
 //  une table ou collées d'un bloc.
 //
 //   1. la liste : toutes les intégrations, et JAMAIS les clés de la maison
@@ -30,7 +30,7 @@ $pdo = wsm_bootstrap();
 $racine = dirname(__DIR__, 4);
 $lire = fn(string $rel) => (string) @file_get_contents($racine . '/' . $rel);
 
-echo "webshop_mrszoko — end-to-end klucze integracji (superadmin)\n\n";
+echo "webshop_mrszoko, end-to-end klucze integracji (superadmin)\n\n";
 
 // Ce que le test touche, remis en l'état à la fin.
 $touche = ['anthropic_api_key', 'allegro.client_id', 'allegro.client_secret', 'allegro.sandbox', 'invoice.iban'];
@@ -139,5 +139,5 @@ ok('console lisible : police système, texte 15 px, intitulés en minuscules, mo
 $ust = $lire('generique/backoffice/ustawienia.php');
 ok('Integracje montre aussi Claude et Allegro, avec leur état', str_contains($ust, "'claude' => ['Claude (AI)") && str_contains($ust, "'allegro' => wsm_allegro_enabled()"));
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

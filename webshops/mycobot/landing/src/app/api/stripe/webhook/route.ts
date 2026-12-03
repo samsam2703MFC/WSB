@@ -9,7 +9,7 @@ import { verifyWebhook } from '@/lib/stripe';
  * customer.subscription.updated/deleted and keeps tfb_subscriptions in step.
  *
  * The signature is verified before anything is read out of the body. While
- * STRIPE_WEBHOOK_SECRET is unset every call is rejected with 400 — an unverified
+ * STRIPE_WEBHOOK_SECRET is unset every call is rejected with 400, an unverified
  * webhook must never write to the database.
  */
 
@@ -95,7 +95,7 @@ export async function POST(request: Request) {
     }
   } catch (error) {
     console.error(`Stripe webhook ${event.type} failed`, error);
-    // 500 so Stripe retries — the event has not been applied.
+    // 500 so Stripe retries, the event has not been applied.
     return NextResponse.json({ error: 'Traitement impossible.' }, { status: 500 });
   }
 

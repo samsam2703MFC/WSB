@@ -1,4 +1,4 @@
-# AUDIT_HARDCODE — `backoffice_franchisor`
+# AUDIT_HARDCODE, `backoffice_franchisor`
 
 > PHASE B · étapes 1–2 (cartographie + audit). **Aucun refactor appliqué.**
 > À valider avant câblage data-layer.
@@ -15,7 +15,7 @@ en dur dans le JSX. Toute la présentation lit la donnée via **une seule couche
 
 **Conséquence** : le hardcode métier est concentré dans **2 fichiers seed**
 (`bo_server.js`, `menu_seed.js`). Le câblage DB = remplacer le `SEED` interne de
-ces deux « serveurs » par des appels HTTP derrière une variable d'env — **sans
+ces deux « serveurs » par des appels HTTP derrière une variable d'env, **sans
 toucher au JSX, au style, ni à la logique** (`renderVals`, toggles, forms).
 C'est exactement l'objectif PHASE B, et l'archi s'y prête sans réécriture.
 
@@ -27,14 +27,14 @@ C'est exactement l'objectif PHASE B, et l'archi s'y prête sans réécriture.
   Catalogue · Menus & formules · Promotions réseau · Communications ·
   Utilisateurs & rôles · Journal d'audit.
 - **Couche data** : `window.BOServer` (`table/all/getParam/setParam/save/reset`)
-  + module ES `menu_api.js`. Pas de `fetch` réel aujourd'hui — seed + `localStorage`.
+  + module ES `menu_api.js`. Pas de `fetch` réel aujourd'hui, seed + `localStorage`.
 - **Tables cibles** : déduites des **labels que le design affiche déjà lui-même**
   (badges `ws_shops ← franchise_shops`, `ws_products · product_categories`,
   `ws_vouchers`, `ws_pricing_rules`, `ws_param`, `ws_email_templates`,
   `bo_users · bo_user_shops`, `bo_audit`, et les commentaires SQL de l'écran
   Menus : `ws_categories.menu_default`, `ws_products.menu_override`,
   `ws_bundles / ws_bundle_slots / ws_bundle_slot_choices`). Ce ne sont donc pas
-  des devinettes — sauf les 3 cas marqués **⚠ À CONFIRMER** ci-dessous.
+  des devinettes, sauf les 3 cas marqués **⚠ À CONFIRMER** ci-dessous.
 
 ---
 
@@ -44,8 +44,8 @@ C'est exactement l'objectif PHASE B, et l'archi s'y prête sans réécriture.
 
 | Fichier | Ligne(s) | Donnée en dur | Table / endpoint cible proposé | Type |
 | --- | --- | --- | --- | --- |
-| `bo_server.js` | 7–14 | `kpis` (CA réseau, CA boutique, CA livraison, adoption, cmd/jour…) | `GET /api/v1/franchisor/kpis` (agrégat) — **🔗 partagé** | métier |
-| `bo_server.js` | 15–21 | `shops` (5 boutiques, CA, adoption, contrat, web/act) | `GET /api/v1/shops` ← `ws_shops`/`franchise_shops` — **🔗 partagé** | métier |
+| `bo_server.js` | 7–14 | `kpis` (CA réseau, CA boutique, CA livraison, adoption, cmd/jour…) | `GET /api/v1/franchisor/kpis` (agrégat), **🔗 partagé** | métier |
+| `bo_server.js` | 15–21 | `shops` (5 boutiques, CA, adoption, contrat, web/act) | `GET /api/v1/shops` ← `ws_shops`/`franchise_shops`, **🔗 partagé** | métier |
 | `bo_server.js` | 22–42 | `catalog` (catégories › produits, prix, saison, bw/bm, adoption) | `GET /api/v1/catalog` ← `ws_products·product_categories·ws_season` | métier |
 | `bo_server.js` | 43–47 | `vouchers` (bons marque) | `GET /api/v1/vouchers` ← `ws_vouchers` | métier |
 | `bo_server.js` | 48–52 | `pricing_rules` | `GET /api/v1/pricing-rules` ← `ws_pricing_rules` | métier |
@@ -79,7 +79,7 @@ C'est exactement l'objectif PHASE B, et l'archi s'y prête sans réécriture.
 | `…dc.html` | 51 | Utilisateur « Sophie Renard · Admin réseau · Siège » | session / `GET /api/v1/me` | session |
 | `…dc.html` | 63 | Date « jeu. 17 juil. 2026 » | date runtime (`new Date`) | UI runtime |
 
-### 2d. Constantes UI pures — **restent en dur** (signalées, hors périmètre DB)
+### 2d. Constantes UI pures, **restent en dur** (signalées, hors périmètre DB)
 
 Couleurs/tokens (via `--color-*`), styles inline, libellés de colonnes, icônes
 SVG, textes d'aide, palette accents (`APRICOT`/`COPPER`), badges tables affichés
@@ -89,7 +89,7 @@ comme repère. Aucun câblage.
 
 ## 3. Points à confirmer AVANT câblage (⚠ ne rien deviner)
 
-1. **Tableau de mapping du handoff Claude Design absent** — le placeholder
+1. **Tableau de mapping du handoff Claude Design absent**, le placeholder
    `[COLLER ICI le tableau de mapping]` est vide. Les cibles ci-dessus viennent
    des labels **du design lui-même** ; je les propose, à valider.
 
@@ -112,7 +112,7 @@ comme repère. Aucun câblage.
 
 ---
 
-## 4. Ce que sera le câblage (PHASE B étape 3 — PAS encore fait)
+## 4. Ce que sera le câblage (PHASE B étape 3, PAS encore fait)
 
 - Introduire un client HTTP centralisé + base URL derrière **`window.__env`**
   (ou `bo_server.js` lisant `API_BASE_URL`), un seul point par type de donnée.
@@ -121,4 +121,4 @@ comme repère. Aucun câblage.
 - Loading / erreur / vide gérés au point d'appel.
 - Livrable associé : `MIGRATION_NOTES.md` (endpoints + tables + variables d'env).
 
-**STOP ici** — je ne câble pas tant que les points §3.1 et §3.2 ne sont pas tranchés.
+**STOP ici**, je ne câble pas tant que les points §3.1 et §3.2 ne sont pas tranchés.

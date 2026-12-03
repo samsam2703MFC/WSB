@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_brand.php — preuve que la marque tient de la console jusqu'à la vitrine.
+//  e2e_brand.php, preuve que la marque tient de la console jusqu'à la vitrine.
 //
 //  Ce qu'on démontre :
 //
@@ -9,7 +9,7 @@
 //      dès qu'on le pose ailleurs. On vérifie le canal alpha du fichier écrit,
 //      pas l'intention.
 //   2. LA MARQUE ARRIVE SUR LE PRODUIT. Le catalogue et la fiche la portent,
-//      avec le logo et l'adresse — sinon l'écran de saisie ne servirait à rien.
+//      avec le logo et l'adresse, sinon l'écran de saisie ne servirait à rien.
 //   3. UNE MARQUE DÉSACTIVÉE DISPARAÎT DE LA BOUTIQUE sans casser la fiche.
 //   4. ON NE SUPPRIME PAS UNE MARQUE PORTÉE PAR DES PRODUITS.
 //
@@ -28,7 +28,7 @@ require_once dirname(__DIR__) . '/shop.php';
 require_once dirname(__DIR__) . '/brand.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end marki (logo · katalog · karta produktu)\n\n";
+echo "webshop_mrszoko, end-to-end marki (logo · katalog · karta produktu)\n\n";
 
 // ---- 1. La table et la colonne existent ---------------------------------------
 echo "-- schemat --\n";
@@ -52,7 +52,7 @@ $sfx = bin2hex(random_bytes(3));
 ok('une marque sans nom est refusée', $nul === null && isset($e1['name']), $e1);
 
 [$nul2, $e2] = wsm_brand_save($pdo, ['name' => 'Test', 'site_url' => 'http://example.com']);
-ok('une adresse en http est refusée — contenu mixte', $nul2 === null && isset($e2['site_url']), $e2);
+ok('une adresse en http est refusée, contenu mixte', $nul2 === null && isset($e2['site_url']), $e2);
 
 [$b, $eb] = wsm_brand_save($pdo, [
     'name' => 'Marka Testowa ' . $sfx, 'site_url' => 'https://example.com', 'active' => 1,
@@ -73,7 +73,7 @@ ok('corriger le nom ne réécrit pas l\'adresse publique', (string) $b3['slug'] 
 // ---- 4. Le logo garde sa transparence --------------------------------------------
 echo "\n-- logo zachowuje przezroczystość --\n";
 if (!extension_loaded('gd')) {
-    ok('GD absent — test du logo ignoré', true);
+    ok('GD absent, test du logo ignoré', true);
 } else {
     // Un PNG 40×20 entièrement transparent, fabriqué pour le test.
     $im = imagecreatetruecolor(40, 20);
@@ -164,5 +164,5 @@ ok('elle a bien disparu', wsm_brand($pdo, (int) $b['id']) === null);
 $pdo->prepare("DELETE FROM wsm_products WHERE id = ?")->execute([$pid]);
 if ($b2) $pdo->prepare("DELETE FROM wsm_brands WHERE id = ?")->execute([(int) $b2['id']]);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

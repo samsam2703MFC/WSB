@@ -1,4 +1,4 @@
-# agenci_lang/ — les langues de l'espace client Trooper
+# agenci_lang/, les langues de l'espace client Trooper
 
 L'espace client (`/trooper/`) parle **français, polonais, anglais et
 néerlandais**. Le français est la langue source : il est écrit dans le code et
@@ -20,7 +20,7 @@ casse rien, elle attend sa traduction.
   `th('Texte avec <b>balises</b> %s', …)` (HTML, valeurs échappées),
   `tn($n, 'singulier %d', 'pluriel %d')`. Voir `generique/trooper/lib.php`.
 - Bibliothèque (`agenci.php`, `agenci_api.php`) : `wsm_ai_t('Texte', …)`.
-- Les valeurs variables passent en arguments `%s`, `%d` — jamais collées dans
+- Les valeurs variables passent en arguments `%s`, `%d`, jamais collées dans
   la clé. Avec des arguments, un « % » littéral s'écrit `%%`.
 - La langue de la page : `?lang=` (retenue en session et dans un cookie d'un
   an), sinon la langue du navigateur, sinon le français. Le sélecteur

@@ -43,7 +43,7 @@ tr_head(t('Consommation'), $ctx, 'conso');
   <table class="rwd"><thead><tr><th><?= e(t('Agent')) ?></th><?php foreach ($mois as $mm): ?><th class="num"><?= e(substr($mm, 5) . '/' . substr($mm, 2, 2)) ?></th><?php endforeach; ?></tr></thead><tbody>
   <?php foreach ($postes as $p): ?>
     <tr><td data-l="<?= e(t('Agent')) ?>"><?= e($p['agent']['nom']) ?></td>
-      <?php foreach ($mois as $mm): $h = $hist[$p['agent_kod']][$mm] ?? [0, 0]; ?><td class="num" data-l="<?= e($mm) ?>"><?= $h[0] ?: '—' ?><?= $h[1] ? '<br><small class="doux">' . e(t('%d tâche(s)', $h[1])) . '</small>' : '' ?></td><?php endforeach; ?></tr>
+      <?php foreach ($mois as $mm): $h = $hist[$p['agent_kod']][$mm] ?? [0, 0]; ?><td class="num" data-l="<?= e($mm) ?>"><?= $h[0] ?: '-' ?><?= $h[1] ? '<br><small class="doux">' . e(t('%d tâche(s)', $h[1])) . '</small>' : '' ?></td><?php endforeach; ?></tr>
   <?php endforeach; ?>
   </tbody></table>
   <p class="doux petit"><?= e(t('Effacer des conversations ne rembourse pas les crédits déjà consommés.')) ?></p>

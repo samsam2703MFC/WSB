@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_ksef.php — le registre national, et les endroits où l'on se trompe
+//  e2e_ksef.php, le registre national, et les endroits où l'on se trompe
 //  SANS QUE RIEN NE PROTESTE.
 //
 //  CE QU'ON NE PEUT PAS TESTER, ET QU'ON N'INVENTE PAS. Déposer une facture
@@ -13,7 +13,7 @@
 //   1. LA VENTILATION DE TVA. C'est LE danger du format : ranger un montant
 //      dans le mauvais champ ne déclenche AUCUNE erreur de validation. Le
 //      document passe, et la déclaration est fausse. On vérifie donc champ
-//      par champ — et en particulier que le 0 % intracommunautaire va en
+//      par champ, et en particulier que le 0 % intracommunautaire va en
 //      P_13_6_2 (livraison WDT) et pas en P_13_6_1 (vente intérieure) : c'est
 //      la distinction qui décide de la ligne du récapitulatif VAT-UE.
 //   2. L'IDEMPOTENCE. Un numéro KSeF écrit deux fois, c'est un DOUBLON au
@@ -21,7 +21,7 @@
 //   3. LES REFUS. Un e-paragon déposé, une vente à 0 % sans numéro de TVA de
 //      l'acheteur : deux erreurs qui se paient au contrôle, des mois après.
 //   4. LE DOCUMENT LUI-MÊME est bien formé et reste ATTACHÉ À LA FACTURE
-//      FIGÉE — changer la raison sociale demain ne réécrit pas ce qui a été
+//      FIGÉE, changer la raison sociale demain ne réécrit pas ce qui a été
 //      déposé hier.
 //
 //  Usage :  php tests/e2e_ksef.php
@@ -38,7 +38,7 @@ require_once dirname(__DIR__) . '/db.php';
 require_once dirname(__DIR__) . '/ksef.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop_mrszoko — end-to-end KSeF (kanał zamknięty, dokument gotowy)\n\n";
+echo "webshop_mrszoko, end-to-end KSeF (kanał zamknięty, dokument gotowy)\n\n";
 
 /** Une facture de test, complète et cohérente, qu'on abîme ensuite au besoin. */
 function fv(array $over = []): array {
@@ -70,17 +70,17 @@ wsm_config_overlay(['ksef' => ['nip' => '', 'token' => '', 'public_key' => '', '
 ok('le canal est fermé', wsm_ksef_enabled() === false);
 $m = wsm_ksef_manquants();
 ok('et ce qui manque est NOMMÉ', count($m) >= 2, $m);
-ok('la clé du ministère est citée — sans elle aucune session ne s\'ouvre',
+ok('la clé du ministère est citée, sans elle aucune session ne s\'ouvre',
     str_contains(implode(' ', $m), 'klucza publicznego'), $m);
 
 // « xxxx » est la valeur d'un champ de démonstration : elle ne doit PAS
 // ouvrir le canal. Même règle que tpay, InPost et Allegro.
 wsm_config_overlay(['ksef' => ['nip' => 'xxxx', 'token' => 'xxxx', 'public_key' => 'xxxx']]);
-ok('« xxxx » compte pour VIDE — sinon on ouvre sur du vent', wsm_ksef_enabled() === false);
+ok('« xxxx » compte pour VIDE, sinon on ouvre sur du vent', wsm_ksef_enabled() === false);
 ok('et il reste signalé comme manquant', count(wsm_ksef_manquants()) >= 2);
 
 // Le piège : avec un NIP et une clé VALIDES, seul le jeton reste à « xxxx ».
-// Sans la règle, le canal s'ouvrirait sur un jeton de démonstration — et
+// Sans la règle, le canal s'ouvrirait sur un jeton de démonstration, et
 // l'échec n'arriverait qu'au premier dépôt réel, en production.
 $vraiKey = sys_get_temp_dir() . '/wsm-ksef-demo-' . bin2hex(random_bytes(3)) . '.pem';
 file_put_contents($vraiKey, "-----BEGIN PUBLIC KEY-----\nfaux\n-----END PUBLIC KEY-----\n");
@@ -104,7 +104,7 @@ file_put_contents($keyFile, "-----BEGIN PUBLIC KEY-----\nfaux\n-----END PUBLIC K
 wsm_config_overlay(['ksef' => ['nip' => '8971902620', 'token' => 'reel', 'public_key' => $keyFile]]);
 ok('avec les trois éléments, le canal s\'ouvre', wsm_ksef_enabled() === true);
 ok('et plus rien ne manque', wsm_ksef_manquants() === []);
-ok('le bac à sable est le défaut — on n\'envoie pas en prod par distraction',
+ok('le bac à sable est le défaut, on n\'envoie pas en prod par distraction',
     wsm_ksef_cfg()['env'] === 'test' && str_contains(wsm_ksef_base(), 'ksef-test'));
 wsm_config_overlay(['ksef' => ['env' => 'prod']]);
 ok('« prod » change bien d\'adresse', wsm_ksef_base() === 'https://ksef.mf.gov.pl/api');
@@ -139,7 +139,7 @@ ok('un pays étranger est repris tel quel', $kod2 === 'DE', $kod2);
 ok('sans pays écrit, on suppose la Pologne plutôt que de refuser', $kod3 === 'PL');
 ok('et la rue reste la rue', $l1b === 'ul. Polna 1', $l1b);
 
-// ---- 3. LA VENTILATION DE TVA — le danger silencieux -----------------------
+// ---- 3. LA VENTILATION DE TVA, le danger silencieux -----------------------
 echo "\n-- rozbicie VAT: pomyłka tutaj nie zgłasza się sama --\n";
 $p = wsm_ksef_pola_vat(fv());
 ok('le 23 % va en P_13_1 / P_14_1', ($p['P_13_1'] ?? '') === '162.60' && ($p['P_14_1'] ?? '') === '37.40', $p);
@@ -264,11 +264,11 @@ ok('une facture payée porte sa date de paiement à la place',
     str_contains(wsm_ksef_xml($pdo, fv(['paid' => 1])), '<Zaplacono>1</Zaplacono>'));
 
 // Les trois identités possibles de l'acheteur. Se tromper ici fait rejeter le
-// document — ou pire, l'accepter au nom de quelqu'un d'autre.
+// document, ou pire, l'accepter au nom de quelqu'un d'autre.
 ok('un professionnel polonais est identifié par son NIP',
     str_contains($xml, '<NIP>5252248481</NIP>'));
 $part = wsm_ksef_xml($pdo, fv(['buyer_nip' => '', 'buyer_name' => 'Anna Nowak']));
-ok('un particulier porte BrakID — ce n\'est pas un défaut de données',
+ok('un particulier porte BrakID, ce n\'est pas un défaut de données',
     str_contains($part, '<BrakID>1</BrakID>'));
 ok('et pas un NIP vide', !str_contains($part, '<NIP></NIP>'));
 $xwdt = wsm_ksef_xml($pdo, $wdt);
@@ -337,7 +337,7 @@ ok('originale au registre → NrKSeF + son numéro',
     str_contains($xk2, '<NrKSeF>1</NrKSeF>') && str_contains($xk2, '<NrKSeFFaKorygowanej>REG-1</NrKSeFFaKorygowanej>'));
 ok('et plus de NrKSeFN', !str_contains($xk2, '<NrKSeFN>'));
 
-// ---- 7. L'idempotence — un doublon au registre de l'État ne s'efface pas ----
+// ---- 7. L'idempotence, un doublon au registre de l'État ne s'efface pas ----
 echo "\n-- numer KSeF zapisuje się RAZ --\n";
 $idemId = $ins($commun + ['kind' => 'faktura', 'kind_group' => 'faktura',
                           'number' => 'TST/KSEF/2', 'seq' => 9003]);
@@ -368,7 +368,7 @@ ok('celle qui attend y est bien', in_array('TST/KSEF/3', $nums, true), $nums);
 $rej = $ins($commun + ['kind' => 'faktura', 'kind_group' => 'faktura', 'number' => 'TST/KSEF/4',
                        'seq' => 9005, 'ksef_status' => 'odrzucona']);
 $nums2 = array_map(fn($x) => (string) $x['inv']['number'], wsm_ksef_queue($pdo));
-ok('une facture refusée ne revient pas en boucle — la relancer telle quelle la ferait refuser à l\'identique',
+ok('une facture refusée ne revient pas en boucle, la relancer telle quelle la ferait refuser à l\'identique',
     !in_array('TST/KSEF/4', $nums2, true), $nums2);
 
 // Les compteurs sont calculés SUR LA FILE, pas sur une seconde requête : deux
@@ -383,7 +383,7 @@ ok('les refusées aussi', $k['odrzucone'] >= 1, $k);
 
 $petite = array_slice($file, 0, 1);
 $kp = wsm_ksef_kpis($pdo, $petite);
-ok('une file réduite donne des compteurs réduits — ils décrivent CE QU\'ON VOIT',
+ok('une file réduite donne des compteurs réduits, ils décrivent CE QU\'ON VOIT',
     $kp['gotowe'] + $kp['zablokowane'] === 1, $kp);
 
 // Une troncature MUETTE se lit comme une couverture complète : deux cents
@@ -428,5 +428,5 @@ $pdo->exec("DELETE FROM wsm_invoice_items WHERE invoice_id IN
               (SELECT id FROM wsm_invoices WHERE number LIKE 'TST/KSEF/%')");
 $pdo->exec("DELETE FROM wsm_invoices WHERE number LIKE 'TST/KSEF/%'");
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

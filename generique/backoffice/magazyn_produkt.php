@@ -1,12 +1,12 @@
 <?php
 // ============================================================================
-//  magazyn_produkt.php — un article, de bout en bout.
+//  magazyn_produkt.php, un article, de bout en bout.
 //
 //  D'où il vient : chaque livraison, son fournisseur, sa facture, son prix
 //  net, sa TVA. Où il est parti : chaque commande, le client, le bon de
-//  livraison (WZ), le colis et son lien de suivi. Et trois graphiques —
+//  livraison (WZ), le colis et son lien de suivi. Et trois graphiques,
 //  le stock dans le temps, les entrées et sorties par mois, le prix d'achat
-//  livraison après livraison — dont chaque valeur est aussi dans un tableau.
+//  livraison après livraison, dont chaque valeur est aussi dans un tableau.
 //
 //  Un seul filtre, la période, en haut : il règle tout ce qui est dessous.
 // ============================================================================
@@ -44,7 +44,7 @@ $sorties = array_values(array_filter($r['sorties'], $dans));
 $korekty = array_values(array_filter($r['korekty'], $dans));
 $data = fn(string $t) => date('d.m.Y', strtotime($t));
 $kinds = WSM_STOCK_KINDS + ['start' => 'Stan na początek okresu', 'teraz' => 'Stan dziś'];
-$stawka = fn(string $v) => ctype_digit($v) ? $v . '%' : ($v !== '' ? $v : '—');
+$stawka = fn(string $v) => ctype_digit($v) ? $v . '%' : ($v !== '' ? $v : '-');
 $statusColis = ['w_drodze' => 'w drodze', 'dostarczona' => 'doręczona', 'utworzona' => 'nadana', 'do_utworzenia' => 'do nadania'];
 
 // --- Graphique 1 : le stock dans le temps (en escalier : un stock ne glisse pas, il saute).
@@ -104,9 +104,9 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Magazyn' => 'magazyn.php', (string) $
   <div class="kpi"><b><?= (int) $k['stock'] ?></b><span>Na stanie</span></div>
   <div class="kpi"><b><?= (int) $k['recu'] ?></b><span>Przyjęto · <?= h($okresy[$m]) ?></span></div>
   <div class="kpi"><b><?= (int) $k['vendu'] ?></b><span>Wydano klientom · <?= h($okresy[$m]) ?></span></div>
-  <div class="kpi"><b><?= $k['cout_moyen'] ? h(pln((int) $k['cout_moyen'])) : '—' ?></b><span>Średni koszt netto / szt.</span></div>
-  <div class="kpi"><b><?= $k['cout_moyen'] ? h(pln((int) $k['cout_moyen'] * (int) $k['stock'])) : '—' ?></b><span>Wartość stanu (zakup)</span></div>
-  <div class="kpi"><b><?= $k['derniere_date'] !== '' ? h($data($k['derniere_date'])) : '—' ?></b><span>Ostatnia dostawa</span>
+  <div class="kpi"><b><?= $k['cout_moyen'] ? h(pln((int) $k['cout_moyen'])) : '-' ?></b><span>Średni koszt netto / szt.</span></div>
+  <div class="kpi"><b><?= $k['cout_moyen'] ? h(pln((int) $k['cout_moyen'] * (int) $k['stock'])) : '-' ?></b><span>Wartość stanu (zakup)</span></div>
+  <div class="kpi"><b><?= $k['derniere_date'] !== '' ? h($data($k['derniere_date'])) : '-' ?></b><span>Ostatnia dostawa</span>
     <?php if ($k['dernier_dostawca'] !== ''): ?><small><?= h($k['dernier_dostawca']) ?></small><?php endif; ?></div>
 </div>
 
@@ -141,7 +141,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Magazyn' => 'magazyn.php', (string) $
 </div>
 
 <div class="panel">
-  <h2>Dostawy — skąd przyszedł</h2>
+  <h2>Dostawy, skąd przyszedł</h2>
   <div class="tablewrap"><table class="rwd">
     <thead><tr><th>Data</th><th>PZ</th><th>Dostawca</th><th>Faktura</th><th class="num">Ilość</th>
       <th class="num">Cena netto / szt.</th><th class="num">VAT</th><th class="num">Netto</th><th class="num">Brutto</th></tr></thead>
@@ -150,17 +150,17 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Magazyn' => 'magazyn.php', (string) $
     <?php foreach ($entrees as $e): $fact = (string) ($e['invoice_number'] ?? '') ?: (string) $e['invoice_ref']; ?>
     <tr>
       <td data-l="Data" class="num"><?= h($data((string) ($e['pz_date'] ?: $e['created_at']))) ?></td>
-      <td data-l="PZ"><?= $e['doc_id'] ? '<a class="code" href="magazyn.php?dok=' . (int) $e['doc_id'] . '">' . h((string) $e['doc']) . '</a>' : (h((string) $e['doc']) ?: '—') ?></td>
-      <td data-l="Dostawca"><?= h((string) $e['supplier']) ?: '—' ?></td>
+      <td data-l="PZ"><?= $e['doc_id'] ? '<a class="code" href="magazyn.php?dok=' . (int) $e['doc_id'] . '">' . h((string) $e['doc']) . '</a>' : (h((string) $e['doc']) ?: '-') ?></td>
+      <td data-l="Dostawca"><?= h((string) $e['supplier']) ?: '-' ?></td>
       <td data-l="Faktura"><?php if (!empty($e['invoice_id'])): ?><a class="code" href="przyjecie.php?id=<?= (int) $e['invoice_id'] ?>"><?= h($fact) ?></a>
         <?php if (!empty($e['invoice_file'])): ?><small><a href="przyjecie.php?id=<?= (int) $e['invoice_id'] ?>&amp;plik=1" target="_blank" rel="noopener">plik ↗</a></small><?php endif; ?>
-        <?php else: ?><?= h($fact) ?: '—' ?><?php endif; ?></td>
+        <?php else: ?><?= h($fact) ?: '-' ?><?php endif; ?></td>
       <td data-l="Ilość" class="num"><?= sprintf('%+d', (int) $e['delta']) ?>
         <?php if (!empty($e['inv_unit']) && (string) $e['inv_unit'] !== 'szt'): ?><small><?= h(rtrim(rtrim(number_format((float) $e['inv_qty'], 3, ',', ' '), '0'), ',') . ' ' . $e['inv_unit']) ?> na fakturze</small><?php endif; ?></td>
-      <td data-l="Cena netto / szt." class="num"><?= (int) $e['unit_cost'] > 0 ? h(pln((int) $e['unit_cost'])) : '—' ?></td>
+      <td data-l="Cena netto / szt." class="num"><?= (int) $e['unit_cost'] > 0 ? h(pln((int) $e['unit_cost'])) : '-' ?></td>
       <td data-l="VAT" class="num"><?= h($stawka((string) ($e['vat_rate'] ?? ''))) ?></td>
-      <td data-l="Netto" class="num"><?= isset($e['line_net']) && $e['line_net'] !== null ? h(pln((int) $e['line_net'])) : ((int) $e['unit_cost'] > 0 ? h(pln((int) $e['unit_cost'] * (int) $e['delta'])) : '—') ?></td>
-      <td data-l="Brutto" class="num"><?= isset($e['line_gross']) && $e['line_gross'] !== null ? h(pln((int) $e['line_gross'])) : '—' ?></td>
+      <td data-l="Netto" class="num"><?= isset($e['line_net']) && $e['line_net'] !== null ? h(pln((int) $e['line_net'])) : ((int) $e['unit_cost'] > 0 ? h(pln((int) $e['unit_cost'] * (int) $e['delta'])) : '-') ?></td>
+      <td data-l="Brutto" class="num"><?= isset($e['line_gross']) && $e['line_gross'] !== null ? h(pln((int) $e['line_gross'])) : '-' ?></td>
     </tr>
     <?php endforeach; ?>
     </tbody>
@@ -168,7 +168,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Magazyn' => 'magazyn.php', (string) $
 </div>
 
 <div class="panel">
-  <h2>Wydania — dokąd poszedł</h2>
+  <h2>Wydania, dokąd poszedł</h2>
   <div class="tablewrap"><table class="rwd">
     <thead><tr><th>Data</th><th>Zamówienie</th><th>Klient</th><th class="num">Ilość</th><th>WZ</th><th>Przesyłka</th></tr></thead>
     <tbody>
@@ -177,9 +177,9 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Magazyn' => 'magazyn.php', (string) $
     <tr>
       <td data-l="Data" class="num"><?= h($data((string) $s['created_at'])) ?></td>
       <td data-l="Zamówienie"><?= $s['order_id'] ? '<a class="code" href="zamowienia.php?id=' . (int) $s['order_id'] . '">' . h((string) $s['order_code']) . '</a>' : h((string) $s['doc']) ?></td>
-      <td data-l="Klient"><?= h((string) $s['client']) ?: '—' ?><?php if ((string) $s['email'] !== ''): ?><small><?= h((string) $s['email']) ?></small><?php endif; ?></td>
+      <td data-l="Klient"><?= h((string) $s['client']) ?: '-' ?><?php if ((string) $s['email'] !== ''): ?><small><?= h((string) $s['email']) ?></small><?php endif; ?></td>
       <td data-l="Ilość" class="num"><?= (int) -$s['delta'] ?></td>
-      <td data-l="WZ"><?= $s['wz'] ? '<a class="code" href="magazyn.php?dok=' . (int) $s['wz_id'] . '">' . h((string) $s['wz']) . '</a>' : '<span class="muted">—</span>' ?></td>
+      <td data-l="WZ"><?= $s['wz'] ? '<a class="code" href="magazyn.php?dok=' . (int) $s['wz_id'] . '">' . h((string) $s['wz']) . '</a>' : '<span class="muted">-</span>' ?></td>
       <td data-l="Przesyłka"><?php if ($s['tracking'] !== ''): ?>
           <?= h(strtoupper(explode('_', $s['carrier'])[0])) ?>
           <?= $s['tracking_url'] !== '' ? '<a class="code" href="' . h($s['tracking_url']) . '" target="_blank" rel="noopener noreferrer">' . h($s['tracking']) . ' ↗</a>' : '<span class="code">' . h($s['tracking']) . '</span>' ?>
@@ -201,7 +201,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Magazyn' => 'magazyn.php', (string) $
     <tr><td data-l="Data" class="num"><?= h($data((string) $c['created_at'])) ?></td>
       <td data-l="Rodzaj"><span class="tag"><?= h(WSM_STOCK_KINDS[$c['kind']] ?? $c['kind']) ?></span></td>
       <td data-l="±" class="num"><b><?= sprintf('%+d', (int) $c['delta']) ?></b></td>
-      <td data-l="Powód"><?= h(trim((string) $c['reason'] . ((string) $c['note'] !== '' ? ' · ' . $c['note'] : ''))) ?: '—' ?></td>
+      <td data-l="Powód"><?= h(trim((string) $c['reason'] . ((string) $c['note'] !== '' ? ' · ' . $c['note'] : ''))) ?: '-' ?></td>
       <td data-l="Kto"><?= h((string) $c['actor']) ?></td></tr>
     <?php endforeach; ?>
     </tbody>

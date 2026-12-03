@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { withAdmin, readJson, badRequest } from '@/lib/api';
 
-/** GET /api/admin/sections — every landing section in sort_order (§3.3). */
+/** GET /api/admin/sections, every landing section in sort_order (§3.3). */
 export const GET = withAdmin(async () => {
   const sections = await prisma.section.findMany({ orderBy: { sortOrder: 'asc' } });
   return NextResponse.json({ sections });
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
 }
 
 /**
- * PUT /api/admin/sections — reorder in one call.
+ * PUT /api/admin/sections, reorder in one call.
  * Body: { order: [{ id, sortOrder }] }
  */
 export async function PUT(request: Request) {

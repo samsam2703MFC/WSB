@@ -1,4 +1,4 @@
-/* logowanie.js — page « Logowanie » du siège : « + Dodaj osobę » ajoute une ligne vide au
+/* logowanie.js, page « Logowanie » du siège : « + Dodaj osobę » ajoute une ligne vide au
    tableau des comptes d'un sklep (sans ce script, la page garde toujours une ligne vide). */
 document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('[data-dodaj]');

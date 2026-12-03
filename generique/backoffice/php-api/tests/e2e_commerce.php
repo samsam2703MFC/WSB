@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_commerce.php — preuve que la base capte tout ce que tpay.com et InPost
+//  e2e_commerce.php, preuve que la base capte tout ce que tpay.com et InPost
 //  exigeront, et qu'elle REFUSE les données qui les feraient échouer.
 //
 //  Un NIP faux fait rejeter la facture, un téléphone à 8 chiffres fait rejeter
@@ -41,7 +41,7 @@ function badField(array $r, string $field): bool {
 
 require_once dirname(__DIR__) . '/commerce.php';
 
-echo "webshop_mrszoko — end-to-end tpay + InPost data test\n";
+echo "webshop_mrszoko, end-to-end tpay + InPost data test\n";
 echo "base: $BASE\n\n";
 
 // ---- 1. Validateurs (hors HTTP) --------------------------------------------
@@ -62,7 +62,7 @@ ok('aucun gabarit si trop long (baguette 650 mm)', wsm_inpost_template(650, 90, 
 
 [$code] = http('GET', "$BASE/landing/content");
 ok('API joignable', $code === 200, $code);
-if ($code !== 200) { echo "\nAPI injoignable — lancez ./serve.sh\n"; exit(1); }
+if ($code !== 200) { echo "\nAPI injoignable, lancez ./serve.sh\n"; exit(1); }
 
 // ---- 2. Client : refus des données que tpay/InPost rejetteraient ------------
 echo "-- client (tpay payeur + facture) --\n";

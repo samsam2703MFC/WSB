@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_siec.php — ce que le siège décide pour chaque boutique (siec.php).
+//  e2e_siec.php, ce que le siège décide pour chaque boutique (siec.php).
 //
 //   1. débrancher / rebrancher : la boutique le lit, le journal dit qui et
 //      pourquoi, une boutique ne peut ni l'écrire ni le recopier d'une autre
@@ -30,7 +30,7 @@ require_once dirname(__DIR__) . '/siec.php';
 require_once dirname(__DIR__) . '/motyw.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop — end-to-end sieć (włączanie sklepów, funkcje, postęp, motyw)\n\n";
+echo "webshop, end-to-end sieć (włączanie sklepów, funkcje, postęp, motyw)\n\n";
 
 $tmp = sys_get_temp_dir() . '/wsb-siec-' . getmypid();
 @mkdir($tmp, 0775, true);
@@ -143,7 +143,7 @@ ok('une IP réglée (siege.ip) passe avant tout', wsb_ip_serwera('admin.185-243-
 wsm_config_overlay(['siege' => ['ip' => '']]);
 
 echo "-- adres sklepu (bez sslip.io) --\n";
-// Client, 28.11.2026 : « arrêter avec les noms sslip.io — le serveur / le nom du shop / la page ».
+// Client, 28.11.2026 : « arrêter avec les noms sslip.io, le serveur / le nom du shop / la page ».
 $prov = ['slug' => 'szoko', 'chemin' => 'mrszoko', 'domena' => 'szoko.185-243-54-239.sslip.io'];
 $wlasna = ['slug' => 'mycobot', 'chemin' => 'coboty', 'domena' => 'mycobot.pl'];
 $_SERVER['HTTP_HOST'] = 'admin.185-243-54-239.sslip.io'; $_SERVER['HTTPS'] = 'on';
@@ -169,5 +169,5 @@ $_COOKIE['wsb_motyw'] = 'jasny';
 $html = wsb_motyw_przelacznik();
 ok('le sélecteur : trois choix, celui en cours marqué', substr_count($html, 'data-motyw=') === 3 && str_contains($html, 'data-motyw="jasny" title="Jasny" aria-label="Wygląd: Jasny" aria-pressed="true"'));
 
-echo "\n" . ($fail === 0 ? "OK" : "ÉCHEC") . " — $pass passés, $fail en échec\n";
+echo "\n" . ($fail === 0 ? "OK" : "ÉCHEC") . ", $pass passés, $fail en échec\n";
 exit($fail === 0 ? 0 : 1);

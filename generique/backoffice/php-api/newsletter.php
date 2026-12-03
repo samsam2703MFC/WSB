@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  newsletter.php — la newsletter en blocs, comme celle du CRM d'Atelier By.
+//  newsletter.php, la newsletter en blocs, comme celle du CRM d'Atelier By.
 //
 //  UNE ÉDITION = des blocs (titre, texte, image, produits du catalogue,
 //  bouton, code de réduction, séparateur), un public, et ses traductions.
@@ -11,7 +11,7 @@
 //  CE QUI EST AJOUTÉ PAR LE CODE, JAMAIS LAISSÉ À LA RÉDACTION :
 //   · le lien de désinscription, dans le pied ET dans l'en-tête
 //     List-Unsubscribe (un clic, RFC 8058) ;
-//   · l'identité de l'expéditeur (nom, adresse) — la loi l'exige ;
+//   · l'identité de l'expéditeur (nom, adresse), la loi l'exige ;
 //   · le lien suivi (?l=nl12) sur chaque adresse de la boutique : clics et
 //     commandes se comptent par édition, sans pister personne ;
 //   · la version texte, pour les messageries qui n'affichent pas le HTML.
@@ -117,7 +117,7 @@ function wsm_nl_save(PDO $pdo, array $in, string $actor): array {
     if ($id > 0) {
         $n = wsm_nl_get($pdo, $id);
         if (!$n) return [0, 'Nie znaleziono newslettera.'];
-        if ((string) $n['status'] !== 'szkic') return [0, 'Ten newsletter już wyszedł — zduplikuj go, żeby wysłać nową wersję.'];
+        if ((string) $n['status'] !== 'szkic') return [0, 'Ten newsletter już wyszedł, zduplikuj go, żeby wysłać nową wersję.'];
         $pdo->prepare("UPDATE wsm_newsletters SET nazwa = ?, temat = ?, preheader = ?, bloki = ?, tlumaczenia = ?, segment = ?,
                               kod = ?, updated_at = ? WHERE id = ?")->execute([...$vals, $id]);
         return [$id, 'Zapisano.'];
@@ -241,7 +241,7 @@ function wsm_nl_render(PDO $pdo, array $nl, string $lang, array $dest, string $c
                              . '" style="text-decoration:none;color:' . $K['tekst'] . '">' . $img
                              . '<div style="font-size:15px;font-weight:700;line-height:1.3">' . htmlspecialchars((string) $p['name'], ENT_QUOTES, 'UTF-8') . '</div>'
                              . '<div style="font-size:15px;color:' . $K['akcent'] . ';margin-top:4px">' . wsm_nl_zl((int) $p['price']) . '</div></a></td>';
-                    $txt[] = '• ' . $p['name'] . ' — ' . wsm_nl_zl((int) $p['price']) . "\n  " . $u;
+                    $txt[] = '• ' . $p['name'] . ', ' . wsm_nl_zl((int) $p['price']) . "\n  " . $u;
                 }
                 if ($cells) {
                     $rows = array_chunk($cells, 2);
@@ -271,7 +271,7 @@ function wsm_nl_render(PDO $pdo, array $nl, string $lang, array $dest, string $c
                 break;
             case 'odstep':
                 $h[] = '<div style="border-top:1px solid ' . $K['linia'] . ';margin:8px 0 22px"></div>';
-                $txt[] = '—';
+                $txt[] = '-';
                 break;
         }
     }
@@ -300,7 +300,7 @@ function wsm_nl_render(PDO $pdo, array $nl, string $lang, array $dest, string $c
           . htmlspecialchars($pourquoi, ENT_QUOTES, 'UTF-8') . '<br><a href="' . htmlspecialchars($stop, ENT_QUOTES, 'UTF-8') . '" style="color:' . $K['cichy'] . '">'
           . htmlspecialchars($partir, ENT_QUOTES, 'UTF-8') . '</a></td></tr></table></td></tr></table></body></html>';
 
-    $texte = implode("\n\n", $txt) . "\n\n—\n" . $qui . ($adr !== '' ? ', ' . $adr : '') . "\n" . $pourquoi . "\n" . $partir . ': ' . $stop . "\n";
+    $texte = implode("\n\n", $txt) . "\n\n--\n" . $qui . ($adr !== '' ? ', ' . $adr : '') . "\n" . $pourquoi . "\n" . $partir . ': ' . $stop . "\n";
     return ['temat' => $temat, 'html' => $html, 'tekst' => $texte];
 }
 
@@ -335,11 +335,11 @@ function wsm_nl_test(PDO $pdo, int $id, string $email, string $lang, string $act
         [$ok, $err] = wsm_mail_send($pdo, $mid);
         return [$ok, $ok ? 'Próbka wysłana na ' . $email . '.' : 'Próbka w kolejce, nie wyszła: ' . $err];
     }
-    return [$mid > 0, $mid > 0 ? 'Próbka zapisana w Poczcie — poczta nie jest jeszcze skonfigurowana (Integracje).' : 'Nie zapisano próbki.'];
+    return [$mid > 0, $mid > 0 ? 'Próbka zapisana w Poczcie, poczta nie jest jeszcze skonfigurowana (Integracje).' : 'Nie zapisano próbki.'];
 }
 
 /**
- * Envoie l'édition — c'est-à-dire : LA MET EN FILE, une ligne par adresse
+ * Envoie l'édition, c'est-à-dire : LA MET EN FILE, une ligne par adresse
  * (clé unique : rejouer ne renvoie rien). La pompe écoule.
  * @return array{0:int, 1:string}
  */
@@ -386,9 +386,9 @@ function wsm_nl_enfiler(PDO $pdo, array $nl, int $id, string $actor): array {
     }
     $pdo->prepare("UPDATE wsm_newsletters SET status = 'wyslana', odbiorcow = ?, sent_at = ? WHERE id = ?")
         ->execute([$n, date('Y-m-d H:i:s'), $id]);
-    if (function_exists('wsm_audit')) wsm_audit($pdo, $actor, 'Wysyłka newslettera', 'wsm_newsletters #' . $id . ' — ' . $n, 'Sieć');
+    if (function_exists('wsm_audit')) wsm_audit($pdo, $actor, 'Wysyłka newslettera', 'wsm_newsletters #' . $id . ', ' . $n, 'Sieć');
     $m = 'W kolejce: ' . $n . ' wiadomości. Wychodzą partiami, żeby nie spalić reputacji domeny.';
-    if (!wsm_mail_enabled()) $m .= ' Poczta nie jest jeszcze skonfigurowana — wiadomości poczekają (Integracje → Poczta).';
+    if (!wsm_mail_enabled()) $m .= ' Poczta nie jest jeszcze skonfigurowana, wiadomości poczekają (Integracje → Poczta).';
     if ($uwaga !== '') $m .= ' Uwaga: ' . $uwaga;
     return [$n, $m];
 }

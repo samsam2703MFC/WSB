@@ -1,5 +1,5 @@
 <?php
-// sklep.php — « Sklep » dans le Back office (adapt.js) : la console de la boutique du projet,
+// sklep.php, « Sklep » dans le Back office (adapt.js) : la console de la boutique du projet,
 // sur le domaine du projet (app/marka.php : 'sklep' => dossier → olaflora.pl/sklep/backoffice/).
 //
 // La personne déjà entrée ici par SMS y entre sans second code : le siège (porte générale WSB)

@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  e2e_layout.php — la boutique telle qu'elle est DÉPLOYÉE, pas telle qu'elle
+//  e2e_layout.php, la boutique telle qu'elle est DÉPLOYÉE, pas telle qu'elle
 //  est rangée dans le dépôt.
 //
 //  CE QUI EST ARRIVÉ. Le formulaire de contact rendait 500 sur le serveur,
-//  avec un corps VIDE — pas de message, pas de trace visible, une page morte.
+//  avec un corps VIDE, pas de message, pas de trace visible, une page morte.
 //  En local il marchait parfaitement, et tous les tests étaient verts. La
 //  cause tenait en un chemin :
 //
@@ -24,7 +24,7 @@
 //    2. y lance la boutique ;
 //    3. demande CHAQUE page publique et refuse le moindre 500 ;
 //    4. interdit, dans tout le dépôt hors de l'API, un chemin qui nomme
-//       « php-api » — le dossier qui n'existe pas sur le serveur.
+//       « php-api », le dossier qui n'existe pas sur le serveur.
 //
 //  Usage :  php tests/e2e_layout.php
 // ============================================================================
@@ -41,13 +41,13 @@ function ok(string $label, bool $cond, $got = null): void {
     else { $fail++; echo "  ✗ $label" . ($got !== null ? "  (got: " . json_encode($got, JSON_UNESCAPED_UNICODE) . ")" : "") . "\n"; }
 }
 
-echo "webshop_mrszoko — la boutique dans sa forme DÉPLOYÉE\n\n";
+echo "webshop_mrszoko, la boutique dans sa forme DÉPLOYÉE\n\n";
 
 // ---------------------------------------------------------------------------
 //  1. Aucun chemin ne nomme un dossier absent du serveur
 // ---------------------------------------------------------------------------
 //  Cette lecture est statique et coûte une milliseconde. Elle attrape la
-//  faute AVANT de monter quoi que ce soit — et elle la nomme, ce qu'un 500
+//  faute AVANT de monter quoi que ce soit, et elle la nomme, ce qu'un 500
 //  au corps vide ne fait jamais.
 echo "-- aucun require ne nomme php-api hors de l'API --\n";
 $coupables = [];
@@ -82,7 +82,7 @@ function rmrf(string $d): void {
 register_shutdown_function(function () use ($SITE) { rmrf($SITE); });
 
 @mkdir($SITE . '/backoffice', 0777, true);
-// Exactement le geste du déploiement — sauf `data`, qu'on garde : sur le
+// Exactement le geste du déploiement, sauf `data`, qu'on garde : sur le
 // serveur la base est MySQL, ici c'est ce dossier qui EN TIENT LIEU. Ce qu'on
 // éprouve, ce sont les CHEMINS, pas le moteur de base.
 exec('cp -a ' . escapeshellarg($API) . ' ' . escapeshellarg($SITE . '/backoffice/api'));
@@ -91,7 +91,7 @@ rmrf($SITE . '/backoffice/api/tests');
 
 ok('l\'arborescence déployée est montée',
    is_dir($SITE . '/backoffice/api') && is_file($SITE . '/shop/index.php'));
-ok('et le dossier php-api n\'y existe PAS — comme sur le serveur',
+ok('et le dossier php-api n\'y existe PAS, comme sur le serveur',
    !is_dir($SITE . '/backoffice/php-api'));
 
 // ---------------------------------------------------------------------------
@@ -129,7 +129,7 @@ if (!$vivant) {
 // ---------------------------------------------------------------------------
 //  4. Pas un seul 500 sur les pages publiques
 // ---------------------------------------------------------------------------
-//  Un 500 arrive AVEC UN CORPS VIDE quand display_errors est coupé — c'est
+//  Un 500 arrive AVEC UN CORPS VIDE quand display_errors est coupé, c'est
 //  le cas sur le serveur. Le code HTTP est donc le seul signal disponible :
 //  on le regarde pour chaque page, sans exception.
 echo "\n-- aucune page publique ne rend 500 --\n";
@@ -173,7 +173,7 @@ ok('le piège à robots est posé', str_contains($k, 'firma_www'));
 ok('l\'horodatage signé est posé', str_contains($k, 'name="_ts"'));
 ok('la signature de l\'horodatage est posée', str_contains($k, 'name="_t"'));
 ok('le champ message existe', str_contains($k, 'name="message"'));
-ok('les libellés sont traduits — pas de champ sans nom',
+ok('les libellés sont traduits, pas de champ sans nom',
    !preg_match('~<label[^>]*>\s*</label>~', $k));
 
 // ---------------------------------------------------------------------------
@@ -189,5 +189,5 @@ foreach (explode("\n", $journal) as $l) {
 echo "\n-- le journal du serveur est propre --\n";
 ok('aucune erreur fatale ni require manquant', $graves === [], array_slice($graves, 0, 3));
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

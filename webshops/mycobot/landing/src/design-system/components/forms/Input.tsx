@@ -11,7 +11,7 @@ export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElem
   label?: string;
   /** Helper text below the field; hidden while `error` is set. */
   hint?: React.ReactNode;
-  /** Error message — turns the border red and shows a red focus ring. */
+  /** Error message, turns the border red and shows a red focus ring. */
   error?: string;
   /** Icon name from public/icons, inside the field on the left (e.g. "search"). */
   iconLeft?: string;

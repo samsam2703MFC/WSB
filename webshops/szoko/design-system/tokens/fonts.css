@@ -1,4 +1,4 @@
-/* Mister Szoko webfonts — HÉBERGÉES ICI, pas chez Google.
+/* Mister Szoko webfonts, HÉBERGÉES ICI, pas chez Google.
    NOTE: The real Mister Szoko brand fonts were not provided. These are the
    closest Google Fonts substitutes chosen to match the warm, premium,
    artisanal-chocolate feel of the logo. Replace with licensed brand fonts
@@ -7,7 +7,7 @@
    POURQUOI EN LOCAL. Un @import vers fonts.googleapis.com est une feuille
    BLOQUANTE : tant qu'elle ne répond pas, la page reste blanche. Derrière un
    pare-feu d'entreprise, un bloqueur de traqueurs, ou simplement un réseau
-   lent, cela se paie en secondes d'écran vide — mesuré à 14 s dans un
+   lent, cela se paie en secondes d'écran vide, mesuré à 14 s dans un
    environnement où la connexion est refusée. Servis depuis notre propre
    domaine, les fichiers arrivent avec le reste de la page, et le site ne
    dépend plus de la disponibilité d'un tiers.
@@ -21,7 +21,7 @@
 
    AU CHOIX DEPUIS LA CONSOLE (Wygląd → theme.php) : Nunito, Jost, Lora et
    Playfair Display, sans italique pour ne pas tripler le poids du dépôt.
-   Déclarées ici, elles ne sont téléchargées que si l'équipe les choisit —
+   Déclarées ici, elles ne sont téléchargées que si l'équipe les choisit,
    un @font-face inutilisé ne coûte rien au visiteur.
 
    SOUS-ENSEMBLES. latin (anglais), latin-ext (polonais), cyrillic et
@@ -30,7 +30,7 @@
    il a besoin : un visiteur polonais prend environ 85 Ko, pas les 268 Ko de
    l'ensemble.
 
-   Licence SIL Open Font License 1.1 pour les trois familles — l'hébergement
+   Licence SIL Open Font License 1.1 pour les trois familles, l'hébergement
    sur son propre domaine est expressément permis.
    Régénérer : voir tools/fetch-fonts.sh */
 /* latin-ext */

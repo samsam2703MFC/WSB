@@ -15,12 +15,12 @@
     "poppins": [
       "Poppins",
       "'Poppins', 'Work Sans', system-ui, sans-serif",
-      "Poppins — titres et interface : sans géométrique d'Ola flora"
+      "Poppins, titres et interface : sans géométrique d'Ola flora"
     ],
     "worksans": [
       "Work Sans",
       "'Work Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
-      "Work Sans — texte courant"
+      "Work Sans, texte courant"
     ]
   },
   "wyglad": {

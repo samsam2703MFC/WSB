@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  reklama.php — Google et Meta : être trouvé, mesurer, vendre ailleurs.
+//  reklama.php, Google et Meta : être trouvé, mesurer, vendre ailleurs.
 //
 //  QUATRE CHOSES, ET UNE RÈGLE QUI LES TIENT :
 //
@@ -17,7 +17,7 @@
 //  Prawo komunikacji elektronicznej, et le RGPD derrière). Les scripts de
 //  Google et de Meta ne sont donc PAS dans la page : la bannière les charge
 //  après le « oui », catégorie par catégorie. Et le serveur n'envoie un achat
-//  à Meta que si la caisse a vu l'accord « marketingowe » — sinon ce serait
+//  à Meta que si la caisse a vu l'accord « marketingowe », sinon ce serait
 //  contourner, par le serveur, le refus donné dans le navigateur.
 //
 //  CE QUI EST PUBLIC ET CE QUI NE L'EST PAS. Un identifiant de balise (G-…,
@@ -44,7 +44,7 @@ const WSM_CAPI_PROBY     = 5;            // au-delà, l'événement reste « bł
  *
  * UN IDENTIFIANT MAL COLLÉ NE PART PAS DANS LA PAGE. « G- 12AB » avec une
  * espace, ou l'ID du pixel collé dans le champ du jeton, et la balise se
- * chargerait pour rien — ou pire, enverrait les achats sur le compte d'un
+ * chargerait pour rien, ou pire, enverrait les achats sur le compte d'un
  * autre. La valeur refusée est vidée ici et nommée dans 'bledne' : l'écran
  * le dit, la page ne charge rien.
  */
@@ -77,7 +77,7 @@ function wsm_ads_cfg(): array {
     }
     if ($out['graph'] === '') $out['graph'] = WSM_GRAPH_DOMYSLNA;
     // Les deux jetons : aucune forme fixe à vérifier (Meta en change), mais
-    // jamais d'espace ni de retour à la ligne — un copier-coller raté.
+    // jamais d'espace ni de retour à la ligne, un copier-coller raté.
     foreach (['capi' => 'capi_token', 'page_token' => 'page_token'] as $cle => $k) {
         $val = $v('meta', $k);
         if ($val !== '' && !preg_match('/^[A-Za-z0-9_\-|.]{20,600}$/', $val)) { $out['bledne'][$cle] = 'token Meta'; $val = ''; }
@@ -150,7 +150,7 @@ function wsm_ads_item(array $p, int $qty = 1): array {
             'cat' => (string) ($p['category'] ?? '')];
 }
 
-/** L'événement d'achat d'une commande — même identifiant que celui envoyé par le serveur. */
+/** L'événement d'achat d'une commande, même identifiant que celui envoyé par le serveur. */
 function wsm_ads_purchase_event(array $order): array {
     $items = [];
     foreach ((array) ($order['items'] ?? []) as $it) {
@@ -177,7 +177,7 @@ function wsm_ads_ensure(PDO $pdo): void {
  * À la caisse : l'accord tel qu'il était au moment de commander.
  *
  * MOINS ON GARDE, MIEUX C'EST. Sans accord marketing, on ne retient que le
- * « non » — ni adresse IP, ni navigateur, ni identifiant Facebook : il n'y a
+ * « non », ni adresse IP, ni navigateur, ni identifiant Facebook : il n'y a
  * rien à envoyer, donc rien à garder. Avec l'accord, on garde ce que Meta
  * demande pour reconnaître l'achat (_fbp, _fbc, IP, navigateur).
  */
@@ -206,7 +206,7 @@ function wsm_ads_order_row(PDO $pdo, int $orderId): ?array {
 }
 
 // ---------------------------------------------------------------------------
-//  GRAPH API (Meta) — un seul client pour la Conversions API et les posts
+//  GRAPH API (Meta), un seul client pour la Conversions API et les posts
 // ---------------------------------------------------------------------------
 
 /**
@@ -274,19 +274,19 @@ function wsm_graph_call(string $method, string $path, array $params, string $tok
 }
 
 // ---------------------------------------------------------------------------
-//  CONVERSIONS API — l'achat, envoyé par le serveur
+//  CONVERSIONS API, l'achat, envoyé par le serveur
 // ---------------------------------------------------------------------------
 
 /**
  * L'identifiant d'événement : le même dans le navigateur (pixel) et ici.
- * Meta dédoublonne sur (event_name, event_id) — sans lui, chaque achat
+ * Meta dédoublonne sur (event_name, event_id), sans lui, chaque achat
  * compterait deux fois et la publicité paraîtrait deux fois plus rentable.
  */
 function wsm_capi_event_id(array $order): string {
     return 'zam-' . preg_replace('/[^A-Za-z0-9\-]/', '', (string) ($order['code'] ?? ''));
 }
 
-/** SHA-256 d'une valeur normalisée — Meta ne reçoit jamais l'adresse en clair. */
+/** SHA-256 d'une valeur normalisée, Meta ne reçoit jamais l'adresse en clair. */
 function wsm_capi_hash(string $v): string {
     return $v === '' ? '' : hash('sha256', $v);
 }
@@ -387,7 +387,7 @@ function wsm_capi_on_paid(PDO $pdo, int $orderId): void {
         if (!wsm_capi_ready($cfg)) return;
         $cap = wsm_ads_order_row($pdo, $orderId);
         if (!$cap || (int) $cap['marketingowe'] !== 1) return;          // pas d'accord : rien ne part
-        // PAYÉE, SINON RIEN — et surtout pas de ligne en file : une ligne
+        // PAYÉE, SINON RIEN, et surtout pas de ligne en file : une ligne
         // « pominiete » posée trop tôt bloquerait (clé unique) l'envoi du vrai
         // paiement, qui arrive après.
         $st = $pdo->prepare("SELECT payment_status FROM wsm_orders WHERE id = ?");
@@ -464,7 +464,7 @@ function wsm_capi_pump(PDO $pdo, int $max = 10): array {
         if (!wsm_capi_ready()) return $out;
         // Un envoi resté « wysylanie » dix minutes : le processus est mort en
         // route. Il repasse « błąd » et sera retenté comme les autres.
-        $pdo->prepare("UPDATE wsm_capi_events SET status = 'blad', response = 'przerwane — ponowione'
+        $pdo->prepare("UPDATE wsm_capi_events SET status = 'blad', response = 'przerwane, ponowione'
                         WHERE status = 'wysylanie' AND tried_at < ?")->execute([date('Y-m-d H:i:s', time() - 600)]);
         $rows = $pdo->query("SELECT id, status, attempts, tried_at FROM wsm_capi_events
                               WHERE status IN ('nowe','blad') AND attempts < " . WSM_CAPI_PROBY . "
@@ -500,7 +500,7 @@ function wsm_capi_log(PDO $pdo, int $n = 30): array {
     } catch (Throwable $e) { return []; }
 }
 
-/** Combien d'acheteurs disent oui — pour savoir ce que les chiffres de Meta ne verront jamais. */
+/** Combien d'acheteurs disent oui, pour savoir ce que les chiffres de Meta ne verront jamais. */
 function wsm_ads_consent_stats(PDO $pdo, int $jours = 30): array {
     try {
         wsm_ads_ensure($pdo);
@@ -512,7 +512,7 @@ function wsm_ads_consent_stats(PDO $pdo, int $jours = 30): array {
 }
 
 // ---------------------------------------------------------------------------
-//  LE FLUX PRODUITS — Google Merchant Center et catalogue Meta
+//  LE FLUX PRODUITS, Google Merchant Center et catalogue Meta
 // ---------------------------------------------------------------------------
 
 /** Un GTIN (EAN-8, UPC-12, EAN-13, GTIN-14) avec la bonne clé de contrôle. */
@@ -556,7 +556,7 @@ function wsm_feed_text(string $s, int $max): string {
  * Le transporteur le moins cher vers la Pologne pour CE poids (prix TTC en
  * grosze), ou null. Le poids compte : un sac de 30 kg ne part pas en
  * Paczkomat, et annoncer à Google le tarif Paczkomat pour lui serait un
- * écart avec la caisse — la deuxième cause de refus dans Merchant Center.
+ * écart avec la caisse, la deuxième cause de refus dans Merchant Center.
  * Poids inconnu (0) : les modes ordinaires seulement, sans les palettes.
  */
 function wsm_ads_ship_min(PDO $pdo, int $poidsG = 0): ?array {
@@ -585,7 +585,7 @@ function wsm_ads_handling_days(): int {
  * Les produits du flux, et ceux qui en sont écartés avec la raison.
  *
  * ON N'ENVOIE QUE CE QUI SERA ACCEPTÉ. Un produit sans photo ou sans prix
- * est refusé par Google — et des refus répétés font suspendre le compte
+ * est refusé par Google, et des refus répétés font suspendre le compte
  * Merchant entier. Il est donc écarté ici, et l'écran « Google i SEO » dit
  * pourquoi, au lieu que Google le dise trois jours plus tard en anglais.
  *
@@ -630,7 +630,7 @@ function wsm_feed_produkty(PDO $pdo, string $lang, string $shopUrl, bool $jpg = 
             'id' => (string) $p['id'], 'title' => $title, 'description' => $desc, 'link' => $link,
             'image_link' => $imgUrl,
             // Sans stock, le produit se commande quand même (shop.php : « le stock ne
-            // bloque plus la vente ») : « backorder », pas « out_of_stock » — qui
+            // bloque plus la vente ») : « backorder », pas « out_of_stock », qui
             // retirait le produit des annonces Shopping. Merchant exige alors une
             // date de disponibilité : deux semaines, le délai annoncé au client.
             'availability' => (int) $p['stock'] > 0 ? 'in_stock' : 'backorder',
@@ -661,7 +661,7 @@ function wsm_feed_produkty(PDO $pdo, string $lang, string $shopUrl, bool $jpg = 
     return ['items' => $items, 'pominiete' => $out];
 }
 
-/** Le flux au format RSS 2.0 + espace de noms g: — lu tel quel par Google ET par Meta. */
+/** Le flux au format RSS 2.0 + espace de noms g: lu tel quel par Google ET par Meta. */
 function wsm_feed_xml(array $items, string $titre, string $lien): string {
     $x = static fn(string $s): string => htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     $o = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
@@ -712,21 +712,21 @@ function wsm_seo_audit(PDO $pdo, array $langs): array {
         $add = static function (string $msg, int $poids, string $niv) use (&$u, &$pts): void { $u[] = [$niv, $msg]; $pts -= $poids; };
         $nl = mb_strlen(trim((string) $p['name']));
         $dl = mb_strlen(wsm_feed_text((string) $p['desc'], 10000));
-        if ((int) $p['price'] <= 0) $add('brak ceny — poza Google Zakupy', 30, 'blad');
-        if (trim((string) $p['image']) === '') $add('brak zdjęcia — poza Google Zakupy i katalogiem Meta', 30, 'blad');
-        if ($nl < 10) $add('nazwa za krótka (' . $nl . ' zn.) — dopisz rodzaj i gramaturę', 10, 'uwaga');
-        if ($nl > 70) $add('nazwa za długa (' . $nl . ' zn.) — Google utnie po ~70', 5, 'uwaga');
-        if ($dl === 0) $add('brak opisu — Google pokaże przypadkowy fragment strony', 20, 'blad');
-        elseif ($dl < 150) $add('opis krótki (' . $dl . ' zn.) — celuj w 150+: skład, smak, zastosowanie', 10, 'uwaga');
+        if ((int) $p['price'] <= 0) $add('brak ceny, poza Google Zakupy', 30, 'blad');
+        if (trim((string) $p['image']) === '') $add('brak zdjęcia, poza Google Zakupy i katalogiem Meta', 30, 'blad');
+        if ($nl < 10) $add('nazwa za krótka (' . $nl . ' zn.), dopisz rodzaj i gramaturę', 10, 'uwaga');
+        if ($nl > 70) $add('nazwa za długa (' . $nl . ' zn.), Google utnie po ~70', 5, 'uwaga');
+        if ($dl === 0) $add('brak opisu, Google pokaże przypadkowy fragment strony', 20, 'blad');
+        elseif ($dl < 150) $add('opis krótki (' . $dl . ' zn.), celuj w 150+: skład, smak, zastosowanie', 10, 'uwaga');
         $ean = preg_replace('/\D/', '', (string) $p['ean']) ?? '';
-        if ($ean === '') $add('brak EAN — w Google Zakupy produkt dostaje mniej wyświetleń', 8, 'uwaga');
-        elseif (!wsm_gtin_ok($ean)) $add('EAN z błędną cyfrą kontrolną — Google go odrzuci', 15, 'blad');
-        if ((int) $p['weight_g'] <= 0) $add('brak wagi — brak ceny za kg i kosztu wysyłki w Google', 8, 'uwaga');
-        if ((int) $p['stock'] <= 0) $add('brak w magazynie — w pliku jako „niedostępny”', 0, 'info');
-        if (count($vus[mb_strtolower(trim((string) $p['name']), 'UTF-8')] ?? []) > 1) $add('ta sama nazwa co inny produkt — Google nie odróżni stron', 10, 'uwaga');
+        if ($ean === '') $add('brak EAN, w Google Zakupy produkt dostaje mniej wyświetleń', 8, 'uwaga');
+        elseif (!wsm_gtin_ok($ean)) $add('EAN z błędną cyfrą kontrolną, Google go odrzuci', 15, 'blad');
+        if ((int) $p['weight_g'] <= 0) $add('brak wagi, brak ceny za kg i kosztu wysyłki w Google', 8, 'uwaga');
+        if ((int) $p['stock'] <= 0) $add('brak w magazynie, w pliku jako „niedostępny”', 0, 'info');
+        if (count($vus[mb_strtolower(trim((string) $p['name']), 'UTF-8')] ?? []) > 1) $add('ta sama nazwa co inny produkt, Google nie odróżni stron', 10, 'uwaga');
         $brak = [];
         foreach ($traduit as $l => $set) if (!isset($set['product.' . $p['id'] . '.name'])) $brak[] = strtoupper($l);
-        if ($brak) $add('bez tłumaczenia: ' . implode(', ', $brak) . ' — strona w tym języku pokazuje polski', 3 * count($brak), 'info');
+        if ($brak) $add('bez tłumaczenia: ' . implode(', ', $brak) . ', strona w tym języku pokazuje polski', 3 * count($brak), 'info');
         $out[] = ['id' => (string) $p['id'], 'slug' => (string) $p['slug'], 'name' => (string) $p['name'],
                   'wynik' => max(0, $pts), 'uwagi' => $u];
     }

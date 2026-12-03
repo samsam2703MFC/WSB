@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  e2e_role.php — qui peut ouvrir quoi, et surtout qui NE PEUT PAS.
+//  e2e_role.php, qui peut ouvrir quoi, et surtout qui NE PEUT PAS.
 //
 //  POURQUOI CE FICHIER EXISTE. Une matrice de droits ne se relit pas : elle
 //  s'écrit une fois, paraît juste, et dérive au premier écran livré. Le jour
-//  où elle est fausse, personne ne s'en aperçoit — un droit EN TROP ne
+//  où elle est fausse, personne ne s'en aperçoit, un droit EN TROP ne
 //  provoque aucune erreur, aucune page blanche, aucune plainte. C'est
 //  précisément ce qui la rend dangereuse : une intégration cassée se voit, un
 //  droit ouvert par mégarde ne se voit qu'après.
@@ -41,7 +41,7 @@ require_once dirname(__DIR__) . '/delivery.php';
 require_once dirname(__DIR__) . '/auth.php';
 require_once dirname(__DIR__) . '/platform.php';
 
-echo "webshop_mrszoko — end-to-end rôles (ce que chacun ouvre, et ce qu'il ne peut pas)\n\n";
+echo "webshop_mrszoko, end-to-end rôles (ce que chacun ouvre, et ce qu'il ne peut pas)\n\n";
 
 $u = fn(string $r): array => ['email' => 'x@y.pl', 'role' => $r];
 
@@ -53,7 +53,7 @@ foreach (['Superadmin', 'Administrator', 'Sprzedaż', 'Magazyn', 'Księgowość'
     ok("« $r » existe", isset($roles[$r]));
 }
 $sansAide = array_keys(array_filter($roles, fn($d) => trim((string) ($d['aide'] ?? '')) === ''));
-ok('chacun explique ce qu\'il donne — « Sprzedaż » tout court ne dit rien à qui attribue',
+ok('chacun explique ce qu\'il donne, « Sprzedaż » tout court ne dit rien à qui attribue',
     $sansAide === [], $sansAide);
 
 // ---- 2. Ce que chaque rôle OUVRE ------------------------------------------
@@ -74,19 +74,19 @@ ok('Księgowość écrit sur les factures et le KSeF',
     && wsm_droit_ecran($u('Księgowość'), 'ksef.php') === 'w');
 
 // Un rôle métier doit VOIR le contexte de son travail sans pouvoir le changer.
-ok('Magazyn LIT les commandes — préparer un colis sans voir la commande est absurde',
+ok('Magazyn LIT les commandes, préparer un colis sans voir la commande est absurde',
     wsm_droit_ecran($u('Magazyn'), 'zamowienia.php') === 'r');
-ok('Sprzedaż LIT les produits — répondre à un client sans voir le catalogue aussi',
+ok('Sprzedaż LIT les produits, répondre à un client sans voir le catalogue aussi',
     wsm_droit_ecran($u('Sprzedaż'), 'produkty.php') === 'r');
 
-// ---- 3. CE QUE CHAQUE RÔLE NE PEUT PAS — la moitié qui compte -------------
+// ---- 3. CE QUE CHAQUE RÔLE NE PEUT PAS, la moitié qui compte -------------
 echo "\n-- czego nie wolno: połowa, która naprawdę liczy --\n";
 ok('Administrator N\'OUVRE PAS la facturation de la plateforme',
     wsm_droit_ecran($u('Administrator'), 'superadmin.php') === '');
 ok('Magazyn n\'ouvre pas les factures', wsm_droit_ecran($u('Magazyn'), 'faktury.php') === '');
 ok('Magazyn n\'ouvre pas la messagerie client', wsm_droit_ecran($u('Magazyn'), 'poczta.php') === '');
 ok('Sprzedaż n\'ouvre pas le stock', wsm_droit_ecran($u('Sprzedaż'), 'magazyn.php') === '');
-ok('Sprzedaż n\'écrit pas les factures — elle les lit seulement',
+ok('Sprzedaż n\'écrit pas les factures, elle les lit seulement',
     wsm_droit_ecran($u('Sprzedaż'), 'faktury.php') === 'r');
 ok('Księgowość n\'ouvre pas l\'expédition', wsm_droit_ecran($u('Księgowość'), 'wysylka.php') === '');
 
@@ -106,14 +106,14 @@ foreach (['pulpit.php', 'zamowienia.php', 'faktury.php', 'ksef.php', 'wysylka.ph
     if (wsm_droit_ecran($u('Podgląd'), $e) === 'w') $ecrit[] = $e;
 }
 ok('Podgląd n\'écrit NULLE PART', $ecrit === [], $ecrit);
-ok('mais lit bien quelque chose — un rôle qui n\'ouvre rien est un compte mort',
+ok('mais lit bien quelque chose, un rôle qui n\'ouvre rien est un compte mort',
     wsm_droit_ecran($u('Podgląd'), 'zamowienia.php') === 'r');
 
 // ---- 4. Qui peut attribuer quoi -------------------------------------------
 echo "\n-- kto komu nadaje rolę --\n";
 ok('un Superadmin peut nommer un Superadmin',
     wsm_peut_donner_role($u('Superadmin'), 'Superadmin') === true);
-ok('un Administrator NE PEUT PAS nommer un Superadmin — c\'est tout le garde-fou',
+ok('un Administrator NE PEUT PAS nommer un Superadmin, c\'est tout le garde-fou',
     wsm_peut_donner_role($u('Administrator'), 'Superadmin') === false);
 ok('un Administrator peut nommer les rôles métier',
     wsm_peut_donner_role($u('Administrator'), 'Sprzedaż') === true
@@ -133,7 +133,7 @@ ok('un Administrator ne l\'ouvre pas', wsm_is_superadmin($u('Administrator')) ==
 // La liste du serveur reste l'AMORÇAGE : sans elle, aucun compte ne porterait
 // le rôle au premier démarrage et personne ne pourrait jamais entrer.
 wsm_config_overlay(['superadmin_emails' => 'chef@misterszoko.com']);
-ok('la liste du serveur ouvre toujours — c\'est elle qui désigne le premier',
+ok('la liste du serveur ouvre toujours, c\'est elle qui désigne le premier',
     wsm_is_superadmin(['email' => 'chef@misterszoko.com', 'role' => 'Podgląd']) === true);
 ok('et elle ne s\'applique qu\'à l\'adresse écrite',
     wsm_is_superadmin(['email' => 'autre@misterszoko.com', 'role' => 'Podgląd']) === false);
@@ -146,12 +146,12 @@ wsm_config_overlay(['superadmin_emails' => '']);
 //
 //  Ce ne sont pas deux façons de dire la même chose. « Cet écran n'est pas de
 //  ton métier » est un 403 : il aide, on sait à qui demander. L'écran de la
-//  plateforme, lui, chiffre ce que la boutique doit à qui la lui loue — un
+//  plateforme, lui, chiffre ce que la boutique doit à qui la lui loue, un
 //  403 confirmerait à un locataire curieux qu'il y a quelque chose derrière.
 //
 //  La page l'écrivait déjà et rendait un 404. Sauf qu'elle ne s'exécutait
 //  plus : depuis que console_boot() garde les écrans en amont, le 403
-//  générique partait avant elle. La règle était écrite, plus appliquée —
+//  générique partait avant elle. La règle était écrite, plus appliquée,
 //  d'où ces lignes, qui la tiennent maintenant.
 echo "\n-- odmowa, a zaprzeczenie istnieniu to nie to samo --\n";
 ok('l\'écran de la plateforme nie son existence',
@@ -193,7 +193,7 @@ $vus = function (string $role): array {
 };
 $mag = $vus('Magazyn');
 ok('le rail du Magazyn contient Wysyłka', in_array('wysylka.php', $mag, true), $mag);
-ok('et PAS Faktury — un lien qui répond 403 fait croire que l\'outil est cassé',
+ok('et PAS Faktury, un lien qui répond 403 fait croire que l\'outil est cassé',
     !in_array('faktury.php', $mag, true), $mag);
 ok('ni Użytkownicy', !in_array('uzytkownicy.php', $mag, true), $mag);
 $adm = $vus('Administrator');
@@ -209,5 +209,5 @@ foreach (array_keys(wsm_roles()) as $r) {
 ok('aucun rôle ne se voit proposer un écran qu\'il ne peut pas ouvrir',
     $incoherent === [], $incoherent);
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

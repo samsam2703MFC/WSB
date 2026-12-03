@@ -1,5 +1,5 @@
 <?php
-// e2e_kalkulacja.php — le profil produits du siège et la Kalkulacja marży.
+// e2e_kalkulacja.php, le profil produits du siège et la Kalkulacja marży.
 //
 //   php tests/e2e_kalkulacja.php
 //
@@ -29,7 +29,7 @@ require_once dirname(__DIR__) . '/siec.php';
 require_once dirname(__DIR__) . '/kalkulacja.php';
 $pdo = wsm_bootstrap();
 
-echo "webshop — profil produktów i kalkulacja marży\n\n";
+echo "webshop, profil produktów i kalkulacja marży\n\n";
 
 // ════════════════════════════════════════════════════════════════════════
 echo "-- profil produktów (siège → boutique) --\n";
@@ -181,5 +181,5 @@ ok('Magazyn écrit, Sprzedaż et Księgowość lisent', wsm_droit_ecran(['role' 
 ok('le siège peut couper la fonction', isset(wsb_siec_funkcje_katalog()['kalkulacja']) && in_array('kalkulacja.php', wsb_siec_funkcje_katalog()['kalkulacja'][2], true));
 
 foreach (['wsm_surowce', 'wsm_surowce_kat', 'wsm_koszty_szablony'] as $t) $pdo->exec("DELETE FROM $t");
-echo "\n" . ($fail === 0 ? "OK — $pass assertions\n" : "ÉCHEC — $fail sur " . ($pass + $fail) . "\n");
+echo "\n" . ($fail === 0 ? "OK, $pass assertions\n" : "ÉCHEC, $fail sur " . ($pass + $fail) . "\n");
 exit($fail === 0 ? 0 : 1);

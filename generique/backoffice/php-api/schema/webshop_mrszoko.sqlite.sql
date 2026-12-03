@@ -1,5 +1,5 @@
 -- ============================================================================
---  webshop_mrszoko — SQLite mirror of the canonical MySQL schema.
+--  webshop_mrszoko, SQLite mirror of the canonical MySQL schema.
 --  Structurally identical (same tables, columns, wsm_ prefix). Used for local
 --  dev / CI / the end-to-end delivery test, where no MySQL server is present.
 --  Production uses webshop_mrszoko.mysql.sql. Keep the two in sync.
@@ -203,7 +203,7 @@ CREATE TABLE IF NOT EXISTS wsm_bundle_slot_choices (
 -- ===== DELIVERY MODULE ======================================================
 CREATE TABLE IF NOT EXISTS wsm_clients (
   id       INTEGER PRIMARY KEY AUTOINCREMENT,
-  -- tpay (payeur + facture) & InPost (destinataire) — voir commerce.php
+  -- tpay (payeur + facture) & InPost (destinataire), voir commerce.php
   client_type   TEXT NOT NULL DEFAULT 'firma',   -- firma | osoba
   email         TEXT NOT NULL DEFAULT '',        -- tpay : obligatoire
   phone         TEXT NOT NULL DEFAULT '',        -- InPost : 9 chiffres
@@ -338,7 +338,7 @@ CREATE TABLE IF NOT EXISTS wsm_landing_products (
 );
 
 -- ============================================================================
---  BOUTIQUE EN LIGNE — miroir SQLite (dev / CI), structurellement identique.
+--  BOUTIQUE EN LIGNE, miroir SQLite (dev / CI), structurellement identique.
 --  Montants en GROSZE (entiers) : jamais de flottant sur de l'argent.
 -- ============================================================================
 
@@ -508,7 +508,7 @@ CREATE INDEX IF NOT EXISTS idx_wsm_vies_vat ON wsm_vies_checks (vat_eu, id);
 --
 -- Elle ne va PAS dans wsm_audit : ce journal-là ne montre que les 150 derniers
 -- gestes de la console, et une rafale de tentatives publiques en chasserait
--- « qui a changé ce prix » — la seule question à laquelle il sert à répondre.
+-- « qui a changé ce prix », la seule question à laquelle il sert à répondre.
 CREATE TABLE IF NOT EXISTS wsm_order_lookups (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   ip         TEXT NOT NULL DEFAULT '',
@@ -774,7 +774,7 @@ CREATE TABLE IF NOT EXISTS wsm_message_tr (
 );
 
 -- Notes sur les clients : la clé est l'adresse e-mail, parce que le client de
--- la boutique n'a pas de fiche — il a des commandes. Signée et datée.
+-- la boutique n'a pas de fiche, il a des commandes. Signée et datée.
 CREATE TABLE IF NOT EXISTS wsm_client_notes (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   email      TEXT NOT NULL,
@@ -803,7 +803,7 @@ CREATE TABLE IF NOT EXISTS wsm_voucher_uses (
 );
 CREATE INDEX IF NOT EXISTS ix_wsm_voucher_uses_email ON wsm_voucher_uses (email);
 
--- Abonnements — commandes récurrentes.
+-- Abonnements, commandes récurrentes.
 --
 --  RIEN N'EST PRELEVE. Cette boutique n'enregistre aucune carte : tpay
 --  encaisse chez lui et ne rend qu'un etat. A l'echeance on PREPARE la
@@ -859,7 +859,7 @@ CREATE INDEX IF NOT EXISTS ix_wsm_sub_items ON wsm_subscription_items (subscript
 --  remboursement : on ne rend jamais plus que ce qu'on a encaisse.
 --
 --  Une demande ne se SUPPRIME pas : elle se clot, avec sa raison. Une
---  reclamation effacee est une preuve detruite — et le client, lui, a garde
+--  reclamation effacee est une preuve detruite, et le client, lui, a garde
 --  son courriel.
 CREATE TABLE IF NOT EXISTS wsm_claims (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -902,7 +902,7 @@ CREATE TABLE IF NOT EXISTS wsm_links (
 --  RIEN NE PART D'ICI VERS UN SERVEUR SMTP. L'envoi met les messages en
 --  `kolejka` dans wsm_messages, et le travailleur de fond les ecoule a son
 --  rythme. Cent messages pousses d'un coup depuis une IP qui n'en envoie
---  jamais coutent la reputation du domaine — et avec elle, les
+--  jamais coutent la reputation du domaine, et avec elle, les
 --  confirmations de commande.
 --
 --  L'idempotence vit sur wsm_messages.event_key (« camp-<id>-<adresse> ») :
@@ -1031,7 +1031,7 @@ CREATE TABLE IF NOT EXISTS wsm_section_i18n (
 );
 
 -- Les noms des fichiers de la médiathèque : l'adresse (media/<hash>.webp) est
--- stable et citée partout, le nom est pour les gens — modifiable dans Media.
+-- stable et citée partout, le nom est pour les gens, modifiable dans Media.
 CREATE TABLE IF NOT EXISTS wsm_media (
   url        TEXT PRIMARY KEY,
   title      TEXT NOT NULL DEFAULT '',
@@ -1063,7 +1063,7 @@ CREATE TABLE IF NOT EXISTS wsm_slide_i18n (
   PRIMARY KEY (slide_id, lang)
 );
 
--- MARKETING (marketing.php, newsletter.php, smsapi.php) — voir le schéma MySQL.
+-- MARKETING (marketing.php, newsletter.php, smsapi.php), voir le schéma MySQL.
 CREATE TABLE IF NOT EXISTS wsm_subscribers (
   id                INTEGER PRIMARY KEY AUTOINCREMENT,
   email             TEXT NOT NULL DEFAULT '' UNIQUE,
@@ -1356,7 +1356,7 @@ CREATE TABLE IF NOT EXISTS wsm_czat (
 CREATE INDEX IF NOT EXISTS ix_wsm_czat_ip ON wsm_czat (ip, created_at);
 CREATE INDEX IF NOT EXISTS ix_wsm_czat_zrodlo ON wsm_czat (zrodlo, created_at);
 
--- --- Agents IA — module « agenci » (agenci.php, espace client /trooper/) ------------
+-- --- Agents IA, module « agenci » (agenci.php, espace client /trooper/) ------------
 -- Le MODÈLE d'un agent (définition, instructions versionnées) est séparé de son
 -- INSTANCE chez une entreprise (wsm_ai_postes) : une mise à jour globale
 -- n'écrase ni les réglages ni les connaissances d'un client.

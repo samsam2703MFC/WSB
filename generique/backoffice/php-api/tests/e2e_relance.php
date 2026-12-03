@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  e2e_relance.php — relancer une commande impayée sans harceler personne.
+//  e2e_relance.php, relancer une commande impayée sans harceler personne.
 //
 //  LE TROU BOUCHÉ : les relances existaient pour les FACTURES, et une facture
 //  n'existe qu'après le paiement. Une commande abandonnée à la caisse n'en a
@@ -9,7 +9,7 @@
 //  Ce qui est démontré, dans l'ordre du danger :
 //
 //   1. ON NE RELANCE JAMAIS UNE COMMANDE PAYÉE. C'est la faute qui coûte le
-//      plus de crédibilité d'un coup — et l'état est REVÉRIFIÉ au moment
+//      plus de crédibilité d'un coup, et l'état est REVÉRIFIÉ au moment
 //      d'envoyer, pas seulement au moment de lister.
 //   2. DEUX MESSAGES, PUIS SILENCE. Le troisième ne récupère personne et
 //      fait perdre le client pour de bon.
@@ -39,7 +39,7 @@ $pdo = wsm_bootstrap();
 $envois = 0;
 wsm_mail_transport(function (array $m) use (&$envois) { $envois++; return [true, '']; });
 
-echo "webshop_mrszoko — end-to-end przypomnienia o płatności\n\n";
+echo "webshop_mrszoko, end-to-end przypomnienia o płatności\n\n";
 
 $sfx = bin2hex(random_bytes(3));
 register_shutdown_function(function () use ($pdo, $sfx) {
@@ -104,7 +104,7 @@ $par = [];
 foreach ($file as $x) $par[(int) $x['order']['id']] = $x;
 ok('une commande de 2 h n\'est PAS relancée', !isset($par[(int) $neuf['id']]), array_keys($par));
 ok('une commande de 30 h est à l\'étape 1', ($par[(int) $etape1['id']]['etape'] ?? 0) === 1, $par[(int) $etape1['id']] ?? null);
-ok('une commande de 5 jours est à l\'étape 1 aussi — on commence par le début',
+ok('une commande de 5 jours est à l\'étape 1 aussi, on commence par le début',
    ($par[(int) $etape2['id']]['etape'] ?? 0) === 1);
 ok('une commande de 40 jours est ABANDONNÉE, pas relancée',
    !isset($par[(int) $vieux['id']]), array_keys($par));
@@ -128,7 +128,7 @@ ok('et le compteur de la commande vaut 1', wsm_relance_deja($pdo, (int) $etape1[
 
 // LE PIÈGE. Une commande de cinq jours a franchi les DEUX seuils. Sans écart
 // minimum entre deux messages, elle recevrait le rappel PUIS le « dernier
-// rappel » dans la même minute — le harcèlement exact que la règle 1
+// rappel » dans la même minute, le harcèlement exact que la règle 1
 // interdit. Les seuils se comptaient depuis la COMMANDE, jamais depuis le
 // MESSAGE PRÉCÉDENT.
 $f2 = wsm_relance_queue($pdo, 500);
@@ -220,5 +220,5 @@ if ($msg) {
            . WSM_RELANCE_CLE . "-%-2'")->fetchColumn());
 }
 
-echo "\n" . ($fail === 0 ? "OK — $pass assertions" : "ÉCHEC — $fail sur " . ($pass + $fail)) . "\n";
+echo "\n" . ($fail === 0 ? "OK, $pass assertions" : "ÉCHEC, $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);

@@ -1,4 +1,4 @@
-/* stockage.js — ce que la page range dans le navigateur (localStorage) va dans
+/* stockage.js, ce que la page range dans le navigateur (localStorage) va dans
    la base MySQL du projet. Chargé AVANT tout autre script de la page : la
    lecture est synchrone, pour que le code de la page trouve ses données au
    premier getItem, comme avant. La page elle-même n'est pas modifiée.

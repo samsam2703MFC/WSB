@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  contact.php — le formulaire de contact de la boutique.
+//  contact.php, le formulaire de contact de la boutique.
 //
 //  Un formulaire public est une porte ouverte sur la boîte mail de la
 //  maison. Ce fichier existe surtout pour la tenir.
@@ -11,11 +11,11 @@
 //      se contente d'envoyer un e-mail perd tout ce qu'on n'a pas lu tout de
 //      suite : pas de statut, pas de recherche, pas de trace si le SMTP
 //      tombe. Il entre donc dans wsm_messages en `wejscie`, exactement comme
-//      un courrier reçu — et l'écran Poczta le traite comme le reste.
+//      un courrier reçu, et l'écran Poczta le traite comme le reste.
 //
 //   2. TROIS FILTRES ANTI-ROBOT, AUCUN CAPTCHA. Un piège invisible, un délai
 //      minimum signé, et un plafond par adresse IP. Un captcha ferait porter
-//      le coût de la défense au client — et les plus gênés seraient ceux qui
+//      le coût de la défense au client, et les plus gênés seraient ceux qui
 //      voient mal. Ces trois-là ne coûtent rien à personne d'honnête.
 //
 //   3. LE DÉLAI EST SIGNÉ. Un champ caché « instant d'ouverture » que le
@@ -25,7 +25,7 @@
 //
 //   4. ON ACCUSE RÉCEPTION DANS LA LANGUE DU VISITEUR. Quelqu'un qui écrit en
 //      ukrainien et reçoit un accusé en polonais se demande si le message est
-//      parti. Faute de modèle dans sa langue, on retombe sur le polonais —
+//      parti. Faute de modèle dans sa langue, on retombe sur le polonais,
 //      jamais sur rien.
 //
 //   5. L'ADRESSE DU VISITEUR N'EST PAS UN EXPÉDITEUR. On ne renvoie jamais un
@@ -54,7 +54,7 @@ const WSM_CONTACT_SUJETS = ['pytanie', 'zamowienie', 'wspolpraca', 'reklamacja',
 /**
  * La clé qui signe l'horodatage du formulaire.
  *
- * Dérivée du jeton d'administration — déjà secret, déjà présent, et qui ne
+ * Dérivée du jeton d'administration, déjà secret, déjà présent, et qui ne
  * sort jamais du serveur. Sans lui, on tombe sur une clé propre à la machine
  * plutôt que sur une constante écrite dans un dépôt public.
  */
@@ -74,7 +74,7 @@ function wsm_contact_stamp(?int $t = null): string {
 /**
  * Le jeton est-il authentique, et le délai plausible ?
  *
- * @return array [ok, raison] — la raison sert au journal, jamais à l'écran :
+ * @return array [ok, raison], la raison sert au journal, jamais à l'écran :
  *               dire « trop rapide » à un robot lui apprend à attendre.
  */
 function wsm_contact_stamp_ok(string $jeton, ?int $now = null): array {
@@ -139,7 +139,7 @@ function wsm_contact_submit(PDO $pdo, array $in, string $lang = 'pl'): array {
     $ip = wsm_contact_ip();
     if (wsm_contact_trop($pdo, $ip)) {
         // Celui-ci se dit à l'écran : c'est peut-être un vrai client insistant.
-        return [null, ['_limit' => 'zbyt wiele wiadomości — spróbuj za godzinę']];
+        return [null, ['_limit' => 'zbyt wiele wiadomości, spróbuj za godzinę']];
     }
 
     // --- Le contenu ---
@@ -172,7 +172,7 @@ function wsm_contact_submit(PDO $pdo, array $in, string $lang = 'pl'): array {
     // --- L'enregistrement ---
     // Le message arrive dans la messagerie comme un courrier reçu : même
     // écran, même recherche, même statuts. `actor` porte l'IP pour le
-    // plafond — c'est aussi ce qui permet de retrouver une salve d'un coup.
+    // plafond, c'est aussi ce qui permet de retrouver une salve d'un coup.
     $entete = "Formularz kontaktowy · temat: $sujet · język: $lang";
     if ($tel !== '') $entete .= " · tel.: $tel";
     $texte = $entete . "\n\n" . $corps;
@@ -180,7 +180,7 @@ function wsm_contact_submit(PDO $pdo, array $in, string $lang = 'pl'): array {
     $id = wsm_mail_queue($pdo, [
         'email'     => $mail,
         'direction' => 'wejscie',
-        'subject'   => wsm_contact_sujet_libelle($sujet) . ' — ' . $nom,
+        'subject'   => wsm_contact_sujet_libelle($sujet) . ', ' . $nom,
         'body'      => $texte,
         'actor'     => 'formularz|' . $ip,
     ]);
@@ -193,7 +193,7 @@ function wsm_contact_submit(PDO $pdo, array $in, string $lang = 'pl'): array {
 /**
  * L'accusé de réception, dans la langue du visiteur.
  *
- * Silencieux à la moindre difficulté — modèle absent, messagerie non
+ * Silencieux à la moindre difficulté, modèle absent, messagerie non
  * configurée, SMTP en panne : le message du client est DÉJÀ enregistré, et
  * échouer ici perdrait un contact pour un accusé. Le repli sur le polonais
  * vaut mieux que rien : quelqu'un qui écrit et ne reçoit aucune confirmation
@@ -229,7 +229,7 @@ function wsm_contact_accuse(PDO $pdo, string $to, string $nom, string $sujet,
     }
 }
 
-/** Le libellé polonais d'un sujet — celui qui s'affiche dans Poczta. */
+/** Le libellé polonais d'un sujet, celui qui s'affiche dans Poczta. */
 function wsm_contact_sujet_libelle(string $code): string {
     return [
         'pytanie'    => 'Pytanie',

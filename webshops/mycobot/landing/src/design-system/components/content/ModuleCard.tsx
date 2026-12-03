@@ -7,7 +7,7 @@ import { Carousel, type CarouselItem } from './Carousel';
 
 /**
  * A single ERP module on the landing: `tfb_modules` row + its screenshots.
- * Everything textual arrives already translated — the card never formats copy.
+ * Everything textual arrives already translated, the card never formats copy.
  */
 export interface ModuleCardProps {
   /** Icon name from public/icons. One per module: shop → shopping-cart, invoicing → receipt, scan → qr-code, marketing → megaphone, ceobot → bot, pwa → smartphone. */
@@ -18,7 +18,7 @@ export interface ModuleCardProps {
   description?: string;
   /** Rows from tfb_module_screenshots, mapped to {src, alt}. */
   screenshots?: CarouselItem[];
-  /** tfb_modules.is_new — shows the ember "Nouveau" badge. */
+  /** tfb_modules.is_new, shows the ember "Nouveau" badge. */
   isNew?: boolean;
   /** Translated badge label; defaults to "Nouveau". */
   newLabel?: string;

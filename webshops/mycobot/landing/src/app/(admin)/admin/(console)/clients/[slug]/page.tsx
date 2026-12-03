@@ -120,13 +120,13 @@ async function Apercu({
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: 'var(--space-4)', alignItems: 'start' }}>
-      <Card padding="md" title="Identité" subtitle="Source : service de facturation — lecture seule ici">
+      <Card padding="md" title="Identité" subtitle="Source : service de facturation, lecture seule ici">
         <Field label="Slug" mono>{tenant.slug}</Field>
-        <Field label="URL du service du client" mono>{tenant.internal_api_url || '—'}</Field>
+        <Field label="URL du service du client" mono>{tenant.internal_api_url || '-'}</Field>
         <Field label="Contact administrateur" mono>{tenant.admin_email}</Field>
-        <Field label="Clé d’API" mono>{tenant.api_key_hint ?? '— non visible'}</Field>
-        <Field label="Client Stripe" mono>{tenant.stripe_customer_id ?? '—'}</Field>
-        <Field label="Onboardé le" mono>{tenant.onboarded_at ?? '—'}</Field>
+        <Field label="Clé d’API" mono>{tenant.api_key_hint ?? 'non visible'}</Field>
+        <Field label="Client Stripe" mono>{tenant.stripe_customer_id ?? '-'}</Field>
+        <Field label="Onboardé le" mono>{tenant.onboarded_at ?? '-'}</Field>
         <Field label="Points de vente" mono>{String(tenant.stores)}</Field>
       </Card>
 
@@ -175,9 +175,9 @@ async function Donnees({ slug, tenant }: { slug: string; tenant: Tenant }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
       <Card padding="md" title="Où vivent les données de ce client">
         <Field label="Base applicative">
-          <span className="fb-num">tfb_landing</span> — uniquement la surcouche de configuration
+          <span className="fb-num">tfb_landing</span>, uniquement la surcouche de configuration
         </Field>
-        <Field label="Service du client" mono>{tenant.internal_api_url || '— non renseigné'}</Field>
+        <Field label="Service du client" mono>{tenant.internal_api_url || 'non renseigné'}</Field>
         <Field label="Portée serveur">
           Chaque lecture est filtrée sur le tenant côté serveur ; <span className="fb-num">?tenant=</span> n’est jamais cru sur parole.
         </Field>
@@ -208,7 +208,7 @@ async function Donnees({ slug, tenant }: { slug: string; tenant: Tenant }) {
         padding="none"
         title="Stockage dans tfb_landing"
         subtitle="Les seules lignes que cette application détient pour ce client"
-        footer="Aucune table par client, aucune colonne par client — trois clés dans tfb_settings."
+        footer="Aucune table par client, aucune colonne par client, trois clés dans tfb_settings."
       >
         <div>
           {rows.map((row) => (
@@ -219,7 +219,7 @@ async function Donnees({ slug, tenant }: { slug: string; tenant: Tenant }) {
               </span>
             </div>
           ))}
-          {rows.length === 0 && <p style={emptyStyle}>Rien encore — ce client sert la configuration par défaut.</p>}
+          {rows.length === 0 && <p style={emptyStyle}>Rien encore, ce client sert la configuration par défaut.</p>}
         </div>
       </Card>
     </div>
@@ -248,7 +248,7 @@ async function Journal({
         padding="none"
         title="Publications de configuration"
         subtitle="Qui a publié quoi, et ce qui a changé"
-        footer="Les 20 dernières. Écrit avec la publication, jamais après — une entrée qui peut manquer rendrait le journal trompeur."
+        footer="Les 20 dernières. Écrit avec la publication, jamais après, une entrée qui peut manquer rendrait le journal trompeur."
       >
         {history.length === 0 ? (
           <p style={emptyStyle}>Aucune publication pour l’instant.</p>

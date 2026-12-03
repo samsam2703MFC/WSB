@@ -1,5 +1,5 @@
 <?php
-// Ola flora — accès à la base du projet et petits formats polonais partagés par
+// Ola flora, accès à la base du projet et petits formats polonais partagés par
 // les points d'entrée (zapytanie.php public, prive/dane.php).
 declare(strict_types=1);
 if (realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) { http_response_code(404); exit; }

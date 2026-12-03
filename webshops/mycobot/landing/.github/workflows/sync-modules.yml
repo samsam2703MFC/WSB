@@ -3,7 +3,7 @@
 # Ce workflow ne touche PAS la base, volontairement. La sync copie les captures
 # référencées dans STORAGE_PATH : sur un runner GitHub, ce disque est détruit à la
 # fin du job, donc écrire depuis ici remplirait la base de chemins vers des fichiers
-# qui n'existeraient nulle part — et les carrousels retomberaient sur leur
+# qui n'existeraient nulle part, et les carrousels retomberaient sur leur
 # placeholder sans qu'aucune erreur ne soit levée.
 #
 # L'écriture se fait sur le serveur, où la base et le disque sont locaux :

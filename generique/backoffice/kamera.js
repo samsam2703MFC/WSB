@@ -1,20 +1,20 @@
 /* ============================================================================
-   kamera.js — lire un code EAN avec l'appareil photo du téléphone.
+   kamera.js, lire un code EAN avec l'appareil photo du téléphone.
    Partagé par skaner.php et pakowanie.php.
 
    Deux façons, choisies selon ce que le navigateur permet :
 
-   1. « 📷 Zdjęcie kodu » — MARCHE PARTOUT, iPhone compris, en http comme en
+   1. « 📷 Zdjęcie kodu », MARCHE PARTOUT, iPhone compris, en http comme en
       https : le champ fichier ouvre l'appareil photo (capture="environment"),
       on photographie le code, la page le lit dans la photo. Pas besoin du flux
       vidéo, que les navigateurs refusent sur une adresse http (http://<IP>/…).
 
-   2. « 🎥 Skanuj na żywo » — seulement sur une adresse https (contexte
+   2. « 🎥 Skanuj na żywo », seulement sur une adresse https (contexte
       sécurisé) : la vidéo défile, le code est lu dès qu'il passe devant.
 
    Le décodage : BarcodeDetector quand le navigateur l'a (Chrome / Android),
    sinon ZXing (_vendor/zxing.min.js, licence MIT), chargé à la première
-   utilisation seulement — 330 Ko qu'on ne fait pas payer à qui scanne au
+   utilisation seulement, 330 Ko qu'on ne fait pas payer à qui scanne au
    lecteur USB.
    ============================================================================ */
 (function () {
@@ -58,7 +58,7 @@
   }
 
   // UN CODE UN PEU FLOU (mise au point, bougé) : ZXing le rate. On lit donc
-  // l'image telle quelle, puis accentuée deux fois en largeur — un EAN ne
+  // l'image telle quelle, puis accentuée deux fois en largeur, un EAN ne
   // change qu'en largeur, on renforce l'écart entre une barre et son voisinage.
   // Mesuré sur 27 images (taille, inclinaison, flou) : 13 lues → 19.
   function gris(c) {
@@ -173,7 +173,7 @@
     // fait de ZXing ne démarrait pas toujours (Safari / iPhone : « video
     // already playing », puis plus rien) : la caméra s'ouvrait, aucun code
     // n'était lu. On prend donc nous-mêmes une image toutes les 250 ms et on
-    // la décode comme une photo — le même lecteur que « Zdjęcie kodu », qui marche.
+    // la décode comme une photo, le même lecteur que « Zdjęcie kodu », qui marche.
     var flux = null, dernier = '', quand = 0, toileV = null;
     function trouve(t) {
       var k = (t || '').replace(/\D+/g, '');
@@ -204,7 +204,7 @@
         return;
       }
       // Une image sur deux : le flux entier réduit à 1280 px (le code n'importe
-      // où) ; l'autre : le CENTRE de l'image en pleine résolution — là où l'on
+      // où) ; l'autre : le CENTRE de l'image en pleine résolution, là où l'on
       // vise, avec deux fois plus de pixels par barre (code petit ou un peu flou).
       toileV = toileV || document.createElement('canvas');
       var W = v.videoWidth, H = v.videoHeight, cx = toileV.getContext('2d', { willReadFrequently: true });
@@ -241,13 +241,13 @@
           return bdPret().then(function (bd) { return bd ? { bd: nouveauBd(), err: 0 } : lecteurZx(); });
         })
         .then(function (L) { boucle(L); })
-        .catch(function () { arrete(); o.blad('Brak dostępu do aparatu — zezwól przeglądarce na użycie aparatu.'); });
+        .catch(function () { arrete(); o.blad('Brak dostępu do aparatu, zezwól przeglądarce na użycie aparatu.'); });
     });
   };
 
   /**
    * Un champ « code EAN » de formulaire (fiche produit) : un bouton 📷 à côté
-   * remplit le champ avec le code lu sur la photo — et la vidéo en direct en https.
+   * remplit le champ avec le code lu sur la photo, et la vidéo en direct en https.
    */
   window.wsmKameraPole = function (champ) {
     if (!champ || champ.disabled || champ.dataset.kamera) return;
@@ -264,7 +264,7 @@
     wi.insertAdjacentElement('afterend', info);
     window.wsmKamera({ zdjecie: zd, naZywo: nz, wideo: wi,
       kod: function (k) {
-        champ.value = k; info.textContent = '✓ Odczytano kod ' + k + ' — zapisz produkt.'; info.style.color = '';
+        champ.value = k; info.textContent = '✓ Odczytano kod ' + k + ', zapisz produkt.'; info.style.color = '';
         champ.dispatchEvent(new Event('input', { bubbles: true })); champ.dispatchEvent(new Event('change', { bubbles: true }));
         if (wi.style.display !== 'none') nz.click();
       },

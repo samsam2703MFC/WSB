@@ -1,14 +1,14 @@
 <?php
 // ============================================================================
-//  kraje.php — écran « Kraje i VAT » de la console marque.
+//  kraje.php, écran « Kraje i VAT » de la console marque.
 //
 //  Deux décisions se prennent ici, et elles ne se ressemblent pas :
-//    · OÙ l'on vend — cocher un pays l'ouvre à la commande ;
-//    · QUI l'on livre — quels pays chaque transporteur dessert réellement.
+//    · OÙ l'on vend, cocher un pays l'ouvre à la commande ;
+//    · QUI l'on livre, quels pays chaque transporteur dessert réellement.
 //
 //  La TVA en découle, elle ne se règle pas à la main : Pologne = TVA polonaise ;
 //  autre État membre + numéro de TVA confirmé par VIES = 0 % (autoliquidation).
-//  Un particulier d'un autre pays paie la TVA polonaise — voir l'avertissement
+//  Un particulier d'un autre pays paie la TVA polonaise, voir l'avertissement
 //  sur le seuil OSS en bas de page.
 // ============================================================================
 declare(strict_types=1);
@@ -45,7 +45,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     // La portée d'un transporteur ne s'écrit plus ici : deux formulaires sur
     // la même colonne, c'est un jour où l'un écrase l'autre. Elle est passée
     // sur « Dostawa », où l'on voit en même temps le coût du colis et le poids
-    // maximum — les deux nombres sans lesquels on la réglait à l'aveugle.
+    // maximum, les deux nombres sans lesquels on la réglait à l'aveugle.
 }
 
 $countries = $pdo->query("SELECT * FROM wsm_countries ORDER BY sort_order, name_pl")->fetchAll();
@@ -79,17 +79,17 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kraje i VAT' => null]);
 
   <div class="rule">
     <h2>Jak liczony jest VAT</h2>
-    <p>Stawka nie jest ustawiana ręcznie — wynika z kraju dostawy i z numeru VAT UE potwierdzonego w VIES.</p>
+    <p>Stawka nie jest ustawiana ręcznie, wynika z kraju dostawy i z numeru VAT UE potwierdzonego w VIES.</p>
     <div class="tablewrap">
     <table class="rwd">
       <thead><tr><th>Kraj dostawy</th><th>Numer VAT UE</th><th>Stawka</th></tr></thead>
       <tbody>
-      <tr><td data-l="Kraj dostawy"><b>Polska</b> — rynek krajowy</td>
+      <tr><td data-l="Kraj dostawy"><b>Polska</b>, rynek krajowy</td>
           <td data-l="Numer VAT UE">obojętne</td>
           <td data-l="Stawka"><b>polski VAT (23 %)</b></td></tr>
       <tr><td data-l="Kraj dostawy">Inny kraj UE</td>
           <td data-l="Numer VAT UE">potwierdzony w VIES jako <b>ważny</b></td>
-          <td data-l="Stawka"><b>0 % — odwrotne obciążenie</b></td></tr>
+          <td data-l="Stawka"><b>0 %, odwrotne obciążenie</b></td></tr>
       <tr><td data-l="Kraj dostawy">Inny kraj UE</td>
           <td data-l="Numer VAT UE">brak, błędny lub VIES nie odpowiedział</td>
           <td data-l="Stawka">polski VAT</td></tr>
@@ -99,8 +99,8 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kraje i VAT' => null]);
     <div class="warnbox">
       <b>Uwaga na próg OSS.</b> Klient prywatny z innego kraju UE płaci u nas polski VAT. Jest to poprawne
       dopiero do progu 10 000 € rocznej sprzedaży wysyłkowej do UE. Po jego przekroczeniu trzeba naliczać
-      stawkę kraju odbiorcy (procedura OSS) — wtedy ten ekran wymaga rozbudowy o stawki krajowe.
-      <br><b>Zwolnienie 0 % wymaga też dowodu wywozu towaru</b> do innego kraju UE — sam numer VAT nie wystarczy.
+      stawkę kraju odbiorcy (procedura OSS), wtedy ten ekran wymaga rozbudowy o stawki krajowe.
+      <br><b>Zwolnienie 0 % wymaga też dowodu wywozu towaru</b> do innego kraju UE, sam numer VAT nie wystarczy.
     </div>
   </div>
 
@@ -114,7 +114,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kraje i VAT' => null]);
     <input type="hidden" name="_t" value="<?= h($csrf) ?>">
     <div class="panel">
       <h2>Gdzie sprzedajemy</h2>
-      <p class="sub">Zaznaczone kraje pojawiają się w kasie sklepu. Polska jest zawsze otwarta — to kraj siedziby.</p>
+      <p class="sub">Zaznaczone kraje pojawiają się w kasie sklepu. Polska jest zawsze otwarta, to kraj siedziby.</p>
       <div class="grid">
         <?php foreach ($countries as $c): $home = $c['code'] === 'PL'; ?>
         <label class="c<?= $home ? ' home' : '' ?>">
@@ -137,9 +137,9 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Kraje i VAT' => null]);
           // un poids et un coût de colis. Elles étaient sur le même écran par
           // commodité, et l'on réglait la portée sans voir aucun des nombres
           // qui la rendent tenable. La portée a donc suivi le tarif. ?>
-    <p class="sub">Który przewoźnik dokąd jeździ — razem z ceną, kosztem paczki i maksymalną
-      wagą — ustawia się na ekranie <a href="dostawa.php"><b>Dostawa</b></a>.
-      Kraj otwarty tutaj, ale <b>bez przewoźnika</b>, nie pozwoli złożyć zamówienia —
+    <p class="sub">Który przewoźnik dokąd jeździ, razem z ceną, kosztem paczki i maksymalną
+      wagą, ustawia się na ekranie <a href="dostawa.php"><b>Dostawa</b></a>.
+      Kraj otwarty tutaj, ale <b>bez przewoźnika</b>, nie pozwoli złożyć zamówienia,
       i kasa powie to wprost.</p>
     <div class="ship">
       <?php foreach ($methods as $m): ?>

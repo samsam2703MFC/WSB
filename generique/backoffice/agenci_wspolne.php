@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  agenci_wspolne.php — ce que partagent les écrans « Agenci AI » de la
+//  agenci_wspolne.php, ce que partagent les écrans « Agenci AI » de la
 //  console (agenci, firmy, zuzycie, modele). Pas un écran : inclus seulement.
 // ============================================================================
 declare(strict_types=1);
@@ -57,4 +57,4 @@ function agenci_etat(string $e): string {
 
 function agenci_usd(int $micro): string { return '$' . number_format($micro / 1e6, 2, ',', ' '); }
 function agenci_zl(int $grosze): string { return number_format($grosze / 100, 2, ',', ' ') . ' zł'; }
-function agenci_data(?string $d, bool $godz = false): string { return $d ? date($godz ? 'd.m.Y H:i' : 'd.m.Y', (int) strtotime($d)) : '—'; }
+function agenci_data(?string $d, bool $godz = false): string { return $d ? date($godz ? 'd.m.Y H:i' : 'd.m.Y', (int) strtotime($d)) : '-'; }

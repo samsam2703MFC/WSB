@@ -1,6 +1,6 @@
 <?php
 // ============================================================================
-//  logowanie_api.php — l'entrée générale WSB, côté siège (php-api/logowanie_wsb.php).
+//  logowanie_api.php, l'entrée générale WSB, côté siège (php-api/logowanie_wsb.php).
 //
 //  Les consoles (boutiques, projets) y demandent, par une requête SIGNÉE avec la
 //  clé de leur site : l'état de l'entrée par SMS (stan), l'envoi d'un code (kod),
@@ -31,7 +31,7 @@ $pdo = wsb_pdo();
 if (!$pdo) { http_response_code(503); exit('{"blad":"centrala"}'); }
 wsb_schema($pdo);
 
-// Les sites du serveur : ses boutiques et ses projets — seuls ceux-là peuvent parler.
+// Les sites du serveur : ses boutiques et ses projets, seuls ceux-là peuvent parler.
 $boutiques = array_keys(wsb_sklepy_serwera());
 $strony = array_merge($boutiques, array_keys(wsb_projekty_serwera()));
 [$code, $cialo, $podpis] = wsb_log_obsluz($pdo, (string) file_get_contents('php://input'),

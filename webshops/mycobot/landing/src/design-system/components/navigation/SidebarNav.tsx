@@ -7,7 +7,7 @@ import { Badge } from '../core/Badge';
 export interface SidebarItem {
   value: string;
   label: string;
-  /** Icon name from public/icons — required; every nav row carries a glyph. */
+  /** Icon name from public/icons, required; every nav row carries a glyph. */
   icon: string;
   /** Trailing count for queues needing attention. */
   count?: number;
@@ -26,9 +26,9 @@ export interface SidebarNavProps {
   onSelect?: (value: string) => void;
   /** Icon-only 68px rail. */
   collapsed?: boolean;
-  /** Slot above the sections — the logo lockup. */
+  /** Slot above the sections, the logo lockup. */
   header?: React.ReactNode;
-  /** Slot pinned to the bottom — account switcher, support link. */
+  /** Slot pinned to the bottom, account switcher, support link. */
   footer?: React.ReactNode;
   style?: React.CSSProperties;
 }

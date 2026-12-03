@@ -1,4 +1,4 @@
-# MyCobotBuddy — design system
+# MyCobotBuddy, design system
 
 Boutique d'accessoires et de formations pour cobots, avec une offre SaaS.
 
@@ -7,9 +7,9 @@ boutique commune, **ultra-minimaliste**, aux couleurs de **Trooper** (« Troop �
 l'assistant IA de la société), avec **seulement le logo de Troop, de temps en
 temps, petit**. Pas de mascotte en grand, pas d'effets « dessin animé ».
 Le même jour, des précisions : **le vrai Troop, en bleu, comme logo**, et **pas de
-pilules — des rectangles aux coins arrondis partout, un trait plus fin**.
+pilules, des rectangles aux coins arrondis partout, un trait plus fin**.
 
-Source des couleurs et du logo : le handoff « Trooper — assistant IA mobile »
+Source des couleurs et du logo : le handoff « Trooper, assistant IA mobile »
 (28/11/2026), planches du robot (`packs/`).
 
 ## Ce que la boutique reçoit
@@ -19,7 +19,7 @@ Source des couleurs et du logo : le handoff « Trooper — assistant IA mobile �
 | `--brand-700` / `--brand-900` | `#1B1F4B` | la marine de Troop : contours et écran du robot |
 | `--action` / `--on-action` | `#1B1F4B` / `#FFFFFF` | UN bouton : la pilule marine, partout |
 | `--accent-500` | `#1B1F4B` | monochrome : l'accent est la marine |
-| `--accent-400` | `#FFC933` | le jaune de Troop (yeux, antenne) — seulement en sur-titre sur fond marine |
+| `--accent-400` | `#FFC933` | le jaune de Troop (yeux, antenne), seulement en sur-titre sur fond marine |
 | `--accent-600` (sur-titres sur clair) | `#5C5F7E` | gris marine discret (6:1 sur blanc) |
 | `--paper` (fond de page) | `#FFFFFF` | blanc, comme chez Apple |
 | `--paper-soft` (bandes, pied) | `#F5F5F8` | le `#F5F5F7` d'Apple, à peine teinté lavande |
@@ -35,7 +35,7 @@ Wygląd : boutons à la couleur de marque (`przyciski: marka`), Inter pour tout.
 
 ## Le logo de Troop, et où il paraît
 
-`assets/logo.svg` : **le vrai Troop, en entier** — la planche TRP-001
+`assets/logo.svg` : **le vrai Troop, en entier**, la planche TRP-001
 « Content » tirée telle quelle du handoff (tête, corps, bras ; contour marine,
 écran marine, yeux jaunes), posée sur une tuile bleue `#3D5AFE` aux coins
 arrondis, comme une icône d'app. Il est dans l'en-tête, le pied et l'onglet.
@@ -81,14 +81,14 @@ segmenté :
   « Écoute » de la palette du handoff). Sources : `assets/troop/troop-saas-*.svg`.
 
 **Asystenci zawodowi** (assistants métier, 29/11/2026) : en tête de la page
-Rozwiązania, 20 postes tenus par un cobot assisté par IA — 6 en alimentaire
+Rozwiązania, 20 postes tenus par un cobot assisté par IA, 6 en alimentaire
 (Nadziewacz ciast, Krojący wypieki, Pakowacz, Układacz na tacki, Pomocnik
 piekarza, Operator pakowarki), 8 en industrie (Spawacz, Operator CNC,
 Operator prasy, Operator wtryskarki, Montażysta, Operator wkrętarki,
 Szlifierz, Operator klejenia), 6 en logistique (Depaletyzator, Paletyzator,
 Kompletujący zamówienia, Pakowacz e-commerce, Sortujący paczki, Operator
 załadunku taśmy). Un kit avec `rola` (le poste) et `branza` (spozywcza,
-przemysl, logistyka — noms dans `branze`) est un assistant ; `ai` désigne la
+przemysl, logistyka, noms dans `branze`) est un assistant ; `ai` désigne la
 licence logicielle du kit (monitoring, maintenance prédictive ou programmation
 hors ligne), marquée « AI » sur la carte. « Zatrudnij asystenta » met tout le
 kit au panier. Les outils spécialisés absents du catalogue (torche de

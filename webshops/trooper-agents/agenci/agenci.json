@@ -5,7 +5,7 @@
    "nom": "Messagerie",
    "fournisseurs": [
     "Gmail (Google Workspace)",
-    "Microsoft 365 — Outlook"
+    "Microsoft 365, Outlook"
    ],
    "acces": "L'administrateur Google Workspace ou Microsoft 365 de l'entreprise autorise l'application.",
    "donnees": "Expéditeurs, objets et contenus des boîtes autorisées.",
@@ -16,7 +16,7 @@
      "nom": "Poczta e-mail",
      "fournisseurs": [
       "Gmail (Google Workspace)",
-      "Microsoft 365 — Outlook"
+      "Microsoft 365, Outlook"
      ],
      "acces": "Administrator Google Workspace lub Microsoft 365 w firmie autoryzuje aplikację.",
      "donnees": "Nadawcy, tematy i treść udostępnionych skrzynek.",
@@ -27,7 +27,7 @@
      "nom": "Email",
      "fournisseurs": [
       "Gmail (Google Workspace)",
-      "Microsoft 365 — Outlook"
+      "Microsoft 365, Outlook"
      ],
      "acces": "Your company's Google Workspace or Microsoft 365 administrator authorises the app.",
      "donnees": "Senders, subjects and content of authorised mailboxes.",
@@ -38,7 +38,7 @@
      "nom": "E-mail",
      "fournisseurs": [
       "Gmail (Google Workspace)",
-      "Microsoft 365 — Outlook"
+      "Microsoft 365, Outlook"
      ],
      "acces": "De Google Workspace- of Microsoft 365-beheerder van het bedrijf geeft de app toegang.",
      "donnees": "Afzenders, onderwerpen en inhoud van de toegestane mailboxen.",
@@ -51,7 +51,7 @@
    "nom": "Agenda",
    "fournisseurs": [
     "Google Agenda",
-    "Microsoft 365 — Calendrier"
+    "Microsoft 365, Calendrier"
    ],
    "acces": "Chaque personne autorise son agenda, ou l'administrateur pour l'entreprise.",
    "donnees": "Disponibilités et événements des agendas autorisés.",
@@ -62,7 +62,7 @@
      "nom": "Kalendarz",
      "fournisseurs": [
       "Kalendarz Google",
-      "Microsoft 365 — Kalendarz"
+      "Microsoft 365, Kalendarz"
      ],
      "acces": "Każda osoba autoryzuje swój kalendarz albo administrator robi to dla całej firmy.",
      "donnees": "Dostępność i wydarzenia w udostępnionych kalendarzach.",
@@ -73,7 +73,7 @@
      "nom": "Calendar",
      "fournisseurs": [
       "Google Calendar",
-      "Microsoft 365 — Calendar"
+      "Microsoft 365, Calendar"
      ],
      "acces": "Each person authorises their own calendar, or the administrator does so for the whole company.",
      "donnees": "Availability and events from authorised calendars.",
@@ -84,7 +84,7 @@
      "nom": "Agenda",
      "fournisseurs": [
       "Google Agenda",
-      "Microsoft 365 — Agenda"
+      "Microsoft 365, Agenda"
      ],
      "acces": "Iedere medewerker geeft toegang tot de eigen agenda, of de beheerder doet dat voor het hele bedrijf.",
      "donnees": "Beschikbaarheid en afspraken in de toegestane agenda's.",
@@ -383,7 +383,7 @@
    },
    "accroche": {
     "fr": "Emails, agenda, comptes rendus et relances, préparés pour vous.",
-    "pl": "E-maile, kalendarz, notatki ze spotkań i przypomnienia — przygotowane za Ciebie.",
+    "pl": "E-maile, kalendarz, notatki ze spotkań i przypomnienia, przygotowane za Ciebie.",
     "en": "Emails, calendar, meeting notes and follow-ups, prepared for you.",
     "nl": "E-mails, agenda, verslagen en herinneringen, voor u voorbereid."
    },

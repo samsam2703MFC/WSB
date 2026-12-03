@@ -1,5 +1,5 @@
 /* ============================================================================
-   Mister Szoko — boutique. Composée uniquement avec les jetons du design
+   Mister Szoko, boutique. Composée uniquement avec les jetons du design
    system (tokens.css) : chocolat / crème / caramel, Plus Jakarta Sans +
    Mulish + DM Mono, coins doux, ombres chaudes, motion « melt ».
    Aucune couleur en dur en dehors des ombres translucides du DS.
@@ -59,7 +59,7 @@ h3 { font-family: var(--font-display); font-size: var(--text-lg); color: var(--t
 .btn--ghost:hover { background: var(--surface-raised); }
 .btn--sm { padding: 8px 16px; font-size: var(--text-xs); }
 /* « Dodaj do koszyka » est un btn--sm : 33 px de haut sur un telephone, sous
-   la barre du tactile. C'est LE bouton de la boutique — le rater une fois sur
+   la barre du tactile. C'est LE bouton de la boutique, le rater une fois sur
    trois, c'est un panier qu'on ne remplit pas. La taille visuelle ne change
    pas sur un ecran pointe a la souris ; seule la zone touchable grandit. */
 @media (pointer: coarse), (max-width: 760px) {
@@ -96,7 +96,7 @@ h3 { font-family: var(--font-display); font-size: var(--text-lg); color: var(--t
            letter-spacing: var(--tracking-wide); color: var(--text-muted); padding: 5px 9px; border-radius: var(--radius-badge, 8px); }
 .langs a:hover { color: var(--text-strong); }
 /* Trois cibles collées de 32 × 27 px : sur un pouce, on vise PL et on touche
-   UA. Sous la barre du tactile on les élargit — la pastille garde sa taille
+   UA. Sous la barre du tactile on les élargit, la pastille garde sa taille
    visuelle, c'est la zone touchable qui grandit. */
 @media (max-width: 760px) {
   .langs a { min-width: 44px; min-height: 40px; display: inline-flex;
@@ -145,7 +145,7 @@ h3 { font-family: var(--font-display); font-size: var(--text-lg); color: var(--t
 .card:hover { transform: var(--lift); box-shadow: var(--shadow-md); border-color: var(--brand-300); }
 .card-media { display: block; position: relative; }
 /* « cover » remplit le cadre en COUPANT ce qui dépasse. Sur une photo de
-   tablette prise debout — 600 × 1000 — le cadre 4/3 en jetait 40 % : les deux
+   tablette prise debout, 600 × 1000, le cadre 4/3 en jetait 40 % : les deux
    extrémités du produit, précisément ce qu'on regarde avant d'acheter.
    « contain » garde la photo entière ; c'est le CADRE qui tient le rythme de
    la grille, plus l'image. Le fond crème fait de la marge une intention. */
@@ -174,7 +174,7 @@ h3 { font-family: var(--font-display); font-size: var(--text-lg); color: var(--t
 /* Visuel de repli : un dégradé aux couleurs du produit, pas un cadre vide. */
 .visual { position: relative; display: grid; place-items: center; }
 /* Pastille sombre translucide : la mention reste lisible aussi bien sur le
-   chocolat noir que sur le dégradé crème de la chocolat blanc — où du texte
+   chocolat noir que sur le dégradé crème de la chocolat blanc, où du texte
    crème sur fond crème disparaissait purement et simplement. */
 .visual-mark { font-family: var(--font-mono); font-size: var(--text-sm); letter-spacing: var(--tracking-caps);
                color: var(--paper-50); background: rgba(28, 13, 6, 0.34);
@@ -184,16 +184,16 @@ h3 { font-family: var(--font-display); font-size: var(--text-lg); color: var(--t
 .product { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); align-items: start; margin-top: var(--space-5); }
 /* Sur la fiche, c'est encore plus vrai : on décide d'acheter en regardant.
    Une photo recadrée montre le milieu d'un produit dont on ne verra jamais
-   les bords — et rien ne signale qu'il manque quelque chose. */
+   les bords, et rien ne signale qu'il manque quelque chose. */
 /* SANS FOND ni ombre. Le cadre crème rendait le vide visible : une photo
    haute flottait dans un panneau clair qui se lisait comme un défaut, pas
    comme une marge. Le cadre garde sa place (aspect-ratio), l'image s'y centre,
-   et rien ne se dessine autour — l'ombre aurait tracé un rectangle plus grand
+   et rien ne se dessine autour, l'ombre aurait tracé un rectangle plus grand
    que la photo. */
 .product-photo { aspect-ratio: 1 / 1; width: 100%; object-fit: contain;
                  border-radius: var(--radius-xl); }
 /* La galerie (lib.php : product_galeria) : une bande de photos qu'on fait
-   glisser au doigt, et les miniatures dessous — des ancres, même sans JS. */
+   glisser au doigt, et les miniatures dessous, des ancres, même sans JS. */
 .galeria-tor { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
                overscroll-behavior-x: contain; scrollbar-width: none; }
 .galeria-tor::-webkit-scrollbar { display: none; }
@@ -279,7 +279,7 @@ h3 { font-family: var(--font-display); font-size: var(--text-lg); color: var(--t
 .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: var(--space-4); }
 .field label { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--text-strong); }
 /* Cocher/radio exclus : sans cette exception ils héritent de `width: 100%`
-   et d'un padding de champ texte — la case du règlement s'étalait sur toute
+   et d'un padding de champ texte, la case du règlement s'étalait sur toute
    la largeur, l'étiquette rejetée hors du cadre. */
 .field input:not([type="checkbox"]):not([type="radio"]), .field textarea {
   font-family: var(--font-sans); font-size: var(--text-md); color: var(--text-strong);
@@ -349,7 +349,7 @@ h3 { font-family: var(--font-display); font-size: var(--text-lg); color: var(--t
 }
 
 /* ============================================================================
-   Sections éditoriales reprises de la landing — la boutique et la page de
+   Sections éditoriales reprises de la landing, la boutique et la page de
    marque ne font plus qu'une. Mêmes jetons, mêmes règles.
    ============================================================================ */
 
@@ -384,7 +384,7 @@ h3 { font-family: var(--font-display); font-size: var(--text-lg); color: var(--t
 .totals .rc { color: var(--sale-strong); font-weight: var(--weight-semibold); }
 
 /* Rupture assumée et remise au poids : deux informations qui doivent se voir
-   sans crier — l'une rassure, l'autre récompense. */
+   sans crier, l'une rassure, l'autre récompense. */
 .ondemand { color: var(--accent-600); text-transform: uppercase; font-size: var(--text-2xs);
             letter-spacing: var(--tracking-wide); }
 .totals .disc { color: var(--success); font-weight: var(--weight-semibold); }
@@ -451,7 +451,7 @@ h3 { font-family: var(--font-display); font-size: var(--text-lg); color: var(--t
 /* ---- Sélecteur de Paczkomat sur carte ---------------------------------------
    LE POINT QUI DÉCIDE DE TOUT : `inpost-geowidget` est un élément inconnu du
    navigateur tant que le script d'InPost n'a pas défini le composant. Un
-   élément inconnu est `display: inline` et haut de ZÉRO pixel — sans hauteur
+   élément inconnu est `display: inline` et haut de ZÉRO pixel, sans hauteur
    explicite, la carte se charge parfaitement et reste invisible. On la
    dimensionne donc ici, et pas dans le script : le CSS arrive toujours, lui.
 
@@ -467,7 +467,7 @@ h3 { font-family: var(--font-display); font-size: var(--text-lg); color: var(--t
             border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
             border-radius: var(--radius-md); max-width: 62ch; }
 /* La sortie de secours, montrée tant que la carte est ouverte. Elle n'annonce
-   pas une panne — elle rappelle que le champ au-dessus marche toujours — donc
+   pas une panne, elle rappelle que le champ au-dessus marche toujours, donc
    elle se lit comme une note, pas comme une alerte. C'est ce qui sauve la
    commande le jour où la carte se dessine mais refuse le jeton. */
 .geo-help { margin-top: var(--space-3); font-size: var(--text-sm);
@@ -478,7 +478,7 @@ h3 { font-family: var(--font-display); font-size: var(--text-lg); color: var(--t
    script d'InPost n'est jamais arrivé : l'élément reste inconnu, mais il prend
    quand même ses 460 px, et le client se retrouve devant un grand cadre vide
    que rien n'explique. Pire, le repli qui devait le prévenir mesure une
-   hauteur — donc il se tait. On ne dimensionne qu'une fois le composant
+   hauteur, donc il se tait. On ne dimensionne qu'une fois le composant
    réellement défini. */
 .geo-box inpost-geowidget:defined { display: block; width: 100%; height: min(60vh, 460px); }
 
@@ -499,7 +499,7 @@ h3 { font-family: var(--font-display); font-size: var(--text-lg); color: var(--t
 .rayons.rayons--pod a { font-size: var(--text-sm); padding: 6px 12px; }
 
 /* Le prix au kilo : discret, mais lisible. Il répond à la question qu'on se
-   pose entre un format 1 kg et un format 3 kg — sans obliger à la calculer. */
+   pose entre un format 1 kg et un format 3 kg, sans obliger à la calculer. */
 .za-kg { display: block; font-size: var(--text-2xs); color: var(--text-muted);
          font-weight: var(--weight-regular); letter-spacing: 0; margin-top: 2px; }
 .price--lg .za-kg { font-size: var(--text-xs); margin-top: 4px; }
@@ -519,7 +519,7 @@ h3 { font-family: var(--font-display); font-size: var(--text-lg); color: var(--t
 .form--suivi .field small { display: block; margin-top: 4px; color: var(--text-muted); font-size: var(--text-xs); }
 
 /* La réclamation : un lien qu'on déplie, pas un pavé qui s'impose.
-   Quatre-vingt-dix-neuf commandes sur cent se passent bien — leur page n'a
+   Quatre-vingt-dix-neuf commandes sur cent se passent bien, leur page n'a
    pas à s'ouvrir sur un formulaire qui suggère un problème. */
 details.claim { margin-top: var(--space-6); border-top: 1px solid var(--border-subtle); padding-top: var(--space-5); }
 details.claim > summary { cursor: pointer; font-weight: 600; font-size: inherit; /* --text-base n'a jamais existé : la règle héritait déjà */
@@ -559,7 +559,7 @@ details.claim > *:not(summary) { margin-top: var(--space-3); }
 .legal-sec strong { font-weight: 600; }
 
 /* La case de la caisse porte maintenant deux liens : ils doivent se voir
-   comme des liens, sinon personne ne les ouvre — et c'est justement ce que
+   comme des liens, sinon personne ne les ouvre, et c'est justement ce que
    l'opérateur de paiement veut éviter. */
 .check a { color: var(--brand-700); text-decoration: underline; }
 
@@ -649,7 +649,7 @@ details.claim > *:not(summary) { margin-top: var(--space-3); }
 .ogloszenie strong { color: inherit; }
 
 /* ============================================================================
-   La vitrine demandée par l'équipe en octobre 2026 — nom et logo, illustration,
+   La vitrine demandée par l'équipe en octobre 2026, nom et logo, illustration,
    icônes, bandeau du haut, contact, logos de livraison et de paiement, fiche
    produit en trois blocs. Mêmes jetons que le reste : le thème de Wygląd
    s'applique à tout ce qui suit.
@@ -827,7 +827,7 @@ details.claim > *:not(summary) { margin-top: var(--space-3); }
 }
 
 /* ============================================================================
-   Zwroty — l'adresse où renvoyer un colis (exigée par tpay) : une page à
+   Zwroty, l'adresse où renvoyer un colis (exigée par tpay) : une page à
    part, une ligne en pied de page, une ligne dans le formulaire de la
    commande. L'adresse se lit d'un coup d'œil et se recopie telle quelle.
    ============================================================================ */
@@ -850,7 +850,7 @@ details.claim > *:not(summary) { margin-top: var(--space-3); }
 /* Cinq liens en haut depuis « Zwroty » : sur une tablette, en ukrainien
    surtout, la barre ne tenait plus et poussait la page hors de l'écran. Les
    écarts se resserrent d'abord ; sous 1000 px, le menu passe sur sa propre
-   ligne, sous le logo, et défile de côté s'il le faut encore — rien n'est
+   ligne, sous le logo, et défile de côté s'il le faut encore, rien n'est
    caché, rien ne déborde. Sous 640 px il disparaît comme avant (le pied de
    page porte les mêmes liens). */
 @media (max-width: 1180px) {
@@ -865,8 +865,8 @@ details.claim > *:not(summary) { margin-top: var(--space-3); }
 }
 
 /* ============================================================================
-   L'HABIT « APPLE » (fin octobre 2026) — la maquette validée par l'équipe,
-   « Szoko Shop — UX style Apple » : papier blanc, bandes gris chaud, titres
+   L'HABIT « APPLE » (fin octobre 2026), la maquette validée par l'équipe,
+   « Szoko Shop, UX style Apple » : papier blanc, bandes gris chaud, titres
    gras et serrés, boutons pleins couleur de marque, photos produit posées
    sur du blanc (leur propre fond est blanc : sur du crème, elles faisaient
    un rectangle). Tout ce qui suit l'emporte sur l'habit précédent là où les
@@ -1101,7 +1101,7 @@ h3 { font-weight: var(--weight-bold); }
 .site-foot .foot-links a:hover { color: var(--text-strong); text-decoration: underline; }
 
 /* ============================================================================
-   LA FICHE PRODUIT — la page d'achat Apple : la photo dans un panneau blanc
+   LA FICHE PRODUIT, la page d'achat Apple : la photo dans un panneau blanc
    qui reste en vue, à droite la quantité en cartes, le palier, la livraison,
    le total et le bouton ; en bas, une barre d'achat qui suit la lecture.
    ============================================================================ */
@@ -1176,7 +1176,7 @@ h3 { font-weight: var(--weight-bold); }
    bouton est à l'écran (shop.js). */
 .kup-pasek { position: sticky; bottom: 12px; z-index: 15; margin-top: 40px;
              transition: transform .3s var(--ease-out), opacity .3s var(--ease-out), visibility 0s; }
-/* Cachée, elle sort aussi du clavier et des lecteurs d'écran (visibility) —
+/* Cachée, elle sort aussi du clavier et des lecteurs d'écran (visibility),
    après le glissement, pas avant : le délai garde l'animation. */
 .kup-pasek.is-ukryty { transform: translateY(140%); opacity: 0; pointer-events: none; visibility: hidden;
                        transition: transform .3s var(--ease-out), opacity .3s var(--ease-out), visibility 0s .3s; }
@@ -1202,7 +1202,7 @@ h3 { font-weight: var(--weight-bold); }
 @media (max-width: 900px) { .product-media { position: static; } }
 
 /* ============================================================================
-   LE PANIER — le « Sac » d'Apple : le montant dans le titre et le bouton de
+   LE PANIER, le « Sac » d'Apple : le montant dans le titre et le bouton de
    la caisse en haut, les lignes séparées par des filets, la livraison en
    cartes illustrées, le récapitulatif à droite. Le comportement ne change
    pas : shop.js remplace toujours [data-koszyk] par la réponse du serveur.
@@ -1362,7 +1362,7 @@ h3 { font-weight: var(--weight-bold); }
 
 /* ---- Bannière cookies (zgody.js) ------------------------------------------
    En bas, sans voile : la page reste lisible et utilisable derrière. Les deux
-   choix principaux ont le même poids visuel — refuser ne doit pas être plus
+   choix principaux ont le même poids visuel, refuser ne doit pas être plus
    difficile qu'accepter. */
 .zgody { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 60;
          display: flex; justify-content: center; pointer-events: none; }
@@ -1404,7 +1404,7 @@ h3 { font-weight: var(--weight-bold); }
 .cena-jedn { font-size: .62em; font-weight: var(--weight-medium); color: var(--text-muted); letter-spacing: 0; }
 
 /* ===========================================================================
-   Warsztat — la vitrine (26.11.2026). Quatre colonnes au bureau, deux au
+   Warsztat, la vitrine (26.11.2026). Quatre colonnes au bureau, deux au
    téléphone avec un « + » sur la photo ; les promesses en une bande de faits.
    Le design system de chaque boutique (theme.css) passe toujours après.
    =========================================================================== */
@@ -1460,8 +1460,8 @@ main > .obietnice-pas:first-child { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { .insta-item img { transition: none; } }
 
 /* ---- L'assistant d'achat (Układ strony → « asystent ») ----------------------
-   Sous la photo : une FRISE HORIZONTALE d'étapes numérotées — rayon, sorte,
-   modèle, quantité — puis, dessous, les choix de l'étape en cours ; le panier
+   Sous la photo : une FRISE HORIZONTALE d'étapes numérotées, rayon, sorte,
+   modèle, quantité, puis, dessous, les choix de l'étape en cours ; le panier
    au bout. Une carte sobre : un filet, pas d'ombre ; la marque l'habille par
    ses jetons et, si elle en a un, y pose son personnage (.asystent-postac). */
 .asystent { padding-top: clamp(16px, 2.4vw, 28px); }
