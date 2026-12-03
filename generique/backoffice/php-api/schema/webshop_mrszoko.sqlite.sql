@@ -1448,6 +1448,7 @@ CREATE TABLE IF NOT EXISTS wsm_ai_membres (
   created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   last_login   TEXT NULL,
   telephone    TEXT NOT NULL DEFAULT '',
+  email_verifie INTEGER NOT NULL DEFAULT 1,
   UNIQUE (firma_id, email)
 );
 CREATE INDEX IF NOT EXISTS ix_wsm_ai_membres_email ON wsm_ai_membres (email);

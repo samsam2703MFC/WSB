@@ -1784,6 +1784,7 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_membres` (
   `created_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `last_login`   DATETIME NULL,
   `telephone`    VARCHAR(20)  NOT NULL DEFAULT '',
+  `email_verifie` TINYINT(1)  NOT NULL DEFAULT 1,
   PRIMARY KEY (`id`),
   UNIQUE KEY `ux_wsm_ai_membres` (`firma_id`, `email`),
   KEY `ix_wsm_ai_membres_email` (`email`),

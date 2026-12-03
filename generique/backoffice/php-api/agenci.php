@@ -711,10 +711,11 @@ function wsm_ai_essai_code(PDO $pdo, string $tel, string $email, int $firmaId, s
 /**
  * Le code de l'essai est juste : le numéro est posé sur la SEULE ligne propriétaire de cette entreprise (jamais sur
  * les autres lignes de l'adresse : une adresse usurpée ne reçoit pas les invitations de son vrai titulaire) et elle passe active.
+ * L'adresse reste « non prouvée » (email_verifie = 0) : son vrai titulaire la reprend par un lien e-mail.
  */
 function wsm_ai_essai_confirmer(PDO $pdo, int $firmaId, string $email, string $tel): bool {
     if ($firmaId <= 0 || !wsm_ai_tel_valide($tel)) return false;
-    $st = $pdo->prepare("UPDATE wsm_ai_membres SET telephone = ?, statut = 'actif', last_login = ?
+    $st = $pdo->prepare("UPDATE wsm_ai_membres SET telephone = ?, statut = 'actif', last_login = ?, email_verifie = 0
                           WHERE firma_id = ? AND email = ? AND role = 'proprietaire' AND telephone = '' AND statut <> 'desactive'");
     $st->execute([$tel, wsm_ai_maintenant(), $firmaId, strtolower(trim($email))]);
     return $st->rowCount() === 1;
@@ -741,10 +742,12 @@ function wsm_ai_essai_inscrire(PDO $pdo, array $in, string $ip): array {
     $nom = trim((string) ($in['entreprise'] ?? ''));
     $personne = trim((string) ($in['nom'] ?? ''));
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return [false, wsm_ai_t('Adresse e-mail invalide.'), null, null];
-    $inv = null;
+    $inv = null; $recup = false;
     $jeton = trim((string) ($in['invitation'] ?? ''));
     if ($jeton !== '') {
         $inv = wsm_ai_invitation_lire($pdo, $jeton);
+        // Invitation déjà consommée par un essai resté sans code (envoi SMS échoué) : on la rejoue pour renvoyer un code.
+        if (!$inv && wsm_ai_sms_actif()) { $inv = wsm_ai_invitation_en_attente($pdo, $jeton); $recup = $inv !== null; }
         if (!$inv) return [false, wsm_ai_t('Cette invitation n\'est plus valable : demandez-en une nouvelle.'), null, null];
         if (strtolower(trim((string) $inv['email'])) !== $email) return [false, wsm_ai_t('Cette invitation est adressée à une autre adresse e-mail.'), null, null];
         if ($nom === '') $nom = trim((string) $inv['firma_nom']);
@@ -762,11 +765,11 @@ function wsm_ai_essai_inscrire(PDO $pdo, array $in, string $ip): array {
 
     // Un espace existe déjà pour cette adresse (propriétaire) dans cette marque : on renvoie un lien, sans en créer un second.
     if ($inv) {
-        $st = $pdo->prepare("SELECT f.id, f.etat, m.telephone FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id
+        $st = $pdo->prepare("SELECT f.id, f.etat, m.telephone, m.statut, m.last_login FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id
                               WHERE m.email = ? AND m.role = 'proprietaire' AND f.donnees <> 'supprimees' AND f.marque_id = ? LIMIT 1");
         $st->execute([$email, (int) $inv['marque_id']]);
     } else {
-        $st = $pdo->prepare("SELECT f.id, f.etat, m.telephone FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id LEFT JOIN wsm_ai_marques mq ON mq.id = f.marque_id
+        $st = $pdo->prepare("SELECT f.id, f.etat, m.telephone, m.statut, m.last_login FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id LEFT JOIN wsm_ai_marques mq ON mq.id = f.marque_id
                               WHERE m.email = ? AND m.role = 'proprietaire' AND f.donnees <> 'supprimees'
                                 AND (mq.id IS NULL OR mq.proprietaire_firma_id = f.id) LIMIT 1");
         $st->execute([$email]);
@@ -775,10 +778,15 @@ function wsm_ai_essai_inscrire(PDO $pdo, array $in, string $ip): array {
     if ($existant) {
         // Entreprise encore en attente dont le propriétaire n'a jamais donné de numéro (envoi précédent échoué ou abandonné) :
         // un code vers le numéro saisi, pour CETTE entreprise. Le propriétaire avec numéro garde le lien générique d'avant.
-        if ($sms && $existant['etat'] === 'en_attente' && (string) $existant['telephone'] === '') return wsm_ai_essai_code($pdo, $tel, $email, (int) $existant['id'], $ip);
+        if ($sms && $existant['etat'] === 'en_attente' && (string) $existant['telephone'] === '' && (string) $existant['statut'] === 'invite' && trim((string) $existant['last_login']) === '') return wsm_ai_essai_code($pdo, $tel, $email, (int) $existant['id'], $ip);
         [, , $lien] = wsm_ai_connexion_demander($pdo, $email, $ip);
         return [true, wsm_ai_t('Un espace Trooper existe déjà pour cette adresse : nous vous avons envoyé un lien de connexion.'), $lien, null];
     }
+    // Une invitation rejouée ne crée jamais un second espace.
+    if ($recup) return [false, wsm_ai_t('Cette invitation n\'est plus valable : demandez-en une nouvelle.'), null, null];
+    // Les freins d'abord (sans compter) : un envoi refusé ne laisse ni espace en attente ni invitation consommée.
+    if ($sms && (wsm_ai_sms_frein($pdo, 'sms-ip', $ip, WSM_AI_LIMITE_SMS_IP, false) || wsm_ai_sms_frein($pdo, 'sms-tel', $tel, WSM_AI_LIMITE_SMS_TEL, false)))
+        return [false, wsm_ai_t('Trop de demandes. Réessayez dans quelques minutes.'), null, null];
     $pdo->beginTransaction();
     try {
         $id = wsm_ai_firma_creer($pdo, $nom, $email, 'en_attente', $personne, 'fr', $inv ? (int) $inv['marque_id'] : 0);
@@ -791,6 +799,8 @@ function wsm_ai_essai_inscrire(PDO $pdo, array $in, string $ip): array {
             }
             wsm_ai_invitation_confier($pdo, $inv, $id);
         }
+        // Essai par SMS : le numéro est prouvé, l'adresse non.
+        if ($sms) $pdo->prepare("UPDATE wsm_ai_membres SET email_verifie = 0 WHERE firma_id = ? AND role = 'proprietaire'")->execute([$id]);
         $pdo->commit();
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); return [false, wsm_ai_t('Inscription impossible pour le moment.'), null, null]; }
     wsm_ai_journal($pdo, $id, $email, 'essai_inscription', implode(', ', $choix));

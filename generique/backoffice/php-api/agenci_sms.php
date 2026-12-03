@@ -46,6 +46,8 @@ function wsm_ai_tel_masque(string $e164): string {
 function wsm_ai_sms_pret(PDO $pdo): void {
     wsm_ensure_columns($pdo, 'wsm_ai_membres', [
         'telephone' => ["VARCHAR(20) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
+        // 0 = adresse jamais prouvée (espace d'essai ouvert par SMS) : un numéro non prouvé cède devant l'adresse prouvée par un lien.
+        'email_verifie' => ["TINYINT(1) NOT NULL DEFAULT 1", "INTEGER NOT NULL DEFAULT 1"],
     ]);
     $mysql = wsm_config()['engine'] === 'mysql';
     if (in_array('telephone', wsm_table_columns($pdo, 'wsm_ai_membres'), true)) {
@@ -186,12 +188,20 @@ function wsm_ai_code_verifier(PDO $pdo, string $but, string $tel, string $email,
     return ['wynik' => 'ok', 'firma' => (int) $r['firma_id']];
 }
 
-/** Pose le numéro sur les lignes non désactivées de cette adresse qui n'en ont pas ; ne remplace jamais un numéro. */
+/**
+ * Après un lien e-mail et un code juste : pose le numéro sur les lignes non désactivées de cette adresse qui n'en ont pas,
+ * et le REMPLACE sur celles dont l'adresse n'a jamais été prouvée (email_verifie = 0, essai ouvert par SMS : l'adresse
+ * prouvée l'emporte sur un numéro non prouvé). Un numéro d'une ligne à adresse prouvée n'est jamais remplacé.
+ * Toutes les lignes non désactivées de l'adresse passent alors « adresse prouvée ».
+ */
 function wsm_ai_tel_poser_email(PDO $pdo, string $email, string $tel): int {
     if (!wsm_ai_tel_valide($tel) || trim($email) === '') return 0;
-    $st = $pdo->prepare("UPDATE wsm_ai_membres SET telephone = ? WHERE email = ? AND telephone = '' AND statut <> 'desactive'");
-    $st->execute([$tel, strtolower(trim($email))]);
-    return $st->rowCount();
+    $email = strtolower(trim($email));
+    $st = $pdo->prepare("UPDATE wsm_ai_membres SET telephone = ? WHERE email = ? AND statut <> 'desactive' AND (telephone = '' OR email_verifie = 0)");
+    $st->execute([$tel, $email]);
+    $n = $st->rowCount();
+    $pdo->prepare("UPDATE wsm_ai_membres SET email_verifie = 1 WHERE email = ? AND statut <> 'desactive'")->execute([$email]);
+    return $n;
 }
 
 /** Remplace un numéro par un autre sur toutes les lignes qui le portent. */
@@ -209,9 +219,12 @@ function wsm_ai_email_sans_tel(PDO $pdo, string $email): bool {
     return (int) $st->fetchColumn() > 0;
 }
 
-/** Le lien e-mail ne sert qu'à poser un premier numéro, ou quand le SMS est éteint. */
+/** Le lien e-mail ne sert qu'à poser un premier numéro, à reprendre une adresse dont le numéro n'est pas prouvé, ou quand le SMS est éteint. */
 function wsm_ai_lien_permis(PDO $pdo, string $email): bool {
-    return !wsm_ai_sms_actif() || wsm_ai_email_sans_tel($pdo, $email);
+    if (!wsm_ai_sms_actif() || wsm_ai_email_sans_tel($pdo, $email)) return true;
+    $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_membres WHERE email = ? AND telephone <> '' AND email_verifie = 0 AND statut <> 'desactive'");
+    $st->execute([strtolower(trim($email))]);
+    return (int) $st->fetchColumn() > 0;
 }
 
 /** Un code juste vaut ouverture : les lignes de ce numéro passent actives. */

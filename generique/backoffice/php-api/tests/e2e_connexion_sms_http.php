@@ -279,6 +279,26 @@ $n4->post('?p=essai', ['email' => 'zoe2@essai.test', 'entreprise' => 'Zoe Deux',
 $n4->post('?p=code', ['action' => 'renvoyer']);
 ok('renvoi : nouveau code envoyé', $n4->page() === 'code' && $nb_sms('+48600100402') === 2, $n4->texte());
 
+echo "-- essai squatté : le vrai titulaire de l'adresse reprend l'espace --\n";
+$pdo->exec('DELETE FROM wsm_ai_sms_freins');
+$TA = '+48600100501'; $TV = '+48600100502';
+$a = $nav();
+$a->post('?p=essai', ['entreprise' => 'Squat SARL', 'email' => 'vraie@essai.test', 'agents' => ['commercial'], 'accepte' => '1', 'tel' => '600 100 501']);
+$a->post('?p=code', ['code' => $code_de($TA)]);
+ok('l\'attaquant ouvre son essai sur l\'adresse d\'autrui', $a->page() === 'admin', $a->url);
+$v = $nav();
+$v->post('?p=connexion&par=email', ['email' => 'vraie@essai.test']);
+$ouvrir_lien($v, 'vraie@essai.test');
+ok('le lien e-mail de la victime ouvre une session « portable »', $v->page() === 'portable', $v->url);
+$v->post('?p=portable', ['tel' => '600 100 502']);
+$v->post('?p=code', ['code' => $code_de($TV)]);
+ok('numéro vérifié : l\'espace s\'ouvre', in_array($v->page(), ['admin', 'accueil'], true), $v->url);
+$pdo->exec('DELETE FROM wsm_ai_sms_freins');
+$b = $nav();
+$b->post('?p=connexion', ['tel' => '600 100 501']);
+$b->post('?p=code', ['code' => $code_de($TA)]);
+ok('le code de l\'attaquant n\'ouvre rien', !in_array($b->page(), ['admin', 'accueil'], true), $b->url);
+
 echo "-- repli e-mail --\n";
 $n = $nav();
 $n->get('?p=connexion&par=email');

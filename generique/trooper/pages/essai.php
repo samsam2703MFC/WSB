@@ -13,7 +13,7 @@ $sms = wsm_ai_sms_actif();
 // Une invitation à rejoindre une marque (?i=, depuis la page « Rejoindre ») : l'espace naît dans la marque,
 // à l'adresse invitée. La lire ne la consomme pas ; l'inscription la consomme.
 $jeton = tr_champ('invitation') !== '' ? tr_champ('invitation') : (is_string($_GET['i'] ?? null) ? $_GET['i'] : '');
-$inv = $jeton !== '' ? wsm_ai_invitation_lire($pdo, $jeton) : null;
+$inv = $jeton !== '' ? (wsm_ai_invitation_lire($pdo, $jeton) ?? (wsm_ai_sms_actif() ? wsm_ai_invitation_en_attente($pdo, $jeton) : null)) : null;
 if ($jeton !== '' && !$inv && !tr_post()) { $msg = t('Cette invitation n\'est plus valable : demandez-en une nouvelle.'); $kind = 'err'; }
 if (tr_post()) {
     // Des champs texte, et des agents en liste de textes : un « champ[] » forgé ne devient jamais « Array ».

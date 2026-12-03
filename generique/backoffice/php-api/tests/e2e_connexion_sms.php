@@ -279,6 +279,69 @@ $nm = count($mails);
 ok('SMS inactif : lien e-mail, pas de code', $o && $c6 === null && count($mails) === $nm + 1 && str_contains($mails[$nm]['subject'] ?? json_encode($mails[$nm]), 'essai'), [$o, $m]);
 wsm_config_overlay(['smsapi' => ['token' => 't', 'nadawca' => 'Trooper']]);
 
+
+echo "\n-- essai par invitation de marque : freins et reprise --\n";
+$fFr = wsm_ai_firma_creer($pdo, 'Franchiseur SMS', 'fr@x.test', 'essai');
+$pdo->prepare("UPDATE wsm_ai_membres SET statut = 'actif' WHERE firma_id = ?")->execute([$fFr]);
+$frF = wsm_ai_firma($pdo, $fFr); $frM = wsm_ai_membre($pdo, $fFr, 'fr@x.test');
+$jeton_inv = function (string $email) use ($pdo, $frF, $frM, &$mails): string {
+    $n = count($mails);
+    $r = wsm_ai_invitation_creer($pdo, $frF, $frM, $email, 'Franchisé SMS', []);
+    for ($i = count($mails) - 1; $i >= $n; $i--) if (preg_match('/\b([a-f0-9]{48})\b/', $mails[$i]['body'], $m)) return $m[1];
+    return is_string($r[2] ?? null) && preg_match('/([a-f0-9]{48})/', $r[2], $m) ? $m[1] : '';
+};
+$jI = $jeton_inv('fz@x.test');
+ok('une invitation de marque existe', strlen($jI) === 48);
+// a. IP saturée : refus AVANT toute création, invitation intacte.
+$ipx = '4.4.4.4';
+for ($i = 0; $i < 10; $i++) $pdo->prepare("INSERT INTO wsm_ai_sms_freins (sorte, cle, quand) VALUES ('sms-ip', ?, ?)")->execute([$ipx, time()]);
+$av = $nf();
+$r = wsm_ai_essai_inscrire($pdo, ['email' => 'fz@x.test', 'telephone' => '600 666 001', 'entreprise' => 'Franchisé SMS', 'agents' => ['commercial'], 'accepte' => 1, 'invitation' => $jI], $ipx);
+ok('frein IP atteint : refus, aucune entreprise, invitation encore valable', !$r[0] && $r[3] === null && $nf() === $av && wsm_ai_invitation_lire($pdo, $jI) !== null, $r[1]);
+$pdo->exec("DELETE FROM wsm_ai_sms_freins WHERE cle = '$ipx'");
+// c. Envoi en échec : l'invitation est consommée, l'espace en attente ; le formulaire rejoué avec le jeton renvoie un code pour le même espace.
+putenv("WSM_AI_SMS_FICHIER=$tmp/dossier-inexistant/sms.txt");
+$r = wsm_ai_essai_inscrire($pdo, ['email' => 'fz@x.test', 'telephone' => '600 666 001', 'entreprise' => 'Franchisé SMS', 'agents' => ['commercial'], 'accepte' => 1, 'invitation' => $jI], $ip);
+putenv("WSM_AI_SMS_FICHIER=$fichier");
+$fz = (int) $pdo->query("SELECT id FROM wsm_ai_firmy WHERE email = 'fz@x.test'")->fetchColumn();
+ok('envoi en échec : erreur, espace en attente, invitation consommée', !$r[0] && $fz > 0 && wsm_ai_invitation_lire($pdo, $jI) === null && wsm_ai_invitation_en_attente($pdo, $jI) !== null, $r[1]);
+$nfz = $nf();
+$r = wsm_ai_essai_inscrire($pdo, ['email' => 'fz@x.test', 'telephone' => '600 666 001', 'entreprise' => 'Franchisé SMS', 'agents' => ['commercial'], 'accepte' => 1, 'invitation' => $jI], $ip);
+ok('jeton rejoué : un code pour le même espace, pas de second espace', $r[0] && $r[3] !== null && $r[3]['firma'] === $fz && $nf() === $nfz && $dernier_code('+48600666001') !== '', $r);
+ok('l\'invitation d\'un espace ouvert n\'est plus rejouable', (function () use ($pdo, $jI, $fz, $dernier_code) {
+    wsm_ai_essai_confirmer($pdo, $fz, 'fz@x.test', '+48600666001');
+    return wsm_ai_invitation_en_attente($pdo, $jI) === null;
+})());
+ok('un jeton inventé n\'est pas une invitation en attente', wsm_ai_invitation_en_attente($pdo, str_repeat('a', 48)) === null && wsm_ai_invitation_en_attente($pdo, 'x') === null);
+
+echo "\n-- adresse squattée par numéro : l'adresse prouvée l'emporte --\n";
+$TA = '+48600888111'; $TV = '+48600888222';
+[$o, , , $c] = $essai(['email' => 'victime2@x.test', 'telephone' => $TA, 'entreprise' => 'Squat']);
+$fS = (int) $c['firma'];
+ok('l\'espace d\'essai par SMS a une adresse non prouvée', (int) $pdo->query("SELECT email_verifie FROM wsm_ai_membres WHERE firma_id = $fS AND role = 'proprietaire'")->fetchColumn() === 0);
+wsm_ai_code_verifier($pdo, 'essai', $TA, 'victime2@x.test', $dernier_code($TA), $ip);
+wsm_ai_essai_confirmer($pdo, $fS, 'victime2@x.test', $TA);
+ok('après confirmation : numéro posé, adresse toujours non prouvée', (int) $pdo->query("SELECT email_verifie FROM wsm_ai_membres WHERE firma_id = $fS AND role = 'proprietaire' AND telephone = '$TA'")->fetchColumn() === 0);
+ok('le lien est permis pour cette adresse malgré le numéro', wsm_ai_lien_permis($pdo, 'victime2@x.test'));
+wsm_ai_firma_creer($pdo, 'Firme Prouvée', 'prouve@x.test', 'essai'); wsm_ai_tel_poser_email($pdo, 'prouve@x.test', '+48600888999');
+ok('et pas pour une adresse prouvée qui a un numéro', !wsm_ai_lien_permis($pdo, 'prouve@x.test'));
+$nm = count($mails);
+[$o, $m, $lienS] = wsm_ai_connexion_demander($pdo, 'victime2@x.test', '5.5.5.5');
+ok('la victime demande le lien : il part', $o && count($mails) === $nm + 1 && preg_match('/[a-f0-9]{48}/', $mails[$nm]['body']) === 1, $m);
+// Le vrai titulaire prouve son adresse puis son numéro (code « portable »).
+ok('le code « portable » remplace le numéro non prouvé', wsm_ai_tel_poser_email($pdo, 'victime2@x.test', $TV) === 1);
+ok('l\'adresse est prouvée sur toutes ses lignes', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_membres WHERE email = 'victime2@x.test' AND email_verifie = 0")->fetchColumn() === 0);
+ok('le numéro de la victime ouvre l\'espace, celui de l\'attaquant plus rien', array_column(wsm_ai_firmy_du_tel($pdo, $TV), 'id') === [(string) $fS] || array_map('intval', array_column(wsm_ai_firmy_du_tel($pdo, $TV), 'id')) === [$fS]);
+ok('le numéro de l\'attaquant est vide', wsm_ai_firmy_du_tel($pdo, $TA) === []);
+ok('un numéro d\'adresse prouvée n\'est plus jamais remplacé', wsm_ai_tel_poser_email($pdo, 'victime2@x.test', '+48600888333') === 0);
+// Un espace en attente déjà ouvert (connexion faite) n'est pas repris par un nouvel essai d'un autre numéro.
+[$o, , , $c] = $essai(['email' => 'ouvert@x.test', 'telephone' => '600 888 401', 'entreprise' => 'Ouvert']);
+$fO = (int) $c['firma'];
+$pdo->prepare("UPDATE wsm_ai_membres SET statut = 'actif', last_login = ? WHERE firma_id = ?")->execute([wsm_ai_maintenant(), $fO]);
+$ns = count($sms()); $nf1 = $nf();
+[$o, $m, , $c] = $essai(['email' => 'ouvert@x.test', 'telephone' => '600 888 402']);
+ok('propriétaire déjà ouvert : pas de code vers un autre numéro, message générique', $o && $c === null && count($sms()) === $ns && $nf() === $nf1 && str_contains($m, 'existe déjà'), [$o, $m]);
+
 echo "\n-- divers --\n";
 ok('changer le numéro', wsm_ai_tel_changer($pdo, '+48600111222', '+48600777888') === 1);
 wsm_ai_membres_connectes_tel($pdo, '+48600777888');
