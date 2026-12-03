@@ -7,6 +7,7 @@
 //  l'euro de la boutique), même serveur (router.php), avec en plus des clés
 //  Stripe de TEST factices dans l'environnement du serveur : la page Recharger
 //  montre alors son formulaire (aucun appel à Stripe tant qu'on ne paie pas).
+//  Une clé d'API factice sort aussi l'espace du mode démonstration (un solde n'existe pas en démonstration).
 //  Pour chaque langue (pl fr en nl) et chaque appareil (bureau : 1280 px ;
 //  iphone13 : l'iPhone 13 de Playwright), à deviceScaleFactor 2 :
 //    conso-<appareil>-<lang>.png     Consommation, avec la carte Solde
@@ -42,7 +43,7 @@ async function demarrer() {
     const port = await new Promise((res) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
     const env = { ...process.env, WSM_DB_ENGINE: 'sqlite', WSM_SQLITE_PATH: path.join(TMP, 'base.sqlite'), WSM_DATA_DIR: TMP,
                   WSM_MEDIA_DIR: path.join(TMP, 'media'), WSM_DESIGN_SYSTEM: 'trooper-agents', PHP_CLI_SERVER_WORKERS: '4',
-                  WSM_STRIPE_SECRET_KEY: 'sk_test_captures', WSM_STRIPE_PUBLISHABLE_KEY: 'pk_test_captures', WSM_STRIPE_ACCOUNT: 'acct_captures' };
+                  WSM_STRIPE_SECRET_KEY: 'sk_test_captures', WSM_STRIPE_PUBLISHABLE_KEY: 'pk_test_captures', WSM_STRIPE_ACCOUNT: 'acct_captures', WSM_ANTHROPIC_API_KEY: 'sk-ant-captures-0000' };
     serveur = spawn('php', ['-d', 'display_errors=0', '-S', `127.0.0.1:${port}`, '-t', path.join(RACINE, 'generique'), path.join(ICI, 'router.php')], { env, stdio: 'ignore' });
     const base = `http://127.0.0.1:${port}`;
     for (let i = 0; i < 60; i++) {

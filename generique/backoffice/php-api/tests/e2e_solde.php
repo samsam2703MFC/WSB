@@ -843,13 +843,30 @@ wsm_ai_solde_mouvement($pdo, $idS, 'recharge', 20000, 'stripe:s10_1', 'Recharge 
 wsm_ai_solde_mouvement($pdo, $idS, 'debit', -1234, 'tache:42', 'Tâche #42', 'systeme');
 $pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 1, solde_auto_seuil = 90, solde_auto_montant = 200 WHERE id = ?")->execute([$idS]);
 $h = $rendre($ctxDe($fS(), $propS));
-ok('carte : le solde en zł (187,66 zł) et en euros au taux de la boutique (≈ 40 €)', str_contains($h, '187,66 zł') && str_contains($h, '≈ 40 €'), $h);
+ok('carte : le solde en zł (187,66 zł) et en euros au taux de la boutique (≈ 45 €)', str_contains($h, '187,66 zł') && str_contains($h, '≈ 45 €'), $h);
 ok('carte : le prix d\'un crédit au-delà (0,128 zł, TVA comprise)', str_contains($h, '0,128'));
 ok('carte : le seuil (celui de la recharge automatique) et l\'état de la recharge automatique', str_contains($h, '90 zł') && str_contains($h, '200 zł') && str_contains($h, 'activée'));
 ok('carte : un mouvement a son libellé (Tâche n°42, Recharge)', str_contains($h, 'Tâche n°42') && str_contains($h, '+200,00 zł') && str_contains($h, '-12,34 zł'));
 ok('carte : une seule action jaune, « Recharger », pour le propriétaire', substr_count($h, 'btn primaire') === 1 && str_contains($h, 'p=recharge'), substr_count($h, 'btn primaire'));
+// Le vrai chemin d'un collaborateur : la PAGE Consommation, rendue comme index.php la sert.
+$pageConso = function (array $ctx) use ($pdo): string {
+    $TR = dirname(__DIR__, 3) . '/trooper';
+    ob_start();
+    (function () use ($ctx, $pdo, $TR) { require $TR . '/pages/conso.php'; })();
+    return (string) ob_get_clean();
+};
+$hc = $pageConso($ctxDe($fS(), $collS));
+ok('collaborateur : la page Consommation s\'ouvre et montre le solde (187,66 zł)', str_contains($hc, '187,66 zł') && !str_contains($hc, 'Accès insuffisant'));
+ok('collaborateur : ni « Recharger », ni « Régler », ni lien vers les recharges ou les plafonds, ni bouton jaune',
+   !str_contains($hc, 'p=recharge') && !str_contains($hc, 'p=poste') && !str_contains($hc, 'p=entreprise') && !str_contains($hc, 'btn primaire') && !str_contains($hc, '>Régler<') && !str_contains($hc, '>Recharger<'));
+ok('collaborateur : pas de cartes d\'agents ni d\'historique', !str_contains($hc, 'grille-postes') && !str_contains($hc, 'Six derniers mois'));
+ok('collaborateur : une entrée « Consommation » dans son menu', str_contains($hc, 'p=conso'));
+$ha = $pageConso($ctxDe($fS(), $propS));
+ok('administrateur : la page garde « Recharger » (un seul bouton jaune) et les agents', substr_count($ha, 'btn primaire') === 1 && str_contains($ha, 'p=recharge'));
+$ph = (string) file_get_contents(dirname(__DIR__, 3) . '/trooper/pages/recharge.php');
+ok('recharge.php reste réservée aux administrateurs côté serveur', str_contains($ph, "tr_exiger(\$ctx, 'admin')"));
 $hc = $rendre($ctxDe($fS(), $collS));
-ok('collaborateur : voit le solde, aucun bouton ni lien de recharge', str_contains($hc, '187,66 zł') && !str_contains($hc, 'btn') && !str_contains($hc, 'p=recharge'));
+ok('collaborateur : la carte seule, sans bouton ni lien de recharge', str_contains($hc, '187,66 zł') && !str_contains($hc, 'btn') && !str_contains($hc, 'p=recharge'));
 // Sans cours connu (autre connexion : le cours est gardé en mémoire par connexion), jamais d'euro inventé.
 $pdo->exec("DELETE FROM wsm_settings WHERE cle = 'kurs.eur'");
 $pdoNeuf = new PDO('sqlite:' . getenv('WSM_SQLITE_PATH'), null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
@@ -993,6 +1010,32 @@ ok('rejouer : crédité (7000), journalisé', $r2 === true && wsm_ai_solde($pdo,
    && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_journal WHERE firma_id = $idK AND action = 'recharge_rejouee'")->fetchColumn() === 1, [$r2, $mr2]);
 [$r3] = wsm_ai_recharge_rejouer_console($pdo, $idK, $oPay, 'staff@console.test', $adminK);
 ok('rejouer deux fois : refusé, jamais crédité deux fois', $r3 === false && wsm_ai_solde($pdo, $idK) === $avantK + 7000 && wsm_ai_recharges_a_rejouer($pdo, $idK) === []);
+
+// Le nonce du formulaire : la même soumission deux fois n'est comptée qu'une fois.
+$nonce = bin2hex(random_bytes(8));
+$av = wsm_ai_solde($pdo, $idK);
+[$n1] = wsm_ai_solde_ajuster_console($pdo, $idK, 1000, 'Nonce', 'staff@console.test', $adminK, $nonce);
+[$n2, $mn2] = wsm_ai_solde_ajuster_console($pdo, $idK, 1000, 'Nonce', 'staff@console.test', $adminK, $nonce);
+ok('même nonce deux fois : une seule ligne, message « już zaksięgowano »', $n1 === true && $n2 === false && str_contains($mn2, 'już zaksięgowano') && wsm_ai_solde($pdo, $idK) === $av + 1000, $mn2);
+[$n3] = wsm_ai_solde_ajuster_console($pdo, $idK, 1000, 'Nonce', 'staff@console.test', $adminK, 'zz');
+ok('nonce mal formé refusé', $n3 === false);
+$fmSrc = (string) file_get_contents(dirname(__DIR__, 2) . '/firmy.php');
+ok('console : nonce dans le formulaire et redirection après le POST', str_contains($fmSrc, 'name="nonce"') && str_contains($fmSrc, "firmy_flash") && str_contains($fmSrc, '303'));
+
+// Les recharges à rejouer : 300 recharges plus récentes, créditées, d'autres entreprises ne cachent pas une plus ancienne.
+$idOld = wsm_ai_firma_creer($pdo, 'Ancienne SA', 'prop@ancienne.test', 'abonne', 'Ola');
+$oVieux = $cmdBrute('TR-VIEUX', 'prop@ancienne.test', [['tr-recharge', 20, 2000]], ['source' => 'trooper-recharge-' . $idOld, 'payment_status' => 'oplacone']);
+$pdo->beginTransaction();
+for ($i = 0; $i < 300; $i++) {
+    $oo = $cmdBrute("TR-BULK-$i", 'prop@console.test', [['tr-recharge', 10, 1000]], ['source' => 'trooper-recharge-' . $idK, 'payment_status' => 'oplacone']);
+    wsm_ai_solde_mouvement($pdo, $idK, 'recharge', 1000, "commande:$oo", '', 'stripe');
+}
+$pdo->commit();
+$lv = array_map(fn($o) => (int) $o['id'], wsm_ai_recharges_a_rejouer($pdo, $idOld));
+ok('300 recharges créditées plus récentes ailleurs : la plus ancienne non créditée est listée', $lv === [$oVieux], $lv);
+ok('… et la liste de l\'autre entreprise reste vide', wsm_ai_recharges_a_rejouer($pdo, $idK) === []);
+$oMixte = $cmdBrute('TR-MIXTE2', 'prop@ancienne.test', [['tr-recharge', 10, 1000], ['tr-agent-commercial', 1, 24900]], ['source' => 'trooper-recharge-' . $idOld, 'payment_status' => 'oplacone']);
+ok('une commande mixte (jamais créditée par conception) n\'est pas proposée', !in_array($oMixte, array_map(fn($o) => (int) $o['id'], wsm_ai_recharges_a_rejouer($pdo, $idOld)), true));
 
 // Statique : console, page, README, garde-fous.
 $rac = dirname(__DIR__, 4);

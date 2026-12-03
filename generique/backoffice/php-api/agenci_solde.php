@@ -424,7 +424,7 @@ function wsm_ai_solde_bas(PDO $pdo, array $firma): bool {
  * chaque passage sous le seuil, puis plus rien tant que le solde n'est pas remonté au-dessus (solde_alerte_at est
  * alors remis à zéro). Idempotente : le marquage est un UPDATE conditionnel, un seul appel concurrent l'emporte.
  */
-function wsm_ai_solde_alerte(PDO $pdo, array $firma): void {
+function wsm_ai_solde_alerte(PDO $pdo, array $firma, ?int $now = null): void {
     $id = (int) $firma['id'];
     $f = wsm_ai_firma($pdo, $id) ?: $firma;
     $marque = (string) ($f['solde_alerte_at'] ?? '') !== '';
@@ -433,7 +433,7 @@ function wsm_ai_solde_alerte(PDO $pdo, array $firma): void {
         return;
     }
     if ($marque) return;
-    $now = wsm_ai_utc(time());
+    $now = wsm_ai_utc($now ?? time());
     $u = $pdo->prepare("UPDATE wsm_ai_firmy SET solde_alerte_at = ? WHERE id = ? AND solde_alerte_at IS NULL");
     $u->execute([$now, $id]);
     if ($u->rowCount() !== 1) return;
@@ -452,8 +452,8 @@ function wsm_ai_solde_alerte(PDO $pdo, array $firma): void {
 }
 
 /** L'alerte, sans jamais remonter d'exception vers l'appelant (paiement, tâche, horloge). */
-function wsm_ai_solde_alerte_sure(PDO $pdo, int $firmaId): void {
-    try { $f = wsm_ai_firma($pdo, $firmaId); if ($f) wsm_ai_solde_alerte($pdo, $f); }
+function wsm_ai_solde_alerte_sure(PDO $pdo, int $firmaId, ?int $now = null): void {
+    try { $f = wsm_ai_firma($pdo, $firmaId); if ($f) wsm_ai_solde_alerte($pdo, $f, $now); }
     catch (Throwable $e) { error_log('[trooper] alerte de solde : ' . $e->getMessage()); }
 }
 
@@ -466,8 +466,8 @@ function wsm_ai_solde_alerte_sure(PDO $pdo, int $firmaId): void {
  *
  * @return array [bool, message]
  */
-function wsm_ai_solde_ajuster_console(PDO $pdo, int $firmaId, int $montantGrosze, string $motif, string $kto, ?array $me = null): array {
-    if ($me !== null && wsm_droit_ecran($me, 'firmy.php') !== 'w') return [false, 'Brak uprawnień do zmiany salda tej firmy.'];
+function wsm_ai_solde_ajuster_console(PDO $pdo, int $firmaId, int $montantGrosze, string $motif, string $kto, array $me, string $nonce = ''): array {
+    if (wsm_droit_ecran($me, 'firmy.php') !== 'w') return [false, 'Brak uprawnień do zmiany salda tej firmy.'];
     $f = wsm_ai_firma($pdo, $firmaId);
     if (!$f || $f['donnees'] === 'supprimees') return [false, 'Nie ma takiej firmy albo jej dane są usunięte.'];
     $motif = trim($motif);
@@ -478,12 +478,14 @@ function wsm_ai_solde_ajuster_console(PDO $pdo, int $firmaId, int $montantGrosze
         $dispo = wsm_ai_solde_disponible($pdo, $firmaId);
         if (-$montantGrosze > $dispo) return [false, 'Saldo nie może spaść poniżej zera: do dyspozycji jest ' . wsm_ai_zl($dispo) . ' zł (saldo bez kwot zarezerwowanych przez trwające zadania).'];
     }
-    $ref = 'ajustement:' . $firmaId . ':' . bin2hex(random_bytes(8));
+    // Le nonce du formulaire (à usage unique) rend un renvoi sans effet : la référence UNIQUE du grand livre ne passe qu'une fois.
+    if ($nonce !== '' && !preg_match('/^[a-f0-9]{8,64}$/', $nonce)) return [false, 'Nieprawidłowy token formularza: odśwież stronę.'];
+    $ref = 'ajustement:' . $firmaId . ':' . ($nonce !== '' ? $nonce : bin2hex(random_bytes(8)));
     $pdo->beginTransaction();
     try {
         if (wsm_ai_mysql()) $pdo->prepare("SELECT id FROM wsm_ai_firmy WHERE id = ? FOR UPDATE")->execute([$firmaId]);
         if ($montantGrosze < 0 && -$montantGrosze > wsm_ai_solde_disponible($pdo, $firmaId)) { $pdo->rollBack(); return [false, 'Saldo nie może spaść poniżej zera.']; }
-        if (!wsm_ai_solde_mouvement($pdo, $firmaId, 'ajustement', $montantGrosze, $ref, mb_substr($motif, 0, 200), $kto)) { $pdo->rollBack(); return [false, 'Nie udało się zapisać korekty.']; }
+        if (!wsm_ai_solde_mouvement($pdo, $firmaId, 'ajustement', $montantGrosze, $ref, mb_substr($motif, 0, 200), $kto)) { $pdo->rollBack(); return [false, 'Ta korekta została już zaksięgowana (już zaksięgowano): nic nie zmieniono.']; }
         wsm_ai_journal($pdo, $firmaId, $kto, 'solde_ajuste', ($montantGrosze > 0 ? '+' : '') . wsm_ai_zl($montantGrosze) . ' zł · ' . mb_substr($motif, 0, 200));
         $pdo->commit();
     } catch (Throwable $e) {
@@ -502,17 +504,23 @@ function wsm_ai_solde_ajuster_console(PDO $pdo, int $firmaId, int $montantGrosze
  * @return list<array>
  */
 function wsm_ai_recharges_a_rejouer(PDO $pdo, int $firmaId): array {
+    $f = wsm_ai_firma($pdo, $firmaId);
+    if (!$f) return [];
+    $ref = wsm_ai_mysql() ? "CONCAT('commande:', o.id)" : "'commande:' || o.id";
+    // Tout le filtre est en SQL, la limite vient après : étiquetée pour CETTE entreprise, ou sans étiquette et à l'adresse de son
+    // propriétaire, de ses administrateurs ou de l'entreprise (wsm_ai_recharge_firma tranche ensuite). Les commandes mixtes
+    // (recharge et autre chose, jamais créditées par conception) n'en font pas partie.
     $st = $pdo->prepare("SELECT o.* FROM wsm_orders o
-                          WHERE o.payment_status = 'oplacone'
+                          WHERE o.payment_status = 'oplacone' AND o.shipping_gross = 0
                             AND EXISTS (SELECT 1 FROM wsm_order_items i WHERE i.order_id = o.id AND i.product_id = ?)
-                          ORDER BY o.id DESC LIMIT 300");
-    $st->execute([WSM_AI_PRODUIT_RECHARGE]);
+                            AND NOT EXISTS (SELECT 1 FROM wsm_order_items i2 WHERE i2.order_id = o.id AND i2.product_id <> ?)
+                            AND NOT EXISTS (SELECT 1 FROM wsm_ai_solde s WHERE s.ref = $ref)
+                            AND (o.source = ? OR (o.source NOT LIKE 'trooper-recharge-%'
+                                 AND (LOWER(o.email) = ? OR LOWER(o.email) IN (SELECT LOWER(m.email) FROM wsm_ai_membres m WHERE m.firma_id = ? AND m.role IN ('proprietaire','admin')))))
+                          ORDER BY o.id DESC LIMIT 100");
+    $st->execute([WSM_AI_PRODUIT_RECHARGE, WSM_AI_PRODUIT_RECHARGE, 'trooper-recharge-' . $firmaId, strtolower((string) $f['email']), $firmaId]);
     $out = [];
-    foreach ($st->fetchAll() ?: [] as $o) {
-        $x = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_solde WHERE ref = ?");
-        $x->execute(['commande:' . (int) $o['id']]);
-        if ((int) $x->fetchColumn() === 0 && wsm_ai_recharge_firma($pdo, $o) === $firmaId) $out[] = $o;
-    }
+    foreach ($st->fetchAll() ?: [] as $o) if (wsm_ai_recharge_firma($pdo, $o) === $firmaId) $out[] = $o;
     return $out;
 }
 
@@ -522,8 +530,8 @@ function wsm_ai_recharges_a_rejouer(PDO $pdo, int $firmaId): array {
  *
  * @return array [bool, message]
  */
-function wsm_ai_recharge_rejouer_console(PDO $pdo, int $firmaId, int $orderId, string $kto, ?array $me = null): array {
-    if ($me !== null && wsm_droit_ecran($me, 'firmy.php') !== 'w') return [false, 'Brak uprawnień do księgowania doładowań tej firmy.'];
+function wsm_ai_recharge_rejouer_console(PDO $pdo, int $firmaId, int $orderId, string $kto, array $me): array {
+    if (wsm_droit_ecran($me, 'firmy.php') !== 'w') return [false, 'Brak uprawnień do księgowania doładowań tej firmy.'];
     $cible = null;
     foreach (wsm_ai_recharges_a_rejouer($pdo, $firmaId) as $o) if ((int) $o['id'] === $orderId) $cible = $o;
     if (!$cible) return [false, 'To zamówienie nie czeka na zaksięgowanie w tej firmie (opłacone doładowanie bez wpisu w saldzie).'];

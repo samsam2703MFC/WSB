@@ -328,6 +328,8 @@ function tr_menu(array $ctx): array {
     $travail = ['accueil' => t('Accueil'), 'mes-agents' => t('Mes agents'), 'taches' => t('Tâches'), 'validations' => t('Validations'), 'automatisations' => t('Automatisations')];
     $admin = ['admin' => t('Mise en route'), 'entreprise' => t('Entreprise'), 'marque' => t('Marque'), 'mediatheque' => t('Médiathèque'), 'magasins' => t('Magasins'), 'agents' => t('Agents'), 'connaissances' => t('Connaissances'), 'connexions' => t('Connexions'),
               'equipe' => t('Équipe'), 'conso' => t('Consommation'), 'recharge' => t('Recharger'), 'abonnement' => t('Abonnement'), 'confidentialite' => t('Confidentialité')];
+    // Un collaborateur voit la consommation en lecture seule (le solde) : une entrée dans son menu.
+    if (!tr_admin($ctx)) $travail['conso'] = t('Consommation');
     return [t('Travail') => $travail] + (tr_admin($ctx) ? [t('Administration') => $admin] : []);
 }
 
@@ -403,10 +405,10 @@ function tr_bandeaux(array $ctx): void {
     echo tr_solde_bandeau($ctx, tr_pdo());
 }
 
-/** L'équivalent en euros d'un solde, au cours de la boutique (NBP, arrondi vers le bas à la dizaine) : « ≈ 40 € », ou '' sans cours. */
+/** L'équivalent en euros d'un solde, au cours NBP de la boutique, arrondi à l'euro le plus proche (un solde n'est pas un prix affiché) : « ≈ 40 € », ou '' sans cours. */
 function tr_eur(PDO $pdo, int $grosze): string {
     $k = function_exists('wsm_kurs_get') ? wsm_kurs_get($pdo) : null;
-    $eur = $k ? wsm_kurs_eur($grosze, (float) $k['mid']) : 0;
+    $eur = $k && $grosze > 0 ? (int) round($grosze / 100 / (float) $k['mid']) : 0;
     return $eur > 0 ? '≈ ' . number_format($eur, 0, ',', ' ') . ' €' : '';
 }
 

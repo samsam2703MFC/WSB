@@ -2025,7 +2025,7 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
                           AND ((f.solde_alerte_at IS NULL AND f.etat = 'abonne' AND $somme < $seuil)
                             OR (f.solde_alerte_at IS NOT NULL AND (f.etat <> 'abonne' OR $somme >= $seuil)))
                         ORDER BY f.id LIMIT 100");
-    foreach ($st->fetchAll() ?: [] as $f) { wsm_ai_solde_alerte_sure($pdo, (int) $f['id']); $n['alertes_solde']++; }
+    foreach ($st->fetchAll() ?: [] as $f) { wsm_ai_solde_alerte_sure($pdo, (int) $f['id'], $now); $n['alertes_solde']++; }
     return $n;
 }
 
