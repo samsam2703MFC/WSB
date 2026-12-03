@@ -16,14 +16,16 @@ declare(strict_types=1);
 //  les donner sans déploiement, dans config.local.php :
 //      'buddycorp' => ['trooper' => 'https://…', 'tfb' => 'https://…'],
 //  Un site sans adresse connue s'affiche sans lien (jamais un lien mort) ; le
-//  site où l'on est renvoie toujours à sa propre page d'accueil.
+//  site où l'on est renvoie toujours à sa propre page d'accueil. Au 03.12.2026,
+//  seul TF Buddy a un domaine (tfbuddy.com) ; MyCobotBuddy et Trooper n'en ont
+//  pas encore (boutique.json : « xxxx »).
 // ============================================================================
 
 /** Les sites du groupe, dans l'ordre de la ligne. */
 const BUDDYCORP_SITES = [
     'mycobotbuddy' => ['nom' => 'MyCobotBuddy',        'logo' => 'mycobotbuddy.svg',        'adresse' => ''],
     'trooper'      => ['nom' => 'Trooper',             'logo' => 'trooper.svg',             'adresse' => ''],
-    'tfb'          => ['nom' => 'The Franchise Buddy', 'logo' => 'the-franchise-buddy.png', 'adresse' => ''],
+    'tfb'          => ['nom' => 'The Franchise Buddy', 'logo' => 'the-franchise-buddy.png', 'adresse' => 'https://tfbuddy.com'],
 ];
 
 /** Le site du groupe que cette boutique est, selon son design system ('' : aucun). */
