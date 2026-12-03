@@ -167,9 +167,10 @@ tr_head(t('Marque'), $ctx, 'marque');
         </div>
       </div>
       <?php endforeach; ?>
-      <div class="actions"><button class="btn primaire" type="submit" name="appliquer" value="1"><?= e(t('Appliquer la proposition')) ?></button></div>
+      <div class="actions cmp-actions"><button class="btn primaire" type="submit" name="appliquer" value="1"><?= e(t('Appliquer la proposition')) ?></button>
+        <button class="btn" type="submit" form="ignorer-proposition" name="ignorer" value="1" formnovalidate><?= e(t('Ignorer la proposition')) ?></button></div>
     </form>
-    <form method="post" class="actions"><?= tr_csrf_field() ?><button class="btn" type="submit" name="ignorer" value="1"><?= e(t('Ignorer la proposition')) ?></button></form>
+    <form method="post" id="ignorer-proposition" hidden><?= tr_csrf_field() ?></form>
   </section>
 <?php else: ?>
   <section class="carte">
@@ -244,8 +245,8 @@ tr_head(t('Marque'), $ctx, 'marque');
             data-t-progres="<?= e(t('Envoi en cours : %s', '{n} %')) ?>" data-t-fin="<?= e(t('Assemblage et contrôle du fichier…')) ?>"
             data-t-erreur="<?= e(t('L\'envoi a échoué : vérifiez votre connexion, puis recommencez.')) ?>"><?= tr_csrf_field() ?>
         <input type="hidden" name="depot" value="1"><input type="hidden" name="type" value="<?= e($typeDepot) ?>"><input type="hidden" name="portee" value="marque">
-        <label><?= e($titreDepot) ?> <input type="file" name="fichier" required accept="<?= e($accept) ?>"><small><?= e($aide) ?></small></label>
-        <div><button class="btn" type="submit"><?= e(t('Déposer')) ?></button></div>
+        <label><?= e($titreDepot) ?> <?= tr_champ_fichier('fichier', $accept, true) ?><small><?= e($aide) ?></small></label>
+        <div class="depot-actions"><button class="btn" type="submit"><?= e(t('Déposer')) ?></button></div>
       </form>
     <?php endforeach; ?>
     </div>

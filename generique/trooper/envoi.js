@@ -52,8 +52,11 @@
     var etat = document.createElement('p');
     etat.className = 'doux petit'; etat.setAttribute('role', 'status'); etat.setAttribute('aria-live', 'polite');
     var bloc = document.createElement('div');
-    bloc.className = 'envoi-suivi'; bloc.appendChild(barre); bloc.appendChild(etat);
-    (bouton ? bouton.parentNode : form).appendChild(bloc);
+    bloc.className = 'envoi-suivi'; bloc.hidden = true; bloc.appendChild(barre); bloc.appendChild(etat);
+    // Au-dessus du bouton quand il a sa propre rangée dans le formulaire : le bouton reste en bas
+    // de sa carte (les « Déposer » de la page Marque restent alignés pendant un envoi).
+    var hote = bouton ? bouton.parentNode : form;
+    if (hote !== form && hote.parentNode === form) form.insertBefore(bloc, hote); else hote.appendChild(bloc);
     var enCours = false;
 
     function dire(texte, erreur) {
@@ -64,7 +67,7 @@
     function fini(erreur) {
       enCours = false;
       if (bouton) bouton.disabled = false;
-      if (erreur) { barre.hidden = true; dire(erreur, true); }
+      if (erreur) { bloc.hidden = false; barre.hidden = true; dire(erreur, true); }
     }
 
     form.addEventListener('submit', function (ev) {
@@ -80,7 +83,7 @@
       var type = form.elements.type ? form.elements.type.value : (form.getAttribute('data-type') || '');
       var nb = Math.max(1, Math.ceil(fichier.size / MORCEAU));
       var progres = form.getAttribute('data-t-progres') || '{n} %';
-      barre.hidden = false; barre.value = 0;
+      bloc.hidden = false; barre.hidden = false; barre.value = 0;
       dire(progres.replace('{n}', '0'), false);
 
       appeler(url, { _csrf: csrf, action: 'ouvrir', nom: fichier.name, taille: String(fichier.size), type: type }).then(function (j) {

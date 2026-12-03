@@ -400,6 +400,20 @@ function tr_foot(): void {
        . '<span>' . e(t('Les documents servent de références ; ils n\'entraînent aucun modèle.')) . '</span></div></footer></body></html>';
 }
 
+/**
+ * Un champ fichier habillé : le vrai <input type="file"> couvre tout le champ, transparent,
+ * et garde le clavier, le lecteur d'écran et la validation du navigateur ; on voit un
+ * bouton « Choisir un fichier » et le nom du fichier choisi, dans la langue de la page
+ * (le champ natif parle la langue du navigateur et se tronque en « No fi…osen »).
+ */
+function tr_champ_fichier(string $nom, string $accept = '', bool $requis = false): string {
+    $vide = t('Aucun fichier choisi');
+    return '<span class="fichier"><input type="file" name="' . e($nom) . '"' . ($accept !== '' ? ' accept="' . e($accept) . '"' : '') . ($requis ? ' required' : '')
+         . ' onchange="var n=this.parentNode.querySelector(\'.fichier-nom\'),f=this.files&&this.files[0];n.textContent=f?f.name:n.getAttribute(\'data-vide\');n.title=n.textContent">'
+         . '<span class="btn fichier-bouton" aria-hidden="true">' . e(t('Choisir un fichier')) . '</span>'
+         . '<span class="fichier-nom" aria-hidden="true" data-vide="' . e($vide) . '" title="' . e($vide) . '">' . e($vide) . '</span></span>';
+}
+
 /** Une page vide élégante (état « vide » de la spec), avec Troop, neutre. */
 function tr_vide(string $titre, string $texte, string $lien = '', string $libelle = ''): string {
     return '<div class="vide">' . tr_troop(3, 104) . '<h2>' . e($titre) . '</h2><p>' . e($texte) . '</p>'

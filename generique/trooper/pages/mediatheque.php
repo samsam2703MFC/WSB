@@ -125,7 +125,7 @@ tr_head(t('Médiathèque'), $ctx, 'mediatheque');
     <form method="post" enctype="multipart/form-data" class="pile" id="envoi" data-media data-envoi="<?= e(tr_url('envoi')) ?>" data-retour="<?= e(tr_url('mediatheque', $filtres)) ?>"
           data-t-progres="<?= e(t('Envoi en cours : %s', '{n} %')) ?>" data-t-fin="<?= e(t('Assemblage et contrôle du fichier…')) ?>"
           data-t-erreur="<?= e(t('L\'envoi a échoué : vérifiez votre connexion, puis recommencez.')) ?>"><?= tr_csrf_field() ?>
-      <label><?= e(t('Fichier')) ?> <input type="file" name="fichier" required accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,video/mp4,.ttf,.otf,.woff2<?= wsm_ai_media_svg_dispo() ? ',image/svg+xml' : '' ?>">
+      <label><?= e(t('Fichier')) ?> <?= tr_champ_fichier('fichier', 'image/jpeg,image/png,image/webp,image/gif,application/pdf,video/mp4,.ttf,.otf,.woff2' . (wsm_ai_media_svg_dispo() ? ',image/svg+xml' : ''), true) ?>
         <small><?= e(t('Photo, logo ou illustration : JPEG, PNG, WebP ou GIF, %d Mo au plus. Document : PDF, %d Mo. Vidéo : MP4, %d Mo. Typographie : TTF, OTF ou WOFF2, %d Mo.', $mo, intdiv(WSM_AI_MEDIA_MAX['document'], 1048576), intdiv(WSM_AI_MEDIA_MAX['video'], 1048576), intdiv(WSM_AI_MEDIA_MAX['typographie'], 1048576))) ?>
           <?php if (wsm_ai_media_svg_dispo()): ?><?= e(t('Une illustration SVG est convertie en PNG.')) ?><?php endif; ?>
           <?php if ($serveur > 0 && $serveur < WSM_AI_MEDIA_MAX['video']): ?><noscript><?= e(t('Ce serveur accepte %d Mo au plus par envoi.', max(1, intdiv($serveur, 1048576)))) ?></noscript><?php endif; ?></small></label>
@@ -205,7 +205,7 @@ tr_head(t('Médiathèque'), $ctx, 'mediatheque');
       <li class="media" id="media-<?= (int) $x['id'] ?>">
         <?= $vignette($x) ?>
         <div class="media-txt">
-          <b class="media-titre"><?= e($x['titre']) ?></b>
+          <b class="media-titre" title="<?= e($x['titre']) ?>"><?= e($x['titre']) ?></b>
           <span class="doux petit"><?= e($lieu) ?></span>
           <span class="badges"><?= tr_tag(t(WSM_AI_MEDIA_TYPES[$x['type']] ?? $x['type'])) ?>
             <?php if ($x['role'] !== '' && isset(WSM_AI_LOGO_ROLES[$x['role']])): ?><?= tr_tag(t(WSM_AI_LOGO_ROLES[$x['role']]), 'info') ?><?php endif; ?>

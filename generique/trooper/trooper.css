@@ -128,7 +128,7 @@ h2.section { margin-top: 36px; }
    ombre légère qui grandit au survol. */
 .carte { background: var(--t-card); border: var(--t-trait) solid var(--t-line); border-radius: var(--t-r-xl); padding: 20px 22px; margin-bottom: 16px; }
 .carte > :last-child { margin-bottom: 0; }
-.entete-carte { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.entete-carte { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 10px; }
 .entete-carte h2 { margin: 0; }
 .entete-carte > a:not(.btn) { font-size: 13px; }
 .mise-en-avant { background: var(--t-page); border-color: var(--t-page); }
@@ -345,7 +345,7 @@ ul.trace li { padding: 4px 0; }
 .carte > h3:first-child { margin-top: 0; }
 .texte { white-space: pre-line; overflow-wrap: anywhere; }
 .pastille { display: inline-block; width: 18px; height: 18px; flex: none; border-radius: var(--t-r-sm); border: var(--t-trait) solid var(--t-line-fort); background: var(--t-card); vertical-align: -4px; }
-.lignes-charte { display: flex; flex-direction: column; gap: 6px; }
+.lignes-charte { display: flex; flex-direction: column; gap: 8px; }
 .ligne-couleur { display: grid; grid-template-columns: 18px minmax(0, 1fr) 96px minmax(0, 1.6fr); gap: 8px; align-items: center; }
 .ligne-typo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; }
 .ligne-couleur input, .ligne-typo input { padding: 6px 9px; font-size: 13.5px; }
@@ -371,9 +371,9 @@ tr.edition td { background: var(--t-page); }
    filets : le seul aplat de la page est le bouton jaune de la comparaison. ---- */
 .colonne { min-width: 0; }
 .depots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
-.depot { padding: 12px 14px; border: var(--t-trait) solid var(--t-line); border-radius: var(--t-r-lg); gap: 8px; }
-.depot input[type=file] { max-width: 100%; font-size: 12.5px; }
+.depot { padding: 14px; border: var(--t-trait) solid var(--t-line); border-radius: var(--t-r-lg); gap: 12px; }
 .depot small { display: block; margin-top: 2px; }
+.depot > .depot-actions { margin-top: auto; }   /* les trois « Déposer » alignés en bas de leur carte, même pendant un envoi */
 ul.lectures { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-direction: column; gap: 8px; }
 ul.lectures li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border: var(--t-trait) solid var(--t-line); border-radius: var(--t-r-lg); }
 .lecture-nom { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
@@ -385,7 +385,7 @@ ul.lectures li { display: flex; align-items: center; justify-content: space-betw
 .cmp-cols > div { min-width: 0; }
 .cmp-legende { margin: 0 0 4px; font-family: var(--t-font); font-size: 12px; font-weight: 500; color: var(--t-soft); text-transform: none; }
 .cmp-cols p { margin: 0; }
-.comparaison > form.actions { margin-top: 10px; }
+.cmp-actions { margin-top: 4px; padding-top: 16px; border-top: var(--t-trait) solid var(--t-line); gap: 10px; }   /* « Appliquer » et « Ignorer » : une seule rangée, sous un filet */
 
 /* ---- Médiathèque : l'envoi à droite (en tête sur mobile), la grille de
    vignettes à gauche. Chaque vignette a sa proportion fixe : les images
@@ -483,8 +483,18 @@ a.media-vignette:hover { filter: brightness(.97); }
   .btn, .agent-tuile, .carte.poste, .kpi { transition: none; }
   .agent-tuile:hover { transform: none; }
 }
-/* Envoi en morceaux (envoi.js) : barre et message sous le bouton */
+/* Envoi en morceaux (envoi.js) : barre et message au-dessus du bouton (l'écart du formulaire les sépare
+   de l'aide du champ), ou sous lui quand il n'a pas sa propre rangée. */
 .envoi-suivi { margin-top: 10px; }
-.envoi-suivi progress { display: block; width: 100%; height: 8px; accent-color: var(--t-ink); }
-.envoi-suivi p { margin: 6px 0 0; }
+form > .envoi-suivi { margin-top: 0; }
+.envoi-suivi progress { display: block; width: 100%; height: 6px; accent-color: var(--t-ink); }
+.envoi-suivi p { margin: 8px 0 0; }
+
+/* ---- Champ fichier habillé (tr_champ_fichier) : le vrai champ, transparent, couvre le tout ---- */
+.fichier { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; font-weight: 400; }
+.fichier input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.fichier-bouton { flex: none; font-size: 13.5px; padding: 5px 12px; }
+.fichier:hover .fichier-bouton { border-color: var(--t-ink); }
+.fichier:focus-within .fichier-bouton { border-color: var(--t-ink); box-shadow: var(--t-anneau); }
+.fichier-nom { flex: 1 1 9em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--t-soft); }
 .envoi-erreur { color: #8A1F14; }
