@@ -37,6 +37,7 @@ require_once __DIR__ . '/agenci_medias.php';
 require_once __DIR__ . '/agenci_envois.php';
 require_once __DIR__ . '/agenci_import_charte.php';
 require_once __DIR__ . '/agenci_solde.php';
+require_once __DIR__ . '/agenci_sms.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
@@ -181,6 +182,7 @@ function wsm_ai_pret(PDO $pdo): void {
     static $fait = [];
     $k = spl_object_id($pdo);
     if (isset($fait[$k])) return;
+    wsm_ai_sms_pret($pdo);   // avant le schéma : son index sur telephone exige la colonne
     if (!wsm_ai_installe($pdo) || !wsm_table_exists($pdo, 'wsm_ai_profils') || !wsm_table_exists($pdo, 'wsm_ai_marques')) {
         wsm_ai_marques_colonne($pdo);   // avant le schéma : son index sur marque_id exige la colonne ; crée aussi l'index d'une base existante
         wsm_apply_schema($pdo);
@@ -682,7 +684,7 @@ function wsm_ai_jeton_utiliser(PDO $pdo, string $j): ?array {
 function wsm_ai_connexion_demander(PDO $pdo, string $email, string $ip): array {
     $email = strtolower(trim($email));
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return [false, wsm_ai_t('Adresse e-mail invalide.'), null];
-    if (!wsm_ai_firmy_de($pdo, $email)) return [true, wsm_ai_t('Si cette adresse a un espace Trooper, un lien de connexion vient de lui être envoyé.'), null];
+    if (!wsm_ai_firmy_de($pdo, $email) || !wsm_ai_lien_permis($pdo, $email)) return [true, wsm_ai_t('Si cette adresse a un espace Trooper, un lien de connexion vient de lui être envoyé.'), null];
     $j = wsm_ai_jeton_creer($pdo, $email, 'connexion', $ip);
     if ($j === null) return [false, wsm_ai_t('Trop de demandes pour cette adresse. Réessayez dans une heure.'), null];
     $lien = wsm_ai_url('lien', ['j' => $j]);

@@ -1,0 +1,181 @@
+<?php
+// ============================================================================
+//  e2e_connexion_sms.php, la bibliothèque des codes SMS de l'espace client
+//  Trooper et le numéro des membres. SMS capturés dans un fichier, e-mails
+//  dans un tableau ; base SQLite temporaire.
+//  Usage : php tests/e2e_connexion_sms.php
+// ============================================================================
+
+$pass = 0; $fail = 0;
+function ok(string $label, bool $cond, $got = null) {
+    global $pass, $fail;
+    if ($cond) { $pass++; echo "  ✓ $label\n"; }
+    else { $fail++; echo "  ✗ $label" . ($got !== null ? "  (got: " . json_encode($got, JSON_UNESCAPED_UNICODE) . ")" : "") . "\n"; }
+}
+
+$tmp = sys_get_temp_dir() . '/wsm-connexion-sms-' . getmypid();
+@mkdir("$tmp/media", 0775, true);
+putenv("WSM_SQLITE_PATH=$tmp/base.sqlite");
+putenv('WSM_DB_ENGINE=sqlite');
+putenv("WSM_MEDIA_DIR=$tmp/media");
+putenv("WSM_DATA_DIR=$tmp");
+$fichier = "$tmp/sms.txt";
+putenv("WSM_AI_SMS_FICHIER=$fichier");
+register_shutdown_function(fn() => shell_exec('rm -rf ' . escapeshellarg($tmp)));
+
+require_once dirname(__DIR__) . '/db.php';
+require_once dirname(__DIR__) . '/delivery.php';
+require_once dirname(__DIR__) . '/auth.php';
+require_once dirname(__DIR__) . '/katalog.php';
+require_once dirname(__DIR__) . '/shop.php';
+require_once dirname(__DIR__) . '/mail.php';
+require_once dirname(__DIR__) . '/agenci.php';
+wsm_config_overlay(['shop_url' => 'https://trooper.test/shop', 'anthropic_api_key' => '',
+                    'smsapi' => ['token' => 't', 'nadawca' => 'Trooper']]);
+$pdo = wsm_bootstrap();
+wsm_ai_pret($pdo);
+
+$mails = [];
+wsm_mail_transport(function (array $m) use (&$mails) { $mails[] = $m; return [true, '']; });
+
+// Un SMS = « numéro TAB texte » ; le texte peut avoir des retours à la ligne (ligne @hôte).
+$sms = fn(): array => is_file($fichier) && trim((string) file_get_contents($fichier)) !== '' ? preg_split('/\n(?=\+\d)/', trim((string) file_get_contents($fichier))) : [];
+$dernier_code = function (string $tel) use ($sms): string {
+    foreach (array_reverse($sms()) as $l) {
+        [$t, $txt] = explode("\t", $l, 2) + ['', ''];
+        if ($t === $tel && preg_match('/\b(\d{6})\b/', $txt, $m)) return $m[1];
+    }
+    return '';
+};
+$nb_codes = fn(): int => (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_codes_sms")->fetchColumn();
+$ip = '9.9.9.9';
+
+echo "-- numéros --\n";
+ok('600 100 200 -> E.164', wsm_ai_tel('600 100 200') === '+48600100200');
+ok('0048600100200 -> E.164', wsm_ai_tel('0048600100200') === '+48600100200');
+ok('un fixe est refusé', wsm_ai_tel('+48221234567') === '');
+ok('du texte est refusé', wsm_ai_tel('abc') === '');
+ok('masque', wsm_ai_tel_masque('+48600100200') === '+48 ••• ••200', wsm_ai_tel_masque('+48600100200'));
+ok('masque court', wsm_ai_tel_masque('+4812') === '•••');
+ok('canal SMS actif', wsm_ai_sms_actif());
+
+echo "\n-- connexion --\n";
+ok('numéro inconnu : ok sans SMS', wsm_ai_code_envoyer($pdo, 'connexion', '+48600100200', '', 0, $ip) === 'ok' && $sms() === []);
+ok('numéro illisible : tel', wsm_ai_code_envoyer($pdo, 'connexion', 'abc', '', 0, $ip) === 'tel');
+
+$fa = wsm_ai_firma_creer($pdo, 'Firme A', 'a@x.test', 'essai');
+ok('tel_poser_email pose le numéro', wsm_ai_tel_poser_email($pdo, 'a@x.test', '+48600100200') === 1);
+ok('tel_poser_email ne remplace jamais', wsm_ai_tel_poser_email($pdo, 'a@x.test', '+48600111111') === 0);
+ok('envoi connexion', wsm_ai_code_envoyer($pdo, 'connexion', '+48600100200', '', 0, $ip) === 'ok');
+$l = $sms();
+ok('un SMS part', count($l) === 1, $l);
+ok('texte fr et remplissage iPhone', str_contains($l[0] ?? '', 'Trooper : votre code') && str_contains($l[0] ?? '', '@trooper.test #'), $l);
+$code = $dernier_code('+48600100200');
+ok('code à 6 chiffres', preg_match('/^\d{6}$/', $code) === 1, $code);
+$mauvais = $code === '000000' ? '111111' : '000000';
+ok('mauvais code : zly', wsm_ai_code_verifier($pdo, 'connexion', '+48600100200', '', $mauvais, $ip)['wynik'] === 'zly');
+$r = wsm_ai_code_verifier($pdo, 'connexion', '+48600100200', '', $code, $ip);
+ok('bon code : ok, firme de la ligne', $r['wynik'] === 'ok' && $r['firma'] === 0, $r);
+ok('deuxième usage : stary', wsm_ai_code_verifier($pdo, 'connexion', '+48600100200', '', $code, $ip)['wynik'] === 'stary');
+ok('format invalide : zly', wsm_ai_code_verifier($pdo, 'connexion', '+48600100200', '', 'abc', $ip)['wynik'] === 'zly');
+
+echo "\n-- freins --\n";
+$tel2 = '+48600300300';
+wsm_ai_firma_creer($pdo, 'Firme T', 't@x.test', 'essai');
+wsm_ai_tel_poser_email($pdo, 't@x.test', $tel2);
+wsm_ai_code_envoyer($pdo, 'connexion', $tel2, '', 0, '8.8.8.8');
+$c = $dernier_code($tel2);
+$bon = false;
+for ($i = 0; $i < 5; $i++) wsm_ai_code_verifier($pdo, 'connexion', $tel2, '', $c === '123456' ? '654321' : '123456', '8.8.8.1');
+ok('5 mauvais codes puis le bon : limit', wsm_ai_code_verifier($pdo, 'connexion', $tel2, '', $c, '8.8.8.1')['wynik'] === 'limit');
+
+$tel3 = '+48600400400';
+$r = [];
+for ($i = 0; $i < 4; $i++) $r[] = wsm_ai_code_envoyer($pdo, 'connexion', $tel3, '', 0, '7.7.7.' . $i);
+ok('4e envoi au même numéro : limit', $r === ['ok', 'ok', 'ok', 'limit'], $r);
+$r = [];
+for ($i = 0; $i < 11; $i++) $r[] = wsm_ai_code_envoyer($pdo, 'connexion', '+4860050' . sprintf('%04d', $i), '', 0, '6.6.6.6');
+ok('11e envoi depuis la même IP : limit', $r[9] === 'ok' && $r[10] === 'limit', $r);
+$r = [];
+for ($i = 0; $i < 21; $i++) $r[] = wsm_ai_code_verifier($pdo, 'connexion', $tel3, '', '123456', '5.5.5.5')['wynik'];
+ok('21e vérification depuis la même IP : limit', $r[19] !== 'limit' && $r[20] === 'limit', $r);
+
+echo "\n-- expiration --\n";
+$tel4 = '+48600700700';
+wsm_ai_firma_creer($pdo, 'Firme E', 'e@x.test', 'essai');
+wsm_ai_tel_poser_email($pdo, 'e@x.test', $tel4);
+wsm_ai_code_envoyer($pdo, 'connexion', $tel4, '', 0, '4.4.4.4');
+$c4 = $dernier_code($tel4);
+$pdo->prepare("UPDATE wsm_ai_codes_sms SET expire = ? WHERE telephone = ?")->execute([time() - 10, $tel4]);
+ok('code expiré : stary', wsm_ai_code_verifier($pdo, 'connexion', $tel4, '', $c4, '4.4.4.5')['wynik'] === 'stary');
+
+echo "\n-- textes --\n";
+wsm_config_overlay(['shop_url' => 'https://localhost/shop']);
+ok('pl', wsm_ai_sms_texte('123456', 'pl') === 'Trooper: Twoj kod 123456, wazny 5 min', wsm_ai_sms_texte('123456', 'pl'));
+ok('en', wsm_ai_sms_texte('123456', 'en') === 'Trooper: your code 123456, valid 5 min');
+ok('nl', wsm_ai_sms_texte('123456', 'nl') === 'Trooper: uw code 123456, 5 min geldig');
+ok('fr', wsm_ai_sms_texte('123456', 'fr') === 'Trooper : votre code 123456, valable 5 min');
+ok('langue inconnue : fr', wsm_ai_sms_texte('123456', 'xx') === 'Trooper : votre code 123456, valable 5 min');
+wsm_config_overlay(['shop_url' => 'https://trooper.test/shop']);
+ok('avec domaine : ligne @hôte', wsm_ai_sms_texte('123456', 'en') === "Trooper: your code 123456, valid 5 min\n\n@trooper.test #123456");
+
+echo "\n-- échec d'envoi --\n";
+putenv('WSM_AI_SMS_FICHIER');
+wsm_sms_transport(fn($m, $p, $a) => [500, ['error' => 'x'], 'h']);
+$av = $nb_codes();
+ok('échec : sms', wsm_ai_code_envoyer($pdo, 'connexion', '+48600100200', '', 0, '3.3.3.3') === 'sms');
+ok('aucune ligne restante pour ce numéro', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_codes_sms WHERE telephone = '+48600100200'")->fetchColumn() === 0);
+putenv("WSM_AI_SMS_FICHIER=$fichier");
+
+echo "\n-- usurpation --\n";
+$pdo->prepare("INSERT INTO wsm_ai_membres (firma_id, email, nom, role, statut, postes, peut_valider, created_at) VALUES (?,?,?, 'collaborateur', 'invite', '', 0, ?)")
+    ->execute([$fa, 'b@x.test', 'B', wsm_ai_maintenant()]);
+$fb = wsm_ai_firma_creer($pdo, 'Firme B', 'b@x.test', 'essai');
+$pdo->prepare("UPDATE wsm_ai_membres SET telephone = '+48600999999' WHERE firma_id = ? AND email = 'b@x.test'")->execute([$fb]);
+$f = wsm_ai_firmy_du_tel($pdo, '+48600999999');
+ok('firmy_du_tel ne contient que B', count($f) === 1 && (int) $f[0]['id'] === $fb && $f[0]['m_email'] === 'b@x.test', $f);
+
+echo "\n-- lien e-mail --\n";
+ok('a@x.test sans ligne vide : lien non permis', !wsm_ai_lien_permis($pdo, 'a@x.test'));
+ok('email_sans_tel faux', !wsm_ai_email_sans_tel($pdo, 'a@x.test'));
+$n = count($mails);
+$res = wsm_ai_connexion_demander($pdo, 'a@x.test', '2.2.2.2');
+ok('connexion_demander : ok sans mail', $res[0] === true && count($mails) === $n && $res[2] === null, $res);
+ok('b@x.test : une ligne sans numéro dans A ? non (B a le sien, A a une ligne vide)', wsm_ai_email_sans_tel($pdo, 'b@x.test') && wsm_ai_lien_permis($pdo, 'b@x.test'));
+$pdo->prepare("INSERT INTO wsm_ai_membres (firma_id, email, nom, role, statut, postes, peut_valider, created_at) VALUES (?,?,?, 'collaborateur', 'invite', '', 0, ?)")
+    ->execute([$fb, 'a@x.test', 'A', wsm_ai_maintenant()]);
+ok('nouvelle ligne invitée sans numéro : lien permis', wsm_ai_lien_permis($pdo, 'a@x.test'));
+$res = wsm_ai_connexion_demander($pdo, 'a@x.test', '2.2.2.2');
+ok('connexion_demander envoie alors un mail', count($mails) === $n + 1, $res);
+wsm_config_overlay(['smsapi' => ['token' => '']]);
+ok('SMS inactif : lien permis', !wsm_ai_sms_actif() && wsm_ai_lien_permis($pdo, 'e@x.test'));
+wsm_config_overlay(['smsapi' => ['token' => 't']]);
+
+echo "\n-- effacer un numéro --\n";
+$fc = wsm_ai_firma_creer($pdo, 'Firme C', 'p@x.test', 'essai');
+$ins = $pdo->prepare("INSERT INTO wsm_ai_membres (firma_id, email, nom, role, statut, postes, peut_valider, created_at, telephone) VALUES (?,?,?,?, 'actif', '', 0, ?, ?)");
+$ins->execute([$fc, 'ad@x.test', 'Ad', 'admin', wsm_ai_maintenant(), '+48600111222']);
+$ins->execute([$fc, 'co@x.test', 'Co', 'collaborateur', wsm_ai_maintenant(), '+48600333444']);
+$ins->execute([$fc, 'co2@x.test', 'Co2', 'collaborateur', wsm_ai_maintenant(), '+48600555666']);
+$ins->execute([$fa, 'co@x.test', 'Co', 'collaborateur', wsm_ai_maintenant(), '+48600333444']);
+$firma = wsm_ai_firma($pdo, $fc);
+$id = fn(string $e, int $f = 0) => (int) $pdo->query("SELECT id FROM wsm_ai_membres WHERE email = '$e' AND firma_id = " . ($f ?: $fc))->fetchColumn();
+$par = fn(string $e) => wsm_ai_membre($pdo, $fc, $e);
+$tel_de = fn(int $i) => (string) $pdo->query("SELECT telephone FROM wsm_ai_membres WHERE id = $i")->fetchColumn();
+ok('un collaborateur est refusé', wsm_ai_membre_tel_effacer($pdo, $firma, $par('co@x.test'), $id('co2@x.test'))[0] === false);
+ok('l\'admin efface un collaborateur', wsm_ai_membre_tel_effacer($pdo, $firma, $par('ad@x.test'), $id('co@x.test'))[0] === true);
+ok('seule la ligne de cette firme est vidée', $tel_de($id('co@x.test')) === '' && $tel_de($id('co@x.test', $fa)) === '+48600333444');
+ok('personne n\'efface le propriétaire', wsm_ai_membre_tel_effacer($pdo, $firma, $par('ad@x.test'), $id('p@x.test'))[0] === false
+    && wsm_ai_membre_tel_effacer($pdo, $firma, $par('p@x.test'), $id('p@x.test'))[0] === false);
+ok('un admin n\'efface pas un admin', wsm_ai_membre_tel_effacer($pdo, $firma, $par('ad@x.test'), $id('ad@x.test'))[0] === false);
+
+echo "\n-- divers --\n";
+ok('changer le numéro', wsm_ai_tel_changer($pdo, '+48600111222', '+48600777888') === 1);
+wsm_ai_membres_connectes_tel($pdo, '+48600777888');
+ok('connectes_tel : actif + last_login', (string) $pdo->query("SELECT last_login FROM wsm_ai_membres WHERE telephone = '+48600777888'")->fetchColumn() !== '');
+$pdo->exec("INSERT INTO wsm_ai_sms_freins (sorte, cle, quand) VALUES ('x','y'," . (time() - 90000) . ")");
+wsm_ai_sms_frein($pdo, 'x', 'z', [3, 900]);
+ok('purge des freins de plus de 24 h', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_freins WHERE quand < " . (time() - 86400))->fetchColumn() === 0);
+
+echo "\n$pass ok, $fail échec(s)\n";
+exit($fail ? 1 : 0);

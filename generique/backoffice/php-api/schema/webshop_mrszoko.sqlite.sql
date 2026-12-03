@@ -1447,9 +1447,30 @@ CREATE TABLE IF NOT EXISTS wsm_ai_membres (
   peut_valider INTEGER NOT NULL DEFAULT 0,
   created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   last_login   TEXT NULL,
+  telephone    TEXT NOT NULL DEFAULT '',
   UNIQUE (firma_id, email)
 );
 CREATE INDEX IF NOT EXISTS ix_wsm_ai_membres_email ON wsm_ai_membres (email);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_membres_tel ON wsm_ai_membres (telephone);
+CREATE TABLE IF NOT EXISTS wsm_ai_codes_sms (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  but        TEXT NOT NULL,
+  telephone  TEXT NOT NULL,
+  email      TEXT NOT NULL DEFAULT '',
+  firma_id   INTEGER NOT NULL DEFAULT 0,
+  hash       TEXT NOT NULL,
+  expire     INTEGER NOT NULL,
+  essais     INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (but, telephone, email)
+);
+CREATE TABLE IF NOT EXISTS wsm_ai_sms_freins (
+  id    INTEGER PRIMARY KEY AUTOINCREMENT,
+  sorte TEXT NOT NULL,
+  cle   TEXT NOT NULL,
+  quand INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_sms_freins ON wsm_ai_sms_freins (sorte, cle, quand);
 CREATE TABLE IF NOT EXISTS wsm_ai_jetons (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   email      TEXT NOT NULL,

@@ -1447,4 +1447,8 @@ Zespół Trooper',
     'Trooper : solde bas, %s zł' => 'Trooper: niskie saldo, %s zł',
     'Tâche n°%d' => 'Zadanie nr %d',
     'Tâches au-delà des crédits' => 'Zadania ponad kredyty',
+    'Le numéro du propriétaire ne s\'efface pas ici.' => 'Numer właściciela nie jest tu usuwany.',
+    'Seul le propriétaire efface le numéro d\'un administrateur.' => 'Numer administratora usuwa tylko właściciel.',
+    'Vous ne pouvez pas effacer votre propre numéro.' => 'Nie możesz usunąć własnego numeru.',
+    'Numéro effacé pour %s.' => 'Numer usunięty dla %s.',
 ];

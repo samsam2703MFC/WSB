@@ -1447,4 +1447,8 @@ The Trooper team',
     'Trooper : solde bas, %s zł' => 'Trooper: low balance, %s zł',
     'Tâche n°%d' => 'Task no. %d',
     'Tâches au-delà des crédits' => 'Tasks beyond the credits',
+    'Le numéro du propriétaire ne s\'efface pas ici.' => 'The owner\'s number is not erased here.',
+    'Seul le propriétaire efface le numéro d\'un administrateur.' => 'Only the owner erases an administrator\'s number.',
+    'Vous ne pouvez pas effacer votre propre numéro.' => 'You cannot erase your own number.',
+    'Numéro effacé pour %s.' => 'Number erased for %s.',
 ];

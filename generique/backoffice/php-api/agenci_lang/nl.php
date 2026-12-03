@@ -1447,4 +1447,8 @@ Het Trooper-team',
     'Trooper : solde bas, %s zł' => 'Trooper: laag saldo, %s zł',
     'Tâche n°%d' => 'Taak nr. %d',
     'Tâches au-delà des crédits' => 'Taken boven de credits',
+    'Le numéro du propriétaire ne s\'efface pas ici.' => 'Het nummer van de eigenaar wordt hier niet gewist.',
+    'Seul le propriétaire efface le numéro d\'un administrateur.' => 'Alleen de eigenaar wist het nummer van een beheerder.',
+    'Vous ne pouvez pas effacer votre propre numéro.' => 'U kunt uw eigen nummer niet wissen.',
+    'Numéro effacé pour %s.' => 'Nummer gewist voor %s.',
 ];
