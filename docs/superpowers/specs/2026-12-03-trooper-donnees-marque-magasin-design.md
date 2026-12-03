@@ -305,6 +305,58 @@ sans code.
   planogramme range ses implantations validées par magasin, le community
   manager son calendrier éditorial), réglé dans `agenci.json`.
 
+### 5.11 Règles de détail (choix faits au design, à corriger si besoin)
+
+Ces règles répondent aux questions de la relecture ; chacune est un **choix
+du design**, pas une décision du PDG.
+
+- **Portées permises par type.** Un type ne déclare pas une seule portée mais
+  la liste de celles qu'il admet, de la plus large à la plus précise
+  (ex. `offres_tarifs` : marque, client ; `ventes` : magasin, client ;
+  `procedures` : marque, client). L'agent lit **tous les niveaux** visibles
+  par son client ; le niveau le plus précis passe en premier et complète le
+  plus large sans l'effacer. Un type est « présent » dès qu'une entrée existe
+  à l'un de ses niveaux. Un client sans magasin peut donc ranger ses ventes au
+  niveau client.
+- **Ce qu'un franchisé produit** (une procédure de son formateur) est rangé
+  au niveau client ou magasin, jamais au niveau marque : seul le propriétaire
+  de la marque écrit au niveau marque.
+- **Marque sans propriétaire.** L'équipe Trooper la tient depuis la console
+  (écran « Marques ») ou l'importe de TF Buddy ; un client franchiseur peut
+  en devenir propriétaire plus tard. En attendant, ses franchisés ne sont pas
+  bloqués : ils rangent ce qui manque à leur niveau client.
+- **Fin du client propriétaire.** Les données de la marque appartiennent à la
+  marque, pas au client : si le propriétaire part (fin d'essai, suppression
+  de son espace), la marque redevient « sans propriétaire » et ses données
+  restent pour les autres clients. Elles ne sont purgées que lorsque plus
+  aucun client n'est rattaché. L'export d'un franchisé contient ses données
+  (client et magasins), pas celles de la marque ; l'export du propriétaire
+  contient celles de la marque.
+- **Rattachement.** L'invitation rattache le client existant du franchisé
+  s'il en a un sur une marque provisoire, ou crée son client. Ce qu'il avait
+  rangé au niveau de sa marque provisoire (charte, médias, procédures) passe
+  à son niveau client : rien n'est perdu. Une même personne peut avoir un
+  client par marque (la règle « un espace par e-mail propriétaire » devient
+  « un espace par e-mail et par marque »). Le lien peut être rompu par l'un ou
+  l'autre : le franchisé perd l'accès aux données de la marque, garde les
+  siennes, et ses magasins quittent la marque.
+- **Magasins.** Le propriétaire d'une marque crée les magasins de son réseau et
+  désigne le client qui exploite chacun ; un client indépendant ou sur une
+  marque sans propriétaire crée les siens. Quand un magasin change
+  d'exploitant, chaque client garde les données qu'il a rangées : le nouvel
+  exploitant repart de zéro pour ce magasin (l'ancien peut l'exporter).
+- **Documents existants** (`wsm_ai_sources`). Ils sont repris
+  automatiquement : `faq` en FAQ, `tarifs` en offres et tarifs, `procedure` en
+  procédures, `charte` en ton de la marque (niveau client), `catalogue` en
+  catalogue produits, et tout le reste dans un type **« documents
+  généraux »** que **tous** les agents du client lisent. Un document attaché à
+  un agent le reste. Aucun agent ne perd ce qu'il lisait.
+- **Fichiers privés par défaut.** Les médias et documents de la médiathèque
+  sont rangés hors du dossier public et servis par Trooper après contrôle de
+  l'accès (un plan HACCP ou une procédure n'a rien à faire à une adresse
+  publique). Pour une publication Instagram, Trooper fabrique une adresse
+  publique temporaire du seul média publié, qui expire après la publication.
+
 ## 6. Découpage en étapes
 
 Chaque étape est livrée seule (tests, quatre langues, captures, PR, fusion et
@@ -325,7 +377,18 @@ déploiement avec l'accord du PDG) :
    produits, en remplissant les mêmes types (sous réserve d'un accès en
    lecture à TF Buddy pour une application, à vérifier).
 
-## 7. Laissé au constructeur
+## 7. Questions ouvertes (au PDG)
+
+1. **Le franchiseur voit-il les données des magasins de ses franchisés**
+   (ventes, non-conformités, application des SOP) ? L'animateur réseau et le
+   contrôle qualité du franchiseur en ont besoin ; aujourd'hui (5.2), un
+   magasin n'est vu que par son exploitant.
+2. **Les checklists et les tâches du formateur** : des documents seulement, ou
+   des listes que les équipes cochent dans Trooper (attribuées, avec échéance
+   et rappel), ou envoyées dans TF Buddy, qui a déjà des rappels de tâches par
+   magasin ?
+
+## 8. Laissé au constructeur
 
 - Les noms exacts des tables et des colonnes (dans la convention `wsm_ai_*`).
 - La forme de stockage d'un tableau (lignes JSON ou CSV normalisé) et ses
