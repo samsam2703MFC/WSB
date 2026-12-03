@@ -24,10 +24,14 @@ const AGENCI_CSS = <<<'CSS'
   .st.warn { color: var(--warn, #9a6a00); border-color: color-mix(in srgb, var(--warn, #9a6a00) 45%, transparent); }
   .st.err { color: var(--danger, #b42318); border-color: color-mix(in srgb, var(--danger, #b42318) 45%, transparent); }
   .mono { font-family: var(--font-mono); font-size: 12.5px; }
-  .row-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+  .row-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  .row-form button { white-space: nowrap; }
   .row-form input[type=text], .row-form input[type=number] { max-width: 260px; }
-  details.box { border: 1px solid var(--border-subtle); border-radius: 10px; padding: 10px 14px; margin: 8px 0; background: var(--surface-card); }
-  details.box summary { cursor: pointer; font-weight: 600; }
+  details.box { border: 1px solid var(--border-subtle); border-radius: 10px; padding: 0 14px; margin: 8px 0; background: var(--surface-card); }
+  details.box summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
+  details.box[open] { padding-bottom: 14px; }
+  .klienci li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; }
+  .klienci li form { margin: 0 0 0 auto; }
   textarea.instr { width: 100%; min-height: 320px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.5; }
   .lien { word-break: break-all; font-family: var(--font-mono); font-size: 12.5px; background: var(--paper-soft, #f5f5f8); padding: 8px 10px; border-radius: 8px; }
   .kol2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }

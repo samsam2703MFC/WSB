@@ -236,11 +236,11 @@ else:
     <div class="panel">
       <h2>Klienci marki</h2>
       <?php if (!$klienci): ?><p class="muted">Brak klientów.</p><?php endif; ?>
-      <ul><?php foreach ($klienci as $k): ?>
+      <ul class="klienci"><?php foreach ($klienci as $k): ?>
         <li><a href="firmy.php?id=<?= (int) $k['id'] ?>"><?= h((string) $k['nom']) ?></a>
           <?= (int) $k['id'] === (int) $m['proprietaire_firma_id'] ? agenci_st('właściciel', 'ok') : '' ?>
           <?php if ($isAdmin && (int) $k['id'] !== (int) $m['proprietaire_firma_id']): ?>
-          <form method="post" style="display:inline"><?= console_csrf_field() ?><input type="hidden" name="id" value="<?= $mid ?>">
+          <form method="post"><?= console_csrf_field() ?><input type="hidden" name="id" value="<?= $mid ?>">
             <button type="submit" name="odepnij" value="<?= (int) $k['id'] ?>" onclick="return confirm('Odłączyć tego klienta od marki? Dostanie własną markę.')">Odłącz</button></form>
           <?php endif; ?></li>
       <?php endforeach; ?></ul>
