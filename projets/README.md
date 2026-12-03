@@ -110,6 +110,39 @@ ordre, légendes, catégories, noms des filtres) et le bandeau de la page d'accu
 - Le bandeau « sezonowo » renvoie vers la boutique dans la langue de la page
   (`sklep/?lang=en`, `?lang=de`).
 
+## Un site qui vit dans le dépôt : `projets/<nom>/site/`
+
+Sans zip : `wsm projet <nom>` (lien vide) copie `projets/<nom>/site/` tel quel, puis le code
+commun `projets/_wsb` (porte des écrans internes, API privée) et `app/` du projet, comme pour un
+zip. Les pages ne reçoivent PAS `stockage.js` : ce qu'elles gardent dans le navigateur y reste.
+Chaque push le remet à jour (`wsm projets-depot`). Première installation : workflow « Nouveau
+serveur (wsm) », action « projet », boutique `<nom>`, domaine vide.
+
+## The Franchise Buddy, le site (`projets/tfb`, 03/12/2026)
+
+Le site public de The Franchise Buddy, l'ERP des réseaux de franchise, repris de la maquette V4
+validée (canvas « Site-Boutique / Site-Acheter / Site-Panier ») : HTML, CSS et JavaScript simples,
+servi à `https://<IP>/tfb/` (le nom de domaine se donne dans `projets/tfb.conf`).
+
+- **Pages** : `index.html` (boutique : ouverture, l'écosystème BuddyCorp, rayons, recherche,
+  captures, comparatif des formules, devis à droite), `abonnement.html` (les cinq choix),
+  `panier.html` (lignes, société à facturer, paiement souhaité, envoi), `merci.html`.
+- **L'écosystème** : l'ERP (The Franchise Buddy), les agents IA de Trooper qui s'y branchent, les
+  cobots de MyCobotBuddy dans les magasins (les agents de terrain). Les liens vers les sites du
+  groupe suivent la règle de la ligne BuddyCorp (`generique/shop/buddycorp.php`) : voisins sur
+  l'IP (`/trooper-agents/shop/`, `/coboty/shop/`), sinon seulement une adresse connue.
+- **Tarifs** : `site/assets/tarifs.json`, le seul endroit. Le site les affiche, le serveur
+  recalcule chaque demande avec eux (le navigateur n'envoie que des choix). Prix indicatifs,
+  pas encore validés au 03/12/2026.
+- **Panier** : dans le navigateur (`localStorage`, clé `tfb_panier`) jusqu'à l'envoi. Aucun
+  paiement en ligne : une demande de devis, confirmée par l'équipe.
+- **Demandes** : `_wsb/app/demande.php` (public, JSON seulement, champ piège, 5 par heure et par
+  adresse, 300 par jour) → table `tfb_demandes` (`schema.sql`), numéro `TFB-AAAA-NNNN`.
+- **Back office** : `/tfb/admin` (la porte générale WSB : SMS si le sklep a des comptes, sinon le
+  mot de passe du projet), puis « Back office.dc.html » : les demandes, à traiter ou traitées, par
+  `_wsb/prive/app/demandes.php`.
+- **Test** : `php generique/backoffice/php-api/tests/e2e_tfb.php` (hors ligne, SQLite).
+
 ## Trooper, retiré (28/11/2026)
 
 L'assistant vocal du PDG ne tourne plus ici : il vit dans le dépôt

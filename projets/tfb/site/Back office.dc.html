@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Back office · The Franchise Buddy</title>
+<link rel="icon" type="image/png" sizes="64x64" href="assets/logo-64.png">
+<link rel="stylesheet" href="assets/site.css">
+<!-- L'écran interne du site : derrière la porte générale WSB (brama.php, session SMS) ou
+     le mot de passe du projet. Son nom est celui que la porte attend (« Back office »). -->
+</head>
+<body data-page="gestion">
+<div class="ws">
+<header class="ws-nav">
+<a class="ws-brand" href="./"><img class="ws-brand__logo" src="assets/logo-64.png" alt="" width="24" height="24"><span class="ws-brand__name">The Franchise Buddy</span></a>
+<span class="ws-muted" style="font-size: 13px">Back office</span>
+<nav class="ws-nav__right" aria-label="Le Back office">
+<a class="ws-nav__lien" href="./">Le site</a>
+<a class="ws-nav__lien" href="logowanie">Se déconnecter</a>
+</nav>
+</header>
+
+<div class="ws-gestion">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 class="ws-title">Demandes de devis. <em id="g-compte"></em></h1>
+<p class="ws-lede">Envoyées par le panier du site. Le devis est recalculé par le serveur avec les tarifs du site, au moment de la demande.</p>
+</div>
+<div class="ws-tabs" role="group" aria-label="Filtrer">
+<button type="button" class="ws-tab is-active" data-filtre="nouvelle" aria-pressed="true">À traiter</button>
+<button type="button" class="ws-tab" data-filtre="traitee" aria-pressed="false">Traitées</button>
+<button type="button" class="ws-tab" data-filtre="" aria-pressed="false">Toutes</button>
+</div>
+<p id="g-alerte" class="ws-alerte" role="alert" hidden></p>
+<div id="g-liste" class="ws-g-liste" aria-live="polite"><p class="ws-empty">Chargement…</p></div>
+</div>
+</div>
+<script src="assets/gestion.js" defer></script>
+</body>
+</html>

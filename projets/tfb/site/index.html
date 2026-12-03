@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Franchise Buddy · le logiciel de pilotage des réseaux de franchise</title>
+<meta name="description" content="Le siège pilote les magasins, chaque franchisé suit sa journée. Un abonnement par point de vente, des modules à la carte, les agents IA Trooper et les cobots MyCobotBuddy branchés sur le même ERP.">
+<meta property="og:title" content="The Franchise Buddy · tout votre réseau dans un seul écran">
+<meta property="og:description" content="L’ERP des réseaux de franchise : siège, magasins, webshop, livraison, cuisine. Avec les agents IA Trooper et les cobots MyCobotBuddy.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/ecrans/cockpit-siege.webp">
+<meta name="theme-color" content="#F4EFE8">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/logo-64.png">
+<link rel="apple-touch-icon" href="assets/logo-192.png">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="boutique">
+<div class="ws">
+<a class="ws-skip" href="#contenu">Aller au contenu</a>
+
+<header class="ws-nav">
+<a class="ws-brand" href="./"><img class="ws-brand__logo" src="assets/logo-64.png" alt="" width="24" height="24"><span class="ws-brand__name">The Franchise Buddy</span></a>
+<div class="ws-capsule" role="group" aria-label="Facturation">
+<button type="button" class="is-active" data-act="fact" data-v="mois" aria-pressed="true">Mensuel</button>
+<button type="button" data-act="fact" data-v="annee" aria-pressed="false">Annuel</button>
+</div>
+<label class="ws-search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5.2-5.2"></path></svg><input id="recherche" type="search" placeholder="Rechercher un module, un appareil…" aria-label="Rechercher dans la boutique" aria-controls="grille"></label>
+<nav class="ws-nav__right" aria-label="Le site">
+<a class="ws-nav__lien" href="#ecosysteme">Écosystème</a>
+<a class="ws-nav__lien" href="#formules">Formules</a>
+<a id="panier-lien" class="ws-nav__cart" href="panier.html" aria-label="Panier"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6M9 20h.01M17 20h.01"></path></svg><span id="panier-nb" class="ws-nav__badge">0</span></a>
+</nav>
+</header>
+
+<main id="contenu">
+<section class="ws-hero" aria-labelledby="t-hero">
+<p class="ws-kicker">Logiciel de pilotage de réseau</p>
+<h1 id="t-hero" class="ws-title ws-title--xl">Tout votre réseau.<br><em>Dans un seul écran.</em></h1>
+<p class="ws-lede">Le siège pilote les magasins, chaque franchisé suit sa journée. Un abonnement par point de vente, des modules à la carte.</p>
+<p style="margin: 0; font-size: 17px">À partir de <span id="hero-prix" class="ws-card__price" style="font-size: 17px">89 €</span> HT par mois et par point de vente.</p>
+<div class="ws-hero__actions">
+<a class="ws-cta" href="abonnement.html">Composer mon abonnement</a>
+<a class="ws-linkbtn" href="#formules">Comparer les formules ›</a>
+</div>
+<img class="ws-hero__shot" src="assets/ecrans/cockpit-siege.webp" alt="Le cockpit du siège : la performance de chaque magasin du réseau" width="1440" height="1000" fetchpriority="high">
+</section>
+
+<section id="ecosysteme" class="ws-eco" aria-labelledby="t-eco">
+<div class="ws-eco__tete">
+<p class="ws-kicker">L’écosystème BuddyCorp</p>
+<h2 id="t-eco" class="ws-title">Un ERP, des agents, des cobots. <em>Reliés.</em></h2>
+<p class="ws-lede">The Franchise Buddy est l’ERP du réseau. Les agents IA de Trooper s’y branchent et lisent ses chiffres. Les cobots de MyCobotBuddy travaillent dans les magasins qui l’utilisent, avec ces agents.</p>
+</div>
+<div class="ws-eco__grille">
+<article class="ws-eco__carte">
+<span class="ws-eco__logo"><img src="assets/buddycorp/the-franchise-buddy.png" alt="" width="26" height="26"></span>
+<p class="ws-eco__role">L’ERP du réseau</p>
+<h3 class="ws-h3">The Franchise Buddy</h3>
+<p>Le siège voit chaque magasin, le franchisé suit sa journée : ventes en direct, stocks, commandes, équipe, webshop et livraison.</p>
+<ul><li>Back office franchiseur et franchisé</li><li>Caisse, webshop, livraison, cuisine</li><li>Un abonnement par point de vente</li></ul>
+<a class="ws-eco__lien" href="#boutique">Voir les modules ›</a>
+</article>
+<article class="ws-eco__carte">
+<span class="ws-eco__logo"><img src="assets/buddycorp/trooper.svg" alt="" width="26" height="26"></span>
+<p class="ws-eco__role">Les agents IA, dans l’ERP</p>
+<h3 class="ws-h3">Trooper</h3>
+<p>Des agents IA branchés sur votre ERP, en lecture : ils lisent les ventes, les stocks et les commandes, puis préparent le travail.</p>
+<ul><li>Responsable production : le plan du jour</li><li>Contrôle qualité : le suivi et les écarts</li><li>Acheteur, directeur financier, recruteur…</li></ul>
+<a class="ws-eco__lien" data-bc="trooper" data-bc-chemin="" hidden>Découvrir les agents ›</a>
+</article>
+<article class="ws-eco__carte">
+<span class="ws-eco__logo"><img src="assets/buddycorp/mycobotbuddy.svg" alt="" width="26" height="26"></span>
+<p class="ws-eco__role">Les cobots, dans vos magasins</p>
+<h3 class="ws-h3">MyCobotBuddy</h3>
+<p>Les ouvriers de la troupe, les agents de terrain : des cobots qui tiennent les postes répétitifs, en production et à l’entrepôt.</p>
+<ul><li>Coupeur de gâteaux, garnisseur, aide-boulanger</li><li>Dépalettiseur, préparateur de commandes</li><li>Opérateur CNC, soudeur, monteur</li></ul>
+<a class="ws-eco__lien" data-bc="mycobotbuddy" data-bc-chemin="rozwiazania#asystenci" hidden>Voir les métiers des cobots ›</a>
+</article>
+</div>
+<ol class="ws-eco__flux" aria-label="Comment ils travaillent ensemble">
+<li><span><strong>L’ERP sait</strong> ce qui se vend, ce qui reste en stock, ce qui est commandé.</span></li>
+<li><span><strong>Les agents préparent</strong> : le plan de production, les commandes, le suivi qualité.</span></li>
+<li><span><strong>Les cobots exécutent</strong> au magasin et à l’atelier, et l’ERP enregistre ce qui est fait.</span></li>
+</ol>
+</section>
+
+<div class="ws-layout">
+<div class="ws-main">
+
+<p id="erreur-tarifs" class="ws-alerte" hidden>Les tarifs n’ont pas pu être chargés. Rechargez la page.</p>
+
+<nav id="rayons" class="ws-cats" aria-label="Rayons"></nav>
+
+<div id="boutique" class="ws-sectionhead">
+<h2 id="rayon-titre" class="ws-h2">La boutique.<em> Modules, matériel et services.</em></h2>
+<span id="rayon-note" class="ws-muted" style="font-size: 12px"></span>
+</div>
+
+<div id="grille" class="ws-grid" aria-live="polite"></div>
+
+<section class="ws-panel" aria-labelledby="t-ecran" style="display: flex; flex-direction: column; gap: 20px">
+<div class="ws-sectionhead"><h2 id="t-ecran" class="ws-h2">Dans l’écran. <em>Pour de vrai.</em></h2><span class="ws-muted" style="font-size: 12px">Captures du logiciel, magasin de démonstration</span></div>
+<div class="ws-ecrans">
+<figure><img src="assets/ecrans/ventes-semaine.webp" alt="Les ventes du magasin semaine par semaine et par catégorie" width="1440" height="900" loading="lazy" decoding="async"><figcaption>Les produits du magasin, semaine par semaine.</figcaption></figure>
+<figure><img src="assets/ecrans/planning-equipe.webp" alt="Le planning de l’équipe avec ses frais de personnel" width="1440" height="900" loading="lazy" decoding="async"><figcaption>Le planning de l’équipe et ses frais de personnel.</figcaption></figure>
+</div>
+</section>
+
+<section id="formules" class="ws-panel ws-panel--tight" aria-labelledby="t-cmp">
+<div class="ws-sectionhead" style="padding: 32px 36px 20px">
+<h2 id="t-cmp" class="ws-h2">Quelle formule <em>pour votre réseau ?</em></h2>
+<div class="ws-tabs" role="group" aria-label="Facturation">
+<button type="button" class="ws-tab is-active" data-act="fact" data-v="mois" aria-pressed="true">Mensuel</button>
+<button type="button" class="ws-tab" data-act="fact" data-v="annee" aria-pressed="false">Annuel, 2 mois offerts</button>
+</div>
+</div>
+<div id="comparatif" class="ws-cmp" role="table" aria-labelledby="t-cmp"></div>
+</section>
+
+</div>
+
+<aside class="ws-basket" aria-labelledby="t-resume">
+<div id="resume" class="ws-basket__inner"><h2 id="t-resume" class="ws-basket__title">Votre devis</h2></div>
+</aside>
+</div>
+</main>
+
+<footer class="ws-site-foot">
+<span>Prix indicatifs HT, confirmés par devis. Captures du logiciel, données d’un magasin de démonstration.</span>
+<a href="abonnement.html">Composer mon abonnement</a>
+</footer>
+<div class="bc-stopka"><div class="bc-in"><p>© <span id="bc-annee">2026</span> BuddyCorp. Tous droits réservés.</p><nav id="bc-sites" aria-label="Les sites BuddyCorp"></nav></div></div>
+</div>
+<script src="assets/site.js" defer></script>
+</body>
+</html>
