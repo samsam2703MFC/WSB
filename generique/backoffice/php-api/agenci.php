@@ -673,7 +673,12 @@ function wsm_ai_connexion_demander(PDO $pdo, string $email, string $ip): array {
 /**
  * Inscription à l'essai. Ne démarre PAS l'essai : l'adresse est d'abord
  * vérifiée par un lien, puis l'essai commence au clic « Démarrer mon essai ».
- * Un seul essai par adresse : une seconde demande renvoie un lien.
+ * Un seul espace par adresse propriétaire et par marque : une seconde demande
+ * renvoie un lien. Avec $in['invitation'] (jeton valable, adressé à CETTE
+ * adresse), l'espace naît dans la marque invitante, reçoit les magasins cités
+ * et consomme l'invitation dans la même transaction. Sans invitation, seuls
+ * comptent les espaces qui ont leur propre marque (provisoire ou non) : être
+ * franchisé d'une autre marque n'empêche pas d'ouvrir son espace à soi.
  * @return array{0:bool,1:string,2:?string} [ok, message, lien de secours si l'e-mail n'est pas parti]
  */
 function wsm_ai_essai_inscrire(PDO $pdo, array $in, string $ip): array {
@@ -682,6 +687,14 @@ function wsm_ai_essai_inscrire(PDO $pdo, array $in, string $ip): array {
     $nom = trim((string) ($in['entreprise'] ?? ''));
     $personne = trim((string) ($in['nom'] ?? ''));
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return [false, wsm_ai_t('Adresse e-mail invalide.'), null];
+    $inv = null;
+    $jeton = trim((string) ($in['invitation'] ?? ''));
+    if ($jeton !== '') {
+        $inv = wsm_ai_invitation_lire($pdo, $jeton);
+        if (!$inv) return [false, wsm_ai_t('Cette invitation n\'est plus valable : demandez-en une nouvelle.'), null];
+        if (strtolower(trim((string) $inv['email'])) !== $email) return [false, wsm_ai_t('Cette invitation est adressée à une autre adresse e-mail.'), null];
+        if ($nom === '') $nom = trim((string) $inv['firma_nom']);
+    }
     if (mb_strlen($nom) < 2) return [false, wsm_ai_t('Indiquez le nom de votre entreprise.'), null];
     if (empty($in['accepte'])) return [false, wsm_ai_t('Merci de lire et d\'accepter les conditions de l\'essai.'), null];
     $max = (int) wsm_ai_param($pdo, 'essai_agents');
@@ -690,22 +703,42 @@ function wsm_ai_essai_inscrire(PDO $pdo, array $in, string $ip): array {
     if (!$choix) return [false, wsm_ai_t('Choisissez au moins un agent à essayer.'), null];
     if (count($choix) > $max) return [false, wsm_ai_t("L'essai comprend au plus %s agents.", $max), null];
 
-    // Un essai existe déjà pour cette adresse (propriétaire) : on renvoie un lien, sans en créer un second.
-    $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id
-                          WHERE m.email = ? AND m.role = 'proprietaire' AND f.donnees <> 'supprimees' LIMIT 1");
-    $st->execute([$email]);
+    // Un espace existe déjà pour cette adresse (propriétaire) dans cette marque : on renvoie un lien, sans en créer un second.
+    if ($inv) {
+        $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id
+                              WHERE m.email = ? AND m.role = 'proprietaire' AND f.donnees <> 'supprimees' AND f.marque_id = ? LIMIT 1");
+        $st->execute([$email, (int) $inv['marque_id']]);
+    } else {
+        $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id LEFT JOIN wsm_ai_marques mq ON mq.id = f.marque_id
+                              WHERE m.email = ? AND m.role = 'proprietaire' AND f.donnees <> 'supprimees'
+                                AND (mq.id IS NULL OR mq.proprietaire_firma_id = f.id) LIMIT 1");
+        $st->execute([$email]);
+    }
     if ($st->fetchColumn() !== false) {
         [, , $lien] = wsm_ai_connexion_demander($pdo, $email, $ip);
         return [true, wsm_ai_t('Un espace Trooper existe déjà pour cette adresse : nous vous avons envoyé un lien de connexion.'), $lien];
     }
     $pdo->beginTransaction();
     try {
-        $id = wsm_ai_firma_creer($pdo, $nom, $email, 'en_attente', $personne);
+        $id = wsm_ai_firma_creer($pdo, $nom, $email, 'en_attente', $personne, 'fr', $inv ? (int) $inv['marque_id'] : 0);
         $credits = (int) wsm_ai_param($pdo, 'essai_credits');
         foreach ($choix as $kod) wsm_ai_poste_assurer($pdo, $id, $kod, 'essai', $credits);
+        if ($inv) {
+            if (!wsm_ai_invitation_consommer($pdo, (int) $inv['id'], $id)) {
+                $pdo->rollBack();
+                return [false, wsm_ai_t('Cette invitation n\'est plus valable : demandez-en une nouvelle.'), null];
+            }
+            wsm_ai_invitation_confier($pdo, $inv, $id);
+        }
         $pdo->commit();
-    } catch (Throwable $e) { $pdo->rollBack(); return [false, wsm_ai_t('Inscription impossible pour le moment.'), null]; }
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); return [false, wsm_ai_t('Inscription impossible pour le moment.'), null]; }
     wsm_ai_journal($pdo, $id, $email, 'essai_inscription', implode(', ', $choix));
+    if ($inv) {
+        $detail = $nom . ' (#' . $id . ') dans ' . $inv['marque_nom'] . ' (#' . (int) $inv['marque_id'] . ')';
+        wsm_ai_journal($pdo, $id, $email, 'marque_rattachee', $detail);
+        $cible = wsm_ai_marque($pdo, (int) $inv['marque_id']);
+        if ($cible && (int) $cible['proprietaire_firma_id'] > 0) wsm_ai_journal($pdo, (int) $cible['proprietaire_firma_id'], $email, 'marque_rattachee', $detail);
+    }
     $j = wsm_ai_jeton_creer($pdo, $email, 'essai', $ip, 24 * 60);
     $lien = wsm_ai_url('lien', ['j' => (string) $j]);
     $ok = $j !== null && wsm_ai_mail($pdo, $email, wsm_ai_t('Confirmez votre essai Trooper'),
