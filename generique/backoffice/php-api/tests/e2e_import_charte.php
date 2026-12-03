@@ -249,7 +249,7 @@ $pidSrv = (int) trim((string) shell_exec("$env " . escapeshellarg(PHP_BINARY) . 
      . ' > ' . escapeshellarg($journalSrv) . ' 2>&1 & echo $!'));
 register_shutdown_function(function () use ($pidSrv) { if ($pidSrv > 0) @exec("kill $pidSrv 2>/dev/null"); });
 $jarre = "$tmp/cookies.txt";
-$http = function (string $q, ?array $post = null, bool $sansCookie = false, ?string $methode = null) use ($port, $jarre): array {
+$http = function (string $q, array|string|null $post = null, bool $sansCookie = false, ?string $methode = null) use ($port, $jarre): array {
     $ch = curl_init("http://127.0.0.1:$port/trooper/" . $q);
     $h = [];
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30, CURLOPT_FOLLOWLOCATION => false,
@@ -706,6 +706,147 @@ wsm_ai_fichiers_transport(function (string $m, string $c, ?string $f): array { r
 [$okPu, ] = wsm_ai_purger($pdo, $idF, 'test', 'purge charte');
 $nP = (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_chartes_propositions WHERE marque_id = $marqueId")->fetchColumn();
 ok('purge du dernier client de la marque : proposition effacée', $okPu && $nP === 0, [$okPu, $nP]);
+
+
+echo "\n-- 5. page Marque : importer, comparer, appliquer (et console) --\n";
+$id5 = wsm_ai_firma_creer($pdo, 'Franchiseur Cinq', 'p5@atelier.test', 'essai');
+$idB5 = wsm_ai_firma_creer($pdo, 'Franchisé Cinq', 'f5@atelier.test', 'essai');
+$marque5 = wsm_ai_marque_creer($pdo, 'Marque Cinq', $id5, 'client');
+$pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ? WHERE id IN (?,?)")->execute([$marque5, $id5, $idB5]);
+$f5 = wsm_ai_firma($pdo, $id5); $fB5 = wsm_ai_firma($pdo, $idB5);
+$m5 = wsm_ai_membre($pdo, $id5, 'p5@atelier.test'); $mB5 = wsm_ai_membre($pdo, $idB5, 'f5@atelier.test');
+$dep5 = function (string $contenu, string $nom, string $type) use ($pdo, $f5, $m5, $tmp): int {
+    file_put_contents("$tmp/depot5.bin", $contenu);
+    return (int) wsm_ai_media_ajouter_chemin($pdo, $f5, $m5, "$tmp/depot5.bin", $nom, ['type' => $type, 'portee' => 'marque'])[2];
+};
+$idPdf5 = $dep5($pdfPages(7), 'charte-cinq.pdf', 'document');
+$idPolice5 = $dep5('OTTO' . random_bytes(200), 'Gotham-Bold.otf', 'typographie');
+ok('PDF et police déposés pour toute la marque', $idPdf5 > 0 && $idPolice5 > 0);
+$charte5 = ['ton' => 'Ton actuel', 'mots_eviter' => 'jargon', 'hashtags' => '#cinq', 'exemples' => '', 'couleurs' => [['nom' => 'Bleu', 'hex' => '#1F3A5F', 'usage' => 'fond']], 'typos' => []];
+wsm_ai_charte_ecrire($pdo, $marque5, $charte5, 'test');
+$proposition5 = [
+    'ton' => 'Chaleureux et direct, vouvoiement', 'mots_eviter' => 'jargon', 'hashtags' => '#cinq', 'exemples' => 'Bonjour, nous sommes ravis.',
+    'couleurs' => [['nom' => 'Bleu', 'hex' => '#1F3A5F', 'usage' => 'fond'], ['nom' => 'Or', 'hex' => '#F2B705', 'usage' => 'accent']],
+    'typos' => [['nom' => 'Gotham Bold', 'usage' => 'titres', 'source' => '', 'media_id' => $idPolice5], ['nom' => 'Lora', 'usage' => 'texte', 'source' => '', 'media_id' => 0]],
+];
+wsm_ai_charte_proposition_ecrire($pdo, $marque5, $idPdf5, $proposition5, ['Lecture moins précise sur les pages 3 et 4.'], 9, false, 'p5@atelier.test');
+$aff = wsm_ai_charte_champs_differents($charte5 + ['updated_at' => ''], $proposition5);
+ok('champs différents : ton, exemples, couleurs, typos ; mots_eviter et hashtags identiques', $aff === ['ton' => true, 'mots_eviter' => false, 'hashtags' => false, 'exemples' => true, 'couleurs' => true, 'typos' => true], $aff);
+$ouvrirSession('p5@atelier.test');
+$corps = $http('?p=marque')['body'];
+ok('la vue de comparaison remplace le formulaire de la charte : une case par champ', preg_match_all('/<input type="checkbox" name="champs\[\]" value="(ton|mots_eviter|hashtags|exemples|couleurs|typos)"/', $corps, $cases) === 6
+   && !str_contains($corps, 'name="charte"'), $cases[1] ?? null);
+$cochee = []; foreach (['ton', 'mots_eviter', 'hashtags', 'exemples', 'couleurs', 'typos'] as $k) $cochee[$k] = preg_match('/<input type="checkbox" name="champs\[\]" value="' . $k . '"[^>]*\bchecked\b/', $corps) === 1;
+ok('cochées seulement quand la proposition diffère', $cochee === ['ton' => true, 'mots_eviter' => false, 'hashtags' => false, 'exemples' => true, 'couleurs' => true, 'typos' => true], $cochee);
+ok('couleurs en pastilles avec leur code et leur usage, typographies avec leur usage et le nom du fichier relié',
+   str_contains($corps, 'background:#F2B705') && str_contains($corps, '#F2B705') && str_contains($corps, 'accent') && str_contains($corps, 'Gotham-Bold') && str_contains($corps, 'titres') && str_contains($corps, 'Lora'));
+ok('les avertissements sont listés avant la comparaison', ($a = strpos($corps, 'Lecture moins précise sur les pages 3 et 4.')) !== false && $a < (int) strpos($corps, 'name="champs[]"'));
+ok('un seul bouton jaune : « Appliquer la proposition », et aucun autre', substr_count($corps, 'btn primaire') === 1 && preg_match('/class="btn primaire"[^>]*>\s*Appliquer la proposition/', $corps) === 1);
+ok('une proposition réelle n\'est pas marquée « exemple »', !preg_match('/class="tag[^"]*"[^>]*>exemple</i', $corps));
+ok('aucun tiret cadratin dans la page', !str_contains($corps, "\u{2014}"));
+ok('rien n\'est écrit par la simple lecture de la page', wsm_ai_charte($pdo, $marque5)['ton'] === 'Ton actuel' && wsm_ai_charte_proposition($pdo, $marque5) !== null);
+
+// Un franchisé ne voit pas le bloc et son POST est refusé.
+$ouvrirSession('f5@atelier.test');
+$pf = $http('?p=marque');
+$jf = $csrf($pf['body']);
+ok('le franchisé ne voit ni le bloc d\'import ni la comparaison', $pf['code'] === 200 && !str_contains($pf['body'], 'Importer la charte') && !str_contains($pf['body'], 'champs[]') && !str_contains($pf['body'], 'Appliquer la proposition'));
+$rf = $http('?p=marque', http_build_query(['_csrf' => $jf, 'appliquer' => '1', 'champs' => ['ton', 'couleurs']]));
+ok('le POST d\'un franchisé est refusé : charte et proposition intactes', wsm_ai_charte($pdo, $marque5)['ton'] === 'Ton actuel' && wsm_ai_charte_proposition($pdo, $marque5) !== null && count(wsm_ai_charte($pdo, $marque5)['couleurs']) === 1, $rf['code']);
+$rf2 = $http('?p=marque', ['_csrf' => $jf, 'lire' => '1', 'media' => (string) $idPdf5]);
+ok('« Lire la charte » par un franchisé : refusé, la proposition n\'est pas remplacée', wsm_ai_charte_proposition($pdo, $marque5)['created_by'] === 'p5@atelier.test');
+
+// Propriétaire : sans jeton, rien ; puis « Appliquer » avec ton et couleurs seuls.
+$ouvrirSession('p5@atelier.test');
+$jp = $csrf($http('?p=marque')['body']);
+$http('?p=marque', http_build_query(['appliquer' => '1', 'champs' => ['ton', 'couleurs']]));
+ok('sans jeton CSRF : rien n\'est appliqué', wsm_ai_charte($pdo, $marque5)['ton'] === 'Ton actuel' && wsm_ai_charte_proposition($pdo, $marque5) !== null);
+$http('?p=marque', ['_csrf' => $jp, 'appliquer' => '1']);
+ok('aucune case cochée : rien n\'est appliqué, la proposition reste', wsm_ai_charte($pdo, $marque5)['ton'] === 'Ton actuel' && wsm_ai_charte_proposition($pdo, $marque5) !== null);
+$http('?p=marque', http_build_query(['_csrf' => $jp, 'appliquer' => '1', 'champs' => ['ton', 'couleurs', 'inconnu']]));
+$apres = wsm_ai_charte($pdo, $marque5);
+ok('appliquer ton et couleurs : ces deux champs changent', $apres['ton'] === 'Chaleureux et direct, vouvoiement' && array_column($apres['couleurs'], 'hex') === ['#1F3A5F', '#F2B705'], $apres);
+ok('les autres champs ne bougent pas (mots à éviter, hashtags, exemples, typographies)', $apres['mots_eviter'] === 'jargon' && $apres['hashtags'] === '#cinq' && $apres['exemples'] === '' && $apres['typos'] === []);
+ok('la proposition est effacée', wsm_ai_charte_proposition($pdo, $marque5) === null);
+$jl = $pdo->query("SELECT acteur, detail FROM wsm_ai_journal WHERE firma_id = $id5 AND action = 'charte_importee' ORDER BY id DESC LIMIT 1")->fetch();
+ok('une ligne de journal dit qui a appliqué quels champs', $jl && $jl['acteur'] === 'p5@atelier.test' && str_contains($jl['detail'], 'ton') && str_contains($jl['detail'], 'couleurs') && !str_contains($jl['detail'], 'typos'), $jl);
+
+// Sans proposition : le bloc d'import, des boutons secondaires seulement, le coût estimé avant « Lire la charte ».
+$pb = $http('?p=marque');
+$est5 = wsm_ai_charte_estimer($pdo, wsm_ai_media($pdo, $idPdf5));
+ok('sans proposition, le propriétaire voit le bloc « Importer la charte », le script d\'envoi et un envoi en morceaux pour le PDF, les polices, les illustrations',
+   $pb['code'] === 200 && str_contains($pb['body'], 'Importer la charte') && preg_match('#<script defer src="envoi\.js\?v=\d+"></script>#', $pb['body']) === 1
+   && substr_count($pb['body'], 'data-envoi="./?p=envoi"') >= 3 && str_contains($pb['body'], 'name="type" value="document"') && str_contains($pb['body'], 'name="type" value="typographie"') && str_contains($pb['body'], 'name="type" value="illustration"')
+   && substr_count($pb['body'], 'name="portee" value="marque"') >= 3, $pb['code']);
+
+ok('sans proposition : formulaire de la charte, bouton jaune unique « Enregistrer la charte », « Lire la charte » secondaire',
+   substr_count($pb['body'], 'btn primaire') === 1 && preg_match('/class="btn primaire"[^>]*>\s*Enregistrer la charte/', $pb['body']) === 1
+   && preg_match('/<button class="btn" [^>]*name="lire"[^>]*>\s*Lire la charte/', $pb['body']) === 1, substr_count($pb['body'], 'btn primaire'));
+ok('le coût estimé en crédits et le nombre de pages s\'affichent avant le clic', $est5['pages'] === 7 && $est5['credits'] >= 1 && str_contains($pb['body'], '7 pages') && preg_match('/' . $est5['credits'] . ' crédits?/', $pb['body']) === 1, $est5);
+
+// « Lire la charte » (le serveur de test n'a pas de clé : proposition d'exemple, marquée).
+$http('?p=marque', ['_csrf' => $csrf($pb['body']), 'lire' => '1', 'media' => (string) $idPdf5]);
+$pe = wsm_ai_charte_proposition($pdo, $marque5);
+ok('lire sans clé : proposition d\'exemple rangée, sans appel', $pe !== null && $pe['exemple'] === true && wsm_ai_charte($pdo, $marque5)['ton'] === 'Chaleureux et direct, vouvoiement');
+$pe2 = $http('?p=marque');
+ok('une proposition d\'exemple est visiblement marquée « exemple »', preg_match('/class="tag[^"]*"[^>]*>exemple</i', $pe2['body']) === 1, null);
+ok('la proposition d\'exemple (typographies sans média relié) s\'affiche sans avertissement PHP', $pe2['code'] === 200 && substr_count($pe2['body'], 'btn primaire') === 1);
+$http('?p=marque', ['_csrf' => $csrf($pe2['body']), 'ignorer' => '1']);
+ok('« Ignorer la proposition » l\'efface sans toucher à la charte', wsm_ai_charte_proposition($pdo, $marque5) === null && wsm_ai_charte($pdo, $marque5)['ton'] === 'Chaleureux et direct, vouvoiement');
+
+// Bibliothèque : droits.
+wsm_ai_charte_proposition_ecrire($pdo, $marque5, $idPdf5, $proposition5, [], 0, false, 'x');
+[$okA, ] = wsm_ai_charte_appliquer($pdo, $fB5, $mB5, ['ton']);
+ok('wsm_ai_charte_appliquer : un franchisé est refusé', !$okA && wsm_ai_charte($pdo, $marque5)['ton'] === 'Chaleureux et direct, vouvoiement' && wsm_ai_charte_proposition($pdo, $marque5) !== null);
+[$okA0, ] = wsm_ai_charte_appliquer($pdo, $f5, $m5, []);
+[$okA1, ] = wsm_ai_charte_appliquer($pdo, $f5, $m5, ['rien']);
+ok('wsm_ai_charte_appliquer : aucun champ valide, refus', !$okA0 && !$okA1 && wsm_ai_charte_proposition($pdo, $marque5) !== null);
+[$okA2, ] = wsm_ai_charte_appliquer($pdo, $f5, $m5, ['typos', 'exemples']);
+$ap2 = wsm_ai_charte($pdo, $marque5);
+ok('appliquer typos : normalisées, médias reliés ignorés, ton inchangé', $okA2 && array_column($ap2['typos'], 'nom') === ['Gotham Bold', 'Lora'] && $ap2['exemples'] === 'Bonjour, nous sommes ravis.' && $ap2['ton'] === 'Chaleureux et direct, vouvoiement');
+[$okA3, ] = wsm_ai_charte_appliquer($pdo, $f5, $m5, ['ton']);
+ok('plus de proposition : refus', !$okA3);
+
+// Console : marque sans propriétaire.
+$marqueC = wsm_ai_marque_creer($pdo, 'Marque Sans Proprio', 0, 'console');
+wsm_ai_charte_ecrire($pdo, $marqueC, ['ton' => 'Ancien', 'mots_eviter' => '', 'hashtags' => '', 'exemples' => '', 'couleurs' => [], 'typos' => []], 'test');
+[$okK, $msgK, $idPdfC] = wsm_ai_media_console_ajouter($pdo, $marqueC, (function () use ($pdfPages, $tmp) { file_put_contents("$tmp/c.pdf", $pdfPages(5)); return "$tmp/c.pdf"; })(), 'charte-console.pdf', ['type' => 'document'], 'admin@console');
+ok('console : un PDF déposé pour la marque sans propriétaire', $okK && $idPdfC > 0, $msgK);
+wsm_config_overlay(['anthropic_api_key' => 'sk-ant-test-0000']);
+$appelsM = []; $appelsF = [];
+wsm_ai_transport($modeleOk($reponse)); wsm_ai_fichiers_transport($fichiersOk());
+$avantConso = (int) $pdo->query("SELECT COALESCE(SUM(credits),0) FROM wsm_ai_conso WHERE firma_id = 0 AND agent_kod = 'import-charte'")->fetchColumn();
+[$okL, $msgL] = wsm_ai_charte_lire_console($pdo, $marqueC, $idPdfC, 'admin@console');
+$pC = wsm_ai_charte_proposition($pdo, $marqueC);
+ok('console : lecture d\'un PDF de marque sans propriétaire, proposition rangée', $okL && $pC && $pC['exemple'] === false && $pC['proposition']['ton'] === 'Chaleureux et direct' && count($appelsM) === 1 && end($appelsF)[0] === 'DELETE', $msgL);
+$apresConso = (int) $pdo->query("SELECT COALESCE(SUM(credits),0) FROM wsm_ai_conso WHERE firma_id = 0 AND agent_kod = 'import-charte'")->fetchColumn();
+ok('console : les crédits de la lecture sont comptés sous l\'entreprise 0 (aucune entreprise facturée)', $apresConso - $avantConso === $pC['credits'] && $pC['credits'] > 0, [$avantConso, $apresConso]);
+ok('console : la lecture est journalisée sous l\'entreprise 0', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_journal WHERE firma_id = 0 AND action = 'charte_lue' AND acteur = 'console:admin@console'")->fetchColumn() === 1);
+[$okLP, ] = wsm_ai_charte_lire_console($pdo, $marque5, $idPdf5, 'admin@console');
+[$okLM, ] = wsm_ai_charte_lire_console($pdo, $marqueC, $idPdf5, 'admin@console');
+ok('console : lecture refusée pour une marque qui a un propriétaire, ou pour le PDF d\'une autre marque', !$okLP && !$okLM);
+[$okC0, ] = wsm_ai_charte_appliquer_console($pdo, $marqueC, [], 'admin@console');
+ok('console : aucun champ coché, refus', !$okC0 && wsm_ai_charte_proposition($pdo, $marqueC) !== null);
+[$okC1, ] = wsm_ai_charte_appliquer_console($pdo, $marqueC, ['ton', 'hashtags'], 'admin@console');
+$cC = wsm_ai_charte($pdo, $marqueC);
+ok('console : appliquer ton et hashtags seuls, proposition effacée', $okC1 && $cC['ton'] === 'Chaleureux et direct' && $cC['hashtags'] === '#atelier' && $cC['mots_eviter'] === '' && $cC['couleurs'] === [] && wsm_ai_charte_proposition($pdo, $marqueC) === null, $cC);
+wsm_ai_charte_proposition_ecrire($pdo, $marque5, $idPdf5, $proposition5, [], 0, false, 'x');
+[$okC2, ] = wsm_ai_charte_appliquer_console($pdo, $marque5, ['ton'], 'admin@console');
+ok('console : appliquer sur une marque qui a un propriétaire est refusé', !$okC2 && wsm_ai_charte_proposition($pdo, $marque5) !== null);
+wsm_config_overlay(['anthropic_api_key' => '']);
+wsm_ai_charte_proposition_ecrire($pdo, $marqueC, $idPdfC, ['ton' => 'x'], [], 0, false, 'x');
+[$okLD, ] = wsm_ai_charte_lire_console($pdo, $marqueC, $idPdfC, 'admin@console');
+ok('console sans clé : proposition d\'exemple, aucun crédit', $okLD && wsm_ai_charte_proposition($pdo, $marqueC)['exemple'] === true);
+
+// Console : l'écran et son point d'envoi (statique : la console exige une session de la console).
+$srcMarki = (string) file_get_contents(dirname(__DIR__, 2) . '/marki.php');
+ok('marki.php : le point d\'envoi est gardé par la console (droit d\'écriture, jeton, marque sans propriétaire) et répond en JSON',
+   str_contains($srcMarki, "isset(\$_GET['wysylka'])") && str_contains($srcMarki, 'console_csrf_ok()') && str_contains($srcMarki, '$isAdmin') && str_contains($srcMarki, 'application/json')
+   && str_contains($srcMarki, 'wsm_ai_envoi_ouvrir(') && str_contains($srcMarki, 'wsm_ai_envoi_morceau(') && str_contains($srcMarki, 'wsm_ai_envoi_finir(') && str_contains($srcMarki, 'wsm_ai_charte_lire_console(')
+   && str_contains($srcMarki, 'wsm_ai_charte_appliquer_console(') && str_contains($srcMarki, 'data-envoi="marki.php?wysylka=1"') && str_contains($srcMarki, 'envoi.js'));
+ok('marki.php : le bloc est en polonais, sans tiret cadratin, un seul bouton principal dans la comparaison', !str_contains($srcMarki, "\u{2014}") && str_contains($srcMarki, 'Zastosuj propozycję'));
+$lintK = shell_exec('php -l ' . escapeshellarg(dirname(__DIR__, 2) . '/marki.php') . ' 2>&1');
+ok('marki.php : syntaxe valide', str_contains((string) $lintK, 'No syntax errors'), $lintK);
 
 $journal = (string) @file_get_contents($journalSrv);
 ok('aucun avertissement PHP côté serveur', !preg_match('/(Warning|Notice|Deprecated|Fatal error|Array to string)/', $journal), substr($journal, 0, 600));

@@ -365,6 +365,27 @@ table.magasins td > form.actions { justify-content: flex-end; flex-wrap: nowrap;
 tr.edition td { background: var(--t-page); }
 [hidden] { display: none !important; }   /* un label caché par le script reste caché malgré display: flex */
 
+/* ---- Importer la charte : trois dépôts, les lectures, puis la comparaison
+   (case, charte actuelle à gauche, proposition à droite). Rien de plus que des
+   filets : le seul aplat de la page est le bouton jaune de la comparaison. ---- */
+.colonne { min-width: 0; }
+.depots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.depot { padding: 12px 14px; border: var(--t-trait) solid var(--t-line); border-radius: var(--t-r-lg); gap: 8px; }
+.depot input[type=file] { max-width: 100%; font-size: 12.5px; }
+.depot small { display: block; margin-top: 2px; }
+ul.lectures { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-direction: column; gap: 8px; }
+ul.lectures li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border: var(--t-trait) solid var(--t-line); border-radius: var(--t-r-lg); }
+.lecture-nom { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.avertissements { margin: 0 0 12px; }
+.cmp-champ { padding-top: 14px; border-top: var(--t-trait) solid var(--t-line); }
+.cmp-champ:first-of-type { border-top: 0; padding-top: 0; }
+.cmp-titre { display: inline-flex; font-family: var(--t-display); font-weight: 600; font-size: 15px; margin-right: 8px; }
+.cmp-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; margin-top: 8px; }
+.cmp-cols > div { min-width: 0; }
+.cmp-legende { margin: 0 0 4px; font-family: var(--t-font); font-size: 12px; font-weight: 500; color: var(--t-soft); text-transform: none; }
+.cmp-cols p { margin: 0; }
+.comparaison > form.actions { margin-top: 10px; }
+
 /* ---- Médiathèque : l'envoi à droite (en tête sur mobile), la grille de
    vignettes à gauche. Chaque vignette a sa proportion fixe : les images
    paresseuses arrivent sans faire sauter la page ; document et vidéo sont
@@ -403,6 +424,8 @@ a.media-vignette:hover { filter: brightness(.97); }
 @media (max-width: 860px) {
   :root { --t-marge: 20px; }
   .colonnes { grid-template-columns: minmax(0, 1fr); }
+  .depots { grid-template-columns: minmax(0, 1fr); }
+  .cmp-cols { grid-template-columns: minmax(0, 1fr); }
   .mediatheque { grid-template-columns: minmax(0, 1fr); grid-template-areas: "envoi" "liste"; }
   .media-edition { grid-template-columns: minmax(0, 1fr); }
   .media-edition > .media-vignette { max-width: 260px; }

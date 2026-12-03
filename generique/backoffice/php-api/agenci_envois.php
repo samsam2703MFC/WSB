@@ -117,9 +117,10 @@ function wsm_ai_envoi_morceau(array $firma, array $membre, string $id, int $inde
  * Assemble les morceaux, vérifie la taille annoncée, dépose dans la médiathèque
  * (mêmes droits, mêmes contrôles de contenu) et efface l'envoi. $meta : la portée,
  * le magasin, le titre… Même retour que wsm_ai_media_ajouter_chemin : [ok, message, id].
+ * $deposer (la console, pour une marque sans propriétaire) : fn(chemin, nom d'origine, meta complète) => même retour ; par défaut la médiathèque du client.
  * Un refus avant l'assemblage garde le dossier (l'envoi peut être repris).
  */
-function wsm_ai_envoi_finir(PDO $pdo, array $firma, array $membre, string $id, array $meta): array {
+function wsm_ai_envoi_finir(PDO $pdo, array $firma, array $membre, string $id, array $meta, ?callable $deposer = null): array {
     $env = wsm_ai_envoi_meta($firma, $membre, $id);
     if ($env === null) return [false, wsm_ai_t('Envoi introuvable : recommencez.'), 0];
     $d = (string) wsm_ai_envoi_dossier($id);
@@ -147,7 +148,8 @@ function wsm_ai_envoi_finir(PDO $pdo, array $firma, array $membre, string $id, a
         @unlink($assemble); fclose($verrou);
         return [false, wsm_ai_t('La taille du fichier reçu ne correspond pas à celle annoncée : reprenez l\'envoi.'), 0];
     }
-    $r = wsm_ai_media_ajouter_chemin($pdo, $firma, $membre, $assemble, (string) $env['nom'], ['type' => (string) $env['type']] + $meta);
+    $meta = ['type' => (string) $env['type']] + $meta;
+    $r = $deposer !== null ? $deposer($assemble, (string) $env['nom'], $meta) : wsm_ai_media_ajouter_chemin($pdo, $firma, $membre, $assemble, (string) $env['nom'], $meta);
     @unlink($assemble);
     if ($r[0]) wsm_ai_envoi_effacer($d);   // avant de rendre le verrou : un second « finir » ne retrouve plus rien
     fclose($verrou);

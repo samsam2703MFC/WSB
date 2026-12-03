@@ -262,18 +262,43 @@ function wsm_ai_charte_lire(PDO $pdo, array $firma, array $membre, int $mediaId)
     if (!wsm_ai_marque_proprietaire($marque, $firma)) return [false, wsm_ai_t('Seul le propriétaire de la marque modifie sa charte.')];
     [$media, $chemin, $err] = wsm_ai_charte_media($pdo, $firma, $mediaId);
     if ($media === null) return [false, $err];
+    return wsm_ai_charte_lire_fichier($pdo, $firma, $marque, $media, $chemin, (string) ($membre['email'] ?? ''));
+}
+
+/**
+ * La console lit le PDF d'une marque SANS propriétaire (jamais celle d'un client). Aucune entreprise n'est
+ * facturée : les crédits sont comptés sous l'entreprise 0 et seul le journal en garde la trace ; pas de plafond
+ * (une marque sans propriétaire n'a pas de budget). Renvoie [ok, message].
+ */
+function wsm_ai_charte_lire_console(PDO $pdo, int $marqueId, int $mediaId, string $kto): array {
+    $marque = wsm_ai_marque($pdo, $marqueId);
+    if (!$marque) return [false, wsm_ai_t('Marque introuvable.')];
+    if ((int) $marque['proprietaire_firma_id'] > 0) return [false, wsm_ai_t('Cette marque a un propriétaire : seul lui modifie sa charte.')];
+    $media = wsm_ai_media($pdo, $mediaId);
+    if (!$media || $media['type'] !== 'document' || $media['mime'] !== 'application/pdf' || $media['portee'] !== 'marque' || (int) $media['marque_id'] !== $marqueId) {
+        return [false, wsm_ai_t('Ce document n\'est pas un PDF de la médiathèque de votre marque.')];
+    }
+    $chemin = wsm_ai_media_dir() . '/' . $media['fichier'];
+    if (!wsm_ai_media_nom_valide((string) $media['fichier']) || !is_file($chemin)) return [false, wsm_ai_t('Le fichier du PDF est introuvable.')];
+    return wsm_ai_charte_lire_fichier($pdo, null, $marque, $media, $chemin, 'console:' . $kto);
+}
+
+/** Le cœur de la lecture, après les droits. $firma null : la console (entreprise 0, ni plafond ni facturation). */
+function wsm_ai_charte_lire_fichier(PDO $pdo, ?array $firma, array $marque, array $media, string $chemin, string $acteur): array {
+    $mediaId = (int) $media['id'];
+    $firmaId = $firma === null ? 0 : (int) $firma['id'];
+    $marqueId = (int) $marque['id'];
+    $voit = $firma ?? ['id' => 0, 'marque_id' => $marqueId];   // les polices de la marque, vues de la console
     $est = wsm_ai_charte_estimer($pdo, $media);
     if ($est['erreur'] !== '') return [false, $est['erreur']];   // avant tout appel : ni dépôt ni crédit
-    $marqueId = (int) $marque['id'];
-    $acteur = (string) ($membre['email'] ?? '');
 
     if (wsm_ai_cle() === '') {
         [$prop, $avert] = wsm_ai_charte_exemple();
         wsm_ai_charte_proposition_ecrire($pdo, $marqueId, $mediaId, $prop, $avert, 0, true, $acteur);
-        wsm_ai_journal($pdo, (int) $firma['id'], $acteur, 'charte_lue', 'exemple, ' . $marque['nom'] . ' (#' . $marqueId . ')');
+        wsm_ai_journal($pdo, $firmaId, $acteur, 'charte_lue', 'exemple, ' . $marque['nom'] . ' (#' . $marqueId . ')');
         return [true, wsm_ai_t('Proposition d\'exemple prête : le PDF n\'a pas été lu (mode démonstration). Rien n\'est appliqué.')];
     }
-    if ((int) $firma['budget_global'] > 0 && wsm_ai_conso_mois_firma($pdo, (int) $firma['id']) + $est['credits'] > (int) $firma['budget_global']) {
+    if ($firma !== null && (int) $firma['budget_global'] > 0 && wsm_ai_conso_mois_firma($pdo, $firmaId) + $est['credits'] > (int) $firma['budget_global']) {
         return [false, wsm_ai_t('Le plafond mensuel fixé pour votre entreprise est atteint.')];
     }
 
@@ -286,7 +311,7 @@ function wsm_ai_charte_lire(PDO $pdo, array $firma, array $membre, int $mediaId)
     }
 
     // 2. Lecture ; le dépôt est supprimé dans tous les cas.
-    $profil = wsm_ai_profil_resolu($pdo, $firma, 'classification');
+    $profil = wsm_ai_profil_resolu($pdo, $firma ?? [], 'classification');
     $body = [
         'model' => $profil['modele'], 'max_tokens' => max($profil['max_tokens'], WSM_AI_CHARTE_JETONS_SORTIE),
         'messages' => [['role' => 'user', 'content' => [
@@ -311,7 +336,7 @@ function wsm_ai_charte_lire(PDO $pdo, array $firma, array $membre, int $mediaId)
     $tout = (int) ($u['output_tokens'] ?? 0);
     [$usd, $credits] = wsm_ai_charte_prix($pdo, $profil, $tin, $tout);
     $modele = (string) (is_array($d) ? ($d['model'] ?? $profil['modele']) : $profil['modele']);
-    if ($credits > 0) wsm_ai_conso_ajouter($pdo, (int) $firma['id'], WSM_AI_CHARTE_AGENT, $modele, $credits, $tin, $tout, (int) round($usd * 1e6));
+    if ($credits > 0) wsm_ai_conso_ajouter($pdo, $firmaId, WSM_AI_CHARTE_AGENT, $modele, $credits, $tin, $tout, (int) round($usd * 1e6));
 
     if ($code !== 200 || !is_array($d)) return [false, wsm_ai_charte_erreur_http($code, false)];
     if (($d['stop_reason'] ?? '') === 'refusal') return [false, wsm_ai_t('Demande refusée par le modèle.')];
@@ -334,9 +359,115 @@ function wsm_ai_charte_lire(PDO $pdo, array $firma, array $membre, int $mediaId)
     foreach (['ton', 'mots_eviter', 'hashtags', 'exemples'] as $k) $entree[$k] = is_scalar($j[$k] ?? null) ? (string) $j[$k] : '';
     [$prop, $err] = wsm_ai_charte_normaliser($entree);
     if ($prop === null) return [false, $err];
-    foreach ($prop['typos'] as $i => $t) $prop['typos'][$i]['media_id'] = wsm_ai_charte_media_police($pdo, $firma, (string) $t['nom']);
+    foreach ($prop['typos'] as $i => $t) $prop['typos'][$i]['media_id'] = wsm_ai_charte_media_police($pdo, $voit, (string) $t['nom']);
 
     wsm_ai_charte_proposition_ecrire($pdo, $marqueId, $mediaId, $prop, $avert, $credits, false, $acteur);
-    wsm_ai_journal($pdo, (int) $firma['id'], $acteur, 'charte_lue', $marque['nom'] . ' (#' . $marqueId . '), ' . $credits . ' crédit(s)');
+    wsm_ai_journal($pdo, $firmaId, $acteur, 'charte_lue', $marque['nom'] . ' (#' . $marqueId . '), ' . $credits . ' crédit(s)');
     return [true, wsm_ai_t('Charte lue : la proposition est prête. Rien n\'est appliqué avant votre clic.')];
+}
+
+// ---------------------------------------------------------------------------
+//  Comparer et appliquer : seul un clic « Appliquer la proposition » écrit dans la charte.
+// ---------------------------------------------------------------------------
+
+const WSM_AI_CHARTE_CHAMPS = ['ton', 'mots_eviter', 'hashtags', 'exemples', 'couleurs', 'typos'];
+
+/**
+ * La charte que donnerait la proposition, normalisée comme une saisie. Un champ absent de la proposition
+ * garde la valeur actuelle. Une typographie sans source garde celle de la typographie actuelle du même nom.
+ * Renvoie [charte ou null, erreur].
+ */
+function wsm_ai_charte_proposee(array $charte, array $prop): array {
+    $entree = [];
+    foreach (WSM_AI_CHARTE_CHAMPS as $k) $entree[$k] = array_key_exists($k, $prop) ? $prop[$k] : $charte[$k];
+    $sources = [];
+    foreach ((array) ($charte['typos'] ?? []) as $t) if (trim((string) ($t['source'] ?? '')) !== '') $sources[mb_strtolower(trim((string) ($t['nom'] ?? '')))] = (string) $t['source'];
+    $typos = [];
+    foreach (array_values(array_filter((array) $entree['typos'], 'is_array')) as $t) {
+        if (trim((string) ($t['source'] ?? '')) === '') $t['source'] = $sources[mb_strtolower(trim((string) ($t['nom'] ?? '')))] ?? '';
+        $typos[] = $t;
+    }
+    $entree['typos'] = $typos;
+    $entree['couleurs'] = array_values(array_filter((array) $entree['couleurs'], 'is_array'));
+    foreach (['ton', 'mots_eviter', 'hashtags', 'exemples'] as $k) $entree[$k] = is_scalar($entree[$k]) ? (string) $entree[$k] : '';
+    return wsm_ai_charte_normaliser($entree);
+}
+
+/** Une valeur de champ ramenée à une forme comparable. */
+function wsm_ai_charte_comparable(string $champ, $v) {
+    if ($champ === 'couleurs') return array_map(fn($c) => [trim((string) ($c['nom'] ?? '')), strtoupper(trim((string) ($c['hex'] ?? ''))), trim((string) ($c['usage'] ?? ''))], array_values((array) $v));
+    if ($champ === 'typos') return array_map(fn($t) => [trim((string) ($t['nom'] ?? '')), trim((string) ($t['usage'] ?? '')), trim((string) ($t['source'] ?? ''))], array_values((array) $v));
+    return trim((string) $v);
+}
+
+/** Pour chaque champ : la proposition diffère-t-elle de la charte actuelle ? (Les formes proposée et actuelle sont comparées après normalisation.) */
+function wsm_ai_charte_champs_differents(array $charte, array $prop): array {
+    [$c] = wsm_ai_charte_proposee($charte, $prop);
+    $r = [];
+    foreach (WSM_AI_CHARTE_CHAMPS as $k) {
+        $r[$k] = $c === null ? array_key_exists($k, $prop) : wsm_ai_charte_comparable($k, $c[$k]) !== wsm_ai_charte_comparable($k, $charte[$k]);
+    }
+    return $r;
+}
+
+/** Les champs cochés, réduits aux champs connus (dans l'ordre de la charte). */
+function wsm_ai_charte_champs_valides(array $champs): array {
+    return array_values(array_intersect(WSM_AI_CHARTE_CHAMPS, array_map('strval', array_filter($champs, 'is_scalar'))));
+}
+
+/**
+ * La saisie à enregistrer : la charte actuelle, dont les seuls champs cochés prennent la valeur de la proposition.
+ * Renvoie [saisie ou null, erreur, proposition].
+ */
+function wsm_ai_charte_saisie_appliquee(PDO $pdo, int $marqueId, array $champs): array {
+    $champs = wsm_ai_charte_champs_valides($champs);
+    if (!$champs) return [null, wsm_ai_t('Cochez au moins un champ à appliquer.'), null];
+    $p = wsm_ai_charte_proposition($pdo, $marqueId);
+    if ($p === null) return [null, wsm_ai_t('Il n\'y a pas de proposition à appliquer : lisez d\'abord le PDF de la charte.'), null];
+    $actuelle = wsm_ai_charte($pdo, $marqueId);
+    [$c, $err] = wsm_ai_charte_proposee($actuelle, $p['proposition']);
+    if ($c === null) return [null, $err, $p];
+    $saisie = $actuelle;
+    foreach ($champs as $k) $saisie[$k] = $c[$k];
+    return [$saisie, '', $p];
+}
+
+/** Efface la proposition de la marque (appliquée, ou écartée). */
+function wsm_ai_charte_proposition_effacer(PDO $pdo, int $marqueId): void {
+    $pdo->prepare("DELETE FROM wsm_ai_chartes_propositions WHERE marque_id = ?")->execute([$marqueId]);
+}
+
+/**
+ * Le propriétaire (administrateur) applique les champs cochés de la proposition : seuls ceux-là sont écrits,
+ * par l'écriture ordinaire de la charte (mêmes droits, même normalisation, même historique) ; la proposition
+ * est effacée et le journal garde la trace. Renvoie [ok, message].
+ */
+function wsm_ai_charte_appliquer(PDO $pdo, array $firma, array $membre, array $champs): array {
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Seuls le propriétaire et les administrateurs modifient la charte.')];
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    if (!$marque) return [false, wsm_ai_t('Ce compte n\'a pas de marque.')];
+    if (!wsm_ai_marque_proprietaire($marque, $firma)) return [false, wsm_ai_t('Seul le propriétaire de la marque modifie sa charte.')];
+    $marqueId = (int) $marque['id'];
+    [$saisie, $err, $p] = wsm_ai_charte_saisie_appliquee($pdo, $marqueId, $champs);
+    if ($saisie === null) return [false, $err];
+    [$ok, $msg] = wsm_ai_charte_enregistrer($pdo, $firma, $membre, $saisie);
+    if (!$ok) return [false, $msg];
+    wsm_ai_charte_proposition_effacer($pdo, $marqueId);
+    wsm_ai_journal($pdo, (int) $firma['id'], (string) ($membre['email'] ?? ''), 'charte_importee',
+        $marque['nom'] . ' (#' . $marqueId . '), ' . implode(' ', wsm_ai_charte_champs_valides($champs)) . ($p['exemple'] ? ', exemple' : ''));
+    return [true, wsm_ai_t('Proposition appliquée : les champs cochés de la charte sont à jour.')];
+}
+
+/** Même chose pour la console, et seulement pour une marque sans propriétaire. Renvoie [ok, message]. */
+function wsm_ai_charte_appliquer_console(PDO $pdo, int $marqueId, array $champs, string $kto): array {
+    $marque = wsm_ai_marque($pdo, $marqueId);
+    if (!$marque) return [false, wsm_ai_t('Marque introuvable.')];
+    if ((int) $marque['proprietaire_firma_id'] > 0) return [false, wsm_ai_t('Cette marque a un propriétaire : seul lui modifie sa charte.')];
+    [$saisie, $err, $p] = wsm_ai_charte_saisie_appliquee($pdo, $marqueId, $champs);
+    if ($saisie === null) return [false, $err];
+    [$ok, $msg] = wsm_ai_charte_console($pdo, $marqueId, $saisie, $kto);
+    if (!$ok) return [false, $msg];
+    wsm_ai_charte_proposition_effacer($pdo, $marqueId);
+    wsm_ai_journal($pdo, 0, 'console:' . $kto, 'charte_importee', $marque['nom'] . ' (#' . $marqueId . '), ' . implode(' ', wsm_ai_charte_champs_valides($champs)) . ($p['exemple'] ? ', exemple' : ''));
+    return [true, wsm_ai_t('Proposition appliquée : les champs cochés de la charte sont à jour.')];
 }

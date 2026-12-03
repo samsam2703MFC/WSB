@@ -216,7 +216,18 @@ $idx = $lire('generique/trooper/index.php');
 foreach (['marque', 'magasins', 'rejoindre'] as $pg) ok("la page $pg est routée", str_contains($idx, "'$pg'") && is_file("$tr/pages/$pg.php"));
 ok('rejoindre est publique, media ne l\'est pas', preg_match("/TR_PUBLIQUES = \[[^\]]*'rejoindre'/", $idx) && !preg_match("/TR_PUBLIQUES = \[[^\]]*'media'/", $idx));
 ok('l\'entreprise ne porte plus le ton', !str_contains((string) file_get_contents("$tr/pages/entreprise.php"), 'name="ton"'));
-foreach (['marque', 'magasins', 'rejoindre'] as $pg) ok("$pg : au plus un bouton jaune", is_file("$tr/pages/$pg.php") && substr_count((string) file_get_contents("$tr/pages/$pg.php"), 'primaire') <= 1);
+foreach (['magasins', 'rejoindre'] as $pg) ok("$pg : au plus un bouton jaune", is_file("$tr/pages/$pg.php") && substr_count((string) file_get_contents("$tr/pages/$pg.php"), 'primaire') <= 1);
+// La page Marque a deux boutons jaunes, jamais ensemble : « Appliquer la proposition » dans la vue de comparaison
+// (qui remplace le formulaire de la charte), « Enregistrer la charte » dans l'autre ; l'import (dépôts, « Lire la charte ») n'en a aucun.
+$pmq = is_file("$tr/pages/marque.php") ? (string) file_get_contents("$tr/pages/marque.php") : '';
+$posCmp = (int) strpos($pmq, '<?php if ($proposition): ?>'); $posAutre = (int) strpos($pmq, '<?php else: ?>', $posCmp);
+$vueCmp = substr($pmq, $posCmp, $posAutre - $posCmp); $vueForm = substr($pmq, $posAutre);
+$posImp = (int) strpos($pmq, '<section class="carte import-charte">'); $blocImp = substr($pmq, $posImp, (int) strpos($pmq, '</section>', $posImp) - $posImp);
+ok('marque : la vue de comparaison a un seul bouton jaune, « Appliquer la proposition », et aucun autre', substr_count($vueCmp, 'primaire') === 1 && preg_match('/class="btn primaire"[^>]*name="appliquer"/', $vueCmp) === 1 && !str_contains($vueCmp, 'Enregistrer la charte'));
+ok('marque : le formulaire de la charte a le sien, le bloc d\'import aucun (dépôts et « Lire la charte » secondaires)',
+   substr_count($vueForm, 'primaire') === 1 && str_contains($vueForm, 'Enregistrer la charte') && $blocImp !== '' && !str_contains($blocImp, 'primaire') && str_contains($blocImp, 'name="lire"') && str_contains($blocImp, 'data-envoi='));
+ok('marque : la proposition d\'exemple est marquée, le coût estimé est affiché, rien ne s\'applique sans POST du propriétaire',
+   str_contains($pmq, "tr_tag(t('exemple')") && str_contains($pmq, 'wsm_ai_charte_estimer(') && str_contains($pmq, 'wsm_ai_charte_appliquer(') && str_contains($pmq, 'wsm_ai_charte_lire(') && str_contains($pmq, "if (!\$proprio) tr_aller('marque'"));
 foreach (['mediatheque', 'media'] as $pg) ok("la page $pg est routée", str_contains($idx, "'$pg'") && is_file("$tr/pages/$pg.php"));
 ok('ni mediatheque ni media ne sont publiques', !preg_match("/TR_PUBLIQUES = \[[^\]]*'(mediatheque|media)'/", $idx));
 ok('mediatheque : au plus un bouton jaune', is_file("$tr/pages/mediatheque.php") && substr_count((string) file_get_contents("$tr/pages/mediatheque.php"), 'primaire') <= 1);
