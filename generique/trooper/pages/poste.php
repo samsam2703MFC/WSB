@@ -106,7 +106,7 @@ tr_head($p['agent']['nom'], $ctx, 'agents');
   <section class="carte">
     <h2><?= e(t('Ce qu\'il lui faut')) ?></h2>
     <?php foreach (['indispensables' => t('Indispensable'), 'recommandees' => t('Recommandé'), 'facultatives' => t('Facultatif')] as $k => $l): if (empty($d['sources'][$k])) continue; ?>
-      <p class="petit"><b><?= e($l) ?></b> : <?= e(implode(' ; ', $d['sources'][$k])) ?></p>
+      <p class="petit"><?= th('<b>%s</b> : %s', $l, wsm_ai_liste($d['sources'][$k])) ?></p>
     <?php endforeach; ?>
     <p class="petit"><?= th('Documents disponibles pour lui : <b>%d</b> — <a href="%s">gérer</a>', count($sources), tr_url('connaissances', ['poste' => $p['id']])) ?></p>
     <?php if (!empty($d['connexions'])): ?>
@@ -116,7 +116,7 @@ tr_head($p['agent']['nom'], $ctx, 'agents');
   </section>
   <section class="carte">
     <h2><?= e(t('Validation et limites')) ?></h2>
-    <?php if (!empty($d['validation'])): ?><p class="petit"><?= th('<b>Toujours validé par un humain</b> : %s.', implode(' ; ', $d['validation'])) ?></p><?php endif; ?>
+    <?php if (!empty($d['validation'])): ?><p class="petit"><?= th('<b>Toujours validé par un humain</b> : %s.', wsm_ai_liste($d['validation'])) ?></p><?php endif; ?>
     <ul class="petit"><?php foreach ((array) ($d['limites'] ?? []) as $l): ?><li><?= e($l) ?></li><?php endforeach; ?></ul>
     <p class="petit"><?= th('Qui valide : le propriétaire, les administrateurs et les collaborateurs autorisés (<a href="%s">Équipe</a>).', tr_url('equipe')) ?></p>
   </section>

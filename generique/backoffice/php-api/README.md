@@ -447,6 +447,14 @@ action awaiting approval, and run only once an authorised person approves
 (arguments editable, masked labels must be replaced first). HTTPS only, no
 redirects, the resolved address is pinned, private/reserved ranges refused.
 
+**Languages.** The client space speaks French (source), Polish, English and
+Dutch: client-facing strings go through `wsm_ai_t()` (library) or `t()`/`th()`
+(pages), with dictionaries in `agenci_lang/{pl,en,nl}.php` (missing key → the
+French text). Agent and connector content is translated in `agenci.json`
+under `i18n.<lang>` (see `wsm_ai_def_locale()`); e-mails from the clock and
+from payment go out in the company's language (`wsm_ai_dans_langue()`). The
+console stays Polish. `php agenci_lang/cles.php` reports what is missing.
+
 Without `anthropic_api_key`, tasks run as a clearly marked demo. Operator
 guide: `webshops/trooper-agents/README.md`. Tests:
 `php tests/e2e_agenci.php`.

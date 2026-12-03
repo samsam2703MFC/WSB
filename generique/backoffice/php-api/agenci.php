@@ -103,6 +103,9 @@ function wsm_ai_dico(string $lang): array {
  * courante : les e-mails partis de l'horloge ou d'un paiement (sans page
  * ouverte) s'écrivent dans la langue du client, pas dans celle du serveur.
  */
+/** Une liste dans la typographie de la langue : « a ; b » en français, « a; b » ailleurs. */
+function wsm_ai_liste(array $x): string { return implode(wsm_ai_langue() === 'fr' ? ' ; ' : '; ', array_map('strval', $x)); }
+
 function wsm_ai_dans_langue(string $lang, callable $fn) {
     $avant = wsm_ai_langue();
     wsm_ai_langue($lang);
@@ -887,7 +890,7 @@ function wsm_ai_poste_etat(PDO $pdo, array $firma, array $poste): array {
     }
     if (($poste['statut'] ?? '') === 'actif') return ['code' => 'actif', 'libelle' => wsm_ai_t('Actif'), 'cause' => ''];
     $pr = wsm_ai_poste_prerequis($pdo, $firma, $poste);
-    if (!$pr['ok']) return ['code' => 'a_configurer', 'libelle' => wsm_ai_t('À configurer'), 'cause' => wsm_ai_t('Il manque : %s', implode(' ; ', $pr['manque']))];
+    if (!$pr['ok']) return ['code' => 'a_configurer', 'libelle' => wsm_ai_t('À configurer'), 'cause' => wsm_ai_t('Il manque : %s', wsm_ai_liste($pr['manque']))];
     if (!$pr['test_ok']) return ['code' => 'pret_a_tester', 'libelle' => wsm_ai_t('Prêt à tester'), 'cause' => wsm_ai_t('Lancez la tâche de test, puis activez.')];
     return ['code' => 'pret_a_activer', 'libelle' => wsm_ai_t('Prêt à activer'), 'cause' => wsm_ai_t('Test réussi : vous pouvez activer l\'agent.')];
 }

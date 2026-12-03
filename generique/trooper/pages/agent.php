@@ -70,7 +70,7 @@ tr_head($p['agent']['nom'], $ctx, 'mes-agents');
 <section class="carte petit">
   <h2><?= e(t('Ses limites')) ?></h2>
   <ul><?php foreach ((array) ($p['def']['limites'] ?? []) as $l): ?><li><?= e($l) ?></li><?php endforeach; ?></ul>
-  <?php if (!empty($p['def']['validation'])): ?><p><?= e(t('Toujours soumis à validation : %s.', implode(' ; ', $p['def']['validation']))) ?></p><?php endif; ?>
+  <?php if (!empty($p['def']['validation'])): ?><p><?= e(t('Toujours soumis à validation : %s.', wsm_ai_liste($p['def']['validation']))) ?></p><?php endif; ?>
 </section>
 </aside>
 </div>

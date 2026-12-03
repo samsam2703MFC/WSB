@@ -43,6 +43,17 @@ pages/        une page par écran — fermé au web (.htaccess) et chaque page
 - Une tâche s'exécute après la réponse (`fastcgi_finish_request`) ; la page de
   la tâche se recharge seule tant qu'elle tourne.
 
+## Langues
+
+L'espace parle **français, polonais, anglais et néerlandais** (sélecteur
+FR · PL · EN · NL en haut de chaque page). Le français est écrit dans le code
+et sert de clé : `t('Texte', …)` (texte brut, à passer par `e()`),
+`th('Texte <b>%s</b>', …)` (HTML, valeurs échappées), `tn($n, 'un', 'plusieurs')`.
+Les traductions vivent dans `backoffice/php-api/agenci_lang/` (voir son
+README, et `php agenci_lang/cles.php` pour le bilan). La langue : `?lang=`,
+puis la session, le cookie `trooper_lang`, la langue du navigateur, sinon le
+français. Le lien d'essai de la vitrine emporte la langue de la vitrine.
+
 ## En local
 
 ```bash

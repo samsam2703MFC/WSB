@@ -130,7 +130,7 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
   <dl class="dates">
     <dt><?= e(t('Créée')) ?></dt><dd><?= e(tr_date($t['created_at'], $f, true)) ?></dd>
     <dt><?= e(t('Crédits')) ?></dt><dd><?= (int) $t['credits'] ?></dd>
-    <?php if (tr_admin($ctx)): ?><dt><?= e(t('Moteur')) ?></dt><dd><?= e($t['modele']) ?> · v<?= (int) $t['wersja'] ?></dd><?php endif; ?>
+    <?php if (tr_admin($ctx)): ?><dt><?= e(t('Moteur')) ?></dt><dd><?= e($t['modele'] === 'démonstration' ? t('démonstration') : $t['modele']) ?> · v<?= (int) $t['wersja'] ?></dd><?php endif; ?>
   </dl>
 </section>
 </aside>

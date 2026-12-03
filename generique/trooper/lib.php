@@ -268,7 +268,8 @@ const TR_JOURNAL = [
     'api_lecture' => 'Lecture dans une API', 'api_ecriture' => 'Écriture dans une API (validée)',
     'membre_invite' => 'Membre invité', 'membre_modifie' => 'Membre modifié', 'membre_retire' => 'Membre retiré',
     'auto_creee' => 'Automatisation créée', 'auto_pause' => 'Automatisation en pause', 'auto_supprimee' => 'Automatisation supprimée',
-    'auto_echec' => 'Automatisation en échec', 'auto_plafond' => 'Automatisation arrêtée (budget)',
+    'auto_activee' => 'Automatisation activée', 'auto_echec' => 'Automatisation en échec', 'auto_plafond' => 'Automatisation arrêtée (budget)',
+    'validation_approuver' => 'Action approuvée', 'validation_refuser' => 'Action refusée',
     'export' => 'Export des données', 'nettoyage_tests' => 'Données de test nettoyées', 'historique_efface' => 'Historique d\'un agent effacé',
     'lien_console' => 'Lien envoyé par Trooper', 'purge' => 'Données supprimées',
 ];

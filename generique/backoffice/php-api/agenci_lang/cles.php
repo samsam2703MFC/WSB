@@ -19,7 +19,7 @@ $api = dirname(__DIR__);
 $gen = dirname($api, 2);
 $fichiers = array_merge(glob("$gen/trooper/*.php") ?: [], glob("$gen/trooper/pages/*.php") ?: [],
                         ["$api/agenci.php", "$api/agenci_api.php"]);
-const CONSTANTES = ['WSM_AI_ROLES', 'WSM_AI_ETATS', 'WSM_AI_STATUTS_TACHE', 'WSM_AI_SOURCES_DONNEES', 'WSM_AI_DONNEES',
+const CONSTANTES = ['WSM_AI_PROFILS_DEFAUT', 'WSM_AI_ROLES', 'WSM_AI_ETATS', 'WSM_AI_STATUTS_TACHE', 'WSM_AI_SOURCES_DONNEES', 'WSM_AI_DONNEES',
                     'WSM_AI_API_AUTH', 'WSM_AI_API_STATUTS', 'TR_ACTIONS', 'TR_JOURNAL'];
 
 $cles = [];
@@ -73,7 +73,8 @@ foreach ([...$fichiers] as $f) {
         if (!preg_match('/^\s*const\s+' . $c . '\s*=\s*(\[.*?\]);/ms', $s, $m)) continue;
         $v = eval('return ' . $m[1] . ';');
         foreach ((array) $v as $x) {
-            if (is_array($x)) { foreach (['libelle', 'nom', 'label'] as $kk) if (isset($x[$kk]) && is_string($x[$kk])) $ajouter($x[$kk], $c, false); }
+            if (is_array($x) && array_is_list($x) && is_string($x[0] ?? null)) $ajouter($x[0], $c, false);   // profils : [nom, modèle, …]
+            elseif (is_array($x)) { foreach (['libelle', 'nom', 'label'] as $kk) if (isset($x[$kk]) && is_string($x[$kk])) $ajouter($x[$kk], $c, false); }
             elseif (is_string($x)) $ajouter($x, $c, false);
         }
     }
