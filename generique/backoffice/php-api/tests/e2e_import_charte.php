@@ -642,6 +642,59 @@ ok('non-propriétaire, collaborateur, média qui n\'est pas un PDF ou inconnu : 
 [$ok9e] = wsm_ai_charte_lire($pdo, $fF, $mA2, $idPdf);
 ok('un administrateur du propriétaire lit', $ok9e && wsm_ai_charte_proposition($pdo, $marqueId) !== null);
 
+// PDF à objets compressés (flux /ObjStm) : le nombre de pages vient de l'arbre des pages.
+$pdfCompresse = function (string $pages, int $filler = 0): string {
+    $objets = "<< /Type /Catalog /Pages 2 0 R >> " . $pages;
+    $flux = gzcompress($objets);
+    return "%PDF-1.5\n" . str_repeat('x', $filler) . "\n4 0 obj\n<< /Type /ObjStm /N 2 /First 0 /Filter /FlateDecode /Length " . strlen($flux) . " >>\nstream\n" . $flux . "\nendstream\nendobj\n"
+         . "5 0 obj << /Type /XRef /Root 1 0 R >> endobj\n%%EOF\n";
+};
+$id3 = $depC($pdfCompresse("<< /Type /Pages /Count 3 /Kids [3 0 R] >>"), 'objstm3.pdf');
+$e3 = wsm_ai_charte_estimer($pdo, wsm_ai_media($pdo, $id3));
+ok('PDF compressé : 3 pages lues dans le flux d\'objets, estimation exacte', $e3['pages'] === 3 && $e3['approx'] === false && $e3['erreur'] === '', $e3);
+$idPg = $depC($pdfCompresse("<< /Type /Page /Parent 2 0 R >> << /Type /Page /Parent 2 0 R >>"), 'objstm-pages.pdf');
+ok('PDF compressé sans /Count : les objets Page sont comptés', wsm_ai_charte_estimer($pdo, wsm_ai_media($pdo, $idPg))['pages'] === 2);
+$id120c = $depC($pdfCompresse("<< /Type /Pages /Count 120 /Kids [3 0 R] >>"), 'objstm120.pdf');
+$remise();
+$avantC = $credits();
+[$ok10, $msg10] = wsm_ai_charte_lire($pdo, $fF, $mF, $id120c);
+ok('PDF compressé de 120 pages : refus avant tout appel, aucun crédit', !$ok10 && str_contains($msg10, '120') && $appelsM === [] && $appelsF === [] && $credits() === $avantC, $msg10);
+$grosSansArbre = "$tmp/gros.pdf";
+file_put_contents($grosSansArbre, "%PDF-1.5\n" . str_repeat('z', 7 * 1048576));
+$idGros = $depC(file_get_contents($grosSansArbre), 'gros.pdf');
+$eg = wsm_ai_charte_estimer($pdo, wsm_ai_media($pdo, $idGros));
+ok('arbre illisible : estimation d\'après la taille, sans plafond à 100, donc refusable', $eg['approx'] === true && $eg['pages'] > 100 && $eg['erreur'] !== '', $eg);
+
+// Erreurs HTTP : service (401/403), occupé (429/5xx), refus du PDF (autre 4xx).
+$msgs = [];
+foreach ([401, 403, 429, 503, 413] as $c) {
+    $remise();
+    wsm_ai_fichiers_transport($fichiersOk($c));
+    [$okh, $msgs[$c]] = wsm_ai_charte_lire($pdo, $fF, $mF, $idPdf);
+}
+ok('401 et 403 : service indisponible ; 429 et 503 : très sollicité ; 413 : refus du PDF ; trois messages distincts', $msgs[401] === $msgs[403] && $msgs[429] === $msgs[503] && count(array_unique([$msgs[401], $msgs[429], $msgs[413]])) === 3
+   && str_contains($msgs[413], '413') && $credits() === $avantC && $appelsM === [], $msgs);
+wsm_ai_fichiers_transport($fichiersOk());
+// 429 à la lecture : même message, aucun crédit.
+$remise();
+wsm_ai_transport(function (array $b) { return [429, null]; });
+[$ok11, $msg11] = wsm_ai_charte_lire($pdo, $fF, $mF, $idPdf);
+ok('429 à la lecture : message « très sollicité », aucun crédit, dépôt supprimé', !$ok11 && $msg11 === $msgs[429] && $credits() === $avantC && end($appelsF)[0] === 'DELETE', $msg11);
+
+// Deux écritures pour la même marque : une ligne, la seconde l'emporte.
+wsm_ai_charte_proposition_ecrire($pdo, $marqueId, $idPdf, ['ton' => 'A'], [], 1, false, 'x');
+wsm_ai_charte_proposition_ecrire($pdo, $marqueId, $idPdf, ['ton' => 'B'], ['w'], 2, false, 'y');
+$nUp = (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_chartes_propositions WHERE marque_id = $marqueId")->fetchColumn();
+$pUp = wsm_ai_charte_proposition($pdo, $marqueId);
+ok('upsert : deux écritures, une seule ligne, contenu de la seconde', $nUp === 1 && $pUp['proposition']['ton'] === 'B' && $pUp['credits'] === 2 && $pUp['avertissements'] === ['w']);
+
+// Liaison des polices : espaces, tirets, soulignés, casse ; noms courts ignorés.
+[, , $idUnder] = $dep('OTTO' . random_bytes(100), 'Futura_Std-Book.otf', 'typographie', $fF, $mF);
+[, , $idCourt] = $dep('OTTO' . random_bytes(100), 'ab.otf', 'typographie', $fF, $mF);
+ok('police « Gotham Bold » et « Gotham » : reliées à gotham-bold', wsm_ai_charte_media_police($pdo, $fF, 'Gotham Bold') === (int) $idGotham && wsm_ai_charte_media_police($pdo, $fF, 'Gotham') === (int) $idGotham && wsm_ai_charte_media_police($pdo, $fF, 'GOTHAM-bold') === (int) $idGotham);
+ok('police « Futura Std Book » reliée à Futura_Std-Book', wsm_ai_charte_media_police($pdo, $fF, 'Futura Std Book') === (int) $idUnder);
+ok('nom de police de moins de 4 caractères ignoré ; média au titre court non relié à un nom plus long', wsm_ai_charte_media_police($pdo, $fF, 'AB') === 0 && wsm_ai_charte_media_police($pdo, $fF, 'Gil') === 0 && wsm_ai_charte_media_police($pdo, $fF, 'Abcdef') === 0);
+
 // Export et purge couvrent la proposition.
 $exp = wsm_ai_export($pdo, $idF);
 ok('export : la proposition de charte est dans l\'export du propriétaire', !empty($exp['marque']['proposition_charte']['proposition']['ton']));

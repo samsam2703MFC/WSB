@@ -72,6 +72,52 @@ function wsm_ai_charte_pdf_analyser(string $chemin): ?array {
     return ['pages' => $pages, 'chiffre' => $chiffre];
 }
 
+/** Plafond des octets décompressés lus dans les flux d'objets (un PDF fabriqué ne gonfle pas la mémoire). */
+const WSM_AI_CHARTE_INFLATE_MAX = 20 * 1048576;
+
+/**
+ * Le nombre de pages d'un PDF dont les objets sont compressés (flux /Type /ObjStm, InDesign, Illustrator, Canva) :
+ * on gonfle ces flux (FlateDecode seulement, 20 Mo au total) puis on lit l'arbre des pages : le plus grand
+ * /Count d'un objet /Type /Pages, sinon le nombre d'objets /Type /Page. 0 si rien n'est lisible.
+ */
+function wsm_ai_charte_pdf_pages_compresse(string $chemin): int {
+    $h = @fopen($chemin, 'rb');
+    if (!$h) return 0;
+    $reste = WSM_AI_CHARTE_INFLATE_MAX;
+    $count = 0; $objets = 0; $porte = '';
+    while ($reste > 0 && !feof($h)) {
+        $lu = fread($h, 4 * 1048576);
+        if ($lu === false || $lu === '') break;
+        $bloc = $porte . $lu;
+        $depart = 0; $fin = 0;
+        // Un flux d'objets : son dictionnaire porte /Type /ObjStm, les octets suivent « stream ».
+        while (preg_match('#/Type\s*/ObjStm#', $bloc, $m, PREG_OFFSET_CAPTURE, $depart)) {
+            $depart = $m[0][1] + 1;
+            $dict = substr($bloc, max(0, $m[0][1] - 400), 900);
+            if (!preg_match('#/Filter\s*/FlateDecode#', $dict)) continue;
+            $sp = strpos($bloc, 'stream', $m[0][1]);
+            $ep = $sp === false ? false : strpos($bloc, 'endstream', $sp);
+            if ($sp === false || $ep === false) continue;   // flux coupé par le bloc : ignoré (la fin du flux n'est pas dans ce bloc)
+            $deb = $sp + 6;
+            if (substr($bloc, $deb, 2) === "\r\n") $deb += 2; elseif (($bloc[$deb] ?? '') === "\n" || ($bloc[$deb] ?? '') === "\r") $deb += 1;
+            $brut = substr($bloc, $deb, $ep - $deb);
+            $txt = @zlib_decode($brut, min($reste, WSM_AI_CHARTE_INFLATE_MAX));
+            if (!is_string($txt)) continue;
+            $reste -= strlen($txt);
+            if (preg_match_all('#/Type\s*/Pages\b[^>]*?/Count\s+(\d+)|/Count\s+(\d+)[^>]*?/Type\s*/Pages\b#', $txt, $c)) {
+                foreach (array_merge($c[1], $c[2]) as $n) if ($n !== '') $count = max($count, (int) $n);
+            }
+            $objets += preg_match_all('#/Type\s*/Page(?![a-zA-Z])#', $txt);
+            $fin = $ep;
+            if ($reste <= 0) break;
+        }
+        $porte = substr($bloc, -2048);
+        if ($fin > 0) $porte = substr($bloc, max($fin, strlen($bloc) - 2048));
+    }
+    fclose($h);
+    return $count > 0 ? $count : $objets;
+}
+
 /** Le média PDF de la marque de ce client, propriétaire : [ligne, chemin, message]. */
 function wsm_ai_charte_media(PDO $pdo, array $firma, int $mediaId): array {
     $m = wsm_ai_media($pdo, $mediaId);
@@ -98,14 +144,28 @@ function wsm_ai_charte_estimer(PDO $pdo, array $media): array {
     $chemin = wsm_ai_media_dir() . '/' . ($media['fichier'] ?? '');
     $a = wsm_ai_media_nom_valide((string) ($media['fichier'] ?? '')) && is_file($chemin) ? wsm_ai_charte_pdf_analyser($chemin) : null;
     if ($a === null) return ['pages' => 0, 'credits' => 0, 'erreur' => wsm_ai_t('Le fichier du PDF est introuvable.'), 'approx' => false];
-    $approx = $a['pages'] === 0;
-    $pages = $approx ? max(1, min(WSM_AI_CHARTE_PAGES_MAX, (int) ceil(((int) filesize($chemin)) / 61440))) : $a['pages'];
+    $pages = $a['pages'] > 0 ? $a['pages'] : wsm_ai_charte_pdf_pages_compresse($chemin);
+    $approx = $pages === 0;
+    // Page tree illisible : estimation d'après la taille, sans plafond (un très gros fichier peut être refusé) ; la limite de 100 pages du fournisseur reste le dernier garde-fou.
+    if ($approx) $pages = max(1, (int) ceil(((int) filesize($chemin)) / 61440));
     $erreur = '';
     if ($a['chiffre']) $erreur = wsm_ai_t('Ce PDF est protégé par un mot de passe : retirez la protection puis déposez-le de nouveau.');
     elseif ($pages > WSM_AI_CHARTE_PAGES_MAX) $erreur = wsm_ai_t('Ce PDF compte %d pages : la lecture en accepte 100 au plus. Déposez seulement les pages de la charte.', $pages);
     $profil = wsm_ai_profil_resolu($pdo, [], 'classification');
     [, $credits] = wsm_ai_charte_prix($pdo, $profil, $pages * WSM_AI_CHARTE_JETONS_PAGE, WSM_AI_CHARTE_JETONS_SORTIE);
     return ['pages' => $pages, 'credits' => $credits, 'erreur' => $erreur, 'approx' => $approx];
+}
+
+/** Le message d'un échec HTTP du fournisseur : clé ou service indisponible (401, 403), occupé (429, 5xx), refus du PDF (autre 4xx, au dépôt), sinon réseau. */
+function wsm_ai_charte_erreur_http(int $code, bool $depot): string {
+    if ($code === 401 || $code === 403) {
+        error_log('wsm_ai_charte_lire : le fournisseur répond ' . $code . ' (clé du service refusée ?)');
+        return wsm_ai_t('Le service de lecture est indisponible pour le moment : réessayez plus tard. Rien n\'a été compté.');
+    }
+    if ($code === 429 || $code >= 500) return wsm_ai_t('Le service de lecture est très sollicité : réessayez dans quelques minutes. Rien n\'a été compté.');
+    if ($depot && $code >= 400) return wsm_ai_t('Le moteur IA refuse ce PDF (%s) : protégé, abîmé ou trop lourd. Rien n\'a été compté.', $code);
+    return $depot ? wsm_ai_t('Le dépôt du PDF a échoué (%s). Rien n\'a été compté, vous pouvez réessayer.', $code ?: wsm_ai_t('réseau'))
+                  : wsm_ai_t('La lecture du PDF a échoué (%s). Vous pouvez réessayer.', $code ?: wsm_ai_t('réseau'));
 }
 
 /** Le format de sortie imposé au modèle. */
@@ -130,33 +190,31 @@ function wsm_ai_charte_couleur_valide($x): bool {
     return is_array($x) && preg_match('/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', trim((string) ($x['hex'] ?? ''))) === 1;
 }
 
-/** Un nom de police ramené à sa forme comparable : minuscules, sans espaces. */
+/** Un nom de police ramené à sa forme comparable : minuscules, sans espaces, tirets ni soulignés. */
 function wsm_ai_charte_nom_cle(string $s): string {
-    return str_replace([' ', "\t", "\n", "\xC2\xA0"], '', mb_strtolower($s));
+    return preg_replace('/[\s\x{00A0}_-]+/u', '', mb_strtolower($s)) ?? '';
 }
 
-/** Le média « typographie » visible de cette marque dont le titre (nom d'origine) contient le nom de la police ; 0 sinon. */
+/** Le média « typographie » visible de cette marque dont le titre (nom d'origine) et le nom de la police se contiennent l'un l'autre (formes comparables) ; 0 sinon. */
 function wsm_ai_charte_media_police(PDO $pdo, array $firma, string $nom): int {
     $cle = wsm_ai_charte_nom_cle($nom);
-    if (mb_strlen($cle) < 2) return 0;
+    if (mb_strlen($cle) < 4) return 0;   // trop court pour désigner une police sans faux rapprochement
     foreach (array_reverse(wsm_ai_medias($pdo, $firma, ['type' => 'typographie'])) as $m) {   // du plus ancien au plus récent
-        if (str_contains(wsm_ai_charte_nom_cle((string) $m['titre']), $cle)) return (int) $m['id'];
+        $t = wsm_ai_charte_nom_cle((string) $m['titre']);
+        if ($t !== '' && (str_contains($t, $cle) || (mb_strlen($t) >= 4 && str_contains($cle, $t)))) return (int) $m['id'];
     }
     return 0;
 }
 
 /** Range la proposition de la marque (remplace la précédente). */
 function wsm_ai_charte_proposition_ecrire(PDO $pdo, int $marqueId, int $mediaId, array $prop, array $avert, int $credits, bool $exemple, string $par): void {
-    $pdo->beginTransaction();
-    try {
-        $pdo->prepare("DELETE FROM wsm_ai_chartes_propositions WHERE marque_id = ?")->execute([$marqueId]);
-        $pdo->prepare("INSERT INTO wsm_ai_chartes_propositions (marque_id, media_id, proposition_json, avertissements_json, credits, exemple, created_at, created_by) VALUES (?,?,?,?,?,?,?,?)")
-            ->execute([$marqueId, $mediaId, json_encode($prop, JSON_UNESCAPED_UNICODE), json_encode(array_values($avert), JSON_UNESCAPED_UNICODE), $credits, $exemple ? 1 : 0, wsm_ai_maintenant(), mb_substr($par, 0, 200)]);
-        $pdo->commit();
-    } catch (Throwable $e) {
-        if ($pdo->inTransaction()) $pdo->rollBack();
-        throw $e;
-    }
+    // Upsert : deux lectures simultanées de la marque laissent une seule ligne (la dernière écrite).
+    $args = [$marqueId, $mediaId, json_encode($prop, JSON_UNESCAPED_UNICODE), json_encode(array_values($avert), JSON_UNESCAPED_UNICODE), $credits, $exemple ? 1 : 0, wsm_ai_maintenant(), mb_substr($par, 0, 200)];
+    $cols = "(marque_id, media_id, proposition_json, avertissements_json, credits, exemple, created_at, created_by) VALUES (?,?,?,?,?,?,?,?)";
+    $maj = wsm_ai_mysql()
+        ? "ON DUPLICATE KEY UPDATE media_id = VALUES(media_id), proposition_json = VALUES(proposition_json), avertissements_json = VALUES(avertissements_json), credits = VALUES(credits), exemple = VALUES(exemple), created_at = VALUES(created_at), created_by = VALUES(created_by)"
+        : "ON CONFLICT (marque_id) DO UPDATE SET media_id = excluded.media_id, proposition_json = excluded.proposition_json, avertissements_json = excluded.avertissements_json, credits = excluded.credits, exemple = excluded.exemple, created_at = excluded.created_at, created_by = excluded.created_by";
+    $pdo->prepare("INSERT INTO wsm_ai_chartes_propositions $cols $maj")->execute($args);
 }
 
 /** La proposition en attente de la marque, ou null. */
@@ -224,9 +282,7 @@ function wsm_ai_charte_lire(PDO $pdo, array $firma, array $membre, int $mediaId)
     catch (Throwable $e) { $code = 0; $dep = null; }
     $idDistant = is_array($dep) && is_string($dep['id'] ?? null) && preg_match('/^[A-Za-z0-9_-]{1,100}$/', $dep['id']) ? $dep['id'] : '';
     if ($code < 200 || $code >= 300 || $idDistant === '') {
-        return [false, $code >= 400 && $code < 500
-            ? wsm_ai_t('Le moteur IA refuse ce PDF (%s) : protégé, abîmé ou trop lourd. Rien n\'a été compté.', $code)
-            : wsm_ai_t('Le dépôt du PDF a échoué (%s). Rien n\'a été compté, vous pouvez réessayer.', $code ?: wsm_ai_t('réseau'))];
+        return [false, wsm_ai_charte_erreur_http($code, true)];
     }
 
     // 2. Lecture ; le dépôt est supprimé dans tous les cas.
@@ -257,7 +313,7 @@ function wsm_ai_charte_lire(PDO $pdo, array $firma, array $membre, int $mediaId)
     $modele = (string) (is_array($d) ? ($d['model'] ?? $profil['modele']) : $profil['modele']);
     if ($credits > 0) wsm_ai_conso_ajouter($pdo, (int) $firma['id'], WSM_AI_CHARTE_AGENT, $modele, $credits, $tin, $tout, (int) round($usd * 1e6));
 
-    if ($code !== 200 || !is_array($d)) return [false, wsm_ai_t('La lecture du PDF a échoué (%s). Vous pouvez réessayer.', $code ?: wsm_ai_t('réseau'))];
+    if ($code !== 200 || !is_array($d)) return [false, wsm_ai_charte_erreur_http($code, false)];
     if (($d['stop_reason'] ?? '') === 'refusal') return [false, wsm_ai_t('Demande refusée par le modèle.')];
     $txt = '';
     foreach ((array) ($d['content'] ?? []) as $c) if (($c['type'] ?? '') === 'text') $txt .= (string) $c['text'];

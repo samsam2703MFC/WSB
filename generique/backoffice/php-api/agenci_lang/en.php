@@ -1300,4 +1300,6 @@ The Trooper team',
     'Proposition d\'exemple : le PDF n\'a pas été lu (mode démonstration).' => 'Example proposal: the PDF was not read (demonstration mode).',
     'Proposition d\'exemple prête : le PDF n\'a pas été lu (mode démonstration). Rien n\'est appliqué.' => 'Example proposal ready: the PDF was not read (demonstration mode). Nothing is applied.',
     'Titres et texte courant (exemple)' => 'Headings and body text (example)',
+    'Le service de lecture est indisponible pour le moment : réessayez plus tard. Rien n\'a été compté.' => 'The reading service is unavailable at the moment: try again later. Nothing was counted.',
+    'Le service de lecture est très sollicité : réessayez dans quelques minutes. Rien n\'a été compté.' => 'The reading service is very busy: try again in a few minutes. Nothing was counted.',
 ];

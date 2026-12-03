@@ -1300,4 +1300,6 @@ Het Trooper-team',
     'Proposition d\'exemple : le PDF n\'a pas été lu (mode démonstration).' => 'Voorbeeldvoorstel: de pdf is niet gelezen (demonstratiemodus).',
     'Proposition d\'exemple prête : le PDF n\'a pas été lu (mode démonstration). Rien n\'est appliqué.' => 'Voorbeeldvoorstel staat klaar: de pdf is niet gelezen (demonstratiemodus). Er wordt niets toegepast.',
     'Titres et texte courant (exemple)' => 'Koppen en lopende tekst (voorbeeld)',
+    'Le service de lecture est indisponible pour le moment : réessayez plus tard. Rien n\'a été compté.' => 'De leesdienst is momenteel niet beschikbaar: probeer het later opnieuw. Er is niets geteld.',
+    'Le service de lecture est très sollicité : réessayez dans quelques minutes. Rien n\'a été compté.' => 'De leesdienst is erg druk: probeer het over enkele minuten opnieuw. Er is niets geteld.',
 ];

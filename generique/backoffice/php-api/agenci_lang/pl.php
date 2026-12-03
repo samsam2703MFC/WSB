@@ -1300,4 +1300,6 @@ Zespół Trooper',
     'Proposition d\'exemple : le PDF n\'a pas été lu (mode démonstration).' => 'Propozycja przykładowa: PDF nie został odczytany (tryb demonstracyjny).',
     'Proposition d\'exemple prête : le PDF n\'a pas été lu (mode démonstration). Rien n\'est appliqué.' => 'Propozycja przykładowa jest gotowa: PDF nie został odczytany (tryb demonstracyjny). Nic nie zostało zastosowane.',
     'Titres et texte courant (exemple)' => 'Nagłówki i tekst podstawowy (przykład)',
+    'Le service de lecture est indisponible pour le moment : réessayez plus tard. Rien n\'a été compté.' => 'Usługa odczytu jest chwilowo niedostępna: spróbuj ponownie później. Nic nie naliczono.',
+    'Le service de lecture est très sollicité : réessayez dans quelques minutes. Rien n\'a été compté.' => 'Usługa odczytu jest mocno obciążona: spróbuj ponownie za kilka minut. Nic nie naliczono.',
 ];
