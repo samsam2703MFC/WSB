@@ -330,7 +330,13 @@ function va_section_terrain(): string {
         $h .= '<h3 class="va-terrain-secteur">' . e($b['nom']) . '</h3><div class="va-grille-terrain">';
         foreach ($b['metiers'] as $id => [$nom, $desc]) {
             $href = $lien('rozwiazania#' . $id);
-            $corps = '<b class="va-carte-nom">' . e($nom) . '</b>' . ($desc !== '' ? '<span class="va-carte-fn">' . e($desc) . '</span>' : '');
+            // L'avatar du métier (PDG, 03/12/2026 : « un petit avatar du métier ») :
+            // Troop en tenue du métier, la scène de MyCobotBuddy en vignette.
+            $av = 'ds/mycobot/obrazy/asystenci/' . preg_replace('/[^a-z0-9-]/', '', (string) $id) . '.svg';
+            $img = is_file(__DIR__ . '/' . $av)
+                ? '<img class="va-terrain-avatar" src="' . e(u($av)) . '" alt="" width="64" height="56" loading="lazy" decoding="async">' : '';
+            $corps = '<span class="va-terrain-tete">' . $img . '<b class="va-carte-nom">' . e($nom) . '</b></span>'
+                   . ($desc !== '' ? '<span class="va-carte-fn">' . e($desc) . '</span>' : '');
             $h .= $href !== ''
                 ? '<a class="va-carte va-carte-terrain" href="' . e($href) . '">' . $corps . '</a>'
                 : '<div class="va-carte va-carte-terrain">' . $corps . '</div>';
