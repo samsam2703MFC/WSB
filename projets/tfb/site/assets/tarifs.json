@@ -1,0 +1,35 @@
+{
+  "_note": "Les tarifs du site The Franchise Buddy, HT, en euros. Un seul endroit : le site (assets/site.js) les affiche, le serveur (_wsb/app/demande.php) recalcule chaque demande avec eux. Prix indicatifs, pas encore validés (03/12/2026).",
+  "tva_pct": 21,
+  "pays_tva": "BE",
+  "formules": [
+    { "k": "starter", "nom": "Starter", "prix": 89, "max": 9, "desc": "Jusqu’à 9 points de vente." },
+    { "k": "pro", "nom": "Pro", "prix": 149, "max": 49, "desc": "Webshop, Livraison et Cuisine inclus." },
+    { "k": "enterprise", "nom": "Enterprise", "prix": null, "max": null, "desc": "Tous les modules, plusieurs enseignes, l’API." }
+  ],
+  "socle": [
+    { "k": "bof", "nom": "Back office franchiseur", "rayon": "siege", "desc": "Résultat et performance des magasins, budgets, projets, scoring.", "ecran": "cockpit-siege", "page": "dashboard-marque.html" },
+    { "k": "bofe", "nom": "Back office franchisé", "rayon": "magasin", "desc": "La journée du magasin : objectif, ventes en direct, équipe, commandes.", "ecran": "journee-magasin", "page": "dashboard-franchise.html" }
+  ],
+  "modules": [
+    { "k": "con", "nom": "Consultant", "prix": 19, "rayon": "siege", "inclus": ["enterprise"], "desc": "Visites, rapports, plans et projets de développement suivis." },
+    { "k": "ia", "nom": "Assistant IA", "prix": 25, "rayon": "siege", "inclus": ["enterprise"], "desc": "Les agents IA Trooper reliés à votre base de données : réseau, achats, finance, production, qualité." },
+    { "k": "fou", "nom": "Fournisseurs", "prix": 25, "rayon": "siege", "inclus": ["enterprise"], "desc": "Centrale d’achat, commandes et réclamations." },
+    { "k": "web", "nom": "Webshop", "prix": 39, "rayon": "ventes", "inclus": ["pro", "enterprise"], "desc": "Commandes en ligne, retrait et livraison, prix par magasin." },
+    { "k": "liv", "nom": "Livraison", "prix": 29, "rayon": "ventes", "inclus": ["pro", "enterprise"], "desc": "Tournées, créneaux et suivi des livraisons aux entreprises." },
+    { "k": "pla", "nom": "Plateformes de livraison", "prix": 29, "rayon": "ventes", "inclus": ["enterprise"], "desc": "Uber Eats, Deliveroo, Glovo, Takeaway.com, Localimus : les commandes arrivent dans la caisse et la cuisine." },
+    { "k": "cui", "nom": "Cuisine", "prix": 19, "rayon": "magasin", "inclus": ["pro", "enterprise"], "desc": "Production du jour, fournées et vitrine à remplir." },
+    { "k": "aff", "nom": "Régie d’affichage", "prix": 15, "rayon": "magasin", "inclus": ["enterprise"], "desc": "Les écrans des magasins pilotés depuis le siège." }
+  ],
+  "materiel": [
+    { "k": "pos", "nom": "Terminal de caisse 15\"", "prix": 1290, "desc": "Écran tactile, prêt pour la caisse et le dashboard." },
+    { "k": "eti", "nom": "Imprimante d’étiquettes", "prix": 349, "desc": "Étiquettes produits, allergènes et dates." },
+    { "k": "tab", "nom": "Tablette cuisine 11\"", "prix": 429, "desc": "La production du jour, en cuisine." },
+    { "k": "lec", "nom": "Lecteur d’affichage", "prix": 189, "desc": "Branché sur l’écran de vitrine." }
+  ],
+  "services": [
+    { "k": "mer", "nom": "Mise en route du réseau", "prix": 1500, "desc": "Magasins, droits et écrans du siège paramétrés." },
+    { "k": "imp", "nom": "Import du catalogue et des clients", "prix": 690, "desc": "Produits, prix par magasin et clients B2B repris." },
+    { "k": "frm", "nom": "Formation sur site, 1 jour", "prix": 850, "desc": "Une journée avec le siège ou les franchisés." }
+  ]
+}

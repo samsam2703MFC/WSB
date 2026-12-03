@@ -263,6 +263,7 @@ function layout_footer(array $S, string $lang = ''): void {
     </nav>
   </div>
 </footer>
+<?= function_exists('buddycorp_html') ? buddycorp_html($lang) : '' ?>
 <?= ads_banner($S) ?>
 <?= rozmowa_okno_html($S) ?>
 <?= czat_okno_html($S) ?>

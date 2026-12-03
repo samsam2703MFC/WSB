@@ -1807,3 +1807,34 @@ html[data-motyw="ciemny"] .motyw-btn .motyw-ks { display: none; }
 .czat-form input { flex: 1; min-width: 0; padding: 9px 11px; border: 1px solid var(--field-line); border-radius: var(--radius-md);
                    background: var(--paper); color: var(--text-strong); font: inherit; font-size: var(--text-sm); }
 @media (max-width: 760px) { .czat { right: 10px; bottom: 10px; } .czat-babel-txt { display: none; } .czat-babel { padding: 6px; } }
+
+/* ---- La ligne BuddyCorp (buddycorp.php), sous le pied des sites du groupe ----
+   Une bande claire et neutre, la même sur MyCobotBuddy, Trooper et The Franchise
+   Buddy, quelle que soit la palette de la boutique. Logos en gris, en couleur
+   au survol et au clavier. Aucune pastille : le site courant est en gras. */
+.bc-stopka { background: #F5F5F7; color: #6e6e73; border-top: 0.5px solid rgba(0, 0, 0, 0.12);
+             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+             font-size: 12px; letter-spacing: -0.01em; -webkit-font-smoothing: antialiased; }
+.bc-in { max-width: 1280px; margin: 0 auto; padding: 4px 24px; box-sizing: border-box; display: flex; flex-wrap: wrap;
+         align-items: center; justify-content: space-between; gap: 0 24px; }
+.bc-in p { margin: 0; padding: 12px 0; }
+.bc-in nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
+.bc-site { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; color: #424245; text-decoration: none;
+           border-radius: 8px; }
+.bc-site img { width: 18px; height: 18px; display: block; object-fit: contain; border-radius: 5px;
+               filter: grayscale(1); opacity: 0.6; transition: filter 0.2s ease, opacity 0.2s ease; }
+a.bc-site:hover, a.bc-site:focus-visible { color: #1d1d1f; }
+a.bc-site:hover img, a.bc-site:focus-visible img { filter: none; opacity: 1; }
+a.bc-site:focus-visible { outline: 2px solid #0071e3; outline-offset: 2px; }
+.bc-site[aria-current="page"] { color: #1d1d1f; font-weight: 600; }
+.bc-sep { color: #86868b; }
+html[data-motyw="ciemny"] .bc-stopka { background: #1c1c1e; color: #a1a1a6; border-top-color: rgba(255, 255, 255, 0.12); }
+html[data-motyw="ciemny"] .bc-site { color: #d1d1d6; }
+html[data-motyw="ciemny"] a.bc-site:hover, html[data-motyw="ciemny"] a.bc-site:focus-visible,
+html[data-motyw="ciemny"] .bc-site[aria-current="page"] { color: #f5f5f7; }
+/* La bulle du chat (.czat) est fixée en bas à droite : en fin de page, elle
+   cacherait le dernier lien. La bande garde la place de la bulle sous elle. */
+body:has(.czat) .bc-stopka { padding-bottom: 72px; }
+@media (prefers-reduced-motion: reduce) { .bc-site img { transition: none; } }
+@media (max-width: 720px) { .bc-in { justify-content: center; text-align: center; } .bc-in p { padding-bottom: 0; }
+                            .bc-in nav { justify-content: center; gap: 0 18px; } .bc-sep { display: none; } }

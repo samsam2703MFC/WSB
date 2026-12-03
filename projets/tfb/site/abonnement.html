@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Composer son abonnement · The Franchise Buddy</title>
+<meta name="description" content="Formule, nombre de points de vente, modules, matériel : composez votre abonnement The Franchise Buddy, le devis se met à jour en direct.">
+<meta name="theme-color" content="#F4EFE8">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/logo-64.png">
+<link rel="apple-touch-icon" href="assets/logo-192.png">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="abonnement">
+<div class="ws">
+<a class="ws-skip" href="#contenu">Aller au contenu</a>
+
+<header class="ws-nav">
+<a class="ws-brand" href="./"><img class="ws-brand__logo" src="assets/logo-64.png" alt="" width="24" height="24"><span class="ws-brand__name">The Franchise Buddy</span></a>
+<nav class="ws-nav__right" aria-label="Le site">
+<a class="ws-nav__lien" href="./#ecosysteme">Écosystème</a>
+<a class="ws-nav__lien" href="./#formules">Formules</a>
+<a id="panier-lien" class="ws-nav__cart" href="panier.html" aria-label="Panier"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6M9 20h.01M17 20h.01"></path></svg><span id="panier-nb" class="ws-nav__badge">0</span></a>
+</nav>
+</header>
+
+<div class="ws-layout">
+<main id="contenu" class="ws-main" style="max-width: 980px">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<a class="ws-linkbtn" href="./" style="font-size: 15px">‹ Retour à la boutique</a>
+<h1 class="ws-title">Composez votre abonnement. <em>En cinq choix.</em></h1>
+<p class="ws-lede">Le devis se met à jour à droite. Back office franchiseur et franchisé inclus dans toutes les formules.</p>
+</div>
+
+<p id="erreur-tarifs" class="ws-alerte" hidden>Les tarifs n’ont pas pu être chargés. Rechargez la page.</p>
+
+<section class="ws-panel" aria-labelledby="t-formule" style="display: flex; flex-direction: column; gap: 12px">
+<p class="ws-kicker">1 · Formule</p>
+<h2 id="t-formule" class="ws-basket__title">Laquelle vous convient ?</h2>
+<div id="choix-formule" style="display: flex; flex-direction: column; gap: 12px"></div>
+</section>
+
+<section class="ws-panel" aria-labelledby="t-pdv" style="display: flex; flex-direction: column; gap: 12px">
+<p class="ws-kicker">2 · Points de vente</p>
+<h2 id="t-pdv" class="ws-basket__title">Combien de magasins équipez-vous ?</h2>
+<div id="choix-pdv" style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px"></div>
+</section>
+
+<section class="ws-panel" aria-labelledby="t-mod" style="display: flex; flex-direction: column; gap: 12px">
+<p class="ws-kicker">3 · Modules</p>
+<h2 id="t-mod" class="ws-basket__title">Ajoutez ce dont vous avez besoin</h2>
+<div id="choix-modules" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px"></div>
+</section>
+
+<section class="ws-panel" aria-labelledby="t-mat" style="display: flex; flex-direction: column; gap: 12px">
+<p class="ws-kicker">4 · Matériel et mise en route</p>
+<h2 id="t-mat" class="ws-basket__title">Facultatif</h2>
+<ul id="choix-materiel" class="ws-rows" aria-labelledby="t-mat"></ul>
+<div id="choix-services" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px"></div>
+</section>
+
+</main>
+
+<aside class="ws-basket" aria-labelledby="t-resume" style="margin-left: auto">
+<div id="resume" class="ws-basket__inner"><h2 id="t-resume" class="ws-basket__title">Votre devis</h2></div>
+</aside>
+</div>
+
+<footer class="ws-site-foot">
+<span>Prix indicatifs HT, confirmés par devis.</span>
+<a href="./">La boutique</a>
+</footer>
+<div class="bc-stopka"><div class="bc-in"><p>© <span id="bc-annee">2026</span> BuddyCorp. Tous droits réservés.</p><nav id="bc-sites" aria-label="Les sites BuddyCorp"></nav></div></div>
+</div>
+<script src="assets/site.js" defer></script>
+</body>
+</html>

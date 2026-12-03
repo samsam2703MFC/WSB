@@ -46,6 +46,7 @@
   "rozmowa": true,
   "motyw_ciemny": true,
   "czat": true,
+  "buddycorp": "mycobotbuddy",
   "rozwiazania": [
     {
       "id": "nadziewacz",
@@ -110,7 +111,7 @@
         "en": "Pastry cutter",
         "uk": "Нарізувач випічки",
         "de": "Gebäckschneider",
-        "fr": "Découpe de viennoiseries",
+        "fr": "Coupeur de gâteaux",
         "nl": "Banketsnijder"
       },
       "nazwa": {
@@ -118,7 +119,7 @@
         "en": "Pastry cutter",
         "uk": "Нарізувач випічки",
         "de": "Gebäckschneider",
-        "fr": "Découpe de viennoiseries",
+        "fr": "Coupeur de gâteaux",
         "nl": "Banketsnijder"
       },
       "opis": {

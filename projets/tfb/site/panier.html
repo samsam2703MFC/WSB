@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Votre panier · The Franchise Buddy</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F4EFE8">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/logo-64.png">
+<link rel="apple-touch-icon" href="assets/logo-192.png">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="panier">
+<div class="ws">
+<a class="ws-skip" href="#contenu">Aller au contenu</a>
+
+<header class="ws-nav">
+<a class="ws-brand" href="./"><img class="ws-brand__logo" src="assets/logo-64.png" alt="" width="24" height="24"><span class="ws-brand__name">The Franchise Buddy</span></a>
+<nav class="ws-nav__right" aria-label="Le site">
+<a class="ws-nav__lien" href="./#ecosysteme">Écosystème</a>
+<a class="ws-nav__lien" href="./#formules">Formules</a>
+<a id="panier-lien" class="ws-nav__cart" href="panier.html" aria-label="Panier" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6M9 20h.01M17 20h.01"></path></svg><span id="panier-nb" class="ws-nav__badge">0</span></a>
+</nav>
+</header>
+
+<p id="erreur-tarifs" class="ws-alerte" style="max-width: 1280px; margin: 24px auto 0" hidden>Les tarifs n’ont pas pu être chargés. Rechargez la page.</p>
+
+<section id="panier-vide" class="ws-merci" aria-labelledby="t-vide" hidden>
+<h1 id="t-vide" class="ws-title">Votre panier est vide.</h1>
+<p class="ws-lede">Choisissez une formule, puis les modules, le matériel et la mise en route qu’il vous faut.</p>
+<div class="ws-hero__actions"><a class="ws-cta" href="abonnement.html">Composer mon abonnement</a><a class="ws-linkbtn" href="./">Voir la boutique ›</a></div>
+</section>
+
+<form id="demande" novalidate>
+<div id="panier-plein" class="ws-layout" hidden>
+<main id="contenu" class="ws-main" style="max-width: 980px">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<a class="ws-linkbtn" href="abonnement.html" style="font-size: 15px">‹ Modifier mon abonnement</a>
+<h1 class="ws-title">Votre panier. <em>Puis votre devis.</em></h1>
+<p class="ws-lede">Vérifiez les lignes et indiquez la société à facturer. Nous confirmons le devis avec vous avant toute facture : rien n’est payé en ligne.</p>
+</div>
+
+<section id="sans-formule" class="ws-panel" aria-labelledby="t-sans" style="display: flex; flex-direction: column; gap: 12px" hidden>
+<h2 id="t-sans" class="ws-basket__title">Choisissez une formule</h2>
+<p class="ws-note">Back office franchiseur et franchisé inclus dans les trois.</p>
+<div id="panier-formules" style="display: flex; flex-direction: column; gap: 12px"></div>
+</section>
+
+<section class="ws-panel" aria-labelledby="t-mois" style="display: flex; flex-direction: column; gap: 12px">
+<div class="ws-sectionhead"><h2 id="t-mois" class="ws-basket__title">Chaque mois</h2><div id="panier-pdv" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"></div></div>
+<ul id="lignes-mois" class="ws-rows" aria-labelledby="t-mois"></ul>
+</section>
+
+<section class="ws-panel" aria-labelledby="t-fois" style="display: flex; flex-direction: column; gap: 12px">
+<div class="ws-sectionhead"><h2 id="t-fois" class="ws-basket__title">Une fois</h2><span class="ws-muted" style="font-size: 13px">Matériel et mise en route</span></div>
+<ul id="lignes-une" class="ws-rows" aria-labelledby="t-fois"></ul>
+</section>
+
+<section class="ws-panel" aria-labelledby="t-fact" style="display: flex; flex-direction: column; gap: 16px">
+<h2 id="t-fact" class="ws-basket__title">Facturation</h2>
+<div class="ws-form">
+<label class="ws-field"><span>Société <b class="ws-req" aria-hidden="true">*</b></span><input id="f-societe" class="ws-input" name="societe" autocomplete="organization" maxlength="190" required></label>
+<label class="ws-field"><span>Votre nom <b class="ws-req" aria-hidden="true">*</b></span><input id="f-nom" class="ws-input" name="nom" autocomplete="name" maxlength="120" required></label>
+<label class="ws-field"><span>E-mail <b class="ws-req" aria-hidden="true">*</b></span><input id="f-email" class="ws-input" type="email" name="email" autocomplete="email" maxlength="190" required></label>
+<label class="ws-field"><span>Téléphone</span><input id="f-tel" class="ws-input" type="tel" name="telephone" autocomplete="tel" maxlength="40"></label>
+<label class="ws-field"><span>N° de TVA</span><input id="f-tva" class="ws-input" name="tva" maxlength="30" placeholder="BE0123.456.789" aria-describedby="tva-note"></label>
+<label class="ws-field"><span>Pays</span><select id="f-pays" class="ws-input" name="pays" autocomplete="country"><option value="BE">Belgique</option><option value="FR">France</option><option value="LU">Luxembourg</option><option value="NL">Pays-Bas</option></select></label>
+<label class="ws-field wide"><span>Adresse</span><input id="f-adresse" class="ws-input" name="adresse" autocomplete="street-address" maxlength="255"></label>
+<label class="ws-field wide"><span>Votre message</span><textarea id="f-message" class="ws-input" name="message" maxlength="2000" placeholder="Votre réseau, vos enseignes, la date de démarrage souhaitée…"></textarea></label>
+<label class="ws-hp" aria-hidden="true">Site web<input id="f-site" name="site_web" tabindex="-1" autocomplete="off"></label>
+</div>
+<p id="tva-note" class="ws-note">Société hors de Belgique avec un n° de TVA intracommunautaire : TVA autoliquidée, sous réserve de vérification du numéro.</p>
+</section>
+
+<section class="ws-panel" aria-labelledby="t-pay" style="display: flex; flex-direction: column; gap: 12px">
+<h2 id="t-pay" class="ws-basket__title">Paiement souhaité</h2>
+<p class="ws-note">Pour préparer la facture. Le paiement se met en place une fois le devis confirmé.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px">
+<button type="button" class="ws-opt is-on" data-act="paiement" data-v="carte" aria-pressed="true"><span style="display: flex; align-items: center; gap: 12px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h3"></path></svg><span><span class="ws-opt__name">Carte bancaire</span><span class="ws-opt__sub">Visa, Mastercard, Bancontact</span></span></span><span class="ws-check" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"></path></svg></span></button>
+<button type="button" class="ws-opt" data-act="paiement" data-v="sepa" aria-pressed="false"><span style="display: flex; align-items: center; gap: 12px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z"></path></svg><span><span class="ws-opt__name">Domiciliation SEPA</span><span class="ws-opt__sub">Prélevée à chaque échéance</span></span></span><span class="ws-check" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"></path></svg></span></button>
+</div>
+</section>
+
+</main>
+
+<aside class="ws-basket" aria-labelledby="t-recap" style="margin-left: auto">
+<div class="ws-basket__inner">
+<h2 id="t-recap" class="ws-basket__title">Récapitulatif</h2>
+<div id="recap-lignes" class="ws-lines"></div>
+<div class="ws-total"><span>Total TTC</span><span id="recap-ttc" class="ws-total__amount">0 €</span></div>
+<p id="recap-suite" class="ws-basket__sub"></p>
+<label class="ws-terms"><input id="f-accord" type="checkbox" name="accord"><span>J’accepte d’être recontacté au sujet de cette demande. Ces informations servent uniquement à préparer mon devis.</span></label>
+<p id="form-alerte" class="ws-alerte" role="alert" hidden></p>
+<button id="envoyer" type="submit" class="ws-cta ws-cta--block">Envoyer ma demande</button>
+<p class="ws-basket__sub">Prix indicatifs HT. Votre devis est confirmé par notre équipe, sans engagement avant sa signature.</p>
+</div>
+</aside>
+</div>
+</form>
+
+<footer class="ws-site-foot">
+<span>Prix indicatifs HT, confirmés par devis.</span>
+<a href="./">La boutique</a>
+</footer>
+<div class="bc-stopka"><div class="bc-in"><p>© <span id="bc-annee">2026</span> BuddyCorp. Tous droits réservés.</p><nav id="bc-sites" aria-label="Les sites BuddyCorp"></nav></div></div>
+</div>
+<script src="assets/site.js" defer></script>
+</body>
+</html>
