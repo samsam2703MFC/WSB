@@ -117,7 +117,7 @@ tr_head(t('Médiathèque'), $ctx, 'mediatheque');
 <?php if (!$enEdition): ?>
   <section class="carte envoi">
     <h2><?= e(t('Ajouter un média')) ?></h2>
-    <?php $type = tr_val('type', 'photo'); $portee = tr_val('portee', (string) array_key_first($portees)); $plus = false;
+    <?php $type = tr_val('type', 'photo'); $portee = tr_val('portee', isset($portees['client']) ? 'client' : (string) array_key_first($portees)); $plus = false;
           foreach (['mots_cles', 'occasion', 'produit', 'langue', 'publie_le', 'expire_le', 'credit', 'droits'] as $k) $plus = $plus || tr_val($k) !== ''; ?>
     <form method="post" enctype="multipart/form-data" class="pile" id="envoi" data-media><?= tr_csrf_field() ?>
       <label><?= e(t('Fichier')) ?> <input type="file" name="fichier" required accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,video/mp4">

@@ -114,7 +114,14 @@ function wsm_ai_marque_proprietaire_definir(PDO $pdo, int $marqueId, int $firmaI
         foreach (wsm_ai_marque_clients($pdo, $marqueId) as $c) if ((int) $c['id'] === $firmaId) { $trouve = true; $nom = (string) $c['nom']; }
         if (!$trouve) return [false, wsm_ai_t('Le propriétaire doit être un client rattaché à la marque.')];
     }
-    $pdo->prepare("UPDATE wsm_ai_marques SET proprietaire_firma_id = ?, updated_at = ? WHERE id = ?")->execute([$firmaId, wsm_ai_maintenant(), $marqueId]);
+    $now = wsm_ai_maintenant();
+    $pdo->beginTransaction();
+    $pdo->prepare("UPDATE wsm_ai_marques SET proprietaire_firma_id = ?, updated_at = ? WHERE id = ?")->execute([$firmaId, $now, $marqueId]);
+    // Les invitations en attente étaient un acte de l'ancien propriétaire : elles ne survivent pas à son départ.
+    if ((int) $marque['proprietaire_firma_id'] !== $firmaId) {
+        $pdo->prepare("UPDATE wsm_ai_invitations SET used_at = ? WHERE marque_id = ? AND used_at IS NULL")->execute([$now, $marqueId]);
+    }
+    $pdo->commit();
     wsm_ai_journal($pdo, max(0, $firmaId), 'console:' . $kto, 'marque_proprietaire', $marque['nom'] . ' (#' . $marqueId . ') : ' . ($firmaId > 0 ? $nom . ' (#' . $firmaId . ')' : 'aucun'));
     return [true, wsm_ai_t('Propriétaire de la marque enregistré.')];
 }
@@ -283,7 +290,10 @@ function wsm_ai_marques_migrer(PDO $pdo): int {
             $mid = wsm_ai_marque_creer($pdo, (string) $f['nom'], (int) $f['id'], 'client');
             $pdo->prepare("INSERT INTO wsm_ai_chartes (marque_id, ton, updated_at, updated_by) VALUES (?,?,?, 'migration')")
                 ->execute([$mid, mb_substr((string) $f['ton'], 0, 1000), $now]);
-            $pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ? WHERE id = ? AND marque_id = 0")->execute([$mid, (int) $f['id']]);
+            // Le ton vit désormais dans la charte : le champ du client est vidé, sinon il reviendrait à l'insu de tous.
+            $u = $pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ?, ton = '' WHERE id = ? AND marque_id = 0");
+            $u->execute([$mid, (int) $f['id']]);
+            if ($u->rowCount() !== 1) throw new RuntimeException('client déjà migré entre-temps');
             $pdo->commit();
             $n++;
         } catch (Throwable $e) {
@@ -412,8 +422,8 @@ function wsm_ai_magasin_supprimer(PDO $pdo, array $firma, array $membre, int $id
 }
 
 function wsm_ai_magasin_effacer(PDO $pdo, array $m, int $firmaId, string $acteur): array {
-    $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_medias WHERE magasin_id = ? AND portee = 'magasin'");
-    $st->execute([(int) $m['id']]);
+    $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_medias WHERE magasin_id = ? AND marque_id = ? AND portee = 'magasin'");
+    $st->execute([(int) $m['id'], (int) $m['marque_id']]);
     $n = (int) $st->fetchColumn();
     if ($n > 0) return [false, wsm_ai_t('Ce magasin a encore %d média(s) rattaché(s) : supprimez-les ou rangez-les ailleurs d\'abord.', $n)];
     $pdo->prepare("DELETE FROM wsm_ai_magasins WHERE id = ?")->execute([(int) $m['id']]);
@@ -658,6 +668,9 @@ function wsm_ai_detacher(PDO $pdo, int $firmaId, string $acteur): array {
     $pdo->beginTransaction();
     try {
         $nouvelle = wsm_ai_marque_creer($pdo, (string) $firma['nom'], $firmaId, 'client');
+        // Un média de magasin dont le magasin ne suit pas le client (resté à la marque) devient un média du client.
+        $pdo->prepare("UPDATE wsm_ai_medias SET portee = 'client', magasin_id = 0 WHERE marque_id = ? AND firma_id = ? AND portee = 'magasin'
+                        AND magasin_id NOT IN (SELECT id FROM wsm_ai_magasins WHERE marque_id = ? AND firma_id = ?)")->execute([$aid, $firmaId, $aid, $firmaId]);
         $pdo->prepare("UPDATE wsm_ai_magasins SET marque_id = ?, updated_at = ? WHERE marque_id = ? AND firma_id = ?")->execute([$nouvelle, $now, $aid, $firmaId]);
         $pdo->prepare("UPDATE wsm_ai_medias SET marque_id = ?, updated_at = ? WHERE marque_id = ? AND firma_id = ? AND portee IN ('client', 'magasin')")
             ->execute([$nouvelle, $now, $aid, $firmaId]);

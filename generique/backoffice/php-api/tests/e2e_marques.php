@@ -58,6 +58,7 @@ $n = wsm_ai_marques_migrer($pdo);
 $f0 = wsm_ai_firma($pdo, $id0); $m0 = wsm_ai_marque_de($pdo, $f0);
 ok('migration : une marque à son nom, dont il est propriétaire', $n >= 1 && $m0['nom'] === 'Boulangerie Ancienne' && wsm_ai_marque_proprietaire($m0, $f0));
 ok('migration : le ton passe dans la charte', wsm_ai_charte($pdo, (int) $m0['id'])['ton'] === 'vouvoiement, chaleureux');
+ok('migration : le ton du client est vidé (il ne vit plus que dans la charte)', wsm_ai_firma($pdo, $id0)['ton'] === '');
 ok('migration idempotente', wsm_ai_marques_migrer($pdo) === 0);
 $id1 = wsm_ai_firma_creer($pdo, 'Studio Neuf', 'neuf@exemple.test', 'en_attente');
 ok('un nouveau client reçoit sa marque', ($m1 = wsm_ai_marque_de($pdo, wsm_ai_firma($pdo, $id1))) !== null && $m1['origine'] === 'client');
@@ -269,6 +270,18 @@ $pdo->prepare("UPDATE wsm_ai_chartes SET ton = '' WHERE marque_id = ?")->execute
 [, , $tidA3] = wsm_ai_tache_creer($pdo, $fA, $posteA, $mA, 'repondre', 'Encore un client demande le prix.', ['test' => true]);
 wsm_ai_tache_executer($pdo, $tidA3);
 ok('sans ton de charte, le ton du client reste le repli', str_contains($systemeCapture, 'Ton et marque : ton du client'), $systemeCapture);
+// Le propriétaire n'a plus de ton « client » : un reste de l'ancien champ ne revient pas quand la charte n'a plus de ton.
+$pdo->prepare("UPDATE wsm_ai_firmy SET ton = ?, essai_fin = ? WHERE id = ?")->execute(['ancien ton du franchiseur', wsm_ai_maintenant(time() + 86400), (int) $franchiseur['id']]);
+$franchiseur = wsm_ai_firma($pdo, (int) $franchiseur['id']);
+$posteFr = wsm_ai_poste($pdo, (int) $franchiseur['id'], wsm_ai_poste_assurer($pdo, (int) $franchiseur['id'], 'commercial', 'essai', 100));
+wsm_ai_poste_configurer($pdo, $franchiseur, $mFr, $posteFr, ['remise_max' => '10', 'signature' => 'F'], 0);
+wsm_ai_source_ajouter($pdo, $franchiseur, $mFr, 0, 'Tarifs', 'tarifs', 'Tarifs 2026 : pack A 100 euros.', 'masquer');
+$posteFr = wsm_ai_poste($pdo, (int) $franchiseur['id'], (int) $posteFr['id']);
+[$okTf, $msgTf, $tidF] = wsm_ai_tache_creer($pdo, $franchiseur, $posteFr, $mFr, 'repondre', 'Le franchiseur demande le prix du pack A.', ['test' => true]);
+$systemeCapture = '';
+if ($okTf) wsm_ai_tache_executer($pdo, $tidF);
+ok('le propriétaire sans ton de charte : ni l\'ancien ton ni « Ton et marque » ne reviennent', $okTf && $systemeCapture !== '' && !str_contains($systemeCapture, 'ancien ton du franchiseur') && !str_contains($systemeCapture, 'Ton et marque'), [$msgTf, $systemeCapture]);
+$pdo->prepare("UPDATE wsm_ai_firmy SET ton = '' WHERE id = ?")->execute([(int) $franchiseur['id']]);
 
 echo "\n-- 5. invitations --\n";
 // Dupont a déjà un essai indépendant : une marque provisoire, sa charte, un magasin, une photo au niveau de la marque.
@@ -518,6 +531,8 @@ $medFr = $get('?p=mediatheque');
 ok('le franchiseur lit la photo du magasin de A, sans pouvoir la modifier', str_contains($medFr['body'], 'Vitrine de Douai') && $get("?p=media&id=$idA2")['code'] === 200
    && !str_contains($medFr['body'], 'name="supprimer" value="' . $idA2 . '"'));
 ok('le franchiseur peut ranger un média pour toute la marque, et choisir un rôle de logo', str_contains($envoi($medFr['body']), '<option value="marque"') && str_contains($envoi($medFr['body']), 'name="role"'));
+ok('le propriétaire dépose par défaut en portée « client » (privé d\'abord), pas pour toute la marque', preg_match('/<option value="client" selected/', $envoi($medFr['body'])) === 1
+   && !preg_match('/<option value="marque" selected/', $envoi($medFr['body'])));
 ok('la page Marque montre le logo de la marque', str_contains($get('?p=marque')['body'], 'src="./?p=media&amp;id=' . (int) wsm_ai_media_logo($pdo, $marqueId, 'logo_principal')['id'] . '"'));
 $journal = (string) @file_get_contents($journalSrv);
 ok('aucun avertissement PHP côté serveur', !preg_match('/(Warning|Notice|Deprecated|Fatal error|Array to string)/', $journal), substr($journal, 0, 600));
@@ -549,6 +564,49 @@ ok('le propriétaire doit être un client rattaché', !wsm_ai_marque_proprietair
 ok('le propriétaire se retire (0)', wsm_ai_marque_proprietaire_definir($pdo, $idM, 0, 'admin@console')[0] && (int) wsm_ai_marque($pdo, $idM)['proprietaire_firma_id'] === 0);
 ok('sans propriétaire, la console dépose un logo de marque', wsm_ai_media_console_ajouter($pdo, $idM, $png, 'logo.png', ['type' => 'logo', 'role' => 'logo_principal'], 'admin@console')[0]);
 ok('la console détache le client de la marque', wsm_ai_detacher($pdo, (int) $fC['id'], 'console:admin@console')[0] && (int) wsm_ai_firma($pdo, (int) $fC['id'])['marque_id'] !== $idM);
+
+echo "\n-- 8b. propriétaire et départ (correctifs de la revue finale) --\n";
+$ligneMag = fn(int $id) => $pdo->query("SELECT * FROM wsm_ai_magasins WHERE id = $id")->fetch();
+[$okX1] = wsm_ai_essai_inscrire($pdo, ['email' => 'x1@exemple.test', 'entreprise' => 'Franchisé X1', 'agents' => ['commercial'], 'accepte' => 1], '1.2.3.4');
+[$okX2] = wsm_ai_essai_inscrire($pdo, ['email' => 'x2@exemple.test', 'entreprise' => 'Franchisé X2', 'agents' => ['commercial'], 'accepte' => 1], '1.2.3.4');
+$fX1 = wsm_ai_firma($pdo, (int) (wsm_ai_firmy_de($pdo, 'x1@exemple.test')[0]['id'] ?? 0));
+$fX2 = wsm_ai_firma($pdo, (int) (wsm_ai_firmy_de($pdo, 'x2@exemple.test')[0]['id'] ?? 0));
+[, , $idMX] = wsm_ai_marque_console_creer($pdo, 'Réseau X', 'admin@console');
+wsm_ai_rattacher_console($pdo, (int) $fX1['id'], $idMX, 'admin@console');
+wsm_ai_rattacher_console($pdo, (int) $fX2['id'], $idMX, 'admin@console');
+$fX1 = wsm_ai_firma($pdo, (int) $fX1['id']); $mX1 = wsm_ai_membre($pdo, (int) $fX1['id'], 'x1@exemple.test'); $mqX = wsm_ai_marque($pdo, $idMX);
+[, , $magS] = wsm_ai_magasin_console($pdo, $idMX, ['nom' => 'Magasin S', 'firma_id' => (int) $fX1['id']], 0, 'admin@console');
+[$okMx, $msgMx, $medS] = wsm_ai_media_ajouter_chemin($pdo, $fX1, $mX1, $photo, 's.jpg', ['type' => 'photo', 'portee' => 'magasin', 'magasin_id' => $magS]);
+ok('X1 dépose une photo pour le magasin S', $okX1 && $okX2 && $okMx && $magS > 0, $msgMx);
+wsm_ai_magasin_console($pdo, $idMX, ['nom' => 'Magasin S', 'firma_id' => (int) $fX2['id']], $magS, 'admin@console');
+ok('le magasin S passe à X2', (int) $pdo->query("SELECT firma_id FROM wsm_ai_magasins WHERE id = $magS")->fetchColumn() === (int) $fX2['id']);
+ok('S ne s\'efface pas tant que la photo de X1 y est rattachée', !wsm_ai_magasin_effacer($pdo, $ligneMag($magS), (int) $fX2['id'], 'x2@exemple.test')[0]);
+ok('X1 quitte la marque', wsm_ai_detacher($pdo, (int) $fX1['id'], 'console:admin@console')[0]);
+$lm = wsm_ai_media($pdo, $medS);
+ok('sa photo du magasin resté à la marque devient une photo de portée client', $lm !== null && $lm['portee'] === 'client' && (int) $lm['magasin_id'] === 0 && (int) $lm['marque_id'] !== $idMX, $lm);
+ok('le magasin S s\'efface alors', wsm_ai_magasin_effacer($pdo, $ligneMag($magS), (int) $fX2['id'], 'x2@exemple.test')[0]
+   && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_magasins WHERE id = $magS")->fetchColumn() === 0);
+// Les médias de magasin d'une AUTRE marque qui portent le même numéro de magasin ne bloquent pas.
+$pdo->prepare("INSERT INTO wsm_ai_magasins (marque_id, firma_id, nom) VALUES (?, 0, 'Vide')")->execute([$idMX]);
+$magV = (int) $pdo->lastInsertId();
+$pdo->prepare("INSERT INTO wsm_ai_medias (marque_id, firma_id, magasin_id, portee) VALUES (?,?,?, 'magasin')")->execute([$marqueId, (int) $fA['id'], $magV]);
+ok('un média d\'une autre marque au même numéro de magasin ne bloque pas la suppression', wsm_ai_magasin_effacer($pdo, $ligneMag($magV), (int) $fX2['id'], 'x2@exemple.test')[0]);
+$pdo->exec("DELETE FROM wsm_ai_medias WHERE marque_id = $marqueId AND magasin_id = $magV");
+// Le changement de propriétaire par la console annule les invitations en attente.
+wsm_ai_marque_proprietaire_definir($pdo, $idMX, (int) $fX2['id'], 'admin@console');
+$inv = fn(string $h) => $pdo->prepare("INSERT INTO wsm_ai_invitations (marque_id, email, firma_nom, magasins, hash, par, expires_at, created_at) VALUES (?, 'i@exemple.test', 'I', '', ?, 'x', ?, ?)")
+    ->execute([$idMX, hash('sha256', $h), wsm_ai_maintenant(time() + 86400), wsm_ai_maintenant()]);
+$inv('inv1');
+ok('une invitation en attente existe', count(wsm_ai_invitations_en_attente($pdo, $idMX)) === 1);
+wsm_ai_marque_proprietaire_definir($pdo, $idMX, (int) $fX2['id'], 'admin@console');
+ok('le même propriétaire redéfini ne touche pas aux invitations', count(wsm_ai_invitations_en_attente($pdo, $idMX)) === 1);
+$fX1b = wsm_ai_firma($pdo, (int) $fX1['id']);
+wsm_ai_rattacher_console($pdo, (int) $fX1b['id'], $idMX, 'admin@console');
+wsm_ai_marque_proprietaire_definir($pdo, $idMX, (int) $fX1b['id'], 'admin@console');
+ok('un nouveau propriétaire : les invitations en attente tombent', wsm_ai_invitations_en_attente($pdo, $idMX) === []);
+$inv('inv2');
+wsm_ai_marque_proprietaire_definir($pdo, $idMX, 0, 'admin@console');
+ok('propriétaire retiré (0) : les invitations en attente tombent', wsm_ai_invitations_en_attente($pdo, $idMX) === []);
 
 echo "\n-- 6. export et purge --\n";
 wsm_ai_charte_enregistrer($pdo, $franchiseur, $mFr, ['ton' => 'tutoiement, joyeux', 'hashtags' => '#atelier']);   // la section 4 a vidé le ton

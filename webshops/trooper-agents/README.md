@@ -152,7 +152,8 @@ lui-même.
 
 Chaque client appartient à une **marque** (créée d'office à son nom, la sienne
 tant qu'il est seul). Une marque porte une **charte** (ton, couleurs, logos)
-que les agents et les e-mails reprennent, et un **réseau de franchisés**.
+que les prompts des agents reprennent (les e-mails la reprendront dans
+une livraison ultérieure), et un **réseau de franchisés**.
 
 - **Marque** (Administration → Marque) : la charte, les logos, et le réseau.
   Le propriétaire de la marque invite un franchisé par e-mail ; le lien
