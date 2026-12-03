@@ -36,6 +36,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } elseif (isset($_POST['link'])) {
         [$ok, $flash, $link] = wsm_ai_lien_proprietaire($pdo, $id, $kto);
         $kind = $ok ? 'ok' : 'err';
+    } elseif (isset($_POST['usun_tel'])) {
+        $ok = wsm_ai_console_tel_effacer($pdo, $id, (int) $_POST['usun_tel'], $kto);
+        $flash = $ok ? 'Numer usunięty.' : 'Nie ma takiej osoby albo nie ma numeru.'; $kind = $ok ? 'ok' : 'err';
     } elseif (isset($_POST['serwis'])) {
         [$ok, $flash, $link] = wsm_ai_support_ouvrir($pdo, $id, (string) ($me['email'] ?? ''), (string) ($_POST['motif'] ?? ''));
         $kind = $ok ? 'ok' : 'err';
@@ -84,6 +87,9 @@ if (!$f):
     $st->execute($args);
     $firmy = $st->fetchAll() ?: [];
     $liczby = [];
+    if (!wsm_ai_sms_actif()): ?>
+  <div class="panel"><p><b>SMSAPI nie jest skonfigurowane:</b> klienci logują się linkiem e-mail. Ustaw token i nadawcę w Ustawienia → SMS.</p></div>
+<?php endif;
     foreach ($pdo->query("SELECT etat, COUNT(*) n FROM wsm_ai_firmy GROUP BY etat")->fetchAll() ?: [] as $r) $liczby[(string) $r['etat']] = (int) $r['n'];
 ?>
   <div class="kpis">
@@ -252,7 +258,12 @@ else:
       <?php if (!$membres): ?><p class="muted">Brak (dane usunięte).</p><?php endif; ?>
       <ul><?php foreach ($membres as $m): ?>
         <li><?= h((string) $m['email']) ?>, <?= h(AGENCI_ROLE[$m['role']] ?? $m['role']) ?>
-          <small class="muted"><?= $m['statut'] === 'desactive' ? 'wyłączony' : ($m['statut'] === 'invite' ? 'zaproszony' : 'ostatnio ' . h(agenci_data($m['last_login'], true))) ?></small></li>
+          <small class="muted"><?= $m['statut'] === 'desactive' ? 'wyłączony' : ($m['statut'] === 'invite' ? 'zaproszony' : 'ostatnio ' . h(agenci_data($m['last_login'], true))) ?></small>
+          <small class="muted"><?= (string) ($m['telephone'] ?? '') !== '' ? h(wsm_ai_tel_masque((string) $m['telephone'])) : 'brak numeru' ?></small>
+          <?php if ($isAdmin && (string) ($m['telephone'] ?? '') !== ''): ?>
+          <form method="post" class="row-form" style="display:inline"><?= console_csrf_field() ?><input type="hidden" name="id" value="<?= (int) $f['id'] ?>">
+            <button type="submit" name="usun_tel" value="<?= (int) $m['id'] ?>" onclick="return confirm(<?= h(json_encode('Usunąć numer? Osoba zaloguje się linkiem e-mail i poda nowy numer.', JSON_UNESCAPED_UNICODE)) ?>)">Usuń numer</button></form>
+          <?php endif; ?></li>
       <?php endforeach; ?></ul>
       <h2 style="margin-top:18px">API klienta</h2>
       <?php if (!$apis): ?><p class="muted">Brak podłączonych API.</p><?php endif; ?>

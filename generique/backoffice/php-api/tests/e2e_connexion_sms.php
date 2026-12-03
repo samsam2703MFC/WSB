@@ -169,6 +169,20 @@ ok('personne n\'efface le propriétaire', wsm_ai_membre_tel_effacer($pdo, $firma
     && wsm_ai_membre_tel_effacer($pdo, $firma, $par('p@x.test'), $id('p@x.test'))[0] === false);
 ok('un admin n\'efface pas un admin', wsm_ai_membre_tel_effacer($pdo, $firma, $par('ad@x.test'), $id('ad@x.test'))[0] === false);
 
+echo "\n-- console : effacer un numéro (propriétaire compris) --\n";
+$pdo->prepare("UPDATE wsm_ai_membres SET telephone = '+48600111222' WHERE firma_id = ? AND role = 'proprietaire'")->execute([$fc]);
+$pdo->prepare("UPDATE wsm_ai_membres SET telephone = '+48600111222' WHERE email = 'p@x.test' AND firma_id <> ?")->execute([$fc]);
+$nj = (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_journal WHERE firma_id = $fc AND action = 'tel_efface_console'")->fetchColumn();
+ok('lien non permis tant que le propriétaire a un numéro', !wsm_ai_lien_permis($pdo, 'p@x.test'));
+ok('la console efface le numéro du propriétaire', wsm_ai_console_tel_effacer($pdo, $fc, $id('p@x.test'), 'ops@x.test') === true);
+ok('la ligne du propriétaire est vide', $tel_de($id('p@x.test')) === '');
+ok('les autres lignes de la firme sont intactes', $tel_de($id('ad@x.test')) === '+48600111222' && $tel_de($id('co2@x.test')) === '+48600555666');
+ok('la ligne d\'une autre firme n\'est pas touchée', $tel_de($id('co@x.test', $fa)) === '+48600333444');
+ok('une ligne journal est écrite', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_journal WHERE firma_id = $fc AND action = 'tel_efface_console'")->fetchColumn() === $nj + 1);
+ok('le lien e-mail est permis pour le propriétaire', wsm_ai_lien_permis($pdo, 'p@x.test'));
+ok('membre d\'une autre firme : refusé', wsm_ai_console_tel_effacer($pdo, $fc, $id('co@x.test', $fa), 'ops@x.test') === false && $tel_de($id('co@x.test', $fa)) === '+48600333444');
+ok('membre inconnu : refusé', wsm_ai_console_tel_effacer($pdo, $fc, 999999, 'ops@x.test') === false);
+
 echo "\n-- numéro vide --\n";
 $sans = (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_membres WHERE telephone = ''")->fetchColumn();
 ok('il existe des lignes sans numéro', $sans > 0);

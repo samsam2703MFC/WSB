@@ -1479,4 +1479,8 @@ Het Trooper-team',
     'Votre espace s\'ouvre maintenant avec votre numéro de portable.' => 'Uw ruimte opent nu met uw mobiele nummer.',
     'Votre numéro actuel : %s. Saisissez le nouveau : nous y envoyons un code.' => 'Uw huidige nummer: %s. Voer het nieuwe in: wij sturen er een code naartoe.',
     'Votre numéro est enregistré.' => 'Uw nummer is opgeslagen.',
+    'Portable' => 'Mobiel',
+    'À ajouter' => 'Toe te voegen',
+    'Effacer le numéro' => 'Nummer wissen',
+    'Effacer le numéro de cette personne ? Elle devra en enregistrer un nouveau.' => 'Het nummer van deze persoon wissen? Die moet een nieuw nummer registreren.',
 ];

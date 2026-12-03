@@ -1479,4 +1479,8 @@ Zespół Trooper',
     'Votre espace s\'ouvre maintenant avec votre numéro de portable.' => 'Twoja przestrzeń otwiera się teraz numerem telefonu komórkowego.',
     'Votre numéro actuel : %s. Saisissez le nouveau : nous y envoyons un code.' => 'Twój obecny numer: %s. Wpisz nowy: wyślemy na niego kod.',
     'Votre numéro est enregistré.' => 'Twój numer został zapisany.',
+    'Portable' => 'Telefon',
+    'À ajouter' => 'Do dodania',
+    'Effacer le numéro' => 'Usuń numer',
+    'Effacer le numéro de cette personne ? Elle devra en enregistrer un nouveau.' => 'Usunąć numer tej osoby? Będzie musiała zapisać nowy.',
 ];

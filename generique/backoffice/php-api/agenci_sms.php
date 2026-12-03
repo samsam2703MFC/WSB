@@ -248,3 +248,14 @@ function wsm_ai_membre_tel_effacer(PDO $pdo, array $firma, array $par, int $id):
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $par['email'], 'membre_tel_efface', (string) $m['email']);
     return [true, wsm_ai_t('Numéro effacé pour %s.', $m['email'])];
 }
+
+/** Console : vide le numéro d'une ligne de CETTE entreprise (propriétaire compris). La personne reprendra le lien e-mail et redonnera un numéro. */
+function wsm_ai_console_tel_effacer(PDO $pdo, int $firmaId, int $membreId, string $kto): bool {
+    $st = $pdo->prepare("SELECT email, telephone FROM wsm_ai_membres WHERE id = ? AND firma_id = ?");
+    $st->execute([$membreId, $firmaId]);
+    $m = $st->fetch();
+    if (!$m || (string) $m['telephone'] === '') return false;
+    $pdo->prepare("UPDATE wsm_ai_membres SET telephone = '' WHERE id = ? AND firma_id = ?")->execute([$membreId, $firmaId]);
+    wsm_ai_journal($pdo, $firmaId, $kto, 'tel_efface_console', (string) $m['email']);
+    return true;
+}

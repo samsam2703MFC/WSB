@@ -1479,4 +1479,8 @@ The Trooper team',
     'Votre espace s\'ouvre maintenant avec votre numéro de portable.' => 'Your space now opens with your mobile number.',
     'Votre numéro actuel : %s. Saisissez le nouveau : nous y envoyons un code.' => 'Your current number: %s. Enter the new one: we will send a code to it.',
     'Votre numéro est enregistré.' => 'Your number is saved.',
+    'Portable' => 'Mobile',
+    'À ajouter' => 'To be added',
+    'Effacer le numéro' => 'Delete number',
+    'Effacer le numéro de cette personne ? Elle devra en enregistrer un nouveau.' => 'Delete this person\'s number? They will need to register a new one.',
 ];
