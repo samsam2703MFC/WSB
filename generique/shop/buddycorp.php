@@ -19,13 +19,19 @@ declare(strict_types=1);
 //  site où l'on est renvoie toujours à sa propre page d'accueil. Au 03.12.2026,
 //  seul TF Buddy a un domaine (tfbuddy.com) ; MyCobotBuddy et Trooper n'en ont
 //  pas encore (boutique.json : « xxxx »).
+//
+//  Sur l'adresse IP du serveur, les sites du groupe sont voisins : chacun dans
+//  son dossier (serveur/chemins-ip.conf : MyCobotBuddy sous /coboty/, Trooper
+//  sous /trooper-agents/, le site de The Franchise Buddy, projet « tfb », sous
+//  /tfb/). Quand la page est ouverte par l'IP, le lien va au voisin du même
+//  serveur, avant l'adresse écrite dans le code.
 // ============================================================================
 
 /** Les sites du groupe, dans l'ordre de la ligne. */
 const BUDDYCORP_SITES = [
-    'mycobotbuddy' => ['nom' => 'MyCobotBuddy',        'logo' => 'mycobotbuddy.svg',        'adresse' => ''],
-    'trooper'      => ['nom' => 'Trooper',             'logo' => 'trooper.svg',             'adresse' => ''],
-    'tfb'          => ['nom' => 'The Franchise Buddy', 'logo' => 'the-franchise-buddy.png', 'adresse' => 'https://tfbuddy.com'],
+    'mycobotbuddy' => ['nom' => 'MyCobotBuddy',        'logo' => 'mycobotbuddy.svg',        'adresse' => '',                    'ip' => '/coboty/shop/'],
+    'trooper'      => ['nom' => 'Trooper',             'logo' => 'trooper.svg',             'adresse' => '',                    'ip' => '/trooper-agents/shop/'],
+    'tfb'          => ['nom' => 'The Franchise Buddy', 'logo' => 'the-franchise-buddy.png', 'adresse' => 'https://tfbuddy.com', 'ip' => '/tfb/'],
 ];
 
 /** Le site du groupe que cette boutique est, selon son design system ('' : aucun). */
@@ -40,11 +46,28 @@ function buddycorp_on(): bool {
     return funkcja_on('buddycorp', buddycorp_site() !== '');
 }
 
-/** L'adresse d'un site du groupe : réglage du serveur, sinon celle du code. '' : inconnue. */
+/** La page est-elle ouverte par l'adresse IP du serveur (et non par un nom de domaine) ? */
+function buddycorp_par_ip(): bool {
+    $h = preg_replace('~:\d+$~', '', trim((string) ($_SERVER['HTTP_HOST'] ?? ''), '[]'));
+    return $h !== '' && filter_var($h, FILTER_VALIDATE_IP) !== false;
+}
+
+/**
+ * L'adresse d'un site du groupe, '' quand elle est inconnue. Dans l'ordre : le
+ * réglage du serveur, le voisin sur l'IP (page ouverte par l'IP), le code.
+ */
 function buddycorp_adresse(string $k): string {
     $cfg = function_exists('wsm_config') ? (wsm_config()['buddycorp'] ?? []) : [];
-    $a = trim((string) ((is_array($cfg) ? ($cfg[$k] ?? '') : '') ?: (BUDDYCORP_SITES[$k]['adresse'] ?? '')));
-    return preg_match('~^https?://[^\s"<>]+$~i', $a) ? $a : '';
+    $a = trim((string) (is_array($cfg) ? ($cfg[$k] ?? '') : ''));
+    if ($a === '' && buddycorp_par_ip()) $a = (string) (BUDDYCORP_SITES[$k]['ip'] ?? '');
+    if ($a === '') $a = trim((string) (BUDDYCORP_SITES[$k]['adresse'] ?? ''));
+    return preg_match('~^(https?://[^\s"<>]+|/[A-Za-z0-9._/-]*)$~i', $a) ? $a : '';
+}
+
+/** Une page d'un site du groupe (chemin relatif à son adresse), '' quand l'adresse est inconnue. */
+function buddycorp_lien(string $k, string $chemin = ''): string {
+    $a = buddycorp_adresse($k);
+    return $a === '' ? '' : rtrim($a, '/') . '/' . ltrim($chemin, '/');
 }
 
 /** Les deux textes de la ligne, dans la langue de la page. */

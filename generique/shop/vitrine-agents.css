@@ -150,6 +150,9 @@ body { font-family: var(--va-text); font-size: 15px; line-height: 1.5; color: va
 .va-carte-ex { font-size: 12.5px; line-height: 1.45; color: var(--va-ink); background: var(--va-page); border-radius: var(--va-r-md); padding: 8px 10px; }
 .va-carte-ex > span { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .va-carte-conn { font-size: 12px; line-height: 1.4; color: var(--va-soft); margin-top: auto; padding-top: 4px; }
+.va-carte-cobots { font-size: 13px; line-height: 1.45; color: var(--va-ink); }
+.va-terrain-lien { margin: 22px 0 0; }
+.va-terrain-lien .va-lien { font-size: 15px; font-weight: 500; }
 .va-illu { width: 52px; height: 52px; object-fit: contain; display: block; }
 .va-prix { color: var(--va-ink); font-weight: 500; font-size: 13.5px; line-height: 1.5; }
 .va-prix .cena-jedn { color: var(--va-soft); font-weight: 400; }
