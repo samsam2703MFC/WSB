@@ -188,5 +188,53 @@ ok('l\'action est journalisée', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_
 ok('supprimer efface aussi le fichier', $okS && !is_file($cheminA) && wsm_ai_media($pdo, $mediaA) === null);
 ok('supprimer un fichier déjà absent passe', ($f = wsm_ai_media_fichier($pdo, $fA, $idPdf)) && unlink($f['chemin']) && wsm_ai_media_fichier($pdo, $fA, $idPdf) === null && wsm_ai_media_supprimer($pdo, $fA, $mA, $idPdf)[0]);
 
+echo "\n-- 4. charte --\n";
+[$okC] = wsm_ai_charte_enregistrer($pdo, $franchiseur, $mFr, ['ton' => 'tutoiement, joyeux', 'couleurs' => [['nom' => 'Marine', 'hex' => '#1b1f4b', 'usage' => 'texte'], ['nom' => 'Jaune', 'hex' => '#fc3', 'usage' => 'bouton']], 'hashtags' => '#atelier']);
+$c = wsm_ai_charte($pdo, $marqueId);
+ok('le franchiseur enregistre la charte, couleurs normalisées', $okC && $c['couleurs'][0]['hex'] === '#1B1F4B' && $c['couleurs'][1]['hex'] === '#FFCC33', $c);
+ok('une couleur « red » est refusée', !wsm_ai_charte_enregistrer($pdo, $franchiseur, $mFr, ['couleurs' => [['nom' => 'R', 'hex' => 'red']]])[0]);
+ok('un franchisé ne modifie pas la charte', !wsm_ai_charte_enregistrer($pdo, $fA, $mA, ['ton' => 'pirate'])[0] && wsm_ai_charte($pdo, $marqueId)['ton'] === 'tutoiement, joyeux');
+ok('une typo avec une source http:// est refusée', !wsm_ai_charte_enregistrer($pdo, $franchiseur, $mFr, ['typos' => [['nom' => 'X', 'source' => 'http://x.test']]])[0]);
+ok('plus de 12 couleurs : refusé', !wsm_ai_charte_enregistrer($pdo, $franchiseur, $mFr, ['couleurs' => array_fill(0, 13, ['nom' => 'C', 'hex' => '#000'])])[0]);
+ok('une charte refusée ne change rien', wsm_ai_charte($pdo, $marqueId)['hashtags'] === '#atelier' && count(wsm_ai_charte($pdo, $marqueId)['couleurs']) === 2);
+[$okT] = wsm_ai_charte_enregistrer($pdo, $franchiseur, $mFr, ['typos' => [['nom' => 'Lora', 'usage' => 'titres', 'source' => 'https://fonts.test/lora']]]);
+ok('une typo https:// est acceptée, le reste de la charte est remplacé', $okT && wsm_ai_charte($pdo, $marqueId)['typos'][0]['nom'] === 'Lora' && wsm_ai_charte($pdo, $marqueId)['ton'] === '');
+wsm_ai_charte_enregistrer($pdo, $franchiseur, $mFr, ['ton' => 'tutoiement, joyeux', 'couleurs' => [['nom' => 'Marine', 'hex' => '#1b1f4b', 'usage' => 'texte']], 'hashtags' => '#atelier']);
+$c = wsm_ai_charte($pdo, $marqueId);
+$bloc = wsm_ai_charte_prompt(wsm_ai_marque($pdo, $marqueId), $c);
+ok('le bloc de l\'agent porte le ton et les couleurs', str_contains($bloc, 'tutoiement, joyeux') && str_contains($bloc, '#1B1F4B') && str_contains($bloc, '## La marque'), $bloc);
+ok('une charte vide donne un bloc vide', wsm_ai_charte_prompt(['nom' => ''], wsm_ai_charte($pdo, 999999)) === '');
+ok('la charte est journalisée', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_journal WHERE action = 'charte_modifiee'")->fetchColumn() >= 2);
+ok('la console ne touche pas à une marque qui a un propriétaire', !wsm_ai_charte_console($pdo, $marqueId, ['ton' => 'x'], 'support@trooper.test')[0]);
+[$okCc] = wsm_ai_charte_console($pdo, $marqueLibre, ['ton' => 'sobre'], 'support@trooper.test');
+ok('la console écrit la charte d\'une marque sans propriétaire', $okCc && wsm_ai_charte($pdo, $marqueLibre)['ton'] === 'sobre');
+
+// L'agent de A reçoit la charte de la marque : tâche de test de A, système lu au transport simulé.
+wsm_config_overlay(['anthropic_api_key' => 'sk-ant-test-0000']);
+$systemeCapture = '';
+wsm_ai_transport(function (array $body) use (&$systemeCapture) {
+    $systemeCapture = (string) ($body['system'][0]['text'] ?? '');
+    return [200, ['model' => 'claude-opus-5-5', 'stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => json_encode(['resultat' => 'ok', 'references' => [], 'manque' => [], 'action' => null])]],
+                  'usage' => ['input_tokens' => 100, 'output_tokens' => 20]]];
+});
+$pdo->prepare("UPDATE wsm_ai_firmy SET essai_fin = ? WHERE id = ?")->execute([wsm_ai_maintenant(time() + 86400), (int) $fA['id']]);   // essai en cours : le poste est couvert
+$fA = wsm_ai_firma($pdo, (int) $fA['id']);
+$posteA = wsm_ai_poste($pdo, (int) $fA['id'], wsm_ai_poste_assurer($pdo, (int) $fA['id'], 'commercial', 'essai', 100));
+wsm_ai_poste_configurer($pdo, $fA, $mA, $posteA, ['remise_max' => '10', 'signature' => 'A'], 0);
+wsm_ai_source_ajouter($pdo, $fA, $mA, 0, 'Tarifs', 'tarifs', 'Tarifs 2026 : pack A 100 euros, pack B 200 euros.', 'masquer');
+$posteA = wsm_ai_poste($pdo, (int) $fA['id'], (int) $posteA['id']);
+[$okTa, $msgTa, $tidA] = wsm_ai_tache_creer($pdo, $fA, $posteA, $mA, 'repondre', 'Un client demande le prix du pack A.', ['test' => true]);
+ok('la tâche de test de A est créée', $okTa, $msgTa);
+wsm_ai_tache_executer($pdo, $tidA);
+ok('l\'agent du franchisé reçoit la charte de sa marque', str_contains($systemeCapture, 'tutoiement, joyeux') && str_contains($systemeCapture, '#1B1F4B'), $systemeCapture);
+$pdo->prepare("UPDATE wsm_ai_firmy SET ton = ? WHERE id = ?")->execute(['ton du client', (int) $fA['id']]);
+[, , $tidA2] = wsm_ai_tache_creer($pdo, $fA, $posteA, $mA, 'repondre', 'Un autre client demande le prix.', ['test' => true]);
+wsm_ai_tache_executer($pdo, $tidA2);
+ok('avec un ton de charte, la ligne « Ton et marque » du client n\'est pas écrite', !str_contains($systemeCapture, 'ton du client'));
+$pdo->prepare("UPDATE wsm_ai_chartes SET ton = '' WHERE marque_id = ?")->execute([$marqueId]);
+[, , $tidA3] = wsm_ai_tache_creer($pdo, $fA, $posteA, $mA, 'repondre', 'Encore un client demande le prix.', ['test' => true]);
+wsm_ai_tache_executer($pdo, $tidA3);
+ok('sans ton de charte, le ton du client reste le repli', str_contains($systemeCapture, 'Ton et marque : ton du client'), $systemeCapture);
+
 echo "\n" . ($fail ? "✗ $fail échec(s), $pass réussite(s)\n" : "✓ $pass vérifications, toutes vertes\n");
 exit($fail ? 1 : 0);

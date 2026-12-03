@@ -1304,19 +1304,21 @@ function wsm_ai_conso_ajouter(PDO $pdo, int $firmaId, string $kod, string $model
 }
 
 /** Le prompt système : règles du poste (version), entreprise, réglages du poste, fonction. */
-function wsm_ai_prompt_systeme(array $firma, array $poste, array $fn, bool $test, bool $apis = false): string {
+function wsm_ai_prompt_systeme(array $firma, array $poste, array $fn, bool $test, bool $apis = false, string $marque = ''): string {
     $cfg = [];
     foreach ((array) ($poste['def']['champs'] ?? []) as $c) {
         $v = trim((string) ($poste['config'][$c['id']] ?? ''));
         if ($v !== '') $cfg[] = '- ' . $c['label'] . ' : ' . $v;
     }
     $langues = ['fr' => 'français', 'en' => 'anglais', 'pl' => 'polonais', 'nl' => 'néerlandais'];
+    // Le bloc de la marque (wsm_ai_charte_prompt) porte « Ton : » quand la charte a un ton : il remplace alors celui du client.
     $s = trim((string) $poste['agent']['instructions']) . "\n\n## L'entreprise cliente\n"
        . 'Nom : ' . $firma['nom'] . "\n"
        . ($firma['activite'] !== '' ? 'Activité : ' . $firma['activite'] . "\n" : '')
        . ($firma['objectifs'] !== '' ? 'Objectifs : ' . $firma['objectifs'] . "\n" : '')
-       . ($firma['ton'] !== '' ? 'Ton et marque : ' . $firma['ton'] . "\n" : '')
+       . ($firma['ton'] !== '' && !preg_match('/^Ton : /m', $marque) ? 'Ton et marque : ' . $firma['ton'] . "\n" : '')
        . 'Langue de travail : ' . ($langues[$firma['langue']] ?? 'français') . "\n"
+       . ($marque !== '' ? "\n" . rtrim($marque) . "\n" : '')
        . ($cfg ? "\n## Réglages de ce poste\n" . implode("\n", $cfg) . "\n" : '')
        . "\n## Tâche\nFonction demandée : " . $fn['nom'] . ' (' . ($fn['niveau'] === 'lire' ? 'consultation et analyse' : 'préparation de brouillon') . ").\n"
        . ($test ? "MODE TEST : ceci est la tâche de test de la configuration. Toute action externe reste un APERÇU.\n" : '')
@@ -1393,9 +1395,11 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
                                         . ($s['tronque'] ? "\n[…extrait]" : '') . "\n</source>\n";
         $user = ($doc !== '' ? "<sources>\n$doc</sources>\n\n" : "(Aucun document de référence fourni.)\n\n") . "Demande :\n" . $t['demande'];
         [$outils, $carte] = wsm_ai_api_outils($pdo, $firma, $poste);
+        $marque = wsm_ai_marque_de($pdo, $firma);
+        $blocMarque = $marque ? wsm_ai_charte_prompt($marque, wsm_ai_charte($pdo, (int) $marque['id'])) : '';
         $body = [
             'model' => $profil['modele'], 'max_tokens' => $profil['max_tokens'],
-            'system' => [['type' => 'text', 'text' => wsm_ai_prompt_systeme($firma, $poste, $fn, (bool) $t['test'], $outils !== []), 'cache_control' => ['type' => 'ephemeral']]],
+            'system' => [['type' => 'text', 'text' => wsm_ai_prompt_systeme($firma, $poste, $fn, (bool) $t['test'], $outils !== [], $blocMarque), 'cache_control' => ['type' => 'ephemeral']]],
             'messages' => [['role' => 'user', 'content' => $user]],
             'output_config' => ['effort' => $profil['effort'], 'format' => ['type' => 'json_schema', 'schema' => wsm_ai_schema()]],
             'fallbacks' => 'default',
