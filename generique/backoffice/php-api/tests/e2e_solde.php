@@ -200,5 +200,105 @@ $pdo->prepare("UPDATE wsm_ai_taches SET updated_at = ? WHERE id = ?")->execute([
 wsm_ai_zegar($pdo);
 ok('tâche interrompue : réservation libérée, aucun débit', (int) wsm_ai_tache($pdo, (int) $f8['id'], $t9)['solde_reserve'] === 0 && wsm_ai_solde($pdo, (int) $f8['id']) === 10000);
 
+
+// ---- 6. Recharger à la main par Stripe ---------------------------------------------------------
+echo "\n-- 6. recharge Stripe : une vraie commande de la boutique --\n";
+require_once dirname(__DIR__) . '/stripe.php';
+$pose = fn(array $c) => wsm_config_overlay(['stripe' => array_replace(
+    ['secret_key' => '', 'publishable_key' => '', 'webhook_secret' => '', 'account' => ''], $c)]);
+$pose(['secret_key' => 'sk_test_A', 'publishable_key' => 'pk_test_B', 'account' => 'acct_1Sklep', 'webhook_secret' => 'whsec_X']);
+$sessions = [];
+wsm_stripe_transport(function ($m, $p, $params, $acct, $idem) use (&$sessions) {
+    if ($m === 'POST' && $p === '/v1/checkout/sessions') {
+        $sid = 'cs_test_r' . (count($sessions) + 1);
+        $sessions[] = ['id' => $sid, 'params' => $params];
+        return [200, ['id' => $sid, 'client_secret' => 'cs_secret_' . $sid]];
+    }
+    return [200, []];
+});
+$pr = $pdo->query("SELECT * FROM wsm_products WHERE id = 'tr-recharge'")->fetch();
+ok('produit tr-recharge importé, TVA 23 %, 1 zł, hors vitrine', $pr && (float) $pr['vat_rate'] == 0.23 && (float) $pr['prix'] == 1.0
+    && (int) $pr['shop_visible'] === 0 && (int) $pr['active'] === 1 && $pr['rodzaj'] === 'usluga', $pr);
+ok('absent de la boutique publique', !in_array('tr-recharge', array_column(wsm_shop_products($pdo, 'pl'), 'id'), true));
+
+$idR = wsm_ai_firma_creer($pdo, 'Recharge SA', 'prop@recharge.test', 'abonne', 'Paul Prop');
+$firmaR = wsm_ai_firma($pdo, $idR);
+$propR = wsm_ai_membre($pdo, $idR, 'prop@recharge.test');
+wsm_ai_membre_enregistrer($pdo, $firmaR, $propR, 'collab@recharge.test', 'Colette', 'collaborateur', [], false);
+wsm_ai_membre_enregistrer($pdo, $firmaR, $propR, 'adm@recharge.test', 'Adam', 'admin', [], false);
+$collabR = wsm_ai_membre($pdo, $idR, 'collab@recharge.test');
+$admR = wsm_ai_membre($pdo, $idR, 'adm@recharge.test');
+$nbCmd = fn() => (int) $pdo->query("SELECT COUNT(*) FROM wsm_orders")->fetchColumn();
+
+$n0 = $nbCmd();
+[$o49, $m49] = wsm_ai_recharge_commande($pdo, $firmaR, $propR, 49);
+ok('49 zł : refus « 50 zł au moins », aucune commande', $o49 === false && str_contains($m49, '50 zł au moins') && $nbCmd() === $n0, $m49);
+$idE = wsm_ai_firma_creer($pdo, 'Essai SA', 'prop@essai.test', 'essai');
+[$oE, $mE] = wsm_ai_recharge_commande($pdo, wsm_ai_firma($pdo, $idE), wsm_ai_membre($pdo, $idE, 'prop@essai.test'), 100);
+ok('entreprise en essai : refus', $oE === false && $nbCmd() === $n0, $mE);
+[$oC, $mC] = wsm_ai_recharge_commande($pdo, $firmaR, $collabR, 100);
+ok('collaborateur : refus', $oC === false && $nbCmd() === $n0, $mC);
+$pose([]);
+[$oS, $mS, $cS] = wsm_ai_recharge_commande($pdo, $firmaR, $propR, 100);
+ok('sans Stripe prêt : refus, jamais d\'argent fictif', $oS === false && $cS === null && $nbCmd() === $n0 && wsm_ai_solde($pdo, $idR) === 0, $mS);
+$pose(['secret_key' => 'sk_test_A', 'publishable_key' => 'pk_test_B', 'account' => 'acct_1Sklep', 'webhook_secret' => 'whsec_X']);
+
+$firmesAvant = (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_firmy")->fetchColumn();
+$postesAvant = (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_postes")->fetchColumn();
+[$ok200, $m200, $cmd] = wsm_ai_recharge_commande($pdo, $firmaR, $admR, 200);
+$li = $cmd ? $pdo->query("SELECT product_id, qty FROM wsm_order_items WHERE order_id = " . (int) $cmd['id'])->fetchAll() : [];
+ok('200 zł : commande tr-recharge × 200, total 20000, e-mail et société de l\'entreprise',
+   $ok200 === true && $cmd && (int) $cmd['total_gross'] === 20000 && $cmd['email'] === 'prop@recharge.test' && $cmd['company'] === 'Recharge SA'
+   && count($li) === 1 && $li[0]['product_id'] === 'tr-recharge' && (int) $li[0]['qty'] === 200 && (int) $cmd['shipping_gross'] === 0, [$m200, $cmd['total_gross'] ?? null, $li]);
+ok('commande sans expédition : méthode sans envoi', $cmd && wsm_ship_kind($pdo, (string) $cmd['delivery_method']) === 'brak', $cmd['delivery_method'] ?? null);
+ok('commande non payée : solde inchangé', wsm_ai_solde($pdo, $idR) === 0);
+
+$cs1 = wsm_stripe_checkout($pdo, $cmd, 'https://trooper.test/retour');
+ok('la session Stripe est ouverte pour 20000 grosze', $cs1['client_secret'] !== '' && ($sessions[0]['params']['line_items'][0]['price_data']['unit_amount'] ?? 0) === 20000, $cs1);
+$retour = fn(string $sid, int $montant) => wsm_stripe_transport(function ($m, $p) use ($sid, $montant, $cmd) {
+    return [200, ['id' => $sid, 'client_reference_id' => $cmd['code'], 'status' => 'complete', 'payment_status' => 'paid',
+                  'amount_total' => $montant, 'currency' => 'pln']];
+});
+// Un montant différent n'est jamais crédité.
+$retour('cs_test_r1', 19900);
+ok('session à 19900 : « kwota », rien crédité', wsm_stripe_session_sync($pdo, $cmd, 'cs_test_r1') === 'kwota' && wsm_ai_solde($pdo, $idR) === 0);
+ok('… l\'événement de la commande le dit', (int) $pdo->query("SELECT COUNT(*) FROM wsm_order_events WHERE order_id = " . (int) $cmd['id'] . " AND event = 'platnosc_kwota_niezgodna'")->fetchColumn() === 1);
+$retour('cs_test_r1', 20000);
+ok('session payée relue chez Stripe : solde +20000', wsm_stripe_session_sync($pdo, $cmd, 'cs_test_r1') === 'oplacone' && wsm_ai_solde($pdo, $idR) === 20000, wsm_ai_solde($pdo, $idR));
+$mv = $pdo->query("SELECT type, montant, ref, libelle FROM wsm_ai_solde WHERE firma_id = $idR")->fetchAll();
+ok('mouvement recharge, ref commande:<id>, libellé avec le code', count($mv) === 1 && $mv[0]['type'] === 'recharge' && (int) $mv[0]['montant'] === 20000
+   && $mv[0]['ref'] === 'commande:' . $cmd['id'] && str_contains($mv[0]['libelle'], $cmd['code']), $mv);
+$evt = json_encode(['id' => 'evt_r1', 'type' => 'checkout.session.completed', 'account' => 'acct_1Sklep', 'data' => ['object' =>
+    ['id' => 'cs_test_r1', 'client_reference_id' => $cmd['code'], 'payment_status' => 'paid', 'amount_total' => 20000, 'currency' => 'pln']]]);
+$t = time();
+$sig = 't=' . $t . ',v1=' . hash_hmac('sha256', $t . '.' . $evt, 'whsec_X');
+[$corps, $http] = wsm_stripe_webhook($pdo, $evt, $sig);
+ok('webhook signé rejoué : accepté, mais crédité une seule fois', $http === 200 && wsm_ai_solde($pdo, $idR) === 20000, [$corps, $http, wsm_ai_solde($pdo, $idR)]);
+wsm_ai_sur_paiement($pdo, (int) $cmd['id']);
+ok('wsm_ai_sur_paiement rejoué : toujours +20000 une fois', wsm_ai_solde($pdo, $idR) === 20000 && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_solde WHERE firma_id = $idR")->fetchColumn() === 1);
+ok('une recharge ne crée ni entreprise, ni poste, ni ne change l\'état',
+   (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_firmy")->fetchColumn() === $firmesAvant
+   && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_postes")->fetchColumn() === $postesAvant
+   && wsm_ai_firma($pdo, $idR)['etat'] === 'abonne');
+
+// Une commande de recharge d'une adresse inconnue : rien n'est créé ni crédité.
+$pdo->prepare("INSERT INTO wsm_orders (code, access_token, email, first_name, last_name, company, lang, status, payment_status, total_gross, created_at, updated_at)
+               VALUES ('TR-INCONNU', 'tok', 'inconnu@nulle.part', 'I', 'I', 'Inconnu', 'fr', 'nowe', 'oczekuje', 5000, datetime('now'), datetime('now'))")->execute();
+$oi = (int) $pdo->lastInsertId();
+$pdo->prepare("INSERT INTO wsm_order_items (order_id, product_id, name, qty, unit_gross, line_gross) VALUES (?, 'tr-recharge', 'Recharge', 50, 100, 5000)")->execute([$oi]);
+wsm_order_mark_paid($pdo, $oi, 'e2e');
+ok('adresse inconnue : aucune entreprise créée, rien crédité',
+   (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_firmy")->fetchColumn() === $firmesAvant
+   && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_solde WHERE ref = 'commande:$oi'")->fetchColumn() === 0);
+
+// La page de l'espace client.
+$page = (string) file_get_contents(dirname(__DIR__, 3) . '/trooper/pages/recharge.php');
+$idx = (string) file_get_contents(dirname(__DIR__, 3) . '/trooper/index.php');
+ok('la page recharge existe et est routée', $page !== '' && str_contains($idx, "'recharge'"));
+ok('la page crée la commande puis envoie vers « zaplac »', str_contains($page, 'wsm_ai_recharge_commande') && str_contains($page, 'zaplac/'));
+ok('sans Stripe : « paiement indisponible » et pas de bouton jaune', str_contains($page, 'wsm_stripe_ready()') && str_contains($page, 'Le paiement en ligne est indisponible'));
+$shopIdx = (string) file_get_contents(dirname(__DIR__, 3) . '/shop/index.php');
+ok('la page commande de la boutique renvoie une recharge vers Trooper « Consommation »', str_contains($shopIdx, "'tr-recharge'") && str_contains($shopIdx, "wsm_ai_url('conso')"));
+
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

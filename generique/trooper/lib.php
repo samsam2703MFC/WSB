@@ -326,7 +326,7 @@ function tr_md(string $t): string {
 function tr_menu(array $ctx): array {
     $travail = ['accueil' => t('Accueil'), 'mes-agents' => t('Mes agents'), 'taches' => t('Tâches'), 'validations' => t('Validations'), 'automatisations' => t('Automatisations')];
     $admin = ['admin' => t('Mise en route'), 'entreprise' => t('Entreprise'), 'marque' => t('Marque'), 'mediatheque' => t('Médiathèque'), 'magasins' => t('Magasins'), 'agents' => t('Agents'), 'connaissances' => t('Connaissances'), 'connexions' => t('Connexions'),
-              'equipe' => t('Équipe'), 'conso' => t('Consommation'), 'abonnement' => t('Abonnement'), 'confidentialite' => t('Confidentialité')];
+              'equipe' => t('Équipe'), 'conso' => t('Consommation'), 'recharge' => t('Recharger'), 'abonnement' => t('Abonnement'), 'confidentialite' => t('Confidentialité')];
     return [t('Travail') => $travail] + (tr_admin($ctx) ? [t('Administration') => $admin] : []);
 }
 

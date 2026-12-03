@@ -157,6 +157,7 @@ function wsm_katalog_check(array $k, string $base = ''): array {
         else foreach ($gal as $j => $rel) $img((string) $rel, "produkt $id, galeria #" . ($j + 1));
         if (isset($p['zdjecia_wersja']) && (!is_int($p['zdjecia_wersja']) || $p['zdjecia_wersja'] < 1)) $e[] = "produkt $id: zdjecia_wersja = liczba ≥ 1";
         if (array_key_exists('aktywny', $p) && !is_bool($p['aktywny'])) $e[] = "produkt $id: aktywny = true | false";
+        if (array_key_exists('ukryty', $p) && !is_bool($p['ukryty'])) $e[] = "produkt $id: ukryty = true | false";
         if (isset($p['scalone_z'])) {
             if (!is_array($p['scalone_z']) || !array_is_list($p['scalone_z'])) $e[] = "produkt $id: scalone_z = lista id";
             else foreach ($p['scalone_z'] as $stary) {
@@ -353,6 +354,12 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
             if (array_key_exists('aktywny', $p)) {
                 $on = $p['aktywny'] ? 1 : 0;
                 $pdo->prepare("UPDATE wsm_products SET active = ?, shop_visible = ? WHERE id = ?")->execute([$on, $on, $id]);
+            }
+            // « ukryty » : le produit se commande (une commande de la boutique,
+            // créée par le code) mais n'apparaît dans aucun rayon ni vitrine.
+            // Ex. la recharge Trooper, commandée depuis l'espace client.
+            if (!empty($p['ukryty'])) {
+                $pdo->prepare("UPDATE wsm_products SET shop_visible = 0 WHERE id = ?")->execute([$id]);
             }
             foreach ((array) ($p['teksty'] ?? []) as $lang => $t) {
                 foreach (['name', 'subtitle', 'desc'] as $champ) {

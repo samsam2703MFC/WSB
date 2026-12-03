@@ -2685,6 +2685,13 @@ if ($page === 'zamowienie') {
       <?php elseif ($o['payment_status'] === 'niedostepne' || ($o['payment']['status'] ?? '') === 'niedostepne'): ?>
         <?php notice('warn', $S['order.pay_unavailable'] ?? ''); ?>
       <?php endif; ?>
+      <?php // Une recharge du solde Trooper : le retour mène à la consommation, où le solde a monté.
+            $rechargeTr = false;
+            foreach ($o['items'] as $l) if ((string) ($l['product_id'] ?? '') === 'tr-recharge') $rechargeTr = true;
+            if ($rechargeTr) {
+                require_once $WSM_API_DIR . '/agenci.php'; ?>
+        <p><a href="<?= e(wsm_ai_url('conso')) ?>"><?= e($S['order.trooper_back'] ?? 'Wróć do Trooper, zakładka Zużycie') ?></a></p>
+      <?php } ?>
       <p class="mono muted"><?= e($S['order.keep_link'] ?? '') ?></p>
     </aside>
   </div>

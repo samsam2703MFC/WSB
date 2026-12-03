@@ -32,7 +32,7 @@ if (!wsm_ai_wlaczone($pdo)) {
 const TR_PUBLIQUES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre'];
 const TR_PAGES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre', 'choisir',
                   'accueil', 'mes-agents', 'agent', 'taches', 'tache', 'validations', 'automatisations',
-                  'admin', 'entreprise', 'marque', 'mediatheque', 'media', 'magasins', 'agents', 'poste', 'connaissances', 'connexions', 'equipe', 'conso', 'abonnement', 'confidentialite', 'export', 'envoi'];
+                  'admin', 'entreprise', 'marque', 'mediatheque', 'media', 'magasins', 'agents', 'poste', 'connaissances', 'connexions', 'equipe', 'conso', 'recharge', 'abonnement', 'confidentialite', 'export', 'envoi'];
 
 $p = is_string($_GET['p'] ?? null) ? $_GET['p'] : '';
 $ctx = tr_ctx();

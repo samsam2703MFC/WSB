@@ -90,3 +90,87 @@ function wsm_ai_solde_lignes(PDO $pdo, int $firmaId, int $limite = 50): array {
     $st->execute([$firmaId]);
     return $st->fetchAll() ?: [];
 }
+
+// ---------------------------------------------------------------------------
+//  Recharger à la main : une VRAIE commande de la boutique
+// ---------------------------------------------------------------------------
+//
+//  La recharge est une commande du produit « tr-recharge » (1,00 zł TTC pièce,
+//  quantité = montant en zł) : même paiement Stripe que le reste de la
+//  boutique, même webhook signé, même facture, même TVA. Le solde n'est crédité
+//  que lorsque la boutique marque la commande payée (wsm_ai_sur_paiement).
+
+const WSM_AI_PRODUIT_RECHARGE = 'tr-recharge';
+const WSM_AI_RECHARGE_MAX     = 10000;   // zł par commande : garde-fou contre une faute de frappe
+
+/** Le mode de livraison « sans expédition » de la boutique (kind « brak »), ou ''. */
+function wsm_ai_livraison_numerique(PDO $pdo): string {
+    $st = $pdo->query("SELECT id FROM wsm_shipping_methods WHERE kind = 'brak' AND active = 1 ORDER BY sort_order, id LIMIT 1");
+    return (string) ($st ? $st->fetchColumn() : '');
+}
+
+/**
+ * Crée la commande de recharge. Seuls le propriétaire et les administrateurs,
+ * et seulement pour une entreprise abonnée (pas pendant l'essai). Sans Stripe
+ * prêt, rien n'est créé : on ne fabrique jamais d'argent fictif.
+ *
+ * @return array [bool, message, ?commande]
+ */
+function wsm_ai_recharge_commande(PDO $pdo, array $firma, array $membre, int $montantZl): array {
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Seuls le propriétaire et les administrateurs rechargent le solde.'), null];
+    if (($firma['etat'] ?? '') !== 'abonne') return [false, wsm_ai_t('La recharge est réservée aux entreprises abonnées.'), null];
+    $min = (int) wsm_ai_param($pdo, 'recharge_min');
+    if ($montantZl < $min) return [false, wsm_ai_t('Recharge de %d zł au moins.', $min), null];
+    if ($montantZl > WSM_AI_RECHARGE_MAX) return [false, wsm_ai_t('Recharge de %d zł au plus.', WSM_AI_RECHARGE_MAX), null];
+    if (!function_exists('wsm_stripe_ready')) require_once __DIR__ . '/stripe.php';
+    $livraison = wsm_ai_livraison_numerique($pdo);
+    if (!wsm_stripe_ready() || $livraison === '') return [false, wsm_ai_t('Le paiement en ligne est indisponible pour le moment.'), null];
+
+    $nom = trim((string) ($membre['nom'] ?? ''));
+    $parts = preg_split('/\s+/', $nom, 2) ?: [];
+    $client = [
+        'client_type' => 'osoba', 'email' => (string) $firma['email'], 'phone' => '',
+        'first_name' => (string) ($parts[0] ?? '') !== '' ? (string) $parts[0] : (string) $firma['nom'],
+        'last_name'  => (string) ($parts[1] ?? ''),
+        'company' => (string) $firma['nom'], 'nip' => '', 'vat_eu' => '', 'invoice' => 0,
+        'bill_street' => '', 'bill_building' => '', 'bill_postcode' => '', 'bill_city' => '', 'bill_country' => 'PL',
+        'inpost_point' => '', 'ship_street' => '', 'ship_building' => '', 'ship_postcode' => '', 'ship_city' => '', 'ship_country' => 'PL',
+        'note' => '', 'delivery_method' => $livraison, 'vies' => ['status' => 'skipped'], 'voucher' => '',
+        // L'entreprise visée voyage avec la commande : un propriétaire de deux entreprises ne crédite pas la mauvaise.
+        'source' => 'trooper-recharge-' . (int) $firma['id'], 'paragon_forma' => '',
+        'sans_remise' => true, 'qty_max' => WSM_AI_RECHARGE_MAX, 'produits_caches' => [WSM_AI_PRODUIT_RECHARGE],
+    ];
+    [$order, $err] = wsm_order_creer($pdo, $client, [['id' => WSM_AI_PRODUIT_RECHARGE, 'qty' => $montantZl]], (string) ($firma['langue'] ?? 'pl'));
+    if (!$order) return [false, wsm_ai_t('La commande de recharge n\'a pas pu être créée.') . ($err ? ' ' . implode(' ; ', array_map('strval', $err)) : ''), null];
+    wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'recharge_commande', $order['code'] . ' · ' . $montantZl . ' zł');
+    return [true, wsm_ai_t('Commande %s créée.', $order['code']), $order];
+}
+
+/**
+ * Crédite le solde d'une commande de recharge payée. Appelée par
+ * wsm_ai_sur_paiement. Idempotent (la référence ne passe qu'une fois). Renvoie
+ * l'id de l'entreprise créditée, 0 si aucune ne correspond (rien n'est créé).
+ */
+function wsm_ai_recharge_crediter(PDO $pdo, array $order): int {
+    $email = strtolower(trim((string) $order['email']));
+    $firmaId = 0;
+    if (preg_match('/^trooper-recharge-(\d+)$/', (string) ($order['source'] ?? ''), $m)) {
+        $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f WHERE f.id = ? AND f.donnees <> 'supprimees'
+                                AND (f.email = ? OR EXISTS (SELECT 1 FROM wsm_ai_membres x WHERE x.firma_id = f.id AND x.email = ?
+                                                             AND x.role IN ('proprietaire','admin') AND x.statut <> 'desactive'))");
+        $st->execute([(int) $m[1], $email, $email]);
+        $firmaId = (int) ($st->fetchColumn() ?: 0);
+    }
+    if ($firmaId === 0) {
+        $st = $pdo->prepare("SELECT f.id FROM wsm_ai_firmy f JOIN wsm_ai_membres m ON m.firma_id = f.id
+                              WHERE m.email = ? AND m.role IN ('proprietaire','admin') AND m.statut <> 'desactive' AND f.donnees <> 'supprimees'
+                              ORDER BY CASE m.role WHEN 'proprietaire' THEN 0 ELSE 1 END, f.id DESC LIMIT 1");
+        $st->execute([$email]);
+        $firmaId = (int) ($st->fetchColumn() ?: 0);
+    }
+    if ($firmaId === 0) return 0;
+    $ok = wsm_ai_solde_mouvement($pdo, $firmaId, 'recharge', (int) $order['total_gross'], 'commande:' . (int) $order['id'],
+                                 wsm_ai_t('Recharge %s', (string) $order['code']), 'stripe');
+    if ($ok) wsm_ai_journal($pdo, $firmaId, 'paiement', 'recharge', 'commande ' . $order['code'] . ' · ' . wsm_money((int) $order['total_gross']) . ' zł');
+    return $firmaId;
+}

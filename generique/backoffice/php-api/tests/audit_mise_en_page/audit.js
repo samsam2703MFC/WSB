@@ -173,6 +173,7 @@ function pagesClient() {
             await Promise.all([pg.waitForLoadState('load'), f.$eval('button[type=submit]', (b) => b.click())]); await pg.waitForTimeout(200); } },
         { nom: 'conso', url: T('conso'), roles: tous },
         { nom: 'abonnement', url: T('abonnement'), roles: tous },
+        { nom: 'recharge', url: T('recharge'), roles: tous },
         { nom: 'confidentialite', url: T('confidentialite'), roles: tous },
         { nom: 'page-inconnue', url: T('nexiste-pas'), roles: ['proprio'] },
     ].map((x) => ({ ...x, zone: 'client' }));

@@ -246,5 +246,12 @@ ok('la grille de vignettes : proportion fixe (pas de saut de mise en page), colo
 ok("le texte de l'accueil sans alerte est traduit",
    count(array_filter(['pl', 'en', 'nl'], fn($l) => isset((require "$api/agenci_lang/$l.php")['Tout est en ordre : rien ne demande votre attention.']))) === 3);
 
+echo "-- 9. la recharge Trooper n'est pas un produit de vitrine --\n";
+$kat = $json('webshops/trooper-agents/katalog/katalog.json');
+$rech = array_values(array_filter($kat['produits'] ?? $kat['produkty'] ?? [], fn($p) => ($p['id'] ?? '') === 'tr-recharge'))[0] ?? [];
+ok('tr-recharge : 1 zł TTC, TVA 23 %, ukryty (hors vitrine et rayons)', ($rech['cena'] ?? 0) == 1 && ($rech['vat'] ?? 0) == 0.23 && ($rech['ukryty'] ?? false) === true, $rech);
+ok('tr-recharge : nommé « Recharge Trooper » / « Doładowanie Trooper »', ($rech['teksty']['fr']['name'] ?? '') === 'Recharge Trooper' && ($rech['teksty']['pl']['name'] ?? '') === 'Doładowanie Trooper');
+ok('la vitrine ne le liste pas : elle lit wsm_shop_products (shop_visible = 1)', !str_contains($va, 'tr-recharge'));
+
 echo "\n" . ($fail === 0 ? "OK : $pass assertions" : "ÉCHEC : $fail sur " . ($pass + $fail)) . "\n";
 exit($fail === 0 ? 0 : 1);
