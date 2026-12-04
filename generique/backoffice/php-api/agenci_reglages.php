@@ -102,10 +102,15 @@ function wsm_ai_reglage_ecrire(PDO $pdo, string $niveau, string $cible, string $
     return [true, $d['nom'] . ($vide ? ' : dziedziczone.' : " : $v.")];
 }
 
-/** Le plafond de crédits effectif d'un poste : réglage du poste, sinon de l'agent, sinon la valeur copiée à sa création. */
+/**
+ * Le plafond de crédits effectif d'un poste. Le réglage du poste vaut toujours (décision explicite pour ce client).
+ * Celui de l'agent est un chiffre MENSUEL : il ne vaut que pour un poste sous abonnement, jamais pour un essai
+ * (sinon il contournerait essai_credits). Sinon, la valeur copiée à la création du poste.
+ */
 function wsm_ai_plafond(PDO $pdo, array $poste): int {
     $r = wsm_ai_reglage($pdo, 'credits_mois', (string) ($poste['agent_kod'] ?? ''), (int) ($poste['id'] ?? 0));
-    return $r['valeur'] !== null ? (int) $r['valeur'] : (int) ($poste['credits_mois'] ?? 0);
+    $applicable = $r['source'] === 'stanowisko' || ($r['source'] === 'katalog' && ($poste['origine'] ?? '') === 'abonnement');
+    return ($applicable && $r['valeur'] !== null) ? (int) $r['valeur'] : (int) ($poste['credits_mois'] ?? 0);
 }
 
 /** Les quatre seuils d'humeur (en %) effectifs d'un poste. @return int[] */
