@@ -121,13 +121,19 @@ function tr_reglage(string $cle, ?string $defaut = null): ?string {
     return tr_reglage_valeur((string) $r['val'], (bool) (int) $r['secret']);
 }
 
-/** Écrit un réglage ; un secret est chiffré par la clé maîtresse avant d'aller en base. */
+/** Écrit un réglage ; un secret est chiffré par la clé maîtresse avant d'aller en base. Deux processus peuvent écrire
+ *  la même clé au même moment (les premiers sous-agents posent l'économie ensemble) : l'INSERT perdu (clé unique déjà
+ *  prise) devient un UPDATE, au lieu d'arrêter le sous-agent. */
 function tr_reglage_ecrire(string $cle, ?string $val, bool $secret = false): void {
     if ($val === null) { tr_q('DELETE FROM ai_tro_reglages WHERE cle = ?', [$cle]); return; }
     if ($secret) $val = tr_chiffrer($val);
-    $n = (int) tr_val('SELECT COUNT(*) FROM ai_tro_reglages WHERE cle = ?', [$cle]);
-    if ($n) tr_q('UPDATE ai_tro_reglages SET val = ?, secret = ?, maj = ? WHERE cle = ?', [$val, $secret ? 1 : 0, tr_maintenant(), $cle]);
-    else tr_q('INSERT INTO ai_tro_reglages (cle, val, secret, maj) VALUES (?,?,?,?)', [$cle, $val, $secret ? 1 : 0, tr_maintenant()]);
+    $maj = fn() => tr_q('UPDATE ai_tro_reglages SET val = ?, secret = ?, maj = ? WHERE cle = ?', [$val, $secret ? 1 : 0, tr_maintenant(), $cle]);
+    if ((int) tr_val('SELECT COUNT(*) FROM ai_tro_reglages WHERE cle = ?', [$cle])) { $maj(); return; }
+    try { tr_q('INSERT INTO ai_tro_reglages (cle, val, secret, maj) VALUES (?,?,?,?)', [$cle, $val, $secret ? 1 : 0, tr_maintenant()]); }
+    catch (PDOException $e) {
+        if ((string) $e->getCode() !== '23000') throw $e;
+        $maj();
+    }
 }
 
 /** Les réglages tels que la page les voit : un secret devient « réglé » ou rien. */

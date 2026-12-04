@@ -162,8 +162,8 @@ function tr_outils(string $role): array {
                 ['numero' => $s('numéro du destinataire'), 'message' => $s('le texte du SMS'), 'destinataire' => $s('à qui (nom, rôle), pour l\'écran du PDG')],
                 ['numero', 'message']),
         ], !tr_facebook_actif() ? [] : [
-            // Les posts Facebook (29/11/2026, src/facebook.php) : par le module Social, au jeton de service des portails.
-            tr_o('social_lire', "Lit le module Social & Ads du Marketing, en lecture (GET, jeton de service) : /state (posts, publicités, campagnes, formulaires, boutiques, réglages), /shops, /meta/calendriers?du=&au= (publications des Pages, 100 jours au plus), /meta/post-stats?id=&compte=, /commentaires, /messages, /google (avis), /pub/meilleurs, /pub/demandes, /repost, /bilan?periode=semaine|mois, /operations, /suivi/abonnes, /instagram/grille, /instagram/abonnes, /darkposts/commentaires, /meta/campagnes, /meta/portefeuille, /catalogue/offres, /kit, /mediatheque, /audit/api, /shops/api.",
+            // Les posts Facebook (29/11/2026, src/facebook.php) : par le module Social, avec la connexion Social (src/connexions.php).
+            tr_o('social_lire', "Lit le module Social & Ads du Marketing par la connexion Social de Trooper, en lecture (GET) : /state (posts, publicités, campagnes, formulaires, boutiques, réglages), /shops, /meta/calendriers?du=&au= (publications des Pages, 100 jours au plus), /meta/post-stats?id=&compte=, /commentaires, /messages, /google (avis), /pub/meilleurs, /pub/demandes, /repost, /bilan?periode=semaine|mois, /operations, /suivi/abonnes, /instagram/grille, /instagram/abonnes, /darkposts/commentaires, /meta/campagnes, /meta/portefeuille, /catalogue/offres, /kit, /mediatheque, /audit/api, /shops/api.",
                 ['chemin' => $s('chemin après /api/v1/social, ex. /bilan'), 'parametres' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]], ['chemin']),
             tr_o('design_system_visuels', "Le design system des visuels de la marque (palette, polices, étiquettes, logos, illustrations, règles), lu à sa source (le module Social). À lire AVANT de composer un visuel : seul ce qu'il contient est admis.", []),
             tr_o('preparer_post_facebook', "Prépare un post Facebook : un BROUILLON dans le calendrier du module Social, rien n'est publié ; le PDG voit à l'écran ce que ça donnera (la Page, le texte, le visuel). Page de la marque L'Atelier By par défaut ; la Page d'un magasin quand le PDG le nomme. Le visuel : PARS D'UN MODÈLE (modele_visuel), ESSAIE-le (essayer_visuel : tu vois le rendu, corrige) avant de le préparer ; en SVG (paramètre visuel) avec le design system SEULEMENT (lis design_system_visuels d'abord : ses polices, ses couleurs, son logo, ses illustrations, les photos de la médiathèque) — le serveur refuse le reste et le rend en image ; ou une photo existante par son adresse https (image). Variables possibles dans le texte : {ville}, {adresse}, {horaires}, {lien}. Texte : le ton de la marque, court, 1 à 3 emojis au plus, pas ton cynisme. LANGUE : chaque Page publie dans ses langues (les magasins flamands — Halle… — en néerlandais) : texte_nl pour eux, en bon néerlandais. PROGRAMMER : date et heure (« publie lundi à 19 h ») ; il part à l'heure dite une fois que le PDG a confirmé. Photos et dessins du site de la marque (atelierby.be : façades des magasins, produits — landing_lire r=all) admis dans le visuel ; adresse et téléphone du magasin : landing_lire.",
@@ -321,7 +321,7 @@ const TR_LANDING_ROUTES = ['all', 'hero', 'seasonal', 'collabs', 'highlights', '
     'services', 'sections', 'od', 'galette', 'od_zones', 'campaigns', 'seo'];
 
 function tr_outil_marketing_module(): array {
-    return tr_o('marketing_module_lire', "Lit le module Marketing (l'application des campagnes, catalogues imprimés, Social, signage) par son API, en lecture seule. Chemins après /api/v1/marketing, par exemple : /campaigns, /campaigns/calendar, /campaigns/<id>, /campaigns/<id>/monitor, /campaigns/<id>/leads, /campaign-offers, /campaign-types, /shops, /brands, /references, /offer-items, /funds/ledger, /funds/levers, /funds/recurrences, /roi, /roi/quarterly. Le registre complet : dépôt marketing, docs/API_REGISTRY.md.",
+    return tr_o('marketing_module_lire', "Lit le module Marketing (l'application des campagnes, catalogues imprimés, Social, signage) par son API, en lecture seule. Chemins après /api/v1/marketing, par exemple : /campaigns, /campaigns/calendar, /campaigns/<id>, /campaigns/<id>/monitor, /campaigns/<id>/leads, /campaign-offers, /campaign-types, /shops, /brands, /references, /offer-items, /funds/ledger, /funds/levers, /funds/recurrences, /roi, /roi/quarterly. Fermées à Troop : /session, /keys, /variables, et les impressions, générations et exports. Le registre complet : dépôt marketing, docs/API_REGISTRY.md.",
         ['chemin' => ['type' => 'string', 'description' => 'chemin après /api/v1/marketing, ex. /campaigns/calendar'], 'parametres' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]], ['chemin']);
 }
 
@@ -475,7 +475,7 @@ function tr_outil_statut(string $nom, $in): array {
  * Rend [texte du résultat, est-ce une erreur].
  */
 function tr_outil_executer(string $nom, $entree, array $ctx): array {
-    $in = is_object($entree) ? json_decode(json_encode($entree), true) : [];
+    $in = is_array($entree) ? $entree : (is_object($entree) ? json_decode(json_encode($entree), true) : []);
     // Un outil hors des droits de la personne n'est jamais exécuté, même si Claude l'appelle (src/acces.php).
     if (!tr_est_pdg() && !tr_outils_permis([['name' => $nom]])) return ['Cet outil ne t\'est pas ouvert : demande-le au siège.', true];
     $ent = fn(string $k, int $def = 0) => isset($in[$k]) ? (int) $in[$k] : $def;
@@ -702,7 +702,7 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 if (!tr_a_connexion('marketing')) return [tr_sans_connexion('marketing'), true];
                 $c = '/' . ltrim($txt('chemin'), '/');
                 if (!preg_match('~^/[A-Za-z0-9_./\-]*$~', $c) || str_contains($c, '..')) return ['chemin invalide (paramètres à part)', true];
-                if (preg_match('~^/session|/(print|generate|export)(/|$)~', $c)) return ['route fermée à Troop', true];
+                if (preg_match('~^/session|/(print|generate|export|keys|variables)(/|$)~i', $c)) return ['route fermée à Troop', true];
                 [$code, $rep] = tr_service('marketing', 'GET', $c, array_map('strval', (array) ($in['parametres'] ?? [])), null, 30);
                 return tr_service_resultat('marketing', $code, $rep);
             }

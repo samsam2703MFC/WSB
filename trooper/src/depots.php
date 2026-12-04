@@ -18,7 +18,7 @@ const TR_EXT_BINAIRES = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'ico', 'bm
 const TR_TAILLE_MAX_FICHIER = 600_000;
 
 /** Tous les dépôts de l'entreprise (28/11/2026, Sam : « relie aussi les autres repos à Troop ») : [nom, privé].
- *  Les publics se lisent sans jeton (API GitHub anonyme) ; les privés attendent un jeton (roue ou erp_cles). */
+ *  Les publics se lisent sans jeton (API GitHub anonyme) ; les privés attendent un jeton (roue de Troop, ou GITHUB_TOKEN). */
 const TR_DEPOTS_CONNUS = [
     ['samsam2703MFC/WSB', 0], ['samsam2703MFC/consultant_BO', 0], ['samsam2703MFC/landing', 1], ['samsam2703MFC/marketing', 0],
     ['samsam2703MFC/atelier-espace-candidat', 1], ['samsam2703MFC/signage', 1], ['samsam2703MFC/pwa_kitchen', 0], ['samsam2703MFC/social', 0],

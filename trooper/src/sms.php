@@ -6,8 +6,7 @@
 //  Troop PRÉPARE un SMS (outil envoyer_sms) ; il ne part qu'après la confirmation
 //  du PDG à l'écran (ai_tro_actions, genre « sms »), comme une pull request.
 //  Jeton : la roue de Troop (Clé API → SMSAPI, réglage secret sms.smsapi_cle),
-//  sinon erp_cles « smsapi_token » (la clé SMSAPI commune du cockpit), sinon
-//  SMSAPI_TOKEN. Jamais renvoyé à la page ni à Claude. Mêmes plateformes et mêmes
+//  sinon SMSAPI_TOKEN. Jamais renvoyé à la page ni à Claude. Mêmes plateformes et mêmes
 //  codes d'erreur que le client du cockpit (marketing/src/metadonnee.php, MdSms).
 // ============================================================================
 declare(strict_types=1);

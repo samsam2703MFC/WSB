@@ -6,24 +6,18 @@
 //      php trooper/tests/postes_formation.php
 // ============================================================================
 declare(strict_types=1);
+require __DIR__ . '/outils_test.php';
 
 $ok = 0; $ko = 0;
 function ok(string $quoi, bool $vrai, string $detail = ''): void {
     global $ok, $ko;
     if ($vrai) { $ok++; echo "  ✓ $quoi\n"; } else { $ko++; echo "  ✗ $quoi" . ($detail !== '' ? " — $detail" : '') . "\n"; }
 }
-$tmp = sys_get_temp_dir() . '/trooper-postes-' . getmypid();
-@mkdir("$tmp/donnees", 0770, true);
-file_put_contents("$tmp/config.php", "<?php return ['dsn' => 'sqlite:$tmp/t.sqlite', 'user' => '', 'pass' => '', 'donnees' => '$tmp/donnees', 'boutiques' => '$tmp/aucune'];\n");
+$tmp = tr_test_config('postes');
 $pc = 18961;
-putenv("TROOPER_CONFIG=$tmp/config.php");
 putenv("TROOPER_ANTHROPIC_URL=http://127.0.0.1:$pc");
 putenv("FAUX_JOURNAL=$tmp/claude.jsonl");
-putenv('TROOPER_SANS_SYNCHRO_AUTO=1');
-foreach (['ANTHROPIC_API_KEY', 'WSM_ANTHROPIC_API_KEY'] as $e) putenv($e);
-$cla = proc_open([PHP_BINARY, '-S', "127.0.0.1:$pc", __DIR__ . '/faux_claude.php'], [1 => ['file', "$tmp/c.log", 'a'], 2 => ['file', "$tmp/c.log", 'a']], $x, null, null);
-register_shutdown_function(function () use ($cla, $tmp) { proc_terminate($cla); exec('rm -rf ' . escapeshellarg($tmp)); });
-usleep(500000);
+tr_test_serveur(__DIR__ . '/faux_claude.php', $pc, $tmp);
 require dirname(__DIR__) . '/src/tout.php';
 tr_reglage_ecrire('anthropic.cle', 'sk-ant-test-cle-factice-123456', true);
 

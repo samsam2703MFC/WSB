@@ -2,10 +2,12 @@
 // ============================================================================
 //  Trooper — test de bout en bout, sans réseau : SQLite, un faux serveur
 //  Claude (faux_claude.php), le vrai code, les vraies pages HTTP et de vrais
-//  processus de sous-agents.
+//  processus de sous-agents. Ports 18931 à 18936 ; le Social et le Marketing sur le faux Social (18935), par les
+//  connexions semées par outils_test.php (le cockpit et Landing : tests/e2e_connexions.php).
 //      php tests/e2e_trooper.php
 // ============================================================================
 declare(strict_types=1);
+require __DIR__ . '/outils_test.php';
 
 $ok = 0; $ko = 0;
 function ok(string $quoi, bool $vrai, string $detail = ''): void {
@@ -13,36 +15,29 @@ function ok(string $quoi, bool $vrai, string $detail = ''): void {
     if ($vrai) { $ok++; echo "  ✓ $quoi\n"; } else { $ko++; echo "  ✗ $quoi" . ($detail !== '' ? " — $detail" : '') . "\n"; }
 }
 
-$tmp = sys_get_temp_dir() . '/trooper-e2e-' . getmypid();
-@mkdir("$tmp/donnees", 0770, true);
-file_put_contents("$tmp/config.php", "<?php return ['dsn' => 'sqlite:$tmp/trooper.sqlite', 'user' => '', 'pass' => '', 'donnees' => '$tmp/donnees', 'boutiques' => '$tmp/aucune'];\n");
+$tmp = tr_test_config('e2e');
 $journal = "$tmp/faux.jsonl";
 $site = dirname(__DIR__) . '/public'; $lib = dirname(__DIR__) . '/src/tout.php';
 $pf = 18931; $ps = 18932;
-putenv("TROOPER_CONFIG=$tmp/config.php");
 putenv("TROOPER_ANTHROPIC_URL=http://127.0.0.1:$pf");
 putenv('TROOPER_ELEVENLABS_URL=http://127.0.0.1:18933');
 putenv('TROOPER_SMSAPI_URL=http://127.0.0.1:18934');
 putenv("FAUX_SMS_JOURNAL=$tmp/sms.jsonl");
 putenv("FAUX_JOURNAL=$journal");
-putenv('TROOPER_SANS_SYNCHRO_AUTO=1');
 putenv('TROOPER_ERP_URL=http://127.0.0.1:18936/api/v1');
 putenv("FAUX_ERP_JOURNAL=$tmp/erp.jsonl");
 putenv("FAUX_SOCIAL_ETAT=$tmp/social.json");
-foreach (['ANTHROPIC_API_KEY', 'WSM_ANTHROPIC_API_KEY', 'GITHUB_TOKEN'] as $e) putenv($e);
-$faux = proc_open([PHP_BINARY, '-S', "127.0.0.1:$pf", __DIR__ . '/faux_claude.php'], [1 => ['file', "$tmp/faux.log", 'a'], 2 => ['file', "$tmp/faux.log", 'a']], $p1, null, null);
-$serv = proc_open([PHP_BINARY, '-S', "127.0.0.1:$ps", '-t', $site], [1 => ['file', "$tmp/site.log", 'a'], 2 => ['file', "$tmp/site.log", 'a']], $p2, $site, null);
-usleep(600000);
-$social = proc_open([PHP_BINARY, '-S', '127.0.0.1:18935', __DIR__ . '/faux_social.php'], [1 => ['file', "$tmp/social.log", 'a'], 2 => ['file', "$tmp/social.log", 'a']], $p5, null, null);
-$ferp = proc_open([PHP_BINARY, '-S', '127.0.0.1:18936', __DIR__ . '/faux_erp.php'], [1 => ['file', "$tmp/erp.log", 'a'], 2 => ['file', "$tmp/erp.log", 'a']], $p6, null, null);
-register_shutdown_function(fn() => proc_terminate($ferp));
-register_shutdown_function(function () use ($faux, $serv, $social, $tmp) { proc_terminate($faux); proc_terminate($serv); proc_terminate($social); exec('rm -rf ' . escapeshellarg($tmp)); });
+tr_test_serveur(__DIR__ . '/faux_claude.php', $pf, $tmp);
+tr_test_serveur($site, $ps, $tmp);
+tr_test_serveur(__DIR__ . '/faux_social.php', 18935, $tmp);
+tr_test_serveur(__DIR__ . '/faux_erp.php', 18936, $tmp);
 $requetes = function () use ($journal): array { return is_file($journal) ? array_map(fn($l) => json_decode($l, true), file($journal, FILE_IGNORE_NEW_LINES)) : []; };
 
 require $lib;
-// le faux module Social (et le Marketing, même faux serveur), par leurs connexions (src/connexions.php)
-tr_connexion_ecrire('social', 'http://127.0.0.1:18935', ['ds_url' => 'http://127.0.0.1:18935/'], 'jeton-trooper-de-test-0123456789abcdef');
-tr_connexion_ecrire('marketing', 'http://127.0.0.1:18935', [], 'jeton-trooper-de-test-0123456789abcdef');
+// le faux module Social (et le Marketing, même faux serveur), par leurs connexions (src/connexions.php) ; pas de cockpit
+// ni de Landing ici (« pas de chiffre hors cockpit » : tests/e2e_connexions.php les couvre)
+tr_test_semer_connexions(18935);
+tr_q("UPDATE ai_tro_connexions SET actif = 0 WHERE type IN ('cockpit', 'landing')");
 
 echo "La base et le caractère\n";
 ok('tables créées, 20 règles de départ', (int) tr_val('SELECT COUNT(*) FROM ai_tro_regles') === 20);
@@ -187,7 +182,7 @@ ok("l'effort ne se baisse pas depuis la page", $c === 400);
 ok('jeton GitHub invalide refusé', $c === 400);
 [$c, $corps] = $http('POST', 'parler.php', ['texte' => 'Salut Troop']);
 ok('parler.php : un flux SSE question → texte → fin', $c === 200 && str_contains($corps, "event: question") && str_contains($corps, "event: texte") && str_contains($corps, "event: fin"));
-$bd = new PDO("sqlite:$tmp/trooper.sqlite");
+$bd = new PDO("sqlite:$tmp/t.sqlite");
 $sal = $bd->query("SELECT texte, version FROM ai_tro_regles WHERE cle = 'salut_assistant'")->fetch(PDO::FETCH_ASSOC);
 $ecrit = $bd->query("SELECT texte FROM ai_tro_regles WHERE cle = 'ecrit'")->fetchColumn();
 ok('« À l\'écrit » : la règle de concision dictée par le PDG est dans la table', is_string($ecrit) && str_contains($ecrit, 'concis') && str_contains($ecrit, '3 à 8 lignes'));
@@ -217,8 +212,7 @@ ok('refuser la pull request', $c === 200 && tr_val('SELECT statut FROM ai_tro_ac
 echo "La voix ElevenLabs\n";
 $pe = 18933;
 putenv("FAUX_EL_JOURNAL=$tmp/el.jsonl");
-$fel = proc_open([PHP_BINARY, '-S', "127.0.0.1:$pe", __DIR__ . '/faux_elevenlabs.php'], [1 => ['file', "$tmp/el.log", 'a'], 2 => ['file', "$tmp/el.log", 'a']], $p4);
-usleep(500000);
+$fel = tr_test_serveur(__DIR__ . '/faux_elevenlabs.php', $pe, $tmp);
 [$c, , $j] = $http('GET', 'voix.php');
 ok('sans clé ElevenLabs : la page le sait (repli sur le navigateur)', $c === 200 && $j['cle'] === false);
 [$c] = $http('POST', 'reglages.php', ['cle' => 'voix.elevenlabs_cle', 'val' => 'el-test-cle-factice-123456']);
@@ -257,7 +251,7 @@ ok('les doublons (même en majuscules) ne comptent qu\'une fois', count(array_un
 tr_reglage_ecrire('ecoute.mots_auto', null);
 [$c, $j] = $dicte('trop court', 'audio/webm');
 ok('enregistrement vide : refusé proprement', $c === 400 && str_contains($j['erreur'] ?? '', 'trop court'));
-proc_terminate($fel);
+tr_test_arreter($fel);
 echo "Les outils côté serveur : une pause, puis la reprise\n";
 $r = tr_parler('Troop, cherche sur le web les prix du beurre');
 $conv = (int) tr_val("SELECT conversation_id FROM ai_tro_questions WHERE texte LIKE '%cherche sur le web%' ORDER BY id DESC");
@@ -361,8 +355,7 @@ tr_reglage_ecrire('anthropic.cle_admin', 'sk-ant-admin01-mauvaise', true);
 ok('clé admin refusée : retour aux dépenses de Troop, et l\'erreur est dite', $c === 200 && $j['source'] === 'troop' && str_contains((string) $j['erreur'], 'HTTP 401'), json_encode($j));
 tr_reglage_ecrire('anthropic.cle_admin', null);
 echo "Les SMS (SMSAPI)\n";
-$fsms = proc_open([PHP_BINARY, '-S', '127.0.0.1:18934', __DIR__ . '/faux_smsapi.php'], [1 => ['file', "$tmp/sms.log", 'a'], 2 => ['file', "$tmp/sms.log", 'a']], $p5);
-usleep(500000);
+$fsms = tr_test_serveur(__DIR__ . '/faux_smsapi.php', 18934, $tmp);
 [$t, $err] = tr_outil_executer('envoyer_sms', (object) ['numero' => '0476 12 34 56', 'message' => 'Rappelle-moi pour Halle. Sam', 'destinataire' => 'Alain, Halle'], ['question_id' => (int) tr_val('SELECT MAX(id) FROM ai_tro_questions')]);
 $aid = (int) tr_val("SELECT id FROM ai_tro_actions WHERE genre = 'sms' ORDER BY id DESC");
 ok('envoyer_sms prépare le SMS sans l\'envoyer, et dit qu\'il manque le jeton', !$err && $aid && str_contains($t, 'Rien n\'est encore parti') && str_contains($t, 'aucun jeton SMSAPI') && !is_file("$tmp/sms.jsonl"), $t);
@@ -384,7 +377,7 @@ ok('le résultat dit où et comment il est parti', str_contains((string) $fait['
 $aid2 = (int) tr_val("SELECT id FROM ai_tro_actions WHERE genre = 'sms' ORDER BY id DESC");
 [$c] = $http('POST', 'questions.php', ['op' => 'refuser', 'id' => $aid2]);
 ok('refusé : rien ne part', tr_val('SELECT statut FROM ai_tro_actions WHERE id = ?', [$aid2]) === 'refuse' && count(file("$tmp/sms.jsonl")) === 2);
-proc_terminate($fsms);
+tr_test_arreter($fsms);
 echo "Les posts Facebook (module Social)\n";
 $fbEtat = fn(): array => json_decode((string) @file_get_contents("$tmp/social.json"), true) ?: ['publications' => 0];
 $noms = array_column(tr_outils('troop'), 'name');
@@ -446,7 +439,7 @@ ok('« programme-le » en toutes lettres : programmé (pas publié)', !$ep && st
     && ($fbEtat()['programmations'] ?? 0) === 2 && ($fbEtat()['publications'] ?? 0) === 2, $tp);
 
 [$tl, $el] = tr_outil_executer('social_lire', (object) ['chemin' => '/bilan', 'parametres' => ['periode' => 'mois', 'forcer' => '1']], []);
-ok('Troop lit tout le module Social (lecture, jeton de service), sans jamais « forcer » un calcul', !$el && str_contains($tl, '"periode":"mois"') && str_contains($tl, '"forcer":false'), $tl);
+ok('Troop lit tout le module Social (lecture, par la connexion Social), sans jamais « forcer » un calcul', !$el && str_contains($tl, '"periode":"mois"') && str_contains($tl, '"forcer":false'), $tl);
 [$tl, $el] = tr_outil_executer('social_lire', (object) ['chemin' => '/integration/posts'], []);
 ok('… mais pas ses routes d\'écriture', $el);
 echo "Les rôles de Troop (la matrice)\n";

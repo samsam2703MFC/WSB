@@ -6,7 +6,8 @@
 //       (il resterait dans l'historique du shell et la liste des processus). La config donnée remplace l'ancienne.
 //       types et réglages : cockpit (url_formation=…), marketing, social (ds_url=…), landing.
 //   TROOPER_CONFIG=/…/config.php php bin/connexion.php liste
-//       type, adresse, réglages, actif, « jeton : oui / non » : jamais le jeton.
+//       type, adresse, réglages, actif (« adresse refusée » si elle n'est plus valable), « jeton : oui / non » : jamais
+//       le jeton.
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require is_file(__DIR__ . '/lib/tout.php') ? __DIR__ . '/lib/tout.php' : dirname(__DIR__) . '/src/tout.php';
@@ -38,7 +39,7 @@ try {
         if (!$l) echo "aucune connexion\n";
         foreach ($l as $c) {
             echo $c['type'] . ' · ' . $c['url'] . ($c['config'] ? ' · ' . json_encode($c['config'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : '')
-                . ' · ' . ($c['actif'] ? 'actif' : 'inactif') . ' · jeton : ' . ($c['jeton'] === 'illisible' ? 'non (illisible, à ressaisir)' : $c['jeton']) . "\n";
+                . ' · ' . ($c['actif'] ? 'actif' : 'inactif') . ($c['permise'] ? '' : ' (adresse refusée : connexion ignorée)') . ' · jeton : ' . ($c['jeton'] === 'illisible' ? 'non (illisible, à ressaisir)' : $c['jeton']) . "\n";
         }
     } else { fwrite(STDERR, $usage); exit(2); }
 } catch (InvalidArgumentException $e) {

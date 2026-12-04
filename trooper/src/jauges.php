@@ -471,7 +471,7 @@ function tr_jauge_lire_partie(array $c): array {
         }
         [$code, $b] = tr_ctrl_appeler($c, null);
         $r['code'] = $code; $r['reponse'] = $b;
-        if ($code !== 200) { $r['erreur'] = "HTTP $code"; return $r; }
+        if ($code !== 200) { $r['erreur'] = tr_ctrl_erreur_http($c, $code); return $r; }
         if ($c['liste'] !== '') {
             if (!is_array(tr_ctrl_lire($b, $c['liste']))) { $r['erreur'] = 'pas de liste « ' . $c['liste'] . ' » dans la réponse'; return $r; }
             $vus = [];

@@ -11,8 +11,23 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   par `defined('TROOPER') || exit;`.
 - `bin/worker.php` : un sous-agent, dans son propre processus (lancé par l'ordonnanceur de `src/missions.php`).
 - `tests/` : des scripts PHP autonomes (faux serveurs sur 127.0.0.1, SQLite), à lancer depuis ce dossier :
-  `php tests/e2e_trooper.php`, `acces`, `controles_auto`, `jauges`, `postes_formation`, `rapports`,
-  `reparation_historique`.
+  `php tests/e2e_trooper.php`, `acces`, `controles_auto`, `e2e_connexions`, `jauges`, `postes_formation`, `rapports`,
+  `reparation_historique`, `sans_cockpit`, `secrets`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'` (un faux
+  serveur resté d'un test arrêté) ; chaque test a ses ports (de 18931 à 18997), jamais ceux d'un autre.
+  - `tests/outils_test.php` (pas un test : chaque test le charge) : `tr_test_config($nom)` (dossier temporaire,
+    configuration SQLite, `TROOPER_CONFIG`, sans synchro ni clé de l'environnement), `tr_test_serveur($script, $port,
+    $dossier)` (un faux serveur `php -S`, arrêté à la fin ; un port déjà pris arrête le test en le disant),
+    `tr_test_semer_connexions($port)` (cockpit + `url_formation`, Marketing, Social + `ds_url`, Landing vers un faux
+    serveur, jeton `TR_TEST_JETON`). Le dossier s'efface à la fin (`GARDER=1` le garde).
+  - Les faux serveurs EXIGENT le jeton de Trooper (`X-Trooper-Jeton`) comme les vraies applications : absent ou faux,
+    401. `faux_cockpit.php` sert aussi `/trooper/routes` et note tout cookie, toute autre identité et le User-Agent ;
+    `faux_social.php` est servi à la racine ou sous `/api/v1/social` et `/api/v1/marketing`.
+  - `e2e_connexions.php` : les connexions de bout en bout (faux Claude → Troop → faux cockpit, faux Social) : le jeton
+    part, jamais de cookie ni d'autre identité, jamais rendu (ni à Claude ni dans une réponse), une redirection n'est
+    pas suivie, une adresse trafiquée en base vaut une connexion absente, un jeton mal formé est refusé, sans connexion
+    plus d'outil, un refus se dit en clair. `sans_cockpit.php` : test statique (src/, public/, bin/, commentaires
+    compris) : plus aucune attache au cockpit (cookie du siège, racine, clés `erp_cles`, jeton de service) ;
+    `127.0.0.1` seulement dans `src/connexions.php`.
 - Provenance : `PROVENANCE.md` donne le commit de consultant_BO d'où ce code est copié. Le Troop de consultant_BO sert
   encore le PDG jusqu'au lot 5 ; un correctif fait là-bas avant la bascule se reporte ici. Les mentions du cockpit
   plus bas sont celles de l'origine : elles sont retirées au fil des tâches du lot 1.
@@ -41,8 +56,11 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   `social` avec `ds_url`, `landing` ; `TR_CONNEXION_TYPES`), adresse de base et jeton réservé à Trooper chiffré (`tr1:`),
   `src/connexions.php`. Un seul client : `tr_service($type, …)` (type `formation` = la connexion du cockpit à son
   `url_formation`), en-tête `X-Trooper-Jeton`, `User-Agent: trooper`, sans redirection ; jamais de cookie du siège.
-  Adresses : `https://`, ou `http://` vers 127.0.0.1 / localhost (tests), sans identifiants (`tr_url_permise`, à
-  l'enregistrement et à l'appel). Un outil n'existe que si sa connexion est là (`tr_a_connexion`) ; sans elle : « pas de
+  Adresses : `https://`, ou `http://` vers 127.0.0.1 / localhost (tests), sans identifiants ni paramètres
+  (`tr_url_permise`, `tr_connexion_url_valable`), vérifiées à l'enregistrement, à CHAQUE LECTURE (`tr_connexion` : une
+  ligne modifiée en base hors de l'outil vaut une connexion absente ; une `url_formation` ou un `ds_url` qui ne vaut
+  plus est ignoré ; `tr_connexions_liste` le dit, `permise`) et à l'appel. Le jeton : 16 caractères au moins, ASCII
+  imprimable, sans espace ni retour à la ligne (`tr_connexion_jeton_verifier`), refusé sans être répété. Un outil n'existe que si sa connexion est là (`tr_a_connexion`) ; sans elle : « pas de
   connexion au cockpit pour ce compte » ; un 401 ou un 403 se dit « connexion … refusée » (`tr_service_resultat` pour
   Claude, `tr_connexion_refus` pour l'écran), jamais « Magasin inconnu », une liste vide ni un « HTTP 401 » nu : la liste
   des magasins (`tr_ctrl_magasins($code)`), les photos, les contrôles, les écritures de la Formation. Saisie sur le
@@ -64,7 +82,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   Aucun outil n'y écrit, sauf la Formation.
 - **Le module Marketing et le site public Landing, en lecture** (28/11/2026, Sam : « relie aussi landing et marketing
   à Troop ») : `marketing_module_lire` (GET par la connexion `marketing`, adresse de son API `…/api/v1/marketing`, jeton
-  de Trooper jamais renvoyé à Claude ; `/session`, `print`, `generate`, `export` fermés) et `landing_lire` (GET par la
+  de Trooper jamais renvoyé à Claude ; `/session`, `keys`, `variables`, `print`, `generate`, `export` fermés) et `landing_lire` (GET par la
   connexion `landing`, `lp_api.php?r=…`, routes publiques de contenu). Leur code :
   les dépôts `marketing` et `landing`, lus par GitHub comme les autres (jetons).
 - **Tous les dépôts de l'entreprise** (28/11/2026, Sam : « relie aussi les autres repos à Troop ») : `TR_DEPOTS_CONNUS`
@@ -312,7 +330,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     n'est pas dans ses magasins du back office est refusé).
   - `acces.ouvert` (0 par défaut) : fermé, Troop répond comme avant (le PDG, sans connexion) ; ouvert, une connexion est
     exigée pour tout le monde (session de l'ERP, ou utilisateur Apache `REMOTE_USER`). Le mot de passe du siège du cockpit est retiré (410).
-  - Test : `php trooper/tests/acces.php` (faux ERP `tests/faux_erp.php`, faux Claude, vraies pages : 56 vérifications).
+  - Test : `php trooper/tests/acces.php` (faux ERP `tests/faux_erp.php`, faux Claude, faux cockpit et connexions semées
+    pour que les outils du cockpit existent, vraies pages : 61 vérifications).
 - **Le back office** (29/11/2026, Sam : « un vrai back office complet et super paramétrable, avec les humeurs, les
   danses… ») : `/trooper/admin/` (`public/trooper/admin/`, API `api/admin.php`), au PDG seul et TOUJOURS avec une vraie
   connexion (ERP ou siège), même avant l'ouverture. Sections : Accès (ouverture, téléphones des PDG, matrice fonctions ×
@@ -388,7 +407,12 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   graphiques. L'horloge : `/etc/cron.d/trooper-rapports` (toutes les 5 min, www-data, `worker.php rapports`, posé par
   `bin/deploy_verifier.sh`) et l'ouverture de Troop par le PDG ; un créneau en retard de plus de 6 h est sauté, au-delà
   de 70 % du budget du jour il attend ; à la demande : bouton « Faire le rapport maintenant » ou outil `lancer_rapport`
-  (« fais le rapport du community manager »). Marque `rapports.dernier.<poste>`. Test : `php trooper/tests/rapports.php`.
+  (« fais le rapport du community manager »). Marque `rapports.dernier.<poste>`. Test : `php trooper/tests/rapports.php`
+  (faux cockpit : chaque rapport reçoit son aperçu par la connexion ; l'attente suit l'horloge, 300 s au plus, et
+  s'arrête dès que plus aucune mission ne tourne). Deux courses trouvées sous charge (04/12/2026, R20) et corrigées :
+  `tr_reglage_ecrire` (deux processus qui créent la même clé : l'INSERT perdu devient un UPDATE, les premiers
+  sous-agents posaient l'économie ensemble) et `tr_parent_avancer` (un parent sans enfant depuis moins d'une minute
+  n'est pas fini : un autre ordonnanceur le finissait vide entre `tr_mission_parent` et `tr_mission_enfant`).
   **Le rapport de chaque poste** (Sam : « faire les rapports pour chaque poste ») : un champ de sa fiche, `rapport`
   (`TR_FICHE_RAPPORTS` : ses sections dans l'ordre, la route où il lit chaque chiffre, son graphique — assistant : à
   confirmer, missions, noté hier, objectif d'hier, la priorité ; financier : CA réseau S-1 et N-1, clients et panier,

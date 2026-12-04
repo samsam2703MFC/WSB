@@ -31,18 +31,31 @@ function tr_url_permise(string $url): bool {
     return $s === 'http' && in_array($h, ['127.0.0.1', 'localhost'], true);
 }
 
-/** Une adresse de base à enregistrer : permise, sans paramètres ni ancre, sans / final. Lève InvalidArgumentException. */
+/** Une adresse de base valable : permise, sans paramètres ni ancre. Vérifiée à l'enregistrement ET à chaque lecture. */
+function tr_connexion_url_valable(string $url): bool { return tr_url_permise($url) && !preg_match('/[?#]/', $url); }
+
+/** Une adresse de base à enregistrer : valable, sans / final. Lève InvalidArgumentException. */
 function tr_connexion_url(string $url, string $quoi): string {
     $url = rtrim(trim($url), '/');
-    if (!tr_url_permise($url) || preg_match('/[?#]/', $url))
+    if (!tr_connexion_url_valable($url))
         throw new InvalidArgumentException("$quoi refusée : https://…, ou http:// vers 127.0.0.1 ou localhost, sans identifiants ni paramètres");
     return $url;
+}
+
+/** Le jeton de Trooper : 16 caractères au moins, ASCII imprimable, sans espace ni retour à la ligne (il part dans un
+ *  en-tête HTTP). Lève InvalidArgumentException, sans jamais répéter le jeton. */
+function tr_connexion_jeton_verifier(string $jeton): void {
+    if (!preg_match('/^[\x21-\x7e]{16,}$/D', $jeton))
+        throw new InvalidArgumentException('jeton refusé : 16 caractères au moins, ASCII imprimable, sans espace ni retour à la ligne');
 }
 
 /**
  * La connexion d'un type : ['url' => …, 'jeton' => le jeton en clair, …config], ou null (absente ou inactive).
  * « formation » : la connexion du cockpit, à son url_formation (null sans elle). Un jeton illisible (clé maîtresse
  * changée) rend 'jeton' => '' : l'application répond alors son 401, jamais d'exception ici.
+ * Les adresses sont revérifiées à la lecture (une ligne modifiée en base, hors tr_connexion_ecrire) : une adresse de
+ * base qui ne serait plus valable rend la connexion absente (null) ; une adresse de config (url_formation, ds_url) qui
+ * ne le serait plus est ignorée.
  */
 function tr_connexion(string $type): ?array {
     if ($type === 'formation') {
@@ -52,9 +65,10 @@ function tr_connexion(string $type): ?array {
     }
     if (!isset(TR_CONNEXION_TYPES[$type])) return null;
     $r = tr_un('SELECT url, config, secret, actif FROM ai_tro_connexions WHERE type = ?', [$type]);
-    if ($r === null || !(int) $r['actif'] || (string) $r['url'] === '') return null;
+    if ($r === null || !(int) $r['actif'] || !tr_connexion_url_valable((string) $r['url'])) return null;
     $cfg = json_decode((string) $r['config'], true);
-    $cfg = is_array($cfg) ? array_map('strval', array_intersect_key($cfg, array_flip(TR_CONNEXION_TYPES[$type]))) : [];
+    $cfg = is_array($cfg) ? array_intersect_key($cfg, array_flip(TR_CONNEXION_TYPES[$type])) : [];
+    $cfg = array_filter(array_map(fn($v) => is_string($v) ? rtrim($v, '/') : '', $cfg), 'tr_connexion_url_valable');
     return ['url' => rtrim((string) $r['url'], '/'), 'jeton' => tr_dechiffrer((string) $r['secret'])] + $cfg;
 }
 
@@ -62,11 +76,13 @@ function tr_a_connexion(string $type): bool { return tr_connexion($type) !== nul
 
 /**
  * Enregistre (ou remplace) la connexion d'un type et l'active. $config : les clés de TR_CONNEXION_TYPES (les adresses y
- * sont vérifiées comme l'adresse de base). $jeton : null garde le jeton actuel, '' l'efface, sinon il est chiffré.
+ * sont vérifiées comme l'adresse de base). $jeton : null garde le jeton actuel, '' l'efface, sinon il est vérifié
+ * (tr_connexion_jeton_verifier) puis chiffré.
  */
 function tr_connexion_ecrire(string $type, string $url, array $config = [], ?string $jeton = null): void {
     if (!isset(TR_CONNEXION_TYPES[$type])) throw new InvalidArgumentException('type de connexion inconnu : ' . implode(', ', array_keys(TR_CONNEXION_TYPES)));
     $url = tr_connexion_url($url, 'adresse');
+    if ($jeton !== null && $jeton !== '') tr_connexion_jeton_verifier($jeton);
     $inconnues = array_diff(array_map('strval', array_keys($config)), TR_CONNEXION_TYPES[$type]);
     if ($inconnues) throw new InvalidArgumentException("réglage inconnu pour « $type » : " . implode(', ', $inconnues)
         . (TR_CONNEXION_TYPES[$type] ? ' (admis : ' . implode(', ', TR_CONNEXION_TYPES[$type]) . ')' : ' (aucun réglage)'));
@@ -83,14 +99,16 @@ function tr_connexion_ecrire(string $type, string $url, array $config = [], ?str
     else tr_inserer('ai_tro_connexions', ['type' => $type] + $l);
 }
 
-/** Les connexions enregistrées, actives ou non, SANS leur jeton : type, nom, url, config, actif, jeton (oui / non /
- *  illisible). Pour l'opérateur (bin/connexion.php) et l'écran du lot 4. */
+/** Les connexions enregistrées, actives ou non, SANS leur jeton : type, nom, url, config, actif, permise (l'adresse
+ *  de base est valable : sinon la connexion compte comme absente), jeton (oui / non / illisible). Pour l'opérateur
+ *  (bin/connexion.php) et l'écran du lot 4. */
 function tr_connexions_liste(): array {
     $out = [];
     foreach (tr_tous('SELECT type, nom, url, config, secret, actif, maj FROM ai_tro_connexions ORDER BY type') as $r) {
         $s = (string) $r['secret'];
         $out[] = ['type' => (string) $r['type'], 'nom' => (string) $r['nom'], 'url' => (string) $r['url'],
-            'config' => json_decode((string) $r['config'], true) ?: [], 'actif' => (bool) (int) $r['actif'], 'maj' => $r['maj'],
+            'config' => json_decode((string) $r['config'], true) ?: [], 'actif' => (bool) (int) $r['actif'],
+            'permise' => tr_connexion_url_valable((string) $r['url']), 'maj' => $r['maj'],
             'jeton' => $s === '' ? 'non' : (tr_dechiffrer($s) !== '' ? 'oui' : 'illisible')];
     }
     return $out;

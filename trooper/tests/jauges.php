@@ -4,28 +4,25 @@
 //  H1 → H5 et son ton, et les ordres du PDG à Troop (29/11/2026, Sam : « l'humeur dépend du % de l'objectif : normal est
 //  H3 ; chaque demande est pondérée », « contrôles et rapport fusionnés dans un tableau », « H1 de 90 à 95 : 2 variables,
 //  avec le ton », « les tableaux seront mis à jour avec les ordres que je donne à chaque Trooper », « le Trooper doit
-//  toujours me demander, à chaque nouveau contrôle, quel est le point haut et bas »). Faux cockpit, SQLite.
+//  toujours me demander, à chaque nouveau contrôle, quel est le point haut et bas »). Faux cockpit (port 18997, les
+//  connexions semées par outils_test.php), SQLite.
 //      php trooper/tests/jauges.php
 // ============================================================================
 declare(strict_types=1);
+require __DIR__ . '/outils_test.php';
 
 $ok = 0; $ko = 0;
 function ok(string $quoi, bool $vrai, string $detail = ''): void {
     global $ok, $ko;
     if ($vrai) { $ok++; echo "  ✓ $quoi\n"; } else { $ko++; echo "  ✗ $quoi" . ($detail !== '' ? " — $detail" : '') . "\n"; }
 }
-$tmp = sys_get_temp_dir() . '/trooper-jauges-' . getmypid();
-@mkdir("$tmp/donnees", 0770, true);
-file_put_contents("$tmp/config.php", "<?php return ['dsn' => 'sqlite:$tmp/t.sqlite', 'user' => '', 'pass' => '', 'donnees' => '$tmp/donnees', 'boutiques' => '$tmp/aucune'];\n");
+$tmp = tr_test_config('jauges');
 $pk = 18997;
-putenv("TROOPER_CONFIG=$tmp/config.php");
-putenv('TROOPER_SANS_SYNCHRO_AUTO=1');
-$fck = proc_open([PHP_BINARY, '-S', "127.0.0.1:$pk", __DIR__ . '/faux_cockpit.php'], [1 => ['file', "$tmp/ck.log", 'a'], 2 => ['file', "$tmp/ck.log", 'a']], $x1, null, null);
-register_shutdown_function(function () use ($fck, $tmp) { proc_terminate($fck); exec('rm -rf ' . escapeshellarg($tmp)); });
-usleep(600000);
+putenv("FAUX_COCKPIT_JOURNAL=$tmp/cockpit.jsonl");
+tr_test_serveur(__DIR__ . '/faux_cockpit.php', $pk, $tmp);
 require dirname(__DIR__) . '/src/tout.php';
 // le faux cockpit, par sa connexion (src/connexions.php) : ses données et sa bibliothèque d'API (GET /trooper/routes)
-tr_connexion_ecrire('cockpit', "http://127.0.0.1:$pk/consulant_bo/api/cockpit", [], 'jeton-trooper-de-test-0123456789abcdef');
+tr_test_semer_connexions($pk);
 $refus = function (callable $f, string $mot = ''): bool { try { $f(); return false; } catch (InvalidArgumentException $e) { return $mot === '' || str_contains($e->getMessage(), $mot); } };
 $q = fn(array $m, string $cle) => array_values(array_filter($m['questions'], fn($x) => $x['cle'] === $cle))[0] ?? [];
 $question = fn(string $t) => ['question_id' => tr_inserer('ai_tro_questions', ['texte' => $t, 'statut' => 'en_cours', 'personne_id' => 0, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()])];
@@ -264,6 +261,13 @@ ok('une mesure d\'avant la projection : « on était à 13 % de l\'objectif » (
 ok('pas mesuré : il le dit', str_contains(tr_humeur_phrase('directeur-financier', null), 'Pas encore mesuré'));
 tr_reglage_ecrire('humeurs.mesure.directeur-financier', json_encode($bien + ['ton' => 'serein', 'le' => tr_maintenant(), 't' => time()]));
 ok('l\'écran principal reçoit la phrase avec l\'agent', str_starts_with(array_column(tr_humeurs_du_jour(), null, 'id')['directeur-financier']['phrase'] ?? '', 'On finirait à 98 %'));
+
+echo "Un refus du cockpit, dit en clair (pas un « HTTP 401 » nu)\n";
+$jt = tr_jauge_normale(['indicateur' => 'Trafic de Halle ?', 'source' => 'cockpit', 'chemin' => '/ventes/semaines?shop=12', 'champ' => 'total.tickets', 'haut' => 2400, 'bas' => 2000]);
+ok('lue avec le jeton de test : le chiffre du cockpit', tr_jauge_lire_partie($jt)['valeur'] === 2300.0, json_encode(tr_jauge_lire_partie($jt)));
+tr_connexion_ecrire('cockpit', "http://127.0.0.1:$pk/consulant_bo/api/cockpit", [], 'jeton-perime-0123456789abcdef0123456789');
+$r = tr_jauge_lire_partie($jt);
+ok('le jeton refusé (401) : « connexion au cockpit refusée (le jeton…) », pas de chiffre', $r['valeur'] === null && str_contains($r['erreur'], 'HTTP 401 : connexion au cockpit refusée (le jeton'), $r['erreur']);
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

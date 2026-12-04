@@ -187,6 +187,11 @@ function tr_ctrl_appeler(array $c, ?int $shop): array {
     return [$code, json_decode($r, true)];
 }
 
+/** L'erreur d'une réponse autre que 200 : un refus de la connexion (401, 403) dit en clair, sinon « HTTP code ». */
+function tr_ctrl_erreur_http(array $c, int $code): string {
+    return tr_connexion_refus(($c['source'] ?? '') === 'social' ? 'social' : 'cockpit', $code) ?? "HTTP $code";
+}
+
 /**
  * Vérifie un contrôle : une ligne par magasin (ou une seule pour le réseau) — {magasin, valeur, oui (true|false|null),
  * erreur}. $agir : envoyer les notifications et les SMS réglés (pas au « Tester » du back office).
@@ -201,7 +206,7 @@ function tr_controle_verifier(array $c, bool $agir = true): array {
         $mags = [];
         try {
             [$code, $b] = tr_ctrl_appeler($c, null);
-            if ($code !== 200) $lignes[] = ['magasin' => 'Réseau', 'shop' => null, 'valeur' => null, 'oui' => null, 'erreur' => "HTTP $code"];
+            if ($code !== 200) $lignes[] = ['magasin' => 'Réseau', 'shop' => null, 'valeur' => null, 'oui' => null, 'erreur' => tr_ctrl_erreur_http($c, $code)];
             else foreach (tr_ctrl_liste($b, $c) as $g) {
                 $lignes[] = ['magasin' => $g['magasin'], 'shop' => $g['shop'], 'valeur' => is_scalar($g['valeur']) || $g['valeur'] === null ? $g['valeur'] : null,
                     'oui' => tr_ctrl_juger($g['valeur'], (string) $c['operateur'], (string) $c['valeur']), 'erreur' => null];
@@ -211,7 +216,7 @@ function tr_controle_verifier(array $c, bool $agir = true): array {
     foreach ($mags as $m) {
         try {
             [$code, $b] = tr_ctrl_appeler($c, $m['id']);
-            if ($code !== 200) { $lignes[] = ['magasin' => $m['nom'], 'shop' => $m['id'], 'valeur' => null, 'oui' => null, 'erreur' => "HTTP $code"]; continue; }
+            if ($code !== 200) { $lignes[] = ['magasin' => $m['nom'], 'shop' => $m['id'], 'valeur' => null, 'oui' => null, 'erreur' => tr_ctrl_erreur_http($c, $code)]; continue; }
             $v = tr_ctrl_lire($b, (string) $c['champ']);
             $lignes[] = ['magasin' => $m['nom'], 'shop' => $m['id'], 'valeur' => is_scalar($v) || $v === null ? $v : mb_substr(json_encode($v, JSON_UNESCAPED_UNICODE), 0, 80),
                 'oui' => tr_ctrl_juger($v, (string) $c['operateur'], (string) $c['valeur']), 'erreur' => null];

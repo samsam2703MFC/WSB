@@ -1,6 +1,6 @@
 <?php
 // Un faux ERP (TFBuddy) pour les tests de l'accès (29/11/2026) : trois réalms, trois comptes, leurs magasins.
-// php -S 127.0.0.1:18941 trooper/tests/faux_erp.php — journal des appels dans FAUX_ERP_JOURNAL.
+// php -S 127.0.0.1:PORT trooper/tests/faux_erp.php (tests/acces.php : 18944 ; tests/e2e_trooper.php : 18936) — journal des appels dans FAUX_ERP_JOURNAL.
 declare(strict_types=1);
 $m = $_SERVER['REQUEST_METHOD']; $u = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $corps = json_decode((string) file_get_contents('php://input'), true) ?: [];

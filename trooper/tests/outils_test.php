@@ -1,0 +1,106 @@
+<?php
+// ============================================================================
+//  Trooper — les outils communs des tests (lot 1 du socle, 04/12/2026). Pas un test : chaque test le charge
+//  (require __DIR__ . '/outils_test.php') avant src/tout.php.
+//    tr_test_config($nom)                  un dossier temporaire, sa configuration SQLite, TROOPER_CONFIG ;
+//    tr_test_serveur($script, $port, $dir) un faux serveur (php -S), arrêté à la fin du test ;
+//    tr_test_semer_connexions($port)       les connexions du groupe vers un faux serveur, avec le jeton de test.
+//  À la fin du test : les faux serveurs s'arrêtent, puis le dossier temporaire s'efface (GARDER=1 le garde).
+// ============================================================================
+declare(strict_types=1);
+
+/** Le jeton de Trooper des tests : celui qu'exigent les faux serveurs (faux_cockpit.php, faux_social.php). */
+const TR_TEST_JETON = 'jeton-trooper-de-test-0123456789abcdef';
+
+$GLOBALS['TR_TEST'] = ['dossiers' => [], 'serveurs' => []];
+register_shutdown_function(function (): void {
+    foreach ($GLOBALS['TR_TEST']['serveurs'] as $p) if (is_resource($p)) { proc_terminate($p); proc_close($p); }
+    tr_test_arreter_taches_de_fond();
+    if (getenv('GARDER')) { foreach ($GLOBALS['TR_TEST']['dossiers'] as $d) echo "(gardé : $d)\n"; return; }
+    // Un processus lancé en tâche de fond par la page (un sous-agent, une tâche après la réponse) peut encore écrire dans
+    // le dossier pendant qu'il s'efface : on réessaie, 3 s au plus.
+    foreach ($GLOBALS['TR_TEST']['dossiers'] as $d)
+        for ($i = 0; $i < 15 && is_dir($d); $i++) { exec('rm -rf ' . escapeshellarg($d) . ' 2>/dev/null'); if (is_dir($d)) usleep(200000); }
+});
+
+/**
+ * Les sous-agents qu'une page a lancés en tâche de fond (setsid nohup bin/worker.php, src/missions.php) survivent au
+ * test : ils gardent le port de la page (le socket du faux serveur, hérité) et écrivent encore dans le dossier. On
+ * arrête ceux de CE test, reconnus à leur TROOPER_CONFIG (Linux : /proc/<pid>/environ).
+ */
+function tr_test_arreter_taches_de_fond(): void {
+    $pids = [];
+    foreach (glob('/proc/[0-9]*') ?: [] as $p) {
+        $pid = (int) basename($p);
+        if ($pid === getmypid()) continue;
+        $env = @file_get_contents("$p/environ");
+        if (!is_string($env) || $env === '') continue;
+        foreach ($GLOBALS['TR_TEST']['dossiers'] as $d) if (str_contains("\0$env", "\0TROOPER_CONFIG=$d/config.php\0")) $pids[] = $pid;
+    }
+    if ($pids) exec('kill ' . implode(' ', array_unique($pids)) . ' 2>/dev/null');
+}
+
+/** Le dossier du test (sys_get_temp_dir()/trooper-<nom>-<pid>) : donnees/, config.php (SQLite t.sqlite), et
+ *  TROOPER_CONFIG pointé dessus ; pas de synchronisation des dépôts ni de clé de l'environnement. Rend le dossier. */
+function tr_test_config(string $nom): string {
+    $tmp = sys_get_temp_dir() . "/trooper-$nom-" . getmypid();
+    @mkdir("$tmp/donnees", 0770, true);
+    $cfg = ['dsn' => "sqlite:$tmp/t.sqlite", 'user' => '', 'pass' => '', 'donnees' => "$tmp/donnees", 'boutiques' => "$tmp/aucune"];
+    file_put_contents("$tmp/config.php", '<?php return ' . var_export($cfg, true) . ";\n");
+    putenv("TROOPER_CONFIG=$tmp/config.php");
+    putenv('TROOPER_SANS_SYNCHRO_AUTO=1');
+    foreach (['ANTHROPIC_API_KEY', 'WSM_ANTHROPIC_API_KEY', 'GITHUB_TOKEN'] as $e) putenv($e);
+    $GLOBALS['TR_TEST']['dossiers'][] = $tmp;
+    return $tmp;
+}
+
+/** Le port répond-il ? */
+function tr_test_port_ouvert(int $port): bool {
+    $s = @fsockopen('127.0.0.1', $port, $no, $err, 0.2);
+    if ($s === false) return false;
+    fclose($s);
+    return true;
+}
+
+/**
+ * Un faux serveur : php -S 127.0.0.1:<port> <script> (un dossier : servi comme racine, -t), journal dans
+ * <dossier>/<nom>-<port>.log, l'environnement du test (putenv d'avant compris). Attend qu'il réponde (5 s au plus).
+ * Un port déjà pris (un faux serveur resté d'un test précédent) arrête le test tout de suite, en le disant.
+ * Rend ['proc' => le processus, 'url' => http://127.0.0.1:<port>, 'log' => le journal]. Arrêté à la fin du test.
+ */
+function tr_test_serveur(string $script, int $port, string $dossier): array {
+    $arret = function (string $pourquoi): void { echo "\n✗ $pourquoi\n\n0 réussis, 1 échoués\n"; exit(1); };
+    if (tr_test_port_ouvert($port)) $arret("port $port déjà pris (un faux serveur resté d'un test précédent ? pkill -f 'php -S 127.0.0.1:189')");
+    $racine = is_dir($script);
+    $log = "$dossier/" . pathinfo($script, PATHINFO_FILENAME) . "-$port.log";
+    $cmd = array_merge([PHP_BINARY, '-S', "127.0.0.1:$port"], $racine ? ['-t', $script] : [$script]);
+    $p = proc_open($cmd, [0 => ['file', '/dev/null', 'r'], 1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']], $tuyaux, $racine ? $script : null, null);
+    if (!is_resource($p)) $arret("faux serveur $script : proc_open a échoué");
+    $GLOBALS['TR_TEST']['serveurs'][] = $p;
+    for ($i = 0; $i < 50 && !tr_test_port_ouvert($port); $i++) {
+        if (!proc_get_status($p)['running']) break;
+        usleep(100000);
+    }
+    if (!tr_test_port_ouvert($port)) $arret("faux serveur $script sur le port $port : ne répond pas (" . trim((string) @file_get_contents($log)) . ')');
+    return ['proc' => $p, 'url' => "http://127.0.0.1:$port", 'log' => $log];
+}
+
+/** Arrête un faux serveur avant la fin du test (le port est libre au retour). */
+function tr_test_arreter(array $serveur): void {
+    if (!is_resource($serveur['proc'])) return;
+    proc_terminate($serveur['proc']);
+    proc_close($serveur['proc']);
+}
+
+/**
+ * Les connexions du groupe vers un faux serveur, avec le jeton de test (src/connexions.php) : le cockpit
+ * (/consulant_bo/api/cockpit) et sa Formation (url_formation /formation/api/cockpit), le Marketing (/api/v1/marketing),
+ * le Social (/api/v1/social, design system à la racine), Landing (/landing). Après src/tout.php.
+ */
+function tr_test_semer_connexions(int $port): void {
+    $u = "http://127.0.0.1:$port";
+    tr_connexion_ecrire('cockpit', "$u/consulant_bo/api/cockpit", ['url_formation' => "$u/formation/api/cockpit"], TR_TEST_JETON);
+    tr_connexion_ecrire('marketing', "$u/api/v1/marketing", [], TR_TEST_JETON);
+    tr_connexion_ecrire('social', "$u/api/v1/social", ['ds_url' => "$u/"], TR_TEST_JETON);
+    tr_connexion_ecrire('landing', "$u/landing", [], TR_TEST_JETON);
+}

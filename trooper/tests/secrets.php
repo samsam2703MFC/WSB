@@ -4,17 +4,14 @@
 //      php trooper/tests/secrets.php
 // ============================================================================
 declare(strict_types=1);
+require __DIR__ . '/outils_test.php';
 
 $ok = 0; $ko = 0;
 function ok(string $quoi, bool $vrai, string $detail = ''): void {
     global $ok, $ko;
     if ($vrai) { $ok++; echo "  ✓ $quoi\n"; } else { $ko++; echo "  ✗ $quoi" . ($detail !== '' ? " : $detail" : '') . "\n"; }
 }
-$tmp = sys_get_temp_dir() . '/trooper-sec-' . getmypid();
-@mkdir("$tmp/donnees", 0770, true);
-file_put_contents("$tmp/config.php", "<?php return ['dsn' => 'sqlite:$tmp/t.sqlite', 'user' => '', 'pass' => '', 'donnees' => '$tmp/donnees'];\n");
-putenv("TROOPER_CONFIG=$tmp/config.php");
-register_shutdown_function(function () use ($tmp) { exec('rm -rf ' . escapeshellarg($tmp)); });
+$tmp = tr_test_config('secrets');
 require dirname(__DIR__) . '/src/tout.php';
 
 ok('la configuration vient de TROOPER_CONFIG', tr_config()['donnees'] === "$tmp/donnees");
@@ -86,6 +83,13 @@ ok('CLI : le jeton n\'apparaît jamais', !str_contains($o1 . $o2, 'jeton-marketi
 [$c4, $o4] = $cli(['ecrire', 'social', 'http://exemple.com/api/v1/social', 'ds_url=https://exemple.com/social/'], "jeton-social-0123456789abcdef0123\n");
 ok('CLI : une ligne vide garde le jeton ; une adresse refusée ne s\'écrit pas', $c3 === 0 && (tr_connexion('marketing')['jeton'] ?? '') === 'jeton-marketing-0123456789abcdef0123'
     && tr_connexion('marketing')['url'] === 'https://marketing.exemple.com/api/v1/marketing' && $c4 !== 0 && tr_connexion('social') === null && !str_contains($o4, 'jeton-social'), $o4);
+[$c5, $o5] = $cli(['ecrire', 'marketing', 'https://marketing.exemple.com/api/v1/marketing'], "trop-court-123\n");
+ok('CLI : un jeton trop court est refusé (16 caractères au moins), sans être répété ; l\'ancien reste', $c5 === 1 && str_contains($o5, 'jeton refusé')
+    && !str_contains($o5, 'trop-court-123') && (tr_connexion('marketing')['jeton'] ?? '') === 'jeton-marketing-0123456789abcdef0123', $o5);
+tr_q("UPDATE ai_tro_connexions SET url = 'http://exemple.com/api/v1/marketing' WHERE type = 'marketing'");
+[$c6, $o6] = $cli(['liste']);
+ok('CLI : une adresse modifiée en base, hors de l\'outil, est signalée dans la liste (et la connexion ignorée)', $c6 === 0 && str_contains($o6, 'adresse refusée')
+    && tr_connexion('marketing') === null, $o6);
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

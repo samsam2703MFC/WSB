@@ -1,31 +1,48 @@
 <?php
 // ============================================================================
 //  Trooper — les rapports des postes (29/11/2026, Sam : « un système de reporting : une fois par semaine le community
-//  manager, etc., l'assistant tous les jours, ou à la demande »). Faux Claude, vrais processus de sous-agents, SQLite.
+//  manager, etc., l'assistant tous les jours, ou à la demande »). Faux Claude (port 18981), faux cockpit (18948, les
+//  connexions semées par outils_test.php : chaque rapport reçoit l'aperçu du cockpit), vrais processus de sous-agents,
+//  SQLite.
 //      php trooper/tests/rapports.php
 // ============================================================================
 declare(strict_types=1);
+require __DIR__ . '/outils_test.php';
 
 $ok = 0; $ko = 0;
 function ok(string $quoi, bool $vrai, string $detail = ''): void {
     global $ok, $ko;
     if ($vrai) { $ok++; echo "  ✓ $quoi\n"; } else { $ko++; echo "  ✗ $quoi" . ($detail !== '' ? " — $detail" : '') . "\n"; }
 }
-$tmp = sys_get_temp_dir() . '/trooper-rapports-' . getmypid();
-@mkdir("$tmp/donnees", 0770, true);
-file_put_contents("$tmp/config.php", "<?php return ['dsn' => 'sqlite:$tmp/t.sqlite', 'user' => '', 'pass' => '', 'donnees' => '$tmp/donnees', 'boutiques' => '$tmp/aucune'];\n");
-$pc = 18981;
-putenv("TROOPER_CONFIG=$tmp/config.php");
+$tmp = tr_test_config('rapports');
+[$pc, $pk] = [18981, 18948];
 putenv("TROOPER_ANTHROPIC_URL=http://127.0.0.1:$pc");
 putenv("FAUX_JOURNAL=$tmp/claude.jsonl");
-putenv('TROOPER_SANS_SYNCHRO_AUTO=1');
-foreach (['ANTHROPIC_API_KEY', 'WSM_ANTHROPIC_API_KEY', 'GITHUB_TOKEN'] as $e) putenv($e);
-$cla = proc_open([PHP_BINARY, '-S', "127.0.0.1:$pc", __DIR__ . '/faux_claude.php'], [1 => ['file', "$tmp/c.log", 'a'], 2 => ['file', "$tmp/c.log", 'a']], $x, null, null);
-register_shutdown_function(function () use ($cla, $tmp) { proc_terminate($cla); sleep(1); if (getenv("GARDER")) return; exec('rm -rf ' . escapeshellarg($tmp)); });
-usleep(500000);
+putenv("FAUX_COCKPIT_JOURNAL=$tmp/cockpit.jsonl");
+tr_test_serveur(__DIR__ . '/faux_claude.php', $pc, $tmp);
+tr_test_serveur(__DIR__ . '/faux_cockpit.php', $pk, $tmp);
 require dirname(__DIR__) . '/src/tout.php';
 tr_reglage_ecrire('anthropic.cle', 'sk-ant-test-cle-factice-123456', true);
-$attendre = function (callable $fini, int $s = 90): bool { for ($i = 0; $i < $s * 4; $i++) { tr_ordonnancer(); if ($fini()) return true; usleep(250000); } return false; };
+tr_test_semer_connexions($pk);
+/**
+ * Attend que $fini() soit vrai, l'ordonnanceur tournant (R20, 04/12/2026 : sur une machine chargée, les sous-agents
+ * démarrent lentement). Une horloge, pas un nombre de tours : $s secondes au plus. Et un arrêt plus tôt quand plus
+ * aucune mission ne tourne (3 s de grâce : la question suit sa mission) : rien ne peut plus arriver, une mission en
+ * erreur fait échouer le test tout de suite, avec son erreur ($missions), au lieu d'attendre pour rien.
+ */
+$attendre = function (callable $fini, int $s = 300): bool {
+    $fin = microtime(true) + $s; $calme = null;
+    while (microtime(true) < $fin) {
+        tr_ordonnancer();
+        if ($fini()) return true;
+        if ((int) tr_val("SELECT COUNT(*) FROM ai_tro_missions WHERE statut IN ('en_attente','lance','en_cours')")) $calme = null;
+        elseif (($calme ??= microtime(true)) < microtime(true) - 3) return false;
+        usleep(250000);
+    }
+    return false;
+};
+/** Les missions qui n'ont pas fini (statut, erreur, essais) : le détail d'un échec. */
+$missions = fn(): string => json_encode(tr_tous("SELECT id, genre, statut, essais, erreur FROM ai_tro_missions WHERE statut <> 'fini' ORDER BY id"), JSON_UNESCAPED_UNICODE);
 
 echo "Le rythme de chaque poste\n";
 $c = tr_rapports_cfg();
@@ -53,11 +70,17 @@ echo "L'heure venue\n";
 $r = tr_rapports_echus($lun);
 ok('lundi 08:05 : l\'assistant (du jour) et le community manager (de la semaine) partent', ($r['assistant-direction'] ?? '') === 'lancé' && ($r['community-manager'] ?? '') === 'lancé' && count($r) === 2, json_encode($r, JSON_UNESCAPED_UNICODE));
 ok('rappelé 5 minutes après : rien ne repart', tr_rapports_echus($lun + 300) === []);
+// Pendant qu'un rapport du poste tourne, il ne repart pas. Un rapport « en attente » posé ici (inerte : sans parent, rien ne
+// le lance) rend la vérification sûre : le vrai sous-agent du faux Claude finit en une fraction de seconde, et sur une
+// machine chargée il était parfois déjà fini au moment de vérifier, ce qui lançait un rapport de trop (R20, 04/12/2026).
+$tourne = tr_inserer('ai_tro_missions', ['genre' => 'rapport', 'titre' => 'essai', 'params' => json_encode(['role' => 'community-manager']), 'statut' => 'en_attente',
+    'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
 ok('pendant qu\'il tourne, le même poste ne repart pas', $refus(fn() => tr_rapport_lancer('community-manager')));
+tr_q('DELETE FROM ai_tro_missions WHERE id = ?', [$tourne]);
 $finis = $attendre(fn() => (int) tr_val("SELECT COUNT(*) FROM ai_tro_questions WHERE genre = 'rapport' AND statut = 'repondu'") === 2);
 $q = tr_question((int) tr_val("SELECT id FROM ai_tro_questions WHERE genre = 'rapport' AND role = 'community-manager'"));
 ok('le rapport arrive dans Questions : son résumé, le rapport en détail, le poste et son bilan', $finis && $q['statut'] === 'repondu' && $q['parole'] === 'Semaine propre, chef : tout est répondu.'
-    && str_contains((string) $q['detail'], '## Actions') && $q['role'] === 'community-manager' && (int) $q['bilan'] === 2, json_encode([$finis, $q['statut'] ?? '', $q['parole'] ?? '', $q['erreur'] ?? '']));
+    && str_contains((string) $q['detail'], '## Actions') && $q['role'] === 'community-manager' && (int) $q['bilan'] === 2, json_encode([$finis, $q['statut'] ?? '', $q['parole'] ?? '', $q['erreur'] ?? '']) . ' ' . $missions());
 ok('… avec le portrait du poste à son humeur (H2 content) et son nom', $q['portrait'] === 'metiers/trooper_M04-direction_MET-26_community-manager_H2-content.svg' && $q['role_nom'] === 'Community manager');
 ok('… et son graphique', count(array_filter($q['actions'], fn($a) => $a['genre'] === 'graphique')) === 1);
 $req = array_map(fn($l) => json_decode($l, true), file("$tmp/claude.jsonl", FILE_IGNORE_NEW_LINES));
@@ -67,6 +90,11 @@ ok('le sous-agent reçoit sa fiche (KPI, ses 5 humeurs, SON modèle de rapport),
     && str_contains($consigne, '## Son rapport') && str_contains($consigne, 'Avis Google') && str_contains($consigne, 'EXACTEMENT le modèle')
     && str_contains($consigne, '## Les contrôles') && str_contains($consigne, 'Chaque magasin a-t-il publié au moins un post') && str_contains($consigne, '✅ oui, ❌ non ou ❓') && str_contains($consigne, 'chaque chiffre va dans un tableau') && str_contains($consigne, '# Le rapport du cockpit pour ton poste')
     && str_contains($consigne, '[[bilan:h5]]') && in_array('graphique', array_column($premier['tools'] ?? [], 'name'), true) && !in_array('envoyer_sms', array_column($premier['tools'] ?? [], 'name'), true));
+$ck = array_map(fn($l) => json_decode($l, true), file("$tmp/cockpit.jsonl", FILE_IGNORE_NEW_LINES));
+$ap = array_values(array_filter($ck, fn($x) => str_ends_with((string) parse_url((string) $x['uri'], PHP_URL_PATH), '/rapports/apercu')));
+ok('… et le rapport du cockpit pour son poste, demandé par la connexion (aperçu, avec le jeton), déjà en markdown', str_contains($consigne, '# Le rapport du cockpit pour ton poste')
+    && str_contains($consigne, '| Waterloo | 61 % | 40 % |') && count($ap) === 2 && !array_filter($ap, fn($x) => $x['methode'] !== 'POST' || $x['jeton'] !== TR_TEST_JETON || $x['cookie'] !== ''),
+    mb_substr($consigne, -300) . ' ' . json_encode($ap));
 ok('ses dépenses comptent dans le budget du PDG', tr_depense_troop(date('Y-m-d 00:00:00'), true, true) > 0);
 
 echo "À la demande\n";
@@ -79,7 +107,7 @@ $cf = (int) tr_val("SELECT id FROM ai_tro_conversations ORDER BY id DESC LIMIT 1
 tr_message_ajouter($cf, 'assistant', [['type' => 'text', 'text' => 'x']], 'claude-sonnet-5-5', ['input_tokens' => (int) max(0, (2.4 - tr_budget_jour()['depense']) / 2.0 * 1e6), 'output_tokens' => 0]);
 ok('au-delà de 70 % du budget du jour : l\'horloge ne lance pas, la demande expresse encore', $refus(fn() => tr_rapport_lancer('recruteur', 'creneau', true))
     && tr_rapport_lancer('recruteur', 'demande') > 0);
-$attendre(fn() => !(int) tr_val("SELECT COUNT(*) FROM ai_tro_missions WHERE statut IN ('en_attente','lance','en_cours')"), 60);
+$attendre(fn() => !(int) tr_val("SELECT COUNT(*) FROM ai_tro_missions WHERE statut IN ('en_attente','lance','en_cours')"));
 $bo = tr_rapports_bo();
 ok('le back office voit chaque poste : rythme, prochain créneau, derniers rapports', isset($bo['community-manager']['prochain']) && count($bo['community-manager']['derniers']) === 1
     && $bo['assistant-direction']['frequence'] === 'jour');
@@ -94,11 +122,19 @@ echo "Tous les rapports\n";
 tr_reglage_ecrire('budget.jour', '0');   // sans limite pour cet essai
 $tous = tr_rapports_tous();
 ok('« fais les rapports pour chaque poste » : un par poste actif, lancés ensemble', count($tous) === 12 && count(array_filter($tous, 'is_int')) === 12, json_encode($tous, JSON_UNESCAPED_UNICODE));
-$fini = $attendre(fn() => (int) tr_val("SELECT COUNT(*) FROM ai_tro_questions WHERE genre = 'rapport' AND statut = 'repondu'") === 16, 120);
-ok('les douze arrivent dans Questions, chacun avec le portrait de son poste', $fini && (int) tr_val("SELECT COUNT(DISTINCT role) FROM ai_tro_questions WHERE genre = 'rapport' AND statut = 'repondu' AND bilan IS NOT NULL") === 12);
+$fini = $attendre(fn() => (int) tr_val("SELECT COUNT(*) FROM ai_tro_questions WHERE genre = 'rapport' AND statut = 'repondu'") === 16);
+ok('les douze arrivent dans Questions, chacun avec le portrait de son poste', $fini && (int) tr_val("SELECT COUNT(DISTINCT role) FROM ai_tro_questions WHERE genre = 'rapport' AND statut = 'repondu' AND bilan IS NOT NULL") === 12, $missions());
 [$txt] = tr_outil_executer('lancer_rapport', (object) ['poste' => 'tous'], []);
 ok('par la voix (poste « tous ») : lancés aussi', str_contains($txt, 'Rapports lancés'), $txt);
-$attendre(fn() => !(int) tr_val("SELECT COUNT(*) FROM ai_tro_missions WHERE statut IN ('en_attente','lance','en_cours')"), 120);
+$attendre(fn() => !(int) tr_val("SELECT COUNT(*) FROM ai_tro_missions WHERE statut IN ('en_attente','lance','en_cours')"));
+
+echo "L'ordonnanceur entre un parent et ses enfants (R20, 04/12/2026)\n";
+$p = tr_mission_parent('groupe', 'Essai', '', null);
+tr_ordonnancer();   // un autre processus qui ordonnance avant que les enfants n'arrivent
+ok('un parent tout juste créé, sans enfant encore : il n\'est pas fini vide', tr_val('SELECT statut FROM ai_tro_missions WHERE id = ?', [$p]) === 'en_cours');
+tr_q('UPDATE ai_tro_missions SET cree = ? WHERE id = ?', [date('Y-m-d H:i:s', time() - 120), $p]);
+tr_ordonnancer();
+ok('… resté sans enfant plus d\'une minute : fini, comme avant', tr_val('SELECT statut FROM ai_tro_missions WHERE id = ?', [$p]) === 'fini');
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

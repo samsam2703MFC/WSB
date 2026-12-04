@@ -1,13 +1,20 @@
 <?php
 // Un faux cockpit pour les tests (php -S … faux_cockpit.php) : garde chaque requête dans $FAUX_COCKPIT_JOURNAL.
+// Il EXIGE le jeton de Trooper (X-Trooper-Jeton, celui de tests/outils_test.php) : absent ou faux, 401, comme le cockpit.
+// Le journal garde aussi tout cookie (cookie), toute autre identité (autre : Authorization, X-Service-Token,
+// X-Marketing-Service) et le User-Agent (agent) : Troop n'envoie que son jeton.
 $j = getenv('FAUX_COCKPIT_JOURNAL') ?: sys_get_temp_dir() . '/faux_cockpit.jsonl';
-file_put_contents($j, json_encode(['methode' => $_SERVER['REQUEST_METHOD'], 'uri' => $_SERVER['REQUEST_URI'], 'cookie' => $_COOKIE['cockpit_s'] ?? '', 'service' => $_SERVER['HTTP_X_MARKETING_SERVICE'] ?? '',
-    'jeton' => $_SERVER['HTTP_X_TROOPER_JETON'] ?? '',
+$autre = implode(' ', array_filter([$_SERVER['HTTP_AUTHORIZATION'] ?? '', $_SERVER['HTTP_X_SERVICE_TOKEN'] ?? '', $_SERVER['HTTP_X_MARKETING_SERVICE'] ?? '']));
+file_put_contents($j, json_encode(['methode' => $_SERVER['REQUEST_METHOD'], 'uri' => $_SERVER['REQUEST_URI'], 'cookie' => $_SERVER['HTTP_COOKIE'] ?? '', 'autre' => $autre,
+    'agent' => $_SERVER['HTTP_USER_AGENT'] ?? '', 'jeton' => $_SERVER['HTTP_X_TROOPER_JETON'] ?? '',
     'corps' => json_decode((string) file_get_contents('php://input'), true)]) . "\n", FILE_APPEND);
 header('Content-Type: application/json');
-// Un jeton de Trooper qui n'est pas le bon : 401, comme le cockpit (sans jeton, encore servi : la tâche 4 l'exigera).
-$jt = (string) ($_SERVER['HTTP_X_TROOPER_JETON'] ?? '');
-if ($jt !== '' && $jt !== 'jeton-trooper-de-test-0123456789abcdef') { http_response_code(401); echo json_encode(['error' => 'jeton refusé']); exit; }
+if (($_SERVER['HTTP_X_TROOPER_JETON'] ?? '') !== 'jeton-trooper-de-test-0123456789abcdef') { http_response_code(401); echo json_encode(['error' => 'jeton de Trooper absent ou refusé']); exit; }
+$chemin = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+// Un serveur qui renverrait le jeton reçu (Troop doit le retirer de la réponse) ; une redirection vers un autre serveur
+// (le faux Social de tests/e2e_connexions.php, port 18941) que Troop ne doit pas suivre : le jeton ne part pas ailleurs.
+if ($chemin === '/consulant_bo/api/cockpit/essai/echo') { echo json_encode(['recu' => $_SERVER['HTTP_X_TROOPER_JETON']]); exit; }
+if ($chemin === '/consulant_bo/api/cockpit/essai/redirection') { http_response_code(302); header('Location: http://127.0.0.1:18941/api/v1/social/vole'); echo json_encode(['vers' => 'ailleurs']); exit; }
 $listes = [
     '/consulant_bo/api/cockpit/stores' => [['id' => '12', 'code' => 'HAL', 'nom' => 'Halle', 'fr' => 'Alain Dubois SRL', 'zone' => 'Halle'], ['id' => '14', 'code' => 'WAT', 'nom' => 'Waterloo', 'fr' => '', 'zone' => 'Brabant wallon']],
     '/consulant_bo/api/cockpit/consultants' => [['id' => 'u3', 'nom' => 'Sophie Lambert', 'role' => 'Consultant réseau']],
@@ -15,7 +22,6 @@ $listes = [
     '/consulant_bo/api/cockpit/produits/parametrage/liste' => ['produits' => [['pid' => 1, 'nom' => 'Croissant pur beurre', 'cat' => 'Viennoiseries', 'actif' => true],
         ['pid' => 2, 'nom' => 'Pain d\'antan', 'cat' => 'Pains', 'actif' => false]], 'magasins' => [['id' => '12', 'nom' => 'Halle']]],
 ];
-$chemin = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 // La bibliothèque d'API que le cockpit sert à Trooper (GET /trooper/routes : chemin → commentaire du routeur) : les routes
 // des tests et des questions d'origine, et deux routes fermées que Trooper doit écarter s'il les recevait.
 if ($chemin === '/consulant_bo/api/cockpit/trooper/routes') {

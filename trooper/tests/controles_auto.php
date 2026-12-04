@@ -1,33 +1,28 @@
 <?php
 // ============================================================================
 //  Trooper — les contrôles automatiques (29/11/2026, Sam : « certaines questions ont une API spécifique, avec un si oui
-//  et un si non ; la réponse peut être une notification, ou un SMS »). Faux cockpit, faux SMSAPI, SQLite.
+//  et un si non ; la réponse peut être une notification, ou un SMS »). Faux cockpit (port 18995, les connexions semées
+//  par outils_test.php), faux SMSAPI (18996), SQLite.
 //      php trooper/tests/controles_auto.php
 // ============================================================================
 declare(strict_types=1);
+require __DIR__ . '/outils_test.php';
 
 $ok = 0; $ko = 0;
 function ok(string $quoi, bool $vrai, string $detail = ''): void {
     global $ok, $ko;
     if ($vrai) { $ok++; echo "  ✓ $quoi\n"; } else { $ko++; echo "  ✗ $quoi" . ($detail !== '' ? " — $detail" : '') . "\n"; }
 }
-$tmp = sys_get_temp_dir() . '/trooper-ctrl-' . getmypid();
-@mkdir("$tmp/donnees", 0770, true);
-file_put_contents("$tmp/config.php", "<?php return ['dsn' => 'sqlite:$tmp/t.sqlite', 'user' => '', 'pass' => '', 'donnees' => '$tmp/donnees', 'boutiques' => '$tmp/aucune'];\n");
+$tmp = tr_test_config('ctrl');
 [$pk, $ps] = [18995, 18996];
-putenv("TROOPER_CONFIG=$tmp/config.php");
 putenv("FAUX_COCKPIT_JOURNAL=$tmp/cockpit.jsonl");
 putenv("TROOPER_SMSAPI_URL=http://127.0.0.1:$ps");
 putenv("FAUX_SMS_JOURNAL=$tmp/sms.jsonl");
-putenv('TROOPER_SANS_SYNCHRO_AUTO=1');
-$log = fn($n) => [1 => ['file', "$tmp/$n.log", 'a'], 2 => ['file', "$tmp/$n.log", 'a']];
-$fck = proc_open([PHP_BINARY, '-S', "127.0.0.1:$pk", __DIR__ . '/faux_cockpit.php'], $log('ck'), $x1, null, null);
-$sms = proc_open([PHP_BINARY, '-S', "127.0.0.1:$ps", __DIR__ . '/faux_smsapi.php'], $log('sms'), $x2, null, null);
-register_shutdown_function(function () use ($fck, $sms, $tmp) { proc_terminate($fck); proc_terminate($sms); exec('rm -rf ' . escapeshellarg($tmp)); });
-usleep(600000);
+tr_test_serveur(__DIR__ . '/faux_cockpit.php', $pk, $tmp);
+tr_test_serveur(__DIR__ . '/faux_smsapi.php', $ps, $tmp);
 require dirname(__DIR__) . '/src/tout.php';
 // le faux cockpit, par sa connexion (src/connexions.php)
-tr_connexion_ecrire('cockpit', "http://127.0.0.1:$pk/consulant_bo/api/cockpit", [], 'jeton-trooper-de-test-0123456789abcdef');
+tr_test_semer_connexions($pk);
 tr_reglage_ecrire('sms.smsapi_cle', 'sms-test-jeton-factice-1234567890', true);
 tr_reglage_ecrire('acces.pdg', '+32470000001');
 $fr = tr_personne_ecrire(['nom' => 'Franchisé Waterloo', 'telephone' => '+32470000014', 'profil' => 'franchise', 'magasins' => [['id' => 14, 'nom' => 'Waterloo']], 'actif' => true]);
@@ -112,6 +107,9 @@ ok('« rendues ? » : Waterloo, 1 photo jamais rendue → une notification au PD
 echo "Un refus du cockpit, dit en clair (pas « Magasin inconnu », pas un « HTTP 401 » nu)\n";
 [$t, $er] = tr_outil_executer('photos_taches', (object) ['magasin' => 'Waterloo'], []);
 ok('photos_taches, la route des photos fermée à Trooper (403) : « connexion au cockpit refusée pour cette route »', $er && str_contains($t, 'connexion au cockpit refusée pour cette route'), $t);
+$l = tr_controle_verifier(['chemin' => '/pwa/tasks/photos?shop={shop}&date={hier}', 'champ' => 'photos.#', 'operateur' => '>=', 'valeur' => '1'] + $c, false);
+ok('un contrôle magasin par magasin, la route fermée pour Waterloo (403) : sa ligne le dit en clair, Halle est lu', count($l) === 2 && $l[0]['valeur'] === 3
+    && $l[1]['magasin'] === 'Waterloo' && str_starts_with((string) $l[1]['erreur'], 'HTTP 403 : connexion au cockpit refusée pour cette route'), json_encode($l, JSON_UNESCAPED_UNICODE));
 tr_connexion_ecrire('cockpit', "http://127.0.0.1:$pk/consulant_bo/api/cockpit", ['url_formation' => "http://127.0.0.1:$pk/formation/api/cockpit"], 'jeton-perime-0123456789abcdef0123456789');
 [$t, $er] = tr_outil_executer('photos_taches', (object) ['magasin' => 'Halle'], []);
 ok('photos_taches, le jeton refusé (401) : « connexion au cockpit refusée », pas « Magasin inconnu »', $er && str_contains($t, 'connexion au cockpit refusée (le jeton')
@@ -119,6 +117,9 @@ ok('photos_taches, le jeton refusé (401) : « connexion au cockpit refusée »,
 $l = tr_controle_verifier($c, false);
 ok('un contrôle magasin par magasin, le jeton refusé : une ligne « Réseau » qui le dit (pas une liste vide)', count($l) === 1 && $l[0]['magasin'] === 'Réseau'
     && str_contains((string) $l[0]['erreur'], 'connexion au cockpit refusée'), json_encode($l, JSON_UNESCAPED_UNICODE));
+$l = tr_controle_verifier($g[0], false);
+ok('un contrôle qui lit tous les magasins d\'un coup (liste), le jeton refusé : « connexion au cockpit refusée », pas un « HTTP 401 » nu', count($l) === 1
+    && str_starts_with((string) $l[0]['erreur'], 'HTTP 401 : connexion au cockpit refusée (le jeton'), json_encode($l, JSON_UNESCAPED_UNICODE));
 [$t, $er] = tr_outil_executer('formation_ecrire', (object) ['methode' => 'PUT', 'chemin' => '/formation/modules/12', 'corps' => ['titre' => 'Accueil'], 'pourquoi' => 'essai du refus'], []);
 $act = tr_un("SELECT * FROM ai_tro_actions WHERE genre = 'formation' ORDER BY id DESC LIMIT 1");
 ok('formation_ecrire, le jeton refusé : « connexion à la Formation du cockpit refusée », dans la réponse et dans l\'action gardée', $er

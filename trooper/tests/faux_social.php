@@ -1,16 +1,16 @@
 <?php
 // Un faux module Social (dépôt marketing, api/social/src/troop.php) pour les tests : les Pages, le brouillon et son
-// aperçu, la publication. L'état (posts, publications) est gardé dans le fichier FAUX_SOCIAL_ETAT.
-// Le public du module : le catalogue du design system (extrait de tests/ds-catalogue.js) et ses images (PNG dessinés ici).
-$p = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+// aperçu, la publication. L'état (posts, publications) est gardé dans le fichier FAUX_SOCIAL_ETAT ; chaque requête est
+// notée dans FAUX_SOCIAL_ETAT.jsonl (méthode, adresse, jeton, cookie, autre identité).
+// Servi à la racine (tests/e2e_trooper.php) ou sous /api/v1/social et /api/v1/marketing (tests/e2e_connexions.php) :
+// le préfixe est retiré avant de router. Il EXIGE le jeton de Trooper (X-Trooper-Jeton), sauf pour son public : le
+// catalogue du design system (extrait de tests/ds-catalogue.js) et ses images (PNG dessinés ici).
+$f = (string) getenv('FAUX_SOCIAL_ETAT');
+$autre = implode(' ', array_filter([$_SERVER['HTTP_AUTHORIZATION'] ?? '', $_SERVER['HTTP_X_SERVICE_TOKEN'] ?? '', $_SERVER['HTTP_X_MARKETING_SERVICE'] ?? '']));
+if ($f !== '') file_put_contents("$f.jsonl", json_encode(['methode' => $_SERVER['REQUEST_METHOD'], 'uri' => $_SERVER['REQUEST_URI'], 'jeton' => $_SERVER['HTTP_X_TROOPER_JETON'] ?? '',
+    'cookie' => $_SERVER['HTTP_COOKIE'] ?? '', 'autre' => $autre]) . "\n", FILE_APPEND);
+$p = (string) preg_replace('#^/api/v1/(social|marketing)(?=/|$)#', '', (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
 if ($p === '/ds-catalogue.js') { header('Content-Type: text/javascript'); readfile(__DIR__ . '/ds-catalogue.js'); exit; }
-// Le Marketing (même faux serveur) : les boutiques et leur logo (Halle en a un, Corbais non).
-if ($p === '/catalogue-charter/checks') {
-    header('Content-Type: application/json');
-    echo json_encode(['success' => true, 'data' => ['shops' => [['id' => 1, 'erpShopId' => 4, 'name' => 'Halle', 'logoUrl' => 'http://127.0.0.1:18935/img/logo-halle.png'],
-        ['id' => 2, 'erpShopId' => 6, 'name' => 'Corbais', 'logoUrl' => null]]]]);
-    exit;
-}
 if (preg_match('#^/img/[\w/.-]+\.png$#', $p)) {
     file_put_contents((string) getenv('FAUX_SOCIAL_ETAT') . '.img', $p . "\n", FILE_APPEND);
     $im = imagecreatetruecolor(300, 120); imagefill($im, 0, 0, imagecolorallocate($im, 245, 239, 228));
@@ -18,7 +18,13 @@ if (preg_match('#^/img/[\w/.-]+\.png$#', $p)) {
 }
 header('Content-Type: application/json');
 if (($_SERVER['HTTP_X_TROOPER_JETON'] ?? '') !== 'jeton-trooper-de-test-0123456789abcdef') { http_response_code(401); echo json_encode(['error' => 'jeton de Trooper']); exit; }
-$f = (string) getenv('FAUX_SOCIAL_ETAT');
+// Le Marketing (même faux serveur) : les boutiques et leur logo (Halle en a un, Corbais non), le calendrier des campagnes.
+if ($p === '/catalogue-charter/checks') {
+    echo json_encode(['success' => true, 'data' => ['shops' => [['id' => 1, 'erpShopId' => 4, 'name' => 'Halle', 'logoUrl' => 'http://127.0.0.1:' . $_SERVER['SERVER_PORT'] . '/img/logo-halle.png'],
+        ['id' => 2, 'erpShopId' => 6, 'name' => 'Corbais', 'logoUrl' => null]]]]);
+    exit;
+}
+if ($p === '/campaigns/calendar') { echo json_encode(['campagnes' => [['id' => 3, 'titre' => 'Galette des rois', 'du' => '2027-01-02', 'au' => '2027-01-15']]], JSON_UNESCAPED_UNICODE); exit; }
 $etat = is_file($f) ? (json_decode((string) file_get_contents($f), true) ?: []) : [];
 $etat += ['posts' => [], 'publications' => 0];
 $pages = [['id' => 'marque', 'nom' => "L'Atelier By", 'marque' => true, 'facebook' => true, 'langues' => ['fr', 'nl']],
@@ -26,7 +32,7 @@ $pages = [['id' => 'marque', 'nom' => "L'Atelier By", 'marque' => true, 'faceboo
     ['id' => '5', 'nom' => 'Wavre', 'marque' => false, 'facebook' => false, 'langues' => ['fr']],
     ['id' => '7', 'nom' => 'Ninove', 'marque' => false, 'facebook' => true, 'langues' => ['nl']]];
 $noms = array_column($pages, 'nom', 'id');
-$chemin = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$chemin = $p;
 $corps = json_decode((string) file_get_contents('php://input'), true) ?: [];
 $rendre = function (array $p) use ($noms): array {
     return ['post' => ['id' => $p['id'], 'titre' => $p['titre'], 'statut' => $p['statut'], 'publieLe' => $p['publieLe'] ?? null,

@@ -123,6 +123,9 @@ function tr_ordonnancer(): void {
 function tr_parent_avancer(array $p): void {
     $enf = tr_tous('SELECT * FROM ai_tro_missions WHERE parent_id = ? ORDER BY id', [(int) $p['id']]);
     $n = count($enf);
+    // Un parent tout juste créé n'a pas encore ses enfants (tr_mission_enfant suit tr_mission_parent) : un autre processus
+    // qui ordonnance entre les deux le finissait vide (« Mission accomplie. », un rapport sans son bilan). Une minute de grâce.
+    if (!$n && strtotime((string) $p['cree']) > time() - 60) return;
     $faits = count(array_filter($enf, fn($e) => in_array($e['statut'], TR_TERMINES, true)));
     $prog = $n ? (int) round(array_sum(array_map(fn($e) => in_array($e['statut'], TR_TERMINES, true) ? 100 : (int) $e['progression'], $enf)) / $n) : 0;
     $etape = '';

@@ -134,6 +134,7 @@ if (str_contains($texteUser, 'brefs')) { $outil('affiner_caractere', ['type' => 
 if (str_contains($texteUser, 'refus')) { $fin('refusal'); exit; }
 if (str_contains($texteUser, 'lis le marketing')) { $outil('cockpit_lire', ['chemin' => '/marketing/mesure', 'parametres' => ['mois' => '2026-11']]); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'lance le cron marketing')) { $outil('cockpit_lire', ['chemin' => '/marketing/newsletter/cron']); $fin('tool_use'); exit; }
+if (str_contains($texteUser, 'liste des magasins')) { $outil('cockpit_lire', ['chemin' => '/stores']); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'ventes de la semaine')) { $outil('cockpit_lire', ['chemin' => '/ventes/semaine', 'parametres' => ['shop' => '12']]); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'calendrier du module')) { $outil('marketing_module_lire', ['chemin' => '/campaigns/calendar']); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'site public')) { $outil('landing_lire', ['route' => 'seasons']); $fin('tool_use'); exit; }

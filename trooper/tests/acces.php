@@ -2,36 +2,34 @@
 // ============================================================================
 //  Trooper — l'accès (29/11/2026, Sam : « je l'ouvre à moi, aux franchisés et aux consultants » ; connexion par
 //  l'ERP, budget au back office, périmètre réglé par personne) : profils, fonctions, budget, connexion, cloisonnement,
-//  back office, graphiques. Sans réseau : SQLite, faux ERP (faux_erp.php), faux Claude (faux_claude.php), vraies pages.
+//  back office, graphiques. Sans réseau : SQLite, faux ERP (faux_erp.php), faux Claude (faux_claude.php), faux cockpit
+//  (faux_cockpit.php, connexions semées par outils_test.php : les outils du cockpit existent, le franchisé ne les a pas),
+//  vraies pages. Ports 18944 à 18947.
 //      php trooper/tests/acces.php
 // ============================================================================
 declare(strict_types=1);
+require __DIR__ . '/outils_test.php';
 
 $ok = 0; $ko = 0;
 function ok(string $quoi, bool $vrai, string $detail = ''): void {
     global $ok, $ko;
     if ($vrai) { $ok++; echo "  ✓ $quoi\n"; } else { $ko++; echo "  ✗ $quoi" . ($detail !== '' ? " — $detail" : '') . "\n"; }
 }
-$tmp = sys_get_temp_dir() . '/trooper-acces-' . getmypid();
-@mkdir("$tmp/donnees", 0770, true);
-file_put_contents("$tmp/config.php", "<?php return ['dsn' => 'sqlite:$tmp/t.sqlite', 'user' => '', 'pass' => '', 'donnees' => '$tmp/donnees', 'boutiques' => '$tmp/aucune'];\n");
+$tmp = tr_test_config('acces');
 $site = dirname(__DIR__) . '/public';
-[$pe, $ps, $pc] = [18941, 18942, 18943];
-putenv("TROOPER_CONFIG=$tmp/config.php");
+[$pe, $ps, $pc, $pk] = [18944, 18945, 18946, 18947];
 putenv("TROOPER_ERP_URL=http://127.0.0.1:$pe/api/v1");
 putenv("TROOPER_ANTHROPIC_URL=http://127.0.0.1:$pc");
 putenv("FAUX_JOURNAL=$tmp/claude.jsonl");
 putenv("FAUX_ERP_JOURNAL=$tmp/erp.jsonl");
-putenv('TROOPER_SANS_SYNCHRO_AUTO=1');
-foreach (['ANTHROPIC_API_KEY', 'WSM_ANTHROPIC_API_KEY', 'GITHUB_TOKEN'] as $e) putenv($e);
-$log = fn($n) => [1 => ['file', "$tmp/$n.log", 'a'], 2 => ['file', "$tmp/$n.log", 'a']];
-$erp = proc_open([PHP_BINARY, '-S', "127.0.0.1:$pe", __DIR__ . '/faux_erp.php'], $log('erp'), $x1, null, null);
-$cla = proc_open([PHP_BINARY, '-S', "127.0.0.1:$pc", __DIR__ . '/faux_claude.php'], $log('claude'), $x2, null, null);
-$srv = proc_open([PHP_BINARY, '-S', "127.0.0.1:$ps", '-t', $site], $log('site'), $x3, $site, null);
-register_shutdown_function(function () use ($erp, $cla, $srv, $tmp) { proc_terminate($erp); proc_terminate($cla); proc_terminate($srv); exec('rm -rf ' . escapeshellarg($tmp)); });
-usleep(700000);
+putenv("FAUX_COCKPIT_JOURNAL=$tmp/cockpit.jsonl");
+tr_test_serveur(__DIR__ . '/faux_erp.php', $pe, $tmp);
+tr_test_serveur(__DIR__ . '/faux_claude.php', $pc, $tmp);
+tr_test_serveur(__DIR__ . '/faux_cockpit.php', $pk, $tmp);
+tr_test_serveur($site, $ps, $tmp);
 require dirname(__DIR__) . '/src/tout.php';
 tr_reglage_ecrire('anthropic.cle', 'sk-ant-test-cle-factice-123456', true);
+tr_test_semer_connexions($pk);
 
 /** Une requête HTTP à la page, avec le cookie de la personne ($qui). Rend [code, json]. */
 function http(string $qui, string $chemin, ?array $corps = null): array {
@@ -51,7 +49,10 @@ ok('le PDG a toutes les fonctions', count(tr_fonctions_de(tr_personne_pdg())) ==
 ok('un franchisé a celles de son profil (KPI, commandes, graphiques, Formation)', tr_fonctions_de($f) === ['kpi_magasins', 'commandes', 'graphiques', 'formation_lire']);
 ok('une fonction ajoutée, une retirée', tr_fonctions_de(['plus' => ['web'], 'moins' => ['commandes']] + $f) === ['kpi_magasins', 'graphiques', 'formation_lire', 'web']);
 ok('suspendu : aucune fonction', tr_fonctions_de(['actif' => 0] + $f) === []);
+$tous = array_column(tr_outils('troop'), 'name');
+ok('les connexions semées : le PDG a les outils du cockpit et de la Formation', !array_diff(['cockpit_lire', 'formation_lire', 'formation_ecrire', 'photos_taches'], $tous), implode(',', $tous));
 $noms = array_column(tr_outils_permis(array_merge(tr_outils('troop'), [['name' => 'web_search'], ['name' => 'erp_mes_magasins']]), $f), 'name');
+ok('le franchisé : la Formation en lecture, pas en écriture', in_array('formation_lire', $noms, true) && !in_array('formation_ecrire', $noms, true), implode(',', $noms));
 ok('ses outils : le graphique et ses magasins, pas la mémoire, le code, les SMS ni le cockpit', in_array('graphique', $noms, true) && in_array('erp_mes_magasins', $noms, true)
     && !array_intersect($noms, ['chercher_memoire', 'noter', 'lire_fichier', 'envoyer_sms', 'cockpit_lire', 'web_search', 'preparer_post_facebook']), implode(',', $noms));
 tr_moi_poser($f);
@@ -125,7 +126,7 @@ $corps = $req[0]['corps'] ?? $req[0]['body'] ?? $req[0] ?? [];
 $outils = array_column($corps['tools'] ?? [], 'name');
 $sys = (string) ($corps['system'][0]['text'] ?? '');
 ok('budget ouvert : Claude est appelé', count($req) >= 1 && str_contains($r, 'event: fin'), substr($r, -300));
-ok('Claude ne reçoit que SES outils (ses magasins, graphiques, Formation)', in_array('erp_mes_magasins', $outils, true) && in_array('graphique', $outils, true)
+ok('Claude ne reçoit que SES outils (ses magasins, graphiques, Formation)', in_array('erp_mes_magasins', $outils, true) && in_array('graphique', $outils, true) && in_array('formation_lire', $outils, true)
     && !array_intersect($outils, ['chercher_memoire', 'cockpit_lire', 'lire_fichier', 'envoyer_sms', 'lancer_mission', 'web_search']), implode(',', $outils));
 ok('le prompt dit à qui il parle et ce qui reste au siège', str_contains($sys, 'Tu ne parles PAS au PDG') && str_contains($sys, 'Halle (#4)'));
 $conv = tr_un('SELECT * FROM ai_tro_conversations ORDER BY id DESC LIMIT 1');
