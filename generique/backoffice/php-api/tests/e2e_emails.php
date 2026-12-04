@@ -553,5 +553,71 @@ ok('clé : file comme wsm_ai_mail (trooper, trooper:<clé>, wyslana)', $row && $
 ok('adresse invalide : faux, comme wsm_ai_mail', wsm_ai_email($pdo, 'connexion', 'pas-une-adresse', ['lien' => 'https://x.test/k']) === false);
 ok('type inconnu : faux, sans exception', wsm_ai_email($pdo, 'inconnu', 'a@b.test', []) === false);
 
+echo "\n-- 3b. garde-fous : images démesurées, cache des logos effacé avec eux --\n";
+// Un PNG au IHDR forgé : petit sur disque, dimensions énormes annoncées ; rembourré au-delà de 200 Ko (chemin GD).
+$pngForge = function (int $w, int $h, int $bourre = 210 * 1024): string {
+    $chunk = fn(string $t, string $d) => pack('N', strlen($d)) . $t . $d . pack('N', crc32($t . $d));
+    return "\x89PNG\r\n\x1a\n" . $chunk('IHDR', pack('NNCCCCC', $w, $h, 8, 2, 0, 0, 0))
+         . $chunk('tEXt', "Comment\0" . str_repeat('a', $bourre)) . $chunk('IDAT', gzcompress("\0\0\0\0")) . $chunk('IEND', '');
+};
+$idB = wsm_ai_firma_creer($pdo, 'Bombe Logo', 'bombe@exemple.test', 'essai');
+$fB = wsm_ai_firma($pdo, $idB);
+$lB = $logo((int) $fB['marque_id'], 'logo_principal', $pngForge(40000, 40000), 'png', 'image/png');
+ok('bombe : getimagesize annonce 40000 x 40000', (getimagesize($lB['chemin'])[0] ?? 0) === 40000);
+ok('bombe : plus de 16 Mpx, pas de logo', wsm_ai_email_habillage($pdo, 'essai_fin', ['firma' => $fB])['logo'] === null);
+$r = wsm_ai_email($pdo, 'essai_fin', 'bombe@exemple.test', ['entreprise' => 'Bombe Logo', 'date' => 'd', 'lien' => 'https://x.test/a'], ['firma' => $fB]);
+$m = $dernier();
+ok('bombe : l\'e-mail part, nom en texte, sans image', $r === true && str_contains($m['html'], 'Bombe Logo') && !str_contains($m['html'], 'cid:logo') && $m['images'] === []);
+// Un vrai WebP uni de 4100 x 4100 (16,8 Mpx) : quelques Ko sur disque, que GD décoderait en 67 Mo.
+$webpUni = function (int $w, int $h): string {
+    $im = imagecreatetruecolor($w, $h); imagefilledrectangle($im, 0, 0, $w - 1, $h - 1, 0x33AA55);
+    ob_start(); imagewebp($im, null, 80); imagedestroy($im); return (string) ob_get_clean();
+};
+$wGros = $webpUni(4100, 4100);
+$lWg = $logo((int) $fB['marque_id'], 'logo_principal', $wGros, 'webp', 'image/webp');
+ok('bombe WebP : petit fichier (moins de 200 Ko), 16,8 Mpx annoncés', strlen($wGros) < 200 * 1024 && getimagesize($lWg['chemin'])[0] === 4100, strlen($wGros));
+ok('bombe WebP : plus de 16 Mpx, pas de logo', wsm_ai_email_habillage($pdo, 'essai_fin', ['firma' => $fB])['logo'] === null);
+// Sous le plafond de pixels (9 Mpx) mais au-delà de la mémoire restante : écarté avant GD. Sans le garde-fou,
+// imagecreatefromwebp réserverait 36 Mo sous une limite de +32 Mo : erreur fatale, e-mail perdu.
+$lM = $logo((int) $fB['marque_id'], 'logo_principal', $webpUni(3000, 3000), 'webp', 'image/webp');
+$limite = ini_get('memory_limit');
+ini_set('memory_limit', (string) (memory_get_usage() + 32 * 1048576));
+$avecPeu = wsm_ai_email_logo_fichier(wsm_ai_media($pdo, $lM['id']));
+$rPeu = wsm_ai_email($pdo, 'essai_fin', 'bombe@exemple.test', ['entreprise' => 'Bombe Logo', 'date' => 'd', 'lien' => 'https://x.test/b'], ['firma' => $fB]);
+ini_set('memory_limit', (string) $limite);
+ok('mémoire : 9 Mpx sous une limite serrée, pas de logo, pas d\'erreur fatale', $avecPeu === null);
+ok('mémoire : l\'e-mail part quand même, nom en texte', $rPeu === true && !str_contains($dernier()['html'], 'cid:logo') && str_contains($dernier()['html'], 'Bombe Logo'));
+ok('mémoire : avec assez de mémoire, le même logo est converti', ($aise = wsm_ai_email_logo_fichier(wsm_ai_media($pdo, $lM['id']))) !== null && getimagesize($aise['chemin'])[0] === 3000);
+ok('mémoire : estimation', wsm_ai_email_memoire_suffit(1024) && !wsm_ai_email_memoire_suffit(PHP_INT_MAX >> 2) || ini_get('memory_limit') === '-1');
+ok('mémoire : sans limite (-1), toujours assez', (function () { $l = ini_get('memory_limit'); ini_set('memory_limit', '-1'); $r = wsm_ai_email_memoire_suffit(PHP_INT_MAX >> 2); ini_set('memory_limit', (string) $l); return $r; })());
+
+// Le cache des logos part avec le média (suppression dans la médiathèque).
+$cacheDe = fn(array $l) => glob($mediaDir . '/cache-email/*-' . pathinfo($l['chemin'], PATHINFO_FILENAME) . '-*') ?: [];
+$idS = wsm_ai_firma_creer($pdo, 'Logo Supprime', 'suppr@exemple.test', 'essai');
+$fS = wsm_ai_firma($pdo, $idS);
+$lS = $logo((int) $fS['marque_id'], 'logo_principal', $pngImg(700, 400, true), 'png', 'image/png');
+$cS = (string) (wsm_ai_email_habillage($pdo, 'essai_fin', ['firma' => $fS])['logo']['chemin'] ?? '');
+ok('suppression : une copie en cache existe', $cS !== '' && is_file($cS) && count($cacheDe($lS)) === 1, $cS);
+// Un fichier temporaire d'une autre requête en cours n'est pas effacé par le ménage des anciennes copies…
+$tmpAutre = $cS . '.tmp-deadbeef'; file_put_contents($tmpAutre, 'x');
+touch($lS['chemin'], time() + 20); clearstatcache();
+$cS2 = (string) (wsm_ai_email_habillage($pdo, 'essai_fin', ['firma' => $fS])['logo']['chemin'] ?? '');
+ok('ménage : l\'ancienne copie effacée, le .tmp- d\'une autre requête gardé', $cS2 !== $cS && !is_file($cS) && is_file($cS2) && is_file($tmpAutre));
+$mS = wsm_ai_membre($pdo, $idS, 'suppr@exemple.test');
+[$okS, $msgS] = wsm_ai_media_supprimer($pdo, $fS, $mS, $lS['id']);
+ok('suppression : média supprimé', $okS === true, $msgS);
+ok('suppression : plus aucune copie en cache (ni temporaire)', $cacheDe($lS) === [] && !is_file($cS2), $cacheDe($lS));
+ok('suppression : la copie d\'un autre logo reste', is_file((string) (wsm_ai_email_habillage($pdo, 'essai_fin', ['firma' => $fG])['logo']['chemin'] ?? '')));
+
+// Le cache part aussi à la purge de l'entreprise (dernier client de la marque : les médias de la marque sont effacés).
+$idP = wsm_ai_firma_creer($pdo, 'Logo Purge', 'purge@exemple.test', 'essai');
+$fP = wsm_ai_firma($pdo, $idP);
+$lP = $logo((int) $fP['marque_id'], 'logo_principal', $pngImg(700, 400, true), 'png', 'image/png');
+$cP = (string) (wsm_ai_email_habillage($pdo, 'essai_fin', ['firma' => $fP])['logo']['chemin'] ?? '');
+ok('purge : une copie en cache existe', $cP !== '' && is_file($cP));
+[$okP, $msgP] = wsm_ai_purger($pdo, $idP, 'e2e', 'test');
+ok('purge : faite, logo effacé', $okP === true && !is_file($lP['chemin']), $msgP);
+ok('purge : plus aucune copie en cache', $cacheDe($lP) === [] && !is_file($cP), $cacheDe($lP));
+
 echo "\n$pass réussis, $fail échoués\n";
 exit($fail ? 1 : 0);

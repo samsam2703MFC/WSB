@@ -271,6 +271,16 @@ const WSM_AI_EMAIL_LARGEUR = 600;
 const WSM_AI_EMAIL_LOGO_MAX = 200 * 1024;    // au-delà : réduit à 400 px de large
 const WSM_AI_EMAIL_LOGO_LARGEUR = 400;
 const WSM_AI_EMAIL_TROOP = 120;              // affiché à 120 px, PNG de 240 px
+const WSM_AI_EMAIL_LOGO_PIXELS = 16000000;   // au-delà, l'image n'est pas décodée
+
+/** La mémoire restante (memory_limit) suffit-elle pour $octets de plus ? Sans limite (-1) : oui. */
+function wsm_ai_email_memoire_suffit(int $octets): bool {
+    $l = trim((string) ini_get('memory_limit'));
+    if ($l === '' || $l === '-1') return true;
+    $n = (int) $l;
+    $n *= match (strtolower(substr($l, -1))) { 'g' => 1073741824, 'm' => 1048576, 'k' => 1024, default => 1 };
+    return $n <= 0 || memory_get_usage() + $octets < $n;
+}
 
 /** Le libellé du bouton d'un type (court, traduit). */
 function wsm_ai_email_bouton_libelle(string $type): string {
@@ -299,7 +309,10 @@ function wsm_ai_email_contraste_blanc(string $hex): float {
  * Un logo de la médiathèque prêt pour un e-mail : PNG, JPEG ou GIF d'après son contenu. Plus de
  * 200 Ko : réduit à 400 px de large par GD. Un WebP (le format où la médiathèque range les logos
  * quand GD le sait) est converti en PNG par GD. Les copies vont dans le dossier privé des médias
- * (cache-email/<id>-<mtime>-<octets>), refaites quand le logo change. null si rien d'utilisable.
+ * (cache-email/<id>-<fichier>-<mtime>-<octets>), refaites quand le logo change, effacées avec le média
+ * (wsm_ai_media_cache_email_effacer). Une image trop grande pour être décodée sans risque (plus de
+ * 16 millions de pixels, ou plus que la mémoire restante) est écartée : le nom de la marque en texte.
+ * null si rien d'utilisable.
  * @return ?array{chemin:string, mime:string}
  */
 function wsm_ai_email_logo_fichier(array $media): ?array {
@@ -309,17 +322,25 @@ function wsm_ai_email_logo_fichier(array $media): ?array {
     if (!is_file($chemin) || !is_readable($chemin)) return null;
     $info = @getimagesize($chemin);
     $type = (int) ($info[2] ?? 0);
+    // Garde-fou : un petit fichier très compressé peut annoncer des dimensions énormes, et GD réserverait
+    // largeur × hauteur × 4 octets. Dépasser memory_limit est une erreur fatale (pas un Throwable) : l'e-mail serait perdu.
+    $w = (int) ($info[0] ?? 0); $h = (int) ($info[1] ?? 0);
+    if ($w <= 0 || $h <= 0 || $w * $h > WSM_AI_EMAIL_LOGO_PIXELS) return null;
     $mimes = [IMAGETYPE_PNG => 'image/png', IMAGETYPE_JPEG => 'image/jpeg', IMAGETYPE_GIF => 'image/gif'];
     $octets = (int) filesize($chemin);
     if (isset($mimes[$type]) && $octets <= WSM_AI_EMAIL_LOGO_MAX) return ['chemin' => $chemin, 'mime' => $mimes[$type]];
     if (!isset($mimes[$type]) && $type !== IMAGETYPE_WEBP) return null;   // SVG, autre : le nom en texte
     if (!extension_loaded('gd')) return null;                             // sans GD, pas de logo
+    // L'image décodée, puis sa copie (réduite à 400 px au-delà de 200 Ko) : environ 5 octets par pixel chacune.
+    $nwEstime = $octets > WSM_AI_EMAIL_LOGO_MAX ? min($w, WSM_AI_EMAIL_LOGO_LARGEUR) : $w;
+    if (!wsm_ai_email_memoire_suffit(5 * ($w * $h + $nwEstime * (int) ceil($nwEstime * $h / $w)))) return null;
 
     $jpeg = $type === IMAGETYPE_JPEG;
     $dir = wsm_ai_media_dir() . '/cache-email';
     if (!is_dir($dir) && !@mkdir($dir, 0775, true)) return null;
     $id = (int) ($media['id'] ?? 0);
-    $cible = $dir . '/' . $id . '-' . (int) filemtime($chemin) . '-' . $octets . ($jpeg ? '.jpg' : '.png');
+    $prefixe = $dir . '/' . $id . '-' . pathinfo($fichier, PATHINFO_FILENAME) . '-';
+    $cible = $prefixe . (int) filemtime($chemin) . '-' . $octets . ($jpeg ? '.jpg' : '.png');
     $mime = $jpeg ? 'image/jpeg' : 'image/png';
     if (is_file($cible)) return ['chemin' => $cible, 'mime' => $mime];
 
@@ -339,10 +360,12 @@ function wsm_ai_email_logo_fichier(array $media): ?array {
             imagefill($dst, 0, 0, imagecolorallocatealpha($dst, 0, 0, 0, 127));
         }
         imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
-        $tmp = $cible . '.tmp';
+        $tmp = $cible . '.tmp-' . bin2hex(random_bytes(4));   // propre à cette requête : deux envois en même temps ne se marchent pas dessus
         $ok = $jpeg ? @imagejpeg($dst, $tmp, 85) : @imagepng($dst, $tmp, 9);
         imagedestroy($dst);
-        return $ok && @rename($tmp, $cible);
+        if ($ok && @rename($tmp, $cible)) return true;
+        @unlink($tmp);
+        return false;
     };
     $largeur = $octets > WSM_AI_EMAIL_LOGO_MAX ? min($w, WSM_AI_EMAIL_LOGO_LARGEUR) : $w;
     $ok = $ecrire($largeur);
@@ -351,7 +374,8 @@ function wsm_ai_email_logo_fichier(array $media): ?array {
     imagedestroy($src);
     if (!$ok) { @unlink($cible); return null; }
     @chmod($cible, 0644);
-    foreach (glob($dir . '/' . $id . '-*') ?: [] as $vieux) if ($vieux !== $cible) @unlink($vieux);
+    // Les anciennes copies de ce logo ; jamais le fichier temporaire d'une autre requête en cours.
+    foreach (glob($prefixe . '*') ?: [] as $vieux) if ($vieux !== $cible && !str_contains(basename($vieux), '.tmp-')) @unlink($vieux);
     return ['chemin' => $cible, 'mime' => $mime];
 }
 

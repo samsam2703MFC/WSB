@@ -858,6 +858,7 @@ function wsm_ai_marques_effacer_fichiers(array $noms): void {
         if (!wsm_ai_media_nom_valide((string) $n)) continue;
         $chemin = wsm_ai_media_dir() . '/' . $n;
         if (file_exists($chemin) && !@unlink($chemin)) error_log('wsm_ai_marques_effacer_fichiers : impossible d\'effacer ' . $chemin);
+        wsm_ai_media_cache_email_effacer((string) $n);   // et ses copies pour les e-mails
     }
 }
 
