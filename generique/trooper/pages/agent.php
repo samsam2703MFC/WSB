@@ -6,12 +6,18 @@ $p = wsm_ai_poste($pdo, (int) $f['id'], (int) ($_GET['id'] ?? 0));
 if (!$p || !$p['agent'] || !wsm_ai_peut($m, 'utiliser', $p)) tr_aller('mes-agents', [], t('Agent introuvable ou non ouvert pour vous.'), 'err');
 
 if (tr_post()) {
-    [$ok, $msg, $id] = wsm_ai_tache_creer($pdo, $f, $p, $m, (string) ($_POST['fonction'] ?? ''), (string) ($_POST['demande'] ?? ''));
+    // Les contacts cochés ne servent qu'à « Envoyer un SMS » (wsm_ai_tache_creer les ignore pour les autres fonctions).
+    [$ok, $msg, $id] = wsm_ai_tache_creer($pdo, $f, $p, $m, (string) ($_POST['fonction'] ?? ''), (string) ($_POST['demande'] ?? ''), ['contacts' => (array) ($_POST['contacts'] ?? [])]);
     if (!$ok) { tr_flash($msg, 'err'); }
     else { tr_flash($msg !== '' ? $msg : t('Demande transmise.'), 'ok'); tr_executer_puis($id, 'tache', ['id' => $id]); }
 }
 $et = wsm_ai_poste_etat($pdo, $f, $p);
 $fonctions = wsm_ai_fonctions($pdo, $p);
+// « Envoyer un SMS » : la liste des contacts qui peuvent recevoir un SMS, à cocher (20 au plus).
+$fnSms = null;
+foreach ($fonctions as $x) if ($x['id'] === 'envoyer-sms' && $x['dispo']) $fnSms = $x;
+$smsContacts = $fnSms ? array_values(array_filter(wsm_ai_smsc_contacts($pdo, (int) $f['id']), 'wsm_ai_smsc_envoyable')) : [];
+$smsCoches = array_map('intval', array_filter((array) ($_POST['contacts'] ?? []), 'is_scalar'));
 $b = wsm_ai_budget($pdo, $f, $p);
 $taches = wsm_ai_taches($pdo, (int) $f['id'], $m, ['poste_id' => $p['id']], 10);
 $sel = (string) ($_POST['fonction'] ?? $_GET['fonction'] ?? '');
@@ -42,6 +48,14 @@ tr_head($p['agent']['nom'], $ctx, 'mes-agents');
     <?php if (!empty($p['def']['exemples'])): ?>
       <div class="exemples petit"><span class="doux"><?= e(t('Exemples :')) ?></span>
         <?php foreach ($p['def']['exemples'] as $x): ?><button type="button" class="exemple" data-texte="<?= e($x) ?>"><?= e($x) ?></button><?php endforeach; ?></div>
+    <?php endif; ?>
+    <?php if ($fnSms): ?>
+    <fieldset id="sms-contacts"><legend><?= e(t('Contacts (pour %s)', $fnSms['nom'])) ?></legend>
+      <p class="doux petit"><?= e(t('Cochez de 1 à 20 contacts. Seuls ceux qui ont accepté de recevoir vos SMS sont listés.')) ?>
+        <?= e(t('Choisissez les contacts ici : inutile d\'écrire leur nom ou leur numéro dans la demande.')) ?></p>
+      <?php foreach ($smsContacts as $c): ?><label class="coche"><input type="checkbox" name="contacts[]" value="<?= (int) $c['id'] ?>"<?= in_array((int) $c['id'], $smsCoches, true) ? ' checked' : '' ?>> <?= e((string) $c['nom']) ?>
+        <small class="doux"><?= e(wsm_ai_tel_masque((string) $c['telephone'])) ?><?= (string) $c['magasin_nom'] !== '' ? ' · ' . e((string) $c['magasin_nom']) : '' ?></small></label><?php endforeach; ?>
+    </fieldset>
     <?php endif; ?>
     <div><button class="btn primaire" type="submit"><?= e(t('Confier à %s', $p['agent']['nom'])) ?></button></div>
   </form>
@@ -78,5 +92,15 @@ tr_head($p['agent']['nom'], $ctx, 'mes-agents');
 document.querySelectorAll('.exemple').forEach(function (b) {
   b.addEventListener('click', function () { var t = document.getElementById('demande'); t.value = b.getAttribute('data-texte'); t.focus(); });
 });
+(function () {   // les contacts SMS : visibles pour « Envoyer un SMS » seulement, 20 cases au plus
+  var s = document.querySelector('select[name=fonction]'), b = document.getElementById('sms-contacts');
+  if (!s || !b) return;
+  var cases = b.querySelectorAll('input[type=checkbox]');
+  var maj = function () { b.hidden = s.value !== 'envoyer-sms'; };
+  var limite = function () { var n = b.querySelectorAll('input:checked').length; cases.forEach(function (c) { c.disabled = !c.checked && n >= 20; }); };
+  s.addEventListener('change', maj);
+  cases.forEach(function (c) { c.addEventListener('change', limite); });
+  maj(); limite();
+})();
 </script>
 <?php tr_foot();

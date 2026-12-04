@@ -168,6 +168,8 @@ function pagesClient() {
         { nom: 'taches', url: T('taches'), roles: tous },
         { nom: 'tache', url: (l) => `/trooper/?p=tache&id=${SEED.a_valider[0]}&lang=${l}`, roles: ['proprio'] },
         { nom: 'tache-demo', url: (l) => `/trooper/?p=tache&id=${SEED.tache}&lang=${l}`, roles: ['proprio', 'membre'] },
+        { nom: 'tache-sms', url: (l) => `/trooper/?p=tache&id=${SEED.sms[0]}&lang=${l}`, roles: ['proprio'] },
+        { nom: 'tache-sms-validee', url: (l) => `/trooper/?p=tache&id=${SEED.sms[1]}&lang=${l}`, roles: ['proprio'] },
         { nom: 'validations', url: T('validations'), roles: tous },
         { nom: 'automatisations', url: T('automatisations'), roles: tous },
         { nom: 'admin', url: T('admin'), roles: tous },

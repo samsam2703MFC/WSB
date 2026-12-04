@@ -563,7 +563,7 @@ function wsm_ai_fb_proposition_rendre(PDO $pdo, string $cond, array $params): vo
         $u = $pdo->prepare("UPDATE wsm_ai_posts_fb SET retrait = '' WHERE page_ref = ? AND post_id = ? AND retrait = 'propose'");
         foreach ($st->fetchAll(PDO::FETCH_COLUMN) ?: [] as $json) {
             foreach ((array) (json_decode((string) $json, true)['appels'] ?? []) as $a) {
-                if (($a['op'] ?? '') !== 'fb_supprimer' || !empty($a['args']['demo']) || (int) ($a['args']['page_ref'] ?? 0) <= 0) continue;
+                if (!wsm_ai_appel_interne($a, 'fb_supprimer') || !empty($a['args']['demo']) || (int) ($a['args']['page_ref'] ?? 0) <= 0) continue;
                 $u->execute([(int) $a['args']['page_ref'], (string) $a['args']['post_id']]);
             }
         }
@@ -696,7 +696,7 @@ function wsm_ai_fb_garder(PDO $pdo, array $firma, array $appels): void {
     $marque = wsm_ai_marque_de($pdo, $firma);
     if (!$marque) return;
     foreach ($appels as $a) {
-        if (($a['op'] ?? '') !== 'fb_supprimer' || !empty($a['args']['demo'])) continue;
+        if (!wsm_ai_appel_interne($a, 'fb_supprimer') || !empty($a['args']['demo'])) continue;
         $ref = (int) ($a['args']['page_ref'] ?? 0);
         if ($ref > 0 && wsm_ai_fb_page($pdo, (int) $marque['id'], $ref)) wsm_ai_fb_retrait_poser($pdo, $ref, (string) ($a['args']['post_id'] ?? ''), 'garde');
     }

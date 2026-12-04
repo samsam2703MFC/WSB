@@ -353,6 +353,8 @@ const TR_JOURNAL = [
     'marque_rattachee' => 'Rattachement à la marque', 'marque_detachee' => 'Départ de la marque', 'invitation_envoyee' => 'Invitation envoyée',
     'charte_lue' => 'Charte lue', 'charte_importee' => 'Charte importée', 'charte_modifiee' => 'Charte modifiée',
     'magasin_cree' => 'Magasin créé', 'magasin_modifie' => 'Magasin modifié', 'magasin_supprime' => 'Magasin supprimé',
+    'sms_contact_ajoute' => 'Contact SMS ajouté', 'sms_contact_desinscrit' => 'Contact SMS désinscrit', 'sms_contact_efface' => 'Contact SMS effacé',
+    'sms_envoye' => 'SMS envoyé', 'sms_echec' => 'SMS en échec', 'sms_debit_echec' => 'Débit d\'un SMS non écrit',
     'media_ajoute' => 'Média ajouté', 'media_modifie' => 'Média modifié', 'media_supprime' => 'Média supprimé',
     'fb_page_liee' => 'Page Facebook liée', 'fb_page_deliee' => 'Page Facebook déliée',
     'fb_post_supprime' => 'Post Facebook supprimé', 'fb_post_echec' => 'Suppression d\'un post Facebook en échec',
@@ -390,6 +392,7 @@ function tr_menu(array $ctx): array {
     $admin = ['admin' => t('Mise en route'), 'entreprise' => t('Entreprise'), 'marque' => t('Marque'), 'mediatheque' => t('Médiathèque'), 'magasins' => t('Magasins'), 'agents' => t('Agents'), 'connaissances' => t('Connaissances'), 'connexions' => t('Connexions'),
               'equipe' => t('Équipe'), 'conso' => t('Consommation'), 'recharge' => t('Recharger'), 'abonnement' => t('Abonnement'), 'confidentialite' => t('Confidentialité')];
     // Un collaborateur voit la consommation en lecture seule (le solde) : une entrée dans son menu.
+    if ($ctx['firma'] && $ctx['membre'] && wsm_ai_smsc_peut(tr_pdo(), $ctx['firma'], $ctx['membre'])) $travail['contacts'] = t('Contacts SMS');
     if (!tr_admin($ctx)) $travail['conso'] = t('Consommation');
     return [t('Travail') => $travail] + (tr_admin($ctx) ? [t('Administration') => $admin] : []);
 }

@@ -68,7 +68,7 @@ tr_head(t('Automatisations'), $ctx, 'automatisations');
     <div class="deux">
       <label><?= e(t('Nom')) ?> <input type="text" name="nom" required maxlength="200" placeholder="<?= e(t('Rapport commercial du lundi')) ?>" value="<?= tr_val('nom') ?>"></label>
       <label><?= e(t('Agent et fonction')) ?> <select name="fonction_choix" id="fonction_choix" required>
-        <?php foreach ($postes as $p): foreach (wsm_ai_fonctions($pdo, $p) as $x): if (!$x['dispo']) continue; ?>
+        <?php foreach ($postes as $p): foreach (wsm_ai_fonctions($pdo, $p) as $x): if (!$x['dispo'] || $x['id'] === 'envoyer-sms') continue;   // envoyer-sms : contacts choisis à chaque demande ?>
           <option value="<?= (int) $p['id'] ?>|<?= e($x['id']) ?>"><?= e($p['agent']['nom'] . ' · ' . $x['nom']) ?></option>
         <?php endforeach; endforeach; ?></select></label>
     </div>

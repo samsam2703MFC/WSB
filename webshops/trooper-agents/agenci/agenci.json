@@ -1721,11 +1721,19 @@
      "niveau": "agir",
      "type_tache": "redaction",
      "connexion": "messagerie"
+    },
+    {
+     "id": "envoyer-sms",
+     "nom": "Envoyer un SMS",
+     "niveau": "agir",
+     "type_tache": "redaction",
+     "connexion": null
     }
    ],
    "exemples": [
     "Un restaurant demande nos conditions pour 3 livraisons par semaine : prépare la réponse.",
-    "Qualifie ce prospect selon nos critères et propose une relance."
+    "Qualifie ce prospect selon nos critères et propose une relance.",
+    "Relance par SMS les contacts choisis pour leur proposer un rendez-vous cette semaine."
    ],
    "limites": [
     "N'accorde aucune remise hors des règles fournies.",
@@ -1833,11 +1841,16 @@
       {
        "id": "envoyer",
        "nom": "Wysyłanie zaakceptowanej odpowiedzi"
+      },
+      {
+       "id": "envoyer-sms",
+       "nom": "Wysłanie SMS-a"
       }
      ],
      "exemples": [
       "Restauracja pyta o nasze warunki przy 3 dostawach w tygodniu: przygotuj odpowiedź.",
-      "Zakwalifikuj tego leada według naszych kryteriów i zaproponuj, jak ponowić kontakt."
+      "Zakwalifikuj tego leada według naszych kryteriów i zaproponuj, jak ponowić kontakt.",
+      "Wyślij wybranym kontaktom SMS z propozycją spotkania w tym tygodniu."
      ],
      "limites": [
       "Nie przyznaje rabatów wykraczających poza dostarczone zasady.",
@@ -1934,11 +1947,16 @@
       {
        "id": "envoyer",
        "nom": "Send an approved reply"
+      },
+      {
+       "id": "envoyer-sms",
+       "nom": "Send a text message"
       }
      ],
      "exemples": [
       "A restaurant is asking for our terms for 3 deliveries a week: prepare the reply.",
-      "Qualify this lead against our criteria and suggest a follow-up."
+      "Qualify this lead against our criteria and suggest a follow-up.",
+      "Text the selected contacts to offer them an appointment this week."
      ],
      "limites": [
       "Grants no discount outside the rules provided.",
@@ -2035,11 +2053,16 @@
       {
        "id": "envoyer",
        "nom": "Een goedgekeurd antwoord versturen"
+      },
+      {
+       "id": "envoyer-sms",
+       "nom": "Een sms versturen"
       }
      ],
      "exemples": [
       "Een restaurant vraagt naar onze voorwaarden voor 3 leveringen per week: stel het antwoord op.",
-      "Kwalificeer deze lead volgens onze criteria en stel een opvolgactie voor."
+      "Kwalificeer deze lead volgens onze criteria en stel een opvolgactie voor.",
+      "Stuur de gekozen contacten een sms om ze deze week een afspraak voor te stellen."
      ],
      "limites": [
       "Geeft geen kortingen buiten de opgegeven regels.",

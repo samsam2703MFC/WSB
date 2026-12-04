@@ -127,6 +127,22 @@ foreach ([['Réponds à la demande de devis pour un atelier d\'équipe de 12 per
     $aValider[] = $t;
 }
 wsm_config_overlay(['anthropic_api_key' => '']);
+// SMS du commercial (démonstration : SMSAPI n'est pas branché ici) : une tâche à valider, une validée (une ligne démo, une gardée).
+$pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 1 WHERE id = ?")->execute([$idF]);
+$fF = wsm_ai_firma($pdo, $idF);
+$smsC = [];
+foreach ([['Katarzyna Wiśniewska-Nowakowska', '+48 601 234 567', 'pl'], ['Camille Dupont', '+48 602 345 678', 'fr']] as [$nomC, $telC, $lgC]) {
+    [, , $smsC[]] = wsm_ai_smsc_enregistrer($pdo, $fF, $mF, ['nom' => $nomC, 'telephone' => $telC, 'langue' => $lgC, 'magasin_id' => 0, 'source' => 'magasin', 'accord' => true, 'langue_interface' => 'fr']);
+}
+$sms = [];
+foreach ([0, 1] as $_) {
+    [, , $t] = wsm_ai_tache_creer($pdo, $fF, $pc, $mF, 'envoyer-sms', 'Relance par SMS les contacts choisis pour leur proposer un rendez-vous cette semaine.', ['contacts' => $smsC]);
+    wsm_ai_tache_executer($pdo, $t);
+    $sms[] = $t;
+}
+wsm_ai_valider($pdo, $fF, $mF, (int) $sms[1], 'approuver', '', '', [], [0]);
+$pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 0 WHERE id = ?")->execute([$idF]);
+$fF = wsm_ai_firma($pdo, $idF);
 wsm_ai_auto_creer($pdo, $fF, $mF, $pc, ['nom' => 'Relance hebdomadaire des devis sans réponse', 'fonction' => 'repondre', 'demande' => 'Relance poliment les devis envoyés il y a plus de 7 jours.', 'frequence' => 'hebdo', 'heure' => 9, 'jour' => 1]);
 
 // ---- marque : franchisé, magasins, médias, charte, proposition ----------------
@@ -190,7 +206,7 @@ wsm_ai_charte_ecrire($pdo, $marqueId, ['ton' => 'Chaleureux, simple et direct, e
 [$okP, $msgP] = wsm_ai_charte_lire($pdo, $fF, $mF, (int) $idPdf);
 
 foreach (get_defined_vars() as $v) if ($v instanceof PDOStatement) $v->closeCursor();
-echo json_encode(['ok' => true, 'proposition' => [$okP, $msgP], 'a_valider' => $aValider, 'tache' => $tid2, 'poste' => (int) $pc['id'],
+echo json_encode(['ok' => true, 'proposition' => [$okP, $msgP], 'a_valider' => $aValider, 'sms' => $sms, 'tache' => $tid2, 'poste' => (int) $pc['id'],
                   'magasin' => $mag1, 'invitation' => $invitation, 'marque' => $marqueId, 'firma_solde' => $idI,
                   'comptes' => ['proprio' => 'proprio@atelier.test', 'franchise' => 'franchise@atelier.test', 'membre' => 'membre@atelier.test', 'independant' => 'independant@atelier.test', 'sanstel' => 'sanstel@atelier.test'],
                   'tels' => ['proprio' => '+48600000001', 'franchise' => '+48600000002', 'membre' => '+48600000003', 'independant' => '+48600000004'],
