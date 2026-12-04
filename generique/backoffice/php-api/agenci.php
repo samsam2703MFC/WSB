@@ -1754,6 +1754,7 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     if (!in_array($decision, ['approuver', 'refuser'], true)) return [false, wsm_ai_t('Décision inconnue.')];
     $action = (array) ($t['action'] ?? []);
     $appels = (array) ($action['appels'] ?? []);
+    $proposes = $appels;   // les appels tels que l'agent les a proposés, avant toute correction du valideur
     if ($decision === 'approuver' && $appels) {
         foreach ($appels as $i => $a) {
             if (isset($appelsEdites[$i]) && trim((string) $appelsEdites[$i]) !== '') {
@@ -1782,6 +1783,8 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     if (!$appels) return [true, wsm_ai_t('Approuvé. Aucune API n\'est branchée pour cette action : copiez le contenu et envoyez-le vous-même, Trooper n\'a rien envoyé.')];
     $res = wsm_ai_api_executer_proposes($pdo, $firma, (int) $poste['id'], $appels);
     $ok = count(array_filter($res, fn($r) => $r['ok']));
+    $action['appels_proposes'] ??= $proposes;   // pour mesurer la part modifiée (résultats)
+    $action['contenu_valide'] = $final;
     $action['appels'] = $appels;
     $action['resultats'] = $res;
     $pdo->prepare("UPDATE wsm_ai_taches SET action_json = ?, action_statut = ?, updated_at = ? WHERE id = ?")

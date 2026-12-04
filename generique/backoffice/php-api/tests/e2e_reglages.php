@@ -278,7 +278,10 @@ $pD2 = $pD;   // sans « jamais » : la tâche d'envoi entre dans le compte
 foreach ($pD2['def']['fonctions'] as $i2 => $fn) if ($fn['id'] === 'envoyer') unset($pD2['def']['fonctions'][$i2]['compte']);
 ok('fonction sans compte : si_approuvee par défaut, la tâche entre dans le compte', wsm_ai_resultats($pdo, $fD, $pD2)['comptees'] === 6);
 $pD3 = $pD; $pD3['def']['fonctions'] = array_map(fn($fn) => $fn['id'] === 'commande' ? array_diff_key($fn, ['compte' => 1]) : $fn, $pD['def']['fonctions']);
-ok('commande en si_approuvee : la refusée sort du compte', wsm_ai_resultats($pdo, $fD, $pD3)['comptees'] === 4 && wsm_ai_resultats($pdo, $fD, $pD3)['raison'] === 'za mało danych');
+$r3 = wsm_ai_resultats($pdo, $fD, $pD3);
+ok('commande en si_approuvee : la refusée reste dans comptees (5) et dans part_approuvee (< 100)', $r3['comptees'] === 5 && abs($r3['indicateurs']['part_approuvee']['valeur'] - 200 / 3) < 0.01, [$r3['comptees'], $r3['indicateurs']['part_approuvee']]);
+ok('commande en si_approuvee : la refusée ne compte plus comme terminée (3)', $r3['indicateurs']['taches_terminees']['valeur'] == 3, $r3['indicateurs']['taches_terminees']);
+ok('commande en si_approuvee : la refusée reste dans le délai (médiane 3) et part_echec (20)', abs($r3['indicateurs']['delai_validation']['valeur'] - 3) < 0.05 && $r3['indicateurs']['part_echec']['valeur'] == 20);
 wsm_ai_reglage_ecrire($pdo, 'poste', (string) $pidD, 'cible.taches_terminees', '', 'admin@test');
 wsm_ai_reglage_ecrire($pdo, 'poste', (string) $pidD, 'cible.part_echec', '', 'admin@test');
 $pdo->exec("UPDATE wsm_ai_taches SET created_at = '2020-01-01 00:00:00' WHERE id = $t1");
@@ -293,6 +296,45 @@ $rE = wsm_ai_resultats($pdo, $fE, $pE);
 ok('4 tâches : humeur null, za mało danych', $rE['humeur'] === null && $rE['raison'] === 'za mało danych' && $rE['comptees'] === 4, $rE);
 ok('zéro validation : part_approuvee null, cible non jugée', $rE['indicateurs']['part_approuvee']['valeur'] === null && $rE['indicateurs']['part_approuvee']['atteint'] === null);
 ok('zéro validation : délai et part modifiée null', $rE['indicateurs']['delai_validation']['valeur'] === null && $rE['indicateurs']['part_modifiee']['valeur'] === null);
+
+echo "-- 13. part modifiée via wsm_ai_valider (appels, texte, CRLF) --\n";
+$mD = wsm_ai_membre($pdo, $idD, 'd@reglages.test');
+$idF = wsm_ai_firma_creer($pdo, 'Atelier F', 'f@reglages.test', 'essai');
+$pidF = wsm_ai_poste_assurer($pdo, $idF, 'acheteur', 'essai', 300);
+$fF = wsm_ai_firma($pdo, $idF); $pF = wsm_ai_poste($pdo, $idF, $pidF); $mF = wsm_ai_membre($pdo, $idF, 'f@reglages.test');
+$propose = function (string $contenu, array $appels) use ($pdo, $idF, $pidF): int {
+    $m = date('Y-m-d H:i:s');
+    $aj = json_encode(['type' => 'email', 'contenu' => $contenu, 'appels' => $appels, 'trace' => []], JSON_UNESCAPED_UNICODE);
+    $pdo->prepare("INSERT INTO wsm_ai_taches (firma_id, poste_id, fonction, statut, action_json, action_statut, created_at, updated_at, a_valider_at) VALUES (?,?,?,?,?,?,?,?,?)")
+        ->execute([$idF, $pidF, 'comparer', 'a_valider', $aj, 'a_valider', $m, $m, $m]);
+    return (int) $pdo->lastInsertId();
+};
+$modif = function () use ($pdo, $fF, $pF): ?float {
+    return wsm_ai_resultats($pdo, $fF, $pF)['indicateurs']['part_modifiee']['valeur'];
+};
+$appelA = [['api_id' => 99, 'api' => 'x', 'op' => 'o', 'methode' => 'POST', 'chemin' => '/c', 'args' => ['qte' => 1]]];
+$ta = $propose('', $appelA);
+wsm_ai_valider($pdo, $fF, $mF, $ta, 'approuver');
+ok('appel non modifié : part modifiée 0', $modif() === 0.0, $modif());
+$tb = $propose('', $appelA);
+wsm_ai_valider($pdo, $fF, $mF, $tb, 'approuver', '', '', [0 => '{"qte":5}']);
+ok('appel édité : 1 modifiée sur 2 (50)', $modif() === 50.0, $modif());
+$tc = $propose("Ligne 1\nLigne 2", []);
+wsm_ai_valider($pdo, $fF, $mF, $tc, 'approuver', "Ligne 1\r\nLigne 2\r\n");
+ok('texte multi-ligne en CRLF, inchangé : pas modifié (1 sur 3)', abs($modif() - 100 / 3) < 0.01, $modif());
+$td = $propose("Ligne 1\nLigne 2", []);
+wsm_ai_valider($pdo, $fF, $mF, $td, 'approuver', "Ligne 1\r\nLigne 3");
+ok('texte réellement modifié : modifié (2 sur 4)', $modif() === 50.0, $modif());
+$te = $propose('Texte proposé', $appelA);
+wsm_ai_valider($pdo, $fF, $mF, $te, 'approuver', 'Texte réécrit');
+ok('texte réécrit sur une tâche à appels : modifié (3 sur 5)', $modif() === 60.0, $modif());
+$long = str_repeat("abc\n", 6000);   // plus de 20000 caractères
+$tf = $propose($long, []);
+wsm_ai_valider($pdo, $fF, $mF, $tf, 'approuver', str_replace("\n", "\r\n", $long));
+ok('texte de plus de 20000 caractères, inchangé : pas modifié (3 sur 6)', $modif() === 50.0, $modif());
+$act2 = json_decode((string) $pdo->query("SELECT action_json FROM wsm_ai_taches WHERE id = $tb")->fetchColumn(), true);
+ok('appels_proposes conserve les appels d\'origine', ($act2['appels_proposes'][0]['args']['qte'] ?? null) === 1 && ($act2['appels'][0]['args']['qte'] ?? null) === 5, $act2['appels_proposes'] ?? null);
+ok('anciennes validations sans appels_proposes : non modifiées', wsm_ai_validation_modifiee(json_encode(['appels' => $appelA]), json_encode([['api_id' => 1]])) === false);
 
 echo "-- 11. a_valider_at posé à l'exécution --\n";
 $pdo->prepare("UPDATE wsm_ai_postes SET statut = 'actif', test_ok_at = ? WHERE id = ?")->execute([$maint, $pidA]);

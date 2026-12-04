@@ -175,7 +175,8 @@ function wsm_ai_fonction_compte(array $poste, string $fonctionId): string {
 
 /**
  * Les résultats d'un poste sur la période du budget, à partir des tâches qui COMPTENT : hors tests, hors fonctions
- * `jamais`, réglées (terminée, refusée, échouée). Une refusée ne compte que pour une fonction `toujours`.
+ * `jamais`, réglées (terminée, refusée, échouée). Une refusée reste dans le compte, la part approuvée, la part en
+ * échec et le délai ; `toujours` décide seulement si elle compte comme « terminée » (tâches terminées, coût moyen).
  * Un dénominateur nul donne une valeur null, jamais jugée. CONSOLE SEULEMENT : jamais montré dans l'espace client.
  * @return array{comptees:int,indicateurs:array,humeur:?int,raison:string}
  */
@@ -193,24 +194,15 @@ function wsm_ai_resultats(PDO $pdo, array $firma, array $poste, ?int $now = null
     foreach ($st->fetchAll() as $t) {
         $compte = wsm_ai_fonction_compte($poste, (string) $t['fonction']);
         if ($compte === 'jamais') continue;
-        if ($t['statut'] === 'refusee' && $compte !== 'toujours') continue;
         $comptees++;
         $credits += (int) $t['credits'];
         if ($t['statut'] === 'echouee') { $echecs++; continue; }
-        $terminees++;
+        if ($t['statut'] !== 'refusee' || $compte === 'toujours') $terminees++;
         if ($t['decision'] === null) continue;
         if ($t['decision'] === 'refuser') $refusees++;
         if ($t['decision'] === 'approuver') {
             $approuvees++;
-            $action = json_decode((string) $t['action_json'], true) ?: [];
-            $appels = (array) ($action['appels'] ?? []);
-            $final = (string) $t['contenu_final'];
-            if ($appels) {
-                $j = json_decode($final, true);
-                if (is_array($j) && $j !== $appels) $modifiees++;
-            } elseif (trim($final) !== mb_substr(trim((string) ($action['contenu'] ?? '')), 0, 20000)) {
-                $modifiees++;
-            }
+            if (wsm_ai_validation_modifiee((string) $t['action_json'], (string) $t['contenu_final'])) $modifiees++;
         }
         if ($t['a_valider_at'] !== null && $t['decide_at'] !== null) {
             $d = (strtotime((string) $t['decide_at']) - strtotime((string) $t['a_valider_at'])) / 3600;
@@ -249,4 +241,42 @@ function wsm_ai_humeur_resultat(int $atteintes, int $cibles, int $comptees): ?in
     if ($cibles <= 0 || $comptees < 5) return null;
     $p = $atteintes / $cibles;
     return $p >= 1 ? 1 : ($p >= 0.75 ? 2 : ($p >= 0.5 ? 3 : ($p >= 0.25 ? 4 : 5)));
+}
+
+/** Fins de ligne unifiées et espaces de bord retirés, pour comparer un texte proposé et un texte validé (textarea en CRLF). */
+function wsm_ai_texte_normalise(string $t): string {
+    return trim(str_replace(["\r\n", "\r"], "\n", $t));
+}
+
+/** Le texte validé est-il différent du proposé ? wsm_ai_valider coupe le validé à 20000 caractères : coupé, on compare le début. */
+function wsm_ai_texte_change(string $propose, string $valide): bool {
+    $coupe = mb_strlen($valide) >= 20000;
+    $p = wsm_ai_texte_normalise($propose);
+    $v = wsm_ai_texte_normalise($valide);
+    if ($coupe) $p = mb_substr($p, 0, mb_strlen($v));
+    return $p !== $v;
+}
+
+/**
+ * Une validation approuvée a-t-elle changé ce que l'agent proposait ? Le texte et les appels d'API se comparent
+ * séparément : modifiée si l'un des deux a changé. Les appels d'origine sont gardés dans `action_json.appels_proposes`
+ * (posé par wsm_ai_valider) et le texte validé d'une tâche à appels dans `action_json.contenu_valide` ; sans eux
+ * (validations d'avant), on ne peut pas savoir : non modifiée.
+ */
+function wsm_ai_validation_modifiee(string $actionJson, string $contenuFinal): bool {
+    $action = json_decode($actionJson, true) ?: [];
+    $texteFinal = null;
+    if (array_key_exists('appels_proposes', $action)) {
+        $propose = (array) $action['appels_proposes'];
+        if ($propose) {
+            $j = json_decode($contenuFinal, true);
+            if (is_array($j) && $j !== $propose) return true;
+            $texteFinal = isset($action['contenu_valide']) ? (string) $action['contenu_valide'] : null;
+        } else {
+            $texteFinal = $contenuFinal;
+        }
+    } elseif (!(array) ($action['appels'] ?? [])) {
+        $texteFinal = $contenuFinal;   // tâche de texte seul, validée sans réécriture de l'action
+    }
+    return $texteFinal !== null && wsm_ai_texte_change((string) ($action['contenu'] ?? ''), $texteFinal);
 }
