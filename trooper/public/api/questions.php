@@ -5,11 +5,11 @@ require __DIR__ . '/_amorce.php';
 tr_api(function () {
     $in = tr_entree();
     // Chacun ses questions (29/11/2026) : un consultant ou un franchisé ne voit et ne confirme que les siennes ; le PDG,
-    // les siennes (personne 0 et les comptes PDG). Les missions sont au PDG.
+    // celles des comptes PDG (le dirigeant du client et les autres comptes du siège au profil PDG). Les missions sont au PDG.
     // Le client courant (lot 2) : une question, une action ou une mission d'un autre client répond comme une ligne absente.
     $pdg = tr_est_pdg();
     $c = tr_client();
-    [$miennes, $miennesP] = $pdg ? ["(personne_id = 0 OR personne_id IN (SELECT id FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg'))", [$c]]
+    [$miennes, $miennesP] = $pdg ? ["personne_id IN (SELECT id FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg')", [$c]]
         : ['personne_id = ?', [(int) tr_moi()['id']]];
     $aMoi = static fn(int $qid): bool => $pdg || (int) tr_val('SELECT personne_id FROM ai_tro_questions WHERE id = ? AND client_id = ?', [$qid, $c]) === (int) tr_moi()['id'];
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {

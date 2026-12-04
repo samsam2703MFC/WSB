@@ -91,7 +91,7 @@ function tr_fb_preparer(array $in, array $ctx): array {
         'titre' => mb_substr('Post Facebook sur ' . $noms . ($prog ? ", programmé $quand" : ''), 0, 255),
         'params' => json_encode(['post' => (string) $d['post']['id'], 'titre' => (string) $d['post']['titre'], 'pages' => $d['apercu']['pages'] ?? [],
             'images' => $d['apercu']['images'] ?? [], 'programme' => $prog], JSON_UNESCAPED_UNICODE),
-        'statut' => 'attente', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+        'statut' => 'attente', 'personne_id' => (int) tr_moi()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
     $dits = implode(' ; ', array_map(fn($n, $L) => "$n : " . implode(' puis ', $L), array_keys($langues), $langues));
     return ["Post Facebook #$id prêt (brouillon dans le calendrier Social, sur $noms" . ($dits !== '' ? " — langues de la Page : $dits" : '') . ") : le PDG voit l'aperçu à l'écran. RIEN n'est "
         . ($prog ? "programmé ni publié.$logoDit Il le PROGRAMME ($quand) en touchant « Programmer »" : "publié.$logoDit Il le publie en touchant « Publier »")

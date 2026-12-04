@@ -295,7 +295,7 @@ function tr_affiche_preparer(array $in, array $ctx): array {
     $id = tr_inserer('ai_tro_actions', ['question_id' => $ctx['question_id'] ?? null, 'mission_id' => $ctx['mission_id'] ?? null, 'genre' => 'affiche',
         'titre' => mb_substr($titre, 0, 255), 'params' => json_encode(['fichier' => $nom, 'titre' => $titre, 'format' => 'A4', 'png' => [$l, $h],
             'ko' => intdiv(strlen($pdf), 1024)], JSON_UNESCAPED_UNICODE),
-        'statut' => 'fait', 'resultat' => 'Affiche A4 prête (PDF)', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+        'statut' => 'fait', 'resultat' => 'Affiche A4 prête (PDF)', 'personne_id' => (int) tr_moi()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
     return ["Affiche #$id prête : A4 (210 × 297 mm) en PDF, " . intdiv(strlen($pdf), 1024) . " Ko, et son aperçu. Le PDG la voit sous ta réponse et la télécharge ; rien n'est envoyé ni imprimé.", false];
 }
 

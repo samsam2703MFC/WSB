@@ -1,8 +1,8 @@
 <?php
 // ============================================================================
 //  Trooper — le schéma des clients (lot 2, tâche 1) : client_id sur chaque table d'un client, les index uniques avec le
-//  client, une base du lot 1 (tests/fixtures/schema_lot1.php) passée au client 1, une base neuve sans client. SQLite
-//  temporaire.
+//  client, une base du lot 1 (tests/fixtures/schema_lot1.php) passée au client 1, une base neuve sans client ; le
+//  dirigeant de chaque client, une vraie personne, qui reprend les lignes de la personne 0 (tâche 5). SQLite temporaire.
 //      php trooper/tests/schema_clients.php
 // ============================================================================
 declare(strict_types=1);
@@ -62,7 +62,7 @@ preg_match_all('/CREATE TABLE IF NOT EXISTS (ai_tro_\w+)/', implode("\n", TR_LOT
 $duLot1 = $m[1];
 preg_match_all('/CREATE TABLE IF NOT EXISTS (ai_tro_\w+)/', implode("\n", TR_TABLES), $m);
 $toutes = $m[1];
-ok('TR_SCHEMA_VERSION = 10', TR_SCHEMA_VERSION === 10);
+ok('TR_SCHEMA_VERSION = 11', TR_SCHEMA_VERSION === 11);
 ok('les 18 tables du lot 1, les sociétés et les magasins sont des tables de client (20)', count($duLot1) === 18 && count(TR_TABLES_CLIENT) === 20
     && !array_diff([...$duLot1, 'ai_tro_societes', 'ai_tro_magasins'], TR_TABLES_CLIENT));
 ok('TR_TABLES_PLATEFORME = [ai_tro_clients]', TR_TABLES_PLATEFORME === ['ai_tro_clients']);
@@ -86,8 +86,12 @@ ok('aucune ligne au client 0 hors des réglages', array_sum(array_map(fn($t) => 
 ok('un réglage du lot 1 va au client 1', tr_tous_brut("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'langue'") == [['client_id' => 1, 'val' => 'fr-BE']]);
 ok('une clé de la plateforme va au client 0', tr_tous_brut("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'anthropic.espace'")
     == [['client_id' => 0, 'val' => 'espace-du-lot-1']]);
-ok('la version du schéma (10) est celle de la base : client 0, une seule ligne', tr_tous_brut("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'schema.version'")
-    == [['client_id' => 0, 'val' => '10']]);
+ok('la version du schéma (11) est celle de la base : client 0, une seule ligne', tr_tous_brut("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'schema.version'")
+    == [['client_id' => 0, 'val' => '11']]);
+$lot1Pdg = (int) tr_val_brut("SELECT id FROM ai_tro_personnes WHERE client_id = 1 AND nom = 'Personne du lot 1'");
+ok('le PDG du lot 1 (une personne de profil pdg) est le dirigeant du client 1 : aucun « Dirigeant » de plus', $lot1Pdg > 0
+    && (int) tr_val_brut("SELECT COUNT(*) FROM ai_tro_personnes WHERE client_id = 1 AND nom = 'Dirigeant'") === 0);
+ok('la mémoire du lot 1 (à la personne 0) passe à lui', (int) tr_val_brut("SELECT personne_id FROM ai_tro_memoire WHERE titre = 'une idée du lot 1'") === $lot1Pdg);
 ok('les index uniques du lot 1 sont retirés', !array_intersect($anciens, $nomsIndex()), implode(', ', array_intersect($anciens, $nomsIndex())));
 foreach ($uniques as $t => $cols) ok("$t : un seul index unique, (" . implode(', ', $cols) . ')', $uniquesDe($t) === [$cols], json_encode($uniquesDe($t)));
 ok('ai_tro_clients : slug unique', $uniquesDe('ai_tro_clients') === [['slug']], json_encode($uniquesDe('ai_tro_clients')));
@@ -140,7 +144,8 @@ ok('client_id sur chaque table d\'un client, NOT NULL et sans valeur par défaut
 ok('aucun client', (int) $neuve->query('SELECT COUNT(*) FROM ai_tro_clients')->fetchColumn() === 0);
 foreach ($uniques as $t => $cols) ok("$t : l'index unique avec le client, directement", $uniquesDe($t, $neuve) === [$cols], json_encode($uniquesDe($t, $neuve)));
 ok('aucun index du lot 1', !array_intersect($anciens, $nomsIndex($neuve)));
-ok('la version 10, au client 0', $neuve->query("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'schema.version'")->fetchAll() == [['client_id' => 0, 'val' => '10']]);
+ok('la version 11, au client 0', $neuve->query("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'schema.version'")->fetchAll() == [['client_id' => 0, 'val' => '11']]);
+ok('une base neuve : aucune personne (le dirigeant vient avec le client)', (int) $neuve->query('SELECT COUNT(*) FROM ai_tro_personnes')->fetchColumn() === 0);
 $ins = $neuve->prepare('INSERT INTO ai_tro_personnes (client_id, nom, telephone, profil) VALUES (?,?,?,?)');
 $ins->execute([1, 'A', '32470000001', 'pdg']); $ins->execute([2, 'B', '32470000001', 'pdg']);
 ok('même téléphone dans deux clients', (int) $neuve->query('SELECT COUNT(*) FROM ai_tro_personnes')->fetchColumn() === 2);
@@ -154,6 +159,45 @@ tr_schema_a_jour($vide);
 ok('sans ligne du lot 1, pas de client 1', (int) $vide->query('SELECT COUNT(*) FROM ai_tro_clients')->fetchColumn() === 0);
 ok('ses réglages ont la clé (client_id, cle)', $uniquesDe('ai_tro_reglages', $vide) === [['client_id', 'cle']]);
 $vide = null;
+
+echo "Le dirigeant est une personne (lot 2, tâche 5)\n";
+// Une base du lot 1 sans personne pdg : le réglage acces.pdg donne le téléphone du dirigeant créé ; l'histoire d'avant
+// (la personne 0 : conversation, question, action, mission, mémoire) passe à lui.
+$d = $ouvrir("$tmp/dirigeant.sqlite");
+tr_lot1_base($d);
+$d->exec("INSERT INTO ai_tro_reglages (cle, val, secret, maj) VALUES ('acces.pdg', '0470 00 00 55, +32470000057', 0, '$quand')");
+$d->exec("INSERT INTO ai_tro_personnes (nom, telephone, profil, cree) VALUES ('Un consultant', '+32470000056', 'consultant', '$quand')");
+foreach (['ai_tro_conversations' => "(type, cree) VALUES ('troop', '$quand')", 'ai_tro_questions' => "(texte, cree) VALUES ('question de la porte', '$quand')",
+    'ai_tro_actions' => "(genre, titre, statut, cree) VALUES ('sms', 'un SMS', 'fait', '$quand')", 'ai_tro_missions' => "(genre, titre, statut, cree) VALUES ('mission', 'une mission', 'fini', '$quand')",
+    'ai_tro_memoire' => "(genre, titre, cree) VALUES ('idee', 'une idée de la porte', '$quand')"] as $t => $v) $d->exec("INSERT INTO $t $v");
+$d->exec("INSERT INTO ai_tro_questions (texte, personne_id, cree) VALUES ('question du consultant', 1, '$quand')");
+tr_schema_a_jour($d);
+$dir1 = $d->query("SELECT id, nom, telephone, profil, realm, actif FROM ai_tro_personnes WHERE client_id = 1 AND profil = 'pdg'")->fetchAll();
+ok('sans pdg au lot 1 : un « Dirigeant » créé, profil pdg, actif, au premier numéro de acces.pdg', count($dir1) === 1 && $dir1[0]['nom'] === 'Dirigeant'
+    && $dir1[0]['telephone'] === '+32470000055' && $dir1[0]['realm'] === 'admin' && (int) $dir1[0]['actif'] === 1, json_encode($dir1));
+$aZero = fn(int $c): int => array_sum(array_map(fn($t) => (int) $d->query("SELECT COUNT(*) FROM $t WHERE client_id = $c AND personne_id = 0")->fetchColumn(), TR_TABLES_PERSONNE));
+$aLui = fn(int $c, int $p): int => array_sum(array_map(fn($t) => (int) $d->query("SELECT COUNT(*) FROM $t WHERE client_id = $c AND personne_id = $p")->fetchColumn(), TR_TABLES_PERSONNE));
+ok('chaque ligne à la personne 0 (conversation, question, action, mission, mémoire) passe au dirigeant ; celle du consultant reste à lui', $aZero(1) === 0
+    && $aLui(1, (int) $dir1[0]['id']) === 5 && (int) $d->query("SELECT personne_id FROM ai_tro_questions WHERE texte = 'question du consultant'")->fetchColumn() === 1);
+// Un second client, arrivé sans dirigeant, avec des lignes à 0 et un acces.pdg déjà le numéro d'un des siens.
+$d->exec("INSERT INTO ai_tro_clients (nom, slug, statut, cree, maj) VALUES ('Client 2', 'client-2', 'actif', '$quand', '$quand')");
+$d->exec("INSERT INTO ai_tro_personnes (client_id, nom, telephone, profil, cree) VALUES (2, 'Consultant du 2', '+32470000056', 'consultant', '$quand')");
+$d->exec("INSERT INTO ai_tro_reglages (client_id, cle, val, secret, maj) VALUES (2, 'acces.pdg', '+32470000056', 0, '$quand')");
+$d->exec("INSERT INTO ai_tro_questions (client_id, texte, cree) VALUES (2, 'question du 2', '$quand')");
+$d->exec("INSERT INTO ai_tro_memoire (client_id, genre, titre, cree) VALUES (2, 'idee', 'idée du 2', '$quand')");
+tr_schema_dirigeants($d);
+$dir2 = $d->query("SELECT id, nom, telephone FROM ai_tro_personnes WHERE client_id = 2 AND profil = 'pdg'")->fetchAll();
+ok('deux clients : chacun son dirigeant ; un numéro déjà pris chez lui n\'est pas repris (sans téléphone)', count($dir2) === 1 && $dir2[0]['nom'] === 'Dirigeant'
+    && $dir2[0]['telephone'] === '' && (int) $dir2[0]['id'] !== (int) $dir1[0]['id'], json_encode($dir2));
+ok('… et ses lignes à 0 passent à SON dirigeant, pas à celui du client 1', $aZero(2) === 0 && $aLui(2, (int) $dir2[0]['id']) === 2 && $aLui(1, (int) $dir1[0]['id']) === 5);
+$photo = fn(): array => [$d->query('SELECT id, client_id, nom, telephone, profil, actif FROM ai_tro_personnes ORDER BY id')->fetchAll(),
+    array_map(fn($t) => $d->query("SELECT id, client_id, personne_id FROM $t ORDER BY id")->fetchAll(), TR_TABLES_PERSONNE)];
+$avant = $photo();
+tr_schema_dirigeants($d);
+$d->exec("DELETE FROM ai_tro_reglages WHERE client_id = 0 AND cle = 'schema.version'");
+tr_schema_a_jour($d);
+ok('rejoué (tr_schema_dirigeants, puis tout le passage) : rien ne bouge, aucun dirigeant de plus', $photo() === $avant);
+$d = null;
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

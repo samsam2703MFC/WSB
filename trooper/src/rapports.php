@@ -106,7 +106,7 @@ function tr_rapport_lancer(string $role, string $pourquoi = 'demande', bool $aut
     $freq = $pourquoi === 'demande' ? ($c['frequence'] === 'jamais' ? 'semaine' : $c['frequence']) : $c['frequence'];
     $titre = ['jour' => 'Rapport du jour', 'semaine' => 'Rapport de la semaine', 'mois' => 'Rapport du mois'][$freq] . ' — ' . $roles[$role][0];
     $qid = tr_inserer('ai_tro_questions', ['texte' => $titre, 'statut' => 'en_cours', 'humeur' => 'concentre', 'genre' => 'rapport', 'role' => $role,
-        'personne_id' => 0, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+        'personne_id' => (int) tr_dirigeant()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);   // le rapport est pour le dirigeant
     $consigne = "Tu es le poste « {$roles[$role][0]} » de Troop, l'assistant du PDG de L'Atelier By. Rédige ton RAPPORT pour le PDG.\n"
         . 'Période : ' . tr_rapport_periode($freq) . ".\n"
         . "Lis les VRAIES données avec tes outils (jamais un chiffre inventé ; une donnée manquante se dit). Suis ta fiche ci-dessous : tes KPI et leurs seuils, ta méthode, ton ton.\n"

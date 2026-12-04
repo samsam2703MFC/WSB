@@ -7,7 +7,8 @@
 //  - les FONCTIONS : ce que Troop peut faire (TR_FONCTIONS), chacune ouvre des outils ;
 //  - les PROFILS : PDG (tout, toujours), consultant, franchisé — chacun ses fonctions et son budget, au back office ;
 //  - les PERSONNES (ai_tro_personnes) : un profil, ses magasins, des fonctions en plus ou en moins, son budget, actif ou
-//    non. Le PDG en a toujours une, implicite : la personne 0.
+//    non. Chaque client a toujours son dirigeant : une vraie personne de profil pdg (tr_dirigeant ; la « personne 0 »
+//    implicite d'avant le lot 2 n'existe plus, ses lignes sont passées au dirigeant de leur client, src/schema.php).
 // Rien n'est ouvert par défaut : un consultant ou un franchisé a 0 € de budget tant que le PDG ne l'a pas réglé.
 declare(strict_types=1);
 defined('TROOPER') || exit;
@@ -71,10 +72,17 @@ function tr_profils_ecrire(array $profils): void {
     tr_reglage_ecrire('acces.profils', json_encode($out, JSON_UNESCAPED_UNICODE));
 }
 
-/** Le PDG, toujours là : la personne 0 (Troop d'avant l'ouverture, la connexion du siège). */
-function tr_personne_pdg(): array {
-    return ['id' => 0, 'nom' => 'PDG', 'telephone' => '', 'profil' => 'pdg', 'realm' => 'siege', 'magasins' => [], 'plus' => [], 'moins' => [],
-        'budget' => null, 'actif' => 1, 'derniere' => null];
+/** Un client sans dirigeant actif : la base est incohérente (le passage du schéma et tr_client_creer en posent un). */
+final class TrSansDirigeant extends RuntimeException {}
+
+/**
+ * Le dirigeant du client courant : sa première personne active de profil pdg (le plus petit numéro). Toujours une vraie
+ * personne, jamais un numéro 0. TrSansDirigeant (RuntimeException) s'il n'y en a pas.
+ */
+function tr_dirigeant(): array {
+    $r = tr_un("SELECT * FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg' AND actif = 1 ORDER BY id LIMIT 1", [tr_client()]);
+    if (!$r) throw new TrSansDirigeant('aucun dirigeant actif pour ce client');
+    return tr_personne_ligne($r);
 }
 
 function tr_personne_ligne(array $r): array {
@@ -90,7 +98,6 @@ function tr_personnes(): array {
 }
 
 function tr_personne(int $id): ?array {
-    if ($id === 0) return tr_personne_pdg();
     $r = tr_un('SELECT * FROM ai_tro_personnes WHERE id = ? AND client_id = ?', [$id, tr_client()]);
     return $r ? tr_personne_ligne($r) : null;
 }
@@ -124,7 +131,17 @@ function tr_personne_ecrire(array $in): int {
         'magasins' => json_encode($mag, JSON_UNESCAPED_UNICODE), 'fonctions_plus' => json_encode($fn($in['plus'] ?? [])),
         'fonctions_moins' => json_encode($fn($in['moins'] ?? [])), 'budget_jour' => $b === null || $b === '' ? null : (string) round((float) $b, 2),
         'actif' => !empty($in['actif']) ? 1 : 0, 'note' => mb_substr((string) ($in['note'] ?? ''), 0, 500), 'maj' => tr_maintenant()];
-    if ($id > 0) { if (!tr_personne($id)) throw new InvalidArgumentException('personne inconnue'); tr_maj('ai_tro_personnes', $id, $ligne); return $id; }
+    if ($id > 0) {
+        $avant = tr_personne($id);
+        if (!$avant) throw new InvalidArgumentException('personne inconnue');
+        $resteDirigeant = $profil === 'pdg' && $ligne['actif'] === 1;
+        if ($avant['profil'] === 'pdg' && (int) $avant['actif'] && !$resteDirigeant
+            && !tr_val("SELECT id FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg' AND actif = 1 AND id <> ?", [tr_client(), $id])) {
+            throw new InvalidArgumentException('il faut toujours un dirigeant actif : nomme d\'abord un autre dirigeant');
+        }
+        tr_maj('ai_tro_personnes', $id, $ligne);
+        return $id;
+    }
     return tr_inserer('ai_tro_personnes', $ligne + ['cree' => tr_maintenant()]);
 }
 
@@ -201,13 +218,14 @@ function tr_budget_refus(?array $p = null): string {
 }
 
 /**
- * La personne qui parle. Avant l'ouverture (acces.ouvert = 0), Troop n'a qu'un utilisateur : le PDG. Après, la
- * session de connexion le dit (src/session.php) ; sans session, la garde des pages (_amorce.php, tr_vraie_connexion)
- * répond 401 avant d'arriver ici : ni la porte provisoire ni l'absence de session ne valent le PDG.
+ * La personne qui parle : celle de la session de connexion (src/session.php) ; sans session (accès fermé, la porte
+ * provisoire d'avant le lot 3 qui ne dit pas qui parle, ou un travail de fond), le dirigeant du client courant
+ * (tr_dirigeant), jamais un numéro 0. Accès ouvert, la garde des pages (_amorce.php, tr_vraie_connexion) répond 401
+ * sans session avant d'arriver ici : la porte n'est pas une identité (R35).
  */
 function tr_moi(): array {
     $p = $GLOBALS['TR_MOI'] ?? null;
-    return is_array($p) ? $p : tr_personne_pdg();
+    return is_array($p) ? $p : tr_dirigeant();
 }
 function tr_moi_poser(?array $p): void { $GLOBALS['TR_MOI'] = $p; }
 function tr_est_pdg(?array $p = null): bool { return ($p ?? tr_moi())['profil'] === 'pdg'; }

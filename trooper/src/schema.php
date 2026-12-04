@@ -113,9 +113,14 @@ const TR_TABLES_CLIENT = ['ai_tro_reglages', 'ai_tro_regles', 'ai_tro_regles_his
 /** Les tables de la plateforme, sans client (les lots 3 et 4 y ajoutent les leurs). */
 const TR_TABLES_PLATEFORME = ['ai_tro_clients'];
 
+/** Les tables qui disent à qui est la ligne (personne_id) : une personne du client, jamais 0 (lot 2, tâche 5). */
+const TR_TABLES_PERSONNE = ['ai_tro_conversations', 'ai_tro_questions', 'ai_tro_actions', 'ai_tro_missions', 'ai_tro_memoire'];
+
 /** Les colonnes ajoutées après coup à des tables qui existent déjà (CREATE TABLE IF NOT EXISTS ne les ajoute pas). */
 const TR_COLONNES = [
-    // À qui est la conversation, la question, l'action, la mission, la note (0 : le PDG, comme avant l'ouverture).
+    // À qui est la conversation, la question, l'action, la mission, la note : une personne du client. Le 0 d'avant le
+    // lot 2 (le PDG sans visage) devient le dirigeant du client au passage (tr_schema_dirigeants) ; le défaut 0 reste
+    // celui de la colonne, chaque écriture donne la personne (tests/garde_client.php le vérifie).
     ['ai_tro_conversations', 'personne_id', 'INTEGER NOT NULL DEFAULT 0'],
     ['ai_tro_questions', 'personne_id', 'INTEGER NOT NULL DEFAULT 0'],
     ['ai_tro_actions', 'personne_id', 'INTEGER NOT NULL DEFAULT 0'],
@@ -183,6 +188,7 @@ function tr_schema_a_jour(PDO $pdo): void {
     foreach (TR_INDEX as $sql) {
         try { $pdo->exec($sql); } catch (Throwable $e) { /* déjà là (MySQL sans IF NOT EXISTS) */ }
     }
+    tr_schema_dirigeants($pdo);
     // Le caractère de départ n'est plus posé ici : chaque client reçoit le sien à sa création (tr_client_creer).
     // La version du schéma est celle de la base : au client 0.
     $now = date('Y-m-d H:i:s');
@@ -259,4 +265,60 @@ function tr_schema_clients_lot1(PDO $pdo, bool $mysql): void {
         $pdo->exec('DROP TABLE ai_tro_reglages');
         $pdo->exec('ALTER TABLE ai_tro_reglages_neuf RENAME TO ai_tro_reglages');
     }
+}
+
+/**
+ * Le passage au dirigeant-personne (lot 2, tâche 5) : chez chaque client, le dirigeant (tr_schema_dirigeant, créé s'il
+ * manque), puis chaque ligne à la personne 0 (TR_TABLES_PERSONNE) passe à lui. Rejouable : un client déjà passé n'a plus
+ * de ligne à 0 et garde son dirigeant. SQLite : en une transaction ; MariaDB : sous le verrou nommé du schéma, dans une
+ * transaction (les UPDATE d'InnoDB le sont).
+ */
+function tr_schema_dirigeants(PDO $pdo): void {
+    $mysql = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+    if (!$mysql) $pdo->exec('BEGIN IMMEDIATE');
+    elseif ((int) $pdo->query("SELECT GET_LOCK('ai_tro_schema', 60)")->fetchColumn() !== 1) throw new RuntimeException('passage du schéma : verrou occupé');
+    try {
+        if ($mysql) $pdo->beginTransaction();
+        foreach (array_map('intval', $pdo->query('SELECT id FROM ai_tro_clients ORDER BY id')->fetchAll(PDO::FETCH_COLUMN)) as $c) {
+            $d = tr_schema_dirigeant($pdo, $c);
+            foreach (TR_TABLES_PERSONNE as $t) $pdo->prepare("UPDATE $t SET personne_id = ? WHERE client_id = ? AND personne_id = 0")->execute([$d, $c]);
+        }
+        $mysql ? $pdo->commit() : $pdo->exec('COMMIT');
+    } catch (Throwable $e) {
+        try { $mysql ? ($pdo->inTransaction() && $pdo->rollBack()) : $pdo->exec('ROLLBACK'); } catch (Throwable) { /* déjà annulée : l'erreur d'origine compte */ }
+        throw $e;
+    } finally {
+        if ($mysql) $pdo->query("SELECT RELEASE_LOCK('ai_tro_schema')")->fetchAll();
+    }
+}
+
+/**
+ * Le dirigeant d'un client (son numéro de personne) : la première personne active de profil pdg (le plus petit numéro),
+ * comme tr_dirigeant (src/acces.php) ; s'il n'y en a pas, il est créé, nommé « Dirigeant », au téléphone donné, sinon au
+ * premier numéro du réglage acces.pdg du client, sinon sans téléphone (le premier compte du siège qui se connecte le
+ * prend : src/session.php). Un numéro déjà celui d'une autre personne du client n'est pas repris (sans téléphone).
+ * Sans garde (le schéma, la création d'un client) : le client est donné, il n'est pas fixé.
+ */
+function tr_schema_dirigeant(PDO $pdo, int $client, string $telephone = ''): int {
+    $st = $pdo->prepare("SELECT id FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg' AND actif = 1 ORDER BY id LIMIT 1");
+    $st->execute([$client]);
+    $id = $st->fetchColumn();
+    $st->closeCursor();
+    if ($id !== false) return (int) $id;
+    if ($telephone === '') {
+        $st = $pdo->prepare("SELECT val FROM ai_tro_reglages WHERE client_id = ? AND cle = 'acces.pdg'");
+        $st->execute([$client]);
+        $telephone = tr_telephone_normal(explode(',', (string) $st->fetchColumn())[0]);
+        $st->closeCursor();
+    }
+    if ($telephone !== '') {
+        $st = $pdo->prepare('SELECT COUNT(*) FROM ai_tro_personnes WHERE client_id = ? AND telephone = ?');
+        $st->execute([$client, $telephone]);
+        if ((int) $st->fetchColumn()) $telephone = '';
+        $st->closeCursor();
+    }
+    $now = date('Y-m-d H:i:s');
+    $pdo->prepare("INSERT INTO ai_tro_personnes (client_id, nom, telephone, profil, realm, magasins, fonctions_plus, fonctions_moins, actif, note, cree, maj)
+        VALUES (?, 'Dirigeant', ?, 'pdg', 'admin', '[]', '[]', '[]', 1, ?, ?, ?)")->execute([$client, $telephone, 'le dirigeant du client (lot 2)', $now, $now]);
+    return (int) $pdo->lastInsertId();
 }

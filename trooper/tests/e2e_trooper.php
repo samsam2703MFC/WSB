@@ -2,7 +2,7 @@
 // ============================================================================
 //  Trooper — test de bout en bout, sans réseau : SQLite, un faux serveur
 //  Claude (faux_claude.php), le vrai code, les vraies pages HTTP et de vrais
-//  processus de sous-agents. Ports 18931 à 18936 ; le Social et le Marketing sur le faux Social (18935), par les
+//  processus de sous-agents (les pages derrière la porte provisoire, faux_porte.php). Ports 18931 à 18936 ; le Social et le Marketing sur le faux Social (18935), par les
 //  connexions semées par outils_test.php. Le cockpit et Landing (cockpit_lire, landing_lire de bout en bout, adresses
 //  trafiquées) : tests/e2e_connexions.php.
 //      php tests/e2e_trooper.php
@@ -29,7 +29,7 @@ putenv('TROOPER_ERP_URL=http://127.0.0.1:18936/api/v1');
 putenv("FAUX_ERP_JOURNAL=$tmp/erp.jsonl");
 putenv("FAUX_SOCIAL_ETAT=$tmp/social.json");
 tr_test_serveur(__DIR__ . '/faux_claude.php', $pf, $tmp);
-tr_test_serveur($site, $ps, $tmp);
+tr_test_serveur(__DIR__ . '/faux_porte.php', $ps, $tmp, $site);   // derrière la porte provisoire : sans elle ni session, 401 (lot 2)
 tr_test_serveur(__DIR__ . '/faux_social.php', 18935, $tmp);
 tr_test_serveur(__DIR__ . '/faux_erp.php', 18936, $tmp);
 $requetes = function () use ($journal): array { return is_file($journal) ? array_map(fn($l) => json_decode($l, true), file($journal, FILE_IGNORE_NEW_LINES)) : []; };
@@ -167,7 +167,7 @@ echo "Les pages HTTP\n";
 $http = function (string $m, string $chemin, ?array $corps = null, bool $entete = true) use ($ps): array {
     $ch = curl_init("http://127.0.0.1:$ps/api/$chemin");
     $h = ['Content-Type: application/json']; if ($entete) $h[] = 'X-Trooper: 1';
-    curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $m, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 60]);
+    curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $m, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 60, CURLOPT_USERPWD => 'trooper:porte']);
     if ($corps !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($corps));
     $r = curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
     return [$c, (string) $r, json_decode((string) $r, true)];
@@ -233,7 +233,7 @@ ok('le volume « crie » donne une voix plus expressive (style 0,65)', ($l['corp
 ok('la voix ElevenLabs par défaut : Flash (deux fois plus rapide)', $c === 200 && $j['modele'] === 'eleven_flash_v2_5' && (json_decode((string) (@file("$tmp/el.jsonl")[0] ?? ''), true)['corps']['model_id'] ?? '') === 'eleven_flash_v2_5');
 $dicte = function (string $audio, string $type, bool $entete = true) use ($ps): array {
     $ch = curl_init("http://127.0.0.1:$ps/api/ecoute.php");
-    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $audio, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30,
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $audio, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30, CURLOPT_USERPWD => 'trooper:porte',
         CURLOPT_HTTPHEADER => array_merge(['Content-Type: ' . $type], $entete ? ['X-Trooper: 1'] : [])]);
     $r = curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
     return [$c, json_decode((string) $r, true)];

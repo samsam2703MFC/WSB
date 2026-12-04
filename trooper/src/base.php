@@ -12,7 +12,7 @@
 declare(strict_types=1);
 defined('TROOPER') || define('TROOPER', 1);
 
-const TR_SCHEMA_VERSION = 10;  // 10 : les clients, client_id partout (lot 2 du socle)   // 9 : les connexions du groupe (lot 1 du socle)   // 8 : les contrôles automatiques   // 7 : les rapports des postes   // 6 : la fiche et la formation des postes   // 5 : les personnes, l'accès et les sessions (29/11/2026)
+const TR_SCHEMA_VERSION = 11;  // 11 : le dirigeant est une personne, plus de personne 0 (lot 2, tâche 5)   // 10 : les clients, client_id partout (lot 2 du socle)   // 9 : les connexions du groupe (lot 1 du socle)   // 8 : les contrôles automatiques   // 7 : les rapports des postes   // 6 : la fiche et la formation des postes   // 5 : les personnes, l'accès et les sessions (29/11/2026)
 
 /** La configuration : le fichier rendu par TROOPER_CONFIG ou PROJET_CONFIG (environnement ou Apache). */
 function tr_config(): array {
@@ -250,24 +250,33 @@ function tr_entree(): array {
 
 // ---------------------------------------------------------------------------
 //  La connexion : sur WSB, Apache demande le mot de passe du projet ; ensuite la session de l'ERP (session.php).
-//  Le mot de passe du siège du cockpit n'existe plus ici (lot 1 du socle, 04/12/2026).
+//  Le mot de passe du siège du cockpit n'existe plus ici (lot 1 du socle, 04/12/2026), ni tr_connecte, qui disait
+//  toujours oui (lot 2, tâche 5) : sans session ni porte, c'est 401.
 // ---------------------------------------------------------------------------
-function tr_connecte(): bool { return true; }   // l'accès ouvert (acces.ouvert) se juge dans _amorce.php, comme avant
 
 /** Une vraie connexion : une session de l'ERP ouverte ; ou l'utilisateur d'Apache (la porte provisoire, le mot de passe
- *  du PDG), mais seulement tant que l'accès est fermé (R35, 04/12/2026). Ouvert, la porte laisse atteindre la page de
- *  connexion sans dire qui parle : sans session de l'ERP, personne (401), jamais le PDG. */
+ *  du PDG), mais seulement tant que l'accès est fermé (R35, 04/12/2026) : la page parle alors au nom du dirigeant du
+ *  client (tr_dirigeant). Ouvert, la porte laisse atteindre la page de connexion sans dire qui parle : sans session de
+ *  l'ERP, personne (401), jamais le dirigeant. */
 function tr_vraie_connexion(): bool {
     if (tr_session() !== null) return true;
     return (string) ($_SERVER['REMOTE_USER'] ?? '') !== '' && !tr_acces_ouvert();
 }
 
-/** Une page de l'API : exceptions → JSON propre, jamais de trace. */
+/**
+ * Une page de l'API : exceptions → JSON propre, jamais de trace (L2-R16). Les refus voulus gardent leur message, écrit
+ * pour la personne : InvalidArgumentException (une saisie, une règle) et TrRefusApi (l'API d'Anthropic, déjà mise en
+ * mots). Tout le reste (une panne, un bogue, un message technique qui pourrait dire ce qu'il y a derrière) ne sort pas :
+ * « base de données indisponible » (503) pour la base, « erreur du serveur » (500) sinon ; le détail va au journal
+ * seulement, sans secret.
+ */
 function tr_api(callable $f): void {
     try { $f(); }
     catch (Throwable $e) {
-        error_log('trooper: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
-        tr_erreur('erreur du serveur : ' . tr_sans_secret($e->getMessage()), 500);
+        error_log('trooper: ' . get_class($e) . ' : ' . tr_sans_secret($e->getMessage()) . ' @ ' . $e->getFile() . ':' . $e->getLine());
+        if ($e instanceof InvalidArgumentException || $e instanceof TrRefusApi) tr_erreur('erreur du serveur : ' . tr_sans_secret($e->getMessage()), 500);
+        if ($e instanceof PDOException) tr_erreur('base de données indisponible', 503);
+        tr_erreur('erreur du serveur', 500);
     }
 }
 

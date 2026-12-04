@@ -5,7 +5,8 @@
 //  back office, graphiques. Sans réseau : SQLite, faux ERP (faux_erp.php), faux Claude (faux_claude.php), faux cockpit
 //  (faux_cockpit.php, connexions semées par outils_test.php : les outils du cockpit existent, le franchisé ne les a pas),
 //  vraies pages ; les mêmes derrière la porte provisoire (faux_porte.php joue Apache : REMOTE_USER), et bin/sante.sh
-//  contre elle (R35 : accès ouvert, la porte n'est plus une identité). Ports 18944 à 18947, et 18949 (la porte).
+//  contre elle (R35 : accès ouvert, la porte n'est plus une identité). Lot 2, tâche 5 : le dirigeant, une vraie
+//  personne ; la connexion quand un numéro est chez plusieurs clients. Ports 18944 à 18947, et 18949 (la porte).
 //      php trooper/tests/acces.php
 // ============================================================================
 declare(strict_types=1);
@@ -49,7 +50,7 @@ function http(string $qui, string $chemin, ?array $corps = null, bool $porte = f
 echo "Profils et fonctions\n";
 $f = ['id' => 5, 'nom' => 'Franchisé Halle', 'telephone' => '+32470000099', 'profil' => 'franchise', 'realm' => 'owner', 'magasins' => [['id' => 4, 'nom' => 'Halle']],
     'plus' => [], 'moins' => [], 'budget' => null, 'actif' => 1, 'derniere' => null];
-ok('le PDG a toutes les fonctions', count(tr_fonctions_de(tr_personne_pdg())) === count(TR_FONCTIONS));
+ok('le PDG (le dirigeant du client) a toutes les fonctions', count(tr_fonctions_de(tr_dirigeant())) === count(TR_FONCTIONS));
 ok('un franchisé a celles de son profil (KPI, commandes, graphiques, Formation)', tr_fonctions_de($f) === ['kpi_magasins', 'commandes', 'graphiques', 'formation_lire']);
 ok('une fonction ajoutée, une retirée', tr_fonctions_de(['plus' => ['web'], 'moins' => ['commandes']] + $f) === ['kpi_magasins', 'graphiques', 'formation_lire', 'web']);
 ok('suspendu : aucune fonction', tr_fonctions_de(['actif' => 0] + $f) === []);
@@ -72,7 +73,7 @@ ok('0 € au profil : Troop ne lui répond pas (« pas encore ouvert »)', str_c
 ok('son budget à lui, mais pas celui du réseau : fermé aussi', str_contains(tr_budget_refus(['budget' => '1'] + $f), 'réseau'));
 tr_reglage_ecrire('budget.reseau', '5');
 ok('son budget et celui du réseau : il parle', tr_budget_refus(['budget' => '1'] + $f) === '');
-ok('le PDG garde son plafond à lui (aucun refus de ce côté)', tr_budget_refus(tr_personne_pdg()) === '');
+ok('le PDG garde son plafond à lui (aucun refus de ce côté)', tr_budget_refus(tr_dirigeant()) === '');
 
 echo "Graphiques\n";
 $g = tr_graphique_valider(['type' => 'barres', 'titre' => 'CA', 'unite' => '€', 'etiquettes' => ['Halle', 'Corbais'], 'series' => [['nom' => '2026', 'valeurs' => [10, '12.5']]]]);
@@ -136,7 +137,7 @@ ok('le prompt dit à qui il parle et ce qui reste au siège', str_contains($sys,
 $conv = tr_un('SELECT * FROM ai_tro_conversations WHERE client_id = ? ORDER BY id DESC LIMIT 1', [tr_client()]);
 ok('sa conversation et ses questions sont à son nom', (int) $conv['personne_id'] === (int) $pers['id']
     && (int) tr_val('SELECT COUNT(*) FROM ai_tro_questions WHERE client_id = ? AND personne_id = ?', [tr_client(), (int) $pers['id']]) === 2);
-tr_inserer('ai_tro_questions', ['texte' => 'question du PDG', 'statut' => 'repondu', 'personne_id' => 0, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+tr_inserer('ai_tro_questions', ['texte' => 'question du PDG', 'statut' => 'repondu', 'personne_id' => (int) tr_dirigeant()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
 $qPdg = (int) tr_val('SELECT MAX(id) FROM ai_tro_questions WHERE client_id = ?', [tr_client()]);
 [$c, $j] = http('fr', 'questions.php');
 ok('l\'onglet Questions : les siennes seulement', $c === 200 && count($j['questions']) === 2 && !in_array('question du PDG', array_column($j['questions'], 'texte'), true) && $j['missions'] === []);
@@ -166,6 +167,7 @@ ok('back office sans connexion : 401, même avant l\'ouverture', $c === 401, "HT
 [$c] = http('porte', 'admin.php', null, true);
 [$c2, $j2] = http('porte', 'etat.php', null, true);
 ok('accès fermé : derrière la porte, sans session de l\'ERP, c\'est le PDG (back office, état)', $c === 200 && $c2 === 200 && ($j2['moi']['profil'] ?? '') === 'pdg', "$c $c2");
+ok('… et ce PDG est le dirigeant du client, une vraie personne (jamais le numéro 0)', ($j2['moi']['id'] ?? 0) === (int) tr_dirigeant()['id'] && $j2['moi']['id'] > 0, json_encode($j2['moi'] ?? null));
 /** bin/sante.sh (le contrôle du déploiement) contre la porte : [code de sortie, sortie]. */
 $sante = function () use ($tmp, $pp): array {
     file_put_contents("$tmp/porte.motdepasse", "mot-de-passe-de-la-porte\n");
@@ -206,8 +208,8 @@ ok('une danse inconnue seule : refusée', $c === 422);
 ok('il règle un curseur du caractère (humour 40, nouvelle version)', $c === 200 && tr_val("SELECT texte FROM ai_tro_regles WHERE client_id = ? AND type = 'parametre' AND cle = 'humour'", [tr_client()]) === '40');
 
 echo "L'ouverture\n";
-[$c] = http('anonyme', 'etat.php');
-ok('fermé (par défaut) : sans connexion, Troop répond comme avant (le PDG)', $c === 200, "HTTP $c");
+[$c, $j] = http('anonyme', 'etat.php');
+ok('fermé (par défaut) : sans connexion ni porte, 401 (fermé par défaut, lot 2), jamais le PDG', $c === 401 && ($j['connexion'] ?? false) === true, "HTTP $c");
 [$c] = http('pdg', 'admin.php', ['op' => 'ouverture', 'ouvert' => true]);
 [$c2] = http('anonyme', 'etat.php');
 [$c3, $j3] = http('fr', 'etat.php');
@@ -233,6 +235,51 @@ tr_maj('ai_tro_personnes', (int) $pers['id'], ['actif' => 0]);
 $essais = array_values(array_filter(array_map(fn($l) => json_decode($l, true)['u'] ?? '', file("$tmp/erp.jsonl", FILE_IGNORE_NEW_LINES)), fn($u) => str_contains($u, '/auth/login')));
 ok('déjà connu au back office : son type de compte est essayé d\'abord (un seul appel)', $essais === ['/api/v1/owner/auth/login'], json_encode($essais));
 ok('suspendu au back office : il ne peut plus se connecter', $c === 401 && str_contains((string) $j['erreur'], 'suspendu'));
+
+echo "Le dirigeant est une personne (lot 2, tâche 5)\n";
+tr_moi_poser(null); unset($GLOBALS['TR_SESSION']);
+ok('sans session, c\'est le dirigeant du client', tr_moi()['id'] === tr_dirigeant()['id'] && tr_moi()['id'] > 0);
+ok('plus aucune ligne à la personne 0', (int) tr_val('SELECT COUNT(*) FROM ai_tro_questions WHERE client_id = ? AND personne_id = 0', [tr_client()]) === 0);
+$dir = tr_dirigeant();
+ok('le premier compte du siège a pris le dirigeant sans téléphone (il garde son histoire)', $dir['telephone'] === '+32470000001' && $dir['nom'] === 'Dirigeant'
+    && (int) tr_val("SELECT COUNT(*) FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg'", [tr_client()]) === 1, json_encode($dir, JSON_UNESCAPED_UNICODE));
+$refusDir = '';
+try { tr_personne_ecrire(['id' => $dir['id'], 'nom' => 'Dirigeant', 'telephone' => $dir['telephone'], 'profil' => 'consultant', 'actif' => true]); }
+catch (InvalidArgumentException $e) { $refusDir = $e->getMessage(); }
+ok('le dernier dirigeant actif ne perd pas son profil (il en faut toujours un)', str_contains($refusDir, 'toujours un dirigeant actif') && tr_dirigeant()['id'] === $dir['id'], $refusDir);
+
+echo "La connexion quand il y a plusieurs clients (lot 2, tâche 5)\n";
+$c2 = tr_client_creer('Client 2', 'client-2');
+ok('un client créé a son dirigeant (une personne « Dirigeant », profil pdg)', (int) tr_val_brut("SELECT COUNT(*) FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg' AND actif = 1 AND nom = 'Dirigeant'", [$c2]) === 1);
+tr_client_fixer($c2);
+$coB = tr_personne_ecrire(['nom' => 'Conseil chez B', 'telephone' => '+32470000002', 'profil' => 'consultant', 'actif' => true]);   // le même numéro que le consultant du client 1
+tr_client_fixer(1);
+$sessions = static fn(): int => (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_sessions');
+$avant = $sessions();
+[$c, $j] = http('co2', 'connexion.php', ['realm' => 'auto', 'telephone' => '+32470000002', 'mot_de_passe' => 'conseil-secret']);
+ok('un numéro chez deux clients, sans dire lequel : 400 « précisez le client », aucune session', $c === 400 && ($j['erreur'] ?? '') === 'ce numéro est dans plusieurs clients : précisez le client'
+    && $sessions() === $avant, "HTTP $c " . json_encode($j, JSON_UNESCAPED_UNICODE));
+[$c, $j] = http('co2', 'connexion.php', ['realm' => 'auto', 'telephone' => '+32470000002', 'mot_de_passe' => 'conseil-secret', 'client' => 'client-2']);
+$ses = tr_un_brut('SELECT client_id, personne_id FROM ai_tro_sessions ORDER BY id DESC LIMIT 1');
+ok('… avec le bon client : connecté, la session naît chez ce client, à sa personne de ce client', $c === 200 && ($j['moi']['id'] ?? 0) === $coB
+    && (int) $ses['client_id'] === $c2 && (int) $ses['personne_id'] === $coB, "HTTP $c " . json_encode($j, JSON_UNESCAPED_UNICODE));
+[$c, $j] = http('co2', 'etat.php');
+ok('… et ses pages suivantes sont celles de ce client (la session fixe le client)', $c === 200 && ($j['moi']['id'] ?? 0) === $coB, "HTTP $c");
+[$cMdp, $jMdp] = http('co3', 'connexion.php', ['realm' => 'auto', 'telephone' => '+32470000002', 'mot_de_passe' => 'faux', 'client' => 'client-1']);
+[$c, $j] = http('co3', 'connexion.php', ['realm' => 'auto', 'telephone' => '+32470000002', 'mot_de_passe' => 'conseil-secret', 'client' => 'client-inconnu']);
+ok('un client qui n\'est pas le sien : le même 401 qu\'un mauvais mot de passe', $cMdp === 401 && $c === 401 && $j === $jMdp && $j === ['erreur' => 'Téléphone ou mot de passe incorrect.'],
+    "$cMdp " . json_encode($jMdp, JSON_UNESCAPED_UNICODE) . " / $c " . json_encode($j, JSON_UNESCAPED_UNICODE));
+@unlink("$tmp/erp.jsonl");
+[$c, $j] = http('x2', 'connexion.php', ['realm' => 'auto', 'telephone' => '0470000088', 'mot_de_passe' => 'peu-importe']);
+ok('un numéro inconnu partout quand deux clients sont actifs : le même 401, sans demander à l\'ERP', $c === 401 && $j === $jMdp && !is_file("$tmp/erp.jsonl"), "HTTP $c " . json_encode($j, JSON_UNESCAPED_UNICODE));
+[$c, $j] = http('anonyme2', 'etat.php');
+[$cc, $jc] = http('anonyme2', 'connexion.php');
+ok('deux clients actifs, sans session : les pages répondent 401, la page de connexion « pas connecté »', $c === 401 && ($j['connexion'] ?? false) === true
+    && $cc === 200 && ($jc['connecte'] ?? true) === false && $jc['moi'] === null, "$c $cc " . json_encode($jc));
+[$c, $j] = http('pdg2', 'connexion.php', ['realm' => 'admin', 'telephone' => '+32470000001', 'mot_de_passe' => 'pdg-secret']);
+[$c2p, $j2p] = http('pdg2', 'etat.php');
+ok('… et la connexion marche : un numéro d\'un seul client s\'y connecte sans le nommer', $c === 200 && ($j['moi']['id'] ?? 0) === $dir['id'] && $c2p === 200
+    && (int) tr_val_brut('SELECT client_id FROM ai_tro_sessions ORDER BY id DESC LIMIT 1') === 1, "$c $c2p " . json_encode($j, JSON_UNESCAPED_UNICODE));
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

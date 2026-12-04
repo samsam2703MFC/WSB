@@ -71,8 +71,8 @@ ok('validation automatique choisie au back office : apprise tout de suite', coun
 tr_reglage_ecrire('formation.auto_valider', '0');
 [$txt] = tr_outil_executer('fiche_poste', (object) ['poste' => 'community-manager'], []);
 ok('fiche_poste : Troop lit la fiche d\'un poste', str_contains($txt, 'Community manager') && str_contains($txt, '## Mission'));
-ok('fiche_poste est ouvert à tous (outil commun), proposer_lecon au siège seul', in_array('fiche_poste', array_column(tr_outils_permis(tr_outils('troop'), ['id' => 9, 'profil' => 'franchise', 'actif' => 1, 'plus' => [], 'moins' => []] + tr_personne_pdg()), 'name'), true)
-    && !in_array('proposer_lecon', array_column(tr_outils_permis(tr_outils('troop'), ['id' => 9, 'profil' => 'franchise', 'actif' => 1, 'plus' => [], 'moins' => []] + tr_personne_pdg()), 'name'), true));
+ok('fiche_poste est ouvert à tous (outil commun), proposer_lecon au siège seul', in_array('fiche_poste', array_column(tr_outils_permis(tr_outils('troop'), ['id' => 9, 'profil' => 'franchise', 'actif' => 1, 'plus' => [], 'moins' => []] + tr_dirigeant()), 'name'), true)
+    && !in_array('proposer_lecon', array_column(tr_outils_permis(tr_outils('troop'), ['id' => 9, 'profil' => 'franchise', 'actif' => 1, 'plus' => [], 'moins' => []] + tr_dirigeant()), 'name'), true));
 $conv = tr_conversation_courante();
 ok('une question pour un poste : sa fiche et ses leçons partent dans le contexte de la question', str_contains(tr_contexte($conv, 'Quel est le CA de Halle cette semaine ?'), 'Fiche du poste « Directeur financier »')
     && !str_contains(tr_contexte($conv, 'Salut, ça va ?'), 'Fiche du poste'));

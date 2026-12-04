@@ -38,7 +38,7 @@ tr_chiffrer('x');
 ok('seul chiffrer crée la clé (0600)', (fileperms(tr_dossier_cles() . '/maitre.key') & 0777) === 0600);
 ok('un réglage non secret reste en clair', (tr_reglage_ecrire('langue', 'fr-FR') ?? true) && tr_val("SELECT val FROM ai_tro_reglages WHERE client_id = ? AND cle = 'langue'", [tr_client()]) === 'fr-FR');
 
-foreach (['tr_cockpit', 'tr_reglage_cockpit', 'tr_racine_cockpit', 'tr_siege_valide', 'tr_connecter', 'tr_connexion_exigee', 'tr_schema_renommer'] as $f) ok("$f est retirée", !function_exists($f));
+foreach (['tr_cockpit', 'tr_reglage_cockpit', 'tr_racine_cockpit', 'tr_siege_valide', 'tr_connecter', 'tr_connexion_exigee', 'tr_schema_renommer', 'tr_connecte', 'tr_personne_pdg'] as $f) ok("$f est retirée", !function_exists($f));
 ok('TR_COOKIE_SIEGE et TR_CONNEXION_EXIGEE sont retirées', !defined('TR_COOKIE_SIEGE') && !defined('TR_CONNEXION_EXIGEE'));
 ok('sans session ni REMOTE_USER : pas de vraie connexion', tr_vraie_connexion() === false);
 $_SERVER['REMOTE_USER'] = 'sam';
@@ -47,7 +47,7 @@ tr_reglage_ecrire('acces.ouvert', '1');
 ok('accès ouvert : REMOTE_USER seul (la porte) n\'est plus une connexion (R35)', tr_vraie_connexion() === false);
 tr_reglage_ecrire('acces.ouvert', '0');
 unset($_SERVER['REMOTE_USER']);
-ok('accès non ouvert : tr_connecte reste vrai', tr_connecte() === true);
+ok('accès fermé, sans session ni porte : pas de vraie connexion non plus (fermé par défaut, lot 2)', tr_vraie_connexion() === false);
 
 // Les connexions du groupe (lot 1, tâche 3) : l'adresse et le jeton de Trooper, chiffré ; un seul client, tr_service.
 ok('http public refusé', !tr_url_permise('http://exemple.com/api'));

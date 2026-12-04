@@ -1,11 +1,11 @@
 <?php
 // Le back office de Troop (29/11/2026, Sam : « un vrai back office avec qui a accès à quoi, tous les postes et
 // fonctions… complet et super paramétrable, avec les humeurs, les danses ») : /trooper/admin/. Le PDG seulement, et
-// toujours avec une vraie connexion (l'ERP, compte du siège, ou l'utilisateur d'Apache) : il contient les
-// noms et les téléphones des personnes.
+// toujours avec une vraie connexion (l'ERP, compte du siège, ou l'utilisateur d'Apache tant que l'accès est fermé :
+// la garde de _amorce.php l'exige de toutes les pages depuis le lot 2) : il contient les noms et les téléphones des
+// personnes.
 // GET : tout. POST {op, …} : ouverture, pdg, profils, personne, budget, poste, humeurs, danse, parametre.
 define('TR_PDG_SEUL', 1);
-define('TR_AUTH_REELLE', 1);
 require __DIR__ . '/_amorce.php';
 
 /** Les magasins du réseau (pour cocher ceux d'une personne) : la liste du cockpit (sa connexion), gardée une heure. */

@@ -44,7 +44,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
 ## Règles propres
 - **Le client courant (lot 2 du socle, 04/12/2026)** : `src/client.php`. Chaque requête de la page fixe son client
   (`tr_client_de_la_requete`, dans `public/api/_amorce.php` : celui de la session, sinon le seul client actif, sinon 401
-  « connexion exigée ») ; un sous-agent prend celui de sa mission (`worker.php <mission>`, sans client ou client
+  « connexion exigée » ; la page de connexion seule tourne sans client, `TR_CONNEXION_SANS_CLIENT`) ; un sous-agent prend celui de sa mission (`worker.php <mission>`, sans client ou client
   suspendu : mission en `erreur`) ; une tâche nommée exige le sien (`worker.php mots|diag|visuel <client>`), sauf
   `rapports` qui passe chez chaque client actif ; un script de l'exploitant prend `--client=<slug>` ou le seul client
   actif. Jamais le client 1 en dur. `tr_q` passe par la garde (`tr_garde_client` : une table de client sans `client_id`
@@ -55,8 +55,11 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   client d'une mission, appelant résolu avant que le client soit fixé). `tr_inserer` pose le client, `tr_maj` ajoute
   `AND client_id = ?`. Les clés de la PLATEFORME (`TR_REGLAGES_PLATEFORME` : Anthropic, crédit, ElevenLabs, liste des modèles ; réglages du client 0,
   `tr_plateforme_reglage`) se saisissent sur le serveur, `php bin/plateforme.php ecrire <cle>` (valeur sur l'entrée
-  standard) ; la roue et `tr_reglage_ecrire` les refusent. `php bin/plateforme.php client-creer <nom> <slug>` crée un
-  client avec son caractère de départ (`tr_client_creer`) ; le schéma ne sème plus de caractère.
+  standard) ; la roue et `tr_reglage_ecrire` les refusent. `php bin/plateforme.php client-creer <nom> <slug> [telephone]`
+  crée un client avec son dirigeant (une personne « Dirigeant », profil pdg) et son caractère de départ
+  (`tr_client_creer`) ; le schéma ne sème plus de caractère. Une page (`tr_api`) ne raconte pas une panne : « erreur du
+  serveur » (500) ou « base de données indisponible » (503), le détail au journal seulement, sans secret ; seuls les
+  refus voulus (`InvalidArgumentException`, `TrRefusApi`) gardent leur message (lot 2, tâche 5).
 - **Tables** : préfixe `ai_tro_` (29/11/2026, Sam : « toutes les tables de la suite sont ai_tro_ » ; `troop_` avant) :
   ai_tro_reglages, ai_tro_regles, ai_tro_regles_hist, ai_tro_conversations, ai_tro_messages, ai_tro_questions,
   ai_tro_missions, ai_tro_actions, ai_tro_memoire, ai_tro_depots, ai_tro_classes, ai_tro_api, ai_tro_dossier,
@@ -339,8 +342,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   identifiants de l'ERP, budget réglé au back office, périmètre des consultants réglé par personne) :
   - `src/acces.php` : les FONCTIONS (`TR_FONCTIONS`, chacune ouvre des outils ; « sensibles » = affaires du siège), les
     PROFILS (PDG : tout, toujours ; consultant ; franchisé — `TR_PROFILS_DEFAUT`, réglage `acces.profils`), les PERSONNES
-    (`ai_tro_personnes` : profil, magasins, fonctions en plus/en moins, budget, actif). `tr_moi()` : qui parle (le PDG,
-    personne 0, sans session). `tr_outils_permis` filtre les outils envoyés à Claude, et `tr_outil_executer` refuse un
+    (`ai_tro_personnes` : profil, magasins, fonctions en plus/en moins, budget, actif). `tr_moi()` : qui parle (la personne
+    de la session ; sans session, le dirigeant du client, `tr_dirigeant()` : sa première personne active de profil pdg,
+    une vraie personne, jamais un numéro 0, lot 2 tâche 5). `tr_outils_permis` filtre les outils envoyés à Claude, et `tr_outil_executer` refuse un
     outil hors droits même appelé. Budget : `budget.jour` reste celui du PDG (ses seules conversations) ; les autres ont
     celui de leur profil ou le leur (0 € = Troop ne leur répond pas, c'est le défaut) ET celui de tout le réseau
     (`budget.reseau`, 0 = fermé) — `tr_budget_refus`, vérifié avant chaque appel.
@@ -353,17 +357,28 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     par `/auth/refresh` ; cookie `troop_s` (numéro + secret, empreinte seule en base, `ai_tro_sessions`, 30 jours). Les
     magasins d'un consultant ou d'un franchisé : `GET /consultant/shops` ou `/owner/shops` avec SON jeton. Les PDG :
     téléphones du réglage `acces.pdg` ; **mise en route : le premier compte du siège qui se connecte devient le PDG**
-    (le back office le montre et le change). Un autre compte du siège : consultant par défaut.
-  - Cloisonnement : conversations, questions, actions, missions, mémoire ont `personne_id` (0 = le PDG). Un consultant ou
+    tant qu'aucun dirigeant n'a de téléphone (il prend le dirigeant sans téléphone du client et son histoire ; le back
+    office le montre et le change). Un autre compte du siège : consultant par défaut. **Plusieurs clients** (lot 2,
+    tâche 5) : le téléphone est cherché chez tous les clients actifs (`tr_connexion_client`, la seule lecture hors du
+    client courant) ; chez un seul, son client se fixe avant l'ERP et la session y naît ; chez plusieurs, la connexion
+    doit nommer le client (`client` : son slug), sinon 400 « précisez le client » ; un slug qui n'est pas le sien, ou un
+    numéro inconnu partout quand plusieurs clients sont actifs : le même 401 qu'un mauvais mot de passe. Les échecs se
+    comptent à la plateforme (client 0). `public/api/connexion.php` est la seule page qui tourne sans client fixé
+    (`TR_CONNEXION_SANS_CLIENT`) ; une session garde toujours son client. Le dernier dirigeant actif ne perd pas son
+    profil (`tr_personne_ecrire`).
+  - Cloisonnement : conversations, questions, actions, missions, mémoire ont `personne_id`, posé à chaque écriture (la
+    personne qui parle, ou le dirigeant ; les lignes à 0 d'avant le lot 2 passent au dirigeant de leur client au
+    passage du schéma 11, `tr_schema_dirigeants` ; `tests/garde_client.php` vérifie chaque `tr_inserer`). Un consultant ou
     un franchisé : son propre prompt (`tr_systeme_personne` : « tu ne parles PAS au PDG », rien du siège), son contexte
     (ni missions, ni actions, ni budget du siège ; il ne « consomme » pas les nouvelles du PDG), ses questions seulement
     (`questions.php`), un état sans réglages ni bout de clé (`etat.php`), pas de chiffre du réseau ni de danse (accueil).
     Pages au siège seul (`TR_PDG_SEUL`) : mémoire, dépôts, réglages, caractère, crédit, dossier, analyse, back office.
     Son outil : `erp_mes_magasins` (GET sur les routes de son réalm, `TR_ERP_ROUTES`, avec son jeton ; un magasin qui
     n'est pas dans ses magasins du back office est refusé).
-  - `acces.ouvert` (0 par défaut) : fermé, Troop répond comme avant (le PDG, sans connexion) ; ouvert, une connexion est
-    exigée pour tout le monde : une session de l'ERP. La porte provisoire (`REMOTE_USER` d'Apache) n'est une
-    connexion, celle du PDG, que tant que l'accès est fermé (R35, 04/12/2026, `tr_vraie_connexion`) : ouvert, elle
+  - `acces.ouvert` (0 par défaut) : fermé, la porte provisoire (`REMOTE_USER` d'Apache) suffit et Troop parle au
+    dirigeant du client ; sans session ni porte, 401 (fermé par défaut, lot 2 ; `tr_connecte`, qui disait toujours oui,
+    est retiré). Ouvert, une connexion est exigée pour tout le monde : une session de l'ERP. La porte n'est une
+    connexion, celle du dirigeant, que tant que l'accès est fermé (R35, 04/12/2026, `tr_vraie_connexion`) : ouvert, elle
     mène à la page de connexion, et sans session de l'ERP la garde (`public/api/_amorce.php`) répond 401
     `{"erreur": "connexion", "connexion": true}`, jamais le PDG ; `bin/sante.sh` prend ce 401 pour une réponse saine.
     Le mot de passe du siège du cockpit est retiré (410).

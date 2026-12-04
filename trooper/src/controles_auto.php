@@ -243,7 +243,7 @@ function tr_ctrl_agir(array $c, array $l): string {
         : [];
     try {
         if ($action === 'notification') {
-            $pour = $dest === 'franchise' ? array_map(static fn($p) => (int) $p['id'], $franchises) : [0];
+            $pour = $dest === 'franchise' ? array_map(static fn($p) => (int) $p['id'], $franchises) : [(int) tr_dirigeant()['id']];
             if (!$pour) return 'pas de franchisé connu pour ce magasin';
             foreach ($pour as $pid) tr_inserer('ai_tro_questions', ['texte' => '🔔 ' . $c['question'] . ($l['shop'] !== null ? ' — ' . $l['magasin'] : ''), 'parole' => $msg,
                 'statut' => 'repondu', 'humeur' => $l['oui'] ? 'content' : 'alerte', 'genre' => 'alerte', 'role' => $c['poste'], 'bilan' => $l['oui'] ? 2 : 4,

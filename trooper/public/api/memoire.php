@@ -10,7 +10,7 @@ tr_api(function () {
         if ($op === 'ajouter') {
             if (!in_array($in['genre'] ?? '', TR_GENRES_MEMOIRE, true) || trim((string) ($in['titre'] ?? '')) === '') tr_erreur('genre et titre obligatoires');
             tr_inserer('ai_tro_memoire', ['genre' => $in['genre'], 'titre' => mb_substr(trim((string) $in['titre']), 0, 255), 'contenu' => tr_sans_secret((string) ($in['contenu'] ?? '')),
-                'tags' => mb_substr((string) ($in['tags'] ?? ''), 0, 255), 'source' => 'manuel', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+                'tags' => mb_substr((string) ($in['tags'] ?? ''), 0, 255), 'source' => 'manuel', 'personne_id' => (int) tr_moi()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
         } elseif ($op === 'modifier') {
             $l = ['maj' => tr_maintenant()];
             foreach (['titre', 'contenu', 'tags'] as $k) if (isset($in[$k])) $l[$k] = tr_sans_secret((string) $in[$k]);

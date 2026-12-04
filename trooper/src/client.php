@@ -41,6 +41,9 @@ function tr_client(): int {
     return (int) $c['id'];
 }
 
+/** Un client est-il fixé ? Seule la page de connexion (public/api/connexion.php) tourne sans (L2-R18). */
+function tr_client_fixe(): bool { return tr_client_etat() !== null; }
+
 /** Fixe le client courant. Seul un client actif est admis (comme tr_clients_actifs) : absent, 0 (la plateforme),
  *  suspendu ou tout autre statut → TrClientRefuse. Une panne de la base passe telle quelle (PDOException). */
 function tr_client_fixer(int $id): void {
@@ -60,17 +63,22 @@ function tr_clients_actifs(): array {
     return array_map('intval', array_column(tr_tous_brut("SELECT id FROM ai_tro_clients WHERE statut = 'actif' ORDER BY id"), 'id'));
 }
 
-/** Crée un client (actif) et pose son caractère de départ (tr_caractere_graine), en une transaction. Ne le fixe pas.
- *  Rend son numéro. Un nom vide, un slug illisible (a-z, 0-9, tirets) ou déjà pris : InvalidArgumentException. */
-function tr_client_creer(string $nom, string $slug): int {
+/** Crée un client (actif), son dirigeant (une personne « Dirigeant », profil pdg, au téléphone donné s'il y en a un :
+ *  tr_schema_dirigeant) et son caractère de départ (tr_caractere_graine), en une transaction. Ne le fixe pas. Rend son
+ *  numéro. Un nom vide, un slug illisible (a-z, 0-9, tirets) ou déjà pris, un téléphone illisible :
+ *  InvalidArgumentException. */
+function tr_client_creer(string $nom, string $slug, string $telephone = ''): int {
     $nom = trim($nom);
     if ($nom === '' || mb_strlen($nom) > 120) throw new InvalidArgumentException('nom du client : 1 à 120 caractères');
     if (!preg_match('/^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/', $slug)) throw new InvalidArgumentException("slug « $slug » illisible : a-z, 0-9 et tirets, 60 caractères au plus");
+    $tel = trim($telephone) === '' ? '' : tr_telephone_normal($telephone);
+    if (trim($telephone) !== '' && $tel === '') throw new InvalidArgumentException('téléphone du dirigeant illisible : le numéro de connexion à l\'ERP (+32…)');
     if (tr_val_brut('SELECT id FROM ai_tro_clients WHERE slug = ?', [$slug]) !== null) throw new InvalidArgumentException("slug « $slug » déjà pris");
     $pdo = tr_pdo();
     $pdo->beginTransaction();
     try {
         $id = tr_inserer_brut('ai_tro_clients', ['nom' => $nom, 'slug' => $slug, 'statut' => 'actif', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+        tr_schema_dirigeant($pdo, $id, $tel);
         tr_caractere_graine($pdo, $id);
         $pdo->commit();
     } catch (Throwable $e) {
@@ -85,16 +93,19 @@ function tr_client_creer(string $nom, string $slug): int {
  * sans session valable, le client actif s'il est le SEUL (la porte provisoire d'avant le lot 3, qui ne dit pas qui
  * parle) ; sinon 401 « connexion exigée » (la page montre la connexion). La session d'un client suspendu : 403, jamais
  * le seul client actif à sa place. Une panne de la base remonte (public/api/_amorce.php : 503).
+ * $sansClient (la page de connexion seule, TR_CONNEXION_SANS_CLIENT, L2-R18) : sans session et sans client actif
+ * unique, aucun client n'est fixé au lieu du 401 ; la connexion le fixe quand elle a trouvé la personne. Une session
+ * garde toujours son client.
  */
-function tr_client_de_la_requete(): void {
+function tr_client_de_la_requete(bool $sansClient = false): void {
     $c = tr_client_de_la_session();
     if ($c !== null) {
         try { tr_client_fixer($c); } catch (TrClientRefuse $e) { tr_erreur('client absent ou suspendu', 403); }
         return;
     }
     $actifs = tr_clients_actifs();
-    if (count($actifs) !== 1) tr_json(['erreur' => 'connexion exigée', 'connexion' => true], 401);
-    tr_client_fixer($actifs[0]);
+    if (count($actifs) === 1) { tr_client_fixer($actifs[0]); return; }
+    if (!$sansClient) tr_json(['erreur' => 'connexion exigée', 'connexion' => true], 401);
 }
 
 /** Le client de la session du cookie (lu sans garde : le client n'est pas encore fixé), ou null si elle ne vaut rien.

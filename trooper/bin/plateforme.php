@@ -1,8 +1,10 @@
 <?php
 // Trooper — la plateforme, depuis le terminal du serveur (lot 2 du socle, en attendant la console du lot 3). Même
 // configuration que le worker :
-//   TROOPER_CONFIG=/…/config.php php bin/plateforme.php client-creer <nom> <slug>
-//       crée un client (slug : a-z, 0-9, tirets) avec son caractère de départ ; dit son numéro.
+//   TROOPER_CONFIG=/…/config.php php bin/plateforme.php client-creer <nom> <slug> [telephone]
+//       crée un client (slug : a-z, 0-9, tirets) avec son dirigeant (une personne « Dirigeant », au téléphone donné, le
+//       numéro de connexion à l'ERP ; sans, le premier compte du siège qui se connecte le prend) et son caractère de
+//       départ ; dit son numéro.
 //   TROOPER_CONFIG=/…/config.php php bin/plateforme.php clients
 //       numéro, slug, nom et statut de chaque client.
 //   TROOPER_CONFIG=/…/config.php php bin/plateforme.php ecrire <cle>
@@ -16,7 +18,7 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require is_file(__DIR__ . '/lib/tout.php') ? __DIR__ . '/lib/tout.php' : dirname(__DIR__) . '/src/tout.php';
 
-$usage = "usage : php bin/plateforme.php client-creer <nom> <slug>\n"
+$usage = "usage : php bin/plateforme.php client-creer <nom> <slug> [telephone]\n"
        . "        php bin/plateforme.php clients\n"
        . "        php bin/plateforme.php ecrire <cle>   (la valeur sur l'entrée standard)\n"
        . "        php bin/plateforme.php liste\n"
@@ -27,9 +29,9 @@ try {
     if (in_array($op, ['client-creer', 'clients', 'ecrire', 'liste'], true) && ($refus = tr_cli_refus_proprietaire('plateforme.php')) !== '') { fwrite(STDERR, $refus); exit(1); }
     if ($op === 'client-creer') {
         $nom = (string) ($argv[2] ?? ''); $slug = (string) ($argv[3] ?? '');
-        if ($nom === '' || $slug === '' || count($argv) > 4) { fwrite(STDERR, $usage); exit(2); }
-        $id = tr_client_creer($nom, $slug);
-        echo "client « " . trim($nom) . " » créé : n° $id ($slug), actif, avec son caractère de départ\n";
+        if ($nom === '' || $slug === '' || count($argv) > 5) { fwrite(STDERR, $usage); exit(2); }
+        $id = tr_client_creer($nom, $slug, (string) ($argv[4] ?? ''));
+        echo "client « " . trim($nom) . " » créé : n° $id ($slug), actif, avec son dirigeant et son caractère de départ\n";
     } elseif ($op === 'clients') {
         $l = tr_tous_brut('SELECT id, slug, nom, statut FROM ai_tro_clients ORDER BY id');
         if (!$l) echo "aucun client\n";

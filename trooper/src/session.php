@@ -72,20 +72,55 @@ function tr_pdg_telephones(): array {
 }
 
 /**
+ * Le client d'une connexion (lot 2, L2-R4/R14) : le téléphone est cherché chez TOUS les clients actifs, parmi leurs
+ * personnes actives (la seule lecture de ai_tro_personnes hors du client courant, d'où le _brut). Un seul client : le
+ * sien. Plusieurs : la connexion doit nommer le client ($slug), sinon 400 « précisez le client ». Inconnu partout : le
+ * seul client actif s'il n'y en a qu'un (la mise en route du lot 1 : le premier compte du siège y devient le dirigeant,
+ * les autres y sont créés à leur première connexion). Rend null quand rien ne va : un slug qui n'est pas un des clients
+ * de la personne, un téléphone inconnu quand plusieurs clients sont actifs (la connexion répond alors comme à un mauvais
+ * mot de passe : rien ne dit si le numéro ou le client existe).
+ */
+function tr_connexion_client(string $tel, string $slug): ?int {
+    $l = tr_tous_brut("SELECT DISTINCT p.client_id, c.slug FROM ai_tro_personnes p JOIN ai_tro_clients c ON c.id = p.client_id
+        WHERE p.telephone = ? AND p.actif = 1 AND c.statut = 'actif' ORDER BY p.client_id", [$tel]);
+    if (!$l) {
+        $actifs = tr_clients_actifs();
+        if (count($actifs) !== 1) return null;
+        $l = [['client_id' => $actifs[0], 'slug' => (string) tr_val_brut('SELECT slug FROM ai_tro_clients WHERE id = ?', [$actifs[0]])]];
+    }
+    if ($slug !== '') {
+        foreach ($l as $r) if ((string) $r['slug'] === $slug) return (int) $r['client_id'];
+        return null;
+    }
+    if (count($l) > 1) throw new InvalidArgumentException('ce numéro est dans plusieurs clients : précisez le client', 400);
+    return (int) $l[0]['client_id'];
+}
+
+/**
  * Se connecter : le téléphone et le mot de passe ; le réalm de l'ERP se TROUVE d'après le téléphone (29/11/2026, Sam :
  * « en fonction du téléphone, on dit quelle session il a ») : celui de son profil s'il est déjà au back office, sinon
  * siège, puis consultant, puis franchisé — le premier où l'ERP dit oui. Un réalm donné ('admin' pour le back office)
- * n'essaie que celui-là. Rend la personne. Le premier compte du siège qui se connecte quand aucun PDG n'est encore nommé le devient (la mise en
- * route ; le back office le montre et le change).
+ * n'essaie que celui-là. Rend la personne. Le client se trouve d'après le téléphone (tr_connexion_client ; $client, son
+ * slug, quand le numéro est chez plusieurs) et se fixe avant de demander à l'ERP ; la session naît chez lui. Le premier
+ * compte du siège qui se connecte quand aucun dirigeant n'a encore de téléphone le devient (la mise en route ; le back
+ * office le montre et le change). Les échecs se comptent par téléphone, à la plateforme (le client n'est pas encore
+ * connu) : 5 en un quart d'heure ferment le numéro.
  */
-function tr_connecter_erp(string $realm, string $telephone, string $mdp): array {
+function tr_connecter_erp(string $realm, string $telephone, string $mdp, string $client = ''): array {
     if ($realm !== '' && $realm !== 'auto' && !isset(TR_REALM_PROFIL[$realm])) throw new InvalidArgumentException('type de compte inconnu');
     $tel = tr_telephone_normal($telephone);
     if ($tel === '' || $mdp === '') throw new InvalidArgumentException('téléphone et mot de passe');
     $cleEssais = 'connexion.echecs.' . substr(hash('sha256', $tel), 0, 16);
-    [$n, $quand] = array_map('intval', explode('|', (string) tr_reglage($cleEssais, '0|0')) + [1 => 0]);
+    [$n, $quand] = array_map('intval', explode('|', (string) tr_reglage_de(0, $cleEssais, '0|0')) + [1 => 0]);
     if ($n >= 5 && time() - $quand < 900) throw new InvalidArgumentException('Trop d\'essais. Réessaie dans un quart d\'heure.');
-    // Tâche 5 du lot 2 : le téléphone cherché chez tous les clients, et le choix du client ; ici, le client courant seul.
+    $refus = static function () use ($cleEssais, $n): never {
+        tr_reglage_ecrire_de(0, $cleEssais, ($n + 1) . '|' . time());
+        usleep(400000);
+        throw new InvalidArgumentException('Téléphone ou mot de passe incorrect.');
+    };
+    $c = tr_connexion_client($tel, trim($client));
+    if ($c === null) $refus();
+    try { tr_client_fixer($c); } catch (TrClientRefuse $e) { $refus(); }
     $connu = tr_un('SELECT profil FROM ai_tro_personnes WHERE client_id = ? AND telephone = ?', [tr_client(), $tel]);
     $ordre = $realm !== '' && $realm !== 'auto' ? [$realm]
         : array_values(array_unique(array_filter([$connu ? (TR_PROFIL_REALM[$connu['profil']] ?? null) : null, 'admin', 'consultant', 'owner'])));
@@ -97,27 +132,28 @@ function tr_connecter_erp(string $realm, string $telephone, string $mdp): array 
         if ($code >= 500 || $code === 0) throw new RuntimeException("L'ERP a répondu $code à la connexion.");
     }
     if (($code ?? 0) !== 200) {
-        if (array_intersect($codes, [401, 422])) {
-            tr_reglage_ecrire($cleEssais, ($n + 1) . '|' . time());
-            usleep(400000);
-            throw new InvalidArgumentException('Téléphone ou mot de passe incorrect.');
-        }
+        if (array_intersect($codes, [401, 422])) $refus();
         if (count($ordre) === 1) {
             $qui = ['admin' => 'du siège', 'consultant' => 'consultant', 'owner' => 'franchisé'][$ordre[0]];
             throw new InvalidArgumentException("Ce compte n'est pas un compte $qui dans l'ERP.");
         }
         throw new InvalidArgumentException("Ce téléphone n'a pas de compte dans l'ERP (ni siège, ni consultant, ni franchisé).");
     }
-    tr_reglage_ecrire($cleEssais, null);
+    tr_reglage_ecrire_de(0, $cleEssais, null);
     $j = tr_erp_jetons($b);
     if ($j['acces'] === '') throw new RuntimeException("L'ERP n'a pas rendu de jeton.");
 
     $ligne = tr_un('SELECT * FROM ai_tro_personnes WHERE client_id = ? AND telephone = ?', [tr_client(), $tel]);
     $p = $ligne ? tr_personne_ligne($ligne) : null;
     $pdgs = tr_pdg_telephones();
-    if ($realm === 'admin' && !$pdgs && !(int) tr_val("SELECT COUNT(*) FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg'", [tr_client()])) {
-        tr_reglage_ecrire('acces.pdg', $tel);   // la mise en route : le premier compte du siège est le PDG
+    // La mise en route : le premier compte du siège est le dirigeant, tant qu'aucun dirigeant n'a de téléphone. Le
+    // dirigeant sans téléphone (posé au passage du lot 2 ou à la création du client) prend alors le sien : il garde
+    // l'histoire d'avant (ses conversations, sa mémoire).
+    if ($realm === 'admin' && !$pdgs && !(int) tr_val("SELECT COUNT(*) FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg' AND telephone <> ''", [tr_client()])) {
+        tr_reglage_ecrire('acces.pdg', $tel);
         $pdgs = [$tel];
+        $sansTel = $p ? null : tr_un("SELECT id FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg' AND actif = 1 AND telephone = '' ORDER BY id LIMIT 1", [tr_client()]);
+        if ($sansTel) { tr_maj('ai_tro_personnes', (int) $sansTel['id'], ['telephone' => $tel, 'maj' => tr_maintenant()]); $p = tr_personne((int) $sansTel['id']); }
     }
     $profil = $realm === 'admin' ? (in_array($tel, $pdgs, true) ? 'pdg' : ($p['profil'] ?? 'consultant')) : TR_REALM_PROFIL[$realm];
     if ($p && $p['profil'] !== $profil && !($realm === 'admin' && in_array($p['profil'], ['pdg', 'consultant'], true))) {
@@ -153,6 +189,7 @@ function tr_cookie(string $nom, string $val, int $exp): void {
 
 /** La session du cookie, si elle est valide : [session, personne] ; sinon null. */
 function tr_session(): ?array {
+    if (!tr_client_fixe()) return null;   // la page de connexion sans client (L2-R18) : aucune session n'a pu le fixer
     $c = (string) ($_COOKIE[TR_COOKIE_TROOP] ?? '');
     if (!preg_match('/^(\d+)\.([a-f0-9]{48})$/', $c, $m)) return null;
     $s = tr_un('SELECT * FROM ai_tro_sessions WHERE id = ? AND client_id = ?', [(int) $m[1], tr_client()]);

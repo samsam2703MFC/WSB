@@ -9,7 +9,9 @@
 //  comme une ligne absente (404 ou sans effet) ; (tâche 4) de même pour une affiche, une personne, un savoir, un contrôle,
 //  une API du back office, et une connexion ; le durcissement de la garde (table inconnue, client « actif » seulement,
 //  réglages d'un autre client, panne de la base dite comme telle, transaction annulée chez chaque client, clé inconnue
-//  jamais répétée, les listes de la plateforme en un seul fichier). SQLite temporaire, ports 18952 et 18953.
+//  jamais répétée, les listes de la plateforme en un seul fichier) ; (tâche 5) le dirigeant, une vraie personne à chaque
+//  écriture, la page de connexion sans client, tr_api qui ne dit rien d'une panne. SQLite temporaire, ports 18952
+//  (le site derrière la porte provisoire, faux_porte.php), 18953 et 18954.
 //  La garde est stricte partout (ce processus, le site de test, les scripts) ; le mode journal n'est essayé qu'une fois,
 //  exprès, et son garde.log effacé ensuite.
 //      php tests/garde_client.php
@@ -24,7 +26,7 @@ function ok(string $quoi, bool $vrai, string $detail = ''): void {
 }
 $tmp = tr_test_config('garde_client', false);   // sans client : ce test crée les siens
 $ps = 18952;
-tr_test_serveur(dirname(__DIR__) . '/public', $ps, $tmp);   // le site, en strict (l'environnement de tr_test_config)
+tr_test_serveur(__DIR__ . '/faux_porte.php', $ps, $tmp, dirname(__DIR__) . '/public');   // le site, en strict (l'environnement de tr_test_config), derrière la porte
 require dirname(__DIR__) . '/src/tout.php';
 
 $refus = function (callable $f, string $classe, string $mot = ''): bool {
@@ -44,7 +46,8 @@ $http = function (string $methode, string $chemin, ?array $corps = null, string 
     $ch = curl_init("http://127.0.0.1:$ps/api/$chemin");
     $h = ['Content-Type: application/json', 'X-Trooper: 1'];
     if ($cookie !== '') $h[] = "Cookie: $cookie";
-    curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $methode, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 30]);
+    curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $methode, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 30,
+        CURLOPT_USERPWD => 'trooper:porte']);
     if ($corps !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($corps));
     $r = (string) curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
     return [$c, json_decode($r, true)];
@@ -219,7 +222,7 @@ echo "Une ligne d'un autre client répond comme une ligne absente (tâche 3)\n";
 // la même réponse qu'une ligne qui n'existe pas, jamais un 403 qui dirait qu'elle existe ailleurs.
 $statut(2, 'actif');
 tr_client_fixer(1);
-$q1 = tr_inserer('ai_tro_questions', ['texte' => 'question du client 1', 'parole' => 'réponse du client 1', 'statut' => 'repondu', 'personne_id' => 0, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+$q1 = tr_inserer('ai_tro_questions', ['texte' => 'question du client 1', 'parole' => 'réponse du client 1', 'statut' => 'repondu', 'personne_id' => (int) tr_dirigeant()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
 $mem1 = tr_inserer('ai_tro_memoire', ['genre' => 'idee', 'titre' => 'Idée du client 1', 'contenu' => 'à garder chez le 1', 'source' => 'manuel', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
 $act1 = tr_inserer('ai_tro_actions', ['question_id' => $q1, 'genre' => 'pull_request', 'titre' => 'PR du client 1', 'statut' => 'attente', 'params' => '{}', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
 $mis1 = tr_mission_parent('groupe', 'Mission du client 1', '', null);
@@ -228,7 +231,7 @@ $hist1 = (int) tr_val('SELECT MIN(id) FROM ai_tro_regles_hist WHERE client_id = 
 $version = fn(int $c): string => (string) tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = ? AND cle = 'caractere.version'", [$c]);
 $v1Avant = $version(1); $v2Avant = $version(2);
 tr_client_fixer(2);
-$q2 = tr_inserer('ai_tro_questions', ['texte' => 'question du client 2', 'statut' => 'repondu', 'personne_id' => 0, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+$q2 = tr_inserer('ai_tro_questions', ['texte' => 'question du client 2', 'statut' => 'repondu', 'personne_id' => (int) tr_dirigeant()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
 [$c, $j] = $http('GET', "questions.php?id=$q2", null, $cookie2);
 ok('questions.php?id= : sa propre question, 200', $c === 200 && (int) ($j['question']['id'] ?? 0) === $q2, json_encode($j));
 [$c, $j] = $http('GET', "questions.php?id=$q1", null, $cookie2);
@@ -447,6 +450,80 @@ foreach (glob(dirname(__DIR__) . '/src/*.php') as $f)
     if (preg_match_all('/^const (TR_REGLAGES_PLATEFORME(?:_SECRETS)?) =/m', (string) file_get_contents($f), $m)) foreach ($m[1] as $n) $defs[$n][] = basename($f);
 ok('TR_REGLAGES_PLATEFORME et TR_REGLAGES_PLATEFORME_SECRETS : une définition chacune, toutes deux dans base.php ; les secrets sont des clés de la plateforme',
     $defs === ['TR_REGLAGES_PLATEFORME' => ['base.php'], 'TR_REGLAGES_PLATEFORME_SECRETS' => ['base.php']] && !array_diff(TR_REGLAGES_PLATEFORME_SECRETS, TR_REGLAGES_PLATEFORME), json_encode($defs));
+
+echo "Le dirigeant, la page de connexion sans client, tr_api (tâche 5)\n";
+// 1. chaque écriture d'une table à personne dit à qui elle est : plus jamais la personne 0 par défaut
+$sansPersonne = [];
+foreach (['src', 'public', 'bin'] as $d) foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__) . "/$d", FilesystemIterator::SKIP_DOTS)) as $f) {
+    if (!str_ends_with((string) $f, '.php')) continue;
+    $src = (string) file_get_contents((string) $f);
+    foreach (TR_TABLES_PERSONNE as $t) for ($o = 0; ($p = strpos($src, "tr_inserer('$t'", $o)) !== false; $o = $p + 1) {
+        for ($i = strpos($src, '(', $p), $n = 0; $i < strlen($src); $i++) { if ($src[$i] === '(') $n++; elseif ($src[$i] === ')' && --$n === 0) break; }
+        if (!str_contains(substr($src, $p, $i - $p), "'personne_id'")) $sansPersonne[] = basename((string) $f) . ':' . (substr_count(substr($src, 0, $p), "\n") + 1) . " $t";
+    }
+}
+ok('chaque tr_inserer d\'une table à personne (conversations, questions, actions, missions, mémoire) pose personne_id', $sansPersonne === [], implode(', ', $sansPersonne));
+// 2. la page de connexion est la seule à tourner sans client
+$marque = [];
+foreach (['src', 'public', 'bin'] as $d) foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__) . "/$d", FilesystemIterator::SKIP_DOTS)) as $f)
+    if (str_ends_with((string) $f, '.php') && preg_match("/define\(\s*'TR_CONNEXION_SANS_CLIENT'/", (string) file_get_contents((string) $f))) $marque[] = substr((string) $f, strlen(dirname(__DIR__)) + 1);
+ok('TR_CONNEXION_SANS_CLIENT : posé par public/api/connexion.php seulement', $marque === ['public/api/connexion.php'], implode(', ', $marque));
+ok('chaque client a son dirigeant, une vraie personne', (function (): bool {
+    foreach (tr_clients_actifs() as $c) if (!(int) tr_val_brut("SELECT COUNT(*) FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg' AND actif = 1 AND id > 0", [$c])) return false;
+    return true;
+})());
+// 3. plusieurs clients actifs : la page de connexion répond sans client ; une session garde le sien ; les autres pages 401
+ok('(plusieurs clients actifs)', count(tr_clients_actifs()) > 1);
+[$c, $j] = $http('GET', 'connexion.php');
+ok('connexion.php sans session : 200 « pas connecté », sans client fixé', $c === 200 && ($j['connecte'] ?? true) === false && array_key_exists('moi', (array) $j) && $j['moi'] === null, json_encode($j));
+[$c, $j] = $http('GET', 'connexion.php', null, $cookie2);
+ok('connexion.php avec la session du client 2 : c\'est elle (son client l\'emporte)', $c === 200 && ($j['connecte'] ?? false) === true && (int) ($j['moi']['id'] ?? 0) === $p2, json_encode($j));
+[$c, $j] = $http('POST', 'connexion.php', ['op' => 'deconnexion']);
+[$c2, $j2] = $http('GET', 'memoire.php');
+ok('déconnexion sans client : 200 ; une autre page sans session : 401', $c === 200 && ($j['connecte'] ?? true) === false && $c2 === 401 && ($j2['connexion'] ?? false) === true, "$c $c2");
+// 4. tr_api : une panne ne se raconte pas (L2-R16) ; les refus voulus gardent leur message ; le détail va au journal
+$routeur = "$tmp/api_panne.php";
+file_put_contents($routeur, '<?php
+declare(strict_types=1);
+$cas = (string) ($_GET["cas"] ?? "");
+if ($cas === "erp") { putenv("TROOPER_ERP_URL=http://127.0.0.1:9/api/v1"); require ' . var_export(dirname(__DIR__) . '/public/api/connexion.php', true) . '; return true; }
+require ' . var_export(dirname(__DIR__) . '/src/tout.php', true) . ';
+tr_api(function () use ($cas) {
+    match ($cas) {
+        "garde" => throw new LogicException("requête sans client : SELECT val FROM ai_tro_reglages WHERE cle = 1"),
+        "base" => throw new PDOException("SQLSTATE[HY000]: General error: 1 no such table: ai_tro_x"),
+        "runtime" => throw new RuntimeException("injoignable : interne.exemple, cle sk-ant-api03-abcdefghijklmnop"),
+        "type" => throw new TypeError("tr_x(): Argument #1 must be of type int, called in /var/www/trooper/src/x.php"),
+        "saisie" => throw new InvalidArgumentException("nom : 1 à 120 caractères"),
+        default => tr_json(["ok" => true]),
+    };
+});
+');
+$sa = tr_test_serveur($routeur, 18954, $tmp);
+$brut = function (string $cas, ?array $corps = null) use ($sa): array {
+    $ch = curl_init($sa['url'] . "/?cas=$cas");
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30, CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Trooper: 1']]
+        + ($corps !== null ? [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode($corps)] : []));
+    $r = (string) curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
+    return [$c, $r];
+};
+[$c, $r] = $brut('garde');
+ok('tr_api, la garde (LogicException) : 500 « erreur du serveur », sans la requête', $c === 500 && $r === '{"erreur":"erreur du serveur"}', "$c $r");
+[$c, $r] = $brut('base');
+ok('tr_api, la base (PDOException) : 503 « base de données indisponible », sans le texte de PDO', $c === 503 && $r === '{"erreur":"base de données indisponible"}', "$c $r");
+[$c, $r] = $brut('runtime');
+[$c2, $r2] = $brut('type');
+ok('tr_api, une panne (RuntimeException, TypeError) : 500 « erreur du serveur », ni hôte, ni chemin, ni clé', $c === 500 && $r === '{"erreur":"erreur du serveur"}'
+    && $c2 === 500 && $r2 === '{"erreur":"erreur du serveur"}', "$c $r / $c2 $r2");
+[$c, $r] = $brut('saisie');
+ok('tr_api, un refus voulu (InvalidArgumentException) : son message reste', $c === 500 && (json_decode($r, true)['erreur'] ?? '') === 'erreur du serveur : nom : 1 à 120 caractères', "$c $r");
+[$c, $r] = $brut('erp', ['realm' => 'auto', 'telephone' => '+32470000101', 'mot_de_passe' => 'peu-importe']);
+ok('connexion.php, l\'ERP injoignable : 502 « l\'ERP ne répond pas », sans son adresse', $c === 502 && $r === '{"erreur":"l\'ERP ne répond pas"}', "$c $r");
+usleep(200000);
+$log = (string) file_get_contents($sa['log']);
+ok('… le détail est au journal du serveur, sans la clé', str_contains($log, 'requête sans client : SELECT val') && str_contains($log, 'SQLSTATE[HY000]')
+    && str_contains($log, 'interne.exemple') && str_contains($log, 'trooper connexion : ERP injoignable') && !str_contains($log, 'sk-ant-api03-abcdefghijklmnop'), $log);
+tr_test_arreter($sa);
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

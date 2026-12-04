@@ -544,7 +544,7 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 $contenu = tr_sans_secret($txt('contenu'));
                 $id = tr_inserer('ai_tro_memoire', ['genre' => $g, 'titre' => mb_substr(tr_sans_secret($txt('titre')), 0, 255), 'contenu' => $contenu,
                     'tags' => mb_substr($txt('tags'), 0, 255), 'source' => ($ctx['role'] ?? 'troop') === 'troop' ? 'voix' : 'audit',
-                    'question_id' => $ctx['question_id'] ?? null, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+                    'question_id' => $ctx['question_id'] ?? null, 'personne_id' => (int) tr_moi()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
                 return ["Noté (#$id, $g).", false];
             }
             case 'modifier_memoire': {
@@ -625,7 +625,7 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 $plafond = (float) str_replace(',', '.', (string) tr_reglage('budget.audit'));
                 $aid = tr_inserer('ai_tro_actions', ['question_id' => $ctx['question_id'] ?? null, 'mission_id' => $ctx['mission_id'] ?? null, 'genre' => 'audit',
                     'titre' => sprintf('Analyse complète et audit (jusqu\'à %s €)', tr_euros($plafond)), 'params' => json_encode(['plafond' => $plafond]),
-                    'statut' => 'attente', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+                    'statut' => 'attente', 'personne_id' => (int) tr_moi()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
                 return [sprintf("Analyse complète #%d proposée : le PDG la voit et doit la confirmer à l'écran (plafond %s €, en plus du plafond du jour). Rien n'est lancé.", $aid, tr_euros($plafond)), false];
             }
             case 'synchroniser': {
@@ -641,7 +641,7 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 foreach ($f as $x) tr_chemin_sur((string) $x['chemin']);
                 $id = tr_inserer('ai_tro_actions', ['question_id' => $ctx['question_id'] ?? null, 'mission_id' => $ctx['mission_id'] ?? null, 'genre' => 'pull_request',
                     'titre' => mb_substr($txt('titre'), 0, 255), 'params' => json_encode(['depot' => $d['nom_complet'], 'titre' => $txt('titre'), 'description' => $txt('description'), 'fichiers' => $f], JSON_UNESCAPED_UNICODE),
-                    'statut' => 'attente', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+                    'statut' => 'attente', 'personne_id' => (int) tr_moi()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
                 return ["Pull request #$id en attente : le PDG voit la proposition (" . count($f) . " fichier(s) dans {$d['nom_complet']}) et doit la confirmer sur l'écran. Rien n'est encore envoyé.", false];
             }
             case 'social_lire': {
@@ -681,7 +681,7 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 $id = tr_inserer('ai_tro_actions', ['question_id' => $ctx['question_id'] ?? null, 'mission_id' => $ctx['mission_id'] ?? null, 'genre' => 'sms',
                     'titre' => mb_substr('SMS à ' . ($qui !== '' ? "$qui (+$num)" : "+$num"), 0, 255),
                     'params' => json_encode(['numero' => '+' . $num, 'message' => $msg, 'destinataire' => $qui], JSON_UNESCAPED_UNICODE),
-                    'statut' => 'attente', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+                    'statut' => 'attente', 'personne_id' => (int) tr_moi()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
                 return ["SMS #$id prêt pour +$num (" . mb_strlen($msg) . " caractères) : le PDG le voit et doit le confirmer sur l'écran. Rien n'est encore parti."
                     . ($jeton === '' ? ' Attention : aucun jeton SMSAPI réglé (Réglages de Troop → Clé API → SMSAPI) — dis-le au PDG.' : ''), false];
             }
@@ -722,13 +722,13 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 $params = json_encode(['methode' => $m, 'chemin' => $chemin, 'corps' => $corps], JSON_UNESCAPED_UNICODE);
                 if ($m === 'DELETE') {
                     $id = tr_inserer('ai_tro_actions', ['question_id' => $ctx['question_id'] ?? null, 'mission_id' => $ctx['mission_id'] ?? null, 'genre' => 'formation',
-                        'titre' => mb_substr('Formation : ' . $txt('pourquoi'), 0, 255), 'params' => $params, 'statut' => 'attente', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+                        'titre' => mb_substr('Formation : ' . $txt('pourquoi'), 0, 255), 'params' => $params, 'statut' => 'attente', 'personne_id' => (int) tr_moi()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
                     return ["Suppression #$id en attente : le PDG la confirme sur l'écran. Rien n'est encore supprimé.", false];
                 }
                 [$code, $rep] = tr_cockpit_api($m, $chemin, [], $corps);
                 tr_inserer('ai_tro_actions', ['question_id' => $ctx['question_id'] ?? null, 'mission_id' => $ctx['mission_id'] ?? null, 'genre' => 'formation',
                     'titre' => mb_substr('Formation : ' . $txt('pourquoi'), 0, 255), 'params' => $params, 'statut' => $code < 400 ? 'fait' : 'erreur',
-                    'resultat' => "$m $chemin → " . (tr_connexion_refus('formation', $code) ?? "HTTP $code"), 'signale' => 1, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+                    'resultat' => "$m $chemin → " . (tr_connexion_refus('formation', $code) ?? "HTTP $code"), 'signale' => 1, 'personne_id' => (int) tr_moi()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
                 [$t, $err] = tr_service_resultat('formation', $code, $rep, 8000);   // un refus (jeton, route fermée) dit en clair
                 return ["$m $chemin → $t", $err];
             }

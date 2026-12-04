@@ -59,7 +59,7 @@ tr_maj('ai_tro_controles', $id, ['dernier_le' => null]);   // l'essai d'avant da
 $r = tr_controles_echus(strtotime(date('Y-m-d') . ' 18:02'));
 ok('à 18:02 : vérifié', ($r[$id] ?? '') === '1 non sur 2', json_encode($r, JSON_UNESCAPED_UNICODE));
 $al = tr_un("SELECT * FROM ai_tro_questions WHERE client_id = ? AND genre = 'alerte'", [tr_client()]);
-ok('si oui (Halle) : une notification au PDG dans Troop, avec le message', $al && (int) $al['personne_id'] === 0 && $al['parole'] === 'Halle : 1200 clients, bravo.' && str_contains($al['texte'], 'Halle'));
+ok('si oui (Halle) : une notification au PDG (le dirigeant du client) dans Troop, avec le message', $al && (int) $al['personne_id'] === (int) tr_dirigeant()['id'] && $al['personne_id'] > 0 && $al['parole'] === 'Halle : 1200 clients, bravo.' && str_contains($al['texte'], 'Halle'));
 $s = $sms();
 ok('si non (Waterloo) : un SMS au franchisé du magasin, avec le message', count($s) === 1 && str_contains((string) ($s[0]['to'] ?? ''), '32470000014')
     && ($s[0]['message'] ?? '') === 'Waterloo : 800 clients cette semaine, sous les 1 000. On en parle ?', json_encode($s, JSON_UNESCAPED_UNICODE));
@@ -102,7 +102,7 @@ ok('« sont-elles notées ? » : les photos d\'hier à noter, comptées par maga
     && $l[0]['magasin'] === 'Halle' && $l[0]['valeur'] === 0 && $l[0]['oui'] === true && $l[1]['valeur'] === 2 && $l[1]['oui'] === false, json_encode($l, JSON_UNESCAPED_UNICODE));
 $l = tr_controle_verifier($g[2], true);
 $al = tr_un("SELECT * FROM ai_tro_questions WHERE client_id = ? AND genre = 'alerte' AND texte LIKE '%rendues%'", [tr_client()]);
-ok('« rendues ? » : Waterloo, 1 photo jamais rendue → une notification au PDG', $al && $al['parole'] === 'Waterloo : 1 photo(s) de tâche d\'hier jamais rendue(s).' && (int) $al['personne_id'] === 0, json_encode($al, JSON_UNESCAPED_UNICODE));
+ok('« rendues ? » : Waterloo, 1 photo jamais rendue → une notification au PDG', $al && $al['parole'] === 'Waterloo : 1 photo(s) de tâche d\'hier jamais rendue(s).' && (int) $al['personne_id'] === (int) tr_dirigeant()['id'], json_encode($al, JSON_UNESCAPED_UNICODE));
 
 echo "Un refus du cockpit, dit en clair (pas « Magasin inconnu », pas un « HTTP 401 » nu)\n";
 [$t, $er] = tr_outil_executer('photos_taches', (object) ['magasin' => 'Waterloo'], []);

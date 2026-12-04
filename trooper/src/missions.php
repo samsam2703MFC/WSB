@@ -20,14 +20,16 @@ const TR_BATTEMENT_MORT = 240;     // secondes sans signe de vie : le worker est
 
 function tr_mission_parent(string $genre, string $titre, string $consigne, ?int $question_id, array $params = []): int {
     $id = tr_inserer('ai_tro_missions', ['genre' => $genre, 'titre' => mb_substr($titre, 0, 255), 'consigne' => $consigne, 'params' => json_encode($params, JSON_UNESCAPED_UNICODE),
-        'statut' => 'en_cours', 'question_id' => $question_id, 'debut' => tr_maintenant(), 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+        'statut' => 'en_cours', 'question_id' => $question_id, 'debut' => tr_maintenant(), 'personne_id' => (int) tr_moi()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
     if ($question_id) tr_maj('ai_tro_questions', $question_id, ['mission_id' => $id, 'statut' => 'mission', 'maj' => tr_maintenant()]);
     return $id;
 }
 
 function tr_mission_enfant(int $parent, string $genre, string $titre, string $consigne, array $params = []): int {
     return tr_inserer('ai_tro_missions', ['parent_id' => $parent, 'genre' => $genre, 'titre' => mb_substr($titre, 0, 255), 'consigne' => $consigne,
-        'params' => json_encode($params, JSON_UNESCAPED_UNICODE), 'statut' => 'en_attente', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+        'params' => json_encode($params, JSON_UNESCAPED_UNICODE), 'statut' => 'en_attente',
+        'personne_id' => (int) tr_val('SELECT personne_id FROM ai_tro_missions WHERE id = ? AND client_id = ?', [$parent, tr_client()]),   // celle de la mission
+        'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
 }
 
 /** Une mission libre : un sous-agent par sous-tâche, puis une synthèse. */
