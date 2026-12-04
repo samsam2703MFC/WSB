@@ -146,7 +146,7 @@ tr_head(t('Médiathèque'), $ctx, 'mediatheque');
       <label data-si-logo><?= e(t('Rôle du logo')) ?> <select name="role">
         <option value=""><?= e(t('Aucun rôle')) ?></option>
         <?php foreach (WSM_AI_LOGO_ROLES as $k => $l): ?><option value="<?= e($k) ?>"<?= $k === $role ? ' selected' : '' ?>><?= e(t($l)) ?></option><?php endforeach; ?>
-      </select><small><?= e(t('Un seul logo par rôle : le nouveau remplace l\'ancien sur la page Marque.')) ?></small></label>
+      </select><small><?= e(t('Un seul logo par rôle : le nouveau remplace l\'ancien sur la page Marque.')) ?></small><small><?= e(t('Pour les e-mails, déposez aussi votre logo en PNG.')) ?></small></label>
       <?php endif; ?>
       <label><?= e(t('Titre')) ?> <input type="text" name="titre" maxlength="200" placeholder="<?= e(t('À défaut, le nom du fichier')) ?>" value="<?= tr_val('titre') ?>"></label>
       <label><?= e(t('Texte alternatif')) ?> <input type="text" name="alt" maxlength="300" value="<?= tr_val('alt') ?>"><small><?= e(t('Ce que montre l\'image, pour qui ne la voit pas.')) ?></small></label>
