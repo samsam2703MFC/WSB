@@ -259,7 +259,7 @@ function tr_classes_indexer(array $d): int {
     $base = tr_depot_dossier($d);
     tr_q('DELETE FROM ai_tro_classes WHERE depot = ?', [$d['nom_complet']]);
     $pdo = tr_pdo(); $pdo->beginTransaction();
-    $ins = $pdo->prepare('INSERT INTO ai_tro_classes (depot, fichier, ligne, nom, genre, langage, signature) VALUES (?,?,?,?,?,?,?)');
+    $ins = $pdo->prepare('INSERT INTO ai_tro_classes (client_id, depot, fichier, ligne, nom, genre, langage, signature) VALUES (?,?,?,?,?,?,?,?)');
     $n = 0;
     foreach (tr_fichiers($d) as $rel) {
         $lang = TR_EXT_LANGAGE[strtolower(pathinfo($rel, PATHINFO_EXTENSION))] ?? null;
@@ -272,7 +272,7 @@ function tr_classes_indexer(array $d): int {
                 if (!preg_match($re, $l, $m)) continue;
                 $nom = end($m);
                 if ($genre === 'class' && count($m) > 2) $genre = strtolower($m[1]) === 'class' ? 'class' : strtolower($m[1]);
-                $ins->execute([$d['nom_complet'], mb_substr($rel, 0, 500), $i + 1, mb_substr($nom, 0, 190), $genre, $lang, mb_substr(trim($l), 0, 500)]);
+                $ins->execute([TR_CLIENT_PROVISOIRE, $d['nom_complet'], mb_substr($rel, 0, 500), $i + 1, mb_substr($nom, 0, 190), $genre, $lang, mb_substr(trim($l), 0, 500)]);   // PROVISOIRE (lot 2, tâche 1)
                 if (++$n >= 20000) break 3;
                 break;
             }

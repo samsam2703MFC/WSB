@@ -12,7 +12,7 @@
 declare(strict_types=1);
 defined('TROOPER') || define('TROOPER', 1);
 
-const TR_SCHEMA_VERSION = 9;   // 9 : les connexions du groupe (lot 1 du socle)   // 8 : les contrôles automatiques   // 7 : les rapports des postes   // 6 : la fiche et la formation des postes   // 5 : les personnes, l'accès et les sessions (29/11/2026)
+const TR_SCHEMA_VERSION = 10;  // 10 : les clients, client_id partout (lot 2 du socle)   // 9 : les connexions du groupe (lot 1 du socle)   // 8 : les contrôles automatiques   // 7 : les rapports des postes   // 6 : la fiche et la formation des postes   // 5 : les personnes, l'accès et les sessions (29/11/2026)
 
 /** La configuration : le fichier rendu par TROOPER_CONFIG ou PROJET_CONFIG (environnement ou Apache). */
 function tr_config(): array {
@@ -59,18 +59,41 @@ function tr_mysql(?PDO $pdo = null): bool {
 
 function tr_maintenant(): string { return date('Y-m-d H:i:s'); }
 
-function tr_q(string $sql, array $p = []): PDOStatement {
+/** PROVISOIRE (lot 2, tâche 1) : le client des lignes et des réglages écrits tant que le client courant n'existe pas.
+ *  La tâche 2 le remplace par tr_client() (src/client.php) et retire cette constante : ensuite, aucun client par défaut. */
+const TR_CLIENT_PROVISOIRE = 1;
+
+// Les requêtes sans garde (lot 2) : la plateforme, le schéma, le passage d'une base, le client d'une mission. Les mêmes que
+// tr_q, tr_un, tr_tous, tr_val, tr_inserer ; seules ces dernières reçoivent la garde du client (tâche 2).
+function tr_q_brut(string $sql, array $p = []): PDOStatement {
     $st = tr_pdo()->prepare($sql);
     $st->execute($p);
     return $st;
 }
+function tr_un_brut(string $sql, array $p = []): ?array { $r = tr_q_brut($sql, $p)->fetch(); return $r === false ? null : $r; }
+function tr_tous_brut(string $sql, array $p = []): array { return tr_q_brut($sql, $p)->fetchAll(); }
+function tr_val_brut(string $sql, array $p = []) { $r = tr_q_brut($sql, $p)->fetchColumn(); return $r === false ? null : $r; }
+function tr_inserer_brut(string $table, array $ligne): int {
+    tr_q_brut(tr_inserer_sql($table, $ligne), array_values($ligne));
+    return (int) tr_pdo()->lastInsertId();
+}
+
+/** L'INSERT d'une ligne : ses colonnes, ses valeurs en paramètres. */
+function tr_inserer_sql(string $table, array $ligne): string {
+    $cols = array_keys($ligne);
+    return 'INSERT INTO ' . $table . ' (' . implode(',', $cols) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')';
+}
+
+function tr_q(string $sql, array $p = []): PDOStatement { return tr_q_brut($sql, $p); }
 function tr_un(string $sql, array $p = []): ?array { $r = tr_q($sql, $p)->fetch(); return $r === false ? null : $r; }
 function tr_tous(string $sql, array $p = []): array { return tr_q($sql, $p)->fetchAll(); }
 function tr_val(string $sql, array $p = []) { $r = tr_q($sql, $p)->fetchColumn(); return $r === false ? null : $r; }
 
+/** Une ligne dans une table ; une table d'un client (TR_TABLES_CLIENT) reçoit client_id, PROVISOIRE (lot 2, tâche 1) :
+ *  TR_CLIENT_PROVISOIRE, que la tâche 2 remplace par tr_client(). */
 function tr_inserer(string $table, array $ligne): int {
-    $cols = array_keys($ligne);
-    tr_q('INSERT INTO ' . $table . ' (' . implode(',', $cols) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')', array_values($ligne));
+    if (in_array($table, TR_TABLES_CLIENT, true) && !array_key_exists('client_id', $ligne)) $ligne = ['client_id' => TR_CLIENT_PROVISOIRE] + $ligne;
+    tr_q(tr_inserer_sql($table, $ligne), array_values($ligne));
     return (int) tr_pdo()->lastInsertId();
 }
 
@@ -115,8 +138,10 @@ function tr_reglage_valeur(?string $val, bool $secret): string {
     return $secret && str_starts_with($val, TR_PREFIXE_CHIFFRE) ? tr_dechiffrer($val) : $val;
 }
 
+// Les réglages ont la clé (client_id, cle) (lot 2). PROVISOIRE (tâche 1) : ceux du client TR_CLIENT_PROVISOIRE ; la
+// tâche 2 prend le client courant (tr_client()) et donne au client 0 les clés de la plateforme (TR_REGLAGES_PLATEFORME).
 function tr_reglage(string $cle, ?string $defaut = null): ?string {
-    $r = tr_un('SELECT val, secret FROM ai_tro_reglages WHERE cle = ?', [$cle]);
+    $r = tr_un('SELECT val, secret FROM ai_tro_reglages WHERE client_id = ? AND cle = ?', [TR_CLIENT_PROVISOIRE, $cle]);
     if ($r === null || $r['val'] === null) { $v = $defaut ?? (TR_REGLAGES_DEFAUT[$cle] ?? null); return $v === null ? null : (string) $v; }
     return tr_reglage_valeur((string) $r['val'], (bool) (int) $r['secret']);
 }
@@ -125,11 +150,12 @@ function tr_reglage(string $cle, ?string $defaut = null): ?string {
  *  la même clé au même moment (les premiers sous-agents posent l'économie ensemble) : l'INSERT perdu (clé unique déjà
  *  prise) devient un UPDATE, au lieu d'arrêter le sous-agent. */
 function tr_reglage_ecrire(string $cle, ?string $val, bool $secret = false): void {
-    if ($val === null) { tr_q('DELETE FROM ai_tro_reglages WHERE cle = ?', [$cle]); return; }
+    $c = TR_CLIENT_PROVISOIRE;
+    if ($val === null) { tr_q('DELETE FROM ai_tro_reglages WHERE client_id = ? AND cle = ?', [$c, $cle]); return; }
     if ($secret) $val = tr_chiffrer($val);
-    $maj = fn() => tr_q('UPDATE ai_tro_reglages SET val = ?, secret = ?, maj = ? WHERE cle = ?', [$val, $secret ? 1 : 0, tr_maintenant(), $cle]);
-    if ((int) tr_val('SELECT COUNT(*) FROM ai_tro_reglages WHERE cle = ?', [$cle])) { $maj(); return; }
-    try { tr_q('INSERT INTO ai_tro_reglages (cle, val, secret, maj) VALUES (?,?,?,?)', [$cle, $val, $secret ? 1 : 0, tr_maintenant()]); }
+    $maj = fn() => tr_q('UPDATE ai_tro_reglages SET val = ?, secret = ?, maj = ? WHERE client_id = ? AND cle = ?', [$val, $secret ? 1 : 0, tr_maintenant(), $c, $cle]);
+    if ((int) tr_val('SELECT COUNT(*) FROM ai_tro_reglages WHERE client_id = ? AND cle = ?', [$c, $cle])) { $maj(); return; }
+    try { tr_q('INSERT INTO ai_tro_reglages (client_id, cle, val, secret, maj) VALUES (?,?,?,?,?)', [$c, $cle, $val, $secret ? 1 : 0, tr_maintenant()]); }
     catch (PDOException $e) {
         if ((string) $e->getCode() !== '23000') throw $e;
         $maj();
@@ -139,6 +165,11 @@ function tr_reglage_ecrire(string $cle, ?string $val, bool $secret = false): voi
 /** Les réglages tels que la page les voit : un secret devient « réglé » ou rien. */
 /** Les réglages internes (caches, listes) que la page n'affiche pas : l'état passait à 52 Ko avec les mots de Scribe. */
 const TR_REGLAGES_INTERNES = ['ecoute.mots_auto', 'ecoute.mots_auto_compte', 'credit.cache', 'modele.liste', 'ds.cache', 'logos.franchise', 'objectif.jour', 'ouverture.jour', 'projection.jour', 'cockpit.routes'];
+
+/** Les réglages de la plateforme (lot 2) : au client 0, jamais à un client — les clés et le crédit d'Anthropic, la clé
+ *  d'ElevenLabs, la liste des modèles. Le passage d'une base du lot 1 les y met (tr_schema_clients) ; la tâche 2 leur
+ *  donne leurs fonctions (tr_plateforme_reglage). Le jeton SMSAPI (sms.smsapi_cle) reste au client : ses SMS. */
+const TR_REGLAGES_PLATEFORME = ['anthropic.cle', 'anthropic.cle_admin', 'anthropic.espace', 'anthropic.solde', 'anthropic.solde_le', 'voix.elevenlabs_cle', 'modele.liste'];
 
 function tr_masque(string $clair): string { return $clair !== '' ? '••••' . mb_substr($clair, -4) : ''; }
 
@@ -150,7 +181,7 @@ function tr_masque_secret(string $val): string {
 
 function tr_reglages_publics(): array {
     $out = TR_REGLAGES_DEFAUT;
-    foreach (tr_tous('SELECT cle, val, secret FROM ai_tro_reglages') as $r) {
+    foreach (tr_tous('SELECT cle, val, secret FROM ai_tro_reglages WHERE client_id = ?', [TR_CLIENT_PROVISOIRE]) as $r) {
         if (in_array($r['cle'], TR_REGLAGES_INTERNES, true)) continue;
         $out[$r['cle']] = (int) $r['secret'] ? tr_masque_secret((string) $r['val']) : (string) $r['val'];
     }

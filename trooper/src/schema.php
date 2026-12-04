@@ -1,90 +1,117 @@
 <?php
 // Trooper — les tables (MariaDB en production, SQLite pour les tests), créées
 // au premier passage et complétées quand TR_SCHEMA_VERSION monte. Rien n'est
-// jamais effacé.
+// jamais effacé (le passage au lot 2 recrée ai_tro_reglages : ses lignes sont
+// copiées d'abord).
+//
+// Multi-clients (lot 2 du socle) : chaque table d'un client (TR_TABLES_CLIENT)
+// porte client_id, et ses index uniques commencent par lui. Le client 0 est la
+// plateforme : ses réglages (TR_REGLAGES_PLATEFORME) et la version du schéma.
+// Les tables de la plateforme (TR_TABLES_PLATEFORME) n'ont pas de client.
 declare(strict_types=1);
 defined('TROOPER') || exit;
 
+/** Les réglages : une ligne par client et par clé. tr_schema_clients en fait une copie neuve pour une base du lot 1. */
+const TR_TABLE_REGLAGES = "CREATE TABLE IF NOT EXISTS ai_tro_reglages (client_id INTEGER NOT NULL, cle VARCHAR(120) NOT NULL, val MEDIUMTEXT,
+        secret INTEGER NOT NULL DEFAULT 0, maj DATETIME, PRIMARY KEY (client_id, cle))";
+
 const TR_TABLES = [
-    "CREATE TABLE IF NOT EXISTS ai_tro_reglages (cle VARCHAR(120) PRIMARY KEY, val MEDIUMTEXT, secret INTEGER NOT NULL DEFAULT 0, maj DATETIME)",
+    TR_TABLE_REGLAGES,
     // Le caractère et les algorithmes : la version courante de chaque règle…
-    "CREATE TABLE IF NOT EXISTS ai_tro_regles (id INTEGER PRIMARY KEY AUTO_INCREMENT, type VARCHAR(20) NOT NULL, cle VARCHAR(80) NOT NULL,
+    "CREATE TABLE IF NOT EXISTS ai_tro_regles (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, type VARCHAR(20) NOT NULL, cle VARCHAR(80) NOT NULL,
         libelle VARCHAR(120) NOT NULL DEFAULT '', texte TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, actif INTEGER NOT NULL DEFAULT 1,
         ordre INTEGER NOT NULL DEFAULT 0, maj DATETIME)",
     // … et chaque changement, pour revenir en arrière.
-    "CREATE TABLE IF NOT EXISTS ai_tro_regles_hist (id INTEGER PRIMARY KEY AUTO_INCREMENT, regle_id INTEGER NOT NULL, type VARCHAR(20) NOT NULL,
+    "CREATE TABLE IF NOT EXISTS ai_tro_regles_hist (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, regle_id INTEGER NOT NULL, type VARCHAR(20) NOT NULL,
         cle VARCHAR(80) NOT NULL, libelle VARCHAR(120) NOT NULL DEFAULT '', texte TEXT NOT NULL, actif INTEGER NOT NULL DEFAULT 1,
         version INTEGER NOT NULL, version_globale INTEGER NOT NULL, auteur VARCHAR(40) NOT NULL DEFAULT '', raison TEXT, quand DATETIME)",
-    "CREATE TABLE IF NOT EXISTS ai_tro_conversations (id INTEGER PRIMARY KEY AUTO_INCREMENT, type VARCHAR(20) NOT NULL DEFAULT 'troop',
+    "CREATE TABLE IF NOT EXISTS ai_tro_conversations (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, type VARCHAR(20) NOT NULL DEFAULT 'troop',
         titre VARCHAR(200) NOT NULL DEFAULT '', systeme MEDIUMTEXT, outils_empreinte VARCHAR(64) NOT NULL DEFAULT '',
         caractere_version INTEGER NOT NULL DEFAULT 0, jetons INTEGER NOT NULL DEFAULT 0, close INTEGER NOT NULL DEFAULT 0, cree DATETIME, maj DATETIME)",
     // Les messages exactement comme l'API les a rendus : on les rejoue tels quels.
-    "CREATE TABLE IF NOT EXISTS ai_tro_messages (id INTEGER PRIMARY KEY AUTO_INCREMENT, conversation_id INTEGER NOT NULL, role VARCHAR(12) NOT NULL,
+    "CREATE TABLE IF NOT EXISTS ai_tro_messages (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, conversation_id INTEGER NOT NULL, role VARCHAR(12) NOT NULL,
         contenu MEDIUMTEXT NOT NULL, modele VARCHAR(60) NOT NULL DEFAULT '', conso TEXT, cree DATETIME)",
     // L'onglet Questions : une ligne par chose demandée à Troop.
-    "CREATE TABLE IF NOT EXISTS ai_tro_questions (id INTEGER PRIMARY KEY AUTO_INCREMENT, conversation_id INTEGER, texte TEXT NOT NULL,
+    "CREATE TABLE IF NOT EXISTS ai_tro_questions (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, conversation_id INTEGER, texte TEXT NOT NULL,
         parole TEXT, detail MEDIUMTEXT, humeur VARCHAR(20) NOT NULL DEFAULT 'content', statut VARCHAR(20) NOT NULL DEFAULT 'en_cours',
         genre VARCHAR(20) NOT NULL DEFAULT 'question', mission_id INTEGER, choix TEXT, sources TEXT, modele VARCHAR(60) NOT NULL DEFAULT '',
         cree DATETIME, maj DATETIME)",
     // Les missions de fond et leurs sous-agents.
-    "CREATE TABLE IF NOT EXISTS ai_tro_missions (id INTEGER PRIMARY KEY AUTO_INCREMENT, parent_id INTEGER, question_id INTEGER, conversation_id INTEGER,
+    "CREATE TABLE IF NOT EXISTS ai_tro_missions (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, parent_id INTEGER, question_id INTEGER, conversation_id INTEGER,
         genre VARCHAR(30) NOT NULL DEFAULT 'sousagent', titre VARCHAR(255) NOT NULL DEFAULT '', consigne MEDIUMTEXT, params TEXT,
         statut VARCHAR(20) NOT NULL DEFAULT 'en_attente', progression INTEGER NOT NULL DEFAULT 0, etape VARCHAR(255) NOT NULL DEFAULT '',
         resultat MEDIUMTEXT, erreur TEXT, pid INTEGER, battement DATETIME, essais INTEGER NOT NULL DEFAULT 0, signale INTEGER NOT NULL DEFAULT 0,
         debut DATETIME, cree DATETIME, maj DATETIME)",
     // Ce que Troop propose de faire et que le PDG doit confirmer.
-    "CREATE TABLE IF NOT EXISTS ai_tro_actions (id INTEGER PRIMARY KEY AUTO_INCREMENT, question_id INTEGER, mission_id INTEGER,
+    "CREATE TABLE IF NOT EXISTS ai_tro_actions (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, question_id INTEGER, mission_id INTEGER,
         genre VARCHAR(30) NOT NULL, titre VARCHAR(255) NOT NULL DEFAULT '', params MEDIUMTEXT, statut VARCHAR(20) NOT NULL DEFAULT 'attente',
         resultat TEXT, signale INTEGER NOT NULL DEFAULT 0, cree DATETIME, maj DATETIME)",
     // Tout ce que le PDG sait : idées, décisions, faits, procédures, personnes, risques.
-    "CREATE TABLE IF NOT EXISTS ai_tro_memoire (id INTEGER PRIMARY KEY AUTO_INCREMENT, genre VARCHAR(20) NOT NULL, titre VARCHAR(255) NOT NULL,
+    "CREATE TABLE IF NOT EXISTS ai_tro_memoire (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, genre VARCHAR(20) NOT NULL, titre VARCHAR(255) NOT NULL,
         contenu TEXT, tags VARCHAR(255) NOT NULL DEFAULT '', source VARCHAR(40) NOT NULL DEFAULT 'voix', question_id INTEGER,
         archive INTEGER NOT NULL DEFAULT 0, cree DATETIME, maj DATETIME)",
-    "CREATE TABLE IF NOT EXISTS ai_tro_depots (id INTEGER PRIMARY KEY AUTO_INCREMENT, nom_complet VARCHAR(190) NOT NULL, compte VARCHAR(100) NOT NULL DEFAULT '',
+    "CREATE TABLE IF NOT EXISTS ai_tro_depots (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, nom_complet VARCHAR(190) NOT NULL, compte VARCHAR(100) NOT NULL DEFAULT '',
         nom VARCHAR(100) NOT NULL DEFAULT '', description TEXT, langage VARCHAR(40) NOT NULL DEFAULT '', prive INTEGER NOT NULL DEFAULT 0,
         branche VARCHAR(100) NOT NULL DEFAULT 'main', pousse DATETIME, instantane DATETIME, instantane_sha VARCHAR(64) NOT NULL DEFAULT '',
         fichiers INTEGER NOT NULL DEFAULT 0, octets INTEGER NOT NULL DEFAULT 0, resume TEXT, audit MEDIUMTEXT, audit_maj DATETIME,
         jeton INTEGER NOT NULL DEFAULT 0, actif INTEGER NOT NULL DEFAULT 1, maj DATETIME)",
     // Les classes, fonctions, composants et tables trouvés dans les dépôts.
-    "CREATE TABLE IF NOT EXISTS ai_tro_classes (id INTEGER PRIMARY KEY AUTO_INCREMENT, depot VARCHAR(190) NOT NULL, fichier VARCHAR(500) NOT NULL,
+    "CREATE TABLE IF NOT EXISTS ai_tro_classes (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, depot VARCHAR(190) NOT NULL, fichier VARCHAR(500) NOT NULL,
         ligne INTEGER NOT NULL DEFAULT 0, nom VARCHAR(190) NOT NULL, genre VARCHAR(20) NOT NULL, langage VARCHAR(20) NOT NULL DEFAULT '',
         signature VARCHAR(500) NOT NULL DEFAULT '', resume TEXT)",
     // Les API : à quoi elles servent, où, où est la clé (jamais la clé elle-même).
-    "CREATE TABLE IF NOT EXISTS ai_tro_api (id INTEGER PRIMARY KEY AUTO_INCREMENT, nom VARCHAR(120) NOT NULL, hotes TEXT, base_url VARCHAR(500) NOT NULL DEFAULT '',
+    "CREATE TABLE IF NOT EXISTS ai_tro_api (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, nom VARCHAR(120) NOT NULL, hotes TEXT, base_url VARCHAR(500) NOT NULL DEFAULT '',
         role TEXT, depots TEXT, doc_url VARCHAR(500) NOT NULL DEFAULT '', cle_ou TEXT, etat TEXT, notes TEXT,
         lecture INTEGER NOT NULL DEFAULT 0, en_tete VARCHAR(100) NOT NULL DEFAULT 'Authorization', prefixe VARCHAR(40) NOT NULL DEFAULT 'Bearer',
         source VARCHAR(20) NOT NULL DEFAULT 'manuel', maj DATETIME)",
     // Le dossier du repreneur, chapitre par chapitre.
-    "CREATE TABLE IF NOT EXISTS ai_tro_dossier (id INTEGER PRIMARY KEY AUTO_INCREMENT, chapitre VARCHAR(80) NOT NULL, titre VARCHAR(255) NOT NULL,
+    "CREATE TABLE IF NOT EXISTS ai_tro_dossier (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, chapitre VARCHAR(80) NOT NULL, titre VARCHAR(255) NOT NULL,
         contenu MEDIUMTEXT, ordre INTEGER NOT NULL DEFAULT 0, maj DATETIME)",
     // Qui a accès à Troop (29/11/2026, Sam : « je l'ouvre à moi, aux franchisés et aux consultants ») : src/acces.php.
     // Le téléphone est celui de la connexion à l'ERP ; aucun mot de passe n'est gardé.
-    "CREATE TABLE IF NOT EXISTS ai_tro_personnes (id INTEGER PRIMARY KEY AUTO_INCREMENT, nom VARCHAR(120) NOT NULL, telephone VARCHAR(20) NOT NULL,
+    "CREATE TABLE IF NOT EXISTS ai_tro_personnes (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, nom VARCHAR(120) NOT NULL, telephone VARCHAR(20) NOT NULL,
         profil VARCHAR(20) NOT NULL, realm VARCHAR(20) NOT NULL DEFAULT '', erp_id VARCHAR(40) NOT NULL DEFAULT '', magasins TEXT, fonctions_plus TEXT,
         fonctions_moins TEXT, budget_jour VARCHAR(12), actif INTEGER NOT NULL DEFAULT 1, note VARCHAR(500) NOT NULL DEFAULT '',
         derniere_connexion DATETIME, cree DATETIME, maj DATETIME)",
     // Les sessions (src/session.php) : l'empreinte du secret du cookie, les jetons de l'ERP chiffrés.
-    "CREATE TABLE IF NOT EXISTS ai_tro_sessions (id INTEGER PRIMARY KEY AUTO_INCREMENT, personne_id INTEGER NOT NULL, empreinte VARCHAR(64) NOT NULL,
+    "CREATE TABLE IF NOT EXISTS ai_tro_sessions (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, personne_id INTEGER NOT NULL, empreinte VARCHAR(64) NOT NULL,
         realm VARCHAR(20) NOT NULL, jeton TEXT, renouvellement TEXT, jeton_expire INTEGER NOT NULL DEFAULT 0, expire DATETIME, cree DATETIME, vu DATETIME)",
     // La fiche et la formation continue des postes (src/formation_postes.php) : chaque champ de fiche et chaque leçon,
     // proposés puis validés par le PDG ; l'historique reste (remplacé, retiré, refusé).
-    "CREATE TABLE IF NOT EXISTS ai_tro_savoir (id INTEGER PRIMARY KEY AUTO_INCREMENT, poste VARCHAR(40) NOT NULL, genre VARCHAR(10) NOT NULL,
+    "CREATE TABLE IF NOT EXISTS ai_tro_savoir (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, poste VARCHAR(40) NOT NULL, genre VARCHAR(10) NOT NULL,
         champ VARCHAR(30) NOT NULL DEFAULT '', texte TEXT NOT NULL, raison VARCHAR(500) NOT NULL DEFAULT '', source VARCHAR(20) NOT NULL DEFAULT 'pdg',
         statut VARCHAR(12) NOT NULL DEFAULT 'propose', partage INTEGER NOT NULL DEFAULT 0, question_id INTEGER, cree DATETIME, maj DATETIME)",
     // Les contrôles automatiques des postes (src/controles_auto.php) : une question oui / non, sa route, sa règle, et ce
     // qui se passe si oui et si non (rien, notification, SMS).
-    "CREATE TABLE IF NOT EXISTS ai_tro_controles (id INTEGER PRIMARY KEY AUTO_INCREMENT, poste VARCHAR(40) NOT NULL, question VARCHAR(200) NOT NULL,
+    "CREATE TABLE IF NOT EXISTS ai_tro_controles (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, poste VARCHAR(40) NOT NULL, question VARCHAR(200) NOT NULL,
         source VARCHAR(12) NOT NULL DEFAULT 'cockpit', chemin VARCHAR(300) NOT NULL, champ VARCHAR(120) NOT NULL DEFAULT '', operateur VARCHAR(10) NOT NULL,
         liste VARCHAR(120) NOT NULL DEFAULT '', groupe VARCHAR(60) NOT NULL DEFAULT '', filtre VARCHAR(200) NOT NULL DEFAULT '',
         valeur VARCHAR(120) NOT NULL DEFAULT '', heure VARCHAR(5) NOT NULL DEFAULT '', actif INTEGER NOT NULL DEFAULT 0,
         si_oui_action VARCHAR(14) NOT NULL DEFAULT 'rien', si_oui_dest VARCHAR(10) NOT NULL DEFAULT 'pdg', si_oui_numero VARCHAR(20) NOT NULL DEFAULT '', si_oui_message VARCHAR(300) NOT NULL DEFAULT '',
         si_non_action VARCHAR(14) NOT NULL DEFAULT 'rien', si_non_dest VARCHAR(10) NOT NULL DEFAULT 'pdg', si_non_numero VARCHAR(20) NOT NULL DEFAULT '', si_non_message VARCHAR(300) NOT NULL DEFAULT '',
         dernier MEDIUMTEXT, dernier_le DATETIME, cree DATETIME, maj DATETIME)",
-    // Les connexions aux applications du groupe (lot 1 du socle, src/connexions.php) : une par type (cockpit, marketing,
-    // social, landing), son adresse, ses réglages et le jeton de Trooper chiffré (tr1:). Le lot 2 y ajoute le client.
-    "CREATE TABLE IF NOT EXISTS ai_tro_connexions (id INTEGER PRIMARY KEY AUTO_INCREMENT, type VARCHAR(20) NOT NULL,
+    // Les connexions d'un client aux applications (lot 1 du socle, src/connexions.php) : une par type (cockpit, marketing,
+    // social, landing), son adresse, ses réglages et le jeton de Trooper chiffré (tr1:).
+    "CREATE TABLE IF NOT EXISTS ai_tro_connexions (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, type VARCHAR(20) NOT NULL,
         nom VARCHAR(120) NOT NULL DEFAULT '', url VARCHAR(500) NOT NULL, config TEXT, secret TEXT, actif INTEGER NOT NULL DEFAULT 1, maj DATETIME)",
+    // Les clients (lot 2 du socle) : l'unité d'isolement, une table de la plateforme (sans client_id).
+    "CREATE TABLE IF NOT EXISTS ai_tro_clients (id INTEGER PRIMARY KEY AUTO_INCREMENT, nom VARCHAR(120) NOT NULL, slug VARCHAR(60) NOT NULL,
+        statut VARCHAR(12) NOT NULL DEFAULT 'actif', langue_defaut VARCHAR(5) NOT NULL DEFAULT 'fr', budget_mois_eur VARCHAR(12) NOT NULL DEFAULT '0',
+        cree DATETIME, maj DATETIME)",
+    // Les sociétés d'un client (genre : reseau, erp ou autre) et ses magasins.
+    "CREATE TABLE IF NOT EXISTS ai_tro_societes (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, nom VARCHAR(120) NOT NULL,
+        genre VARCHAR(12) NOT NULL DEFAULT 'autre', cree DATETIME)",
+    "CREATE TABLE IF NOT EXISTS ai_tro_magasins (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, societe_id INTEGER,
+        ref VARCHAR(40) NOT NULL DEFAULT '', nom VARCHAR(120) NOT NULL, actif INTEGER NOT NULL DEFAULT 1)",
 ];
+
+/** Les tables d'un client : chacune a client_id INTEGER NOT NULL (les 18 du lot 1, les sociétés, les magasins). */
+const TR_TABLES_CLIENT = ['ai_tro_reglages', 'ai_tro_regles', 'ai_tro_regles_hist', 'ai_tro_conversations', 'ai_tro_messages', 'ai_tro_questions',
+    'ai_tro_missions', 'ai_tro_actions', 'ai_tro_memoire', 'ai_tro_depots', 'ai_tro_classes', 'ai_tro_api', 'ai_tro_dossier', 'ai_tro_personnes',
+    'ai_tro_sessions', 'ai_tro_savoir', 'ai_tro_controles', 'ai_tro_connexions', 'ai_tro_societes', 'ai_tro_magasins'];
+
+/** Les tables de la plateforme, sans client (les lots 3 et 4 y ajoutent les leurs). */
+const TR_TABLES_PLATEFORME = ['ai_tro_clients'];
 
 /** Les colonnes ajoutées après coup à des tables qui existent déjà (CREATE TABLE IF NOT EXISTS ne les ajoute pas). */
 const TR_COLONNES = [
@@ -101,47 +128,136 @@ const TR_COLONNES = [
 ];
 
 const TR_INDEX = [
-    "CREATE UNIQUE INDEX IF NOT EXISTS ai_tro_regles_cle ON ai_tro_regles (type, cle)",
+    // Les index uniques commencent par le client (lot 2) ; ai_tro_reglages a sa clé primaire (client_id, cle).
+    "CREATE UNIQUE INDEX IF NOT EXISTS ai_tro_regles_client_cle ON ai_tro_regles (client_id, type, cle)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ai_tro_depots_client_nom ON ai_tro_depots (client_id, nom_complet)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ai_tro_api_client_nom ON ai_tro_api (client_id, nom)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ai_tro_dossier_client_ch ON ai_tro_dossier (client_id, chapitre)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ai_tro_personnes_client_tel ON ai_tro_personnes (client_id, telephone)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ai_tro_connexions_client_type ON ai_tro_connexions (client_id, type, nom)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ai_tro_clients_slug ON ai_tro_clients (slug)",
+    // Les autres tables d'un client : un index (client_id).
+    "CREATE INDEX IF NOT EXISTS ai_tro_regles_hist_client ON ai_tro_regles_hist (client_id)",
+    "CREATE INDEX IF NOT EXISTS ai_tro_conversations_client ON ai_tro_conversations (client_id)",
+    "CREATE INDEX IF NOT EXISTS ai_tro_messages_client ON ai_tro_messages (client_id)",
+    "CREATE INDEX IF NOT EXISTS ai_tro_questions_client ON ai_tro_questions (client_id)",
+    "CREATE INDEX IF NOT EXISTS ai_tro_missions_client ON ai_tro_missions (client_id)",
+    "CREATE INDEX IF NOT EXISTS ai_tro_actions_client ON ai_tro_actions (client_id)",
+    "CREATE INDEX IF NOT EXISTS ai_tro_memoire_client ON ai_tro_memoire (client_id)",
+    "CREATE INDEX IF NOT EXISTS ai_tro_classes_client ON ai_tro_classes (client_id)",
+    "CREATE INDEX IF NOT EXISTS ai_tro_sessions_client ON ai_tro_sessions (client_id)",
+    "CREATE INDEX IF NOT EXISTS ai_tro_savoir_client ON ai_tro_savoir (client_id)",
+    "CREATE INDEX IF NOT EXISTS ai_tro_controles_client ON ai_tro_controles (client_id)",
+    "CREATE INDEX IF NOT EXISTS ai_tro_societes_client ON ai_tro_societes (client_id)",
+    "CREATE INDEX IF NOT EXISTS ai_tro_magasins_client ON ai_tro_magasins (client_id)",
     "CREATE INDEX IF NOT EXISTS ai_tro_regles_hist_r ON ai_tro_regles_hist (regle_id)",
     "CREATE INDEX IF NOT EXISTS ai_tro_messages_c ON ai_tro_messages (conversation_id)",
     "CREATE INDEX IF NOT EXISTS ai_tro_questions_cree ON ai_tro_questions (cree)",
     "CREATE INDEX IF NOT EXISTS ai_tro_missions_statut ON ai_tro_missions (statut)",
     "CREATE INDEX IF NOT EXISTS ai_tro_missions_parent ON ai_tro_missions (parent_id)",
     "CREATE INDEX IF NOT EXISTS ai_tro_memoire_genre ON ai_tro_memoire (genre)",
-    "CREATE UNIQUE INDEX IF NOT EXISTS ai_tro_depots_nom ON ai_tro_depots (nom_complet)",
     "CREATE INDEX IF NOT EXISTS ai_tro_classes_nom ON ai_tro_classes (nom)",
     "CREATE INDEX IF NOT EXISTS ai_tro_classes_depot ON ai_tro_classes (depot)",
-    "CREATE UNIQUE INDEX IF NOT EXISTS ai_tro_api_nom ON ai_tro_api (nom)",
-    "CREATE UNIQUE INDEX IF NOT EXISTS ai_tro_dossier_ch ON ai_tro_dossier (chapitre)",
-    "CREATE UNIQUE INDEX IF NOT EXISTS ai_tro_personnes_tel ON ai_tro_personnes (telephone)",
     "CREATE INDEX IF NOT EXISTS ai_tro_sessions_p ON ai_tro_sessions (personne_id)",
     "CREATE INDEX IF NOT EXISTS ai_tro_savoir_p ON ai_tro_savoir (poste, statut)",
     "CREATE INDEX IF NOT EXISTS ai_tro_conversations_p ON ai_tro_conversations (personne_id)",
     "CREATE INDEX IF NOT EXISTS ai_tro_questions_p ON ai_tro_questions (personne_id)",
-    "CREATE UNIQUE INDEX IF NOT EXISTS ai_tro_connexions_type ON ai_tro_connexions (type)",
 ];
+
+/** Les index uniques du lot 1, sans le client (nom => table) : retirés au passage. Un CREATE … IF NOT EXISTS du même nom
+ *  ne les aurait pas remplacés ; les nouveaux ont d'autres noms. */
+const TR_INDEX_RETIRES = ['ai_tro_regles_cle' => 'ai_tro_regles', 'ai_tro_depots_nom' => 'ai_tro_depots', 'ai_tro_api_nom' => 'ai_tro_api',
+    'ai_tro_dossier_ch' => 'ai_tro_dossier', 'ai_tro_personnes_tel' => 'ai_tro_personnes', 'ai_tro_connexions_type' => 'ai_tro_connexions'];
 
 function tr_schema_a_jour(PDO $pdo): void {
     $mysql = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
     try {
-        $v = $pdo->query("SELECT val FROM ai_tro_reglages WHERE cle = 'schema.version'")->fetchColumn();
+        $v = $pdo->query("SELECT val FROM ai_tro_reglages WHERE client_id = 0 AND cle = 'schema.version'")->fetchColumn();
         if ((int) $v === TR_SCHEMA_VERSION) return;
-    } catch (Throwable $e) { /* première fois : la table n'existe pas encore */ }
-    foreach (TR_TABLES as $sql) {
-        if ($mysql) $sql .= ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
-        else $sql = str_replace('AUTO_INCREMENT', 'AUTOINCREMENT', $sql);
-        $pdo->exec($sql);
-    }
+    } catch (Throwable $e) { /* première fois : la table n'existe pas encore ; ou une base d'avant le lot 2, sans client_id */ }
+    foreach (TR_TABLES as $sql) $pdo->exec(tr_schema_sql($sql, $mysql));
     foreach (TR_COLONNES as [$t, $c, $def]) {
-        try { $pdo->query("SELECT $c FROM $t LIMIT 0"); continue; } catch (Throwable $e) { /* absente : on l'ajoute */ }
-        $pdo->exec("ALTER TABLE $t ADD COLUMN $c $def");
+        if (!tr_schema_a_colonne($pdo, $t, $c)) $pdo->exec("ALTER TABLE $t ADD COLUMN $c $def");
     }
+    tr_schema_clients($pdo);
     foreach (TR_INDEX as $sql) {
         try { $pdo->exec($sql); } catch (Throwable $e) { /* déjà là (MySQL sans IF NOT EXISTS) */ }
     }
     require_once __DIR__ . '/caractere.php';
     tr_caractere_graine($pdo);
+    // La version du schéma est celle de la base : au client 0.
     $now = date('Y-m-d H:i:s');
-    $pdo->prepare("DELETE FROM ai_tro_reglages WHERE cle = 'schema.version'")->execute();
-    $pdo->prepare("INSERT INTO ai_tro_reglages (cle, val, secret, maj) VALUES ('schema.version', ?, 0, ?)")->execute([(string) TR_SCHEMA_VERSION, $now]);
+    $pdo->prepare("DELETE FROM ai_tro_reglages WHERE client_id = 0 AND cle = 'schema.version'")->execute();
+    $pdo->prepare("INSERT INTO ai_tro_reglages (client_id, cle, val, secret, maj) VALUES (0, 'schema.version', ?, 0, ?)")->execute([(string) TR_SCHEMA_VERSION, $now]);
+}
+
+/** Une instruction de TR_TABLES pour le moteur : InnoDB et utf8mb4 pour MariaDB, AUTOINCREMENT pour SQLite. */
+function tr_schema_sql(string $sql, bool $mysql): string {
+    return $mysql ? $sql . ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci' : str_replace('AUTO_INCREMENT', 'AUTOINCREMENT', $sql);
+}
+
+function tr_schema_a_colonne(PDO $pdo, string $table, string $colonne): bool {
+    try { $pdo->query("SELECT $colonne FROM $table LIMIT 0"); return true; } catch (Throwable $e) { return false; }
+}
+
+/**
+ * Le passage d'une base du lot 1 au multi-clients (lot 2), sans rien perdre ; ai_tro_reglages sans client_id la désigne
+ * (elle est recréée en dernier). Chaque table d'un client reçoit client_id (ses lignes : le client 1) ; les index
+ * uniques du lot 1 sont retirés (TR_INDEX pose ensuite ceux avec le client) ; le client 1 « Client 1 » est créé s'il y
+ * a des lignes ; ai_tro_reglages est recréée avec sa clé (client_id, cle) : table neuve, copie, renommage — les clés de
+ * la plateforme (TR_REGLAGES_PLATEFORME) et la version du schéma au client 0, les autres au client 1.
+ * Une base neuve ou déjà passée n'y change rien. SQLite : en une transaction. MariaDB (son DDL n'est pas
+ * transactionnel) : sous un verrou nommé, chaque étape rejouable si un passage s'est arrêté en route.
+ */
+function tr_schema_clients(PDO $pdo): void {
+    $mysql = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+    if (!$mysql) $pdo->exec('BEGIN IMMEDIATE');
+    elseif ((int) $pdo->query("SELECT GET_LOCK('ai_tro_schema', 60)")->fetchColumn() !== 1) throw new RuntimeException('passage du schéma : verrou occupé');
+    try {
+        if (!tr_schema_a_colonne($pdo, 'ai_tro_reglages', 'client_id')) tr_schema_clients_lot1($pdo, $mysql);
+        if ($mysql) $pdo->exec('DROP TABLE IF EXISTS ai_tro_reglages_lot1');   // un passage arrêté entre le renommage et l'effacement
+        if (!$mysql) $pdo->exec('COMMIT');
+    } catch (Throwable $e) {
+        if (!$mysql) try { $pdo->exec('ROLLBACK'); } catch (Throwable) { /* déjà annulée par SQLite : l'erreur d'origine compte */ }
+        throw $e;
+    } finally {
+        if ($mysql) $pdo->query("SELECT RELEASE_LOCK('ai_tro_schema')")->fetchAll();
+    }
+}
+
+/** Le passage lui-même (tr_schema_clients, sous son verrou ou dans sa transaction). */
+function tr_schema_clients_lot1(PDO $pdo, bool $mysql): void {
+    $tables = array_diff(TR_TABLES_CLIENT, ['ai_tro_reglages']);
+    foreach ($tables as $t) {
+        // SQLite n'ajoute pas une colonne NOT NULL sans valeur par défaut : 0 (la plateforme, jamais un client) le temps
+        // de poser le client 1. MariaDB retire ensuite ce défaut, comme une base neuve (une ligne sans client y est refusée).
+        if (!tr_schema_a_colonne($pdo, $t, 'client_id')) $pdo->exec("ALTER TABLE $t ADD COLUMN client_id INTEGER NOT NULL DEFAULT 0");
+        $pdo->exec("UPDATE $t SET client_id = 1 WHERE client_id = 0");
+        if ($mysql) $pdo->exec("ALTER TABLE $t MODIFY COLUMN client_id INTEGER NOT NULL");
+    }
+    foreach (TR_INDEX_RETIRES as $nom => $t) $pdo->exec($mysql ? "DROP INDEX IF EXISTS $nom ON $t" : "DROP INDEX IF EXISTS $nom");
+
+    $plateforme = [...TR_REGLAGES_PLATEFORME, 'schema.version'];
+    $dans = implode(',', array_fill(0, count($plateforme), '?'));
+    $st = $pdo->prepare("SELECT COUNT(*) FROM ai_tro_reglages WHERE cle NOT IN ($dans)");
+    $st->execute($plateforme);
+    $lignes = (int) $st->fetchColumn();
+    $st->closeCursor();   // SQLite : une lecture restée ouverte sur ai_tro_reglages l'empêche d'être effacée plus bas
+    foreach ($tables as $t) $lignes += (int) $pdo->query("SELECT COUNT(*) FROM $t WHERE client_id = 1")->fetchColumn();
+    if ($lignes > 0 && !(int) $pdo->query('SELECT COUNT(*) FROM ai_tro_clients WHERE id = 1')->fetchColumn()) {
+        $now = date('Y-m-d H:i:s');
+        $pdo->prepare("INSERT INTO ai_tro_clients (id, nom, slug, cree, maj) VALUES (1, 'Client 1', 'client-1', ?, ?)")->execute([$now, $now]);
+    }
+
+    $pdo->exec('DROP TABLE IF EXISTS ai_tro_reglages_neuf');   // un passage arrêté avant le renommage (MariaDB)
+    $pdo->exec(tr_schema_sql(str_replace('ai_tro_reglages (', 'ai_tro_reglages_neuf (', TR_TABLE_REGLAGES), $mysql));
+    $pdo->prepare("INSERT INTO ai_tro_reglages_neuf (client_id, cle, val, secret, maj)
+        SELECT CASE WHEN cle IN ($dans) THEN 0 ELSE 1 END, cle, val, secret, maj FROM ai_tro_reglages")->execute($plateforme);
+    if ($mysql) {
+        $pdo->exec('RENAME TABLE ai_tro_reglages TO ai_tro_reglages_lot1, ai_tro_reglages_neuf TO ai_tro_reglages');
+        $pdo->exec('DROP TABLE ai_tro_reglages_lot1');
+    } else {
+        $pdo->exec('DROP TABLE ai_tro_reglages');
+        $pdo->exec('ALTER TABLE ai_tro_reglages_neuf RENAME TO ai_tro_reglages');
+    }
 }

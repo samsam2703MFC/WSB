@@ -178,14 +178,15 @@ TXT;
 function tr_caractere_graine(PDO $pdo): void {
     if ((int) $pdo->query('SELECT COUNT(*) FROM ai_tro_regles')->fetchColumn() > 0) return;
     $now = date('Y-m-d H:i:s');
-    $ins = $pdo->prepare('INSERT INTO ai_tro_regles (type, cle, libelle, texte, version, actif, ordre, maj) VALUES (?,?,?,?,1,1,?,?)');
-    $hist = $pdo->prepare('INSERT INTO ai_tro_regles_hist (regle_id, type, cle, libelle, texte, actif, version, version_globale, auteur, raison, quand) VALUES (?,?,?,?,?,1,1,1,?,?,?)');
+    $c = TR_CLIENT_PROVISOIRE;   // PROVISOIRE (lot 2, tâche 1) : la graine va au client 1 ; un client aura la sienne
+    $ins = $pdo->prepare('INSERT INTO ai_tro_regles (client_id, type, cle, libelle, texte, version, actif, ordre, maj) VALUES (?,?,?,?,?,1,1,?,?)');
+    $hist = $pdo->prepare('INSERT INTO ai_tro_regles_hist (client_id, regle_id, type, cle, libelle, texte, actif, version, version_globale, auteur, raison, quand) VALUES (?,?,?,?,?,?,1,1,1,?,?,?)');
     foreach (TR_CARACTERE_V1 as $i => [$type, $cle, $lib, $texte]) {
-        $ins->execute([$type, $cle, $lib, $texte, $i, $now]);
-        $hist->execute([(int) $pdo->lastInsertId(), $type, $cle, $lib, $texte, 'pdg', 'version 1 : le caractère dicté par le PDG', $now]);
+        $ins->execute([$c, $type, $cle, $lib, $texte, $i, $now]);
+        $hist->execute([$c, (int) $pdo->lastInsertId(), $type, $cle, $lib, $texte, 'pdg', 'version 1 : le caractère dicté par le PDG', $now]);
     }
-    $pdo->prepare("DELETE FROM ai_tro_reglages WHERE cle = 'caractere.version'")->execute();
-    $pdo->prepare("INSERT INTO ai_tro_reglages (cle, val, secret, maj) VALUES ('caractere.version', '1', 0, ?)")->execute([$now]);
+    $pdo->prepare("DELETE FROM ai_tro_reglages WHERE client_id = ? AND cle = 'caractere.version'")->execute([$c]);
+    $pdo->prepare("INSERT INTO ai_tro_reglages (client_id, cle, val, secret, maj) VALUES (?, 'caractere.version', '1', 0, ?)")->execute([$c, $now]);
 }
 
 /**
