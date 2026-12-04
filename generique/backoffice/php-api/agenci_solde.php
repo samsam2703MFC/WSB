@@ -259,9 +259,10 @@ function wsm_ai_recharge_crediter(PDO $pdo, array $order): int {
             wsm_ai_recharge_trace($pdo, $order, 'aucune entreprise Trooper ne correspond à ' . $email);
             return 0;
         }
-        $ok = wsm_ai_solde_mouvement($pdo, $firmaId, 'recharge', (int) $order['total_gross'], 'commande:' . (int) $order['id'],
+        $montant = wsm_ai_recharge_montant($pdo, $order);
+        $ok = wsm_ai_solde_mouvement($pdo, $firmaId, 'recharge', $montant, 'commande:' . (int) $order['id'],
                                      wsm_ai_t('Recharge %s', (string) $order['code']), 'stripe');
-        if ($ok) wsm_ai_journal($pdo, $firmaId, 'paiement', 'recharge', 'commande ' . $order['code'] . ' · ' . wsm_money((int) $order['total_gross']) . ' zł');
+        if ($ok) wsm_ai_journal($pdo, $firmaId, 'paiement', 'recharge', 'commande ' . $order['code'] . ' · ' . wsm_money($montant) . ' zł');
         if ($ok) wsm_ai_solde_alerte_sure($pdo, $firmaId);   // remonté au-dessus du seuil : l'alerte se réarme
         return $firmaId;
     } catch (Throwable $e) {
@@ -269,6 +270,22 @@ function wsm_ai_recharge_crediter(PDO $pdo, array $order): int {
         try { wsm_ai_recharge_trace($pdo, $order, 'crédit en échec : ' . $e->getMessage()); } catch (Throwable $e2) { error_log('[trooper] trace impossible : ' . $e2->getMessage()); }
         return 0;
     }
+}
+
+/**
+ * Le montant crédité au solde pour une commande de recharge payée. En principe le total encaissé.
+ * En autoliquidation de TVA (entreprise UE), le client paie le hors-taxe et autoliquide la TVA chez lui,
+ * alors que sa consommation est décomptée TTC : il est crédité du montant TTC qu'il a choisi
+ * (quantité × prix TTC du catalogue), sinon il perdrait l'équivalent de la TVA à l'usage.
+ */
+function wsm_ai_recharge_montant(PDO $pdo, array $order): int {
+    $st = $pdo->prepare('SELECT reverse_charge FROM wsm_orders WHERE id = ?');
+    $st->execute([(int) $order['id']]);
+    if ((int) $st->fetchColumn() !== 1) return (int) $order['total_gross'];
+    $st = $pdo->prepare('SELECT COALESCE(SUM(qty * unit_gross), 0) FROM wsm_order_items WHERE order_id = ? AND product_id = ?');
+    $st->execute([(int) $order['id'], WSM_AI_PRODUIT_RECHARGE]);
+    $ttc = (int) $st->fetchColumn();
+    return $ttc > 0 ? $ttc : (int) $order['total_gross'];
 }
 
 /** Rejoue le crédit d'une commande de recharge déjà payée (sans effet si déjà crédité). */
@@ -548,6 +565,7 @@ function wsm_ai_recharge_rejouer_console(PDO $pdo, int $firmaId, int $orderId, s
     $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_solde WHERE ref = ? AND firma_id = ?");
     $st->execute(['commande:' . $orderId, $firmaId]);
     if ((int) $st->fetchColumn() !== 1) return [false, 'Nie udało się zaksięgować: powód jest w zdarzeniach zamówienia ' . $cible['code'] . '.'];
-    wsm_ai_journal($pdo, $firmaId, $kto, 'recharge_rejouee', 'commande ' . $cible['code'] . ' · ' . wsm_ai_zl((int) $cible['total_gross']) . ' zł');
-    return [true, 'Zaksięgowano doładowanie ' . $cible['code'] . ': ' . wsm_ai_zl((int) $cible['total_gross']) . ' zł.'];
+    $kwota = wsm_ai_recharge_montant($pdo, $cible);
+    wsm_ai_journal($pdo, $firmaId, $kto, 'recharge_rejouee', 'commande ' . $cible['code'] . ' · ' . wsm_ai_zl($kwota) . ' zł');
+    return [true, 'Zaksięgowano doładowanie ' . $cible['code'] . ': ' . wsm_ai_zl($kwota) . ' zł.'];
 }
