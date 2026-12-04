@@ -2016,6 +2016,7 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_pages_fb` (
   `accord_at`          DATETIME NULL,
   `accord_par`         VARCHAR(200) NOT NULL DEFAULT '',
   `dernier_passage_at` DATETIME NULL,
+  `reprise`            TINYINT(1) NOT NULL DEFAULT 0,
   `created_at`         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),

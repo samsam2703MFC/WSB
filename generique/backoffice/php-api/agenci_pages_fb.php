@@ -27,6 +27,9 @@ const WSM_AI_FB_IMAGE_MAX = 5242880;    // 5 Mo, au plus, par image
 /** Base d'avant les pages liées : crée les deux tables au besoin. */
 function wsm_ai_fb_pret(PDO $pdo): void {
     if (!wsm_table_exists($pdo, 'wsm_ai_pages_fb') || !wsm_table_exists($pdo, 'wsm_ai_posts_fb')) wsm_apply_schema($pdo);
+    wsm_ensure_columns($pdo, 'wsm_ai_pages_fb', [
+        'reprise' => ['TINYINT(1) NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'],   // 1 : le dernier passage s'est arrêté (lot ou budget) avant la fin : le suivant saute les posts connus au lieu de s'y arrêter
+    ]);
     wsm_ensure_columns($pdo, 'wsm_ai_posts_fb', [
         'image_ignoree' => ['TINYINT(1) NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'],   // 1 : l'image du post n'a pas été vérifiée (refusée ou absente du téléchargement)
     ]);
@@ -141,10 +144,18 @@ function wsm_ai_fb_lier(PDO $pdo, array $firma, array $membre, int $magasinId, s
     $now = wsm_ai_maintenant();
     $pdo->beginTransaction();
     try {
-        $st = $pdo->prepare("SELECT id FROM wsm_ai_pages_fb WHERE marque_id = ? AND magasin_id = ?");
+        $st = $pdo->prepare("SELECT id, page_id FROM wsm_ai_pages_fb WHERE marque_id = ? AND magasin_id = ?");
         $st->execute([$mid, $magasinId]);
-        foreach ($st->fetchAll(PDO::FETCH_COLUMN) ?: [] as $ancien) wsm_ai_fb_effacer($pdo, (int) $ancien);
-        $pdo->prepare("INSERT INTO wsm_ai_pages_fb (marque_id, magasin_id, firma_id, page_id, nom, jeton, statut, erreur, accord_at, accord_par, created_at, updated_at)
+        $meme = false;
+        foreach ($st->fetchAll() ?: [] as $ancien) {
+            if (!$meme && (string) $ancien['page_id'] === $pageId) {
+                // La même page : on garde ses posts vérifiés (rien n'est payé deux fois) ; nouveau jeton, nom, état ok.
+                $pdo->prepare("UPDATE wsm_ai_pages_fb SET firma_id = ?, nom = ?, jeton = ?, statut = 'ok', erreur = '', accord_at = ?, accord_par = ?, updated_at = ? WHERE id = ?")
+                    ->execute([(int) $firma['id'], $nom, wsm_ai_chiffrer($jeton), $proprio ? null : $now, $proprio ? '' : (string) ($membre['email'] ?? ''), $now, (int) $ancien['id']]);
+                $meme = true;
+            } else wsm_ai_fb_effacer($pdo, (int) $ancien['id']);
+        }
+        if (!$meme) $pdo->prepare("INSERT INTO wsm_ai_pages_fb (marque_id, magasin_id, firma_id, page_id, nom, jeton, statut, erreur, accord_at, accord_par, created_at, updated_at)
                        VALUES (?,?,?,?,?,?, 'ok', '', ?,?,?,?)")
             ->execute([$mid, $magasinId, (int) $firma['id'], $pageId, $nom, wsm_ai_chiffrer($jeton), $proprio ? null : $now, $proprio ? '' : (string) ($membre['email'] ?? ''), $now, $now]);
         $pdo->commit();
@@ -370,8 +381,9 @@ function wsm_ai_fb_passage(PDO $pdo, array $firma, array $marque, int $tacheId, 
         if (!$page || $page['jeton_clair'] === '') continue;
         $jeton = $page['jeton_clair'];
         $premier = $page['dernier_passage_at'] === null || $page['dernier_passage_at'] === '';
+        $sauter = $premier || (int) ($page['reprise'] ?? 0) === 1;   // on saute les posts connus au lieu de s'y arrêter
         $res = ['nom' => (string) $page['nom'], 'verifies' => 0, 'conformes' => 0, 'hors_charte' => [], 'illisibles' => 0, 'restants' => 0, 'erreur' => ''];
-        $examines = 0; $fini = false; $requetes = 0; $suite = null;
+        $erreurFatale = false; $examines = 0; $fini = false; $requetes = 0; $suite = null;
         // Les illisibles déjà connus : en passage suivant, on ne s'arrête au premier post vérifié qu'une fois ceux-là retrouvés (ou le fil épuisé).
         $ill = [];
         if (!$premier) {
@@ -386,7 +398,11 @@ function wsm_ai_fb_passage(PDO $pdo, array $firma, array $marque, int $tacheId, 
                 : wsm_ai_fb_graph_url($suite, $jeton);
             if ($g['code'] >= 400 || $g['code'] === 0 || $g['erreur'] !== '' || !is_array($g['json'])) {
                 $res['erreur'] = wsm_ai_fb_texte_sur($g['erreur'] !== '' ? $g['erreur'] : 'Réponse illisible.', $jeton, 300);
-                $pdo->prepare("UPDATE wsm_ai_pages_fb SET statut = 'erreur', erreur = ?, updated_at = ? WHERE id = ?")->execute([$res['erreur'], wsm_ai_maintenant(), (int) $ref]);
+                // Seule une réponse 4xx de Graph (jeton invalide, droit manquant) met la page en erreur ; le reste est passager : la page reste ok.
+                if ($g['code'] >= 400 && $g['code'] <= 499) {
+                    $pdo->prepare("UPDATE wsm_ai_pages_fb SET statut = 'erreur', erreur = ?, updated_at = ? WHERE id = ?")->execute([$res['erreur'], wsm_ai_maintenant(), (int) $ref]);
+                }
+                $erreurFatale = true;
                 break;
             }
             foreach ((array) ($g['json']['data'] ?? []) as $post) {
@@ -398,7 +414,7 @@ function wsm_ai_fb_passage(PDO $pdo, array $firma, array $marque, int $tacheId, 
                 $verdict = $st->fetchColumn();
                 unset($ill[(string) $post['id']]);
                 if ($verdict !== false && $verdict !== 'illisible') {
-                    if ($premier || $ill) continue;   // déjà vérifié : on cherche plus loin les absents (premier passage) ou les illisibles
+                    if ($sauter || $ill) continue;    // déjà vérifié : on cherche plus loin les absents (premier passage, reprise) ou les illisibles
                     $fini = true; break;              // passages suivants : on a rejoint le déjà vu
                 }
                 if ($tot['arret'] === '' && $faits >= WSM_AI_FB_LOT) $tot['arret'] = 'lot';
@@ -410,7 +426,8 @@ function wsm_ai_fb_passage(PDO $pdo, array $firma, array $marque, int $tacheId, 
                 $pic = trim((string) ($post['full_picture'] ?? ''));
                 if ($pic !== '') { $image = wsm_ai_fb_image($pic); $ignoree = $image === null; }
                 if ($texte === '' && $image === null) {
-                    $c = ['verdict' => 'conforme', 'ecarts' => [], 'usd' => 0.0, 'tin' => 0, 'tout' => 0, 'modele' => $tot['modele']];   // rien à juger : aucun appel
+                    // Rien à juger, sans appel : sans image du tout, conforme ; une image qu'on n'a pas pu lire, illisible (revérifié au passage suivant).
+                    $c = ['verdict' => $ignoree ? 'illisible' : 'conforme', 'ecarts' => [], 'usd' => 0.0, 'tin' => 0, 'tout' => 0, 'modele' => $tot['modele']];   // rien à juger : aucun appel
                 } else {
                     $c = wsm_ai_fb_conformite($pdo, $firma, $marque, $charte, $texte, $image);
                     $faits++;
@@ -428,7 +445,9 @@ function wsm_ai_fb_passage(PDO $pdo, array $firma, array $marque, int $tacheId, 
             if ($premier && $examines >= WSM_AI_FB_PREMIER) { $fini = true; break; }
         }
         if ($res['erreur'] === '' && $fini && $res['restants'] === 0) {
-            $pdo->prepare("UPDATE wsm_ai_pages_fb SET dernier_passage_at = ?, updated_at = ? WHERE id = ?")->execute([wsm_ai_maintenant(), wsm_ai_maintenant(), (int) $ref]);
+            $pdo->prepare("UPDATE wsm_ai_pages_fb SET dernier_passage_at = ?, reprise = 0, updated_at = ? WHERE id = ?")->execute([wsm_ai_maintenant(), wsm_ai_maintenant(), (int) $ref]);
+        } elseif (!$erreurFatale && $res['restants'] > 0) {
+            $pdo->prepare("UPDATE wsm_ai_pages_fb SET reprise = 1, updated_at = ? WHERE id = ?")->execute([wsm_ai_maintenant(), (int) $ref]);
         }
         $h = $pdo->prepare("SELECT * FROM wsm_ai_posts_fb WHERE page_ref = ? AND verdict = 'non_conforme' AND retrait = '' ORDER BY id");
         $h->execute([(int) $ref]);

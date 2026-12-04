@@ -147,6 +147,15 @@ function wsm_ai_api_cible(string $url): array {
     return [true, '', $ips[0]];
 }
 
+/** Le rappel d'écriture de curl : accumule dans $recu et s'arrête (0 octet) au-delà de $max octets. Isolé pour être testé sans réseau. */
+function wsm_ai_api_ecriture(string &$recu, bool &$trop, ?int $max = null): Closure {
+    $max = $max ?? WSM_AI_API_MAX_OCTETS;
+    return function ($c, $d) use (&$recu, &$trop, $max) {
+        if (strlen($recu) + strlen($d) > $max) { $trop = true; return 0; }
+        $recu .= $d; return strlen($d);
+    };
+}
+
 function wsm_ai_api_curl(string $method, string $url, array $headers, ?string $body, string $ip, ?int $max = null): array {
     $max = $max ?? WSM_AI_API_MAX_OCTETS;
     $entetes = [];
@@ -164,10 +173,7 @@ function wsm_ai_api_curl(string $method, string $url, array $headers, ?string $b
             if (str_contains($l, ':')) { [$k, $v] = explode(':', $l, 2); $entetes[strtolower(trim($k))] = trim($v); }
             return strlen($l);
         },
-        CURLOPT_WRITEFUNCTION => function ($c, $d) use (&$recu, &$trop) {
-            if (strlen($recu) + strlen($d) > $max) { $trop = true; return 0; }
-            $recu .= $d; return strlen($d);
-        },
+        CURLOPT_WRITEFUNCTION => wsm_ai_api_ecriture($recu, $trop, $max),
     ];
     if (defined('CURLOPT_PROTOCOLS_STR')) $opts[CURLOPT_PROTOCOLS_STR] = 'https';
     elseif (defined('CURLOPT_PROTOCOLS')) $opts[CURLOPT_PROTOCOLS] = CURLPROTO_HTTPS;

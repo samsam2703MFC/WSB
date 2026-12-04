@@ -1667,6 +1667,7 @@ CREATE TABLE IF NOT EXISTS wsm_ai_pages_fb (
   accord_at          TEXT NULL,
   accord_par         TEXT NOT NULL DEFAULT '',
   dernier_passage_at TEXT NULL,
+  reprise            INTEGER NOT NULL DEFAULT 0,
   created_at         TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at         TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

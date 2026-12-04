@@ -274,7 +274,7 @@ wsm_ai_api_transport(function (string $m, string $url, array $h, ?string $body, 
         parse_str($u['query'] ?? '', $q);
         if (preg_match('#/v21\.0/(\d+)/posts$#', $u['path'], $mm)) {
             $pid = $mm[1];
-            if (!empty($vErr[$pid])) return [400, json_encode(['error' => ['message' => 'Session expirée, jeton ' . 'EAAB-verif-jeton-777' . ' révoqué ' . str_repeat('x', 800), 'code' => $vErr[$pid]]]), ''];
+            if (!empty($vErr[$pid])) return [$vErr[$pid] >= 500 ? $vErr[$pid] : 400, json_encode(['error' => ['message' => 'Session expirée, jeton ' . 'EAAB-verif-jeton-777' . ' révoqué ' . str_repeat('x', 800), 'code' => $vErr[$pid]]]), ''];
             $after = (int) ($q['after'] ?? 0);
             $tous = $vGraph[$pid] ?? [];
             $lot = array_slice($tous, $after, 25);
@@ -499,8 +499,88 @@ $vEvilNext = true;
 $modReq = []; $n = count($vHttp);
 $r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 960, 100.0);
 $evilVu = false; foreach (array_slice($vHttp, $n) as $h) if (str_contains($h['url'], 'evil.example')) $evilVu = true;
-ok('paging.next étranger : jamais appelé, page en erreur', !$evilVu && $r['pages'][$pA]['erreur'] !== '' && (string) $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 'erreur', $r['pages'][$pA]['erreur'] ?? null);
+ok('paging.next étranger : jamais appelé, erreur passagère, page toujours ok', !$evilVu && $r['pages'][$pA]['erreur'] !== '' && (string) $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 'ok', $r['pages'][$pA]['erreur'] ?? null);
 $vEvilNext = false;
+
+
+// ---- 4. correctifs du tour 1 ------------------------------------------------------
+echo "\n-- 4. curl, reprise, images, erreurs passagères --\n";
+// C1 : le rappel d'écriture réel de curl, sans réseau, avec les avertissements en exceptions
+set_error_handler(function ($no, $msg) { throw new ErrorException($msg, 0, $no); });
+try {
+    $recu = ''; $trop = false;
+    $w = wsm_ai_api_ecriture($recu, $trop, null);
+    $n1 = $w(null, 'abc'); $n2 = $w(null, 'defg');
+    ok('curl : le rappel accumule (cap par défaut 2 Mo), sans avertissement', $n1 === 3 && $n2 === 4 && $recu === 'abcdefg' && !$trop, [$n1, $n2, $recu]);
+    $recu = ''; $trop = false;
+    $w = wsm_ai_api_ecriture($recu, $trop, 5);
+    $a = $w(null, 'abc'); $b = $w(null, 'def');
+    ok('curl : le rappel s\'arrête au-delà du cap donné', $a === 3 && $b === 0 && $trop && $recu === 'abc', [$a, $b, $recu]);
+    $recu = ''; $trop = false;
+    $w = wsm_ai_api_ecriture($recu, $trop, null);
+    ok('curl : cap par défaut = 2 Mo exactement', $w(null, str_repeat('a', WSM_AI_API_MAX_OCTETS)) === WSM_AI_API_MAX_OCTETS && $w(null, 'b') === 0 && $trop);
+} finally { restore_error_handler(); }
+$srcApi = (string) file_get_contents(dirname(__DIR__) . '/agenci_api.php');
+ok('curl : la fonction curl utilise la fabrique du rappel', str_contains($srcApi, 'CURLOPT_WRITEFUNCTION => wsm_ai_api_ecriture($recu, $trop, $max)'));
+
+// C2 : reprise d'un lot interrompu sur une page déjà passée
+$pdo->exec("DELETE FROM wsm_ai_posts_fb; UPDATE wsm_ai_pages_fb SET dernier_passage_at = NULL, reprise = 0, statut = 'ok', erreur = ''");
+$vErr = []; $vGraph = ['5001' => vposts(5, '5001'), '5002' => []];
+wsm_ai_fb_passage($pdo, $vFirma, $vMq, 970, 100.0);
+ok('reprise : page passée jusqu\'au bout', ($pdo->query("SELECT dernier_passage_at FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() ?: null) !== null);
+$vGraph['5001'] = array_merge(vposts(40, '5001n'), $vGraph['5001']);
+$modReq = [];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 971, 100.0);
+ok('reprise : 25 vérifiés, arrêt lot, 15 restants', count($modReq) === 25 && $r['arret'] === 'lot' && $r['pages'][$pA]['restants'] === 15, [count($modReq), $r['pages'][$pA]['restants']]);
+ok('reprise : la page est marquée à reprendre', (int) $pdo->query("SELECT reprise FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 1);
+$modReq = [];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 972, 100.0);
+ok('reprise : les 15 restants, sans rien revérifier', count($modReq) === 15 && $r['arret'] === '' && $r['pages'][$pA]['restants'] === 0 && $nbV($pA) === 45, [count($modReq), $nbV($pA)]);
+ok('reprise : marque effacée à la fin', (int) $pdo->query("SELECT reprise FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 0);
+$modReq = [];
+wsm_ai_fb_passage($pdo, $vFirma, $vMq, 973, 100.0);
+ok('après la reprise : on s\'arrête de nouveau au premier post connu', count($modReq) === 0);
+ok('schéma : colonne reprise des deux côtés', str_contains((string) file_get_contents("$gen/backoffice/php-api/schema/webshop_mrszoko.mysql.sql"), '`reprise`') && str_contains((string) file_get_contents("$gen/backoffice/php-api/schema/webshop_mrszoko.sqlite.sql"), 'reprise '));
+
+// I1 : post sans texte
+$pdo->exec("DELETE FROM wsm_ai_posts_fb; UPDATE wsm_ai_pages_fb SET dernier_passage_at = NULL, reprise = 0");
+$vGraph = ['5001' => [
+    ['id' => '5001_p', 'full_picture' => 'https://scontent.xx.fbcdn.net/ko.jpg', 'created_time' => '2026-11-01T10:00:00+0000'],
+    ['id' => '5001_n', 'created_time' => '2026-11-01T10:00:00+0000'],
+], '5002' => []];
+$vImg = ['code' => 503, 'ct' => 'image/jpeg', 'len' => 20, 'cl' => null];
+$modReq = [];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 980, 100.0);
+$rowp = $pdo->query("SELECT verdict, image_ignoree FROM wsm_ai_posts_fb WHERE post_id = '5001_p'")->fetch();
+$rown = $pdo->query("SELECT verdict, image_ignoree FROM wsm_ai_posts_fb WHERE post_id = '5001_n'")->fetch();
+ok('image seule, téléchargement en échec : illisible, image non vérifiée, aucun appel', $rowp['verdict'] === 'illisible' && (int) $rowp['image_ignoree'] === 1 && count($modReq) === 0, $rowp);
+ok('ni texte ni image : conforme, aucun appel', $rown['verdict'] === 'conforme' && (int) $rown['image_ignoree'] === 0, $rown);
+$vImg = ['code' => 200, 'ct' => 'image/jpeg', 'len' => 20, 'cl' => null];
+$pdo->exec("UPDATE wsm_ai_pages_fb SET dernier_passage_at = NULL");
+$modReq = [];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 981, 100.0);
+ok('image seule : revérifiée au passage suivant, image cette fois lue', count($modReq) === 1 && str_contains(json_encode($modReq[0]), '"type":"image"') && (string) $pdo->query("SELECT verdict FROM wsm_ai_posts_fb WHERE post_id = '5001_p'")->fetchColumn() === 'conforme');
+
+// I2 : erreurs passagères et re-lien de la même page
+$pdo->exec("DELETE FROM wsm_ai_posts_fb; UPDATE wsm_ai_pages_fb SET dernier_passage_at = NULL, reprise = 0, statut = 'ok', erreur = ''");
+$vGraph = ['5001' => vposts(3, '5001'), '5002' => []];
+$vErr = ['5001' => 503];
+$modReq = [];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 990, 100.0);
+ok('503 : la page reste ok, erreur seulement dans le rapport', (string) $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 'ok' && $r['pages'][$pA]['erreur'] !== '' && (string) $pdo->query("SELECT erreur FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === '');
+$vErr = [];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 991, 100.0);
+ok('503 : le passage suivant lit la page', $r['pages'][$pA]['verifies'] === 3 && $r['pages'][$pA]['erreur'] === '', $r['pages'][$pA]);
+$vErr = ['5001' => 190];
+wsm_ai_fb_passage($pdo, $vFirma, $vMq, 992, 100.0);
+ok('190 : statut erreur', (string) $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 'erreur');
+$vErr = [];
+$avant = $nbV($pA);
+[$okr] = wsm_ai_fb_lier($pdo, $vFirma, $vMembre, 0, '5001', 'EAAB-nouveau-jeton', false);
+$pg = wsm_ai_fb_page($pdo, $vMarque, $pA);
+ok('re-lier la même page : verdicts gardés, même ligne, statut ok, jeton remplacé', $okr && $avant === 3 && $nbV($pA) === 3 && $pg && $pg['statut'] === 'ok' && $pg['erreur'] === '' && $pg['jeton_clair'] === 'EAAB-nouveau-jeton', [$okr, $nbV($pA), $pg['statut'] ?? null]);
+[$okr2] = wsm_ai_fb_lier($pdo, $vFirma, $vMembre, 0, '5009', $V_TOKEN, false);
+ok('lier une autre page : les anciens posts sont effacés', $okr2 && $nbV($pA) === 0 && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb WHERE page_ref = $pA")->fetchColumn() === 0);
 
 echo "\n" . ($fail === 0 ? "OK" : "ÉCHEC") . " : $pass réussis, $fail en échec\n";
 exit($fail === 0 ? 0 : 1);
