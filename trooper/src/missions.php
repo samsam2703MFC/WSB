@@ -184,7 +184,6 @@ function tr_lancer_tache(string $nom): void {
     if (!preg_match('/^[a-z]{2,20}$/', $nom)) return;
     if (getenv('TROOPER_WORKER_SYNC') === '1') { tr_tache($nom); return; }   // tests
     $cmd = (tr_config()['_fichier'] !== '' ? 'TROOPER_CONFIG=' . escapeshellarg(tr_config()['_fichier']) : 'TROOPER_DONNEES=' . escapeshellarg(tr_donnees()))
-         . (getenv('TROOPER_COCKPIT_URL') ? ' TROOPER_COCKPIT_URL=' . escapeshellarg((string) getenv('TROOPER_COCKPIT_URL')) : '')
          . ' setsid nohup ' . escapeshellarg(tr_php_cli()) . ' ' . escapeshellarg(is_file(dirname(__DIR__) . '/worker.php') ? dirname(__DIR__) . '/worker.php' : dirname(__DIR__) . '/bin/worker.php') . ' ' . $nom
          . ' >> ' . escapeshellarg(tr_donnees('journaux') . '/worker.log') . ' 2>&1 &';
     exec($cmd);

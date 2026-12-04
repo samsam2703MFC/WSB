@@ -16,7 +16,6 @@ $tmp = sys_get_temp_dir() . '/trooper-ctrl-' . getmypid();
 file_put_contents("$tmp/config.php", "<?php return ['dsn' => 'sqlite:$tmp/t.sqlite', 'user' => '', 'pass' => '', 'donnees' => '$tmp/donnees', 'boutiques' => '$tmp/aucune'];\n");
 [$pk, $ps] = [18995, 18996];
 putenv("TROOPER_CONFIG=$tmp/config.php");
-putenv("TROOPER_COCKPIT_URL=http://127.0.0.1:$pk");
 putenv("FAUX_COCKPIT_JOURNAL=$tmp/cockpit.jsonl");
 putenv("TROOPER_SMSAPI_URL=http://127.0.0.1:$ps");
 putenv("FAUX_SMS_JOURNAL=$tmp/sms.jsonl");
@@ -27,6 +26,8 @@ $sms = proc_open([PHP_BINARY, '-S', "127.0.0.1:$ps", __DIR__ . '/faux_smsapi.php
 register_shutdown_function(function () use ($fck, $sms, $tmp) { proc_terminate($fck); proc_terminate($sms); exec('rm -rf ' . escapeshellarg($tmp)); });
 usleep(600000);
 require dirname(__DIR__) . '/src/tout.php';
+// le faux cockpit, par sa connexion (src/connexions.php)
+tr_connexion_ecrire('cockpit', "http://127.0.0.1:$pk/consulant_bo/api/cockpit", [], 'jeton-trooper-de-test-0123456789abcdef');
 tr_reglage_ecrire('sms.smsapi_cle', 'sms-test-jeton-factice-1234567890', true);
 tr_reglage_ecrire('acces.pdg', '+32470000001');
 $fr = tr_personne_ecrire(['nom' => 'Franchisé Waterloo', 'telephone' => '+32470000014', 'profil' => 'franchise', 'magasins' => [['id' => 14, 'nom' => 'Waterloo']], 'actif' => true]);

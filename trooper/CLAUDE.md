@@ -36,23 +36,34 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   les secrets des réglages et les jetons de session de l'ERP (`src/secrets.php`). Clé changée ou perdue : les secrets
   se lisent vides, à ressaisir. La configuration vient de `TROOPER_CONFIG` / `PROJET_CONFIG` seulement (`dsn`, `user`,
   `pass`, `donnees`, `cles`). Réglage de l'espace Anthropic : `anthropic.espace`.
+- **Les connexions du groupe (lot 1 du socle, 04/12/2026)** : le cockpit (et sa Formation), le Marketing, le Social et
+  Landing sont des CONNEXIONS, table `ai_tro_connexions` (une par type : `cockpit` avec `url_formation`, `marketing`,
+  `social` avec `ds_url`, `landing` ; `TR_CONNEXION_TYPES`), adresse de base et jeton réservé à Trooper chiffré (`tr1:`),
+  `src/connexions.php`. Un seul client : `tr_service($type, …)` (type `formation` = la connexion du cockpit à son
+  `url_formation`), en-tête `X-Trooper-Jeton`, `User-Agent: trooper`, sans redirection ; jamais de cookie du siège.
+  Adresses : `https://`, ou `http://` vers 127.0.0.1 / localhost (tests), sans identifiants (`tr_url_permise`, à
+  l'enregistrement et à l'appel). Un outil n'existe que si sa connexion est là (`tr_a_connexion`) ; sans elle : « pas de
+  connexion au cockpit pour ce compte » ; un 401 se dit « connexion … refusée » (`tr_service_resultat`). Saisie sur le
+  serveur : `php bin/connexion.php ecrire <type> <url> [cle=valeur …]` (jeton lu sur l'entrée standard, jamais en
+  argument), `php bin/connexion.php liste` (jamais le jeton). Retirées : `TROOPER_COCKPIT_URL`, `TROOPER_COCKPIT_CHEMIN`,
+  `TROOPER_MARKETING_URL`, `TROOPER_MARKETING_JETON_FICHIER`, `TROOPER_LANDING_URL`, `TROOPER_SOCIAL_URL`,
+  `TROOPER_SOCIAL_JETON`, `TROOPER_DS_URL`, le fichier `service-token`, le jeton `erp_jeton_service`.
 - **La Formation, en lecture et en écriture** (28/11/2026, Sam : « Troop est relié aussi à la formation, lecture et
   écriture ») : par l'API du cockpit, jamais dans les tables `for_` — outils `formation_lire` (GET) et
   `formation_ecrire` (POST, PUT, PATCH ; DELETE seulement après confirmation du PDG à l'écran), `src/outils.php`.
-  Appel à `TROOPER_COCKPIT_URL` (défaut `http://127.0.0.1`) + `/formation/api/cockpit/formation/…`, en siège (cookie
-  `cockpit_s` signé de 5 minutes). Chaque écriture est gardée dans `ai_tro_actions` (genre `formation`). Les routes des
-  tablettes (`/formation/sop/tablette/…`) sont refusées.
+  Appel par la connexion du cockpit : son `url_formation` + `/formation/…` (`tr_service('formation', …)`, jeton de
+  Trooper). Chaque écriture est gardée dans `ai_tro_actions` (genre `formation`). Les routes des tablettes
+  (`/formation/sop/tablette/…`) sont refusées.
 - **Les données du cockpit, en lecture** (28/11/2026, Sam : « relie aussi Troop au marketing en lecture », puis « il
   doit avoir accès aux mêmes données que les dashboards et le back office ») : outil `cockpit_lire`, GET sur toute l'API
-  du cockpit (`TROOPER_COCKPIT_CHEMIN`, défaut `/consulant_bo`, + `/api/cockpit/…`, en siège) — ventes, exploitation,
+  du cockpit (l'adresse de la connexion `cockpit`, ex. `https://…/consulant_bo/api/cockpit`, + `/…`) — ventes, exploitation,
   production, réseau, visites, marketing, fidélité, formation, tablettes… Fermées à Troop (`TR_COCKPIT_INTERDITS`) : le
   coffre-fort, `auth`, `acces`, `admin`, et les routes qui lancent un travail (cron, sync, envoi, import, publier…).
   Aucun outil n'y écrit, sauf la Formation.
 - **Le module Marketing et le site public Landing, en lecture** (28/11/2026, Sam : « relie aussi landing et marketing
-  à Troop ») : `marketing_module_lire` (GET `TROOPER_MARKETING_URL`, défaut `http://127.0.0.1/marketing/api/v1/marketing`,
-  avec le jeton de service `X-Marketing-Service` du fichier `service-token` que lit déjà `marketingAppel` — jamais
-  renvoyé à Claude ; `/session`, `print`, `generate`, `export` fermés) et `landing_lire` (GET
-  `TROOPER_LANDING_URL`, défaut `http://127.0.0.1/landing`, `lp_api.php?r=…`, routes publiques de contenu). Leur code :
+  à Troop ») : `marketing_module_lire` (GET par la connexion `marketing`, adresse de son API `…/api/v1/marketing`, jeton
+  de Trooper jamais renvoyé à Claude ; `/session`, `print`, `generate`, `export` fermés) et `landing_lire` (GET par la
+  connexion `landing`, `lp_api.php?r=…`, routes publiques de contenu). Leur code :
   les dépôts `marketing` et `landing`, lus par GitHub comme les autres (jetons).
 - **Tous les dépôts de l'entreprise** (28/11/2026, Sam : « relie aussi les autres repos à Troop ») : `TR_DEPOTS_CONNUS`
   (`src/depots.php`) liste les 28 dépôts (samsam2703MFC et ThaiZu). Les publics se lisent SANS jeton (API GitHub
@@ -77,7 +88,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   l'objectif aujourd'hui. Comment puis-je t'aider ? ») : règles `salut_assistant` et `ton_iago` ; retirées : les
   règles de sapeur (`salutation`, `salutation_toujours`) et `salut_chef`. Le chiffre : `tr_objectif_jour` (la journée
   du jour de `/exploitation/periode` du cockpit : CA réalisé ÷ objectif du jour, gardé 5 min dans `objectif.jour` ;
-  null sans objectif ou hors cockpit — jamais inventé) ; `tr_phrase_accueil` ; `api/accueil.php` pour l'ouverture de
+  null sans objectif ou sans connexion au cockpit — jamais inventé) ; `tr_phrase_accueil` ; `api/accueil.php` pour l'ouverture de
   la page ; le contexte le donne quand le PDG salue. `api/salut.php` et `worker.php salut` n'existent plus.
 - **Les SMS par SMSAPI** (28/11/2026, Sam : « rajoute la possibilité d'envoyer des SMS via SMSAPI ») : `src/sms.php`.
   L'outil `envoyer_sms` PRÉPARE un SMS (`ai_tro_actions`, genre `sms`) ; il ne part qu'après la confirmation du PDG à
@@ -175,8 +186,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
 - **Les posts Facebook** (29/11/2026, Sam : « tu dois pouvoir me créer des posts Facebook, me montrer ce que ça donne, et
   quand je te demande de les poster, tu me les postes » ; il choisit : la page de marque par défaut, un magasin quand il
   le nomme ; des photos existantes) : `src/facebook.php`, par le module Social du Marketing (dépôt marketing,
-  `api/social/src/troop.php`, `TROOPER_SOCIAL_URL`, défaut `http://127.0.0.1/marketing/social/api/v1/social`), au
-  jeton de service `erp_jeton_service` d'`erp_cles` (en-tête `X-Service-Token`, jamais montré). Jamais Meta en direct.
+  `api/social/src/troop.php`), par la connexion `social` (jeton de Trooper en `X-Trooper-Jeton`, jamais montré ; sans
+  connexion, pas d'outil Social). Jamais Meta en direct.
   `preparer_post_facebook` crée un BROUILLON dans le calendrier Social (rien ne part) et une action `facebook` en
   attente : l'écran montre le post comme la Page le montrera (`carteFacebook`). Il part par le bouton « Publier sur
   Facebook » (`questions.php`, op confirmer) ou par `publier_post_facebook`, que le serveur refuse si la dernière
@@ -185,7 +196,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
 - **Les visuels des posts, au design system SEULEMENT** (29/11/2026, Sam : « tu devrais pouvoir faire avec le design
   system comme dans Claude », puis « attention, n'utiliser que les typos et le reste du design system — voir le
   Marketing et la médiathèque ») : `src/visuel.php`. Le design system vient de SA source, `ds-catalogue.js` du module
-  Social (dépôt marketing, servi à `/marketing/social/`, `TROOPER_DS_URL`, lu une heure en cache `ds.cache`) : palette
+  Social (dépôt marketing, `ds_url` de la connexion `social`, sinon son adresse sans `api/v1/social` ; lu une heure en
+  cache `ds.cache`) : palette
   (DS_FONDS, DS_TRAITS), étiquettes, logos, illustrations (`ds-…`). Outil `design_system_visuels` ; Troop compose le
   visuel en SVG (`preparer_post_facebook`, paramètre `visuel`), le serveur le VÉRIFIE (`tr_visuel_verifier` : polices
   `TR_DS_POLICES` — Vank, Gotham Medium, Gotham Light, Playwrite —, couleurs de la palette, images = logos et
@@ -217,8 +229,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     `landing_lire r=all` pour l'adresse et le téléphone) et la **Médiathèque de l'ERP** (Sam colle la doc « Mediateka » de
     TFBuddy) : `src/mediatheque.php`, outil `mediatheque_erp`, en LECTURE seulement — `GET /media-library` (liste, tags,
     filtres de l'ERP passés tels quels) et `GET /media-library/{id}/preview` (lien signé) ; jamais `/admin/media-library`
-    (dépôt, archive, tags, studio). Jeton : celui de la personne connectée par l'ERP, sinon, au siège, le jeton admin que le
-    cockpit garde (`erpAdminToken`, lu seulement) ; jamais montré à Claude. Dans un visuel ou une affiche :
+    (dépôt, archive, tags, studio). Jeton : celui de la personne connectée par l'ERP, seulement (sans lui : « la Médiathèque
+    de TF Buddy reviendra avec le protocole TF Buddy ») ; jamais montré à Claude. Dans un visuel ou une affiche :
     `<image href="erp-media:<id>"/>`, récupérée par son lien signé. Tests : `e2e_trooper.php` (faux ERP, faux Social).
 - **Des visuels aussi bons qu'à la main** (03/12/2026, Sam : « le résultat via Troop est moins bon que via le prompt », puis « Troop
   doit être meilleur » — son post du croissant : la photo du webshop sur son fond gris posée au milieu ; l'annonce de Halle faite à
@@ -240,7 +252,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   Le modèle reste celui des Réglages (Fable 5.2 depuis le 03/12/2026, plafond du jour).
 - **Tout le module Social, en lecture** (29/11/2026, Sam : « Troop doit avoir accès à tout », quand le module Social est
   fermé sans connexion) : outil `social_lire`, GET sur toute l'API du module (`/state`, `/bilan`, `/meta/calendriers`,
-  `/commentaires`, `/messages`, `/google`…) au jeton de service `erp_jeton_service` ; jamais `forcer` (calculs payants),
+  `/commentaires`, `/messages`, `/google`…) par la connexion `social` ; jamais `forcer` (calculs payants),
   ni `/integration/…` (ses écritures ont leurs outils), ni `/media/webshop`, `/google/connexion`.
 - **Les rôles de Troop** (29/11/2026, Sam : « en fonction des questions, mets un des profils de Troop, de très content à pas
   content du tout », « quand la question est pour un des rôles, c'est le poste spécifique qui revient », « une matrice de
@@ -268,7 +280,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   entier à la largeur de l'écran, son ciel prolongé au-dessus et son sol en dessous (`DANSE_FONDS`), puis il s'efface
   et Troop revient ; un toucher l'arrête. Dans le ciel, le chiffre (Sam : « rajouter 100 % objectif ») : « 112 % » en
   GC Vank, « de l'objectif du jour » en Gotham dessous (blanc la nuit) ; sans chiffre, « 100 % objectif »
-  (`danser(pct)` / `finDanse()` dans `app.js`, `window.Troop.danser(112)` pour l'essayer). Hors cockpit, pas d'objectif, pas de danse.
+  (`danser(pct)` / `finDanse()` dans `app.js`, `window.Troop.danser(112)` pour l'essayer). Sans connexion au cockpit, pas d'objectif, pas de danse.
 - **L'ouverture : qui a accès à quoi** (29/11/2026, Sam : « je l'ouvre à moi, accès complet, mais aussi aux franchisés
   (commandes, consulter les KPI…) et aux consultants comme moi, mais plus fin » ; il choisit : connexion par les
   identifiants de l'ERP, budget réglé au back office, périmètre des consultants réglé par personne) :
@@ -279,8 +291,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     outil hors droits même appelé. Budget : `budget.jour` reste celui du PDG (ses seules conversations) ; les autres ont
     celui de leur profil ou le leur (0 € = Troop ne leur répond pas, c'est le défaut) ET celui de tout le réseau
     (`budget.reseau`, 0 = fermé) — `tr_budget_refus`, vérifié avant chaque appel.
-  - `src/session.php` : connexion par l'ERP (TFBuddy, `tr_erp_base` : `TROOPER_ERP_URL`, sinon le réglage `erpAdmin` du
-    cockpit) : `POST /{realm}/auth/login` avec realm admin (siège), consultant, owner (franchisé). **Le réalm se trouve
+  - `src/session.php` : connexion par l'ERP (TFBuddy, `tr_erp_base` : `TROOPER_ERP_URL`, sinon l'adresse du réseau ;
+    la connexion TF Buddy viendra avec son protocole) : `POST /{realm}/auth/login` avec realm admin (siège), consultant, owner (franchisé). **Le réalm se trouve
     d'après le téléphone** (Sam : « en fonction du téléphone, on dit quelle session il a ») : celui de son profil s'il est
     au back office, sinon siège, consultant, franchisé — le premier où l'ERP dit oui ; l'écran ne demande que le téléphone
     et le mot de passe (le back office impose `admin`). Aucun mot de passe
@@ -516,8 +528,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     gardés s'ils ont été changés). Une liste sans aucun magasin lisible est une ERREUR, plus un zéro ;
     la MAIN-D'ŒUVRE du mois (Spécialiste R.H.) aussi : `/leviers/magasins` (`mois.labour.v`), points 14 / 20 (normal =
     17 %, `PERSONNEL_CIBLE` ; 20 % = seuil critique du cockpit), réparée de même ;
-  - la BIBLIOTHÈQUE d'API (`tr_api_bibliotheque`) : les lectures du cockpit lues dans son routeur
-    (`shared/public/api/index.php`, bloc des GET, ~350 routes, sans les routes fermées) + `TR_SOCIAL_BIBLIOTHEQUE` ; une
+  - la BIBLIOTHÈQUE d'API (`tr_api_bibliotheque`) : les lectures du cockpit que son routeur sert à Trooper
+    (`GET /trooper/routes` par la connexion `cockpit`, ~350 routes, gardées une heure dans `cockpit.routes`, sans les
+    routes fermées ; sans connexion : vide) + `TR_SOCIAL_BIBLIOTHEQUE` ; une
     question (chiffre comme oui / non, `tr_controle_ecrire` compris) hors bibliothèque est refusée ;
   - l'ASSISTANT (`W` d'`admin.js`) suit la sorte : la question et sa sorte ; la demande (recherche dans la bibliothèque,
     les recommandées d'abord) ; variables et test (rien n'est enregistré ; on clique dans la réponse) ; seconde API (chiffre) ou
@@ -614,7 +627,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   plusieurs, séparés par des virgules), lus par `erpCle`.
 - **La source est ici** (28/11/2026, Sam : « non, sur le serveur 185.180.206.46 », puis « take off /wsb ») : Troop ne
   tourne que sur le serveur du cockpit, à `/trooper/`. Sa première version venait de `projets/trooper/` du dépôt WSB,
-  qui l'a retirée ; `src/base.php` reconnaît encore les deux maisons (`tr_cockpit()`), mais il n'y a plus qu'une copie.
+  qui l'a retirée. Depuis le lot 1 du socle (04/12/2026), il n'y a plus de branche cockpit : le cockpit est une connexion.
 - **Historique réparé à la lecture** (`tr_messages_reparer`, `src/agent.php`) : un tour coupé pendant l'exécution des
   outils laissait des `tool_use` sans `tool_result` et l'API refusait toute la suite. Test :
   `php trooper/tests/reparation_historique.php`.

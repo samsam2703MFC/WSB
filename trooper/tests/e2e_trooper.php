@@ -26,12 +26,8 @@ putenv('TROOPER_SMSAPI_URL=http://127.0.0.1:18934');
 putenv("FAUX_SMS_JOURNAL=$tmp/sms.jsonl");
 putenv("FAUX_JOURNAL=$journal");
 putenv('TROOPER_SANS_SYNCHRO_AUTO=1');
-putenv('TROOPER_SOCIAL_URL=http://127.0.0.1:18935');
-putenv('TROOPER_SOCIAL_JETON=jeton-social-test');
-putenv('TROOPER_DS_URL=http://127.0.0.1:18935/');
 putenv('TROOPER_ERP_URL=http://127.0.0.1:18936/api/v1');
 putenv("FAUX_ERP_JOURNAL=$tmp/erp.jsonl");
-putenv('TROOPER_MARKETING_URL=http://127.0.0.1:18935');
 putenv("FAUX_SOCIAL_ETAT=$tmp/social.json");
 foreach (['ANTHROPIC_API_KEY', 'WSM_ANTHROPIC_API_KEY', 'GITHUB_TOKEN'] as $e) putenv($e);
 $faux = proc_open([PHP_BINARY, '-S', "127.0.0.1:$pf", __DIR__ . '/faux_claude.php'], [1 => ['file', "$tmp/faux.log", 'a'], 2 => ['file', "$tmp/faux.log", 'a']], $p1, null, null);
@@ -44,6 +40,9 @@ register_shutdown_function(function () use ($faux, $serv, $social, $tmp) { proc_
 $requetes = function () use ($journal): array { return is_file($journal) ? array_map(fn($l) => json_decode($l, true), file($journal, FILE_IGNORE_NEW_LINES)) : []; };
 
 require $lib;
+// le faux module Social (et le Marketing, même faux serveur), par leurs connexions (src/connexions.php)
+tr_connexion_ecrire('social', 'http://127.0.0.1:18935', ['ds_url' => 'http://127.0.0.1:18935/'], 'jeton-trooper-de-test-0123456789abcdef');
+tr_connexion_ecrire('marketing', 'http://127.0.0.1:18935', [], 'jeton-trooper-de-test-0123456789abcdef');
 
 echo "La base et le caractère\n";
 ok('tables créées, 20 règles de départ', (int) tr_val('SELECT COUNT(*) FROM ai_tro_regles') === 20);

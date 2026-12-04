@@ -7,22 +7,16 @@
 //      GET /media-library               la liste (et ses tags)
 //      GET /media-library/{id}/preview  un lien signé d'aperçu
 //  Jamais /admin/media-library (dépôt, archive, tags, studio : zone NETWORK, écriture) : Troop ne range rien dans l'ERP.
-//  Le jeton : celui de la personne connectée par l'ERP (tr_erp_jeton_moi, ses droits) ; sinon, au siège, le jeton du compte
-//  admin que le cockpit garde dans ceo_app_setting (erpAdminToken, lu, jamais écrit ni renouvelé ici). Jamais montré à Claude.
+//  Le jeton : celui de la personne connectée par l'ERP (tr_erp_jeton_moi, ses droits), seulement ; sans lui, la Médiathèque
+//  attend le protocole TF Buddy (lot 1 du socle : plus de jeton admin lu chez le cockpit). Jamais montré à Claude.
 // ============================================================================
 declare(strict_types=1);
 defined('TROOPER') || exit;
 
-/** Les jetons à essayer, dans l'ordre : [jeton, d'où il vient]. */
+/** Les jetons à essayer, dans l'ordre : [jeton, d'où il vient]. Celui de la session de l'ERP de la personne, seulement. */
 function tr_mediatheque_jetons(): array {
     $out = [];
     try { $j = tr_erp_jeton_moi(); if ($j !== '') $out[] = [$j, 'session']; } catch (Throwable $e) { /* pas de session */ }
-    if (tr_cockpit() && tr_est_pdg()) {
-        try {
-            $t = json_decode((string) tr_val('SELECT value FROM ceo_app_setting WHERE `key` = ?', ['erpAdminToken']), true);
-            if (is_array($t) && is_string($t['token'] ?? null) && $t['token'] !== '' && (int) ($t['exp'] ?? 0) > time() + 30) $out[] = [$t['token'], 'cockpit'];
-        } catch (Throwable $e) { /* hors cockpit */ }
-    }
     return $out;
 }
 
@@ -30,7 +24,7 @@ function tr_mediatheque_jetons(): array {
 function tr_mediatheque_get(string $chemin, array $params = []): array {
     if (!preg_match('#^/media-library(/[A-Za-z0-9_-]{1,64}/preview)?$#', $chemin)) throw new InvalidArgumentException('route de la Médiathèque refusée');
     $jetons = tr_mediatheque_jetons();
-    if (!$jetons) throw new RuntimeException("pas de jeton de l'ERP : le PDG se connecte à Troop avec son compte de l'ERP (ou le compte admin de l'ERP est réglé au cockpit)");
+    if (!$jetons) throw new RuntimeException("pas de jeton de l'ERP pour toi (la Médiathèque de TF Buddy reviendra avec le protocole TF Buddy)");
     $q = $params ? '?' . http_build_query(array_map('strval', $params)) : '';
     $r = [0, []];
     foreach ($jetons as [$j]) {

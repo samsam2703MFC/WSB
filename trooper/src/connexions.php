@@ -1,0 +1,146 @@
+<?php
+// ============================================================================
+//  Trooper — les connexions aux applications du groupe (lot 1 du socle, 04/12/2026).
+//
+//  Le cockpit (et sa Formation), le module Marketing, le module Social, le site public Landing : une ligne par type
+//  dans ai_tro_connexions, son adresse de base, ses réglages (config, JSON) et le jeton réservé à Trooper, chiffré par la
+//  clé maîtresse (secrets.php). Un seul client HTTP, tr_service, les appelle avec l'en-tête X-Trooper-Jeton : jamais de
+//  cookie ni d'autre identité, jamais de redirection suivie. HTTPS seulement ; http:// admis vers 127.0.0.1 et
+//  localhost (les tests), jamais d'identifiants dans l'adresse. Le jeton ne sort jamais : ni journal, ni erreur, ni
+//  réponse à Claude ou au navigateur.
+//  Saisie sur le serveur : php bin/connexion.php (en attendant l'écran des connexions du lot 4).
+// ============================================================================
+declare(strict_types=1);
+defined('TROOPER') || exit;
+
+/** Les types de connexion et les clés de config admises en plus de l'adresse. La Formation est la connexion du cockpit,
+ *  à son adresse url_formation (type « formation » de tr_service). */
+const TR_CONNEXION_TYPES = ['cockpit' => ['url_formation'], 'marketing' => [], 'social' => ['ds_url'], 'landing' => []];
+
+/** Les noms pour les messages (« pas de connexion au cockpit »). */
+const TR_CONNEXION_NOMS = ['cockpit' => 'au cockpit', 'formation' => 'à la Formation du cockpit', 'marketing' => 'au Marketing',
+    'social' => 'au Social', 'landing' => 'au site Landing'];
+
+/** Une adresse permise : https://, ou http:// vers 127.0.0.1 / localhost ; jamais d'identifiants, d'espace ni de \. */
+function tr_url_permise(string $url): bool {
+    if ($url === '' || preg_match('/[\x00-\x20\x7f\\\\]/', $url)) return false;
+    $p = parse_url($url);
+    if (!is_array($p) || empty($p['scheme']) || empty($p['host']) || isset($p['user']) || isset($p['pass'])) return false;
+    $s = strtolower((string) $p['scheme']); $h = strtolower((string) $p['host']);
+    if ($s === 'https') return true;
+    return $s === 'http' && in_array($h, ['127.0.0.1', 'localhost'], true);
+}
+
+/** Une adresse de base à enregistrer : permise, sans paramètres ni ancre, sans / final. Lève InvalidArgumentException. */
+function tr_connexion_url(string $url, string $quoi): string {
+    $url = rtrim(trim($url), '/');
+    if (!tr_url_permise($url) || preg_match('/[?#]/', $url))
+        throw new InvalidArgumentException("$quoi refusée : https://…, ou http:// vers 127.0.0.1 ou localhost, sans identifiants ni paramètres");
+    return $url;
+}
+
+/**
+ * La connexion d'un type : ['url' => …, 'jeton' => le jeton en clair, …config], ou null (absente ou inactive).
+ * « formation » : la connexion du cockpit, à son url_formation (null sans elle). Un jeton illisible (clé maîtresse
+ * changée) rend 'jeton' => '' : l'application répond alors son 401, jamais d'exception ici.
+ */
+function tr_connexion(string $type): ?array {
+    if ($type === 'formation') {
+        $c = tr_connexion('cockpit');
+        $u = (string) ($c['url_formation'] ?? '');
+        return $c === null || $u === '' ? null : ['url' => $u] + $c;
+    }
+    if (!isset(TR_CONNEXION_TYPES[$type])) return null;
+    $r = tr_un('SELECT url, config, secret, actif FROM ai_tro_connexions WHERE type = ?', [$type]);
+    if ($r === null || !(int) $r['actif'] || (string) $r['url'] === '') return null;
+    $cfg = json_decode((string) $r['config'], true);
+    $cfg = is_array($cfg) ? array_map('strval', array_intersect_key($cfg, array_flip(TR_CONNEXION_TYPES[$type]))) : [];
+    return ['url' => rtrim((string) $r['url'], '/'), 'jeton' => tr_dechiffrer((string) $r['secret'])] + $cfg;
+}
+
+function tr_a_connexion(string $type): bool { return tr_connexion($type) !== null; }
+
+/**
+ * Enregistre (ou remplace) la connexion d'un type et l'active. $config : les clés de TR_CONNEXION_TYPES (les adresses y
+ * sont vérifiées comme l'adresse de base). $jeton : null garde le jeton actuel, '' l'efface, sinon il est chiffré.
+ */
+function tr_connexion_ecrire(string $type, string $url, array $config = [], ?string $jeton = null): void {
+    if (!isset(TR_CONNEXION_TYPES[$type])) throw new InvalidArgumentException('type de connexion inconnu : ' . implode(', ', array_keys(TR_CONNEXION_TYPES)));
+    $url = tr_connexion_url($url, 'adresse');
+    $inconnues = array_diff(array_map('strval', array_keys($config)), TR_CONNEXION_TYPES[$type]);
+    if ($inconnues) throw new InvalidArgumentException("réglage inconnu pour « $type » : " . implode(', ', $inconnues)
+        . (TR_CONNEXION_TYPES[$type] ? ' (admis : ' . implode(', ', TR_CONNEXION_TYPES[$type]) . ')' : ' (aucun réglage)'));
+    $cfg = [];
+    foreach ($config as $k => $v) {
+        $v = trim((string) $v);
+        if ($v !== '') $cfg[(string) $k] = tr_connexion_url($v, (string) $k);   // url_formation, ds_url : des adresses
+    }
+    $r = tr_un('SELECT id, secret FROM ai_tro_connexions WHERE type = ?', [$type]);
+    $secret = $jeton === null ? ($r['secret'] ?? null) : ($jeton === '' ? null : tr_chiffrer($jeton));
+    $l = ['url' => $url, 'config' => $cfg ? json_encode($cfg, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : null, 'secret' => $secret,
+        'actif' => 1, 'maj' => tr_maintenant()];
+    if ($r) tr_maj('ai_tro_connexions', (int) $r['id'], $l);
+    else tr_inserer('ai_tro_connexions', ['type' => $type] + $l);
+}
+
+/** Les connexions enregistrées, actives ou non, SANS leur jeton : type, nom, url, config, actif, jeton (oui / non /
+ *  illisible). Pour l'opérateur (bin/connexion.php) et l'écran du lot 4. */
+function tr_connexions_liste(): array {
+    $out = [];
+    foreach (tr_tous('SELECT type, nom, url, config, secret, actif, maj FROM ai_tro_connexions ORDER BY type') as $r) {
+        $s = (string) $r['secret'];
+        $out[] = ['type' => (string) $r['type'], 'nom' => (string) $r['nom'], 'url' => (string) $r['url'],
+            'config' => json_decode((string) $r['config'], true) ?: [], 'actif' => (bool) (int) $r['actif'], 'maj' => $r['maj'],
+            'jeton' => $s === '' ? 'non' : (tr_dechiffrer($s) !== '' ? 'oui' : 'illisible')];
+    }
+    return $out;
+}
+
+/**
+ * Le client des applications du groupe : [code HTTP, corps]. $chemin s'ajoute à l'adresse de la connexion (il peut
+ * porter sa requête, $params s'y ajoute) ; $corps (tableau → JSON, ou texte) part avec toute méthode sauf GET.
+ * En-têtes : X-Trooper-Jeton (si la connexion en a un), User-Agent: trooper. Pas de redirection suivie. Le jeton est
+ * retiré du corps rendu. Sans connexion : RuntimeException « pas de connexion « <type> » ».
+ */
+function tr_service(string $type, string $methode, string $chemin, array $params = [], $corps = null, int $delai = 60): array {
+    $c = tr_connexion($type);
+    if ($c === null) throw new RuntimeException("pas de connexion « $type »");
+    $methode = strtoupper($methode);
+    if (!in_array($methode, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], true)) throw new InvalidArgumentException('méthode refusée : ' . $methode);
+    $chemin = '/' . ltrim($chemin, '/');
+    if (preg_match('/[\x00-\x20\x7f#\\\\]/', $chemin) || preg_match('~(^|/)\.\.?(/|\?|$)~', $chemin)) throw new InvalidArgumentException('chemin invalide');
+    $url = $c['url'] . $chemin;
+    if ($params) $url .= (str_contains($chemin, '?') ? '&' : '?') . http_build_query($params);
+    // l'adresse finale reste sur l'hôte de la connexion, et permise (Review : refusée à l'enregistrement ET à l'appel)
+    if (!tr_url_permise($url) || strtolower((string) parse_url($url, PHP_URL_HOST)) !== strtolower((string) parse_url($c['url'], PHP_URL_HOST)))
+        throw new RuntimeException("adresse de la connexion « $type » refusée");
+    $jeton = (string) $c['jeton'];
+    $h = ['Accept: application/json', 'User-Agent: trooper'];
+    if ($jeton !== '') $h[] = 'X-Trooper-Jeton: ' . $jeton;
+    $ch = curl_init($url);
+    $opt = [CURLOPT_CUSTOMREQUEST => $methode, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $delai, CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS];
+    if ($corps !== null && $methode !== 'GET') {
+        $h[] = 'Content-Type: application/json';
+        $opt[CURLOPT_POSTFIELDS] = is_string($corps) ? $corps : json_encode($corps, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+    curl_setopt_array($ch, tr_curl_vivant() + $opt + [CURLOPT_HTTPHEADER => $h]);
+    $r = curl_exec($ch); $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); $err = curl_error($ch); curl_close($ch);
+    if ($r === false) throw new RuntimeException("« $type » injoignable : $err");
+    $r = (string) $r;
+    return [$code, $jeton !== '' ? str_replace($jeton, '[jeton]', $r) : $r];
+}
+
+/** Le résultat d'une lecture pour Claude : « HTTP code » et le corps ; un refus de l'application (jeton absent ou faux,
+ *  route fermée à Trooper) dit clairement, plutôt qu'un chiffre vide. [texte, erreur ?]. */
+function tr_service_resultat(string $type, int $code, string $corps, int $max = TR_SORTIE_MAX): array {
+    $nom = TR_CONNEXION_NOMS[$type] ?? "« $type »";
+    if ($code === 401) return ["HTTP 401 : connexion $nom refusée (le jeton de Trooper manque ou n'est plus le bon : à ressaisir sur le serveur). Dis-le au PDG, n'invente aucun chiffre.", true];
+    if ($code === 403) return ["HTTP 403 : connexion $nom refusée pour cette route (fermée à Trooper).", true];
+    return ["HTTP $code\n" . tr_couper(tr_sans_secret($corps), $max), $code >= 400];
+}
+
+/** Le message d'un outil dont la connexion manque. */
+function tr_sans_connexion(string $type): string {
+    return 'pas de connexion ' . (TR_CONNEXION_NOMS[$type] ?? "« $type »") . ' pour ce compte';
+}

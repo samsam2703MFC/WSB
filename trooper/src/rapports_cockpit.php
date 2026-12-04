@@ -136,7 +136,7 @@ function tr_html_vers_md(string $html): string {
  * markdown. $frequence : jour → hier, semaine → semaine passée, mois → mois passé. Rend le texte ou un message d'échec.
  */
 function tr_rapport_cockpit(string $role, string $frequence, ?array $blocs = null, array $magasins = []): string {
-    if (!tr_cockpit()) return '(pas de cockpit ici)';
+    if (!tr_a_connexion('cockpit')) return '(' . tr_sans_connexion('cockpit') . ')';
     $blocs ??= tr_rapport_blocs($role);
     if (!$blocs) return '(aucun bloc du cockpit pour ce poste)';
     $roles = tr_roles(true);
@@ -145,6 +145,7 @@ function tr_rapport_cockpit(string $role, string $frequence, ?array $blocs = nul
         'magasins' => array_values(array_filter($magasins, 'is_string')), 'comparaison' => 'A-1'];
     [$code, $r] = tr_cockpit_rapport_apercu($corps);
     $j = json_decode($r, true);
+    if ($code === 401 || $code === 403) return "(connexion au cockpit refusée : HTTP $code, le jeton de Trooper manque ou n'est plus le bon)";
     if ($code !== 200 || !is_array($j) || empty($j['runId'])) return "(le cockpit n'a pas produit le rapport : HTTP $code " . mb_substr(strip_tags($r), 0, 160) . ')';
     if (($j['statut'] ?? '') === 'vide') return '(le cockpit n\'a rien à dire sur cette période : rapport vide)';
     [$c2, $html] = tr_cockpit_api('GET', '/rapports/run/' . (int) $j['runId'], [], null, 'cockpit', 60);
@@ -152,18 +153,9 @@ function tr_rapport_cockpit(string $role, string $frequence, ?array $blocs = nul
     return tr_couper(tr_html_vers_md($html), 14000);
 }
 
-/** La seule écriture permise au cockpit hors Formation : un APERÇU de rapport, jamais envoyé (pas de champ envoyer). */
+/** La seule écriture permise au cockpit hors Formation : un APERÇU de rapport, jamais envoyé (pas de champ envoyer), par
+ *  la connexion du cockpit (tr_service, jeton de Trooper ; le cockpit lui-même refuse un aperçu avec envoi). */
 function tr_cockpit_rapport_apercu(array $corps): array {
     unset($corps['envoyer'], $corps['destinataires'], $corps['rapportId']);
-    $base = rtrim((string) (getenv('TROOPER_COCKPIT_URL') ?: 'http://127.0.0.1'), '/');
-    $url = $base . rtrim((string) (getenv('TROOPER_COCKPIT_CHEMIN') ?: '/consulant_bo'), '/') . '/api/cockpit/rapports/apercu';
-    $secret = (string) tr_reglage_cockpit('authSecret');
-    $h = ['Accept: application/json', 'Content-Type: application/json', 'User-Agent: trooper'];
-    if ($secret !== '') { $exp = time() + 300; $h[] = 'Cookie: ' . TR_COOKIE_SIEGE . '=' . $exp . '.' . hash_hmac('sha256', (string) $exp, $secret); }
-    $ch = curl_init($url);
-    curl_setopt_array($ch, tr_curl_vivant() + [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 240,
-        CURLOPT_POSTFIELDS => json_encode($corps, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), CURLOPT_FOLLOWLOCATION => false]);
-    $r = curl_exec($ch); $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); $err = curl_error($ch); curl_close($ch);
-    if ($r === false) throw new RuntimeException('cockpit injoignable : ' . $err);
-    return [$code, (string) $r];
+    return tr_service('cockpit', 'POST', '/rapports/apercu', [], $corps, 240);
 }

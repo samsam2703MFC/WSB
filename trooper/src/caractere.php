@@ -268,14 +268,14 @@ function tr_durees_reelles(): string {
 /**
  * Où en est le réseau aujourd'hui face à son objectif (29/11/2026, « Hello, on est à xxx % de l'objectif aujourd'hui ») :
  * la journée du jour dans /exploitation/periode du cockpit (objectif du jour = le budget du mois ramené au jour par la
- * pondération ; réalisé = le CA lu à cette heure). Gardé 5 minutes ; null sans objectif ou hors cockpit (jamais inventé).
+ * pondération ; réalisé = le CA lu à cette heure). Gardé 5 minutes ; null sans objectif ou sans connexion au cockpit (jamais inventé).
  */
 function tr_objectif_jour(): ?array {
     if (!tr_est_pdg()) return null;   // le chiffre du réseau est au siège (29/11/2026 : Troop s'ouvre aux consultants et aux franchisés)
     $c = json_decode((string) tr_reglage('objectif.jour', ''), true);
     if (is_array($c) && ($c['date'] ?? '') === date('Y-m-d') && (int) ($c['quand'] ?? 0) > time() - 300) return $c['pct'] === null ? null : $c;
     $o = ['date' => date('Y-m-d'), 'quand' => time(), 'pct' => null, 'ca' => null, 'objectif' => null];
-    if (tr_cockpit()) {
+    if (tr_a_connexion('cockpit')) {
         try {
             [$code, $rep] = tr_cockpit_api('GET', '/exploitation/periode', ['vue' => 'semaine'], null, 'cockpit', 25);
             $d = $code === 200 ? json_decode($rep, true) : null;

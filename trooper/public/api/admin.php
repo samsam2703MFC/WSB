@@ -1,14 +1,14 @@
 <?php
 // Le back office de Troop (29/11/2026, Sam : « un vrai back office avec qui a accès à quoi, tous les postes et
 // fonctions… complet et super paramétrable, avec les humeurs, les danses ») : /trooper/admin/. Le PDG seulement, et
-// toujours avec une vraie connexion (l'ERP, compte du siège, ou le mot de passe du siège du cockpit) : il contient les
+// toujours avec une vraie connexion (l'ERP, compte du siège, ou l'utilisateur d'Apache) : il contient les
 // noms et les téléphones des personnes.
 // GET : tout. POST {op, …} : ouverture, pdg, profils, personne, budget, poste, humeurs, danse, parametre.
 define('TR_PDG_SEUL', 1);
 define('TR_AUTH_REELLE', 1);
 require __DIR__ . '/_amorce.php';
 
-/** Les magasins du réseau (pour cocher ceux d'une personne) : la liste du cockpit, gardée une heure. */
+/** Les magasins du réseau (pour cocher ceux d'une personne) : la liste du cockpit (sa connexion), gardée une heure. */
 function tr_bo_magasins(): array {
     $c = json_decode((string) tr_reglage('bo.magasins', ''), true);
     if (is_array($c) && (int) ($c['le'] ?? 0) > time() - 3600) return $c['l'];
@@ -141,12 +141,12 @@ tr_api(function () {
         'jauge_sources' => TR_JAUGE_SOURCES, 'jauge_agregats' => TR_JAUGE_AGREGATS, 'jauge_types' => TR_JAUGE_TYPES,
         'jauge_id' => $GLOBALS['TR_JAUGE_ID'] ?? null, 'jauge_essai' => $GLOBALS['TR_JAUGE_ESSAI'] ?? null,
         'jauge_ops' => TR_JAUGE_OPS, 'jauge_bibliotheque' => TR_JAUGE_BIBLIOTHEQUE,
-        // la bibliothèque complète : les lectures du cockpit (son routeur) et du Social
+        // la bibliothèque complète : les lectures du cockpit (GET /trooper/routes, gardées une heure) et du Social
         'api_bibliotheque' => ['cockpit' => tr_api_bibliotheque(), 'social' => TR_SOCIAL_BIBLIOTHEQUE],
         'danse' => tr_danse_cfg(),
         'danses' => TR_DANSES,
         'parametres' => array_intersect_key($parametres, array_flip(['humour', 'franchise', 'concision', 'autonomie'])),
-        'magasins' => tr_cockpit() ? tr_bo_magasins() : [],
+        'magasins' => tr_a_connexion('cockpit') ? tr_bo_magasins() : [],
         'activite' => tr_tous("SELECT q.id, q.texte, q.statut, q.cree, q.personne_id, p.nom, p.profil FROM ai_tro_questions q JOIN ai_tro_personnes p ON p.id = q.personne_id
             WHERE q.personne_id > 0 AND p.profil <> 'pdg' ORDER BY q.id DESC LIMIT 40"),
     ]);

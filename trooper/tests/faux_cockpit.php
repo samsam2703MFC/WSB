@@ -2,6 +2,7 @@
 // Un faux cockpit pour les tests (php -S … faux_cockpit.php) : garde chaque requête dans $FAUX_COCKPIT_JOURNAL.
 $j = getenv('FAUX_COCKPIT_JOURNAL') ?: sys_get_temp_dir() . '/faux_cockpit.jsonl';
 file_put_contents($j, json_encode(['methode' => $_SERVER['REQUEST_METHOD'], 'uri' => $_SERVER['REQUEST_URI'], 'cookie' => $_COOKIE['cockpit_s'] ?? '', 'service' => $_SERVER['HTTP_X_MARKETING_SERVICE'] ?? '',
+    'jeton' => $_SERVER['HTTP_X_TROOPER_JETON'] ?? '',
     'corps' => json_decode((string) file_get_contents('php://input'), true)]) . "\n", FILE_APPEND);
 header('Content-Type: application/json');
 $listes = [
@@ -12,6 +13,21 @@ $listes = [
         ['pid' => 2, 'nom' => 'Pain d\'antan', 'cat' => 'Pains', 'actif' => false]], 'magasins' => [['id' => '12', 'nom' => 'Halle']]],
 ];
 $chemin = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+// La bibliothèque d'API que le cockpit sert à Trooper (GET /trooper/routes : chemin → commentaire du routeur) : les routes
+// des tests et des questions d'origine, et deux routes fermées que Trooper doit écarter s'il les recevait.
+if ($chemin === '/consulant_bo/api/cockpit/trooper/routes') {
+    $r = [];
+    foreach (['/stores' => 'Magasins', '/stores/perf' => 'Performance des magasins', '/consultants' => 'Consultants', '/fournisseurs' => 'Fournisseurs',
+        '/fournisseurs/reclamations' => 'Réclamations aux fournisseurs', '/controles/qualite' => 'Contrôle des tâches photo', '/leviers/magasins' => 'Leviers du mois par magasin',
+        '/taches/classement' => 'Classement des tâches', '/exploitation/jour' => 'Le jour magasin par magasin', '/exploitation/periode' => 'Résultat de la période',
+        '/exploitation/reseau' => 'Le réseau face à N-1', '/exploitation/invendus' => 'Invendus', '/ventes/semaines' => 'Trafic par semaine', '/ventes/reseau' => 'Tous les magasins face à N-1',
+        '/analyse/pnl/mois' => 'P&L du mois', '/produits/parametrage/liste' => 'Produits', '/produits/completude' => 'Complétude des fiches', '/pwa/tasks/photos' => 'Photos des tâches',
+        '/marketing/mesure' => 'Mesure marketing', '/marketing/hub' => 'Campagnes', '/marketing/avis' => 'Avis Google', '/visites/synthese' => 'Synthèse des visites',
+        '/rayons/photos' => 'Photos types des rayons', '/formation/carte' => 'Carte des métiers', '/reclamations' => 'Réclamations', '/helpdesk/a-traiter' => 'Helpdesk',
+        '/fidelite' => 'Fidélité', '/centrale/stock' => 'Stock de la centrale', '/centrale/commandes' => 'Commandes des franchisés', '/autocontrole/controles' => 'Autocontrôles',
+        '/coffre/cles' => 'Coffre-fort', '/ventes/sync' => 'Synchronisation'] as $p => $c) $r[$p] = $c;
+    echo json_encode($r, JSON_UNESCAPED_UNICODE); exit;
+}
 // Le résultat de la semaine (objectif du jour, réalisé) : 870 € sur 1 000 € aujourd'hui.
 if ($chemin === '/consulant_bo/api/cockpit/exploitation/periode') {
     echo json_encode(['reseau' => ['jours' => [['date' => date('Y-m-d', strtotime('-1 day')), 'objectif' => 900, 'ca' => 950, 'passe' => true, 'aujourdhui' => false],

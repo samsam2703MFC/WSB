@@ -19,12 +19,13 @@ $tmp = sys_get_temp_dir() . '/trooper-jauges-' . getmypid();
 file_put_contents("$tmp/config.php", "<?php return ['dsn' => 'sqlite:$tmp/t.sqlite', 'user' => '', 'pass' => '', 'donnees' => '$tmp/donnees', 'boutiques' => '$tmp/aucune'];\n");
 $pk = 18997;
 putenv("TROOPER_CONFIG=$tmp/config.php");
-putenv("TROOPER_COCKPIT_URL=http://127.0.0.1:$pk");
 putenv('TROOPER_SANS_SYNCHRO_AUTO=1');
 $fck = proc_open([PHP_BINARY, '-S', "127.0.0.1:$pk", __DIR__ . '/faux_cockpit.php'], [1 => ['file', "$tmp/ck.log", 'a'], 2 => ['file', "$tmp/ck.log", 'a']], $x1, null, null);
 register_shutdown_function(function () use ($fck, $tmp) { proc_terminate($fck); exec('rm -rf ' . escapeshellarg($tmp)); });
 usleep(600000);
 require dirname(__DIR__) . '/src/tout.php';
+// le faux cockpit, par sa connexion (src/connexions.php) : ses données et sa bibliothèque d'API (GET /trooper/routes)
+tr_connexion_ecrire('cockpit', "http://127.0.0.1:$pk/consulant_bo/api/cockpit", [], 'jeton-trooper-de-test-0123456789abcdef');
 $refus = function (callable $f, string $mot = ''): bool { try { $f(); return false; } catch (InvalidArgumentException $e) { return $mot === '' || str_contains($e->getMessage(), $mot); } };
 $q = fn(array $m, string $cle) => array_values(array_filter($m['questions'], fn($x) => $x['cle'] === $cle))[0] ?? [];
 $question = fn(string $t) => ['question_id' => tr_inserer('ai_tro_questions', ['texte' => $t, 'statut' => 'en_cours', 'personne_id' => 0, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()])];
@@ -44,8 +45,10 @@ tr_reglage_ecrire('humeurs.echelle', '{}');
 
 echo "La bibliothèque d'API\n";
 $bib = tr_api_bibliotheque();
-ok('lue dans le routeur du cockpit : des centaines de lectures, avec leur commentaire ; sans les routes fermées', count($bib) > 300 && isset($bib['/fournisseurs/reclamations'], $bib['/controles/qualite'])
-    && !array_filter(array_keys($bib), fn($p) => preg_match(TR_COCKPIT_INTERDITS, $p)));
+ok('servie par le cockpit (GET /trooper/routes, sa connexion), avec leur commentaire ; sans les routes fermées', count($bib) >= 20 && isset($bib['/fournisseurs/reclamations'], $bib['/controles/qualite'])
+    && $bib['/stores'] === 'Magasins' && !isset($bib['/coffre/cles']) && !isset($bib['/ventes/sync']) && !array_filter(array_keys($bib), fn($p) => preg_match(TR_COCKPIT_INTERDITS, $p)));
+$cache = json_decode((string) tr_reglage('cockpit.routes'), true);
+ok('gardée une heure (réglage interne cockpit.routes, hors de la page)', isset($cache['routes']['/stores']) && (int) $cache['quand'] > time() - 60 && !isset(tr_reglages_publics()['cockpit.routes']));
 ok('une question hors de la bibliothèque est refusée (chiffre comme oui / non, cockpit comme Social)', $refus(fn() => tr_jauge_ecrire('recruteur', ['indicateur' => 'x ?', 'source' => 'cockpit', 'chemin' => '/n/existe/pas', 'haut' => 1, 'bas' => 0]), 'bibliothèque')
     && $refus(fn() => tr_controle_ecrire(['poste' => 'recruteur', 'question' => 'x ?', 'source' => 'cockpit', 'chemin' => '/n/existe/pas', 'operateur' => '=', 'valeur' => '1']), 'bibliothèque')
     && $refus(fn() => tr_jauge_ecrire('recruteur', ['indicateur' => 'x ?', 'source' => 'social', 'chemin' => '/inconnu', 'haut' => 1, 'bas' => 0]), 'bibliothèque') && tr_api_dans_bibliotheque('social', '/bilan?periode=semaine'));

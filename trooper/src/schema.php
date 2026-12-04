@@ -80,6 +80,10 @@ const TR_TABLES = [
         si_oui_action VARCHAR(14) NOT NULL DEFAULT 'rien', si_oui_dest VARCHAR(10) NOT NULL DEFAULT 'pdg', si_oui_numero VARCHAR(20) NOT NULL DEFAULT '', si_oui_message VARCHAR(300) NOT NULL DEFAULT '',
         si_non_action VARCHAR(14) NOT NULL DEFAULT 'rien', si_non_dest VARCHAR(10) NOT NULL DEFAULT 'pdg', si_non_numero VARCHAR(20) NOT NULL DEFAULT '', si_non_message VARCHAR(300) NOT NULL DEFAULT '',
         dernier MEDIUMTEXT, dernier_le DATETIME, cree DATETIME, maj DATETIME)",
+    // Les connexions aux applications du groupe (lot 1 du socle, src/connexions.php) : une par type (cockpit, marketing,
+    // social, landing), son adresse, ses réglages et le jeton de Trooper chiffré (tr1:). Le lot 2 y ajoute le client.
+    "CREATE TABLE IF NOT EXISTS ai_tro_connexions (id INTEGER PRIMARY KEY AUTO_INCREMENT, type VARCHAR(20) NOT NULL,
+        nom VARCHAR(120) NOT NULL DEFAULT '', url VARCHAR(500) NOT NULL, config TEXT, secret TEXT, actif INTEGER NOT NULL DEFAULT 1, maj DATETIME)",
 ];
 
 /** Les colonnes ajoutées après coup à des tables qui existent déjà (CREATE TABLE IF NOT EXISTS ne les ajoute pas). */
@@ -114,6 +118,7 @@ const TR_INDEX = [
     "CREATE INDEX IF NOT EXISTS ai_tro_savoir_p ON ai_tro_savoir (poste, statut)",
     "CREATE INDEX IF NOT EXISTS ai_tro_conversations_p ON ai_tro_conversations (personne_id)",
     "CREATE INDEX IF NOT EXISTS ai_tro_questions_p ON ai_tro_questions (personne_id)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ai_tro_connexions_type ON ai_tro_connexions (type)",
 ];
 
 function tr_schema_a_jour(PDO $pdo): void {

@@ -14,15 +14,11 @@ const TR_COOKIE_TROOP = 'troop_s';
 const TR_SESSION_DUREE = 2592000;   // 30 jours
 const TR_REALM_PROFIL = ['admin' => 'pdg', 'consultant' => 'consultant', 'owner' => 'franchise'];
 
-/** L'adresse de l'API de l'ERP : TROOPER_ERP_URL, sinon le réglage erpAdmin du cockpit (comme ErpApi), sinon celle du réseau. */
+/** L'adresse de l'API de l'ERP : TROOPER_ERP_URL, sinon celle du réseau (la connexion TF Buddy viendra avec son
+ *  protocole). */
 function tr_erp_base(): string {
     $e = getenv('TROOPER_ERP_URL');
     if ($e) return rtrim($e, '/');
-    try {
-        $v = tr_val('SELECT value FROM ceo_app_setting WHERE `key` = ?', ['erpAdmin']);
-        $d = json_decode((string) $v, true);
-        if (is_array($d) && is_string($d['base'] ?? null) && trim($d['base']) !== '') return rtrim(trim($d['base']), '/');
-    } catch (Throwable $e) { /* hors cockpit */ }
     return 'https://atelierby.tfbuddy.com/api/v1';
 }
 

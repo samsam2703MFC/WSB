@@ -183,22 +183,29 @@ const TR_SOCIAL_BIBLIOTHEQUE = ['/state' => 'posts, publicités, campagnes, rég
     '/suivi/abonnes' => 'les abonnés', '/instagram/abonnes' => 'les abonnés Instagram', '/pub/meilleurs' => 'les meilleures publicités', '/meta/campagnes' => 'les campagnes Meta'];
 
 /** La bibliothèque d'API (29/11/2026, « chaque rapport doit être créé avec une bibliothèque d'API disponible ») : toutes les
- *  routes de LECTURE du cockpit, lues dans son routeur (shared/public/api/index.php, le bloc des GET), avec le commentaire qui
- *  les précède ; sans les routes fermées à Troop. chemin → aide. */
+ *  routes de LECTURE du cockpit, avec le commentaire qui les précède dans son routeur, que le cockpit sert à Trooper
+ *  (GET /trooper/routes, par la connexion « cockpit ») ; sans les routes fermées à Troop (retirées aussi ici). Gardée une
+ *  heure (réglage interne cockpit.routes) ; un échec garde l'ancienne liste et réessaie dans 5 minutes. Sans connexion au
+ *  cockpit : []. chemin → aide. */
 function tr_api_bibliotheque(): array {
-    static $b = null;
-    if ($b !== null) return $b;
-    $b = []; $f = '';   // provisoire : retiré à la tâche 3 du lot 1 (plus de routeur du cockpit à lire)
-    if (!is_file($f)) return $b;
-    $dans = false; $com = '';
-    foreach (file($f) ?: [] as $l) {
-        if (!$dans) { if (preg_match('/^\s+if \(\$method === \'GET\'\) \{\s*$/', $l)) $dans = true; continue; }
-        if (preg_match('/^\s+default\s+=>/', $l)) break;
-        if (preg_match('#^\s*//\s*(.*)$#', $l, $m)) { $com = trim($m[1]); continue; }
-        if (preg_match_all('#\$path === \'(/[A-Za-z0-9_\-/.]+)\'#', $l, $m)) foreach ($m[1] as $p) if (!preg_match(TR_COCKPIT_INTERDITS, $p)) $b[$p] = mb_substr($com, 0, 160);
-    }
+    if (!tr_a_connexion('cockpit')) return [];
+    $c = json_decode((string) tr_reglage('cockpit.routes', ''), true);
+    $vieux = is_array($c['routes'] ?? null) ? $c['routes'] : [];
+    if ((int) ($c['quand'] ?? 0) > time() - 3600) return $vieux;
+    $b = [];
+    try {
+        [$code, $rep] = tr_service('cockpit', 'GET', '/trooper/routes', [], null, 30);
+        $d = $code === 200 ? json_decode($rep, true) : null;
+        if (is_array($d['routes'] ?? null)) $d = $d['routes'];
+        foreach (is_array($d) ? $d : [] as $p => $com) {
+            $p = (string) $p;
+            if (preg_match('#^/[A-Za-z0-9_\-/.]+$#', $p) && !preg_match(TR_COCKPIT_INTERDITS, $p)) $b[$p] = mb_substr(is_string($com) ? trim($com) : '', 0, 160);
+        }
+        if (!$b) error_log("trooper : bibliothèque d'API du cockpit illisible (HTTP $code)");
+    } catch (Throwable $e) { error_log("trooper : bibliothèque d'API du cockpit : " . tr_sans_secret($e->getMessage())); }
     ksort($b);
-    return $b;
+    tr_reglage_ecrire('cockpit.routes', json_encode(['quand' => $b ? time() : time() - 3300, 'routes' => $b ?: $vieux], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    return $b ?: $vieux;
 }
 
 /** Une route est-elle dans la bibliothèque ? (une bibliothèque illisible n'empêche rien) */
@@ -458,7 +465,7 @@ function tr_jauge_lire_partie(array $c): array {
             // jugé sur la PROJECTION de fin de journée (03/12/2026, Sam : « oui, juge sur la projection de fin de journée » — à
             // 8 h, le réalisé face à l'objectif de toute la journée mettait l'assistant en H5 tous les matins)
             $p = tr_projection_jour();
-            if ($p === null) $r['erreur'] = 'pas encore de projection de fin de journée (aucune vente aujourd\'hui, pas d\'objectif, ou hors cockpit)';
+            if ($p === null) $r['erreur'] = 'pas encore de projection de fin de journée (aucune vente aujourd\'hui, pas d\'objectif, ou pas de connexion au cockpit)';
             else { $r['valeur'] = (float) $p['pct']; $r['magasins'] = $p['magasins']; }
             return $r;
         }
@@ -901,13 +908,13 @@ function tr_humeur_libelle(string $q, string $reponse): string {
  * Les heures d'ouverture du réseau aujourd'hui (celles de la plupart des magasins ouverts, la médiane) : celles où ce jour de
  * semaine vend d'habitude, lues dans `/exploitation/jour` du cockpit (`ouvertureHabituelle`, `fermetureHabituelle`, le
  * profil horaire des six mêmes jours). Gardées pour la journée (`ouverture.jour`) ; sans réponse, retentées après 30 min.
- * null : hors cockpit, ou pas d'heures connues.
+ * null : sans connexion au cockpit, ou pas d'heures connues.
  */
 function tr_ouverture_jour(): ?array {
     $c = json_decode((string) tr_reglage('ouverture.jour', ''), true);
     if (is_array($c) && ($c['date'] ?? '') === date('Y-m-d') && ($c['v'] ?? 0) === 2 && (isset($c['fermeture']) || (int) ($c['quand'] ?? 0) > time() - 1800))
         return isset($c['fermeture']) ? $c : null;
-    if (!tr_cockpit()) return null;
+    if (!tr_a_connexion('cockpit')) return null;
     $o = ['date' => date('Y-m-d'), 'quand' => time(), 'v' => 2];
     try {
         [$code, $rep] = tr_cockpit_api('GET', '/exploitation/jour', [], null, 'cockpit', 40);
@@ -930,13 +937,13 @@ function tr_ouverture_jour(): ?array {
  * (`/exploitation/jour` : le réalisé PLUS ce que les heures restantes rapportent d'habitude, `ca` + `projectionReste`, la
  * moyenne des six mêmes jours heure par heure — des euros observés, pas une tendance), sommée sur les magasins ouverts qui
  * ont un objectif et une projection (un magasin sans vente encore aujourd'hui n'en a pas : il est laissé de côté, objectif
- * compris). Gardée 10 minutes (`projection.jour`). null : hors cockpit, ou aucun magasin projetable.
+ * compris). Gardée 10 minutes (`projection.jour`). null : sans connexion au cockpit, ou aucun magasin projetable.
  * Rend pct, projection, objectif, ca (€, des magasins retenus), magasins (nom → % projeté), n.
  */
 function tr_projection_jour(): ?array {
     $c = json_decode((string) tr_reglage('projection.jour', ''), true);
     if (is_array($c) && ($c['date'] ?? '') === date('Y-m-d') && (int) ($c['quand'] ?? 0) > time() - 600) return isset($c['pct']) ? $c : null;
-    if (!tr_cockpit()) return null;
+    if (!tr_a_connexion('cockpit')) return null;
     $o = ['date' => date('Y-m-d'), 'quand' => time()];
     try {
         [$code, $rep] = tr_cockpit_api('GET', '/exploitation/jour', [], null, 'cockpit', 40);

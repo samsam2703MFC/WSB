@@ -17,7 +17,7 @@ if (preg_match('#^/img/[\w/.-]+\.png$#', $p)) {
     header('Content-Type: image/png'); imagepng($im); exit;
 }
 header('Content-Type: application/json');
-if (($_SERVER['HTTP_X_SERVICE_TOKEN'] ?? '') !== 'jeton-social-test') { http_response_code(401); echo json_encode(['error' => 'jeton de service']); exit; }
+if (($_SERVER['HTTP_X_TROOPER_JETON'] ?? '') !== 'jeton-trooper-de-test-0123456789abcdef') { http_response_code(401); echo json_encode(['error' => 'jeton de Trooper']); exit; }
 $f = (string) getenv('FAUX_SOCIAL_ETAT');
 $etat = is_file($f) ? (json_decode((string) file_get_contents($f), true) ?: []) : [];
 $etat += ['posts' => [], 'publications' => 0];

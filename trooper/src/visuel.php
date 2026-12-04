@@ -36,9 +36,12 @@ const TR_VISUEL_MODELES = [
 const TR_VISUEL_SITES = ['atelierby.be', 'www.atelierby.be', 'latelierby.be', 'www.latelierby.be'];
 const TR_DS_GENERIQUES = ['sans-serif', 'serif', 'cursive', 'inherit'];
 
-/** L'adresse du module Social public (le catalogue du design system, ses images). */
+/** L'adresse du module Social public (le catalogue du design system, ses images) : le réglage ds_url de la connexion
+ *  « social », sinon son adresse sans api/v1/social. '' sans connexion au Social. */
 function tr_ds_base(): string {
-    $b = (string) (getenv('TROOPER_DS_URL') ?: preg_replace('#api/v1/social/?$#', '', tr_social_url()));
+    $c = tr_connexion('social');
+    if ($c === null) return '';
+    $b = (string) ($c['ds_url'] ?? '') ?: (string) preg_replace('#api/v1/social/?$#', '', $c['url']);
     return rtrim($b, '/') . '/';
 }
 
@@ -48,6 +51,10 @@ function tr_ds(bool $frais = false): array {
     if ($ds !== null && !$frais) return $ds;
     $c = json_decode((string) tr_reglage('ds.cache', ''), true);
     if (!$frais && is_array($c) && (int) ($c['quand'] ?? 0) > time() - 3600) return $ds = $c['ds'];
+    if (tr_ds_base() === '') {
+        if (is_array($c)) return $ds = $c['ds'];   // l'ancien, plutôt que rien
+        throw new RuntimeException('design system illisible : ' . tr_sans_connexion('social'));
+    }
     [$code, $js] = tr_get(tr_ds_base() . 'ds-catalogue.js');
     if ($code !== 200 || !str_contains($js, 'DS_ILLUS')) {
         if (is_array($c)) return $ds = $c['ds'];   // l'ancien, plutôt que rien
@@ -101,14 +108,17 @@ function tr_ds_texte(): string {
     return implode("\n", $l);
 }
 
-/** Les hôtes dont une photo peut venir : la médiathèque du Marketing, le module Social, le catalogue du webshop (R2). */
+/** Les hôtes dont une photo peut venir : ceux des connexions Marketing (médiathèque), Landing et Social (son design
+ *  system compris), les sites de la marque, le catalogue du webshop (R2), et le réglage visuel.hotes. */
 function tr_visuel_hote_admis(string $hote): bool {
     $hote = strtolower($hote);
     if ($hote === '') return false;
     if (preg_match('/^[a-z0-9-]+\.r2\.dev$/', $hote)) return true;
-    $admis = array_merge(['127.0.0.1', 'localhost', strtolower((string) parse_url(tr_ds_base(), PHP_URL_HOST)),
-        strtolower((string) parse_url((string) (getenv('TROOPER_MARKETING_URL') ?: 'http://127.0.0.1/marketing/api/v1/marketing'), PHP_URL_HOST)),
-        strtolower((string) parse_url((string) (getenv('TROOPER_LANDING_URL') ?: 'http://127.0.0.1/landing'), PHP_URL_HOST))], TR_VISUEL_SITES);
+    $admis = TR_VISUEL_SITES;
+    foreach (['marketing', 'landing', 'social'] as $t) {
+        $c = tr_connexion($t);
+        foreach ([$c['url'] ?? '', $c['ds_url'] ?? ''] as $u) if ($u !== '') $admis[] = strtolower((string) parse_url($u, PHP_URL_HOST));
+    }
     foreach (preg_split('/[\s,]+/', (string) tr_reglage('visuel.hotes', '')) ?: [] as $h) if ($h !== '') $admis[] = strtolower($h);
     return in_array($hote, $admis, true);
 }
@@ -341,9 +351,8 @@ function tr_visuel_essai(): string {
 function tr_logo_franchise(string $shopId): ?string {
     $c = json_decode((string) tr_reglage('logos.franchise', ''), true);
     if (!is_array($c) || (int) ($c['quand'] ?? 0) < time() - 86400) {
-        $base = rtrim((string) (getenv('TROOPER_MARKETING_URL') ?: 'http://127.0.0.1/marketing/api/v1/marketing'), '/');
-        $j = tr_jeton_marketing();
-        [$code, $rep] = tr_get($base . '/catalogue-charter/checks', $j !== '' ? ['X-Marketing-Service: ' . $j] : []);
+        if (!tr_a_connexion('marketing')) return is_array($c) ? ($c['logos'][$shopId] ?? null) : null;   // le logo de la marque
+        [$code, $rep] = tr_service('marketing', 'GET', '/catalogue-charter/checks', [], null, 30);
         $d = json_decode($rep, true);
         $shops = (array) ($d['data']['shops'] ?? $d['shops'] ?? []);
         if ($code !== 200 || !$shops) return is_array($c) ? ($c['logos'][$shopId] ?? null) : null;

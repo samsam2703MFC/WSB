@@ -12,14 +12,7 @@
 declare(strict_types=1);
 defined('TROOPER') || define('TROOPER', 1);
 
-const TR_SCHEMA_VERSION = 8;   // 8 : les contrôles automatiques   // 7 : les rapports des postes   // 6 : la fiche et la formation des postes   // 5 : les personnes, l'accès et les sessions (29/11/2026)
-
-/**
- * Provisoire : retiré à la tâche 3 du lot 1. Trooper n'a plus de branche cockpit ; ces deux raccourcis laissent les
- * appelants encore écrits pour le cockpit (outils, jauges, voix, rapports) répondre « pas de cockpit ».
- */
-function tr_cockpit(): bool { return false; }   // provisoire : retiré à la tâche 3 du lot 1
-function tr_reglage_cockpit(string $cle): ?string { return null; }   // provisoire : retiré à la tâche 3 du lot 1
+const TR_SCHEMA_VERSION = 9;   // 9 : les connexions du groupe (lot 1 du socle)   // 8 : les contrôles automatiques   // 7 : les rapports des postes   // 6 : la fiche et la formation des postes   // 5 : les personnes, l'accès et les sessions (29/11/2026)
 
 /** La configuration : le fichier rendu par TROOPER_CONFIG ou PROJET_CONFIG (environnement ou Apache). */
 function tr_config(): array {
@@ -139,7 +132,7 @@ function tr_reglage_ecrire(string $cle, ?string $val, bool $secret = false): voi
 
 /** Les réglages tels que la page les voit : un secret devient « réglé » ou rien. */
 /** Les réglages internes (caches, listes) que la page n'affiche pas : l'état passait à 52 Ko avec les mots de Scribe. */
-const TR_REGLAGES_INTERNES = ['ecoute.mots_auto', 'ecoute.mots_auto_compte', 'credit.cache', 'modele.liste', 'ds.cache', 'logos.franchise', 'objectif.jour', 'ouverture.jour', 'projection.jour'];
+const TR_REGLAGES_INTERNES = ['ecoute.mots_auto', 'ecoute.mots_auto_compte', 'credit.cache', 'modele.liste', 'ds.cache', 'logos.franchise', 'objectif.jour', 'ouverture.jour', 'projection.jour', 'cockpit.routes'];
 
 function tr_masque(string $clair): string { return $clair !== '' ? '••••' . mb_substr($clair, -4) : ''; }
 

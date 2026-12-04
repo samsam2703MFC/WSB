@@ -168,7 +168,7 @@ function tr_mots_extraire($j, array $champs): array {
  * famille. Une source en panne n'empêche pas les autres ; les mots déjà connus restent si tout tombe.
  */
 function tr_ecoute_mots_relire(): array {
-    if (!tr_cockpit()) return [];
+    if (!tr_a_connexion('cockpit')) return [];
     tr_reglage_ecrire('ecoute.mots_auto_le', tr_maintenant());   // même en cas d'échec : pas de relance en boucle
     $cache = []; $mots = []; $comptes = []; $erreurs = []; $fiches = null;
     foreach (TR_ECOUTE_SOURCES as $src) {
@@ -200,7 +200,7 @@ function tr_ecoute_mots_relire(): array {
 
 /** Relance la relecture en tâche de fond si elle a plus d'un jour (ou jamais faite). */
 function tr_ecoute_mots_a_jour(bool $forcer = false): void {
-    if (!tr_cockpit()) return;
+    if (!tr_a_connexion('cockpit')) return;
     $le = (string) tr_reglage('ecoute.mots_auto_le', '');
     if (!$forcer && (getenv('TROOPER_SANS_SYNCHRO_AUTO') === '1' || ($le !== '' && strtotime($le) > time() - 86400))) return;
     tr_reglage_ecrire('ecoute.mots_auto_le', tr_maintenant());

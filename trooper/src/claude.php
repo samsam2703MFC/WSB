@@ -51,7 +51,6 @@ function tr_php_cli(): string {
 /** La clé Claude de la console WSB : chaque boutique (le siège d'abord) dans un
  *  processus à part, avec SA configuration, comme le fait Apache pour elle. */
 function tr_cle_wsb(): array {
-    if (tr_cockpit()) return ['', ''];
     $bout = (string) (tr_config()['boutiques'] ?? (dirname(tr_dossier_projet(), 2) . '/boutiques'));
     if (!is_dir($bout)) return ['', ''];
     $dirs = glob($bout . '/*', GLOB_ONLYDIR) ?: [];

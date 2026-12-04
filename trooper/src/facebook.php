@@ -3,8 +3,8 @@
 //  Trooper — les posts Facebook (29/11/2026, Sam : « tu dois pouvoir me créer des posts Facebook, me montrer ce que ça
 //  donne, et quand je te demande de les poster, tu me les postes »).
 //
-//  Par le module Social du Marketing (dépôt marketing, api/social/src/troop.php), au jeton de service d'erp_cles
-//  (`erp_jeton_service`, en-tête X-Service-Token) — jamais par Meta en direct : les posts vivent dans le calendrier
+//  Par le module Social du Marketing (dépôt marketing, api/social/src/troop.php), par la connexion « social »
+//  (src/connexions.php, jeton de Trooper en X-Trooper-Jeton) — jamais par Meta en direct : les posts vivent dans le calendrier
 //  Social comme les autres. Troop prépare un BROUILLON (rien ne part) et le montre à l'écran comme Facebook le
 //  montrera ; il ne part que si le PDG touche « Publier » ou le demande en toutes lettres (« poste-le »).
 //  Pages : la marque par défaut, un magasin quand le PDG le nomme. Images : une photo existante (catalogue,
@@ -13,31 +13,15 @@
 declare(strict_types=1);
 defined('TROOPER') || exit;
 
-function tr_social_url(): string {
-    return rtrim((string) (getenv('TROOPER_SOCIAL_URL') ?: 'http://127.0.0.1/marketing/social/api/v1/social'), '/');
-}
+/** Le module Social est là quand sa connexion l'est (outils Social, posts, visuels). */
+function tr_facebook_actif(): bool { return tr_a_connexion('social'); }
 
-/** Le jeton de service des portails (erp_cles), jamais montré ni à Claude ni à la page. */
-function tr_social_jeton(): string {
-    if (tr_cockpit()) { try { return trim((string) erpCle('erp_jeton_service')); } catch (Throwable $e) { return ''; } }
-    return trim((string) getenv('TROOPER_SOCIAL_JETON'));
-}
-
-function tr_facebook_actif(): bool { return tr_social_jeton() !== ''; }
-
-/** Un appel au module Social : [code HTTP, corps décodé]. */
+/** Un appel au module Social par sa connexion : [code HTTP, corps décodé]. Le jeton n'en sort jamais (tr_service). */
 function tr_social(string $methode, string $chemin, ?array $corps = null): array {
-    $j = tr_social_jeton();
-    if ($j === '') throw new RuntimeException('jeton de service introuvable (erp_cles « erp_jeton_service »)');
-    $ch = curl_init(tr_social_url() . $chemin);
-    curl_setopt_array($ch, tr_curl_vivant() + [CURLOPT_CUSTOMREQUEST => $methode, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 120,
-        CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_FOLLOWLOCATION => false,
-        CURLOPT_HTTPHEADER => ['Accept: application/json', 'Content-Type: application/json', 'User-Agent: trooper', 'X-Service-Token: ' . $j]]);
-    if ($corps !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($corps, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-    $r = curl_exec($ch); $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); $err = curl_error($ch); curl_close($ch);
-    if ($r === false) throw new RuntimeException('module Social injoignable : ' . $err);
-    $d = json_decode((string) $r, true);
-    return [$code, is_array($d) ? $d : ['error' => mb_substr(str_replace($j, '[jeton]', (string) $r), 0, 300)]];
+    [$code, $r] = tr_service('social', $methode, $chemin, [], $corps, 120);
+    $d = json_decode($r, true);
+    if ($code === 401) return [$code, ['error' => 'connexion au Social refusée (le jeton de Trooper manque ou n\'est plus le bon)']];
+    return [$code, is_array($d) ? $d : ['error' => mb_substr($r, 0, 300)]];
 }
 
 /** Les noms dits par le PDG → les ids des Pages (la marque si rien). Rend [ids, erreur, Pages trouvées (avec leurs langues)]. */
