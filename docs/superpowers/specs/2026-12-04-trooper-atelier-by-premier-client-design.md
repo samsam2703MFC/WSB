@@ -1,5 +1,11 @@
 # Trooper : L'Atelier By, premier client
 
+> **Remplacée le 04/12/2026** par
+> `2026-12-04-trooper-socle-multi-clients-design.md` : le PDG a choisi un
+> socle Trooper indépendant et multi-clients, parti de Troop, dans
+> `WSB/trooper/`. Ce document est gardé pour l'historique ; ne pas le
+> construire.
+
 Design, 04/12/2026. Demandé par le PDG : « intégrer dans Trooper L'Atelier
 comme premier client (avec les données de /trooper) qui sont dans le
 consultant BO », en mettant à jour les bases « suivant données, clé API,
