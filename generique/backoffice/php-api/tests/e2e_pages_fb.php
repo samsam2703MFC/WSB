@@ -167,5 +167,49 @@ ok('wsm_ai_fb_oublier_client renvoie le nombre de pages', wsm_ai_fb_oublier_clie
 $tout = $pdo->query("SELECT acteur, action, detail FROM wsm_ai_journal")->fetchAll();
 ok('aucune ligne de journal ne contient le jeton', !str_contains(json_encode($tout), 'EAAB') && count(array_filter($tout, fn($l) => $l['action'] === 'fb_page_liee')) >= 3);
 
+echo "\n-- 6. magasin supprimé, réaffecté, client détaché --\n";
+$idC = wsm_ai_firma_creer($pdo, 'Franchisé C', 'c@atelier.test', 'essai');
+$idD = wsm_ai_firma_creer($pdo, 'Franchisé D', 'd@atelier.test', 'essai');
+$pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ? WHERE id IN (?,?)")->execute([$marqueId, $idC, $idD]);
+$fC = wsm_ai_firma($pdo, $idC); $fD = wsm_ai_firma($pdo, $idD);
+$mC = wsm_ai_membre($pdo, $idC, 'c@atelier.test'); $mD = wsm_ai_membre($pdo, $idD, 'd@atelier.test');
+$fr = wsm_ai_firma($pdo, $idFr);
+[, , $metz] = wsm_ai_magasin_enregistrer($pdo, $fr, $mFr, ['nom' => 'Metz', 'firma_id' => $idC]);
+[, , $nice] = wsm_ai_magasin_enregistrer($pdo, $fr, $mFr, ['nom' => 'Nice', 'firma_id' => $idC]);
+[, , $brest] = wsm_ai_magasin_enregistrer($pdo, $fr, $mFr, ['nom' => 'Brest', 'firma_id' => $idC]);
+$nbPages = fn(int $mag) => (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_pages_fb WHERE magasin_id = $mag")->fetchColumn();
+$ref = fn(int $mag) => (int) $pdo->query("SELECT id FROM wsm_ai_pages_fb WHERE magasin_id = $mag")->fetchColumn();
+$nbPosts = fn(int $r) => (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb WHERE page_ref = $r")->fetchColumn();
+$post = fn(int $r) => $pdo->prepare("INSERT INTO wsm_ai_posts_fb (page_ref, post_id, lien, extrait, cree_le, verdict, verifie_at) VALUES (?,?,?,?,?,?,?)")
+    ->execute([$r, $r . '_1', 'https://fb.test/p', 'x', '2026-01-01 10:00:00', 'conforme', '2026-01-02 10:00:00']);
+
+wsm_ai_fb_lier($pdo, $fC, $mC, (int) $metz, '5001', $JETON, true);
+$r = $ref((int) $metz); $post($r);
+[$o, $msg] = wsm_ai_magasin_supprimer($pdo, $fr, $mFr, (int) $metz);
+ok('magasin supprimé : sa page et ses posts disparaissent', $o && $nbPages((int) $metz) === 0 && $nbPosts($r) === 0, $msg);
+
+wsm_ai_fb_lier($pdo, $fC, $mC, (int) $nice, '5002', $JETON, true);
+$r = $ref((int) $nice); $post($r);
+wsm_ai_magasin_enregistrer($pdo, $fr, $mFr, ['nom' => 'Nice centre', 'firma_id' => $idC], (int) $nice);
+ok('renommer sans changer d\'exploitant : la page reste', $nbPages((int) $nice) === 1 && $nbPosts($r) === 1);
+[$o] = wsm_ai_magasin_enregistrer($pdo, $fr, $mFr, ['nom' => 'Nice centre', 'firma_id' => $idD], (int) $nice);
+ok('réaffecter le magasin de C à D : la page de C, son jeton et ses posts disparaissent', $o && $nbPages((int) $nice) === 0 && $nbPosts($r) === 0);
+
+// Page de Brest liée par le propriétaire (magasin sans exploitant), puis confié à C : la page ne le suit pas.
+wsm_ai_magasin_enregistrer($pdo, $fr, $mFr, ['nom' => 'Brest', 'firma_id' => 0], (int) $brest);
+wsm_ai_fb_lier($pdo, $fr, $mFr, (int) $brest, '5003', $JETON, false);
+$r = $ref((int) $brest); $post($r);
+wsm_ai_magasin_enregistrer($pdo, $fr, $mFr, ['nom' => 'Brest', 'firma_id' => $idC], (int) $brest);
+ok('un magasin sans exploitant confié à C : la page liée par le propriétaire est oubliée', $nbPages((int) $brest) === 0 && $nbPosts($r) === 0);
+// Le propriétaire exploite lui-même le magasin et lie sa page ; il le confie ensuite à C, puis C est détaché.
+wsm_ai_magasin_enregistrer($pdo, $fr, $mFr, ['nom' => 'Brest', 'firma_id' => $idFr], (int) $brest);
+wsm_ai_fb_lier($pdo, $fr, $mFr, (int) $brest, '5004', $JETON, false);
+$pdo->prepare("UPDATE wsm_ai_magasins SET firma_id = ? WHERE id = ?")->execute([$idC, (int) $brest]);   // état d'avant : page du propriétaire sur un magasin exploité par C
+$r = $ref((int) $brest); $post($r);
+[$o, $msg] = wsm_ai_detacher($pdo, $idC, 'test');
+ok('détacher C : la page liée par le propriétaire pour un magasin de C n\'est plus sur l\'ancienne marque', $o && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_pages_fb WHERE marque_id = $marqueId AND magasin_id = " . (int) $brest)->fetchColumn() === 0
+    && $nbPosts($r) === 0, $msg);
+ok('détacher C : aucune page orpheline sur l\'ancienne marque', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_pages_fb WHERE marque_id = $marqueId AND magasin_id <> 0 AND magasin_id NOT IN (SELECT id FROM wsm_ai_magasins WHERE marque_id = $marqueId)")->fetchColumn() === 0);
+
 echo "\n" . ($fail === 0 ? "OK" : "ÉCHEC") . " : $pass réussis, $fail en échec\n";
 exit($fail === 0 ? 0 : 1);

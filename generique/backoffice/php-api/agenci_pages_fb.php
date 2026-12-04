@@ -193,3 +193,20 @@ function wsm_ai_fb_oublier_client(PDO $pdo, int $firmaId): int {
     $st->execute([$firmaId]);
     return $st->rowCount();
 }
+
+/** Efface la page liée à ce magasin de la marque (0 = la marque) et ses posts suivis ; à appeler dans la transaction de l'appelant. Renvoie le nombre de pages effacées. */
+function wsm_ai_fb_oublier_magasin(PDO $pdo, int $marqueId, int $magasinId): int {
+    $pdo->prepare("DELETE FROM wsm_ai_posts_fb WHERE page_ref IN (SELECT id FROM wsm_ai_pages_fb WHERE marque_id = ? AND magasin_id = ?)")->execute([$marqueId, $magasinId]);
+    $st = $pdo->prepare("DELETE FROM wsm_ai_pages_fb WHERE marque_id = ? AND magasin_id = ?");
+    $st->execute([$marqueId, $magasinId]);
+    return $st->rowCount();
+}
+
+/** Efface les pages liées aux magasins de la marque que ce client exploite (quel que soit celui qui les a liées), et leurs posts suivis. */
+function wsm_ai_fb_oublier_exploitant(PDO $pdo, int $marqueId, int $firmaId): int {
+    $sel = "SELECT id FROM wsm_ai_magasins WHERE marque_id = ? AND firma_id = ?";
+    $pdo->prepare("DELETE FROM wsm_ai_posts_fb WHERE page_ref IN (SELECT id FROM wsm_ai_pages_fb WHERE marque_id = ? AND magasin_id IN ($sel))")->execute([$marqueId, $marqueId, $firmaId]);
+    $st = $pdo->prepare("DELETE FROM wsm_ai_pages_fb WHERE marque_id = ? AND magasin_id IN ($sel)");
+    $st->execute([$marqueId, $marqueId, $firmaId]);
+    return $st->rowCount();
+}

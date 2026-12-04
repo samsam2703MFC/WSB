@@ -415,6 +415,11 @@ function wsm_ai_magasin_exploitant_ok(PDO $pdo, int $marqueId, int $firmaId): bo
 function wsm_ai_magasin_ecrire(PDO $pdo, int $marqueId, array $v, int $exploitant, int $id): int {
     $now = wsm_ai_maintenant();
     if ($id > 0) {
+        // Un autre exploitant : la page liée (jeton, accord) était celle de l'ancien, elle ne passe pas au nouveau.
+        $st = $pdo->prepare("SELECT firma_id FROM wsm_ai_magasins WHERE id = ? AND marque_id = ?");
+        $st->execute([$id, $marqueId]);
+        $avant = $st->fetchColumn();
+        if ($avant !== false && (int) $avant !== $exploitant) wsm_ai_fb_oublier_magasin($pdo, $marqueId, $id);
         $pdo->prepare("UPDATE wsm_ai_magasins SET nom = ?, adresse = ?, code_postal = ?, ville = ?, pays = ?, horaires = ?, firma_id = ?, updated_at = ? WHERE id = ? AND marque_id = ?")
             ->execute([$v['nom'], $v['adresse'], $v['code_postal'], $v['ville'], $v['pays'], $v['horaires'], $exploitant, $now, $id, $marqueId]);
         return $id;
@@ -480,7 +485,16 @@ function wsm_ai_magasin_effacer(PDO $pdo, array $m, int $firmaId, string $acteur
     $st->execute([(int) $m['id'], (int) $m['marque_id']]);
     $n = (int) $st->fetchColumn();
     if ($n > 0) return [false, wsm_ai_t('Ce magasin a encore %d média(s) rattaché(s) : supprimez-les ou rangez-les ailleurs d\'abord.', $n)];
-    $pdo->prepare("DELETE FROM wsm_ai_magasins WHERE id = ?")->execute([(int) $m['id']]);
+    $ouvert = $pdo->inTransaction();
+    if (!$ouvert) $pdo->beginTransaction();
+    try {
+        wsm_ai_fb_oublier_magasin($pdo, (int) $m['marque_id'], (int) $m['id']);   // sa page Facebook liée : sans magasin, plus personne ne pourrait la délier
+        $pdo->prepare("DELETE FROM wsm_ai_magasins WHERE id = ?")->execute([(int) $m['id']]);
+        if (!$ouvert) $pdo->commit();
+    } catch (Throwable $e) {
+        if (!$ouvert && $pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
     wsm_ai_journal($pdo, $firmaId, $acteur, 'magasin_supprime', $m['nom'] . ' (#' . (int) $m['id'] . ')');
     return [true, wsm_ai_t('Magasin supprimé.')];
 }
@@ -752,6 +766,7 @@ function wsm_ai_detacher(PDO $pdo, int $firmaId, string $acteur): array {
         // Un média de magasin dont le magasin ne suit pas le client (resté à la marque) devient un média du client.
         $pdo->prepare("UPDATE wsm_ai_medias SET portee = 'client', magasin_id = 0 WHERE marque_id = ? AND firma_id = ? AND portee = 'magasin'
                         AND magasin_id NOT IN (SELECT id FROM wsm_ai_magasins WHERE marque_id = ? AND firma_id = ?)")->execute([$aid, $firmaId, $aid, $firmaId]);
+        wsm_ai_fb_oublier_exploitant($pdo, $aid, $firmaId);   // y compris la page liée par le propriétaire pour un magasin qu'il exploite : avant le déplacement des magasins
         $pdo->prepare("UPDATE wsm_ai_magasins SET marque_id = ?, updated_at = ? WHERE marque_id = ? AND firma_id = ?")->execute([$nouvelle, $now, $aid, $firmaId]);
         $pdo->prepare("UPDATE wsm_ai_medias SET marque_id = ?, updated_at = ? WHERE marque_id = ? AND firma_id = ? AND portee IN ('client', 'magasin')")
             ->execute([$nouvelle, $now, $aid, $firmaId]);
