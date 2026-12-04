@@ -30,9 +30,9 @@ const TR_PRIX_MODELES = [
     'claude-haiku-5-5' => [0.10, 0.50, 0.01], 'claude-haiku-4' => [1.0, 5.0, 0.10],
 ];
 
-/** [clé admin, d'où elle vient] : la roue, puis ANTHROPIC_ADMIN_KEY. */
+/** [clé admin, d'où elle vient] : la clé de la plateforme (anthropic.cle_admin, client 0), puis ANTHROPIC_ADMIN_KEY. */
 function tr_cle_admin(): array {
-    $v = trim((string) tr_reglage('anthropic.cle_admin', ''));
+    $v = trim((string) tr_plateforme_reglage('anthropic.cle_admin', ''));
     if ($v !== '') return [$v, 'réglage de Troop'];
     $v = trim((string) getenv('ANTHROPIC_ADMIN_KEY'));
     return $v !== '' ? [$v, 'variable ANTHROPIC_ADMIN_KEY'] : ['', ''];
@@ -163,8 +163,8 @@ function tr_expres_arret(int $parent): bool {
 
 function tr_credit_etat(bool $frais = false): array {
     $jour = tr_budget_jour();
-    $saisi = tr_reglage('anthropic.solde', '');
-    $le = (string) tr_reglage('anthropic.solde_le', '');
+    $saisi = tr_plateforme_reglage('anthropic.solde', '');   // le solde de la plateforme (client 0), relevé dans la Console
+    $le = (string) tr_plateforme_reglage('anthropic.solde_le', '');
     [$cle, $source] = tr_cle_admin();
     $base = ['console' => TR_CREDIT_CONSOLE, 'cle_admin' => $cle !== '', 'cle_admin_source' => $source, 'jour' => $jour];
     if ($saisi === null || $saisi === '' || $le === '') return $base + ['saisi' => null];

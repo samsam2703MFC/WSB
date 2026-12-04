@@ -27,7 +27,7 @@ tr_test_serveur(__DIR__ . '/faux_social.php', $ps, $tmp);
 tr_test_serveur(__DIR__ . '/faux_claude.php', $pc, $tmp);
 tr_test_serveur($site, $pp, $tmp);
 require dirname(__DIR__) . '/src/tout.php';
-tr_reglage_ecrire('anthropic.cle', 'sk-ant-test-cle-factice-123456', true);
+tr_plateforme_reglage_ecrire('anthropic.cle', 'sk-ant-test-cle-factice-123456', true);   // la clé de la plateforme (lot 2)
 // tout vers le faux cockpit, puis le Marketing et le Social vers le faux Social
 tr_test_semer_connexions($pk);
 $social = fn(string $jeton = TR_TEST_JETON) => tr_connexion_ecrire('social', "http://127.0.0.1:$ps/api/v1/social", ['ds_url' => "http://127.0.0.1:$ps/"], $jeton);

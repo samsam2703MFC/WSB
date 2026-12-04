@@ -4,6 +4,10 @@ declare(strict_types=1);
 require dirname(__DIR__, 2) . '/src/tout.php';
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
+// Le client de la requête (lot 2, src/client.php), avant toute autre requête et pour toutes les pages (la connexion
+// comprise) : celui de la session ; sans session, le seul client actif ; sinon 401 {"connexion": true}.
+try { tr_client_de_la_requete(); }
+catch (Throwable $e) { error_log('trooper client : ' . $e->getMessage()); tr_erreur('base de données indisponible', 503); }
 // Qui parle (29/11/2026, src/session.php) : la session de connexion par l'ERP, s'il y en a une. Sinon :
 //  - avant l'ouverture (acces.ouvert = 0), comme avant : le PDG (derrière la porte provisoire d'Apache, REMOTE_USER) ;
 //  - après, une session de l'ERP est exigée : la porte ne dit plus qui parle (R35, tr_vraie_connexion), 401.

@@ -19,7 +19,7 @@ putenv("TROOPER_ANTHROPIC_URL=http://127.0.0.1:$pc");
 putenv("FAUX_JOURNAL=$tmp/claude.jsonl");
 tr_test_serveur(__DIR__ . '/faux_claude.php', $pc, $tmp);
 require dirname(__DIR__) . '/src/tout.php';
-tr_reglage_ecrire('anthropic.cle', 'sk-ant-test-cle-factice-123456', true);
+tr_plateforme_reglage_ecrire('anthropic.cle', 'sk-ant-test-cle-factice-123456', true);   // la clé de la plateforme (lot 2)
 
 echo "La fiche de chaque poste\n";
 $vides = [];

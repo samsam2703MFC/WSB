@@ -182,14 +182,45 @@ function tr_lancer_worker(int $id): void {
     exec($cmd);
 }
 
-/** Une tâche de fond nommée (worker.php <nom>) : « mots » relit les mots de Scribe dans le cockpit. */
+/** Une tâche de fond nommée (worker.php <nom> <client>) : « mots » relit les mots de Scribe dans le cockpit. Elle part
+ *  avec le client courant (lot 2) : sans client, worker.php la refuse. */
 function tr_lancer_tache(string $nom): void {
     if (!preg_match('/^[a-z]{2,20}$/', $nom)) return;
     if (getenv('TROOPER_WORKER_SYNC') === '1') { tr_tache($nom); return; }   // tests
     $cmd = (tr_config()['_fichier'] !== '' ? 'TROOPER_CONFIG=' . escapeshellarg(tr_config()['_fichier']) : 'TROOPER_DONNEES=' . escapeshellarg(tr_donnees()))
-         . ' setsid nohup ' . escapeshellarg(tr_php_cli()) . ' ' . escapeshellarg(is_file(dirname(__DIR__) . '/worker.php') ? dirname(__DIR__) . '/worker.php' : dirname(__DIR__) . '/bin/worker.php') . ' ' . $nom
+         . ' setsid nohup ' . escapeshellarg(tr_php_cli()) . ' ' . escapeshellarg(is_file(dirname(__DIR__) . '/worker.php') ? dirname(__DIR__) . '/worker.php' : dirname(__DIR__) . '/bin/worker.php') . ' ' . $nom . ' ' . tr_client()
          . ' >> ' . escapeshellarg(tr_donnees('journaux') . '/worker.log') . ' 2>&1 &';
     exec($cmd);
+}
+
+/**
+ * worker.php <tache> [<client>] (lot 2) : avec un client, la tâche chez lui seul (absent ou suspendu : refusé) ; sans
+ * client, seule « rapports » (le cron) passe chez chaque client actif, chacun à part (tr_chez_chaque_client : la panne de
+ * l'un n'arrête pas les autres) ; les autres tâches (mots, diag, visuel…) exigent leur client. Rend [lignes de sortie,
+ * lignes d'erreur].
+ */
+function tr_tache_cli(string $nom, string $client = ''): array {
+    if ($nom === '') return [[], ['usage : php bin/worker.php <mission> | <tache> [<client>]']];
+    if ($client !== '') {
+        if (!ctype_digit($client)) return [[], ["client illisible : « $client » (un numéro de client)"]];
+        try { tr_client_fixer((int) $client); } catch (RuntimeException $e) { return [[], ["client $client : " . $e->getMessage()]]; }
+        return [[tr_tache($nom)], []];
+    }
+    if ($nom !== 'rapports') return [[], ["aucun client : php bin/worker.php $nom <client>"]];
+    [$faits, $pannes] = tr_chez_chaque_client(fn() => tr_tache($nom));
+    return [$faits ?: ($pannes ? [] : ['rapports : aucun client actif']), $pannes];
+}
+
+/** Le client d'un sous-agent (worker.php <mission>) : celui de sa mission, lu sans garde puis fixé. Une mission sans
+ *  client (0), ou dont le client est absent ou suspendu, passe en erreur : jamais un client par défaut. */
+function tr_worker_client(int $id): bool {
+    try { tr_client_fixer((int) tr_val_brut('SELECT client_id FROM ai_tro_missions WHERE id = ?', [$id])); return true; }
+    catch (RuntimeException $e) {
+        error_log("trooper worker #$id : " . $e->getMessage());
+        tr_q_brut("UPDATE ai_tro_missions SET statut = 'erreur', erreur = ?, etape = '', maj = ? WHERE id = ? AND statut NOT IN ('fini', 'erreur', 'arrete')",
+            [$e->getMessage(), tr_maintenant(), $id]);
+        return false;
+    }
 }
 
 /** Rend un compte rendu d'une ligne (le journal du worker, et le déploiement qui l'affiche). */

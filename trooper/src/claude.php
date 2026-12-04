@@ -25,13 +25,13 @@ function tr_api_url(): string { return rtrim((string) (getenv('TROOPER_ANTHROPIC
 // ---------------------------------------------------------------------------
 //  La clé
 // ---------------------------------------------------------------------------
-/** [clé, d'où elle vient], ['', ''] sans clé. Ordre : la roue de Troop, config.php du projet, ANTHROPIC_API_KEY /
+/** [clé, d'où elle vient], ['', ''] sans clé. Ordre : la clé de la plateforme (anthropic.cle, client 0, lot 2), config.php du projet, ANTHROPIC_API_KEY /
  *  WSM_ANTHROPIC_API_KEY. Plus de recherche dans les boutiques WSB (lot 1 du socle : le socle ne lance aucun code d'une
  *  boutique). Une clé trouvée est gardée pour le processus ; l'absence ne l'est pas (une clé collée ensuite est vue). */
 function tr_cle_anthropic(): array {
     static $k = null;
     if ($k !== null) return $k;
-    $v = trim((string) tr_reglage('anthropic.cle', ''));
+    $v = trim((string) tr_plateforme_reglage('anthropic.cle', ''));
     if ($v !== '') return $k = [$v, 'réglage de Troop'];
     $v = trim((string) (tr_config()['anthropic_api_key'] ?? ''));
     if ($v !== '' && $v !== 'xxxx') return $k = [$v, 'config du projet'];
@@ -99,7 +99,7 @@ function tr_modele(): string {
             if ($ids) {
                 $d = $ids[0];
                 tr_reglage_ecrire('modele.decouvert', $d);
-                tr_reglage_ecrire('modele.liste', json_encode($ids));
+                tr_plateforme_reglage_ecrire('modele.liste', json_encode($ids));   // la plateforme : les modèles de SA clé
                 tr_reglage_ecrire('modele.secours', $ids[1] ?? 'claude-opus-5-5');
             }
             tr_reglage_ecrire('modele.decouvert_le', tr_maintenant());
@@ -135,12 +135,12 @@ function tr_effort_pour(string $texte): string {
 // ---------------------------------------------------------------------------
 //  HTTP
 // ---------------------------------------------------------------------------
-/** L'espace de travail Anthropic, pour une clé d'organisation (le réglage anthropic.espace, puis ANTHROPIC_WORKSPACE_ID). */
+/** L'espace de travail Anthropic, pour une clé d'organisation (anthropic.espace de la plateforme, puis ANTHROPIC_WORKSPACE_ID). */
 function tr_espace_anthropic(): string {
     static $e = null;
     if ($e !== null) return $e;
     $e = '';
-    $e = trim((string) tr_reglage('anthropic.espace', ''));
+    $e = trim((string) tr_plateforme_reglage('anthropic.espace', ''));
     return $e = $e ?: trim((string) getenv('ANTHROPIC_WORKSPACE_ID'));
 }
 

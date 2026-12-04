@@ -56,8 +56,8 @@ ok('relais en cours de réponse : réflexion et outils retirés AVANT le bloc fa
 
 echo "La clé et le modèle\n";
 ok('sans clé (ni réglage, ni config, ni variable) : rien, et plus de recherche dans les boutiques WSB', tr_cle_anthropic() === ['', ''] && !function_exists('tr_cle_wsb'));
-tr_reglage_ecrire('anthropic.cle', 'sk-ant-test-cle-factice-123456', true);
-ok('la clé est réglée et masquée pour la page', str_starts_with(tr_reglages_publics()['anthropic.cle'], '••••') && !str_contains(json_encode(tr_reglages_publics()), 'factice'));
+tr_plateforme_reglage_ecrire('anthropic.cle', 'sk-ant-test-cle-factice-123456', true);   // la clé de la plateforme (lot 2)
+ok('la clé est réglée (plateforme) et ne va pas vers la page', tr_cle_anthropic()[0] === 'sk-ant-test-cle-factice-123456' && !isset(tr_reglages_publics()['anthropic.cle']) && !str_contains(json_encode(tr_reglages_publics()), 'factice'));
 ok('Fable 5.2 par défaut (03/12/2026), effort Élevé, 3 sous-agents', tr_modele() === 'claude-fable-5-2' && tr_effort() === 'high' && tr_reglage('sousagents.max') === '3' && tr_reglage('economie.posee') !== '' && tr_reglage('fable.pose') !== '');
 tr_reglage_ecrire('fable.pose', ''); tr_reglage_ecrire('modele.choisi', 'claude-sonnet-5-5');
 ok('installation déjà économe (Sonnet 5.5) : passe UNE fois sur Fable 5.2', tr_modele() === 'claude-fable-5-2' && tr_reglage('fable.pose') !== '');
@@ -216,7 +216,7 @@ putenv("FAUX_EL_JOURNAL=$tmp/el.jsonl");
 $fel = tr_test_serveur(__DIR__ . '/faux_elevenlabs.php', $pe, $tmp);
 [$c, , $j] = $http('GET', 'voix.php');
 ok('sans clé ElevenLabs : la page le sait (repli sur le navigateur)', $c === 200 && $j['cle'] === false);
-[$c] = $http('POST', 'reglages.php', ['cle' => 'voix.elevenlabs_cle', 'val' => 'el-test-cle-factice-123456']);
+tr_plateforme_reglage_ecrire('voix.elevenlabs_cle', 'el-test-cle-factice-123456', true);   // la clé de la plateforme (lot 2)
 [$c, , $j] = $http('GET', 'voix.php?op=voix');
 ok('les voix du compte ElevenLabs', $c === 200 && ($j['voix'][0]['id'] ?? '') === 'VoixTroop0001' && str_contains($j['voix'][0]['details'], 'male'), json_encode($j));
 [$c, , $j] = $http('GET', 'etat.php');
@@ -279,11 +279,11 @@ ok('une règle de sapeur déjà en place est retirée (nouvelle version, gardée
 echo "Le crédit Anthropic\n";
 [$c, , $j] = $http('GET', 'credit.php');
 ok('sans solde relevé : la roue le demande, lien vers la Console', $c === 200 && $j['saisi'] === null && str_contains($j['console'], 'platform.claude.com'), json_encode($j));
-[$c] = $http('POST', 'reglages.php', ['cle' => 'anthropic.solde', 'val' => '12abc']);
-ok('un solde illisible est refusé', $c === 400);
+// Le solde est de la plateforme (lot 2) : saisi sur le serveur (bin/plateforme.php ecrire, tr_plateforme_cle_saisir).
+ok('un solde illisible est refusé', (function () { try { tr_plateforme_cle_saisir('anthropic.solde', '12abc'); return false; } catch (InvalidArgumentException $e) { return true; } })());
 // Le solde relevé il y a une heure ; une réponse de Troop depuis : 1 M jetons d'entrée et 100 000 de sortie sur Fable 5.2 = 8 + 4 = 12 $.
-[$c] = $http('POST', 'reglages.php', ['cle' => 'anthropic.solde', 'val' => '250,00']);
-tr_reglage_ecrire('anthropic.solde_le', date('Y-m-d H:i:s', time() - 3600));
+tr_plateforme_cle_saisir('anthropic.solde', '250,00');
+tr_plateforme_reglage_ecrire('anthropic.solde_le', date('Y-m-d H:i:s', time() - 3600));
 $conv = (int) tr_val('SELECT MAX(id) FROM ai_tro_conversations');
 tr_message_ajouter($conv, 'assistant', [['type' => 'text', 'text' => 'compte']], 'claude-fable-5-2', ['input_tokens' => 1000000, 'output_tokens' => 100000]);
 [$c, , $j] = $http('GET', 'credit.php?frais=1');
@@ -342,19 +342,18 @@ tr_reglage_ecrire('sousagents.max', '3');
 $c1 = (int) tr_conversation_courante()['id']; tr_reglage_ecrire('modele.choisi', 'claude-opus-5-5'); $c2 = (int) tr_conversation_courante()['id'];
 ok('le modèle change : conversation neuve (la réflexion d\'un modèle ne se relit pas avec un autre)', $c2 !== $c1 && (int) tr_conversation_courante()['id'] === $c2);
 tr_reglage_ecrire('modele.choisi', 'claude-fable-5-2');
-[$c] = $http('POST', 'reglages.php', ['cle' => 'anthropic.cle_admin', 'val' => 'sk-ant-api03-pas-admin']);
-ok('une clé qui n\'est pas une clé admin est refusée', $c === 400);
-[$c] = $http('POST', 'reglages.php', ['cle' => 'anthropic.cle_admin', 'val' => 'sk-ant-admin01-test-factice']);
+ok('une clé qui n\'est pas une clé admin est refusée', (function () { try { tr_plateforme_cle_saisir('anthropic.cle_admin', 'sk-ant-api03-pas-admin'); return false; } catch (InvalidArgumentException $e) { return true; } })());
+tr_plateforme_cle_saisir('anthropic.cle_admin', 'sk-ant-admin01-test-factice');   // la clé de la plateforme (lot 2)
 [$c, , $j] = $http('GET', 'credit.php?frais=1');
 $cout = json_decode((string) (@file("$journal.cout")[0] ?? ''), true);
 ok('avec la clé admin : les dépenses de toute l\'organisation (deux pages, centimes → 15 $)', $c === 200 && $j['source'] === 'organisation' && $j['depense'] == 15 && $j['estime'] == 235 && $j['a_jour'] === '2026-11-28T14:00:00Z', json_encode($j));
 ok('API de coûts : beta analytics-usage-cost-2026-08-24, depuis le relevé', ($cout['beta'] ?? '') === 'analytics-usage-cost-2026-08-24' && str_starts_with($cout['get']['starting_at'] ?? '', gmdate('Y-m-d', time() - 3600)), json_encode($cout));
 [$c, , $e] = $http('GET', 'etat.php');
 ok('la clé admin ne repart jamais vers la page', !str_contains(json_encode($e), 'sk-ant-admin01-test-factice') && !str_contains(json_encode($j), 'sk-ant-admin01'));
-tr_reglage_ecrire('anthropic.cle_admin', 'sk-ant-admin01-mauvaise', true);
+tr_plateforme_reglage_ecrire('anthropic.cle_admin', 'sk-ant-admin01-mauvaise', true);
 [$c, , $j] = $http('GET', 'credit.php?frais=1');
 ok('clé admin refusée : retour aux dépenses de Troop, et l\'erreur est dite', $c === 200 && $j['source'] === 'troop' && str_contains((string) $j['erreur'], 'HTTP 401'), json_encode($j));
-tr_reglage_ecrire('anthropic.cle_admin', null);
+tr_plateforme_reglage_ecrire('anthropic.cle_admin', null);
 echo "Les SMS (SMSAPI)\n";
 $fsms = tr_test_serveur(__DIR__ . '/faux_smsapi.php', 18934, $tmp);
 [$t, $err] = tr_outil_executer('envoyer_sms', (object) ['numero' => '0476 12 34 56', 'message' => 'Rappelle-moi pour Halle. Sam', 'destinataire' => 'Alain, Halle'], ['question_id' => (int) tr_val('SELECT MAX(id) FROM ai_tro_questions')]);

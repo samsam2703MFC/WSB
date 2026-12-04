@@ -29,7 +29,7 @@ tr_api(function () {
         'reglages' => tr_reglages_publics(),
         'cle' => ['connectee' => $cle !== '', 'source' => $source, 'fin' => $cle !== '' ? substr($cle, 0, 7) . '••••' . substr($cle, -3) : ''],
         'modele' => $cle !== '' ? tr_modele() : (tr_reglage('modele.auto') === '1' ? TR_MODELE_DEFAUT : (string) tr_reglage('modele.choisi')),
-        'modeles' => json_decode((string) tr_reglage('modele.liste', '[]'), true) ?: [],
+        'modeles' => json_decode((string) tr_plateforme_reglage('modele.liste', '[]'), true) ?: [],
         'effort' => tr_effort(),
         'mots' => (function () { tr_ecoute_mots_a_jour(); $c = json_decode((string) tr_reglage('ecoute.mots_auto_compte', '{}'), true) ?: [];
             return ['familles' => $c['familles'] ?? [], 'erreurs' => $c['erreurs'] ?? [], 'gardes' => count(tr_ecoute_mots()), 'le' => (string) tr_reglage('ecoute.mots_auto_le', '')]; })(),

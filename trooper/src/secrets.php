@@ -78,3 +78,19 @@ function tr_dechiffrer(string $c): string {
     $r = sodium_crypto_secretbox_open(substr($b, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($b, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $cle);
     return $r === false ? '' : $r;
 }
+
+/** Un script de l'exploitant (bin/connexion.php, bin/plateforme.php) ne tourne que sous le propriétaire de cles/ (ou,
+ *  s'il n'existe pas encore, du dossier qui le recevra) : lancé en root, il créerait la clé maîtresse à root (0600), que
+ *  le site ne pourrait pas lire (tous les secrets vides). '' s'il peut tourner ; sinon le refus, avec la bonne commande. */
+function tr_cli_refus_proprietaire(string $script): string {
+    $cles = tr_dossier_cles_chemin();
+    $ref = is_dir($cles) ? $cles : dirname($cles);
+    $proprio = @fileowner($ref);
+    $moi = function_exists('posix_geteuid') ? posix_geteuid() : null;
+    if ($proprio === false || $moi === null || $moi === $proprio) return '';
+    $nom = function_exists('posix_getpwuid') ? (string) ((posix_getpwuid($proprio) ?: [])['name'] ?? $proprio) : (string) $proprio;
+    return "refusé : à lancer sous « $nom », le propriétaire de $ref (sous un autre utilisateur, la clé maîtresse serait créée "
+        . "à son nom et le site lirait tous les secrets vides) :\n"
+        . "  sudo docker exec -it -u www-data trooper-web php /srv/trooper/current/bin/$script …   (le serveur WSB)\n"
+        . "  sudo -u $nom php bin/$script …   (ailleurs)\n";
+}

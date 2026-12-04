@@ -2,7 +2,8 @@
 // ============================================================================
 //  Trooper — les outils communs des tests (lot 1 du socle, 04/12/2026). Pas un test : chaque test le charge
 //  (require __DIR__ . '/outils_test.php') avant src/tout.php.
-//    tr_test_config($nom)                  un dossier temporaire, sa configuration SQLite, TROOPER_CONFIG ;
+//    tr_test_config($nom, $client)         un dossier temporaire, sa configuration SQLite, TROOPER_CONFIG ; le client 1
+//                                          créé et fixé (lot 2) ; la garde du client en journal (jusqu'à la tâche 4) ;
 //    tr_test_serveur($script, $port, $dir) un faux serveur (php -S), arrêté à la fin du test ;
 //    tr_test_semer_connexions($port)       les connexions du groupe vers un faux serveur, avec le jeton de test.
 //  À la fin du test : les faux serveurs s'arrêtent, puis le dossier temporaire s'efface (GARDER=1 le garde).
@@ -41,8 +42,12 @@ function tr_test_arreter_taches_de_fond(): void {
 }
 
 /** Le dossier du test (sys_get_temp_dir()/trooper-<nom>-<pid>) : donnees/, config.php (SQLite t.sqlite), et
- *  TROOPER_CONFIG pointé dessus ; pas de synchronisation des dépôts ni de clé de l'environnement. Rend le dossier. */
-function tr_test_config(string $nom): string {
+ *  TROOPER_CONFIG pointé dessus ; pas de synchronisation des dépôts ni de clé de l'environnement. La garde du client
+ *  (src/client.php) en journal, pour ce processus et ceux qu'il lance (faux serveurs, sous-agents, scripts) : les
+ *  requêtes d'avant le client passent et s'écrivent dans <donnees>/garde.log (tâches 3 et 4 du lot 2 ; la tâche 4 passe
+ *  la suite en strict). $client : le client 1 créé (tr_client_creer, avec son caractère de départ) et fixé, src/tout.php
+ *  chargé ; sans lui (schema_clients.php, garde_client.php), la base n'est pas encore ouverte. Rend le dossier. */
+function tr_test_config(string $nom, bool $client = true): string {
     $tmp = sys_get_temp_dir() . "/trooper-$nom-" . getmypid();
     @mkdir("$tmp/donnees", 0770, true);
     $cfg = ['dsn' => "sqlite:$tmp/t.sqlite", 'user' => '', 'pass' => '', 'donnees' => "$tmp/donnees"];
@@ -50,7 +55,12 @@ function tr_test_config(string $nom): string {
     putenv("TROOPER_CONFIG=$tmp/config.php");
     putenv('TROOPER_SANS_SYNCHRO_AUTO=1');
     foreach (['ANTHROPIC_API_KEY', 'WSM_ANTHROPIC_API_KEY', 'GITHUB_TOKEN'] as $e) putenv($e);
+    putenv('TROOPER_GARDE_CLIENT=journal');
     $GLOBALS['TR_TEST']['dossiers'][] = $tmp;
+    if ($client) {
+        require_once dirname(__DIR__) . '/src/tout.php';
+        tr_client_fixer(tr_client_creer('Client 1', 'client-1'));
+    }
     return $tmp;
 }
 

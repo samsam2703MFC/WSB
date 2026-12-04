@@ -6,6 +6,7 @@ date_default_timezone_set('Europe/Warsaw');
 require_once __DIR__ . '/secrets.php';
 require_once __DIR__ . '/base.php';
 require_once __DIR__ . '/schema.php';
+require_once __DIR__ . '/client.php';
 require_once __DIR__ . '/connexions.php';
 require_once __DIR__ . '/acces.php';
 require_once __DIR__ . '/session.php';

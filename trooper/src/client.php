@@ -1,0 +1,212 @@
+<?php
+// ============================================================================
+//  Trooper — le client courant et la garde des requêtes (lot 2 du socle, 04/12/2026 ; spec 5.2 : « chaque lecture et
+//  chaque écriture passent par le client de la session, un seul point d'accès dans le code »).
+//
+//  Le client (ai_tro_clients, une table de la plateforme) est l'unité d'isolement. Chaque point d'entrée fixe le sien,
+//  et jamais « le client 1 » par défaut :
+//    - une page de l'API : tr_client_de_la_requete (public/api/_amorce.php) — celui de la session, sinon le seul client
+//      actif (la porte provisoire d'avant le lot 3), sinon 401 ;
+//    - un sous-agent : celui de sa mission (tr_worker_client, src/missions.php) ; une tâche de fond : le client donné, ou
+//      chaque client actif à part pour « rapports » (tr_tache_cli) ;
+//    - un script de l'exploitant (bin/connexion.php) : --client=<slug>, sinon le seul client actif (tr_client_cli).
+//  La garde (tr_garde_client, appelée par tr_q) refuse une requête qui nomme une table d'un client sans client_id. Les
+//  requêtes sans garde (tr_q_brut…, base.php) : la plateforme, le schéma, le passage d'une base, le client d'une mission
+//  ou d'une session. Les réglages de la plateforme (TR_REGLAGES_PLATEFORME, base.php) sont au client 0.
+// ============================================================================
+declare(strict_types=1);
+defined('TROOPER') || exit;
+
+/** Les clés de la plateforme qui sont des secrets : chiffrées en base (tr1:), quoi que dise l'appelant. */
+const TR_REGLAGES_PLATEFORME_SECRETS = ['anthropic.cle', 'anthropic.cle_admin', 'voix.elevenlabs_cle'];
+
+/** La ligne du client courant (ai_tro_clients) : posée par tr_client_fixer, null tant qu'aucun client n'est fixé. Un
+ *  `static` plutôt qu'une globale : rien d'autre ne peut changer le client d'un processus. */
+function tr_client_etat(?array $ligne = null, bool $poser = false): ?array {
+    static $c = null;
+    if ($poser) $c = $ligne;
+    return $c;
+}
+
+/** Le client courant. LogicException('aucun client') s'il n'est pas fixé : jamais de client par défaut. */
+function tr_client(): int {
+    $c = tr_client_etat();
+    if ($c === null) throw new LogicException('aucun client');
+    return (int) $c['id'];
+}
+
+/** Fixe le client courant ; un client absent (0 : la plateforme) ou suspendu est refusé (RuntimeException). */
+function tr_client_fixer(int $id): void {
+    $c = $id > 0 ? tr_un_brut('SELECT * FROM ai_tro_clients WHERE id = ?', [$id]) : null;
+    if ($c === null || (string) $c['statut'] === 'suspendu') throw new RuntimeException('client absent ou suspendu');
+    tr_client_etat($c, true);
+}
+
+/** La ligne du client courant (ai_tro_clients), telle qu'elle était quand il a été fixé. */
+function tr_client_ligne(): array {
+    tr_client();
+    return (array) tr_client_etat();
+}
+
+/** Les clients actifs (leurs numéros, dans l'ordre) : pour le cron et les scripts. */
+function tr_clients_actifs(): array {
+    return array_map('intval', array_column(tr_tous_brut("SELECT id FROM ai_tro_clients WHERE statut = 'actif' ORDER BY id"), 'id'));
+}
+
+/** Crée un client (actif) et pose son caractère de départ (tr_caractere_graine), en une transaction. Ne le fixe pas.
+ *  Rend son numéro. Un nom vide, un slug illisible (a-z, 0-9, tirets) ou déjà pris : InvalidArgumentException. */
+function tr_client_creer(string $nom, string $slug): int {
+    $nom = trim($nom);
+    if ($nom === '' || mb_strlen($nom) > 120) throw new InvalidArgumentException('nom du client : 1 à 120 caractères');
+    if (!preg_match('/^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/', $slug)) throw new InvalidArgumentException("slug « $slug » illisible : a-z, 0-9 et tirets, 60 caractères au plus");
+    if (tr_val_brut('SELECT id FROM ai_tro_clients WHERE slug = ?', [$slug]) !== null) throw new InvalidArgumentException("slug « $slug » déjà pris");
+    $pdo = tr_pdo();
+    $pdo->beginTransaction();
+    try {
+        $id = tr_inserer_brut('ai_tro_clients', ['nom' => $nom, 'slug' => $slug, 'statut' => 'actif', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+        tr_caractere_graine($pdo, $id);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+    return $id;
+}
+
+/**
+ * Le client d'une requête web (public/api/_amorce.php, avant toute autre requête) : celui de la personne de la session ;
+ * sans session valable, le client actif s'il est le SEUL (la porte provisoire d'avant le lot 3, qui ne dit pas qui
+ * parle) ; sinon 401 « connexion exigée » (la page montre la connexion). La session d'un client suspendu : 403, jamais
+ * le seul client actif à sa place.
+ */
+function tr_client_de_la_requete(): void {
+    $c = tr_client_de_la_session();
+    if ($c !== null) {
+        try { tr_client_fixer($c); } catch (RuntimeException $e) { tr_erreur('client absent ou suspendu', 403); }
+        return;
+    }
+    $actifs = tr_clients_actifs();
+    if (count($actifs) !== 1) tr_json(['erreur' => 'connexion exigée', 'connexion' => true], 401);
+    tr_client_fixer($actifs[0]);
+}
+
+/** Le client de la session du cookie (lu sans garde : le client n'est pas encore fixé), ou null si elle ne vaut rien.
+ *  Les mêmes conditions que tr_session (session.php) : secret, échéance, personne active ; session et personne du même
+ *  client. */
+function tr_client_de_la_session(): ?int {
+    $cookie = (string) ($_COOKIE[TR_COOKIE_TROOP] ?? '');
+    if (!preg_match('/^(\d+)\.([a-f0-9]{48})$/', $cookie, $m)) return null;
+    $s = tr_un_brut('SELECT client_id, personne_id, empreinte, expire FROM ai_tro_sessions WHERE id = ?', [(int) $m[1]]);
+    if (!$s || !hash_equals((string) $s['empreinte'], hash('sha256', $m[2])) || strtotime((string) $s['expire']) < time()) return null;
+    $p = tr_un_brut('SELECT client_id, actif FROM ai_tro_personnes WHERE id = ?', [(int) $s['personne_id']]);
+    if (!$p || !(int) $p['actif'] || (int) $p['client_id'] !== (int) $s['client_id']) return null;
+    return (int) $p['client_id'];
+}
+
+/** Sépare --client=<slug> des arguments d'un script de l'exploitant : [les arguments sans lui, le slug ou null]. */
+function tr_client_argument(array $args): array {
+    $slug = null; $reste = [];
+    foreach ($args as $a) {
+        if (is_string($a) && str_starts_with($a, '--client=')) $slug = substr($a, 9);
+        else $reste[] = $a;
+    }
+    return [$reste, $slug];
+}
+
+/** Fixe le client d'un script de l'exploitant : le slug donné, sinon le seul client actif ; sinon un refus clair
+ *  (InvalidArgumentException). */
+function tr_client_cli(?string $slug): void {
+    if ($slug !== null) {
+        $id = (int) tr_val_brut('SELECT id FROM ai_tro_clients WHERE slug = ?', [$slug]);
+        if (!$id) throw new InvalidArgumentException("client inconnu : « $slug » (la liste : php bin/plateforme.php clients)");
+        try { tr_client_fixer($id); } catch (RuntimeException $e) { throw new InvalidArgumentException("client « $slug » suspendu"); }
+        return;
+    }
+    $actifs = tr_clients_actifs();
+    if (count($actifs) === 1) { tr_client_fixer($actifs[0]); return; }
+    throw new InvalidArgumentException($actifs
+        ? 'plusieurs clients : préciser --client=<slug> (la liste : php bin/plateforme.php clients)'
+        : 'aucun client : php bin/plateforme.php client-creer <nom> <slug>');
+}
+
+/** Le même travail chez chaque client actif, chacun à part : la panne de l'un est dite, les autres continuent (le cron
+ *  des rapports). Rend [lignes « client N : … », lignes « client N : échec : … »] ; le client d'avant revient ensuite. */
+function tr_chez_chaque_client(callable $f): array {
+    $avant = tr_client_etat();
+    $faits = []; $pannes = [];
+    try {
+        foreach (tr_clients_actifs() as $c) {
+            try { tr_client_fixer($c); $faits[] = "client $c : " . $f(); }
+            catch (Throwable $e) { $pannes[] = "client $c : échec : " . tr_sans_secret($e->getMessage()); }
+        }
+    } finally {
+        tr_client_etat($avant, true);
+    }
+    return [$faits, $pannes];
+}
+
+// ---------------------------------------------------------------------------
+//  La garde des requêtes
+// ---------------------------------------------------------------------------
+/** strict (défaut, en ligne) : une requête sans client est refusée. journal : elle passe et s'écrit dans garde.log —
+ *  seulement pendant les tâches 3 et 4 du lot 2 (la suite de tests), jamais en ligne. */
+function tr_garde_mode(): string { return getenv('TROOPER_GARDE_CLIENT') === 'journal' ? 'journal' : 'strict'; }
+
+/** Une requête qui nomme une table d'un client (TR_TABLES_CLIENT ; les tables de la plateforme n'en sont pas) sans
+ *  contenir client_id : LogicException en strict, une ligne de garde.log en journal. */
+function tr_garde_client(string $sql): void {
+    if (str_contains($sql, 'client_id')) return;
+    if (!preg_match_all('/\bai_tro_[a-z_]+\b/', $sql, $m) || !array_intersect($m[0], TR_TABLES_CLIENT)) return;
+    if (tr_garde_mode() === 'journal') { tr_garde_journal($sql); return; }
+    throw new LogicException('requête sans client : ' . tr_couper($sql, 200));
+}
+
+/** garde.log : la date, le fichier et la ligne d'où vient la requête (hors base.php et client.php), la requête (sans
+ *  ses paramètres). Une fois par requête et par processus. À la racine des données : c'est un journal de la plateforme
+ *  (la tâche 6 range les données par client ; garde.log reste là). */
+function tr_garde_journal(string $sql): void {
+    static $vus = [];
+    $origine = '?';
+    foreach (debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS) as $f) {
+        $fichier = (string) ($f['file'] ?? '');
+        if ($fichier === '' || $fichier === __FILE__ || $fichier === __DIR__ . '/base.php') continue;
+        $origine = str_replace(dirname(__DIR__) . '/', '', $fichier) . ':' . (int) ($f['line'] ?? 0);
+        break;
+    }
+    $requete = trim((string) preg_replace('/\s+/', ' ', $sql));
+    if (isset($vus[$origine . '|' . $requete])) return;
+    $vus[$origine . '|' . $requete] = true;
+    @file_put_contents(tr_donnees() . '/garde.log', date('Y-m-d H:i:s') . ' · ' . $origine . ' · ' . tr_sans_secret(mb_substr($requete, 0, 500)) . "\n", FILE_APPEND | LOCK_EX);
+}
+
+// ---------------------------------------------------------------------------
+//  Les réglages de la plateforme (client 0) : les clés et le crédit d'Anthropic, la clé d'ElevenLabs, la liste des
+//  modèles. Un client ne les écrit pas (tr_reglage_ecrire les refuse) ; l'exploitant les pose sur le serveur
+//  (bin/plateforme.php ecrire <cle>) en attendant la console du lot 3.
+// ---------------------------------------------------------------------------
+function tr_plateforme_reglage(string $cle, ?string $defaut = null): ?string { return tr_reglage_de(0, $cle, $defaut); }
+
+/** Écrit une clé de la plateforme (TR_REGLAGES_PLATEFORME seulement) ; ses secrets sont chiffrés quoi qu'il arrive. */
+function tr_plateforme_reglage_ecrire(string $cle, ?string $val, bool $secret = false): void {
+    if (!in_array($cle, TR_REGLAGES_PLATEFORME, true)) throw new InvalidArgumentException("« $cle » n'est pas une clé de la plateforme");
+    tr_reglage_ecrire_de(0, $cle, $val, $secret || in_array($cle, TR_REGLAGES_PLATEFORME_SECRETS, true));
+}
+
+/** Une clé de la plateforme saisie par l'exploitant (bin/plateforme.php ecrire) : vérifiée comme la roue le faisait.
+ *  Le solde (en dollars, « 123,45 » admis) est daté de maintenant ; la date du solde et la liste des modèles sont
+ *  écrites par Trooper lui-même. */
+function tr_plateforme_cle_saisir(string $cle, string $val): void {
+    if (!in_array($cle, TR_REGLAGES_PLATEFORME, true)) throw new InvalidArgumentException("« $cle » n'est pas une clé de la plateforme (" . implode(', ', TR_REGLAGES_PLATEFORME) . ')');
+    if (in_array($cle, ['anthropic.solde_le', 'modele.liste'], true)) throw new InvalidArgumentException("« $cle » est écrite par Trooper lui-même");
+    $v = trim($val);
+    if ($v === '') throw new InvalidArgumentException('valeur vide : rien n\'est changé');
+    if ($cle === 'anthropic.solde') {
+        $v = str_replace([',', ' ', '$'], ['.', '', ''], $v);
+        if (!preg_match('/^\d{1,7}(\.\d{1,2})?$/', $v)) throw new InvalidArgumentException('montant en dollars attendu, par exemple 123.45');
+        tr_plateforme_reglage_ecrire('anthropic.solde', $v);
+        tr_plateforme_reglage_ecrire('anthropic.solde_le', tr_maintenant());
+        return;
+    }
+    if ($cle === 'anthropic.cle_admin' && !str_starts_with($v, 'sk-ant-admin')) throw new InvalidArgumentException('une clé admin commence par sk-ant-admin (Console → Settings → Admin keys)');
+    tr_plateforme_reglage_ecrire($cle, $v);
+}

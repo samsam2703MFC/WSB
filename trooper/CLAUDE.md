@@ -14,11 +14,12 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   par `declare(strict_types=1);` puis `defined('TROOPER') || exit;` (R18).
 - `bin/worker.php` : un sous-agent, dans son propre processus (lancé par l'ordonnanceur de `src/missions.php`).
 - `tests/` : des scripts PHP autonomes (faux serveurs sur 127.0.0.1, SQLite), à lancer depuis ce dossier :
-  `php tests/e2e_trooper.php`, `acces`, `controles_auto`, `e2e_connexions`, `jauges`, `postes_formation`, `rapports`,
-  `reparation_historique`, `sans_cockpit`, `secrets`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'` (un faux
+  `php tests/e2e_trooper.php`, `acces`, `controles_auto`, `e2e_connexions`, `garde_client`, `jauges`,
+  `postes_formation`, `rapports`, `reparation_historique`, `sans_cockpit`, `schema_clients`, `secrets`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'` (un faux
   serveur resté d'un test arrêté) ; chaque test a ses ports (de 18931 à 18997), jamais ceux d'un autre.
   - `tests/outils_test.php` (pas un test : chaque test le charge) : `tr_test_config($nom)` (dossier temporaire,
-    configuration SQLite, `TROOPER_CONFIG`, sans synchro ni clé de l'environnement), `tr_test_serveur($script, $port,
+    configuration SQLite, `TROOPER_CONFIG`, sans synchro ni clé de l'environnement ; crée le client 1 et le fixe, garde
+    en mode `journal` jusqu'aux tâches 3 et 4 du lot 2 ; `tr_test_config($nom, false)` : sans client), `tr_test_serveur($script, $port,
     $dossier, $racine)` (un faux serveur `php -S` — un dossier servi, un script routeur, ou un routeur devant le dossier
     `$racine` —, arrêté à la fin ; un port déjà pris arrête le test en le disant),
     `tr_test_semer_connexions($port)` (cockpit + `url_formation`, Marketing, Social + `ds_url`, Landing vers un faux
@@ -41,6 +42,19 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   plus bas sont celles de l'origine : elles sont retirées au fil des tâches du lot 1.
 
 ## Règles propres
+- **Le client courant (lot 2 du socle, 04/12/2026)** : `src/client.php`. Chaque requête de la page fixe son client
+  (`tr_client_de_la_requete`, dans `public/api/_amorce.php` : celui de la session, sinon le seul client actif, sinon 401
+  « connexion exigée ») ; un sous-agent prend celui de sa mission (`worker.php <mission>`, sans client ou client
+  suspendu : mission en `erreur`) ; une tâche nommée exige le sien (`worker.php mots|diag|visuel <client>`), sauf
+  `rapports` qui passe chez chaque client actif ; un script de l'exploitant prend `--client=<slug>` ou le seul client
+  actif. Jamais le client 1 en dur. `tr_q` passe par la garde (`tr_garde_client` : une table de client sans `client_id`
+  dans la requête est refusée ; `TROOPER_GARDE_CLIENT=journal` l'écrit dans `<donnees>/garde.log` et laisse passer —
+  seulement pendant les tâches 3 et 4 du lot 2 ; strict par défaut) ; la famille `*_brut` est sans garde (plateforme,
+  schéma, client d'une mission). `tr_inserer` pose le client, `tr_maj` ajoute `AND client_id = ?`. Les clés de la
+  PLATEFORME (`TR_REGLAGES_PLATEFORME` : Anthropic, crédit, ElevenLabs, liste des modèles ; réglages du client 0,
+  `tr_plateforme_reglage`) se saisissent sur le serveur, `php bin/plateforme.php ecrire <cle>` (valeur sur l'entrée
+  standard) ; la roue et `tr_reglage_ecrire` les refusent. `php bin/plateforme.php client-creer <nom> <slug>` crée un
+  client avec son caractère de départ (`tr_client_creer`) ; le schéma ne sème plus de caractère.
 - **Tables** : préfixe `ai_tro_` (29/11/2026, Sam : « toutes les tables de la suite sont ai_tro_ » ; `troop_` avant) :
   ai_tro_reglages, ai_tro_regles, ai_tro_regles_hist, ai_tro_conversations, ai_tro_messages, ai_tro_questions,
   ai_tro_missions, ai_tro_actions, ai_tro_memoire, ai_tro_depots, ai_tro_classes, ai_tro_api, ai_tro_dossier,
@@ -173,7 +187,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
 - **Mode de secours des outils serveur** (28/11/2026, « source tool … not found for tool use block … ») : si l'API refuse
   de relire des blocs d'outils serveur de l'historique, la conversation passe en `conv.<id>.sans_serveur` (réglage) et
   ses anciennes réponses repartent sans ces blocs (`tr_messages_sans_serveur`) ; la question repart une fois.
-  `worker.php diag` (à la main : `docker exec -u www-data trooper-web php /srv/trooper/current/bin/worker.php diag`)
+  `worker.php diag <client>` (à la main : `docker exec -u www-data trooper-web php /srv/trooper/current/bin/worker.php diag 1`)
   détaille ces blocs (type, fin d'identifiant, nom, appelant, champs).
 - **Le dialogue en scène** (28/11/2026, Sam choisit la maquette C2 : « ça doit rester rapide à l'utilisation ») : les
   bulles s'empilent à droite (`#pile`), celles de Troop pointent vers le robot fixé en bas à gauche ; l'échange qui se

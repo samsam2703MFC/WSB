@@ -30,7 +30,7 @@ tr_test_serveur(__DIR__ . '/faux_cockpit.php', $pk, $tmp);
 tr_test_serveur($site, $ps, $tmp);
 tr_test_serveur(__DIR__ . '/faux_porte.php', $pp, $tmp, $site);   // le même site, derrière la porte (REMOTE_USER)
 require dirname(__DIR__) . '/src/tout.php';
-tr_reglage_ecrire('anthropic.cle', 'sk-ant-test-cle-factice-123456', true);
+tr_plateforme_reglage_ecrire('anthropic.cle', 'sk-ant-test-cle-factice-123456', true);   // la clé de la plateforme (lot 2)
 tr_test_semer_connexions($pk);
 
 /** Une requête HTTP à la page, avec le cookie de la personne ($qui) ; $porte : derrière la porte provisoire (le mot de

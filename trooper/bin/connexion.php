@@ -8,34 +8,25 @@
 //   TROOPER_CONFIG=/…/config.php php bin/connexion.php liste
 //       type, adresse, réglages, actif (« adresse refusée » si elle n'est plus valable), « jeton : oui / non » : jamais
 //       le jeton.
+// Les connexions d'UN client (lot 2) : --client=<slug> (php bin/plateforme.php clients), ou le seul client actif ; sinon
+// un refus clair.
 // Sous l'utilisateur du site seulement (le propriétaire de cles/, www-data sur le serveur) : lancé en root, il
 // créerait la clé maîtresse à root (0600), que le site ne pourrait pas lire (tous les secrets vides). Refusé.
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require is_file(__DIR__ . '/lib/tout.php') ? __DIR__ . '/lib/tout.php' : dirname(__DIR__) . '/src/tout.php';
 
-$usage = "usage : php bin/connexion.php ecrire <type> <url> [cle=valeur …]   (le jeton sur l'entrée standard)\n"
-       . "        php bin/connexion.php liste\n"
+$usage = "usage : php bin/connexion.php [--client=<slug>] ecrire <type> <url> [cle=valeur …]   (le jeton sur l'entrée standard)\n"
+       . "        php bin/connexion.php [--client=<slug>] liste\n"
        . 'types : ' . implode(', ', array_map(fn($t, $k) => $t . ($k ? ' (' . implode(', ', $k) . ')' : ''), array_keys(TR_CONNEXION_TYPES), TR_CONNEXION_TYPES)) . "\n";
+[$argv, $slug] = tr_client_argument($argv);
 $op = (string) ($argv[1] ?? '');
 
-/** '' si l'utilisateur effectif possède cles/ (ou, s'il n'existe pas encore, le dossier qui le recevra) ; sinon le refus,
- *  avec la bonne commande. */
-function tr_connexion_cli_refus(): string {
-    $cles = tr_dossier_cles_chemin();
-    $ref = is_dir($cles) ? $cles : dirname($cles);
-    $proprio = @fileowner($ref);
-    $moi = function_exists('posix_geteuid') ? posix_geteuid() : null;
-    if ($proprio === false || $moi === null || $moi === $proprio) return '';
-    $nom = function_exists('posix_getpwuid') ? (string) ((posix_getpwuid($proprio) ?: [])['name'] ?? $proprio) : (string) $proprio;
-    return "refusé : à lancer sous « $nom », le propriétaire de $ref (sous un autre utilisateur, la clé maîtresse serait créée "
-        . "à son nom et le site lirait tous les secrets vides) :\n"
-        . "  sudo docker exec -it -u www-data trooper-web php /srv/trooper/current/bin/connexion.php …   (le serveur WSB)\n"
-        . "  sudo -u $nom php bin/connexion.php …                                                       (ailleurs)\n";
-}
-
 try {
-    if (in_array($op, ['ecrire', 'liste'], true) && ($refus = tr_connexion_cli_refus()) !== '') { fwrite(STDERR, $refus); exit(1); }
+    if (in_array($op, ['ecrire', 'liste'], true)) {
+        if (($refus = tr_cli_refus_proprietaire('connexion.php')) !== '') { fwrite(STDERR, $refus); exit(1); }
+        tr_client_cli($slug);
+    }
     if ($op === 'ecrire') {
         $type = (string) ($argv[2] ?? ''); $url = (string) ($argv[3] ?? '');
         if ($type === '' || $url === '') { fwrite(STDERR, $usage); exit(2); }

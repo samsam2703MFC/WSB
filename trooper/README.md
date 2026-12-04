@@ -171,9 +171,9 @@ sudo docker exec trooper-web chown www-data:www-data /srv/trooper/cles/maitre.ke
 sudo docker exec -u www-data trooper-web mv /srv/trooper/cles/maitre.key /srv/trooper/cles/maitre.key.illisible
 ```
 
-Avec une clé neuve, les anciens secrets sont perdus : ressaisir les clés de la roue (Anthropic, ElevenLabs, SMSAPI, clé
-admin), les jetons GitHub (Dépôts et API) et le jeton des connexions (`e ecrire …`, « Mise en route ») ; les sessions de
-l'ERP se reconnectent seules. Une `maitre.key` sauvegardée avec la base (plus haut) les rend sans rien ressaisir.
+Avec une clé neuve, les anciens secrets sont perdus : ressaisir les clés de la plateforme (Anthropic, clé admin,
+ElevenLabs : `p ecrire …`), celle de la roue (SMSAPI), les jetons GitHub (Dépôts et API) et le jeton des connexions
+(`e ecrire …`, « Mise en route ») ; les sessions de l'ERP se reconnectent seules. Une `maitre.key` sauvegardée avec la base (plus haut) les rend sans rien ressaisir.
 
 ### Mise en route (tâche 8 du lot 1, une fois le domaine connu)
 
@@ -187,6 +187,15 @@ l'ERP se reconnectent seules. Une `maitre.key` sauvegardée avec la base (plus h
   (le DNS et le certificat vérifiés comme un téléphone les voit).
 - [ ] Le mot de passe de la porte (`sudo cat /srv/trooper/porte.motdepasse`) remis au PDG, à lui seul, de vive voix :
   jamais dans une conversation, un ticket ni git. L'accès reste fermé (`acces.ouvert` à 0) : la porte, c'est le PDG.
+- [ ] **Le premier client** (lot 2 du socle), avant les clés et les connexions : sans client actif, chaque appel de la
+  page répond 401 « connexion exigée » (`bin/sante.sh` le prend pour une réponse saine). Le slug : a-z, 0-9, tirets.
+  Son caractère de départ est posé avec lui.
+
+  ```bash
+  p() { sudo docker exec -it -u www-data trooper-web php /srv/trooper/current/bin/plateforme.php "$@"; }
+  p client-creer "<nom du client>" <slug>
+  p clients                                         # numéro · slug · nom · statut
+  ```
 - [ ] **Avant de tirer le jeton** (R34) : dans consultant_BO, ajouter `/dashboard/bureaux-dev` › `questionnaire.jeton` à
   `TROOPER_CHAMPS_RETIRES` (`shared/src/trooper_service.php`), avec son test, et le mettre en ligne. Ce lien permet de
   créer un client TF Buddy et un bon : Trooper ne doit jamais le lire.
@@ -223,26 +232,40 @@ l'ERP se reconnectent seules. Une `maitre.key` sauvegardée avec la base (plus h
   e ecrire landing   https://<cockpit>/landing      # API publique : pas de jeton, laisser vide (Entrée)
   e liste                                           # type, adresse, « jeton : oui / non » ; jamais le jeton
   ```
-- [ ] Les clés de la plateforme (Anthropic, ElevenLabs, SMSAPI) saisies dans les réglages du socle (la roue → Clé API),
-  par la porte provisoire.
+
+  Les connexions sont celles d'un client : le seul client actif, sinon `e --client=<slug> ecrire …` (refusé sans).
+- [ ] Les clés de la plateforme, sur le serveur WSB, au terminal (la valeur à la demande, sans écho, par l'entrée
+  standard ; jamais en argument) ; la roue les refuse (« clé de la plateforme ») :
+
+  ```bash
+  p ecrire anthropic.cle            # la clé Claude
+  p ecrire voix.elevenlabs_cle      # voix et dictée
+  p ecrire anthropic.cle_admin      # facultatif : le crédit de toute l'organisation (sk-ant-admin…)
+  p ecrire anthropic.solde          # le solde relevé dans la Console, en dollars (123.45) ; daté de maintenant
+  p ecrire anthropic.espace         # facultatif : l'espace Anthropic
+  p liste                           # chaque clé : réglée / absente ; jamais la valeur
+  ```
+
+  Le jeton SMSAPI reste dans la roue → Clé API (il est au client).
 - [ ] La base et `cles/maitre.key` sauvegardées ensemble (« Les sauvegardes, avant de vraies données »).
 - [ ] Une question « combien de magasins ? » posée au socle répond avec le chiffre du cockpit, pendant que le Troop
   actuel (consultant_BO) continue de servir le PDG, inchangé.
 
 ## Les clés
 
-Toutes se règlent dans la roue → Clé API (ou Dépôts et API pour GitHub), et ne vont jamais vers le téléphone. Une clé
-de la roue est chiffrée en base (`tr1:`, par `cles/maitre.key`) ; sans elle, Troop lit l'environnement (le déploiement
-n'y pose aucune clé : la roue est la voie normale).
+Aucune ne va vers le téléphone. Les clés de la PLATEFORME (Claude, crédit, ElevenLabs ; `TR_REGLAGES_PLATEFORME`,
+réglages du client 0) se saisissent sur le serveur, `php bin/plateforme.php ecrire <cle>` (« Mise en route ») ; la roue
+les refuse. Celles d'un client se règlent dans sa roue → Clé API (ou Dépôts et API pour GitHub). Un secret est chiffré
+en base (`tr1:`, par `cles/maitre.key`) ; sans lui, Troop lit l'environnement (le déploiement n'y pose aucune clé).
 Ni `erp_cles`, ni le cockpit, ni la console de WSB : le socle ne lit aucune clé ailleurs (`tests/sans_cockpit.php`).
 
-- **Claude** : la roue (`anthropic.cle`), sinon `anthropic_api_key` du `config.php` de Trooper, sinon
-  `ANTHROPIC_API_KEY` / `WSM_ANTHROPIC_API_KEY`. L'espace Anthropic : la roue (`anthropic.espace`), sinon
+- **Claude** (plateforme) : `anthropic.cle`, sinon `anthropic_api_key` du `config.php` de Trooper, sinon
+  `ANTHROPIC_API_KEY` / `WSM_ANTHROPIC_API_KEY`. L'espace Anthropic : `anthropic.espace`, sinon
   `ANTHROPIC_WORKSPACE_ID`.
-- **Crédit Anthropic** : Anthropic ne donne pas le solde par API. Le PDG relève le solde dans la Console et le note dans
-  la roue ; Troop affiche « ≈ … $ » en soustrayant ce qui est dépensé depuis — toute l'organisation avec une clé admin
-  (la roue, `anthropic.cle_admin`, sinon `ANTHROPIC_ADMIN_KEY`), sinon Troop seulement.
-- **ElevenLabs** (voix et dictée) : la roue, sinon `ELEVENLABS_API_KEY`.
+- **Crédit Anthropic** (plateforme) : Anthropic ne donne pas le solde par API. Le solde relevé dans la Console se note
+  sur le serveur (`p ecrire anthropic.solde`) ; Troop affiche « ≈ … $ » en soustrayant ce qui est dépensé depuis —
+  toute l'organisation avec une clé admin (`anthropic.cle_admin`, sinon `ANTHROPIC_ADMIN_KEY`), sinon Troop seulement.
+- **ElevenLabs** (voix et dictée, plateforme) : `voix.elevenlabs_cle`, sinon `ELEVENLABS_API_KEY`.
 - **SMSAPI** (SMS) : le jeton et l'expéditeur dans la roue (`sms.smsapi_cle`), sinon `SMSAPI_TOKEN`.
 - **GitHub** : les 28 dépôts de l'entreprise (samsam2703MFC, ThaiZu) sont connus ; les publics se lisent sans jeton,
   les 6 privés en attendent un, à coller dans la roue → Dépôts et API (`github.jetons`), sinon `GITHUB_TOKEN`. À la
@@ -329,8 +352,10 @@ public/api/*.php                       parler (flux), etat, accueil, questions, 
 visuel/modeles/*.svg                   les modèles des visuels (annonce 4:5, annonce A4, produit 4:5)
 src/*.php                              base, schéma, secrets, connexions, caractère, Claude, dépôts, outils, boucle,
                                        missions, accès, session, voix, SMS, crédit, rapports, jauges…
-bin/worker.php                         un sous-agent, et les tâches : rapports (le cron), mots, visuel, diag
+bin/worker.php                         un sous-agent, et les tâches : rapports (le cron, chez chaque client actif),
+                                       mots, visuel, diag (avec le numéro du client : worker.php diag 1)
 bin/connexion.php                      les connexions du groupe, saisies sur le serveur (sous www-data seulement)
+bin/plateforme.php                     les clients et les clés de la plateforme, sur le serveur (sous www-data)
 bin/deployer.sh, bin/sante.sh          le déploiement (wsm trooper) et sa vérification
 docker/                                l'image trooper-web, Apache, php.ini, cron, polices, compose
 tests/*.php                            la suite (faux serveurs php -S sur 127.0.0.1, SQLite) ; outils_test.php et

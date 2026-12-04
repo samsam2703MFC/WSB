@@ -1,5 +1,7 @@
 <?php
-// POST {cle, val} : un réglage. Les secrets (clé Anthropic, jetons GitHub, clés d'API) ne repartent jamais vers la page.
+// POST {cle, val} : un réglage du client. Les secrets (jetons GitHub, SMSAPI, clés d'API) ne repartent jamais vers la page.
+// Les clés de la plateforme (Anthropic, ElevenLabs, le solde : TR_REGLAGES_PLATEFORME, lot 2) ne s'écrivent pas ici : 403,
+// et le message dit où les poser (bin/plateforme.php, sur le serveur).
 // GET ?op=modeles : relit la liste des modèles disponibles.
 define('TR_PDG_SEUL', 1);   // le siège seulement (29/11/2026 : Troop s'ouvre aux consultants et aux franchisés)
 require __DIR__ . '/_amorce.php';
@@ -14,33 +16,20 @@ tr_api(function () {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
         if (($in['op'] ?? '') === 'modeles') {
             tr_reglage_ecrire('modele.decouvert_le', '2000-01-01 00:00:00');
-            tr_json(['modele' => tr_modele(), 'modeles' => json_decode((string) tr_reglage('modele.liste', '[]'), true) ?: []]);
+            tr_json(['modele' => tr_modele(), 'modeles' => json_decode((string) tr_plateforme_reglage('modele.liste', '[]'), true) ?: []]);
         }
         tr_json(['reglages' => tr_reglages_publics()]);
     }
     $cle = (string) ($in['cle'] ?? '');
     $val = $in['val'] ?? null;
-    if ($cle === 'anthropic.cle') {
-        $v = trim((string) $val);
-        tr_reglage_ecrire('anthropic.cle', $v === '' ? null : $v, true);
-    } elseif ($cle === 'anthropic.solde') {      // le solde lu dans la Console, en dollars ; daté maintenant
-        $v = str_replace([',', ' ', '$'], ['.', '', ''], trim((string) $val));
-        if ($v !== '' && !preg_match('/^\d{1,7}(\.\d{1,2})?$/', $v)) tr_erreur('montant en dollars attendu, par exemple 123.45');
-        tr_reglage_ecrire('anthropic.solde', $v === '' ? null : $v);
-        tr_reglage_ecrire('anthropic.solde_le', $v === '' ? null : tr_maintenant());
-    } elseif ($cle === 'anthropic.cle_admin') {  // clé admin de la Console (sk-ant-admin…) : les dépenses de toute l'organisation
-        $v = trim((string) $val);
-        if ($v !== '' && !str_starts_with($v, 'sk-ant-admin')) tr_erreur('une clé admin commence par sk-ant-admin (Console → Settings → Admin keys)');
-        tr_reglage_ecrire('anthropic.cle_admin', $v === '' ? null : $v, true);
+    if (in_array($cle, TR_REGLAGES_PLATEFORME, true)) {   // la clé Anthropic, la clé admin, le solde, la clé ElevenLabs…
+        tr_erreur('clé de la plateforme : sur le serveur, php bin/plateforme.php ecrire ' . $cle, 403);
     } elseif ($cle === 'sms.smsapi_cle') {        // le jeton SMSAPI (OAuth, permission « sms »)
         $v = trim((string) $val);
         if ($v !== '' && !preg_match('/^[A-Za-z0-9_\-.]{20,200}$/', $v)) tr_erreur('jeton SMSAPI invalide');
         tr_reglage_ecrire('sms.smsapi_cle', $v === '' ? null : $v, true);
     } elseif ($cle === 'ecoute.relire') {        // relire tout de suite les mots du cockpit
         tr_ecoute_mots_a_jour(true);
-    } elseif ($cle === 'voix.elevenlabs_cle') {
-        $v = trim((string) $val);
-        tr_reglage_ecrire('voix.elevenlabs_cle', $v === '' ? null : $v, true);
     } elseif ($cle === 'github.jeton') {          // ajoute un jeton (un par compte GitHub)
         $v = trim((string) $val);
         if (!preg_match('/^(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}$/', $v)) tr_erreur('jeton GitHub invalide (ghp_… ou github_pat_…)');

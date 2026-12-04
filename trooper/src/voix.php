@@ -16,9 +16,9 @@ const TR_EL_MODELE_DEFAUT = 'eleven_flash_v2_5';   // 28/11/2026 : Flash, deux f
 
 function tr_el_url(): string { return rtrim((string) (getenv('TROOPER_ELEVENLABS_URL') ?: TR_EL_URL), '/'); }
 
-/** [clé, d'où elle vient] : la roue de Troop, puis ELEVENLABS_API_KEY. */
+/** [clé, d'où elle vient] : la clé de la plateforme (voix.elevenlabs_cle, client 0), puis ELEVENLABS_API_KEY. */
 function tr_cle_elevenlabs(): array {
-    $v = trim((string) tr_reglage('voix.elevenlabs_cle', ''));
+    $v = trim((string) tr_plateforme_reglage('voix.elevenlabs_cle', ''));
     if ($v !== '') return [$v, 'réglage de Troop'];
     $v = trim((string) getenv('ELEVENLABS_API_KEY'));
     return $v !== '' ? [$v, 'variable ELEVENLABS_API_KEY'] : ['', ''];

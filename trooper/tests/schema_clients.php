@@ -14,7 +14,7 @@ function ok(string $quoi, bool $vrai, string $detail = ''): void {
     global $ok, $ko;
     if ($vrai) { $ok++; echo "  ✓ $quoi\n"; } else { $ko++; echo "  ✗ $quoi" . ($detail !== '' ? " : $detail" : '') . "\n"; }
 }
-$tmp = tr_test_config('schema_clients');
+$tmp = tr_test_config('schema_clients', false);   // sans client créé : la base du lot 1 d'abord
 $ouvrir = fn(string $fichier): PDO => new PDO("sqlite:$fichier", '', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
 $quand = '2026-12-01 10:00:00';
@@ -110,7 +110,8 @@ ok('base passée (SQLite) : une ligne sans client va au client 0, jamais au clie
     tr_inserer_brut('ai_tro_memoire', ['genre' => 'idee', 'titre' => 'sans client']) > 0
     && tr_val_brut("SELECT client_id FROM ai_tro_memoire WHERE titre = 'sans client'") == 0);
 
-// Les réglages avec la clé (client_id, cle) (L2-R2). Provisoire : le client 1 tant que la tâche 2 n'a pas le client courant.
+// Les réglages avec la clé (client_id, cle) (L2-R2) : ceux du client courant, le client 1 de la base passée.
+tr_client_fixer(1);
 tr_reglage_ecrire('langue', 'fr-FR');
 ok('tr_reglage_ecrire : la ligne du client met à jour la sienne, pas celle d\'un autre client', tr_reglage('langue') === 'fr-FR'
     && tr_tous_brut("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'langue' ORDER BY client_id") == [['client_id' => 1, 'val' => 'fr-FR'], ['client_id' => 2, 'val' => 'nl-BE']]);

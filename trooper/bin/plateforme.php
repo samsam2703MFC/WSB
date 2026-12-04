@@ -1,0 +1,61 @@
+<?php
+// Trooper — la plateforme, depuis le terminal du serveur (lot 2 du socle, en attendant la console du lot 3). Même
+// configuration que le worker :
+//   TROOPER_CONFIG=/…/config.php php bin/plateforme.php client-creer <nom> <slug>
+//       crée un client (slug : a-z, 0-9, tirets) avec son caractère de départ ; dit son numéro.
+//   TROOPER_CONFIG=/…/config.php php bin/plateforme.php clients
+//       numéro, slug, nom et statut de chaque client.
+//   TROOPER_CONFIG=/…/config.php php bin/plateforme.php ecrire <cle>
+//       une clé de la plateforme (anthropic.cle, anthropic.cle_admin, anthropic.espace, anthropic.solde,
+//       voix.elevenlabs_cle) : la valeur sur UNE ligne de l'entrée standard (sans écho au terminal), jamais en argument
+//       (elle resterait dans l'historique du shell et la liste des processus). Les secrets sont chiffrés (tr1:).
+//   TROOPER_CONFIG=/…/config.php php bin/plateforme.php liste
+//       chaque clé de la plateforme : « réglée » ou « absente » ; jamais la valeur.
+// Sous l'utilisateur du site seulement (le propriétaire de cles/, www-data sur le serveur), comme bin/connexion.php.
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+require is_file(__DIR__ . '/lib/tout.php') ? __DIR__ . '/lib/tout.php' : dirname(__DIR__) . '/src/tout.php';
+
+$usage = "usage : php bin/plateforme.php client-creer <nom> <slug>\n"
+       . "        php bin/plateforme.php clients\n"
+       . "        php bin/plateforme.php ecrire <cle>   (la valeur sur l'entrée standard)\n"
+       . "        php bin/plateforme.php liste\n"
+       . 'clés de la plateforme : ' . implode(', ', TR_REGLAGES_PLATEFORME) . "\n";
+$op = (string) ($argv[1] ?? '');
+
+try {
+    if (in_array($op, ['client-creer', 'clients', 'ecrire', 'liste'], true) && ($refus = tr_cli_refus_proprietaire('plateforme.php')) !== '') { fwrite(STDERR, $refus); exit(1); }
+    if ($op === 'client-creer') {
+        $nom = (string) ($argv[2] ?? ''); $slug = (string) ($argv[3] ?? '');
+        if ($nom === '' || $slug === '' || count($argv) > 4) { fwrite(STDERR, $usage); exit(2); }
+        $id = tr_client_creer($nom, $slug);
+        echo "client « " . trim($nom) . " » créé : n° $id ($slug), actif, avec son caractère de départ\n";
+    } elseif ($op === 'clients') {
+        $l = tr_tous_brut('SELECT id, slug, nom, statut FROM ai_tro_clients ORDER BY id');
+        if (!$l) echo "aucun client\n";
+        foreach ($l as $c) echo $c['id'] . ' · ' . $c['slug'] . ' · ' . $c['nom'] . ' · ' . $c['statut'] . "\n";
+    } elseif ($op === 'ecrire') {
+        $cle = (string) ($argv[2] ?? '');
+        if (!in_array($cle, TR_REGLAGES_PLATEFORME, true)) { fwrite(STDERR, "« $cle » n'est pas une clé de la plateforme\n" . $usage); exit(2); }
+        if (count($argv) > 3) { fwrite(STDERR, "la valeur se lit sur l'entrée standard, jamais en argument : rien n'est changé\n"); exit(2); }
+        $tty = stream_isatty(STDIN);
+        if ($tty) { fwrite(STDERR, "Valeur de « $cle » : "); @shell_exec('stty -echo 2>/dev/null'); }
+        $l = fgets(STDIN);
+        if ($tty) { @shell_exec('stty echo 2>/dev/null'); fwrite(STDERR, "\n"); }
+        tr_plateforme_cle_saisir($cle, $l === false ? '' : $l);
+        echo "clé de la plateforme « $cle » enregistrée" . (in_array($cle, TR_REGLAGES_PLATEFORME_SECRETS, true) ? ' (chiffrée)' : '') . "\n";
+    } elseif ($op === 'liste') {
+        foreach (TR_REGLAGES_PLATEFORME as $cle) {
+            $r = tr_un_brut('SELECT val, secret FROM ai_tro_reglages WHERE client_id = 0 AND cle = ?', [$cle]);
+            $val = (string) ($r['val'] ?? '');
+            $etat = $val === '' ? 'absente' : ((int) $r['secret'] && tr_reglage_valeur($val, true) === '' ? 'illisible, à ressaisir' : 'réglée');
+            echo "$cle : $etat\n";
+        }
+    } else { fwrite(STDERR, $usage); exit(2); }
+} catch (InvalidArgumentException $e) {
+    fwrite(STDERR, $e->getMessage() . "\n");
+    exit(1);
+} catch (Throwable $e) {
+    fwrite(STDERR, 'échec : ' . tr_sans_secret($e->getMessage()) . "\n");
+    exit(1);
+}

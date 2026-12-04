@@ -47,17 +47,18 @@ function tr_ds_base(): string {
 
 /** Le design system des visuels, lu dans ds-catalogue.js (gardé une heure). */
 function tr_ds(bool $frais = false): array {
-    static $ds = null;
-    if ($ds !== null && !$frais) return $ds;
+    static $parClient = [];   // le design system vient de la connexion Social DU CLIENT (lot 2) : gardé par client
+    $k = tr_client();
+    if (isset($parClient[$k]) && !$frais) return $parClient[$k];
     $c = json_decode((string) tr_reglage('ds.cache', ''), true);
-    if (!$frais && is_array($c) && (int) ($c['quand'] ?? 0) > time() - 3600) return $ds = $c['ds'];
+    if (!$frais && is_array($c) && (int) ($c['quand'] ?? 0) > time() - 3600) return $parClient[$k] = $c['ds'];
     if (tr_ds_base() === '') {
-        if (is_array($c)) return $ds = $c['ds'];   // l'ancien, plutôt que rien
+        if (is_array($c)) return $parClient[$k] = $c['ds'];   // l'ancien, plutôt que rien
         throw new RuntimeException('design system illisible : ' . tr_sans_connexion('social'));
     }
     [$code, $js] = tr_get(tr_ds_base() . 'ds-catalogue.js');
     if ($code !== 200 || !str_contains($js, 'DS_ILLUS')) {
-        if (is_array($c)) return $ds = $c['ds'];   // l'ancien, plutôt que rien
+        if (is_array($c)) return $parClient[$k] = $c['ds'];   // l'ancien, plutôt que rien
         throw new RuntimeException('design system illisible (ds-catalogue.js : HTTP ' . $code . ')');
     }
     $bloc = function (string $nom) use ($js): string {
@@ -80,7 +81,7 @@ function tr_ds(bool $frais = false): array {
     if (!$illus || !$palette) throw new RuntimeException('design system illisible (ds-catalogue.js sans illustrations ni palette)');
     $ds = ['illus' => $illus, 'palette' => $palette, 'logos' => $logos, 'etiquettes' => $etiquettes];
     tr_reglage_ecrire('ds.cache', json_encode(['quand' => time(), 'ds' => $ds], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-    return $ds;
+    return $parClient[$k] = $ds;
 }
 
 /** Le design system dit à Troop (l'outil design_system_visuels). */

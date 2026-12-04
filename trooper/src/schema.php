@@ -183,8 +183,7 @@ function tr_schema_a_jour(PDO $pdo): void {
     foreach (TR_INDEX as $sql) {
         try { $pdo->exec($sql); } catch (Throwable $e) { /* déjà là (MySQL sans IF NOT EXISTS) */ }
     }
-    require_once __DIR__ . '/caractere.php';
-    tr_caractere_graine($pdo);
+    // Le caractère de départ n'est plus posé ici : chaque client reçoit le sien à sa création (tr_client_creer).
     // La version du schéma est celle de la base : au client 0.
     $now = date('Y-m-d H:i:s');
     $pdo->prepare("DELETE FROM ai_tro_reglages WHERE client_id = 0 AND cle = 'schema.version'")->execute();
