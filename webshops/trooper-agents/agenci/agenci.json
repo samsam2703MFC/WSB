@@ -3345,11 +3345,19 @@
      "niveau": "agir",
      "type_tache": "redaction",
      "connexion": "reseaux"
+    },
+    {
+     "id": "verifier-pages",
+     "nom": "Vérifier les posts des pages liées",
+     "niveau": "agir",
+     "type_tache": "classification",
+     "connexion": null
     }
    ],
    "exemples": [
     "Propose 5 posts Instagram pour la semaine, avec hashtags.",
-    "Ce commentaire est négatif : prépare une réponse apaisante."
+    "Ce commentaire est négatif : prépare une réponse apaisante.",
+    "Vérifie les posts de mes pages Facebook liées et propose de supprimer ceux qui ne respectent pas la charte."
    ],
    "limites": [
     "Ne publie et ne répond publiquement qu'après validation.",
@@ -3440,11 +3448,16 @@
       {
        "id": "publier",
        "nom": "Planowanie lub publikacja posta"
+      },
+      {
+       "id": "verifier-pages",
+       "nom": "Sprawdzanie postów powiązanych stron"
       }
      ],
      "exemples": [
       "Zaproponuj 5 postów na Instagram na ten tydzień, z hashtagami.",
-      "Ten komentarz jest negatywny: przygotuj odpowiedź, która załagodzi sytuację."
+      "Ten komentarz jest negatywny: przygotuj odpowiedź, która załagodzi sytuację.",
+      "Sprawdź posty moich powiązanych stron na Facebooku i zaproponuj usunięcie tych, które łamią wytyczne marki."
      ],
      "limites": [
       "Publikuje i odpowiada publicznie dopiero po akceptacji.",
@@ -3527,11 +3540,16 @@
       {
        "id": "publier",
        "nom": "Schedule or publish a post"
+      },
+      {
+       "id": "verifier-pages",
+       "nom": "Check the posts of linked pages"
       }
      ],
      "exemples": [
       "Suggest 5 Instagram posts for the week, with hashtags.",
-      "This comment is negative: prepare a calm, reassuring reply."
+      "This comment is negative: prepare a calm, reassuring reply.",
+      "Check the posts on my linked Facebook pages and propose deleting those that break the brand guidelines."
      ],
      "limites": [
       "Publishes and replies publicly only after approval.",
@@ -3614,11 +3632,16 @@
       {
        "id": "publier",
        "nom": "Een post inplannen of publiceren"
+      },
+      {
+       "id": "verifier-pages",
+       "nom": "De posts van gekoppelde pagina's controleren"
       }
      ],
      "exemples": [
       "Stel 5 Instagram-posts voor deze week voor, met hashtags.",
-      "Deze reactie is negatief: stel een de-escalerend antwoord op."
+      "Deze reactie is negatief: stel een de-escalerend antwoord op.",
+      "Controleer de posts op mijn gekoppelde Facebook-pagina's en stel voor die te verwijderen die de huisstijl niet volgen."
      ],
      "limites": [
       "Publiceert en reageert alleen openbaar na goedkeuring.",

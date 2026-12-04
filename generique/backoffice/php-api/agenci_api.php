@@ -147,7 +147,18 @@ function wsm_ai_api_cible(string $url): array {
     return [true, '', $ips[0]];
 }
 
-function wsm_ai_api_curl(string $method, string $url, array $headers, ?string $body, string $ip): array {
+/** Le rappel d'écriture de curl : accumule dans $recu et s'arrête (0 octet) au-delà de $max octets. Isolé pour être testé sans réseau. */
+function wsm_ai_api_ecriture(string &$recu, bool &$trop, ?int $max = null): Closure {
+    $max = $max ?? WSM_AI_API_MAX_OCTETS;
+    return function ($c, $d) use (&$recu, &$trop, $max) {
+        if (strlen($recu) + strlen($d) > $max) { $trop = true; return 0; }
+        $recu .= $d; return strlen($d);
+    };
+}
+
+function wsm_ai_api_curl(string $method, string $url, array $headers, ?string $body, string $ip, ?int $max = null): array {
+    $max = $max ?? WSM_AI_API_MAX_OCTETS;
+    $entetes = [];
     $p = parse_url($url);
     $port = (int) ($p['port'] ?? 443);
     $recu = '';
@@ -158,10 +169,11 @@ function wsm_ai_api_curl(string $method, string $url, array $headers, ?string $b
         CURLOPT_TIMEOUT => 25, CURLOPT_CONNECTTIMEOUT => 6, CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
         CURLOPT_RESOLVE => [$p['host'] . ':' . $port . ':' . (str_contains($ip, ':') ? '[' . $ip . ']' : $ip)],
         CURLOPT_USERAGENT => 'Trooper-Agents/1.0',
-        CURLOPT_WRITEFUNCTION => function ($c, $d) use (&$recu, &$trop) {
-            if (strlen($recu) + strlen($d) > WSM_AI_API_MAX_OCTETS) { $trop = true; return 0; }
-            $recu .= $d; return strlen($d);
+        CURLOPT_HEADERFUNCTION => function ($c, $l) use (&$entetes) {
+            if (str_contains($l, ':')) { [$k, $v] = explode(':', $l, 2); $entetes[strtolower(trim($k))] = trim($v); }
+            return strlen($l);
         },
+        CURLOPT_WRITEFUNCTION => wsm_ai_api_ecriture($recu, $trop, $max),
     ];
     if (defined('CURLOPT_PROTOCOLS_STR')) $opts[CURLOPT_PROTOCOLS_STR] = 'https';
     elseif (defined('CURLOPT_PROTOCOLS')) $opts[CURLOPT_PROTOCOLS] = CURLPROTO_HTTPS;
@@ -172,16 +184,22 @@ function wsm_ai_api_curl(string $method, string $url, array $headers, ?string $b
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $err = curl_errno($ch) && !$trop ? curl_error($ch) : '';
     curl_close($ch);
-    if ($trop) return [$code, $recu, wsm_ai_t('Réponse trop volumineuse (plus de 2 Mo) : tronquée.')];
-    return [$code, $recu, $err];
+    if ($trop) return [$code, $recu, $max === WSM_AI_API_MAX_OCTETS ? wsm_ai_t('Réponse trop volumineuse (plus de 2 Mo) : tronquée.') : 'too_large', $entetes];
+    return [$code, $recu, $err, $entetes];
 }
 
-/** Un appel HTTP sûr. @return array{0:int,1:string,2:string} [code, corps, erreur] */
-function wsm_ai_api_http(string $method, string $url, array $headers = [], ?string $body = null): array {
+/**
+ * Un appel HTTP sûr. $max : taille de réponse acceptée (2 Mo par défaut).
+ * @return array{0:int,1:string,2:string,3:array} [code, corps, erreur, en-têtes de réponse en minuscules (vide si le transport n'en donne pas)]
+ */
+function wsm_ai_api_http(string $method, string $url, array $headers = [], ?string $body = null, ?int $max = null): array {
     [$ok, $msg, $ip] = wsm_ai_api_cible($url);
-    if (!$ok) return [0, '', $msg];
-    try { return (wsm_ai_api_transport())(strtoupper($method), $url, $headers, $body, $ip); }
-    catch (Throwable $e) { return [0, '', wsm_ai_t('Appel impossible.')]; }
+    if (!$ok) return [0, '', $msg, []];
+    try {
+        $r = (wsm_ai_api_transport())(strtoupper($method), $url, $headers, $body, $ip, $max);
+        return [(int) ($r[0] ?? 0), (string) ($r[1] ?? ''), (string) ($r[2] ?? ''), is_array($r[3] ?? null) ? array_change_key_case($r[3], CASE_LOWER) : []];
+    }
+    catch (Throwable $e) { return [0, '', wsm_ai_t('Appel impossible.'), []]; }
 }
 
 // ---------------------------------------------------------------------------
@@ -641,6 +659,11 @@ function wsm_ai_api_libelles_restants($args): array {
 function wsm_ai_api_executer_proposes(PDO $pdo, array $firma, int $posteId, array $appels): array {
     $out = [];
     foreach ($appels as $a) {
+        if (($a['op'] ?? '') === 'fb_supprimer') {   // appel interne (Facebook) : il n'y a pas d'API du client à chercher
+            $r = wsm_ai_fb_supprimer($pdo, $firma, (array) ($a['args'] ?? []));
+            $out[] = ['api' => (string) ($a['api'] ?? ''), 'methode' => (string) ($a['methode'] ?? ''), 'chemin' => (string) ($a['chemin'] ?? '')] + $r;
+            continue;
+        }
         $api = wsm_ai_api($pdo, (int) $firma['id'], (int) ($a['api_id'] ?? 0));
         $op = $api ? wsm_ai_api_op($api, (string) ($a['op'] ?? '')) : null;
         $ligne = ['api' => (string) ($a['api'] ?? ''), 'methode' => (string) ($a['methode'] ?? ''), 'chemin' => (string) ($a['chemin'] ?? ''), 'code' => 0, 'ok' => false, 'detail' => ''];

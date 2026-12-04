@@ -20,6 +20,13 @@ $creer = $proprio || $sansProprio;      // créer et supprimer
 $edit = (int) ($_GET['m'] ?? 0);
 
 if (tr_post()) {
+    if (isset($_POST['fb_lier']) || isset($_POST['fb_delier'])) {
+        // La page Facebook d'un magasin : la bibliothèque revérifie les droits (agenci_pages_fb.php). Le jeton n'est jamais renvoyé à l'écran.
+        $cible = (int) ($_POST['magasin'] ?? 0);
+        if (isset($_POST['fb_delier'])) [$ok, $msg] = wsm_ai_fb_delier($pdo, $f, $m, $cible);
+        else [$ok, $msg] = wsm_ai_fb_lier($pdo, $f, $m, $cible, tr_champ('page_id'), tr_champ('jeton'), isset($_POST['accord']));
+        tr_aller('magasins', [], $msg, $ok ? 'ok' : 'err');
+    }
     if (isset($_POST['supprimer'])) {
         [$ok, $msg] = wsm_ai_magasin_supprimer($pdo, $f, $m, (int) $_POST['supprimer']);
         tr_aller('magasins', [], $msg, $ok ? 'ok' : 'err');
@@ -33,6 +40,8 @@ if (tr_post()) {
 }
 $magasins = wsm_ai_magasins($pdo, $f);
 $clients = $proprio ? wsm_ai_marque_clients($pdo, (int) $marque['id']) : [];
+$pagesFb = [];
+foreach (wsm_ai_fb_pages($pdo, (int) $marque['id']) as $pg) $pagesFb[(int) $pg['magasin_id']] = $pg;
 $enEdition = null;
 foreach ($magasins as $x) if ((int) $x['id'] === $edit) $enEdition = $x;
 
@@ -91,6 +100,38 @@ tr_head(t('Magasins'), $ctx, 'magasins');
     <?php endif; ?>
   <?php endforeach; ?>
   </tbody></table>
+</section>
+<?php endif; ?>
+<?php if ($magasins): ?>
+<section class="carte">
+  <h2><?= e(t('Pages Facebook')) ?></h2>
+  <p class="intro"><?= e(t('Liez la page Facebook d\'un magasin pour que Trooper en vérifie les posts avec la charte de la marque.')) ?></p>
+  <?php foreach ($magasins as $x): $mid = (int) $x['id']; $pg = $pagesFb[$mid] ?? null; [$peut] = wsm_ai_fb_peut_lier($pdo, $f, $m, $mid); ?>
+  <div class="pile" id="fb-<?= $mid ?>">
+    <h3><?= e($x['nom']) ?></h3>
+    <?php if (!$pg): ?><p><?= tr_tag(t('Aucune page liée')) ?></p>
+    <?php elseif ((string) $pg['statut'] === 'ok'): ?><p><?= tr_tag(t('Page liée'), 'ok') ?> <b><?= e($pg['nom']) ?></b></p>
+    <?php else: ?><p><?= tr_tag(t('Page en erreur'), 'err') ?> <b><?= e($pg['nom']) ?></b><br><small class="doux"><?= e($pg['erreur']) ?></small></p>
+    <?php endif; ?>
+    <?php if ($peut): ?>
+    <form method="post" class="pile"><?= tr_csrf_field() ?><input type="hidden" name="magasin" value="<?= $mid ?>">
+      <div class="deux">
+        <label><?= e(t('Identifiant de la page')) ?> <input type="text" name="page_id" inputmode="numeric" maxlength="30" required></label>
+        <label><?= e(t('Jeton d\'accès de la page')) ?> <input name="jeton" type="password" autocomplete="off" maxlength="500" required></label>
+      </div>
+      <p class="doux petit"><?= e(t('Meta Business Suite ou l\'explorateur de l\'API Graph : un jeton de page longue durée avec les droits de lecture et de gestion des posts.')) ?></p>
+      <?php if (!$proprio): ?>
+      <label class="case"><input type="checkbox" name="accord" value="1" required> <?= e(t('En liant cette page, vous acceptez que la marque %s vérifie ses posts et puisse, après validation, supprimer ceux qui ne respectent pas sa charte.', $marque['nom'])) ?></label>
+      <?php endif; ?>
+      <div class="actions"><button class="btn" name="fb_lier" value="1" type="submit"><?= e($pg ? t('Remplacer la page') : t('Lier cette page')) ?></button></div>
+    </form>
+    <?php endif; ?>
+    <?php if ($pg && ($peut || $proprio)): ?>
+    <form method="post" class="actions"><?= tr_csrf_field() ?><input type="hidden" name="magasin" value="<?= $mid ?>">
+      <button class="lien danger" name="fb_delier" value="1" type="submit" onclick="return confirm(<?= e(json_encode(t('Délier la page %s ?', $pg['nom']), JSON_UNESCAPED_UNICODE)) ?>)"><?= e(t('Délier la page')) ?></button></form>
+    <?php endif; ?>
+  </div>
+  <?php endforeach; ?>
 </section>
 <?php endif; ?>
 <?php if ($creer && !$enEdition): ?>

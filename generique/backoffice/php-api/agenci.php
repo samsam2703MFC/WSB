@@ -39,6 +39,7 @@ require_once __DIR__ . '/agenci_import_charte.php';
 require_once __DIR__ . '/agenci_solde.php';
 require_once __DIR__ . '/agenci_sms.php';
 require_once __DIR__ . '/agenci_reglages.php';
+require_once __DIR__ . '/agenci_pages_fb.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
@@ -198,6 +199,7 @@ function wsm_ai_pret(PDO $pdo): void {
     if (!wsm_table_exists($pdo, 'wsm_ai_chartes_propositions')) wsm_apply_schema($pdo);   // base d'avant l'import de charte
     wsm_ai_solde_colonnes($pdo);   // base d'avant le solde prépayé : table et colonnes
     wsm_ai_reglages_pret($pdo);    // base d'avant les réglages par niveau : la table
+    wsm_ai_fb_pret($pdo);          // base d'avant les pages Facebook liées : les deux tables
     wsm_ensure_columns($pdo, 'wsm_ai_taches', [
         'a_valider_at' => ['DATETIME NULL', 'TEXT NULL'],   // base d'avant les résultats : l'instant où la tâche attend sa validation
     ]);
@@ -1058,6 +1060,10 @@ function wsm_ai_fonctions(PDO $pdo, array $poste): array {
         $apis = $c === null ? [] : wsm_ai_apis_du_poste($pdo, (int) $poste['firma_id'], (int) $poste['id'], (string) $c);
         $f['dispo'] = $c === null || $apis !== [];
         $f['apis'] = array_column($apis, 'nom');
+        if (($f['id'] ?? '') === 'verifier-pages') {   // pas une API du client : propriétaire, charte remplie, page Facebook liée
+            $raison = wsm_ai_fb_indispo($pdo, (int) $poste['firma_id']);
+            if ($raison !== '') { $f['dispo'] = false; $f['raison'] = $raison; $out[] = $f; continue; }
+        }
         $f['raison'] = $f['dispo'] ? '' : wsm_ai_t('Nécessite une API « %s » : ajoutez-la dans Connexions (Swagger, URL, jeton), testez-la et ouvrez-la à cet agent. En attendant, demandez un brouillon et envoyez-le vous-même.',
                                                     $conn[$c]['nom'] ?? $c);
         $out[] = $f;
@@ -1400,7 +1406,10 @@ function wsm_ai_tache_creer(PDO $pdo, array $firma, array $poste, array $membre,
         ? max(1, (int) ceil(((8000 * $profil['prix_in'] + $profil['max_tokens'] * $profil['prix_out']) / 1e6) / max(0.0001, wsm_ai_param($pdo, 'credit_usd'))))
         : 1;
     // Avec des API branchées, la tâche fait plusieurs allers-retours : on réserve davantage.
-    if ($mode === 'claude' && wsm_ai_apis_du_poste($pdo, (int) $firma['id'], (int) $poste['id'])) $estime *= 3;
+    // verifier-pages : un lot de posts (borné plus bas par ce qui reste), pas d'API du client. En démonstration ou en test (chemin démo) : comme les autres tâches démo.
+    $lotFb = $fonction === 'verifier-pages' && $mode === 'claude' && !$test;
+    if ($fonction === 'verifier-pages') { if (!$lotFb) $estime = 1; }
+    elseif ($mode === 'claude' && wsm_ai_apis_du_poste($pdo, (int) $firma['id'], (int) $poste['id'])) $estime *= 3;
     $now = wsm_ai_maintenant();
 
     $pdo->beginTransaction();
@@ -1409,6 +1418,22 @@ function wsm_ai_tache_creer(PDO $pdo, array $firma, array $poste, array $membre,
         if (wsm_ai_mysql()) $pdo->prepare("SELECT id FROM wsm_ai_postes WHERE id = ? FOR UPDATE")->execute([(int) $poste['id']]);
         // Le solde de l'entreprise est lu sous le même verrou : deux tâches ne réservent pas le même argent.
         if (wsm_ai_mysql()) $pdo->prepare("SELECT id FROM wsm_ai_firmy WHERE id = ? FOR UPDATE")->execute([(int) $firma['id']]);
+        // Une seule vérification de pages à la fois par client : deux passages ne proposent jamais le même post.
+        if ($fonction === 'verifier-pages') {
+            $enc = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_taches WHERE firma_id = ? AND fonction = 'verifier-pages' AND statut = 'en_cours'");
+            $enc->execute([(int) $firma['id']]);
+            if ((int) $enc->fetchColumn() > 0) {
+                $pdo->rollBack();
+                return [false, wsm_ai_t('Une vérification des pages est déjà en cours : attendez sa fin.'), 0];
+            }
+        }
+        if ($lotFb) {   // la réservation : un lot de WSM_AI_FB_LOT posts, ramené au nombre entier de posts que le reste du poste couvre (au moins un)
+            for ($n = WSM_AI_FB_LOT; $n >= 1; $n--) {
+                $estime = wsm_ai_fb_estime_credits($pdo, $profil, $n);
+                if (wsm_ai_couverture($pdo, $firma, $poste, $estime)['ok'] && !((int) $firma['budget_global'] > 0 && wsm_ai_conso_mois_firma($pdo, (int) $firma['id']) + $estime > (int) $firma['budget_global'])) break;
+            }
+            if ($n < 1) $estime = wsm_ai_fb_estime_credits($pdo, $profil, 1);   // pas même un post : le refus habituel (budget, solde, plafond)
+        }
         $cv = wsm_ai_couverture($pdo, $firma, $poste, $estime);
         $plafondAtteint = (int) $firma['budget_global'] > 0 && wsm_ai_conso_mois_firma($pdo, (int) $firma['id']) + $estime > (int) $firma['budget_global'];
         if (!$cv['ok']) {
@@ -1577,12 +1602,14 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
     if (!$t || $t['statut'] !== 'en_cours') return [false, wsm_ai_t('Tâche introuvable ou déjà traitée.')];
     $firma = wsm_ai_firma($pdo, (int) $t['firma_id']);
     $poste = $firma ? wsm_ai_poste($pdo, (int) $firma['id'], (int) $t['poste_id']) : null;
-    $finir = function (string $statut, array $set = []) use ($pdo, $id): void {
+    $finir = function (string $statut, array $set = []) use ($pdo, $id): int {
         $cols = ['statut = ?', 'credits_reserves = 0', 'solde_reserve = 0', 'updated_at = ?'];
         $vals = [$statut, wsm_ai_maintenant()];
         foreach ($set as $k => $v) { $cols[] = "$k = ?"; $vals[] = $v; }
         $vals[] = $id;
-        $pdo->prepare("UPDATE wsm_ai_taches SET " . implode(', ', $cols) . " WHERE id = ? AND statut = 'en_cours'")->execute($vals);
+        $u = $pdo->prepare("UPDATE wsm_ai_taches SET " . implode(', ', $cols) . " WHERE id = ? AND statut = 'en_cours'");
+        $u->execute($vals);
+        return $u->rowCount();   // 0 : la tâche n'était plus en cours (nettoyage des tâches interrompues)
     };
     if (!$firma || !$poste || !$poste['agent']) { $finir('echouee', ['erreur' => wsm_ai_t('Agent ou entreprise introuvable.')]); return [false, wsm_ai_t('Agent introuvable.')]; }
     $e = wsm_ai_poste_etat($pdo, $firma, $poste);
@@ -1591,6 +1618,8 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
     $fn = null;
     foreach (wsm_ai_fonctions($pdo, $poste) as $f) if ($f['id'] === $t['fonction']) $fn = $f;
     if (!$fn || !$fn['dispo']) { $finir('echouee', ['erreur' => wsm_ai_t('Fonction indisponible.')]); return [false, wsm_ai_t('Fonction indisponible.')]; }
+
+    if ($t['fonction'] === 'verifier-pages') return wsm_ai_fb_tache_executer($pdo, $t, $firma, $poste, $fn, $finir);
 
     $sources = wsm_ai_sources_pour($pdo, (int) $firma['id'], (int) $poste['id'], (string) $t['demande']);
     $credits = 1; $tin = 0; $tout = 0; $cout = 0; $modele = 'démonstration';
@@ -1744,7 +1773,7 @@ function wsm_ai_alertes_budget(PDO $pdo, array $firma, array $poste): void {
  *   · un texte sans API (e-mail, publication…) devient « à envoyer par vous ».
  * $appelsEdites : index => JSON des arguments corrigés.
  */
-function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, string $decision, string $contenu = '', string $commentaire = '', array $appelsEdites = []): array {
+function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, string $decision, string $contenu = '', string $commentaire = '', array $appelsEdites = [], ?array $retenus = null): array {
     $t = wsm_ai_tache($pdo, (int) $firma['id'], $tacheId);
     if (!$t) return [false, wsm_ai_t('Tâche introuvable.')];
     $poste = wsm_ai_poste($pdo, (int) $firma['id'], (int) $t['poste_id']);
@@ -1752,6 +1781,7 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     if ($t['action_statut'] !== 'a_valider') return [false, wsm_ai_t('Cette action a déjà été traitée.')];
     $exp = (int) wsm_ai_param($pdo, 'validation_heures');
     if (strtotime((string) $t['updated_at']) < time() - $exp * 3600) {
+        wsm_ai_fb_proposition_rendre($pdo, "id = ?", [$tacheId]);
         $pdo->prepare("UPDATE wsm_ai_taches SET action_statut = 'expiree', statut = 'annulee', updated_at = ? WHERE id = ? AND action_statut = 'a_valider'")
             ->execute([wsm_ai_maintenant(), $tacheId]);
         return [false, wsm_ai_t("Validation expirée (plus de %s heures) : rien n'a été envoyé.", $exp)];
@@ -1762,6 +1792,7 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     $proposes = $appels;   // les appels tels que l'agent les a proposés, avant toute correction du valideur
     if ($decision === 'approuver' && $appels) {
         foreach ($appels as $i => $a) {
+            if (($a['op'] ?? '') === 'fb_supprimer') continue;   // appel interne : ni correction, ni données masquées à remplacer
             if (isset($appelsEdites[$i]) && trim((string) $appelsEdites[$i]) !== '') {
                 $j = json_decode((string) $appelsEdites[$i], true);
                 if (!is_array($j)) return [false, wsm_ai_t('Appel n° %s : arguments JSON invalides.', $i + 1)];
@@ -1784,9 +1815,27 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
                        mb_substr($commentaire, 0, 500), wsm_ai_maintenant()]);
     } catch (Throwable $e) { /* la décision est déjà écrite sur la tâche */ }
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'validation_' . $decision, "tâche #$tacheId");
-    if ($decision === 'refuser') return [true, wsm_ai_t('Refusé. Rien n\'a été envoyé.')];
+    if ($decision === 'refuser') {
+        wsm_ai_fb_garder($pdo, $firma, $appels);   // les posts proposés ne seront plus reproposés
+        return [true, wsm_ai_t('Refusé. Rien n\'a été envoyé.')];
+    }
     if (!$appels) return [true, wsm_ai_t('Approuvé. Aucune API n\'est branchée pour cette action : copiez le contenu et envoyez-le vous-même, Trooper n\'a rien envoyé.')];
-    $res = wsm_ai_api_executer_proposes($pdo, $firma, (int) $poste['id'], $appels);
+    // Posts Facebook : seuls les index cochés partent (null = tous) ; les autres sont gardés, jamais supprimés ni reproposés.
+    $aDesFb = (bool) array_filter($appels, fn($a) => ($a['op'] ?? '') === 'fb_supprimer');
+    if ($retenus === null && $aDesFb) $retenus = [];   // jamais « tout » par oubli : une suppression Facebook est définitive
+    $cochesOk = $retenus === null ? null : array_flip(array_filter($retenus, fn($v) => is_int($v) && $v >= 0 && $v < count($appels)));
+    $aExecuter = []; $gardes = [];
+    foreach ($appels as $i => $a) {
+        if (($a['op'] ?? '') === 'fb_supprimer' && $cochesOk !== null && !isset($cochesOk[$i])) $gardes[$i] = $a; else $aExecuter[$i] = $a;
+    }
+    wsm_ai_fb_garder($pdo, $firma, $gardes);
+    $faits = wsm_ai_api_executer_proposes($pdo, $firma, (int) $poste['id'], array_values($aExecuter));
+    $res = []; $k = 0;
+    foreach ($appels as $i => $a) {
+        $res[] = isset($gardes[$i])
+            ? ['api' => (string) ($a['api'] ?? ''), 'methode' => (string) ($a['methode'] ?? ''), 'chemin' => (string) ($a['chemin'] ?? ''), 'code' => 0, 'ok' => true, 'detail' => wsm_ai_t('Gardé'), 'etat' => 'garde']
+            : $faits[$k++];
+    }
     $ok = count(array_filter($res, fn($r) => $r['ok']));
     $action['appels_proposes'] ??= $proposes;   // pour mesurer la part modifiée (résultats)
     $action['contenu_valide'] = $final;
@@ -1794,6 +1843,11 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     $action['resultats'] = $res;
     $pdo->prepare("UPDATE wsm_ai_taches SET action_json = ?, action_statut = ?, updated_at = ? WHERE id = ?")
         ->execute([json_encode($action, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $ok === count($res) ? 'executee' : 'echec_partiel', wsm_ai_maintenant(), $tacheId]);
+    if ($appels && !array_filter($appels, fn($a) => ($a['op'] ?? '') !== 'fb_supprimer')) {   // une tâche de vérification des pages : on parle de posts, pas d'appels
+        $sup = count(array_filter(array_keys($res), fn($i) => $res[$i]['ok'] && !isset($gardes[$i]) && empty($appels[$i]['args']['demo'])));
+        return [$ok === count($res), wsm_ai_t('Approuvé : %s post(s) supprimé(s) sur Facebook, %s gardé(s).', $sup, count($gardes))
+            . ($ok < count($res) ? ' ' . wsm_ai_t('Voir le détail des échecs ci-dessous.') : '')];
+    }
     return [$ok === count($res), wsm_ai_t('Approuvé : %s appel(s) sur %s exécuté(s) avec succès.', $ok, count($res))
         . ($ok < count($res) ? ' ' . wsm_ai_t('Voir le détail des échecs ci-dessous.') : '')];
 }
@@ -1918,6 +1972,8 @@ function wsm_ai_nettoyer_tests(PDO $pdo, array $firma, array $membre): array {
 function wsm_ai_effacer_historique(PDO $pdo, array $firma, array $membre, int $posteId): array {
     if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Réservé aux administrateurs.')];
     if (!wsm_ai_poste($pdo, (int) $firma['id'], $posteId)) return [false, wsm_ai_t('Agent introuvable.')];
+    // Les posts proposés par une vérification encore à valider ne restent pas « proposés » pour toujours : ils redeviennent proposables.
+    wsm_ai_fb_proposition_rendre($pdo, "firma_id = ? AND poste_id = ? AND statut <> 'en_cours'", [(int) $firma['id'], $posteId]);
     $pdo->prepare("DELETE FROM wsm_ai_validations WHERE firma_id = ? AND tache_id IN (SELECT id FROM wsm_ai_taches WHERE firma_id = ? AND poste_id = ?)")
         ->execute([(int) $firma['id'], (int) $firma['id'], $posteId]);
     $st = $pdo->prepare("DELETE FROM wsm_ai_taches WHERE firma_id = ? AND poste_id = ? AND statut <> 'en_cours'");
@@ -2039,6 +2095,7 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
     }
     // 4. Validations expirées : rien ne part.
     $exp = wsm_ai_maintenant($now - (int) wsm_ai_param($pdo, 'validation_heures') * 3600);
+    wsm_ai_fb_proposition_rendre($pdo, "updated_at < ?", [$exp]);
     $u = $pdo->prepare("UPDATE wsm_ai_taches SET action_statut = 'expiree', statut = 'annulee', updated_at = ? WHERE action_statut = 'a_valider' AND updated_at < ?");
     $u->execute([$maint, $exp]);
     $n['validations_expirees'] = $u->rowCount();
@@ -2124,6 +2181,7 @@ function wsm_ai_fin_acces(PDO $pdo, int $firmaId, string $maint): void {
     $pdo->prepare("UPDATE wsm_ai_automatisations SET actif = 0, updated_at = ? WHERE firma_id = ? AND actif = 1")->execute([$maint, $firmaId]);
     $pdo->prepare("UPDATE wsm_ai_taches SET statut = 'annulee', erreur = 'Accès terminé avant le démarrage.', credits_reserves = 0, solde_reserve = 0, updated_at = ? WHERE firma_id = ? AND statut = 'en_attente'")
         ->execute([$maint, $firmaId]);
+    wsm_ai_fb_proposition_rendre($pdo, "firma_id = ?", [$firmaId]);
     $pdo->prepare("UPDATE wsm_ai_taches SET action_statut = 'expiree', statut = 'annulee', updated_at = ? WHERE firma_id = ? AND action_statut = 'a_valider'")->execute([$maint, $firmaId]);
 }
 

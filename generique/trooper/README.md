@@ -200,6 +200,42 @@ Captures (bureau 1280 px et iPhone 13, en polonais, français, anglais et
 néerlandais) dans `docs/trooper-solde/` : `conso-<bureau|iphone13>-<lang>.png`
 (Consommation avec un solde) et `recharge-…` (la page Recharger).
 
+## Vérification des pages Facebook liées
+
+Le community manager de la marque vérifie les posts des pages Facebook liées
+contre la charte. Rien n'est supprimé sans validation humaine.
+
+- **Jeton de page** : il faut un jeton de page longue durée, avec les
+  permissions `pages_read_engagement` et `pages_manage_posts`. D'une manière
+  générale, il s'obtient dans Meta Business Suite ou dans le Graph API Explorer,
+  en générant un jeton pour la page puis en l'échangeant contre un jeton longue
+  durée. Il est chiffré en base et ne ressort jamais dans une page, un journal
+  ou un export.
+- **Qui lie** : les admins du propriétaire de la marque, pour la page de la
+  marque et pour les magasins qu'ils exploitent eux-mêmes ; les admins d'un
+  franchisé, pour son propre magasin, avec une case de consentement obligatoire.
+  Relier la même page conserve ses verdicts.
+- **Qui valide** : les membres du client propriétaire qui peuvent valider pour
+  le poste.
+- **Lots** : 25 posts au plus par tâche. Le premier passage lit les 100 derniers
+  posts, les suivants lisent les nouveaux ; une page inachevée reprend où elle
+  s'est arrêtée. Les verdicts sont conforme, non conforme et illisible ; un
+  post illisible est revérifié et jamais proposé à la suppression.
+- **Suppression** : définitive sur Facebook, après validation. Les posts non
+  cochés sont gardés et jamais reproposés, et un refus garde tout. Une
+  validation expirée reproposera ses posts plus tard, comme un échec passager
+  de Facebook. Un refus de Facebook marque le post en échec ; avant de
+  le dire « déjà supprimé », le serveur le confirme par une lecture.
+- **Erreurs de page** : seule une erreur Graph 4xx autre que 429 met la page en
+  erreur ; il faut alors la relier.
+- **Crédits** : la réserve est l'estimation par post multipliée par 25, plafonnée
+  à ce qui reste, avec une seule tâche à la fois par client.
+- **Limites** : Facebook seulement, et seulement les posts de la page.
+- **Démonstration** : un rapport et une proposition d'exemple ; rien n'est jamais
+  supprimé en mode démonstration.
+- **Console** : la fiche marque montre le tableau « Strony Facebook » (magasin,
+  page, statut, dernier passage), sans jeton.
+
 ## Connexion par code SMS
 
 L'espace client s'ouvre par **un numéro de portable et un code à 6 chiffres reçu

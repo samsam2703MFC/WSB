@@ -2003,6 +2003,43 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_reglages` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `ux_wsm_ai_reglages` (`niveau`, `cible`, `cle`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_pages_fb` (
+  `id`                 INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `marque_id`          INT UNSIGNED NOT NULL DEFAULT 0,
+  `magasin_id`         INT UNSIGNED NOT NULL DEFAULT 0,
+  `firma_id`           INT UNSIGNED NOT NULL DEFAULT 0,
+  `page_id`            VARCHAR(40)  NOT NULL DEFAULT '',
+  `nom`                VARCHAR(200) NOT NULL DEFAULT '',
+  `jeton`              VARCHAR(1000) NOT NULL DEFAULT '',
+  `statut`             VARCHAR(10)  NOT NULL DEFAULT 'ok',
+  `erreur`             VARCHAR(500) NOT NULL DEFAULT '',
+  `accord_at`          DATETIME NULL,
+  `accord_par`         VARCHAR(200) NOT NULL DEFAULT '',
+  `dernier_passage_at` DATETIME NULL,
+  `reprise`            TINYINT(1) NOT NULL DEFAULT 0,
+  `created_at`         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_pages_fb` (`marque_id`, `magasin_id`),
+  KEY `ix_wsm_ai_pages_fb_firma` (`firma_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_posts_fb` (
+  `id`          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `page_ref`    INT UNSIGNED NOT NULL DEFAULT 0,
+  `post_id`     VARCHAR(80)  NOT NULL DEFAULT '',
+  `lien`        VARCHAR(500) NOT NULL DEFAULT '',
+  `extrait`     VARCHAR(300) NOT NULL DEFAULT '',
+  `cree_le`     DATETIME NULL,
+  `verdict`     VARCHAR(20)  NOT NULL DEFAULT '',
+  `ecarts_json` TEXT NULL,
+  `tache_id`    INT UNSIGNED NOT NULL DEFAULT 0,
+  `verifie_at`  DATETIME NULL,
+  `retrait`     VARCHAR(10)  NOT NULL DEFAULT '',
+  `retrait_at`  DATETIME NULL,
+  `image_ignoree` TINYINT(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_posts_fb` (`page_ref`, `post_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `wsm_ai_journal` (
   `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `firma_id`   INT UNSIGNED NOT NULL DEFAULT 0,

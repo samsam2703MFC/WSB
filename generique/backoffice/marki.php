@@ -293,6 +293,26 @@ else:
     <?php endif; ?>
   </div>
 
+  <?php $stronyFb = wsm_ai_fb_pages($pdo, $mid); ?>
+  <div class="panel">
+    <h2>Strony Facebook</h2>
+    <?php if (!$stronyFb): ?><p class="muted">Brak powiązanych stron.</p><?php else: ?>
+    <div class="tablewrap"><table class="rwd">
+      <thead><tr><th>Sklep</th><th>Nazwa strony</th><th>Status</th><th>Ostatnie przejście</th></tr></thead>
+      <tbody>
+      <?php foreach ($stronyFb as $f): ?>
+      <tr>
+        <td data-l="Sklep"><?= (int) $f['magasin_id'] === 0 ? 'Marka' : h((string) $f['magasin_nom']) ?></td>
+        <td data-l="Nazwa strony"><b><?= h((string) $f['nom']) ?></b></td>
+        <td data-l="Status"><?= h((string) $f['statut']) ?><?= (string) $f['erreur'] !== '' ? ' <span class="muted">' . h(mb_substr((string) $f['erreur'], 0, 80)) . '</span>' : '' ?></td>
+        <td data-l="Ostatnie przejście"><?= (string) ($f['dernier_passage_at'] ?? '') !== '' ? h((string) $f['dernier_passage_at']) : '<span class="muted">brak</span>' ?></td>
+      </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table></div>
+    <?php endif; ?>
+  </div>
+
   <?php if ($bezWlasciciela): ?>
   <div class="panel">
     <h2>Karta marki</h2>

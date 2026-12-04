@@ -61,6 +61,12 @@ if (tr_post()) {
             [$ok, $msg] = [true, t('Proposition écartée : la charte n\'a pas changé.')];
         }
         tr_aller('marque', [], $msg, $ok ? 'ok' : 'err');
+    } elseif (isset($_POST['fb_lier']) || isset($_POST['fb_delier'])) {
+        // La page Facebook de la marque (magasin 0) : le propriétaire seul ; la bibliothèque revérifie. Le jeton n'est jamais renvoyé à l'écran.
+        if (!$proprio) tr_aller('marque', [], t('Seul le propriétaire de la marque lie la page de la marque.'), 'err');
+        if (isset($_POST['fb_delier'])) [$ok, $msg] = wsm_ai_fb_delier($pdo, $f, $m, 0);
+        else [$ok, $msg] = wsm_ai_fb_lier($pdo, $f, $m, 0, tr_champ('page_id'), tr_champ('jeton'), false);
+        tr_aller('marque', [], $msg, $ok ? 'ok' : 'err');
     } elseif (isset($_POST['inviter'])) {
         [$ok, $msg, $secours] = wsm_ai_invitation_creer($pdo, $f, $m, tr_champ('email'), tr_champ('entreprise'),
             array_map('intval', array_filter((array) ($_POST['magasins'] ?? []), 'is_string')));
@@ -90,6 +96,10 @@ if (tr_post()) {
     }
 }
 
+$pagesFb = $proprio ? wsm_ai_fb_pages($pdo, $mid) : [];
+$pageMarque = null; $pagesMagasins = [];
+foreach ($pagesFb as $pg) { if ((int) $pg['magasin_id'] === 0) $pageMarque = $pg; else $pagesMagasins[] = $pg; }
+$peutFb = $proprio && wsm_ai_fb_peut_lier($pdo, $f, $m, 0)[0];
 $invitations = $proprio ? wsm_ai_invitations_en_attente($pdo, $mid) : [];
 $reseau = $proprio && ($autres || $invitations || isset($_GET['reseau']) || isset($_POST['inviter']));
 $magasins = $reseau ? wsm_ai_magasins($pdo, $f) : [];
@@ -288,6 +298,36 @@ tr_head(t('Marque'), $ctx, 'marque');
       </ul>
       <p class="doux petit"><?= $proprio ? th('Les logos se choisissent dans la <a href="%s">médiathèque</a>.', tr_url('mediatheque')) : e(t('Fournis par la marque.')) ?></p>
     </section>
+    <?php if ($proprio): ?>
+    <section class="carte">
+      <h2><?= e(t('Page Facebook de la marque')) ?></h2>
+      <?php if (!$pageMarque): ?><p><?= tr_tag(t('Aucune page liée')) ?></p>
+      <?php elseif ((string) $pageMarque['statut'] === 'ok'): ?><p><?= tr_tag(t('Page liée'), 'ok') ?> <b><?= e($pageMarque['nom']) ?></b></p>
+      <?php else: ?><p><?= tr_tag(t('Page en erreur'), 'err') ?> <b><?= e($pageMarque['nom']) ?></b><br><small class="doux"><?= e($pageMarque['erreur']) ?></small></p>
+      <?php endif; ?>
+      <?php if ($peutFb): ?>
+      <form method="post" class="pile"><?= tr_csrf_field() ?>
+        <label><?= e(t('Identifiant de la page')) ?> <input type="text" name="page_id" inputmode="numeric" maxlength="30" required></label>
+        <label><?= e(t('Jeton d\'accès de la page')) ?> <input name="jeton" type="password" autocomplete="off" maxlength="500" required></label>
+        <p class="doux petit"><?= e(t('Meta Business Suite ou l\'explorateur de l\'API Graph : un jeton de page longue durée avec les droits de lecture et de gestion des posts.')) ?></p>
+        <div class="actions"><button class="btn" name="fb_lier" value="1" type="submit"><?= e($pageMarque ? t('Remplacer la page') : t('Lier cette page')) ?></button></div>
+      </form>
+      <?php if ($pageMarque): ?>
+      <form method="post" class="actions"><?= tr_csrf_field() ?>
+        <button class="lien danger" name="fb_delier" value="1" type="submit" onclick="return confirm(<?= e(json_encode(t('Délier la page %s ?', $pageMarque['nom']), JSON_UNESCAPED_UNICODE)) ?>)"><?= e(t('Délier la page')) ?></button></form>
+      <?php endif; ?>
+      <?php endif; ?>
+      <?php if ($pagesMagasins): ?>
+      <h3><?= e(t('Pages des magasins')) ?></h3>
+      <ul>
+      <?php foreach ($pagesMagasins as $pg): ?>
+        <li><b><?= e($pg['magasin_nom']) ?></b> : <?= e($pg['nom']) ?> <?= (string) $pg['statut'] === 'ok' ? tr_tag(t('Page liée'), 'ok') : tr_tag(t('Page en erreur'), 'err') . ' <small class="doux">' . e($pg['erreur']) . '</small>' ?></li>
+      <?php endforeach; ?>
+      </ul>
+      <p class="doux petit"><?= th('Chaque page de magasin se lie ou se délie dans <a href="%s">Magasins</a>.', tr_url('magasins')) ?></p>
+      <?php endif; ?>
+    </section>
+    <?php endif; ?>
     <?php if (!$proprio && tr_proprio($ctx)): ?>
     <section class="carte zone-danger">
       <h2><?= e(t('Quitter la marque')) ?></h2>
