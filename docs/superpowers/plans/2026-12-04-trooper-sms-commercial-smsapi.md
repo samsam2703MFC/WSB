@@ -37,7 +37,7 @@
   - `WSM_AI_SMSC_MAX_PARTIES = 2` parties SMS par message, ligne STOP comprise.
   - Heures d'envoi : `wsm_sms_godziny_ok()` (8 h à 21 h, Varsovie). Hors des heures, la ligne attend.
   - Une ligne en attente depuis plus de `WSM_SMS_AGE_J` (3) jours passe `echec`.
-  - Identifiant d'envoi SMSAPI : `idx = 'trsms' . <id de la ligne wsm_ai_sms_envois>`, avec `check_idx`.
+  - Identifiant d'envoi SMSAPI : `idx = 'trsms' . <id de la ligne wsm_ai_sms_envois>`, avec `check_idx` (revue finale : préfixe propre à l'installation ajouté après `trsms`).
   - Pays : ceux de `WSM_AI_PAYS_SMS`, lus par `wsm_ai_tel($saisi, $langueInterface)`.
   - Expéditeur d'une entreprise : `/^(?=.*[A-Za-z])[A-Za-z0-9]{1,11}$/` ; vide = `wsm_sms_cfg()['nadawca']`.
   - Paramètre console `sms_partie_pln` : `[0.20, 'Koszt jednej części SMS (zł, przed marżą)', 0.01, 5]` dans `WSM_AI_PARAMS`.

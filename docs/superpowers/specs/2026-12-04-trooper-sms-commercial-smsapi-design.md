@@ -70,7 +70,8 @@ Anti-objectifs (échec même si ça marche) :
   sans compte qui marque le contact désinscrit, dans la langue du contact ; un
   membre peut aussi le désinscrire à la main. Une désinscription est
   définitive pour ce numéro dans cette entreprise (réinscription seulement par
-  un nouvel accord explicite).
+  un nouvel accord explicite). Effacer un contact désinscrit garde une
+  empreinte de son numéro (sans le numéro en clair) pour que l'opposition tienne.
 
 ### 5.3 La fonction
 
@@ -84,7 +85,10 @@ Anti-objectifs (échec même si ça marche) :
   parties et coût affichés).
 - À l'exécution, le serveur revérifie : contact de cette entreprise, accord,
   non désinscrit, numéro valide. Hors des heures, l'envoi attend 8 h.
-- Un identifiant d'envoi unique (`idx` SMSAPI) empêche un double envoi.
+- Un identifiant d'envoi unique (`idx` SMSAPI, propre à l'installation)
+  empêche un double envoi. Le serveur revérifie aussi, avant l'envoi, que
+  l'entreprise, le poste et l'agent sont actifs et que le plafond mensuel de
+  l'entreprise n'est pas atteint.
 
 ### 5.4 Coût
 
@@ -94,7 +98,9 @@ Anti-objectifs (échec même si ça marche) :
 
 ### 5.5 Démonstration et essai
 
-- Sans SMSAPI ou en démo : aucun envoi, résultat marqué démonstration.
+- En démo : aucun envoi, résultat marqué démonstration. Si SMSAPI est coupé
+  pour une entreprise réelle, la ligne attend (au plus 3 jours) au lieu de
+  passer en démonstration.
   Pendant l'essai : envoi seulement vers le téléphone vérifié du membre.
 
 ## 6. Laissé au constructeur
