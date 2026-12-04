@@ -157,6 +157,55 @@ ok('export de A sans stop_code de A', !str_contains(json_encode($e), $code));
 ok('purge', $o === true);
 ok('plus de contact pour A, B intact', $cnt($idA) === 0 && $cnt($idB) === 1);
 
+echo "\n-- 10. corrections de la revue (tâche 1) --\n";
+// A a été purgée en 9 : une entreprise neuve, franchisée de la même marque.
+$idC = wsm_ai_firma_creer($pdo, 'Franchisé C', 'c@atelier.test', 'essai');
+$pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ? WHERE id = ?")->execute([$marqueId, $idC]);
+$fC = wsm_ai_firma($pdo, $idC); $mC = wsm_ai_membre($pdo, $idC, 'c@atelier.test');
+[, , $lille] = wsm_ai_magasin_enregistrer($pdo, $fr, $mFr, ['nom' => 'Lille', 'firma_id' => $idC]);
+[$o, , $idL] = wsm_ai_smsc_enregistrer($pdo, $fC, $mC, ['telephone' => '+48 602 000 001', 'magasin_id' => $lille] + $base);
+ok('contact avec magasin : le nom du magasin est lu', $o === true && (wsm_ai_smsc_contacts($pdo, $idC)[0]['magasin_nom'] ?? '') === 'Lille');
+$cL = wsm_ai_smsc_contact($pdo, $idC, $idL);
+wsm_ai_smsc_stop($pdo, (string) $cL['stop_code']);
+$act = $pdo->query("SELECT acteur FROM wsm_ai_journal WHERE action = 'sms_contact_desinscrit' ORDER BY id DESC LIMIT 1")->fetchColumn();
+ok('le lien STOP journalise l\'acteur « lien »', $act === 'lien', $act);
+wsm_ai_magasin_enregistrer($pdo, $fr, $mFr, ['nom' => 'Lille', 'firma_id' => $idB], $lille);
+ok('un magasin confié à un autre franchisé n\'affiche plus son nom', (wsm_ai_smsc_contacts($pdo, $idC)[0]['magasin_nom'] ?? 'x') === '', wsm_ai_smsc_contacts($pdo, $idC));
+$logf = "$tmp/erreurs.log";
+$ancien = ini_set('error_log', $logf);
+$pdo->exec("CREATE TRIGGER t_sms_boum BEFORE INSERT ON wsm_ai_sms_contacts BEGIN SELECT RAISE(ABORT, 'boum'); END");
+[$o] = wsm_ai_smsc_enregistrer($pdo, $fC, $mC, ['telephone' => '+48 603 111 222'] + $base);
+$pdo->exec("DROP TRIGGER t_sms_boum");
+ini_set('error_log', (string) $ancien);
+$log = is_file($logf) ? (string) file_get_contents($logf) : '';
+ok('erreur SQL autre qu\'un doublon de code : refus, journalisée une seule fois, sans numéro', $o === false && substr_count($log, 'smsc') === 1 && !str_contains($log, '603') && !str_contains($log, '111 222'), $log);
+
+echo "\n-- 11. pages (sources) --\n";
+$gen = dirname(__DIR__, 3);
+$srcC = (string) file_get_contents("$gen/trooper/pages/contacts.php");
+$srcS = (string) file_get_contents("$gen/trooper/pages/stop.php");
+$srcI = (string) file_get_contents("$gen/trooper/index.php");
+$srcL = (string) file_get_contents("$gen/trooper/lib.php");
+ok('contacts.php appelle enregistrer, desinscrire, effacer, tel_masque', str_contains($srcC, 'wsm_ai_smsc_enregistrer(') && str_contains($srcC, 'wsm_ai_smsc_desinscrire(') && str_contains($srcC, 'wsm_ai_smsc_effacer(') && str_contains($srcC, 'wsm_ai_tel_masque('));
+ok('contacts.php : texte exact de l\'accord et case required', str_contains($srcC, 'Ce contact a accepté de recevoir nos SMS') && preg_match('/name="accord"[^>]*required|required[^>]*name="accord"/', $srcC) === 1);
+ok('contacts.php : case « Nouvel accord explicite » (reinscrire), non cochée', str_contains($srcC, 'name="reinscrire"') && str_contains($srcC, 'Nouvel accord explicite') && !preg_match('/name="reinscrire"[^>]*checked/', $srcC));
+ok('contacts.php : langue_interface = wsm_ai_langue()', str_contains($srcC, "'langue_interface' => wsm_ai_langue()"));
+ok('contacts.php : accès refusé sans wsm_ai_smsc_peut', str_contains($srcC, 'wsm_ai_smsc_peut(') && str_contains($srcC, "tr_aller('accueil'"));
+ok('contacts.php n\'affiche pas stop_code', !str_contains($srcC, 'stop_code'));
+ok('stop.php : par_code en GET, stop seulement sous tr_post()', str_contains($srcS, 'wsm_ai_smsc_par_code(') && preg_match('/tr_post\(\)\)\s*\{[^}]*wsm_ai_smsc_stop\(/s', $srcS) === 1 && substr_count($srcS, 'wsm_ai_smsc_stop(') === 1);
+ok('stop.php : langue du contact', str_contains($srcS, "wsm_ai_langue(\$contact['langue'])") || str_contains($srcS, "wsm_ai_langue((string) \$contact['langue'])"));
+ok('stop.php : textes exacts', str_contains($srcS, 'Ce lien n\\\'est pas valable.') && str_contains($srcS, 'C\\\'est fait : vous ne recevrez plus de SMS de %s.'));
+ok('index.php : stop publique et page connue', preg_match('/TR_PUBLIQUES = \[[^\]]*\'stop\'/', $srcI) === 1 && preg_match('/TR_PAGES = \[[^\]]*\'stop\'[^\]]*\'contacts\'|TR_PAGES = \[[^\]]*\'contacts\'[^\]]*\'stop\'/s', $srcI) === 1);
+ok('lib.php : menu « Contacts SMS » et libellés de journal', str_contains($srcL, "t('Contacts SMS')") && str_contains($srcL, 'wsm_ai_smsc_peut(') && preg_match("/'sms_contact_ajoute' =>.*'sms_contact_desinscrit' =>.*'sms_contact_efface' =>.*'sms_envoye' =>.*'sms_echec' =>/s", $srcL) === 1);
+$ok11 = true; $det = [];
+foreach (['pl', 'en', 'nl'] as $l) {
+    $d = include dirname(__DIR__) . "/agenci_lang/$l.php";
+    foreach (['Contacts SMS', 'Ce contact a accepté de recevoir nos SMS', 'Ce lien n\'est pas valable.', 'C\'est fait : vous ne recevrez plus de SMS de %s.', 'Nouvel accord explicite', 'Formulaire', 'En magasin'] as $k) {
+        if (empty($d[$k]) || $d[$k] === $k || str_contains((string) $d[$k], '—')) { $ok11 = false; $det[] = "$l:$k"; }
+    }
+}
+ok('traductions pl/en/nl présentes, sans tiret cadratin', $ok11, $det);
+
 
 echo "\n$pass réussis, $fail échoués\n";
 exit($fail ? 1 : 0);

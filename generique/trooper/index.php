@@ -29,10 +29,10 @@ if (!wsm_ai_wlaczone($pdo)) {
     exit;
 }
 
-const TR_PUBLIQUES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre', 'code'];
-const TR_PAGES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre', 'code', 'portable', 'choisir',
+const TR_PUBLIQUES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre', 'code', 'stop'];
+const TR_PAGES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre', 'code', 'stop', 'portable', 'choisir',
                   'accueil', 'mes-agents', 'agent', 'taches', 'tache', 'validations', 'automatisations',
-                  'admin', 'entreprise', 'marque', 'mediatheque', 'media', 'magasins', 'agents', 'poste', 'connaissances', 'connexions', 'equipe', 'conso', 'recharge', 'abonnement', 'confidentialite', 'export', 'envoi'];
+                  'admin', 'entreprise', 'marque', 'mediatheque', 'media', 'magasins', 'agents', 'poste', 'connaissances', 'connexions', 'equipe', 'conso', 'recharge', 'abonnement', 'confidentialite', 'export', 'envoi', 'contacts'];
 
 $p = is_string($_GET['p'] ?? null) ? $_GET['p'] : '';
 $ctx = tr_ctx();
@@ -57,7 +57,7 @@ if (tr_post()) {
     // Un envoi plus lourd que ce que PHP accepte arrive VIDE (ni champs ni jeton) : le dire, plutôt que « la page a expiré ».
     if (!$_POST && !$_FILES && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) tr_aller($p, [], t('L\'envoi est trop lourd pour le serveur : choisissez un fichier plus léger.'), 'err');
     $garder = in_array($p, ['rejoindre', 'essai'], true) && is_string($_GET['i'] ?? null) && $_GET['i'] !== '' ? ['i' => $_GET['i']] : [];
-    if (!tr_csrf_ok()) { http_response_code(400); tr_aller($p === 'lien' ? 'connexion' : $p, $garder, t('La page a expiré : recommencez.'), 'err'); }
+    if (!tr_csrf_ok()) { http_response_code(400); tr_aller($p === 'lien' ? 'connexion' : $p, $p === 'stop' && is_string($_GET['c'] ?? null) ? ['c' => $_GET['c']] : $garder, t('La page a expiré : recommencez.'), 'err'); }
     // L'accès support ne modifie RIEN : seule la sortie est permise.
     if ($ctx['support'] !== null && $p !== 'sortie') tr_aller($p, array_diff_key($_GET, ['p' => 1]), t('Accès support : lecture seule.'), 'err');
 }

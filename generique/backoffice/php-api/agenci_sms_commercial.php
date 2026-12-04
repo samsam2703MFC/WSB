@@ -44,11 +44,17 @@ function wsm_ai_smsc_peut(PDO $pdo, array $firma, array $membre): bool {
 }
 
 function wsm_ai_smsc_contacts(PDO $pdo, int $firmaId): array {
-    $st = $pdo->prepare("SELECT c.*, COALESCE(m.nom, '') AS magasin_nom FROM wsm_ai_sms_contacts c
-                         LEFT JOIN wsm_ai_magasins m ON m.id = c.magasin_id AND c.magasin_id > 0
-                         WHERE c.firma_id = ? ORDER BY c.nom, c.id");
+    $st = $pdo->prepare("SELECT * FROM wsm_ai_sms_contacts WHERE firma_id = ? ORDER BY nom, id");
     $st->execute([$firmaId]);
-    return $st->fetchAll() ?: [];
+    $lignes = $st->fetchAll() ?: [];
+    // Le nom d'un magasin ne se lit que parmi les magasins visibles de l'entreprise (même règle que wsm_ai_magasins) :
+    // un magasin confié depuis à un autre franchisé n'est plus nommé.
+    $noms = [];
+    $firma = $lignes ? wsm_ai_firma($pdo, $firmaId) : null;
+    if ($firma) foreach (wsm_ai_magasins($pdo, $firma) as $m) $noms[(int) $m['id']] = (string) $m['nom'];
+    foreach ($lignes as &$l) $l['magasin_nom'] = $noms[(int) $l['magasin_id']] ?? '';
+    unset($l);
+    return $lignes;
 }
 
 function wsm_ai_smsc_contact(PDO $pdo, int $firmaId, int $id): ?array {
@@ -114,9 +120,14 @@ function wsm_ai_smsc_enregistrer(PDO $pdo, array $firma, array $membre, array $i
                     ->execute([$fid, $magasin, $nom, $tel, $langue, $source, $now, (string) $membre['email'], wsm_ai_smsc_code(), $now, $now]);
                 $id = (int) $pdo->lastInsertId();
             } catch (PDOException $e) {
-                // Collision sur le code (nouveau tirage) ; un doublon de numéro, né d'un appel simultané, repart sur la mise à jour.
+                // Un doublon de numéro, né d'un appel simultané, repart sur la mise à jour.
                 $st->execute([$fid, $tel]);
                 if ($st->fetch()) return wsm_ai_smsc_enregistrer($pdo, $firma, $membre, $in);
+                // Collision sur le code : nouveau tirage. Toute autre erreur est notée (sans numéro) et arrête la boucle.
+                if (!str_contains($e->getMessage(), 'stop_code') && !str_contains($e->getMessage(), 'contacts_stop')) {
+                    error_log('smsc: insertion d\'un contact refusée (entreprise ' . $fid . ', code ' . $e->getCode() . ')');
+                    break;
+                }
             }
         }
         if ($id === 0) return [false, wsm_ai_t('Enregistrement impossible. Réessayez.'), 0];
@@ -169,7 +180,7 @@ function wsm_ai_smsc_stop(PDO $pdo, string $code): ?array {
         $now = wsm_ai_maintenant();
         $u = $pdo->prepare("UPDATE wsm_ai_sms_contacts SET desinscrit_at = ?, desinscrit_par = 'lien', updated_at = ? WHERE id = ? AND desinscrit_at IS NULL");
         $u->execute([$now, $now, (int) $c['id']]);
-        if ($u->rowCount() === 1) wsm_ai_journal($pdo, (int) $c['firma_id'], 'client', 'sms_contact_desinscrit', wsm_ai_tel_masque((string) $c['telephone']) . ' par le lien');
+        if ($u->rowCount() === 1) wsm_ai_journal($pdo, (int) $c['firma_id'], 'lien', 'sms_contact_desinscrit', wsm_ai_tel_masque((string) $c['telephone']) . ' par le lien');
         $c = wsm_ai_smsc_par_code($pdo, $code);
     }
     return $c;
