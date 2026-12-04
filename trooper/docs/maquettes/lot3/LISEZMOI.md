@@ -1,5 +1,7 @@
 # Maquettes du lot 3 : connexion, console, langues, thème, Bienvenue (avant / après)
 
+**Validées** par le PDG le 04/12/2026 (« ok valide, continue »), telles quelles, choix de la section « À trancher » compris.
+
 04/12/2026. Les « Step 0 : Écran » du plan `docs/superpowers/plans/2026-12-04-trooper-socle-03-connexion-console-langues-theme.md`,
 à faire valider par le PDG avant de construire le moindre écran du lot.
 
