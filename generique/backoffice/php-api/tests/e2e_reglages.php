@@ -134,5 +134,67 @@ $jp = array_values(array_filter($j, fn($x) => $x['detail'] === "poste:$pidA:seui
 ok('détail poste, rattaché à l\'entreprise', count($jp) === 1 && (int) $jp[0]['firma_id'] === $idA && $jp[0]['acteur'] === 'admin@test', $jp);
 ok('détail suppression', in_array("poste:$pidA:seuils=", array_column($j, 'detail'), true));
 
+echo "-- 7. console : fonctions partagées et écrans --\n";
+if (!function_exists('h')) { function h($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); } }
+if (!function_exists('console_csrf_field')) { function console_csrf_field(): string { return '<input type="hidden" name="_csrf" value="t">'; } }
+$wsp = dirname(__DIR__, 2) . '/agenci_wspolne.php';
+ok('agenci_wspolne.php existe', is_file($wsp));
+require_once $wsp;
+ok('agenci_reglages_post existe', function_exists('agenci_reglages_post'));
+ok('agenci_reglage_ligne existe', function_exists('agenci_reglage_ligne'));
+ok('agenci_poste_de_firmy existe', function_exists('agenci_poste_de_firmy'));
+if (function_exists('agenci_reglages_post') && function_exists('agenci_reglage_ligne') && function_exists('agenci_poste_de_firmy')) {
+    [$o, $m] = agenci_reglages_post($pdo, ['reglage' => ['seuils' => '30,60,80,95']], false, 'agent', 'acheteur', 'lecteur@test');
+    ok('non admin : refusé, message Tylko podgląd', !$o && str_contains($m, 'Tylko podgląd'), $m);
+    ok('non admin : rien écrit', wsm_ai_reglage($pdo, 'seuils', 'acheteur', $pidA)['source'] === 'domyślne');
+    [$o] = agenci_reglages_post($pdo, ['reglage' => ['seuils' => '30,60,80,95']], true, 'agent', 'acheteur', 'admin@test');
+    ok('admin : écriture agent', $o && wsm_ai_reglage($pdo, 'seuils', 'acheteur', $pidA)['valeur'] === '30,60,80,95');
+    [$o, $m] = agenci_reglages_post($pdo, ['reglage' => ['seuils' => '90,80,70,60']], true, 'agent', 'acheteur', 'admin@test');
+    ok('valeur invalide : refusée avec message', !$o && $m !== '', $m);
+    ok('valeur invalide : l\'ancienne reste', wsm_ai_reglage($pdo, 'seuils', 'acheteur', $pidA)['valeur'] === '30,60,80,95');
+    [$o] = agenci_reglages_post($pdo, ['reglage' => ['seuils' => '10,20,30,40', 'credits_mois' => '777']], true, 'poste', (string) $pidA, 'admin@test');
+    ok('admin : écriture poste', $o && wsm_ai_reglage($pdo, 'credits_mois', 'acheteur', $pidA)['source'] === 'stanowisko');
+    [$o] = agenci_reglages_post($pdo, ['przywroc' => 'seuils'], true, 'poste', (string) $pidA, 'admin@test');
+    ok('przywroc : retour à katalog', $o && wsm_ai_reglage($pdo, 'seuils', 'acheteur', $pidA)['source'] === 'katalog');
+    [$o] = agenci_reglages_post($pdo, ['przywroc' => 'seuils'], false, 'poste', (string) $pidA, 'lecteur@test');
+    ok('przywroc non admin : refusé', !$o);
+    [$o] = agenci_reglages_post($pdo, ['przywroc' => 'inconnu'], true, 'poste', (string) $pidA, 'admin@test');
+    ok('przywroc clé inconnue : refusé', !$o);
+
+    $def = WSM_AI_REGLAGES['seuils'];
+    $effK = ['valeur' => '30,60,80,95', 'source' => 'katalog'];
+    $hid = ['kod' => 'acheteur', 'niveau' => 'agent'];
+    $l = agenci_reglage_ligne('seuils', $def, $effK, true, $hid);
+    ok('ligne agent/katalog : source katalog', str_contains($l, 'katalog'));
+    ok('ligne agent/katalog : bouton Przywróć dziedziczenie', str_contains($l, 'Przywróć dziedziczenie'));
+    ok('ligne : champ reglage[seuils]', str_contains($l, 'name="reglage[seuils]"'));
+    $l = agenci_reglage_ligne('seuils', $def, $effK, true, ['firma' => '1', 'poste' => '2', 'niveau' => 'poste']);
+    ok('ligne poste/katalog : pas de bouton', !str_contains($l, 'Przywróć dziedziczenie'));
+    $l = agenci_reglage_ligne('seuils', $def, ['valeur' => '50,80,90,100', 'source' => 'domyślne'], true, $hid);
+    ok('ligne défaut : source domyślne, pas de bouton', str_contains($l, 'domyślne') && !str_contains($l, 'Przywróć dziedziczenie'));
+    $l = agenci_reglage_ligne('seuils', $def, $effK, false, $hid);
+    ok('ligne non admin : lecture seule, pas de bouton', str_contains($l, 'readonly') && !str_contains($l, 'Przywróć dziedziczenie') && !str_contains($l, 'type="submit"'));
+    ok('pas de tiret cadratin', !str_contains($l, '—'));
+
+    ok('poste de sa firma retrouvé', (agenci_poste_de_firmy($pdo, $idA, $pidA)['id'] ?? 0) == $pidA);
+    ok('poste d\'une autre firma : null', agenci_poste_de_firmy($pdo, $idA, $pidB) === null);
+    ok('poste inexistant : null', agenci_poste_de_firmy($pdo, $idA, 99999) === null);
+}
+$bo = dirname(__DIR__, 2);
+$ag = (string) file_get_contents("$bo/agenci.php");
+$stn = (string) @file_get_contents("$bo/stanowisko.php");
+$fi = (string) file_get_contents("$bo/firmy.php");
+ok('agenci.php : CSRF avant le gestionnaire', ($a = strpos($ag, 'console_csrf_ok()')) !== false && ($b = strpos($ag, 'agenci_reglages_post(')) !== false && $a < $b);
+ok('agenci.php : panneau Ustawienia + mention abonament', str_contains($ag, 'Ustawienia') && str_contains($ag, 'Dotyczy stanowisk w abonamencie; okres próbny zachowuje swój limit'));
+ok('stanowisko.php existe', $stn !== '');
+ok('stanowisko.php : CSRF avant le gestionnaire', ($a = strpos($stn, 'console_csrf_ok()')) !== false && ($b = strpos($stn, 'agenci_reglages_post(')) !== false && $a < $b);
+ok('stanowisko.php : 404 si le poste n\'est pas de la firma', preg_match('/agenci_poste_de_firmy\(.*?\).*?http_response_code\(404\)/s', $stn) === 1);
+ok('stanowisko.php : titre Ustawienia stanowiska', str_contains($stn, 'Ustawienia stanowiska'));
+ok('firmy.php : lien vers stanowisko.php', str_contains($fi, 'stanowisko.php?firma='));
+foreach (['agenci.php' => $ag, 'stanowisko.php' => $stn, 'firmy.php' => $fi, 'agenci_wspolne.php' => (string) file_get_contents($wsp)] as $n => $c) {
+    $pl = preg_replace('~/\*.*?\*/|//[^\n]*~s', '', $c);
+    ok("$n : pas de tiret cadratin", !str_contains($pl, '—'));
+}
+
 echo "\n$pass ok, $fail ko\n";
 exit($fail ? 1 : 0);
