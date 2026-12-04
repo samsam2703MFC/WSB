@@ -25,30 +25,90 @@
     if (!r.ok) throw new Error(j.erreur || 'HTTP ' + r.status);
     return j;
   }
-  /* La connexion (29/11/2026) : le téléphone et le mot de passe de l'ERP ; le serveur trouve d'après le téléphone si c'est
-     un compte du siège, de consultant ou de franchisé (Sam : « en fonction du téléphone, on dit quelle session il a »).
-     Le mot de passe du siège du cockpit reste possible pour le PDG. */
+  /* La connexion (lot 3, maquettes validées par le PDG le 04/12/2026) : un geste par écran. Le téléphone, puis le code
+     à 6 chiffres reçu par SMS, puis le compte quand le numéro est chez plusieurs clients ; un seul compte : on entre
+     tout de suite. Le serveur répond la même chose, que le numéro ait accès ou non. */
+  const PROFILS_CX = { pdg: 'Dirigeant', consultant: 'Consultant', franchise: 'Franchisé' };
+  const CX = { tel: '' };
+  // Le numéro tel que le serveur le lit (chiffres E.164, l'indicatif 32 pour « 0470… »), pour l'afficher.
+  function telChiffres(t) {
+    const b = String(t || '').trim(); let d = b.replace(/\D+/g, '');
+    if (!b.startsWith('+')) { if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '32' + d.slice(1); }
+    return /^[1-9]\d{7,14}$/.test(d) ? d : '';
+  }
+  function telLisible(d) { return d.length === 11 && d.startsWith('32') ? `+32 ${d.slice(2, 5)} ${d.slice(5, 7)} ${d.slice(7, 9)} ${d.slice(9)}` : '+' + d; }
+  async function cxPost(corps) {
+    const r = await fetch('api/connexion.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trooper': '1' }, body: JSON.stringify(corps) });
+    const j = await r.json().catch(() => ({}));
+    return { ok: r.ok, statut: r.status, j };
+  }
+  function cxEcran(titre, html) {
+    $('#cx-titre').textContent = titre;
+    $('#cx-corps').innerHTML = html;
+    if (R() && !$('#cx-robot svg')) $('#cx-robot').innerHTML = R().svg('salut');
+  }
+  function cxEntre() { $('#connexion').hidden = true; humeur('salut'); demarrer(); }
+  function cxOccupe(form, oui) { const b = $('button[type=submit]', form); if (b) b.disabled = oui; }
   function connexion() {
-    if ($('#c-tel') || $('#c-mdp')) return;
-    humeur('vigilant');
-    page(`<h1>Bonjour</h1><p style="color:var(--color-text-muted)">Connecte-toi avec ton compte de l'ERP.</p>
-      <form id="c-form"><div class="champ"><input type="tel" id="c-tel" autocomplete="username" placeholder="Téléphone (+32…)" aria-label="Téléphone"></div>
-      <div class="champ"><input type="password" id="c-mdp" autocomplete="current-password" placeholder="Mot de passe de l'ERP" aria-label="Mot de passe"></div>
-      <div class="btns"><button class="btn fonce" type="submit">Se connecter</button></div><p id="c-err" style="color:var(--alerte);font-size:13px"></p>
-      <p style="font-size:12.5px;color:var(--color-text-muted)"><a href="#" id="c-siege">Mot de passe du siège du cockpit</a></p></form>`);
-    $('#voile').onclick = null;
-    let siege = false;
-    $('#c-siege').onclick = e => { e.preventDefault(); siege = !siege; $('#c-tel').closest('.champ').hidden = siege;
-      $('#c-mdp').placeholder = siege ? 'Mot de passe du siège' : 'Mot de passe de l\'ERP'; e.target.textContent = siege ? 'Compte de l\'ERP' : 'Mot de passe du siège du cockpit'; };
-    $('#c-form').onsubmit = async (e) => {
+    if (!$('#connexion').hidden) return;
+    fermer();
+    $('#connexion').hidden = false;
+    cxTelephone('');
+  }
+  function cxTelephone(erreur) {
+    cxEcran('Se connecter', `<form id="cx-form" novalidate><label>Numéro de portable<input type="tel" id="cx-tel" autocomplete="tel" inputmode="tel" value="${esc(CX.tel ? telLisible(CX.tel) : '')}"></label>
+      <button class="cx-bouton" type="submit">Recevoir un code</button>
+      <p class="${erreur ? 'err' : 'message'}" id="cx-msg" role="status">${esc(erreur || 'Un code de 6 chiffres arrive par SMS.')}</p></form>`);
+    $('#cx-form').onsubmit = async (e) => {
       e.preventDefault();
-      const corps = siege ? { mot_de_passe: $('#c-mdp').value } : { realm: 'auto', telephone: $('#c-tel').value, mot_de_passe: $('#c-mdp').value };
-      const r = await fetch('api/connexion.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trooper': '1' }, body: JSON.stringify(corps) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.connecte) { $('#c-err').textContent = j.erreur || 'Connexion refusée.'; humeur('non'); return; }
-      $('#voile').onclick = fermer; fermer(); humeur('salut'); demarrer();
+      const d = telChiffres($('#cx-tel').value);
+      if (!d) { $('#cx-msg').className = 'err'; $('#cx-msg').textContent = 'Ce numéro est illisible.'; return; }
+      cxOccupe(e.target, true);
+      const r = await cxPost({ op: 'code', telephone: d }).catch(() => ({ ok: false, j: {} }));
+      cxOccupe(e.target, false);
+      if (!r.ok) { $('#cx-msg').className = 'err'; $('#cx-msg').textContent = r.j.erreur || 'Le serveur ne répond pas. Réessaie.'; return; }
+      CX.tel = d;
+      cxCode(r.j.message || '');
     };
-    setTimeout(() => $('#c-tel') && $('#c-tel').focus(), 300);
+    setTimeout(() => $('#cx-tel') && $('#cx-tel').focus(), 200);
+  }
+  function cxCode(message, erreur) {
+    cxEcran('Le code', `<form id="cx-form" novalidate><p class="message">${esc(message)}</p>
+      <label>Code reçu au ${esc(telLisible(CX.tel))}<input class="code" type="text" id="cx-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>
+      <button class="cx-bouton" type="submit">Valider</button>
+      <p class="err" id="cx-msg" role="status">${esc(erreur || '')}</p>
+      <div class="cx-liens"><button type="button" id="cx-renvoyer">Renvoyer le code</button><button type="button" id="cx-changer">Changer de numéro</button></div></form>`);
+    const champ = $('#cx-code');
+    const valider = async () => {
+      const code = champ.value.replace(/\D+/g, '');
+      if (code.length !== 6) { $('#cx-msg').textContent = 'Le code a 6 chiffres.'; return; }
+      cxOccupe($('#cx-form'), true);
+      const r = await cxPost({ op: 'verifier', telephone: CX.tel, code }).catch(() => ({ ok: false, j: {} }));
+      cxOccupe($('#cx-form'), false);
+      if (!r.ok) { $('#cx-msg').textContent = r.j.erreur || 'Le serveur ne répond pas. Réessaie.'; champ.value = ''; champ.focus(); humeur('non'); return; }
+      if (r.j.connecte) return cxEntre();
+      cxComptes(r.j.comptes || []);
+    };
+    $('#cx-form').onsubmit = (e) => { e.preventDefault(); valider(); };
+    champ.oninput = () => { if (champ.value.replace(/\D+/g, '').length === 6) valider(); };
+    $('#cx-renvoyer').onclick = async () => {
+      const r = await cxPost({ op: 'code', telephone: CX.tel }).catch(() => ({ ok: false, j: {} }));
+      cxCode(r.ok ? (r.j.message || message) : message, r.ok ? '' : (r.j.erreur || 'Le serveur ne répond pas. Réessaie.'));
+    };
+    $('#cx-changer').onclick = () => cxTelephone('');
+    setTimeout(() => champ.focus(), 200);
+  }
+  function cxComptes(comptes) {
+    cxEcran('Quel compte ?', `<div class="liste-comptes">${comptes.map(c => `<button class="choix" type="button" data-client="${+c.client_id}"><span class="t"><b>${esc(c.client)}</b><span>${esc(PROFILS_CX[c.profil] || '')}</span></span><span class="fl" aria-hidden="true">›</span></button>`).join('')}</div>
+      <p class="err" id="cx-msg" role="status"></p>`);
+    $$('#cx-corps .choix').forEach(b => b.onclick = async () => {
+      $$('#cx-corps .choix').forEach(x => x.disabled = true);
+      const r = await cxPost({ op: 'choisir', client_id: +b.dataset.client }).catch(() => ({ ok: false, statut: 0, j: {} }));
+      if (r.ok && r.j.connecte) return cxEntre();
+      if (r.statut === 401) return cxTelephone(r.j.erreur || 'Le choix a expiré. Recommence.');
+      $$('#cx-corps .choix').forEach(x => x.disabled = false);
+      $('#cx-msg').textContent = r.j.erreur || 'Le serveur ne répond pas. Réessaie.';
+    });
   }
   function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3200); }
 
@@ -714,7 +774,7 @@
     $('#reglages').innerHTML = `
       <div class="hd"><h1 id="reg-titre">Réglages de Troop</h1><button class="ferme" data-fermer aria-label="Fermer">✕</button></div>
       <div class="reg"><div class="t"><b>Back office</b><small>Qui a accès à quoi, personnes, budgets, postes, humeurs, danses</small></div><a class="btn" href="admin/">Ouvrir</a></div>
-      ${e.moi && e.moi.session ? `<div class="reg"><div class="t"><b>${esc(e.moi.nom)}</b><small>connecté par l'ERP</small></div><button class="btn" id="r-sortir">Se déconnecter</button></div>` : ''}
+      ${e.moi && e.moi.session ? `<div class="reg"><div class="t"><b>${esc(e.moi.nom)}</b><small>${esc(e.moi.profil_nom || '')}</small></div><button class="btn" id="r-sortir">Se déconnecter</button></div>` : ''}
       <h2 class="sec">Moteur</h2>
       <div class="reg"><div class="t"><b>Toujours le plus puissant</b><small>Bascule seul sur le meilleur modèle (liste relue chaque jour)</small></div><button class="bascule" role="switch" aria-checked="${auto}" id="r-auto" aria-label="Toujours le plus puissant"></button></div>
       ${modeles.map((m, i) => `<div class="reg"><div class="t"><b>${esc(nom(m))}</b><small>${esc(m)}</small></div>${m === e.modele ? '<span class="ok-vert">● Actif</span>' : i < 2 ? `<small>${auto ? 'Relais' : `<button class="btn" data-modele="${esc(m)}">Choisir</button>`}</small>` : auto ? '' : `<button class="btn" data-modele="${esc(m)}">Choisir</button>`}</div>`).join('')}

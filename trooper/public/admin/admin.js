@@ -27,21 +27,12 @@
     catch (e) { if (e.message !== 'connexion') toast(e.message); return false; }
   }
 
-  // --- la connexion : compte du siège dans l'ERP (ou le mot de passe du siège du cockpit)
+  // --- la connexion : celle de l'appli (lot 3 : un code SMS au numéro, puis le choix du compte), une seule page pour
+  // tout le monde. Le back office y renvoie, et revient ici une fois la session ouverte (le PDG seulement).
   function connexion() {
     $('#menu').hidden = true;
-    $('#corps').innerHTML = `<div class="carte connexion"><h1>Back office de Troop</h1><p class="aide">Connecte-toi avec ton compte du siège dans l'ERP (téléphone et mot de passe de l'ERP).</p>
-      <form id="cx"><div class="ligne"><label class="champ">Téléphone<input type="tel" id="cx-tel" autocomplete="username" placeholder="+32 470 00 00 00" required></label>
-      <label class="champ">Mot de passe<input type="password" id="cx-mdp" autocomplete="current-password" required></label>
-      <button class="btn fonce" type="submit">Se connecter</button><span id="cx-err" style="color:var(--alerte);font-size:13px"></span></div></form></div>`;
-    $('#cx').onsubmit = async e => {
-      e.preventDefault();
-      const r = await fetch('../api/connexion.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trooper': '1' },
-        body: JSON.stringify({ realm: 'admin', telephone: $('#cx-tel').value, mot_de_passe: $('#cx-mdp').value }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) { $('#cx-err').textContent = j.erreur || 'Connexion refusée.'; return; }
-      $('#menu').hidden = false; charger();
-    };
+    $('#corps').innerHTML = `<div class="carte connexion"><h1>Back office de Troop</h1><p class="aide">Connecte-toi d'abord dans l'appli : un code par SMS à ton numéro.</p>
+      <div class="ligne"><a class="btn fonce" href="../">Se connecter</a></div></div>`;
   }
 
   // --- les sections
@@ -52,10 +43,8 @@
         <td class="c"><input type="checkbox" checked disabled title="Le PDG a tout"></td>
         ${['consultant', 'franchise'].map(p => `<td class="c"><input type="checkbox" data-pf="${p}" data-f="${x.id}" ${pr[p].fonctions.includes(x.id) ? 'checked' : ''}></td>`).join('')}</tr>`;
       return `<h1>Accès</h1><p class="aide">Qui peut faire quoi avec Troop. Le PDG a toujours tout. Chaque personne a un profil ; au profil s'ajoutent ou se retirent des fonctions, personne par personne (section Personnes).</p>
-        <div class="carte"><div class="ligne"><label class="interrupteur"><input type="checkbox" id="ouvert" ${a.ouvert ? 'checked' : ''}><b>Ouvrir Troop aux consultants et aux franchisés</b></label></div>
-        <p class="aide" style="margin:8px 0 0">${a.ouvert ? 'Ouvert : chacun se connecte avec ses identifiants de l\'ERP (consultant, franchisé, siège). Sans connexion, Troop ne répond à personne.'
-          : 'Fermé : Troop ne répond qu\'au siège, comme avant. Ouvrir exige la connexion de tous, toi compris (compte du siège dans l\'ERP).'}</p></div>
-        <div class="carte"><h2>Les PDG (accès complet)</h2><p class="aide">Les téléphones des comptes du siège qui ont tout. Ton téléphone doit y rester.</p>
+        <div class="carte"><p class="aide" style="margin:0">Chacun se connecte avec un code reçu par SMS à son numéro (celui de sa fiche, section Personnes). Sans connexion, Troop ne répond à personne.</p></div>
+        <div class="carte"><h2>Les téléphones des PDG</h2><p class="aide">Les alertes des contrôles « au PDG » partent à ces numéros. L'accès complet, c'est le profil PDG d'une personne (section Personnes). Ton téléphone doit y rester.</p>
         <div class="ligne"><input type="text" id="pdg-tel" style="flex:1" value="${esc(a.pdg_telephones.join(', '))}" placeholder="+32470…, +32…"><button class="btn" id="pdg-ok">Enregistrer</button></div></div>
         <div class="carte defile"><h2>Fonctions par profil</h2><p class="aide">Cocher ouvre la fonction à tout le profil. Les fonctions « sensibles » touchent aux affaires du siège.</p>
         <table class="grille"><thead><tr><th>Fonction</th><th class="c">PDG</th><th class="c">Consultant</th><th class="c">Franchisé</th></tr></thead><tbody>${f.map(ligne).join('')}</tbody>
@@ -71,7 +60,7 @@
         <td>${p.profil === 'pdg' ? '<small>budget du PDG</small>' : euros(p.depense) + ' <small>sur ' + euros(p.budget_effectif) + (p.budget === null ? ' (profil)' : '') + '</small>'}</td>
         <td>${p.actif ? '<span class="etiq vert">actif</span>' : '<span class="etiq rouge">suspendu</span>'}<small>${quand(p.derniere)}</small></td>
         <td><button class="btn petit" data-edit="${p.id}">Modifier</button></td></tr>`;
-      return `<h1>Personnes</h1><p class="aide">Elles apparaissent ici à leur première connexion (identifiants de l'ERP) ; tu peux aussi les ajouter d'avance. Leurs magasins viennent de l'ERP ; tu peux les restreindre.</p>
+      return `<h1>Personnes</h1><p class="aide">Ajoute ici chaque personne qui peut se connecter : elle entre avec un code reçu par SMS à son numéro. Ses magasins : ceux que tu coches.</p>
         <div class="ligne" style="margin-bottom:12px"><button class="btn fonce" data-edit="0">Ajouter une personne</button></div>
         <div class="carte defile">${l.length ? `<table class="grille"><thead><tr><th>Nom</th><th>Profil</th><th>Magasins</th><th>Fonctions</th><th>Dépensé aujourd'hui</th><th>État · dernière connexion</th><th></th></tr></thead><tbody>${l.map(ligne).join('')}</tbody></table>`
           : '<p class="vide">Personne pour le moment.</p>'}</div>`;
@@ -840,12 +829,12 @@
     const d = document.createElement('div'); d.className = 'tiroir';
     d.innerHTML = `<div><div class="ligne" style="margin-bottom:12px"><h1 style="margin:0">${id ? esc(p.nom) : 'Nouvelle personne'}</h1><span class="esp"></span><button class="btn" data-fermer>Fermer</button></div>
       <div class="carte"><div class="ligne"><label class="champ large">Nom<input type="text" id="t-nom" value="${esc(p.nom)}" maxlength="120"></label>
-        <label class="champ">Téléphone (connexion à l'ERP)<input type="tel" id="t-tel" value="${esc(p.telephone)}" placeholder="+32470…"></label></div>
+        <label class="champ">Téléphone (le code de connexion arrive par SMS)<input type="tel" id="t-tel" value="${esc(p.telephone)}" placeholder="+32470…"></label></div>
         <div class="ligne"><label class="champ">Profil<select id="t-profil">${Object.entries(S.acces.noms_profils).map(([k, n]) => `<option value="${k}" ${k === p.profil ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         <label class="champ">Budget €/jour (vide = celui du profil)<input type="number" min="0" step="0.1" id="t-budget" value="${p.budget ?? ''}"></label>
         <label class="interrupteur" style="margin-top:16px"><input type="checkbox" id="t-actif" ${p.actif ? 'checked' : ''}>actif</label></div>
         <label class="champ large" style="margin-top:10px">Note<input type="text" id="t-note" value="${esc(p.note || '')}" maxlength="500"></label></div>
-      <div class="carte"><h2>Magasins</h2><p class="aide">Ceux qu'il peut demander à Troop. L'ERP limite déjà à ses droits ; ici, tu peux restreindre.</p>
+      <div class="carte"><h2>Magasins</h2><p class="aide">Ceux qu'il peut demander à Troop.</p>
         <div class="magasins">${[...mags].sort((a, b) => String(a[1]).localeCompare(b[1])).map(([i, n]) => `<label><input type="checkbox" data-mag="${i}" data-nom="${esc(n)}" ${choisi.has(i) ? 'checked' : ''}>${esc(n || '#' + i)}</label>`).join('') || '<small class="aide">Liste des magasins indisponible.</small>'}</div></div>
       <div class="carte"><h2>Fonctions</h2><p class="aide">« Profil » suit le profil ; « Oui » l'ouvre à lui seul ; « Non » la lui ferme.</p>
         <div class="fonctions">${S.acces.fonctions.map(f => `<div>${esc(f.nom)}${f.sensible ? ' <span class="etiq rouge">sensible</span>' : ''}<small>${esc(f.description)}</small></div>
@@ -869,7 +858,6 @@
   function brancher() {
     const c = $('#corps'), pid = posteId();
     if (section === 'acces') {
-      $('#ouvert').onchange = e => enregistrer({ op: 'ouverture', ouvert: e.target.checked }, e.target.checked ? 'Troop est ouvert : chacun se connecte avec l\'ERP.' : 'Troop est fermé : le siège seulement.');
       $('#pdg-ok').onclick = () => enregistrer({ op: 'pdg', telephones: $('#pdg-tel').value });
       const profils = () => { const o = {}; ['consultant', 'franchise'].forEach(p => { o[p] = { fonctions: [...c.querySelectorAll(`[data-pf="${p}"]:checked`)].map(x => x.dataset.f), budget: c.querySelector(`[data-budget="${p}"]`).value || '0' }; }); return o; };
       c.querySelectorAll('[data-pf], [data-budget]').forEach(x => { x.onchange = () => enregistrer({ op: 'profils', profils: profils() }); });

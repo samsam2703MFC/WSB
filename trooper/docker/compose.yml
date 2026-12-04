@@ -45,7 +45,7 @@ services:
     environment:
       TROOPER_CONFIG: /srv/trooper/config.php
     # /srv/trooper au même chemin, en LECTURE SEULE : le code (releases/, current), la
-    # configuration et la porte sont posés par root sur l'hôte, jamais par le site. Seuls
+    # configuration sont posés par root sur l'hôte, jamais par le site. Seuls
     # donnees/ (par client : photos, affiches, dépôts lus, journaux ; la plateforme : ses
     # journaux) et cles/ (la clé maîtresse) s'écrivent.
     volumes:

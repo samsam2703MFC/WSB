@@ -150,20 +150,22 @@ ok('client sans cockpit : aucun contrôle de départ semé', (int) tr_val('SELEC
 ok('client sans cockpit : ni indicateurs de départ, ni blocs du rapport, ni leurs KPI', array_filter(tr_jauges()) === [] && array_filter(array_column(tr_jauges_bo(), 'defaut')) === []
     && tr_rapport_blocs('directeur-financier') === [] && tr_blocs_kpi() === [] && tr_reglage('controles.graine.faites') === null);
 ok('client sans cockpit : les routes du cockpit ne sont pas dites à Claude', !str_contains(json_encode(tr_outils('troop'), JSON_UNESCAPED_UNICODE), '/ventes/semaines'));
-// L'ERP : son adresse est un réglage du client ; sans elle, la connexion est refusée en clair.
+// L'ERP : son adresse est un réglage du client (le protocole TF Buddy, lot 4) ; la connexion ne passe plus par lui (lot 3).
 try { tr_erp_base(); $erp = ''; } catch (TrSansErp $e) { $erp = $e->getMessage(); }
-ok("sans adresse de l'ERP : « ce client n'a pas d'ERP pour la connexion »", $erp === "ce client n'a pas d'ERP pour la connexion", $erp);
-$http = function (string $m, string $chemin, ?array $corps = null): array {
+ok("sans adresse de l'ERP : « ce client n'a pas d'adresse d'ERP »", $erp === "ce client n'a pas d'adresse d'ERP", $erp);
+// Les pages, par le dirigeant du client 1 : sa session, comme après le code SMS (lot 3 : plus de porte).
+$cookieDirigeant = tr_test_session(tr_client(), (int) tr_dirigeant()['id']);
+$http = function (string $m, string $chemin, ?array $corps = null) use ($cookieDirigeant): array {
     $ch = curl_init("http://127.0.0.1:18938/api/$chemin");
     curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $m, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Trooper: 1'],
-        CURLOPT_TIMEOUT => 60, CURLOPT_USERPWD => 'trooper:porte']);
+        CURLOPT_TIMEOUT => 60, CURLOPT_COOKIE => $cookieDirigeant]);
     if ($corps !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($corps));
     $r = curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
     return [$c, json_decode((string) $r, true)];
 };
-tr_test_serveur(__DIR__ . '/faux_porte.php', 18938, $tmp, "$racine/public");
+tr_test_serveur("$racine/public", 18938, $tmp);
 [$c, $j] = $http('POST', 'connexion.php', ['realm' => 'admin', 'telephone' => '+32470000777', 'mot_de_passe' => 'un mot de passe']);
-ok("la connexion par l'ERP sans adresse : 502, le refus en clair, sans détail", $c === 502 && ($j['erreur'] ?? '') === "ce client n'a pas d'ERP pour la connexion", "$c " . json_encode($j, JSON_UNESCAPED_UNICODE));
+ok("une connexion par l'ERP (réalm, mot de passe) n'existe plus : 400, sans appel à l'ERP", $c === 400 && ($j['erreur'] ?? '') === 'opération inconnue', "$c " . json_encode($j, JSON_UNESCAPED_UNICODE));
 
 echo "\nLes réglages de la maison, posés par la page\n";
 $poser = fn(string $cle, $val): array => $http('POST', 'reglages.php', ['cle' => $cle, 'val' => $val]);
@@ -282,11 +284,10 @@ tr_reglage_ecrire('erp.url', 'https://erp.exemple.test/api/v1/');
 ok("son adresse de l'ERP, de ses réglages", tr_erp_base() === 'https://erp.exemple.test/api/v1');
 tr_reglage_ecrire('erp.url', 'http://erp.exemple.test/api/v1');
 try { tr_erp_base(); $erp = ''; } catch (TrSansErp $e) { $erp = $e->getMessage(); }
-ok("une adresse de l'ERP refusée (http:// vers un autre hôte) vaut une adresse absente", $erp === "ce client n'a pas d'ERP pour la connexion");
+ok("une adresse de l'ERP refusée (http:// vers un autre hôte) vaut une adresse absente", $erp === "ce client n'a pas d'adresse d'ERP", $erp);
 tr_reglage_ecrire('erp.url', null);
 
 echo "\nLe fuseau de chaque client\n";
-tr_q_brut("UPDATE ai_tro_personnes SET telephone = '+32470000701' WHERE client_id = 1 AND profil = 'pdg'");   // la mise en route du client 1
 $c2 = tr_client_creer('Client 2', 'client-2', '+32470000702');
 tr_client_fixer($c2);
 tr_reglage_ecrire('fuseau', 'Pacific/Pago_Pago');

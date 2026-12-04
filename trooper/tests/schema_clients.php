@@ -62,11 +62,11 @@ preg_match_all('/CREATE TABLE IF NOT EXISTS (ai_tro_\w+)/', implode("\n", TR_LOT
 $duLot1 = $m[1];
 preg_match_all('/CREATE TABLE IF NOT EXISTS (ai_tro_\w+)/', implode("\n", TR_TABLES), $m);
 $toutes = $m[1];
-ok('TR_SCHEMA_VERSION = 11', TR_SCHEMA_VERSION === 11);
+ok('TR_SCHEMA_VERSION = 12 (lot 3 : la connexion par code SMS)', TR_SCHEMA_VERSION === 12);
 ok('les 18 tables du lot 1, les sociétés et les magasins sont des tables de client (20)', count($duLot1) === 18 && count(TR_TABLES_CLIENT) === 20
     && !array_diff([...$duLot1, 'ai_tro_societes', 'ai_tro_magasins'], TR_TABLES_CLIENT));
-ok('TR_TABLES_PLATEFORME = [ai_tro_clients]', TR_TABLES_PLATEFORME === ['ai_tro_clients']);
-ok('chaque table créée est d\'un client ou de la plateforme, jamais des deux', count($toutes) === 21
+ok('TR_TABLES_PLATEFORME = [ai_tro_clients, ai_tro_sms_codes, ai_tro_sms_freins] (lot 3)', TR_TABLES_PLATEFORME === ['ai_tro_clients', 'ai_tro_sms_codes', 'ai_tro_sms_freins']);
+ok('chaque table créée est d\'un client ou de la plateforme, jamais des deux', count($toutes) === 23
     && !array_diff($toutes, [...TR_TABLES_CLIENT, ...TR_TABLES_PLATEFORME]) && !array_diff([...TR_TABLES_CLIENT, ...TR_TABLES_PLATEFORME], $toutes)
     && !array_intersect(TR_TABLES_CLIENT, TR_TABLES_PLATEFORME));
 
@@ -86,8 +86,8 @@ ok('aucune ligne au client 0 hors des réglages', array_sum(array_map(fn($t) => 
 ok('un réglage du lot 1 va au client 1', tr_tous_brut("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'langue'") == [['client_id' => 1, 'val' => 'fr-BE']]);
 ok('une clé de la plateforme va au client 0', tr_tous_brut("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'anthropic.espace'")
     == [['client_id' => 0, 'val' => 'espace-du-lot-1']]);
-ok('la version du schéma (11) est celle de la base : client 0, une seule ligne', tr_tous_brut("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'schema.version'")
-    == [['client_id' => 0, 'val' => '11']]);
+ok('la version du schéma (12) est celle de la base : client 0, une seule ligne', tr_tous_brut("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'schema.version'")
+    == [['client_id' => 0, 'val' => '12']]);
 $lot1Pdg = (int) tr_val_brut("SELECT id FROM ai_tro_personnes WHERE client_id = 1 AND nom = 'Personne du lot 1'");
 ok('le PDG du lot 1 (une personne de profil pdg) est le dirigeant du client 1 : aucun « Dirigeant » de plus', $lot1Pdg > 0
     && (int) tr_val_brut("SELECT COUNT(*) FROM ai_tro_personnes WHERE client_id = 1 AND nom = 'Dirigeant'") === 0);
@@ -144,7 +144,7 @@ ok('client_id sur chaque table d\'un client, NOT NULL et sans valeur par défaut
 ok('aucun client', (int) $neuve->query('SELECT COUNT(*) FROM ai_tro_clients')->fetchColumn() === 0);
 foreach ($uniques as $t => $cols) ok("$t : l'index unique avec le client, directement", $uniquesDe($t, $neuve) === [$cols], json_encode($uniquesDe($t, $neuve)));
 ok('aucun index du lot 1', !array_intersect($anciens, $nomsIndex($neuve)));
-ok('la version 11, au client 0', $neuve->query("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'schema.version'")->fetchAll() == [['client_id' => 0, 'val' => '11']]);
+ok('la version 12, au client 0', $neuve->query("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'schema.version'")->fetchAll() == [['client_id' => 0, 'val' => '12']]);
 ok('une base neuve : aucune personne (le dirigeant vient avec le client)', (int) $neuve->query('SELECT COUNT(*) FROM ai_tro_personnes')->fetchColumn() === 0);
 $ins = $neuve->prepare('INSERT INTO ai_tro_personnes (client_id, nom, telephone, profil) VALUES (?,?,?,?)');
 $ins->execute([1, 'A', '32470000001', 'pdg']); $ins->execute([2, 'B', '32470000001', 'pdg']);
@@ -172,9 +172,9 @@ foreach (['ai_tro_conversations' => "(type, cree) VALUES ('troop', '$quand')", '
     'ai_tro_memoire' => "(genre, titre, cree) VALUES ('idee', 'une idée de la porte', '$quand')"] as $t => $v) $d->exec("INSERT INTO $t $v");
 $d->exec("INSERT INTO ai_tro_questions (texte, personne_id, cree) VALUES ('question du consultant', 1, '$quand')");
 tr_schema_a_jour($d);
-$dir1 = $d->query("SELECT id, nom, telephone, profil, realm, actif FROM ai_tro_personnes WHERE client_id = 1 AND profil = 'pdg'")->fetchAll();
+$dir1 = $d->query("SELECT id, nom, telephone, profil, actif FROM ai_tro_personnes WHERE client_id = 1 AND profil = 'pdg'")->fetchAll();
 ok('sans pdg au lot 1 : un « Dirigeant » créé, profil pdg, actif, au premier numéro de acces.pdg', count($dir1) === 1 && $dir1[0]['nom'] === 'Dirigeant'
-    && $dir1[0]['telephone'] === '+32470000055' && $dir1[0]['realm'] === 'admin' && (int) $dir1[0]['actif'] === 1, json_encode($dir1));
+    && $dir1[0]['telephone'] === '+32470000055' && (int) $dir1[0]['actif'] === 1, json_encode($dir1));
 $aZero = fn(int $c): int => array_sum(array_map(fn($t) => (int) $d->query("SELECT COUNT(*) FROM $t WHERE client_id = $c AND personne_id = 0")->fetchColumn(), TR_TABLES_PERSONNE));
 $aLui = fn(int $c, int $p): int => array_sum(array_map(fn($t) => (int) $d->query("SELECT COUNT(*) FROM $t WHERE client_id = $c AND personne_id = $p")->fetchColumn(), TR_TABLES_PERSONNE));
 ok('chaque ligne à la personne 0 (conversation, question, action, mission, mémoire) passe au dirigeant ; celle du consultant reste à lui', $aZero(1) === 0
@@ -198,6 +198,33 @@ $d->exec("DELETE FROM ai_tro_reglages WHERE client_id = 0 AND cle = 'schema.vers
 tr_schema_a_jour($d);
 ok('rejoué (tr_schema_dirigeants, puis tout le passage) : rien ne bouge, aucun dirigeant de plus', $photo() === $avant);
 $d = null;
+
+echo "La connexion par code SMS (lot 3, Task 1)\n";
+// Une base d'avant (sessions de l'ERP : réalm, jetons, échéance en date locale ; personnes avec réalm et numéro de
+// l'ERP) : les personnes perdent realm et erp_id et gagnent langue ; les sessions gardent leurs lignes, sans les colonnes
+// de l'ERP, toutes closes (expire 0 : chacun entre une fois par code SMS) ; les tables du code SMS sont là.
+$s = $ouvrir("$tmp/sms.sqlite");
+tr_lot1_base($s);
+$s->exec("INSERT INTO ai_tro_personnes (nom, telephone, profil, realm, erp_id, cree) VALUES ('Un consultant', '+32470000058', 'consultant', 'consultant', 'erp-58', '$quand')");
+$s->exec("INSERT INTO ai_tro_sessions (personne_id, empreinte, realm, jeton, renouvellement, jeton_expire, expire, cree, vu)
+    VALUES (1, '" . str_repeat('a', 64) . "', 'consultant', 'tr1:jeton', 'tr1:renouvellement', 0, '2027-01-01 10:00:00', '$quand', '$quand')");
+tr_schema_a_jour($s);
+$cols = fn(string $t): array => array_column($s->query("PRAGMA table_info($t)")->fetchAll(), 'name');
+ok('les personnes : plus de realm ni d\'erp_id, une langue (vide par défaut)', !array_intersect(['realm', 'erp_id'], $cols('ai_tro_personnes'))
+    && in_array('langue', $cols('ai_tro_personnes'), true)
+    && $s->query("SELECT langue FROM ai_tro_personnes WHERE telephone = '+32470000058'")->fetchColumn() === '', implode(', ', $cols('ai_tro_personnes')));
+ok('les sessions : client, personne, empreinte, échéance (un instant), création, vue ; rien de l\'ERP',
+    $cols('ai_tro_sessions') === ['id', 'client_id', 'personne_id', 'empreinte', 'expire', 'cree', 'vu'], implode(', ', $cols('ai_tro_sessions')));
+$sess = $s->query('SELECT client_id, personne_id, empreinte, expire FROM ai_tro_sessions')->fetchAll();
+ok('… la session d\'avant gardée, à son client, close (expire 0)', count($sess) === 1 && (int) $sess[0]['client_id'] === 1 && (int) $sess[0]['personne_id'] === 1
+    && $sess[0]['empreinte'] === str_repeat('a', 64) && (int) $sess[0]['expire'] === 0, json_encode($sess));
+ok('les tables du code SMS sont créées, à la plateforme', in_array('telephone', $cols('ai_tro_sms_codes'), true) && in_array('debut', $cols('ai_tro_sms_freins'), true)
+    && in_array('ai_tro_sms_codes', TR_TABLES_PLATEFORME, true) && in_array('ai_tro_sms_freins', TR_TABLES_PLATEFORME, true));
+$s->exec("DELETE FROM ai_tro_reglages WHERE client_id = 0 AND cle = 'schema.version'");
+$avantSms = [$cols('ai_tro_personnes'), $cols('ai_tro_sessions'), $s->query('SELECT * FROM ai_tro_sessions')->fetchAll()];
+tr_schema_a_jour($s);
+ok('rejoué : rien ne bouge', [$cols('ai_tro_personnes'), $cols('ai_tro_sessions'), $s->query('SELECT * FROM ai_tro_sessions')->fetchAll()] === $avantSms);
+$s = null;
 
 echo "Un index unique qui ne se pose pas (revue finale du lot 2, M1)\n";
 // Des doublons (client, clé naturelle) empêchent l'index unique : le passage échoue en le disant, la version du schéma

@@ -223,7 +223,11 @@ function tr_visuel_image(string $href, array $ds, ?string $logoFranchise = null)
     if (isset($ds['logos'][$href]) && $logoFranchise !== null) $url = $logoFranchise;   // la Page d'un magasin qui a son logo
     elseif (isset($ds['logos'][$href])) $url = tr_ds_base() . $ds['logos'][$href]['src'];
     elseif (isset($ds['illus'][$href])) $url = tr_ds_base() . $ds['illus'][$href]['src'];
-    elseif (preg_match('/^erp-media:([A-Za-z0-9_-]{1,64})$/', $href, $m)) $url = tr_mediatheque_url($m[1]);   // la Médiathèque de l'ERP (lien signé)
+    elseif (preg_match('/^erp-media:([A-Za-z0-9_-]{1,64})$/', $href, $m)) {
+        // la Médiathèque de l'ERP (lien signé) : avec la connexion TF Buddy seulement (lot 4, TR_OUTILS_CONNEXION)
+        if (!in_array('mediatheque_erp', tr_outils_connexion_ouverts(), true)) throw new InvalidArgumentException("image refusée ($href) : la Médiathèque de l'ERP n'est pas encore branchée (elle viendra avec le protocole TF Buddy)");
+        $url = tr_mediatheque_url($m[1]);
+    }
     elseif (preg_match('#^https?://#i', $href)) {
         // une adresse écrite par Claude : permise d'abord (https://, sans identifiants ; http:// vers un hôte admis, non),
         // puis d'un hôte admis

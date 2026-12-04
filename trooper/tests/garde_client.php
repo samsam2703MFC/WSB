@@ -2,8 +2,8 @@
 // ============================================================================
 //  Trooper — le client courant et la garde des requêtes (lot 2 du socle, tâche 2) : tr_client, tr_client_fixer, la
 //  garde de tr_q (strict : refus ; journal : garde.log), tr_inserer et tr_maj qui portent le client, les réglages de la
-//  plateforme (client 0), la création d'un client et sa graine, le client d'une requête web (la session, sinon le seul
-//  client actif, sinon 401), d'un sous-agent (celui de sa mission) et d'une tâche de fond (chaque client à part), les
+//  plateforme (client 0), la création d'un client et sa graine, le client d'une requête web (la session, sinon 401),
+//  d'un sous-agent (celui de sa mission) et d'une tâche de fond (chaque client à part), les
 //  scripts de l'exploitant (bin/plateforme.php, bin/connexion.php --client=) ; puis (tâche 3) une question, une action,
 //  une mission, une entrée de mémoire, une API ou une version du caractère d'un autre client, visée par son numéro, répond
 //  comme une ligne absente (404 ou sans effet) ; (tâche 4) de même pour une affiche, une personne, un savoir, un contrôle,
@@ -13,8 +13,9 @@
 //  écriture, la page de connexion sans client, tr_api qui ne dit rien d'une panne ; (tâche 6) les fichiers rangés par
 //  client (photos, affiches, fonts.conf du rendu), les tâches de fond lancées avec leur client, le cron qui tient quand
 //  un client tombe (un processus par client depuis le lot 3 : tests/cron.php), les refus qui ne répètent rien, parler.php et la révision
-//  d'un poste qui ne racontent pas une panne. SQLite temporaire, ports 18952 (le site derrière la porte provisoire,
-//  faux_porte.php), 18953 et 18954.
+//  d'un poste qui ne racontent pas une panne ; (lot 3) le téléphone du dirigeant toujours exigé, plus de repli « client
+//  unique » côté web. SQLite temporaire, ports 18952 (le site ; une session par personne, comme après le code SMS), 18953
+//  et 18954.
 //  La garde est stricte partout (ce processus, le site de test, les scripts) ; le mode journal n'est essayé qu'une fois,
 //  exprès, et son garde.log effacé ensuite.
 //      php tests/garde_client.php
@@ -29,7 +30,7 @@ function ok(string $quoi, bool $vrai, string $detail = ''): void {
 }
 $tmp = tr_test_config('garde_client', false);   // sans client : ce test crée les siens
 $ps = 18952;
-tr_test_serveur(__DIR__ . '/faux_porte.php', $ps, $tmp, dirname(__DIR__) . '/public');   // le site, en strict (l'environnement de tr_test_config), derrière la porte
+$siteWeb = tr_test_serveur(dirname(__DIR__) . '/public', $ps, $tmp);   // le site, en strict (l'environnement de tr_test_config) ; sans session, 401
 require dirname(__DIR__) . '/src/tout.php';
 
 $refus = function (callable $f, string $classe, string $mot = ''): bool {
@@ -49,8 +50,7 @@ $http = function (string $methode, string $chemin, ?array $corps = null, string 
     $ch = curl_init("http://127.0.0.1:$ps/api/$chemin");
     $h = ['Content-Type: application/json', 'X-Trooper: 1'];
     if ($cookie !== '') $h[] = "Cookie: $cookie";
-    curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $methode, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 30,
-        CURLOPT_USERPWD => 'trooper:porte']);
+    curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $methode, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 30]);
     if ($corps !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($corps));
     $r = (string) curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
     return [$c, json_decode($r, true)];
@@ -60,48 +60,44 @@ $statut = fn(int $client, string $s) => tr_q_brut('UPDATE ai_tro_clients SET sta
 echo "La création d'un client\n";
 $v1 = count(TR_CARACTERE_V1);
 $regles = fn(int $c): int => (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_regles WHERE client_id = ?', [$c]);
-$c1 = tr_client_creer('Client 1', 'client-1');
+// Le téléphone du dirigeant est toujours exigé (lot 3 : il entre par un code SMS à ce numéro), dès le premier client.
+$creer = function (string $nom, string $slug, string $tel): string { try { tr_client_creer($nom, $slug, $tel); return ''; } catch (InvalidArgumentException $e) { return $e->getMessage(); } };
+$sansTel = $creer('Client 1', 'client-1', '');
+$telIllisible = $creer('Client 1', 'client-1', 'pas un numéro');
+ok('le premier client, sans téléphone de dirigeant ou avec un numéro illisible : refusé, rien de créé',
+    $sansTel === 'le téléphone du dirigeant est obligatoire : son numéro de portable, celui du code de connexion (+32…)'
+    && $telIllisible === 'téléphone du dirigeant illisible : son numéro de portable (+32…)'
+    && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients') === 0 && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_personnes') === 0, "$sansTel | $telIllisible");
+$c1 = tr_client_creer('Client 1', 'client-1', '+32470000901');
 ok('le client 1 est créé, actif, avec son caractère de départ', $c1 === 1 && $regles(1) === $v1
     && tr_val_brut("SELECT statut FROM ai_tro_clients WHERE id = 1") === 'actif'
     && tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = 1 AND cle = 'caractere.version'") === '1');
-// Le repli sans session (revue finale, C1) : le SEUL client de ai_tro_clients, s'il est actif. Un seul client, suspendu :
-// aucun repli (401 ; un script de l'exploitant refusé).
+// Plus de repli « client unique » côté web (lot 3, L2-R29) : un seul client, actif, sans session : la page de connexion
+// dit « pas connecté », toute autre page 401. Suspendu : de même, et un script de l'exploitant sans --client est refusé.
 [$cu, $ju] = $http('GET', 'connexion.php');
+[$cr1, $jr1] = $http('GET', 'reglages.php');
 $statut(1, 'suspendu');
 [$cs, $js] = $http('GET', 'connexion.php');
 [$cr, $jr] = $http('GET', 'reglages.php');
 [$cc, $oc, $ec] = $cli('connexion.php', ['liste']);
-// un deuxième client sans téléphone de dirigeant, le premier suspendu : refusé aussi (deux clients, plus de repli : il
-// serait injoignable)
-try { tr_client_creer('Client 2', 'client-2'); $sansTelSuspendu = ''; } catch (InvalidArgumentException $e) { $sansTelSuspendu = $e->getMessage(); }
 $statut(1, 'actif');
-ok('un deuxième client sans téléphone, le seul autre suspendu : refusé, rien de créé', str_starts_with($sansTelSuspendu, 'un autre client existe : le téléphone du dirigeant est obligatoire')
-    && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients') === 1, $sansTelSuspendu);
-ok('un seul client, actif : la porte le prend (connecté, son dirigeant) ; suspendu : plus de repli (pas connecté, 401, le script refusé)', $cu === 200
-    && ($ju['connecte'] ?? false) === true && ($ju['moi']['profil'] ?? '') === 'pdg' && $cs === 200 && ($js['connecte'] ?? true) === false && $js['moi'] === null
+ok('un seul client, actif, sans session : pas connecté, 401 (plus de porte ni de repli) ; suspendu : de même, et le script refusé', $cu === 200
+    && ($ju['connecte'] ?? true) === false && $ju['moi'] === null && $cr1 === 401 && ($jr1['connexion'] ?? false) === true
+    && $cs === 200 && ($js['connecte'] ?? true) === false && $js['moi'] === null
     && $cr === 401 && ($jr['connexion'] ?? false) === true && $cc === 1 && str_contains($ec, "le seul client n'est pas actif") && $oc === '',
-    json_encode([$cu, $ju, $cs, $js, $cr, $jr, $cc, $oc, $ec], JSON_UNESCAPED_UNICODE));
-// Un deuxième client quand un autre est actif (tâche 5, correctif) : le téléphone du dirigeant est exigé, et tant que le
-// client 1 n'a pas de PDG au téléphone connu, aucun autre client ne s'ouvre (le 1 deviendrait injoignable).
-$creer = function (string $tel = ''): string { try { tr_client_creer('Client 2', 'client-2', $tel); return ''; } catch (InvalidArgumentException $e) { return $e->getMessage(); } };
-$sansTel = $creer();
-$client1Seul = $creer('+32470000902');
-ok('un deuxième client, le premier actif : sans téléphone de dirigeant, refusé, rien de créé', $sansTel === 'un autre client existe : le téléphone du dirigeant est obligatoire (son numéro de connexion à l\'ERP, +32…)'
-    && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients') === 1 && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_personnes') === 1, $sansTel);
-ok('… avec son téléphone, mais le client 1 n\'a pas encore de PDG au téléphone connu : refusé aussi, le slug du 1 nommé',
-    str_starts_with($client1Seul, 'le client « client-1 » n\'a pas encore de PDG au téléphone connu') && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients') === 1, $client1Seul);
-tr_q_brut("UPDATE ai_tro_personnes SET telephone = '+32470000901' WHERE client_id = 1 AND profil = 'pdg'");   // ce que fait la mise en route du client 1
+    json_encode([$cu, $ju, $cr1, $jr1, $cs, $js, $cr, $jr, $cc, $oc, $ec], JSON_UNESCAPED_UNICODE));
 $c2 = tr_client_creer('Client 2', 'client-2', '0470 00 09 02');
-ok('le client 2, avec le téléphone de son dirigeant : créé ; le numéro normalisé chez le dirigeant et dans son acces.pdg', $c2 === 2
+ok('le client 2, avec le téléphone de son dirigeant : créé ; le numéro normalisé chez le dirigeant et dans son acces.pdg ; ceux du 1 intacts', $c2 === 2
     && tr_val_brut("SELECT telephone FROM ai_tro_personnes WHERE client_id = 2 AND profil = 'pdg'") === '+32470000902'
     && tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = 2 AND cle = 'acces.pdg'") === '+32470000902'
-    && tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = 1 AND cle = 'acces.pdg'") === null);
+    && tr_val_brut("SELECT telephone FROM ai_tro_personnes WHERE client_id = 1 AND profil = 'pdg'") === '+32470000901'
+    && tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = 1 AND cle = 'acces.pdg'") === '+32470000901');
 ok('le client 2 a sa propre graine (le client 1 déjà semé ne l\'empêche pas), celle du 1 reste intacte', $c2 === 2 && $regles(2) === $v1 && $regles(1) === $v1
     && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_regles_hist WHERE client_id = 2') === $v1 && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_regles') === 2 * $v1);
 tr_caractere_graine(tr_pdo(), 2);
 ok('la graine rejouée pour un client déjà semé : rien ne bouge', $regles(2) === $v1 && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_regles') === 2 * $v1);
-ok('un slug déjà pris, ou illisible, ou un nom vide : refusé, aucun client de plus', $refus(fn() => tr_client_creer('Autre', 'client-2'), InvalidArgumentException::class, 'déjà')
-    && $refus(fn() => tr_client_creer('Autre', 'Pas Un Slug'), InvalidArgumentException::class) && $refus(fn() => tr_client_creer(' ', 'client-9'), InvalidArgumentException::class)
+ok('un slug déjà pris, ou illisible, ou un nom vide : refusé, aucun client de plus', $refus(fn() => tr_client_creer('Autre', 'client-2', '+32470000909'), InvalidArgumentException::class, 'déjà')
+    && $refus(fn() => tr_client_creer('Autre', 'Pas Un Slug', '+32470000909'), InvalidArgumentException::class) && $refus(fn() => tr_client_creer(' ', 'client-9', '+32470000909'), InvalidArgumentException::class)
     && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients') === 2);
 $neuve = new PDO("sqlite:$tmp/neuve.sqlite", '', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 tr_schema_a_jour($neuve);
@@ -174,13 +170,12 @@ $_COOKIE = [];
 ok('sans session, deux clients dont un suspendu (le 2) : aucun repli sur le seul actif, 401 « connexion exigée » (C1)', $c === 401
     && ($j['erreur'] ?? '') === 'connexion exigée' && !isset($j['reglages']), json_encode($j));
 $statut(2, 'actif');
-$secret = bin2hex(random_bytes(24));
-$p2 = tr_inserer_brut('ai_tro_personnes', ['client_id' => 2, 'nom' => 'Dirigeant du 2', 'telephone' => '+32470000202', 'profil' => 'pdg', 'realm' => 'admin',
+$p2 = tr_inserer_brut('ai_tro_personnes', ['client_id' => 2, 'nom' => 'Dirigeant du 2', 'telephone' => '+32470000202', 'profil' => 'pdg',
     'magasins' => '[]', 'fonctions_plus' => '[]', 'fonctions_moins' => '[]', 'actif' => 1, 'cree' => tr_maintenant()]);
-$s2 = tr_inserer_brut('ai_tro_sessions', ['client_id' => 2, 'personne_id' => $p2, 'empreinte' => hash('sha256', $secret), 'realm' => 'admin', 'jeton' => '',
-    'renouvellement' => '', 'jeton_expire' => 0, 'expire' => date('Y-m-d H:i:s', time() + 3600), 'cree' => tr_maintenant(), 'vu' => tr_maintenant()]);
-$cookie2 = "troop_s=$s2.$secret";
-$_COOKIE['troop_s'] = "$s2.$secret";
+$cookie2 = tr_test_session(2, $p2);   // comme après le code SMS (lot 3)
+$s2 = (int) substr($cookie2, strlen('troop_s='));
+$_COOKIE['troop_s'] = substr($cookie2, strlen('troop_s='));
+tr_client_poser(null);   // la requête web part sans client : c'est la session qui le dit
 tr_client_de_la_requete();
 ok('une session : le client de sa personne (deux clients actifs)', tr_client() === 2);
 tr_reglage_ecrire('langue', 'nl-BE');
@@ -227,13 +222,13 @@ tr_client_fixer(1);
 
 echo "Les scripts de l'exploitant\n";
 [$c0, $o0, $e0] = $cli('plateforme.php', ['client-creer', 'Client 4', 'client-4']);
-ok('plateforme.php client-creer sans téléphone, d\'autres clients actifs : refusé, sortie 1, dit pourquoi, aucun client de plus', $c0 === 1
+ok('plateforme.php client-creer sans téléphone : refusé (toujours, lot 3), sortie 2, dit pourquoi, aucun client de plus', $c0 === 2
     && str_contains($e0, 'le téléphone du dirigeant est obligatoire') && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients') === 3, "$c0 $o0 $e0");
 [$c, $o, $e] = $cli('plateforme.php', ['client-creer', 'Client 4', 'client-4', '+32470000904']);
 ok('plateforme.php client-creer <nom> <slug> <telephone> : le client, son dirigeant à ce numéro (et acces.pdg), sa graine', $c === 0 && str_contains($o, 'n° 4') && $regles(4) === $v1
     && tr_val_brut("SELECT telephone FROM ai_tro_personnes WHERE client_id = 4 AND profil = 'pdg'") === '+32470000904'
     && tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = 4 AND cle = 'acces.pdg'") === '+32470000904', "$c $o $e");
-[$c, $o, $e] = $cli('plateforme.php', ['client-creer', 'Autre', 'client-4']);
+[$c, $o, $e] = $cli('plateforme.php', ['client-creer', 'Autre', 'client-4', '+32470000905']);
 ok('… un slug déjà pris : refusé', $c === 1 && str_contains($e, 'déjà') && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients') === 4, "$c $o $e");
 [$c, $o, $e] = $cli('plateforme.php', ['clients']);
 ok('plateforme.php clients : numéro, slug, nom, statut', $c === 0 && str_contains($o, 'client-1') && str_contains($o, 'client-4') && str_contains($o, 'actif'), "$c $o $e");
@@ -358,12 +353,9 @@ echo "Une ligne d'un autre client répond comme une ligne absente (tâche 4 : af
 // avec son fichier, un dépôt, une question d'activité. Le PDG du client 2 ($cookie2) les vise par leur numéro.
 tr_client_fixer(1);
 $pers1 = tr_personne_ecrire(['nom' => 'Franchisé du 1', 'telephone' => '+32470000101', 'profil' => 'franchise', 'actif' => 1]);
-$pdg1 = tr_inserer('ai_tro_personnes', ['nom' => 'Dirigeant du 1', 'telephone' => '+32470000102', 'profil' => 'pdg', 'realm' => 'admin',
+$pdg1 = tr_inserer('ai_tro_personnes', ['nom' => 'Dirigeant du 1', 'telephone' => '+32470000102', 'profil' => 'pdg',
     'magasins' => '[]', 'fonctions_plus' => '[]', 'fonctions_moins' => '[]', 'actif' => 1, 'cree' => tr_maintenant()]);
-$secret1 = bin2hex(random_bytes(24));
-$s1 = tr_inserer('ai_tro_sessions', ['personne_id' => $pdg1, 'empreinte' => hash('sha256', $secret1), 'realm' => 'admin', 'jeton' => '',
-    'renouvellement' => '', 'jeton_expire' => 0, 'expire' => date('Y-m-d H:i:s', time() + 3600), 'cree' => tr_maintenant(), 'vu' => tr_maintenant()]);
-$cookie1 = "troop_s=$s1.$secret1";
+$cookie1 = tr_test_session(1, $pdg1);
 $sav1 = tr_savoir_ajouter('recruteur', 'lecon', '', 'Leçon du client 1.', 'test', 'pdg');
 $ctlChamps = ['poste' => 'recruteur', 'source' => 'cockpit', 'chemin' => '/ventes/semaines?shop={shop}&vue=semaine&n=2', 'operateur' => '>', 'valeur' => '1',
     'si_oui_action' => 'rien', 'si_non_action' => 'rien'];
@@ -427,7 +419,7 @@ ok('… la liste du client 2 : ni l\'API ni le dépôt du client 1', $c === 200 
     && !in_array($dep1, array_map('intval', array_column((array) ($j['depots'] ?? []), 'id')), true), json_encode($j));
 
 // En processus : la session, les personnes, les dépôts, les connexions.
-$_COOKIE = ['troop_s' => "$s1.$secret1"];
+$_COOKIE = ['troop_s' => substr($cookie1, strlen('troop_s='))];
 ok('la session du client 1, lue chez le client 2 : aucune', tr_session() === null);
 $_COOKIE = [];
 ok('tr_personne, tr_personnes, tr_depot : rien du client 1 chez le client 2', tr_personne($pers1) === null && !in_array($pers1, array_column(tr_personnes(), 'id'), true)
@@ -499,7 +491,8 @@ $httpPanne = function (string $cookie) use ($sp): array {
 [$cx, $rx] = $httpPanne('');
 ok('la page, session du client 2, base en panne : 503 « base de données indisponible » (jamais 403 « client absent ou suspendu »), sans le texte de PDO',
     $c === 503 && (json_decode($r, true)['erreur'] ?? '') === 'base de données indisponible' && !str_contains($r, 'SQLSTATE') && !str_contains($r, 'JSON'), "$c $r");
-ok('… sans session non plus : 503, sans détail', $cx === 503 && (json_decode($rx, true)['erreur'] ?? '') === 'base de données indisponible' && !str_contains($rx, 'SQLSTATE'), "$cx $rx");
+ok('… sans session : 401 « connexion exigée » (lot 3 : plus de repli, la table des clients n\'est pas lue), sans détail', $cx === 401
+    && (json_decode($rx, true)['connexion'] ?? false) === true && !str_contains($rx, 'SQLSTATE'), "$cx $rx");
 $mp = $panne->query("SELECT statut, erreur FROM ai_tro_missions WHERE id = $mPanne")->fetch(PDO::FETCH_ASSOC);
 ok('un sous-agent dont la base tombe en lisant son client : la mission passe en erreur « base de données indisponible », sans le texte de PDO',
     $cw === 1 && $mp == ['statut' => 'erreur', 'erreur' => 'base de données indisponible'], json_encode([$cw, $mp]));
@@ -588,20 +581,19 @@ ok('tr_api, une panne (RuntimeException, TypeError) : 500 « erreur du serveur �
     && $c2 === 500 && $r2 === '{"erreur":"erreur du serveur"}', "$c $r / $c2 $r2");
 [$c, $r] = $brut('saisie');
 ok('tr_api, un refus voulu (InvalidArgumentException) : son message reste', $c === 500 && (json_decode($r, true)['erreur'] ?? '') === 'erreur du serveur : nom : 1 à 120 caractères', "$c $r");
-// l'adresse de l'ERP est un réglage de chaque client (lot 2, tâche 7) : ici, un port fermé
+// la connexion ne passe plus par l'ERP (lot 3) : l'ancien corps (réalm, mot de passe) n'est plus une opération, même
+// quand une adresse d'ERP est réglée (ici, un port fermé : rien n'y est appelé)
 $fixe = tr_client();
 $erpDe = function (?string $url) use ($fixe): void { foreach (tr_clients_actifs() as $cl) { tr_client_fixer($cl); tr_reglage_ecrire('erp.url', $url); } tr_client_fixer($fixe); };
 $erpDe('http://127.0.0.1:9/api/v1');
 [$c, $r] = $brut('erp', ['realm' => 'auto', 'telephone' => '+32470000101', 'mot_de_passe' => 'peu-importe']);
-ok('connexion.php, l\'ERP injoignable : 502 « l\'ERP ne répond pas », sans son adresse', $c === 502 && $r === '{"erreur":"l\'ERP ne répond pas"}', "$c $r");
+ok('connexion.php, l\'ancien corps de l\'ERP (réalm, mot de passe) : 400 « opération inconnue », l\'ERP jamais appelé', $c === 400
+    && (json_decode($r, true)['erreur'] ?? '') === 'opération inconnue', "$c $r");
 $erpDe(null);
-[$c, $r] = $brut('erp', ['realm' => 'auto', 'telephone' => '+32470000101', 'mot_de_passe' => 'peu-importe']);
-ok('connexion.php, un client sans adresse d\'ERP : 502 « ce client n\'a pas d\'ERP pour la connexion », rien d\'autre', $c === 502
-    && $r === '{"erreur":"ce client n\'a pas d\'ERP pour la connexion"}', "$c $r");
 usleep(200000);
 $log = (string) file_get_contents($sa['log']);
 ok('… le détail est au journal du serveur, sans la clé', str_contains($log, 'requête sans client : SELECT val') && str_contains($log, 'SQLSTATE[HY000]')
-    && str_contains($log, 'interne.exemple') && str_contains($log, 'trooper connexion : ERP injoignable') && !str_contains($log, 'sk-ant-api03-abcdefghijklmnop'), $log);
+    && str_contains($log, 'interne.exemple') && !str_contains($log, 'ERP injoignable') && !str_contains($log, 'sk-ant-api03-abcdefghijklmnop'), $log);
 tr_test_arreter($sa);
 
 echo "Les fichiers, les sous-agents et les tâches de fond portent leur client (tâche 6)\n";
@@ -782,10 +774,10 @@ putenv('TROOPER_ANTHROPIC_URL=http://127.0.0.1:9');   // rien ne doit partir che
 $sq = tr_test_serveur(dirname(__DIR__) . '/public', 18953, $tmp);
 putenv("TROOPER_CONFIG=$tmp/config.php");
 putenv('TROOPER_ANTHROPIC_URL');
-$flux = function (string $base, array $corps, string $cookie, bool $porte = false): string {
+$flux = function (string $base, array $corps, string $cookie): string {
     $ch = curl_init("$base/api/parler.php");
     curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode($corps), CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60,
-        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Trooper: 1', "Cookie: $cookie"]] + ($porte ? [CURLOPT_USERPWD => 'trooper:porte'] : []));
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Trooper: 1', "Cookie: $cookie"]]);
     return (string) curl_exec($ch);
 };
 $erreurFlux = fn(string $corps): ?array => preg_match('/^event: erreur\ndata: (.+)$/m', $corps, $m) ? json_decode($m[1], true) : null;
@@ -806,12 +798,12 @@ tr_test_arreter($sq);
 tr_client_fixer(2);
 @rmdir(tr_donnees() . '/photos');
 file_put_contents(tr_donnees() . '/photos', 'un fichier à la place du dossier des photos');
-$corpsP = $flux("http://127.0.0.1:$ps", ['texte' => 'est-ce bien cuit ?', 'photo' => $jpeg], $cookie2, true);
-$corpsI = $flux("http://127.0.0.1:$ps", ['texte' => 'et celle-ci ?', 'photo' => 'data:image/gif;base64,R0lGODlhAQABAAAAACw='], $cookie2, true);
+$corpsP = $flux("http://127.0.0.1:$ps", ['texte' => 'est-ce bien cuit ?', 'photo' => $jpeg], $cookie2);
+$corpsI = $flux("http://127.0.0.1:$ps", ['texte' => 'et celle-ci ?', 'photo' => 'data:image/gif;base64,R0lGODlhAQABAAAAACw='], $cookie2);
 unlink(tr_donnees() . '/photos');
 tr_client_fixer(1);
 usleep(200000);
-$logP = (string) @file_get_contents("$tmp/faux_porte-$ps.log");
+$logP = (string) @file_get_contents($siteWeb['log']);
 ok('parler.php, une panne du serveur : « erreur du serveur », sans son message ni son chemin (la cause, la photo non rangée, au journal du serveur)',
     ($erreurFlux($corpsP)['message'] ?? '') === 'erreur du serveur' && !str_contains($corpsP, 'photo non enregistrée') && !str_contains($corpsP, $tmp)
     && str_contains($logP, 'trooper parler : RuntimeException : photo non enregistrée'), mb_substr(trim($corpsP), -400) . ' / ' . mb_substr($logP, -300));

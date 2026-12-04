@@ -1,8 +1,9 @@
 <?php
 // Trooper — qui a accès à quoi (29/11/2026, Sam : « faire un vrai back office avec qui a accès à quoi, et mettre tous
 // les postes et fonctions, car j'ai décidé de l'ouvrir : à moi-même, accès complet, mais aussi aux franchisés (commandes,
-// consulter les KPI…) et aux consultants comme moi, mais plus fin »). Il choisit : connexion par les identifiants de
-// l'ERP, budget réglé dans le back office, périmètre des consultants réglé par personne.
+// consulter les KPI…) et aux consultants comme moi, mais plus fin »). Il choisit : budget réglé
+// dans le back office, périmètre des consultants réglé par personne. La connexion : un code SMS au numéro de la
+// personne, puis le choix du compte si ce numéro est chez plusieurs clients (lot 3, src/connexion_sms.php).
 //
 //  - les FONCTIONS : ce que Troop peut faire (TR_FONCTIONS), chacune ouvre des outils ;
 //  - les PROFILS : PDG (tout, toujours), consultant, franchisé — chacun ses fonctions et son budget, au back office ;
@@ -46,9 +47,6 @@ const TR_PROFILS_DEFAUT = [
     'franchise'  => ['fonctions' => ['kpi_magasins', 'commandes', 'graphiques', 'formation_lire'], 'budget' => '0'],
 ];
 
-/** Le réalm de l'ERP qui ouvre chaque profil (POST /api/v1/{realm}/auth/login). */
-const TR_PROFIL_REALM = ['pdg' => 'admin', 'consultant' => 'consultant', 'franchise' => 'owner'];
-
 /** Les profils tels que réglés : fonctions (liste) et budget (euros par jour, 0 = fermé). */
 function tr_profils(): array {
     $r = json_decode((string) tr_reglage('acces.profils', '{}'), true);
@@ -88,7 +86,7 @@ function tr_dirigeant(): array {
 function tr_personne_ligne(array $r): array {
     $j = static fn($v) => is_array($d = json_decode((string) $v, true)) ? $d : [];
     return ['id' => (int) $r['id'], 'nom' => (string) $r['nom'], 'telephone' => (string) $r['telephone'], 'profil' => (string) $r['profil'],
-        'realm' => (string) $r['realm'], 'erp_id' => (string) ($r['erp_id'] ?? ''), 'magasins' => $j($r['magasins']), 'plus' => $j($r['fonctions_plus']),
+        'langue' => (string) ($r['langue'] ?? ''), 'magasins' => $j($r['magasins']), 'plus' => $j($r['fonctions_plus']),
         'moins' => $j($r['fonctions_moins']), 'budget' => $r['budget_jour'] === null || $r['budget_jour'] === '' ? null : (string) $r['budget_jour'],
         'actif' => (int) $r['actif'], 'derniere' => $r['derniere_connexion'], 'note' => (string) ($r['note'] ?? '')];
 }
@@ -102,13 +100,11 @@ function tr_personne(int $id): ?array {
     return $r ? tr_personne_ligne($r) : null;
 }
 
-/** Un téléphone tel que l'ERP l'attend (E.164) : 0470… → +32470…, 0032… → +32…. */
+/** Un téléphone tel que les personnes le gardent (E.164, avec « + ») : 0470… → +32470…, 0032… → +32… ; '' s'il est
+ *  illisible. Une seule règle, celle du code SMS (tr_tel_normaliser, src/connexion_sms.php). */
 function tr_telephone_normal(string $t): string {
-    $c = preg_replace('/[^\d+]/', '', $t) ?? '';
-    if (str_starts_with($c, '00')) $c = '+' . substr($c, 2);
-    elseif (str_starts_with($c, '0')) $c = '+32' . substr($c, 1);
-    elseif ($c !== '' && $c[0] !== '+') $c = '+' . $c;
-    return preg_match('/^\+\d{8,15}$/', $c) ? $c : '';
+    $d = tr_tel_normaliser($t);
+    return $d === '' ? '' : '+' . $d;
 }
 
 /** Crée ou met à jour une personne depuis le back office. Rend son numéro. */
@@ -117,7 +113,7 @@ function tr_personne_ecrire(array $in): int {
     $profil = (string) ($in['profil'] ?? '');
     if (!isset(TR_PROFILS[$profil])) throw new InvalidArgumentException('profil : pdg, consultant ou franchise');
     $tel = tr_telephone_normal((string) ($in['telephone'] ?? ''));
-    if ($tel === '') throw new InvalidArgumentException('téléphone : le numéro de connexion à l\'ERP (+32…)');
+    if ($tel === '') throw new InvalidArgumentException('téléphone : son numéro de portable, celui du code de connexion (+32…)');
     $nom = trim((string) ($in['nom'] ?? ''));
     if ($nom === '' || mb_strlen($nom) > 120) throw new InvalidArgumentException('nom : 1 à 120 caractères');
     $fn = static fn($l) => array_values(array_intersect(array_keys(TR_FONCTIONS), is_array($l) ? $l : []));
@@ -127,7 +123,7 @@ function tr_personne_ecrire(array $in): int {
     if ($b !== null && $b !== '' && (!is_numeric($b) || (float) $b < 0 || (float) $b > 1000)) throw new InvalidArgumentException('budget : un montant de 0 à 1000 €, ou vide pour celui du profil');
     $deja = (int) tr_val('SELECT id FROM ai_tro_personnes WHERE client_id = ? AND telephone = ? AND id <> ?', [tr_client(), $tel, $id]);
     if ($deja) throw new InvalidArgumentException('ce téléphone est déjà celui d\'une autre personne');
-    $ligne = ['nom' => $nom, 'telephone' => $tel, 'profil' => $profil, 'realm' => TR_PROFIL_REALM[$profil],
+    $ligne = ['nom' => $nom, 'telephone' => $tel, 'profil' => $profil,
         'magasins' => json_encode($mag, JSON_UNESCAPED_UNICODE), 'fonctions_plus' => json_encode($fn($in['plus'] ?? [])),
         'fonctions_moins' => json_encode($fn($in['moins'] ?? [])), 'budget_jour' => $b === null || $b === '' ? null : (string) round((float) $b, 2),
         'actif' => !empty($in['actif']) ? 1 : 0, 'note' => mb_substr((string) ($in['note'] ?? ''), 0, 500), 'maj' => tr_maintenant()];
@@ -218,10 +214,9 @@ function tr_budget_refus(?array $p = null): string {
 }
 
 /**
- * La personne qui parle : celle de la session de connexion (src/session.php) ; sans session (accès fermé, la porte
- * provisoire d'avant le lot 3 qui ne dit pas qui parle, ou un travail de fond), le dirigeant du client courant
- * (tr_dirigeant), jamais un numéro 0. Accès ouvert, la garde des pages (_amorce.php, tr_vraie_connexion) répond 401
- * sans session avant d'arriver ici : la porte n'est pas une identité (R35).
+ * La personne qui parle : celle de la session (src/session.php ; public/api/_amorce.php la pose, et toute page de
+ * l'API exige une session : sans elle, 401 avant d'arriver ici). Sans personne posée (un travail de fond : le cron, un
+ * sous-agent, un script de l'exploitant), le dirigeant du client courant (tr_dirigeant), jamais un numéro 0.
  */
 function tr_moi(): array {
     $p = $GLOBALS['TR_MOI'] ?? null;
@@ -234,10 +229,13 @@ function tr_est_pdg(?array $p = null): bool { return ($p ?? tr_moi())['profil'] 
 function tr_moi_public(): array {
     $p = tr_moi();
     return ['id' => (int) $p['id'], 'nom' => (string) $p['nom'], 'profil' => (string) $p['profil'], 'profil_nom' => TR_PROFILS[$p['profil']] ?? '',
-        'magasins' => $p['magasins'] ?? [], 'fonctions' => tr_fonctions_de($p), 'session' => isset($GLOBALS['TR_SESSION']), 'ouvert' => tr_acces_ouvert()];
+        'magasins' => $p['magasins'] ?? [], 'fonctions' => tr_fonctions_de($p), 'session' => isset($GLOBALS['TR_SESSION'])];
 }
 
-function tr_acces_ouvert(): bool { return tr_reglage('acces.ouvert', '0') === '1'; }
+/** Les téléphones des PDG (le réglage acces.pdg du client, posé à sa création et au back office). */
+function tr_pdg_telephones(): array {
+    return array_values(array_filter(array_map('tr_telephone_normal', explode(',', (string) tr_reglage('acces.pdg', ''))), static fn($t) => $t !== ''));
+}
 
 /** Tout ce que le back office montre de l'accès. */
 function tr_acces_etat(): array {
@@ -245,7 +243,6 @@ function tr_acces_etat(): array {
     foreach ($personnes as &$p) { $p['fonctions'] = tr_fonctions_de($p); $p['depense'] = round(tr_depense_personne($p['id']), 2); $p['budget_effectif'] = tr_budget_personne($p); }
     unset($p);
     return [
-        'ouvert' => tr_acces_ouvert(),
         'fonctions' => array_map(static fn($k, $f) => ['id' => $k, 'nom' => $f[0], 'description' => $f[1], 'outils' => $f[2], 'sensible' => $f[3]], array_keys(TR_FONCTIONS), TR_FONCTIONS),
         'profils' => tr_profils(),
         'noms_profils' => TR_PROFILS,

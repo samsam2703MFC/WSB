@@ -14,12 +14,11 @@ FROM php:8.3-apache
 # données du client, src/visuel.php : aucune police n'est donnée à tout le conteneur) ;
 # fonts-dejavu-core : les polices libres de la plateforme, le repli de tous les clients
 # (les familles génériques, TR_POLICES_LIBRES de src/visuel.php), installé ici sans compter
-# sur une dépendance ; cron : l'horloge des rapports ; apache2-utils : htpasswd, qui tire
-# l'empreinte de la porte provisoire (deployer.sh).
+# sur une dépendance ; cron : l'horloge des rapports.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       libpng-dev libjpeg62-turbo-dev libfreetype6-dev libwebp-dev libicu-dev libzip-dev \
-      librsvg2-bin fontconfig fonts-dejavu-core cron apache2-utils \
+      librsvg2-bin fontconfig fonts-dejavu-core cron \
  && docker-php-ext-configure gd --with-jpeg --with-freetype --with-webp \
  && docker-php-ext-install -j"$(nproc)" gd intl zip pdo_mysql \
  && rm -rf /var/lib/apt/lists/*
@@ -27,7 +26,7 @@ RUN apt-get update \
 # Cron dans un conteneur : pam_loginuid ne peut pas y écrire l'identifiant de
 # session, et cron refuserait alors de lancer les tâches.
 # Apache : ni /server-status (status), ni listes de dossiers (autoindex), ni /icons/
-# (alias) ; la porte de apache.conf couvre tout le site de toute façon.
+# (alias).
 RUN sed -i 's/^\(session\s\+required\s\+pam_loginuid\.so\)/#\1/' /etc/pam.d/cron \
  && a2dismod -f status autoindex alias >/dev/null \
  && a2dissite 000-default >/dev/null

@@ -1,17 +1,16 @@
 <?php
 // Trooper — la plateforme, depuis le terminal du serveur (lot 2 du socle, en attendant la console du lot 3). Même
 // configuration que le worker :
-//   TROOPER_CONFIG=/…/config.php php bin/plateforme.php client-creer <nom> <slug> [telephone]
+//   TROOPER_CONFIG=/…/config.php php bin/plateforme.php client-creer "<nom>" <slug> <telephone>
 //       crée un client (slug : a-z, 0-9, tirets) avec son dirigeant (une personne « Dirigeant », profil pdg, au
-//       téléphone donné : le numéro de connexion à l'ERP, aussi mis dans acces.pdg) et son caractère de départ ; dit son
-//       numéro. Le téléphone est OBLIGATOIRE dès qu'un autre client existe, actif ou suspendu (sinon personne ne
-//       pourrait atteindre ce client) ; seul le premier client peut s'en passer : son premier compte du siège qui se
-//       connecte prend alors le dirigeant. Refusé aussi tant qu'un client n'a pas de PDG au téléphone connu.
+//       téléphone donné, aussi mis dans acces.pdg) et son caractère de départ ; dit son numéro. Le téléphone est
+//       TOUJOURS exigé (lot 3) : le dirigeant entre par un code SMS à ce numéro, il n'y a pas d'autre porte.
 //   TROOPER_CONFIG=/…/config.php php bin/plateforme.php clients
 //       numéro, slug, nom et statut de chaque client.
 //   TROOPER_CONFIG=/…/config.php php bin/plateforme.php ecrire <cle>
 //       une clé de la plateforme (anthropic.cle, anthropic.cle_admin, anthropic.espace, anthropic.solde,
-//       voix.elevenlabs_cle) : la valeur sur UNE ligne de l'entrée standard (sans écho au terminal), jamais en argument
+//       voix.elevenlabs_cle ; sms.plateforme_cle et sms.plateforme_expediteur, le jeton SMSAPI et l'expéditeur des codes
+//       de connexion, lot 3) : la valeur sur UNE ligne de l'entrée standard (sans écho au terminal), jamais en argument
 //       (elle resterait dans l'historique du shell et la liste des processus). Les secrets sont chiffrés (tr1:).
 //   TROOPER_CONFIG=/…/config.php php bin/plateforme.php liste
 //       chaque clé de la plateforme : « réglée » ou « absente » ; jamais la valeur.
@@ -30,7 +29,7 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require is_file(__DIR__ . '/lib/tout.php') ? __DIR__ . '/lib/tout.php' : dirname(__DIR__) . '/src/tout.php';
 
-$usage = "usage : php bin/plateforme.php client-creer <nom> <slug> [telephone]\n"
+$usage = "usage : php bin/plateforme.php client-creer \"<nom>\" <slug> <telephone>\n"
        . "        php bin/plateforme.php clients\n"
        . "        php bin/plateforme.php ecrire <cle>   (la valeur sur l'entrée standard)\n"
        . "        php bin/plateforme.php liste\n"
@@ -45,8 +44,8 @@ try {
     if (in_array($op, ['client-creer', 'clients', 'ecrire', 'liste', 'effacer', 'client-reglage'], true) && ($refus = tr_cli_refus_proprietaire('plateforme.php')) !== '') { fwrite(STDERR, $refus); exit(1); }
     if ($op === 'client-creer') {
         $nom = (string) ($argv[2] ?? ''); $slug = (string) ($argv[3] ?? '');
-        if ($nom === '' || $slug === '' || count($argv) > 5) { fwrite(STDERR, $usage); exit(2); }
-        $id = tr_client_creer($nom, $slug, (string) ($argv[4] ?? ''));
+        if ($nom === '' || $slug === '' || count($argv) !== 5) { fwrite(STDERR, "client-creer : le nom, le slug et le téléphone du dirigeant ; le téléphone du dirigeant est obligatoire (son code de connexion arrive par SMS à ce numéro)\n" . $usage); exit(2); }
+        $id = tr_client_creer($nom, $slug, (string) $argv[4]);
         echo "client « " . trim($nom) . " » créé : n° $id ($slug), actif, avec son dirigeant et son caractère de départ\n";
     } elseif ($op === 'clients') {
         $l = tr_tous_brut('SELECT id, slug, nom, statut FROM ai_tro_clients ORDER BY id');

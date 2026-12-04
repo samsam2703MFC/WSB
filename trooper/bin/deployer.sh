@@ -17,14 +17,15 @@
 #                      donnees/plateforme/journaux/ (le journal du cron des rapports) et
 #                      donnees/verrous/ (ses verrous) créés par www-data, 0750 ;
 #                      donnees/clients/<client>/ (ses fichiers), créé par le site
-#    porte.htpasswd    la porte provisoire (empreinte bcrypt) — root:www-data 0640
-#    porte.motdepasse  son mot de passe (utilisateur « trooper ») — root 0600
+#  Plus de porte Apache (lot 3 : la connexion par code SMS) ; les porte.htpasswd et
+#  porte.motdepasse d'avant ne sont plus ni créés ni lus (une version d'avant le
+#  lot 3, si l'on y revenait, en a encore besoin : ils ne sont pas effacés ici).
 #
 #  RIEN DE SECRET N'EST AFFICHÉ : ce script tourne depuis GitHub Actions, dont le
 #  journal est public. Les mots de passe sont tirés au sort ici, une seule fois,
 #  et ne se lisent que dans leurs fichiers, en root sur le serveur.
-#  REJOUABLE : relancé, il ne retire au sort aucun mot de passe et ne réécrit ni
-#  la configuration ni la porte ; il complète ce qui manque.
+#  REJOUABLE : relancé, il ne retire au sort aucun mot de passe et ne réécrit pas
+#  la configuration ; il complète ce qui manque.
 #  En échec après la bascule : l'ancienne version reprend sa place.
 #  ROOT NE SUIT AUCUN LIEN : un chemin de /srv/trooper qui est un lien symbolique
 #  est refusé (rien n'a changé) ; chaque fichier s'écrit dans un fichier neuf,
@@ -88,7 +89,7 @@ lancer() { # <dossier de la version>
 }
 
 sante() {
-  bash "$SANTE" -k --local --porte "$R/porte.motdepasse" --attendre 180 "https://$DOM"
+  bash "$SANTE" -k --local --attendre 180 "https://$DOM"
 }
 
 basculer() { # <dossier de la version>
@@ -114,7 +115,7 @@ principal() {
 
   # Aucun lien symbolique à la place des dossiers et des fichiers de /srv/trooper.
   pas_de_lien "$R" "$REL" "$R/db" "$R/donnees" "$R/cles" "$R/domaine" "$R/precedente" "$R/db.env" \
-    "$R/config.php" "$R/porte.motdepasse" "$R/porte.htpasswd"
+    "$R/config.php"
   install -d -m 0755 "$R" "$REL"
   find "$R" -maxdepth 1 -type f -name '.nouveau.*' -delete   # restes d'un passage interrompu
 
@@ -190,18 +191,11 @@ PHP
     poser "$t" "$R/config.php"
     dire "configuration écrite ($R/config.php)"
   fi
-  local porte_neuve=0
-  if [ ! -s "$R/porte.htpasswd" ] && [ ! -s "$R/porte.motdepasse" ]; then
-    t=$(neuf); openssl rand -hex 18 > "$t"; poser "$t" "$R/porte.motdepasse"
-    porte_neuve=1
-  fi
-  [ -s "$R/porte.motdepasse" ] || mourir "$R/porte.motdepasse absent : la porte ne peut pas être vérifiée (voir trooper/README.md)"
-  regler root:root 0600 "$R/porte.motdepasse"
 
   # -- L'image : si elle ne se construit pas, rien n'a changé.
   dire "image $IMAGE"
   dc "$v" build -q >/dev/null || dc "$v" build || mourir "image refusée : rien n'a changé"
-  # www-data de l'image (Debian : 33) possède les données et les clés, et lit la configuration et la porte.
+  # www-data de l'image (Debian : 33) possède les données et les clés, et lit la configuration.
   local uid gid
   uid=$(docker run --rm --entrypoint id "$IMAGE" -u www-data); gid=$(docker run --rm --entrypoint id "$IMAGE" -g www-data)
   [[ "$uid" =~ ^[0-9]+$ && "$gid" =~ ^[0-9]+$ ]] || mourir "www-data introuvable dans l'image"
@@ -218,19 +212,6 @@ PHP
   setpriv --reuid="$uid" --regid="$gid" --clear-groups mkdir -p -m 0750 "$R/donnees/verrous" \
     || mourir "$R/donnees/verrous : création refusée (les verrous du cron des rapports)"
   regler "0:$gid" 0640 "$R/config.php"
-  if [ ! -s "$R/porte.htpasswd" ]; then
-    # L'empreinte bcrypt, le mot de passe passant par l'entrée standard (jamais en argument).
-    t=$(neuf)
-    docker run --rm -i --entrypoint htpasswd "$IMAGE" -niB trooper < "$R/porte.motdepasse" > "$t" || true
-    grep -q '^trooper:\$2y\$' "$t" || { rm -f "$t"; mourir "empreinte de la porte refusée"; }
-    poser "$t" "$R/porte.htpasswd"
-    if [ "$porte_neuve" = 1 ]; then
-      dire "porte provisoire créée : utilisateur « trooper », mot de passe tiré au sort dans $R/porte.motdepasse (root 0600, jamais affiché)"
-    else
-      dire "porte provisoire : empreinte refaite depuis $R/porte.motdepasse"
-    fi
-  fi
-  regler "0:$gid" 0640 "$R/porte.htpasswd"
 
   # -- La bascule, puis les conteneurs, puis la vérification ; en échec, l'ancienne version revient.
   local avant=""; avant=$(readlink "$R/current" 2>/dev/null || true)

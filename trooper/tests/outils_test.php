@@ -7,6 +7,8 @@
 //    tr_test_serveur($script, $port, $dir) un faux serveur (php -S), arrêté à la fin du test ;
 //    tr_test_arreter_serveurs()            tous les faux serveurs lancés jusqu'ici, arrêtés tout de suite (les ports
 //                                          libres : un test qui les relance, tests/isolement.php) ;
+//    tr_test_session($client, $personne)   une session ouverte pour une personne d'un client, sans code SMS : le
+//                                          cookie à envoyer (lot 3 : sans session, l'API répond 401) ;
 //    tr_test_semer_connexions($port)       les connexions du groupe vers un faux serveur, avec le jeton de test ;
 //    tr_test_fichiers_maison()             la police libre et les modèles d'essai (tests/fixtures) dans les données du
 //                                          client courant (lot 2, tâche 7) ;
@@ -17,6 +19,10 @@ declare(strict_types=1);
 
 /** Le jeton de Trooper des tests : celui qu'exigent les faux serveurs (faux_cockpit.php, faux_social.php). */
 const TR_TEST_JETON = 'jeton-trooper-de-test-0123456789abcdef';
+
+/** Le téléphone (factice) du dirigeant du client 1 des tests : tr_client_creer l'exige (lot 3, le dirigeant entre par
+ *  un code SMS à ce numéro). */
+const TR_TEST_TEL_CLIENT_1 = '+32470009900';
 
 $GLOBALS['TR_TEST'] = ['dossiers' => [], 'serveurs' => []];
 register_shutdown_function(function (): void {
@@ -50,7 +56,8 @@ function tr_test_arreter_taches_de_fond(): void {
  *  TROOPER_CONFIG pointé dessus ; pas de synchronisation des dépôts ni de clé de l'environnement. La garde du client
  *  (src/client.php) stricte, comme en ligne, pour ce processus et ceux qu'il lance (faux serveurs, sous-agents,
  *  scripts) : une requête sans client lève, même si l'environnement du terminal avait posé journal (lot 2, tâche 4 ;
- *  <donnees>/plateforme/garde.log reste vide). $client : le client 1 créé (tr_client_creer, avec son dirigeant sans téléphone et son caractère de départ) et fixé,
+ *  <donnees>/plateforme/garde.log reste vide). $client : le client 1 créé (tr_client_creer, avec son dirigeant au
+ *  téléphone TR_TEST_TEL_CLIENT_1 et son caractère de départ) et fixé,
  *  src/tout.php chargé ; sans lui (schema_clients.php, garde_client.php), la base n'est pas encore ouverte. Rend le
  *  dossier. */
 function tr_test_config(string $nom, bool $client = true): string {
@@ -65,7 +72,7 @@ function tr_test_config(string $nom, bool $client = true): string {
     $GLOBALS['TR_TEST']['dossiers'][] = $tmp;
     if ($client) {
         require_once dirname(__DIR__) . '/src/tout.php';
-        tr_client_fixer(tr_client_creer('Client 1', 'client-1'));
+        tr_client_fixer(tr_client_creer('Client 1', 'client-1', TR_TEST_TEL_CLIENT_1));
     }
     return $tmp;
 }
@@ -81,7 +88,7 @@ function tr_test_port_ouvert(int $port): bool {
 /**
  * Un faux serveur : php -S 127.0.0.1:<port> <script> (un dossier : servi comme racine, -t), journal dans
  * <dossier>/<nom>-<port>.log, l'environnement du test (putenv d'avant compris). Attend qu'il réponde (5 s au plus).
- * $racine : un script routeur (faux_porte.php) devant le dossier $racine servi (-t), comme Apache devant le site.
+ * $racine : un script routeur devant le dossier $racine servi (-t).
  * Un port déjà pris (un faux serveur resté d'un test précédent) arrête le test tout de suite, en le disant.
  * Rend ['proc' => le processus, 'url' => http://127.0.0.1:<port>, 'log' => le journal]. Arrêté à la fin du test.
  */
@@ -106,6 +113,24 @@ function tr_test_serveur(string $script, int $port, string $dossier, ?string $ra
 function tr_test_arreter_serveurs(): void {
     foreach ($GLOBALS['TR_TEST']['serveurs'] as $p) if (is_resource($p)) { proc_terminate($p); proc_close($p); }
     $GLOBALS['TR_TEST']['serveurs'] = [];
+}
+
+/**
+ * Une session ouverte pour une personne active d'un client actif (src/session.php, tr_session_ouvrir), comme après le
+ * bon code SMS et le choix du compte : rend le cookie à envoyer, « troop_s=<numéro>.<secret> ». Le client fixé avant
+ * l'appel, et la personne qui parle, le restent (la session n'est pas gardée dans ce processus).
+ */
+function tr_test_session(int $client, int $personne): string {
+    $avant = tr_client_fixe() ? tr_client_ligne() : null;
+    $moi = $GLOBALS['TR_MOI'] ?? null;
+    try {
+        tr_session_ouvrir($client, $personne);
+        return 'troop_s=' . $_COOKIE[TR_COOKIE_TROOP];
+    } finally {
+        unset($_COOKIE[TR_COOKIE_TROOP], $GLOBALS['TR_SESSION']);
+        tr_client_poser($avant);
+        tr_moi_poser($moi);
+    }
 }
 
 /** Arrête un faux serveur avant la fin du test (le port est libre au retour). */

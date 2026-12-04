@@ -4,14 +4,15 @@
 //  dirigeant, son franchisé (le même téléphone chez les deux : une personne est unique par client), son cockpit
 //  (faux_cockpit.php, ports 18950 et 18951, un jeton chacun) et son Social (faux_social.php, 18957 et 18958, un
 //  catalogue du design system et un jeton chacun). Les mêmes questions posées dans les deux, par les vraies pages (parler.php
-//  derrière la porte provisoire, 18956) et le faux Claude (18955) : un salut, une note, une mission dont les sous-agents
+//  servies sur 18956, chaque personne par sa session, comme après le code SMS) et le faux Claude (18955) : un salut, une note, une mission dont les sous-agents
 //  lisent le cockpit (de vrais processus, bin/worker.php), une suppression à confirmer, une affiche ; puis une mémoire et
 //  un réglage secret chez B. Depuis A, rien de B : ses questions, sa mémoire, son cockpit, son affiche, son action, ses
 //  réglages, son design system ; ni ses compteurs, son dossier, son analyse ou sa dépense (addendum 1 et 2) ; les
 //  doublons entre clients admis (3) ; le script qui prend --client= (4) ; la mission de B, ses réglages, ses
 //  connexions et ses fichiers (5) ; le cookie d'un client suspendu et la boucle du cron, deux autres clients actifs (6),
-//  chaque cockpit lu par le cron ; deux clients, B suspendu, A seul actif (revue finale, C1) : la porte sans cookie
-//  n'atteint pas A, le script sans --client est refusé, le cookie de B répond 403 et se déconnecte.
+//  chaque cockpit lu par le cron ; deux clients, B suspendu, A seul actif (revue finale, C1) : sans cookie, rien
+//  n'atteint A (lot 3 : plus de porte ni de repli), le script sans --client est refusé, le cookie de B répond 403 et se
+//  déconnecte.
 //  Deux passages (L2-R24) : la garde en journal partout (ce processus, les faux serveurs, le site, les sous-agents, les
 //  scripts) et garde.log jamais écrit ; puis le même scénario en garde stricte, dans un processus enfant (php
 //  tests/isolement.php strict), sans une exception de la garde.
@@ -65,16 +66,11 @@ foreach (['FAUX_COCKPIT_JOURNAL', 'FAUX_COCKPIT_JETON', 'FAUX_SOCIAL_ETAT', 'FAU
 putenv("FAUX_JOURNAL=$tmp/claude.jsonl");
 putenv('TROOPER_ANTHROPIC_URL=http://127.0.0.1:18955');
 tr_test_serveur(__DIR__ . '/faux_claude.php', 18955, $tmp);
-tr_test_serveur(__DIR__ . '/faux_porte.php', 18956, $tmp, "$racine/public");
+$siteWeb = tr_test_serveur("$racine/public", 18956, $tmp);   // le site ; sans session, 401 (lot 3)
 tr_plateforme_reglage_ecrire('anthropic.cle', 'sk-ant-test-cle-factice-123456', true);   // la clé de la plateforme
 
-/** Une session (le cookie troop_s) pour une personne du client courant. */
-$session = function (int $personne, string $realm): string {
-    $secret = bin2hex(random_bytes(24));
-    $id = tr_inserer('ai_tro_sessions', ['personne_id' => $personne, 'empreinte' => hash('sha256', $secret), 'realm' => $realm, 'jeton' => '', 'renouvellement' => '',
-        'jeton_expire' => 0, 'expire' => date('Y-m-d H:i:s', time() + 7200), 'cree' => tr_maintenant(), 'vu' => tr_maintenant()]);
-    return "troop_s=$id.$secret";
-};
+/** Une session (le cookie troop_s) pour une personne du client courant, comme après le code SMS et le choix du compte. */
+$session = fn(int $personne): string => tr_test_session(tr_client(), $personne);
 $pdg = []; $fr = []; $cookie = [];
 foreach ([A, B] as $x) $chez($x, function () use ($x, $session, $nomDe, $jeton, $jetonSocial, $portCockpit, $portSocial, &$pdg, &$fr, &$cookie): void {
     $pdg[$x] = (int) tr_dirigeant()['id'];
@@ -88,14 +84,14 @@ foreach ([A, B] as $x) $chez($x, function () use ($x, $session, $nomDe, $jeton, 
     tr_connexion_ecrire('social', "$s/api/v1/social", ['ds_url' => "$s/"], $jetonSocial[$x]);
     tr_modele();   // l'économie posée une fois (src/credit.php), puis le modèle de chacun
     tr_reglage_ecrire('modele.choisi', $x === B ? 'claude-opus-5-5' : 'claude-fable-5-2');
-    $cookie[$x] = ['pdg' => $session($pdg[$x], 'admin'), 'franchise' => $session($fr[$x], 'owner')];
+    $cookie[$x] = ['pdg' => $session($pdg[$x]), 'franchise' => $session($fr[$x])];
 });
 
 /** Une page : [code HTTP, JSON, corps brut, en-têtes de la réponse]. $cookie '' : aucun cookie. */
 $http = function (string $methode, string $chemin, ?array $corps, string $cookie): array {
     $ch = curl_init("http://127.0.0.1:18956$chemin");
     $entetes = '';
-    curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $methode, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 90, CURLOPT_USERPWD => 'trooper:porte',
+    curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $methode, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 90,
         CURLOPT_HTTPHEADER => array_merge(['Content-Type: application/json', 'X-Trooper: 1'], $cookie !== '' ? ["Cookie: $cookie"] : []),
         CURLOPT_HEADERFUNCTION => function ($ch, string $l) use (&$entetes): int { $entetes .= $l; return strlen($l); }]);
     if ($corps !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($corps));
@@ -346,18 +342,18 @@ ok('ses fichiers chez B (journal du worker, affiche, rendu), et rien de B dans l
     json_encode([$dans($fichiers(A), $marques(B)), $dans($fichiers(B), $marques(A))]));
 
 // ------------------------------------------- revue finale, C1 : deux clients, B suspendu, A le seul client actif
-// Le repli de la porte provisoire est « le SEUL client de ai_tro_clients, et il est actif » : avec deux clients, l'un
-// suspendu, personne n'est fixé sur A sans session (avant : le seul client ACTIF, donc le dirigeant de A pour qui ôtait
-// son cookie). Puis l'addendum 6 rejoué avec exactement un client actif restant : le cookie de B suspendu.
-echo "Deux clients, B suspendu : la porte sans session n'atteint pas A\n";
+// Plus de repli côté web (lot 3, L2-R29) : avec deux clients, l'un suspendu, personne n'est fixé sur A sans session
+// (avant le lot 2 : le seul client ACTIF, donc le dirigeant de A pour qui ôtait son cookie). Puis l'addendum 6 rejoué
+// avec exactement un client actif restant : le cookie de B suspendu.
+echo "Deux clients, B suspendu : sans session, rien n'atteint A\n";
 tr_q_brut("UPDATE ai_tro_clients SET statut = 'suspendu' WHERE id = ?", [B]);
 $deA = fn(string $t): array => array_values(array_filter($marquesPages[A], fn($m) => str_contains($t, $m)));
 [$cm1, $jm1, $bm1] = $http('GET', '/api/memoire.php', null, '');
 [$ce1, $je1, $be1] = $http('GET', '/api/etat.php', null, '');
 [$cx1, $jx1, $bx1] = $http('GET', '/api/connexion.php', null, '');
-ok('sans cookie, derrière la porte : 401 « connexion exigée » (mémoire, état), jamais le dirigeant de A ; la page de connexion : pas connecté, sans client',
+ok('sans cookie : 401 « connexion exigée » (mémoire, état), jamais le dirigeant de A ; la page de connexion : pas connecté, sans client',
     $cm1 === 401 && $ce1 === 401 && ($jm1['erreur'] ?? '') === 'connexion exigée' && ($je1['connexion'] ?? false) === true
-    && $cx1 === 200 && ($jx1['connecte'] ?? true) === false && array_key_exists('moi', (array) $jx1) && $jx1['moi'] === null && $jx1['ouvert'] === null
+    && $cx1 === 200 && ($jx1['connecte'] ?? true) === false && array_key_exists('moi', (array) $jx1) && $jx1['moi'] === null && !isset($jx1['client'])
     && $deA($bm1 . $be1 . $bx1) === [], "$cm1 $bm1 / $ce1 $be1 / $cx1 $bx1");
 [$cl1, $ol1, $el1] = $cli('connexion.php', ['liste']);
 [$cl2, $ol2, $el2] = $cli('connexion.php', ['ecrire', 'cockpit', 'https://cockpit-de-b.exemple.test/api']);
@@ -382,12 +378,12 @@ tr_q_brut("UPDATE ai_tro_clients SET statut = 'actif' WHERE id = ?", [B]);
 // --------------------------------------------------------------- addendum 6 : un client suspendu, deux autres actifs
 echo "Un troisième client suspendu, A et B actifs\n";
 define('C', tr_client_creer('Client C', 'client-c', '+32470000503'));
-$cookieC = $chez(C, fn() => $session((int) tr_dirigeant()['id'], 'admin'));
+$cookieC = $chez(C, fn() => $session((int) tr_dirigeant()['id']));
 tr_q_brut("UPDATE ai_tro_clients SET statut = 'suspendu' WHERE id = ?", [C]);
 [$cg, $jg] = $http('GET', '/api/connexion.php', null, $cookieC);
 [$ce, $je] = $http('GET', '/api/etat.php', null, $cookieC);
 ok('son cookie resté : la page de connexion répond « pas connecté », sans client (ni A ni B à sa place) ; les autres pages, 403', $cg === 200
-    && ($jg['connecte'] ?? true) === false && array_key_exists('moi', (array) $jg) && $jg['moi'] === null && array_key_exists('ouvert', (array) $jg) && $jg['ouvert'] === null && $ce === 403 && !isset($je['reglages']),
+    && ($jg['connecte'] ?? true) === false && array_key_exists('moi', (array) $jg) && $jg['moi'] === null && !isset($jg['client']) && $ce === 403 && !isset($je['reglages']),
     "$cg " . json_encode($jg) . " / $ce " . json_encode($je));
 $avantCockpit = [A => count($lignes($journalDe(A))), B => count($lignes($journalDe(B)))];
 [$cc, $oc, $ec] = $cli('worker.php', ['rapports']);
@@ -410,11 +406,11 @@ ok('aucune exception de la garde (journaux des faux serveurs, du site, des sous-
 ok('aucune requête hors garde', !is_file($donnees . '/garde.log'));
 // M6 (revue finale du lot 2) : en garde journal, chaque page servie le dit au journal du serveur, une ligne par requête
 // au plus ; en strict, jamais ; un script ou un sous-agent (ligne de commande) ne le dit pas.
-$site = (string) @file_get_contents("$tmp/faux_porte-18956.log");
+$site = (string) @file_get_contents($siteWeb['log']);
 $annonce = 'la garde du client est en mode diagnostic';
 $annonces = substr_count($site, $annonce);
 $pages = preg_match_all('#\[\d{3}\]: [A-Z]+ /api/#', $site);
-$ailleurs = array_filter(array_diff($journaux, ["$tmp/faux_porte-18956.log"]), fn($f) => str_contains((string) file_get_contents($f), $annonce));
+$ailleurs = array_filter(array_diff($journaux, [$siteWeb['log']]), fn($f) => str_contains((string) file_get_contents($f), $annonce));
 ok($mode === 'journal' ? 'garde journal : le journal du site le dit, une ligne par page servie au plus' : 'garde stricte : le journal du site ne parle pas de diagnostic',
     ($mode === 'journal' ? $annonces >= 1 && $annonces <= $pages : $annonces === 0) && $ailleurs === [] && !str_contains($sorties, $annonce),
     "$annonces annonces, $pages pages ; ailleurs : " . implode(', ', $ailleurs));

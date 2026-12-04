@@ -40,14 +40,19 @@ ok('un réglage non secret reste en clair', (tr_reglage_ecrire('langue', 'fr-FR'
 
 foreach (['tr_cockpit', 'tr_reglage_cockpit', 'tr_racine_cockpit', 'tr_siege_valide', 'tr_connecter', 'tr_connexion_exigee', 'tr_schema_renommer', 'tr_connecte', 'tr_personne_pdg'] as $f) ok("$f est retirée", !function_exists($f));
 ok('TR_COOKIE_SIEGE et TR_CONNEXION_EXIGEE sont retirées', !defined('TR_COOKIE_SIEGE') && !defined('TR_CONNEXION_EXIGEE'));
-ok('sans session ni REMOTE_USER : pas de vraie connexion', tr_vraie_connexion() === false);
+// Lot 3 : la porte Apache et l'accès « fermé » sont retirés ; seule une session (le code SMS) est une connexion.
+foreach (['tr_acces_ouvert', 'tr_client_de_la_session', 'tr_connexion_client', 'tr_connecter_erp', 'tr_erp_jetons', 'tr_erp_magasins'] as $f) ok("$f est retirée (lot 3)", !function_exists($f));
+ok('TR_REALM_PROFIL et TR_PROFIL_REALM sont retirées (lot 3)', !defined('TR_REALM_PROFIL') && !defined('TR_PROFIL_REALM'));
+ok('sans session : pas de vraie connexion', tr_vraie_connexion() === false);
 $_SERVER['REMOTE_USER'] = 'sam';
-ok('REMOTE_USER (Apache) : vraie connexion', tr_vraie_connexion() === true);
-tr_reglage_ecrire('acces.ouvert', '1');
-ok('accès ouvert : REMOTE_USER seul (la porte) n\'est plus une connexion (R35)', tr_vraie_connexion() === false);
 tr_reglage_ecrire('acces.ouvert', '0');
+ok('REMOTE_USER (une porte Apache), même avec acces.ouvert à 0 : pas une connexion (lot 3)', tr_vraie_connexion() === false);
 unset($_SERVER['REMOTE_USER']);
-ok('accès fermé, sans session ni porte : pas de vraie connexion non plus (fermé par défaut, lot 2)', tr_vraie_connexion() === false);
+tr_session_ouvrir(tr_client(), (int) tr_dirigeant()['id']);
+ok('une session ouverte : vraie connexion', tr_vraie_connexion() === true);
+tr_deconnecter();
+ok('déconnecté : plus de vraie connexion', tr_vraie_connexion() === false);
+tr_moi_poser(null);
 
 // Les connexions du groupe (lot 1, tâche 3) : l'adresse et le jeton de Trooper, chiffré ; un seul client, tr_service.
 ok('http public refusé', !tr_url_permise('http://exemple.com/api'));

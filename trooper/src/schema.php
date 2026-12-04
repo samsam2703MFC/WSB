@@ -15,6 +15,11 @@ defined('TROOPER') || exit;
 const TR_TABLE_REGLAGES = "CREATE TABLE IF NOT EXISTS ai_tro_reglages (client_id INTEGER NOT NULL, cle VARCHAR(120) NOT NULL, val MEDIUMTEXT,
         secret INTEGER NOT NULL DEFAULT 0, maj DATETIME, PRIMARY KEY (client_id, cle))";
 
+/** Les sessions de connexion (lot 3) : la personne et son client, rien d'autre. tr_schema_connexion_sms en fait une
+ *  copie neuve pour une base d'avant (les sessions de l'ERP). */
+const TR_TABLE_SESSIONS = "CREATE TABLE IF NOT EXISTS ai_tro_sessions (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, personne_id INTEGER NOT NULL,
+        empreinte VARCHAR(64) NOT NULL, expire INTEGER NOT NULL DEFAULT 0, cree DATETIME, vu DATETIME)";
+
 const TR_TABLES = [
     TR_TABLE_REGLAGES,
     // Le caractère et les algorithmes : la version courante de chaque règle…
@@ -68,14 +73,15 @@ const TR_TABLES = [
     "CREATE TABLE IF NOT EXISTS ai_tro_dossier (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, chapitre VARCHAR(80) NOT NULL, titre VARCHAR(255) NOT NULL,
         contenu MEDIUMTEXT, ordre INTEGER NOT NULL DEFAULT 0, maj DATETIME)",
     // Qui a accès à Troop (29/11/2026, Sam : « je l'ouvre à moi, aux franchisés et aux consultants ») : src/acces.php.
-    // Le téléphone est celui de la connexion à l'ERP ; aucun mot de passe n'est gardé.
+    // Le téléphone est celui du code SMS de la connexion (lot 3) ; aucun mot de passe n'est gardé. langue : celle de la
+    // personne ('' : celle du client, Task 4).
     "CREATE TABLE IF NOT EXISTS ai_tro_personnes (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, nom VARCHAR(120) NOT NULL, telephone VARCHAR(20) NOT NULL,
-        profil VARCHAR(20) NOT NULL, realm VARCHAR(20) NOT NULL DEFAULT '', erp_id VARCHAR(40) NOT NULL DEFAULT '', magasins TEXT, fonctions_plus TEXT,
+        profil VARCHAR(20) NOT NULL, magasins TEXT, fonctions_plus TEXT,
         fonctions_moins TEXT, budget_jour VARCHAR(12), actif INTEGER NOT NULL DEFAULT 1, note VARCHAR(500) NOT NULL DEFAULT '',
-        derniere_connexion DATETIME, cree DATETIME, maj DATETIME)",
-    // Les sessions (src/session.php) : l'empreinte du secret du cookie, les jetons de l'ERP chiffrés.
-    "CREATE TABLE IF NOT EXISTS ai_tro_sessions (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, personne_id INTEGER NOT NULL, empreinte VARCHAR(64) NOT NULL,
-        realm VARCHAR(20) NOT NULL, jeton TEXT, renouvellement TEXT, jeton_expire INTEGER NOT NULL DEFAULT 0, expire DATETIME, cree DATETIME, vu DATETIME)",
+        derniere_connexion DATETIME, cree DATETIME, maj DATETIME, langue VARCHAR(5) NOT NULL DEFAULT '')",
+    // Les sessions (src/session.php) : une personne d'un client ; l'empreinte du secret du cookie ; expire, un instant
+    // (secondes depuis 1970, comparé à time() : le fuseau du client n'y change rien, L2-R32).
+    TR_TABLE_SESSIONS,
     // La fiche et la formation continue des postes (src/formation_postes.php) : chaque champ de fiche et chaque leçon,
     // proposés puis validés par le PDG ; l'historique reste (remplacé, retiré, refusé).
     "CREATE TABLE IF NOT EXISTS ai_tro_savoir (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, poste VARCHAR(40) NOT NULL, genre VARCHAR(10) NOT NULL,
@@ -103,6 +109,14 @@ const TR_TABLES = [
         genre VARCHAR(12) NOT NULL DEFAULT 'autre', cree DATETIME)",
     "CREATE TABLE IF NOT EXISTS ai_tro_magasins (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, societe_id INTEGER,
         ref VARCHAR(40) NOT NULL DEFAULT '', nom VARCHAR(120) NOT NULL, actif INTEGER NOT NULL DEFAULT 1)",
+    // Les codes SMS de connexion (lot 3, src/connexion_sms.php) : une table de la plateforme (le client n'est connu
+    // qu'après le code). Le code n'y est jamais en clair : son empreinte (HMAC, clé maîtresse). but : connexion,
+    // console (l'exploitant, Task 2), choix (l'empreinte du choix du compte, après le bon code). expire : un instant.
+    "CREATE TABLE IF NOT EXISTS ai_tro_sms_codes (id INTEGER PRIMARY KEY AUTO_INCREMENT, telephone VARCHAR(20) NOT NULL, but VARCHAR(12) NOT NULL,
+        empreinte VARCHAR(64) NOT NULL, essais INTEGER NOT NULL DEFAULT 0, expire INTEGER NOT NULL, ip VARCHAR(45) NOT NULL DEFAULT '', cree DATETIME)",
+    // Les freins des envois (lot 3) : un compteur par numéro (tel) et par adresse (ip), sur une fenêtre qui commence à debut.
+    "CREATE TABLE IF NOT EXISTS ai_tro_sms_freins (sorte VARCHAR(12) NOT NULL, cle VARCHAR(64) NOT NULL, compte INTEGER NOT NULL, debut INTEGER NOT NULL,
+        PRIMARY KEY (sorte, cle))",
 ];
 
 /** Les tables d'un client : chacune a client_id INTEGER NOT NULL (les 18 du lot 1, les sociétés, les magasins). */
@@ -111,7 +125,7 @@ const TR_TABLES_CLIENT = ['ai_tro_reglages', 'ai_tro_regles', 'ai_tro_regles_his
     'ai_tro_sessions', 'ai_tro_savoir', 'ai_tro_controles', 'ai_tro_connexions', 'ai_tro_societes', 'ai_tro_magasins'];
 
 /** Les tables de la plateforme, sans client (les lots 3 et 4 y ajoutent les leurs). */
-const TR_TABLES_PLATEFORME = ['ai_tro_clients'];
+const TR_TABLES_PLATEFORME = ['ai_tro_clients', 'ai_tro_sms_codes', 'ai_tro_sms_freins'];
 
 /** Les tables qui disent à qui est la ligne (personne_id) : une personne du client, jamais 0 (lot 2, tâche 5). */
 const TR_TABLES_PERSONNE = ['ai_tro_conversations', 'ai_tro_questions', 'ai_tro_actions', 'ai_tro_missions', 'ai_tro_memoire'];
@@ -130,7 +144,12 @@ const TR_COLONNES = [
     ['ai_tro_questions', 'role', "VARCHAR(40) NOT NULL DEFAULT ''"],
     // Le bilan du poste (1 très content … 5 pas content du tout) : le portrait d'un rapport (src/rapports.php).
     ['ai_tro_questions', 'bilan', 'INTEGER'],
+    // La langue de la personne (lot 3) : '' tant qu'elle n'en a pas choisi (celle du client).
+    ['ai_tro_personnes', 'langue', "VARCHAR(5) NOT NULL DEFAULT ''"],
 ];
+
+/** Les colonnes retirées au lot 3 (la connexion par l'ERP) : tr_schema_connexion_sms. */
+const TR_COLONNES_RETIREES = ['ai_tro_personnes' => ['realm', 'erp_id']];
 
 const TR_INDEX = [
     // Les index uniques commencent par le client (lot 2) ; ai_tro_reglages a sa clé primaire (client_id, cle).
@@ -167,6 +186,7 @@ const TR_INDEX = [
     "CREATE INDEX IF NOT EXISTS ai_tro_savoir_p ON ai_tro_savoir (poste, statut)",
     "CREATE INDEX IF NOT EXISTS ai_tro_conversations_p ON ai_tro_conversations (personne_id)",
     "CREATE INDEX IF NOT EXISTS ai_tro_questions_p ON ai_tro_questions (personne_id)",
+    "CREATE INDEX IF NOT EXISTS ai_tro_sms_codes_tel ON ai_tro_sms_codes (telephone, but)",
 ];
 
 /** Les index uniques du lot 1, sans le client (nom => table) : retirés au passage. Un CREATE … IF NOT EXISTS du même nom
@@ -185,6 +205,7 @@ function tr_schema_a_jour(PDO $pdo): void {
         if (!tr_schema_a_colonne($pdo, $t, $c)) $pdo->exec("ALTER TABLE $t ADD COLUMN $c $def");
     }
     tr_schema_clients($pdo);
+    tr_schema_connexion_sms($pdo);
     // MariaDB et SQLite connaissent IF NOT EXISTS : un échec est une vraie panne. Un index unique (client, clé naturelle)
     // qui ne se pose pas (des doublons) arrête le passage, sans écrire la version : l'isolement en dépend (revue
     // finale du lot 2, M1). Un index simple ne sert qu'à la vitesse : son échec se dit au journal.
@@ -277,6 +298,42 @@ function tr_schema_clients_lot1(PDO $pdo, bool $mysql): void {
 }
 
 /**
+ * Le passage à la connexion par code SMS (lot 3, Task 1), rejouable : ai_tro_personnes perd realm et erp_id (la
+ * connexion par l'ERP) ; ai_tro_sessions, quand elle a encore ses colonnes de l'ERP (realm, jetons) et son échéance en
+ * date locale, est recréée (table neuve, copie, renommage) : chaque ligne gardée, close (expire 0). Une session de
+ * l'ERP ne vaut plus rien : chacun entre une fois par code SMS. SQLite : en une transaction (DROP COLUMN depuis 3.35) ;
+ * MariaDB : sous le verrou nommé du schéma, chaque étape rejouable.
+ */
+function tr_schema_connexion_sms(PDO $pdo): void {
+    $mysql = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+    if (!$mysql) $pdo->exec('BEGIN IMMEDIATE');
+    elseif ((int) $pdo->query("SELECT GET_LOCK('ai_tro_schema', 60)")->fetchColumn() !== 1) throw new RuntimeException('passage du schéma : verrou occupé');
+    try {
+        foreach (TR_COLONNES_RETIREES as $t => $colonnes) foreach ($colonnes as $c)
+            if (tr_schema_a_colonne($pdo, $t, $c)) $pdo->exec("ALTER TABLE $t DROP COLUMN $c");
+        if (tr_schema_a_colonne($pdo, 'ai_tro_sessions', 'realm')) {
+            $pdo->exec('DROP TABLE IF EXISTS ai_tro_sessions_neuf');   // un passage arrêté avant le renommage (MariaDB)
+            $pdo->exec(tr_schema_sql(str_replace('ai_tro_sessions (', 'ai_tro_sessions_neuf (', TR_TABLE_SESSIONS), $mysql));
+            $pdo->exec('INSERT INTO ai_tro_sessions_neuf (id, client_id, personne_id, empreinte, expire, cree, vu)
+                SELECT id, client_id, personne_id, empreinte, 0, cree, vu FROM ai_tro_sessions');
+            if ($mysql) {
+                $pdo->exec('RENAME TABLE ai_tro_sessions TO ai_tro_sessions_erp, ai_tro_sessions_neuf TO ai_tro_sessions');
+            } else {
+                $pdo->exec('DROP TABLE ai_tro_sessions');
+                $pdo->exec('ALTER TABLE ai_tro_sessions_neuf RENAME TO ai_tro_sessions');
+            }
+        }
+        if ($mysql) $pdo->exec('DROP TABLE IF EXISTS ai_tro_sessions_erp');   // un passage arrêté entre le renommage et l'effacement
+        if (!$mysql) $pdo->exec('COMMIT');
+    } catch (Throwable $e) {
+        if (!$mysql) try { $pdo->exec('ROLLBACK'); } catch (Throwable) { /* déjà annulée par SQLite : l'erreur d'origine compte */ }
+        throw $e;
+    } finally {
+        if ($mysql) $pdo->query("SELECT RELEASE_LOCK('ai_tro_schema')")->fetchAll();
+    }
+}
+
+/**
  * Le passage au dirigeant-personne (lot 2, tâche 5) : chez chaque client, le dirigeant (tr_schema_dirigeant, créé s'il
  * manque), puis chaque ligne à la personne 0 (TR_TABLES_PERSONNE) passe à lui. Rejouable : un client déjà passé n'a plus
  * de ligne à 0 et garde son dirigeant. SQLite : en une transaction ; MariaDB : sous le verrou nommé du schéma, dans une
@@ -304,10 +361,10 @@ function tr_schema_dirigeants(PDO $pdo): void {
 /**
  * Le dirigeant d'un client (son numéro de personne) : la première personne active de profil pdg (le plus petit numéro),
  * comme tr_dirigeant (src/acces.php) ; s'il n'y en a pas, il est créé, nommé « Dirigeant », au téléphone donné, sinon au
- * premier numéro du réglage acces.pdg du client, sinon sans téléphone. Sans téléphone, seule la mise en route l'atteint
- * (src/session.php : le premier compte du siège qui se connecte le prend), et seulement tant que ce client est le seul
- * de la plateforme (tr_client_seul) ; tr_client_creer exige donc le téléphone dès qu'un autre client existe. Un numéro
- * déjà celui d'une autre personne du client n'est pas repris (sans téléphone).
+ * premier numéro du réglage acces.pdg du client, sinon sans téléphone. Sans téléphone, personne ne l'atteint (la
+ * connexion est un code SMS à son numéro, lot 3) : tr_client_creer exige donc le téléphone ; une base d'avant peut en
+ * avoir un, que la console de l'exploitant (Task 2) complète. Un numéro déjà celui d'une autre personne du client n'est
+ * pas repris (sans téléphone).
  * Sans garde (le schéma, la création d'un client) : le client est donné, il n'est pas fixé.
  */
 function tr_schema_dirigeant(PDO $pdo, int $client, string $telephone = ''): int {
@@ -329,7 +386,7 @@ function tr_schema_dirigeant(PDO $pdo, int $client, string $telephone = ''): int
         $st->closeCursor();
     }
     $now = date('Y-m-d H:i:s');
-    $pdo->prepare("INSERT INTO ai_tro_personnes (client_id, nom, telephone, profil, realm, magasins, fonctions_plus, fonctions_moins, actif, note, cree, maj)
-        VALUES (?, 'Dirigeant', ?, 'pdg', 'admin', '[]', '[]', '[]', 1, ?, ?, ?)")->execute([$client, $telephone, 'le dirigeant du client (lot 2)', $now, $now]);
+    $pdo->prepare("INSERT INTO ai_tro_personnes (client_id, nom, telephone, profil, magasins, fonctions_plus, fonctions_moins, actif, note, cree, maj)
+        VALUES (?, 'Dirigeant', ?, 'pdg', '[]', '[]', '[]', 1, ?, ?, ?)")->execute([$client, $telephone, 'le dirigeant du client (lot 2)', $now, $now]);
     return (int) $pdo->lastInsertId();
 }

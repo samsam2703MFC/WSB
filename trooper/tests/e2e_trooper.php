@@ -2,7 +2,7 @@
 // ============================================================================
 //  Trooper — test de bout en bout, sans réseau : SQLite, un faux serveur
 //  Claude (faux_claude.php), le vrai code, les vraies pages HTTP et de vrais
-//  processus de sous-agents (les pages derrière la porte provisoire, faux_porte.php). Ports 18931 à 18936 ; le Social et le Marketing sur le faux Social (18935), par les
+//  processus de sous-agents (les pages par la session du dirigeant, comme après le code SMS). Ports 18931 à 18936 ; le Social et le Marketing sur le faux Social (18935), par les
 //  connexions semées par outils_test.php. Le cockpit et Landing (cockpit_lire, landing_lire de bout en bout, adresses
 //  trafiquées) : tests/e2e_connexions.php.
 //      php tests/e2e_trooper.php
@@ -28,13 +28,13 @@ putenv("FAUX_JOURNAL=$journal");
 putenv("FAUX_ERP_JOURNAL=$tmp/erp.jsonl");
 putenv("FAUX_SOCIAL_ETAT=$tmp/social.json");
 tr_test_serveur(__DIR__ . '/faux_claude.php', $pf, $tmp);
-tr_test_serveur(__DIR__ . '/faux_porte.php', $ps, $tmp, $site);   // derrière la porte provisoire : sans elle ni session, 401 (lot 2)
+tr_test_serveur($site, $ps, $tmp);   // la page ; sans session, 401 (lot 3 : la session du dirigeant, plus bas)
 tr_test_serveur(__DIR__ . '/faux_social.php', 18935, $tmp);
 tr_test_serveur(__DIR__ . '/faux_erp.php', 18936, $tmp);
 $requetes = function () use ($journal): array { return is_file($journal) ? array_map(fn($l) => json_decode($l, true), file($journal, FILE_IGNORE_NEW_LINES)) : []; };
 
 require $lib;
-tr_reglage_ecrire('erp.url', 'http://127.0.0.1:18936/api/v1');   // l'adresse de l'ERP : un réglage du client (lot 2, tâche 7)
+tr_reglage_ecrire('erp.url', 'http://127.0.0.1:18936/api/v1');   // l'adresse de l'ERP, un réglage du client : la Médiathèque ne doit pas l'appeler (lot 3)
 // le faux module Social (et le Marketing, même faux serveur), par leurs connexions (src/connexions.php) ; pas de cockpit
 // ni de Landing ici (« pas de chiffre hors cockpit ») : tests/e2e_connexions.php appelle cockpit_lire et landing_lire
 tr_test_semer_connexions(18935);
@@ -164,10 +164,11 @@ ok('au tour suivant, Troop apprend que la mission est finie', str_contains(end($
 putenv('TROOPER_WORKER_SYNC');
 
 echo "Les pages HTTP\n";
-$http = function (string $m, string $chemin, ?array $corps = null, bool $entete = true) use ($ps): array {
+$cookieDirigeant = tr_test_session(tr_client(), (int) tr_dirigeant()['id']);   // comme après le code SMS (lot 3)
+$http = function (string $m, string $chemin, ?array $corps = null, bool $entete = true) use ($ps, $cookieDirigeant): array {
     $ch = curl_init("http://127.0.0.1:$ps/api/$chemin");
     $h = ['Content-Type: application/json']; if ($entete) $h[] = 'X-Trooper: 1';
-    curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $m, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 60, CURLOPT_USERPWD => 'trooper:porte']);
+    curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $m, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 60, CURLOPT_COOKIE => $cookieDirigeant]);
     if ($corps !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($corps));
     $r = curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
     return [$c, (string) $r, json_decode((string) $r, true)];
@@ -231,9 +232,9 @@ ok('dire : audio + minutage de chaque caractère', $c === 200 && strlen(base64_d
 ok('le volume « crie » donne une voix plus expressive (style 0,65)', ($l['corps']['voice_settings']['style'] ?? 0) == 0.65 && $l['voix'] === 'VoixTroop0001' && $l['format'] === 'mp3_44100_128', json_encode($l));
 [$c, , $j] = $http('GET', 'voix.php');
 ok('la voix ElevenLabs par défaut : Flash (deux fois plus rapide)', $c === 200 && $j['modele'] === 'eleven_flash_v2_5' && (json_decode((string) (@file("$tmp/el.jsonl")[0] ?? ''), true)['corps']['model_id'] ?? '') === 'eleven_flash_v2_5');
-$dicte = function (string $audio, string $type, bool $entete = true) use ($ps): array {
+$dicte = function (string $audio, string $type, bool $entete = true) use ($ps, $cookieDirigeant): array {
     $ch = curl_init("http://127.0.0.1:$ps/api/ecoute.php");
-    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $audio, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30, CURLOPT_USERPWD => 'trooper:porte',
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $audio, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30, CURLOPT_COOKIE => $cookieDirigeant,
         CURLOPT_HTTPHEADER => array_merge(['Content-Type: ' . $type], $entete ? ['X-Trooper: 1'] : [])]);
     $r = curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
     return [$c, json_decode((string) $r, true)];
@@ -613,24 +614,14 @@ $msgsE = [(object) ['role' => 'user', 'content' => [(object) ['type' => 'text', 
     (object) ['role' => 'user', 'content' => [(object) ['type' => 'text', 'text' => 'et maintenant ?']]]];
 $msgsE = tr_messages_photos($msgsE);
 ok('le rendu regardé ne repart pas aux tours suivants (un rappel à sa place)', ($msgsE[2]->content[0]->content[0]->type ?? '') === 'text');
-// La Médiathèque de l'ERP (03/12/2026), en lecture
-ok('Troop a la Médiathèque de l\'ERP', in_array('mediatheque_erp', array_column(tr_outils('troop'), 'name'), true));
-[$tm, $em] = tr_outil_executer('mediatheque_erp', (object) [], []);
-ok('sans jeton de l\'ERP : il le dit, rien n\'est appelé', $em && str_contains($tm, 'pas de jeton'), $tm);
-$GLOBALS['TR_SESSION'] = ['id' => 0, 'realm' => 'admin', 'jeton' => tr_chiffrer('tok-admin-1'), 'renouvellement' => tr_chiffrer('ref-admin'), 'jeton_expire' => time() + 600];
+// La Médiathèque de l'ERP (03/12/2026) : sa définition reste, déclarée pour la connexion TF Buddy (lot 4) ; d'ici là,
+// jamais proposée ni exécutée (lot 3 : la connexion par code SMS ne garde aucun jeton de l'ERP)
+ok('la Médiathèque de l\'ERP et erp_mes_magasins : déclarées pour la connexion tfbuddy, pas proposées à Claude', TR_OUTILS_CONNEXION === ['tfbuddy' => ['erp_mes_magasins', 'mediatheque_erp']]
+    && !array_intersect(['mediatheque_erp', 'erp_mes_magasins'], array_column(tr_outils('troop'), 'name')));
 [$tm, $em] = tr_outil_executer('mediatheque_erp', (object) ['parametres' => ['search' => 'halle']], []);
-$je = array_map(fn($l) => json_decode($l, true), file("$tmp/erp.jsonl", FILE_IGNORE_NEW_LINES));
-ok('la liste, avec le jeton de l\'ERP de la personne (jamais rendu à Claude), filtres passés', !$em && str_contains($tm, 'Façade Halle') && str_contains($tm, '"search":"halle"')
-    && !str_contains($tm, 'tok-admin') && end($je)['auth'] === 'Bearer tok-admin-1' && str_starts_with(end($je)['u'], '/api/v1/media-library?'), $tm);
-[$tm, $em] = tr_outil_executer('mediatheque_erp', (object) ['id' => '12'], []);
-ok('le lien signé d\'aperçu d\'un matériau', !$em && str_contains($tm, '/signe/12.png?sig=abc') && str_contains($tm, 'erp-media:12'), $tm);
-[$tm, $em] = tr_outil_executer('mediatheque_erp', (object) ['id' => '../admin/media-library'], []);
-ok('rien d\'autre que les deux routes de lecture (jamais /admin/media-library)', $em && !str_contains(implode('', array_column(array_map(fn($l) => json_decode($l, true), file("$tmp/erp.jsonl", FILE_IGNORE_NEW_LINES)), 'u')), 'admin/media'), $tm);
+ok('… ni exécutée si Claude l\'appelle quand même : « outil inconnu », rien n\'est appelé', $em && $tm === 'outil inconnu : mediatheque_erp' && !is_file("$tmp/erp.jsonl"), $tm);
 [$ta, $ea] = tr_outil_executer('preparer_affiche', (object) ['visuel' => str_replace('<image href="logo-fonce"', '<image href="erp-media:12" x="320" y="900" width="600" height="450"/><image href="logo-fonce"', $svgA4), 'titre' => 'Avec la façade'], []);
-ok('une photo de la Médiathèque dans l\'affiche (erp-media:<id>) : récupérée par son lien signé et rendue', !$ea, $ta);
-[$ta, $ea] = tr_outil_executer('preparer_affiche', (object) ['visuel' => str_replace('<image href="logo-fonce"', '<image href="erp-media:99" x="0" y="0" width="10" height="10"/><image href="logo-fonce"', $svgA4)], []);
-ok('un matériau inconnu : refusé', $ea && str_contains($ta, 'matériau 99'), $ta);
-unset($GLOBALS['TR_SESSION']);
+ok('une photo de la Médiathèque dans une affiche (erp-media:<id>) : refusée en clair, rien n\'est appelé', $ea && str_contains($ta, 'pas encore branchée') && !is_file("$tmp/erp.jsonl"), $ta);
 ok('les photos des sites de la marque (réglage visuel.sites) sont admises, pas les autres', tr_visuel_hote_admis('marque.test') && tr_visuel_hote_admis('www.marque.test') && !tr_visuel_hote_admis('marque.test.example.com'));
 
 echo "Une mission en vrais processus\n";

@@ -1,32 +1,60 @@
 <?php
-// POST {realm, telephone, mot_de_passe} : se connecter avec ses identifiants de l'ERP (29/11/2026, src/session.php) ;
-// realm : admin (siège), consultant, owner (franchisé). POST {mot_de_passe} seul : retiré (410), le mot de passe du siège n'existe plus.
-// POST {op: deconnexion}. GET : connecté ou non, qui, et si Troop est ouvert aux consultants et aux franchisés.
-// Lot 2 : POST {client} (le slug) quand le téléphone est chez plusieurs clients (sinon 400 « précisez le client ») ; la
-// page tourne sans client fixé tant que rien ne le dit (TR_CONNEXION_SANS_CLIENT, L2-R18 : elle seule le pose). Le
-// cookie resté d'un client suspendu ne la ferme pas (tâche 6) : elle fait comme sans session (src/client.php,
-// tr_client_de_la_requete), la déconnexion efface ce cookie et la connexion d'un autre client marche.
+// La connexion par code SMS (lot 3 du socle, Task 1 ; src/connexion_sms.php). Un geste par écran :
+//   POST {op: 'code', telephone}            → {message} : toujours le même, que le numéro ait accès ou non ; le code part
+//                                             après la réponse (sa durée ne dit rien du numéro). 422 : un numéro illisible.
+//   POST {op: 'verifier', telephone, code}  → {comptes: [{client_id, client, profil}]} : les comptes de ce numéro. Un seul :
+//                                             la session s'ouvre tout de suite ({connecte, moi, client}) ; plusieurs : le
+//                                             choix, à usage unique, gardé 5 minutes (cookie troop_c). 401 : code faux,
+//                                             échu, ou 5 essais passés.
+//   POST {op: 'choisir', client_id}         → ouvre la session chez ce client ({connecte, moi, client}). 401 : pas de choix
+//                                             en cours (échu, déjà pris) ; 403 : un client qui n'est pas dans la liste.
+//   POST {op: 'deconnexion'}                → la session close, le cookie effacé.
+//   GET                                     → {connecte, moi, client} : la session du cookie, s'il y en a une.
+// La page tourne sans client fixé tant que la session ne le dit pas (TR_CONNEXION_SANS_CLIENT, L2-R18 : elle seule le
+// pose). Le cookie resté d'un client suspendu ne la ferme pas : elle fait comme sans session.
 define('TR_SANS_GARDE', 1);
 define('TR_CONNEXION_SANS_CLIENT', 1);
 require __DIR__ . '/_amorce.php';
+
 tr_api(function () {
     $in = tr_entree();
-    $moi = tr_client_fixe() ? tr_session_ouvrir() : null;
+    // La réponse d'une session ouverte : la personne et son client.
+    $ouverte = static fn(array $extra = []) => tr_json($extra + ['connecte' => true, 'moi' => tr_moi_public(), 'client' => ['id' => tr_client(), 'nom' => tr_client_nom()]]);
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-        if (($in['op'] ?? '') === 'deconnexion') { tr_deconnecter(); tr_json(['connecte' => false]); }
-        if (isset($in['telephone'])) {
-            try { $moi = tr_connecter_erp((string) ($in['realm'] ?? ''), (string) $in['telephone'], (string) ($in['mot_de_passe'] ?? ''), (string) ($in['client'] ?? '')); }
-            catch (InvalidArgumentException $e) { tr_erreur($e->getMessage(), $e->getCode() === 400 ? 400 : 401); }
-            catch (PDOException $e) { throw $e; }   // la base : tr_api, 503
-            catch (TrSansErp $e) { tr_erreur($e->getMessage(), 502); }   // le client n'a pas d'adresse d'ERP (réglage erp.url)
-            catch (RuntimeException $e) { error_log('trooper connexion : ' . tr_sans_secret($e->getMessage())); tr_erreur("l'ERP ne répond pas", 502); }
-            tr_json(['connecte' => true, 'moi' => tr_moi_public()]);
+        $op = (string) ($in['op'] ?? '');
+        if ($op === 'deconnexion') { tr_deconnecter(); tr_json(['connecte' => false]); }
+        if ($op === 'code') {
+            $tel = tr_tel_normaliser((string) ($in['telephone'] ?? ''));
+            if ($tel === '') tr_erreur('Numéro de portable illisible.', 422);
+            $ip = tr_ip_client();
+            tr_json_puis(['message' => TR_SMS_MESSAGE], fn() => tr_sms_code_demander('connexion', $tel, $ip));
         }
-        tr_erreur('La connexion du siège du cockpit est retirée.', 410);
+        if ($op === 'verifier') {
+            $tel = tr_tel_normaliser((string) ($in['telephone'] ?? ''));
+            $comptes = tr_sms_code_verifier('connexion', $tel, (string) ($in['code'] ?? ''), tr_ip_client()) ? tr_comptes_du_tel($tel) : [];
+            if (!$comptes) { usleep(300000); tr_erreur('Code faux ou expiré.', 401); }
+            $liste = array_map(static fn($c) => ['client_id' => $c['client_id'], 'client' => $c['client'], 'profil' => $c['profil']], $comptes);
+            if (count($comptes) === 1) {
+                tr_session_ouvrir($comptes[0]['client_id'], $comptes[0]['personne_id']);
+                $ouverte(['comptes' => $liste]);
+            }
+            tr_choix_ouvrir($tel);
+            tr_json(['comptes' => $liste]);
+        }
+        if ($op === 'choisir') {
+            $tel = tr_choix_prendre();
+            if ($tel === '') tr_erreur('Le choix a expiré. Recommence.', 401);
+            $client = (int) ($in['client_id'] ?? 0);
+            foreach (tr_comptes_du_tel($tel) as $c) {
+                if ($c['client_id'] !== $client) continue;
+                tr_session_ouvrir($c['client_id'], $c['personne_id']);
+                $ouverte();
+            }
+            tr_erreur('Ce compte n\'est pas proposé à ce numéro.', 403);
+        }
+        tr_erreur('opération inconnue', 400);
     }
-    // aucun client fixé (plusieurs clients, pas de session) : la connexion le dira ; l'ouverture est celle d'un client,
-    // on n'en dit donc rien (null)
-    if (!tr_client_fixe()) tr_json(['connecte' => false, 'ouvert' => null, 'moi' => null]);
-    $ok = $moi !== null || tr_vraie_connexion();
-    tr_json(['connecte' => $ok, 'ouvert' => tr_acces_ouvert(), 'moi' => $ok ? tr_moi_public() : null]);
+    if (!tr_client_fixe() || tr_session() === null) tr_json(['connecte' => false, 'moi' => null]);
+    tr_moi_poser(tr_personne(tr_session()['personne_id']));
+    $ouverte();
 });

@@ -16,7 +16,7 @@
 declare(strict_types=1);
 defined('TROOPER') || define('TROOPER', 1);
 
-const TR_SCHEMA_VERSION = 11;  // 11 : le dirigeant est une personne, plus de personne 0 (lot 2, tâche 5)   // 10 : les clients, client_id partout (lot 2 du socle)   // 9 : les connexions du groupe (lot 1 du socle)   // 8 : les contrôles automatiques   // 7 : les rapports des postes   // 6 : la fiche et la formation des postes   // 5 : les personnes, l'accès et les sessions (29/11/2026)
+const TR_SCHEMA_VERSION = 12;  // 12 : la connexion par code SMS, la session personne + client (lot 3, Task 1)   // 11 : le dirigeant est une personne, plus de personne 0 (lot 2, tâche 5)   // 10 : les clients, client_id partout (lot 2 du socle)   // 9 : les connexions du groupe (lot 1 du socle)   // 8 : les contrôles automatiques   // 7 : les rapports des postes   // 6 : la fiche et la formation des postes   // 5 : les personnes, l'accès et les sessions (29/11/2026)
 
 /** La configuration : le fichier rendu par TROOPER_CONFIG ou PROJET_CONFIG (environnement ou Apache). */
 function tr_config(): array {
@@ -222,14 +222,17 @@ function tr_reglage_ecrire_de(int $c, string $cle, ?string $val, bool $secret = 
 const TR_REGLAGES_INTERNES = ['ecoute.mots_auto', 'ecoute.mots_auto_compte', 'credit.cache', 'modele.liste', 'ds.cache', 'logos.franchise', 'objectif.jour', 'ouverture.jour', 'projection.jour', 'cockpit.routes'];
 
 /** Les réglages de la plateforme (lot 2) : au client 0, jamais à un client — les clés et le crédit d'Anthropic, la clé
- *  d'ElevenLabs, la liste des modèles. Le passage d'une base du lot 1 les y met (tr_schema_clients) ; ils se lisent et
- *  s'écrivent par tr_plateforme_reglage* (src/client.php), et se saisissent sur le serveur (bin/plateforme.php). Le
- *  jeton SMSAPI (sms.smsapi_cle) reste au client : ses SMS. */
-const TR_REGLAGES_PLATEFORME = ['anthropic.cle', 'anthropic.cle_admin', 'anthropic.espace', 'anthropic.solde', 'anthropic.solde_le', 'voix.elevenlabs_cle', 'modele.liste'];
+ *  d'ElevenLabs, la liste des modèles ; depuis le lot 3, le jeton SMSAPI et l'expéditeur des codes de connexion
+ *  (sms.plateforme_cle, sms.plateforme_expediteur : src/connexion_sms.php ; les codes partent au nom de la plateforme,
+ *  avant qu'on sache de quel client est la personne). Le passage d'une base du lot 1 les y met (tr_schema_clients) ;
+ *  ils se lisent et s'écrivent par tr_plateforme_reglage* (src/client.php), et se saisissent sur le serveur
+ *  (bin/plateforme.php). Le jeton SMSAPI d'un client (sms.smsapi_cle) reste au client : ses SMS à lui. */
+const TR_REGLAGES_PLATEFORME = ['anthropic.cle', 'anthropic.cle_admin', 'anthropic.espace', 'anthropic.solde', 'anthropic.solde_le', 'voix.elevenlabs_cle', 'modele.liste',
+    'sms.plateforme_cle', 'sms.plateforme_expediteur'];
 
 /** Celles des clés de la plateforme qui sont des secrets : chiffrées en base (tr1:), quoi que dise l'appelant
  *  (tr_plateforme_reglage_ecrire). Définies ici, avec TR_REGLAGES_PLATEFORME : une seule place pour les deux listes. */
-const TR_REGLAGES_PLATEFORME_SECRETS = ['anthropic.cle', 'anthropic.cle_admin', 'voix.elevenlabs_cle'];
+const TR_REGLAGES_PLATEFORME_SECRETS = ['anthropic.cle', 'anthropic.cle_admin', 'voix.elevenlabs_cle', 'sms.plateforme_cle'];
 
 function tr_masque(string $clair): string { return $clair !== '' ? '••••' . mb_substr($clair, -4) : ''; }
 
@@ -265,6 +268,26 @@ function tr_json($data, int $code = 200): never {
 
 function tr_erreur(string $message, int $code = 400): never { tr_json(['erreur' => $message], $code); }
 
+/** Répond (JSON, 200) PUIS fait $apres, la connexion déjà rendue au visiteur : ce qui prend du temps (un appel à
+ *  SMSAPI) ne se lit pas dans la durée de la réponse (la demande d'un code SMS : connu ou non, la même réponse, aussi
+ *  vite). Un échec de $apres va au journal du serveur, sans secret. */
+function tr_json_puis($data, callable $apres): never {
+    $j = (string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    ignore_user_abort(true);
+    http_response_code(200);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    header('Content-Length: ' . strlen($j));
+    header('Connection: close');
+    while (ob_get_level() > 0) ob_end_clean();
+    echo $j;
+    flush();
+    if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    try { $apres(); }
+    catch (Throwable $e) { error_log('trooper après la réponse : ' . get_class($e) . ' : ' . tr_sans_secret($e->getMessage()) . ' @ ' . $e->getFile() . ':' . $e->getLine()); }
+    exit;
+}
+
 /** Le corps JSON d'un POST. Un POST sans l'en-tête X-Trooper est refusé : un
  *  formulaire d'un autre site ne peut pas le poser sans permission (CORS). */
 function tr_entree(): array {
@@ -275,18 +298,13 @@ function tr_entree(): array {
 }
 
 // ---------------------------------------------------------------------------
-//  La connexion : sur WSB, Apache demande le mot de passe du projet ; ensuite la session de l'ERP (session.php).
-//  Le mot de passe du siège du cockpit n'existe plus ici (lot 1 du socle, 04/12/2026), ni tr_connecte, qui disait
-//  toujours oui (lot 2, tâche 5) : sans session ni porte, c'est 401.
+//  La connexion (lot 3 du socle) : un code SMS, puis la session personne + client (src/connexion_sms.php,
+//  src/session.php). Ni porte d'Apache, ni mot de passe, ni repli « client unique » : sans session, c'est 401.
 // ---------------------------------------------------------------------------
 
-/** Une vraie connexion : une session de l'ERP ouverte ; ou l'utilisateur d'Apache (la porte provisoire, le mot de passe
- *  du PDG), mais seulement tant que l'accès est fermé (R35, 04/12/2026) : la page parle alors au nom du dirigeant du
- *  client (tr_dirigeant). Ouvert, la porte laisse atteindre la page de connexion sans dire qui parle : sans session de
- *  l'ERP, personne (401), jamais le dirigeant. */
+/** Une vraie connexion : une session valable (la personne et son client, src/session.php). Rien d'autre. */
 function tr_vraie_connexion(): bool {
-    if (tr_session() !== null) return true;
-    return (string) ($_SERVER['REMOTE_USER'] ?? '') !== '' && !tr_acces_ouvert();
+    return tr_session() !== null;
 }
 
 /**

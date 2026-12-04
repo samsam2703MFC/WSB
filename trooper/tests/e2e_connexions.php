@@ -2,7 +2,7 @@
 // ============================================================================
 //  Trooper — les connexions du groupe, de bout en bout (lot 1 du socle, 04/12/2026) : faux Claude qui appelle les
 //  outils, Troop, tr_service, et les faux serveurs qui EXIGENT le jeton de Trooper (faux cockpit sur 18940, faux Social
-//  et Marketing sur 18941, faux Claude sur 18942, la page sur 18943, derrière la porte provisoire ; Landing sur le faux cockpit). SQLite. Le jeton ne
+//  et Marketing sur 18941, faux Claude sur 18942, la page sur 18943, par la session du dirigeant ; Landing sur le faux cockpit). SQLite. Le jeton ne
 //  sort jamais ; sans connexion, pas d'outil ; un refus se dit en clair ; une adresse trafiquée, un jeton mal formé, un
 //  chemin encodé (%) ou qui remonte (..) sont refusés.
 //      php tests/e2e_connexions.php
@@ -25,7 +25,7 @@ $site = dirname(__DIR__) . '/public';
 tr_test_serveur(__DIR__ . '/faux_cockpit.php', $pk, $tmp);
 tr_test_serveur(__DIR__ . '/faux_social.php', $ps, $tmp);
 tr_test_serveur(__DIR__ . '/faux_claude.php', $pc, $tmp);
-tr_test_serveur(__DIR__ . '/faux_porte.php', $pp, $tmp, $site);   // derrière la porte provisoire : sans elle ni session, 401 (lot 2)
+tr_test_serveur($site, $pp, $tmp);   // la page ; sans session, 401 (lot 3 : la session du dirigeant, plus bas)
 require dirname(__DIR__) . '/src/tout.php';
 tr_plateforme_reglage_ecrire('anthropic.cle', 'sk-ant-test-cle-factice-123456', true);   // la clé de la plateforme (lot 2)
 // tout vers le faux cockpit, puis le Marketing et le Social vers le faux Social
@@ -49,10 +49,11 @@ $resultatOutil = function () use ($tmp, $lire): string {
         if ($m['role'] === 'user' && is_array($m['content'])) foreach ($m['content'] as $b) if (($b['type'] ?? '') === 'tool_result') $r = is_string($b['content']) ? $b['content'] : json_encode($b['content']);
     return $r;
 };
-$http = function (string $m, string $page, ?array $corps = null) use ($pp): array {
+$cookieDirigeant = tr_test_session(tr_client(), (int) tr_dirigeant()['id']);   // comme après le code SMS
+$http = function (string $m, string $page, ?array $corps = null) use ($pp, $cookieDirigeant): array {
     $ch = curl_init("http://127.0.0.1:$pp/api/$page");
     curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $m, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60, CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Trooper: 1'],
-        CURLOPT_USERPWD => 'trooper:mot-de-passe-de-la-porte']);
+        CURLOPT_COOKIE => $cookieDirigeant]);
     if ($corps !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($corps));
     $r = (string) curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
     return [$c, json_decode($r, true)];

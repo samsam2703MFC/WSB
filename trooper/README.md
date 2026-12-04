@@ -60,21 +60,21 @@ Ce Troop-là sert le PDG jusqu'au lot 5 ; le socle (ci-dessous) se met en route 
 
 ## Le socle sur le serveur WSB (lot 1)
 
-Son propre conteneur, derrière le Traefik du serveur WSB, et une **porte provisoire** (mot de passe Apache, utilisateur
-`trooper`) sur tout le site, l'API comprise, jusqu'à la connexion par SMS du lot 3.
+Son propre conteneur, derrière le Traefik du serveur WSB. Plus de porte Apache depuis le lot 3 : la page et ses
+fichiers sont publics, l'API se ferme elle-même sans session.
 
-**Le mot de passe de la porte est au PDG seul.** Tant que l'accès est fermé (`acces.ouvert` à 0, le défaut), Apache
-donne `REMOTE_USER` à PHP et c'est une vraie connexion, celle du PDG (`tr_vraie_connexion`). L'accès ne s'ouvre aux
-consultants et aux franchisés qu'avec une connexion par l'ERP (par SMS au lot 3) : ouvert, la porte ne mène plus qu'à
-la page de connexion, et sans session de l'ERP tout le reste répond 401 (`{"connexion": true}`), jamais le PDG (R35).
-Refermer l'accès refait le PDG de quiconque a le mot de passe de la porte : s'il a été donné à d'autres, le changer
-d'abord (« Où sont les mots de passe », plus bas).
+**On entre par un code SMS** (lot 3). La page demande le numéro de portable ; si c'est celui d'une personne active
+d'un client actif (le dirigeant, posé à la création du client, ou une personne ajoutée au back office), un code à
+6 chiffres part par SMS, au nom de la plateforme (son jeton SMSAPI, « Mise en route »). La réponse de la page est la
+même que le numéro ait accès ou non. Le bon code ouvre une session de 30 jours chez ce client ; un numéro chez
+plusieurs clients choisit alors son compte. Sans session, l'API répond 401 (`{"connexion": true}`), qu'il y ait un
+client ou dix : personne n'est le PDG par défaut. Le détail : `CLAUDE.md`, « La connexion par code SMS ».
 
 - `docker/` : l'image `trooper-web` (`php:8.3-apache` ; gd, intl, zip, pdo_mysql ; librsvg2-bin, fontconfig,
   fonts-dejavu-core, cron ;
   `php.ini-production`, puis `php.ini` du socle : mémoire 256M, corps de POST 32M, envois 8M), `apache.conf`
-  (DocumentRoot `/srv/trooper/current/public`, `SetEnv PROJET_CONFIG /srv/trooper/config.php`, la porte sur tout le
-  site, `<Location />`, sans rien qui dépende de l'adresse du client ; ni `/server-status`, ni `/icons/`, ni liste de
+  (DocumentRoot `/srv/trooper/current/public`, `SetEnv PROJET_CONFIG /srv/trooper/config.php`, sans porte (l'API
+  se ferme elle-même sans session), sans rien qui dépende de l'adresse du client ; ni `/server-status`, ni `/icons/`, ni liste de
   dossiers), `cron` (l'horloge des rapports, une seule ligne, `php bin/worker.php rapports`, toutes les 5 minutes, sous
   www-data : un passage à la fois, sous le verrou `donnees/verrous/rapports.lock`, et un processus par client actif,
   4 à la fois, tué au-delà de 600 s ; sa sortie dans `donnees/plateforme/journaux/rapports.log` ; à la main, toujours en
@@ -100,15 +100,15 @@ d'abord (« Où sont les mots de passe », plus bas).
   mal formé, tout autre argument, et un dépôt de wsm qui n'est pas à ce commit ; puis lance `bin/deployer.sh` du commit.
   `wsm version` et `wsm trooper` prennent le même verrou (`/run/wsm-depot.lock`) : l'un après l'autre.
 - `bin/deployer.sh` : copie `trooper/` du commit dans `/srv/trooper/releases/<sha>/` (git archive), crée une fois ce qui
-  manque (mots de passe, configuration, porte), construit l'image (si elle ne se construit pas, rien ne change), bascule
+  manque (mots de passe, configuration), construit l'image (si elle ne se construit pas, rien ne change), bascule
   `current`, lance les conteneurs, vérifie avec le `bin/sante.sh` du commit (lu dans git, jamais celui de
-  `releases/`) ; en échec, l'ancienne version reprend sa place. Rejoué, il ne retire au sort aucun mot de passe et ne
-  réécrit ni la configuration ni la porte, et ne touche pas aux droits d'un `donnees/` ou d'un `cles/` qui existe avant
+  `releases/`) ; en échec, l'ancienne version reprend sa place. Rejoué, il ne retire au sort aucun mot de passe, ne
+  réécrit pas la configuration, et ne touche pas aux droits d'un `donnees/` ou d'un `cles/` qui existe avant
   de les régler ; `donnees/plateforme/journaux/` est créé par www-data lui-même (`setpriv`, util-linux). Garde 5 versions. Un lien
   symbolique à la place d'un fichier ou d'un dossier de `/srv/trooper` est refusé (rien ne change).
-- `bin/sante.sh [-k] [--local] [--porte <fichier>] [--attendre <s>] <url>` : `GET <url>/api/etat.php` sans la porte →
-  401 (celui d'Apache) ; avec → 200 et du JSON, ou, accès ouvert, 401 et `{"connexion": true}` de Trooper (la porte
-  passe, la connexion de l'ERP est exigée). N'affiche que des codes et une taille. `--local` joint le Traefik de cette
+- `bin/sante.sh [-k] [--local] [--attendre <s>] <url>` : `GET <url>/api/etat.php` avec le cookie d'une session qui
+  n'existe pas → 401 et `{"connexion": true}` de Trooper : l'application a lu la base et refuse comme il faut (sain) ;
+  une base en panne répond 503, une page en panne 500 (pas sain). N'affiche que des codes et une taille. `--local` joint le Traefik de cette
   machine sans passer par le DNS ; sans lui, le DNS du domaine est vérifié aussi.
 
 À la main, sur le serveur WSB :
@@ -130,8 +130,6 @@ tirés au sort sur le serveur, une seule fois, et ne se lisent qu'en root, dans 
 
 | Fichier (`/srv/trooper/`) | Contenu | Droits |
 |---|---|---|
-| `porte.motdepasse` | le mot de passe de la porte (utilisateur `trooper`) : `sudo cat /srv/trooper/porte.motdepasse` | root, 0600 |
-| `porte.htpasswd` | son empreinte (bcrypt), lue par Apache ; hors du site servi | root:www-data, 0640 |
 | `db.env` | les mots de passe de MariaDB (utilisateur `trooper`, root), lus par compose pour `trooper-db` | root, 0600 |
 | `config.php` | la configuration de Trooper (dsn, utilisateur et mot de passe de la base, `donnees`, `cles` ; facultatifs : `fuseau_defaut`, un nom IANA, le fuseau de la plateforme et des clients sans réglage `fuseau`, UTC sans lui ; `polices_libres`, le dossier des polices libres de la plateforme, `/usr/share/fonts/truetype/dejavu` sans lui) | root:www-data, 0640 |
 | `cles/` | la clé maîtresse (`maitre.key`, créée par Trooper) qui chiffre les secrets des réglages et des connexions | www-data, 0700 |
@@ -142,22 +140,23 @@ tirés au sort sur le serveur, une seule fois, et ne se lisent qu'en root, dans 
 | `releases/`, `current` | les versions copiées du dépôt, et celle en ligne | root, 0755 |
 
 Dans `trooper-web`, `/srv/trooper` est monté en lecture seule, au même chemin : le site ne peut rien y poser (ni code,
-ni configuration, ni porte) ; il n'écrit que dans `donnees/` et `cles/`, montés à part, et dans `/tmp` du conteneur.
+ni configuration) ; il n'écrit que dans `donnees/` et `cles/`, montés à part, et dans `/tmp` du conteneur.
 À la main, `sante.sh` se lance depuis `/srv/trooper/current/bin/` (à root, en lecture seule dans le conteneur), jamais
 depuis `/srv/webshops/depot` : ce dépôt est monté en écriture dans le conteneur des boutiques, et root y lancerait ce
 qu'un autre a pu y poser. Le déploiement, lui, prend le `sante.sh` du commit, lu dans git.
 
 www-data est celui de l'image (Debian : uid et gid 33, comme sur Ubuntu) : `deployer.sh` le lit dans l'image à chaque
-déploiement et règle les propriétaires en conséquence. `porte.motdepasse` reste : le déploiement s'en sert pour vérifier
-la porte. Changer le mot de passe de la porte : `sudo rm /srv/trooper/porte.htpasswd /srv/trooper/porte.motdepasse`,
-puis `sudo wsm trooper <sha>` (un nouveau est tiré au sort). Ne jamais effacer `db.env` : la base garde son mot de
+déploiement et règle les propriétaires en conséquence. Les `porte.motdepasse` et `porte.htpasswd` d'avant le lot 3 ne
+servent plus : le déploiement ne les crée ni ne les lit, et ne les efface pas (une version d'avant le lot 3, si l'on y
+revenait, en a besoin). Une fois le lot 3 en ligne, sans retour prévu :
+`sudo rm /srv/trooper/porte.htpasswd /srv/trooper/porte.motdepasse`. Ne jamais effacer `db.env` : la base garde son mot de
 passe, et `deployer.sh` refuse d'en tirer un autre quand la base existe.
 
 ### Les sauvegardes, avant de vraies données
 
 `wsm sauvegarde` ne couvre que les boutiques : rien ne sauvegarde encore Trooper. Avant d'y mettre de vraies données,
-sauvegarder **ensemble** la base ET la clé maîtresse : les secrets en base (clés de la roue, jetons des connexions et
-des sessions de l'ERP) ne se lisent qu'avec la `maitre.key` du même moment ; l'une sans l'autre ne rend pas les secrets.
+sauvegarder **ensemble** la base ET la clé maîtresse : les secrets en base (clés de la roue et de la plateforme, jetons des
+connexions) ne se lisent qu'avec la `maitre.key` du même moment ; l'une sans l'autre ne rend pas les secrets.
 
 ```bash
 d=/root/sauvegardes/trooper-$(date +%F); sudo install -d -m 0700 "$d"
@@ -185,7 +184,8 @@ sudo docker exec -u www-data trooper-web mv /srv/trooper/cles/maitre.key /srv/tr
 
 Avec une clé neuve, les anciens secrets sont perdus : ressaisir les clés de la plateforme (Anthropic, clé admin,
 ElevenLabs : `p ecrire …`), celle de la roue (SMSAPI), les jetons GitHub (Dépôts et API) et le jeton des connexions
-(`e ecrire …`, « Mise en route ») ; les sessions de l'ERP se reconnectent seules. Une `maitre.key` sauvegardée avec la base (plus haut) les rend sans rien ressaisir.
+(`e ecrire …`, « Mise en route ») ; les sessions ouvertes restent (elles ne gardent aucun secret chiffré), un code
+SMS demandé juste avant ne vaut plus (en redemander un). Une `maitre.key` sauvegardée avec la base (plus haut) les rend sans rien ressaisir.
 
 ### Mise en route (tâche 8 du lot 1, une fois le domaine connu)
 
@@ -197,23 +197,20 @@ ElevenLabs : `p ecrire …`), celle de la roue (SMSAPI), les jetons GitHub (Dép
   Variables) ; un push sur `main` qui touche `trooper/` déploie (le journal finit par « Trooper … en ligne »).
 - [ ] Sur le serveur : `sudo bash /srv/trooper/current/bin/sante.sh https://<domaine>` → vert, sans `-k` ni `--local`
   (le DNS et le certificat vérifiés comme un téléphone les voit).
-- [ ] Le mot de passe de la porte (`sudo cat /srv/trooper/porte.motdepasse`) remis au PDG, à lui seul, de vive voix :
-  jamais dans une conversation, un ticket ni git. L'accès reste fermé (`acces.ouvert` à 0) : la porte, c'est le PDG.
-- [ ] **Le premier client** (lot 2 du socle), avant les clés et les connexions : sans client actif, chaque appel de la
-  page répond 401 « connexion exigée » (`bin/sante.sh` le prend pour une réponse saine). Le slug : a-z, 0-9, tirets.
-  Son caractère de départ est posé avec lui.
+- [ ] **Le premier client** (lot 2 du socle), avant les clés et les connexions : sans session, chaque appel de la
+  page répond 401 « connexion exigée », qu'il y ait un client ou non (`bin/sante.sh` le prend pour une réponse saine).
+  Le slug : a-z, 0-9, tirets. Le téléphone : le numéro de portable du dirigeant, obligatoire (il y reçoit son code de
+  connexion ; sans lui, rien n'est créé). Son caractère de départ est posé avec lui.
 
   ```bash
   p() { sudo docker exec -it -u www-data trooper-web php /srv/trooper/current/bin/plateforme.php "$@"; }
-  p client-creer "<nom du client>" <slug>
+  p client-creer "<nom du client>" <slug> <téléphone>
   p clients                                         # numéro · slug · nom · statut
   ```
 
-  Seul le numéro donné ici est une personne (le dirigeant). Les autres numéros de PDG (back office, la liste des
-  téléphones des PDG : réglage `acces.pdg`) n'en deviennent une qu'à leur première connexion par l'ERP : tant que ce
-  client est le seul de la plateforme (et actif), cette connexion la crée ; dès qu'un deuxième client existe, suspendu
-  compris, un numéro qui n'est une personne d'aucun client est refusé comme un mauvais mot de passe. L'ajouter alors
-  d'abord au back office (une personne, profil pdg).
+  Seul le numéro donné ici est une personne (le dirigeant). Les autres (PDG, consultants, franchisés) s'ajoutent au
+  back office (une personne, son profil, son portable) : la connexion n'en crée aucune, et un numéro qui n'est une
+  personne active d'aucun client actif ne reçoit pas de code (la page répond la même chose qu'à un numéro connu).
 - [ ] **Un serveur déjà en service au lot 1** (ses fichiers directement dans `donnees/` : `depots/`, `journaux/`,
   `photos/`, affiches) : le premier appel du lot 2 passe la base au multi-clients et crée le client 1 (« Client 1 »,
   `client-1`) avec toutes les lignes du lot 1 ; ne pas le recréer par `client-creer`. Ses fichiers vont chez lui,
@@ -276,8 +273,8 @@ ElevenLabs : `p ecrire …`), celle de la roue (SMSAPI), les jetons GitHub (Dép
   Les connexions sont celles d'un client : le seul client de la plateforme s'il est actif ; dès qu'il y en a deux,
   suspendu compris, `e --client=<slug> ecrire …` (refusé sans : « précisez --client=<slug> »). Chaque confirmation, et
   la liste, nomment le client.
-- [ ] L'adresse de l'ERP du client (réglage `erp.url`, celle de son API : `https://…/api/v1`), où passe la connexion des
-  personnes ; sans elle, la connexion par l'ERP est refusée (502 « ce client n'a pas d'ERP pour la connexion ») :
+- [ ] Facultatif d'ici le lot 4 : l'adresse de l'ERP du client (réglage `erp.url`, celle de son API :
+  `https://…/api/v1`), gardée pour le protocole TF Buddy. Elle ne sert plus à la connexion (le code SMS, lot 3) :
 
   ```bash
   e erp https://<erp>/api/v1                        # « aucun » l'efface ; e liste la montre
@@ -291,13 +288,6 @@ ElevenLabs : `p ecrire …`), celle de la roue (SMSAPI), les jetons GitHub (Dép
   p client-reglage <slug> fuseau                    # America/Montreal, Asia/Tokyo, UTC…
   ```
 
-  Ou par la porte (le mot de passe demandé par curl), accès fermé et un seul client sur la plateforme, actif — dès qu'il
-  y en a deux, suspendu compris, la porte n'en atteint aucun (401) :
-
-  ```bash
-  curl -s -u trooper -H 'Content-Type: application/json' -H 'X-Trooper: 1' \
-    -d '{"cle": "fuseau", "val": "<nom IANA>"}' https://<domaine>/api/reglages.php   # "val": "" l'efface
-  ```
 - [ ] La maison du client (« La maison du client », plus bas) : au client n°1, l'export du lot 5 l'apporte.
 - [ ] Les clés de la plateforme, sur le serveur WSB, au terminal (la valeur à la demande, sans écho, par l'entrée
   standard ; jamais en argument) ; la roue les refuse (« clé de la plateforme ») :
@@ -308,24 +298,27 @@ ElevenLabs : `p ecrire …`), celle de la roue (SMSAPI), les jetons GitHub (Dép
   p ecrire anthropic.cle_admin      # facultatif : le crédit de toute l'organisation (sk-ant-admin…)
   p ecrire anthropic.solde          # le solde relevé dans la Console, en dollars (123.45) ; daté de maintenant
   p ecrire anthropic.espace         # facultatif : l'espace Anthropic
+  p ecrire sms.plateforme_cle       # le jeton SMSAPI des codes de connexion (tous les clients) : sans lui, personne n'entre
+  p ecrire sms.plateforme_expediteur   # facultatif : l'expéditeur de ces SMS (refusé par SMSAPI : ils partent sans)
   p liste                           # chaque clé : réglée / absente ; jamais la valeur
   p effacer anthropic.cle_admin     # efface une clé de la plateforme (jamais sa valeur à l'écran)
   ```
 
-  Le jeton SMSAPI reste dans la roue → Clé API (il est au client).
+  Le jeton SMSAPI d'un client (les SMS que Troop prépare pour lui) reste dans sa roue → Clé API ; celui de la
+  plateforme n'envoie que les codes de connexion.
+- [ ] Le dirigeant entre par son code SMS : sur son téléphone, la page, son numéro, le code reçu. Aucun mot de passe à
+  lui remettre.
 - [ ] **Chaque client suivant** : `p client-creer "<nom>" <slug> <téléphone>` (le téléphone de son dirigeant est
-  exigé), puis, pour lui seul : ses connexions (`e --client=<slug> ecrire …`) ; l'adresse de son ERP et son fuseau,
-  par `p client-reglage <slug> erp.url` (sinon 502 à la connexion ; `https://<erp>/api/v1`, vérifiée comme par
-  `e --client=<slug> erp`) et `p client-reglage <slug> fuseau` ; sa maison et son jeton SMSAPI, de même
+  exigé), puis, pour lui seul : ses connexions (`e --client=<slug> ecrire …`) ; son fuseau et, facultative d'ici le lot 4,
+  l'adresse de son ERP, par `p client-reglage <slug> fuseau` et `p client-reglage <slug> erp.url` (`https://<erp>/api/v1`,
+  vérifiée comme par `e --client=<slug> erp`) ; sa maison et son jeton SMSAPI, de même
   (`p client-reglage <slug> visuel.sites`, `… sms.smsapi_cle` : la valeur par l'entrée standard, jamais affichée) ;
   si `depots.connus` nomme des dépôts privés, les jetons GitHub qui les lisent (`… github.jeton`, « Les clés »). Les
   clés de la plateforme servent tous les clients : rien à ressaisir.
-  **Jusqu'au lot 3, aucune personne d'un deuxième client n'est admise** (ni son dirigeant, à qui l'on ne donne pas le
-  mot de passe de la porte, ni ses consultants ou franchisés : aucun téléphone donné, aucun accès ouvert pour eux)
-  avant la connexion du lot 3, où l'on choisit son client : le mot de passe de la porte est le même pour tous les
-  clients, et le PDG d'un client qui ajoute à son back office le numéro d'une personne d'un autre client bloque sa
-  connexion (« précisez le client », qu'aucun écran n'envoie) et apprend, en essayant, que ce numéro existe ailleurs
-  (revue finale du lot 2, I2).
+  Son dirigeant entre par son code SMS, ses consultants et franchisés aussi une fois ajoutés à son back office. Un
+  numéro chez plusieurs clients choisit son compte après le bon code, et ne voit les noms de ses clients qu'alors
+  (L2-R28) : le PDG d'un client qui ajoute le numéro d'une personne d'un autre client n'apprend rien de cet autre
+  client, et ne bloque pas sa connexion.
 - [ ] La base et `cles/maitre.key` sauvegardées ensemble (« Les sauvegardes, avant de vraies données »).
 - [ ] Une question « combien de magasins ? » posée au socle répond avec le chiffre du cockpit, pendant que le Troop
   actuel (consultant_BO) continue de servir le PDG, inchangé.
@@ -346,7 +339,9 @@ Ni `erp_cles`, ni le cockpit, ni la console de WSB : le socle ne lit aucune clé
   toute l'organisation avec une clé admin (`anthropic.cle_admin`, sinon `ANTHROPIC_ADMIN_KEY`), sinon Troop seulement.
 - **ElevenLabs** (voix et dictée, plateforme) : `voix.elevenlabs_cle`, sinon `ELEVENLABS_API_KEY`.
 - **SMSAPI** (SMS) : le jeton et l'expéditeur dans la roue (`sms.smsapi_cle`), au client seulement : sans lui, pas de
-  SMS (aucun repli sur l'environnement).
+  SMS (aucun repli sur l'environnement). Les codes de connexion partent au nom de la plateforme : son jeton
+  (`sms.plateforme_cle`, chiffré) et son expéditeur (`sms.plateforme_expediteur`), `p ecrire …` sur le serveur ; sans
+  ce jeton, aucun code ne part (le journal du serveur le dit).
 - **GitHub** : les dépôts connus du client (réglage `depots.connus`, « La maison du client ») ; les publics se lisent
   sans jeton, les privés en attendent un, à coller dans la roue → Dépôts et API (`github.jetons`, un par compte ;
   aucun repli sur l'environnement). À la première ouverture, une synchronisation part seule. L'écriture ne sert qu'aux
@@ -374,7 +369,7 @@ fichiers.
 | `ecoute.mots_maison` | `["un mot", …]` : les mots de la maison pour la dictée | les mots communs (Troop, Trooper, SMSAPI, ElevenLabs) et ceux de la roue |
 | `ecoute.sources` | `[{"connexion": "cockpit", "chemin", "champ", "priorite", "famille", "liste", "parametres"}]` | rien n'est relu |
 | `depots.connus` | `[{"nom": "compte/depot", "prive"}]` | aucun dépôt connu |
-| `erp.url` | l'adresse de l'API de l'ERP (`bin/connexion.php erp` ou `bin/plateforme.php client-reglage`, jamais par la page) | connexion par l'ERP refusée |
+| `erp.url` | l'adresse de l'API de l'ERP (`bin/connexion.php erp` ou `bin/plateforme.php client-reglage`, jamais par la page), pour le protocole TF Buddy (lot 4) | rien d'ici le lot 4 : aucun outil ni la connexion n'appellent l'ERP |
 | `fuseau` | un nom IANA | `fuseau_defaut` du `config.php`, sinon UTC |
 
 Ce qui est le logiciel du cockpit (contrôles de départ, questions des postes, blocs des rapports, routes connues) reste
@@ -401,8 +396,8 @@ dans le code et ne vaut que pour un client qui a la connexion `cockpit`.
   (A4) » ; rien n'est imprimé ni envoyé.
 - **Les visuels** : Troop part d'un modèle éprouvé du client (`visuel.modeles`),
   regarde son propre rendu et le corrige (3 essais au plus) avant de le proposer ;
-  les photos viennent des sites du client (`visuel.sites`) et de la **Médiathèque
-  de l'ERP**, en lecture seulement.
+  les photos viennent des sites du client (`visuel.sites`) ; la **Médiathèque de
+  l'ERP**, en lecture seulement, viendra avec la connexion TF Buddy (lot 4).
 
 ## La voix et la dictée
 
@@ -452,9 +447,10 @@ public/manifest.webmanifest, sw.js, troop-*.png   la PWA (manifeste, service wor
 public/admin/                          le back office (au PDG seul)
 public/api/*.php                       parler (flux), etat, accueil, questions, reglages, caractere, memoire, depots,
                                        dossier, voix, ecoute, credit, connexion, analyse, admin, affiche (PNG, PDF A4) ;
-                                       _amorce.php les charge (la garde : 401 sans vraie connexion)
+                                       _amorce.php les charge (la garde : 401 sans session)
 src/*.php                              base, schéma, secrets, connexions, caractère, Claude, dépôts, outils, boucle,
-                                       missions, accès, session, voix, SMS, crédit, rapports, jauges…
+                                       missions, accès, session, connexion par code SMS, voix, SMS, crédit, rapports,
+                                       jauges…
 bin/worker.php                         un sous-agent, et les tâches : rapports (le cron : sous un verrou, un processus
                                        par client actif, worker.php rapports <client>), mots, visuel, diag (avec le
                                        numéro du client : worker.php diag 1)
@@ -478,4 +474,4 @@ pkill -f 'php -S 127.0.0.1:189' || true   # un faux serveur resté d'un test arr
   echo "== $t"; php "$t" | tail -1 || exit 1; done )   # s'arrête au premier test en échec
 ```
 
-Un test seul : `php tests/acces.php` (ou `e2e_trooper`, `e2e_connexions`, `secrets`, `sans_cockpit`, `isolement`…).
+Un test seul : `php tests/acces.php` (ou `connexion_sms`, `e2e_trooper`, `e2e_connexions`, `secrets`, `sans_cockpit`, `isolement`…).

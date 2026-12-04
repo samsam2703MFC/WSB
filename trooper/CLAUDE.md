@@ -5,8 +5,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
 ## Ce dossier (socle Trooper, copié de consultant_BO le 04/12/2026)
 - Trooper (Troop, l'assistant vocal du PDG) est un socle indépendant et multi-clients. Il vit ici, dans le dépôt WSB,
   dossier `trooper/`, dans son propre conteneur : `docker/`, `bin/deployer.sh` (lancé par `wsm trooper <sha>`),
-  `bin/sante.sh`, `.github/workflows/trooper.yml` ; porte provisoire Apache jusqu'au lot 3 (README, « Le socle sur le
-  serveur WSB »). Les scripts de `bin/` tournent en root sur le serveur : variables toujours entre guillemets, aucun
+  `bin/sante.sh`, `.github/workflows/trooper.yml` ; plus de porte Apache depuis le lot 3 : on entre par un code SMS
+  (README, « Le socle sur le serveur WSB »). Les scripts de `bin/` tournent en root sur le serveur : variables toujours entre guillemets, aucun
   secret affiché (le journal du déploiement est public).
 - `public/` : la page mobile (onglets Trooper · Questions · Mémoire) et son API (`public/api/*.php`), servies à la
   racine du domaine. `public/api/_amorce.php` charge `src/tout.php`.
@@ -14,7 +14,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   par `declare(strict_types=1);` puis `defined('TROOPER') || exit;` (R18).
 - `bin/worker.php` : un sous-agent, dans son propre processus (lancé par l'ordonnanceur de `src/missions.php`).
 - `tests/` : des scripts PHP autonomes (faux serveurs sur 127.0.0.1, SQLite), à lancer depuis ce dossier :
-  `php tests/e2e_trooper.php`, `acces`, `controles_auto`, `cron`, `e2e_connexions`, `garde_client`, `isolement`, `jauges`,
+  `php tests/e2e_trooper.php`, `acces`, `connexion_sms`, `controles_auto`, `cron`, `e2e_connexions`, `garde_client`,
+  `isolement`, `jauges`,
   `maison_hors_code`, `messages_personne`, `postes_formation`, `rapports`, `reparation_historique`,
   `requetes_client`, `sans_cockpit`, `schema_clients`, `secrets`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'`
   (un faux serveur resté d'un test arrêté) ; chaque test a ses ports (de 18931 à 18997), jamais ceux d'un autre.
@@ -24,23 +25,24 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     $dossier, $racine)` (un faux serveur `php -S` — un dossier servi, un script routeur, ou un routeur devant le dossier
     `$racine` —, arrêté à la fin ; un port déjà pris arrête le test en le disant), `tr_test_arreter_serveurs()` (tous
     les faux serveurs lancés, arrêtés tout de suite : leurs ports libres pour une seconde passe),
-    `tr_test_semer_connexions($port)` (cockpit + `url_formation`, Marketing, Social + `ds_url`, Landing vers un faux
+    `tr_test_session($client, $personne)` (une session ouverte comme après le bon code SMS : rend le cookie
+    « troop_s=… » à envoyer ; le client fixé et la personne qui parle restent ceux d'avant), `tr_test_semer_connexions($port)` (cockpit + `url_formation`, Marketing, Social + `ds_url`, Landing vers un faux
     serveur, jeton `TR_TEST_JETON`), `tr_test_fichiers_maison()` / `tr_test_semer_maison()` (la maison d'essai du client
     courant : DejaVu Sans, police libre du système, et les modèles de `tests/fixtures/modeles`, avec leurs réglages ;
     jamais une police ni une valeur de marque). Le dossier s'efface à la fin (`GARDER=1` le garde).
   - Les faux serveurs EXIGENT le jeton de Trooper (`X-Trooper-Jeton`) comme les vraies applications : absent ou faux,
     401. `faux_cockpit.php` sert aussi `/trooper/routes` et note tout cookie, toute autre identité et le User-Agent ;
-    `faux_social.php` est servi à la racine ou sous `/api/v1/social` et `/api/v1/marketing`. `faux_porte.php` : la porte
-    d'Apache, routeur devant `public/` (sans identifiants, le 401 HTML d'Apache ; avec, `REMOTE_USER` posé), pour
-    `acces.php` (R35) et `bin/sante.sh`. Options : `FAUX_COCKPIT_JETON` (un autre jeton exigé par le faux cockpit),
+    `faux_social.php` est servi à la racine ou sous `/api/v1/social` et `/api/v1/marketing`. `faux_smsapi.php` : SMSAPI
+    (`TROOPER_SMSAPI_URL`), chaque SMS au journal `FAUX_SMS_JOURNAL` (les tests y lisent le code de connexion) ;
+    `faux_erp.php` ne sert plus qu'au protocole de l'ERP (personne ne s'y connecte depuis le lot 3). Options : `FAUX_COCKPIT_JETON` (un autre jeton exigé par le faux cockpit),
     `FAUX_SOCIAL_DS` (un autre catalogue du design system servi par le faux Social), `FAUX_SOCIAL_JETON` (un autre
     jeton exigé par le faux Social).
   - `isolement.php` : deux clients A et B, chacun son dirigeant, son franchisé, son faux cockpit (18950, 18951, jetons
-    distincts) et son faux Social (18957, 18958, jetons distincts, chacun appelé avec le sien) ; faux Claude 18955, la
-    porte 18956 ; chaque requête à Claude nomme son client (contrôle positif : aucune n'échappe au contrôle de fuite). Les mêmes questions, une mission
+    distincts) et son faux Social (18957, 18958, jetons distincts, chacun appelé avec le sien) ; faux Claude 18955, le
+    site 18956 ; chaque requête à Claude nomme son client (contrôle positif : aucune n'échappe au contrôle de fuite). Les mêmes questions, une mission
     avec sous-agents, une mémoire, une affiche, un réglage secret chez chacun ; puis, depuis A, rien de B (onze pages
     balayées, compteurs, budgets et crédit, fichiers, `--client`, cron à deux clients, chaque cockpit lu par le cron) ;
-    B suspendu, A seul actif : sans cookie la porte n'atteint pas A (401), le script sans `--client` est refusé, le
+    B suspendu, A seul actif : sans session rien n'atteint A (401), le script sans `--client` est refusé, le
     cookie de B répond 403 et se déconnecte. Il tourne en garde `journal` (`garde.log` jamais écrit), puis rejoue tout
     en garde stricte dans un processus enfant (`php tests/isolement.php strict` : cette passe seule).
   - `e2e_connexions.php` : les connexions de bout en bout (faux Claude → Troop → faux cockpit, faux Social) : le jeton
@@ -60,17 +62,18 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   d'isolement : chaque lecture et chaque écriture passent par lui. Jamais le client 1 en dur, jamais de client par
   défaut (`tr_client()` sans client fixé : `LogicException('aucun client')`).
   - **Le fixer** : `tr_client_fixer($id)` seulement (un client `actif`, sinon `TrClientRefuse`, « client absent ou
-    suspendu » ; il pose aussi son fuseau ; `tr_client_fixe()` dit s'il y en a un). **Le repli**, quand rien ne dit le
-    client : `tr_client_seul()`, le SEUL client de `ai_tro_clients`, quels que soient les statuts, s'il est actif ; dès
-    qu'un deuxième client existe, suspendu compris, aucun (revue finale du lot 2, C1). Une seule règle pour la page, le
-    script et la connexion. Une page : `tr_client_de_la_requete` (`public/api/_amorce.php`) prend celui de la session,
-    sinon ce repli (la porte provisoire), sinon 401 « connexion exigée » ; la session d'un client suspendu : 403. La page
-    de connexion seule tourne sans client (`TR_CONNEXION_SANS_CLIENT`) et n'y est pas fermée par le cookie d'un client
-    suspendu. Un sous-agent prend celui de sa mission (`worker.php <mission>` ; sans client ou client suspendu : mission
+    suspendu » ; il pose aussi son fuseau ; `tr_client_fixe()` dit s'il y en a un). **Une page** : `tr_client_de_la_requete`
+    (`public/api/_amorce.php`) prend celui de la session (`src/session.php`), sinon 401 « connexion exigée », qu'il y
+    ait un client ou dix (lot 3 : plus de porte, plus de repli « client unique » pour une page, L2-R29) ; la session
+    d'un client suspendu : 403. La page de connexion seule tourne sans client (`TR_CONNEXION_SANS_CLIENT`) et n'y est
+    pas fermée par le cookie d'un client suspendu. **Le repli des scripts**, quand rien ne dit le client :
+    `tr_client_seul()`, le SEUL client de `ai_tro_clients`, quels que soient les statuts, s'il est actif ; dès qu'un
+    deuxième client existe, suspendu compris, aucun (revue finale du lot 2, C1). Un sous-agent prend celui de sa mission (`worker.php <mission>` ; sans client ou client suspendu : mission
     en `erreur`) ; une tâche nommée exige le sien (`worker.php mots|diag|visuel <client>`) ; `tr_tache_lancer` part
     toujours avec son client. Un script de l'exploitant : `--client=<slug>`, sinon ce repli, sinon un refus clair
     (« précisez --client=<slug> » ; `tr_client_argument`, `tr_client_cli`) ; `bin/connexion.php` nomme le client dans
-    chaque confirmation. La connexion : un numéro inconnu partout ne mène qu'à ce repli (`tr_connexion_client`).
+    chaque confirmation. La connexion ne passe par aucun repli : le code SMS, puis le compte choisi (voir « La
+    connexion par code SMS »).
   - **Chez chaque client : le cron des rapports, un processus par client (lot 3, tâche 7)** : un processus ne sert
     qu'un client (`tr_chez_chaque_client`, la boucle qui passait d'un client à l'autre dans un même processus, est
     retirée). Le PARENT, `worker.php rapports` sans client (la seule ligne de `docker/cron` ; `tr_cron_rapports`,
@@ -94,7 +97,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     sous-agent en panne est annulée (`tr_transaction_annuler($ou)` : « annulée », ou la connexion rouverte quand
     l'annulation échoue, son origine au journal). Test : `tests/cron.php` (le plafond de 4 compté dans `/proc`).
   - **Les tables** : `client_id` sur chaque table d'un client (`TR_TABLES_CLIENT`, `src/schema.php`) ; celles de la
-    plateforme, sans client, dans `TR_TABLES_PLATEFORME` (`ai_tro_clients` ; les lots 3 et 4 y ajoutent les leurs). Une
+    plateforme, sans client, dans `TR_TABLES_PLATEFORME` (`ai_tro_clients`, et depuis le lot 3 `ai_tro_sms_codes`, `ai_tro_sms_freins` ; le lot 4 y ajoute les siennes). Une
     table nouvelle se range d'abord dans l'une des deux. Leurs index uniques comprennent `client_id` (la même clé
     naturelle chez deux clients : deux lignes) ; un index unique qui ne se pose pas (des doublons) arrête le passage
     du schéma, sans écrire sa version, et le dit au journal (M1).
@@ -108,8 +111,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     finale du lot 2, M2 et M3) le vérifie : aucun `->prepare(`, `->query(`, `->exec(` hors de `src/base.php` et
     `src/schema.php` (sauf `tr_caractere_graine` et `tr_classes_indexer`, nommés), et chaque table d'un client nommée
     dans une requête y est filtrée (`client_id =`, `client_id IN`, `a.client_id` ou la jointure à un alias filtré, la
-    colonne d'un INSERT) ; les exceptions voulues (la famille `*_brut` : session, mission, connexion, création d'un
-    client ; le passage du lot 1) sont dans sa liste blanche, chacune avec sa raison. Ses trous connus, fermés au ménage
+    colonne d'un INSERT) ; les exceptions voulues (la famille `*_brut` : session, mission, comptes d'un numéro à la
+    connexion, création d'un client ; le passage du schéma) sont dans sa liste blanche, chacune avec sa raison. Ses trous connus, fermés au ménage
     du lot 3 : les deux listes (`TR_TABLES_CLIENT`, `TR_TABLES_PLATEFORME`) disent exactement ce que le schéma crée (une
     table avec `client_id` est dans la première, chacune de la première a la colonne) ; un nom de table calculé
     (`FROM $t`, `INTO ' . $table`, `tr_maj($t, …)`, une table inconnue du schéma) est une faute hors de `src/base.php` ;
@@ -128,12 +131,11 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     d'UN client nommé, même à plusieurs clients actifs ; la valeur sur l'entrée standard, jamais affichée ; les
     vérifications de la roue, `tr_reglage_client_poser` de `src/client.php`, partagé avec `public/api/reglages.php`,
     plus `erp.url` par `tr_connexion_url` ; une clé de la plateforme refusée ; revue finale du lot 2, item 8 et
-    L2-R25), `clients`, et `client-creer <nom> <slug> [telephone]` (`tr_client_creer`) : un client
+    L2-R25), `clients`, et `client-creer <nom> <slug> <telephone>` (`tr_client_creer`) : un client
     avec son dirigeant (une personne « Dirigeant », profil pdg, au téléphone donné, aussi mis dans `acces.pdg`) et son
-    caractère de départ ; le schéma ne sème plus de caractère. Le téléphone est obligatoire dès qu'un autre client
-    existe (actif ou suspendu), et la création est refusée tant qu'un client n'a pas de PDG au téléphone connu : avec
-    plusieurs clients, ni la connexion ni la porte n'atteignent un dirigeant sans téléphone. Seul le premier client
-    peut naître sans : son premier compte du siège qui se connecte prend alors le dirigeant.
+    caractère de départ ; le schéma ne sème plus de caractère. Le téléphone est TOUJOURS obligatoire (lot 3) : c'est le
+    numéro de portable où le dirigeant reçoit son code de connexion, il n'y a pas d'autre porte (sans lui, ou
+    illisible : refusé, sortie 2, rien de créé).
   - **Les fichiers** : `tr_donnees($sous)` = `<donnees>/clients/<client>/<sous>` (photos, affiches, dépôts lus, polices,
     modèles et rendus des visuels, journaux des sous-agents et des tâches) ; `tr_donnees_plateforme($sous)` =
     `<donnees>/plateforme/<sous>` (`garde.log`, le journal du cron) ; les verrous du cron dans `<donnees>/verrous/`
@@ -163,7 +165,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   ai_tro_conversations, ai_tro_messages, ai_tro_questions, ai_tro_missions, ai_tro_actions, ai_tro_memoire,
   ai_tro_depots, ai_tro_classes, ai_tro_api, ai_tro_dossier, ai_tro_personnes, ai_tro_sessions, ai_tro_savoir,
   ai_tro_controles, ai_tro_connexions, ai_tro_societes, ai_tro_magasins ; celle de la plateforme
-  (`TR_TABLES_PLATEFORME`) : ai_tro_clients. Créées au premier appel (`src/schema.php`, colonnes ajoutées après coup
+  (`TR_TABLES_PLATEFORME`) : ai_tro_clients, ai_tro_sms_codes, ai_tro_sms_freins (lot 3). Créées au premier appel (`src/schema.php`, colonnes ajoutées après coup
   comprises), dans la base de Trooper (MariaDB `trooper-db` en ligne, SQLite dans les tests). Aucune autre table n'est
   écrite ; aucun renommage dans le socle (le `troop_` → `ai_tro_` a été fait dans consultant_BO, migration 007, avant
   la copie).
@@ -180,7 +182,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   (chiffré en base, `tr1:`, posé par `php bin/plateforme.php ecrire`), puis dans l'environnement ; une clé d'un client
   (SMSAPI, jetons GitHub, clés des API) dans SA roue seulement, sans repli. Une clé maîtresse (`<cles>/maitre.key`, 32
   octets, 0600, dossier hors web en 0700 ; `<cles>` = la clé `cles` de la configuration, défaut `<donnees>/cles`) chiffre
-  les secrets des réglages et les jetons de session de l'ERP (`src/secrets.php`). Clé changée ou perdue : les secrets
+  les secrets des réglages (`src/secrets.php`) et signe l'empreinte des codes de connexion (HMAC,
+  `src/connexion_sms.php`). Clé changée ou perdue : les secrets
   se lisent vides, à ressaisir ; une `maitre.key` présente mais illisible (propriétaire, taille) fait échouer chaque
   écriture d'un secret tant qu'elle est là (reprise : README, « La clé maîtresse illisible »). `bin/connexion.php` et
   `bin/plateforme.php` refusent de tourner sous un autre utilisateur que le propriétaire de `<cles>` (root créait
@@ -426,9 +429,11 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     `landing_lire r=all` pour l'adresse et le téléphone) et la **Médiathèque de l'ERP** (Sam colle la doc « Mediateka » de
     TFBuddy) : `src/mediatheque.php`, outil `mediatheque_erp`, en LECTURE seulement — `GET /media-library` (liste, tags,
     filtres de l'ERP passés tels quels) et `GET /media-library/{id}/preview` (lien signé) ; jamais `/admin/media-library`
-    (dépôt, archive, tags, studio). Jeton : celui de la personne connectée par l'ERP, seulement (sans lui : « la Médiathèque
-    de TF Buddy reviendra avec le protocole TF Buddy ») ; jamais montré à Claude. Dans un visuel ou une affiche :
-    `<image href="erp-media:<id>"/>`, récupérée par son lien signé. Tests : `e2e_trooper.php` (faux ERP, faux Social).
+    (dépôt, archive, tags, studio). Depuis le lot 3 (connexion par code SMS : plus de jeton de l'ERP), l'outil est
+    déclaré pour la connexion TF Buddy (`TR_OUTILS_CONNEXION`, lot 4) : jamais proposé à Claude, « outil inconnu » s'il
+    est appelé quand même, et `<image href="erp-media:<id>"/>` refusée dans un visuel ou une affiche (« la Médiathèque
+    de l'ERP n'est pas encore branchée »). Branchée, l'image sera récupérée par son lien signé, le jeton jamais montré à
+    Claude. Tests : `e2e_trooper.php` (faux ERP jamais appelé, faux Social).
 - **Des visuels aussi bons qu'à la main** (03/12/2026, Sam : « le résultat via Troop est moins bon que via le prompt », puis « Troop
   doit être meilleur » — son post du croissant : la photo du webshop sur son fond gris posée au milieu ; l'annonce de Halle faite à
   la main : cadre, hiérarchie, façade dessinée, ajustée en regardant chaque rendu). Ce qui manquait à Troop, rendu :
@@ -478,7 +483,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   (`danser(pct)` / `finDanse()` dans `app.js`, `window.Troop.danser(112)` pour l'essayer). Sans connexion au cockpit, pas d'objectif, pas de danse.
 - **L'ouverture : qui a accès à quoi** (29/11/2026, Sam : « je l'ouvre à moi, accès complet, mais aussi aux franchisés
   (commandes, consulter les KPI…) et aux consultants comme moi, mais plus fin » ; il choisit : connexion par les
-  identifiants de l'ERP, budget réglé au back office, périmètre des consultants réglé par personne) :
+  identifiants de l'ERP, remplacée au lot 3 par le code SMS, budget réglé au back office, périmètre des consultants
+  réglé par personne) :
   - `src/acces.php` : les FONCTIONS (`TR_FONCTIONS`, chacune ouvre des outils ; « sensibles » = affaires du siège), les
     PROFILS (PDG : tout, toujours ; consultant ; franchisé — `TR_PROFILS_DEFAUT`, réglage `acces.profils`), les PERSONNES
     (`ai_tro_personnes` : profil, magasins, fonctions en plus/en moins, budget, actif). `tr_moi()` : qui parle (la personne
@@ -488,26 +494,12 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     celui de leur profil ou le leur (0 € = Troop ne leur répond pas, c'est le défaut) ET celui de tout le réseau
     (`budget.reseau`, 0 = fermé) — `tr_budget_refus`, vérifié avant chaque appel. Tous ces budgets sont ceux du client
     courant, sur ses seules dépenses (lot 2).
-  - `src/session.php` : connexion par l'ERP du client (`tr_erp_base` : son réglage `erp.url`, posé par
-    `php bin/connexion.php erp <url>|aucun`, jamais par la page ; sans lui, `TrSansErp`, 502 « ce client n'a pas d'ERP
-    pour la connexion », lot 2 tâche 7 ; la connexion TF Buddy viendra avec son protocole) : `POST /{realm}/auth/login` avec realm admin (siège), consultant, owner (franchisé). **Le réalm se trouve
-    d'après le téléphone** (Sam : « en fonction du téléphone, on dit quelle session il a ») : celui de son profil s'il est
-    au back office, sinon siège, consultant, franchisé — le premier où l'ERP dit oui ; l'écran ne demande que le téléphone
-    et le mot de passe (le back office impose `admin`). Aucun mot de passe
-    gardé ; les jetons de l'ERP chiffrés (sodium, clé maîtresse `<cles>/maitre.key`, hors base et hors web), renouvelés
-    par `/auth/refresh` ; cookie `troop_s` (numéro + secret, empreinte seule en base, `ai_tro_sessions`, 30 jours). Les
-    magasins d'un consultant ou d'un franchisé : `GET /consultant/shops` ou `/owner/shops` avec SON jeton. Les PDG :
-    téléphones du réglage `acces.pdg` ; **mise en route : le premier compte du siège qui se connecte devient le PDG**
-    tant qu'aucun dirigeant n'a de téléphone (il prend le dirigeant sans téléphone du client et son histoire ; le back
-    office le montre et le change ; possible seulement tant que ce client est le seul de la plateforme, `tr_client_seul`,
-    d'où le téléphone obligatoire de `client-creer` dès le deuxième). Un autre compte du siège : consultant par défaut.
-    **Plusieurs clients** (lot 2, tâche 5) : le téléphone est cherché chez tous les clients actifs (`tr_connexion_client`,
-    la seule lecture hors du client courant) ; chez un seul, son client se fixe avant l'ERP et la session y naît ; chez
-    plusieurs, la connexion doit nommer le client (`client` : son slug), sinon 400 « précisez le client » ; un slug qui
-    n'est pas le sien, ou un numéro inconnu partout quand la plateforme a plusieurs clients (suspendus compris) : le même
-    401 qu'un mauvais mot de passe. Les échecs se comptent à la plateforme (client 0). `public/api/connexion.php` est la
-    seule page qui tourne sans client fixé (`TR_CONNEXION_SANS_CLIENT`) ; une session garde toujours son client. Le
-    dernier dirigeant actif ne perd pas son profil (`tr_personne_ecrire`).
+  - La connexion : par code SMS (lot 3, voir « La connexion par code SMS » plus bas) ; la session est une personne
+    chez un client (`src/session.php`). L'ERP n'y prend aucune part : ni identifiants, ni jeton, ni magasins lus là-bas.
+    Les magasins d'un consultant ou d'un franchisé sont ceux du back office. Les PDG : téléphones du réglage
+    `acces.pdg` (le dirigeant y est mis à la création du client). La connexion ne crée aucune personne : un numéro qui
+    n'est pas au back office d'un client actif n'entre pas (plus de « mise en route » ni de « PDG xxxx »). Le dernier
+    dirigeant actif ne perd pas son profil (`tr_personne_ecrire`).
   - Cloisonnement : conversations, questions, actions, missions, mémoire ont `personne_id`, posé à chaque écriture (la
     personne qui parle, ou le dirigeant ; les lignes à 0 d'avant le lot 2 passent au dirigeant de leur client au
     passage du schéma 11, `tr_schema_dirigeants` ; `tests/garde_client.php` vérifie chaque `tr_inserer`). Un consultant ou
@@ -515,22 +507,46 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     (ni missions, ni actions, ni budget du siège ; il ne « consomme » pas les nouvelles du PDG), ses questions seulement
     (`questions.php`), un état sans réglages ni bout de clé (`etat.php`), pas de chiffre du réseau ni de danse (accueil).
     Pages au siège seul (`TR_PDG_SEUL`) : mémoire, dépôts, réglages, caractère, crédit, dossier, analyse, back office.
-    Son outil : `erp_mes_magasins` (GET sur les routes de son réalm, `TR_ERP_ROUTES`, avec son jeton ; un magasin qui
-    n'est pas dans ses magasins du back office est refusé).
-  - `acces.ouvert` (0 par défaut) : fermé, la porte provisoire (`REMOTE_USER` d'Apache) suffit et Troop parle au
-    dirigeant du client ; sans session ni porte, 401 (fermé par défaut, lot 2 ; `tr_connecte`, qui disait toujours oui,
-    est retiré). Ouvert, une connexion est exigée pour tout le monde : une session de l'ERP. La porte n'est une
-    connexion, celle du dirigeant, que tant que l'accès est fermé (R35, 04/12/2026, `tr_vraie_connexion`) : ouvert, elle
-    mène à la page de connexion, et sans session de l'ERP la garde (`public/api/_amorce.php`) répond 401
-    `{"erreur": "connexion", "connexion": true}`, jamais le PDG ; `bin/sante.sh` prend ce 401 pour une réponse saine.
-    Le mot de passe du siège du cockpit est retiré (410).
-  - Test : `php trooper/tests/acces.php` (faux ERP `tests/faux_erp.php`, faux Claude, faux cockpit et connexions semées
-    pour que les outils du cockpit existent, vraies pages ; la porte d'Apache imitée par `tests/faux_porte.php`, un
-    routeur de `php -S` qui pose `REMOTE_USER`, et `bin/sante.sh` lancé contre elle, accès fermé puis ouvert).
+    `erp_mes_magasins` (GET sur les routes de son réalm, `TR_ERP_ROUTES`, avec son jeton de l'ERP ; un magasin qui
+    n'est pas dans ses magasins du back office refusé) attend la connexion TF Buddy du lot 4 (`TR_OUTILS_CONNEXION`) :
+    jamais proposé, « outil inconnu » s'il est appelé ; `TR_ERP_ROUTES`, `tr_erp_base` (le réglage `erp.url`, posé par
+    `php bin/connexion.php erp <url>|aucun` ; sans lui, `TrSansErp`) et `tr_erp_http` restent pour ce protocole.
+  - Plus d'« ouverture » (lot 3) : `acces.ouvert`, la porte provisoire d'Apache (`REMOTE_USER`) et l'op `ouverture`
+    du back office sont retirés. Sans session, la garde (`public/api/_amorce.php`) répond 401
+    `{"erreur": "connexion exigée", "connexion": true}`, toujours, jamais le dirigeant (`tr_vraie_connexion` : une
+    session, rien d'autre) ; `bin/sante.sh` prend ce 401 pour une réponse saine (avec le cookie d'une session qui
+    n'existe pas : la base a répondu ; une base en panne répond 503). Le mot de passe du siège du cockpit est retiré (410).
+  - Test : `php trooper/tests/acces.php` (faux SMSAPI : le code lu dans son journal ; faux Claude, faux cockpit et
+    connexions semées pour que les outils du cockpit existent, vraies pages ; le faux ERP pour le seul protocole ;
+    `bin/sante.sh` contre le site, puis contre un site à la base illisible).
+- **La connexion par code SMS** (lot 3 du socle, Task 1, 04/12/2026 ; maquettes validées le 04/12/2026,
+  `docs/maquettes/lot3/` ; captures `docs/captures/lot3/`) : `src/connexion_sms.php`, `public/api/connexion.php`.
+  - Trois écrans, un geste chacun (`public/index.html`, `app.js`) : le téléphone, le code à 6 chiffres, le choix du
+    compte quand le numéro est chez plusieurs clients. La place des liens de langue reste libre sous la carte (Task 4).
+  - Le CODE (`tr_sms_code_demander`, op `code`) : la réponse est TOUJOURS la même (« Si ce numéro a accès à Trooper, un
+    code vient de partir. »), envoyée AVANT le SMS (`tr_json_puis`) : ni le texte ni la durée ne disent si le numéro
+    existe. Il part seulement vers une personne active d'un client actif (`tr_comptes_du_tel`, lecture `*_brut` chez
+    tous les clients, la seule hors du client courant), au nom de la PLATEFORME (réglages du client 0
+    `sms.plateforme_cle`, secret, et `sms.plateforme_expediteur` ; `php bin/plateforme.php ecrire sms.plateforme_cle`) :
+    le client n'est pas connu avant le code. 6 chiffres, 300 s, 5 essais, le dernier code seul vaut, en base son
+    empreinte seulement (HMAC par la clé maîtresse ; `ai_tro_sms_codes`). Freins (`ai_tro_sms_freins`, clés en
+    empreinte) : 3 envois par numéro en 15 min, 20 par adresse en une heure, chaque demande comptée, numéro connu ou
+    non ; l'adresse est celle du relais du serveur (`tr_ip_client` : derrière une adresse privée ou locale, la dernière
+    de `X-Forwarded-For`). Le but `console` (l'exploitant, Task 2) a sa couture ici et n'envoie rien d'ici là.
+  - La VÉRIFICATION (op `verifier`) : faux, échu, 5 essais passés ou numéro sans compte : le même 401 « Code faux ou
+    expiré. ». Juste, le code est effacé ; un seul compte : la session s'ouvre ; plusieurs : leurs noms se montrent alors
+    seulement (L2-R28), et un CHOIX à usage unique est gardé 5 min (cookie `troop_c`, empreinte en base) ; op `choisir`
+    ouvre la session chez le client choisi (401 choix échu ou déjà pris, 403 un client hors de la liste).
+  - La SESSION (`ai_tro_sessions` : `id`, `client_id`, `personne_id`, `empreinte`, `expire`, `cree`, `vu` ; schéma 12,
+    `tr_schema_connexion_sms` : les colonnes de l'ERP retirées, les anciennes sessions closes) : cookie `troop_s`
+    (« numéro.secret », empreinte seule en base), 30 jours, `expire` un instant UTC entier (L2-R32). Elle vaut tant que
+    sa personne est active chez son client ; jamais lue sous un autre client ; un client suspendu : 403 (la page de
+    connexion fait comme sans session). Op `deconnexion` : close, cookie effacé.
+  - Test : `php tests/connexion_sms.php` (ports 18982 à 18984 ; trois clients, L2-R28 : aucun ne peut bloquer ni
+    sonder la connexion d'un autre).
 - **Le back office** (29/11/2026, Sam : « un vrai back office complet et super paramétrable, avec les humeurs, les
-  danses… ») : `/admin/` (`public/admin/`, API `api/admin.php`), au PDG seul et TOUJOURS avec une vraie connexion
-  (session de l'ERP, ou la porte tant que l'accès est fermé), même avant l'ouverture. Sections : Accès (ouverture,
-  téléphones des PDG, matrice fonctions × profils, budget par profil), Personnes (tiroir : profil, magasins, fonctions
+  danses… ») : `/admin/` (`public/admin/`, API `api/admin.php`), au PDG seul et TOUJOURS avec une session (son code
+  SMS). Sections : Accès (téléphones des PDG, matrice fonctions × profils, budget par profil), Personnes (tiroir : profil, magasins, fonctions
   Profil/Oui/Non, budget, actif, note), Budget (PDG, audit, réseau, dépenses du jour), Postes (les six métiers : nom, ce
   qu'ils prennent, lisent, rendent compte, échelle, mots-clés en plus, actif — `src/personnalisation.php`, `tr_roles()`,
   réglage `postes`), Humeurs (les noms des cinq bilans, crier ou non, curseurs du caractère), Danses (actif, à

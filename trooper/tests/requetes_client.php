@@ -271,14 +271,14 @@ ok('… et les deux cas connus sont toujours là, à leur nombre d\'appels', arr
 echo "Chaque table d'un client est filtrée par client_id (M3)\n";
 // La liste blanche : fichier, un morceau exact de la requête, la raison. Rien d'autre n'en sort.
 const TR_T_SANS_FILTRE_VOULU = [
-    ['src/client.php', 'FROM ai_tro_sessions WHERE id = ?', 'tr_client_de_la_session (*_brut) : la session du cookie, lue par son numéro AVANT que le client soit fixé ; elle DIT le client (secret et échéance vérifiés)'],
-    ['src/client.php', 'FROM ai_tro_personnes WHERE id = ?', 'tr_client_de_la_session (*_brut) : la personne de cette session, par son numéro ; son client doit être celui de la session'],
+    ['src/session.php', 'FROM ai_tro_sessions WHERE id = ?', 'tr_session (*_brut) : la session du cookie, lue par son numéro AVANT que le client soit fixé ; elle DIT le client (secret et échéance vérifiés)'],
+    ['src/session.php', 'FROM ai_tro_personnes WHERE id = ?', 'tr_session (*_brut) : la personne de cette session, par son numéro ; son client doit être celui de la session'],
     ['src/missions.php', 'SELECT client_id FROM ai_tro_missions WHERE id = ?', 'tr_worker_client (*_brut) : le client d\'un sous-agent est celui de sa mission, lu avant d\'être fixé'],
     ['src/missions.php', "UPDATE ai_tro_missions SET statut = 'erreur'", 'tr_worker_client (*_brut) : la mission dont le client est absent ou suspendu passe en erreur, par son numéro (aucun client à fixer)'],
-    ['src/client.php', 'SELECT c.slug FROM ai_tro_clients c WHERE NOT EXISTS (SELECT 1 FROM ai_tro_personnes p', 'tr_client_creer (*_brut, la plateforme) : un client sans PDG au téléphone connu, cherché chez tous les clients'],
-    ['src/session.php', 'SELECT DISTINCT p.client_id, c.slug FROM ai_tro_personnes p JOIN ai_tro_clients c', 'tr_connexion_client (*_brut) : le téléphone de la connexion cherché chez tous les clients actifs, la seule lecture hors du client courant (CLAUDE.md, « Plusieurs clients »)'],
+    ['src/connexion_sms.php', 'SELECT p.client_id, c.nom, p.id, p.profil FROM ai_tro_personnes p JOIN ai_tro_clients c', 'tr_comptes_du_tel (*_brut) : le numéro du code SMS cherché chez tous les clients actifs, la seule lecture hors du client courant (CLAUDE.md, « La connexion par code SMS ») ; les noms ne sortent qu\'après le bon code'],
     ['src/schema.php', 'SELECT COUNT(*) FROM ai_tro_reglages WHERE cle NOT IN', 'tr_schema_clients_lot1 : le passage d\'une base du lot 1 (sans client_id) compte toutes ses lignes'],
     ['src/schema.php', 'INSERT INTO ai_tro_reglages_neuf', 'tr_schema_clients_lot1 : les réglages du lot 1 recopiés avec leur client (0 la plateforme, 1 le reste)'],
+    ['src/schema.php', 'INSERT INTO ai_tro_sessions_neuf', 'tr_schema_connexion_sms : les sessions de l\'ERP recopiées sans leurs colonnes de l\'ERP, chacune avec son client, toutes closes'],
 ];
 $requetes = []; $fautes = []; $vues = []; $nb = 0;
 foreach ($fichiers as $f => $php) foreach (tr_t_requetes($php) as [$l, $fn, $q]) {
@@ -317,6 +317,7 @@ const TR_T_TABLE_CALCULEE_VOULUE = [
     ['src/schema.php', 'ALTER TABLE $t MODIFY COLUMN client_id INTEGER NOT NULL', 'tr_schema_clients_lot1 : MariaDB, le défaut 0 retiré, comme une base neuve'],
     ['src/schema.php', 'SELECT COUNT(*) FROM $t WHERE client_id = 1', 'tr_schema_clients_lot1 : les lignes du client 1 comptées (le client 1 créé s\'il en a)'],
     ['src/schema.php', 'UPDATE $t SET personne_id = ? WHERE client_id = ? AND personne_id = 0', 'tr_schema_dirigeants : chaque table de TR_TABLES_PERSONNE, chez chaque client, au dirigeant'],
+    ['src/schema.php', 'ALTER TABLE $t DROP COLUMN $c', 'tr_schema_connexion_sms : les colonnes de la connexion par l\'ERP retirées, aux tables nommées par TR_COLONNES_RETIREES'],
 ];
 $fautes = []; $vues = []; $nbEcrivains = 0;
 $voulue = function (array $liste, string $f, string $texte) use (&$vues): bool {

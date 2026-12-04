@@ -7,7 +7,7 @@
 //  garde, la base), un sous-agent dont la conversation a disparu, une action confirmée sur une copie de la base où les
 //  connexions cassent à la lecture ; puis (ménage du lot 2) un post Facebook confirmé que le Social refuse ou dont la
 //  base casse, une écriture de la Formation sans connexion, ou à laquelle elle répond 503 ou 403. SQLite temporaire ;
-//  le site derrière la porte provisoire (18959), un faux cockpit qui refuse le jeton de Trooper (18960), un faux Social
+//  le site (18959, la session du dirigeant), un faux cockpit qui refuse le jeton de Trooper (18960), un faux Social
 //  (18962), un faux cockpit qui l'accepte (18963) ; enfin un Social injoignable (18964, rien n'y écoute) pour les outils,
 //  un contrôle et les jauges.
 //      php tests/messages_personne.php
@@ -96,20 +96,18 @@ tr_connexion_ecrire('cockpit', 'http://127.0.0.1:18960/consulant_bo/api/cockpit'
 $action = fn(string $chemin = '/formation/modules/12'): int => tr_inserer('ai_tro_actions', ['genre' => 'formation', 'statut' => 'attente', 'titre' => 'Supprimer le module 12',
     'params' => json_encode(['methode' => 'DELETE', 'chemin' => $chemin]), 'personne_id' => (int) tr_dirigeant()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
 $a1 = $action(); $a2 = $action();
-$secret = bin2hex(random_bytes(24));
-$sid = tr_inserer('ai_tro_sessions', ['personne_id' => (int) tr_dirigeant()['id'], 'empreinte' => hash('sha256', $secret), 'realm' => 'admin', 'jeton' => '',
-    'renouvellement' => '', 'jeton_expire' => 0, 'expire' => date('Y-m-d H:i:s', time() + 3600), 'cree' => tr_maintenant(), 'vu' => tr_maintenant()]);
-/** Le site derrière la porte provisoire (18959), sur la base de $config (celle du test par défaut). */
+$cookie = tr_test_session(tr_client(), (int) tr_dirigeant()['id']);   // le dirigeant, comme après le code SMS (lot 3)
+/** Le site (18959), sur la base de $config (celle du test par défaut). */
 $site = function (?string $config = null) use ($tmp, $racine): array {
     putenv('TROOPER_CONFIG=' . ($config ?? "$tmp/config.php"));
-    $s = tr_test_serveur(__DIR__ . '/faux_porte.php', 18959, $tmp, "$racine/public");
+    $s = tr_test_serveur("$racine/public", 18959, $tmp);
     putenv("TROOPER_CONFIG=$tmp/config.php");
     return $s;
 };
-$confirmer = function (int $id) use ($sid, $secret): array {
+$confirmer = function (int $id) use ($cookie): array {
     $ch = curl_init('http://127.0.0.1:18959/api/questions.php');
     curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode(['op' => 'confirmer', 'id' => $id]), CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60,
-        CURLOPT_USERPWD => 'trooper:porte', CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Trooper: 1', "Cookie: troop_s=$sid.$secret"]]);
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Trooper: 1', "Cookie: $cookie"]]);
     $r = (string) curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
     return [$c, $r];
 };

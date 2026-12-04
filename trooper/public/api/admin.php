@@ -1,10 +1,9 @@
 <?php
 // Le back office de Troop (29/11/2026, Sam : « un vrai back office avec qui a accès à quoi, tous les postes et
 // fonctions… complet et super paramétrable, avec les humeurs, les danses ») : /trooper/admin/. Le PDG seulement, et
-// toujours avec une vraie connexion (l'ERP, compte du siège, ou l'utilisateur d'Apache tant que l'accès est fermé :
-// la garde de _amorce.php l'exige de toutes les pages depuis le lot 2) : il contient les noms et les téléphones des
-// personnes.
-// GET : tout. POST {op, …} : ouverture, pdg, profils, personne, budget, poste, humeurs, danse, parametre.
+// toujours avec une session (un code SMS, lot 3 : la garde de _amorce.php l'exige de toutes les pages) : il contient
+// les noms et les téléphones des personnes.
+// GET : tout. POST {op, …} : pdg, profils, personne, budget, poste, humeurs, danse, parametre.
 define('TR_PDG_SEUL', 1);
 require __DIR__ . '/_amorce.php';
 
@@ -28,7 +27,6 @@ tr_api(function () {
         $op = (string) ($in['op'] ?? '');
         try {
             switch ($op) {
-                case 'ouverture': tr_reglage_ecrire('acces.ouvert', !empty($in['ouvert']) ? '1' : '0'); break;
                 case 'pdg': {
                     $t = array_values(array_unique(array_filter(array_map('tr_telephone_normal', is_array($in['telephones'] ?? null) ? $in['telephones'] : explode(',', (string) ($in['telephones'] ?? ''))))));
                     if (!$t) throw new InvalidArgumentException('au moins un téléphone de PDG (+32…)');

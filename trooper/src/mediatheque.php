@@ -7,13 +7,15 @@
 //      GET /media-library               la liste (et ses tags)
 //      GET /media-library/{id}/preview  un lien signé d'aperçu
 //  Jamais /admin/media-library (dépôt, archive, tags, studio : zone NETWORK, écriture) : Troop ne range rien dans l'ERP.
-//  Le jeton : celui de la personne connectée par l'ERP (tr_erp_jeton_moi, ses droits), seulement ; sans lui, la Médiathèque
-//  attend le protocole TF Buddy (lot 1 du socle : plus de jeton admin lu chez le cockpit). Jamais montré à Claude.
+//  Le jeton : celui de la personne dans l'ERP (tr_erp_jeton_moi, ses droits), seulement. Depuis le lot 3, la connexion
+//  est un code SMS et ne garde aucun jeton de l'ERP : la Médiathèque attend le protocole TF Buddy (lot 4 ; l'outil est
+//  déclaré pour la connexion tfbuddy, TR_OUTILS_CONNEXION, et jamais proposé d'ici là). Jamais montré à Claude.
 // ============================================================================
 declare(strict_types=1);
 defined('TROOPER') || exit;
 
-/** Les jetons à essayer, dans l'ordre : [jeton, d'où il vient]. Celui de la session de l'ERP de la personne, seulement. */
+/** Les jetons à essayer, dans l'ordre : [jeton, d'où il vient]. Celui de la personne dans l'ERP, seulement (aucun avant
+ *  le protocole TF Buddy). */
 function tr_mediatheque_jetons(): array {
     $out = [];
     try { $j = tr_erp_jeton_moi(); if ($j !== '') $out[] = [$j, 'session']; } catch (Throwable $e) { /* pas de session */ }
