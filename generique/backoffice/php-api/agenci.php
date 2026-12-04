@@ -1833,7 +1833,7 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     $res = []; $k = 0;
     foreach ($appels as $i => $a) {
         $res[] = isset($gardes[$i])
-            ? ['api' => (string) ($a['api'] ?? ''), 'methode' => (string) ($a['methode'] ?? ''), 'chemin' => (string) ($a['chemin'] ?? ''), 'code' => 0, 'ok' => true, 'detail' => wsm_ai_t('Gardé')]
+            ? ['api' => (string) ($a['api'] ?? ''), 'methode' => (string) ($a['methode'] ?? ''), 'chemin' => (string) ($a['chemin'] ?? ''), 'code' => 0, 'ok' => true, 'detail' => wsm_ai_t('Gardé'), 'etat' => 'garde']
             : $faits[$k++];
     }
     $ok = count(array_filter($res, fn($r) => $r['ok']));
@@ -1972,6 +1972,8 @@ function wsm_ai_nettoyer_tests(PDO $pdo, array $firma, array $membre): array {
 function wsm_ai_effacer_historique(PDO $pdo, array $firma, array $membre, int $posteId): array {
     if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Réservé aux administrateurs.')];
     if (!wsm_ai_poste($pdo, (int) $firma['id'], $posteId)) return [false, wsm_ai_t('Agent introuvable.')];
+    // Les posts proposés par une vérification encore à valider ne restent pas « proposés » pour toujours : ils redeviennent proposables.
+    wsm_ai_fb_proposition_rendre($pdo, "firma_id = ? AND poste_id = ? AND statut <> 'en_cours'", [(int) $firma['id'], $posteId]);
     $pdo->prepare("DELETE FROM wsm_ai_validations WHERE firma_id = ? AND tache_id IN (SELECT id FROM wsm_ai_taches WHERE firma_id = ? AND poste_id = ?)")
         ->execute([(int) $firma['id'], (int) $firma['id'], $posteId]);
     $st = $pdo->prepare("DELETE FROM wsm_ai_taches WHERE firma_id = ? AND poste_id = ? AND statut <> 'en_cours'");

@@ -85,9 +85,10 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
   <?php endif; ?>
 
   <?php if ($appels): ?>
-    <h3><?= e(t('Appels à vos API')) ?></h3>
+    <?php $queFb = !array_filter($appels, fn($x) => ($x['op'] ?? '') !== 'fb_supprimer'); ?>
+    <h3><?= e($queFb ? t('Posts à supprimer') : t('Appels à vos API')) ?></h3>
     <?php if (array_filter($appels, fn($x) => ($x['op'] ?? '') === 'fb_supprimer')): ?><p class="petit"><b><?= e(t('La suppression sur Facebook est définitive.')) ?></b></p><?php endif; ?>
-    <p class="petit doux"><?= e(t('Rien n\'a été envoyé. Ces écritures partent seulement si vous approuvez, et seulement si l\'API et l\'opération sont toujours connectées et permises.')) ?></p>
+    <p class="petit doux"><?= e($queFb ? t('Rien n\'a été supprimé. La suppression part seulement si vous approuvez, et seulement pour les posts cochés.') : t('Rien n\'a été envoyé. Ces écritures partent seulement si vous approuvez, et seulement si l\'API et l\'opération sont toujours connectées et permises.')) ?></p>
     <?php foreach ($appels as $i => $ap): if (($ap['op'] ?? '') === 'fb_supprimer'): $lien = wsm_ai_fb_lien_sur((string) ($ap['args']['lien'] ?? '')); ?>
       <div class="appel">
         <p><b><?= e($ap['api']) ?></b></p>
@@ -95,8 +96,14 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
         <p class="petit"><?= e((string) ($ap['args']['extrait'] ?? '')) ?></p>
         <?php if (!empty($ap['args']['ecarts'])): ?><ul class="petit"><?php foreach ((array) $ap['args']['ecarts'] as $ec): ?><li><?= e((string) $ec) ?></li><?php endforeach; ?></ul><?php endif; ?>
         <?php if ($valider): ?><label><input type="checkbox" name="retenus[]" value="<?= (int) $i ?>" checked> <?= e(t('Supprimer ce post')) ?></label><?php endif; ?>
-        <?php if (isset($a['resultats'][$i])): $r = $a['resultats'][$i]; ?>
-          <p class="petit"><?= $r['ok'] ? tr_tag(t('Exécuté · %s', $r['code']), 'ok') : tr_tag($r['code'] ? t('Échec · %s', $r['code']) : t('Échec'), 'err') ?> <span class="doux"><?= e(mb_substr((string) $r['detail'], 0, 300)) ?></span></p>
+        <?php if (isset($a['resultats'][$i])): $r = $a['resultats'][$i]; $etat = (string) ($r['etat'] ?? ($r['ok'] ? 'supprime' : 'echec')); ?>
+          <p class="petit"><?= match ($etat) {
+              'supprime' => tr_tag(t('Supprimé'), 'ok'),
+              'garde' => tr_tag(t('Gardé')),
+              'demo' => tr_tag(t('Démonstration'), 'info'),
+              'repropose' => tr_tag(t('Reproposé plus tard'), 'warn'),
+              default => tr_tag(t('Échec'), 'err'),
+          } ?> <span class="doux"><?= e(mb_substr((string) $r['detail'], 0, 300)) ?></span></p>
         <?php endif; ?>
       </div>
     <?php continue; endif; $restes = wsm_ai_api_libelles_restants($ap['args'] ?? []); ?>

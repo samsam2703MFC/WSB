@@ -649,7 +649,14 @@ function wsm_ai_invitation_consommer(PDO $pdo, int $invitationId, int $firmaId):
 /** Les magasins cités par l'invitation reçoivent ce client comme exploitant (s'ils sont toujours à la marque). */
 function wsm_ai_invitation_confier(PDO $pdo, array $inv, int $firmaId): void {
     $u = $pdo->prepare("UPDATE wsm_ai_magasins SET firma_id = ?, updated_at = ? WHERE id = ? AND marque_id = ?");
-    foreach (wsm_ai_invitation_magasin_ids($inv) as $x) $u->execute([$firmaId, wsm_ai_maintenant(), $x, (int) $inv['marque_id']]);
+    $l = $pdo->prepare("SELECT firma_id FROM wsm_ai_magasins WHERE id = ? AND marque_id = ?");
+    foreach (wsm_ai_invitation_magasin_ids($inv) as $x) {
+        // Un autre exploitant : la page liée (jeton, accord) était celle de l'ancien, elle ne passe pas au nouveau.
+        $l->execute([$x, (int) $inv['marque_id']]);
+        $avant = $l->fetchColumn();
+        if ($avant !== false && (int) $avant !== $firmaId) wsm_ai_fb_oublier_magasin($pdo, (int) $inv['marque_id'], (int) $x);
+        $u->execute([$firmaId, wsm_ai_maintenant(), $x, (int) $inv['marque_id']]);
+    }
 }
 
 /**
@@ -687,6 +694,9 @@ function wsm_ai_rattacher_deplacer(PDO $pdo, array $firma, array $cible, ?array 
         if ($ton !== '') $pdo->prepare("UPDATE wsm_ai_firmy SET ton = ? WHERE id = ?")->execute([$ton, $fid]);
         $pdo->prepare("DELETE FROM wsm_ai_chartes WHERE marque_id = ?")->execute([$aid]);
         $pdo->prepare("DELETE FROM wsm_ai_chartes_propositions WHERE marque_id = ?")->execute([$aid]);
+        // Les pages Facebook de la marque provisoire disparaissent avec elle (jeton compris) ; celles de ses magasins aussi, avant que les magasins ne passent sous la nouvelle marque.
+        $pdo->prepare("DELETE FROM wsm_ai_posts_fb WHERE page_ref IN (SELECT id FROM wsm_ai_pages_fb WHERE marque_id = ?)")->execute([$aid]);
+        $pdo->prepare("DELETE FROM wsm_ai_pages_fb WHERE marque_id = ?")->execute([$aid]);
         $pdo->prepare("UPDATE wsm_ai_magasins SET marque_id = ?, firma_id = ?, updated_at = ? WHERE marque_id = ?")->execute([$nouvelle, $fid, $now, $aid]);
         if ($inv !== null) wsm_ai_invitation_confier($pdo, $inv, $fid);
         $u = $pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ?, updated_at = ? WHERE id = ? AND marque_id = ?");

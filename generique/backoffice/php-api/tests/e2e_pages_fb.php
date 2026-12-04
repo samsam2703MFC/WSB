@@ -229,7 +229,10 @@ foreach (['marque' => $srcMarque, 'magasins' => $srcMag] as $nom => $src) {
 }
 ok('magasins.php : le texte d\'accord exact', str_contains($srcMag, 'En liant cette page, vous acceptez que la marque %s vérifie ses posts et puisse, après validation, supprimer ceux qui ne respectent pas sa charte.'));
 ok('magasins.php : la case d\'accord seulement hors propriétaire', (bool) preg_match('/!\$proprio[^\n]*name="accord"|name="accord"[^\n]*!\$proprio|if \(!\$proprio[^\n]*\):[^\n]*\n[^\n]*name="accord"/', $srcMag) || (bool) preg_match('/!\$proprio.{0,400}name="accord"/s', $srcMag));
-ok('marque.php : le bloc est réservé au propriétaire', (bool) preg_match('/if \(\$proprio\)[^\n]*\n?.{0,3000}wsm_ai_fb_lier\(/s', $srcMarque) || str_contains($srcMarque, '!$proprio'));
+ok('marque.php : le bloc « Page Facebook de la marque » est dans un if ($proprio) et le POST refuse un non-propriétaire',
+    (bool) preg_match('/<\?php if \(\$proprio\): \?>\s*<section class="carte">\s*<h2><\?= e\(t\(\'Page Facebook de la marque\'\)\) \?><\/h2>/', $srcMarque)
+    && (bool) preg_match('/if \(!\$proprio\) tr_aller\(\'marque\', \[\], t\(\'Seul le propriétaire de la marque lie la page de la marque\.\'\), \'err\'\);/', $srcMarque)
+    && substr_count($srcMarque, 'Page Facebook de la marque') === 1);
 ok('journal : fb_page_liee et fb_page_deliee ont un libellé', str_contains($srcLib, "'fb_page_liee' =>") && str_contains($srcLib, "'fb_page_deliee' =>"));
 $cles = [
     'Aucune page liée',
@@ -939,6 +942,7 @@ ok('retenus=[0] : post 0 supprimé, post 1 gardé', $posts9() === ['5001_1' => '
 $r9 = $res9($tid);
 ok('résultats : exécuté puis gardé, tâche exécutée, args intacts', count($r9) === 2 && $r9[0]['ok'] && $r9[1]['ok'] && $r9[1]['detail'] === 'Gardé' && wsm_ai_tache($pdo, $vFirmaId, $tid)['action_statut'] === 'executee'
     && (json_decode((string) wsm_ai_tache($pdo, $vFirmaId, $tid)['action_json'], true)['appels'][0]['args']['post_id'] ?? '') === '5001_2', $r9);
+ok('résultats : états structurés supprime et garde', $r9[0]['etat'] === 'supprime' && $r9[1]['etat'] === 'garde', $r9);
 ok('journal : fb_post_supprime', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_journal WHERE action = 'fb_post_supprime'")->fetchColumn() === 1);
 
 $tid = $mk9(); $vHttp = [];
@@ -971,6 +975,8 @@ $vHttp = [];
 $r9 = $res9($tid);
 ok('page déliée : aucun DELETE, échec avec raison', !$o && $dels9() === [] && !$r9[0]['ok'] && $r9[0]['detail'] !== '' && wsm_ai_tache($pdo, $vFirmaId, $tid)['action_statut'] === 'echec_partiel', $r9);
 ok('journal : fb_post_echec', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_journal WHERE action = 'fb_post_echec'")->fetchColumn() >= 1);
+ok('page déliée avant l\'approbation : l\'effacement a nettoyé les posts, la ligne est un échec, rien ne casse', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb WHERE page_ref = $pA")->fetchColumn() === 0
+    && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_pages_fb WHERE marque_id = $vMarque AND magasin_id = 0")->fetchColumn() === 0 && $r9[0]['etat'] === 'echec' && $r9[1]['etat'] === 'echec', $r9);
 [$o1] = wsm_ai_fb_lier($pdo, $fraiche9(), $moi6, 0, '5001', $V_TOKEN, false);
 $pA = (int) $pdo->query("SELECT id FROM wsm_ai_pages_fb WHERE marque_id = $vMarque AND magasin_id = 0")->fetchColumn();
 
@@ -998,9 +1004,20 @@ $vDel = [];
 $d = $dels9(); $r9 = []; foreach ($res9($tid) as $x) $r9[$x['chemin']] = $x;
 $urls9 = array_map(fn($x) => basename($x['url']), $d); sort($urls9);
 ok('190 : 5001_2 tentée, 5001_3 non (page en erreur), 5002_1 tentée, même page ou non', count($ap9) === 3 && $urls9 === ['5001_2', '5002_1'], $urls9);
-ok('190 : échec, page en erreur sans jeton, autre page intacte', !$o && !$r9['/5001_2']['ok'] && !$r9['/5001_3']['ok'] && $r9['/5002_1']['ok'] && $posts9()['5001_2'] === 'echec' && $posts9()['5002_1'] === 'supprime'
+ok('190 : échec, page en erreur sans jeton, autre page intacte', !$o && !$r9['/5001_2']['ok'] && !$r9['/5001_3']['ok'] && $r9['/5002_1']['ok'] && $posts9()['5001_2'] === '' && $posts9()['5001_3'] === '' && $posts9()['5002_1'] === 'supprime'
     && $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 'erreur'
     && !str_contains((string) $pdo->query("SELECT erreur FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn(), $V_TOKEN), $r9);
+ok('190 : défaut de page, lignes « Reproposé plus tard » (post 5001_2 et 5001_3), l\'autre supprimé',
+    $r9['/5001_2']['etat'] === 'repropose' && $r9['/5001_3']['etat'] === 'repropose' && $r9['/5002_1']['etat'] === 'supprime' && $r9['/5001_2']['detail'] !== '', $r9);
+// la page est reliée (même page_id : les posts sont gardés) : un nouveau passage repropose les deux posts
+$nettoie9();
+[$ol] = wsm_ai_fb_lier($pdo, $fraiche9(), $moi6, 0, '5001', $V_TOKEN, false);
+[, , $tidR] = wsm_ai_tache_creer($pdo, $fraiche9(), $cmPoste(), $moi6, 'verifier-pages', 'Vérifie mes pages Facebook');
+wsm_ai_tache_executer($pdo, $tidR);
+$apR = array_map(fn($a) => $a['args']['post_id'], json_decode((string) wsm_ai_tache($pdo, $vFirmaId, $tidR)['action_json'], true)['appels'] ?? []);
+sort($apR);
+ok('190 puis page reliée : le nouveau passage repropose les posts hors charte', $ol && $apR === ['5001_2', '5001_3'] && $posts9()['5001_2'] === 'propose', [$apR, $posts9()]);
+wsm_ai_valider($pdo, $fraiche9(), $moi6, $tidR, 'refuser');
 $tout = json_encode($pdo->query("SELECT action_json FROM wsm_ai_taches")->fetchAll(), JSON_UNESCAPED_UNICODE) . json_encode($pdo->query("SELECT detail FROM wsm_ai_journal")->fetchAll(), JSON_UNESCAPED_UNICODE) . json_encode($pdo->query("SELECT * FROM wsm_ai_validations")->fetchAll(), JSON_UNESCAPED_UNICODE);
 ok('le jeton n\'apparaît ni dans les résultats, ni dans le journal, ni dans les validations', !str_contains($tout, $V_TOKEN));
 
@@ -1028,7 +1045,7 @@ $tid = $mk9();
 $vDel = ['5001_2' => [400, '{"error":{"message":"cannot","code":100,"error_subcode":33}}', '', []], 'GET:5001_2' => [200, '{"id":"5001_2"}', '', []]];
 wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0]);
 $vDel = []; $r9 = $res9($tid);
-ok('100/33 puis lecture 200 : échec « refusé », post en echec, page ok', !$r9[0]['ok'] && $r9[0]['detail'] === 'Facebook a refusé la suppression de ce post.' && $posts9()['5001_2'] === 'echec'
+ok('100/33 puis lecture 200 : échec « refusé », post en echec, page ok', !$r9[0]['ok'] && $r9[0]['detail'] === 'Facebook a refusé la suppression de ce post.' && $posts9()['5001_2'] === 'echec' && $r9[0]['etat'] === 'echec'
     && $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 'ok', $r9[0]);
 // la lecture de confirmation échoue passagèrement
 $tid = $mk9();
@@ -1043,10 +1060,25 @@ foreach ([0, 429] as $hc) {
     $vDel = [];
     ok("DELETE en $hc : échec passager, retrait vide, page ok", $posts9()['5001_2'] === '' && $res9($tid)[0]['detail'] === 'Facebook indisponible, le post sera reproposé.' && $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 'ok');
 }
+// la page n'est plus « ok » au moment de l'exécution : défaut de page, le post n'est pas perdu (retrait vide), aucun DELETE
+$tid = $mk9();
+$pdo->prepare("UPDATE wsm_ai_pages_fb SET statut = 'erreur', erreur = 'jeton expiré' WHERE id = ?")->execute([$pA]); $vHttp = [];
+wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0]);
+$r9 = $res9($tid);
+ok('page en erreur à l\'exécution : aucun DELETE, retrait vide, ligne reproposée', $dels9() === [] && !$r9[0]['ok'] && $r9[0]['etat'] === 'repropose' && $posts9()['5001_2'] === '', [$r9[0], $posts9()]);
+$pdo->prepare("UPDATE wsm_ai_pages_fb SET statut = 'ok', erreur = '' WHERE id = ?")->execute([$pA]);
 // retenus null sur une tâche fb : rien n'est supprimé
 $tid = $mk9(); $vHttp = [];
 [$o] = wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver');
 ok('retenus null sur une tâche fb : aucun DELETE, tout gardé', $o && $dels9() === [] && $posts9()['5001_2'] === 'garde' && $posts9()['5001_3'] === 'garde', $posts9());
+
+// effacer l'historique d'un agent : les posts d'une vérification encore à valider redeviennent proposables
+$tid = $mk9();
+ok('historique : avant l\'effacement, deux posts sont « propose »', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb WHERE retrait = 'propose'")->fetchColumn() === 2 && wsm_ai_tache($pdo, $vFirmaId, $tid)['action_statut'] === 'a_valider');
+[$oh] = wsm_ai_effacer_historique($pdo, $fraiche9(), $moi6, (int) $cmPoste()['id']);
+ok('historique effacé : plus de tâche, plus aucun post « propose », les posts redeviennent proposables', $oh && !wsm_ai_tache($pdo, $vFirmaId, $tid)
+    && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb WHERE retrait = 'propose'")->fetchColumn() === 0
+    && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb WHERE verdict = 'non_conforme' AND retrait = ''")->fetchColumn() === 2, $posts9());
 
 // args forgés : page d'une autre marque
 $autreM = wsm_ai_marque_creer($pdo, 'Autre Marque', 0, 'client');
@@ -1082,7 +1114,7 @@ $pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 0 WHERE id = ?")->execute([$v
 $vHttp = [];
 [$o, $m] = wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0]);
 $r9 = $res9($tid);
-ok('démo : approuver ne fait aucun appel Graph, aucun post écrit, résultat ok traduit', $o && $vHttp === [] && count($r9) === 1 && $r9[0]['ok'] && $r9[0]['detail'] === 'Démonstration : rien n\'a été supprimé.'
+ok('démo : approuver ne fait aucun appel Graph, aucun post écrit, résultat ok traduit', $o && $vHttp === [] && count($r9) === 1 && $r9[0]['ok'] && $r9[0]['detail'] === 'Démonstration : rien n\'a été supprimé.' && $r9[0]['etat'] === 'demo'
     && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb")->fetchColumn() === 0 && wsm_ai_tache($pdo, $vFirmaId, $tid)['action_statut'] === 'executee', [$m, $r9]);
 $reset8();
 $pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 1 WHERE id = ?")->execute([$vFirmaId]);
@@ -1108,6 +1140,81 @@ ok('libellés de journal traduisibles', str_contains((string) file_get_contents(
 
 $marki = (string) file_get_contents(dirname(__DIR__, 2) . '/marki.php');
 ok('console marki.php : liste les pages par wsm_ai_fb_pages, jamais le jeton', str_contains($marki, 'wsm_ai_fb_pages(') && !str_contains($marki, 'jeton_clair'));
+
+echo "\n-- 10. revue finale : réaffectation, rattachement, écran, traductions --\n";
+wsm_ai_api_transport(function (string $m, string $url, array $h, ?string $body, string $ip) {
+    if (preg_match('#/v21\.0/(\d+)\?#', $url, $mm)) return [200, json_encode(['id' => $mm[1], 'name' => 'Page ' . $mm[1]]), ''];
+    return [404, '', ''];
+});
+// 10a. un magasin confié à un autre exploitant par invitation : la page de l'ancien ne le suit pas
+$idO = wsm_ai_firma_creer($pdo, 'Franchiseur R', 'o@r.test', 'essai');
+$idA2 = wsm_ai_firma_creer($pdo, 'Franchisé A2', 'a2@r.test', 'essai');
+$idB2 = wsm_ai_firma_creer($pdo, 'Franchisé B2', 'b2@r.test', 'essai');
+$mqR = wsm_ai_marque_creer($pdo, 'Marque R', $idO, 'client');
+$pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ? WHERE id IN (?,?,?)")->execute([$mqR, $idO, $idA2, $idB2]);
+$fO = wsm_ai_firma($pdo, $idO); $fA2 = wsm_ai_firma($pdo, $idA2);
+$mO = wsm_ai_membre($pdo, $idO, 'o@r.test'); $mA2 = wsm_ai_membre($pdo, $idA2, 'a2@r.test');
+[, , $sR] = wsm_ai_magasin_enregistrer($pdo, $fO, $mO, ['nom' => 'Boutique R', 'firma_id' => $idA2]);
+[, , $sR2] = wsm_ai_magasin_enregistrer($pdo, $fO, $mO, ['nom' => 'Boutique R2', 'firma_id' => $idA2]);
+[$oL] = wsm_ai_fb_lier($pdo, $fA2, $mA2, (int) $sR, '7001', 'EAAB-a2', true);
+[$oL2] = wsm_ai_fb_lier($pdo, $fA2, $mA2, (int) $sR2, '7002', 'EAAB-a2b', true);
+$pg = (int) $pdo->query("SELECT id FROM wsm_ai_pages_fb WHERE magasin_id = " . (int) $sR)->fetchColumn();
+$pdo->prepare("INSERT INTO wsm_ai_posts_fb (page_ref, post_id, verdict, ecarts_json, retrait) VALUES (?, '7001_1', 'conforme', '[]', '')")->execute([$pg]);
+wsm_ai_invitation_confier($pdo, ['marque_id' => $mqR, 'magasins' => (string) $sR], $idB2);
+$nbPg = fn(int $mag) => (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_pages_fb WHERE magasin_id = $mag")->fetchColumn();
+ok('invitation_confier : le magasin passe à B', $oL && $oL2 && (int) $pdo->query("SELECT firma_id FROM wsm_ai_magasins WHERE id = " . (int) $sR)->fetchColumn() === $idB2);
+ok('invitation_confier : la page de A (jeton, accord) et ses posts disparaissent', $nbPg((int) $sR) === 0 && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb WHERE page_ref = $pg")->fetchColumn() === 0);
+ok('invitation_confier : un autre magasin de A garde sa page', $nbPg((int) $sR2) === 1);
+// le même exploitant redésigné : la page reste
+[$oL3] = wsm_ai_fb_lier($pdo, wsm_ai_firma($pdo, $idB2), wsm_ai_membre($pdo, $idB2, 'b2@r.test'), (int) $sR, '7003', 'EAAB-b2', true);
+wsm_ai_invitation_confier($pdo, ['marque_id' => $mqR, 'magasins' => (string) $sR], $idB2);
+ok('invitation_confier : même exploitant, la page reste', $oL3 && $nbPg((int) $sR) === 1);
+
+// 10b. un client rejoint une marque : les pages de sa marque provisoire ne restent pas orphelines
+$idP = wsm_ai_firma_creer($pdo, 'Solo P', 'p@r.test', 'essai');
+$mqP = wsm_ai_marque_creer($pdo, 'Solo P', $idP, 'client');
+$pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ? WHERE id = ?")->execute([$mqP, $idP]);
+$fP = wsm_ai_firma($pdo, $idP); $mP = wsm_ai_membre($pdo, $idP, 'p@r.test');
+[, , $sP] = wsm_ai_magasin_enregistrer($pdo, $fP, $mP, ['nom' => 'Boutique P', 'firma_id' => $idP]);
+[$oP1] = wsm_ai_fb_lier($pdo, $fP, $mP, 0, '7101', 'EAAB-p1', false);
+[$oP2] = wsm_ai_fb_lier($pdo, $fP, $mP, (int) $sP, '7102', 'EAAB-p2', false);
+$pdo->prepare("INSERT INTO wsm_ai_posts_fb (page_ref, post_id, verdict, ecarts_json, retrait) VALUES (?, '7101_1', 'conforme', '[]', '')")->execute([(int) $pdo->query("SELECT id FROM wsm_ai_pages_fb WHERE marque_id = $mqP AND magasin_id = 0")->fetchColumn()]);
+$avantR = (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_pages_fb WHERE marque_id = $mqR")->fetchColumn();
+[$oRej, $mRej] = wsm_ai_rattacher_console($pdo, $idP, $mqR, 'support@trooper.test');
+ok('rattachement : réussi', $oP1 && $oP2 && $oRej, $mRej);
+ok('rattachement : plus aucune page ni post sous la marque provisoire disparue',
+    (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_pages_fb WHERE marque_id = $mqP")->fetchColumn() === 0 && $nbPg((int) $sP) === 0
+    && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb WHERE post_id = '7101_1'")->fetchColumn() === 0 && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_marques WHERE id = $mqP")->fetchColumn() === 0);
+ok('rattachement : les pages de la marque d\'accueil sont intactes', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_pages_fb WHERE marque_id = $mqR")->fetchColumn() === $avantR);
+ok('rattachement : aucune page orpheline (marque inexistante)', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_pages_fb WHERE marque_id NOT IN (SELECT id FROM wsm_ai_marques)")->fetchColumn() === 0);
+
+// 10c. l'écran de validation : étiquettes propres aux posts Facebook, traduites, échappées, sans code HTTP
+$src = (string) file_get_contents(dirname(__DIR__, 3) . '/trooper/pages/tache.php');
+$bloc = substr($src, (int) strpos($src, "'fb_supprimer'"));
+ok('tache.php : fb_supprimer a ses étiquettes (Supprimé, Gardé, Démonstration, Échec, Reproposé plus tard), traduites',
+    str_contains($bloc, "'supprime' => tr_tag(t('Supprimé')") && str_contains($bloc, "'garde' => tr_tag(t('Gardé')") && str_contains($bloc, "'demo' => tr_tag(t('Démonstration')") && str_contains($bloc, "'repropose' => tr_tag(t('Reproposé plus tard')")
+    && str_contains($bloc, "default => tr_tag(t('Échec')") && str_contains($bloc, "e(mb_substr((string) \$r['detail']"));
+$ligneFb = substr($bloc, 0, (int) strpos($bloc, 'continue; endif;'));
+ok('tache.php : la ligne fb_supprimer n\'affiche ni « Exécuté » ni code HTTP', !str_contains($ligneFb, 'Exécuté') && !str_contains($ligneFb, "\$r['code']"));
+ok('tache.php : titre et note propres aux posts Facebook', str_contains($src, "t('Posts à supprimer')") && str_contains($src, 'Rien n\\\'a été supprimé. La suppression part seulement si vous approuvez') && str_contains($src, '$queFb'));
+$lg = dirname(__DIR__) . '/agenci_lang';
+$ok10 = true; $det = [];
+foreach (['pl', 'en', 'nl'] as $l) {
+    $d = require "$lg/$l.php";
+    foreach (['Supprimé', 'Gardé', 'Démonstration', 'Échec', 'Reproposé plus tard', 'Posts à supprimer', 'La suppression sur Facebook est définitive.',
+              'Rien n\'a été supprimé. La suppression part seulement si vous approuvez, et seulement pour les posts cochés.', 'Réponse illisible.', 'Adresse de pagination refusée.'] as $k) {
+        if (!isset($d[$k]) || $d[$k] === '' || $d[$k] === $k || str_contains((string) $d[$k], '—')) { $ok10 = false; $det[] = "$l:$k"; }
+    }
+}
+ok('traductions pl/en/nl présentes, sans tiret cadratin', $ok10, $det);
+
+// 10d. les messages d'erreur de transport sont traduits
+$srcFb = (string) file_get_contents(dirname(__DIR__) . '/agenci_pages_fb.php');
+ok('agenci_pages_fb.php : « Réponse illisible. » et « Adresse de pagination refusée. » passent par wsm_ai_t',
+    !preg_match("/(?<!wsm_ai_t\()'Réponse illisible\.'/", $srcFb) && str_contains($srcFb, "wsm_ai_t('Adresse de pagination refusée.')") && !preg_match("/'erreur' => 'Adresse/", $srcFb));
+$gu = wsm_ai_fb_graph_url('http://evil.test/x', 'jeton');
+$enGu = wsm_ai_dans_langue('en', fn() => wsm_ai_fb_graph_url('http://evil.test/x', 'jeton')['erreur']);
+ok('adresse de pagination refusée : traduite selon la langue', $gu['erreur'] === 'Adresse de pagination refusée.' && $enGu === 'Pagination address refused.', [$gu['erreur'], $enGu]);
 
 echo "\n" . ($fail === 0 ? "OK" : "ÉCHEC") . " : $pass réussis, $fail en échec\n";
 exit($fail === 0 ? 0 : 1);
