@@ -28,7 +28,8 @@
   }
 
   // --- la connexion : celle de l'appli (lot 3 : un code SMS au numéro, puis le choix du compte), une seule page pour
-  // tout le monde. Le back office y renvoie, et revient ici une fois la session ouverte (le PDG seulement).
+  // tout le monde. Le back office y renvoie (un lien) ; la session ouverte, /admin/ se rouvre à la main ou par la roue
+  // (le PDG seulement).
   function connexion() {
     $('#menu').hidden = true;
     $('#corps').innerHTML = `<div class="carte connexion"><h1>Back office de Troop</h1><p class="aide">Connecte-toi d'abord dans l'appli : un code par SMS à ton numéro.</p>
