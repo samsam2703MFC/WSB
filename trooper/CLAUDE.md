@@ -599,7 +599,10 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   rapport = une mission (genre `rapport`) : un sous-agent (rôle `rapport` : outils de lecture + `graphique`) suit la
   fiche du poste et rend rapport, résumé et bilan (`rendre_rapport`, champ `bilan`) ; il arrive dans Questions (genre
   `rapport`, `role`, `bilan` → portrait du poste à son humeur, `tr_question` : `portrait`, `role_nom`) avec ses
-  graphiques. L'horloge : `docker/cron` dans l'image (toutes les 5 min, www-data, `worker.php rapports` : sous verrou,
+  graphiques. `tr_rapport_lancer` construit la consigne (fiche, humeurs lues au cockpit) AVANT toute écriture, puis
+  écrit d'un bloc, en une transaction, la question, les missions et la marque `rapports.dernier.<poste>` : un processus
+  tué entre les deux ne laisse aucune question « rapport » sans mission (relecture du lot 3, tâche 7, tour 1 ; test :
+  `tests/cron.php`). L'horloge : `docker/cron` dans l'image (toutes les 5 min, www-data, `worker.php rapports` : sous verrou,
   un processus par client, voir « Chez chaque client » plus haut ; sortie dans
   `donnees/plateforme/journaux/rapports.log`, le détail de l'échec d'un client dans `donnees/clients/<client>/journaux/`) et l'ouverture de Troop par le PDG ; un créneau en retard de plus de 6 h est sauté,
   au-delà de 70 % du budget du jour il attend ; à la demande : bouton « Faire le rapport maintenant » ou outil

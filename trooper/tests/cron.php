@@ -6,11 +6,13 @@
 //  actif : son rapport ne peut pas partir). Deux passages lancés en même temps (bin/worker.php rapports, de vrais
 //  processus) : un seul travaille, chaque rapport échu part une fois, à l'heure de son client, la panne du 2 ne touche ni
 //  le passage ni les autres et ne va que dans SON journal ; un processus par client. Puis un client dont le cockpit ne
-//  répond jamais (une prise sur 18971 qui accepte et se tait) : tué au bout de la durée maximale, raccourcie pour l'essai
-//  (TROOPER_CRON_DUREE_MAX, src/missions.php), son verrou rendu. Le verrou d'un client tenu ailleurs : son processus sort
-//  à 0 sans rien écrire. Enfin le plafond : six clients lents de plus, jamais plus de 4 processus de clients à la fois
-//  (compté dans /proc pendant le passage), et l'un d'eux suspendu entre la liste des clients et son tour (sa panne dans
-//  son journal seulement, décision P1). Le journal d'un client qui a fini reste vide : une sortie nette. SQLite.
+//  répond jamais (une prise sur 18971 qui accepte et se tait), tué au bout de la durée maximale, raccourcie pour l'essai
+//  (TROOPER_CRON_DUREE_MAX, src/missions.php), pendant qu'il prépare un rapport échu : aucune question « rapport » sans
+//  mission, son verrou rendu, son rapport refait une fois au passage suivant. Le verrou d'un client tenu ailleurs : son
+//  processus sort à 0 sans rien écrire. Enfin le plafond : six clients lents de plus, jamais plus de 4 processus de
+//  clients à la fois (compté dans /proc pendant le passage), et l'un d'eux suspendu entre la liste des clients et son
+//  tour (sa panne dans son journal seulement, décision P1). Le journal d'un client qui a fini reste vide : une sortie
+//  nette. SQLite.
 //      php tests/cron.php
 // ============================================================================
 declare(strict_types=1);
@@ -145,11 +147,22 @@ ok('… chacun à part du passage (le processus du cron)', !in_array(0, $pidsDes
 ok('les verrous hors de tout dossier de client : <donnees>/verrous/', is_file("$don/verrous/rapports.lock") && is_file("$don/verrous/rapports.1.lock") && !glob("$don/clients/*/verrous"));
 
 echo "Un client trop long\n";
+// Il a un rapport échu (le directeur financier) : sa consigne lit les humeurs du poste au cockpit, qui ne répond pas ; le
+// processus est tué pendant qu'il le prépare (relecture, tour 1 : la question « rapport » restait en cours sans mission,
+// une de plus à chaque passage).
+$chez($clients[3], fn() => $echus(['directeur-financier']));
+$orphelins = fn(): array => array_map('intval', array_column(tr_tous_brut("SELECT id FROM ai_tro_questions WHERE genre = 'rapport' AND statut = 'en_cours'
+    AND (mission_id IS NULL OR mission_id = 0) ORDER BY id"), 'id'));
 $lent = $avecDureeMax(1, fn() => $passageAvecClientLent());
 ok('un client trop long est arrêté', $lent['client_lent'] === 'tué', $lent['client_lent']);
+$fait = $chez($clients[3], fn() => tr_reglage('rapports.dernier.directeur-financier'));
+ok('… tué pendant qu\'il préparait un rapport échu : aucune question « rapport » en cours sans mission, rien de marqué fait', $orphelins() === [] && $fait === null
+    && ($rapportsPartis()[$clients[3]] ?? 0) === 1, json_encode([$orphelins(), $fait, $rapportsPartis()]));
 $chez($clients[3], fn() => tr_q("UPDATE ai_tro_connexions SET actif = 0 WHERE client_id = ? AND type = 'cockpit'", [tr_client()]));   // sa prise est fermée
 $r = $passage(['rapports', (string) $clients[3]]);
 ok('… son verrou rendu : le passage suivant le reprend', $r['code'] === 0 && preg_match('/^rapports : /m', $r['sortie']) === 1 && !str_contains($r['sortie'], 'déjà en cours'), json_encode($r, JSON_UNESCAPED_UNICODE));
+ok('… et son rapport échu part alors, une fois, avec sa mission', str_contains($r['sortie'], 'directeur-financier lancé') && $rapportsPartis()[$clients[3]] === 2 && $orphelins() === [],
+    json_encode([$r, $rapportsPartis(), $orphelins()], JSON_UNESCAPED_UNICODE));
 
 echo "Le verrou d'un client tenu ailleurs (son processus d'un passage précédent, toujours là)\n";
 $chez($clients[1], fn() => $echus(['directeur-financier']));   // un autre rapport échu chez le 1
