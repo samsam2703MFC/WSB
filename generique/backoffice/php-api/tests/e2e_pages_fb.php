@@ -274,6 +274,7 @@ wsm_ai_api_transport(function (string $m, string $url, array $h, ?string $body, 
     $u = parse_url($url);
     if ($u['host'] === 'graph.facebook.com') {
         parse_str($u['query'] ?? '', $q);
+        if ($m === 'GET' && preg_match('#/v21\.0/(\d+_\d+)$#', $u['path'], $mm) && isset($vDel['GET:' . $mm[1]])) return $vDel['GET:' . $mm[1]];
         if ($m === 'DELETE' && preg_match('#/v21\.0/([\w]+)$#', $u['path'], $mm)) return $vDel[$mm[1]] ?? [200, json_encode(['success' => true]), '', []];
         if (preg_match('#/v21\.0/(\d+)/posts$#', $u['path'], $mm)) {
             $pid = $mm[1];
@@ -913,12 +914,14 @@ ok('l\'expiration d\'une démo ne touche à aucun post', wsm_ai_tache($pdo, $vFi
 
 echo "\n-- 9. valider : supprimer post par post --\n";
 $vDel = [];
+$pdo->prepare("UPDATE wsm_ai_postes SET budget_client = 0 WHERE id = ?")->execute([(int) $cmPoste()['id']]);
+$nettoie9 = fn() => $pdo->exec("DELETE FROM wsm_ai_conso WHERE firma_id = $vFirmaId");   // chaque tâche consomme : on repart d'un budget plein
 $posts9 = fn() => $pdo->query("SELECT post_id, retrait FROM wsm_ai_posts_fb ORDER BY post_id")->fetchAll(PDO::FETCH_KEY_PAIR);
 $dels9 = function () use (&$vHttp) { return array_values(array_filter($vHttp, fn($x) => $x['m'] === 'DELETE')); };
 $fraiche9 = fn() => wsm_ai_firma($pdo, $vFirmaId);
 $res9 = fn(int $tid) => (json_decode((string) wsm_ai_tache($pdo, $vFirmaId, $tid)['action_json'], true)['resultats'] ?? []);
 $mk9 = function (array $graph = null) use ($pdo, $vFirma, $cmPoste, $moi6, &$vGraph, $reset8, &$vFirmaId) {
-    $reset8();
+    $reset8(); $pdo->exec("DELETE FROM wsm_ai_conso WHERE firma_id = $vFirmaId");
     $vGraph = $graph ?? ['5001' => vposts(4, '5001', [2 => 'BADPOST contact jean.dupont@client.fr ', 3 => 'BADPOST ']), '5002' => []];
     [, , $tid] = wsm_ai_tache_creer($pdo, wsm_ai_firma($pdo, $vFirmaId), $cmPoste(), $moi6, 'verifier-pages', 'Vérifie mes pages Facebook');
     wsm_ai_tache_executer($pdo, $tid);
@@ -1006,17 +1009,44 @@ $tid = $mk9();
 $vDel = ['5001_2' => [503, '', '', []]];
 wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0, 1]);
 $vDel = [];
-ok('503 : échec du post, la page reste ok, l\'autre post est tenté', $posts9()['5001_2'] === 'echec' && $posts9()['5001_3'] === 'supprime' && $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 'ok');
+ok('503 : échec passager, le post reste proposable (retrait vide), la page reste ok, l\'autre post est tenté', $posts9()['5001_2'] === '' && $posts9()['5001_3'] === 'supprime' && $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 'ok');
 
 // déjà absent de Facebook
-foreach ([[404, '{"error":{"message":"Unsupported delete request","code":803}}'], [400, '{"error":{"message":"Object does not exist","code":100}}']] as [$hc, $corps]) {
+$g404 = [404, '{"error":{"message":"gone","code":803}}', '', []];
+$g33 = [400, '{"error":{"message":"gone","code":100,"error_subcode":33}}', '', []];
+foreach ([[404, '{"error":{"message":"Unsupported delete request","code":803}}', $g404], [400, '{"error":{"message":"Object does not exist","code":100,"error_subcode":33}}', $g404], [400, '{"error":{"code":100,"error_subcode":33}}', $g33]] as [$hc, $corps, $lect]) {
     $tid = $mk9();
-    $vDel = ['5001_2' => [$hc, $corps, '', []]];
+    $vDel = ['5001_2' => [$hc, $corps, '', []], 'GET:5001_2' => $lect];
     wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0]);
     $vDel = []; $r9 = $res9($tid);
     ok("déjà absent ($hc) : supprimé, détail dédié, page toujours ok", $r9[0]['ok'] && $r9[0]['detail'] === 'Déjà absent de Facebook.' && $posts9()['5001_2'] === 'supprime'
         && $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 'ok', $r9[0]);
 }
+
+// 100/33 au DELETE mais le post existe encore : refus, pas « déjà absent »
+$tid = $mk9();
+$vDel = ['5001_2' => [400, '{"error":{"message":"cannot","code":100,"error_subcode":33}}', '', []], 'GET:5001_2' => [200, '{"id":"5001_2"}', '', []]];
+wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0]);
+$vDel = []; $r9 = $res9($tid);
+ok('100/33 puis lecture 200 : échec « refusé », post en echec, page ok', !$r9[0]['ok'] && $r9[0]['detail'] === 'Facebook a refusé la suppression de ce post.' && $posts9()['5001_2'] === 'echec'
+    && $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 'ok', $r9[0]);
+// la lecture de confirmation échoue passagèrement
+$tid = $mk9();
+$vDel = ['5001_2' => [404, '', '', []], 'GET:5001_2' => [503, '', '', []]];
+wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0]);
+$vDel = []; $r9 = $res9($tid);
+ok('lecture de confirmation en 503 : échec passager, retrait vide', !$r9[0]['ok'] && $r9[0]['detail'] === 'Facebook indisponible, le post sera reproposé.' && $posts9()['5001_2'] === '', $r9[0]);
+foreach ([0, 429] as $hc) {
+    $tid = $mk9();
+    $vDel = ['5001_2' => [$hc, '', $hc === 0 ? 'timeout' : '', []]];
+    wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0]);
+    $vDel = [];
+    ok("DELETE en $hc : échec passager, retrait vide, page ok", $posts9()['5001_2'] === '' && $res9($tid)[0]['detail'] === 'Facebook indisponible, le post sera reproposé.' && $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 'ok');
+}
+// retenus null sur une tâche fb : rien n'est supprimé
+$tid = $mk9(); $vHttp = [];
+[$o] = wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver');
+ok('retenus null sur une tâche fb : aucun DELETE, tout gardé', $o && $dels9() === [] && $posts9()['5001_2'] === 'garde' && $posts9()['5001_3'] === 'garde', $posts9());
 
 // args forgés : page d'une autre marque
 $autreM = wsm_ai_marque_creer($pdo, 'Autre Marque', 0, 'client');
@@ -1044,7 +1074,7 @@ wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0]);
 ok('post absent de la table pour cette page : aucun DELETE', $dels9() === [] && !$res9($tid)[0]['ok']);
 
 // démonstration : l'appel d'exemple ne supprime rien
-$reset8();
+$reset8(); $nettoie9();
 $pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 1 WHERE id = ?")->execute([$vFirmaId]);
 [, , $tid] = wsm_ai_tache_creer($pdo, $fraiche9(), $cmPoste(), $moi6, 'verifier-pages', 'Vérifie mes pages Facebook');
 wsm_ai_tache_executer($pdo, $tid);

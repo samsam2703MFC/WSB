@@ -1613,4 +1613,6 @@ The Trooper team',
     'Supprimer ce post' => 'Delete this post',
     'Supprimé de Facebook.' => 'Deleted from Facebook.',
     'Voir le post' => 'View the post',
+    'Facebook a refusé la suppression de ce post.' => 'Facebook refused to delete this post.',
+    'Facebook indisponible, le post sera reproposé.' => 'Facebook is unavailable, the post will be proposed again.',
 ];

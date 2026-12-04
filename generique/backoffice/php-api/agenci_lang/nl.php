@@ -1613,4 +1613,6 @@ Het Trooper-team',
     'Supprimer ce post' => 'Verwijder deze post',
     'Supprimé de Facebook.' => 'Van Facebook verwijderd.',
     'Voir le post' => 'Bekijk de post',
+    'Facebook a refusé la suppression de ce post.' => 'Facebook weigerde deze post te verwijderen.',
+    'Facebook indisponible, le post sera reproposé.' => 'Facebook is niet beschikbaar, de post wordt opnieuw voorgesteld.',
 ];

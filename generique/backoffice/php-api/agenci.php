@@ -1821,6 +1821,8 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     }
     if (!$appels) return [true, wsm_ai_t('Approuvé. Aucune API n\'est branchée pour cette action : copiez le contenu et envoyez-le vous-même, Trooper n\'a rien envoyé.')];
     // Posts Facebook : seuls les index cochés partent (null = tous) ; les autres sont gardés, jamais supprimés ni reproposés.
+    $aDesFb = (bool) array_filter($appels, fn($a) => ($a['op'] ?? '') === 'fb_supprimer');
+    if ($retenus === null && $aDesFb) $retenus = [];   // jamais « tout » par oubli : une suppression Facebook est définitive
     $cochesOk = $retenus === null ? null : array_flip(array_filter($retenus, fn($v) => is_int($v) && $v >= 0 && $v < count($appels)));
     $aExecuter = []; $gardes = [];
     foreach ($appels as $i => $a) {

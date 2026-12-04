@@ -735,11 +735,30 @@ function wsm_ai_fb_supprimer(PDO $pdo, array $firma, array $args): array {
         wsm_ai_journal($pdo, $firmaId, 'validation', 'fb_post_supprime', "page #$ref, post $postId");
         return ['code' => $code, 'ok' => true, 'detail' => wsm_ai_t('Supprimé de Facebook.')];
     }
-    if ($code === 404 || $codeFb === 100) {   // le post n'existe plus : le résultat voulu est atteint, la page n'est pas en cause
-        wsm_ai_fb_retrait_poser($pdo, $ref, $postId, 'supprime');
-        wsm_ai_journal($pdo, $firmaId, 'validation', 'fb_post_supprime', "page #$ref, post $postId (déjà absent)");
-        return ['code' => $code, 'ok' => true, 'detail' => wsm_ai_t('Déjà absent de Facebook.')];
+    $transitoire = fn(int $c) => $c === 0 || $c === 429 || $c >= 500;
+    $passager = function () use ($pdo, $firmaId, $ref, $postId, $code): array {   // Facebook ne répond pas : le post sera reproposé
+        wsm_ai_fb_retrait_poser($pdo, $ref, $postId, '');
+        wsm_ai_journal($pdo, $firmaId, 'validation', 'fb_post_echec', "page #$ref, post $postId, code $code (passager)");
+        return ['code' => $code, 'ok' => false, 'detail' => wsm_ai_t('Facebook indisponible, le post sera reproposé.')];
+    };
+    if ($code === 404 || $codeFb === 100) {
+        // 100 (sous-code 33) veut dire aussi « droits manquants » ou « opération non permise » : on confirme par une lecture.
+        $v = wsm_ai_fb_graph('GET', '/' . rawurlencode($postId), $jeton, ['fields' => 'id']);
+        $vc = (int) $v['code'];
+        if ($vc === 404 || ($vc === 400 && (int) ($v['json']['error']['code'] ?? 0) === 100 && (int) ($v['json']['error']['error_subcode'] ?? 0) === 33)) {
+            wsm_ai_fb_retrait_poser($pdo, $ref, $postId, 'supprime');
+            wsm_ai_journal($pdo, $firmaId, 'validation', 'fb_post_supprime', "page #$ref, post $postId (déjà absent)");
+            return ['code' => $code, 'ok' => true, 'detail' => wsm_ai_t('Déjà absent de Facebook.')];
+        }
+        if ($transitoire($vc)) { $code = $vc; return $passager(); }
+        if ($vc >= 200 && $vc < 300 && is_array($v['json'])) {   // le post existe encore : Facebook a refusé la suppression, la page n'est pas en cause
+            wsm_ai_fb_retrait_poser($pdo, $ref, $postId, 'echec');
+            wsm_ai_journal($pdo, $firmaId, 'validation', 'fb_post_echec', "page #$ref, post $postId, refusé");
+            return ['code' => $code, 'ok' => false, 'detail' => wsm_ai_t('Facebook a refusé la suppression de ce post.')];
+        }
+        // lecture refusée autrement (jeton, droits) : suite normale, comme un refus de la suppression
     }
+    if ($transitoire($code)) return $passager();
     $erreur = wsm_ai_fb_texte_sur($g['erreur'] !== '' ? $g['erreur'] : wsm_ai_t('Réponse illisible.'), $jeton, 300);
     if ($code >= 400 && $code < 500 && $code !== 429) {   // refus de Facebook (jeton expiré ou révoqué, droits retirés) : la page passe en erreur ; 0, 5xx et 429 sont passagers
         $pdo->prepare("UPDATE wsm_ai_pages_fb SET statut = 'erreur', erreur = ?, updated_at = ? WHERE id = ?")->execute([$erreur, wsm_ai_maintenant(), $ref]);

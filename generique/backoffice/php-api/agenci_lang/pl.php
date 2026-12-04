@@ -1613,4 +1613,6 @@ Zespół Trooper',
     'Supprimer ce post' => 'Usuń ten post',
     'Supprimé de Facebook.' => 'Usunięto z Facebooka.',
     'Voir le post' => 'Zobacz post',
+    'Facebook a refusé la suppression de ce post.' => 'Facebook odmówił usunięcia tego posta.',
+    'Facebook indisponible, le post sera reproposé.' => 'Facebook jest niedostępny, post zostanie zaproponowany ponownie.',
 ];
