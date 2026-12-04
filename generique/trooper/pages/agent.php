@@ -51,7 +51,8 @@ tr_head($p['agent']['nom'], $ctx, 'mes-agents');
     <?php endif; ?>
     <?php if ($fnSms): ?>
     <fieldset id="sms-contacts"><legend><?= e(t('Contacts (pour %s)', $fnSms['nom'])) ?></legend>
-      <p class="doux petit"><?= e(t('Cochez de 1 à 20 contacts. Seuls ceux qui ont accepté de recevoir vos SMS sont listés.')) ?></p>
+      <p class="doux petit"><?= e(t('Cochez de 1 à 20 contacts. Seuls ceux qui ont accepté de recevoir vos SMS sont listés.')) ?>
+        <?= e(t('Choisissez les contacts ici : inutile d\'écrire leur nom ou leur numéro dans la demande.')) ?></p>
       <?php foreach ($smsContacts as $c): ?><label class="coche"><input type="checkbox" name="contacts[]" value="<?= (int) $c['id'] ?>"<?= in_array((int) $c['id'], $smsCoches, true) ? ' checked' : '' ?>> <?= e((string) $c['nom']) ?>
         <small class="doux"><?= e(wsm_ai_tel_masque((string) $c['telephone'])) ?><?= (string) $c['magasin_nom'] !== '' ? ' · ' . e((string) $c['magasin_nom']) : '' ?></small></label><?php endforeach; ?>
     </fieldset>

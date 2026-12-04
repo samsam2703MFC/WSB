@@ -1423,7 +1423,7 @@ function wsm_ai_tache_creer(PDO $pdo, array $firma, array $poste, array $membre,
     // verifier-pages : un lot de posts (borné plus bas par ce qui reste), pas d'API du client. En démonstration ou en test (chemin démo) : comme les autres tâches démo.
     $lotFb = $fonction === 'verifier-pages' && $mode === 'claude' && !$test;
     if ($fonction === 'verifier-pages') { if (!$lotFb) $estime = 1; }
-    elseif ($mode === 'claude' && wsm_ai_apis_du_poste($pdo, (int) $firma['id'], (int) $poste['id'])) $estime *= 3;
+    elseif ($fonction !== 'envoyer-sms' && $mode === 'claude' && wsm_ai_apis_du_poste($pdo, (int) $firma['id'], (int) $poste['id'])) $estime *= 3;   // envoyer-sms : un seul appel au modèle, aucune API du client
     $now = wsm_ai_maintenant();
 
     $pdo->beginTransaction();
@@ -1632,7 +1632,11 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
     if (!$okEtat || !in_array($firma['etat'], ['essai', 'abonne'], true)) { $finir('annulee', ['erreur' => $e['cause'] ?: wsm_ai_t('Accès retiré.')]); return [false, $e['cause']]; }
     $fn = null;
     foreach (wsm_ai_fonctions($pdo, $poste) as $f) if ($f['id'] === $t['fonction']) $fn = $f;
-    if (!$fn || !$fn['dispo']) { $finir('echouee', ['erreur' => wsm_ai_t('Fonction indisponible.')]); return [false, wsm_ai_t('Fonction indisponible.')]; }
+    if (!$fn || !$fn['dispo']) {   // la raison (SMS coupés, plus de contact…) plutôt qu'un message vague
+        $raison = $fn && (string) ($fn['raison'] ?? '') !== '' ? (string) $fn['raison'] : wsm_ai_t('Fonction indisponible.');
+        $finir('echouee', ['erreur' => $raison]);
+        return [false, $raison];
+    }
 
     if ($t['fonction'] === 'verifier-pages') return wsm_ai_fb_tache_executer($pdo, $t, $firma, $poste, $fn, $finir);
     if ($t['fonction'] === 'envoyer-sms') return wsm_ai_smsc_tache_executer($pdo, $t, $firma, $poste, $fn, $finir);

@@ -1688,4 +1688,5 @@ Zespół Trooper',
     'Ne peuvent plus recevoir de SMS (désinscrits ou effacés) : %s.' => 'Nie mogą już otrzymywać SMS-ów (wypisani lub usunięci): %s.',
     'Sans message : %s.' => 'Bez wiadomości: %s.',
     'contact effacé (n° %d)' => 'usunięty kontakt (nr %d)',
+    'Choisissez les contacts ici : inutile d\'écrire leur nom ou leur numéro dans la demande.' => 'Wybierz kontakty tutaj: nie trzeba wpisywać ich imion ani numerów w prośbie.',
 ];

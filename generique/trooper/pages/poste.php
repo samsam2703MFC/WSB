@@ -81,7 +81,7 @@ tr_head($p['agent']['nom'], $ctx, 'agents');
       <p class="doux"><?= th('Une tâche représentative, en <b>mode test</b> : le résultat et les actions prévues s\'affichent en aperçu ; rien n\'est envoyé, aucune écriture n\'est faite dans vos outils. Les lectures de vos API, elles, sont réelles.') ?></p>
       <form method="post" class="pile"><?= tr_csrf_field() ?>
         <label><?= e(t('Fonction')) ?> <select name="fonction">
-          <?php foreach ($fonctions as $fn): if (!$fn['dispo']) continue; ?><option value="<?= e($fn['id']) ?>"><?= e($fn['nom']) ?></option><?php endforeach; ?>
+          <?php foreach ($fonctions as $fn): if (!$fn['dispo'] || $fn['id'] === 'envoyer-sms') continue;   // envoyer-sms : pas de choix des contacts ici ?><option value="<?= e($fn['id']) ?>"><?= e($fn['nom']) ?></option><?php endforeach; ?>
         </select></label>
         <label><?= e(t('Demande de test')) ?> <textarea name="demande" rows="4" required><?= e((string) ($d['test']['demande'] ?? '')) ?></textarea></label>
         <p class="doux petit"><?= e(t('Résultat attendu : %s', (string) ($d['test']['attendu'] ?? ''))) ?></p>

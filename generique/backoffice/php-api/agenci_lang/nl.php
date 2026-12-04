@@ -1688,4 +1688,5 @@ Het Trooper-team',
     'Ne peuvent plus recevoir de SMS (désinscrits ou effacés) : %s.' => 'Kunnen geen sms meer ontvangen (afgemeld of verwijderd): %s.',
     'Sans message : %s.' => 'Zonder bericht: %s.',
     'contact effacé (n° %d)' => 'verwijderd contact (nr. %d)',
+    'Choisissez les contacts ici : inutile d\'écrire leur nom ou leur numéro dans la demande.' => 'Kies de contacten hier: u hoeft hun naam of nummer niet in het verzoek te schrijven.',
 ];

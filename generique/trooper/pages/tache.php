@@ -20,7 +20,8 @@ if (tr_post()) {
         tr_aller('tache', $q, $msg, $ok ? 'ok' : 'err');
     }
     if (isset($_POST['relancer']) && in_array($t['statut'], ['echouee', 'annulee'], true)) {
-        [$ok, $msg, $id] = wsm_ai_tache_creer($pdo, $f, $p, $m, (string) $t['fonction'], (string) $t['demande'], ['test' => (bool) $t['test']]);
+        // envoyer-sms : la relance reprend les contacts choisis (relus et revérifiés par wsm_ai_tache_creer).
+        [$ok, $msg, $id] = wsm_ai_tache_creer($pdo, $f, $p, $m, (string) $t['fonction'], (string) $t['demande'], ['test' => (bool) $t['test'], 'contacts' => wsm_ai_smsc_params_contacts($t)]);
         if (!$ok) tr_aller('tache', $q, $msg, 'err');
         tr_flash(t('Tâche relancée.'));
         tr_executer_puis($id, 'tache', ['id' => $id]);

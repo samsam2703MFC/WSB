@@ -734,6 +734,55 @@ ok('page : numéro masqué', str_contains($srcA, 'wsm_ai_tel_masque('));
 ok('page : seulement les contacts envoyables', str_contains($srcA, 'wsm_ai_smsc_envoyable'));
 ok('page : aucun tiret cadratin', !str_contains($srcA, "\u{2014}"));
 
+echo "\n-- 14. corrections de la revue (tâche 4) --\n";
+wsm_config_overlay(['smsapi' => ['token' => 'jeton-test', 'nadawca' => 'Boutique'], 'anthropic_api_key' => 'sk-ant-test-0000']);
+$fV = wsm_ai_firma($pdo, $idV);
+$annuler = fn(int $id) => $pdo->prepare("UPDATE wsm_ai_taches SET statut = 'annulee', credits_reserves = 0, solde_reserve = 0 WHERE id = ?")->execute([$id]);
+$reserve = fn(int $id) => (int) $pdo->query("SELECT credits_reserves FROM wsm_ai_taches WHERE id = $id")->fetchColumn();
+
+// Relance d'une tâche SMS échouée : comme tache.php, les contacts de la tâche sont repris.
+[, , $tid] = $cree([$cJan, $cEwa]);
+$modRep = [529, null];
+wsm_ai_tache_executer($pdo, $tid);
+$tE = wsm_ai_tache($pdo, $idV, $tid);
+[$o, $msg, $tid2] = wsm_ai_tache_creer($pdo, $fV, $pV, $mV, (string) $tE['fonction'], (string) $tE['demande'], ['test' => (bool) $tE['test'], 'contacts' => wsm_ai_smsc_params_contacts($tE)]);
+$t2 = $pdo->query("SELECT params_json FROM wsm_ai_taches WHERE id = " . (int) $tid2)->fetchColumn();
+ok('relance : la tâche échouée est relancée avec ses contacts', $tE['statut'] === 'echouee' && $o === true && json_decode((string) $t2, true) === ['contacts' => [$cJan, $cEwa]], [$o, $msg, $t2]);
+$annuler((int) $tid2);
+$srcT = (string) file_get_contents(dirname(__DIR__, 3) . '/trooper/pages/tache.php');
+ok('relance : tache.php passe les contacts de la tâche', preg_match('/\'relancer\'.*wsm_ai_tache_creer\([^;]*\'contacts\'\s*=>\s*wsm_ai_smsc_params_contacts\(\$t\)/s', $srcT) === 1);
+
+// Fonction devenue indisponible à l'exécution : la raison est gardée comme erreur.
+[, , $tid] = $cree([$cJan]);
+wsm_config_overlay(['smsapi' => ['token' => '']]);
+[$ox, $mx] = wsm_ai_tache_executer($pdo, $tid);
+$tE = wsm_ai_tache($pdo, $idV, $tid);
+ok('exécution : SMS coupés depuis la création, echouee avec la raison', $ox === false && $tE['statut'] === 'echouee' && $tE['erreur'] === 'Les SMS ne sont pas encore activés sur Trooper.'
+   && $mx === 'Les SMS ne sont pas encore activés sur Trooper.', [$tE['statut'], $tE['erreur']]);
+wsm_config_overlay(['smsapi' => ['token' => 'jeton-test']]);
+
+// Réservation : pas de ×3 des API du client pour envoyer-sms (un seul appel au modèle).
+[, , $tid] = $cree([$cJan]);
+$resBase = $reserve((int) $tid);
+$annuler((int) $tid);
+[, , $tidR] = wsm_ai_tache_creer($pdo, $fV, $pV, $mV, 'repondre', 'Une réponse commerciale');
+$resRep = $reserve((int) $tidR);
+$annuler((int) $tidR);
+$pdo->prepare("INSERT INTO wsm_ai_apis (firma_id, nom, categorie, base_url, ops_actives, postes, statut) VALUES (?, 'CRM test', 'crm', 'https://crm.test', 'lireClient', '*', 'ok')")->execute([$idV]);
+ok('réservation : une API du client est branchée sur le poste', count(wsm_ai_apis_du_poste($pdo, $idV, (int) $pV['id'])) === 1);
+[$o, , $tid] = $cree([$cJan]);
+[, , $tidR] = wsm_ai_tache_creer($pdo, $fV, $pV, $mV, 'repondre', 'Une réponse commerciale');
+ok('réservation : envoyer-sms réserve l\'estimation simple (pas ×3)', $o && $resBase > 0 && $reserve((int) $tid) === $resBase, [$resBase, $reserve((int) $tid)]);
+ok('réservation : une autre fonction garde le ×3', $reserve((int) $tidR) === 3 * $resRep, [$resRep, $reserve((int) $tidR)]);
+$annuler((int) $tid); $annuler((int) $tidR);
+$pdo->prepare("DELETE FROM wsm_ai_apis WHERE firma_id = ?")->execute([$idV]);
+
+// Pages : envoyer-sms n'est proposée ni aux automatisations ni au test du poste ; l'aide près des contacts.
+$gen = dirname(__DIR__, 3);
+ok('automatisations.php : envoyer-sms n\'est pas proposée', str_contains((string) file_get_contents("$gen/trooper/pages/automatisations.php"), "\$x['id'] === 'envoyer-sms'"));
+ok('poste.php : envoyer-sms n\'est pas proposée au test', str_contains((string) file_get_contents("$gen/trooper/pages/poste.php"), "\$fn['id'] === 'envoyer-sms'"));
+ok('agent.php : l\'aide « inutile d\'écrire leur nom »', str_contains((string) file_get_contents("$gen/trooper/pages/agent.php"), "t('Choisissez les contacts ici : inutile d\\'écrire leur nom ou leur numéro dans la demande.')"));
+
 wsm_ai_transport(fn(array $b) => [0, null]);
 wsm_sms_transport(fn($m, $p, $a) => [0, null, '']);
 wsm_config_overlay(['smsapi' => ['token' => '', 'nadawca' => ''], 'anthropic_api_key' => '']);
