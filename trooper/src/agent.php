@@ -292,7 +292,7 @@ function tr_contexte(array $conv, string $texte = ''): string {
  */
 function tr_boucle(array $conv, array $ctx, ?callable $emettre = null, int $max = 40): array {
     $role = $ctx['role'] ?? 'troop';
-    $res = ['texte' => '', 'stop' => '', 'modele' => '', 'sources' => [], 'rapport' => null, 'resume' => null, 'tours' => 0];
+    $res = ['texte' => '', 'stop' => '', 'modele' => '', 'sources' => [], 'rapport' => null, 'resume' => null, 'tours' => 0, 'budget_mois' => ''];
     $emit = fn(string $t, array $d = []) => $emettre ? $emettre($t, $d) : null;
     $suite = false; $pauses = 0;   // la dernière réponse était en pause (pause_turn) : on la renvoie telle quelle, le serveur reprend
     for ($i = 0; $i < $max; $i++) {
@@ -307,11 +307,14 @@ function tr_boucle(array $conv, array $ctx, ?callable $emettre = null, int $max 
             if ($fin) break;
             continue;
         }
-        // Le plafond du jour, avant chaque appel : un tour long ou une mission s'arrête là, même en cours.
-        if (!empty($ctx['expres']) ? tr_expres_arret((int) $ctx['expres']) : (tr_budget_niveau() >= 2 || tr_budget_refus() !== '')) {
-            $res['texte'] .= !empty($ctx['expres']) ? "\n[[quota]] Plafond de l'analyse complète atteint : je m'arrête là, avec ce que j'ai."
-                : "\n[[quota]] Plafond du jour atteint : je m'arrête là jusqu'à minuit.";
+        // Le budget du mois du client (src/conso.php), puis le plafond du jour, avant chaque appel : un tour long ou une
+        // mission s'arrête là, même en cours (budget_mois : la mission d'un sous-agent s'arrête, tr_worker).
+        $mois = tr_budget_client_refus();
+        if ($mois !== '' || (!empty($ctx['expres']) ? tr_expres_arret((int) $ctx['expres']) : (tr_budget_niveau() >= 2 || tr_budget_refus() !== ''))) {
+            $res['texte'] .= $mois !== '' ? "\n[[quota]] $mois" : (!empty($ctx['expres']) ? "\n[[quota]] Plafond de l'analyse complète atteint : je m'arrête là, avec ce que j'ai."
+                : "\n[[quota]] Plafond du jour atteint : je m'arrête là jusqu'à minuit.");
             $res['stop'] = 'budget';
+            $res['budget_mois'] = $mois;
             break;
         }
         $corps = tr_corps($conv, $role, $msgs, $ctx['effort'] ?? null);
@@ -428,9 +431,10 @@ function tr_photo_ranger(string $data): array {
 const TR_PHOTO_CONSIGNE = "[Photo jointe. Si c'est un produit de boulangerie ou de pâtisserie, c'est l'assistant technique qui répond ([[role:assistant-technique]]) : le produit reconnu ; la POUSSE (volume, alvéoles, grigne ou feuilletage) ; la CUISSON (couleur de la croûte, dessous, brillance) ; la forme et la régularité de la fournée ; ton verdict (bien poussé ? bien cuit ?), la cause probable et la correction. Dis ta confiance ; si la photo ne suffit pas (floue, sombre, de trop loin), dis-le et demande une vue de dessus, de profil, et le dessous. Pas de verdict sanitaire sur une photo.]";
 
 function tr_parler(string $texte, ?callable $emettre = null, bool $nouvelle = false, string $photo = ''): array {
-    // Le plafond du jour atteint : pas d'appel à Claude jusqu'à minuit (le PDG peut le remonter dans la roue). Un
-    // consultant ou un franchisé : son plafond (0 € = pas encore ouvert) et celui du réseau, réglés au back office.
-    $refus = tr_est_pdg() ? '' : tr_budget_refus();
+    // Le budget du mois du client atteint (tous, le dirigeant compris ; l'exploitant le relève) ; le plafond du jour
+    // atteint : pas d'appel à Claude jusqu'à minuit (le PDG peut le remonter dans la roue). Un consultant ou un
+    // franchisé : son plafond (0 € = pas encore ouvert) et celui du réseau, réglés au back office.
+    $refus = tr_budget_refus();
     if ($refus !== '' || (tr_est_pdg() && tr_budget_niveau() >= 2)) {
         $j = tr_budget_jour();
         $parole = $refus !== '' ? $refus : sprintf("Plafond du jour atteint : environ %s euros dépensés sur %s. Je me tais jusqu'à minuit, sauf si tu le remontes dans les Réglages de Troop.", tr_euros($j['depense']), tr_euros($j['budget']));

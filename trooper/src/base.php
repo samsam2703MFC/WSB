@@ -16,7 +16,7 @@
 declare(strict_types=1);
 defined('TROOPER') || define('TROOPER', 1);
 
-const TR_SCHEMA_VERSION = 12;  // 12 : la connexion par code SMS, la session personne + client (lot 3, Task 1)   // 11 : le dirigeant est une personne, plus de personne 0 (lot 2, tâche 5)   // 10 : les clients, client_id partout (lot 2 du socle)   // 9 : les connexions du groupe (lot 1 du socle)   // 8 : les contrôles automatiques   // 7 : les rapports des postes   // 6 : la fiche et la formation des postes   // 5 : les personnes, l'accès et les sessions (29/11/2026)
+const TR_SCHEMA_VERSION = 13;  // 13 : la consommation par client, ai_tro_conso (lot 3, Task 3)   // 12 : la connexion par code SMS, la session personne + client (lot 3, Task 1)   // 11 : le dirigeant est une personne, plus de personne 0 (lot 2, tâche 5)   // 10 : les clients, client_id partout (lot 2 du socle)   // 9 : les connexions du groupe (lot 1 du socle)   // 8 : les contrôles automatiques   // 7 : les rapports des postes   // 6 : la fiche et la formation des postes   // 5 : les personnes, l'accès et les sessions (29/11/2026)
 
 /** La configuration : le fichier rendu par TROOPER_CONFIG ou PROJET_CONFIG (environnement ou Apache). */
 function tr_config(): array {
@@ -224,11 +224,13 @@ const TR_REGLAGES_INTERNES = ['ecoute.mots_auto', 'ecoute.mots_auto_compte', 'cr
 /** Les réglages de la plateforme (lot 2) : au client 0, jamais à un client — les clés et le crédit d'Anthropic, la clé
  *  d'ElevenLabs, la liste des modèles ; depuis le lot 3, le jeton SMSAPI et l'expéditeur des codes de connexion
  *  (sms.plateforme_cle, sms.plateforme_expediteur : src/connexion_sms.php ; les codes partent au nom de la plateforme,
- *  avant qu'on sache de quel client est la personne). Le passage d'une base du lot 1 les y met (tr_schema_clients) ;
+ *  avant qu'on sache de quel client est la personne), et les trois prix de la consommation (prix.voix_car,
+ *  prix.ecoute_sec, prix.sms : en euros, ceux des factures ElevenLabs et SMSAPI de la plateforme ; src/conso.php,
+ *  TR_PRIX_*). Le passage d'une base du lot 1 les y met (tr_schema_clients) ;
  *  ils se lisent et s'écrivent par tr_plateforme_reglage* (src/client.php), et se saisissent sur le serveur
  *  (bin/plateforme.php). Le jeton SMSAPI d'un client (sms.smsapi_cle) reste au client : ses SMS à lui. */
 const TR_REGLAGES_PLATEFORME = ['anthropic.cle', 'anthropic.cle_admin', 'anthropic.espace', 'anthropic.solde', 'anthropic.solde_le', 'voix.elevenlabs_cle', 'modele.liste',
-    'sms.plateforme_cle', 'sms.plateforme_expediteur'];
+    'sms.plateforme_cle', 'sms.plateforme_expediteur', 'prix.voix_car', 'prix.ecoute_sec', 'prix.sms'];
 
 /** Celles des clés de la plateforme qui sont des secrets : chiffrées en base (tr1:), quoi que dise l'appelant
  *  (tr_plateforme_reglage_ecrire). Définies ici, avec TR_REGLAGES_PLATEFORME : une seule place pour les deux listes. */

@@ -184,6 +184,9 @@ class TrRefusApi extends RuntimeException {
 function tr_claude_flux(array $corps, ?callable $surEvt = null, int $essais = 3): stdClass {
     [$cle] = tr_cle_anthropic();
     if ($cle === '') throw new TrRefusApi("aucune clé Anthropic : elle se pose sur le serveur, par l'exploitant de la plateforme", 401, 'cle');
+    // Le budget du mois du client (src/conso.php) : aucun appel au-delà, d'où qu'il vienne (tr_boucle le vérifie déjà
+    // avant chaque tour, et le dit ; la formation d'un poste et tout autre appel passent ici).
+    if (($refus = tr_budget_client_refus()) !== '') throw new TrRefusApi($refus, 402, 'budget');
     $corps['stream'] = true;
     $json = json_encode($corps, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     $attente = 2;
@@ -228,6 +231,7 @@ function tr_claude_flux(array $corps, ?callable $surEvt = null, int $essais = 3)
             throw new TrRefusApi(tr_sans_secret($msg), $code, $type);
         }
         if ($etat->erreur) {
+            if ($etat->msg) tr_conso_claude($etat->msg);   // un appel commencé se compte, même coupé (ses jetons d'entrée)
             $t = (string) ($etat->erreur->type ?? '');
             if (!$etat->blocs && in_array($t, ['overloaded_error', 'api_error', 'rate_limit_error'], true) && $n < $essais) { sleep($attente); $attente *= 2; continue; }
             throw new TrRefusApi(tr_sans_secret((string) ($etat->erreur->message ?? 'erreur du flux')), 0, $t);
@@ -235,6 +239,7 @@ function tr_claude_flux(array $corps, ?callable $surEvt = null, int $essais = 3)
         if (!$etat->msg) throw new TrRefusApi('flux vide', 0, 'vide');
         ksort($etat->blocs);
         $etat->msg->content = array_values($etat->blocs);
+        tr_conso_claude($etat->msg);   // une ligne par appel, au client courant (src/conso.php)
         return $etat->msg;
     }
 }

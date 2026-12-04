@@ -16,10 +16,14 @@
 //        plus par requête ; données en retard de 4 à 24 h) ;
 //      • sans elle, ou si elle est refusée : les dépenses de Troop chez CE client seulement (tr_depense_troop), comptées
 //        sur ses jetons (ai_tro_messages.conso) au prix public des modèles. À plusieurs clients, l'estimation est donc
-//        trop haute (L2-R15 : le budget mensuel par client de la console, lot 3, la remplacera).
+//        trop haute (L2-R15) : un client ne voit pas ce que dépensent les autres. Ce n'est plus elle qui protège la
+//        plateforme : depuis le lot 3 (Task 3), chaque client a son budget du mois, le plafond de ce qu'il dépense sur
+//        les clés de la plateforme, compté sur sa consommation (src/conso.php ; l'exploitant le pose dans la console).
+//        La roue le reçoit avec le crédit (mois : son budget, sa conso du mois, atteint ou non).
 //  Résultat gardé 15 minutes, chez chaque client (son réglage credit.cache).
 //  Les plafonds du jour (tr_budget_jour, tr_budget_niveau ; ceux des consultants et des franchisés : src/acces.php) ne
-//  comptent que les dépenses du client courant : celles d'un client ne mangent pas le plafond d'un autre.
+//  comptent que les dépenses du client courant : celles d'un client ne mangent pas le plafond d'un autre. Ils restent,
+//  à l'intérieur du budget du mois.
 // ============================================================================
 declare(strict_types=1);
 defined('TROOPER') || exit;
@@ -172,7 +176,8 @@ function tr_credit_etat(bool $frais = false): array {
     $saisi = tr_plateforme_reglage('anthropic.solde', '');   // le solde de la plateforme (client 0), relevé dans la Console
     $le = (string) tr_plateforme_reglage('anthropic.solde_le', '');
     [$cle, $source] = tr_cle_admin();
-    $base = ['console' => TR_CREDIT_CONSOLE, 'cle_admin' => $cle !== '', 'cle_admin_source' => $source, 'jour' => $jour];
+    $base = ['console' => TR_CREDIT_CONSOLE, 'cle_admin' => $cle !== '', 'cle_admin_source' => $source, 'jour' => $jour,
+        'mois' => tr_budget_mois_etat(tr_client())];   // le budget du mois du client (src/conso.php), jamais en cache
     if ($saisi === null || $saisi === '' || $le === '') return $base + ['saisi' => null];
     $cache = json_decode((string) tr_reglage('credit.cache', ''), true);
     $cleCache = md5($saisi . '|' . $le . '|' . ($cle !== '' ? substr(hash('sha256', $cle), 0, 12) : ''));

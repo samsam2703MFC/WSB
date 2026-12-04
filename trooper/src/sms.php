@@ -57,6 +57,9 @@ function tr_sms_erreur(int $code, $res, string $base): string {
  * passe à l'autre plateforme ; un expéditeur refusé (14) repart sans expéditeur (le numéro par défaut du compte).
  */
 function tr_sms_envoyer(string $numero, string $message): array {
+    // Le budget du mois du client (src/conso.php) : plus de SMS métier au-delà. Ils partent avec le jeton du client et
+    // ne se comptent pas dans sa conso ; le SMS de connexion, lui, part toujours (src/connexion_sms.php).
+    if (($refus = tr_budget_client_refus()) !== '') throw new TrRefusApi($refus, 402, 'budget');
     [$jeton] = tr_cle_sms();
     if ($jeton === '') throw new TrRefusApi('aucun jeton SMSAPI : Réglages de Troop → Clé API → SMSAPI', 401, 'cle');
     $to = tr_sms_numero($numero);

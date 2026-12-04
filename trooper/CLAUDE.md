@@ -14,7 +14,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   par `declare(strict_types=1);` puis `defined('TROOPER') || exit;` (R18).
 - `bin/worker.php` : un sous-agent, dans son propre processus (lancé par l'ordonnanceur de `src/missions.php`).
 - `tests/` : des scripts PHP autonomes (faux serveurs sur 127.0.0.1, SQLite), à lancer depuis ce dossier :
-  `php tests/e2e_trooper.php`, `acces`, `connexion_sms`, `controles_auto`, `cron`, `e2e_connexions`, `garde_client`,
+  `php tests/e2e_trooper.php`, `acces`, `budget`, `connexion_sms`, `controles_auto`, `cron`, `e2e_connexions`, `garde_client`,
   `isolement`, `jauges`,
   `maison_hors_code`, `messages_personne`, `postes_formation`, `rapports`, `reparation_historique`,
   `requetes_client`, `sans_cockpit`, `schema_clients`, `secrets`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'`
@@ -97,13 +97,15 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     sous-agent en panne est annulée (`tr_transaction_annuler($ou)` : « annulée », ou la connexion rouverte quand
     l'annulation échoue, son origine au journal). Test : `tests/cron.php` (le plafond de 4 compté dans `/proc`).
   - **Les tables** : `client_id` sur chaque table d'un client (`TR_TABLES_CLIENT`, `src/schema.php`) ; celles de la
-    plateforme, sans client, dans `TR_TABLES_PLATEFORME` (`ai_tro_clients`, et depuis le lot 3 `ai_tro_sms_codes`, `ai_tro_sms_freins` ; le lot 4 y ajoute les siennes). Une
-    table nouvelle se range d'abord dans l'une des deux. Leurs index uniques comprennent `client_id` (la même clé
+    plateforme, sans client, dans `TR_TABLES_PLATEFORME` (`ai_tro_clients`, et depuis le lot 3 `ai_tro_sms_codes`, `ai_tro_sms_freins`,
+    `ai_tro_conso` ; le lot 4 y ajoute les siennes). Une table nouvelle se range d'abord dans l'une des deux.
+    `ai_tro_conso` nomme son client sans être à lui (ce que la plateforme paie pour chaque client) : elle est HORS GARDE
+    (`TR_TABLES_HORS_GARDE`), voir « La consommation et le budget du mois » plus bas. Leurs index uniques comprennent `client_id` (la même clé
     naturelle chez deux clients : deux lignes) ; un index unique qui ne se pose pas (des doublons) arrête le passage
     du schéma, sans écrire sa version, et le dit au journal (M1).
   - **La garde** : `tr_q` (donc `tr_un`, `tr_val`, `tr_tous`) passe par `tr_garde_client` : une requête qui nomme une
     table d'un client sans contenir `client_id` est refusée (`LogicException`), une table `ai_tro_` que la garde ne
-    connaît pas aussi. Stricte par défaut, en ligne et dans les tests. `TROOPER_GARDE_CLIENT=journal` laisse passer la
+    connaît pas aussi, et une table hors garde (`ai_tro_conso`) toujours, dans les deux modes. Stricte par défaut, en ligne et dans les tests. `TROOPER_GARDE_CLIENT=journal` laisse passer la
     requête et l'écrit dans `<donnees>/plateforme/garde.log` : un diagnostic, posé à la main, jamais en ligne ; chaque
     page servie ainsi le dit au journal du serveur (`tr_garde_annoncer`, une ligne par requête). La garde
     lit le texte de la requête : c'est au code de filtrer pour de vrai (`client_id = ?` avec `tr_client()`).
@@ -117,7 +119,10 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     table avec `client_id` est dans la première, chacune de la première a la colonne) ; un nom de table calculé
     (`FROM $t`, `INTO ' . $table`, `tr_maj($t, …)`, une table inconnue du schéma) est une faute hors de `src/base.php` ;
     une écriture `*_brut` sur une table d'un client aussi. Les cas voulus (le schéma ; la création d'un client, la
-    mission sans client) sont dans deux autres listes blanches motivées, et chaque entrée doit servir encore.
+    mission sans client) sont dans deux autres listes blanches motivées, et chaque entrée doit servir encore. Une table
+    hors garde (lot 3, Task 3) : l'exception raisonnée de la première règle, dans sa liste blanche (table, son fichier,
+    raison) ; elle ne se nomme que dans ce fichier (`src/schema.php` la crée), par la famille `*_brut` seulement, chaque
+    requête avec `client_id` ; tout autre accès est une faute, et `TR_TABLES_HORS_GARDE` est cette liste.
   - **Sans garde, la famille `*_brut`** (`tr_q_brut`, `tr_un_brut`, `tr_val_brut`, `tr_tous_brut`, `tr_inserer_brut`,
     `src/base.php`) : la plateforme, le schéma, le client d'une mission ou d'une session, un appelant résolu avant que
     le client soit fixé (la connexion cherche le téléphone chez tous les clients actifs). Jamais pour lire les données
@@ -125,7 +130,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   - **Les réglages** : `tr_reglage` / `tr_reglage_ecrire`, ceux du client courant ; `tr_reglage_de($c, …)` n'admet que
     le client courant ou 0 (`LogicException` « réglages d'un autre client » sinon). Les réglages de la PLATEFORME sont
     au client 0 (`TR_REGLAGES_PLATEFORME` : clés Anthropic, clé admin, espace, solde et sa date, clé ElevenLabs, liste
-    des modèles ; `tr_plateforme_reglage`) : la roue et `tr_reglage_ecrire` les refusent. Sur le serveur :
+    des modèles, le SMS de la plateforme, et depuis le lot 3 (Task 3) les prix `prix.voix_car`, `prix.ecoute_sec`,
+    `prix.sms`, pas des secrets ; `tr_plateforme_reglage`) : la roue et `tr_reglage_ecrire` les refusent. Sur le serveur :
     `php bin/plateforme.php ecrire <cle>` (la valeur sur l'entrée standard, jamais en argument), `liste` (réglée ou
     absente, jamais la valeur), `effacer <cle>` (une clé de la plateforme), `client-reglage <slug> <cle>` (un réglage
     d'UN client nommé, même à plusieurs clients actifs ; la valeur sur l'entrée standard, jamais affichée ; les
@@ -142,9 +148,11 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     (`tr_verrou`) ; la clé maîtresse reste dans `tr_dossier_cles()`.
     Aucun chemin de données composé à la main.
   - **Le crédit et les plafonds** (`src/credit.php`) : le solde est celui de la plateforme ; sans clé admin, on en
-    soustrait les dépenses de CE client (`tr_depense_troop`), trop haut à plusieurs clients (L2-R15, jusqu'au budget
-    mensuel par client du lot 3) ; `credit.cache` est gardé chez chaque client. Les plafonds du jour (`budget.jour`,
-    `budget.reseau`, ceux des personnes) ne comptent que les dépenses du client courant.
+    soustrait les dépenses de CE client (`tr_depense_troop`), trop haut à plusieurs clients (L2-R15) ; `credit.cache`
+    est gardé chez chaque client. Ce n'est plus le crédit qui protège la plateforme : depuis le lot 3 (Task 3), chaque
+    client a son budget du mois, compté sur sa consommation (`src/conso.php`, voir plus bas) ; la roue le reçoit avec
+    le crédit (`mois`). Les plafonds du jour (`budget.jour`, `budget.reseau`, ceux des personnes) ne comptent que les
+    dépenses du client courant, et restent, à l'intérieur du budget du mois.
   - **Les pannes** : une page (`tr_api`) ne raconte pas une panne : « erreur du serveur » (500) ou « base de données
     indisponible » (503), le détail au journal seulement, sans secret ; seuls les refus voulus
     (`InvalidArgumentException`, `TrRefusApi`) gardent leur message (lot 2, tâche 5). Ce qui est rangé pour une
@@ -165,7 +173,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   ai_tro_conversations, ai_tro_messages, ai_tro_questions, ai_tro_missions, ai_tro_actions, ai_tro_memoire,
   ai_tro_depots, ai_tro_classes, ai_tro_api, ai_tro_dossier, ai_tro_personnes, ai_tro_sessions, ai_tro_savoir,
   ai_tro_controles, ai_tro_connexions, ai_tro_societes, ai_tro_magasins ; celle de la plateforme
-  (`TR_TABLES_PLATEFORME`) : ai_tro_clients, ai_tro_sms_codes, ai_tro_sms_freins (lot 3). Créées au premier appel (`src/schema.php`, colonnes ajoutées après coup
+  (`TR_TABLES_PLATEFORME`) : ai_tro_clients, ai_tro_sms_codes, ai_tro_sms_freins, ai_tro_conso (lot 3 ; ai_tro_conso hors garde). Créées au premier appel (`src/schema.php`, colonnes ajoutées après coup
   comprises), dans la base de Trooper (MariaDB `trooper-db` en ligne, SQLite dans les tests). Aucune autre table n'est
   écrite ; aucun renommage dans le socle (le `troop_` → `ai_tro_` a été fait dans consultant_BO, migration 007, avant
   la copie).
@@ -261,7 +269,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   elle reprend la voix du navigateur. Actif dès que la clé est là (Sam : « mettre ElevenLabs actif ») : sans voix
   choisie, `tr_el_voix_choisie` prend d'office une voix d'homme du compte (essai raté retenté après 10 min). Voix par
   défaut : **Siba** (`TR_EL_VOIX_DEFAUT`, homme parisien ; Sam : « mets Siba comme voix par défaut »), posée une fois
-  (`voix.defaut_pose`) ; un choix fait ensuite dans la roue est gardé.
+  (`voix.defaut_pose`) ; un choix fait ensuite dans la roue est gardé. Chaque voix et chaque écoute se comptent au
+  client qui parle ; son budget du mois atteint, elles sont refusées avant ElevenLabs (402 ; lot 3).
 - **Le flux ne doit pas rester muet** : `api/parler.php` écrit un commentaire SSE toutes les 10 s pendant les attentes
   (`tr_signe_de_vie`, branché sur les curl par `tr_curl_vivant()` et entre deux outils) ; si le flux coupe quand même
   (« network error » sur le téléphone), la page suit la question (`questions.php?id=`) jusqu'à sa réponse.
@@ -279,7 +288,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   L'outil `envoyer_sms` PRÉPARE un SMS (`ai_tro_actions`, genre `sms`) ; il ne part qu'après la confirmation du PDG à
   l'écran (`questions.php`, op confirmer). Jeton : roue → Clé API → SMSAPI (réglage secret `sms.smsapi_cle`), au client
   seulement, sans repli sur l'environnement (lot 2, tâche 7). Plateformes .com puis .pl (celle qui marche est retenue,
-  `sms.plateforme`), expéditeur `sms.expediteur` (refusé → reparti sans), indicatif par défaut `sms.pays` (32).
+  `sms.plateforme`), expéditeur `sms.expediteur` (refusé → reparti sans), indicatif par défaut `sms.pays` (32). Le
+  budget du mois du client atteint : refusé avant SMSAPI (402) ; partis avec son jeton, ils ne se comptent pas dans sa
+  consommation (lot 3).
   Test : faux SMSAPI `tests/faux_smsapi.php`.
 - **Plus rapide** (28/11/2026, Sam : « comment accélérer les réponses ? », puis « fais les trois ») :
   - effort automatique (`tr_effort_pour`, réglage `effort.auto`, 1 par défaut) : `low` pour un bonjour, `medium` pour
@@ -318,7 +329,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   l'organisation avec la clé admin de la plateforme (`anthropic.cle_admin`, sinon `ANTHROPIC_ADMIN_KEY`, `GET
   /v1/organizations/analytics/cost`, beta `analytics-usage-cost-2026-08-24`, 31 jours par requête, retard 4 à 24 h),
   sinon les dépenses de Troop chez CE client (jetons de `ai_tro_messages.conso` × `TR_PRIX_MODELES` ; à plusieurs
-  clients, l'estimation est trop haute, L2-R15). Cache 15 min, chez chaque client (`credit.cache`).
+  clients, l'estimation est trop haute, L2-R15 ; le plafond de chaque client est son budget du mois, lot 3). Cache
+  15 min, chez chaque client (`credit.cache`) ; le budget du mois (`mois`) n'est jamais en cache.
 - **Écrit concis** (28/11/2026, Sam : « faire en sorte que l'output qu'il écrit soit concis ») : règle dictée « À l'écrit »
   (`TR_CARACTERE_AJOUTS`, réponse d'abord, 3 à 8 lignes, pas d'introduction ni de conclusion) et curseur Concision
   posé à 90 une fois (un ajout « force » ; chaque ajout a sa marque `caractere.ajout.<type>.<clé>`, un déplacement
@@ -357,7 +369,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     recherches web ; comptées 1 € = 1 $ par prudence, `TR_DOLLARS_PAR_EURO`) : à 70 % → effort rapide, pas de mission
     ni d'audit, pas de nouvelle salutation ; au plafond moins une marge (0,50 € pour 3 €) → plus AUCUN appel à Claude
     jusqu'à minuit, vérifié avant chaque appel (`tr_boucle` : tours longs et sous-agents compris). Sortie plafonnée à
-    16 000 jetons par appel. Les voix et la dictée ElevenLabs (abonnement à part) n'y sont pas comptées ;
+    16 000 jetons par appel. Les voix et la dictée ElevenLabs (abonnement à part) n'y sont pas comptées (elles le
+    sont dans le budget du mois du client, lot 3) ;
   - autonomie des sous-agents posée à 50 (ajout « force ») : il demande avant de lancer une mission ;
   - `worker.php diag` (à la main, voir plus haut) commence par les dépenses des 7 derniers jours par jour, modèle et
     genre de conversation (`tr_depenses_resume`).
@@ -493,7 +506,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     outil hors droits même appelé. Budget : `budget.jour` reste celui du PDG (ses seules conversations) ; les autres ont
     celui de leur profil ou le leur (0 € = Troop ne leur répond pas, c'est le défaut) ET celui de tout le réseau
     (`budget.reseau`, 0 = fermé) — `tr_budget_refus`, vérifié avant chaque appel. Tous ces budgets sont ceux du client
-    courant, sur ses seules dépenses (lot 2).
+    courant, sur ses seules dépenses (lot 2). Avant eux, pour tous (le dirigeant compris), le budget du mois du client
+    (lot 3, `tr_budget_client_refus`).
   - La connexion : par code SMS (lot 3, voir « La connexion par code SMS » plus bas) ; la session est une personne
     chez un client (`src/session.php`). L'ERP n'y prend aucune part : ni identifiants, ni jeton, ni magasins lus là-bas.
     Les magasins d'un consultant ou d'un franchisé sont ceux du back office. Les PDG : téléphones du réglage
@@ -561,6 +575,46 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     (`tr_chemin_retour` : « / » en tête, ni « // » ni « /\ », ASCII visible, 200 au plus ; sinon '' et l'appli s'ouvre).
   - Test : `php tests/connexion_sms.php` (ports 18982 à 18984 ; trois clients, L2-R28 : aucun ne peut bloquer ni
     sonder la connexion d'un autre).
+- **La consommation et le budget du mois** (lot 3 du socle, Task 3, 04/12/2026 ; L2-R15, L2-R29) : `src/conso.php`,
+  table de la plateforme `ai_tro_conso` (`client_id`, `genre`, `modele`, `unites`, `cout_eur`, `quand` en UTC ;
+  schéma 13). Tous les clients appellent Claude, ElevenLabs et le SMS de connexion avec les clés de la plateforme : le
+  budget du mois posé par l'exploitant est le plafond de ce que chacun y dépense.
+  - Ce qui se compte, au client courant (`tr_conso_noter`, genres `claude`, `voix`, `ecoute`, `sms`) : chaque appel à
+    Claude (`tr_claude_flux` : une ligne par appel, ses jetons, entrée, sortie et cache, au prix public du modèle,
+    `tr_cout_conso`, 1 € = 1 $ ; un appel coupé en cours compte ce qu'il a coûté) ; chaque voix (`tr_el_dire` : ses
+    caractères × `prix.voix_car`) ; chaque écoute Scribe (`tr_el_transcrire` : ses secondes × `prix.ecoute_sec`, la fin
+    du dernier mot rendu, au moins la durée de l'enregistrement à 128 kbit/s, une seconde au moins) ; chaque SMS de
+    connexion (`prix.sms`). Les SMS métier partent avec le jeton SMSAPI du client : pas sur la facture de la
+    plateforme, ils ne se comptent pas.
+  - Les PRIX : trois réglages de la plateforme, en euros, d'après les factures ElevenLabs et SMSAPI de la plateforme :
+    `php bin/plateforme.php ecrire prix.voix_car` (puis `prix.ecoute_sec`, `prix.sms`), la valeur sur l'entrée
+    standard (point ou virgule, 8 décimales comptent ; illisible ou négative : refusée). 0 tant qu'ils ne sont pas
+    posés : ce genre ne coûte rien. La console de l'exploitant les posera (Task 2).
+  - Le SMS de CONNEXION part toujours, budget atteint ou non (sinon le client ne peut plus entrer voir pourquoi), et se
+    compte à chaque client actif où ce numéro est une personne active : chacun sa ligne (une unité), le prix divisé
+    entre eux, la somme fait un SMS (le reste au premier). Un numéro sans personne active : pas de SMS, rien de compté.
+  - Le BUDGET : `ai_tro_clients.budget_mois_eur`, posé par l'exploitant. `tr_budget_client_refus()` rend
+    `TR_BUDGET_MOIS_ATTEINT` (« Le budget du mois de votre compte Trooper est atteint. Votre contact Trooper peut le
+    relever. ») dès que la conso du mois atteint le budget (l'égalité compte), '' sous le budget ou sans budget (0 : pas
+    de plafond, un client d'avant « Nouveau client » ; la console le signalera, Task 2). Un budget illisible compte
+    comme atteint (une ligne au journal, une fois). Vérifié : en tête de `tr_budget_refus` (pour tous, le dirigeant
+    compris) ; dans `tr_boucle` avant chaque appel (arrêt `budget`, `budget_mois`) ; dans `tr_claude_flux` lui-même
+    (402, tout autre appel : la formation d'un poste) ; avant le rapport d'un poste (`tr_rapport_lancer` : il attend,
+    aucune mission créée) ; avant une voix et une écoute (402 : la page reprend la voix du navigateur, la
+    reconnaissance du téléphone) ; avant un SMS métier. Les plafonds du jour (`budget.jour`, `budget.reseau`,
+    `budget.audit`, ceux des personnes) restent, à l'intérieur.
+  - Une MISSION dont le client atteint son budget : chaque sous-agent s'arrête avant son prochain appel à Claude (rien
+    n'est compté au-delà du dernier appel commencé) ; la mission et ses enfants passent en `arrete`, et la mission le
+    dit (son erreur, la parole de sa question, humeur `quota` ; `tr_mission_arreter($id, $pourquoi)`).
+  - L'ARGENT sans flottants : en unités entières de 10⁻⁸ € (`TR_CONSO_UNITE`), `cout_eur` en texte (« 0.07000000 »),
+    sommes et comparaison au budget en entiers ; `tr_conso_mois(int $client, ?string $mois = null)` rend des euros.
+  - Le MOIS : le mois civil dans le fuseau du client (`tr_client_fuseau`), ses bornes en UTC (`tr_conso_bornes`) ;
+    `$mois` au format `AAAA-MM`, sinon `InvalidArgumentException`.
+  - HORS GARDE : `ai_tro_conso` ne se lit et ne s'écrit que dans `src/conso.php`, par `tr_q_brut`, chaque requête avec
+    `client_id` ; la garde la refuse (`tr_q`, `tr_inserer`…) ; `tests/requetes_client.php` le vérifie ((a) et (e)).
+  - La roue reçoit le budget du mois avec le crédit (`tr_credit_etat()['mois']` : mois, budget, conso, atteint ;
+    jamais en cache) ; son écran ne change pas sans l'accord du PDG.
+  - Test : `php tests/budget.php` (ports 18973 à 18976).
 - **Le back office** (29/11/2026, Sam : « un vrai back office complet et super paramétrable, avec les humeurs, les
   danses… ») : `/admin/` (`public/admin/`, API `api/admin.php`), au PDG seul et TOUJOURS avec une session (son code
   SMS). Sections : Accès (téléphones des PDG, matrice fonctions × profils, budget par profil), Personnes (tiroir : profil, magasins, fonctions

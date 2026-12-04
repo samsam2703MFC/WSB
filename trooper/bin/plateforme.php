@@ -10,7 +10,8 @@
 //   TROOPER_CONFIG=/…/config.php php bin/plateforme.php ecrire <cle>
 //       une clé de la plateforme (anthropic.cle, anthropic.cle_admin, anthropic.espace, anthropic.solde,
 //       voix.elevenlabs_cle ; sms.plateforme_cle et sms.plateforme_expediteur, le jeton SMSAPI et l'expéditeur des codes
-//       de connexion, lot 3) : la valeur sur UNE ligne de l'entrée standard (sans écho au terminal), jamais en argument
+//       de connexion, lot 3 ; prix.voix_car, prix.ecoute_sec, prix.sms, les prix de la consommation en euros, lot 3,
+//       src/conso.php) : la valeur sur UNE ligne de l'entrée standard (sans écho au terminal), jamais en argument
 //       (elle resterait dans l'historique du shell et la liste des processus). Les secrets sont chiffrés (tr1:).
 //   TROOPER_CONFIG=/…/config.php php bin/plateforme.php liste
 //       chaque clé de la plateforme : « réglée » ou « absente » ; jamais la valeur.

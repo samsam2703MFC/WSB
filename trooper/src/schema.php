@@ -118,6 +118,11 @@ const TR_TABLES = [
     // une fenêtre qui commence à debut.
     "CREATE TABLE IF NOT EXISTS ai_tro_sms_freins (sorte VARCHAR(12) NOT NULL, cle VARCHAR(64) NOT NULL, compte INTEGER NOT NULL, debut INTEGER NOT NULL,
         PRIMARY KEY (sorte, cle))",
+    // La consommation de chaque client sur les clés de la plateforme (lot 3, Task 3, src/conso.php) : une table de la
+    // plateforme qui NOMME son client (TR_TABLES_HORS_GARDE). genre : claude, voix, ecoute, sms ; unites : jetons,
+    // caractères, secondes, SMS ; cout_eur : une chaîne décimale (8 décimales) ; quand : en UTC.
+    "CREATE TABLE IF NOT EXISTS ai_tro_conso (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, genre VARCHAR(8) NOT NULL,
+        modele VARCHAR(60) NOT NULL DEFAULT '', unites INTEGER NOT NULL, cout_eur VARCHAR(16) NOT NULL, quand DATETIME)",
 ];
 
 /** Les tables d'un client : chacune a client_id INTEGER NOT NULL (les 18 du lot 1, les sociétés, les magasins). */
@@ -126,7 +131,13 @@ const TR_TABLES_CLIENT = ['ai_tro_reglages', 'ai_tro_regles', 'ai_tro_regles_his
     'ai_tro_sessions', 'ai_tro_savoir', 'ai_tro_controles', 'ai_tro_connexions', 'ai_tro_societes', 'ai_tro_magasins'];
 
 /** Les tables de la plateforme, sans client (les lots 3 et 4 y ajoutent les leurs). */
-const TR_TABLES_PLATEFORME = ['ai_tro_clients', 'ai_tro_sms_codes', 'ai_tro_sms_freins'];
+const TR_TABLES_PLATEFORME = ['ai_tro_clients', 'ai_tro_sms_codes', 'ai_tro_sms_freins', 'ai_tro_conso'];
+
+/** Les tables de la plateforme hors garde (lot 3, Task 3) : elles nomment un client (client_id) sans être à lui ; elles
+ *  ne se lisent et ne s'écrivent que dans leur fichier, par tr_q_brut (ai_tro_conso : src/conso.php ; la consommation
+ *  du SMS de connexion s'écrit avant qu'un client soit fixé, la console lit celle de chaque client). Une requête gardée
+ *  (tr_q, tr_inserer…) qui les nomme est refusée (tr_garde_client) ; tests/requetes_client.php le vérifie. */
+const TR_TABLES_HORS_GARDE = ['ai_tro_conso'];
 
 /** Les tables qui disent à qui est la ligne (personne_id) : une personne du client, jamais 0 (lot 2, tâche 5). */
 const TR_TABLES_PERSONNE = ['ai_tro_conversations', 'ai_tro_questions', 'ai_tro_actions', 'ai_tro_missions', 'ai_tro_memoire'];
@@ -188,6 +199,7 @@ const TR_INDEX = [
     "CREATE INDEX IF NOT EXISTS ai_tro_conversations_p ON ai_tro_conversations (personne_id)",
     "CREATE INDEX IF NOT EXISTS ai_tro_questions_p ON ai_tro_questions (personne_id)",
     "CREATE INDEX IF NOT EXISTS ai_tro_sms_codes_tel ON ai_tro_sms_codes (telephone, but)",
+    "CREATE INDEX IF NOT EXISTS ai_tro_conso_client_quand ON ai_tro_conso (client_id, quand)",
 ];
 
 /** Les index uniques du lot 1, sans le client (nom => table) : retirés au passage. Un CREATE … IF NOT EXISTS du même nom

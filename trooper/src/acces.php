@@ -199,10 +199,13 @@ function tr_depense_reseau(string $depuis = ''): float {
 }
 
 /**
- * Peut-elle encore parler à Troop aujourd'hui ? Rend '' si oui, sinon la raison, en français. Le PDG : son plafond
- * (budget.jour, tr_budget_niveau). Les autres : leur plafond (0 = fermé) et celui de tout le réseau (budget.reseau).
+ * Peut-elle encore parler à Troop aujourd'hui ? Rend '' si oui, sinon la raison, en français. D'abord, pour tous, le
+ * dirigeant compris : le budget du mois du client (src/conso.php, tr_budget_client_refus ; la plateforme ne paie pas
+ * au-delà). Puis le PDG : son plafond (budget.jour, tr_budget_niveau, vérifié à part). Les autres : leur plafond
+ * (0 = fermé) et celui de tout le réseau (budget.reseau).
  */
 function tr_budget_refus(?array $p = null): string {
+    if (($mois = tr_budget_client_refus()) !== '') return $mois;
     $p ??= tr_moi();
     if ($p['profil'] === 'pdg') return '';
     if (!(int) $p['actif']) return 'Ton accès à Troop est suspendu.';

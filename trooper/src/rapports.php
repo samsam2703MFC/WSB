@@ -94,11 +94,13 @@ function tr_rapport_periode(string $frequence): string {
 
 /**
  * Lance le rapport d'un poste (le créneau ou la demande). Rend le numéro de la question où il arrivera.
- * $auto : lancé par l'horloge (alors : sauté si le budget du jour est presque épuisé).
+ * $auto : lancé par l'horloge (alors : sauté si le budget du jour est presque épuisé). Le budget du mois du client
+ * atteint : refusé, à la main comme par l'horloge (aucune mission créée pour s'arrêter aussitôt).
  */
 function tr_rapport_lancer(string $role, string $pourquoi = 'demande', bool $auto = false): int {
     $roles = tr_roles(true);
     if (!isset($roles[$role])) throw new InvalidArgumentException('poste inconnu');
+    if (($mois = tr_budget_client_refus()) !== '') throw new InvalidArgumentException($mois);   // le budget du mois (src/conso.php) : il attendra aussi
     if (tr_budget_niveau() >= ($auto ? 1 : 2)) throw new InvalidArgumentException('budget du jour ' . ($auto ? 'presque ' : '') . 'épuisé : le rapport attendra');
     $en = (int) tr_val("SELECT COUNT(*) FROM ai_tro_missions WHERE client_id = ? AND genre = 'rapport' AND statut IN ('en_attente','lance','en_cours') AND params LIKE ?", [tr_client(), '%"role":"' . $role . '"%']);
     if ($en) throw new InvalidArgumentException('un rapport de ce poste est déjà en cours');

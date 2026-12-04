@@ -170,8 +170,9 @@ function tr_sms_code_demander(string $but, string $tel, string $ip, bool $appare
     $ipf = tr_ip_frein($ip);
     $telIpOk = tr_sms_frein('tel_ip', $but . '|' . $tel . '|' . $ipf);
     $ipOk = tr_sms_frein('ip', $ipf);
+    $comptes = $but === 'connexion' ? tr_comptes_du_tel($tel) : [];   // la console : l'exploitant, à aucun client
     $acces = match ($but) {
-        'connexion' => tr_comptes_du_tel($tel) !== [],
+        'connexion' => $comptes !== [],
         'console' => false,   // Task 2 : un exploitant actif à ce numéro
     };
     if (!$acces || !$telIpOk || !$ipOk || (!$appareil && !tr_sms_frein('tel', $but . '|' . $tel))) return TR_SMS_MESSAGE;
@@ -183,7 +184,10 @@ function tr_sms_code_demander(string $but, string $tel, string $ip, bool $appare
     // La ligne que les téléphones lisent pour remplir le code tout seuls (« @domaine #code ») : le domaine de la page.
     $hote = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
     if (preg_match('/^[a-z0-9.-]{3,100}$/', $hote) && str_contains($hote, '.')) $texte .= "\n\n@" . $hote . ' #' . $code;
-    if (!tr_sms_plateforme_envoyer($tel, $texte)) tr_q('DELETE FROM ai_tro_sms_codes WHERE telephone = ? AND but = ?', [$tel, $but]);
+    if (!tr_sms_plateforme_envoyer($tel, $texte)) { tr_q('DELETE FROM ai_tro_sms_codes WHERE telephone = ? AND but = ?', [$tel, $but]); return TR_SMS_MESSAGE; }
+    // Le SMS de connexion part toujours, budget du mois atteint ou non (sinon le client ne peut plus entrer voir
+    // pourquoi), et se compte : à chaque client actif où ce numéro est une personne active, sa part (src/conso.php, T3-2).
+    tr_conso_sms_connexion(array_column($comptes, 'client_id'));
     return TR_SMS_MESSAGE;
 }
 

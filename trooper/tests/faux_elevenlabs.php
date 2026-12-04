@@ -19,7 +19,11 @@ if ($uri === '/v1/speech-to-text') {
     $f = $_FILES['file'] ?? null;
     file_put_contents((getenv('FAUX_EL_JOURNAL') ?: sys_get_temp_dir() . '/faux_el.jsonl') . '.stt', json_encode(['post' => $_POST, 'nom' => $f['name'] ?? '', 'type' => $f['type'] ?? '', 'taille' => $f['size'] ?? 0]) . "\n", FILE_APPEND);
     if (!$f || ($f['size'] ?? 0) < 1000) { http_response_code(422); echo json_encode(['detail' => ['message' => 'fichier absent']]); exit; }
-    echo json_encode(['language_code' => 'fra', 'text' => 'Donne-moi les chiffres de Halle.']);
+    // Comme Scribe : chaque mot et son minutage (le dernier finit à 2,4 s ; src/conso.php compte les secondes écoutées).
+    echo json_encode(['language_code' => 'fra', 'text' => 'Donne-moi les chiffres de Halle.', 'words' => [
+        ['text' => 'Donne-moi', 'start' => 0.2, 'end' => 0.8, 'type' => 'word'], ['text' => 'les', 'start' => 0.9, 'end' => 1.1, 'type' => 'word'],
+        ['text' => 'chiffres', 'start' => 1.2, 'end' => 1.7, 'type' => 'word'], ['text' => 'de', 'start' => 1.8, 'end' => 1.9, 'type' => 'word'],
+        ['text' => 'Halle.', 'start' => 2.0, 'end' => 2.4, 'type' => 'word']]]);
     exit;
 }
 http_response_code(404); echo '{}';

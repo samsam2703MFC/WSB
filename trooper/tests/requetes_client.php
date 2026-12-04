@@ -16,6 +16,11 @@
 //      d'une table qui n'est pas écrite ou pas connue du schéma) est une faute hors de src/base.php ;
 //   5. une écriture *_brut (sans garde) sur une table d'un client, ou une requête brute qu'on ne peut pas lire, est une
 //      faute. Les cas voulus de 4 et 5 : deux listes blanches, chaque entrée avec sa raison, et chacune sert encore.
+//  Et depuis la consommation par client (lot 3, Task 3) :
+//   6. une table hors garde (TR_TABLES_HORS_GARDE : une table de la plateforme qui nomme son client, que la garde
+//      refuse ; ai_tro_conso) est l'exception raisonnée de 3, nommée dans une liste blanche avec son fichier et sa
+//      raison ; elle ne se nomme que dans ce fichier (src/schema.php la crée et la range), et là par la famille *_brut
+//      seulement, chaque requête avec client_id. L'entrée sert encore, et la liste de la garde est la sienne.
 //  Une requête est une expression PHP entière (chaînes concaténées, conditions comprises), lue jusqu'à la fin de
 //  l'argument ou de l'instruction ; une partie calculée (variable, appel) n'est pas lue.
 //      php tests/requetes_client.php
@@ -152,8 +157,10 @@ function tr_t_sans_filtre(string $q): array {
 
 /** (a) Les écarts entre le schéma et les deux listes : une table créée avec client_id (TR_TABLES, ou ajoutée par
  *  TR_COLONNES) absente de TR_TABLES_CLIENT ; une table de TR_TABLES_CLIENT sans cette colonne ; une table créée qui
- *  n'est dans aucune des deux listes, ou dans les deux ; une table de la plateforme jamais créée. */
-function tr_t_ecarts_tables(array $creations, array $colonnes, array $client, array $plateforme): array {
+ *  n'est dans aucune des deux listes, ou dans les deux ; une table de la plateforme jamais créée. L'exception
+ *  raisonnée : une table hors garde ($horsGarde) a client_id sans être dans TR_TABLES_CLIENT ; elle doit être de la
+ *  plateforme, et avoir la colonne (sinon l'exception ne sert plus). */
+function tr_t_ecarts_tables(array $creations, array $colonnes, array $client, array $plateforme, array $horsGarde = []): array {
     $avecClient = []; $creees = [];
     foreach ($creations as $sql) {
         if (!preg_match('/^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)\s*\((.*)\)\s*$/is', $sql, $m)) { $creees['?'] = true; continue; }
@@ -162,7 +169,11 @@ function tr_t_ecarts_tables(array $creations, array $colonnes, array $client, ar
     }
     foreach ($colonnes as [$t, $c]) if (strtolower((string) $c) === 'client_id') $avecClient[strtolower((string) $t)] = true;
     $e = [];
-    foreach (array_keys($avecClient) as $t) if (!in_array($t, $client, true)) $e[] = "$t : client_id au schéma, absente de TR_TABLES_CLIENT";
+    foreach (array_keys($avecClient) as $t) if (!in_array($t, $client, true) && !in_array($t, $horsGarde, true)) $e[] = "$t : client_id au schéma, absente de TR_TABLES_CLIENT";
+    foreach ($horsGarde as $t) {
+        if (!in_array($t, $plateforme, true)) $e[] = "$t : hors garde, absente de TR_TABLES_PLATEFORME";
+        elseif (!isset($avecClient[$t])) $e[] = "$t : hors garde, sans colonne client_id au schéma (l'exception ne sert plus)";
+    }
     foreach ($client as $t) if (!isset($avecClient[$t])) $e[] = "$t : dans TR_TABLES_CLIENT, sans colonne client_id au schéma";
     foreach (array_keys($creees) as $t) {
         $n = (int) in_array($t, $client, true) + (int) in_array($t, $plateforme, true);
@@ -230,6 +241,39 @@ function tr_t_appels(string $php, array $noms): array {
         $out[] = [$x[2], $fonction, strtolower($x[1]), (string) preg_replace('/¤+/u', '¤', $arg), $src];
     }
     return $out;
+}
+
+/** (e) Une table hors garde ($voulu : [table, son fichier, raison]) ne se nomme (une chaîne, pas un commentaire) que
+ *  dans son fichier, et là dans le premier argument d'un appel *_brut seulement, chacun avec client_id ; src/schema.php
+ *  la crée (CREATE TABLE, CREATE INDEX) et la range dans ses listes (la chaîne de son nom seul). Un appel gardé qui la
+ *  nomme (tr_q, tr_tous, tr_inserer…) est une faute : la garde la refuse. Rend [fautes, appels *_brut par table]. */
+function tr_t_hors_garde(array $fichiers, array $voulu): array {
+    $fautes = []; $appels = array_fill_keys(array_column($voulu, 0), 0);
+    $requetes = ['tr_q', 'tr_un', 'tr_tous', 'tr_val', 'tr_inserer', 'tr_maj', ...TR_T_BRUTS];
+    foreach ($voulu as [$table, $chez]) {
+        $nom = '/\b' . preg_quote($table, '/') . '\b/i';
+        foreach ($fichiers as $f => $php) {
+            $chaines = 0;
+            foreach (token_get_all($php) as $x) {
+                if (!is_array($x) || !in_array($x[0], [T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE], true) || !preg_match($nom, $x[1])) continue;
+                $s = $x[0] === T_CONSTANT_ENCAPSED_STRING ? stripcslashes(substr($x[1], 1, -1)) : $x[1];
+                if ($f === 'src/schema.php' && (preg_match('/^\s*CREATE\s+(?:TABLE|INDEX)\b/i', $s) || $s === $table)) continue;
+                if ($f !== $chez) { $fautes[] = "$f:{$x[2]} $table nommée hors de $chez"; continue; }
+                $chaines += preg_match_all($nom, $s);
+            }
+            if ($f !== $chez) continue;
+            $dansAppels = 0;
+            foreach (tr_t_appels($php, $requetes) as [$l, $fn, $appel, $arg, $src]) {
+                if (!($n = preg_match_all($nom, $arg))) continue;
+                $dansAppels += $n;
+                if (!in_array($appel, TR_T_BRUTS, true)) { $fautes[] = "$f:$l ($fn) $appel : $table par la garde, qui la refuse (la famille *_brut)"; continue; }
+                $appels[$table]++;
+                if (!preg_match('/\bclient_id\b/', $src)) $fautes[] = "$f:$l ($fn) $appel : $table sans client_id";
+            }
+            if ($chaines !== $dansAppels) $fautes[] = "$f : $table nommée hors du premier argument d'un appel *_brut (" . ($chaines - $dansAppels) . ')';
+        }
+    }
+    return [$fautes, $appels];
 }
 
 /** (b) La table d'un appel de tr_inserer, tr_maj ou tr_inserer_brut est-elle écrite, et connue du schéma (une table
@@ -301,9 +345,14 @@ foreach ($fichiers as $f => $php) foreach (token_get_all($php) as $x)   // les c
     if (is_array($x) && in_array($x[0], [T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE], true) && preg_match_all('/\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)/i', $x[1], $m))
         foreach ($m[1] as $t) $creees[strtolower($t)] = $f;
 $dansTrTables = array_map(fn($sql) => preg_match('/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)/i', $sql, $m) ? strtolower($m[1]) : '?', TR_TABLES);
-$ecarts = [...tr_t_ecarts_tables(TR_TABLES, TR_COLONNES, TR_TABLES_CLIENT, TR_TABLES_PLATEFORME),
+// L'exception raisonnée : une table de la plateforme qui nomme son client, hors garde (TR_TABLES_HORS_GARDE ; la garde
+// la refuse), lue et écrite dans son fichier seulement, par la famille *_brut ; (e) plus bas le vérifie.
+const TR_T_HORS_GARDE_VOULU = [
+    ['ai_tro_conso', 'src/conso.php', 'la consommation de chaque client (lot 3, Task 3) : écrite au client qui consomme, lue pour son budget du mois et par la console de l\'exploitant (tous les clients) ; une table de la plateforme, ce que la plateforme paie'],
+];
+$ecarts = [...tr_t_ecarts_tables(TR_TABLES, TR_COLONNES, TR_TABLES_CLIENT, TR_TABLES_PLATEFORME, array_column(TR_T_HORS_GARDE_VOULU, 0)),
     ...array_map(fn($t) => "$t : créée par {$creees[$t]} hors de TR_TABLES", array_values(array_diff(array_keys($creees), $dansTrTables)))];
-ok('(a) chaque table créée avec client_id est dans TR_TABLES_CLIENT, chaque table de TR_TABLES_CLIENT a la colonne ; chaque table créée (' . count(TR_TABLES) . ') est dans une liste, une seule',
+ok('(a) chaque table créée avec client_id est dans TR_TABLES_CLIENT (ou hors garde, ' . count(TR_T_HORS_GARDE_VOULU) . '), chaque table de TR_TABLES_CLIENT a la colonne ; chaque table créée (' . count(TR_TABLES) . ') est dans une liste, une seule',
     $ecarts === [] && count($creees) >= count(TR_TABLES), implode(' | ', $ecarts));
 
 // (b) Un nom de table calculé échappe au balayage (il ne lit que ai_tro_…) : une faute hors de src/base.php (tr_inserer,
@@ -360,6 +409,13 @@ ok("(c) aucune écriture *_brut ($nbBruts appels) sur une table d'un client, ni 
 ok('… et chaque entrée de cette liste blanche sert encore (' . count(TR_T_BRUT_ECRITURE_VOULUE) . ')', count($vues) === count(TR_T_BRUT_ECRITURE_VOULUE),
     implode(', ', array_diff(array_column(TR_T_BRUT_ECRITURE_VOULUE, 1), array_keys($vues))));
 
+// (e) Une table hors garde ne se nomme que dans son fichier, par la famille *_brut, chaque requête avec client_id.
+[$fautes, $appelsHorsGarde] = tr_t_hors_garde($fichiers, TR_T_HORS_GARDE_VOULU);
+ok('(e) chaque table hors garde (' . implode(', ', array_column(TR_T_HORS_GARDE_VOULU, 0)) . ') ne se nomme que dans son fichier, par la famille *_brut (' . array_sum($appelsHorsGarde) . ' appels), chacun avec client_id',
+    $fautes === [], "\n    " . implode("\n    ", $fautes));
+ok('… la liste de la garde (TR_TABLES_HORS_GARDE) est celle-ci, et chaque entrée sert encore', TR_TABLES_HORS_GARDE === array_column(TR_T_HORS_GARDE_VOULU, 0)
+    && !in_array(0, $appelsHorsGarde, true), json_encode([TR_TABLES_HORS_GARDE, $appelsHorsGarde]));
+
 echo "Le contrôle lui-même\n";
 // Il voit une requête fautive : un filtre manquant, un alias sans le sien, un INSERT sans la colonne ; il laisse passer
 // les formes justes (le filtre, IN, la jointure par alias, la colonne d'un INSERT), une condition calculée comprise.
@@ -384,7 +440,7 @@ ok('… mais une variable dont l\'affectation qui précède n\'a pas le filtre n
     && $essai("function f() { \$w = ['client_id = ?']; } function g() { return tr_tous('SELECT * FROM ai_tro_memoire WHERE ' . implode(' AND ', \$w), \$p); }") === [['ai_tro_memoire']]);
 
 // (d) Les trous connus : le contrôle voit chacun des trois cas, et laisse passer les formes justes.
-$sch = fn(array $creations, array $client, array $plateforme, array $colonnes = []): array => tr_t_ecarts_tables($creations, $colonnes, $client, $plateforme);
+$sch = fn(array $creations, array $client, array $plateforme, array $colonnes = [], array $horsGarde = []): array => tr_t_ecarts_tables($creations, $colonnes, $client, $plateforme, $horsGarde);
 $x = 'CREATE TABLE IF NOT EXISTS ai_tro_x (id INTEGER PRIMARY KEY, client_id INTEGER NOT NULL, nom TEXT)';
 $y = 'CREATE TABLE IF NOT EXISTS ai_tro_y (id INTEGER PRIMARY KEY, ancien_client_id INTEGER, nom TEXT)';
 $z = "CREATE TABLE IF NOT EXISTS ai_tro_z (id INTEGER PRIMARY KEY,\n client_id INTEGER NOT NULL)";
@@ -395,6 +451,11 @@ ok('(a) il voit une table créée avec client_id hors de TR_TABLES_CLIENT, une t
     && $sch([$x, $y], ['ai_tro_x'], ['ai_tro_x', 'ai_tro_y']) === ['ai_tro_x : dans les deux listes']
     && $sch([$x], ['ai_tro_x'], ['ai_tro_w']) === ['ai_tro_w : dans TR_TABLES_PLATEFORME, jamais créée'],
     json_encode([$sch([$x], [], ['ai_tro_x']), $sch([$y], ['ai_tro_y'], [])], JSON_UNESCAPED_UNICODE));
+ok('(a) une table hors garde : client_id hors de TR_TABLES_CLIENT passe, si elle est de la plateforme et a la colonne',
+    $sch([$x], [], ['ai_tro_x'], [], ['ai_tro_x']) === []
+    && $sch([$x], [], [], [], ['ai_tro_x']) === ['ai_tro_x : hors garde, absente de TR_TABLES_PLATEFORME', 'ai_tro_x : ni dans TR_TABLES_CLIENT ni dans TR_TABLES_PLATEFORME']
+    && $sch([$y], [], ['ai_tro_y'], [], ['ai_tro_y']) === ['ai_tro_y : hors garde, sans colonne client_id au schéma (l\'exception ne sert plus)'],
+    json_encode([$sch([$x], [], [], [], ['ai_tro_x']), $sch([$y], [], ['ai_tro_y'], [], ['ai_tro_y'])], JSON_UNESCAPED_UNICODE));
 ok('… il laisse passer le schéma juste (client_id en tête, sur sa ligne, ou ajouté par TR_COLONNES)', $sch([$x, $y, $z], ['ai_tro_x', 'ai_tro_z'], ['ai_tro_y']) === []
     && $sch([$x, $y], ['ai_tro_x', 'ai_tro_y'], [], [['ai_tro_y', 'client_id', 'INTEGER NOT NULL DEFAULT 0']]) === []);
 $calcules = fn(string $php): int => count(tr_t_tables_calculees("<?php\n$php\n"))
@@ -428,6 +489,20 @@ ok('… il laisse passer les lectures brutes, les écritures brutes de la platef
     $ecrit("tr_tous_brut('SELECT p.id FROM ai_tro_personnes p WHERE p.telephone = ?', [\$t]); tr_val_brut(\"SELECT COUNT(*) FROM ai_tro_clients\");") === ['', '']
     && $ecrit("tr_q_brut(\"UPDATE ai_tro_clients SET statut = 'suspendu' WHERE id = ?\", [\$id]); tr_inserer_brut('ai_tro_clients', ['nom' => \$n]);") === ['', '']
     && $ecrit("tr_q('INSERT INTO ai_tro_memoire (client_id, titre) VALUES (?, ?)', [\$c, \$t]);") === []);
+
+$hg = fn(array $f): array => tr_t_hors_garde(array_map(fn($php) => "<?php\n$php\n", $f), [['ai_tro_w', 'src/w.php', 'essai']]);
+$juste = ['src/w.php' => "tr_q_brut('INSERT INTO ai_tro_w (client_id, a) VALUES (?, ?)', [\$c, \$a]); tr_tous_brut('SELECT a FROM ai_tro_w WHERE client_id = ?', [\$c]); tr_inserer_brut('ai_tro_w', ['client_id' => \$c]);",
+    'src/schema.php' => "const T = ['CREATE TABLE IF NOT EXISTS ai_tro_w (id INTEGER, client_id INTEGER NOT NULL)', 'CREATE INDEX IF NOT EXISTS ai_tro_w_c ON ai_tro_w (client_id)']; const L = ['ai_tro_w'];",
+    'src/x.php' => "// ai_tro_w dans un commentaire\ntr_tous('SELECT * FROM ai_tro_memoire WHERE client_id = ?', [\$c]);"];
+ok('(e) il voit une table hors garde nommée hors de son fichier, par la garde, hors d\'un appel *_brut, ou sans client_id',
+    $hg(['src/x.php' => "tr_tous_brut('SELECT * FROM ai_tro_w WHERE client_id = ?', [\$c]);"])[0] === ['src/x.php:2 ai_tro_w nommée hors de src/w.php']
+    && $hg(['src/w.php' => "tr_tous('SELECT * FROM ai_tro_w WHERE client_id = ?', [\$c]);"])[0] === ['src/w.php:2 () tr_tous : ai_tro_w par la garde, qui la refuse (la famille *_brut)']
+    && $hg(['src/w.php' => "\$q = 'SELECT * FROM ai_tro_w WHERE client_id = ?'; tr_tous_brut(\$q, [\$c]);"])[0] === ['src/w.php : ai_tro_w nommée hors du premier argument d\'un appel *_brut (1)']
+    && $hg(['src/w.php' => "tr_q_brut('DELETE FROM ai_tro_w WHERE quand < ?', [\$t]);"])[0] === ['src/w.php:2 () tr_q_brut : ai_tro_w sans client_id']
+    && $hg(['src/schema.php' => "tr_q_brut('UPDATE ai_tro_w SET a = 1 WHERE client_id = ?', [\$c]);"])[0] === ['src/schema.php:2 ai_tro_w nommée hors de src/w.php'],
+    json_encode($hg(['src/w.php' => "\$q = 'SELECT * FROM ai_tro_w WHERE client_id = ?'; tr_tous_brut(\$q, [\$c]);"]), JSON_UNESCAPED_UNICODE));
+ok('… il laisse passer son fichier par la famille *_brut avec client_id, le schéma qui la crée, un commentaire ailleurs ; une entrée qui ne sert plus se voit',
+    $hg($juste) === [[], ['ai_tro_w' => 3]] && $hg(['src/x.php' => "tr_tous('SELECT 1');"]) === [[], ['ai_tro_w' => 0]], json_encode($hg($juste), JSON_UNESCAPED_UNICODE));
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

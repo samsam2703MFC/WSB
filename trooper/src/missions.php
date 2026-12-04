@@ -506,9 +506,14 @@ function tr_worker(int $id): void {
                 'battement' => fn() => $battre(),
                 'etape' => function (string $s) use ($battre, &$tours) { $tours++; $battre($s, min(95, 5 + $tours * 6)); }], null, 60);
             if (($r['stop'] ?? '') === 'arret') return;
-            $rapport = $r['rapport'] ?? trim(tr_texte([(object) ['type' => 'text', 'text' => $r['texte']]]));
-            tr_maj('ai_tro_missions', $id, ['statut' => 'fini', 'progression' => 100, 'etape' => '', 'resultat' => $rapport !== '' ? $rapport : '(pas de rapport)',
-                'params' => json_encode($params + ['resume' => (string) ($r['resume'] ?? ''), 'bilan' => $r['bilan'] ?? null], JSON_UNESCAPED_UNICODE), 'maj' => tr_maintenant()]);
+            // Le budget du mois du client atteint (tr_boucle, avant l'appel suivant) : toute la mission s'arrête, ses
+            // autres sous-agents avant leur prochain appel (continuer), et elle le dit.
+            if (($r['budget_mois'] ?? '') !== '') tr_mission_arreter((int) ($m['parent_id'] ?: $id), (string) $r['budget_mois']);
+            else {
+                $rapport = $r['rapport'] ?? trim(tr_texte([(object) ['type' => 'text', 'text' => $r['texte']]]));
+                tr_maj('ai_tro_missions', $id, ['statut' => 'fini', 'progression' => 100, 'etape' => '', 'resultat' => $rapport !== '' ? $rapport : '(pas de rapport)',
+                    'params' => json_encode($params + ['resume' => (string) ($r['resume'] ?? ''), 'bilan' => $r['bilan'] ?? null], JSON_UNESCAPED_UNICODE), 'maj' => tr_maintenant()]);
+            }
         }
     } catch (Throwable $e) {
         $erreur = tr_message_personne($e, "worker #$id", true);   // l'erreur de la mission se montre : jamais le texte d'une panne (I1)
@@ -518,10 +523,14 @@ function tr_worker(int $id): void {
     tr_ordonnancer();
 }
 
-function tr_mission_arreter(int $id): void {
+/** Arrête une mission et ses enfants. $pourquoi : arrêtée par Trooper (le budget du mois, tr_worker), la mission et sa
+ *  question le disent (son erreur, la parole de la question) ; sans lui, le PDG l'a arrêtée. */
+function tr_mission_arreter(int $id, string $pourquoi = ''): void {
     tr_q("UPDATE ai_tro_missions SET statut = 'arrete', etape = '', maj = ? WHERE client_id = ? AND (id = ? OR parent_id = ?) AND statut NOT IN ('fini','erreur','arrete')", [tr_maintenant(), tr_client(), $id, $id]);
+    if ($pourquoi !== '') tr_q("UPDATE ai_tro_missions SET erreur = ? WHERE id = ? AND client_id = ? AND statut = 'arrete'", [$pourquoi, $id, tr_client()]);
     $m = tr_un('SELECT question_id FROM ai_tro_missions WHERE id = ? AND client_id = ?', [$id, tr_client()]);
-    if ($m && $m['question_id']) tr_maj('ai_tro_questions', (int) $m['question_id'], ['statut' => 'arrete', 'maj' => tr_maintenant()]);
+    if ($m && $m['question_id']) tr_maj('ai_tro_questions', (int) $m['question_id'], ['statut' => 'arrete', 'maj' => tr_maintenant()]
+        + ($pourquoi !== '' ? ['humeur' => 'quota', 'parole' => $pourquoi] : []));
 }
 
 /** Les missions pour l'onglet Questions et pour l'outil etat_missions. */

@@ -63,6 +63,13 @@ function tr_client_poser(?array $c): void {
     date_default_timezone_set(tr_fuseau_valable($f) ? $f : tr_fuseau_defaut());
 }
 
+/** Le fuseau d'un client (lot 3, Task 3 : le mois de sa consommation, src/conso.php, même quand il n'est pas fixé) :
+ *  celui que tr_client_fixer lui pose, son réglage fuseau s'il est valable, sinon celui de la plateforme. */
+function tr_client_fuseau(int $id): string {
+    $f = (string) tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = ? AND cle = 'fuseau'", [$id]);
+    return tr_fuseau_valable($f) ? $f : tr_fuseau_defaut();
+}
+
 /** La ligne du client courant (ai_tro_clients), telle qu'elle était quand il a été fixé (et son fuseau). */
 function tr_client_ligne(): array {
     tr_client();
@@ -233,13 +240,15 @@ function tr_garde_annoncer(): void {
 /** Une requête qui nomme une table d'un client (TR_TABLES_CLIENT ; les tables de la plateforme n'en sont pas) sans
  *  contenir client_id : LogicException en strict, une ligne de garde.log en journal. Une table ai_tro_ que la garde ne
  *  connaît pas (ni d'un client, ni de la plateforme) est refusée dans les deux modes : une table nouvelle se range
- *  d'abord dans TR_TABLES_CLIENT ou TR_TABLES_PLATEFORME (schema.php). */
+ *  d'abord dans TR_TABLES_CLIENT ou TR_TABLES_PLATEFORME (schema.php). Une table hors garde (TR_TABLES_HORS_GARDE :
+ *  ai_tro_conso, lue et écrite par src/conso.php seulement, par tr_q_brut) est refusée aussi, dans les deux modes. */
 function tr_garde_client(string $sql): void {
     // le nom entier (chiffres compris), en capitales comme en minuscules (SQLite ne les distingue pas)
     if (!preg_match_all('/\bai_tro_[a-z0-9_]+\b/i', $sql, $m)) return;
     $tables = array_map('strtolower', $m[0]);
     $inconnues = array_diff($tables, TR_TABLES_CLIENT, TR_TABLES_PLATEFORME);
     if ($inconnues) throw new LogicException('table inconnue de la garde : ' . implode(', ', array_unique($inconnues)));
+    if ($hors = array_intersect($tables, TR_TABLES_HORS_GARDE)) throw new LogicException('table hors garde (son fichier seulement, par tr_q_brut) : ' . implode(', ', array_unique($hors)));
     if (str_contains($sql, 'client_id') || !array_intersect($tables, TR_TABLES_CLIENT)) return;
     if (tr_garde_mode() === 'journal') { tr_garde_journal($sql); return; }
     throw new LogicException('requête sans client : ' . tr_couper($sql, 200));
@@ -291,6 +300,12 @@ function tr_plateforme_cle_saisir(string $cle, string $val): void {
         if (!preg_match('/^\d{1,7}(\.\d{1,2})?$/', $v)) throw new InvalidArgumentException('montant en dollars attendu, par exemple 123.45');
         tr_plateforme_reglage_ecrire('anthropic.solde', $v);
         tr_plateforme_reglage_ecrire('anthropic.solde_le', tr_maintenant());
+        return;
+    }
+    if (str_starts_with($cle, 'prix.')) {   // un prix de la consommation (src/conso.php), en euros : « 0,00003 » admis
+        $v = str_replace([',', ' ', '€'], ['.', '', ''], $v);
+        if (tr_eur_unites($v) === null) throw new InvalidArgumentException('prix en euros attendu, positif ou nul, par exemple 0.00003 (8 décimales au plus comptent)');
+        tr_plateforme_reglage_ecrire($cle, $v);
         return;
     }
     if ($cle === 'anthropic.cle_admin' && !str_starts_with($v, 'sk-ant-admin')) throw new InvalidArgumentException('une clé admin commence par sk-ant-admin (Console → Settings → Admin keys)');

@@ -50,16 +50,19 @@ const TR_EL_MODES = [
 function tr_el_dire(string $texte, string $mode = 'parle'): array {
     $texte = trim(mb_substr($texte, 0, 2500));
     if ($texte === '') throw new InvalidArgumentException('rien à dire');
+    // Le budget du mois du client (src/conso.php) : plus de voix au-delà (402 ; la page reprend la voix du navigateur).
+    if (($refus = tr_budget_client_refus()) !== '') throw new TrRefusApi($refus, 402, 'budget');
     $voix = tr_el_voix_choisie();
     if ($voix === '') throw new TrRefusApi('aucune voix ElevenLabs choisie : Réglages de Troop → Voix', 400, 'voix');
     $vs = (TR_EL_MODES[$mode] ?? TR_EL_MODES['parle']) + ['use_speaker_boost' => true];
+    $modele = (string) tr_reglage('voix.elevenlabs_modele', TR_EL_MODELE_DEFAUT);
     [$code, $j, $brut] = tr_elevenlabs('POST', '/v1/text-to-speech/' . rawurlencode($voix) . '/with-timestamps',
-        ['text' => $texte, 'model_id' => (string) tr_reglage('voix.elevenlabs_modele', TR_EL_MODELE_DEFAUT), 'voice_settings' => $vs],
-        ['output_format' => 'mp3_44100_128']);
+        ['text' => $texte, 'model_id' => $modele, 'voice_settings' => $vs], ['output_format' => 'mp3_44100_128']);
     if ($code !== 200 || !is_array($j) || empty($j['audio_base64'])) {
         $msg = is_array($j) ? (string) ($j['detail']['message'] ?? $j['detail'] ?? $j['message'] ?? '') : '';
         throw new TrRefusApi('ElevenLabs : HTTP ' . $code . ($msg !== '' ? ' — ' . tr_sans_secret(is_string($msg) ? $msg : json_encode($msg)) : ''), $code, 'voix');
     }
+    tr_conso_noter_au_prix('voix', $modele, mb_strlen($texte), TR_PRIX_VOIX_CAR);   // ses caractères, au client qui parle
     return ['audio' => (string) $j['audio_base64'], 'alignement' => $j['alignment'] ?? $j['normalized_alignment'] ?? null];
 }
 
@@ -212,6 +215,9 @@ function tr_ecoute_mots_a_jour(bool $forcer = false): void {
  */
 function tr_el_transcrire(string $audio, string $mime, int $budget = TR_ECOUTE_BUDGET): array {
     if (strlen($audio) < 1000) throw new TrRefusApi('enregistrement vide ou trop court', 400, 'ecoute');
+    // Le budget du mois du client (src/conso.php) : plus d'écoute au-delà (402 ; la page reprend la reconnaissance du
+    // téléphone).
+    if (($refus = tr_budget_client_refus()) !== '') throw new TrRefusApi($refus, 402, 'budget');
     [$cle] = tr_cle_elevenlabs();
     if ($cle === '') throw new TrRefusApi("aucune clé ElevenLabs : elle se pose sur le serveur, par l'exploitant de la plateforme", 401, 'cle');
     $mime = strtolower(trim((string) preg_replace('/;.*/', '', $mime))) ?: 'audio/webm';
@@ -219,7 +225,8 @@ function tr_el_transcrire(string $audio, string $mime, int $budget = TR_ECOUTE_B
     $ext = str_contains($mime, 'mp4') || str_contains($mime, 'm4a') || str_contains($mime, 'aac') ? 'm4a' : (str_contains($mime, 'ogg') ? 'ogg' : (str_contains($mime, 'mpeg') ? 'mp3' : (str_contains($mime, 'wav') ? 'wav' : 'webm')));
     $b = '----troop' . bin2hex(random_bytes(12));
     $champ = fn(string $n, string $v) => "--$b\r\nContent-Disposition: form-data; name=\"$n\"\r\n\r\n$v\r\n";
-    $corps = $champ('model_id', (string) tr_reglage('ecoute.modele', 'scribe_v2')) . $champ('language_code', 'fra') . $champ('tag_audio_events', 'false');
+    $modele = (string) tr_reglage('ecoute.modele', 'scribe_v2');
+    $corps = $champ('model_id', $modele) . $champ('language_code', 'fra') . $champ('tag_audio_events', 'false');
     foreach (tr_ecoute_mots($budget) as $m) $corps .= $champ('keyterms', $m);
     $corps .= "--$b\r\nContent-Disposition: form-data; name=\"file\"; filename=\"dictee.$ext\"\r\nContent-Type: $mime\r\n\r\n" . $audio . "\r\n--$b--\r\n";
     $ch = curl_init(tr_el_url() . '/v1/speech-to-text');
@@ -233,5 +240,10 @@ function tr_el_transcrire(string $audio, string $mime, int $budget = TR_ECOUTE_B
         $msg = is_array($j) ? (string) (is_array($j['detail'] ?? null) ? ($j['detail']['message'] ?? '') : ($j['detail'] ?? $j['message'] ?? '')) : '';
         throw new TrRefusApi('Scribe : HTTP ' . $code . ($msg !== '' ? ' — ' . tr_sans_secret($msg) : ''), $code ?: 502, 'ecoute');
     }
+    // Ses secondes, au client qui parle (src/conso.php) : la fin du dernier mot rendu par Scribe, et au moins la taille
+    // de l'enregistrement à 128 kbit/s (TR_ECOUTE_OCTETS_SEC) ; une seconde au moins.
+    $fin = 0.0;
+    foreach ((array) ($j['words'] ?? []) as $w) if (is_array($w) && is_numeric($w['end'] ?? null)) $fin = max($fin, (float) $w['end']);
+    tr_conso_noter_au_prix('ecoute', $modele, max(1, (int) ceil($fin), (int) ceil(strlen($audio) / TR_ECOUTE_OCTETS_SEC)), TR_PRIX_ECOUTE_SEC);
     return ['texte' => trim((string) $j['text'])];
 }
