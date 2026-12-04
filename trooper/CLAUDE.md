@@ -36,9 +36,10 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   - `isolement.php` : deux clients A et B, chacun son dirigeant, son franchisé, son faux cockpit (18950, 18951, jetons
     distincts) et son faux Social (18957, 18958) ; faux Claude 18955, la porte 18956. Les mêmes questions, une mission
     avec sous-agents, une mémoire, une affiche, un réglage secret chez chacun ; puis, depuis A, rien de B (onze pages
-    balayées, compteurs, budgets et crédit, fichiers, `--client`, cron à deux clients). Il tourne en garde `journal`
-    (`garde.log` jamais écrit), puis rejoue tout en garde stricte dans un processus enfant (`php tests/isolement.php
-    strict` : cette passe seule).
+    balayées, compteurs, budgets et crédit, fichiers, `--client`, cron à deux clients, chaque cockpit lu par le cron) ;
+    B suspendu, A seul actif : sans cookie la porte n'atteint pas A (401), le script sans `--client` est refusé, le
+    cookie de B répond 403 et se déconnecte. Il tourne en garde `journal` (`garde.log` jamais écrit), puis rejoue tout
+    en garde stricte dans un processus enfant (`php tests/isolement.php strict` : cette passe seule).
   - `e2e_connexions.php` : les connexions de bout en bout (faux Claude → Troop → faux cockpit, faux Social) : le jeton
     part, jamais de cookie ni d'autre identité, jamais rendu (ni à Claude ni dans une réponse), une redirection n'est
     pas suivie, une adresse trafiquée en base vaut une connexion absente, un jeton mal formé est refusé, sans connexion
@@ -56,14 +57,17 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   d'isolement : chaque lecture et chaque écriture passent par lui. Jamais le client 1 en dur, jamais de client par
   défaut (`tr_client()` sans client fixé : `LogicException('aucun client')`).
   - **Le fixer** : `tr_client_fixer($id)` seulement (un client `actif`, sinon `TrClientRefuse`, « client absent ou
-    suspendu » ; il pose aussi son fuseau ; `tr_client_fixe()` dit s'il y en a un). Une page :
-    `tr_client_de_la_requete` (`public/api/_amorce.php`) prend celui de la session, sinon le seul client actif (la porte
-    provisoire), sinon 401 « connexion exigée » ; la session d'un client suspendu : 403. La page de connexion seule
-    tourne sans client (`TR_CONNEXION_SANS_CLIENT`) et n'y est pas fermée par le cookie d'un client suspendu. Un
-    sous-agent prend celui de sa mission (`worker.php <mission>` ; sans client ou client suspendu : mission en
-    `erreur`) ; une tâche nommée exige le sien (`worker.php mots|diag|visuel <client>`) ; `tr_tache_lancer` part
-    toujours avec son client. Un script de l'exploitant : `--client=<slug>`, sinon le seul client actif, sinon un refus
-    clair (`tr_client_argument`, `tr_client_cli`).
+    suspendu » ; il pose aussi son fuseau ; `tr_client_fixe()` dit s'il y en a un). **Le repli**, quand rien ne dit le
+    client : `tr_client_seul()`, le SEUL client de `ai_tro_clients`, quels que soient les statuts, s'il est actif ; dès
+    qu'un deuxième client existe, suspendu compris, aucun (revue finale du lot 2, C1). Une seule règle pour la page, le
+    script et la connexion. Une page : `tr_client_de_la_requete` (`public/api/_amorce.php`) prend celui de la session,
+    sinon ce repli (la porte provisoire), sinon 401 « connexion exigée » ; la session d'un client suspendu : 403. La page
+    de connexion seule tourne sans client (`TR_CONNEXION_SANS_CLIENT`) et n'y est pas fermée par le cookie d'un client
+    suspendu. Un sous-agent prend celui de sa mission (`worker.php <mission>` ; sans client ou client suspendu : mission
+    en `erreur`) ; une tâche nommée exige le sien (`worker.php mots|diag|visuel <client>`) ; `tr_tache_lancer` part
+    toujours avec son client. Un script de l'exploitant : `--client=<slug>`, sinon ce repli, sinon un refus clair
+    (« précisez --client=<slug> » ; `tr_client_argument`, `tr_client_cli`) ; `bin/connexion.php` nomme le client dans
+    chaque confirmation. La connexion : un numéro inconnu partout ne mène qu'à ce repli (`tr_connexion_client`).
   - **Chez chaque client** : `tr_chez_chaque_client($f, $journal)` fait le même travail chez chaque client actif, à
     part (`worker.php rapports` sans client, le cron) : il vide le client, la personne et la session entre deux clients,
     annule une transaction restée ouverte, dit la panne d'un client (« client N : … », aussi dans SON journal) sans
@@ -90,10 +94,10 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     `php bin/plateforme.php ecrire <cle>` (la valeur sur l'entrée standard, jamais en argument), `liste` (réglée ou
     absente, jamais la valeur), `clients`, et `client-creer <nom> <slug> [telephone]` (`tr_client_creer`) : un client
     avec son dirigeant (une personne « Dirigeant », profil pdg, au téléphone donné, aussi mis dans `acces.pdg`) et son
-    caractère de départ ; le schéma ne sème plus de caractère. Le téléphone est obligatoire dès qu'un autre client est
-    actif, et la création est refusée tant qu'un client actif n'a pas de PDG au téléphone connu : avec plusieurs
-    clients, ni la connexion ni la porte n'atteignent un dirigeant sans téléphone. Seul le premier client peut naître
-    sans : son premier compte du siège qui se connecte prend alors le dirigeant.
+    caractère de départ ; le schéma ne sème plus de caractère. Le téléphone est obligatoire dès qu'un autre client
+    existe (actif ou suspendu), et la création est refusée tant qu'un client n'a pas de PDG au téléphone connu : avec
+    plusieurs clients, ni la connexion ni la porte n'atteignent un dirigeant sans téléphone. Seul le premier client
+    peut naître sans : son premier compte du siège qui se connecte prend alors le dirigeant.
   - **Les fichiers** : `tr_donnees($sous)` = `<donnees>/clients/<client>/<sous>` (photos, affiches, dépôts lus, polices,
     modèles et rendus des visuels, journaux des sous-agents et des tâches) ; `tr_donnees_plateforme($sous)` =
     `<donnees>/plateforme/<sous>` (`garde.log`, le journal du cron) ; la clé maîtresse reste dans `tr_dossier_cles()`.
@@ -444,15 +448,15 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     magasins d'un consultant ou d'un franchisé : `GET /consultant/shops` ou `/owner/shops` avec SON jeton. Les PDG :
     téléphones du réglage `acces.pdg` ; **mise en route : le premier compte du siège qui se connecte devient le PDG**
     tant qu'aucun dirigeant n'a de téléphone (il prend le dirigeant sans téléphone du client et son histoire ; le back
-    office le montre et le change ; possible seulement tant que ce client est le seul actif, d'où le téléphone
-    obligatoire de `client-creer` dès le deuxième). Un autre compte du siège : consultant par défaut. **Plusieurs clients** (lot 2,
-    tâche 5) : le téléphone est cherché chez tous les clients actifs (`tr_connexion_client`, la seule lecture hors du
-    client courant) ; chez un seul, son client se fixe avant l'ERP et la session y naît ; chez plusieurs, la connexion
-    doit nommer le client (`client` : son slug), sinon 400 « précisez le client » ; un slug qui n'est pas le sien, ou un
-    numéro inconnu partout quand plusieurs clients sont actifs : le même 401 qu'un mauvais mot de passe. Les échecs se
-    comptent à la plateforme (client 0). `public/api/connexion.php` est la seule page qui tourne sans client fixé
-    (`TR_CONNEXION_SANS_CLIENT`) ; une session garde toujours son client. Le dernier dirigeant actif ne perd pas son
-    profil (`tr_personne_ecrire`).
+    office le montre et le change ; possible seulement tant que ce client est le seul de la plateforme, `tr_client_seul`,
+    d'où le téléphone obligatoire de `client-creer` dès le deuxième). Un autre compte du siège : consultant par défaut.
+    **Plusieurs clients** (lot 2, tâche 5) : le téléphone est cherché chez tous les clients actifs (`tr_connexion_client`,
+    la seule lecture hors du client courant) ; chez un seul, son client se fixe avant l'ERP et la session y naît ; chez
+    plusieurs, la connexion doit nommer le client (`client` : son slug), sinon 400 « précisez le client » ; un slug qui
+    n'est pas le sien, ou un numéro inconnu partout quand la plateforme a plusieurs clients (suspendus compris) : le même
+    401 qu'un mauvais mot de passe. Les échecs se comptent à la plateforme (client 0). `public/api/connexion.php` est la
+    seule page qui tourne sans client fixé (`TR_CONNEXION_SANS_CLIENT`) ; une session garde toujours son client. Le
+    dernier dirigeant actif ne perd pas son profil (`tr_personne_ecrire`).
   - Cloisonnement : conversations, questions, actions, missions, mémoire ont `personne_id`, posé à chaque écriture (la
     personne qui parle, ou le dirigeant ; les lignes à 0 d'avant le lot 2 passent au dirigeant de leur client au
     passage du schéma 11, `tr_schema_dirigeants` ; `tests/garde_client.php` vérifie chaque `tr_inserer`). Un consultant ou

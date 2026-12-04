@@ -64,12 +64,29 @@ $c1 = tr_client_creer('Client 1', 'client-1');
 ok('le client 1 est créé, actif, avec son caractère de départ', $c1 === 1 && $regles(1) === $v1
     && tr_val_brut("SELECT statut FROM ai_tro_clients WHERE id = 1") === 'actif'
     && tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = 1 AND cle = 'caractere.version'") === '1');
+// Le repli sans session (revue finale, C1) : le SEUL client de ai_tro_clients, s'il est actif. Un seul client, suspendu :
+// aucun repli (401 ; un script de l'exploitant refusé).
+[$cu, $ju] = $http('GET', 'connexion.php');
+$statut(1, 'suspendu');
+[$cs, $js] = $http('GET', 'connexion.php');
+[$cr, $jr] = $http('GET', 'reglages.php');
+[$cc, $oc, $ec] = $cli('connexion.php', ['liste']);
+// un deuxième client sans téléphone de dirigeant, le premier suspendu : refusé aussi (deux clients, plus de repli : il
+// serait injoignable)
+try { tr_client_creer('Client 2', 'client-2'); $sansTelSuspendu = ''; } catch (InvalidArgumentException $e) { $sansTelSuspendu = $e->getMessage(); }
+$statut(1, 'actif');
+ok('un deuxième client sans téléphone, le seul autre suspendu : refusé, rien de créé', str_starts_with($sansTelSuspendu, 'un autre client existe : le téléphone du dirigeant est obligatoire')
+    && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients') === 1, $sansTelSuspendu);
+ok('un seul client, actif : la porte le prend (connecté, son dirigeant) ; suspendu : plus de repli (pas connecté, 401, le script refusé)', $cu === 200
+    && ($ju['connecte'] ?? false) === true && ($ju['moi']['profil'] ?? '') === 'pdg' && $cs === 200 && ($js['connecte'] ?? true) === false && $js['moi'] === null
+    && $cr === 401 && ($jr['connexion'] ?? false) === true && $cc === 1 && str_contains($ec, "le seul client n'est pas actif") && $oc === '',
+    json_encode([$cu, $ju, $cs, $js, $cr, $jr, $cc, $oc, $ec], JSON_UNESCAPED_UNICODE));
 // Un deuxième client quand un autre est actif (tâche 5, correctif) : le téléphone du dirigeant est exigé, et tant que le
 // client 1 n'a pas de PDG au téléphone connu, aucun autre client ne s'ouvre (le 1 deviendrait injoignable).
 $creer = function (string $tel = ''): string { try { tr_client_creer('Client 2', 'client-2', $tel); return ''; } catch (InvalidArgumentException $e) { return $e->getMessage(); } };
 $sansTel = $creer();
 $client1Seul = $creer('+32470000902');
-ok('un deuxième client, le premier actif : sans téléphone de dirigeant, refusé, rien de créé', $sansTel === 'un autre client est actif : le téléphone du dirigeant est obligatoire (son numéro de connexion à l\'ERP, +32…)'
+ok('un deuxième client, le premier actif : sans téléphone de dirigeant, refusé, rien de créé', $sansTel === 'un autre client existe : le téléphone du dirigeant est obligatoire (son numéro de connexion à l\'ERP, +32…)'
     && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients') === 1 && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_personnes') === 1, $sansTel);
 ok('… avec son téléphone, mais le client 1 n\'a pas encore de PDG au téléphone connu : refusé aussi, le slug du 1 nommé',
     str_starts_with($client1Seul, 'le client « client-1 » n\'a pas encore de PDG au téléphone connu') && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients') === 1, $client1Seul);
@@ -153,8 +170,9 @@ ok('une clé admin doit en être une', $refus(fn() => tr_plateforme_cle_saisir('
 
 echo "Le client d'une requête web\n";
 $_COOKIE = [];
-tr_client_de_la_requete();
-ok('sans session, un seul client actif (le 2 est suspendu) : celui-là', tr_client() === 1);
+[$c, $j] = $http('GET', 'etat.php');
+ok('sans session, deux clients dont un suspendu (le 2) : aucun repli sur le seul actif, 401 « connexion exigée » (C1)', $c === 401
+    && ($j['erreur'] ?? '') === 'connexion exigée' && !isset($j['reglages']), json_encode($j));
 $statut(2, 'actif');
 $secret = bin2hex(random_bytes(24));
 $p2 = tr_inserer_brut('ai_tro_personnes', ['client_id' => 2, 'nom' => 'Dirigeant du 2', 'telephone' => '+32470000202', 'profil' => 'pdg', 'realm' => 'admin',
@@ -183,7 +201,8 @@ $statut(2, 'suspendu');
 [$c, $j] = $http('GET', 'etat.php', null, $cookie2);
 ok('la session d\'un client suspendu : refusée, jamais le seul client actif à sa place', $c === 403 && !isset($j['reglages']), json_encode($j));
 [$c, $j] = $http('GET', 'reglages.php');
-ok('sans session, le seul client actif (le 1) : ses réglages', $c === 200 && ($j['reglages']['langue'] ?? '') === 'fr-BE', json_encode($j));
+ok('… et sans session, le 2 suspendu : pas les réglages du 1 (le seul actif), 401 (C1)', $c === 401 && ($j['connexion'] ?? false) === true
+    && !isset($j['reglages']), json_encode($j));
 
 echo "Les sous-agents et les tâches de fond\n";
 $mission = fn(int $client): int => tr_inserer_brut('ai_tro_missions', ['client_id' => $client, 'genre' => 'sousagent', 'titre' => 'mission du client ' . $client,

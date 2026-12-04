@@ -12,8 +12,9 @@
 //       l'adresse de l'API de l'ERP du client (réglage erp.url, lot 2 tâche 7 : https://…/api/v1), celle où ses
 //       personnes se connectent avec leurs identifiants de l'ERP ; « aucun » l'efface (la connexion est alors refusée :
 //       « ce client n'a pas d'ERP pour la connexion »). Pas depuis la page : cette adresse reçoit les mots de passe.
-// Les connexions d'UN client (lot 2) : --client=<slug> (php bin/plateforme.php clients), ou le seul client actif ; sinon
-// un refus clair.
+// Les connexions d'UN client (lot 2) : --client=<slug> (php bin/plateforme.php clients), ou le seul client de la
+// plateforme s'il est actif ; sinon un refus clair (plusieurs clients, suspendus compris : « précisez --client=<slug> »).
+// Chaque ligne de confirmation, et la liste, nomment le client (son slug) : on voit chez qui on a écrit.
 // Sous l'utilisateur du site seulement (le propriétaire de cles/, www-data sur le serveur) : lancé en root, il
 // créerait la clé maîtresse à root (0600), que le site ne pourrait pas lire (tous les secrets vides). Refusé.
 declare(strict_types=1);
@@ -31,6 +32,7 @@ try {
     if (in_array($op, ['ecrire', 'liste', 'erp'], true)) {
         if (($refus = tr_cli_refus_proprietaire('connexion.php')) !== '') { fwrite(STDERR, $refus); exit(1); }
         tr_client_cli($slug);
+        $chez = 'client « ' . tr_client_ligne()['slug'] . ' » : ';
     }
     if ($op === 'ecrire') {
         $type = (string) ($argv[2] ?? ''); $url = (string) ($argv[3] ?? '');
@@ -48,14 +50,15 @@ try {
         $jeton = trim($l === false ? '' : $l);
         tr_connexion_ecrire($type, $url, $config, $jeton === '' ? null : $jeton);
         $c = tr_connexion($type);
-        echo "connexion « $type » enregistrée : " . ($c['url'] ?? $url) . ', jeton : ' . (($c['jeton'] ?? '') !== '' ? 'oui' : 'non') . "\n";
+        echo $chez . "connexion « $type » enregistrée : " . ($c['url'] ?? $url) . ', jeton : ' . (($c['jeton'] ?? '') !== '' ? 'oui' : 'non') . "\n";
     } elseif ($op === 'erp') {
         $url = (string) ($argv[2] ?? '');
         if ($url === '' || count($argv) > 3) { fwrite(STDERR, $usage); exit(2); }
         tr_reglage_ecrire('erp.url', $url === 'aucun' ? null : tr_connexion_url($url, "l'adresse de l'ERP"));
-        echo $url === 'aucun' ? "adresse de l'ERP effacée : la connexion par l'ERP est refusée pour ce client\n" : "adresse de l'ERP enregistrée : " . tr_erp_base() . "\n";
+        echo $chez . ($url === 'aucun' ? "adresse de l'ERP effacée : la connexion par l'ERP est refusée pour ce client\n" : "adresse de l'ERP enregistrée : " . tr_erp_base() . "\n");
     } elseif ($op === 'liste') {
         $l = tr_connexions_liste();
+        echo rtrim($chez, ' :') . "\n";
         if (!$l) echo "aucune connexion\n";
         foreach ($l as $c) {
             echo $c['type'] . ' · ' . $c['url'] . ($c['config'] ? ' · ' . json_encode($c['config'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : '')

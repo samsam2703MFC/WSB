@@ -82,18 +82,19 @@ function tr_pdg_telephones(): array {
  * Le client d'une connexion (lot 2, L2-R4/R14) : le téléphone est cherché chez TOUS les clients actifs, parmi leurs
  * personnes actives (la seule lecture de ai_tro_personnes hors du client courant, d'où le _brut). Un seul client : le
  * sien. Plusieurs : la connexion doit nommer le client ($slug), sinon 400 « précisez le client ». Inconnu partout : le
- * seul client actif s'il n'y en a qu'un (la mise en route du lot 1 : le premier compte du siège y devient le dirigeant,
- * les autres y sont créés à leur première connexion). Rend null quand rien ne va : un slug qui n'est pas un des clients
- * de la personne, un téléphone inconnu quand plusieurs clients sont actifs (la connexion répond alors comme à un mauvais
- * mot de passe : rien ne dit si le numéro ou le client existe).
+ * seul client de la plateforme s'il est actif (tr_client_seul, src/client.php ; la mise en route du lot 1 : le premier
+ * compte du siège y devient le dirigeant, les autres y sont créés à leur première connexion) ; dès qu'un deuxième client
+ * existe, suspendu compris, plus de repli. Rend null quand rien ne va : un slug qui n'est pas un des clients de la
+ * personne, un téléphone inconnu quand il y a plusieurs clients (la connexion répond alors comme à un mauvais mot de
+ * passe : rien ne dit si le numéro ou le client existe).
  */
 function tr_connexion_client(string $tel, string $slug): ?int {
     $l = tr_tous_brut("SELECT DISTINCT p.client_id, c.slug FROM ai_tro_personnes p JOIN ai_tro_clients c ON c.id = p.client_id
         WHERE p.telephone = ? AND p.actif = 1 AND c.statut = 'actif' ORDER BY p.client_id", [$tel]);
     if (!$l) {
-        $actifs = tr_clients_actifs();
-        if (count($actifs) !== 1) return null;
-        $l = [['client_id' => $actifs[0], 'slug' => (string) tr_val_brut('SELECT slug FROM ai_tro_clients WHERE id = ?', [$actifs[0]])]];
+        $seul = tr_client_seul();
+        if ($seul === null) return null;
+        $l = [['client_id' => $seul, 'slug' => (string) tr_val_brut('SELECT slug FROM ai_tro_clients WHERE id = ?', [$seul])]];
     }
     if ($slug !== '') {
         foreach ($l as $r) if ((string) $r['slug'] === $slug) return (int) $r['client_id'];

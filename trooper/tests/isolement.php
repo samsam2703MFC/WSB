@@ -9,7 +9,9 @@
 //  un réglage secret chez B. Depuis A, rien de B : ses questions, sa mémoire, son cockpit, son affiche, son action, ses
 //  réglages, son design system ; ni ses compteurs, son dossier, son analyse ou sa dépense (addendum 1 et 2) ; les
 //  doublons entre clients admis (3) ; le script qui prend --client= (4) ; la mission de B, ses réglages, ses
-//  connexions et ses fichiers (5) ; le cookie d'un client suspendu et la boucle du cron, deux autres clients actifs (6).
+//  connexions et ses fichiers (5) ; le cookie d'un client suspendu et la boucle du cron, deux autres clients actifs (6),
+//  chaque cockpit lu par le cron ; deux clients, B suspendu, A seul actif (revue finale, C1) : la porte sans cookie
+//  n'atteint pas A, le script sans --client est refusé, le cookie de B répond 403 et se déconnecte.
 //  Deux passages (L2-R24) : la garde en journal partout (ce processus, les faux serveurs, le site, les sous-agents, les
 //  scripts) et garde.log jamais écrit ; puis le même scénario en garde stricte, dans un processus enfant (php
 //  tests/isolement.php strict), sans une exception de la garde.
@@ -86,14 +88,16 @@ foreach ([A, B] as $x) $chez($x, function () use ($x, $session, $nomDe, $jeton, 
     $cookie[$x] = ['pdg' => $session($pdg[$x], 'admin'), 'franchise' => $session($fr[$x], 'owner')];
 });
 
-/** Une page : [code HTTP, JSON, corps brut]. */
+/** Une page : [code HTTP, JSON, corps brut, en-têtes de la réponse]. $cookie '' : aucun cookie. */
 $http = function (string $methode, string $chemin, ?array $corps, string $cookie): array {
     $ch = curl_init("http://127.0.0.1:18956$chemin");
+    $entetes = '';
     curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $methode, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 90, CURLOPT_USERPWD => 'trooper:porte',
-        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Trooper: 1', "Cookie: $cookie"]]);
+        CURLOPT_HTTPHEADER => array_merge(['Content-Type: application/json', 'X-Trooper: 1'], $cookie !== '' ? ["Cookie: $cookie"] : []),
+        CURLOPT_HEADERFUNCTION => function ($ch, string $l) use (&$entetes): int { $entetes .= $l; return strlen($l); }]);
     if ($corps !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($corps));
     $r = (string) curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
-    return [$c, json_decode($r, true), $r];
+    return [$c, json_decode($r, true), $r, $entetes];
 };
 $get = fn(int $x, string $chemin, string $qui = 'pdg'): array => $http('GET', $chemin, null, $cookie[$x][$qui]);
 $post = fn(int $x, string $chemin, array $corps, string $qui = 'pdg'): array => $http('POST', $chemin, $corps, $cookie[$x][$qui]);
@@ -300,10 +304,12 @@ ok('le franchisé de A (état, questions, accueil) : rien de B', ($v = $balayer(
 echo "Le script de l'exploitant chez le client nommé (--client=)\n";
 [$c1, $o1, $e1] = $cli('connexion.php', ['--client=client-b', 'liste']);
 [$c2, $o2, $e2] = $cli('connexion.php', ['--client=client-a', 'liste']);
-ok('connexion.php --client=client-b liste : la connexion de B (son cockpit, 18951), pas celle de A', $c1 === 0 && str_contains($o1, '127.0.0.1:18951') && !str_contains($o1, '18950')
-    && $c2 === 0 && str_contains($o2, '127.0.0.1:18950') && !str_contains($o2, '18951'), "$c1 $o1 $e1 / $c2 $o2");
+ok('connexion.php --client=client-b liste : la connexion de B (son cockpit, 18951), pas celle de A ; chaque liste nomme son client', $c1 === 0
+    && str_starts_with($o1, "client « client-b »\n") && str_contains($o1, '127.0.0.1:18951') && !str_contains($o1, '18950')
+    && $c2 === 0 && str_starts_with($o2, "client « client-a »\n") && str_contains($o2, '127.0.0.1:18950') && !str_contains($o2, '18951'), "$c1 $o1 $e1 / $c2 $o2");
 [$c3, $o3, $e3] = $cli('connexion.php', ['--client=client-b', 'erp', 'https://erp-du-client-b.exemple.test/api/v1']);
-ok('connexion.php --client=client-b erp : l\'adresse de l\'ERP de B, celle de A intacte', $c3 === 0 && $chez(B, fn() => tr_reglage('erp.url')) === 'https://erp-du-client-b.exemple.test/api/v1'
+ok('connexion.php --client=client-b erp : l\'adresse de l\'ERP de B, celle de A intacte ; la confirmation nomme B', $c3 === 0
+    && str_starts_with($o3, "client « client-b » : adresse de l'ERP enregistrée") && $chez(B, fn() => tr_reglage('erp.url')) === 'https://erp-du-client-b.exemple.test/api/v1'
     && $chez(A, fn() => tr_reglage('erp.url')) === null, "$c3 $o3 $e3");
 
 echo "La mission de B : ses réglages, ses connexions, ses fichiers\n";
@@ -325,6 +331,40 @@ ok('ses fichiers chez B (journal du worker, affiche, rendu), et rien de B dans l
     && $dans($fichiers(A), $marques(B)) === [] && $dans($fichiers(B), $marques(A)) === [],
     json_encode([$dans($fichiers(A), $marques(B)), $dans($fichiers(B), $marques(A))]));
 
+// ------------------------------------------- revue finale, C1 : deux clients, B suspendu, A le seul client actif
+// Le repli de la porte provisoire est « le SEUL client de ai_tro_clients, et il est actif » : avec deux clients, l'un
+// suspendu, personne n'est fixé sur A sans session (avant : le seul client ACTIF, donc le dirigeant de A pour qui ôtait
+// son cookie). Puis l'addendum 6 rejoué avec exactement un client actif restant : le cookie de B suspendu.
+echo "Deux clients, B suspendu : la porte sans session n'atteint pas A\n";
+tr_q_brut("UPDATE ai_tro_clients SET statut = 'suspendu' WHERE id = ?", [B]);
+$deA = fn(string $t): array => array_values(array_filter($marquesPages[A], fn($m) => str_contains($t, $m)));
+[$cm1, $jm1, $bm1] = $http('GET', '/api/memoire.php', null, '');
+[$ce1, $je1, $be1] = $http('GET', '/api/etat.php', null, '');
+[$cx1, $jx1, $bx1] = $http('GET', '/api/connexion.php', null, '');
+ok('sans cookie, derrière la porte : 401 « connexion exigée » (mémoire, état), jamais le dirigeant de A ; la page de connexion : pas connecté, sans client',
+    $cm1 === 401 && $ce1 === 401 && ($jm1['erreur'] ?? '') === 'connexion exigée' && ($je1['connexion'] ?? false) === true
+    && $cx1 === 200 && ($jx1['connecte'] ?? true) === false && array_key_exists('moi', (array) $jx1) && $jx1['moi'] === null && $jx1['ouvert'] === null
+    && $deA($bm1 . $be1 . $bx1) === [], "$cm1 $bm1 / $ce1 $be1 / $cx1 $bx1");
+[$cl1, $ol1, $el1] = $cli('connexion.php', ['liste']);
+[$cl2, $ol2, $el2] = $cli('connexion.php', ['ecrire', 'cockpit', 'https://cockpit-de-b.exemple.test/api']);
+ok('le script de l\'exploitant sans --client : refusé (« précisez --client=<slug> »), rien de A lu ni écrit', $cl1 === 1 && $cl2 === 1
+    && str_contains($el1, 'précisez --client=<slug>') && str_contains($el2, 'précisez --client=<slug>') && $ol1 . $ol2 === '' && $deA($el1 . $el2) === []
+    && $chez(A, fn() => tr_connexion('cockpit')['url'] ?? '') === 'http://127.0.0.1:18950/consulant_bo/api/cockpit', "$cl1 $ol1 $el1 / $cl2 $ol2 $el2");
+[$cl3, $ol3, $el3] = $cli('connexion.php', ['--client=client-a', 'ecrire', 'cockpit', 'http://127.0.0.1:18950/consulant_bo/api/cockpit',
+    'url_formation=http://127.0.0.1:18950/formation/api/cockpit']);   // la même adresse, le jeton gardé (entrée vide)
+ok('… nommé (--client=client-a), il écrit chez A, et sa confirmation nomme A', $cl3 === 0
+    && str_starts_with($ol3, 'client « client-a » : connexion « cockpit » enregistrée : http://127.0.0.1:18950/') && str_contains($ol3, 'jeton : oui')
+    && $chez(A, fn() => tr_connexion('cockpit')['jeton'] ?? '') === $jeton[A], "$cl3 $ol3 $el3");
+[$cs1, $js1, $bs1] = $http('GET', '/api/etat.php', null, $cookie[B]['pdg']);
+[$cs2, $js2, $bs2] = $http('GET', '/api/memoire.php', null, $cookie[B]['pdg']);
+[$cs3, $js3, $bs3] = $http('GET', '/api/connexion.php', null, $cookie[B]['pdg']);
+[$cs4, $js4, $bs4, $hs4] = $http('POST', '/api/connexion.php', ['op' => 'deconnexion'], $cookie[B]['pdg']);
+ok('le cookie de B (suspendu), A seul actif : 403 ; la page de connexion « pas connecté », sans client ; la déconnexion efface le cookie ; rien de A',
+    $cs1 === 403 && $cs2 === 403 && ($js1['erreur'] ?? '') === 'client absent ou suspendu' && $cs3 === 200 && ($js3['connecte'] ?? true) === false
+    && array_key_exists('moi', (array) $js3) && $js3['moi'] === null && $cs4 === 200 && ($js4['connecte'] ?? true) === false
+    && preg_match('/^set-cookie: troop_s=deleted;/mi', $hs4) === 1 && $deA($bs1 . $bs2 . $bs3 . $bs4) === [], "$cs1 $bs1 / $cs2 / $cs3 $bs3 / $cs4 $bs4 $hs4");
+tr_q_brut("UPDATE ai_tro_clients SET statut = 'actif' WHERE id = ?", [B]);
+
 // --------------------------------------------------------------- addendum 6 : un client suspendu, deux autres actifs
 echo "Un troisième client suspendu, A et B actifs\n";
 define('C', tr_client_creer('Client C', 'client-c', '+32470000503'));
@@ -339,8 +379,12 @@ $avantCockpit = [A => count($lignes($journalDe(A))), B => count($lignes($journal
 [$cc, $oc, $ec] = $cli('worker.php', ['rapports']);
 ok('la boucle du cron (worker.php rapports) : A et B, chacun à part ; rien pour le client suspendu', $cc === 0 && preg_match('/^client ' . A . ' : rapports/m', $oc) === 1
     && preg_match('/^client ' . B . ' : rapports/m', $oc) === 1 && !str_contains($oc, 'client ' . C), "$cc $oc $ec");
-ok('… chaque client n\'y a lu que son cockpit, avec son jeton', !array_filter(array_slice($lignes($journalDe(A)), $avantCockpit[A]), fn($l) => ($l['jeton'] ?? '') !== $jeton[A])
-    && !array_filter(array_slice($lignes($journalDe(B)), $avantCockpit[B]), fn($l) => ($l['jeton'] ?? '') !== $jeton[B]));
+// le contrôle positif (revue finale) : chaque cockpit a bien été lu pendant ce passage, sinon « rien de l'autre » serait
+// vrai d'office pour un cron qui ne lit rien
+$luPendant = [A => array_slice($lignes($journalDe(A)), $avantCockpit[A]), B => array_slice($lignes($journalDe(B)), $avantCockpit[B])];
+ok('… chaque client y a lu son cockpit, et rien que lui, avec son jeton', $luPendant[A] !== [] && $luPendant[B] !== []
+    && !array_filter($luPendant[A], fn($l) => ($l['jeton'] ?? '') !== $jeton[A]) && !array_filter($luPendant[B], fn($l) => ($l['jeton'] ?? '') !== $jeton[B]),
+    json_encode([count($luPendant[A]), count($luPendant[B])]));
 
 // ------------------------------------------------------------------------------------------------------- la garde
 echo "La garde\n";

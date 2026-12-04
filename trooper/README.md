@@ -206,9 +206,10 @@ ElevenLabs : `p ecrire …`), celle de la roue (SMSAPI), les jetons GitHub (Dép
   ```
 
   Seul le numéro donné ici est une personne (le dirigeant). Les autres numéros de PDG (back office, la liste des
-  téléphones des PDG : réglage `acces.pdg`) n'en deviennent une qu'à leur première connexion par l'ERP : tant qu'un
-  seul client est actif, cette connexion la crée ; dès que plusieurs le sont, un numéro qui n'est une personne d'aucun
-  client est refusé comme un mauvais mot de passe. L'ajouter alors d'abord au back office (une personne, profil pdg).
+  téléphones des PDG : réglage `acces.pdg`) n'en deviennent une qu'à leur première connexion par l'ERP : tant que ce
+  client est le seul de la plateforme (et actif), cette connexion la crée ; dès qu'un deuxième client existe, suspendu
+  compris, un numéro qui n'est une personne d'aucun client est refusé comme un mauvais mot de passe. L'ajouter alors
+  d'abord au back office (une personne, profil pdg).
 - [ ] **Un serveur déjà en service au lot 1** (ses fichiers directement dans `donnees/` : `depots/`, `journaux/`,
   `photos/`, affiches) : le premier appel du lot 2 passe la base au multi-clients et crée le client 1 (« Client 1 »,
   `client-1`) avec toutes les lignes du lot 1 ; ne pas le recréer par `client-creer`. Ses fichiers vont chez lui,
@@ -259,7 +260,9 @@ ElevenLabs : `p ecrire …`), celle de la roue (SMSAPI), les jetons GitHub (Dép
   e liste                                           # type, adresse, « jeton : oui / non » ; jamais le jeton
   ```
 
-  Les connexions sont celles d'un client : le seul client actif, sinon `e --client=<slug> ecrire …` (refusé sans).
+  Les connexions sont celles d'un client : le seul client de la plateforme s'il est actif ; dès qu'il y en a deux,
+  suspendu compris, `e --client=<slug> ecrire …` (refusé sans : « précisez --client=<slug> »). Chaque confirmation, et
+  la liste, nomment le client.
 - [ ] L'adresse de l'ERP du client (réglage `erp.url`, celle de son API : `https://…/api/v1`), où passe la connexion des
   personnes ; sans elle, la connexion par l'ERP est refusée (502 « ce client n'a pas d'ERP pour la connexion ») :
 
@@ -269,8 +272,8 @@ ElevenLabs : `p ecrire …`), celle de la roue (SMSAPI), les jetons GitHub (Dép
 - [ ] Le fuseau du client (réglage `fuseau`, un nom IANA, posé par `api/reglages.php`), sinon `fuseau_defaut`
   du `config.php` (commenté à l'installation), sinon UTC : « aujourd'hui », les heures des rapports et des contrôles
   suivent ce fuseau. Aucun écran ne le pose encore (lot 3) : par la porte (le mot de passe demandé par curl), accès
-  fermé et un seul client actif — avec plusieurs, la porte n'en atteint aucun (401) et `fuseau_defaut` vaut pour
-  ceux qui n'ont pas le leur :
+  fermé et un seul client sur la plateforme, actif — dès qu'il y en a deux, suspendu compris, la porte n'en atteint
+  aucun (401) et `fuseau_defaut` vaut pour ceux qui n'ont pas le leur :
 
   ```bash
   curl -s -u trooper -H 'Content-Type: application/json' -H 'X-Trooper: 1' \

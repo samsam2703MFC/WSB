@@ -5,10 +5,11 @@ require dirname(__DIR__, 2) . '/src/tout.php';
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 // Le client de la requête (lot 2, src/client.php), avant toute autre requête et pour toutes les pages (la connexion
-// comprise) : celui de la session ; sans session, le seul client actif ; sinon 401 {"connexion": true}, sauf pour la
-// page de connexion (TR_CONNEXION_SANS_CLIENT, qu'elle seule pose, L2-R18) : elle tourne alors sans client et le fixe
-// quand elle a trouvé la personne. Chaque échec se dit pour ce qu'il est, sans détail : le client refusé (403), la base
-// ou sa configuration (503), le reste (500).
+// comprise) : celui de la session ; sans session, le seul client de la plateforme s'il est actif (tr_client_seul ; deux
+// clients, l'un suspendu : aucun) ; sinon 401 {"connexion": true}, sauf pour la page de connexion
+// (TR_CONNEXION_SANS_CLIENT, qu'elle seule pose, L2-R18) : elle tourne alors sans client et le fixe quand elle a trouvé
+// la personne. Chaque échec se dit pour ce qu'il est, sans détail : le client refusé (403), la base ou sa configuration
+// (503), le reste (500).
 try { tr_client_de_la_requete(defined('TR_CONNEXION_SANS_CLIENT')); }
 catch (TrClientRefuse $e) { tr_erreur('client absent ou suspendu', 403); }
 catch (RuntimeException $e) { error_log('trooper client : ' . tr_sans_secret($e->getMessage())); tr_erreur('base de données indisponible', 503); }

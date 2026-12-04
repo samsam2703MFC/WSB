@@ -253,7 +253,7 @@ echo "La connexion quand il y a plusieurs clients (lot 2, tâche 5)\n";
 $refusCreer = '';
 try { tr_client_creer('Client 2', 'client-2'); } catch (InvalidArgumentException $e) { $refusCreer = $e->getMessage(); }
 ok('un deuxième client sans téléphone de dirigeant, le premier actif : refusé, dit pourquoi, rien de créé',
-    $refusCreer === 'un autre client est actif : le téléphone du dirigeant est obligatoire (son numéro de connexion à l\'ERP, +32…)'
+    $refusCreer === 'un autre client existe : le téléphone du dirigeant est obligatoire (son numéro de connexion à l\'ERP, +32…)'
     && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients') === 1 && (int) tr_val_brut("SELECT COUNT(*) FROM ai_tro_personnes WHERE nom = 'Dirigeant'") === 1, $refusCreer);
 $c2 = tr_client_creer('Client 2', 'client-2', '0470 00 00 05');
 tr_client_fixer($c2); tr_reglage_ecrire('erp.url', "http://127.0.0.1:$pe/api/v1"); tr_client_fixer(1);   // son ERP : un réglage à lui (tâche 7)

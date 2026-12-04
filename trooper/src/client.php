@@ -6,10 +6,11 @@
 //  Le client (ai_tro_clients, une table de la plateforme) est l'unité d'isolement. Chaque point d'entrée fixe le sien,
 //  et jamais « le client 1 » par défaut :
 //    - une page de l'API : tr_client_de_la_requete (public/api/_amorce.php) — celui de la session, sinon le seul client
-//      actif (la porte provisoire d'avant le lot 3), sinon 401 ;
+//      de la plateforme s'il est actif (tr_client_seul : la porte provisoire d'avant le lot 3), sinon 401 ;
 //    - un sous-agent : celui de sa mission (tr_worker_client, src/missions.php) ; une tâche de fond : le client donné, ou
 //      chaque client actif à part pour « rapports » (tr_tache_cli) ;
-//    - un script de l'exploitant (bin/connexion.php) : --client=<slug>, sinon le seul client actif (tr_client_cli).
+//    - un script de l'exploitant (bin/connexion.php) : --client=<slug>, sinon le seul client s'il est actif
+//      (tr_client_cli).
 //  La garde (tr_garde_client, appelée par tr_q) refuse une requête qui nomme une table d'un client sans client_id. Les
 //  requêtes sans garde (tr_q_brut…, base.php) : la plateforme, le schéma, le passage d'une base, le client d'une mission
 //  ou d'une session. Les réglages de la plateforme (TR_REGLAGES_PLATEFORME et TR_REGLAGES_PLATEFORME_SECRETS, base.php)
@@ -80,15 +81,27 @@ function tr_clients_actifs(): array {
 }
 
 /**
+ * Le repli quand rien ne dit le client (une page sans session derrière la porte provisoire, la mise en route d'une
+ * connexion, un script sans --client) : le SEUL client de ai_tro_clients, quels que soient les statuts, s'il est actif ;
+ * sinon null. Dès qu'un deuxième client existe, suspendu compris, plus aucun repli (revue finale du lot 2, C1 : avec B
+ * suspendu, « le seul client actif » donnait le dirigeant de A à qui ôtait son cookie). Une seule règle, ici, pour
+ * tr_client_de_la_requete, tr_client_cli et tr_connexion_client (session.php). Lu sans garde : la table de la plateforme.
+ */
+function tr_client_seul(): ?int {
+    $l = tr_tous_brut('SELECT id, statut FROM ai_tro_clients ORDER BY id LIMIT 2');
+    return count($l) === 1 && (string) $l[0]['statut'] === 'actif' ? (int) $l[0]['id'] : null;
+}
+
+/**
  * Crée un client (actif), son dirigeant (une personne « Dirigeant », profil pdg : tr_schema_dirigeant) et son caractère
  * de départ (tr_caractere_graine), en une transaction. Ne le fixe pas. Rend son numéro. Le téléphone du dirigeant
  * (normalisé comme à la connexion) va aussi dans le réglage acces.pdg du client : une seule source pour dire qui est
  * le PDG.
- * Le téléphone n'est facultatif que pour le PREMIER client actif : seul, il est atteint par la porte et par la mise en
- * route (son premier compte du siège prend le dirigeant sans téléphone, src/session.php). Dès qu'un autre client est
- * actif, ni la connexion (un numéro qui n'est à personne : 401) ni la porte (plusieurs clients : 401) n'atteignent un
- * dirigeant sans téléphone. D'où deux refus quand un client actif existe déjà : un nouveau client sans téléphone, et
- * tout nouveau client tant qu'un client actif n'a pas de PDG au téléphone connu (il deviendrait injoignable).
+ * Le téléphone n'est facultatif que pour le PREMIER client : seul (tr_client_seul), il est atteint par la porte et par
+ * la mise en route (son premier compte du siège prend le dirigeant sans téléphone, src/session.php). Dès qu'un autre
+ * client existe, actif ou suspendu, ni la connexion (un numéro qui n'est à personne : 401) ni la porte (plus de repli :
+ * 401) n'atteignent un dirigeant sans téléphone. D'où deux refus quand un client existe déjà : un nouveau client sans
+ * téléphone, et tout nouveau client tant qu'un client n'a pas de PDG au téléphone connu (il deviendrait injoignable).
  * InvalidArgumentException : un nom vide, un slug illisible (a-z, 0-9, tirets) ou déjà pris, un téléphone illisible,
  * ces deux refus.
  */
@@ -99,9 +112,9 @@ function tr_client_creer(string $nom, string $slug, string $telephone = ''): int
     $tel = trim($telephone) === '' ? '' : tr_telephone_normal($telephone);
     if (trim($telephone) !== '' && $tel === '') throw new InvalidArgumentException('téléphone du dirigeant illisible : le numéro de connexion à l\'ERP (+32…)');
     if (tr_val_brut('SELECT id FROM ai_tro_clients WHERE slug = ?', [$slug]) !== null) throw new InvalidArgumentException("slug « $slug » déjà pris");
-    if (tr_clients_actifs()) {
-        if ($tel === '') throw new InvalidArgumentException('un autre client est actif : le téléphone du dirigeant est obligatoire (son numéro de connexion à l\'ERP, +32…)');
-        $perdus = array_column(tr_tous_brut("SELECT c.slug FROM ai_tro_clients c WHERE c.statut = 'actif' AND NOT EXISTS (SELECT 1 FROM ai_tro_personnes p
+    if ((int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients')) {
+        if ($tel === '') throw new InvalidArgumentException('un autre client existe : le téléphone du dirigeant est obligatoire (son numéro de connexion à l\'ERP, +32…)');
+        $perdus = array_column(tr_tous_brut("SELECT c.slug FROM ai_tro_clients c WHERE NOT EXISTS (SELECT 1 FROM ai_tro_personnes p
             WHERE p.client_id = c.id AND p.profil = 'pdg' AND p.actif = 1 AND p.telephone <> '') ORDER BY c.id"), 'slug');
         if ($perdus) throw new InvalidArgumentException('le client « ' . implode(' », « ', $perdus) . ' » n\'a pas encore de PDG au téléphone connu : '
             . 'que son premier compte du siège se connecte d\'abord, sinon plus personne ne pourra l\'atteindre');
@@ -123,11 +136,12 @@ function tr_client_creer(string $nom, string $slug, string $telephone = ''): int
 
 /**
  * Le client d'une requête web (public/api/_amorce.php, avant toute autre requête) : celui de la personne de la session ;
- * sans session valable, le client actif s'il est le SEUL (la porte provisoire d'avant le lot 3, qui ne dit pas qui
- * parle) ; sinon 401 « connexion exigée » (la page montre la connexion). La session d'un client suspendu : 403, jamais
- * le seul client actif à sa place. Une panne de la base remonte (public/api/_amorce.php : 503).
- * $sansClient (la page de connexion seule, TR_CONNEXION_SANS_CLIENT, L2-R18) : sans session et sans client actif
- * unique, aucun client n'est fixé au lieu du 401 ; la connexion le fixe quand elle a trouvé la personne. Une session
+ * sans session valable, le seul client de la plateforme s'il est actif (tr_client_seul : la porte provisoire d'avant le
+ * lot 3, qui ne dit pas qui parle) ; sinon 401 « connexion exigée » (la page montre la connexion). Deux clients, l'un
+ * suspendu : 401, jamais l'autre. La session d'un client suspendu : 403, jamais un autre client à sa place. Une panne
+ * de la base remonte (public/api/_amorce.php : 503).
+ * $sansClient (la page de connexion seule, TR_CONNEXION_SANS_CLIENT, L2-R18) : sans session et sans ce repli, aucun
+ * client n'est fixé au lieu du 401 ; la connexion le fixe quand elle a trouvé la personne. Une session
  * garde toujours son client ; celle d'un client suspendu, sur la page de connexion seulement, compte pour rien (tâche
  * 6 : le cookie resté ne doit pas fermer la page qui permet d'en sortir ; sa session n'est lue que chez son client,
  * tr_session, donc jamais sous un autre).
@@ -138,8 +152,8 @@ function tr_client_de_la_requete(bool $sansClient = false): void {
         try { tr_client_fixer($c); return; }
         catch (TrClientRefuse $e) { if (!$sansClient) tr_erreur('client absent ou suspendu', 403); }
     }
-    $actifs = tr_clients_actifs();
-    if (count($actifs) === 1) { tr_client_fixer($actifs[0]); return; }
+    $seul = tr_client_seul();
+    if ($seul !== null) { tr_client_fixer($seul); return; }
     if (!$sansClient) tr_json(['erreur' => 'connexion exigée', 'connexion' => true], 401);
 }
 
@@ -166,8 +180,9 @@ function tr_client_argument(array $args): array {
     return [$reste, $slug];
 }
 
-/** Fixe le client d'un script de l'exploitant : le slug donné, sinon le seul client actif ; sinon un refus clair
- *  (InvalidArgumentException). */
+/** Fixe le client d'un script de l'exploitant : le slug donné, sinon le seul client de la plateforme s'il est actif
+ *  (tr_client_seul) ; sinon un refus clair (InvalidArgumentException) : plusieurs clients, suspendus compris,
+ *  « précisez --client=<slug> » ; un seul, pas actif ; aucun. */
 function tr_client_cli(?string $slug): void {
     if ($slug !== null) {
         $id = (int) tr_val_brut('SELECT id FROM ai_tro_clients WHERE slug = ?', [$slug]);
@@ -176,11 +191,14 @@ function tr_client_cli(?string $slug): void {
         try { tr_client_fixer($id); } catch (TrClientRefuse $e) { throw new InvalidArgumentException("client « $slug » : " . $e->getMessage()); }
         return;
     }
-    $actifs = tr_clients_actifs();
-    if (count($actifs) === 1) { tr_client_fixer($actifs[0]); return; }
-    throw new InvalidArgumentException($actifs
-        ? 'plusieurs clients : préciser --client=<slug> (la liste : php bin/plateforme.php clients)'
-        : 'aucun client : php bin/plateforme.php client-creer <nom> <slug>');
+    $seul = tr_client_seul();
+    if ($seul !== null) { tr_client_fixer($seul); return; }
+    $n = (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients');
+    throw new InvalidArgumentException(match (true) {
+        $n > 1 => 'plusieurs clients : précisez --client=<slug> (la liste : php bin/plateforme.php clients)',
+        $n === 1 => "le seul client n'est pas actif : client absent ou suspendu (la liste : php bin/plateforme.php clients)",
+        default => 'aucun client : php bin/plateforme.php client-creer <nom> <slug>',
+    });
 }
 
 /**
