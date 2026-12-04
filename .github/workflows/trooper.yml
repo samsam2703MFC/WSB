@@ -3,7 +3,8 @@ name: Trooper (socle)
 # Le socle Trooper (dossier trooper/) : ses tests à chaque push qui le touche ; sur main,
 # sa mise en ligne sur le nouveau serveur WSB (trooper/README.md, « Mise en route »).
 #
-#   tests     PHP 8.3 (sqlite, sodium, gd…) et librsvg2-bin ; la suite de trooper/tests,
+#   tests     PHP 8.3 (sqlite, sodium, gd…), librsvg2-bin et fonts-dejavu-core (la police libre
+#             des tests : la maison d'essai, trooper/tests/outils_test.php) ; la suite de trooper/tests,
 #             arrêtée au premier test en échec ; l'image trooper-web construite (le contexte
 #             trooper/docker du déploiement, ses réglages PHP vérifiés) et compose.yml lu
 #             avec des variables d'essai
@@ -43,16 +44,17 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: PHP 8.3 et librsvg2-bin
+      - name: PHP 8.3, librsvg2-bin et la police libre des tests
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq librsvg2-bin php8.3-cli php8.3-sqlite3 php8.3-gd php8.3-curl \
+          sudo apt-get install -y -qq librsvg2-bin fonts-dejavu-core php8.3-cli php8.3-sqlite3 php8.3-gd php8.3-curl \
             php8.3-mbstring php8.3-xml php8.3-zip php8.3-intl >/dev/null
           php -v | head -1
           for e in pdo_sqlite sodium gd curl mbstring dom zip; do
             php -m | grep -qix "$e" || { echo "extension PHP $e absente"; exit 1; }
           done
           rsvg-convert --version
+          test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf || { echo "DejaVu Sans absente"; exit 1; }
 
       - name: La suite du socle
         working-directory: trooper

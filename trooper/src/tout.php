@@ -2,12 +2,13 @@
 // Trooper — tout le code serveur, dans l'ordre.
 declare(strict_types=1);
 defined('TROOPER') || define('TROOPER', 1);
-date_default_timezone_set('Europe/Warsaw');
+date_default_timezone_set('UTC');   // puis fuseau_defaut du serveur (tr_config), puis celui du client fixé (tr_client_fixer)
 require_once __DIR__ . '/secrets.php';
 require_once __DIR__ . '/base.php';
 require_once __DIR__ . '/schema.php';
 require_once __DIR__ . '/client.php';
 require_once __DIR__ . '/connexions.php';
+require_once __DIR__ . '/maison.php';
 require_once __DIR__ . '/acces.php';
 require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/caractere.php';

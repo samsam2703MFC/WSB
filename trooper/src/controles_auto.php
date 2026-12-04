@@ -310,8 +310,10 @@ const TR_CONTROLES_GRAINE = [
 /** Les contrôles de départ : chacun posé UNE fois (29/11/2026 : la liste grandit — « remplis les tableaux de tous les
  *  postes »). Ceux déjà posés sont retenus (`controles.graine.faites`) : un contrôle que le PDG a supprimé ne revient pas.
  *  L'installation d'avant (marque `controles.graine` seule) : ses trois premiers comptent comme posés. Chacun peut avoir son
- *  poids et ses points (`ponderation`). */
+ *  poids et ses points (`ponderation`). Ils lisent le cockpit : seulement chez un client qui a sa connexion (lot 2,
+ *  tâche 7) ; sans elle, rien n'est posé ni retenu, et ils viendront avec elle. */
 function tr_controles_graine(): void {
+    if (!tr_a_connexion('cockpit')) return;
     $faites = json_decode((string) tr_reglage('controles.graine.faites', ''), true);
     if (!is_array($faites)) $faites = tr_reglage('controles.graine', '') !== '' ? array_column(array_slice(TR_CONTROLES_GRAINE, 0, 3), 'question') : [];
     $avant = count($faites);

@@ -7,7 +7,11 @@
 //       types et réglages : cockpit (url_formation=…), marketing, social (ds_url=…), landing.
 //   TROOPER_CONFIG=/…/config.php php bin/connexion.php liste
 //       type, adresse, réglages, actif (« adresse refusée » si elle n'est plus valable), « jeton : oui / non » : jamais
-//       le jeton.
+//       le jeton ; puis l'adresse de l'ERP du client.
+//   TROOPER_CONFIG=/…/config.php php bin/connexion.php erp <url>|aucun
+//       l'adresse de l'API de l'ERP du client (réglage erp.url, lot 2 tâche 7 : https://…/api/v1), celle où ses
+//       personnes se connectent avec leurs identifiants de l'ERP ; « aucun » l'efface (la connexion est alors refusée :
+//       « ce client n'a pas d'ERP pour la connexion »). Pas depuis la page : cette adresse reçoit les mots de passe.
 // Les connexions d'UN client (lot 2) : --client=<slug> (php bin/plateforme.php clients), ou le seul client actif ; sinon
 // un refus clair.
 // Sous l'utilisateur du site seulement (le propriétaire de cles/, www-data sur le serveur) : lancé en root, il
@@ -18,12 +22,13 @@ require is_file(__DIR__ . '/lib/tout.php') ? __DIR__ . '/lib/tout.php' : dirname
 
 $usage = "usage : php bin/connexion.php [--client=<slug>] ecrire <type> <url> [cle=valeur …]   (le jeton sur l'entrée standard)\n"
        . "        php bin/connexion.php [--client=<slug>] liste\n"
+       . "        php bin/connexion.php [--client=<slug>] erp <url>|aucun   (l'adresse de l'API de l'ERP du client)\n"
        . 'types : ' . implode(', ', array_map(fn($t, $k) => $t . ($k ? ' (' . implode(', ', $k) . ')' : ''), array_keys(TR_CONNEXION_TYPES), TR_CONNEXION_TYPES)) . "\n";
 [$argv, $slug] = tr_client_argument($argv);
 $op = (string) ($argv[1] ?? '');
 
 try {
-    if (in_array($op, ['ecrire', 'liste'], true)) {
+    if (in_array($op, ['ecrire', 'liste', 'erp'], true)) {
         if (($refus = tr_cli_refus_proprietaire('connexion.php')) !== '') { fwrite(STDERR, $refus); exit(1); }
         tr_client_cli($slug);
     }
@@ -44,6 +49,11 @@ try {
         tr_connexion_ecrire($type, $url, $config, $jeton === '' ? null : $jeton);
         $c = tr_connexion($type);
         echo "connexion « $type » enregistrée : " . ($c['url'] ?? $url) . ', jeton : ' . (($c['jeton'] ?? '') !== '' ? 'oui' : 'non') . "\n";
+    } elseif ($op === 'erp') {
+        $url = (string) ($argv[2] ?? '');
+        if ($url === '' || count($argv) > 3) { fwrite(STDERR, $usage); exit(2); }
+        tr_reglage_ecrire('erp.url', $url === 'aucun' ? null : tr_connexion_url($url, "l'adresse de l'ERP"));
+        echo $url === 'aucun' ? "adresse de l'ERP effacée : la connexion par l'ERP est refusée pour ce client\n" : "adresse de l'ERP enregistrée : " . tr_erp_base() . "\n";
     } elseif ($op === 'liste') {
         $l = tr_connexions_liste();
         if (!$l) echo "aucune connexion\n";
@@ -51,6 +61,7 @@ try {
             echo $c['type'] . ' · ' . $c['url'] . ($c['config'] ? ' · ' . json_encode($c['config'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : '')
                 . ' · ' . ($c['actif'] ? 'actif' : 'inactif') . ($c['permise'] ? '' : ' (adresse refusée : connexion ignorée)') . ' · jeton : ' . ($c['jeton'] === 'illisible' ? 'non (illisible, à ressaisir)' : $c['jeton']) . "\n";
         }
+        try { echo 'erp · ' . tr_erp_base() . "\n"; } catch (TrSansErp $e) { echo "erp · aucune adresse (connexion par l'ERP refusée)\n"; }
     } else { fwrite(STDERR, $usage); exit(2); }
 } catch (InvalidArgumentException $e) {
     fwrite(STDERR, $e->getMessage() . "\n");

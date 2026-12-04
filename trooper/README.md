@@ -9,7 +9,7 @@ affine (chaque changement est une version, réversible).
 
 Design : le design system de L'Atelier By pour l'interface (Ruby Red #8D1D2C,
 Beige #EAE4DC, Abricot ; Gotham pour le texte, Vank pour les titres — polices
-dans `public/fonts/`), et le robot des planches du paquet de design
+dans `public/fonts/` : le thème de l'écran, encore dans le code jusqu'au lot 3), et le robot des planches du paquet de design
 (`public/trooper-robot.js`, design v2 : la bouche suit la voix en continu, et `public/motions.css`).
 L'humeur de Troop colore le halo derrière lui.
 
@@ -75,10 +75,12 @@ d'abord (« Où sont les mots de passe », plus bas).
   (DocumentRoot `/srv/trooper/current/public`, `SetEnv PROJET_CONFIG /srv/trooper/config.php`, la porte sur tout le
   site, `<Location />`, sans rien qui dépende de l'adresse du client ; ni `/server-status`, ni `/icons/`, ni liste de
   dossiers), `cron` (l'horloge des rapports, toutes les 5 minutes, sous www-data ; sa sortie dans
-  `donnees/plateforme/journaux/rapports.log`), `fonts.conf` (les polices de la marque), `compose.yml` (projet `trooper` :
+  `donnees/plateforme/journaux/rapports.log`), `compose.yml` (projet `trooper` :
   `trooper-web` et `trooper-db`, MariaDB 11.4 sur un réseau interne sans sortie ; `trooper-web` voit `/srv/trooper` en
   **lecture seule**, sauf `donnees/` et `cles/`), `compose.certificat.yml` (l'étiquette du résolveur de certificats de
-  Traefik, ajoutée seulement quand le `traefik.env` de wsm en donne un).
+  Traefik, ajoutée seulement quand le `traefik.env` de wsm en donne un). L'image n'a aucune police de marque : le rendu
+  des visuels d'un client lit SA configuration de polices, écrite dans ses données
+  (`donnees/clients/<client>/rendu/`), qui ne voit que `donnees/clients/<client>/polices`.
 - `.github/workflows/trooper.yml` : à chaque push qui touche `trooper/`, la suite des tests, l'image `trooper-web`
   construite (ses réglages PHP et ses extensions vérifiés) et `compose.yml` lu avec des variables d'essai ; sur `main`,
   et seulement si la variable GitHub `TROOPER_DOMAINE` existe, `wsm version $SHA` puis `wsm trooper $SHA
@@ -122,9 +124,9 @@ tirés au sort sur le serveur, une seule fois, et ne se lisent qu'en root, dans 
 | `porte.motdepasse` | le mot de passe de la porte (utilisateur `trooper`) : `sudo cat /srv/trooper/porte.motdepasse` | root, 0600 |
 | `porte.htpasswd` | son empreinte (bcrypt), lue par Apache ; hors du site servi | root:www-data, 0640 |
 | `db.env` | les mots de passe de MariaDB (utilisateur `trooper`, root), lus par compose pour `trooper-db` | root, 0600 |
-| `config.php` | la configuration de Trooper (dsn, utilisateur et mot de passe de la base, `donnees`, `cles`) | root:www-data, 0640 |
+| `config.php` | la configuration de Trooper (dsn, utilisateur et mot de passe de la base, `donnees`, `cles` ; facultatif, `fuseau_defaut` : un nom IANA, le fuseau de la plateforme et des clients sans réglage `fuseau`, UTC sans lui) | root:www-data, 0640 |
 | `cles/` | la clé maîtresse (`maitre.key`, créée par Trooper) qui chiffre les secrets des réglages et des connexions | www-data, 0700 |
-| `donnees/` | les données hors base : `clients/<client>/` (instantanés des dépôts, journaux des sous-agents, photos, affiches, polices et rendus des visuels), `plateforme/` (les journaux de la plateforme) | www-data, 0750 |
+| `donnees/` | les données hors base : `clients/<client>/` (instantanés des dépôts, journaux des sous-agents, photos, affiches, polices, modèles et rendus des visuels), `plateforme/` (les journaux de la plateforme) | www-data, 0750 |
 | `donnees/plateforme/journaux/` | `rapports.log`, la sortie du cron des rapports (créé par le déploiement, sous www-data) ; l'échec d'un client va aussi dans `donnees/clients/<client>/journaux/rapports.log` | www-data, 0750 |
 | `db/` | la base (volume de `trooper-db`) | 0700 |
 | `releases/`, `current` | les versions copiées du dépôt, et celle en ligne | root, 0755 |
@@ -234,6 +236,16 @@ ElevenLabs : `p ecrire …`), celle de la roue (SMSAPI), les jetons GitHub (Dép
   ```
 
   Les connexions sont celles d'un client : le seul client actif, sinon `e --client=<slug> ecrire …` (refusé sans).
+- [ ] L'adresse de l'ERP du client (réglage `erp.url`, celle de son API : `https://…/api/v1`), où passe la connexion des
+  personnes ; sans elle, la connexion par l'ERP est refusée (502 « ce client n'a pas d'ERP pour la connexion ») :
+
+  ```bash
+  e erp https://<erp>/api/v1                        # « aucun » l'efface ; e liste la montre
+  ```
+- [ ] Le fuseau du client (réglage `fuseau`, un nom IANA, posé par `api/reglages.php`), sinon `fuseau_defaut`
+  du `config.php` (commenté à l'installation), sinon UTC : « aujourd'hui », les heures des rapports et des contrôles
+  suivent ce fuseau.
+- [ ] La maison du client (« La maison du client », plus bas) : au client n°1, l'export du lot 5 l'apporte.
 - [ ] Les clés de la plateforme, sur le serveur WSB, au terminal (la valeur à la demande, sans écho, par l'entrée
   standard ; jamais en argument) ; la roue les refuse (« clé de la plateforme ») :
 
@@ -266,17 +278,38 @@ Ni `erp_cles`, ni le cockpit, ni la console de WSB : le socle ne lit aucune clé
   sur le serveur (`p ecrire anthropic.solde`) ; Troop affiche « ≈ … $ » en soustrayant ce qui est dépensé depuis —
   toute l'organisation avec une clé admin (`anthropic.cle_admin`, sinon `ANTHROPIC_ADMIN_KEY`), sinon Troop seulement.
 - **ElevenLabs** (voix et dictée, plateforme) : `voix.elevenlabs_cle`, sinon `ELEVENLABS_API_KEY`.
-- **SMSAPI** (SMS) : le jeton et l'expéditeur dans la roue (`sms.smsapi_cle`), sinon `SMSAPI_TOKEN`.
-- **GitHub** : les 28 dépôts de l'entreprise (samsam2703MFC, ThaiZu) sont connus ; les publics se lisent sans jeton,
-  les 6 privés en attendent un, à coller dans la roue → Dépôts et API (`github.jetons`), sinon `GITHUB_TOKEN`. À la
-  première ouverture, une synchronisation part seule. L'écriture ne sert qu'aux pull requests que le PDG confirme à
-  l'écran.
+- **SMSAPI** (SMS) : le jeton et l'expéditeur dans la roue (`sms.smsapi_cle`), au client seulement : sans lui, pas de
+  SMS (aucun repli sur l'environnement).
+- **GitHub** : les dépôts connus du client (réglage `depots.connus`, « La maison du client ») ; les publics se lisent
+  sans jeton, les privés en attendent un, à coller dans la roue → Dépôts et API (`github.jetons`, un par compte ;
+  aucun repli sur l'environnement). À la première ouverture, une synchronisation part seule. L'écriture ne sert qu'aux
+  pull requests que le PDG confirme à l'écran.
 - **Les connexions du groupe** (cockpit et sa Formation, Marketing, Social, Landing) : leur adresse et le jeton de
   Trooper, chiffré, saisis sur le serveur par `bin/connexion.php` (« Mise en route »), jamais dans la roue.
 - **API de l'entreprise** : le registre est rempli par la synchronisation
   (hôtes trouvés dans le code, noms des variables de clés) et par les audits.
   Troop n'appelle une API (en GET seulement) que si le PDG l'a permis et a
   collé une clé de lecture pour elle.
+
+## La maison du client
+
+Ce qui est propre à un client se règle chez lui (lot 2, tâche 7), jamais dans le code : des réglages en JSON, posés
+par la page (`api/reglages.php`, au PDG ; une forme fausse est refusée en 400 avec la forme attendue,
+`src/maison.php`), et, pour le client n°1, par l'export du lot 5, qui apporte aussi les fichiers.
+
+| Réglage | Forme | Sans lui |
+|---|---|---|
+| `visuel.polices` | `[{"famille", "fichier", "usage"}]`, fichiers `.otf` / `.ttf` dans `donnees/clients/<client>/polices` | aucune police de marque : le design system le dit, seules les familles génériques (sans-serif…) passent |
+| `visuel.sites` | `["hote.example", …]` : les sites dont les photos entrent dans un visuel | les hôtes des connexions (Marketing, Landing, Social), le catalogue R2, `visuel.hotes` et la Médiathèque de l'ERP |
+| `visuel.modeles` | `[{"nom", "description"}]`, `<nom>.svg` dans `donnees/clients/<client>/modeles` | aucun modèle |
+| `ecoute.mots_maison` | `["un mot", …]` : les mots de la maison pour la dictée | les mots communs (Troop, Trooper, SMSAPI, ElevenLabs) et ceux de la roue |
+| `ecoute.sources` | `[{"connexion": "cockpit", "chemin", "champ", "priorite", "famille", "liste", "parametres"}]` | rien n'est relu |
+| `depots.connus` | `[{"nom": "compte/depot", "prive"}]` | aucun dépôt connu |
+| `erp.url` | l'adresse de l'API de l'ERP (`bin/connexion.php erp`, jamais par la page) | connexion par l'ERP refusée |
+| `fuseau` | un nom IANA | `fuseau_defaut` du `config.php`, sinon UTC |
+
+Ce qui est le logiciel du cockpit (contrôles de départ, questions des postes, blocs des rapports, routes connues) reste
+dans le code et ne vaut que pour un client qui a la connexion `cockpit`.
 
 ## Ce que Troop lit et écrit
 
@@ -297,10 +330,10 @@ Ni `erp_cles`, ni le cockpit, ni la console de WSB : le socle ne lit aucune clé
   néerlandais refuse un post sans texte néerlandais. Il prépare aussi une
   **affiche A4** : l'aperçu s'affiche dans la réponse, avec « Télécharger le PDF
   (A4) » ; rien n'est imprimé ni envoyé.
-- **Les visuels** : Troop part d'un modèle éprouvé (annonce 4:5, annonce A4,
-  produit 4:5), regarde son propre rendu et le corrige (3 essais au plus) avant de
-  le proposer ; les photos viennent du site de la marque et de la **Médiathèque de
-  l'ERP**, en lecture seulement.
+- **Les visuels** : Troop part d'un modèle éprouvé du client (`visuel.modeles`),
+  regarde son propre rendu et le corrige (3 essais au plus) avant de le proposer ;
+  les photos viennent des sites du client (`visuel.sites`) et de la **Médiathèque
+  de l'ERP**, en lecture seulement.
 
 ## La voix et la dictée
 
@@ -349,7 +382,6 @@ public/admin/                          le back office (au PDG seul)
 public/api/*.php                       parler (flux), etat, accueil, questions, reglages, caractere, memoire, depots,
                                        dossier, voix, ecoute, credit, connexion, analyse, admin, affiche (PNG, PDF A4) ;
                                        _amorce.php les charge (la garde : 401 sans vraie connexion)
-visuel/modeles/*.svg                   les modèles des visuels (annonce 4:5, annonce A4, produit 4:5)
 src/*.php                              base, schéma, secrets, connexions, caractère, Claude, dépôts, outils, boucle,
                                        missions, accès, session, voix, SMS, crédit, rapports, jauges…
 bin/worker.php                         un sous-agent, et les tâches : rapports (le cron, chez chaque client actif),
@@ -357,9 +389,10 @@ bin/worker.php                         un sous-agent, et les tâches : rapports 
 bin/connexion.php                      les connexions du groupe, saisies sur le serveur (sous www-data seulement)
 bin/plateforme.php                     les clients et les clés de la plateforme, sur le serveur (sous www-data)
 bin/deployer.sh, bin/sante.sh          le déploiement (wsm trooper) et sa vérification
-docker/                                l'image trooper-web, Apache, php.ini, cron, polices, compose
+docker/                                l'image trooper-web, Apache, php.ini, cron, compose
 tests/*.php                            la suite (faux serveurs php -S sur 127.0.0.1, SQLite) ; outils_test.php et
-                                       faux_*.php ne sont pas des tests
+                                       faux_*.php ne sont pas des tests ; fixtures/ : les modèles d'essai (la police
+                                       d'essai est DejaVu Sans, libre, prise au système)
 ```
 
 ## Vérifier

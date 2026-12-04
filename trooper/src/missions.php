@@ -66,7 +66,7 @@ const TR_ANALYSES = [
 ];
 
 const TR_CONSIGNE_ANALYSE = <<<'TXT'
-Analyse complète de L'Atelier By, pour le PDG et pour le futur repreneur — volet « %s » : %s.
+Analyse complète de {entreprise}, pour le PDG et pour le futur repreneur — volet « %s » : %s.
 Lis les données du cockpit (cockpit_lire, formation_lire) ; ne devine pas, cite la route lue pour chaque chiffre.
 Sois économe : lis les listes et les agrégats plutôt que chaque fiche, 20 lectures au plus.
 1. L'état actuel, chiffré.
@@ -84,7 +84,7 @@ function tr_analyse_complete_lancer(float $plafond, ?int $question_id = null): i
     if ($plafond <= 0) throw new InvalidArgumentException("plafond de l'analyse complète à régler dans les Réglages de Troop");
     $p = tr_mission_parent('audit', 'Analyse complète et audit', '', $question_id, ['depots' => [], 'expres' => 1, 'plafond' => $plafond]);
     tr_mission_enfant($p, 'synchro', 'Inventaire : copie à jour des dépôts', '', ['depots' => []]);
-    foreach (TR_ANALYSES as $titre => $quoi) tr_mission_enfant($p, 'analyse', 'Analyste : ' . $titre, sprintf(TR_CONSIGNE_ANALYSE, $titre, $quoi));
+    foreach (TR_ANALYSES as $titre => $quoi) tr_mission_enfant($p, 'analyse', 'Analyste : ' . $titre, tr_nommer(sprintf(TR_CONSIGNE_ANALYSE, $titre, $quoi)));
     tr_ordonnancer();
     return $p;
 }
@@ -447,8 +447,8 @@ function tr_missions_resume(int $id = 0): string {
 }
 
 function tr_consigne_dossier(): string {
-    return <<<'TXT'
-Rédige le dossier de passation pour le futur repreneur de L'Atelier by. Il ne connaît ni le PDG, ni le code, ni les fournisseurs.
+    return tr_nommer(<<<'TXT'
+Rédige le dossier de passation pour le futur repreneur de {entreprise}. Il ne connaît ni le PDG, ni le code, ni les fournisseurs.
 Sers-toi de la mémoire (chercher_memoire : décisions, faits, procédures, personnes, risques, savoir-faire, idées), des dépôts (lister_depots, et leurs audits), des API (lister_api) et des classes.
 Écris ces chapitres avec ecrire_chapitre (markdown, concret, avec les sources) :
 - entreprise : l'entreprise, le réseau de franchise, qui fait quoi.
@@ -460,5 +460,5 @@ Sers-toi de la mémoire (chercher_memoire : décisions, faits, procédures, pers
 - idees : les idées en cours, pas encore faites.
 - trous : ce que Troop ne sait pas encore et qu'il faut demander au PDG avant la vente.
 Termine par rendre_rapport (un résumé de deux phrases).
-TXT;
+TXT);
 }

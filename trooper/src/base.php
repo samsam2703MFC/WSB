@@ -4,8 +4,9 @@
 //
 //  La configuration est celle de « wsm projet » : un fichier config.php à
 //  côté du site (Apache : SetEnv PROJET_CONFIG), qui rend
-//  ['dsn' => 'mysql:…', 'user' => …, 'pass' => …, 'donnees' => …, 'cles' => …]. Le worker (CLI) et les
-//  tests la reçoivent par TROOPER_CONFIG. Les données qui ne vont pas en base vont dans <donnees> (par défaut
+//  ['dsn' => 'mysql:…', 'user' => …, 'pass' => …, 'donnees' => …, 'cles' => …, 'fuseau_defaut' => …]. Le worker
+//  (CLI) et les tests la reçoivent par TROOPER_CONFIG. fuseau_defaut (facultatif, un nom IANA) : le fuseau de la
+//  plateforme et des clients qui n'ont pas le leur (réglage fuseau, tr_client_fixer) ; UTC sans lui. Les données qui ne vont pas en base vont dans <donnees> (par défaut
 //  <dossier du projet>/donnees) : celles d'un client dans <donnees>/clients/<client> (tr_donnees), celles de la
 //  plateforme dans <donnees>/plateforme (tr_donnees_plateforme) ; les clés dans <cles> (par défaut <donnees>/cles),
 //  voir secrets.php.
@@ -24,7 +25,17 @@ function tr_config(): array {
     $c = require $f;
     if (!is_array($c) || empty($c['dsn'])) throw new RuntimeException('configuration invalide');
     $c['_fichier'] = $f;
+    date_default_timezone_set(tr_fuseau_valable((string) ($c['fuseau_defaut'] ?? '')) ? (string) $c['fuseau_defaut'] : 'UTC');
     return $c;
+}
+
+/** Un fuseau horaire IANA connu de PHP (Europe/…, America/…, UTC). */
+function tr_fuseau_valable(string $f): bool { return $f !== '' && in_array($f, DateTimeZone::listIdentifiers(), true); }
+
+/** Le fuseau de la plateforme et des clients sans le leur (lot 2, tâche 7) : fuseau_defaut de config.php, sinon UTC. */
+function tr_fuseau_defaut(): string {
+    $f = (string) (tr_config()['fuseau_defaut'] ?? '');
+    return tr_fuseau_valable($f) ? $f : 'UTC';
 }
 
 /** Le dossier du projet sur le serveur WSB (/srv/webshops/projets/trooper). */

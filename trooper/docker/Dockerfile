@@ -10,8 +10,10 @@ FROM php:8.3-apache
 
 # gd (jpeg, freetype, webp), intl, zip, pdo_mysql ; curl, mbstring et sodium sont déjà
 # dans l'image. librsvg2-bin : le rendu des visuels (rsvg-convert) ; fontconfig : les
-# polices de la marque ; cron : l'horloge des rapports ; apache2-utils : htpasswd, qui
-# tire l'empreinte de la porte provisoire (deployer.sh).
+# polices de chaque client, que chaque rendu trouve par sa propre configuration (dans les
+# données du client, src/visuel.php : aucune police n'est donnée à tout le conteneur) ;
+# cron : l'horloge des rapports ; apache2-utils : htpasswd, qui tire l'empreinte de la
+# porte provisoire (deployer.sh).
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       libpng-dev libjpeg62-turbo-dev libfreetype6-dev libwebp-dev libicu-dev libzip-dev \
@@ -34,11 +36,10 @@ RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY php.ini     $PHP_INI_DIR/conf.d/zz-trooper.ini
 
 COPY apache.conf /etc/apache2/sites-available/trooper.conf
-COPY fonts.conf  /etc/fonts/local.conf
 COPY cron        /etc/cron.d/trooper
 # cron ne lit /etc/cron.d/trooper que s'il appartient à root et n'est inscriptible que par lui.
-RUN chown root:root /etc/cron.d/trooper /etc/fonts/local.conf "$PHP_INI_DIR/conf.d/zz-trooper.ini" \
- && chmod 0644 /etc/cron.d/trooper /etc/fonts/local.conf "$PHP_INI_DIR/conf.d/zz-trooper.ini" \
+RUN chown root:root /etc/cron.d/trooper "$PHP_INI_DIR/conf.d/zz-trooper.ini" \
+ && chmod 0644 /etc/cron.d/trooper "$PHP_INI_DIR/conf.d/zz-trooper.ini" \
  && a2ensite trooper >/dev/null \
  && apache2ctl configtest
 

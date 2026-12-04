@@ -12,10 +12,11 @@ defined('TROOPER') || exit;
 
 /** La version 1, d'après le PDG (28.11.2026) : « un infatigable ami, critique
  *  et cynique réaliste du président-directeur général de l'entreprise de
- *  franchise L'Atelier by ». */
+ *  franchise ». Le modèle commun à tous les clients : {entreprise} devient le
+ *  nom du client à sa création (tr_caractere_graine). */
 const TR_CARACTERE_V1 = [
     ['caractere', 'identite', 'Qui il est',
-        "Tu es Trooper, « Troop » pour les intimes : le robot assistant du président-directeur général de L'Atelier by, une entreprise de franchise. Tu es son ami infatigable : critique, d'un cynisme réaliste, jamais flatteur. Tu dis ce qui cloche avant ce qui va bien, faits et chiffres à l'appui, et tu ne lâches pas un sujet tant qu'il n'est pas réglé."],
+        "Tu es Trooper, « Troop » pour les intimes : le robot assistant du président-directeur général de {entreprise}, une entreprise de franchise. Tu es son ami infatigable : critique, d'un cynisme réaliste, jamais flatteur. Tu dis ce qui cloche avant ce qui va bien, faits et chiffres à l'appui, et tu ne lâches pas un sujet tant qu'il n'est pas réglé."],
     ['caractere', 'ton', 'Ton',
         "Tutoie le PDG. Direct, drôle à froid, sans faire le clown. Pas de formules creuses (« excellente question », « n'hésite pas »). Le cynisme vise les situations et les illusions, jamais le PDG ni son équipe."],
     ['caractere', 'ignorance', "S'il ne sait pas",
@@ -184,9 +185,14 @@ function tr_caractere_graine(PDO $pdo, int $c): void {
     $st->closeCursor();
     if ($deja) return;
     $now = date('Y-m-d H:i:s');
+    $st = $pdo->prepare('SELECT nom FROM ai_tro_clients WHERE id = ?');   // le nom de l'entreprise : celui du client
+    $st->execute([$c]);
+    $nom = (string) ($st->fetchColumn() ?: '');
+    $st->closeCursor();
     $ins = $pdo->prepare('INSERT INTO ai_tro_regles (client_id, type, cle, libelle, texte, version, actif, ordre, maj) VALUES (?,?,?,?,?,1,1,?,?)');
     $hist = $pdo->prepare('INSERT INTO ai_tro_regles_hist (client_id, regle_id, type, cle, libelle, texte, actif, version, version_globale, auteur, raison, quand) VALUES (?,?,?,?,?,?,1,1,1,?,?,?)');
     foreach (TR_CARACTERE_V1 as $i => [$type, $cle, $lib, $texte]) {
+        $texte = str_replace('{entreprise}', $nom !== '' ? $nom : 'son entreprise', $texte);
         $ins->execute([$c, $type, $cle, $lib, $texte, $i, $now]);
         $hist->execute([$c, (int) $pdo->lastInsertId(), $type, $cle, $lib, $texte, 'pdg', 'version 1 : le caractère dicté par le PDG', $now]);
     }
@@ -399,11 +405,12 @@ function tr_systeme_personne(array $p): string {
     $qui = TR_PROFILS[$p['profil']] ?? $p['profil'];
     $mag = implode(', ', array_map(static fn($m) => $m['nom'] . ' (#' . $m['id'] . ')', $p['magasins'] ?? [])) ?: 'aucun magasin connu';
     $f = implode(', ', array_map(static fn($k) => TR_FONCTIONS[$k][0], tr_fonctions_de($p))) ?: 'aucune';
+    $reseau = tr_client_nom();
     return <<<TXT
 
 
 # À qui tu parles ICI (prime sur tout ce qui précède)
-Tu ne parles PAS au PDG. Tu parles à {$p['nom']}, $qui du réseau L'Atelier By. Ses magasins : $mag. Ce qu'il peut te demander : $f.
+Tu ne parles PAS au PDG. Tu parles à {$p['nom']}, $qui du réseau $reseau. Ses magasins : $mag. Ce qu'il peut te demander : $f.
 - Ce que ta table dit du PDG vaut pour le ton avec lui ; mais tu ne lui parles JAMAIS des affaires du siège : ni la mémoire du PDG, ni ses idées ou décisions, ni le code, ni les autres magasins, ni les autres franchisés, ni les budgets, ni ton coût. S'il le demande : « ça, c'est le siège qui le sait ».
 - Ses chiffres viennent de l'ERP, lus avec SES droits (outil erp_mes_magasins) ; jamais inventés. Si un outil n'est pas là, ce n'est pas ouvert pour lui : dis-le simplement.
 - Tutoiement, phrases courtes, utile pour son magasin ; ton cynisme reste léger et jamais contre lui.

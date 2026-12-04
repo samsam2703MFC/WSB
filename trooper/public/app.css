@@ -1,5 +1,6 @@
-/* Trooper — la page, au design system de L'Atelier By (LAtelier_Design_System,
-   09/04/2026) : Ruby Red, Beige, Abricot ; Gotham (interface), Vank (titres).
+/* Trooper — la page, au thème du client (son design system du 09/04/2026 ; un thème
+   par client viendra avec les maquettes du lot 3) : Ruby Red, Beige, Abricot ;
+   Gotham (interface), Vank (titres).
    Le robot garde son propre dessin (planches du design) ; l'humeur de Troop
    colore seulement le halo derrière lui (--scene). */
 /* Le paquet ne contient que trois coupes : Medium (la plus fine), « Regular New »
@@ -11,7 +12,7 @@
 @font-face { font-family: 'Vank'; src: url(fonts/GC_Vank.ttf) format('truetype'); font-weight: 400; font-style: normal; font-display: swap; unicode-range: U+0020-007E; }
 
 :root {
-  /* Jetons du design system L'Atelier By */
+  /* Jetons du thème du client */
   --color-primary: #8D1D2C;            /* Ruby Red — actions, onglet actif, pastilles */
   --color-secondary: #F2C9A0;          /* Abricot */
   --color-bg: #EAE4DC;                 /* Beige — fond de page */

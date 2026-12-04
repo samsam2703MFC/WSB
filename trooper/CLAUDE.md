@@ -15,7 +15,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
 - `bin/worker.php` : un sous-agent, dans son propre processus (lancé par l'ordonnanceur de `src/missions.php`).
 - `tests/` : des scripts PHP autonomes (faux serveurs sur 127.0.0.1, SQLite), à lancer depuis ce dossier :
   `php tests/e2e_trooper.php`, `acces`, `controles_auto`, `e2e_connexions`, `garde_client`, `jauges`,
-  `postes_formation`, `rapports`, `reparation_historique`, `sans_cockpit`, `schema_clients`, `secrets`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'` (un faux
+  `maison_hors_code`, `postes_formation`, `rapports`, `reparation_historique`, `sans_cockpit`, `schema_clients`, `secrets`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'` (un faux
   serveur resté d'un test arrêté) ; chaque test a ses ports (de 18931 à 18997), jamais ceux d'un autre.
   - `tests/outils_test.php` (pas un test : chaque test le charge) : `tr_test_config($nom)` (dossier temporaire,
     configuration SQLite, `TROOPER_CONFIG`, sans synchro ni clé de l'environnement ; crée le client 1 et le fixe, garde
@@ -23,7 +23,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     $dossier, $racine)` (un faux serveur `php -S` — un dossier servi, un script routeur, ou un routeur devant le dossier
     `$racine` —, arrêté à la fin ; un port déjà pris arrête le test en le disant),
     `tr_test_semer_connexions($port)` (cockpit + `url_formation`, Marketing, Social + `ds_url`, Landing vers un faux
-    serveur, jeton `TR_TEST_JETON`). Le dossier s'efface à la fin (`GARDER=1` le garde).
+    serveur, jeton `TR_TEST_JETON`), `tr_test_fichiers_maison()` / `tr_test_semer_maison()` (la maison d'essai du client
+    courant : DejaVu Sans, police libre du système, et les modèles de `tests/fixtures/modeles`, avec leurs réglages ;
+    jamais une police ni une valeur de marque). Le dossier s'efface à la fin (`GARDER=1` le garde).
   - Les faux serveurs EXIGENT le jeton de Trooper (`X-Trooper-Jeton`) comme les vraies applications : absent ou faux,
     401. `faux_cockpit.php` sert aussi `/trooper/routes` et note tout cookie, toute autre identité et le User-Agent ;
     `faux_social.php` est servi à la racine ou sous `/api/v1/social` et `/api/v1/marketing`. `faux_porte.php` : la porte
@@ -75,8 +77,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   SQLite dans les tests). Aucune autre table n'est écrite ; aucun renommage dans le socle (le `troop_` → `ai_tro_` a été
   fait dans consultant_BO, migration 007, avant la copie).
 - **Tout Trooper est dans ce dossier** (29/11/2026, Sam : « recentrer tout ce qui est Trooper dans un dossier » ; socle
-  du 04/12/2026) : code, page, API, tests, polices, l'image et sa mise en ligne (`docker/` : Dockerfile, `php.ini`,
-  `apache.conf`, `cron`, `fonts.conf`, `compose.yml`, `compose.certificat.yml` ; `bin/deployer.sh`, `bin/sante.sh`).
+  du 04/12/2026) : code, page, API, tests, l'image et sa mise en ligne (`docker/` : Dockerfile, `php.ini`,
+  `apache.conf`, `cron`, `compose.yml`, `compose.certificat.yml` ; `bin/deployer.sh`, `bin/sante.sh`).
   Dans le dépôt WSB, hors du dossier : `.github/workflows/trooper.yml` (tests, image, compose, déploiement) et, dans
   `serveur/`, `cmd_trooper` de `wsm` (lance `bin/deployer.sh` du commit) et la ligne sudoers de `wsm-deploy`
   (`installer.sh`). Restent dehors, parce qu'ils appartiennent à d'autres : le point d'entrée de Troop dans le module
@@ -110,6 +112,21 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   argument), `php bin/connexion.php liste` (jamais le jeton). Retirées : `TROOPER_COCKPIT_URL`, `TROOPER_COCKPIT_CHEMIN`,
   `TROOPER_MARKETING_URL`, `TROOPER_MARKETING_JETON_FICHIER`, `TROOPER_LANDING_URL`, `TROOPER_SOCIAL_URL`,
   `TROOPER_SOCIAL_JETON`, `TROOPER_DS_URL`, le fichier `service-token`, le jeton `erp_jeton_service`.
+- **La maison du client (lot 2 du socle, tâche 7, 04/12/2026 : « la maison sort du code »)** : ce qui était écrit dans
+  le code pour le client 1 est un réglage du client, en JSON, vérifié et normalisé par `src/maison.php`
+  (`TR_REGLAGES_MAISON`, `tr_maison_valider`, lu par `tr_maison` : absent, vide ou illisible = `[]`) : `visuel.polices`
+  (fichiers dans `tr_donnees('polices')`), `visuel.sites`, `visuel.modeles` (`<nom>.svg` dans `tr_donnees('modeles')`),
+  `ecoute.mots_maison`, `ecoute.sources` (connexion `cockpit` seulement), `depots.connus`. Posés par
+  `public/api/reglages.php` (une forme fausse : 400 avec la forme attendue). **Les valeurs du client 1 et ses fichiers
+  (polices, modèles) ne sont écrits nulle part dans WSB : l'export du lot 5 les apporte.** Le logiciel du cockpit
+  (`TR_CONTROLES_GRAINE`, `TR_JAUGES_DEFAUT`, `TR_RAPPORT_BLOCS`, `TR_BLOCS_KPI`, `TR_COCKPIT_ROUTES`) reste dans le
+  code mais ne vaut que pour un client qui a la connexion `cockpit` (`tr_a_connexion('cockpit')`). Le caractère commun
+  nomme l'entreprise par `{entreprise}` (`tr_nommer`, `tr_client_nom()`), jamais par son nom. L'adresse de l'ERP est le
+  réglage `erp.url` (`bin/connexion.php erp`). Le fuseau : réglage `fuseau` du client (IANA, vérifié), sinon
+  `fuseau_defaut` de la configuration, sinon UTC ; posé par `tr_client_fixer` et rendu par `tr_chez_chaque_client`.
+  Plus de repli sur l'environnement pour SMSAPI ni GitHub ; Claude et ElevenLabs gardent le leur (plateforme). Test :
+  `tests/maison_hors_code.php` (statique sur `src/` et `public/` : aucun nom de la marque ; la liste blanche, fichier +
+  mot + raison, ne garde que le thème de l'écran, « thème du client, lot 3 (maquettes avant/après) »).
 - **La Formation, en lecture et en écriture** (28/11/2026, Sam : « Troop est relié aussi à la formation, lecture et
   écriture ») : par l'API du cockpit, jamais dans les tables `for_` — outils `formation_lire` (GET) et
   `formation_ecrire` (POST, PUT, PATCH ; DELETE seulement après confirmation du PDG à l'écran), `src/outils.php`.
@@ -127,10 +144,11 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   de Trooper jamais renvoyé à Claude ; `/session`, `keys`, `variables`, `print`, `generate`, `export` fermés) et `landing_lire` (GET par la
   connexion `landing`, `lp_api.php?r=…`, routes publiques de contenu). Leur code :
   les dépôts `marketing` et `landing`, lus par GitHub comme les autres (jetons).
-- **Tous les dépôts de l'entreprise** (28/11/2026, Sam : « relie aussi les autres repos à Troop ») : `TR_DEPOTS_CONNUS`
-  (`src/depots.php`) liste les 28 dépôts (samsam2703MFC et ThaiZu). Les publics se lisent SANS jeton (API GitHub
-  anonyme, 60 requêtes/heure) ; les 6 privés attendent un jeton. À la première ouverture de Troop sans aucun dépôt
-  connu, une synchronisation part seule (une fois ; `TROOPER_SANS_SYNCHRO_AUTO` pour l'empêcher).
+- **Tous les dépôts de l'entreprise** (28/11/2026, Sam : « relie aussi les autres repos à Troop ») : le réglage du client
+  `depots.connus` (lot 2, tâche 7 ; `tr_depots_connus_regles`, `src/depots.php`) les liste ; sans lui, aucun. Les
+  publics se lisent SANS jeton (API GitHub anonyme, 60 requêtes/heure) ; les privés attendent un jeton. À la première
+  ouverture de Troop sans aucun dépôt connu, une synchronisation part seule (une fois ; `TROOPER_SANS_SYNCHRO_AUTO`
+  pour l'empêcher).
 - **La voix ElevenLabs** (28/11/2026, Sam : « meilleurs modèles vocaux », choix ElevenLabs) : `src/voix.php`,
   `public/api/voix.php` (text-to-speech « with-timestamps », mp3, réglage de voix par volume). Clé : la roue
   de Troop, sinon `ELEVENLABS_API_KEY` ; jamais envoyée au téléphone. La
@@ -154,8 +172,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   la page ; le contexte le donne quand le PDG salue. `api/salut.php` et `worker.php salut` n'existent plus.
 - **Les SMS par SMSAPI** (28/11/2026, Sam : « rajoute la possibilité d'envoyer des SMS via SMSAPI ») : `src/sms.php`.
   L'outil `envoyer_sms` PRÉPARE un SMS (`ai_tro_actions`, genre `sms`) ; il ne part qu'après la confirmation du PDG à
-  l'écran (`questions.php`, op confirmer). Jeton : roue → Clé API → SMSAPI (réglage secret `sms.smsapi_cle`), sinon
-  `SMSAPI_TOKEN`. Plateformes .com puis .pl (celle qui marche est retenue,
+  l'écran (`questions.php`, op confirmer). Jeton : roue → Clé API → SMSAPI (réglage secret `sms.smsapi_cle`), au client
+  seulement, sans repli sur l'environnement (lot 2, tâche 7). Plateformes .com puis .pl (celle qui marche est retenue,
   `sms.plateforme`), expéditeur `sms.expediteur` (refusé → reparti sans), indicatif par défaut `sms.pays` (32).
   Test : faux SMSAPI `tests/faux_smsapi.php`.
 - **Plus rapide** (28/11/2026, Sam : « comment accélérer les réponses ? », puis « fais les trois ») :
@@ -165,14 +183,16 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   - voix ElevenLabs **Flash** (`eleven_flash_v2_5`) par défaut, mesurée deux fois plus rapide que Multilingual
     (0,3 s contre 0,6 s) ; « Qualité » dans la roue ;
   - dictée **ElevenLabs Scribe v2** (`api/ecoute.php`, `tr_el_transcrire`) : le téléphone enregistre, Scribe
-    transcrit en français avec les mots de la maison (`TR_ECOUTE_MOTS` + `ecoute.mots` de la roue). En panne, la page
+    transcrit en français avec les mots communs (`TR_ECOUTE_COMMUNS` : Troop, Trooper, SMSAPI, ElevenLabs), ceux de la
+    maison (réglage `ecoute.mots_maison`) et `ecoute.mots` de la roue. En panne, la page
     repasse sur la dictée du téléphone pour la session. Testé contre le vrai Scribe.
   - les mots de Scribe viennent aussi du cockpit (28/11/2026, Sam : « rajoute tous les termes : noms de magasins,
-    produits, catégories, franchisés, consultants, fournisseurs ») : `TR_ECOUTE_SOURCES` (`/stores`, `/consultants`,
-    `/fournisseurs`, `/produits/parametrage/liste`, produits inactifs sautés), relus chaque jour en tâche de fond
-    (`worker.php mots`, `tr_ecoute_mots_relire`) ou par « Relire le cockpit » dans la roue. Budget de Scribe : 5 000
-    jetons (mesuré : 1 000 mots refusés) → `TR_ECOUTE_BUDGET` caractères, par priorité maison > roue > magasins,
-    franchisés, consultants > catégories, fournisseurs > produits ; refus « keyword » → réessai avec moitié moins.
+    produits, catégories, franchisés, consultants, fournisseurs ») : le réglage du client `ecoute.sources` (lot 2,
+    tâche 7 : connexion `cockpit`, chemin, champ, priorité, famille, liste, paramètres ; sans lui, rien n'est relu),
+    relues chaque jour en tâche de fond (`worker.php mots`, `tr_ecoute_mots_relire`) ou par « Relire le cockpit » dans
+    la roue. Budget de Scribe : 5 000 jetons (mesuré : 1 000 mots refusés) → `TR_ECOUTE_BUDGET` caractères, par
+    priorité communs et maison > roue > les sources dans l'ordre de leur priorité ; refus « keyword » → réessai avec
+    moitié moins.
 - **Design v2 du robot** (28/11/2026, second zip du design) : `public/trooper-robot.js` est la v2 (même API que la
   v1, plus la bouche paramétrique : 16 visèmes dont EU, AN, ON, IN, CH ; `buildTimeline`, `sampleMouth`, `MouthSpring`,
   `speakParams`, `headBob`). `voix.js` anime la bouche en continu à chaque image, sur le minutage d'ElevenLabs (mots
@@ -263,12 +283,12 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   cache `ds.cache`) : palette
   (DS_FONDS, DS_TRAITS), étiquettes, logos, illustrations (`ds-…`). Outil `design_system_visuels` ; Troop compose le
   visuel en SVG (`preparer_post_facebook`, paramètre `visuel`), le serveur le VÉRIFIE (`tr_visuel_verifier` : polices
-  `TR_DS_POLICES` — Vank, Gotham Medium, Gotham Light, Playwrite —, couleurs de la palette, images = logos et
+  du client, réglage `visuel.polices` (`tr_ds_polices`), et les familles génériques, couleurs de la palette, images = logos et
   illustrations par leur id, photos de la médiathèque du Marketing et du catalogue R2 ; ni script, ni lien, ni DOCTYPE ;
   formats 1080×1350, 1080×1080, 1080×1920, 1200×630) et le rend en PNG ×2 (`rsvg-convert`, paquet `librsvg2-bin`
-  de l'image, `docker/Dockerfile` ; polices de la marque dans `trooper/visuel/polices` par `docker/fonts.conf` ; le rendu
-  a son `fonts.conf` par client, `tr_visuel_fontconfig` : `<donnees>/clients/<client>/rendu/fonts.conf`, qui ne voit que
-  `<donnees>/clients/<client>/polices` et `trooper/visuel/polices`, jamais les polices d'un autre client). Le PNG
+  de l'image, `docker/Dockerfile` ; aucune police dans l'image ni dans le dépôt : le rendu a son `fonts.conf` par
+  client, `tr_visuel_fontconfig` : `<donnees>/clients/<client>/rendu/fonts.conf`, qui ne voit que
+  `<donnees>/clients/<client>/polices`, jamais celles du système ni d'un autre client). Le PNG
   part au module Social en `data:` (écrit sous ses uploads/). L'essai, à la main : `worker.php visuel` (comme `diag`).
   **Le logo** (Sam : « le logo de la marque doit être l'officiel, et en fallback s'il n'y a pas le logo du
   franchisé ») : le visuel pose le logo officiel (`logo-clair` / `logo-fonce`, DS_LOGOS) ; sur la Page d'UN magasin qui a
@@ -290,7 +310,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     (210 × 297 mm, `rsvg-convert --format=pdf`) et en aperçu PNG, rangé dans `donnees/clients/<client>/affiches/`, action `affiche` (faite) ;
     l'écran montre l'aperçu et « Télécharger le PDF (A4) » (`api/affiche.php?id=&f=pdf|png`, au PDG ou à l'auteur de la
     question). Rien n'est imprimé ni envoyé ;
-  - **les images** : celles du site de la marque (`TR_VISUEL_SITES` : atelierby.be, latelierby.be — façades, produits ;
+  - **les images** : celles des sites du client (réglage `visuel.sites` — façades, produits ;
     `landing_lire r=all` pour l'adresse et le téléphone) et la **Médiathèque de l'ERP** (Sam colle la doc « Mediateka » de
     TFBuddy) : `src/mediatheque.php`, outil `mediatheque_erp`, en LECTURE seulement — `GET /media-library` (liste, tags,
     filtres de l'ERP passés tels quels) et `GET /media-library/{id}/preview` (lien signé) ; jamais `/admin/media-library`
@@ -304,11 +324,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     (JPEG réduit, 540×675 / 558×789) revient à Claude dans le résultat de l'outil ; il corrige (3 essais au plus) avant
     `preparer_post_facebook` / `preparer_affiche`. Hors du tour en cours, l'image devient « (rendu regardé plus tôt) »
     (`tr_messages_photos`) ;
-  - **il part d'un modèle éprouvé** : `visuel/modeles/` (`TR_VISUEL_MODELES`, outil `modele_visuel`) — `annonce-4x5` et
-    `annonce-a4` (l'annonce de Halle, au design system : Crème, cadre Ruby, logo, magasin, Vank, date en Gotham Medium, raison,
-    encadré Abricot, mot manuscrit Playwrite, façade du magasin, adresse) et `produit-4x5` (la photo du webshop détourée, le prix
-    dans la pastille Ruby) ; la méthode « directeur artistique » est dans `design_system_visuels` et la compétence du community
-    manager ;
+  - **il part d'un modèle éprouvé** : les modèles du client (réglage `visuel.modeles`, fichiers `<nom>.svg` dans
+    `<donnees>/clients/<client>/modeles`, outil `modele_visuel` ; sans eux, aucun) ; la méthode « directeur artistique »
+    est dans `design_system_visuels` et la compétence du community manager ;
   - **#detourer** : une image dont l'adresse finit par `#detourer` perd son fond uni (couleur médiane des coins → transparent, en
     fondu ; `tr_visuel_detourer`, GD) : les photos du webshop (fond gris), les façades du site (`shops[].illus`), la Médiathèque ;
   - les photos des produits et des façades se trouvent dans `landing_lire r=all` (`catalog` → `products[].image`, prix, `hook_fr` /
@@ -357,8 +375,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     outil hors droits même appelé. Budget : `budget.jour` reste celui du PDG (ses seules conversations) ; les autres ont
     celui de leur profil ou le leur (0 € = Troop ne leur répond pas, c'est le défaut) ET celui de tout le réseau
     (`budget.reseau`, 0 = fermé) — `tr_budget_refus`, vérifié avant chaque appel.
-  - `src/session.php` : connexion par l'ERP (TFBuddy, `tr_erp_base` : `TROOPER_ERP_URL`, sinon l'adresse du réseau ;
-    la connexion TF Buddy viendra avec son protocole) : `POST /{realm}/auth/login` avec realm admin (siège), consultant, owner (franchisé). **Le réalm se trouve
+  - `src/session.php` : connexion par l'ERP du client (`tr_erp_base` : son réglage `erp.url`, posé par
+    `php bin/connexion.php erp <url>|aucun`, jamais par la page ; sans lui, `TrSansErp`, 502 « ce client n'a pas d'ERP
+    pour la connexion », lot 2 tâche 7 ; la connexion TF Buddy viendra avec son protocole) : `POST /{realm}/auth/login` avec realm admin (siège), consultant, owner (franchisé). **Le réalm se trouve
     d'après le téléphone** (Sam : « en fonction du téléphone, on dit quelle session il a ») : celui de son profil s'il est
     au back office, sinon siège, consultant, franchisé — le premier où l'ERP dit oui ; l'écran ne demande que le téléphone
     et le mot de passe (le back office impose `admin`). Aucun mot de passe
@@ -715,7 +734,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   lancé par un code absent. Le faux serveur applique la même règle.
 
 - **GitHub** : les jetons se collent dans la roue de Troop (Dépôts et API ; réglage secret `github.jetons`, un par
-  compte : samsam2703MFC, ThaiZu…), et `GITHUB_TOKEN` s'y ajoute s'il est posé (`tr_jetons_github`, `src/depots.php`).
+  compte, `tr_jetons_github`, `src/depots.php`), sans repli sur l'environnement (lot 2, tâche 7).
 - **Où tourne Troop** (04/12/2026, lot 1 du socle) : ce socle tourne dans son propre conteneur (`trooper-web`) sur le
   serveur WSB, derrière son Traefik, à la racine de son domaine (`TROOPER_DOMAINE`), mis en ligne par `wsm trooper`.
   Le Troop de consultant_BO (`/trooper/` du serveur du cockpit, 185.180.206.46) sert encore le PDG jusqu'au lot 5 ; il

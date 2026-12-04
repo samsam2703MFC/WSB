@@ -463,12 +463,15 @@
       <div><b>${esc(r.nom)}</b><small><span>Prend :</span> ${esc(r.prend)}</small><small><span>Rend compte de :</span> ${esc(r.compte)}</small></div></div>`).join('') + '</div>';
   }
   function carteFacebook(a) {
-    const ap = a.apercu || {}, pages = ap.pages || [], p = pages[0] || { nom: 'L\'Atelier By', message: '' }, img = (ap.images || [])[0];
+    // le nom de la marque : celui du client (etat.php), plus celui du code (lot 2, tâche 7)
+    const marque = (S.etat && S.etat.client && S.etat.client.nom) || '';
+    const ap = a.apercu || {}, pages = ap.pages || [], p = pages[0] || { nom: marque || 'La marque', message: '' }, img = (ap.images || [])[0];
+    const nomCourt = n => marque && n.toLowerCase().startsWith(marque.toLowerCase()) ? n.slice(marque.length).trim() : n;
     const autres = pages.slice(1).map(x => esc(x.nom)).join(', ');
     const etat = a.statut === 'attente' ? '' : `<p style="margin:8px 0 0"><b>${a.statut === 'fait' ? '✓ ' : ''}${esc(a.resultat || a.statut)}</b></p>`;
     const prog = ap.programme;   // programmé (03/12/2026) : « Programmer le lundi 30/11 à 19:00 »
     return `<div class="carte detail" data-action="${a.id}"><b>Post Facebook${a.statut === 'attente' ? (prog ? ' à programmer' : ' à publier') : ''}</b>
-      <div class="fb"><div class="fb-tete"><span class="fb-av">${esc((p.nom || 'A').replace(/^L'Atelier By\s*/i, '').charAt(0) || 'A')}</span><span><b>${esc(p.nom)}</b><small>${prog ? esc(prog.texte.replace(/^le /, '')) : 'Maintenant'} · 🌐</small></span></div>
+      <div class="fb"><div class="fb-tete"><span class="fb-av">${esc(nomCourt(p.nom || 'A').charAt(0) || 'A')}</span><span><b>${esc(p.nom)}</b><small>${prog ? esc(prog.texte.replace(/^le /, '')) : 'Maintenant'} · 🌐</small></span></div>
       <p class="fb-txt">${esc(p.message)}</p>${img ? `<img class="fb-img" src="${esc(img)}" alt="" loading="lazy">` : ''}
       <div class="fb-barre"><span>👍 J'aime</span><span>💬 Commenter</span><span>↗ Partager</span></div></div>
       ${autres ? `<small>Aussi sur : ${autres}</small>` : ''}${etat}`
@@ -732,7 +735,7 @@
         <details style="margin-top:6px"><summary><small>Mots à bien reconnaître : ${e.mots && Object.keys(e.mots.familles).length ? esc(String(e.mots.gardes)) + ' envoyés à Scribe' : 'ceux de la maison'}</small></summary>
           <small style="display:block;margin-top:6px">${e.mots && Object.keys(e.mots.familles).length ? 'Du cockpit, relus chaque jour : ' + Object.entries(e.mots.familles).map(([f, n]) => esc(f) + ' ' + n).join(' · ') + (e.mots.le ? ' (le ' + esc(e.mots.le.slice(0, 16)) + ')' : '') : 'Les noms du cockpit (magasins, franchisés, consultants, catégories, fournisseurs, produits) arrivent en tâche de fond.'}${e.mots && e.mots.erreurs && e.mots.erreurs.length ? '<br>Sources en panne : ' + e.mots.erreurs.map(esc).join(' ; ') : ''}</small>
           <button class="btn" id="r-mots-relire" style="margin-top:6px">Relire le cockpit maintenant</button>
-          <small style="display:block;margin-top:8px">Tes mots en plus (prioritaires) :</small><textarea id="r-mots" rows="3" style="width:100%;margin-top:6px" placeholder="Halle, Alain, Waterloo… (virgules ou une ligne par mot)">${esc(r['ecoute.mots'] || '')}</textarea><button class="btn" id="r-mots-ok" style="margin-top:6px">Enregistrer</button></details></div>
+          <small style="display:block;margin-top:8px">Tes mots en plus (prioritaires) :</small><textarea id="r-mots" rows="3" style="width:100%;margin-top:6px" placeholder="un magasin, un prénom, une ville… (virgules ou une ligne par mot)">${esc(r['ecoute.mots'] || '')}</textarea><button class="btn" id="r-mots-ok" style="margin-top:6px">Enregistrer</button></details></div>
       <div class="reg col"><b>Effet robot <span style="float:right">${Math.round(+(r['voix.robot'] ?? 0.25) * 100)} %</span></b><input class="curseur" type="range" min="0" max="1" step="0.05" value="${esc(r['voix.robot'] ?? 0.25)}" data-reg="voix.robot" aria-label="Effet robot"></div>
       <div class="reg col"><b>Voix du téléphone (repli)</b><div class="champ"><select id="r-voix" aria-label="Voix"><option value="">Automatique (voix d'homme française)</option>${voix.map(v => `<option ${v.name === r['voix.nom'] ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></div></div>
       <div class="reg col"><b>Tonalité robot <span style="float:right">${Math.round(+r['voix.hauteur'] * 100)} %</span></b><input class="curseur" type="range" min="0.5" max="1.6" step="0.05" value="${esc(r['voix.hauteur'])}" data-reg="voix.hauteur" aria-label="Tonalité"></div>
@@ -870,7 +873,7 @@
     page(`<div class="hd"><button class="retour" data-fermer>‹ Retour</button><button class="ferme" data-fermer aria-label="Fermer">✕</button></div>
       <h1>Dépôts et API</h1>
       <h2 class="sec">GitHub</h2>
-      <div class="carte"><div class="reg" style="border:0"><div class="t"><b>${j.jetons} jeton(s)</b><small>Un par compte (samsam2703MFC, ThaiZu…). GitHub → Settings → Developer settings → Personal access tokens. Lecture des dépôts ; écriture seulement pour les pull requests que tu confirmes.</small></div></div>
+      <div class="carte"><div class="reg" style="border:0"><div class="t"><b>${j.jetons} jeton(s)</b><small>Un par compte${(j.comptes || []).length ? ' (' + j.comptes.map(esc).join(', ') + '…)' : ' GitHub'}. GitHub → Settings → Developer settings → Personal access tokens. Lecture des dépôts ; écriture seulement pour les pull requests que tu confirmes.</small></div></div>
         <div class="champ"><input type="password" id="d-jeton" placeholder="ghp_… ou github_pat_…" autocomplete="off"><button class="btn" id="d-jeton-ok">Ajouter</button></div>
         <div class="btns"><button class="btn fonce" id="d-synchro">Synchroniser</button><button class="btn fonce" id="d-audit">Analyse complète et audit</button>${j.jetons ? '<button class="btn" id="d-vider">Oublier les jetons</button>' : ''}</div></div>
       <h2 class="sec" id="sec-depots">Repos · ${j.depots.length}</h2>
@@ -904,7 +907,7 @@
     let j; try { j = await api('dossier.php'); } catch (x) { return toast(x.message); }
     const lst = (t, l) => l.length ? `<h2>${t}</h2>` + l.map(x => `<h3>${esc(x.titre)}</h3>${md(x.contenu)}`).join('') : '';
     page(`<div class="hd"><button class="retour" data-fermer>‹ Retour</button><span><button class="btn fonce" id="imprimer">PDF</button> <button class="ferme" data-fermer aria-label="Fermer">✕</button></span></div>
-      <h1>Dossier de passation — L'Atelier by</h1><p style="color:var(--color-text-muted);font-size:13px">Établi par Troop le ${esc(j.genere)}. Caractère v1.${j.caractere.version}.${j.derniere_redaction ? ' Dernière rédaction : ' + esc(j.derniere_redaction.statut) + ', ' + esc(j.derniere_redaction.maj) + '.' : ' Pas encore rédigé : bouton « Générer » dans Mémoire.'}</p>
+      <h1>Dossier de passation — ${esc(j.entreprise || '')}</h1><p style="color:var(--color-text-muted);font-size:13px">Établi par Troop le ${esc(j.genere)}. Caractère v1.${j.caractere.version}.${j.derniere_redaction ? ' Dernière rédaction : ' + esc(j.derniere_redaction.statut) + ', ' + esc(j.derniere_redaction.maj) + '.' : ' Pas encore rédigé : bouton « Générer » dans Mémoire.'}</p>
       ${j.chapitres.map(c => `<section><h2>${esc(c.titre)}</h2>${md(c.contenu)}</section>`).join('')}
       <div class="md">${lst('Décisions', j.memoire.decision)}${lst('Savoir-faire et procédures', j.memoire.savoir_faire)}${lst('Faits', j.memoire.fait)}${lst('Personnes', j.memoire.personne)}${lst('Risques', j.memoire.risque)}${lst('Idées en cours', j.memoire.idee)}
       ${j.depots.length ? '<h2>Les dépôts</h2><table>' + j.depots.map(d => `<tr><td><b>${esc(d.nom_complet)}</b><br><small>${esc(d.langage || '')}</small></td><td>${esc(d.resume || d.description || '')}</td></tr>`).join('') + '</table>' : ''}

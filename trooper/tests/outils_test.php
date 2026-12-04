@@ -5,7 +5,10 @@
 //    tr_test_config($nom, $client)         un dossier temporaire, sa configuration SQLite, TROOPER_CONFIG ; le client 1
 //                                          créé et fixé (lot 2) ; la garde du client stricte, comme en ligne ;
 //    tr_test_serveur($script, $port, $dir) un faux serveur (php -S), arrêté à la fin du test ;
-//    tr_test_semer_connexions($port)       les connexions du groupe vers un faux serveur, avec le jeton de test.
+//    tr_test_semer_connexions($port)       les connexions du groupe vers un faux serveur, avec le jeton de test ;
+//    tr_test_fichiers_maison()             la police libre et les modèles d'essai (tests/fixtures) dans les données du
+//                                          client courant (lot 2, tâche 7) ;
+//    tr_test_semer_maison()                ces fichiers et les réglages de visuels qui les nomment.
 //  À la fin du test : les faux serveurs s'arrêtent, puis le dossier temporaire s'efface (GARDER=1 le garde).
 // ============================================================================
 declare(strict_types=1);
@@ -55,7 +58,7 @@ function tr_test_config(string $nom, bool $client = true): string {
     file_put_contents("$tmp/config.php", '<?php return ' . var_export($cfg, true) . ";\n");
     putenv("TROOPER_CONFIG=$tmp/config.php");
     putenv('TROOPER_SANS_SYNCHRO_AUTO=1');
-    foreach (['ANTHROPIC_API_KEY', 'WSM_ANTHROPIC_API_KEY', 'GITHUB_TOKEN'] as $e) putenv($e);
+    foreach (['ANTHROPIC_API_KEY', 'WSM_ANTHROPIC_API_KEY'] as $e) putenv($e);
     putenv('TROOPER_GARDE_CLIENT=strict');
     $GLOBALS['TR_TEST']['dossiers'][] = $tmp;
     if ($client) {
@@ -115,4 +118,27 @@ function tr_test_semer_connexions(int $port): void {
     tr_connexion_ecrire('marketing', "$u/api/v1/marketing", [], TR_TEST_JETON);
     tr_connexion_ecrire('social', "$u/api/v1/social", ['ds_url' => "$u/"], TR_TEST_JETON);
     tr_connexion_ecrire('landing', "$u/landing", [], TR_TEST_JETON);
+}
+
+/** La police des tests : une police libre du système (L2-R7), jamais celle d'une marque. */
+const TR_TEST_POLICE = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
+
+/**
+ * Les fichiers de la maison d'essai (lot 2, tâche 7) dans les données du client courant : la police libre dans
+ * tr_donnees('polices'), les modèles de tests/fixtures/modeles dans tr_donnees('modeles'). Rend false si la police
+ * libre manque au système (le rendu n'est alors pas essayé ; les réglages, si).
+ */
+function tr_test_fichiers_maison(): bool {
+    foreach (glob(__DIR__ . '/fixtures/modeles/*.svg') ?: [] as $m) copy($m, tr_donnees('modeles') . '/' . basename($m));
+    return is_file(TR_TEST_POLICE) && copy(TR_TEST_POLICE, tr_donnees('polices') . '/' . basename(TR_TEST_POLICE));
+}
+
+/** La maison d'essai entière (ses fichiers et ses réglages de visuels) pour le client courant : la police DejaVu Sans,
+ *  les modèles annonce (4:5) et affiche (A4), le site marque.test. Rend comme tr_test_fichiers_maison. */
+function tr_test_semer_maison(): bool {
+    tr_reglage_ecrire('visuel.polices', tr_maison_valider('visuel.polices', [['famille' => 'DejaVu Sans', 'fichier' => basename(TR_TEST_POLICE), 'usage' => 'titres en capitales et texte courant']]));
+    tr_reglage_ecrire('visuel.modeles', tr_maison_valider('visuel.modeles', [['nom' => 'annonce', 'description' => 'une annonce d\'un magasin, post 4:5'],
+        ['nom' => 'affiche', 'description' => 'la même annonce en affiche A4']]));
+    tr_reglage_ecrire('visuel.sites', tr_maison_valider('visuel.sites', ['marque.test', 'www.marque.test']));
+    return tr_test_fichiers_maison();
 }

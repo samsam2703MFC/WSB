@@ -14,12 +14,19 @@ const TR_COOKIE_TROOP = 'troop_s';
 const TR_SESSION_DUREE = 2592000;   // 30 jours
 const TR_REALM_PROFIL = ['admin' => 'pdg', 'consultant' => 'consultant', 'owner' => 'franchise'];
 
-/** L'adresse de l'API de l'ERP : TROOPER_ERP_URL, sinon celle du réseau (la connexion TF Buddy viendra avec son
- *  protocole). */
+/** Le client n'a pas d'ERP pour la connexion : pas d'adresse (réglage erp.url), ou une adresse qui n'est pas permise.
+ *  La page le dit tel quel (public/api/connexion.php, 502), sans autre détail. */
+final class TrSansErp extends RuntimeException {
+    public function __construct() { parent::__construct("ce client n'a pas d'ERP pour la connexion"); }
+}
+
+/** L'adresse de l'API de l'ERP du client courant (lot 2, tâche 7) : son réglage erp.url (https://…/api/v1 ; les
+ *  adresses d'essai permises sont celles de tr_connexion_url_valable), posé sur le serveur (php bin/connexion.php erp <url>) ou par
+ *  l'export du lot 5. Sans elle : TrSansErp. */
 function tr_erp_base(): string {
-    $e = getenv('TROOPER_ERP_URL');
-    if ($e) return rtrim($e, '/');
-    return 'https://atelierby.tfbuddy.com/api/v1';
+    $u = rtrim(trim((string) tr_reglage('erp.url', '')), '/');
+    if ($u === '' || !tr_connexion_url_valable($u)) throw new TrSansErp();
+    return $u;
 }
 
 /** Un appel à l'ERP : [code HTTP, corps décodé]. */
@@ -121,6 +128,7 @@ function tr_connecter_erp(string $realm, string $telephone, string $mdp, string 
     $c = tr_connexion_client($tel, trim($client));
     if ($c === null) $refus();
     try { tr_client_fixer($c); } catch (TrClientRefuse $e) { $refus(); }
+    tr_erp_base();   // un client sans ERP : TrSansErp, avant tout essai
     $connu = tr_un('SELECT profil FROM ai_tro_personnes WHERE client_id = ? AND telephone = ?', [tr_client(), $tel]);
     $ordre = $realm !== '' && $realm !== 'auto' ? [$realm]
         : array_values(array_unique(array_filter([$connu ? (TR_PROFIL_REALM[$connu['profil']] ?? null) : null, 'admin', 'consultant', 'owner'])));

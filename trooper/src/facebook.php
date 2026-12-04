@@ -34,7 +34,7 @@ function tr_fb_pages(array $noms): array {
     foreach (array_filter(array_map('strval', $noms), fn($n) => trim($n) !== '') ?: ['marque'] as $n) {
         $q = $plat($n); $trouve = null;
         foreach ($pages as $p) {
-            if ($n === $p['id'] || $q === $plat((string) $p['nom']) || (in_array($q, ['marque', 'l atelier by', 'atelier by'], true) && $p['id'] === 'marque')) { $trouve = $p; break; }
+            if ($n === $p['id'] || $q === $plat((string) $p['nom']) || (in_array($q, ['marque', 'la marque', $plat(tr_client_nom())], true) && $p['id'] === 'marque')) { $trouve = $p; break; }
         }
         if (!$trouve) foreach ($pages as $p) if ($q !== '' && str_contains($plat((string) $p['nom']), $q)) { $trouve = $p; break; }
         if (!$trouve) return [[], "Page inconnue : « $n ». Les Pages : " . implode(', ', array_map(fn($p) => $p['nom'] . ($p['facebook'] ? '' : ' (sans Page Facebook)'), $pages)), []];
@@ -51,7 +51,7 @@ function tr_fb_preparer(array $in, array $ctx): array {
     if ($txt('texte') === '' && $txt('texte_nl') === '') return ['texte du post vide', true];
     [$ids, $err, $vues] = tr_fb_pages((array) ($in['pages'] ?? []));
     if ($err !== null) return [$err, true];
-    // La langue de chaque Page (03/12/2026, Halle en néerlandais) : une Page qui ne publie pas en français veut texte_nl.
+    // La langue de chaque Page (03/12/2026, un magasin flamand) : une Page qui ne publie pas en français veut texte_nl.
     $langues = [];
     foreach ($vues as $v) {
         $L = array_values(array_map('strval', (array) ($v['langues'] ?? ['fr']))) ?: ['fr'];

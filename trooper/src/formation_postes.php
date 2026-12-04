@@ -29,7 +29,7 @@ const TR_FICHE_CHAMPS = [
     'sources' => 'Sources de données',
     'methode' => "Méthode d'analyse",
     'regles' => 'Règles métier et bonnes pratiques',
-    'vision' => 'Vision : où L\'Atelier By veut aller',
+    'vision' => 'Vision : où {entreprise} veut aller',   // {entreprise} : le nom du client (tr_fiche_champs)
     'limites' => 'Limites : ce qu\'il ne fait pas, quand il passe la main',
     'ton' => 'Ton et format du compte rendu',
     // Son rapport (29/11/2026, Sam : « faire les rapports pour chaque poste ») : ce qu'il contient, où il le lit, son
@@ -51,7 +51,7 @@ const TR_FICHE_PARTAGEE = ['mission', 'responsabilites', 'competences', 'kpis', 
 
 /** Ce que chaque poste sait faire, version 0 : « - le savoir-faire → avec quoi (outils de Troop, routes, règles) → bien fait quand ». */
 const TR_FICHE_COMPETENCES = [
-    'community-manager' => "- Créer un post suivant le design system de L'Atelier By → design_system_visuels (couleurs, typographie, logo), modele_visuel (part d'un modèle éprouvé), essayer_visuel (regarde le rendu et corrige, 3 essais au plus), preparer_post_facebook → couleurs et gabarit du design system, photo réelle du produit, le nom du magasin, une seule idée, pas de texte en gras inutile\n"
+    'community-manager' => "- Créer un post suivant le design system de {entreprise} → design_system_visuels (couleurs, typographie, logo), modele_visuel (part d'un modèle éprouvé), essayer_visuel (regarde le rendu et corrige, 3 essais au plus), preparer_post_facebook → couleurs et gabarit du design system, photo réelle du produit, le nom du magasin, une seule idée, pas de texte en gras inutile\n"
         . "- Vérifier et adapter les posts des magasins → social_lire (/meta/calendriers, /state) → chaque post programmé relu avant sa sortie : design system, prix et dates justes, ton de la marque, sans faute ; sinon, la version corrigée proposée\n"
         . "- Proposer des posts Facebook en fonction des campagnes commerciales → marketing_module_lire (les campagnes, leurs dates et leurs produits), preparer_post_facebook → au moins un post proposé par campagne en cours, publié avant son début, avec l'offre exacte de la campagne\n"
         . "- Tenir le calendrier de publication du réseau → social_lire (/meta/calendriers) → chaque magasin a au moins un post par semaine ; les trous signalés au PDG\n"
@@ -316,7 +316,8 @@ const TR_FICHE_HUMEURS = [
         5 => "La plupart des compétences sans procédure, ou des nouveaux sans parcours."],
 ];
 
-/** La version 0 des fiches : le métier, tel qu'on l'entend chez L'Atelier By (réseau de boulangeries en franchise). */
+/** La version 0 des fiches : le métier, tel qu'on l'entend dans un réseau de boulangeries en franchise (celui du client 1 ;
+ *  la version neutre viendra au lot 4). */
 const TR_FICHES = [
     'assistant-direction' => [
         'mission' => "Garder le PDG à jour et rien ne se perd : ce qui est décidé est noté, ce qui est promis est suivi, ce qui attend une confirmation est rappelé.",
@@ -460,13 +461,16 @@ function tr_savoir(string $role, string $genre = '', array $statuts = ['valide']
     return tr_tous('SELECT * FROM ai_tro_savoir WHERE ' . implode(' AND ', $w) . ' ORDER BY id', $p);
 }
 
+/** Les champs de la fiche et leurs noms, le nom du client à la place de {entreprise} (lot 2, tâche 7). */
+function tr_fiche_champs(): array { return array_map('tr_nommer', TR_FICHE_CHAMPS); }
+
 /** La version 0 d'une fiche : les champs du code et ses 5 humeurs. */
 function tr_fiche_defaut(string $role): array {
     $f = array_merge(array_fill_keys(array_keys(TR_FICHE_CHAMPS), ''), TR_FICHES[$role] ?? []);
     foreach (TR_FICHE_HUMEURS[$role] ?? [] as $n => $t) $f["humeur_$n"] = $t;
     if (isset(TR_FICHE_RAPPORTS[$role])) $f['rapport'] = TR_FICHE_RAPPORTS[$role];
     if (isset(TR_FICHE_CONTROLES[$role])) $f['controles'] = TR_FICHE_CONTROLES[$role];
-    if (isset(TR_FICHE_COMPETENCES[$role])) $f['competences'] = TR_FICHE_COMPETENCES[$role];
+    if (isset(TR_FICHE_COMPETENCES[$role])) $f['competences'] = tr_nommer(TR_FICHE_COMPETENCES[$role]);
     return $f;
 }
 
@@ -539,7 +543,7 @@ function tr_fiche_texte(string $role, bool $pdg = true, bool $avecRapport = fals
     if (!isset($roles[$role])) return '';
     $f = tr_fiche($role);
     $l = ["Fiche du poste « {$roles[$role][0]} » (version {$f['version']}) — applique-la :"];
-    foreach (TR_FICHE_CHAMPS as $k => $nom) {
+    foreach (tr_fiche_champs() as $k => $nom) {
         if (str_starts_with($k, 'humeur_') || (in_array($k, ['rapport', 'controles'], true) && !$avecRapport) || (!$pdg && !in_array($k, TR_FICHE_PARTAGEE, true))) continue;
         if (trim($f['champs'][$k] ?? '') !== '') $l[] = "## $nom\n" . trim($f['champs'][$k]);
     }
@@ -581,8 +585,8 @@ function tr_poste_reviser(string $role): int {
     $f = tr_fiche($role);
     $echanges = tr_tous("SELECT texte, parole, detail, humeur FROM ai_tro_questions WHERE client_id = ? AND role = ? AND statut = 'repondu' ORDER BY id DESC LIMIT 25", [tr_client(), $role]);
     $fiche = [];
-    foreach (TR_FICHE_CHAMPS as $k => $nom) $fiche[] = "### $k ($nom)\n" . ($f['champs'][$k] ?? '');
-    $sys = "RÉVISION DE POSTE. Tu es le formateur des postes de Troop, l'assistant du PDG de L'Atelier By (réseau de boulangeries en franchise, Belgique). "
+    foreach (tr_fiche_champs() as $k => $nom) $fiche[] = "### $k ($nom)\n" . ($f['champs'][$k] ?? '');
+    $sys = "RÉVISION DE POSTE. Tu es le formateur des postes de Troop, l'assistant du PDG de " . tr_client_nom() . ". "
         . "Tu améliores la fiche d'un poste et ses leçons, à partir de ce qu'il a réellement répondu. Tu ne proposes que ce qui rendrait ses réponses plus justes, plus utiles ou plus conformes à ce que le PDG attend ; rien d'inventé sur l'entreprise. "
         . "Réponds UNIQUEMENT par un objet JSON : {\"fiche\": {\"<champ>\": {\"texte\": \"le champ COMPLET réécrit\", \"raison\": \"pourquoi\"}}, \"lecons\": [{\"texte\": \"une leçon courte\", \"raison\": \"pourquoi\"}]}. "
         . "Champs possibles : " . implode(', ', array_keys(TR_FICHE_CHAMPS)) . ". Au plus 3 champs et 5 leçons ; rien si tout va bien.";

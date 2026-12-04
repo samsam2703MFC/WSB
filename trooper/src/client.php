@@ -24,10 +24,10 @@ final class TrClientRefuse extends RuntimeException {
     public function __construct() { parent::__construct('client absent ou suspendu'); }
 }
 
-/** La ligne du client courant (ai_tro_clients) : posée par tr_client_fixer, null tant qu'aucun client n'est fixé. Un
- *  `static` plutôt qu'une globale : seuls tr_client_fixer et tr_chez_chaque_client (ce fichier) la posent ($poser) ;
- *  ailleurs, on la lit seulement (tr_client, tr_client_ligne). tests/garde_client.php vérifie qu'aucun autre fichier ne
- *  l'appelle pour la poser. */
+/** La ligne du client courant (ai_tro_clients) : posée par tr_client_poser, null tant qu'aucun client n'est fixé. Un
+ *  `static` plutôt qu'une globale : seuls tr_client_fixer et tr_chez_chaque_client (ce fichier, par tr_client_poser) la
+ *  posent ($poser) ; ailleurs, on la lit seulement (tr_client, tr_client_ligne). tests/garde_client.php vérifie qu'aucun
+ *  autre fichier ne l'appelle pour la poser. */
 function tr_client_etat(?array $ligne = null, bool $poser = false): ?array {
     static $c = null;
     if ($poser) $c = $ligne;
@@ -44,19 +44,35 @@ function tr_client(): int {
 /** Un client est-il fixé ? Seule la page de connexion (public/api/connexion.php) tourne sans (L2-R18). */
 function tr_client_fixe(): bool { return tr_client_etat() !== null; }
 
-/** Fixe le client courant. Seul un client actif est admis (comme tr_clients_actifs) : absent, 0 (la plateforme),
- *  suspendu ou tout autre statut → TrClientRefuse. Une panne de la base passe telle quelle (PDOException). */
+/** Fixe le client courant, avec son fuseau. Seul un client actif est admis (comme tr_clients_actifs) : absent, 0 (la
+ *  plateforme), suspendu ou tout autre statut → TrClientRefuse. Une panne de la base passe telle quelle (PDOException).
+ *  Son fuseau (lot 2, tâche 7) : son réglage fuseau (un nom IANA), lu ici avec sa ligne et gardé avec elle. */
 function tr_client_fixer(int $id): void {
     $c = $id > 0 ? tr_un_brut('SELECT * FROM ai_tro_clients WHERE id = ?', [$id]) : null;
     if ($c === null || (string) $c['statut'] !== 'actif') throw new TrClientRefuse();
-    tr_client_etat($c, true);
+    $c['fuseau'] = (string) tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = ? AND cle = 'fuseau'", [$id]);
+    tr_client_poser($c);
 }
 
-/** La ligne du client courant (ai_tro_clients), telle qu'elle était quand il a été fixé. */
+/** Pose le client courant (null : aucun) et son heure : « aujourd'hui », les dates et les heures des rapports et des
+ *  contrôles sont celles de son fuseau ; sans fuseau valable, celui du serveur (tr_fuseau_defaut, base.php). */
+function tr_client_poser(?array $c): void {
+    tr_client_etat($c, true);
+    $f = (string) ($c['fuseau'] ?? '');
+    date_default_timezone_set(tr_fuseau_valable($f) ? $f : tr_fuseau_defaut());
+}
+
+/** La ligne du client courant (ai_tro_clients), telle qu'elle était quand il a été fixé (et son fuseau). */
 function tr_client_ligne(): array {
     tr_client();
     return (array) tr_client_etat();
 }
+
+/** Le nom du client courant (ai_tro_clients.nom) : celui de l'entreprise, pour les consignes de Troop et la page. */
+function tr_client_nom(): string { return (string) tr_client_ligne()['nom']; }
+
+/** Un texte du code qui nomme l'entreprise : {entreprise} devient le nom du client courant (le code n'en nomme aucune). */
+function tr_nommer(string $t): string { return str_replace('{entreprise}', tr_client_nom(), $t); }
 
 /** Les clients actifs (leurs numéros, dans l'ordre) : pour le cron et les scripts. */
 function tr_clients_actifs(): array {
@@ -189,7 +205,7 @@ function tr_chez_chaque_client(callable $f, string $journal = ''): array {
     foreach (['TR_MOI', 'TR_SESSION'] as $g) if (array_key_exists($g, $GLOBALS)) $globales[$g] = $GLOBALS[$g];
     try {
         foreach ($clients as $c) {
-            tr_client_etat(null, true);
+            tr_client_poser(null);
             unset($GLOBALS['TR_MOI'], $GLOBALS['TR_SESSION']);
             $panne = null;
             try {
@@ -207,7 +223,7 @@ function tr_chez_chaque_client(callable $f, string $journal = ''): array {
                 @file_put_contents(tr_donnees('journaux') . '/' . basename($journal), date('Y-m-d H:i:s') . " · client $c : $panne\n", FILE_APPEND | LOCK_EX);
         }
     } finally {
-        tr_client_etat($avant, true);
+        tr_client_poser($avant);   // le client d'avant et son fuseau
         unset($GLOBALS['TR_MOI'], $GLOBALS['TR_SESSION']);
         foreach ($globales as $g => $v) $GLOBALS[$g] = $v;
     }

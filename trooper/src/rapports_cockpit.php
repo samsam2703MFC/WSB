@@ -101,12 +101,16 @@ function tr_rapport_appels(string $role, string $frequence): array {
     return $out;
 }
 
-/** Les blocs d'un poste tels que réglés. */
+/** Les blocs d'un poste tels que réglés ; sans réglage, ceux de la version 0, seulement chez un client qui a la
+ *  connexion au cockpit (lot 2, tâche 7). */
 function tr_rapport_blocs(string $role): array {
     $r = json_decode((string) tr_reglage('rapports.blocs', '{}'), true) ?: [];
     if (isset($r[$role]) && is_array($r[$role])) return array_values(array_intersect(array_keys(TR_BLOCS_COCKPIT), $r[$role]));
-    return TR_RAPPORT_BLOCS[$role] ?? [];
+    return tr_a_connexion('cockpit') ? (TR_RAPPORT_BLOCS[$role] ?? []) : [];
 }
+
+/** Ce que chaque bloc du cockpit donne au poste (TR_BLOCS_KPI), pour le back office : rien sans la connexion au cockpit. */
+function tr_blocs_kpi(): array { return tr_a_connexion('cockpit') ? TR_BLOCS_KPI : []; }
 
 function tr_rapport_blocs_ecrire(string $role, array $blocs): void {
     if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException('poste inconnu');

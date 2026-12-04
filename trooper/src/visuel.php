@@ -7,34 +7,28 @@
 //  Le design system des visuels vient de SA source, le catalogue du module Social (ds-catalogue.js du dépôt marketing,
 //  servi à /marketing/social/) : palette, polices, étiquettes, logos, illustrations. Troop compose le visuel en SVG ;
 //  le serveur le VÉRIFIE (polices, couleurs et images du design system seulement, rien d'actif) puis le rend en PNG
-//  (rsvg-convert, polices de la marque livrées dans trooper/visuel/polices, et celles du client dans ses données :
-//  tr_visuel_fontconfig). Images admises : les logos et les illustrations du design system (par leur id), les photos
-//  de la médiathèque du Marketing et du catalogue du webshop.
+//  (rsvg-convert, avec les polices du client seulement : tr_visuel_fontconfig). Images admises : les logos et les
+//  illustrations du design system (par leur id), les photos de la médiathèque du Marketing, du catalogue du webshop et
+//  des sites de la marque.
+//  Ce qui est à la maison du client (lot 2, tâche 7 : src/maison.php) : ses polices (réglage visuel.polices, fichiers
+//  dans <donnees>/clients/<client>/polices), ses sites (visuel.sites) et ses modèles (visuel.modeles, fichiers
+//  <nom>.svg dans <donnees>/clients/<client>/modeles). Sans eux : aucune police nommée, aucun site, aucun modèle.
 // ============================================================================
 declare(strict_types=1);
 defined('TROOPER') || exit;
 
-/** Les polices du design system (DS_POLICES) → leur nom pour le rendu (fontconfig, fichiers de trooper/visuel/polices). */
-const TR_DS_POLICES = [
-    'titre' => ['GC VANK', 'Vank — titres, EN CAPITALES (écris-les en capitales : pas de text-transform)'],
-    'gras' => ['Gotham Medium', 'Gotham Medium — accroches, EN CAPITALES, letter-spacing 0.06em'],
-    'texte' => ['Gotham Light', 'Gotham Light — texte courant'],
-    'script' => ['Playwrite DE VA Light', 'Playwrite — manuscrit, une touche, jamais un paragraphe'],
-];
+/** Les polices du client (réglage visuel.polices) : [['famille', 'fichier', 'usage'?], …]. La famille est le nom à
+ *  écrire dans font-family, et celui que fontconfig trouve dans le fichier. */
+function tr_ds_polices(): array { return tr_maison('visuel.polices'); }
 const TR_DS_FORMATS = ['carre' => [1080, 1080], 'portrait' => [1080, 1350], 'story' => [1080, 1920], 'paysage' => [1200, 630]];
-// L'affiche A4 (03/12/2026, Sam : « ça doit être le Trooper », devant l'affiche de fermeture de Halle faite à la main) :
+// L'affiche A4 (03/12/2026, Sam : « ça doit être le Trooper », devant une affiche de fermeture faite à la main) :
 // 1240 × 1754 (A4 à 150 dpi), rendue en PDF à 210 × 297 mm et en aperçu PNG.
 const TR_DS_A4 = ['a4' => [1240, 1754]];
 // Les MODÈLES éprouvés (03/12/2026, Sam : « le résultat via Troop est moins bon que via le prompt », puis « Troop doit être
-// meilleur ») : l'annonce de Halle (post 4:5 et affiche A4, validés par le PDG) et sa déclinaison produit, en SVG au design
-// system (visuel/modeles/). Troop part d'un modèle, l'ESSAIE (essayer_visuel : il voit son rendu), corrige, puis prépare.
-const TR_VISUEL_MODELES = [
-    'annonce-4x5' => 'une annonce d\'un magasin (fermeture, horaires, travaux, événement) — post Facebook 4:5, la façade du magasin en bas',
-    'annonce-a4' => 'la même annonce en affiche A4 (vitrine, comptoir)',
-    'produit-4x5' => 'un produit ou une offre — post Facebook 4:5, la photo du webshop détourée, le prix en pastille',
-];
-// Les sites de la marque : leurs photos et dessins (façades des magasins, produits) peuvent entrer dans un visuel.
-const TR_VISUEL_SITES = ['atelierby.be', 'www.atelierby.be', 'latelierby.be', 'www.latelierby.be'];
+// meilleur ») : ceux du client, validés par son PDG, en SVG à son design system (réglage visuel.modeles, fichiers dans ses
+// données). Troop part d'un modèle, l'ESSAIE (essayer_visuel : il voit son rendu), corrige, puis prépare.
+/** Les modèles du client : nom → description. */
+function tr_visuel_modeles(): array { return array_column(tr_maison('visuel.modeles'), 'description', 'nom'); }
 const TR_DS_GENERIQUES = ['sans-serif', 'serif', 'cursive', 'inherit'];
 
 /** L'adresse du module Social public (le catalogue du design system, ses images) : le réglage ds_url de la connexion
@@ -88,12 +82,16 @@ function tr_ds(bool $frais = false): array {
 /** Le design system dit à Troop (l'outil design_system_visuels). */
 function tr_ds_texte(): string {
     $ds = tr_ds();
-    $l = ["# Le design system des visuels de L'Atelier By (source : ds-catalogue.js du module Social). RIEN d'autre n'est admis : le serveur refuse le reste.",
+    $l = ["# Le design system des visuels de la marque (source : ds-catalogue.js du module Social). RIEN d'autre n'est admis : le serveur refuse le reste.",
         "Écris un SVG complet, viewBox \"0 0 L H\" (formats : carré 1080×1080, portrait 1080×1350 — le mieux pour Facebook —, story 1080×1920, paysage 1200×630). Rendu en PNG ×2.",
         "## Couleurs (seulement ces codes, en fill/stroke/stop-color ; opacité permise ; none, transparent)"];
     foreach ($ds['palette'] as $hex => $c) $l[] = "- $hex {$c['nom']}" . ($c['ton'] ? " (fond {$c['ton']})" : '');
-    $l[] = "## Polices (font-family exactement ainsi ; aucune autre)";
-    foreach (TR_DS_POLICES as $p) $l[] = "- \"{$p[0]}\" : {$p[1]}";
+    $polices = tr_ds_polices();
+    if (!$polices) $l[] = "## Polices : aucune police réglée pour ce client (réglage visuel.polices). Seules les familles génériques passent (" . implode(', ', TR_DS_GENERIQUES) . ") ; dis au PDG que ses polices manquent.";
+    else {
+        $l[] = "## Polices (font-family exactement ainsi ; aucune autre)";
+        foreach ($polices as $p) $l[] = "- \"{$p['famille']}\"" . (($p['usage'] ?? '') !== '' ? " : {$p['usage']}" : '');
+    }
     $l[] = "## Étiquettes du design system (forme, police, couleur du texte, fond, taille en px, rotation en °, position x/y en % du visuel)";
     foreach ($ds['etiquettes'] as $e) $l[] = "- $e";
     $l[] = "## Logo OFFICIEL (toujours, petit, en bas ou en haut, jamais déformé ; ratio 708×121) : <image href=\"logo-fonce\"/> sur fond clair, <image href=\"logo-clair\"/> sur fond foncé. Sur la Page d'un magasin qui a son propre logo (Marketing → catalogue → boutique), le serveur met le logo du franchisé à sa place, dans la même case : laisse-lui une case assez haute (ratio inconnu, il est centré sans déformation).";
@@ -102,21 +100,25 @@ function tr_ds_texte(): string {
     foreach ($ds['illus'] as $id => $i) $par[$i['cat']][] = "$id ({$i['nom']})";
     foreach ($par as $cat => $ids) $l[] = "- $cat : " . implode(', ', $ids);
     $l[] = "Les illustrations au trait sont foncées : pose-les sur un fond clair (Crème, Beige, Blanc, Abricot) ; sur un fond foncé, une photo ou rien.";
-    $l[] = "## Photos : celles de la médiathèque du Marketing (marketing_module_lire /media-assets : leur url) ou du catalogue du webshop (photos produits en https, *.r2.dev), par leur adresse dans <image href=\"https://…\"/>.";
-    $l[] = "## Modèles éprouvés (PARS D'UN MODÈLE, jamais d'une page blanche : modele_visuel) — " . implode(' ; ', array_map(fn($k, $v) => "$k : $v", array_keys(TR_VISUEL_MODELES), TR_VISUEL_MODELES));
+    $sites = tr_maison('visuel.sites');
+    $l[] = "## Photos : celles de la médiathèque du Marketing (marketing_module_lire /media-assets : leur url) ou du catalogue du webshop (photos produits en https, *.r2.dev)"
+        . ($sites ? ', et celles des sites de la marque (' . implode(', ', $sites) . ')' : '') . ", par leur adresse dans <image href=\"https://…\"/>.";
+    $modeles = tr_visuel_modeles();
+    $l[] = $modeles ? "## Modèles éprouvés (PARS D'UN MODÈLE, jamais d'une page blanche : modele_visuel) : " . implode(' ; ', array_map(fn($k, $v) => "$k : $v", array_keys($modeles), $modeles))
+        : "## Modèles éprouvés : aucun modèle réglé pour ce client (réglage visuel.modeles) ; compose avec le design system seul.";
     $l[] = "## Méthode (comme un directeur artistique) : 1. le modèle qui va ; 2. ses textes changés (courts : raccourcis plutôt que de rapetisser) ; 3. essayer_visuel : REGARDE le rendu — textes qui débordent du cadre ou se chevauchent, vide mal placé, hiérarchie (une chose en grand), photo à fond gris non détourée, langue de la Page ; 4. corrige et réessaie (3 essais au plus) ; 5. alors seulement preparer_post_facebook / preparer_affiche.";
-    $l[] = "## Photos à fond uni (webshop, Médiathèque, dessins du site) : ajoute #detourer à la fin de l'adresse (<image href=\"https://…webp#detourer\"/>, erp-media:12#detourer) : leur fond disparaît. Les photos des produits : landing_lire r=all → catalog → products[].image (avec prix, hook_fr, hook_nl) ; la façade d'un magasin : shops[].illus (sur https://atelierby.be/landing/), son adresse et son téléphone : shops[].";
+    $l[] = "## Photos à fond uni (webshop, Médiathèque, dessins du site) : ajoute #detourer à la fin de l'adresse (<image href=\"https://…webp#detourer\"/>, erp-media:12#detourer) : leur fond disparaît. Les photos des produits : landing_lire r=all → catalog → products[].image (avec prix, hook_fr, hook_nl) ; la façade d'un magasin : shops[].illus (sur le site Landing), son adresse et son téléphone : shops[].";
     $l[] = "## Règles : un seul message ; un titre court et grand ; 3 blocs de texte au plus ; marges de 64 px ; contraste fort (texte clair sur fond foncé et l'inverse) ; pas d'emoji dans le visuel ; le texte en néerlandais ET en français seulement si la Page est bilingue.";
     return implode("\n", $l);
 }
 
 /** Les hôtes dont une photo peut venir : ceux des connexions Marketing (médiathèque), Landing et Social (son design
- *  system compris), les sites de la marque, le catalogue du webshop (R2), et le réglage visuel.hotes. */
+ *  system compris), les sites de la marque (réglage visuel.sites), le catalogue du webshop (R2), et le réglage visuel.hotes. */
 function tr_visuel_hote_admis(string $hote): bool {
     $hote = strtolower($hote);
     if ($hote === '') return false;
     if (preg_match('/^[a-z0-9-]+\.r2\.dev$/', $hote)) return true;
-    $admis = TR_VISUEL_SITES;
+    $admis = tr_maison('visuel.sites');
     foreach (['marketing', 'landing', 'social'] as $t) {
         $c = tr_connexion($t);
         foreach ([$c['url'] ?? '', $c['ds_url'] ?? ''] as $u) if ($u !== '') $admis[] = strtolower((string) parse_url($u, PHP_URL_HOST));
@@ -128,7 +130,7 @@ function tr_visuel_hote_admis(string $hote): bool {
 /** Une image admise → data URI (PNG ou JPEG ; un WebP devient PNG). */
 function tr_visuel_image(string $href, array $ds, ?string $logoFranchise = null): string {
     // « …#detourer » : le fond uni du dessin (celui de ses coins) devient transparent — une façade du site posée sur le fond
-    // du visuel sans rectangle autour (03/12/2026, l'annonce de Halle).
+    // du visuel sans rectangle autour (03/12/2026, une annonce de fermeture).
     $detourer = str_ends_with($href, '#detourer');
     if ($detourer) $href = substr($href, 0, -strlen('#detourer'));
     if (isset($ds['logos'][$href]) && $logoFranchise !== null) $url = $logoFranchise;   // la Page d'un magasin qui a son logo
@@ -139,7 +141,10 @@ function tr_visuel_image(string $href, array $ds, ?string $logoFranchise = null)
         // une adresse écrite par Claude : permise d'abord (https://, sans identifiants ; http:// vers un hôte admis, non),
         // puis d'un hôte admis
         if (!tr_url_permise($href)) throw new InvalidArgumentException("image refusée ($href) : https:// seulement, sans identifiants");
-        if (!tr_visuel_hote_admis((string) parse_url($href, PHP_URL_HOST))) throw new InvalidArgumentException("image refusée ($href) : seulement les logos et illustrations du design system, la médiathèque du Marketing, les photos du catalogue et celles du site de la marque (atelierby.be)");
+        if (!tr_visuel_hote_admis((string) parse_url($href, PHP_URL_HOST))) {
+            $sites = tr_maison('visuel.sites');
+            throw new InvalidArgumentException("image refusée ($href) : seulement les logos et illustrations du design system, la médiathèque du Marketing, les photos du catalogue et celles des sites de la marque" . ($sites ? ' (' . implode(', ', $sites) . ')' : ''));
+        }
         $url = $href;
     } else throw new InvalidArgumentException("image inconnue : « $href » (un id d'illustration ds-…, logo-fonce, logo-clair, erp-media:<id> de la Médiathèque de l'ERP, ou une photo de la médiathèque)");
     $ch = curl_init($url);
@@ -202,7 +207,7 @@ function tr_visuel_verifier(string $svg, ?string $logoFranchise = null, array $f
     $taille = count($vb) === 4 ? [(int) $vb[2], (int) $vb[3]] : [0, 0];
     if (!in_array($taille, array_values($formats), true)) throw new InvalidArgumentException('format refusé : viewBox ' . implode(' ou ', array_map(fn($f) => '"0 0 ' . $f[0] . ' ' . $f[1] . '"', array_values($formats))));
     $racine->setAttribute('width', (string) ($dimensions[0] ?? $taille[0])); $racine->setAttribute('height', (string) ($dimensions[1] ?? $taille[1]));
-    $polices = array_map('strtolower', array_merge(array_column(TR_DS_POLICES, 0), TR_DS_GENERIQUES));
+    $polices = array_map('strtolower', array_merge(array_column(tr_ds_polices(), 'famille'), TR_DS_GENERIQUES));
     $palette = array_keys($ds['palette']);
     $fautes = [];
     $couleur = function (string $v, string $ou) use ($palette, &$fautes): void {
@@ -249,13 +254,13 @@ function tr_visuel_verifier(string $svg, ?string $logoFranchise = null, array $f
 
 /**
  * Rend le visuel : PNG ×2 (un post), ou PDF (l'affiche, aux dimensions données : '210mm', '297mm'), ou PNG ×$zoom ;
- * rsvg-convert et les polices de la marque. Rend [octets, largeur, hauteur] (en pixels du rendu ; ceux du viewBox en PDF).
+ * rsvg-convert et les polices du client. Rend [octets, largeur, hauteur] (en pixels du rendu ; ceux du viewBox en PDF).
  */
 function tr_visuel_rendre(string $svg, ?string $logoFranchise = null, array $formats = TR_DS_FORMATS, string $sortie = 'png', ?array $dimensions = null, float $zoom = 2.0): array {
     [$pret, [$l, $h]] = tr_visuel_verifier($svg, $logoFranchise, $formats, $sortie === 'pdf' ? $dimensions : null);
     $outil = trim((string) shell_exec('command -v rsvg-convert 2>/dev/null'));
     if ($outil === '') throw new RuntimeException('rendu des visuels indisponible : rsvg-convert absent du serveur (paquet librsvg2-bin)');
-    $polices = tr_visuel_fontconfig();   // celle du client : ses polices seulement (et celles du code)
+    $polices = tr_visuel_fontconfig();   // celle du client : ses polices seulement
     $tmp = sys_get_temp_dir() . '/troop-visuel-' . bin2hex(random_bytes(6));
     @mkdir($tmp, 0700, true);
     file_put_contents("$tmp/visuel.svg", $pret);
@@ -273,17 +278,14 @@ function tr_visuel_rendre(string $svg, ?string $logoFranchise = null, array $for
 }
 
 /**
- * La configuration de fontconfig des rendus du client courant (lot 2, tâche 6) : <donnees>/clients/<client>/rendu/
- * fonts.conf. Elle ne voit que les polices de ce client (<donnees>/clients/<client>/polices) et celles livrées avec le
- * code (trooper/visuel/polices, jusqu'à ce que la tâche 7 en fasse un réglage) : ni celles du système, ni celles d'un
- * autre client. Son cache est à elle (rendu/cache). Réécrite seulement quand elle change, et d'un coup (un rendu en
- * cours ne lit jamais un fichier à moitié écrit). Rend son chemin.
+ * La configuration de fontconfig des rendus du client courant (lot 2, tâches 6 et 7) : <donnees>/clients/<client>/rendu/
+ * fonts.conf. Elle ne voit que les polices de ce client (<donnees>/clients/<client>/polices, celles de son réglage
+ * visuel.polices) : ni celles du système, ni celles d'un autre client. Son cache est à elle (rendu/cache). Réécrite
+ * seulement quand elle change, et d'un coup (un rendu en cours ne lit jamais un fichier à moitié écrit). Rend son chemin.
  */
 function tr_visuel_fontconfig(): string {
     $rendu = tr_donnees('rendu');
     $dirs = [tr_donnees('polices')];
-    $code = realpath(__DIR__ . '/../visuel/polices');
-    if ($code !== false) $dirs[] = $code;
     $x = fn(string $v): string => htmlspecialchars($v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     $xml = "<?xml version=\"1.0\"?>\n<fontconfig>" . implode('', array_map(fn($d) => '<dir>' . $x($d) . '</dir>', $dirs))
         . '<cachedir>' . $x("$rendu/cache") . "</cachedir><config></config></fontconfig>\n";
@@ -299,7 +301,7 @@ function tr_visuel_fontconfig(): string {
 }
 
 /**
- * L'AFFICHE A4 (03/12/2026, Sam : « ça doit être le Trooper », devant l'annonce de fermeture de Halle faite à la main :
+ * L'AFFICHE A4 (03/12/2026, Sam : « ça doit être le Trooper », devant une annonce de fermeture faite à la main :
  * affiche A4 en PDF, visuel Facebook 4:5, post programmé sur la Page du magasin, en néerlandais). Troop la compose en SVG
  * au design system (viewBox 0 0 1240 1754), le serveur la vérifie comme un visuel, la rend en PDF A4 (210 × 297 mm) et en
  * aperçu PNG, et la range dans les données de son client (donnees/clients/<client>/affiches/). Rien n'est envoyé ni
@@ -326,12 +328,15 @@ function tr_affiche_preparer(array $in, array $ctx): array {
     return ["Affiche #$id prête : A4 (210 × 297 mm) en PDF, " . intdiv(strlen($pdf), 1024) . " Ko, et son aperçu. Le PDG la voit sous ta réponse et la télécharge ; rien n'est envoyé ni imprimé.", false];
 }
 
-/** Un modèle éprouvé (son SVG), ou la liste des modèles. */
+/** Un modèle éprouvé du client (son SVG, pris dans ses données), ou la liste de ses modèles. Seul un nom de la liste
+ *  (réglage visuel.modeles : a-z, 0-9, tirets) mène à un fichier. */
 function tr_visuel_modele(string $nom): array {
-    if (!isset(TR_VISUEL_MODELES[$nom])) return ['Modèles : ' . implode(' ; ', array_map(fn($k, $v) => "$k ($v)", array_keys(TR_VISUEL_MODELES), TR_VISUEL_MODELES)), $nom !== ''];
-    $svg = (string) @file_get_contents(dirname(__DIR__) . "/visuel/modeles/$nom.svg");
-    if ($svg === '') return ["modèle $nom absent du serveur", true];
-    return ["Le modèle $nom (" . TR_VISUEL_MODELES[$nom] . ") — copie-le, change ses textes et ses images, puis essayer_visuel :\n$svg", false];
+    $modeles = tr_visuel_modeles();
+    if (!$modeles) return ['aucun modèle réglé pour ce client (réglage visuel.modeles) : compose avec le design system seul (design_system_visuels)', $nom !== ''];
+    if (!isset($modeles[$nom])) return ['Modèles : ' . implode(' ; ', array_map(fn($k, $v) => "$k ($v)", array_keys($modeles), $modeles)), $nom !== ''];
+    $svg = (string) @file_get_contents(tr_donnees('modeles') . "/$nom.svg");
+    if ($svg === '') return ["modèle $nom absent des données du client", true];
+    return ["Le modèle $nom ({$modeles[$nom]}) : copie-le, change ses textes et ses images, puis essayer_visuel :\n$svg", false];
 }
 
 /**
@@ -355,22 +360,31 @@ function tr_visuel_essayer(array $in): array {
         'data' => base64_encode($jpg !== '' ? $jpg : $png)]]], false];
 }
 
-/** L'essai du déploiement : le design system lu, les polices de la marque trouvées, un visuel rendu. */
+/** L'essai du déploiement : le design system lu, les polices du client trouvées, un visuel rendu, ses modèles rendus. */
 function tr_visuel_essai(): string {
     $ds = tr_ds(true);
-    $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350"><rect width="1080" height="1350" fill="#8D1D2C"/>'
-        . '<text x="540" y="600" text-anchor="middle" font-family="GC VANK" font-size="120" fill="#F5EFE4">ESSAI</text>'
-        . '<text x="540" y="700" text-anchor="middle" font-family="Gotham Light" font-size="40" fill="#F5EFE4">Troop</text>'
-        . '<image href="logo-clair" x="390" y="1210" width="300" height="51"/></svg>';
+    $x = fn(string $v): string => htmlspecialchars($v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    $polices = array_column(tr_ds_polices(), 'famille');
+    $titre = $polices[0] ?? 'sans-serif'; $texte = $polices[1] ?? $titre;
+    // un fond foncé et un texte clair de SA palette (le ton que donne le catalogue), sinon ses deux premières couleurs
+    $tons = array_column($ds['palette'], 'ton');
+    $hex = array_keys($ds['palette']);
+    $i = array_search('fonce', $tons, true); $j = array_search('clair', $tons, true);
+    $fond = $hex[$i === false ? 0 : $i]; $clair = $hex[$j === false ? (count($hex) > 1 ? 1 : 0) : $j];
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350"><rect width="1080" height="1350" fill="' . $fond . '"/>'
+        . '<text x="540" y="600" text-anchor="middle" font-family="' . $x($titre) . '" font-size="120" fill="' . $clair . '">ESSAI</text>'
+        . '<text x="540" y="700" text-anchor="middle" font-family="' . $x($texte) . '" font-size="40" fill="' . $clair . '">Troop</text>'
+        . (isset($ds['logos']['logo-clair']) ? '<image href="logo-clair" x="390" y="1210" width="300" height="51"/>' : '') . '</svg>';
     $t = microtime(true);
     [$png, $l, $h] = tr_visuel_rendre($svg);
     $modeles = [];
-    foreach (array_keys(TR_VISUEL_MODELES) as $nom) {   // les modèles éprouvés, rendus pour de vrai (leurs images comprises)
-        try { tr_visuel_rendre((string) file_get_contents(dirname(__DIR__) . "/visuel/modeles/$nom.svg"), null, $nom === 'annonce-a4' ? TR_DS_A4 : TR_DS_FORMATS, 'png', null, 0.25); $modeles[] = "$nom ✓"; }
+    foreach (array_keys(tr_visuel_modeles()) as $nom) {   // les modèles éprouvés, rendus pour de vrai (leurs images comprises)
+        try { tr_visuel_rendre((string) @file_get_contents(tr_donnees('modeles') . "/$nom.svg"), null, array_merge(TR_DS_FORMATS, TR_DS_A4), 'png', null, 0.25); $modeles[] = "$nom ✓"; }
         catch (Throwable $e) { $modeles[] = "$nom ✗ " . mb_substr(tr_sans_secret($e->getMessage()), 0, 160); }
     }
-    return sprintf('visuels : design system lu (%d illustrations, %d couleurs, %d logos), rendu %d×%d en %.1f s (%d Ko) ; modèles : %s',
-        count($ds['illus']), count($ds['palette']), count($ds['logos']), $l, $h, microtime(true) - $t, intdiv(strlen($png), 1024), implode(', ', $modeles));
+    return sprintf('visuels : design system lu (%d illustrations, %d couleurs, %d logos), %s, rendu %d×%d en %.1f s (%d Ko) ; modèles : %s',
+        count($ds['illus']), count($ds['palette']), count($ds['logos']), $polices ? count($polices) . ' police(s) du client' : 'aucune police réglée', $l, $h,
+        microtime(true) - $t, intdiv(strlen($png), 1024), $modeles ? implode(', ', $modeles) : 'aucun');
 }
 
 /**

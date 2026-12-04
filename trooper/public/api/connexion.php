@@ -18,6 +18,7 @@ tr_api(function () {
             try { $moi = tr_connecter_erp((string) ($in['realm'] ?? ''), (string) $in['telephone'], (string) ($in['mot_de_passe'] ?? ''), (string) ($in['client'] ?? '')); }
             catch (InvalidArgumentException $e) { tr_erreur($e->getMessage(), $e->getCode() === 400 ? 400 : 401); }
             catch (PDOException $e) { throw $e; }   // la base : tr_api, 503
+            catch (TrSansErp $e) { tr_erreur($e->getMessage(), 502); }   // le client n'a pas d'adresse d'ERP (réglage erp.url)
             catch (RuntimeException $e) { error_log('trooper connexion : ' . tr_sans_secret($e->getMessage())); tr_erreur("l'ERP ne répond pas", 502); }
             tr_json(['connecte' => true, 'moi' => tr_moi_public()]);
         }

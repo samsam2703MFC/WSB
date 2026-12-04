@@ -183,6 +183,7 @@ return [
     'pass'    => '$mdp',
     'donnees' => '$R/donnees',
     'cles'    => '$R/cles',
+    // 'fuseau_defaut' => '…',   // un nom IANA : le fuseau de la plateforme et des clients sans réglage fuseau (UTC sans lui)
 ];
 PHP
     poser "$t" "$R/config.php"

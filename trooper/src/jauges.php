@@ -64,7 +64,8 @@ const TR_JAUGE_BIBLIOTHEQUE = [
 ];
 
 /** Version 0 : seulement ce qui se lit sûrement (l'objectif du jour de l'accueil ; les routes du cockpit que lisent déjà les
- *  contrôles de départ et l'écran des réclamations). Les autres postes se règlent au back office. */
+ *  contrôles de départ et l'écran des réclamations). Les autres postes se règlent au back office. Le logiciel du cockpit :
+ *  seulement chez un client qui a sa connexion (tr_jauges_defaut, lot 2 tâche 7). */
 const TR_JAUGES_DEFAUT = [
     'assistant-direction' => [
         ['id' => 'objectif', 'indicateur' => 'Le réseau atteint-il l\'objectif du jour ?', 'source' => 'objectif', 'chemin' => '', 'liste' => '', 'groupe' => '', 'filtre' => '',
@@ -231,19 +232,23 @@ function tr_jauge_normale(array $j, int $i = 0): array {
     return $j;
 }
 
+/** Les questions d'origine des postes (TR_JAUGES_DEFAUT) : seulement avec la connexion au cockpit, qu'elles lisent. */
+function tr_jauges_defaut(): array { return tr_a_connexion('cockpit') ? TR_JAUGES_DEFAUT : []; }
+
 /** Les indicateurs de chaque poste : poste → liste (vide : pas d'indicateur, il juge sur sa fiche). */
 function tr_jauges(): array {
+    $defaut = tr_jauges_defaut();
     $r = json_decode((string) tr_reglage('humeurs.jauges', '{}'), true) ?: [];
     $out = [];
     foreach (array_keys(TR_ROLES) as $role) {
-        $l = array_key_exists($role, $r) ? $r[$role] : (TR_JAUGES_DEFAUT[$role] ?? []);
+        $l = array_key_exists($role, $r) ? $r[$role] : ($defaut[$role] ?? []);
         if (is_array($l) && $l !== [] && !array_is_list($l)) $l = [$l];   // l'ancien format : une jauge seule
         $l = is_array($l) ? array_values(array_filter($l, 'is_array')) : [];
         // les questions d'origine (la liste grandit : « remplis les tableaux de tous les postes ») rejoignent un tableau déjà réglé,
         // sauf celles que le PDG a retirées (`humeurs.jauges.retirees`)
         if (array_key_exists($role, $r)) {
             $ids = array_column($l, 'id'); $ret = tr_jauges_retirees()[$role] ?? [];
-            foreach (TR_JAUGES_DEFAUT[$role] ?? [] as $d) if (!in_array($d['id'], $ids, true) && !in_array($d['id'], $ret, true)) $l[] = $d;
+            foreach ($defaut[$role] ?? [] as $d) if (!in_array($d['id'], $ids, true) && !in_array($d['id'], $ret, true)) $l[] = $d;
         }
         $l = array_map('tr_jauge_reparee', $l);
         $out[$role] = array_map('tr_jauge_normale', $l, array_keys($l));
@@ -261,7 +266,7 @@ const TR_JAUGES_REPAREES = [
 function tr_jauge_reparee(array $j): array {
     $r = TR_JAUGES_REPAREES[$j['id'] ?? ''] ?? null;
     if (!$r || ($j['chemin'] ?? '') !== $r['ancien']['chemin'] || ($j['champ'] ?? '') !== $r['ancien']['champ']) return $j;
-    $d = null; foreach (TR_JAUGES_DEFAUT as $l) foreach ($l as $x) if ($x['id'] === $j['id']) $d = $x;
+    $d = null; foreach (tr_jauges_defaut() as $l) foreach ($l as $x) if ($x['id'] === $j['id']) $d = $x;
     if (!$d) return $j;
     foreach (['source', 'chemin', 'liste', 'groupe', 'filtre', 'champ', 'agregat'] as $k) $j[$k] = $d[$k];
     if ((float) ($j['haut'] ?? 0) === $r['points'][0] && (float) ($j['bas'] ?? 0) === $r['points'][1]) { $j['haut'] = $d['haut']; $j['bas'] = $d['bas']; }
@@ -407,7 +412,7 @@ function tr_jauge_ecrire(string $role, array $in): string {
 
 function tr_jauge_supprimer(string $role, string $id): void {
     if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException('poste inconnu');
-    if (in_array($id, array_column(TR_JAUGES_DEFAUT[$role] ?? [], 'id'), true)) {   // une question d'origine retirée ne revient pas
+    if (in_array($id, array_column(tr_jauges_defaut()[$role] ?? [], 'id'), true)) {   // une question d'origine retirée ne revient pas
         $r = tr_jauges_retirees(); $r[$role] = array_values(array_unique([...($r[$role] ?? []), $id]));
         tr_reglage_ecrire('humeurs.jauges.retirees', json_encode($r));
     }
@@ -483,7 +488,7 @@ function tr_jauge_lire_partie(array $c): array {
                 if ($l['shop'] !== null) $vus[] = (int) $l['shop'];
             }
             // un compte (#…) : un magasin ouvert absent de la liste filtrée en a zéro — reconnu par son nom ou par son numéro
-            // (une liste qui nomme les magasins en court, « Halle », mais porte leur numéro : pas de doublon « Atelier by - Halle »)
+            // (une liste qui nomme les magasins en court, « Ville », mais porte leur numéro : pas de doublon « Marque - Ville »)
             if (str_starts_with($c['champ'], '#')) foreach (tr_ctrl_magasins() as $s) if (!isset($r['magasins'][$s['nom']]) && !in_array((int) $s['id'], $vus, true)) $r['magasins'][$s['nom']] = 0.0;
             ksort($r['magasins'], SORT_NATURAL | SORT_FLAG_CASE);
             $v = array_values($r['magasins']);
@@ -660,11 +665,11 @@ function tr_jauge_texte(string $role, bool $frais = false): string {
 /** Pour le back office : chaque poste, ses questions « chiffre » (et celles d'origine), ses pondérations des oui / non,
  *  son échelle, la dernière mesure. */
 function tr_jauges_bo(): array {
-    $out = []; $pd = json_decode((string) tr_reglage('humeurs.ctrl', '{}'), true) ?: [];
+    $out = []; $pd = json_decode((string) tr_reglage('humeurs.ctrl', '{}'), true) ?: []; $defaut = tr_jauges_defaut();
     foreach (tr_jauges() as $role => $js) {
         $c = json_decode((string) tr_reglage("humeurs.mesure.$role", ''), true); $e = tr_echelle($role);
         $out[$role] = ['lignes' => array_map(static fn($j) => $j + ['valeurs' => tr_jauge_valeurs($j, $e)], $js),
-            'defaut' => array_map('tr_jauge_normale', TR_JAUGES_DEFAUT[$role] ?? []), 'echelle' => $e,
+            'defaut' => array_map('tr_jauge_normale', $defaut[$role] ?? []), 'echelle' => $e,
             'ctrl' => array_map(static fn($x) => tr_ctrl_ponderation((int) $x['id']), array_column(tr_controles($role), null, 'id')),
             'mesure' => is_array($c) && isset($c['questions']) ? $c : null];
     }

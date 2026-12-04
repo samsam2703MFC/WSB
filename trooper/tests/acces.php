@@ -21,7 +21,7 @@ function ok(string $quoi, bool $vrai, string $detail = ''): void {
 $tmp = tr_test_config('acces');
 $site = dirname(__DIR__) . '/public';
 [$pe, $ps, $pc, $pk, $pp] = [18944, 18945, 18946, 18947, 18949];
-putenv("TROOPER_ERP_URL=http://127.0.0.1:$pe/api/v1");
+tr_reglage_ecrire('erp.url', "http://127.0.0.1:$pe/api/v1");   // l'adresse de l'ERP : un réglage du client (lot 2, tâche 7)
 putenv("TROOPER_ANTHROPIC_URL=http://127.0.0.1:$pc");
 putenv("FAUX_JOURNAL=$tmp/claude.jsonl");
 putenv("FAUX_ERP_JOURNAL=$tmp/erp.jsonl");
@@ -256,6 +256,7 @@ ok('un deuxième client sans téléphone de dirigeant, le premier actif : refus�
     $refusCreer === 'un autre client est actif : le téléphone du dirigeant est obligatoire (son numéro de connexion à l\'ERP, +32…)'
     && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients') === 1 && (int) tr_val_brut("SELECT COUNT(*) FROM ai_tro_personnes WHERE nom = 'Dirigeant'") === 1, $refusCreer);
 $c2 = tr_client_creer('Client 2', 'client-2', '0470 00 00 05');
+tr_client_fixer($c2); tr_reglage_ecrire('erp.url', "http://127.0.0.1:$pe/api/v1"); tr_client_fixer(1);   // son ERP : un réglage à lui (tâche 7)
 ok('un client créé a son dirigeant (une personne « Dirigeant », profil pdg)', (int) tr_val_brut("SELECT COUNT(*) FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg' AND actif = 1 AND nom = 'Dirigeant'", [$c2]) === 1);
 $dir2 = tr_un_brut("SELECT id, telephone FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg'", [$c2]);
 ok('… à son téléphone normalisé comme à la connexion, que le réglage acces.pdg du client 2 tient aussi', $dir2['telephone'] === '+32470000005'

@@ -6,7 +6,7 @@
 // 2 px de blanc entre elles, texte de 9,5 px, grille en filet ; une bulle au survol.
 (function () {
   'use strict';
-  // Le design system de L'Atelier By (docs/DESIGN_SYSTEM.md §3 ; Sam : « les graphiques gardés via le design system ») :
+  // Le design system du thème (docs/DESIGN_SYSTEM.md §3 ; Sam : « les graphiques gardés via le design system ») :
   // les séries prennent les couleurs d'identification, dans cet ordre (validé : CVD et vision normale, contraste 3:1) —
   // --chart-real, --chart-goal, Google, Newsletter, Instagram ; jamais les couleurs d'état (vert, or, rouge d'arrêt).
   const COULEURS = ['#B03048', '#1B6FA8', '#1E8E3E', '#6B4FBB', '#D6286F'];

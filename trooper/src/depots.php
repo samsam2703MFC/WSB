@@ -17,22 +17,21 @@ const TR_EXT_BINAIRES = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'ico', 'bm
     'exe', 'dll', 'so', 'dylib', 'bin', 'class', 'pyc', 'o', 'a', 'apk', 'ipa', 'keystore', 'jks', 'p12', 'pfx', 'sqlite', 'db', 'heic', 'mpg'];
 const TR_TAILLE_MAX_FICHIER = 600_000;
 
-/** Tous les dépôts de l'entreprise (28/11/2026, Sam : « relie aussi les autres repos à Troop ») : [nom, privé].
- *  Les publics se lisent sans jeton (API GitHub anonyme) ; les privés attendent un jeton (roue de Troop, ou GITHUB_TOKEN). */
-const TR_DEPOTS_CONNUS = [
-    ['samsam2703MFC/WSB', 0], ['samsam2703MFC/consultant_BO', 0], ['samsam2703MFC/landing', 1], ['samsam2703MFC/marketing', 0],
-    ['samsam2703MFC/atelier-espace-candidat', 1], ['samsam2703MFC/signage', 1], ['samsam2703MFC/pwa_kitchen', 0], ['samsam2703MFC/social', 0],
-    ['samsam2703MFC/WebShop', 0], ['samsam2703MFC/latelier-by-pwa', 1], ['samsam2703MFC/pwa_consultant', 0], ['samsam2703MFC/production', 0],
-    ['samsam2703MFC/production_erp', 0], ['samsam2703MFC/back_office_ws_franchisee', 0], ['samsam2703MFC/pwa_sales_tablet', 0],
-    ['samsam2703MFC/back_office_ws_franchisor', 0], ['samsam2703MFC/msc', 0], ['samsam2703MFC/supplier_atl', 0], ['samsam2703MFC/scouting', 0],
-    ['samsam2703MFC/merisu_custom', 0], ['samsam2703MFC/landing_tfb', 0], ['samsam2703MFC/pwa_delivery', 0],
-    ['ThaiZu/TFB-WebShop', 0], ['ThaiZu/TFB-Kitchen', 0], ['ThaiZu/ProductionApp', 1], ['ThaiZu/TFB-Employee', 1], ['ThaiZu/TFB-Supplier', 0], ['ThaiZu/TFB-Owner', 0],
-];
+/** Les dépôts de l'entreprise que Troop connaît sans jeton (28/11/2026, Sam : « relie aussi les autres repos à Troop ») :
+ *  ceux du client (réglage depots.connus, lot 2 tâche 7 : [{"nom": "compte/depot", "prive": …}], src/maison.php). Les
+ *  publics se lisent sans jeton (API GitHub anonyme) ; les privés attendent un jeton (la roue de Troop). */
+function tr_depots_connus_regles(): array { return tr_maison('depots.connus'); }
+
+/** Les comptes GitHub de ces dépôts (pour l'aide de la page : un jeton par compte). */
+function tr_depots_comptes(): array {
+    return array_values(array_unique(array_map(static fn($d) => explode('/', $d['nom'], 2)[0], tr_depots_connus_regles())));
+}
 
 /** Les dépôts connus que les jetons n'ont pas déjà listés : publics lus sans jeton, privés notés « jeton manquant ». */
 function tr_depots_connus(array $vus): int {
     $n = 0;
-    foreach (TR_DEPOTS_CONNUS as [$nom, $prive]) {
+    foreach (tr_depots_connus_regles() as ['nom' => $nom, 'prive' => $prive]) {
+        $prive = $prive ? 1 : 0;
         if (isset($vus[$nom]) || tr_val('SELECT id FROM ai_tro_depots WHERE client_id = ? AND LOWER(nom_complet) = LOWER(?) AND jeton >= 0', [tr_client(), $nom])) continue;
         [$compte, $court] = explode('/', $nom, 2);
         $l = ['compte' => $compte, 'nom' => $court, 'prive' => $prive, 'jeton' => -1, 'maj' => tr_maintenant()];
@@ -50,13 +49,11 @@ function tr_depots_connus(array $vus): int {
     return $n;
 }
 
-/** Les jetons GitHub (un par compte : samsam2703MFC, ThaiZu…). */
+/** Les jetons GitHub du client (un par compte), ceux de la roue seulement : l'environnement du serveur n'en donne pas
+ *  (lot 2, tâche 7 : un jeton de l'environnement serait celui de tous les clients). */
 function tr_jetons_github(): array {
     $j = json_decode((string) tr_reglage('github.jetons', '[]'), true);
-    $out = array_values(array_filter(array_map('trim', is_array($j) ? $j : []), fn($x) => $x !== ''));
-    $env = trim((string) getenv('GITHUB_TOKEN'));
-    if ($env !== '' && !in_array($env, $out, true)) $out[] = $env;
-    return $out;
+    return array_values(array_filter(array_map('trim', is_array($j) ? $j : []), fn($x) => $x !== ''));
 }
 
 function tr_gh(string $methode, string $chemin, ?array $corps = null, int $jeton = 0, bool $brut = false): array {

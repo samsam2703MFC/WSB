@@ -112,22 +112,23 @@ function tr_el_voix_choisie(): string {
     return $id;
 }
 
-/** Les mots que Scribe doit reconnaître : ceux de la maison, puis ceux de la roue (ecoute.mots, virgules ou lignes). */
-const TR_ECOUTE_MOTS = ['Troop', 'Trooper', "L'Atelier by", 'franchisé', 'franchisés', 'franchiseur', 'SMSAPI', 'ElevenLabs', 'cockpit', 'back office', 'WSB'];
+/** Les mots que Scribe doit reconnaître chez tous les clients : Troop lui-même et ses outils. Ceux d'une maison sont à
+ *  elle (réglage ecoute.mots_maison, lot 2 tâche 7), puis viennent ceux de la roue (ecoute.mots, virgules ou lignes). */
+const TR_ECOUTE_COMMUNS = ['Troop', 'Trooper', 'SMSAPI', 'ElevenLabs'];
 /** Le budget de Scribe : 5 000 jetons pour tous les mots (mesuré : 1 000 mots refusés, 300 acceptés sans ralentir).
  *  ~2,5 caractères par jeton : 10 000 caractères laissent de la marge. */
 const TR_ECOUTE_BUDGET = 10000;
 
 /**
- * Les mots que Scribe doit reconnaître, par priorité : ceux de la maison, ceux de la roue (ecoute.mots), puis ceux du
- * cockpit relus chaque jour (ecoute.mots_auto : magasins, franchisés, consultants, catégories, fournisseurs,
- * produits), jusqu'au budget. $budget : pour réessayer avec moins quand Scribe refuse.
+ * Les mots que Scribe doit reconnaître, par priorité : les communs, ceux de la maison (ecoute.mots_maison), ceux de la
+ * roue (ecoute.mots), puis ceux que ses sources rendent, relus chaque jour (ecoute.mots_auto : les noms de ses magasins,
+ * franchisés, produits…), jusqu'au budget. $budget : pour réessayer avec moins quand Scribe refuse.
  */
 function tr_ecoute_mots(int $budget = TR_ECOUTE_BUDGET): array {
     $plus = preg_split('/[,;\n]+/u', (string) tr_reglage('ecoute.mots', '')) ?: [];
     $auto = json_decode((string) tr_reglage('ecoute.mots_auto', '[]'), true) ?: [];
     $out = []; $vus = []; $taille = 0;
-    foreach (array_merge(TR_ECOUTE_MOTS, $plus, $auto) as $m) {
+    foreach (array_merge(TR_ECOUTE_COMMUNS, tr_maison('ecoute.mots_maison'), $plus, $auto) as $m) {
         $m = trim((string) preg_replace('/\s+/u', ' ', (string) $m));
         $k = mb_strtolower($m);
         if ($m === '' || mb_strlen($m) > 50 || mb_strlen($m) < 2 || isset($vus[$k])) continue;
@@ -137,16 +138,10 @@ function tr_ecoute_mots(int $budget = TR_ECOUTE_BUDGET): array {
     return $out;
 }
 
-/** Les sources du cockpit pour les mots de Scribe (28/11/2026, Sam : « rajoute tous les termes : noms de magasins,
- *  produits, catégories, franchisés, consultants, fournisseurs »). [famille, chemin, liste où chercher, champs]. */
-const TR_ECOUTE_SOURCES = [
-    ['magasins', '/stores', '', ['nom', 'zone']],
-    ['franchisés', '/stores', '', ['fr']],
-    ['consultants', '/consultants', '', ['nom']],
-    ['catégories', '/produits/parametrage/liste', 'produits', ['cat'], ['rafraichir' => '1']],
-    ['fournisseurs', '/fournisseurs', '', ['nom']],
-    ['produits', '/produits/parametrage/liste', 'produits', ['nom'], ['rafraichir' => '1']],
-];
+/** Les sources des mots de Scribe (28/11/2026, Sam : « rajoute tous les termes : noms de magasins, produits,
+ *  catégories, franchisés, consultants, fournisseurs ») : celles du client (réglage ecoute.sources, src/maison.php),
+ *  par priorité, chacune [connexion, chemin, champ, priorite, famille, liste ?, parametres ?]. Aucune sans réglage. */
+function tr_ecoute_sources(): array { return tr_maison('ecoute.sources'); }
 
 /** Les valeurs des champs $champs dans une réponse JSON (en profondeur ; un élément « actif: false » est sauté). */
 function tr_mots_extraire($j, array $champs): array {
@@ -168,19 +163,22 @@ function tr_mots_extraire($j, array $champs): array {
  * famille. Une source en panne n'empêche pas les autres ; les mots déjà connus restent si tout tombe.
  */
 function tr_ecoute_mots_relire(): array {
-    if (!tr_a_connexion('cockpit')) return [];
+    $sources = tr_ecoute_sources();
+    if (!$sources || !tr_a_connexion('cockpit')) return [];   // la seule connexion des sources aujourd'hui (src/maison.php)
     tr_reglage_ecrire('ecoute.mots_auto_le', tr_maintenant());   // même en cas d'échec : pas de relance en boucle
     $cache = []; $mots = []; $comptes = []; $erreurs = []; $fiches = null;
-    foreach (TR_ECOUTE_SOURCES as $src) {
-        [$famille, $chemin, $liste, $champs] = $src;
-        if (!array_key_exists($chemin, $cache)) {
+    foreach ($sources as $src) {
+        $famille = $src['famille']; $chemin = $src['chemin']; $liste = $src['liste'] ?? ''; $champs = [$src['champ']];
+        $params = $src['parametres'] ?? [];
+        $k = $chemin . '?' . http_build_query($params);
+        if (!array_key_exists($k, $cache)) {
             try {
-                [$code, $corps] = tr_cockpit_api('GET', $chemin, $src[4] ?? [], null, 'cockpit', 300);   // la liste fraîche des produits : jusqu'à 2 min
-                $cache[$chemin] = $code === 200 ? json_decode($corps, true) : null;
+                [$code, $corps] = tr_cockpit_api('GET', $chemin, $params, null, 'cockpit', 300);   // une liste fraîche (les produits) : jusqu'à 2 min
+                $cache[$k] = $code === 200 ? json_decode($corps, true) : null;
                 if ($code !== 200) $erreurs[] = "$chemin : HTTP $code";
-            } catch (Throwable $e) { $cache[$chemin] = null; $erreurs[] = "$chemin : " . $e->getMessage(); }
+            } catch (Throwable $e) { $cache[$k] = null; $erreurs[] = "$chemin : " . $e->getMessage(); }
         }
-        $j = $cache[$chemin];
+        $j = $cache[$k];
         if (!is_array($j)) continue;
         if (isset($j['data']) && is_array($j['data'])) $j = $j['data'];
         if ($liste !== '') $j = $j[$liste] ?? [];
@@ -190,7 +188,7 @@ function tr_ecoute_mots_relire(): array {
             $fiches = ['fiches' => count($l), 'actives' => count(array_filter($l, fn($x) => ($x['actif'] ?? true) !== false))];
         }
         $v = array_values(array_unique(tr_mots_extraire($j, $champs)));
-        $comptes[$famille] = count($v);
+        $comptes[$famille] = ($comptes[$famille] ?? 0) + count($v);
         array_push($mots, ...$v);
     }
     if ($mots) tr_reglage_ecrire('ecoute.mots_auto', json_encode(array_values(array_unique($mots)), JSON_UNESCAPED_UNICODE));
@@ -200,7 +198,7 @@ function tr_ecoute_mots_relire(): array {
 
 /** Relance la relecture en tâche de fond si elle a plus d'un jour (ou jamais faite). */
 function tr_ecoute_mots_a_jour(bool $forcer = false): void {
-    if (!tr_a_connexion('cockpit')) return;
+    if (!tr_a_connexion('cockpit') || !tr_ecoute_sources()) return;
     $le = (string) tr_reglage('ecoute.mots_auto_le', '');
     if (!$forcer && (getenv('TROOPER_SANS_SYNCHRO_AUTO') === '1' || ($le !== '' && strtotime($le) > time() - 86400))) return;
     tr_reglage_ecrire('ecoute.mots_auto_le', tr_maintenant());

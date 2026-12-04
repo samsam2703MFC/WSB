@@ -508,7 +508,7 @@ $routeur = "$tmp/api_panne.php";
 file_put_contents($routeur, '<?php
 declare(strict_types=1);
 $cas = (string) ($_GET["cas"] ?? "");
-if ($cas === "erp") { putenv("TROOPER_ERP_URL=http://127.0.0.1:9/api/v1"); require ' . var_export(dirname(__DIR__) . '/public/api/connexion.php', true) . '; return true; }
+if ($cas === "erp") { require ' . var_export(dirname(__DIR__) . '/public/api/connexion.php', true) . '; return true; }
 require ' . var_export(dirname(__DIR__) . '/src/tout.php', true) . ';
 tr_api(function () use ($cas) {
     match ($cas) {
@@ -539,8 +539,16 @@ ok('tr_api, une panne (RuntimeException, TypeError) : 500 « erreur du serveur �
     && $c2 === 500 && $r2 === '{"erreur":"erreur du serveur"}', "$c $r / $c2 $r2");
 [$c, $r] = $brut('saisie');
 ok('tr_api, un refus voulu (InvalidArgumentException) : son message reste', $c === 500 && (json_decode($r, true)['erreur'] ?? '') === 'erreur du serveur : nom : 1 à 120 caractères', "$c $r");
+// l'adresse de l'ERP est un réglage de chaque client (lot 2, tâche 7) : ici, un port fermé
+$fixe = tr_client();
+$erpDe = function (?string $url) use ($fixe): void { foreach (tr_clients_actifs() as $cl) { tr_client_fixer($cl); tr_reglage_ecrire('erp.url', $url); } tr_client_fixer($fixe); };
+$erpDe('http://127.0.0.1:9/api/v1');
 [$c, $r] = $brut('erp', ['realm' => 'auto', 'telephone' => '+32470000101', 'mot_de_passe' => 'peu-importe']);
 ok('connexion.php, l\'ERP injoignable : 502 « l\'ERP ne répond pas », sans son adresse', $c === 502 && $r === '{"erreur":"l\'ERP ne répond pas"}', "$c $r");
+$erpDe(null);
+[$c, $r] = $brut('erp', ['realm' => 'auto', 'telephone' => '+32470000101', 'mot_de_passe' => 'peu-importe']);
+ok('connexion.php, un client sans adresse d\'ERP : 502 « ce client n\'a pas d\'ERP pour la connexion », rien d\'autre', $c === 502
+    && $r === '{"erreur":"ce client n\'a pas d\'ERP pour la connexion"}', "$c $r");
 usleep(200000);
 $log = (string) file_get_contents($sa['log']);
 ok('… le détail est au journal du serveur, sans la clé', str_contains($log, 'requête sans client : SELECT val') && str_contains($log, 'SQLSTATE[HY000]')
@@ -606,10 +614,9 @@ tr_client_fixer(2);
 $conf2 = (string) $appel('tr_visuel_fontconfig');
 tr_client_fixer(1);
 $dirsConf = fn(string $f): array => $f !== '' && preg_match_all('#<dir>([^<]+)</dir>#', (string) @file_get_contents($f), $m) ? $m[1] : [];
-ok('fonts.conf du rendu : un par client, dans ses données ; il voit ses polices (et celles du code jusqu\'à la tâche 7), jamais celles d\'un autre client',
+ok('fonts.conf du rendu : un par client, dans ses données ; il ne voit que ses polices (tâche 7 : plus celles du code), jamais celles d\'un autre client',
     $conf1 === "$don/clients/1/rendu/fonts.conf" && $conf2 === "$don/clients/2/rendu/fonts.conf"
-    && in_array("$don/clients/1/polices", $dirsConf($conf1), true) && !array_filter($dirsConf($conf1), fn($x) => !str_contains($x, '/clients/1/') && !str_ends_with($x, '/visuel/polices'))
-    && in_array("$don/clients/2/polices", $dirsConf($conf2), true) && !array_filter($dirsConf($conf2), fn($x) => !str_contains($x, '/clients/2/') && !str_ends_with($x, '/visuel/polices'))
+    && $dirsConf($conf1) === ["$don/clients/1/polices"] && $dirsConf($conf2) === ["$don/clients/2/polices"]
     && $conf1 !== '' && str_contains((string) @file_get_contents($conf1), "<cachedir>$don/clients/1/rendu/cache</cachedir>"), json_encode([$conf1, $dirsConf($conf1), $conf2, $dirsConf($conf2)]));
 $fcList = trim((string) shell_exec('command -v fc-list 2>/dev/null'));
 $libre = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';   // une police libre du système (L2-R7), jamais celle d'une marque

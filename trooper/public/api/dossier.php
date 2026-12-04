@@ -7,6 +7,7 @@ tr_api(function () {
     $c = tr_client();
     $m = fn(string $g) => tr_tous('SELECT titre, contenu, maj FROM ai_tro_memoire WHERE client_id = ? AND archive = 0 AND genre = ? ORDER BY cree', [$c, $g]);
     tr_json([
+        'entreprise' => tr_client_nom(),   // le titre du dossier (lot 2, tâche 7 : le nom du client, plus celui du code)
         'genere' => tr_maintenant(),
         'chapitres' => tr_tous('SELECT chapitre, titre, contenu, maj FROM ai_tro_dossier WHERE client_id = ? ORDER BY ordre, id', [$c]),
         'memoire' => ['decision' => $m('decision'), 'savoir_faire' => array_merge($m('savoir_faire'), $m('procedure')), 'fait' => $m('fait'),

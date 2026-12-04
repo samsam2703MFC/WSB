@@ -5,8 +5,9 @@
 //
 //  Troop PRÉPARE un SMS (outil envoyer_sms) ; il ne part qu'après la confirmation
 //  du PDG à l'écran (ai_tro_actions, genre « sms »), comme une pull request.
-//  Jeton : la roue de Troop (Clé API → SMSAPI, réglage secret sms.smsapi_cle),
-//  sinon SMSAPI_TOKEN. Jamais renvoyé à la page ni à Claude. Mêmes plateformes et mêmes
+//  Jeton : la roue de Troop (Clé API → SMSAPI, réglage secret sms.smsapi_cle du client),
+//  et lui seul (lot 2, tâche 7 : plus de repli dans l'environnement du serveur, qui serait
+//  celui de tous les clients). Jamais renvoyé à la page ni à Claude. Mêmes plateformes et mêmes
 //  codes d'erreur que le client du cockpit (marketing/src/metadonnee.php, MdSms).
 // ============================================================================
 declare(strict_types=1);
@@ -15,12 +16,10 @@ defined('TROOPER') || exit;
 const TR_SMS_PLATEFORMES = ['https://api.smsapi.com', 'https://api.smsapi.pl'];
 const TR_SMS_MAX = 918;   // 6 SMS concaténés
 
-/** [jeton, d'où il vient]. */
+/** [jeton, d'où il vient] : celui du client, ou ['', '']. */
 function tr_cle_sms(): array {
     $v = trim((string) tr_reglage('sms.smsapi_cle', ''));
-    if ($v !== '') return [$v, 'réglage de Troop'];
-    $v = trim((string) getenv('SMSAPI_TOKEN'));
-    return $v !== '' ? [$v, 'variable SMSAPI_TOKEN'] : ['', ''];
+    return $v !== '' ? [$v, 'réglage de Troop'] : ['', ''];
 }
 
 /** Un numéro en chiffres internationaux (32476123456), ou null. « 0476… » prend l'indicatif du réglage sms.pays (32). */

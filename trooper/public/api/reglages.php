@@ -3,6 +3,10 @@
 // Les clés de la plateforme (Anthropic, ElevenLabs, le solde : TR_REGLAGES_PLATEFORME, lot 2) ne s'écrivent pas ici : 403,
 // et le message dit où les poser (bin/plateforme.php, sur le serveur).
 // GET ?op=modeles : relit la liste des modèles disponibles.
+// La maison du client (lot 2, tâche 7 : TR_REGLAGES_MAISON, src/maison.php) : visuel.polices, visuel.sites,
+// visuel.modeles, ecoute.mots_maison, ecoute.sources, depots.connus, en liste JSON (ou son texte) ; leur forme est
+// vérifiée (400 et la forme attendue, rien d'écrit) ; une liste vide les efface. Le fuseau : un nom IANA (Asia/Tokyo, UTC…).
+// L'adresse de l'ERP (erp.url) ne se pose pas d'ici : elle reçoit les mots de passe (php bin/connexion.php erp, sur le serveur).
 define('TR_PDG_SEUL', 1);   // le siège seulement (29/11/2026 : Troop s'ouvre aux consultants et aux franchisés)
 require __DIR__ . '/_amorce.php';
 const TR_REGLABLES = ['modele.auto' => '/^[01]$/', 'modele.choisi' => '/^claude-[a-z0-9-]+$/', 'sousagents.max' => '/^([1-9]|1[0-2])$/', 'web' => '/^[01]$/',
@@ -28,7 +32,14 @@ tr_api(function () {
         $v = trim((string) $val);
         if ($v !== '' && !preg_match('/^[A-Za-z0-9_\-.]{20,200}$/', $v)) tr_erreur('jeton SMSAPI invalide');
         tr_reglage_ecrire('sms.smsapi_cle', $v === '' ? null : $v, true);
-    } elseif ($cle === 'ecoute.relire') {        // relire tout de suite les mots du cockpit
+    } elseif (isset(TR_REGLAGES_MAISON[$cle])) {   // la maison du client : sa forme vérifiée, puis rangée normalisée
+        try { $v = tr_maison_valider($cle, $val); } catch (InvalidArgumentException $e) { tr_erreur($e->getMessage()); }
+        tr_reglage_ecrire($cle, $v);
+    } elseif ($cle === 'fuseau') {               // le fuseau du client : « aujourd'hui », les heures des rapports et des contrôles
+        $v = trim((string) (is_scalar($val) ? $val : ''));
+        if ($v !== '' && !tr_fuseau_valable($v)) tr_erreur('fuseau : un nom IANA est attendu (America/Montreal, Asia/Tokyo, UTC…)');
+        tr_reglage_ecrire('fuseau', $v === '' ? null : $v);
+    } elseif ($cle === 'ecoute.relire') {        // relire tout de suite les mots des sources
         tr_ecoute_mots_a_jour(true);
     } elseif ($cle === 'github.jeton') {          // ajoute un jeton (un par compte GitHub)
         $v = trim((string) $val);

@@ -106,6 +106,15 @@ $ap = array_values(array_filter($cockpit(), fn($x) => str_ends_with($chemin($x),
 ok('le rapport du cockpit : un APERÇU (POST /rapports/apercu, sans envoi ni destinataires), avec le jeton, lu en markdown', ($ap['methode'] ?? '') === 'POST'
     && ($ap['jeton'] ?? '') === TR_TEST_JETON && !array_key_exists('envoyer', $ap['corps'] ?? []) && !array_key_exists('destinataires', $ap['corps'] ?? [])
     && str_contains($rc, '| Waterloo | 61 % | 40 % |'), json_encode($ap, JSON_UNESCAPED_UNICODE) . ' ' . mb_substr($rc, 0, 200));
+// Les sources de l'écoute sont un réglage du client (lot 2, tâche 7) : celles du test lisent les routes du faux cockpit.
+tr_reglage_ecrire('ecoute.sources', tr_maison_valider('ecoute.sources', [
+    ['connexion' => 'cockpit', 'chemin' => '/stores', 'champ' => 'nom', 'priorite' => 1, 'famille' => 'magasins'],
+    ['connexion' => 'cockpit', 'chemin' => '/stores', 'champ' => 'fr', 'priorite' => 1, 'famille' => 'franchisés'],
+    ['connexion' => 'cockpit', 'chemin' => '/consultants', 'champ' => 'nom', 'priorite' => 1, 'famille' => 'consultants'],
+    ['connexion' => 'cockpit', 'chemin' => '/fournisseurs', 'champ' => 'nom', 'priorite' => 2, 'famille' => 'fournisseurs'],
+    ['connexion' => 'cockpit', 'chemin' => '/produits/parametrage/liste', 'liste' => 'produits', 'champ' => 'nom', 'priorite' => 3,
+        'famille' => 'produits', 'parametres' => ['rafraichir' => '1']],
+]));
 tr_ecoute_mots_relire();
 $mots = json_decode((string) tr_reglage('ecoute.mots_auto', '[]'), true) ?: [];
 ok('les mots de Scribe lus dans le cockpit (magasins, franchisés, consultants, fournisseurs, produits)', !array_diff(['Halle', 'Waterloo', 'Alain Dubois SRL', 'Sophie Lambert', 'Puratos', 'Croissant pur beurre'], $mots), json_encode($mots, JSON_UNESCAPED_UNICODE));

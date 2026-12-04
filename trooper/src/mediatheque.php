@@ -1,7 +1,7 @@
 <?php
 // ============================================================================
 //  La Médiathèque de l'ERP (TFBuddy), en LECTURE (03/12/2026, Sam colle la documentation « Mediateka » de l'ERP pendant
-//  la fermeture de Halle : les photos du réseau pour les affiches et les visuels).
+//  une annonce de fermeture : les photos du réseau pour les affiches et les visuels).
 //
 //  Deux routes seulement, celles des matériaux ACTIFS (« la liste et l'aperçu demandent un jeton d'accès ») :
 //      GET /media-library               la liste (et ses tags)

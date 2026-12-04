@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Troop — l'assistant du PDG",
   "short_name": "Troop",
-  "description": "Trooper, l'assistant vocal du PDG de L'Atelier By : il parle, cherche dans les dépôts, le cockpit et la Formation, et garde la mémoire de l'entreprise.",
+  "description": "Trooper, l'assistant vocal du PDG : il parle, cherche dans les dépôts, le cockpit et la Formation, et garde la mémoire de l'entreprise.",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "./?source=pwa",

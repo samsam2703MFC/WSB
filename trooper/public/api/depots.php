@@ -30,7 +30,7 @@ tr_api(function () {
     }
     $api = tr_tous('SELECT * FROM ai_tro_api WHERE client_id = ? ORDER BY nom', [tr_client()]);
     foreach ($api as &$a) $a['cle_reglee'] = (string) tr_reglage('api.' . $a['id'] . '.cle', '') !== '';
-    tr_json(['mission' => $mission, 'jetons' => count(tr_jetons_github()),
+    tr_json(['mission' => $mission, 'jetons' => count(tr_jetons_github()), 'comptes' => tr_depots_comptes(),   // les comptes GitHub de ses dépôts connus (l'aide des jetons)
         'depots' => tr_tous('SELECT id, nom_complet, compte, nom, description, langage, prive, branche, pousse, instantane, fichiers, resume, audit_maj FROM ai_tro_depots WHERE client_id = ? AND actif = 1 ORDER BY pousse DESC', [tr_client()]),
         'api' => $api]);
 });

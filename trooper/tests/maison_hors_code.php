@@ -1,0 +1,250 @@
+<?php
+// ============================================================================
+//  Trooper — la maison sort du code (lot 2 du socle, tâche 7, 04/12/2026). Les polices, les sites et les modèles des
+//  visuels, les mots et les sources de l'écoute, les dépôts connus, le fuseau et l'adresse de l'ERP sont des réglages du
+//  client ; le code ne nomme plus aucune entreprise. Deux parties :
+//    1. statique : src/ et public/ (le contenu et le nom de chaque fichier, binaires compris) ne nomment ni la marque, ni
+//       ses magasins, ni ses comptes GitHub, ni ses polices. Seul le thème des écrans (ses polices et ses couleurs) reste,
+//       en liste blanche (fichier, mot, raison) jusqu'aux maquettes du lot 3 ;
+//    2. un cas réel : un client sans réglages de la maison (rien d'elle, aucun contrôle de départ sans cockpit, l'ERP
+//       refusé sans adresse), puis ses réglages posés par la page (reglages.php : leur forme vérifiée), ses polices et
+//       ses modèles pris dans tests/fixtures/ (une police libre, DejaVu), et le fuseau de chaque client.
+//  Ports 18937 (faux Social), 18938 (la porte provisoire devant public/), 18939 (faux cockpit).
+//      php tests/maison_hors_code.php
+// ============================================================================
+declare(strict_types=1);
+require __DIR__ . '/outils_test.php';
+
+$ok = 0; $ko = 0;
+function ok(string $quoi, bool $vrai, string $detail = ''): void {
+    global $ok, $ko;
+    if ($vrai) { $ok++; echo "  ✓ $quoi\n"; } else { $ko++; echo "  ✗ $quoi" . ($detail !== '' ? " : $detail" : '') . "\n"; }
+}
+$racine = dirname(__DIR__);
+
+// ---------------------------------------------------------------------------------------------------- 1. statique
+echo "La maison hors du code (src/, public/)\n";
+/** Les fichiers d'un dossier de trooper/ : chemin relatif → le chemin, puis le contenu (binaires compris : une police
+ *  porte son nom dans ses tables). */
+$lire = function (array $dossiers, bool $binaires = true) use ($racine): array {
+    $out = [];
+    foreach ($dossiers as $d) {
+        if (is_file("$racine/$d")) { $out[$d] = $d . "\n" . (string) file_get_contents("$racine/$d"); continue; }
+        if (!is_dir("$racine/$d")) continue;
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$racine/$d", FilesystemIterator::SKIP_DOTS)) as $f) {
+            $t = (string) file_get_contents($f->getPathname());
+            if (!$binaires && str_contains(substr($t, 0, 8000), "\0")) continue;
+            $rel = substr($f->getPathname(), strlen($racine) + 1);
+            $out[$rel] = $rel . "\n" . $t;
+        }
+    }
+    ksort($out);
+    return $out;
+};
+$fichiers = $lire(['src', 'public']);
+// Le thème des écrans (L2-R8) : ses polices et ses couleurs restent jusqu'aux maquettes avant/après du lot 3. Rien
+// d'autre n'entre ici.
+const TR_RAISON_THEME = 'thème du client, lot 3 (maquettes avant/après)';
+$blanche = [
+    ['public/app.css', 'Gotham', TR_RAISON_THEME], ['public/app.css', 'Vank', TR_RAISON_THEME], ['public/app.css', 'Ruby', TR_RAISON_THEME],
+    ['public/admin/admin.css', 'Gotham', TR_RAISON_THEME], ['public/admin/admin.css', 'Vank', TR_RAISON_THEME],
+    ['public/trooper-robot.js', 'Gotham', TR_RAISON_THEME],
+    ['public/fonts/Gotham_Black.otf', 'Gotham', TR_RAISON_THEME], ['public/fonts/Gotham_Medium.otf', 'Gotham', TR_RAISON_THEME],
+    ['public/fonts/Gotham_Regular_New.otf', 'Gotham', TR_RAISON_THEME], ['public/fonts/GC_Vank.ttf', 'Vank', TR_RAISON_THEME],
+];
+$admis = fn(string $f, string $mot): bool => array_filter($blanche, fn($b) => $b[0] === $f && strcasecmp($b[1], $mot) === 0) !== [];
+/** Les fichiers de src/ et public/ qui contiennent le mot (sans tenir compte de la casse), hors liste blanche. */
+$trouves = fn(string $mot): array => array_keys(array_filter($fichiers, fn($t, $f) => stripos($t, $mot) !== false && !$admis($f, $mot), ARRAY_FILTER_USE_BOTH));
+ok('les fichiers sont lus (src/, public/, binaires compris)', isset($fichiers['src/visuel.php'], $fichiers['public/app.js'], $fichiers['public/fonts/GC_Vank.ttf']) && count($fichiers) > 40, (string) count($fichiers));
+foreach (['atelierby', "L'Atelier", 'Atelier By', 'Halle', 'Waterloo', 'samsam2703', 'ThaiZu', 'Gotham', 'Vank', 'Playwrite', 'Ruby'] as $mot)
+    ok("aucun « $mot » dans le code", $trouves($mot) === [], implode(', ', $trouves($mot)));
+$inutiles = array_filter($blanche, fn($b) => !isset($fichiers[$b[0]]) || stripos($fichiers[$b[0]], $b[1]) === false);
+ok('la liste blanche : chaque entrée a son fichier, son mot et sa raison, et sert encore',
+    !array_filter($blanche, fn($b) => count($b) !== 3 || in_array('', $b, true)) && $inutiles === [], json_encode(array_values($inutiles), JSON_UNESCAPED_UNICODE));
+ok('la liste blanche : le thème des écrans seulement (feuilles de style, dessin du robot, polices des écrans)',
+    !array_filter($blanche, fn($b) => $b[2] !== TR_RAISON_THEME || !preg_match('~^public/(app\.css|admin/admin\.css|trooper-robot\.js|fonts/[\w.-]+\.(otf|ttf))$~', $b[0])));
+
+// Les constantes de la maison ont disparu (leurs lecteurs lisent les réglages du client).
+$code = $lire(['src', 'public', 'bin'], false);
+$avec = fn(array $dans, string $motif): array => array_keys(array_filter($dans, fn($t) => preg_match($motif, $t) === 1));
+foreach (['TR_DEPOTS_CONNUS', 'TR_VISUEL_SITES', 'TR_VISUEL_MODELES', 'TR_ECOUTE_MOTS', 'TR_ECOUTE_SOURCES', 'TR_DS_POLICES'] as $c)
+    ok("plus de $c (src/, public/, bin/)", $avec($code, "/\\b$c\\b/") === [], implode(', ', $avec($code, "/\\b$c\\b/")));
+// L'environnement ne porte plus la maison : ni l'adresse de l'ERP (L2-R21, partout), ni les replis SMSAPI et GitHub, ni le fuseau.
+$tout = $lire(['src', 'public', 'bin', 'docker', 'tests', 'README.md', 'CLAUDE.md'], false);
+unset($tout['tests/maison_hors_code.php']);   // ce test les nomme pour les chercher
+ok('TROOPER_ERP_URL nulle part (code, tests, docker, README, CLAUDE.md)', $avec($tout, '/TROOPER_ERP_URL/') === [], implode(', ', $avec($tout, '/TROOPER_ERP_URL/')));
+$horsTests = array_filter($tout, fn($f) => !str_starts_with($f, 'tests/'), ARRAY_FILTER_USE_KEY);
+foreach (['SMSAPI_TOKEN', 'GITHUB_TOKEN'] as $v)
+    ok("$v n'est plus un repli (ni lu, ni conseillé)", $avec($horsTests, "/\\b$v\\b/") === [], implode(', ', $avec($horsTests, "/\\b$v\\b/")));
+ok('aucun fuseau écrit dans le code (Europe/…)', $avec($tout, '~Europe/[A-Z]~') === [], implode(', ', $avec($tout, '~Europe/[A-Z]~')));
+ok('plus de polices dans le dépôt', !is_dir(dirname(__DIR__) . '/visuel/polices'));
+ok('plus de modèles dans le dépôt', !is_dir(dirname(__DIR__) . '/visuel/modeles'));
+ok("l'image ne donne plus de polices à tout le conteneur (docker/fonts.conf retiré)", !is_file("$racine/docker/fonts.conf")
+    && !preg_match('~fonts\.conf|/etc/fonts|visuel/polices~', (string) file_get_contents("$racine/docker/Dockerfile")));
+
+// ---------------------------------------------------------------------------------------------------- 2. un cas réel
+echo "\nUn client sans réglages de la maison\n";
+$tmp = tr_test_config('maison');
+putenv("FAUX_SOCIAL_ETAT=$tmp/social.json");
+putenv("FAUX_COCKPIT_JOURNAL=$tmp/cockpit.jsonl");
+tr_test_serveur(__DIR__ . '/faux_social.php', 18937, $tmp);
+tr_connexion_ecrire('social', 'http://127.0.0.1:18937/api/v1/social', ['ds_url' => 'http://127.0.0.1:18937/'], TR_TEST_JETON);
+$ctx = [];
+$ds = tr_outil_executer('design_system_visuels', [], $ctx)[0];
+ok('sans polices réglées, le design system le dit', str_contains(tr_outil_executer('design_system_visuels', [], $ctx)[0], 'aucune police'));
+ok('sans modèles réglés, le design system et modele_visuel le disent', str_contains($ds, 'aucun modèle') && str_contains(tr_outil_executer('modele_visuel', (object) [], $ctx)[0], 'aucun modèle'), $ds);
+$svg = fn(string $police): string => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350"><rect width="1080" height="1350" fill="#F5EFE4"/>'
+    . '<text x="540" y="600" font-family="' . $police . '" font-size="80" fill="#8D1D2C">ESSAI</text></svg>';
+$refus = function (string $svg): string { try { tr_visuel_verifier($svg); return ''; } catch (InvalidArgumentException $e) { return $e->getMessage(); } };
+ok('sans polices réglées, seules les familles génériques passent', str_contains($refus($svg('DejaVu Sans')), 'police hors design system') && $refus($svg('sans-serif')) === '');
+ok('sans sites réglés, aucune photo d\'un site de la marque', !tr_visuel_hote_admis('marque.test'));
+$dirs = fn(string $conf): array => preg_match_all('~<dir>([^<]+)</dir>~', (string) file_get_contents($conf), $m) ? $m[1] : [];
+ok('le rendu ne voit que les polices du client (fonts.conf, ni celles du code ni celles du système)', $dirs(tr_visuel_fontconfig()) === [tr_donnees('polices')], json_encode($dirs(tr_visuel_fontconfig())));
+ok('sans mots réglés, seuls les mots communs (Troop, Trooper, SMSAPI, ElevenLabs)', tr_ecoute_mots() === ['Troop', 'Trooper', 'SMSAPI', 'ElevenLabs'], json_encode(tr_ecoute_mots(), JSON_UNESCAPED_UNICODE));
+ok('sans sources réglées, rien à relire', tr_ecoute_sources() === [] && tr_ecoute_mots_relire() === []);
+ok('sans dépôts réglés, aucun dépôt connu', tr_depots_connus([]) === 0 && (int) tr_val('SELECT COUNT(*) FROM ai_tro_depots WHERE client_id = ?', [tr_client()]) === 0);
+putenv('SMSAPI_TOKEN=jeton-smsapi-de-l-environnement-0123456789'); putenv('GITHUB_TOKEN=jeton-github-de-l-environnement-0123456789');
+ok('les jetons SMSAPI et GitHub de l\'environnement ne sont plus lus', tr_cle_sms() === ['', ''] && tr_jetons_github() === []);
+putenv('SMSAPI_TOKEN'); putenv('GITHUB_TOKEN');
+// Le logiciel du cockpit (contrôles de départ, indicateurs, blocs du rapport et leurs KPI) : seulement avec sa connexion.
+tr_controles_echus();
+ok('client sans cockpit : aucun contrôle de départ semé', (int) tr_val('SELECT COUNT(*) FROM ai_tro_controles WHERE client_id = ?', [tr_client()]) === 0);
+ok('client sans cockpit : ni indicateurs de départ, ni blocs du rapport, ni leurs KPI', array_filter(tr_jauges()) === [] && array_filter(array_column(tr_jauges_bo(), 'defaut')) === []
+    && tr_rapport_blocs('directeur-financier') === [] && tr_blocs_kpi() === [] && tr_reglage('controles.graine.faites') === null);
+ok('client sans cockpit : les routes du cockpit ne sont pas dites à Claude', !str_contains(json_encode(tr_outils('troop'), JSON_UNESCAPED_UNICODE), '/ventes/semaines'));
+// L'ERP : son adresse est un réglage du client ; sans elle, la connexion est refusée en clair.
+try { tr_erp_base(); $erp = ''; } catch (TrSansErp $e) { $erp = $e->getMessage(); }
+ok("sans adresse de l'ERP : « ce client n'a pas d'ERP pour la connexion »", $erp === "ce client n'a pas d'ERP pour la connexion", $erp);
+$http = function (string $m, string $chemin, ?array $corps = null): array {
+    $ch = curl_init("http://127.0.0.1:18938/api/$chemin");
+    curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $m, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Trooper: 1'],
+        CURLOPT_TIMEOUT => 60, CURLOPT_USERPWD => 'trooper:porte']);
+    if ($corps !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($corps));
+    $r = curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
+    return [$c, json_decode((string) $r, true)];
+};
+tr_test_serveur(__DIR__ . '/faux_porte.php', 18938, $tmp, "$racine/public");
+[$c, $j] = $http('POST', 'connexion.php', ['realm' => 'admin', 'telephone' => '+32470000777', 'mot_de_passe' => 'un mot de passe']);
+ok("la connexion par l'ERP sans adresse : 502, le refus en clair, sans détail", $c === 502 && ($j['erreur'] ?? '') === "ce client n'a pas d'ERP pour la connexion", "$c " . json_encode($j, JSON_UNESCAPED_UNICODE));
+
+echo "\nLes réglages de la maison, posés par la page\n";
+$poser = fn(string $cle, $val): array => $http('POST', 'reglages.php', ['cle' => $cle, 'val' => $val]);
+$mauvais = [
+    ['visuel.polices', 'pas du json'], ['visuel.polices', [['famille' => 'DejaVu Sans']]],
+    ['visuel.polices', [['famille' => 'DejaVu Sans', 'fichier' => '../../cles/maitre.key']]], ['visuel.polices', [['famille' => 'De"ja<vu>', 'fichier' => 'DejaVuSans.ttf']]],
+    ['visuel.sites', ['https://marque.test/']], ['visuel.sites', 'marque.test'],
+    ['visuel.modeles', [['nom' => '../annonce', 'description' => 'une annonce']]], ['visuel.modeles', [['nom' => 'annonce']]],
+    ['ecoute.mots_maison', ['un mot', str_repeat('x', 80)]], ['ecoute.mots_maison', [['pas' => 'un mot']]],
+    ['ecoute.sources', [['connexion' => 'cockpit', 'chemin' => '/coffre/cles', 'champ' => 'nom']]],
+    ['ecoute.sources', [['connexion' => 'cockpit', 'chemin' => '/stores/../coffre', 'champ' => 'nom']]],
+    ['ecoute.sources', [['connexion' => 'inconnue', 'chemin' => '/stores', 'champ' => 'nom']]],
+    ['ecoute.sources', [['connexion' => 'cockpit', 'chemin' => '/stores', 'champ' => 'nom', 'priorite' => 42]]],
+    ['depots.connus', [['nom' => 'pas-un-depot', 'prive' => false]]], ['depots.connus', [['nom' => 'exemple/outil', 'prive' => 'peut-être']]],
+    ['fuseau', 'Mars/Olympus'], ['fuseau', 'UTC; DROP'],
+];
+$rates = [];
+foreach ($mauvais as [$cle, $val]) {
+    [$c, $j] = $poser($cle, $val);
+    if ($c !== 400 || trim((string) ($j['erreur'] ?? '')) === '' || tr_reglage($cle) !== null) $rates[] = "$cle " . json_encode($val, JSON_UNESCAPED_UNICODE) . " → $c " . json_encode($j, JSON_UNESCAPED_UNICODE);
+}
+ok('une forme fausse : 400, un message clair, rien d\'écrit (' . count($mauvais) . ' cas)', $rates === [], implode(' | ', $rates));
+[, $j] = $poser('visuel.polices', 'pas du json');
+ok('le message dit ce qui est attendu', str_contains((string) ($j['erreur'] ?? ''), 'visuel.polices') && str_contains((string) ($j['erreur'] ?? ''), 'famille'), json_encode($j, JSON_UNESCAPED_UNICODE));
+$bons = [
+    'visuel.polices' => [['famille' => 'DejaVu Sans', 'fichier' => 'DejaVuSans.ttf', 'usage' => 'titres en capitales et texte courant']],
+    'visuel.sites' => ['marque.test', 'WWW.Marque.test', 'marque.test'],
+    'visuel.modeles' => [['nom' => 'annonce', 'description' => 'une annonce d\'un magasin, post 4:5'], ['nom' => 'affiche', 'description' => 'la même annonce en affiche A4']],
+    'ecoute.mots_maison' => ['Boulangerie Exemple', '  franchisé  ', 'Troop'],
+    'ecoute.sources' => [['connexion' => 'cockpit', 'chemin' => '/stores', 'champ' => 'nom', 'priorite' => 2, 'famille' => 'magasins'],
+        ['connexion' => 'cockpit', 'chemin' => '/consultants', 'champ' => 'nom', 'priorite' => 1, 'famille' => 'consultants']],
+    'depots.connus' => [['nom' => 'exemple/outil-prive', 'prive' => true], ['nom' => 'exemple/site-prive', 'prive' => true]],
+    'fuseau' => 'Pacific/Kiritimati',
+];
+$rates = [];
+foreach ($bons as $cle => $val) { [$c, $j] = $poser($cle, $cle === 'depots.connus' ? json_encode($val) : $val); if ($c !== 200) $rates[] = "$cle → $c " . json_encode($j, JSON_UNESCAPED_UNICODE); }
+ok('les bonnes formes : 200 (une liste JSON, ou son texte)', $rates === [], implode(' | ', $rates));
+ok('rangées normalisées (sites en minuscules sans doublon, mots rognés, sources par priorité)',
+    json_decode((string) tr_reglage('visuel.sites'), true) === ['marque.test', 'www.marque.test']
+    && json_decode((string) tr_reglage('ecoute.mots_maison'), true) === ['Boulangerie Exemple', 'franchisé', 'Troop']
+    && array_column(json_decode((string) tr_reglage('ecoute.sources'), true), 'chemin') === ['/consultants', '/stores']
+    && tr_reglage('fuseau') === 'Pacific/Kiritimati', (string) tr_reglage('visuel.sites') . ' ' . tr_reglage('ecoute.sources'));
+[$c] = $poser('ecoute.mots_maison', []);
+ok('une liste vide efface le réglage', $c === 200 && tr_reglage('ecoute.mots_maison') === null);
+$poser('ecoute.mots_maison', $bons['ecoute.mots_maison']);
+
+echo "\nSes polices et ses modèles (tests/fixtures/, une police libre)\n";
+$police = tr_test_fichiers_maison();
+$ds = tr_outil_executer('design_system_visuels', [], $ctx)[0];
+ok('le design system dit ses polices et ses modèles', str_contains($ds, '"DejaVu Sans"') && str_contains($ds, 'titres en capitales') && !str_contains($ds, 'aucune police')
+    && str_contains($ds, 'annonce : une annonce') && str_contains($ds, 'affiche : la même'), $ds);
+ok('ses polices passent, les autres non', $refus($svg('DejaVu Sans')) === '' && str_contains($refus($svg('Comic Sans MS')), 'police hors design system : Comic Sans MS'));
+ok('les photos de ses sites sont admises, pas les autres', tr_visuel_hote_admis('marque.test') && tr_visuel_hote_admis('www.marque.test') && !tr_visuel_hote_admis('marque.test.example.com'));
+[$tm, $em] = tr_outil_executer('modele_visuel', (object) [], $ctx);
+ok('modele_visuel : la liste de ses modèles', !$em && str_contains($tm, 'annonce (une annonce') && str_contains($tm, 'affiche (la même'), $tm);
+[$tm, $em] = tr_outil_executer('modele_visuel', (object) ['nom' => 'affiche'], $ctx);
+ok('modele_visuel : le SVG du modèle, pris dans ses données', !$em && str_contains($tm, 'viewBox="0 0 1240 1754"') && str_contains($tm, 'AFFICHE'), mb_substr($tm, 0, 200));
+[$tm, $em] = tr_outil_executer('modele_visuel', (object) ['nom' => '../../config'], $ctx);
+ok('modele_visuel : un nom hors de la liste ne lit aucun fichier', $em && !str_contains($tm, '<?php'), $tm);
+$rendu = trim((string) shell_exec('command -v rsvg-convert 2>/dev/null')) !== '' && $police;
+if ($rendu) {
+    $e = tr_visuel_essai();
+    ok('le rendu, avec la police du client, et ses deux modèles', str_contains($e, 'modèles : annonce ✓, affiche ✓'), $e);
+} else echo "  (rsvg-convert ou DejaVu absent : rendu non essayé)\n";
+
+echo "\nSes mots, ses sources, ses dépôts\n";
+$m = tr_ecoute_mots();
+ok('les mots communs d\'abord, puis ceux de la maison (sans doublon)', array_slice($m, 0, 6) === ['Troop', 'Trooper', 'SMSAPI', 'ElevenLabs', 'Boulangerie Exemple', 'franchisé'] && count($m) === 6, json_encode($m, JSON_UNESCAPED_UNICODE));
+tr_test_serveur(__DIR__ . '/faux_cockpit.php', 18939, $tmp);
+tr_connexion_ecrire('cockpit', 'http://127.0.0.1:18939/consulant_bo/api/cockpit', ['url_formation' => 'http://127.0.0.1:18939/formation/api/cockpit'], TR_TEST_JETON);
+$comptes = tr_ecoute_mots_relire();
+ok('ses sources relues par sa connexion, dans l\'ordre de leurs priorités', $comptes === ['consultants' => 1, 'magasins' => 2]
+    && json_decode((string) tr_reglage('ecoute.mots_auto'), true) === ['Sophie Lambert', 'Halle', 'Waterloo'], json_encode($comptes, JSON_UNESCAPED_UNICODE) . ' ' . tr_reglage('ecoute.mots_auto'));
+tr_controles_echus();
+ok('avec son cockpit : les contrôles de départ, les indicateurs, les blocs et leurs KPI', (int) tr_val('SELECT COUNT(*) FROM ai_tro_controles WHERE client_id = ?', [tr_client()]) > 0
+    && tr_rapport_blocs('directeur-financier') !== [] && tr_blocs_kpi() !== [] && array_filter(tr_jauges()) !== []);
+ok('ses dépôts connus (privés : notés, sans appel à GitHub)', tr_depots_connus([]) === 2
+    && tr_tous('SELECT nom_complet, compte, prive, jeton FROM ai_tro_depots WHERE client_id = ? ORDER BY nom_complet', [tr_client()]) == [
+        ['nom_complet' => 'exemple/outil-prive', 'compte' => 'exemple', 'prive' => 1, 'jeton' => -1], ['nom_complet' => 'exemple/site-prive', 'compte' => 'exemple', 'prive' => 1, 'jeton' => -1]]);
+[$c, $j] = $http('GET', 'depots.php');
+ok('la page des dépôts dit ses comptes GitHub', $c === 200 && ($j['comptes'] ?? null) === ['exemple'], "$c " . json_encode($j['comptes'] ?? null));
+[$c, $j] = $http('GET', 'etat.php');
+ok('la page sait le nom du client', $c === 200 && ($j['client']['nom'] ?? '') === 'Client 1', "$c " . json_encode($j['client'] ?? null, JSON_UNESCAPED_UNICODE));
+tr_reglage_ecrire('erp.url', 'https://erp.exemple.test/api/v1/');
+ok("son adresse de l'ERP, de ses réglages", tr_erp_base() === 'https://erp.exemple.test/api/v1');
+tr_reglage_ecrire('erp.url', 'http://erp.exemple.test/api/v1');
+try { tr_erp_base(); $erp = ''; } catch (TrSansErp $e) { $erp = $e->getMessage(); }
+ok("une adresse de l'ERP refusée (http:// vers un autre hôte) vaut une adresse absente", $erp === "ce client n'a pas d'ERP pour la connexion");
+tr_reglage_ecrire('erp.url', null);
+
+echo "\nLe fuseau de chaque client\n";
+tr_q_brut("UPDATE ai_tro_personnes SET telephone = '+32470000701' WHERE client_id = 1 AND profil = 'pdg'");   // la mise en route du client 1
+$c2 = tr_client_creer('Client 2', 'client-2', '+32470000702');
+tr_client_fixer($c2);
+tr_reglage_ecrire('fuseau', 'Pacific/Pago_Pago');
+$jour = function (int $c): array { tr_client_fixer($c); return [date_default_timezone_get(), date('Y-m-d'), strtotime('today')]; };
+[$f1, $j1, $d1] = $jour(1);
+[$f2, $j2, $d2] = $jour($c2);
+ok('deux clients, deux fuseaux : deux « aujourd\'hui »', $f1 === 'Pacific/Kiritimati' && $f2 === 'Pacific/Pago_Pago' && $j1 !== $j2 && $d1 !== $d2, "$f1 $j1 · $f2 $j2");
+[$faits] = tr_chez_chaque_client(fn() => date_default_timezone_get() . ' ' . date('Y-m-d'));
+ok('le cron : chaque client à son fuseau, puis le fuseau d\'avant remis', $faits === ["client 1 : Pacific/Kiritimati $j1", "client $c2 : Pacific/Pago_Pago $j2"]
+    && date_default_timezone_get() === 'Pacific/Pago_Pago' && tr_client() === $c2, json_encode($faits) . ' ' . date_default_timezone_get());
+tr_reglage_ecrire('fuseau', null);
+tr_client_fixer($c2);
+ok('sans fuseau réglé ni fuseau_defaut au serveur : UTC', date_default_timezone_get() === 'UTC' && tr_fuseau_defaut() === 'UTC');
+tr_q('INSERT INTO ai_tro_reglages (client_id, cle, val, secret, maj) VALUES (?, ?, ?, 0, ?)', [$c2, 'fuseau', 'Mars/Olympus', tr_maintenant()]);
+tr_client_fixer($c2);
+ok('un fuseau illisible en base : ignoré (UTC)', date_default_timezone_get() === 'UTC');
+tr_reglage_ecrire('fuseau', null);
+// fuseau_defaut, dans config.php du serveur : pour les clients sans fuseau, et la plateforme.
+$cfg = (require "$tmp/config.php") + ['fuseau_defaut' => 'Asia/Tokyo'];
+file_put_contents("$tmp/config-fuseau.php", '<?php return ' . var_export($cfg, true) . ";\n");
+$sous = fn(string $php): string => trim((string) shell_exec('TROOPER_CONFIG=' . escapeshellarg("$tmp/config-fuseau.php") . ' ' . escapeshellarg(PHP_BINARY)
+    . ' -r ' . escapeshellarg('require ' . var_export("$racine/src/tout.php", true) . '; ' . $php) . ' 2>&1'));
+ok('fuseau_defaut du serveur : la plateforme et les clients sans fuseau ; un client réglé garde le sien',
+    $sous("tr_config(); echo date_default_timezone_get(), ' ';tr_client_fixer($c2); echo date_default_timezone_get(), ' '; tr_client_fixer(1); echo date_default_timezone_get();")
+    === 'Asia/Tokyo Asia/Tokyo Pacific/Kiritimati', $sous("tr_config(); echo date_default_timezone_get();"));
+file_put_contents("$tmp/config-fuseau.php", '<?php return ' . var_export(['fuseau_defaut' => 'Pas/Un_Fuseau'] + $cfg, true) . ";\n");
+ok('un fuseau_defaut illisible : UTC', $sous('tr_config(); echo date_default_timezone_get();') === 'UTC');
+
+echo "\n$ok réussis, $ko échoués\n";
+exit($ko ? 1 : 0);

@@ -25,7 +25,6 @@ putenv('TROOPER_ELEVENLABS_URL=http://127.0.0.1:18933');
 putenv('TROOPER_SMSAPI_URL=http://127.0.0.1:18934');
 putenv("FAUX_SMS_JOURNAL=$tmp/sms.jsonl");
 putenv("FAUX_JOURNAL=$journal");
-putenv('TROOPER_ERP_URL=http://127.0.0.1:18936/api/v1');
 putenv("FAUX_ERP_JOURNAL=$tmp/erp.jsonl");
 putenv("FAUX_SOCIAL_ETAT=$tmp/social.json");
 tr_test_serveur(__DIR__ . '/faux_claude.php', $pf, $tmp);
@@ -35,6 +34,7 @@ tr_test_serveur(__DIR__ . '/faux_erp.php', 18936, $tmp);
 $requetes = function () use ($journal): array { return is_file($journal) ? array_map(fn($l) => json_decode($l, true), file($journal, FILE_IGNORE_NEW_LINES)) : []; };
 
 require $lib;
+tr_reglage_ecrire('erp.url', 'http://127.0.0.1:18936/api/v1');   // l'adresse de l'ERP : un réglage du client (lot 2, tâche 7)
 // le faux module Social (et le Marketing, même faux serveur), par leurs connexions (src/connexions.php) ; pas de cockpit
 // ni de Landing ici (« pas de chiffre hors cockpit ») : tests/e2e_connexions.php appelle cockpit_lire et landing_lire
 tr_test_semer_connexions(18935);
@@ -44,7 +44,7 @@ echo "La base et le caractère\n";
 ok('tables créées, 20 règles de départ', (int) tr_val('SELECT COUNT(*) FROM ai_tro_regles WHERE client_id = ?', [tr_client()]) === 20);
 ok('caractère : version 1', tr_caractere_version() === 1);
 $sys = tr_systeme('troop');
-ok("le prompt dit qui il est (ami infatigable, L'Atelier by)", str_contains($sys, 'ami infatigable') && str_contains($sys, "L'Atelier by") && str_contains($sys, 'cynisme réaliste'));
+ok("le prompt dit qui il est (ami infatigable, du PDG du client nommé à sa création)", str_contains($sys, 'ami infatigable') && str_contains($sys, 'président-directeur général de Client 1,') && str_contains($sys, 'cynisme réaliste'));
 ok('les curseurs sont dits en mots (humour 70, accent standard)', str_contains($sys, 'Humour : 70/100') && str_contains($sys, 'Accent : standard') && !str_contains($sys, 'banlieue'));
 ok('le protocole liste les 103 humeurs (106 moins les 3 visèmes)', substr_count(TR_HUMEURS, ' ') === 102 && str_contains($sys, 'mission-ok'));
 
@@ -516,12 +516,14 @@ ok('la danse montre le chiffre : « 112 % » de l\'objectif du jour (accueil et 
 tr_reglage_ecrire('objectif.jour', null);
 
 echo "Les visuels au design system\n";
+// la maison d'essai (lot 2, tâche 7) : la police libre DejaVu Sans, les modèles annonce et affiche (tests/fixtures/), le site marque.test
+ok('la maison d\'essai : sa police libre est là', tr_test_semer_maison(), TR_TEST_POLICE);
 $dsT = tr_outil_executer('design_system_visuels', (object) [], [])[0];
-ok('le design system lu à sa source (catalogue du module Social) : palette, polices, logos, illustrations', str_contains($dsT, '#8D1D2C Ruby') && str_contains($dsT, '"GC VANK"')
+ok('le design system lu à sa source (catalogue du module Social) : palette, polices, logos, illustrations', str_contains($dsT, '#8D1D2C Ruby') && str_contains($dsT, '"DejaVu Sans"')
     && str_contains($dsT, 'logo-clair') && str_contains($dsT, 'ds-p-croissant (Croissant)') && str_contains($dsT, 'Pastille Ruby'), substr($dsT, 0, 400));
 $svgOk = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350"><rect width="1080" height="1350" fill="#8D1D2C"/>'
-    . '<text x="540" y="500" text-anchor="middle" font-family="GC VANK" font-size="120" fill="#F5EFE4">FERMÉ LUNDI</text>'
-    . '<text x="540" y="620" text-anchor="middle" style="font-family:\'Gotham Light\';fill:#F5EFE4" font-size="40">Réouverture mardi</text>'
+    . '<text x="540" y="500" text-anchor="middle" font-family="DejaVu Sans" font-size="120" fill="#F5EFE4">FERMÉ LUNDI</text>'
+    . '<text x="540" y="620" text-anchor="middle" style="font-family:\'DejaVu Sans\';fill:#F5EFE4" font-size="40">Réouverture mardi</text>'
     . '<image href="ds-p-croissant" x="390" y="700" width="300" height="120"/><image href="logo-clair" x="390" y="1210" width="300" height="51"/></svg>';
 [$tv, $ev] = tr_outil_executer('preparer_post_facebook', (object) ['texte' => 'Fermé lundi', 'visuel' => $svgOk, 'pages' => ['Halle']], ['question_id' => $qf]);
 $vis = $fbEtat()['visuels'] ?? [];
@@ -536,11 +538,11 @@ ok('sur la Page de Halle, qui a son logo : le logo du franchisé à la place du 
 @unlink("$tmp/social.json.img");
 [$tv, $ev] = tr_outil_executer('preparer_post_facebook', (object) ['texte' => 'Fermé lundi', 'visuel' => $svgOk], ['question_id' => $qf]);
 ok('sur la page de la marque : le logo officiel', !$ev && str_contains($tv, "Logo : l'officiel de la marque") && in_array('/img/logo-white.png', $imgs(), true) && !in_array('/img/logo-halle.png', $imgs(), true), $tv);
-[$tv, $ev] = tr_outil_executer('preparer_post_facebook', (object) ['texte' => 'x', 'visuel' => str_replace(['GC VANK', 'fill="#8D1D2C"'], ['Arial', 'fill="red"'], $svgOk)], []);
+[$tv, $ev] = tr_outil_executer('preparer_post_facebook', (object) ['texte' => 'x', 'visuel' => str_replace(['DejaVu Sans', 'fill="#8D1D2C"'], ['Arial', 'fill="red"'], $svgOk)], []);
 ok('une police ou une couleur hors design system : refusé, et il dit quoi corriger', $ev && str_contains($tv, 'police hors design system : Arial') && str_contains($tv, 'couleur hors design system : red'), $tv);
 [$tv, $ev] = tr_outil_executer('preparer_post_facebook', (object) ['texte' => 'x', 'visuel' => str_replace('ds-p-croissant', 'https://example.com/photo.png', $svgOk)], []);
 ok('une image venue d\'ailleurs que le design system, la médiathèque ou le catalogue : refusée', $ev && str_contains($tv, 'image refusée'), $tv);
-[$tv, $ev] = tr_outil_executer('preparer_post_facebook', (object) ['texte' => 'x', 'visuel' => str_replace('ds-p-croissant', 'http://atelierby.be/landing/facade.png', $svgOk)], []);
+[$tv, $ev] = tr_outil_executer('preparer_post_facebook', (object) ['texte' => 'x', 'visuel' => str_replace('ds-p-croissant', 'http://marque.test/landing/facade.png', $svgOk)], []);
 ok('une photo d\'un hôte admis, mais en http:// : refusée sans être lue (tr_url_permise)', $ev && str_contains($tv, 'image refusée'), $tv);
 [$tv, $ev] = tr_outil_executer('preparer_post_facebook', (object) ['texte' => 'x', 'visuel' => str_replace('<rect', '<script>alert(1)</script><rect', $svgOk)], []);
 ok('rien d\'actif dans un visuel (script) : refusé', $ev && str_contains($tv, 'élément refusé'), $tv);
@@ -548,8 +550,8 @@ ok('rien d\'actif dans un visuel (script) : refusé', $ev && str_contains($tv, '
 ok('un format hors design system : refusé', $ev && str_contains($tv, 'format refusé'), $tv);
 // L'affiche A4 (03/12/2026)
 $svgA4 = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1754"><rect width="1240" height="1754" fill="#F5EFE4"/>'
-    . '<text x="620" y="700" text-anchor="middle" font-family="GC VANK" font-size="110" fill="#8D1D2C">GESLOTEN</text>'
-    . '<text x="620" y="820" text-anchor="middle" font-family="Gotham Light" font-size="60" fill="#8D1D2C">Fermé · maandag 30.11</text>'
+    . '<text x="620" y="700" text-anchor="middle" font-family="DejaVu Sans" font-size="110" fill="#8D1D2C">GESLOTEN</text>'
+    . '<text x="620" y="820" text-anchor="middle" font-family="DejaVu Sans" font-size="60" fill="#8D1D2C">Fermé · maandag 30.11</text>'
     . '<image href="logo-fonce" x="470" y="1560" width="300" height="51"/></svg>';
 ok('Troop a l\'outil d\'affiche', in_array('preparer_affiche', array_column(tr_outils('troop'), 'name'), true));
 $qa = tr_inserer('ai_tro_questions', ['texte' => 'fais l\'affiche A4 de la fermeture', 'statut' => 'en_cours', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
@@ -573,15 +575,15 @@ ok('elle se télécharge (PDF)', $c === 200 && str_starts_with((string) $corpsA,
 ok('l\'écran la reçoit avec la réponse (titre, aperçu)', $c === 200 && ($ja['question']['actions'][0]['affiche']['titre'] ?? '') === 'Halle — fermé le 30/11', json_encode($ja['question']['actions'] ?? null));
 [$ta, $ea] = tr_outil_executer('preparer_affiche', (object) ['visuel' => $svgOk], []);
 ok('une affiche hors format A4 : refusée', $ea && str_contains($ta, '0 0 1240 1754'), $ta);
-[$ta, $ea] = tr_outil_executer('preparer_affiche', (object) ['visuel' => str_replace('GC VANK', 'Comic Sans MS', $svgA4)], []);
+[$ta, $ea] = tr_outil_executer('preparer_affiche', (object) ['visuel' => str_replace('DejaVu Sans', 'Comic Sans MS', $svgA4)], []);
 ok('une affiche hors design system : refusée', $ea && str_contains($ta, 'police hors design system'), $ta);
 // Mieux que la page blanche (03/12/2026, Sam : « le résultat via Troop est moins bon que via le prompt ») : les modèles
 // éprouvés, et l'essai qui rend l'IMAGE du rendu à Claude.
 $noms = array_column(tr_outils('troop'), 'name');
 ok('Troop a les modèles et l\'essai', in_array('modele_visuel', $noms, true) && in_array('essayer_visuel', $noms, true));
 [$tm, $em] = tr_outil_executer('modele_visuel', (object) [], []);
-ok('la liste des modèles', !$em && str_contains($tm, 'annonce-4x5') && str_contains($tm, 'annonce-a4') && str_contains($tm, 'produit-4x5'), $tm);
-foreach (['annonce-4x5' => TR_DS_FORMATS, 'annonce-a4' => TR_DS_A4, 'produit-4x5' => TR_DS_FORMATS] as $mn => $fm) {
+ok('la liste des modèles (ceux du client)', !$em && str_contains($tm, 'annonce (') && str_contains($tm, 'affiche ('), $tm);
+foreach (['annonce' => TR_DS_FORMATS, 'affiche' => TR_DS_A4] as $mn => $fm) {
     [$tm, $em] = tr_outil_executer('modele_visuel', (object) ['nom' => $mn], []);
     $svgM = (string) preg_replace('#href="https://[^"]+"#', 'href="logo-fonce"', substr($tm, (int) strpos($tm, '<svg')));
     $okM = !$em; try { tr_visuel_verifier($svgM, null, $fm); } catch (Throwable $e) { $okM = false; $tm = $e->getMessage(); }
@@ -597,7 +599,7 @@ ok('l\'essai rend l\'IMAGE du rendu (JPEG 540×675) à Claude, et rien n\'est cr
 $imgE = is_array($te) ? array_values(array_filter($te, fn($b) => ($b['type'] ?? '') === 'image')) : [];
 $dimE = $imgE ? getimagesizefromstring(base64_decode($imgE[0]['source']['data'])) : false;
 ok('l\'essai d\'une affiche A4', !$ee && $dimE && $dimE[0] === 558 && $dimE[1] === 789, is_string($te) ? $te : '');
-[$te, $ee] = tr_outil_executer('essayer_visuel', (object) ['visuel' => str_replace('GC VANK', 'Arial', $svgOk)], []);
+[$te, $ee] = tr_outil_executer('essayer_visuel', (object) ['visuel' => str_replace('DejaVu Sans', 'Arial', $svgOk)], []);
 ok('l\'essai refuse ce qui sort du design system, comme pour de vrai', $ee && str_contains((string) $te, 'police hors design system'));
 // le détourage : le fond uni d'un dessin devient transparent
 $imD = imagecreatetruecolor(60, 40); imagefill($imD, 0, 0, imagecolorallocate($imD, 253, 245, 239)); imagefilledrectangle($imD, 20, 10, 40, 30, imagecolorallocate($imD, 141, 29, 44));
@@ -629,7 +631,7 @@ ok('une photo de la Médiathèque dans l\'affiche (erp-media:<id>) : récupéré
 [$ta, $ea] = tr_outil_executer('preparer_affiche', (object) ['visuel' => str_replace('<image href="logo-fonce"', '<image href="erp-media:99" x="0" y="0" width="10" height="10"/><image href="logo-fonce"', $svgA4)], []);
 ok('un matériau inconnu : refusé', $ea && str_contains($ta, 'matériau 99'), $ta);
 unset($GLOBALS['TR_SESSION']);
-ok('les photos du site de la marque sont admises, pas les autres', tr_visuel_hote_admis('atelierby.be') && tr_visuel_hote_admis('www.latelierby.be') && !tr_visuel_hote_admis('atelierby.be.example.com'));
+ok('les photos des sites de la marque (réglage visuel.sites) sont admises, pas les autres', tr_visuel_hote_admis('marque.test') && tr_visuel_hote_admis('www.marque.test') && !tr_visuel_hote_admis('marque.test.example.com'));
 
 echo "Une mission en vrais processus\n";
 [$c, $corps] = $http('POST', 'parler.php', ['texte' => 'lance une mission en vrai']);
