@@ -245,6 +245,28 @@ function wsm_ai_smsc_expediteur(array $firma): string {
     return wsm_sms_cfg()['nadawca'];
 }
 
+/** Enregistre l'expéditeur SMS d'une entreprise (console). Vide = celui de la boutique. Retourne [ok, message]. */
+function wsm_ai_smsc_nadawca_zapisz(PDO $pdo, int $firmaId, string $nadawca, string $kto): array {
+    $n = trim($nadawca);
+    if ($n !== '' && preg_match(WSM_AI_SMSC_EXPEDITEUR, $n) !== 1) return [false, 'Nadawca: od 1 do 11 liter lub cyfr, bez spacji i znaków specjalnych, z co najmniej jedną literą.'];
+    $st = $pdo->prepare("UPDATE wsm_ai_firmy SET sms_nadawca = ?, updated_at = ? WHERE id = ?");
+    $st->execute([$n, wsm_ai_maintenant(), $firmaId]);
+    if ($st->rowCount() < 1 && !wsm_ai_firma($pdo, $firmaId)) return [false, 'Nie ma takiej firmy.'];
+    wsm_ai_journal($pdo, $firmaId, $kto, 'sms_nadawca', $n === '' ? 'nadawca sklepu' : $n);
+    return [true, $n === '' ? 'Nadawca SMS usunięty, obowiązuje nadawca sklepu.' : 'Nadawca SMS zapisany.'];
+}
+
+/** Les contacts SMS (actifs, désinscrits) et les envois réussis du mois d'une entreprise, pour la console. */
+function wsm_ai_smsc_chiffres(PDO $pdo, int $firmaId): array {
+    $st = $pdo->prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN desinscrit_at IS NULL THEN 0 ELSE 1 END) AS d FROM wsm_ai_sms_contacts WHERE firma_id = ?");
+    $st->execute([$firmaId]);
+    $c = $st->fetch() ?: [];
+    $n = (int) ($c['n'] ?? 0); $d = (int) ($c['d'] ?? 0);
+    $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_sms_envois WHERE firma_id = ? AND statut = 'envoye' AND created_at >= ?");
+    $st->execute([$firmaId, date('Y-m-01') . ' 00:00:00']);
+    return ['actifs' => $n - $d, 'desinscrits' => $d, 'envoyes_mois' => (int) $st->fetchColumn()];
+}
+
 /** Le texte qui part : {nom} remplacé, en ASCII, puis la ligne STOP (ajoutée ici, jamais laissée à la rédaction). */
 function wsm_ai_smsc_texte_final(array $contact, string $texte): string {
     wsm_ai_smsc_sms();

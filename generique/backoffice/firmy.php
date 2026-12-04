@@ -18,6 +18,7 @@ require_once __DIR__ . '/console.php';
 [$pdo, $me, $isAdmin] = console_boot();
 $API = console_api_dir();
 require_once $API . '/agenci.php';
+require_once $API . '/agenci_sms_commercial.php';
 require_once __DIR__ . '/agenci_wspolne.php';
 agenci_wymagaj($pdo, $me, 'Firmy klientów');
 
@@ -59,6 +60,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         [$ok, $flash] = wsm_ai_recharge_rejouer_console($pdo, $id, (int) $_POST['zaksieguj'], $kto, $me);
         $kind = $ok ? 'ok' : 'err';
         if (session_status() === PHP_SESSION_ACTIVE) { $_SESSION['firmy_flash'] = [$flash, $kind]; header('Location: firmy.php?id=' . $id, true, 303); exit; }
+    } elseif (isset($_POST['sms_nadawca_zapisz'])) {
+        [$ok, $flash] = wsm_ai_smsc_nadawca_zapisz($pdo, $id, (string) ($_POST['sms_nadawca'] ?? ''), $kto); $kind = $ok ? 'ok' : 'err';
     } elseif (isset($_POST['usun'])) {
         $f = wsm_ai_firma($pdo, $id);
         if (!$f || trim((string) ($_POST['potwierdz'] ?? '')) !== (string) $f['nom']) { $flash = 'Wpisz dokładnie nazwę firmy, aby potwierdzić.'; $kind = 'err'; }
@@ -158,6 +161,8 @@ else:
       <p>Dane: <b><?= h(AGENCI_DANE[$f['donnees']] ?? $f['donnees']) ?></b><?= $f['purge_le'] ? ', usunięcie ' . h(agenci_data($f['purge_le'], true)) : '' ?>
         <?= $f['purge_faite'] ? ', usunięte ' . h(agenci_data($f['purge_faite'], true)) : '' ?></p>
       <p>Tryb demonstracyjny: <?= $f['mode_demo'] ? 'tak' : 'nie' ?> · Limit firmy: <?= (int) $f['budget_global'] ?: 'brak' ?></p>
+      <?php $smsC = wsm_ai_smsc_chiffres($pdo, (int) $f['id']); ?>
+      <p>Kontakty SMS: <?= (int) $smsC['actifs'] ?> aktywnych, <?= (int) $smsC['desinscrits'] ?> wypisanych · SMS wysłane w tym miesiącu: <?= (int) $smsC['envoyes_mois'] ?></p>
       <p>Zadania: <?= $taches ? h(implode(' · ', array_map(fn($k, $v) => (WSM_AI_STATUTS_TACHE[$k] ?? $k) . " $v", array_keys($taches), $taches))) : 'brak' ?>
         <small class="muted">(bez treści, treść należy do klienta)</small></p>
     </div>
@@ -190,6 +195,11 @@ else:
       <form method="post" class="row-form"><?= console_csrf_field() ?><input type="hidden" name="id" value="<?= (int) $f['id'] ?>">
         <input type="text" name="motif" placeholder="Powód dostępu serwisowego" minlength="5" maxlength="300" required>
         <button type="submit" name="serwis" value="1">Dostęp serwisowy (30 min, podgląd)</button></form>
+      <form method="post" class="row-form"><?= console_csrf_field() ?><input type="hidden" name="id" value="<?= (int) $f['id'] ?>">
+        <label for="sms_nadawca">Nadawca SMS</label>
+        <input type="text" id="sms_nadawca" name="sms_nadawca" value="<?= h((string) ($f['sms_nadawca'] ?? '')) ?>" maxlength="11" pattern="(?=.*[A-Za-z])[A-Za-z0-9]{1,11}" placeholder="np. AtelierBy">
+        <button type="submit" name="sms_nadawca_zapisz" value="1">Zapisz nadawcę SMS</button>
+        <small class="muted">Wpisz dopiero po zatwierdzeniu nazwy w SMSAPI. Puste = nadawca sklepu.</small></form>
       <details class="box"><summary>Wyjątki modelu dla tej firmy</summary>
         <form method="post"><?= console_csrf_field() ?><input type="hidden" name="id" value="<?= (int) $f['id'] ?>">
           <?php foreach (wsm_ai_profils($pdo) as $k => $p): ?>
@@ -257,7 +267,7 @@ else:
       <thead><tr><th>Data</th><th>Rodzaj</th><th>Opis</th><th class="num">Kwota</th><th>Kto</th></tr></thead>
       <tbody><?php foreach ($saldoLinie as $l): ?>
         <tr><td data-l="Data"><?= h(agenci_data((string) $l['created_at'], true)) ?></td><td data-l="Rodzaj"><?= h(['recharge' => 'Doładowanie', 'debit' => 'Obciążenie zadaniem', 'ajustement' => 'Korekta', 'remboursement' => 'Zwrot'][$l['type']] ?? 'Inny') ?></td>
-          <td data-l="Opis"><?= h($l['type'] === 'ajustement' ? (string) $l['libelle'] : (preg_match('/^(commande|tache):(\d+)$/', (string) $l['ref'], $mm) ? ($mm[1] === 'tache' ? 'Zadanie nr ' : 'Zamówienie nr ') . $mm[2] : 'Płatność Stripe')) ?></td>
+          <td data-l="Opis"><?= h($l['type'] === 'ajustement' ? (string) $l['libelle'] : (preg_match('/^sms:(\d+)$/', (string) $l['ref'], $ms) ? 'SMS nr ' . $ms[1] : (preg_match('/^(commande|tache):(\d+)$/', (string) $l['ref'], $mm) ? ($mm[1] === 'tache' ? 'Zadanie nr ' : 'Zamówienie nr ') . $mm[2] : 'Płatność Stripe'))) ?></td>
           <td data-l="Kwota" class="num"><?= h(($l['montant'] > 0 ? '+' : '') . agenci_zl((int) $l['montant'])) ?></td>
           <td data-l="Kto"><?= h((string) $l['created_by']) ?></td></tr>
       <?php endforeach; ?></tbody>

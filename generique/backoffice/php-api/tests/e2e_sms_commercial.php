@@ -947,6 +947,27 @@ $postT = substr($srcT, 0, (int) strpos($srcT, 'wsm_ai_fb_retenus_lire'));
 ok('tache.php : le POST lit retenus pour les tâches SMS aussi', str_contains($postT, "'sms_envoyer'"));
 ok('tache.php : aucun tiret cadratin', !str_contains($srcT, "\u{2014}"));
 
+// ---- 16. Console : expéditeur SMS de l'entreprise, solde, chiffres ----
+echo "\n== 16. console ==\n";
+[$o1] = wsm_ai_smsc_nadawca_zapisz($pdo, $idA, 'AtelierBy', 'console@test');
+ok('nadawca : AtelierBy accepté et gardé', $o1 === true && wsm_ai_smsc_expediteur(wsm_ai_firma($pdo, $idA)) === 'AtelierBy');
+[$o2] = wsm_ai_smsc_nadawca_zapisz($pdo, $idA, 'Atelier By!', 'console@test');
+ok('nadawca : « Atelier By! » refusé', $o2 === false);
+[$o3] = wsm_ai_smsc_nadawca_zapisz($pdo, $idA, '123456', 'console@test');
+ok('nadawca : 123456 refusé (aucune lettre)', $o3 === false);
+ok('nadawca : un refus ne change rien', wsm_ai_firma($pdo, $idA)['sms_nadawca'] === 'AtelierBy');
+[$o4] = wsm_ai_smsc_nadawca_zapisz($pdo, $idA, '', 'console@test');
+ok('nadawca : vide accepté, remis à zéro', $o4 === true && wsm_ai_firma($pdo, $idA)['sms_nadawca'] === '');
+$jn = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_journal WHERE firma_id = ? AND action = 'sms_nadawca'"); $jn->execute([$idA]);
+ok('nadawca : journal sms_nadawca (2 changements)', (int) $jn->fetchColumn() === 2);
+$ch = wsm_ai_smsc_chiffres($pdo, $idA);
+ok('chiffres : tableau actifs, désinscrits, envoyés du mois', isset($ch['actifs'], $ch['desinscrits'], $ch['envoyes_mois']) && $ch['actifs'] >= 0);
+$srcF = (string) file_get_contents(dirname(__DIR__, 2) . '/firmy.php');
+ok('firmy.php : appelle wsm_ai_smsc_nadawca_zapisz', str_contains($srcF, 'wsm_ai_smsc_nadawca_zapisz('));
+ok('firmy.php : référence sms: affichée « SMS nr »', str_contains($srcF, 'sms:') && str_contains($srcF, 'SMS nr '));
+ok('firmy.php : aide du champ, CSRF', str_contains($srcF, 'Wpisz dopiero po zatwierdzeniu nazwy w SMSAPI. Puste = nadawca sklepu.') && str_contains($srcF, 'name="sms_nadawca"'));
+ok('firmy.php : aucun tiret cadratin', !str_contains($srcF, "\u{2014}"));
+
 wsm_ai_transport(fn(array $b) => [0, null]);
 wsm_sms_teraz(0);
 wsm_sms_transport(fn($m, $p, $a) => [0, null, '']);
