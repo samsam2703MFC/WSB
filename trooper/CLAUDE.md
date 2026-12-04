@@ -4,7 +4,10 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
 
 ## Ce dossier (socle Trooper, copié de consultant_BO le 04/12/2026)
 - Trooper (Troop, l'assistant vocal du PDG) est un socle indépendant et multi-clients. Il vit ici, dans le dépôt WSB,
-  dossier `trooper/`, et aura son propre conteneur (construit à une tâche ultérieure du lot 1).
+  dossier `trooper/`, dans son propre conteneur : `docker/`, `bin/deployer.sh` (lancé par `wsm trooper <sha>`),
+  `bin/sante.sh`, `.github/workflows/trooper.yml` ; porte provisoire Apache jusqu'au lot 3 (README, « Le socle sur le
+  serveur WSB »). Les scripts de `bin/` tournent en root sur le serveur : variables toujours entre guillemets, aucun
+  secret affiché (le journal du déploiement est public).
 - `public/` : la page mobile (onglets Trooper · Questions · Mémoire) et son API (`public/api/*.php`), servies à la
   racine du domaine. `public/api/_amorce.php` charge `src/tout.php`.
 - `src/` : le code serveur (base, schéma, caractère, Claude, dépôts, outils, boucle, missions). Chaque fichier commence

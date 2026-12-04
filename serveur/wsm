@@ -23,6 +23,7 @@
 #    wsm https <boutique>                    certificat Let's Encrypt (le DNS doit pointer ici)
 #    wsm apache <boutique>                   réécrit son site Apache depuis le modèle
 #    wsm docker-init                         passe en conteneurs derrière le Traefik du serveur
+#    wsm trooper <sha> [<domaine>]           Trooper (trooper/) dans ses conteneurs, après « wsm version <sha> »
 #    wsm siege <domaine> [--telefony "+48…, +32…"]
 #                                            le site superadmin BuddyCorp + la base centrale
 #    wsm alias <boutique> <a,b,…>            ses autres noms (domaines ; une IP = /backoffice et /shop)
@@ -1612,6 +1613,35 @@ cmd_docker_init() {
 }
 
 # ---------------------------------------------------------------------------
+#  TROOPER (le socle de l'assistant, dossier trooper/ du dépôt) : ses propres
+#  conteneurs (trooper-web, trooper-db) derrière le même Traefik, tout dans
+#  /srv/trooper. wsm vérifie et passe la main à trooper/bin/deployer.sh, pris
+#  dans le commit que « wsm version <sha> » vient de poser dans le dépôt.
+#  Lancé par sudo avec un joker (wsm-deploy) : rien d'autre que le sha et le
+#  domaine, vérifiés ici, n'arrive au script.
+# ---------------------------------------------------------------------------
+cmd_trooper() {
+  racine_seulement
+  local u="usage : wsm trooper <sha> [<domaine>]   (après « wsm version <sha> »)"
+  [ $# -ge 1 ] && [ $# -le 2 ] || mourir "$u"
+  local sha="$1" dom="${2:-}"
+  [[ "$sha" =~ ^[0-9a-f]{7,40}$ ]] || mourir "$u — sha : 7 à 40 caractères hexadécimaux"
+  [ -z "$dom" ] || [[ "$dom" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ ]] || mourir "domaine invalide (ex. trooper.example.be)"
+  [ -d "$DEPOT/.git" ] || mourir "pas de dépôt : lancer d'abord « wsm version $sha »"
+  local tete; tete=$(git -C "$DEPOT" rev-parse HEAD)
+  [[ "$tete" == "$sha"* ]] || mourir "le dépôt de wsm est au commit ${tete:0:12}, pas à $sha : lancer d'abord « wsm version $sha »"
+  [ -f "$DEPOT/trooper/bin/deployer.sh" ] || mourir "trooper/bin/deployer.sh absent du commit ${tete:0:12}"
+  [ -f "$DK/traefik.env" ] || mourir "Traefik non détecté : lancer d'abord « wsm docker-init »"
+  # Le script est lu depuis le commit lui-même (git show), pas depuis la copie de travail.
+  local s; s=$(mktemp); git -C "$DEPOT" show "$tete:trooper/bin/deployer.sh" > "$s"
+  local r=0
+  if [ -n "$dom" ]; then TROOPER_TRAEFIK_ENV="$DK/traefik.env" bash "$s" "$DEPOT" "$tete" "$dom" || r=$?
+  else TROOPER_TRAEFIK_ENV="$DK/traefik.env" bash "$s" "$DEPOT" "$tete" || r=$?; fi
+  rm -f "$s"
+  return "$r"
+}
+
+# ---------------------------------------------------------------------------
 #  LE SIÈGE BuddyCorp : la base centrale (clés d'intégration de toutes les
 #  boutiques) et son site superadmin. Rejouable : relancé, il garde ses
 #  secrets et réécrit sa configuration (téléphones, domaine).
@@ -1694,7 +1724,7 @@ cmd_siege_cle() {
   dire "siège : clé $k enregistrée (chiffrée)"
 }
 
-aide() { sed -n '3,27p' "$0" | sed 's/^#  \{0,1\}//'; }
+aide() { sed -n '3,28p' "$0" | sed 's/^#  \{0,1\}//'; }
 
 cmd="${1:-aide}"; shift || true
 case "$cmd" in
@@ -1717,6 +1747,7 @@ case "$cmd" in
   https) cmd_https "${1:?usage : wsm https <boutique>}";;
   apache) cmd_apache "${1:?usage : wsm apache <boutique>}";;
   docker-init) cmd_docker_init;;
+  trooper) cmd_trooper "$@";;
   traefik-info) cmd_traefik_info;;
   projet) cmd_projet "${1:-}" "${2:-}";;
   projets-depot) cmd_projets_depot;;

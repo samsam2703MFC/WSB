@@ -56,7 +56,92 @@ d'accueil ») ; l'icône est la tête du robot, un appui long ouvre Questions ou
 (l'API, elle, demande le réseau). Roue → Conversation → Notifications : prévenu quand une mission finit,
 téléphone verrouillé.
 
-Troop ne tourne qu'ici : il n'y a plus de copie sur WSB.
+Ce Troop-là sert le PDG jusqu'au lot 5 ; le socle (ci-dessous) se met en route à côté, sans le toucher.
+
+## Le socle sur le serveur WSB (lot 1)
+
+Son propre conteneur, derrière le Traefik du serveur WSB, et une **porte provisoire** (mot de passe Apache, utilisateur
+`trooper`) sur tout le site, l'API comprise, jusqu'à la connexion par SMS du lot 3. Apache donne `REMOTE_USER` à PHP :
+c'est une vraie connexion (`tr_vraie_connexion`).
+
+- `docker/` : l'image `trooper-web` (`php:8.3-apache` ; gd, intl, zip, pdo_mysql ; librsvg2-bin, fontconfig, cron),
+  `apache.conf` (DocumentRoot `/srv/trooper/current/public`, `SetEnv PROJET_CONFIG /srv/trooper/config.php`, la porte),
+  `cron` (l'horloge des rapports, toutes les 5 minutes, sous www-data), `fonts.conf` (les polices de la marque),
+  `compose.yml` (projet `trooper` : `trooper-web` et `trooper-db`, MariaDB 11.4 sur un réseau interne sans sortie).
+- `.github/workflows/trooper.yml` : à chaque push qui touche `trooper/`, la suite des tests ; sur `main`, et seulement si
+  la variable GitHub `TROOPER_DOMAINE` existe, `wsm version $SHA` puis `wsm trooper $SHA $TROOPER_DOMAINE` par la clé
+  de `wsm-deploy` (comme `serveur.yml`, jamais en même temps que lui).
+- `wsm trooper <sha> [<domaine>]` (serveur/wsm) : refuse un sha qui n'a pas la forme `^[0-9a-f]{7,40}$`, un domaine
+  mal formé, tout autre argument, et un dépôt de wsm qui n'est pas à ce commit ; puis lance `bin/deployer.sh` du commit.
+- `bin/deployer.sh` : copie `trooper/` du commit dans `/srv/trooper/releases/<sha>/` (git archive), crée une fois ce qui
+  manque (mots de passe, configuration, porte), construit l'image (si elle ne se construit pas, rien ne change), bascule
+  `current`, lance les conteneurs, vérifie avec `bin/sante.sh` ; en échec, l'ancienne version reprend sa place. Rejoué,
+  il ne retire au sort aucun mot de passe et ne réécrit ni la configuration ni la porte. Garde 5 versions.
+- `bin/sante.sh [-k] [--local] [--porte <fichier>] [--attendre <s>] <url>` : `GET <url>/api/etat.php` sans la porte →
+  401, avec → 200 et du JSON. N'affiche que des codes et une taille.
+
+À la main, sur le serveur WSB :
+
+```bash
+sudo wsm version <sha> && sudo wsm trooper <sha>          # le domaine déjà donné est gardé
+sudo wsm version <sha> && sudo wsm trooper <sha> <domaine>  # la première fois, ou pour en changer
+cat /srv/trooper/precedente                               # la version d'avant : pour y revenir, la même commande
+sudo bash /srv/trooper/current/bin/sante.sh --local https://<domaine>   # -k tant que le certificat n'est pas là
+docker logs trooper-web ; docker logs trooper-db
+```
+
+### Où sont les mots de passe
+
+Le déploiement tourne depuis GitHub Actions, dont le journal est **public** : aucun mot de passe n'y est écrit. Ils sont
+tirés au sort sur le serveur, une seule fois, et ne se lisent qu'en root, dans leurs fichiers :
+
+| Fichier (`/srv/trooper/`) | Contenu | Droits |
+|---|---|---|
+| `porte.motdepasse` | le mot de passe de la porte (utilisateur `trooper`) : `sudo cat /srv/trooper/porte.motdepasse` | root, 0600 |
+| `porte.htpasswd` | son empreinte (bcrypt), lue par Apache ; hors du site servi | root:www-data, 0640 |
+| `db.env` | les mots de passe de MariaDB (utilisateur `trooper`, root), lus par compose pour `trooper-db` | root, 0600 |
+| `config.php` | la configuration de Trooper (dsn, utilisateur et mot de passe de la base, `donnees`, `cles`) | root:www-data, 0640 |
+| `cles/` | la clé maîtresse (`maitre.key`, créée par Trooper) qui chiffre les secrets des réglages et des connexions | www-data, 0700 |
+| `donnees/` | les données hors base (instantanés des dépôts, journaux des sous-agents) | www-data, 0750 |
+| `db/` | la base (volume de `trooper-db`) | 0700 |
+
+www-data est celui de l'image (Debian : uid et gid 33, comme sur Ubuntu) : `deployer.sh` le lit dans l'image à chaque
+déploiement et règle les propriétaires en conséquence. `porte.motdepasse` reste : le déploiement s'en sert pour vérifier
+la porte. Changer le mot de passe de la porte : `sudo rm /srv/trooper/porte.htpasswd /srv/trooper/porte.motdepasse`,
+puis `sudo wsm trooper <sha>` (un nouveau est tiré au sort). Ne jamais effacer `db.env` : la base garde son mot de
+passe, et `deployer.sh` refuse d'en tirer un autre quand la base existe. Pas encore de sauvegarde de la base
+(`wsm sauvegarde` ne couvre que les boutiques).
+
+### Mise en route (tâche 8 du lot 1, une fois le domaine connu)
+
+- [ ] Sur le serveur WSB, une fois : `wsm docker-init` fait (Traefik détecté), et la ligne sudoers de `wsm trooper`
+  (GitHub ne relance pas `installer.sh`) : `sudo visudo -f /etc/sudoers.d/wsm-deploy`, ajouter
+  `, /usr/local/sbin/wsm trooper *` au bout de la ligne.
+- [ ] Le DNS du domaine mène au serveur WSB.
+- [ ] `TROOPER_DOMAINE` posé dans les variables du dépôt GitHub (Settings → Secrets and variables → Actions →
+  Variables) ; un push sur `main` qui touche `trooper/` déploie (le journal finit par « Trooper … en ligne »).
+- [ ] Sur le serveur : `sudo bash /srv/trooper/current/bin/sante.sh --local https://<domaine>` → vert, sans `-k`.
+- [ ] Le mot de passe de la porte (`sudo cat /srv/trooper/porte.motdepasse`) remis au PDG de vive voix : jamais dans une
+  conversation, un ticket ni git.
+- [ ] Sur le serveur du cockpit (consultant_BO livré) : `php shared/bin/trooper_jeton.php` tire UN jeton de Trooper
+  (clé commune `trooper_jeton_service` du cockpit), affiché une fois. Le même jeton sert les connexions `cockpit`,
+  `marketing` et `social` (il n'y a plus de `MAR_TROOPER_TOKEN`). Relancé, il remplace le jeton : à ressaisir partout.
+- [ ] L'opérateur le saisit sur le serveur WSB, au terminal, à la demande (sans écho) ; jamais en argument, dans une
+  conversation ni dans git. `<cockpit>` : l'adresse du serveur du cockpit (aujourd'hui celle de « En ligne
+  (consultant_BO) ») :
+
+  ```bash
+  e() { sudo docker exec -it -u www-data trooper-web php /srv/trooper/current/bin/connexion.php "$@"; }
+  e ecrire cockpit   https://<cockpit>/consulant_bo/api/cockpit url_formation=https://<cockpit>/formation/api/cockpit
+  e ecrire marketing https://<cockpit>/marketing/api/v1/marketing
+  e ecrire social    https://<cockpit>/marketing/social/api/v1/social   # design system : à côté (ds_url=… sinon)
+  e ecrire landing   https://<cockpit>/landing      # API publique : pas de jeton, laisser vide (Entrée)
+  e liste                                           # type, adresse, « jeton : oui / non » ; jamais le jeton
+  ```
+- [ ] Les clés de la plateforme (Anthropic, ElevenLabs, SMSAPI) saisies dans les réglages du socle (la roue → Clé API),
+  par la porte provisoire.
+- [ ] Une question « combien de magasins ? » posée au socle répond avec le chiffre du cockpit, pendant que le Troop
+  actuel (consultant_BO) continue de servir le PDG, inchangé.
 
 ## Les clés
 

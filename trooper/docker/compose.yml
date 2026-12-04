@@ -1,0 +1,71 @@
+# =============================================================================
+#  Trooper sur le serveur WSB : projet compose « trooper », lancé par
+#  trooper/bin/deployer.sh (« wsm trooper <sha> »), derrière le Traefik du serveur.
+#
+#  Variables, données par deployer.sh (jamais écrites ici) :
+#    TROOPER_DOMAINE                           le domaine (variable GitHub TROOPER_DOMAINE)
+#    TRAEFIK_NET, EP_HTTP, EP_HTTPS, RESOLVER  le Traefik du serveur, lus dans le
+#                                              traefik.env de wsm (wsm docker-init)
+#  Sur l'hôte, /srv/trooper (voir deployer.sh) : db.env (les mots de passe de MariaDB,
+#  root 0600) n'est lu que par compose, pour trooper-db.
+# =============================================================================
+name: trooper
+
+services:
+  trooper-db:
+    image: mariadb:11.4
+    container_name: trooper-db
+    restart: unless-stopped
+    env_file: [/srv/trooper/db.env]
+    volumes:
+      - /srv/trooper/db:/var/lib/mysql
+    networks: [interne]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    logging:
+      options: {max-size: "10m", max-file: "3"}
+
+  trooper-web:
+    build: .
+    image: trooper-web:local
+    container_name: trooper-web
+    restart: unless-stopped
+    depends_on:
+      trooper-db:
+        condition: service_healthy
+    # Pour « docker exec -u www-data trooper-web php … » (bin/connexion.php) ; Apache a son
+    # SetEnv PROJET_CONFIG et le cron sa ligne : le même fichier.
+    environment:
+      TROOPER_CONFIG: /srv/trooper/config.php
+    volumes:
+      - /srv/trooper:/srv/trooper
+    networks: [interne, traefik]
+    logging:
+      options: {max-size: "10m", max-file: "3"}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NET:?TRAEFIK_NET manquant (traefik.env de wsm)}"
+      - "traefik.http.services.trooper.loadbalancer.server.port=80"
+      - "traefik.http.routers.trooper.rule=Host(`${TROOPER_DOMAINE:?TROOPER_DOMAINE manquant}`)"
+      - "traefik.http.routers.trooper.entrypoints=${EP_HTTPS:-websecure}"
+      - "traefik.http.routers.trooper.tls=true"
+      - "traefik.http.routers.trooper.tls.certresolver=${RESOLVER:-}"
+      - "traefik.http.routers.trooper.service=trooper"
+      - "traefik.http.routers.trooper-http.rule=Host(`${TROOPER_DOMAINE:?TROOPER_DOMAINE manquant}`)"
+      - "traefik.http.routers.trooper-http.entrypoints=${EP_HTTP:-web}"
+      - "traefik.http.routers.trooper-http.middlewares=trooper-https"
+      - "traefik.http.routers.trooper-http.service=trooper"
+      - "traefik.http.middlewares.trooper-https.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.trooper-https.redirectscheme.permanent=true"
+
+networks:
+  # La base n'est joignable que par trooper-web : réseau sans sortie.
+  interne:
+    internal: true
+  traefik:
+    external: true
+    name: ${TRAEFIK_NET:?TRAEFIK_NET manquant (traefik.env de wsm)}

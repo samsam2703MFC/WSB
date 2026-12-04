@@ -1,0 +1,94 @@
+name: Trooper (socle)
+
+# Le socle Trooper (dossier trooper/) : ses tests à chaque push qui le touche ; sur main,
+# sa mise en ligne sur le nouveau serveur WSB (trooper/README.md, « Mise en route »).
+#
+#   tests     PHP 8.3 (sqlite, sodium, gd…) et librsvg2-bin ; la suite de trooper/tests,
+#             arrêtée au premier test en échec
+#   deployer  main seulement, après les tests, et seulement si la variable TROOPER_DOMAINE
+#             existe : wsm version $SHA puis wsm trooper $SHA $TROOPER_DOMAINE, par la clé
+#             de wsm-deploy, comme serveur.yml
+#
+# Variable (Settings → Secrets and variables → Actions → Variables) :
+#   TROOPER_DOMAINE    le domaine de Trooper (son DNS pointe sur le serveur WSB)
+# Secrets et variable du serveur, ceux de serveur.yml :
+#   NOWY_SERWER_HOST, NOWY_SERWER_KLUCZ, NOWY_SERWER_PORT (22 par défaut)
+# Aucun mot de passe ne passe par ici : ils sont tirés au sort sur le serveur
+# (trooper/bin/deployer.sh) et n'en sortent pas. Le journal est PUBLIC.
+
+on:
+  push:
+    paths:
+      - "trooper/**"
+      - ".github/workflows/trooper.yml"
+
+jobs:
+  tests:
+    # 24.04 : PHP 8.3 est celui du système.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PHP 8.3 et librsvg2-bin
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq librsvg2-bin php8.3-cli php8.3-sqlite3 php8.3-gd php8.3-curl \
+            php8.3-mbstring php8.3-xml php8.3-zip php8.3-intl >/dev/null
+          php -v | head -1
+          for e in pdo_sqlite sodium gd curl mbstring dom zip; do
+            php -m | grep -qix "$e" || { echo "extension PHP $e absente"; exit 1; }
+          done
+          rsvg-convert --version
+
+      - name: La suite du socle
+        working-directory: trooper
+        run: |
+          pkill -f 'php -S 127.0.0.1:189' || true
+          for t in tests/[a-z]*.php; do
+            case "$t" in */faux_*|*/outils_test.php) continue;; esac
+            echo "== $t"
+            if ! php "$t" > "$RUNNER_TEMP/test.log" 2>&1; then
+              cat "$RUNNER_TEMP/test.log"; echo "ÉCHEC : $t"; exit 1
+            fi
+            tail -1 "$RUNNER_TEMP/test.log"
+          done
+
+  deployer:
+    needs: tests
+    if: github.ref == 'refs/heads/main' && vars.TROOPER_DOMAINE != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Le même serveur, le même dépôt de wsm que serveur.yml : jamais en même temps.
+    concurrency:
+      group: nouveau-serveur
+      cancel-in-progress: false
+    steps:
+      - name: Clé SSH
+        env:
+          KLUCZ: ${{ secrets.NOWY_SERWER_KLUCZ }}
+          HOST: ${{ secrets.NOWY_SERWER_HOST }}
+          PORT: ${{ vars.NOWY_SERWER_PORT || '22' }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$KLUCZ" ]; then
+            echo "Secrets NOWY_SERWER_HOST / NOWY_SERWER_KLUCZ absents : Trooper ne peut pas être déployé (voir serveur.yml)."
+            exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KLUCZ" > ~/.ssh/wsm && chmod 600 ~/.ssh/wsm
+          ssh-keyscan -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      # wsm-deploy ne peut lancer QUE wsm (sudoers : … wsm trooper *) ; wsm trooper refuse
+      # tout autre chose qu'un sha et un domaine, et un dépôt qui ne serait pas à ce commit.
+      - name: Déployer (wsm version, puis wsm trooper)
+        env:
+          HOST: ${{ secrets.NOWY_SERWER_HOST }}
+          PORT: ${{ vars.NOWY_SERWER_PORT || '22' }}
+          SHA: ${{ github.sha }}
+          DOMAINE: ${{ vars.TROOPER_DOMAINE }}
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "sha invalide"; exit 1; }
+          [[ "$DOMAINE" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ ]] || { echo "TROOPER_DOMAINE invalide (ex. trooper.example.be)"; exit 1; }
+          s() { ssh -i ~/.ssh/wsm -p "$PORT" -o BatchMode=yes "wsm-deploy@$HOST" "$@"; }
+          s sudo /usr/local/sbin/wsm version "$SHA"
+          s sudo /usr/local/sbin/wsm trooper "$SHA" "$DOMAINE"
