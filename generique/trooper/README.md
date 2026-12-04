@@ -390,17 +390,21 @@ version texte. Tout est dans `backoffice/php-api/agenci_emails.php` (types :
 (`backoffice/emaile.php`).
 
 - **Quelle marque pour quel e-mail** : `firma` (la marque de l'entreprise : sa
-  couleur, son logo, pied « Trooper · <entreprise> »), `invitante` (la marque
-  qui invite, pour l'invitation d'un franchisé) et `trooper` (couleurs Trooper,
-  sans logo du client : lien de connexion, confirmation d'essai, confirmation
-  de l'adresse e-mail).
+  couleur, son logo), `invitante` (la marque qui invite, pour l'invitation d'un
+  franchisé) et `trooper` (couleurs Trooper, sans logo du client : lien de
+  connexion, confirmation d'essai, confirmation de l'adresse e-mail).
+- **Pied** : « Trooper · <entreprise> » pour tous les types, dès que
+  l'entreprise est connue ; sinon « Trooper » seul.
 - **Console** : objet et texte par langue, variables `{var}` contrôlées
   exactement (une variable inconnue est refusée, les obligatoires doivent rester),
   aperçu et retour au texte par défaut. Chaque changement est journalisé
   (`email_modele`, `email_modele_reset`). Un modèle ne sert que dans sa langue.
-- **Logo** : `logo_principal`, sinon `logo_clair`, sinon `logo_fonce`. PNG, JPEG
-  et GIF partent tels quels ; un WebP est converti en PNG par GD dans un cache
-  privé ; au-delà de 200 Ko, le logo est ramené à 400 px de large. Un logo SVG
+  Un objet ou un texte qui contient un tiret cadratin (U+2014) est refusé : on
+  écrit une virgule ou deux-points.
+- **Logo** : `logo_principal`, sinon `logo_clair`, sinon `logo_fonce`. Un PNG,
+  JPEG ou GIF de 200 Ko au plus part tel quel ; au-delà, et pour un WebP
+  (converti en PNG par GD), le logo est ramené à 400 px de large, dans un cache
+  privé. Un logo SVG
   n'est jamais dessiné côté serveur : l'e-mail montre alors le nom de la marque
   en texte, donc déposez aussi un PNG. Une image de plus de 16 millions de pixels
   est ignorée. Les images sont toujours jointes dans le message (`cid:`), jamais
@@ -409,8 +413,9 @@ version texte. Tout est dans `backoffice/php-api/agenci_emails.php` (types :
 - **Couleurs** : la première couleur de la charte, sinon `#3D5AFE`. Le texte du
   bouton est blanc ou noir selon le contraste WCAG 4,5.
 - **Troop** : le dessin de l'agent dans l'humeur de son budget, un PNG de 240 px
-  affiché à 120 px, produit par `tests/outils/troop_png.js` dans
-  `design-system/obrazy/postes-png/`. Utilisé pour `budget` et `agents_prets`.
+  affiché à 120 px, produit par `generique/backoffice/php-api/tests/outils/troop_png.js`
+  dans `webshops/trooper-agents/design-system/obrazy/postes-png/`. Utilisé pour
+  `budget` et `agents_prets`.
 - **Repli** : si la mise en page échoue, le texte part seul. Le texte d'un
   e-mail sans modèle modifié est identique, octet pour octet, à l'ancien.
 
@@ -421,9 +426,12 @@ version texte. Tout est dans `backoffice/php-api/agenci_emails.php` (types :
 - **Laquelle sert** : le champ du poste lui-même, sinon celle du magasin si
   l'entreprise n'en a qu'un, sinon celle de la marque.
 - **Dans le prompt** : elle est donnée à l'agent pour les fonctions de messagerie
-  (`messagerie`).
+  (`messagerie`), entre des lignes `<signature>` et `</signature>`, comme un texte
+  à recopier et jamais une consigne ; une balise de ce nom dans la signature est
+  neutralisée, elle ne peut pas fermer le cadre.
 - **À la validation** : si elle manque dans l'e-mail proposé, ou si aucune
   signature n'existe, la page `tache` affiche « La signature manque dans cet
   e-mail ». Rien n'est ajouté en silence.
 - **Purge** : la purge d'une entreprise efface les signatures des magasins
-  qu'elle tenait.
+  qu'elle tenait, et celle de la marque qu'elle possédait quand la marque lui
+  survit (franchisés restants).

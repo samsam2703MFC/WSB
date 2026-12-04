@@ -224,6 +224,8 @@ function wsm_ai_email_modele_enregistrer(PDO $pdo, string $type, string $langue,
     if (mb_strlen($sujet) > WSM_AI_EMAIL_SUJET_MAX) return [false, 'Temat jest za długi (najwyżej ' . WSM_AI_EMAIL_SUJET_MAX . ' znaków).'];
     if (mb_strlen($corps) > WSM_AI_EMAIL_CORPS_MAX) return [false, 'Treść jest za długa (najwyżej ' . WSM_AI_EMAIL_CORPS_MAX . ' znaków).'];
     foreach ([['Temat', $sujet, $d['vars_sujet']], ['Treść', $corps, $d['vars_corps']]] as [$nom, $texte, $permis]) {
+        // Pas de tiret cadratin (U+2014) dans ce que lit le client ; le message le nomme sans l'écrire.
+        if (str_contains($texte, "\u{2014}")) return [false, "$nom : bez długiej pauzy; użyj przecinka lub dwukropka."];
         // Toute accolade doit former exactement {variable permise} : {Lien}, {lien2}, {lien }, {} ou une accolade seule sont refusés.
         preg_match_all('/\{([^{}]*)\}/', $texte, $mm);
         $inconnues = array_values(array_unique(array_diff($mm[1], $permis)));
@@ -449,7 +451,8 @@ function wsm_ai_email_ligne(string $ligne, string $couleurLien): string {
     $out = ''; $pos = 0;
     if (preg_match_all('#https?://[^\s<>"\']+#i', $ligne, $mm, PREG_OFFSET_CAPTURE)) {
         foreach ($mm[0] as [$url, $off]) {
-            $url = rtrim($url, '.,;:!?)»');
+            // Par caractères, pas par octets : rtrim ôterait l'octet final de « Ż » (C5 BB), qui est aussi celui de « » ».
+            $url = (string) preg_replace('/[.,;:!?)»]+$/u', '', $url);
             if (!preg_match('#^https?://[^/\s]#i', $url)) continue;
             $out .= $h(substr($ligne, $pos, $off - $pos))
                   . '<a href="' . $h($url) . '" style="color:' . $couleurLien . ';text-decoration:underline;word-break:break-all;">' . $h($url) . '</a>';
@@ -548,6 +551,16 @@ function wsm_ai_email_html(array $hab, string $sujet, string $corps, ?string $bo
         . '</table></td></tr></table></body></html>';
 }
 
+/** La clé d'événement de cet e-mail est-elle déjà en file (doublon attendu, pas une panne) ? Faux sans clé ou si la lecture échoue. */
+function wsm_ai_email_cle_passee(PDO $pdo, string $cle): bool {
+    if ($cle === '') return false;
+    try {
+        $st = $pdo->prepare("SELECT 1 FROM wsm_messages WHERE event_key = ?");
+        $st->execute(['trooper:' . $cle]);
+        return $st->fetchColumn() !== false;
+    } catch (Throwable $e) { return false; }
+}
+
 /**
  * UN E-MAIL DE TROOPER, en texte et en HTML aux couleurs de la marque. Le texte est celui de
  * wsm_ai_email_textes (T2) ; le HTML l'habille. Mêmes champs de file, même clé, même retour que
@@ -582,7 +595,10 @@ function wsm_ai_email(PDO $pdo, string $type, string $email, array $vars, array 
                                     'template_code' => 'trooper', 'event_key' => $cle !== '' ? 'trooper:' . $cle : '', 'actor' => 'trooper',
                                     'html' => $html, 'images' => $images]);
         // 0 : la clé est déjà passée (wsm_ai_mail refusera aussi), ou la ligne HTML n'a pas pu s'écrire : le texte seul.
-        if ($id <= 0) return wsm_ai_mail($pdo, $email, $tx['sujet'], $tx['corps'], $cle);
+        if ($id <= 0) {
+            if (!wsm_ai_email_cle_passee($pdo, $cle)) error_log('[trooper] e-mail ' . $type . ' : la version HTML n\'a pas pu être mise en file, le texte part seul');
+            return wsm_ai_mail($pdo, $email, $tx['sujet'], $tx['corps'], $cle);
+        }
         [$ok] = wsm_mail_send($pdo, $id);
         return (bool) $ok;
     } catch (Throwable $e) {

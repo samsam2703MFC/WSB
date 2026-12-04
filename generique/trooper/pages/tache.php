@@ -83,7 +83,7 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
       <?php if (($a['destinataire'] ?? '') !== ''): ?><dt><?= e(t('Destinataire')) ?></dt><dd><?= e($a['destinataire']) ?></dd><?php endif; ?>
       <?php if (($a['objet'] ?? '') !== ''): ?><dt><?= e(t('Objet')) ?></dt><dd><?= e($a['objet']) ?></dd><?php endif; ?>
     </dl>
-    <?= $sigManque(['args' => ['contenu' => (string) $a['contenu']]]) ? $avisSignature : '' ?>
+    <?= ($a['type'] ?? '') === 'email' && $sigManque(['args' => ['contenu' => (string) $a['contenu']]]) ? $avisSignature : '' ?>
     <?php if ($valider): ?>
       <label><?= e(t('Contenu : corrigez-le si besoin')) ?> <textarea name="contenu" rows="10"><?= e((string) $a['contenu']) ?></textarea></label>
     <?php else: ?>

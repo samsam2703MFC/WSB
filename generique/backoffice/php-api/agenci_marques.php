@@ -923,7 +923,8 @@ function wsm_ai_marques_purger_client(PDO $pdo, int $firmaId): array {
     $pdo->prepare("UPDATE wsm_ai_magasins SET firma_id = 0, signature = '', updated_at = ? WHERE firma_id = ?")->execute([$now, $firmaId]);
     // Les invitations étaient un acte du propriétaire : sans lui, la console seule rattache à la marque.
     $pdo->prepare("UPDATE wsm_ai_invitations SET used_at = ? WHERE used_at IS NULL AND marque_id IN (SELECT id FROM wsm_ai_marques WHERE proprietaire_firma_id = ?)")->execute([$now, $firmaId]);
-    $pdo->prepare("UPDATE wsm_ai_marques SET proprietaire_firma_id = 0, updated_at = ? WHERE proprietaire_firma_id = ?")->execute([$now, $firmaId]);
+    // La marque qui lui survit perd aussi sa signature : noms et téléphones de son équipe, que personne ne pourrait plus modifier.
+    $pdo->prepare("UPDATE wsm_ai_marques SET proprietaire_firma_id = 0, signature = '', updated_at = ? WHERE proprietaire_firma_id = ?")->execute([$now, $firmaId]);
     $mid = (int) ($f['marque_id'] ?? 0);
     if ($mid <= 0) return $fichiers;
     $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_firmy WHERE marque_id = ? AND id <> ? AND donnees NOT IN ('supprimees', 'suppression_en_cours')");

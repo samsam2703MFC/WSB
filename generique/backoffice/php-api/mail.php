@@ -446,10 +446,10 @@ function wsm_mail_images_ok(array $mail): array {
         $path = (string) ($im['chemin'] ?? '');
         if (!preg_match('/^[a-z0-9._-]{1,60}$/', $cid) || !isset($exts[$mime]) || $path === '') continue;
         if (!is_file($path) || !is_readable($path)) continue;
-        $size = @filesize($path);
-        if ($size === false || $size > 1048576) continue;
-        $data = @file_get_contents($path);
-        if ($data === false || $data === '') continue;
+        // Une seule lecture bornée : un octet de plus que la limite suffit à
+        // reconnaître un fichier trop gros, même s'il a grandi depuis la file.
+        $data = @file_get_contents($path, false, null, 0, 1048577);
+        if ($data === false || $data === '' || strlen($data) > 1048576) continue;
         $out[] = ['cid' => $cid, 'mime' => $mime, 'ext' => $exts[$mime], 'data' => $data];
     }
     return $out;
@@ -472,9 +472,11 @@ function wsm_mail_body(array $mail): string {
     if ($images === []) {
         return $part('text/plain', (string) $mail['body'], $b) . $part('text/html', $html, $b) . "--$b--\r\n";
     }
-    $r = $b . '_r';
+    // La frontière intérieure ne commence pas par l'extérieure (ni l'inverse) :
+    // RFC 2046 §5.1.1, sinon un lecteur conforme fermerait la partie trop tôt.
+    $r = '=_wsr_' . substr($b, 6);
     $out = $part('text/plain', (string) $mail['body'], $b)
-         . "--$b\r\nContent-Type: multipart/related; boundary=\"$r\"\r\n\r\n"
+         . "--$b\r\nContent-Type: multipart/related; type=\"text/html\"; boundary=\"$r\"\r\n\r\n"
          . $part('text/html', $html, $r);
     foreach ($images as $im) {
         $name = $im['cid'] . '.' . $im['ext'];
