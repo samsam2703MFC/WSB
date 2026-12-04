@@ -208,6 +208,9 @@ function wsm_ai_pret(PDO $pdo): void {
     wsm_ensure_columns($pdo, 'wsm_ai_taches', [
         'a_valider_at' => ['DATETIME NULL', 'TEXT NULL'],   // base d'avant les résultats : l'instant où la tâche attend sa validation
     ]);
+    // Base d'avant les signatures des e-mails sortants : celle de la marque et celle de chaque magasin (NULL et '' se lisent pareil).
+    wsm_ensure_columns($pdo, 'wsm_ai_marques', ['signature' => ['TEXT NULL', "TEXT NOT NULL DEFAULT ''"]]);
+    wsm_ensure_columns($pdo, 'wsm_ai_magasins', ['signature' => ['TEXT NULL', "TEXT NOT NULL DEFAULT ''"]]);
     $fait[$k] = true;
 }
 
@@ -1015,11 +1018,71 @@ function wsm_ai_nb_sources(PDO $pdo, int $firmaId, int $posteId): int {
     return (int) $st->fetchColumn();
 }
 
+/**
+ * La signature des e-mails sortants d'un poste (spec §5.4), dans l'ordre : son réglage « signature »
+ * s'il est rempli ; sinon celle du magasin quand l'entreprise en exploite exactement un (une tâche
+ * n'a pas de magasin à elle) ; sinon celle de la marque ; sinon ''. Vide = trim() === ''.
+ */
+function wsm_ai_signature(PDO $pdo, array $firma, array $poste): string {
+    $propre = wsm_ai_signature_normaliser($poste['config']['signature'] ?? '');
+    return $propre !== '' ? $propre : wsm_ai_signature_heritee($pdo, $firma);
+}
+
+/** La signature que le poste reçoit sans réglage à lui : celle du magasin unique, sinon celle de la marque. */
+function wsm_ai_signature_heritee(PDO $pdo, array $firma): string {
+    $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_magasins WHERE firma_id = ?");
+    $st->execute([(int) ($firma['id'] ?? 0)]);
+    if ((int) $st->fetchColumn() === 1) {
+        $st = $pdo->prepare("SELECT signature FROM wsm_ai_magasins WHERE firma_id = ?");
+        $st->execute([(int) $firma['id']]);
+        $sig = wsm_ai_signature_normaliser($st->fetchColumn());
+        if ($sig !== '') return $sig;
+    }
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    return $marque ? wsm_ai_signature_normaliser($marque['signature'] ?? '') : '';
+}
+
+/**
+ * Le bloc du prompt système qui donne la signature à l'agent, pour une fonction « messagerie »
+ * seulement ; '' sinon ou sans signature. Texte pour le modèle (pas de traduction).
+ */
+function wsm_ai_signature_prompt(array $fn, string $signature): string {
+    if (($fn['connexion'] ?? null) !== 'messagerie' || trim($signature) === '') return '';
+    return "## Signature des e-mails\nTermine chaque e-mail par cette signature, telle quelle :\n" . $signature . "\n";
+}
+
+/** Le texte d'une signature pour la comparaison : chaque suite d'espaces (retours à la ligne compris) ramenée à une espace, bords ôtés. */
+function wsm_ai_signature_aplatir(string $s): string {
+    return trim((string) preg_replace('/[\s\p{Zs}]+/u', ' ', $s));
+}
+
+/**
+ * La signature manque-t-elle dans cet appel proposé ? Vrai sans signature, ou quand son texte
+ * (espaces ramenés) n'est contenu dans aucune valeur texte de $appel['args'], cherchée en profondeur.
+ * Sensible à la casse. L'écran de validation le signale ; rien n'est jamais ajouté en silence.
+ */
+function wsm_ai_signature_manque(string $signature, array $appel): bool {
+    $sig = wsm_ai_signature_aplatir($signature);
+    if ($sig === '') return true;
+    $trouve = false;
+    $args = $appel['args'] ?? [];
+    if (is_string($args)) $args = [$args];
+    if (!is_array($args)) return true;
+    array_walk_recursive($args, function ($v) use ($sig, &$trouve) {
+        if (!$trouve && is_string($v) && str_contains(wsm_ai_signature_aplatir($v), $sig)) $trouve = true;
+    });
+    return !$trouve;
+}
+
 /** Ce qui manque pour tester ce poste (condition d'activation, spec §7). */
 function wsm_ai_poste_prerequis(PDO $pdo, array $firma, array $poste): array {
     $manque = [];
+    $heritee = null;   // lue une fois, au besoin
     foreach ((array) ($poste['def']['champs'] ?? []) as $c) {
-        if (!empty($c['requis']) && trim((string) ($poste['config'][$c['id']] ?? '')) === '') $manque[] = wsm_ai_t('Réglage : %s', $c['label']);
+        if (empty($c['requis']) || trim((string) ($poste['config'][$c['id']] ?? '')) !== '') continue;
+        // La signature n'est plus à régler sur le poste quand le magasin ou la marque en donne une (spec §5.4).
+        if ($c['id'] === 'signature' && ($heritee ??= wsm_ai_signature_heritee($pdo, $firma)) !== '') continue;
+        $manque[] = wsm_ai_t('Réglage : %s', $c['label']);
     }
     $n = wsm_ai_nb_sources($pdo, (int) $firma['id'], (int) $poste['id']);
     if ($n === 0) {
@@ -1575,6 +1638,19 @@ function wsm_ai_prompt_systeme(array $firma, array $poste, array $fn, bool $test
     return $s;
 }
 
+/**
+ * Le prompt système d'une tâche : celui de l'agent, le bloc de la marque (charte et médiathèque)
+ * et, pour une fonction « messagerie », la signature à mettre au bas de chaque e-mail.
+ */
+function wsm_ai_systeme_tache(PDO $pdo, array $firma, array $poste, array $fn, bool $test, bool $apis): string {
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    $charte = $marque ? wsm_ai_charte($pdo, (int) $marque['id']) : [];
+    $blocMarque = $marque ? wsm_ai_charte_prompt($marque, $charte, wsm_ai_charte_biblio($pdo, $firma, $charte)) : '';
+    $s = wsm_ai_prompt_systeme($firma, $poste, $fn, $test, $apis, $blocMarque, $marque !== null && wsm_ai_marque_proprietaire($marque, $firma));
+    $sig = wsm_ai_signature_prompt($fn, wsm_ai_signature($pdo, $firma, $poste));
+    return $sig !== '' ? $s . "\n\n" . $sig : $s;
+}
+
 /** Une réponse de démonstration, déterministe, clairement marquée, aucun moteur IA, aucun effet externe. */
 function wsm_ai_demo(array $poste, array $fn, string $demande, array $sources, array $apis = []): array {
     $l = [wsm_ai_t("**Démonstration : réponse simulée.** Aucun moteur IA n'a été appelé (pas de clé Claude configurée, ou espace en mode démonstration)."), '',
@@ -1648,12 +1724,9 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
                                         . ($s['tronque'] ? "\n[…extrait]" : '') . "\n</source>\n";
         $user = ($doc !== '' ? "<sources>\n$doc</sources>\n\n" : "(Aucun document de référence fourni.)\n\n") . "Demande :\n" . $t['demande'];
         [$outils, $carte] = wsm_ai_api_outils($pdo, $firma, $poste);
-        $marque = wsm_ai_marque_de($pdo, $firma);
-        $charte = $marque ? wsm_ai_charte($pdo, (int) $marque['id']) : [];
-        $blocMarque = $marque ? wsm_ai_charte_prompt($marque, $charte, wsm_ai_charte_biblio($pdo, $firma, $charte)) : '';
         $body = [
             'model' => $profil['modele'], 'max_tokens' => $profil['max_tokens'],
-            'system' => [['type' => 'text', 'text' => wsm_ai_prompt_systeme($firma, $poste, $fn, (bool) $t['test'], $outils !== [], $blocMarque, $marque !== null && wsm_ai_marque_proprietaire($marque, $firma)), 'cache_control' => ['type' => 'ephemeral']]],
+            'system' => [['type' => 'text', 'text' => wsm_ai_systeme_tache($pdo, $firma, $poste, $fn, (bool) $t['test'], $outils !== []), 'cache_control' => ['type' => 'ephemeral']]],
             'messages' => [['role' => 'user', 'content' => $user]],
             'output_config' => ['effort' => $profil['effort'], 'format' => ['type' => 'json_schema', 'schema' => wsm_ai_schema()]],
             'fallbacks' => 'default',

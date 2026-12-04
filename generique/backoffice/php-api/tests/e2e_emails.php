@@ -755,5 +755,153 @@ foreach ($fichiers as $fichier) {
 }
 ok('plus aucun appel direct à wsm_ai_mail() hors agenci_emails.php', $restes === [], $restes);
 
+echo "\n-- 6. signature de la marque et des magasins (e-mails sortants) --\n";
+// Schéma : les deux colonnes, sur la base et dans les deux fichiers.
+ok('colonne wsm_ai_marques.signature', in_array('signature', wsm_table_columns($pdo, 'wsm_ai_marques'), true));
+ok('colonne wsm_ai_magasins.signature', in_array('signature', wsm_table_columns($pdo, 'wsm_ai_magasins'), true));
+$sqlMy = (string) file_get_contents(dirname(__DIR__) . '/schema/webshop_mrszoko.mysql.sql');
+$sqlLi = (string) file_get_contents(dirname(__DIR__) . '/schema/webshop_mrszoko.sqlite.sql');
+$colonne = fn(string $sql, string $table, string $motif) => (bool) preg_match('/CREATE TABLE IF NOT EXISTS `?' . $table . '`? \((?:(?!\);).)*' . $motif . '/s', $sql);
+ok('schéma MySQL : signature TEXT NULL (marques, magasins)', $colonne($sqlMy, 'wsm_ai_marques', '`signature`\s+TEXT NULL') && $colonne($sqlMy, 'wsm_ai_magasins', '`signature`\s+TEXT NULL'));
+ok('schéma SQLite : signature TEXT NOT NULL DEFAULT \'\' (marques, magasins)', $colonne($sqlLi, 'wsm_ai_marques', "signature\s+TEXT NOT NULL DEFAULT ''") && $colonne($sqlLi, 'wsm_ai_magasins', "signature\s+TEXT NOT NULL DEFAULT ''"));
+
+$id6 = wsm_ai_firma_creer($pdo, 'Signature Six', 'prop@six.test', 'abonne', 'Sid');
+$f6 = fn() => wsm_ai_firma($pdo, $id6);
+$m6 = wsm_ai_membre($pdo, $id6, 'prop@six.test');
+$mid6 = (int) $f6()['marque_id'];
+$pdo->prepare("INSERT INTO wsm_ai_postes (firma_id, agent_kod, statut, origine, credits_mois, config_json) VALUES (?, 'commercial', 'a_configurer', 'essai', 100, ?)")
+    ->execute([$id6, json_encode(['remise_max' => '10'])]);
+$pid6 = (int) $pdo->lastInsertId();
+$p6 = fn() => wsm_ai_poste($pdo, $id6, $pid6);
+$sigPrerequis = fn(array $pr) => array_values(array_filter($pr['manque'], fn($x) => str_contains($x, 'Signature')));
+
+// Sans aucune signature : rien, et le prérequis du poste reste dû.
+ok('aucune signature : chaîne vide', wsm_ai_signature($pdo, $f6(), $p6()) === '');
+ok('aucune signature : « Réglage : Signature des emails » manque', $sigPrerequis(wsm_ai_poste_prerequis($pdo, $f6(), $p6())) !== []);
+
+// Enregistrement de la signature de la marque : bornes et droits.
+[$ok6, $msg6] = wsm_ai_marque_signature_enregistrer($pdo, $f6(), $m6, str_repeat('x', 1001));
+ok('marque : 1001 caractères refusés', $ok6 === false && trim((string) (wsm_ai_marque($pdo, $mid6)['signature'] ?? '')) === '', $msg6);
+[$ok6] = wsm_ai_marque_signature_enregistrer($pdo, $f6(), $m6, str_repeat('é', 1000));
+ok('marque : 1000 caractères (multioctets) acceptés', $ok6 === true && mb_strlen((string) wsm_ai_marque($pdo, $mid6)['signature']) === 1000);
+$sigMarque = "Sid Six\r\nSignature Six, 1 rue des Lilas";
+[$ok6, $msg6] = wsm_ai_marque_signature_enregistrer($pdo, $f6(), $m6, "  $sigMarque \n");
+ok('marque : propriétaire, enregistrée (bords ôtés, \\r\\n ramenés)', $ok6 === true && wsm_ai_marque($pdo, $mid6)['signature'] === "Sid Six\nSignature Six, 1 rue des Lilas", [$msg6, wsm_ai_marque($pdo, $mid6)['signature'] ?? null]);
+$collab6 = ['role' => 'collaborateur', 'statut' => 'actif', 'email' => 'collab@six.test', 'postes' => '*'];
+[$ok6] = wsm_ai_marque_signature_enregistrer($pdo, $f6(), $collab6, 'Pirate');
+ok('marque : un collaborateur ne l\'enregistre pas', $ok6 === false && wsm_ai_marque($pdo, $mid6)['signature'] === "Sid Six\nSignature Six, 1 rue des Lilas");
+$idK = wsm_ai_firma_creer($pdo, 'Franchisé Six', 'prop@k6.test', 'abonne', 'Kim', 'fr', $mid6);
+$fK = fn() => wsm_ai_firma($pdo, $idK);
+$mK = wsm_ai_membre($pdo, $idK, 'prop@k6.test');
+[$ok6] = wsm_ai_marque_signature_enregistrer($pdo, $fK(), $mK, 'Franchisé');
+ok('marque : un franchisé (admin chez lui) ne l\'enregistre pas', $ok6 === false && wsm_ai_marque($pdo, $mid6)['signature'] === "Sid Six\nSignature Six, 1 rue des Lilas");
+[$ok6] = wsm_ai_marque_signature_enregistrer($pdo, $f6(), $m6, '');
+ok('marque : effacer (vide) est permis', $ok6 === true && wsm_ai_marque($pdo, $mid6)['signature'] === '');
+wsm_ai_marque_signature_enregistrer($pdo, $f6(), $m6, $sigMarque);
+$sigMarqueN = "Sid Six\nSignature Six, 1 rue des Lilas";
+
+// Prérequis : le champ du poste est vide, mais la marque a une signature.
+ok('prérequis : pas de « Réglage : Signature… » quand la marque en a une', $sigPrerequis(wsm_ai_poste_prerequis($pdo, $f6(), $p6())) === [], wsm_ai_poste_prerequis($pdo, $f6(), $p6())['manque']);
+$champRemise = array_values(array_filter((array) $p6()['def']['champs'], fn($c) => $c['id'] === 'remise_max'))[0] ?? ['label' => '?'];
+$manqueVide = wsm_ai_poste_prerequis($pdo, $f6(), ['config' => []] + $p6())['manque'];
+ok('prérequis : les autres champs requis restent exigés', in_array(wsm_ai_t('Réglage : %s', $champRemise['label']), $manqueVide, true) && $sigPrerequis(['manque' => $manqueVide]) === [], $manqueVide);
+ok('signature : la marque, sans magasin ni réglage du poste', wsm_ai_signature($pdo, $f6(), $p6()) === $sigMarqueN);
+
+// Magasins : la signature s'enregistre avec le magasin, mêmes droits ; 1000 caractères au plus.
+[$okM, $msgM, $s1] = wsm_ai_magasin_enregistrer($pdo, $f6(), $m6, ['nom' => 'Boutique Une', 'firma_id' => (string) $id6, 'signature' => str_repeat('y', 1001)]);
+ok('magasin : signature de 1001 caractères refusée', $okM === false && $s1 === 0, $msgM);
+[$okM, $msgM, $s1] = wsm_ai_magasin_enregistrer($pdo, $f6(), $m6, ['nom' => 'Boutique Une', 'firma_id' => (string) $id6, 'signature' => "L'équipe de la Boutique Une\r\n01 23 45 67 89 "]);
+$lire = function (int $id) use ($pdo): array { $st = $pdo->prepare("SELECT * FROM wsm_ai_magasins WHERE id = ?"); $st->execute([$id]); return $st->fetch() ?: []; };
+ok('magasin : créé avec sa signature', $okM === true && $lire($s1)['signature'] === "L'équipe de la Boutique Une\n01 23 45 67 89", [$msgM, $lire($s1)['signature'] ?? null]);
+[$okM] = wsm_ai_magasin_enregistrer($pdo, $f6(), $m6, ['adresse' => '2 place du Marché'], $s1);
+ok('magasin : une autre modification garde la signature', $okM === true && $lire($s1)['signature'] === "L'équipe de la Boutique Une\n01 23 45 67 89");
+[$okM] = wsm_ai_magasin_enregistrer($pdo, $f6(), $collab6, ['signature' => 'Pirate'], $s1);
+ok('magasin : un collaborateur ne change pas la signature', $okM === false && $lire($s1)['signature'] === "L'équipe de la Boutique Une\n01 23 45 67 89");
+
+// Préséance : poste > magasin (un seul) > marque.
+$sigMag = "L'équipe de la Boutique Une\n01 23 45 67 89";
+ok('préséance : un seul magasin, sa signature avant celle de la marque', wsm_ai_signature($pdo, $f6(), $p6()) === $sigMag, wsm_ai_signature($pdo, $f6(), $p6()));
+wsm_ai_poste_configurer($pdo, $f6(), $m6, $p6(), ['signature' => "Sid, commercial\nSignature Six"], 0);
+ok('préséance : le réglage du poste avant le magasin', wsm_ai_signature($pdo, $f6(), $p6()) === "Sid, commercial\nSignature Six", wsm_ai_signature($pdo, $f6(), $p6()));
+wsm_ai_poste_configurer($pdo, $f6(), $m6, $p6(), ['signature' => '   '], 0);
+ok('préséance : un réglage de poste fait d\'espaces compte pour vide', wsm_ai_signature($pdo, $f6(), $p6()) === $sigMag);
+$pdo->prepare("UPDATE wsm_ai_magasins SET signature = ' ' WHERE id = ?")->execute([$s1]);
+ok('préséance : magasin sans signature, la marque', wsm_ai_signature($pdo, $f6(), $p6()) === $sigMarqueN);
+ok('NULL (colonne MySQL) se lit comme \'\'', wsm_ai_signature_normaliser(null) === '' && wsm_ai_signature_manque(wsm_ai_signature_normaliser(null), ['args' => ['x' => 'y']]) === true);
+$pdo->prepare("UPDATE wsm_ai_magasins SET signature = ? WHERE id = ?")->execute([$sigMag, $s1]);
+[$okM, , $s2] = wsm_ai_magasin_enregistrer($pdo, $f6(), $m6, ['nom' => 'Boutique Deux', 'firma_id' => (string) $id6, 'signature' => 'Boutique Deux']);
+ok('deux magasins : la signature de la marque', $okM === true && wsm_ai_signature($pdo, $f6(), $p6()) === $sigMarqueN, wsm_ai_signature($pdo, $f6(), $p6()));
+
+// Un franchisé tient la signature de son magasin (détail du magasin) ; son seul magasin signe ses e-mails.
+[$okM] = wsm_ai_magasin_enregistrer($pdo, $f6(), $m6, ['firma_id' => (string) $idK], $s2);
+[$okK, $msgK] = wsm_ai_magasin_enregistrer($pdo, $fK(), $mK, ['signature' => "Kim\nBoutique Deux, franchise"], $s2);
+ok('franchisé : il enregistre la signature de son magasin', $okM === true && $okK === true && $lire($s2)['signature'] === "Kim\nBoutique Deux, franchise", $msgK);
+[$okK] = wsm_ai_magasin_enregistrer($pdo, $fK(), $mK, ['signature' => 'Pirate'], $s1);
+ok('franchisé : pas celle d\'un magasin qu\'il n\'exploite pas', $okK === false && $lire($s1)['signature'] === $sigMag);
+$pdo->prepare("INSERT INTO wsm_ai_postes (firma_id, agent_kod, statut, origine, credits_mois) VALUES (?, 'commercial', 'a_configurer', 'essai', 100)")->execute([$idK]);
+$pK = wsm_ai_poste($pdo, $idK, (int) $pdo->lastInsertId());
+ok('franchisé : son seul magasin signe', wsm_ai_signature($pdo, $fK(), $pK) === "Kim\nBoutique Deux, franchise");
+ok('propriétaire : un seul magasin exploité de nouveau, sa signature', wsm_ai_signature($pdo, $f6(), $p6()) === $sigMag);
+
+// Le prompt : bloc « Signature des e-mails » pour une fonction « messagerie » seulement.
+$fnDe = function (array $p, string $id): array { foreach ((array) $p['def']['fonctions'] as $x) if ($x['id'] === $id) return $x; return []; };
+$fnMail = $fnDe($p6(), 'envoyer');
+$fnAutre = $fnDe($p6(), 'repondre');
+ok('fonctions : envoyer = messagerie, repondre sans connexion', ($fnMail['connexion'] ?? null) === 'messagerie' && ($fnAutre['connexion'] ?? null) === null);
+$sys = wsm_ai_systeme_tache($pdo, $f6(), $p6(), $fnMail, false, false);
+ok('prompt messagerie : bloc et signature telle quelle', str_contains($sys, "## Signature des e-mails\nTermine chaque e-mail par cette signature, telle quelle :\n$sigMag"), mb_substr($sys, -300));
+ok('prompt messagerie : la marque y est toujours', str_contains($sys, 'Nom : Signature Six'));
+$sysA = wsm_ai_systeme_tache($pdo, $f6(), $p6(), $fnAutre, false, false);
+ok('prompt hors messagerie : pas de bloc signature', !str_contains($sysA, '## Signature des e-mails') && $sysA !== '');
+$fV = wsm_ai_firma($pdo, wsm_ai_firma_creer($pdo, 'Sans Signature', 'sans@six.test', 'abonne'));
+$pdo->prepare("INSERT INTO wsm_ai_postes (firma_id, agent_kod, statut, origine, credits_mois) VALUES (?, 'commercial', 'a_configurer', 'essai', 100)")->execute([(int) $fV['id']]);
+$pV = wsm_ai_poste($pdo, (int) $fV['id'], (int) $pdo->lastInsertId());
+ok('prompt messagerie sans signature : pas de bloc', !str_contains(wsm_ai_systeme_tache($pdo, $fV, $pV, $fnMail, false, false), '## Signature des e-mails'));
+$srcA = (string) file_get_contents(dirname(__DIR__) . '/agenci.php');
+ok('exécution : le prompt système vient de wsm_ai_systeme_tache', str_contains($srcA, "'text' => wsm_ai_systeme_tache(\$pdo, \$firma, \$poste, \$fn,"));
+
+// La vérification de l'écran de validation.
+$ap = fn(array $args) => ['api_id' => 1, 'api' => 'Messagerie', 'methode' => 'POST', 'chemin' => '/send', 'args' => $args];
+ok('manque : aucune signature', wsm_ai_signature_manque('', $ap(['body' => "Bonjour\n\nSid"])) === true);
+ok('manque : signature absente des arguments', wsm_ai_signature_manque($sigMag, $ap(['to' => 'a@b.test', 'body' => "Bonjour,\nÀ bientôt."])) === true);
+ok('manque : présente, autres retours à la ligne et espaces', wsm_ai_signature_manque($sigMag, $ap(['to' => 'a@b.test', 'message' => ['body' => "Bonjour,\r\n\r\nL'équipe  de la Boutique Une\r\n\t01 23 45 67 89\r\n"]])) === false);
+ok('manque : cherchée en profondeur dans les arguments', wsm_ai_signature_manque("Sid Six\nSignature Six", $ap(['a' => [['b' => ['c' => "Merci\nSid Six Signature Six"]]]])) === false);
+ok('manque : sensible à la casse', wsm_ai_signature_manque('Sid Six', $ap(['body' => 'sid six'])) === true);
+ok('manque : coupée entre deux arguments, elle manque', wsm_ai_signature_manque("Sid Six\nSignature Six", $ap(['a' => 'Sid Six', 'b' => 'Signature Six'])) === true);
+ok('manque : appel sans arguments', wsm_ai_signature_manque($sigMag, ['api' => 'x']) === true);
+ok('manque : signature faite d\'espaces = aucune', wsm_ai_signature_manque(" \n ", $ap(['body' => 'x'])) === true);
+
+// tache.php appelle la vérification (Review Focus 5) ; la page ne complète rien.
+$tr = dirname(__DIR__, 3) . '/trooper';
+$srcT = (string) file_get_contents("$tr/pages/tache.php");
+ok('tache.php : wsm_ai_signature_manque et le message', str_contains($srcT, 'wsm_ai_signature_manque(') && str_contains($srcT, "t('La signature manque dans cet e-mail.')"));
+ok('tache.php : seulement pour une fonction « messagerie »', str_contains($srcT, "'messagerie'") && str_contains($srcT, 'wsm_ai_signature($pdo, $f, $p)'));
+$srcMq = (string) file_get_contents("$tr/pages/marque.php");
+ok('marque.php : champ signature, 1000 caractères, enregistré par la bibliothèque', str_contains($srcMq, 'wsm_ai_marque_signature_enregistrer(') && (bool) preg_match('/name="signature"[^>]*maxlength="1000"|maxlength="1000"[^>]*name="signature"/', $srcMq));
+$srcMg = (string) file_get_contents("$tr/pages/magasins.php");
+ok('magasins.php : champ signature, 1000 caractères', (bool) preg_match('/name="signature"[^>]*maxlength="1000"|maxlength="1000"[^>]*name="signature"/', $srcMg));
+foreach (['tache.php' => $srcT, 'marque.php' => $srcMq, 'magasins.php' => $srcMg] as $nomP => $srcP) {
+    $lint = shell_exec('php -l ' . escapeshellarg("$tr/pages/$nomP") . ' 2>&1');
+    ok("$nomP : syntaxe valide, sans tiret cadratin", str_contains((string) $lint, 'No syntax errors') && !str_contains($srcP, "\u{2014}"), $lint);
+}
+foreach (['pl', 'en', 'nl'] as $lg) {
+    $dict = include dirname(__DIR__) . "/agenci_lang/$lg.php";
+    ok("traduction $lg : le message et le libellé", isset($dict['La signature manque dans cet e-mail.'], $dict['Signature des e-mails']));
+}
+
+// Export : la signature de la marque (propriétaire) et celles des magasins.
+$ex = wsm_ai_export($pdo, $id6);
+ok('export : signature de la marque', ($ex['marque']['marque']['signature'] ?? null) === $sigMarqueN, $ex['marque']['marque'] ?? null);
+ok('export : signature du magasin', in_array($sigMag, array_column($ex['marque']['magasins'] ?? [], 'signature'), true));
+ok('export : signatures des magasins de la marque', in_array("Kim\nBoutique Deux, franchise", array_column($ex['marque']['magasins_marque'] ?? [], 'signature'), true));
+$exK = wsm_ai_export($pdo, $idK);
+ok('export franchisé : son magasin, sans la signature de la marque', in_array("Kim\nBoutique Deux, franchise", array_column($exK['marque']['magasins'] ?? [], 'signature'), true)
+    && !array_key_exists('signature', $exK['marque']['marque'] ?? []));
+
+// Purge du franchisé : son magasin reste à la marque, sans sa signature.
+[$okPk] = wsm_ai_purger($pdo, $idK, 'e2e', 'test signature');
+ok('purge : le magasin perd exploitant et signature', $okPk === true && (int) $lire($s2)['firma_id'] === 0 && (string) $lire($s2)['signature'] === '');
+ok('purge : la signature de la marque reste à la marque', wsm_ai_marque($pdo, $mid6)['signature'] === $sigMarqueN);
+
 echo "\n$pass réussis, $fail échoués\n";
 exit($fail ? 1 : 0);

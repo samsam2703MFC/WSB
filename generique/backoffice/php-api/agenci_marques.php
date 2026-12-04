@@ -256,6 +256,42 @@ function wsm_ai_charte_console(PDO $pdo, int $marqueId, array $in, string $kto):
     return [true, wsm_ai_t('Charte enregistrée.')];
 }
 
+// ---------------------------------------------------------------------------
+//  Signature des e-mails sortants (spec §5.4) : celle de la marque (page
+//  Marque) et celle de chaque magasin (page Magasins). Le choix pour une tâche
+//  et la vérification avant validation sont dans agenci.php (wsm_ai_signature,
+//  wsm_ai_signature_manque).
+// ---------------------------------------------------------------------------
+
+const WSM_AI_SIGNATURE_MAX = 1000;
+
+/** Une signature saisie : retours à la ligne unifiés (\n), bords ôtés. NULL (colonne MySQL) se lit ''. */
+function wsm_ai_signature_normaliser($v): string {
+    return trim(str_replace(["\r\n", "\r"], "\n", (string) $v));
+}
+
+/** Le message d'une signature trop longue, ou '' si elle tient. */
+function wsm_ai_signature_trop_longue(string $sig): string {
+    return mb_strlen($sig) > WSM_AI_SIGNATURE_MAX ? wsm_ai_t('La signature compte %d caractères au plus.', WSM_AI_SIGNATURE_MAX) : '';
+}
+
+/**
+ * Le client enregistre la signature de la marque : les droits de la charte (un administrateur
+ * du propriétaire de la marque). Vide = aucune signature de marque. Renvoie [ok, message].
+ */
+function wsm_ai_marque_signature_enregistrer(PDO $pdo, array $firma, array $membre, string $texte): array {
+    if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Seuls le propriétaire et les administrateurs modifient la signature.')];
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    if (!$marque) return [false, wsm_ai_t('Ce compte n\'a pas de marque.')];
+    if (!wsm_ai_marque_proprietaire($marque, $firma)) return [false, wsm_ai_t('Seul le propriétaire de la marque modifie sa signature.')];
+    $sig = wsm_ai_signature_normaliser($texte);
+    $err = wsm_ai_signature_trop_longue($sig);
+    if ($err !== '') return [false, $err];
+    $pdo->prepare("UPDATE wsm_ai_marques SET signature = ?, updated_at = ? WHERE id = ?")->execute([$sig, wsm_ai_maintenant(), (int) $marque['id']]);
+    wsm_ai_journal($pdo, (int) $firma['id'], (string) ($membre['email'] ?? ''), 'signature_modifiee', $marque['nom'] . ' (#' . (int) $marque['id'] . ')');
+    return [true, wsm_ai_t('Signature enregistrée.')];
+}
+
 /** Une valeur d'une ligne : retours à la ligne et suites d'espaces ramenés à une espace (rien ne forge une ligne du prompt). */
 function wsm_ai_charte_ligne($v): string {
     return trim((string) preg_replace('/\s+/u', ' ', (string) $v));
@@ -366,7 +402,7 @@ function wsm_ai_marques_migrer(PDO $pdo): int {
 // ---------------------------------------------------------------------------
 
 const WSM_AI_MAGASIN_CHAMPS = ['nom', 'adresse', 'code_postal', 'ville', 'pays', 'horaires'];
-const WSM_AI_MAGASIN_DETAIL = ['adresse', 'code_postal', 'ville', 'pays', 'horaires'];
+const WSM_AI_MAGASIN_DETAIL = ['adresse', 'code_postal', 'ville', 'pays', 'horaires', 'signature'];   // ce qu'un franchisé tient de ses magasins
 
 /** Les magasins que ce client exploite ; tous ceux de la marque s'il la possède. */
 function wsm_ai_magasins(PDO $pdo, array $firma): array {
@@ -401,6 +437,10 @@ function wsm_ai_magasin_valeurs(array $in, ?array $existant): array {
     $v['ville'] = mb_substr($v['ville'], 0, 120);
     $v['pays'] = mb_substr($v['pays'] !== '' ? $v['pays'] : 'FR', 0, 2) ?: 'FR';
     $v['horaires'] = mb_substr($v['horaires'], 0, 1000);
+    // La signature des e-mails : hors de WSM_AI_MAGASIN_CHAMPS (la console ne la saisit pas : absente, elle reste). Trop longue : refusée, jamais coupée.
+    $v['signature'] = wsm_ai_signature_normaliser(array_key_exists('signature', $in) ? $in['signature'] : ($existant['signature'] ?? ''));
+    $err = wsm_ai_signature_trop_longue($v['signature']);
+    if ($err !== '') return [$err, $v];
     return ['', $v];
 }
 
@@ -420,12 +460,12 @@ function wsm_ai_magasin_ecrire(PDO $pdo, int $marqueId, array $v, int $exploitan
         $st->execute([$id, $marqueId]);
         $avant = $st->fetchColumn();
         if ($avant !== false && (int) $avant !== $exploitant) wsm_ai_fb_oublier_magasin($pdo, $marqueId, $id);
-        $pdo->prepare("UPDATE wsm_ai_magasins SET nom = ?, adresse = ?, code_postal = ?, ville = ?, pays = ?, horaires = ?, firma_id = ?, updated_at = ? WHERE id = ? AND marque_id = ?")
-            ->execute([$v['nom'], $v['adresse'], $v['code_postal'], $v['ville'], $v['pays'], $v['horaires'], $exploitant, $now, $id, $marqueId]);
+        $pdo->prepare("UPDATE wsm_ai_magasins SET nom = ?, adresse = ?, code_postal = ?, ville = ?, pays = ?, horaires = ?, signature = ?, firma_id = ?, updated_at = ? WHERE id = ? AND marque_id = ?")
+            ->execute([$v['nom'], $v['adresse'], $v['code_postal'], $v['ville'], $v['pays'], $v['horaires'], $v['signature'], $exploitant, $now, $id, $marqueId]);
         return $id;
     }
-    $pdo->prepare("INSERT INTO wsm_ai_magasins (marque_id, firma_id, nom, adresse, code_postal, ville, pays, horaires, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
-        ->execute([$marqueId, $exploitant, $v['nom'], $v['adresse'], $v['code_postal'], $v['ville'], $v['pays'], $v['horaires'], $now, $now]);
+    $pdo->prepare("INSERT INTO wsm_ai_magasins (marque_id, firma_id, nom, adresse, code_postal, ville, pays, horaires, signature, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+        ->execute([$marqueId, $exploitant, $v['nom'], $v['adresse'], $v['code_postal'], $v['ville'], $v['pays'], $v['horaires'], $v['signature'], $now, $now]);
     return (int) $pdo->lastInsertId();
 }
 
@@ -819,7 +859,7 @@ function wsm_ai_marques_export(PDO $pdo, array $firma): array {
     if (!$marque) return [];
     $mid = (int) $marque['id'];
     $proprio = wsm_ai_marque_proprietaire($marque, $firma);
-    $champs = 'id, nom, adresse, code_postal, ville, pays, horaires, created_at, updated_at';
+    $champs = "id, nom, adresse, code_postal, ville, pays, horaires, COALESCE(signature, '') AS signature, created_at, updated_at";
     $st = $pdo->prepare("SELECT $champs FROM wsm_ai_magasins WHERE marque_id = ? AND firma_id = ? ORDER BY id");
     $st->execute([$mid, $fid]);
     $r = ['marque' => ['nom' => (string) $marque['nom'], 'proprietaire' => $proprio], 'magasins' => $st->fetchAll() ?: []];
@@ -832,6 +872,7 @@ function wsm_ai_marques_export(PDO $pdo, array $firma): array {
     $st->execute([$mid, $fid]);
     $r['pages_fb'] = $st->fetchAll() ?: [];
     if ($proprio) {
+        $r['marque']['signature'] = wsm_ai_signature_normaliser($marque['signature'] ?? '');   // donnée de la marque : son propriétaire seul
         $r['charte'] = wsm_ai_charte($pdo, $mid);
         $r['proposition_charte'] = wsm_ai_charte_proposition($pdo, $mid);
         $st = $pdo->prepare("SELECT $champs FROM wsm_ai_magasins WHERE marque_id = ? ORDER BY id");
@@ -878,7 +919,8 @@ function wsm_ai_marques_purger_client(PDO $pdo, int $firmaId): array {
     $fichiers = wsm_ai_marques_noms_fichiers($st->fetchAll() ?: []);
     wsm_ai_fb_oublier_client($pdo, $firmaId);   // ses pages Facebook liées et leurs posts suivis
     $pdo->prepare("DELETE FROM wsm_ai_medias WHERE firma_id = ? AND portee IN ('client', 'magasin')")->execute([$firmaId]);
-    $pdo->prepare("UPDATE wsm_ai_magasins SET firma_id = 0, updated_at = ? WHERE firma_id = ?")->execute([$now, $firmaId]);
+    // Ses magasins restent à la marque, sans exploitant ni la signature de ses e-mails (noms, téléphones de son équipe).
+    $pdo->prepare("UPDATE wsm_ai_magasins SET firma_id = 0, signature = '', updated_at = ? WHERE firma_id = ?")->execute([$now, $firmaId]);
     // Les invitations étaient un acte du propriétaire : sans lui, la console seule rattache à la marque.
     $pdo->prepare("UPDATE wsm_ai_invitations SET used_at = ? WHERE used_at IS NULL AND marque_id IN (SELECT id FROM wsm_ai_marques WHERE proprietaire_firma_id = ?)")->execute([$now, $firmaId]);
     $pdo->prepare("UPDATE wsm_ai_marques SET proprietaire_firma_id = 0, updated_at = ? WHERE proprietaire_firma_id = ?")->execute([$now, $firmaId]);

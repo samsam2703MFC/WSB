@@ -2123,6 +2123,7 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_marques` (
   `proprietaire_firma_id` INT UNSIGNED NOT NULL DEFAULT 0,
   `origine`               VARCHAR(20)  NOT NULL DEFAULT 'client',
   `code_externe`          VARCHAR(80)  NOT NULL DEFAULT '',
+  `signature`             TEXT NULL,
   `created_at`            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
@@ -2138,6 +2139,7 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_magasins` (
   `pays`         CHAR(2)      NOT NULL DEFAULT 'FR',
   `horaires`     VARCHAR(1000) NOT NULL DEFAULT '',
   `code_externe` VARCHAR(80)  NOT NULL DEFAULT '',
+  `signature`    TEXT NULL,
   `created_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),

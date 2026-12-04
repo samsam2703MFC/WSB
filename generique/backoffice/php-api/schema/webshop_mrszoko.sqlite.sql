@@ -1764,6 +1764,7 @@ CREATE TABLE IF NOT EXISTS wsm_ai_marques (
   proprietaire_firma_id INTEGER NOT NULL DEFAULT 0,
   origine               TEXT NOT NULL DEFAULT 'client',
   code_externe          TEXT NOT NULL DEFAULT '',
+  signature             TEXT NOT NULL DEFAULT '',
   created_at            TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at            TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -1778,6 +1779,7 @@ CREATE TABLE IF NOT EXISTS wsm_ai_magasins (
   pays         TEXT NOT NULL DEFAULT 'FR',
   horaires     TEXT NOT NULL DEFAULT '',
   code_externe TEXT NOT NULL DEFAULT '',
+  signature    TEXT NOT NULL DEFAULT '',
   created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
