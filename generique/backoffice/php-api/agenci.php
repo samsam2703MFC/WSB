@@ -1785,6 +1785,14 @@ function wsm_ai_alertes_budget(PDO $pdo, array $firma, array $poste): void {
 }
 
 /**
+ * Un appel interne de Trooper (« sms_envoyer », « fb_supprimer ») : la bonne opération ET api_id 0. Un appel vers
+ * une API du client porte toujours l'id (> 0) de cette API, même si son opération (operationId) a le même nom.
+ */
+function wsm_ai_appel_interne($a, string $op): bool {
+    return is_array($a) && ($a['op'] ?? '') === $op && (int) ($a['api_id'] ?? -1) === 0;
+}
+
+/**
  * VALIDER ou REFUSER l'action d'une tâche. Les droits sont revérifiés au
  * moment de la décision. Un refus, une validation expirée ou un doublon
  * n'envoient RIEN. Approuvée :
@@ -1812,8 +1820,8 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     $proposes = $appels;   // les appels tels que l'agent les a proposés, avant toute correction du valideur
     if ($decision === 'approuver' && $appels) {
         foreach ($appels as $i => $a) {
-            if (($a['op'] ?? '') === 'fb_supprimer') continue;   // appel interne : ni correction, ni données masquées à remplacer
-            if (($a['op'] ?? '') === 'sms_envoyer') {             // SMS du commercial : la correction est le texte seul (jamais le contact)
+            if (wsm_ai_appel_interne($a, 'fb_supprimer')) continue;   // appel interne : ni correction, ni données masquées à remplacer
+            if (wsm_ai_appel_interne($a, 'sms_envoyer')) {             // SMS du commercial : la correction est le texte seul (jamais le contact)
                 if (isset($appelsEdites[$i]) && trim((string) $appelsEdites[$i]) !== '') $appels[$i]['args']['texte'] = mb_substr((string) $appelsEdites[$i], 0, 2000);
                 continue;
             }
@@ -1845,13 +1853,13 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     }
     if (!$appels) return [true, wsm_ai_t('Approuvé. Aucune API n\'est branchée pour cette action : copiez le contenu et envoyez-le vous-même, Trooper n\'a rien envoyé.')];
     // Posts Facebook et SMS : seuls les index cochés partent (null = tous) ; les autres sont gardés, jamais supprimés ni envoyés.
-    $parCase = fn($a) => in_array($a['op'] ?? '', ['fb_supprimer', 'sms_envoyer'], true);
+    $parCase = fn($a) => wsm_ai_appel_interne($a, 'fb_supprimer') || wsm_ai_appel_interne($a, 'sms_envoyer');
     if ($retenus === null && array_filter($appels, $parCase)) $retenus = [];   // jamais « tout » par oubli : une suppression Facebook est définitive, un SMS parti aussi
     $cochesOk = $retenus === null ? null : array_flip(array_filter($retenus, fn($v) => is_int($v) && $v >= 0 && $v < count($appels)));
     $aExecuter = []; $gardes = []; $sms = [];
     foreach ($appels as $i => $a) {
         if ($parCase($a) && $cochesOk !== null && !isset($cochesOk[$i])) $gardes[$i] = $a;
-        elseif (($a['op'] ?? '') === 'sms_envoyer') $sms[$i] = $a;
+        elseif (wsm_ai_appel_interne($a, 'sms_envoyer')) $sms[$i] = $a;
         else $aExecuter[$i] = $a;
     }
     wsm_ai_fb_garder($pdo, $firma, $gardes);
@@ -1870,12 +1878,15 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     $action['resultats'] = $res;
     $pdo->prepare("UPDATE wsm_ai_taches SET action_json = ?, action_statut = ?, updated_at = ? WHERE id = ?")
         ->execute([json_encode($action, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $ok === count($res) ? 'executee' : 'echec_partiel', wsm_ai_maintenant(), $tacheId]);
-    if (!array_filter($appels, fn($a) => ($a['op'] ?? '') !== 'sms_envoyer')) {   // les SMS du commercial : on parle de SMS, pas d'appels
+    if (!array_filter($appels, fn($a) => !wsm_ai_appel_interne($a, 'sms_envoyer'))) {   // les SMS du commercial : on parle de SMS, pas d'appels
         $n = fn(string $e) => count(array_filter($res, fn($r) => ($r['etat'] ?? '') === $e));
-        return [$ok === count($res), wsm_ai_t('Approuvé : %s SMS envoyé(s), %s en attente (à partir de 8 h), %s gardé(s).', $n('envoye'), $n('attente'), $n('garde'))
+        // « en attente » : la nuit (8 h), une panne de SMSAPI ou SMSAPI pas encore réglé ; le détail de chaque ligne dit pourquoi.
+        $coches = count($res) - $n('garde');
+        return [$ok === count($res), wsm_ai_t('Approuvé : %s SMS envoyé(s), %s en attente, %s gardé(s).', $n('envoye'), $n('attente'), $n('garde'))
+            . ($coches > 0 && $n('demo') === $coches ? ' ' . wsm_ai_t('Démonstration : rien n\'a été envoyé.') : '')
             . ($ok < count($res) ? ' ' . wsm_ai_t('Voir le détail des échecs ci-dessous.') : '')];
     }
-    if ($appels && !array_filter($appels, fn($a) => ($a['op'] ?? '') !== 'fb_supprimer')) {   // une tâche de vérification des pages : on parle de posts, pas d'appels
+    if ($appels && !array_filter($appels, fn($a) => !wsm_ai_appel_interne($a, 'fb_supprimer'))) {   // une tâche de vérification des pages : on parle de posts, pas d'appels
         $sup = count(array_filter(array_keys($res), fn($i) => $res[$i]['ok'] && !isset($gardes[$i]) && empty($appels[$i]['args']['demo'])));
         return [$ok === count($res), wsm_ai_t('Approuvé : %s post(s) supprimé(s) sur Facebook, %s gardé(s).', $sup, count($gardes))
             . ($ok < count($res) ? ' ' . wsm_ai_t('Voir le détail des échecs ci-dessous.') : '')];
@@ -2055,7 +2066,7 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
     $pdo->beginTransaction();
     try {
         $fichiers = wsm_ai_marques_purger_client($pdo, $firmaId);
-        foreach (['wsm_ai_validations', 'wsm_ai_taches', 'wsm_ai_sources', 'wsm_ai_automatisations', 'wsm_ai_apis', 'wsm_ai_sms_envois', 'wsm_ai_sms_contacts', 'wsm_ai_membres'] as $t) {
+        foreach (['wsm_ai_validations', 'wsm_ai_taches', 'wsm_ai_sources', 'wsm_ai_automatisations', 'wsm_ai_apis', 'wsm_ai_sms_envois', 'wsm_ai_sms_contacts', 'wsm_ai_sms_oppositions', 'wsm_ai_membres'] as $t) {
             $st = $pdo->prepare("DELETE FROM $t WHERE firma_id = ?");
             $st->execute([$firmaId]);
             $n[$t] = $st->rowCount();

@@ -1724,11 +1724,20 @@ CREATE TABLE IF NOT EXISTS wsm_ai_sms_envois (
   erreur      TEXT NOT NULL DEFAULT '',
   sid         TEXT NOT NULL DEFAULT '',
   pris_at     TEXT NULL,
+  essais      INTEGER NOT NULL DEFAULT 0,
   created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   envoye_at   TEXT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_wsm_ai_sms_envois_statut ON wsm_ai_sms_envois (statut, id);
 CREATE INDEX IF NOT EXISTS ix_wsm_ai_sms_envois_firma ON wsm_ai_sms_envois (firma_id, created_at);
+-- L'opposition d'un contact SMS désinscrit puis effacé (voir le schéma MySQL) : empreinte, jamais le numéro.
+CREATE TABLE IF NOT EXISTS wsm_ai_sms_oppositions (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id    INTEGER NOT NULL,
+  empreinte   TEXT NOT NULL,
+  created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_wsm_ai_sms_oppositions ON wsm_ai_sms_oppositions (firma_id, empreinte);
 CREATE TABLE IF NOT EXISTS wsm_ai_journal (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   firma_id   INTEGER NOT NULL DEFAULT 0,

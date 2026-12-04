@@ -354,7 +354,7 @@ const TR_JOURNAL = [
     'charte_lue' => 'Charte lue', 'charte_importee' => 'Charte importée', 'charte_modifiee' => 'Charte modifiée',
     'magasin_cree' => 'Magasin créé', 'magasin_modifie' => 'Magasin modifié', 'magasin_supprime' => 'Magasin supprimé',
     'sms_contact_ajoute' => 'Contact SMS ajouté', 'sms_contact_desinscrit' => 'Contact SMS désinscrit', 'sms_contact_efface' => 'Contact SMS effacé',
-    'sms_envoye' => 'SMS envoyé', 'sms_echec' => 'SMS en échec',
+    'sms_envoye' => 'SMS envoyé', 'sms_echec' => 'SMS en échec', 'sms_debit_echec' => 'Débit d\'un SMS non écrit',
     'media_ajoute' => 'Média ajouté', 'media_modifie' => 'Média modifié', 'media_supprime' => 'Média supprimé',
     'fb_page_liee' => 'Page Facebook liée', 'fb_page_deliee' => 'Page Facebook déliée',
     'fb_post_supprime' => 'Post Facebook supprimé', 'fb_post_echec' => 'Suppression d\'un post Facebook en échec',

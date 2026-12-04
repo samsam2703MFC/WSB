@@ -14,7 +14,7 @@ if (tr_post()) {
     if (isset($_POST['decision'])) {
         // Posts Facebook ou SMS du commercial : les cases décochées n'envoient rien, donc « aucune case » = [] (jamais null, qui voudrait dire « tout »).
         $nbAppels = count((array) (($t['action'] ?? [])['appels'] ?? []));
-        $aCases = (bool) array_filter((array) (($t['action'] ?? [])['appels'] ?? []), fn($x) => in_array($x['op'] ?? '', ['fb_supprimer', 'sms_envoyer'], true));
+        $aCases = (bool) array_filter((array) (($t['action'] ?? [])['appels'] ?? []), fn($x) => wsm_ai_appel_interne($x, 'fb_supprimer') || wsm_ai_appel_interne($x, 'sms_envoyer'));
         $retenus = $aCases ? wsm_ai_fb_retenus_lire($_POST['retenus'] ?? [], $nbAppels) : null;
         [$ok, $msg] = wsm_ai_valider($pdo, $f, $m, (int) $t['id'], (string) $_POST['decision'], (string) ($_POST['contenu'] ?? ''),
                                      (string) ($_POST['commentaire'] ?? ''), array_map('strval', (array) ($_POST['args'] ?? [])), $retenus);
@@ -87,15 +87,16 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
   <?php endif; ?>
 
   <?php if ($appels): ?>
-    <?php $queFb = !array_filter($appels, fn($x) => ($x['op'] ?? '') !== 'fb_supprimer');
-          $queSms = !array_filter($appels, fn($x) => ($x['op'] ?? '') !== 'sms_envoyer'); ?>
+    <?php // Appels internes (api_id 0) seulement : une opération d'une API du client au même nom reste un appel d'API.
+          $queFb = !array_filter($appels, fn($x) => !wsm_ai_appel_interne($x, 'fb_supprimer'));
+          $queSms = !array_filter($appels, fn($x) => !wsm_ai_appel_interne($x, 'sms_envoyer')); ?>
     <h3><?= e($queFb ? t('Posts à supprimer') : ($queSms ? t('SMS à envoyer') : t('Appels à vos API'))) ?></h3>
-    <?php if (array_filter($appels, fn($x) => ($x['op'] ?? '') === 'fb_supprimer')): ?><p class="petit"><b><?= e(t('La suppression sur Facebook est définitive.')) ?></b></p><?php endif; ?>
-    <?php if (array_filter($appels, fn($x) => ($x['op'] ?? '') === 'sms_envoyer')): ?><p class="petit"><b><?= e(t('Le SMS part au nom de %s. Un lien STOP est ajouté à la fin.', wsm_ai_smsc_expediteur($f))) ?></b></p><?php endif; ?>
+    <?php if (array_filter($appels, fn($x) => wsm_ai_appel_interne($x, 'fb_supprimer'))): ?><p class="petit"><b><?= e(t('La suppression sur Facebook est définitive.')) ?></b></p><?php endif; ?>
+    <?php if (array_filter($appels, fn($x) => wsm_ai_appel_interne($x, 'sms_envoyer'))): ?><p class="petit"><b><?= e(t('Le SMS part au nom de %s. Un lien STOP est ajouté à la fin.', wsm_ai_smsc_expediteur($f))) ?></b></p><?php endif; ?>
     <?php if ($queSms): if ($t['action_statut'] === 'a_valider'): ?><p class="petit doux"><?= e(t('Rien n\'a été envoyé. Les SMS partent seulement si vous approuvez, et seulement ceux qui sont cochés.')) ?></p><?php endif; else: ?>
     <p class="petit doux"><?= e($queFb ? t('Rien n\'a été supprimé. La suppression part seulement si vous approuvez, et seulement pour les posts cochés.') : t('Rien n\'a été envoyé. Ces écritures partent seulement si vous approuvez, et seulement si l\'API et l\'opération sont toujours connectées et permises.')) ?></p>
     <?php endif; ?>
-    <?php foreach ($appels as $i => $ap): if (($ap['op'] ?? '') === 'fb_supprimer'): $lien = wsm_ai_fb_lien_sur((string) ($ap['args']['lien'] ?? '')); ?>
+    <?php foreach ($appels as $i => $ap): if (wsm_ai_appel_interne($ap, 'fb_supprimer')): $lien = wsm_ai_fb_lien_sur((string) ($ap['args']['lien'] ?? '')); ?>
       <div class="appel">
         <p><b><?= e($ap['api']) ?></b></p>
         <?php if ($lien !== ''): ?><p><a href="<?= e($lien) ?>" rel="noopener" target="_blank"><?= e(t('Voir le post')) ?></a></p><?php endif; ?>
@@ -113,7 +114,7 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
         <?php endif; ?>
       </div>
     <?php continue; endif; ?>
-    <?php if (($ap['op'] ?? '') === 'sms_envoyer'):
+    <?php if (wsm_ai_appel_interne($ap, 'sms_envoyer')):
         // Le nom et le numéro (masqué) sont lus en base au rendu, jamais dans args ; l'aperçu donne les parties et les crédits.
         $cs = wsm_ai_smsc_contact($pdo, (int) $f['id'], (int) ($ap['args']['contact_id'] ?? 0));
         $txt = (string) ($ap['args']['texte'] ?? '');

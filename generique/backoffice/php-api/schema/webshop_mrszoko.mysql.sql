@@ -2078,11 +2078,22 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_sms_envois` (
   `erreur`      VARCHAR(300) NOT NULL DEFAULT '',
   `sid`         VARCHAR(40)  NOT NULL DEFAULT '',
   `pris_at`     DATETIME NULL,
+  `essais`      INT UNSIGNED NOT NULL DEFAULT 0,
   `created_at`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `envoye_at`   DATETIME NULL,
   PRIMARY KEY (`id`),
   KEY `ix_wsm_ai_sms_envois_statut` (`statut`, `id`),
   KEY `ix_wsm_ai_sms_envois_firma` (`firma_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- L'opposition d'un contact SMS désinscrit puis effacé : l'empreinte sha256 de « entreprise|numéro E.164 »,
+-- jamais le numéro. Le même numéro ne revient qu'avec un nouvel accord explicite.
+CREATE TABLE IF NOT EXISTS `wsm_ai_sms_oppositions` (
+  `id`          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firma_id`    INT UNSIGNED NOT NULL,
+  `empreinte`   CHAR(64)     NOT NULL,
+  `created_at`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_sms_oppositions` (`firma_id`, `empreinte`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `wsm_ai_journal` (
   `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,

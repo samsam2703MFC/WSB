@@ -338,7 +338,10 @@ l'interface dans les pages `contacts` et `tache`.
   ajoutée par le serveur (jamais par la rédaction). Le lien est propre au
   contact ; il le désinscrit sans connexion. Un membre peut aussi désinscrire un
   contact depuis la page `contacts`. Un contact désinscrit ne reçoit plus rien,
-  même si la ligne avait déjà été proposée.
+  même si la ligne avait déjà été proposée. La désinscription survit à
+  l'effacement : effacer un contact désinscrit garde une empreinte de son
+  numéro (`wsm_ai_sms_oppositions`, jamais le numéro en clair) ; le même numéro
+  ne peut être ajouté de nouveau qu'avec la case « Nouvel accord explicite ».
 - **Choix des contacts dans la tâche** : la tâche « envoyer-sms » demande de 1
   à 20 contacts de l'entreprise, envoyables. Le modèle ne voit ni leur nom ni
   leur numéro, seulement une référence `C1` à `C20`, la langue et le magasin ;
@@ -350,6 +353,15 @@ l'interface dans les pages `contacts` et `tache`.
 - **Heures** : les envois ne partent qu'entre 8 h et 21 h (Varsovie). Une
   ligne approuvée en dehors attend, l'horloge l'envoie le matin, une seule
   fois. Une ligne en attente depuis plus de 3 jours passe en échec.
+- **Avant chaque envoi** : une entreprise, un poste ou un agent suspendu dans
+  la console, ou un accès terminé, fait échouer la ligne avec sa raison ; le
+  plafond mensuel fixé par le client pour son entreprise s'applique aussi aux
+  SMS. Rien ne part et rien n'est débité.
+- **Panne de SMSAPI** : la ligne attend et l'horloge réessaie ; le client ne
+  voit qu'un texte neutre et traduit, le message de SMSAPI ne va qu'au journal
+  d'erreurs du serveur. L'identifiant d'envoi (`idx`) porte un préfixe propre à
+  l'installation, et un « déjà envoyé » de SMSAPI n'est cru que pour une ligne
+  déjà présentée une première fois.
 - **Coût** : une partie SMS coûte `sms_partie_pln` (réglage de la console,
   0,20 zł avant marge par défaut), convertie en crédits (au moins 1 par
   partie). Le débit n'a lieu qu'à l'envoi réussi : d'abord les crédits du mois
@@ -360,8 +372,10 @@ l'interface dans les pages `contacts` et `tache`.
   permet de fixer un nom d'expéditeur de 1 à 11 lettres ou chiffres, avec au
   moins une lettre. À renseigner seulement après son approbation chez SMSAPI.
   Vide : l'expéditeur de la boutique est utilisé.
-- **Démonstration et essai** : en mode démonstration (ou tant que SMSAPI n'est
-  pas activé), rien n'est envoyé et la ligne est marquée « Démonstration ».
+- **Démonstration et essai** : en mode démonstration, rien n'est envoyé et la
+  ligne est marquée « Démonstration ». Tant que SMSAPI n'est pas réglé, la
+  ligne d'une vraie entreprise reste en attente (sans débit) : elle part dès
+  que SMSAPI est réglé, ou passe en échec au bout de 3 jours.
   Pendant l'essai, un SMS ne part que vers le portable vérifié du membre ; vers
   tout autre contact la ligne échoue avec sa raison.
 - **Limites** : pas de réception de réponses, pas d'envoi en masse, 20

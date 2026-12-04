@@ -284,7 +284,15 @@ $l = $ligne((int) $r['envoi_id']);
 ok('10 h : envoye', $r['etat'] === 'envoye' && $r['envoi_id'] > 0 && $l && $l['statut'] === 'envoye', $r);
 ok('10 h : un seul POST /sms.do', count($posts) === 1 && $posts[0][0] === 'POST' && $posts[0][1] === '/sms.do', $posts);
 $a = $posts[0][2] ?? [];
-ok('10 h : from = expéditeur de l\'entreprise, idx trsms<id>, check_idx', ($a['from'] ?? '') === 'AtelierBy' && ($a['idx'] ?? '') === 'trsms' . $r['envoi_id'] && (int) ($a['check_idx'] ?? 0) === 1, $a);
+ok('10 h : from = expéditeur de l\'entreprise, idx trsms<sel><id>, check_idx', ($a['from'] ?? '') === 'AtelierBy' && ($a['idx'] ?? '') === wsm_ai_smsc_idx((int) $r['envoi_id']) && (int) ($a['check_idx'] ?? 0) === 1, $a);
+ok('idx : trsms, 8 caractères propres à l\'installation, puis l\'id ; lettres et chiffres seulement, 255 au plus',
+   preg_match('/^trsms[0-9a-f]{8}' . (int) $r['envoi_id'] . '$/', (string) ($a['idx'] ?? '')) === 1 && strlen((string) ($a['idx'] ?? '')) <= 255
+   && substr(wsm_ai_smsc_idx(1), 5, 8) === substr(hash('sha256', 'trooper-sms|' . wsm_sms_raport_key()), 0, 8), $a['idx'] ?? null);
+$cfgAvant = wsm_config()['admin_token'] ?? '';
+wsm_config_overlay(['admin_token' => 'une-autre-installation']);
+$idxAutre = wsm_ai_smsc_idx((int) $r['envoi_id']);
+wsm_config_overlay(['admin_token' => $cfgAvant]);
+ok('idx : une autre installation (autre secret), même id : un autre idx', $idxAutre !== wsm_ai_smsc_idx((int) $r['envoi_id']) && str_ends_with($idxAutre, (string) $r['envoi_id']), [$idxAutre, wsm_ai_smsc_idx((int) $r['envoi_id'])]);
 ok('10 h : numéro sans +, texte final, sans notify_url', ($a['to'] ?? '') === '48601234567' && ($a['message'] ?? '') === $l['texte'] && str_ends_with((string) $l['texte'], $stopUrl) && !isset($a['notify_url']));
 ok('10 h : ligne complète (sid, envoye_at, parties, credits, membre, poste)', $l['sid'] === 'SID1' && !empty($l['envoye_at']) && (int) $l['parties'] === 1 && (int) $l['credits'] === 3
    && (int) $l['membre_id'] === (int) $mD['id'] && (int) $l['poste_id'] === (int) $pD['id'] && (int) $l['contact_id'] === $cD, $l);
@@ -347,7 +355,7 @@ $idH = (int) $r['envoi_id'];
 ok('22 h : attente, « Envoi à partir de 8 h. », aucun POST', $r['etat'] === 'attente' && $r['detail'] === 'Envoi à partir de 8 h.' && $posts === [] && $ligne($idH)['statut'] === 'attente', $r);
 ok('pompe à 22 h : rien', wsm_ai_smsc_pompe($pdo) === 0 && $posts === [] && $ligne($idH)['statut'] === 'attente');
 wsm_sms_teraz($h9d);
-ok('pompe à 9 h le lendemain : un envoi, même idx', wsm_ai_smsc_pompe($pdo) === 1 && count($posts) === 1 && $posts[0][2]['idx'] === 'trsms' . $idH && $ligne($idH)['statut'] === 'envoye', $posts);
+ok('pompe à 9 h le lendemain : un envoi, même idx', wsm_ai_smsc_pompe($pdo) === 1 && count($posts) === 1 && $posts[0][2]['idx'] === wsm_ai_smsc_idx((int) $idH) && $ligne($idH)['statut'] === 'envoye', $posts);
 ok('seconde pompe : plus rien', wsm_ai_smsc_pompe($pdo) === 0 && count($posts) === 1);
 ok('débit une seule fois', $conso((int) $fH['id']) === 3, $conso((int) $fH['id']));
 
@@ -355,7 +363,7 @@ ok('débit une seule fois', $conso((int) $fH['id']) === 3, $conso((int) $fH['id'
 wsm_sms_teraz($h10);
 [$fS, $pS, $mS, $cS] = $firme('abonne');
 $posts = []; $vu = null;
-$rentre = function (array $a) use ($pdo, &$vu) { $vu = [wsm_ai_smsc_envoyer_ligne($pdo, (int) substr((string) $a['idx'], 5)), wsm_ai_smsc_pompe($pdo)]; };
+$rentre = function (array $a) use ($pdo, &$vu) { $vu = [wsm_ai_smsc_envoyer_ligne($pdo, (int) substr((string) $a['idx'], 13)), wsm_ai_smsc_pompe($pdo)]; };
 $r = wsm_ai_smsc_programmer($pdo, $fS, $mS, $pS, 0, $cS, 'Bonjour');
 ok('simultané : un seul POST, la seconde pompe ne renvoie pas', $r['etat'] === 'envoye' && count($posts) === 1 && is_array($vu) && $vu[0]['etat'] === 'attente' && $vu[1] === 0, [$r, $vu]);
 ok('simultané : un seul débit', $conso((int) $fS['id']) === 3);
@@ -381,7 +389,7 @@ $pdo->prepare("UPDATE wsm_ai_sms_envois SET statut = 'envoi', pris_at = ?, sid =
 $posts = [];
 ok('ligne prise il y a 1 min : la pompe n\'y touche pas', wsm_ai_smsc_pompe($pdo) === 0 && $posts === [] && $ligne((int) $r['envoi_id'])['statut'] === 'envoi');
 $pdo->prepare("UPDATE wsm_ai_sms_envois SET pris_at = ? WHERE id = ?")->execute([wsm_ai_maintenant(time() - 11 * 60), (int) $r['envoi_id']]);
-ok('ligne prise il y a 11 min : rendue, renvoyée avec le même idx', wsm_ai_smsc_pompe($pdo) === 1 && count($posts) === 1 && $posts[0][2]['idx'] === 'trsms' . $r['envoi_id'] && $ligne((int) $r['envoi_id'])['statut'] === 'envoye');
+ok('ligne prise il y a 11 min : rendue, renvoyée avec le même idx', wsm_ai_smsc_pompe($pdo) === 1 && count($posts) === 1 && $posts[0][2]['idx'] === wsm_ai_smsc_idx((int) $r['envoi_id']) && $ligne((int) $r['envoi_id'])['statut'] === 'envoye');
 
 // Panne du compte, erreur de numéro
 [$fP, $pP, $mP, $cP] = $firme('abonne');
@@ -395,8 +403,8 @@ $r2 = wsm_ai_smsc_programmer($pdo, $fP, $mP, $pP, 0, $cP, 'Encore');
 ok('panne : la seconde ligne attend aussi', $r2['etat'] === 'attente' && count($posts) === 2);
 ok('panne : la pompe s\'arrête au premier refus du compte (un POST pour deux lignes)', wsm_ai_smsc_pompe($pdo) === 0 && count($posts) === 3);
 $rep = $repOk;
-ok('SMSAPI revenu : la pompe envoie les deux, mêmes idx, débit', wsm_ai_smsc_pompe($pdo) === 2 && count($posts) === 5 && $posts[3][2]['idx'] === 'trsms' . $r['envoi_id']
-   && $posts[4][2]['idx'] === 'trsms' . $r2['envoi_id'] && $conso((int) $fP['id']) === 6);
+ok('SMSAPI revenu : la pompe envoie les deux, mêmes idx, débit', wsm_ai_smsc_pompe($pdo) === 2 && count($posts) === 5 && $posts[3][2]['idx'] === wsm_ai_smsc_idx((int) $r['envoi_id'])
+   && $posts[4][2]['idx'] === wsm_ai_smsc_idx((int) $r2['envoi_id']) && $conso((int) $fP['id']) === 6);
 $rep = [200, ['error' => 13, 'message' => 'Numer 48601234567 nieprawidlowy'], 'h'];
 $r = wsm_ai_smsc_programmer($pdo, $fP, $mP, $pP, 0, $cP, 'Bonjour');
 $lP = $ligne((int) $r['envoi_id']);
@@ -416,7 +424,7 @@ $posts = [];
 $r = wsm_ai_smsc_programmer($pdo, $fR, $mR, $pR, 0, $cR, 'Perdu');
 ok('réponse perdue (code 0) : attente, « ne répond pas », panne notée', $r['etat'] === 'attente' && $r['detail'] === 'SMSAPI ne répond pas : nouvel essai automatique.' && $panneNotee() === 1 && $conso((int) $fR['id']) === 0, $r);
 $rep = [200, ['error' => 53, 'message' => 'Nieunikalny parametr idx. Wiadomość o podanym idx została wysłana w ostatnich 24 godzinach'], 'h'];
-ok('doublon d\'idx (53) au renvoi : compté comme envoyé', wsm_ai_smsc_pompe($pdo) === 1 && count($posts) === 2 && $posts[1][2]['idx'] === 'trsms' . $r['envoi_id']);
+ok('doublon d\'idx (53) au renvoi : compté comme envoyé', wsm_ai_smsc_pompe($pdo) === 1 && count($posts) === 2 && $posts[1][2]['idx'] === wsm_ai_smsc_idx((int) $r['envoi_id']));
 $lR = $ligne((int) $r['envoi_id']);
 ok('doublon d\'idx : ligne envoye, sid vide, envoye_at, débit une fois', $lR['statut'] === 'envoye' && $lR['sid'] === '' && !empty($lR['envoye_at']) && $conso((int) $fR['id']) === 3, $lR);
 ok('doublon d\'idx : journal sms_envoye « déjà accepté par SMSAPI », numéro masqué',
@@ -477,11 +485,27 @@ wsm_sms_teraz($h22);
 $r = wsm_ai_smsc_programmer($pdo, $fM, $mM, $pM, 0, $cM, 'Bonjour');
 ok('démonstration à 22 h : demo tout de suite (n\'attend pas)', $r['etat'] === 'demo' && $posts === []);
 wsm_sms_teraz($h10);
+// SMSAPI pas réglé : une vraie entreprise attend (jamais « demo »), sans prise, sans panne notée, sans débit ; elle part une fois SMSAPI réglé.
 wsm_config_overlay(['smsapi' => ['token' => '']]);
+$pdo->exec("DELETE FROM wsm_ai_sms_freins WHERE sorte = 'panne'");
 [$fT, $pT, $mT, $cT] = $firme('abonne');
 $r = wsm_ai_smsc_programmer($pdo, $fT, $mT, $pT, 0, $cT, 'Bonjour');
-ok('SMSAPI non réglé : demo, aucun POST', $r['etat'] === 'demo' && $posts === [] && $conso((int) $fT['id']) === 0, $r);
+$lT = $ligne((int) $r['envoi_id']);
+ok('SMSAPI non réglé : attente (texte neutre), aucun POST, aucune prise, aucune panne, aucun débit', $r['etat'] === 'attente' && $r['detail'] === 'En attente : envoi automatique dès que possible.'
+   && $posts === [] && $lT['statut'] === 'attente' && (int) $lT['essais'] === 0 && $panneNotee() === 0 && $conso((int) $fT['id']) === 0, [$r, $lT]);
+ok('SMSAPI non réglé : la ligne relue dit « en attente », jamais « Démonstration »', wsm_ai_smsc_etat($lT)['detail'] === 'En attente : envoi automatique dès que possible.', wsm_ai_smsc_etat($lT));
+ok('SMSAPI non réglé : la pompe la laisse en attente', wsm_ai_smsc_pompe($pdo) === 0 && $posts === [] && $ligne((int) $r['envoi_id'])['statut'] === 'attente' && $panneNotee() === 0);
+$rM = wsm_ai_smsc_programmer($pdo, $fM, $mM, $pM, 0, $cM, 'Bonjour');
+ok('SMSAPI non réglé, entreprise en démonstration : demo', $rM['etat'] === 'demo' && $posts === []);
+// Une ligne de 4 jours pendant que SMSAPI n'est pas réglé : « Expiré », pas « en attente » pour toujours.
+$rV = wsm_ai_smsc_programmer($pdo, $fT, $mT, $pT, 0, $cT, 'Vieux, sans SMSAPI');
+$pdo->prepare("UPDATE wsm_ai_sms_envois SET created_at = ? WHERE id = ?")->execute([wsm_ai_maintenant(time() - 4 * 86400), (int) $rV['envoi_id']]);
+wsm_ai_smsc_pompe($pdo);
+ok('SMSAPI non réglé, ligne de 4 jours : echec « Expiré »', $ligne((int) $rV['envoi_id'])['statut'] === 'echec' && $ligne((int) $rV['envoi_id'])['erreur'] === 'Expiré : pas envoyé dans les 3 jours.' && $posts === []);
 wsm_config_overlay(['smsapi' => ['token' => 'jeton-test']]);
+ok('SMSAPI réglé : la pompe envoie la ligne restée en attente, une fois, débit', wsm_ai_smsc_pompe($pdo) === 1 && count($posts) === 1 && $ligne((int) $r['envoi_id'])['statut'] === 'envoye'
+   && $conso((int) $fT['id']) === 3 && $posts[0][2]['idx'] === wsm_ai_smsc_idx((int) $r['envoi_id']), [$ligne((int) $r['envoi_id']), count($posts)]);
+$posts = [];
 
 // Expiration
 wsm_sms_teraz($h22);
@@ -816,7 +840,7 @@ ok('retenus [0] : un seul POST, pour Jan', count($posts15) === 1 && ($posts15[0]
 ok('retenus [0] : ligne 0 envoye (envoi_id), ligne 1 garde', ($res[0]['etat'] ?? '') === 'envoye' && (int) ($res[0]['envoi_id'] ?? 0) > 0 && $res[0]['ok'] === true
    && ($res[1]['ok'] ?? null) === true && ($res[1]['code'] ?? null) === 0 && ($res[1]['detail'] ?? '') === 'Gardé' && ($res[1]['etat'] ?? '') === 'garde', $res);
 ok('retenus [0] : forme du résultat SMS', ($res[0]['api'] ?? '') === 'SMS' && ($res[0]['methode'] ?? '') === 'POST' && ($res[0]['chemin'] ?? '') === '/sms' && ($res[0]['code'] ?? null) === 0, $res[0] ?? null);
-ok('retenus [0] : message exact', $o === true && $msg === 'Approuvé : 1 SMS envoyé(s), 0 en attente (à partir de 8 h), 1 gardé(s).', $msg);
+ok('retenus [0] : message exact', $o === true && $msg === 'Approuvé : 1 SMS envoyé(s), 0 en attente, 1 gardé(s).', $msg);
 ok('retenus [0] : executee, terminee', $t15['action_statut'] === 'executee' && $t15['statut'] === 'terminee', [$t15['action_statut'], $t15['statut']]);
 $l15 = $ligne((int) ($res[0]['envoi_id'] ?? 0));
 ok('retenus [0] : la ligne porte la tâche, le contact et le membre qui valide', $l15 && (int) $l15['tache_id'] === $tid && (int) $l15['contact_id'] === $cS1 && (int) $l15['membre_id'] === (int) $mS['id']
@@ -831,7 +855,7 @@ $posts15 = [];
 [$o, $msg] = wsm_ai_valider($pdo, $fS, $mS, $tid, 'approuver');
 $res = $tS($tid)['action']['resultats'] ?? [];
 ok('retenus absent (null) : aucun POST, aucune ligne, tout gardé', $posts15 === [] && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_envois WHERE tache_id = $tid")->fetchColumn() === 0
-   && ($res[0]['etat'] ?? '') === 'garde' && ($res[1]['etat'] ?? '') === 'garde' && $msg === 'Approuvé : 0 SMS envoyé(s), 0 en attente (à partir de 8 h), 2 gardé(s).', [$msg, $res]);
+   && ($res[0]['etat'] ?? '') === 'garde' && ($res[1]['etat'] ?? '') === 'garde' && $msg === 'Approuvé : 0 SMS envoyé(s), 0 en attente, 2 gardé(s).', [$msg, $res]);
 
 $tid = $proposer($deux());
 $posts15 = [];
@@ -850,7 +874,7 @@ ok('correction : texte vide ou blanc = le texte proposé', str_starts_with((stri
 ok('correction : action.appels garde le texte utilisé, appels_proposes l\'original', ($t15['action']['appels'][0]['args']['texte'] ?? '') === 'Bonjour {nom}, à demain !'
    && ($t15['action']['appels'][1]['args']['texte'] ?? '') === 'Bonjour {nom}, un rendez-vous ?'
    && ($t15['action']['appels_proposes'][0]['args']['texte'] ?? '') === 'Dzień dobry {nom}, zapraszamy.' && ($t15['action']['appels'][0]['args']['contact_id'] ?? 0) === $cS1, $t15['action']);
-ok('correction : message, 2 envoyés', $o === true && $msg === 'Approuvé : 2 SMS envoyé(s), 0 en attente (à partir de 8 h), 0 gardé(s).', $msg);
+ok('correction : message, 2 envoyés', $o === true && $msg === 'Approuvé : 2 SMS envoyé(s), 0 en attente, 0 gardé(s).', $msg);
 
 $tid = $proposer($deux());
 $posts15 = [];
@@ -859,7 +883,7 @@ $t15 = $tS($tid); $res = $t15['action']['resultats'] ?? [];
 ok('correction de 400 caractères : cette ligne echec (Trop long), l\'autre part', ($res[0]['etat'] ?? '') === 'echec' && $res[0]['ok'] === false && str_contains((string) $res[0]['detail'], 'Trop long')
    && ($res[1]['etat'] ?? '') === 'envoye' && count($posts15) === 1 && ($posts15[0]['to'] ?? '') === '48603456789', [$res, count($posts15)]);
 ok('correction de 400 caractères : echec_partiel, message avec le renvoi aux échecs', $o === false && $t15['action_statut'] === 'echec_partiel'
-   && $msg === 'Approuvé : 1 SMS envoyé(s), 0 en attente (à partir de 8 h), 0 gardé(s). Voir le détail des échecs ci-dessous.', $msg);
+   && $msg === 'Approuvé : 1 SMS envoyé(s), 0 en attente, 0 gardé(s). Voir le détail des échecs ci-dessous.', $msg);
 
 // Contrôles
 $tid = $proposer($deux());
@@ -885,7 +909,7 @@ $posts15 = [];
 $res = $tS($tid)['action']['resultats'] ?? [];
 ok('démonstration : aucun POST, aucune ligne, etat demo, l\'autre gardée', $posts15 === [] && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_envois WHERE tache_id = $tid")->fetchColumn() === 0
    && ($res[0]['etat'] ?? '') === 'demo' && $res[0]['ok'] === true && ($res[0]['detail'] ?? '') === 'Démonstration : rien n\'a été envoyé.' && ($res[1]['etat'] ?? '') === 'garde', $res);
-ok('démonstration : rien compté comme envoyé', $o === true && $msg === 'Approuvé : 0 SMS envoyé(s), 0 en attente (à partir de 8 h), 1 gardé(s).', $msg);
+ok('démonstration : rien compté comme envoyé, et dit (toutes les lignes cochées sont des démonstrations)', $o === true && $msg === 'Approuvé : 0 SMS envoyé(s), 0 en attente, 1 gardé(s). Démonstration : rien n\'a été envoyé.', $msg);
 
 // 22 h : la ligne attend, l'horloge l'envoie après 8 h une seule fois
 wsm_sms_teraz($h22);
@@ -895,12 +919,12 @@ $avant15 = $conso($idS);
 [$o, $msg] = wsm_ai_valider($pdo, $fS, $mS, $tid, 'approuver', '', '', [], [0]);
 $t15 = $tS($tid); $res = $t15['action']['resultats'] ?? [];
 ok('22 h : attente, aucun POST, aucun débit', ($res[0]['etat'] ?? '') === 'attente' && $res[0]['ok'] === true && (int) ($res[0]['envoi_id'] ?? 0) > 0 && $posts15 === [] && $conso($idS) === $avant15, $res);
-ok('22 h : message « en attente », executee', $o === true && $msg === 'Approuvé : 0 SMS envoyé(s), 1 en attente (à partir de 8 h), 1 gardé(s).' && $t15['action_statut'] === 'executee', $msg);
+ok('22 h : message « en attente », executee', $o === true && $msg === 'Approuvé : 0 SMS envoyé(s), 1 en attente, 1 gardé(s).' && $t15['action_statut'] === 'executee', $msg);
 wsm_sms_teraz($h9d);
 wsm_ai_smsc_pompe($pdo);
 wsm_ai_smsc_pompe($pdo);
 $l15 = $ligne((int) $res[0]['envoi_id']);
-ok('22 h puis 9 h : l\'horloge l\'envoie une fois, débité une fois', count($posts15) === 1 && ($posts15[0]['idx'] ?? '') === 'trsms' . $res[0]['envoi_id'] && $l15['statut'] === 'envoye'
+ok('22 h puis 9 h : l\'horloge l\'envoie une fois, débité une fois', count($posts15) === 1 && ($posts15[0]['idx'] ?? '') === wsm_ai_smsc_idx((int) $res[0]['envoi_id']) && $l15['statut'] === 'envoye'
    && $conso($idS) === $avant15 + (int) $l15['credits'], [count($posts15), $l15['statut'] ?? null]);
 wsm_sms_teraz($h10);
 
@@ -929,10 +953,10 @@ $pdo->prepare("UPDATE wsm_ai_sms_envois SET statut = 'echec' WHERE id = ?")->exe
 
 // Écran tache.php (sources)
 $srcT = (string) file_get_contents(dirname(__DIR__, 3) . '/trooper/pages/tache.php');
-$debS = strpos($srcT, "<?php if ((\$ap['op'] ?? '') === 'sms_envoyer'):");
+$debS = strpos($srcT, "<?php if (wsm_ai_appel_interne(\$ap, 'sms_envoyer')):");
 $blocS = $debS === false ? '' : substr($srcT, $debS);
 $blocS = substr($blocS, 0, (int) strpos($blocS, 'continue; endif;'));
-ok('tache.php : un bloc propre aux appels sms_envoyer, après celui de Facebook', $blocS !== '' && $debS > (int) strpos($srcT, "=== 'fb_supprimer'): \$lien"), $debS);
+ok('tache.php : un bloc propre aux appels sms_envoyer, après celui de Facebook', $blocS !== '' && $debS > (int) strpos($srcT, "wsm_ai_appel_interne(\$ap, 'fb_supprimer')): \$lien"), $debS);
 ok('tache.php : case retenus[] cochée « Envoyer ce SMS »', str_contains($blocS, 'name="retenus[]"') && str_contains($blocS, 'checked') && str_contains($blocS, "t('Envoyer ce SMS')"));
 ok('tache.php : textarea args[i] avec le texte, sans JSON', str_contains($blocS, 'name="args[<?= (int) $i ?>]"') && !str_contains($blocS, 'json_encode'));
 ok('tache.php : parties et crédits par wsm_ai_smsc_apercu, nom et numéro masqué lus en base', str_contains($blocS, 'wsm_ai_smsc_apercu(') && str_contains($blocS, 'wsm_ai_tel_masque(')
@@ -975,6 +999,220 @@ ok('firmy.php : appelle wsm_ai_smsc_nadawca_zapisz', str_contains($srcF, 'wsm_ai
 ok('firmy.php : référence sms: affichée « SMS nr »', str_contains($srcF, 'sms:') && str_contains($srcF, 'SMS nr '));
 ok('firmy.php : aide du champ, CSRF', str_contains($srcF, 'Wpisz dopiero po zatwierdzeniu nazwy w SMSAPI. Puste = nadawca sklepu.') && str_contains($srcF, 'name="sms_nadawca"'));
 ok('firmy.php : aucun tiret cadratin', !str_contains($srcF, "\u{2014}"));
+
+wsm_ai_transport(fn(array $b) => [0, null]);
+wsm_sms_teraz(0);
+wsm_sms_transport(fn($m, $p, $a) => [0, null, '']);
+wsm_config_overlay(['smsapi' => ['token' => '', 'nadawca' => ''], 'anthropic_api_key' => '']);
+
+// ---- 17. Revue finale : suspension, idx, erreurs neutres, routage interne, SMSAPI pas réglé, plafond, opposition ----
+echo "\n== 17. revue finale ==\n";
+wsm_config_overlay(['smsapi' => ['token' => 'jeton-test', 'nadawca' => 'Boutique'], 'anthropic_api_key' => 'sk-ant-test-0000']);
+$posts17 = [];
+$rep17 = [200, ['count' => 1, 'list' => [['id' => 'SID17', 'points' => 0.16]]], 'h'];
+$pendant17 = null;   // appelée PENDANT le POST
+wsm_sms_transport(function ($m, $p, $a) use (&$posts17, &$rep17, &$pendant17) {
+    $posts17[] = $a;
+    if ($pendant17) { $f = $pendant17; $pendant17 = null; $f(); }
+    return $rep17;
+});
+$repOk17 = $rep17;
+wsm_sms_teraz($h10);
+$journal17 = function (int $fid, string $action, string $like = '%') use ($pdo): int {
+    $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_journal WHERE firma_id = ? AND action = ? AND detail LIKE ?");
+    $st->execute([$fid, $action, $like]);
+    return (int) $st->fetchColumn();
+};
+ok('17 : l\'agent commercial existe (catalogue importé)', wsm_ai_agent($pdo, 'commercial') !== null);
+
+// I1. Suspension : entreprise, poste, agent (pour tous) : echec avec la cause, aucun POST, aucun débit.
+[$fZ, $pZ, $mZ, $cZ] = $firme('abonne');
+$idZ = (int) $fZ['id'];
+$pdo->prepare("UPDATE wsm_ai_firmy SET etat = 'suspendu', motif = 'Impayé' WHERE id = ?")->execute([$idZ]);
+$posts17 = [];
+$r = wsm_ai_smsc_programmer($pdo, wsm_ai_firma($pdo, $idZ), $mZ, $pZ, 0, $cZ, 'Bonjour');
+ok('I1 entreprise suspendue : echec « Espace suspendu : Impayé », aucun POST, aucun débit', $r['etat'] === 'echec' && $r['detail'] === 'Espace suspendu : Impayé' && $posts17 === []
+   && $conso($idZ) === 0 && $ligne((int) $r['envoi_id'])['statut'] === 'echec' && $journal17($idZ, 'sms_echec') === 1, $r);
+$pdo->prepare("UPDATE wsm_ai_firmy SET etat = 'abonne', motif = '' WHERE id = ?")->execute([$idZ]);
+$pdo->prepare("UPDATE wsm_ai_postes SET statut = 'suspendu', motif = 'Contrôle en cours' WHERE id = ?")->execute([(int) $pZ['id']]);
+$r = wsm_ai_smsc_programmer($pdo, wsm_ai_firma($pdo, $idZ), $mZ, $pZ, 0, $cZ, 'Bonjour');
+ok('I1 poste suspendu : echec avec le motif, aucun POST, aucun débit', $r['etat'] === 'echec' && $r['detail'] === 'Contrôle en cours' && $posts17 === [] && $conso($idZ) === 0, $r);
+$pdo->prepare("UPDATE wsm_ai_postes SET statut = 'actif', motif = '' WHERE id = ?")->execute([(int) $pZ['id']]);
+wsm_ai_agent_statut($pdo, 'commercial', 'suspendu', 'Incident SMS', 'test');
+$r = wsm_ai_smsc_programmer($pdo, wsm_ai_firma($pdo, $idZ), $mZ, $pZ, 0, $cZ, 'Bonjour');
+ok('I1 agent suspendu pour tous : echec « Suspendu par Trooper : Incident SMS », aucun POST, aucun débit', $r['etat'] === 'echec' && $r['detail'] === 'Suspendu par Trooper : Incident SMS'
+   && $posts17 === [] && $conso($idZ) === 0, $r);
+wsm_ai_agent_statut($pdo, 'commercial', 'publie', '', 'test');
+// Mise en file à 22 h, suspendue pendant la nuit : la pompe du matin ne l'envoie pas.
+wsm_sms_teraz($h22);
+$r = wsm_ai_smsc_programmer($pdo, wsm_ai_firma($pdo, $idZ), $mZ, $pZ, 0, $cZ, 'La nuit');
+$pdo->prepare("UPDATE wsm_ai_firmy SET etat = 'suspendu', motif = 'Impayé' WHERE id = ?")->execute([$idZ]);
+wsm_sms_teraz($h10);
+ok('I1 suspendue pendant l\'attente : la pompe ne l\'envoie pas, echec', $r['etat'] === 'attente' && wsm_ai_smsc_pompe($pdo) === 0 && $posts17 === []
+   && $ligne((int) $r['envoi_id'])['statut'] === 'echec' && $ligne((int) $r['envoi_id'])['erreur'] === 'Espace suspendu : Impayé' && $conso($idZ) === 0);
+$pdo->prepare("UPDATE wsm_ai_firmy SET etat = 'abonne', motif = '' WHERE id = ?")->execute([$idZ]);
+// À la validation : la même vérification (tâche proposée avant la suspension).
+$tid = $proposer($deux());
+$pdo->prepare("UPDATE wsm_ai_firmy SET etat = 'suspendu', motif = 'Impayé' WHERE id = ?")->execute([$idS]);
+$posts17 = [];
+[$o, $msg] = wsm_ai_valider($pdo, wsm_ai_firma($pdo, $idS), $mS, $tid, 'approuver', '', '', [], [0, 1]);
+$res = $tS($tid)['action']['resultats'] ?? [];
+ok('I1 validation, entreprise suspendue : chaque ligne echec avec la cause, aucun POST', $posts17 === [] && ($res[0]['etat'] ?? '') === 'echec' && ($res[1]['etat'] ?? '') === 'echec'
+   && ($res[0]['detail'] ?? '') === 'Espace suspendu : Impayé' && $o === false, [$res, $msg]);
+$pdo->prepare("UPDATE wsm_ai_firmy SET etat = 'abonne', motif = '' WHERE id = ?")->execute([$idS]);
+$fS = wsm_ai_firma($pdo, $idS);
+
+// I2. idx : un 53 à la toute première prise est une collision (autre installation) : rien n'est parti, rien n'est débité.
+[$fK, $pK, $mK, $cK] = $firme('abonne');
+$pdo->exec("DELETE FROM wsm_ai_sms_freins WHERE sorte = 'panne'");
+$rep17 = [200, ['error' => 53, 'message' => 'Nieunikalny parametr idx'], 'h'];
+$posts17 = [];
+$r = wsm_ai_smsc_programmer($pdo, $fK, $mK, $pK, 0, $cK, 'Collision');
+$lK = $ligne((int) $r['envoi_id']);
+ok('I2 53 à la première prise : echec, aucun débit, aucune panne', $r['etat'] === 'echec' && count($posts17) === 1 && $lK['statut'] === 'echec' && (int) $lK['essais'] === 1
+   && $lK['erreur'] === 'Identifiant d\'envoi déjà utilisé chez SMSAPI : rien n\'est parti.' && $conso((int) $fK['id']) === 0 && $panneNotee() === 0, [$r, $lK]);
+ok('I2 53 à la première prise : pas de journal sms_envoye', $journal17((int) $fK['id'], 'sms_envoye') === 0 && $journal17((int) $fK['id'], 'sms_echec') === 1);
+// Après une première prise (réponse perdue), le 53 dit bien « déjà parti » : envoye, débité une fois.
+$rep17 = [0, null, 'h'];
+$r = wsm_ai_smsc_programmer($pdo, $fK, $mK, $pK, 0, $cK, 'Perdu puis doublon');
+$rep17 = [200, ['error' => 53, 'message' => 'Nieunikalny parametr idx'], 'h'];
+$pdo->exec("DELETE FROM wsm_ai_sms_freins WHERE sorte = 'panne'");
+wsm_ai_smsc_pompe($pdo);
+$lK = $ligne((int) $r['envoi_id']);
+ok('I2 53 à la seconde prise : envoye, essais 2, débité une fois', $lK['statut'] === 'envoye' && (int) $lK['essais'] === 2 && $conso((int) $fK['id']) === 3, $lK);
+$rep17 = $repOk17;
+
+// I3. Panne : rien du texte de SMSAPI (polonais, aide, hôte) dans la ligne ni dans ce que voit le client ; traduit à l'affichage.
+[$fQ, $pQ, $mQ, $cQ] = $firme('abonne');
+$pdo->exec("DELETE FROM wsm_ai_sms_freins WHERE sorte = 'panne'");
+$rep17 = [200, ['error' => 103, 'message' => 'Brak srodkow na koncie'], 'https://api.smsapi.pl'];
+$posts17 = [];
+$r = wsm_ai_smsc_programmer($pdo, $fQ, $mQ, $pQ, 0, $cQ, 'Panne');
+$lQ = $ligne((int) $r['envoi_id']);
+$vu = wsm_ai_smsc_etat($lQ)['detail'];
+$brut = fn(string $x) => str_contains($x, 'Brak') || str_contains($x, 'kod') || str_contains($x, 'smsapi.pl') || str_contains($x, 'środków') || str_contains($x, '[');
+ok('I3 panne (103) : la ligne garde un code neutre, pas le texte de SMSAPI', $lQ['statut'] === 'attente' && $lQ['erreur'] === 'attente:compte' && !$brut((string) $lQ['erreur']), $lQ['erreur']);
+ok('I3 panne (103) : le détail relu est neutre', $vu === 'SMSAPI refuse l\'envoi pour le moment (compte) : nouvel essai automatique.' && !$brut($vu) && !$brut($r['detail']), [$vu, $r]);
+$vuPl = wsm_ai_dans_langue('pl', fn() => wsm_ai_smsc_etat($lQ)['detail']);
+$vuEn = wsm_ai_dans_langue('en', fn() => wsm_ai_smsc_etat($lQ)['detail']);
+ok('I3 panne : traduit à l\'affichage (pl, en)', $vuPl === 'SMSAPI chwilowo odrzuca wysyłkę (konto): ponowna próba automatycznie.' && str_starts_with($vuEn, 'SMSAPI is refusing'), [$vuPl, $vuEn]);
+$rep17 = [0, null, 'https://api.smsapi.pl'];
+$pdo->exec("DELETE FROM wsm_ai_sms_freins WHERE sorte = 'panne'");
+$r2 = wsm_ai_smsc_programmer($pdo, $fQ, $mQ, $pQ, 0, $cQ, 'Silence');
+ok('I3 sans réponse : code neutre « attente:reseau », relu « ne répond pas »', $ligne((int) $r2['envoi_id'])['erreur'] === 'attente:reseau'
+   && wsm_ai_smsc_etat($ligne((int) $r2['envoi_id']))['detail'] === 'SMSAPI ne répond pas : nouvel essai automatique.');
+$rep17 = [200, ['error' => 13, 'message' => 'Numer odbiorcy nieprawidlowy'], 'https://api.smsapi.pl'];
+$r3 = wsm_ai_smsc_programmer($pdo, $fQ, $mQ, $pQ, 0, $cQ, 'Numero');
+$l3 = $ligne((int) $r3['envoi_id']);
+ok('I3 refus d\'un numéro (13) : echec « SMS refusé par SMSAPI (code 13). », sans le texte de SMSAPI', $l3['statut'] === 'echec' && $l3['erreur'] === 'SMS refusé par SMSAPI (code 13).'
+   && $r3['detail'] === 'SMS refusé par SMSAPI (code 13).' && !$brut((string) $l3['erreur']), $l3['erreur']);
+ok('I3 refus : le journal ne porte pas non plus le texte de SMSAPI', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_journal WHERE firma_id = " . (int) $fQ['id'] . " AND (detail LIKE '%Numer%' OR detail LIKE '%Brak%' OR detail LIKE '%smsapi.pl%')")->fetchColumn() === 0);
+$pdo->prepare("UPDATE wsm_ai_sms_envois SET statut = 'echec' WHERE firma_id = ? AND statut = 'attente'")->execute([(int) $fQ['id']]);   // hors de la file pour la suite
+// Le message de validation pendant une panne : « en attente », sans « à partir de 8 h ».
+$rep17 = [200, ['error' => 103, 'message' => 'Brak srodkow'], 'h'];
+$pdo->exec("DELETE FROM wsm_ai_sms_freins WHERE sorte = 'panne'");
+$tid = $proposer($deux());
+[$o, $msg] = wsm_ai_valider($pdo, $fS, $mS, $tid, 'approuver', '', '', [], [0]);
+$res = $tS($tid)['action']['resultats'] ?? [];
+ok('I3 validation pendant une panne : « 1 en attente », sans heure, détail neutre', $msg === 'Approuvé : 0 SMS envoyé(s), 1 en attente, 1 gardé(s).' && ($res[0]['etat'] ?? '') === 'attente'
+   && !$brut((string) ($res[0]['detail'] ?? '')), [$msg, $res]);
+$pdo->prepare("UPDATE wsm_ai_sms_envois SET statut = 'echec' WHERE id = ?")->execute([(int) ($res[0]['envoi_id'] ?? 0)]);
+$rep17 = $repOk17;
+
+// I4. Une opération d'une API du client nommée « sms_envoyer » ou « fb_supprimer » n'est pas l'appel interne.
+ok('I4 wsm_ai_appel_interne : op et api_id 0', wsm_ai_appel_interne(['op' => 'sms_envoyer', 'api_id' => 0], 'sms_envoyer') && !wsm_ai_appel_interne(['op' => 'sms_envoyer', 'api_id' => 7], 'sms_envoyer')
+   && !wsm_ai_appel_interne(['op' => 'sms_envoyer'], 'sms_envoyer') && !wsm_ai_appel_interne(['op' => 'fb_supprimer', 'api_id' => 3], 'fb_supprimer') && !wsm_ai_appel_interne('x', 'sms_envoyer'));
+$tid = $proposer([['api_id' => 999, 'api' => 'API du client', 'op' => 'sms_envoyer', 'methode' => 'POST', 'chemin' => '/sms', 'args' => ['contact_id' => $cS1, 'texte' => 'Bonjour {nom}']],
+                  ['api_id' => 999, 'api' => 'API du client', 'op' => 'fb_supprimer', 'methode' => 'DELETE', 'chemin' => '/x', 'args' => ['page_ref' => 1, 'post_id' => 'p']]]);
+$posts17 = [];
+[$o, $msg] = wsm_ai_valider($pdo, $fS, $mS, $tid, 'approuver');
+$res = $tS($tid)['action']['resultats'] ?? [];
+ok('I4 appel d\'API du client « sms_envoyer » : aucun POST SMSAPI, aucune ligne d\'envoi, traité comme une API (non exécuté)', $posts17 === []
+   && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_envois WHERE tache_id = $tid")->fetchColumn() === 0
+   && ($res[0]['detail'] ?? '') === 'Non exécuté : API ou opération retirée, désactivée ou non connectée.' && !isset($res[0]['etat'])
+   && ($res[1]['detail'] ?? '') === 'Non exécuté : API ou opération retirée, désactivée ou non connectée.'
+   && $msg === 'Approuvé : 0 appel(s) sur 2 exécuté(s) avec succès. Voir le détail des échecs ci-dessous.', [$msg, $res]);
+$srcs = ['agenci.php' => (string) file_get_contents(dirname(__DIR__) . '/agenci.php'), 'agenci_api.php' => (string) file_get_contents(dirname(__DIR__) . '/agenci_api.php'),
+         'agenci_pages_fb.php' => (string) file_get_contents(dirname(__DIR__) . '/agenci_pages_fb.php'), 'tache.php' => (string) file_get_contents(dirname(__DIR__, 3) . '/trooper/pages/tache.php')];
+$nus = [];
+foreach ($srcs as $n => $src) if (preg_match("/\\['op'\\] \\?\\? ''\\)? *(?:[!=]==|,) *(?:\\[)?'(?:sms_envoyer|fb_supprimer)'/", $src)) $nus[] = $n;
+ok('I4 sources : plus aucun test du seul nom d\'opération (agenci, agenci_api, pages_fb, tache.php)', $nus === [], $nus);
+
+// I5. SMSAPI pas réglé à la validation, entreprise réelle : la ligne attend, puis part une fois SMSAPI réglé.
+$tid = $proposer($deux());
+wsm_config_overlay(['smsapi' => ['token' => '']]);
+$posts17 = [];
+$pdo->exec("DELETE FROM wsm_ai_sms_freins WHERE sorte = 'panne'");
+$avant17 = $conso($idS);
+[$o, $msg] = wsm_ai_valider($pdo, $fS, $mS, $tid, 'approuver', '', '', [], [0]);
+$res = $tS($tid)['action']['resultats'] ?? [];
+ok('I5 validation, SMSAPI pas réglé : attente (jamais demo), aucun POST, aucune panne', ($res[0]['etat'] ?? '') === 'attente' && $posts17 === [] && $panneNotee() === 0
+   && $msg === 'Approuvé : 0 SMS envoyé(s), 1 en attente, 1 gardé(s).' && $ligne((int) $res[0]['envoi_id'])['statut'] === 'attente', [$msg, $res]);
+wsm_config_overlay(['smsapi' => ['token' => 'jeton-test']]);
+wsm_ai_smsc_pompe($pdo);
+ok('I5 SMSAPI réglé : l\'horloge l\'envoie, débit une fois', count($posts17) === 1 && $ligne((int) $res[0]['envoi_id'])['statut'] === 'envoye' && $conso($idS) === $avant17 + 3);
+$srcR = (string) file_get_contents(dirname(__DIR__, 3) . '/trooper/README.md');
+ok('I5 README : SMSAPI pas réglé = en attente, plus « Démonstration »', str_contains($srcR, 'Tant que SMSAPI n\'est pas réglé, la') && !str_contains($srcR, '(ou tant que SMSAPI n\'est'));
+
+// I6. Le plafond mensuel de l'entreprise (budget_global) : la ligne échoue, rien ne part, rien n'est débité.
+[$fG, $pG, $mG, $cG] = $firme('abonne');
+$idG = (int) $fG['id'];
+$pdo->prepare("UPDATE wsm_ai_firmy SET budget_global = 2 WHERE id = ?")->execute([$idG]);
+$posts17 = [];
+$r = wsm_ai_smsc_programmer($pdo, wsm_ai_firma($pdo, $idG), $mG, $pG, 0, $cG, 'Plafond');
+ok('I6 plafond de l\'entreprise (2 < 3 crédits) : echec avec la raison, aucun POST, aucun débit', $r['etat'] === 'echec' && $r['detail'] === 'Le plafond mensuel fixé pour votre entreprise est atteint.'
+   && $posts17 === [] && $conso($idG) === 0 && $ligne((int) $r['envoi_id'])['statut'] === 'echec', $r);
+$pdo->prepare("UPDATE wsm_ai_firmy SET budget_global = 3 WHERE id = ?")->execute([$idG]);
+$r = wsm_ai_smsc_programmer($pdo, wsm_ai_firma($pdo, $idG), $mG, $pG, 0, $cG, 'Juste');
+$r2 = wsm_ai_smsc_programmer($pdo, wsm_ai_firma($pdo, $idG), $mG, $pG, 0, $cG, 'De trop');
+ok('I6 plafond à 3 : le premier part, le second échoue', $r['etat'] === 'envoye' && $r2['etat'] === 'echec' && $r2['detail'] === 'Le plafond mensuel fixé pour votre entreprise est atteint.'
+   && count($posts17) === 1 && $conso($idG) === 3, [$r, $r2]);
+
+// I7. L'opposition survit à l'effacement.
+ok('I7 table des oppositions', wsm_table_exists($pdo, 'wsm_ai_sms_oppositions') && in_array('essais', wsm_table_columns($pdo, 'wsm_ai_sms_envois'), true));
+[$fW, $pW, $mW, $cW] = $firme('abonne');
+$idW = (int) $fW['id'];
+$telW = (string) wsm_ai_smsc_contact($pdo, $idW, $cW)['telephone'];
+$opp = fn(int $f) => (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_oppositions WHERE firma_id = $f")->fetchColumn();
+wsm_ai_smsc_stop($pdo, (string) wsm_ai_smsc_contact($pdo, $idW, $cW)['stop_code']);
+[$o] = wsm_ai_smsc_effacer($pdo, $fW, $mW, $cW);
+$empW = $pdo->query("SELECT empreinte FROM wsm_ai_sms_oppositions WHERE firma_id = $idW")->fetchColumn();
+ok('I7 STOP puis effacé : contact effacé, une opposition (empreinte, jamais le numéro)', $o === true && wsm_ai_smsc_contact($pdo, $idW, $cW) === null && $opp($idW) === 1
+   && $empW === hash('sha256', $idW . '|' . $telW) && !str_contains((string) $empW, ltrim($telW, '+')), $empW);
+[$o, $msg] = wsm_ai_smsc_enregistrer($pdo, $fW, $mW, $base);
+ok('I7 ré-ajout avec l\'accord ordinaire : refusé, aucun contact', $o === false && str_contains($msg, 'Nouvel accord explicite') && $cnt($idW) === 0 && $opp($idW) === 1, $msg);
+[$o, , $cW2] = wsm_ai_smsc_enregistrer($pdo, $fW, $mW, ['reinscrire' => true] + $base);
+ok('I7 ré-ajout avec « Nouvel accord explicite » : accepté, envoyable, opposition levée', $o === true && $cW2 > 0 && wsm_ai_smsc_envoyable(wsm_ai_smsc_contact($pdo, $idW, $cW2)) && $opp($idW) === 0);
+[$o] = wsm_ai_smsc_effacer($pdo, $fW, $mW, $cW2);
+ok('I7 effacer un contact actif (jamais désinscrit) : aucune opposition', $o === true && $opp($idW) === 0);
+[$o] = wsm_ai_smsc_enregistrer($pdo, $fW, $mW, $base);
+ok('I7 et il revient avec l\'accord ordinaire', $o === true && $cnt($idW) === 1);
+[, , $cW3] = wsm_ai_smsc_enregistrer($pdo, $fW, $mW, ['telephone' => '+48 602 000 333'] + $base);
+wsm_ai_smsc_desinscrire($pdo, $fW, $mW, $cW3);
+wsm_ai_smsc_effacer($pdo, $fW, $mW, $cW3);
+[$o] = wsm_ai_smsc_enregistrer($pdo, $fA, $mA, ['telephone' => '+48 602 000 333'] + $base);
+ok('I7 l\'opposition est propre à l\'entreprise : une autre entreprise peut l\'ajouter avec son accord', $o === true && $opp($idW) === 1);
+$e = wsm_ai_export($pdo, $idW);
+ok('I7 export : pas de table d\'oppositions (des empreintes, pas des données lisibles)', !isset($e['oppositions_sms']) && !str_contains(json_encode($e), (string) $pdo->query("SELECT empreinte FROM wsm_ai_sms_oppositions WHERE firma_id = $idW")->fetchColumn()));
+$autres = (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_oppositions WHERE firma_id <> $idW")->fetchColumn();
+[$o] = wsm_ai_purger($pdo, $idW, 'test', 'test');
+ok('I7 purge de l\'entreprise : ses oppositions effacées, celles des autres restent', $o === true && $opp($idW) === 0 && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_oppositions WHERE firma_id <> $idW")->fetchColumn() === $autres);
+
+// M1. Envoyé mais le débit n'a pas pu s'écrire : journal sms_debit_echec avec l'envoi, pour le rapprochement.
+[$fD1, $pD1, $mD1, $cD1] = $firme('abonne');
+$posts17 = [];
+$pendant17 = function () use ($pdo) { $pdo->exec("ALTER TABLE wsm_ai_conso RENAME TO wsm_ai_conso_cache"); };
+try { $r = wsm_ai_smsc_programmer($pdo, $fD1, $mD1, $pD1, 0, $cD1, 'Debit'); }
+finally { $pdo->exec("ALTER TABLE wsm_ai_conso_cache RENAME TO wsm_ai_conso"); }
+ok('M1 débit en erreur : envoye, journal sms_debit_echec « envoi #<id> »', $r['etat'] === 'envoye' && count($posts17) === 1 && $conso((int) $fD1['id']) === 0
+   && $journal17((int) $fD1['id'], 'sms_debit_echec', 'envoi #' . $r['envoi_id'] . '%') === 1, $r);
+ok('M1 libellé de journal sms_debit_echec (TR_JOURNAL)', str_contains((string) file_get_contents(dirname(__DIR__, 3) . '/trooper/lib.php'), "'sms_debit_echec' => 'Débit d\\'un SMS non écrit'"));
+
+// M3. Après le débit d'un SMS, les alertes de budget, comme après une tâche.
+$pl = wsm_ai_budget($pdo, $fS, $pS)['plafond'];
+[$fB8, $pB8, $mB8, $cB8] = $firme('abonne', 0, (int) ceil($pl * 0.8) - 1);
+$r = wsm_ai_smsc_programmer($pdo, $fB8, $mB8, $pB8, 0, $cB8, 'Alerte');
+ok('M3 le SMS fait passer 80 % : journal budget_80', $pl > 10 && $r['etat'] === 'envoye' && $journal17((int) $fB8['id'], 'budget_80') === 1, [$pl, $r]);
 
 wsm_ai_transport(fn(array $b) => [0, null]);
 wsm_sms_teraz(0);
