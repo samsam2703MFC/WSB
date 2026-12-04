@@ -1484,6 +1484,8 @@ Zespół Trooper',
     'Effacer le numéro' => 'Usuń numer',
     'Effacer le numéro de cette personne ? Elle devra en enregistrer un nouveau.' => 'Usunąć numer tej osoby? Będzie musiała zapisać nowy.',
     'Adresse e-mail confirmée' => 'Adres e-mail potwierdzony',
+    'Texte d\'un e-mail Trooper modifié' => 'Tekst e-maila Trooper zmieniony',
+    'Texte d\'un e-mail Trooper rétabli' => 'Tekst e-maila Trooper przywrócony',
     'Bonjour,
 
 %s vous invite à travailler avec les agents IA de « %s » sur Trooper.

@@ -1484,6 +1484,8 @@ Het Trooper-team',
     'Effacer le numéro' => 'Nummer wissen',
     'Effacer le numéro de cette personne ? Elle devra en enregistrer un nouveau.' => 'Het nummer van deze persoon wissen? Die moet een nieuw nummer registreren.',
     'Adresse e-mail confirmée' => 'E-mailadres bevestigd',
+    'Texte d\'un e-mail Trooper modifié' => 'Tekst van een Trooper-e-mail gewijzigd',
+    'Texte d\'un e-mail Trooper rétabli' => 'Tekst van een Trooper-e-mail hersteld',
     'Bonjour,
 
 %s vous invite à travailler avec les agents IA de « %s » sur Trooper.

@@ -722,6 +722,25 @@ $mm = $envoyes(fn() => wsm_ai_email_verifier_envoyer($pdo, 'verif4@tulipes4.test
 $m = $un('email_verifier', $mm);
 ok('email_verifier : couleur Trooper', str_contains($m['html'], '#3D5AFE') && str_contains($m['body'], 'confirmer votre adresse e-mail sur Trooper'));
 
+// ---------------------------------------------------------------------------
+// 5. Écran de la console « E-maile Trooper » (emaile.php), contrôles de source
+// ---------------------------------------------------------------------------
+echo "\n-- 5. console : emaile.php --\n";
+$bo = dirname(__DIR__, 2);
+$srcE = (string) @file_get_contents($bo . '/emaile.php');
+ok('emaile.php existe', $srcE !== '');
+ok('emaile.php : enregistre par la bibliothèque, jeton vérifié, échappement h(', str_contains($srcE, 'wsm_ai_email_modele_enregistrer(') && str_contains($srcE, 'wsm_ai_email_modele_effacer(') && str_contains($srcE, 'console_csrf_ok()') && str_contains($srcE, 'h('));
+ok('emaile.php : écritures réservées à l\'administrateur', str_contains($srcE, '$isAdmin'));
+ok('emaile.php : aperçu dans un iframe sandbox sans allow-scripts', str_contains($srcE, '<iframe sandbox') && !str_contains($srcE, 'allow-scripts') && str_contains($srcE, 'srcdoc='));
+ok('emaile.php : aperçu en mode data: (apercu = true)', str_contains($srcE, 'wsm_ai_email_html(') && str_contains($srcE, ', true)'));
+ok('emaile.php : sans tiret cadratin', !str_contains($srcE, "\u{2014}"));
+$lintE = shell_exec('php -l ' . escapeshellarg($bo . '/emaile.php') . ' 2>&1');
+ok('emaile.php : syntaxe valide', str_contains((string) $lintE, 'No syntax errors'), $lintE);
+$srcC = (string) file_get_contents($bo . '/console.php');
+ok('menu : emaile.php après marki.php', preg_match("/'marki\.php'\s*=>\s*'[^']*',\s*'emaile\.php'\s*=>\s*'E-maile Trooper'/", $srcC) === 1);
+$srcL = (string) file_get_contents(dirname(__DIR__, 3) . '/trooper/lib.php');
+ok('journal : libellés email_modele et email_modele_reset', str_contains($srcL, "'email_modele' =>") && str_contains($srcL, "'email_modele_reset' =>"));
+
 // Plus aucun appel direct à wsm_ai_mail() hors du gabarit (agenci_emails.php) et de sa définition.
 $restes = [];
 $fichiers = glob(dirname(__DIR__) . '/*.php') ?: [];

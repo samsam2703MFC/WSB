@@ -444,6 +444,7 @@ function console_sections(?array $me = null): array {
             'agenci.php'  => 'Agenci',
             'firmy.php'   => 'Firmy klientów',
             'marki.php'   => 'Marki i sklepy',
+            'emaile.php'  => 'E-maile Trooper',
             'zuzycie.php' => 'Zużycie i koszty',
             'modele.php'  => 'Modele i limity',
         ],

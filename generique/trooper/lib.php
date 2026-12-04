@@ -362,6 +362,7 @@ const TR_JOURNAL = [
     'membre_tel_efface' => 'Numéro d\'un membre effacé', 'tel_efface_console' => 'Numéro effacé par l\'équipe Trooper',
     'tel_pose' => 'Numéro de portable enregistré', 'tel_remplace' => 'Numéro de portable remplacé', 'tel_change' => 'Numéro de portable changé',
     'email_confirme' => 'Adresse e-mail confirmée',
+    'email_modele' => 'Texte d\'un e-mail Trooper modifié', 'email_modele_reset' => 'Texte d\'un e-mail Trooper rétabli',
 ];
 
 /** Un markdown très simple (titres, listes, gras), échappé d'abord. */
