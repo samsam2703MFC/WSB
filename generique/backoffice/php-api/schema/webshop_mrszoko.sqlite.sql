@@ -1431,6 +1431,7 @@ CREATE TABLE IF NOT EXISTS wsm_ai_firmy (
   stripe_compte      TEXT NOT NULL DEFAULT '',
   solde_alerte_at    TEXT NULL,
   solde_auto_at      TEXT NULL,
+  sms_nadawca     TEXT NOT NULL DEFAULT '',
   created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -1554,6 +1555,7 @@ CREATE TABLE IF NOT EXISTS wsm_ai_taches (
   erreur            TEXT NOT NULL DEFAULT '',
   created_at        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   a_valider_at      TEXT NULL,
+  params_json       TEXT NOT NULL DEFAULT '',
   updated_at        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS ix_wsm_ai_taches_firma ON wsm_ai_taches (firma_id, statut, created_at);
@@ -1689,6 +1691,24 @@ CREATE TABLE IF NOT EXISTS wsm_ai_posts_fb (
   image_ignoree INTEGER NOT NULL DEFAULT 0
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_wsm_ai_posts_fb ON wsm_ai_posts_fb (page_ref, post_id);
+CREATE TABLE IF NOT EXISTS wsm_ai_sms_contacts (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id      INTEGER NOT NULL,
+  magasin_id    INTEGER NOT NULL DEFAULT 0,
+  nom           TEXT NOT NULL DEFAULT '',
+  telephone     TEXT NOT NULL DEFAULT '',
+  langue        TEXT NOT NULL DEFAULT 'fr',
+  source        TEXT NOT NULL DEFAULT 'autre',
+  accord_at     TEXT NULL,
+  accord_par    TEXT NOT NULL DEFAULT '',
+  desinscrit_at TEXT NULL,
+  desinscrit_par TEXT NOT NULL DEFAULT '',
+  stop_code     TEXT NOT NULL DEFAULT '',
+  created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_wsm_ai_sms_contacts_tel ON wsm_ai_sms_contacts (firma_id, telephone);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_wsm_ai_sms_contacts_stop ON wsm_ai_sms_contacts (stop_code);
 CREATE TABLE IF NOT EXISTS wsm_ai_journal (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   firma_id   INTEGER NOT NULL DEFAULT 0,

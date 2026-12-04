@@ -40,6 +40,7 @@ require_once __DIR__ . '/agenci_solde.php';
 require_once __DIR__ . '/agenci_sms.php';
 require_once __DIR__ . '/agenci_reglages.php';
 require_once __DIR__ . '/agenci_pages_fb.php';
+require_once __DIR__ . '/agenci_sms_commercial.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
@@ -200,6 +201,7 @@ function wsm_ai_pret(PDO $pdo): void {
     wsm_ai_solde_colonnes($pdo);   // base d'avant le solde prépayé : table et colonnes
     wsm_ai_reglages_pret($pdo);    // base d'avant les réglages par niveau : la table
     wsm_ai_fb_pret($pdo);          // base d'avant les pages Facebook liées : les deux tables
+    wsm_ai_smsc_pret($pdo);        // base d'avant le SMS commercial : la table des contacts et deux colonnes
     wsm_ensure_columns($pdo, 'wsm_ai_taches', [
         'a_valider_at' => ['DATETIME NULL', 'TEXT NULL'],   // base d'avant les résultats : l'instant où la tâche attend sa validation
     ]);
@@ -1953,6 +1955,7 @@ function wsm_ai_export(PDO $pdo, int $firmaId): array {
             'api' => $q("SELECT nom, categorie, base_url, spec_source, spec_titre, ops_actives, auth_type, auth_nom, secret_fin, masquer, postes, statut, created_at FROM wsm_ai_apis WHERE firma_id = ?"),
             'marque' => wsm_ai_marques_export($pdo, $f),
             'consommation' => $q("SELECT agent_kod, mois, appels, credits FROM wsm_ai_conso WHERE firma_id = ?"),
+            'contacts_sms' => $q("SELECT id, magasin_id, nom, telephone, langue, source, accord_at, accord_par, desinscrit_at, desinscrit_par, created_at FROM wsm_ai_sms_contacts WHERE firma_id = ?"),
             'solde' => $q("SELECT type, montant, ref, libelle, created_at FROM wsm_ai_solde WHERE firma_id = ? ORDER BY id"),
             'journal' => $q("SELECT acteur, action, detail, created_at FROM wsm_ai_journal WHERE firma_id = ?")];
 }
@@ -2003,7 +2006,7 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
     $pdo->beginTransaction();
     try {
         $fichiers = wsm_ai_marques_purger_client($pdo, $firmaId);
-        foreach (['wsm_ai_validations', 'wsm_ai_taches', 'wsm_ai_sources', 'wsm_ai_automatisations', 'wsm_ai_apis', 'wsm_ai_membres'] as $t) {
+        foreach (['wsm_ai_validations', 'wsm_ai_taches', 'wsm_ai_sources', 'wsm_ai_automatisations', 'wsm_ai_apis', 'wsm_ai_sms_contacts', 'wsm_ai_membres'] as $t) {
             $st = $pdo->prepare("DELETE FROM $t WHERE firma_id = ?");
             $st->execute([$firmaId]);
             $n[$t] = $st->rowCount();

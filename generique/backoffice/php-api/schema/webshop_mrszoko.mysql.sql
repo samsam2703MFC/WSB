@@ -1766,6 +1766,7 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_firmy` (
   `stripe_compte`      VARCHAR(64)  NOT NULL DEFAULT '',
   `solde_alerte_at`    DATETIME NULL,
   `solde_auto_at`      DATETIME NULL,
+  `sms_nadawca`     VARCHAR(11)  NOT NULL DEFAULT '',
   `created_at`      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -1898,6 +1899,7 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_taches` (
   `erreur`            VARCHAR(500) NOT NULL DEFAULT '',
   `created_at`        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `a_valider_at`      DATETIME NULL,
+  `params_json`       TEXT NULL,
   `updated_at`        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `ix_wsm_ai_taches_firma` (`firma_id`, `statut`, `created_at`),
@@ -2039,6 +2041,25 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_posts_fb` (
   `image_ignoree` TINYINT(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `ux_wsm_ai_posts_fb` (`page_ref`, `post_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_sms_contacts` (
+  `id`            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firma_id`      INT UNSIGNED NOT NULL,
+  `magasin_id`    INT UNSIGNED NOT NULL DEFAULT 0,
+  `nom`           VARCHAR(80)  NOT NULL DEFAULT '',
+  `telephone`     VARCHAR(20)  NOT NULL DEFAULT '',
+  `langue`        VARCHAR(2)   NOT NULL DEFAULT 'fr',
+  `source`        VARCHAR(12)  NOT NULL DEFAULT 'autre',
+  `accord_at`     DATETIME NULL,
+  `accord_par`    VARCHAR(200) NOT NULL DEFAULT '',
+  `desinscrit_at` DATETIME NULL,
+  `desinscrit_par` VARCHAR(200) NOT NULL DEFAULT '',
+  `stop_code`     VARCHAR(10)  NOT NULL DEFAULT '',
+  `created_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_sms_contacts_tel` (`firma_id`, `telephone`),
+  UNIQUE KEY `ux_wsm_ai_sms_contacts_stop` (`stop_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `wsm_ai_journal` (
   `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
