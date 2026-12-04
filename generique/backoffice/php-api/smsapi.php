@@ -207,9 +207,10 @@ function wsm_sms_raport_url(): string {
  * se paie pas deux fois.
  * $from : un autre expéditeur (validé chez SMSAPI) que celui de la boutique ; vide = celui de la boutique.
  *
- * @return array{ok:bool, sid:string, error:string, panne:bool}
+ * @return array{ok:bool, sid:string, error:string, panne:bool, kod:int}
  *         panne = le compte ou le réseau, pas ce SMS (crédit, jeton, nadawca,
  *         pas de réponse) : la ligne doit attendre, pas échouer.
+ *         kod = le code d'erreur SMSAPI (0 si aucun) : 53 = idx déjà envoyé.
  */
 function wsm_sms_send_raw(string $to, string $text, bool $raport = true, string $idx = '', string $from = ''): array {
     if (!wsm_sms_enabled()) return ['ok' => false, 'sid' => '', 'error' => 'SMSAPI nieskonfigurowane', 'panne' => true];
