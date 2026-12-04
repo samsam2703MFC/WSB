@@ -202,6 +202,24 @@ ElevenLabs : `p ecrire …`), celle de la roue (SMSAPI), les jetons GitHub (Dép
   p client-creer "<nom du client>" <slug>
   p clients                                         # numéro · slug · nom · statut
   ```
+
+  Seul le numéro donné ici est une personne (le dirigeant). Les autres numéros de PDG (back office, la liste des
+  téléphones des PDG : réglage `acces.pdg`) n'en deviennent une qu'à leur première connexion par l'ERP : tant qu'un
+  seul client est actif, cette connexion la crée ; dès que plusieurs le sont, un numéro qui n'est une personne d'aucun
+  client est refusé comme un mauvais mot de passe. L'ajouter alors d'abord au back office (une personne, profil pdg).
+- [ ] **Un serveur déjà en service au lot 1** (ses fichiers directement dans `donnees/` : `depots/`, `journaux/`,
+  `photos/`, affiches) : le premier appel du lot 2 passe la base au multi-clients et crée le client 1 (« Client 1 »,
+  `client-1`) avec toutes les lignes du lot 1 ; ne pas le recréer par `client-creer`. Ses fichiers vont chez lui,
+  `donnees/clients/1/`, juste après le déploiement du lot 2 et avant que quiconque se serve de Troop. Le contrôle de
+  santé du déploiement et le cron ont pu créer `clients/1/` (ses `journaux/`, voire `photos/`) : `cp -a` (ou
+  `rsync -a`) fusionne dans un dossier qui existe, là où `mv` refuse ou range `photos/` dans `photos/photos/`. Rejouer
+  la commande ne change rien ; `clients/`, `plateforme/` et un `cles/` éventuel restent où ils sont :
+
+  ```bash
+  sudo docker exec -u www-data trooper-web sh -c 'cd /srv/trooper/donnees && mkdir -p clients/1 && for f in *; do
+    case "$f" in clients|plateforme|cles) continue;; esac; cp -a -- "$f" clients/1/ && rm -rf -- "$f"; done'
+  sudo ls /srv/trooper/donnees /srv/trooper/donnees/clients/1      # clients plateforme · depots journaux photos…
+  ```
 - [ ] **Avant de tirer le jeton** (R34) : dans consultant_BO, ajouter `/dashboard/bureaux-dev` › `questionnaire.jeton` à
   `TROOPER_CHAMPS_RETIRES` (`shared/src/trooper_service.php`), avec son test, et le mettre en ligne. Ce lien permet de
   créer un client TF Buddy et un bon : Trooper ne doit jamais le lire.
@@ -248,7 +266,14 @@ ElevenLabs : `p ecrire …`), celle de la roue (SMSAPI), les jetons GitHub (Dép
   ```
 - [ ] Le fuseau du client (réglage `fuseau`, un nom IANA, posé par `api/reglages.php`), sinon `fuseau_defaut`
   du `config.php` (commenté à l'installation), sinon UTC : « aujourd'hui », les heures des rapports et des contrôles
-  suivent ce fuseau.
+  suivent ce fuseau. Aucun écran ne le pose encore (lot 3) : par la porte (le mot de passe demandé par curl), accès
+  fermé et un seul client actif — avec plusieurs, la porte n'en atteint aucun (401) et `fuseau_defaut` vaut pour
+  ceux qui n'ont pas le leur :
+
+  ```bash
+  curl -s -u trooper -H 'Content-Type: application/json' -H 'X-Trooper: 1' \
+    -d '{"cle": "fuseau", "val": "<nom IANA>"}' https://<domaine>/api/reglages.php   # "val": "" l'efface
+  ```
 - [ ] La maison du client (« La maison du client », plus bas) : au client n°1, l'export du lot 5 l'apporte.
 - [ ] Les clés de la plateforme, sur le serveur WSB, au terminal (la valeur à la demande, sans écho, par l'entrée
   standard ; jamais en argument) ; la roue les refuse (« clé de la plateforme ») :
@@ -263,6 +288,11 @@ ElevenLabs : `p ecrire …`), celle de la roue (SMSAPI), les jetons GitHub (Dép
   ```
 
   Le jeton SMSAPI reste dans la roue → Clé API (il est au client).
+- [ ] **Chaque client suivant** : `p client-creer "<nom>" <slug> <téléphone>` (le téléphone de son dirigeant est
+  exigé), puis, pour lui seul, avec `e --client=<slug> …` : ses connexions (`ecrire`), l'adresse de son ERP (`erp`,
+  sinon 502 à la connexion) ; son fuseau (plus haut) ; sa maison ; dans sa roue, son jeton SMSAPI et, si
+  `depots.connus` nomme des dépôts privés, les jetons GitHub qui les lisent (« Les clés »). Les clés de la plateforme
+  servent tous les clients : rien à ressaisir.
 - [ ] La base et `cles/maitre.key` sauvegardées ensemble (« Les sauvegardes, avant de vraies données »).
 - [ ] Une question « combien de magasins ? » posée au socle répond avec le chiffre du cockpit, pendant que le Troop
   actuel (consultant_BO) continue de servir le PDG, inchangé.
@@ -361,17 +391,19 @@ dans le code et ne vaut que pour un client qui a la connexion `cockpit`.
   `GET /v1/models` une fois par jour, le plus haut de gamme (Fable > Mythos > Opus
   > Sonnet > Haiku, puis la version), `claude-opus-5-5` en relais.
 - **Effort automatique** (roue → Effort, actif par défaut) : rapide pour un
-  bonjour ou une question simple, Extra (`xhigh`) dès qu'il y a du travail
-  (chiffres, code, analyses, SMS…) ; désactivé, Extra pour tout ; les
-  sous-agents restent en Extra. Réflexion adaptative avec les
+  bonjour ou une question simple, l'effort du travail (réglage `effort` : Élevé,
+  `high`, par défaut ; Extra, `xhigh`, au choix) dès qu'il y a du travail
+  (chiffres, code, analyses, SMS…) ; désactivé, l'effort du travail pour tout ;
+  les sous-agents le prennent aussi. Réflexion adaptative avec les
   notes de progrès entre les outils ; relais côté serveur si le modèle refuse
   (`fallbacks: "default"`).
 - Historique en ajout seulement : le prompt système d'une conversation est
   figé ; le contexte du moment et les changements de caractère arrivent en
   message « system » ajouté. Une conversation par jour (roue → Conversation →
   « Nouvelle » pour repartir de zéro, la mémoire reste).
-- Sous-agents : chacun dans son processus PHP (`worker.php`), 6 au plus en
-  même temps par défaut (réglable dans la roue) ; un processus mort est relancé (3 essais).
+- Sous-agents : chacun dans son processus PHP (`worker.php`), avec le client de
+  sa mission ; 3 au plus en même temps par défaut (`sousagents.max`, réglable
+  dans la roue) ; un processus mort est relancé (3 essais).
 
 ## Fichiers
 
@@ -410,4 +442,4 @@ pkill -f 'php -S 127.0.0.1:189' || true   # un faux serveur resté d'un test arr
   echo "== $t"; php "$t" | tail -1 || exit 1; done )   # s'arrête au premier test en échec
 ```
 
-Un test seul : `php tests/acces.php` (ou `e2e_trooper`, `e2e_connexions`, `secrets`, `sans_cockpit`…).
+Un test seul : `php tests/acces.php` (ou `e2e_trooper`, `e2e_connexions`, `secrets`, `sans_cockpit`, `isolement`…).

@@ -14,9 +14,10 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   par `declare(strict_types=1);` puis `defined('TROOPER') || exit;` (R18).
 - `bin/worker.php` : un sous-agent, dans son propre processus (lancé par l'ordonnanceur de `src/missions.php`).
 - `tests/` : des scripts PHP autonomes (faux serveurs sur 127.0.0.1, SQLite), à lancer depuis ce dossier :
-  `php tests/e2e_trooper.php`, `acces`, `controles_auto`, `e2e_connexions`, `garde_client`, `jauges`,
-  `maison_hors_code`, `postes_formation`, `rapports`, `reparation_historique`, `sans_cockpit`, `schema_clients`, `secrets`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'` (un faux
-  serveur resté d'un test arrêté) ; chaque test a ses ports (de 18931 à 18997), jamais ceux d'un autre.
+  `php tests/e2e_trooper.php`, `acces`, `controles_auto`, `e2e_connexions`, `garde_client`, `isolement`, `jauges`,
+  `maison_hors_code`, `postes_formation`, `rapports`, `reparation_historique`, `sans_cockpit`, `schema_clients`,
+  `secrets`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'` (un faux serveur resté d'un test arrêté) ; chaque
+  test a ses ports (de 18931 à 18997), jamais ceux d'un autre.
   - `tests/outils_test.php` (pas un test : chaque test le charge) : `tr_test_config($nom)` (dossier temporaire,
     configuration SQLite, `TROOPER_CONFIG`, sans synchro ni clé de l'environnement ; crée le client 1 et le fixe, garde
     stricte comme en ligne ; `tr_test_config($nom, false)` : sans client), `tr_test_serveur($script, $port,
@@ -30,7 +31,14 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     401. `faux_cockpit.php` sert aussi `/trooper/routes` et note tout cookie, toute autre identité et le User-Agent ;
     `faux_social.php` est servi à la racine ou sous `/api/v1/social` et `/api/v1/marketing`. `faux_porte.php` : la porte
     d'Apache, routeur devant `public/` (sans identifiants, le 401 HTML d'Apache ; avec, `REMOTE_USER` posé), pour
-    `acces.php` (R35) et `bin/sante.sh`.
+    `acces.php` (R35) et `bin/sante.sh`. Options : `FAUX_COCKPIT_JETON` (un autre jeton exigé par le faux cockpit),
+    `FAUX_SOCIAL_DS` (un autre catalogue du design system servi par le faux Social).
+  - `isolement.php` : deux clients A et B, chacun son dirigeant, son franchisé, son faux cockpit (18950, 18951, jetons
+    distincts) et son faux Social (18957, 18958) ; faux Claude 18955, la porte 18956. Les mêmes questions, une mission
+    avec sous-agents, une mémoire, une affiche, un réglage secret chez chacun ; puis, depuis A, rien de B (onze pages
+    balayées, compteurs, budgets et crédit, fichiers, `--client`, cron à deux clients). Il tourne en garde `journal`
+    (`garde.log` jamais écrit), puis rejoue tout en garde stricte dans un processus enfant (`php tests/isolement.php
+    strict` : cette passe seule).
   - `e2e_connexions.php` : les connexions de bout en bout (faux Claude → Troop → faux cockpit, faux Social) : le jeton
     part, jamais de cookie ni d'autre identité, jamais rendu (ni à Claude ni dans une réponse), une redirection n'est
     pas suivie, une adresse trafiquée en base vaut une connexion absente, un jeton mal formé est refusé, sans connexion
@@ -44,38 +52,70 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   plus bas sont celles de l'origine : elles sont retirées au fil des tâches du lot 1.
 
 ## Règles propres
-- **Le client courant (lot 2 du socle, 04/12/2026)** : `src/client.php`. Chaque requête de la page fixe son client
-  (`tr_client_de_la_requete`, dans `public/api/_amorce.php` : celui de la session, sinon le seul client actif, sinon 401
-  « connexion exigée » ; la page de connexion seule tourne sans client, `TR_CONNEXION_SANS_CLIENT`) ; un sous-agent prend celui de sa mission (`worker.php <mission>`, sans client ou client
-  suspendu : mission en `erreur`) ; une tâche nommée exige le sien (`worker.php mots|diag|visuel <client>`), sauf
-  `rapports` qui passe chez chaque client actif ; un script de l'exploitant prend `--client=<slug>` ou le seul client
-  actif. Jamais le client 1 en dur. Les fichiers aussi (tâche 6) : `tr_donnees()` = `<donnees>/clients/<client>/`
-  (photos, affiches, dépôts lus, polices et rendus des visuels, journaux des sous-agents et des tâches),
-  `tr_donnees_plateforme()` = `<donnees>/plateforme/` (`garde.log`, le journal du cron) ; la clé maîtresse reste dans
-  `tr_dossier_cles()`. `tr_tache_lancer` part toujours avec son client ; `tr_chez_chaque_client` vide le client, la
-  personne et la session entre deux clients et annule une transaction restée ouverte. `tr_q` passe par la garde (`tr_garde_client` : une table de client sans `client_id`
-  dans la requête est refusée, une table `ai_tro_` que la garde ne connaît pas aussi ; stricte par défaut, en ligne et
-  dans les tests). `TROOPER_GARDE_CLIENT=journal` écrit la requête dans `<donnees>/plateforme/garde.log` et la laisse passer : un
-  outil de diagnostic, posé à la main, jamais en ligne. Seul un client `actif` sert ; une panne de la base se dit
-  « base de données indisponible », jamais « client absent ». La famille `*_brut` est sans garde (plateforme, schéma,
-  client d'une mission, appelant résolu avant que le client soit fixé). `tr_inserer` pose le client, `tr_maj` ajoute
-  `AND client_id = ?`. Les clés de la PLATEFORME (`TR_REGLAGES_PLATEFORME` : Anthropic, crédit, ElevenLabs, liste des modèles ; réglages du client 0,
-  `tr_plateforme_reglage`) se saisissent sur le serveur, `php bin/plateforme.php ecrire <cle>` (valeur sur l'entrée
-  standard) ; la roue et `tr_reglage_ecrire` les refusent. `php bin/plateforme.php client-creer <nom> <slug> [telephone]`
-  crée un client avec son dirigeant (une personne « Dirigeant », profil pdg, au téléphone donné, aussi mis dans
-  `acces.pdg`) et son caractère de départ (`tr_client_creer`) ; le schéma ne sème plus de caractère. Le téléphone est
-  obligatoire dès qu'un autre client est actif, et la création est refusée tant qu'un client actif n'a pas de PDG au
-  téléphone connu : avec plusieurs clients, ni la connexion ni la porte n'atteignent un dirigeant sans téléphone. Seul
-  le premier client peut naître sans : son premier compte du siège qui se connecte prend alors le dirigeant. Une page (`tr_api`) ne raconte pas une panne : « erreur du
-  serveur » (500) ou « base de données indisponible » (503), le détail au journal seulement, sans secret ; seuls les
-  refus voulus (`InvalidArgumentException`, `TrRefusApi`) gardent leur message (lot 2, tâche 5).
-- **Tables** : préfixe `ai_tro_` (29/11/2026, Sam : « toutes les tables de la suite sont ai_tro_ » ; `troop_` avant) :
-  ai_tro_reglages, ai_tro_regles, ai_tro_regles_hist, ai_tro_conversations, ai_tro_messages, ai_tro_questions,
-  ai_tro_missions, ai_tro_actions, ai_tro_memoire, ai_tro_depots, ai_tro_classes, ai_tro_api, ai_tro_dossier,
-  ai_tro_personnes, ai_tro_sessions, ai_tro_savoir, ai_tro_controles, ai_tro_connexions, créées au premier appel
-  (`src/schema.php`, colonnes ajoutées après coup comprises), dans la base de Trooper (MariaDB `trooper-db` en ligne,
-  SQLite dans les tests). Aucune autre table n'est écrite ; aucun renommage dans le socle (le `troop_` → `ai_tro_` a été
-  fait dans consultant_BO, migration 007, avant la copie).
+- **Le client courant (lot 2 du socle, 04/12/2026)** : `src/client.php`. Le client (`ai_tro_clients`) est l'unité
+  d'isolement : chaque lecture et chaque écriture passent par lui. Jamais le client 1 en dur, jamais de client par
+  défaut (`tr_client()` sans client fixé : `LogicException('aucun client')`).
+  - **Le fixer** : `tr_client_fixer($id)` seulement (un client `actif`, sinon `TrClientRefuse`, « client absent ou
+    suspendu » ; il pose aussi son fuseau ; `tr_client_fixe()` dit s'il y en a un). Une page :
+    `tr_client_de_la_requete` (`public/api/_amorce.php`) prend celui de la session, sinon le seul client actif (la porte
+    provisoire), sinon 401 « connexion exigée » ; la session d'un client suspendu : 403. La page de connexion seule
+    tourne sans client (`TR_CONNEXION_SANS_CLIENT`) et n'y est pas fermée par le cookie d'un client suspendu. Un
+    sous-agent prend celui de sa mission (`worker.php <mission>` ; sans client ou client suspendu : mission en
+    `erreur`) ; une tâche nommée exige le sien (`worker.php mots|diag|visuel <client>`) ; `tr_tache_lancer` part
+    toujours avec son client. Un script de l'exploitant : `--client=<slug>`, sinon le seul client actif, sinon un refus
+    clair (`tr_client_argument`, `tr_client_cli`).
+  - **Chez chaque client** : `tr_chez_chaque_client($f, $journal)` fait le même travail chez chaque client actif, à
+    part (`worker.php rapports` sans client, le cron) : il vide le client, la personne et la session entre deux clients,
+    annule une transaction restée ouverte, dit la panne d'un client (« client N : … », aussi dans SON journal) sans
+    arrêter les autres, puis remet le client d'avant et son fuseau. Une panne de la base se dit « base de données
+    indisponible », jamais « client absent ».
+  - **Les tables** : `client_id` sur chaque table d'un client (`TR_TABLES_CLIENT`, `src/schema.php`) ; celles de la
+    plateforme, sans client, dans `TR_TABLES_PLATEFORME` (`ai_tro_clients` ; les lots 3 et 4 y ajoutent les leurs). Une
+    table nouvelle se range d'abord dans l'une des deux. Leurs index uniques comprennent `client_id` (la même clé
+    naturelle chez deux clients : deux lignes).
+  - **La garde** : `tr_q` (donc `tr_un`, `tr_val`, `tr_tous`) passe par `tr_garde_client` : une requête qui nomme une
+    table d'un client sans contenir `client_id` est refusée (`LogicException`), une table `ai_tro_` que la garde ne
+    connaît pas aussi. Stricte par défaut, en ligne et dans les tests. `TROOPER_GARDE_CLIENT=journal` laisse passer la
+    requête et l'écrit dans `<donnees>/plateforme/garde.log` : un diagnostic, posé à la main, jamais en ligne. La garde
+    lit le texte de la requête : c'est au code de filtrer pour de vrai (`client_id = ?` avec `tr_client()`).
+    `tr_inserer` pose le client, `tr_maj` ajoute `AND client_id = ?`.
+  - **Sans garde, la famille `*_brut`** (`tr_q_brut`, `tr_un_brut`, `tr_val_brut`, `tr_tous_brut`, `tr_inserer_brut`,
+    `src/base.php`) : la plateforme, le schéma, le client d'une mission ou d'une session, un appelant résolu avant que
+    le client soit fixé (la connexion cherche le téléphone chez tous les clients actifs). Jamais pour lire les données
+    d'un client à sa place.
+  - **Les réglages** : `tr_reglage` / `tr_reglage_ecrire`, ceux du client courant ; `tr_reglage_de($c, …)` n'admet que
+    le client courant ou 0 (`LogicException` « réglages d'un autre client » sinon). Les réglages de la PLATEFORME sont
+    au client 0 (`TR_REGLAGES_PLATEFORME` : clés Anthropic, clé admin, espace, solde et sa date, clé ElevenLabs, liste
+    des modèles ; `tr_plateforme_reglage`) : la roue et `tr_reglage_ecrire` les refusent. Sur le serveur :
+    `php bin/plateforme.php ecrire <cle>` (la valeur sur l'entrée standard, jamais en argument), `liste` (réglée ou
+    absente, jamais la valeur), `clients`, et `client-creer <nom> <slug> [telephone]` (`tr_client_creer`) : un client
+    avec son dirigeant (une personne « Dirigeant », profil pdg, au téléphone donné, aussi mis dans `acces.pdg`) et son
+    caractère de départ ; le schéma ne sème plus de caractère. Le téléphone est obligatoire dès qu'un autre client est
+    actif, et la création est refusée tant qu'un client actif n'a pas de PDG au téléphone connu : avec plusieurs
+    clients, ni la connexion ni la porte n'atteignent un dirigeant sans téléphone. Seul le premier client peut naître
+    sans : son premier compte du siège qui se connecte prend alors le dirigeant.
+  - **Les fichiers** : `tr_donnees($sous)` = `<donnees>/clients/<client>/<sous>` (photos, affiches, dépôts lus, polices,
+    modèles et rendus des visuels, journaux des sous-agents et des tâches) ; `tr_donnees_plateforme($sous)` =
+    `<donnees>/plateforme/<sous>` (`garde.log`, le journal du cron) ; la clé maîtresse reste dans `tr_dossier_cles()`.
+    Aucun chemin de données composé à la main.
+  - **Le crédit et les plafonds** (`src/credit.php`) : le solde est celui de la plateforme ; sans clé admin, on en
+    soustrait les dépenses de CE client (`tr_depense_troop`), trop haut à plusieurs clients (L2-R15, jusqu'au budget
+    mensuel par client du lot 3) ; `credit.cache` est gardé chez chaque client. Les plafonds du jour (`budget.jour`,
+    `budget.reseau`, ceux des personnes) ne comptent que les dépenses du client courant.
+  - **Les pannes** : une page (`tr_api`) ne raconte pas une panne : « erreur du serveur » (500) ou « base de données
+    indisponible » (503), le détail au journal seulement, sans secret ; seuls les refus voulus
+    (`InvalidArgumentException`, `TrRefusApi`) gardent leur message (lot 2, tâche 5).
+  - **La preuve** : `tests/isolement.php` (deux clients, chacun son dirigeant, son franchisé, son faux cockpit ; voir
+    `tests/`) et `tests/garde_client.php`.
+- **Tables** : préfixe `ai_tro_` (29/11/2026, Sam : « toutes les tables de la suite sont ai_tro_ » ; `troop_` avant).
+  Celles d'un client, avec `client_id` (`TR_TABLES_CLIENT`) : ai_tro_reglages, ai_tro_regles, ai_tro_regles_hist,
+  ai_tro_conversations, ai_tro_messages, ai_tro_questions, ai_tro_missions, ai_tro_actions, ai_tro_memoire,
+  ai_tro_depots, ai_tro_classes, ai_tro_api, ai_tro_dossier, ai_tro_personnes, ai_tro_sessions, ai_tro_savoir,
+  ai_tro_controles, ai_tro_connexions, ai_tro_societes, ai_tro_magasins ; celle de la plateforme
+  (`TR_TABLES_PLATEFORME`) : ai_tro_clients. Créées au premier appel (`src/schema.php`, colonnes ajoutées après coup
+  comprises), dans la base de Trooper (MariaDB `trooper-db` en ligne, SQLite dans les tests). Aucune autre table n'est
+  écrite ; aucun renommage dans le socle (le `troop_` → `ai_tro_` a été fait dans consultant_BO, migration 007, avant
+  la copie).
 - **Tout Trooper est dans ce dossier** (29/11/2026, Sam : « recentrer tout ce qui est Trooper dans un dossier » ; socle
   du 04/12/2026) : code, page, API, tests, l'image et sa mise en ligne (`docker/` : Dockerfile, `php.ini`,
   `apache.conf`, `cron`, `compose.yml`, `compose.certificat.yml` ; `bin/deployer.sh`, `bin/sante.sh`).
@@ -84,17 +124,21 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   (`installer.sh`). Restent dehors, parce qu'ils appartiennent à d'autres : le point d'entrée de Troop dans le module
   Social (`api/social/src/troop.php`, dépôt marketing) et ce que le cockpit ouvre à Trooper
   (`shared/src/trooper_service.php`, `shared/bin/trooper_jeton.php`, dépôt consultant_BO).
-- **Les clés (lot 1 du socle, 04/12/2026)** : plus de `erpCle()` ni de `ceo_app_setting`. Chaque clé se lit dans le
-  réglage de la roue (chiffré en base, `tr1:`), puis dans l'environnement. Une clé maîtresse (`<cles>/maitre.key`, 32
+- **Les clés (lot 1 du socle, 04/12/2026 ; plateforme et clients au lot 2)** : plus de `erpCle()` ni de
+  `ceo_app_setting`. Une clé de la PLATEFORME (Claude, clé admin, ElevenLabs) se lit dans son réglage du client 0
+  (chiffré en base, `tr1:`, posé par `php bin/plateforme.php ecrire`), puis dans l'environnement ; une clé d'un client
+  (SMSAPI, jetons GitHub, clés des API) dans SA roue seulement, sans repli. Une clé maîtresse (`<cles>/maitre.key`, 32
   octets, 0600, dossier hors web en 0700 ; `<cles>` = la clé `cles` de la configuration, défaut `<donnees>/cles`) chiffre
   les secrets des réglages et les jetons de session de l'ERP (`src/secrets.php`). Clé changée ou perdue : les secrets
   se lisent vides, à ressaisir ; une `maitre.key` présente mais illisible (propriétaire, taille) fait échouer chaque
-  écriture d'un secret tant qu'elle est là (reprise : README, « La clé maîtresse illisible »). `bin/connexion.php` refuse
-  de tourner sous un autre utilisateur que le propriétaire de `<cles>` (root créait `maitre.key` à son nom). La
+  écriture d'un secret tant qu'elle est là (reprise : README, « La clé maîtresse illisible »). `bin/connexion.php` et
+  `bin/plateforme.php` refusent de tourner sous un autre utilisateur que le propriétaire de `<cles>` (root créait
+  `maitre.key` à son nom). La
   configuration vient de `TROOPER_CONFIG` / `PROJET_CONFIG` seulement (`dsn`, `user`, `pass`, `donnees`, `cles`,
-  `anthropic_api_key`). La clé Claude : la roue (`anthropic.cle`), `anthropic_api_key` de la configuration, puis
-  `ANTHROPIC_API_KEY` / `WSM_ANTHROPIC_API_KEY` ; jamais cherchée dans les boutiques WSB. Réglage de l'espace
-  Anthropic : `anthropic.espace`.
+  `anthropic_api_key`, et les facultatifs `fuseau_defaut`, `polices_libres`). La clé Claude : celle de la plateforme
+  (`anthropic.cle`), `anthropic_api_key` de la configuration, puis `ANTHROPIC_API_KEY` / `WSM_ANTHROPIC_API_KEY` ;
+  jamais cherchée dans les boutiques WSB. L'espace Anthropic : `anthropic.espace` (plateforme), sinon
+  `ANTHROPIC_WORKSPACE_ID`.
 - **Les connexions du groupe (lot 1 du socle, 04/12/2026)** : le cockpit (et sa Formation), le Marketing, le Social et
   Landing sont des CONNEXIONS, table `ai_tro_connexions` (une par type : `cockpit` avec `url_formation`, `marketing`,
   `social` avec `ds_url`, `landing` ; `TR_CONNEXION_TYPES`), adresse de base et jeton réservé à Trooper chiffré (`tr1:`),
@@ -117,16 +161,21 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   (`TR_REGLAGES_MAISON`, `tr_maison_valider`, lu par `tr_maison` : absent, vide ou illisible = `[]`) : `visuel.polices`
   (fichiers dans `tr_donnees('polices')`), `visuel.sites`, `visuel.modeles` (`<nom>.svg` dans `tr_donnees('modeles')`),
   `ecoute.mots_maison`, `ecoute.sources` (connexion `cockpit` seulement), `depots.connus`. Posés par
-  `public/api/reglages.php` (une forme fausse : 400 avec la forme attendue). **Les valeurs du client 1 et ses fichiers
+  `public/api/reglages.php` (une forme fausse : 400 avec la forme attendue ; un réglage simple, comme le fuseau, reçu
+  en liste ou en objet : 400, rien d'effacé). Un fichier de `visuel.polices` absent de `tr_donnees('polices')` est
+  nommé par le design system et l'essai (`tr_ds_polices_manquantes`). **Les valeurs du client 1 et ses fichiers
   (polices, modèles) ne sont écrits nulle part dans WSB : l'export du lot 5 les apporte.** Le logiciel du cockpit
   (`TR_CONTROLES_GRAINE`, `TR_JAUGES_DEFAUT`, `TR_RAPPORT_BLOCS`, `TR_BLOCS_KPI`, `TR_COCKPIT_ROUTES`) reste dans le
   code mais ne vaut que pour un client qui a la connexion `cockpit` (`tr_a_connexion('cockpit')`). Le caractère commun
   nomme l'entreprise par `{entreprise}` (`tr_nommer`, `tr_client_nom()`), jamais par son nom. L'adresse de l'ERP est le
-  réglage `erp.url` (`bin/connexion.php erp`). Le fuseau : réglage `fuseau` du client (IANA, vérifié), sinon
-  `fuseau_defaut` de la configuration, sinon UTC ; posé par `tr_client_fixer` et rendu par `tr_chez_chaque_client`.
+  réglage `erp.url` (`bin/connexion.php erp`). Le fuseau (L2-R20) : réglage `fuseau` du client (IANA, vérifié ; posé
+  par `api/reglages.php`, aucun écran), sinon `fuseau_defaut` de la configuration, sinon UTC ; appliqué par
+  `tr_client_fixer` (« aujourd'hui », les budgets, les heures des rapports et des contrôles) et remis par
+  `tr_chez_chaque_client` ; l'export du lot 5 pose celui du client 1.
   Plus de repli sur l'environnement pour SMSAPI ni GitHub ; Claude et ElevenLabs gardent le leur (plateforme). Test :
   `tests/maison_hors_code.php` (statique sur `src/` et `public/` : aucun nom de la marque ; la liste blanche, fichier +
-  mot + raison, ne garde que le thème de l'écran, « thème du client, lot 3 (maquettes avant/après) »).
+  mot + raison, ne garde que le thème de l'écran, « thème du client, lot 3 (maquettes avant/après) » ; le scan
+  cherche des mots entiers, sans casse : « Halle » ne trouve pas « challenge »).
 - **La Formation, en lecture et en écriture** (28/11/2026, Sam : « Troop est relié aussi à la formation, lecture et
   écriture ») : par l'API du cockpit, jamais dans les tables `for_` — outils `formation_lire` (GET) et
   `formation_ecrire` (POST, PUT, PATCH ; DELETE seulement après confirmation du PDG à l'écran), `src/outils.php`.
@@ -150,8 +199,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   ouverture de Troop sans aucun dépôt connu, une synchronisation part seule (une fois ; `TROOPER_SANS_SYNCHRO_AUTO`
   pour l'empêcher).
 - **La voix ElevenLabs** (28/11/2026, Sam : « meilleurs modèles vocaux », choix ElevenLabs) : `src/voix.php`,
-  `public/api/voix.php` (text-to-speech « with-timestamps », mp3, réglage de voix par volume). Clé : la roue
-  de Troop, sinon `ELEVENLABS_API_KEY` ; jamais envoyée au téléphone. La
+  `public/api/voix.php` (text-to-speech « with-timestamps », mp3, réglage de voix par volume). Clé : celle de la
+  plateforme (`voix.elevenlabs_cle`, `bin/plateforme.php`), sinon `ELEVENLABS_API_KEY` ; jamais envoyée au téléphone. La
   page joue l'audio, cale la bouche sur le minutage des caractères et ajoute l'effet robot (Web Audio) ; en panne,
   elle reprend la voix du navigateur. Actif dès que la clé est là (Sam : « mettre ElevenLabs actif ») : sans voix
   choisie, `tr_el_voix_choisie` prend d'office une voix d'homme du compte (essai raté retenté après 10 min). Voix par
@@ -207,11 +256,13 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   aucun obstacle à l'installation, page rouverte hors ligne.
 - **Le crédit Anthropic dans la roue** (28/11/2026, Sam : « rajoute dans la roue le montant de crédit chez Anthropic
   Console ») : `src/credit.php`, `api/credit.php`. Anthropic n'expose PAS le solde prépayé par API (Admin API et API
-  Usage and Cost Analytics vérifiées : coûts « avant crédits ») : le PDG relève le solde dans la Console (roue → Clé
-  API, `anthropic.solde`, daté `anthropic.solde_le`), Troop soustrait les dépenses depuis — toute l'organisation avec
-  une clé admin (`anthropic.cle_admin` secret, sinon `ANTHROPIC_ADMIN_KEY`, `GET
+  Usage and Cost Analytics vérifiées : coûts « avant crédits ») : le solde relevé dans la Console est celui de la
+  PLATEFORME (client 0 : `anthropic.solde`, saisi sur le serveur par `php bin/plateforme.php ecrire anthropic.solde`,
+  daté `anthropic.solde_le` à ce moment ; la roue ne le prend plus). Troop soustrait les dépenses depuis — toute
+  l'organisation avec la clé admin de la plateforme (`anthropic.cle_admin`, sinon `ANTHROPIC_ADMIN_KEY`, `GET
   /v1/organizations/analytics/cost`, beta `analytics-usage-cost-2026-08-24`, 31 jours par requête, retard 4 à 24 h),
-  sinon les seules dépenses de Troop (jetons de `ai_tro_messages.conso` × `TR_PRIX_MODELES`). Cache 15 min.
+  sinon les dépenses de Troop chez CE client (jetons de `ai_tro_messages.conso` × `TR_PRIX_MODELES` ; à plusieurs
+  clients, l'estimation est trop haute, L2-R15). Cache 15 min, chez chaque client (`credit.cache`).
 - **Écrit concis** (28/11/2026, Sam : « faire en sorte que l'output qu'il écrit soit concis ») : règle dictée « À l'écrit »
   (`TR_CARACTERE_AJOUTS`, réponse d'abord, 3 à 8 lignes, pas d'introduction ni de conclusion) et curseur Concision
   posé à 90 une fois (un ajout « force » ; chaque ajout a sa marque `caractere.ajout.<type>.<clé>`, un déplacement
@@ -245,7 +296,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     question, et quand le modèle change (la réflexion d'un modèle ne se relit pas avec un autre) ;
   - retours d'outils à 15 000 caractères (`TR_SORTIE_MAX`, 40 000 avant) ;
   - **plafond du jour en euros** (29/11/2026, Sam : « ça doit me coûter max 3 euros par jour » ; `budget.jour`, 3 € ;
-    roue → Clé API ; 0 = sans limite), sur les dépenses estimées de Troop depuis minuit (`tr_cout_conso` : jetons et
+    roue → Clé API ; 0 = sans limite ; un par client, lot 2), sur les dépenses estimées de Troop depuis minuit, au
+    fuseau du client et chez lui seulement (`tr_cout_conso` : jetons et
     recherches web ; comptées 1 € = 1 $ par prudence, `TR_DOLLARS_PAR_EURO`) : à 70 % → effort rapide, pas de mission
     ni d'audit, pas de nouvelle salutation ; au plafond moins une marge (0,50 € pour 3 €) → plus AUCUN appel à Claude
     jusqu'à minuit, vérifié avant chaque appel (`tr_boucle` : tours longs et sous-agents compris). Sortie plafonnée à
@@ -378,7 +430,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     une vraie personne, jamais un numéro 0, lot 2 tâche 5). `tr_outils_permis` filtre les outils envoyés à Claude, et `tr_outil_executer` refuse un
     outil hors droits même appelé. Budget : `budget.jour` reste celui du PDG (ses seules conversations) ; les autres ont
     celui de leur profil ou le leur (0 € = Troop ne leur répond pas, c'est le défaut) ET celui de tout le réseau
-    (`budget.reseau`, 0 = fermé) — `tr_budget_refus`, vérifié avant chaque appel.
+    (`budget.reseau`, 0 = fermé) — `tr_budget_refus`, vérifié avant chaque appel. Tous ces budgets sont ceux du client
+    courant, sur ses seules dépenses (lot 2).
   - `src/session.php` : connexion par l'ERP du client (`tr_erp_base` : son réglage `erp.url`, posé par
     `php bin/connexion.php erp <url>|aucun`, jamais par la page ; sans lui, `TrSansErp`, 502 « ce client n'a pas d'ERP
     pour la connexion », lot 2 tâche 7 ; la connexion TF Buddy viendra avec son protocole) : `POST /{realm}/auth/login` avec realm admin (siège), consultant, owner (franchisé). **Le réalm se trouve
@@ -737,8 +790,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   après les outils de Troop). `tr_messages_paires_serveur` lit les paires sur toute la conversation et retire un bloc
   lancé par un code absent. Le faux serveur applique la même règle.
 
-- **GitHub** : les jetons se collent dans la roue de Troop (Dépôts et API ; réglage secret `github.jetons`, un par
-  compte, `tr_jetons_github`, `src/depots.php`), sans repli sur l'environnement (lot 2, tâche 7).
+- **GitHub** : les jetons se collent dans la roue de Troop du client (Dépôts et API ; réglage secret `github.jetons`,
+  un par compte, `tr_jetons_github`, `src/depots.php`), sans repli sur l'environnement (lot 2, tâche 7).
 - **Où tourne Troop** (04/12/2026, lot 1 du socle) : ce socle tourne dans son propre conteneur (`trooper-web`) sur le
   serveur WSB, derrière son Traefik, à la racine de son domaine (`TROOPER_DOMAINE`), mis en ligne par `wsm trooper`.
   Le Troop de consultant_BO (`/trooper/` du serveur du cockpit, 185.180.206.46) sert encore le PDG jusqu'au lot 5 ; il
