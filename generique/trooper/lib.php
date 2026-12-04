@@ -354,6 +354,7 @@ const TR_JOURNAL = [
     'charte_lue' => 'Charte lue', 'charte_importee' => 'Charte importée', 'charte_modifiee' => 'Charte modifiée',
     'magasin_cree' => 'Magasin créé', 'magasin_modifie' => 'Magasin modifié', 'magasin_supprime' => 'Magasin supprimé',
     'media_ajoute' => 'Média ajouté', 'media_modifie' => 'Média modifié', 'media_supprime' => 'Média supprimé',
+    'fb_page_liee' => 'Page Facebook liée', 'fb_page_deliee' => 'Page Facebook déliée',
     'exceptions_modele' => 'Exceptions du modèle modifiées',
     'membre_tel_efface' => 'Numéro d\'un membre effacé', 'tel_efface_console' => 'Numéro effacé par l\'équipe Trooper',
     'tel_pose' => 'Numéro de portable enregistré', 'tel_remplace' => 'Numéro de portable remplacé', 'tel_change' => 'Numéro de portable changé',

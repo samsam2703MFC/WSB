@@ -211,5 +211,51 @@ ok('détacher C : la page liée par le propriétaire pour un magasin de C n\'est
     && $nbPosts($r) === 0, $msg);
 ok('détacher C : aucune page orpheline sur l\'ancienne marque', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_pages_fb WHERE marque_id = $marqueId AND magasin_id <> 0 AND magasin_id NOT IN (SELECT id FROM wsm_ai_magasins WHERE marque_id = $marqueId)")->fetchColumn() === 0);
 
+// ---- pages client : lier et délier (sources) ------------------------------------
+echo "\nPages client : lier une page Facebook\n";
+$gen = dirname(__DIR__, 3);
+$srcMarque = (string) file_get_contents("$gen/trooper/pages/marque.php");
+$srcMag = (string) file_get_contents("$gen/trooper/pages/magasins.php");
+$srcLib = (string) file_get_contents("$gen/trooper/lib.php");
+foreach (['marque' => $srcMarque, 'magasins' => $srcMag] as $nom => $src) {
+    ok("$nom.php appelle wsm_ai_fb_lier", str_contains($src, 'wsm_ai_fb_lier('));
+    ok("$nom.php appelle wsm_ai_fb_delier", str_contains($src, 'wsm_ai_fb_delier('));
+    ok("$nom.php : champ jeton password, autocomplete off", (bool) preg_match('/name="jeton"[^>]*type="password"|type="password"[^>]*name="jeton"/', $src) && str_contains($src, 'autocomplete="off"'));
+    ok("$nom.php n'affiche jamais le jeton", !str_contains($src, 'jeton_clair') && !str_contains($src, 'wsm_ai_fb_page('));
+    ok("$nom.php : formulaire protégé par le jeton CSRF", str_contains($src, 'tr_csrf_field()'));
+    ok("$nom.php : l'aide pour obtenir le jeton", str_contains($src, 'Meta Business Suite ou l\\\'explorateur de l\\\'API Graph'));
+    ok("$nom.php : pas de tiret cadratin", !str_contains($src, '—'));
+    ok("$nom.php : liste les pages par wsm_ai_fb_pages et teste wsm_ai_fb_peut_lier", str_contains($src, 'wsm_ai_fb_pages(') && str_contains($src, 'wsm_ai_fb_peut_lier('));
+}
+ok('magasins.php : le texte d\'accord exact', str_contains($srcMag, 'En liant cette page, vous acceptez que la marque %s vérifie ses posts et puisse, après validation, supprimer ceux qui ne respectent pas sa charte.'));
+ok('magasins.php : la case d\'accord seulement hors propriétaire', (bool) preg_match('/!\$proprio[^\n]*name="accord"|name="accord"[^\n]*!\$proprio|if \(!\$proprio[^\n]*\):[^\n]*\n[^\n]*name="accord"/', $srcMag) || (bool) preg_match('/!\$proprio.{0,400}name="accord"/s', $srcMag));
+ok('marque.php : le bloc est réservé au propriétaire', (bool) preg_match('/if \(\$proprio\)[^\n]*\n?.{0,3000}wsm_ai_fb_lier\(/s', $srcMarque) || str_contains($srcMarque, '!$proprio'));
+ok('journal : fb_page_liee et fb_page_deliee ont un libellé', str_contains($srcLib, "'fb_page_liee' =>") && str_contains($srcLib, "'fb_page_deliee' =>"));
+$cles = [
+    'Aucune page liée',
+    'Chaque page de magasin se lie ou se délie dans <a href="%s">Magasins</a>.',
+    'Délier la page',
+    'Délier la page %s ?',
+    'En liant cette page, vous acceptez que la marque %s vérifie ses posts et puisse, après validation, supprimer ceux qui ne respectent pas sa charte.',
+    'Identifiant de la page',
+    'Jeton d\'accès de la page',
+    'Lier cette page',
+    'Liez la page Facebook d\'un magasin pour que Trooper en vérifie les posts avec la charte de la marque.',
+    'Meta Business Suite ou l\'explorateur de l\'API Graph : un jeton de page longue durée avec les droits de lecture et de gestion des posts.',
+    'Page Facebook de la marque',
+    'Page Facebook déliée',
+    'Page Facebook liée',
+    'Page en erreur',
+    'Page liée',
+    'Pages Facebook',
+    'Pages des magasins',
+    'Remplacer la page',
+];
+foreach (['pl', 'en', 'nl'] as $l) {
+    $tr = require dirname(__DIR__) . "/agenci_lang/$l.php";
+    $manque = array_values(array_filter($cles, fn($k) => !isset($tr[$k]) || trim((string) $tr[$k]) === ''));
+    ok("clés Facebook traduites en $l", !$manque, $manque);
+}
+
 echo "\n" . ($fail === 0 ? "OK" : "ÉCHEC") . " : $pass réussis, $fail en échec\n";
 exit($fail === 0 ? 0 : 1);
