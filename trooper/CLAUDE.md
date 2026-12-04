@@ -30,9 +30,12 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   `shared/bin/deploy.sh`). Restent dehors, parce qu'ils appartiennent à d'autres : l'alias Apache `/trooper/` et le
   paquet `librsvg2-bin` (`shared/bin/deploy.sh`, qui configure tout le serveur), et le point d'entrée de Troop dans le
   module Social (`api/social/src/troop.php`, dépôt marketing).
-- **Lu dans le cockpit, jamais écrit** : `ceo_app_setting` (authSecret, authPasswordHash, réglage `anthropic`) et la
-  clé `anthropic_api_key` / `anthropic_workspace_id` par `erpCle()` — le seul accès à `erp_cles` (avec, depuis, les jetons
-  GitHub, SMSAPI, la clé admin Anthropic et le jeton de service `erp_jeton_service`, tous par `erpCle()`).
+- **Les clés (lot 1 du socle, 04/12/2026)** : plus de `erpCle()` ni de `ceo_app_setting`. Chaque clé se lit dans le
+  réglage de la roue (chiffré en base, `tr1:`), puis dans l'environnement. Une clé maîtresse (`<cles>/maitre.key`, 32
+  octets, 0600, dossier hors web en 0700 ; `<cles>` = la clé `cles` de la configuration, défaut `<donnees>/cles`) chiffre
+  les secrets des réglages et les jetons de session de l'ERP (`src/secrets.php`). Clé changée ou perdue : les secrets
+  se lisent vides, à ressaisir. La configuration vient de `TROOPER_CONFIG` / `PROJET_CONFIG` seulement (`dsn`, `user`,
+  `pass`, `donnees`, `cles`). Réglage de l'espace Anthropic : `anthropic.espace`.
 - **La Formation, en lecture et en écriture** (28/11/2026, Sam : « Troop est relié aussi à la formation, lecture et
   écriture ») : par l'API du cockpit, jamais dans les tables `for_` — outils `formation_lire` (GET) et
   `formation_ecrire` (POST, PUT, PATCH ; DELETE seulement après confirmation du PDG à l'écran), `src/outils.php`.
@@ -57,7 +60,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   connu, une synchronisation part seule (une fois ; `TROOPER_SANS_SYNCHRO_AUTO` pour l'empêcher).
 - **La voix ElevenLabs** (28/11/2026, Sam : « meilleurs modèles vocaux », choix ElevenLabs) : `src/voix.php`,
   `public/trooper/api/voix.php` (text-to-speech « with-timestamps », mp3, réglage de voix par volume). Clé : la roue
-  de Troop, sinon `erp_cles` sous `elevenlabs_api_key`, sinon `ELEVENLABS_API_KEY` ; jamais envoyée au téléphone. La
+  de Troop, sinon `ELEVENLABS_API_KEY` ; jamais envoyée au téléphone. La
   page joue l'audio, cale la bouche sur le minutage des caractères et ajoute l'effet robot (Web Audio) ; en panne,
   elle reprend la voix du navigateur. Actif dès que la clé est là (Sam : « mettre ElevenLabs actif ») : sans voix
   choisie, `tr_el_voix_choisie` prend d'office une voix d'homme du compte (essai raté retenté après 10 min). Voix par
@@ -79,7 +82,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
 - **Les SMS par SMSAPI** (28/11/2026, Sam : « rajoute la possibilité d'envoyer des SMS via SMSAPI ») : `src/sms.php`.
   L'outil `envoyer_sms` PRÉPARE un SMS (`ai_tro_actions`, genre `sms`) ; il ne part qu'après la confirmation du PDG à
   l'écran (`questions.php`, op confirmer). Jeton : roue → Clé API → SMSAPI (réglage secret `sms.smsapi_cle`), sinon
-  `erp_cles` « smsapi_token », sinon `SMSAPI_TOKEN`. Plateformes .com puis .pl (celle qui marche est retenue,
+  `SMSAPI_TOKEN`. Plateformes .com puis .pl (celle qui marche est retenue,
   `sms.plateforme`), expéditeur `sms.expediteur` (refusé → reparti sans), indicatif par défaut `sms.pays` (32).
   Test : faux SMSAPI `tests/faux_smsapi.php`.
 - **Plus rapide** (28/11/2026, Sam : « comment accélérer les réponses ? », puis « fais les trois ») :
@@ -113,7 +116,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   Console ») : `src/credit.php`, `api/credit.php`. Anthropic n'expose PAS le solde prépayé par API (Admin API et API
   Usage and Cost Analytics vérifiées : coûts « avant crédits ») : le PDG relève le solde dans la Console (roue → Clé
   API, `anthropic.solde`, daté `anthropic.solde_le`), Troop soustrait les dépenses depuis — toute l'organisation avec
-  une clé admin (`anthropic.cle_admin` secret, sinon `erp_cles` « anthropic_admin_key », `GET
+  une clé admin (`anthropic.cle_admin` secret, sinon `ANTHROPIC_ADMIN_KEY`, `GET
   /v1/organizations/analytics/cost`, beta `analytics-usage-cost-2026-08-24`, 31 jours par requête, retard 4 à 24 h),
   sinon les seules dépenses de Troop (jetons de `ai_tro_messages.conso` × `TR_PRIX_MODELES`). Cache 15 min.
 - **Écrit concis** (28/11/2026, Sam : « faire en sorte que l'output qu'il écrit soit concis ») : règle dictée « À l'écrit »
@@ -281,7 +284,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     d'après le téléphone** (Sam : « en fonction du téléphone, on dit quelle session il a ») : celui de son profil s'il est
     au back office, sinon siège, consultant, franchisé — le premier où l'ERP dit oui ; l'écran ne demande que le téléphone
     et le mot de passe (le back office impose `admin`). Aucun mot de passe
-    gardé ; les jetons de l'ERP chiffrés (sodium, clé `prive/trooper/cles/session.key`, hors base et hors web), renouvelés
+    gardé ; les jetons de l'ERP chiffrés (sodium, clé maîtresse `<cles>/maitre.key`, hors base et hors web), renouvelés
     par `/auth/refresh` ; cookie `troop_s` (numéro + secret, empreinte seule en base, `ai_tro_sessions`, 30 jours). Les
     magasins d'un consultant ou d'un franchisé : `GET /consultant/shops` ou `/owner/shops` avec SON jeton. Les PDG :
     téléphones du réglage `acces.pdg` ; **mise en route : le premier compte du siège qui se connecte devient le PDG**
@@ -294,7 +297,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     Son outil : `erp_mes_magasins` (GET sur les routes de son réalm, `TR_ERP_ROUTES`, avec son jeton ; un magasin qui
     n'est pas dans ses magasins du back office est refusé).
   - `acces.ouvert` (0 par défaut) : fermé, Troop répond comme avant (le PDG, sans connexion) ; ouvert, une connexion est
-    exigée pour tout le monde (ERP, ou cookie du siège du cockpit pour le PDG).
+    exigée pour tout le monde (session de l'ERP, ou utilisateur Apache `REMOTE_USER`). Le mot de passe du siège du cockpit est retiré (410).
   - Test : `php trooper/tests/acces.php` (faux ERP `tests/faux_erp.php`, faux Claude, vraies pages : 56 vérifications).
 - **Le back office** (29/11/2026, Sam : « un vrai back office complet et super paramétrable, avec les humeurs, les
   danses… ») : `/trooper/admin/` (`public/trooper/admin/`, API `api/admin.php`), au PDG seul et TOUJOURS avec une vraie

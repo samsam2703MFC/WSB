@@ -20,10 +20,6 @@ const TR_SMS_MAX = 918;   // 6 SMS concaténés
 function tr_cle_sms(): array {
     $v = trim((string) tr_reglage('sms.smsapi_cle', ''));
     if ($v !== '') return [$v, 'réglage de Troop'];
-    if (tr_cockpit() && function_exists('erpCle')) {
-        $v = trim((string) erpCle('smsapi_token'));
-        if ($v !== '') return [$v, 'erp_cles (smsapi_token)'];
-    }
     $v = trim((string) getenv('SMSAPI_TOKEN'));
     return $v !== '' ? [$v, 'variable SMSAPI_TOKEN'] : ['', ''];
 }

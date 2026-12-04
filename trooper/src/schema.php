@@ -122,7 +122,6 @@ function tr_schema_a_jour(PDO $pdo): void {
         $v = $pdo->query("SELECT val FROM ai_tro_reglages WHERE cle = 'schema.version'")->fetchColumn();
         if ((int) $v === TR_SCHEMA_VERSION) return;
     } catch (Throwable $e) { /* première fois : la table n'existe pas encore */ }
-    tr_schema_renommer($pdo, $mysql);
     foreach (TR_TABLES as $sql) {
         if ($mysql) $sql .= ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
         else $sql = str_replace('AUTO_INCREMENT', 'AUTOINCREMENT', $sql);
@@ -140,38 +139,4 @@ function tr_schema_a_jour(PDO $pdo): void {
     $now = date('Y-m-d H:i:s');
     $pdo->prepare("DELETE FROM ai_tro_reglages WHERE cle = 'schema.version'")->execute();
     $pdo->prepare("INSERT INTO ai_tro_reglages (cle, val, secret, maj) VALUES ('schema.version', ?, 0, ?)")->execute([(string) TR_SCHEMA_VERSION, $now]);
-}
-
-/**
- * Le rangement du 29/11/2026 (Sam : « toutes les tables de la suite sont ai_tro_ ») : les tables prennent le préfixe
- * ai_tro_. La migration shared/db/migrations/007_trooper_tables.php les renomme au déploiement ; ce garde-fou fait la
- * même chose si Troop passe avant elle, pour ne jamais créer de tables neuves et vides à côté des anciennes. Les paires
- * viennent du registre (shared/src/reorg_tables.php, groupe TRO) : les anciens noms n'existent que là. Données gardées
- * (RENAME, jamais DROP) ; les index suivent le nouveau nom.
- */
-function tr_schema_renommer(PDO $pdo, bool $mysql): void {
-    $registre = dirname(__DIR__, 2) . '/shared/src/reorg_tables.php';
-    if (!is_file($registre)) return;
-    require_once $registre;
-    if (!defined('REORG_TABLES') || empty(REORG_TABLES['TRO'])) return;
-    $existe = static function (string $t) use ($pdo): bool {
-        try { $pdo->query("SELECT 1 FROM $t LIMIT 0"); return true; } catch (Throwable $e) { return false; }
-    };
-    // L'ancien préfixe, lu dans le registre (la paire de la table des réglages) plutôt qu'écrit ici.
-    $prefixe = substr((string) array_search('ai_tro_reglages', REORG_TABLES['TRO'], true), 0, -strlen('reglages'));
-    foreach (REORG_TABLES['TRO'] as $a => $n) {
-        if (!$existe($a) || $existe($n)) continue;
-        try { $pdo->exec($mysql ? "RENAME TABLE `$a` TO `$n`" : "ALTER TABLE $a RENAME TO $n"); }
-        catch (Throwable $e) { error_log("trooper : renommage $a → $n : " . $e->getMessage()); }
-    }
-    // Les index portaient l'ancien préfixe : même nom, nouveau préfixe.
-    foreach (TR_INDEX as $sql) {
-        if (!preg_match('/INDEX IF NOT EXISTS (ai_tro_\w+) ON (ai_tro_\w+)/', $sql, $m)) continue;
-        if ($prefixe === '') break;
-        $vieux = $prefixe . substr($m[1], strlen('ai_tro_'));
-        try {
-            if ($mysql) $pdo->exec("ALTER TABLE `{$m[2]}` RENAME INDEX `$vieux` TO `{$m[1]}`");
-            else $pdo->exec("DROP INDEX IF EXISTS $vieux");   // SQLite (tests) : recréé sous le nouveau nom juste après
-        } catch (Throwable $e) { /* l'index n'existait pas sous l'ancien nom */ }
-    }
 }

@@ -5,7 +5,7 @@
 //   consultant → un consultant (ses magasins : GET /consultant/shops, avec SES droits) ;
 //   owner      → un franchisé (ses magasins : GET /owner/shops).
 // Troop ne garde aucun mot de passe : il les présente à l'ERP, qui tranche. Les jetons rendus par l'ERP (pour lire
-// avec les droits de la personne) sont gardés chiffrés (clé hors base, hors web : prive/trooper/cles/session.key).
+// avec les droits de la personne) sont gardés chiffrés (clé maîtresse hors base, hors web : <cles>/maitre.key, voir secrets.php).
 // Le cookie troop_s porte un numéro de session et un secret tiré au hasard ; la base n'en garde que l'empreinte.
 declare(strict_types=1);
 defined('TROOPER') || exit;
@@ -67,31 +67,6 @@ function tr_erp_magasins(string $realm, string $jeton): array {
         if ($id > 0) $out[] = ['id' => $id, 'nom' => mb_substr((string) ($s['name'] ?? $s['nom'] ?? $s['label'] ?? ('Magasin ' . $id)), 0, 120)];
     }
     return $out;
-}
-
-// ---------------------------------------------------------------------------- chiffrement des jetons de l'ERP
-function tr_session_cle(): string {
-    $f = tr_donnees('cles') . '/session.key';
-    if (!is_file($f)) {
-        $old = umask(077);
-        file_put_contents($f, base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)));
-        umask($old);
-    }
-    $k = base64_decode((string) file_get_contents($f), true);
-    if (!is_string($k) || strlen($k) !== SODIUM_CRYPTO_SECRETBOX_KEYBYTES) throw new RuntimeException('clé de session illisible');
-    return $k;
-}
-function tr_chiffrer(string $clair): string {
-    if ($clair === '') return '';
-    $n = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-    return base64_encode($n . sodium_crypto_secretbox($clair, $n, tr_session_cle()));
-}
-function tr_dechiffrer(string $c): string {
-    if ($c === '') return '';
-    $b = base64_decode($c, true);
-    if (!is_string($b) || strlen($b) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) return '';
-    $r = sodium_crypto_secretbox_open(substr($b, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($b, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), tr_session_cle());
-    return $r === false ? '' : $r;
 }
 
 // ---------------------------------------------------------------------------- les PDG

@@ -188,7 +188,7 @@ const TR_SOCIAL_BIBLIOTHEQUE = ['/state' => 'posts, publicités, campagnes, rég
 function tr_api_bibliotheque(): array {
     static $b = null;
     if ($b !== null) return $b;
-    $b = []; $f = tr_racine_cockpit() . '/shared/public/api/index.php';
+    $b = []; $f = '';   // provisoire : retiré à la tâche 3 du lot 1 (plus de routeur du cockpit à lire)
     if (!is_file($f)) return $b;
     $dans = false; $com = '';
     foreach (file($f) ?: [] as $l) {

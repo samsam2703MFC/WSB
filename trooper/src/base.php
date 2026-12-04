@@ -4,9 +4,10 @@
 //
 //  La configuration est celle de « wsm projet » : un fichier config.php à
 //  côté du site (Apache : SetEnv PROJET_CONFIG), qui rend
-//  ['dsn' => 'mysql:…', 'user' => …, 'pass' => …]. Le worker (CLI) et les
+//  ['dsn' => 'mysql:…', 'user' => …, 'pass' => …, 'donnees' => …, 'cles' => …]. Le worker (CLI) et les
 //  tests la reçoivent par TROOPER_CONFIG. Les données qui ne vont pas en base
-//  (instantanés des dépôts) vont dans <dossier du projet>/donnees.
+//  (instantanés des dépôts) vont dans <donnees> (par défaut <dossier du projet>/donnees) ; les clés dans <cles>
+//  (par défaut <donnees>/cles), voir secrets.php.
 // ============================================================================
 declare(strict_types=1);
 defined('TROOPER') || define('TROOPER', 1);
@@ -14,29 +15,16 @@ defined('TROOPER') || define('TROOPER', 1);
 const TR_SCHEMA_VERSION = 8;   // 8 : les contrôles automatiques   // 7 : les rapports des postes   // 6 : la fiche et la formation des postes   // 5 : les personnes, l'accès et les sessions (29/11/2026)
 
 /**
- * Deux maisons pour le même code :
- *  - WSB (« wsm projet trooper ») : config.php à côté du site (PROJET_CONFIG, ou TROOPER_CONFIG pour le worker et les
- *    tests), tout le projet derrière le mot de passe Apache ;
- *  - consultant_BO (le cockpit de L'Atelier By, dossier trooper/) : la base du cockpit (shared/src/Db.php), les clés
- *    d'erp_cles, la connexion du siège (cookie cockpit_s). Reconnu quand shared/src/Db.php est deux dossiers plus haut.
+ * Provisoire : retiré à la tâche 3 du lot 1. Trooper n'a plus de branche cockpit ; ces deux raccourcis laissent les
+ * appelants encore écrits pour le cockpit (outils, jauges, voix, rapports) répondre « pas de cockpit ».
  */
-function tr_cockpit(): bool {
-    static $c = null;
-    if ($c === null) $c = !(getenv('TROOPER_CONFIG') || getenv('PROJET_CONFIG') || isset($_SERVER['PROJET_CONFIG']) || isset($_SERVER['REDIRECT_PROJET_CONFIG']))
-        && is_file(tr_racine_cockpit() . '/shared/src/Db.php');
-    return $c;
-}
-function tr_racine_cockpit(): string { return dirname(__DIR__, 2); }
+function tr_cockpit(): bool { return false; }   // provisoire : retiré à la tâche 3 du lot 1
+function tr_reglage_cockpit(string $cle): ?string { return null; }   // provisoire : retiré à la tâche 3 du lot 1
 
+/** La configuration : le fichier rendu par TROOPER_CONFIG ou PROJET_CONFIG (environnement ou Apache). */
 function tr_config(): array {
     static $c = null;
     if ($c !== null) return $c;
-    if (tr_cockpit()) {
-        require_once tr_racine_cockpit() . '/shared/src/Db.php';
-        require_once tr_racine_cockpit() . '/shared/src/erp_cles.php';
-        return $c = ['_fichier' => '', 'cockpit' => true,
-            'donnees' => (string) (getenv('TROOPER_DONNEES') ?: '/var/lib/consulant_bo/prive/trooper')];
-    }
     $f = (string) (getenv('TROOPER_CONFIG') ?: getenv('PROJET_CONFIG') ?: ($_SERVER['PROJET_CONFIG'] ?? $_SERVER['REDIRECT_PROJET_CONFIG'] ?? ''));
     if ($f === '' || !is_file($f)) throw new RuntimeException('configuration introuvable (PROJET_CONFIG)');
     $c = require $f;
@@ -46,7 +34,7 @@ function tr_config(): array {
 }
 
 /** Le dossier du projet sur le serveur WSB (/srv/webshops/projets/trooper). */
-function tr_dossier_projet(): string { return tr_cockpit() ? tr_racine_cockpit() : dirname(tr_config()['_fichier']); }
+function tr_dossier_projet(): string { return dirname(tr_config()['_fichier']); }
 
 /** Les données hors base : instantanés des dépôts, journaux des workers. */
 function tr_donnees(string $sous = ''): string {
@@ -60,8 +48,7 @@ function tr_pdo(): PDO {
     static $pdo = null;
     if ($pdo instanceof PDO) return $pdo;
     $c = tr_config();
-    if (!empty($c['cockpit'])) $pdo = Db::pdo();
-    else $pdo = new PDO($c['dsn'], (string) ($c['user'] ?? ''), (string) ($c['pass'] ?? ''), [
+    $pdo = new PDO($c['dsn'], (string) ($c['user'] ?? ''), (string) ($c['pass'] ?? ''), [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => false,
@@ -129,14 +116,22 @@ const TR_REGLAGES_DEFAUT = [
     'langue'           => 'fr-FR',
 ];
 
-function tr_reglage(string $cle, ?string $defaut = null): ?string {
-    $v = tr_val('SELECT val FROM ai_tro_reglages WHERE cle = ?', [$cle]);
-    if ($v === null) $v = $defaut ?? (TR_REGLAGES_DEFAUT[$cle] ?? null);
-    return $v === null ? null : (string) $v;
+/** La valeur d'une ligne de réglages : un secret chiffré (préfixe tr1:) est rendu en clair, '' s'il est illisible. */
+function tr_reglage_valeur(?string $val, bool $secret): string {
+    $val = (string) $val;
+    return $secret && str_starts_with($val, TR_PREFIXE_CHIFFRE) ? tr_dechiffrer($val) : $val;
 }
 
+function tr_reglage(string $cle, ?string $defaut = null): ?string {
+    $r = tr_un('SELECT val, secret FROM ai_tro_reglages WHERE cle = ?', [$cle]);
+    if ($r === null || $r['val'] === null) { $v = $defaut ?? (TR_REGLAGES_DEFAUT[$cle] ?? null); return $v === null ? null : (string) $v; }
+    return tr_reglage_valeur((string) $r['val'], (bool) (int) $r['secret']);
+}
+
+/** Écrit un réglage ; un secret est chiffré par la clé maîtresse avant d'aller en base. */
 function tr_reglage_ecrire(string $cle, ?string $val, bool $secret = false): void {
     if ($val === null) { tr_q('DELETE FROM ai_tro_reglages WHERE cle = ?', [$cle]); return; }
+    if ($secret) $val = tr_chiffrer($val);
     $n = (int) tr_val('SELECT COUNT(*) FROM ai_tro_reglages WHERE cle = ?', [$cle]);
     if ($n) tr_q('UPDATE ai_tro_reglages SET val = ?, secret = ?, maj = ? WHERE cle = ?', [$val, $secret ? 1 : 0, tr_maintenant(), $cle]);
     else tr_q('INSERT INTO ai_tro_reglages (cle, val, secret, maj) VALUES (?,?,?,?)', [$cle, $val, $secret ? 1 : 0, tr_maintenant()]);
@@ -146,11 +141,13 @@ function tr_reglage_ecrire(string $cle, ?string $val, bool $secret = false): voi
 /** Les réglages internes (caches, listes) que la page n'affiche pas : l'état passait à 52 Ko avec les mots de Scribe. */
 const TR_REGLAGES_INTERNES = ['ecoute.mots_auto', 'ecoute.mots_auto_compte', 'credit.cache', 'modele.liste', 'ds.cache', 'logos.franchise', 'objectif.jour', 'ouverture.jour', 'projection.jour'];
 
+function tr_masque(string $clair): string { return $clair !== '' ? '••••' . mb_substr($clair, -4) : ''; }
+
 function tr_reglages_publics(): array {
     $out = TR_REGLAGES_DEFAUT;
     foreach (tr_tous('SELECT cle, val, secret FROM ai_tro_reglages') as $r) {
         if (in_array($r['cle'], TR_REGLAGES_INTERNES, true)) continue;
-        $out[$r['cle']] = (int) $r['secret'] ? ($r['val'] !== '' ? '••••' . substr((string) $r['val'], -4) : '') : (string) $r['val'];
+        $out[$r['cle']] = (int) $r['secret'] ? tr_masque(tr_reglage_valeur((string) $r['val'], true)) : (string) $r['val'];
     }
     return $out;
 }
@@ -182,55 +179,14 @@ function tr_entree(): array {
 }
 
 // ---------------------------------------------------------------------------
-//  La connexion (consultant_BO seulement ; sur WSB, Apache demande le mot de passe du projet).
-//  Le mot de passe du SIÈGE du cockpit et son cookie signé (shared/src/auth.php : cockpit_s, 30 jours) :
-//  même format, même secret — connecté au cockpit, connecté à Troop, et réciproquement. Troop ne crée jamais ce
-//  mot de passe : il se définit dans le cockpit (page de connexion, preuve du compte ERP).
+//  La connexion : sur WSB, Apache demande le mot de passe du projet ; ensuite la session de l'ERP (session.php).
+//  Le mot de passe du siège du cockpit n'existe plus ici (lot 1 du socle, 04/12/2026).
 // ---------------------------------------------------------------------------
-const TR_COOKIE_SIEGE = 'cockpit_s';
-function tr_reglage_cockpit(string $cle): ?string {
-    try { $v = tr_val('SELECT value FROM ceo_app_setting WHERE `key` = ?', [$cle]); } catch (Throwable $e) { return null; }
-    if ($v === null) return null;
-    $d = json_decode((string) $v, true);
-    return is_string($d) ? $d : (is_scalar($d) ? (string) $d : null);
-}
-/** La connexion du siège est-elle exigée ? Sam, 28/11/2026 : « retire le mot de passe pour le moment ».
- *  Retirée par défaut ; pour la remettre : TR_CONNEXION_EXIGEE = true (ou TROOPER_CONNEXION=1 dans l'environnement). */
-const TR_CONNEXION_EXIGEE = false;
-function tr_connexion_exigee(): bool {
-    $e = getenv('TROOPER_CONNEXION');
-    return $e !== false && $e !== '' ? $e === '1' : TR_CONNEXION_EXIGEE;
-}
+function tr_connecte(): bool { return true; }   // l'accès ouvert (acces.ouvert) se juge dans _amorce.php, comme avant
 
-function tr_connecte(): bool {
-    if (!tr_cockpit() || !tr_connexion_exigee()) return true;
-    return tr_siege_valide();
-}
-/** Le cookie du siège du cockpit (cockpit_s) est-il là et valide ? (Le PDG, quel que soit le réglage de connexion.) */
-function tr_siege_valide(): bool {
-    if (!tr_cockpit()) return false;
-    $secret = (string) tr_reglage_cockpit('authSecret');
-    $c = (string) ($_COOKIE[TR_COOKIE_SIEGE] ?? '');
-    if ($secret === '' || $c === '' || !str_contains($c, '.')) return false;
-    [$exp, $sig] = explode('.', $c, 2);
-    return ctype_digit($exp) && (int) $exp >= time() && hash_equals(hash_hmac('sha256', $exp, $secret), $sig);
-}
-function tr_connecter(string $mdp): string {
-    $hash = (string) tr_reglage_cockpit('authPasswordHash');
-    $secret = (string) tr_reglage_cockpit('authSecret');
-    if ($hash === '' || $secret === '') return 'Le mot de passe du siège n\'est pas encore créé : ouvre le cockpit, page de connexion (preuve du compte ERP).';
-    $n = (int) tr_reglage('connexion.echecs', '0'); $quand = (int) tr_reglage('connexion.dernier', '0');
-    if ($n >= 5 && time() - $quand < 900) return 'Trop d\'essais. Réessaie dans un quart d\'heure.';
-    if (!password_verify($mdp, $hash)) {
-        tr_reglage_ecrire('connexion.echecs', (string) ($n + 1)); tr_reglage_ecrire('connexion.dernier', (string) time());
-        usleep(500000);
-        return 'Mot de passe incorrect.';
-    }
-    tr_reglage_ecrire('connexion.echecs', '0');
-    $exp = time() + 2592000;
-    setcookie(TR_COOKIE_SIEGE, $exp . '.' . hash_hmac('sha256', (string) $exp, $secret), ['expires' => $exp, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax',
-        'secure' => (($_SERVER['HTTPS'] ?? '') === 'on' || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')]);
-    return '';
+/** Une vraie connexion : une session de l'ERP ouverte, ou l'utilisateur d'Apache (le mot de passe du projet). */
+function tr_vraie_connexion(): bool {
+    return tr_session() !== null || (string) ($_SERVER['REMOTE_USER'] ?? '') !== '';
 }
 
 /** Une page de l'API : exceptions → JSON propre, jamais de trace. */

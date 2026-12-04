@@ -3,6 +3,7 @@
 declare(strict_types=1);
 defined('TROOPER') || define('TROOPER', 1);
 date_default_timezone_set('Europe/Warsaw');
+require_once __DIR__ . '/secrets.php';
 require_once __DIR__ . '/base.php';
 require_once __DIR__ . '/schema.php';
 require_once __DIR__ . '/acces.php';

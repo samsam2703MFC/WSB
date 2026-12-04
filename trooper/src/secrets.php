@@ -1,0 +1,57 @@
+<?php
+// ============================================================================
+//  Trooper — les clés chiffrées, hors base.
+//
+//  Une clé maîtresse (32 octets) vit dans <cles>/maitre.key, un dossier hors web, en 0700 (le fichier en 0600).
+//  Les secrets des réglages (clés d'API) et les jetons des sessions de l'ERP sont chiffrés avec elle avant d'aller en
+//  base : « tr1: » + base64(nonce . boîte), libsodium (secretbox). Perdre ou changer la clé rend les secrets
+//  illisibles (rendus vides, sans exception) : il faut les ressaisir, les sessions se reconnectent.
+//  Aucun secret ni aucune clé n'entre dans un message d'erreur.
+// ============================================================================
+declare(strict_types=1);
+defined('TROOPER') || define('TROOPER', 1);
+
+const TR_PREFIXE_CHIFFRE = 'tr1:';
+
+/** Le dossier des clés : le réglage « cles » de la configuration, sinon <donnees>/cles. Créé en 0700. */
+function tr_dossier_cles(): string {
+    $d = (string) (tr_config()['cles'] ?? '');
+    if ($d === '') $d = tr_donnees() . '/cles';
+    if (!is_dir($d)) {
+        $old = umask(0077);
+        @mkdir($d, 0700, true);
+        umask($old);
+    }
+    if (!is_dir($d)) throw new RuntimeException('dossier des clés introuvable');
+    return $d;
+}
+
+/** La clé maîtresse : 32 octets, créée en 0600 au premier appel. */
+function tr_cle_maitre(): string {
+    $f = tr_dossier_cles() . '/maitre.key';
+    if (!is_file($f)) {
+        $old = umask(0077);
+        $n = @file_put_contents($f, random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES), LOCK_EX);
+        umask($old);
+        if ($n === false) throw new RuntimeException('clé maîtresse non écrite');
+        @chmod($f, 0600);
+    }
+    $k = (string) @file_get_contents($f);
+    if (strlen($k) !== SODIUM_CRYPTO_SECRETBOX_KEYBYTES) throw new RuntimeException('clé maîtresse illisible');
+    return $k;
+}
+
+function tr_chiffrer(string $clair): string {
+    if ($clair === '') return '';
+    $n = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    return TR_PREFIXE_CHIFFRE . base64_encode($n . sodium_crypto_secretbox($clair, $n, tr_cle_maitre()));
+}
+
+/** Le clair, ou '' si la valeur est illisible (mauvaise clé, valeur abîmée, ancien format sans préfixe). */
+function tr_dechiffrer(string $c): string {
+    if (!str_starts_with($c, TR_PREFIXE_CHIFFRE)) return '';   // l'ancien format des sessions : elles se reconnectent
+    $b = base64_decode(substr($c, strlen(TR_PREFIXE_CHIFFRE)), true);
+    if (!is_string($b) || strlen($b) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) return '';
+    $r = sodium_crypto_secretbox_open(substr($b, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($b, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), tr_cle_maitre());
+    return $r === false ? '' : $r;
+}

@@ -30,14 +30,10 @@ const TR_PRIX_MODELES = [
     'claude-haiku-5-5' => [0.10, 0.50, 0.01], 'claude-haiku-4' => [1.0, 5.0, 0.10],
 ];
 
-/** [clé admin, d'où elle vient] : la roue, puis erp_cles (anthropic_admin_key), puis ANTHROPIC_ADMIN_KEY. */
+/** [clé admin, d'où elle vient] : la roue, puis ANTHROPIC_ADMIN_KEY. */
 function tr_cle_admin(): array {
     $v = trim((string) tr_reglage('anthropic.cle_admin', ''));
     if ($v !== '') return [$v, 'réglage de Troop'];
-    if (tr_cockpit() && function_exists('erpCle')) {
-        $v = trim((string) erpCle('anthropic_admin_key'));
-        if ($v !== '') return [$v, 'erp_cles (anthropic_admin_key)'];
-    }
     $v = trim((string) getenv('ANTHROPIC_ADMIN_KEY'));
     return $v !== '' ? [$v, 'variable ANTHROPIC_ADMIN_KEY'] : ['', ''];
 }

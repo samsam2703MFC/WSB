@@ -35,15 +35,6 @@ function tr_cle_anthropic(): array {
     if ($v !== '') return $k = [$v, 'réglage de Troop'];
     $v = trim((string) (tr_config()['anthropic_api_key'] ?? ''));
     if ($v !== '' && $v !== 'xxxx') return $k = [$v, 'config du projet'];
-    if (tr_cockpit()) {
-        // Le cockpit (shared/src/anthropic.php) : la clé de Paramètres › Connecteurs, sinon la clé commune
-        // d'erp_cles (anthropic_api_key), lue par erpCle — le seul accès à erp_cles.
-        try { $s = json_decode((string) (tr_val('SELECT value FROM ceo_app_setting WHERE `key` = ?', ['anthropic']) ?? ''), true); } catch (Throwable $e) { $s = null; }
-        $v = trim((string) (is_array($s) ? ($s['cle'] ?? '') : ''));
-        if ($v !== '') return $k = [$v, 'cockpit (Paramètres › Connecteurs)'];
-        $v = trim(erpCle('anthropic_api_key'));
-        if ($v !== '') return $k = [$v, 'erp_cles (clé commune de l\'ERP)'];
-    }
     foreach (['ANTHROPIC_API_KEY', 'WSM_ANTHROPIC_API_KEY'] as $e) {
         $v = trim((string) getenv($e));
         if ($v !== '' && $v !== 'xxxx') return $k = [$v, "variable $e"];
@@ -169,15 +160,12 @@ function tr_effort_pour(string $texte): string {
 // ---------------------------------------------------------------------------
 //  HTTP
 // ---------------------------------------------------------------------------
-/** L'espace de travail Anthropic, pour une clé d'organisation (cockpit : réglage, puis erp_cles, puis l'environnement). */
+/** L'espace de travail Anthropic, pour une clé d'organisation (le réglage anthropic.espace, puis ANTHROPIC_WORKSPACE_ID). */
 function tr_espace_anthropic(): string {
     static $e = null;
     if ($e !== null) return $e;
     $e = '';
-    if (tr_cockpit()) {
-        try { $s = json_decode((string) (tr_val('SELECT value FROM ceo_app_setting WHERE `key` = ?', ['anthropic']) ?? ''), true); } catch (Throwable $x) { $s = null; }
-        $e = trim((string) (is_array($s) ? ($s['espace'] ?? '') : '')) ?: trim(erpCle('anthropic_workspace_id'));
-    }
+    $e = trim((string) tr_reglage('anthropic.espace', ''));
     return $e = $e ?: trim((string) getenv('ANTHROPIC_WORKSPACE_ID'));
 }
 
