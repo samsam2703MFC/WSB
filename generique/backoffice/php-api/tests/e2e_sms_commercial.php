@@ -962,6 +962,14 @@ $jn = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_journal WHERE firma_id = ? AND 
 ok('nadawca : journal sms_nadawca (2 changements)', (int) $jn->fetchColumn() === 2);
 $ch = wsm_ai_smsc_chiffres($pdo, $idA);
 ok('chiffres : tableau actifs, désinscrits, envoyés du mois', isset($ch['actifs'], $ch['desinscrits'], $ch['envoyes_mois']) && $ch['actifs'] >= 0);
+$mCur = date('Y-m-15 10:00:00'); $mPrev = date('Y-m-15 10:00:00', strtotime('first day of last month'));
+$insE = $pdo->prepare("INSERT INTO wsm_ai_sms_envois (firma_id, statut, created_at, envoye_at) VALUES (?,?,?,?)");
+$avant = wsm_ai_smsc_chiffres($pdo, $idC)['envoyes_mois'];
+$insE->execute([$idC, 'envoye', $mPrev, $mCur]);        // mis en file le mois dernier, envoyé ce mois-ci : compté
+$insE->execute([$idC, 'envoye', $mPrev, $mPrev]);       // envoyé le mois dernier : ignoré
+$insE->execute([$idB, 'envoye', $mCur, $mCur]);         // autre entreprise : ignoré
+$insE->execute([$idC, 'echec', $mCur, null]);           // pas envoyé : ignoré
+ok('chiffres : compte par envoye_at (file le mois dernier, envoyé ce mois-ci)', wsm_ai_smsc_chiffres($pdo, $idC)['envoyes_mois'] === $avant + 1, wsm_ai_smsc_chiffres($pdo, $idC));
 $srcF = (string) file_get_contents(dirname(__DIR__, 2) . '/firmy.php');
 ok('firmy.php : appelle wsm_ai_smsc_nadawca_zapisz', str_contains($srcF, 'wsm_ai_smsc_nadawca_zapisz('));
 ok('firmy.php : référence sms: affichée « SMS nr »', str_contains($srcF, 'sms:') && str_contains($srcF, 'SMS nr '));

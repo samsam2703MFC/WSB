@@ -354,14 +354,16 @@ l'interface dans les pages `contacts` et `tache`.
   0,20 zł avant marge par défaut), convertie en crédits (au moins 1 par
   partie). Le débit n'a lieu qu'à l'envoi réussi : d'abord les crédits du mois
   du poste, puis le solde (référence `sms:<id>`, affichée « SMS nr <id> » dans
-  la console). Sans solde suffisant, ou pendant l'essai, la ligne échoue avec
-  sa raison et rien ne part.
+  la console). Sans solde suffisant, la ligne échoue avec sa raison et rien
+  ne part.
 - **Expéditeur par entreprise** : la console (fiche entreprise, « Nadawca SMS »)
   permet de fixer un nom d'expéditeur de 1 à 11 lettres ou chiffres, avec au
   moins une lettre. À renseigner seulement après son approbation chez SMSAPI.
   Vide : l'expéditeur de la boutique est utilisé.
-- **Démonstration et essai** : en mode démonstration, rien n'est envoyé et la
-  ligne est marquée « Démonstration ». Pendant l'essai, aucun SMS réel ne part.
+- **Démonstration et essai** : en mode démonstration (ou tant que SMSAPI n'est
+  pas activé), rien n'est envoyé et la ligne est marquée « Démonstration ».
+  Pendant l'essai, un SMS ne part que vers le portable vérifié du membre ; vers
+  tout autre contact la ligne échoue avec sa raison.
 - **Limites** : pas de réception de réponses, pas d'envoi en masse, 20
   contacts au plus par tâche, 2 parties au plus par message (ligne STOP
   comprise), pays limités à ceux de `WSM_AI_PAYS_SMS`.

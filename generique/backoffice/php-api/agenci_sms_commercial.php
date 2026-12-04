@@ -262,7 +262,7 @@ function wsm_ai_smsc_chiffres(PDO $pdo, int $firmaId): array {
     $st->execute([$firmaId]);
     $c = $st->fetch() ?: [];
     $n = (int) ($c['n'] ?? 0); $d = (int) ($c['d'] ?? 0);
-    $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_sms_envois WHERE firma_id = ? AND statut = 'envoye' AND created_at >= ?");
+    $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_sms_envois WHERE firma_id = ? AND statut = 'envoye' AND envoye_at >= ?");
     $st->execute([$firmaId, date('Y-m-01') . ' 00:00:00']);
     return ['actifs' => $n - $d, 'desinscrits' => $d, 'envoyes_mois' => (int) $st->fetchColumn()];
 }
