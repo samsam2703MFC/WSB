@@ -83,7 +83,9 @@ d'abord (« Où sont les mots de passe », plus bas).
   des visuels d'un client lit SA configuration de polices, écrite dans ses données
   (`donnees/clients/<client>/rendu/`), qui voit `donnees/clients/<client>/polices`, puis les polices libres de la
   plateforme (DejaVu, paquet `fonts-dejavu-core`, `/usr/share/fonts/truetype/dejavu` ; les mêmes pour tous les
-  clients) : les familles génériques (sans-serif, serif, cursive) y mènent. Sans elles, le rendu est refusé et
+  clients) : les familles génériques (sans-serif, serif, cursive) y mènent, et toute famille sans police (aucune
+  font-family, un fichier manquant) à DejaVu Sans, jamais à une autre police du dossier (DejaVu Math TeX Gyre du
+  paquet `fonts-dejavu-extra`, par exemple). Sans elles, le rendu est refusé et
   `worker.php visuel <client>` le dit.
 - `.github/workflows/trooper.yml` : à chaque push qui touche `trooper/`, la suite des tests, l'image `trooper-web`
   construite (ses réglages PHP et ses extensions vérifiés) et `compose.yml` lu avec des variables d'essai ; sur `main`,

@@ -43,8 +43,13 @@ const TR_DS_GENERIQUES = ['sans-serif', 'serif', 'cursive', 'inherit'];
  *  la configuration du serveur. Les mêmes pour tous : ce n'est pas la maison d'un client, rien ne passe de l'un à l'autre.
  *  Sans elles, un texte en famille générique sortirait en carrés vides : le rendu est refusé (tr_visuel_fontconfig). */
 const TR_POLICES_LIBRES = '/usr/share/fonts/truetype/dejavu';
-/** Chaque famille générique admise et la police libre qui la rend. */
+/** Chaque famille générique admise et la police libre qui la rend. Celle de sans-serif est aussi le dernier recours de
+ *  tout rendu (tr_visuel_fontconfig) : une famille sans police (aucune font-family, une famille déclarée dont le fichier
+ *  manque) y mène, jamais à une autre police du dossier des polices libres (correctif 2 : le dossier de DejaVu peut
+ *  tenir d'autres familles, DejaVu Math TeX Gyre, Condensed…, que fontconfig préférait faute de règle). */
 const TR_POLICES_LIBRES_FAMILLES = ['sans-serif' => 'DejaVu Sans', 'serif' => 'DejaVu Serif', 'cursive' => 'DejaVu Serif'];
+/** Les anciens noms des familles génériques, admis comme par la configuration du système (/etc/fonts/fonts.conf). */
+const TR_POLICES_NOMS_GENERIQUES = ['sans' => 'sans-serif', 'sans serif' => 'sans-serif'];
 
 /** Le dossier des polices libres de la plateforme : polices_libres de la configuration, sinon TR_POLICES_LIBRES. */
 function tr_polices_libres(): string {
@@ -310,7 +315,8 @@ function tr_visuel_rendre(string $svg, ?string $logoFranchise = null, array $for
  * La configuration de fontconfig des rendus du client courant (lot 2, tâches 6 et 7) : <donnees>/clients/<client>/rendu/
  * fonts.conf. Elle voit les polices de ce client (<donnees>/clients/<client>/polices, celles de son réglage
  * visuel.polices), puis les polices libres de la plateforme (tr_polices_libres, les mêmes pour tous), où mènent les
- * familles génériques ; ni les autres polices du système, ni celles d'un autre client. Sans polices libres, le rendu est
+ * familles génériques et, en dernier recours, toute famille sans police ; ni les autres polices du système, ni celles
+ * d'un autre client. Sans polices libres, le rendu est
  * refusé (un texte générique sortirait en carrés vides). Son cache est à elle (rendu/cache). Réécrite seulement quand
  * elle change, et d'un coup (un rendu en cours ne lit jamais un fichier à moitié écrit). Rend son chemin.
  */
@@ -320,11 +326,19 @@ function tr_visuel_fontconfig(): string {
     $rendu = tr_donnees('rendu');
     $dirs = [tr_donnees('polices'), tr_polices_libres()];
     $x = fn(string $v): string => htmlspecialchars($v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
-    $alias = '';
+    // Les règles, dans cet ordre : les anciens noms deviennent la famille générique ; chaque famille générique mène à sa
+    // police libre ; en dernier recours (une famille sans police), DejaVu Sans, en liaison forte : ni une autre police du
+    // dossier des polices libres, ni le choix de fontconfig parmi elles.
+    $regles = '';
+    foreach (TR_POLICES_NOMS_GENERIQUES as $ancien => $generique)
+        $regles .= '<match target="pattern"><test qual="any" name="family"><string>' . $x($ancien) . '</string></test>'
+            . '<edit name="family" mode="assign" binding="same"><string>' . $x($generique) . '</string></edit></match>';
     foreach (TR_POLICES_LIBRES_FAMILLES as $generique => $famille)
-        $alias .= '<alias binding="same"><family>' . $x($generique) . '</family><prefer><family>' . $x($famille) . '</family></prefer></alias>';
+        $regles .= '<alias binding="same"><family>' . $x($generique) . '</family><prefer><family>' . $x($famille) . '</family></prefer></alias>';
+    $regles .= '<match target="pattern"><edit name="family" mode="append_last" binding="strong"><string>'
+        . $x(TR_POLICES_LIBRES_FAMILLES['sans-serif']) . '</string></edit></match>';
     $xml = "<?xml version=\"1.0\"?>\n<fontconfig>" . implode('', array_map(fn($d) => '<dir>' . $x($d) . '</dir>', $dirs))
-        . '<cachedir>' . $x("$rendu/cache") . "</cachedir>$alias<config></config></fontconfig>\n";
+        . '<cachedir>' . $x("$rendu/cache") . "</cachedir>$regles<config></config></fontconfig>\n";
     $f = "$rendu/fonts.conf";
     if (@file_get_contents($f) !== $xml) {
         $t = "$f." . bin2hex(random_bytes(4));

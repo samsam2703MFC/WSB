@@ -120,6 +120,9 @@ ok('le rendu voit les polices du client, puis les polices libres de la plateform
     $dirs($conf) === [tr_donnees('polices'), TR_POLICES_LIBRES] && tr_polices_libres() === TR_POLICES_LIBRES, json_encode($dirs($conf)));
 // Correctif 1 : sans polices réglées, une famille générique mène à une vraie police (avant : des carrés vides, sans erreur).
 $fcMatch = trim((string) shell_exec('command -v fc-match 2>/dev/null'));
+// Dans un nom donné à fc-match, « - » sépare la famille de la taille : « sans-serif » y est la famille « sans », que la
+// configuration de rendu mène à sans-serif comme celle du système. La famille « sans-serif » elle-même, telle que la
+// demande rsvg-convert, est vérifiée plus bas (un dossier des polices libres qui tient d'autres familles).
 if ($fcMatch !== '') {
     $match = fn(string $famille): string => trim((string) shell_exec('FONTCONFIG_FILE=' . escapeshellarg($conf) . ' HOME=' . escapeshellarg($tmp) . ' '
         . escapeshellarg($fcMatch) . ' -f ' . escapeshellarg('%{file}|%{family}') . ' ' . escapeshellarg($famille) . ' 2>/dev/null'));
@@ -326,6 +329,49 @@ $tache = $sansLibres("echo tr_tache('visuel');");
 ok('… la tâche « visuel » (worker.php visuel <client>) le rapporte aussi', $tache === "visuels : $manque", $tache);
 $rendre = $sansLibres("try { tr_visuel_rendre(" . var_export($svg('sans-serif'), true) . "); echo 'RENDU'; } catch (RuntimeException \$e) { echo \$e->getMessage(); }");
 ok('… et un visuel n\'est pas rendu (ni post, ni affiche) : le refus en clair', $rendre === $manque, $rendre);
+
+echo "\nUn dossier des polices libres qui tient d'autres familles\n";
+// Correctif 2 : sur le runner de la CI, le dossier de DejaVu tient aussi DejaVu Math TeX Gyre (paquet fonts-dejavu-extra),
+// que fontconfig choisissait pour une famille sans police (« sans », aucune font-family, une famille inconnue). Le cas est
+// rejoué avec une autre police libre posée à côté de DejaVu Sans et DejaVu Serif, dans un dossier à part (polices_libres
+// de la configuration), pour le client 2 (sans polices à lui).
+$intrus = array_filter([TR_POLICES_LIBRES . '/DejaVuMathTeXGyre.ttf' => 'DejaVu Math TeX Gyre', '/usr/share/fonts/opentype/inter/Inter-Regular.otf' => 'Inter'],
+    fn($f) => is_file($f), ARRAY_FILTER_USE_KEY);
+$base = [TR_POLICES_LIBRES . '/DejaVuSans.ttf', TR_POLICES_LIBRES . '/DejaVuSerif.ttf'];
+if ($fcMatch === '' || !$intrus || array_filter($base, fn($f) => !is_file($f)))
+    echo "  ~ SAUTÉ : fc-match, DejaVu Sans et DejaVu Serif, ou une autre police libre (DejaVu Math TeX Gyre, Inter) manquent ici\n";
+else {
+    $plusDir = "$tmp/libres-plus";
+    @mkdir($plusDir, 0700, true);
+    foreach ([...$base, ...array_keys($intrus)] as $f) copy($f, "$plusDir/" . basename($f));
+    file_put_contents("$tmp/config-libres-plus.php", '<?php return ' . var_export(['polices_libres' => $plusDir] + (require "$tmp/config.php"), true) . ";\n");
+    $plus = fn(string $php): string => trim((string) shell_exec('TROOPER_CONFIG=' . escapeshellarg("$tmp/config-libres-plus.php") . ' ' . escapeshellarg(PHP_BINARY)
+        . ' -r ' . escapeshellarg('require ' . var_export("$racine/src/tout.php", true) . "; tr_client_fixer($c2); " . $php) . ' 2>&1'));
+    $confPlus = $plus('echo tr_visuel_fontconfig();');
+    // La famille telle que la demande rsvg-convert : le « - » d'un nom générique échappé pour fc-match.
+    $fc = fn(string $famille): string => trim((string) shell_exec('FONTCONFIG_FILE=' . escapeshellarg($confPlus) . ' HOME=' . escapeshellarg($tmp) . ' '
+        . escapeshellarg($fcMatch) . ' -f ' . escapeshellarg('%{file}|%{family}') . ' ' . escapeshellarg(str_replace('-', '\-', $famille)) . ' 2>/dev/null'));
+    $famIntrus = reset($intrus);
+    ok("la configuration de rendu voit bien l'autre police libre ($famIntrus)", str_ends_with($fc($famIntrus), "|$famIntrus"), $fc($famIntrus));
+    $vues = [];
+    foreach (['sans-serif', 'sans', 'sans serif', 'Times New Roman', 'Marque Absente'] as $famille) $vues[$famille] = $fc($famille);
+    ok('« sans-serif », « sans », et une famille sans police mènent à DejaVu Sans du dossier des polices libres, jamais à l\'autre police',
+        !array_filter($vues, fn($v) => !str_starts_with($v, "$plusDir/") || !str_ends_with($v, '|DejaVu Sans')), json_encode($vues, JSON_UNESCAPED_UNICODE));
+    ok('« serif » et « cursive » à DejaVu Serif', str_ends_with($fc('serif'), '|DejaVu Serif') && str_ends_with($fc('cursive'), '|DejaVu Serif'),
+        $fc('serif') . ' / ' . $fc('cursive'));
+    if (trim((string) shell_exec('command -v rsvg-convert 2>/dev/null')) !== '') {
+        // Le vrai chemin du rendu (tr_visuel_rendre) : un texte sans font-family est dessiné comme en sans-serif. Le design
+        // system du client 2 vient du même faux Social.
+        tr_client_fixer($c2);
+        tr_connexion_ecrire('social', 'http://127.0.0.1:18937/api/v1/social', ['ds_url' => 'http://127.0.0.1:18937/'], TR_TEST_JETON);
+        $rendus = [$svg('sans-serif'), str_replace(' font-family="sans-serif"', '', $svg('sans-serif')), $svg('serif')];
+        $md5 = explode(' ', $plus('foreach (' . var_export($rendus, true) . ' as $s) { [$png] = tr_visuel_rendre($s, null, TR_DS_FORMATS, "png", null, 0.25); echo md5($png), " "; }'));
+        ok('rendu : un texte sans font-family est dessiné en DejaVu Sans, comme sans-serif (pas avec l\'autre police), serif reste à part',
+            count($md5) === 3 && strlen($md5[0]) === 32 && $md5[1] === $md5[0] && $md5[2] !== $md5[0], implode(' ', $md5));
+    } else echo "  ~ SAUTÉ : rsvg-convert absent, le rendu sans font-family n'est pas essayé\n";
+    tr_client_fixer($c2);
+    tr_visuel_fontconfig();   // la configuration de rendu du client 2 revient aux polices libres de la plateforme
+}
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);
