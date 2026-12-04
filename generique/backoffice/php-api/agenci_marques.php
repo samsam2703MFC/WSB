@@ -571,10 +571,9 @@ function wsm_ai_invitation_creer(PDO $pdo, array $firma, array $membre, string $
     $invId = (int) $pdo->lastInsertId();
     wsm_ai_journal($pdo, (int) $firma['id'], $acteur, 'invitation_envoyee', $email . ' (' . $marque['nom'] . ')');
     $lien = wsm_ai_url('rejoindre', ['i' => $jeton]);
-    $ok = wsm_ai_dans_langue((string) ($firma['langue'] ?? 'fr'), fn() => wsm_ai_mail($pdo, $email,
-        wsm_ai_t('Invitation à rejoindre la marque %s sur Trooper', $marque['nom']),
-        wsm_ai_t("Bonjour,\n\n%s vous invite à rejoindre la marque « %s » sur Trooper : sa charte, ses logos et ses médias seront à la disposition de vos agents.\n\nPour accepter l'invitation (lien valable 7 jours) :\n%s\n\nSi vous ne vous attendiez pas à ce message, ignorez-le.\n\nL'équipe Trooper",
-            $firma['nom'], $marque['nom'], $lien), 'marque_invitation:' . $invId));
+    $ok = wsm_ai_dans_langue((string) ($firma['langue'] ?? 'fr'), fn() => wsm_ai_email($pdo, 'marque_invitation', $email,
+        ['marque' => $marque['nom'], 'entreprise' => $firma['nom'], 'lien' => $lien],
+        ['marque_id' => (int) $marque['id']], 'marque_invitation:' . $invId));
     return [true, wsm_ai_t('Invitation envoyée à %s.', $email), $ok ? null : $lien];
 }
 

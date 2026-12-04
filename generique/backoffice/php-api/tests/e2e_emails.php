@@ -619,5 +619,122 @@ ok('purge : une copie en cache existe', $cP !== '' && is_file($cP));
 ok('purge : faite, logo effacé', $okP === true && !is_file($lP['chemin']), $msgP);
 ok('purge : plus aucune copie en cache', $cacheDe($lP) === [] && !is_file($cP), $cacheDe($lP));
 
+echo "\n-- 4. les 13 envois passent au gabarit --\n";
+// Chaque flux est déclenché par sa fonction publique ; l'e-mail capturé porte du HTML et le même texte qu'avant.
+$envoyes = function (callable $f) use (&$captured): array { $n = count($captured); $f(); return array_slice($captured, $n); };
+$un = function (string $label, array $mm, ?string $contient = null) {
+    $m = $mm[0] ?? null;
+    ok("$label : un seul e-mail, HTML présent", count($mm) === 1 && is_array($m) && ($m['html'] ?? '') !== '' && str_contains($m['html'], '<html'), count($mm));
+    return $m;
+};
+$idF = wsm_ai_firma_creer($pdo, 'Tulipes 4', 'prop@tulipes4.test', 'abonne', 'Alice');
+$fF = fn() => wsm_ai_firma($pdo, $idF);
+$propF = wsm_ai_membre($pdo, $idF, 'prop@tulipes4.test');
+
+// 1. membre_invitation_lien (SMS inactif) puis membre_invitation (SMS actif)
+$mm = $envoyes(fn() => wsm_ai_membre_enregistrer($pdo, $fF(), $propF, 'lien4@tulipes4.test', 'Lou', 'collaborateur', [], false));
+$m = $un('invitation (lien)', $mm);
+ok('invitation (lien) : texte « Pour vous connecter »', str_contains($m['body'], 'Pour vous connecter (lien valable 72 heures'));
+wsm_config_overlay(['smsapi' => ['token' => 't', 'nadawca' => 'Trooper']]);
+$mm = $envoyes(fn() => wsm_ai_membre_enregistrer($pdo, $fF(), $propF, 'sms4@tulipes4.test', 'Sam', 'collaborateur', [], false));
+$m = $un('invitation (SMS)', $mm);
+ok('invitation (SMS) : texte « Pour accepter »', str_contains($m['body'], 'Pour accepter (lien valable 72 heures'));
+wsm_config_overlay(['smsapi' => ['token' => '', 'nadawca' => '']]);
+
+// 2. connexion : couleur Trooper
+$mm = $envoyes(fn() => wsm_ai_connexion_demander($pdo, 'prop@tulipes4.test', '9.9.9.1'));
+$m = $un('connexion', $mm);
+ok('connexion : couleur Trooper #3D5AFE', str_contains($m['html'], '#3D5AFE'));
+ok('connexion : texte inchangé', str_starts_with($m['body'], "Bonjour,\n\nVoici votre lien de connexion à Trooper (valable 30 minutes") && $m['subject'] === 'Votre lien de connexion Trooper');
+
+// 3. essai_confirmation
+$mm = $envoyes(fn() => wsm_ai_essai_inscrire($pdo, ['email' => 'essai4@tulipes4.test', 'nom' => 'Eva', 'entreprise' => 'Essai Quatre', 'agents' => ['commercial'], 'accepte' => 1], '9.9.9.2'));
+$m = $un('essai_confirmation', $mm);
+ok('essai_confirmation : salutation et entreprise dans le texte', str_contains($m['body'], 'Essai Quatre') && str_contains($m['subject'], 'Confirmez votre essai Trooper'));
+
+// 4. agents_prets : par une commande payée (nouvelle adresse)
+$cmd = function (string $email, array $lignes) use ($pdo): int {
+    static $n = 0; $n++;
+    $pdo->prepare("INSERT INTO wsm_orders (code, access_token, email, first_name, last_name, company, lang, status, payment_status, created_at, updated_at)
+                   VALUES (?, ?, ?, 'Ana', 'A', 'Alpha', 'fr', 'nowe', 'oczekuje', datetime('now'), datetime('now'))")
+        ->execute(['TR-E4-' . $n, bin2hex(random_bytes(8)), $email]);
+    $id = (int) $pdo->lastInsertId();
+    foreach ($lignes as [$prod, $qty]) {
+        $pdo->prepare("INSERT INTO wsm_order_items (order_id, product_id, name, qty, unit_gross, line_gross) VALUES (?,?,?,?,24900,?)")
+            ->execute([$id, $prod, $prod, $qty, 24900 * $qty]);
+    }
+    return $id;
+};
+$oid = $cmd('prets4@tulipes4.test', [['tr-agent-commercial', 1]]);
+$mm = $envoyes(function () use ($pdo, $oid) { wsm_order_mark_paid($pdo, $oid, 'e2e'); wsm_ai_sur_paiement($pdo, $oid); });
+$mm = array_values(array_filter($mm, fn($x) => ($x['subject'] ?? '') === 'Vos agents Trooper sont prêts'));
+$m = $un('agents_prets', $mm);
+ok('agents_prets : cid:troop, texte avec le code de commande', str_contains($m['html'], 'cid:troop') && str_contains($m['body'], 'TR-E4-') && str_contains($m['body'], 'créé pour vous'));
+
+// 5. budget : poste à 98 % de son budget
+$pB = wsm_ai_poste_assurer($pdo, $idF, 'commercial', 'abonnement', 100);
+$pdo->prepare("UPDATE wsm_ai_postes SET statut = 'actif', valide_jusqu = '2099-01-01 00:00:00' WHERE id = ?")->execute([$pB]);
+wsm_ai_conso_ajouter($pdo, $idF, 'commercial', 'x', 98, 0, 0, 0);
+$mm = $envoyes(fn() => wsm_ai_alertes_budget($pdo, $fF(), wsm_ai_poste($pdo, $idF, $pB)));
+$m = $un('budget', $mm);
+ok('budget : contient cid:troop, texte « Détail : »', str_contains($m['html'], 'cid:troop') && str_contains($m['body'], 'Détail : ') && str_contains($m['subject'], '80 % du budget'), $m['subject'] ?? null);
+ok('budget : une image troop jointe', count($m['images'] ?? []) >= 1 && in_array('troop', array_column($m['images'], 'cid'), true));
+
+// 6. essai_fin, essai_rappel (3 jours), essai_rappel_veille (1 jour) : par l'horloge
+$idT = wsm_ai_firma_creer($pdo, 'Essai Fin 4', 'fin4@tulipes4.test', 'essai');
+$pdo->prepare("UPDATE wsm_ai_firmy SET essai_debut = ?, essai_fin = ? WHERE id = ?")->execute([wsm_ai_maintenant(), wsm_ai_maintenant(time() - 60), $idT]);
+$mm = $envoyes(fn() => wsm_ai_zegar($pdo));
+$mm = array_values(array_filter($mm, fn($x) => $x['to'] === 'fin4@tulipes4.test'));
+$m = $un('essai_fin', $mm);
+ok('essai_fin : texte inchangé', $m['subject'] === 'Votre essai Trooper est terminé' && str_contains($m['body'], 'est terminé : les nouvelles tâches'));
+$idR3 = wsm_ai_firma_creer($pdo, 'Rappel Trois', 'r3@tulipes4.test', 'essai');
+$pdo->prepare("UPDATE wsm_ai_firmy SET essai_debut = ?, essai_fin = ? WHERE id = ?")->execute([wsm_ai_maintenant(), wsm_ai_maintenant(time() + 3 * 86400 - 600), $idR3]);
+$idR1 = wsm_ai_firma_creer($pdo, 'Rappel Un', 'r1@tulipes4.test', 'essai');
+$pdo->prepare("UPDATE wsm_ai_firmy SET essai_debut = ?, essai_fin = ? WHERE id = ?")->execute([wsm_ai_maintenant(), wsm_ai_maintenant(time() + 86400 - 600), $idR1]);
+$mm = $envoyes(fn() => wsm_ai_zegar($pdo));
+$m3 = $un('essai_rappel', array_values(array_filter($mm, fn($x) => $x['to'] === 'r3@tulipes4.test')));
+$m1 = $un('essai_rappel_veille', array_values(array_filter($mm, fn($x) => $x['to'] === 'r1@tulipes4.test')));
+ok('rappels : sujets pluriel et singulier conservés', $m3['subject'] === 'Trooper : votre essai se termine dans 3 jours' && $m1['subject'] === 'Trooper : votre essai se termine dans 1 jour', [$m3['subject'] ?? null, $m1['subject'] ?? null]);
+
+// 7. recharge_auto_echec, 8. solde_bas
+$pdo->prepare("UPDATE wsm_ai_firmy SET solde_auto = 1 WHERE id = ?")->execute([$idF]);
+$mm = $envoyes(fn() => wsm_ai_solde_auto_echec($pdo, $fF(), null, 'refusée'));
+$m = $un('recharge_auto_echec', $mm);
+ok('recharge_auto_echec : texte inchangé', $m['subject'] === 'Trooper : la recharge automatique a échoué' && str_contains($m['body'], 'a échoué (refusée)'));
+$idL4 = wsm_ai_firma_creer($pdo, 'Solde Bas 4', 'sb4@tulipes4.test', 'abonne', 'Bob');
+wsm_ai_solde_mouvement($pdo, $idL4, 'recharge', 1000, 'stripe:e4', '', 'stripe');   // 10 zł, sous le seuil de 50 zł
+$mm = $envoyes(fn() => wsm_ai_solde_alerte($pdo, wsm_ai_firma($pdo, $idL4)));
+$m = $un('solde_bas', $mm);
+ok('solde_bas : texte inchangé', str_contains($m['subject'], 'solde bas, 10,00 zł') && str_contains($m['body'], 'sous le seuil de'), $m['subject'] ?? null);
+
+// 9. marque_invitation : la couleur de la marque qui invite
+$idM = wsm_ai_firma_creer($pdo, 'Franchiseur 4', 'franch4@tulipes4.test', 'abonne', 'Fred');
+$fM = wsm_ai_firma($pdo, $idM);
+$charte((int) $fM['marque_id'], ['#C0392B']);
+$mM = wsm_ai_membre($pdo, $idM, 'franch4@tulipes4.test');
+$mm = $envoyes(function () use ($pdo, $fM, $mM, &$rInv) { $rInv = wsm_ai_invitation_creer($pdo, $fM, $mM, 'franchise4@tulipes4.test', 'Franchisé 4', []); });
+$m = $un('marque_invitation', $mm);
+ok('marque_invitation : invitation créée', ($rInv[0] ?? false) === true, $rInv);
+ok('marque_invitation : couleur de la marque qui invite', str_contains($m['html'], '#C0392B') && !str_contains($m['html'], '#3D5AFE'));
+
+// 10. email_verifier : couleur Trooper
+$mm = $envoyes(fn() => wsm_ai_email_verifier_envoyer($pdo, 'verif4@tulipes4.test'));
+$m = $un('email_verifier', $mm);
+ok('email_verifier : couleur Trooper', str_contains($m['html'], '#3D5AFE') && str_contains($m['body'], 'confirmer votre adresse e-mail sur Trooper'));
+
+// Plus aucun appel direct à wsm_ai_mail() hors du gabarit (agenci_emails.php) et de sa définition.
+$restes = [];
+$fichiers = glob(dirname(__DIR__) . '/*.php') ?: [];
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__, 3) . '/trooper', FilesystemIterator::SKIP_DOTS)) as $f) {
+    if ($f->getExtension() === 'php') $fichiers[] = $f->getPathname();
+}
+foreach ($fichiers as $fichier) {
+    if (basename($fichier) === 'agenci_emails.php') continue;
+    foreach (file($fichier) as $i => $ligne) {
+        if (str_contains($ligne, 'wsm_ai_mail(') && !str_contains($ligne, 'function wsm_ai_mail(')) $restes[] = basename($fichier) . ':' . ($i + 1);
+    }
+}
+ok('plus aucun appel direct à wsm_ai_mail() hors agenci_emails.php', $restes === [], $restes);
+
 echo "\n$pass réussis, $fail échoués\n";
 exit($fail ? 1 : 0);

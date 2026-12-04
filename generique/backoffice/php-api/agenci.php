@@ -647,11 +647,8 @@ function wsm_ai_membre_enregistrer(PDO $pdo, array $firma, array $par, string $e
         $qui = $par['nom'] ?: $par['email'];
         $url = wsm_ai_url('lien', ['j' => $j]);
         // Le SMS actif : le lien sert une fois, à ajouter son portable ; ensuite on entre avec son numéro et un code.
-        wsm_ai_mail($pdo, $email, wsm_ai_t('Invitation à rejoindre %s sur Trooper', $firma['nom']), wsm_ai_sms_actif()
-            ? wsm_ai_t("Bonjour,\n\n%s vous invite à travailler avec les agents IA de « %s » sur Trooper.\n\nPour accepter (lien valable 72 heures, une seule fois) :\n%s\n\nVous y ajouterez votre numéro de portable et recevrez un code par SMS. Ensuite, vous vous connecterez toujours avec ce numéro et un code reçu par SMS.\n\nL'équipe Trooper",
-                $qui, $firma['nom'], $url)
-            : wsm_ai_t("Bonjour,\n\n%s vous invite à travailler avec les agents IA de « %s » sur Trooper.\n\nPour vous connecter (lien valable 72 heures, une seule fois) :\n%s\n\nEnsuite, demandez simplement un nouveau lien de connexion avec votre adresse.\n\nL'équipe Trooper",
-                $qui, $firma['nom'], $url));
+        wsm_ai_email($pdo, wsm_ai_sms_actif() ? 'membre_invitation' : 'membre_invitation_lien', $email,
+            ['entreprise' => $firma['nom'], 'qui' => $qui, 'lien' => $url], ['firma' => $firma]);
     }
     return [true, wsm_ai_t('Invitation envoyée à %s.', $email)];
 }
@@ -705,8 +702,7 @@ function wsm_ai_connexion_demander(PDO $pdo, string $email, string $ip): array {
     $j = wsm_ai_jeton_creer($pdo, $email, 'connexion', $ip);
     if ($j === null) return [false, wsm_ai_t('Trop de demandes pour cette adresse. Réessayez dans une heure.'), null];
     $lien = wsm_ai_url('lien', ['j' => $j]);
-    $ok = wsm_ai_mail($pdo, $email, wsm_ai_t('Votre lien de connexion Trooper'),
-        wsm_ai_t("Bonjour,\n\nVoici votre lien de connexion à Trooper (valable 30 minutes, une seule fois) :\n%s\n\nSi vous n'avez rien demandé, ignorez ce message.\n\nL'équipe Trooper", $lien));
+    $ok = wsm_ai_email($pdo, 'connexion', $email, ['lien' => $lien]);
     return [true, wsm_ai_t('Si cette adresse a un espace Trooper, un lien de connexion vient de lui être envoyé.'), $ok ? null : $lien];
 }
 
@@ -843,9 +839,8 @@ function wsm_ai_essai_inscrire(PDO $pdo, array $in, string $ip): array {
     if ($sms) return wsm_ai_essai_code($pdo, $tel, $email, $id, $ip);
     $j = wsm_ai_jeton_creer($pdo, $email, 'essai', $ip, 24 * 60);
     $lien = wsm_ai_url('lien', ['j' => (string) $j]);
-    $ok = $j !== null && wsm_ai_mail($pdo, $email, wsm_ai_t('Confirmez votre essai Trooper'),
-        wsm_ai_t("%s\n\nPour confirmer votre adresse et démarrer l'essai de « %s » :\n%s\n\nLe lien est valable 24 heures. L'essai ne commence qu'au clic sur « Démarrer mon essai ».\n\nL'équipe Trooper",
-            $personne !== '' ? wsm_ai_t('Bonjour %s,', $personne) : wsm_ai_t('Bonjour,'), $nom, $lien));
+    $ok = $j !== null && wsm_ai_email($pdo, 'essai_confirmation', $email,
+        ['salutation' => $personne !== '' ? wsm_ai_t('Bonjour %s,', $personne) : wsm_ai_t('Bonjour,'), 'entreprise' => $nom, 'lien' => $lien]);
     return [true, wsm_ai_t('Vérifiez votre boîte : un lien de confirmation vient de partir à %s.', $email), $ok ? null : $lien, null];
 }
 
@@ -966,12 +961,12 @@ function wsm_ai_sur_paiement(PDO $pdo, int $orderId): array {
         $j = wsm_ai_jeton_creer($pdo, $email, 'bienvenue', '', 72 * 60);
         $lf = $pdo->prepare("SELECT langue FROM wsm_ai_firmy WHERE id = ?");
         $lf->execute([$firmaId]);
-        wsm_ai_dans_langue((string) $lf->fetchColumn(), fn() => wsm_ai_mail($pdo, $email, wsm_ai_t('Vos agents Trooper sont prêts'),
-            wsm_ai_t("Bonjour,\n\n%s\n\nPour vous connecter (lien valable 72 heures, une seule fois) :\n%s\n\nEnsuite : présentez votre entreprise, ajoutez vos documents, testez puis activez chaque agent.\n\nL'équipe Trooper",
-                $nouvelleFirma ? wsm_ai_t('Merci pour votre commande %s. Vos agents vous attendent dans votre espace Trooper, créé pour vous.', $order['code'])
-                               : wsm_ai_t('Merci pour votre commande %s. Vos agents vous attendent dans votre espace Trooper.', $order['code']),
-                wsm_ai_url('lien', ['j' => (string) $j])),
-            'paiement:' . $orderId));
+        $firmaPrets = wsm_ai_firma($pdo, $firmaId) ?: [];
+        wsm_ai_dans_langue((string) $lf->fetchColumn(), fn() => wsm_ai_email($pdo, 'agents_prets', $email,
+            ['message' => $nouvelleFirma ? wsm_ai_t('Merci pour votre commande %s. Vos agents vous attendent dans votre espace Trooper, créé pour vous.', $order['code'])
+                                         : wsm_ai_t('Merci pour votre commande %s. Vos agents vous attendent dans votre espace Trooper.', $order['code']),
+             'lien' => wsm_ai_url('lien', ['j' => (string) $j])],
+            ['firma' => $firmaPrets], 'paiement:' . $orderId));
     }
     return ['agents' => $nouveaux, 'firma_id' => $firmaId];
 }
@@ -1772,15 +1767,15 @@ function wsm_ai_alertes_budget(PDO $pdo, array $firma, array $poste): void {
         wsm_ai_journal($pdo, (int) $firma['id'], 'trooper', 'budget_' . $seuil, $msg);
         foreach (wsm_ai_membres($pdo, (int) $firma['id']) as $m) {
             if (!in_array($m['role'], ['proprietaire', 'admin'], true) || $m['statut'] === 'desactive') continue;
-            wsm_ai_dans_langue((string) $firma['langue'], fn() => wsm_ai_mail($pdo, (string) $m['email'], wsm_ai_t('Trooper : %s %% du budget de « %s »', $seuil, $poste['agent']['nom']),
-                wsm_ai_t("Bonjour,\n\n%s\n\nDétail : %s\n\nL'équipe Trooper",
-                    wsm_ai_t('%s : %s %% du budget utilisé (%s / %s crédits).', $poste['agent']['nom'], $seuil, $b['utilise'], $b['plafond'])
+            wsm_ai_dans_langue((string) $firma['langue'], fn() => wsm_ai_email($pdo, 'budget', (string) $m['email'],
+                ['seuil' => $seuil, 'agent' => $poste['agent']['nom'],
+                 'detail' => wsm_ai_t('%s : %s %% du budget utilisé (%s / %s crédits).', $poste['agent']['nom'], $seuil, $b['utilise'], $b['plafond'])
                     . ($bloque ? ' ' . ($b['remise'] ? wsm_ai_t('Les nouvelles tâches sont bloquées jusqu\'au %s.', wsm_ai_date($b['remise'], (string) $firma['fuseau']))
                                                       : wsm_ai_t('Les nouvelles tâches sont bloquées.')) : '')
                     . ($deborde ? ' ' . ($solde > 0 ? wsm_ai_t('Au-delà, le solde de l\'entreprise (%s zł) paie la suite.', wsm_ai_zl($solde))
                                                     : wsm_ai_t('Au-delà, il faut recharger le solde pour continuer.')) : ''),
-                    wsm_ai_url('conso')),
-                'budget:' . $poste['id'] . ':' . $cle . ':' . $m['id']));
+                 'lien' => wsm_ai_url('conso')],
+                ['firma' => $firma, 'poste' => $poste], 'budget:' . $poste['id'] . ':' . $cle . ':' . $m['id']));
         }
         return;
     }
@@ -2123,10 +2118,9 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
         if ($u->rowCount() !== 1) continue;
         wsm_ai_fin_acces($pdo, (int) $f['id'], $maint);
         wsm_ai_journal($pdo, (int) $f['id'], 'trooper', 'essai_expire', 'suppression programmée le ' . substr($purge, 0, 10));
-        wsm_ai_dans_langue((string) $f['langue'], fn() => wsm_ai_mail($pdo, (string) $f['email'], wsm_ai_t('Votre essai Trooper est terminé'),
-            wsm_ai_t("Bonjour,\n\nL'essai de « %s » est terminé : les nouvelles tâches sont arrêtées et rien ne vous sera facturé.\n\nVos données sont conservées jusqu'au %s. D'ici là, vous pouvez souscrire (tout est gardé), exporter ou tout supprimer :\n%s\n\nL'équipe Trooper",
-                $f['nom'], wsm_ai_date($purge, (string) $f['fuseau']), wsm_ai_url('abonnement')),
-            'essai_fin:' . $f['id']));
+        wsm_ai_dans_langue((string) $f['langue'], fn() => wsm_ai_email($pdo, 'essai_fin', (string) $f['email'],
+            ['entreprise' => $f['nom'], 'date' => wsm_ai_date($purge, (string) $f['fuseau']), 'lien' => wsm_ai_url('abonnement')],
+            ['firma' => $f], 'essai_fin:' . $f['id']));
         $n['essais_expires']++;
     }
     // 2. Abonnements dont plus aucun poste n'est couvert.
@@ -2152,11 +2146,9 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
     foreach ($st->fetchAll() ?: [] as $f) {
         $j = wsm_ai_jours_restants($f, $now);
         if ($j !== 3 && $j !== 1) continue;
-        if (wsm_ai_dans_langue((string) $f['langue'], fn() => wsm_ai_mail($pdo, (string) $f['email'],
-            $j > 1 ? wsm_ai_t('Trooper : votre essai se termine dans %s jours', $j) : wsm_ai_t('Trooper : votre essai se termine dans %s jour', $j),
-            wsm_ai_t("Bonjour,\n\nL'essai de « %s » se termine le %s.\nRien ne sera facturé automatiquement. Pour garder vos agents et vos réglages, choisissez une offre :\n%s\n\nL'équipe Trooper",
-                $f['nom'], wsm_ai_date((string) $f['essai_fin'], (string) $f['fuseau'], true), wsm_ai_url('abonnement')),
-            "rappel:$j:" . $f['id']))) $n['rappels']++;
+        if (wsm_ai_dans_langue((string) $f['langue'], fn() => wsm_ai_email($pdo, $j > 1 ? 'essai_rappel' : 'essai_rappel_veille', (string) $f['email'],
+            ['jours' => $j, 'entreprise' => $f['nom'], 'date' => wsm_ai_date((string) $f['essai_fin'], (string) $f['fuseau'], true), 'lien' => wsm_ai_url('abonnement')],
+            ['firma' => $f], "rappel:$j:" . $f['id']))) $n['rappels']++;
     }
     // 4. Validations expirées : rien ne part.
     $exp = wsm_ai_maintenant($now - (int) wsm_ai_param($pdo, 'validation_heures') * 3600);

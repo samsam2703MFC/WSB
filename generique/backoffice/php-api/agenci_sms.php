@@ -435,9 +435,7 @@ function wsm_ai_email_verifier_envoyer(PDO $pdo, string $email): bool {
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return false;
     $j = wsm_ai_jeton_creer($pdo, $email, 'verifier', '', 7 * 24 * 60);
     if ($j === null) return false;
-    wsm_ai_mail($pdo, $email, wsm_ai_t('Confirmez votre adresse e-mail Trooper'),
-        wsm_ai_t("Bonjour,\n\nPour confirmer votre adresse e-mail sur Trooper, ouvrez ce lien dans le navigateur où vous êtes connecté à Trooper avec votre numéro de portable (valable 7 jours, une seule fois) :\n%s\n\nSi vous n'avez pas ouvert d'espace Trooper, ignorez ce message.\n\nL'équipe Trooper",
-            wsm_ai_url('lien', ['j' => $j])));
+    wsm_ai_email($pdo, 'email_verifier', $email, ['lien' => wsm_ai_url('lien', ['j' => $j])]);
     return true;
 }
 
