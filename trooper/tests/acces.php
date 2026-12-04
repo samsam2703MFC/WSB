@@ -98,8 +98,8 @@ $essais = array_values(array_filter(array_map(fn($l) => json_decode($l, true)['u
 ok('le type de compte se trouve d\'après le téléphone (siège ? consultant ? franchisé : oui)', $essais === ['/api/v1/admin/auth/login', '/api/v1/consultant/auth/login', '/api/v1/owner/auth/login'], json_encode($essais));
 ok('franchisé connecté : profil franchisé, ses magasins lus dans l\'ERP avec SES droits', $c === 200 && ($j['moi']['profil'] ?? '') === 'franchise'
     && array_column($j['moi']['magasins'] ?? [], 'nom') === ['Halle', 'Corbais'], json_encode($j, JSON_UNESCAPED_UNICODE));
-$pers = tr_un("SELECT * FROM ai_tro_personnes WHERE telephone = '+32470000003'");
-$ses = tr_un('SELECT * FROM ai_tro_sessions WHERE personne_id = ?', [(int) $pers['id']]);
+$pers = tr_un("SELECT * FROM ai_tro_personnes WHERE client_id = ? AND telephone = '+32470000003'", [tr_client()]);
+$ses = tr_un('SELECT * FROM ai_tro_sessions WHERE client_id = ? AND personne_id = ?', [tr_client(), (int) $pers['id']]);
 ok('le jeton de l\'ERP est gardé chiffré, le secret du cookie en empreinte seulement', $ses && !str_contains((string) $ses['jeton'], 'tok-') && tr_dechiffrer((string) $ses['jeton']) === 'tok-owner-3'
     && strlen((string) $ses['empreinte']) === 64 && !str_contains((string) file_get_contents("$tmp/c-fr"), (string) $ses['empreinte']));
 [$c, $j] = http('fr', 'etat.php');
@@ -144,15 +144,15 @@ ok('l\'onglet Questions : les siennes seulement', $c === 200 && count($j['questi
 ok('une question du PDG par son numéro : introuvable pour lui', $c === 404, "HTTP $c");
 
 echo "Ses magasins par l'ERP\n";
-$sesFr = tr_un('SELECT * FROM ai_tro_sessions WHERE personne_id = ? ORDER BY id DESC LIMIT 1', [(int) $pers['id']]);
+$sesFr = tr_un('SELECT * FROM ai_tro_sessions WHERE client_id = ? AND personne_id = ? ORDER BY id DESC LIMIT 1', [tr_client(), (int) $pers['id']]);
 tr_moi_poser(tr_personne((int) $pers['id'])); $GLOBALS['TR_SESSION'] = $sesFr;
 ok('erp_mes_magasins : une route de son réalm, lue avec SON jeton', str_contains(tr_erp_moi_lire('/owner/network/dashboard/today', []), '1234.5')
     && str_contains((string) file_get_contents("$tmp/erp.jsonl"), 'Bearer tok-owner-3'));
 $refus = function (string $ch, array $p = []) { try { tr_erp_moi_lire($ch, $p); return false; } catch (InvalidArgumentException $e) { return true; } };
 ok('refusé : une route d\'un autre réalm, l\'authentification, un magasin qui n\'est pas le sien', $refus('/consultant/shops') && $refus('/owner/auth/login') && $refus('/owner/shops', ['shopId' => '9']));
-tr_q("UPDATE ai_tro_sessions SET jeton_expire = 0 WHERE id = ?", [(int) $sesFr['id']]); $GLOBALS['TR_SESSION'] = tr_un('SELECT * FROM ai_tro_sessions WHERE id = ?', [(int) $sesFr['id']]);
+tr_q("UPDATE ai_tro_sessions SET jeton_expire = 0 WHERE id = ? AND client_id = ?", [(int) $sesFr['id'], tr_client()]); $GLOBALS['TR_SESSION'] = tr_un('SELECT * FROM ai_tro_sessions WHERE id = ? AND client_id = ?', [(int) $sesFr['id'], tr_client()]);
 ok('jeton expiré : renouvelé auprès de l\'ERP, gardé chiffré', tr_erp_jeton_moi() === 'tok-owner-neuf'
-    && tr_dechiffrer((string) tr_val('SELECT jeton FROM ai_tro_sessions WHERE id = ?', [(int) $sesFr['id']])) === 'tok-owner-neuf');
+    && tr_dechiffrer((string) tr_val('SELECT jeton FROM ai_tro_sessions WHERE id = ? AND client_id = ?', [(int) $sesFr['id'], tr_client()])) === 'tok-owner-neuf');
 tr_moi_poser(null); unset($GLOBALS['TR_SESSION']);
 
 echo "Consultant\n";

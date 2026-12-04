@@ -100,7 +100,7 @@ function tr_rapport_lancer(string $role, string $pourquoi = 'demande', bool $aut
     $roles = tr_roles(true);
     if (!isset($roles[$role])) throw new InvalidArgumentException('poste inconnu');
     if (tr_budget_niveau() >= ($auto ? 1 : 2)) throw new InvalidArgumentException('budget du jour ' . ($auto ? 'presque ' : '') . 'épuisé : le rapport attendra');
-    $en = (int) tr_val("SELECT COUNT(*) FROM ai_tro_missions WHERE genre = 'rapport' AND statut IN ('en_attente','lance','en_cours') AND params LIKE ?", ['%"role":"' . $role . '"%']);
+    $en = (int) tr_val("SELECT COUNT(*) FROM ai_tro_missions WHERE client_id = ? AND genre = 'rapport' AND statut IN ('en_attente','lance','en_cours') AND params LIKE ?", [tr_client(), '%"role":"' . $role . '"%']);
     if ($en) throw new InvalidArgumentException('un rapport de ce poste est déjà en cours');
     $c = tr_rapports_cfg()[$role];
     $freq = $pourquoi === 'demande' ? ($c['frequence'] === 'jamais' ? 'semaine' : $c['frequence']) : $c['frequence'];
@@ -172,7 +172,7 @@ function tr_rapports_bo(): array {
     $out = [];
     foreach (tr_rapports_cfg() as $role => $c) {
         $out[$role] = $c + ['blocs' => tr_rapport_blocs($role), 'appels' => tr_rapport_appels($role, $c['frequence'] === 'jamais' ? 'semaine' : $c['frequence']), 'prochain' => tr_rapport_prochain($c), 'dernier' => (string) tr_reglage("rapports.dernier.$role", ''),
-            'derniers' => tr_tous("SELECT id, texte, parole, statut, humeur, cree FROM ai_tro_questions WHERE genre = 'rapport' AND role = ? ORDER BY id DESC LIMIT 5", [$role])];
+            'derniers' => tr_tous("SELECT id, texte, parole, statut, humeur, cree FROM ai_tro_questions WHERE client_id = ? AND genre = 'rapport' AND role = ? ORDER BY id DESC LIMIT 5", [tr_client(), $role])];
     }
     return $out;
 }

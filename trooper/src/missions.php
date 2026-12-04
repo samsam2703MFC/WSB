@@ -205,7 +205,9 @@ function tr_tache_cli(string $nom, string $client = ''): array {
     if ($nom === '') return [[], ['usage : php bin/worker.php <mission> | <tache> [<client>]']];
     if ($client !== '') {
         if (!ctype_digit($client)) return [[], ["client illisible : « $client » (un numéro de client)"]];
-        try { tr_client_fixer((int) $client); } catch (RuntimeException $e) { return [[], ["client $client : " . $e->getMessage()]]; }
+        try { tr_client_fixer((int) $client); }
+        catch (TrClientRefuse $e) { return [[], ["client $client : " . $e->getMessage()]]; }
+        catch (RuntimeException $e) { return [[], ["client $client : base de données indisponible"]]; }
         return [[tr_tache($nom)], []];
     }
     if ($nom !== 'rapports') return [[], ["aucun client : php bin/worker.php $nom <client>"]];
@@ -214,15 +216,18 @@ function tr_tache_cli(string $nom, string $client = ''): array {
 }
 
 /** Le client d'un sous-agent (worker.php <mission>) : celui de sa mission, lu sans garde puis fixé. Une mission sans
- *  client (0), ou dont le client est absent ou suspendu, passe en erreur : jamais un client par défaut. */
+ *  client (0), ou dont le client est absent ou suspendu, passe en erreur : jamais un client par défaut. Une panne de la
+ *  base se dit « base de données indisponible » dans la mission, jamais le texte de PDO (au journal du serveur seulement). */
 function tr_worker_client(int $id): bool {
     try { tr_client_fixer((int) tr_val_brut('SELECT client_id FROM ai_tro_missions WHERE id = ?', [$id])); return true; }
-    catch (RuntimeException $e) {
-        error_log("trooper worker #$id : " . $e->getMessage());
+    catch (TrClientRefuse $e) { $erreur = $e->getMessage(); }
+    catch (RuntimeException $e) { $erreur = 'base de données indisponible'; }   // PDOException, configuration : la base
+    error_log("trooper worker #$id : " . tr_sans_secret($e->getMessage()));
+    try {
         tr_q_brut("UPDATE ai_tro_missions SET statut = 'erreur', erreur = ?, etape = '', maj = ? WHERE id = ? AND statut NOT IN ('fini', 'erreur', 'arrete')",
-            [$e->getMessage(), tr_maintenant(), $id]);
-        return false;
-    }
+            [$erreur, tr_maintenant(), $id]);
+    } catch (RuntimeException $e) { error_log("trooper worker #$id : la mission n'a pas pu passer en erreur (base de données indisponible)"); }
+    return false;
 }
 
 /** Rend un compte rendu d'une ligne (le journal du worker, et le déploiement qui l'affiche). */

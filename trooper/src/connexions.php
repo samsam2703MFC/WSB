@@ -50,7 +50,8 @@ function tr_connexion_jeton_verifier(string $jeton): void {
 }
 
 /**
- * La connexion d'un type : ['url' => …, 'jeton' => le jeton en clair, …config], ou null (absente ou inactive).
+ * La connexion d'un type, celle du client courant (lot 2 : la seule porte des connexions vers le client, tr_service et
+ * les autres passent par elle) : ['url' => …, 'jeton' => le jeton en clair, …config], ou null (absente ou inactive).
  * « formation » : la connexion du cockpit, à son url_formation (null sans elle). Un jeton illisible (clé maîtresse
  * changée) rend 'jeton' => '' : l'application répond alors son 401, jamais d'exception ici.
  * Les adresses sont revérifiées à la lecture (une ligne modifiée en base, hors tr_connexion_ecrire) : une adresse de
@@ -64,7 +65,7 @@ function tr_connexion(string $type): ?array {
         return $c === null || $u === '' ? null : ['url' => $u] + $c;
     }
     if (!isset(TR_CONNEXION_TYPES[$type])) return null;
-    $r = tr_un('SELECT url, config, secret, actif FROM ai_tro_connexions WHERE type = ?', [$type]);
+    $r = tr_un('SELECT url, config, secret, actif FROM ai_tro_connexions WHERE client_id = ? AND type = ?', [tr_client(), $type]);
     if ($r === null || !(int) $r['actif'] || !tr_connexion_url_valable((string) $r['url'])) return null;
     $cfg = json_decode((string) $r['config'], true);
     $cfg = is_array($cfg) ? array_intersect_key($cfg, array_flip(TR_CONNEXION_TYPES[$type])) : [];
@@ -91,7 +92,7 @@ function tr_connexion_ecrire(string $type, string $url, array $config = [], ?str
         $v = trim((string) $v);
         if ($v !== '') $cfg[(string) $k] = tr_connexion_url($v, (string) $k);   // url_formation, ds_url : des adresses
     }
-    $r = tr_un('SELECT id, secret FROM ai_tro_connexions WHERE type = ?', [$type]);
+    $r = tr_un('SELECT id, secret FROM ai_tro_connexions WHERE client_id = ? AND type = ?', [tr_client(), $type]);
     $secret = $jeton === null ? ($r['secret'] ?? null) : ($jeton === '' ? null : tr_chiffrer($jeton));
     $l = ['url' => $url, 'config' => $cfg ? json_encode($cfg, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : null, 'secret' => $secret,
         'actif' => 1, 'maj' => tr_maintenant()];
@@ -104,7 +105,7 @@ function tr_connexion_ecrire(string $type, string $url, array $config = [], ?str
  *  (bin/connexion.php) et l'écran du lot 4. */
 function tr_connexions_liste(): array {
     $out = [];
-    foreach (tr_tous('SELECT type, nom, url, config, secret, actif, maj FROM ai_tro_connexions ORDER BY type') as $r) {
+    foreach (tr_tous('SELECT type, nom, url, config, secret, actif, maj FROM ai_tro_connexions WHERE client_id = ? ORDER BY type', [tr_client()]) as $r) {
         $s = (string) $r['secret'];
         $out[] = ['type' => (string) $r['type'], 'nom' => (string) $r['nom'], 'url' => (string) $r['url'],
             'config' => json_decode((string) $r['config'], true) ?: [], 'actif' => (bool) (int) $r['actif'],

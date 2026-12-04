@@ -454,7 +454,7 @@ const TR_FICHES = [
 
 /** Le savoir d'un poste, ligne par ligne : genre fiche (un champ) ou leçon ; proposé, validé, refusé, remplacé, retiré. */
 function tr_savoir(string $role, string $genre = '', array $statuts = ['valide']): array {
-    $w = ['poste = ?']; $p = [$role];
+    $w = ['client_id = ?', 'poste = ?']; $p = [tr_client(), $role];
     if ($genre !== '') { $w[] = 'genre = ?'; $p[] = $genre; }
     if ($statuts) { $w[] = 'statut IN (' . implode(',', array_fill(0, count($statuts), '?')) . ')'; array_push($p, ...$statuts); }
     return tr_tous('SELECT * FROM ai_tro_savoir WHERE ' . implode(' AND ', $w) . ' ORDER BY id', $p);
@@ -474,7 +474,7 @@ function tr_fiche_defaut(string $role): array {
 function tr_fiche(string $role): array {
     $f = tr_fiche_defaut($role);
     foreach (tr_savoir($role, 'fiche') as $r) if (isset(TR_FICHE_CHAMPS[$r['champ']])) $f[$r['champ']] = (string) $r['texte'];
-    $v = (int) tr_val("SELECT COUNT(*) FROM ai_tro_savoir WHERE poste = ? AND statut IN ('valide','remplace','retire')", [$role]);
+    $v = (int) tr_val("SELECT COUNT(*) FROM ai_tro_savoir WHERE client_id = ? AND poste = ? AND statut IN ('valide','remplace','retire')", [tr_client(), $role]);
     return ['champs' => $f, 'version' => $v];
 }
 
@@ -499,11 +499,11 @@ function tr_savoir_ajouter(string $role, string $genre, string $champ, string $t
 
 /** Valider une proposition (le texte peut être retouché) ; pour un champ de fiche, l'ancienne version passe « remplacée ». */
 function tr_savoir_valider(int $id, ?string $texte = null): void {
-    $r = tr_un('SELECT * FROM ai_tro_savoir WHERE id = ?', [$id]);
+    $r = tr_un('SELECT * FROM ai_tro_savoir WHERE id = ? AND client_id = ?', [$id, tr_client()]);
     if (!$r) throw new InvalidArgumentException('proposition inconnue');
     if ($r['genre'] === 'fiche')
-        tr_q("UPDATE ai_tro_savoir SET statut = 'remplace', maj = ? WHERE poste = ? AND genre = 'fiche' AND champ = ? AND statut = 'valide' AND id <> ?",
-            [tr_maintenant(), $r['poste'], $r['champ'], $id]);
+        tr_q("UPDATE ai_tro_savoir SET statut = 'remplace', maj = ? WHERE client_id = ? AND poste = ? AND genre = 'fiche' AND champ = ? AND statut = 'valide' AND id <> ?",
+            [tr_maintenant(), tr_client(), $r['poste'], $r['champ'], $id]);
     $l = ['statut' => 'valide', 'maj' => tr_maintenant()];
     if ($texte !== null && trim($texte) !== '') $l['texte'] = trim(tr_sans_secret($texte));
     tr_maj('ai_tro_savoir', $id, $l);
@@ -511,12 +511,12 @@ function tr_savoir_valider(int $id, ?string $texte = null): void {
 
 function tr_savoir_statut(int $id, string $statut): void {
     if (!in_array($statut, ['refuse', 'retire'], true)) throw new InvalidArgumentException('statut : refuse ou retire');
-    tr_q('UPDATE ai_tro_savoir SET statut = ?, maj = ? WHERE id = ?', [$statut, tr_maintenant(), $id]);
+    tr_q('UPDATE ai_tro_savoir SET statut = ?, maj = ? WHERE id = ? AND client_id = ?', [$statut, tr_maintenant(), $id, tr_client()]);
 }
 
 /** Revenir à une version d'un champ (une ligne de l'historique) : elle est recopiée et validée. */
 function tr_savoir_revenir(int $id): int {
-    $r = tr_un("SELECT * FROM ai_tro_savoir WHERE id = ? AND genre = 'fiche'", [$id]);
+    $r = tr_un("SELECT * FROM ai_tro_savoir WHERE id = ? AND client_id = ? AND genre = 'fiche'", [$id, tr_client()]);
     if (!$r) throw new InvalidArgumentException('version inconnue');
     return tr_savoir_ajouter((string) $r['poste'], 'fiche', (string) $r['champ'], (string) $r['texte'], 'retour à la version #' . $id, 'pdg', null, true);
 }
@@ -524,7 +524,7 @@ function tr_savoir_revenir(int $id): int {
 /** Remettre un champ à sa version du code (version 0). */
 function tr_fiche_origine(string $role, string $champ): void {
     if (!isset(TR_FICHE_CHAMPS[$champ])) throw new InvalidArgumentException('champ inconnu');
-    tr_q("UPDATE ai_tro_savoir SET statut = 'remplace', maj = ? WHERE poste = ? AND genre = 'fiche' AND champ = ? AND statut = 'valide'", [tr_maintenant(), $role, $champ]);
+    tr_q("UPDATE ai_tro_savoir SET statut = 'remplace', maj = ? WHERE client_id = ? AND poste = ? AND genre = 'fiche' AND champ = ? AND statut = 'valide'", [tr_maintenant(), tr_client(), $role, $champ]);
 }
 
 /** Les PDG valident-ils seuls ce qu'ils dictent ? (réglage du back office, non par défaut). */
@@ -562,8 +562,8 @@ function tr_postes_formation(): array {
             'defaut' => tr_fiche_defaut($id),
             'lecons' => tr_lecons($id),
             'propositions' => tr_savoir($id, '', ['propose']),
-            'historique' => tr_tous("SELECT id, genre, champ, texte, raison, source, statut, cree, maj FROM ai_tro_savoir WHERE poste = ? AND statut <> 'propose' ORDER BY id DESC LIMIT 60", [$id]),
-            'questions' => (int) tr_val('SELECT COUNT(*) FROM ai_tro_questions WHERE role = ?', [$id]),
+            'historique' => tr_tous("SELECT id, genre, champ, texte, raison, source, statut, cree, maj FROM ai_tro_savoir WHERE client_id = ? AND poste = ? AND statut <> 'propose' ORDER BY id DESC LIMIT 60", [tr_client(), $id]),
+            'questions' => (int) tr_val('SELECT COUNT(*) FROM ai_tro_questions WHERE client_id = ? AND role = ?', [tr_client(), $id]),
             'revise_le' => (string) tr_reglage("formation.revise.$id", '')];
     }
     return $out;
@@ -579,7 +579,7 @@ function tr_poste_reviser(string $role): int {
     if (tr_budget_niveau() >= 1) throw new InvalidArgumentException('budget du jour presque épuisé : la formation attendra demain (ou remonte le plafond)');
     $roles = tr_roles(true);
     $f = tr_fiche($role);
-    $echanges = tr_tous("SELECT texte, parole, detail, humeur FROM ai_tro_questions WHERE role = ? AND statut = 'repondu' ORDER BY id DESC LIMIT 25", [$role]);
+    $echanges = tr_tous("SELECT texte, parole, detail, humeur FROM ai_tro_questions WHERE client_id = ? AND role = ? AND statut = 'repondu' ORDER BY id DESC LIMIT 25", [tr_client(), $role]);
     $fiche = [];
     foreach (TR_FICHE_CHAMPS as $k => $nom) $fiche[] = "### $k ($nom)\n" . ($f['champs'][$k] ?? '');
     $sys = "RÉVISION DE POSTE. Tu es le formateur des postes de Troop, l'assistant du PDG de L'Atelier By (réseau de boulangeries en franchise, Belgique). "

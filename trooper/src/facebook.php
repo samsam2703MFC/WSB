@@ -100,7 +100,7 @@ function tr_fb_preparer(array $in, array $ctx): array {
 
 /** Publie le brouillon d'une action Facebook en attente. Rend le résultat (lève en cas d'échec). */
 function tr_fb_publier(int $action): string {
-    $a = tr_un("SELECT * FROM ai_tro_actions WHERE id = ? AND genre = 'facebook'", [$action]);
+    $a = tr_un("SELECT * FROM ai_tro_actions WHERE id = ? AND client_id = ? AND genre = 'facebook'", [$action, tr_client()]);
     if (!$a) throw new InvalidArgumentException("pas de post Facebook #$action");
     if ($a['statut'] === 'fait') return 'déjà publié : ' . (string) $a['resultat'];
     if ($a['statut'] !== 'attente') throw new InvalidArgumentException("le post #$action n'est plus à publier ({$a['statut']})");
@@ -138,6 +138,6 @@ function tr_fb_quand(array $prog): string {
 
 /** Le PDG a-t-il demandé de publier, en toutes lettres, dans sa dernière question ? (garde serveur de publier_post_facebook) */
 function tr_fb_demande_explicite(?int $question): bool {
-    $t = $question ? mb_strtolower((string) tr_val('SELECT texte FROM ai_tro_questions WHERE id = ?', [$question])) : '';
+    $t = $question ? mb_strtolower((string) tr_val('SELECT texte FROM ai_tro_questions WHERE id = ? AND client_id = ?', [$question, tr_client()])) : '';
     return (bool) preg_match('/\b(poste|postes|postez|poster|publie|publies|publiez|publier|programme|programmes|programmez|programmer|mets?[- ]le en ligne|balance|envoie[- ]le|go)\b/u', $t);
 }

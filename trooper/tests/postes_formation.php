@@ -44,12 +44,12 @@ ok('une leçon proposée n\'est pas encore apprise', tr_lecons('directeur-financ
 tr_savoir_valider($id);
 ok('validée : elle part dans le prompt du poste', str_contains(tr_fiche_texte('directeur-financier'), 'jours fériés (J-364)'));
 ok('non partagée : pas dans le prompt d\'un franchisé', !str_contains(tr_fiche_texte('directeur-financier', false), 'J-364'));
-tr_q('UPDATE ai_tro_savoir SET partage = 1 WHERE id = ?', [$id]);
+tr_q('UPDATE ai_tro_savoir SET partage = 1 WHERE id = ? AND client_id = ?', [$id, tr_client()]);
 ok('partagée : aussi pour lui', str_contains(tr_fiche_texte('directeur-financier', false), 'J-364'));
 $f1 = tr_savoir_ajouter('directeur-financier', 'fiche', 'mission', 'Mission réécrite une première fois.', 'test', 'pdg', null, true);
 $f2 = tr_savoir_ajouter('directeur-financier', 'fiche', 'mission', 'Mission réécrite une seconde fois.', 'test', 'pdg', null, true);
 ok('un champ réécrit deux fois : la dernière version vaut, l\'autre passe « remplacée »', tr_fiche('directeur-financier')['champs']['mission'] === 'Mission réécrite une seconde fois.'
-    && tr_val('SELECT statut FROM ai_tro_savoir WHERE id = ?', [$f1]) === 'remplace');
+    && tr_val('SELECT statut FROM ai_tro_savoir WHERE id = ? AND client_id = ?', [$f1, tr_client()]) === 'remplace');
 tr_savoir_revenir($f1);
 ok('revenir à une version d\'avant', tr_fiche('directeur-financier')['champs']['mission'] === 'Mission réécrite une première fois.');
 tr_fiche_origine('directeur-financier', 'mission');
@@ -59,7 +59,7 @@ ok('une humeur du poste réécrite : son bilan suit', str_contains(tr_fiche_text
 $refuse = function (callable $f): bool { try { $f(); return false; } catch (InvalidArgumentException $e) { return true; } };
 ok('refusés : un poste inconnu, un champ inconnu, une leçon de plus de 600 caractères', $refuse(fn() => tr_savoir_ajouter('boulanger', 'lecon', '', 'x', '', 'pdg'))
     && $refuse(fn() => tr_savoir_ajouter('recruteur', 'fiche', 'salaire', 'x', '', 'pdg')) && $refuse(fn() => tr_savoir_ajouter('recruteur', 'lecon', '', str_repeat('a', 601), '', 'pdg')));
-ok('une clé glissée dans une leçon est masquée', str_contains((string) tr_val('SELECT texte FROM ai_tro_savoir WHERE id = ?', [tr_savoir_ajouter('recruteur', 'lecon', '', 'la clé sk-ant-api03-abcdefghijklmnop', '', 'pdg')]), 'masqué'));
+ok('une clé glissée dans une leçon est masquée', str_contains((string) tr_val('SELECT texte FROM ai_tro_savoir WHERE id = ? AND client_id = ?', [tr_savoir_ajouter('recruteur', 'lecon', '', 'la clé sk-ant-api03-abcdefghijklmnop', '', 'pdg'), tr_client()]), 'masqué'));
 
 echo "Troop propose, le PDG valide\n";
 [$txt, $err] = tr_outil_executer('proposer_lecon', (object) ['poste' => 'controle-qualite', 'texte' => 'Une DLC dépassée est toujours une alerte.', 'raison' => 'correction du PDG'], ['question_id' => 3]);

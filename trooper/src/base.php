@@ -161,17 +161,25 @@ function tr_reglage_ecrire(string $cle, ?string $val, bool $secret = false): voi
     tr_reglage_ecrire_de(tr_client(), $cle, $val, $secret);
 }
 
-/** Un réglage d'un client (0 : la plateforme) : un secret chiffré (tr1:) est rendu en clair. */
+/** Les réglages qu'une requête peut lire ou écrire : ceux du client courant, ou de la plateforme (0). Un autre client :
+ *  LogicException (sans client fixé, tr_client lève déjà). */
+function tr_reglage_client_admis(int $c): void {
+    if ($c !== 0 && $c !== tr_client()) throw new LogicException("réglages d'un autre client ($c)");
+}
+
+/** Un réglage du client courant ou de la plateforme (0) : un secret chiffré (tr1:) est rendu en clair. */
 function tr_reglage_de(int $c, string $cle, ?string $defaut = null): ?string {
+    tr_reglage_client_admis($c);
     $r = tr_un('SELECT val, secret FROM ai_tro_reglages WHERE client_id = ? AND cle = ?', [$c, $cle]);
     if ($r === null || $r['val'] === null) { $v = $defaut ?? (TR_REGLAGES_DEFAUT[$cle] ?? null); return $v === null ? null : (string) $v; }
     return tr_reglage_valeur((string) $r['val'], (bool) (int) $r['secret']);
 }
 
-/** Écrit un réglage d'un client (0 : la plateforme) ; un secret est chiffré par la clé maîtresse avant d'aller en base.
- *  Deux processus peuvent écrire la même clé au même moment (les premiers sous-agents posent l'économie ensemble) :
- *  l'INSERT perdu (clé unique déjà prise) devient un UPDATE, au lieu d'arrêter le sous-agent. */
+/** Écrit un réglage du client courant ou de la plateforme (0) ; un secret est chiffré par la clé maîtresse avant d'aller
+ *  en base. Deux processus peuvent écrire la même clé au même moment (les premiers sous-agents posent l'économie
+ *  ensemble) : l'INSERT perdu (clé unique déjà prise) devient un UPDATE, au lieu d'arrêter le sous-agent. */
 function tr_reglage_ecrire_de(int $c, string $cle, ?string $val, bool $secret = false): void {
+    tr_reglage_client_admis($c);
     if ($val === null) { tr_q('DELETE FROM ai_tro_reglages WHERE client_id = ? AND cle = ?', [$c, $cle]); return; }
     if ($secret) $val = tr_chiffrer($val);
     $maj = fn() => tr_q('UPDATE ai_tro_reglages SET val = ?, secret = ?, maj = ? WHERE client_id = ? AND cle = ?', [$val, $secret ? 1 : 0, tr_maintenant(), $c, $cle]);
@@ -192,6 +200,10 @@ const TR_REGLAGES_INTERNES = ['ecoute.mots_auto', 'ecoute.mots_auto_compte', 'cr
  *  s'écrivent par tr_plateforme_reglage* (src/client.php), et se saisissent sur le serveur (bin/plateforme.php). Le
  *  jeton SMSAPI (sms.smsapi_cle) reste au client : ses SMS. */
 const TR_REGLAGES_PLATEFORME = ['anthropic.cle', 'anthropic.cle_admin', 'anthropic.espace', 'anthropic.solde', 'anthropic.solde_le', 'voix.elevenlabs_cle', 'modele.liste'];
+
+/** Celles des clés de la plateforme qui sont des secrets : chiffrées en base (tr1:), quoi que dise l'appelant
+ *  (tr_plateforme_reglage_ecrire). Définies ici, avec TR_REGLAGES_PLATEFORME : une seule place pour les deux listes. */
+const TR_REGLAGES_PLATEFORME_SECRETS = ['anthropic.cle', 'anthropic.cle_admin', 'voix.elevenlabs_cle'];
 
 function tr_masque(string $clair): string { return $clair !== '' ? '••••' . mb_substr($clair, -4) : ''; }
 

@@ -38,7 +38,7 @@ require $lib;
 // le faux module Social (et le Marketing, même faux serveur), par leurs connexions (src/connexions.php) ; pas de cockpit
 // ni de Landing ici (« pas de chiffre hors cockpit ») : tests/e2e_connexions.php appelle cockpit_lire et landing_lire
 tr_test_semer_connexions(18935);
-tr_q("UPDATE ai_tro_connexions SET actif = 0 WHERE type IN ('cockpit', 'landing')");
+tr_q("UPDATE ai_tro_connexions SET actif = 0 WHERE client_id = ? AND type IN ('cockpit', 'landing')", [tr_client()]);
 
 echo "La base et le caractère\n";
 ok('tables créées, 20 règles de départ', (int) tr_val('SELECT COUNT(*) FROM ai_tro_regles WHERE client_id = ?', [tr_client()]) === 20);
@@ -184,17 +184,18 @@ ok('jeton GitHub invalide refusé', $c === 400);
 [$c, $corps] = $http('POST', 'parler.php', ['texte' => 'Salut Troop']);
 ok('parler.php : un flux SSE question → texte → fin', $c === 200 && str_contains($corps, "event: question") && str_contains($corps, "event: texte") && str_contains($corps, "event: fin"));
 $bd = new PDO("sqlite:$tmp/t.sqlite");
-$sal = $bd->query("SELECT texte, version FROM ai_tro_regles WHERE cle = 'salut_assistant'")->fetch(PDO::FETCH_ASSOC);
-$ecrit = $bd->query("SELECT texte FROM ai_tro_regles WHERE cle = 'ecrit'")->fetchColumn();
+$cl = tr_client();   // une seconde connexion, sans garde : chaque lecture dit son client (L2-R6)
+$sal = $bd->query("SELECT texte, version FROM ai_tro_regles WHERE client_id = $cl AND cle = 'salut_assistant'")->fetch(PDO::FETCH_ASSOC);
+$ecrit = $bd->query("SELECT texte FROM ai_tro_regles WHERE client_id = $cl AND cle = 'ecrit'")->fetchColumn();
 ok('« À l\'écrit » : la règle de concision dictée par le PDG est dans la table', is_string($ecrit) && str_contains($ecrit, 'concis') && str_contains($ecrit, '3 à 8 lignes'));
-ok('le curseur Concision passe à 90, une seule fois (un déplacement ensuite est gardé)', $bd->query("SELECT texte FROM ai_tro_regles WHERE cle = 'concision'")->fetchColumn() === '90'
-    && (int) $bd->query("SELECT COUNT(*) FROM ai_tro_regles_hist WHERE cle = 'concision' AND auteur = 'pdg' AND texte = '90'")->fetchColumn() === 1);
-$ctxC = (string) $bd->query("SELECT contenu FROM ai_tro_messages WHERE role = 'system' AND contenu LIKE '%Ta table de caractère a changé%' ORDER BY id LIMIT 1")->fetchColumn();
+ok('le curseur Concision passe à 90, une seule fois (un déplacement ensuite est gardé)', $bd->query("SELECT texte FROM ai_tro_regles WHERE client_id = $cl AND cle = 'concision'")->fetchColumn() === '90'
+    && (int) $bd->query("SELECT COUNT(*) FROM ai_tro_regles_hist WHERE client_id = $cl AND cle = 'concision' AND auteur = 'pdg' AND texte = '90'")->fetchColumn() === 1);
+$ctxC = (string) $bd->query("SELECT contenu FROM ai_tro_messages WHERE client_id = $cl AND role = 'system' AND contenu LIKE '%Ta table de caractère a changé%' ORDER BY id LIMIT 1")->fetchColumn();
 ok('la conversation en cours l\'apprend par un message système (pas besoin d\'en recommencer une)', str_contains($ctxC, 'concis'), substr($ctxC, 0, 300));
 ok("le salut de l'assistant dicté par le PDG (« Hello, on est à N % de l'objectif aujourd'hui ») est dans la table, une seule fois ; plus de sapeur", $sal && str_contains($sal['texte'], "Hello, on est à N % de l'objectif aujourd'hui") && (int) $sal['version'] === 1
-    && (int) $bd->query("SELECT COUNT(*) FROM ai_tro_regles WHERE cle IN ('salutation', 'salutation_toujours', 'salut_chef') AND actif = 1")->fetchColumn() === 0);
-ok('le ton : cynique façon Iago (Aladdin), loyal et utile', str_contains((string) $bd->query("SELECT texte FROM ai_tro_regles WHERE cle = 'ton_iago'")->fetchColumn(), 'Iago'));
-$ctx = (string) $bd->query("SELECT contenu FROM ai_tro_messages WHERE role = 'system' ORDER BY id DESC LIMIT 1")->fetchColumn();
+    && (int) $bd->query("SELECT COUNT(*) FROM ai_tro_regles WHERE client_id = $cl AND cle IN ('salutation', 'salutation_toujours', 'salut_chef') AND actif = 1")->fetchColumn() === 0);
+ok('le ton : cynique façon Iago (Aladdin), loyal et utile', str_contains((string) $bd->query("SELECT texte FROM ai_tro_regles WHERE client_id = $cl AND cle = 'ton_iago'")->fetchColumn(), 'Iago'));
+$ctx = (string) $bd->query("SELECT contenu FROM ai_tro_messages WHERE client_id = $cl AND role = 'system' ORDER BY id DESC LIMIT 1")->fetchColumn();
 ok("« Salut Troop » : sans objectif du jour lisible, le contexte lui donne « Hello ! Comment puis-je t'aider ? », sans chiffre inventé", str_contains($ctx, "Hello ! Comment puis-je t'aider ?") && str_contains($ctx, "Pas d'objectif du jour lisible") && !str_contains($ctx, 'sapeur'), $ctx);
 [$c, , $j] = $http('GET', 'accueil.php');
 ok("l'ouverture : « Hello ! Comment puis-je t'aider ? » (pas de chiffre hors cockpit)", $c === 200 && $j['texte'] === "Hello ! Comment puis-je t'aider ?" && $j['objectif'] === null, json_encode($j, JSON_UNESCAPED_UNICODE));

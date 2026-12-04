@@ -322,11 +322,13 @@ function tr_ctrl_ponderation_ecrire(int $id, $poids, $haut, $bas): void {
     if (!is_numeric($poids) || (float) $poids < 0 || (float) $poids > 100) throw new InvalidArgumentException('poids : sa part du score, de 0 à 100 %');
     foreach (['point haut' => $haut, 'point bas' => $bas] as $n => $v) if (!is_numeric($v) || (float) $v < 0 || (float) $v > 100) throw new InvalidArgumentException("$n : la part des magasins qui répondent oui, de 0 à 100 %");
     if ((float) $haut == (float) $bas) throw new InvalidArgumentException('le point haut et le point bas doivent être différents');
+    // un contrôle du client courant seulement : celui d'un autre client est inconnu, comme un numéro qui n'existe pas
+    $role = (string) tr_val('SELECT poste FROM ai_tro_controles WHERE id = ? AND client_id = ?', [$id, tr_client()]);
+    if ($role === '') throw new InvalidArgumentException('contrôle inconnu');
     $r = json_decode((string) tr_reglage('humeurs.ctrl', '{}'), true) ?: [];
     $r[(string) $id] = ['poids' => round((float) $poids, 2), 'haut' => (float) $haut, 'bas' => (float) $bas];
     tr_reglage_ecrire('humeurs.ctrl', json_encode($r));
-    $role = (string) tr_val('SELECT poste FROM ai_tro_controles WHERE id = ?', [$id]);
-    if ($role !== '') tr_reglage_ecrire("humeurs.mesure.$role", '');
+    tr_reglage_ecrire("humeurs.mesure.$role", '');
 }
 
 /** Les indicateurs d'un poste, rangés (et la mesure oubliée). */
@@ -675,7 +677,7 @@ function tr_jauges_bo(): array {
 function tr_points_dits(array $ctx, $haut, $bas): void {
     if (!is_numeric($haut) || !is_numeric($bas)) throw new InvalidArgumentException('le point haut (H1) et le point bas (H5) manquent : DEMANDE-LES au PDG, ne les invente pas');
     if (empty($ctx['question_id'])) return;
-    $t = (string) tr_val('SELECT texte FROM ai_tro_questions WHERE id = ?', [(int) $ctx['question_id']]);
+    $t = (string) tr_val('SELECT texte FROM ai_tro_questions WHERE id = ? AND client_id = ?', [(int) $ctx['question_id'], tr_client()]);
     $dit = static function ($x) use ($t): bool {
         $f = rtrim(rtrim(number_format((float) $x, 4, '.', ''), '0'), '.');
         foreach (array_unique([$f, str_replace('.', ',', $f)]) as $c) if (preg_match('/(?<![\d.,])' . preg_quote($c, '/') . '(?![\d])/u', $t)) return true;
@@ -730,7 +732,7 @@ function tr_poste_question_ordre(array $in, array $ctx): string {
     };
     if ($action === 'retirer') {
         if ($t === 'j') tr_jauge_supprimer($role, $id);
-        elseif ($t === 'c') tr_q('DELETE FROM ai_tro_controles WHERE id = ? AND poste = ?', [(int) $id, $role]);
+        elseif ($t === 'c') tr_q('DELETE FROM ai_tro_controles WHERE id = ? AND client_id = ? AND poste = ?', [(int) $id, tr_client(), $role]);
         elseif ($t === 'r') { $l = tr_ctrl_lignes_rapport($role); if (!isset($l[(int) $id])) throw new InvalidArgumentException('question inconnue'); array_splice($l, (int) $id, 1); $rapport($l); }
         else throw new InvalidArgumentException('la clé de la question à retirer (poste_questions)');
         tr_reglage_ecrire("humeurs.mesure.$role", '');

@@ -36,7 +36,8 @@ try {
         foreach ($l as $c) echo $c['id'] . ' · ' . $c['slug'] . ' · ' . $c['nom'] . ' · ' . $c['statut'] . "\n";
     } elseif ($op === 'ecrire') {
         $cle = (string) ($argv[2] ?? '');
-        if (!in_array($cle, TR_REGLAGES_PLATEFORME, true)) { fwrite(STDERR, "« $cle » n'est pas une clé de la plateforme\n" . $usage); exit(2); }
+        // le nom donné n'est pas répété : une valeur collée à sa place (une clé) ne doit pas ressortir à l'écran ni au journal
+        if (!in_array($cle, TR_REGLAGES_PLATEFORME, true)) { fwrite(STDERR, "clé inconnue : ce n'est pas une clé de la plateforme, rien n'est changé\n" . $usage); exit(2); }
         if (count($argv) > 3) { fwrite(STDERR, "la valeur se lit sur l'entrée standard, jamais en argument : rien n'est changé\n"); exit(2); }
         $tty = stream_isatty(STDIN);
         if ($tty) { fwrite(STDERR, "Valeur de « $cle » : "); @shell_exec('stty -echo 2>/dev/null'); }

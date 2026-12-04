@@ -148,7 +148,7 @@ ok('une question d\'origine retirée par le PDG ne revient pas ; « questions d\
 tr_jauges_ranger('specialiste-marketing', [['id' => 'perso', 'indicateur' => 'Ma question ?', 'source' => 'objectif', 'haut' => 110, 'bas' => 90]]);
 ok('un tableau déjà réglé reçoit les questions d\'origine qui lui manquent, sans perdre les siennes', array_column(tr_jauges_de('specialiste-marketing'), 'id') === ['perso', 'note-google', 'campagnes']);
 tr_jauges_origine('specialiste-marketing');
-$n = count(tr_controles('recruteur')); tr_q('DELETE FROM ai_tro_controles WHERE question = ?', ["Chaque magasin ouvert hier avait-il un planning ?"]); tr_controles_graine();
+$n = count(tr_controles('recruteur')); tr_q('DELETE FROM ai_tro_controles WHERE client_id = ? AND question = ?', [tr_client(), "Chaque magasin ouvert hier avait-il un planning ?"]); tr_controles_graine();
 ok('un contrôle de départ supprimé par le PDG n\'est pas reposé', count(tr_controles('recruteur')) === $n - 1);
 
 echo "Le back office, les formats d'avant\n";

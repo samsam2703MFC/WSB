@@ -86,12 +86,12 @@ function tr_personne_ligne(array $r): array {
 }
 
 function tr_personnes(): array {
-    return array_map('tr_personne_ligne', tr_tous('SELECT * FROM ai_tro_personnes ORDER BY profil, nom'));
+    return array_map('tr_personne_ligne', tr_tous('SELECT * FROM ai_tro_personnes WHERE client_id = ? ORDER BY profil, nom', [tr_client()]));
 }
 
 function tr_personne(int $id): ?array {
     if ($id === 0) return tr_personne_pdg();
-    $r = tr_un('SELECT * FROM ai_tro_personnes WHERE id = ?', [$id]);
+    $r = tr_un('SELECT * FROM ai_tro_personnes WHERE id = ? AND client_id = ?', [$id, tr_client()]);
     return $r ? tr_personne_ligne($r) : null;
 }
 
@@ -118,7 +118,7 @@ function tr_personne_ecrire(array $in): int {
         array_filter(is_array($in['magasins'] ?? null) ? $in['magasins'] : [], static fn($m) => is_array($m) && (int) ($m['id'] ?? 0) > 0)));
     $b = $in['budget'] ?? null;
     if ($b !== null && $b !== '' && (!is_numeric($b) || (float) $b < 0 || (float) $b > 1000)) throw new InvalidArgumentException('budget : un montant de 0 à 1000 €, ou vide pour celui du profil');
-    $deja = (int) tr_val('SELECT id FROM ai_tro_personnes WHERE telephone = ? AND id <> ?', [$tel, $id]);
+    $deja = (int) tr_val('SELECT id FROM ai_tro_personnes WHERE client_id = ? AND telephone = ? AND id <> ?', [tr_client(), $tel, $id]);
     if ($deja) throw new InvalidArgumentException('ce téléphone est déjà celui d\'une autre personne');
     $ligne = ['nom' => $nom, 'telephone' => $tel, 'profil' => $profil, 'realm' => TR_PROFIL_REALM[$profil],
         'magasins' => json_encode($mag, JSON_UNESCAPED_UNICODE), 'fonctions_plus' => json_encode($fn($in['plus'] ?? [])),
@@ -160,8 +160,9 @@ function tr_budget_personne(array $p): ?float {
 function tr_depense_personne(int $id, string $depuis = ''): float {
     $depuis = $depuis ?: date('Y-m-d 00:00:00');
     $t = 0.0;
-    foreach (tr_tous("SELECT m.modele, m.conso FROM ai_tro_messages m JOIN ai_tro_conversations c ON c.id = m.conversation_id AND c.type <> 'expres'
-            WHERE c.personne_id = ? AND m.role = 'assistant' AND m.conso IS NOT NULL AND m.cree >= ?", [$id, $depuis]) as $r) {
+    foreach (tr_tous("SELECT m.modele, m.conso FROM ai_tro_messages m
+            JOIN ai_tro_conversations c ON c.id = m.conversation_id AND c.client_id = m.client_id AND c.type <> 'expres'
+            WHERE m.client_id = ? AND c.personne_id = ? AND m.role = 'assistant' AND m.conso IS NOT NULL AND m.cree >= ?", [tr_client(), $id, $depuis]) as $r) {
         $u = json_decode((string) $r['conso'], true);
         if (is_array($u)) $t += tr_cout_conso((string) $r['modele'], $u);
     }
@@ -172,9 +173,10 @@ function tr_depense_personne(int $id, string $depuis = ''): float {
 function tr_depense_reseau(string $depuis = ''): float {
     $depuis = $depuis ?: date('Y-m-d 00:00:00');
     $t = 0.0;
-    foreach (tr_tous("SELECT m.modele, m.conso FROM ai_tro_messages m JOIN ai_tro_conversations c ON c.id = m.conversation_id AND c.type <> 'expres'
-            JOIN ai_tro_personnes p ON p.id = c.personne_id AND p.profil <> 'pdg'
-            WHERE m.role = 'assistant' AND m.conso IS NOT NULL AND m.cree >= ?", [$depuis]) as $r) {
+    foreach (tr_tous("SELECT m.modele, m.conso FROM ai_tro_messages m
+            JOIN ai_tro_conversations c ON c.id = m.conversation_id AND c.client_id = m.client_id AND c.type <> 'expres'
+            JOIN ai_tro_personnes p ON p.id = c.personne_id AND p.client_id = m.client_id AND p.profil <> 'pdg'
+            WHERE m.client_id = ? AND m.role = 'assistant' AND m.conso IS NOT NULL AND m.cree >= ?", [tr_client(), $depuis]) as $r) {
         $u = json_decode((string) $r['conso'], true);
         if (is_array($u)) $t += tr_cout_conso((string) $r['modele'], $u);
     }

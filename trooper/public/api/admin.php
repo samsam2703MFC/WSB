@@ -56,7 +56,7 @@ tr_api(function () {
                 case 'savoir_valider': tr_savoir_valider((int) ($in['id'] ?? 0), isset($in['texte']) ? (string) $in['texte'] : null); break;
                 case 'savoir_refuser': tr_savoir_statut((int) ($in['id'] ?? 0), 'refuse'); break;
                 case 'savoir_retirer': tr_savoir_statut((int) ($in['id'] ?? 0), 'retire'); break;
-                case 'savoir_partage': tr_q('UPDATE ai_tro_savoir SET partage = ?, maj = ? WHERE id = ?', [!empty($in['partage']) ? 1 : 0, tr_maintenant(), (int) ($in['id'] ?? 0)]); break;
+                case 'savoir_partage': tr_q('UPDATE ai_tro_savoir SET partage = ?, maj = ? WHERE id = ? AND client_id = ?', [!empty($in['partage']) ? 1 : 0, tr_maintenant(), (int) ($in['id'] ?? 0), tr_client()]); break;
                 case 'savoir_revenir': tr_savoir_revenir((int) ($in['id'] ?? 0)); break;
                 // Les rapports des postes (src/rapports.php).
                 case 'rapport_cfg': tr_rapport_cfg_ecrire((string) ($in['poste'] ?? ''), $in); break;
@@ -75,7 +75,7 @@ tr_api(function () {
                     $GLOBALS['TR_CTRL_TEST'] = ['id' => $id, 'lignes' => tr_controle_verifier($c, false)];
                     break;
                 }
-                case 'controle_supprimer': tr_q('DELETE FROM ai_tro_controles WHERE id = ?', [(int) ($in['id'] ?? 0)]); break;
+                case 'controle_supprimer': tr_q('DELETE FROM ai_tro_controles WHERE id = ? AND client_id = ?', [(int) ($in['id'] ?? 0), tr_client()]); break;
                 case 'rapports_tous': $GLOBALS['TR_RAPPORTS_TOUS'] = tr_rapports_tous(); break;
                 case 'formation_auto': tr_reglage_ecrire('formation.auto_valider', !empty($in['auto']) ? '1' : '0'); break;
                 case 'reviser': {
@@ -118,7 +118,7 @@ tr_api(function () {
             }
         } catch (InvalidArgumentException $e) { tr_erreur($e->getMessage(), 422); }
     }
-    $parametres = array_column(tr_tous("SELECT cle, texte FROM ai_tro_regles WHERE type = 'parametre'"), 'texte', 'cle');
+    $parametres = array_column(tr_tous("SELECT cle, texte FROM ai_tro_regles WHERE client_id = ? AND type = 'parametre'", [tr_client()]), 'texte', 'cle');
     tr_json([
         'moi' => tr_moi_public(),
         'acces' => tr_acces_etat() + ['pdg_telephones' => tr_pdg_telephones()],
@@ -147,7 +147,8 @@ tr_api(function () {
         'danses' => TR_DANSES,
         'parametres' => array_intersect_key($parametres, array_flip(['humour', 'franchise', 'concision', 'autonomie'])),
         'magasins' => tr_a_connexion('cockpit') ? tr_bo_magasins() : [],
-        'activite' => tr_tous("SELECT q.id, q.texte, q.statut, q.cree, q.personne_id, p.nom, p.profil FROM ai_tro_questions q JOIN ai_tro_personnes p ON p.id = q.personne_id
-            WHERE q.personne_id > 0 AND p.profil <> 'pdg' ORDER BY q.id DESC LIMIT 40"),
+        'activite' => tr_tous("SELECT q.id, q.texte, q.statut, q.cree, q.personne_id, p.nom, p.profil FROM ai_tro_questions q
+            JOIN ai_tro_personnes p ON p.id = q.personne_id AND p.client_id = q.client_id
+            WHERE q.client_id = ? AND q.personne_id > 0 AND p.profil <> 'pdg' ORDER BY q.id DESC LIMIT 40", [tr_client()]),
     ]);
 });

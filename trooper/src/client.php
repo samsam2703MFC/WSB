@@ -12,16 +12,22 @@
 //    - un script de l'exploitant (bin/connexion.php) : --client=<slug>, sinon le seul client actif (tr_client_cli).
 //  La garde (tr_garde_client, appelée par tr_q) refuse une requête qui nomme une table d'un client sans client_id. Les
 //  requêtes sans garde (tr_q_brut…, base.php) : la plateforme, le schéma, le passage d'une base, le client d'une mission
-//  ou d'une session. Les réglages de la plateforme (TR_REGLAGES_PLATEFORME, base.php) sont au client 0.
+//  ou d'une session. Les réglages de la plateforme (TR_REGLAGES_PLATEFORME et TR_REGLAGES_PLATEFORME_SECRETS, base.php)
+//  sont au client 0.
 // ============================================================================
 declare(strict_types=1);
 defined('TROOPER') || exit;
 
-/** Les clés de la plateforme qui sont des secrets : chiffrées en base (tr1:), quoi que dise l'appelant. */
-const TR_REGLAGES_PLATEFORME_SECRETS = ['anthropic.cle', 'anthropic.cle_admin', 'voix.elevenlabs_cle'];
+/** Un client refusé : absent, la plateforme (0), ou pas actif. Seul ce refus se dit « client absent ou suspendu » ; une
+ *  panne de la base reste une panne de la base (PDOException), jamais confondue avec lui. */
+final class TrClientRefuse extends RuntimeException {
+    public function __construct() { parent::__construct('client absent ou suspendu'); }
+}
 
 /** La ligne du client courant (ai_tro_clients) : posée par tr_client_fixer, null tant qu'aucun client n'est fixé. Un
- *  `static` plutôt qu'une globale : rien d'autre ne peut changer le client d'un processus. */
+ *  `static` plutôt qu'une globale : seuls tr_client_fixer et tr_chez_chaque_client (ce fichier) la posent ($poser) ;
+ *  ailleurs, on la lit seulement (tr_client, tr_client_ligne). tests/garde_client.php vérifie qu'aucun autre fichier ne
+ *  l'appelle pour la poser. */
 function tr_client_etat(?array $ligne = null, bool $poser = false): ?array {
     static $c = null;
     if ($poser) $c = $ligne;
@@ -35,10 +41,11 @@ function tr_client(): int {
     return (int) $c['id'];
 }
 
-/** Fixe le client courant ; un client absent (0 : la plateforme) ou suspendu est refusé (RuntimeException). */
+/** Fixe le client courant. Seul un client actif est admis (comme tr_clients_actifs) : absent, 0 (la plateforme),
+ *  suspendu ou tout autre statut → TrClientRefuse. Une panne de la base passe telle quelle (PDOException). */
 function tr_client_fixer(int $id): void {
     $c = $id > 0 ? tr_un_brut('SELECT * FROM ai_tro_clients WHERE id = ?', [$id]) : null;
-    if ($c === null || (string) $c['statut'] === 'suspendu') throw new RuntimeException('client absent ou suspendu');
+    if ($c === null || (string) $c['statut'] !== 'actif') throw new TrClientRefuse();
     tr_client_etat($c, true);
 }
 
@@ -77,12 +84,12 @@ function tr_client_creer(string $nom, string $slug): int {
  * Le client d'une requête web (public/api/_amorce.php, avant toute autre requête) : celui de la personne de la session ;
  * sans session valable, le client actif s'il est le SEUL (la porte provisoire d'avant le lot 3, qui ne dit pas qui
  * parle) ; sinon 401 « connexion exigée » (la page montre la connexion). La session d'un client suspendu : 403, jamais
- * le seul client actif à sa place.
+ * le seul client actif à sa place. Une panne de la base remonte (public/api/_amorce.php : 503).
  */
 function tr_client_de_la_requete(): void {
     $c = tr_client_de_la_session();
     if ($c !== null) {
-        try { tr_client_fixer($c); } catch (RuntimeException $e) { tr_erreur('client absent ou suspendu', 403); }
+        try { tr_client_fixer($c); } catch (TrClientRefuse $e) { tr_erreur('client absent ou suspendu', 403); }
         return;
     }
     $actifs = tr_clients_actifs();
@@ -119,7 +126,7 @@ function tr_client_cli(?string $slug): void {
     if ($slug !== null) {
         $id = (int) tr_val_brut('SELECT id FROM ai_tro_clients WHERE slug = ?', [$slug]);
         if (!$id) throw new InvalidArgumentException("client inconnu : « $slug » (la liste : php bin/plateforme.php clients)");
-        try { tr_client_fixer($id); } catch (RuntimeException $e) { throw new InvalidArgumentException("client « $slug » suspendu"); }
+        try { tr_client_fixer($id); } catch (TrClientRefuse $e) { throw new InvalidArgumentException("client « $slug » suspendu"); }
         return;
     }
     $actifs = tr_clients_actifs();
@@ -130,14 +137,19 @@ function tr_client_cli(?string $slug): void {
 }
 
 /** Le même travail chez chaque client actif, chacun à part : la panne de l'un est dite, les autres continuent (le cron
- *  des rapports). Rend [lignes « client N : … », lignes « client N : échec : … »] ; le client d'avant revient ensuite. */
+ *  des rapports). Une transaction laissée ouverte par la panne est annulée avant le client suivant (elle ne doit ni
+ *  bloquer ni s'écrire chez lui). Rend [lignes « client N : … », lignes « client N : échec : … »] ; le client d'avant
+ *  revient ensuite. */
 function tr_chez_chaque_client(callable $f): array {
     $avant = tr_client_etat();
     $faits = []; $pannes = [];
     try {
         foreach (tr_clients_actifs() as $c) {
             try { tr_client_fixer($c); $faits[] = "client $c : " . $f(); }
-            catch (Throwable $e) { $pannes[] = "client $c : échec : " . tr_sans_secret($e->getMessage()); }
+            catch (Throwable $e) {
+                if (tr_pdo()->inTransaction()) tr_pdo()->rollBack();
+                $pannes[] = "client $c : échec : " . tr_sans_secret($e->getMessage());
+            }
         }
     } finally {
         tr_client_etat($avant, true);
@@ -148,15 +160,21 @@ function tr_chez_chaque_client(callable $f): array {
 // ---------------------------------------------------------------------------
 //  La garde des requêtes
 // ---------------------------------------------------------------------------
-/** strict (défaut, en ligne) : une requête sans client est refusée. journal : elle passe et s'écrit dans garde.log —
- *  seulement pendant les tâches 3 et 4 du lot 2 (la suite de tests), jamais en ligne. */
+/** strict (défaut, en ligne, et la suite de tests) : une requête sans client est refusée. journal : elle passe et
+ *  s'écrit dans garde.log ; un outil de diagnostic à la main seulement, jamais posé en ligne. */
 function tr_garde_mode(): string { return getenv('TROOPER_GARDE_CLIENT') === 'journal' ? 'journal' : 'strict'; }
 
 /** Une requête qui nomme une table d'un client (TR_TABLES_CLIENT ; les tables de la plateforme n'en sont pas) sans
- *  contenir client_id : LogicException en strict, une ligne de garde.log en journal. */
+ *  contenir client_id : LogicException en strict, une ligne de garde.log en journal. Une table ai_tro_ que la garde ne
+ *  connaît pas (ni d'un client, ni de la plateforme) est refusée dans les deux modes : une table nouvelle se range
+ *  d'abord dans TR_TABLES_CLIENT ou TR_TABLES_PLATEFORME (schema.php). */
 function tr_garde_client(string $sql): void {
-    if (str_contains($sql, 'client_id')) return;
-    if (!preg_match_all('/\bai_tro_[a-z_]+\b/', $sql, $m) || !array_intersect($m[0], TR_TABLES_CLIENT)) return;
+    // le nom entier (chiffres compris), en capitales comme en minuscules (SQLite ne les distingue pas)
+    if (!preg_match_all('/\bai_tro_[a-z0-9_]+\b/i', $sql, $m)) return;
+    $tables = array_map('strtolower', $m[0]);
+    $inconnues = array_diff($tables, TR_TABLES_CLIENT, TR_TABLES_PLATEFORME);
+    if ($inconnues) throw new LogicException('table inconnue de la garde : ' . implode(', ', array_unique($inconnues)));
+    if (str_contains($sql, 'client_id') || !array_intersect($tables, TR_TABLES_CLIENT)) return;
     if (tr_garde_mode() === 'journal') { tr_garde_journal($sql); return; }
     throw new LogicException('requête sans client : ' . tr_couper($sql, 200));
 }
@@ -196,7 +214,8 @@ function tr_plateforme_reglage_ecrire(string $cle, ?string $val, bool $secret = 
  *  Le solde (en dollars, « 123,45 » admis) est daté de maintenant ; la date du solde et la liste des modèles sont
  *  écrites par Trooper lui-même. */
 function tr_plateforme_cle_saisir(string $cle, string $val): void {
-    if (!in_array($cle, TR_REGLAGES_PLATEFORME, true)) throw new InvalidArgumentException("« $cle » n'est pas une clé de la plateforme (" . implode(', ', TR_REGLAGES_PLATEFORME) . ')');
+    // le nom n'est pas répété : une valeur collée à sa place ne doit pas ressortir à l'écran
+    if (!in_array($cle, TR_REGLAGES_PLATEFORME, true)) throw new InvalidArgumentException('clé inconnue : ce n\'est pas une clé de la plateforme (' . implode(', ', TR_REGLAGES_PLATEFORME) . ')');
     if (in_array($cle, ['anthropic.solde_le', 'modele.liste'], true)) throw new InvalidArgumentException("« $cle » est écrite par Trooper lui-même");
     $v = trim($val);
     if ($v === '') throw new InvalidArgumentException('valeur vide : rien n\'est changé');

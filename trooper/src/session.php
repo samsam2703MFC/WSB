@@ -85,7 +85,8 @@ function tr_connecter_erp(string $realm, string $telephone, string $mdp): array 
     $cleEssais = 'connexion.echecs.' . substr(hash('sha256', $tel), 0, 16);
     [$n, $quand] = array_map('intval', explode('|', (string) tr_reglage($cleEssais, '0|0')) + [1 => 0]);
     if ($n >= 5 && time() - $quand < 900) throw new InvalidArgumentException('Trop d\'essais. Réessaie dans un quart d\'heure.');
-    $connu = tr_un('SELECT profil FROM ai_tro_personnes WHERE telephone = ?', [$tel]);
+    // Tâche 5 du lot 2 : le téléphone cherché chez tous les clients, et le choix du client ; ici, le client courant seul.
+    $connu = tr_un('SELECT profil FROM ai_tro_personnes WHERE client_id = ? AND telephone = ?', [tr_client(), $tel]);
     $ordre = $realm !== '' && $realm !== 'auto' ? [$realm]
         : array_values(array_unique(array_filter([$connu ? (TR_PROFIL_REALM[$connu['profil']] ?? null) : null, 'admin', 'consultant', 'owner'])));
     $codes = [];
@@ -111,10 +112,10 @@ function tr_connecter_erp(string $realm, string $telephone, string $mdp): array 
     $j = tr_erp_jetons($b);
     if ($j['acces'] === '') throw new RuntimeException("L'ERP n'a pas rendu de jeton.");
 
-    $ligne = tr_un('SELECT * FROM ai_tro_personnes WHERE telephone = ?', [$tel]);
+    $ligne = tr_un('SELECT * FROM ai_tro_personnes WHERE client_id = ? AND telephone = ?', [tr_client(), $tel]);
     $p = $ligne ? tr_personne_ligne($ligne) : null;
     $pdgs = tr_pdg_telephones();
-    if ($realm === 'admin' && !$pdgs && !(int) tr_val("SELECT COUNT(*) FROM ai_tro_personnes WHERE profil = 'pdg'")) {
+    if ($realm === 'admin' && !$pdgs && !(int) tr_val("SELECT COUNT(*) FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg'", [tr_client()])) {
         tr_reglage_ecrire('acces.pdg', $tel);   // la mise en route : le premier compte du siège est le PDG
         $pdgs = [$tel];
     }
@@ -154,12 +155,12 @@ function tr_cookie(string $nom, string $val, int $exp): void {
 function tr_session(): ?array {
     $c = (string) ($_COOKIE[TR_COOKIE_TROOP] ?? '');
     if (!preg_match('/^(\d+)\.([a-f0-9]{48})$/', $c, $m)) return null;
-    $s = tr_un('SELECT * FROM ai_tro_sessions WHERE id = ?', [(int) $m[1]]);
+    $s = tr_un('SELECT * FROM ai_tro_sessions WHERE id = ? AND client_id = ?', [(int) $m[1], tr_client()]);
     if (!$s || !hash_equals((string) $s['empreinte'], hash('sha256', $m[2])) || strtotime((string) $s['expire']) < time()) return null;
     $p = tr_personne((int) $s['personne_id']);
     if (!$p || !$p['actif']) return null;
     if ($p['profil'] === 'pdg' || ($p['realm'] === 'admin' && in_array($p['telephone'], tr_pdg_telephones(), true))) $p['profil'] = 'pdg';
-    if (strtotime((string) $s['vu']) < time() - 300) tr_q('UPDATE ai_tro_sessions SET vu = ? WHERE id = ?', [tr_maintenant(), (int) $s['id']]);
+    if (strtotime((string) $s['vu']) < time() - 300) tr_q('UPDATE ai_tro_sessions SET vu = ? WHERE id = ? AND client_id = ?', [tr_maintenant(), (int) $s['id'], tr_client()]);
     return [$s, $p];
 }
 
@@ -174,7 +175,7 @@ function tr_session_ouvrir(): ?array {
 
 function tr_deconnecter(): void {
     $s = tr_session();
-    if ($s) tr_q('UPDATE ai_tro_sessions SET expire = ? WHERE id = ?', [tr_maintenant(), (int) $s[0]['id']]);
+    if ($s) tr_q('UPDATE ai_tro_sessions SET expire = ? WHERE id = ? AND client_id = ?', [tr_maintenant(), (int) $s[0]['id'], tr_client()]);
     tr_cookie(TR_COOKIE_TROOP, '', time() - 3600);
 }
 
@@ -189,8 +190,8 @@ function tr_erp_jeton_moi(): string {
     if ($code !== 200) return '';
     $j = tr_erp_jetons($b);
     if ($j['acces'] === '') return '';
-    tr_q('UPDATE ai_tro_sessions SET jeton = ?, renouvellement = ?, jeton_expire = ? WHERE id = ?',
-        [tr_chiffrer($j['acces']), tr_chiffrer($j['renouvellement'] ?: $r), $j['expire'], (int) $s['id']]);
-    $GLOBALS['TR_SESSION'] = tr_un('SELECT * FROM ai_tro_sessions WHERE id = ?', [(int) $s['id']]);
+    tr_q('UPDATE ai_tro_sessions SET jeton = ?, renouvellement = ?, jeton_expire = ? WHERE id = ? AND client_id = ?',
+        [tr_chiffrer($j['acces']), tr_chiffrer($j['renouvellement'] ?: $r), $j['expire'], (int) $s['id'], tr_client()]);
+    $GLOBALS['TR_SESSION'] = tr_un('SELECT * FROM ai_tro_sessions WHERE id = ? AND client_id = ?', [(int) $s['id'], tr_client()]);
     return $j['acces'];
 }

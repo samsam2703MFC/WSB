@@ -19,7 +19,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   serveur resté d'un test arrêté) ; chaque test a ses ports (de 18931 à 18997), jamais ceux d'un autre.
   - `tests/outils_test.php` (pas un test : chaque test le charge) : `tr_test_config($nom)` (dossier temporaire,
     configuration SQLite, `TROOPER_CONFIG`, sans synchro ni clé de l'environnement ; crée le client 1 et le fixe, garde
-    en mode `journal` jusqu'aux tâches 3 et 4 du lot 2 ; `tr_test_config($nom, false)` : sans client), `tr_test_serveur($script, $port,
+    stricte comme en ligne ; `tr_test_config($nom, false)` : sans client), `tr_test_serveur($script, $port,
     $dossier, $racine)` (un faux serveur `php -S` — un dossier servi, un script routeur, ou un routeur devant le dossier
     `$racine` —, arrêté à la fin ; un port déjà pris arrête le test en le disant),
     `tr_test_semer_connexions($port)` (cockpit + `url_formation`, Marketing, Social + `ds_url`, Landing vers un faux
@@ -48,10 +48,12 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   suspendu : mission en `erreur`) ; une tâche nommée exige le sien (`worker.php mots|diag|visuel <client>`), sauf
   `rapports` qui passe chez chaque client actif ; un script de l'exploitant prend `--client=<slug>` ou le seul client
   actif. Jamais le client 1 en dur. `tr_q` passe par la garde (`tr_garde_client` : une table de client sans `client_id`
-  dans la requête est refusée ; `TROOPER_GARDE_CLIENT=journal` l'écrit dans `<donnees>/garde.log` et laisse passer —
-  seulement pendant les tâches 3 et 4 du lot 2 ; strict par défaut) ; la famille `*_brut` est sans garde (plateforme,
-  schéma, client d'une mission). `tr_inserer` pose le client, `tr_maj` ajoute `AND client_id = ?`. Les clés de la
-  PLATEFORME (`TR_REGLAGES_PLATEFORME` : Anthropic, crédit, ElevenLabs, liste des modèles ; réglages du client 0,
+  dans la requête est refusée, une table `ai_tro_` que la garde ne connaît pas aussi ; stricte par défaut, en ligne et
+  dans les tests). `TROOPER_GARDE_CLIENT=journal` écrit la requête dans `<donnees>/garde.log` et la laisse passer : un
+  outil de diagnostic, posé à la main, jamais en ligne. Seul un client `actif` sert ; une panne de la base se dit
+  « base de données indisponible », jamais « client absent ». La famille `*_brut` est sans garde (plateforme, schéma,
+  client d'une mission, appelant résolu avant que le client soit fixé). `tr_inserer` pose le client, `tr_maj` ajoute
+  `AND client_id = ?`. Les clés de la PLATEFORME (`TR_REGLAGES_PLATEFORME` : Anthropic, crédit, ElevenLabs, liste des modèles ; réglages du client 0,
   `tr_plateforme_reglage`) se saisissent sur le serveur, `php bin/plateforme.php ecrire <cle>` (valeur sur l'entrée
   standard) ; la roue et `tr_reglage_ecrire` les refusent. `php bin/plateforme.php client-creer <nom> <slug>` crée un
   client avec son caractère de départ (`tr_client_creer`) ; le schéma ne sème plus de caractère.

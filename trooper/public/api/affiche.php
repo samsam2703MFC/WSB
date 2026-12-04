@@ -4,9 +4,10 @@
 require __DIR__ . '/_amorce.php';
 $id = (int) ($_GET['id'] ?? 0);
 $f = (string) ($_GET['f'] ?? 'pdf') === 'png' ? 'png' : 'pdf';
-$a = tr_un("SELECT * FROM ai_tro_actions WHERE id = ? AND genre = 'affiche'", [$id]);
+// Une affiche d'un autre client : introuvable, comme une affiche qui n'existe pas (jamais un refus qui dirait qu'elle existe).
+$a = tr_un("SELECT * FROM ai_tro_actions WHERE id = ? AND client_id = ? AND genre = 'affiche'", [$id, tr_client()]);
 if (!$a) tr_erreur('affiche introuvable', 404);
-if (!tr_est_pdg() && (!$a['question_id'] || (int) tr_val('SELECT personne_id FROM ai_tro_questions WHERE id = ?', [(int) $a['question_id']]) !== (int) tr_moi()['id']))
+if (!tr_est_pdg() && (!$a['question_id'] || (int) tr_val('SELECT personne_id FROM ai_tro_questions WHERE id = ? AND client_id = ?', [(int) $a['question_id'], tr_client()]) !== (int) tr_moi()['id']))
     tr_erreur('affiche introuvable', 404);
 $p = json_decode((string) $a['params'], true) ?: [];
 $nom = (string) ($p['fichier'] ?? '');

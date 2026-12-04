@@ -27,10 +27,10 @@ const TR_CTRL_ACTIONS = ['rien' => 'Rien', 'notification' => 'Notification dans 
 const TR_CTRL_DESTINATAIRES = ['pdg' => 'Le PDG', 'franchise' => 'Le franchisé du magasin', 'numero' => 'Un numéro'];
 
 function tr_controles(?string $role = null, bool $actifsSeuls = false): array {
-    $w = []; $p = [];
+    $w = ['client_id = ?']; $p = [tr_client()];
     if ($role !== null) { $w[] = 'poste = ?'; $p[] = $role; }
     if ($actifsSeuls) $w[] = 'actif = 1';
-    return array_map('tr_controle_ligne', tr_tous('SELECT * FROM ai_tro_controles' . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . ' ORDER BY poste, id', $p));
+    return array_map('tr_controle_ligne', tr_tous('SELECT * FROM ai_tro_controles WHERE ' . implode(' AND ', $w) . ' ORDER BY poste, id', $p));
 }
 
 function tr_controle_ligne(array $r): array {
@@ -75,7 +75,7 @@ function tr_controle_ecrire(array $in): int {
         $ligne += ["si_{$cas}_action" => $a, "si_{$cas}_dest" => $d, "si_{$cas}_numero" => tr_telephone_normal($num), "si_{$cas}_message" => $m];
     }
     $id = (int) ($in['id'] ?? 0);
-    if ($id > 0) { if (!tr_un('SELECT id FROM ai_tro_controles WHERE id = ?', [$id])) throw new InvalidArgumentException('contrôle inconnu'); tr_maj('ai_tro_controles', $id, $ligne); return $id; }
+    if ($id > 0) { if (!tr_un('SELECT id FROM ai_tro_controles WHERE id = ? AND client_id = ?', [$id, tr_client()])) throw new InvalidArgumentException('contrôle inconnu'); tr_maj('ai_tro_controles', $id, $ligne); return $id; }
     return tr_inserer('ai_tro_controles', $ligne + ['cree' => tr_maintenant()]);
 }
 
@@ -318,7 +318,7 @@ function tr_controles_graine(): void {
     foreach (TR_CONTROLES_GRAINE as $c) {
         if (in_array($c['question'], $faites, true)) continue;
         $faites[] = $c['question'];
-        if (tr_val('SELECT id FROM ai_tro_controles WHERE question = ?', [$c['question']])) continue;
+        if (tr_val('SELECT id FROM ai_tro_controles WHERE client_id = ? AND question = ?', [tr_client(), $c['question']])) continue;
         try {
             $pd = $c['ponderation'] ?? null; unset($c['ponderation']);
             $id = tr_controle_ecrire($c);

@@ -18,7 +18,7 @@ ok('la configuration vient de TROOPER_CONFIG', tr_config()['donnees'] === "$tmp/
 ok('le dossier des clés est <donnees>/cles, en 0700', tr_dossier_cles() === "$tmp/donnees/cles" && (fileperms("$tmp/donnees/cles") & 0777) === 0700);
 
 tr_reglage_ecrire('sms.smsapi_cle', 'cle-tres-secrete-1234', true);
-$brut = (string) tr_val("SELECT val FROM ai_tro_reglages WHERE cle = 'sms.smsapi_cle'");
+$brut = (string) tr_val("SELECT val FROM ai_tro_reglages WHERE client_id = ? AND cle = 'sms.smsapi_cle'", [tr_client()]);
 ok('le secret est chiffré en base', str_starts_with($brut, 'tr1:') && !str_contains($brut, 'tres-secrete'));
 ok('il se relit en clair', tr_reglage('sms.smsapi_cle') === 'cle-tres-secrete-1234');
 ok('la page ne voit que la fin', tr_reglages_publics()['sms.smsapi_cle'] === '••••1234');
@@ -36,7 +36,7 @@ unlink(tr_dossier_cles() . '/maitre.key');
 ok('clé absente : une lecture ne la crée pas', tr_dechiffrer($brut) === '' && !is_file(tr_dossier_cles() . '/maitre.key'));
 tr_chiffrer('x');
 ok('seul chiffrer crée la clé (0600)', (fileperms(tr_dossier_cles() . '/maitre.key') & 0777) === 0600);
-ok('un réglage non secret reste en clair', (tr_reglage_ecrire('langue', 'fr-FR') ?? true) && tr_val("SELECT val FROM ai_tro_reglages WHERE cle = 'langue'") === 'fr-FR');
+ok('un réglage non secret reste en clair', (tr_reglage_ecrire('langue', 'fr-FR') ?? true) && tr_val("SELECT val FROM ai_tro_reglages WHERE client_id = ? AND cle = 'langue'", [tr_client()]) === 'fr-FR');
 
 foreach (['tr_cockpit', 'tr_reglage_cockpit', 'tr_racine_cockpit', 'tr_siege_valide', 'tr_connecter', 'tr_connexion_exigee', 'tr_schema_renommer'] as $f) ok("$f est retirée", !function_exists($f));
 ok('TR_COOKIE_SIEGE et TR_CONNEXION_EXIGEE sont retirées', !defined('TR_COOKIE_SIEGE') && !defined('TR_CONNEXION_EXIGEE'));
@@ -55,7 +55,7 @@ ok('identifiants dans l\'URL refusés', !tr_url_permise('https://a:b@exemple.com
 ok('https admis', tr_url_permise('https://cockpit.exemple.com/consulant_bo/api/cockpit'));
 ok('local admis pour les tests', tr_url_permise('http://127.0.0.1:18940/x'));
 tr_connexion_ecrire('cockpit', 'http://127.0.0.1:18940/consulant_bo/api/cockpit', ['url_formation' => 'http://127.0.0.1:18940/formation/api/cockpit'], 'jeton-trooper-de-test-0123456789abcdef');
-ok('jeton chiffré en base', !str_contains((string) tr_val("SELECT secret FROM ai_tro_connexions WHERE type = 'cockpit'"), 'jeton-trooper'));
+ok('jeton chiffré en base', !str_contains((string) tr_val("SELECT secret FROM ai_tro_connexions WHERE client_id = ? AND type = 'cockpit'", [tr_client()]), 'jeton-trooper'));
 ok('connexion relue', (tr_connexion('cockpit')['jeton'] ?? '') === 'jeton-trooper-de-test-0123456789abcdef');
 ok('pas de marketing', tr_connexion('marketing') === null);
 $fo = tr_connexion('formation');
@@ -64,10 +64,10 @@ $refus = function (callable $f, string $classe, string $mot = ''): bool { try { 
 ok('une adresse en http public refusée à l\'enregistrement', $refus(fn() => tr_connexion_ecrire('landing', 'http://exemple.com/landing'), InvalidArgumentException::class) && tr_connexion('landing') === null);
 ok('sans connexion, tr_service le dit', $refus(fn() => tr_service('marketing', 'GET', '/campaigns'), RuntimeException::class, 'pas de connexion « marketing »'));
 tr_connexion_ecrire('landing', 'https://www.exemple.com/landing', [], 'jeton-landing-0123456789abcdef0123');
-tr_q("UPDATE ai_tro_connexions SET secret = 'tr1:abc' WHERE type = 'landing'");
+tr_q("UPDATE ai_tro_connexions SET secret = 'tr1:abc' WHERE client_id = ? AND type = 'landing'", [tr_client()]);
 $lev = false; try { $la = tr_connexion('landing'); } catch (Throwable $e) { $lev = true; }
 ok('un jeton illisible : la connexion reste, jeton vide, sans exception', !$lev && ($la['url'] ?? '') === 'https://www.exemple.com/landing' && $la['jeton'] === '');
-tr_q("UPDATE ai_tro_connexions SET actif = 0 WHERE type = 'landing'");
+tr_q("UPDATE ai_tro_connexions SET actif = 0 WHERE client_id = ? AND type = 'landing'", [tr_client()]);
 ok('une connexion inactive : absente', tr_connexion('landing') === null && !tr_a_connexion('landing'));
 
 // bin/connexion.php : l'opérateur saisit le jeton sur le serveur (entrée standard), jamais en argument ni à l'écran.
@@ -89,7 +89,7 @@ ok('CLI : une ligne vide garde le jeton ; une adresse refusée ne s\'écrit pas'
 [$c5, $o5] = $cli(['ecrire', 'marketing', 'https://marketing.exemple.com/api/v1/marketing'], "trop-court-123\n");
 ok('CLI : un jeton trop court est refusé (16 caractères au moins), sans être répété ; l\'ancien reste', $c5 === 1 && str_contains($o5, 'jeton refusé')
     && !str_contains($o5, 'trop-court-123') && (tr_connexion('marketing')['jeton'] ?? '') === 'jeton-marketing-0123456789abcdef0123', $o5);
-tr_q("UPDATE ai_tro_connexions SET url = 'http://exemple.com/api/v1/marketing' WHERE type = 'marketing'");
+tr_q("UPDATE ai_tro_connexions SET url = 'http://exemple.com/api/v1/marketing' WHERE client_id = ? AND type = 'marketing'", [tr_client()]);
 [$c6, $o6] = $cli(['liste']);
 ok('CLI : une adresse modifiée en base, hors de l\'outil, est signalée dans la liste (et la connexion ignorée)', $c6 === 0 && str_contains($o6, 'adresse refusée')
     && tr_connexion('marketing') === null, $o6);

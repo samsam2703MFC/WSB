@@ -6,9 +6,12 @@
 //  client actif, sinon 401), d'un sous-agent (celui de sa mission) et d'une tâche de fond (chaque client à part), les
 //  scripts de l'exploitant (bin/plateforme.php, bin/connexion.php --client=) ; puis (tâche 3) une question, une action,
 //  une mission, une entrée de mémoire, une API ou une version du caractère d'un autre client, visée par son numéro, répond
-//  comme une ligne absente (404 ou sans effet). SQLite temporaire, port 18952.
-//  La garde est stricte ici (elle refuse) ; le site de test et les scripts qui passent par les requêtes d'avant le
-//  client (tâches 3 et 4) tournent en journal, comme le reste de la suite jusqu'à la tâche 4.
+//  comme une ligne absente (404 ou sans effet) ; (tâche 4) de même pour une affiche, une personne, un savoir, un contrôle,
+//  une API du back office, et une connexion ; le durcissement de la garde (table inconnue, client « actif » seulement,
+//  réglages d'un autre client, panne de la base dite comme telle, transaction annulée chez chaque client, clé inconnue
+//  jamais répétée, les listes de la plateforme en un seul fichier). SQLite temporaire, ports 18952 et 18953.
+//  La garde est stricte partout (ce processus, le site de test, les scripts) ; le mode journal n'est essayé qu'une fois,
+//  exprès, et son garde.log effacé ensuite.
 //      php tests/garde_client.php
 // ============================================================================
 declare(strict_types=1);
@@ -21,7 +24,7 @@ function ok(string $quoi, bool $vrai, string $detail = ''): void {
 }
 $tmp = tr_test_config('garde_client', false);   // sans client : ce test crée les siens
 $ps = 18952;
-tr_test_serveur(dirname(__DIR__) . '/public', $ps, $tmp);   // le site, en journal (l'environnement de tr_test_config)
+tr_test_serveur(dirname(__DIR__) . '/public', $ps, $tmp);   // le site, en strict (l'environnement de tr_test_config)
 require dirname(__DIR__) . '/src/tout.php';
 
 $refus = function (callable $f, string $classe, string $mot = ''): bool {
@@ -109,6 +112,7 @@ putenv('TROOPER_GARDE_CLIENT=strict');
 $journal = (string) @file_get_contents(tr_donnees() . '/garde.log');
 ok('en journal : la requête passe, et garde.log dit d\'où elle vient', !$lev && count($l) === 2 && str_contains($journal, 'tests/garde_client.php:')
     && str_contains($journal, 'SELECT * FROM ai_tro_memoire'), $journal);
+@unlink(tr_donnees() . '/garde.log');   // l'essai du journal, voulu : la suite finit avec garde.log vide
 
 echo "Les réglages du client et de la plateforme\n";
 tr_reglage_ecrire('langue', 'fr-BE');
@@ -172,12 +176,12 @@ ok('une mission sans client (0), d\'un client suspendu ou absent : en erreur, «
 [$c, $o, $e] = $cli('worker.php', ['mots']);
 [$c2, $o2, $e2] = $cli('worker.php', ['diag']);
 ok('mots, diag : refusés sans client (« aucun client »)', $c !== 0 && $c2 !== 0 && str_contains($e, 'aucun client') && str_contains($e2, 'aucun client') && $o === '' && $o2 === '', "$c $o $e");
-[$c, $o, $e] = $cli('worker.php', ['rapports', '2'], '', 'journal');
+[$c, $o, $e] = $cli('worker.php', ['rapports', '2']);
 ok('rapports pour un client suspendu : refusé', $c !== 0 && str_contains($e, 'client absent ou suspendu') && !str_contains($o, 'rapports :'), "$c $o $e");
 $statut(2, 'actif');
-[$c, $o, $e] = $cli('worker.php', ['rapports'], '', 'journal');
+[$c, $o, $e] = $cli('worker.php', ['rapports']);
 ok('rapports sans client : chaque client actif, à part', $c === 0 && str_contains($o, 'client 1 : rapports') && str_contains($o, 'client 2 : rapports'), "$c $o $e");
-[$c, $o, $e] = $cli('worker.php', ['rapports', '1'], '', 'journal');
+[$c, $o, $e] = $cli('worker.php', ['rapports', '1']);
 ok('rapports pour un client donné : lui seul', $c === 0 && str_starts_with($o, 'rapports') && !str_contains($o, 'client 2'), "$c $o $e");
 $c3 = tr_client_creer('Client 3', 'client-3');
 tr_client_fixer(1);
@@ -204,10 +208,10 @@ ok('plateforme.php ecrire : seulement une clé de la plateforme, et jamais la va
 [$c, $o, $e] = $cli('plateforme.php', ['liste']);
 ok('plateforme.php liste : réglée ou absente, jamais la valeur', $c === 0 && preg_match('/anthropic\.cle : réglée/u', $o) && preg_match('/anthropic\.espace : absente/u', $o)
     && !str_contains($o, 'sk-ant') && !str_contains($o, 'el-plateforme') && !str_contains($o, '250'), "$c $o $e");
-[$c, $o, $e] = $cli('connexion.php', ['liste'], '', 'journal');
+[$c, $o, $e] = $cli('connexion.php', ['liste']);
 ok('connexion.php sans --client, plusieurs clients actifs : refusé clairement', $c === 1 && str_contains($e, 'plusieurs clients') && str_contains($e, '--client='), "$c $o $e");
-[$c, $o, $e] = $cli('connexion.php', ['--client=client-2', 'liste'], '', 'journal');
-[$c2, $o2, $e2] = $cli('connexion.php', ['liste', '--client=inconnu'], '', 'journal');
+[$c, $o, $e] = $cli('connexion.php', ['--client=client-2', 'liste']);
+[$c2, $o2, $e2] = $cli('connexion.php', ['liste', '--client=inconnu']);
 ok('connexion.php --client=<slug> : ce client ; un slug inconnu : refusé', $c === 0 && str_contains($o, 'aucune connexion') && $c2 === 1 && str_contains($e2, 'client inconnu'), "$c $o $e / $c2 $e2");
 
 echo "Une ligne d'un autre client répond comme une ligne absente (tâche 3)\n";
@@ -263,6 +267,186 @@ ok('tr_question, tr_missions_liste, le contexte : rien du client 1 chez le clien
 tr_client_fixer(1);
 ok('… et chez le client 1, tout est là', (string) (tr_question($q1)['parole'] ?? '') === 'réponse du client 1'
     && in_array($mis1, array_map('intval', array_column(tr_missions_liste(), 'id')), true) && (int) tr_val("SELECT COUNT(*) FROM ai_tro_actions WHERE client_id = ? AND statut = 'attente'", [tr_client()]) === 1);
+
+echo "Une ligne d'un autre client répond comme une ligne absente (tâche 4 : affiche, back office, dépôts, connexions, session)\n";
+// Le client 1 : une personne (franchisé), son PDG et sa session ($cookie1), une leçon proposée, un contrôle, une affiche
+// avec son fichier, un dépôt, une question d'activité. Le PDG du client 2 ($cookie2) les vise par leur numéro.
+tr_client_fixer(1);
+$pers1 = tr_personne_ecrire(['nom' => 'Franchisé du 1', 'telephone' => '+32470000101', 'profil' => 'franchise', 'actif' => 1]);
+$pdg1 = tr_inserer('ai_tro_personnes', ['nom' => 'Dirigeant du 1', 'telephone' => '+32470000102', 'profil' => 'pdg', 'realm' => 'admin',
+    'magasins' => '[]', 'fonctions_plus' => '[]', 'fonctions_moins' => '[]', 'actif' => 1, 'cree' => tr_maintenant()]);
+$secret1 = bin2hex(random_bytes(24));
+$s1 = tr_inserer('ai_tro_sessions', ['personne_id' => $pdg1, 'empreinte' => hash('sha256', $secret1), 'realm' => 'admin', 'jeton' => '',
+    'renouvellement' => '', 'jeton_expire' => 0, 'expire' => date('Y-m-d H:i:s', time() + 3600), 'cree' => tr_maintenant(), 'vu' => tr_maintenant()]);
+$cookie1 = "troop_s=$s1.$secret1";
+$sav1 = tr_savoir_ajouter('recruteur', 'lecon', '', 'Leçon du client 1.', 'test', 'pdg');
+$ctlChamps = ['poste' => 'recruteur', 'source' => 'cockpit', 'chemin' => '/ventes/semaines?shop={shop}&vue=semaine&n=2', 'operateur' => '>', 'valeur' => '1',
+    'si_oui_action' => 'rien', 'si_non_action' => 'rien'];
+$ctl1 = tr_controle_ecrire(['question' => 'Contrôle du client 1 ?'] + $ctlChamps);
+$fichierAff = 'affiches/20261204-120000-abcdef01';
+@mkdir(tr_donnees('affiches'), 0770, true);
+file_put_contents(tr_donnees() . "/$fichierAff.pdf", '%PDF-1.4 affiche du client 1');
+$aff1 = tr_inserer('ai_tro_actions', ['genre' => 'affiche', 'titre' => 'Affiche du client 1', 'statut' => 'fait', 'params' => json_encode(['fichier' => $fichierAff, 'titre' => 'Affiche du client 1']),
+    'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+$dep1 = tr_inserer('ai_tro_depots', ['nom_complet' => 'client-un/depot-du-1', 'compte' => 'client-un', 'nom' => 'depot-du-1', 'actif' => 1, 'maj' => tr_maintenant()]);
+tr_inserer('ai_tro_questions', ['texte' => 'Activité du franchisé du client 1', 'statut' => 'repondu', 'personne_id' => $pers1, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+tr_client_fixer(2);
+// une question du client 2 au numéro de personne du franchisé du client 1 : la jointure ne doit pas les marier
+tr_inserer('ai_tro_questions', ['texte' => 'Question du client 2, personne au numéro du client 1', 'statut' => 'repondu', 'personne_id' => $pers1, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+
+[$c, $j] = $http('GET', "affiche.php?id=$aff1", null, $cookie1);
+ok('affiche.php?id= : le PDG du client 1 ouvre son affiche (200)', $c === 200, "HTTP $c");
+[$c, $j] = $http('GET', "affiche.php?id=$aff1", null, $cookie2);
+[$cx, $jx] = $http('GET', 'affiche.php?id=999999', null, $cookie2);
+ok('affiche.php?id= d\'une affiche du client 1, par le client 2 : 404 « affiche introuvable », comme une affiche absente', $c === 404 && $cx === 404 && $j === $jx
+    && ($j['erreur'] ?? '') === 'affiche introuvable', json_encode([$c, $j, $cx, $jx]));
+
+$admin = fn(array $corps) => $http('POST', 'admin.php', $corps, $cookie2);
+[$c, $j] = $admin(['op' => 'personne', 'id' => $pers1, 'nom' => 'Repris par le client 2', 'telephone' => '+32470000101', 'profil' => 'franchise', 'actif' => 1]);
+[$cx, $jx] = $admin(['op' => 'personne', 'id' => 999999, 'nom' => 'Repris par le client 2', 'telephone' => '+32470000101', 'profil' => 'franchise', 'actif' => 1]);
+ok('back office : la personne du client 1 est « personne inconnue » pour le client 2, comme une personne absente ; rien ne change', $c === 422 && $j === $jx
+    && ($j['erreur'] ?? '') === 'personne inconnue' && tr_val_brut('SELECT nom FROM ai_tro_personnes WHERE id = ?', [$pers1]) === 'Franchisé du 1', json_encode([$j, $jx]));
+[$c, $j] = $admin(['op' => 'savoir_valider', 'id' => $sav1]);
+[$cx, $jx] = $admin(['op' => 'savoir_valider', 'id' => 999999]);
+$admin(['op' => 'savoir_refuser', 'id' => $sav1]);
+$admin(['op' => 'savoir_partage', 'id' => $sav1, 'partage' => true]);
+ok('… sa leçon : « proposition inconnue » à valider, sans effet à refuser ou partager', $c === 422 && $j === $jx && ($j['erreur'] ?? '') === 'proposition inconnue'
+    && tr_un_brut('SELECT statut, partage FROM ai_tro_savoir WHERE id = ?', [$sav1]) == ['statut' => 'propose', 'partage' => 0], json_encode([$j, $jx]));
+[$c, $j] = $admin(['op' => 'controle_tester', 'id' => $ctl1]);
+[$cx, $jx] = $admin(['op' => 'controle_tester', 'id' => 999999]);
+[$c2, $j2] = $admin(['op' => 'ctrl_ponderation', 'id' => $ctl1, 'poids' => 5, 'haut' => 100, 'bas' => 50]);
+[$c2x, $j2x] = $admin(['op' => 'ctrl_ponderation', 'id' => 999999, 'poids' => 5, 'haut' => 100, 'bas' => 50]);
+[$c3, $j3] = $admin(['op' => 'controle', 'id' => $ctl1, 'question' => 'Repris par le client 2 ?'] + $ctlChamps);
+$admin(['op' => 'controle_supprimer', 'id' => $ctl1]);
+ok('… son contrôle : « contrôle inconnu » à tester (404), à pondérer ou à réécrire (422), comme un contrôle absent ; il n\'est pas supprimé',
+    $c === 404 && $j === $jx && ($j['erreur'] ?? '') === 'contrôle inconnu' && $c2 === 422 && $j2 === $j2x && ($j2['erreur'] ?? '') === 'contrôle inconnu'
+    && $c3 === 422 && ($j3['erreur'] ?? '') === 'contrôle inconnu'
+    && tr_val_brut('SELECT question FROM ai_tro_controles WHERE id = ?', [$ctl1]) === 'Contrôle du client 1 ?', json_encode([$j, $jx, $j2, $j2x, $j3]));
+[$c, $j] = $http('GET', 'admin.php', null, $cookie2);
+$activite = array_column((array) ($j['activite'] ?? []), 'texte');
+ok('le back office du client 2 : ni les personnes, ni les contrôles, ni les leçons, ni l\'activité du client 1 ; la jointure tient le client des deux côtés',
+    $c === 200 && !in_array($pers1, array_column((array) ($j['acces']['personnes'] ?? []), 'id'), true)
+    && !in_array($ctl1, array_column((array) ($j['controles'] ?? []), 'id'), true)
+    && !in_array($sav1, array_map('intval', array_column((array) ($j['formation']['recruteur']['propositions'] ?? []), 'id')), true)
+    && !in_array('Activité du franchisé du client 1', $activite, true) && !in_array('Question du client 2, personne au numéro du client 1', $activite, true),
+    json_encode([$c, $activite]));
+ok('… et le client 2 n\'a rien écrit pour ce contrôle dans ses propres réglages', !str_contains((string) tr_reglage('humeurs.ctrl', ''), "\"$ctl1\""));
+
+[$c, $j] = $http('POST', 'depots.php', ['op' => 'api', 'id' => $api1, 'nom' => 'API reprise par le client 2'], $cookie2);
+[$cx, $jx] = $http('POST', 'depots.php', ['op' => 'api', 'id' => 999999, 'nom' => 'API reprise par le client 2'], $cookie2);
+ok('dépôts : l\'API du client 1 par son numéro, 404 « API inconnue » comme une API absente ; elle ne change pas', $c === 404 && $j === $jx && ($j['erreur'] ?? '') === 'API inconnue'
+    && tr_val_brut('SELECT nom FROM ai_tro_api WHERE id = ?', [$api1]) === 'API du client 1', json_encode([$j, $jx]));
+[$c, $j] = $http('GET', 'depots.php', null, $cookie2);
+ok('… la liste du client 2 : ni l\'API ni le dépôt du client 1', $c === 200 && !in_array($api1, array_map('intval', array_column((array) ($j['api'] ?? []), 'id')), true)
+    && !in_array($dep1, array_map('intval', array_column((array) ($j['depots'] ?? []), 'id')), true), json_encode($j));
+
+// En processus : la session, les personnes, les dépôts, les connexions.
+$_COOKIE = ['troop_s' => "$s1.$secret1"];
+ok('la session du client 1, lue chez le client 2 : aucune', tr_session() === null);
+$_COOKIE = [];
+ok('tr_personne, tr_personnes, tr_depot : rien du client 1 chez le client 2', tr_personne($pers1) === null && !in_array($pers1, array_column(tr_personnes(), 'id'), true)
+    && $refus(fn() => tr_depot('client-un/depot-du-1'), InvalidArgumentException::class, 'dépôt inconnu'));
+tr_client_fixer(1);
+tr_connexion_ecrire('cockpit', 'https://cockpit-du-client-1.exemple.test/api', ['url_formation' => 'https://cockpit-du-client-1.exemple.test/formation'], 'jeton-du-client-1-0123456789abcdef');
+tr_client_fixer(2);
+ok('tr_connexion du client 2 ne rend jamais celle du client 1 (ni le cockpit, ni sa Formation, ni dans la liste)', tr_connexion('cockpit') === null
+    && !tr_a_connexion('formation') && tr_connexions_liste() === [] && $refus(fn() => tr_service('cockpit', 'GET', '/stores'), RuntimeException::class, 'pas de connexion'));
+tr_connexion_ecrire('cockpit', 'https://cockpit-du-client-2.exemple.test/api', [], 'jeton-du-client-2-0123456789abcdef');
+$cx2 = tr_connexion('cockpit');
+tr_client_fixer(1);
+$cx1 = tr_connexion('cockpit');
+ok('chacun sa connexion du même type (clé unique client, type, nom) : chacun lit la sienne, son jeton', ($cx2['url'] ?? '') === 'https://cockpit-du-client-2.exemple.test/api'
+    && ($cx2['jeton'] ?? '') === 'jeton-du-client-2-0123456789abcdef' && ($cx1['url'] ?? '') === 'https://cockpit-du-client-1.exemple.test/api'
+    && ($cx1['jeton'] ?? '') === 'jeton-du-client-1-0123456789abcdef' && (int) tr_val_brut("SELECT COUNT(*) FROM ai_tro_connexions WHERE type = 'cockpit'") === 2);
+
+echo "Le durcissement de la garde (tâche 4)\n";
+// 1. un client n'est admis que « actif » (la même règle que tr_clients_actifs)
+$statut(3, 'en_pause');
+ok('un client ni actif ni suspendu (« en_pause ») : refusé, « client absent ou suspendu », hors des actifs', $refus(fn() => tr_client_fixer(3), TrClientRefuse::class, 'client absent ou suspendu')
+    && !in_array(3, tr_clients_actifs(), true) && tr_client() === 1);
+$statut(3, '');
+ok('… un statut vide aussi', $refus(fn() => tr_client_fixer(3), TrClientRefuse::class, 'client absent ou suspendu'));
+$statut(3, 'actif');
+// 2. une table ai_tro_ inconnue de la garde : refusée, client_id ou pas, en strict comme en journal
+ok('une table inconnue de la garde : refusée, même avec client_id', $refus(fn() => tr_tous('SELECT * FROM ai_tro_inconnue WHERE client_id = ?', [1]), LogicException::class, 'table inconnue de la garde : ai_tro_inconnue')
+    && $refus(fn() => tr_val('SELECT COUNT(*) FROM ai_tro_memoire m JOIN ai_tro_fantome f ON f.id = m.id WHERE m.client_id = ?', [1]), LogicException::class, 'ai_tro_fantome'));
+ok('… un nom avec un chiffre aussi ; une table d\'un client écrite en capitales reste une table d\'un client', $refus(fn() => tr_tous('SELECT * FROM ai_tro_memoire2 WHERE client_id = ?', [1]), LogicException::class, 'table inconnue de la garde : ai_tro_memoire2')
+    && $refus(fn() => tr_tous('SELECT * FROM AI_TRO_MESSAGES'), LogicException::class, 'requête sans client'));
+putenv('TROOPER_GARDE_CLIENT=journal');
+$inconnue = $refus(fn() => tr_tous('SELECT * FROM ai_tro_inconnue'), LogicException::class, 'table inconnue de la garde');
+putenv('TROOPER_GARDE_CLIENT=strict');
+ok('… en journal aussi (elle n\'est pas écrite au journal : elle est refusée)', $inconnue && !is_file(tr_donnees() . '/garde.log'));
+// 3. les réglages : le client courant ou la plateforme (0), jamais un autre client
+$langue2 = tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = 2 AND cle = 'langue'");
+ok('tr_reglage_de / tr_reglage_ecrire_de : un autre client que le courant est refusé, rien n\'est écrit', $refus(fn() => tr_reglage_de(2, 'langue'), LogicException::class, 'autre client')
+    && $refus(fn() => tr_reglage_ecrire_de(2, 'langue', 'xx'), LogicException::class, 'autre client') && $refus(fn() => tr_reglage_ecrire_de(99, 'langue', 'xx'), LogicException::class)
+    && tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = 2 AND cle = 'langue'") === $langue2 && !(int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_reglages WHERE client_id = 99'));
+ok('… le client courant et la plateforme restent admis', tr_reglage_de(1, 'langue') === 'fr-BE' && tr_reglage_de(0, 'anthropic.cle') === 'sk-ant-test-0000');
+// 4. le client courant ne se pose que dans src/client.php
+$poseurs = [];
+foreach (array_merge(glob(dirname(__DIR__) . '/src/*.php'), glob(dirname(__DIR__) . '/public/api/*.php'), glob(dirname(__DIR__) . '/bin/*.php')) as $f)
+    if (preg_match('/\btr_client_etat\(\s*[^)\s]/', (string) file_get_contents($f))) $poseurs[] = basename($f);
+ok('tr_client_etat n\'est appelée pour poser le client que dans src/client.php', $poseurs === ['client.php'], json_encode($poseurs));
+// 5. une panne de la base se dit « base de données indisponible », jamais « client absent ou suspendu » ni le texte de PDO.
+// Une copie de la base où ai_tro_clients est une vue qui casse dès qu'on lit le statut (SQLite : « malformed JSON ») :
+// son numéro par le slug se lit, la ligne entière (tr_client_fixer) lève une PDOException.
+tr_pdo()->exec("VACUUM INTO '$tmp/panne.sqlite'");
+$panne = new PDO("sqlite:$tmp/panne.sqlite", '', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$panne->exec('ALTER TABLE ai_tro_clients RENAME TO ai_tro_clients_vraie');
+$panne->exec("CREATE VIEW ai_tro_clients AS SELECT id, nom, slug, json_extract('{', '$') AS statut, langue_defaut, budget_mois_eur, cree, maj FROM ai_tro_clients_vraie");
+$panne->prepare("INSERT INTO ai_tro_missions (client_id, genre, titre, consigne, statut, cree, maj) VALUES (2, 'sousagent', 'mission en panne', 'rien', 'lance', ?, ?)")->execute([tr_maintenant(), tr_maintenant()]);
+$mPanne = (int) $panne->lastInsertId();
+file_put_contents("$tmp/config-panne.php", '<?php return ' . var_export(['dsn' => "sqlite:$tmp/panne.sqlite", 'user' => '', 'pass' => '', 'donnees' => "$tmp/donnees"], true) . ";\n");
+putenv("TROOPER_CONFIG=$tmp/config-panne.php");
+$sp = tr_test_serveur(dirname(__DIR__) . '/public', 18953, $tmp);
+[$cw, $ow, $ew] = $cli('worker.php', [(string) $mPanne]);
+[$ct, $ot, $et] = $cli('worker.php', ['rapports', '2']);
+[$cc, $oc, $ec] = $cli('connexion.php', ['--client=client-2', 'liste']);
+putenv("TROOPER_CONFIG=$tmp/config.php");
+$httpPanne = function (string $cookie) use ($sp): array {
+    $ch = curl_init($sp['url'] . '/api/etat.php');
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $cookie !== '' ? ["Cookie: $cookie"] : [], CURLOPT_TIMEOUT => 30]);
+    $r = (string) curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
+    return [$c, $r];
+};
+[$c, $r] = $httpPanne($cookie2);
+[$cx, $rx] = $httpPanne('');
+ok('la page, session du client 2, base en panne : 503 « base de données indisponible » (jamais 403 « client absent ou suspendu »), sans le texte de PDO',
+    $c === 503 && (json_decode($r, true)['erreur'] ?? '') === 'base de données indisponible' && !str_contains($r, 'SQLSTATE') && !str_contains($r, 'JSON'), "$c $r");
+ok('… sans session non plus : 503, sans détail', $cx === 503 && (json_decode($rx, true)['erreur'] ?? '') === 'base de données indisponible' && !str_contains($rx, 'SQLSTATE'), "$cx $rx");
+$mp = $panne->query("SELECT statut, erreur FROM ai_tro_missions WHERE id = $mPanne")->fetch(PDO::FETCH_ASSOC);
+ok('un sous-agent dont la base tombe en lisant son client : la mission passe en erreur « base de données indisponible », sans le texte de PDO',
+    $cw === 1 && $mp == ['statut' => 'erreur', 'erreur' => 'base de données indisponible'], json_encode([$cw, $mp]));
+ok('… worker.php rapports 2 : « client 2 : base de données indisponible », pas « client absent ou suspendu »', $ct === 1
+    && str_contains($et, 'client 2 : base de données indisponible') && !str_contains($et, 'suspendu'), "$ct $et");
+ok('… connexion.php --client=client-2 : un échec de la base, jamais « client « client-2 » suspendu »', $cc === 1 && str_contains($ec, 'échec') && !str_contains($ec, 'suspendu'), "$cc $ec");
+tr_test_arreter($sp);
+$panne = null;
+// 6. chez chaque client : la transaction laissée ouverte par une panne est annulée avant le client suivant
+$tx = fn(int $c) => (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_memoire WHERE client_id = ? AND titre = ?', [$c, "transaction du client $c"]);
+[$faits, $pannes] = tr_chez_chaque_client(function () {
+    tr_pdo()->beginTransaction();
+    tr_inserer('ai_tro_memoire', ['genre' => 'idee', 'titre' => 'transaction du client ' . tr_client(), 'cree' => tr_maintenant()]);
+    if (tr_client() === 2) throw new RuntimeException('panne au milieu');
+    tr_pdo()->commit();
+    return 'fait';
+});
+ok('une panne au milieu d\'une transaction chez le client 2 : annulée (rien d\'écrit chez lui), les clients suivants passent et écrivent les leurs',
+    $pannes === ['client 2 : échec : panne au milieu'] && $faits === ['client 1 : fait', 'client 3 : fait', 'client 4 : fait'] && $tx(2) === 0 && $tx(1) === 1 && $tx(3) === 1
+    && !tr_pdo()->inTransaction() && tr_client() === 1, json_encode([$faits, $pannes]));
+// 7. bin/plateforme.php ecrire : un nom de clé inconnu n'est pas répété (une valeur collée à sa place)
+[$c, $o, $e] = $cli('plateforme.php', ['ecrire', 'sk-ant-api03-collee-par-erreur-4242'], "\n");
+[$c2, $o2, $e2] = $cli('plateforme.php', ['ecrire', 'el0123456789abcdefcolleeparerreur'], "\n");
+ok('plateforme.php ecrire <valeur collée à la place du nom> : « clé inconnue », sortie 2, la valeur jamais répétée', $c === 2 && $c2 === 2 && str_contains($e, 'clé inconnue')
+    && !str_contains($o . $e, 'collee-par-erreur') && !str_contains($o2 . $e2, 'colleeparerreur'), "$e / $e2");
+ok('… ni par tr_plateforme_cle_saisir', $refus(fn() => tr_plateforme_cle_saisir('el0123456789abcdefcolleeparerreur', 'x'), InvalidArgumentException::class, 'clé inconnue')
+    && (function () { try { tr_plateforme_cle_saisir('el0123456789abcdefcolleeparerreur', 'x'); } catch (Throwable $e) { return !str_contains($e->getMessage(), 'colleeparerreur'); } return false; })());
+// 8. les deux listes de la plateforme : un seul fichier
+$defs = [];
+foreach (glob(dirname(__DIR__) . '/src/*.php') as $f)
+    if (preg_match_all('/^const (TR_REGLAGES_PLATEFORME(?:_SECRETS)?) =/m', (string) file_get_contents($f), $m)) foreach ($m[1] as $n) $defs[$n][] = basename($f);
+ok('TR_REGLAGES_PLATEFORME et TR_REGLAGES_PLATEFORME_SECRETS : une définition chacune, toutes deux dans base.php ; les secrets sont des clés de la plateforme',
+    $defs === ['TR_REGLAGES_PLATEFORME' => ['base.php'], 'TR_REGLAGES_PLATEFORME_SECRETS' => ['base.php']] && !array_diff(TR_REGLAGES_PLATEFORME_SECRETS, TR_REGLAGES_PLATEFORME), json_encode($defs));
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

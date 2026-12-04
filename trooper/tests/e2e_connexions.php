@@ -63,7 +63,7 @@ echo "Les connexions semées\n";
 $cx = tr_connexions_liste();
 ok('cockpit, landing, marketing, social : actives, avec leur jeton', array_column($cx, 'type') === ['cockpit', 'landing', 'marketing', 'social']
     && !array_filter($cx, fn($c) => !$c['actif'] || $c['jeton'] !== 'oui'), json_encode($cx));
-ok('le jeton est chiffré en base, jamais en clair', !str_contains(json_encode(tr_tous('SELECT * FROM ai_tro_connexions')), 'jeton-trooper'));
+ok('le jeton est chiffré en base, jamais en clair', !str_contains(json_encode(tr_tous_brut('SELECT * FROM ai_tro_connexions')), 'jeton-trooper'));   // toute la base, exprès
 
 echo "cockpit_lire, de bout en bout (faux Claude → Troop → faux cockpit)\n";
 $vider();
@@ -161,20 +161,20 @@ ok('un 302 du cockpit est rendu tel quel, pas suivi : le jeton ne part pas aille
 ok('… et Claude lit « HTTP 302 », sans la page d\'arrivée', str_starts_with($t, 'HTTP 302') && $socialJ() === [], $t);
 
 echo "Une adresse trafiquée en base ne vaut rien\n";
-tr_q("UPDATE ai_tro_connexions SET url = 'http://exemple.com/consulant_bo/api/cockpit' WHERE type = 'cockpit'");
+tr_q("UPDATE ai_tro_connexions SET url = 'http://exemple.com/consulant_bo/api/cockpit' WHERE client_id = ? AND type = 'cockpit'", [tr_client()]);
 ok('http vers un hôte public : la connexion compte comme absente (cockpit et Formation)', tr_connexion('cockpit') === null && !tr_a_connexion('cockpit') && !tr_a_connexion('formation'));
 ok('… plus d\'outil cockpit_lire, et tr_service refuse', !in_array('cockpit_lire', $noms(), true) && $refus(fn() => tr_service('cockpit', 'GET', '/stores'), RuntimeException::class, 'pas de connexion'));
-tr_q("UPDATE ai_tro_connexions SET url = 'https://a:b@exemple.com/api/v1/social' WHERE type = 'social'");
+tr_q("UPDATE ai_tro_connexions SET url = 'https://a:b@exemple.com/api/v1/social' WHERE client_id = ? AND type = 'social'", [tr_client()]);
 ok('des identifiants dans l\'adresse du Social : absente, son hôte n\'est pas admis pour les images', tr_connexion('social') === null && !tr_visuel_hote_admis('exemple.com'));
 tr_test_semer_connexions($pk); $social();
-tr_q("UPDATE ai_tro_connexions SET config = ? WHERE type = 'cockpit'", [json_encode(['url_formation' => 'http://exemple.com/formation/api/cockpit'])]);
+tr_q("UPDATE ai_tro_connexions SET config = ? WHERE client_id = ? AND type = 'cockpit'", [json_encode(['url_formation' => 'http://exemple.com/formation/api/cockpit']), tr_client()]);
 ok('une url_formation trafiquée : la Formation est absente, le cockpit reste', tr_connexion('formation') === null && tr_a_connexion('cockpit')
     && !in_array('formation_ecrire', $noms(), true) && in_array('cockpit_lire', $noms(), true));
-tr_q("UPDATE ai_tro_connexions SET config = ? WHERE type = 'social'", [json_encode(['ds_url' => 'http://exemple.com/'])]);
+tr_q("UPDATE ai_tro_connexions SET config = ? WHERE client_id = ? AND type = 'social'", [json_encode(['ds_url' => 'http://exemple.com/']), tr_client()]);
 ok('un ds_url trafiqué : ignoré (pas d\'hôte admis pour lui)', !isset(tr_connexion('social')['ds_url']) && !tr_visuel_hote_admis('exemple.com'));
 tr_test_semer_connexions($pk); $social();
 $l = tr_connexions_liste();
-tr_q("UPDATE ai_tro_connexions SET url = 'http://exemple.com/landing' WHERE type = 'landing'");
+tr_q("UPDATE ai_tro_connexions SET url = 'http://exemple.com/landing' WHERE client_id = ? AND type = 'landing'", [tr_client()]);
 $l2 = array_column(tr_connexions_liste(), null, 'type');
 ok('Landing en http vers un hôte public : absente, son hôte n\'est pas admis pour les images, et la liste de l\'opérateur le dit (adresse refusée)',
     tr_connexion('landing') === null && !tr_visuel_hote_admis('exemple.com') && ($l2['landing']['permise'] ?? true) === false
@@ -192,7 +192,7 @@ ok('une espace ou un caractère hors ASCII : refusé', $sans('jeton trooper 0123
 ok('… la connexion garde son jeton', (tr_connexion('cockpit')['jeton'] ?? '') === TR_TEST_JETON);
 
 echo "Sans connexion, plus d'outil ; un jeton faux ou absent : refusé en clair\n";
-tr_q("UPDATE ai_tro_connexions SET actif = 0 WHERE type = 'cockpit'");
+tr_q("UPDATE ai_tro_connexions SET actif = 0 WHERE client_id = ? AND type = 'cockpit'", [tr_client()]);
 ok('sans cockpit, plus d\'outil cockpit_lire', !in_array('cockpit_lire', array_column(tr_outils('troop'), 'name'), true));
 ok('… ni Formation, ni photos des tâches, ni bibliothèque', !array_intersect(['formation_lire', 'formation_ecrire', 'photos_taches'], $noms()) && tr_api_bibliotheque() === []);
 [$t, $e] = tr_outil_executer('cockpit_lire', ['chemin' => '/stores'], $ctx);

@@ -16,7 +16,11 @@ tr_api(function () {
                 foreach (['nom', 'role', 'base_url', 'doc_url', 'cle_ou', 'notes', 'en_tete', 'prefixe'] as $k) if (isset($in[$k])) $l[$k] = trim((string) $in[$k]);
                 if (isset($in['lecture'])) $l['lecture'] = $in['lecture'] ? 1 : 0;
                 if (isset($l['base_url']) && $l['base_url'] !== '' && !preg_match('~^https://~', $l['base_url'])) tr_erreur('adresse https attendue');
-                if (!empty($in['id'])) tr_maj('ai_tro_api', (int) $in['id'], $l);
+                if (!empty($in['id'])) {
+                    // une API d'un autre client : inconnue, comme un numéro qui n'existe pas
+                    if (!tr_un('SELECT id FROM ai_tro_api WHERE id = ? AND client_id = ?', [(int) $in['id'], tr_client()])) tr_erreur('API inconnue', 404);
+                    tr_maj('ai_tro_api', (int) $in['id'], $l);
+                }
                 elseif (!empty($l['nom'])) tr_inserer('ai_tro_api', $l + ['source' => 'manuel']);
                 else tr_erreur('nom obligatoire');
                 break;
@@ -24,9 +28,9 @@ tr_api(function () {
             default: tr_erreur('opération inconnue');
         }
     }
-    $api = tr_tous('SELECT * FROM ai_tro_api ORDER BY nom');
+    $api = tr_tous('SELECT * FROM ai_tro_api WHERE client_id = ? ORDER BY nom', [tr_client()]);
     foreach ($api as &$a) $a['cle_reglee'] = (string) tr_reglage('api.' . $a['id'] . '.cle', '') !== '';
     tr_json(['mission' => $mission, 'jetons' => count(tr_jetons_github()),
-        'depots' => tr_tous('SELECT id, nom_complet, compte, nom, description, langage, prive, branche, pousse, instantane, fichiers, resume, audit_maj FROM ai_tro_depots WHERE actif = 1 ORDER BY pousse DESC'),
+        'depots' => tr_tous('SELECT id, nom_complet, compte, nom, description, langage, prive, branche, pousse, instantane, fichiers, resume, audit_maj FROM ai_tro_depots WHERE client_id = ? AND actif = 1 ORDER BY pousse DESC', [tr_client()]),
         'api' => $api]);
 });

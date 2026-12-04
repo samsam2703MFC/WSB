@@ -82,7 +82,7 @@ function tr_rapport_appels(string $role, string $frequence): array {
         $out[] = ['quand' => 'chaque rapport', 'methode' => 'GET', 'route' => '/api/cockpit/rapports/run/{id}', 'corps' => '',
             'pourquoi' => 'lire son HTML, remis en tableaux pour le poste'];
     }
-    foreach (tr_tous("SELECT question, source, chemin, heure, actif FROM ai_tro_controles WHERE poste = ? ORDER BY id", [$role]) as $c) {
+    foreach (tr_tous("SELECT question, source, chemin, heure, actif FROM ai_tro_controles WHERE client_id = ? AND poste = ? ORDER BY id", [tr_client(), $role]) as $c) {
         $out[] = ['quand' => ($c['heure'] !== '' && $c['heure'] !== null ? 'chaque jour à ' . $c['heure'] : 'avec le rapport') . ((int) $c['actif'] ? '' : ' (inactif)'),
             'methode' => 'GET', 'route' => ($c['source'] === 'social' ? '/social' : '/api/cockpit') . $c['chemin'], 'corps' => '', 'pourquoi' => 'contrôle : ' . $c['question']];
     }
