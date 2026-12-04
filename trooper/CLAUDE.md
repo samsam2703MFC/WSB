@@ -43,7 +43,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   `url_formation`), en-tête `X-Trooper-Jeton`, `User-Agent: trooper`, sans redirection ; jamais de cookie du siège.
   Adresses : `https://`, ou `http://` vers 127.0.0.1 / localhost (tests), sans identifiants (`tr_url_permise`, à
   l'enregistrement et à l'appel). Un outil n'existe que si sa connexion est là (`tr_a_connexion`) ; sans elle : « pas de
-  connexion au cockpit pour ce compte » ; un 401 se dit « connexion … refusée » (`tr_service_resultat`). Saisie sur le
+  connexion au cockpit pour ce compte » ; un 401 ou un 403 se dit « connexion … refusée » (`tr_service_resultat` pour
+  Claude, `tr_connexion_refus` pour l'écran), jamais « Magasin inconnu », une liste vide ni un « HTTP 401 » nu : la liste
+  des magasins (`tr_ctrl_magasins($code)`), les photos, les contrôles, les écritures de la Formation. Saisie sur le
   serveur : `php bin/connexion.php ecrire <type> <url> [cle=valeur …]` (jeton lu sur l'entrée standard, jamais en
   argument), `php bin/connexion.php liste` (jamais le jeton). Retirées : `TROOPER_COCKPIT_URL`, `TROOPER_COCKPIT_CHEMIN`,
   `TROOPER_MARKETING_URL`, `TROOPER_MARKETING_JETON_FICHIER`, `TROOPER_LANDING_URL`, `TROOPER_SOCIAL_URL`,

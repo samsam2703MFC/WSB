@@ -269,11 +269,14 @@ function tr_outil_photos(): array {
 
 /** Les photos des tâches d'un magasin, en blocs pour Claude : [blocs, erreur ?]. */
 function tr_photos_taches(array $in): array {
-    $m = trim((string) ($in['magasin'] ?? '')); $mags = tr_ctrl_magasins(); $shop = null;
+    $m = trim((string) ($in['magasin'] ?? '')); $mags = tr_ctrl_magasins($cm); $shop = null;
+    // le cockpit refuse (jeton, route fermée) : le dire, pas « Magasin inconnu »
+    if (!$mags && tr_connexion_refus('cockpit', $cm) !== null) return tr_service_resultat('cockpit', $cm, '');
     foreach ($mags as $s) if ((string) $s['id'] === $m || ($m !== '' && mb_stripos($s['nom'], $m) !== false)) { $shop = $s; break; }
     if (!$shop) return ['Magasin inconnu : ' . ($mags ? implode(', ', array_map(fn($s) => $s['id'] . ' ' . $s['nom'], $mags)) : 'liste des magasins illisible'), true];
     $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($in['date'] ?? '')) ? (string) $in['date'] : date('Y-m-d', strtotime('-1 day'));
     [$code, $r] = tr_cockpit_api('GET', '/pwa/tasks/photos', ['shop' => (string) $shop['id'], 'date' => $date], null, 'cockpit', 60);
+    if (tr_connexion_refus('cockpit', $code) !== null) return tr_service_resultat('cockpit', $code, '');
     $j = json_decode($r, true);
     if ($code !== 200 || !is_array($j)) return ["Photos illisibles (HTTP $code).", true];
     $mot = mb_strtolower(trim((string) ($in['contient'] ?? ''))); $seul = (string) ($in['seulement'] ?? 'toutes');
@@ -353,6 +356,15 @@ function tr_cockpit_api(string $methode, string $chemin, array $params = [], $co
         return tr_service('cockpit', 'GET', tr_chemin_cockpit($chemin), $params, null, $delai);
     }
     return tr_service('formation', $methode, tr_chemin_formation($chemin), $params, $corps, $delai);
+}
+
+/** Une écriture de la Formation confirmée par le PDG à l'écran (la suppression en attente, `questions.php`) : « METHODE
+ *  chemin → HTTP code », ou une RuntimeException qui dit le refus en clair (jeton, route fermée), pas un « HTTP 401 » nu. */
+function tr_formation_confirmee(array $p): string {
+    $quoi = "{$p['methode']} {$p['chemin']}";
+    [$code, $rep] = tr_cockpit_api((string) $p['methode'], (string) $p['chemin'], [], $p['corps'] ?? null);
+    if ($code >= 400) throw new RuntimeException("$quoi → " . (tr_connexion_refus('formation', $code) ?? "HTTP $code " . mb_substr(tr_sans_secret($rep), 0, 200)));
+    return "$quoi → HTTP $code";
 }
 
 /**
@@ -716,8 +728,9 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 [$code, $rep] = tr_cockpit_api($m, $chemin, [], $corps);
                 tr_inserer('ai_tro_actions', ['question_id' => $ctx['question_id'] ?? null, 'mission_id' => $ctx['mission_id'] ?? null, 'genre' => 'formation',
                     'titre' => mb_substr('Formation : ' . $txt('pourquoi'), 0, 255), 'params' => $params, 'statut' => $code < 400 ? 'fait' : 'erreur',
-                    'resultat' => "$m $chemin → HTTP $code", 'signale' => 1, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
-                return ["$m $chemin → HTTP $code\n" . tr_couper(tr_sans_secret($rep), 8000), $code >= 400];
+                    'resultat' => "$m $chemin → " . (tr_connexion_refus('formation', $code) ?? "HTTP $code"), 'signale' => 1, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+                [$t, $err] = tr_service_resultat('formation', $code, $rep, 8000);   // un refus (jeton, route fermée) dit en clair
+                return ["$m $chemin → $t", $err];
             }
             case 'enregistrer_audit': {
                 $d = tr_depot($txt('depot'));

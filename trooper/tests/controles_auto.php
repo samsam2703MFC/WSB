@@ -109,5 +109,26 @@ $l = tr_controle_verifier($g[2], true);
 $al = tr_un("SELECT * FROM ai_tro_questions WHERE genre = 'alerte' AND texte LIKE '%rendues%'");
 ok('« rendues ? » : Waterloo, 1 photo jamais rendue → une notification au PDG', $al && $al['parole'] === 'Waterloo : 1 photo(s) de tâche d\'hier jamais rendue(s).' && (int) $al['personne_id'] === 0, json_encode($al, JSON_UNESCAPED_UNICODE));
 
+echo "Un refus du cockpit, dit en clair (pas « Magasin inconnu », pas un « HTTP 401 » nu)\n";
+[$t, $er] = tr_outil_executer('photos_taches', (object) ['magasin' => 'Waterloo'], []);
+ok('photos_taches, la route des photos fermée à Trooper (403) : « connexion au cockpit refusée pour cette route »', $er && str_contains($t, 'connexion au cockpit refusée pour cette route'), $t);
+tr_connexion_ecrire('cockpit', "http://127.0.0.1:$pk/consulant_bo/api/cockpit", ['url_formation' => "http://127.0.0.1:$pk/formation/api/cockpit"], 'jeton-perime-0123456789abcdef0123456789');
+[$t, $er] = tr_outil_executer('photos_taches', (object) ['magasin' => 'Halle'], []);
+ok('photos_taches, le jeton refusé (401) : « connexion au cockpit refusée », pas « Magasin inconnu »', $er && str_contains($t, 'connexion au cockpit refusée (le jeton')
+    && !str_contains($t, 'Magasin inconnu'), $t);
+$l = tr_controle_verifier($c, false);
+ok('un contrôle magasin par magasin, le jeton refusé : une ligne « Réseau » qui le dit (pas une liste vide)', count($l) === 1 && $l[0]['magasin'] === 'Réseau'
+    && str_contains((string) $l[0]['erreur'], 'connexion au cockpit refusée'), json_encode($l, JSON_UNESCAPED_UNICODE));
+[$t, $er] = tr_outil_executer('formation_ecrire', (object) ['methode' => 'PUT', 'chemin' => '/formation/modules/12', 'corps' => ['titre' => 'Accueil'], 'pourquoi' => 'essai du refus'], []);
+$act = tr_un("SELECT * FROM ai_tro_actions WHERE genre = 'formation' ORDER BY id DESC LIMIT 1");
+ok('formation_ecrire, le jeton refusé : « connexion à la Formation du cockpit refusée », dans la réponse et dans l\'action gardée', $er
+    && str_contains($t, 'PUT /formation/modules/12 → HTTP 401 : connexion à la Formation du cockpit refusée') && $act && $act['statut'] === 'erreur'
+    && str_contains((string) $act['resultat'], 'connexion à la Formation du cockpit refusée'), $t . ' / ' . json_encode($act, JSON_UNESCAPED_UNICODE));
+try { tr_formation_confirmee(['methode' => 'DELETE', 'chemin' => '/formation/modules/12']); $m = ''; } catch (RuntimeException $e) { $m = $e->getMessage(); }
+ok('la suppression confirmée par le PDG (Questions), le jeton refusé : le refus en clair, pas un « HTTP 401 » nu', str_starts_with($m, 'DELETE /formation/modules/12 → HTTP 401 : connexion à la Formation du cockpit refusée'), $m);
+$j = array_map(fn($x) => json_decode($x, true), file("$tmp/cockpit.jsonl", FILE_IGNORE_NEW_LINES));
+ok('… et le jeton refusé est bien celui envoyé (X-Trooper-Jeton), jamais dans les réponses', end($j)['jeton'] === 'jeton-perime-0123456789abcdef0123456789'
+    && !str_contains($t . $m . json_encode($l), 'jeton-perime'));
+
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

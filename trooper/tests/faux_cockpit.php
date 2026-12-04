@@ -5,6 +5,9 @@ file_put_contents($j, json_encode(['methode' => $_SERVER['REQUEST_METHOD'], 'uri
     'jeton' => $_SERVER['HTTP_X_TROOPER_JETON'] ?? '',
     'corps' => json_decode((string) file_get_contents('php://input'), true)]) . "\n", FILE_APPEND);
 header('Content-Type: application/json');
+// Un jeton de Trooper qui n'est pas le bon : 401, comme le cockpit (sans jeton, encore servi : la tâche 4 l'exigera).
+$jt = (string) ($_SERVER['HTTP_X_TROOPER_JETON'] ?? '');
+if ($jt !== '' && $jt !== 'jeton-trooper-de-test-0123456789abcdef') { http_response_code(401); echo json_encode(['error' => 'jeton refusé']); exit; }
 $listes = [
     '/consulant_bo/api/cockpit/stores' => [['id' => '12', 'code' => 'HAL', 'nom' => 'Halle', 'fr' => 'Alain Dubois SRL', 'zone' => 'Halle'], ['id' => '14', 'code' => 'WAT', 'nom' => 'Waterloo', 'fr' => '', 'zone' => 'Brabant wallon']],
     '/consulant_bo/api/cockpit/consultants' => [['id' => 'u3', 'nom' => 'Sophie Lambert', 'role' => 'Consultant réseau']],
@@ -74,6 +77,8 @@ if ($chemin === '/consulant_bo/api/cockpit/fournisseurs/reclamations') {
 // Les photos des tâches (/pwa/tasks/photos, la forme d'ep_pwa_tasks_photos) et une liste d'essai nommant les
 // magasins en court (« Hal. »), avec leur numéro.
 if ($chemin === '/consulant_bo/api/cockpit/pwa/tasks/photos') {
+    // Waterloo (14) : la route fermée à Trooper (403), pour le test du refus d'une route (tests/controles_auto.php).
+    if (($_GET['shop'] ?? '') === '14') { http_response_code(403); echo json_encode(['error' => 'route fermée à Trooper']); exit; }
     echo json_encode(['shopId' => $_GET['shop'] ?? '', 'date' => $_GET['date'] ?? '', 'photos' => [
         ['taskId' => '1206', 'photo' => 'https://r2.exemple.test/comptoir.jpg?sig=1', 'checklist' => '1.1.02 · Photos des comptoirs', 'reperes' => [], 'avis' => ['note' => 4, 'accepte' => true, 'comment' => 'Comptoir bien garni.']],
         ['taskId' => '1267', 'photo' => 'https://r2.exemple.test/etiquettes.jpg?sig=2', 'checklist' => '2.2.01 · Chambre froide et étiquetage', 'reperes' => [], 'avis' => ['note' => 2, 'comment' => 'Étiquette illisible.']],

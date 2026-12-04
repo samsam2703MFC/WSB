@@ -39,9 +39,7 @@ tr_api(function () {
                         $mid = tr_analyse_complete_lancer((float) ($p['plafond'] ?? 0), $a['question_id'] ? (int) $a['question_id'] : null);
                         $url = "Analyse complète #$mid lancée (plafond " . tr_euros((float) $p['plafond']) . ' €) : son avancement dans Questions';
                     } elseif ($a['genre'] === 'formation') {
-                        [$code, $rep] = tr_cockpit_api((string) $p['methode'], (string) $p['chemin'], [], $p['corps'] ?? null);
-                        if ($code >= 400) throw new RuntimeException("{$p['methode']} {$p['chemin']} → HTTP $code " . mb_substr($rep, 0, 200));
-                        $url = "{$p['methode']} {$p['chemin']} → HTTP $code";
+                        $url = tr_formation_confirmee($p);   // un refus du cockpit (jeton, route fermée) dit en clair
                     } else $url = tr_pull_request(tr_depot((string) $p['depot']), (string) $p['titre'], (string) $p['description'], (array) $p['fichiers']);
                     tr_maj('ai_tro_actions', $id, ['statut' => 'fait', 'resultat' => $url, 'signale' => 0, 'maj' => tr_maintenant()]);
                 } catch (Throwable $e) {

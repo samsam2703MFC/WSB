@@ -165,9 +165,12 @@ function tr_ctrl_liste($b, array $c): array {
     return $out;
 }
 
-/** Les magasins ouverts du cockpit (pour une route avec {shop}) : [[id, nom]]. */
-function tr_ctrl_magasins(): array {
+/** Les magasins ouverts du cockpit (pour une route avec {shop}) : [[id, nom]]. $code : le code HTTP de /stores (0 sans
+ *  réponse), pour dire POURQUOI la liste est vide (un 401 ou un 403 n'est pas « aucun magasin »). */
+function tr_ctrl_magasins(?int &$code = null): array {
+    $code = 0;
     try { [$c, $r] = tr_cockpit_api('GET', '/stores', [], null, 'cockpit', 30); } catch (Throwable $e) { return []; }
+    $code = $c;
     $out = [];
     foreach ($c === 200 ? (json_decode($r, true) ?: []) : [] as $s)
         if (is_array($s) && (int) ($s['id'] ?? 0) > 0 && ($s['status'] ?? 'Ouvert') === 'Ouvert') $out[] = ['id' => (int) $s['id'], 'nom' => (string) ($s['nom'] ?? $s['id'])];
@@ -189,8 +192,11 @@ function tr_ctrl_appeler(array $c, ?int $shop): array {
  * erreur}. $agir : envoyer les notifications et les SMS réglés (pas au « Tester » du back office).
  */
 function tr_controle_verifier(array $c, bool $agir = true): array {
-    $mags = str_contains($c['chemin'], '{shop}') ? tr_ctrl_magasins() : [['id' => null, 'nom' => 'Réseau']];
+    $mags = str_contains($c['chemin'], '{shop}') ? tr_ctrl_magasins($cm) : [['id' => null, 'nom' => 'Réseau']];
     $lignes = [];
+    // la liste des magasins refusée par le cockpit (jeton, route fermée) : une ligne qui le dit, pas un contrôle muet
+    if (!$mags && ($refus = tr_connexion_refus('cockpit', (int) ($cm ?? 0))) !== null)
+        $lignes[] = ['magasin' => 'Réseau', 'shop' => null, 'valeur' => null, 'oui' => null, 'erreur' => $refus];
     if (($c['liste'] ?? '') !== '') {   // une route qui rend tous les magasins d'un coup
         $mags = [];
         try {

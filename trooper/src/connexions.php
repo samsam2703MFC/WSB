@@ -131,12 +131,20 @@ function tr_service(string $type, string $methode, string $chemin, array $params
     return [$code, $jeton !== '' ? str_replace($jeton, '[jeton]', $r) : $r];
 }
 
+/** Le refus d'une application, dit en clair (401 : le jeton de Trooper manque ou n'est plus le bon ; 403 : la route est
+ *  fermée à Trooper) ; null pour tout autre code. Pour l'écran (une action, un contrôle) comme pour Claude. */
+function tr_connexion_refus(string $type, int $code): ?string {
+    $nom = TR_CONNEXION_NOMS[$type] ?? "« $type »";
+    if ($code === 401) return "HTTP 401 : connexion $nom refusée (le jeton de Trooper manque ou n'est plus le bon : à ressaisir sur le serveur).";
+    if ($code === 403) return "HTTP 403 : connexion $nom refusée pour cette route (fermée à Trooper).";
+    return null;
+}
+
 /** Le résultat d'une lecture pour Claude : « HTTP code » et le corps ; un refus de l'application (jeton absent ou faux,
  *  route fermée à Trooper) dit clairement, plutôt qu'un chiffre vide. [texte, erreur ?]. */
 function tr_service_resultat(string $type, int $code, string $corps, int $max = TR_SORTIE_MAX): array {
-    $nom = TR_CONNEXION_NOMS[$type] ?? "« $type »";
-    if ($code === 401) return ["HTTP 401 : connexion $nom refusée (le jeton de Trooper manque ou n'est plus le bon : à ressaisir sur le serveur). Dis-le au PDG, n'invente aucun chiffre.", true];
-    if ($code === 403) return ["HTTP 403 : connexion $nom refusée pour cette route (fermée à Trooper).", true];
+    $refus = tr_connexion_refus($type, $code);
+    if ($refus !== null) return [$refus . ($code === 401 ? " Dis-le au PDG, n'invente aucun chiffre." : ''), true];
     return ["HTTP $code\n" . tr_couper(tr_sans_secret($corps), $max), $code >= 400];
 }
 
