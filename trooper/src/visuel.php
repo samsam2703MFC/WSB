@@ -7,12 +7,13 @@
 //  Le design system des visuels vient de SA source, le catalogue du module Social (ds-catalogue.js du dépôt marketing,
 //  servi à /marketing/social/) : palette, polices, étiquettes, logos, illustrations. Troop compose le visuel en SVG ;
 //  le serveur le VÉRIFIE (polices, couleurs et images du design system seulement, rien d'actif) puis le rend en PNG
-//  (rsvg-convert, avec les polices du client seulement : tr_visuel_fontconfig). Images admises : les logos et les
-//  illustrations du design system (par leur id), les photos de la médiathèque du Marketing, du catalogue du webshop et
-//  des sites de la marque.
+//  (rsvg-convert, avec les polices du client puis les polices libres de la plateforme : tr_visuel_fontconfig). Images
+//  admises : les logos et les illustrations du design system (par leur id), les photos de la médiathèque du Marketing,
+//  du catalogue du webshop et des sites de la marque.
 //  Ce qui est à la maison du client (lot 2, tâche 7 : src/maison.php) : ses polices (réglage visuel.polices, fichiers
 //  dans <donnees>/clients/<client>/polices), ses sites (visuel.sites) et ses modèles (visuel.modeles, fichiers
-//  <nom>.svg dans <donnees>/clients/<client>/modeles). Sans eux : aucune police nommée, aucun site, aucun modèle.
+//  <nom>.svg dans <donnees>/clients/<client>/modeles). Sans eux : aucune police nommée (les familles génériques, rendues
+//  avec les polices libres de la plateforme), aucun site, aucun modèle.
 // ============================================================================
 declare(strict_types=1);
 defined('TROOPER') || exit;
@@ -30,6 +31,26 @@ const TR_DS_A4 = ['a4' => [1240, 1754]];
 /** Les modèles du client : nom → description. */
 function tr_visuel_modeles(): array { return array_column(tr_maison('visuel.modeles'), 'description', 'nom'); }
 const TR_DS_GENERIQUES = ['sans-serif', 'serif', 'cursive', 'inherit'];
+/** Les polices libres de la PLATEFORME (lot 2, tâche 7, correctif 1) : le repli de tous les clients, après leurs propres
+ *  polices, dans la configuration de chaque rendu ; les familles génériques y mènent (TR_POLICES_LIBRES_FAMILLES). Le
+ *  paquet fonts-dejavu-core, installé par docker/Dockerfile et par la CI ; un autre dossier par la clé polices_libres de
+ *  la configuration du serveur. Les mêmes pour tous : ce n'est pas la maison d'un client, rien ne passe de l'un à l'autre.
+ *  Sans elles, un texte en famille générique sortirait en carrés vides : le rendu est refusé (tr_visuel_fontconfig). */
+const TR_POLICES_LIBRES = '/usr/share/fonts/truetype/dejavu';
+/** Chaque famille générique admise et la police libre qui la rend. */
+const TR_POLICES_LIBRES_FAMILLES = ['sans-serif' => 'DejaVu Sans', 'serif' => 'DejaVu Serif', 'cursive' => 'DejaVu Serif'];
+
+/** Le dossier des polices libres de la plateforme : polices_libres de la configuration, sinon TR_POLICES_LIBRES. */
+function tr_polices_libres(): string {
+    $d = rtrim(trim((string) (tr_config()['polices_libres'] ?? '')), '/');
+    return $d !== '' ? $d : TR_POLICES_LIBRES;
+}
+
+/** Les fichiers de polices (.ttf, .otf) du dossier des polices libres ; [] s'il manque ou s'il est vide. */
+function tr_polices_libres_fichiers(): array {
+    $d = tr_polices_libres();
+    return is_dir($d) ? array_values(array_filter(scandir($d) ?: [], fn($f) => preg_match('/\.(ttf|otf)$/i', $f) === 1 && is_file("$d/$f"))) : [];
+}
 
 /** L'adresse du module Social public (le catalogue du design system, ses images) : le réglage ds_url de la connexion
  *  « social », sinon son adresse sans api/v1/social. '' sans connexion au Social. */
@@ -87,7 +108,7 @@ function tr_ds_texte(): string {
         "## Couleurs (seulement ces codes, en fill/stroke/stop-color ; opacité permise ; none, transparent)"];
     foreach ($ds['palette'] as $hex => $c) $l[] = "- $hex {$c['nom']}" . ($c['ton'] ? " (fond {$c['ton']})" : '');
     $polices = tr_ds_polices();
-    if (!$polices) $l[] = "## Polices : aucune police réglée pour ce client (réglage visuel.polices). Seules les familles génériques passent (" . implode(', ', TR_DS_GENERIQUES) . ") ; dis au PDG que ses polices manquent.";
+    if (!$polices) $l[] = "## Polices : aucune police réglée pour ce client (réglage visuel.polices). Seules les familles génériques passent (" . implode(', ', TR_DS_GENERIQUES) . "), rendues avec les polices libres de la plateforme (" . implode(', ', array_unique(TR_POLICES_LIBRES_FAMILLES)) . ") ; dis au PDG que ses polices manquent.";
     else {
         $l[] = "## Polices (font-family exactement ainsi ; aucune autre)";
         foreach ($polices as $p) $l[] = "- \"{$p['famille']}\"" . (($p['usage'] ?? '') !== '' ? " : {$p['usage']}" : '');
@@ -260,7 +281,7 @@ function tr_visuel_rendre(string $svg, ?string $logoFranchise = null, array $for
     [$pret, [$l, $h]] = tr_visuel_verifier($svg, $logoFranchise, $formats, $sortie === 'pdf' ? $dimensions : null);
     $outil = trim((string) shell_exec('command -v rsvg-convert 2>/dev/null'));
     if ($outil === '') throw new RuntimeException('rendu des visuels indisponible : rsvg-convert absent du serveur (paquet librsvg2-bin)');
-    $polices = tr_visuel_fontconfig();   // celle du client : ses polices seulement
+    $polices = tr_visuel_fontconfig();   // celle du client : ses polices, puis les polices libres de la plateforme
     $tmp = sys_get_temp_dir() . '/troop-visuel-' . bin2hex(random_bytes(6));
     @mkdir($tmp, 0700, true);
     file_put_contents("$tmp/visuel.svg", $pret);
@@ -279,16 +300,23 @@ function tr_visuel_rendre(string $svg, ?string $logoFranchise = null, array $for
 
 /**
  * La configuration de fontconfig des rendus du client courant (lot 2, tâches 6 et 7) : <donnees>/clients/<client>/rendu/
- * fonts.conf. Elle ne voit que les polices de ce client (<donnees>/clients/<client>/polices, celles de son réglage
- * visuel.polices) : ni celles du système, ni celles d'un autre client. Son cache est à elle (rendu/cache). Réécrite
- * seulement quand elle change, et d'un coup (un rendu en cours ne lit jamais un fichier à moitié écrit). Rend son chemin.
+ * fonts.conf. Elle voit les polices de ce client (<donnees>/clients/<client>/polices, celles de son réglage
+ * visuel.polices), puis les polices libres de la plateforme (tr_polices_libres, les mêmes pour tous), où mènent les
+ * familles génériques ; ni les autres polices du système, ni celles d'un autre client. Sans polices libres, le rendu est
+ * refusé (un texte générique sortirait en carrés vides). Son cache est à elle (rendu/cache). Réécrite seulement quand
+ * elle change, et d'un coup (un rendu en cours ne lit jamais un fichier à moitié écrit). Rend son chemin.
  */
 function tr_visuel_fontconfig(): string {
+    if (!tr_polices_libres_fichiers())
+        throw new RuntimeException('rendu des visuels indisponible : les polices libres de la plateforme manquent sur le serveur (paquet fonts-dejavu-core)');
     $rendu = tr_donnees('rendu');
-    $dirs = [tr_donnees('polices')];
+    $dirs = [tr_donnees('polices'), tr_polices_libres()];
     $x = fn(string $v): string => htmlspecialchars($v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    $alias = '';
+    foreach (TR_POLICES_LIBRES_FAMILLES as $generique => $famille)
+        $alias .= '<alias binding="same"><family>' . $x($generique) . '</family><prefer><family>' . $x($famille) . '</family></prefer></alias>';
     $xml = "<?xml version=\"1.0\"?>\n<fontconfig>" . implode('', array_map(fn($d) => '<dir>' . $x($d) . '</dir>', $dirs))
-        . '<cachedir>' . $x("$rendu/cache") . "</cachedir><config></config></fontconfig>\n";
+        . '<cachedir>' . $x("$rendu/cache") . "</cachedir>$alias<config></config></fontconfig>\n";
     $f = "$rendu/fonts.conf";
     if (@file_get_contents($f) !== $xml) {
         $t = "$f." . bin2hex(random_bytes(4));
@@ -360,8 +388,11 @@ function tr_visuel_essayer(array $in): array {
         'data' => base64_encode($jpg !== '' ? $jpg : $png)]]], false];
 }
 
-/** L'essai du déploiement : le design system lu, les polices du client trouvées, un visuel rendu, ses modèles rendus. */
+/** L'essai du déploiement : le design system lu, les polices du client trouvées, un visuel rendu, ses modèles rendus.
+ *  Sans les polices libres de la plateforme, il ne rend rien et le dit (RuntimeException de tr_visuel_fontconfig). */
 function tr_visuel_essai(): string {
+    $libres = count(tr_polices_libres_fichiers());
+    if ($libres === 0) tr_visuel_fontconfig();   // lève : les polices libres de la plateforme manquent
     $ds = tr_ds(true);
     $x = fn(string $v): string => htmlspecialchars($v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     $polices = array_column(tr_ds_polices(), 'famille');
@@ -382,8 +413,8 @@ function tr_visuel_essai(): string {
         try { tr_visuel_rendre((string) @file_get_contents(tr_donnees('modeles') . "/$nom.svg"), null, array_merge(TR_DS_FORMATS, TR_DS_A4), 'png', null, 0.25); $modeles[] = "$nom ✓"; }
         catch (Throwable $e) { $modeles[] = "$nom ✗ " . mb_substr(tr_sans_secret($e->getMessage()), 0, 160); }
     }
-    return sprintf('visuels : design system lu (%d illustrations, %d couleurs, %d logos), %s, rendu %d×%d en %.1f s (%d Ko) ; modèles : %s',
-        count($ds['illus']), count($ds['palette']), count($ds['logos']), $polices ? count($polices) . ' police(s) du client' : 'aucune police réglée', $l, $h,
+    return sprintf('visuels : design system lu (%d illustrations, %d couleurs, %d logos), %s, %d police(s) libre(s) de la plateforme, rendu %d×%d en %.1f s (%d Ko) ; modèles : %s',
+        count($ds['illus']), count($ds['palette']), count($ds['logos']), $polices ? count($polices) . ' police(s) du client' : 'aucune police réglée', $libres, $l, $h,
         microtime(true) - $t, intdiv(strlen($png), 1024), $modeles ? implode(', ', $modeles) : 'aucun');
 }
 

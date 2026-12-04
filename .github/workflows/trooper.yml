@@ -3,8 +3,9 @@ name: Trooper (socle)
 # Le socle Trooper (dossier trooper/) : ses tests à chaque push qui le touche ; sur main,
 # sa mise en ligne sur le nouveau serveur WSB (trooper/README.md, « Mise en route »).
 #
-#   tests     PHP 8.3 (sqlite, sodium, gd…), librsvg2-bin et fonts-dejavu-core (la police libre
-#             des tests : la maison d'essai, trooper/tests/outils_test.php) ; la suite de trooper/tests,
+#   tests     PHP 8.3 (sqlite, sodium, gd…), librsvg2-bin, fontconfig (fc-match) et
+#             fonts-dejavu-core (les polices libres de la plateforme, et la police de la maison
+#             d'essai : trooper/tests/outils_test.php) ; la suite de trooper/tests,
 #             arrêtée au premier test en échec ; l'image trooper-web construite (le contexte
 #             trooper/docker du déploiement, ses réglages PHP vérifiés) et compose.yml lu
 #             avec des variables d'essai
@@ -47,7 +48,7 @@ jobs:
       - name: PHP 8.3, librsvg2-bin et la police libre des tests
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq librsvg2-bin fonts-dejavu-core php8.3-cli php8.3-sqlite3 php8.3-gd php8.3-curl \
+          sudo apt-get install -y -qq librsvg2-bin fontconfig fonts-dejavu-core php8.3-cli php8.3-sqlite3 php8.3-gd php8.3-curl \
             php8.3-mbstring php8.3-xml php8.3-zip php8.3-intl >/dev/null
           php -v | head -1
           for e in pdo_sqlite sodium gd curl mbstring dom zip; do
@@ -79,6 +80,8 @@ jobs:
             foreach ($a as $k => $v) { $l = (string) ini_get($k); echo "$k = ", var_export($l, true), "\n"; if ($l !== $v) exit(1); }
             foreach (["gd", "intl", "zip", "pdo_mysql", "sodium", "curl", "mbstring"] as $e) if (!extension_loaded($e)) { echo "extension $e absente\n"; exit(1); }'
           docker run --rm --entrypoint rsvg-convert trooper-web:essai --version
+          # les polices libres de la plateforme (TR_POLICES_LIBRES, src/visuel.php) : le repli des rendus de tous les clients
+          docker run --rm --entrypoint test trooper-web:essai -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
 
       # compose.yml avec des variables d'essai (rien de secret : db.env d'essai, jamais affiché) ;
       # l'étiquette certresolver seulement avec compose.certificat.yml (RESOLVER posé).

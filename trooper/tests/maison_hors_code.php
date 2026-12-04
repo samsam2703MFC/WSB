@@ -8,7 +8,9 @@
 //       en liste blanche (fichier, mot, raison) jusqu'aux maquettes du lot 3 ;
 //    2. un cas réel : un client sans réglages de la maison (rien d'elle, aucun contrôle de départ sans cockpit, l'ERP
 //       refusé sans adresse), puis ses réglages posés par la page (reglages.php : leur forme vérifiée), ses polices et
-//       ses modèles pris dans tests/fixtures/ (une police libre, DejaVu), et le fuseau de chaque client.
+//       ses modèles pris dans tests/fixtures/ (une police libre, DejaVu), et le fuseau de chaque client ; enfin les polices
+//       libres de la plateforme (correctif 1) : sans police réglée, « sans-serif » mène à une vraie police (fc-match, et
+//       un rendu qui dessine des lettres), et sans elles l'essai et le rendu le disent.
 //  Ports 18937 (faux Social), 18938 (la porte provisoire devant public/), 18939 (faux cockpit).
 //      php tests/maison_hors_code.php
 // ============================================================================
@@ -99,7 +101,26 @@ $refus = function (string $svg): string { try { tr_visuel_verifier($svg); return
 ok('sans polices réglées, seules les familles génériques passent', str_contains($refus($svg('DejaVu Sans')), 'police hors design system') && $refus($svg('sans-serif')) === '');
 ok('sans sites réglés, aucune photo d\'un site de la marque', !tr_visuel_hote_admis('marque.test'));
 $dirs = fn(string $conf): array => preg_match_all('~<dir>([^<]+)</dir>~', (string) file_get_contents($conf), $m) ? $m[1] : [];
-ok('le rendu ne voit que les polices du client (fonts.conf, ni celles du code ni celles du système)', $dirs(tr_visuel_fontconfig()) === [tr_donnees('polices')], json_encode($dirs(tr_visuel_fontconfig())));
+$conf = tr_visuel_fontconfig();
+ok('le rendu voit les polices du client, puis les polices libres de la plateforme (fonts.conf ; ni celles du code ni les autres du système)',
+    $dirs($conf) === [tr_donnees('polices'), TR_POLICES_LIBRES] && tr_polices_libres() === TR_POLICES_LIBRES, json_encode($dirs($conf)));
+// Correctif 1 : sans polices réglées, une famille générique mène à une vraie police (avant : des carrés vides, sans erreur).
+$fcMatch = trim((string) shell_exec('command -v fc-match 2>/dev/null'));
+if ($fcMatch !== '') {
+    $match = fn(string $famille): string => trim((string) shell_exec('FONTCONFIG_FILE=' . escapeshellarg($conf) . ' HOME=' . escapeshellarg($tmp) . ' '
+        . escapeshellarg($fcMatch) . ' -f ' . escapeshellarg('%{file}|%{family}') . ' ' . escapeshellarg($famille) . ' 2>/dev/null'));
+    ok('client sans polices : « sans-serif » mène à une vraie police libre de la plateforme (fc-match, sa configuration de rendu)',
+        str_starts_with($match('sans-serif'), TR_POLICES_LIBRES . '/') && str_ends_with($match('sans-serif'), '|DejaVu Sans'), $match('sans-serif'));
+    ok('… « serif » et « cursive » aussi', str_ends_with($match('serif'), '|DejaVu Serif') && str_ends_with($match('cursive'), '|DejaVu Serif')
+        && str_starts_with($match('serif'), TR_POLICES_LIBRES . '/'), $match('serif') . ' / ' . $match('cursive'));
+} else echo "  ~ SAUTÉ : fc-match absent (paquet fontconfig), la résolution des familles génériques n'est pas vérifiée par fontconfig\n";
+if (trim((string) shell_exec('command -v rsvg-convert 2>/dev/null')) !== '') {
+    $lettres = fn(string $t): string => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080"><rect width="1080" height="1080" fill="#F5EFE4"/>'
+        . '<text x="40" y="600" font-family="sans-serif" font-size="160" fill="#8D1D2C">' . $t . '</text></svg>';
+    [$pngI] = tr_visuel_rendre($lettres('IIIII'), null, TR_DS_FORMATS, 'png', null, 0.25);
+    [$pngW] = tr_visuel_rendre($lettres('WWWWW'), null, TR_DS_FORMATS, 'png', null, 0.25);
+    ok('… et le rendu dessine des lettres, pas des carrés vides (« IIIII » et « WWWWW » en sans-serif : deux images différentes)', $pngI !== '' && $pngI !== $pngW);
+} else echo "  ~ SAUTÉ : rsvg-convert absent, le rendu en sans-serif n'est pas essayé\n";
 ok('sans mots réglés, seuls les mots communs (Troop, Trooper, SMSAPI, ElevenLabs)', tr_ecoute_mots() === ['Troop', 'Trooper', 'SMSAPI', 'ElevenLabs'], json_encode(tr_ecoute_mots(), JSON_UNESCAPED_UNICODE));
 ok('sans sources réglées, rien à relire', tr_ecoute_sources() === [] && tr_ecoute_mots_relire() === []);
 ok('sans dépôts réglés, aucun dépôt connu', tr_depots_connus([]) === 0 && (int) tr_val('SELECT COUNT(*) FROM ai_tro_depots WHERE client_id = ?', [tr_client()]) === 0);
@@ -245,6 +266,21 @@ ok('fuseau_defaut du serveur : la plateforme et les clients sans fuseau ; un cli
     === 'Asia/Tokyo Asia/Tokyo Pacific/Kiritimati', $sous("tr_config(); echo date_default_timezone_get();"));
 file_put_contents("$tmp/config-fuseau.php", '<?php return ' . var_export(['fuseau_defaut' => 'Pas/Un_Fuseau'] + $cfg, true) . ";\n");
 ok('un fuseau_defaut illisible : UTC', $sous('tr_config(); echo date_default_timezone_get();') === 'UTC');
+
+
+echo "\nSans les polices libres de la plateforme\n";
+// Le dossier des polices libres manque (polices_libres de la configuration vers un dossier absent) : l'essai le dit, rien
+// n'est rendu en carrés vides.
+file_put_contents("$tmp/config-polices.php", '<?php return ' . var_export(['polices_libres' => "$tmp/pas-de-polices-libres"] + (require "$tmp/config.php"), true) . ";\n");
+$sansLibres = fn(string $php): string => trim((string) shell_exec('TROOPER_CONFIG=' . escapeshellarg("$tmp/config-polices.php") . ' ' . escapeshellarg(PHP_BINARY)
+    . ' -r ' . escapeshellarg('require ' . var_export("$racine/src/tout.php", true) . '; tr_client_fixer(1); ' . $php) . ' 2>&1'));
+$manque = 'rendu des visuels indisponible : les polices libres de la plateforme manquent sur le serveur (paquet fonts-dejavu-core)';
+$essai = $sansLibres("try { \$r = tr_visuel_essai(); echo 'RÉUSSI ', \$r; } catch (RuntimeException \$e) { echo \$e->getMessage(); }");
+ok('tr_visuel_essai : les polices libres absentes, il le dit au lieu de se dire réussi', $essai === $manque, $essai);
+$tache = $sansLibres("echo tr_tache('visuel');");
+ok('… la tâche « visuel » (worker.php visuel <client>) le rapporte aussi', $tache === "visuels : $manque", $tache);
+$rendre = $sansLibres("try { tr_visuel_rendre(" . var_export($svg('sans-serif'), true) . "); echo 'RENDU'; } catch (RuntimeException \$e) { echo \$e->getMessage(); }");
+ok('… et un visuel n\'est pas rendu (ni post, ni affiche) : le refus en clair', $rendre === $manque, $rendre);
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

@@ -12,12 +12,14 @@ FROM php:8.3-apache
 # dans l'image. librsvg2-bin : le rendu des visuels (rsvg-convert) ; fontconfig : les
 # polices de chaque client, que chaque rendu trouve par sa propre configuration (dans les
 # données du client, src/visuel.php : aucune police n'est donnée à tout le conteneur) ;
-# cron : l'horloge des rapports ; apache2-utils : htpasswd, qui tire l'empreinte de la
-# porte provisoire (deployer.sh).
+# fonts-dejavu-core : les polices libres de la plateforme, le repli de tous les clients
+# (les familles génériques, TR_POLICES_LIBRES de src/visuel.php), installé ici sans compter
+# sur une dépendance ; cron : l'horloge des rapports ; apache2-utils : htpasswd, qui tire
+# l'empreinte de la porte provisoire (deployer.sh).
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       libpng-dev libjpeg62-turbo-dev libfreetype6-dev libwebp-dev libicu-dev libzip-dev \
-      librsvg2-bin fontconfig cron apache2-utils \
+      librsvg2-bin fontconfig fonts-dejavu-core cron apache2-utils \
  && docker-php-ext-configure gd --with-jpeg --with-freetype --with-webp \
  && docker-php-ext-install -j"$(nproc)" gd intl zip pdo_mysql \
  && rm -rf /var/lib/apt/lists/*

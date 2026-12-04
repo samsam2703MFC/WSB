@@ -608,15 +608,15 @@ ok('une affiche du client 1 en 404 pour le client 2', $get('/api/affiche.php?id=
 [$c2a, $j2a] = $get('/api/affiche.php?id=' . $aid2 . '&f=png', $cookie2);
 ok('… même une ligne du client 2 qui nomme ce fichier : il est cherché chez le client 2, 404 « fichier absent »', $c2a === 404 && ($j2a['erreur'] ?? '') === 'fichier absent', json_encode([$c2a, $j2a]));
 
-// 4. le rendu des visuels : un fonts.conf par client, qui ne voit que ses polices
+// 4. le rendu des visuels : un fonts.conf par client, qui voit ses polices puis les polices libres de la plateforme
 $conf1 = (string) $appel('tr_visuel_fontconfig');
 tr_client_fixer(2);
 $conf2 = (string) $appel('tr_visuel_fontconfig');
 tr_client_fixer(1);
 $dirsConf = fn(string $f): array => $f !== '' && preg_match_all('#<dir>([^<]+)</dir>#', (string) @file_get_contents($f), $m) ? $m[1] : [];
-ok('fonts.conf du rendu : un par client, dans ses données ; il ne voit que ses polices (tâche 7 : plus celles du code), jamais celles d\'un autre client',
+ok('fonts.conf du rendu : un par client, dans ses données ; ses polices, puis les polices libres de la plateforme (les mêmes pour tous) ; ni celles du code, ni celles d\'un autre client',
     $conf1 === "$don/clients/1/rendu/fonts.conf" && $conf2 === "$don/clients/2/rendu/fonts.conf"
-    && $dirsConf($conf1) === ["$don/clients/1/polices"] && $dirsConf($conf2) === ["$don/clients/2/polices"]
+    && $dirsConf($conf1) === ["$don/clients/1/polices", tr_polices_libres()] && $dirsConf($conf2) === ["$don/clients/2/polices", tr_polices_libres()]
     && $conf1 !== '' && str_contains((string) @file_get_contents($conf1), "<cachedir>$don/clients/1/rendu/cache</cachedir>"), json_encode([$conf1, $dirsConf($conf1), $conf2, $dirsConf($conf2)]));
 $fcList = trim((string) shell_exec('command -v fc-list 2>/dev/null'));
 $libre = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';   // une police libre du système (L2-R7), jamais celle d'une marque

@@ -286,9 +286,13 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   du client, réglage `visuel.polices` (`tr_ds_polices`), et les familles génériques, couleurs de la palette, images = logos et
   illustrations par leur id, photos de la médiathèque du Marketing et du catalogue R2 ; ni script, ni lien, ni DOCTYPE ;
   formats 1080×1350, 1080×1080, 1080×1920, 1200×630) et le rend en PNG ×2 (`rsvg-convert`, paquet `librsvg2-bin`
-  de l'image, `docker/Dockerfile` ; aucune police dans l'image ni dans le dépôt : le rendu a son `fonts.conf` par
-  client, `tr_visuel_fontconfig` : `<donnees>/clients/<client>/rendu/fonts.conf`, qui ne voit que
-  `<donnees>/clients/<client>/polices`, jamais celles du système ni d'un autre client). Le PNG
+  de l'image, `docker/Dockerfile` ; aucune police de marque dans l'image ni dans le dépôt : le rendu a son `fonts.conf`
+  par client, `tr_visuel_fontconfig` : `<donnees>/clients/<client>/rendu/fonts.conf`, qui voit
+  `<donnees>/clients/<client>/polices`, puis les polices libres de la plateforme (`TR_POLICES_LIBRES`, DejaVu du paquet
+  `fonts-dejavu-core`, installé par le Dockerfile et la CI ; `polices_libres` de la configuration pour un autre
+  dossier ; les mêmes pour tous les clients), où mènent les familles génériques (`TR_POLICES_LIBRES_FAMILLES`) ; jamais
+  les autres polices du système ni celles d'un autre client. Sans polices libres, le rendu est refusé et l'essai le
+  dit : un texte générique sortirait en carrés vides, sans erreur). Le PNG
   part au module Social en `data:` (écrit sous ses uploads/). L'essai, à la main : `worker.php visuel` (comme `diag`).
   **Le logo** (Sam : « le logo de la marque doit être l'officiel, et en fallback s'il n'y a pas le logo du
   franchisé ») : le visuel pose le logo officiel (`logo-clair` / `logo-fonce`, DS_LOGOS) ; sur la Page d'UN magasin qui a

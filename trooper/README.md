@@ -70,7 +70,8 @@ la page de connexion, et sans session de l'ERP tout le reste répond 401 (`{"con
 Refermer l'accès refait le PDG de quiconque a le mot de passe de la porte : s'il a été donné à d'autres, le changer
 d'abord (« Où sont les mots de passe », plus bas).
 
-- `docker/` : l'image `trooper-web` (`php:8.3-apache` ; gd, intl, zip, pdo_mysql ; librsvg2-bin, fontconfig, cron ;
+- `docker/` : l'image `trooper-web` (`php:8.3-apache` ; gd, intl, zip, pdo_mysql ; librsvg2-bin, fontconfig,
+  fonts-dejavu-core, cron ;
   `php.ini-production`, puis `php.ini` du socle : mémoire 256M, corps de POST 32M, envois 8M), `apache.conf`
   (DocumentRoot `/srv/trooper/current/public`, `SetEnv PROJET_CONFIG /srv/trooper/config.php`, la porte sur tout le
   site, `<Location />`, sans rien qui dépende de l'adresse du client ; ni `/server-status`, ni `/icons/`, ni liste de
@@ -80,7 +81,10 @@ d'abord (« Où sont les mots de passe », plus bas).
   **lecture seule**, sauf `donnees/` et `cles/`), `compose.certificat.yml` (l'étiquette du résolveur de certificats de
   Traefik, ajoutée seulement quand le `traefik.env` de wsm en donne un). L'image n'a aucune police de marque : le rendu
   des visuels d'un client lit SA configuration de polices, écrite dans ses données
-  (`donnees/clients/<client>/rendu/`), qui ne voit que `donnees/clients/<client>/polices`.
+  (`donnees/clients/<client>/rendu/`), qui voit `donnees/clients/<client>/polices`, puis les polices libres de la
+  plateforme (DejaVu, paquet `fonts-dejavu-core`, `/usr/share/fonts/truetype/dejavu` ; les mêmes pour tous les
+  clients) : les familles génériques (sans-serif, serif, cursive) y mènent. Sans elles, le rendu est refusé et
+  `worker.php visuel <client>` le dit.
 - `.github/workflows/trooper.yml` : à chaque push qui touche `trooper/`, la suite des tests, l'image `trooper-web`
   construite (ses réglages PHP et ses extensions vérifiés) et `compose.yml` lu avec des variables d'essai ; sur `main`,
   et seulement si la variable GitHub `TROOPER_DOMAINE` existe, `wsm version $SHA` puis `wsm trooper $SHA
@@ -124,7 +128,7 @@ tirés au sort sur le serveur, une seule fois, et ne se lisent qu'en root, dans 
 | `porte.motdepasse` | le mot de passe de la porte (utilisateur `trooper`) : `sudo cat /srv/trooper/porte.motdepasse` | root, 0600 |
 | `porte.htpasswd` | son empreinte (bcrypt), lue par Apache ; hors du site servi | root:www-data, 0640 |
 | `db.env` | les mots de passe de MariaDB (utilisateur `trooper`, root), lus par compose pour `trooper-db` | root, 0600 |
-| `config.php` | la configuration de Trooper (dsn, utilisateur et mot de passe de la base, `donnees`, `cles` ; facultatif, `fuseau_defaut` : un nom IANA, le fuseau de la plateforme et des clients sans réglage `fuseau`, UTC sans lui) | root:www-data, 0640 |
+| `config.php` | la configuration de Trooper (dsn, utilisateur et mot de passe de la base, `donnees`, `cles` ; facultatifs : `fuseau_defaut`, un nom IANA, le fuseau de la plateforme et des clients sans réglage `fuseau`, UTC sans lui ; `polices_libres`, le dossier des polices libres de la plateforme, `/usr/share/fonts/truetype/dejavu` sans lui) | root:www-data, 0640 |
 | `cles/` | la clé maîtresse (`maitre.key`, créée par Trooper) qui chiffre les secrets des réglages et des connexions | www-data, 0700 |
 | `donnees/` | les données hors base : `clients/<client>/` (instantanés des dépôts, journaux des sous-agents, photos, affiches, polices, modèles et rendus des visuels), `plateforme/` (les journaux de la plateforme) | www-data, 0750 |
 | `donnees/plateforme/journaux/` | `rapports.log`, la sortie du cron des rapports (créé par le déploiement, sous www-data) ; l'échec d'un client va aussi dans `donnees/clients/<client>/journaux/rapports.log` | www-data, 0750 |
@@ -299,7 +303,7 @@ par la page (`api/reglages.php`, au PDG ; une forme fausse est refusée en 400 a
 
 | Réglage | Forme | Sans lui |
 |---|---|---|
-| `visuel.polices` | `[{"famille", "fichier", "usage"}]`, fichiers `.otf` / `.ttf` dans `donnees/clients/<client>/polices` | aucune police de marque : le design system le dit, seules les familles génériques (sans-serif…) passent |
+| `visuel.polices` | `[{"famille", "fichier", "usage"}]`, fichiers `.otf` / `.ttf` dans `donnees/clients/<client>/polices` | aucune police de marque : le design system le dit, seules les familles génériques (sans-serif…) passent, rendues avec les polices libres de la plateforme (DejaVu) |
 | `visuel.sites` | `["hote.example", …]` : les sites dont les photos entrent dans un visuel | les hôtes des connexions (Marketing, Landing, Social), le catalogue R2, `visuel.hotes` et la Médiathèque de l'ERP |
 | `visuel.modeles` | `[{"nom", "description"}]`, `<nom>.svg` dans `donnees/clients/<client>/modeles` | aucun modèle |
 | `ecoute.mots_maison` | `["un mot", …]` : les mots de la maison pour la dictée | les mots communs (Troop, Trooper, SMSAPI, ElevenLabs) et ceux de la roue |

@@ -6,7 +6,9 @@
 //  côté du site (Apache : SetEnv PROJET_CONFIG), qui rend
 //  ['dsn' => 'mysql:…', 'user' => …, 'pass' => …, 'donnees' => …, 'cles' => …, 'fuseau_defaut' => …]. Le worker
 //  (CLI) et les tests la reçoivent par TROOPER_CONFIG. fuseau_defaut (facultatif, un nom IANA) : le fuseau de la
-//  plateforme et des clients qui n'ont pas le leur (réglage fuseau, tr_client_fixer) ; UTC sans lui. Les données qui ne vont pas en base vont dans <donnees> (par défaut
+//  plateforme et des clients qui n'ont pas le leur (réglage fuseau, tr_client_fixer) ; UTC sans lui. polices_libres
+//  (facultatif) : le dossier des polices libres de la plateforme, repli des rendus de tous les clients (src/visuel.php,
+//  TR_POLICES_LIBRES par défaut). Les données qui ne vont pas en base vont dans <donnees> (par défaut
 //  <dossier du projet>/donnees) : celles d'un client dans <donnees>/clients/<client> (tr_donnees), celles de la
 //  plateforme dans <donnees>/plateforme (tr_donnees_plateforme) ; les clés dans <cles> (par défaut <donnees>/cles),
 //  voir secrets.php.
