@@ -351,7 +351,7 @@ const TR_JOURNAL = [
     'budget_80' => 'Budget utilisé à 80 %', 'budget_100' => 'Budget épuisé',
     'marque_creee' => 'Marque créée', 'marque_renommee' => 'Marque renommée', 'marque_proprietaire' => 'Propriétaire de la marque changé',
     'marque_rattachee' => 'Rattachement à la marque', 'marque_detachee' => 'Départ de la marque', 'invitation_envoyee' => 'Invitation envoyée',
-    'charte_lue' => 'Charte lue', 'charte_importee' => 'Charte importée', 'charte_modifiee' => 'Charte modifiée',
+    'charte_lue' => 'Charte lue', 'charte_importee' => 'Charte importée', 'charte_modifiee' => 'Charte modifiée', 'signature_modifiee' => 'Signature des e-mails modifiée',
     'magasin_cree' => 'Magasin créé', 'magasin_modifie' => 'Magasin modifié', 'magasin_supprime' => 'Magasin supprimé',
     'sms_contact_ajoute' => 'Contact SMS ajouté', 'sms_contact_desinscrit' => 'Contact SMS désinscrit', 'sms_contact_efface' => 'Contact SMS effacé',
     'sms_envoye' => 'SMS envoyé', 'sms_echec' => 'SMS en échec', 'sms_debit_echec' => 'Débit d\'un SMS non écrit',
@@ -362,6 +362,7 @@ const TR_JOURNAL = [
     'membre_tel_efface' => 'Numéro d\'un membre effacé', 'tel_efface_console' => 'Numéro effacé par l\'équipe Trooper',
     'tel_pose' => 'Numéro de portable enregistré', 'tel_remplace' => 'Numéro de portable remplacé', 'tel_change' => 'Numéro de portable changé',
     'email_confirme' => 'Adresse e-mail confirmée',
+    'email_modele' => 'Texte d\'un e-mail Trooper modifié', 'email_modele_reset' => 'Texte d\'un e-mail Trooper rétabli',
 ];
 
 /** Un markdown très simple (titres, listes, gras), échappé d'abord. */

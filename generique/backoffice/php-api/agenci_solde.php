@@ -366,10 +366,9 @@ function wsm_ai_solde_auto_echec(PDO $pdo, array $firma, ?array $order, string $
     $st = $pdo->prepare("SELECT email FROM wsm_ai_membres WHERE firma_id = ? AND role = 'proprietaire' AND statut <> 'desactive' ORDER BY id LIMIT 1");
     $st->execute([$id]);
     $dest = (string) ($st->fetchColumn() ?: $firma['email']);
-    wsm_ai_dans_langue((string) ($firma['langue'] ?? 'fr'), fn() => wsm_ai_mail($pdo, $dest,
-        wsm_ai_t('Trooper : la recharge automatique a échoué'),
-        wsm_ai_t("Bonjour,\n\nLa recharge automatique du solde de « %s » a échoué (%s). Elle est désactivée. Votre solde ne change que lorsque le paiement est confirmé.\n\nFaites une recharge à la main pour enregistrer une carte valide, puis réactivez la recharge automatique :\n%s\n\nL'équipe Trooper",
-            $firma['nom'], $raison, wsm_ai_url('recharge')),
+    wsm_ai_dans_langue((string) ($firma['langue'] ?? 'fr'), fn() => wsm_ai_email($pdo, 'recharge_auto_echec', $dest,
+        ['entreprise' => $firma['nom'], 'raison' => $raison, 'lien' => wsm_ai_url('recharge')],
+        ['firma' => $firma],
         'recharge_auto_echec:' . $id . ':' . ($order ? (int) $order['id'] : 0) . ':' . (string) ($cur['solde_auto_at'] ?? wsm_ai_utc(time()))));
 }
 
@@ -470,9 +469,9 @@ function wsm_ai_solde_alerte(PDO $pdo, array $firma, ?int $now = null): void {
     wsm_ai_journal($pdo, $id, 'trooper', 'solde_bas', wsm_ai_zl($solde) . ' zł, seuil ' . wsm_ai_zl($seuil) . ' zł');
     foreach (wsm_ai_membres($pdo, $id) as $m) {
         if (!in_array($m['role'], ['proprietaire', 'admin'], true) || $m['statut'] === 'desactive') continue;
-        wsm_ai_dans_langue((string) $f['langue'], fn() => wsm_ai_mail($pdo, (string) $m['email'], wsm_ai_t('Trooper : solde bas, %s zł', wsm_ai_zl($solde)),
-            wsm_ai_t("Bonjour,\n\nLe solde de « %s » est de %s zł, sous le seuil de %s zł. Quand les crédits du mois d'un agent sont épuisés, une tâche que le solde ne couvre plus est refusée.\n\nRecharger le solde : %s\n\nVous ne recevrez pas d'autre message tant que le solde ne sera pas repassé au-dessus du seuil.\n\nL'équipe Trooper",
-                     (string) $f['nom'], wsm_ai_zl($solde), wsm_ai_zl($seuil), wsm_ai_url('recharge')),
+        wsm_ai_dans_langue((string) $f['langue'], fn() => wsm_ai_email($pdo, 'solde_bas', (string) $m['email'],
+            ['solde' => wsm_ai_zl($solde), 'entreprise' => (string) $f['nom'], 'seuil' => wsm_ai_zl($seuil), 'lien' => wsm_ai_url('recharge')],
+            ['firma' => $f],
             'solde:' . $id . ':' . $occ . ':' . $m['id']));
     }
 }

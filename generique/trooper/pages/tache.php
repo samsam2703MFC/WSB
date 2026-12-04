@@ -35,6 +35,12 @@ $appels = (array) ($a['appels'] ?? []);
 $sources = [];
 foreach ($t['references'] as $r) { $s = wsm_ai_source($pdo, (int) $f['id'], (int) substr((string) $r, 1)); $sources[$r] = $s ? $s['titre'] : t('document supprimé depuis'); }
 $enCours = $t['statut'] === 'en_cours';
+// La signature des e-mails sortants (spec §5.4) : pour une fonction « messagerie » en attente de validation, chaque e-mail
+// proposé où elle manque (ou s'il n'y en a aucune) est signalé au-dessus de son texte. Rien n'est jamais ajouté en silence.
+$verifSignature = ($fn['connexion'] ?? null) === 'messagerie' && $t['action_statut'] === 'a_valider';
+$signature = $verifSignature ? wsm_ai_signature($pdo, $f, $p) : '';
+$sigManque = fn(array $appel): bool => $verifSignature && wsm_ai_signature_manque($signature, $appel);
+$avisSignature = '<p class="bandeau attention signature-manque">' . e(t('La signature manque dans cet e-mail.')) . '</p>';
 tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] : []);
 ?>
 <p class="fil"><a href="<?= e(tr_url('taches')) ?>"><?= e(t('Tâches')) ?></a> › <a href="<?= e(tr_url('agent', ['id' => $p['id']])) ?>"><?= e($p['agent']['nom']) ?></a> › #<?= (int) $t['id'] ?></p>
@@ -77,6 +83,7 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
       <?php if (($a['destinataire'] ?? '') !== ''): ?><dt><?= e(t('Destinataire')) ?></dt><dd><?= e($a['destinataire']) ?></dd><?php endif; ?>
       <?php if (($a['objet'] ?? '') !== ''): ?><dt><?= e(t('Objet')) ?></dt><dd><?= e($a['objet']) ?></dd><?php endif; ?>
     </dl>
+    <?= ($a['type'] ?? '') === 'email' && $sigManque(['args' => ['contenu' => (string) $a['contenu']]]) ? $avisSignature : '' ?>
     <?php if ($valider): ?>
       <label><?= e(t('Contenu : corrigez-le si besoin')) ?> <textarea name="contenu" rows="10"><?= e((string) $a['contenu']) ?></textarea></label>
     <?php else: ?>
@@ -146,6 +153,7 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
       </div>
     <?php continue; endif; $restes = wsm_ai_api_libelles_restants($ap['args'] ?? []); ?>
       <div class="appel">
+        <?= $sigManque($ap) ? $avisSignature : '' ?>
         <p><span class="mono meth <?= e(strtolower((string) $ap['methode'])) ?>"><?= e($ap['methode']) ?></span> <span class="mono"><?= e($ap['chemin']) ?></span> <small class="doux">· <?= e($ap['api']) ?></small></p>
         <?php if ($valider): ?>
           <label><?= e(t('Arguments (JSON)')) ?> <?php if ($restes): ?><small class="attention"><?= e(t('Remplacez les données masquées %s par les vraies valeurs avant d\'approuver.', implode(', ', $restes))) ?></small><?php endif; ?>

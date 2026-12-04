@@ -32,7 +32,7 @@ if (tr_post()) {
         tr_aller('magasins', [], $msg, $ok ? 'ok' : 'err');
     }
     $id = (int) ($_POST['id'] ?? 0);
-    $in = array_intersect_key(array_map(fn($v) => is_string($v) ? $v : '', $_POST), array_flip(array_merge(WSM_AI_MAGASIN_CHAMPS, $proprio ? ['firma_id'] : [])));
+    $in = array_intersect_key(array_map(fn($v) => is_string($v) ? $v : '', $_POST), array_flip(array_merge(WSM_AI_MAGASIN_CHAMPS, ['signature'], $proprio ? ['firma_id'] : [])));
     [$ok, $msg] = wsm_ai_magasin_enregistrer($pdo, $f, $m, $in, $id);
     if ($ok) tr_aller('magasins', [], $msg);
     tr_flash($msg, 'err');
@@ -67,6 +67,8 @@ $formulaire = function (?array $x) use ($proprio, $creer, $clients, $f): string 
         <label><?= e(t('Pays')) ?> <input type="text" name="pays" maxlength="2" placeholder="FR" title="<?= e(t('Code du pays, deux lettres')) ?>" value="<?= $v('pays', 'FR') ?>"></label>
       </div>
       <label><?= e(t('Horaires')) ?> <textarea name="horaires" rows="2" maxlength="1000" placeholder="<?= e(t('Ex. : du lundi au samedi, 9 h 30 à 19 h')) ?>"><?= $v('horaires') ?></textarea></label>
+      <label><?= e(t('Signature des e-mails')) ?> <small><?= e(t('Celle des agents de l\'exploitant quand il n\'exploite que ce magasin ; sinon, celle de la marque. %d caractères au plus.', 1000)) ?></small>
+        <textarea name="signature" rows="3" maxlength="1000"><?= $v('signature') ?></textarea></label>
       <div class="actions"><button class="btn primaire" type="submit"><?= e($x ? t('Enregistrer') : t('Ajouter le magasin')) ?></button>
         <?php if ($x): ?><a class="btn" href="<?= e(tr_url('magasins')) ?>"><?= e(t('Annuler')) ?></a><?php endif; ?></div>
     </form>

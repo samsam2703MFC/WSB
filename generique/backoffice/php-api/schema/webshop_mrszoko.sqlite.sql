@@ -559,6 +559,7 @@ CREATE TABLE IF NOT EXISTS wsm_messages (
   body          TEXT NOT NULL DEFAULT '',
   html          TEXT NULL,
   unsub_url     TEXT NOT NULL DEFAULT '',
+  images        TEXT NULL,
   template_code TEXT NOT NULL DEFAULT '',
   event_key     TEXT NULL UNIQUE,
   status        TEXT NOT NULL DEFAULT 'kolejka',
@@ -1656,6 +1657,16 @@ CREATE TABLE IF NOT EXISTS wsm_ai_reglages (
   updated_by TEXT NOT NULL DEFAULT '',
   UNIQUE (niveau, cible, cle)
 );
+CREATE TABLE IF NOT EXISTS wsm_ai_emails_modeles (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  type       TEXT NOT NULL,
+  langue     TEXT NOT NULL,
+  sujet      TEXT NOT NULL DEFAULT '',
+  corps      TEXT NULL,
+  par        TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (type, langue)
+);
 CREATE TABLE IF NOT EXISTS wsm_ai_pages_fb (
   id                 INTEGER PRIMARY KEY AUTOINCREMENT,
   marque_id          INTEGER NOT NULL DEFAULT 0,
@@ -1753,6 +1764,7 @@ CREATE TABLE IF NOT EXISTS wsm_ai_marques (
   proprietaire_firma_id INTEGER NOT NULL DEFAULT 0,
   origine               TEXT NOT NULL DEFAULT 'client',
   code_externe          TEXT NOT NULL DEFAULT '',
+  signature             TEXT NOT NULL DEFAULT '',
   created_at            TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at            TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -1767,6 +1779,7 @@ CREATE TABLE IF NOT EXISTS wsm_ai_magasins (
   pays         TEXT NOT NULL DEFAULT 'FR',
   horaires     TEXT NOT NULL DEFAULT '',
   code_externe TEXT NOT NULL DEFAULT '',
+  signature    TEXT NOT NULL DEFAULT '',
   created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
