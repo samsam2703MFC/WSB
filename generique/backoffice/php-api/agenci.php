@@ -1773,7 +1773,7 @@ function wsm_ai_alertes_budget(PDO $pdo, array $firma, array $poste): void {
  *   · un texte sans API (e-mail, publication…) devient « à envoyer par vous ».
  * $appelsEdites : index => JSON des arguments corrigés.
  */
-function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, string $decision, string $contenu = '', string $commentaire = '', array $appelsEdites = []): array {
+function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, string $decision, string $contenu = '', string $commentaire = '', array $appelsEdites = [], ?array $retenus = null): array {
     $t = wsm_ai_tache($pdo, (int) $firma['id'], $tacheId);
     if (!$t) return [false, wsm_ai_t('Tâche introuvable.')];
     $poste = wsm_ai_poste($pdo, (int) $firma['id'], (int) $t['poste_id']);
@@ -1792,6 +1792,7 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     $proposes = $appels;   // les appels tels que l'agent les a proposés, avant toute correction du valideur
     if ($decision === 'approuver' && $appels) {
         foreach ($appels as $i => $a) {
+            if (($a['op'] ?? '') === 'fb_supprimer') continue;   // appel interne : ni correction, ni données masquées à remplacer
             if (isset($appelsEdites[$i]) && trim((string) $appelsEdites[$i]) !== '') {
                 $j = json_decode((string) $appelsEdites[$i], true);
                 if (!is_array($j)) return [false, wsm_ai_t('Appel n° %s : arguments JSON invalides.', $i + 1)];
@@ -1814,9 +1815,25 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
                        mb_substr($commentaire, 0, 500), wsm_ai_maintenant()]);
     } catch (Throwable $e) { /* la décision est déjà écrite sur la tâche */ }
     wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'validation_' . $decision, "tâche #$tacheId");
-    if ($decision === 'refuser') return [true, wsm_ai_t('Refusé. Rien n\'a été envoyé.')];
+    if ($decision === 'refuser') {
+        wsm_ai_fb_garder($pdo, $firma, $appels);   // les posts proposés ne seront plus reproposés
+        return [true, wsm_ai_t('Refusé. Rien n\'a été envoyé.')];
+    }
     if (!$appels) return [true, wsm_ai_t('Approuvé. Aucune API n\'est branchée pour cette action : copiez le contenu et envoyez-le vous-même, Trooper n\'a rien envoyé.')];
-    $res = wsm_ai_api_executer_proposes($pdo, $firma, (int) $poste['id'], $appels);
+    // Posts Facebook : seuls les index cochés partent (null = tous) ; les autres sont gardés, jamais supprimés ni reproposés.
+    $cochesOk = $retenus === null ? null : array_flip(array_filter($retenus, fn($v) => is_int($v) && $v >= 0 && $v < count($appels)));
+    $aExecuter = []; $gardes = [];
+    foreach ($appels as $i => $a) {
+        if (($a['op'] ?? '') === 'fb_supprimer' && $cochesOk !== null && !isset($cochesOk[$i])) $gardes[$i] = $a; else $aExecuter[$i] = $a;
+    }
+    wsm_ai_fb_garder($pdo, $firma, $gardes);
+    $faits = wsm_ai_api_executer_proposes($pdo, $firma, (int) $poste['id'], array_values($aExecuter));
+    $res = []; $k = 0;
+    foreach ($appels as $i => $a) {
+        $res[] = isset($gardes[$i])
+            ? ['api' => (string) ($a['api'] ?? ''), 'methode' => (string) ($a['methode'] ?? ''), 'chemin' => (string) ($a['chemin'] ?? ''), 'code' => 0, 'ok' => true, 'detail' => wsm_ai_t('Gardé')]
+            : $faits[$k++];
+    }
     $ok = count(array_filter($res, fn($r) => $r['ok']));
     $action['appels_proposes'] ??= $proposes;   // pour mesurer la part modifiée (résultats)
     $action['contenu_valide'] = $final;
@@ -1824,6 +1841,11 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     $action['resultats'] = $res;
     $pdo->prepare("UPDATE wsm_ai_taches SET action_json = ?, action_statut = ?, updated_at = ? WHERE id = ?")
         ->execute([json_encode($action, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $ok === count($res) ? 'executee' : 'echec_partiel', wsm_ai_maintenant(), $tacheId]);
+    if ($appels && !array_filter($appels, fn($a) => ($a['op'] ?? '') !== 'fb_supprimer')) {   // une tâche de vérification des pages : on parle de posts, pas d'appels
+        $sup = count(array_filter(array_keys($res), fn($i) => $res[$i]['ok'] && !isset($gardes[$i]) && empty($appels[$i]['args']['demo'])));
+        return [$ok === count($res), wsm_ai_t('Approuvé : %s post(s) supprimé(s) sur Facebook, %s gardé(s).', $sup, count($gardes))
+            . ($ok < count($res) ? ' ' . wsm_ai_t('Voir le détail des échecs ci-dessous.') : '')];
+    }
     return [$ok === count($res), wsm_ai_t('Approuvé : %s appel(s) sur %s exécuté(s) avec succès.', $ok, count($res))
         . ($ok < count($res) ? ' ' . wsm_ai_t('Voir le détail des échecs ci-dessous.') : '')];
 }

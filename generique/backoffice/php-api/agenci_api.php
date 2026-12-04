@@ -659,6 +659,11 @@ function wsm_ai_api_libelles_restants($args): array {
 function wsm_ai_api_executer_proposes(PDO $pdo, array $firma, int $posteId, array $appels): array {
     $out = [];
     foreach ($appels as $a) {
+        if (($a['op'] ?? '') === 'fb_supprimer') {   // appel interne (Facebook) : il n'y a pas d'API du client à chercher
+            $r = wsm_ai_fb_supprimer($pdo, $firma, (array) ($a['args'] ?? []));
+            $out[] = ['api' => (string) ($a['api'] ?? ''), 'methode' => (string) ($a['methode'] ?? ''), 'chemin' => (string) ($a['chemin'] ?? '')] + $r;
+            continue;
+        }
         $api = wsm_ai_api($pdo, (int) $firma['id'], (int) ($a['api_id'] ?? 0));
         $op = $api ? wsm_ai_api_op($api, (string) ($a['op'] ?? '')) : null;
         $ligne = ['api' => (string) ($a['api'] ?? ''), 'methode' => (string) ($a['methode'] ?? ''), 'chemin' => (string) ($a['chemin'] ?? ''), 'code' => 0, 'ok' => false, 'detail' => ''];

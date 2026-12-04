@@ -268,11 +268,13 @@ $vHttp = [];         // journal des appels sortants
 $vImg = ['code' => 200, 'ct' => 'image/jpeg', 'len' => 20, 'cl' => null];
 $vEvilNext = false;
 $vErrAfter = [];
-wsm_ai_api_transport(function (string $m, string $url, array $h, ?string $body, string $ip) use (&$vGraph, &$vErr, &$vHttp, &$vImg, &$vEvilNext, &$vErrAfter) {
+$vDel = [];       // post_id => réponse Graph au DELETE (défaut : 200 success)
+wsm_ai_api_transport(function (string $m, string $url, array $h, ?string $body, string $ip) use (&$vGraph, &$vErr, &$vHttp, &$vImg, &$vEvilNext, &$vErrAfter, &$vDel) {
     $vHttp[] = compact('m', 'url', 'h');
     $u = parse_url($url);
     if ($u['host'] === 'graph.facebook.com') {
         parse_str($u['query'] ?? '', $q);
+        if ($m === 'DELETE' && preg_match('#/v21\.0/([\w]+)$#', $u['path'], $mm)) return $vDel[$mm[1]] ?? [200, json_encode(['success' => true]), '', []];
         if (preg_match('#/v21\.0/(\d+)/posts$#', $u['path'], $mm)) {
             $pid = $mm[1];
             if (!empty($vErr[$pid])) return [$vErr[$pid] >= 429 ? $vErr[$pid] : 400, json_encode(['error' => ['message' => 'Session expirée, jeton ' . 'EAAB-verif-jeton-777' . ' révoqué ' . str_repeat('x', 800), 'code' => $vErr[$pid]]]), ''];
@@ -908,6 +910,171 @@ $pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 0 WHERE id = ?")->execute([$v
 $pdo->prepare("UPDATE wsm_ai_taches SET updated_at = ? WHERE id = ?")->execute([wsm_ai_maintenant(time() - 10 * 86400), $tid]);
 wsm_ai_zegar($pdo, time());
 ok('l\'expiration d\'une démo ne touche à aucun post', wsm_ai_tache($pdo, $vFirmaId, $tid)['statut'] === 'annulee' && $nProp8() === 1);
+
+echo "\n-- 9. valider : supprimer post par post --\n";
+$vDel = [];
+$posts9 = fn() => $pdo->query("SELECT post_id, retrait FROM wsm_ai_posts_fb ORDER BY post_id")->fetchAll(PDO::FETCH_KEY_PAIR);
+$dels9 = function () use (&$vHttp) { return array_values(array_filter($vHttp, fn($x) => $x['m'] === 'DELETE')); };
+$fraiche9 = fn() => wsm_ai_firma($pdo, $vFirmaId);
+$res9 = fn(int $tid) => (json_decode((string) wsm_ai_tache($pdo, $vFirmaId, $tid)['action_json'], true)['resultats'] ?? []);
+$mk9 = function (array $graph = null) use ($pdo, $vFirma, $cmPoste, $moi6, &$vGraph, $reset8, &$vFirmaId) {
+    $reset8();
+    $vGraph = $graph ?? ['5001' => vposts(4, '5001', [2 => 'BADPOST contact jean.dupont@client.fr ', 3 => 'BADPOST ']), '5002' => []];
+    [, , $tid] = wsm_ai_tache_creer($pdo, wsm_ai_firma($pdo, $vFirmaId), $cmPoste(), $moi6, 'verifier-pages', 'Vérifie mes pages Facebook');
+    wsm_ai_tache_executer($pdo, $tid);
+    return $tid;
+};
+$pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 0 WHERE id = ?")->execute([$vFirmaId]);
+$tid = $mk9();
+$ap9 = json_decode((string) wsm_ai_tache($pdo, $vFirmaId, $tid)['action_json'], true)['appels'] ?? [];
+ok('9 : deux appels proposés (le premier avec un extrait masqué)', count($ap9) === 2 && $ap9[0]['args']['post_id'] === '5001_2' && $ap9[1]['args']['post_id'] === '5001_3', $ap9);
+$vHttp = [];
+[$o, $m] = wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [0 => '{"post_id":"pirate"}'], [0]);
+$d = $dels9();
+ok('retenus=[0] : un seul DELETE, au bon post, avec Bearer, et les données masquées ne bloquent pas', $o && count($d) === 1 && str_ends_with($d[0]['url'], '/v21.0/5001_2') && in_array('Authorization: Bearer ' . $V_TOKEN, $d[0]['h'], true) && !str_contains($d[0]['url'], $V_TOKEN), [$o, $m, $d]);
+ok('retenus=[0] : post 0 supprimé, post 1 gardé', $posts9() === ['5001_1' => '', '5001_2' => 'supprime', '5001_3' => 'garde', '5001_4' => ''] || ($posts9()['5001_2'] === 'supprime' && $posts9()['5001_3'] === 'garde'), $posts9());
+$r9 = $res9($tid);
+ok('résultats : exécuté puis gardé, tâche exécutée, args intacts', count($r9) === 2 && $r9[0]['ok'] && $r9[1]['ok'] && $r9[1]['detail'] === 'Gardé' && wsm_ai_tache($pdo, $vFirmaId, $tid)['action_statut'] === 'executee'
+    && (json_decode((string) wsm_ai_tache($pdo, $vFirmaId, $tid)['action_json'], true)['appels'][0]['args']['post_id'] ?? '') === '5001_2', $r9);
+ok('journal : fb_post_supprime', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_journal WHERE action = 'fb_post_supprime'")->fetchColumn() === 1);
+
+$tid = $mk9(); $vHttp = [];
+[$o] = wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], []);
+$pp = $posts9();
+ok('retenus=[] : aucun DELETE, les deux gardés', $o && $dels9() === [] && $pp['5001_2'] === 'garde' && $pp['5001_3'] === 'garde', $pp);
+[, , $tid2] = wsm_ai_tache_creer($pdo, $fraiche9(), $cmPoste(), $moi6, 'verifier-pages', 'Vérifie mes pages Facebook');
+wsm_ai_tache_executer($pdo, $tid2);
+ok('retenus=[] : un nouveau passage ne les repropose pas', (string) wsm_ai_tache($pdo, $vFirmaId, $tid2)['action_json'] === '' && $posts9()['5001_2'] === 'garde');
+
+$tid = $mk9(); $vHttp = [];
+[$o] = wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'refuser');
+$pp = $posts9();
+ok('refuser : aucun DELETE, les deux gardés', $o && $dels9() === [] && $pp['5001_2'] === 'garde' && $pp['5001_3'] === 'garde', $pp);
+
+$tid = $mk9(); $vHttp = [];
+[$o] = wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [7, -1, 0, 0]);
+$pp = $posts9();
+ok('retenus hors bornes ignorés, doublons sans effet : seul l\'index 0 part', count($dels9()) === 1 && $pp['5001_2'] === 'supprime' && $pp['5001_3'] === 'garde', $pp);
+$tid = $mk9(); $vHttp = [];
+wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], ['0', 1.0, null, [1], 'x']);
+ok('retenus non entiers (chaînes, flottants, tableaux) abandonnés dans valider', $dels9() === [], count($dels9()));
+ok('wsm_ai_fb_retenus_lire : entiers et chaînes numériques seulement, bornés, sans doublon', wsm_ai_fb_retenus_lire(['0', '1', '1', 'x', '2', '-1', '1.5', [3]], 2) === [0, 1] && wsm_ai_fb_retenus_lire(null, 2) === [] && wsm_ai_fb_retenus_lire('1', 2) === []);
+
+// page déliée entre la proposition et l'approbation
+$tid = $mk9();
+wsm_ai_fb_delier($pdo, $fraiche9(), $moi6, 0);
+$vHttp = [];
+[$o, $m] = wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0, 1]);
+$r9 = $res9($tid);
+ok('page déliée : aucun DELETE, échec avec raison', !$o && $dels9() === [] && !$r9[0]['ok'] && $r9[0]['detail'] !== '' && wsm_ai_tache($pdo, $vFirmaId, $tid)['action_statut'] === 'echec_partiel', $r9);
+ok('journal : fb_post_echec', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_journal WHERE action = 'fb_post_echec'")->fetchColumn() >= 1);
+[$o1] = wsm_ai_fb_lier($pdo, $fraiche9(), $moi6, 0, '5001', $V_TOKEN, false);
+$pA = (int) $pdo->query("SELECT id FROM wsm_ai_pages_fb WHERE marque_id = $vMarque AND magasin_id = 0")->fetchColumn();
+
+// franchisé détaché, ou plus propriétaire
+$tid = $mk9();
+$pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = 0 WHERE id = ?")->execute([$vFirmaId]);
+$vHttp = [];
+wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0, 1]);
+ok('client détaché de la marque : aucun DELETE, échec', $dels9() === [] && !$res9($tid)[0]['ok'] && !$res9($tid)[1]['ok'], $res9($tid));
+$pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ? WHERE id = ?")->execute([$vMarque, $vFirmaId]);
+$tid = $mk9();
+$pdo->prepare("UPDATE wsm_ai_marques SET proprietaire_firma_id = 0 WHERE id = ?")->execute([$vMarque]);
+$vHttp = [];
+wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0, 1]);
+ok('plus propriétaire de la marque : aucun DELETE, échec', $dels9() === [] && !$res9($tid)[0]['ok'], $res9($tid));
+$pdo->prepare("UPDATE wsm_ai_marques SET proprietaire_firma_id = ? WHERE id = ?")->execute([$vFirmaId, $vMarque]);
+
+// Graph répond 190 : échec, la page passe en erreur, la page suivante est quand même tentée
+$tid = $mk9(['5001' => vposts(3, '5001', [2 => 'BADPOST ', 3 => 'BADPOST ']), '5002' => vposts(2, '5002', [1 => 'BADPOST '])]);
+$ap9 = json_decode((string) wsm_ai_tache($pdo, $vFirmaId, $tid)['action_json'], true)['appels'] ?? [];
+$vDel = ['5001_2' => [400, json_encode(['error' => ['message' => 'Session expirée, jeton ' . $V_TOKEN . ' révoqué', 'code' => 190]]), '', []]];
+$vHttp = [];
+[$o] = wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0, 1, 2]);
+$vDel = [];
+$d = $dels9(); $r9 = []; foreach ($res9($tid) as $x) $r9[$x['chemin']] = $x;
+$urls9 = array_map(fn($x) => basename($x['url']), $d); sort($urls9);
+ok('190 : 5001_2 tentée, 5001_3 non (page en erreur), 5002_1 tentée, même page ou non', count($ap9) === 3 && $urls9 === ['5001_2', '5002_1'], $urls9);
+ok('190 : échec, page en erreur sans jeton, autre page intacte', !$o && !$r9['/5001_2']['ok'] && !$r9['/5001_3']['ok'] && $r9['/5002_1']['ok'] && $posts9()['5001_2'] === 'echec' && $posts9()['5002_1'] === 'supprime'
+    && $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 'erreur'
+    && !str_contains((string) $pdo->query("SELECT erreur FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn(), $V_TOKEN), $r9);
+$tout = json_encode($pdo->query("SELECT action_json FROM wsm_ai_taches")->fetchAll(), JSON_UNESCAPED_UNICODE) . json_encode($pdo->query("SELECT detail FROM wsm_ai_journal")->fetchAll(), JSON_UNESCAPED_UNICODE) . json_encode($pdo->query("SELECT * FROM wsm_ai_validations")->fetchAll(), JSON_UNESCAPED_UNICODE);
+ok('le jeton n\'apparaît ni dans les résultats, ni dans le journal, ni dans les validations', !str_contains($tout, $V_TOKEN));
+
+// 5xx : passagère, la page reste ok
+$tid = $mk9();
+$vDel = ['5001_2' => [503, '', '', []]];
+wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0, 1]);
+$vDel = [];
+ok('503 : échec du post, la page reste ok, l\'autre post est tenté', $posts9()['5001_2'] === 'echec' && $posts9()['5001_3'] === 'supprime' && $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 'ok');
+
+// déjà absent de Facebook
+foreach ([[404, '{"error":{"message":"Unsupported delete request","code":803}}'], [400, '{"error":{"message":"Object does not exist","code":100}}']] as [$hc, $corps]) {
+    $tid = $mk9();
+    $vDel = ['5001_2' => [$hc, $corps, '', []]];
+    wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0]);
+    $vDel = []; $r9 = $res9($tid);
+    ok("déjà absent ($hc) : supprimé, détail dédié, page toujours ok", $r9[0]['ok'] && $r9[0]['detail'] === 'Déjà absent de Facebook.' && $posts9()['5001_2'] === 'supprime'
+        && $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 'ok', $r9[0]);
+}
+
+// args forgés : page d'une autre marque
+$autreM = wsm_ai_marque_creer($pdo, 'Autre Marque', 0, 'client');
+$autreF = wsm_ai_firma_creer($pdo, 'Autre Franchiseur', 'autre@atelier.test', 'essai', '', 'fr', $autreM);
+$pdo->prepare("UPDATE wsm_ai_marques SET proprietaire_firma_id = ? WHERE id = ?")->execute([$autreF, $autreM]);
+$aF = wsm_ai_firma($pdo, $autreF); $aMb = wsm_ai_membre($pdo, $autreF, 'autre@atelier.test');
+[$oa, $moa] = wsm_ai_fb_lier($pdo, $aF, $aMb, 0, '6001', 'EAAB-autre-jeton', false);
+$pX = (int) $pdo->query("SELECT id FROM wsm_ai_pages_fb WHERE marque_id = $autreM")->fetchColumn();
+$tid = $mk9();
+$pdo->prepare("INSERT INTO wsm_ai_posts_fb (page_ref, post_id, lien, extrait, verdict, ecarts_json, retrait) VALUES (?, '6001_1', '', '', 'non_conforme', '[]', 'propose')")->execute([$pX]);
+$aj = json_decode((string) wsm_ai_tache($pdo, $vFirmaId, $tid)['action_json'], true);
+$aj['appels'][0]['args']['page_ref'] = $pX; $aj['appels'][0]['args']['post_id'] = '6001_1'; $aj['appels'][0]['chemin'] = '/6001_1';
+$pdo->prepare("UPDATE wsm_ai_taches SET action_json = ? WHERE id = ?")->execute([json_encode($aj), $tid]);
+$vHttp = [];
+wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0]);
+ok('args forgés (page d\'une autre marque) : aucun DELETE, le post étranger est intact', $oa && $dels9() === [] && !$res9($tid)[0]['ok']
+    && $pdo->query("SELECT retrait FROM wsm_ai_posts_fb WHERE post_id = '6001_1'")->fetchColumn() === 'propose');
+// post inconnu de la page
+$tid = $mk9();
+$aj = json_decode((string) wsm_ai_tache($pdo, $vFirmaId, $tid)['action_json'], true);
+$aj['appels'][0]['args']['post_id'] = 'inconnu_9';
+$pdo->prepare("UPDATE wsm_ai_taches SET action_json = ? WHERE id = ?")->execute([json_encode($aj), $tid]);
+$vHttp = [];
+wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0]);
+ok('post absent de la table pour cette page : aucun DELETE', $dels9() === [] && !$res9($tid)[0]['ok']);
+
+// démonstration : l'appel d'exemple ne supprime rien
+$reset8();
+$pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 1 WHERE id = ?")->execute([$vFirmaId]);
+[, , $tid] = wsm_ai_tache_creer($pdo, $fraiche9(), $cmPoste(), $moi6, 'verifier-pages', 'Vérifie mes pages Facebook');
+wsm_ai_tache_executer($pdo, $tid);
+$pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 0 WHERE id = ?")->execute([$vFirmaId]);
+$vHttp = [];
+[$o, $m] = wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], [0]);
+$r9 = $res9($tid);
+ok('démo : approuver ne fait aucun appel Graph, aucun post écrit, résultat ok traduit', $o && $vHttp === [] && count($r9) === 1 && $r9[0]['ok'] && $r9[0]['detail'] === 'Démonstration : rien n\'a été supprimé.'
+    && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb")->fetchColumn() === 0 && wsm_ai_tache($pdo, $vFirmaId, $tid)['action_statut'] === 'executee', [$m, $r9]);
+$reset8();
+$pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 1 WHERE id = ?")->execute([$vFirmaId]);
+[, , $tid] = wsm_ai_tache_creer($pdo, $fraiche9(), $cmPoste(), $moi6, 'verifier-pages', 'Vérifie mes pages Facebook');
+wsm_ai_tache_executer($pdo, $tid);
+$pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 0 WHERE id = ?")->execute([$vFirmaId]);
+$pdo->prepare("INSERT INTO wsm_ai_posts_fb (page_ref, post_id, lien, extrait, verdict, ecarts_json, retrait) VALUES (?, 'demo', '', '', 'non_conforme', '[]', 'propose')")->execute([$pA]);
+$vHttp = [];
+wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'approuver', '', '', [], []);
+wsm_ai_valider($pdo, $fraiche9(), $moi6, $tid, 'refuser');
+ok('démo : jamais de DELETE, même un post nommé « demo » n\'est pas touché', $dels9() === [] && $pdo->query("SELECT retrait FROM wsm_ai_posts_fb WHERE post_id = 'demo'")->fetchColumn() === 'propose');
+
+// l'écran
+$src = file_get_contents(dirname(__DIR__, 3) . '/trooper/pages/tache.php');
+ok('tache.php : case retenus[] cochée, mention exacte, pas de textarea pour fb_supprimer', str_contains($src, 'name="retenus[]"') && str_contains($src, 'checked') && str_contains($src, "t('La suppression sur Facebook est définitive.')")
+    && str_contains($src, "t('Supprimer ce post')") && str_contains($src, "t('Voir le post')") && str_contains($src, 'rel="noopener"') && str_contains($src, 'target="_blank"')
+    && str_contains($src, 'wsm_ai_fb_retenus_lire') && !str_contains($src, '—'));
+ok('tache.php : le lien passe par un contrôle d\'hôte facebook', str_contains($src, 'wsm_ai_fb_lien_sur'));
+ok('wsm_ai_fb_lien_sur : https et facebook.com ou fb.com seulement', wsm_ai_fb_lien_sur('https://www.facebook.com/p/2') !== '' && wsm_ai_fb_lien_sur('https://fb.com/p/2') !== '' && wsm_ai_fb_lien_sur('https://m.facebook.com/x') !== ''
+    && wsm_ai_fb_lien_sur('http://www.facebook.com/p') === '' && wsm_ai_fb_lien_sur('https://evil.com/facebook.com') === '' && wsm_ai_fb_lien_sur('https://facebook.com.evil.com/') === ''
+    && wsm_ai_fb_lien_sur('https://notfacebook.com/') === '' && wsm_ai_fb_lien_sur('javascript:alert(1)') === '' && wsm_ai_fb_lien_sur('https://u:p@facebook.com/') === '');
+ok('libellés de journal traduisibles', str_contains((string) file_get_contents(dirname(__DIR__, 3) . '/trooper/lib.php'), "'fb_post_supprime'") && str_contains((string) file_get_contents(dirname(__DIR__, 3) . '/trooper/lib.php'), "'fb_post_echec'"));
 
 echo "\n" . ($fail === 0 ? "OK" : "ÉCHEC") . " : $pass réussis, $fail en échec\n";
 exit($fail === 0 ? 0 : 1);

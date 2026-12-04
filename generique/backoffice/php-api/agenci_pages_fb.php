@@ -657,3 +657,94 @@ function wsm_ai_fb_tache_executer(PDO $pdo, array $t, array $firma, array $poste
         return [true, $appels ? wsm_ai_t('Résultat prêt : une action attend votre validation.') : wsm_ai_t('Résultat prêt.')];
     });
 }
+
+// ============================================================================
+//  Validation : supprimer, post par post
+// ============================================================================
+
+/**
+ * Les index cochés d'un formulaire : entiers (ou chaînes de chiffres) seulement, dans [0, $n[, sans doublon.
+ * Tout le reste est abandonné ; rien de coché (ou champ absent) donne [] : jamais null.
+ * @return list<int>
+ */
+function wsm_ai_fb_retenus_lire($brut, int $n): array {
+    $out = [];
+    foreach (is_array($brut) ? $brut : [] as $v) {
+        if (is_string($v) && preg_match('/^\d{1,9}$/', $v)) $v = (int) $v;
+        if (is_int($v) && $v >= 0 && $v < $n) $out[$v] = $v;
+    }
+    return array_values($out);
+}
+
+/** Le lien d'un post pour un href : https et un hôte facebook.com ou fb.com (ou un sous-domaine), sinon ''. */
+function wsm_ai_fb_lien_sur(string $url): string {
+    $p = parse_url($url);
+    if (!is_array($p) || strtolower((string) ($p['scheme'] ?? '')) !== 'https' || isset($p['user']) || isset($p['pass'])) return '';
+    $h = strtolower((string) ($p['host'] ?? ''));
+    foreach (['facebook.com', 'fb.com'] as $d) if ($h === $d || str_ends_with($h, '.' . $d)) return $url;
+    return '';
+}
+
+/** Retrait d'un post de la page : quelle que soit sa valeur précédente (l'expiration et l'approbation ne sont pas dans une même transaction). */
+function wsm_ai_fb_retrait_poser(PDO $pdo, int $pageRef, string $postId, string $retrait): void {
+    if ($pageRef <= 0 || $postId === '') return;
+    $pdo->prepare("UPDATE wsm_ai_posts_fb SET retrait = ? WHERE page_ref = ? AND post_id = ?")->execute([$retrait, $pageRef, $postId]);
+}
+
+/** Les posts de ces appels « fb_supprimer » (hors démonstration) passent à « garde », seulement s'ils appartiennent à une page de la marque du client. */
+function wsm_ai_fb_garder(PDO $pdo, array $firma, array $appels): void {
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    if (!$marque) return;
+    foreach ($appels as $a) {
+        if (($a['op'] ?? '') !== 'fb_supprimer' || !empty($a['args']['demo'])) continue;
+        $ref = (int) ($a['args']['page_ref'] ?? 0);
+        if ($ref > 0 && wsm_ai_fb_page($pdo, (int) $marque['id'], $ref)) wsm_ai_fb_retrait_poser($pdo, $ref, (string) ($a['args']['post_id'] ?? ''), 'garde');
+    }
+}
+
+/**
+ * Supprime un post sur Facebook (DELETE /{post_id}) après approbation. Revérifie tout au moment de l'appel : la marque
+ * du client qui valide existe et lui appartient, la page est liée à cette marque et en état « ok », et le post est suivi
+ * pour cette page. Le jeton ne sort jamais dans le résultat ni le journal.
+ * @return array{code:int,ok:bool,detail:string}
+ */
+function wsm_ai_fb_supprimer(PDO $pdo, array $firma, array $args): array {
+    if (!empty($args['demo'])) return ['code' => 0, 'ok' => true, 'detail' => wsm_ai_t('Démonstration : rien n\'a été supprimé.')];
+    $firmaId = (int) $firma['id'];
+    $ref = (int) ($args['page_ref'] ?? 0);
+    $postId = (string) ($args['post_id'] ?? '');
+    $refus = function (string $raison, bool $suivi) use ($pdo, $firmaId, $ref, $postId): array {
+        if ($suivi) wsm_ai_fb_retrait_poser($pdo, $ref, $postId, 'echec');
+        wsm_ai_journal($pdo, $firmaId, 'validation', 'fb_post_echec', "page #$ref, post $postId");
+        return ['code' => 0, 'ok' => false, 'detail' => $raison];
+    };
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    if (!$marque || !wsm_ai_marque_proprietaire($marque, $firma)) return $refus(wsm_ai_t('Non supprimé : seul le propriétaire de la marque peut supprimer des posts.'), false);
+    $page = $ref > 0 ? wsm_ai_fb_page($pdo, (int) $marque['id'], $ref) : null;
+    if (!$page) return $refus(wsm_ai_t('Non supprimé : cette page n\'est plus liée à votre marque.'), false);
+    $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_posts_fb WHERE page_ref = ? AND post_id = ?");
+    $st->execute([$ref, $postId]);
+    if ($postId === '' || (int) $st->fetchColumn() !== 1) return $refus(wsm_ai_t('Non supprimé : ce post n\'est pas suivi pour cette page.'), false);
+    if ($page['statut'] !== 'ok' || $page['jeton_clair'] === '') return $refus(wsm_ai_t('Non supprimé : la page Facebook n\'est plus connectée. Reliez-la d\'abord.'), true);
+    $jeton = (string) $page['jeton_clair'];
+    $g = wsm_ai_fb_graph('DELETE', '/' . rawurlencode($postId), $jeton);
+    $code = (int) $g['code'];
+    $codeFb = (int) ($g['json']['error']['code'] ?? 0);
+    if ($code >= 200 && $code < 300 && $g['erreur'] === '' && ($g['json']['success'] ?? true) !== false) {
+        wsm_ai_fb_retrait_poser($pdo, $ref, $postId, 'supprime');
+        wsm_ai_journal($pdo, $firmaId, 'validation', 'fb_post_supprime', "page #$ref, post $postId");
+        return ['code' => $code, 'ok' => true, 'detail' => wsm_ai_t('Supprimé de Facebook.')];
+    }
+    if ($code === 404 || $codeFb === 100) {   // le post n'existe plus : le résultat voulu est atteint, la page n'est pas en cause
+        wsm_ai_fb_retrait_poser($pdo, $ref, $postId, 'supprime');
+        wsm_ai_journal($pdo, $firmaId, 'validation', 'fb_post_supprime', "page #$ref, post $postId (déjà absent)");
+        return ['code' => $code, 'ok' => true, 'detail' => wsm_ai_t('Déjà absent de Facebook.')];
+    }
+    $erreur = wsm_ai_fb_texte_sur($g['erreur'] !== '' ? $g['erreur'] : wsm_ai_t('Réponse illisible.'), $jeton, 300);
+    if ($code >= 400 && $code < 500 && $code !== 429) {   // refus de Facebook (jeton expiré ou révoqué, droits retirés) : la page passe en erreur ; 0, 5xx et 429 sont passagers
+        $pdo->prepare("UPDATE wsm_ai_pages_fb SET statut = 'erreur', erreur = ?, updated_at = ? WHERE id = ?")->execute([$erreur, wsm_ai_maintenant(), $ref]);
+    }
+    wsm_ai_fb_retrait_poser($pdo, $ref, $postId, 'echec');
+    wsm_ai_journal($pdo, $firmaId, 'validation', 'fb_post_echec', "page #$ref, post $postId, code $code");
+    return ['code' => $code, 'ok' => false, 'detail' => $erreur];
+}

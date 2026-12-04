@@ -11,8 +11,12 @@ $peutValider = wsm_ai_peut($m, 'valider', $p);
 if (tr_post()) {
     $q = ['id' => $t['id']];
     if (isset($_POST['decision'])) {
+        // Une tâche de vérification des pages : les cases décochées n'envoient rien, donc « aucune case » = [] (jamais null, qui voudrait dire « tout »).
+        $nbAppels = count((array) (($t['action'] ?? [])['appels'] ?? []));
+        $aFb = (bool) array_filter((array) (($t['action'] ?? [])['appels'] ?? []), fn($x) => ($x['op'] ?? '') === 'fb_supprimer');
+        $retenus = $aFb ? wsm_ai_fb_retenus_lire($_POST['retenus'] ?? [], $nbAppels) : null;
         [$ok, $msg] = wsm_ai_valider($pdo, $f, $m, (int) $t['id'], (string) $_POST['decision'], (string) ($_POST['contenu'] ?? ''),
-                                     (string) ($_POST['commentaire'] ?? ''), array_map('strval', (array) ($_POST['args'] ?? [])));
+                                     (string) ($_POST['commentaire'] ?? ''), array_map('strval', (array) ($_POST['args'] ?? [])), $retenus);
         tr_aller('tache', $q, $msg, $ok ? 'ok' : 'err');
     }
     if (isset($_POST['relancer']) && in_array($t['statut'], ['echouee', 'annulee'], true)) {
@@ -82,8 +86,20 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
 
   <?php if ($appels): ?>
     <h3><?= e(t('Appels à vos API')) ?></h3>
+    <?php if (array_filter($appels, fn($x) => ($x['op'] ?? '') === 'fb_supprimer')): ?><p class="petit"><b><?= e(t('La suppression sur Facebook est définitive.')) ?></b></p><?php endif; ?>
     <p class="petit doux"><?= e(t('Rien n\'a été envoyé. Ces écritures partent seulement si vous approuvez, et seulement si l\'API et l\'opération sont toujours connectées et permises.')) ?></p>
-    <?php foreach ($appels as $i => $ap): $restes = wsm_ai_api_libelles_restants($ap['args'] ?? []); ?>
+    <?php foreach ($appels as $i => $ap): if (($ap['op'] ?? '') === 'fb_supprimer'): $lien = wsm_ai_fb_lien_sur((string) ($ap['args']['lien'] ?? '')); ?>
+      <div class="appel">
+        <p><b><?= e($ap['api']) ?></b></p>
+        <?php if ($lien !== ''): ?><p><a href="<?= e($lien) ?>" rel="noopener" target="_blank"><?= e(t('Voir le post')) ?></a></p><?php endif; ?>
+        <p class="petit"><?= e((string) ($ap['args']['extrait'] ?? '')) ?></p>
+        <?php if (!empty($ap['args']['ecarts'])): ?><ul class="petit"><?php foreach ((array) $ap['args']['ecarts'] as $ec): ?><li><?= e((string) $ec) ?></li><?php endforeach; ?></ul><?php endif; ?>
+        <?php if ($valider): ?><label><input type="checkbox" name="retenus[]" value="<?= (int) $i ?>" checked> <?= e(t('Supprimer ce post')) ?></label><?php endif; ?>
+        <?php if (isset($a['resultats'][$i])): $r = $a['resultats'][$i]; ?>
+          <p class="petit"><?= $r['ok'] ? tr_tag(t('Exécuté · %s', $r['code']), 'ok') : tr_tag($r['code'] ? t('Échec · %s', $r['code']) : t('Échec'), 'err') ?> <span class="doux"><?= e(mb_substr((string) $r['detail'], 0, 300)) ?></span></p>
+        <?php endif; ?>
+      </div>
+    <?php continue; endif; $restes = wsm_ai_api_libelles_restants($ap['args'] ?? []); ?>
       <div class="appel">
         <p><span class="mono meth <?= e(strtolower((string) $ap['methode'])) ?>"><?= e($ap['methode']) ?></span> <span class="mono"><?= e($ap['chemin']) ?></span> <small class="doux">· <?= e($ap['api']) ?></small></p>
         <?php if ($valider): ?>
