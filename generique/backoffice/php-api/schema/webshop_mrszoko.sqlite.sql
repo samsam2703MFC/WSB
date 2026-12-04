@@ -1684,7 +1684,8 @@ CREATE TABLE IF NOT EXISTS wsm_ai_posts_fb (
   tache_id    INTEGER NOT NULL DEFAULT 0,
   verifie_at  TEXT NULL,
   retrait     TEXT NOT NULL DEFAULT '',
-  retrait_at  TEXT NULL
+  retrait_at  TEXT NULL,
+  image_ignoree INTEGER NOT NULL DEFAULT 0
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_wsm_ai_posts_fb ON wsm_ai_posts_fb (page_ref, post_id);
 CREATE TABLE IF NOT EXISTS wsm_ai_journal (

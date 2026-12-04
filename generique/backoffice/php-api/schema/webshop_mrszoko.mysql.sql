@@ -2035,6 +2035,7 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_posts_fb` (
   `verifie_at`  DATETIME NULL,
   `retrait`     VARCHAR(10)  NOT NULL DEFAULT '',
   `retrait_at`  DATETIME NULL,
+  `image_ignoree` TINYINT(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   UNIQUE KEY `ux_wsm_ai_posts_fb` (`page_ref`, `post_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

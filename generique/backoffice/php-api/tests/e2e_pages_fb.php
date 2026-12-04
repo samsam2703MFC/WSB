@@ -257,5 +257,250 @@ foreach (['pl', 'en', 'nl'] as $l) {
     ok("clés Facebook traduites en $l", !$manque, $manque);
 }
 
+
+// ---- 3. vérification des posts (Task 3) -----------------------------------------
+echo "\n-- 3. vérifier les posts --\n";
+wsm_ai_api_resolveur(fn(string $h) => in_array($h, ['graph.facebook.com', 'scontent.xx.fbcdn.net', 'evil.example', 'x.fbcdn.net.evil.com'], true) ? ['157.240.0.1'] : []);
+$V_TOKEN = 'EAAB-verif-jeton-777';
+$vGraph = [];        // pageId => liste de posts ['id','message','full_picture']
+$vErr = [];          // pageId => code d'erreur Graph
+$vHttp = [];         // journal des appels sortants
+$vImg = ['code' => 200, 'ct' => 'image/jpeg', 'len' => 20, 'cl' => null];
+$vEvilNext = false;
+wsm_ai_api_transport(function (string $m, string $url, array $h, ?string $body, string $ip) use (&$vGraph, &$vErr, &$vHttp, &$vImg, &$vEvilNext) {
+    $vHttp[] = compact('m', 'url', 'h');
+    $u = parse_url($url);
+    if ($u['host'] === 'graph.facebook.com') {
+        parse_str($u['query'] ?? '', $q);
+        if (preg_match('#/v21\.0/(\d+)/posts$#', $u['path'], $mm)) {
+            $pid = $mm[1];
+            if (!empty($vErr[$pid])) return [400, json_encode(['error' => ['message' => 'Session expirée, jeton ' . 'EAAB-verif-jeton-777' . ' révoqué ' . str_repeat('x', 800), 'code' => $vErr[$pid]]]), ''];
+            $after = (int) ($q['after'] ?? 0);
+            $tous = $vGraph[$pid] ?? [];
+            $lot = array_slice($tous, $after, 25);
+            $r = ['data' => $lot];
+            if ($after + 25 < count($tous)) $r['paging'] = ['next' => ($vEvilNext ? 'https://evil.example/v21.0/' : 'https://graph.facebook.com/v21.0/') . $pid . '/posts?fields=id&limit=25&after=' . ($after + 25) . '&access_token=LEAKED'];
+            return [200, json_encode($r), '', []];
+        }
+        if (preg_match('#/v21\.0/(\d+)$#', $u['path'], $mm)) return [200, json_encode(['id' => $mm[1], 'name' => 'Page ' . $mm[1]]), '', []];
+        return [404, '', '', []];
+    }
+    if ($vImg['code'] === 0) return [0, '', 'x', []];
+    $hd = ['content-type' => $vImg['ct']];
+    if ($vImg['cl'] !== null) $hd['content-length'] = (string) $vImg['cl'];
+    return [$vImg['code'], str_repeat("\xff", $vImg['len']), '', $hd];
+});
+
+// images
+$im = 'wsm_ai_fb_image';
+$vImg = ['code' => 200, 'ct' => 'image/jpeg', 'len' => 20, 'cl' => null];
+$r = $im('https://scontent.xx.fbcdn.net/a.jpg');
+ok('image : fbcdn en https et jpeg acceptée', is_array($r) && $r['media_type'] === 'image/jpeg' && $r['data'] === base64_encode(str_repeat("\xff", 20)), $r);
+$n = count($vHttp);
+ok('image : http refusé sans appel', $im('http://scontent.xx.fbcdn.net/x.jpg') === null && count($vHttp) === $n);
+ok('image : hôte étranger refusé sans appel', $im('https://evil.example/x.jpg') === null && count($vHttp) === $n);
+ok('image : x.fbcdn.net.evil.com refusé sans appel', $im('https://x.fbcdn.net.evil.com/a.jpg') === null && count($vHttp) === $n);
+ok('image : identifiants dans l\'adresse refusés', $im('https://a@scontent.xx.fbcdn.net/x.jpg') === null);
+$vImg['len'] = 6 * 1048576;
+ok('image : corps de 6 Mo refusé', $im('https://scontent.xx.fbcdn.net/a.jpg') === null);
+$vImg['len'] = 20; $vImg['cl'] = 6 * 1048576;
+ok('image : content-length de 6 Mo refusé', $im('https://scontent.xx.fbcdn.net/a.jpg') === null);
+$vImg['cl'] = null; $vImg['ct'] = 'text/html';
+ok('image : text/html refusé', $im('https://scontent.xx.fbcdn.net/a.jpg') === null);
+$vImg['ct'] = 'image/png; charset=binary';
+ok('image : image/png avec paramètre accepté', ($im('https://scontent.xx.fbcdn.net/a.png')['media_type'] ?? '') === 'image/png');
+$vImg['ct'] = 'image/svg+xml';
+ok('image : svg refusé', $im('https://scontent.xx.fbcdn.net/a.svg') === null);
+$vImg['ct'] = 'image/jpeg'; $vImg['code'] = 404;
+ok('image : code 404 refusé', $im('https://scontent.xx.fbcdn.net/a.jpg') === null);
+$vImg['code'] = 200;
+$last = end($vHttp);
+ok('image : le jeton de page ne part pas vers le CDN', !str_contains(json_encode($last['h']), 'Bearer'));
+
+// conformité
+$vMarque = wsm_ai_marque_creer($pdo, 'Verif Marque', 0, 'client');
+$vFirmaId = wsm_ai_firma_creer($pdo, 'Franchiseur Verif', 'verif@atelier.test', 'essai', '', 'fr', $vMarque);
+$vFirma = wsm_ai_firma($pdo, $vFirmaId);
+$vMembre = wsm_ai_membre($pdo, $vFirmaId, 'verif@atelier.test');
+$pdo->prepare("UPDATE wsm_ai_marques SET proprietaire_firma_id = ? WHERE id = ?")->execute([$vFirmaId, $vMarque]);
+wsm_ai_charte_ecrire($pdo, $vMarque, ['ton' => 'Chaleureux et direct', 'mots_eviter' => 'gratuit', 'hashtags' => '#verif', 'exemples' => '', 'couleurs' => [['nom' => 'Rouge', 'hex' => '#FF0000', 'usage' => 'logo']], 'typos' => []], 'test');
+$vMq = wsm_ai_marque_de($pdo, $vFirma);
+$vCharte = wsm_ai_charte($pdo, $vMarque);
+$modReq = [];
+$modRep = null;
+wsm_ai_transport(function (array $b) use (&$modReq, &$modRep) {
+    $modReq[] = $b;
+    if (is_callable($modRep)) return ($modRep)($b);
+    if ($modRep !== null) return $modRep;
+    $txt = json_encode($b, JSON_UNESCAPED_UNICODE);
+    $bad = str_contains($txt, 'BADPOST');
+    $ill = str_contains($txt, 'ILLPOST');
+    $out = $ill ? 'pas du json' : json_encode($bad ? ['conforme' => false, 'ecarts' => ['Ecart un']] : ['conforme' => true, 'ecarts' => []]);
+    return [200, ['model' => 'claude-opus-5-5', 'content' => [['type' => 'text', 'text' => $out]], 'usage' => ['input_tokens' => 3000, 'output_tokens' => 2000]]];
+});
+$modRep = [200, ['model' => 'claude-opus-5-5', 'content' => [['type' => 'text', 'text' => '{"conforme":false,"ecarts":["Logo déformé"]}']], 'usage' => ['input_tokens' => 1000, 'output_tokens' => 100]]];
+$c = wsm_ai_fb_conformite($pdo, $vFirma, $vMq, $vCharte, 'Texte du post TXT42', null);
+ok('conformité : non_conforme avec l\'écart', $c['verdict'] === 'non_conforme' && $c['ecarts'] === ['Logo déformé'], $c);
+ok('conformité : usd, tin, tout, modèle', $c['tin'] === 1000 && $c['tout'] === 100 && abs($c['usd'] - (1000 * 4 + 100 * 20) / 1e6) < 1e-9 && $c['modele'] === 'claude-opus-5-5', $c);
+$rq = end($modReq); $rqj = json_encode($rq, JSON_UNESCAPED_UNICODE);
+ok('conformité : la requête porte la charte et le texte du post', str_contains($rqj, 'Chaleureux et direct') && str_contains($rqj, 'TXT42'));
+ok('conformité : sans image, pas de bloc image', !str_contains($rqj, '"type":"image"'));
+ok('conformité : sortie JSON schema', ($rq['output_config']['format']['type'] ?? '') === 'json_schema');
+wsm_ai_fb_conformite($pdo, $vFirma, $vMq, $vCharte, 'Avec image', ['media_type' => 'image/png', 'data' => 'QUJD']);
+$rqj = json_encode(end($modReq), JSON_UNESCAPED_UNICODE);
+ok('conformité : bloc image base64', str_contains($rqj, '"type":"image"') && str_contains($rqj, '"media_type":"image\/png"') && str_contains($rqj, '"data":"QUJD"') && str_contains($rqj, '"type":"base64"'));
+$modRep = [200, ['content' => [['type' => 'text', 'text' => 'pas du json']], 'usage' => ['input_tokens' => 10, 'output_tokens' => 5]]];
+$c = wsm_ai_fb_conformite($pdo, $vFirma, $vMq, $vCharte, 'x', null);
+ok('conformité : texte non JSON = illisible', $c['verdict'] === 'illisible' && $c['ecarts'] === [], $c);
+$modRep = [500, null];
+ok('conformité : code 500 = illisible', wsm_ai_fb_conformite($pdo, $vFirma, $vMq, $vCharte, 'x', null)['verdict'] === 'illisible');
+$modRep = [200, ['stop_reason' => 'refusal', 'content' => [], 'usage' => ['input_tokens' => 10, 'output_tokens' => 0]]];
+ok('conformité : refus = illisible', wsm_ai_fb_conformite($pdo, $vFirma, $vMq, $vCharte, 'x', null)['verdict'] === 'illisible');
+$modRep = [200, ['content' => [['type' => 'text', 'text' => '{"conforme":"oui","ecarts":[]}']], 'usage' => []]];
+ok('conformité : conforme non booléen = illisible', wsm_ai_fb_conformite($pdo, $vFirma, $vMq, $vCharte, 'x', null)['verdict'] === 'illisible');
+$ec = []; for ($i = 0; $i < 15; $i++) $ec[] = str_repeat('é', 400);
+$modRep = [200, ['content' => [['type' => 'text', 'text' => json_encode(['conforme' => false, 'ecarts' => $ec])]], 'usage' => []]];
+$c = wsm_ai_fb_conformite($pdo, $vFirma, $vMq, $vCharte, 'x', null);
+ok('conformité : au plus 10 écarts de 300 caractères', count($c['ecarts']) === 10 && mb_strlen($c['ecarts'][0]) === 300, count($c['ecarts']));
+$modRep = null;
+
+// passage
+function vposts(int $n, string $prefix, array $spec = []): array {
+    $o = [];
+    for ($i = 1; $i <= $n; $i++) $o[] = ['id' => $prefix . '_' . $i, 'message' => ($spec[$i] ?? 'Joli post ') . $i, 'permalink_url' => 'https://www.facebook.com/p/' . $i, 'created_time' => '2026-11-01T10:00:00+0000'];
+    return $o;
+}
+[, , $vLille] = wsm_ai_magasin_enregistrer($pdo, $vFirma, $vMembre, ['nom' => 'VLille', 'firma_id' => 0]);
+[$o1] = wsm_ai_fb_lier($pdo, $vFirma, $vMembre, 0, '5001', $V_TOKEN, false);
+[$o2] = wsm_ai_fb_lier($pdo, $vFirma, $vMembre, (int) $vLille, '5002', $V_TOKEN, false);
+ok('passage : deux pages liées', $o1 && $o2);
+$pA = (int) $pdo->query("SELECT id FROM wsm_ai_pages_fb WHERE marque_id = $vMarque AND magasin_id = 0")->fetchColumn();
+$pB = (int) $pdo->query("SELECT id FROM wsm_ai_pages_fb WHERE marque_id = $vMarque AND magasin_id = $vLille")->fetchColumn();
+$estim = (3000 * 4.0 + 2000 * 20.0) / 1e6;
+$nbV = fn(int $ref) => (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb WHERE page_ref = $ref")->fetchColumn();
+
+// 3a. 60 posts, lot de 25, puis les 35 restants
+$vGraph = ['5001' => vposts(60, '5001'), '5002' => []];
+$modReq = [];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 901, 100.0);
+ok('passage : 25 verdicts et arrêt lot', $nbV($pA) === 25 && $r['arret'] === 'lot' && count($modReq) === 25, [$nbV($pA), $r['arret']]);
+ok('passage : restants = 35 sur la page', $r['pages'][$pA]['restants'] === 35 && $r['pages'][$pA]['verifies'] === 25, $r['pages'][$pA]);
+ok('passage : usd, tin, tout cumulés', $r['tin'] === 75000 && $r['tout'] === 50000 && abs($r['usd'] - 25 * $estim) < 1e-6, [$r['usd'], $r['tin']]);
+ok('passage : page non terminée, pas de dernier passage', ($pdo->query("SELECT dernier_passage_at FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() ?: null) === null);
+ok('passage : la ligne garde lien, extrait, tâche, date', (function () use ($pdo, $pA) {
+    $l = $pdo->query("SELECT * FROM wsm_ai_posts_fb WHERE page_ref = $pA ORDER BY id LIMIT 1")->fetch();
+    return $l['post_id'] === '5001_1' && $l['lien'] === 'https://www.facebook.com/p/1' && $l['extrait'] === 'Joli post 1' && (int) $l['tache_id'] === 901 && $l['verdict'] === 'conforme' && str_starts_with((string) $l['cree_le'], '2026-11-01 10:00');
+})());
+$modReq = [];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 902, 100.0);
+ok('passage suivant : 25 nouveaux, sans revérifier les premiers', $nbV($pA) === 50 && count($modReq) === 25 && $r['arret'] === 'lot' && $r['pages'][$pA]['restants'] === 10, [$nbV($pA), count($modReq)]);
+$modReq = [];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 903, 100.0);
+ok('3e passage : les 10 derniers, plus d\'arrêt', $nbV($pA) === 60 && count($modReq) === 10 && $r['arret'] === '' && $r['pages'][$pA]['restants'] === 0, [$nbV($pA), count($modReq), $r['arret']]);
+ok('3e passage : dernier passage posé', ($pdo->query("SELECT dernier_passage_at FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() ?: null) !== null);
+$modReq = [];
+$vGraph['5001'] = array_merge(vposts(3, '5001n'), $vGraph['5001']);
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 904, 100.0);
+ok('passage ultérieur : s\'arrête au premier post déjà vérifié', count($modReq) === 3 && $nbV($pA) === 63 && $r['pages'][$pA]['verifies'] === 3, [count($modReq), $nbV($pA)]);
+ok('aucun doublon (page, post)', (int) $pdo->query("SELECT COUNT(*) FROM (SELECT page_ref, post_id FROM wsm_ai_posts_fb GROUP BY page_ref, post_id HAVING COUNT(*) > 1) x")->fetchColumn() === 0);
+ok('le jeton passe dans l\'en-tête, jamais dans l\'adresse', (function () use ($vHttp, $V_TOKEN) {
+    foreach ($vHttp as $h) {
+        if (str_contains($h['url'], $V_TOKEN) || str_contains($h['url'], 'LEAKED')) return false;
+    }
+    return true;
+})());
+ok('le jeton part en Bearer vers Graph', (function () use ($vHttp, $V_TOKEN) {
+    foreach ($vHttp as $h) if (str_contains($h['url'], '/posts') && in_array('Authorization: Bearer ' . $V_TOKEN, $h['h'], true)) return true;
+    return false;
+})());
+
+// 3b. plafond pour 3 posts
+$pdo->exec("DELETE FROM wsm_ai_posts_fb; UPDATE wsm_ai_pages_fb SET dernier_passage_at = NULL");
+$vGraph = ['5001' => vposts(10, '5001'), '5002' => []];
+$modReq = [];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 910, 3 * $estim + 1e-7);
+ok('budget : 3 verdicts puis arrêt budget', $nbV($pA) === 3 && $r['arret'] === 'budget' && count($modReq) === 3 && $r['usd'] <= 3 * $estim + 1e-7, [$nbV($pA), $r['arret'], $r['usd']]);
+ok('budget : restants dit 7', $r['pages'][$pA]['restants'] === 7, $r['pages'][$pA]);
+$modReq = [];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 911, 0.0);
+ok('budget nul : aucun appel', count($modReq) === 0 && $r['arret'] === 'budget');
+
+// 3c. illisible revérifié ; non_conforme garde absent de hors_charte
+$pdo->exec("DELETE FROM wsm_ai_posts_fb; UPDATE wsm_ai_pages_fb SET dernier_passage_at = NULL");
+$vGraph = ['5001' => vposts(4, '5001', [2 => 'ILLPOST ', 3 => 'BADPOST ', 4 => 'BADPOST ']), '5002' => []];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 920, 100.0);
+$pg = $r['pages'][$pA];
+ok('passage : verdicts conformes, illisibles et hors charte', $pg['verifies'] === 4 && $pg['conformes'] === 1 && $pg['illisibles'] === 1 && count($pg['hors_charte']) === 2, $pg);
+ok('passage : hors_charte porte les écarts et le lien', ($pg['hors_charte'][0]['post_id'] ?? '') === '5001_3' && str_contains((string) $pg['hors_charte'][0]['ecarts_json'], 'Ecart un') && $pg['hors_charte'][0]['lien'] === 'https://www.facebook.com/p/3');
+$pdo->exec("UPDATE wsm_ai_posts_fb SET retrait = 'garde' WHERE post_id = '5001_3'");
+$vGraph['5001'] = vposts(4, '5001', [2 => 'Maintenant correct ', 3 => 'BADPOST ', 4 => 'BADPOST ']);
+$modReq = [];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 921, 100.0);
+$pg = $r['pages'][$pA];
+ok('illisible revérifié au passage suivant, et seulement lui', count($modReq) === 1 && $pg['verifies'] === 1 && $pg['conformes'] === 1 && $pg['illisibles'] === 0, [count($modReq), $pg]);
+ok('l\'illisible est mis à jour sans doublon', (string) $pdo->query("SELECT verdict FROM wsm_ai_posts_fb WHERE post_id = '5001_2'")->fetchColumn() === 'conforme' && $nbV($pA) === 4);
+ok('garde n\'est pas dans hors_charte', count($pg['hors_charte']) === 1 && $pg['hors_charte'][0]['post_id'] === '5001_4', $pg['hors_charte']);
+
+// 3d. erreur Graph 190 sur la page A, la page B est vérifiée quand même
+$pdo->exec("DELETE FROM wsm_ai_posts_fb; UPDATE wsm_ai_pages_fb SET dernier_passage_at = NULL, statut = 'ok', erreur = ''");
+$vGraph = ['5001' => vposts(3, '5001'), '5002' => vposts(2, '5002')];
+$vErr = ['5001' => 190];
+$modReq = [];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 930, 100.0);
+$st = $pdo->query("SELECT statut, erreur FROM wsm_ai_pages_fb WHERE id = $pA")->fetch();
+ok('erreur 190 : la page A passe en erreur', $st['statut'] === 'erreur' && $st['erreur'] !== '' && $r['pages'][$pA]['erreur'] === $st['erreur'], $st);
+ok('erreur : ni jeton ni message démesuré', !str_contains($st['erreur'], $V_TOKEN) && mb_strlen($st['erreur']) <= 300, $st['erreur']);
+ok('erreur 190 : la page B est vérifiée quand même', $nbV($pB) === 2 && $r['pages'][$pB]['verifies'] === 2 && $r['pages'][$pB]['erreur'] === '', $r['pages'][$pB]);
+$vErr = [];
+$modReq = [];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 931, 100.0);
+ok('une page en erreur n\'est plus lue', !isset($r['pages'][$pA]) && count($modReq) === 0);
+$pdo->exec("UPDATE wsm_ai_pages_fb SET statut = 'ok', erreur = ''");
+
+// 3e. premier passage : 150 posts, les 100 premiers (les plus récents) seulement
+$pdo->exec("DELETE FROM wsm_ai_posts_fb; UPDATE wsm_ai_pages_fb SET dernier_passage_at = NULL");
+$vGraph = ['5001' => vposts(150, '5001'), '5002' => []];
+$modReq = []; $vHttp = [];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 940, 1000.0);
+$lus = 0; foreach ($vHttp as $h) if (str_contains($h['url'], '/5001/posts')) $lus++;
+ok('premier passage : 100 posts examinés (4 requêtes), 25 vérifiés', $lus === 4 && $nbV($pA) === 25 && $r['pages'][$pA]['restants'] === 75, [$lus, $nbV($pA), $r['pages'][$pA]['restants']]);
+for ($i = 0; $i < 4; $i++) wsm_ai_fb_passage($pdo, $vFirma, $vMq, 941 + $i, 1000.0);
+ok('premier passage : jamais au-delà de 100 posts', $nbV($pA) === 100 && (string) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb WHERE post_id IN ('5001_101','5001_150')")->fetchColumn() === '0');
+ok('premier passage : dernier passage posé en fin de fenêtre', ($pdo->query("SELECT dernier_passage_at FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() ?: null) !== null);
+
+// 3f. images : refusée, absente, acceptée
+$pdo->exec("DELETE FROM wsm_ai_posts_fb; UPDATE wsm_ai_pages_fb SET dernier_passage_at = NULL");
+$vGraph = ['5001' => [
+    ['id' => '5001_a', 'message' => 'Avec bonne image', 'full_picture' => 'https://scontent.xx.fbcdn.net/ok.jpg', 'created_time' => '2026-11-01T10:00:00+0000'],
+    ['id' => '5001_b', 'message' => 'Image étrangère', 'full_picture' => 'https://evil.example/x.jpg', 'created_time' => '2026-11-01T10:00:00+0000'],
+    ['id' => '5001_c', 'message' => 'Sans image', 'created_time' => '2026-11-01T10:00:00+0000'],
+    ['id' => '5001_d', 'created_time' => '2026-11-01T10:00:00+0000'],
+], '5002' => []];
+$modReq = [];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 950, 100.0);
+$flag = fn(string $id) => (int) $pdo->query("SELECT image_ignoree FROM wsm_ai_posts_fb WHERE post_id = '$id'")->fetchColumn();
+ok('image acceptée : bloc image envoyé, image vérifiée', str_contains(json_encode($modReq[0]), '"type":"image"') && $flag('5001_a') === 0);
+ok('image refusée : texte seul, image non vérifiée signalée', !str_contains(json_encode($modReq[1]), '"type":"image"') && $flag('5001_b') === 1);
+ok('sans image : texte seul, pas de signalement', $flag('5001_c') === 0 && !str_contains(json_encode($modReq[2]), '"type":"image"'));
+ok('ni texte ni image : aucun appel, conforme', count($modReq) === 3 && (string) $pdo->query("SELECT verdict FROM wsm_ai_posts_fb WHERE post_id = '5001_d'")->fetchColumn() === 'conforme');
+
+// 3g. nouveau jeton jamais dans une erreur de transport ; schéma
+ok('schéma : colonne image_ignoree des deux côtés', str_contains((string) file_get_contents("$gen/backoffice/php-api/schema/webshop_mrszoko.mysql.sql"), '`image_ignoree`') && str_contains((string) file_get_contents("$gen/backoffice/php-api/schema/webshop_mrszoko.sqlite.sql"), 'image_ignoree'));
+// 3h. paging.next hors graph.facebook.com : refusé, aucun appel, page en erreur
+$pdo->exec("DELETE FROM wsm_ai_posts_fb; UPDATE wsm_ai_pages_fb SET dernier_passage_at = NULL, statut = 'ok', erreur = ''");
+$vGraph = ['5001' => vposts(2, '5001'), '5002' => []];
+$suiv = wsm_ai_fb_graph_url('https://evil.example/v21.0/5001/posts?after=1', $V_TOKEN);
+ok('graph_url : hôte étranger refusé', $suiv['code'] === 0 && $suiv['erreur'] !== '');
+$n = count($vHttp);
+ok('graph_url : http refusé', wsm_ai_fb_graph_url('http://graph.facebook.com/v21.0/5001/posts', $V_TOKEN)['code'] === 0 && count($vHttp) === $n);
+ok('graph_url : graph.facebook.com.evil.com refusé', wsm_ai_fb_graph_url('https://graph.facebook.com.evil.com/x', $V_TOKEN)['code'] === 0 && count($vHttp) === $n);
+$vGraph['5001'] = vposts(30, '5001');
+$vEvilNext = true;
+$modReq = []; $n = count($vHttp);
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 960, 100.0);
+$evilVu = false; foreach (array_slice($vHttp, $n) as $h) if (str_contains($h['url'], 'evil.example')) $evilVu = true;
+ok('paging.next étranger : jamais appelé, page en erreur', !$evilVu && $r['pages'][$pA]['erreur'] !== '' && (string) $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 'erreur', $r['pages'][$pA]['erreur'] ?? null);
+$vEvilNext = false;
+
 echo "\n" . ($fail === 0 ? "OK" : "ÉCHEC") . " : $pass réussis, $fail en échec\n";
 exit($fail === 0 ? 0 : 1);
