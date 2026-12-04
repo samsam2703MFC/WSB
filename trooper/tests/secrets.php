@@ -31,6 +31,14 @@ ok('aller-retour du chiffrement', tr_dechiffrer(tr_chiffrer('bonjour')) === 'bon
 ok('une valeur abîmée rend vide', tr_dechiffrer('tr1:abc') === '' && tr_dechiffrer('n\'importe quoi') === '');
 file_put_contents(tr_dossier_cles() . '/maitre.key', random_bytes(32));   // une autre clé
 ok('clé changée : vide, pas d\'exception', tr_dechiffrer($brut) === '');
+ok('clé changée : la page voit « clé à ressaisir »', tr_reglages_publics()['sms.smsapi_cle'] === 'clé à ressaisir');
+file_put_contents(tr_dossier_cles() . '/maitre.key', base64_encode(random_bytes(32)));   // 44 octets : illisible
+$lev = false; try { $pub = tr_reglages_publics(); $r = tr_reglage('sms.smsapi_cle'); } catch (Throwable $e) { $lev = true; }
+ok('clé abîmée (44 octets) : aucune exception, secret vide, à ressaisir', !$lev && $r === '' && $pub['sms.smsapi_cle'] === 'clé à ressaisir');
+unlink(tr_dossier_cles() . '/maitre.key');
+ok('clé absente : une lecture ne la crée pas', tr_dechiffrer($brut) === '' && !is_file(tr_dossier_cles() . '/maitre.key'));
+tr_chiffrer('x');
+ok('seul chiffrer crée la clé (0600)', (fileperms(tr_dossier_cles() . '/maitre.key') & 0777) === 0600);
 ok('un réglage non secret reste en clair', (tr_reglage_ecrire('langue', 'fr-FR') ?? true) && tr_val("SELECT val FROM ai_tro_reglages WHERE cle = 'langue'") === 'fr-FR');
 
 ok('plus de branche cockpit : le cockpit n\'est jamais détecté', tr_cockpit() === false);

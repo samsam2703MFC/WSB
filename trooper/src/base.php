@@ -143,11 +143,17 @@ const TR_REGLAGES_INTERNES = ['ecoute.mots_auto', 'ecoute.mots_auto_compte', 'cr
 
 function tr_masque(string $clair): string { return $clair !== '' ? '••••' . mb_substr($clair, -4) : ''; }
 
+/** Un secret pour la page : la fin en clair, '' s'il est vide, « clé à ressaisir » s'il est là mais illisible (clé changée). */
+function tr_masque_secret(string $val): string {
+    $clair = tr_reglage_valeur($val, true);
+    return $clair === '' && $val !== '' ? 'clé à ressaisir' : tr_masque($clair);
+}
+
 function tr_reglages_publics(): array {
     $out = TR_REGLAGES_DEFAUT;
     foreach (tr_tous('SELECT cle, val, secret FROM ai_tro_reglages') as $r) {
         if (in_array($r['cle'], TR_REGLAGES_INTERNES, true)) continue;
-        $out[$r['cle']] = (int) $r['secret'] ? tr_masque(tr_reglage_valeur((string) $r['val'], true)) : (string) $r['val'];
+        $out[$r['cle']] = (int) $r['secret'] ? tr_masque_secret((string) $r['val']) : (string) $r['val'];
     }
     return $out;
 }

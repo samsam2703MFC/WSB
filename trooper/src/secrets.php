@@ -9,7 +9,7 @@
 //  Aucun secret ni aucune clé n'entre dans un message d'erreur.
 // ============================================================================
 declare(strict_types=1);
-defined('TROOPER') || define('TROOPER', 1);
+defined('TROOPER') || exit;
 
 const TR_PREFIXE_CHIFFRE = 'tr1:';
 
@@ -26,19 +26,35 @@ function tr_dossier_cles(): string {
     return $d;
 }
 
-/** La clé maîtresse : 32 octets, créée en 0600 au premier appel. */
+/** Lit la clé maîtresse sans jamais la créer ni lever d'exception : null si absente, illisible ou de mauvaise taille. */
+function tr_cle_maitre_lire(): ?string {
+    try {
+        $f = tr_dossier_cles() . '/maitre.key';
+        if (!is_file($f)) return null;
+        $k = @file_get_contents($f);
+        return is_string($k) && strlen($k) === SODIUM_CRYPTO_SECRETBOX_KEYBYTES ? $k : null;
+    } catch (Throwable $e) { return null; }
+}
+
+/** La clé maîtresse : 32 octets, créée en 0600 au premier appel (création exclusive : le perdant relit). */
 function tr_cle_maitre(): string {
+    $k = tr_cle_maitre_lire();
+    if ($k !== null) return $k;
     $f = tr_dossier_cles() . '/maitre.key';
     if (!is_file($f)) {
         $old = umask(0077);
-        $n = @file_put_contents($f, random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES), LOCK_EX);
+        $h = @fopen($f, 'x');
         umask($old);
-        if ($n === false) throw new RuntimeException('clé maîtresse non écrite');
-        @chmod($f, 0600);
+        if ($h !== false) {
+            $ecrit = fwrite($h, random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES));
+            fclose($h);
+            if ($ecrit === false) throw new RuntimeException('clé maîtresse non écrite');
+            @chmod($f, 0600);
+        }
+        $k = tr_cle_maitre_lire();
+        if ($k !== null) return $k;
     }
-    $k = (string) @file_get_contents($f);
-    if (strlen($k) !== SODIUM_CRYPTO_SECRETBOX_KEYBYTES) throw new RuntimeException('clé maîtresse illisible');
-    return $k;
+    throw new RuntimeException('clé maîtresse illisible');
 }
 
 function tr_chiffrer(string $clair): string {
@@ -52,6 +68,8 @@ function tr_dechiffrer(string $c): string {
     if (!str_starts_with($c, TR_PREFIXE_CHIFFRE)) return '';   // l'ancien format des sessions : elles se reconnectent
     $b = base64_decode(substr($c, strlen(TR_PREFIXE_CHIFFRE)), true);
     if (!is_string($b) || strlen($b) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) return '';
-    $r = sodium_crypto_secretbox_open(substr($b, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($b, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), tr_cle_maitre());
+    $cle = tr_cle_maitre_lire();   // une lecture ne crée jamais la clé et ne lève jamais d'exception
+    if ($cle === null) return '';
+    $r = sodium_crypto_secretbox_open(substr($b, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), substr($b, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $cle);
     return $r === false ? '' : $r;
 }
