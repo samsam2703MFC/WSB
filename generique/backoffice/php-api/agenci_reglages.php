@@ -14,11 +14,37 @@ declare(strict_types=1);
 
 const WSM_AI_SEUILS_DEFAUT = '50,80,90,100';
 
+/**
+ * Les indicateurs de résultat. `sens` : 'min' = la cible est un plancher (valeur >= cible), 'max' = un plafond.
+ * Chacun a une cible réglable `cible.<indicateur>` (voir WSM_AI_REGLAGES : agent ou poste, nombre >= 0,
+ * vide = pas de cible, l'indicateur s'affiche alors sans juger).
+ */
+const WSM_AI_INDICATEURS = [
+    'taches_terminees' => ['nom' => 'Zadania zakończone', 'sens' => 'min', 'unite' => ''],
+    'part_approuvee' => ['nom' => 'Odsetek zatwierdzonych', 'sens' => 'min', 'unite' => '%'],
+    'part_modifiee' => ['nom' => 'Odsetek zmodyfikowanych', 'sens' => 'max', 'unite' => '%'],
+    'delai_validation' => ['nom' => 'Czas walidacji (mediana)', 'sens' => 'max', 'unite' => 'h'],
+    'part_echec' => ['nom' => 'Odsetek niepowodzeń', 'sens' => 'max', 'unite' => '%'],
+    'cout_moyen' => ['nom' => 'Średni koszt zadania', 'sens' => 'max', 'unite' => 'kredytów'],
+];
+
 const WSM_AI_REGLAGES = [
     'credits_mois' => ['nom' => 'Limit kredytów na miesiąc', 'type' => 'int', 'min' => 0, 'max' => 1000000,
                        'defaut' => null, 'niveaux' => ['agent', 'poste']],
     'seuils'       => ['nom' => 'Progi nastroju budżetu (%)', 'type' => 'seuils', 'min' => 1, 'max' => 100,
                        'defaut' => WSM_AI_SEUILS_DEFAUT, 'niveaux' => ['agent', 'poste']],
+    'cible.taches_terminees' => ['nom' => 'Cel: zadania zakończone', 'type' => 'nombre', 'min' => 0, 'max' => 1000000,
+                    'defaut' => null, 'niveaux' => ['agent', 'poste']],
+    'cible.part_approuvee' => ['nom' => 'Cel: odsetek zatwierdzonych (%)', 'type' => 'nombre', 'min' => 0, 'max' => 1000000,
+                    'defaut' => null, 'niveaux' => ['agent', 'poste']],
+    'cible.part_modifiee' => ['nom' => 'Cel: odsetek zmodyfikowanych (%)', 'type' => 'nombre', 'min' => 0, 'max' => 1000000,
+                    'defaut' => null, 'niveaux' => ['agent', 'poste']],
+    'cible.delai_validation' => ['nom' => 'Cel: czas walidacji (mediana) (h)', 'type' => 'nombre', 'min' => 0, 'max' => 1000000,
+                    'defaut' => null, 'niveaux' => ['agent', 'poste']],
+    'cible.part_echec' => ['nom' => 'Cel: odsetek niepowodzeń (%)', 'type' => 'nombre', 'min' => 0, 'max' => 1000000,
+                    'defaut' => null, 'niveaux' => ['agent', 'poste']],
+    'cible.cout_moyen' => ['nom' => 'Cel: średni koszt zadania (kredytów)', 'type' => 'nombre', 'min' => 0, 'max' => 1000000,
+                    'defaut' => null, 'niveaux' => ['agent', 'poste']],
 ];
 
 /** Crée la table des réglages sur une base d'avant (idempotent). */
@@ -36,6 +62,14 @@ function wsm_ai_reglage_valider(string $cle, string $valeur): array {
             return [false, "$nom : wartość od {$d['min']} do {$d['max']}."];
         }
         return [true, (string) (int) $valeur];
+    }
+    if ($d['type'] === 'nombre') {
+        // Nombre >= 0, au plus deux décimales ; la virgule vaut le point.
+        $v = str_replace(',', '.', $valeur);
+        if (!preg_match('/^\d{1,9}(\.\d{1,2})?$/', $v) || (float) $v < $d['min'] || (float) $v > $d['max']) {
+            return [false, "$nom : liczba od {$d['min']} do {$d['max']}."];
+        }
+        return [true, (string) (float) $v];
     }
     if ($d['type'] === 'seuils') {
         $parts = explode(',', $valeur);
@@ -129,4 +163,90 @@ function wsm_ai_humeur_budget(float $ratio, array $seuils): int {
         $h++;
     }
     return 5;
+}
+
+/** Le compte d'une fonction (si_approuvee par défaut, tant que le tableau des fonctions n'a pas le champ). */
+function wsm_ai_fonction_compte(array $poste, string $fonctionId): string {
+    foreach ((array) ($poste['def']['fonctions'] ?? []) as $f) {
+        if (($f['id'] ?? '') === $fonctionId) return (string) ($f['compte'] ?? 'si_approuvee');
+    }
+    return 'si_approuvee';
+}
+
+/**
+ * Les résultats d'un poste sur la période du budget, à partir des tâches qui COMPTENT : hors tests, hors fonctions
+ * `jamais`, réglées (terminée, refusée, échouée). Une refusée ne compte que pour une fonction `toujours`.
+ * Un dénominateur nul donne une valeur null, jamais jugée. CONSOLE SEULEMENT : jamais montré dans l'espace client.
+ * @return array{comptees:int,indicateurs:array,humeur:?int,raison:string}
+ */
+function wsm_ai_resultats(PDO $pdo, array $firma, array $poste, ?int $now = null): array {
+    $mois = wsm_ai_periode($firma, $poste, $now)['mois'];
+    $in = implode(',', array_fill(0, count($mois), '?'));
+    $st = $pdo->prepare("SELECT t.id, t.fonction, t.statut, t.credits, t.a_valider_at, t.action_json,
+                                v.decision, v.contenu_final, v.created_at AS decide_at
+                         FROM wsm_ai_taches t LEFT JOIN wsm_ai_validations v ON v.tache_id = t.id
+                         WHERE t.poste_id = ? AND t.firma_id = ? AND t.test = 0 AND SUBSTR(t.created_at, 1, 7) IN ($in)
+                           AND t.statut IN ('terminee', 'refusee', 'echouee')");
+    $st->execute(array_merge([(int) $poste['id'], (int) $firma['id']], $mois));
+    $terminees = 0; $echecs = 0; $comptees = 0; $credits = 0;
+    $approuvees = 0; $refusees = 0; $modifiees = 0; $delais = [];
+    foreach ($st->fetchAll() as $t) {
+        $compte = wsm_ai_fonction_compte($poste, (string) $t['fonction']);
+        if ($compte === 'jamais') continue;
+        if ($t['statut'] === 'refusee' && $compte !== 'toujours') continue;
+        $comptees++;
+        $credits += (int) $t['credits'];
+        if ($t['statut'] === 'echouee') { $echecs++; continue; }
+        $terminees++;
+        if ($t['decision'] === null) continue;
+        if ($t['decision'] === 'refuser') $refusees++;
+        if ($t['decision'] === 'approuver') {
+            $approuvees++;
+            $action = json_decode((string) $t['action_json'], true) ?: [];
+            $appels = (array) ($action['appels'] ?? []);
+            $final = (string) $t['contenu_final'];
+            if ($appels) {
+                $j = json_decode($final, true);
+                if (is_array($j) && $j !== $appels) $modifiees++;
+            } elseif (trim($final) !== mb_substr(trim((string) ($action['contenu'] ?? '')), 0, 20000)) {
+                $modifiees++;
+            }
+        }
+        if ($t['a_valider_at'] !== null && $t['decide_at'] !== null) {
+            $d = (strtotime((string) $t['decide_at']) - strtotime((string) $t['a_valider_at'])) / 3600;
+            if ($d >= 0) $delais[] = $d;
+        }
+    }
+    $mediane = null;
+    if ($delais) {
+        sort($delais);
+        $n = count($delais);
+        $mediane = $n % 2 ? $delais[intdiv($n, 2)] : ($delais[$n / 2 - 1] + $delais[$n / 2]) / 2;
+    }
+    $valeurs = [
+        'taches_terminees' => (float) $terminees,
+        'part_approuvee'   => $approuvees + $refusees > 0 ? 100 * $approuvees / ($approuvees + $refusees) : null,
+        'part_modifiee'    => $approuvees > 0 ? 100 * $modifiees / $approuvees : null,
+        'delai_validation' => $mediane,
+        'part_echec'       => $comptees > 0 ? 100 * $echecs / $comptees : null,
+        'cout_moyen'       => $terminees > 0 ? $credits / $terminees : null,
+    ];
+    $ind = []; $cibles = 0; $atteintes = 0;
+    foreach (WSM_AI_INDICATEURS as $cle => $def) {
+        $r = wsm_ai_reglage($pdo, "cible.$cle", (string) ($poste['agent_kod'] ?? ''), (int) ($poste['id'] ?? 0));
+        $cible = ($r['valeur'] !== null && $r['valeur'] !== '') ? (float) $r['valeur'] : null;
+        $v = $valeurs[$cle];
+        $atteint = ($cible === null || $v === null) ? null : ($def['sens'] === 'min' ? $v >= $cible : $v <= $cible);
+        if ($atteint !== null) { $cibles++; if ($atteint) $atteintes++; }
+        $ind[$cle] = ['valeur' => $v, 'cible' => $cible, 'source' => $r['source'], 'sens' => $def['sens'], 'atteint' => $atteint];
+    }
+    $raison = $comptees < 5 ? 'za mało danych' : ($cibles === 0 ? 'brak celów' : '');
+    return ['comptees' => $comptees, 'indicateurs' => $ind, 'humeur' => $raison === '' ? wsm_ai_humeur_resultat($atteintes, $cibles, $comptees) : null, 'raison' => $raison];
+}
+
+/** L'humeur de résultat (1 à 5) : la part des cibles atteintes. Null sans cible ou avec moins de 5 tâches qui comptent. */
+function wsm_ai_humeur_resultat(int $atteintes, int $cibles, int $comptees): ?int {
+    if ($cibles <= 0 || $comptees < 5) return null;
+    $p = $atteintes / $cibles;
+    return $p >= 1 ? 1 : ($p >= 0.75 ? 2 : ($p >= 0.5 ? 3 : ($p >= 0.25 ? 4 : 5)));
 }

@@ -198,6 +198,9 @@ function wsm_ai_pret(PDO $pdo): void {
     if (!wsm_table_exists($pdo, 'wsm_ai_chartes_propositions')) wsm_apply_schema($pdo);   // base d'avant l'import de charte
     wsm_ai_solde_colonnes($pdo);   // base d'avant le solde prépayé : table et colonnes
     wsm_ai_reglages_pret($pdo);    // base d'avant les réglages par niveau : la table
+    wsm_ensure_columns($pdo, 'wsm_ai_taches', [
+        'a_valider_at' => ['DATETIME NULL', 'TEXT NULL'],   // base d'avant les résultats : l'instant où la tâche attend sa validation
+    ]);
     $fait[$k] = true;
 }
 
@@ -1683,7 +1686,8 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
             else { $aStatut = 'a_valider'; $statut = 'a_valider'; }
         }
     }
-    $finir($statut, ['resultat' => $resultat, 'references_json' => json_encode($refs), 'manque_json' => json_encode(array_values(array_map('strval', (array) ($res['manque'] ?? []))), JSON_UNESCAPED_UNICODE),
+    $attente = $statut === 'a_valider' ? ['a_valider_at' => wsm_ai_maintenant()] : [];   // le délai de validation se mesure depuis ici
+    $finir($statut, $attente + ['resultat' => $resultat, 'references_json' => json_encode($refs), 'manque_json' => json_encode(array_values(array_map('strval', (array) ($res['manque'] ?? []))), JSON_UNESCAPED_UNICODE),
                      'action_json' => $aJson, 'action_statut' => $aStatut, 'credits' => $credits, 'tokens_in' => $tin, 'tokens_out' => $tout, 'cout_micro' => $cout,
                      'modele' => $modele, 'mode' => $t['mode']]);
     if ($t['test']) {

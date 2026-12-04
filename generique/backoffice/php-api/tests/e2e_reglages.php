@@ -196,5 +196,138 @@ foreach (['agenci.php' => $ag, 'stanowisko.php' => $stn, 'firmy.php' => $fi, 'ag
     ok("$n : pas de tiret cadratin", !str_contains($pl, '—'));
 }
 
+echo "-- 8. cibles de résultat : validation du type nombre --\n";
+foreach (['12,5' => '12.5', '4' => '4', ' 0 ' => '0', '99.25' => '99.25', '7.0' => '7'] as $in => $norm) {
+    [$o, $v] = wsm_ai_reglage_valider('cible.part_echec', (string) $in);
+    ok("nombre accepté : '$in' -> $norm", $o && $v === $norm, [$o, $v]);
+}
+foreach (['-1', 'abc', '1,2,3', '', '1e5', '1000000000'] as $bad) {
+    [$o] = wsm_ai_reglage_valider('cible.part_echec', $bad);
+    ok("nombre refusé : '$bad'", !$o);
+}
+ok('indicateurs : six', count(WSM_AI_INDICATEURS) === 6 && isset(WSM_AI_INDICATEURS['delai_validation']));
+foreach (WSM_AI_INDICATEURS as $ic => $di) {
+    ok("clé cible.$ic déclarée, niveaux agent et poste, sans défaut", (WSM_AI_REGLAGES["cible.$ic"]['niveaux'] ?? null) === ['agent', 'poste'] && WSM_AI_REGLAGES["cible.$ic"]['defaut'] === null);
+}
+[$o] = wsm_ai_reglage_ecrire($pdo, 'global', '', 'cible.part_echec', '10', 'admin@test');
+ok('cible au niveau global refusée', !$o);
+
+echo "-- 9. humeur de résultat --\n";
+ok('(3,4,10) -> 2', wsm_ai_humeur_resultat(3, 4, 10) === 2);
+ok('(1,4,10) -> 4', wsm_ai_humeur_resultat(1, 4, 10) === 4);
+ok('(0,4,10) -> 5', wsm_ai_humeur_resultat(0, 4, 10) === 5);
+ok('(2,4,10) -> 3', wsm_ai_humeur_resultat(2, 4, 10) === 3);
+ok('(4,4,10) -> 1', wsm_ai_humeur_resultat(4, 4, 10) === 1);
+ok('moins de 5 tâches : null', wsm_ai_humeur_resultat(4, 4, 4) === null);
+ok('aucune cible : null', wsm_ai_humeur_resultat(0, 0, 10) === null);
+
+echo "-- 10. résultats d'un poste --\n";
+$idD = wsm_ai_firma_creer($pdo, 'Atelier D', 'd@reglages.test', 'essai');
+$fD = wsm_ai_firma($pdo, $idD);
+$pidD = wsm_ai_poste_assurer($pdo, $idD, 'acheteur', 'essai', 300);
+$pD = wsm_ai_poste($pdo, $idD, $pidD);
+$maint = date('Y-m-d H:i:s');
+$tache = function (string $fonction, string $statut, int $credits = 0, int $test = 0, ?string $action = null) use ($pdo, $idD, $pidD, $maint): int {
+    $pdo->prepare("INSERT INTO wsm_ai_taches (firma_id, poste_id, fonction, statut, test, credits, action_json, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
+        ->execute([$idD, $pidD, $fonction, $statut, $test, $credits, $action ?? '', $maint, $maint]);
+    return (int) $pdo->lastInsertId();
+};
+$valid = function (int $tid, string $decision, string $final, int $heures) use ($pdo, $idD, $maint): void {
+    $pdo->prepare("UPDATE wsm_ai_taches SET a_valider_at = ? WHERE id = ?")->execute([date('Y-m-d H:i:s', time() - $heures * 3600), $tid]);
+    $pdo->prepare("INSERT INTO wsm_ai_validations (tache_id, firma_id, membre_id, decision, contenu_final, commentaire, created_at) VALUES (?,?,?,?,?,?,?)")
+        ->execute([$tid, $idD, 1, $decision, $final, '', $maint]);
+};
+$act = fn(string $c) => json_encode(['type' => 'email', 'contenu' => $c, 'appels' => []]);
+$cols = array_column($pdo->query("PRAGMA table_info(wsm_ai_taches)")->fetchAll(), 'name');
+ok('colonne a_valider_at sur wsm_ai_taches', in_array('a_valider_at', $cols, true), $cols);
+// Fonction « commande » : compte toujours (un refus compte) ; « envoyer » : jamais.
+$def = $pD['def'];
+foreach ($def['fonctions'] as $i => $fn) {
+    if ($fn['id'] === 'commande') $def['fonctions'][$i]['compte'] = 'toujours';
+    if ($fn['id'] === 'envoyer') $def['fonctions'][$i]['compte'] = 'jamais';
+}
+$pD['def'] = $def;
+$t1 = $tache('comparer', 'terminee', 2);
+$t2 = $tache('commande', 'terminee', 4, 0, $act('Bonjour'));  $valid($t2, 'approuver', 'Bonjour', 3);
+$t3 = $tache('commande', 'terminee', 4, 0, $act('Bonjour'));  $valid($t3, 'approuver', 'Bonjour, modifié', 1);
+$t4 = $tache('commande', 'refusee', 2, 0, $act('Bonjour'));   $valid($t4, 'refuser', '', 5);
+$t5 = $tache('comparer', 'echouee', 0);
+$t6 = $tache('comparer', 'terminee', 9, 1);   // test : ne compte pas
+$t7 = $tache('envoyer', 'terminee', 9);        // fonction « jamais » : ne compte pas
+$r0 = wsm_ai_resultats($pdo, $fD, $pD);
+ok('aucune cible : raison brak celów', $r0['raison'] === 'brak celów' && $r0['humeur'] === null, $r0['raison']);
+ok('comptées : 5 (test et fonction jamais exclus)', $r0['comptees'] === 5, $r0['comptees']);
+$i = $r0['indicateurs'];
+ok('taches_terminees = 4 (terminées + refusée de fonction toujours)', $i['taches_terminees']['valeur'] == 4, $i['taches_terminees']);
+ok('part_approuvee = 66.67', abs($i['part_approuvee']['valeur'] - 200 / 3) < 0.01, $i['part_approuvee']);
+ok('part_modifiee = 50', $i['part_modifiee']['valeur'] == 50, $i['part_modifiee']);
+ok('delai_validation = 3 h (médiane de 1, 3, 5)', abs($i['delai_validation']['valeur'] - 3) < 0.05, $i['delai_validation']);
+ok('part_echec = 20', $i['part_echec']['valeur'] == 20, $i['part_echec']);
+ok('cout_moyen = 3', $i['cout_moyen']['valeur'] == 3, $i['cout_moyen']);
+ok('sans cible : atteint null, source domyślne', $i['part_echec']['atteint'] === null && $i['part_echec']['cible'] === null && $i['part_echec']['source'] === 'domyślne');
+ok('sens des indicateurs', $i['taches_terminees']['sens'] === 'min' && $i['part_echec']['sens'] === 'max');
+wsm_ai_reglage_ecrire($pdo, 'poste', (string) $pidD, 'cible.taches_terminees', '4', 'admin@test');
+wsm_ai_reglage_ecrire($pdo, 'poste', (string) $pidD, 'cible.part_echec', '10', 'admin@test');
+$r1 = wsm_ai_resultats($pdo, $fD, $pD);
+ok('cibles : terminées atteinte', $r1['indicateurs']['taches_terminees']['atteint'] === true && $r1['indicateurs']['taches_terminees']['source'] === 'stanowisko', $r1['indicateurs']['taches_terminees']);
+ok('cibles : échec non atteinte', $r1['indicateurs']['part_echec']['atteint'] === false);
+ok('1 cible sur 2 atteinte : humeur 3', $r1['humeur'] === 3 && $r1['raison'] === '', [$r1['humeur'], $r1['raison']]);
+wsm_ai_reglage_ecrire($pdo, 'poste', (string) $pidD, 'cible.part_echec', '25', 'admin@test');
+ok('toutes atteintes : humeur 1', wsm_ai_resultats($pdo, $fD, $pD)['humeur'] === 1);
+$pD2 = $pD;   // sans « jamais » : la tâche d'envoi entre dans le compte
+foreach ($pD2['def']['fonctions'] as $i2 => $fn) if ($fn['id'] === 'envoyer') unset($pD2['def']['fonctions'][$i2]['compte']);
+ok('fonction sans compte : si_approuvee par défaut, la tâche entre dans le compte', wsm_ai_resultats($pdo, $fD, $pD2)['comptees'] === 6);
+$pD3 = $pD; $pD3['def']['fonctions'] = array_map(fn($fn) => $fn['id'] === 'commande' ? array_diff_key($fn, ['compte' => 1]) : $fn, $pD['def']['fonctions']);
+ok('commande en si_approuvee : la refusée sort du compte', wsm_ai_resultats($pdo, $fD, $pD3)['comptees'] === 4 && wsm_ai_resultats($pdo, $fD, $pD3)['raison'] === 'za mało danych');
+wsm_ai_reglage_ecrire($pdo, 'poste', (string) $pidD, 'cible.taches_terminees', '', 'admin@test');
+wsm_ai_reglage_ecrire($pdo, 'poste', (string) $pidD, 'cible.part_echec', '', 'admin@test');
+$pdo->exec("UPDATE wsm_ai_taches SET created_at = '2020-01-01 00:00:00' WHERE id = $t1");
+ok('tâche hors période : écartée', wsm_ai_resultats($pdo, $fD, $pD)['comptees'] === 4);
+// Zéro validation : pas de division par zéro
+$idE = wsm_ai_firma_creer($pdo, 'Atelier E', 'e@reglages.test', 'essai');
+$pidE = wsm_ai_poste_assurer($pdo, $idE, 'acheteur', 'essai', 300);
+$pE = wsm_ai_poste($pdo, $idE, $pidE); $fE = wsm_ai_firma($pdo, $idE);
+for ($n = 0; $n < 4; $n++) $pdo->prepare("INSERT INTO wsm_ai_taches (firma_id, poste_id, fonction, statut, created_at, updated_at) VALUES (?,?,?,?,?,?)")->execute([$idE, $pidE, 'comparer', 'terminee', $maint, $maint]);
+wsm_ai_reglage_ecrire($pdo, 'poste', (string) $pidE, 'cible.part_approuvee', '80', 'admin@test');
+$rE = wsm_ai_resultats($pdo, $fE, $pE);
+ok('4 tâches : humeur null, za mało danych', $rE['humeur'] === null && $rE['raison'] === 'za mało danych' && $rE['comptees'] === 4, $rE);
+ok('zéro validation : part_approuvee null, cible non jugée', $rE['indicateurs']['part_approuvee']['valeur'] === null && $rE['indicateurs']['part_approuvee']['atteint'] === null);
+ok('zéro validation : délai et part modifiée null', $rE['indicateurs']['delai_validation']['valeur'] === null && $rE['indicateurs']['part_modifiee']['valeur'] === null);
+
+echo "-- 11. a_valider_at posé à l'exécution --\n";
+$pdo->prepare("UPDATE wsm_ai_postes SET statut = 'actif', test_ok_at = ? WHERE id = ?")->execute([$maint, $pidA]);
+$src = (string) file_get_contents(dirname(__DIR__) . '/agenci.php');
+ok('agenci.php : a_valider_at posé là où le statut devient a_valider', preg_match("/\\\$statut = 'a_valider';.*?a_valider_at/s", $src) === 1);
+ok('agenci.php : wsm_ensure_columns a_valider_at', preg_match("/wsm_ensure_columns\\(\\\$pdo, 'wsm_ai_taches', \\[\\s*'a_valider_at'/", $src) === 1);
+foreach (['mysql', 'sqlite'] as $mot) {
+    ok("schéma $mot : a_valider_at", str_contains((string) file_get_contents(dirname(__DIR__) . "/schema/webshop_mrszoko.$mot.sql"), 'a_valider_at'));
+}
+
+echo "-- 12. console : panneau Wyniki, espace client sans humeur de résultat --\n";
+ok('stanowisko.php : panneau Wyniki', str_contains($stn, '<h2>Wyniki') && str_contains($stn, 'agenci_wyniki_panneau('));
+ok('agenci_wspolne.php : le panneau lit wsm_ai_resultats', str_contains((string) file_get_contents($wsp), 'wsm_ai_resultats('));
+if (function_exists('agenci_wyniki_panneau')) {
+    $h1 = agenci_wyniki_panneau($pdo, $fE, $pE);
+    ok('panneau : raison za mało danych affichée', str_contains($h1, 'za mało danych'));
+    $pdo->exec("UPDATE wsm_ai_taches SET created_at = '$maint' WHERE id = $t1");
+    $h2 = agenci_wyniki_panneau($pdo, $fD, $pD);
+    ok('panneau : raison brak celów, tableau des indicateurs', str_contains($h2, 'brak celów') && str_contains($h2, 'Odsetek niepowodzeń'));
+    wsm_ai_reglage_ecrire($pdo, 'poste', (string) $pidD, 'cible.part_echec', '25', 'admin@test');
+    $h3 = agenci_wyniki_panneau($pdo, $fD, $pD);
+    ok('panneau : humeur W1 et cible atteinte', str_contains($h3, 'W1') && str_contains($h3, 'tak') && str_contains($h3, 'maks. 25 %'), $h3);
+    ok('panneau : pas de tiret cadratin', !str_contains($h1 . $h2 . $h3, '—'));
+}
+$l = agenci_reglages_tableau($pdo, 'poste', 'acheteur', $pidD, true, ['firma' => '1', 'poste' => '2']);
+ok('tableau : sous-titre Cele wyników et 6 lignes de cible', str_contains($l, 'Cele wyników') && substr_count($l, 'name="reglage[cible.') === 6);
+ok('agenci_wspolne.php : sous-titre Cele wyników', str_contains((string) file_get_contents($wsp), 'Cele wyników'));
+$offenders = [];
+$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$racine/generique/trooper", FilesystemIterator::SKIP_DOTS));
+foreach ($it as $fi2) {
+    if (!$fi2->isFile() || !preg_match('/\.(php|js|html)$/', $fi2->getFilename())) continue;
+    $c = (string) file_get_contents($fi2->getPathname());
+    if (str_contains($c, 'wsm_ai_resultats') || str_contains($c, 'wsm_ai_humeur_resultat')) $offenders[] = $fi2->getPathname();
+}
+ok('espace client (generique/trooper) : aucun appel aux résultats', $offenders === [], $offenders);
+
 echo "\n$pass ok, $fail ko\n";
 exit($fail ? 1 : 0);

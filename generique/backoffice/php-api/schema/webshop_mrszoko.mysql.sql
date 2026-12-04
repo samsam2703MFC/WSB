@@ -1897,6 +1897,7 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_taches` (
   `masques`           INT UNSIGNED NOT NULL DEFAULT 0,
   `erreur`            VARCHAR(500) NOT NULL DEFAULT '',
   `created_at`        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `a_valider_at`      DATETIME NULL,
   `updated_at`        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `ix_wsm_ai_taches_firma` (`firma_id`, `statut`, `created_at`),

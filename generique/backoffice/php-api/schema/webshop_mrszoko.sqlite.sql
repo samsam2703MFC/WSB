@@ -1553,6 +1553,7 @@ CREATE TABLE IF NOT EXISTS wsm_ai_taches (
   masques           INTEGER NOT NULL DEFAULT 0,
   erreur            TEXT NOT NULL DEFAULT '',
   created_at        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  a_valider_at      TEXT NULL,
   updated_at        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS ix_wsm_ai_taches_firma ON wsm_ai_taches (firma_id, statut, created_at);
