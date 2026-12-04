@@ -63,7 +63,7 @@ tr_head($p['agent']['nom'], $ctx, 'agents');
       <?php endforeach; ?>
       <label><?= e(t('Plafond de crédits de cet agent')) ?> <small><?= e($b['essai'] ? t('Au plus %d (pour l\'essai). 0 = le plafond de votre offre.', $plafondPoste)
                                                                         : t('Au plus %d (par mois). 0 = le plafond de votre offre.', $plafondPoste)) ?></small>
-        <input type="number" name="budget_client" min="0" max="<?= $plafondPoste ?>" value="<?= (int) $p['budget_client'] ?>"></label>
+        <input type="number" name="budget_client" min="0"<?= $plafondPoste > 0 ? ' max="' . $plafondPoste . '"' : '' ?> value="<?= $plafondPoste > 0 ? min((int) $p['budget_client'], $plafondPoste) : (int) $p['budget_client'] ?>"></label>
       <div class="actions"><button class="<?= $bouton('configurer') ?>" name="configurer" value="1" type="submit"><?= e(t('Enregistrer les réglages')) ?></button>
         <small class="doux"><?= e(t('Modifier les réglages d\'un agent pas encore actif demande un nouveau test.')) ?></small></div>
     </form>

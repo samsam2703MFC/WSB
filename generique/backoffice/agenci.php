@@ -143,8 +143,8 @@ else:
   <div class="panel">
     <h2>Ustawienia</h2>
     <p class="hint">Dotyczą tego agenta u wszystkich klientów. Stanowisko może je nadpisać (strona stanowiska w Firmy klientów).
-      Puste pole to wartość domyślna. <b>Limit kredytów na miesiąc:</b> Dotyczy stanowisk w abonamencie; okres próbny zachowuje swój limit.</p>
-    <?= agenci_reglages_tableau($pdo, 'agent', $kod, 0, $isAdmin, ['kod' => $kod]) ?>
+      Puste pole to wartość domyślna. <b>Limit kredytów:</b> Dotyczy stanowisk w abonamencie; okres próbny zachowuje swój limit.</p>
+    <?= agenci_reglages_tableau($pdo, 'agent', $kod, 0, $isAdmin, ['kod' => $kod], agenci_credits_efektywne($pdo, 'agent', $kod, null, $a)) ?>
   </div>
   <div class="panel">
     <h2>Instrukcje (v<?= (int) $a['wersja'] ?>)</h2>

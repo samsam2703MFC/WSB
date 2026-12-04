@@ -371,5 +371,114 @@ foreach ($it as $fi2) {
 }
 ok('espace client (generique/trooper) : aucun appel aux résultats', $offenders === [], $offenders);
 
+echo "-- 14. plafond dur sous credits_mois : jamais de débordement --\n";
+wsm_config_overlay(['anthropic_api_key' => 'sk-ant-test-0000']);
+$monterAbo = function (string $mail, int $deja, int $solde) use ($pdo): array {
+    $id = wsm_ai_firma_creer($pdo, "Abo $mail", "$mail@reglages.test", 'abonne');
+    $pid = wsm_ai_poste_assurer($pdo, $id, 'commercial', 'abonnement', 300);
+    $pdo->prepare("UPDATE wsm_ai_postes SET statut = 'actif', valide_jusqu = '2099-01-01 00:00:00' WHERE id = ?")->execute([$pid]);
+    if ($deja > 0) wsm_ai_conso_ajouter($pdo, $id, 'commercial', 'x', $deja, 0, 0, 0);
+    if ($solde > 0) wsm_ai_solde_mouvement($pdo, $id, 'recharge', $solde, "stripe:$mail", '', 'test');
+    return [wsm_ai_firma($pdo, $id), $id, $pid];
+};
+$agentCr = function (?string $v) use ($pdo): void { wsm_ai_reglage_ecrire($pdo, 'agent', 'commercial', 'credits_mois', $v, 'admin@test'); };
+// a. agent à 0 : agent en pause, rien sur le solde
+[$fa, $ida, $pida] = $monterAbo('plafond0', 0, 10000);
+$agentCr('0');
+$cv = wsm_ai_couverture($pdo, $fa, wsm_ai_poste($pdo, $ida, $pida), 40);
+ok('a. plafond 0 : couverture refusée, rien sur le solde', $cv['ok'] === false && $cv['solde'] === 0 && wsm_ai_solde($pdo, $ida) === 10000, $cv);
+// b. agent à 100 sur 300, déjà 100 consommés : pas de débordement
+[$fb, $idb, $pidb] = $monterAbo('plafond100', 100, 10000);
+$agentCr('100');
+$cv = wsm_ai_couverture($pdo, $fb, wsm_ai_poste($pdo, $idb, $pidb), 40);
+ok('b. plafond 100 < 300 atteint : pas de débordement', $cv['ok'] === false && $cv['solde'] === 0, $cv);
+// c. agent à 500 : un plafond au-dessus de credits_mois reste un cadeau, le débordement joue comme avant
+[$fc2, $idc, $pidc] = $monterAbo('plafond500', 500, 10000);
+$agentCr('500');
+$cv = wsm_ai_couverture($pdo, $fc2, wsm_ai_poste($pdo, $idc, $pidc), 40);
+ok('c. plafond 500 >= 300 atteint : le solde paie la suite', $cv['ok'] === true && $cv['solde'] > 0, $cv);
+$agentCr(null);
+[$fd, $idd2, $pidd2] = $monterAbo('plafondegal', 300, 10000);
+$cv = wsm_ai_couverture($pdo, $fd, wsm_ai_poste($pdo, $idd2, $pidd2), 40);
+ok('sans réglage (plafond = credits_mois) : débordement comme avant', $cv['ok'] === true && $cv['solde'] > 0, $cv);
+$src14 = (string) file_get_contents(dirname(__DIR__) . '/agenci.php');
+ok('wsm_ai_alertes_budget : $deborde teste le plafond dur', preg_match('/\$deborde = [^;]*wsm_ai_plafond\(\$pdo, \$poste\) >= \(int\) \$poste\[\'credits_mois\'\]/', $src14) === 1);
+
+echo "-- 15. plafond client jamais écrasé à 0 par un plafond console nul --\n";
+[$fe, $ide, $pide] = $monterAbo('clientcap', 0, 10000);
+$mE = wsm_ai_membre($pdo, $ide, 'clientcap@reglages.test');
+$p15 = wsm_ai_poste($pdo, $ide, $pide);
+wsm_ai_poste_configurer($pdo, $fe, $mE, $p15, [], 200);
+ok('budget_client 200 posé', (int) wsm_ai_poste($pdo, $ide, $pide)['budget_client'] === 200);
+wsm_ai_reglage_ecrire($pdo, 'poste', (string) $pide, 'credits_mois', '0', 'admin@test');
+$p15 = wsm_ai_poste($pdo, $ide, $pide);
+wsm_ai_poste_configurer($pdo, $fe, $mE, $p15, [], 200);
+ok('plafond console 0 : le client enregistre 200, reste 200', (int) wsm_ai_poste($pdo, $ide, $pide)['budget_client'] === 200, wsm_ai_poste($pdo, $ide, $pide)['budget_client']);
+wsm_ai_reglage_ecrire($pdo, 'poste', (string) $pide, 'credits_mois', '', 'admin@test');
+$p15 = wsm_ai_poste($pdo, $ide, $pide);
+ok('héritage rendu : plafond 200', wsm_ai_budget($pdo, $fe, $p15)['plafond'] === 200);
+wsm_ai_conso_ajouter($pdo, $ide, 'commercial', 'x', 200, 0, 0, 0);
+$cv = wsm_ai_couverture($pdo, $fe, $p15, 40);
+ok('héritage rendu : pas de débordement', $cv['ok'] === false && $cv['solde'] === 0, $cv);
+wsm_ai_reglage_ecrire($pdo, 'poste', (string) $pide, 'credits_mois', '0', 'admin@test');
+wsm_ai_poste_configurer($pdo, $fe, $mE, wsm_ai_poste($pdo, $ide, $pide), [], 900);
+ok('plafond console 0 : borné par credits_mois du poste (300)', (int) wsm_ai_poste($pdo, $ide, $pide)['budget_client'] === 300, wsm_ai_poste($pdo, $ide, $pide)['budget_client']);
+wsm_ai_reglage_ecrire($pdo, 'poste', (string) $pide, 'credits_mois', '', 'admin@test');
+$pg = (string) file_get_contents(dirname(__DIR__, 3) . '/trooper/pages/poste.php');
+ok('poste.php : max seulement si le plafond est > 0', str_contains($pg, '$plafondPoste > 0') && !preg_match('/min="0" max="<\?= \$plafondPoste \?>"/', $pg));
+ok('poste.php : value borné par le plafond', str_contains($pg, 'min((int) $p[\'budget_client\'], $plafondPoste)'));
+
+echo "-- 16. console : valeur effective du limite de crédits --\n";
+ok('libellé : Limit kredytów, plus « na miesiąc »', WSM_AI_REGLAGES['credits_mois']['nom'] === 'Limit kredytów' && str_contains((string) (WSM_AI_REGLAGES['credits_mois']['aide'] ?? ''), 'na cały okres próbny'));
+ok('fonction agenci_credits_efektywne', function_exists('agenci_credits_efektywne'));
+if (function_exists('agenci_credits_efektywne')) {
+    $agC = wsm_ai_agent($pdo, 'commercial');
+    $pAbo = wsm_ai_poste($pdo, $idd2, $pidd2);
+    $ef = agenci_credits_efektywne($pdo, 'poste', 'commercial', $pAbo, null);
+    ok('poste sans ligne : valeur effective = plafond, source domyślne', ($ef['credits_mois']['valeur'] ?? null) === '300' && ($ef['credits_mois']['source'] ?? null) === 'domyślne', $ef);
+    $l = agenci_reglages_tableau($pdo, 'poste', 'commercial', (int) $pidd2, true, ['firma' => (string) $idd2, 'poste' => (string) $pidd2], $ef);
+    $ligne = substr($l, (int) strpos($l, 'Limit kredytów'), 900);
+    ok('tableau poste : 300 et domyślne affichés, pas « brak »', str_contains($ligne, '>300<') && str_contains($ligne, 'domyślne') && !str_contains($ligne, 'brak'), $ligne);
+    $efA = agenci_credits_efektywne($pdo, 'agent', 'commercial', null, $agC);
+    ok('agent sans ligne : valeur du catalogue', ($efA['credits_mois']['valeur'] ?? null) === (string) (int) $agC['credits_mois'], $efA);
+    $pEss = wsm_ai_poste($pdo, $idA, $pidA);   // poste d'essai (credits 300)
+    wsm_ai_reglage_ecrire($pdo, 'poste', (string) $pidA, 'credits_mois', '', 'admin@test');
+    wsm_ai_reglage_ecrire($pdo, 'agent', 'acheteur', 'credits_mois', '500', 'admin@test');
+    $efE = agenci_credits_efektywne($pdo, 'poste', 'acheteur', $pEss, null);
+    ok('essai sous un réglage d\'agent : valeur du poste et note okresu próbnego', ($efE['credits_mois']['valeur'] ?? null) === '300' && str_contains((string) ($efE['credits_mois']['note'] ?? ''), 'nie dotyczy okresu próbnego'), $efE);
+    $l = agenci_reglages_tableau($pdo, 'poste', 'acheteur', (int) $pidA, true, ['firma' => '1', 'poste' => (string) $pidA], $efE);
+    ok('tableau essai : note affichée', str_contains($l, 'nie dotyczy okresu próbnego'));
+    wsm_ai_reglage_ecrire($pdo, 'agent', 'acheteur', 'credits_mois', '', 'admin@test');
+}
+ok('pages : passent la valeur effective', str_contains($ag, 'agenci_credits_efektywne(') && str_contains($stn, 'agenci_credits_efektywne('));
+
+echo "-- 17. POST agent : l'agent doit exister --\n";
+[$o, $m] = agenci_reglages_post($pdo, ['reglage' => ['seuils' => '30,60,80,95']], true, 'agent', 'agent-fantome', 'admin@test');
+ok('agent inconnu : refusé avec message', !$o && $m !== '', $m);
+ok('agent inconnu : rien écrit', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_reglages WHERE cible = 'agent-fantome'")->fetchColumn() === 0);
+[$o, $m] = agenci_reglages_post($pdo, ['przywroc' => 'seuils'], true, 'agent', 'agent-fantome', 'admin@test');
+ok('agent inconnu : przywroc refusé aussi', !$o);
+
+echo "-- 18. libellés et bornes --\n";
+ok('indicateur coût : Koszt na zakończone zadanie', WSM_AI_INDICATEURS['cout_moyen']['nom'] === 'Koszt na zakończone zadanie');
+ok('cible coût : libellé aligné', str_contains(WSM_AI_REGLAGES['cible.cout_moyen']['nom'], 'koszt na zakończone zadanie'));
+foreach (['part_approuvee', 'part_modifiee', 'part_echec'] as $ic) {
+    [$o1] = wsm_ai_reglage_valider("cible.$ic", '100');
+    [$o2] = wsm_ai_reglage_valider("cible.$ic", '100.5');
+    [$o3] = wsm_ai_reglage_valider("cible.$ic", '101');
+    ok("cible.$ic : 100 accepté, 100.5 et 101 refusés", $o1 && !$o2 && !$o3);
+}
+[$o] = wsm_ai_reglage_valider('cible.delai_validation', '500');
+ok('cible en heures : pas bornée à 100', $o);
+$idG = wsm_ai_firma_creer($pdo, 'Atelier G', 'g@reglages.test', 'essai');
+$pidG = wsm_ai_poste_assurer($pdo, $idG, 'acheteur', 'essai', 300);
+$pG = wsm_ai_poste($pdo, $idG, $pidG); $fG = wsm_ai_firma($pdo, $idG);
+for ($n = 0; $n < 5; $n++) $pdo->prepare("INSERT INTO wsm_ai_taches (firma_id, poste_id, fonction, statut, created_at, updated_at) VALUES (?,?,?,?,?,?)")->execute([$idG, $pidG, 'comparer', 'terminee', $maint, $maint]);
+$rG0 = wsm_ai_resultats($pdo, $fG, $pG);
+ok('5 tâches, aucune cible : brak celów', $rG0['raison'] === 'brak celów', $rG0['raison']);
+wsm_ai_reglage_ecrire($pdo, 'poste', (string) $pidG, 'cible.part_approuvee', '80', 'admin@test');
+$rG = wsm_ai_resultats($pdo, $fG, $pG);
+ok('cible posée mais valeur nulle : brak ocenianych celów', $rG['raison'] === 'brak ocenianych celów' && $rG['humeur'] === null, $rG['raison']);
+
 echo "\n$pass ok, $fail ko\n";
 exit($fail ? 1 : 0);

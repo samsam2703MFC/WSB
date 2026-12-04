@@ -50,7 +50,8 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Firmy klientów' => 'firmy.php', (str
   <div class="panel">
     <h2>Ustawienia stanowiska</h2>
     <p class="hint">Wartość ustawiona tutaj zastępuje ustawienie agenta tylko dla tego klienta. Puste pole oznacza dziedziczenie.</p>
-    <?= agenci_reglages_tableau($pdo, 'poste', (string) $p['agent_kod'], (int) $p['id'], $isAdmin, ['firma' => (string) $f['id'], 'poste' => (string) $p['id']]) ?>
+    <?= agenci_reglages_tableau($pdo, 'poste', (string) $p['agent_kod'], (int) $p['id'], $isAdmin, ['firma' => (string) $f['id'], 'poste' => (string) $p['id']],
+      agenci_credits_efektywne($pdo, 'poste', (string) $p['agent_kod'], $p, null)) ?>
   </div>
   <div class="panel">
     <h2>Wyniki</h2>

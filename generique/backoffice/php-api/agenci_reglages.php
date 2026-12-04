@@ -25,25 +25,25 @@ const WSM_AI_INDICATEURS = [
     'part_modifiee' => ['nom' => 'Odsetek zmodyfikowanych', 'sens' => 'max', 'unite' => '%'],
     'delai_validation' => ['nom' => 'Czas walidacji (mediana)', 'sens' => 'max', 'unite' => 'h'],
     'part_echec' => ['nom' => 'Odsetek niepowodzeń', 'sens' => 'max', 'unite' => '%'],
-    'cout_moyen' => ['nom' => 'Średni koszt zadania', 'sens' => 'max', 'unite' => 'kredytów'],
+    'cout_moyen' => ['nom' => 'Koszt na zakończone zadanie', 'sens' => 'max', 'unite' => 'kredytów'],
 ];
 
 const WSM_AI_REGLAGES = [
-    'credits_mois' => ['nom' => 'Limit kredytów na miesiąc', 'type' => 'int', 'min' => 0, 'max' => 1000000,
+    'credits_mois' => ['nom' => 'Limit kredytów', 'aide' => 'na miesiąc (abonament) lub na cały okres próbny', 'type' => 'int', 'min' => 0, 'max' => 1000000,
                        'defaut' => null, 'niveaux' => ['agent', 'poste']],
     'seuils'       => ['nom' => 'Progi nastroju budżetu (%)', 'type' => 'seuils', 'min' => 1, 'max' => 100,
                        'defaut' => WSM_AI_SEUILS_DEFAUT, 'niveaux' => ['agent', 'poste']],
     'cible.taches_terminees' => ['nom' => 'Cel: zadania zakończone', 'type' => 'nombre', 'min' => 0, 'max' => 1000000,
                     'defaut' => null, 'niveaux' => ['agent', 'poste']],
-    'cible.part_approuvee' => ['nom' => 'Cel: odsetek zatwierdzonych (%)', 'type' => 'nombre', 'min' => 0, 'max' => 1000000,
+    'cible.part_approuvee' => ['nom' => 'Cel: odsetek zatwierdzonych (%)', 'type' => 'nombre', 'min' => 0, 'max' => 100,
                     'defaut' => null, 'niveaux' => ['agent', 'poste']],
-    'cible.part_modifiee' => ['nom' => 'Cel: odsetek zmodyfikowanych (%)', 'type' => 'nombre', 'min' => 0, 'max' => 1000000,
+    'cible.part_modifiee' => ['nom' => 'Cel: odsetek zmodyfikowanych (%)', 'type' => 'nombre', 'min' => 0, 'max' => 100,
                     'defaut' => null, 'niveaux' => ['agent', 'poste']],
     'cible.delai_validation' => ['nom' => 'Cel: czas walidacji (mediana) (h)', 'type' => 'nombre', 'min' => 0, 'max' => 1000000,
                     'defaut' => null, 'niveaux' => ['agent', 'poste']],
-    'cible.part_echec' => ['nom' => 'Cel: odsetek niepowodzeń (%)', 'type' => 'nombre', 'min' => 0, 'max' => 1000000,
+    'cible.part_echec' => ['nom' => 'Cel: odsetek niepowodzeń (%)', 'type' => 'nombre', 'min' => 0, 'max' => 100,
                     'defaut' => null, 'niveaux' => ['agent', 'poste']],
-    'cible.cout_moyen' => ['nom' => 'Cel: średni koszt zadania (kredytów)', 'type' => 'nombre', 'min' => 0, 'max' => 1000000,
+    'cible.cout_moyen' => ['nom' => 'Cel: koszt na zakończone zadanie (kredytów)', 'type' => 'nombre', 'min' => 0, 'max' => 1000000,
                     'defaut' => null, 'niveaux' => ['agent', 'poste']],
 ];
 
@@ -223,16 +223,17 @@ function wsm_ai_resultats(PDO $pdo, array $firma, array $poste, ?int $now = null
         'part_echec'       => $comptees > 0 ? 100 * $echecs / $comptees : null,
         'cout_moyen'       => $terminees > 0 ? $credits / $terminees : null,
     ];
-    $ind = []; $cibles = 0; $atteintes = 0;
+    $ind = []; $cibles = 0; $atteintes = 0; $fixees = 0;
     foreach (WSM_AI_INDICATEURS as $cle => $def) {
         $r = wsm_ai_reglage($pdo, "cible.$cle", (string) ($poste['agent_kod'] ?? ''), (int) ($poste['id'] ?? 0));
         $cible = ($r['valeur'] !== null && $r['valeur'] !== '') ? (float) $r['valeur'] : null;
         $v = $valeurs[$cle];
+        if ($cible !== null) $fixees++;
         $atteint = ($cible === null || $v === null) ? null : ($def['sens'] === 'min' ? $v >= $cible : $v <= $cible);
         if ($atteint !== null) { $cibles++; if ($atteint) $atteintes++; }
         $ind[$cle] = ['valeur' => $v, 'cible' => $cible, 'source' => $r['source'], 'sens' => $def['sens'], 'atteint' => $atteint];
     }
-    $raison = $comptees < 5 ? 'za mało danych' : ($cibles === 0 ? 'brak celów' : '');
+    $raison = $comptees < 5 ? 'za mało danych' : ($cibles === 0 ? ($fixees > 0 ? 'brak ocenianych celów' : 'brak celów') : '');
     return ['comptees' => $comptees, 'indicateurs' => $ind, 'humeur' => $raison === '' ? wsm_ai_humeur_resultat($atteintes, $cibles, $comptees) : null, 'raison' => $raison];
 }
 

@@ -81,6 +81,8 @@ function agenci_poste_de_firmy(PDO $pdo, int $firmaId, int $posteId): ?array {
  */
 function agenci_reglages_post(PDO $pdo, array $post, bool $isAdmin, string $niveau, string $cible, string $kto): array {
     if (!$isAdmin) return [false, 'Tylko podgląd, brak uprawnień do zmian.'];
+    // Un réglage d'agent ne s'écrit que pour un agent du catalogue.
+    if ($niveau === 'agent' && wsm_ai_agent($pdo, $cible) === null) return [false, 'Nie ma takiego agenta.'];
     if (isset($post['przywroc'])) {
         return wsm_ai_reglage_ecrire($pdo, $niveau, $cible, (string) $post['przywroc'], null, $kto);
     }
@@ -116,11 +118,18 @@ function agenci_reglages_post(PDO $pdo, array $post, bool $isAdmin, string $nive
  * $ukryte : champs cachés du formulaire (`kod`, ou `firma` et `poste`) ; `niveau` (agent ou poste) y figure aussi.
  * Le bouton « Przywróć dziedziczenie » n'apparaît que si la valeur vient du niveau courant.
  */
-function agenci_reglage_ligne(string $cle, array $def, array $eff, bool $isAdmin, array $ukryte): string {
+function agenci_reglage_ligne(string $cle, array $def, array $eff, bool $isAdmin, array $ukryte, ?array $efektywne = null): string {
+    // $efektywne (valeur, note) : la valeur réellement appliquée quand elle diffère de la ligne stockée ; la source reste celle de $eff.
     $niveau = (string) ($ukryte['niveau'] ?? 'agent');
     $ici = $eff['source'] === ($niveau === 'poste' ? 'stanowisko' : 'katalog');
     $classe = $eff['source'] === 'stanowisko' ? 'ok' : ($eff['source'] === 'katalog' ? 'warn' : '');
     $valeur = $eff['valeur'] === null ? '' : (string) $eff['valeur'];
+    $note = '';
+    if ($efektywne !== null && !$ici) {
+        $valeur = (string) ($efektywne['valeur'] ?? $valeur);
+        $note = (string) ($efektywne['note'] ?? '');
+    }
+    if ($efektywne !== null && isset($efektywne['source'])) { $eff['source'] = (string) $efektywne['source']; $classe = ''; }
     $form = '<form method="post" class="row-form">' . console_csrf_field();
     foreach ($ukryte as $n => $v) $form .= '<input type="hidden" name="' . h((string) $n) . '" value="' . h((string) $v) . '">';
     $form .= '<input type="text" name="reglage[' . h($cle) . ']" value="' . h($ici ? $valeur : '') . '" placeholder="'
@@ -130,14 +139,36 @@ function agenci_reglage_ligne(string $cle, array $def, array $eff, bool $isAdmin
         if ($ici) $form .= '<button type="submit" name="przywroc" value="' . h($cle) . '" class="ghost">Przywróć dziedziczenie</button>';
     }
     $form .= '</form>';
-    return '<tr><td data-l="Ustawienie">' . h((string) $def['nom']) . '</td>'
-         . '<td data-l="Wartość" class="mono">' . h($valeur !== '' ? $valeur : '-') . '</td>'
+    $aide = isset($def['aide']) ? '<br><small class="muted">' . h((string) $def['aide']) . '</small>' : '';
+    return '<tr><td data-l="Ustawienie">' . h((string) $def['nom']) . $aide . '</td>'
+         . '<td data-l="Wartość" class="mono">' . h($valeur !== '' ? $valeur : '-')
+         . ($note !== '' ? ' <small class="muted">(' . h($note) . ')</small>' : '') . '</td>'
          . '<td data-l="Źródło">' . agenci_st($eff['source'], $classe) . '</td>'
          . '<td data-l="Zmiana">' . $form . '</td></tr>';
 }
 
+/**
+ * La valeur EFFECTIVE du limite de crédits, pour les lignes qui n'ont pas de réglage à leur propre niveau (sinon la console
+ * afficherait « brak » alors qu'un plafond s'applique). Niveau agent : le chiffre du catalogue ($agent). Niveau poste : le
+ * plafond réel, et pour un essai sous un réglage d'agent (qui ne s'applique pas à l'essai) le crédit du poste avec une note.
+ * @return array<string,array{valeur:string,source?:string,note?:string}> à passer à agenci_reglages_tableau
+ */
+function agenci_credits_efektywne(PDO $pdo, string $niveau, string $agentKod, ?array $poste, ?array $agent): array {
+    if ($niveau === 'agent') {
+        $r = wsm_ai_reglage($pdo, 'credits_mois', $agentKod, 0);
+        return $r['source'] === 'domyślne' && $agent ? ['credits_mois' => ['valeur' => (string) (int) $agent['credits_mois'], 'source' => 'domyślne']] : [];
+    }
+    if (!$poste) return [];
+    $r = wsm_ai_reglage($pdo, 'credits_mois', $agentKod, (int) $poste['id']);
+    if ($r['source'] === 'domyślne') return ['credits_mois' => ['valeur' => (string) wsm_ai_plafond($pdo, $poste), 'source' => 'domyślne']];
+    if ($r['source'] === 'katalog' && ($poste['origine'] ?? '') !== 'abonnement') {
+        return ['credits_mois' => ['valeur' => (string) (int) $poste['credits_mois'], 'note' => 'nie dotyczy okresu próbnego']];
+    }
+    return [];
+}
+
 /** Le tableau des réglages d'un niveau ('agent' ou 'poste'). */
-function agenci_reglages_tableau(PDO $pdo, string $niveau, string $agentKod, int $posteId, bool $isAdmin, array $ukryte): string {
+function agenci_reglages_tableau(PDO $pdo, string $niveau, string $agentKod, int $posteId, bool $isAdmin, array $ukryte, array $efektywne = []): string {
     $ukryte['niveau'] = $niveau;
     $o = '<div class="tablewrap"><table class="rwd"><thead><tr><th>Ustawienie</th><th>Wartość</th><th>Źródło</th><th>Zmiana</th></tr></thead><tbody>';
     $entete = false;
@@ -147,7 +178,7 @@ function agenci_reglages_tableau(PDO $pdo, string $niveau, string $agentKod, int
             $o .= '<tr><th colspan="4" class="muted">Cele wyników</th></tr>';
             $entete = true;
         }
-        $o .= agenci_reglage_ligne($cle, $def, wsm_ai_reglage($pdo, $cle, $agentKod, $posteId), $isAdmin, $ukryte);
+        $o .= agenci_reglage_ligne($cle, $def, wsm_ai_reglage($pdo, $cle, $agentKod, $posteId), $isAdmin, $ukryte, $efektywne[$cle] ?? null);
     }
     return $o . '</tbody></table></div>';
 }
