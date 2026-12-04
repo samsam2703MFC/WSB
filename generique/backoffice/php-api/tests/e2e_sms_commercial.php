@@ -514,5 +514,229 @@ wsm_sms_teraz(0);
 wsm_sms_transport(fn($m, $p, $a) => [0, null, '']);
 wsm_config_overlay(['smsapi' => ['token' => '', 'nadawca' => ''], 'anthropic_api_key' => '']);
 
+echo "\n-- 13. la fonction « Envoyer un SMS » dans le moteur de tâches (tâche 4) --\n";
+$racine = dirname(__DIR__, 4);
+$catJson = (string) file_get_contents("$racine/webshops/trooper-agents/agenci/agenci.json");
+$def = json_decode($catJson, true);
+ok('catalogue : agenci.json est un JSON valide', is_array($def) && json_last_error() === JSON_ERROR_NONE);
+$bil = wsm_ai_definitions_import($pdo, $def, 'test');
+ok('catalogue : wsm_ai_definitions_import passe', $bil['erreurs'] === [] && $bil['agents'] > 0, $bil);
+$com = null; foreach ($def['agents'] as $a) if ($a['kod'] === 'commercial') $com = $a;
+$fs = array_values(array_filter($com['fonctions'], fn($f) => $f['id'] === 'envoyer-sms'))[0] ?? null;
+ok('catalogue : envoyer-sms déclarée (agir, redaction, sans connexion)', $fs === ['id' => 'envoyer-sms', 'nom' => 'Envoyer un SMS', 'niveau' => 'agir', 'type_tache' => 'redaction', 'connexion' => null], $fs);
+$nomL = function (string $l) use ($com) { foreach ($com['i18n'][$l]['fonctions'] as $f) if ($f['id'] === 'envoyer-sms') return $f['nom']; return null; };
+ok('catalogue : noms pl, en, nl', $nomL('pl') === 'Wysłanie SMS-a' && $nomL('en') === 'Send a text message' && $nomL('nl') === 'Een sms versturen', [$nomL('pl'), $nomL('en'), $nomL('nl')]);
+ok('catalogue : un exemple de plus dans les quatre langues', in_array('Relance par SMS les contacts choisis pour leur proposer un rendez-vous cette semaine.', $com['exemples'], true)
+   && count($com['exemples']) === 3 && count($com['i18n']['pl']['exemples']) === 3 && count($com['i18n']['en']['exemples']) === 3 && count($com['i18n']['nl']['exemples']) === 3);
+ok('catalogue : aucun tiret cadratin', !str_contains($catJson, "\u{2014}"));
+
+// L'entreprise : abonnée, poste commercial actif, 3 contacts dont 1 désinscrit (Jan Kowalski, +48 601 234 567, vient de $firme).
+wsm_config_overlay(['smsapi' => ['token' => 'jeton-test', 'nadawca' => 'Boutique'], 'anthropic_api_key' => 'sk-ant-test-0000']);
+$smsPosts = [];
+wsm_sms_transport(function ($m, $p, $a) use (&$smsPosts) { $smsPosts[] = $a; return [200, ['count' => 1, 'list' => [['id' => 'X', 'points' => 0.16]]], 'h']; });
+wsm_sms_teraz(0);
+[$fV, $pV, $mV, $cJan] = $firme('abonne');
+$idV = (int) $fV['id'];
+$pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ? WHERE id = ?")->execute([$marqueId, $idV]);
+$fV = wsm_ai_firma($pdo, $idV);
+[, , $gdansk] = wsm_ai_magasin_enregistrer($pdo, $fr, $mFr, ['nom' => 'Gdańsk Centrum', 'firma_id' => $idV]);
+[, , $cEwa] = wsm_ai_smsc_enregistrer($pdo, $fV, $mV, ['nom' => 'Ewa Zielińska', 'telephone' => '+48 603 456 789', 'langue' => 'fr', 'magasin_id' => (int) $gdansk] + $base);
+[, , $cPio] = wsm_ai_smsc_enregistrer($pdo, $fV, $mV, ['nom' => 'Piotr Wiśniewski', 'telephone' => '+48 604 567 890'] + $base);
+wsm_ai_smsc_desinscrire($pdo, $fV, $mV, $cPio);
+$pV = wsm_ai_poste($pdo, $idV, (int) $pV['id']);
+$fnSms = function (array $poste) use ($pdo) { foreach (wsm_ai_fonctions($pdo, $poste) as $f) if ($f['id'] === 'envoyer-sms') return $f; return null; };
+$f13 = $fnSms($pV);
+ok('disponibilité : SMSAPI actif et contacts envoyables', $f13 && $f13['dispo'] === true && $f13['raison'] === '', $f13);
+
+// Disponibilité
+[$fW, $pW, $mW, $cW] = $firme('abonne');
+wsm_ai_smsc_desinscrire($pdo, $fW, $mW, $cW);
+$f13 = $fnSms($pW);
+ok('disponibilité : sans contact envoyable, indisponible avec la raison', $f13 && !$f13['dispo'] && $f13['raison'] === 'Ajoutez d\'abord des contacts SMS, avec leur accord.', $f13);
+ok('disponibilité : la tâche est refusée', !wsm_ai_tache_creer($pdo, $fW, $pW, $mW, 'envoyer-sms', 'Relance mes contacts', ['contacts' => [$cW]])[0]);
+wsm_config_overlay(['smsapi' => ['token' => '']]);
+$f13 = $fnSms($pV);
+ok('disponibilité : SMSAPI inactif hors démonstration, indisponible', $f13 && !$f13['dispo'] && $f13['raison'] === 'Les SMS ne sont pas encore activés sur Trooper.', $f13);
+$pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 1 WHERE id = ?")->execute([$idV]);
+$f13 = $fnSms($pV);
+ok('disponibilité : SMSAPI inactif mais entreprise en démonstration, disponible', $f13 && $f13['dispo'] === true, $f13);
+$pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 0 WHERE id = ?")->execute([$idV]);
+$fV = wsm_ai_firma($pdo, $idV);
+wsm_config_overlay(['smsapi' => ['token' => 'jeton-test']]);
+$pl = wsm_ai_dans_langue('pl', fn() => $fnSms(wsm_ai_poste($pdo, $idV, (int) $pV['id'])));
+ok('disponibilité : nom traduit (pl)', $pl && $pl['nom'] === 'Wysłanie SMS-a', $pl['nom'] ?? null);
+
+// Création
+$nbT = fn() => (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_taches WHERE firma_id = $idV")->fetchColumn();
+$cree = fn($contacts) => wsm_ai_tache_creer($pdo, $fV, $pV, $mV, 'envoyer-sms', 'Relance par SMS les contacts choisis pour leur proposer un rendez-vous cette semaine.', ['contacts' => $contacts]);
+$refusC = 'Choisissez de 1 à 20 contacts SMS.';
+[$o, $msg] = $cree([]);
+ok('création : 0 contact, refus', $o === false && $msg === $refusC && $nbT() === 0, $msg);
+[$o, $msg] = wsm_ai_tache_creer($pdo, $fV, $pV, $mV, 'envoyer-sms', 'Relance par SMS les contacts choisis.');
+ok('création : sans option contacts, refus', $o === false && $msg === $refusC, $msg);
+[$o, $msg] = $cree(range(1, 21));
+ok('création : 21 contacts, refus', $o === false && $msg === $refusC && $nbT() === 0, $msg);
+[$o, $msg] = $cree([$cJan, $cPio]);
+ok('création : un contact désinscrit, refus', $o === false && $msg === $refusC && $nbT() === 0, $msg);
+[$o, $msg] = $cree([$cJan, (int) $idB1]);
+ok('création : un contact d\'une autre entreprise, refus', $o === false && $msg === $refusC && $nbT() === 0, $msg);
+[$o, $msg] = $cree([$cJan, 'abc']);
+ok('création : une valeur qui n\'est pas un id, refus', $o === false && $msg === $refusC, $msg);
+[$o, $msg] = $cree([999999]);
+ok('création : un contact inconnu, refus', $o === false && $msg === $refusC, $msg);
+[$o, $msg, $tid] = $cree([(string) $cJan, $cEwa, $cJan]);
+$tr = $pdo->query("SELECT * FROM wsm_ai_taches WHERE id = " . (int) $tid)->fetch();
+ok('création : 2 contacts valides (chaînes acceptées, doublon retiré), tâche créée', $o === true && $tid > 0 && $tr['statut'] === 'en_cours' && $tr['mode'] === 'claude', [$o, $msg]);
+ok('création : params_json porte les contacts dans l\'ordre', json_decode((string) $tr['params_json'], true) === ['contacts' => [$cJan, $cEwa]], $tr['params_json'] ?? null);
+ok('création : réservation d\'une tâche de rédaction', (int) $tr['credits_reserves'] > 0, $tr['credits_reserves']);
+ok('création : une autre fonction n\'écrit pas params_json', (function () use ($pdo, $fV, $pV, $mV) {
+    [$o, , $id] = wsm_ai_tache_creer($pdo, $fV, $pV, $mV, 'repondre', 'Une réponse commerciale', ['contacts' => [1]]);
+    $v = $pdo->query("SELECT params_json FROM wsm_ai_taches WHERE id = " . (int) $id)->fetchColumn();
+    $pdo->prepare("UPDATE wsm_ai_taches SET statut = 'annulee', credits_reserves = 0 WHERE id = ?")->execute([$id]);
+    return $o && ($v === null || $v === '');
+})());
+
+// Exécution : le modèle simulé rend 2 messages et un pour une référence inconnue (C9).
+$modReq = [];
+$modRep = null;
+$msgsRep = function (array $messages, int $code = 200) {
+    return [$code, ['model' => 'modele-test', 'stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => json_encode(['messages' => $messages], JSON_UNESCAPED_UNICODE)]],
+                    'usage' => ['input_tokens' => 2000, 'output_tokens' => 500]]];
+};
+wsm_ai_transport(function (array $b) use (&$modReq, &$modRep) { $modReq[] = $b; return is_callable($modRep) ? ($modRep)($b) : $modRep; });
+$modRep = $msgsRep([['contact' => 'C1', 'texte' => 'Dzień dobry {nom}, zapraszamy na spotkanie w tym tygodniu.'],
+                    ['contact' => 'C2', 'texte' => 'Bonjour {nom}, un rendez-vous cette semaine ?'],
+                    ['contact' => 'C9', 'texte' => 'Inconnu']]);
+$smsPosts = [];
+[$ox] = wsm_ai_tache_executer($pdo, $tid);
+$t13 = wsm_ai_tache($pdo, $idV, $tid);
+$ap13 = $t13['action']['appels'] ?? [];
+ok('exécution : a_valider, action à valider, délai posé', $ox === true && $t13['statut'] === 'a_valider' && $t13['action_statut'] === 'a_valider' && !empty($t13['a_valider_at']), [$t13['statut'], $t13['erreur']]);
+ok('exécution : 2 appels sms_envoyer (C9 ignoré)', count($ap13) === 2 && $ap13[0]['op'] === 'sms_envoyer' && $ap13[1]['op'] === 'sms_envoyer', $ap13);
+ok('exécution : forme exacte d\'un appel', ($ap13[0] ?? null) === ['api_id' => 0, 'api' => 'SMS', 'op' => 'sms_envoyer', 'methode' => 'POST', 'chemin' => '/sms',
+   'args' => ['contact_id' => $cJan, 'texte' => 'Dzień dobry {nom}, zapraszamy na spotkanie w tym tygodniu.']], $ap13[0] ?? null);
+ok('exécution : les bons contact_id', ($ap13[0]['args']['contact_id'] ?? 0) === $cJan && ($ap13[1]['args']['contact_id'] ?? 0) === $cEwa, $ap13);
+ok('exécution : un seul appel au modèle', count($modReq) === 1);
+$rq = json_encode($modReq[0] ?? [], JSON_UNESCAPED_UNICODE);
+ok('exécution : la requête ne contient ni le nom ni le numéro des contacts', !str_contains($rq, 'Kowalski') && !str_contains($rq, 'Jan ') && !str_contains($rq, 'Zieli')
+   && !str_contains($rq, '601234567') && !str_contains($rq, '601 234 567') && !str_contains($rq, '603456789') && !str_contains($rq, 'Piotr'), $rq);
+$uc = fn(array $b): string => (string) ($b['messages'][0]['content'] ?? '');   // le message de l'utilisateur : la liste des contacts et la demande
+ok('exécution : la requête présente C1, C2, la langue et le magasin', str_contains($uc($modReq[0] ?? []), 'C1 : langue polonais') && str_contains($uc($modReq[0] ?? []), 'C2 : langue français, magasin « Gdańsk Centrum »')
+   && !str_contains($uc($modReq[0] ?? []), 'C3'), $uc($modReq[0] ?? []));
+ok('exécution : prompt habituel (entreprise) et consigne ({nom}, 250, STOP)', str_contains($rq, "L'entreprise cliente") && str_contains($rq, '{nom}') && str_contains($rq, '250') && str_contains($rq, 'STOP'));
+ok('exécution : sortie JSON schema messages[contact, texte]', ($modReq[0]['output_config']['format']['type'] ?? '') === 'json_schema'
+   && isset($modReq[0]['output_config']['format']['schema']['properties']['messages']['items']['properties']['contact'], $modReq[0]['output_config']['format']['schema']['properties']['messages']['items']['properties']['texte']));
+ok('exécution : la demande est transmise', str_contains($rq, 'proposer un rendez-vous cette semaine'));
+ok('exécution : crédits réglés sur le coût réel', (int) $t13['credits'] > 0 && (int) $t13['tokens_in'] === 2000 && (int) $t13['tokens_out'] === 500 && $t13['modele'] === 'modele-test'
+   && (int) $t13['credits_reserves'] === 0, [$t13['credits'], $t13['tokens_in']]);
+ok('exécution : consommation écrite', (int) $pdo->query("SELECT COALESCE(SUM(credits),0) FROM wsm_ai_conso WHERE firma_id = $idV AND modele = 'modele-test'")->fetchColumn() === (int) $t13['credits']);
+ok('exécution : rapport court (2 SMS préparés)', str_contains((string) $t13['resultat'], '2 SMS préparé(s)'), $t13['resultat']);
+ok('exécution : aucun SMS envoyé, aucune ligne d\'envoi', $smsPosts === [] && $lignes($idV) === 0);
+ok('exécution : aucun numéro dans le journal', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_journal WHERE firma_id = $idV AND (detail LIKE '%601234567%' OR detail LIKE '%603456789%')")->fetchColumn() === 0);
+
+// Un contact sans message : cité dans le rapport
+[, , $tid] = $cree([$cJan, $cEwa]);
+$modRep = $msgsRep([['contact' => 'C2', 'texte' => 'Bonjour {nom} !'], ['contact' => 'C2', 'texte' => 'Doublon']]);
+wsm_ai_tache_executer($pdo, $tid);
+$t13 = wsm_ai_tache($pdo, $idV, $tid);
+$ap13 = $t13['action']['appels'] ?? [];
+ok('sans message : 1 appel (le doublon C2 ignoré), Jan cité dans le rapport', $t13['statut'] === 'a_valider' && count($ap13) === 1 && $ap13[0]['args']['contact_id'] === $cEwa
+   && $ap13[0]['args']['texte'] === 'Bonjour {nom} !' && str_contains((string) $t13['resultat'], 'Jan Kowalski'), [$ap13, $t13['resultat']]);
+
+// Aucun message valide : terminee, pas d'action
+[, , $tid] = $cree([$cJan]);
+$modRep = $msgsRep([['contact' => 'C9', 'texte' => 'x'], ['contact' => 'C1', 'texte' => '   '], ['contact' => 'C1', 'texte' => '{nom}']]);
+wsm_ai_tache_executer($pdo, $tid);
+$t13 = wsm_ai_tache($pdo, $idV, $tid);
+ok('aucun message valide : terminee, sans action', $t13['statut'] === 'terminee' && $t13['action_json'] === '' && $t13['action_statut'] === '' && (int) $t13['credits'] > 0, [$t13['statut'], $t13['action_json']]);
+
+// Contact désinscrit entre la création et l'exécution : sauté, cité, absent du prompt
+[, , $tid] = $cree([$cJan, $cEwa]);
+[, , $cTmp] = wsm_ai_smsc_enregistrer($pdo, $fV, $mV, ['nom' => 'Tymczasowy', 'telephone' => '+48 605 000 001'] + $base);
+wsm_ai_smsc_desinscrire($pdo, $fV, $mV, $cEwa);
+$modReq = [];
+$modRep = $msgsRep([['contact' => 'C1', 'texte' => 'Czesc {nom}'], ['contact' => 'C2', 'texte' => 'Pas de C2']]);
+wsm_ai_tache_executer($pdo, $tid);
+$t13 = wsm_ai_tache($pdo, $idV, $tid);
+$ap13 = $t13['action']['appels'] ?? [];
+$rq = json_encode($modReq[0] ?? [], JSON_UNESCAPED_UNICODE);
+ok('désinscrit depuis : sauté, cité dans le rapport, une seule référence au modèle', count($ap13) === 1 && $ap13[0]['args']['contact_id'] === $cJan
+   && str_contains((string) $t13['resultat'], 'Ewa Zielińska') && str_contains($uc($modReq[0] ?? []), 'C1 :') && !str_contains($uc($modReq[0] ?? []), 'C2 :') && !str_contains($rq, 'Gdańsk'), [$ap13, $t13['resultat']]);
+wsm_ai_smsc_enregistrer($pdo, $fV, $mV, ['nom' => 'Ewa Zielińska', 'telephone' => '+48 603 456 789', 'langue' => 'fr', 'magasin_id' => (int) $gdansk, 'reinscrire' => true] + $base);
+
+// Réponse non 200, réponse illisible : echouee, crédits du coût engagé
+[, , $tid] = $cree([$cJan]);
+$modRep = [529, null];
+[$ox] = wsm_ai_tache_executer($pdo, $tid);
+$t13 = wsm_ai_tache($pdo, $idV, $tid);
+ok('réponse non 200 : echouee, réservation rendue', $ox === false && $t13['statut'] === 'echouee' && $t13['erreur'] !== '' && (int) $t13['credits_reserves'] === 0 && $t13['action_json'] === '', $t13['erreur']);
+[, , $tid] = $cree([$cJan]);
+$modRep = [200, ['model' => 'modele-test', 'content' => [['type' => 'text', 'text' => 'pas du json']], 'usage' => ['input_tokens' => 100, 'output_tokens' => 10]]];
+[$ox] = wsm_ai_tache_executer($pdo, $tid);
+$t13 = wsm_ai_tache($pdo, $idV, $tid);
+ok('réponse illisible : echouee, coût engagé réglé', $ox === false && $t13['statut'] === 'echouee' && $t13['erreur'] === 'Réponse illisible.' && (int) $t13['credits'] > 0, [$t13['statut'], $t13['erreur']]);
+[, , $tid] = $cree([$cJan]);
+$modRep = [200, ['model' => 'modele-test', 'content' => [['type' => 'text', 'text' => '{"messages":"pas une liste"}']], 'usage' => ['input_tokens' => 100, 'output_tokens' => 10]]];
+[$ox] = wsm_ai_tache_executer($pdo, $tid);
+ok('réponse hors schéma : echouee', $ox === false && wsm_ai_tache($pdo, $idV, $tid)['statut'] === 'echouee');
+
+// Tâche interrompue pendant l'appel (nettoyage passé avant) : pas d'action orpheline, coût reporté
+[, , $tid] = $cree([$cJan]);
+$modRep = function (array $b) use ($pdo, $tid, $msgsRep) {
+    $pdo->prepare("UPDATE wsm_ai_taches SET statut = 'echouee', credits_reserves = 0, solde_reserve = 0 WHERE id = ?")->execute([$tid]);
+    return $msgsRep([['contact' => 'C1', 'texte' => 'Bonjour {nom}']]);
+};
+[$ox] = wsm_ai_tache_executer($pdo, $tid);
+$t13 = wsm_ai_tache($pdo, $idV, $tid);
+ok('interrompue : false, pas d\'action, coût reporté', $ox === false && $t13['statut'] === 'echouee' && $t13['action_json'] === '' && (int) $t13['credits'] > 0, [$t13['statut'], $t13['credits']]);
+
+// Démonstration : aucun appel au modèle, appels args.demo = true
+$pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 1 WHERE id = ?")->execute([$idV]);
+$fV = wsm_ai_firma($pdo, $idV);
+[$o, , $tid] = wsm_ai_tache_creer($pdo, $fV, $pV, $mV, 'envoyer-sms', 'Relance par SMS les contacts choisis.', ['contacts' => [$cJan, $cEwa]]);
+$modReq = [];
+$smsPosts = [];
+[$ox] = wsm_ai_tache_executer($pdo, $tid);
+$t13 = wsm_ai_tache($pdo, $idV, $tid);
+$ap13 = $t13['action']['appels'] ?? [];
+ok('démonstration : aucun appel au transport', $o && $ox === true && $modReq === [] && $smsPosts === []);
+ok('démonstration : a_valider, mode demo', $t13['statut'] === 'a_valider' && $t13['action_statut'] === 'a_valider' && $t13['mode'] === 'demo', [$t13['statut'], $t13['mode']]);
+ok('démonstration : un appel par contact, args.demo = true, texte avec {nom}', count($ap13) === 2 && $ap13[0]['args']['contact_id'] === $cJan && $ap13[1]['args']['contact_id'] === $cEwa
+   && ($ap13[0]['args']['demo'] ?? null) === true && ($ap13[1]['args']['demo'] ?? null) === true && str_contains($ap13[1]['args']['texte'], '{nom}') && $ap13[0]['op'] === 'sms_envoyer', $ap13);
+ok('démonstration : texte d\'exemple dans la langue du contact (fr : « Bonjour {nom}, »)', str_starts_with($ap13[1]['args']['texte'], 'Bonjour {nom}, ') && $ap13[0]['args']['texte'] !== $ap13[1]['args']['texte'], $ap13);
+ok('démonstration : le rapport le dit', str_contains((string) $t13['resultat'], 'Démonstration'), $t13['resultat']);
+ok('démonstration : texte d\'exemple sous 2 parties', wsm_ai_smsc_apercu($pdo, wsm_ai_smsc_contact($pdo, $idV, $cJan), $ap13[0]['args']['texte'])['ok']);
+
+// Test du poste (administrateur) : aperçu, aucun appel
+[$o, , $tid] = wsm_ai_tache_creer($pdo, $fV, $pV, $mV, 'envoyer-sms', 'Relance par SMS les contacts choisis.', ['contacts' => [$cJan], 'test' => true]);
+wsm_ai_tache_executer($pdo, $tid);
+$t13 = wsm_ai_tache($pdo, $idV, $tid);
+ok('test : terminee, aperçu', $o && $t13['statut'] === 'terminee' && $t13['action_statut'] === 'apercu' && $modReq === [], [$t13['statut'], $t13['action_statut']]);
+$pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 0 WHERE id = ?")->execute([$idV]);
+
+// Sans clé Claude : chemin démonstration aussi
+wsm_config_overlay(['anthropic_api_key' => '']);
+$fV = wsm_ai_firma($pdo, $idV);
+[$o, , $tid] = $cree([$cJan]);
+wsm_ai_tache_executer($pdo, $tid);
+$t13 = wsm_ai_tache($pdo, $idV, $tid);
+ok('sans clé Claude : démonstration, args.demo = true', $o && $modReq === [] && ($t13['action']['appels'][0]['args']['demo'] ?? null) === true, $t13['action'] ?? null);
+
+// Automatisation : refusée pour envoyer-sms (les contacts se choisissent à chaque fois)
+[$o] = wsm_ai_auto_creer($pdo, $fV, $mV, $pV, ['nom' => 'Relance', 'demande' => 'Relance mes contacts', 'fonction' => 'envoyer-sms']);
+ok('automatisation : refusée pour envoyer-sms', $o === false);
+
+// Page agent.php
+$srcA = (string) file_get_contents(dirname(__DIR__, 3) . '/trooper/pages/agent.php');
+ok('page : cases contacts[]', str_contains($srcA, 'name="contacts[]"'));
+ok('page : contacts passés à wsm_ai_tache_creer', preg_match('/wsm_ai_tache_creer\([^;]*\'contacts\'\s*=>/s', $srcA) === 1);
+ok('page : numéro masqué', str_contains($srcA, 'wsm_ai_tel_masque('));
+ok('page : seulement les contacts envoyables', str_contains($srcA, 'wsm_ai_smsc_envoyable'));
+ok('page : aucun tiret cadratin', !str_contains($srcA, "\u{2014}"));
+
+wsm_ai_transport(fn(array $b) => [0, null]);
+wsm_sms_transport(fn($m, $p, $a) => [0, null, '']);
+wsm_config_overlay(['smsapi' => ['token' => '', 'nadawca' => ''], 'anthropic_api_key' => '']);
+
 echo "\n$pass réussis, $fail échoués\n";
 exit($fail ? 1 : 0);

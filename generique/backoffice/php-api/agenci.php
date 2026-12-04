@@ -1067,6 +1067,10 @@ function wsm_ai_fonctions(PDO $pdo, array $poste): array {
             $raison = wsm_ai_fb_indispo($pdo, (int) $poste['firma_id']);
             if ($raison !== '') { $f['dispo'] = false; $f['raison'] = $raison; $out[] = $f; continue; }
         }
+        if (($f['id'] ?? '') === 'envoyer-sms') {     // pas une API du client : SMSAPI actif (ou démonstration), au moins un contact envoyable
+            $raison = wsm_ai_smsc_indispo($pdo, (int) $poste['firma_id']);
+            if ($raison !== '') { $f['dispo'] = false; $f['raison'] = $raison; $out[] = $f; continue; }
+        }
         $f['raison'] = $f['dispo'] ? '' : wsm_ai_t('Nécessite une API « %s » : ajoutez-la dans Connexions (Swagger, URL, jeton), testez-la et ouvrez-la à cet agent. En attendant, demandez un brouillon et envoyez-le vous-même.',
                                                     $conn[$c]['nom'] ?? $c);
         $out[] = $f;
@@ -1399,6 +1403,13 @@ function wsm_ai_tache_creer(PDO $pdo, array $firma, array $poste, array $membre,
     $demande = trim($demande);
     if (mb_strlen($demande) < 5) return [false, wsm_ai_t('Décrivez votre demande.'), 0];
     if (mb_strlen($demande) > 20000) return [false, wsm_ai_t('Demande trop longue (20 000 caractères au plus) : ajoutez plutôt le texte comme document.'), 0];
+    // envoyer-sms : les contacts choisis (1 à 20, de l'entreprise, envoyables), gardés dans params_json pour l'exécution.
+    $params = '';
+    if ($fonction === 'envoyer-sms') {
+        $choix = wsm_ai_smsc_choix($pdo, (int) $firma['id'], $opts['contacts'] ?? null);
+        if ($choix === null) return [false, wsm_ai_t('Choisissez de 1 à 20 contacts SMS.'), 0];
+        $params = json_encode(['contacts' => $choix]);
+    }
 
     // Masquage de la demande avant transmission au modèle (spec §13). Sur données fictives, rien à masquer, on masque quand même.
     $an = wsm_ai_pii_analyser($demande);
@@ -1456,6 +1467,7 @@ function wsm_ai_tache_creer(PDO $pdo, array $firma, array $poste, array $membre,
             ->execute([(int) $firma['id'], (int) $poste['id'], (int) $membre['id'], $autoId, $fonction, $an['masque'], $mode, $test ? 1 : 0,
                        $cv['credits'], $cv['solde'], $mode === 'claude' ? $profil['modele'] : 'démonstration', (int) $poste['agent']['wersja'], array_sum($an['trouves']), $now, $now]);
         $id = (int) $pdo->lastInsertId();
+        if ($params !== '') $pdo->prepare("UPDATE wsm_ai_taches SET params_json = ? WHERE id = ?")->execute([$params, $id]);
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
@@ -1623,6 +1635,7 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
     if (!$fn || !$fn['dispo']) { $finir('echouee', ['erreur' => wsm_ai_t('Fonction indisponible.')]); return [false, wsm_ai_t('Fonction indisponible.')]; }
 
     if ($t['fonction'] === 'verifier-pages') return wsm_ai_fb_tache_executer($pdo, $t, $firma, $poste, $fn, $finir);
+    if ($t['fonction'] === 'envoyer-sms') return wsm_ai_smsc_tache_executer($pdo, $t, $firma, $poste, $fn, $finir);
 
     $sources = wsm_ai_sources_pour($pdo, (int) $firma['id'], (int) $poste['id'], (string) $t['demande']);
     $credits = 1; $tin = 0; $tout = 0; $cout = 0; $modele = 'démonstration';
@@ -1890,7 +1903,8 @@ function wsm_ai_auto_creer(PDO $pdo, array $firma, array $membre, array $poste, 
     if ($nom === '' || mb_strlen($demande) < 5) return [false, wsm_ai_t('Donnez un nom et une demande.')];
     if (!in_array($freq, ['quotidien', 'hebdo', 'mensuel'], true)) return [false, wsm_ai_t('Fréquence invalide.')];
     $ok = false;
-    foreach (wsm_ai_fonctions($pdo, $poste) as $f) if ($f['id'] === ($in['fonction'] ?? '') && $f['dispo']) $ok = true;
+    // envoyer-sms : les contacts se choisissent à chaque demande, jamais d'automatisation.
+    foreach (wsm_ai_fonctions($pdo, $poste) as $f) if ($f['id'] === ($in['fonction'] ?? '') && $f['dispo'] && $f['id'] !== 'envoyer-sms') $ok = true;
     if (!$ok) return [false, wsm_ai_t('Fonction indisponible pour une automatisation.')];
     $now = wsm_ai_maintenant();
     $pdo->prepare("INSERT INTO wsm_ai_automatisations (firma_id, poste_id, nom, fonction, demande, frequence, heure, jour, actif, prochaine, credits_max, membre_id, created_at, updated_at)
