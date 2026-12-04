@@ -84,7 +84,7 @@
   - The related part's boundary derives from the main boundary (suffix `_r`).
   - Each image part is base64 at 76 columns, with `Content-Type: <mime>; name="<cid>.<ext>"`, `Content-ID: <cid>`, `Content-Disposition: inline; filename="<cid>.<ext>"`.
   - The cid matches `/^[a-z0-9._-]{1,60}$/`; any other cid is skipped.
-- [ ] **Step 4: Run** `e2e_emails.php`: PASS. Then run `tests/e2e_newsletter.php` (or the existing suite that covers HTML mail, if it exists) to show the newsletter path is unchanged.
+- [ ] **Step 4: Run** `e2e_emails.php`: PASS. Then run `tests/e2e_marketing.php` (it covers the HTML newsletter mail) to show that path is unchanged.
 - [ ] **Step 5: Commit** `feat(mail): images intégrées (cid) dans les e-mails HTML`.
 
 ### Task 2: E-mail types, editable templates, text rendering
