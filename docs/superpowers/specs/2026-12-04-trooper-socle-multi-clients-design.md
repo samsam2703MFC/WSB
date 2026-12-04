@@ -200,6 +200,9 @@ pas cette connexion ne voit pas l'outil, et ses postes ne le citent pas.
   personne qui l'a demandée. La logique reprend celle de WSB
   (`agenci_api.php` : lecture du Swagger, clé chiffrée, transport protégé,
   adresses privées refusées, réponses masquées), recopiée dans le socle.
+  Les API que Troop note aujourd'hui en conversation (`ai_tro_api`)
+  deviennent des suggestions de connexion : l'appel libre d'une API notée
+  disparaît, seule une connexion saisie et donnée par le dirigeant s'appelle.
 - **Les applications du groupe**, pour les clients qui en ont : cockpit
   (lecture, plus la Formation en écriture), module Marketing, site Landing,
   module Social, GitHub. Chacune avec son adresse et son jeton de service,
@@ -266,9 +269,15 @@ pas cette connexion ne voit pas l'outil, et ses postes ne le citent pas.
 
 - **Son propre conteneur**, avec son image (PHP, `rsvg-convert`, le cron,
   les sous-agents) et sa base, à côté des boutiques mais séparé d'elles ;
-  son propre déploiement. L'outillage `wsm` et le conteneur `wsb-web`, qui
-  servent les boutiques en ligne, ne changent pas.
+  son propre déploiement. Le conteneur `wsb-web`, qui sert les boutiques en
+  ligne, ne change pas ; l'outillage `wsm` gagne une seule commande,
+  `wsm trooper <sha>`, et sa ligne sudoers (`/usr/local/sbin/wsm trooper *`),
+  pour que le déploiement automatique passe par le même compte limité que
+  celui des boutiques.
 - Sa propre connexion et son propre back office : rien sous la porte de WSB.
+- Du lot 1 au lot 3, avant la connexion par SMS, le socle est fermé par une
+  porte provisoire (mot de passe Apache, gardé sur le serveur) : la clé
+  Anthropic de la plateforme n'est jamais servie à qui passe.
 
 ### 5.9 Vérification
 
