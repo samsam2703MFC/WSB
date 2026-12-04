@@ -211,24 +211,127 @@ function tr_worker_script(): string {
 }
 
 /**
- * worker.php <tache> [<client>] (lot 2) : avec un client, la tâche chez lui seul (absent ou suspendu : refusé) ; sans
- * client, seule « rapports » (le cron) passe chez chaque client actif, chacun à part (tr_chez_chaque_client : la panne de
- * l'un n'arrête pas les autres) ; les autres tâches (mots, diag, visuel…) exigent leur client. Rend [lignes de sortie,
- * lignes d'erreur].
+ * worker.php <tache> [<client>] (lot 2 ; lot 3, tâche 7) : avec un client, la tâche chez lui seul (absent ou suspendu :
+ * refusé) ; « rapports » y prend d'abord le verrou de ce client, <donnees>/verrous/rapports.<client>.lock (pris : un
+ * autre processus fait déjà ce client, « rapports : un passage est déjà en cours », sortie 0 sans rien faire). Sans
+ * client, seule « rapports » (le cron) passe : un processus par client actif (tr_cron_rapports) ; les autres tâches
+ * (mots, diag, visuel…) exigent leur client. Rend [lignes de sortie, lignes d'erreur].
  */
 function tr_tache_cli(string $nom, string $client = ''): array {
     if ($nom === '') return [[], ['usage : php bin/worker.php <mission> | <tache> [<client>]']];
     if ($client !== '') {
         if (!ctype_digit($client)) return [[], ["client illisible : « $client » (un numéro de client)"]];
+        $verrou = $nom === 'rapports' ? tr_verrou('rapports.' . (int) $client) : null;   // tenu jusqu'au retour
+        if ($nom === 'rapports' && $verrou === null) return [['rapports : un passage est déjà en cours'], []];
         try { tr_client_fixer((int) $client); }
         catch (Throwable $e) { return [[], ["client $client : " . tr_panne_cli($e, "tâche $nom, client $client")]]; }   // la vraie cause : error_log
         try { return [[tr_tache($nom)], []]; }
         catch (Throwable $e) { tr_transaction_annuler("tâche $nom, client $client"); return [[], ["client $client : " . tr_panne_cli($e, "tâche $nom, client $client")]]; }
     }
     if ($nom !== 'rapports') return [[], ["aucun client : php bin/worker.php $nom <client>"]];
-    // l'échec d'un client s'écrit aussi dans son journal (<donnees>/clients/<client>/journaux/rapports.log)
-    [$faits, $pannes] = tr_chez_chaque_client(fn() => tr_tache($nom), 'rapports.log');
-    return [$faits ?: ($pannes ? [] : ['rapports : aucun client actif']), $pannes];
+    return tr_cron_rapports();
+}
+
+const TR_CRON_PARALLELE = 4;     // le cron des rapports : des processus de clients en même temps, au plus
+const TR_CRON_DUREE_MAX = 600;   // secondes : au-delà, le processus d'un client est tué (une ligne à son journal)
+
+/** La durée maximale du processus d'un client dans le cron : TR_CRON_DUREE_MAX. TROOPER_CRON_DUREE_MAX la raccourcit
+ *  pour tests/cron.php SEULEMENT (un client trop long, arrêté en 1 s) : jamais posée en ligne (ni docker/cron, ni le
+ *  conteneur, ni la configuration) ; elle ne peut que raccourcir, et une valeur illisible est ignorée. */
+function tr_cron_duree_max(): int {
+    $s = (string) getenv('TROOPER_CRON_DUREE_MAX');
+    return ctype_digit($s) && (int) $s >= 1 && (int) $s < TR_CRON_DUREE_MAX ? (int) $s : TR_CRON_DUREE_MAX;
+}
+
+/**
+ * Un verrou de la plateforme, pris sans attendre (lot 3, tâche 7) : <donnees>/verrous/<nom>.lock, hors de tout dossier
+ * de client, flock(LOCK_EX | LOCK_NB). Rend le fichier ouvert, qui tient le verrou tant qu'il l'est (au plus tard
+ * jusqu'à la fin du processus, même tué : le système le rend), ou null quand un autre processus le tient. Ouvert en
+ * close-on-exec (« e ») : un processus lancé ensuite (celui d'un client, un sous-agent en tâche de fond) ne l'emporte
+ * pas. Le fichier porte le numéro du processus qui le tient (qui travaille ?). Un verrou qui ne se pose pas (dossier
+ * interdit, système de fichiers sans verrou) : RuntimeException.
+ * @return resource|null
+ */
+function tr_verrou(string $nom) {
+    $f = @fopen(tr_donnees_dossier('verrous') . "/$nom.lock", 'ce');
+    if ($f === false) throw new RuntimeException("verrou « $nom » : fichier impossible à ouvrir");
+    if (!flock($f, LOCK_EX | LOCK_NB, $pris)) {
+        fclose($f);
+        if ($pris) return null;
+        throw new RuntimeException("verrou « $nom » : impossible à poser");
+    }
+    ftruncate($f, 0);
+    fwrite($f, getmypid() . "\n");
+    fflush($f);
+    return $f;
+}
+
+/**
+ * Le cron des rapports (worker.php rapports sans client ; docker/cron, toutes les 5 minutes ; lot 3, tâche 7). Un
+ * passage à la fois : le verrou <donnees>/verrous/rapports.lock (pris : la seule ligne « rapports : un passage est déjà
+ * en cours », sortie 0). Puis un processus par client actif, worker.php rapports <client> (proc_open sans shell, la
+ * même configuration), TR_CRON_PARALLELE à la fois, chacun tué au-delà de tr_cron_duree_max() secondes : rien d'un
+ * client ne passe à un autre (chacun sa mémoire, sa connexion à la base, son fuseau), et un client lent ou en panne ne
+ * retient ni le passage ni les autres. Rend [lignes, erreurs] pour le journal de la plateforme (la sortie du cron), dans
+ * l'ordre des clients : ce que dit chaque client qui a fini (« client N : rapports : … ») ; d'un client en panne ou tué,
+ * une ligne neutre (tr_cron_fin). Une erreur (sortie 1) seulement quand la liste des clients ne se lit pas.
+ */
+function tr_cron_rapports(): array {
+    $verrou = tr_verrou('rapports');   // tenu jusqu'au retour : jusqu'à la fin du dernier processus de client
+    if ($verrou === null) return [['rapports : un passage est déjà en cours'], []];
+    try { $attente = tr_clients_actifs(); }
+    catch (Throwable $e) { return [[], [tr_panne_cli($e, 'cron des rapports, la liste des clients')]]; }
+    if (!$attente) return [['rapports : aucun client actif'], []];
+    $max = tr_cron_duree_max();
+    $env = ['TROOPER_CONFIG' => (string) tr_config()['_fichier']] + getenv();
+    $en = []; $dit = [];
+    while ($attente || $en) {
+        while ($attente && count($en) < TR_CRON_PARALLELE) {
+            $c = array_shift($attente);
+            // ce qu'il écrit (sortie, erreurs) va dans deux fichiers temporaires : jamais un tuyau qui se remplit et le bloque
+            $sorties = [tmpfile(), tmpfile()];
+            $p = !in_array(false, $sorties, true) ? proc_open([tr_php_cli(), tr_worker_script(), 'rapports', (string) $c],
+                [0 => ['file', '/dev/null', 'r'], 1 => $sorties[0], 2 => $sorties[1]], $tuyaux, null, $env) : false;
+            if (is_resource($p)) $en[$c] = ['proc' => $p, 'debut' => microtime(true), 'sorties' => $sorties];
+            else $dit[$c] = tr_cron_fin($c, $sorties, 'en panne', 'processus non lancé');
+        }
+        usleep(100000);
+        foreach ($en as $c => $e) {
+            $st = proc_get_status($e['proc']);
+            if ($st['running'] && microtime(true) - $e['debut'] < $max) continue;
+            if ($st['running']) { proc_terminate($e['proc'], 9); [$dite, $detail] = ["tué après $max s", '']; }   // SIGKILL ; proc_close attend sa fin
+            elseif ($st['signaled']) [$dite, $detail] = ['en panne', "signal {$st['termsig']}"];
+            else [$dite, $detail] = $st['exitcode'] === 0 ? [null, ''] : ['en panne', "sortie {$st['exitcode']}"];
+            proc_close($e['proc']);
+            $dit[$c] = tr_cron_fin($c, $e['sorties'], $dite, $detail);
+            unset($en[$c]);
+        }
+    }
+    ksort($dit);
+    return [array_merge(...array_values($dit)), []];
+}
+
+/**
+ * La fin du processus d'un client dans le cron (tr_cron_rapports) : rend ses lignes pour le journal de la plateforme, et
+ * écrit le sien, rapports.log (tr_journal_client : celui que nomme son numéro, même quand tr_client_fixer l'a refusé
+ * dans son processus, décision P1 ; jamais celui d'un autre). $sorties : ses deux fichiers (sortie, erreurs). $dite :
+ * null quand il a fini (sortie 0) — ses lignes passent au journal de la plateforme (« client N : … »), ses erreurs
+ * éventuelles (avertissements, error_log) au sien ; sinon la ligne NEUTRE du journal de la plateforme (« en panne »,
+ * « tué après 600 s »), seule à y aller : au sien, cette ligne, son $detail (« sortie 1 », « signal 11 », « processus
+ * non lancé ») et tout ce qu'il a écrit. Toujours sans secret (tr_sans_secret), 64 Ko au plus de chaque sortie.
+ */
+function tr_cron_fin(int $c, array $sorties, ?string $dite, string $detail = ''): array {
+    $lire = function ($f): array {
+        if (!is_resource($f)) return [];
+        rewind($f);
+        $t = (string) stream_get_contents($f, 65536);
+        fclose($f);
+        return array_values(array_filter(array_map('rtrim', explode("\n", tr_sans_secret($t))), fn(string $l): bool => $l !== ''));
+    };
+    [$sortie, $erreurs] = [$lire($sorties[0] ?? null), $lire($sorties[1] ?? null)];
+    $journal = $dite === null ? $erreurs : array_merge(["client $c : $dite" . ($detail !== '' ? " ($detail)" : '')], $sortie, $erreurs);
+    if ($journal) tr_journal_client($c, 'rapports.log', $journal);
+    return $dite === null ? array_map(fn(string $l): string => "client $c : $l", $sortie) : ["client $c : $dite"];
 }
 
 /** Le client d'un sous-agent (worker.php <mission>) : celui de sa mission, lu sans garde puis fixé. Une mission sans

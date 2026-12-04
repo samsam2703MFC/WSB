@@ -726,12 +726,15 @@ putenv("TROOPER_CONFIG=$tmp/config-panne.php");   // la base de la tâche 4 : la
 [$ct, $ot, $et] = $cli('worker.php', ['rapports', '2']);
 putenv("TROOPER_CONFIG=$tmp/config.php");
 ok('cron : le client 2 en panne n\'arrête pas le 1', str_contains($sortieCron, 'client 1 : rapports'));
-ok('… ni les suivants ; le 2 en une ligne claire « client 2 : base de données indisponible » (le texte de PDO au journal du serveur seulement), sortie 1, aucune trace',
-    $cc === 1 && str_contains($sortieCron, 'client 3 : rapports') && str_contains($sortieCron, 'client 4 : rapports') && !str_contains($sortieCron, 'client 2')
-    && preg_match('/^client 2 : base de données indisponible$/m', $ec) && !str_contains($sortieCron, 'SQLSTATE') && str_contains($ec, 'disque du client 2 illisible')
+// Un processus par client (lot 3, tâche 7) : au journal de la plateforme (la sortie du cron), une ligne neutre pour le 2 et
+// le passage à 0 ; sa cause et le texte de PDO (son error_log) dans SON journal seulement.
+ok('… ni les suivants ; au journal de la plateforme, le 2 en une ligne neutre « client 2 : en panne » (ni sa cause ni le texte de PDO), sortie 0, aucune trace',
+    $cc === 0 && str_contains($sortieCron, 'client 3 : rapports') && str_contains($sortieCron, 'client 4 : rapports') && preg_match('/^client 2 : en panne$/m', $sortieCron) === 1
+    && !str_contains($sortieCron . $ec, 'base de données indisponible') && !str_contains($sortieCron . $ec, 'SQLSTATE') && !str_contains($sortieCron . $ec, 'disque du client 2')
     && !str_contains($sortieCron . $ec, 'Stack trace') && !str_contains($sortieCron . $ec, 'Uncaught'), "$cc\n$sortieCron\n$ec");
 $jc2 = (string) @file_get_contents("$don/clients/2/journaux/rapports.log");
-ok('… et l\'échec est écrit dans le journal du client 2, pas dans celui du 1', str_contains($jc2, 'client 2 : base de données indisponible')
+ok('… et l\'échec est écrit dans le journal du client 2 (« client 2 : base de données indisponible », le texte de PDO sans secret), pas dans celui du 1',
+    str_contains($jc2, 'client 2 : en panne') && str_contains($jc2, 'client 2 : base de données indisponible') && str_contains($jc2, 'disque du client 2 illisible')
     && !str_contains((string) @file_get_contents("$don/clients/1/journaux/rapports.log"), 'client 2'), $jc2);
 ok('worker.php <mission> : la base refuse l\'écriture hors du try du sous-agent : une ligne claire, sortie 1, jamais la trace', $cw === 1 && $ow === ''
     && str_contains($ew, 'base de données indisponible') && !str_contains($ew, 'Stack trace') && !str_contains($ew, 'Uncaught'), "$cw $ow $ew");

@@ -8,7 +8,7 @@
 //    - une page de l'API : tr_client_de_la_requete (public/api/_amorce.php) — celui de la session, sinon le seul client
 //      de la plateforme s'il est actif (tr_client_seul : la porte provisoire d'avant le lot 3), sinon 401 ;
 //    - un sous-agent : celui de sa mission (tr_worker_client, src/missions.php) ; une tâche de fond : le client donné, ou
-//      chaque client actif à part pour « rapports » (tr_tache_cli) ;
+//      pour « rapports » sans client (le cron) un processus par client actif, chacun le sien (tr_cron_rapports) ;
 //    - un script de l'exploitant (bin/connexion.php) : --client=<slug>, sinon le seul client s'il est actif
 //      (tr_client_cli).
 //  La garde (tr_garde_client, appelée par tr_q) refuse une requête qui nomme une table d'un client sans client_id. Les
@@ -202,8 +202,9 @@ function tr_client_cli(?string $slug): void {
 }
 
 /**
- * Le même travail chez chaque client actif, chacun à part : la panne de l'un est dite, les autres continuent (le cron
- * des rapports). Rend [lignes « client N : … », lignes « client N : … » des pannes] ; le client d'avant revient ensuite.
+ * Le même travail chez chaque client actif, chacun à part, dans CE processus : la panne de l'un est dite, les autres
+ * continuent (le cron des rapports jusqu'au lot 3 ; depuis, il donne à chaque client son processus : tr_cron_rapports).
+ * Rend [lignes « client N : … », lignes « client N : … » des pannes] ; le client d'avant revient ensuite.
  * Rien d'un client ne passe au suivant (lot 2, tâche 6) :
  *   - le client courant est vidé avant chaque client, puis fixé (tr_client_fixer) ;
  *   - la personne et la session de la requête ($GLOBALS TR_MOI, TR_SESSION) sont vidées pour chacun, puis remises ;
@@ -241,8 +242,7 @@ function tr_chez_chaque_client(callable $f, string $journal = ''): array {
             $pannes[] = "client $c : $panne";
             // Le journal du client $c, nommé par son numéro (pas par le client courant) : celui de sa panne, même quand
             // tr_client_fixer l'a refusé (suspendu entre la liste et son tour), jamais celui d'un autre (décision P1).
-            if ($journal !== '')
-                @file_put_contents(tr_donnees_dossier('clients/' . (int) $c, 'journaux') . '/' . basename($journal), date('Y-m-d H:i:s') . " · client $c : $panne\n", FILE_APPEND | LOCK_EX);
+            if ($journal !== '') tr_journal_client((int) $c, $journal, ["client $c : $panne"]);
         }
     } finally {
         tr_client_poser($avant);   // le client d'avant et son fuseau
@@ -250,6 +250,16 @@ function tr_chez_chaque_client(callable $f, string $journal = ''): array {
         foreach ($globales as $g => $v) $GLOBALS[$g] = $v;
     }
     return [$faits, $pannes];
+}
+
+/** Des lignes datées (« <date> · <ligne> ») au bout du journal $journal (un nom de fichier) du client $c :
+ *  <donnees>/clients/<c>/journaux/<journal>. Le client est celui que NOMME son numéro, jamais le client courant : le
+ *  journal d'un client en panne, même refusé par tr_client_fixer ou tué par le cron, jamais celui d'un autre (décision
+ *  P1 ; tr_chez_chaque_client, tr_cron_fin). Un journal qui ne s'écrit pas ne fait pas échouer l'appelant. */
+function tr_journal_client(int $c, string $journal, array $lignes): void {
+    $d = date('Y-m-d H:i:s');
+    $t = implode('', array_map(fn(string $l): string => "$d · $l\n", $lignes));
+    @file_put_contents(tr_donnees_dossier('clients/' . $c, 'journaux') . '/' . basename($journal), $t, FILE_APPEND | LOCK_EX);
 }
 
 /** Ce qu'un script dit d'une panne, en une ligne et sans trace : un client refusé, son refus ; une panne de la base,

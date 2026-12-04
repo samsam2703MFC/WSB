@@ -14,7 +14,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   par `declare(strict_types=1);` puis `defined('TROOPER') || exit;` (R18).
 - `bin/worker.php` : un sous-agent, dans son propre processus (lancé par l'ordonnanceur de `src/missions.php`).
 - `tests/` : des scripts PHP autonomes (faux serveurs sur 127.0.0.1, SQLite), à lancer depuis ce dossier :
-  `php tests/e2e_trooper.php`, `acces`, `controles_auto`, `e2e_connexions`, `garde_client`, `isolement`, `jauges`,
+  `php tests/e2e_trooper.php`, `acces`, `controles_auto`, `cron`, `e2e_connexions`, `garde_client`, `isolement`, `jauges`,
   `maison_hors_code`, `messages_personne`, `postes_formation`, `rapports`, `reparation_historique`,
   `requetes_client`, `sans_cockpit`, `schema_clients`, `secrets`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'`
   (un faux serveur resté d'un test arrêté) ; chaque test a ses ports (de 18931 à 18997), jamais ceux d'un autre.
@@ -71,8 +71,19 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     toujours avec son client. Un script de l'exploitant : `--client=<slug>`, sinon ce repli, sinon un refus clair
     (« précisez --client=<slug> » ; `tr_client_argument`, `tr_client_cli`) ; `bin/connexion.php` nomme le client dans
     chaque confirmation. La connexion : un numéro inconnu partout ne mène qu'à ce repli (`tr_connexion_client`).
-  - **Chez chaque client** : `tr_chez_chaque_client($f, $journal)` fait le même travail chez chaque client actif, à
-    part (`worker.php rapports` sans client, le cron) : il vide le client, la personne et la session entre deux clients,
+  - **Le cron des rapports, un processus par client (lot 3, tâche 7)** : `worker.php rapports` (sans client, la seule
+    ligne de `docker/cron` ; `tr_cron_rapports`, `src/missions.php`) prend le verrou `<donnees>/verrous/rapports.lock`
+    (`tr_verrou` : `flock` sans attendre, close-on-exec, le numéro du processus dans le fichier ; déjà pris : « rapports :
+    un passage est déjà en cours », sortie 0, rien d'autre), puis lance `worker.php rapports <client>` pour chaque
+    client actif (`proc_open` sans shell, la même configuration), `TR_CRON_PARALLELE` (4) à la fois, chacun tué au-delà
+    de `TR_CRON_DUREE_MAX` (600 s ; `TROOPER_CRON_DUREE_MAX` ne sert qu'à `tests/cron.php`, ne peut que raccourcir).
+    Le processus d'un client prend `rapports.<client>.lock` (pris : sortie 0 sans rien faire). La panne d'un client
+    (sortie non nulle, tué) : une ligne neutre au journal de la plateforme (« client N : en panne », « client N : tué
+    après N s »), le détail (ce qu'il a écrit, sans secret) dans SON journal seulement (`tr_cron_fin`,
+    `tr_journal_client` : celui que nomme son numéro, décision P1) ; le passage sort à 0. Les verrous sont hors de tout
+    dossier de client. Test : `tests/cron.php`.
+  - **Chez chaque client, dans un même processus** : `tr_chez_chaque_client($f, $journal)` fait le même travail chez
+    chaque client actif, à part (le cron s'en servait jusqu'au lot 3) : il vide le client, la personne et la session entre deux clients,
     annule une transaction restée ouverte (`tr_transaction_annuler($ou)` : « annulée », ou la connexion rouverte quand
     l'annulation échoue, dit tel quel, son origine au journal), dit la panne d'un client (« client N : … », aussi dans
     SON journal, même quand `tr_client_fixer` l'a refusé : jamais dans celui d'un autre, décision P1) sans arrêter les
@@ -121,7 +132,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     peut naître sans : son premier compte du siège qui se connecte prend alors le dirigeant.
   - **Les fichiers** : `tr_donnees($sous)` = `<donnees>/clients/<client>/<sous>` (photos, affiches, dépôts lus, polices,
     modèles et rendus des visuels, journaux des sous-agents et des tâches) ; `tr_donnees_plateforme($sous)` =
-    `<donnees>/plateforme/<sous>` (`garde.log`, le journal du cron) ; la clé maîtresse reste dans `tr_dossier_cles()`.
+    `<donnees>/plateforme/<sous>` (`garde.log`, le journal du cron) ; les verrous du cron dans `<donnees>/verrous/`
+    (`tr_verrou`) ; la clé maîtresse reste dans `tr_dossier_cles()`.
     Aucun chemin de données composé à la main.
   - **Le crédit et les plafonds** (`src/credit.php`) : le solde est celui de la plateforme ; sans clé admin, on en
     soustrait les dépenses de CE client (`tr_depense_troop`), trop haut à plusieurs clients (L2-R15, jusqu'au budget
@@ -582,8 +594,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   rapport = une mission (genre `rapport`) : un sous-agent (rôle `rapport` : outils de lecture + `graphique`) suit la
   fiche du poste et rend rapport, résumé et bilan (`rendre_rapport`, champ `bilan`) ; il arrive dans Questions (genre
   `rapport`, `role`, `bilan` → portrait du poste à son humeur, `tr_question` : `portrait`, `role_nom`) avec ses
-  graphiques. L'horloge : `docker/cron` dans l'image (toutes les 5 min, www-data, `worker.php rapports`, sortie dans
-  `donnees/plateforme/journaux/rapports.log`, l'échec d'un client aussi dans `donnees/clients/<client>/journaux/`) et l'ouverture de Troop par le PDG ; un créneau en retard de plus de 6 h est sauté,
+  graphiques. L'horloge : `docker/cron` dans l'image (toutes les 5 min, www-data, `worker.php rapports` : sous verrou,
+  un processus par client, voir « Le cron des rapports » plus haut ; sortie dans
+  `donnees/plateforme/journaux/rapports.log`, le détail de l'échec d'un client dans `donnees/clients/<client>/journaux/`) et l'ouverture de Troop par le PDG ; un créneau en retard de plus de 6 h est sauté,
   au-delà de 70 % du budget du jour il attend ; à la demande : bouton « Faire le rapport maintenant » ou outil
   `lancer_rapport` (« fais le rapport du community manager »). Marque `rapports.dernier.<poste>`. Test :
   `php trooper/tests/rapports.php` (faux cockpit : chaque rapport reçoit son aperçu par la connexion ; l'attente suit
