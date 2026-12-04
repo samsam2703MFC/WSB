@@ -99,7 +99,11 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     au client 0 (`TR_REGLAGES_PLATEFORME` : clés Anthropic, clé admin, espace, solde et sa date, clé ElevenLabs, liste
     des modèles ; `tr_plateforme_reglage`) : la roue et `tr_reglage_ecrire` les refusent. Sur le serveur :
     `php bin/plateforme.php ecrire <cle>` (la valeur sur l'entrée standard, jamais en argument), `liste` (réglée ou
-    absente, jamais la valeur), `clients`, et `client-creer <nom> <slug> [telephone]` (`tr_client_creer`) : un client
+    absente, jamais la valeur), `effacer <cle>` (une clé de la plateforme), `client-reglage <slug> <cle>` (un réglage
+    d'UN client nommé, même à plusieurs clients actifs ; la valeur sur l'entrée standard, jamais affichée ; les
+    vérifications de la roue, `tr_reglage_client_poser` de `src/client.php`, partagé avec `public/api/reglages.php`,
+    plus `erp.url` par `tr_connexion_url` ; une clé de la plateforme refusée ; revue finale du lot 2, item 8 et
+    L2-R25), `clients`, et `client-creer <nom> <slug> [telephone]` (`tr_client_creer`) : un client
     avec son dirigeant (une personne « Dirigeant », profil pdg, au téléphone donné, aussi mis dans `acces.pdg`) et son
     caractère de départ ; le schéma ne sème plus de caractère. Le téléphone est obligatoire dès qu'un autre client
     existe (actif ou suspendu), et la création est refusée tant qu'un client n'a pas de PDG au téléphone connu : avec
@@ -178,17 +182,18 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   (`TR_REGLAGES_MAISON`, `tr_maison_valider`, lu par `tr_maison` : absent, vide ou illisible = `[]`) : `visuel.polices`
   (fichiers dans `tr_donnees('polices')`), `visuel.sites`, `visuel.modeles` (`<nom>.svg` dans `tr_donnees('modeles')`),
   `ecoute.mots_maison`, `ecoute.sources` (connexion `cockpit` seulement), `depots.connus`. Posés par
-  `public/api/reglages.php` (une forme fausse : 400 avec la forme attendue ; un réglage simple, comme le fuseau, reçu
-  en liste ou en objet : 400, rien d'effacé). Un fichier de `visuel.polices` absent de `tr_donnees('polices')` est
-  nommé par le design system et l'essai (`tr_ds_polices_manquantes`). **Les valeurs du client 1 et ses fichiers
-  (polices, modèles) ne sont écrits nulle part dans WSB : l'export du lot 5 les apporte.** Le logiciel du cockpit
-  (`TR_CONTROLES_GRAINE`, `TR_JAUGES_DEFAUT`, `TR_RAPPORT_BLOCS`, `TR_BLOCS_KPI`, `TR_COCKPIT_ROUTES`) reste dans le
-  code mais ne vaut que pour un client qui a la connexion `cockpit` (`tr_a_connexion('cockpit')`). Le caractère commun
-  nomme l'entreprise par `{entreprise}` (`tr_nommer`, `tr_client_nom()`), jamais par son nom. L'adresse de l'ERP est le
-  réglage `erp.url` (`bin/connexion.php erp`). Le fuseau (L2-R20) : réglage `fuseau` du client (IANA, vérifié ; posé
-  par `api/reglages.php`, aucun écran), sinon `fuseau_defaut` de la configuration, sinon UTC ; appliqué par
-  `tr_client_fixer` (« aujourd'hui », les budgets, les heures des rapports et des contrôles) et remis par
-  `tr_chez_chaque_client` ; l'export du lot 5 pose celui du client 1.
+  `public/api/reglages.php` ou `php bin/plateforme.php client-reglage <slug> <cle>` (une forme fausse : 400 avec la
+  forme attendue ; un réglage simple, comme le fuseau, reçu en liste ou en objet : 400, rien d'effacé). Un fichier de
+  `visuel.polices` absent de `tr_donnees('polices')` est nommé par le design system et l'essai
+  (`tr_ds_polices_manquantes`). **Les valeurs du client 1 et ses fichiers (polices, modèles) ne sont écrits nulle part
+  dans WSB : l'export du lot 5 les apporte.** Le logiciel du cockpit (`TR_CONTROLES_GRAINE`, `TR_JAUGES_DEFAUT`,
+  `TR_RAPPORT_BLOCS`, `TR_BLOCS_KPI`, `TR_COCKPIT_ROUTES`) reste dans le code mais ne vaut que pour un client qui a la
+  connexion `cockpit` (`tr_a_connexion('cockpit')`). Le caractère commun nomme l'entreprise par `{entreprise}`
+  (`tr_nommer`, `tr_client_nom()`), jamais par son nom. L'adresse de l'ERP est le réglage `erp.url`
+  (`bin/connexion.php erp` ou `bin/plateforme.php client-reglage`). Le fuseau (L2-R20) : réglage `fuseau` du client
+  (IANA, vérifié ; posé par `api/reglages.php` ou `client-reglage`, aucun écran), sinon `fuseau_defaut` de la
+  configuration, sinon UTC ; appliqué par `tr_client_fixer` (« aujourd'hui », les budgets, les heures des rapports et
+  des contrôles) et remis par `tr_chez_chaque_client` ; l'export du lot 5 pose celui du client 1.
   Plus de repli sur l'environnement pour SMSAPI ni GitHub ; Claude et ElevenLabs gardent le leur (plateforme). Test :
   `tests/maison_hors_code.php` (statique sur `src/` et `public/` : aucun nom de la marque ; la liste blanche, fichier +
   mot + raison, ne garde que le thème de l'écran, « thème du client, lot 3 (maquettes avant/après) » ; le scan

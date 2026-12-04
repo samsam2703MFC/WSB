@@ -252,6 +252,50 @@ ok('plateforme.php ecrire : seulement une clé de la plateforme, et jamais la va
 [$c, $o, $e] = $cli('plateforme.php', ['liste']);
 ok('plateforme.php liste : réglée ou absente, jamais la valeur', $c === 0 && preg_match('/anthropic\.cle : réglée/u', $o) && preg_match('/anthropic\.espace : absente/u', $o)
     && !str_contains($o, 'sk-ant') && !str_contains($o, 'el-plateforme') && !str_contains($o, '250'), "$c $o $e");
+// effacer <cle> et client-reglage <slug> <cle> (revue finale du lot 2, item 8 et L2-R25)
+$regl = fn(int $c, string $k): ?string => ($v = tr_val_brut('SELECT val FROM ai_tro_reglages WHERE client_id = ? AND cle = ?', [$c, $k])) === null ? null : (string) $v;
+$photoRegl = fn(int $c): array => tr_tous_brut('SELECT cle, val, secret FROM ai_tro_reglages WHERE client_id = ? ORDER BY cle', [$c]);
+[$autres1, $autres3, $autres4, $avant2] = [$photoRegl(1), $photoRegl(3), $photoRegl(4), $photoRegl(2)];
+[$c, $o, $e] = $cli('plateforme.php', ['client-reglage', 'client-2', 'fuseau'], "Asia/Tokyo\n");
+ok('plateforme.php client-reglage <slug> fuseau : chez ce client seulement, même à plusieurs clients actifs ; nommé, sans la valeur', $c === 0
+    && $regl(2, 'fuseau') === 'Asia/Tokyo' && str_contains($o, 'client « client-2 »') && str_contains($o, 'fuseau') && !str_contains($o . $e, 'Tokyo'), "$c $o $e");
+[$c, $o, $e] = $cli('plateforme.php', ['client-reglage', 'client-2', 'erp.url'], "https://erp.client-2.example/api/v1/\n");
+ok('… erp.url : vérifiée par tr_connexion_url et rangée sans la barre finale', $c === 0 && $regl(2, 'erp.url') === 'https://erp.client-2.example/api/v1', "$c $o $e");
+[$c, $o, $e] = $cli('plateforme.php', ['client-reglage', 'client-2', 'sms.smsapi_cle'], "smsapi-jeton-client-2-abcdefghij\n");
+ok('… un secret (SMSAPI) : chiffré, jamais répété', $c === 0 && str_starts_with((string) $regl(2, 'sms.smsapi_cle'), 'tr1:') && !str_contains($o . $e, 'smsapi-jeton'), "$c $o $e");
+[$c, $o, $e] = $cli('plateforme.php', ['client-reglage', 'client-2', 'visuel.sites'], "[\"www.client-2.example\"]\n");
+ok('… la maison (visuel.sites) : vérifiée par tr_maison_valider', $c === 0 && json_decode((string) $regl(2, 'visuel.sites'), true) === ['www.client-2.example'], "$c $o $e");
+$refusCli = [];
+foreach ([['fuseau', "Mars/Olympus\n", 'IANA'], ['erp.url', "http://erp.client-2.example/api\n", 'refusée'], ['visuel.sites', "{\"pas\": \"une liste\"}\n", 'visuel.sites'],
+    ['effort', "max\n", 'effort'], ['sms.smsapi_cle', "court\n", 'SMSAPI']] as [$k, $v, $mot]) {
+    $avant = $regl(2, $k);
+    [$c, $o, $e] = $cli('plateforme.php', ['client-reglage', 'client-2', $k], $v);
+    if ($c !== 1 || !str_contains($e, $mot) || $regl(2, $k) !== $avant) $refusCli[] = "$k : $c $o $e";
+}
+ok('… une valeur invalide est refusée (fuseau, erp.url, maison, effort, SMSAPI), sortie 1, rien de changé', $refusCli === [], implode(' | ', $refusCli));
+$admin = tr_plateforme_reglage('anthropic.cle_admin');
+[$c, $o, $e] = $cli('plateforme.php', ['client-reglage', 'client-2', 'anthropic.cle'], "sk-ant-pose-chez-un-client-9999\n");
+ok('… une clé de la plateforme : refusée (bin/plateforme.php ecrire), ni chez le client ni à la plateforme', $c === 1 && str_contains($e, 'clé de la plateforme')
+    && $regl(2, 'anthropic.cle') === null && tr_plateforme_reglage('anthropic.cle') === 'sk-ant-test-0000' && !str_contains($o . $e, 'pose-chez-un-client'), "$c $o $e");
+[$c, $o, $e] = $cli('plateforme.php', ['client-reglage', 'client-2', 'sk-ant-colle-par-erreur-1234'], "x\n");
+[$c2, $o2, $e2] = $cli('plateforme.php', ['client-reglage', 'client-2', 'fuseau', 'America/Montreal'], "\n");
+[$c3, $o3, $e3] = $cli('plateforme.php', ['client-reglage', 'inconnu', 'fuseau'], "America/Montreal\n");
+ok('… une clé inconnue (sans la répéter), une valeur en argument, un client inconnu : refusés', $c === 1 && str_contains($e, 'réglage inconnu') && !str_contains($o . $e, 'colle-par-erreur')
+    && $c2 === 2 && !str_contains($o2 . $e2, 'America/Montreal') && $c3 === 1 && str_contains($e3, 'client inconnu') && $regl(2, 'fuseau') === 'Asia/Tokyo', "$c $e / $c2 $e2 / $c3 $e3");
+ok('… les autres clients sont inchangés', $photoRegl(1) === $autres1 && $photoRegl(3) === $autres3 && $photoRegl(4) === $autres4);
+// les réglages du client 2 reviennent à ce qu'ils étaient : la suite compte sur eux (son fuseau, son ERP)
+tr_q_brut('DELETE FROM ai_tro_reglages WHERE client_id = 2');
+foreach ($avant2 as $r) tr_inserer_brut('ai_tro_reglages', ['client_id' => 2, 'cle' => $r['cle'], 'val' => $r['val'], 'secret' => $r['secret'], 'maj' => tr_maintenant()]);
+[$c, $o, $e] = $cli('plateforme.php', ['effacer', 'anthropic.cle_admin']);
+ok('plateforme.php effacer <cle> : la clé de la plateforme effacée, sans sa valeur', $c === 0 && $admin !== null && tr_plateforme_reglage('anthropic.cle_admin') === null
+    && str_contains($o, 'anthropic.cle_admin') && !str_contains($o . $e, (string) $admin), "$c $o $e");
+[$c, $o, $e] = $cli('plateforme.php', ['effacer', 'sk-ant-colle-a-la-place-5678']);
+[$c2, $o2, $e2] = $cli('plateforme.php', ['effacer', 'fuseau']);
+ok('… une clé inconnue (sans la répéter) ou d\'un client : refusée, rien d\'effacé', $c === 2 && !str_contains($o . $e, 'colle-a-la-place') && $c2 === 2
+    && tr_plateforme_reglage('anthropic.cle') === 'sk-ant-test-0000', "$c $e / $c2 $e2");
+[$c, $o, $e] = $cli('plateforme.php', []);
+ok('… l\'aide nomme effacer et client-reglage, et dit qu\'aucune valeur n\'est jamais affichée', str_contains($e, 'effacer <cle>') && str_contains($e, 'client-reglage <slug> <cle>')
+    && str_contains($e, 'jamais affichée'), $e);
 [$c, $o, $e] = $cli('connexion.php', ['liste']);
 ok('connexion.php sans --client, plusieurs clients actifs : refusé clairement', $c === 1 && str_contains($e, 'plusieurs clients') && str_contains($e, '--client='), "$c $o $e");
 [$c, $o, $e] = $cli('connexion.php', ['--client=client-2', 'liste']);

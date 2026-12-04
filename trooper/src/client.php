@@ -358,3 +358,69 @@ function tr_plateforme_cle_saisir(string $cle, string $val): void {
     if ($cle === 'anthropic.cle_admin' && !str_starts_with($v, 'sk-ant-admin')) throw new InvalidArgumentException('une clé admin commence par sk-ant-admin (Console → Settings → Admin keys)');
     tr_plateforme_reglage_ecrire($cle, $v);
 }
+
+// ---------------------------------------------------------------------------
+//  Les réglages d'un client : la roue (public/api/reglages.php) et l'exploitant (bin/plateforme.php client-reglage) les
+//  posent par la même fonction, avec les mêmes vérifications (revue finale du lot 2, item 8, L2-R25).
+// ---------------------------------------------------------------------------
+/** Les réglages simples de la roue et leur forme. */
+const TR_REGLABLES = ['modele.auto' => '/^[01]$/', 'modele.choisi' => '/^claude-[a-z0-9-]+$/', 'sousagents.max' => '/^([1-9]|1[0-2])$/', 'web' => '/^[01]$/',
+    'voix.nom' => '/^.{0,120}$/u', 'voix.hauteur' => '/^[0-2](\.\d+)?$/', 'voix.vitesse' => '/^[0-2](\.\d+)?$/', 'voix.bips' => '/^[01](\.\d+)?$/',
+    'voix.robot' => '/^[01](\.\d+)?$/', 'voix.moteur' => '/^(elevenlabs|navigateur)$/',
+    'voix.elevenlabs_voix' => '/^[A-Za-z0-9]{8,40}$/', 'voix.elevenlabs_modele' => '/^[a-z0-9_]{3,60}$/', 'mains_libres' => '/^[01]$/',
+    'effort.auto' => '/^[01]$/', 'budget.jour' => '/^\d{1,4}(\.\d{1,2})?$/', 'budget.audit' => '/^\d{1,4}(\.\d{1,2})?$/', 'effort' => '/^(low|medium|high|xhigh|max)$/', 'ecoute.moteur' => '/^(scribe|navigateur)$/', 'ecoute.mots' => '/^[^<>]{0,3000}$/u',
+    'sms.expediteur' => '/^[A-Za-z0-9 .\-]{0,11}$/', 'sms.pays' => '/^[1-9]\d{0,3}$/', 'langue' => '/^[a-z]{2}-[A-Z]{2}$/'];
+
+/** Les réglages qui attendent une valeur simple (un texte, un nombre) : tous ceux de la roue, hors la maison du client
+ *  (des listes JSON, src/maison.php) et les ordres sans valeur (ecoute.relire, github.vider). */
+function tr_reglage_simple(string $cle): bool {
+    return isset(TR_REGLABLES[$cle]) || in_array($cle, ['fuseau', 'sms.smsapi_cle', 'github.jeton'], true) || preg_match('/^api\.\d+\.cle$/', $cle) === 1;
+}
+
+/** Les secrets d'un client parmi ce que tr_reglage_client_poser écrit : chiffrés (tr1:), jamais répétés. */
+function tr_reglage_client_secret(string $cle): bool {
+    return in_array($cle, ['sms.smsapi_cle', 'github.jeton'], true) || preg_match('/^api\.\d+\.cle$/', $cle) === 1;
+}
+
+/** Pose un réglage du CLIENT COURANT après l'avoir vérifié : une clé de la plateforme est refusée (code 403), une forme
+ *  fausse aussi (400 ; la maison par tr_maison_valider, le fuseau en IANA), une API inconnue (404), un réglage inconnu
+ *  (400, sans répéter son nom) ; rien n'est alors écrit. Une valeur vide efface. $serveur : l'exploitant, sur le serveur ;
+ *  lui seul pose erp.url (tr_connexion_url : elle reçoit les mots de passe, jamais par la page). Les refus sont des
+ *  InvalidArgumentException, leur code est le code HTTP de la page ; aucun ne contient la valeur d'un secret. */
+function tr_reglage_client_poser(string $cle, mixed $val, bool $serveur = false): void {
+    if (in_array($cle, TR_REGLAGES_PLATEFORME, true))   // la clé Anthropic, la clé admin, le solde, la clé ElevenLabs…
+        throw new InvalidArgumentException('clé de la plateforme : sur le serveur, php bin/plateforme.php ecrire ' . $cle, 403);
+    if ($val !== null && !is_scalar($val) && (tr_reglage_simple($cle) || $serveur))   // une liste ou un objet : refusé, pas lu « Array » ni effacé
+        throw new InvalidArgumentException("$cle : une valeur simple est attendue (un texte ou un nombre), pas une liste ni un objet");
+    if ($cle === 'sms.smsapi_cle') {             // le jeton SMSAPI (OAuth, permission « sms »)
+        $v = trim((string) $val);
+        if ($v !== '' && !preg_match('/^[A-Za-z0-9_\-.]{20,200}$/', $v)) throw new InvalidArgumentException('jeton SMSAPI invalide');
+        tr_reglage_ecrire('sms.smsapi_cle', $v === '' ? null : $v, true);
+    } elseif (isset(TR_REGLAGES_MAISON[$cle])) {   // la maison du client : sa forme vérifiée, puis rangée normalisée
+        tr_reglage_ecrire($cle, tr_maison_valider($cle, $val));
+    } elseif ($cle === 'fuseau') {               // le fuseau du client : « aujourd'hui », les heures des rapports et des contrôles
+        $v = trim((string) $val);
+        if ($v !== '' && !tr_fuseau_valable($v)) throw new InvalidArgumentException('fuseau : un nom IANA est attendu (America/Montreal, Asia/Tokyo, UTC…)');
+        tr_reglage_ecrire('fuseau', $v === '' ? null : $v);
+    } elseif ($cle === 'erp.url' && $serveur) {  // l'adresse de l'API de l'ERP du client (comme bin/connexion.php erp)
+        $v = trim((string) $val);
+        tr_reglage_ecrire('erp.url', $v === '' ? null : tr_connexion_url($v, "l'adresse de l'ERP"));
+    } elseif ($cle === 'github.jeton') {          // ajoute un jeton (un par compte GitHub)
+        $v = trim((string) $val);
+        if (!preg_match('/^(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}$/', $v)) throw new InvalidArgumentException('jeton GitHub invalide (ghp_… ou github_pat_…)');
+        $j = json_decode((string) tr_reglage('github.jetons', '[]'), true) ?: [];
+        if (!in_array($v, $j, true)) $j[] = $v;
+        tr_reglage_ecrire('github.jetons', json_encode(array_values($j)), true);
+    } elseif ($cle === 'github.vider') {
+        tr_reglage_ecrire('github.jetons', null);
+    } elseif (preg_match('/^api\.(\d+)\.cle$/', $cle, $m)) {
+        if (!tr_un('SELECT id FROM ai_tro_api WHERE id = ? AND client_id = ?', [(int) $m[1], tr_client()])) throw new InvalidArgumentException('API inconnue', 404);
+        $v = trim((string) $val);
+        tr_reglage_ecrire($cle, $v === '' ? null : $v, true);
+    } elseif (isset(TR_REGLABLES[$cle])) {
+        if ($cle === 'effort' && !in_array($val, ['high', 'xhigh'], true)) throw new InvalidArgumentException('effort du travail : high (Élevé) ou xhigh (Extra)');
+        $v = (string) $val;
+        if (!preg_match(TR_REGLABLES[$cle], $v)) throw new InvalidArgumentException('valeur invalide pour ' . $cle);
+        tr_reglage_ecrire($cle, $v);
+    } else throw new InvalidArgumentException('réglage inconnu');
+}

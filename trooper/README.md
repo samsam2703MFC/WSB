@@ -269,11 +269,17 @@ ElevenLabs : `p ecrire …`), celle de la roue (SMSAPI), les jetons GitHub (Dép
   ```bash
   e erp https://<erp>/api/v1                        # « aucun » l'efface ; e liste la montre
   ```
-- [ ] Le fuseau du client (réglage `fuseau`, un nom IANA, posé par `api/reglages.php`), sinon `fuseau_defaut`
-  du `config.php` (commenté à l'installation), sinon UTC : « aujourd'hui », les heures des rapports et des contrôles
-  suivent ce fuseau. Aucun écran ne le pose encore (lot 3) : par la porte (le mot de passe demandé par curl), accès
-  fermé et un seul client sur la plateforme, actif — dès qu'il y en a deux, suspendu compris, la porte n'en atteint
-  aucun (401) et `fuseau_defaut` vaut pour ceux qui n'ont pas le leur :
+- [ ] Le fuseau du client (réglage `fuseau`, un nom IANA), sinon `fuseau_defaut` du `config.php` (commenté à
+  l'installation), sinon UTC : « aujourd'hui », les heures des rapports et des contrôles suivent ce fuseau. Aucun écran
+  ne le pose encore (lot 3) : sur le serveur, pour un client nommé, même quand il y en a plusieurs (la valeur à la
+  demande, sans écho, par l'entrée standard ; vide, elle l'efface ; vérifiée comme par la roue) :
+
+  ```bash
+  p client-reglage <slug> fuseau                    # America/Montreal, Asia/Tokyo, UTC…
+  ```
+
+  Ou par la porte (le mot de passe demandé par curl), accès fermé et un seul client sur la plateforme, actif — dès qu'il
+  y en a deux, suspendu compris, la porte n'en atteint aucun (401) :
 
   ```bash
   curl -s -u trooper -H 'Content-Type: application/json' -H 'X-Trooper: 1' \
@@ -290,14 +296,22 @@ ElevenLabs : `p ecrire …`), celle de la roue (SMSAPI), les jetons GitHub (Dép
   p ecrire anthropic.solde          # le solde relevé dans la Console, en dollars (123.45) ; daté de maintenant
   p ecrire anthropic.espace         # facultatif : l'espace Anthropic
   p liste                           # chaque clé : réglée / absente ; jamais la valeur
+  p effacer anthropic.cle_admin     # efface une clé de la plateforme (jamais sa valeur à l'écran)
   ```
 
   Le jeton SMSAPI reste dans la roue → Clé API (il est au client).
 - [ ] **Chaque client suivant** : `p client-creer "<nom>" <slug> <téléphone>` (le téléphone de son dirigeant est
-  exigé), puis, pour lui seul, avec `e --client=<slug> …` : ses connexions (`ecrire`), l'adresse de son ERP (`erp`,
-  sinon 502 à la connexion) ; son fuseau (plus haut) ; sa maison ; dans sa roue, son jeton SMSAPI et, si
-  `depots.connus` nomme des dépôts privés, les jetons GitHub qui les lisent (« Les clés »). Les clés de la plateforme
-  servent tous les clients : rien à ressaisir.
+  exigé), puis, pour lui seul : ses connexions (`e --client=<slug> ecrire …`) ; l'adresse de son ERP et son fuseau,
+  par `p client-reglage <slug> erp.url` (sinon 502 à la connexion ; `https://<erp>/api/v1`, vérifiée comme par
+  `e --client=<slug> erp`) et `p client-reglage <slug> fuseau` ; sa maison et son jeton SMSAPI, de même
+  (`p client-reglage <slug> visuel.sites`, `… sms.smsapi_cle` : la valeur par l'entrée standard, jamais affichée) ;
+  si `depots.connus` nomme des dépôts privés, les jetons GitHub qui les lisent (`… github.jeton`, « Les clés »). Les
+  clés de la plateforme servent tous les clients : rien à ressaisir.
+  **Jusqu'au lot 3, aucune personne d'un deuxième client n'est admise** (ni téléphone donné à ses consultants ou
+  franchisés, ni accès ouvert pour elles) avant la connexion du lot 3, où l'on choisit son client : le mot de passe de
+  la porte est le même pour tous les clients, et le PDG d'un client qui ajoute à son back office le numéro d'une
+  personne d'un autre client bloque sa connexion (« précisez le client », qu'aucun écran n'envoie) et apprend, en
+  essayant, que ce numéro existe ailleurs (revue finale du lot 2, I2).
 - [ ] La base et `cles/maitre.key` sauvegardées ensemble (« Les sauvegardes, avant de vraies données »).
 - [ ] Une question « combien de magasins ? » posée au socle répond avec le chiffre du cockpit, pendant que le Troop
   actuel (consultant_BO) continue de servir le PDG, inchangé.
@@ -334,7 +348,9 @@ Ni `erp_cles`, ni le cockpit, ni la console de WSB : le socle ne lit aucune clé
 
 Ce qui est propre à un client se règle chez lui (lot 2, tâche 7), jamais dans le code : des réglages en JSON, posés
 par la page (`api/reglages.php`, au PDG ; une forme fausse est refusée en 400 avec la forme attendue,
-`src/maison.php`), et, pour le client n°1, par l'export du lot 5, qui apporte aussi les fichiers.
+`src/maison.php`) ou sur le serveur pour un client nommé (`php bin/plateforme.php client-reglage <slug> <cle>`, la valeur
+par l'entrée standard, les mêmes vérifications), et, pour le client n°1, par l'export du lot 5, qui apporte aussi les
+fichiers.
 
 | Réglage | Forme | Sans lui |
 |---|---|---|
@@ -344,7 +360,7 @@ par la page (`api/reglages.php`, au PDG ; une forme fausse est refusée en 400 a
 | `ecoute.mots_maison` | `["un mot", …]` : les mots de la maison pour la dictée | les mots communs (Troop, Trooper, SMSAPI, ElevenLabs) et ceux de la roue |
 | `ecoute.sources` | `[{"connexion": "cockpit", "chemin", "champ", "priorite", "famille", "liste", "parametres"}]` | rien n'est relu |
 | `depots.connus` | `[{"nom": "compte/depot", "prive"}]` | aucun dépôt connu |
-| `erp.url` | l'adresse de l'API de l'ERP (`bin/connexion.php erp`, jamais par la page) | connexion par l'ERP refusée |
+| `erp.url` | l'adresse de l'API de l'ERP (`bin/connexion.php erp` ou `bin/plateforme.php client-reglage`, jamais par la page) | connexion par l'ERP refusée |
 | `fuseau` | un nom IANA | `fuseau_defaut` du `config.php`, sinon UTC |
 
 Ce qui est le logiciel du cockpit (contrôles de départ, questions des postes, blocs des rapports, routes connues) reste
@@ -428,7 +444,7 @@ src/*.php                              base, schéma, secrets, connexions, carac
 bin/worker.php                         un sous-agent, et les tâches : rapports (le cron, chez chaque client actif),
                                        mots, visuel, diag (avec le numéro du client : worker.php diag 1)
 bin/connexion.php                      les connexions du groupe, saisies sur le serveur (sous www-data seulement)
-bin/plateforme.php                     les clients et les clés de la plateforme, sur le serveur (sous www-data)
+bin/plateforme.php                     les clients, les clés de la plateforme, les réglages d'un client (www-data)
 bin/deployer.sh, bin/sante.sh          le déploiement (wsm trooper) et sa vérification
 docker/                                l'image trooper-web, Apache, php.ini, cron, compose
 tests/*.php                            la suite (faux serveurs php -S sur 127.0.0.1, SQLite) ; outils_test.php et
