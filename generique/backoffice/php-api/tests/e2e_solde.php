@@ -329,6 +329,18 @@ wsm_order_mark_paid($pdo, $on, 'e2e');      // le webhook redélivré
 wsm_order_mark_paid($pdo, $on, 'e2e');
 ok('adresse corrigée puis rejeu : crédité une seule fois', wsm_ai_solde($pdo, $idR) === $soldeAvant + 5000 && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_solde WHERE ref = 'commande:$on'")->fetchColumn() === 1, wsm_ai_solde($pdo, $idR));
 
+// Autoliquidation UE : 100 zł choisis, 81,30 zł HT payés, crédités 100 zł TTC (la consommation est décomptée TTC).
+$soldeRc = wsm_ai_solde($pdo, $idR);
+$orc = $cmdBrute('TR-AUTOLIQ', 'prop@recharge.test', [['tr-recharge', 100, 8130]], ['source' => 'trooper-recharge-' . $idR, 'reverse_charge' => 1, 'total_gross' => 8130]);
+$pdo->prepare('UPDATE wsm_order_items SET unit_gross = 100, unit_net = 81 WHERE order_id = ?')->execute([$orc]);
+wsm_order_mark_paid($pdo, $orc, 'e2e');
+ok('autoliquidation UE : crédité du montant TTC choisi (100 zł), pas du HT payé', wsm_ai_solde($pdo, $idR) === $soldeRc + 10000, wsm_ai_solde($pdo, $idR) - $soldeRc);
+wsm_order_mark_paid($pdo, $orc, 'e2e');
+ok('autoliquidation UE : rejeu, crédité une seule fois', wsm_ai_solde($pdo, $idR) === $soldeRc + 10000);
+$onrc = $cmdBrute('TR-PL', 'prop@recharge.test', [['tr-recharge', 30, 3000]], ['source' => 'trooper-recharge-' . $idR]);
+wsm_order_mark_paid($pdo, $onrc, 'e2e');
+ok('sans autoliquidation : crédité du total encaissé', wsm_ai_solde($pdo, $idR) === $soldeRc + 13000);
+
 // Propriétaire de deux entreprises : la commande nomme celle qui est créditée, et celle-là seule.
 $idV = wsm_ai_firma_creer($pdo, 'Vieille SA', 'deux@recharge.test', 'abonne', 'Deux Firmes');
 $idN = wsm_ai_firma_creer($pdo, 'Nouvelle SA', 'deux@recharge.test', 'abonne', 'Deux Firmes');
