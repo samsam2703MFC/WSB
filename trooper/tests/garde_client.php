@@ -777,6 +777,35 @@ $annulation = (string) @file_get_contents("$tmp/annulation.log");
 ok('l\'annulation elle-même en panne : dite, la boucle continue (connexion rouverte) pour les clients suivants', !$perdu && $pannes === ['client 2 : échec : connexion perdue']
     && count($faits) === 3 && str_starts_with($faits[1], 'client 3 : fait ') && !tr_pdo()->inTransaction() && tr_client() === 1
     && str_contains($annulation, 'annulation impossible') && str_contains($annulation, 'connexion rouverte'), json_encode([$faits, $pannes]) . ' ' . $annulation);
+// Ménage du lot 2 : l'annulation dit ce qu'elle a fait (« annulée », ou la connexion rouverte quand elle n'a pas pu), et
+// son journal dit d'où elle vient (la boucle et son client, un sous-agent, une tâche), plus « chaque client » partout.
+ini_set('error_log', "$tmp/annulation-origine.log");
+tr_pdo()->beginTransaction();
+$annulee = tr_transaction_annuler('worker #7');
+tr_pdo()->beginTransaction(); tr_pdo()->exec('COMMIT');   // PDO croit à une transaction que SQLite n'a plus
+$rouverte = tr_transaction_annuler('worker #7');
+$aucune = tr_transaction_annuler('worker #7');
+[$faits, $pannes] = tr_chez_chaque_client(function () {
+    if (tr_client() === 2) { tr_pdo()->beginTransaction(); tr_pdo()->exec('COMMIT'); return 'rendu, sa transaction plus annulable'; }
+    return 'fait';
+});
+ini_restore('error_log');
+$origine = (string) @file_get_contents("$tmp/annulation-origine.log");
+ok('tr_transaction_annuler : « annulée », ou « annulation impossible, connexion rouverte » ; null sans transaction ; le journal nomme le sous-agent, jamais « chaque client »',
+    $annulee === 'annulée' && $rouverte === 'annulation impossible, connexion rouverte' && $aucune === null && !tr_pdo()->inTransaction()
+    && str_contains($origine, 'trooper worker #7 : annulation impossible') && !str_contains($origine, 'trooper chaque client :'), json_encode([$annulee, $rouverte, $aucune]) . ' ' . $origine);
+ok('… chez chaque client, une transaction laissée ouverte qui ne s\'annule plus est dite telle (connexion rouverte, pas « annulée »), son client nommé au journal',
+    $pannes === ['client 2 : échec : transaction laissée ouverte, annulation impossible, connexion rouverte'] && count($faits) === 3
+    && str_contains($origine, 'trooper chaque client, client 2 : annulation impossible'), json_encode([$faits, $pannes]) . ' ' . $origine);
+// L'échec de tr_client_fixer dans la boucle (le client 3, suspendu entre la liste des clients et son tour) : dans le
+// journal du client 3, jamais dans celui d'un autre (décision P1).
+foreach (glob("$don/clients/*/journaux/essai.log") ?: [] as $f) unlink($f);
+[$faits, $pannes] = tr_chez_chaque_client(function () use ($statut) { if (tr_client() === 1) $statut(3, 'suspendu'); return 'fait'; }, 'essai.log');
+$statut(3, 'actif');
+$essais = array_map(fn($f) => substr($f, strlen("$don/clients/")), glob("$don/clients/*/journaux/essai.log") ?: []);
+ok('l\'échec de tr_client_fixer dans la boucle (le 3 suspendu pendant le tour du 1) : dit, et écrit dans le journal du 3, dans aucun autre',
+    $pannes === ['client 3 : client absent ou suspendu'] && $essais === ['3/journaux/essai.log']
+    && str_contains((string) @file_get_contents("$don/clients/3/journaux/essai.log"), 'client 3 : client absent ou suspendu'), json_encode([$pannes, $essais]));
 ini_set('error_log', "$tmp/erreurs.log");
 [$faits, $pannes] = tr_chez_chaque_client(fn() => tr_client() === 2 ? throw new PDOException('SQLSTATE[HY000] [2002] Connection refused, token=sk-ant-api03-secretdu2secretdu2') : 'fait');
 ini_restore('error_log');

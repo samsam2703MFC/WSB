@@ -3,7 +3,7 @@
 //  Trooper — la preuve de l'isolement (lot 2 du socle, tâche 8, 04/12/2026). Deux clients, A et B, chacun son
 //  dirigeant, son franchisé (le même téléphone chez les deux : une personne est unique par client), son cockpit
 //  (faux_cockpit.php, ports 18950 et 18951, un jeton chacun) et son Social (faux_social.php, 18957 et 18958, un
-//  catalogue du design system chacun). Les mêmes questions posées dans les deux, par les vraies pages (parler.php
+//  catalogue du design system et un jeton chacun). Les mêmes questions posées dans les deux, par les vraies pages (parler.php
 //  derrière la porte provisoire, 18956) et le faux Claude (18955) : un salut, une note, une mission dont les sous-agents
 //  lisent le cockpit (de vrais processus, bin/worker.php), une suppression à confirmer, une affiche ; puis une mémoire et
 //  un réglage secret chez B. Depuis A, rien de B : ses questions, sa mémoire, son cockpit, son affiche, son action, ses
@@ -40,6 +40,8 @@ $jeton = [A => 'jeton-cockpit-du-client-a-0123456789', B => 'jeton-cockpit-du-cl
 $portCockpit = [A => 18950, B => 18951];
 $portSocial = [A => 18957, B => 18958];
 $journalDe = fn(int $x): string => "$tmp/cockpit-{$nomDe[$x]}.jsonl";
+$jetonSocial = [A => 'jeton-social-du-client-a-0123456789', B => 'jeton-social-du-client-b-0123456789'];   // chacun le sien
+$journalSocial = fn(int $x): string => "$tmp/social-{$nomDe[$x]}.json.jsonl";   // faux_social.php : FAUX_SOCIAL_ETAT.jsonl
 
 /** $f chez le client $c, puis le client d'avant (s'il y en avait un). */
 $chez = function (int $c, callable $f) {
@@ -56,9 +58,10 @@ foreach ([A, B] as $x) {
     file_put_contents($ds, str_replace("nom: 'Crème'", "nom: 'Crème du client {$nomDe[$x]}'", (string) file_get_contents(__DIR__ . '/ds-catalogue.js')));
     putenv("FAUX_SOCIAL_ETAT=$tmp/social-{$nomDe[$x]}.json");
     putenv("FAUX_SOCIAL_DS=$ds");
+    putenv("FAUX_SOCIAL_JETON={$jetonSocial[$x]}");
     tr_test_serveur(__DIR__ . '/faux_social.php', $portSocial[$x], $tmp);
 }
-foreach (['FAUX_COCKPIT_JOURNAL', 'FAUX_COCKPIT_JETON', 'FAUX_SOCIAL_ETAT', 'FAUX_SOCIAL_DS'] as $v) putenv($v);
+foreach (['FAUX_COCKPIT_JOURNAL', 'FAUX_COCKPIT_JETON', 'FAUX_SOCIAL_ETAT', 'FAUX_SOCIAL_DS', 'FAUX_SOCIAL_JETON'] as $v) putenv($v);
 putenv("FAUX_JOURNAL=$tmp/claude.jsonl");
 putenv('TROOPER_ANTHROPIC_URL=http://127.0.0.1:18955');
 tr_test_serveur(__DIR__ . '/faux_claude.php', 18955, $tmp);
@@ -73,7 +76,7 @@ $session = function (int $personne, string $realm): string {
     return "troop_s=$id.$secret";
 };
 $pdg = []; $fr = []; $cookie = [];
-foreach ([A, B] as $x) $chez($x, function () use ($x, $session, $nomDe, $jeton, $portCockpit, $portSocial, &$pdg, &$fr, &$cookie): void {
+foreach ([A, B] as $x) $chez($x, function () use ($x, $session, $nomDe, $jeton, $jetonSocial, $portCockpit, $portSocial, &$pdg, &$fr, &$cookie): void {
     $pdg[$x] = (int) tr_dirigeant()['id'];
     $fr[$x] = tr_personne_ecrire(['nom' => "Franchisé de {$nomDe[$x]}", 'telephone' => '+32470000599', 'profil' => 'franchise', 'actif' => 1, 'budget' => 5]);
     tr_reglage_ecrire('budget.reseau', '10');
@@ -82,7 +85,7 @@ foreach ([A, B] as $x) $chez($x, function () use ($x, $session, $nomDe, $jeton, 
     $c = "http://127.0.0.1:{$portCockpit[$x]}";
     tr_connexion_ecrire('cockpit', "$c/consulant_bo/api/cockpit", ['url_formation' => "$c/formation/api/cockpit"], $jeton[$x]);
     $s = "http://127.0.0.1:{$portSocial[$x]}";
-    tr_connexion_ecrire('social', "$s/api/v1/social", ['ds_url' => "$s/"], TR_TEST_JETON);
+    tr_connexion_ecrire('social', "$s/api/v1/social", ['ds_url' => "$s/"], $jetonSocial[$x]);
     tr_modele();   // l'économie posée une fois (src/credit.php), puis le modèle de chacun
     tr_reglage_ecrire('modele.choisi', $x === B ? 'claude-opus-5-5' : 'claude-fable-5-2');
     $cookie[$x] = ['pdg' => $session($pdg[$x], 'admin'), 'franchise' => $session($fr[$x], 'owner')];
@@ -152,7 +155,7 @@ $afficheB = $chez(B, fn() => (int) tr_val("SELECT id FROM ai_tro_actions WHERE c
 $actionB = $chez(B, fn() => (int) tr_val("SELECT id FROM ai_tro_actions WHERE client_id = ? AND genre = 'formation' AND statut = 'attente' ORDER BY id DESC LIMIT 1", [tr_client()]));
 $donnees = tr_donnees_plateforme();
 
-ok('questions : rien de B', !array_intersect($idsQuestions(A), $idsQuestions(B)) && $liste(A) === $propres(A));
+ok('questions : rien de B', $idsQuestions(B) !== [] && !array_intersect($liste(A), $idsQuestions(B)) && $liste(A) === $propres(A));
 ok('mémoire : la recherche ne trouve pas B', !str_contains($chercher(A, 'secret-de-B'), 'secret-de-B'));
 ok('le sous-agent de A a lu le cockpit de A', $journalCockpit(18950) !== [] && !$aLu(18951, A));
 ok('affiche de B : 404 pour A', $get(A, '/api/affiche.php?id=' . $afficheB)[0] === 404);
@@ -180,6 +183,12 @@ ok('les sous-agents de B ont lu le cockpit de B ; chaque cockpit n\'a vu que le 
 $ds = fn(int $x): string => (string) $chez($x, fn() => tr_reglage_de($x, 'ds.cache'));
 ok('… et le cache du design system de chacun vient de SON Social (sa Crème), pas de l\'autre', str_contains($ds(A), 'Crème du client A') && !str_contains($ds(A), 'client B')
     && str_contains($ds(B), 'Crème du client B') && !str_contains($ds(B), 'client A'), mb_substr($ds(A), 0, 80) . ' / ' . mb_substr($ds(B), 0, 80));
+// Le contrôle positif des jetons Social (distincts) : chacun appelle SON Social, qui n'accepte que SON jeton ; sinon « rien
+// de l'autre » serait vrai d'office pour un Social que personne n'appelle avec un jeton.
+$codeSocial = [A => $chez(A, fn() => tr_social('GET', '/integration/pages')[0]), B => $chez(B, fn() => tr_social('GET', '/integration/pages')[0])];
+$jetonsVus = fn(int $x): array => array_values(array_unique(array_filter(array_column($lignes($journalSocial($x)), 'jeton'))));
+ok('… chaque client appelle SON Social avec SON jeton (200), et chaque Social n\'a vu que le jeton de son client', $codeSocial === [A => 200, B => 200]
+    && $jetonsVus(A) === [$jetonSocial[A]] && $jetonsVus(B) === [$jetonSocial[B]], json_encode([$codeSocial, $jetonsVus(A), $jetonsVus(B)]));
 $refus = function (callable $f): string { try { $f(); return ''; } catch (LogicException $e) { return $e->getMessage(); } };
 ok('… tr_reglage_de(B) depuis A : refusé (« réglages d\'un autre client »), jamais lu', str_contains($chez(A, fn() => $refus(fn() => tr_reglage_de(B, 'ds.cache'))), "réglages d'un autre client"));
 $eA = $etat(A);
@@ -194,8 +203,13 @@ $fuite = fn(array $rs, string $autre, array $marques): array => array_values(arr
     return false;
 }));
 ok('ce que Claude reçoit pour A ne dit rien de B (ni son nom, ni sa mémoire, ni son cockpit), et l\'inverse', $de('A') !== [] && $de('B') !== []
-    && $fuite($de('A'), 'B', ['secret-de-B', '18951', '18958', $jeton[B]]) === [] && $fuite($de('B'), 'A', ['18950', '18957', $jeton[A]]) === [],
+    && $fuite($de('A'), 'B', ['secret-de-B', '18951', '18958', $jeton[B], $jetonSocial[B]]) === [] && $fuite($de('B'), 'A', ['18950', '18957', $jeton[A], $jetonSocial[A]]) === [],
     count($de('A')) . ' / ' . count($de('B')));
+// Le contrôle positif (revue finale du lot 2) : chaque requête à Claude nomme son client, sinon elle échapperait au
+// contrôle ci-dessus (ni dans $de('A') ni dans $de('B')).
+$sansClient = array_values(array_filter($requetes, fn($r) => !str_contains(json_encode($r, JSON_UNESCAPED_UNICODE), 'Client A') && !str_contains(json_encode($r, JSON_UNESCAPED_UNICODE), 'Client B')));
+ok('… chaque requête à Claude nomme son client, une seule fois comptée (aucune n\'échappe au contrôle)', $requetes !== [] && $sansClient === []
+    && count($de('A')) + count($de('B')) === count($requetes), count($sansClient) . ' sans client, ' . count($de('A')) . ' + ' . count($de('B')) . ' sur ' . count($requetes));
 $sous = fn(string $nom): array => array_values(array_filter($de($nom), fn($r) => str_contains((string) ($r['body']['system'][0]['text'] ?? ''), 'sous-agent de Troop')));
 ok('les sous-agents de chacun travaillent avec SES réglages (le modèle de B pour B, celui de A pour A)', $sous('A') !== [] && $sous('B') !== []
     && array_unique(array_column(array_column($sous('A'), 'body'), 'model')) === ['claude-fable-5-2']
@@ -281,8 +295,8 @@ ok('… et chacun ne voit que le sien (dépôts.php)', count(array_filter((array
 
 // ------------------------------------------------------------------------------------- toutes les pages, d'un coup
 echo "Toutes les pages de A (puis de B) : aucune marque de l'autre client\n";
-$marquesPages = [A => ['Client A', 'client-a', 'Franchisé de A', 'Histoire de A', 'Analyse de A', $jeton[A], '18950', '18957'],
-    B => ['Client B', 'client-b', 'Franchisé de B', 'Histoire de B', 'Analyse de B', $jeton[B], '18951', '18958', 'secret-de-B', 'seulement-b', 'cle-smsapi-du-client-b', 'valeur-secrete-du-client-b']];
+$marquesPages = [A => ['Client A', 'client-a', 'Franchisé de A', 'Histoire de A', 'Analyse de A', $jeton[A], $jetonSocial[A], '18950', '18957'],
+    B => ['Client B', 'client-b', 'Franchisé de B', 'Histoire de B', 'Analyse de B', $jeton[B], $jetonSocial[B], '18951', '18958', 'secret-de-B', 'seulement-b', 'cle-smsapi-du-client-b', 'valeur-secrete-du-client-b']];
 $pages = ['/api/etat.php', '/api/questions.php', '/api/memoire.php', '/api/depots.php', '/api/dossier.php', '/api/analyse.php', '/api/caractere.php', '/api/credit.php',
     '/api/accueil.php', '/api/admin.php', '/api/reglages.php'];
 $balayer = function (int $x, int $autre, array $pages, string $qui) use ($get, $marquesPages): array {
@@ -323,8 +337,8 @@ $fichiers = function (int $x) use ($don): array {
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("$don/$x", FilesystemIterator::SKIP_DOTS)) as $f) if ($f->isFile()) $out[$f->getPathname()] = (string) file_get_contents($f->getPathname());
     return $out;
 };
-$marques = fn(int $x): array => ["Client {$nomDe[$x]}", 'client-' . strtolower($nomDe[$x]), $jeton[$x], (string) $portCockpit[$x], (string) $portSocial[$x], "$don/$x/"]
-    + ($x === B ? [6 => 'secret-de-B'] : []);
+$marques = fn(int $x): array => array_merge(["Client {$nomDe[$x]}", 'client-' . strtolower($nomDe[$x]), $jeton[$x], $jetonSocial[$x], (string) $portCockpit[$x],
+    (string) $portSocial[$x], "$don/$x/"], $x === B ? ['secret-de-B'] : []);
 $dans = fn(array $fs, array $ms): array => array_keys(array_filter($fs, function ($t) use ($ms) { foreach ($ms as $m) if (str_contains($t, $m)) return true; return false; }));
 ok('ses fichiers chez B (journal du worker, affiche, rendu), et rien de B dans les fichiers de A — ni de A chez B',
     is_file("$don/" . B . '/journaux/worker.log') && glob("$don/" . B . '/affiches/*.pdf') && is_file("$don/" . B . '/rendu/fonts.conf')
@@ -408,8 +422,7 @@ ok($mode === 'journal' ? 'garde journal : le journal du site le dit, une ligne p
 // ---------------------------------------------------------------------------------- le passage en garde stricte
 if ($mode === 'journal') {
     // Les faux serveurs et les tâches de fond de ce passage s'arrêtent : l'enfant reprend les mêmes ports.
-    foreach ($GLOBALS['TR_TEST']['serveurs'] as $p) if (is_resource($p)) { proc_terminate($p); proc_close($p); }
-    $GLOBALS['TR_TEST']['serveurs'] = [];
+    tr_test_arreter_serveurs();
     tr_test_arreter_taches_de_fond();
     echo "\nLe même scénario en garde stricte (php tests/isolement.php strict)\n";
     $p = proc_open([PHP_BINARY, __FILE__, 'strict'], [0 => ['file', '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $tu);

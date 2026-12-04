@@ -5,6 +5,8 @@
 //    tr_test_config($nom, $client)         un dossier temporaire, sa configuration SQLite, TROOPER_CONFIG ; le client 1
 //                                          créé et fixé (lot 2) ; la garde du client stricte, comme en ligne ;
 //    tr_test_serveur($script, $port, $dir) un faux serveur (php -S), arrêté à la fin du test ;
+//    tr_test_arreter_serveurs()            tous les faux serveurs lancés jusqu'ici, arrêtés tout de suite (les ports
+//                                          libres : un test qui les relance, tests/isolement.php) ;
 //    tr_test_semer_connexions($port)       les connexions du groupe vers un faux serveur, avec le jeton de test ;
 //    tr_test_fichiers_maison()             la police libre et les modèles d'essai (tests/fixtures) dans les données du
 //                                          client courant (lot 2, tâche 7) ;
@@ -18,7 +20,7 @@ const TR_TEST_JETON = 'jeton-trooper-de-test-0123456789abcdef';
 
 $GLOBALS['TR_TEST'] = ['dossiers' => [], 'serveurs' => []];
 register_shutdown_function(function (): void {
-    foreach ($GLOBALS['TR_TEST']['serveurs'] as $p) if (is_resource($p)) { proc_terminate($p); proc_close($p); }
+    tr_test_arreter_serveurs();
     tr_test_arreter_taches_de_fond();
     if (getenv('GARDER')) { foreach ($GLOBALS['TR_TEST']['dossiers'] as $d) echo "(gardé : $d)\n"; return; }
     // Un processus lancé en tâche de fond par la page (un sous-agent, une tâche après la réponse) peut encore écrire dans
@@ -98,6 +100,12 @@ function tr_test_serveur(string $script, int $port, string $dossier, ?string $ra
     }
     if (!tr_test_port_ouvert($port)) $arret("faux serveur $script sur le port $port : ne répond pas (" . trim((string) @file_get_contents($log)) . ')');
     return ['proc' => $p, 'url' => "http://127.0.0.1:$port", 'log' => $log];
+}
+
+/** Arrête tous les faux serveurs lancés jusqu'ici (tr_test_serveur), et les oublie : leurs ports sont libres au retour. */
+function tr_test_arreter_serveurs(): void {
+    foreach ($GLOBALS['TR_TEST']['serveurs'] as $p) if (is_resource($p)) { proc_terminate($p); proc_close($p); }
+    $GLOBALS['TR_TEST']['serveurs'] = [];
 }
 
 /** Arrête un faux serveur avant la fin du test (le port est libre au retour). */

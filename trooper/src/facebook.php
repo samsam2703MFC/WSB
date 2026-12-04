@@ -16,12 +16,23 @@ defined('TROOPER') || exit;
 /** Le module Social est là quand sa connexion l'est (outils Social, posts, visuels). */
 function tr_facebook_actif(): bool { return tr_a_connexion('social'); }
 
-/** Un appel au module Social par sa connexion : [code HTTP, corps décodé]. Le jeton n'en sort jamais (tr_service). */
+/** Un appel au module Social par sa connexion : [code HTTP, corps décodé]. Le jeton n'en sort jamais (tr_service).
+ *  Un corps qui n'est pas du JSON (une page d'erreur du serveur) est marqué « illisible » : ce n'est pas un refus formulé. */
 function tr_social(string $methode, string $chemin, ?array $corps = null): array {
     [$code, $r] = tr_service('social', $methode, $chemin, [], $corps, 120);
     $d = json_decode($r, true);
     if ($code === 401) return [$code, ['error' => 'connexion au Social refusée (le jeton de Trooper manque ou n\'est plus le bon)']];
-    return [$code, is_array($d) ? $d : ['error' => mb_substr($r, 0, 300)]];
+    return [$code, is_array($d) ? $d : ['error' => mb_substr($r, 0, 300), 'illisible' => true]];
+}
+
+/** L'échec d'un appel au Social, pour la personne (L2-R16) : un refus formulé (4xx, un message en JSON : « l'heure doit être
+ *  à venir », le jeton refusé) devient TrRefusApi et garde son texte ; une panne (5xx, rien de lisible) reste une
+ *  RuntimeException, que tr_message_personne ne montre pas (« erreur du serveur », le détail au journal). */
+function tr_fb_echec(int $code, array $d, string $defaut = ''): RuntimeException {
+    $dit = trim((string) ($d['error'] ?? '')) ?: $defaut;
+    if ($code >= 500 || ($code < 400 && $code !== 200) || !empty($d['illisible']) || $dit === '')
+        return new RuntimeException('module Social : HTTP ' . $code . ' ' . tr_sans_secret(mb_substr($dit, 0, 300)));
+    return new TrRefusApi('module Social (HTTP ' . $code . ') : ' . $dit, $code, 'social');
 }
 
 /** Les noms dits par le PDG → les ids des Pages (la marque si rien). Rend [ids, erreur, Pages trouvées (avec leurs langues)]. */
@@ -109,23 +120,23 @@ function tr_fb_publier(int $action): string {
     try {
         if (!empty($p['programme'])) {   // programmé : le module Social le met en file, il part à l'heure dite
             [$code, $d] = tr_social('POST', '/integration/posts/' . rawurlencode((string) $p['post']) . '/programmer', ['date' => $p['programme']['date'], 'heure' => $p['programme']['heure']]);
-            if ($code !== 200 || ($d['post']['statut'] ?? '') !== 'Programmé') throw new RuntimeException('module Social : HTTP ' . $code . ' — ' . (string) ($d['error'] ?? ($d['post']['statut'] ?? '')));
+            if ($code !== 200 || ($d['post']['statut'] ?? '') !== 'Programmé') throw tr_fb_echec($code, $d, $code === 200 ? 'le post n\'est pas programmé (' . (string) ($d['post']['statut'] ?? '?') . ')' : '');
             $res = 'Programmé sur Facebook : ' . implode(', ', array_map(fn($pg) => $pg['nom'], (array) ($p['pages'] ?? []))) . ', ' . tr_fb_quand($p['programme'])
                 . ' (la file du module Social le publie à l\'heure dite ; il se déplace ou se retire dans son calendrier)';
             tr_maj('ai_tro_actions', $action, ['statut' => 'fait', 'resultat' => $res, 'signale' => 0, 'maj' => tr_maintenant()]);
             return $res;
         }
         [$code, $d] = tr_social('POST', '/integration/posts/' . rawurlencode((string) $p['post']) . '/publier');
-        if ($code !== 200) throw new RuntimeException('module Social : HTTP ' . $code . ' — ' . (string) ($d['error'] ?? ''));
+        if ($code !== 200) throw tr_fb_echec($code, $d);
         $noms = [];
         foreach ((array) ($p['pages'] ?? []) as $pg) if (in_array((string) $pg['id'], (array) ($d['publiees'] ?? []), true)) $noms[] = $pg['nom'];
         $ko = array_map(fn($e) => ($e['shop'] ?? '?') . ' : ' . ($e['reason'] ?? 'échec'), (array) ($d['post']['echecs'] ?? []));
-        if (!$noms) throw new RuntimeException('Facebook n\'a rien publié' . ($ko ? ' — ' . implode(' ; ', $ko) : ((string) ($d['post']['erreur'] ?? '') !== '' ? ' — ' . $d['post']['erreur'] : '')));
+        if (!$noms) throw new TrRefusApi('Facebook n\'a rien publié' . ($ko ? ' : ' . implode(' ; ', $ko) : ((string) ($d['post']['erreur'] ?? '') !== '' ? ' : ' . $d['post']['erreur'] : '')), 200, 'social');
         $res = 'Publié sur Facebook : ' . implode(', ', $noms) . ($ko ? ' ; échecs : ' . implode(' ; ', $ko) : '');
         tr_maj('ai_tro_actions', $action, ['statut' => 'fait', 'resultat' => $res, 'signale' => 0, 'maj' => tr_maintenant()]);
         return $res;
-    } catch (Throwable $e) {
-        tr_maj('ai_tro_actions', $action, ['statut' => 'erreur', 'resultat' => tr_sans_secret($e->getMessage()), 'signale' => 0, 'maj' => tr_maintenant()]);
+    } catch (Throwable $e) {   // un refus formulé (Social, Facebook) dit en clair ; une panne, jamais son texte (L2-R16)
+        tr_maj('ai_tro_actions', $action, ['statut' => 'erreur', 'resultat' => tr_message_personne($e, "action #$action"), 'signale' => 0, 'maj' => tr_maintenant()]);
         throw $e;
     }
 }

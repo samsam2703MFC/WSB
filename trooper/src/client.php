@@ -207,12 +207,13 @@ function tr_client_cli(?string $slug): void {
  * Rien d'un client ne passe au suivant (lot 2, tâche 6) :
  *   - le client courant est vidé avant chaque client, puis fixé (tr_client_fixer) ;
  *   - la personne et la session de la requête ($GLOBALS TR_MOI, TR_SESSION) sont vidées pour chacun, puis remises ;
- *   - une transaction laissée ouverte (par une panne, ou par un travail qui a rendu normalement : alors c'est un échec)
- *     est annulée avant le client suivant ; si l'annulation elle-même échoue, la connexion est rouverte
- *     (tr_transaction_annuler).
+ *   - une transaction laissée ouverte (par une panne, ou par un travail qui a rendu normalement : alors c'est un échec,
+ *     dit tel quel : « annulée » ou « annulation impossible, connexion rouverte ») est annulée avant le client suivant ;
+ *     si l'annulation elle-même échoue, la connexion est rouverte (tr_transaction_annuler).
  * Une panne de la base se dit « base de données indisponible », son texte au journal du serveur (tr_panne_cli) ; la
  * liste des clients illisible : une seule ligne « base de données indisponible », aucun client. $journal (un nom de
- * fichier) : chaque panne s'écrit aussi, datée, dans <donnees>/clients/<client>/journaux/<journal>, celui du client.
+ * fichier) : chaque panne s'écrit aussi, datée, dans <donnees>/clients/<client>/journaux/<journal>, celui du client en
+ * panne, y compris quand tr_client_fixer l'a refusé ; jamais dans celui d'un autre client (décision P1).
  */
 function tr_chez_chaque_client(callable $f, string $journal = ''): array {
     $faits = []; $pannes = [];
@@ -229,16 +230,19 @@ function tr_chez_chaque_client(callable $f, string $journal = ''): array {
             try {
                 tr_client_fixer($c);
                 $r = (string) $f();
-                if (tr_transaction_annuler()) $panne = 'échec : transaction laissée ouverte, annulée';
+                $annule = tr_transaction_annuler("chaque client, client $c");
+                if ($annule !== null) $panne = "échec : transaction laissée ouverte, $annule";
                 else $faits[] = "client $c : $r";
             } catch (Throwable $e) {
-                tr_transaction_annuler();
+                tr_transaction_annuler("chaque client, client $c");
                 $panne = tr_panne_cli($e, "client $c");
             }
             if ($panne === null) continue;
             $pannes[] = "client $c : $panne";
-            if ($journal !== '' && tr_client_fixe() && tr_client() === $c)   // jamais dans le journal d'un autre client
-                @file_put_contents(tr_donnees('journaux') . '/' . basename($journal), date('Y-m-d H:i:s') . " · client $c : $panne\n", FILE_APPEND | LOCK_EX);
+            // Le journal du client $c, nommé par son numéro (pas par le client courant) : celui de sa panne, même quand
+            // tr_client_fixer l'a refusé (suspendu entre la liste et son tour), jamais celui d'un autre (décision P1).
+            if ($journal !== '')
+                @file_put_contents(tr_donnees_dossier('clients/' . (int) $c, 'journaux') . '/' . basename($journal), date('Y-m-d H:i:s') . " · client $c : $panne\n", FILE_APPEND | LOCK_EX);
         }
     } finally {
         tr_client_poser($avant);   // le client d'avant et son fuseau
@@ -260,19 +264,26 @@ function tr_panne_cli(Throwable $e, string $ou): string {
     return 'échec : ' . tr_sans_secret($e->getMessage());
 }
 
-/** Annule la transaction restée ouverte, s'il y en a une (true). Si l'annulation elle-même échoue (la connexion perdue,
- *  ou une transaction que la base n'a plus), la connexion est abandonnée et rouverte : le client suivant ne travaille
- *  jamais dans la transaction d'un autre. */
-function tr_transaction_annuler(): bool {
+/** Annule la transaction restée ouverte, s'il y en a une, et dit ce qu'elle a fait : null (aucune transaction),
+ *  « annulée », ou, si l'annulation elle-même échoue (la connexion perdue, ou une transaction que la base n'a plus),
+ *  « annulation impossible, connexion rouverte » : la connexion est abandonnée et rouverte, le travail suivant (un autre
+ *  client, une autre mission) ne travaille jamais dans la transaction d'un autre ; « annulation impossible, base de
+ *  données indisponible » si elle ne se rouvre pas. $ou : d'où, pour le journal du serveur (« chaque client, client 2 »,
+ *  « worker #7 », « tâche rapports, client 1 »). */
+function tr_transaction_annuler(string $ou): ?string {
     try {
-        if (!tr_pdo()->inTransaction()) return false;
-    } catch (Throwable $e) { return false; }   // pas de connexion : pas de transaction
-    try { tr_pdo()->rollBack(); }
+        if (!tr_pdo()->inTransaction()) return null;
+    } catch (Throwable $e) { return null; }   // pas de connexion : pas de transaction
+    try { tr_pdo()->rollBack(); return 'annulée'; }
     catch (Throwable $e) {
-        error_log('trooper chaque client : annulation impossible (' . tr_sans_secret($e->getMessage()) . '), connexion rouverte');
-        try { tr_pdo(true); } catch (Throwable $e2) { error_log('trooper chaque client : connexion non rouverte (base de données indisponible)'); }
+        error_log("trooper $ou : annulation impossible (" . tr_sans_secret($e->getMessage()) . '), connexion rouverte');
+        try { tr_pdo(true); }
+        catch (Throwable $e2) {
+            error_log("trooper $ou : connexion non rouverte (base de données indisponible)");
+            return 'annulation impossible, base de données indisponible';
+        }
+        return 'annulation impossible, connexion rouverte';
     }
-    return true;
 }
 
 // ---------------------------------------------------------------------------

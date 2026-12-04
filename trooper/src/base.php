@@ -297,10 +297,16 @@ function tr_vraie_connexion(): bool {
  * un sous-agent) : les erreurs connues d'Anthropic en français (tr_erreur_lisible ; ailleurs, un « HTTP 401 » du cockpit
  * ne devient pas « la clé Anthropic »). Une panne de la base : « base de données indisponible ». Tout le reste (une
  * requête refusée par la garde, un bogue, un chemin du serveur) : « erreur du serveur », jamais son message. Le détail
- * va au journal du serveur, sans secret ; $ou dit d'où.
+ * va au journal du serveur, sans secret, une fois par exception ; $ou dit d'où, la première fois (une panne relancée et
+ * dite plus haut, la question ratée puis le flux de parler.php, n'y fait pas une seconde ligne).
  */
 function tr_message_personne(Throwable $e, string $ou, bool $anthropic = false): string {
-    error_log("trooper $ou : " . get_class($e) . ' : ' . tr_sans_secret($e->getMessage()) . ' @ ' . $e->getFile() . ':' . $e->getLine());
+    static $dites = null;
+    $dites ??= new WeakMap();
+    if (!isset($dites[$e])) {
+        $dites[$e] = true;
+        error_log("trooper $ou : " . get_class($e) . ' : ' . tr_sans_secret($e->getMessage()) . ' @ ' . $e->getFile() . ':' . $e->getLine());
+    }
     if ($e instanceof InvalidArgumentException || $e instanceof TrRefusApi) {
         $m = tr_sans_secret($e->getMessage());
         return $anthropic ? tr_erreur_lisible($m) : $m;

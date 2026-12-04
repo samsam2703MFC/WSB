@@ -99,12 +99,13 @@ function tr_police_familles(string $fichier): array {
 
 /** Les familles que le rendu exige du dossier des polices libres (L2-R31) : chacune de TR_POLICES_LIBRES_FAMILLES et le
  *  dernier recours (celle de sans-serif), et celles d'entre elles qu'aucun fichier du dossier ne porte (casse et
- *  espaces ignorés) ; toutes quand le dossier manque ou est vide. Lu une fois par processus et par état du dossier. */
-function tr_polices_libres_absentes(): array {
+ *  espaces ignorés) ; toutes quand le dossier manque ou est vide. Lu une fois par processus et par état du dossier.
+ *  $fichiers : la liste que l'appelant vient de lire (tr_polices_libres_fichiers), pour ne pas relire le dossier. */
+function tr_polices_libres_absentes(?array $fichiers = null): array {
     static $vu = [];
     $exigees = array_values(array_unique([...array_values(TR_POLICES_LIBRES_FAMILLES), TR_POLICES_LIBRES_FAMILLES['sans-serif']]));
     $d = tr_polices_libres();
-    $fichiers = tr_polices_libres_fichiers();
+    $fichiers ??= tr_polices_libres_fichiers();
     $etat = $d . '|' . implode('|', array_map(fn($f) => $f . ':' . (int) @filesize("$d/$f") . ':' . (int) @filemtime("$d/$f"), $fichiers));
     if (!isset($vu[$etat])) {
         $norme = fn(string $f): string => strtolower(str_replace(' ', '', $f));
@@ -375,10 +376,11 @@ function tr_visuel_rendre(string $svg, ?string $logoFranchise = null, array $for
 function tr_visuel_fontconfig(): string {
     // un dossier sans police, ou dont les fichiers ne portent pas chaque famille exigée (L2-R31 : la famille générique,
     // ou le dernier recours, serait rendue par une autre police, ou en carrés vides)
-    $absentes = tr_polices_libres_absentes();
+    $fichiers = tr_polices_libres_fichiers();   // lu une fois : la vérification et le message
+    $absentes = tr_polices_libres_absentes($fichiers);
     if ($absentes)
         throw new RuntimeException('rendu des visuels indisponible : les polices libres de la plateforme manquent sur le serveur ('
-            . (tr_polices_libres_fichiers() ? (count($absentes) > 1 ? 'introuvables' : 'introuvable') . ' : ' . implode(', ', $absentes) . ' ; ' : '')
+            . ($fichiers ? (count($absentes) > 1 ? 'introuvables' : 'introuvable') . ' : ' . implode(', ', $absentes) . ' ; ' : '')
             . 'paquet fonts-dejavu-core)');
     $rendu = tr_donnees('rendu');
     $dirs = [tr_donnees('polices'), tr_polices_libres()];
@@ -472,8 +474,9 @@ function tr_visuel_essayer(array $in): array {
  *  Sans les polices libres de la plateforme, ou sans l'une de leurs familles, il ne rend rien et le dit
  *  (RuntimeException de tr_visuel_fontconfig). */
 function tr_visuel_essai(): string {
-    $libres = count(tr_polices_libres_fichiers());
-    if ($libres === 0 || tr_polices_libres_absentes()) tr_visuel_fontconfig();   // lève : les polices libres (ou l'une de leurs familles) manquent
+    $fichiers = tr_polices_libres_fichiers();   // lu une fois : le compte de l'essai et la vérification
+    $libres = count($fichiers);
+    if (tr_polices_libres_absentes($fichiers)) tr_visuel_fontconfig();   // lève : les polices libres (ou l'une de leurs familles) manquent ; un dossier vide les a toutes absentes
     $ds = tr_ds(true);
     $x = fn(string $v): string => htmlspecialchars($v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     $polices = array_column(tr_ds_polices(), 'famille');

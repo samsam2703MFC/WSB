@@ -119,11 +119,14 @@ function tr_connexions_liste(): array {
  * Le client des applications du groupe : [code HTTP, corps]. $chemin s'ajoute à l'adresse de la connexion (il peut
  * porter sa requête, $params s'y ajoute) ; $corps (tableau → JSON, ou texte) part avec toute méthode sauf GET.
  * En-têtes : X-Trooper-Jeton (si la connexion en a un), User-Agent: trooper. Pas de redirection suivie. Le jeton est
- * retiré du corps rendu. Sans connexion : RuntimeException « pas de connexion « <type> » ».
+ * retiré du corps rendu. Sans connexion, ou une adresse finale refusée : TrRefusApi (« pas de connexion « <type> » »,
+ * « adresse de la connexion « <type> » refusée » : la personne les lit telles quelles, tr_message_personne) ; une
+ * application injoignable : RuntimeException (une panne : la personne lit « erreur du serveur », le détail va au
+ * journal du serveur).
  */
 function tr_service(string $type, string $methode, string $chemin, array $params = [], $corps = null, int $delai = 60): array {
     $c = tr_connexion($type);
-    if ($c === null) throw new RuntimeException("pas de connexion « $type »");
+    if ($c === null) throw new TrRefusApi("pas de connexion « $type »", 0, 'connexion');
     $methode = strtoupper($methode);
     if (!in_array($methode, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], true)) throw new InvalidArgumentException('méthode refusée : ' . $methode);
     $chemin = '/' . ltrim($chemin, '/');
@@ -136,7 +139,7 @@ function tr_service(string $type, string $methode, string $chemin, array $params
     if ($params) $url .= (str_contains($chemin, '?') ? '&' : '?') . http_build_query($params);
     // l'adresse finale reste sur l'hôte de la connexion, et permise (Review : refusée à l'enregistrement ET à l'appel)
     if (!tr_url_permise($url) || strtolower((string) parse_url($url, PHP_URL_HOST)) !== strtolower((string) parse_url($c['url'], PHP_URL_HOST)))
-        throw new RuntimeException("adresse de la connexion « $type » refusée");
+        throw new TrRefusApi("adresse de la connexion « $type » refusée", 0, 'connexion');
     $jeton = (string) $c['jeton'];
     $h = ['Accept: application/json', 'User-Agent: trooper'];
     if ($jeton !== '') $h[] = 'X-Trooper-Jeton: ' . $jeton;

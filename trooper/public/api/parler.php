@@ -29,7 +29,8 @@ try {
 } catch (TrRefusApi $e) {
     $envoyer('erreur', ['message' => tr_erreur_lisible($e->getMessage()), 'code' => $e->http, 'type' => $e->type]);
 } catch (Throwable $e) {
-    // Le détail au journal du serveur, sans secret. À l'écran (L2-R16, tr_message_personne) : un refus voulu
+    // Le détail au journal du serveur, sans secret, une seule fois : une panne pendant le tour y est déjà, au nom de sa
+    // question (tr_parler), et n'y est pas redite. À l'écran (L2-R16, tr_message_personne) : un refus voulu
     // (InvalidArgumentException : photo illisible…) garde son message ; une panne de la base, « base de données
     // indisponible » ; toute autre panne, « erreur du serveur », jamais son texte ni son chemin.
     $envoyer('erreur', ['message' => tr_message_personne($e, 'parler', true)]);

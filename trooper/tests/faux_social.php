@@ -5,7 +5,8 @@
 // Servi à la racine (tests/e2e_trooper.php) ou sous /api/v1/social et /api/v1/marketing (tests/e2e_connexions.php) :
 // le préfixe est retiré avant de router. Il EXIGE le jeton de Trooper (X-Trooper-Jeton), sauf pour son public : le
 // catalogue du design system (extrait de tests/ds-catalogue.js, ou le fichier FAUX_SOCIAL_DS : tests/isolement.php donne
-// à chaque client le sien) et ses images (PNG dessinés ici).
+// à chaque client le sien) et ses images (PNG dessinés ici). FAUX_SOCIAL_JETON : un autre jeton exigé
+// (tests/isolement.php : chaque client a son Social et son jeton).
 $f = (string) getenv('FAUX_SOCIAL_ETAT');
 $autre = implode(' ', array_filter([$_SERVER['HTTP_AUTHORIZATION'] ?? '', $_SERVER['HTTP_X_SERVICE_TOKEN'] ?? '', $_SERVER['HTTP_X_MARKETING_SERVICE'] ?? '']));
 if ($f !== '') file_put_contents("$f.jsonl", json_encode(['methode' => $_SERVER['REQUEST_METHOD'], 'uri' => $_SERVER['REQUEST_URI'], 'jeton' => $_SERVER['HTTP_X_TROOPER_JETON'] ?? '',
@@ -18,7 +19,7 @@ if (preg_match('#^/img/[\w/.-]+\.png$#', $p)) {
     header('Content-Type: image/png'); imagepng($im); exit;
 }
 header('Content-Type: application/json');
-if (($_SERVER['HTTP_X_TROOPER_JETON'] ?? '') !== 'jeton-trooper-de-test-0123456789abcdef') { http_response_code(401); echo json_encode(['error' => 'jeton de Trooper']); exit; }
+if (($_SERVER['HTTP_X_TROOPER_JETON'] ?? '') !== (getenv('FAUX_SOCIAL_JETON') ?: 'jeton-trooper-de-test-0123456789abcdef')) { http_response_code(401); echo json_encode(['error' => 'jeton de Trooper']); exit; }
 // Le Marketing (même faux serveur) : les boutiques et leur logo (Halle en a un, Corbais non), le calendrier des campagnes.
 if ($p === '/catalogue-charter/checks') {
     echo json_encode(['success' => true, 'data' => ['shops' => [['id' => 1, 'erpShopId' => 4, 'name' => 'Halle', 'logoUrl' => 'http://127.0.0.1:' . $_SERVER['SERVER_PORT'] . '/img/logo-halle.png'],

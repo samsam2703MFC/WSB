@@ -360,10 +360,13 @@ function tr_cockpit_api(string $methode, string $chemin, array $params = [], $co
 
 /** Une écriture de la Formation confirmée par le PDG à l'écran (la suppression en attente, `questions.php`) : « METHODE
  *  chemin → HTTP code », ou un refus de l'API mis en mots (TrRefusApi, un refus voulu : la personne le lit tel quel,
- *  tr_message_personne) qui dit le refus en clair (jeton, route fermée), pas un « HTTP 401 » nu. */
+ *  tr_message_personne) qui dit le refus en clair (jeton, route fermée), pas un « HTTP 401 » nu. Une réponse 5xx n'est
+ *  pas un refus voulu mais une panne du cockpit : RuntimeException, la personne lit « erreur du serveur » et le corps ne
+ *  va qu'au journal du serveur. */
 function tr_formation_confirmee(array $p): string {
     $quoi = "{$p['methode']} {$p['chemin']}";
     [$code, $rep] = tr_cockpit_api((string) $p['methode'], (string) $p['chemin'], [], $p['corps'] ?? null);
+    if ($code >= 500) throw new RuntimeException("$quoi → HTTP $code " . mb_substr(tr_sans_secret($rep), 0, 200));
     if ($code >= 400) throw new TrRefusApi("$quoi → " . (tr_connexion_refus('formation', $code) ?? "HTTP $code " . mb_substr(tr_sans_secret($rep), 0, 200)), $code, 'cockpit');
     return "$quoi → HTTP $code";
 }

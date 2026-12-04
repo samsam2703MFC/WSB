@@ -6,7 +6,9 @@
 // La maison du client (lot 2, tâche 7 : TR_REGLAGES_MAISON, src/maison.php) : visuel.polices, visuel.sites,
 // visuel.modeles, ecoute.mots_maison, ecoute.sources, depots.connus, en liste JSON (ou son texte) ; leur forme est
 // vérifiée (400 et la forme attendue, rien d'écrit) ; une liste vide les efface. Le fuseau : un nom IANA (Asia/Tokyo, UTC…).
-// Les autres réglages attendent une valeur simple : reçus en liste ou en objet, 400 (rien d'écrit, rien d'effacé).
+// Deux ordres sans valeur (leur val n'est pas lue) : ecoute.relire relit tout de suite les mots des sources, github.vider
+// oublie les jetons GitHub du client. Hors la maison et ces deux ordres, les réglages (le fuseau compris) attendent une
+// valeur simple : reçus en liste ou en objet, 400 (rien d'écrit, rien d'effacé).
 // L'adresse de l'ERP (erp.url) ne se pose pas d'ici : elle reçoit les mots de passe (php bin/connexion.php erp, sur le serveur).
 // Les vérifications sont dans src/client.php (TR_REGLABLES, tr_reglage_client_poser), partagées avec bin/plateforme.php
 // client-reglage : la même forme, le même refus, le même code (revue finale du lot 2, item 8).

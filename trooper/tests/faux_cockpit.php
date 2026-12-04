@@ -16,6 +16,8 @@ $chemin = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 // (le faux Social de tests/e2e_connexions.php, port 18941) que Troop ne doit pas suivre : le jeton ne part pas ailleurs.
 if ($chemin === '/consulant_bo/api/cockpit/essai/echo') { echo json_encode(['recu' => $_SERVER['HTTP_X_TROOPER_JETON']]); exit; }
 if ($chemin === '/consulant_bo/api/cockpit/essai/redirection') { http_response_code(302); header('Location: http://127.0.0.1:18941/api/v1/social/vole'); echo json_encode(['vers' => 'ailleurs']); exit; }
+// La Formation répond le code et le corps que le test choisit (tests/messages_personne.php : un 503, un 403).
+if (preg_match('#^/formation/api/cockpit/formation/reponse/(\d{3})/([\w-]*)$#', $chemin, $m)) { http_response_code((int) $m[1]); echo $m[2]; exit; }
 $listes = [
     '/consulant_bo/api/cockpit/stores' => [['id' => '12', 'code' => 'HAL', 'nom' => 'Halle', 'fr' => 'Alain Dubois SRL', 'zone' => 'Halle'], ['id' => '14', 'code' => 'WAT', 'nom' => 'Waterloo', 'fr' => '', 'zone' => 'Brabant wallon']],
     '/consulant_bo/api/cockpit/consultants' => [['id' => 'u3', 'nom' => 'Sophie Lambert', 'role' => 'Consultant réseau']],

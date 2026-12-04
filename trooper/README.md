@@ -215,14 +215,23 @@ ElevenLabs : `p ecrire …`), celle de la roue (SMSAPI), les jetons GitHub (Dép
   `photos/`, affiches) : le premier appel du lot 2 passe la base au multi-clients et crée le client 1 (« Client 1 »,
   `client-1`) avec toutes les lignes du lot 1 ; ne pas le recréer par `client-creer`. Ses fichiers vont chez lui,
   `donnees/clients/1/`, juste après le déploiement du lot 2 et avant que quiconque se serve de Troop. Le contrôle de
-  santé du déploiement et le cron ont pu créer `clients/1/` (ses `journaux/`, voire `photos/`) : `cp -a` (ou
-  `rsync -a`) fusionne dans un dossier qui existe, là où `mv` refuse ou range `photos/` dans `photos/photos/`. Rejouer
-  la commande ne change rien ; `clients/`, `plateforme/` et un `cles/` éventuel restent où ils sont :
+  santé du déploiement et le cron ont pu créer `clients/1/` (ses `journaux/`, voire `photos/`) : `rsync -a` fusionne
+  dans un dossier qui existe, là où `mv` refuse ou range `photos/` dans `photos/photos/`. Il prend aussi les fichiers
+  cachés, et n'écrase rien (`--ignore-existing`) : un fichier qui a déjà son homonyme chez le client 1 reste où il est,
+  la dernière commande le liste, à comparer à la main. rsync est sur l'hôte (`serveur/installer.sh`), pas dans
+  l'image ; la commande tourne sous le propriétaire des données (`setpriv`, comme `bin/deployer.sh` : root n'agit pas
+  dans un dossier que le site peut écrire). Rejouer la commande ne change rien ; `clients/`, `plateforme/` et un
+  `cles/` éventuel restent où ils sont :
 
   ```bash
-  sudo docker exec -u www-data trooper-web sh -c 'cd /srv/trooper/donnees && mkdir -p clients/1 && for f in *; do
-    case "$f" in clients|plateforme|cles) continue;; esac; cp -a -- "$f" clients/1/ && rm -rf -- "$f"; done'
-  sudo ls /srv/trooper/donnees /srv/trooper/donnees/clients/1      # clients plateforme · depots journaux photos…
+  D=/srv/trooper/donnees; u=$(sudo stat -c %u "$D"); g=$(sudo stat -c %g "$D")
+  sudo setpriv --reuid="$u" --regid="$g" --clear-groups sh -c 'cd /srv/trooper/donnees && mkdir -p clients/1 &&
+    rsync -a --ignore-existing --remove-source-files --exclude=/clients/ --exclude=/plateforme/ --exclude=/cles/ ./ clients/1/ &&
+    find . -depth -mindepth 1 -type d -empty ! -path ./clients ! -path "./clients/*" ! -path ./plateforme \
+      ! -path "./plateforme/*" ! -path ./cles ! -path "./cles/*" -delete'
+  sudo find "$D" -mindepth 1 \( -path "$D/clients" -o -path "$D/plateforme" -o -path "$D/cles" \) -prune -o -print
+  # rien : tout est chez le client 1 (un fichier listé a son homonyme dans clients/1 : comparer, puis trancher à la main)
+  sudo ls "$D" "$D/clients/1"                       # clients plateforme · depots journaux photos…
   ```
 - [ ] **Avant de tirer le jeton** (R34) : dans consultant_BO, ajouter `/dashboard/bureaux-dev` › `questionnaire.jeton` à
   `TROOPER_CHAMPS_RETIRES` (`shared/src/trooper_service.php`), avec son test, et le mettre en ligne. Ce lien permet de
@@ -308,11 +317,12 @@ ElevenLabs : `p ecrire …`), celle de la roue (SMSAPI), les jetons GitHub (Dép
   (`p client-reglage <slug> visuel.sites`, `… sms.smsapi_cle` : la valeur par l'entrée standard, jamais affichée) ;
   si `depots.connus` nomme des dépôts privés, les jetons GitHub qui les lisent (`… github.jeton`, « Les clés »). Les
   clés de la plateforme servent tous les clients : rien à ressaisir.
-  **Jusqu'au lot 3, aucune personne d'un deuxième client n'est admise** (ni téléphone donné à ses consultants ou
-  franchisés, ni accès ouvert pour elles) avant la connexion du lot 3, où l'on choisit son client : le mot de passe de
-  la porte est le même pour tous les clients, et le PDG d'un client qui ajoute à son back office le numéro d'une
-  personne d'un autre client bloque sa connexion (« précisez le client », qu'aucun écran n'envoie) et apprend, en
-  essayant, que ce numéro existe ailleurs (revue finale du lot 2, I2).
+  **Jusqu'au lot 3, aucune personne d'un deuxième client n'est admise** (ni son dirigeant, à qui l'on ne donne pas le
+  mot de passe de la porte, ni ses consultants ou franchisés : aucun téléphone donné, aucun accès ouvert pour eux)
+  avant la connexion du lot 3, où l'on choisit son client : le mot de passe de la porte est le même pour tous les
+  clients, et le PDG d'un client qui ajoute à son back office le numéro d'une personne d'un autre client bloque sa
+  connexion (« précisez le client », qu'aucun écran n'envoie) et apprend, en essayant, que ce numéro existe ailleurs
+  (revue finale du lot 2, I2).
 - [ ] La base et `cles/maitre.key` sauvegardées ensemble (« Les sauvegardes, avant de vraies données »).
 - [ ] Une question « combien de magasins ? » posée au socle répond avec le chiffre du cockpit, pendant que le Troop
   actuel (consultant_BO) continue de servir le PDG, inchangé.

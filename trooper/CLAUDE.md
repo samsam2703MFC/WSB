@@ -22,7 +22,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     configuration SQLite, `TROOPER_CONFIG`, sans synchro ni clé de l'environnement ; crée le client 1 et le fixe, garde
     stricte comme en ligne ; `tr_test_config($nom, false)` : sans client), `tr_test_serveur($script, $port,
     $dossier, $racine)` (un faux serveur `php -S` — un dossier servi, un script routeur, ou un routeur devant le dossier
-    `$racine` —, arrêté à la fin ; un port déjà pris arrête le test en le disant),
+    `$racine` —, arrêté à la fin ; un port déjà pris arrête le test en le disant), `tr_test_arreter_serveurs()` (tous
+    les faux serveurs lancés, arrêtés tout de suite : leurs ports libres pour une seconde passe),
     `tr_test_semer_connexions($port)` (cockpit + `url_formation`, Marketing, Social + `ds_url`, Landing vers un faux
     serveur, jeton `TR_TEST_JETON`), `tr_test_fichiers_maison()` / `tr_test_semer_maison()` (la maison d'essai du client
     courant : DejaVu Sans, police libre du système, et les modèles de `tests/fixtures/modeles`, avec leurs réglages ;
@@ -32,9 +33,11 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     `faux_social.php` est servi à la racine ou sous `/api/v1/social` et `/api/v1/marketing`. `faux_porte.php` : la porte
     d'Apache, routeur devant `public/` (sans identifiants, le 401 HTML d'Apache ; avec, `REMOTE_USER` posé), pour
     `acces.php` (R35) et `bin/sante.sh`. Options : `FAUX_COCKPIT_JETON` (un autre jeton exigé par le faux cockpit),
-    `FAUX_SOCIAL_DS` (un autre catalogue du design system servi par le faux Social).
+    `FAUX_SOCIAL_DS` (un autre catalogue du design system servi par le faux Social), `FAUX_SOCIAL_JETON` (un autre
+    jeton exigé par le faux Social).
   - `isolement.php` : deux clients A et B, chacun son dirigeant, son franchisé, son faux cockpit (18950, 18951, jetons
-    distincts) et son faux Social (18957, 18958) ; faux Claude 18955, la porte 18956. Les mêmes questions, une mission
+    distincts) et son faux Social (18957, 18958, jetons distincts, chacun appelé avec le sien) ; faux Claude 18955, la
+    porte 18956 ; chaque requête à Claude nomme son client (contrôle positif : aucune n'échappe au contrôle de fuite). Les mêmes questions, une mission
     avec sous-agents, une mémoire, une affiche, un réglage secret chez chacun ; puis, depuis A, rien de B (onze pages
     balayées, compteurs, budgets et crédit, fichiers, `--client`, cron à deux clients, chaque cockpit lu par le cron) ;
     B suspendu, A seul actif : sans cookie la porte n'atteint pas A (401), le script sans `--client` est refusé, le
@@ -70,8 +73,10 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     chaque confirmation. La connexion : un numéro inconnu partout ne mène qu'à ce repli (`tr_connexion_client`).
   - **Chez chaque client** : `tr_chez_chaque_client($f, $journal)` fait le même travail chez chaque client actif, à
     part (`worker.php rapports` sans client, le cron) : il vide le client, la personne et la session entre deux clients,
-    annule une transaction restée ouverte, dit la panne d'un client (« client N : … », aussi dans SON journal) sans
-    arrêter les autres, puis remet le client d'avant et son fuseau. Une panne de la base se dit « base de données
+    annule une transaction restée ouverte (`tr_transaction_annuler($ou)` : « annulée », ou la connexion rouverte quand
+    l'annulation échoue, dit tel quel, son origine au journal), dit la panne d'un client (« client N : … », aussi dans
+    SON journal, même quand `tr_client_fixer` l'a refusé : jamais dans celui d'un autre, décision P1) sans arrêter les
+    autres, puis remet le client d'avant et son fuseau. Une panne de la base se dit « base de données
     indisponible », jamais « client absent ».
   - **Les tables** : `client_id` sur chaque table d'un client (`TR_TABLES_CLIENT`, `src/schema.php`) ; celles de la
     plateforme, sans client, dans `TR_TABLES_PLATEFORME` (`ai_tro_clients` ; les lots 3 et 4 y ajoutent les leurs). Une
@@ -123,9 +128,12 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     personne (la parole d'une question, l'erreur d'une mission, le résultat d'une action) passe par
     `tr_message_personne($e, $ou, $anthropic)` (`src/base.php`) : les mêmes refus voulus gardent leur texte (et, pour
     un appel à Claude, `tr_erreur_lisible`), une `PDOException` devient « base de données indisponible », le reste
-    « erreur du serveur » ; le détail part au journal par `tr_sans_secret`, comme chaque `error_log` qui reçoit le
-    message d'une exception (`tests/secrets.php` le vérifie). Un refus d'une API appelée (cockpit, GitHub) est une
-    `TrRefusApi` (revue finale du lot 2, I1 et M5 ; test : `tests/messages_personne.php`).
+    « erreur du serveur » ; le détail part au journal par `tr_sans_secret`, une fois par exception (une panne relancée
+    et redite plus haut n'y fait pas une seconde ligne), comme chaque `error_log` qui reçoit le message d'une exception
+    (`tests/secrets.php` le vérifie). Un refus d'une API appelée (cockpit, GitHub, Social, Facebook ; « pas de
+    connexion », une adresse de connexion refusée : `tr_service`) est une `TrRefusApi` ; sa panne (« injoignable », un
+    5xx, un corps illisible) ne l'est pas (revue finale du lot 2, I1 et M5 ; ménage du lot 3 ; test :
+    `tests/messages_personne.php`).
   - **La preuve** : `tests/isolement.php` (deux clients, chacun son dirigeant, son franchisé, son faux cockpit ; voir
     `tests/`) et `tests/garde_client.php`.
 - **Tables** : préfixe `ai_tro_` (29/11/2026, Sam : « toutes les tables de la suite sont ai_tro_ » ; `troop_` avant).

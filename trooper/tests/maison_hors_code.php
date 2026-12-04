@@ -332,10 +332,10 @@ ok('… et un visuel n\'est pas rendu (ni post, ni affiche) : le refus en clair'
 
 echo "\nUn dossier des polices libres sans les familles de DejaVu (L2-R31)\n";
 // Le dossier n'est pas vide, mais il ne tient ni DejaVu Sans (le dernier recours) ni DejaVu Serif : le rendu est refusé
-// comme sans polices libres, en nommant les familles absentes, et l'essai le dit.
-$autre = array_values(array_filter(['/usr/share/fonts/opentype/inter/Inter-Regular.otf', '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf',
-    '/usr/share/fonts/truetype/crosextra/Carlito-Regular.ttf'], 'is_file'))[0] ?? null;
-if ($autre === null) echo "  ~ SAUTÉ : aucune police libre autre que DejaVu ici (Inter, Liberation Sans, Carlito)\n";
+// comme sans polices libres, en nommant les familles absentes, et l'essai le dit. Le témoin : DejaVu Sans Mono (une
+// autre famille, de nom voisin), toujours là avec les polices libres (dans fonts-dejavu-core, ou fonts-dejavu-mono qu'il tire).
+$autre = is_file(TR_POLICES_LIBRES . '/DejaVuSansMono.ttf') ? TR_POLICES_LIBRES . '/DejaVuSansMono.ttf' : null;
+if ($autre === null) echo "  ~ SAUTÉ : DejaVuSansMono.ttf absente du dossier des polices libres (" . TR_POLICES_LIBRES . ")\n";
 else {
     $autreDir = "$tmp/libres-sans-dejavu";
     @mkdir($autreDir, 0700, true);

@@ -223,7 +223,7 @@ function tr_tache_cli(string $nom, string $client = ''): array {
         try { tr_client_fixer((int) $client); }
         catch (Throwable $e) { return [[], ["client $client : " . tr_panne_cli($e, "tâche $nom, client $client")]]; }   // la vraie cause : error_log
         try { return [[tr_tache($nom)], []]; }
-        catch (Throwable $e) { tr_transaction_annuler(); return [[], ["client $client : " . tr_panne_cli($e, "tâche $nom, client $client")]]; }
+        catch (Throwable $e) { tr_transaction_annuler("tâche $nom, client $client"); return [[], ["client $client : " . tr_panne_cli($e, "tâche $nom, client $client")]]; }
     }
     if ($nom !== 'rapports') return [[], ["aucun client : php bin/worker.php $nom <client>"]];
     // l'échec d'un client s'écrit aussi dans son journal (<donnees>/clients/<client>/journaux/rapports.log)
@@ -409,7 +409,7 @@ function tr_worker(int $id): void {
         }
     } catch (Throwable $e) {
         $erreur = tr_message_personne($e, "worker #$id", true);   // l'erreur de la mission se montre : jamais le texte d'une panne (I1)
-        tr_transaction_annuler();
+        tr_transaction_annuler("worker #$id");
         tr_maj('ai_tro_missions', $id, ['statut' => 'erreur', 'erreur' => $erreur, 'etape' => '', 'maj' => tr_maintenant()]);
     }
     tr_ordonnancer();
