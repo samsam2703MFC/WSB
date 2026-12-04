@@ -1706,4 +1706,8 @@ The Trooper team',
     'Rien n\'a été envoyé. Les SMS partent seulement si vous approuvez, et seulement ceux qui sont cochés.' => 'Nothing has been sent. Text messages go out only if you approve, and only the ticked ones.',
     'SMS à envoyer' => 'Text messages to send',
     'Texte du SMS ({nom} sera remplacé par le nom du contact)' => 'Message text ({nom} will be replaced by the contact\'s name)',
+    'Accepter l\'invitation' => 'Accept the invitation',
+    'Confirmer mon adresse' => 'Confirm my address',
+    'Voir la consommation' => 'View usage',
+    'Ouvrir mon espace' => 'Open my workspace',
 ];

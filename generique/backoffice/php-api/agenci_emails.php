@@ -3,8 +3,10 @@
 //  agenci_emails.php, les e-mails de Trooper : les 13 types et leurs textes.
 //
 //  Chaque type a un texte d'origine (en français, traduit par wsm_ai_t comme
-//  avant) et, par langue, un modèle que la console peut remplacer. Ce fichier
-//  ne rend que du TEXTE ; la mise en page vient plus tard.
+//  avant) et, par langue, un modèle que la console peut remplacer. Le texte
+//  part toujours ; wsm_ai_email() y joint un HTML aux couleurs de la marque
+//  (logo et Troop en images intégrées cid:, jamais d'URL publique), et
+//  retombe sur le texte seul (wsm_ai_mail) si la mise en page échoue.
 //
 //  Un modèle réglé par la console écrit ses variables entre accolades :
 //  {lien}, {entreprise}… Une variable inconnue, ou un lien obligatoire qui
@@ -258,4 +260,309 @@ function wsm_ai_email_modele_effacer(PDO $pdo, string $type, string $langue, str
     wsm_ai_emails_pret($pdo);
     $pdo->prepare("DELETE FROM wsm_ai_emails_modeles WHERE type = ? AND langue = ?")->execute([$type, $langue]);
     wsm_ai_journal($pdo, 0, $kto, 'email_modele_reset', "$type ($langue)");
+}
+
+// ---------------------------------------------------------------------------
+//  Mise en page HTML : aux couleurs de la marque, avec Troop
+// ---------------------------------------------------------------------------
+
+const WSM_AI_EMAIL_COULEUR = '#3D5AFE';      // Trooper, texte blanc
+const WSM_AI_EMAIL_LARGEUR = 600;
+const WSM_AI_EMAIL_LOGO_MAX = 200 * 1024;    // au-delà : réduit à 400 px de large
+const WSM_AI_EMAIL_LOGO_LARGEUR = 400;
+const WSM_AI_EMAIL_TROOP = 120;              // affiché à 120 px, PNG de 240 px
+
+/** Le libellé du bouton d'un type (court, traduit). */
+function wsm_ai_email_bouton_libelle(string $type): string {
+    return match ($type) {
+        'membre_invitation', 'marque_invitation' => wsm_ai_t('Accepter l\'invitation'),
+        'membre_invitation_lien', 'connexion', 'agents_prets' => wsm_ai_t('Se connecter'),
+        'essai_confirmation', 'email_verifier' => wsm_ai_t('Confirmer mon adresse'),
+        'budget' => wsm_ai_t('Voir la consommation'),
+        'essai_rappel', 'essai_rappel_veille' => wsm_ai_t('Choisir une offre'),
+        'recharge_auto_echec', 'solde_bas' => wsm_ai_t('Recharger le solde'),
+        default => wsm_ai_t('Ouvrir mon espace'),
+    };
+}
+
+/** Le contraste WCAG d'une couleur #RRGGBB contre le blanc. */
+function wsm_ai_email_contraste_blanc(string $hex): float {
+    $l = 0.0;
+    foreach ([0 => 0.2126, 1 => 0.7152, 2 => 0.0722] as $i => $poids) {
+        $c = hexdec(substr($hex, 1 + 2 * $i, 2)) / 255;
+        $l += $poids * ($c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4);
+    }
+    return 1.05 / ($l + 0.05);
+}
+
+/**
+ * Un logo de la médiathèque prêt pour un e-mail : PNG, JPEG ou GIF d'après son contenu. Plus de
+ * 200 Ko : réduit à 400 px de large par GD. Un WebP (le format où la médiathèque range les logos
+ * quand GD le sait) est converti en PNG par GD. Les copies vont dans le dossier privé des médias
+ * (cache-email/<id>-<mtime>-<octets>), refaites quand le logo change. null si rien d'utilisable.
+ * @return ?array{chemin:string, mime:string}
+ */
+function wsm_ai_email_logo_fichier(array $media): ?array {
+    $fichier = (string) ($media['fichier'] ?? '');
+    if (!wsm_ai_media_nom_valide($fichier)) return null;
+    $chemin = wsm_ai_media_dir() . '/' . $fichier;
+    if (!is_file($chemin) || !is_readable($chemin)) return null;
+    $info = @getimagesize($chemin);
+    $type = (int) ($info[2] ?? 0);
+    $mimes = [IMAGETYPE_PNG => 'image/png', IMAGETYPE_JPEG => 'image/jpeg', IMAGETYPE_GIF => 'image/gif'];
+    $octets = (int) filesize($chemin);
+    if (isset($mimes[$type]) && $octets <= WSM_AI_EMAIL_LOGO_MAX) return ['chemin' => $chemin, 'mime' => $mimes[$type]];
+    if (!isset($mimes[$type]) && $type !== IMAGETYPE_WEBP) return null;   // SVG, autre : le nom en texte
+    if (!extension_loaded('gd')) return null;                             // sans GD, pas de logo
+
+    $jpeg = $type === IMAGETYPE_JPEG;
+    $dir = wsm_ai_media_dir() . '/cache-email';
+    if (!is_dir($dir) && !@mkdir($dir, 0775, true)) return null;
+    $id = (int) ($media['id'] ?? 0);
+    $cible = $dir . '/' . $id . '-' . (int) filemtime($chemin) . '-' . $octets . ($jpeg ? '.jpg' : '.png');
+    $mime = $jpeg ? 'image/jpeg' : 'image/png';
+    if (is_file($cible)) return ['chemin' => $cible, 'mime' => $mime];
+
+    $lire = [IMAGETYPE_PNG => 'imagecreatefrompng', IMAGETYPE_JPEG => 'imagecreatefromjpeg', IMAGETYPE_GIF => 'imagecreatefromgif', IMAGETYPE_WEBP => 'imagecreatefromwebp'];
+    if (!function_exists($lire[$type])) return null;
+    $src = @($lire[$type])($chemin);
+    if (!$src) return null;
+    $w = imagesx($src); $h = imagesy($src);
+    $ecrire = function (int $nw) use ($src, $w, $h, $jpeg, $cible): bool {
+        $nh = max(1, (int) round($h * $nw / $w));
+        $dst = imagecreatetruecolor($nw, $nh);
+        if ($jpeg) {
+            imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
+        } else {
+            imagealphablending($dst, false);
+            imagesavealpha($dst, true);
+            imagefill($dst, 0, 0, imagecolorallocatealpha($dst, 0, 0, 0, 127));
+        }
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+        $tmp = $cible . '.tmp';
+        $ok = $jpeg ? @imagejpeg($dst, $tmp, 85) : @imagepng($dst, $tmp, 9);
+        imagedestroy($dst);
+        return $ok && @rename($tmp, $cible);
+    };
+    $largeur = $octets > WSM_AI_EMAIL_LOGO_MAX ? min($w, WSM_AI_EMAIL_LOGO_LARGEUR) : $w;
+    $ok = $ecrire($largeur);
+    // Un WebP léger peut peser lourd une fois en PNG : la même règle des 200 Ko.
+    if ($ok && $largeur > WSM_AI_EMAIL_LOGO_LARGEUR && (int) filesize($cible) > WSM_AI_EMAIL_LOGO_MAX) $ok = $ecrire(WSM_AI_EMAIL_LOGO_LARGEUR);
+    imagedestroy($src);
+    if (!$ok) { @unlink($cible); return null; }
+    @chmod($cible, 0644);
+    foreach (glob($dir . '/' . $id . '-*') ?: [] as $vieux) if ($vieux !== $cible) @unlink($vieux);
+    return ['chemin' => $cible, 'mime' => $mime];
+}
+
+/**
+ * Le PNG de Troop d'une illustration du design system (obrazy/postes/<x>.svg rendu en
+ * obrazy/postes-png/<x>.png par tests/outils/troop_png.js) : dossier compilé, puis source.
+ * Le design system de la boutique d'abord, puis celui de Trooper (seul à avoir Troop).
+ * @return ?array{chemin:string, mime:string}
+ */
+function wsm_ai_email_troop_fichier(string $illustration): ?array {
+    if (!preg_match('#^obrazy/postes/([a-z0-9-]+)\.svg$#', $illustration, $m)) return null;
+    if (!function_exists('wsm_ds_slug')) require_once __DIR__ . '/ds.php';
+    $rel = 'obrazy/postes-png/' . $m[1] . '.png';
+    foreach (array_unique([wsm_ds_slug(), 'trooper-agents']) as $slug) {
+        foreach ([wsm_ds_compile_dir($slug), wsm_ds_source_dir($slug)] as $d) {
+            if (is_file("$d/$rel")) return ['chemin' => "$d/$rel", 'mime' => 'image/png'];
+        }
+    }
+    return null;
+}
+
+/**
+ * L'habillage d'un e-mail : la marque qui le signe, sa couleur, son logo, Troop.
+ * $ctx : firma (array), marque_id (int), poste (array), tous facultatifs.
+ * Marque « trooper » ou introuvable : Trooper, #3D5AFE, texte blanc, sans logo.
+ *
+ * @return array{nom:string, couleur:string, texte_bouton:string, logo:?array{chemin:string,mime:string}, troop:?array{chemin:string,mime:string}, agent:string, pied:string, bouton_libelle:string}
+ */
+function wsm_ai_email_habillage(PDO $pdo, string $type, array $ctx): array {
+    $d = wsm_ai_email_type($type);
+    $firma = is_array($ctx['firma'] ?? null) ? $ctx['firma'] : null;
+    $poste = is_array($ctx['poste'] ?? null) ? $ctx['poste'] : null;
+    $hab = ['nom' => 'Trooper', 'couleur' => WSM_AI_EMAIL_COULEUR, 'texte_bouton' => '#FFFFFF', 'logo' => null, 'troop' => null,
+            'agent' => '', 'pied' => $firma !== null ? trim((string) ($firma['nom'] ?? '')) : '', 'bouton_libelle' => wsm_ai_email_bouton_libelle($type)];
+
+    $marque = null;
+    if ($d['marque'] !== 'trooper') {
+        $mid = (int) ($ctx['marque_id'] ?? 0);
+        if ($mid <= 0 && $firma !== null) $mid = (int) ($firma['marque_id'] ?? 0);
+        $marque = $mid > 0 ? wsm_ai_marque($pdo, $mid) : null;
+    }
+    if ($marque !== null) {
+        $hab['nom'] = trim((string) $marque['nom']) !== '' ? (string) $marque['nom'] : 'Trooper';
+        $c = wsm_ai_charte($pdo, (int) $marque['id'])['couleurs'][0]['hex'] ?? '';
+        if (is_string($c) && preg_match('/^#[0-9A-Fa-f]{6}$/', $c)) $hab['couleur'] = strtoupper($c);
+        $hab['texte_bouton'] = wsm_ai_email_contraste_blanc($hab['couleur']) >= 4.5 ? '#FFFFFF' : '#000000';
+        foreach (['logo_principal', 'logo_clair', 'logo_fonce'] as $role) {
+            $media = wsm_ai_media_logo($pdo, (int) $marque['id'], $role);
+            if ($media && ($hab['logo'] = wsm_ai_email_logo_fichier($media)) !== null) break;
+        }
+    }
+
+    if ($d['troop']) {
+        $illustration = 'obrazy/postes/assistant-direction-h1.svg';
+        if ($poste !== null) {
+            $humeur = 1;
+            if ($firma !== null) {
+                try { $humeur = (int) wsm_ai_budget($pdo, $firma, $poste)['humeur']; } catch (Throwable $e) { $humeur = 1; }
+            }
+            $illustration = wsm_ai_illustration($poste, $humeur);
+            $hab['agent'] = trim((string) ($poste['agent']['nom'] ?? ''));
+        }
+        $hab['troop'] = wsm_ai_email_troop_fichier($illustration);
+    }
+    return $hab;
+}
+
+/** Une ligne de texte échappée, ses adresses http(s) en liens (ponctuation finale hors du lien). */
+function wsm_ai_email_ligne(string $ligne, string $couleurLien): string {
+    $h = fn(string $s) => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $out = ''; $pos = 0;
+    if (preg_match_all('#https?://[^\s<>"\']+#i', $ligne, $mm, PREG_OFFSET_CAPTURE)) {
+        foreach ($mm[0] as [$url, $off]) {
+            $url = rtrim($url, '.,;:!?)»');
+            if (!preg_match('#^https?://[^/\s]#i', $url)) continue;
+            $out .= $h(substr($ligne, $pos, $off - $pos))
+                  . '<a href="' . $h($url) . '" style="color:' . $couleurLien . ';text-decoration:underline;word-break:break-all;">' . $h($url) . '</a>';
+            $pos = $off + strlen($url);
+        }
+    }
+    return $out . $h(substr($ligne, $pos));
+}
+
+/**
+ * Le HTML d'un e-mail (spec §5.1) : tableaux, styles en ligne, 600 px, ni SVG ni CSS externe ni
+ * police web. Toute valeur affichée est échappée. La ligne du corps égale au lien du bouton devient
+ * le bouton, le lien répété en clair dessous ; sans telle ligne, le bouton suit le corps. Images :
+ * cid:logo et cid:troop, ou data: en aperçu ($apercu, pour la console).
+ */
+function wsm_ai_email_html(array $hab, string $sujet, string $corps, ?string $bouton, bool $apercu = false): string {
+    $h = fn(string $s) => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $hex = fn($c, string $defaut) => is_string($c) && preg_match('/^#[0-9A-Fa-f]{6}$/', $c) ? strtoupper($c) : $defaut;
+    $couleur = $hex($hab['couleur'] ?? '', WSM_AI_EMAIL_COULEUR);
+    $texteBouton = $hex($hab['texte_bouton'] ?? '', '#FFFFFF');
+    $couleurLien = wsm_ai_email_contraste_blanc($couleur) >= 4.5 ? $couleur : '#1F2937';
+    $nom = (string) ($hab['nom'] ?? 'Trooper');
+    $police = 'font-family:Arial,Helvetica,sans-serif;';
+    $src = function (?array $img, string $cid) use ($apercu): string {
+        if (!$img || !is_file((string) ($img['chemin'] ?? ''))) return '';
+        if (!$apercu) return 'cid:' . $cid;
+        $data = @file_get_contents((string) $img['chemin']);
+        return $data === false ? '' : 'data:' . (string) $img['mime'] . ';base64,' . base64_encode($data);
+    };
+    $bouton = $bouton !== null && preg_match('#^https?://[^\s<>"\']+$#i', trim($bouton)) ? trim($bouton) : null;
+    $boutonHtml = fn(bool $lienDessous) => '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 ' . ($lienDessous ? '8' : '16') . 'px;"><tr>'
+        . '<td bgcolor="' . $couleur . '" style="background:' . $couleur . ';border-radius:6px;">'
+        . '<a href="' . $h((string) $bouton) . '" style="display:inline-block;padding:12px 24px;' . $police . 'font-size:16px;font-weight:bold;line-height:20px;color:' . $texteBouton . ';text-decoration:none;border-radius:6px;">'
+        . $h((string) ($hab['bouton_libelle'] ?? '')) . '</a></td></tr></table>'
+        . ($lienDessous ? '<p style="margin:0 0 16px;' . $police . 'font-size:12px;line-height:18px;color:#6B7280;word-break:break-all;">'
+            . '<a href="' . $h((string) $bouton) . '" style="color:#6B7280;text-decoration:underline;">' . $h((string) $bouton) . '</a></p>' : '');
+
+    // Le corps : paragraphes séparés par une ligne vide.
+    $p = 'margin:0 0 16px;' . $police . 'font-size:15px;line-height:23px;color:#1F2937;';
+    $html = ''; $para = []; $boutonPose = false;
+    $fermer = function () use (&$html, &$para, $p) {
+        if ($para) $html .= '<p style="' . $p . '">' . implode('<br>', $para) . '</p>';
+        $para = [];
+    };
+    foreach (explode("\n", str_replace("\r\n", "\n", $corps)) as $ligne) {
+        if (trim($ligne) === '') { $fermer(); continue; }
+        if ($bouton !== null && !$boutonPose && trim($ligne) === $bouton) {
+            $fermer();
+            $html .= $boutonHtml(true);
+            $boutonPose = true;
+            continue;
+        }
+        $para[] = wsm_ai_email_ligne($ligne, $couleurLien);
+    }
+    $fermer();
+    if ($bouton !== null && !$boutonPose) $html .= $boutonHtml(false);
+
+    $logo = $src($hab['logo'] ?? null, 'logo');
+    if ($logo !== '') {
+        [$lw, $lh] = @getimagesize((string) $hab['logo']['chemin']) ?: [200, 48];
+        $echelle = min(1, 48 / max(1, $lh), 200 / max(1, $lw));
+        $tete = '<img src="' . $h($logo) . '" alt="' . $h($nom) . '" width="' . max(1, (int) round($lw * $echelle)) . '" height="' . max(1, (int) round($lh * $echelle))
+              . '" style="display:block;border:0;outline:none;' . $police . 'font-size:18px;font-weight:bold;color:#1F2937;">';
+    } else {
+        $tete = '<span style="' . $police . 'font-size:22px;font-weight:bold;line-height:28px;color:#1F2937;">' . $h($nom) . '</span>';
+    }
+
+    $agent = '';
+    $troop = $src($hab['troop'] ?? null, 'troop');
+    if ($troop !== '' || trim((string) ($hab['agent'] ?? '')) !== '') {
+        $agent = '<tr><td style="padding:0 32px 8px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>';
+        if ($troop !== '') {
+            [$tw, $th] = @getimagesize((string) $hab['troop']['chemin']) ?: [240, 210];
+            $agent .= '<td valign="middle" style="padding-right:16px;"><img src="' . $h($troop) . '" alt="Troop" width="' . WSM_AI_EMAIL_TROOP
+                    . '" height="' . (int) round(WSM_AI_EMAIL_TROOP * $th / max(1, $tw)) . '" style="display:block;border:0;outline:none;border-radius:8px;"></td>';
+        }
+        if (trim((string) ($hab['agent'] ?? '')) !== '') {
+            $agent .= '<td valign="middle" style="' . $police . 'font-size:17px;font-weight:bold;line-height:22px;color:#1F2937;">' . $h(trim((string) $hab['agent'])) . '</td>';
+        }
+        $agent .= '</tr></table></td></tr>';
+    }
+
+    $pied = 'Trooper' . (trim((string) ($hab['pied'] ?? '')) !== '' ? ' · ' . trim((string) $hab['pied']) : '');
+    $l = $h(function_exists('wsm_ai_langue') ? wsm_ai_langue() : 'fr');
+    $w = WSM_AI_EMAIL_LARGEUR;
+    return '<!DOCTYPE html><html lang="' . $l . '"><head><meta charset="utf-8">'
+        . '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $h($sujet) . '</title></head>'
+        . '<body style="margin:0;padding:0;background:#F3F4F6;">'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3F4F6;"><tr><td align="center" style="padding:24px 12px;">'
+        . '<table role="presentation" width="' . $w . '" cellpadding="0" cellspacing="0" border="0" style="width:' . $w . 'px;max-width:100%;background:#FFFFFF;border-radius:8px;">'
+        . '<tr><td height="8" bgcolor="' . $couleur . '" style="height:8px;line-height:8px;font-size:0;background:' . $couleur . ';border-radius:8px 8px 0 0;">&nbsp;</td></tr>'
+        . '<tr><td style="padding:24px 32px 16px;">' . $tete . '</td></tr>'
+        . $agent
+        . '<tr><td style="padding:8px 32px 16px;">' . $html . '</td></tr>'
+        . '<tr><td style="padding:16px 32px 24px;border-top:1px solid #E5E7EB;' . $police . 'font-size:12px;line-height:18px;color:#6B7280;">' . $h($pied) . '</td></tr>'
+        . '</table></td></tr></table></body></html>';
+}
+
+/**
+ * UN E-MAIL DE TROOPER, en texte et en HTML aux couleurs de la marque. Le texte est celui de
+ * wsm_ai_email_textes (T2) ; le HTML l'habille. Mêmes champs de file, même clé, même retour que
+ * wsm_ai_mail. Tout échec de la mise en page (ou de sa mise en file) : le texte part seul, par
+ * wsm_ai_mail. Ne fait jamais échouer l'appelant.
+ */
+function wsm_ai_email(PDO $pdo, string $type, string $email, array $vars, array $ctx = [], string $cle = ''): bool {
+    try {
+        $d = wsm_ai_email_type($type);
+        $tx = wsm_ai_email_textes($pdo, $type, $vars);
+    } catch (Throwable $e) { return false; }
+    $html = ''; $images = [];
+    try {
+        if (!empty($GLOBALS['wsm_ai_email_casse'])) throw new RuntimeException('mise en page cassée (test)');
+        $hab = wsm_ai_email_habillage($pdo, $type, $ctx);
+        $bouton = $d['bouton'] !== null ? trim((string) ($vars[$d['bouton']] ?? '')) : '';
+        $html = wsm_ai_email_html($hab, $tx['sujet'], $tx['corps'], $bouton !== '' ? $bouton : null);
+        foreach (['logo', 'troop'] as $cid) {
+            if ($hab[$cid] !== null && str_contains($html, '"cid:' . $cid . '"')) {
+                $images[] = ['cid' => $cid, 'chemin' => (string) $hab[$cid]['chemin'], 'mime' => (string) $hab[$cid]['mime']];
+            }
+        }
+    } catch (Throwable $e) {
+        error_log('[trooper] e-mail ' . $type . ', mise en page : ' . $e->getMessage());
+        $html = ''; $images = [];
+    }
+    if ($html === '') return wsm_ai_mail($pdo, $email, $tx['sujet'], $tx['corps'], $cle);
+    $id = 0;
+    try {
+        require_once __DIR__ . '/mail.php';
+        $id = wsm_mail_queue($pdo, ['email' => $email, 'subject' => $tx['sujet'], 'body' => $tx['corps'],
+                                    'template_code' => 'trooper', 'event_key' => $cle !== '' ? 'trooper:' . $cle : '', 'actor' => 'trooper',
+                                    'html' => $html, 'images' => $images]);
+        // 0 : la clé est déjà passée (wsm_ai_mail refusera aussi), ou la ligne HTML n'a pas pu s'écrire : le texte seul.
+        if ($id <= 0) return wsm_ai_mail($pdo, $email, $tx['sujet'], $tx['corps'], $cle);
+        [$ok] = wsm_mail_send($pdo, $id);
+        return (bool) $ok;
+    } catch (Throwable $e) {
+        // Rien en file : le texte seul. Déjà en file : l'envoi a été tenté, on ne double pas.
+        return $id <= 0 ? wsm_ai_mail($pdo, $email, $tx['sujet'], $tx['corps'], $cle) : false;
+    }
 }

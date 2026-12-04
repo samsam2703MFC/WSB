@@ -1706,4 +1706,8 @@ Zespół Trooper',
     'Rien n\'a été envoyé. Les SMS partent seulement si vous approuvez, et seulement ceux qui sont cochés.' => 'Nic nie zostało wysłane. SMS-y wyjdą tylko po Twojej akceptacji i tylko te zaznaczone.',
     'SMS à envoyer' => 'SMS-y do wysłania',
     'Texte du SMS ({nom} sera remplacé par le nom du contact)' => 'Treść SMS-a ({nom} zostanie zastąpione imieniem kontaktu)',
+    'Accepter l\'invitation' => 'Przyjmij zaproszenie',
+    'Confirmer mon adresse' => 'Potwierdź adres',
+    'Voir la consommation' => 'Zobacz zużycie',
+    'Ouvrir mon espace' => 'Otwórz moją przestrzeń',
 ];

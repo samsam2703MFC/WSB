@@ -333,5 +333,225 @@ $pdo->exec("ALTER TABLE wsm_ai_emails_modeles_x RENAME TO wsm_ai_emails_modeles"
 $r = wsm_ai_dans_langue('en', fn() => wsm_ai_email_textes($pdo, 'essai_rappel', ['jours' => 3, 'entreprise' => 'A&B', 'date' => 'd', 'lien' => 'L']));
 ok('surcharge essai_rappel en : {jours} remplacé', $o === true && $r === ['sujet' => 'Trial ends in 3 days', 'corps' => 'Hi, A&B: d L'], [$o, $msg, $r]);
 
+echo "\n-- 3. mise en page aux couleurs de la marque, Troop --\n";
+$racine = dirname(__DIR__, 4);
+$kbase = "$racine/webshops/trooper-agents/katalog";
+wsm_katalog_import($pdo, json_decode((string) file_get_contents("$kbase/katalog.json"), true), $kbase);
+$mediaDir = wsm_ai_media_dir();
+// Un logo de marque comme la médiathèque le range : fichier au nom tiré au sort, ligne wsm_ai_medias.
+$logo = function (int $marqueId, string $role, string $contenu, string $ext, string $mime) use ($pdo, $mediaDir): array {
+    $nom = bin2hex(random_bytes(12)) . '.' . $ext;
+    file_put_contents("$mediaDir/$nom", $contenu);
+    $pdo->prepare("INSERT INTO wsm_ai_medias (marque_id, portee, type, role, fichier, mime, octets) VALUES (?, 'marque', 'logo', ?, ?, ?, ?)")
+        ->execute([$marqueId, $role, $nom, $mime, strlen($contenu)]);
+    return ['id' => (int) $pdo->lastInsertId(), 'chemin' => "$mediaDir/$nom"];
+};
+$pngImg = function (int $w, int $h, bool $bruit = false): string {
+    $im = imagecreatetruecolor($w, $h);
+    if ($bruit) { for ($x = 0; $x < $w; $x++) for ($y = 0; $y < $h; $y++) imagesetpixel($im, $x, $y, mt_rand(0, 0xFFFFFF)); }
+    else imagefilledrectangle($im, 0, 0, $w - 1, $h - 1, 0x2244AA);
+    ob_start(); imagepng($im); return (string) ob_get_clean();
+};
+$charte = fn(int $marqueId, array $hex) => wsm_ai_charte_ecrire($pdo, $marqueId,
+    ['ton' => '', 'mots_eviter' => '', 'hashtags' => '', 'exemples' => '', 'couleurs' => array_map(fn($h) => ['nom' => '', 'hex' => $h, 'usage' => ''], $hex), 'typos' => []], 'e2e');
+$dernier = function () use (&$captured) { return end($captured); };
+
+// Une entreprise dont la marque a une charte (jaune) et un logo principal PNG.
+$idJ = wsm_ai_firma_creer($pdo, 'Fleurs « Jaune » & Co', 'jaune@exemple.test', 'essai');
+$fJ = wsm_ai_firma($pdo, $idJ);
+$mJ = (int) $fJ['marque_id'];
+$charte($mJ, ['#FFD400', '#111111']);
+$lJ = $logo($mJ, 'logo_principal', $pngImg(160, 60), 'png', 'image/png');
+$hab = wsm_ai_email_habillage($pdo, 'essai_fin', ['firma' => $fJ]);
+ok('marque : nom de la marque', $hab['nom'] === 'Fleurs « Jaune » & Co', $hab['nom']);
+ok('marque : première couleur de la charte', $hab['couleur'] === '#FFD400', $hab['couleur']);
+ok('marque : texte noir sur jaune (contraste)', $hab['texte_bouton'] === '#000000', $hab['texte_bouton']);
+ok('marque : logo principal PNG', $hab['logo'] !== null && $hab['logo']['chemin'] === $lJ['chemin'] && $hab['logo']['mime'] === 'image/png', $hab['logo']);
+ok('marque : pied = nom de l\'entreprise', $hab['pied'] === 'Fleurs « Jaune » & Co', $hab['pied']);
+ok('marque : pas de Troop pour essai_fin', $hab['troop'] === null && $hab['agent'] === '');
+
+$vFin = ['entreprise' => 'Fleurs « Jaune » & Co', 'date' => '3 janv. 2027', 'lien' => 'https://trooper.test/trooper/?p=abonnement&x=1'];
+$n0 = count($captured);
+$r = wsm_ai_email($pdo, 'essai_fin', 'client@exemple.test', $vFin, ['firma' => $fJ]);
+$m = $dernier();
+$html = (string) ($m['html'] ?? '');
+ok('envoi : vrai, un seul e-mail', $r === true && count($captured) === $n0 + 1);
+ok('envoi : HTML avec cid:logo', str_contains($html, 'src="cid:logo"'));
+ok('envoi : HTML avec #FFD400', str_contains($html, '#FFD400'));
+ok('envoi : nom de l\'entreprise échappé', str_contains($html, 'Fleurs « Jaune » &amp; Co') && !str_contains($html, 'Jaune » & Co'));
+ok('envoi : image logo transmise', count($m['images']) === 1 && $m['images'][0]['cid'] === 'logo' && $m['images'][0]['chemin'] === $lJ['chemin'] && $m['images'][0]['mime'] === 'image/png', $m['images']);
+ok('envoi : la partie related porte le logo', str_contains(wsm_mail_body($m), 'Content-ID: <logo>'));
+$tx = wsm_ai_email_textes($pdo, 'essai_fin', $vFin);
+ok('texte inchangé : corps = rendu T2', $m['body'] === $tx['corps'] && $m['subject'] === $tx['sujet']);
+ok('envoi : bouton vers le lien (échappé)', str_contains($html, 'href="https://trooper.test/trooper/?p=abonnement&amp;x=1"'));
+ok('envoi : lien répété en clair sous le bouton', substr_count($html, '>https://trooper.test/trooper/?p=abonnement&amp;x=1</a>') === 1
+    && substr_count($html, 'href="https://trooper.test/trooper/?p=abonnement&amp;x=1"') === 2, substr_count($html, 'abonnement&amp;x=1'));
+ok('envoi : libellé du bouton traduit', str_contains($html, '>' . htmlspecialchars(wsm_ai_t('Ouvrir mon espace'), ENT_QUOTES) . '</a>'));
+ok('envoi : texte noir dans le bouton', (bool) preg_match('/color:#000000[^"]*"[^>]*>' . preg_quote(htmlspecialchars(wsm_ai_t('Ouvrir mon espace'), ENT_QUOTES), '/') . '</', $html));
+ok('gabarit : 600 px, tableaux', str_contains($html, 'width="600"') && str_contains($html, '<table'));
+ok('gabarit : ni SVG, ni CSS externe, ni police web', !preg_match('/<svg|\.svg|<link|<style|@import|@font-face|url\(/i', $html));
+ok('gabarit : aucun tiret cadratin', !str_contains($html, "\u{2014}"));
+ok('gabarit : pied « Trooper » et entreprise', str_contains($html, 'Trooper') && substr_count($html, 'Fleurs « Jaune » &amp; Co') >= 1);
+ok('gabarit : pas de data: à l\'envoi', !str_contains($html, 'data:'));
+
+// Le même e-mail en polonais : HTML dans la langue, texte = T2 en polonais.
+$r = wsm_ai_dans_langue('pl', fn() => wsm_ai_email($pdo, 'essai_fin', 'client@exemple.test', $vFin, ['firma' => $fJ]));
+$m = $dernier();
+$txPl = wsm_ai_dans_langue('pl', fn() => wsm_ai_email_textes($pdo, 'essai_fin', $vFin));
+ok('pl : texte = T2 en polonais', $r === true && $m['body'] === $txPl['corps'] && $m['subject'] === $txPl['sujet']);
+ok('pl : bouton en polonais, lang="pl"', str_contains($m['html'], 'Otwórz moją przestrzeń') && str_contains($m['html'], 'lang="pl"'));
+
+// Aperçu : data: au lieu de cid:
+$ap = wsm_ai_email_html($hab, $tx['sujet'], $tx['corps'], $vFin['lien'], true);
+ok('aperçu : data:image/png du logo, aucun cid:', str_contains($ap, 'src="data:image/png;base64,' . base64_encode((string) file_get_contents($lJ['chemin'])) . '"') && !str_contains($ap, 'cid:'));
+
+// Lien sans ligne à lui : le bouton après le corps (le lien est déjà dans le texte).
+$hb = wsm_ai_email_html($hab, 'S', "Bonjour,\n\nDétail : https://x.test/conso\n\nL'équipe Trooper", 'https://x.test/conso');
+ok('bouton sans ligne exacte : bouton après le corps, lien cliquable dans le texte', substr_count($hb, 'href="https://x.test/conso"') === 2
+    && strpos($hb, 'Détail : <a') < strrpos($hb, 'href="https://x.test/conso"'));
+$hn = wsm_ai_email_html($hab, 'S', "Lien : javascript:alert(1)\nhttps://ok.test/a.", 'javascript:alert(1)');
+ok('bouton : seulement http(s), ponctuation finale hors du lien', !str_contains($hn, 'href="javascript') && str_contains($hn, 'href="https://ok.test/a"'));
+
+// Une marque sans rien : couleurs Trooper, nom en texte, l'e-mail part (Review Focus 1).
+$idV = wsm_ai_firma_creer($pdo, 'Studio Vide', 'vide@exemple.test', 'essai');
+$fV = wsm_ai_firma($pdo, $idV);
+$hv = wsm_ai_email_habillage($pdo, 'solde_bas', ['firma' => $fV]);
+ok('marque vide : #3D5AFE, texte blanc, sans logo', $hv['couleur'] === '#3D5AFE' && $hv['texte_bouton'] === '#FFFFFF' && $hv['logo'] === null && $hv['nom'] === 'Studio Vide', $hv);
+$r = wsm_ai_email($pdo, 'solde_bas', 'vide@exemple.test', ['entreprise' => 'Studio Vide', 'solde' => '8,00', 'seuil' => '10,00', 'lien' => 'https://x.test/recharge'], ['firma' => $fV]);
+$m = $dernier();
+ok('marque vide : envoyé, nom en texte, pas de cid:logo, aucune image', $r === true && str_contains($m['html'], 'Studio Vide') && !str_contains($m['html'], 'cid:logo') && $m['images'] === []);
+ok('marque vide : #3D5AFE dans le HTML', str_contains($m['html'], '#3D5AFE'));
+
+// Entreprise sans marque (marque_id = 0) et marque disparue : Trooper.
+ok('sans marque : Trooper', wsm_ai_email_habillage($pdo, 'solde_bas', ['firma' => ['id' => 0, 'nom' => 'X', 'marque_id' => 0]])['nom'] === 'Trooper');
+ok('marque inconnue : Trooper', wsm_ai_email_habillage($pdo, 'solde_bas', ['marque_id' => 999999])['nom'] === 'Trooper');
+// Une couleur de charte abîmée en base : le défaut.
+$pdo->prepare("UPDATE wsm_ai_chartes SET couleurs_json = ? WHERE marque_id = ?")->execute(['[{"hex":"red;background:url(x)"}]', $mJ]);
+ok('couleur abîmée : #3D5AFE', wsm_ai_email_habillage($pdo, 'essai_fin', ['firma' => $fJ])['couleur'] === '#3D5AFE');
+$charte($mJ, ['#FFD400', '#111111']);
+
+// Marque « trooper » : même avec une entreprise, gabarit Trooper.
+$ht = wsm_ai_email_habillage($pdo, 'connexion', ['firma' => $fJ]);
+ok('trooper : nom Trooper, #3D5AFE, blanc, sans logo', $ht['nom'] === 'Trooper' && $ht['couleur'] === '#3D5AFE' && $ht['texte_bouton'] === '#FFFFFF' && $ht['logo'] === null, $ht);
+$r = wsm_ai_email($pdo, 'connexion', 'jaune@exemple.test', ['lien' => 'https://x.test/l?j=abc'], []);
+$m = $dernier();
+ok('trooper : envoyé, sans cid:logo, bouton Se connecter', $r === true && !str_contains($m['html'], 'cid:logo') && str_contains($m['html'], '>' . wsm_ai_t('Se connecter') . '</a>'));
+
+// Marque invitante : celle de ctx.marque_id.
+$hi = wsm_ai_email_habillage($pdo, 'marque_invitation', ['marque_id' => $mJ]);
+ok('invitante : la marque qui invite', $hi['nom'] === 'Fleurs « Jaune » & Co' && $hi['couleur'] === '#FFD400' && $hi['pied'] === '', $hi);
+
+// Repli du logo : principal en WebP (refusé), clair en PNG.
+$idW = wsm_ai_firma_creer($pdo, 'Logo WebP', 'webp@exemple.test', 'essai');
+$fW = wsm_ai_firma($pdo, $idW);
+$logo((int) $fW['marque_id'], 'logo_principal', 'RIFF0000WEBPVP8 ', 'webp', 'image/webp');
+$lC = $logo((int) $fW['marque_id'], 'logo_clair', $pngImg(80, 30), 'png', 'image/png');
+ok('logo : principal WebP illisible écarté, clair PNG pris', (wsm_ai_email_habillage($pdo, 'essai_fin', ['firma' => $fW])['logo']['chemin'] ?? '') === $lC['chemin']);
+unlink($lC['chemin']);
+ok('logo : fichier absent, nom en texte', wsm_ai_email_habillage($pdo, 'essai_fin', ['firma' => $fW])['logo'] === null);
+// La médiathèque range les logos en WebP quand GD le sait : converti en PNG pour l'e-mail, dans le cache privé.
+$imW = imagecreatetruecolor(90, 30); imagefilledrectangle($imW, 0, 0, 89, 29, 0xAA3311);
+ob_start(); imagewebp($imW); $webp = (string) ob_get_clean();
+$lW = $logo((int) $fW['marque_id'], 'logo_principal', $webp, 'webp', 'image/webp');
+$hw = wsm_ai_email_habillage($pdo, 'essai_fin', ['firma' => $fW]);
+$cw = (string) ($hw['logo']['chemin'] ?? '');
+ok('logo WebP : converti en PNG dans le cache privé, même taille', $cw !== '' && str_starts_with($cw, $mediaDir . '/cache-email/') && $hw['logo']['mime'] === 'image/png'
+    && getimagesize($cw)[2] === IMAGETYPE_PNG && getimagesize($cw)[0] === 90, $hw['logo']);
+// Un SVG (jamais rendu sur le serveur) : écarté.
+$logo((int) $fW['marque_id'], 'logo_principal', '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>', 'png', 'image/png');
+ok('logo SVG : écarté, nom en texte', wsm_ai_email_habillage($pdo, 'essai_fin', ['firma' => $fW])['logo'] === null);
+
+// Logo de plus de 200 Ko : réduit à 400 px dans le cache privé, refait quand le logo change.
+$idG = wsm_ai_firma_creer($pdo, 'Gros Logo', 'gros@exemple.test', 'essai');
+$fG = wsm_ai_firma($pdo, $idG);
+$gros = $pngImg(700, 400, true);
+$lG = $logo((int) $fG['marque_id'], 'logo_principal', $gros, 'png', 'image/png');
+$hg = wsm_ai_email_habillage($pdo, 'essai_fin', ['firma' => $fG]);
+$cg = (string) ($hg['logo']['chemin'] ?? '');
+ok('gros logo : plus de 200 Ko au départ', strlen($gros) > 200 * 1024, strlen($gros));
+ok('gros logo : copie réduite dans le dossier privé des médias', $cg !== '' && $cg !== $lG['chemin'] && str_starts_with($cg, $mediaDir . '/') && is_file($cg), $cg);
+ok('gros logo : 400 px de large, PNG', $cg !== '' && getimagesize($cg)[0] === 400 && $hg['logo']['mime'] === 'image/png');
+ok('gros logo : le cache resservi tel quel', (wsm_ai_email_habillage($pdo, 'essai_fin', ['firma' => $fG])['logo']['chemin'] ?? '') === $cg);
+touch($lG['chemin'], time() + 10); clearstatcache();
+$cg2 = (string) (wsm_ai_email_habillage($pdo, 'essai_fin', ['firma' => $fG])['logo']['chemin'] ?? '');
+ok('gros logo : refait quand le fichier change, l\'ancien effacé', $cg2 !== '' && $cg2 !== $cg && is_file($cg2) && !is_file($cg), [$cg, $cg2]);
+
+// Noms hostiles (Review Focus 4) : échappés dans le HTML, tels quels dans le texte.
+$idH = wsm_ai_firma_creer($pdo, 'A<script>&B', 'hostile@exemple.test', 'essai');
+$fH = wsm_ai_firma($pdo, $idH);
+$vH = ['entreprise' => 'A<script>&B', 'date' => '3 janv. 2027', 'lien' => 'https://x.test/abo'];
+$r = wsm_ai_email($pdo, 'essai_fin', 'hostile@exemple.test', $vH, ['firma' => $fH]);
+$m = $dernier();
+ok('hostile : nom de la marque échappé dans le HTML', $r === true && str_contains($m['html'], 'A&lt;script&gt;&amp;B'));
+ok('hostile : aucune balise <script> dans le HTML', !str_contains($m['html'], '<script'));
+ok('hostile : tel quel dans le texte', str_contains($m['body'], 'A<script>&B') && $m['body'] === wsm_ai_email_textes($pdo, 'essai_fin', $vH)['corps']);
+$hh = wsm_ai_email_html(wsm_ai_email_habillage($pdo, 'essai_fin', ['firma' => $fH]), 'Sujet <b>&', "x\"><img src=x onerror=alert(1)>\nhttps://x.test/?a=\"><b>", null);
+ok('hostile : corps et sujet échappés, lien compris', !str_contains($hh, '<img src=x') && !str_contains($hh, '<b>') && str_contains($hh, 'Sujet &lt;b&gt;&amp;'));
+
+// Budget avec un poste : Troop dans l'humeur du budget.
+$pdo->prepare("INSERT INTO wsm_ai_postes (firma_id, agent_kod, statut, origine, credits_mois) VALUES (?, 'acheteur', 'actif', 'essai', 100)")->execute([$idJ]);
+$pA = wsm_ai_poste($pdo, $idJ, (int) $pdo->lastInsertId());
+$pdo->prepare("INSERT INTO wsm_ai_conso (firma_id, agent_kod, mois, credits) VALUES (?, 'acheteur', ?, 85)")->execute([$idJ, date('Y-m')]);
+$hum = wsm_ai_budget($pdo, $fJ, $pA)['humeur'];
+$hb = wsm_ai_email_habillage($pdo, 'budget', ['firma' => $fJ, 'poste' => $pA]);
+ok('budget : humeur au-delà de H1', $hum > 1, $hum);
+ok('budget : Troop = PNG du poste dans son humeur', $hb['troop'] !== null && str_ends_with($hb['troop']['chemin'], "/obrazy/postes-png/acheteur-h$hum.png") && is_file($hb['troop']['chemin']) && $hb['troop']['mime'] === 'image/png', $hb['troop']);
+ok('budget : nom de l\'agent', $hb['agent'] === $pA['agent']['nom'] && $hb['agent'] !== '', $hb['agent']);
+$vB = ['seuil' => 80, 'agent' => $pA['agent']['nom'], 'detail' => 'Acheteur : 85 % du budget utilisé.', 'lien' => 'https://x.test/conso'];
+$r = wsm_ai_email($pdo, 'budget', 'jaune@exemple.test', $vB, ['firma' => $fJ, 'poste' => $pA]);
+$m = $dernier();
+ok('budget : cid:troop à 120 px', $r === true && (bool) preg_match('/<img[^>]+src="cid:troop"[^>]+width="120"/', $m['html']));
+ok('budget : images logo et troop', array_column($m['images'], 'cid') === ['logo', 'troop'], $m['images']);
+ok('budget : nom de l\'agent dans le HTML', str_contains($m['html'], htmlspecialchars($pA['agent']['nom'], ENT_QUOTES)));
+ok('budget : related porte Troop', str_contains(wsm_mail_body($m), 'Content-ID: <troop>'));
+ok('budget : bouton Voir la consommation après le corps', str_contains($m['html'], '>' . wsm_ai_t('Voir la consommation') . '</a>'));
+ok('budget : texte = T2', $m['body'] === wsm_ai_email_textes($pdo, 'budget', $vB)['corps']);
+// Le poste « commercial » a un dessin à lui.
+$pdo->prepare("INSERT INTO wsm_ai_postes (firma_id, agent_kod, statut, origine, credits_mois) VALUES (?, 'commercial', 'actif', 'essai', 100)")->execute([$idJ]);
+$pCo = wsm_ai_poste($pdo, $idJ, (int) $pdo->lastInsertId());
+ok('budget : commercial, commercial-fr.png', str_ends_with((string) (wsm_ai_email_habillage($pdo, 'budget', ['firma' => $fJ, 'poste' => $pCo])['troop']['chemin'] ?? ''), '/postes-png/commercial-fr.png'));
+// agents_prets sans poste : Troop assistant de direction, ravi.
+$hp = wsm_ai_email_habillage($pdo, 'agents_prets', ['firma' => $fJ]);
+ok('agents_prets sans poste : assistant-direction-h1.png, sans nom d\'agent', str_ends_with((string) ($hp['troop']['chemin'] ?? ''), '/postes-png/assistant-direction-h1.png') && $hp['agent'] === '', $hp['troop']);
+ok('type sans troop : pas de Troop même avec un poste', wsm_ai_email_habillage($pdo, 'solde_bas', ['firma' => $fJ, 'poste' => $pA])['troop'] === null);
+$ap = wsm_ai_email_html($hb, 'S', 'Corps', null, true);
+ok('aperçu : Troop en data:', str_contains($ap, 'src="data:image/png;base64,' . base64_encode((string) file_get_contents($hb['troop']['chemin'])) . '"'));
+
+// Logo effacé entre la file et l'envoi (Review Focus 3, avec T1) : l'e-mail part sans lui.
+$lE = $logo((int) $fV['marque_id'], 'logo_principal', $pngImg(120, 40), 'png', 'image/png');
+$corpsEnvoye = null;
+wsm_mail_transport(function (array $mm) use (&$captured, &$corpsEnvoye, $lE) {
+    @unlink($lE['chemin']);                 // supprimé après la mise en file, avant la lecture des images
+    $corpsEnvoye = wsm_mail_body($mm);
+    $captured[] = $mm; return [true, ''];
+});
+$r = wsm_ai_email($pdo, 'solde_bas', 'vide@exemple.test', ['entreprise' => 'Studio Vide', 'solde' => '8,00', 'seuil' => '10,00', 'lien' => 'https://x.test/recharge'], ['firma' => $fV]);
+$m = $dernier();
+ok('logo effacé : la file portait le logo', str_contains($m['html'], 'cid:logo') && count($m['images']) === 1);
+ok('logo effacé : envoyé sans image, sans erreur', $r === true && is_string($corpsEnvoye) && !str_contains($corpsEnvoye, 'Content-ID') && str_contains($corpsEnvoye, 'text/html'));
+wsm_mail_transport(function (array $mm) use (&$captured) { $captured[] = $mm; return [true, '']; });
+
+// Échec de la mise en page : texte seul, toujours vrai.
+$GLOBALS['wsm_ai_email_casse'] = true;
+$journal = ini_set('error_log', "$tmp/php.log");
+$vC = ['lien' => 'https://x.test/l?j=casse'];
+$r = wsm_ai_email($pdo, 'connexion', 'casse@exemple.test', $vC, ['firma' => $fJ]);
+$m = $dernier();
+unset($GLOBALS['wsm_ai_email_casse']);
+ini_set('error_log', (string) $journal);
+ok('gabarit cassé : envoyé en texte seul, vrai', $r === true && ($m['html'] ?? '') === '' && $m['images'] === [] && $m['body'] === wsm_ai_email_textes($pdo, 'connexion', $vC)['corps']);
+ok('gabarit cassé : text/plain', str_starts_with(wsm_mail_headers($m)['Content-Type'], 'text/plain'));
+ok('gabarit cassé : la cause est journalisée', str_contains((string) @file_get_contents("$tmp/php.log"), 'mise en page'));
+
+// Même clé que wsm_ai_mail : un événement ne part qu'une fois ; mêmes champs de file.
+$n0 = count($captured);
+$r1 = wsm_ai_email($pdo, 'connexion', 'cle@exemple.test', ['lien' => 'https://x.test/k'], [], 'e2e:cle1');
+$r2 = wsm_ai_email($pdo, 'connexion', 'cle@exemple.test', ['lien' => 'https://x.test/k'], [], 'e2e:cle1');
+ok('clé : premier vrai, second faux, un seul envoi', $r1 === true && $r2 === false && count($captured) === $n0 + 1);
+$row = $pdo->query("SELECT template_code, event_key, actor, status FROM wsm_messages WHERE event_key = 'trooper:e2e:cle1'")->fetch(PDO::FETCH_ASSOC);
+ok('clé : file comme wsm_ai_mail (trooper, trooper:<clé>, wyslana)', $row && $row['template_code'] === 'trooper' && $row['actor'] === 'trooper' && $row['status'] === 'wyslana', $row);
+ok('adresse invalide : faux, comme wsm_ai_mail', wsm_ai_email($pdo, 'connexion', 'pas-une-adresse', ['lien' => 'https://x.test/k']) === false);
+ok('type inconnu : faux, sans exception', wsm_ai_email($pdo, 'inconnu', 'a@b.test', []) === false);
+
 echo "\n$pass réussis, $fail échoués\n";
 exit($fail ? 1 : 0);

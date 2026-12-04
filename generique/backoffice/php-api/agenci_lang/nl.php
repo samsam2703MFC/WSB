@@ -1706,4 +1706,8 @@ Het Trooper-team',
     'Rien n\'a été envoyé. Les SMS partent seulement si vous approuvez, et seulement ceux qui sont cochés.' => 'Er is niets verzonden. Sms\'en gaan alleen weg als u goedkeurt, en alleen de aangevinkte.',
     'SMS à envoyer' => 'Te versturen sms\'en',
     'Texte du SMS ({nom} sera remplacé par le nom du contact)' => 'Tekst van de sms ({nom} wordt vervangen door de naam van het contact)',
+    'Accepter l\'invitation' => 'Uitnodiging accepteren',
+    'Confirmer mon adresse' => 'Mijn adres bevestigen',
+    'Voir la consommation' => 'Verbruik bekijken',
+    'Ouvrir mon espace' => 'Mijn omgeving openen',
 ];
