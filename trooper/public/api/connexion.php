@@ -1,12 +1,14 @@
 <?php
 // La connexion par code SMS (lot 3 du socle, Task 1 ; src/connexion_sms.php). Un geste par écran :
 //   POST {op: 'code', telephone}            → {message} : toujours le même, que le numéro ait accès ou non ; le code part
-//                                             après la réponse (sa durée ne dit rien du numéro). 422 : un numéro illisible.
+//                                             après la réponse (sa durée ne dit rien du numéro). 422 : un numéro illisible,
+//                                             ou sans indicatif ni 0 en tête (TR_TEL_SANS_INDICATIF, T1-8).
 //   POST {op: 'verifier', telephone, code, retour?}
 //                                           → {comptes: [{client_id, client, profil}]} : les comptes de ce numéro. Un seul :
 //                                             la session s'ouvre tout de suite ({connecte, moi, client, retour}) ;
 //                                             plusieurs : le choix, à usage unique, gardé 5 minutes (cookie troop_c).
-//                                             401 : code faux, échu, ou 5 essais passés.
+//                                             401 : code faux, échu, 5 essais passés, ou 20 essais faux de cette adresse
+//                                             en une heure. Toute réponse met TR_SMS_VERIFIER_DUREE (T1-7).
 //   POST {op: 'choisir', client_id, retour?} → ouvre la session chez ce client ({connecte, moi, client, retour}). 401 : pas
 //                                             de choix en cours (échu, déjà pris) ; 403 : un client hors de la liste.
 //   retour : où la page allait (?retour=/admin/), rendu s'il est un chemin de ce site (tr_chemin_retour), '' sinon.
@@ -27,21 +29,27 @@ tr_api(function () {
         $op = (string) ($in['op'] ?? '');
         if ($op === 'deconnexion') { tr_deconnecter(); tr_json(['connecte' => false]); }
         if ($op === 'code') {
-            $tel = tr_tel_normaliser((string) ($in['telephone'] ?? ''));
-            if ($tel === '') tr_erreur('Numéro de portable illisible.', 422);
+            $saisi = (string) ($in['telephone'] ?? '');
+            $tel = tr_tel_normaliser($saisi);
+            if ($tel === '') tr_erreur(tr_tel_sans_indicatif($saisi) ? TR_TEL_SANS_INDICATIF : 'Numéro de portable illisible.', 422);
             $ip = tr_ip_client();
             tr_json_puis(['message' => TR_SMS_MESSAGE], fn() => tr_sms_code_demander('connexion', $tel, $ip));
         }
         if ($op === 'verifier') {
+            // Une durée fixe, jusqu'à un instant cible (pas une pause de plus) : qu'un code soit en cours ou non pour ce
+            // numéro, juste ou faux, la réponse ne se mesure pas (T1-7).
+            $fin = microtime(true) + TR_SMS_VERIFIER_DUREE;
             $tel = tr_tel_normaliser((string) ($in['telephone'] ?? ''));
             $comptes = tr_sms_code_verifier('connexion', $tel, (string) ($in['code'] ?? ''), tr_ip_client()) ? tr_comptes_du_tel($tel) : [];
-            if (!$comptes) { usleep(300000); tr_erreur('Code faux ou expiré.', 401); }
+            if (!$comptes) { tr_attendre_jusqua($fin); tr_erreur('Code faux ou expiré.', 401); }
             $liste = array_map(static fn($c) => ['client_id' => $c['client_id'], 'client' => $c['client'], 'profil' => $c['profil']], $comptes);
             if (count($comptes) === 1) {
                 tr_session_ouvrir($comptes[0]['client_id'], $comptes[0]['personne_id']);
+                tr_attendre_jusqua($fin);
                 $ouverte(['comptes' => $liste, 'retour' => $retour]);
             }
             tr_choix_ouvrir($tel);
+            tr_attendre_jusqua($fin);
             tr_json(['comptes' => $liste]);
         }
         if ($op === 'choisir') {

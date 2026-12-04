@@ -31,10 +31,11 @@
   const PROFILS_CX = { pdg: 'Dirigeant', consultant: 'Consultant', franchise: 'Franchisé' };
   // retour : où la page allait (?retour=/admin/, le lien du back office) ; le serveur le rend s'il est un chemin de ce site.
   const CX = { tel: '', retour: new URLSearchParams(location.search).get('retour') || '' };
-  // Le numéro tel que le serveur le lit (chiffres E.164, l'indicatif 32 pour « 0470… »), pour l'afficher.
+  // Le numéro tel que le serveur le lit (chiffres E.164, l'indicatif 32 pour « 0470… »), pour l'afficher ; null : sans
+  // « + », sans 00 et sans 0 en tête (« 600 000 000 »), son pays ne se devine pas (T1-8). Il part avec son « + ».
   function telChiffres(t) {
     const b = String(t || '').trim(); let d = b.replace(/\D+/g, '');
-    if (!b.startsWith('+')) { if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '32' + d.slice(1); }
+    if (!b.startsWith('+')) { if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '32' + d.slice(1); else if (d) return null; }
     return /^[1-9]\d{7,14}$/.test(d) ? d : '';
   }
   function telLisible(d) { return d.length === 11 && d.startsWith('32') ? `+32 ${d.slice(2, 5)} ${d.slice(5, 7)} ${d.slice(7, 9)} ${d.slice(9)}` : '+' + d; }
@@ -66,9 +67,9 @@
     $('#cx-form').onsubmit = async (e) => {
       e.preventDefault();
       const d = telChiffres($('#cx-tel').value);
-      if (!d) { $('#cx-msg').className = 'err'; $('#cx-msg').textContent = 'Ce numéro est illisible.'; return; }
+      if (!d) { $('#cx-msg').className = 'err'; $('#cx-msg').textContent = d === null ? "Ajoutez l'indicatif du pays, par exemple +48." : 'Ce numéro est illisible.'; return; }
       cxOccupe(e.target, true);
-      const r = await cxPost({ op: 'code', telephone: d }).catch(() => ({ ok: false, j: {} }));
+      const r = await cxPost({ op: 'code', telephone: '+' + d }).catch(() => ({ ok: false, j: {} }));
       cxOccupe(e.target, false);
       if (!r.ok) { $('#cx-msg').className = 'err'; $('#cx-msg').textContent = r.j.erreur || 'Le serveur ne répond pas. Réessaie.'; return; }
       CX.tel = d;
@@ -87,7 +88,7 @@
       const code = champ.value.replace(/\D+/g, '');
       if (code.length !== 6) { $('#cx-msg').textContent = 'Le code a 6 chiffres.'; return; }
       cxOccupe($('#cx-form'), true);
-      const r = await cxPost({ op: 'verifier', telephone: CX.tel, code, retour: CX.retour }).catch(() => ({ ok: false, j: {} }));
+      const r = await cxPost({ op: 'verifier', telephone: '+' + CX.tel, code, retour: CX.retour }).catch(() => ({ ok: false, j: {} }));
       cxOccupe($('#cx-form'), false);
       if (!r.ok) { $('#cx-msg').textContent = r.j.erreur || 'Le serveur ne répond pas. Réessaie.'; champ.value = ''; champ.focus(); humeur('non'); return; }
       if (r.j.connecte) return cxEntre(r.j.retour);
@@ -96,7 +97,7 @@
     $('#cx-form').onsubmit = (e) => { e.preventDefault(); valider(); };
     champ.oninput = () => { if (champ.value.replace(/\D+/g, '').length === 6) valider(); };
     $('#cx-renvoyer').onclick = async () => {
-      const r = await cxPost({ op: 'code', telephone: CX.tel }).catch(() => ({ ok: false, j: {} }));
+      const r = await cxPost({ op: 'code', telephone: '+' + CX.tel }).catch(() => ({ ok: false, j: {} }));
       cxCode(r.ok ? (r.j.message || message) : message, r.ok ? '' : (r.j.erreur || 'Le serveur ne répond pas. Réessaie.'));
     };
     $('#cx-changer').onclick = () => cxTelephone('');

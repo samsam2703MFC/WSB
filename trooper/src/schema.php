@@ -114,7 +114,8 @@ const TR_TABLES = [
     // console (l'exploitant, Task 2), choix (l'empreinte du choix du compte, après le bon code). expire : un instant.
     "CREATE TABLE IF NOT EXISTS ai_tro_sms_codes (id INTEGER PRIMARY KEY AUTO_INCREMENT, telephone VARCHAR(20) NOT NULL, but VARCHAR(12) NOT NULL,
         empreinte VARCHAR(64) NOT NULL, essais INTEGER NOT NULL DEFAULT 0, expire INTEGER NOT NULL, ip VARCHAR(45) NOT NULL DEFAULT '', cree DATETIME)",
-    // Les freins des envois (lot 3) : un compteur par numéro (tel) et par adresse (ip), sur une fenêtre qui commence à debut.
+    // Les freins (lot 3, TR_SMS_FREINS) : un compteur par sorte (tel_ip, ip, tel, verifier) et par clé en empreinte, sur
+    // une fenêtre qui commence à debut.
     "CREATE TABLE IF NOT EXISTS ai_tro_sms_freins (sorte VARCHAR(12) NOT NULL, cle VARCHAR(64) NOT NULL, compte INTEGER NOT NULL, debut INTEGER NOT NULL,
         PRIMARY KEY (sorte, cle))",
 ];

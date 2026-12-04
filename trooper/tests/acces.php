@@ -76,7 +76,7 @@ function dernier_code(string $tel): string {
     return $l && preg_match('/\b(\d{6})\b/', (string) end($l)['message'], $m) ? $m[1] : '';
 }
 /** Se connecter par code SMS, comme à l'écran : le code demandé, lu dans le SMS parti, vérifié ; un numéro chez
- *  plusieurs clients choisit ensuite son compte ($client). Les freins (3 codes par numéro en 15 minutes) repartent de
+ *  plusieurs clients choisit ensuite son compte ($client). Les freins (TR_SMS_FREINS) repartent de
  *  zéro d'abord : ils sont éprouvés dans connexion_sms.php. Rend [code, json] de la dernière étape. */
 function connecter(string $qui, string $tel, ?int $client = null): array {
     tr_q_brut('DELETE FROM ai_tro_sms_freins');

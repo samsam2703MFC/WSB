@@ -2,11 +2,13 @@
 // ============================================================================
 //  Trooper — la connexion par code SMS (lot 3 du socle, Task 1, 04/12/2026) : le téléphone, un code à 6 chiffres
 //  (300 s, 5 essais, jamais en clair en base, le dernier seul vaut), le choix du compte quand le numéro est chez
-//  plusieurs clients, la session personne + client (expire : un instant UTC, L2-R32). Freins : 3 envois par numéro en
-//  15 minutes, 20 par adresse en une heure ; la même réponse, numéro connu ou non. L2-R28 : trois clients A, B, C, un
-//  client ne peut ni bloquer ni sonder la connexion d'un autre. Sans réseau : SQLite, faux SMSAPI (faux_smsapi.php,
-//  journal FAUX_SMS_JOURNAL), vraies pages (php -S). Ports 18982 (le site), 18983 (le faux SMSAPI), 18984 (une
-//  plateforme d'un seul client).
+//  plusieurs clients, la session personne + client (expire : un instant UTC, L2-R32). Freins (T1-7) : 3 envois par
+//  numéro et par adresse en 15 minutes, 20 par adresse en une heure, 10 SMS par numéro en une heure, 20 essais faux de
+//  verifier par adresse en une heure, une IPv6 par son /64 ; la même réponse, numéro connu ou non, et verifier en une
+//  durée fixe. Les essais, le code juste et le choix tiennent en parallèle (30 processus). Un numéro sans indicatif ni
+//  0 en tête est refusé (T1-8). L2-R28 : trois clients A, B, C, un client ne peut ni bloquer ni sonder la connexion
+//  d'un autre. Sans réseau : SQLite, faux SMSAPI (faux_smsapi.php, journal FAUX_SMS_JOURNAL), vraies pages (php -S).
+//  Ports 18982 (le site), 18983 (le faux SMSAPI), 18984 (une plateforme d'un seul client).
 //      php trooper/tests/connexion_sms.php
 // ============================================================================
 declare(strict_types=1);
@@ -95,7 +97,7 @@ $dernierCookie = '';
 $connecterEtChoisir = function (string $tel, int $client) use ($post, $get, $dernierCode, &$dernierCookie): array {
     $post('/api/connexion.php', ['op' => 'code', 'telephone' => $tel]);
     $chiffres = tr_tel_normaliser($tel);
-    $v = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => $chiffres, 'code' => $dernierCode($chiffres)]);
+    $v = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '+' . $chiffres, 'code' => $dernierCode($chiffres)]);
     $poses = $v[2];
     if (!isset($poses['troop_s'])) $poses = $post('/api/connexion.php', ['op' => 'choisir', 'client_id' => $client], 'troop_c=' . ($poses['troop_c'] ?? ''))[2];
     $dernierCookie = 'troop_s=' . ($poses['troop_s'] ?? '');
@@ -123,7 +125,7 @@ ok('… une seule ligne pour ce numéro, son empreinte et son échéance (300 s)
     && strlen((string) $l[0]['empreinte']) === 64 && abs((int) $l[0]['expire'] - (time() + 300)) < 30);
 $illisible = $post('/api/connexion.php', ['op' => 'code', 'telephone' => 'pas un numéro']);
 ok('un numéro illisible : refusé (422), sans rien dire d\'un compte', $illisible[0] === 422 && !isset($illisible[1]['message']), json_encode($illisible, JSON_UNESCAPED_UNICODE));
-for ($i = 0; $i < 5; $i++) $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '32470000001', 'code' => '000000']);
+for ($i = 0; $i < 5; $i++) $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '+32470000001', 'code' => '000000']);
 $dernierPasse = false;
 $verifierAncienCode = function () use ($post, $dernierCode, &$dernierPasse): ?bool {
     $post('/api/connexion.php', ['op' => 'code', 'telephone' => '+32 470 00 00 02']);
@@ -131,22 +133,22 @@ $verifierAncienCode = function () use ($post, $dernierCode, &$dernierPasse): ?bo
     $post('/api/connexion.php', ['op' => 'code', 'telephone' => '+32 470 00 00 02']);
     $neuf = $dernierCode('32470000002');
     if ($ancien === '' || $ancien === $neuf) return null;
-    $r = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '32470000002', 'code' => $ancien]);
-    $dernierPasse = isset($post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '32470000002', 'code' => $neuf])[1]['comptes']);
+    $r = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '+32470000002', 'code' => $ancien]);
+    $dernierPasse = isset($post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '+32470000002', 'code' => $neuf])[1]['comptes']);
     return isset($r[1]['comptes']);
 };
 ok('un ancien code juste est refusé après un nouvel envoi', $verifierAncienCode() === false);
 ok('… le dernier code, lui, passe', $dernierPasse);
-ok('5 essais faux : le bon code ne passe plus', !isset($post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '32470000001', 'code' => $code])[1]['comptes']));
+ok('5 essais faux : le bon code ne passe plus', !isset($post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '+32470000001', 'code' => $code])[1]['comptes']));
 // nouveau code, juste :
-$post('/api/connexion.php', ['op' => 'code', 'telephone' => '32470000001']);
+$post('/api/connexion.php', ['op' => 'code', 'telephone' => '+32470000001']);
 $codeJuste = $dernierCode('32470000001');
-$verif = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '32470000001', 'code' => $codeJuste]);
+$verif = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '+32470000001', 'code' => $codeJuste]);
 ok('deux comptes proposés', count($verif[1]['comptes']) === 2);
 ok('… leurs noms et le profil de la personne chez chacun, pas encore de session', array_column($verif[1]['comptes'], 'client') === ['Client 1', $nomA]
     && array_column($verif[1]['comptes'], 'profil') === ['consultant', 'franchise'] && !isset($verif[2]['troop_s']) && isset($verif[2]['troop_c']),
     json_encode($verif, JSON_UNESCAPED_UNICODE));
-ok('le code juste ne sert qu\'une fois', !isset($post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '32470000001', 'code' => $codeJuste])[1]['comptes']));
+ok('le code juste ne sert qu\'une fois', !isset($post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '+32470000001', 'code' => $codeJuste])[1]['comptes']));
 $choisir = fn(int $c) => $post('/api/connexion.php', ['op' => 'choisir', 'client_id' => $c], 'troop_c=' . ($verif[2]['troop_c'] ?? ''));
 $cookieChoisi = '';
 $etatApres = function (array $r) use ($get, &$cookieChoisi): array {
@@ -159,10 +161,10 @@ ok('le choix ouvre la session du bon client', $apres['client_id'] === 2);
 ok('… avec la personne de ce client (franchisé chez A), l\'appli s\'ouvre', $apres['profil'] === 'franchise' && $apres['etat'] === 200, json_encode($apres));
 ok('le choix ne sert qu\'une fois', $choisir(1)[0] === 401);
 $verifierApres = function (int $s) use ($post, $dernierCode): ?bool {
-    $post('/api/connexion.php', ['op' => 'code', 'telephone' => '32470000001']);
+    $post('/api/connexion.php', ['op' => 'code', 'telephone' => '+32470000001']);
     $c = $dernierCode('32470000001');
     tr_q_brut("UPDATE ai_tro_sms_codes SET expire = expire - ? WHERE telephone = '32470000001' AND but = 'connexion'", [$s]);
-    return $c === '' ? null : isset($post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '32470000001', 'code' => $c])[1]['comptes']);
+    return $c === '' ? null : isset($post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '+32470000001', 'code' => $c])[1]['comptes']);
 };
 ok('expiré après 300 s', $verifierApres(301) === false);
 $freinsVieillir(3601);
@@ -171,18 +173,20 @@ ok('… encore bon à 290 s', $verifierApres(290) === true);
 echo "Les freins\n";
 $freinsVieillir(3601);
 $avant = count($sms());
-for ($i = 0; $i < 4; $i++) $r4 = $post('/api/connexion.php', ['op' => 'code', 'telephone' => '32470000001']);
-ok('4e envoi en 15 min freiné', count($sms()) === 3 + $avant);
+for ($i = 0; $i < 4; $i++) $r4 = $post('/api/connexion.php', ['op' => 'code', 'telephone' => '+32470000001'], '', '192.0.2.40');
+ok('4e envoi en 15 min vers un numéro, d\'une même adresse : freiné', count($sms()) === 3 + $avant);
 ok('… sans le dire (la même réponse)', $r4[0] === 200 && ($r4[1]['message'] ?? '') === $r1[1]['message']);
+$post('/api/connexion.php', ['op' => 'code', 'telephone' => '+32470000001'], '', '192.0.2.41');
+ok('… d\'une autre adresse, il part (T1-7 : 3 par numéro et par adresse)', count($sms()) === 4 + $avant);
 $freinsVieillir(901);
-$post('/api/connexion.php', ['op' => 'code', 'telephone' => '32470000001']);
-ok('… un quart d\'heure plus tard, il repart', count($sms()) === 4 + $avant);
+$post('/api/connexion.php', ['op' => 'code', 'telephone' => '+32470000001'], '', '192.0.2.40');
+ok('… un quart d\'heure plus tard, il repart de la première', count($sms()) === 5 + $avant);
 $freinsVieillir(3601);
 $avant = count($sms());
 for ($i = 0; $i < 20; $i++) $post('/api/connexion.php', ['op' => 'code', 'telephone' => sprintf('0470 00 01 %02d', $i)], '', '192.0.2.77');   // inconnus
-$post('/api/connexion.php', ['op' => 'code', 'telephone' => '32470000002'], '', '192.0.2.77');
+$post('/api/connexion.php', ['op' => 'code', 'telephone' => '+32470000002'], '', '192.0.2.77');
 ok('le 21e envoi d\'une même adresse en une heure : freiné, même vers un numéro connu', count($sms()) === $avant);
-$post('/api/connexion.php', ['op' => 'code', 'telephone' => '32470000002'], '', '192.0.2.78');
+$post('/api/connexion.php', ['op' => 'code', 'telephone' => '+32470000002'], '', '192.0.2.78');
 ok('… d\'une autre adresse, il part', count($sms()) === $avant + 1);
 $avant = count($sms());
 $m = tr_sms_code_demander('console', '32470000001', '192.0.2.5');
@@ -217,21 +221,21 @@ $cookiePdgC = $connecterEtChoisir('0470 00 00 33', $idC)['cookie'];
 ok('un seul compte : la session s\'ouvre dès le code (le dirigeant de B, celui de C)', ($get('/api/connexion.php', $cookiePdgB)[1]['client']['id'] ?? 0) === $idB
     && ($get('/api/connexion.php', $cookiePdgC)[1]['client']['id'] ?? 0) === $idC);
 // L2-R28, trois clients A, B, C ; 32470000001 est une personne de A
-$ajoutB = $adminPost($cookiePdgB, ['op' => 'personne', 'nom' => 'X', 'telephone' => '32470000001', 'profil' => 'equipe']);
-$ajoutNeuf = $adminPost($cookiePdgB, ['op' => 'personne', 'nom' => 'Y', 'telephone' => '32470000077', 'profil' => 'equipe']);
+$ajoutB = $adminPost($cookiePdgB, ['op' => 'personne', 'nom' => 'X', 'telephone' => '+32470000001', 'profil' => 'equipe']);
+$ajoutNeuf = $adminPost($cookiePdgB, ['op' => 'personne', 'nom' => 'Y', 'telephone' => '+32470000077', 'profil' => 'equipe']);
 ok('B ajoute le numéro de A : même réponse qu\'un numéro neuf', $ajoutB[0] === $ajoutNeuf[0] && array_keys($ajoutB[1]) === array_keys($ajoutNeuf[1]));
 ok('rien de A dans la réponse à B', !str_contains(json_encode($ajoutB), $nomA));
 // « equipe » n'est pas un profil (pdg, consultant, franchise) : les deux réponses ci-dessus sont le même refus de profil.
 // La même épreuve avec un profil valable, où l'ajout se fait vraiment :
-$ajoutB2 = $adminPost($cookiePdgB, ['op' => 'personne', 'nom' => 'X', 'telephone' => '32470000001', 'profil' => 'consultant', 'actif' => 1]);
-$ajoutNeuf2 = $adminPost($cookiePdgB, ['op' => 'personne', 'nom' => 'Y', 'telephone' => '32470000077', 'profil' => 'consultant', 'actif' => 1]);
+$ajoutB2 = $adminPost($cookiePdgB, ['op' => 'personne', 'nom' => 'X', 'telephone' => '+32470000001', 'profil' => 'consultant', 'actif' => 1]);
+$ajoutNeuf2 = $adminPost($cookiePdgB, ['op' => 'personne', 'nom' => 'Y', 'telephone' => '+32470000077', 'profil' => 'consultant', 'actif' => 1]);
 ok('… avec un profil valable : les deux ajouts passent (200), la même forme de réponse, rien de A', $ajoutB2[0] === 200 && $ajoutNeuf2[0] === 200
     && array_keys($ajoutB2[1]) === array_keys($ajoutNeuf2[1]) && !str_contains(json_encode($ajoutB2), $nomA), json_encode([$ajoutB2[0], $ajoutNeuf2[0], $ajoutB2[1]['erreur'] ?? '']));
-ok('la personne de A entre toujours chez A', $connecterEtChoisir('32470000001', $idA)['client_id'] === $idA);
+ok('la personne de A entre toujours chez A', $connecterEtChoisir('+32470000001', $idA)['client_id'] === $idA);
 $cookieA = $dernierCookie;
-ok('avant le code, aucun nom de client', !str_contains(json_encode($post('/api/connexion.php', ['op' => 'code', 'telephone' => '32470000001'])), $nomA));
+ok('avant le code, aucun nom de client', !str_contains(json_encode($post('/api/connexion.php', ['op' => 'code', 'telephone' => '+32470000001'])), $nomA));
 ok('C ne voit aucune personne de A ni de B', $personnesVuesPar($cookiePdgC) === [$personneC]);
-$v = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '32470000001', 'code' => $dernierCode('32470000001')]);
+$v = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '+32470000001', 'code' => $dernierCode('32470000001')]);
 $horsListe = $post('/api/connexion.php', ['op' => 'choisir', 'client_id' => $idC], 'troop_c=' . ($v[2]['troop_c'] ?? ''));
 ok('un client qui n\'est pas dans la liste du numéro : refusé, aucune session', count($v[1]['comptes'] ?? []) === 3 && $horsListe[0] === 403 && !isset($horsListe[2]['troop_s']),
     json_encode([$v[1], $horsListe[0], $horsListe[1]], JSON_UNESCAPED_UNICODE));
@@ -260,16 +264,16 @@ ok('« // », « /\\ », un schéma, un espace ou un caractère de contrôle, un
     array_filter(array_map('tr_chemin_retour', $mauvais)) === [], json_encode(array_filter(array_combine($mauvais, array_map('tr_chemin_retour', $mauvais)))));
 $freinsVieillir(3601);
 $verifierRetour = function (string $retour) use ($post, $dernierCode): array {
-    $post('/api/connexion.php', ['op' => 'code', 'telephone' => '32470000002']);
-    return $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '32470000002', 'code' => $dernierCode('32470000002'), 'retour' => $retour]);
+    $post('/api/connexion.php', ['op' => 'code', 'telephone' => '+32470000002']);
+    return $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '+32470000002', 'code' => $dernierCode('32470000002'), 'retour' => $retour]);
 };
 $unCompte = $verifierRetour('/admin/');
 ok('un seul compte : la session ouverte rend le retour (/admin/)', isset($unCompte[2]['troop_s']) && ($unCompte[1]['retour'] ?? null) === '/admin/',
     json_encode($unCompte[1], JSON_UNESCAPED_UNICODE));
 $horsSite = $verifierRetour('//evil.example/admin/');
 ok('… un autre site : la session s\'ouvre, le retour est vide (l\'appli)', isset($horsSite[2]['troop_s']) && ($horsSite[1]['retour'] ?? null) === '');
-$post('/api/connexion.php', ['op' => 'code', 'telephone' => '32470000001']);
-$v = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '32470000001', 'code' => $dernierCode('32470000001'), 'retour' => '/admin/']);
+$post('/api/connexion.php', ['op' => 'code', 'telephone' => '+32470000001']);
+$v = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '+32470000001', 'code' => $dernierCode('32470000001'), 'retour' => '/admin/']);
 $choix = $post('/api/connexion.php', ['op' => 'choisir', 'client_id' => $idA, 'retour' => '/admin/'], 'troop_c=' . ($v[2]['troop_c'] ?? ''));
 ok('plusieurs comptes : pas de retour avant le choix, puis le choix le rend', !isset($v[1]['retour']) && isset($choix[2]['troop_s'])
     && ($choix[1]['retour'] ?? null) === '/admin/', json_encode([$v[1], $choix[1]], JSON_UNESCAPED_UNICODE));
@@ -278,6 +282,100 @@ $admin = (string) file_get_contents(dirname(__DIR__) . '/public/admin/admin.js')
 ok('la page envoie ?retour= avec la vérification et le choix, et ne suit que le chemin rendu, de ce site',
     substr_count($app, 'retour: CX.retour') === 2 && substr_count($app, 'cxEntre(r.j.retour)') === 2 && str_contains($app, 'u.origin === location.origin'));
 ok('le back office y renvoie avec son adresse', str_contains($admin, 'href="../?retour=${encodeURIComponent(location.pathname'));
+
+echo "Les essais en parallèle (relecture, Important 1)\n";
+// 30 processus lancés ensemble (une barrière d'horloge) sur la base du test (TROOPER_CONFIG, hérité), chacun d'une
+// adresse à lui : la limite de 5 essais et l'usage unique du code et du choix tiennent.
+$enParallele = function (int $n, string $corps) use ($tmp): array {
+    $script = "$tmp/enfant-" . md5($corps) . '.php';
+    file_put_contents($script, "<?php\ndeclare(strict_types=1);\nrequire " . var_export(dirname(__DIR__) . '/src/tout.php', true) . ";\ntr_pdo();\n"
+        . "while (microtime(true) < (float) \$argv[1]) usleep(200);\n\$i = (int) \$argv[2];\n$corps\n");
+    $depart = microtime(true) + 1.5;
+    $p = [];
+    for ($i = 0; $i < $n; $i++) $p[] = proc_open([PHP_BINARY, $script, (string) $depart, (string) $i], [0 => ['file', '/dev/null', 'r'],
+        1 => ['file', "$tmp/enfant-$i.out", 'w'], 2 => ['file', "$tmp/enfant-$i.err", 'w']], $tuyaux);
+    foreach ($p as $x) proc_close($x);
+    return array_count_values(array_map(fn($i) => trim((string) file_get_contents("$tmp/enfant-$i.out")), range(0, $n - 1)));
+};
+$poserCode = function (string $tel, string $code): void {
+    tr_q_brut('DELETE FROM ai_tro_sms_codes WHERE telephone = ?', [$tel]);
+    tr_inserer_brut('ai_tro_sms_codes', ['telephone' => $tel, 'but' => 'connexion', 'empreinte' => tr_sms_empreinte('connexion', $tel, $code),
+        'essais' => 0, 'expire' => time() + 300, 'ip' => '', 'cree' => tr_maintenant()]);
+};
+$freinsVieillir(3601);
+$poserCode('32470000002', '123456');
+$r = $enParallele(30, "echo tr_sms_code_verifier('connexion', '32470000002', '000000', '198.51.100.' . (\$i + 1)) ? 'oui' : 'non';");
+$essais = (int) tr_val_brut("SELECT essais FROM ai_tro_sms_codes WHERE telephone = '32470000002' AND but = 'connexion'");
+ok('30 essais faux en même temps : 5 comptés, pas un de plus', $essais === 5 && $r === ['non' => 30], "essais $essais, " . json_encode($r));
+$poserCode('32470000002', '123456');
+$r = $enParallele(30, "echo tr_sms_code_verifier('connexion', '32470000002', '123456', '198.51.100.' . (\$i + 1)) ? 'oui' : 'non';");
+ok('30 fois le bon code en même temps : un seul passe (une seule session)', ($r['oui'] ?? 0) === 1 && ($r['non'] ?? 0) === 29, json_encode($r));
+$secret = bin2hex(random_bytes(24));
+tr_inserer_brut('ai_tro_sms_codes', ['telephone' => '32470000001', 'but' => 'choix', 'empreinte' => hash('sha256', $secret), 'essais' => 0,
+    'expire' => time() + 300, 'ip' => '', 'cree' => tr_maintenant()]);
+$r = $enParallele(30, "\$_COOKIE['troop_c'] = '$secret'; echo tr_choix_prendre() === '32470000001' ? 'oui' : 'non';");
+ok('30 fois le même choix en même temps : un seul le prend', ($r['oui'] ?? 0) === 1 && ($r['non'] ?? 0) === 29, json_encode($r));
+
+echo "Personne ne bloque la connexion d'un autre (T1-7, L2-R28)\n";
+// B, d'une autre adresse, épuise ses envois et ses essais sur le numéro de A : A, de son adresse, reçoit son code et
+// entre. 3 envois par numéro et par adresse en 15 min, 10 par numéro en une heure (toutes adresses), 20 essais faux de
+// verifier par adresse en une heure ; une IPv6 compte par son /64.
+$freinsVieillir(3601);
+[$telA, $chA, $ipA, $ipB] = ['+32470000002', '32470000002', '192.0.2.10', '192.0.2.66'];
+$avant = count($sms());
+for ($i = 0; $i < 5; $i++) $post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], '', $ipB);
+ok('B demande 5 codes pour le numéro de A, d\'une même adresse : 3 partent', count($sms()) === $avant + 3);
+$fauxB = [];
+for ($i = 1; $i <= 21; $i++) $fauxB[] = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => $telA, 'code' => sprintf('9%05d', $i)], '', $ipB)[0];
+ok('… puis 21 essais faux : tous refusés (401)', array_unique($fauxB) === [401], json_encode(array_count_values($fauxB)));
+$post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], '', $ipA);
+$codeA = $dernierCode($chA);
+ok('la personne de A, de son adresse, reçoit toujours son code', count($sms()) === $avant + 4 && $codeA !== '');
+$rA = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => $telA, 'code' => $codeA], '', $ipA);
+ok('… et entre', $rA[0] === 200 && ($rA[1]['connecte'] ?? false) === true && isset($rA[2]['troop_s']), json_encode([$rA[0], $rA[1]], JSON_UNESCAPED_UNICODE));
+$post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], '', $ipA);
+$codeA = $dernierCode($chA);
+$rB = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => $telA, 'code' => $codeA], '', $ipB);
+$rA = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => $telA, 'code' => $codeA], '', $ipA);
+ok('verifier freiné par adresse : après 20 essais faux, même le bon code est refusé de cette adresse', $rB[0] === 401 && !isset($rB[2]['troop_s']), (string) $rB[0]);
+ok('… et passe d\'une autre adresse (le refus n\'a pas usé le code)', $rA[0] === 200 && isset($rA[2]['troop_s']), (string) $rA[0]);
+$freinsVieillir(3601);
+$avant = count($sms());
+foreach (['192.0.2.101', '192.0.2.102', '192.0.2.103', '192.0.2.104'] as $ip) for ($i = 0; $i < 3; $i++) $post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], '', $ip);
+ok('plafond par numéro : 12 demandes de 4 adresses en une heure, 10 SMS', count($sms()) === $avant + 10, (string) (count($sms()) - $avant));
+ok('une IPv6 compte par son /64, une IPv4 telle quelle (même écrite en IPv6)', tr_ip_frein('2001:db8:1:2::1') === tr_ip_frein('2001:db8:1:2:ffff:aaaa::9')
+    && tr_ip_frein('2001:db8:1:2::1') !== tr_ip_frein('2001:db8:1:3::1') && tr_ip_frein('192.0.2.5') === '192.0.2.5' && tr_ip_frein('::ffff:192.0.2.5') === '192.0.2.5');
+$freinsVieillir(3601);
+$avant = count($sms());
+foreach (['2001:db8:1:2::1', '2001:db8:1:2::1', '2001:db8:1:2:ffff::9', '2001:db8:1:2:ffff::9'] as $ip) $post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], '', $ip);
+$post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], '', '2001:db8:1:3::1');
+ok('… quatre demandes d\'un même /64 : 3 SMS ; d\'un autre /64 : il part', count($sms()) === $avant + 4, (string) (count($sms()) - $avant));
+$freinsVieillir(3601);
+$post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], '', $ipA);   // un code en cours pour A
+$duree = function (string $tel) use ($post): float {
+    $t = microtime(true);
+    $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => $tel, 'code' => '000000']);
+    return microtime(true) - $t;
+};
+$avec = []; $sans = [];
+for ($i = 0; $i < 3; $i++) { $avec[] = $duree($telA); $sans[] = $duree('+32470000099'); }
+sort($avec); sort($sans);
+ok('verifier répond en une durée fixe, qu\'un code soit en cours ou non pour ce numéro', min([...$avec, ...$sans]) >= 0.39 && abs($avec[1] - $sans[1]) < 0.1,
+    sprintf('avec un code : %s s ; sans : %s s', implode(' ', array_map(fn($x) => number_format($x, 3), $avec)), implode(' ', array_map(fn($x) => number_format($x, 3), $sans))));
+printf("    (avec un code en cours : %s s ; sans : %s s ; cible %s s)\n", implode(' ', array_map(fn($x) => number_format($x, 3), $avec)),
+    implode(' ', array_map(fn($x) => number_format($x, 3), $sans)), TR_SMS_VERIFIER_DUREE);
+
+echo "Un numéro sans indicatif (T1-8)\n";
+$sansInd = $post('/api/connexion.php', ['op' => 'code', 'telephone' => '600 000 000']);
+ok('9 chiffres sans indicatif ni 0 en tête : refusés (422), « Ajoutez l\'indicatif du pays, par exemple +48. »', $sansInd[0] === 422
+    && ($sansInd[1]['erreur'] ?? '') === "Ajoutez l'indicatif du pays, par exemple +48." && tr_tel_normaliser('600 000 000') === '', json_encode($sansInd, JSON_UNESCAPED_UNICODE));
+$pl = $post('/api/connexion.php', ['op' => 'code', 'telephone' => '+48 600 000 000']);
+ok('… +48 600 000 000 passe (le message générique) ; 0048… aussi ; 0470… prend l\'indicatif belge', $pl[0] === 200 && ($pl[1]['message'] ?? '') === TR_SMS_MESSAGE
+    && tr_tel_normaliser('+48 600 000 000') === '48600000000' && tr_tel_normaliser('0048 600 000 000') === '48600000000' && tr_tel_normaliser('0470 00 00 01') === '32470000001');
+$bo = $adminPost($cookiePdgB, ['op' => 'personne', 'nom' => 'Z', 'telephone' => '600 000 000', 'profil' => 'consultant', 'actif' => 1]);
+ok('… le back office le dit aussi', $bo[0] >= 400 && ($bo[1]['erreur'] ?? '') === "Ajoutez l'indicatif du pays, par exemple +48.", json_encode($bo, JSON_UNESCAPED_UNICODE));
+ok('la page le dit avant d\'envoyer, et envoie le numéro avec son « + »', str_contains($app, "Ajoutez l'indicatif du pays, par exemple +48.")
+    && substr_count($app, "telephone: '+' + ") === 3);
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

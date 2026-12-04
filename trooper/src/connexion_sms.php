@@ -5,11 +5,15 @@
 //
 //  1. Le téléphone (tr_sms_code_demander) : la réponse est TOUJOURS le même message, que le numéro ait accès ou non. Un
 //     code ne part que si le numéro est celui d'au moins une personne active d'un client actif (but « connexion ») et
-//     que les freins le permettent : 3 envois par numéro en 15 minutes, 20 par adresse en une heure (chaque demande
-//     compte, numéro connu ou non). Le code : 6 chiffres, 300 secondes, 5 essais ; en base, son empreinte seulement
-//     (HMAC par la clé maîtresse) ; un nouveau code efface les anciens de ce numéro et de ce but.
-//  2. Le code (tr_sms_code_verifier) : le dernier code de ce numéro, pas échu, moins de 5 essais ; juste, il est effacé
-//     (il ne sert qu'une fois).
+//     que les freins le permettent (T1-7, L2-R28 : personne ne bloque la connexion d'un autre) : 3 envois par numéro et
+//     par adresse en 15 minutes, 20 demandes par adresse en une heure (chaque demande compte, numéro connu ou non), et
+//     10 SMS par numéro en une heure, toutes adresses (le coût des SMS). Une IPv6 compte par son /64. Le code : 6
+//     chiffres, 300 secondes, 5 essais ; en base, son empreinte seulement (HMAC par la clé maîtresse) ; un nouveau code
+//     efface les anciens de ce numéro et de ce but.
+//  2. Le code (tr_sms_code_verifier) : le dernier code de ce numéro, pas échu, moins de 5 essais ; chaque essai se
+//     réserve d'un coup (des demandes simultanées ne passent pas la limite) ; juste, il est effacé, et seule la demande
+//     qui l'efface passe (il ne sert qu'une fois). 20 essais faux par adresse en une heure ; la réponse met toujours la
+//     même durée (TR_SMS_VERIFIER_DUREE, public/api/connexion.php).
 //  3. Le compte (tr_comptes_du_tel) : les clients actifs où ce numéro est une personne active. Un seul : la session
 //     s'ouvre tout de suite. Plusieurs : leurs noms se montrent alors seulement (jamais avant le bon code, L2-R28), et
 //     l'empreinte d'un choix à usage unique est gardée 5 minutes (but « choix », cookie troop_c).
@@ -26,11 +30,18 @@ const TR_SMS_CODE_DUREE = 300;      // secondes
 const TR_SMS_CODE_ESSAIS = 5;
 const TR_SMS_CHOIX_DUREE = 300;     // le choix du compte, après le bon code
 const TR_COOKIE_CHOIX = 'troop_c';
-/** Les freins : [sorte => [envois au plus, fenêtre en secondes]]. */
-const TR_SMS_FREINS = ['tel' => [3, 900], 'ip' => [20, 3600]];
+/** Les freins : [sorte => [demandes au plus, fenêtre en secondes]] (T1-7). tel_ip : les envois vers un numéro depuis une
+ *  adresse ; ip : les demandes d'une adresse ; tel : les SMS partis vers un numéro, toutes adresses (le coût) ;
+ *  verifier : les essais faux d'une adresse. */
+const TR_SMS_FREINS = ['tel_ip' => [3, 900], 'ip' => [20, 3600], 'tel' => [10, 3600], 'verifier' => [20, 3600]];
+/** La durée de toute réponse à l'op verifier, en secondes : la même, qu'un code soit en cours ou non pour ce numéro. */
+const TR_SMS_VERIFIER_DUREE = 0.4;
+/** Un numéro sans indicatif ni 0 en tête : on ne devine pas son pays (T1-8). */
+const TR_TEL_SANS_INDICATIF = "Ajoutez l'indicatif du pays, par exemple +48.";
 
 /** Un numéro saisi en chiffres E.164 sans « + » (32470000001) ; '' s'il est illisible. « 0470… » prend l'indicatif
- *  $pays ; « 0032… » et « +32… » le gardent. 8 à 15 chiffres, le premier n'est pas 0. */
+ *  $pays ; « 0032… » et « +32… » le gardent ; sans « + », sans 00 et sans 0 en tête (« 600 000 000 ») : '' (T1-8,
+ *  tr_tel_sans_indicatif). 8 à 15 chiffres, le premier n'est pas 0. */
 function tr_tel_normaliser(string $saisi, string $pays = '32'): string {
     $b = trim($saisi);
     $d = (string) preg_replace('/\D+/', '', $b);
@@ -38,8 +49,16 @@ function tr_tel_normaliser(string $saisi, string $pays = '32'): string {
     if (!str_starts_with($b, '+')) {
         if (str_starts_with($d, '00')) $d = substr($d, 2);
         elseif (str_starts_with($d, '0')) $d = $pays . substr($d, 1);
+        else return '';
     }
     return preg_match('/^[1-9]\d{7,14}$/', $d) ? $d : '';
+}
+
+/** Le numéro saisi n'a ni « + », ni 00, ni 0 en tête : son pays ne se devine pas (TR_TEL_SANS_INDICATIF). */
+function tr_tel_sans_indicatif(string $saisi): bool {
+    $b = trim($saisi);
+    $d = (string) preg_replace('/\D+/', '', $b);
+    return $d !== '' && !str_starts_with($b, '+') && !str_starts_with($d, '0');
 }
 
 /** L'adresse du visiteur : celle de la connexion ; derrière le relais du serveur (une adresse privée ou locale : le
@@ -53,6 +72,16 @@ function tr_ip_client(): string {
         if (filter_var($der, FILTER_VALIDATE_IP) !== false) return $der;
     }
     return $ra;
+}
+
+/** L'adresse telle que les freins la comptent : une IPv4 telle quelle (même écrite en IPv6, ::ffff:a.b.c.d) ; une IPv6
+ *  par son /64, le bloc d'un seul abonné d'ordinaire (T1-7). */
+function tr_ip_frein(string $ip): string {
+    $b = @inet_pton($ip);
+    if ($b === false) return $ip;
+    if (strlen($b) === 4) return (string) inet_ntop($b);
+    if (str_starts_with($b, str_repeat("\0", 10) . "\xff\xff")) return (string) inet_ntop(substr($b, 12));
+    return inet_ntop(substr($b, 0, 8) . str_repeat("\0", 8)) . '/64';
 }
 
 /** Les comptes d'un numéro (chiffres E.164) : chaque client actif où il est une personne active, dans l'ordre des
@@ -83,6 +112,17 @@ function tr_sms_frein(string $sorte, string $cle): bool {
     return (int) tr_val('SELECT compte FROM ai_tro_sms_freins WHERE sorte = ? AND cle = ?', [$sorte, $k]) <= $max;
 }
 
+/** Rend une demande comptée par tr_sms_frein (un essai de verifier qui s'est révélé juste : seuls les faux comptent). */
+function tr_sms_frein_rendre(string $sorte, string $cle): void {
+    tr_q('UPDATE ai_tro_sms_freins SET compte = compte - 1 WHERE sorte = ? AND cle = ? AND compte > 0', [$sorte, hash('sha256', $sorte . '|' . $cle)]);
+}
+
+/** Attend jusqu'à l'instant $fin (microtime) : une réponse de durée fixe, quel que soit le travail fait avant. */
+function tr_attendre_jusqua(float $fin): void {
+    $reste = $fin - microtime(true);
+    if ($reste > 0) usleep((int) round($reste * 1e6));
+}
+
 /** L'empreinte d'un code : HMAC-SHA256 par la clé maîtresse, liée au but et au numéro. */
 function tr_sms_empreinte(string $but, string $tel, string $code): string {
     return hash_hmac('sha256', $but . '|' . $tel . '|' . $code, tr_cle_maitre());
@@ -99,14 +139,17 @@ function tr_sms_code_demander(string $but, string $tel, string $ip): string {
     if (!in_array($but, TR_SMS_BUTS, true)) throw new InvalidArgumentException('but inconnu');
     if ($tel === '') return TR_SMS_MESSAGE;
     tr_q('DELETE FROM ai_tro_sms_codes WHERE expire < ?', [time()]);
-    // Les deux freins comptent chaque demande, numéro connu ou non (l'un ne se lit pas à travers l'autre).
-    $telOk = tr_sms_frein('tel', $but . '|' . $tel);
-    $ipOk = tr_sms_frein('ip', $ip);
+    // Les freins de l'adresse comptent chaque demande, numéro connu ou non (l'un ne se lit pas à travers l'autre) : une
+    // adresse qui insiste ne bloque qu'elle-même (T1-7, L2-R28). Le plafond du numéro, toutes adresses, ne compte que
+    // les SMS qui partent : des demandes freinées ne l'usent pas.
+    $ipf = tr_ip_frein($ip);
+    $telIpOk = tr_sms_frein('tel_ip', $but . '|' . $tel . '|' . $ipf);
+    $ipOk = tr_sms_frein('ip', $ipf);
     $acces = match ($but) {
         'connexion' => tr_comptes_du_tel($tel) !== [],
         'console' => false,   // Task 2 : un exploitant actif à ce numéro
     };
-    if (!$acces || !$telOk || !$ipOk) return TR_SMS_MESSAGE;
+    if (!$acces || !$telIpOk || !$ipOk || !tr_sms_frein('tel', $but . '|' . $tel)) return TR_SMS_MESSAGE;
     $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
     tr_q('DELETE FROM ai_tro_sms_codes WHERE telephone = ? AND but = ?', [$tel, $but]);
     tr_inserer('ai_tro_sms_codes', ['telephone' => $tel, 'but' => $but, 'empreinte' => tr_sms_empreinte($but, $tel, $code), 'essais' => 0,
@@ -120,20 +163,33 @@ function tr_sms_code_demander(string $but, string $tel, string $ip): string {
 }
 
 /**
- * Vérifie le code d'un numéro pour $but : le dernier code de ce numéro et de ce but, pas échu, moins de 5 essais. Juste :
- * effacé (une fois), true. Faux : un essai de plus, false. $ip : gardé pour le journal du serveur seulement.
+ * Vérifie le code d'un numéro pour $but depuis l'adresse $ip : le dernier code de ce numéro et de ce but, pas échu, moins
+ * de 5 essais. Chaque essai se réserve d'un coup (UPDATE … essais < 5 : des demandes simultanées ne passent pas la
+ * limite) ; juste, seule la demande qui efface le code passe (il ne sert qu'une fois, une seule session). L'adresse a 20
+ * essais faux par heure (frein « verifier ») : chaque essai y est compté d'abord, rendu s'il est juste ; au-delà, même le
+ * bon code est refusé d'elle (pas d'un autre). Rend true si le code est juste.
  */
 function tr_sms_code_verifier(string $but, string $tel, string $code, string $ip): bool {
-    if (!in_array($but, TR_SMS_BUTS, true) || $tel === '') return false;
-    $r = tr_un('SELECT id, empreinte, essais, expire FROM ai_tro_sms_codes WHERE telephone = ? AND but = ? ORDER BY id DESC LIMIT 1', [$tel, $but]);
-    if (!$r || (int) $r['expire'] <= time() || (int) $r['essais'] >= TR_SMS_CODE_ESSAIS) return false;
+    if (!in_array($but, TR_SMS_BUTS, true)) return false;
+    $ipf = tr_ip_frein($ip);
+    if (!tr_sms_frein('verifier', $ipf)) return false;
+    $juste = tr_sms_code_essayer($but, $tel, $code, $ip);
+    if ($juste) tr_sms_frein_rendre('verifier', $ipf);
+    return $juste;
+}
+
+/** L'essai lui-même (tr_sms_code_verifier, sous le frein de l'adresse). */
+function tr_sms_code_essayer(string $but, string $tel, string $code, string $ip): bool {
+    if ($tel === '') return false;
+    $r = tr_un('SELECT id, empreinte FROM ai_tro_sms_codes WHERE telephone = ? AND but = ? ORDER BY id DESC LIMIT 1', [$tel, $but]);
+    if (!$r) return false;
+    $id = (int) $r['id'];
+    if (tr_q('UPDATE ai_tro_sms_codes SET essais = essais + 1 WHERE id = ? AND essais < ? AND expire > ?', [$id, TR_SMS_CODE_ESSAIS, time()])->rowCount() !== 1) return false;
     $code = (string) preg_replace('/\D+/', '', $code);
-    if (strlen($code) === 6 && hash_equals((string) $r['empreinte'], tr_sms_empreinte($but, $tel, $code))) {
-        tr_q('DELETE FROM ai_tro_sms_codes WHERE id = ?', [(int) $r['id']]);
-        return true;
-    }
-    tr_q('UPDATE ai_tro_sms_codes SET essais = essais + 1 WHERE id = ?', [(int) $r['id']]);
-    if ((int) $r['essais'] + 1 >= TR_SMS_CODE_ESSAIS) error_log('trooper connexion : 5 essais faux pour un code (adresse ' . tr_sans_secret(mb_substr($ip, 0, 45)) . ')');
+    if (strlen($code) === 6 && hash_equals((string) $r['empreinte'], tr_sms_empreinte($but, $tel, $code)))
+        return tr_q('DELETE FROM ai_tro_sms_codes WHERE id = ?', [$id])->rowCount() === 1;
+    if ((int) tr_val('SELECT essais FROM ai_tro_sms_codes WHERE id = ?', [$id]) >= TR_SMS_CODE_ESSAIS)
+        error_log('trooper connexion : 5 essais faux pour un code (adresse ' . tr_sans_secret(mb_substr($ip, 0, 45)) . ')');
     return false;
 }
 
@@ -147,16 +203,17 @@ function tr_choix_ouvrir(string $tel): void {
     tr_cookie(TR_COOKIE_CHOIX, $secret, time() + TR_SMS_CHOIX_DUREE);
 }
 
-/** Le numéro du choix du cookie troop_c, s'il vaut encore ; le choix est effacé (il ne sert qu'une fois), le cookie
- *  aussi. '' sinon. */
+/** Le numéro du choix du cookie troop_c, s'il vaut encore ; le choix est effacé (il ne sert qu'une fois : seule la
+ *  demande qui l'efface le prend), le cookie aussi. '' sinon. */
 function tr_choix_prendre(): string {
     $secret = (string) ($_COOKIE[TR_COOKIE_CHOIX] ?? '');
     tr_cookie(TR_COOKIE_CHOIX, '', time() - 3600);
     if (!preg_match('/^[a-f0-9]{48}$/', $secret)) return '';
-    $r = tr_un("SELECT id, telephone, expire FROM ai_tro_sms_codes WHERE but = 'choix' AND empreinte = ?", [hash('sha256', $secret)]);
+    $r = tr_un("SELECT id, telephone FROM ai_tro_sms_codes WHERE but = 'choix' AND empreinte = ?", [hash('sha256', $secret)]);
     if (!$r) return '';
-    tr_q('DELETE FROM ai_tro_sms_codes WHERE id = ?', [(int) $r['id']]);
-    return (int) $r['expire'] > time() ? (string) $r['telephone'] : '';
+    if (tr_q('DELETE FROM ai_tro_sms_codes WHERE id = ? AND expire > ?', [(int) $r['id'], time()])->rowCount() === 1) return (string) $r['telephone'];
+    tr_q('DELETE FROM ai_tro_sms_codes WHERE id = ?', [(int) $r['id']]);   // échu : effacé quand même
+    return '';
 }
 
 /** Où revenir une fois la session ouverte (le paramètre « retour » de la page de connexion ; le back office y met

@@ -101,7 +101,8 @@ function tr_personne(int $id): ?array {
 }
 
 /** Un téléphone tel que les personnes le gardent (E.164, avec « + ») : 0470… → +32470…, 0032… → +32… ; '' s'il est
- *  illisible. Une seule règle, celle du code SMS (tr_tel_normaliser, src/connexion_sms.php). */
+ *  illisible ou sans indicatif ni 0 en tête. Une seule règle, celle du code SMS (tr_tel_normaliser,
+ *  src/connexion_sms.php). */
 function tr_telephone_normal(string $t): string {
     $d = tr_tel_normaliser($t);
     return $d === '' ? '' : '+' . $d;
@@ -113,6 +114,7 @@ function tr_personne_ecrire(array $in): int {
     $profil = (string) ($in['profil'] ?? '');
     if (!isset(TR_PROFILS[$profil])) throw new InvalidArgumentException('profil : pdg, consultant ou franchise');
     $tel = tr_telephone_normal((string) ($in['telephone'] ?? ''));
+    if ($tel === '' && tr_tel_sans_indicatif((string) ($in['telephone'] ?? ''))) throw new InvalidArgumentException(TR_TEL_SANS_INDICATIF);
     if ($tel === '') throw new InvalidArgumentException('téléphone : son numéro de portable, celui du code de connexion (+32…)');
     $nom = trim((string) ($in['nom'] ?? ''));
     if ($nom === '' || mb_strlen($nom) > 120) throw new InvalidArgumentException('nom : 1 à 120 caractères');

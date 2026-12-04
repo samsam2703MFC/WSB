@@ -530,11 +530,20 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     `sms.plateforme_cle`, secret, et `sms.plateforme_expediteur` ; `php bin/plateforme.php ecrire sms.plateforme_cle`) :
     le client n'est pas connu avant le code. 6 chiffres, 300 s, 5 essais, le dernier code seul vaut, en base son
     empreinte seulement (HMAC par la clé maîtresse ; `ai_tro_sms_codes`). Freins (`ai_tro_sms_freins`, clés en
-    empreinte) : 3 envois par numéro en 15 min, 20 par adresse en une heure, chaque demande comptée, numéro connu ou
-    non ; l'adresse est celle du relais du serveur (`tr_ip_client` : derrière une adresse privée ou locale, la dernière
-    de `X-Forwarded-For`). Le but `console` (l'exploitant, Task 2) a sa couture ici et n'envoie rien d'ici là.
-  - La VÉRIFICATION (op `verifier`) : faux, échu, 5 essais passés ou numéro sans compte : le même 401 « Code faux ou
-    expiré. ». Juste, le code est effacé ; un seul compte : la session s'ouvre ; plusieurs : leurs noms se montrent alors
+    empreinte ; T1-7, L2-R28 : une adresse qui insiste ne bloque qu'elle-même) : 3 envois par numéro ET par adresse en
+    15 min, 20 demandes par adresse en une heure (chaque demande comptée, numéro connu ou non), et 10 SMS partis par
+    numéro en une heure, toutes adresses (le coût ; les demandes freinées ne l'usent pas). L'adresse est celle du relais
+    du serveur (`tr_ip_client` : derrière une adresse privée ou locale, la dernière de `X-Forwarded-For`) ; une IPv6
+    compte par son /64 (`tr_ip_frein`, pour tous les freins par adresse). Un numéro sans « + », sans 00 et sans 0 en
+    tête (« 600 000 000 ») : 422 « Ajoutez l'indicatif du pays, par exemple +48. » (T1-8, `tr_tel_sans_indicatif` ;
+    le back office aussi) ; la page envoie le numéro avec son « + ». Le but `console` (l'exploitant, Task 2) a sa
+    couture ici et n'envoie rien d'ici là.
+  - La VÉRIFICATION (op `verifier`) : faux, échu, 5 essais passés, numéro sans compte ou 20 essais faux de cette
+    adresse en une heure (frein `verifier`, même pour le bon code) : le même 401 « Code faux ou expiré. », et toute
+    réponse met la même durée (`TR_SMS_VERIFIER_DUREE`, 0,4 s : jusqu'à un instant cible, qu'un code soit en cours ou
+    non). Chaque essai se réserve d'un coup (`UPDATE … essais < 5`), et seule la demande dont le `DELETE` efface le
+    code passe : en parallèle, ni la limite ni l'usage unique ne cèdent (de même pour le choix). Juste, le code est
+    effacé ; un seul compte : la session s'ouvre ; plusieurs : leurs noms se montrent alors
     seulement (L2-R28), et un CHOIX à usage unique est gardé 5 min (cookie `troop_c`, empreinte en base) ; op `choisir`
     ouvre la session chez le client choisi (401 choix échu ou déjà pris, 403 un client hors de la liste).
   - La SESSION (`ai_tro_sessions` : `id`, `client_id`, `personne_id`, `empreinte`, `expire`, `cree`, `vu` ; schéma 12,
