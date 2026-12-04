@@ -69,6 +69,9 @@ dire()   { printf '  %s\n' "$*"; }
 titre()  { printf '\n== %s\n' "$*"; }
 mourir() { printf '\nERREUR : %s\n' "$*" >&2; exit 1; }
 racine_seulement() { [ "$(id -u)" = 0 ] || mourir "à lancer en root (sudo wsm …)"; }
+# « wsm version » (qui déplace le dépôt) et « wsm trooper » (qui le lit) passent l'un après
+# l'autre : le verrou est tenu jusqu'à la fin de la commande.
+verrou_depot() { exec 8> /run/wsm-depot.lock; flock -w 1200 8 || mourir "le dépôt est occupé (une autre commande wsm version / trooper) depuis 20 min"; }
 
 nom_valide() { [[ "$1" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] || mourir "nom de boutique « $1 » : minuscules, chiffres, tirets (2 à 31 signes)"; }
 existe()     { [ -d "$BOUT/$1" ] || mourir "pas de boutique « $1 » (wsm liste)"; }
@@ -139,6 +142,7 @@ webshop_json() { # <webshop> <clé>
 # ---------------------------------------------------------------------------
 cmd_version() {
   racine_seulement
+  verrou_depot
   local ref="${1:-$BRANCHE}"
   titre "version du code ($ref)"
   if [ ! -d "$DEPOT/.git" ]; then git clone --quiet "$DEPOT_URL" "$DEPOT"; fi
@@ -1622,6 +1626,7 @@ cmd_docker_init() {
 # ---------------------------------------------------------------------------
 cmd_trooper() {
   racine_seulement
+  verrou_depot
   local u="usage : wsm trooper <sha> [<domaine>]   (après « wsm version <sha> »)"
   [ $# -ge 1 ] && [ $# -le 2 ] || mourir "$u"
   local sha="$1" dom="${2:-}"

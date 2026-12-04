@@ -1,9 +1,10 @@
 # =============================================================================
 #  trooper-web — le socle Trooper (PHP 8.3 + Apache) derrière le Traefik du
 #  serveur WSB. Le code, la configuration, les données et les clés restent sur
-#  l'hôte (/srv/trooper, monté tel quel) : le conteneur ne garde rien, on peut le
-#  reconstruire à tout moment. Construit et lancé par trooper/bin/deployer.sh
-#  (« wsm trooper <sha> ») ; la base est le conteneur trooper-db (compose.yml).
+#  l'hôte (/srv/trooper, monté en lecture seule, sauf donnees/ et cles/ :
+#  compose.yml) : le conteneur ne garde rien, on peut le reconstruire à tout
+#  moment. Construit et lancé par trooper/bin/deployer.sh (« wsm trooper <sha> ») ;
+#  la base est le conteneur trooper-db (compose.yml).
 # =============================================================================
 FROM php:8.3-apache
 
@@ -21,8 +22,10 @@ RUN apt-get update \
 
 # Cron dans un conteneur : pam_loginuid ne peut pas y écrire l'identifiant de
 # session, et cron refuserait alors de lancer les tâches.
+# Apache : ni /server-status (status), ni listes de dossiers (autoindex), ni /icons/
+# (alias) ; la porte de apache.conf couvre tout le site de toute façon.
 RUN sed -i 's/^\(session\s\+required\s\+pam_loginuid\.so\)/#\1/' /etc/pam.d/cron \
- && a2enmod remoteip >/dev/null \
+ && a2dismod -f status autoindex alias >/dev/null \
  && a2dissite 000-default >/dev/null
 
 COPY apache.conf /etc/apache2/sites-available/trooper.conf

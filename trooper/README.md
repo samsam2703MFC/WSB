@@ -65,18 +65,24 @@ Son propre conteneur, derrière le Traefik du serveur WSB, et une **porte provis
 c'est une vraie connexion (`tr_vraie_connexion`).
 
 - `docker/` : l'image `trooper-web` (`php:8.3-apache` ; gd, intl, zip, pdo_mysql ; librsvg2-bin, fontconfig, cron),
-  `apache.conf` (DocumentRoot `/srv/trooper/current/public`, `SetEnv PROJET_CONFIG /srv/trooper/config.php`, la porte),
-  `cron` (l'horloge des rapports, toutes les 5 minutes, sous www-data), `fonts.conf` (les polices de la marque),
-  `compose.yml` (projet `trooper` : `trooper-web` et `trooper-db`, MariaDB 11.4 sur un réseau interne sans sortie).
+  `apache.conf` (DocumentRoot `/srv/trooper/current/public`, `SetEnv PROJET_CONFIG /srv/trooper/config.php`, la porte
+  sur tout le site, `<Location />`, sans rien qui dépende de l'adresse du client ; ni `/server-status`, ni `/icons/`, ni
+  liste de dossiers), `cron` (l'horloge des rapports, toutes les 5 minutes, sous www-data), `fonts.conf` (les polices
+  de la marque), `compose.yml` (projet `trooper` : `trooper-web` et `trooper-db`, MariaDB 11.4 sur un réseau interne
+  sans sortie ; `trooper-web` voit `/srv/trooper` en **lecture seule**, sauf `donnees/` et `cles/`).
 - `.github/workflows/trooper.yml` : à chaque push qui touche `trooper/`, la suite des tests ; sur `main`, et seulement si
   la variable GitHub `TROOPER_DOMAINE` existe, `wsm version $SHA` puis `wsm trooper $SHA $TROOPER_DOMAINE` par la clé
-  de `wsm-deploy` (comme `serveur.yml`, jamais en même temps que lui).
+  de `wsm-deploy`. Un déploiement à la fois (groupe `trooper-deployer`) ; si `main` a déjà avancé, il ne fait rien
+  (un push plus récent qui touche `trooper/` déploie ; sinon, à la main, plus bas).
 - `wsm trooper <sha> [<domaine>]` (serveur/wsm) : refuse un sha qui n'a pas la forme `^[0-9a-f]{7,40}$`, un domaine
   mal formé, tout autre argument, et un dépôt de wsm qui n'est pas à ce commit ; puis lance `bin/deployer.sh` du commit.
+  `wsm version` et `wsm trooper` prennent le même verrou (`/run/wsm-depot.lock`) : l'un après l'autre.
 - `bin/deployer.sh` : copie `trooper/` du commit dans `/srv/trooper/releases/<sha>/` (git archive), crée une fois ce qui
   manque (mots de passe, configuration, porte), construit l'image (si elle ne se construit pas, rien ne change), bascule
-  `current`, lance les conteneurs, vérifie avec `bin/sante.sh` ; en échec, l'ancienne version reprend sa place. Rejoué,
-  il ne retire au sort aucun mot de passe et ne réécrit ni la configuration ni la porte. Garde 5 versions.
+  `current`, lance les conteneurs, vérifie avec le `bin/sante.sh` du commit (lu dans git, jamais celui de
+  `releases/`) ; en échec, l'ancienne version reprend sa place. Rejoué, il ne retire au sort aucun mot de passe et ne
+  réécrit ni la configuration ni la porte. Garde 5 versions. Un lien symbolique à la place d'un fichier ou d'un dossier
+  de `/srv/trooper` est refusé (rien ne change).
 - `bin/sante.sh [-k] [--local] [--porte <fichier>] [--attendre <s>] <url>` : `GET <url>/api/etat.php` sans la porte →
   401, avec → 200 et du JSON. N'affiche que des codes et une taille.
 
@@ -86,7 +92,7 @@ c'est une vraie connexion (`tr_vraie_connexion`).
 sudo wsm version <sha> && sudo wsm trooper <sha>          # le domaine déjà donné est gardé
 sudo wsm version <sha> && sudo wsm trooper <sha> <domaine>  # la première fois, ou pour en changer
 cat /srv/trooper/precedente                               # la version d'avant : pour y revenir, la même commande
-sudo bash /srv/trooper/current/bin/sante.sh --local https://<domaine>   # -k tant que le certificat n'est pas là
+sudo bash /srv/webshops/depot/trooper/bin/sante.sh --local https://<domaine>   # -k tant que le certificat n'est pas là
 docker logs trooper-web ; docker logs trooper-db
 ```
 
@@ -104,6 +110,11 @@ tirés au sort sur le serveur, une seule fois, et ne se lisent qu'en root, dans 
 | `cles/` | la clé maîtresse (`maitre.key`, créée par Trooper) qui chiffre les secrets des réglages et des connexions | www-data, 0700 |
 | `donnees/` | les données hors base (instantanés des dépôts, journaux des sous-agents) | www-data, 0750 |
 | `db/` | la base (volume de `trooper-db`) | 0700 |
+| `releases/`, `current` | les versions copiées du dépôt, et celle en ligne | root, 0755 |
+
+Dans `trooper-web`, `/srv/trooper` est monté en lecture seule, au même chemin : le site ne peut rien y poser (ni code,
+ni configuration, ni porte) ; il n'écrit que dans `donnees/` et `cles/`, montés à part, et dans `/tmp` du conteneur.
+`sante.sh` se lance depuis le dépôt de wsm (`/srv/webshops/depot`, à root), jamais depuis `releases/`.
 
 www-data est celui de l'image (Debian : uid et gid 33, comme sur Ubuntu) : `deployer.sh` le lit dans l'image à chaque
 déploiement et règle les propriétaires en conséquence. `porte.motdepasse` reste : le déploiement s'en sert pour vérifier
@@ -120,7 +131,7 @@ passe, et `deployer.sh` refuse d'en tirer un autre quand la base existe. Pas enc
 - [ ] Le DNS du domaine mène au serveur WSB.
 - [ ] `TROOPER_DOMAINE` posé dans les variables du dépôt GitHub (Settings → Secrets and variables → Actions →
   Variables) ; un push sur `main` qui touche `trooper/` déploie (le journal finit par « Trooper … en ligne »).
-- [ ] Sur le serveur : `sudo bash /srv/trooper/current/bin/sante.sh --local https://<domaine>` → vert, sans `-k`.
+- [ ] Sur le serveur : `sudo bash /srv/webshops/depot/trooper/bin/sante.sh --local https://<domaine>` → vert, sans `-k`.
 - [ ] Le mot de passe de la porte (`sudo cat /srv/trooper/porte.motdepasse`) remis au PDG de vive voix : jamais dans une
   conversation, un ticket ni git.
 - [ ] Sur le serveur du cockpit (consultant_BO livré) : `php shared/bin/trooper_jeton.php` tire UN jeton de Trooper

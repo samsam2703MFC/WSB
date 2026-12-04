@@ -7,7 +7,8 @@
 #    TRAEFIK_NET, EP_HTTP, EP_HTTPS, RESOLVER  le Traefik du serveur, lus dans le
 #                                              traefik.env de wsm (wsm docker-init)
 #  Sur l'hôte, /srv/trooper (voir deployer.sh) : db.env (les mots de passe de MariaDB,
-#  root 0600) n'est lu que par compose, pour trooper-db.
+#  root 0600) n'est lu que par compose, pour trooper-db ; trooper-web voit /srv/trooper
+#  en lecture seule, sauf donnees/ et cles/.
 # =============================================================================
 name: trooper
 
@@ -41,8 +42,13 @@ services:
     # SetEnv PROJET_CONFIG et le cron sa ligne : le même fichier.
     environment:
       TROOPER_CONFIG: /srv/trooper/config.php
+    # /srv/trooper au même chemin, en LECTURE SEULE : le code (releases/, current), la
+    # configuration et la porte sont posés par root sur l'hôte, jamais par le site. Seuls
+    # donnees/ (photos, affiches, dépôts lus, journaux) et cles/ (la clé maîtresse) s'écrivent.
     volumes:
-      - /srv/trooper:/srv/trooper
+      - /srv/trooper:/srv/trooper:ro
+      - /srv/trooper/donnees:/srv/trooper/donnees
+      - /srv/trooper/cles:/srv/trooper/cles
     networks: [interne, traefik]
     logging:
       options: {max-size: "10m", max-file: "3"}

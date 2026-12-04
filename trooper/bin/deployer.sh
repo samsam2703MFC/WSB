@@ -23,6 +23,11 @@
 #  REJOUABLE : relancé, il ne retire au sort aucun mot de passe et ne réécrit ni
 #  la configuration ni la porte ; il complète ce qui manque.
 #  En échec après la bascule : l'ancienne version reprend sa place.
+#  ROOT NE SUIT AUCUN LIEN : un chemin de /srv/trooper qui est un lien symbolique
+#  est refusé (rien n'a changé) ; chaque fichier s'écrit dans un fichier neuf,
+#  renommé à sa place. Le conteneur web voit /srv/trooper en lecture seule, sauf
+#  donnees/ et cles/, dont seuls les dossiers eux-mêmes sont réglés ici. Le
+#  contrôle de santé est celui du commit (git show), jamais celui de releases/.
 # =============================================================================
 set -euo pipefail
 
@@ -32,9 +37,27 @@ IMAGE=trooper-web:local
 GARDER=5   # versions gardées dans releases/ (plus celle en ligne et la précédente)
 DOMAINE_RE='^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$'
 
+SANTE=""  # la copie de bin/sante.sh du commit, effacée à la sortie
+trap 'rm -f "${SANTE:-}"' EXIT
+
 dire()   { printf '  %s\n' "$*"; }
 titre()  { printf '\n== %s\n' "$*"; }
 mourir() { printf '\nERREUR : %s\n' "$*" >&2; exit 1; }
+
+# Un chemin qui est un lien symbolique est refusé : root ne lit, n'écrit et ne règle rien à travers un lien.
+pas_de_lien() { local f; for f in "$@"; do [ ! -L "$f" ] || mourir "$f est un lien symbolique : refusé"; done; }
+
+# Propriétaire et droits, jamais à travers un lien.
+regler() { # <propriétaire> <droits> <chemin>…
+  local p="$1" m="$2"; shift 2
+  pas_de_lien "$@"
+  chown -h "$p" "$@"; chmod "$m" "$@"
+}
+
+# Un fichier neuf (mktemp : 0600, à root) dans /srv/trooper, puis renommé à sa place : un lien
+# laissé à cette place est remplacé, jamais suivi ; un dossier fait échouer le renommage.
+neuf()  { mktemp "$R/.nouveau.XXXXXX"; }
+poser() { mv -Tf "$1" "$2" || { rm -f "$1"; mourir "$2 : écriture refusée"; }; }  # <neuf> <chemin>
 
 # Une valeur du traefik.env de wsm (NOM=valeur), sans l'exécuter ; vide si elle n'a pas la forme attendue.
 traefik_val() { sed -n "s/^$1=//p" "$TRAEFIK_ENV" | head -n 1 | grep -E '^[A-Za-z0-9_.-]{1,64}$' || true; }
@@ -55,17 +78,17 @@ lancer() { # <dossier de la version>
 }
 
 sante() {
-  bash "$R/current/bin/sante.sh" -k --local --porte "$R/porte.motdepasse" --attendre 180 "https://$DOM"
+  bash "$SANTE" -k --local --porte "$R/porte.motdepasse" --attendre 180 "https://$DOM"
 }
 
 basculer() { # <dossier de la version>
-  ln -sfn "$1" "$R/current.nouveau" && mv -Tf "$R/current.nouveau" "$R/current"
+  ln -sfnT "$1" "$R/current.nouveau" && mv -Tf "$R/current.nouveau" "$R/current"
 }
 
 principal() {
   [ "$(id -u)" = 0 ] || mourir "à lancer en root (sudo wsm trooper <sha>)"
   [ $# -ge 2 ] && [ $# -le 3 ] || mourir "usage : deployer.sh <dépôt> <sha> [<domaine>]"
-  local depot="$1" sha="$2" dom="${3:-}"
+  local depot="$1" sha="$2" dom="${3:-}" t
   [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || mourir "sha « $sha » : 40 caractères hexadécimaux attendus"
   [ -d "$depot/.git" ] || mourir "$depot n'est pas un dépôt git"
   git -C "$depot" cat-file -e "$sha^{commit}" 2>/dev/null || mourir "le commit $sha n'est pas dans $depot"
@@ -74,15 +97,20 @@ principal() {
   TRAEFIK_ENV="${TROOPER_TRAEFIK_ENV:-/srv/webshops/docker/traefik.env}"
   [ -r "$TRAEFIK_ENV" ] || mourir "Traefik inconnu ($TRAEFIK_ENV absent) : lancer d'abord « wsm docker-init »"
 
-  install -d -m 0755 "$R" "$REL"
-  # Un seul déploiement à la fois.
-  exec 9> "$R/.deploiement.lock"
+  # Un seul déploiement à la fois (verrou dans /run : à root seul).
+  exec 9> /run/trooper-deploiement.lock
   flock -n 9 || mourir "un déploiement de Trooper est déjà en cours"
+
+  # Aucun lien symbolique à la place des dossiers et des fichiers de /srv/trooper.
+  pas_de_lien "$R" "$REL" "$R/db" "$R/donnees" "$R/cles" "$R/domaine" "$R/precedente" "$R/db.env" \
+    "$R/config.php" "$R/porte.motdepasse" "$R/porte.htpasswd"
+  install -d -m 0755 "$R" "$REL"
+  find "$R" -maxdepth 1 -type f -name '.nouveau.*' -delete   # restes d'un passage interrompu
 
   # -- Le domaine : donné, il est gardé ; sinon, celui d'avant.
   if [ -n "$dom" ]; then
     [[ "$dom" =~ $DOMAINE_RE ]] || mourir "domaine « $dom » invalide (ex. trooper.example.be)"
-    printf '%s\n' "$dom" > "$R/domaine.nouveau" && mv -f "$R/domaine.nouveau" "$R/domaine"
+    t=$(neuf); printf '%s\n' "$dom" > "$t"; regler root:root 0644 "$t"; poser "$t" "$R/domaine"
   fi
   DOM=$(head -n 1 "$R/domaine" 2>/dev/null || true)
   [[ "$DOM" =~ $DOMAINE_RE ]] || mourir "domaine inconnu : wsm trooper <sha> <domaine> (une fois)"
@@ -96,6 +124,11 @@ principal() {
 
   titre "Trooper ${sha:0:12} → https://$DOM"
 
+  # -- Le contrôle de santé : celui du commit, lu dans git, pas une copie posée sur le disque.
+  SANTE=$(mktemp)
+  git -C "$depot" show "$sha:trooper/bin/sante.sh" > "$SANTE" 2>/dev/null \
+    || mourir "trooper/bin/sante.sh absent du commit ${sha:0:12}"
+
   # -- La version : le dossier trooper/ du commit, copié une fois (rien de la copie de travail).
   local v="$REL/$sha"
   if [ -d "$v" ]; then
@@ -107,28 +140,28 @@ principal() {
       || { rm -rf "$tmp"; mourir "copie de trooper/ refusée"; }
     [ -f "$tmp/docker/compose.yml" ] && [ -f "$tmp/bin/sante.sh" ] && [ -f "$tmp/public/api/etat.php" ] \
       || { rm -rf "$tmp"; mourir "trooper/ du commit ${sha:0:12} incomplet (docker/, bin/sante.sh, public/)"; }
-    chmod 0755 "$tmp"
+    regler root:root 0755 "$tmp"
     mv -T "$tmp" "$v"
     dire "version copiée dans $v"
   fi
 
   # -- Ce qui manque, créé une fois (avant l'image : compose lit db.env dès qu'il lit compose.yml).
   [ -d "$R/db" ] || install -d -m 0700 "$R/db"   # ensuite à MariaDB (son entrée le donne à mysql)
-  mkdir -p "$R/donnees" "$R/cles"
+  install -d "$R/donnees" "$R/cles"               # propriétaire et droits : après l'image
   if [ ! -s "$R/db.env" ]; then
     [ -z "$(ls -A "$R/db")" ] || mourir "db.env absent mais la base existe ($R/db) : rien n'est retiré au sort (voir trooper/README.md)"
-    ( umask 077
-      printf 'MARIADB_DATABASE=trooper\nMARIADB_USER=trooper\nMARIADB_PASSWORD=%s\nMARIADB_ROOT_PASSWORD=%s\n' \
-        "$(openssl rand -hex 24)" "$(openssl rand -hex 24)" > "$R/db.env.nouveau" )
-    mv -f "$R/db.env.nouveau" "$R/db.env"
+    t=$(neuf)
+    printf 'MARIADB_DATABASE=trooper\nMARIADB_USER=trooper\nMARIADB_PASSWORD=%s\nMARIADB_ROOT_PASSWORD=%s\n' \
+      "$(openssl rand -hex 24)" "$(openssl rand -hex 24)" > "$t"
+    poser "$t" "$R/db.env"
     dire "base : mots de passe tirés au sort ($R/db.env, root 0600)"
   fi
-  chown root:root "$R/db.env"; chmod 0600 "$R/db.env"
+  regler root:root 0600 "$R/db.env"
   if [ ! -s "$R/config.php" ]; then
     local mdp; mdp=$(sed -n 's/^MARIADB_PASSWORD=//p' "$R/db.env" | head -n 1)
     [[ "$mdp" =~ ^[0-9a-f]{32,}$ ]] || mourir "mot de passe de la base illisible dans $R/db.env"
-    ( umask 077
-      cat > "$R/config.php.nouveau" <<PHP
+    t=$(neuf)
+    cat > "$t" <<PHP
 <?php
 // Trooper sur le serveur WSB : écrit une fois par trooper/bin/deployer.sh le $(date +%F). SECRETS : ne jamais copier
 // ce fichier dans le dépôt. Lu par Apache (SetEnv PROJET_CONFIG), le cron et docker exec (TROOPER_CONFIG).
@@ -140,18 +173,16 @@ return [
     'cles'    => '$R/cles',
 ];
 PHP
-    )
-    mv -f "$R/config.php.nouveau" "$R/config.php"
+    poser "$t" "$R/config.php"
     dire "configuration écrite ($R/config.php)"
   fi
   local porte_neuve=0
   if [ ! -s "$R/porte.htpasswd" ] && [ ! -s "$R/porte.motdepasse" ]; then
-    ( umask 077; openssl rand -hex 18 > "$R/porte.motdepasse.nouveau" )
-    mv -f "$R/porte.motdepasse.nouveau" "$R/porte.motdepasse"
+    t=$(neuf); openssl rand -hex 18 > "$t"; poser "$t" "$R/porte.motdepasse"
     porte_neuve=1
   fi
   [ -s "$R/porte.motdepasse" ] || mourir "$R/porte.motdepasse absent : la porte ne peut pas être vérifiée (voir trooper/README.md)"
-  chown root:root "$R/porte.motdepasse"; chmod 0600 "$R/porte.motdepasse"
+  regler root:root 0600 "$R/porte.motdepasse"
 
   # -- L'image : si elle ne se construit pas, rien n'a changé.
   dire "image $IMAGE"
@@ -160,25 +191,29 @@ PHP
   local uid gid
   uid=$(docker run --rm --entrypoint id "$IMAGE" -u www-data); gid=$(docker run --rm --entrypoint id "$IMAGE" -g www-data)
   [[ "$uid" =~ ^[0-9]+$ && "$gid" =~ ^[0-9]+$ ]] || mourir "www-data introuvable dans l'image"
-  chown "$uid:$gid" "$R/donnees" "$R/cles"; chmod 0750 "$R/donnees"; chmod 0700 "$R/cles"
-  chown "0:$gid" "$R/config.php"; chmod 0640 "$R/config.php"
+  # Les dossiers eux-mêmes, jamais leur contenu (le site y écrit : on n'y descend pas).
+  regler "$uid:$gid" 0750 "$R/donnees"; regler "$uid:$gid" 0700 "$R/cles"
+  regler "0:$gid" 0640 "$R/config.php"
   if [ ! -s "$R/porte.htpasswd" ]; then
     # L'empreinte bcrypt, le mot de passe passant par l'entrée standard (jamais en argument).
-    ( umask 077; docker run --rm -i --entrypoint htpasswd "$IMAGE" -niB trooper < "$R/porte.motdepasse" > "$R/porte.htpasswd.nouveau" )
-    grep -q '^trooper:\$2y\$' "$R/porte.htpasswd.nouveau" || { rm -f "$R/porte.htpasswd.nouveau"; mourir "empreinte de la porte refusée"; }
-    mv -f "$R/porte.htpasswd.nouveau" "$R/porte.htpasswd"
+    t=$(neuf)
+    docker run --rm -i --entrypoint htpasswd "$IMAGE" -niB trooper < "$R/porte.motdepasse" > "$t" || true
+    grep -q '^trooper:\$2y\$' "$t" || { rm -f "$t"; mourir "empreinte de la porte refusée"; }
+    poser "$t" "$R/porte.htpasswd"
     if [ "$porte_neuve" = 1 ]; then
       dire "porte provisoire créée : utilisateur « trooper », mot de passe tiré au sort dans $R/porte.motdepasse (root 0600, jamais affiché)"
     else
       dire "porte provisoire : empreinte refaite depuis $R/porte.motdepasse"
     fi
   fi
-  chown "0:$gid" "$R/porte.htpasswd"; chmod 0640 "$R/porte.htpasswd"
+  regler "0:$gid" 0640 "$R/porte.htpasswd"
 
   # -- La bascule, puis les conteneurs, puis la vérification ; en échec, l'ancienne version revient.
   local avant=""; avant=$(readlink "$R/current" 2>/dev/null || true)
   basculer "$v"
-  if [ -n "$avant" ] && [ "$avant" != "$v" ]; then basename "$avant" > "$R/precedente"; fi
+  if [ -n "$avant" ] && [ "$avant" != "$v" ]; then
+    t=$(neuf); basename "$avant" > "$t"; regler root:root 0644 "$t"; poser "$t" "$R/precedente"
+  fi
   dire "conteneurs trooper-web et trooper-db"
   if lancer "$v" && sante; then
     if curl -s -o /dev/null --max-time 15 --noproxy "*" --connect-to ::localhost: "https://$DOM/"; then dire "certificat de $DOM : valide"

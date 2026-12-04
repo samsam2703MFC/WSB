@@ -7,7 +7,10 @@ name: Trooper (socle)
 #             arrêtée au premier test en échec
 #   deployer  main seulement, après les tests, et seulement si la variable TROOPER_DOMAINE
 #             existe : wsm version $SHA puis wsm trooper $SHA $TROOPER_DOMAINE, par la clé
-#             de wsm-deploy, comme serveur.yml
+#             de wsm-deploy, comme serveur.yml. Un déploiement à la fois (groupe
+#             trooper-deployer) ; si main a déjà avancé, il ne fait rien : c'est le push
+#             plus récent qui déploie (sur le serveur, wsm version et wsm trooper ont le
+#             même verrou)
 #
 # Variable (Settings → Secrets and variables → Actions → Variables) :
 #   TROOPER_DOMAINE    le domaine de Trooper (son DNS pointe sur le serveur WSB)
@@ -59,11 +62,15 @@ jobs:
     if: github.ref == 'refs/heads/main' && vars.TROOPER_DOMAINE != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Le même serveur, le même dépôt de wsm que serveur.yml : jamais en même temps.
+    # Un déploiement de Trooper à la fois, dans son propre groupe : un déploiement en attente
+    # n'est remplacé que par celui d'un push plus récent de Trooper. Avec serveur.yml, le
+    # partage du dépôt de wsm se règle sur le serveur (verrou de wsm version / wsm trooper).
     concurrency:
-      group: nouveau-serveur
+      group: trooper-deployer
       cancel-in-progress: false
     steps:
+      - uses: actions/checkout@v4
+
       - name: Clé SSH
         env:
           KLUCZ: ${{ secrets.NOWY_SERWER_KLUCZ }}
@@ -89,6 +96,14 @@ jobs:
         run: |
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "sha invalide"; exit 1; }
           [[ "$DOMAINE" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ ]] || { echo "TROOPER_DOMAINE invalide (ex. trooper.example.be)"; exit 1; }
+          # $SHA est-il toujours le bout de main ? Sinon, ne rien faire : un « wsm version » de
+          # ce commit remettrait le dépôt du serveur en arrière.
+          TETE=$(git ls-remote origin refs/heads/main | cut -f1)
+          [[ "$TETE" =~ ^[0-9a-f]{40}$ ]] || { echo "bout de main illisible"; exit 1; }
+          if [ "$TETE" != "$SHA" ]; then
+            echo "::notice::main a avancé (${TETE:0:12}) : ${SHA:0:12} n'est pas mis en ligne. Le push plus récent qui touche trooper/ le fera ; s'il n'y en a pas, sur le serveur : sudo wsm version ${TETE:0:12} && sudo wsm trooper ${TETE:0:12}"
+            exit 0
+          fi
           s() { ssh -i ~/.ssh/wsm -p "$PORT" -o BatchMode=yes "wsm-deploy@$HOST" "$@"; }
           s sudo /usr/local/sbin/wsm version "$SHA"
           s sudo /usr/local/sbin/wsm trooper "$SHA" "$DOMAINE"
