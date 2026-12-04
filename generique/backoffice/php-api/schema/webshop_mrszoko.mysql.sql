@@ -2006,6 +2006,17 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_reglages` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `ux_wsm_ai_reglages` (`niveau`, `cible`, `cle`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_emails_modeles` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `type`       VARCHAR(40)  NOT NULL,
+  `langue`     CHAR(2)      NOT NULL,
+  `sujet`      VARCHAR(200) NOT NULL DEFAULT '',
+  `corps`      TEXT NULL,
+  `par`        VARCHAR(200) NOT NULL DEFAULT '',
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_emails_modeles` (`type`, `langue`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `wsm_ai_pages_fb` (
   `id`                 INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `marque_id`          INT UNSIGNED NOT NULL DEFAULT 0,

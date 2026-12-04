@@ -1657,6 +1657,16 @@ CREATE TABLE IF NOT EXISTS wsm_ai_reglages (
   updated_by TEXT NOT NULL DEFAULT '',
   UNIQUE (niveau, cible, cle)
 );
+CREATE TABLE IF NOT EXISTS wsm_ai_emails_modeles (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  type       TEXT NOT NULL,
+  langue     TEXT NOT NULL,
+  sujet      TEXT NOT NULL DEFAULT '',
+  corps      TEXT NULL,
+  par        TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (type, langue)
+);
 CREATE TABLE IF NOT EXISTS wsm_ai_pages_fb (
   id                 INTEGER PRIMARY KEY AUTOINCREMENT,
   marque_id          INTEGER NOT NULL DEFAULT 0,
