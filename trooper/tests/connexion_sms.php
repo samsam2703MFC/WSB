@@ -5,7 +5,8 @@
 //  plusieurs clients, la session personne + client (expire : un instant UTC, L2-R32). Freins (T1-7) : 3 envois par
 //  numéro et par adresse en 15 minutes, 20 par adresse en une heure, 10 SMS par numéro en une heure, 20 essais faux de
 //  verifier par adresse en une heure, une IPv6 par son /64 ; la même réponse, numéro connu ou non, et verifier en une
-//  durée fixe. Les essais, le code juste et le choix tiennent en parallèle (30 processus). Un numéro sans indicatif ni
+//  durée fixe ; le cookie d'appareil (T1-9) épargne à son numéro le plafond de 10 SMS. Les essais, le code juste et le
+//  choix tiennent en parallèle (30 processus). Un numéro sans indicatif ni
 //  0 en tête est refusé (T1-8). L2-R28 : trois clients A, B, C, un client ne peut ni bloquer ni sonder la connexion
 //  d'un autre. Sans réseau : SQLite, faux SMSAPI (faux_smsapi.php, journal FAUX_SMS_JOURNAL), vraies pages (php -S).
 //  Ports 18982 (le site), 18983 (le faux SMSAPI), 18984 (une plateforme d'un seul client).
@@ -67,7 +68,7 @@ $requete = function (string $methode, string $chemin, ?array $corps, string $coo
     $poses = [];
     curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $methode, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 60,
         CURLOPT_HEADERFUNCTION => function ($ch, string $l) use (&$poses): int {
-            if (preg_match('/^set-cookie:\s*([^=]+)=([^;]*)/i', $l, $m)) $poses[trim($m[1])] = $m[2];
+            if (preg_match('/^set-cookie:\s*([^=]+)=([^;]*)/i', $l, $m)) { $poses[trim($m[1])] = $m[2]; $poses['_ligne'][trim($m[1])] = trim($l); }
             return strlen($l);
         }]);
     $r = (string) curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
@@ -364,6 +365,50 @@ ok('verifier répond en une durée fixe, qu\'un code soit en cours ou non pour c
     sprintf('avec un code : %s s ; sans : %s s', implode(' ', array_map(fn($x) => number_format($x, 3), $avec)), implode(' ', array_map(fn($x) => number_format($x, 3), $sans))));
 printf("    (avec un code en cours : %s s ; sans : %s s ; cible %s s)\n", implode(' ', array_map(fn($x) => number_format($x, 3), $avec)),
     implode(' ', array_map(fn($x) => number_format($x, 3), $sans)), TR_SMS_VERIFIER_DUREE);
+
+echo "Le cookie d'appareil (T1-9)\n";
+// Quatre adresses épuisent les 10 SMS de l'heure d'un numéro : le navigateur où sa personne est déjà entrée (cookie
+// troop_a, signé par la clé maîtresse, lié au numéro) n'est pas compté dans ce plafond ; il garde les autres freins, et
+// ne donne aucun accès sans le code.
+$freinsVieillir(3601);
+$post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], '', $ipA);
+$entree = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => $telA, 'code' => $dernierCode($chA)], '', $ipA);
+$appareil = (string) ($entree[2]['troop_a'] ?? '');
+$ligne = (string) ($entree[2]['_ligne']['troop_a'] ?? '');
+ok('la connexion réussie pose un cookie d\'appareil, sans le numéro en clair', $entree[0] === 200 && preg_match('/^[a-f0-9]{32}\.[a-f0-9]{64}$/', $appareil)
+    && !str_contains($appareil, '470000002'), $ligne);
+ok('… pour un an, httponly, SameSite=Lax', preg_match('/Max-Age=(\d+)/i', $ligne, $m) && abs((int) $m[1] - 31536000) < 60
+    && stripos($ligne, 'httponly') !== false && stripos($ligne, 'samesite=lax') !== false, $ligne);
+$sansCode = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => $telA, 'code' => '000000'], 'troop_a=' . $appareil, '192.0.2.150');
+ok('le cookie seul ne donne aucun accès : sans session (GET), un code faux reste refusé', ($get('/api/connexion.php', 'troop_a=' . $appareil)[1]['connecte'] ?? null) === false
+    && $sansCode[0] === 401 && !isset($sansCode[2]['troop_s']));
+$freinsVieillir(3601);
+$avant = count($sms());
+foreach (['192.0.2.111', '192.0.2.112', '192.0.2.113', '192.0.2.114'] as $ip) for ($i = 0; $i < 3; $i++) $post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], '', $ip);
+ok('quatre adresses épuisent le plafond du numéro (10 SMS)', count($sms()) === $avant + 10, (string) (count($sms()) - $avant));
+$trafique = substr($appareil, 0, -1) . (substr($appareil, -1) === '0' ? '1' : '0');
+$autre = tr_appareil_valeur('32470000022');   // un cookie d'appareil valable, mais d'un autre numéro
+foreach (['' => '192.0.2.121', $autre => '192.0.2.122', $trafique => '192.0.2.123'] as $c => $ip)
+    $post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], $c === '' ? '' : 'troop_a=' . $c, $ip);
+ok('… sans cookie, avec celui d\'un autre numéro ou un cookie trafiqué : aucun SMS de plus', count($sms()) === $avant + 10, (string) (count($sms()) - $avant));
+$post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], 'troop_a=' . $appareil, $ipA);
+$codeA = $dernierCode($chA);
+$recu = count($sms()) === $avant + 11 && $codeA !== '';
+ok('la personne avec son cookie d\'appareil reçoit encore son code', $recu);
+$rA = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => $telA, 'code' => $codeA], 'troop_a=' . $appareil, $ipA);
+ok('… et entre, avec ce code', $recu && $rA[0] === 200 && ($rA[1]['connecte'] ?? false) === true && isset($rA[2]['troop_s']), (string) $rA[0]);
+for ($i = 0; $i < 3; $i++) $post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], 'troop_a=' . $appareil, $ipA);
+ok('… et garde le frein de 3 par numéro et par adresse', count($sms()) === $avant + 13, (string) (count($sms()) - $avant));
+// En https (derrière le relais : X-Forwarded-Proto), le cookie d'appareil est « secure ».
+$post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], 'troop_a=' . $appareil, '192.0.2.160');
+$ch = curl_init($site . '/api/connexion.php');
+$lignes = [];
+curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode(['op' => 'verifier', 'telephone' => $telA, 'code' => $dernierCode($chA)]),
+    CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Trooper: 1', 'X-Forwarded-For: 192.0.2.160', 'X-Forwarded-Proto: https'],
+    CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADERFUNCTION => function ($ch, string $l) use (&$lignes): int { $lignes[] = trim($l); return strlen($l); }]);
+curl_exec($ch); curl_close($ch);
+$https = (string) current(array_filter($lignes, fn($l) => stripos($l, 'set-cookie: troop_a=') === 0));
+ok('… « secure » en https', $https !== '' && preg_match('/;\s*secure/i', $https), $https);
 
 echo "Un numéro sans indicatif (T1-8)\n";
 $sansInd = $post('/api/connexion.php', ['op' => 'code', 'telephone' => '600 000 000']);

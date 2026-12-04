@@ -309,7 +309,8 @@ SMS demandé juste avant ne vaut plus (en redemander un). Une `maitre.key` sauve
 - [ ] Le dirigeant entre par son code SMS : sur son téléphone, la page, son numéro, le code reçu. Aucun mot de passe à
   lui remettre. Un numéro s'écrit avec son indicatif (+48…) ou un 0 en tête (0470…, la Belgique). Qui ne reçoit pas de
   code : 3 codes par numéro et par adresse en 15 min, 10 par numéro en une heure toutes adresses, 20 demandes et 20
-  codes faux par adresse en une heure (une adresse qui insiste ne bloque qu'elle-même).
+  codes faux par adresse en une heure (une adresse qui insiste ne bloque qu'elle-même). Le navigateur où la personne
+  est déjà entrée (son cookie d'appareil, un an) n'est pas compté dans les 10 par numéro.
 - [ ] Au premier déploiement, derrière Traefik : la demande de code met le même temps pour un numéro qui a accès et pour
   un autre (la réponse part avant le SMS, `tr_json_puis` ; un relais qui la garde jusqu'à la fin du script, ou une
   compression, l'annulerait). Deux fois le numéro du dirigeant (il reçoit deux codes), deux fois un numéro sans compte,

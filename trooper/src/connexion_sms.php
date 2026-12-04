@@ -36,6 +36,9 @@ const TR_COOKIE_CHOIX = 'troop_c';
 const TR_SMS_FREINS = ['tel_ip' => [3, 900], 'ip' => [20, 3600], 'tel' => [10, 3600], 'verifier' => [20, 3600]];
 /** La durée de toute réponse à l'op verifier, en secondes : la même, qu'un code soit en cours ou non pour ce numéro. */
 const TR_SMS_VERIFIER_DUREE = 0.4;
+/** Le cookie d'appareil (T1-9) : « ce navigateur est déjà entré avec ce numéro », un an (tr_appareil_poser). */
+const TR_COOKIE_APPAREIL = 'troop_a';
+const TR_APPAREIL_DUREE = 31536000;
 /** Un numéro sans indicatif ni 0 en tête : on ne devine pas son pays (T1-8). */
 const TR_TEL_SANS_INDICATIF = "Ajoutez l'indicatif du pays, par exemple +48.";
 
@@ -112,6 +115,26 @@ function tr_sms_frein(string $sorte, string $cle): bool {
     return (int) tr_val('SELECT compte FROM ai_tro_sms_freins WHERE sorte = ? AND cle = ?', [$sorte, $k]) <= $max;
 }
 
+/** La valeur du cookie d'appareil pour un numéro (chiffres E.164) : un sel au hasard et le HMAC (clé maîtresse) du
+ *  numéro et du sel ; le numéro n'y est jamais en clair. $sel : celui d'un cookie reçu, pour le vérifier. */
+function tr_appareil_valeur(string $tel, ?string $sel = null): string {
+    $sel ??= bin2hex(random_bytes(16));
+    return $sel . '.' . hash_hmac('sha256', 'appareil|' . $tel . '|' . $sel, tr_cle_maitre());
+}
+
+/** À la connexion réussie (op verifier ou choisir) : le cookie d'appareil de ce numéro, un an, httponly, Lax, secure en
+ *  https (tr_cookie). Il ne donne aucun accès : il épargne seulement à son numéro le plafond de 10 SMS par heure. */
+function tr_appareil_poser(string $tel): void {
+    tr_cookie(TR_COOKIE_APPAREIL, tr_appareil_valeur($tel), time() + TR_APPAREIL_DUREE);
+}
+
+/** Le cookie d'appareil de la requête vaut-il pour CE numéro ? (hash_equals ; un autre numéro, un cookie trafiqué : non) */
+function tr_appareil_reconnu(string $tel): bool {
+    $c = (string) ($_COOKIE[TR_COOKIE_APPAREIL] ?? '');
+    if ($tel === '' || !preg_match('/^([a-f0-9]{32})\.[a-f0-9]{64}$/D', $c, $m)) return false;
+    return hash_equals(tr_appareil_valeur($tel, $m[1]), $c);
+}
+
 /** Rend une demande comptée par tr_sms_frein (un essai de verifier qui s'est révélé juste : seuls les faux comptent). */
 function tr_sms_frein_rendre(string $sorte, string $cle): void {
     tr_q('UPDATE ai_tro_sms_freins SET compte = compte - 1 WHERE sorte = ? AND cle = ? AND compte > 0', [$sorte, hash('sha256', $sorte . '|' . $cle)]);
@@ -132,16 +155,18 @@ function tr_sms_empreinte(string $but, string $tel, string $code): string {
  * Demande un code pour $but (connexion, console) et le numéro $tel (chiffres E.164, tr_tel_normaliser) depuis
  * l'adresse $ip. Rend toujours le message générique (TR_SMS_MESSAGE). Le code part si le numéro a accès (connexion :
  * une personne active d'un client actif ; console : un exploitant actif, branché par la Task 2, rien d'ici là) et que
- * les freins le permettent ; il remplace alors les anciens codes de ce numéro et de ce but. InvalidArgumentException :
- * un but inconnu.
+ * les freins le permettent ; il remplace alors les anciens codes de ce numéro et de ce but. $appareil : la requête
+ * présente le cookie d'appareil de ce numéro (tr_appareil_reconnu) ; elle n'est pas comptée dans le plafond du numéro
+ * (T1-9) et garde les freins de l'adresse. InvalidArgumentException : un but inconnu.
  */
-function tr_sms_code_demander(string $but, string $tel, string $ip): string {
+function tr_sms_code_demander(string $but, string $tel, string $ip, bool $appareil = false): string {
     if (!in_array($but, TR_SMS_BUTS, true)) throw new InvalidArgumentException('but inconnu');
     if ($tel === '') return TR_SMS_MESSAGE;
     tr_q('DELETE FROM ai_tro_sms_codes WHERE expire < ?', [time()]);
     // Les freins de l'adresse comptent chaque demande, numéro connu ou non (l'un ne se lit pas à travers l'autre) : une
     // adresse qui insiste ne bloque qu'elle-même (T1-7, L2-R28). Le plafond du numéro, toutes adresses, ne compte que
-    // les SMS qui partent : des demandes freinées ne l'usent pas.
+    // les SMS qui partent : des demandes freinées ne l'usent pas ; un navigateur déjà entré avec ce numéro (son cookie
+    // d'appareil) n'y compte pas, pour que quatre adresses qui l'épuisent n'empêchent pas sa personne d'entrer (T1-9).
     $ipf = tr_ip_frein($ip);
     $telIpOk = tr_sms_frein('tel_ip', $but . '|' . $tel . '|' . $ipf);
     $ipOk = tr_sms_frein('ip', $ipf);
@@ -149,7 +174,7 @@ function tr_sms_code_demander(string $but, string $tel, string $ip): string {
         'connexion' => tr_comptes_du_tel($tel) !== [],
         'console' => false,   // Task 2 : un exploitant actif à ce numéro
     };
-    if (!$acces || !$telIpOk || !$ipOk || !tr_sms_frein('tel', $but . '|' . $tel)) return TR_SMS_MESSAGE;
+    if (!$acces || !$telIpOk || !$ipOk || (!$appareil && !tr_sms_frein('tel', $but . '|' . $tel))) return TR_SMS_MESSAGE;
     $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
     tr_q('DELETE FROM ai_tro_sms_codes WHERE telephone = ? AND but = ?', [$tel, $but]);
     tr_inserer('ai_tro_sms_codes', ['telephone' => $tel, 'but' => $but, 'empreinte' => tr_sms_empreinte($but, $tel, $code), 'essais' => 0,

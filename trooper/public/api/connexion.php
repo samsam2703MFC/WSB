@@ -12,6 +12,8 @@
 //   POST {op: 'choisir', client_id, retour?} → ouvre la session chez ce client ({connecte, moi, client, retour}). 401 : pas
 //                                             de choix en cours (échu, déjà pris) ; 403 : un client hors de la liste.
 //   retour : où la page allait (?retour=/admin/), rendu s'il est un chemin de ce site (tr_chemin_retour), '' sinon.
+//   Une session ouverte pose aussi le cookie d'appareil (troop_a, un an, T1-9) : le code de ce numéro, redemandé de ce
+//   navigateur, n'est pas compté dans son plafond de 10 SMS par heure. Il ne donne aucun accès.
 //   POST {op: 'deconnexion'}                → la session close, le cookie effacé.
 //   GET                                     → {connecte, moi, client} : la session du cookie, s'il y en a une.
 // La page tourne sans client fixé tant que la session ne le dit pas (TR_CONNEXION_SANS_CLIENT, L2-R18 : elle seule le
@@ -33,7 +35,7 @@ tr_api(function () {
             $tel = tr_tel_normaliser($saisi);
             if ($tel === '') tr_erreur(tr_tel_sans_indicatif($saisi) ? TR_TEL_SANS_INDICATIF : 'Numéro de portable illisible.', 422);
             $ip = tr_ip_client();
-            tr_json_puis(['message' => TR_SMS_MESSAGE], fn() => tr_sms_code_demander('connexion', $tel, $ip));
+            tr_json_puis(['message' => TR_SMS_MESSAGE], fn() => tr_sms_code_demander('connexion', $tel, $ip, tr_appareil_reconnu($tel)));
         }
         if ($op === 'verifier') {
             // Une durée fixe, jusqu'à un instant cible (pas une pause de plus) : qu'un code soit en cours ou non pour ce
@@ -45,6 +47,7 @@ tr_api(function () {
             $liste = array_map(static fn($c) => ['client_id' => $c['client_id'], 'client' => $c['client'], 'profil' => $c['profil']], $comptes);
             if (count($comptes) === 1) {
                 tr_session_ouvrir($comptes[0]['client_id'], $comptes[0]['personne_id']);
+                tr_appareil_poser($tel);
                 tr_attendre_jusqua($fin);
                 $ouverte(['comptes' => $liste, 'retour' => $retour]);
             }
@@ -59,6 +62,7 @@ tr_api(function () {
             foreach (tr_comptes_du_tel($tel) as $c) {
                 if ($c['client_id'] !== $client) continue;
                 tr_session_ouvrir($c['client_id'], $c['personne_id']);
+                tr_appareil_poser($tel);
                 $ouverte(['retour' => $retour]);
             }
             tr_erreur('Ce compte n\'est pas proposé à ce numéro.', 403);

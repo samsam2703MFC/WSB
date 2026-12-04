@@ -532,8 +532,12 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     empreinte seulement (HMAC par la clé maîtresse ; `ai_tro_sms_codes`). Freins (`ai_tro_sms_freins`, clés en
     empreinte ; T1-7, L2-R28 : une adresse qui insiste ne bloque qu'elle-même) : 3 envois par numéro ET par adresse en
     15 min, 20 demandes par adresse en une heure (chaque demande comptée, numéro connu ou non), et 10 SMS partis par
-    numéro en une heure, toutes adresses (le coût ; les demandes freinées ne l'usent pas). L'adresse est celle du relais
-    du serveur (`tr_ip_client` : derrière une adresse privée ou locale, la dernière de `X-Forwarded-For`) ; une IPv6
+    numéro en une heure, toutes adresses (le coût ; les demandes freinées ne l'usent pas). Le COOKIE D'APPAREIL
+    (`troop_a`, T1-9, posé à chaque session ouverte, un an, httponly, Lax, secure en https : un sel et le HMAC du numéro
+    par la clé maîtresse, jamais le numéro en clair, `tr_appareil_reconnu` par `hash_equals`) : une demande de code
+    qui présente celui de CE numéro n'est pas comptée dans ce plafond (quatre adresses qui l'épuisent n'empêchent pas sa
+    personne d'entrer) ; elle garde les freins de l'adresse ; il ne donne aucun accès sans le code. L'adresse est celle
+    du relais du serveur (`tr_ip_client` : derrière une adresse privée ou locale, la dernière de `X-Forwarded-For`) ; une IPv6
     compte par son /64 (`tr_ip_frein`, pour tous les freins par adresse). Un numéro sans « + », sans 00 et sans 0 en
     tête (« 600 000 000 ») : 422 « Ajoutez l'indicatif du pays, par exemple +48. » (T1-8, `tr_tel_sans_indicatif` ;
     le back office aussi) ; la page envoie le numéro avec son « + ». Le but `console` (l'exploitant, Task 2) a sa
