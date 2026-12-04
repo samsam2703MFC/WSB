@@ -38,6 +38,7 @@ require_once __DIR__ . '/agenci_envois.php';
 require_once __DIR__ . '/agenci_import_charte.php';
 require_once __DIR__ . '/agenci_solde.php';
 require_once __DIR__ . '/agenci_sms.php';
+require_once __DIR__ . '/agenci_reglages.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
@@ -196,6 +197,7 @@ function wsm_ai_pret(PDO $pdo): void {
     wsm_ai_marques_pret($pdo);
     if (!wsm_table_exists($pdo, 'wsm_ai_chartes_propositions')) wsm_apply_schema($pdo);   // base d'avant l'import de charte
     wsm_ai_solde_colonnes($pdo);   // base d'avant le solde prépayé : table et colonnes
+    wsm_ai_reglages_pret($pdo);    // base d'avant les réglages par niveau : la table
     $fait[$k] = true;
 }
 
@@ -1067,7 +1069,7 @@ function wsm_ai_poste_configurer(PDO $pdo, array $firma, array $membre, array $p
     foreach ((array) ($poste['def']['champs'] ?? []) as $c) {
         if (array_key_exists($c['id'], $valeurs)) $cfg[$c['id']] = mb_substr(trim((string) $valeurs[$c['id']]), 0, 1000);
     }
-    $budgetClient = max(0, min($budgetClient, (int) $poste['credits_mois']));
+    $budgetClient = max(0, min($budgetClient, wsm_ai_plafond($pdo, $poste)));
     // Changer les réglages remet le test à faire : un test réussi ne couvre que la configuration testée.
     $change = $cfg !== $poste['config'];
     $pdo->prepare("UPDATE wsm_ai_postes SET config_json = ?, budget_client = ?, test_ok_at = CASE WHEN ? = 1 AND statut <> 'actif' THEN NULL ELSE test_ok_at END, updated_at = ? WHERE id = ? AND firma_id = ?")
@@ -1105,7 +1107,7 @@ function wsm_ai_periode(array $firma, array $poste, ?int $now = null): array {
  * cours, et l'humeur de Troop qui en découle (H1 ravi → H5 épuisé).
  */
 function wsm_ai_budget(PDO $pdo, array $firma, array $poste, ?int $now = null): array {
-    $plafond = (int) $poste['credits_mois'];
+    $plafond = wsm_ai_plafond($pdo, $poste);
     if ((int) $poste['budget_client'] > 0) $plafond = min($plafond, (int) $poste['budget_client']);
     $per = wsm_ai_periode($firma, $poste, $now);
     $in = implode(',', array_fill(0, count($per['mois']), '?'));
@@ -1116,7 +1118,7 @@ function wsm_ai_budget(PDO $pdo, array $firma, array $poste, ?int $now = null): 
     $st->execute([(int) $poste['id']]);
     $reserve = (int) $st->fetchColumn();
     $ratio = $plafond > 0 ? ($utilise + $reserve) / $plafond : 1.0;
-    $h = $ratio < 0.5 ? 1 : ($ratio < 0.8 ? 2 : ($ratio < 0.9 ? 3 : ($ratio < 1.0 ? 4 : 5)));
+    $h = wsm_ai_humeur_budget($ratio, wsm_ai_seuils($pdo, $poste));
     return ['plafond' => $plafond, 'utilise' => $utilise, 'reserve' => $reserve, 'restant' => max(0, $plafond - $utilise - $reserve),
             'ratio' => $ratio, 'humeur' => $h, 'remise' => $per['remise'], 'essai' => $per['remise'] === null];
 }

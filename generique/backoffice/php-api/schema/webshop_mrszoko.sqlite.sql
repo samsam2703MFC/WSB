@@ -1643,6 +1643,16 @@ CREATE TABLE IF NOT EXISTS wsm_ai_solde (
   UNIQUE (ref)
 );
 CREATE INDEX IF NOT EXISTS ix_wsm_ai_solde_firma ON wsm_ai_solde (firma_id, id);
+CREATE TABLE IF NOT EXISTS wsm_ai_reglages (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  niveau     TEXT NOT NULL,
+  cible      TEXT NOT NULL DEFAULT '',
+  cle        TEXT NOT NULL,
+  valeur     TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_by TEXT NOT NULL DEFAULT '',
+  UNIQUE (niveau, cible, cle)
+);
 CREATE TABLE IF NOT EXISTS wsm_ai_journal (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   firma_id   INTEGER NOT NULL DEFAULT 0,

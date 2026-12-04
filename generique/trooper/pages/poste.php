@@ -29,6 +29,7 @@ $et = wsm_ai_poste_etat($pdo, $f, $p);
 $pr = wsm_ai_poste_prerequis($pdo, $f, $p);
 $fonctions = wsm_ai_fonctions($pdo, $p);
 $conn = wsm_ai_connecteurs($pdo);
+$plafondPoste = wsm_ai_plafond($pdo, $p);   // le plafond effectif du poste (réglage de la console, sinon celui de l'agent)
 $b = wsm_ai_budget($pdo, $f, $p);
 $profils = wsm_ai_profils($pdo);
 $sources = wsm_ai_sources($pdo, (int) $f['id'], null, (int) $p['id']);
@@ -60,9 +61,9 @@ tr_head($p['agent']['nom'], $ctx, 'agents');
           <?php if (($c['aide'] ?? '') !== ''): ?><small><?= e($c['aide']) ?></small><?php endif; ?>
           <textarea name="c[<?= e($c['id']) ?>]" rows="2" maxlength="1000"<?= !empty($c['requis']) ? ' required' : '' ?>><?= e((string) ($p['config'][$c['id']] ?? '')) ?></textarea></label>
       <?php endforeach; ?>
-      <label><?= e(t('Plafond de crédits de cet agent')) ?> <small><?= e($b['essai'] ? t('Au plus %d (pour l\'essai). 0 = le plafond de votre offre.', (int) $p['credits_mois'])
-                                                                        : t('Au plus %d (par mois). 0 = le plafond de votre offre.', (int) $p['credits_mois'])) ?></small>
-        <input type="number" name="budget_client" min="0" max="<?= (int) $p['credits_mois'] ?>" value="<?= (int) $p['budget_client'] ?>"></label>
+      <label><?= e(t('Plafond de crédits de cet agent')) ?> <small><?= e($b['essai'] ? t('Au plus %d (pour l\'essai). 0 = le plafond de votre offre.', $plafondPoste)
+                                                                        : t('Au plus %d (par mois). 0 = le plafond de votre offre.', $plafondPoste)) ?></small>
+        <input type="number" name="budget_client" min="0" max="<?= $plafondPoste ?>" value="<?= (int) $p['budget_client'] ?>"></label>
       <div class="actions"><button class="<?= $bouton('configurer') ?>" name="configurer" value="1" type="submit"><?= e(t('Enregistrer les réglages')) ?></button>
         <small class="doux"><?= e(t('Modifier les réglages d\'un agent pas encore actif demande un nouveau test.')) ?></small></div>
     </form>
