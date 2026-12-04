@@ -399,7 +399,7 @@ function wsm_ai_fb_passage(PDO $pdo, array $firma, array $marque, int $tacheId, 
             if ($g['code'] >= 400 || $g['code'] === 0 || $g['erreur'] !== '' || !is_array($g['json'])) {
                 $res['erreur'] = wsm_ai_fb_texte_sur($g['erreur'] !== '' ? $g['erreur'] : 'Réponse illisible.', $jeton, 300);
                 // Seule une réponse 4xx de Graph (jeton invalide, droit manquant) met la page en erreur ; le reste est passager : la page reste ok.
-                if ($g['code'] >= 400 && $g['code'] <= 499) {
+                if ($g['code'] >= 400 && $g['code'] <= 499 && $g['code'] !== 429) {   // 429 : limite de débit, passager
                     $pdo->prepare("UPDATE wsm_ai_pages_fb SET statut = 'erreur', erreur = ?, updated_at = ? WHERE id = ?")->execute([$res['erreur'], wsm_ai_maintenant(), (int) $ref]);
                 }
                 $erreurFatale = true;
@@ -446,7 +446,7 @@ function wsm_ai_fb_passage(PDO $pdo, array $firma, array $marque, int $tacheId, 
         }
         if ($res['erreur'] === '' && $fini && $res['restants'] === 0) {
             $pdo->prepare("UPDATE wsm_ai_pages_fb SET dernier_passage_at = ?, reprise = 0, updated_at = ? WHERE id = ?")->execute([wsm_ai_maintenant(), wsm_ai_maintenant(), (int) $ref]);
-        } elseif (!$erreurFatale && $res['restants'] > 0) {
+        } elseif ($examines > 0 || $res['restants'] > 0) {   // fin non nette (lot, budget, erreur, plafond de requêtes) : la reprise saute les posts connus
             $pdo->prepare("UPDATE wsm_ai_pages_fb SET reprise = 1, updated_at = ? WHERE id = ?")->execute([wsm_ai_maintenant(), (int) $ref]);
         }
         $h = $pdo->prepare("SELECT * FROM wsm_ai_posts_fb WHERE page_ref = ? AND verdict = 'non_conforme' AND retrait = '' ORDER BY id");

@@ -267,15 +267,17 @@ $vErr = [];          // pageId => code d'erreur Graph
 $vHttp = [];         // journal des appels sortants
 $vImg = ['code' => 200, 'ct' => 'image/jpeg', 'len' => 20, 'cl' => null];
 $vEvilNext = false;
-wsm_ai_api_transport(function (string $m, string $url, array $h, ?string $body, string $ip) use (&$vGraph, &$vErr, &$vHttp, &$vImg, &$vEvilNext) {
+$vErrAfter = [];
+wsm_ai_api_transport(function (string $m, string $url, array $h, ?string $body, string $ip) use (&$vGraph, &$vErr, &$vHttp, &$vImg, &$vEvilNext, &$vErrAfter) {
     $vHttp[] = compact('m', 'url', 'h');
     $u = parse_url($url);
     if ($u['host'] === 'graph.facebook.com') {
         parse_str($u['query'] ?? '', $q);
         if (preg_match('#/v21\.0/(\d+)/posts$#', $u['path'], $mm)) {
             $pid = $mm[1];
-            if (!empty($vErr[$pid])) return [$vErr[$pid] >= 500 ? $vErr[$pid] : 400, json_encode(['error' => ['message' => 'Session expirée, jeton ' . 'EAAB-verif-jeton-777' . ' révoqué ' . str_repeat('x', 800), 'code' => $vErr[$pid]]]), ''];
+            if (!empty($vErr[$pid])) return [$vErr[$pid] >= 429 ? $vErr[$pid] : 400, json_encode(['error' => ['message' => 'Session expirée, jeton ' . 'EAAB-verif-jeton-777' . ' révoqué ' . str_repeat('x', 800), 'code' => $vErr[$pid]]]), ''];
             $after = (int) ($q['after'] ?? 0);
+            if (!empty($vErrAfter[$pid]) && $after > 0) return [$vErrAfter[$pid], json_encode(['error' => ['message' => 'Panne passagère']]), '', []];
             $tous = $vGraph[$pid] ?? [];
             $lot = array_slice($tous, $after, 25);
             $r = ['data' => $lot];
@@ -581,6 +583,45 @@ $pg = wsm_ai_fb_page($pdo, $vMarque, $pA);
 ok('re-lier la même page : verdicts gardés, même ligne, statut ok, jeton remplacé', $okr && $avant === 3 && $nbV($pA) === 3 && $pg && $pg['statut'] === 'ok' && $pg['erreur'] === '' && $pg['jeton_clair'] === 'EAAB-nouveau-jeton', [$okr, $nbV($pA), $pg['statut'] ?? null]);
 [$okr2] = wsm_ai_fb_lier($pdo, $vFirma, $vMembre, 0, '5009', $V_TOKEN, false);
 ok('lier une autre page : les anciens posts sont effacés', $okr2 && $nbV($pA) === 0 && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb WHERE page_ref = $pA")->fetchColumn() === 0);
+
+
+// ---- 5. correctifs du tour 2 ------------------------------------------------------
+echo "\n-- 5. reprise après une erreur en cours de lecture --\n";
+wsm_ai_fb_lier($pdo, $vFirma, $vMembre, 0, '5001', $V_TOKEN, false);   // la page de la marque a été remplacée par 5009 plus haut
+$pA = (int) $pdo->query("SELECT id FROM wsm_ai_pages_fb WHERE marque_id = $vMarque AND magasin_id = 0")->fetchColumn();
+$reset = fn() => $pdo->exec("DELETE FROM wsm_ai_posts_fb; UPDATE wsm_ai_pages_fb SET dernier_passage_at = NULL, reprise = 0, statut = 'ok', erreur = ''");
+$reprise = fn() => (int) $pdo->query("SELECT reprise FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn();
+foreach ([503 => 'un 503', 429 => 'un 429', 404 => 'un 4xx'] as $code => $nom) {
+    $reset(); $vErr = []; $vErrAfter = [];
+    $vGraph = ['5001' => vposts(5, '5001'), '5002' => []];
+    wsm_ai_fb_passage($pdo, $vFirma, $vMq, 1000, 100.0);          // page passée jusqu'au bout
+    $vGraph['5001'] = array_merge(vposts(40, '5001n'), $vGraph['5001']);
+    $vErrAfter = ['5001' => $code];                              // la 2e page du fil échoue
+    $modReq = [];
+    $r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 1001, 100.0);
+    $statut = (string) $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn();
+    ok("fil coupé par $nom : 25 vérifiés, erreur au rapport, reprise posée", count($modReq) === 25 && $r['pages'][$pA]['erreur'] !== '' && $reprise() === 1, [count($modReq), $reprise()]);
+    ok("fil coupé par $nom : statut " . ($code === 404 ? 'erreur' : 'ok'), $statut === ($code === 404 ? 'erreur' : 'ok'), $statut);
+    if ($code === 404) continue;
+    $vErrAfter = [];
+    $modReq = [];
+    $r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 1002, 100.0);
+    ok("fil coupé par $nom : le passage suivant vérifie les 15 restants, rien de plus", count($modReq) === 15 && $nbV($pA) === 45 && $reprise() === 0, [count($modReq), $nbV($pA)]);
+}
+// 429 sur la première requête : la page reste ok
+$reset(); $vErrAfter = []; $vErr = ['5001' => 429]; $vGraph = ['5001' => vposts(3, '5001'), '5002' => []];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 1010, 100.0);
+ok('429 : la page reste ok, erreur au rapport seulement', (string) $pdo->query("SELECT statut FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === 'ok' && $r['pages'][$pA]['erreur'] !== '' && $reprise() === 0);
+$vErr = [];
+// plafond de 40 requêtes : la reprise est posée
+$reset(); $vGraph = ['5001' => vposts(1100, '5001'), '5002' => []];
+$pdo->exec("UPDATE wsm_ai_pages_fb SET dernier_passage_at = '2026-01-01 00:00:00', reprise = 1");
+$ins = $pdo->prepare("INSERT INTO wsm_ai_posts_fb (page_ref, post_id, verdict, ecarts_json, retrait) VALUES (?,?, 'conforme', '[]', '')");
+for ($i = 1; $i <= 1100; $i++) $ins->execute([$pA, '5001_' . $i]);       // tous connus : le balayage ne vérifie rien et atteint le plafond de 40 requêtes
+$modReq = []; $vHttp = [];
+$r = wsm_ai_fb_passage($pdo, $vFirma, $vMq, 1021, 100.0);
+$lus = 0; foreach ($vHttp as $h) if (str_contains($h['url'], '/5001/posts')) $lus++;
+ok('plafond de requêtes : 40 lectures, reprise gardée, dernier passage inchangé', $lus === 40 && count($modReq) === 0 && $reprise() === 1 && (string) $pdo->query("SELECT dernier_passage_at FROM wsm_ai_pages_fb WHERE id = $pA")->fetchColumn() === '2026-01-01 00:00:00', [$lus, $reprise()]);
 
 echo "\n" . ($fail === 0 ? "OK" : "ÉCHEC") . " : $pass réussis, $fail en échec\n";
 exit($fail === 0 ? 0 : 1);
