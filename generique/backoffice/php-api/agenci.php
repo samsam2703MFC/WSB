@@ -1894,7 +1894,7 @@ function wsm_ai_valider_sms(PDO $pdo, array $firma, array $membre, array $poste,
     try {
         $r = wsm_ai_smsc_programmer($pdo, $firma, $membre, $poste, $tacheId, (int) ($args['contact_id'] ?? 0), (string) ($args['texte'] ?? ''));
     } catch (Throwable $e) {
-        // Une erreur de base : cette ligne seulement, les autres continuent.
+        // Une erreur de base AVANT l'écriture de la ligne (après, wsm_ai_smsc_programmer la ferme ou rend son état) : rien n'est parti, les autres continuent.
         error_log('[trooper] validation SMS, tâche #' . $tacheId . ' : ' . $e->getMessage());
         $r = ['etat' => 'echec', 'detail' => wsm_ai_t('Erreur technique pendant l\'envoi de ce SMS.'), 'envoi_id' => 0];
     }

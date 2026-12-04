@@ -283,7 +283,34 @@ function wsm_ai_smsc_programmer(PDO $pdo, array $firma, array $membre, array $po
     $pdo->prepare("INSERT INTO wsm_ai_sms_envois (firma_id, poste_id, tache_id, contact_id, membre_id, texte, parties, credits, statut, erreur, sid, created_at)
                    VALUES (?,?,?,?,?,?,?,?, 'attente', '', '', ?)")
         ->execute([$fid, (int) $poste['id'], $tacheId, $contactId, (int) ($membre['id'] ?? 0), $ap['texte'], $ap['parties'], $ap['credits'], wsm_ai_maintenant()]);
-    return wsm_ai_smsc_envoyer_ligne($pdo, (int) $pdo->lastInsertId());
+    $id = (int) $pdo->lastInsertId();
+    try { return wsm_ai_smsc_envoyer_ligne($pdo, $id); }
+    catch (Throwable $e) {
+        // La ligne existe : jamais « echec » à l'écran pour un SMS que l'horloge enverrait ensuite.
+        error_log('[trooper] SMS du commercial #' . $id . ', erreur pendant l\'envoi : ' . $e->getMessage());
+        return wsm_ai_smsc_apres_erreur($pdo, $id, wsm_ai_t('Erreur technique pendant l\'envoi de ce SMS.'));
+    }
+}
+
+/**
+ * Après une erreur (base) pendant l'envoi d'une ligne déjà écrite : encore « attente », elle est fermée « echec »
+ * (UPDATE conditionnel : l'horloge ne l'enverra pas) ; sinon (prise, envoyée, déjà fermée) son état réel, avec son id.
+ * Ligne introuvable : « echec », envoi_id 0. Base toujours injoignable : « attente » avec l'id, l'écran relira la ligne.
+ * @return array{etat:string, detail:string, envoi_id:int}
+ */
+function wsm_ai_smsc_apres_erreur(PDO $pdo, int $id, string $raison): array {
+    try {
+        $l = wsm_ai_smsc_ligne($pdo, $id);
+        if (!$l) return ['etat' => 'echec', 'detail' => $raison, 'envoi_id' => 0];
+        if ((string) $l['statut'] === 'attente' && wsm_ai_smsc_finir($pdo, $id, 'attente', 'echec', $raison)) {
+            try { wsm_ai_journal($pdo, (int) $l['firma_id'], 'trooper', 'sms_echec', 'envoi #' . $id . ' : ' . $raison); } catch (Throwable $e) { /* la ligne est fermée */ }
+            return ['etat' => 'echec', 'detail' => $raison, 'envoi_id' => $id];
+        }
+        return wsm_ai_smsc_etat(wsm_ai_smsc_ligne($pdo, $id) ?? $l);
+    } catch (Throwable $e) {
+        error_log('[trooper] SMS du commercial #' . $id . ', état inconnu après erreur : ' . $e->getMessage());
+        return ['etat' => 'attente', 'detail' => wsm_ai_t('Envoi en cours.'), 'envoi_id' => $id];
+    }
 }
 
 /** L'état public d'une ligne déjà traitée (ou prise par une autre pompe : « attente »). */

@@ -130,8 +130,8 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
         <?php endif; ?>
         <?php if ($apc): ?><p class="petit doux"><?= e(t('%s SMS, %s crédit(s)', $apc['parties'], $apc['credits'])) ?><?php if (!$apc['ok']): ?> <span class="attention"><?= e($apc['raison']) ?></span><?php endif; ?></p><?php endif; ?>
         <?php if (isset($a['resultats'][$i])): $r = (array) $a['resultats'][$i]; $etat = (string) ($r['etat'] ?? ''); $detail = (string) ($r['detail'] ?? '');
-            // En attente à la validation : l'horloge a pu l'envoyer depuis, on relit la ligne d'envoi.
-            if ($etat === 'attente' && (int) ($r['envoi_id'] ?? 0) > 0 && ($lv = wsm_ai_smsc_ligne($pdo, (int) $r['envoi_id'])) && (int) $lv['firma_id'] === (int) $f['id']) {
+            // Une ligne d'envoi existe : son état réel fait foi (l'horloge a pu l'envoyer depuis la validation).
+            if ((int) ($r['envoi_id'] ?? 0) > 0 && ($lv = wsm_ai_smsc_ligne($pdo, (int) $r['envoi_id'])) && (int) $lv['firma_id'] === (int) $f['id']) {
                 $lv = wsm_ai_smsc_etat($lv); $etat = $lv['etat']; $detail = $lv['detail'];
             } ?>
           <p class="petit"><?= match ($etat) {

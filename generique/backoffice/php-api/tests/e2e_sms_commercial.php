@@ -904,6 +904,29 @@ ok('22 h puis 9 h : l\'horloge l\'envoie une fois, débité une fois', count($po
    && $conso($idS) === $avant15 + (int) $l15['credits'], [count($posts15), $l15['statut'] ?? null]);
 wsm_sms_teraz($h10);
 
+// Erreur de base APRÈS l'écriture de la ligne (envoyer_ligne lève) : la ligne est fermée « echec », l'écran la retrouve, l'horloge n'envoie rien.
+$tid = $proposer($deux());
+$posts15 = [];
+$avant15 = $conso($idS);
+$pdo->exec("ALTER TABLE wsm_ai_membres RENAME TO wsm_ai_membres_cache");   // envoyer_ligne lit l'adresse du membre : elle lève
+try { [$o, $msg] = wsm_ai_valider($pdo, $fS, $mS, $tid, 'approuver', '', '', [], [0]); }
+finally { $pdo->exec("ALTER TABLE wsm_ai_membres_cache RENAME TO wsm_ai_membres"); }
+$res = $tS($tid)['action']['resultats'] ?? [];
+$l15 = $ligne((int) ($res[0]['envoi_id'] ?? 0));
+ok('erreur après l\'écriture : echec avec l\'envoi_id réel, la ligne est fermée « echec »', ($res[0]['etat'] ?? '') === 'echec' && (int) ($res[0]['envoi_id'] ?? 0) > 0
+   && ($l15['statut'] ?? '') === 'echec' && (int) $l15['tache_id'] === $tid && $posts15 === [], [$res, $l15['statut'] ?? null]);
+wsm_ai_smsc_pompe($pdo);
+ok('erreur après l\'écriture : l\'horloge n\'envoie rien, aucun débit', $posts15 === [] && $ligne((int) $res[0]['envoi_id'])['statut'] === 'echec' && $conso($idS) === $avant15);
+// La ligne a avancé sans nous (prise, ou déjà envoyée) : son état réel, jamais « echec ».
+$pdo->prepare("UPDATE wsm_ai_sms_envois SET statut = 'envoi', erreur = '' WHERE id = ?")->execute([(int) $res[0]['envoi_id']]);
+$x15 = wsm_ai_smsc_apres_erreur($pdo, (int) $res[0]['envoi_id'], 'Erreur technique pendant l\'envoi de ce SMS.');
+ok('après erreur, ligne « envoi » : attente « Envoi en cours. » avec son envoi_id', $x15 === ['etat' => 'attente', 'detail' => 'Envoi en cours.', 'envoi_id' => (int) $res[0]['envoi_id']], $x15);
+$pdo->prepare("UPDATE wsm_ai_sms_envois SET statut = 'envoye' WHERE id = ?")->execute([(int) $res[0]['envoi_id']]);
+$x15 = wsm_ai_smsc_apres_erreur($pdo, (int) $res[0]['envoi_id'], 'x');
+ok('après erreur, ligne « envoye » : envoye', $x15['etat'] === 'envoye' && $x15['envoi_id'] === (int) $res[0]['envoi_id'], $x15);
+ok('après erreur, aucune ligne : echec, envoi_id 0', wsm_ai_smsc_apres_erreur($pdo, 999999, 'x') === ['etat' => 'echec', 'detail' => 'x', 'envoi_id' => 0]);
+$pdo->prepare("UPDATE wsm_ai_sms_envois SET statut = 'echec' WHERE id = ?")->execute([(int) $res[0]['envoi_id']]);
+
 // Écran tache.php (sources)
 $srcT = (string) file_get_contents(dirname(__DIR__, 3) . '/trooper/pages/tache.php');
 $debS = strpos($srcT, "<?php if ((\$ap['op'] ?? '') === 'sms_envoyer'):");
@@ -918,6 +941,8 @@ ok('tache.php : la mention exacte, avec l\'expéditeur', str_contains($srcT, "t(
 ok('tache.php : états après exécution (envoyé, en attente, démonstration, gardé, échec), ligne relue', str_contains($blocS, "'envoye' => tr_tag(t('Envoyé')") && str_contains($blocS, "'attente' => tr_tag(t('En attente')")
    && str_contains($blocS, "'demo' => tr_tag(t('Démonstration')") && str_contains($blocS, "'garde' => tr_tag(t('Gardé')") && str_contains($blocS, "default => tr_tag(t('Échec')")
    && str_contains($blocS, 'wsm_ai_smsc_ligne(') && str_contains($blocS, "t('Démonstration : rien n\\'a été envoyé.')"));
+ok('tache.php : la ligne d\'envoi est relue pour tout résultat qui a un envoi_id (pas seulement « attente »)', str_contains($blocS, "if ((int) (\$r['envoi_id'] ?? 0) > 0 && (\$lv = wsm_ai_smsc_ligne(")
+   && !str_contains($blocS, "\$etat === 'attente' && (int) (\$r['envoi_id']"));
 $postT = substr($srcT, 0, (int) strpos($srcT, 'wsm_ai_fb_retenus_lire'));
 ok('tache.php : le POST lit retenus pour les tâches SMS aussi', str_contains($postT, "'sms_envoyer'"));
 ok('tache.php : aucun tiret cadratin', !str_contains($srcT, "\u{2014}"));
