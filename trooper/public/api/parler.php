@@ -29,10 +29,8 @@ try {
 } catch (TrRefusApi $e) {
     $envoyer('erreur', ['message' => tr_erreur_lisible($e->getMessage()), 'code' => $e->http, 'type' => $e->type]);
 } catch (Throwable $e) {
-    // Le détail au journal du serveur, sans secret. À l'écran (L2-R16) : un refus voulu (InvalidArgumentException : photo
-    // illisible…) garde son message ; une panne de la base, « base de données indisponible » ; toute autre panne,
-    // « erreur du serveur », jamais son texte ni son chemin.
-    error_log('trooper parler : ' . get_class($e) . ' : ' . tr_sans_secret($e->getMessage()) . ' @ ' . $e->getFile() . ':' . $e->getLine());
-    $envoyer('erreur', ['message' => $e instanceof InvalidArgumentException ? tr_erreur_lisible(tr_sans_secret($e->getMessage()))
-        : ($e instanceof PDOException ? 'base de données indisponible' : 'erreur du serveur')]);
+    // Le détail au journal du serveur, sans secret. À l'écran (L2-R16, tr_message_personne) : un refus voulu
+    // (InvalidArgumentException : photo illisible…) garde son message ; une panne de la base, « base de données
+    // indisponible » ; toute autre panne, « erreur du serveur », jamais son texte ni son chemin.
+    $envoyer('erreur', ['message' => tr_message_personne($e, 'parler', true)]);
 }

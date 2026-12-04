@@ -408,10 +408,9 @@ function tr_worker(int $id): void {
                 'params' => json_encode($params + ['resume' => (string) ($r['resume'] ?? ''), 'bilan' => $r['bilan'] ?? null], JSON_UNESCAPED_UNICODE), 'maj' => tr_maintenant()]);
         }
     } catch (Throwable $e) {
-        error_log('trooper worker #' . $id . ' : ' . get_class($e) . ' : ' . tr_sans_secret($e->getMessage()));
+        $erreur = tr_message_personne($e, "worker #$id", true);   // l'erreur de la mission se montre : jamais le texte d'une panne (I1)
         tr_transaction_annuler();
-        tr_maj('ai_tro_missions', $id, ['statut' => 'erreur', 'erreur' => $e instanceof PDOException ? 'base de données indisponible' : tr_sans_secret($e->getMessage()),
-            'etape' => '', 'maj' => tr_maintenant()]);
+        tr_maj('ai_tro_missions', $id, ['statut' => 'erreur', 'erreur' => $erreur, 'etape' => '', 'maj' => tr_maintenant()]);
     }
     tr_ordonnancer();
 }

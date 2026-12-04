@@ -325,7 +325,7 @@ function tr_controles_graine(): void {
             $pd = $c['ponderation'] ?? null; unset($c['ponderation']);
             $id = tr_controle_ecrire($c);
             if ($pd && function_exists('tr_ctrl_ponderation_ecrire')) tr_ctrl_ponderation_ecrire($id, $pd[0], $pd[1], $pd[2]);
-        } catch (Throwable $e) { error_log('trooper contrôles de départ : ' . $e->getMessage()); }
+        } catch (Throwable $e) { error_log('trooper contrôles de départ : ' . tr_sans_secret($e->getMessage())); }
     }
     if (count($faites) !== $avant || tr_reglage('controles.graine.faites', '') === '') tr_reglage_ecrire('controles.graine.faites', json_encode($faites, JSON_UNESCAPED_UNICODE));
     if (tr_reglage('controles.graine', '') === '') tr_reglage_ecrire('controles.graine', tr_maintenant());

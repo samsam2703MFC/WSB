@@ -290,8 +290,27 @@ function tr_vraie_connexion(): bool {
 }
 
 /**
+ * Ce qu'une personne lit d'un échec rangé ou dit pour elle : la parole d'une question en erreur, l'erreur d'un
+ * sous-agent, le résultat d'une action confirmée, l'événement erreur du flux de parler.php (revue finale du lot 2, I1 ;
+ * la règle de tr_api). Un refus voulu garde son texte, écrit pour elle : InvalidArgumentException (une saisie, une
+ * règle) et TrRefusApi (le refus d'une API, déjà mis en mots) ; $anthropic (là où Claude a pu répondre : une question,
+ * un sous-agent) : les erreurs connues d'Anthropic en français (tr_erreur_lisible ; ailleurs, un « HTTP 401 » du cockpit
+ * ne devient pas « la clé Anthropic »). Une panne de la base : « base de données indisponible ». Tout le reste (une
+ * requête refusée par la garde, un bogue, un chemin du serveur) : « erreur du serveur », jamais son message. Le détail
+ * va au journal du serveur, sans secret ; $ou dit d'où.
+ */
+function tr_message_personne(Throwable $e, string $ou, bool $anthropic = false): string {
+    error_log("trooper $ou : " . get_class($e) . ' : ' . tr_sans_secret($e->getMessage()) . ' @ ' . $e->getFile() . ':' . $e->getLine());
+    if ($e instanceof InvalidArgumentException || $e instanceof TrRefusApi) {
+        $m = tr_sans_secret($e->getMessage());
+        return $anthropic ? tr_erreur_lisible($m) : $m;
+    }
+    return $e instanceof PDOException ? 'base de données indisponible' : 'erreur du serveur';
+}
+
+/**
  * Une page de l'API : exceptions → JSON propre, jamais de trace (L2-R16). Les refus voulus gardent leur message, écrit
- * pour la personne : InvalidArgumentException (une saisie, une règle) et TrRefusApi (l'API d'Anthropic, déjà mise en
+ * pour la personne : InvalidArgumentException (une saisie, une règle) et TrRefusApi (le refus d'une API, déjà mis en
  * mots). Tout le reste (une panne, un bogue, un message technique qui pourrait dire ce qu'il y a derrière) ne sort pas :
  * « base de données indisponible » (503) pour la base, « erreur du serveur » (500) sinon ; le détail va au journal
  * seulement, sans secret.

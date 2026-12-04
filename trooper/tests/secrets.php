@@ -107,5 +107,42 @@ if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
         && str_contains($o7, '-u www-data') && str_contains($o8, 'refusé') && tr_connexion('landing') === null && !str_contains($o7 . $o8, 'jeton-landing'), "$c7 $c8 $o7");
 } else echo "  (sauté : le propriétaire de cles/ ne se change qu'en root)\n";
 
+echo "Le journal du serveur (revue finale du lot 2, M5)\n";
+// Chaque error_log de src/, public/api/ et bin/ qui reçoit le message d'une exception (une API, PDO, cURL : il peut
+// porter une clé) le passe par tr_sans_secret. Test statique : l'argument entier de chaque appel, parenthèses et
+// chaînes comprises.
+/** Les arguments de chaque appel error_log(…) d'un texte PHP (jusqu'à sa parenthèse fermante, hors chaînes). */
+$appels = function (string $t): array {
+    $out = [];
+    $off = 0;
+    while (preg_match('/\berror_log\(/', $t, $m, PREG_OFFSET_CAPTURE, $off)) {
+        $i = $m[0][1] + strlen($m[0][0]); $prof = 1; $q = ''; $debut = $i;
+        for ($n = strlen($t); $i < $n && $prof > 0; $i++) {
+            $c = $t[$i];
+            if ($q !== '') { if ($c === '\\') $i++; elseif ($c === $q) $q = ''; continue; }
+            if ($c === '"' || $c === "'") $q = $c;
+            elseif ($c === '(') $prof++;
+            elseif ($c === ')') $prof--;
+        }
+        $out[] = substr($t, $debut, $i - $debut - 1);
+        $off = $i;
+    }
+    return $out;
+};
+/** Un message d'exception qui n'est pas passé par tr_sans_secret. */
+$nu = fn(string $arg): bool => substr_count($arg, 'getMessage()') !== preg_match_all('/tr_sans_secret\(\$\w+->getMessage\(\)\)/', $arg);
+$racine = dirname(__DIR__);
+$nus = []; $vus = 0;
+foreach (array_merge(glob("$racine/src/*.php"), glob("$racine/public/api/*.php"), glob("$racine/bin/*.php")) as $f)
+    foreach ($appels((string) file_get_contents($f)) as $arg) {
+        $vus++;
+        if ($nu($arg)) $nus[] = basename($f) . ' : error_log(' . mb_substr(trim($arg), 0, 90);
+    }
+ok('chaque error_log qui reçoit le message d\'une exception le passe par tr_sans_secret (' . $vus . ' appels lus)', $vus >= 25 && $nus === [], implode(' | ', $nus));
+$deux = $appels("error_log('x : ' . \$e->getMessage()); error_log(sprintf('%s', tr_sans_secret(\$e->getMessage())));");
+ok('… et le contrôle le voit quand il manque', count($deux) === 2 && $nu($deux[0]) && !$nu($deux[1])
+    && $nu("'a ' . tr_sans_secret(\$e->getMessage()) . \$e2->getMessage()")
+    && $appels("error_log('a (b) \" ) \" ' . \$e->getMessage());")[0] === "'a (b) \" ) \" ' . \$e->getMessage()");
+
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

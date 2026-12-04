@@ -934,7 +934,7 @@ function tr_ouverture_jour(): ?array {
         // les heures de la plupart des magasins (la médiane) : un magasin qui ferme tard ne fait pas l'heure du réseau
         $med = static function (array $v): int { sort($v); return $v[intdiv(count($v), 2)]; };
         if ($fer) $o += ['ouverture' => $med($ouv), 'fermeture' => $med($fer), 'magasins' => count($fer)];
-    } catch (Throwable $e) { error_log('trooper : heures d\'ouverture : ' . $e->getMessage()); }
+    } catch (Throwable $e) { error_log('trooper : heures d\'ouverture : ' . tr_sans_secret($e->getMessage())); }
     tr_reglage_ecrire('ouverture.jour', json_encode($o));
     return isset($o['fermeture']) ? $o : null;
 }
@@ -964,7 +964,7 @@ function tr_projection_jour(): ?array {
             $mags[(string) ($l['magasin'] ?? $l['shopId'] ?? '?')] = round($p / (float) $obj * 100, 1);
         }
         if ($ob > 0) $o += ['pct' => (int) round($pr / $ob * 100), 'projection' => round($pr, 2), 'objectif' => round($ob, 2), 'ca' => round($ca, 2), 'magasins' => $mags, 'n' => count($mags)];
-    } catch (Throwable $e) { error_log('trooper : projection du jour : ' . $e->getMessage()); }
+    } catch (Throwable $e) { error_log('trooper : projection du jour : ' . tr_sans_secret($e->getMessage())); }
     tr_reglage_ecrire('projection.jour', json_encode($o, JSON_UNESCAPED_UNICODE));
     return isset($o['pct']) ? $o : null;
 }

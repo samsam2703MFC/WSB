@@ -108,7 +108,7 @@ function tr_modele(): string {
             }
             tr_reglage_ecrire('modele.decouvert_le', tr_maintenant());
         } catch (Throwable $e) {
-            error_log('trooper: modèles : ' . $e->getMessage());
+            error_log('trooper: modèles : ' . tr_sans_secret($e->getMessage()));
         }
     }
     return $d !== '' ? $d : TR_MODELE_DEFAUT;

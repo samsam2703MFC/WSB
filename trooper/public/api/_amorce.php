@@ -4,6 +4,7 @@ declare(strict_types=1);
 require dirname(__DIR__, 2) . '/src/tout.php';
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
+tr_garde_annoncer();   // garde journal (un diagnostic) : une ligne au journal du serveur
 // Le client de la requête (lot 2, src/client.php), avant toute autre requête et pour toutes les pages (la connexion
 // comprise) : celui de la session ; sans session, le seul client de la plateforme s'il est actif (tr_client_seul ; deux
 // clients, l'un suspendu : aucun) ; sinon 401 {"connexion": true}, sauf pour la page de connexion
@@ -24,7 +25,7 @@ if (!defined('TR_SANS_GARDE')) {
         $moi = tr_session_ouvrir();
         if (!tr_vraie_connexion()) tr_json(['erreur' => 'connexion', 'connexion' => true], 401);
         if ($moi === null) tr_moi_poser(tr_dirigeant());
-    } catch (TrSansDirigeant $e) { error_log('trooper garde : ' . $e->getMessage()); tr_erreur('erreur du serveur', 500); }
+    } catch (TrSansDirigeant $e) { error_log('trooper garde : ' . tr_sans_secret($e->getMessage())); tr_erreur('erreur du serveur', 500); }
     catch (RuntimeException $e) { error_log('trooper garde : ' . tr_sans_secret($e->getMessage())); tr_erreur('base de données indisponible', 503); }
     catch (Throwable $e) { error_log('trooper garde : ' . tr_sans_secret($e->getMessage())); tr_erreur('erreur du serveur', 500); }
     if (defined('TR_PDG_SEUL') && !tr_est_pdg()) tr_erreur('réservé au siège', 403);

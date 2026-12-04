@@ -394,6 +394,16 @@ $sorties = implode("\n", [$e1, $e2, $e3, $ec]);
 ok('aucune exception de la garde (journaux des faux serveurs, du site, des sous-agents ; sorties des scripts)', $exceptions === []
     && !preg_match('/requête sans client|table inconnue de la garde/', $sorties), implode(', ', $exceptions));
 ok('aucune requête hors garde', !is_file($donnees . '/garde.log'));
+// M6 (revue finale du lot 2) : en garde journal, chaque page servie le dit au journal du serveur, une ligne par requête
+// au plus ; en strict, jamais ; un script ou un sous-agent (ligne de commande) ne le dit pas.
+$site = (string) @file_get_contents("$tmp/faux_porte-18956.log");
+$annonce = 'la garde du client est en mode diagnostic';
+$annonces = substr_count($site, $annonce);
+$pages = preg_match_all('#\[\d{3}\]: [A-Z]+ /api/#', $site);
+$ailleurs = array_filter(array_diff($journaux, ["$tmp/faux_porte-18956.log"]), fn($f) => str_contains((string) file_get_contents($f), $annonce));
+ok($mode === 'journal' ? 'garde journal : le journal du site le dit, une ligne par page servie au plus' : 'garde stricte : le journal du site ne parle pas de diagnostic',
+    ($mode === 'journal' ? $annonces >= 1 && $annonces <= $pages : $annonces === 0) && $ailleurs === [] && !str_contains($sorties, $annonce),
+    "$annonces annonces, $pages pages ; ailleurs : " . implode(', ', $ailleurs));
 
 // ---------------------------------------------------------------------------------- le passage en garde stricte
 if ($mode === 'journal') {

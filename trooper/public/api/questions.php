@@ -45,8 +45,8 @@ tr_api(function () {
                         $url = tr_formation_confirmee($p);   // un refus du cockpit (jeton, route fermée) dit en clair
                     } else $url = tr_pull_request(tr_depot((string) $p['depot']), (string) $p['titre'], (string) $p['description'], (array) $p['fichiers']);
                     tr_maj('ai_tro_actions', $id, ['statut' => 'fait', 'resultat' => $url, 'signale' => 0, 'maj' => tr_maintenant()]);
-                } catch (Throwable $e) {
-                    tr_maj('ai_tro_actions', $id, ['statut' => 'erreur', 'resultat' => tr_sans_secret($e->getMessage()), 'signale' => 0, 'maj' => tr_maintenant()]);
+                } catch (Throwable $e) {   // un refus voulu (le cockpit, GitHub, SMSAPI) dit en clair ; une panne, jamais son texte (I1)
+                    tr_maj('ai_tro_actions', $id, ['statut' => 'erreur', 'resultat' => tr_message_personne($e, "action #$id"), 'signale' => 0, 'maj' => tr_maintenant()]);
                 }
                 if ($a['question_id'] && !(int) tr_val("SELECT COUNT(*) FROM ai_tro_actions WHERE client_id = ? AND question_id = ? AND statut = 'attente'", [$c, (int) $a['question_id']]))
                     tr_q("UPDATE ai_tro_questions SET statut = 'repondu' WHERE id = ? AND client_id = ? AND statut = 'attente'", [(int) $a['question_id'], $c]);

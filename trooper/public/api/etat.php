@@ -18,12 +18,12 @@ tr_api(function () {
             'moi' => tr_moi_public(), 'client' => ['nom' => tr_client_nom()]]);
     }
     // Les rapports des postes à l'heure (src/rapports.php) : le cron du serveur s'en charge ; l'ouverture de Troop en secours.
-    try { tr_rapports_echus(); } catch (Throwable $e) { error_log('trooper rapports : ' . $e->getMessage()); }
+    try { tr_rapports_echus(); } catch (Throwable $e) { error_log('trooper rapports : ' . tr_sans_secret($e->getMessage())); }
     // Les dépôts de l'entreprise se relient seuls : une synchronisation à la première ouverture (une seule fois).
     $c = tr_client();
     if (!getenv('TROOPER_SANS_SYNCHRO_AUTO') && !(int) tr_val('SELECT COUNT(*) FROM ai_tro_depots WHERE client_id = ?', [$c]) && tr_reglage('depots.premiere_synchro', '') === '') {
         tr_reglage_ecrire('depots.premiere_synchro', tr_maintenant());
-        try { tr_mission_simple('synchro', 'Relier les dépôts de l\'entreprise'); } catch (Throwable $e) { error_log('trooper synchro : ' . $e->getMessage()); }
+        try { tr_mission_simple('synchro', 'Relier les dépôts de l\'entreprise'); } catch (Throwable $e) { error_log('trooper synchro : ' . tr_sans_secret($e->getMessage())); }
     }
     [$cle, $source] = tr_cle_anthropic();
     tr_json([

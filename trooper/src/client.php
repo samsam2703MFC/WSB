@@ -282,6 +282,16 @@ function tr_transaction_annuler(): bool {
  *  s'écrit dans garde.log ; un outil de diagnostic à la main seulement, jamais posé en ligne. */
 function tr_garde_mode(): string { return getenv('TROOPER_GARDE_CLIENT') === 'journal' ? 'journal' : 'strict'; }
 
+/** Une page servie en garde journal le dit au journal du serveur, une ligne par requête (revue finale du lot 2, M6) :
+ *  posé par erreur en ligne, le diagnostic se voit. Rien d'autre ne change ; rien en strict ni en ligne de commande. */
+function tr_garde_annoncer(): void {
+    static $dit = false;
+    if ($dit || PHP_SAPI === 'cli' || tr_garde_mode() !== 'journal') return;
+    $dit = true;
+    error_log('trooper garde : TROOPER_GARDE_CLIENT=journal, la garde du client est en mode diagnostic (une requête qui oublie '
+        . 'son client passe et s\'écrit dans garde.log) ; jamais en ligne');
+}
+
 /** Une requête qui nomme une table d'un client (TR_TABLES_CLIENT ; les tables de la plateforme n'en sont pas) sans
  *  contenir client_id : LogicException en strict, une ligne de garde.log en journal. Une table ai_tro_ que la garde ne
  *  connaît pas (ni d'un client, ni de la plateforme) est refusée dans les deux modes : une table nouvelle se range

@@ -296,7 +296,7 @@ function tr_objectif_jour(): ?array {
                 $ca = is_numeric($j['ca'] ?? null) ? (float) $j['ca'] : 0.0;
                 $o = ['pct' => (int) round($ca / (float) $j['objectif'] * 100), 'ca' => round($ca, 2), 'objectif' => round((float) $j['objectif'], 2)] + $o;
             }
-        } catch (Throwable $e) { error_log('trooper : objectif du jour : ' . $e->getMessage()); }
+        } catch (Throwable $e) { error_log('trooper : objectif du jour : ' . tr_sans_secret($e->getMessage())); }
     }
     tr_reglage_ecrire('objectif.jour', json_encode($o));
     return $o['pct'] === null ? null : $o;

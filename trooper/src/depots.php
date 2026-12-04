@@ -347,14 +347,16 @@ function tr_api_detecter(array $d): int {
 // ---------------------------------------------------------------------------
 //  Pull request (après confirmation du PDG seulement : voir actions)
 // ---------------------------------------------------------------------------
+/** Un refus de GitHub se dit en mots (TrRefusApi, un refus voulu : le résultat de l'action confirmée le garde tel quel,
+ *  tr_message_personne) ; une panne, jamais son texte. Rend l'adresse de la pull request. */
 function tr_pull_request(array $d, string $titre, string $description, array $fichiers, string $branche = ''): string {
     $j = (int) $d['jeton'];
     $base = (string) $d['branche'];
     [$c, $ref] = tr_gh('GET', '/repos/' . $d['nom_complet'] . '/git/ref/heads/' . rawurlencode($base), null, $j);
-    if ($c !== 200) throw new RuntimeException("branche $base introuvable (HTTP $c)");
+    if ($c !== 200) throw new TrRefusApi("branche $base introuvable (HTTP $c)", $c, 'github');
     $branche = $branche !== '' ? $branche : 'troop/' . substr(trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', $titre) ?: 'changement')), '-'), 0, 40) . '-' . date('md-His');
     [$c] = tr_gh('POST', '/repos/' . $d['nom_complet'] . '/git/refs', ['ref' => 'refs/heads/' . $branche, 'sha' => $ref['object']['sha']], $j);
-    if ($c !== 201) throw new RuntimeException("création de la branche refusée (HTTP $c) — le jeton peut-il écrire ?");
+    if ($c !== 201) throw new TrRefusApi("création de la branche refusée (HTTP $c) — le jeton peut-il écrire ?", $c, 'github');
     foreach ($fichiers as $f) {
         $chemin = tr_chemin_sur((string) $f['chemin']);
         $url = '/repos/' . $d['nom_complet'] . '/contents/' . implode('/', array_map('rawurlencode', explode('/', $chemin)));
@@ -362,10 +364,10 @@ function tr_pull_request(array $d, string $titre, string $description, array $fi
         $corps = ['message' => "Troop : $titre", 'content' => base64_encode((string) $f['contenu']), 'branch' => $branche];
         if ($c0 === 200 && isset($ex['sha'])) $corps['sha'] = $ex['sha'];
         [$c] = tr_gh('PUT', $url, $corps, $j);
-        if ($c !== 200 && $c !== 201) throw new RuntimeException("écriture de $chemin refusée (HTTP $c)");
+        if ($c !== 200 && $c !== 201) throw new TrRefusApi("écriture de $chemin refusée (HTTP $c)", $c, 'github');
     }
     [$c, $pr] = tr_gh('POST', '/repos/' . $d['nom_complet'] . '/pulls', ['title' => $titre, 'head' => $branche, 'base' => $base,
         'body' => $description . "\n\n---\n_Proposé par Troop, confirmé par le PDG._"], $j);
-    if ($c !== 201) throw new RuntimeException("pull request refusée (HTTP $c)");
+    if ($c !== 201) throw new TrRefusApi("pull request refusée (HTTP $c)", $c, 'github');
     return (string) $pr['html_url'];
 }

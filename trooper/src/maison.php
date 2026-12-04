@@ -131,5 +131,5 @@ function tr_maison(string $cle): array {
     $v = (string) tr_reglage($cle, '');
     if ($v === '') return [];
     try { return json_decode((string) tr_maison_valider($cle, $v), true) ?: []; }
-    catch (InvalidArgumentException $e) { error_log('trooper maison : réglage illisible, ignoré : ' . $e->getMessage()); return []; }
+    catch (InvalidArgumentException $e) { error_log('trooper maison : réglage illisible, ignoré : ' . tr_sans_secret($e->getMessage())); return []; }
 }

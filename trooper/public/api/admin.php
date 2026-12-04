@@ -17,7 +17,7 @@ function tr_bo_magasins(): array {
         [$code, $r] = tr_cockpit_api('GET', '/stores', [], null, 'cockpit', 20);
         foreach ($code === 200 ? (json_decode($r, true) ?: []) : [] as $s)
             if (is_array($s) && (int) ($s['id'] ?? 0) > 0) $l[] = ['id' => (int) $s['id'], 'nom' => (string) ($s['nom'] ?? ''), 'fr' => (string) ($s['fr'] ?? ''), 'ouvert' => ($s['status'] ?? '') === 'Ouvert'];
-    } catch (Throwable $e) { error_log('trooper bo magasins : ' . $e->getMessage()); }
+    } catch (Throwable $e) { error_log('trooper bo magasins : ' . tr_sans_secret($e->getMessage())); }
     if ($l) tr_reglage_ecrire('bo.magasins', json_encode(['le' => time(), 'l' => $l], JSON_UNESCAPED_UNICODE));
     return $l;
 }

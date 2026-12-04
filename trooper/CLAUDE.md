@@ -15,9 +15,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
 - `bin/worker.php` : un sous-agent, dans son propre processus (lancé par l'ordonnanceur de `src/missions.php`).
 - `tests/` : des scripts PHP autonomes (faux serveurs sur 127.0.0.1, SQLite), à lancer depuis ce dossier :
   `php tests/e2e_trooper.php`, `acces`, `controles_auto`, `e2e_connexions`, `garde_client`, `isolement`, `jauges`,
-  `maison_hors_code`, `postes_formation`, `rapports`, `reparation_historique`, `sans_cockpit`, `schema_clients`,
-  `secrets`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'` (un faux serveur resté d'un test arrêté) ; chaque
-  test a ses ports (de 18931 à 18997), jamais ceux d'un autre.
+  `maison_hors_code`, `messages_personne`, `postes_formation`, `rapports`, `reparation_historique`, `sans_cockpit`,
+  `schema_clients`, `secrets`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'` (un faux serveur resté d'un test
+  arrêté) ; chaque test a ses ports (de 18931 à 18997), jamais ceux d'un autre.
   - `tests/outils_test.php` (pas un test : chaque test le charge) : `tr_test_config($nom)` (dossier temporaire,
     configuration SQLite, `TROOPER_CONFIG`, sans synchro ni clé de l'environnement ; crée le client 1 et le fixe, garde
     stricte comme en ligne ; `tr_test_config($nom, false)` : sans client), `tr_test_serveur($script, $port,
@@ -80,7 +80,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   - **La garde** : `tr_q` (donc `tr_un`, `tr_val`, `tr_tous`) passe par `tr_garde_client` : une requête qui nomme une
     table d'un client sans contenir `client_id` est refusée (`LogicException`), une table `ai_tro_` que la garde ne
     connaît pas aussi. Stricte par défaut, en ligne et dans les tests. `TROOPER_GARDE_CLIENT=journal` laisse passer la
-    requête et l'écrit dans `<donnees>/plateforme/garde.log` : un diagnostic, posé à la main, jamais en ligne. La garde
+    requête et l'écrit dans `<donnees>/plateforme/garde.log` : un diagnostic, posé à la main, jamais en ligne ; chaque
+    page servie ainsi le dit au journal du serveur (`tr_garde_annoncer`, une ligne par requête). La garde
     lit le texte de la requête : c'est au code de filtrer pour de vrai (`client_id = ?` avec `tr_client()`).
     `tr_inserer` pose le client, `tr_maj` ajoute `AND client_id = ?`.
   - **Sans garde, la famille `*_brut`** (`tr_q_brut`, `tr_un_brut`, `tr_val_brut`, `tr_tous_brut`, `tr_inserer_brut`,
@@ -108,7 +109,13 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     `budget.reseau`, ceux des personnes) ne comptent que les dépenses du client courant.
   - **Les pannes** : une page (`tr_api`) ne raconte pas une panne : « erreur du serveur » (500) ou « base de données
     indisponible » (503), le détail au journal seulement, sans secret ; seuls les refus voulus
-    (`InvalidArgumentException`, `TrRefusApi`) gardent leur message (lot 2, tâche 5).
+    (`InvalidArgumentException`, `TrRefusApi`) gardent leur message (lot 2, tâche 5). Ce qui est rangé pour une
+    personne (la parole d'une question, l'erreur d'une mission, le résultat d'une action) passe par
+    `tr_message_personne($e, $ou, $anthropic)` (`src/base.php`) : les mêmes refus voulus gardent leur texte (et, pour
+    un appel à Claude, `tr_erreur_lisible`), une `PDOException` devient « base de données indisponible », le reste
+    « erreur du serveur » ; le détail part au journal par `tr_sans_secret`, comme chaque `error_log` qui reçoit le
+    message d'une exception (`tests/secrets.php` le vérifie). Un refus d'une API appelée (cockpit, GitHub) est une
+    `TrRefusApi` (revue finale du lot 2, I1 et M5 ; test : `tests/messages_personne.php`).
   - **La preuve** : `tests/isolement.php` (deux clients, chacun son dirigeant, son franchisé, son faux cockpit ; voir
     `tests/`) et `tests/garde_client.php`.
 - **Tables** : préfixe `ai_tro_` (29/11/2026, Sam : « toutes les tables de la suite sont ai_tro_ » ; `troop_` avant).

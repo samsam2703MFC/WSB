@@ -359,11 +359,12 @@ function tr_cockpit_api(string $methode, string $chemin, array $params = [], $co
 }
 
 /** Une écriture de la Formation confirmée par le PDG à l'écran (la suppression en attente, `questions.php`) : « METHODE
- *  chemin → HTTP code », ou une RuntimeException qui dit le refus en clair (jeton, route fermée), pas un « HTTP 401 » nu. */
+ *  chemin → HTTP code », ou un refus de l'API mis en mots (TrRefusApi, un refus voulu : la personne le lit tel quel,
+ *  tr_message_personne) qui dit le refus en clair (jeton, route fermée), pas un « HTTP 401 » nu. */
 function tr_formation_confirmee(array $p): string {
     $quoi = "{$p['methode']} {$p['chemin']}";
     [$code, $rep] = tr_cockpit_api((string) $p['methode'], (string) $p['chemin'], [], $p['corps'] ?? null);
-    if ($code >= 400) throw new RuntimeException("$quoi → " . (tr_connexion_refus('formation', $code) ?? "HTTP $code " . mb_substr(tr_sans_secret($rep), 0, 200)));
+    if ($code >= 400) throw new TrRefusApi("$quoi → " . (tr_connexion_refus('formation', $code) ?? "HTTP $code " . mb_substr(tr_sans_secret($rep), 0, 200)), $code, 'cockpit');
     return "$quoi → HTTP $code";
 }
 
@@ -766,7 +767,7 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
     } catch (InvalidArgumentException $e) {
         return [$e->getMessage(), true];
     } catch (Throwable $e) {
-        error_log('trooper outil ' . $nom . ' : ' . $e->getMessage());
+        error_log('trooper outil ' . $nom . ' : ' . tr_sans_secret($e->getMessage()));
         return ['échec : ' . tr_sans_secret($e->getMessage()), true];
     }
 }

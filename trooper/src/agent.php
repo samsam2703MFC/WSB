@@ -332,7 +332,7 @@ function tr_boucle(array $conv, array $ctx, ?callable $emettre = null, int $max 
             // (sans ces anciens blocs) et la question repart, une fois.
             if ($e->http === 400 && preg_match('/tool_use_id|server_tool_use|source tool|tool use block|_tool_result/i', $e->getMessage())
                 && tr_reglage('conv.' . (int) $conv['id'] . '.sans_serveur', '') === '') {
-                error_log('trooper : conversation #' . (int) $conv['id'] . ' en mode sans outils serveur — ' . $e->getMessage());
+                error_log('trooper : conversation #' . (int) $conv['id'] . ' en mode sans outils serveur — ' . tr_sans_secret($e->getMessage()));
                 tr_reglage_ecrire('conv.' . (int) $conv['id'] . '.sans_serveur', tr_maintenant() . ' ' . mb_substr($e->getMessage(), 0, 300));
                 continue;
             }
@@ -463,7 +463,8 @@ function tr_parler(string $texte, ?callable $emettre = null, bool $nouvelle = fa
         if ($emettre) $emettre('effort', ['effort' => $effort]);
         $r = tr_boucle($conv, ['role' => 'troop', 'question_id' => $qid, 'effort' => $effort], $emettre);
     } catch (Throwable $e) {
-        $msg = tr_erreur_lisible(tr_sans_secret($e->getMessage()));
+        // la parole rangée se montre dans Questions : jamais le texte d'une panne (I1), le détail au journal du serveur
+        $msg = tr_message_personne($e, "question #$qid", true);
         tr_maj('ai_tro_questions', $qid, ['statut' => 'erreur', 'humeur' => 'erreur', 'parole' => $msg, 'maj' => tr_maintenant()]);
         throw $e;
     }
