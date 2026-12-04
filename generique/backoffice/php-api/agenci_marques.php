@@ -755,6 +755,8 @@ function wsm_ai_detacher(PDO $pdo, int $firmaId, string $acteur): array {
         $pdo->prepare("UPDATE wsm_ai_magasins SET marque_id = ?, updated_at = ? WHERE marque_id = ? AND firma_id = ?")->execute([$nouvelle, $now, $aid, $firmaId]);
         $pdo->prepare("UPDATE wsm_ai_medias SET marque_id = ?, updated_at = ? WHERE marque_id = ? AND firma_id = ? AND portee IN ('client', 'magasin')")
             ->execute([$nouvelle, $now, $aid, $firmaId]);
+        // Les pages Facebook qu'il avait liées à l'ancienne marque (et leurs posts suivis) ne le suivent pas : elles étaient un accord donné à cette marque.
+        wsm_ai_fb_oublier_client($pdo, $firmaId);
         $u = $pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ?, ton = '', updated_at = ? WHERE id = ? AND marque_id = ?");
         $u->execute([$nouvelle, $now, $firmaId, $aid]);
         if ($u->rowCount() !== 1) throw new RuntimeException('la marque du client a changé entre-temps');
@@ -800,6 +802,11 @@ function wsm_ai_marques_export(PDO $pdo, array $firma): array {
     $st = $pdo->prepare("SELECT * FROM wsm_ai_medias WHERE marque_id = ? AND firma_id = ? AND portee IN ('client', 'magasin') ORDER BY id");
     $st->execute([$mid, $fid]);
     $r['medias'] = array_map('wsm_ai_marques_export_media', $st->fetchAll() ?: []);
+    // Les pages Facebook qu'il a liées : jamais le jeton.
+    $st = $pdo->prepare("SELECT p.page_id, p.nom, COALESCE(m.nom, '') AS magasin, p.statut, p.accord_at, p.accord_par, p.created_at
+                         FROM wsm_ai_pages_fb p LEFT JOIN wsm_ai_magasins m ON m.id = p.magasin_id WHERE p.marque_id = ? AND p.firma_id = ? ORDER BY p.id");
+    $st->execute([$mid, $fid]);
+    $r['pages_fb'] = $st->fetchAll() ?: [];
     if ($proprio) {
         $r['charte'] = wsm_ai_charte($pdo, $mid);
         $r['proposition_charte'] = wsm_ai_charte_proposition($pdo, $mid);
@@ -844,6 +851,7 @@ function wsm_ai_marques_purger_client(PDO $pdo, int $firmaId): array {
     $st = $pdo->prepare("SELECT fichier FROM wsm_ai_medias WHERE firma_id = ? AND portee IN ('client', 'magasin')");
     $st->execute([$firmaId]);
     $fichiers = wsm_ai_marques_noms_fichiers($st->fetchAll() ?: []);
+    wsm_ai_fb_oublier_client($pdo, $firmaId);   // ses pages Facebook liées et leurs posts suivis
     $pdo->prepare("DELETE FROM wsm_ai_medias WHERE firma_id = ? AND portee IN ('client', 'magasin')")->execute([$firmaId]);
     $pdo->prepare("UPDATE wsm_ai_magasins SET firma_id = 0, updated_at = ? WHERE firma_id = ?")->execute([$now, $firmaId]);
     // Les invitations étaient un acte du propriétaire : sans lui, la console seule rattache à la marque.
@@ -857,6 +865,8 @@ function wsm_ai_marques_purger_client(PDO $pdo, int $firmaId): array {
     $st = $pdo->prepare("SELECT fichier FROM wsm_ai_medias WHERE marque_id = ?");
     $st->execute([$mid]);
     $fichiers = array_merge($fichiers, wsm_ai_marques_noms_fichiers($st->fetchAll() ?: []));
+    $pdo->prepare("DELETE FROM wsm_ai_posts_fb WHERE page_ref IN (SELECT id FROM wsm_ai_pages_fb WHERE marque_id = ?)")->execute([$mid]);
+    $pdo->prepare("DELETE FROM wsm_ai_pages_fb WHERE marque_id = ?")->execute([$mid]);   // les pages liées à la marque qui disparaît
     foreach (['wsm_ai_medias', 'wsm_ai_chartes', 'wsm_ai_chartes_propositions', 'wsm_ai_magasins', 'wsm_ai_invitations'] as $t) {
         $pdo->prepare("DELETE FROM $t WHERE marque_id = ?")->execute([$mid]);
     }

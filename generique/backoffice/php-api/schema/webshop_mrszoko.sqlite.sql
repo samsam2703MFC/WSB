@@ -1654,6 +1654,39 @@ CREATE TABLE IF NOT EXISTS wsm_ai_reglages (
   updated_by TEXT NOT NULL DEFAULT '',
   UNIQUE (niveau, cible, cle)
 );
+CREATE TABLE IF NOT EXISTS wsm_ai_pages_fb (
+  id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+  marque_id          INTEGER NOT NULL DEFAULT 0,
+  magasin_id         INTEGER NOT NULL DEFAULT 0,
+  firma_id           INTEGER NOT NULL DEFAULT 0,
+  page_id            TEXT NOT NULL DEFAULT '',
+  nom                TEXT NOT NULL DEFAULT '',
+  jeton              TEXT NOT NULL DEFAULT '',
+  statut             TEXT NOT NULL DEFAULT 'ok',
+  erreur             TEXT NOT NULL DEFAULT '',
+  accord_at          TEXT NULL,
+  accord_par         TEXT NOT NULL DEFAULT '',
+  dernier_passage_at TEXT NULL,
+  created_at         TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at         TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_wsm_ai_pages_fb ON wsm_ai_pages_fb (marque_id, magasin_id);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_pages_fb_firma ON wsm_ai_pages_fb (firma_id);
+CREATE TABLE IF NOT EXISTS wsm_ai_posts_fb (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  page_ref    INTEGER NOT NULL DEFAULT 0,
+  post_id     TEXT NOT NULL DEFAULT '',
+  lien        TEXT NOT NULL DEFAULT '',
+  extrait     TEXT NOT NULL DEFAULT '',
+  cree_le     TEXT NULL,
+  verdict     TEXT NOT NULL DEFAULT '',
+  ecarts_json TEXT NULL,
+  tache_id    INTEGER NOT NULL DEFAULT 0,
+  verifie_at  TEXT NULL,
+  retrait     TEXT NOT NULL DEFAULT '',
+  retrait_at  TEXT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_wsm_ai_posts_fb ON wsm_ai_posts_fb (page_ref, post_id);
 CREATE TABLE IF NOT EXISTS wsm_ai_journal (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   firma_id   INTEGER NOT NULL DEFAULT 0,
