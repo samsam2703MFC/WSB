@@ -330,16 +330,20 @@ connexion dans le socle.
   choisit son client (revue finale du lot 2, I2) : ils n'ouvrent qu'après le
   lot 3. Critère d'acceptation du lot 3, essayé avec ces trois clients : un
   client ne peut ni bloquer ni sonder la connexion d'un autre.
-- Les deux n'attendent pas le lot 5 : ils peuvent ouvrir avant le passage du
-  client n°1, sauf s'ils sont sur TF Buddy (alors le protocole, comme lui).
+- Les deux sont sur un autre système que TF Buddy (le PDG, 04/12/2026) : leur
+  API se saisit à la main (le lot 4 : adresse, Swagger, clé, la clé passée de
+  serveur à serveur, jamais par une conversation), et leurs postes partent de
+  la version 0 neutre (lot 4). Ils n'attendent ni le protocole ni le lot 5 : ils
+  peuvent ouvrir après les lots 3 et 4, avant le passage du client n°1.
 
 ## 7. Questions ouvertes
 
 1. Le domaine (ou l'adresse) où le socle tournera : à donner avant la mise
    en ligne du lot 1 ; il ne change pas le plan.
-2. Piwarnia Warka et Ola Flora : sur TF Buddy ou sur un autre système ? Le
-   téléphone de leur dirigeant (saisi sur le serveur au moment de la création,
-   pas dans ce document) ; leurs magasins, franchisés ou non.
+2. Piwarnia Warka et Ola Flora : le nom de leur système, l'adresse de son API
+   et sa documentation (Swagger), à donner avant le lot 4 ; le téléphone de
+   leur dirigeant (saisi sur le serveur à la création, pas dans ce document) ;
+   leurs magasins, franchisés ou non.
 
 ## 8. Laissé au constructeur
 

@@ -21,8 +21,10 @@ Le lot 5 ne démarre qu'avec le protocole TF Buddy en service (choix du PDG du 0
 
 Les clients suivants (le PDG, 04/12/2026, spec 6.1) : **n°2 Piwarnia Warka** (`piwarnia-warka`), **n°3 Ola Flora**
 (`ola-flora`). Ils entrent par l'assistant « Nouveau client » du lot 3 (ou `bin/plateforme.php client-creer` avant
-lui) et n'ouvrent à leurs personnes qu'après la connexion du lot 3. Ils n'attendent pas le lot 5, sauf s'ils sont sur
-TF Buddy. Le lot 3 s'essaie avec ces trois clients : aucun ne bloque ni ne sonde la connexion d'un autre.
+lui) et n'ouvrent à leurs personnes qu'après la connexion du lot 3. Tous deux sont sur un autre système que TF Buddy :
+leur API se saisit à la main (lot 4) et ils peuvent ouvrir après les lots 3 et 4, sans attendre le protocole ni le
+lot 5. Le lot 3 s'essaie avec ces trois clients : aucun ne bloque ni ne sonde la connexion d'un autre ; le lot 4, avec
+l'API de l'un d'eux.
 
 ## Ce qui reste à obtenir du PDG
 
@@ -31,8 +33,9 @@ TF Buddy. Le lot 3 s'essaie avec ces trois clients : aucun ne bloque ni ne sonde
 - La validation, écran par écran, des maquettes « avant / après » (lots 3 et 4) et de la version 0 neutre des postes
   (lot 4).
 - Son essai de la nouvelle adresse et son accord pour la bascule (lot 5).
-- Pour Piwarnia Warka et Ola Flora : TF Buddy ou un autre système, leurs magasins ; le téléphone de leur dirigeant
-  se saisit sur le serveur, à la création.
+- Pour Piwarnia Warka et Ola Flora (autre système que TF Buddy) : le nom du système, l'adresse de son API et sa
+  documentation (Swagger), avant le lot 4 ; leurs magasins ; le téléphone de leur dirigeant se saisit sur le serveur,
+  à la création ; leurs clés passent de serveur à serveur.
 
 ## Les tests, partout
 
