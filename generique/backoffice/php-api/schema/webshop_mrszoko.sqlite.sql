@@ -559,6 +559,7 @@ CREATE TABLE IF NOT EXISTS wsm_messages (
   body          TEXT NOT NULL DEFAULT '',
   html          TEXT NULL,
   unsub_url     TEXT NOT NULL DEFAULT '',
+  images        TEXT NULL,
   template_code TEXT NOT NULL DEFAULT '',
   event_key     TEXT NULL UNIQUE,
   status        TEXT NOT NULL DEFAULT 'kolejka',

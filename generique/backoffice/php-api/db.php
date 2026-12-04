@@ -665,6 +665,7 @@ function wsm_ensure_mail(PDO $pdo): void {
     wsm_ensure_columns($pdo, 'wsm_messages', [
         'html'      => ['MEDIUMTEXT NULL', 'TEXT NULL'],
         'unsub_url' => ["VARCHAR(500) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
+        'images'    => ['TEXT NULL', 'TEXT NULL'],
     ]);
     try {
         require_once __DIR__ . '/seed.php';

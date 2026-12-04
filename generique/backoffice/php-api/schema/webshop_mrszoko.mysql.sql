@@ -722,6 +722,7 @@ CREATE TABLE IF NOT EXISTS `wsm_messages` (
   `body`          MEDIUMTEXT   NOT NULL,
   `html`          MEDIUMTEXT   NULL,
   `unsub_url`     VARCHAR(500) NOT NULL DEFAULT '',
+  `images`        TEXT         NULL,
   `template_code` VARCHAR(60)  NOT NULL DEFAULT '',
   `event_key`     VARCHAR(100) NULL DEFAULT NULL,
   `status`        VARCHAR(12)  NOT NULL DEFAULT 'kolejka',
