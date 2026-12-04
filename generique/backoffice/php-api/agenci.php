@@ -1813,6 +1813,10 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     if ($decision === 'approuver' && $appels) {
         foreach ($appels as $i => $a) {
             if (($a['op'] ?? '') === 'fb_supprimer') continue;   // appel interne : ni correction, ni données masquées à remplacer
+            if (($a['op'] ?? '') === 'sms_envoyer') {             // SMS du commercial : la correction est le texte seul (jamais le contact)
+                if (isset($appelsEdites[$i]) && trim((string) $appelsEdites[$i]) !== '') $appels[$i]['args']['texte'] = mb_substr((string) $appelsEdites[$i], 0, 2000);
+                continue;
+            }
             if (isset($appelsEdites[$i]) && trim((string) $appelsEdites[$i]) !== '') {
                 $j = json_decode((string) $appelsEdites[$i], true);
                 if (!is_array($j)) return [false, wsm_ai_t('Appel n° %s : arguments JSON invalides.', $i + 1)];
@@ -1840,21 +1844,24 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
         return [true, wsm_ai_t('Refusé. Rien n\'a été envoyé.')];
     }
     if (!$appels) return [true, wsm_ai_t('Approuvé. Aucune API n\'est branchée pour cette action : copiez le contenu et envoyez-le vous-même, Trooper n\'a rien envoyé.')];
-    // Posts Facebook : seuls les index cochés partent (null = tous) ; les autres sont gardés, jamais supprimés ni reproposés.
-    $aDesFb = (bool) array_filter($appels, fn($a) => ($a['op'] ?? '') === 'fb_supprimer');
-    if ($retenus === null && $aDesFb) $retenus = [];   // jamais « tout » par oubli : une suppression Facebook est définitive
+    // Posts Facebook et SMS : seuls les index cochés partent (null = tous) ; les autres sont gardés, jamais supprimés ni envoyés.
+    $parCase = fn($a) => in_array($a['op'] ?? '', ['fb_supprimer', 'sms_envoyer'], true);
+    if ($retenus === null && array_filter($appels, $parCase)) $retenus = [];   // jamais « tout » par oubli : une suppression Facebook est définitive, un SMS parti aussi
     $cochesOk = $retenus === null ? null : array_flip(array_filter($retenus, fn($v) => is_int($v) && $v >= 0 && $v < count($appels)));
-    $aExecuter = []; $gardes = [];
+    $aExecuter = []; $gardes = []; $sms = [];
     foreach ($appels as $i => $a) {
-        if (($a['op'] ?? '') === 'fb_supprimer' && $cochesOk !== null && !isset($cochesOk[$i])) $gardes[$i] = $a; else $aExecuter[$i] = $a;
+        if ($parCase($a) && $cochesOk !== null && !isset($cochesOk[$i])) $gardes[$i] = $a;
+        elseif (($a['op'] ?? '') === 'sms_envoyer') $sms[$i] = $a;
+        else $aExecuter[$i] = $a;
     }
     wsm_ai_fb_garder($pdo, $firma, $gardes);
-    $faits = wsm_ai_api_executer_proposes($pdo, $firma, (int) $poste['id'], array_values($aExecuter));
+    $faits = $aExecuter ? wsm_ai_api_executer_proposes($pdo, $firma, (int) $poste['id'], array_values($aExecuter)) : [];
     $res = []; $k = 0;
     foreach ($appels as $i => $a) {
-        $res[] = isset($gardes[$i])
-            ? ['api' => (string) ($a['api'] ?? ''), 'methode' => (string) ($a['methode'] ?? ''), 'chemin' => (string) ($a['chemin'] ?? ''), 'code' => 0, 'ok' => true, 'detail' => wsm_ai_t('Gardé'), 'etat' => 'garde']
-            : $faits[$k++];
+        $base = ['api' => (string) ($a['api'] ?? ''), 'methode' => (string) ($a['methode'] ?? ''), 'chemin' => (string) ($a['chemin'] ?? ''), 'code' => 0];
+        if (isset($gardes[$i])) $res[] = $base + ['ok' => true, 'detail' => wsm_ai_t('Gardé'), 'etat' => 'garde'];
+        elseif (isset($sms[$i])) $res[] = $base + wsm_ai_valider_sms($pdo, $firma, $membre, $poste, $tacheId, (array) ($a['args'] ?? []));
+        else $res[] = $faits[$k++];
     }
     $ok = count(array_filter($res, fn($r) => $r['ok']));
     $action['appels_proposes'] ??= $proposes;   // pour mesurer la part modifiée (résultats)
@@ -1863,6 +1870,11 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     $action['resultats'] = $res;
     $pdo->prepare("UPDATE wsm_ai_taches SET action_json = ?, action_statut = ?, updated_at = ? WHERE id = ?")
         ->execute([json_encode($action, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $ok === count($res) ? 'executee' : 'echec_partiel', wsm_ai_maintenant(), $tacheId]);
+    if (!array_filter($appels, fn($a) => ($a['op'] ?? '') !== 'sms_envoyer')) {   // les SMS du commercial : on parle de SMS, pas d'appels
+        $n = fn(string $e) => count(array_filter($res, fn($r) => ($r['etat'] ?? '') === $e));
+        return [$ok === count($res), wsm_ai_t('Approuvé : %s SMS envoyé(s), %s en attente (à partir de 8 h), %s gardé(s).', $n('envoye'), $n('attente'), $n('garde'))
+            . ($ok < count($res) ? ' ' . wsm_ai_t('Voir le détail des échecs ci-dessous.') : '')];
+    }
     if ($appels && !array_filter($appels, fn($a) => ($a['op'] ?? '') !== 'fb_supprimer')) {   // une tâche de vérification des pages : on parle de posts, pas d'appels
         $sup = count(array_filter(array_keys($res), fn($i) => $res[$i]['ok'] && !isset($gardes[$i]) && empty($appels[$i]['args']['demo'])));
         return [$ok === count($res), wsm_ai_t('Approuvé : %s post(s) supprimé(s) sur Facebook, %s gardé(s).', $sup, count($gardes))
@@ -1870,6 +1882,23 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     }
     return [$ok === count($res), wsm_ai_t('Approuvé : %s appel(s) sur %s exécuté(s) avec succès.', $ok, count($res))
         . ($ok < count($res) ? ' ' . wsm_ai_t('Voir le détail des échecs ci-dessous.') : '')];
+}
+
+/**
+ * Un SMS retenu à la validation : la démonstration ne part jamais (ni ligne, ni débit) ; sinon wsm_ai_smsc_programmer
+ * revérifie tout (contact de cette entreprise et envoyable, longueur, essai) avec le membre qui valide.
+ * @return array{ok:bool, detail:string, etat:string, envoi_id:int}
+ */
+function wsm_ai_valider_sms(PDO $pdo, array $firma, array $membre, array $poste, int $tacheId, array $args): array {
+    if (!empty($args['demo'])) return ['ok' => true, 'detail' => wsm_ai_t('Démonstration : rien n\'a été envoyé.'), 'etat' => 'demo', 'envoi_id' => 0];
+    try {
+        $r = wsm_ai_smsc_programmer($pdo, $firma, $membre, $poste, $tacheId, (int) ($args['contact_id'] ?? 0), (string) ($args['texte'] ?? ''));
+    } catch (Throwable $e) {
+        // Une erreur de base : cette ligne seulement, les autres continuent.
+        error_log('[trooper] validation SMS, tâche #' . $tacheId . ' : ' . $e->getMessage());
+        $r = ['etat' => 'echec', 'detail' => wsm_ai_t('Erreur technique pendant l\'envoi de ce SMS.'), 'envoi_id' => 0];
+    }
+    return ['ok' => $r['etat'] !== 'echec', 'detail' => (string) $r['detail'], 'etat' => (string) $r['etat'], 'envoi_id' => (int) $r['envoi_id']];
 }
 
 // ---------------------------------------------------------------------------

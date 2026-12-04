@@ -1,6 +1,7 @@
 <?php
 // Une tâche : la demande, le résultat et ses références, ce qui manque, et l'action proposée,
-// avec la validation (approuver, corriger, refuser). Les appels d'API proposés se corrigent en JSON.
+// avec la validation (approuver, corriger, refuser). Les appels d'API proposés se corrigent en JSON ;
+// les SMS du commercial et les posts Facebook se cochent un par un (le texte d'un SMS se corrige tel quel).
 defined('TROOPER') || exit;
 $f = $ctx['firma']; $m = $ctx['membre'];
 $t = wsm_ai_tache($pdo, (int) $f['id'], (int) ($_GET['id'] ?? 0));
@@ -11,10 +12,10 @@ $peutValider = wsm_ai_peut($m, 'valider', $p);
 if (tr_post()) {
     $q = ['id' => $t['id']];
     if (isset($_POST['decision'])) {
-        // Une tâche de vérification des pages : les cases décochées n'envoient rien, donc « aucune case » = [] (jamais null, qui voudrait dire « tout »).
+        // Posts Facebook ou SMS du commercial : les cases décochées n'envoient rien, donc « aucune case » = [] (jamais null, qui voudrait dire « tout »).
         $nbAppels = count((array) (($t['action'] ?? [])['appels'] ?? []));
-        $aFb = (bool) array_filter((array) (($t['action'] ?? [])['appels'] ?? []), fn($x) => ($x['op'] ?? '') === 'fb_supprimer');
-        $retenus = $aFb ? wsm_ai_fb_retenus_lire($_POST['retenus'] ?? [], $nbAppels) : null;
+        $aCases = (bool) array_filter((array) (($t['action'] ?? [])['appels'] ?? []), fn($x) => in_array($x['op'] ?? '', ['fb_supprimer', 'sms_envoyer'], true));
+        $retenus = $aCases ? wsm_ai_fb_retenus_lire($_POST['retenus'] ?? [], $nbAppels) : null;
         [$ok, $msg] = wsm_ai_valider($pdo, $f, $m, (int) $t['id'], (string) $_POST['decision'], (string) ($_POST['contenu'] ?? ''),
                                      (string) ($_POST['commentaire'] ?? ''), array_map('strval', (array) ($_POST['args'] ?? [])), $retenus);
         tr_aller('tache', $q, $msg, $ok ? 'ok' : 'err');
@@ -86,10 +87,14 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
   <?php endif; ?>
 
   <?php if ($appels): ?>
-    <?php $queFb = !array_filter($appels, fn($x) => ($x['op'] ?? '') !== 'fb_supprimer'); ?>
-    <h3><?= e($queFb ? t('Posts à supprimer') : t('Appels à vos API')) ?></h3>
+    <?php $queFb = !array_filter($appels, fn($x) => ($x['op'] ?? '') !== 'fb_supprimer');
+          $queSms = !array_filter($appels, fn($x) => ($x['op'] ?? '') !== 'sms_envoyer'); ?>
+    <h3><?= e($queFb ? t('Posts à supprimer') : ($queSms ? t('SMS à envoyer') : t('Appels à vos API'))) ?></h3>
     <?php if (array_filter($appels, fn($x) => ($x['op'] ?? '') === 'fb_supprimer')): ?><p class="petit"><b><?= e(t('La suppression sur Facebook est définitive.')) ?></b></p><?php endif; ?>
+    <?php if (array_filter($appels, fn($x) => ($x['op'] ?? '') === 'sms_envoyer')): ?><p class="petit"><b><?= e(t('Le SMS part au nom de %s. Un lien STOP est ajouté à la fin.', wsm_ai_smsc_expediteur($f))) ?></b></p><?php endif; ?>
+    <?php if ($queSms): if ($t['action_statut'] === 'a_valider'): ?><p class="petit doux"><?= e(t('Rien n\'a été envoyé. Les SMS partent seulement si vous approuvez, et seulement ceux qui sont cochés.')) ?></p><?php endif; else: ?>
     <p class="petit doux"><?= e($queFb ? t('Rien n\'a été supprimé. La suppression part seulement si vous approuvez, et seulement pour les posts cochés.') : t('Rien n\'a été envoyé. Ces écritures partent seulement si vous approuvez, et seulement si l\'API et l\'opération sont toujours connectées et permises.')) ?></p>
+    <?php endif; ?>
     <?php foreach ($appels as $i => $ap): if (($ap['op'] ?? '') === 'fb_supprimer'): $lien = wsm_ai_fb_lien_sur((string) ($ap['args']['lien'] ?? '')); ?>
       <div class="appel">
         <p><b><?= e($ap['api']) ?></b></p>
@@ -105,6 +110,37 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
               'repropose' => tr_tag(t('Reproposé plus tard'), 'warn'),
               default => tr_tag(t('Échec'), 'err'),
           } ?> <span class="doux"><?= e(mb_substr((string) $r['detail'], 0, 300)) ?></span></p>
+        <?php endif; ?>
+      </div>
+    <?php continue; endif; ?>
+    <?php if (($ap['op'] ?? '') === 'sms_envoyer'):
+        // Le nom et le numéro (masqué) sont lus en base au rendu, jamais dans args ; l'aperçu donne les parties et les crédits.
+        $cs = wsm_ai_smsc_contact($pdo, (int) $f['id'], (int) ($ap['args']['contact_id'] ?? 0));
+        $txt = (string) ($ap['args']['texte'] ?? '');
+        $apc = $cs ? wsm_ai_smsc_apercu($pdo, $cs, $txt) : null; ?>
+      <div class="appel">
+        <p><b><?= e($cs ? (string) $cs['nom'] : t('Contact effacé')) ?></b><?php if ($cs): ?> <span class="doux mono"><?= e(wsm_ai_tel_masque((string) $cs['telephone'])) ?></span><?php endif; ?>
+          <?= !empty($ap['args']['demo']) ? tr_tag(t('Démonstration'), 'info') : '' ?></p>
+        <?php if ($valider && (!$cs || !wsm_ai_smsc_envoyable($cs))): ?><p class="petit attention"><?= e(t('Ce contact ne peut plus recevoir de SMS : ce SMS ne partira pas.')) ?></p><?php endif; ?>
+        <?php if ($valider): ?>
+          <label class="coche"><input type="checkbox" name="retenus[]" value="<?= (int) $i ?>" checked> <?= e(t('Envoyer ce SMS')) ?></label>
+          <label><?= e(t('Texte du SMS ({nom} sera remplacé par le nom du contact)')) ?> <textarea name="args[<?= (int) $i ?>]" rows="4"><?= e($txt) ?></textarea></label>
+        <?php else: ?>
+          <pre class="contenu petit"><?= e($txt) ?></pre>
+        <?php endif; ?>
+        <?php if ($apc): ?><p class="petit doux"><?= e(t('%s SMS, %s crédit(s)', $apc['parties'], $apc['credits'])) ?><?php if (!$apc['ok']): ?> <span class="attention"><?= e($apc['raison']) ?></span><?php endif; ?></p><?php endif; ?>
+        <?php if (isset($a['resultats'][$i])): $r = (array) $a['resultats'][$i]; $etat = (string) ($r['etat'] ?? ''); $detail = (string) ($r['detail'] ?? '');
+            // En attente à la validation : l'horloge a pu l'envoyer depuis, on relit la ligne d'envoi.
+            if ($etat === 'attente' && (int) ($r['envoi_id'] ?? 0) > 0 && ($lv = wsm_ai_smsc_ligne($pdo, (int) $r['envoi_id'])) && (int) $lv['firma_id'] === (int) $f['id']) {
+                $lv = wsm_ai_smsc_etat($lv); $etat = $lv['etat']; $detail = $lv['detail'];
+            } ?>
+          <p class="petit"><?= match ($etat) {
+              'envoye' => tr_tag(t('Envoyé'), 'ok'),
+              'attente' => tr_tag(t('En attente'), 'warn') . ' <span class="doux">' . e(mb_substr($detail, 0, 300)) . '</span>',
+              'demo' => tr_tag(t('Démonstration'), 'info') . ' <span class="doux">' . e(t('Démonstration : rien n\'a été envoyé.')) . '</span>',
+              'garde' => tr_tag(t('Gardé')),
+              default => tr_tag(t('Échec'), 'err') . ' <span class="doux">' . e(mb_substr($detail, 0, 300)) . '</span>',
+          } ?></p>
         <?php endif; ?>
       </div>
     <?php continue; endif; $restes = wsm_ai_api_libelles_restants($ap['args'] ?? []); ?>
@@ -125,7 +161,7 @@ tr_head(t('Tâche #%d', $t['id']), $ctx, 'taches', $enCours ? ['refresh' => 3] :
 
   <?php if ($valider): ?>
     <label><?= e(t('Commentaire (facultatif)')) ?> <input type="text" name="commentaire" maxlength="500"></label>
-    <div class="actions"><button class="btn primaire" name="decision" value="approuver" type="submit"><?= e($appels ? t('Approuver et exécuter') : t('Approuver')) ?></button>
+    <div class="actions"><button class="btn primaire" name="decision" value="approuver" type="submit"><?= e($appels ? ($queSms ? t('Approuver et envoyer') : t('Approuver et exécuter')) : t('Approuver')) ?></button>
       <button class="btn danger" name="decision" value="refuser" type="submit"><?= e(t('Refuser')) ?></button></div>
   </form>
   <?php elseif ($t['action_statut'] === 'a_valider'): ?>

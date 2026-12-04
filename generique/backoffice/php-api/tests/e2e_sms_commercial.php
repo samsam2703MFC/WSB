@@ -783,7 +783,147 @@ ok('automatisations.php : envoyer-sms n\'est pas proposée', str_contains((strin
 ok('poste.php : envoyer-sms n\'est pas proposée au test', str_contains((string) file_get_contents("$gen/trooper/pages/poste.php"), "\$fn['id'] === 'envoyer-sms'"));
 ok('agent.php : l\'aide « inutile d\'écrire leur nom »', str_contains((string) file_get_contents("$gen/trooper/pages/agent.php"), "t('Choisissez les contacts ici : inutile d\\'écrire leur nom ou leur numéro dans la demande.')"));
 
+echo "\n-- 15. valider et envoyer, ligne par ligne (tâche 5) --\n";
+wsm_config_overlay(['smsapi' => ['token' => 'jeton-test', 'nadawca' => 'Boutique'], 'anthropic_api_key' => 'sk-ant-test-0000']);
+$posts15 = [];
+wsm_sms_transport(function ($m, $p, $a) use (&$posts15) { $posts15[] = $a; return [200, ['count' => 1, 'list' => [['id' => 'SID15', 'points' => 0.16]]], 'h']; });
+wsm_sms_teraz($h10);
+[$fS, $pS, $mS, $cS1] = $firme('abonne');   // Jan Kowalski, +48 601 234 567
+$idS = (int) $fS['id'];
+[, , $cS2] = wsm_ai_smsc_enregistrer($pdo, $fS, $mS, ['nom' => 'Ewa Zielińska', 'telephone' => '+48 603 456 789', 'langue' => 'fr'] + $base);
+$jan15 = wsm_ai_smsc_contact($pdo, $idS, $cS1);
+$stop15 = wsm_ai_url('stop', ['c' => (string) $jan15['stop_code']]);
+$appelSms = fn(int $cid, string $texte, bool $demo = false) => ['api_id' => 0, 'api' => 'SMS', 'op' => 'sms_envoyer', 'methode' => 'POST', 'chemin' => '/sms',
+                                                                  'args' => ['contact_id' => $cid, 'texte' => $texte] + ($demo ? ['demo' => true] : [])];
+// Une tâche « envoyer-sms » à valider, avec les appels donnés (comme les rend la tâche 4).
+$proposer = function (array $appels) use ($pdo, $fS, $pS, $mS, $cS1, $idS): int {
+    [$o, $msg, $tid] = wsm_ai_tache_creer($pdo, $fS, $pS, $mS, 'envoyer-sms', 'Relance par SMS les contacts choisis.', ['contacts' => [$cS1]]);
+    if (!$o) throw new RuntimeException("proposer : $msg");
+    $pdo->prepare("UPDATE wsm_ai_taches SET statut = 'a_valider', action_statut = 'a_valider', credits_reserves = 0, solde_reserve = 0, updated_at = ?, action_json = ? WHERE id = ?")
+        ->execute([wsm_ai_maintenant(), json_encode(['type' => 'sms', 'contenu' => '', 'appels' => $appels], JSON_UNESCAPED_UNICODE), $tid]);
+    return (int) $tid;
+};
+$deux = fn() => [$appelSms($cS1, 'Dzień dobry {nom}, zapraszamy.'), $appelSms($cS2, 'Bonjour {nom}, un rendez-vous ?')];
+$tS = fn(int $tid) => wsm_ai_tache($pdo, $idS, $tid);
+$fS = wsm_ai_firma($pdo, $idS);
+
+// Approbations
+$tid = $proposer($deux());
+$posts15 = [];
+[$o, $msg] = wsm_ai_valider($pdo, $fS, $mS, $tid, 'approuver', '', '', [], [0]);
+$t15 = $tS($tid); $res = $t15['action']['resultats'] ?? [];
+ok('retenus [0] : un seul POST, pour Jan', count($posts15) === 1 && ($posts15[0]['to'] ?? '') === '48601234567', $posts15);
+ok('retenus [0] : ligne 0 envoye (envoi_id), ligne 1 garde', ($res[0]['etat'] ?? '') === 'envoye' && (int) ($res[0]['envoi_id'] ?? 0) > 0 && $res[0]['ok'] === true
+   && ($res[1]['ok'] ?? null) === true && ($res[1]['code'] ?? null) === 0 && ($res[1]['detail'] ?? '') === 'Gardé' && ($res[1]['etat'] ?? '') === 'garde', $res);
+ok('retenus [0] : forme du résultat SMS', ($res[0]['api'] ?? '') === 'SMS' && ($res[0]['methode'] ?? '') === 'POST' && ($res[0]['chemin'] ?? '') === '/sms' && ($res[0]['code'] ?? null) === 0, $res[0] ?? null);
+ok('retenus [0] : message exact', $o === true && $msg === 'Approuvé : 1 SMS envoyé(s), 0 en attente (à partir de 8 h), 1 gardé(s).', $msg);
+ok('retenus [0] : executee, terminee', $t15['action_statut'] === 'executee' && $t15['statut'] === 'terminee', [$t15['action_statut'], $t15['statut']]);
+$l15 = $ligne((int) ($res[0]['envoi_id'] ?? 0));
+ok('retenus [0] : la ligne porte la tâche, le contact et le membre qui valide', $l15 && (int) $l15['tache_id'] === $tid && (int) $l15['contact_id'] === $cS1 && (int) $l15['membre_id'] === (int) $mS['id']
+   && ($posts15[0]['message'] ?? '') === $l15['texte'] && str_starts_with((string) $l15['texte'], 'Dzien dobry Jan Kowalski, zapraszamy.'), $l15);
+ok('retenus [0] : une seule ligne écrite', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_envois WHERE tache_id = $tid")->fetchColumn() === 1);
+[$o2, $msg2] = wsm_ai_valider($pdo, $fS, $mS, $tid, 'approuver', '', '', [], [0, 1]);
+ok('deuxième approbation : refusée, rien ne repart', $o2 === false && $msg2 === 'Cette action a déjà été traitée.' && count($posts15) === 1
+   && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_envois WHERE tache_id = $tid")->fetchColumn() === 1, $msg2);
+
+$tid = $proposer($deux());
+$posts15 = [];
+[$o, $msg] = wsm_ai_valider($pdo, $fS, $mS, $tid, 'approuver');
+$res = $tS($tid)['action']['resultats'] ?? [];
+ok('retenus absent (null) : aucun POST, aucune ligne, tout gardé', $posts15 === [] && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_envois WHERE tache_id = $tid")->fetchColumn() === 0
+   && ($res[0]['etat'] ?? '') === 'garde' && ($res[1]['etat'] ?? '') === 'garde' && $msg === 'Approuvé : 0 SMS envoyé(s), 0 en attente (à partir de 8 h), 2 gardé(s).', [$msg, $res]);
+
+$tid = $proposer($deux());
+$posts15 = [];
+[$o, $msg] = wsm_ai_valider($pdo, $fS, $mS, $tid, 'refuser', '', '', [], [0, 1]);
+ok('refus : aucun POST, aucune ligne', $o === true && $posts15 === [] && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_envois WHERE tache_id = $tid")->fetchColumn() === 0
+   && $tS($tid)['action_statut'] === 'refusee', $msg);
+
+// Correction
+$tid = $proposer($deux());
+$posts15 = [];
+[$o, $msg] = wsm_ai_valider($pdo, $fS, $mS, $tid, 'approuver', '', '', [0 => 'Bonjour {nom}, à demain !', 1 => "  \n "], [0, 1]);
+$t15 = $tS($tid);
+ok('correction : le POST porte le texte corrigé, en ASCII, {nom} remplacé, puis la ligne STOP', count($posts15) === 2
+   && ($posts15[0]['message'] ?? '') === "Bonjour Jan Kowalski, a demain !\nSTOP: " . $stop15, $posts15[0]['message'] ?? null);
+ok('correction : texte vide ou blanc = le texte proposé', str_starts_with((string) ($posts15[1]['message'] ?? ''), 'Bonjour Ewa Zielinska, un rendez-vous ?'), $posts15[1]['message'] ?? null);
+ok('correction : action.appels garde le texte utilisé, appels_proposes l\'original', ($t15['action']['appels'][0]['args']['texte'] ?? '') === 'Bonjour {nom}, à demain !'
+   && ($t15['action']['appels'][1]['args']['texte'] ?? '') === 'Bonjour {nom}, un rendez-vous ?'
+   && ($t15['action']['appels_proposes'][0]['args']['texte'] ?? '') === 'Dzień dobry {nom}, zapraszamy.' && ($t15['action']['appels'][0]['args']['contact_id'] ?? 0) === $cS1, $t15['action']);
+ok('correction : message, 2 envoyés', $o === true && $msg === 'Approuvé : 2 SMS envoyé(s), 0 en attente (à partir de 8 h), 0 gardé(s).', $msg);
+
+$tid = $proposer($deux());
+$posts15 = [];
+[$o, $msg] = wsm_ai_valider($pdo, $fS, $mS, $tid, 'approuver', '', '', [0 => str_repeat('a', 400)], [0, 1]);
+$t15 = $tS($tid); $res = $t15['action']['resultats'] ?? [];
+ok('correction de 400 caractères : cette ligne echec (Trop long), l\'autre part', ($res[0]['etat'] ?? '') === 'echec' && $res[0]['ok'] === false && str_contains((string) $res[0]['detail'], 'Trop long')
+   && ($res[1]['etat'] ?? '') === 'envoye' && count($posts15) === 1 && ($posts15[0]['to'] ?? '') === '48603456789', [$res, count($posts15)]);
+ok('correction de 400 caractères : echec_partiel, message avec le renvoi aux échecs', $o === false && $t15['action_statut'] === 'echec_partiel'
+   && $msg === 'Approuvé : 1 SMS envoyé(s), 0 en attente (à partir de 8 h), 0 gardé(s). Voir le détail des échecs ci-dessous.', $msg);
+
+// Contrôles
+$tid = $proposer($deux());
+wsm_ai_smsc_desinscrire($pdo, $fS, $mS, $cS2);
+$posts15 = [];
+[$o, $msg] = wsm_ai_valider($pdo, $fS, $mS, $tid, 'approuver', '', '', [], [0, 1]);
+$res = $tS($tid)['action']['resultats'] ?? [];
+ok('désinscrit depuis la proposition : echec avec la raison, aucun POST pour lui, l\'autre part', ($res[1]['etat'] ?? '') === 'echec' && ($res[1]['detail'] ?? '') === 'Contact désinscrit ou introuvable.'
+   && ($res[0]['etat'] ?? '') === 'envoye' && count($posts15) === 1 && ($posts15[0]['to'] ?? '') === '48601234567', [$res, $posts15]);
+wsm_ai_smsc_enregistrer($pdo, $fS, $mS, ['nom' => 'Ewa Zielińska', 'telephone' => '+48 603 456 789', 'langue' => 'fr', 'reinscrire' => true] + $base);
+
+$tid = $proposer([$appelSms((int) $idB1, 'Bonjour {nom}'), $appelSms($cS1, 'Bonjour {nom}')]);
+$posts15 = [];
+[$o, $msg] = wsm_ai_valider($pdo, $fS, $mS, $tid, 'approuver', '', '', [], [0, 1]);
+$res = $tS($tid)['action']['resultats'] ?? [];
+ok('contact_id forgé (autre entreprise) : echec, aucun POST pour lui, aucune ligne pour lui', ($res[0]['etat'] ?? '') === 'echec' && ($res[1]['etat'] ?? '') === 'envoye' && count($posts15) === 1
+   && ($posts15[0]['to'] ?? '') === '48601234567' && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_envois WHERE contact_id = " . (int) $idB1)->fetchColumn() === 0, [$res, $posts15]);
+
+// Démonstration : jamais envoyé, même SMSAPI actif
+$tid = $proposer([$appelSms($cS1, 'Bonjour {nom}', true), $appelSms($cS2, 'Bonjour {nom}', true)]);
+$posts15 = [];
+[$o, $msg] = wsm_ai_valider($pdo, $fS, $mS, $tid, 'approuver', '', '', [], [0]);
+$res = $tS($tid)['action']['resultats'] ?? [];
+ok('démonstration : aucun POST, aucune ligne, etat demo, l\'autre gardée', $posts15 === [] && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_envois WHERE tache_id = $tid")->fetchColumn() === 0
+   && ($res[0]['etat'] ?? '') === 'demo' && $res[0]['ok'] === true && ($res[0]['detail'] ?? '') === 'Démonstration : rien n\'a été envoyé.' && ($res[1]['etat'] ?? '') === 'garde', $res);
+ok('démonstration : rien compté comme envoyé', $o === true && $msg === 'Approuvé : 0 SMS envoyé(s), 0 en attente (à partir de 8 h), 1 gardé(s).', $msg);
+
+// 22 h : la ligne attend, l'horloge l'envoie après 8 h une seule fois
+wsm_sms_teraz($h22);
+$tid = $proposer($deux());
+$posts15 = [];
+$avant15 = $conso($idS);
+[$o, $msg] = wsm_ai_valider($pdo, $fS, $mS, $tid, 'approuver', '', '', [], [0]);
+$t15 = $tS($tid); $res = $t15['action']['resultats'] ?? [];
+ok('22 h : attente, aucun POST, aucun débit', ($res[0]['etat'] ?? '') === 'attente' && $res[0]['ok'] === true && (int) ($res[0]['envoi_id'] ?? 0) > 0 && $posts15 === [] && $conso($idS) === $avant15, $res);
+ok('22 h : message « en attente », executee', $o === true && $msg === 'Approuvé : 0 SMS envoyé(s), 1 en attente (à partir de 8 h), 1 gardé(s).' && $t15['action_statut'] === 'executee', $msg);
+wsm_sms_teraz($h9d);
+wsm_ai_smsc_pompe($pdo);
+wsm_ai_smsc_pompe($pdo);
+$l15 = $ligne((int) $res[0]['envoi_id']);
+ok('22 h puis 9 h : l\'horloge l\'envoie une fois, débité une fois', count($posts15) === 1 && ($posts15[0]['idx'] ?? '') === 'trsms' . $res[0]['envoi_id'] && $l15['statut'] === 'envoye'
+   && $conso($idS) === $avant15 + (int) $l15['credits'], [count($posts15), $l15['statut'] ?? null]);
+wsm_sms_teraz($h10);
+
+// Écran tache.php (sources)
+$srcT = (string) file_get_contents(dirname(__DIR__, 3) . '/trooper/pages/tache.php');
+$debS = strpos($srcT, "<?php if ((\$ap['op'] ?? '') === 'sms_envoyer'):");
+$blocS = $debS === false ? '' : substr($srcT, $debS);
+$blocS = substr($blocS, 0, (int) strpos($blocS, 'continue; endif;'));
+ok('tache.php : un bloc propre aux appels sms_envoyer, après celui de Facebook', $blocS !== '' && $debS > (int) strpos($srcT, "=== 'fb_supprimer'): \$lien"), $debS);
+ok('tache.php : case retenus[] cochée « Envoyer ce SMS »', str_contains($blocS, 'name="retenus[]"') && str_contains($blocS, 'checked') && str_contains($blocS, "t('Envoyer ce SMS')"));
+ok('tache.php : textarea args[i] avec le texte, sans JSON', str_contains($blocS, 'name="args[<?= (int) $i ?>]"') && !str_contains($blocS, 'json_encode'));
+ok('tache.php : parties et crédits par wsm_ai_smsc_apercu, nom et numéro masqué lus en base', str_contains($blocS, 'wsm_ai_smsc_apercu(') && str_contains($blocS, 'wsm_ai_tel_masque(')
+   && str_contains($blocS, 'wsm_ai_smsc_contact($pdo, (int) $f[\'id\']'));
+ok('tache.php : la mention exacte, avec l\'expéditeur', str_contains($srcT, "t('Le SMS part au nom de %s. Un lien STOP est ajouté à la fin.', wsm_ai_smsc_expediteur(\$f))"));
+ok('tache.php : états après exécution (envoyé, en attente, démonstration, gardé, échec), ligne relue', str_contains($blocS, "'envoye' => tr_tag(t('Envoyé')") && str_contains($blocS, "'attente' => tr_tag(t('En attente')")
+   && str_contains($blocS, "'demo' => tr_tag(t('Démonstration')") && str_contains($blocS, "'garde' => tr_tag(t('Gardé')") && str_contains($blocS, "default => tr_tag(t('Échec')")
+   && str_contains($blocS, 'wsm_ai_smsc_ligne(') && str_contains($blocS, "t('Démonstration : rien n\\'a été envoyé.')"));
+$postT = substr($srcT, 0, (int) strpos($srcT, 'wsm_ai_fb_retenus_lire'));
+ok('tache.php : le POST lit retenus pour les tâches SMS aussi', str_contains($postT, "'sms_envoyer'"));
+ok('tache.php : aucun tiret cadratin', !str_contains($srcT, "\u{2014}"));
+
 wsm_ai_transport(fn(array $b) => [0, null]);
+wsm_sms_teraz(0);
 wsm_sms_transport(fn($m, $p, $a) => [0, null, '']);
 wsm_config_overlay(['smsapi' => ['token' => '', 'nadawca' => ''], 'anthropic_api_key' => '']);
 
