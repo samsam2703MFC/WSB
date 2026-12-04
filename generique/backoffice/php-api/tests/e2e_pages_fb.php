@@ -1106,5 +1106,8 @@ ok('wsm_ai_fb_lien_sur : https et facebook.com ou fb.com seulement', wsm_ai_fb_l
     && wsm_ai_fb_lien_sur('https://notfacebook.com/') === '' && wsm_ai_fb_lien_sur('javascript:alert(1)') === '' && wsm_ai_fb_lien_sur('https://u:p@facebook.com/') === '');
 ok('libellés de journal traduisibles', str_contains((string) file_get_contents(dirname(__DIR__, 3) . '/trooper/lib.php'), "'fb_post_supprime'") && str_contains((string) file_get_contents(dirname(__DIR__, 3) . '/trooper/lib.php'), "'fb_post_echec'"));
 
+$marki = (string) file_get_contents(dirname(__DIR__, 2) . '/marki.php');
+ok('console marki.php : liste les pages par wsm_ai_fb_pages, jamais le jeton', str_contains($marki, 'wsm_ai_fb_pages(') && !str_contains($marki, 'jeton_clair'));
+
 echo "\n" . ($fail === 0 ? "OK" : "ÉCHEC") . " : $pass réussis, $fail en échec\n";
 exit($fail === 0 ? 0 : 1);
