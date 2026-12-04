@@ -2061,6 +2061,29 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_sms_contacts` (
   UNIQUE KEY `ux_wsm_ai_sms_contacts_tel` (`firma_id`, `telephone`),
   UNIQUE KEY `ux_wsm_ai_sms_contacts_stop` (`stop_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Les SMS du commercial, une ligne par SMS validé. statut : attente | envoye | echec | demo ;
+-- « envoi » est l'état interne d'une ligne prise par une pompe pendant l'appel à SMSAPI (pris_at),
+-- rendue à « attente » après 10 min si la pompe s'est interrompue (idx SMSAPI : pas de double envoi).
+CREATE TABLE IF NOT EXISTS `wsm_ai_sms_envois` (
+  `id`          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firma_id`    INT UNSIGNED NOT NULL,
+  `poste_id`    INT UNSIGNED NOT NULL DEFAULT 0,
+  `tache_id`    INT UNSIGNED NOT NULL DEFAULT 0,
+  `contact_id`  INT UNSIGNED NOT NULL DEFAULT 0,
+  `membre_id`   INT UNSIGNED NOT NULL DEFAULT 0,
+  `texte`       VARCHAR(1000) NOT NULL DEFAULT '',
+  `parties`     INT UNSIGNED NOT NULL DEFAULT 0,
+  `credits`     INT UNSIGNED NOT NULL DEFAULT 0,
+  `statut`      VARCHAR(10)  NOT NULL DEFAULT 'attente',
+  `erreur`      VARCHAR(300) NOT NULL DEFAULT '',
+  `sid`         VARCHAR(40)  NOT NULL DEFAULT '',
+  `pris_at`     DATETIME NULL,
+  `created_at`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `envoye_at`   DATETIME NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_wsm_ai_sms_envois_statut` (`statut`, `id`),
+  KEY `ix_wsm_ai_sms_envois_firma` (`firma_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `wsm_ai_journal` (
   `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `firma_id`   INT UNSIGNED NOT NULL DEFAULT 0,

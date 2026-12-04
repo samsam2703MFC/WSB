@@ -205,19 +205,20 @@ function wsm_sms_raport_url(): string {
  * $idx : l'identifiant de NOTRE ligne. Avec check_idx, SMSAPI refuse un second
  * SMS portant le même dans les 24 h : un renvoi après une réponse perdue ne
  * se paie pas deux fois.
+ * $from : un autre expéditeur (validé chez SMSAPI) que celui de la boutique ; vide = celui de la boutique.
  *
  * @return array{ok:bool, sid:string, error:string, panne:bool}
  *         panne = le compte ou le réseau, pas ce SMS (crédit, jeton, nadawca,
  *         pas de réponse) : la ligne doit attendre, pas échouer.
  */
-function wsm_sms_send_raw(string $to, string $text, bool $raport = true, string $idx = ''): array {
+function wsm_sms_send_raw(string $to, string $text, bool $raport = true, string $idx = '', string $from = ''): array {
     if (!wsm_sms_enabled()) return ['ok' => false, 'sid' => '', 'error' => 'SMSAPI nieskonfigurowane', 'panne' => true];
     $num = wsm_mkt_phone($to);
     if ($num === '') return ['ok' => false, 'sid' => '', 'error' => 'nieprawidłowy numer', 'panne' => false];
     if (trim($text) === '') return ['ok' => false, 'sid' => '', 'error' => 'pusta treść', 'panne' => false];
     $p = [
         'to'       => ltrim($num, '+'),            // SMSAPI : sans le « + »
-        'from'     => wsm_sms_cfg()['nadawca'],
+        'from'     => $from !== '' ? $from : wsm_sms_cfg()['nadawca'],
         'message'  => $text,
         'format'   => 'json',
         // Sans ce paramètre, SMSAPI lit en windows-1250 : « ż » arriverait en « ?? ».

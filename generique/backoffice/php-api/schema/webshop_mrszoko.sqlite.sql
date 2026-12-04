@@ -1709,6 +1709,26 @@ CREATE TABLE IF NOT EXISTS wsm_ai_sms_contacts (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_wsm_ai_sms_contacts_tel ON wsm_ai_sms_contacts (firma_id, telephone);
 CREATE UNIQUE INDEX IF NOT EXISTS ux_wsm_ai_sms_contacts_stop ON wsm_ai_sms_contacts (stop_code);
+-- Les SMS du commercial (voir le schéma MySQL) : attente | envoye | echec | demo, « envoi » pendant l'appel à SMSAPI.
+CREATE TABLE IF NOT EXISTS wsm_ai_sms_envois (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id    INTEGER NOT NULL,
+  poste_id    INTEGER NOT NULL DEFAULT 0,
+  tache_id    INTEGER NOT NULL DEFAULT 0,
+  contact_id  INTEGER NOT NULL DEFAULT 0,
+  membre_id   INTEGER NOT NULL DEFAULT 0,
+  texte       TEXT NOT NULL DEFAULT '',
+  parties     INTEGER NOT NULL DEFAULT 0,
+  credits     INTEGER NOT NULL DEFAULT 0,
+  statut      TEXT NOT NULL DEFAULT 'attente',
+  erreur      TEXT NOT NULL DEFAULT '',
+  sid         TEXT NOT NULL DEFAULT '',
+  pris_at     TEXT NULL,
+  created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  envoye_at   TEXT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_sms_envois_statut ON wsm_ai_sms_envois (statut, id);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_sms_envois_firma ON wsm_ai_sms_envois (firma_id, created_at);
 CREATE TABLE IF NOT EXISTS wsm_ai_journal (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   firma_id   INTEGER NOT NULL DEFAULT 0,

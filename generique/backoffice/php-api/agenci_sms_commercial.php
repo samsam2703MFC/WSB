@@ -9,22 +9,36 @@
 //  STOP ou membre) est définitive tant qu'un nouvel accord explicite n'a pas
 //  été posé. Le numéro n'apparaît jamais en clair dans le journal.
 //
+//  L'ENVOI (wsm_ai_sms_envois) : une ligne par SMS validé. Elle part tout de
+//  suite aux heures permises (8 h à 21 h, Varsovie), sinon elle attend la pompe
+//  de l'horloge. Statuts : attente, envoye, echec, demo ; « envoi » est l'état
+//  interne d'une ligne prise par une pompe le temps de l'appel à SMSAPI (le
+//  passage attente → envoi est atomique : deux pompes n'envoient jamais deux
+//  fois). Une ligne restée « envoi » plus de 10 min (pompe interrompue) revient
+//  en attente ; l'idx SMSAPI (trsms<id>, check_idx) empêche alors un second SMS.
+//  Le débit (crédits du mois du poste, puis solde) n'a lieu qu'à l'envoi réussi.
+//
 //  Chargé par agenci.php (qui fournit wsm_ai_journal, wsm_ai_peut, wsm_ai_t,
 //  wsm_ai_postes, wsm_ai_export, wsm_ai_purger) ; wsm_ai_tel* vient de
-//  agenci_sms.php, wsm_ai_magasins de agenci_marques.php.
+//  agenci_sms.php, wsm_ai_magasins de agenci_marques.php, wsm_sms_* de smsapi.php
+//  (chargé à la demande).
 // ============================================================================
 declare(strict_types=1);
 
 const WSM_AI_SMSC_LANGUES = ['fr', 'pl', 'en', 'nl'];
 const WSM_AI_SMSC_SOURCES = ['formulaire', 'magasin', 'autre'];
 const WSM_AI_SMSC_NOM_MAX = 80;
+const WSM_AI_SMSC_MAX_PARTIES = 2;     // parties SMS par message, ligne STOP comprise
+const WSM_AI_SMSC_PRISE_SEC = 600;     // une ligne « envoi » plus vieille que ça revient en attente
+const WSM_AI_SMSC_POMPE_SEC = 20.0;    // temps maximal d'un passage de la pompe (le reste attend la minute suivante)
+const WSM_AI_SMSC_EXPEDITEUR = '/^(?=.*[A-Za-z])[A-Za-z0-9]{1,11}$/';
 
-/** Base d'avant le SMS commercial : la table des contacts, et les deux colonnes que les tâches suivantes utilisent. */
+/** Base d'avant le SMS commercial : les tables des contacts et des envois, et les deux colonnes des entreprises et des tâches. */
 function wsm_ai_smsc_pret(PDO $pdo): void {
     static $fait = [];
     $k = spl_object_id($pdo);
     if (isset($fait[$k])) return;
-    if (!wsm_table_exists($pdo, 'wsm_ai_sms_contacts')) wsm_apply_schema($pdo);
+    if (!wsm_table_exists($pdo, 'wsm_ai_sms_contacts') || !wsm_table_exists($pdo, 'wsm_ai_sms_envois')) wsm_apply_schema($pdo);
     wsm_ensure_columns($pdo, 'wsm_ai_firmy', [
         'sms_nadawca' => ["VARCHAR(11) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],   // expéditeur SMS de l'entreprise ; vide = celui de la boutique
     ]);
@@ -189,4 +203,227 @@ function wsm_ai_smsc_stop(PDO $pdo, string $code): ?array {
 /** Accord posé et pas désinscrit. */
 function wsm_ai_smsc_envoyable(array $contact): bool {
     return !empty($contact['accord_at']) && empty($contact['desinscrit_at']);
+}
+
+// ---------------------------------------------------------------------------
+//  Coût, texte, envoi d'une ligne, pompe
+// ---------------------------------------------------------------------------
+
+/** Les lettres accentuées que wsm_sms_ascii ne traite pas (français, néerlandais, allemand…) : le SMS reste en ASCII. */
+const WSM_AI_SMSC_ASCII = [
+    'à' => 'a', 'á' => 'a', 'â' => 'a', 'ã' => 'a', 'ä' => 'a', 'å' => 'a', 'æ' => 'ae', 'ç' => 'c', 'è' => 'e', 'é' => 'e', 'ê' => 'e', 'ë' => 'e',
+    'ì' => 'i', 'í' => 'i', 'î' => 'i', 'ï' => 'i', 'ñ' => 'n', 'ò' => 'o', 'ô' => 'o', 'õ' => 'o', 'ö' => 'o', 'ø' => 'o', 'œ' => 'oe',
+    'ù' => 'u', 'ú' => 'u', 'û' => 'u', 'ü' => 'u', 'ý' => 'y', 'ÿ' => 'y', 'ß' => 'ss', 'č' => 'c', 'ď' => 'd', 'ě' => 'e', 'ň' => 'n',
+    'ř' => 'r', 'š' => 's', 'ť' => 't', 'ů' => 'u', 'ž' => 'z',
+    'À' => 'A', 'Á' => 'A', 'Â' => 'A', 'Ã' => 'A', 'Ä' => 'A', 'Å' => 'A', 'Æ' => 'AE', 'Ç' => 'C', 'È' => 'E', 'É' => 'E', 'Ê' => 'E', 'Ë' => 'E',
+    'Ì' => 'I', 'Í' => 'I', 'Î' => 'I', 'Ï' => 'I', 'Ñ' => 'N', 'Ò' => 'O', 'Ô' => 'O', 'Õ' => 'O', 'Ö' => 'O', 'Ø' => 'O', 'Œ' => 'OE',
+    'Ù' => 'U', 'Ú' => 'U', 'Û' => 'U', 'Ü' => 'U', 'Ý' => 'Y', 'Ÿ' => 'Y', 'Č' => 'C', 'Ď' => 'D', 'Ě' => 'E', 'Ň' => 'N', 'Ř' => 'R',
+    'Š' => 'S', 'Ť' => 'T', 'Ů' => 'U', 'Ž' => 'Z', '«' => '"', '»' => '"',
+];
+
+function wsm_ai_smsc_sms(): void {
+    if (!function_exists('wsm_sms_send_raw')) require_once __DIR__ . '/smsapi.php';
+}
+
+/** Crédits d'une partie SMS : le prix d'une partie (zł) en coût IA (USD × taux), arrondi au-dessus, au moins 1. */
+function wsm_ai_smsc_credits_partie(PDO $pdo): int {
+    $credit = wsm_ai_param($pdo, 'credit_usd') * wsm_ai_param($pdo, 'usd_pln');
+    if ($credit <= 0) return 1;
+    return max(1, (int) ceil(wsm_ai_param($pdo, 'sms_partie_pln') / $credit - 1e-9));
+}
+
+/** L'expéditeur des SMS de l'entreprise : le sien s'il est valide, sinon celui de la boutique. */
+function wsm_ai_smsc_expediteur(array $firma): string {
+    $n = trim((string) ($firma['sms_nadawca'] ?? ''));
+    if (preg_match(WSM_AI_SMSC_EXPEDITEUR, $n) === 1) return $n;
+    wsm_ai_smsc_sms();
+    return wsm_sms_cfg()['nadawca'];
+}
+
+/** Le texte qui part : {nom} remplacé, en ASCII, puis la ligne STOP (ajoutée ici, jamais laissée à la rédaction). */
+function wsm_ai_smsc_texte_final(array $contact, string $texte): string {
+    wsm_ai_smsc_sms();
+    $t = trim(str_replace("\r", '', str_replace('{nom}', (string) ($contact['nom'] ?? ''), $texte)));
+    $t = strtr(wsm_sms_ascii($t), WSM_AI_SMSC_ASCII);
+    return $t . "\nSTOP: " . wsm_ai_url('stop', ['c' => (string) ($contact['stop_code'] ?? '')]);
+}
+
+/** Ce que coûtera ce SMS pour ce contact, avant l'envoi. */
+function wsm_ai_smsc_apercu(PDO $pdo, array $contact, string $texte): array {
+    wsm_ai_smsc_sms();
+    $final = wsm_ai_smsc_texte_final($contact, $texte);
+    $parties = (int) wsm_sms_parts($final)['czesci'];
+    $out = ['texte' => $final, 'parties' => $parties, 'credits' => $parties * wsm_ai_smsc_credits_partie($pdo), 'ok' => true, 'raison' => ''];
+    if (trim(str_replace('{nom}', '', $texte)) === '') { $out['ok'] = false; $out['raison'] = wsm_ai_t('Le texte du SMS est vide.'); }
+    elseif ($parties > WSM_AI_SMSC_MAX_PARTIES) { $out['ok'] = false; $out['raison'] = wsm_ai_t('Trop long : %s SMS, 2 au plus.', $parties); }
+    return $out;
+}
+
+/**
+ * Un SMS validé : contrôles, ligne en attente, puis envoi (tout de suite aux heures permises).
+ * @return array{etat:string, detail:string, envoi_id:int}
+ */
+function wsm_ai_smsc_programmer(PDO $pdo, array $firma, array $membre, array $poste, int $tacheId, int $contactId, string $texte): array {
+    $fid = (int) $firma['id'];
+    $refus = fn(string $d): array => ['etat' => 'echec', 'detail' => $d, 'envoi_id' => 0];
+    $contact = wsm_ai_smsc_contact($pdo, $fid, $contactId);
+    if (!$contact || !wsm_ai_smsc_envoyable($contact)) return $refus(wsm_ai_t('Contact désinscrit ou introuvable.'));
+    if ((int) ($poste['firma_id'] ?? 0) !== $fid) return $refus(wsm_ai_t('Agent introuvable.'));
+    $ap = wsm_ai_smsc_apercu($pdo, $contact, $texte);
+    if (!$ap['ok']) return $refus($ap['raison']);
+    if (($firma['etat'] ?? '') === 'essai') {
+        $sien = (string) ($membre['telephone'] ?? '');
+        if ($sien === '' || $sien !== (string) $contact['telephone']) return $refus(wsm_ai_t('Pendant l\'essai, les SMS ne partent que vers votre propre portable vérifié.'));
+    }
+    $pdo->prepare("INSERT INTO wsm_ai_sms_envois (firma_id, poste_id, tache_id, contact_id, membre_id, texte, parties, credits, statut, erreur, sid, created_at)
+                   VALUES (?,?,?,?,?,?,?,?, 'attente', '', '', ?)")
+        ->execute([$fid, (int) $poste['id'], $tacheId, $contactId, (int) ($membre['id'] ?? 0), $ap['texte'], $ap['parties'], $ap['credits'], wsm_ai_maintenant()]);
+    return wsm_ai_smsc_envoyer_ligne($pdo, (int) $pdo->lastInsertId());
+}
+
+/** L'état public d'une ligne déjà traitée (ou prise par une autre pompe : « attente »). */
+function wsm_ai_smsc_etat(array $l): array {
+    $s = (string) $l['statut'];
+    $id = (int) $l['id'];
+    if ($s === 'envoye') return ['etat' => 'envoye', 'detail' => wsm_ai_t('SMS envoyé'), 'envoi_id' => $id];
+    if ($s === 'demo') return ['etat' => 'demo', 'detail' => wsm_ai_t('Démonstration : aucun SMS envoyé.'), 'envoi_id' => $id];
+    if ($s === 'echec') return ['etat' => 'echec', 'detail' => (string) $l['erreur'], 'envoi_id' => $id];
+    return ['etat' => 'attente', 'detail' => $s === 'envoi' ? wsm_ai_t('Envoi en cours.') : ((string) $l['erreur'] ?: wsm_ai_t('Envoi à partir de 8 h.')), 'envoi_id' => $id];
+}
+
+function wsm_ai_smsc_ligne(PDO $pdo, int $id): ?array {
+    $st = $pdo->prepare("SELECT * FROM wsm_ai_sms_envois WHERE id = ?");
+    $st->execute([$id]);
+    return $st->fetch() ?: null;
+}
+
+/**
+ * Termine une ligne (de $de vers $vers) par un UPDATE conditionnel : FALSE si une autre pompe l'a déjà fait.
+ */
+function wsm_ai_smsc_finir(PDO $pdo, int $id, string $de, string $vers, string $erreur, string $sid = ''): bool {
+    $u = $pdo->prepare("UPDATE wsm_ai_sms_envois SET statut = ?, erreur = ?, sid = ?, pris_at = NULL, envoye_at = ? WHERE id = ? AND statut = ?");
+    $u->execute([$vers, mb_substr($erreur, 0, 300), mb_substr($sid, 0, 40), $vers === 'envoye' ? wsm_ai_maintenant() : null, $id, $de]);
+    return $u->rowCount() === 1;
+}
+
+/**
+ * Envoie UNE ligne en attente. Ne fait rien si elle ne l'est plus. Revérifie le contact, puis : démonstration,
+ * heures, âge, couverture (crédits du mois puis solde), prise atomique, SMSAPI, débit à l'envoi réussi.
+ * @return array{etat:string, detail:string, envoi_id:int, panne?:bool}
+ */
+function wsm_ai_smsc_envoyer_ligne(PDO $pdo, int $envoiId): array {
+    wsm_ai_smsc_sms();
+    $l = wsm_ai_smsc_ligne($pdo, $envoiId);
+    if (!$l) return ['etat' => 'echec', 'detail' => wsm_ai_t('Envoi introuvable.'), 'envoi_id' => 0];
+    if ((string) $l['statut'] !== 'attente') return wsm_ai_smsc_etat($l);
+    $id = (int) $l['id'];
+    $fid = (int) $l['firma_id'];
+    $firma = wsm_ai_firma($pdo, $fid);
+    $contact = $firma ? wsm_ai_smsc_contact($pdo, $fid, (int) $l['contact_id']) : null;
+    $tel = $contact ? (string) $contact['telephone'] : '';
+    $st = $pdo->prepare("SELECT email FROM wsm_ai_membres WHERE id = ? AND firma_id = ?");
+    $st->execute([(int) $l['membre_id'], $fid]);
+    $acteur = (string) ($st->fetchColumn() ?: 'trooper');
+    // Un échec avant SMSAPI : la ligne passe « echec » (si personne ne l'a prise entre-temps), journalisée.
+    $echec = function (string $raison, string $de = 'attente') use ($pdo, $id, $fid, $tel, $acteur): array {
+        if (!wsm_ai_smsc_finir($pdo, $id, $de, 'echec', $raison)) return wsm_ai_smsc_etat(wsm_ai_smsc_ligne($pdo, $id) ?? ['id' => $id, 'statut' => 'echec', 'erreur' => $raison]);
+        wsm_ai_journal($pdo, $fid, $acteur, 'sms_echec', ($tel !== '' ? wsm_ai_tel_masque($tel) . ', ' : '') . 'envoi #' . $id . ' : ' . $raison);
+        return ['etat' => 'echec', 'detail' => $raison, 'envoi_id' => $id];
+    };
+    if (!$firma || !$contact || !wsm_ai_smsc_envoyable($contact)) return $echec(wsm_ai_t('Contact désinscrit ou introuvable.'));
+    // La démonstration n'attend jamais : aucun appel à SMSAPI, aucun débit.
+    if (!empty($firma['mode_demo']) || !wsm_sms_enabled()) {
+        $d = wsm_ai_t('Démonstration : aucun SMS envoyé.');
+        if (!wsm_ai_smsc_finir($pdo, $id, 'attente', 'demo', $d)) return wsm_ai_smsc_etat(wsm_ai_smsc_ligne($pdo, $id) ?? $l);
+        return ['etat' => 'demo', 'detail' => $d, 'envoi_id' => $id];
+    }
+    if (!wsm_sms_godziny_ok()) return ['etat' => 'attente', 'detail' => wsm_ai_t('Envoi à partir de 8 h.'), 'envoi_id' => $id];
+    if ((string) $l['created_at'] < wsm_ai_maintenant(wsm_sms_teraz() - WSM_SMS_AGE_J * 86400)) return $echec(wsm_ai_t('Expiré : pas envoyé dans les 3 jours.'));
+    $poste = wsm_ai_poste($pdo, $fid, (int) $l['poste_id']);
+    if (!$poste) return $echec(wsm_ai_t('Agent introuvable.'));
+    // Un accès terminé pendant l'attente (essai ou abonnement échu) : rien ne part.
+    if (!wsm_ai_poste_couvert($firma, $poste)) return $echec(wsm_ai_t('Accès terminé avant l\'envoi.'));
+    $credits = (int) $l['credits'];
+    $cv = wsm_ai_couverture($pdo, $firma, $poste, $credits);
+    if (!$cv['ok']) return $echec((string) $cv['raison']);
+    // LA PRISE : seule la pompe qui fait passer la ligne de « attente » à « envoi » appelle SMSAPI.
+    $u = $pdo->prepare("UPDATE wsm_ai_sms_envois SET statut = 'envoi', pris_at = ? WHERE id = ? AND statut = 'attente'");
+    $u->execute([wsm_ai_maintenant(), $id]);
+    if ($u->rowCount() !== 1) return wsm_ai_smsc_etat(wsm_ai_smsc_ligne($pdo, $id) ?? $l);
+    try { $r = wsm_sms_send_raw($tel, (string) $l['texte'], false, 'trsms' . $id, wsm_ai_smsc_expediteur($firma)); }
+    catch (Throwable $e) { $r = ['ok' => false, 'sid' => '', 'error' => $e->getMessage(), 'panne' => true]; }
+    if (!empty($r['ok'])) {
+        if (!wsm_ai_smsc_finir($pdo, $id, 'envoi', 'envoye', '', (string) $r['sid'])) return wsm_ai_smsc_etat(wsm_ai_smsc_ligne($pdo, $id) ?? $l);
+        try { wsm_ai_smsc_debiter($pdo, $firma, $poste, $id, $credits); }
+        catch (Throwable $e) { error_log('[trooper] SMS #' . $id . ' envoyé, débit non écrit : ' . $e->getMessage()); }
+        wsm_ai_journal($pdo, $fid, $acteur, 'sms_envoye', wsm_ai_tel_masque($tel) . ', envoi #' . $id . ', ' . (int) $l['parties'] . ' SMS');
+        return ['etat' => 'envoye', 'detail' => wsm_ai_t('SMS envoyé'), 'envoi_id' => $id];
+    }
+    // Un message d'erreur peut citer le destinataire : toute suite de 6 chiffres ou plus est masquée.
+    $err = preg_replace('/\d{6,}/', '…', mb_substr((string) ($r['error'] ?? ''), 0, 250)) ?? '';
+    if (!empty($r['panne'])) {
+        // Le compte ou le réseau, pas ce SMS : la ligne retourne en attente, sans débit ; l'horloge réessaie.
+        wsm_ai_smsc_finir($pdo, $id, 'envoi', 'attente', $err);
+        wsm_ai_sms_panne_noter($pdo);
+        error_log('[trooper] SMS du commercial #' . $id . ' en attente (panne du compte SMSAPI) : ' . $err);
+        return ['etat' => 'attente', 'detail' => wsm_ai_t('SMSAPI ne répond pas : nouvel essai automatique.'), 'envoi_id' => $id, 'panne' => true];
+    }
+    return $echec(wsm_ai_t('SMS refusé par SMSAPI : %s', $err), 'envoi');
+}
+
+/**
+ * Le débit d'un SMS parti : les crédits au cumul du poste (modèle « sms ») ; la part au-delà des crédits restants
+ * du mois, lus AVANT l'ajout, est prise sur le solde (réf. sms:<id>), plafonnée au solde. Tout dans une
+ * transaction, sous le verrou de l'entreprise (MySQL) ; recharge automatique et alerte après le commit.
+ */
+function wsm_ai_smsc_debiter(PDO $pdo, array $firma, array $poste, int $envoiId, int $credits): void {
+    $fid = (int) $firma['id'];
+    $propre = !$pdo->inTransaction();
+    $debite = false;
+    if ($propre) $pdo->beginTransaction();
+    try {
+        if ($propre && wsm_ai_mysql()) $pdo->prepare("SELECT id FROM wsm_ai_firmy WHERE id = ? FOR UPDATE")->execute([$fid]);
+        $restant = (int) wsm_ai_budget($pdo, $firma, $poste)['restant'];
+        wsm_ai_conso_ajouter($pdo, $fid, (string) $poste['agent_kod'], 'sms', $credits, 0, 0, 0);
+        $du = wsm_ai_credits_en_grosze($pdo, max(0, $credits - $restant));
+        if ($du > 0) {
+            $pris = min($du, max(0, wsm_ai_solde($pdo, $fid)));
+            if ($pris > 0) $debite = wsm_ai_solde_mouvement($pdo, $fid, 'debit', -$pris, 'sms:' . $envoiId, 'SMS #' . $envoiId, 'systeme');
+            if ($pris < $du) wsm_ai_journal($pdo, $fid, 'systeme', 'solde_plafonne', 'sms:' . $envoiId . ', dû ' . $du . ', débité ' . $pris . ' grosze');
+        }
+        if ($propre) $pdo->commit();
+    } catch (Throwable $e) {
+        if ($propre && $pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+    // Comme wsm_ai_conso_regler : après le commit seulement (l'appel à Stripe ne tient aucun verrou).
+    if ($debite && $propre) {
+        try { $f = wsm_ai_firma($pdo, $fid); if ($f && (int) $f['solde_auto'] === 1) wsm_ai_solde_auto_verifier($pdo, $f); }
+        catch (Throwable $e) { error_log('[trooper] recharge automatique après SMS : ' . $e->getMessage()); }
+        wsm_ai_solde_alerte_sure($pdo, $fid);
+    }
+}
+
+/**
+ * La pompe de l'horloge : rend à la file les lignes prises depuis plus de 10 min, puis envoie les lignes en attente,
+ * les plus anciennes d'abord, dans la langue de chaque entreprise. S'arrête à la première panne du compte SMSAPI.
+ * @return int lignes envoyées
+ */
+function wsm_ai_smsc_pompe(PDO $pdo, int $max = 50): int {
+    wsm_ai_smsc_sms();
+    $pdo->prepare("UPDATE wsm_ai_sms_envois SET statut = 'attente', pris_at = NULL WHERE statut = 'envoi' AND (pris_at IS NULL OR pris_at < ?)")
+        ->execute([wsm_ai_maintenant(time() - WSM_AI_SMSC_PRISE_SEC)]);
+    $st = $pdo->query("SELECT e.id, COALESCE(f.langue, 'fr') AS langue FROM wsm_ai_sms_envois e LEFT JOIN wsm_ai_firmy f ON f.id = e.firma_id
+                        WHERE e.statut = 'attente' ORDER BY e.id LIMIT " . max(1, min(500, $max)));
+    $debut = microtime(true);
+    $n = 0;
+    foreach ($st->fetchAll() ?: [] as $l) {
+        if (microtime(true) - $debut > WSM_AI_SMSC_POMPE_SEC) break;
+        // Une ligne qui lève (base) ne bloque pas les suivantes : elle est notée et la pompe continue.
+        try { $r = wsm_ai_dans_langue((string) $l['langue'], fn() => wsm_ai_smsc_envoyer_ligne($pdo, (int) $l['id'])); }
+        catch (Throwable $e) { error_log('[trooper] pompe SMS, envoi #' . (int) $l['id'] . ' : ' . $e->getMessage()); continue; }
+        if ($r['etat'] === 'envoye') $n++;
+        if (!empty($r['panne'])) break;
+    }
+    return $n;
 }

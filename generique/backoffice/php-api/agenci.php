@@ -55,6 +55,7 @@ const WSM_AI_PARAMS = [
     'tva_pct'           => [23,   'VAT (%)', 0, 30],
     'recharge_min'      => [50,   'Minimalne doładowanie (zł)', 10, 1000],
     'solde_auto_actif'  => [0,    'Doładowanie automatyczne dla klientów (0 = wyłączone, 1 = włączone)', 0, 1],
+    'sms_partie_pln'    => [0.20, 'Koszt jednej części SMS (zł, przed marżą)', 0.01, 5],
 ];
 
 /** Les profils de modèle par type de tâche (spec §14). Tous sur Opus 5.5 au départ ; changer est un choix du super admin. */
@@ -1956,6 +1957,7 @@ function wsm_ai_export(PDO $pdo, int $firmaId): array {
             'marque' => wsm_ai_marques_export($pdo, $f),
             'consommation' => $q("SELECT agent_kod, mois, appels, credits FROM wsm_ai_conso WHERE firma_id = ?"),
             'contacts_sms' => $q("SELECT id, magasin_id, nom, telephone, langue, source, accord_at, accord_par, desinscrit_at, desinscrit_par, created_at FROM wsm_ai_sms_contacts WHERE firma_id = ?"),
+            'envois_sms' => $q("SELECT id, poste_id, tache_id, contact_id, texte, parties, credits, statut, erreur, created_at, envoye_at FROM wsm_ai_sms_envois WHERE firma_id = ? ORDER BY id"),
             'solde' => $q("SELECT type, montant, ref, libelle, created_at FROM wsm_ai_solde WHERE firma_id = ? ORDER BY id"),
             'journal' => $q("SELECT acteur, action, detail, created_at FROM wsm_ai_journal WHERE firma_id = ?")];
 }
@@ -2006,7 +2008,7 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
     $pdo->beginTransaction();
     try {
         $fichiers = wsm_ai_marques_purger_client($pdo, $firmaId);
-        foreach (['wsm_ai_validations', 'wsm_ai_taches', 'wsm_ai_sources', 'wsm_ai_automatisations', 'wsm_ai_apis', 'wsm_ai_sms_contacts', 'wsm_ai_membres'] as $t) {
+        foreach (['wsm_ai_validations', 'wsm_ai_taches', 'wsm_ai_sources', 'wsm_ai_automatisations', 'wsm_ai_apis', 'wsm_ai_sms_envois', 'wsm_ai_sms_contacts', 'wsm_ai_membres'] as $t) {
             $st = $pdo->prepare("DELETE FROM $t WHERE firma_id = ?");
             $st->execute([$firmaId]);
             $n[$t] = $st->rowCount();
@@ -2042,7 +2044,7 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
 
 function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
     $now = $now ?? time();
-    $n = ['essais_expires' => 0, 'abonnements_expires' => 0, 'validations_expirees' => 0, 'purges' => 0, 'automatisations' => 0, 'rappels' => 0, 'taches_interrompues' => 0, 'envois_nettoyes' => 0, 'recharges_auto' => 0, 'recharges_reglees' => 0, 'alertes_solde' => 0];
+    $n = ['essais_expires' => 0, 'abonnements_expires' => 0, 'validations_expirees' => 0, 'purges' => 0, 'automatisations' => 0, 'rappels' => 0, 'taches_interrompues' => 0, 'envois_nettoyes' => 0, 'recharges_auto' => 0, 'recharges_reglees' => 0, 'alertes_solde' => 0, 'sms_envoyes' => 0];
     if (!wsm_ai_installe($pdo)) return $n;
     // Le même ajustement de schéma que les pages : sans lui, juste après un déploiement, les étapes qui lisent
     // les colonnes du solde lèveraient chaque minute jusqu'à la première page ouverte.
@@ -2145,6 +2147,8 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
         if ($ok) { wsm_ai_dans_langue((string) $f['langue'], fn() => wsm_ai_tache_executer($pdo, $tid)); $n['automatisations']++; }
         else wsm_ai_journal($pdo, (int) $f['id'], 'trooper', 'auto_echec', $a['nom'] . ' · ' . $msg);
     }
+    // 6b. SMS du commercial en attente (validés la nuit, ou après une panne de SMSAPI) : la pompe, aux heures permises.
+    try { $n['sms_envoyes'] = wsm_ai_smsc_pompe($pdo); } catch (Throwable $e) { error_log('[trooper] horloge, SMS : ' . $e->getMessage()); }
     // 7. Recharge automatique. D'abord la relecture des prélèvements restés en attente (sans dépendre du webhook),
     //    puis les entreprises éligibles, filtrées en SQL (option, abonnée, carte, hors démonstration, verrou de 24 h levé,
     //    solde disponible sous le seuil) : celles qui sont au-dessus de leur seuil ne prennent pas la place des autres.
