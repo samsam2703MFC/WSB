@@ -4,11 +4,13 @@
 //  visuels, les mots et les sources de l'écoute, les dépôts connus, le fuseau et l'adresse de l'ERP sont des réglages du
 //  client ; le code ne nomme plus aucune entreprise. Deux parties :
 //    1. statique : src/ et public/ (le contenu et le nom de chaque fichier, binaires compris) ne nomment ni la marque, ni
-//       ses magasins, ni ses comptes GitHub, ni ses polices. Seul le thème des écrans (ses polices et ses couleurs) reste,
-//       en liste blanche (fichier, mot, raison) jusqu'aux maquettes du lot 3 ;
+//       ses magasins, ni ses comptes GitHub, ni ses polices (des mots entiers, sans tenir compte de la casse : « Halle »
+//       ne trouve pas « challenge »). Seul le thème des écrans (ses polices et ses couleurs) reste, en liste blanche
+//       (fichier, mot, raison) jusqu'aux maquettes du lot 3 ;
 //    2. un cas réel : un client sans réglages de la maison (rien d'elle, aucun contrôle de départ sans cockpit, l'ERP
-//       refusé sans adresse), puis ses réglages posés par la page (reglages.php : leur forme vérifiée), ses polices et
-//       ses modèles pris dans tests/fixtures/ (une police libre, DejaVu), et le fuseau de chaque client ; enfin les polices
+//       refusé sans adresse), puis ses réglages posés par la page (reglages.php : leur forme vérifiée ; un réglage simple
+//       reçu en liste ou en objet, 400), ses polices et ses modèles pris dans tests/fixtures/ (une police libre, DejaVu ;
+//       un fichier de police déclaré qui manque est dit), et le fuseau de chaque client ; enfin les polices
 //       libres de la plateforme (correctif 1) : sans police réglée, « sans-serif » mène à une vraie police (fc-match, et
 //       un rendu qui dessine des lettres), et sans elles l'essai et le rendu le disent.
 //  Ports 18937 (faux Social), 18938 (la porte provisoire devant public/), 18939 (faux cockpit).
@@ -55,12 +57,24 @@ $blanche = [
     ['public/fonts/Gotham_Regular_New.otf', 'Gotham', TR_RAISON_THEME], ['public/fonts/GC_Vank.ttf', 'Vank', TR_RAISON_THEME],
 ];
 $admis = fn(string $f, string $mot): bool => array_filter($blanche, fn($b) => $b[0] === $f && strcasecmp($b[1], $mot) === 0) !== [];
-/** Les fichiers de src/ et public/ qui contiennent le mot (sans tenir compte de la casse), hors liste blanche. */
-$trouves = fn(string $mot): array => array_keys(array_filter($fichiers, fn($t, $f) => stripos($t, $mot) !== false && !$admis($f, $mot), ARRAY_FILTER_USE_BOTH));
+/** Le mot entier, sans tenir compte de la casse : ni précédé ni suivi d'une lettre (d'un chiffre pour un bord en chiffre).
+ *  « _ », « - », « . », un chiffre après une lettre ou un octet nul le bordent : « Gotham_Black.otf », « samsam2703MFC »
+ *  et les noms des polices binaires se trouvent ; « challenge » ne donne pas « Halle ». Sans /u : binaires compris. */
+$contient = function (string $texte, string $mot): bool {
+    $bord = fn(string $c): string => ctype_digit($c) ? '[0-9]' : '[a-z]';
+    return preg_match('/(?<!' . $bord($mot[0]) . ')' . preg_quote($mot, '/') . '(?!' . $bord(substr($mot, -1)) . ')/i', $texte) === 1;
+};
+ok('le mot entier, sans tenir compte de la casse : « Halle » ne trouve ni « challenge » ni « Hallebarde », trouve « HALLE » et « la_halle-1 »',
+    !$contient('un challenge', 'Halle') && !$contient('Hallebarde', 'Halle') && $contient('HALLE', 'Halle') && $contient('la_halle-1', 'Halle'));
+ok('… et le mot collé à ce qui n\'est pas une lettre : « samsam2703MFC », « Gotham_Black.otf », « GC_Vank », « Gotham-Black »',
+    $contient('github.com/samsam2703MFC/x', 'samsam2703') && $contient('fonts/Gotham_Black.otf', 'Gotham') && $contient('GC_Vank.ttf', 'Vank')
+    && $contient("\0Gotham-Black\0", 'Gotham') && !$contient('samsam27031', 'samsam2703'));
+/** Les fichiers de src/ et public/ qui contiennent le mot entier (sans tenir compte de la casse), hors liste blanche. */
+$trouves = fn(string $mot): array => array_keys(array_filter($fichiers, fn($t, $f) => $contient($t, $mot) && !$admis($f, $mot), ARRAY_FILTER_USE_BOTH));
 ok('les fichiers sont lus (src/, public/, binaires compris)', isset($fichiers['src/visuel.php'], $fichiers['public/app.js'], $fichiers['public/fonts/GC_Vank.ttf']) && count($fichiers) > 40, (string) count($fichiers));
 foreach (['atelierby', "L'Atelier", 'Atelier By', 'Halle', 'Waterloo', 'samsam2703', 'ThaiZu', 'Gotham', 'Vank', 'Playwrite', 'Ruby'] as $mot)
     ok("aucun « $mot » dans le code", $trouves($mot) === [], implode(', ', $trouves($mot)));
-$inutiles = array_filter($blanche, fn($b) => !isset($fichiers[$b[0]]) || stripos($fichiers[$b[0]], $b[1]) === false);
+$inutiles = array_filter($blanche, fn($b) => !isset($fichiers[$b[0]]) || !$contient($fichiers[$b[0]], $b[1]));
 ok('la liste blanche : chaque entrée a son fichier, son mot et sa raison, et sert encore',
     !array_filter($blanche, fn($b) => count($b) !== 3 || in_array('', $b, true)) && $inutiles === [], json_encode(array_values($inutiles), JSON_UNESCAPED_UNICODE));
 ok('la liste blanche : le thème des écrans seulement (feuilles de style, dessin du robot, polices des écrans)',
@@ -162,6 +176,9 @@ $mauvais = [
     ['ecoute.sources', [['connexion' => 'cockpit', 'chemin' => '/stores', 'champ' => 'nom', 'priorite' => 42]]],
     ['depots.connus', [['nom' => 'pas-un-depot', 'prive' => false]]], ['depots.connus', [['nom' => 'exemple/outil', 'prive' => 'peut-être']]],
     ['fuseau', 'Mars/Olympus'], ['fuseau', 'UTC; DROP'],
+    // un réglage attendu simple (un texte, un nombre), reçu en liste ou en objet : 400, pas un effacement ni « Array »
+    ['fuseau', ['Pacific/Kiritimati']], ['fuseau', ['zone' => 'UTC']], ['sms.expediteur', ['Troop']], ['sms.expediteur', ['nom' => 'Troop']],
+    ['sms.smsapi_cle', [str_repeat('a', 30)]], ['github.jeton', ['ghp_' . str_repeat('a', 30)]],
 ];
 $rates = [];
 foreach ($mauvais as [$cle, $val]) {
@@ -189,6 +206,17 @@ ok('rangées normalisées (sites en minuscules sans doublon, mots rognés, sourc
     && json_decode((string) tr_reglage('ecoute.mots_maison'), true) === ['Boulangerie Exemple', 'franchisé', 'Troop']
     && array_column(json_decode((string) tr_reglage('ecoute.sources'), true), 'chemin') === ['/consultants', '/stores']
     && tr_reglage('fuseau') === 'Pacific/Kiritimati', (string) tr_reglage('visuel.sites') . ' ' . tr_reglage('ecoute.sources'));
+[$c, $j] = $poser('fuseau', ['Asia/Tokyo']);
+ok('un fuseau réglé, puis reçu en liste : 400 « une valeur simple », le fuseau d\'avant gardé (pas effacé en silence)',
+    $c === 400 && str_contains((string) ($j['erreur'] ?? ''), 'fuseau') && str_contains((string) ($j['erreur'] ?? ''), 'valeur simple')
+    && tr_reglage('fuseau') === 'Pacific/Kiritimati', "$c " . json_encode($j, JSON_UNESCAPED_UNICODE) . ' ' . tr_reglage('fuseau'));
+$avant = tr_reglage('voix.nom');
+[$c, $j] = $poser('voix.nom', ['Robot']);
+ok('… de même un nom de voix reçu en liste : 400, et pas « Array » rangé à sa place', $c === 400 && tr_reglage('voix.nom') === $avant,
+    "$c " . json_encode($j, JSON_UNESCAPED_UNICODE) . ' ' . var_export(tr_reglage('voix.nom'), true));
+[$c] = $poser('fuseau', null);
+ok('… un fuseau vide (null) l\'efface, comme avant', $c === 200 && tr_reglage('fuseau') === null);
+$poser('fuseau', 'Pacific/Kiritimati');
 [$c] = $poser('ecoute.mots_maison', []);
 ok('une liste vide efface le réglage', $c === 200 && tr_reglage('ecoute.mots_maison') === null);
 $poser('ecoute.mots_maison', $bons['ecoute.mots_maison']);
@@ -211,6 +239,23 @@ if ($rendu) {
     $e = tr_visuel_essai();
     ok('le rendu, avec la police du client, et ses deux modèles', str_contains($e, 'modèles : annonce ✓, affiche ✓'), $e);
 } else echo "  (rsvg-convert ou DejaVu absent : rendu non essayé)\n";
+// Une police déclarée dont le fichier manque dans ses données (visuel.polices[].fichier) : le design system et l'essai
+// le disent (avant : rien, et le rendu passait en silence aux polices libres).
+if ($police) {
+    $policesAvant = tr_reglage('visuel.polices');
+    tr_reglage_ecrire('visuel.polices', tr_maison_valider('visuel.polices', [['famille' => 'DejaVu Sans', 'fichier' => basename(TR_TEST_POLICE)],
+        ['famille' => 'Titre Absent', 'fichier' => 'Titre-Absent.otf', 'usage' => 'les titres']]));
+    $ds = tr_outil_executer('design_system_visuels', [], $ctx)[0];
+    ok('une police déclarée sans son fichier : le design system nomme le fichier qui manque, pas celui qui est là',
+        str_contains($ds, 'Titre-Absent.otf') && !str_contains($ds, basename(TR_TEST_POLICE)), $ds);
+    ok('… tr_ds_polices_manquantes : ce fichier seulement', function_exists('tr_ds_polices_manquantes') && tr_ds_polices_manquantes() === ['Titre-Absent.otf']);
+    if ($rendu) {
+        $e = tr_visuel_essai();
+        ok('… et l\'essai du déploiement le dit', str_contains($e, 'Titre-Absent.otf') && !str_contains($e, basename(TR_TEST_POLICE)), $e);
+    }
+    tr_reglage_ecrire('visuel.polices', $policesAvant);
+    ok('… ses fichiers tous là : rien de signalé', !str_contains(tr_outil_executer('design_system_visuels', [], $ctx)[0], 'police qui manque'));
+}
 
 echo "\nSes mots, ses sources, ses dépôts\n";
 $m = tr_ecoute_mots();

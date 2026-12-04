@@ -3,12 +3,16 @@
 //  Trooper — l'appel à Claude (API Messages, en flux) : HTTP direct, sans
 //  dépendance.
 //
-//  - La clé : celle de la roue de Troop (chiffrée), sinon la configuration ou
-//    l'environnement ; jamais dans la page.
-//  - Le modèle : « toujours le plus puissant » — GET /v1/models une fois par
-//    jour, le plus haut de gamme disponible ; l'autre en relais.
-//  - Effort « extra » (xhigh), réflexion adaptative, progrès entre les outils
-//    (display: updates), relais côté serveur si le modèle refuse (fallbacks).
+//  - La clé : celle de la PLATEFORME, la même pour tous les clients (anthropic.cle, réglage du client 0, chiffrée,
+//    posée sur le serveur par php bin/plateforme.php ecrire anthropic.cle ; la roue la refuse), sinon anthropic_api_key
+//    du config.php, sinon ANTHROPIC_API_KEY / WSM_ANTHROPIC_API_KEY ; jamais dans la page. L'espace Anthropic :
+//    anthropic.espace (plateforme), sinon ANTHROPIC_WORKSPACE_ID.
+//  - Le modèle : celui du client (modele.choisi : Fable 5.2, TR_MODELE_DEFAUT, posé une fois par tr_economie_poser ;
+//    un autre choix fait dans la roue est gardé). Avec modele.auto à 1 : le plus haut de gamme disponible, par
+//    GET /v1/models une fois par jour (la liste gardée à la plateforme, modele.liste), le suivant en secours.
+//  - L'effort : high par défaut (réglage effort ; xhigh au choix dans la roue), rapide pour un simple échange
+//    (effort.auto, tr_effort_pour) ; réflexion adaptative, progrès entre les outils (display: updates), relais côté
+//    serveur si le modèle refuse (fallbacks).
 // ============================================================================
 declare(strict_types=1);
 defined('TROOPER') || exit;

@@ -1,20 +1,25 @@
 <?php
 // ============================================================================
 //  Trooper — le crédit Anthropic dans la roue (28/11/2026, Sam : « rajoute dans
-//  la roue paramètres le montant de crédit chez Anthropic Console »).
+//  la roue paramètres le montant de crédit chez Anthropic Console »), et les
+//  plafonds de dépense de chaque client.
 //
 //  Anthropic n'expose PAS le solde de crédits prépayés par API (vérifié dans la
 //  documentation de l'Admin API et de l'API Usage and Cost Analytics : le coût
 //  y est « avant application des crédits »). Le solde ne se lit que dans la
 //  Console (Facturation). Troop affiche donc un solde ESTIMÉ :
-//    solde relevé dans la Console (saisi dans la roue, avec sa date)
+//    le solde de la PLATEFORME (réglages du client 0 : anthropic.solde, relevé dans la Console et saisi sur le
+//    serveur par php bin/plateforme.php ecrire anthropic.solde, et anthropic.solde_le, sa date, posée à ce moment)
 //    − ce qui a été dépensé depuis :
-//      • avec une clé admin (sk-ant-admin…) : toute l'organisation, par
-//        GET /v1/organizations/analytics/cost (beta analytics-usage-cost-2026-08-24 ;
-//        31 jours au plus par requête ; données en retard de 4 à 24 h) ;
-//      • sans : les seules dépenses de Troop, comptées sur ses jetons (ai_tro_messages.conso)
-//        au prix public des modèles.
-//  Résultat gardé 15 minutes (credit.cache).
+//      • avec la clé admin de la plateforme (anthropic.cle_admin, sinon ANTHROPIC_ADMIN_KEY ; sk-ant-admin…) : toute
+//        l'organisation, par GET /v1/organizations/analytics/cost (beta analytics-usage-cost-2026-08-24 ; 31 jours au
+//        plus par requête ; données en retard de 4 à 24 h) ;
+//      • sans elle, ou si elle est refusée : les dépenses de Troop chez CE client seulement (tr_depense_troop), comptées
+//        sur ses jetons (ai_tro_messages.conso) au prix public des modèles. À plusieurs clients, l'estimation est donc
+//        trop haute (L2-R15 : le budget mensuel par client de la console, lot 3, la remplacera).
+//  Résultat gardé 15 minutes, chez chaque client (son réglage credit.cache).
+//  Les plafonds du jour (tr_budget_jour, tr_budget_niveau ; ceux des consultants et des franchisés : src/acces.php) ne
+//  comptent que les dépenses du client courant : celles d'un client ne mangent pas le plafond d'un autre.
 // ============================================================================
 declare(strict_types=1);
 defined('TROOPER') || exit;
@@ -45,7 +50,6 @@ function tr_prix_modele(string $modele): array {
     return TR_PRIX_MODELES[$meilleur !== '' ? $meilleur : TR_MODELE_DEFAUT];
 }
 
-/** Ce que Troop a dépensé depuis une date, en dollars, d'après les jetons de ses réponses. */
 /** Le coût d'une réponse en dollars : jetons au prix du modèle (écriture du cache × 1,25), recherches web à 10 $ les 1 000. */
 function tr_cout_conso(string $modele, array $u): float {
     [$in, $out, $lu] = tr_prix_modele($modele);
@@ -96,7 +100,6 @@ function tr_depense_organisation(string $cle, int $depuis): array {
     return [$total, $frais];
 }
 
-/** L'état du crédit pour la roue. $frais : sans le cache de 15 minutes. */
 /**
  * L'économie (29/11/2026, Sam : « une utilisation pareille est beaucoup de trop », Console : 15 $ en un jour, 5 millions
  * de jetons d'entrée) : posée UNE fois sur une installation existante (les réglages déjà écrits gardaient Fable 5.2 et
@@ -163,6 +166,7 @@ function tr_expres_arret(int $parent): bool {
     return $plafond > 0 && tr_expres_depense($parent) >= $plafond - min(1.5, $plafond * 0.1);
 }
 
+/** L'état du crédit pour la roue (l'en-tête de ce fichier). $frais : sans le cache de 15 minutes. */
 function tr_credit_etat(bool $frais = false): array {
     $jour = tr_budget_jour();
     $saisi = tr_plateforme_reglage('anthropic.solde', '');   // le solde de la plateforme (client 0), relevé dans la Console

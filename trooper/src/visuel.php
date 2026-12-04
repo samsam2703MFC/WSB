@@ -21,6 +21,12 @@ defined('TROOPER') || exit;
 /** Les polices du client (réglage visuel.polices) : [['famille', 'fichier', 'usage'?], …]. La famille est le nom à
  *  écrire dans font-family, et celui que fontconfig trouve dans le fichier. */
 function tr_ds_polices(): array { return tr_maison('visuel.polices'); }
+/** Les fichiers déclarés dans visuel.polices qui manquent dans ses données (tr_donnees('polices')) : sans eux, fontconfig
+ *  ne trouve pas la famille et le rendu passe aux polices libres de la plateforme sans rien dire. */
+function tr_ds_polices_manquantes(): array {
+    return array_values(array_unique(array_filter(array_column(tr_ds_polices(), 'fichier'),
+        static fn($f) => !is_file(tr_donnees('polices') . '/' . basename((string) $f)))));
+}
 const TR_DS_FORMATS = ['carre' => [1080, 1080], 'portrait' => [1080, 1350], 'story' => [1080, 1920], 'paysage' => [1200, 630]];
 // L'affiche A4 (03/12/2026, Sam : « ça doit être le Trooper », devant une affiche de fermeture faite à la main) :
 // 1240 × 1754 (A4 à 150 dpi), rendue en PDF à 210 × 297 mm et en aperçu PNG.
@@ -112,6 +118,8 @@ function tr_ds_texte(): string {
     else {
         $l[] = "## Polices (font-family exactement ainsi ; aucune autre)";
         foreach ($polices as $p) $l[] = "- \"{$p['famille']}\"" . (($p['usage'] ?? '') !== '' ? " : {$p['usage']}" : '');
+        if ($manquent = tr_ds_polices_manquantes())
+            $l[] = "Fichier(s) de police qui manque(nt) dans les données du client : " . implode(', ', $manquent) . " ; leur famille est rendue avec les polices libres de la plateforme : dis au PDG de les déposer.";
     }
     $l[] = "## Étiquettes du design system (forme, police, couleur du texte, fond, taille en px, rotation en °, position x/y en % du visuel)";
     foreach ($ds['etiquettes'] as $e) $l[] = "- $e";
@@ -388,7 +396,8 @@ function tr_visuel_essayer(array $in): array {
         'data' => base64_encode($jpg !== '' ? $jpg : $png)]]], false];
 }
 
-/** L'essai du déploiement : le design system lu, les polices du client trouvées, un visuel rendu, ses modèles rendus.
+/** L'essai du déploiement : le design system lu, les polices du client trouvées (un fichier déclaré qui manque est
+ *  nommé), un visuel rendu, ses modèles rendus.
  *  Sans les polices libres de la plateforme, il ne rend rien et le dit (RuntimeException de tr_visuel_fontconfig). */
 function tr_visuel_essai(): string {
     $libres = count(tr_polices_libres_fichiers());
@@ -413,8 +422,10 @@ function tr_visuel_essai(): string {
         try { tr_visuel_rendre((string) @file_get_contents(tr_donnees('modeles') . "/$nom.svg"), null, array_merge(TR_DS_FORMATS, TR_DS_A4), 'png', null, 0.25); $modeles[] = "$nom ✓"; }
         catch (Throwable $e) { $modeles[] = "$nom ✗ " . mb_substr(tr_sans_secret($e->getMessage()), 0, 160); }
     }
+    $manquent = tr_ds_polices_manquantes();
     return sprintf('visuels : design system lu (%d illustrations, %d couleurs, %d logos), %s, %d police(s) libre(s) de la plateforme, rendu %d×%d en %.1f s (%d Ko) ; modèles : %s',
-        count($ds['illus']), count($ds['palette']), count($ds['logos']), $polices ? count($polices) . ' police(s) du client' : 'aucune police réglée', $libres, $l, $h,
+        count($ds['illus']), count($ds['palette']), count($ds['logos']), $polices ? count($polices) . ' police(s) du client'
+        . ($manquent ? ' (fichier absent de ses données : ' . implode(', ', $manquent) . ')' : '') : 'aucune police réglée', $libres, $l, $h,
         microtime(true) - $t, intdiv(strlen($png), 1024), $modeles ? implode(', ', $modeles) : 'aucun');
 }
 
