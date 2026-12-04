@@ -1673,4 +1673,6 @@ Zespół Trooper',
     'SMS refusé par SMSAPI : %s' => 'SMSAPI odrzuciło SMS: %s',
     'SMSAPI ne répond pas : nouvel essai automatique.' => 'SMSAPI nie odpowiada: ponowna próba automatycznie.',
     'Trop long : %s SMS, 2 au plus.' => 'Za długi: %s SMS, maksymalnie 2.',
+    'Expéditeur non validé chez SMSAPI.' => 'Nadawca niezatwierdzony w SMSAPI.',
+    'SMSAPI refuse l\'envoi pour le moment (compte) : nouvel essai automatique.' => 'SMSAPI chwilowo odrzuca wysyłkę (konto): ponowna próba automatycznie.',
 ];

@@ -406,6 +406,53 @@ ok('erreur : journal sms_echec, numéro masqué', (int) $pdo->query("SELECT COUN
    && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_journal WHERE firma_id = " . (int) $fP['id'] . " AND detail LIKE '%601234567%'")->fetchColumn() === 0);
 $rep = $repOk;
 
+// Corrections de la revue (tâche 3)
+$panneNotee = fn() => (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_sms_freins WHERE sorte = 'panne' AND cle = 'smsapi'")->fetchColumn();
+// Réponse perdue (code 0) : la ligne attend ; au renvoi, SMSAPI refuse le doublon d'idx (53) : c'est qu'il est PARTI.
+[$fR, $pR, $mR, $cR] = $firme('abonne');
+$pdo->exec("DELETE FROM wsm_ai_sms_freins WHERE sorte = 'panne'");
+$rep = [0, null, 'h'];
+$posts = [];
+$r = wsm_ai_smsc_programmer($pdo, $fR, $mR, $pR, 0, $cR, 'Perdu');
+ok('réponse perdue (code 0) : attente, « ne répond pas », panne notée', $r['etat'] === 'attente' && $r['detail'] === 'SMSAPI ne répond pas : nouvel essai automatique.' && $panneNotee() === 1 && $conso((int) $fR['id']) === 0, $r);
+$rep = [200, ['error' => 53, 'message' => 'Nieunikalny parametr idx. Wiadomość o podanym idx została wysłana w ostatnich 24 godzinach'], 'h'];
+ok('doublon d\'idx (53) au renvoi : compté comme envoyé', wsm_ai_smsc_pompe($pdo) === 1 && count($posts) === 2 && $posts[1][2]['idx'] === 'trsms' . $r['envoi_id']);
+$lR = $ligne((int) $r['envoi_id']);
+ok('doublon d\'idx : ligne envoye, sid vide, envoye_at, débit une fois', $lR['statut'] === 'envoye' && $lR['sid'] === '' && !empty($lR['envoye_at']) && $conso((int) $fR['id']) === 3, $lR);
+ok('doublon d\'idx : journal sms_envoye « déjà accepté par SMSAPI », numéro masqué',
+   (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_journal WHERE firma_id = " . (int) $fR['id'] . " AND action = 'sms_envoye' AND detail LIKE '%déjà accepté par SMSAPI%' AND detail NOT LIKE '%601234567%'")->fetchColumn() === 1);
+ok('doublon d\'idx : une seconde pompe ne fait rien', wsm_ai_smsc_pompe($pdo) === 0 && count($posts) === 2 && $conso((int) $fR['id']) === 3);
+// Expéditeur propre à l'entreprise refusé (14) : l'erreur de CETTE ligne, pas une panne de tout le compte.
+[$fX, $pX, $mX, $cX] = $firme('abonne');
+[$fY, $pY, $mY, $cY] = $firme('abonne');
+$pdo->prepare("UPDATE wsm_ai_firmy SET sms_nadawca = 'PasValide' WHERE id = ?")->execute([(int) $fX['id']]);
+$fX = wsm_ai_firma($pdo, (int) $fX['id']);
+wsm_sms_teraz($h22);
+$rX = wsm_ai_smsc_programmer($pdo, $fX, $mX, $pX, 0, $cX, 'Expediteur');
+$rY = wsm_ai_smsc_programmer($pdo, $fY, $mY, $pY, 0, $cY, 'Autre entreprise');
+wsm_sms_teraz($h10);
+$pdo->exec("DELETE FROM wsm_ai_sms_freins WHERE sorte = 'panne'");
+$posts = [];
+wsm_sms_transport(function ($m, $p, $a) use (&$posts, $repOk) {
+    $posts[] = [$m, $p, $a];
+    return $a['from'] === 'PasValide' ? [200, ['error' => 14, 'message' => 'Nadawca niezatwierdzony'], 'h'] : $repOk;
+});
+ok('expéditeur de l\'entreprise refusé (14) : la pompe continue avec les autres', wsm_ai_smsc_pompe($pdo) === 1 && count($posts) === 2 && $ligne((int) $rY['envoi_id'])['statut'] === 'envoye');
+$lX = $ligne((int) $rX['envoi_id']);
+ok('14, expéditeur propre : echec « Expéditeur non validé chez SMSAPI. », sans panne ni débit', $lX['statut'] === 'echec' && $lX['erreur'] === 'Expéditeur non validé chez SMSAPI.' && $panneNotee() === 0 && $conso((int) $fX['id']) === 0, $lX);
+ok('14, expéditeur propre : journal sms_echec', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_journal WHERE firma_id = " . (int) $fX['id'] . " AND action = 'sms_echec'")->fetchColumn() === 1);
+wsm_sms_transport(function ($m, $p, $a) use (&$posts, &$rep) { $posts[] = [$m, $p, $a]; return $rep; });
+// 14 avec l'expéditeur de la boutique, 103, 105 : le compte entier, la ligne attend avec un texte neutre.
+foreach ([14 => 'Nadawca', 103 => 'Brak srodkow', 105 => 'Niepoprawny adres IP'] as $kod => $msg) {
+    $pdo->exec("DELETE FROM wsm_ai_sms_freins WHERE sorte = 'panne'");
+    $rep = [200, ['error' => $kod, 'message' => $msg], 'h'];
+    $r = wsm_ai_smsc_programmer($pdo, $fY, $mY, $pY, 0, $cY, 'Compte ' . $kod);
+    ok("refus du compte ($kod) : attente, panne notée, texte neutre", $r['etat'] === 'attente' && $ligne((int) $r['envoi_id'])['statut'] === 'attente' && $panneNotee() === 1
+       && $r['detail'] === 'SMSAPI refuse l\'envoi pour le moment (compte) : nouvel essai automatique.', $r);
+    $pdo->prepare("UPDATE wsm_ai_sms_envois SET statut = 'echec' WHERE id = ?")->execute([(int) $r['envoi_id']]);   // hors de la file pour la suite
+}
+$rep = $repOk;
+
 // Désinscrit entre-temps, effacé entre-temps
 [$fU, $pU, $mU, $cU] = $firme('abonne');
 wsm_sms_teraz($h22);

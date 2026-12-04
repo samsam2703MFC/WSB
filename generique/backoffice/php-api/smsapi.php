@@ -236,7 +236,8 @@ function wsm_sms_send_raw(string $to, string $text, bool $raport = true, string 
         $kod = is_array($res) ? (int) ($res['error'] ?? 0) : 0;
         // 101/102 jeton, 103 crédit, 14 expéditeur non validé : tout le compte est arrêté.
         $panne = $code === 0 || $code >= 500 || in_array($kod, [101, 102, 103, 14], true);
-        return ['ok' => false, 'sid' => '', 'error' => wsm_sms_err($res, $code, $hote), 'panne' => $panne];
+        // kod : le code d'erreur de SMSAPI (0 sans réponse lisible), pour l'appelant qui doit distinguer (additif).
+        return ['ok' => false, 'sid' => '', 'error' => wsm_sms_err($res, $code, $hote), 'panne' => $panne, 'kod' => $kod];
     }
     return ['ok' => true, 'sid' => (string) ($res['list'][0]['id'] ?? ''), 'error' => '', 'panne' => false];
 }

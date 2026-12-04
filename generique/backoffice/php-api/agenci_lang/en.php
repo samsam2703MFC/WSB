@@ -1673,4 +1673,6 @@ The Trooper team',
     'SMS refusé par SMSAPI : %s' => 'SMS rejected by SMSAPI: %s',
     'SMSAPI ne répond pas : nouvel essai automatique.' => 'SMSAPI is not responding: it will retry automatically.',
     'Trop long : %s SMS, 2 au plus.' => 'Too long: %s SMS, 2 at most.',
+    'Expéditeur non validé chez SMSAPI.' => 'Sender name not approved by SMSAPI.',
+    'SMSAPI refuse l\'envoi pour le moment (compte) : nouvel essai automatique.' => 'SMSAPI is refusing to send for now (account): it will retry automatically.',
 ];
