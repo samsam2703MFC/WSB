@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Avant / après côte à côte, pour les écrans qui existent aujourd'hui (règle du PDG, 04/12/2026).
+     ?e=<écran> : à gauche la capture de l'appli d'aujourd'hui (avant-*.png, prise en local), à droite la maquette
+     (<écran>-bureau.png, rendue depuis maquette.html). Rien n'est redessiné ici : deux images, deux mots. -->
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avant / après</title>
+<link rel="stylesheet" href="../../../../generique/trooper/trooper.css">
+<link rel="stylesheet" href="lot3.css">
+<style>
+  body { background: var(--t-page); }
+  .aa { width: 100%; padding: 22px 24px 28px; }
+  .aa h1 { font-size: 22px; margin: 0 0 14px; }
+  .aa .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  .aa h2 { font-size: 15px; margin: 0 0 8px; }
+  .aa h2 span { font-weight: 400; color: var(--t-soft); font-size: 13px; }
+  .aa img { display: block; width: 100%; height: auto; border: var(--t-trait) solid var(--t-line-fort); border-radius: var(--t-r-sm); background: #fff; }
+</style>
+</head>
+<body>
+<script>
+(function () {
+  'use strict';
+  const PAIRES = {
+    'connexion-1-telephone': ['Connexion', 'avant-connexion-bureau.png', 'téléphone et mot de passe de l\'ERP', 'téléphone, puis code SMS'],
+    'roue-langue': ['Réglages de l\'appli (un franchisé)', 'avant-roue-franchise-bureau.png', 'sans langue', 'avec la langue'],
+    'bo-1-accueil': ['Back office à l\'ouverture', 'avant-back-office-bureau.png', 'ouvre sur Accès', 'ouvre sur « Que veux-tu faire ? »'],
+  };
+  const e = new URLSearchParams(location.search).get('e');
+  const p = PAIRES[e];
+  if (!p) {
+    document.body.innerHTML = '<div class="aa"><h1>Avant / après</h1><ul>' + Object.keys(PAIRES).map(k => `<li><a href="?e=${k}">${PAIRES[k][0]}</a></li>`).join('') + '</ul></div>';
+    return;
+  }
+  document.title = 'Avant / après : ' + p[0];
+  document.body.innerHTML = `<div class="aa"><h1>${p[0]}</h1><div class="cols">
+    <div><h2>Avant <span>aujourd'hui, ${p[2]}</span></h2><img src="${p[1]}" alt=""></div>
+    <div><h2>Après <span>maquette, ${p[3]}</span></h2><img src="${e}-bureau.png" alt=""></div></div></div>`;
+})();
+</script>
+</body></html>

@@ -1,0 +1,270 @@
+<!doctype html>
+<!-- Maquettes « après » du lot 3 du socle Trooper (04/12/2026), à montrer au PDG avant toute construction.
+     Une seule source : ?e=<écran> choisit l'écran ; sans paramètre, la liste des écrans. La feuille de style est la vraie
+     feuille du thème Trooper neutre (generique/trooper/trooper.css, son :root, que la Task 6 prend par défaut), en polices
+     du système ; lot3.css n'ajoute que ce qu'elle n'a pas. Le robot : public/trooper-robot.js, jamais redessiné.
+     Données d'exemple écrites ici : aucun appel, aucune personne réelle, des numéros factices. -->
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maquettes lot 3 : connexion, console, langues, thème, Bienvenue</title>
+<link rel="stylesheet" href="../../../../generique/trooper/trooper.css">
+<link rel="stylesheet" href="lot3.css">
+<script src="../../../public/trooper-robot.js"></script>
+</head>
+<body>
+<script>
+(function () {
+  'use strict';
+  const PORTRAITS = '../../../public/metiers/trooper_M04-direction_';
+  const robot = (id, taille) => `<span data-robot="${id}" data-taille="${taille || ''}"></span>`;
+  const langues = `<nav class="langues" aria-label="Langue"><a href="#" aria-current="true">FR</a><a href="#">PL</a><a href="#">EN</a><a href="#">NL</a></nav>`;
+
+  /* ---------------------------------------------------------------- Les enveloppes */
+  // La connexion de l'appli : une carte étroite, le robot dans son cadre beige, les langues dessous.
+  const cx = (titre, corps) => `<div class="cx-page"><div class="cx"><div class="cx-tete"><div class="cx-robot">${robot('salut')}</div><h1>${titre}</h1></div>${corps}</div><div class="cx-pied">${langues}</div></div>`;
+  // La console de l'exploitant.
+  const haut = (marque, petit, droite) => `<header class="haut"><a class="marque" href="#"><span class="tuile">T</span>${marque} <small>${petit}</small></a><div class="qui">${droite}</div></header>`;
+  const consolePage = (corps) => haut('Trooper', 'Console', '<a href="#" class="lien">Se déconnecter</a>') + `<main>${corps}</main>`;
+  // Un assistant : son nom, l'étape, une barre fine, un titre, un geste, puis Retour / Suivant.
+  const assistant = (o) => haut(o.marque || 'Trooper', o.espace, `<a href="#" class="quitter">${o.quitter}</a>`)
+    + `<div class="ass-page ${o.large ? 'large' : ''}"><div class="ass-haut"><span>${o.nom}</span><span>Étape ${o.n} sur ${o.sur}</span></div>
+       <div class="barre"><span style="width:${Math.round(o.n / o.sur * 100)}%"></span></div>
+       <h1>${o.titre}</h1>${o.corps}
+       <div class="ass-actions"><div>${o.gauche || ''}</div><div class="droite">${o.droite}</div></div></div>`;
+  // Le back office : le rail à gauche (une bande sur un téléphone).
+  const RAIL = [['', [['accueil', 'Que veux-tu faire ?']]], ['Qui', [['acces', 'Accès'], ['personnes', 'Personnes'], ['budget', 'Budget']]],
+    ['Les postes', [['postes', 'Tous les postes'], ['rapports', 'Tous les rapports']]],
+    ['Troop', [['humeurs', 'Humeurs'], ['danses', 'Danses'], ['theme', 'Thème'], ['reglages', 'Réglages de Troop ›']]], ['Suivi', [['activite', 'Activité']]]];
+  const bo = (on, corps) => haut('Trooper', 'Back office', '<span class="moi">Jan Kowalski</span><a href="#" class="lien">Se déconnecter</a>')
+    + `<div class="bo"><nav class="rail" aria-label="Sections">${RAIL.map(([g, l]) => (g ? `<div class="g">${g}</div>` : '')
+        + l.map(([id, nom]) => `<a href="#" class="${id === on ? 'on' : ''}">${nom}</a>`).join('')).join('')}</nav><main>${corps}</main></div>`;
+  // L'appli, derrière la feuille des réglages.
+  const appli = (feuille) => `<div class="appli-fond"><div class="appli"><div class="top"><h1 class="logo">Trooper</h1><span class="etat">Anna Nowak</span></div>
+      <div class="tabs"><span class="on">Trooper</span><span>Questions</span></div><div class="robot"><div>${robot('content', 200)}</div></div></div></div>
+      <div class="voile"></div><section class="feuille" role="dialog" aria-modal="true"><div class="poignee"></div>${feuille}</section>`;
+
+  /* ---------------------------------------------------------------- Les données d'exemple */
+  const COULEURS = [['Principale', 'boutons principaux', '#FFC933'], ['Encre', 'textes et titres', '#1B1F4B'], ['Encre douce', 'textes secondaires', '#4A4F86'],
+    ['Fond', 'fond des pages', '#F6F6FF'], ['Cartes', 'cartes et feuilles', '#FFFFFF'], ['Filets', 'traits et bordures', '#E1E3F0'],
+    ['Réussite', 'ce qui va bien', '#1F9D5C'], ['Alerte', 'ce qui ne va pas', '#D93A2B']];
+  const GRAPHIQUES = ['#B03048', '#1B6FA8', '#1E8E3E', '#6B4FBB', '#D6286F'];
+  const AGENTS = [['MET-21_assistant-direction', 'Assistant de direction', 'agenda, missions, actions à confirmer', 1],
+    ['MET-22_specialiste-marketing', 'Spécialiste marketing', 'campagnes, promotions, fidélité', 1],
+    ['MET-23_controle-qualite', 'Contrôle qualité', 'autocontrôles, réclamations, hygiène', 1],
+    ['MET-24_recruteur', 'Spécialiste R.H.', 'équipes, plannings, heures', 1],
+    ['MET-25_directeur-financier', 'Directeur financier', 'ventes, marges, coûts', 1],
+    ['MET-26_community-manager', 'Community manager', 'posts, commentaires, avis', 1],
+    ['MET-27_specialiste-vente', 'Spécialiste vente et planogramme', 'vente en magasin, panier moyen', 1],
+    ['MET-28_assistant-technique', 'Assistant technique', 'analyse de photos', 0],
+    ['MET-29_animateur-reseau', 'Animateur réseau', 'franchisés, visites, plans d\'action', 1],
+    ['MET-30_acheteur', 'Acheteur', 'achats, fournisseurs, stocks', 0],
+    ['MET-31_responsable-production', 'Responsable production', 'production, fours, invendus', 0],
+    ['MET-32_formateur', 'Formateur', 'formations, procédures, examens', 1]];
+  const EQUIPE = `<table class="rwd"><thead><tr><th>Nom</th><th>Profil</th><th>Magasins</th><th>Courriel</th></tr></thead><tbody>
+      <tr><td data-l="Nom"><b>Jan Kowalski</b> <span class="doux">(vous)</span></td><td data-l="Profil">Dirigeant</td><td data-l="Magasins">tous</td><td data-l="Courriel">jan@ola-flora.example</td></tr>
+      <tr><td data-l="Nom"><b>Anna Nowak</b></td><td data-l="Profil">Franchisé</td><td data-l="Magasins">Magasin 2</td><td data-l="Courriel">anna@ola-flora.example</td></tr>
+    </tbody></table>`;
+
+  /* ---------------------------------------------------------------- Les écrans */
+  const E = {
+    /* ===== Task 1 : la connexion par code SMS (l'appli) ===== */
+    'connexion-1-telephone': ['Task 1, Step 0', 'Connexion : le téléphone', () => cx('Se connecter',
+      `<form><label>Numéro de portable<input type="tel" value="+32 470 00 00 01" autocomplete="tel"></label>
+       <button class="btn primaire grand" type="button">Recevoir un code</button>
+       <p class="message">Un code de 6 chiffres arrive par SMS.</p></form>`)],
+    'connexion-2-code': ['Task 1, Step 0', 'Connexion : le code à 6 chiffres', () => cx('Le code',
+      `<form><p class="message">Si ce numéro a accès à Trooper, un code vient de partir.</p>
+       <label>Code reçu au +32 470 00 00 01<input class="code" type="text" inputmode="numeric" autocomplete="one-time-code" value="482913"></label>
+       <button class="btn primaire grand" type="button">Valider</button>
+       <div class="cx-liens"><a href="#">Renvoyer le code</a><a href="#">Changer de numéro</a></div></form>`)],
+    'connexion-3-compte': ['Task 1, Step 0', 'Connexion : le choix du compte', () => cx('Quel compte ?',
+      `<div class="liste-comptes">
+        <button class="choix" type="button"><span class="t"><b>L'Atelier By et TF Buddy</b><span>Dirigeant</span></span><span class="fl">›</span></button>
+        <button class="choix" type="button"><span class="t"><b>Piwarnia Warka</b><span>Consultant</span></span><span class="fl">›</span></button></div>`)],
+
+    /* ===== Task 2 : la console de l'exploitant ===== */
+    'console-1-accueil': ['Task 2, Step 0', 'Console : « Que veux-tu faire ? »', () => consolePage(
+      `<h1 style="margin-bottom:18px">Que veux-tu faire ?</h1><div class="actions-g">
+        <a class="action" href="#"><b>Nouveau client</b><small>Le client, ses sociétés, son dirigeant, son budget.</small></a>
+        <a class="action" href="#"><b>Les clients</b><small class="att-txt">5 clients, dont 1 sans budget.</small></a>
+        <a class="action" href="#"><b>Réglages de la plateforme</b><small>Clés, prix, sous-agents.</small></a></div>`)],
+    'console-2-nouveau-client': ['Task 2, Step 0', 'Nouveau client, écran 1 : le client', () => assistant({ espace: 'Console', quitter: 'Quitter', nom: 'Nouveau client', n: 1, sur: 5,
+      titre: 'Le client', corps: `<div class="pile">
+        <label>Nom<input type="text" value="Ola Flora"></label>
+        <label>Identifiant court<span class="slug"><input type="text" value="ola-flora"><span class="ok-txt petit">libre</span></span><small>Minuscules, chiffres et tirets.</small></label>
+        <label>Langue par défaut<span class="seg4"><span>Français</span><span class="on">Polski</span><span>English</span><span>Nederlands</span></span></label></div>`,
+      droite: '<button class="btn primaire grand">Suivant</button>' })],
+    'console-3-nouveau-societes': ['Task 2, Step 0', 'Nouveau client, écran 2 : ses sociétés', () => assistant({ espace: 'Console', quitter: 'Quitter', nom: 'Nouveau client · Ola Flora', n: 2, sur: 5,
+      titre: 'Ses sociétés', corps: `<table class="edit"><thead><tr><th>Nom</th><th>Genre</th><th></th></tr></thead><tbody>
+        <tr><td><input type="text" value="Ola Flora"></td><td><select><option>Réseau</option></select></td><td><button class="retirer" aria-label="Retirer">✕</button></td></tr>
+        <tr><td><input type="text" value="Ola Flora Logistyka"></td><td><select><option>Autre</option></select></td><td><button class="retirer" aria-label="Retirer">✕</button></td></tr>
+        </tbody></table><p style="margin-top:12px"><button class="btn">+ une société</button></p>`,
+      gauche: '<button class="btn grand">Retour</button>', droite: '<button class="btn primaire grand">Suivant</button>' })],
+    'console-4-nouveau-dirigeant': ['Task 2, Step 0', 'Nouveau client, écran 3 : son dirigeant', () => assistant({ espace: 'Console', quitter: 'Quitter', nom: 'Nouveau client · Ola Flora', n: 3, sur: 5,
+      titre: 'Son dirigeant', corps: `<div class="pile">
+        <label>Nom<input type="text" value="Jan Kowalski"></label>
+        <label>Téléphone<input type="tel" value="+48 500 000 001"><small>Il entre avec ce numéro, par un code SMS.</small></label>
+        <label><span>Courriel <span class="champ-aide">facultatif</span></span><input type="email" value="jan@ola-flora.example"></label></div>`,
+      gauche: '<button class="btn grand">Retour</button>', droite: '<button class="btn primaire grand">Suivant</button>' })],
+    'console-5-nouveau-budget': ['Task 2, Step 0', 'Nouveau client, écran 4 : son budget du mois', () => assistant({ espace: 'Console', quitter: 'Quitter', nom: 'Nouveau client · Ola Flora', n: 4, sur: 5,
+      titre: 'Son budget du mois', corps: `<label>Budget<span class="montant"><input type="text" inputmode="decimal" value="80"><span>€ par mois</span></span>
+        <small>Atteint, Trooper ne lui répond plus jusqu'au mois suivant.</small></label>`,
+      gauche: '<button class="btn grand">Retour</button>', droite: '<button class="btn primaire grand">Suivant</button>' })],
+    'console-6-nouveau-resume': ['Task 2, Step 0', 'Nouveau client, écran 5 : le résumé', () => assistant({ espace: 'Console', quitter: 'Quitter', nom: 'Nouveau client · Ola Flora', n: 5, sur: 5,
+      titre: 'Résumé', corps: `<dl class="resume">
+        <dt>Client</dt><dd><b>Ola Flora</b> <span class="doux mono" style="display:inline">ola-flora</span></dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Langue</dt><dd>Polski</dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Sociétés</dt><dd><span>Ola Flora <span class="doux">(réseau)</span></span><span>Ola Flora Logistyka <span class="doux">(autre)</span></span></dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Dirigeant</dt><dd><span>Jan Kowalski</span><span>+48 500 000 001</span><span>jan@ola-flora.example</span></dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Budget</dt><dd>80 € par mois</dd><dd class="m"><a href="#">Modifier</a></dd></dl>`,
+      gauche: '<button class="btn grand">Retour</button>', droite: '<button class="btn primaire grand">Créer le client</button>' })],
+    'console-7-clients': ['Task 2, Step 0 (et Task 3)', 'Console : le tableau des clients', () => consolePage(
+      `<div class="titre-ligne" style="justify-content:space-between;margin-bottom:16px"><h1>Les clients</h1><a class="btn sombre" href="#">Nouveau client</a></div>
+      <table class="rwd"><thead><tr><th>Client</th><th>Statut</th><th class="num">Budget du mois</th><th class="num">Consommé ce mois</th><th>Dernière activité</th></tr></thead><tbody>
+        <tr><td data-l="Client"><a href="#"><b>L'Atelier By et TF Buddy</b></a></td><td data-l="Statut">actif</td><td data-l="Budget du mois" class="num att-txt">aucun</td><td data-l="Consommé ce mois" class="num">61,20 €</td><td data-l="Dernière activité">aujourd'hui 09:12</td></tr>
+        <tr><td data-l="Client"><a href="#"><b>Studio Nord</b></a></td><td data-l="Statut">actif</td><td data-l="Budget du mois" class="num">50 €</td><td data-l="Consommé ce mois" class="num"><span class="err-txt">50,90 €</span> <span class="doux">(102 %)</span></td><td data-l="Dernière activité">hier 17:40</td></tr>
+        <tr><td data-l="Client"><a href="#"><b>Piwarnia Warka</b></a></td><td data-l="Statut">actif</td><td data-l="Budget du mois" class="num">150 €</td><td data-l="Consommé ce mois" class="num"><span class="ok-txt">42,80 €</span> <span class="doux">(29 %)</span></td><td data-l="Dernière activité">aujourd'hui 08:47</td></tr>
+        <tr><td data-l="Client"><a href="#"><b>Ola Flora</b></a></td><td data-l="Statut">actif</td><td data-l="Budget du mois" class="num">80 €</td><td data-l="Consommé ce mois" class="num"><span class="ok-txt">0,00 €</span></td><td data-l="Dernière activité" class="doux">jamais</td></tr>
+        <tr><td data-l="Client"><a href="#"><b>Essai SA</b></a></td><td data-l="Statut" class="err-txt">suspendu</td><td data-l="Budget du mois" class="num">20 €</td><td data-l="Consommé ce mois" class="num"><span class="ok-txt">0,00 €</span></td><td data-l="Dernière activité">12/11</td></tr>
+      </tbody></table><p class="doux petit" style="margin-top:10px">Ce mois, tous clients : 154,90 €.</p>`)],
+    'console-8-client': ['Task 2, Step 0 (et Task 3)', 'Console : la page d\'un client', () => consolePage(
+      `<div class="fil"><a href="#">Les clients</a> ›</div>
+      <div class="titre-ligne"><h1>Piwarnia Warka</h1><span class="doux">actif</span></div>
+      <p class="doux petit" style="margin-bottom:18px">piwarnia-warka · Polski · 6 personnes · dernière activité aujourd'hui 08:47</p>
+      <div class="colonnes"><div>
+        <div class="carte"><div class="entete-carte"><h2>Ce mois</h2><span class="doux petit">décembre 2026</span></div>
+          <div class="solde" style="margin-bottom:10px"><div class="montant" style="font-size:24px"><b class="ok-txt">42,80 €</b>&nbsp;<span class="doux" style="font-size:15px">sur 150 €, 29 %</span></div></div>
+          <table><thead><tr><th>Genre</th><th class="num">Unités</th><th class="num">Coût</th></tr></thead><tbody>
+            <tr><td>Claude</td><td class="num">1,9 M jetons</td><td class="num">38,10 €</td></tr>
+            <tr><td>Voix</td><td class="num">21 400 caractères</td><td class="num">3,85 €</td></tr>
+            <tr><td>Écoute</td><td class="num">640 s</td><td class="num">0,70 €</td></tr>
+            <tr><td>SMS</td><td class="num">3</td><td class="num">0,15 €</td></tr></tbody></table></div>
+        <div class="carte"><h2>Claude, par modèle</h2><table><thead><tr><th>Modèle</th><th class="num">Appels</th><th class="num">Coût</th></tr></thead><tbody>
+            <tr><td>Fable 5.2</td><td class="num">214</td><td class="num">33,40 €</td></tr>
+            <tr><td>Haiku 5.5</td><td class="num">98</td><td class="num">4,70 €</td></tr></tbody></table></div>
+      </div><div>
+        <div class="carte"><h2>Budget du mois</h2><div class="actions"><span class="montant"><input type="text" value="150" style="width:110px;font-size:17px"><span>€</span></span><button class="btn">Enregistrer</button></div></div>
+        <div class="carte"><h2>Le client</h2><dl class="dates" style="margin:0"><dt>Sociétés</dt><dd>Piwarnia Warka <span class="doux">(réseau)</span></dd>
+          <dt>Dirigeant</dt><dd>Adam Nowak<br><span class="doux">+48 500 000 002</span></dd><dt>Langue</dt><dd>Polski</dd></dl></div>
+        <div class="carte"><h2>Accès support</h2><p class="doux petit">Lecture seule, 2 heures, journalisé.</p><button class="btn">Ouvrir l'appli du client</button></div>
+        <button class="btn danger">Suspendre le client</button>
+      </div></div>`)],
+    'console-9-reglages': ['Task 2, Step 0 (et Task 3)', 'Console : les réglages de la plateforme', () => consolePage(
+      `<h1 style="margin-bottom:18px">Réglages de la plateforme</h1><div style="max-width:760px">
+      <div class="carte"><h2>Clés</h2><table><tbody>
+        <tr><td>Anthropic (Claude)</td><td class="mono nw">••••1234</td><td class="num"><button class="lien">Changer</button></td></tr>
+        <tr><td>Anthropic, clé admin</td><td class="mono nw">••••5678</td><td class="num"><button class="lien">Changer</button></td></tr>
+        <tr><td>Espace Anthropic</td><td class="doux nw">par défaut</td><td class="num"><button class="lien">Changer</button></td></tr>
+        <tr><td>ElevenLabs (voix, écoute)</td><td class="mono nw">••••9012</td><td class="num"><button class="lien">Changer</button></td></tr>
+        <tr><td>SMSAPI (codes de connexion)</td><td class="mono nw">••••3456</td><td class="num"><button class="lien">Changer</button></td></tr>
+        <tr><td>Expéditeur des SMS</td><td>Trooper</td><td class="num"><button class="lien">Changer</button></td></tr></tbody></table></div>
+      <div class="carte"><h2>Crédit Anthropic</h2><table><tbody><tr><td>Solde<br><span class="doux petit">relevé le 01/12/2026</span></td><td class="nw">250,00 $</td><td class="num"><button class="lien">Changer</button></td></tr></tbody></table></div>
+      <div class="carte"><h2>Prix</h2><table><tbody>
+        <tr><td>Voix</td><td class="nw">0,00018 €<br><span class="doux petit">par caractère</span></td><td class="num"><button class="lien">Changer</button></td></tr>
+        <tr><td>Écoute</td><td class="nw">0,0011 €<br><span class="doux petit">par seconde</span></td><td class="num"><button class="lien">Changer</button></td></tr>
+        <tr><td>SMS</td><td class="nw">0,045 €<br><span class="doux petit">par SMS</span></td><td class="num"><button class="lien">Changer</button></td></tr></tbody></table>
+        <p class="doux petit" style="margin-top:8px">Lus sur les factures ElevenLabs et SMSAPI. Claude : au prix de chaque modèle.</p></div>
+      <div class="carte"><h2>Sous-agents</h2><table><tbody><tr><td>Plafond par client<br><span class="doux petit">en même temps, de 1 à 12</span></td><td class="num"><select style="width:auto"><option>3</option></select></td></tr></tbody></table></div>
+      </div>`)],
+
+    /* ===== Task 4 : la langue dans les réglages de l'appli ===== */
+    'roue-langue': ['Task 4', 'Appli : la langue dans les réglages', () => appli(
+      `<div class="hd"><h1>Réglages</h1><button class="ferme" aria-label="Fermer">✕</button></div>
+       <div class="reg"><div class="t"><b>Anna Nowak</b><small>Franchisé · Magasin 2 · Ola Flora</small></div><button class="btn">Se déconnecter</button></div>
+       <h2 class="sec">Langue</h2>
+       <div class="langue on">Français<span class="coche"></span></div><div class="langue">Polski<span class="coche"></span></div>
+       <div class="langue">English<span class="coche"></span></div><div class="langue">Nederlands<span class="coche"></span></div>
+       <p class="note-langue">Troop parle toujours français.</p>
+       <h2 class="sec">Ce que tu peux me demander</h2><div class="reg"><div class="t"><small>KPI de ses magasins, commandes, graphiques, Formation (lecture)</small></div></div>`)],
+
+    /* ===== Task 6 : la section « Thème » du back office ===== */
+    'bo-theme': ['Task 6, Step 0', 'Back office : la section « Thème »', () => bo('theme',
+      `<div class="titre-ligne" style="justify-content:space-between"><h1>Thème</h1><button class="lien petit">Revenir au thème Trooper</button></div>
+      <p class="doux petit" style="margin-bottom:16px">L'appli et le back office de Ola Flora.</p>
+      <div class="colonnes"><div>
+        <div class="carte"><h2>Couleurs</h2><div class="lignes-charte">
+          ${COULEURS.map(([n, u, c]) => `<div class="ligne-couleur"><span class="pastille" style="background:${c}"></span><span>${n} <span class="doux petit">${u}</span></span><input type="text" class="mono" value="${c}"></div>`).join('')}
+          <div class="ligne-couleur"><span></span><span>Graphiques <span class="doux petit">séries 1 à 5</span></span><span class="graphiques">${GRAPHIQUES.map(c => `<span class="pastille" style="background:${c}" title="${c}"></span>`).join('')}</span></div></div></div>
+        <div class="carte"><h2>Polices</h2>
+          <table class="edit"><thead><tr><th>Famille</th><th>Fichier</th><th>Graisse</th><th></th></tr></thead><tbody>
+            <tr><td>DejaVu Sans</td><td class="mono">DejaVuSans.ttf</td><td>400</td><td class="num"><button class="retirer" aria-label="Retirer">✕</button></td></tr></tbody></table>
+          <div class="deux" style="margin:12px 0"><label>Titres<select><option>DejaVu Sans</option></select></label><label>Texte<select><option>Police du système</option></select></label></div>
+          <label class="fichier"><span class="btn fichier-bouton">Déposer une police</span><span class="fichier-nom">.otf, .ttf ou .woff2, 2 Mo au plus</span></label></div>
+        <div class="carte"><h2>Logo</h2><div class="actions" style="gap:14px"><span class="vignette">${robot('content')}</span><span class="doux petit" style="flex:1">Aucun : celui de Trooper.</span>
+          <label class="fichier"><span class="btn fichier-bouton">Déposer</span><span class="fichier-nom">PNG ou SVG</span></label></div></div>
+        <div class="carte"><h2>L'appli</h2><div class="deux"><label>Nom<input type="text" value="Ola Flora"></label><label><span>Nom court <span class="champ-aide">sous l'icône</span></span><input type="text" value="Ola Flora"></label></div>
+          <div class="actions" style="gap:14px;margin-top:14px"><span class="vignette">${robot('content')}</span><span style="flex:1"><b style="font-weight:500">Icône</b><br><span class="doux petit">PNG carré, 512 px</span></span>
+          <label class="fichier"><span class="btn fichier-bouton">Déposer</span></label></div>
+          <div class="ligne-couleur" style="margin-top:14px"><span class="pastille" style="background:#FFFFFF"></span><span>Fond de l'appli <span class="doux petit">écran de démarrage</span></span><input type="text" class="mono" value="#FFFFFF"></div></div>
+        <div class="ass-actions" style="border:0;margin-top:4px"><span class="doux petit">Pas encore enregistré.</span><button class="btn primaire grand">Enregistrer</button></div>
+      </div><aside class="apercu"><div class="carte"><h2>Aperçu</h2>
+        <div class="mini-appli"><div class="top"><span class="logo" style="font-family:'DejaVu Sans'">Ola Flora</span><span class="etat">Jan Kowalski</span></div>
+          <div class="tabs"><span class="on">Trooper</span><span>Questions</span></div>
+          <div class="corps">${robot('content')}<span class="btn primaire">Recevoir un code</span></div></div>
+        <div class="icone-ecran"><span class="ic">${robot('content')}</span><span class="petit">Ola Flora</span></div></div></aside></div>`)],
+
+    /* ===== Task 8 : « Que veux-tu faire ? » du back office et l'assistant « Bienvenue » ===== */
+    'bo-1-accueil': ['Task 8, Step 0', 'Back office : « Que veux-tu faire ? »', () => bo('accueil',
+      `<h1 style="margin-bottom:16px">Que veux-tu faire ?</h1>
+      <div class="reprise"><div class="t"><b>Terminer la mise en route</b><div class="doux petit">2 étapes sur 4</div><div class="barre"><span style="width:50%"></span></div></div><a class="btn primaire grand" href="#">Reprendre</a></div>
+      <div class="actions-g"><a class="action" href="#"><b>Ajouter une personne</b><small>Nom, téléphone, profil, magasins.</small></a>
+        <a class="action" href="#"><b>Choisir mes agents</b><small>9 actifs sur 12.</small></a></div>
+      <h2 class="petit-titre">Les réglages</h2><ul class="sections-l">${['Accès', 'Personnes', 'Budget', 'Tous les postes', 'Tous les rapports', 'Humeurs', 'Danses', 'Thème', 'Activité', 'Réglages de Troop']
+        .map(n => `<li><a href="#">${n}</a></li>`).join('')}</ul>`)],
+    'bo-2-bienvenue-connexions': ['Task 8, Step 0', 'Bienvenue, écran 1 : les connexions (lecture seule)', () => assistant({ espace: 'Back office', quitter: 'Plus tard', nom: 'Bienvenue', n: 1, sur: 4,
+      titre: 'Vos connexions', corps: `<table><thead><tr><th>Connexion</th><th>État</th></tr></thead><tbody>
+        <tr><td><b>Cockpit</b><br><span class="doux petit">ventes, magasins, formation</span></td><td class="doux">non branché</td></tr>
+        <tr><td><b>Social</b><br><span class="doux petit">posts, avis</span></td><td class="doux">non branché</td></tr>
+        <tr><td><b>SMS</b><br><span class="doux petit">les SMS envoyés par Troop</span></td><td class="doux">non branché</td></tr>
+        <tr><td><b>API de votre système</b><br><span class="doux petit">les routes saisies</span></td><td class="doux">aucune</td></tr></tbody></table>
+        <p class="doux petit" style="margin-top:12px">Votre contact Trooper les branche pour vous.</p>`,
+      gauche: '', droite: '<button class="btn primaire grand">Suivant</button>' })],
+    'bo-3-bienvenue-equipe': ['Task 8, Step 0', 'Bienvenue, écran 2 : l\'équipe', () => assistant({ espace: 'Back office', quitter: 'Plus tard', nom: 'Bienvenue', n: 2, sur: 4, large: true,
+      titre: 'Votre équipe', corps: EQUIPE + `<p style="margin-top:12px"><button class="btn">+ une personne</button></p>`,
+      gauche: '<button class="btn grand">Retour</button>', droite: '<button class="btn primaire grand">Suivant</button>' })],
+    'bo-3a-une-personne': ['Task 8, Step 0', 'Bienvenue, écran 2 : « + une personne », la saisie', () => assistant({ espace: 'Back office', quitter: 'Plus tard', nom: 'Bienvenue', n: 2, sur: 4, large: true,
+      titre: 'Votre équipe', corps: EQUIPE + `<p style="margin-top:12px"><button class="btn">+ une personne</button></p>`,
+      gauche: '<button class="btn grand">Retour</button>', droite: '<button class="btn primaire grand">Suivant</button>' })
+      + `<div class="modale-voile"><div class="modale" role="dialog" aria-modal="true"><div class="ass-haut"><span>Une personne</span><span>1 sur 2</span></div><h2 style="margin-top:6px">Une personne</h2><div class="pile">
+        <label>Nom<input type="text" value="Piotr Wiśniewski"></label>
+        <label>Téléphone<input type="tel" value="+48 500 000 003"></label>
+        <label>Profil<span class="seg4 seg3"><span>Dirigeant</span><span>Consultant</span><span class="on">Franchisé</span></span></label>
+        <div><div style="font-size:13px;font-weight:500;margin-bottom:6px">Magasins</div><span class="puce">Magasin 1</span><span class="puce">Magasin 2</span><span class="puce on">✓ Magasin 3</span></div>
+        <label><span>Courriel <span class="champ-aide">facultatif</span></span><input type="email" value=""></label></div>
+        <div class="ass-actions"><button class="btn grand">Annuler</button><button class="btn primaire grand">Suivant</button></div></div></div>`],
+    'bo-3b-une-personne-resume': ['Task 8, Step 0', 'Bienvenue, écran 2 : « + une personne », le résumé', () => assistant({ espace: 'Back office', quitter: 'Plus tard', nom: 'Bienvenue', n: 2, sur: 4, large: true,
+      titre: 'Votre équipe', corps: EQUIPE + `<p style="margin-top:12px"><button class="btn">+ une personne</button></p>`,
+      gauche: '<button class="btn grand">Retour</button>', droite: '<button class="btn primaire grand">Suivant</button>' })
+      + `<div class="modale-voile"><div class="modale" role="dialog" aria-modal="true"><div class="ass-haut"><span>Une personne</span><span>2 sur 2</span></div><h2 style="margin-top:6px">Résumé</h2>
+        <dl class="resume"><dt>Nom</dt><dd>Piotr Wiśniewski</dd><dd></dd><dt>Téléphone</dt><dd>+48 500 000 003</dd><dd></dd><dt>Profil</dt><dd>Franchisé</dd><dd></dd>
+          <dt>Magasins</dt><dd>Magasin 3</dd><dd></dd><dt>Courriel</dt><dd class="doux">aucun</dd><dd></dd></dl>
+        <p class="doux petit" style="margin-top:10px">Il entre avec son téléphone, par un code SMS.</p>
+        <div class="ass-actions"><button class="btn grand">Modifier</button><button class="btn primaire grand">Enregistrer</button></div></div></div>`],
+    'bo-4-bienvenue-agents': ['Task 8, Step 0', 'Bienvenue, écran 3 : les agents', () => assistant({ espace: 'Back office', quitter: 'Plus tard', nom: 'Bienvenue', n: 3, sur: 4, large: true,
+      titre: 'Vos agents', corps: `<table class="agents"><tbody>${AGENTS.map(([f, n, d, on]) => `<tr><td class="p"><img class="portrait" src="${PORTRAITS}${f}_H2-content.svg" alt=""></td>
+        <td><b style="font-weight:500">${n}</b><br><span class="doux">${d}</span></td><td class="num"><button class="bascule ${on ? 'on' : ''}" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="${n}"></button></td></tr>`).join('')}</tbody></table>`,
+      gauche: '<button class="btn grand">Retour</button>', droite: '<button class="btn primaire grand">Suivant</button>' })],
+    'bo-5-bienvenue-fin': ['Task 8, Step 0', 'Bienvenue, écran 4 : la fin', () => assistant({ espace: 'Back office', quitter: 'Plus tard', nom: 'Bienvenue', n: 4, sur: 4,
+      titre: 'Fin de la mise en route', corps: `<dl class="resume"><dt>Connexions</dt><dd class="doux">aucune</dd><dd class="m"><a href="#">Voir</a></dd>
+        <dt>Équipe</dt><dd>3 personnes</dd><dd class="m"><a href="#">Voir</a></dd><dt>Agents</dt><dd>9 actifs sur 12</dd><dd class="m"><a href="#">Voir</a></dd></dl>
+        <h2 class="petit-titre" style="margin-top:22px">Ce qui reste</h2><ul class="reste"><li><span class="att-txt">Aucune connexion</span><span class="doux petit">votre contact Trooper</span></li></ul>`,
+      gauche: '<button class="btn grand">Retour</button>', droite: '<button class="btn primaire grand">Terminer</button>' })],
+  };
+
+  /* ---------------------------------------------------------------- Le rendu */
+  const e = new URLSearchParams(location.search).get('e');
+  if (!e || !E[e]) {
+    document.title = 'Maquettes lot 3';
+    document.body.innerHTML = `<div class="index"><h1>Maquettes du lot 3</h1><p class="doux">Une page par écran, au thème Trooper neutre.</p><ul>`
+      + Object.entries(E).map(([id, [t, n]]) => `<li><a href="?e=${id}">${n}</a> <span class="doux petit">${t}</span></li>`).join('') + '</ul></div>';
+    return;
+  }
+  document.title = E[e][1];
+  document.body.innerHTML = E[e][2]();
+  document.querySelectorAll('[data-robot]').forEach(s => {
+    const t = +s.dataset.taille;
+    s.outerHTML = window.TrooperRobot ? window.TrooperRobot.svg(s.dataset.robot, t ? { size: t } : {}) : '';
+  });
+})();
+</script>
+</body></html>
