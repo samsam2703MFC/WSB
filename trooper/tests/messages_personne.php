@@ -8,7 +8,8 @@
 //  connexions cassent à la lecture ; puis (ménage du lot 2) un post Facebook confirmé que le Social refuse ou dont la
 //  base casse, une écriture de la Formation sans connexion, ou à laquelle elle répond 503 ou 403. SQLite temporaire ;
 //  le site derrière la porte provisoire (18959), un faux cockpit qui refuse le jeton de Trooper (18960), un faux Social
-//  (18962), un faux cockpit qui l'accepte (18963).
+//  (18962), un faux cockpit qui l'accepte (18963) ; enfin un Social injoignable (18964, rien n'y écoute) pour un outil et
+//  un contrôle.
 //      php tests/messages_personne.php
 // ============================================================================
 declare(strict_types=1);
@@ -191,6 +192,27 @@ ok('cockpit 403 : le refus dit', str_contains($sortieOutil(403, ''), 'refus'));
 $pb = $resultatFacebook('panne-base'); $s503 = $sortieOutil(503, 'corps-du-503');
 ok('… ce que la personne lit : « base de données indisponible » (Facebook, la base), « erreur du serveur » (la Formation en 503)',
     $pb === 'base de données indisponible' && $s503 === 'erreur du serveur', "$pb / $s503");
+
+echo "Un outil, un contrôle : une application injoignable\n";
+// Le Social du client ne répond pas (18964 : rien n'y écoute). Ce que Claude reçoit de publier_post_facebook, et
+// l'erreur d'une ligne de contrôle (le back office la montre), ne disent ni l'hôte ni le port ; le journal du serveur, si.
+tr_connexion_ecrire('social', 'http://127.0.0.1:18964/api/v1/social', [], TR_TEST_JETON);
+$qPoste = tr_inserer('ai_tro_questions', ['texte' => 'poste-le', 'statut' => 'en_cours', 'personne_id' => (int) tr_dirigeant()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+$aPoste = tr_inserer('ai_tro_actions', ['question_id' => $qPoste, 'genre' => 'facebook', 'statut' => 'attente', 'titre' => 'Post Facebook sur la marque',
+    'params' => json_encode(['post' => 'troop-1', 'titre' => 'La galette', 'pages' => [['id' => 'marque', 'nom' => 'Client 1']]]),
+    'personne_id' => (int) tr_dirigeant()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+[$sortiePoste, $errPoste] = tr_outil_executer('publier_post_facebook', ['action' => $aPoste], ['question_id' => $qPoste]);
+$hote = fn(string $t): bool => str_contains($t, '127.0.0.1') || str_contains($t, '18964');
+ok('publier_post_facebook, le Social injoignable : le résultat d\'outil ne dit ni hôte ni port (« erreur du serveur ») ; le journal du serveur, si',
+    $errPoste === true && $sortiePoste === 'Publication refusée : erreur du serveur' && !$hote($sortiePoste)
+    && preg_match('/injoignable[^\n]*127\.0\.0\.1[^\n]*18964/', $journal()) === 1, $sortiePoste);
+$ctrl = tr_inserer('ai_tro_controles', ['poste' => 'marketing', 'question' => 'Le bilan du Social a-t-il des posts ?', 'source' => 'social', 'chemin' => '/bilan',
+    'champ' => 'posts', 'operateur' => '>', 'valeur' => '0', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+$lignesCtrl = tr_controle_verifier((array) tr_un('SELECT * FROM ai_tro_controles WHERE id = ? AND client_id = ?', [$ctrl, tr_client()]), false);
+$rangeCtrl = (string) tr_val('SELECT dernier FROM ai_tro_controles WHERE id = ? AND client_id = ?', [$ctrl, tr_client()]);
+ok('tr_controle_verifier, le Social injoignable : l\'erreur de la ligne (et ce qui est rangé) ne dit ni hôte ni port (« erreur du serveur ») ; le journal du serveur, si',
+    count($lignesCtrl) === 1 && ($lignesCtrl[0]['erreur'] ?? '') === 'erreur du serveur' && !$hote($rangeCtrl) && $rangeCtrl !== ''
+    && str_contains($journal(), "trooper contrôle #$ctrl : RuntimeException : « social » injoignable"), json_encode($lignesCtrl, JSON_UNESCAPED_UNICODE));
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

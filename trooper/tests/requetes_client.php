@@ -8,6 +8,14 @@
 //      client_id : « client_id = », « client_id IN », la colonne d'un INSERT ; une table sous un alias, par
 //      « alias.client_id ». La garde (tr_garde_client) ne lit que la présence du mot ; ce test lit le filtre. Les
 //      exceptions voulues (la plateforme, la famille *_brut) sont nommées dans une liste blanche, avec leur raison.
+//  Les trous connus de ce balayage (vague finale du lot 2 : « tables par variable, tr_inserer/tr_maj non balayés »),
+//  fermés au ménage du lot 3 :
+//   3. chaque table que src/schema.php crée avec client_id est dans TR_TABLES_CLIENT, et chacune de ces tables a la
+//      colonne (la garde, tr_inserer et tr_maj s'y fient) ; chaque table créée est dans une liste, une seule ;
+//   4. un nom de table calculé (FROM $t, INTO ' . $table, UPDATE {$t}, un %s ; tr_inserer, tr_maj, tr_inserer_brut
+//      d'une table qui n'est pas écrite ou pas connue du schéma) est une faute hors de src/base.php ;
+//   5. une écriture *_brut (sans garde) sur une table d'un client, ou une requête brute qu'on ne peut pas lire, est une
+//      faute. Les cas voulus de 4 et 5 : deux listes blanches, chaque entrée avec sa raison, et chacune sert encore.
 //  Une requête est une expression PHP entière (chaînes concaténées, conditions comprises), lue jusqu'à la fin de
 //  l'argument ou de l'instruction ; une partie calculée (variable, appel) n'est pas lue.
 //      php tests/requetes_client.php
@@ -142,6 +150,104 @@ function tr_t_sans_filtre(string $q): array {
     return array_values(array_unique($manque));
 }
 
+/** (a) Les écarts entre le schéma et les deux listes : une table créée avec client_id (TR_TABLES, ou ajoutée par
+ *  TR_COLONNES) absente de TR_TABLES_CLIENT ; une table de TR_TABLES_CLIENT sans cette colonne ; une table créée qui
+ *  n'est dans aucune des deux listes, ou dans les deux ; une table de la plateforme jamais créée. */
+function tr_t_ecarts_tables(array $creations, array $colonnes, array $client, array $plateforme): array {
+    $avecClient = []; $creees = [];
+    foreach ($creations as $sql) {
+        if (!preg_match('/^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)\s*\((.*)\)\s*$/is', $sql, $m)) { $creees['?'] = true; continue; }
+        $t = strtolower($m[1]); $creees[$t] = true;
+        if (preg_match('/(?:^|,)\s*client_id\s+\w/i', $m[2])) $avecClient[$t] = true;
+    }
+    foreach ($colonnes as [$t, $c]) if (strtolower((string) $c) === 'client_id') $avecClient[strtolower((string) $t)] = true;
+    $e = [];
+    foreach (array_keys($avecClient) as $t) if (!in_array($t, $client, true)) $e[] = "$t : client_id au schéma, absente de TR_TABLES_CLIENT";
+    foreach ($client as $t) if (!isset($avecClient[$t])) $e[] = "$t : dans TR_TABLES_CLIENT, sans colonne client_id au schéma";
+    foreach (array_keys($creees) as $t) {
+        $n = (int) in_array($t, $client, true) + (int) in_array($t, $plateforme, true);
+        if ($n !== 1) $e[] = "$t : " . ($n ? 'dans les deux listes' : 'ni dans TR_TABLES_CLIENT ni dans TR_TABLES_PLATEFORME');
+    }
+    foreach ($plateforme as $t) if (!isset($creees[$t])) $e[] = "$t : dans TR_TABLES_PLATEFORME, jamais créée";
+    return $e;
+}
+
+/** (b) Les requêtes dont le nom de table est calculé : un mot FROM, JOIN, INTO, UPDATE ou TABLE au bout d'une chaîne
+ *  (le début d'un nom, ai_tro_, compris) suivi d'une partie calculée : une variable ou une interpolation dans "…" ou un
+ *  heredoc, ou, après « . », tout ce qui n'est pas une chaîne écrite ; ou un %s de sprintf. [ligne, fonction]. */
+function tr_t_tables_calculees(string $php): array {
+    $t = token_get_all($php); $n = count($t); $out = []; $fonction = '';
+    $mot = '/\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\s+\w*$/i';
+    $calcule = fn($y): bool => is_array($y) ? in_array($y[0], [T_VARIABLE, T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true) : false;
+    for ($i = 0; $i < $n; $i++) {
+        $x = $t[$i];
+        if (is_array($x) && $x[0] === T_FUNCTION) {
+            for ($j = $i + 1; $j < $n; $j++) if (is_array($t[$j]) && $t[$j][0] === T_STRING) { $fonction = $t[$j][1]; break; } elseif ($t[$j] === '(') break;
+        }
+        if (!is_array($x) || !in_array($x[0], [T_ENCAPSED_AND_WHITESPACE, T_CONSTANT_ENCAPSED_STRING], true)) continue;
+        $s = $x[0] === T_CONSTANT_ENCAPSED_STRING ? stripcslashes(substr($x[1], 1, -1)) : $x[1];
+        $ligne = $x[2] + substr_count($x[1], "\n");
+        if (preg_match('/\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\s+%s\b/i', $s)) { $out[] = [$ligne, $fonction]; continue; }
+        if (!preg_match($mot, $s)) continue;
+        if ($x[0] === T_ENCAPSED_AND_WHITESPACE) { if ($calcule($t[$i + 1] ?? null)) $out[] = [$ligne, $fonction]; continue; }
+        $j = $i + 1;   // 'INTO ' . $table : ce qui suit le point
+        while ($j < $n && is_array($t[$j]) && $t[$j][0] === T_WHITESPACE) $j++;
+        if (($t[$j] ?? null) !== '.') continue;
+        for ($j++; $j < $n && is_array($t[$j]) && $t[$j][0] === T_WHITESPACE; $j++);
+        if (isset($t[$j]) && !(is_array($t[$j]) && $t[$j][0] === T_CONSTANT_ENCAPSED_STRING)) $out[] = [$ligne, $fonction];
+    }
+    return $out;
+}
+
+/** Les appels des fonctions $noms : [ligne, fonction englobante, nom appelé, premier argument (ses chaînes bout à bout,
+ *  « ¤ » pour chaque partie calculée), texte de l'appel]. */
+function tr_t_appels(string $php, array $noms): array {
+    $t = token_get_all($php); $n = count($t); $out = []; $fonction = '';
+    for ($i = 0; $i < $n; $i++) {
+        $x = $t[$i];
+        if (is_array($x) && $x[0] === T_FUNCTION) {
+            for ($j = $i + 1; $j < $n; $j++) if (is_array($t[$j]) && $t[$j][0] === T_STRING) { $fonction = $t[$j][1]; break; } elseif ($t[$j] === '(') break;
+            $i = $j;   // le nom d'une déclaration n'est pas un appel
+            continue;
+        }
+        if (!is_array($x) || $x[0] !== T_STRING || !in_array(strtolower($x[1]), $noms, true)) continue;
+        if (is_array($t[$i - 1] ?? null) && in_array($t[$i - 1][0], [T_OBJECT_OPERATOR, T_DOUBLE_COLON, T_NULLSAFE_OBJECT_OPERATOR], true)) continue;
+        $j = $i + 1;
+        while ($j < $n && is_array($t[$j]) && $t[$j][0] === T_WHITESPACE) $j++;
+        if (($t[$j] ?? null) !== '(') continue;
+        $prof = 0; $arg = ''; $src = $x[1]; $premier = true; $guillemets = false;
+        for (; $j < $n; $j++) {
+            $y = $t[$j];
+            $src .= is_array($y) ? $y[1] : $y;
+            if ($y === '"' || (is_array($y) && in_array($y[0], [T_START_HEREDOC, T_END_HEREDOC], true))) { $guillemets = !$guillemets; continue; }
+            if ($guillemets) { if ($premier) $arg .= is_array($y) && $y[0] === T_ENCAPSED_AND_WHITESPACE ? $y[1] : '¤'; continue; }
+            if (in_array($y, ['(', '['], true)) { if ($prof++ > 0 && $premier) $arg .= '¤'; continue; }
+            if (in_array($y, [')', ']'], true)) { if (--$prof === 0) break; continue; }
+            if ($y === ',' && $prof === 1) { $premier = false; continue; }
+            if (!$premier || $y === '.' || (is_array($y) && in_array($y[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true))) continue;
+            $arg .= $prof === 1 && is_array($y) && $y[0] === T_CONSTANT_ENCAPSED_STRING ? stripcslashes(substr($y[1], 1, -1)) : '¤';
+        }
+        $out[] = [$x[2], $fonction, strtolower($x[1]), (string) preg_replace('/¤+/u', '¤', $arg), $src];
+    }
+    return $out;
+}
+
+/** (b) La table d'un appel de tr_inserer, tr_maj ou tr_inserer_brut est-elle écrite, et connue du schéma (une table
+ *  d'un client ou de la plateforme) ? Une table calculée ou inconnue : false. */
+function tr_t_table_ecrite(string $arg): bool {
+    return preg_match('/^ai_tro_\w+$/', $arg) === 1 && in_array($arg, [...TR_TABLES_CLIENT, ...TR_TABLES_PLATEFORME], true);
+}
+
+/** (c) Une écriture d'un appel *_brut sur une table d'un client : la table ; « ? » quand la requête (ou la table) est
+ *  calculée, on ne sait pas ce qu'elle écrit ; '' pour une lecture ou une écriture de la plateforme. */
+function tr_t_ecriture_brute(string $nom, string $arg): string {
+    if ($nom === 'tr_inserer_brut') return preg_match('/^ai_tro_\w+$/', $arg) ? (in_array($arg, TR_TABLES_CLIENT, true) ? $arg : '') : '?';
+    if (!preg_match('/^\s*([a-z]+)\b/i', $arg, $v)) return '?';
+    if (!in_array(strtoupper($v[1]), ['INSERT', 'UPDATE', 'DELETE', 'REPLACE'], true)) return '';
+    if (!preg_match('/^\s*(?:INSERT\s+(?:IGNORE\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+(ai_tro_\w+)\b(?!¤)/i', $arg, $m)) return '?';
+    return in_array(strtolower($m[1]), TR_TABLES_CLIENT, true) ? strtolower($m[1]) : '';
+}
+
 echo "Le SQL passe par src/base.php (M2)\n";
 // Les deux cas connus : la connexion passée en paramètre (le client se crée dans une transaction ouverte par
 // l'appelant ; l'indexation des classes d'un dépôt : une requête préparée une fois pour des milliers de lignes).
@@ -187,6 +293,72 @@ ok("chaque requête lue ($nb) filtre chaque table d'un client par client_id, hor
 ok('… et chaque entrée de la liste blanche sert encore (' . count(TR_T_SANS_FILTRE_VOULU) . ')', count($vues) === count(TR_T_SANS_FILTRE_VOULU),
     implode(', ', array_diff_key(array_map(fn($w) => $w[0] . ' « ' . $w[1] . ' »', TR_T_SANS_FILTRE_VOULU), $vues)));
 
+echo "Les trous connus du balayage M3 : le schéma, les tables calculées, les écritures brutes\n";
+// (a) Les deux listes disent ce que le schéma crée : la garde et tr_inserer/tr_maj s'y fient (une table d'un client
+// absente de TR_TABLES_CLIENT ne serait ni gardée, ni remplie de son client, ni balayée ici).
+$creees = [];
+foreach ($fichiers as $f => $php) foreach (token_get_all($php) as $x)   // les chaînes seules (pas les commentaires)
+    if (is_array($x) && in_array($x[0], [T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE], true) && preg_match_all('/\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)/i', $x[1], $m))
+        foreach ($m[1] as $t) $creees[strtolower($t)] = $f;
+$dansTrTables = array_map(fn($sql) => preg_match('/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)/i', $sql, $m) ? strtolower($m[1]) : '?', TR_TABLES);
+$ecarts = [...tr_t_ecarts_tables(TR_TABLES, TR_COLONNES, TR_TABLES_CLIENT, TR_TABLES_PLATEFORME),
+    ...array_map(fn($t) => "$t : créée par {$creees[$t]} hors de TR_TABLES", array_values(array_diff(array_keys($creees), $dansTrTables)))];
+ok('(a) chaque table créée avec client_id est dans TR_TABLES_CLIENT, chaque table de TR_TABLES_CLIENT a la colonne ; chaque table créée (' . count(TR_TABLES) . ') est dans une liste, une seule',
+    $ecarts === [] && count($creees) >= count(TR_TABLES), implode(' | ', $ecarts));
+
+// (b) Un nom de table calculé échappe au balayage (il ne lit que ai_tro_…) : une faute hors de src/base.php (tr_inserer,
+// tr_maj : ils ajoutent ou filtrent client_id d'après TR_TABLES_CLIENT), sauf ces cas, avec leur raison.
+const TR_T_ECRIVAINS = ['tr_inserer', 'tr_maj', 'tr_inserer_brut'];
+const TR_T_TABLE_CALCULEE_VOULUE = [
+    ['src/schema.php', 'ALTER TABLE $t ADD COLUMN $c $def', 'tr_schema_a_jour : les colonnes ajoutées après coup, aux tables nommées par TR_COLONNES'],
+    ['src/schema.php', 'SELECT $colonne FROM $table LIMIT 0', 'tr_schema_a_colonne : la colonne existe-t-elle ? une lecture vide (LIMIT 0), sur une table des listes du schéma'],
+    ['src/schema.php', 'ALTER TABLE $t ADD COLUMN client_id INTEGER NOT NULL DEFAULT 0', 'tr_schema_clients_lot1 : une base du lot 1, client_id posé sur chaque table de TR_TABLES_CLIENT'],
+    ['src/schema.php', 'UPDATE $t SET client_id = 1 WHERE client_id = 0', 'tr_schema_clients_lot1 : les lignes du lot 1 (client 0, le temps du passage) au client 1'],
+    ['src/schema.php', 'ALTER TABLE $t MODIFY COLUMN client_id INTEGER NOT NULL', 'tr_schema_clients_lot1 : MariaDB, le défaut 0 retiré, comme une base neuve'],
+    ['src/schema.php', 'SELECT COUNT(*) FROM $t WHERE client_id = 1', 'tr_schema_clients_lot1 : les lignes du client 1 comptées (le client 1 créé s\'il en a)'],
+    ['src/schema.php', 'UPDATE $t SET personne_id = ? WHERE client_id = ? AND personne_id = 0', 'tr_schema_dirigeants : chaque table de TR_TABLES_PERSONNE, chez chaque client, au dirigeant'],
+];
+$fautes = []; $vues = []; $nbEcrivains = 0;
+$voulue = function (array $liste, string $f, string $texte) use (&$vues): bool {
+    $k = array_keys(array_filter($liste, fn($w) => $w[0] === $f && str_contains($texte, $w[1])));
+    foreach ($k as $i) $vues[$liste[$i][1]] = true;
+    return $k !== [];
+};
+foreach ($fichiers as $f => $php) {
+    if ($f === 'src/base.php') continue;
+    $lignes = explode("\n", $php);
+    foreach (tr_t_tables_calculees($php) as [$l, $fn]) if (!$voulue(TR_T_TABLE_CALCULEE_VOULUE, $f, $lignes[$l - 1] ?? ''))
+        $fautes[] = "$f:$l ($fn) " . trim($lignes[$l - 1] ?? '');
+    foreach (tr_t_appels($php, TR_T_ECRIVAINS) as [$l, $fn, $nom, $arg, $src]) {
+        $nbEcrivains++;
+        if (!tr_t_table_ecrite($arg) && !$voulue(TR_T_TABLE_CALCULEE_VOULUE, $f, $src)) $fautes[] = "$f:$l ($fn) " . mb_substr($src, 0, 120);
+    }
+}
+ok("(b) aucun nom de table calculé hors de src/base.php : les chaînes SQL, et tr_inserer, tr_maj, tr_inserer_brut ($nbEcrivains appels) sur une table écrite et connue du schéma, hors liste blanche",
+    $nbEcrivains > 80 && $fautes === [], "\n    " . implode("\n    ", $fautes));
+ok('… et chaque entrée de cette liste blanche sert encore (' . count(TR_T_TABLE_CALCULEE_VOULUE) . ')', count($vues) === count(TR_T_TABLE_CALCULEE_VOULUE),
+    implode(', ', array_diff(array_column(TR_T_TABLE_CALCULEE_VOULUE, 1), array_keys($vues))));
+
+// (c) La famille *_brut passe sans garde : une écriture sur une table d'un client (ou une requête brute qu'on ne peut
+// pas lire) est une faute, sauf ces cas, avec leur raison. La famille elle-même (src/base.php) et tr_q, qui garde avant
+// de l'appeler, ne sont pas des appelants.
+const TR_T_BRUTS = ['tr_q_brut', 'tr_un_brut', 'tr_tous_brut', 'tr_val_brut', 'tr_inserer_brut'];
+const TR_T_BRUT_ECRITURE_VOULUE = [
+    ['src/client.php', "INSERT INTO ai_tro_reglages (client_id, cle, val, secret, maj) VALUES (?, 'acces.pdg'", 'tr_client_creer : le téléphone du dirigeant du client créé, dans la transaction de sa création (le client n\'est pas encore fixé), client_id donné'],
+    ['src/missions.php', "UPDATE ai_tro_missions SET statut = 'erreur', erreur = ?", 'tr_worker_client : la mission dont le client est absent ou suspendu passe en erreur, par son numéro (aucun client à fixer)'],
+];
+$fautes = []; $vues = []; $nbBruts = 0;
+foreach ($fichiers as $f => $php) foreach (tr_t_appels($php, TR_T_BRUTS) as [$l, $fn, $nom, $arg, $src]) {
+    if ($f === 'src/base.php' && in_array($fn, ['tr_q', ...TR_T_BRUTS], true)) continue;
+    $nbBruts++;
+    $table = tr_t_ecriture_brute($nom, $arg);
+    if ($table !== '' && !$voulue(TR_T_BRUT_ECRITURE_VOULUE, $f, $src)) $fautes[] = "$f:$l ($fn) $nom, $table : " . mb_substr($src, 0, 120);
+}
+ok("(c) aucune écriture *_brut ($nbBruts appels) sur une table d'un client, ni requête brute illisible, hors liste blanche", $nbBruts > 15 && $fautes === [],
+    "\n    " . implode("\n    ", $fautes));
+ok('… et chaque entrée de cette liste blanche sert encore (' . count(TR_T_BRUT_ECRITURE_VOULUE) . ')', count($vues) === count(TR_T_BRUT_ECRITURE_VOULUE),
+    implode(', ', array_diff(array_column(TR_T_BRUT_ECRITURE_VOULUE, 1), array_keys($vues))));
+
 echo "Le contrôle lui-même\n";
 // Il voit une requête fautive : un filtre manquant, un alias sans le sien, un INSERT sans la colonne ; il laisse passer
 // les formes justes (le filtre, IN, la jointure par alias, la colonne d'un INSERT), une condition calculée comprise.
@@ -209,6 +381,52 @@ ok('il laisse passer les formes justes', $essai("tr_tous('SELECT * FROM ai_tro_m
     && $essai("function f() { \$w = 'client_id = ? AND actif = 1'; return tr_tous(\"SELECT * FROM ai_tro_depots WHERE \$w ORDER BY pousse\", \$p); }") === [[]]);
 ok('… mais une variable dont l\'affectation qui précède n\'a pas le filtre ne passe pas', $essai("function f() { \$w = ['archive = 0']; \$w[] = 'client_id = ?'; return tr_tous('SELECT * FROM ai_tro_memoire WHERE ' . implode(' AND ', \$w), \$p); }") === [['ai_tro_memoire']]
     && $essai("function f() { \$w = ['client_id = ?']; } function g() { return tr_tous('SELECT * FROM ai_tro_memoire WHERE ' . implode(' AND ', \$w), \$p); }") === [['ai_tro_memoire']]);
+
+// (d) Les trous connus : le contrôle voit chacun des trois cas, et laisse passer les formes justes.
+$sch = fn(array $creations, array $client, array $plateforme, array $colonnes = []): array => tr_t_ecarts_tables($creations, $colonnes, $client, $plateforme);
+$x = 'CREATE TABLE IF NOT EXISTS ai_tro_x (id INTEGER PRIMARY KEY, client_id INTEGER NOT NULL, nom TEXT)';
+$y = 'CREATE TABLE IF NOT EXISTS ai_tro_y (id INTEGER PRIMARY KEY, ancien_client_id INTEGER, nom TEXT)';
+$z = "CREATE TABLE IF NOT EXISTS ai_tro_z (id INTEGER PRIMARY KEY,\n client_id INTEGER NOT NULL)";
+ok('(a) il voit une table créée avec client_id hors de TR_TABLES_CLIENT, une table de la liste sans la colonne, une table dans aucune liste ou dans les deux',
+    $sch([$x], [], ['ai_tro_x']) === ['ai_tro_x : client_id au schéma, absente de TR_TABLES_CLIENT']
+    && $sch([$y], ['ai_tro_y'], []) === ['ai_tro_y : dans TR_TABLES_CLIENT, sans colonne client_id au schéma']
+    && $sch([$x, $y], ['ai_tro_x'], []) === ['ai_tro_y : ni dans TR_TABLES_CLIENT ni dans TR_TABLES_PLATEFORME']
+    && $sch([$x, $y], ['ai_tro_x'], ['ai_tro_x', 'ai_tro_y']) === ['ai_tro_x : dans les deux listes']
+    && $sch([$x], ['ai_tro_x'], ['ai_tro_w']) === ['ai_tro_w : dans TR_TABLES_PLATEFORME, jamais créée'],
+    json_encode([$sch([$x], [], ['ai_tro_x']), $sch([$y], ['ai_tro_y'], [])], JSON_UNESCAPED_UNICODE));
+ok('… il laisse passer le schéma juste (client_id en tête, sur sa ligne, ou ajouté par TR_COLONNES)', $sch([$x, $y, $z], ['ai_tro_x', 'ai_tro_z'], ['ai_tro_y']) === []
+    && $sch([$x, $y], ['ai_tro_x', 'ai_tro_y'], [], [['ai_tro_y', 'client_id', 'INTEGER NOT NULL DEFAULT 0']]) === []);
+$calcules = fn(string $php): int => count(tr_t_tables_calculees("<?php\n$php\n"))
+    + count(array_filter(tr_t_appels("<?php\n$php\n", TR_T_ECRIVAINS), fn($a) => !tr_t_table_ecrite($a[3])));
+ok('(b) il voit un nom de table calculé : FROM $t, INTO \' . $table, UPDATE {$t}, JOIN ai_tro_$x, un %s, un heredoc, tr_maj($t, …), tr_inserer d\'une table inconnue',
+    $calcules("tr_tous(\"SELECT * FROM \$t WHERE client_id = ?\", [\$c]);") === 1
+    && $calcules("tr_q('INSERT INTO ' . \$table . ' (client_id) VALUES (?)', [\$c]);") === 1
+    && $calcules("tr_q(\"UPDATE {\$t} SET a = 1 WHERE client_id = ?\", [\$c]);") === 1
+    && $calcules("tr_tous(\"SELECT * FROM ai_tro_memoire m JOIN ai_tro_\$x y ON y.id = m.id WHERE m.client_id = ?\", [\$c]);") === 1
+    && $calcules("tr_q(sprintf('DELETE FROM %s WHERE client_id = ?', \$t), [\$c]);") === 1
+    && $calcules("tr_q(<<<SQL\nUPDATE \$t SET a = 1 WHERE client_id = ?\nSQL, [\$c]);") === 1
+    && $calcules("tr_q('SELECT * FROM ' . TR_UNE_TABLE . ' WHERE client_id = ?', [\$c]);") === 1
+    && $calcules("tr_maj(\$t, \$id, ['a' => 1]);") === 1
+    && $calcules("tr_inserer('ai_tro_' . \$nom, ['a' => 1]);") === 1
+    && $calcules("tr_inserer('ai_tro_inconnue', ['a' => 1]);") === 1);
+ok('… il laisse passer les tables écrites (une condition ou des colonnes calculées comprises)',
+    $calcules("tr_tous(\"SELECT * FROM ai_tro_memoire WHERE client_id = ? AND genre = \$g\", [\$c]);") === 0
+    && $calcules("tr_q('INSERT INTO ai_tro_actions (' . implode(',', \$cols) . ') VALUES (?)', \$v);") === 0
+    && $calcules("tr_tous('SELECT * FROM ai_tro_memoire WHERE ' . \$w, \$p);") === 0
+    && $calcules("tr_maj('ai_tro_actions', \$id, ['a' => 1]); tr_inserer('ai_tro_memoire', ['a' => 1]); tr_inserer_brut('ai_tro_clients', ['nom' => \$n]);") === 0
+    && $calcules("\$o->tr_maj(\$t, 1, []); // UPDATE \$t dans un commentaire") === 0);
+$ecrit = fn(string $php): array => array_map(fn($a) => tr_t_ecriture_brute($a[2], $a[3]), tr_t_appels("<?php\n$php\n", TR_T_BRUTS));
+ok('(c) il voit une écriture brute sur une table d\'un client (INSERT, UPDATE, DELETE, tr_inserer_brut, même par tr_val_brut) et une requête brute calculée',
+    $ecrit("tr_q_brut('INSERT INTO ai_tro_memoire (client_id, titre) VALUES (?, ?)', [\$c, \$t]);") === ['ai_tro_memoire']
+    && $ecrit("tr_q_brut(\"UPDATE ai_tro_questions SET lu = 1 WHERE id = ?\", [\$id]);") === ['ai_tro_questions']
+    && $ecrit("tr_q_brut('DELETE FROM ai_tro_sessions WHERE expire < ?', [\$t]);") === ['ai_tro_sessions']
+    && $ecrit("tr_inserer_brut('ai_tro_actions', ['genre' => 'sms']);") === ['ai_tro_actions']
+    && $ecrit("tr_val_brut('DELETE FROM ai_tro_memoire WHERE id = ?', [\$id]);") === ['ai_tro_memoire']
+    && $ecrit("tr_q_brut(\$sql, \$p); tr_inserer_brut(\$t, []); tr_q_brut(\"UPDATE ai_tro_\$x SET a = 1\");") === ['?', '?', '?']);
+ok('… il laisse passer les lectures brutes, les écritures brutes de la plateforme, et tr_q (gardé)',
+    $ecrit("tr_tous_brut('SELECT p.id FROM ai_tro_personnes p WHERE p.telephone = ?', [\$t]); tr_val_brut(\"SELECT COUNT(*) FROM ai_tro_clients\");") === ['', '']
+    && $ecrit("tr_q_brut(\"UPDATE ai_tro_clients SET statut = 'suspendu' WHERE id = ?\", [\$id]); tr_inserer_brut('ai_tro_clients', ['nom' => \$n]);") === ['', '']
+    && $ecrit("tr_q('INSERT INTO ai_tro_memoire (client_id, titre) VALUES (?, ?)', [\$c, \$t]);") === []);
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

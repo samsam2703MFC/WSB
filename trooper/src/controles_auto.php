@@ -194,7 +194,9 @@ function tr_ctrl_erreur_http(array $c, int $code): string {
 
 /**
  * Vérifie un contrôle : une ligne par magasin (ou une seule pour le réseau) — {magasin, valeur, oui (true|false|null),
- * erreur}. $agir : envoyer les notifications et les SMS réglés (pas au « Tester » du back office).
+ * erreur}. $agir : envoyer les notifications et les SMS réglés (pas au « Tester » du back office). L'erreur d'une ligne
+ * se montre : un refus dit tel quel, une panne (« injoignable », la base) jamais son texte (tr_message_personne ; le
+ * texte entier au journal du serveur, sans secret).
  */
 function tr_controle_verifier(array $c, bool $agir = true): array {
     $mags = str_contains($c['chemin'], '{shop}') ? tr_ctrl_magasins($cm) : [['id' => null, 'nom' => 'Réseau']];
@@ -211,7 +213,7 @@ function tr_controle_verifier(array $c, bool $agir = true): array {
                 $lignes[] = ['magasin' => $g['magasin'], 'shop' => $g['shop'], 'valeur' => is_scalar($g['valeur']) || $g['valeur'] === null ? $g['valeur'] : null,
                     'oui' => tr_ctrl_juger($g['valeur'], (string) $c['operateur'], (string) $c['valeur']), 'erreur' => null];
             }
-        } catch (Throwable $e) { $lignes[] = ['magasin' => 'Réseau', 'shop' => null, 'valeur' => null, 'oui' => null, 'erreur' => tr_sans_secret($e->getMessage())]; }
+        } catch (Throwable $e) { $lignes[] = ['magasin' => 'Réseau', 'shop' => null, 'valeur' => null, 'oui' => null, 'erreur' => tr_message_personne($e, "contrôle #{$c['id']}")]; }
     }
     foreach ($mags as $m) {
         try {
@@ -220,7 +222,7 @@ function tr_controle_verifier(array $c, bool $agir = true): array {
             $v = tr_ctrl_lire($b, (string) $c['champ']);
             $lignes[] = ['magasin' => $m['nom'], 'shop' => $m['id'], 'valeur' => is_scalar($v) || $v === null ? $v : mb_substr(json_encode($v, JSON_UNESCAPED_UNICODE), 0, 80),
                 'oui' => tr_ctrl_juger($v, (string) $c['operateur'], (string) $c['valeur']), 'erreur' => null];
-        } catch (Throwable $e) { $lignes[] = ['magasin' => $m['nom'], 'shop' => $m['id'], 'valeur' => null, 'oui' => null, 'erreur' => tr_sans_secret($e->getMessage())]; }
+        } catch (Throwable $e) { $lignes[] = ['magasin' => $m['nom'], 'shop' => $m['id'], 'valeur' => null, 'oui' => null, 'erreur' => tr_message_personne($e, "contrôle #{$c['id']}")]; }
     }
     if ($agir) foreach ($lignes as &$l) $l['action'] = tr_ctrl_agir($c, $l);
     unset($l);

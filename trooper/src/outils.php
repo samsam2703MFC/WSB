@@ -672,8 +672,10 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 // La garde du serveur : le PDG l'a demandé en toutes lettres dans SA dernière question.
                 if (!tr_fb_demande_explicite(isset($ctx['question_id']) ? (int) $ctx['question_id'] : null))
                     return ["Le PDG n'a pas demandé de publier dans son dernier message : rien n'est publié. Il touche « Publier » sous l'aperçu, ou te dit « poste-le ».", true];
+                // Un refus (Social, Facebook, l'action) dit tel quel ; une panne (« injoignable », la base) : « erreur du
+                // serveur », son texte entier au journal du serveur seulement, sans secret (tr_message_personne).
                 try { return [tr_fb_publier((int) ($in['action'] ?? 0)), false]; }
-                catch (Throwable $e) { return ['Publication refusée : ' . tr_sans_secret($e->getMessage()), true]; }
+                catch (Throwable $e) { return ['Publication refusée : ' . tr_message_personne($e, 'outil publier_post_facebook'), true]; }
             }
             case 'envoyer_sms': {
                 $num = tr_sms_numero($txt('numero'));

@@ -94,7 +94,12 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     `src/schema.php` (sauf `tr_caractere_graine` et `tr_classes_indexer`, nommés), et chaque table d'un client nommée
     dans une requête y est filtrée (`client_id =`, `client_id IN`, `a.client_id` ou la jointure à un alias filtré, la
     colonne d'un INSERT) ; les exceptions voulues (la famille `*_brut` : session, mission, connexion, création d'un
-    client ; le passage du lot 1) sont dans sa liste blanche, chacune avec sa raison.
+    client ; le passage du lot 1) sont dans sa liste blanche, chacune avec sa raison. Ses trous connus, fermés au ménage
+    du lot 3 : les deux listes (`TR_TABLES_CLIENT`, `TR_TABLES_PLATEFORME`) disent exactement ce que le schéma crée (une
+    table avec `client_id` est dans la première, chacune de la première a la colonne) ; un nom de table calculé
+    (`FROM $t`, `INTO ' . $table`, `tr_maj($t, …)`, une table inconnue du schéma) est une faute hors de `src/base.php` ;
+    une écriture `*_brut` sur une table d'un client aussi. Les cas voulus (le schéma ; la création d'un client, la
+    mission sans client) sont dans deux autres listes blanches motivées, et chaque entrée doit servir encore.
   - **Sans garde, la famille `*_brut`** (`tr_q_brut`, `tr_un_brut`, `tr_val_brut`, `tr_tous_brut`, `tr_inserer_brut`,
     `src/base.php`) : la plateforme, le schéma, le client d'une mission ou d'une session, un appelant résolu avant que
     le client soit fixé (la connexion cherche le téléphone chez tous les clients actifs). Jamais pour lire les données
