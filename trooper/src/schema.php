@@ -185,8 +185,17 @@ function tr_schema_a_jour(PDO $pdo): void {
         if (!tr_schema_a_colonne($pdo, $t, $c)) $pdo->exec("ALTER TABLE $t ADD COLUMN $c $def");
     }
     tr_schema_clients($pdo);
+    // MariaDB et SQLite connaissent IF NOT EXISTS : un échec est une vraie panne. Un index unique (client, clé naturelle)
+    // qui ne se pose pas (des doublons) arrête le passage, sans écrire la version : l'isolement en dépend (revue
+    // finale du lot 2, M1). Un index simple ne sert qu'à la vitesse : son échec se dit au journal.
     foreach (TR_INDEX as $sql) {
-        try { $pdo->exec($sql); } catch (Throwable $e) { /* déjà là (MySQL sans IF NOT EXISTS) */ }
+        try { $pdo->exec($sql); } catch (Throwable $e) {
+            preg_match('/INDEX IF NOT EXISTS (\w+) ON (\w+)/', $sql, $m);
+            $unique = str_contains($sql, 'UNIQUE');
+            error_log('trooper schéma : index ' . ($unique ? 'unique ' : '') . ($m[1] ?? '?') . ' sur ' . ($m[2] ?? '?')
+                . ' impossible' . ($unique ? ' (des doublons ?), passage arrêté' : '') . ' : ' . tr_sans_secret($e->getMessage()));
+            if ($unique) throw $e;
+        }
     }
     tr_schema_dirigeants($pdo);
     // Le caractère de départ n'est plus posé ici : chaque client reçoit le sien à sa création (tr_client_creer).

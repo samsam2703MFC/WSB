@@ -199,5 +199,28 @@ tr_schema_a_jour($d);
 ok('rejoué (tr_schema_dirigeants, puis tout le passage) : rien ne bouge, aucun dirigeant de plus', $photo() === $avant);
 $d = null;
 
+echo "Un index unique qui ne se pose pas (revue finale du lot 2, M1)\n";
+// Des doublons (client, clé naturelle) empêchent l'index unique : le passage échoue en le disant, la version du schéma
+// n'est pas écrite (il repasse à la prochaine ouverture) ; une fois les doublons retirés, il passe.
+$u = $ouvrir("$tmp/doublons.sqlite");
+tr_schema_a_jour($u);
+$u->exec('DROP INDEX ai_tro_dossier_client_ch');
+$u->exec("INSERT INTO ai_tro_dossier (client_id, chapitre, titre) VALUES (1, 'marche', 'Le marché'), (1, 'marche', 'Le marché, bis'), (2, 'marche', 'Chez 2')");
+$u->exec("DELETE FROM ai_tro_reglages WHERE client_id = 0 AND cle = 'schema.version'");
+$journal = ini_get('error_log');
+ini_set('error_log', "$tmp/m1.log");
+$echec = null;
+try { tr_schema_a_jour($u); } catch (Throwable $e) { $echec = $e; }
+ini_set('error_log', (string) $journal);
+$version = fn(): string|false => $u->query("SELECT val FROM ai_tro_reglages WHERE client_id = 0 AND cle = 'schema.version'")->fetchColumn();
+ok('des doublons : le passage échoue (l\'index unique n\'est pas avalé)', $echec instanceof PDOException, $echec ? get_class($echec) . ' : ' . $echec->getMessage() : 'aucune exception');
+ok('… la version du schéma n\'est pas écrite, l\'index absent', $version() === false && !in_array('ai_tro_dossier_client_ch', $nomsIndex($u), true));
+ok('… et le journal nomme l\'index et la table', str_contains((string) @file_get_contents("$tmp/m1.log"), 'ai_tro_dossier_client_ch')
+    && str_contains((string) @file_get_contents("$tmp/m1.log"), 'ai_tro_dossier'), (string) @file_get_contents("$tmp/m1.log"));
+$u->exec("DELETE FROM ai_tro_dossier WHERE titre = 'Le marché, bis'");
+tr_schema_a_jour($u);
+ok('doublons retirés : le passage pose l\'index et la version', $version() === (string) TR_SCHEMA_VERSION && in_array('ai_tro_dossier_client_ch', $nomsIndex($u), true));
+$u = null;
+
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);
