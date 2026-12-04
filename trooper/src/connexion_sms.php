@@ -159,6 +159,15 @@ function tr_choix_prendre(): string {
     return (int) $r['expire'] > time() ? (string) $r['telephone'] : '';
 }
 
+/** Où revenir une fois la session ouverte (le paramètre « retour » de la page de connexion ; le back office y met
+ *  « /admin/ ») : un chemin de ce site seulement. Il commence par « / » mais pas par « // » (un autre site pour le
+ *  navigateur), sans schéma ; des caractères ASCII visibles, sans barre oblique inverse (« /\ » vaut « // » pour le
+ *  navigateur), ni espace ni caractère de contrôle (il en retire certains avant de lire l'adresse) ; 200 au plus.
+ *  Sinon '' : la page ouvre l'appli. */
+function tr_chemin_retour(string $retour): string {
+    return preg_match('~^/(?!/)[\x21-\x5b\x5d-\x7e]{0,199}$~D', $retour) ? $retour : '';
+}
+
 /**
  * Envoie un SMS au nom de la plateforme (les codes de connexion) : son jeton SMSAPI (sms.plateforme_cle), son
  * expéditeur (sms.plateforme_expediteur, facultatif). Les plateformes de SMSAPI l'une après l'autre (TROOPER_SMSAPI_URL

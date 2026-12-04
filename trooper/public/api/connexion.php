@@ -2,12 +2,14 @@
 // La connexion par code SMS (lot 3 du socle, Task 1 ; src/connexion_sms.php). Un geste par écran :
 //   POST {op: 'code', telephone}            → {message} : toujours le même, que le numéro ait accès ou non ; le code part
 //                                             après la réponse (sa durée ne dit rien du numéro). 422 : un numéro illisible.
-//   POST {op: 'verifier', telephone, code}  → {comptes: [{client_id, client, profil}]} : les comptes de ce numéro. Un seul :
-//                                             la session s'ouvre tout de suite ({connecte, moi, client}) ; plusieurs : le
-//                                             choix, à usage unique, gardé 5 minutes (cookie troop_c). 401 : code faux,
-//                                             échu, ou 5 essais passés.
-//   POST {op: 'choisir', client_id}         → ouvre la session chez ce client ({connecte, moi, client}). 401 : pas de choix
-//                                             en cours (échu, déjà pris) ; 403 : un client qui n'est pas dans la liste.
+//   POST {op: 'verifier', telephone, code, retour?}
+//                                           → {comptes: [{client_id, client, profil}]} : les comptes de ce numéro. Un seul :
+//                                             la session s'ouvre tout de suite ({connecte, moi, client, retour}) ;
+//                                             plusieurs : le choix, à usage unique, gardé 5 minutes (cookie troop_c).
+//                                             401 : code faux, échu, ou 5 essais passés.
+//   POST {op: 'choisir', client_id, retour?} → ouvre la session chez ce client ({connecte, moi, client, retour}). 401 : pas
+//                                             de choix en cours (échu, déjà pris) ; 403 : un client hors de la liste.
+//   retour : où la page allait (?retour=/admin/), rendu s'il est un chemin de ce site (tr_chemin_retour), '' sinon.
 //   POST {op: 'deconnexion'}                → la session close, le cookie effacé.
 //   GET                                     → {connecte, moi, client} : la session du cookie, s'il y en a une.
 // La page tourne sans client fixé tant que la session ne le dit pas (TR_CONNEXION_SANS_CLIENT, L2-R18 : elle seule le
@@ -18,6 +20,7 @@ require __DIR__ . '/_amorce.php';
 
 tr_api(function () {
     $in = tr_entree();
+    $retour = tr_chemin_retour((string) ($in['retour'] ?? ''));
     // La réponse d'une session ouverte : la personne et son client.
     $ouverte = static fn(array $extra = []) => tr_json($extra + ['connecte' => true, 'moi' => tr_moi_public(), 'client' => ['id' => tr_client(), 'nom' => tr_client_nom()]]);
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -36,7 +39,7 @@ tr_api(function () {
             $liste = array_map(static fn($c) => ['client_id' => $c['client_id'], 'client' => $c['client'], 'profil' => $c['profil']], $comptes);
             if (count($comptes) === 1) {
                 tr_session_ouvrir($comptes[0]['client_id'], $comptes[0]['personne_id']);
-                $ouverte(['comptes' => $liste]);
+                $ouverte(['comptes' => $liste, 'retour' => $retour]);
             }
             tr_choix_ouvrir($tel);
             tr_json(['comptes' => $liste]);
@@ -48,7 +51,7 @@ tr_api(function () {
             foreach (tr_comptes_du_tel($tel) as $c) {
                 if ($c['client_id'] !== $client) continue;
                 tr_session_ouvrir($c['client_id'], $c['personne_id']);
-                $ouverte();
+                $ouverte(['retour' => $retour]);
             }
             tr_erreur('Ce compte n\'est pas proposé à ce numéro.', 403);
         }

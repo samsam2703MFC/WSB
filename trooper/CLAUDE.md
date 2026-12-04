@@ -538,10 +538,14 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     seulement (L2-R28), et un CHOIX à usage unique est gardé 5 min (cookie `troop_c`, empreinte en base) ; op `choisir`
     ouvre la session chez le client choisi (401 choix échu ou déjà pris, 403 un client hors de la liste).
   - La SESSION (`ai_tro_sessions` : `id`, `client_id`, `personne_id`, `empreinte`, `expire`, `cree`, `vu` ; schéma 12,
-    `tr_schema_connexion_sms` : les colonnes de l'ERP retirées, les anciennes sessions closes) : cookie `troop_s`
+    `tr_schema_connexion_sms` : les colonnes de l'ERP retirées, les anciennes sessions closes, les réglages
+    `connexion.echecs.*` du mot de passe de l'ERP effacés) : cookie `troop_s`
     (« numéro.secret », empreinte seule en base), 30 jours, `expire` un instant UTC entier (L2-R32). Elle vaut tant que
     sa personne est active chez son client ; jamais lue sous un autre client ; un client suspendu : 403 (la page de
     connexion fait comme sans session). Op `deconnexion` : close, cookie effacé.
+  - Le RETOUR : la page revient où on allait (`?retour=`, que le lien « Se connecter » du back office pose à son
+    adresse) ; `verifier` et `choisir` le rendent avec la session ouverte s'il est un chemin de ce site
+    (`tr_chemin_retour` : « / » en tête, ni « // » ni « /\ », ASCII visible, 200 au plus ; sinon '' et l'appli s'ouvre).
   - Test : `php tests/connexion_sms.php` (ports 18982 à 18984 ; trois clients, L2-R28 : aucun ne peut bloquer ni
     sonder la connexion d'un autre).
 - **Le back office** (29/11/2026, Sam : « un vrai back office complet et super paramétrable, avec les humeurs, les

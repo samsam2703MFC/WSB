@@ -29,7 +29,8 @@
      à 6 chiffres reçu par SMS, puis le compte quand le numéro est chez plusieurs clients ; un seul compte : on entre
      tout de suite. Le serveur répond la même chose, que le numéro ait accès ou non. */
   const PROFILS_CX = { pdg: 'Dirigeant', consultant: 'Consultant', franchise: 'Franchisé' };
-  const CX = { tel: '' };
+  // retour : où la page allait (?retour=/admin/, le lien du back office) ; le serveur le rend s'il est un chemin de ce site.
+  const CX = { tel: '', retour: new URLSearchParams(location.search).get('retour') || '' };
   // Le numéro tel que le serveur le lit (chiffres E.164, l'indicatif 32 pour « 0470… »), pour l'afficher.
   function telChiffres(t) {
     const b = String(t || '').trim(); let d = b.replace(/\D+/g, '');
@@ -47,7 +48,10 @@
     $('#cx-corps').innerHTML = html;
     if (R() && !$('#cx-robot svg')) $('#cx-robot').innerHTML = R().svg('salut');
   }
-  function cxEntre() { $('#connexion').hidden = true; humeur('salut'); demarrer(); }
+  function cxEntre(retour) {
+    if (retour) { try { const u = new URL(retour, location.href); if (u.origin === location.origin) return location.assign(u.href); } catch (e) {} }
+    $('#connexion').hidden = true; humeur('salut'); demarrer();
+  }
   function cxOccupe(form, oui) { const b = $('button[type=submit]', form); if (b) b.disabled = oui; }
   function connexion() {
     if (!$('#connexion').hidden) return;
@@ -83,10 +87,10 @@
       const code = champ.value.replace(/\D+/g, '');
       if (code.length !== 6) { $('#cx-msg').textContent = 'Le code a 6 chiffres.'; return; }
       cxOccupe($('#cx-form'), true);
-      const r = await cxPost({ op: 'verifier', telephone: CX.tel, code }).catch(() => ({ ok: false, j: {} }));
+      const r = await cxPost({ op: 'verifier', telephone: CX.tel, code, retour: CX.retour }).catch(() => ({ ok: false, j: {} }));
       cxOccupe($('#cx-form'), false);
       if (!r.ok) { $('#cx-msg').textContent = r.j.erreur || 'Le serveur ne répond pas. Réessaie.'; champ.value = ''; champ.focus(); humeur('non'); return; }
-      if (r.j.connecte) return cxEntre();
+      if (r.j.connecte) return cxEntre(r.j.retour);
       cxComptes(r.j.comptes || []);
     };
     $('#cx-form').onsubmit = (e) => { e.preventDefault(); valider(); };
@@ -103,8 +107,8 @@
       <p class="err" id="cx-msg" role="status"></p>`);
     $$('#cx-corps .choix').forEach(b => b.onclick = async () => {
       $$('#cx-corps .choix').forEach(x => x.disabled = true);
-      const r = await cxPost({ op: 'choisir', client_id: +b.dataset.client }).catch(() => ({ ok: false, statut: 0, j: {} }));
-      if (r.ok && r.j.connecte) return cxEntre();
+      const r = await cxPost({ op: 'choisir', client_id: +b.dataset.client, retour: CX.retour }).catch(() => ({ ok: false, statut: 0, j: {} }));
+      if (r.ok && r.j.connecte) return cxEntre(r.j.retour);
       if (r.statut === 401) return cxTelephone(r.j.erreur || 'Le choix a expiré. Recommence.');
       $$('#cx-corps .choix').forEach(x => x.disabled = false);
       $('#cx-msg').textContent = r.j.erreur || 'Le serveur ne répond pas. Réessaie.';

@@ -250,5 +250,34 @@ $sortie = $post('/api/connexion.php', ['op' => 'deconnexion'], $cookieA);
 ok('se déconnecter : le cookie effacé, la session close (401 ensuite)', $sortie[0] === 200 && ($sortie[2]['troop_s'] ?? '') === 'deleted' && $get('/api/etat.php', $cookieA)[0] === 401,
     json_encode($sortie));
 
+echo "Le retour après la connexion\n";
+// La page de connexion revient où on allait (?retour=, le lien du back office : /admin/), un chemin de ce site seulement.
+$bons = ['/admin/', '/admin/#personnes', '/?vue=questions', '/'];
+$mauvais = ['//evil.example', '//evil.example/admin/', '/\\evil.example', '/\\/evil.example', "/\t/evil.example", "/\n/evil.example", '/ /x',
+    'https://evil.example/admin/', 'javascript:alert(1)', 'admin/', '', '/' . str_repeat('a', 200), "/admin/\0", '/é'];
+ok('un chemin de ce site est gardé tel quel', array_map('tr_chemin_retour', $bons) === $bons);
+ok('« // », « /\\ », un schéma, un espace ou un caractère de contrôle, un chemin relatif, trop long : rien',
+    array_filter(array_map('tr_chemin_retour', $mauvais)) === [], json_encode(array_filter(array_combine($mauvais, array_map('tr_chemin_retour', $mauvais)))));
+$freinsVieillir(3601);
+$verifierRetour = function (string $retour) use ($post, $dernierCode): array {
+    $post('/api/connexion.php', ['op' => 'code', 'telephone' => '32470000002']);
+    return $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '32470000002', 'code' => $dernierCode('32470000002'), 'retour' => $retour]);
+};
+$unCompte = $verifierRetour('/admin/');
+ok('un seul compte : la session ouverte rend le retour (/admin/)', isset($unCompte[2]['troop_s']) && ($unCompte[1]['retour'] ?? null) === '/admin/',
+    json_encode($unCompte[1], JSON_UNESCAPED_UNICODE));
+$horsSite = $verifierRetour('//evil.example/admin/');
+ok('… un autre site : la session s\'ouvre, le retour est vide (l\'appli)', isset($horsSite[2]['troop_s']) && ($horsSite[1]['retour'] ?? null) === '');
+$post('/api/connexion.php', ['op' => 'code', 'telephone' => '32470000001']);
+$v = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '32470000001', 'code' => $dernierCode('32470000001'), 'retour' => '/admin/']);
+$choix = $post('/api/connexion.php', ['op' => 'choisir', 'client_id' => $idA, 'retour' => '/admin/'], 'troop_c=' . ($v[2]['troop_c'] ?? ''));
+ok('plusieurs comptes : pas de retour avant le choix, puis le choix le rend', !isset($v[1]['retour']) && isset($choix[2]['troop_s'])
+    && ($choix[1]['retour'] ?? null) === '/admin/', json_encode([$v[1], $choix[1]], JSON_UNESCAPED_UNICODE));
+$app = (string) file_get_contents(dirname(__DIR__) . '/public/app.js');
+$admin = (string) file_get_contents(dirname(__DIR__) . '/public/admin/admin.js');
+ok('la page envoie ?retour= avec la vérification et le choix, et ne suit que le chemin rendu, de ce site',
+    substr_count($app, 'retour: CX.retour') === 2 && substr_count($app, 'cxEntre(r.j.retour)') === 2 && str_contains($app, 'u.origin === location.origin'));
+ok('le back office y renvoie avec son adresse', str_contains($admin, 'href="../?retour=${encodeURIComponent(location.pathname'));
+
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

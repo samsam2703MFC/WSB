@@ -301,7 +301,8 @@ function tr_schema_clients_lot1(PDO $pdo, bool $mysql): void {
  * Le passage à la connexion par code SMS (lot 3, Task 1), rejouable : ai_tro_personnes perd realm et erp_id (la
  * connexion par l'ERP) ; ai_tro_sessions, quand elle a encore ses colonnes de l'ERP (realm, jetons) et son échéance en
  * date locale, est recréée (table neuve, copie, renommage) : chaque ligne gardée, close (expire 0). Une session de
- * l'ERP ne vaut plus rien : chacun entre une fois par code SMS. SQLite : en une transaction (DROP COLUMN depuis 3.35) ;
+ * l'ERP ne vaut plus rien : chacun entre une fois par code SMS. Les réglages connexion.echecs.* (le compte des échecs du
+ * mot de passe de l'ERP) sont effacés. SQLite : en une transaction (DROP COLUMN depuis 3.35) ;
  * MariaDB : sous le verrou nommé du schéma, chaque étape rejouable.
  */
 function tr_schema_connexion_sms(PDO $pdo): void {
@@ -324,6 +325,8 @@ function tr_schema_connexion_sms(PDO $pdo): void {
             }
         }
         if ($mysql) $pdo->exec('DROP TABLE IF EXISTS ai_tro_sessions_erp');   // un passage arrêté entre le renommage et l'effacement
+        // Les échecs de connexion par mot de passe de l'ERP (lot 2 : au client 0 ; un lot 1 passé : au client 1) : morts.
+        $pdo->exec("DELETE FROM ai_tro_reglages WHERE client_id IN (0, 1) AND cle LIKE 'connexion.echecs.%'");
         if (!$mysql) $pdo->exec('COMMIT');
     } catch (Throwable $e) {
         if (!$mysql) try { $pdo->exec('ROLLBACK'); } catch (Throwable) { /* déjà annulée par SQLite : l'erreur d'origine compte */ }

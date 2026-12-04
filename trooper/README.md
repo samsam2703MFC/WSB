@@ -308,6 +308,15 @@ SMS demandé juste avant ne vaut plus (en redemander un). Une `maitre.key` sauve
   plateforme n'envoie que les codes de connexion.
 - [ ] Le dirigeant entre par son code SMS : sur son téléphone, la page, son numéro, le code reçu. Aucun mot de passe à
   lui remettre.
+- [ ] Au premier déploiement, derrière Traefik : la demande de code met le même temps pour un numéro qui a accès et pour
+  un autre (la réponse part avant le SMS, `tr_json_puis` ; un relais qui la garde jusqu'à la fin du script, ou une
+  compression, l'annulerait). Deux fois le numéro du dirigeant (il reçoit deux codes), deux fois un numéro sans compte,
+  des durées du même ordre :
+
+  ```sh
+  curl -s -o /dev/null -w '%{time_total}\n' -H 'X-Trooper: 1' -H 'Content-Type: application/json' \
+    -d '{"op":"code","telephone":"<numéro>"}' https://<domaine>/api/connexion.php
+  ```
 - [ ] **Chaque client suivant** : `p client-creer "<nom>" <slug> <téléphone>` (le téléphone de son dirigeant est
   exigé), puis, pour lui seul : ses connexions (`e --client=<slug> ecrire …`) ; son fuseau et, facultative d'ici le lot 4,
   l'adresse de son ERP, par `p client-reglage <slug> fuseau` et `p client-reglage <slug> erp.url` (`https://<erp>/api/v1`,

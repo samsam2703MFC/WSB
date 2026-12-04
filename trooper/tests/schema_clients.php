@@ -208,6 +208,7 @@ tr_lot1_base($s);
 $s->exec("INSERT INTO ai_tro_personnes (nom, telephone, profil, realm, erp_id, cree) VALUES ('Un consultant', '+32470000058', 'consultant', 'consultant', 'erp-58', '$quand')");
 $s->exec("INSERT INTO ai_tro_sessions (personne_id, empreinte, realm, jeton, renouvellement, jeton_expire, expire, cree, vu)
     VALUES (1, '" . str_repeat('a', 64) . "', 'consultant', 'tr1:jeton', 'tr1:renouvellement', 0, '2027-01-01 10:00:00', '$quand', '$quand')");
+$s->exec("INSERT INTO ai_tro_reglages (cle, val, secret, maj) VALUES ('connexion.echecs.0123456789abcdef', '2|1700000000', 0, '$quand')");
 tr_schema_a_jour($s);
 $cols = fn(string $t): array => array_column($s->query("PRAGMA table_info($t)")->fetchAll(), 'name');
 ok('les personnes : plus de realm ni d\'erp_id, une langue (vide par défaut)', !array_intersect(['realm', 'erp_id'], $cols('ai_tro_personnes'))
@@ -220,10 +221,18 @@ ok('… la session d\'avant gardée, à son client, close (expire 0)', count($se
     && $sess[0]['empreinte'] === str_repeat('a', 64) && (int) $sess[0]['expire'] === 0, json_encode($sess));
 ok('les tables du code SMS sont créées, à la plateforme', in_array('telephone', $cols('ai_tro_sms_codes'), true) && in_array('debut', $cols('ai_tro_sms_freins'), true)
     && in_array('ai_tro_sms_codes', TR_TABLES_PLATEFORME, true) && in_array('ai_tro_sms_freins', TR_TABLES_PLATEFORME, true));
+$echecs = fn(): int => (int) $s->query("SELECT COUNT(*) FROM ai_tro_reglages WHERE cle LIKE 'connexion.echecs.%'")->fetchColumn();
+ok('les échecs du mot de passe de l\'ERP (un lot 1 passé : au client 1) sont effacés', $echecs() === 0);
 $s->exec("DELETE FROM ai_tro_reglages WHERE client_id = 0 AND cle = 'schema.version'");
 $avantSms = [$cols('ai_tro_personnes'), $cols('ai_tro_sessions'), $s->query('SELECT * FROM ai_tro_sessions')->fetchAll()];
+// Ceux d'une base du lot 2 : au client 0 ; le reste des réglages ne bouge pas.
+$s->exec("INSERT INTO ai_tro_reglages (client_id, cle, val, secret, maj) VALUES (0, 'connexion.echecs.fedcba9876543210', '5|1700000000', 0, '$quand'),
+    (0, 'connexion.echecsx', 'garde', 0, '$quand')");
+$autres = $s->query("SELECT client_id, cle, val FROM ai_tro_reglages WHERE cle NOT LIKE 'connexion.echecs.%' AND cle <> 'schema.version' ORDER BY client_id, cle")->fetchAll();
 tr_schema_a_jour($s);
 ok('rejoué : rien ne bouge', [$cols('ai_tro_personnes'), $cols('ai_tro_sessions'), $s->query('SELECT * FROM ai_tro_sessions')->fetchAll()] === $avantSms);
+ok('… les échecs d\'une base du lot 2 (au client 0) effacés, les autres réglages gardés', $echecs() === 0
+    && $s->query("SELECT client_id, cle, val FROM ai_tro_reglages WHERE cle <> 'schema.version' ORDER BY client_id, cle")->fetchAll() === $autres);
 $s = null;
 
 echo "Un index unique qui ne se pose pas (revue finale du lot 2, M1)\n";
