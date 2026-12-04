@@ -75,7 +75,7 @@ const WSB_TABLES_SQL = [
         kiedy INTEGER NOT NULL
     )",
     // Les sklepy (clients) : un numéro, un code de 3 lettres (les 3 premières du nom :
-    // OLA, MYC…) et les sites du serveur qu'il couvre (OLA : olaflora, olaflora-sklep).
+    // MYC, SZO…) et les sites du serveur qu'il couvre (ex. TFB : tfb).
     // Ses clés communes (la liste des comptes de connexion) sont sous « sklep-<code> ».
     "CREATE TABLE IF NOT EXISTS wsb_sklepy (
         id INTEGER PRIMARY KEY AUTO_INCREMENT,

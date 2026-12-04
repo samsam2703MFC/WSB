@@ -57,7 +57,7 @@ try {
 }
 
 // Un compte de la liste du sklep (porte générale WSB), venu du panel d'un site du MÊME sklep
-// (ex. le Back office d'olaflora.pl → la console d'olaflora-sklep) : SON compte, son rôle, une
+// (ex. le Back office d'un projet → la console de sa boutique) : SON compte, son rôle, une
 // session de 24 h comme après un code SMS. Le siège a vérifié le numéro dans la liste.
 if ($konto) {
     if (wsm_log_otworz($pdo, ['tel' => $v['t'], 'imie' => $v['i'], 'rola' => $v['r']]) === null) {

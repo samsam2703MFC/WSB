@@ -89,8 +89,8 @@ switch ($cmd) {
         break;
     case 'konta-kopiuj':
         // Les comptes de connexion SMS d'un site recopiés vers un autre (client,
-        // 28.11.2026 : « la console de Mister Szoko par code SMS, avec les accès
-        // d'Ola et de Sam »). Fusion : un numéro n'apparaît qu'une fois, avec le rôle
+        // 28.11.2026 : « la console de Mister Szoko par code SMS, avec les mêmes
+        // accès »). Fusion : un numéro n'apparaît qu'une fois, avec le rôle
         // du site source ; les autres comptes du site cible restent. N'affiche que des NOMBRES, le journal est public.
         require_once __DIR__ . '/logowanie_wsb.php';
         wsb_schema($pdo);

@@ -92,7 +92,7 @@ function wsm_shop_base_url(): string {
 
     // Servie par SA vitrine (shop/index.php), la racine est le dossier du
     // script, quel que soit son nom : une vitrine logée dans un projet
-    // (http://<IP>/olaflora/sklep/) n'a pas de « /shop » dans son chemin.
+    // (http://<IP>/<projet>/sklep/) n'a pas de « /shop » dans son chemin.
     $sf = (string) ($_SERVER['SCRIPT_FILENAME'] ?? '');
     $sn = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
     if ($sf !== '' && $sn !== '' && basename($sn) === 'index.php'
@@ -347,7 +347,7 @@ function wsm_nutrition_encode(array $n): string {
 
 // ─── LA GALERIE ─────────────────────────────────────────────────────────────
 //
-// Ola flora, 28/11/2026 : un wianek photographié trois fois, en entier, de
+// Un produit photographié trois fois, en entier, de
 // côté, de près, et la fiche n'en montrait qu'une. La photo principale reste
 // `image_url` (cartes, panier, Google, Meta) ; `galeria` range les AUTRES,
 // dans l'ordre, en JSON : ["media/….webp", …]. Seulement nos fichiers media/ :
@@ -1388,7 +1388,7 @@ function wsm_validate_product_shop(PDO $pdo, array $in, string $id): array {
     return [$out, $e];
 }
 
-/** Code de commande lisible : MS-AAMMJJ-NNNN (MS = shop.order_prefix de la configuration : OF chez Ola flora). */
+/** Code de commande lisible : MS-AAMMJJ-NNNN (MS = shop.order_prefix de la configuration). */
 function wsm_next_order_code(PDO $pdo): string {
     $pre = strtoupper((string) (wsm_config()['shop']['order_prefix'] ?? 'MS'));
     if (!preg_match('/^[A-Z]{2,4}$/', $pre)) $pre = 'MS';

@@ -576,8 +576,8 @@ function slajd_href(string $link): string {
 
 /** Le nom à côté du logo ? Oui, sauf si Integracje → Sklep dit « 0 ». */
 /**
- * LE SITE DE LA MARQUE, où ramène le logo (Ola flora, 28/11/2026 : « quand on
- * clique sur le logo, on revient sur olaflora.pl »). Réglé dans Integracje →
+ * LE SITE DE LA MARQUE, où ramène le logo (un clic sur le logo ramène au site de la
+ * marque). Réglé dans Integracje →
  * Sklep (strona_glowna) ou posé par le catalogue. Le lien porte la langue
  * choisie dans la boutique (?lang=en) : le site la lit et la garde, on revient
  * donc dans la même langue. Vide ou invalide = null, et le logo mène à

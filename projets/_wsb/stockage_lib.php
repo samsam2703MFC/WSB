@@ -31,7 +31,7 @@ function st_servir(array $lire, array $ecrire, string $kto): void {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
         $cles = [];
         foreach ($pdo->query("SELECT k, v FROM of_store") as $r) if ($ok($r['k'], $lire)) $cles[$r['k']] = $r['v'];
-        echo json_encode(['cles' => (object) $cles, 'gere' => $lire ?: ['olaflora-', 'bo-']], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['cles' => (object) $cles, 'gere' => $lire ?: ['bo-']], JSON_UNESCAPED_UNICODE);
         return;
     }
     $lot = json_decode((string) file_get_contents('php://input'), true);

@@ -7,12 +7,11 @@
 #    2. wsm absent → installer.sh, MAIS seulement si le serveur est vierge
 #       (pas de nginx, pas d'autre site Apache, rien d'autre dans /var/www) :
 #       on n'installe jamais par-dessus un serveur qui sert déjà quelque chose
-#    3. la version du code poussée, puis la boutique « sandbox » (créée au
-#       premier passage sur sandbox.<ip>.sslip.io) et son déploiement
+#    3. la version du code poussée, puis le déploiement du siège et des projets
 #    4. ou l'action demandée à la main (valider, deployer, retour, liste)
 #
 #  LE JOURNAL GITHUB EST PUBLIC : aucun mot de passe n'y est écrit. Celui de
-#  l'administrateur de la sandbox reste dans boutiques/sandbox/ADMIN.txt.
+#  l'administrateur d'une boutique reste dans boutiques/<boutique>/ADMIN.txt.
 # =============================================================================
 set -euo pipefail
 
@@ -135,21 +134,7 @@ siege() {
 case "$ACTION" in
   push)
     siege
-    if [ ! -d /srv/webshops/boutiques/sandbox ]; then
-      [ -n "$IP" ] || { echo "adresse IP inconnue : sandbox non créée" >&2; exit 1; }
-      DOM="sandbox.${IP//./-}.sslip.io"
-      echo
-      echo "== création de la boutique sandbox ($DOM)"
-      # La sortie de « wsm creer » contient le mot de passe : elle reste ici.
-      if "$W" creer sandbox "$DOM" --webshop szoko > /root/wsm-creation-sandbox.log 2>&1; then
-        grep -v -i 'mot de passe' /root/wsm-creation-sandbox.log || true
-        echo "  (mot de passe administrateur : sudo cat /srv/webshops/boutiques/sandbox/ADMIN.txt)"
-      else
-        grep -v -i 'mot de passe' /root/wsm-creation-sandbox.log || true
-        exit 1
-      fi
-    fi
-    "$W" deployer sandbox siege
+    "$W" deployer siege
     # Les projets : à jour à chaque push (tout le site s'il vit dans le dépôt, projets/<nom>/site/ ;
     # sinon, venu d'un zip, son code du dépôt : _wsb, API, adapt.js) et reliés à l'entrée générale WSB.
     "$W" projets-depot || echo "  (projets du dépôt : mise à jour échouée, voir plus haut)"
@@ -166,17 +151,6 @@ case "$ACTION" in
     "$W" ip
     # Les projets reliés à la porte générale WSB : parlent-ils au siège ? (une ligne chacun)
     "$W" projets-logowanie || true
-    # La console de la sandbox aussi par l'adresse IP du serveur (client : « je veux
-    # voir <IP>/backoffice ») : /backoffice et /shop seulement, la racine de l'IP
-    # reste à ce qui la sert déjà.
-    if [ -n "$IP" ]; then
-      cur=$(sed -n 's/^ALIAS=//p' /srv/webshops/boutiques/sandbox/boutique.conf)
-      if printf ',%s,' "$cur" | grep -qF ",$IP,"; then
-        [ -f "/srv/webshops/apache/wsm-ip-${IP//./-}.conf" ] || "$W" apache sandbox
-      else
-        "$W" alias sandbox "${cur:+$cur,}$IP"
-      fi
-    fi
     ;;
   creer)
     # Une boutique de webshops/<boutique>/ (design, catalogue). Sans domaine :
@@ -217,7 +191,7 @@ case "$ACTION" in
     "$W" katalog "$BOUTIQUE"
     ;;
   konta-kopiuj)
-    # boutique = le site source (ex. olaflora), domaine = le site cible (ex. szoko)
+    # boutique = le site source, domaine = le site cible (ex. szoko)
     [[ "$BOUTIQUE" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] && [[ "$DOMAINE" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] || { echo "usage : boutique = site source, domaine = site cible" >&2; exit 2; }
     "$W" konta-kopiuj "$BOUTIQUE" "$DOMAINE"
     ;;

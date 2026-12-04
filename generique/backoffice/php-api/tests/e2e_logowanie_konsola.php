@@ -42,15 +42,15 @@ wsb_pdo($c);
 wsb_schema($c);
 $SIEGE = ['centrala' => ['engine' => 'sqlite', 'sqlite_path' => $tmp, 'boutique' => '', 'master' => $master, 'klucz' => '', 'tabela' => 'wsb_integracje'],
           'siege' => ['telefony' => '+48 600 999 000', 'boutique' => 'buddycorp']];
-$SKLEP = ['centrala' => ['engine' => 'sqlite', 'sqlite_path' => $tmp, 'boutique' => 'olaflora-sklep', 'master' => '',
-          'klucz' => wsb_cle_hex($master, 'olaflora-sklep'), 'tabela' => 'wsb_integracje']];
+$SKLEP = ['centrala' => ['engine' => 'sqlite', 'sqlite_path' => $tmp, 'boutique' => 'kwiaciarnia-sklep', 'master' => '',
+          'klucz' => wsb_cle_hex($master, 'kwiaciarnia-sklep'), 'tabela' => 'wsb_integracje']];
 $jako = fn(array $cfg) => wsm_config_overlay($cfg);
-$serwer = ['olaflora', 'olaflora-sklep', 'mycobot'];
+$serwer = ['kwiaciarnia', 'kwiaciarnia-sklep', 'mycobot'];
 
 // Le siège : son compte SMSAPI (simulé), la table des sklepy.
 $jako($SIEGE);
 wsb_zapisz($c, WSB_LOG_NS_WSB, 'smsapiwsb.token', 'tok-wsb', 'test');
-wsb_sklep_dla($c, 'olaflora'); wsb_sklep_dla($c, 'olaflora-sklep'); wsb_sklep_nazwa($c, 'OLA', 'Ola flora');
+wsb_sklep_dla($c, 'kwiaciarnia'); wsb_sklep_dla($c, 'kwiaciarnia-sklep'); wsb_sklep_nazwa($c, 'KWI', 'Kwiaciarnia');
 $sms = [];
 wsm_sms_transport(function (string $m, string $p, array $q) use (&$sms) { $sms[] = $q; return [200, ['count' => 1], 'x']; });
 $siegeOk = true;
@@ -65,7 +65,7 @@ $jako($SKLEP);
 // ---- 1. Liste vide ----------------------------------------------------------------------------
 echo "-- pusta lista: hasło --\n";
 ok('la boutique est reliée à la centrale', wsb_actif() && !wsb_est_siege());
-ok('SMS fermé : le sklep OLA n\'a pas de compte', wsm_log_stan(true)['sms'] === false);
+ok('SMS fermé : le sklep KWI n\'a pas de compte', wsm_log_stan(true)['sms'] === false);
 $mail = 'test-sms-' . getmypid() . '@example.pl';
 $pdo->prepare("INSERT INTO wsm_users (nom, email, role, portee, act, password_hash) VALUES ('Hasło', ?, 'Administrator', '', 1, ?)")
     ->execute([$mail, password_hash('Haslo-123456', PASSWORD_DEFAULT)]);
@@ -77,10 +77,10 @@ ok('le mot de passe n\'est pas bloqué par la règle SMS', $msg !== 'sms_only' &
 // ---- 2. Liste remplie -------------------------------------------------------------------------
 echo "-- lista: SMS --\n";
 $jako($SIEGE);
-wsb_zapisz($c, wsb_sklep_ns('OLA'), 'logowanie.konta', "+48600100200; Aleksandra; Administrator\n+48600300400; Kasia; Podgląd\n+48600500600; Ktoś; Superadmin\n+48600700800; Ola; szef", 'test');
+wsb_zapisz($c, wsb_sklep_ns('KWI'), 'logowanie.konta', "+48600100200; Anna; Administrator\n+48600300400; Kasia; Podgląd\n+48600500600; Ktoś; Superadmin\n+48600700800; Ola; szef", 'test');
 $jako($SKLEP);
 $s = wsm_log_stan(true);
-ok('SMS ouvert, sklep OLA', $s['sms'] === true && $s['kod'] === 'OLA' && $s['nazwa'] === 'Ola flora', $s);
+ok('SMS ouvert, sklep KWI', $s['sms'] === true && $s['kod'] === 'KWI' && $s['nazwa'] === 'Kwiaciarnia', $s);
 try { wsm_login($pdo, $mail, 'Haslo-123456'); $ref = false; } catch (Throwable $e) { $ref = $e->getMessage() === 'sms_only'; }
 ok('le mot de passe est refusé', $ref);
 $pdo->prepare("DELETE FROM wsm_users WHERE email = ?")->execute([$mail]);
@@ -91,7 +91,7 @@ ok('code envoyé (numéro sans +48)', wsm_log_wyslij('600 100 200') === 'ok' && 
 ok('mauvais code', wsm_log_sprawdz($pdo, '+48600100200', $kod() === '000000' ? '111111' : '000000') === 'zly');
 ok('bon code : entré', wsm_log_sprawdz($pdo, '+48600100200', $kod()) === 'ok');
 $u = $pdo->query("SELECT id, nom, role, act, password_hash FROM wsm_users WHERE email = 'sms48600100200@logowanie.wsb'")->fetch();
-ok('compte créé : nom et rôle de la liste, sans mot de passe', $u && $u['nom'] === 'Aleksandra' && $u['role'] === 'Administrator' && (int) $u['act'] === 1 && empty($u['password_hash']), $u);
+ok('compte créé : nom et rôle de la liste, sans mot de passe', $u && $u['nom'] === 'Anna' && $u['role'] === 'Administrator' && (int) $u['act'] === 1 && empty($u['password_hash']), $u);
 $n = (int) $pdo->query("SELECT COUNT(*) FROM wsm_log_sesje WHERE uid = " . (int) $u['id'])->fetchColumn();
 ok('jeton de 24 h en base (empreinte)', $n === 1 && (int) $pdo->query("SELECT wygasa FROM wsm_log_sesje WHERE uid = " . (int) $u['id'])->fetchColumn() - time() > 86000);
 ok('numéro sans compte : même réponse', wsm_log_wyslij('+48 600 555 555') === 'ok');
@@ -109,7 +109,7 @@ ok('compte désactivé dans la console : fermé', wsm_log_sprawdz($pdo, '+486003
 
 // ---- 5. Le jeton ------------------------------------------------------------------------------
 echo "-- token 24 h --\n";
-$t = wsm_log_otworz($pdo, ['tel' => '+48600100200', 'imie' => 'Aleksandra', 'rola' => 'Administrator']);
+$t = wsm_log_otworz($pdo, ['tel' => '+48600100200', 'imie' => 'Anna', 'rola' => 'Administrator']);
 ok('le jeton rouvre le compte', wsm_log_sesja($pdo, $t) === (int) $u['id']);
 ok('un faux jeton : rien', wsm_log_sesja($pdo, str_repeat('a', 64)) === null);
 $pdo->exec("UPDATE wsm_log_sesje SET sprawdzono = 0");
@@ -117,13 +117,13 @@ $siegeOk = false;
 ok('siège injoignable : la session continue', wsm_log_sesja($pdo, $t) === (int) $u['id']);
 $siegeOk = true;
 $jako($SIEGE);
-wsb_zapisz($c, wsb_sklep_ns('OLA'), 'logowanie.konta', "+48600100200; Aleksandra Nowak; Podgląd", 'test');
+wsb_zapisz($c, wsb_sklep_ns('KWI'), 'logowanie.konta', "+48600100200; Anna Nowak; Podgląd", 'test');
 $jako($SKLEP);
 $pdo->exec("UPDATE wsm_log_sesje SET sprawdzono = 0");
 ok('relu au siège : rôle et nom suivent la liste', wsm_log_sesja($pdo, $t) === (int) $u['id']
-    && $pdo->query("SELECT role || '|' || nom FROM wsm_users WHERE id = " . (int) $u['id'])->fetchColumn() === 'Podgląd|Aleksandra Nowak');
+    && $pdo->query("SELECT role || '|' || nom FROM wsm_users WHERE id = " . (int) $u['id'])->fetchColumn() === 'Podgląd|Anna Nowak');
 $jako($SIEGE);
-wsb_zapisz($c, wsb_sklep_ns('OLA'), 'logowanie.konta', "+48600300400; Kasia; Podgląd", 'test');
+wsb_zapisz($c, wsb_sklep_ns('KWI'), 'logowanie.konta', "+48600300400; Kasia; Podgląd", 'test');
 $jako($SKLEP);
 ok('pas encore relu (15 min) : la session tient', wsm_log_sesja($pdo, $t) === (int) $u['id']);
 $pdo->exec("UPDATE wsm_log_sesje SET sprawdzono = 0");
@@ -142,7 +142,7 @@ ok('le dernier état connu reste (SMS ouvert)', wsm_log_stan(true)['sms'] === tr
 ok('envoi impossible : dit comme tel', wsm_log_wyslij('+48600300400') === 'sms');
 $siegeOk = true;
 $jako($SIEGE);
-wsb_zapisz($c, wsb_sklep_ns('OLA'), 'logowanie.konta', '', 'test');
+wsb_zapisz($c, wsb_sklep_ns('KWI'), 'logowanie.konta', '', 'test');
 $jako($SKLEP);
 ok('liste vidée : retour au mot de passe', wsm_log_stan(true)['sms'] === false);
 

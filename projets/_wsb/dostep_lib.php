@@ -7,7 +7,7 @@
 //    2. le code → une session de 24 heures (cookie HttpOnly, Secure, SameSite=Lax).
 //
 //  QUI DÉCIDE. Le siège (generique/siege/logowanie_api.php) : il garde la table des
-//  sklepy (ce projet y a un code de 3 lettres, ex. OLA pour olaflora), la liste des
+//  sklepy (ce projet y a un code de 3 lettres, ex. TFB pour tfb), la liste des
 //  comptes de chaque sklep et le compte SMSAPI de WSB (smsapiwsb). Ce projet lui
 //  parle par une requête SIGNÉE avec la clé de SON site, que wsm dépose hors du
 //  site : projets/<nom>/centrala.php. Il ne voit ni la liste, ni le jeton SMSAPI.
@@ -65,7 +65,7 @@ function ds_jezyk(): string {
     return (ds_marka()['langue'] ?? '') === 'fr' ? 'fr' : 'pl';
 }
 
-/** « +48 530-668-683 », « 530668683 », « 0048… » → « +48530668683 » ; '' si ce n'est pas un numéro. */
+/** « +48 600-700-800 », « 600700800 », « 0048… » → « +48600700800 » ; '' si ce n'est pas un numéro. */
 function ds_tel(string $t): string {
     $t = trim($t);
     $d = preg_replace('/\D+/', '', $t) ?? '';
@@ -277,7 +277,7 @@ function ds_sesja_zamknij(): void {
 
 /**
  * Le début d'adresse du projet, tiré de l'adresse demandée : « / » sur son domaine,
- * « /olaflora/ » sur l'adresse IP du serveur. Rien d'autre n'est accepté (pas de
+ * « /tfb/ » sur l'adresse IP du serveur. Rien d'autre n'est accepté (pas de
  * renvoi vers un autre site).
  */
 function ds_baza(string $sciezka, string $koniec = ''): string {

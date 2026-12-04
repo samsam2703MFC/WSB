@@ -1,7 +1,7 @@
 <?php
 // ============================================================================
 //  logowanie_wsb.php, L'ENTRÉE GÉNÉRALE WSB, la même pour toutes les consoles
-//  (boutiques, projets comme le site d'Ola flora) :
+//  (boutiques, projets) :
 //
 //    1. le numéro de téléphone → un code de 6 chiffres par SMS (le compte
 //       SMSAPI de WSB : clés « smsapiwsb.* »), valable 5 minutes, 5 essais ;
@@ -10,9 +10,9 @@
 //
 //  OÙ SONT LES CHOSES (base centrale WSB, table des clés, chiffrée) :
 //    wsb_sklepy                       les sklepy : numéro, code de 3 lettres (les 3
-//                                     premières du nom : OLA, MYC…), sites du serveur
-//    « sklep-ola » logowanie.konta    les comptes du sklep OLA, un par ligne :
-//                                     « +48600100200; Aleksandra; Administrator »
+//                                     premières du nom : MYC, SZO…), sites du serveur
+//    « sklep-myc » logowanie.konta    les comptes du sklep MYC, un par ligne :
+//                                     « +48600100200; Anna; Administrator »
 //    « wsb » smsapiwsb.token / .nadawca / .region    le compte SMSAPI de l'entrée
 //                                     (à défaut : celui du siège)
 //  Un sklep sans compte dans sa liste garde le mot de passe de ses consoles.
@@ -46,7 +46,7 @@ const WSB_LOG_NS_WSB        = 'wsb';        // les clés de WSB elle-même (smsa
 //  Partagé
 // ---------------------------------------------------------------------------
 
-/** « +48 530-668-683 », « 530668683 », « 0048… » → « +48530668683 » ; '' si ce n'est pas un numéro. */
+/** « +48 600-700-800 », « 600700800 », « 0048… » → « +48600700800 » ; '' si ce n'est pas un numéro. */
 function wsb_log_tel(string $t): string {
     $t = trim($t);
     $d = preg_replace('/\D+/', '', $t) ?? '';
@@ -60,7 +60,7 @@ function wsb_log_maska(string $e164): string {
     return strlen($e164) < 7 ? '•••' : substr($e164, 0, 3) . ' ••• ••' . substr($e164, -3);
 }
 
-/** Le code d'un sklep : les 3 premières lettres de son nom (« poszla-w-las » → POS). */
+/** Le code d'un sklep : les 3 premières lettres de son nom (« zielony-ogrod » → ZIE). */
 function wsb_log_kod_z_nazwy(string $slug): string {
     return strtoupper(substr((string) preg_replace('/[^a-z]/', '', strtolower($slug)), 0, 3));
 }
@@ -88,7 +88,7 @@ function wsb_sklepy_lista(PDO $pdo): array {
 
 /**
  * Le sklep d'un site du serveur. Absent : la règle des 3 premières lettres le range
- * dans le sklep de ce code (créé au besoin), olaflora-sklep rejoint OLA.
+ * dans le sklep de ce code (créé au besoin), ex. tfb-sklep rejoint TFB.
  */
 function wsb_sklep_dla(PDO $pdo, string $strona, bool $utworz = true): ?array {
     if (!preg_match('/^[a-z0-9][a-z0-9-]{1,39}$/', $strona)) return null;
@@ -296,7 +296,7 @@ function wsb_log_obsluz(PDO $pdo, string $cialo, string $podpis, array $strony, 
             break;
         case 'sso':
             // L'entrée directe d'une personne déjà entrée sur ce site (panel d'un projet) dans la
-            // console d'une boutique du MÊME sklep (olaflora → olaflora-sklep) : un lien d'une
+            // console d'une boutique du MÊME sklep (ex. tfb → tfb-sklep) : un lien d'une
             // minute signé avec la clé de cette console, au compte de cette personne.
             $tel = wsb_log_tel((string) ($d['tel'] ?? ''));
             $k = ($sklep['aktywny'] === 1 && $tel !== '') ? wsb_konto($sklep['kod'], $tel) : null;

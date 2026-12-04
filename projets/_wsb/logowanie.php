@@ -3,8 +3,8 @@
 // (dostep_lib.php) : numéro de téléphone → code de 6 chiffres par SMS → session de 24 heures,
 // puis l'écran demandé (?wroc=Poczta.dc.html ; par défaut le Back office). Aussi : « Wyloguj ».
 //
-// LES ADRESSES SIMPLES (Apache, serveur/wsm projet_brama) : https://olaflora.pl/admin, le panel :
-// la connexion si besoin, sinon le Back office tout de suite, et https://olaflora.pl/logowanie.
+// LES ADRESSES SIMPLES (Apache, serveur/wsm projet_brama) : https://exemple.pl/admin, le panel :
+// la connexion si besoin, sinon le Back office tout de suite, et https://exemple.pl/logowanie.
 // L'ancienne _wsb/logowanie.php répond toujours.
 //
 // LA MARQUE DU PROJET : son logo (app/marka.php) ; ses polices et ses couleurs, celles du
@@ -19,7 +19,7 @@ require_once __DIR__ . '/dostep_lib.php';
 
 $sciezka = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
 $baza = ds_baza($sciezka, '_wsb/');
-$panel = strcasecmp(basename($sciezka), 'admin') === 0;      // olaflora.pl/admin
+$panel = strcasecmp(basename($sciezka), 'admin') === 0;      // exemple.pl/admin
 $ekran = $baza . rawurlencode('Back office.dc.html');
 
 if (ds_cfg() === null) { http_response_code(404); exit; }

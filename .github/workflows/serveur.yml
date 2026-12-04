@@ -3,9 +3,9 @@ name: Nouveau serveur (wsm)
 # Le NOUVEAU serveur multi-boutiques (serveur/README.md). L'ancien serveur
 # garde son propre déploiement (deploy.yml) tant qu'il tourne.
 #
-#   push sur main  → nouvelle version du code, déployée sur la boutique « sandbox »
+#   push sur main  → nouvelle version du code (siège et projets mis à jour)
 #   Actions → « Nouveau serveur (wsm) » → Run workflow :
-#       valider    → la version de la sandbox passe sur TOUTES les boutiques
+#       valider    → la dernière version passe sur TOUTES les boutiques
 #       deployer   → une boutique précise (champ « boutique »)
 #       retour     → une boutique revient à sa version précédente
 #       liste      → l'état du serveur
@@ -24,8 +24,7 @@ name: Nouveau serveur (wsm)
 #
 # OU, à défaut, les secrets de l'ancien déploiement SSH_HOST / SSH_USER /
 # SSH_PASSWORD (+ variable SSH_PORT) : GitHub se connecte alors avec ce compte
-# et lance serveur/amorcer.sh, qui installe le serveur s'il est VIERGE et crée
-# la boutique « sandbox » (sandbox.<ip>.sslip.io) au premier passage.
+# et lance serveur/amorcer.sh, qui installe le serveur s'il est VIERGE.
 # Variable facultative WSM_EMAIL : l'e-mail administrateur (consoles, Let's Encrypt).
 #
 # Le siège BuddyCorp (superadmin, clés de toutes les boutiques) :
@@ -96,7 +95,7 @@ jobs:
           fi
 
       # ── Accès par mot de passe : amorcer.sh fait tout, en root (installation
-      #    si le serveur est vierge, version, sandbox, déploiement).
+      #    si le serveur est vierge, version, déploiement).
       - name: Exécuter (mot de passe)
         if: steps.pret.outputs.mode == 'mdp'
         env:
@@ -189,37 +188,22 @@ jobs:
             done
           fi
           if [ "$A" = projet ]; then
-            # Le projet en https (certificat de l'IP) : pages publiques, écran interne
-            # sans mot de passe (401 attendu), API publique, fichier d'images.
-            for ch in "" "Ola%20flora%20-%20wesela%20v2.dc.html" "Back%20office.dc.html" "_wsb/stockage.php" "_wsb/prive/stockage.php" ".image-slots.state.json" "_ds/"; do
-              c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://$IP/$BOUTIQUE/$ch" || true)
-              echo "https://<IP>/$BOUTIQUE/$ch → HTTP $c"
-            done
+            # Le projet en https (certificat de l'IP) : sa page d'accueil.
+            c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://$IP/$BOUTIQUE/" || true)
+            echo "https://<IP>/$BOUTIQUE/ → HTTP $c"
             # Le référencement (seo.php) : titre, description, hreflang et fiche JSON-LD dans la page,
-            # la mapa strony, l'écran « Integracje i SEO » (401 sans mot de passe), le webhook Meta.
+            # la mapa strony.
             h=$(curl -s --max-time 20 "https://$IP/$BOUTIQUE/")
             if grep -q 'SEO : back office' <<<"$h"; then
               echo "  SEO : $(echo "$h" | grep -o '<title>[^<]*</title>' | head -1 | sed 's/<[^>]*>//g') · description $(echo "$h" | grep -c 'name="description"') · hreflang $(echo "$h" | grep -c 'hreflang=') · JSON-LD $(echo "$h" | grep -c 'application/ld+json') · og:image $(echo "$h" | grep -c 'og:image')"
               echo "  /$BOUTIQUE/?lang=de → $(curl -s --max-time 20 "https://$IP/$BOUTIQUE/?lang=de" | grep -o '<html[^>]*lang="[a-z]*"' | grep -o 'lang="[a-z]*"' | head -1)"
             elif [ -n "$h" ]; then echo "  SEO : la page n'a PAS ses balises (seo.php non servi)"; fi
-            for ch in sitemap.xml "_wsb/prive/app/ustawienia.php" "_wsb/app/meta.php"; do
+            for ch in sitemap.xml; do
               echo "  /$BOUTIQUE/$ch → HTTP $(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://$IP/$BOUTIQUE/$ch" || true)"
-            done
-            # Une vitrine logée dans le projet (ex. olaflora/sklep) : la page ET ses fiches.
-            for d in sklep; do
-              c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://$IP/$BOUTIQUE/$d/" || true)
-              [ "$c" = 404 ] && continue
-              n=$(curl -s --max-time 20 "https://$IP/$BOUTIQUE/$d/" | grep -c 'class="card' || true)
-              k=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://$IP/$BOUTIQUE/$d/koszyk" || true)
-              echo "https://<IP>/$BOUTIQUE/$d/ → HTTP $c, $n fiches produit ; /$d/koszyk → HTTP $k"
-              h=$(curl -s --max-time 20 "https://$IP/$BOUTIQUE/$d/")
-              for ch in $(echo "$h" | grep -o '/'"$BOUTIQUE/$d"'/media/[a-z0-9]*\.webp' | head -1) $(echo "$h" | grep -o '/'"$BOUTIQUE/$d"'/[a-z/._-]*\.css' | head -2); do
-                echo "  ${ch/$BOUTIQUE/$BOUTIQUE} → HTTP $(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://$IP$ch" || true)"
-              done
             done
           fi
           if [ "$A" = push ]; then
-            for site in sandbox:shop admin:siege; do
+            for site in admin:siege; do
               h="${site%%:*}"; [ "$h" = admin ] && [ -n "$SIEGE_DOMAINE" ] && continue
               URL="https://$h.${IP//./-}.sslip.io/${site#*:}/"
               # Routage (certificat ignoré) puis certificat : le premier
@@ -237,14 +221,14 @@ jobs:
             echo "console par l'IP : http://<IP>/backoffice → HTTP $ipc"
             ipa=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "http://$IP/admin/" || true)
             echo "superadmin par l'IP : http://<IP>/admin → HTTP $ipa (404 tant qu'aucun téléphone n'est autorisé)"
-            for b in mrszoko coboty olaflora sandbox; do
+            for b in mrszoko coboty; do
               s=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "http://$IP/$b/shop/" || true)
               c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "http://$IP/$b/backoffice/login.php" || true)
               echo "par l'IP : http://<IP>/$b/shop/ → HTTP $s · /$b/backoffice/ → HTTP $c"
             done
             # L'adresse montrée aux gens (plus de sslip.io) : https://<IP>/<boutique>/<page>,
             # certificat de l'IP vérifié (curl refuse un certificat invalide : 000).
-            for b in mrszoko coboty sandbox; do
+            for b in mrszoko coboty; do
               s=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://$IP/$b/shop/" || true)
               c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://$IP/$b/backoffice/login.php" || true)
               echo "https par l'IP : https://<IP>/$b/shop/ → HTTP $s · /$b/backoffice/login.php → HTTP $c"
@@ -279,11 +263,7 @@ jobs:
           s() { ssh -i ~/.ssh/wsm -p "$PORT" -o BatchMode=yes "wsm-deploy@$HOST" "$@"; }
           if [ "$EVENT" = push ]; then
             s sudo /usr/local/sbin/wsm version "$SHA"
-            if s sudo /usr/local/sbin/wsm liste | awk '{print $1}' | grep -qx sandbox; then
-              s sudo /usr/local/sbin/wsm deployer sandbox
-            else
-              echo "Pas de boutique « sandbox » : version construite, rien déployé."
-            fi
+            echo "Version construite : « valider » la déploie sur toutes les boutiques."
             exit 0
           fi
           case "$ACTION" in

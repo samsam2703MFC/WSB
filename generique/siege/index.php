@@ -676,8 +676,8 @@ if ($p === 'nowy') {
         $ws = strtolower(trim((string) ($_POST['webshop'] ?? '')));
         $mail = trim((string) ($_POST['email'] ?? ''));
         if ($nazwa === '') $err = 'Podaj nazwę sklepu.';
-        elseif (!preg_match('/^[a-z0-9][a-z0-9-]{1,39}$/', $slug) || in_array($slug, ['siege', $siege], true)) $err = 'Identyfikator: małe litery, cyfry i myślniki (2–40 znaków), np. ola-flora.';
-        elseif (!preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/', $dom)) $err = 'Domena wygląda na niepoprawną, wpisz np. olaflora.pl.';
+        elseif (!preg_match('/^[a-z0-9][a-z0-9-]{1,39}$/', $slug) || in_array($slug, ['siege', $siege], true)) $err = 'Identyfikator: małe litery, cyfry i myślniki (2–40 znaków), np. moja-firma.';
+        elseif (!preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/', $dom)) $err = 'Domena wygląda na niepoprawną, wpisz np. mojafirma.pl.';
         elseif ($ws !== '' && !preg_match('/^[a-z0-9][a-z0-9-]{0,39}$/', $ws)) $err = 'Wygląd i katalog: nazwa folderu z webshops/ (małe litery, cyfry, myślniki).';
         elseif ($mail !== '' && !filter_var($mail, FILTER_VALIDATE_EMAIL)) $err = 'Adres e-mail administratora jest niepoprawny.';
         elseif (sklep_znany($pdo, $siege, $slug)) $err = 'Sklep „' . $slug . '” już jest w sieci, otwórz go z listy Sklepy.';
@@ -712,9 +712,9 @@ if ($p === 'nowy') {
       </ol>
       <form method="post" class="lista formularz" autocomplete="off">
         <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="a" value="zacznij">
-        <label class="wiersz"><span>Nazwa</span><input name="nazwa" required maxlength="120" value="<?= $f('nazwa') ?>" placeholder="Ola flora" data-nazwa autofocus></label>
-        <label class="wiersz"><span>Identyfikator</span><input name="slug" required pattern="[a-z0-9][a-z0-9\-]{1,39}" maxlength="40" value="<?= $f('slug') ?>" placeholder="ola-flora" data-slug></label>
-        <label class="wiersz"><span>Domena</span><input name="domena" required value="<?= $f('domena') ?>" placeholder="olaflora.pl" inputmode="url"></label>
+        <label class="wiersz"><span>Nazwa</span><input name="nazwa" required maxlength="120" value="<?= $f('nazwa') ?>" placeholder="Moja firma" data-nazwa autofocus></label>
+        <label class="wiersz"><span>Identyfikator</span><input name="slug" required pattern="[a-z0-9][a-z0-9\-]{1,39}" maxlength="40" value="<?= $f('slug') ?>" placeholder="moja-firma" data-slug></label>
+        <label class="wiersz"><span>Domena</span><input name="domena" required value="<?= $f('domena') ?>" placeholder="mojafirma.pl" inputmode="url"></label>
         <label class="wiersz"><span>Wygląd i katalog</span><input name="webshop" value="<?= $f('webshop') ?>" placeholder="taki sam jak identyfikator"></label>
         <label class="wiersz"><span>E-mail administratora</span><input name="email" type="email" value="<?= $f('email') ?>" placeholder="domyślny z serwera"></label>
         <div class="stopka-formularza"><span class="szary">Identyfikator to nazwa folderu i bazy, nie zmienia się później. „Wygląd i katalog” to folder z webshops/ w repozytorium.</span><button class="glowny">Dalej</button></div>
@@ -819,10 +819,10 @@ foreach ($sklepy as $r) if ($r['nom'] !== '') $nazwy[$r['slug']] = $r['nom'];
 // L'entrée générale de toutes les consoles (php-api/logowanie_wsb.php) : numéro → code SMS
 // → 24 h. Un sklep sans compte garde le mot de passe de ses consoles.
 if ($p === 'logowanie') {
-    // Chaque site du serveur a son sklep (code = 3 premières lettres : olaflora-sklep → OLA).
+    // Chaque site du serveur a son sklep (code = 3 premières lettres : mycobot → MYC).
     foreach (array_merge(array_keys(wsb_sklepy_serwera()), array_keys(wsb_projekty_serwera())) as $st) wsb_sklep_dla($pdo, (string) $st);
     // Les rôles des consoles de boutique (php-api/auth.php) ; Superadmin n'entre que par le siège.
-    // Sur le site d'un projet (Ola flora), tout compte de la liste entre.
+    // Sur le site d'un projet, tout compte de la liste entre.
     $role = ['Administrator', 'Sprzedaż', 'Magazyn', 'Księgowość', 'Podgląd'];
     $wpisane = [];   // un formulaire refusé, rendu tel que saisi
     if ($post && ($_POST['a'] ?? '') === 'sklep') {

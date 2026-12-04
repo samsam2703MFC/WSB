@@ -263,8 +263,8 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
             }
             $bilan['dostawa']++;
         }
-        // « dostawa_tylko » : la boutique ne livre QUE par ses propres modes (Ola
-        // flora : odbiór w pracowni, dowóz). Les transporteurs posés d'office
+        // « dostawa_tylko » : la boutique ne livre QUE par ses propres modes (ex.
+        // odbiór w pracowni, dowóz). Les transporteurs posés d'office
         // (InPost, DPD…) sont éteints, jamais effacés : la console les rallume.
         if (!empty($k['dostawa_tylko']) && !empty($k['dostawa'])) {
             $garde = array_map(fn($d) => (string) $d['id'], (array) $k['dostawa']);
@@ -312,9 +312,9 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
             // La photo et la galerie : posées seulement si le produit n'en a pas,
             // celles déposées depuis la console ne se font pas écraser par un import.
             // SAUF « zdjecia_wersja » plus haut que celle déjà appliquée : c'est la
-            // demande explicite de remplacer les photos par celles du fichier (Ola
-            // flora, 28/11/2026 : « zamień zdjęcie główne » sur un produit déjà en
-            // ligne, rejouer le fichier n'y changeait rien). Les anciennes photos
+            // demande explicite de remplacer les photos par celles du fichier (« zamień
+            // zdjęcie główne » sur un produit déjà en ligne : rejouer le fichier n'y
+            // changeait rien). Les anciennes photos
             // quittent media/ une fois l'import validé.
             $act = $pdo->prepare("SELECT image_url, galeria, zdjecia_wersja FROM wsm_products WHERE id = ?");
             $act->execute([$id]);
@@ -349,8 +349,7 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
             if ($odswiez) $pdo->prepare("UPDATE wsm_products SET zdjecia_wersja = ? WHERE id = ?")->execute([$wersja, $id]);
             // « aktywny » : false = retiré de la vente (comme « Wyłącz » dans Produkty,
             // ni effacé, ni oublié : commandes et factures le nomment toujours) ; true =
-            // remis en vente. Absent : la console fait foi (Ola flora, 28/11/2026 :
-            // « à part les trois wianki, tous les autres produits inactifs »).
+            // remis en vente. Absent : la console fait foi.
             if (array_key_exists('aktywny', $p)) {
                 $on = $p['aktywny'] ? 1 : 0;
                 $pdo->prepare("UPDATE wsm_products SET active = ?, shop_visible = ? WHERE id = ?")->execute([$on, $on, $id]);
@@ -427,7 +426,7 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
         // boutique neuve facturerait sous un autre NIP. Le fichier fait foi tant
         // que personne n'a modifié la valeur dans la console (updated_by =
         // 'katalog'), corriger un NIP dans le fichier doit corriger les factures
-        // (Ola flora, 28/11/2026 : premier NIP celui d'une homonyme).
+        // (28/11/2026 : un premier NIP erroné, celui d'une homonyme).
         foreach ((array) ($k['faktura'] ?? []) as $cle => $v) {
             $cle = 'invoice.' . $cle;
             $act = $pdo->prepare("SELECT val, updated_by FROM wsm_settings WHERE cle = ?");
@@ -502,7 +501,7 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
         } catch (Throwable $e) { /* table absente (base très ancienne) : rien à renommer */ }
     }
 
-    // « jezyki » : les langues PUBLIÉES de la boutique (ex. Ola flora : pl, en, de, pas
+    // « jezyki » : les langues PUBLIÉES de la boutique (ex. pl, en, de, pas
     // d'ukrainien). Même règle que la console : une langue sous le seuil de couverture
     // n'est pas publiée, c'est dit dans le bilan ; le polonais reste toujours.
     if ($bilan['ok'] && !empty($k['jezyki']) && is_file(__DIR__ . '/i18n.php')) {
@@ -528,7 +527,7 @@ function wsm_katalog_import(PDO $pdo, array $k, string $base = ''): array {
                              . ($r['erreurs'] ? ', ✗ ' . implode('; ', $r['erreurs']) : '');
         }
     }
-    // « uklad_ukryj » : les sections intégrées de l'accueil à cacher (ex. Ola flora :
+    // « uklad_ukryj » : les sections intégrées de l'accueil à cacher (ex.
     // ["hero", "pasek"], la boutique s'ouvre sur ses produits). Les autres gardent leur
     // état ; une section « fixe » (le katalog) ne se cache jamais. Réversible dans Układ.
     if ($bilan['ok'] && isset($k['uklad_ukryj']) && is_file(__DIR__ . '/layout.php')) {

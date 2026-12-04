@@ -28,7 +28,7 @@ la console ferme-t-elle vraiment l'écran — pas seulement sur le bandeau du si
 | 5 | **Aucun parcours « nouvelle boutique ».** La création réelle (`wsm creer`) était invisible ; le formulaire « Dodaj sklep spoza serwera » remplissait un registre sans dire à quoi il servait, et rien ne suivait la boutique ensuite (DNS, HTTPS, comptes, Start). | Majeur |
 | 6 | **Deux listes de boutiques** (Przegląd = le serveur, Sklepy = le registre), de sources différentes, sans explication ; une ligne de « Sklepy » menait… aux clés. | Majeur |
 | 7 | **Pas de page « boutique »** : les informations d'une boutique étaient éparpillées entre Przegląd, Klucze (onglet), Logowanie (ancre) et Dziennik (non filtré). | Majeur |
-| 8 | Les noms affichés étaient des identifiants techniques (`olaflora-sklep`) alors que le registre connaît « Ola flora ». | Mineur |
+| 8 | Les noms affichés étaient des identifiants techniques (`mycobot`) alors que le registre connaît « MyCobotBuddy ». | Mineur |
 | 9 | Des signes sans légende : une clé suivie d'un chiffre, une version de code sur chaque ligne, des pastilles « — vs 0 » qui se lisent comme une panne. | Mineur |
 | 10 | Téléphone : sept onglets en bas (dont la déconnexion), au-delà des cinq que l'œil sépare. | Mineur |
 | 11 | Contraste : le gris secondaire (#8A9086) faisait 3,3:1 sur blanc, sous le minimum AA de 4,5:1 pour du petit texte. | Mineur |

@@ -3,7 +3,7 @@
 //  logowanie_konsola.php, l'entrée par SMS d'une console de boutique : la porte
 //  générale WSB (logowanie_wsb.php), vue d'ici.
 //
-//  QUAND. Dès que le sklep de la boutique (son code de 3 lettres, ex. OLA) a au
+//  QUAND. Dès que le sklep de la boutique (son code de 3 lettres, ex. MYC) a au
 //  moins un compte dans sa liste au siège (Logowanie). Alors le mot de passe ne
 //  sert plus : login.php montre « numéro → code », wsm_login refuse, et une
 //  session ouverte par mot de passe se ferme (sauf celle du siège, sso.php).

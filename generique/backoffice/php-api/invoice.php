@@ -43,8 +43,7 @@ function wsm_invoice_cfg(): array {
            'seller_phone' => '', 'seller_email' => '',
            'iban' => '', 'bank' => '', 'payment_days' => '', 'number_format' => '',
            'reminder_days' => ''];
-    // LE CONTACT DU VENDEUR (Ola flora, 28/11/2026 : « sur les factures et offres
-    // aussi ») : réglé dans Faktura, sinon celui du pied de page de la boutique,
+    // LE CONTACT DU VENDEUR (sur les factures et les offres aussi) : réglé dans Faktura, sinon celui du pied de page de la boutique,
     // un numéro, un seul endroit. Un « DO UZUPEŁNIENIA » n'est pas un contact.
     foreach (['seller_phone' => 'footer.phone', 'seller_email' => 'footer.email'] as $champ => $tekst) {
         if (trim((string) $c[$champ]) !== '') continue;

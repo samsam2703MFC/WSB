@@ -10,7 +10,7 @@
 #    wsm deployer <boutique…> | --toutes [--version <nom>]
 #                                            passe à une version (par défaut la dernière) ;
 #                                            sauvegarde avant, vérifie après, revient si ça casse
-#    wsm valider                             la version de « sandbox » → toutes les boutiques
+#    wsm valider                             la dernière version construite → toutes les boutiques
 #    wsm retour <boutique>                   revient à la version précédente
 #    wsm sante <boutique>                    la boutique et sa console répondent-elles ?
 #    wsm sauvegarde <boutique> | --toutes    copie de la base dans sauvegardes/ (14 gardées)
@@ -270,7 +270,7 @@ PHP
 # L'adresse IP du serveur, sans nom de domaine (rien à résoudre ni certificat :
 # aucun réseau mobile ne peut l'intercepter) :
 #   http://<IP>/<boutique>/shop/        la vitrine     /<boutique>/backoffice/  la console
-#   http://<IP>/admin                   le superadmin  /shop/ · /backoffice/   la boutique de l'IP (sandbox)
+#   http://<IP>/admin                   le superadmin  /shop/ · /backoffice/   la boutique de l'IP
 # Une racine faite de liens (ip-racine/<boutique> → boutiques/<boutique>/current) :
 # le code se sait servi sous un sous-dossier (wsm_shop_base_url), comme sur
 # l'ancien serveur (/mrszoko/). Chaque dossier reçoit la configuration de SA boutique.
@@ -361,9 +361,6 @@ projet_blocs() { # <chemin> <projet> <RewriteBase>
     printf '        <IfModule mod_rewrite.c>\n            RewriteEngine On\n            RewriteBase %s\n' "$3"
     printf '            RewriteRule ^sitemap\\.xml$ _wsb/app/sitemap.php [L]\n'
     printf '            RewriteRule ^(index\\.html)?$ _wsb/app/seo.php?f=home [L,QSA]\n'
-    # Pas de « $1 » dans la cible : il porterait une espace, qu'Apache refuse (403) dans une requête réécrite.
-    printf '            RewriteRule ^Ola\\sflora\\s-\\swesela\\sv2\\.dc\\.html$ _wsb/app/seo.php?f=home [L,QSA]\n'
-    printf '            RewriteRule ^Ola\\sflora\\s-\\soferta\\slive\\.dc\\.html$ _wsb/app/seo.php?f=oferta [L,QSA]\n'
     printf '        </IfModule>\n'
   fi
   # PRIVE=oui (projets/<nom>.conf) : TOUT le projet derrière le mot de passe ;
@@ -458,7 +455,7 @@ ip_sites_ecrire() {
   [ -f "$BOUT/siege/config.php" ] && ln -sfn "$BOUT/siege/current/siege" "$r/admin"
   for n in $(projets_ip); do ln -sfn "$PROJ/$n/site" "$r/$n"; done
   # Une vitrine logée DANS un projet (boutique.json : projet_ip + projet_dossier),
-  # ex. la boutique olaflora-sklep → http://<IP>/olaflora/sklep/ : un lien dans le
+  # ex. la boutique <projet>-sklep → http://<IP>/<projet>/sklep/ : un lien dans le
   # site du projet vers SA vitrine, reposé après chaque « wsm projet ».
   local DANS_PROJET="" ws pj pd
   for b in $(boutiques_ip); do
@@ -533,7 +530,7 @@ ip_sites_ecrire() {
     } > "$f"
   done
   # Un projet qui a son propre nom de domaine (projets/<nom>.conf : DOMAINE=) : le
-  # même site à la racine du domaine, ses vitrines dedans (ex. olaflora.pl/sklep/),
+  # même site à la racine du domaine, ses vitrines dedans (ex. exemple.pl/sklep/),
   # en https par Traefik (compose_ecrire). Les autres noms renvoient au premier.
   local n doms dom0 al dp2
   for n in $(projets_ip); do
@@ -547,14 +544,14 @@ ip_sites_ecrire() {
       echo "    DocumentRoot $PROJ/$n/site"
       # Les autres noms (www…) renvoient au premier, chemin et paramètres tels quels. Au
       # niveau du site, avant le dossier : un « Redirect » dans <If> passait APRÈS les
-      # réécritures du dossier et emportait leur ?f=home (www.olaflora.pl → /?f=home).
+      # réécritures du dossier et emportait leur ?f=home (www.exemple.pl → /?f=home).
       { [ -n "$al" ] || projet_sms "$n"; } && echo "    RewriteEngine On"
       [ -n "$al" ] && printf '    RewriteCond %%{HTTP_HOST} !^%s(:[0-9]+)?$ [NC]\n    RewriteRule ^/(.*)$ https://%s/$1 [R=301,L]\n' "${dom0//./\\.}" "$dom0"
       projet_brama "" "$n"
       for dp2 in $DANS_PROJET; do
         [ "${dp2%%/*}" = "$n" ] || continue
         printf '    Alias /%s/media/ %s/%s/media/\n' "$(echo "${dp2%%:*}" | cut -d/ -f2)" "$BOUT" "${dp2##*:}"
-        # La console de cette vitrine sur le domaine du projet (olaflora.pl/sklep/backoffice/), et
+        # La console de cette vitrine sur le domaine du projet (exemple.pl/sklep/backoffice/), et
         # sa voisine /sklep/shop/ dont elle tire ses feuilles de style et ses photos (« ../shop/ ») —
         # pas d'adresse en sslip.io pour le Back office. /sklep/shop/ n'est pas indexée (la vitrine,
         # c'est /sklep/).
@@ -655,7 +652,7 @@ cmd_ip() {
 # nom du shop / la page »). Un navigateur (GET, HEAD) qui l'ouvre est renvoyé vers
 #   https://<IP>/<dossier de la boutique>/<page>      (le siège : https://<IP>/admin/<page>)
 #   https://<domaine du projet>/<dossier>/<page>      (une vitrine logée dans un projet
-#                                                      qui a son nom, ex. olaflora.pl/sklep/)
+#                                                      qui a son nom, ex. exemple.pl/sklep/)
 # Restent servis ici, comme avant : les POST (webhooks de paiement, de transport),
 # les contrôles internes (127.0.0.1 : wsm sante) et le défi Let's Encrypt.
 # Écrit les règles Apache dans le fichier donné (vide : pas d'adresse provisoire).
@@ -806,8 +803,6 @@ cmd_deployer() {
   [ ${#liste[@]} -gt 0 ] || mourir "usage : wsm deployer <boutique…> | --toutes [--version <nom>]"
   [ -n "$version" ] || version=$(basename "$(readlink -f "$REL/derniere")")
   [ -d "$REL/$version/site" ] || mourir "pas de version « $version » (ls $REL)"
-  # La sandbox passe la première : si la version casse, elle casse là.
-  if printf '%s\n' "${liste[@]}" | grep -qx sandbox; then liste=(sandbox $(printf '%s\n' "${liste[@]}" | grep -vx sandbox)); fi
   for b in "${liste[@]}"; do
     existe "$b"
     titre "$b : $(version_de "$b") → $version"
@@ -835,8 +830,8 @@ cmd_deployer() {
 
 cmd_valider() {
   racine_seulement
-  [ -d "$BOUT/sandbox" ] || mourir "pas de boutique « sandbox » : wsm creer sandbox <domaine> --webshop szoko"
-  local v; v=$(version_de sandbox)
+  local v; v=$(basename "$(readlink -f "$REL/derniere")")
+  [ -d "$REL/$v/site" ] || mourir "aucune version construite : wsm version"
   titre "validation : $(cat "$REL/$v/COMMIT" 2>/dev/null || echo "$v") → toutes les boutiques"
   cmd_deployer --toutes --version "$v"
 }
@@ -1510,7 +1505,7 @@ projet_wsb_depot() { # <projet> <dossier _wsb>
   fi
   if [ -f "$pr/adapt.js" ]; then cp "$pr/adapt.js" "$2/adapt.js"; fi
   # Les photos du dépôt (projets/<nom>/zdjecia/ → _wsb/zdjecia/) : celles que le code du
-  # projet affiche lui-même (Ola flora : la carte « Wianki » du bandeau sezonowo). Images
+  # projet affiche lui-même (ex. une carte du bandeau saisonnier). Images
   # seulement, rien d'exécutable.
   if [ -d "$pr/zdjecia" ]; then
     install -d "$2/zdjecia"
@@ -1680,7 +1675,7 @@ cmd_alias() {
 cmd_konta_kopiuj() {
   racine_seulement
   local z="${1:-}" c="${2:-}"
-  [[ "$z" =~ ^[a-z0-9][a-z0-9-]{1,39}$ ]] && [[ "$c" =~ ^[a-z0-9][a-z0-9-]{1,39}$ ]] || mourir "usage : wsm konta-kopiuj <site-source> <site-cible>   (ex. olaflora szoko)"
+  [[ "$z" =~ ^[a-z0-9][a-z0-9-]{1,39}$ ]] && [[ "$c" =~ ^[a-z0-9][a-z0-9-]{1,39}$ ]] || mourir "usage : wsm konta-kopiuj <site-source> <site-cible>   (ex. mycobot szoko)"
   titre "comptes de connexion : $z → $c"
   php_siege konta-kopiuj "$z" "$c" | sed 's/^/  /'
 }

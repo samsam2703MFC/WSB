@@ -17,7 +17,7 @@ style sobre.
 Ce qui reste du design system : **ses couleurs** (marine `#1B1F4B`, jaune
 `#FFC933`, lavande pâle `#F6F6FF`, beige `#ECE4DB`, tons d'humeur), **sa
 typographie** (Baloo 2 pour les titres et les boutons, Work Sans pour le
-reste, hébergées ici, mêmes fichiers que Poszła w las), **un seul bouton
+reste, hébergées ici), **un seul bouton
 jaune par écran**, **les logos officiels** et **Troop dont l'humeur dit
 l'état**. Ce qui change, ce sont les formes :
 

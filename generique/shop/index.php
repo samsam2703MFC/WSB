@@ -1059,7 +1059,7 @@ layout_head($S, $lang, $langs, $p['name'], $p['desc'] !== '' ? $p['desc'] : trim
   <div class="product">
     <div class="product-media"><?= product_galeria($p) ?>
       <?php // Le badge du produit sur la photo de la fiche : caché par défaut (shop.css),
-            // montré par le thème qui le veut (Ola flora : « Handmade », 29/11/2026). ?>
+            // montré par le thème qui le veut (ex. « Handmade »). ?>
       <?php if ($p['badge'] !== ''): ?><span class="badge badge--foto" aria-hidden="true"><?= e($p['badge']) ?></span><?php endif; ?></div>
     <div class="product-buy">
       <?php if ($p['brand']): ?>

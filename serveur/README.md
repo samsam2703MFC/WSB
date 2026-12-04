@@ -59,10 +59,6 @@ Port SSH différent de 22 : onglet **Variables**, `NOWY_SERWER_PORT`.
 ## 4. Créer les boutiques
 
 ```bash
-sudo wsm creer sandbox sandbox.VOTRE-DOMAINE.pl --webshop szoko
-```
-
-```bash
 sudo wsm creer mycobot mycobotbuddy.pl
 ```
 
@@ -86,7 +82,7 @@ sudo wsm https mycobot
 
 | Je veux… | Je fais |
 | --- | --- |
-| essayer un changement | je pousse sur `main` → il part seul sur **sandbox** |
+| préparer un changement | je pousse sur `main` → une nouvelle version est construite (siège et projets à jour) |
 | le mettre partout | GitHub → Actions → « Nouveau serveur (wsm) » → Run workflow → **valider** |
 | annuler pour une boutique | même écran → **retour** + nom de la boutique |
 | voir l'état | même écran → **liste**, ou `sudo wsm liste` sur le serveur |
@@ -137,7 +133,7 @@ touche pas à Apache de la machine (désactivé au démarrage) et lance
 - secrets dans `/etc/wsm/` (root seul), bases dans `/var/lib/wsb-mariadb`.
 
 Sans nom de domaine, les sites ont une adresse provisoire :
-`https://sandbox.<ip-avec-tirets>.sslip.io/` et
+`https://<boutique>.<ip-avec-tirets>.sslip.io/` et
 `https://admin.<ip-avec-tirets>.sslip.io/siege/`.
 
 ## 8. Le siège BuddyCorp (superadmin)

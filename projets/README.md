@@ -14,14 +14,12 @@ les appareils, sauvegardées avec le serveur.
 - `_wsb/stockage.js`, chargé en premier : lit les données du serveur
   (synchrone, avant le code de la page), puis envoie chaque `setItem` /
   `removeItem` au serveur.
-- `_wsb/stockage.php`, public : seulement les clés du devis en ligne (le couple
-  confirme, réagit) ; rien d'autre ne se lit ni ne s'écrit.
+- `_wsb/stockage.php`, public : aucune clé ; rien ne s'y lit ni ne s'y écrit.
 - `_wsb/prive/stockage.php`, toutes les clés, derrière le mot de passe du
   projet (Apache, Basic, en https).
 
 Les écrans internes (Back office, Poczta, Super admin, Asystent rozmowy,
-Retroplan, Karta misji) demandent le mot de passe ; le site, le formulaire et le
-devis en ligne restent ouverts.
+Retroplan, Karta misji) demandent le mot de passe ; le site public reste ouvert.
 
 ## Entrée des écrans internes : la porte générale WSB
 
@@ -30,18 +28,18 @@ numéro de téléphone → code de 6 chiffres par SMS (valable 5 minutes) → se
 Seuls les numéros de la liste reçoivent un code ; la page répond pareil pour les autres.
 
 - **Où ça se règle** : siège BuddyCorp → **Logowanie**. La table des sklepy (base centrale
-  `wsb_sklepy`) : un numéro, un code de 3 lettres (les 3 premières du nom : `olaflora` et
-  `olaflora-sklep` → **OLA**), les sites qu'il couvre. Pour chaque sklep, la liste
-  `numer; imię; rola` (table des clés, chiffrée, sous `sklep-ola`). Le compte SMSAPI de
+  `wsb_sklepy`) : un numéro, un code de 3 lettres (les 3 premières du nom : `tfb` → **TFB**), les sites
+  qu'il couvre. Pour chaque sklep, la liste `numer; imię; rola` (table des clés, chiffrée,
+  sous `sklep-tfb`). Le compte SMSAPI de
   l'entrée : `smsapiwsb` (à défaut, celui du siège).
-- **Adresse du panel** : `https://olaflora.pl/admin`, la connexion si besoin (logo du projet,
+- **Adresse du panel** : `https://<domaine du projet>/admin`, la connexion si besoin (logo du projet,
   `app/marka.php` ; polices et couleurs de son design system, `_ds/…/tokens`), sinon le Back
-  office tout de suite. Aussi `https://olaflora.pl/logowanie` (« Wyloguj »).
+  office tout de suite. Aussi `https://<domaine du projet>/logowanie` (« Wyloguj »).
 - **Langue** : la page de connexion et le SMS sont en polonais, en français si `app/marka.php`
   dit `'langue' => 'fr'` (The Franchise Buddy : `/tfb/admin`, couleurs `'kolory'` du site).
   Un numéro se tape avec l'indicatif (+32…, +33…) : « 0470… » est refusé comme illisible.
 - **La boutique dans le Back office** : « Sklep · produkty i zamówienia » (barre latérale, `adapt.js`)
-  ouvre sa console à `https://olaflora.pl/sklep/backoffice/` (`app/marka.php` : `'sklep'`), sans
+  ouvre sa console à `https://<domaine du projet>/sklep/backoffice/` (`app/marka.php` : `'sklep'`), sans
   second code : `_wsb/sklep.php` demande au siège un lien d'une minute (`?k=`, signé pour cette
   console, au compte et au rôle de la personne). La console tire `../shop/` (styles, photos) de
   `/sklep/shop/`, non indexé.
@@ -57,61 +55,6 @@ Seuls les numéros de la liste reçoivent un code ; la page répond pareil pour 
 - **Session** : table `wsb_dostep_sesje` de la base du projet ; toutes les 15 minutes le siège
   redit si le numéro a toujours un compte (retiré : session fermée). Session finie pendant un
   enregistrement : `stockage.js` garde le changement, renvoie à la connexion, puis l'envoie.
-
-## Ola flora, CMS de la page publique
-
-Back office → STRONA → « strony » édite la page publique (`Ola flora - wesela v2`)
-telle qu'elle est dans le zip : chaque texte, chaque photo, chaque adresse de
-lien (mail, téléphone, Instagram), le menu, la galerie des réalisations (photos,
-ordre, légendes, catégories, noms des filtres) et le bandeau de la page d'accueil.
-
-- La liste des sections n'est écrite nulle part : `adapt.js` (`ofCms`) la lit dans
-  le gabarit de la page publique, au chargement du back office ; chaque élément a
-  une clé stable (`home:t1a2b3c4d` = onglet + empreinte du texte d'origine).
-  La page publique applique la MÊME règle : un nouveau zip garde ce qui a été
-  publié, tant que le texte d'origine ne change pas.
-- « edytuj » → brouillon enregistré en base (`draft_value`, photos `state=draft`),
-  « Publikuj na żywo » → en ligne (`published_value`, `published_at`),
-  « Przywróć » → retour au texte du zip. Une section n'existe en base
-  (`of_page_sections`) qu'à partir du premier geste.
-- « ＋ dodaj zdjęcie z dysku » : la photo est réduite dans le navigateur (2000 px,
-  JPEG), gardée en base (`of_media` + `of_media_blobs`), elle survit à un nouveau
-  zip, et servie par `_wsb/app/zdjecie.php?id=…`.
-- Points d'entrée : `_wsb/app/strona.php` (public, seulement le publié),
-  `_wsb/app/zdjecie.php` (public, photos envoyées), `_wsb/prive/app/cms.php`
-  (mot de passe : brouillon, publication, retour, envoi d'une photo),
-  `_wsb/prive/app/dane.php` (ce que le back office affiche au chargement).
-- Un lien n'accepte que `https://`, `mailto:` ou `tel:`.
-- **Sezonowo w sklepie** (oferta, maquette B validée) : un bandeau glissé après
-  « 05 Kwiaty ». Une ligne par saison dans la section « Sezonowo w sklepie » de
-  la page oferta : `nazwa | od (dd.mm) | do (dd.mm) | link do sklepu`, dates
-  valables chaque année, une saison n'apparaît qu'entre ses dates ET avec un
-  lien ; sans saison visible, pas de bandeau. Titre, texte et photos des deux
-  cartes s'éditent comme le reste de la page. D'office : Wianki 01.11–31.12,
-  vers `sklep/#katalog` (la boutique `olaflora-sklep`, servie à
-  /olaflora/sklep/) ; Dekoracje świąteczne reste en 1re ligne SANS lien, donc
-  masquée (28/11/2026 : le sklep ne vend plus que les wianki), un lien la rallume.
-  Photo de la carte « Wianki » : `projets/olaflora/zdjecia/sezon-wianki.webp` (le
-  wianek à l'orange du sklep), copiée par wsm dans `_wsb/zdjecia/` à chaque push.
-
-## Ola flora, la page publique en PL · EN · DE
-
-- Sélecteur « PL · EN · DE » dans le menu (`?lang=en`, gardé dans le cookie
-  `olaflora_lang`, pas dans localStorage, que `stockage.js` envoie au serveur).
-- `app/slownik.php` : le dictionnaire PL → EN / DE, écrit à la main (291 textes :
-  page, légendes et `alt` des photos, menu, filtres, bandeau, formulaire). Clé = le
-  texte polonais d'origine.
-- CMS : trois sites dans « strony » (`ola flora · PL / EN / DE`). EN et DE éditent les
-  textes et les listes (photos et adresses sont communes) sous la clé `en:…` / `de:…`
-  de `of_page_sections`. Ordre à l'affichage : la section de la langue, sinon la
-  traduction du texte polonais publié, puis du texte d'origine, sinon le polonais.
-- Le formulaire (seul ou embarqué dans l'onglet « formularz ») est traduit au
-  chargement (gabarit + chaînes du code, jamais un identifiant) ; ses réponses à choix
-  reviennent en polonais au serveur, la langue est notée dans `of_inquiries.source`
-  (`formularz-en`, `formularz-de`). Le formulaire embarqué enregistre désormais ses
-  demandes (avant : seulement `FormularzWizard.dc.html` ouvert seul).
-- Le bandeau « sezonowo » renvoie vers la boutique dans la langue de la page
-  (`sklep/?lang=en`, `?lang=de`).
 
 ## Un site qui vit dans le dépôt : `projets/<nom>/site/`
 

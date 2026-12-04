@@ -45,32 +45,32 @@ $siege = fn() => wsm_config_overlay(['centrala' => ['engine' => 'sqlite', 'sqlit
 $sklep = fn(string $b) => wsm_config_overlay(['centrala' => ['boutique' => $b, 'master' => '', 'klucz' => wsb_cle_hex($master, $b)]]);
 
 $siege();
-$d = wsb_siec_stan('olaflora-sklep')['produkty'];
+$d = wsb_siec_stan('kwiaciarnia-sklep')['produkty'];
 ok('défaut : toutes les parties, rien d\'exigé', $d === ['rodzaj' => '', 'off' => [], 'wym' => []], $d);
 $z = wsb_produkty_rodzaje()['kwiaty'][1];
-$zm = wsb_siec_produkty_zapisz($c, 'olaflora-sklep', 'kwiaty', array_diff(array_keys(wsb_produkty_czesci()), $z['off']), $z['wym'], '+48 ••• ••200');
+$zm = wsb_siec_produkty_zapisz($c, 'kwiaciarnia-sklep', 'kwiaty', array_diff(array_keys(wsb_produkty_czesci()), $z['off']), $z['wym'], '+48 ••• ••200');
 ok('le siège pose le profil « Kwiaty i dekoracje »', $zm);
-$d = wsb_siec_stan('olaflora-sklep')['produkty'];
+$d = wsb_siec_stan('kwiaciarnia-sklep')['produkty'];
 ok('… sans la partie Żywność, photo et description exigées', $d['rodzaj'] === 'kwiaty' && $d['off'] === ['zywnosc'] && $d['wym'] === ['zdjecie', 'opis'], $d);
-ok('le même profil une seconde fois : rien à écrire', !wsb_siec_produkty_zapisz($c, 'olaflora-sklep', 'kwiaty', array_diff(array_keys(wsb_produkty_czesci()), ['zywnosc']), ['zdjecie', 'opis'], 'x'));
+ok('le même profil une seconde fois : rien à écrire', !wsb_siec_produkty_zapisz($c, 'kwiaciarnia-sklep', 'kwiaty', array_diff(array_keys(wsb_produkty_czesci()), ['zywnosc']), ['zdjecie', 'opis'], 'x'));
 ok('journal : « profil produktów »', $c->query("SELECT akcja FROM wsb_dziennik ORDER BY id DESC LIMIT 1")->fetchColumn() === 'profil produktów');
-wsb_siec_produkty_zapisz($c, 'olaflora-sklep', 'kwiaty', ['logistyka', 'kody', 'wlasciwosci', 'galeria', 'nieznana'], ['zdjecie', 'opis', 'kosmos'], 'x');
-$d = wsb_siec_stan('olaflora-sklep')['produkty'];
+wsb_siec_produkty_zapisz($c, 'kwiaciarnia-sklep', 'kwiaty', ['logistyka', 'kody', 'wlasciwosci', 'galeria', 'nieznana'], ['zdjecie', 'opis', 'kosmos'], 'x');
+$d = wsb_siec_stan('kwiaciarnia-sklep')['produkty'];
 ok('une partie ou une exigence inconnue est ignorée', $d['off'] === ['zywnosc'] && $d['wym'] === ['zdjecie', 'opis'], $d);
 
-$sklep('olaflora-sklep');
-wsb_klucze('olaflora-sklep', true);
+$sklep('kwiaciarnia-sklep');
+wsb_klucze('kwiaciarnia-sklep', true);
 $pp = wsm_produkty_profil();
 ok('la boutique lit son profil', $pp['off'] === ['zywnosc'] && $pp['wym'] === ['zdjecie', 'opis'], $pp);
 $refus = false;
-try { wsb_siec_produkty_zapisz($c, 'olaflora-sklep', 'inny', [], [], 'pirate'); } catch (Throwable $e) { $refus = true; }
+try { wsb_siec_produkty_zapisz($c, 'kwiaciarnia-sklep', 'inny', [], [], 'pirate'); } catch (Throwable $e) { $refus = true; }
 ok('une boutique ne peut pas changer son profil elle-même', $refus);
 $sklep('szoko');
 wsb_klucze('szoko', true);
 ok('le profil d\'une boutique ne déborde pas sur une autre', wsm_produkty_profil()['off'] === []);
 $siege();
-wsb_siec_produkty_zapisz($c, 'olaflora-sklep', '', array_keys(wsb_produkty_czesci()), [], 'x');
-ok('profil remis à zéro : la clé est vidée', wsb_siec_stan('olaflora-sklep')['produkty'] === ['rodzaj' => '', 'off' => [], 'wym' => []]);
+wsb_siec_produkty_zapisz($c, 'kwiaciarnia-sklep', '', array_keys(wsb_produkty_czesci()), [], 'x');
+ok('profil remis à zéro : la clé est vidée', wsb_siec_stan('kwiaciarnia-sklep')['produkty'] === ['rodzaj' => '', 'off' => [], 'wym' => []]);
 wsm_config_overlay(['centrala' => ['engine' => '', 'boutique' => '', 'master' => '', 'klucz' => '']]);
 
 // ── Exigences avant la vente ─────────────────────────────────────────────
