@@ -308,10 +308,38 @@ connexion dans le socle.
 
 5. **Le passage du client n°1** (5.7), une fois le protocole en service.
 
+### 6.1 Les clients suivants (le PDG, 04/12/2026)
+
+« add like second client Piwarnia Warka, and third client Ola Flora » :
+
+| N° | Client | Slug |
+|---|---|---|
+| 1 | L'Atelier By et TF Buddy | `client-1` (déjà dans la base, 5.7) |
+| 2 | Piwarnia Warka | `piwarnia-warka` |
+| 3 | Ola Flora | `ola-flora` |
+
+- Ils entrent par l'assistant « Nouveau client » de la console (lot 3), ou,
+  avant lui, par `bin/plateforme.php client-creer "<nom>" <slug> <téléphone>`
+  sur le serveur du socle. Le numéro suit l'ordre d'entrée : le client n°1
+  existe déjà dans la base, Piwarnia Warka est créée avant Ola Flora.
+- Il leur faut : le socle en ligne (le domaine, 7.1) ; le téléphone de leur
+  dirigeant ; leurs sociétés et leurs magasins ; leurs connexions (TF Buddy par
+  le protocole, ou leur propre API saisie à la main au lot 4) ; leur langue et
+  leur thème (lot 3).
+- Aucune de leurs personnes n'est admise avant la connexion du lot 3, où l'on
+  choisit son client (revue finale du lot 2, I2) : ils n'ouvrent qu'après le
+  lot 3. Critère d'acceptation du lot 3, essayé avec ces trois clients : un
+  client ne peut ni bloquer ni sonder la connexion d'un autre.
+- Les deux n'attendent pas le lot 5 : ils peuvent ouvrir avant le passage du
+  client n°1, sauf s'ils sont sur TF Buddy (alors le protocole, comme lui).
+
 ## 7. Questions ouvertes
 
 1. Le domaine (ou l'adresse) où le socle tournera : à donner avant la mise
    en ligne du lot 1 ; il ne change pas le plan.
+2. Piwarnia Warka et Ola Flora : sur TF Buddy ou sur un autre système ? Le
+   téléphone de leur dirigeant (saisi sur le serveur au moment de la création,
+   pas dans ce document) ; leurs magasins, franchisés ou non.
 
 ## 8. Laissé au constructeur
 
