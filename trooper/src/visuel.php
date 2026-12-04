@@ -194,7 +194,8 @@ function tr_ds_texte(): string {
     $l[] = $modeles ? "## Modèles éprouvés (PARS D'UN MODÈLE, jamais d'une page blanche : modele_visuel) : " . implode(' ; ', array_map(fn($k, $v) => "$k : $v", array_keys($modeles), $modeles))
         : "## Modèles éprouvés : aucun modèle réglé pour ce client (réglage visuel.modeles) ; compose avec le design system seul.";
     $l[] = "## Méthode (comme un directeur artistique) : 1. le modèle qui va ; 2. ses textes changés (courts : raccourcis plutôt que de rapetisser) ; 3. essayer_visuel : REGARDE le rendu — textes qui débordent du cadre ou se chevauchent, vide mal placé, hiérarchie (une chose en grand), photo à fond gris non détourée, langue de la Page ; 4. corrige et réessaie (3 essais au plus) ; 5. alors seulement preparer_post_facebook / preparer_affiche.";
-    $l[] = "## Photos à fond uni (webshop, Médiathèque, dessins du site) : ajoute #detourer à la fin de l'adresse (<image href=\"https://…webp#detourer\"/>, erp-media:12#detourer) : leur fond disparaît. Les photos des produits : landing_lire r=all → catalog → products[].image (avec prix, hook_fr, hook_nl) ; la façade d'un magasin : shops[].illus (sur le site Landing), son adresse et son téléphone : shops[].";
+    $media = in_array('mediatheque_erp', tr_outils_connexion_ouverts(), true);   // la Médiathèque de l'ERP : avec TF Buddy (lot 4)
+    $l[] = "## Photos à fond uni (webshop" . ($media ? ', Médiathèque' : '') . ", dessins du site) : ajoute #detourer à la fin de l'adresse (<image href=\"https://…webp#detourer\"/>" . ($media ? ', erp-media:12#detourer' : '') . ") : leur fond disparaît. Les photos des produits : landing_lire r=all → catalog → products[].image (avec prix, hook_fr, hook_nl) ; la façade d'un magasin : shops[].illus (sur le site Landing), son adresse et son téléphone : shops[].";
     $l[] = "## Règles : un seul message ; un titre court et grand ; 3 blocs de texte au plus ; marges de 64 px ; contraste fort (texte clair sur fond foncé et l'inverse) ; pas d'emoji dans le visuel ; le texte en néerlandais ET en français seulement si la Page est bilingue.";
     return implode("\n", $l);
 }
@@ -237,7 +238,8 @@ function tr_visuel_image(string $href, array $ds, ?string $logoFranchise = null)
             throw new InvalidArgumentException("image refusée ($href) : seulement les logos et illustrations du design system, la médiathèque du Marketing, les photos du catalogue et celles des sites de la marque" . ($sites ? ' (' . implode(', ', $sites) . ')' : ''));
         }
         $url = $href;
-    } else throw new InvalidArgumentException("image inconnue : « $href » (un id d'illustration ds-…, logo-fonce, logo-clair, erp-media:<id> de la Médiathèque de l'ERP, ou une photo de la médiathèque)");
+    } else throw new InvalidArgumentException("image inconnue : « $href » (un id d'illustration ds-…, logo-fonce, logo-clair, "
+        . (in_array('mediatheque_erp', tr_outils_connexion_ouverts(), true) ? "erp-media:<id> de la Médiathèque de l'ERP, " : '') . "ou une photo de la médiathèque)");
     $ch = curl_init($url);
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_FOLLOWLOCATION => false, CURLOPT_MAXFILESIZE => 12 * 1024 * 1024,
         CURLOPT_HTTPHEADER => ['Accept: image/*', 'User-Agent: trooper']]);
