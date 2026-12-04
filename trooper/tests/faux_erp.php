@@ -1,5 +1,6 @@
 <?php
-// Un faux ERP (TFBuddy) pour les tests de l'accès (29/11/2026) : trois réalms, trois comptes, leurs magasins.
+// Un faux ERP (TFBuddy) pour les tests de l'accès (29/11/2026) : trois réalms, leurs comptes (le 5 : le siège du
+// client 2 de tests/acces.php, lot 2), leurs magasins.
 // php -S 127.0.0.1:PORT trooper/tests/faux_erp.php (tests/acces.php : 18944 ; tests/e2e_trooper.php : 18936) — journal des appels dans FAUX_ERP_JOURNAL.
 declare(strict_types=1);
 $m = $_SERVER['REQUEST_METHOD']; $u = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
@@ -9,7 +10,7 @@ if ($j = getenv('FAUX_ERP_JOURNAL')) file_put_contents($j, json_encode(['m' => $
 header('Content-Type: application/json');
 $rep = function (int $c, array $b) { http_response_code($c); echo json_encode($b); exit; };
 const COMPTES = ['+32470000001' => ['admin', 'pdg-secret'], '+32470000002' => ['consultant', 'conseil-secret'], '+32470000003' => ['owner', 'franchise-secret'],
-    '+32470000004' => ['admin', 'adjoint-secret']];
+    '+32470000004' => ['admin', 'adjoint-secret'], '+32470000005' => ['admin', 'dirigeant2-secret']];
 if ($m === 'POST' && preg_match('#^/api/v1/(admin|consultant|owner)/auth/login$#', $u, $r)) {
     $c = COMPTES[(string) ($corps['phone'] ?? '')] ?? null;
     if (!$c || $c[1] !== ($corps['password'] ?? '')) $rep(401, ['error' => 'invalid credentials']);

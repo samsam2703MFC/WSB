@@ -249,8 +249,22 @@ catch (InvalidArgumentException $e) { $refusDir = $e->getMessage(); }
 ok('le dernier dirigeant actif ne perd pas son profil (il en faut toujours un)', str_contains($refusDir, 'toujours un dirigeant actif') && tr_dirigeant()['id'] === $dir['id'], $refusDir);
 
 echo "La connexion quand il y a plusieurs clients (lot 2, tâche 5)\n";
-$c2 = tr_client_creer('Client 2', 'client-2');
+$refusCreer = '';
+try { tr_client_creer('Client 2', 'client-2'); } catch (InvalidArgumentException $e) { $refusCreer = $e->getMessage(); }
+ok('un deuxième client sans téléphone de dirigeant, le premier actif : refusé, dit pourquoi, rien de créé',
+    $refusCreer === 'un autre client est actif : le téléphone du dirigeant est obligatoire (son numéro de connexion à l\'ERP, +32…)'
+    && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients') === 1 && (int) tr_val_brut("SELECT COUNT(*) FROM ai_tro_personnes WHERE nom = 'Dirigeant'") === 1, $refusCreer);
+$c2 = tr_client_creer('Client 2', 'client-2', '0470 00 00 05');
 ok('un client créé a son dirigeant (une personne « Dirigeant », profil pdg)', (int) tr_val_brut("SELECT COUNT(*) FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg' AND actif = 1 AND nom = 'Dirigeant'", [$c2]) === 1);
+$dir2 = tr_un_brut("SELECT id, telephone FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg'", [$c2]);
+ok('… à son téléphone normalisé comme à la connexion, que le réglage acces.pdg du client 2 tient aussi', $dir2['telephone'] === '+32470000005'
+    && tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = ? AND cle = 'acces.pdg'", [$c2]) === '+32470000005', json_encode($dir2));
+[$c, $j] = http('dir2', 'connexion.php', ['realm' => 'auto', 'telephone' => '+32470000005', 'mot_de_passe' => 'dirigeant2-secret']);
+$ses = tr_un_brut('SELECT client_id, personne_id FROM ai_tro_sessions ORDER BY id DESC LIMIT 1');
+[$c2e, $j2e] = http('dir2', 'etat.php');
+ok('… et ce dirigeant se connecte par connexion.php : PDG de SON client, la session y naît', $c === 200 && ($j['moi']['id'] ?? 0) === (int) $dir2['id'] && ($j['moi']['profil'] ?? '') === 'pdg'
+    && (int) $ses['client_id'] === $c2 && (int) $ses['personne_id'] === (int) $dir2['id'] && $c2e === 200 && ($j2e['moi']['id'] ?? 0) === (int) $dir2['id'],
+    "HTTP $c " . json_encode($j, JSON_UNESCAPED_UNICODE));
 tr_client_fixer($c2);
 $coB = tr_personne_ecrire(['nom' => 'Conseil chez B', 'telephone' => '+32470000002', 'profil' => 'consultant', 'actif' => true]);   // le même numéro que le consultant du client 1
 tr_client_fixer(1);

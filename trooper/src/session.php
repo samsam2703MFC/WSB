@@ -147,8 +147,8 @@ function tr_connecter_erp(string $realm, string $telephone, string $mdp, string 
     $p = $ligne ? tr_personne_ligne($ligne) : null;
     $pdgs = tr_pdg_telephones();
     // La mise en route : le premier compte du siège est le dirigeant, tant qu'aucun dirigeant n'a de téléphone. Le
-    // dirigeant sans téléphone (posé au passage du lot 2 ou à la création du client) prend alors le sien : il garde
-    // l'histoire d'avant (ses conversations, sa mémoire).
+    // dirigeant sans téléphone (posé au passage du lot 2 ou à la création du premier client ; seul un client actif
+    // unique en a un, tr_client_creer) prend alors le sien : il garde l'histoire d'avant (ses conversations, sa mémoire).
     if ($realm === 'admin' && !$pdgs && !(int) tr_val("SELECT COUNT(*) FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg' AND telephone <> ''", [tr_client()])) {
         tr_reglage_ecrire('acces.pdg', $tel);
         $pdgs = [$tel];

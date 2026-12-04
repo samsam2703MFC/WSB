@@ -63,10 +63,19 @@ function tr_clients_actifs(): array {
     return array_map('intval', array_column(tr_tous_brut("SELECT id FROM ai_tro_clients WHERE statut = 'actif' ORDER BY id"), 'id'));
 }
 
-/** Crée un client (actif), son dirigeant (une personne « Dirigeant », profil pdg, au téléphone donné s'il y en a un :
- *  tr_schema_dirigeant) et son caractère de départ (tr_caractere_graine), en une transaction. Ne le fixe pas. Rend son
- *  numéro. Un nom vide, un slug illisible (a-z, 0-9, tirets) ou déjà pris, un téléphone illisible :
- *  InvalidArgumentException. */
+/**
+ * Crée un client (actif), son dirigeant (une personne « Dirigeant », profil pdg : tr_schema_dirigeant) et son caractère
+ * de départ (tr_caractere_graine), en une transaction. Ne le fixe pas. Rend son numéro. Le téléphone du dirigeant
+ * (normalisé comme à la connexion) va aussi dans le réglage acces.pdg du client : une seule source pour dire qui est
+ * le PDG.
+ * Le téléphone n'est facultatif que pour le PREMIER client actif : seul, il est atteint par la porte et par la mise en
+ * route (son premier compte du siège prend le dirigeant sans téléphone, src/session.php). Dès qu'un autre client est
+ * actif, ni la connexion (un numéro qui n'est à personne : 401) ni la porte (plusieurs clients : 401) n'atteignent un
+ * dirigeant sans téléphone. D'où deux refus quand un client actif existe déjà : un nouveau client sans téléphone, et
+ * tout nouveau client tant qu'un client actif n'a pas de PDG au téléphone connu (il deviendrait injoignable).
+ * InvalidArgumentException : un nom vide, un slug illisible (a-z, 0-9, tirets) ou déjà pris, un téléphone illisible,
+ * ces deux refus.
+ */
 function tr_client_creer(string $nom, string $slug, string $telephone = ''): int {
     $nom = trim($nom);
     if ($nom === '' || mb_strlen($nom) > 120) throw new InvalidArgumentException('nom du client : 1 à 120 caractères');
@@ -74,11 +83,19 @@ function tr_client_creer(string $nom, string $slug, string $telephone = ''): int
     $tel = trim($telephone) === '' ? '' : tr_telephone_normal($telephone);
     if (trim($telephone) !== '' && $tel === '') throw new InvalidArgumentException('téléphone du dirigeant illisible : le numéro de connexion à l\'ERP (+32…)');
     if (tr_val_brut('SELECT id FROM ai_tro_clients WHERE slug = ?', [$slug]) !== null) throw new InvalidArgumentException("slug « $slug » déjà pris");
+    if (tr_clients_actifs()) {
+        if ($tel === '') throw new InvalidArgumentException('un autre client est actif : le téléphone du dirigeant est obligatoire (son numéro de connexion à l\'ERP, +32…)');
+        $perdus = array_column(tr_tous_brut("SELECT c.slug FROM ai_tro_clients c WHERE c.statut = 'actif' AND NOT EXISTS (SELECT 1 FROM ai_tro_personnes p
+            WHERE p.client_id = c.id AND p.profil = 'pdg' AND p.actif = 1 AND p.telephone <> '') ORDER BY c.id"), 'slug');
+        if ($perdus) throw new InvalidArgumentException('le client « ' . implode(' », « ', $perdus) . ' » n\'a pas encore de PDG au téléphone connu : '
+            . 'que son premier compte du siège se connecte d\'abord, sinon plus personne ne pourra l\'atteindre');
+    }
     $pdo = tr_pdo();
     $pdo->beginTransaction();
     try {
         $id = tr_inserer_brut('ai_tro_clients', ['nom' => $nom, 'slug' => $slug, 'statut' => 'actif', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
         tr_schema_dirigeant($pdo, $id, $tel);
+        if ($tel !== '') tr_q_brut("INSERT INTO ai_tro_reglages (client_id, cle, val, secret, maj) VALUES (?, 'acces.pdg', ?, 0, ?)", [$id, $tel, tr_maintenant()]);
         tr_caractere_graine($pdo, $id);
         $pdo->commit();
     } catch (Throwable $e) {

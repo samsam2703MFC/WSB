@@ -61,7 +61,21 @@ $c1 = tr_client_creer('Client 1', 'client-1');
 ok('le client 1 est créé, actif, avec son caractère de départ', $c1 === 1 && $regles(1) === $v1
     && tr_val_brut("SELECT statut FROM ai_tro_clients WHERE id = 1") === 'actif'
     && tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = 1 AND cle = 'caractere.version'") === '1');
-$c2 = tr_client_creer('Client 2', 'client-2');
+// Un deuxième client quand un autre est actif (tâche 5, correctif) : le téléphone du dirigeant est exigé, et tant que le
+// client 1 n'a pas de PDG au téléphone connu, aucun autre client ne s'ouvre (le 1 deviendrait injoignable).
+$creer = function (string $tel = ''): string { try { tr_client_creer('Client 2', 'client-2', $tel); return ''; } catch (InvalidArgumentException $e) { return $e->getMessage(); } };
+$sansTel = $creer();
+$client1Seul = $creer('+32470000902');
+ok('un deuxième client, le premier actif : sans téléphone de dirigeant, refusé, rien de créé', $sansTel === 'un autre client est actif : le téléphone du dirigeant est obligatoire (son numéro de connexion à l\'ERP, +32…)'
+    && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients') === 1 && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_personnes') === 1, $sansTel);
+ok('… avec son téléphone, mais le client 1 n\'a pas encore de PDG au téléphone connu : refusé aussi, le slug du 1 nommé',
+    str_starts_with($client1Seul, 'le client « client-1 » n\'a pas encore de PDG au téléphone connu') && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients') === 1, $client1Seul);
+tr_q_brut("UPDATE ai_tro_personnes SET telephone = '+32470000901' WHERE client_id = 1 AND profil = 'pdg'");   // ce que fait la mise en route du client 1
+$c2 = tr_client_creer('Client 2', 'client-2', '0470 00 09 02');
+ok('le client 2, avec le téléphone de son dirigeant : créé ; le numéro normalisé chez le dirigeant et dans son acces.pdg', $c2 === 2
+    && tr_val_brut("SELECT telephone FROM ai_tro_personnes WHERE client_id = 2 AND profil = 'pdg'") === '+32470000902'
+    && tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = 2 AND cle = 'acces.pdg'") === '+32470000902'
+    && tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = 1 AND cle = 'acces.pdg'") === null);
 ok('le client 2 a sa propre graine (le client 1 déjà semé ne l\'empêche pas), celle du 1 reste intacte', $c2 === 2 && $regles(2) === $v1 && $regles(1) === $v1
     && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_regles_hist WHERE client_id = 2') === $v1 && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_regles') === 2 * $v1);
 tr_caractere_graine(tr_pdo(), 2);
@@ -186,15 +200,20 @@ $statut(2, 'actif');
 ok('rapports sans client : chaque client actif, à part', $c === 0 && str_contains($o, 'client 1 : rapports') && str_contains($o, 'client 2 : rapports'), "$c $o $e");
 [$c, $o, $e] = $cli('worker.php', ['rapports', '1']);
 ok('rapports pour un client donné : lui seul', $c === 0 && str_starts_with($o, 'rapports') && !str_contains($o, 'client 2'), "$c $o $e");
-$c3 = tr_client_creer('Client 3', 'client-3');
+$c3 = tr_client_creer('Client 3', 'client-3', '+32470000903');
 tr_client_fixer(1);
 [$faits, $pannes] = tr_chez_chaque_client(fn() => tr_client() === 2 ? throw new RuntimeException('cockpit injoignable') : 'fait chez ' . tr_client_ligne()['slug']);
 ok('chez chaque client : la panne du 2 est dite, le 3 passe quand même', $faits === ['client 1 : fait chez client-1', 'client 3 : fait chez client-3']
     && $pannes === ['client 2 : échec : cockpit injoignable'] && tr_client() === 1, json_encode([$faits, $pannes]));
 
 echo "Les scripts de l'exploitant\n";
-[$c, $o, $e] = $cli('plateforme.php', ['client-creer', 'Client 4', 'client-4']);
-ok('plateforme.php client-creer : le client et sa graine', $c === 0 && str_contains($o, 'n° 4') && $regles(4) === $v1, "$c $o $e");
+[$c0, $o0, $e0] = $cli('plateforme.php', ['client-creer', 'Client 4', 'client-4']);
+ok('plateforme.php client-creer sans téléphone, d\'autres clients actifs : refusé, sortie 1, dit pourquoi, aucun client de plus', $c0 === 1
+    && str_contains($e0, 'le téléphone du dirigeant est obligatoire') && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients') === 3, "$c0 $o0 $e0");
+[$c, $o, $e] = $cli('plateforme.php', ['client-creer', 'Client 4', 'client-4', '+32470000904']);
+ok('plateforme.php client-creer <nom> <slug> <telephone> : le client, son dirigeant à ce numéro (et acces.pdg), sa graine', $c === 0 && str_contains($o, 'n° 4') && $regles(4) === $v1
+    && tr_val_brut("SELECT telephone FROM ai_tro_personnes WHERE client_id = 4 AND profil = 'pdg'") === '+32470000904'
+    && tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = 4 AND cle = 'acces.pdg'") === '+32470000904', "$c $o $e");
 [$c, $o, $e] = $cli('plateforme.php', ['client-creer', 'Autre', 'client-4']);
 ok('… un slug déjà pris : refusé', $c === 1 && str_contains($e, 'déjà') && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_clients') === 4, "$c $o $e");
 [$c, $o, $e] = $cli('plateforme.php', ['clients']);

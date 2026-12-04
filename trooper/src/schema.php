@@ -295,8 +295,10 @@ function tr_schema_dirigeants(PDO $pdo): void {
 /**
  * Le dirigeant d'un client (son numéro de personne) : la première personne active de profil pdg (le plus petit numéro),
  * comme tr_dirigeant (src/acces.php) ; s'il n'y en a pas, il est créé, nommé « Dirigeant », au téléphone donné, sinon au
- * premier numéro du réglage acces.pdg du client, sinon sans téléphone (le premier compte du siège qui se connecte le
- * prend : src/session.php). Un numéro déjà celui d'une autre personne du client n'est pas repris (sans téléphone).
+ * premier numéro du réglage acces.pdg du client, sinon sans téléphone. Sans téléphone, seule la mise en route l'atteint
+ * (src/session.php : le premier compte du siège qui se connecte le prend), et seulement tant que ce client est le seul
+ * actif ; tr_client_creer exige donc le téléphone dès qu'un autre client est actif. Un numéro déjà celui d'une autre
+ * personne du client n'est pas repris (sans téléphone).
  * Sans garde (le schéma, la création d'un client) : le client est donné, il n'est pas fixé.
  */
 function tr_schema_dirigeant(PDO $pdo, int $client, string $telephone = ''): int {

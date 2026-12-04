@@ -56,8 +56,11 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   `AND client_id = ?`. Les clés de la PLATEFORME (`TR_REGLAGES_PLATEFORME` : Anthropic, crédit, ElevenLabs, liste des modèles ; réglages du client 0,
   `tr_plateforme_reglage`) se saisissent sur le serveur, `php bin/plateforme.php ecrire <cle>` (valeur sur l'entrée
   standard) ; la roue et `tr_reglage_ecrire` les refusent. `php bin/plateforme.php client-creer <nom> <slug> [telephone]`
-  crée un client avec son dirigeant (une personne « Dirigeant », profil pdg) et son caractère de départ
-  (`tr_client_creer`) ; le schéma ne sème plus de caractère. Une page (`tr_api`) ne raconte pas une panne : « erreur du
+  crée un client avec son dirigeant (une personne « Dirigeant », profil pdg, au téléphone donné, aussi mis dans
+  `acces.pdg`) et son caractère de départ (`tr_client_creer`) ; le schéma ne sème plus de caractère. Le téléphone est
+  obligatoire dès qu'un autre client est actif, et la création est refusée tant qu'un client actif n'a pas de PDG au
+  téléphone connu : avec plusieurs clients, ni la connexion ni la porte n'atteignent un dirigeant sans téléphone. Seul
+  le premier client peut naître sans : son premier compte du siège qui se connecte prend alors le dirigeant. Une page (`tr_api`) ne raconte pas une panne : « erreur du
   serveur » (500) ou « base de données indisponible » (503), le détail au journal seulement, sans secret ; seuls les
   refus voulus (`InvalidArgumentException`, `TrRefusApi`) gardent leur message (lot 2, tâche 5).
 - **Tables** : préfixe `ai_tro_` (29/11/2026, Sam : « toutes les tables de la suite sont ai_tro_ » ; `troop_` avant) :
@@ -358,7 +361,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     magasins d'un consultant ou d'un franchisé : `GET /consultant/shops` ou `/owner/shops` avec SON jeton. Les PDG :
     téléphones du réglage `acces.pdg` ; **mise en route : le premier compte du siège qui se connecte devient le PDG**
     tant qu'aucun dirigeant n'a de téléphone (il prend le dirigeant sans téléphone du client et son histoire ; le back
-    office le montre et le change). Un autre compte du siège : consultant par défaut. **Plusieurs clients** (lot 2,
+    office le montre et le change ; possible seulement tant que ce client est le seul actif, d'où le téléphone
+    obligatoire de `client-creer` dès le deuxième). Un autre compte du siège : consultant par défaut. **Plusieurs clients** (lot 2,
     tâche 5) : le téléphone est cherché chez tous les clients actifs (`tr_connexion_client`, la seule lecture hors du
     client courant) ; chez un seul, son client se fixe avant l'ERP et la session y naît ; chez plusieurs, la connexion
     doit nommer le client (`client` : son slug), sinon 400 « précisez le client » ; un slug qui n'est pas le sien, ou un

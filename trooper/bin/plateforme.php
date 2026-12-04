@@ -2,9 +2,11 @@
 // Trooper — la plateforme, depuis le terminal du serveur (lot 2 du socle, en attendant la console du lot 3). Même
 // configuration que le worker :
 //   TROOPER_CONFIG=/…/config.php php bin/plateforme.php client-creer <nom> <slug> [telephone]
-//       crée un client (slug : a-z, 0-9, tirets) avec son dirigeant (une personne « Dirigeant », au téléphone donné, le
-//       numéro de connexion à l'ERP ; sans, le premier compte du siège qui se connecte le prend) et son caractère de
-//       départ ; dit son numéro.
+//       crée un client (slug : a-z, 0-9, tirets) avec son dirigeant (une personne « Dirigeant », profil pdg, au
+//       téléphone donné : le numéro de connexion à l'ERP, aussi mis dans acces.pdg) et son caractère de départ ; dit son
+//       numéro. Le téléphone est OBLIGATOIRE dès qu'un autre client est actif (sinon personne ne pourrait atteindre ce
+//       client) ; seul le premier client peut s'en passer : son premier compte du siège qui se connecte prend alors le
+//       dirigeant. Refusé aussi tant qu'un client actif n'a pas de PDG au téléphone connu.
 //   TROOPER_CONFIG=/…/config.php php bin/plateforme.php clients
 //       numéro, slug, nom et statut de chaque client.
 //   TROOPER_CONFIG=/…/config.php php bin/plateforme.php ecrire <cle>
