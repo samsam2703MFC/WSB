@@ -1,6 +1,7 @@
 <?php
 // Un faux cockpit pour les tests (php -S … faux_cockpit.php) : garde chaque requête dans $FAUX_COCKPIT_JOURNAL.
 // Il EXIGE le jeton de Trooper (X-Trooper-Jeton, celui de tests/outils_test.php) : absent ou faux, 401, comme le cockpit.
+// FAUX_COCKPIT_JETON : un autre jeton exigé (tests/isolement.php : chaque client a son cockpit et son jeton).
 // Le journal garde aussi tout cookie (cookie), toute autre identité (autre : Authorization, X-Service-Token,
 // X-Marketing-Service) et le User-Agent (agent) : Troop n'envoie que son jeton.
 $j = getenv('FAUX_COCKPIT_JOURNAL') ?: sys_get_temp_dir() . '/faux_cockpit.jsonl';
@@ -9,7 +10,7 @@ file_put_contents($j, json_encode(['methode' => $_SERVER['REQUEST_METHOD'], 'uri
     'agent' => $_SERVER['HTTP_USER_AGENT'] ?? '', 'jeton' => $_SERVER['HTTP_X_TROOPER_JETON'] ?? '',
     'corps' => json_decode((string) file_get_contents('php://input'), true)]) . "\n", FILE_APPEND);
 header('Content-Type: application/json');
-if (($_SERVER['HTTP_X_TROOPER_JETON'] ?? '') !== 'jeton-trooper-de-test-0123456789abcdef') { http_response_code(401); echo json_encode(['error' => 'jeton de Trooper absent ou refusé']); exit; }
+if (($_SERVER['HTTP_X_TROOPER_JETON'] ?? '') !== (getenv('FAUX_COCKPIT_JETON') ?: 'jeton-trooper-de-test-0123456789abcdef')) { http_response_code(401); echo json_encode(['error' => 'jeton de Trooper absent ou refusé']); exit; }
 $chemin = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 // Un serveur qui renverrait le jeton reçu (Troop doit le retirer de la réponse) ; une redirection vers un autre serveur
 // (le faux Social de tests/e2e_connexions.php, port 18941) que Troop ne doit pas suivre : le jeton ne part pas ailleurs.

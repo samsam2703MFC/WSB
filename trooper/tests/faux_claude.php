@@ -118,6 +118,13 @@ if ($sousagent) {
         } else { $outil('rendre_rapport', ['rapport' => "## Bilan\nTout est répondu.\n## Actions\n- Poster jeudi.", 'resume' => 'Semaine propre, chef : tout est répondu.', 'bilan' => 2]); $fin('tool_use'); }
         exit;
     }
+    // Un sous-agent qui lit le cockpit de SON client (tests/isolement.php) : la liste des magasins, marquée qui=sous-agent
+    // pour la retrouver dans le journal du faux cockpit, puis son rapport.
+    if (str_contains($texteUser, 'lis le cockpit') && in_array('cockpit_lire', $outils, true)) {
+        if (!$finiParOutil) { $outil('cockpit_lire', ['chemin' => '/stores', 'parametres' => ['qui' => 'sous-agent']]); $fin('tool_use'); }
+        else { $outil('rendre_rapport', ['rapport' => "## Cockpit\nLu : " . mb_substr(is_string($derTool['content'] ?? null) ? $derTool['content'] : 'ok', 0, 200), 'resume' => 'Cockpit lu, chef.']); $fin('tool_use'); }
+        exit;
+    }
     if (!$finiParOutil) { $pensee('Je regarde les dépôts.'); $outil('lister_depots', []); $fin('tool_use'); }
     elseif (in_array('enregistrer_audit', $outils, true) && !str_contains(json_encode($msgs), 'enregistr')) { $outil('enregistrer_audit', ['depot' => 'acme/boutique', 'resume' => 'La boutique en ligne.', 'audit' => "## Audit\n- ok", 'api' => [['nom' => 'Stripe', 'role' => 'paiements']]]); $fin('tool_use'); }
     else { $outil('rendre_rapport', ['rapport' => "## Rapport\nTout est vérifié.", 'resume' => 'Rien de grave, chef. Trois points à surveiller.']); $fin('tool_use'); }
@@ -131,6 +138,7 @@ if ($finiParOutil) {
 // Une question pour un rôle (29/11/2026) : le directeur financier répond, content.
 if (str_contains($texteUser, "chiffre d'affaires")) { $texte("[[content]][[role:directeur-financier]][[bilan:h2]] Le chiffre d'affaires monte de 6 % sur l'an passé, chef."); $fin('end_turn'); exit; }
 if (str_contains($texteUser, 'note')) { $pensee('Le PDG veut noter une idée.'); $texte('[[memorise]] Je note.'); $outil('noter', ['genre' => 'idee', 'titre' => 'Abonnement fleurs', 'contenu' => 'Un abonnement mensuel, idée du PDG.']); $fin('tool_use'); exit; }
+if (str_contains($texteUser, 'mission cockpit')) { $outil('lancer_mission', ['titre' => 'Lire le cockpit', 'consigne' => 'Lire le cockpit', 'sous_taches' => [['titre' => 'Magasins', 'consigne' => 'lis le cockpit : la liste des magasins'], ['titre' => 'Encore', 'consigne' => 'lis le cockpit : la liste, encore']]]); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'mission')) { $outil('lancer_mission', ['titre' => 'Vérifier les dépôts', 'consigne' => 'Tout vérifier', 'sous_taches' => [['titre' => 'A', 'consigne' => 'regarde A'], ['titre' => 'B', 'consigne' => 'regarde B']]]); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'brefs')) { $outil('affiner_caractere', ['type' => 'caractere', 'cle' => 'oral', 'texte' => 'Une phrase au plus.', 'raison' => 'le PDG a dit : sois plus bref']); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'refus')) { $fin('refusal'); exit; }
@@ -143,6 +151,12 @@ if (str_contains($texteUser, 'site public')) { $outil('landing_lire', ['route' =
 if (str_contains($texteUser, 'ouvre le coffre')) { $outil('cockpit_lire', ['chemin' => '/coffre/documents']); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'lis la formation')) { $outil('formation_lire', ['chemin' => '/formation/sop/liste']); $fin('tool_use'); exit; }
 if (str_contains($texteUser, 'écris la SOP')) { $outil('formation_ecrire', ['methode' => 'POST', 'chemin' => '/formation/sop/fiche', 'corps' => ['titre' => 'Ouvrir la caisse'], 'pourquoi' => 'nouvelle SOP caisse']); $fin('tool_use'); exit; }
+// Une affiche A4 au design system (tests/isolement.php) : sa palette, une famille générique, le logo foncé.
+if (str_contains($texteUser, "fais l'affiche")) {
+    $outil('preparer_affiche', ['titre' => 'Fermé lundi', 'visuel' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1754"><rect width="1240" height="1754" fill="#F5EFE4"/>'
+        . '<text x="620" y="700" text-anchor="middle" font-family="sans-serif" font-size="110" fill="#8D1D2C">FERMÉ</text><image href="logo-fonce" x="470" y="1560" width="300" height="51"/></svg>']);
+    $fin('tool_use'); exit;
+}
 if (str_contains($texteUser, 'supprime la compétence')) { $outil('formation_ecrire', ['methode' => 'DELETE', 'chemin' => '/formation/competences/12', 'pourquoi' => 'compétence en double']); $fin('tool_use'); exit; }
 $texte('[[salut]] Salut chef ! Moteurs chauds.');
 $fin('end_turn');

@@ -342,11 +342,12 @@ ok('… sa leçon : « proposition inconnue » à valider, sans effet à refuser
 [$c2, $j2] = $admin(['op' => 'ctrl_ponderation', 'id' => $ctl1, 'poids' => 5, 'haut' => 100, 'bas' => 50]);
 [$c2x, $j2x] = $admin(['op' => 'ctrl_ponderation', 'id' => 999999, 'poids' => 5, 'haut' => 100, 'bas' => 50]);
 [$c3, $j3] = $admin(['op' => 'controle', 'id' => $ctl1, 'question' => 'Repris par le client 2 ?'] + $ctlChamps);
+[$c3x, $j3x] = $admin(['op' => 'controle', 'id' => 999999, 'question' => 'Repris par le client 2 ?'] + $ctlChamps);
 $admin(['op' => 'controle_supprimer', 'id' => $ctl1]);
 ok('… son contrôle : « contrôle inconnu » à tester (404), à pondérer ou à réécrire (422), comme un contrôle absent ; il n\'est pas supprimé',
     $c === 404 && $j === $jx && ($j['erreur'] ?? '') === 'contrôle inconnu' && $c2 === 422 && $j2 === $j2x && ($j2['erreur'] ?? '') === 'contrôle inconnu'
-    && $c3 === 422 && ($j3['erreur'] ?? '') === 'contrôle inconnu'
-    && tr_val_brut('SELECT question FROM ai_tro_controles WHERE id = ?', [$ctl1]) === 'Contrôle du client 1 ?', json_encode([$j, $jx, $j2, $j2x, $j3]));
+    && $c3 === 422 && $c3x === 422 && $j3 === $j3x && ($j3['erreur'] ?? '') === 'contrôle inconnu'
+    && tr_val_brut('SELECT question FROM ai_tro_controles WHERE id = ?', [$ctl1]) === 'Contrôle du client 1 ?', json_encode([$j, $jx, $j2, $j2x, $j3, $j3x]));
 [$c, $j] = $http('GET', 'admin.php', null, $cookie2);
 $activite = array_column((array) ($j['activite'] ?? []), 'texte');
 ok('le back office du client 2 : ni les personnes, ni les contrôles, ni les leçons, ni l\'activité du client 1 ; la jointure tient le client des deux côtés',
@@ -580,7 +581,8 @@ ok('… sans client fixé : refusé (« aucun client »), jamais un dossier comm
 $jpeg = (function (): string { $im = imagecreatetruecolor(64, 48); imagefill($im, 0, 0, imagecolorallocate($im, 200, 160, 120)); ob_start(); imagejpeg($im); return 'data:image/jpeg;base64,' . base64_encode((string) ob_get_clean()); })();
 // (tr_photo_ranger rend [chemin relatif, type] : le message garde le chemin relatif, photos/…, lu dans les données du client)
 [$photo] = tr_photo_ranger($jpeg);
-ok('photo rangée chez son client', str_contains(tr_donnees() . '/' . $photo, '/clients/1/photos/') && is_file("$don/clients/1/$photo") && !is_file("$don/$photo"), $photo);
+ok('photo rangée chez son client', preg_match('#^photos/[^/]+$#', $photo) === 1 && is_file("$don/clients/1/$photo")
+    && !is_file("$don/clients/2/$photo") && !is_file("$don/$photo"), $photo);
 $bloc = fn() => tr_messages_photos([(object) ['role' => 'user', 'content' => [(object) ['type' => 'image', 'tr_photo' => $photo, 'media_type' => 'image/jpeg'], (object) ['type' => 'text', 'text' => 'regarde']]]])[0]->content[0];
 $chez1 = $bloc();
 tr_client_fixer(2);

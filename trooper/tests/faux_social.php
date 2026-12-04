@@ -4,13 +4,14 @@
 // notée dans FAUX_SOCIAL_ETAT.jsonl (méthode, adresse, jeton, cookie, autre identité).
 // Servi à la racine (tests/e2e_trooper.php) ou sous /api/v1/social et /api/v1/marketing (tests/e2e_connexions.php) :
 // le préfixe est retiré avant de router. Il EXIGE le jeton de Trooper (X-Trooper-Jeton), sauf pour son public : le
-// catalogue du design system (extrait de tests/ds-catalogue.js) et ses images (PNG dessinés ici).
+// catalogue du design system (extrait de tests/ds-catalogue.js, ou le fichier FAUX_SOCIAL_DS : tests/isolement.php donne
+// à chaque client le sien) et ses images (PNG dessinés ici).
 $f = (string) getenv('FAUX_SOCIAL_ETAT');
 $autre = implode(' ', array_filter([$_SERVER['HTTP_AUTHORIZATION'] ?? '', $_SERVER['HTTP_X_SERVICE_TOKEN'] ?? '', $_SERVER['HTTP_X_MARKETING_SERVICE'] ?? '']));
 if ($f !== '') file_put_contents("$f.jsonl", json_encode(['methode' => $_SERVER['REQUEST_METHOD'], 'uri' => $_SERVER['REQUEST_URI'], 'jeton' => $_SERVER['HTTP_X_TROOPER_JETON'] ?? '',
     'cookie' => $_SERVER['HTTP_COOKIE'] ?? '', 'autre' => $autre]) . "\n", FILE_APPEND);
 $p = (string) preg_replace('#^/api/v1/(social|marketing)(?=/|$)#', '', (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
-if ($p === '/ds-catalogue.js') { header('Content-Type: text/javascript'); readfile(__DIR__ . '/ds-catalogue.js'); exit; }
+if ($p === '/ds-catalogue.js') { header('Content-Type: text/javascript'); readfile(getenv('FAUX_SOCIAL_DS') ?: __DIR__ . '/ds-catalogue.js'); exit; }
 if (preg_match('#^/img/[\w/.-]+\.png$#', $p)) {
     file_put_contents((string) getenv('FAUX_SOCIAL_ETAT') . '.img', $p . "\n", FILE_APPEND);
     $im = imagecreatetruecolor(300, 120); imagefill($im, 0, 0, imagecolorallocate($im, 245, 239, 228));
