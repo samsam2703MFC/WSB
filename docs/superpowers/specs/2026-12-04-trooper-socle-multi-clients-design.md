@@ -49,21 +49,31 @@ sait déjà.
    de consultant_BO s'arrête.
 6. Une **console de l'exploitant** Trooper : créer un client, ses sociétés, son
    dirigeant, son budget ; voir sa consommation ; suspendre ; accès support.
+7. **Quatre langues pour les écrans** : français, polonais, anglais,
+   néerlandais, pour les écrans de l'application, de la console et les SMS
+   (le texte français sert de clé, comme dans WSB). Chaque personne choisit
+   sa langue ; le client a une langue par défaut.
+8. **Un thème par client** : couleurs, polices, logo, nom et icône de
+   l'application installée. L'Atelier By garde exactement son apparence
+   d'aujourd'hui.
 
 **Non-objectifs (ce projet)**
 
-- **Le protocole TF Buddy ↔ Trooper** : c'est le projet suivant. Le socle lui
-  réserve sa place (un type de connexion), sans l'échange lui-même. En
-  attendant, le client n°1 lit TF Buddy à travers sa connexion au cockpit,
-  qui le lit déjà.
+- **Le protocole TF Buddy ↔ Trooper** : un projet à part. Le socle lui
+  réserve sa place (un type de connexion), sans l'échange lui-même. **Le
+  passage du client n°1 l'attend** (choix du PDG, 04/12) : sans lui, les
+  franchisés et les consultants perdraient leurs KPI et leurs commandes
+  dans Trooper, et le PDG la Médiathèque. Jusque-là, le Troop actuel
+  continue de servir.
 - La plateforme Trooper de WSB (vitrine, espace client `generique/trooper/`,
   module `agenci`) ne change pas ; son avenir à côté du socle se décidera
   plus tard.
 - Pas de nouvelle fonction pour les agents.
 - Pas de paiement : un budget par client, réglé par l'exploitant, et la
   consommation mesurée (comme Troop le fait déjà par personne).
-- Pas de traduction : écrans en français, textes écrits pour être traduits
-  ensuite (voir 7, question 2).
+- Pas de traduction de la voix ni des agents : Troop parle et écoute en
+  français, son caractère et ses postes restent en français (« \* 4 » = les
+  quatre langues pour les écrans, précisé par le PDG le 04/12).
 
 **Anti-objectifs (ce qui serait un échec même si « ça marche »)**
 
@@ -103,9 +113,23 @@ sait déjà.
   serveur demande un changement côté consultant_BO (5.4).
 - **Règle de consultant_BO** : les données de TF Buddy se lisent par son API,
   jamais en SQL.
-- **WSB** : un projet est installé par `wsm` avec sa base MySQL ; les écrans
-  suivent les règles du dépôt (pas de tiret cadratin, captures bureau
+- **WSB** : le dépôt est **public** (`serveur/README.md`). Le PDG accepte que
+  le code du socle y soit visible (04/12) : consignes aux agents, caractère
+  et postes par défaut, robot. Les données des clients (règles du PDG,
+  fiches validées, clés) sont en base, jamais dans git. Un projet `wsm`
+  ne sert que `projets/<nom>/site/`, dans le conteneur des boutiques
+  (`wsb-web`), qui n'a ni `rsvg-convert` ni de quoi lancer le cron et les
+  sous-agents de Troop, et renvoie `/<nom>/admin` vers la porte de WSB. Les
+  écrans suivent les règles du dépôt (pas de tiret cadratin, captures bureau
   1280 px et iPhone 13).
+- **Ce que Troop lit de TF Buddy sans passer par le cockpit** : les KPI et
+  les commandes des franchisés et consultants (`erp_mes_magasins`, avec le
+  jeton ERP de la personne, obtenu à sa connexion) et la Médiathèque
+  (`mediatheque_erp`, avec le jeton admin du cockpit lu dans
+  `ceo_app_setting`). Avec la connexion par SMS, ces jetons n'existent plus.
+- **Le module Marketing** (dépôt `marketing`, séparé) est appelé en local
+  avec un fichier de jeton et le jeton de service du groupe ; le design system
+  des visuels et le module Social en dépendent.
 
 ## 4. Approches envisagées
 
@@ -128,9 +152,14 @@ sait déjà.
   franchisé, comme aujourd'hui « PDG, consultant, franchisé »), ses sociétés
   et magasins, ses fonctions en plus ou en moins, son budget. Un même numéro
   peut appartenir à plusieurs clients et choisit à la connexion.
-- **Ses postes** : le catalogue des 12 métiers reste commun (version 0 dans le
-  code) ; fiches validées, leçons, savoir-faire, contrôles, humeurs et
-  activation sont propres à chaque client.
+- **Ses postes** : le catalogue des 12 métiers reste commun ; fiches
+  validées, leçons, savoir-faire, contrôles, humeurs et activation sont
+  propres à chaque client. La version 0 d'aujourd'hui est écrite pour un
+  réseau de franchise sur le cockpit (environ 200 routes du cockpit citées) :
+  elle devient la version validée du client n°1. Le socle reçoit une version 0
+  neutre, chaque partie liée à une connexion, rédigée au lot 4 et validée par
+  le PDG. Les nouveaux clients partent d'elle. Cible : les réseaux de
+  franchise d'abord (profils dirigeant, consultant, franchisé, magasins).
 - **Son caractère** : les règles de Troop, propres à chaque client, partant
   d'un modèle commun.
 - **L'exploitant** : l'équipe Trooper, dans sa console (5.6).
@@ -164,11 +193,13 @@ pas cette connexion ne voit pas l'outil, et ses postes ne le citent pas.
   Réservé dans ce projet, construit au projet suivant.
 - **Saisie à la main** : pour tout autre système. Le client donne l'adresse
   du Swagger ou de l'OpenAPI, l'URL de base, l'authentification et la clé ;
-  il choisit les opérations permises et les postes qui y ont droit. Lecture
-  tout de suite, écriture seulement après confirmation à l'écran. La logique
-  reprend celle de WSB (`agenci_api.php` : lecture du Swagger, clé chiffrée,
-  transport protégé, adresses privées refusées, réponses masquées), recopiée
-  dans le socle.
+  il choisit les opérations permises. Chaque connexion devient une
+  **fonction** que le dirigeant donne par profil ou par personne, comme les
+  fonctions de Troop aujourd'hui ; le poste reste une façon de parler, pas un
+  droit. Lecture tout de suite ; une écriture est confirmée à l'écran par la
+  personne qui l'a demandée. La logique reprend celle de WSB
+  (`agenci_api.php` : lecture du Swagger, clé chiffrée, transport protégé,
+  adresses privées refusées, réponses masquées), recopiée dans le socle.
 - **Les applications du groupe**, pour les clients qui en ont : cockpit
   (lecture, plus la Formation en écriture), module Marketing, site Landing,
   module Social, GitHub. Chacune avec son adresse et son jeton de service,
@@ -176,6 +207,9 @@ pas cette connexion ne voit pas l'outil, et ses postes ne le citent pas.
   **Côté consultant_BO**, il faut que l'API du cockpit (`/api/cockpit/…`,
   `/formation/api/cockpit/…`) accepte un jeton de service réservé à Trooper,
   avec les mêmes routes fermées qu'aujourd'hui (`TR_COCKPIT_INTERDITS`).
+  **Côté dépôt `marketing`**, de même : le module Marketing et le module
+  Social acceptent un jeton réservé à Trooper, en HTTPS. Le jeton de service
+  du groupe ne sort pas du serveur du cockpit.
 
 ### 5.5 Ce qui sort du code et devient donnée du client
 
@@ -185,6 +219,10 @@ pas cette connexion ne voit pas l'outil, et ses postes ne le citent pas.
 - Les dépôts GitHub et leurs jetons.
 - Les règles dictées par le PDG, les contrôles de départ, les numéros des
   dirigeants.
+- Le thème : couleurs, polices, logo, nom et icône de l'application ; les
+  graphiques et les visuels le suivent. Un thème Trooper neutre sert aux
+  nouveaux clients tant qu'ils n'ont pas le leur, et à la console de
+  l'exploitant.
 - L'objectif du jour du salut : seulement si le client a une connexion qui le
   donne (le cockpit pour le client n°1), sinon le salut s'en passe.
 
@@ -192,8 +230,14 @@ pas cette connexion ne voit pas l'outil, et ses postes ne le citent pas.
 
 - **Anthropic, ElevenLabs, SMSAPI** : les comptes de Trooper. La consommation
   est comptée par client (Troop sait déjà la compter par personne et par
-  modèle) ; chaque client a un budget mensuel, au-delà les demandes sont
-  refusées avec un message clair.
+  modèle) ; chaque client a un budget mensuel qui couvre Claude, la voix et
+  les SMS de connexion. Au-delà, les demandes sont refusées avec un message
+  clair. Les plafonds du jour de Troop (PDG, réseau, audit) restent, à
+  l'intérieur de ce budget.
+- **Les SMS métier** (envoyer un SMS, alertes des contrôles aux franchisés)
+  partent du compte SMSAPI du client, saisi comme une connexion, avec son
+  nom d'expéditeur ; pour le client n°1, la clé d'aujourd'hui. Sans ce
+  compte, la fonction n'apparaît pas.
 - **Clés** : chiffrées, avec une clé hors de la base ; jamais renvoyées au
   navigateur. Celles d'un client (connexions, GitHub) ne servent qu'à lui.
 - **Console de l'exploitant** : créer un client, ses sociétés et son premier
@@ -208,8 +252,8 @@ pas cette connexion ne voit pas l'outil, et ses postes ne le citent pas.
 2. Une **copie à blanc** : toutes les lignes `ai_tro_*` de la base du cockpit
    et le dossier de données vont dans le socle, au client n°1 ; on compare les
    comptes de lignes, on rejoue des questions anciennes.
-3. Les connexions du client n°1 sont réglées (cockpit, Marketing, Social,
-   Landing, GitHub) ; les clés passent de serveur à serveur, jamais par git
+3. Les connexions du client n°1 sont réglées (TF Buddy par le protocole,
+   cockpit, Marketing, Social, Landing, GitHub, SMSAPI) ; les clés passent de serveur à serveur, jamais par git
    ni par une conversation.
 4. Le PDG essaie la nouvelle adresse et dit si c'est bon.
 5. **Bascule** : copie finale, `/trooper/` sur le serveur du cockpit renvoie
@@ -218,7 +262,15 @@ pas cette connexion ne voit pas l'outil, et ses postes ne le citent pas.
    L'application installée sur les téléphones est à réinstaller (nouvelle
    adresse).
 
-### 5.8 Vérification
+### 5.8 Où il tourne
+
+- **Son propre conteneur**, avec son image (PHP, `rsvg-convert`, le cron,
+  les sous-agents) et sa base, à côté des boutiques mais séparé d'elles ;
+  son propre déploiement. L'outillage `wsm` et le conteneur `wsb-web`, qui
+  servent les boutiques en ligne, ne changent pas.
+- Sa propre connexion et son propre back office : rien sous la porte de WSB.
+
+### 5.9 Vérification
 
 - Les tests actuels de Troop passent sur le socle (faux Claude, faux
   ElevenLabs, faux SMSAPI, vrais processus), plus les tests d'isolement à
@@ -231,24 +283,26 @@ pas cette connexion ne voit pas l'outil, et ses postes ne le citent pas.
 
 Chaque lot est livré seul (tests, captures, PR, accord du PDG) :
 
-1. **La sortie** : le code de Troop dans `WSB/trooper/`, installé comme projet
-   `wsm` avec sa base ; les appels au cockpit passent par HTTPS et un jeton
-   de service (et le changement côté consultant_BO) ; encore un seul client.
+1. **La sortie** : le code de Troop dans `WSB/trooper/`, dans son conteneur
+   (5.8) ; les appels au cockpit, au Marketing et au Social passent par HTTPS
+   et un jeton réservé à Trooper (avec les changements côté consultant_BO et
+   `marketing`) ; encore un seul client.
 2. **Le multi-clients** : le client partout, l'isolement et ses tests,
    réglages et fichiers par client, les constantes de 5.5 changées en données.
-3. **La connexion par SMS et la console de l'exploitant.**
+3. **La connexion par SMS, la console de l'exploitant, les quatre langues et
+   le thème par client** (écrans existants traduits, thème de L'Atelier By
+   identique à aujourd'hui).
 4. **Les connexions** : saisie à la main, applications du groupe, outils
    filtrés selon les connexions du client, place réservée à TF Buddy.
-5. **Le passage du client n°1** (5.7).
+Puis, projet à part : **le protocole TF Buddy ↔ Trooper**, et son type de
+connexion dans le socle.
 
-Ensuite, projet à part : **le protocole TF Buddy ↔ Trooper**.
+5. **Le passage du client n°1** (5.7), une fois le protocole en service.
 
 ## 7. Questions ouvertes
 
-1. Le domaine (ou l'adresse) où le socle tournera.
-2. « \* 4 » dans un message du PDG : sens à confirmer. Lu, à défaut, comme
-   « les quatre langues » (français, polonais, anglais, néerlandais, comme la
-   plateforme de WSB) ; si c'est cela, la traduction entre dans ce projet.
+1. Le domaine (ou l'adresse) où le socle tournera : à donner avant la mise
+   en ligne du lot 1 ; il ne change pas le plan.
 
 ## 8. Laissé au constructeur
 
@@ -257,4 +311,6 @@ Ensuite, projet à part : **le protocole TF Buddy ↔ Trooper**.
 - Le format de la copie à blanc et de la copie finale.
 - Le découpage du code recopié de WSB (SMS, connexions à la main) dans le
   socle.
-- Les textes des écrans et des messages.
+- Les textes des écrans et des messages, et leurs traductions.
+- La façon de servir à chaque client le nom et l'icône de son application
+  installée.
