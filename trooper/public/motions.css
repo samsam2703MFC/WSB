@@ -1,0 +1,12 @@
+/* Mouvements de Troop — appliquer sur le conteneur du SVG */
+@keyframes trooper-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4%)}}
+@keyframes trooper-pace{0%,100%{transform:translateX(-35%) rotate(-4deg)}25%{transform:translateX(0) translateY(-3%) rotate(0)}50%{transform:translateX(35%) rotate(4deg)}75%{transform:translateX(0) translateY(-3%) rotate(0)}}
+@keyframes trooper-fidget{0%,100%{transform:translateX(-5%)}50%{transform:translateX(5%) translateY(-2%)}}
+@keyframes trooper-bounce{0%{transform:translateY(0) scaleY(.97)}100%{transform:translateY(-9%) scaleY(1.02)}}
+@keyframes trooper-sway{0%,100%{transform:translateX(-6%) rotate(-9deg)}50%{transform:translateX(6%) rotate(9deg)}}
+@keyframes trooper-shake{0%,100%{transform:translateX(-1.5%)}50%{transform:translateX(1.5%)}}
+@keyframes trooper-shakehard{0%,100%{transform:translate(-3%,1%) rotate(-2deg)}50%{transform:translate(3%,-1%) rotate(2deg)}}
+@keyframes trooper-shiver{0%,100%{transform:translateX(-1%)}50%{transform:translateX(1%)}}
+@keyframes trooper-wobble{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+@keyframes trooper-droop{0%,100%{transform:translateY(0)}50%{transform:translateY(3%) scaleY(.98)}}
+@keyframes trooper-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}

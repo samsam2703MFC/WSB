@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350">
+  <!-- MODÈLE « annonce » 4:5 (post Facebook) — repris de l'annonce de fermeture de Halle (30/11/2026), validée par le PDG.
+       Garde la structure, les tailles et les couleurs ; change les textes (néerlandais d'abord pour un magasin flamand,
+       sinon français seul) ; la façade = `illus` du magasin (landing_lire r=all, shops[].illus, sur https://atelierby.be/landing/),
+       détourée par #detourer. Un texte trop long : raccourcis-le, ne baisse pas la taille de plus de 15 %. -->
+  <rect width="1080" height="1350" fill="#F5EFE4"/>
+  <rect x="30" y="30" width="1020" height="1290" rx="12" fill="none" stroke="#8D1D2C" stroke-width="2"/>
+  <image href="logo-fonce" x="375" y="76" width="330" height="56"/>
+  <!-- le magasin -->
+  <text x="540" y="172" text-anchor="middle" font-family="Gotham Medium" font-size="17" letter-spacing="5.4" fill="#8D1D2C">HALLE</text>
+  <rect x="512" y="198" width="56" height="2" fill="#8D1D2C"/>
+  <!-- le message : la langue du magasin en grand, l'autre dessous -->
+  <text x="540" y="290" text-anchor="middle" font-family="GC VANK" font-size="66" fill="#8D1D2C">UITZONDERLIJK GESLOTEN</text>
+  <text x="540" y="340" text-anchor="middle" font-family="Gotham Light" font-size="32" fill="#8D1D2C">Exceptionnellement fermé</text>
+  <!-- le jour et la date -->
+  <text x="540" y="410" text-anchor="middle" font-family="Gotham Medium" font-size="19" letter-spacing="5.3" fill="#78554B">MAANDAG · LUNDI</text>
+  <text x="540" y="560" text-anchor="middle" font-family="Gotham Medium" font-size="176" letter-spacing="-3.5" fill="#8D1D2C">30.11</text>
+  <!-- la raison -->
+  <text x="540" y="626" text-anchor="middle" font-family="Gotham Light" font-size="25" fill="#232220">Wegens <tspan font-family="Gotham Medium">werken van Fluvius</tspan></text>
+  <text x="540" y="664" text-anchor="middle" font-family="Gotham Light" font-size="25" fill="#78554B">En raison de travaux de Fluvius</text>
+  <!-- le retour -->
+  <rect x="215" y="700" width="650" height="92" rx="10" fill="#F2C9A0"/>
+  <text x="540" y="738" text-anchor="middle" font-family="Gotham Light" font-size="22" fill="#6B4420"><tspan font-family="Gotham Medium">Dinsdag 1 december</tspan> zijn we er weer voor u</text>
+  <text x="540" y="772" text-anchor="middle" font-family="Gotham Light" font-size="22" fill="#6B4420">On vous retrouve dès le <tspan font-family="Gotham Medium">mardi 1er décembre</tspan></text>
+  <!-- le mot de la fin, manuscrit -->
+  <text x="540" y="842" text-anchor="middle" font-family="Playwrite DE VA Light" font-size="24" fill="#8D1D2C">Bedankt voor uw begrip · Merci de votre compréhension</text>
+  <!-- la façade du magasin (dessin du site), recadrée sur la vitrine -->
+  <svg x="60" y="880" width="960" height="351" viewBox="0 250 1448 530" preserveAspectRatio="xMidYMid slice">
+    <image href="https://atelierby.be/landing/img/uploads/ChatGPT-Image-10-mai-2026-15_47_49-1-cc6ecd-w1600.webp#detourer" x="0" y="0" width="1448" height="1086"/>
+  </svg>
+  <!-- l'adresse -->
+  <text x="540" y="1282" text-anchor="middle" font-family="Gotham Light" font-size="17" letter-spacing="1" fill="#78554B">Auguste Demaeghtlaan 227 · 1500 Halle<tspan dx="12" fill="#8D1D2C">|</tspan><tspan dx="12">+32 2 779 97 64</tspan><tspan dx="12" fill="#8D1D2C">|</tspan><tspan dx="12">atelierby.be</tspan></text>
+</svg>

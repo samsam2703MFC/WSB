@@ -1,0 +1,153 @@
+<?php
+// Le back office de Troop (29/11/2026, Sam : « un vrai back office avec qui a accès à quoi, tous les postes et
+// fonctions… complet et super paramétrable, avec les humeurs, les danses ») : /trooper/admin/. Le PDG seulement, et
+// toujours avec une vraie connexion (l'ERP, compte du siège, ou le mot de passe du siège du cockpit) : il contient les
+// noms et les téléphones des personnes.
+// GET : tout. POST {op, …} : ouverture, pdg, profils, personne, budget, poste, humeurs, danse, parametre.
+define('TR_PDG_SEUL', 1);
+define('TR_AUTH_REELLE', 1);
+require __DIR__ . '/_amorce.php';
+
+/** Les magasins du réseau (pour cocher ceux d'une personne) : la liste du cockpit, gardée une heure. */
+function tr_bo_magasins(): array {
+    $c = json_decode((string) tr_reglage('bo.magasins', ''), true);
+    if (is_array($c) && (int) ($c['le'] ?? 0) > time() - 3600) return $c['l'];
+    $l = [];
+    try {
+        [$code, $r] = tr_cockpit_api('GET', '/stores', [], null, 'cockpit', 20);
+        foreach ($code === 200 ? (json_decode($r, true) ?: []) : [] as $s)
+            if (is_array($s) && (int) ($s['id'] ?? 0) > 0) $l[] = ['id' => (int) $s['id'], 'nom' => (string) ($s['nom'] ?? ''), 'fr' => (string) ($s['fr'] ?? ''), 'ouvert' => ($s['status'] ?? '') === 'Ouvert'];
+    } catch (Throwable $e) { error_log('trooper bo magasins : ' . $e->getMessage()); }
+    if ($l) tr_reglage_ecrire('bo.magasins', json_encode(['le' => time(), 'l' => $l], JSON_UNESCAPED_UNICODE));
+    return $l;
+}
+
+tr_api(function () {
+    $in = tr_entree();
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        $op = (string) ($in['op'] ?? '');
+        try {
+            switch ($op) {
+                case 'ouverture': tr_reglage_ecrire('acces.ouvert', !empty($in['ouvert']) ? '1' : '0'); break;
+                case 'pdg': {
+                    $t = array_values(array_unique(array_filter(array_map('tr_telephone_normal', is_array($in['telephones'] ?? null) ? $in['telephones'] : explode(',', (string) ($in['telephones'] ?? ''))))));
+                    if (!$t) throw new InvalidArgumentException('au moins un téléphone de PDG (+32…)');
+                    $moi = tr_moi();
+                    if (($moi['telephone'] ?? '') !== '' && !in_array($moi['telephone'], $t, true)) throw new InvalidArgumentException('ton propre téléphone doit rester dans la liste (sinon tu perds l\'accès)');
+                    tr_reglage_ecrire('acces.pdg', implode(',', $t));
+                    break;
+                }
+                case 'profils': tr_profils_ecrire(is_array($in['profils'] ?? null) ? $in['profils'] : []); break;
+                case 'personne': $in['id'] = tr_personne_ecrire($in); break;
+                case 'budget': {
+                    foreach (['pdg' => 'budget.jour', 'audit' => 'budget.audit', 'reseau' => 'budget.reseau'] as $k => $cle) {
+                        if (!array_key_exists($k, $in)) continue;
+                        $v = str_replace(',', '.', trim((string) $in[$k]));
+                        if (!preg_match('/^\d{1,4}(\.\d{1,2})?$/', $v)) throw new InvalidArgumentException("$k : un montant en euros");
+                        tr_reglage_ecrire($cle, $v);
+                    }
+                    break;
+                }
+                case 'poste': tr_poste_ecrire((string) ($in['id'] ?? ''), $in); break;
+                // La fiche et la formation continue des postes (src/formation_postes.php).
+                case 'fiche': tr_savoir_ajouter((string) ($in['poste'] ?? ''), 'fiche', (string) ($in['champ'] ?? ''), (string) ($in['texte'] ?? ''), 'écrit au back office', 'pdg', null, true); break;
+                case 'fiche_origine': tr_fiche_origine((string) ($in['poste'] ?? ''), (string) ($in['champ'] ?? '')); break;
+                case 'lecon': tr_savoir_ajouter((string) ($in['poste'] ?? ''), 'lecon', '', (string) ($in['texte'] ?? ''), (string) ($in['raison'] ?? 'écrit au back office'), 'pdg', null, true, !empty($in['partage'])); break;
+                case 'savoir_valider': tr_savoir_valider((int) ($in['id'] ?? 0), isset($in['texte']) ? (string) $in['texte'] : null); break;
+                case 'savoir_refuser': tr_savoir_statut((int) ($in['id'] ?? 0), 'refuse'); break;
+                case 'savoir_retirer': tr_savoir_statut((int) ($in['id'] ?? 0), 'retire'); break;
+                case 'savoir_partage': tr_q('UPDATE ai_tro_savoir SET partage = ?, maj = ? WHERE id = ?', [!empty($in['partage']) ? 1 : 0, tr_maintenant(), (int) ($in['id'] ?? 0)]); break;
+                case 'savoir_revenir': tr_savoir_revenir((int) ($in['id'] ?? 0)); break;
+                // Les rapports des postes (src/rapports.php).
+                case 'rapport_cfg': tr_rapport_cfg_ecrire((string) ($in['poste'] ?? ''), $in); break;
+                case 'rapport_lancer': tr_rapport_lancer((string) ($in['poste'] ?? ''), 'demande'); break;
+                case 'rapport_blocs': tr_rapport_blocs_ecrire((string) ($in['poste'] ?? ''), is_array($in['blocs'] ?? null) ? $in['blocs'] : []); break;
+                // Les contrôles automatiques (src/controles_auto.php).
+                case 'controle': $GLOBALS['TR_CTRL_ID'] = tr_controle_ecrire($in);
+                    // son poids et ses points haut et bas (en % des magasins qui répondent oui), réglés avec lui
+                    if (isset($in['poids']) || isset($in['haut'])) tr_ctrl_ponderation_ecrire($GLOBALS['TR_CTRL_ID'], $in['poids'] ?? 1, $in['haut'] ?? 100, $in['bas'] ?? 80);
+                    if (isset($in['part']) && $in['part'] !== '' && !empty($in['actif'])) tr_poids_part((string) ($in['poste'] ?? ''), 'c:' . $GLOBALS['TR_CTRL_ID'], $in['part']);
+                    break;
+                case 'controle_tester': {
+                    $id = (int) ($in['id'] ?? 0); $c = null;
+                    foreach (tr_controles() as $x) if ($x['id'] === $id) $c = $x;
+                    if (!$c) tr_erreur('contrôle inconnu', 404);
+                    $GLOBALS['TR_CTRL_TEST'] = ['id' => $id, 'lignes' => tr_controle_verifier($c, false)];
+                    break;
+                }
+                case 'controle_supprimer': tr_q('DELETE FROM ai_tro_controles WHERE id = ?', [(int) ($in['id'] ?? 0)]); break;
+                case 'rapports_tous': $GLOBALS['TR_RAPPORTS_TOUS'] = tr_rapports_tous(); break;
+                case 'formation_auto': tr_reglage_ecrire('formation.auto_valider', !empty($in['auto']) ? '1' : '0'); break;
+                case 'reviser': {
+                    set_time_limit(300);
+                    try { $n = tr_poste_reviser((string) ($in['poste'] ?? '')); }
+                    catch (TrRefusApi $e) { tr_erreur(tr_erreur_lisible($e->getMessage()), 502); }
+                    catch (RuntimeException $e) { tr_erreur(tr_sans_secret($e->getMessage()), 502); }
+                    $GLOBALS['TR_REVISION'] = $n;
+                    break;
+                }
+                case 'humeurs': tr_humeurs_ecrire($in); break;
+                // les indicateurs d'un poste : ses demandes à l'API, seuil bas et haut, l'écart divisé par 5
+                // l'indicateur voyage dans « jauge » : son champ « op » (A ÷ B…) n'est pas l'opération du back office
+                case 'jauge': $GLOBALS['TR_JAUGE_ID'] = tr_jauge_ecrire((string) ($in['poste'] ?? ''), (is_array($in['jauge'] ?? null) ? $in['jauge'] : []) + ['id' => (string) ($in['id'] ?? '')]);
+                    if (isset($in['part']) && $in['part'] !== '') tr_poids_part((string) ($in['poste'] ?? ''), 'j:' . $GLOBALS['TR_JAUGE_ID'], $in['part']);   // sa part du score, en %
+                    break;
+                case 'part': tr_poids_part((string) ($in['poste'] ?? ''), (string) ($in['cle'] ?? ''), $in['part'] ?? null); break;
+                case 'jauge_essai': $GLOBALS['TR_JAUGE_ESSAI'] = tr_jauge_essai(is_array($in['jauge'] ?? null) ? $in['jauge'] : []); break;   // l'assistant : rien n'est enregistré
+                case 'jauge_supprimer': tr_jauge_supprimer((string) ($in['poste'] ?? ''), (string) ($in['id'] ?? '')); break;
+                case 'jauge_origine': tr_jauges_origine((string) ($in['poste'] ?? '')); break;
+                case 'echelle': tr_echelle_ecrire((string) ($in['poste'] ?? ''), is_array($in['echelle'] ?? null) ? $in['echelle'] : []); break;   // H1 → H5 : de, à, le ton
+                case 'ctrl_ponderation': tr_ctrl_ponderation_ecrire((int) ($in['id'] ?? 0), $in['poids'] ?? null, $in['haut'] ?? null, $in['bas'] ?? null); break;
+                case 'jauge_mesurer': {
+                    $role = (string) ($in['poste'] ?? '');
+                    if ($role === 'tous') { foreach (array_keys(TR_ROLES) as $r) tr_jauge_mesurer($r, true); }
+                    elseif (!isset(TR_ROLES[$role])) throw new InvalidArgumentException('poste inconnu');
+                    elseif (tr_jauge_mesurer($role, true) === null) throw new InvalidArgumentException('ce poste n\'a pas d\'indicateur');
+                    break;
+                }
+                case 'danse': tr_danse_ecrire(array_intersect_key($in, TR_DANSE_DEFAUT)); break;
+                case 'parametre': {
+                    $cle = (string) ($in['cle'] ?? '');
+                    if (!in_array($cle, ['humour', 'franchise', 'concision', 'autonomie'], true)) throw new InvalidArgumentException('réglage inconnu');
+                    $v = (string) (int) ($in['valeur'] ?? -1);
+                    if ((int) $v < 0 || (int) $v > 100) throw new InvalidArgumentException('de 0 à 100');
+                    tr_regle_ecrire('parametre', $cle, $v, 'pdg', 'back office');
+                    break;
+                }
+                default: tr_erreur('opération inconnue');
+            }
+        } catch (InvalidArgumentException $e) { tr_erreur($e->getMessage(), 422); }
+    }
+    $parametres = array_column(tr_tous("SELECT cle, texte FROM ai_tro_regles WHERE type = 'parametre'"), 'texte', 'cle');
+    tr_json([
+        'moi' => tr_moi_public(),
+        'acces' => tr_acces_etat() + ['pdg_telephones' => tr_pdg_telephones()],
+        'postes' => tr_postes_bo(),
+        'formation' => tr_postes_formation(),
+        'fiche_champs' => TR_FICHE_CHAMPS,
+        'fiche_partagee' => TR_FICHE_PARTAGEE,
+        'formation_auto' => tr_formation_auto(),
+        'rapports' => tr_rapports_bo(),
+        'rapports_tous' => $GLOBALS['TR_RAPPORTS_TOUS'] ?? null,
+        'frequences' => TR_RAPPORT_FREQUENCES,
+        'blocs_cockpit' => TR_BLOCS_COCKPIT,
+        'blocs_kpi' => TR_BLOCS_KPI,
+        'controles' => (function () { tr_controles_graine(); return tr_controles(); })(),
+        'ctrl' => ['sources' => TR_CTRL_SOURCES, 'operateurs' => TR_CTRL_OPERATEURS, 'actions' => TR_CTRL_ACTIONS, 'destinataires' => TR_CTRL_DESTINATAIRES],
+        'controle_test' => $GLOBALS['TR_CTRL_TEST'] ?? null, 'controle_id' => $GLOBALS['TR_CTRL_ID'] ?? null,
+        'revision' => $GLOBALS['TR_REVISION'] ?? null,
+        'humeurs' => tr_humeurs(),
+        'jauges' => tr_jauges_bo(),
+        'jauge_sources' => TR_JAUGE_SOURCES, 'jauge_agregats' => TR_JAUGE_AGREGATS, 'jauge_types' => TR_JAUGE_TYPES,
+        'jauge_id' => $GLOBALS['TR_JAUGE_ID'] ?? null, 'jauge_essai' => $GLOBALS['TR_JAUGE_ESSAI'] ?? null,
+        'jauge_ops' => TR_JAUGE_OPS, 'jauge_bibliotheque' => TR_JAUGE_BIBLIOTHEQUE,
+        // la bibliothèque complète : les lectures du cockpit (son routeur) et du Social
+        'api_bibliotheque' => ['cockpit' => tr_api_bibliotheque(), 'social' => TR_SOCIAL_BIBLIOTHEQUE],
+        'danse' => tr_danse_cfg(),
+        'danses' => TR_DANSES,
+        'parametres' => array_intersect_key($parametres, array_flip(['humour', 'franchise', 'concision', 'autonomie'])),
+        'magasins' => tr_cockpit() ? tr_bo_magasins() : [],
+        'activite' => tr_tous("SELECT q.id, q.texte, q.statut, q.cree, q.personne_id, p.nom, p.profil FROM ai_tro_questions q JOIN ai_tro_personnes p ON p.id = q.personne_id
+            WHERE q.personne_id > 0 AND p.profil <> 'pdg' ORDER BY q.id DESC LIMIT 40"),
+    ]);
+});

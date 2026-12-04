@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F6F3EF">
+<title>Troop · Back office</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../troop-32.png">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header class="barre">
+  <a class="marque" href="../"><img src="../troop-32.png" alt="">Troop <span>Back office</span></a>
+  <span id="qui" class="qui"></span>
+</header>
+<div class="cadre">
+  <nav id="menu" class="menu rail" aria-label="Sections">
+    <span class="groupe">Qui</span>
+    <button data-s="acces" class="on">Accès</button>
+    <button data-s="personnes">Personnes</button>
+    <button data-s="budget">Budget</button>
+    <span class="groupe">Les postes</span>
+    <button data-s="postes">Tous les postes</button>
+    <button data-s="rapports">Tous les rapports</button>
+    <span class="groupe">Troop</span>
+    <button data-s="humeurs">Humeurs</button>
+    <button data-s="danses">Danses</button>
+    <a class="rail-lien" href="../#reglages">Réglages de Troop ›</a>
+    <span class="groupe">Suivi</span>
+    <button data-s="activite">Activité</button>
+    <a class="retour-troop" href="../">‹ Retour à Troop</a>
+  </nav>
+  <nav id="bande-postes" class="bande-postes" aria-label="Les postes"></nav>
+  <main id="corps" class="corps"><p class="vide">Chargement…</p></main>
+</div>
+<div id="toast" class="toast" role="status"></div>
+<script src="admin.js" defer></script>
+</body>
+</html>

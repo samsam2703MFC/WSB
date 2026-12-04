@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350">
+  <!-- MODÈLE « produit » 4:5 (post Facebook d'un produit, d'une offre) — même famille que l'annonce de Halle : fond Crème, cadre
+       Ruby, logo en haut, un titre Vank, une touche manuscrite, le produit en grand et DÉTOURÉ, le prix dans la pastille Ruby.
+       Le produit : sa PHOTO du webshop (landing_lire r=all : catalog → products[].image, *.r2.dev ; avec son prix, ses
+       accroches hook_fr / hook_nl) suivie de #detourer (son fond gris disparaît : jamais de rectangle gris posé sur le crème),
+       ou une photo de la Médiathèque (erp-media:<id>#detourer). Les dessins au trait (ds-p-…, img/products/…png) : petits, en
+       décor, jamais le sujet. Change les textes ; garde tailles, marges et couleurs. -->
+  <rect width="1080" height="1350" fill="#F5EFE4"/>
+  <rect x="30" y="30" width="1020" height="1290" rx="12" fill="none" stroke="#8D1D2C" stroke-width="2"/>
+  <image href="logo-fonce" x="375" y="76" width="330" height="56"/>
+  <rect x="512" y="172" width="56" height="2" fill="#8D1D2C"/>
+  <!-- l'accroche, manuscrite -->
+  <text x="540" y="246" text-anchor="middle" font-family="Playwrite DE VA Light" font-size="34" fill="#8D1D2C">Fait main, chaque matin</text>
+  <!-- le titre -->
+  <text x="540" y="352" text-anchor="middle" font-family="GC VANK" font-size="96" fill="#8D1D2C">LE CROISSANT</text>
+  <text x="540" y="404" text-anchor="middle" font-family="Gotham Light" font-size="30" fill="#232220">Le classique, feuilleté et doré</text>
+  <!-- le produit, en grand -->
+  <image href="https://pub-fc35ffe3a6ef44d0a562b4776c00e211.r2.dev/webshop/products/1610006/5d0612168d974dc0bc4ae76910ccada0.webp#detourer" x="60" y="390" width="960" height="800" preserveAspectRatio="xMidYMid meet"/>
+  <!-- le prix : la pastille Ruby du design system -->
+  <g transform="rotate(-8 860 500)">
+    <circle cx="860" cy="500" r="96" fill="#8D1D2C"/>
+    <text x="860" y="521" text-anchor="middle" font-family="GC VANK" font-size="60" fill="#FFFFFF">1,70 €</text>
+  </g>
+  <!-- l'invitation -->
+  <rect x="290" y="1140" width="500" height="70" rx="10" fill="#F2C9A0"/>
+  <text x="540" y="1184" text-anchor="middle" font-family="Gotham Medium" font-size="22" letter-spacing="1.3" fill="#6B4420">DANS TOUS NOS MAGASINS</text>
+  <text x="540" y="1282" text-anchor="middle" font-family="Gotham Light" font-size="17" letter-spacing="1" fill="#78554B">atelierby.be<tspan dx="12" fill="#8D1D2C">|</tspan><tspan dx="12">sucré · salé · à emporter</tspan></text>
+</svg>

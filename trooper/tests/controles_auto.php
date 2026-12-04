@@ -1,0 +1,112 @@
+<?php
+// ============================================================================
+//  Trooper — les contrôles automatiques (29/11/2026, Sam : « certaines questions ont une API spécifique, avec un si oui
+//  et un si non ; la réponse peut être une notification, ou un SMS »). Faux cockpit, faux SMSAPI, SQLite.
+//      php trooper/tests/controles_auto.php
+// ============================================================================
+declare(strict_types=1);
+
+$ok = 0; $ko = 0;
+function ok(string $quoi, bool $vrai, string $detail = ''): void {
+    global $ok, $ko;
+    if ($vrai) { $ok++; echo "  ✓ $quoi\n"; } else { $ko++; echo "  ✗ $quoi" . ($detail !== '' ? " — $detail" : '') . "\n"; }
+}
+$tmp = sys_get_temp_dir() . '/trooper-ctrl-' . getmypid();
+@mkdir("$tmp/donnees", 0770, true);
+file_put_contents("$tmp/config.php", "<?php return ['dsn' => 'sqlite:$tmp/t.sqlite', 'user' => '', 'pass' => '', 'donnees' => '$tmp/donnees', 'boutiques' => '$tmp/aucune'];\n");
+[$pk, $ps] = [18995, 18996];
+putenv("TROOPER_CONFIG=$tmp/config.php");
+putenv("TROOPER_COCKPIT_URL=http://127.0.0.1:$pk");
+putenv("FAUX_COCKPIT_JOURNAL=$tmp/cockpit.jsonl");
+putenv("TROOPER_SMSAPI_URL=http://127.0.0.1:$ps");
+putenv("FAUX_SMS_JOURNAL=$tmp/sms.jsonl");
+putenv('TROOPER_SANS_SYNCHRO_AUTO=1');
+$log = fn($n) => [1 => ['file', "$tmp/$n.log", 'a'], 2 => ['file', "$tmp/$n.log", 'a']];
+$fck = proc_open([PHP_BINARY, '-S', "127.0.0.1:$pk", __DIR__ . '/faux_cockpit.php'], $log('ck'), $x1, null, null);
+$sms = proc_open([PHP_BINARY, '-S', "127.0.0.1:$ps", __DIR__ . '/faux_smsapi.php'], $log('sms'), $x2, null, null);
+register_shutdown_function(function () use ($fck, $sms, $tmp) { proc_terminate($fck); proc_terminate($sms); exec('rm -rf ' . escapeshellarg($tmp)); });
+usleep(600000);
+require dirname(__DIR__) . '/src/tout.php';
+tr_reglage_ecrire('sms.smsapi_cle', 'sms-test-jeton-factice-1234567890', true);
+tr_reglage_ecrire('acces.pdg', '+32470000001');
+$fr = tr_personne_ecrire(['nom' => 'Franchisé Waterloo', 'telephone' => '+32470000014', 'profil' => 'franchise', 'magasins' => [['id' => 14, 'nom' => 'Waterloo']], 'actif' => true]);
+$sms = fn() => is_file("$tmp/sms.jsonl") ? array_map(fn($l) => json_decode($l, true), file("$tmp/sms.jsonl", FILE_IGNORE_NEW_LINES)) : [];
+
+echo "Lire une réponse, juger\n";
+$d = ['semaines' => [['tickets' => 5], ['tickets' => 9]], 'items' => [1, 2, 3], 'total' => ['ca' => '1200.5']];
+ok('chemins : a.b, dernier, premier, # (combien), absent = null', tr_ctrl_lire($d, 'semaines.dernier.tickets') === 9 && tr_ctrl_lire($d, 'semaines.premier.tickets') === 5
+    && tr_ctrl_lire($d, 'items.#') === 3 && tr_ctrl_lire($d, 'total.ca') === '1200.5' && tr_ctrl_lire($d, 'total.marge') === null);
+ok('règles : ≥, <, =, ≠, vide, non vide, contient ; valeur absente = ❓', tr_ctrl_juger(9, '>=', '9') === true && tr_ctrl_juger('1200.5', '<', '1000') === false
+    && tr_ctrl_juger('fait', '=', 'fait') && tr_ctrl_juger(3, '!=', '4') && tr_ctrl_juger([], 'vide', '') && tr_ctrl_juger([1], 'non_vide', '')
+    && tr_ctrl_juger('Photos en retard', 'contient', 'retard') && tr_ctrl_juger(null, '>=', '1') === null);
+
+echo "Régler un contrôle\n";
+$refus = function (array $in): bool { try { tr_controle_ecrire($in); return false; } catch (InvalidArgumentException $e) { return true; } };
+$base = ['poste' => 'specialiste-marketing', 'question' => 'Le trafic de la semaine dépasse-t-il 1 000 clients ?', 'source' => 'cockpit',
+    'chemin' => '/ventes/semaines?shop={shop}&vue=semaine&n=2', 'champ' => 'semaines.dernier.tickets', 'operateur' => '>=', 'valeur' => '1000', 'heure' => '18:00', 'actif' => true,
+    'si_oui_action' => 'notification', 'si_oui_dest' => 'pdg', 'si_oui_message' => '{magasin} : {valeur} clients, bravo.',
+    'si_non_action' => 'sms', 'si_non_dest' => 'franchise', 'si_non_message' => '{magasin} : {valeur} clients cette semaine, sous les 1 000. On en parle ?'];
+ok('refusés : une route fermée (coffre-fort), une règle inconnue, un SMS sans message, une heure fausse', $refus(['chemin' => '/coffre/cles'] + $base)
+    && $refus(['operateur' => '~'] + $base) && $refus(['si_non_message' => ''] + $base) && $refus(['heure' => '18h'] + $base));
+$id = tr_controle_ecrire($base);
+$c = tr_controles('specialiste-marketing')[0];
+ok('enregistré, actif, chaque jour à 18:00', $c['id'] === $id && $c['actif'] === 1 && $c['heure'] === '18:00');
+
+echo "Le tester (rien n'est envoyé)\n";
+$l = tr_controle_verifier($c, false);
+ok('magasin par magasin ({shop}) : Halle 1 200 → oui, Waterloo 800 → non', count($l) === 2 && $l[0]['magasin'] === 'Halle' && $l[0]['valeur'] === 1200 && $l[0]['oui'] === true
+    && $l[1]['magasin'] === 'Waterloo' && $l[1]['oui'] === false, json_encode($l, JSON_UNESCAPED_UNICODE));
+ok('… sans rien envoyer', $sms() === [] && !(int) tr_val("SELECT COUNT(*) FROM ai_tro_questions WHERE genre = 'alerte'"));
+
+echo "L'heure venue : si oui, si non\n";
+tr_maj('ai_tro_controles', $id, ['dernier_le' => null]);   // l'essai d'avant date la vérification à maintenant : après 18 h, elle passerait pour faite
+$r = tr_controles_echus(strtotime(date('Y-m-d') . ' 18:02'));
+ok('à 18:02 : vérifié', ($r[$id] ?? '') === '1 non sur 2', json_encode($r, JSON_UNESCAPED_UNICODE));
+$al = tr_un("SELECT * FROM ai_tro_questions WHERE genre = 'alerte'");
+ok('si oui (Halle) : une notification au PDG dans Troop, avec le message', $al && (int) $al['personne_id'] === 0 && $al['parole'] === 'Halle : 1200 clients, bravo.' && str_contains($al['texte'], 'Halle'));
+$s = $sms();
+ok('si non (Waterloo) : un SMS au franchisé du magasin, avec le message', count($s) === 1 && str_contains((string) ($s[0]['to'] ?? ''), '32470000014')
+    && ($s[0]['message'] ?? '') === 'Waterloo : 800 clients cette semaine, sous les 1 000. On en parle ?', json_encode($s, JSON_UNESCAPED_UNICODE));
+tr_controles_echus(strtotime(date('Y-m-d') . ' 18:30'));
+$l2 = tr_controle_verifier(tr_controles('specialiste-marketing')[0], true);
+ok('une fois par jour : ni second SMS ni seconde alerte', count($sms()) === 1 && (int) tr_val("SELECT COUNT(*) FROM ai_tro_questions WHERE genre = 'alerte'") === 1
+    && $l2[1]['action'] === 'déjà envoyé aujourd\'hui');
+ok('avant l\'heure : rien', tr_controles_echus(strtotime(date('Y-m-d', strtotime('+1 day')) . ' 17:00')) === []);
+
+echo "Notification au franchisé, avec le rapport\n";
+$id2 = tr_controle_ecrire(['question' => 'Le trafic tient-il au-dessus de 900 ?', 'valeur' => '900', 'heure' => '', 'si_oui_action' => 'rien', 'si_non_action' => 'notification', 'si_non_dest' => 'franchise',
+    'si_non_message' => '{magasin} : {valeur} clients.'] + $base);
+$t = tr_controles_tableau('specialiste-marketing');
+ok('le rapport du poste reçoit le tableau de ses contrôles (question, magasin, valeur, réponse, suite)', str_contains($t, '| Contrôle automatique | Magasin | Valeur | Réponse | Suite |')
+    && str_contains($t, '| Le trafic tient-il au-dessus de 900 ? | Waterloo | 800 | ❌ non | notification |'), $t);
+ok('la notification « au franchisé » arrive dans SES questions à lui', (int) tr_val("SELECT personne_id FROM ai_tro_questions WHERE genre = 'alerte' AND parole = 'Waterloo : 800 clients.'") === $fr);
+
+echo "Par Troop\n";
+[$txt, $err] = tr_outil_executer('creer_controle', (object) ['actif' => true, 'question' => 'Halle a-t-il plus de 1 100 clients ?', 'chemin' => '/ventes/semaines?shop=12&vue=semaine&n=2', 'valeur' => '1100'], []);
+ok('sans point haut ni point bas, Troop ne crée rien : il doit les demander au PDG', $err && str_contains($txt, 'DEMANDE'), $txt);
+[$txt, $err] = tr_outil_executer('creer_controle', (object) (['actif' => true, 'question' => 'Halle a-t-il plus de 1 100 clients ?', 'chemin' => '/ventes/semaines?shop=12&vue=semaine&n=2', 'valeur' => '1100', 'point_haut' => 100, 'point_bas' => 60] + $base), []);
+$c3 = tr_un('SELECT * FROM ai_tro_controles ORDER BY id DESC LIMIT 1');
+ok('« vérifie chaque jour… » : Troop crée le contrôle INACTIF (même s\'il le demande actif) et le teste sans rien envoyer', !$err && (int) $c3['actif'] === 0
+    && str_contains($txt, 'INACTIF') && str_contains($txt, 'Réseau : 1200 → oui') && count($sms()) === 1, $txt);
+ok('creer_controle est une fonction du siège (former_postes), pas d\'un franchisé', in_array('creer_controle', TR_FONCTIONS['former_postes'][2], true));
+
+echo "Les tâches : faites ? notées ? (les contrôles de départ)\n";
+tr_reglage_ecrire('controles.graine', null);
+tr_controles_graine();
+$g = tr_controles('controle-qualite');
+ok('posés une fois au contrôle qualité : tâches obligatoires faites, photos notées, photos rendues', count($g) === 3 && $g[0]['chemin'] === '/taches/classement?date={hier}' && $g[0]['actif'] === 1);
+tr_controles_graine();
+ok('… pas deux fois', count(tr_controles('controle-qualite')) === 3);
+$l = tr_controle_verifier($g[0], false);
+$appel = array_values(array_filter(array_map(fn($x) => json_decode($x, true)['uri'], file("$tmp/cockpit.jsonl", FILE_IGNORE_NEW_LINES)), fn($u) => str_contains($u, '/taches/classement')));
+ok('« les tâches d\'hier sont-elles faites ? » : GET /taches/classement?date=hier, Halle oui, Waterloo non (2 obligatoires manquées)', end($appel) === '/consulant_bo/api/cockpit/taches/classement?date=' . date('Y-m-d', strtotime('-1 day'))
+    && count($l) === 2 && $l[0]['oui'] === true && $l[1]['magasin'] === 'Waterloo' && $l[1]['valeur'] === 2 && $l[1]['oui'] === false && $l[1]['shop'] === 14, json_encode($l, JSON_UNESCAPED_UNICODE));
+$l = tr_controle_verifier($g[1], false);
+ok('« sont-elles notées ? » : les photos d\'hier à noter, comptées par magasin (Halle 0 → oui, Waterloo 2 → non ; avant-hier ignoré)', count($l) === 2
+    && $l[0]['magasin'] === 'Halle' && $l[0]['valeur'] === 0 && $l[0]['oui'] === true && $l[1]['valeur'] === 2 && $l[1]['oui'] === false, json_encode($l, JSON_UNESCAPED_UNICODE));
+$l = tr_controle_verifier($g[2], true);
+$al = tr_un("SELECT * FROM ai_tro_questions WHERE genre = 'alerte' AND texte LIKE '%rendues%'");
+ok('« rendues ? » : Waterloo, 1 photo jamais rendue → une notification au PDG', $al && $al['parole'] === 'Waterloo : 1 photo(s) de tâche d\'hier jamais rendue(s).' && (int) $al['personne_id'] === 0, json_encode($al, JSON_UNESCAPED_UNICODE));
+
+echo "\n$ok réussis, $ko échoués\n";
+exit($ko ? 1 : 0);

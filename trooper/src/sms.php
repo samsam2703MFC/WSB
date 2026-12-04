@@ -1,0 +1,97 @@
+<?php
+// ============================================================================
+//  Trooper — les SMS par SMSAPI (28/11/2026, Sam : « rajoute la possibilité
+//  d'envoyer des SMS via SMSAPI », jeton à ranger dans la table des clés de Troop).
+//
+//  Troop PRÉPARE un SMS (outil envoyer_sms) ; il ne part qu'après la confirmation
+//  du PDG à l'écran (ai_tro_actions, genre « sms »), comme une pull request.
+//  Jeton : la roue de Troop (Clé API → SMSAPI, réglage secret sms.smsapi_cle),
+//  sinon erp_cles « smsapi_token » (la clé SMSAPI commune du cockpit), sinon
+//  SMSAPI_TOKEN. Jamais renvoyé à la page ni à Claude. Mêmes plateformes et mêmes
+//  codes d'erreur que le client du cockpit (marketing/src/metadonnee.php, MdSms).
+// ============================================================================
+declare(strict_types=1);
+defined('TROOPER') || exit;
+
+const TR_SMS_PLATEFORMES = ['https://api.smsapi.com', 'https://api.smsapi.pl'];
+const TR_SMS_MAX = 918;   // 6 SMS concaténés
+
+/** [jeton, d'où il vient]. */
+function tr_cle_sms(): array {
+    $v = trim((string) tr_reglage('sms.smsapi_cle', ''));
+    if ($v !== '') return [$v, 'réglage de Troop'];
+    if (tr_cockpit() && function_exists('erpCle')) {
+        $v = trim((string) erpCle('smsapi_token'));
+        if ($v !== '') return [$v, 'erp_cles (smsapi_token)'];
+    }
+    $v = trim((string) getenv('SMSAPI_TOKEN'));
+    return $v !== '' ? [$v, 'variable SMSAPI_TOKEN'] : ['', ''];
+}
+
+/** Un numéro en chiffres internationaux (32476123456), ou null. « 0476… » prend l'indicatif du réglage sms.pays (32). */
+function tr_sms_numero(string $brut): ?string {
+    $b = trim($brut);
+    $plus = str_starts_with($b, '+');
+    $d = (string) preg_replace('/\D+/', '', $b);
+    if ($d === '') return null;
+    if (!$plus) {
+        if (str_starts_with($d, '00')) $d = substr($d, 2);
+        elseif (str_starts_with($d, '0')) $d = (string) tr_reglage('sms.pays', '32') . substr($d, 1);
+    }
+    return preg_match('/^[1-9]\d{7,14}$/', $d) ? $d : null;
+}
+
+/** Les plateformes à essayer : celle qui a marché la dernière fois d'abord (ou TROOPER_SMSAPI_URL, pour les tests). */
+function tr_sms_plateformes(): array {
+    $f = trim((string) getenv('TROOPER_SMSAPI_URL'));
+    if ($f !== '') return [rtrim($f, '/')];
+    $p = (string) tr_reglage('sms.plateforme', '');
+    return array_values(array_unique(array_merge($p !== '' ? [$p] : [], TR_SMS_PLATEFORMES)));
+}
+
+function tr_sms_erreur(int $code, $res, string $base): string {
+    $num = is_array($res) && isset($res['error']) ? (int) $res['error'] : 0;
+    $msg = is_array($res) ? (string) ($res['message'] ?? '') : '';
+    $aide = [101 => ' — jeton refusé : jeton OAuth avec la permission « sms », sur la bonne plateforme',
+        112 => ' — pays bloqué sur le compte SMSAPI (Limitation des pays d\'envoi)', 13 => ' — numéro refusé',
+        14 => ' — expéditeur refusé : nom non validé chez SMSAPI', 103 => ' — plus de crédit SMS'][$num] ?? '';
+    return 'SMSAPI ' . parse_url($base, PHP_URL_HOST) . ' : ' . ($num ? "($num) " : '') . ($msg !== '' ? $msg : ($code ? "HTTP $code" : 'injoignable')) . $aide;
+}
+
+/**
+ * Envoie un SMS. Rend ['id', 'a', 'plateforme', 'expediteur', 'points'] ; lève TrRefusApi sinon. Un jeton refusé (101)
+ * passe à l'autre plateforme ; un expéditeur refusé (14) repart sans expéditeur (le numéro par défaut du compte).
+ */
+function tr_sms_envoyer(string $numero, string $message): array {
+    [$jeton] = tr_cle_sms();
+    if ($jeton === '') throw new TrRefusApi('aucun jeton SMSAPI : Réglages de Troop → Clé API → SMSAPI', 401, 'cle');
+    $to = tr_sms_numero($numero);
+    if ($to === null) throw new TrRefusApi('numéro illisible : ' . $numero, 400, 'sms');
+    $message = trim($message);
+    if ($message === '' || mb_strlen($message) > TR_SMS_MAX) throw new TrRefusApi('message vide ou trop long (' . TR_SMS_MAX . ' caractères au plus)', 400, 'sms');
+    $exp = trim((string) tr_reglage('sms.expediteur', ''));
+    $froms = array_values(array_unique([$exp, '']));
+    $dernier = null;
+    foreach (tr_sms_plateformes() as $base) {
+        foreach ($froms as $from) {
+            $champs = ['to' => $to, 'message' => $message, 'encoding' => 'utf-8', 'format' => 'json'] + ($from !== '' ? ['from' => $from] : []);
+            $ch = curl_init($base . '/sms.do');
+            curl_setopt_array($ch, tr_curl_vivant() + [CURLOPT_POST => true, CURLOPT_POSTFIELDS => http_build_query($champs), CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $jeton], CURLOPT_TIMEOUT => 20, CURLOPT_CONNECTTIMEOUT => 6]);
+            $raw = curl_exec($ch); $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
+            $res = $raw === false ? null : json_decode((string) $raw, true);
+            if ($code >= 200 && $code < 300 && is_array($res) && !isset($res['error'])) {
+                $l0 = is_array($res['list'][0] ?? null) ? $res['list'][0] : [];
+                tr_reglage_ecrire('sms.plateforme', $base);
+                return ['id' => (string) ($l0['id'] ?? ''), 'a' => '+' . $to, 'plateforme' => (string) parse_url($base, PHP_URL_HOST),
+                    'expediteur' => $from, 'points' => isset($l0['points']) ? (float) $l0['points'] : null];
+            }
+            $dernier = [$code, $res, $base];
+            $err = is_array($res) ? (int) ($res['error'] ?? 0) : 0;
+            if ($err === 14) continue;                                   // expéditeur refusé : sans expéditeur
+            if ($err === 101 || ($code === 401 && !$err)) continue 2;     // jeton refusé ici : l'autre plateforme
+            throw new TrRefusApi(tr_sms_erreur($code, $res, $base), $code ?: 0, 'sms');
+        }
+    }
+    throw new TrRefusApi(tr_sms_erreur($dernier[0] ?? 0, $dernier[1] ?? null, $dernier[2] ?? TR_SMS_PLATEFORMES[0]), 401, 'sms');
+}

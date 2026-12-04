@@ -1,0 +1,210 @@
+<?php
+// ============================================================================
+//  Trooper — l'accès (29/11/2026, Sam : « je l'ouvre à moi, aux franchisés et aux consultants » ; connexion par
+//  l'ERP, budget au back office, périmètre réglé par personne) : profils, fonctions, budget, connexion, cloisonnement,
+//  back office, graphiques. Sans réseau : SQLite, faux ERP (faux_erp.php), faux Claude (faux_claude.php), vraies pages.
+//      php trooper/tests/acces.php
+// ============================================================================
+declare(strict_types=1);
+
+$ok = 0; $ko = 0;
+function ok(string $quoi, bool $vrai, string $detail = ''): void {
+    global $ok, $ko;
+    if ($vrai) { $ok++; echo "  ✓ $quoi\n"; } else { $ko++; echo "  ✗ $quoi" . ($detail !== '' ? " — $detail" : '') . "\n"; }
+}
+$tmp = sys_get_temp_dir() . '/trooper-acces-' . getmypid();
+@mkdir("$tmp/donnees", 0770, true);
+file_put_contents("$tmp/config.php", "<?php return ['dsn' => 'sqlite:$tmp/t.sqlite', 'user' => '', 'pass' => '', 'donnees' => '$tmp/donnees', 'boutiques' => '$tmp/aucune'];\n");
+$site = dirname(__DIR__) . '/public';
+[$pe, $ps, $pc] = [18941, 18942, 18943];
+putenv("TROOPER_CONFIG=$tmp/config.php");
+putenv("TROOPER_ERP_URL=http://127.0.0.1:$pe/api/v1");
+putenv("TROOPER_ANTHROPIC_URL=http://127.0.0.1:$pc");
+putenv("FAUX_JOURNAL=$tmp/claude.jsonl");
+putenv("FAUX_ERP_JOURNAL=$tmp/erp.jsonl");
+putenv('TROOPER_SANS_SYNCHRO_AUTO=1');
+foreach (['ANTHROPIC_API_KEY', 'WSM_ANTHROPIC_API_KEY', 'GITHUB_TOKEN'] as $e) putenv($e);
+$log = fn($n) => [1 => ['file', "$tmp/$n.log", 'a'], 2 => ['file', "$tmp/$n.log", 'a']];
+$erp = proc_open([PHP_BINARY, '-S', "127.0.0.1:$pe", __DIR__ . '/faux_erp.php'], $log('erp'), $x1, null, null);
+$cla = proc_open([PHP_BINARY, '-S', "127.0.0.1:$pc", __DIR__ . '/faux_claude.php'], $log('claude'), $x2, null, null);
+$srv = proc_open([PHP_BINARY, '-S', "127.0.0.1:$ps", '-t', $site], $log('site'), $x3, $site, null);
+register_shutdown_function(function () use ($erp, $cla, $srv, $tmp) { proc_terminate($erp); proc_terminate($cla); proc_terminate($srv); exec('rm -rf ' . escapeshellarg($tmp)); });
+usleep(700000);
+require dirname(__DIR__) . '/src/tout.php';
+tr_reglage_ecrire('anthropic.cle', 'sk-ant-test-cle-factice-123456', true);
+
+/** Une requête HTTP à la page, avec le cookie de la personne ($qui). Rend [code, json]. */
+function http(string $qui, string $chemin, ?array $corps = null): array {
+    global $tmp, $ps;
+    $ch = curl_init("http://127.0.0.1:$ps/api/$chemin");
+    $h = ['Accept: application/json'];
+    if ($corps !== null) { $h[] = 'Content-Type: application/json'; $h[] = 'X-Trooper: 1'; curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($corps)); }
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_COOKIEJAR => "$tmp/c-$qui", CURLOPT_COOKIEFILE => "$tmp/c-$qui", CURLOPT_TIMEOUT => 60]);
+    $r = (string) curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
+    return [$c, json_decode($r, true) ?? $r];
+}
+
+echo "Profils et fonctions\n";
+$f = ['id' => 5, 'nom' => 'Franchisé Halle', 'telephone' => '+32470000099', 'profil' => 'franchise', 'realm' => 'owner', 'magasins' => [['id' => 4, 'nom' => 'Halle']],
+    'plus' => [], 'moins' => [], 'budget' => null, 'actif' => 1, 'derniere' => null];
+ok('le PDG a toutes les fonctions', count(tr_fonctions_de(tr_personne_pdg())) === count(TR_FONCTIONS));
+ok('un franchisé a celles de son profil (KPI, commandes, graphiques, Formation)', tr_fonctions_de($f) === ['kpi_magasins', 'commandes', 'graphiques', 'formation_lire']);
+ok('une fonction ajoutée, une retirée', tr_fonctions_de(['plus' => ['web'], 'moins' => ['commandes']] + $f) === ['kpi_magasins', 'graphiques', 'formation_lire', 'web']);
+ok('suspendu : aucune fonction', tr_fonctions_de(['actif' => 0] + $f) === []);
+$noms = array_column(tr_outils_permis(array_merge(tr_outils('troop'), [['name' => 'web_search'], ['name' => 'erp_mes_magasins']]), $f), 'name');
+ok('ses outils : le graphique et ses magasins, pas la mémoire, le code, les SMS ni le cockpit', in_array('graphique', $noms, true) && in_array('erp_mes_magasins', $noms, true)
+    && !array_intersect($noms, ['chercher_memoire', 'noter', 'lire_fichier', 'envoyer_sms', 'cockpit_lire', 'web_search', 'preparer_post_facebook']), implode(',', $noms));
+tr_moi_poser($f);
+[$txt, $err] = tr_outil_executer('chercher_memoire', (object) ['requete' => 'Liège'], []);
+ok('un outil hors de ses droits n\'est pas exécuté, même appelé', $err && str_contains($txt, 'pas ouvert'), $txt);
+tr_moi_poser(null);
+tr_profils_ecrire(['franchise' => ['fonctions' => ['kpi_magasins', 'graphiques', 'inconnue'], 'budget' => '0.5']]);
+ok('le back office règle un profil (fonction inconnue écartée, budget 0,50 €)', tr_profils()['franchise'] === ['fonctions' => ['kpi_magasins', 'graphiques'], 'budget' => '0.5']);
+tr_profils_ecrire(['franchise' => ['fonctions' => TR_PROFILS_DEFAUT['franchise']['fonctions'], 'budget' => '0']]);
+
+echo "Budget\n";
+ok('0 € au profil : Troop ne lui répond pas (« pas encore ouvert »)', str_contains(tr_budget_refus($f), 'pas encore ouvert'));
+ok('son budget à lui, mais pas celui du réseau : fermé aussi', str_contains(tr_budget_refus(['budget' => '1'] + $f), 'réseau'));
+tr_reglage_ecrire('budget.reseau', '5');
+ok('son budget et celui du réseau : il parle', tr_budget_refus(['budget' => '1'] + $f) === '');
+ok('le PDG garde son plafond à lui (aucun refus de ce côté)', tr_budget_refus(tr_personne_pdg()) === '');
+
+echo "Graphiques\n";
+$g = tr_graphique_valider(['type' => 'barres', 'titre' => 'CA', 'unite' => '€', 'etiquettes' => ['Halle', 'Corbais'], 'series' => [['nom' => '2026', 'valeurs' => [10, '12.5']]]]);
+ok('un graphique propre : valeurs en nombres', $g['series'][0]['valeurs'] === [10.0, 12.5] && $g['etiquettes'] === ['Halle', 'Corbais']);
+$refus = function (array $in): bool { try { tr_graphique_valider($in); return false; } catch (InvalidArgumentException $e) { return true; } };
+ok('refusés : une valeur manquante, du texte, un camembert à 2 séries, 7 séries', $refus(['type' => 'barres', 'etiquettes' => ['a', 'b'], 'series' => [['nom' => 'x', 'valeurs' => [1]]]])
+    && $refus(['type' => 'courbe', 'etiquettes' => ['a'], 'series' => [['nom' => 'x', 'valeurs' => ['beaucoup']]]])
+    && $refus(['type' => 'camembert', 'etiquettes' => ['a'], 'series' => [['nom' => 'x', 'valeurs' => [1]], ['nom' => 'y', 'valeurs' => [2]]]])
+    && $refus(['type' => 'barres', 'etiquettes' => ['a'], 'series' => array_fill(0, 7, ['nom' => 'x', 'valeurs' => [1]])]));
+[$txt, $err] = tr_outil_executer('graphique', (object) ['type' => 'courbe', 'titre' => 'CA semaine', 'etiquettes' => ['S1', 'S2'], 'series' => [['nom' => 'Réseau', 'valeurs' => [1, 2]]]], ['question_id' => 1]);
+ok('l\'outil graphique range le graphique avec la question (action « graphique », faite)', !$err && (int) tr_val("SELECT COUNT(*) FROM ai_tro_actions WHERE genre = 'graphique' AND statut = 'fait' AND question_id = 1") === 1, $txt);
+
+echo "Connexion par l'ERP\n";
+[$c, $j] = http('fr', 'connexion.php', ['realm' => 'owner', 'telephone' => '0470 00 00 03', 'mot_de_passe' => 'faux']);
+ok('mauvais mot de passe : 401, en français', $c === 401 && str_contains((string) ($j['erreur'] ?? ''), 'incorrect'), json_encode($j));
+[$c, $j] = http('fr', 'connexion.php', ['realm' => 'consultant', 'telephone' => '0470000003', 'mot_de_passe' => 'franchise-secret']);
+ok('un type de compte imposé qui n\'est pas le sien : refusé, dit pourquoi', $c === 401 && str_contains((string) ($j['erreur'] ?? ''), 'pas un compte consultant'), json_encode($j));
+[$c, $j] = http('x', 'connexion.php', ['realm' => 'auto', 'telephone' => '0470000077', 'mot_de_passe' => 'peu-importe']);
+ok('un téléphone inconnu de l\'ERP : « incorrect » (rien ne dit s\'il existe)', $c === 401 && str_contains((string) ($j['erreur'] ?? ''), 'incorrect'), json_encode($j));
+@unlink("$tmp/erp.jsonl");
+[$c, $j] = http('fr', 'connexion.php', ['realm' => 'auto', 'telephone' => '0470000003', 'mot_de_passe' => 'franchise-secret']);
+$essais = array_values(array_filter(array_map(fn($l) => json_decode($l, true)['u'] ?? '', file("$tmp/erp.jsonl", FILE_IGNORE_NEW_LINES)), fn($u) => str_contains($u, '/auth/login')));
+ok('le type de compte se trouve d\'après le téléphone (siège ? consultant ? franchisé : oui)', $essais === ['/api/v1/admin/auth/login', '/api/v1/consultant/auth/login', '/api/v1/owner/auth/login'], json_encode($essais));
+ok('franchisé connecté : profil franchisé, ses magasins lus dans l\'ERP avec SES droits', $c === 200 && ($j['moi']['profil'] ?? '') === 'franchise'
+    && array_column($j['moi']['magasins'] ?? [], 'nom') === ['Halle', 'Corbais'], json_encode($j, JSON_UNESCAPED_UNICODE));
+$pers = tr_un("SELECT * FROM ai_tro_personnes WHERE telephone = '+32470000003'");
+$ses = tr_un('SELECT * FROM ai_tro_sessions WHERE personne_id = ?', [(int) $pers['id']]);
+ok('le jeton de l\'ERP est gardé chiffré, le secret du cookie en empreinte seulement', $ses && !str_contains((string) $ses['jeton'], 'tok-') && tr_dechiffrer((string) $ses['jeton']) === 'tok-owner-3'
+    && strlen((string) $ses['empreinte']) === 64 && !str_contains((string) file_get_contents("$tmp/c-fr"), (string) $ses['empreinte']));
+[$c, $j] = http('fr', 'etat.php');
+ok('son état : qui il est, ses magasins ; ni compteurs du siège ni bout de clé', $c === 200 && ($j['moi']['nom'] ?? '') !== '' && ($j['compteurs']['depots'] ?? 1) === 0
+    && ($j['cle']['fin'] ?? 'x') === '' && !isset($j['reglages']['budget.jour']) && !isset($j['reglages']['anthropic.cle']), json_encode($j, JSON_UNESCAPED_UNICODE));
+foreach (['memoire.php', 'depots.php', 'reglages.php', 'caractere.php', 'credit.php', 'dossier.php', 'admin.php'] as $page) {
+    [$c] = http('fr', $page);
+    ok("$page : refusé au franchisé (403)", $c === 403, "HTTP $c");
+}
+[$c, $j] = http('fr', 'accueil.php');
+ok('son accueil : sans le chiffre du réseau, sans danse', $c === 200 && $j['objectif'] === null && $j['danse'] === false && $j['texte'] === 'Hello ! Comment puis-je t\'aider ?', json_encode($j, JSON_UNESCAPED_UNICODE));
+
+echo "Il parle à Troop\n";
+$parler = function (string $qui, string $texte): string {
+    global $tmp, $ps;
+    $ch = curl_init("http://127.0.0.1:$ps/api/parler.php");
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode(['texte' => $texte]), CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 120,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Trooper: 1'], CURLOPT_COOKIEJAR => "$tmp/c-$qui", CURLOPT_COOKIEFILE => "$tmp/c-$qui"]);
+    $r = (string) curl_exec($ch); curl_close($ch); return $r;
+};
+@unlink("$tmp/claude.jsonl");
+$r = $parler('fr', 'Combien on a vendu aujourd\'hui ?');
+ok('budget du profil à 0 € : il reçoit « pas encore ouvert », sans appel à Claude', str_contains($r, 'pas encore ouvert') && !is_file("$tmp/claude.jsonl"), substr($r, -300));
+tr_maj('ai_tro_personnes', (int) $pers['id'], ['budget_jour' => '1']);
+$r = $parler('fr', 'Combien on a vendu aujourd\'hui ?');
+$req = is_file("$tmp/claude.jsonl") ? array_map(fn($l) => json_decode($l, true), file("$tmp/claude.jsonl", FILE_IGNORE_NEW_LINES)) : [];
+$corps = $req[0]['corps'] ?? $req[0]['body'] ?? $req[0] ?? [];
+$outils = array_column($corps['tools'] ?? [], 'name');
+$sys = (string) ($corps['system'][0]['text'] ?? '');
+ok('budget ouvert : Claude est appelé', count($req) >= 1 && str_contains($r, 'event: fin'), substr($r, -300));
+ok('Claude ne reçoit que SES outils (ses magasins, graphiques, Formation)', in_array('erp_mes_magasins', $outils, true) && in_array('graphique', $outils, true)
+    && !array_intersect($outils, ['chercher_memoire', 'cockpit_lire', 'lire_fichier', 'envoyer_sms', 'lancer_mission', 'web_search']), implode(',', $outils));
+ok('le prompt dit à qui il parle et ce qui reste au siège', str_contains($sys, 'Tu ne parles PAS au PDG') && str_contains($sys, 'Halle (#4)'));
+$conv = tr_un('SELECT * FROM ai_tro_conversations ORDER BY id DESC LIMIT 1');
+ok('sa conversation et ses questions sont à son nom', (int) $conv['personne_id'] === (int) $pers['id']
+    && (int) tr_val('SELECT COUNT(*) FROM ai_tro_questions WHERE personne_id = ?', [(int) $pers['id']]) === 2);
+tr_inserer('ai_tro_questions', ['texte' => 'question du PDG', 'statut' => 'repondu', 'personne_id' => 0, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+$qPdg = (int) tr_val('SELECT MAX(id) FROM ai_tro_questions');
+[$c, $j] = http('fr', 'questions.php');
+ok('l\'onglet Questions : les siennes seulement', $c === 200 && count($j['questions']) === 2 && !in_array('question du PDG', array_column($j['questions'], 'texte'), true) && $j['missions'] === []);
+[$c] = http('fr', "questions.php?id=$qPdg");
+ok('une question du PDG par son numéro : introuvable pour lui', $c === 404, "HTTP $c");
+
+echo "Ses magasins par l'ERP\n";
+$sesFr = tr_un('SELECT * FROM ai_tro_sessions WHERE personne_id = ? ORDER BY id DESC LIMIT 1', [(int) $pers['id']]);
+tr_moi_poser(tr_personne((int) $pers['id'])); $GLOBALS['TR_SESSION'] = $sesFr;
+ok('erp_mes_magasins : une route de son réalm, lue avec SON jeton', str_contains(tr_erp_moi_lire('/owner/network/dashboard/today', []), '1234.5')
+    && str_contains((string) file_get_contents("$tmp/erp.jsonl"), 'Bearer tok-owner-3'));
+$refus = function (string $ch, array $p = []) { try { tr_erp_moi_lire($ch, $p); return false; } catch (InvalidArgumentException $e) { return true; } };
+ok('refusé : une route d\'un autre réalm, l\'authentification, un magasin qui n\'est pas le sien', $refus('/consultant/shops') && $refus('/owner/auth/login') && $refus('/owner/shops', ['shopId' => '9']));
+tr_q("UPDATE ai_tro_sessions SET jeton_expire = 0 WHERE id = ?", [(int) $sesFr['id']]); $GLOBALS['TR_SESSION'] = tr_un('SELECT * FROM ai_tro_sessions WHERE id = ?', [(int) $sesFr['id']]);
+ok('jeton expiré : renouvelé auprès de l\'ERP, gardé chiffré', tr_erp_jeton_moi() === 'tok-owner-neuf'
+    && tr_dechiffrer((string) tr_val('SELECT jeton FROM ai_tro_sessions WHERE id = ?', [(int) $sesFr['id']])) === 'tok-owner-neuf');
+tr_moi_poser(null); unset($GLOBALS['TR_SESSION']);
+
+echo "Consultant\n";
+[$c, $j] = http('co', 'connexion.php', ['realm' => 'auto', 'telephone' => '+32470000002', 'mot_de_passe' => 'conseil-secret']);
+ok('consultant connecté : ses magasins (Halle, Gosselies)', $c === 200 && ($j['moi']['profil'] ?? '') === 'consultant' && array_column($j['moi']['magasins'], 'id') === [4, 9]);
+
+echo "Le siège et le back office\n";
+[$c] = http('pdg', 'admin.php');
+ok('back office sans connexion : 401, même avant l\'ouverture', $c === 401, "HTTP $c");
+[$c, $j] = http('pdg', 'connexion.php', ['realm' => 'admin', 'telephone' => '+32470000001', 'mot_de_passe' => 'pdg-secret']);
+ok('premier compte du siège : il devient le PDG (mise en route)', $c === 200 && ($j['moi']['profil'] ?? '') === 'pdg' && tr_pdg_telephones() === ['+32470000001'], json_encode($j));
+[$c, $j] = http('adj', 'connexion.php', ['realm' => 'admin', 'telephone' => '+32470000004', 'mot_de_passe' => 'adjoint-secret']);
+ok('un second compte du siège : consultant par défaut, pas PDG', $c === 200 && ($j['moi']['profil'] ?? '') === 'consultant');
+[$c] = http('adj', 'admin.php');
+ok('… et le back office lui est fermé (403)', $c === 403, "HTTP $c");
+[$c, $j] = http('pdg', 'admin.php');
+ok('le PDG ouvre le back office : fonctions, profils, personnes, postes, humeurs, danses', $c === 200 && count($j['acces']['fonctions']) === count(TR_FONCTIONS)
+    && count($j['acces']['personnes']) === 4 && count($j['postes']) === 12 && count($j['danses']) === 10 && isset($j['humeurs']['bilans'][5]), is_array($j) ? implode(',', array_keys($j)) : (string) $j);
+[$c, $j] = http('pdg', 'admin.php', ['op' => 'pdg', 'telephones' => '+32470000004']);
+ok('il ne peut pas s\'enlever lui-même de la liste des PDG', $c === 422 && str_contains((string) $j['erreur'], 'ton propre téléphone'));
+[$c, $j] = http('pdg', 'admin.php', ['op' => 'personne', 'id' => (int) $pers['id'], 'nom' => 'Sophie (Halle)', 'telephone' => '+32470000003', 'profil' => 'franchise',
+    'magasins' => [['id' => 4, 'nom' => 'Halle']], 'plus' => ['web'], 'moins' => ['commandes'], 'budget' => '0.8', 'actif' => true]);
+$p2 = tr_personne((int) $pers['id']);
+ok('il règle une personne : nom, un seul magasin, +web −commandes, 0,80 €', $c === 200 && $p2['nom'] === 'Sophie (Halle)' && count($p2['magasins']) === 1
+    && $p2['plus'] === ['web'] && $p2['moins'] === ['commandes'] && $p2['budget'] === '0.8', json_encode($j));
+[$c] = http('pdg', 'admin.php', ['op' => 'poste', 'id' => 'directeur-financier', 'nom' => 'Directrice financière', 'mots' => 'trésor, banque', 'actif' => true]);
+ok('il renomme un poste et lui ajoute des mots : Troop le devine', $c === 200 && tr_roles()['directeur-financier'][0] === 'Directrice financière' && tr_role_devine('on parle à la banque ?') === 'directeur-financier');
+[$c] = http('pdg', 'admin.php', ['op' => 'poste', 'id' => 'recruteur', 'actif' => false]);
+ok('il désactive un poste : hors de la matrice et de l\'équipe', $c === 200 && !isset(tr_roles()['recruteur']) && count(tr_equipe()) === 11 && !str_contains(tr_roles_texte(), 'recruteur'));
+[$c] = http('pdg', 'admin.php', ['op' => 'humeurs', 'bilans' => ['1' => 'aux anges', '5' => 'furax'], 'crier' => false]);
+ok('il renomme les humeurs et coupe le cri', $c === 200 && tr_humeurs()['bilans'][1] === 'aux anges' && tr_humeurs()['bilans'][5] === 'furax' && !tr_humeurs()['crier']);
+[$c] = http('pdg', 'admin.php', ['op' => 'danse', 'seuil' => 110, 'duree' => 8, 'danses' => ['03_disco', '07_dab'], 'salut' => false, 'texte' => 'objectif pulvérisé']);
+$d = tr_danse_cfg();
+ok('il règle la danse : 110 %, 8 s, deux danses, pas au salut', $c === 200 && $d['seuil'] === 110 && $d['duree'] === 8 && $d['danses'] === ['03_disco', '07_dab'] && !$d['salut'] && $d['texte'] === 'objectif pulvérisé');
+ok('… et elle suit : 105 % ne danse plus, 112 % danse à l\'ouverture mais pas au salut', !tr_danse_pour(['pct' => 105], 'ouverture') && tr_danse_pour(['pct' => 112], 'ouverture') && !tr_danse_pour(['pct' => 112], 'salut'));
+[$c, $j] = http('pdg', 'admin.php', ['op' => 'danse', 'danses' => ['99_inconnue']]);
+ok('une danse inconnue seule : refusée', $c === 422);
+[$c] = http('pdg', 'admin.php', ['op' => 'parametre', 'cle' => 'humour', 'valeur' => 40]);
+ok('il règle un curseur du caractère (humour 40, nouvelle version)', $c === 200 && tr_val("SELECT texte FROM ai_tro_regles WHERE type = 'parametre' AND cle = 'humour'") === '40');
+
+echo "L'ouverture\n";
+[$c] = http('anonyme', 'etat.php');
+ok('fermé (par défaut) : sans connexion, Troop répond comme avant (le PDG)', $c === 200, "HTTP $c");
+[$c] = http('pdg', 'admin.php', ['op' => 'ouverture', 'ouvert' => true]);
+[$c2] = http('anonyme', 'etat.php');
+[$c3, $j3] = http('fr', 'etat.php');
+[$c4, $j4] = http('pdg', 'etat.php');
+ok('ouvert : sans connexion, 401 ; le franchisé et le PDG connectés passent', $c === 200 && $c2 === 401 && $c3 === 200 && $c4 === 200 && ($j4['moi']['profil'] ?? '') === 'pdg', "$c $c2 $c3 $c4");
+[$c] = http('fr', 'connexion.php', ['op' => 'deconnexion']);
+[$c2] = http('fr', 'etat.php');
+ok('déconnecté : sa session ne vaut plus rien', $c === 200 && $c2 === 401, "HTTP $c2");
+tr_maj('ai_tro_personnes', (int) $pers['id'], ['actif' => 0]);
+@unlink("$tmp/erp.jsonl");
+[$c, $j] = http('fr', 'connexion.php', ['realm' => 'auto', 'telephone' => '+32470000003', 'mot_de_passe' => 'franchise-secret']);
+$essais = array_values(array_filter(array_map(fn($l) => json_decode($l, true)['u'] ?? '', file("$tmp/erp.jsonl", FILE_IGNORE_NEW_LINES)), fn($u) => str_contains($u, '/auth/login')));
+ok('déjà connu au back office : son type de compte est essayé d\'abord (un seul appel)', $essais === ['/api/v1/owner/auth/login'], json_encode($essais));
+ok('suspendu au back office : il ne peut plus se connecter', $c === 401 && str_contains((string) $j['erreur'], 'suspendu'));
+
+echo "\n$ok réussis, $ko échoués\n";
+exit($ko ? 1 : 0);

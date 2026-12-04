@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "Troop — l'assistant du PDG",
+  "short_name": "Troop",
+  "description": "Trooper, l'assistant vocal du PDG de L'Atelier By : il parle, cherche dans les dépôts, le cockpit et la Formation, et garde la mémoire de l'entreprise.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EAE4DC",
+  "theme_color": "#EAE4DC",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "troop-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "troop-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "troop-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Questions", "short_name": "Questions", "description": "Les questions et les missions en cours", "url": "./?vue=questions", "icons": [{ "src": "troop-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Mémoire", "short_name": "Mémoire", "description": "Ce que Troop sait de l'entreprise", "url": "./?vue=memoire", "icons": [{ "src": "troop-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}
