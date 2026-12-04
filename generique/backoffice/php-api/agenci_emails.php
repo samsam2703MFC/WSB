@@ -222,10 +222,14 @@ function wsm_ai_email_modele_enregistrer(PDO $pdo, string $type, string $langue,
     if (mb_strlen($sujet) > WSM_AI_EMAIL_SUJET_MAX) return [false, 'Temat jest za długi (najwyżej ' . WSM_AI_EMAIL_SUJET_MAX . ' znaków).'];
     if (mb_strlen($corps) > WSM_AI_EMAIL_CORPS_MAX) return [false, 'Treść jest za długa (najwyżej ' . WSM_AI_EMAIL_CORPS_MAX . ' znaków).'];
     foreach ([['Temat', $sujet, $d['vars_sujet']], ['Treść', $corps, $d['vars_corps']]] as [$nom, $texte, $permis]) {
-        preg_match_all('/\{([a-z_]+)\}/', $texte, $mm);
+        // Toute accolade doit former exactement {variable permise} : {Lien}, {lien2}, {lien }, {} ou une accolade seule sont refusés.
+        preg_match_all('/\{([^{}]*)\}/', $texte, $mm);
         $inconnues = array_values(array_unique(array_diff($mm[1], $permis)));
         if ($inconnues) {
             return [false, "$nom : nieznana zmienna {" . implode('}, {', $inconnues) . '}. Dozwolone: ' . ($permis ? '{' . implode('}, {', $permis) . '}' : 'brak') . '.'];
+        }
+        if (preg_match('/[{}]/', preg_replace('/\{[^{}]*\}/', '', $texte))) {
+            return [false, "$nom : pojedynczy nawias { lub } jest niedozwolony."];
         }
     }
     foreach ($d['requis'] as $r) {
@@ -233,9 +237,17 @@ function wsm_ai_email_modele_enregistrer(PDO $pdo, string $type, string $langue,
     }
     wsm_ai_emails_pret($pdo);
     $now = wsm_ai_maintenant();
-    $pdo->prepare("DELETE FROM wsm_ai_emails_modeles WHERE type = ? AND langue = ?")->execute([$type, $langue]);
-    $pdo->prepare("INSERT INTO wsm_ai_emails_modeles (type, langue, sujet, corps, par, updated_at) VALUES (?,?,?,?,?,?)")
-        ->execute([$type, $langue, $sujet, $corps, mb_substr($kto, 0, 200), $now]);
+    try {
+        $pdo->beginTransaction();
+        $pdo->prepare("DELETE FROM wsm_ai_emails_modeles WHERE type = ? AND langue = ?")->execute([$type, $langue]);
+        $pdo->prepare("INSERT INTO wsm_ai_emails_modeles (type, langue, sujet, corps, par, updated_at) VALUES (?,?,?,?,?,?)")
+            ->execute([$type, $langue, $sujet, $corps, mb_substr($kto, 0, 200), $now]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        error_log('[trooper] modèle d\'e-mail : ' . $e->getMessage());
+        return [false, 'Zapis nie powiódł się.'];
+    }
     wsm_ai_journal($pdo, 0, $kto, 'email_modele', "$type ($langue)");
     return [true, 'Zapisano: ' . $d['libelle'] . ' (' . strtoupper($langue) . ').'];
 }

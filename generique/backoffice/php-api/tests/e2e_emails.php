@@ -268,10 +268,10 @@ ok('enregistrer : pile aux limites (200 / 5000) accepté', $o === true, $msg);
 // Enregistrement : accepté, par langue
 [$o, $msg] = wsm_ai_email_modele_enregistrer($pdo, 'connexion', 'pl', 'Twój link 100% {lien}x', "Cześć!\n{lien}\n{lien} {zzz} 50%s", 'console@x');
 ok('enregistrer : variable inconnue du sujet refusée', $o === false, $msg);
-[$o, $msg] = wsm_ai_email_modele_enregistrer($pdo, 'connexion', 'pl', 'Twój link 100%', "Cześć!\n{lien}\n{lien} 50%s {}", 'console@x');
+[$o, $msg] = wsm_ai_email_modele_enregistrer($pdo, 'connexion', 'pl', 'Twój link 100%', "Cześć!\n{lien}\n{lien} 50%s", 'console@x');
 ok('enregistrer : modèle valide accepté', $o === true && $msg !== '', $msg);
 $pl = wsm_ai_dans_langue('pl', fn() => wsm_ai_email_textes($pdo, 'connexion', ['lien' => 'https://x/l?a=1&b=2']));
-ok('surcharge pl : utilisée, lien remplacé, % littéral', $pl === ['sujet' => 'Twój link 100%', 'corps' => "Cześć!\nhttps://x/l?a=1&b=2\nhttps://x/l?a=1&b=2 50%s {}"], $pl);
+ok('surcharge pl : utilisée, lien remplacé, % littéral', $pl === ['sujet' => 'Twój link 100%', 'corps' => "Cześć!\nhttps://x/l?a=1&b=2\nhttps://x/l?a=1&b=2 50%s"], $pl);
 $fr = wsm_ai_dans_langue('fr', fn() => wsm_ai_email_textes($pdo, 'connexion', ['lien' => 'https://x/l']));
 ok('surcharge pl : le français est inchangé', $fr === ['sujet' => $ref['connexion'][0](['lien' => 'x']), 'corps' => $ref['connexion'][1](['lien' => 'https://x/l'])], $fr);
 ok('modèle pl : perso vrai', wsm_ai_email_modele($pdo, 'connexion', 'pl')['perso'] === true);
@@ -298,6 +298,35 @@ $att = wsm_ai_dans_langue('pl', fn() => ['sujet' => $ref['connexion'][0](['lien'
 ok('effacer : retour au texte d\'aujourd\'hui', $apres === $att, $apres);
 ok('effacer : journal email_modele_reset', in_array('email_modele_reset', array_column(wsm_ai_journal_lire($pdo, 0, 50), 'action'), true));
 ok('effacer : sans modèle, sans erreur', (function () use ($pdo) { wsm_ai_email_modele_effacer($pdo, 'connexion', 'nl', 'console@x'); return true; })());
+
+// Variables mal écrites : refusées, même quand le type n'a aucune variable requise
+foreach (['{Lien}', '{lien2}', '{lien }', '{ lien }', '{}', '{lien', 'lien}', '{{lien}'] as $mal) {
+    [$o, $msg] = wsm_ai_email_modele_enregistrer($pdo, 'connexion', 'pl', 'Temat', "Link: {lien} $mal", 'console@x');
+    ok("enregistrer : « $mal » refusé (connexion)", $o === false, $msg);
+}
+foreach (['{Entreprise}', '{entreprise }', '{date2}', '{Lien}'] as $mal) {
+    [$o, $msg] = wsm_ai_email_modele_enregistrer($pdo, 'essai_fin', 'pl', 'Temat', "Firma $mal {lien}", 'console@x');
+    ok("enregistrer : « $mal » refusé (essai_fin, sans requis)", $o === false, $msg);
+}
+[$o, $msg] = wsm_ai_email_modele_enregistrer($pdo, 'essai_fin', 'pl', 'Temat {Jours}', 'Firma {entreprise}', 'console@x');
+ok('enregistrer : variable mal écrite dans le sujet refusée', $o === false, $msg);
+ok('refus : toujours rien d\'écrit pour essai_fin', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_emails_modeles WHERE type='essai_fin'")->fetchColumn() === 0);
+
+// Les textes d'origine passent leur propre validateur : 13 types x 4 langues
+$defOk = true; $defGot = null;
+foreach (array_keys($types) as $t) foreach (['fr', 'pl', 'en', 'nl'] as $l) {
+    $dd = wsm_ai_email_defaut($t, $l);
+    [$o, $msg] = wsm_ai_email_modele_enregistrer($pdo, $t, $l, $dd['sujet'], $dd['corps'], 'console@x');
+    if ($o !== true) { $defOk = false; $defGot = [$t, $l, $msg]; }
+}
+ok('défauts : les 52 textes d\'origine sont valides', $defOk, $defGot);
+$pdo->exec("DELETE FROM wsm_ai_emails_modeles");
+
+// Échec d'écriture : message, pas d'exception
+$pdo->exec("ALTER TABLE wsm_ai_emails_modeles RENAME TO wsm_ai_emails_modeles_x");
+[$o, $msg] = wsm_ai_email_modele_enregistrer($pdo, 'connexion', 'pl', 'Temat', '{lien}', 'console@x');
+ok('enregistrer : table absente, [false, Zapis nie powiódł się.]', $o === false && $msg === 'Zapis nie powiódł się.', $msg);
+$pdo->exec("ALTER TABLE wsm_ai_emails_modeles_x RENAME TO wsm_ai_emails_modeles");
 
 // Une surcharge du sujet d'un rappel avec {jours}
 [$o, $msg] = wsm_ai_email_modele_enregistrer($pdo, 'essai_rappel', 'en', 'Trial ends in {jours} days', "Hi, {entreprise}: {date} {lien}", 'console@x');
