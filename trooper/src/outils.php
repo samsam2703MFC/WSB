@@ -771,9 +771,9 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
         return ["outil inconnu : $nom", true];
     } catch (InvalidArgumentException $e) {
         return [$e->getMessage(), true];
-    } catch (Throwable $e) {
-        error_log('trooper outil ' . $nom . ' : ' . tr_sans_secret($e->getMessage()));
-        return ['échec : ' . tr_sans_secret($e->getMessage()), true];
+    } catch (Throwable $e) {   // un refus d'API (TrRefusApi) dit tel quel ; une panne (« injoignable », la base, un bogue) :
+        // « erreur du serveur » pour Claude, son texte entier au journal du serveur seulement, sans secret (tr_message_personne)
+        return ['échec : ' . tr_message_personne($e, "outil $nom"), true];
     }
 }
 

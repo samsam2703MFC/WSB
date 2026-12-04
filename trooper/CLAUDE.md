@@ -130,7 +130,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   - **Les pannes** : une page (`tr_api`) ne raconte pas une panne : « erreur du serveur » (500) ou « base de données
     indisponible » (503), le détail au journal seulement, sans secret ; seuls les refus voulus
     (`InvalidArgumentException`, `TrRefusApi`) gardent leur message (lot 2, tâche 5). Ce qui est rangé pour une
-    personne (la parole d'une question, l'erreur d'une mission, le résultat d'une action) passe par
+    personne (la parole d'une question, l'erreur d'une mission, le résultat d'une action, l'erreur d'une ligne de
+    contrôle ou d'une jauge) ou rendu à Claude par un outil en panne (`tr_outil_executer`) passe par
     `tr_message_personne($e, $ou, $anthropic)` (`src/base.php`) : les mêmes refus voulus gardent leur texte (et, pour
     un appel à Claude, `tr_erreur_lisible`), une `PDOException` devient « base de données indisponible », le reste
     « erreur du serveur » ; le détail part au journal par `tr_sans_secret`, une fois par exception (une panne relancée

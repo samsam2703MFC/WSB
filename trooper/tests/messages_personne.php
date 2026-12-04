@@ -8,8 +8,8 @@
 //  connexions cassent à la lecture ; puis (ménage du lot 2) un post Facebook confirmé que le Social refuse ou dont la
 //  base casse, une écriture de la Formation sans connexion, ou à laquelle elle répond 503 ou 403. SQLite temporaire ;
 //  le site derrière la porte provisoire (18959), un faux cockpit qui refuse le jeton de Trooper (18960), un faux Social
-//  (18962), un faux cockpit qui l'accepte (18963) ; enfin un Social injoignable (18964, rien n'y écoute) pour un outil et
-//  un contrôle.
+//  (18962), un faux cockpit qui l'accepte (18963) ; enfin un Social injoignable (18964, rien n'y écoute) pour les outils,
+//  un contrôle et les jauges.
 //      php tests/messages_personne.php
 // ============================================================================
 declare(strict_types=1);
@@ -193,7 +193,7 @@ $pb = $resultatFacebook('panne-base'); $s503 = $sortieOutil(503, 'corps-du-503')
 ok('… ce que la personne lit : « base de données indisponible » (Facebook, la base), « erreur du serveur » (la Formation en 503)',
     $pb === 'base de données indisponible' && $s503 === 'erreur du serveur', "$pb / $s503");
 
-echo "Un outil, un contrôle : une application injoignable\n";
+echo "Un outil, un contrôle, une jauge : une application injoignable\n";
 // Le Social du client ne répond pas (18964 : rien n'y écoute). Ce que Claude reçoit de publier_post_facebook, et
 // l'erreur d'une ligne de contrôle (le back office la montre), ne disent ni l'hôte ni le port ; le journal du serveur, si.
 tr_connexion_ecrire('social', 'http://127.0.0.1:18964/api/v1/social', [], TR_TEST_JETON);
@@ -213,6 +213,23 @@ $rangeCtrl = (string) tr_val('SELECT dernier FROM ai_tro_controles WHERE id = ? 
 ok('tr_controle_verifier, le Social injoignable : l\'erreur de la ligne (et ce qui est rangé) ne dit ni hôte ni port (« erreur du serveur ») ; le journal du serveur, si',
     count($lignesCtrl) === 1 && ($lignesCtrl[0]['erreur'] ?? '') === 'erreur du serveur' && !$hote($rangeCtrl) && $rangeCtrl !== ''
     && str_contains($journal(), "trooper contrôle #$ctrl : RuntimeException : « social » injoignable"), json_encode($lignesCtrl, JSON_UNESCAPED_UNICODE));
+// Toute panne d'un outil (la gestion d'erreur générale de tr_outil_executer) : « échec : erreur du serveur » pour Claude.
+[$sortieLire, $errLire] = tr_outil_executer('social_lire', ['chemin' => '/bilan'], []);
+ok('un outil (social_lire), le Social injoignable : « échec : erreur du serveur », ni hôte ni port ; le journal du serveur, si',
+    $errLire === true && $sortieLire === 'échec : erreur du serveur' && !$hote($sortieLire)
+    && preg_match('/trooper outil social_lire : RuntimeException : « social » injoignable[^\n]*127\.0\.0\.1[^\n]*18964/', $journal()) === 1, $sortieLire);
+// Les jauges : une question « chiffre » lue au Social injoignable ; une question oui / non dont la mesure perd la base.
+$jauge = tr_jauge_mesurer_un(['id' => 'essai', 'source' => 'social', 'chemin' => '/bilan', 'champ' => 'posts', 'liste' => '', 'agregat' => 'somme', 'op' => '', 'b' => null]);
+ok('une jauge (chiffre), le Social injoignable : son erreur ne dit ni hôte ni port (« A : erreur du serveur ») ; le journal du serveur, si',
+    $jauge['erreur'] === 'A : erreur du serveur' && $jauge['valeur'] === null && !$hote(json_encode($jauge))
+    && str_contains($journal(), 'trooper jauge : RuntimeException : « social » injoignable'), json_encode($jauge, JSON_UNESCAPED_UNICODE));
+$ligneCtrl = (array) tr_un('SELECT * FROM ai_tro_controles WHERE id = ? AND client_id = ?', [$ctrl, tr_client()]);
+$ouiNon = tr_ctrl_mesurer($ligneCtrl);
+tr_q_brut('ALTER TABLE ai_tro_controles RENAME TO ai_tro_controles_cachee');   // la base perdue pendant la mesure (l'écriture du contrôle)
+try { $ouiNonBase = tr_ctrl_mesurer($ligneCtrl); } finally { tr_q_brut('ALTER TABLE ai_tro_controles_cachee RENAME TO ai_tro_controles'); }
+ok('une jauge (oui / non), le Social injoignable : « erreur du serveur » ; la base perdue pendant sa mesure : « base de données indisponible », ni SQLSTATE, ni hôte, ni port',
+    $ouiNon['erreur'] === 'erreur du serveur' && $ouiNonBase['erreur'] === 'base de données indisponible' && !$hote(json_encode([$ouiNon, $ouiNonBase])) && !$interne($ouiNonBase['erreur'])
+    && str_contains($journal(), "trooper jauge, contrôle #$ctrl : PDOException : SQLSTATE"), json_encode([$ouiNon['erreur'], $ouiNonBase['erreur']], JSON_UNESCAPED_UNICODE));
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

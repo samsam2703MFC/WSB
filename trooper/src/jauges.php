@@ -499,7 +499,8 @@ function tr_jauge_lire_partie(array $c): array {
         $v = tr_ctrl_lire($b, $c['champ']);
         if (is_bool($v)) $v = $v ? 1 : 0;
         if (is_numeric($v)) $r['valeur'] = (float) $v; else $r['erreur'] = 'le champ « ' . $c['champ'] . ' » n\'est pas un nombre dans la réponse';
-    } catch (Throwable $e) { $r['erreur'] = mb_substr(tr_sans_secret($e->getMessage()), 0, 200); }
+    } catch (Throwable $e) { $r['erreur'] = tr_message_personne($e, 'jauge');   // une panne (« injoignable », la base) : jamais son texte
+    }
     return $r;
 }
 
@@ -575,7 +576,8 @@ function tr_jauge_essai(array $in): array {
 function tr_ctrl_mesurer(array $c): array {
     $pd = tr_ctrl_ponderation((int) $c['id']);
     $m = ['id' => (int) $c['id'], 'valeur' => null, 'pct' => null, 'erreur' => '', 'magasins' => [], 'oui' => 0, 'non' => 0, 'nsp' => 0];
-    try { $lignes = tr_controle_verifier($c, false); } catch (Throwable $e) { $m['erreur'] = mb_substr(tr_sans_secret($e->getMessage()), 0, 200); return $m; }
+    // l'erreur d'une jauge se montre : une panne (la base, un bogue) jamais son texte, entier au journal (tr_message_personne)
+    try { $lignes = tr_controle_verifier($c, false); } catch (Throwable $e) { $m['erreur'] = tr_message_personne($e, "jauge, contrôle #{$c['id']}"); return $m; }
     foreach ($lignes as $l) {
         if ($l['oui'] === null) { $m['nsp']++; if (($l['erreur'] ?? '') !== '' && $l['erreur'] !== null) $m['erreur'] = (string) $l['erreur']; continue; }
         $m[$l['oui'] ? 'oui' : 'non']++;
