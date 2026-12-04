@@ -213,7 +213,7 @@ function tr_worker_script(): string {
 /**
  * worker.php <tache> [<client>] (lot 2 ; lot 3, tâche 7) : avec un client, la tâche chez lui seul (absent ou suspendu :
  * refusé) ; « rapports » y prend d'abord le verrou de ce client, <donnees>/verrous/rapports.<client>.lock (pris : un
- * autre processus fait déjà ce client, « rapports : un passage est déjà en cours », sortie 0 sans rien faire). Sans
+ * autre processus fait déjà ce client, sortie 0 sans rien faire ni rien écrire). Sans
  * client, seule « rapports » (le cron) passe : un processus par client actif (tr_cron_rapports) ; les autres tâches
  * (mots, diag, visuel…) exigent leur client. Rend [lignes de sortie, lignes d'erreur].
  */
@@ -222,7 +222,7 @@ function tr_tache_cli(string $nom, string $client = ''): array {
     if ($client !== '') {
         if (!ctype_digit($client)) return [[], ["client illisible : « $client » (un numéro de client)"]];
         $verrou = $nom === 'rapports' ? tr_verrou('rapports.' . (int) $client) : null;   // tenu jusqu'au retour
-        if ($nom === 'rapports' && $verrou === null) return [['rapports : un passage est déjà en cours'], []];
+        if ($nom === 'rapports' && $verrou === null) return [[], []];   // un autre processus fait ce client : rien à faire, rien à dire
         try { tr_client_fixer((int) $client); }
         catch (Throwable $e) { return [[], ["client $client : " . tr_panne_cli($e, "tâche $nom, client $client")]]; }   // la vraie cause : error_log
         try { return [[tr_tache($nom)], []]; }

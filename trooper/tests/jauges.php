@@ -262,6 +262,24 @@ ok('pas mesuré : il le dit', str_contains(tr_humeur_phrase('directeur-financier
 tr_reglage_ecrire('humeurs.mesure.directeur-financier', json_encode($bien + ['ton' => 'serein', 'le' => tr_maintenant(), 't' => time()]));
 ok('l\'écran principal reçoit la phrase avec l\'agent', str_starts_with(array_column(tr_humeurs_du_jour(), null, 'id')['directeur-financier']['phrase'] ?? '', 'On finirait à 98 %'));
 
+echo "Sans la connexion qu'elle lit, une question ne l'appelle pas : son erreur se montre, rien au journal\n";
+// Lot 3, tâche 7, suite : chez un client qui a le cockpit mais pas le module Social, chaque passage du cron (les humeurs
+// remesurées) écrivait au journal « trooper jauge : TrRefusApi : pas de connexion « social » », une ligne par demande du
+// community manager : une sortie qui n'était jamais nette, pour un réglage normal, pas une panne.
+$ctlSocial = tr_controle_ecrire(['poste' => 'community-manager', 'question' => 'Chaque magasin a-t-il publié cette semaine ?', 'source' => 'social',
+    'chemin' => '/bilan?periode=semaine', 'liste' => 'lignes', 'groupe' => 'nom', 'champ' => 'posts', 'operateur' => '>', 'valeur' => '0', 'actif' => 1]);
+tr_q("UPDATE ai_tro_connexions SET actif = 0 WHERE client_id = ? AND type = 'social'", [tr_client()]);
+ini_set('error_log', "$tmp/sans-social.log");
+$cm = tr_jauge_mesurer('community-manager', true);
+ini_restore('error_log');
+tr_q("UPDATE ai_tro_connexions SET actif = 1 WHERE client_id = ? AND type = 'social'", [tr_client()]);
+$bruit = (string) @file_get_contents("$tmp/sans-social.log");
+$sansSocial = array_column(array_filter($cm['questions'] ?? [], fn($x) => $x['sorte'] === 'ouinon' || ($x['erreur'] ?? '') !== ''), 'erreur', 'cle');
+ok('sans connexion au module Social : ses questions (chiffres et oui / non) disent « pas de connexion « social » », et le journal reste vide',
+    count($sansSocial) >= 5 && isset($sansSocial["c:$ctlSocial"]) && !array_filter($sansSocial, fn($e) => !str_contains((string) $e, 'pas de connexion « social »'))
+    && $bruit === '', json_encode($sansSocial, JSON_UNESCAPED_UNICODE) . ' ' . $bruit);
+tr_q('DELETE FROM ai_tro_controles WHERE id = ? AND client_id = ?', [$ctlSocial, tr_client()]);
+
 echo "Un refus du cockpit, dit en clair (pas un « HTTP 401 » nu)\n";
 $jt = tr_jauge_normale(['indicateur' => 'Trafic de Halle ?', 'source' => 'cockpit', 'chemin' => '/ventes/semaines?shop=12', 'champ' => 'total.tickets', 'haut' => 2400, 'bas' => 2000]);
 ok('lue avec le jeton de test : le chiffre du cockpit', tr_jauge_lire_partie($jt)['valeur'] === 2300.0, json_encode(tr_jauge_lire_partie($jt)));

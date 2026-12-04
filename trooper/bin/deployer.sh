@@ -14,8 +14,9 @@
 #    db.env            les mots de passe de MariaDB — root 0600
 #    db/               la base (volume de trooper-db)
 #    donnees/, cles/   les données et la clé maîtresse — www-data, 0750 et 0700 ;
-#                      donnees/plateforme/journaux/ (le journal du cron des rapports) créé par
-#                      www-data ; donnees/clients/<client>/ (ses fichiers), créé par le site
+#                      donnees/plateforme/journaux/ (le journal du cron des rapports) et
+#                      donnees/verrous/ (ses verrous) créés par www-data, 0750 ;
+#                      donnees/clients/<client>/ (ses fichiers), créé par le site
 #    porte.htpasswd    la porte provisoire (empreinte bcrypt) — root:www-data 0640
 #    porte.motdepasse  son mot de passe (utilisateur « trooper ») — root 0600
 #
@@ -211,6 +212,11 @@ PHP
   # de plus). Les deux dossiers sont nommés : chacun reçoit 0750.
   setpriv --reuid="$uid" --regid="$gid" --clear-groups mkdir -p -m 0750 "$R/donnees/plateforme" "$R/donnees/plateforme/journaux" \
     || mourir "$R/donnees/plateforme/journaux : création refusée (le journal des rapports)"
+  # donnees/verrous/ : les verrous du cron des rapports (rapports.lock, rapports.<client>.lock ; tr_verrou), hors de tout
+  # dossier de client ; créé par www-data de même, avant le premier passage : un passage lancé à la main en root ne le
+  # crée plus à son nom (le cron de www-data ne pourrait plus y poser ses verrous).
+  setpriv --reuid="$uid" --regid="$gid" --clear-groups mkdir -p -m 0750 "$R/donnees/verrous" \
+    || mourir "$R/donnees/verrous : création refusée (les verrous du cron des rapports)"
   regler "0:$gid" 0640 "$R/config.php"
   if [ ! -s "$R/porte.htpasswd" ]; then
     # L'empreinte bcrypt, le mot de passe passant par l'entrée standard (jamais en argument).

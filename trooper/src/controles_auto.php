@@ -177,6 +177,16 @@ function tr_ctrl_magasins(?int &$code = null): array {
     return $out;
 }
 
+/** La connexion que lit une demande (un contrôle, une question d'un poste : « social », sinon « cockpit ») manque-t-elle ?
+ *  Rend alors son refus, « pas de connexion « social » », sinon null. Sans sa connexion, une demande n'appelle rien (comme
+ *  un outil, et comme l'objectif du jour) : son erreur se montre, et rien ne part au journal à chaque mesure — ce n'est pas
+ *  une panne, c'est le réglage du client (lot 3, tâche 7, suite : le cron d'un client sans Social écrivait une ligne par
+ *  demande du community manager à chaque passage). */
+function tr_ctrl_sans_connexion(array $c): ?string {
+    $type = ($c['source'] ?? '') === 'social' ? 'social' : 'cockpit';
+    return tr_a_connexion($type) ? null : "pas de connexion « $type »";
+}
+
 /** Une lecture de la route du contrôle : [code, réponse décodée]. */
 function tr_ctrl_appeler(array $c, ?int $shop): array {
     $chemin = tr_ctrl_dates($shop !== null ? str_replace('{shop}', (string) $shop, $c['chemin']) : $c['chemin']);
@@ -199,12 +209,14 @@ function tr_ctrl_erreur_http(array $c, int $code): string {
  * texte entier au journal du serveur, sans secret).
  */
 function tr_controle_verifier(array $c, bool $agir = true): array {
-    $mags = str_contains($c['chemin'], '{shop}') ? tr_ctrl_magasins($cm) : [['id' => null, 'nom' => 'Réseau']];
-    $lignes = [];
+    // sans la connexion qu'il lit : une ligne qui le dit, aucun appel (tr_ctrl_sans_connexion)
+    $sans = tr_ctrl_sans_connexion($c);
+    $mags = $sans !== null ? [] : (str_contains($c['chemin'], '{shop}') ? tr_ctrl_magasins($cm) : [['id' => null, 'nom' => 'Réseau']]);
+    $lignes = $sans !== null ? [['magasin' => 'Réseau', 'shop' => null, 'valeur' => null, 'oui' => null, 'erreur' => $sans]] : [];
     // la liste des magasins refusée par le cockpit (jeton, route fermée) : une ligne qui le dit, pas un contrôle muet
-    if (!$mags && ($refus = tr_connexion_refus('cockpit', (int) ($cm ?? 0))) !== null)
+    if ($sans === null && !$mags && ($refus = tr_connexion_refus('cockpit', (int) ($cm ?? 0))) !== null)
         $lignes[] = ['magasin' => 'Réseau', 'shop' => null, 'valeur' => null, 'oui' => null, 'erreur' => $refus];
-    if (($c['liste'] ?? '') !== '') {   // une route qui rend tous les magasins d'un coup
+    if ($sans === null && ($c['liste'] ?? '') !== '') {   // une route qui rend tous les magasins d'un coup
         $mags = [];
         try {
             [$code, $b] = tr_ctrl_appeler($c, null);

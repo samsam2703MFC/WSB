@@ -1,11 +1,12 @@
 # Trooper — l'horloge des rapports des postes : toutes les 5 minutes, sous www-data, elle
 # ne lance que les créneaux échus (src/rapports.php). Une seule ligne : un passage à la fois
-# (verrou donnees/verrous/rapports.lock), puis un processus par client actif, 4 à la fois,
-# tué au-delà de 600 s (tr_cron_rapports, src/missions.php). Cron ne voit ni le SetEnv
-# d'Apache ni l'environnement du conteneur : la configuration est donnée sur la ligne. Sa
-# sortie va dans donnees/plateforme/journaux/rapports.log, un journal de la plateforme
-# (dossier créé par deployer.sh, www-data) : d'un client en panne, une ligne neutre ; le
-# détail dans le sien, donnees/clients/<client>/journaux/rapports.log.
+# (verrou donnees/verrous/rapports.lock ; le dossier créé par deployer.sh, www-data), puis un
+# processus par client actif, 4 à la fois, tué au-delà de 600 s (tr_cron_rapports,
+# src/missions.php). Cron ne voit ni le SetEnv d'Apache ni l'environnement du conteneur :
+# la configuration est donnée sur la ligne. Sa sortie va dans
+# donnees/plateforme/journaux/rapports.log, un journal de la plateforme (dossier créé par
+# deployer.sh, www-data) : d'un client en panne, une ligne neutre ; le détail dans le sien,
+# donnees/clients/<client>/journaux/rapports.log.
 SHELL=/bin/sh
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 MAILTO=""

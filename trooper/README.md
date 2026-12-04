@@ -77,7 +77,8 @@ d'abord (« Où sont les mots de passe », plus bas).
   site, `<Location />`, sans rien qui dépende de l'adresse du client ; ni `/server-status`, ni `/icons/`, ni liste de
   dossiers), `cron` (l'horloge des rapports, une seule ligne, `php bin/worker.php rapports`, toutes les 5 minutes, sous
   www-data : un passage à la fois, sous le verrou `donnees/verrous/rapports.lock`, et un processus par client actif,
-  4 à la fois, tué au-delà de 600 s ; sa sortie dans `donnees/plateforme/journaux/rapports.log`), `compose.yml` (projet `trooper` :
+  4 à la fois, tué au-delà de 600 s ; sa sortie dans `donnees/plateforme/journaux/rapports.log` ; à la main, toujours en
+  www-data : `docker exec -u www-data trooper-web php /srv/trooper/current/bin/worker.php rapports`), `compose.yml` (projet `trooper` :
   `trooper-web` et `trooper-db`, MariaDB 11.4 sur un réseau interne sans sortie ; `trooper-web` voit `/srv/trooper` en
   **lecture seule**, sauf `donnees/` et `cles/`), `compose.certificat.yml` (l'étiquette du résolveur de certificats de
   Traefik, ajoutée seulement quand le `traefik.env` de wsm en donne un). L'image n'a aucune police de marque : le rendu
@@ -136,7 +137,7 @@ tirés au sort sur le serveur, une seule fois, et ne se lisent qu'en root, dans 
 | `cles/` | la clé maîtresse (`maitre.key`, créée par Trooper) qui chiffre les secrets des réglages et des connexions | www-data, 0700 |
 | `donnees/` | les données hors base : `clients/<client>/` (instantanés des dépôts, journaux des sous-agents, photos, affiches, polices, modèles et rendus des visuels), `plateforme/` (les journaux de la plateforme) | www-data, 0750 |
 | `donnees/plateforme/journaux/` | `rapports.log`, la sortie du cron des rapports (créé par le déploiement, sous www-data) ; d'un client en panne ou tué, une ligne neutre seulement (« client 2 : en panne ») : le détail est dans `donnees/clients/<client>/journaux/rapports.log` | www-data, 0750 |
-| `donnees/verrous/` | les verrous du cron des rapports (`rapports.lock`, puis `rapports.<client>.lock`, chacun avec le numéro du processus qui le tient), hors de tout dossier de client | www-data, créé par le cron |
+| `donnees/verrous/` | les verrous du cron des rapports (`rapports.lock`, puis `rapports.<client>.lock`, chacun avec le numéro du processus qui le tient ; le verrou d'un client déjà pris : son processus sort à 0 sans rien écrire), hors de tout dossier de client (créé par le déploiement, sous www-data) | www-data, 0750 |
 | `db/` | la base (volume de `trooper-db`) | 0700 |
 | `releases/`, `current` | les versions copiées du dépôt, et celle en ligne | root, 0755 |
 

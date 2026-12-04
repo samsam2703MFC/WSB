@@ -476,6 +476,8 @@ function tr_jauge_lire_partie(array $c): array {
             else { $r['valeur'] = (float) $p['pct']; $r['magasins'] = $p['magasins']; }
             return $r;
         }
+        // sans sa connexion (le cockpit, le module Social) : l'erreur se montre, aucun appel, rien au journal (tr_ctrl_sans_connexion)
+        if (($sans = tr_ctrl_sans_connexion($c)) !== null) { $r['erreur'] = $sans; return $r; }
         [$code, $b] = tr_ctrl_appeler($c, null);
         $r['code'] = $code; $r['reponse'] = $b;
         if ($code !== 200) { $r['erreur'] = tr_ctrl_erreur_http($c, $code); return $r; }

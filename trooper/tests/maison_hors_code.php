@@ -294,9 +294,8 @@ $jour = function (int $c): array { tr_client_fixer($c); return [date_default_tim
 [$f1, $j1, $d1] = $jour(1);
 [$f2, $j2, $d2] = $jour($c2);
 ok('deux clients, deux fuseaux : deux « aujourd\'hui »', $f1 === 'Pacific/Kiritimati' && $f2 === 'Pacific/Pago_Pago' && $j1 !== $j2 && $d1 !== $d2, "$f1 $j1 · $f2 $j2");
-[$faits] = tr_chez_chaque_client(fn() => date_default_timezone_get() . ' ' . date('Y-m-d'));
-ok('le cron : chaque client à son fuseau, puis le fuseau d\'avant remis', $faits === ["client 1 : Pacific/Kiritimati $j1", "client $c2 : Pacific/Pago_Pago $j2"]
-    && date_default_timezone_get() === 'Pacific/Pago_Pago' && tr_client() === $c2, json_encode($faits) . ' ' . date_default_timezone_get());
+// Le cron donne à chaque client son processus, qui fixe son client et donc son fuseau (lot 3, tâche 7) : tests/cron.php
+// le vérifie (deux clients à deux fuseaux, chacun son rapport échu à SON heure).
 tr_reglage_ecrire('fuseau', null);
 tr_client_fixer($c2);
 ok('sans fuseau réglé ni fuseau_defaut au serveur : UTC', date_default_timezone_get() === 'UTC' && tr_fuseau_defaut() === 'UTC');

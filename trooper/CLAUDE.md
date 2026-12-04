@@ -71,24 +71,28 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     toujours avec son client. Un script de l'exploitant : `--client=<slug>`, sinon ce repli, sinon un refus clair
     (« précisez --client=<slug> » ; `tr_client_argument`, `tr_client_cli`) ; `bin/connexion.php` nomme le client dans
     chaque confirmation. La connexion : un numéro inconnu partout ne mène qu'à ce repli (`tr_connexion_client`).
-  - **Le cron des rapports, un processus par client (lot 3, tâche 7)** : `worker.php rapports` (sans client, la seule
-    ligne de `docker/cron` ; `tr_cron_rapports`, `src/missions.php`) prend le verrou `<donnees>/verrous/rapports.lock`
-    (`tr_verrou` : `flock` sans attendre, close-on-exec, le numéro du processus dans le fichier ; déjà pris : « rapports :
-    un passage est déjà en cours », sortie 0, rien d'autre), puis lance `worker.php rapports <client>` pour chaque
-    client actif (`proc_open` sans shell, la même configuration), `TR_CRON_PARALLELE` (4) à la fois, chacun tué au-delà
-    de `TR_CRON_DUREE_MAX` (600 s ; `TROOPER_CRON_DUREE_MAX` ne sert qu'à `tests/cron.php`, ne peut que raccourcir).
-    Le processus d'un client prend `rapports.<client>.lock` (pris : sortie 0 sans rien faire). La panne d'un client
-    (sortie non nulle, tué) : une ligne neutre au journal de la plateforme (« client N : en panne », « client N : tué
-    après N s »), le détail (ce qu'il a écrit, sans secret) dans SON journal seulement (`tr_cron_fin`,
-    `tr_journal_client` : celui que nomme son numéro, décision P1) ; le passage sort à 0. Les verrous sont hors de tout
-    dossier de client. Test : `tests/cron.php`.
-  - **Chez chaque client, dans un même processus** : `tr_chez_chaque_client($f, $journal)` fait le même travail chez
-    chaque client actif, à part (le cron s'en servait jusqu'au lot 3) : il vide le client, la personne et la session entre deux clients,
-    annule une transaction restée ouverte (`tr_transaction_annuler($ou)` : « annulée », ou la connexion rouverte quand
-    l'annulation échoue, dit tel quel, son origine au journal), dit la panne d'un client (« client N : … », aussi dans
-    SON journal, même quand `tr_client_fixer` l'a refusé : jamais dans celui d'un autre, décision P1) sans arrêter les
-    autres, puis remet le client d'avant et son fuseau. Une panne de la base se dit « base de données
-    indisponible », jamais « client absent ».
+  - **Chez chaque client : le cron des rapports, un processus par client (lot 3, tâche 7)** : un processus ne sert
+    qu'un client (`tr_chez_chaque_client`, la boucle qui passait d'un client à l'autre dans un même processus, est
+    retirée). Le PARENT, `worker.php rapports` sans client (la seule ligne de `docker/cron` ; `tr_cron_rapports`,
+    `src/missions.php`), prend le verrou `<donnees>/verrous/rapports.lock` (`tr_verrou` : `flock` sans attendre,
+    close-on-exec, le numéro du processus dans le fichier ; déjà pris : « rapports : un passage est déjà en cours »,
+    sortie 0, rien d'autre), lit les clients actifs, puis lance un ENFANT par client, `worker.php rapports <client>`
+    (`proc_open` sans shell, la même configuration, sa sortie et ses erreurs dans des fichiers temporaires),
+    `TR_CRON_PARALLELE` (4) à la fois au plus, chacun tué (SIGKILL) au-delà de `TR_CRON_DUREE_MAX` (600 s ;
+    `TROOPER_CRON_DUREE_MAX` ne sert qu'à `tests/cron.php`, ne peut que raccourcir). L'enfant prend
+    `rapports.<client>.lock` (pris : sortie 0 sans rien faire ni rien écrire), fixe son client (et son fuseau), fait
+    `tr_tache('rapports')` ; refusé ou en panne : sa ligne « client N : … » sur sa sortie d'erreur, sortie 1. Les
+    JOURNAUX (`tr_cron_fin`) : un enfant qui a fini, ses lignes au journal de la plateforme (la sortie du cron,
+    `donnees/plateforme/journaux/rapports.log`), préfixées « client N : », et ses erreurs éventuelles dans SON journal ;
+    un enfant en panne (sortie non nulle, signal, non lancé) ou tué : une ligne neutre à la plateforme (« client N : en
+    panne », « client N : tué après N s ») et le détail (ce qu'il a écrit, sans secret, 64 Ko au plus) dans
+    `donnees/clients/<client>/journaux/rapports.log` seulement (`tr_journal_client` : celui que nomme son numéro, même
+    quand `tr_client_fixer` l'a refusé entre la liste et son tour, décision P1 ; jamais celui d'un autre). La panne d'un
+    client n'arrête ni le passage (sortie 0) ni les autres ; seule la liste des clients illisible fait sortir à 1
+    (« base de données indisponible », jamais « client absent »). Les verrous sont hors de tout dossier de client ;
+    `bin/deployer.sh` crée `donnees/verrous/` sous www-data. Une transaction laissée ouverte par une tâche ou un
+    sous-agent en panne est annulée (`tr_transaction_annuler($ou)` : « annulée », ou la connexion rouverte quand
+    l'annulation échoue, son origine au journal). Test : `tests/cron.php` (le plafond de 4 compté dans `/proc`).
   - **Les tables** : `client_id` sur chaque table d'un client (`TR_TABLES_CLIENT`, `src/schema.php`) ; celles de la
     plateforme, sans client, dans `TR_TABLES_PLATEFORME` (`ai_tro_clients` ; les lots 3 et 4 y ajoutent les leurs). Une
     table nouvelle se range d'abord dans l'une des deux. Leurs index uniques comprennent `client_id` (la même clé
@@ -196,7 +200,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   ligne modifiée en base hors de l'outil vaut une connexion absente ; une `url_formation` ou un `ds_url` qui ne vaut
   plus est ignoré ; `tr_connexions_liste` le dit, `permise`) et à l'appel. Le jeton : 16 caractères au moins, ASCII
   imprimable, sans espace ni retour à la ligne (`tr_connexion_jeton_verifier`), refusé sans être répété. Un outil n'existe que si sa connexion est là (`tr_a_connexion`) ; sans elle : « pas de
-  connexion au cockpit pour ce compte » ; un 401 ou un 403 se dit « connexion … refusée » (`tr_service_resultat` pour
+  connexion au cockpit pour ce compte » ; une question d'un poste ou un contrôle automatique sans la sienne n'appelle
+  rien : « pas de connexion « social » » se montre, rien au journal (`tr_ctrl_sans_connexion`, lot 3, tâche 7) ; un 401 ou un 403 se dit « connexion … refusée » (`tr_service_resultat` pour
   Claude, `tr_connexion_refus` pour l'écran), jamais « Magasin inconnu », une liste vide ni un « HTTP 401 » nu : la liste
   des magasins (`tr_ctrl_magasins($code)`), les photos, les contrôles, les écritures de la Formation. Saisie sur le
   serveur : `php bin/connexion.php ecrire <type> <url> [cle=valeur …]` (jeton lu sur l'entrée standard, jamais en
@@ -219,7 +224,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   (`bin/connexion.php erp` ou `bin/plateforme.php client-reglage`). Le fuseau (L2-R20) : réglage `fuseau` du client
   (IANA, vérifié ; posé par `api/reglages.php` ou `client-reglage`, aucun écran), sinon `fuseau_defaut` de la
   configuration, sinon UTC ; appliqué par `tr_client_fixer` (« aujourd'hui », les budgets, les heures des rapports et
-  des contrôles) et remis par `tr_chez_chaque_client` ; l'export du lot 5 pose celui du client 1.
+  des contrôles ; dans le cron, chaque client a son processus, donc son fuseau) ; l'export du lot 5 pose celui du client 1.
   Plus de repli sur l'environnement pour SMSAPI ni GitHub ; Claude et ElevenLabs gardent le leur (plateforme). Test :
   `tests/maison_hors_code.php` (statique sur `src/` et `public/` : aucun nom de la marque ; la liste blanche, fichier +
   mot + raison, ne garde que le thème de l'écran, « thème du client, lot 3 (maquettes avant/après) » ; le scan
@@ -595,7 +600,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   fiche du poste et rend rapport, résumé et bilan (`rendre_rapport`, champ `bilan`) ; il arrive dans Questions (genre
   `rapport`, `role`, `bilan` → portrait du poste à son humeur, `tr_question` : `portrait`, `role_nom`) avec ses
   graphiques. L'horloge : `docker/cron` dans l'image (toutes les 5 min, www-data, `worker.php rapports` : sous verrou,
-  un processus par client, voir « Le cron des rapports » plus haut ; sortie dans
+  un processus par client, voir « Chez chaque client » plus haut ; sortie dans
   `donnees/plateforme/journaux/rapports.log`, le détail de l'échec d'un client dans `donnees/clients/<client>/journaux/`) et l'ouverture de Troop par le PDG ; un créneau en retard de plus de 6 h est sauté,
   au-delà de 70 % du budget du jour il attend ; à la demande : bouton « Faire le rapport maintenant » ou outil
   `lancer_rapport` (« fais le rapport du community manager »). Marque `rapports.dernier.<poste>`. Test :

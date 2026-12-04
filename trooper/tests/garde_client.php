@@ -8,11 +8,11 @@
 //  une mission, une entrée de mémoire, une API ou une version du caractère d'un autre client, visée par son numéro, répond
 //  comme une ligne absente (404 ou sans effet) ; (tâche 4) de même pour une affiche, une personne, un savoir, un contrôle,
 //  une API du back office, et une connexion ; le durcissement de la garde (table inconnue, client « actif » seulement,
-//  réglages d'un autre client, panne de la base dite comme telle, transaction annulée chez chaque client, clé inconnue
+//  réglages d'un autre client, panne de la base dite comme telle, transaction annulée et dite, clé inconnue
 //  jamais répétée, les listes de la plateforme en un seul fichier) ; (tâche 5) le dirigeant, une vraie personne à chaque
 //  écriture, la page de connexion sans client, tr_api qui ne dit rien d'une panne ; (tâche 6) les fichiers rangés par
 //  client (photos, affiches, fonts.conf du rendu), les tâches de fond lancées avec leur client, le cron qui tient quand
-//  un client tombe, rien d'un client qui passe au suivant, les refus qui ne répètent rien, parler.php et la révision
+//  un client tombe (un processus par client depuis le lot 3 : tests/cron.php), les refus qui ne répètent rien, parler.php et la révision
 //  d'un poste qui ne racontent pas une panne. SQLite temporaire, ports 18952 (le site derrière la porte provisoire,
 //  faux_porte.php), 18953 et 18954.
 //  La garde est stricte partout (ce processus, le site de test, les scripts) ; le mode journal n'est essayé qu'une fois,
@@ -224,9 +224,6 @@ ok('rapports sans client : chaque client actif, à part', $c === 0 && str_contai
 ok('rapports pour un client donné : lui seul', $c === 0 && str_starts_with($o, 'rapports') && !str_contains($o, 'client 2'), "$c $o $e");
 $c3 = tr_client_creer('Client 3', 'client-3', '+32470000903');
 tr_client_fixer(1);
-[$faits, $pannes] = tr_chez_chaque_client(fn() => tr_client() === 2 ? throw new RuntimeException('cockpit injoignable') : 'fait chez ' . tr_client_ligne()['slug']);
-ok('chez chaque client : la panne du 2 est dite, le 3 passe quand même', $faits === ['client 1 : fait chez client-1', 'client 3 : fait chez client-3']
-    && $pannes === ['client 2 : échec : cockpit injoignable'] && tr_client() === 1, json_encode([$faits, $pannes]));
 
 echo "Les scripts de l'exploitant\n";
 [$c0, $o0, $e0] = $cli('plateforme.php', ['client-creer', 'Client 4', 'client-4']);
@@ -511,26 +508,14 @@ ok('… worker.php rapports 2 : « client 2 : base de données indisponible », 
 ok('… connexion.php --client=client-2 : un échec de la base, jamais « client « client-2 » suspendu »', $cc === 1 && str_contains($ec, 'échec') && !str_contains($ec, 'suspendu'), "$cc $ec");
 tr_test_arreter($sp);
 $panne = null;
-// 6. chez chaque client : la transaction laissée ouverte par une panne est annulée avant le client suivant
-$tx = fn(int $c) => (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_memoire WHERE client_id = ? AND titre = ?', [$c, "transaction du client $c"]);
-[$faits, $pannes] = tr_chez_chaque_client(function () {
-    tr_pdo()->beginTransaction();
-    tr_inserer('ai_tro_memoire', ['genre' => 'idee', 'titre' => 'transaction du client ' . tr_client(), 'cree' => tr_maintenant()]);
-    if (tr_client() === 2) throw new RuntimeException('panne au milieu');
-    tr_pdo()->commit();
-    return 'fait';
-});
-ok('une panne au milieu d\'une transaction chez le client 2 : annulée (rien d\'écrit chez lui), les clients suivants passent et écrivent les leurs',
-    $pannes === ['client 2 : échec : panne au milieu'] && $faits === ['client 1 : fait', 'client 3 : fait', 'client 4 : fait'] && $tx(2) === 0 && $tx(1) === 1 && $tx(3) === 1
-    && !tr_pdo()->inTransaction() && tr_client() === 1, json_encode([$faits, $pannes]));
-// 7. bin/plateforme.php ecrire : un nom de clé inconnu n'est pas répété (une valeur collée à sa place)
+// 6. bin/plateforme.php ecrire : un nom de clé inconnu n'est pas répété (une valeur collée à sa place)
 [$c, $o, $e] = $cli('plateforme.php', ['ecrire', 'sk-ant-api03-collee-par-erreur-4242'], "\n");
 [$c2, $o2, $e2] = $cli('plateforme.php', ['ecrire', 'el0123456789abcdefcolleeparerreur'], "\n");
 ok('plateforme.php ecrire <valeur collée à la place du nom> : « clé inconnue », sortie 2, la valeur jamais répétée', $c === 2 && $c2 === 2 && str_contains($e, 'clé inconnue')
     && !str_contains($o . $e, 'collee-par-erreur') && !str_contains($o2 . $e2, 'colleeparerreur'), "$e / $e2");
 ok('… ni par tr_plateforme_cle_saisir', $refus(fn() => tr_plateforme_cle_saisir('el0123456789abcdefcolleeparerreur', 'x'), InvalidArgumentException::class, 'clé inconnue')
     && (function () { try { tr_plateforme_cle_saisir('el0123456789abcdefcolleeparerreur', 'x'); } catch (Throwable $e) { return !str_contains($e->getMessage(), 'colleeparerreur'); } return false; })());
-// 8. les deux listes de la plateforme : un seul fichier
+// 7. les deux listes de la plateforme : un seul fichier
 $defs = [];
 foreach (glob(dirname(__DIR__) . '/src/*.php') as $f)
     if (preg_match_all('/^const (TR_REGLAGES_PLATEFORME(?:_SECRETS)?) =/m', (string) file_get_contents($f), $m)) foreach ($m[1] as $n) $defs[$n][] = basename($f);
@@ -714,7 +699,8 @@ foreach ($cron->query('SELECT id FROM ai_tro_clients')->fetchAll(PDO::FETCH_COLU
 $cron->prepare("INSERT INTO ai_tro_missions (client_id, parent_id, genre, titre, consigne, statut, battement, essais, personne_id, cree, maj) VALUES (2, 1, 'sousagent', 'sous-agent du client 2', 'rien', 'lance', '2000-01-01 00:00:00', 0, ?, ?, ?)")
     ->execute([$p2, tr_maintenant(), tr_maintenant()]);
 $mCron = (int) $cron->lastInsertId();
-$cron->exec("CREATE TRIGGER panne_du_client_2 BEFORE UPDATE ON ai_tro_missions WHEN OLD.client_id = 2 BEGIN SELECT RAISE(ABORT, 'disque du client 2 illisible'); END");
+// son texte porte un secret (comme un message de PDO qui répéterait sa chaîne de connexion) : il ne doit sortir nulle part
+$cron->exec("CREATE TRIGGER panne_du_client_2 BEFORE UPDATE ON ai_tro_missions WHEN OLD.client_id = 2 BEGIN SELECT RAISE(ABORT, 'disque du client 2 illisible, token=sk-ant-api03-secretdu2secretdu2'); END");
 $cron = null;
 file_put_contents("$tmp/config-cron.php", '<?php return ' . var_export(['dsn' => "sqlite:$tmp/cron.sqlite", 'user' => '', 'pass' => '', 'donnees' => $don], true) . ";\n");
 @unlink("$don/clients/2/journaux/rapports.log");
@@ -735,7 +721,7 @@ ok('… ni les suivants ; au journal de la plateforme, le 2 en une ligne neutre 
 $jc2 = (string) @file_get_contents("$don/clients/2/journaux/rapports.log");
 ok('… et l\'échec est écrit dans le journal du client 2 (« client 2 : base de données indisponible », le texte de PDO sans secret), pas dans celui du 1',
     str_contains($jc2, 'client 2 : en panne') && str_contains($jc2, 'client 2 : base de données indisponible') && str_contains($jc2, 'disque du client 2 illisible')
-    && !str_contains((string) @file_get_contents("$don/clients/1/journaux/rapports.log"), 'client 2'), $jc2);
+    && !str_contains($jc2 . $sortieCron . $ec, 'secretdu2') && !str_contains((string) @file_get_contents("$don/clients/1/journaux/rapports.log"), 'client 2'), $jc2);
 ok('worker.php <mission> : la base refuse l\'écriture hors du try du sous-agent : une ligne claire, sortie 1, jamais la trace', $cw === 1 && $ow === ''
     && str_contains($ew, 'base de données indisponible') && !str_contains($ew, 'Stack trace') && !str_contains($ew, 'Uncaught'), "$cw $ow $ew");
 ok('worker.php rapports, la liste des clients illisible : « base de données indisponible », sortie 1, sans trace (le détail au journal du serveur)', $ca === 1 && $oa === ''
@@ -746,75 +732,20 @@ $sansClient = $mission(0);
 $cli('worker.php', [(string) $sansClient]);
 ok('mission sans client : erreur', tr_val_brut('SELECT statut FROM ai_tro_missions WHERE id = ?', [$sansClient]) === 'erreur');
 
-// 7. chez chaque client : rien d'un client ne passe au suivant (la personne, la transaction), et la boucle tient
-tr_client_fixer(1);
-$dir1 = tr_dirigeant();
-tr_moi_poser($dir1);
-[$faits] = tr_chez_chaque_client(function () { if (tr_client() === 1) tr_moi_poser(tr_dirigeant()); return tr_moi()['id'] . '/' . tr_dirigeant()['id']; });
-ok('chez chaque client : la personne d\'un client (tr_moi) ne passe pas au suivant, et celle d\'avant revient ensuite', count($faits) === 4
-    && !array_filter($faits, fn($l) => !preg_match('/^client \d+ : (\d+)\/\1$/', $l)) && (int) (($GLOBALS['TR_MOI'] ?? [])['id'] ?? 0) === (int) $dir1['id'], json_encode($faits));
-tr_moi_poser(null);
-$titre = fn(string $t): int => (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_memoire WHERE titre = ?', [$t]);
-[$faits, $pannes] = tr_chez_chaque_client(function () {
-    if (tr_client() === 2) { tr_pdo()->beginTransaction(); tr_inserer('ai_tro_memoire', ['genre' => 'idee', 'titre' => 'ouverte et oubliée chez 2', 'cree' => tr_maintenant()]); return 'rendu sans valider'; }
-    tr_inserer('ai_tro_memoire', ['genre' => 'idee', 'titre' => 'écrite après, chez ' . tr_client(), 'cree' => tr_maintenant()]);
-    return 'fait';
-});
-$encore = tr_pdo()->inTransaction();
-if ($encore) tr_pdo()->rollBack();
-ok('une transaction laissée ouverte par un travail qui a rendu normalement : annulée et dite comme un échec ; les suivants écrivent hors d\'elle',
-    !$encore && $pannes === ['client 2 : échec : transaction laissée ouverte, annulée'] && $faits === ['client 1 : fait', 'client 3 : fait', 'client 4 : fait']
-    && $titre('ouverte et oubliée chez 2') === 0 && $titre('écrite après, chez 3') === 1 && $titre('écrite après, chez 4') === 1, json_encode([$encore, $faits, $pannes]));
-$perdu = false;
-ini_set('error_log', "$tmp/annulation.log");
-try {
-    [$faits, $pannes] = tr_chez_chaque_client(function () {
-        // la base ne sait plus annuler (comme une connexion perdue) : PDO croit à une transaction que SQLite n'a plus
-        if (tr_client() === 2) { tr_pdo()->beginTransaction(); tr_pdo()->exec('COMMIT'); throw new RuntimeException('connexion perdue'); }
-        return 'fait ' . tr_val('SELECT COUNT(*) FROM ai_tro_memoire WHERE client_id = ?', [tr_client()]);
-    });
-} catch (Throwable $e) { $perdu = true; $faits = []; $pannes = [get_class($e) . ' : ' . $e->getMessage()]; }
-ini_restore('error_log');
-if (tr_pdo()->inTransaction()) { tr_pdo()->exec('BEGIN'); tr_pdo()->rollBack(); }   // le test d'avant la tâche 6 : remettre la connexion d'aplomb
-$annulation = (string) @file_get_contents("$tmp/annulation.log");
-ok('l\'annulation elle-même en panne : dite, la boucle continue (connexion rouverte) pour les clients suivants', !$perdu && $pannes === ['client 2 : échec : connexion perdue']
-    && count($faits) === 3 && str_starts_with($faits[1], 'client 3 : fait ') && !tr_pdo()->inTransaction() && tr_client() === 1
-    && str_contains($annulation, 'annulation impossible') && str_contains($annulation, 'connexion rouverte'), json_encode([$faits, $pannes]) . ' ' . $annulation);
-// Ménage du lot 2 : l'annulation dit ce qu'elle a fait (« annulée », ou la connexion rouverte quand elle n'a pas pu), et
-// son journal dit d'où elle vient (la boucle et son client, un sous-agent, une tâche), plus « chaque client » partout.
+// 7. tr_transaction_annuler (un sous-agent, une tâche d'un client) : elle dit ce qu'elle a fait (« annulée », ou la
+// connexion rouverte quand elle n'a pas pu), et son journal dit d'où elle vient. Chaque client a son processus dans le
+// cron (lot 3, tâche 7) : plus de boucle qui passe d'un client à l'autre dans un même processus.
 ini_set('error_log', "$tmp/annulation-origine.log");
 tr_pdo()->beginTransaction();
 $annulee = tr_transaction_annuler('worker #7');
 tr_pdo()->beginTransaction(); tr_pdo()->exec('COMMIT');   // PDO croit à une transaction que SQLite n'a plus
 $rouverte = tr_transaction_annuler('worker #7');
 $aucune = tr_transaction_annuler('worker #7');
-[$faits, $pannes] = tr_chez_chaque_client(function () {
-    if (tr_client() === 2) { tr_pdo()->beginTransaction(); tr_pdo()->exec('COMMIT'); return 'rendu, sa transaction plus annulable'; }
-    return 'fait';
-});
 ini_restore('error_log');
 $origine = (string) @file_get_contents("$tmp/annulation-origine.log");
-ok('tr_transaction_annuler : « annulée », ou « annulation impossible, connexion rouverte » ; null sans transaction ; le journal nomme le sous-agent, jamais « chaque client »',
+ok('tr_transaction_annuler : « annulée », ou « annulation impossible, connexion rouverte » ; null sans transaction ; le journal nomme le sous-agent',
     $annulee === 'annulée' && $rouverte === 'annulation impossible, connexion rouverte' && $aucune === null && !tr_pdo()->inTransaction()
-    && str_contains($origine, 'trooper worker #7 : annulation impossible') && !str_contains($origine, 'trooper chaque client :'), json_encode([$annulee, $rouverte, $aucune]) . ' ' . $origine);
-ok('… chez chaque client, une transaction laissée ouverte qui ne s\'annule plus est dite telle (connexion rouverte, pas « annulée »), son client nommé au journal',
-    $pannes === ['client 2 : échec : transaction laissée ouverte, annulation impossible, connexion rouverte'] && count($faits) === 3
-    && str_contains($origine, 'trooper chaque client, client 2 : annulation impossible'), json_encode([$faits, $pannes]) . ' ' . $origine);
-// L'échec de tr_client_fixer dans la boucle (le client 3, suspendu entre la liste des clients et son tour) : dans le
-// journal du client 3, jamais dans celui d'un autre (décision P1).
-foreach (glob("$don/clients/*/journaux/essai.log") ?: [] as $f) unlink($f);
-[$faits, $pannes] = tr_chez_chaque_client(function () use ($statut) { if (tr_client() === 1) $statut(3, 'suspendu'); return 'fait'; }, 'essai.log');
-$statut(3, 'actif');
-$essais = array_map(fn($f) => substr($f, strlen("$don/clients/")), glob("$don/clients/*/journaux/essai.log") ?: []);
-ok('l\'échec de tr_client_fixer dans la boucle (le 3 suspendu pendant le tour du 1) : dit, et écrit dans le journal du 3, dans aucun autre',
-    $pannes === ['client 3 : client absent ou suspendu'] && $essais === ['3/journaux/essai.log']
-    && str_contains((string) @file_get_contents("$don/clients/3/journaux/essai.log"), 'client 3 : client absent ou suspendu'), json_encode([$pannes, $essais]));
-ini_set('error_log', "$tmp/erreurs.log");
-[$faits, $pannes] = tr_chez_chaque_client(fn() => tr_client() === 2 ? throw new PDOException('SQLSTATE[HY000] [2002] Connection refused, token=sk-ant-api03-secretdu2secretdu2') : 'fait');
-ini_restore('error_log');
-$erreurs = (string) @file_get_contents("$tmp/erreurs.log");
-ok('une panne de la base chez le 2 : « client 2 : base de données indisponible » ; son texte au journal du serveur, sans secret', $pannes === ['client 2 : base de données indisponible']
-    && count($faits) === 3 && str_contains($erreurs, 'Connection refused') && !str_contains($erreurs, 'secretdu2'), json_encode($pannes) . ' ' . $erreurs);
+    && str_contains($origine, 'trooper worker #7 : annulation impossible'), json_encode([$annulee, $rouverte, $aucune]) . ' ' . $origine);
 
 // 8. les refus de client.php ne répètent rien et disent la même chose pour tout statut
 $statut(3, 'en_pause');
