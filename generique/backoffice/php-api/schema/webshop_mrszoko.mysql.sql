@@ -1897,6 +1897,7 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_taches` (
   `masques`           INT UNSIGNED NOT NULL DEFAULT 0,
   `erreur`            VARCHAR(500) NOT NULL DEFAULT '',
   `created_at`        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `a_valider_at`      DATETIME NULL,
   `updated_at`        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `ix_wsm_ai_taches_firma` (`firma_id`, `statut`, `created_at`),
@@ -1990,6 +1991,17 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_solde` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `ux_wsm_ai_solde_ref` (`ref`),
   KEY `ix_wsm_ai_solde_firma` (`firma_id`, `id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_reglages` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `niveau`     VARCHAR(10)  NOT NULL,
+  `cible`      VARCHAR(120) NOT NULL DEFAULT '',
+  `cle`        VARCHAR(60)  NOT NULL,
+  `valeur`     VARCHAR(1000) NOT NULL DEFAULT '',
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_by` VARCHAR(200) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_reglages` (`niveau`, `cible`, `cle`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `wsm_ai_journal` (
   `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,

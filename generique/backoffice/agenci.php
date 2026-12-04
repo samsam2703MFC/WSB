@@ -23,7 +23,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!console_csrf_ok()) { http_response_code(400); exit('Bad request.'); }
     $kod = (string) ($_POST['kod'] ?? '');
     if (!$isAdmin) { $flash = 'Tylko podgląd, brak uprawnień do zmian.'; $kind = 'err'; }
-    elseif (isset($_POST['statut'])) {
+    elseif (isset($_POST['niveau']) && $_POST['niveau'] === 'agent') {
+        [$ok, $flash] = agenci_reglages_post($pdo, $_POST, $isAdmin, 'agent', $kod, $kto);
+        $kind = $ok ? 'ok' : 'err';
+    } elseif (isset($_POST['statut'])) {
         [$ok, $flash] = wsm_ai_agent_statut($pdo, $kod, (string) $_POST['statut'], (string) ($_POST['motif'] ?? ''), $kto);
         $kind = $ok ? 'ok' : 'err';
     } elseif (isset($_POST['instrukcje'])) {
@@ -136,6 +139,12 @@ else:
       <?php endforeach; ?>
       </ul>
     </div>
+  </div>
+  <div class="panel">
+    <h2>Ustawienia</h2>
+    <p class="hint">Dotyczą tego agenta u wszystkich klientów. Stanowisko może je nadpisać (strona stanowiska w Firmy klientów).
+      Puste pole to wartość domyślna. <b>Limit kredytów:</b> Dotyczy stanowisk w abonamencie; okres próbny zachowuje swój limit.</p>
+    <?= agenci_reglages_tableau($pdo, 'agent', $kod, 0, $isAdmin, ['kod' => $kod], agenci_credits_efektywne($pdo, 'agent', $kod, null, $a)) ?>
   </div>
   <div class="panel">
     <h2>Instrukcje (v<?= (int) $a['wersja'] ?>)</h2>

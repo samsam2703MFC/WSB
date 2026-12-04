@@ -38,6 +38,7 @@ require_once __DIR__ . '/agenci_envois.php';
 require_once __DIR__ . '/agenci_import_charte.php';
 require_once __DIR__ . '/agenci_solde.php';
 require_once __DIR__ . '/agenci_sms.php';
+require_once __DIR__ . '/agenci_reglages.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
@@ -196,6 +197,10 @@ function wsm_ai_pret(PDO $pdo): void {
     wsm_ai_marques_pret($pdo);
     if (!wsm_table_exists($pdo, 'wsm_ai_chartes_propositions')) wsm_apply_schema($pdo);   // base d'avant l'import de charte
     wsm_ai_solde_colonnes($pdo);   // base d'avant le solde prépayé : table et colonnes
+    wsm_ai_reglages_pret($pdo);    // base d'avant les réglages par niveau : la table
+    wsm_ensure_columns($pdo, 'wsm_ai_taches', [
+        'a_valider_at' => ['DATETIME NULL', 'TEXT NULL'],   // base d'avant les résultats : l'instant où la tâche attend sa validation
+    ]);
     $fait[$k] = true;
 }
 
@@ -1067,7 +1072,9 @@ function wsm_ai_poste_configurer(PDO $pdo, array $firma, array $membre, array $p
     foreach ((array) ($poste['def']['champs'] ?? []) as $c) {
         if (array_key_exists($c['id'], $valeurs)) $cfg[$c['id']] = mb_substr(trim((string) $valeurs[$c['id']]), 0, 1000);
     }
-    $budgetClient = max(0, min($budgetClient, (int) $poste['credits_mois']));
+    // Le plafond du client n'est jamais ramené à 0 par un plafond console nul : sans plafond (> 0) on borne par les crédits du poste.
+    $plafond = wsm_ai_plafond($pdo, $poste);
+    $budgetClient = max(0, min($budgetClient, $plafond > 0 ? $plafond : (int) $poste['credits_mois']));
     // Changer les réglages remet le test à faire : un test réussi ne couvre que la configuration testée.
     $change = $cfg !== $poste['config'];
     $pdo->prepare("UPDATE wsm_ai_postes SET config_json = ?, budget_client = ?, test_ok_at = CASE WHEN ? = 1 AND statut <> 'actif' THEN NULL ELSE test_ok_at END, updated_at = ? WHERE id = ? AND firma_id = ?")
@@ -1105,7 +1112,7 @@ function wsm_ai_periode(array $firma, array $poste, ?int $now = null): array {
  * cours, et l'humeur de Troop qui en découle (H1 ravi → H5 épuisé).
  */
 function wsm_ai_budget(PDO $pdo, array $firma, array $poste, ?int $now = null): array {
-    $plafond = (int) $poste['credits_mois'];
+    $plafond = wsm_ai_plafond($pdo, $poste);
     if ((int) $poste['budget_client'] > 0) $plafond = min($plafond, (int) $poste['budget_client']);
     $per = wsm_ai_periode($firma, $poste, $now);
     $in = implode(',', array_fill(0, count($per['mois']), '?'));
@@ -1116,7 +1123,7 @@ function wsm_ai_budget(PDO $pdo, array $firma, array $poste, ?int $now = null): 
     $st->execute([(int) $poste['id']]);
     $reserve = (int) $st->fetchColumn();
     $ratio = $plafond > 0 ? ($utilise + $reserve) / $plafond : 1.0;
-    $h = $ratio < 0.5 ? 1 : ($ratio < 0.8 ? 2 : ($ratio < 0.9 ? 3 : ($ratio < 1.0 ? 4 : 5)));
+    $h = wsm_ai_humeur_budget($ratio, wsm_ai_seuils($pdo, $poste));
     return ['plafond' => $plafond, 'utilise' => $utilise, 'reserve' => $reserve, 'restant' => max(0, $plafond - $utilise - $reserve),
             'ratio' => $ratio, 'humeur' => $h, 'remise' => $per['remise'], 'essai' => $per['remise'] === null];
 }
@@ -1134,7 +1141,7 @@ function wsm_ai_conso_mois_firma(PDO $pdo, int $firmaId, ?string $mois = null): 
  * écrit `credits` (credits_reserves) et `solde` (solde_reserve, en grosze) sur
  * la tâche, sous le verrou de la ligne du poste et de celle de l'entreprise.
  * Pas de débordement pendant l'essai, ni pour un poste plafonné par le client
- * (budget_client > 0), ni en démonstration (jamais d'argent pour du faux).
+ * (budget_client > 0), ni sous un plafond dur de la console (< credits_mois), ni en démonstration (jamais d'argent pour du faux).
  * @return array{ok:bool,credits:int,solde:int,raison:string,solde_manque?:bool}
  */
 function wsm_ai_couverture(PDO $pdo, array $firma, array $poste, int $estime): array {
@@ -1143,7 +1150,9 @@ function wsm_ai_couverture(PDO $pdo, array $firma, array $poste, int $estime): a
     $refus = $b['restant'] <= 0 ? ($b['remise'] ? wsm_ai_t('Le budget de cet agent est épuisé jusqu\'au %s.', wsm_ai_date($b['remise'], (string) $firma['fuseau']))
                                                 : wsm_ai_t('Le budget de cet agent est épuisé pour l\'essai.'))
                                 : wsm_ai_t("Crédits insuffisants : cette tâche peut en coûter jusqu'à %s, il en reste %s.", $estime, $b['restant']);
-    $peut = ($firma['etat'] ?? '') === 'abonne' && (int) $poste['budget_client'] <= 0 && wsm_ai_cle() !== '' && empty($firma['mode_demo']);
+    // Un plafond de la console SOUS les crédits du poste est un plafond dur : l'agent s'arrête là, sans débordement.
+    $peut = ($firma['etat'] ?? '') === 'abonne' && (int) $poste['budget_client'] <= 0 && wsm_ai_cle() !== '' && empty($firma['mode_demo'])
+        && wsm_ai_plafond($pdo, $poste) >= (int) $poste['credits_mois'];
     if (!$peut) return ['ok' => false, 'credits' => 0, 'solde' => 0, 'raison' => $refus, 'solde_manque' => false];
     $besoin = wsm_ai_credits_en_grosze($pdo, $estime - $b['restant']);
     if ($besoin > wsm_ai_solde_disponible($pdo, (int) $firma['id'])) {
@@ -1681,7 +1690,8 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
             else { $aStatut = 'a_valider'; $statut = 'a_valider'; }
         }
     }
-    $finir($statut, ['resultat' => $resultat, 'references_json' => json_encode($refs), 'manque_json' => json_encode(array_values(array_map('strval', (array) ($res['manque'] ?? []))), JSON_UNESCAPED_UNICODE),
+    $attente = $statut === 'a_valider' ? ['a_valider_at' => wsm_ai_maintenant()] : [];   // le délai de validation se mesure depuis ici
+    $finir($statut, $attente + ['resultat' => $resultat, 'references_json' => json_encode($refs), 'manque_json' => json_encode(array_values(array_map('strval', (array) ($res['manque'] ?? []))), JSON_UNESCAPED_UNICODE),
                      'action_json' => $aJson, 'action_statut' => $aStatut, 'credits' => $credits, 'tokens_in' => $tin, 'tokens_out' => $tout, 'cout_micro' => $cout,
                      'modele' => $modele, 'mode' => $t['mode']]);
     if ($t['test']) {
@@ -1701,7 +1711,8 @@ function wsm_ai_alertes_budget(PDO $pdo, array $firma, array $poste): void {
         if (str_contains((string) $poste['alertes'], $cle)) return;
         $pdo->prepare("UPDATE wsm_ai_postes SET alertes = ? WHERE id = ?")->execute([mb_substr(trim($poste['alertes'] . ' ' . $cle), -200), (int) $poste['id']]);
         // Ce qui se passe au-delà : le solde paie si l'entreprise y a droit (abonnée, poste non plafonné par le client, hors démonstration).
-        $deborde = ($firma['etat'] ?? '') === 'abonne' && (int) $poste['budget_client'] <= 0 && wsm_ai_cle() !== '' && empty($firma['mode_demo']);
+        $deborde = ($firma['etat'] ?? '') === 'abonne' && (int) $poste['budget_client'] <= 0 && wsm_ai_cle() !== '' && empty($firma['mode_demo'])
+            && wsm_ai_plafond($pdo, $poste) >= (int) $poste['credits_mois'];   // plafond dur de la console : pas de débordement
         $solde = $deborde ? wsm_ai_solde($pdo, (int) $firma['id']) : 0;
         $bloque = $seuil === 100 && !($deborde && $solde > 0);
         $msg = $poste['agent']['nom'] . " : $seuil % du budget utilisé ({$b['utilise']} / {$b['plafond']} crédits)."
@@ -1748,6 +1759,7 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     if (!in_array($decision, ['approuver', 'refuser'], true)) return [false, wsm_ai_t('Décision inconnue.')];
     $action = (array) ($t['action'] ?? []);
     $appels = (array) ($action['appels'] ?? []);
+    $proposes = $appels;   // les appels tels que l'agent les a proposés, avant toute correction du valideur
     if ($decision === 'approuver' && $appels) {
         foreach ($appels as $i => $a) {
             if (isset($appelsEdites[$i]) && trim((string) $appelsEdites[$i]) !== '') {
@@ -1776,6 +1788,8 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     if (!$appels) return [true, wsm_ai_t('Approuvé. Aucune API n\'est branchée pour cette action : copiez le contenu et envoyez-le vous-même, Trooper n\'a rien envoyé.')];
     $res = wsm_ai_api_executer_proposes($pdo, $firma, (int) $poste['id'], $appels);
     $ok = count(array_filter($res, fn($r) => $r['ok']));
+    $action['appels_proposes'] ??= $proposes;   // pour mesurer la part modifiée (résultats)
+    $action['contenu_valide'] = $final;
     $action['appels'] = $appels;
     $action['resultats'] = $res;
     $pdo->prepare("UPDATE wsm_ai_taches SET action_json = ?, action_statut = ?, updated_at = ? WHERE id = ?")

@@ -212,7 +212,7 @@ else:
     <h2>Agenci</h2>
     <?php if (!$postes): ?><p class="muted">Brak.</p><?php else: ?>
     <div class="tablewrap"><table class="rwd">
-      <thead><tr><th>Agent</th><th>Pochodzenie</th><th>Ważny do</th><th>Stan</th><th class="num">Budżet</th></tr></thead>
+      <thead><tr><th>Agent</th><th>Pochodzenie</th><th>Ważny do</th><th>Stan</th><th class="num">Budżet</th><th></th></tr></thead>
       <tbody>
       <?php foreach ($postes as $p): $e = wsm_ai_poste_etat($pdo, $f, $p); $b = wsm_ai_budget($pdo, $f, $p); ?>
       <tr>
@@ -222,6 +222,7 @@ else:
         <td data-l="Stan"><?= agenci_st($e['libelle'], $e['code'] === 'actif' ? 'ok' : (in_array($e['code'], ['suspendu', 'expire'], true) ? 'err' : 'warn')) ?>
           <?= $e['cause'] !== '' ? '<br><small>' . h($e['cause']) . '</small>' : '' ?></td>
         <td data-l="Budżet" class="num"><?= (int) $b['utilise'] ?> / <?= (int) $b['plafond'] ?> <small>H<?= (int) $b['humeur'] ?></small></td>
+        <td data-l=""><a href="stanowisko.php?firma=<?= (int) $f['id'] ?>&amp;poste=<?= (int) $p['id'] ?>">Ustawienia</a></td>
       </tr>
       <?php endforeach; ?>
       </tbody>
