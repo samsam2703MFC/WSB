@@ -45,7 +45,7 @@ function tr_test_arreter_taches_de_fond(): void {
 function tr_test_config(string $nom): string {
     $tmp = sys_get_temp_dir() . "/trooper-$nom-" . getmypid();
     @mkdir("$tmp/donnees", 0770, true);
-    $cfg = ['dsn' => "sqlite:$tmp/t.sqlite", 'user' => '', 'pass' => '', 'donnees' => "$tmp/donnees", 'boutiques' => "$tmp/aucune"];
+    $cfg = ['dsn' => "sqlite:$tmp/t.sqlite", 'user' => '', 'pass' => '', 'donnees' => "$tmp/donnees"];
     file_put_contents("$tmp/config.php", '<?php return ' . var_export($cfg, true) . ";\n");
     putenv("TROOPER_CONFIG=$tmp/config.php");
     putenv('TROOPER_SANS_SYNCHRO_AUTO=1');
@@ -65,16 +65,17 @@ function tr_test_port_ouvert(int $port): bool {
 /**
  * Un faux serveur : php -S 127.0.0.1:<port> <script> (un dossier : servi comme racine, -t), journal dans
  * <dossier>/<nom>-<port>.log, l'environnement du test (putenv d'avant compris). Attend qu'il réponde (5 s au plus).
+ * $racine : un script routeur (faux_porte.php) devant le dossier $racine servi (-t), comme Apache devant le site.
  * Un port déjà pris (un faux serveur resté d'un test précédent) arrête le test tout de suite, en le disant.
  * Rend ['proc' => le processus, 'url' => http://127.0.0.1:<port>, 'log' => le journal]. Arrêté à la fin du test.
  */
-function tr_test_serveur(string $script, int $port, string $dossier): array {
+function tr_test_serveur(string $script, int $port, string $dossier, ?string $racine = null): array {
     $arret = function (string $pourquoi): void { echo "\n✗ $pourquoi\n\n0 réussis, 1 échoués\n"; exit(1); };
     if (tr_test_port_ouvert($port)) $arret("port $port déjà pris (un faux serveur resté d'un test précédent ? pkill -f 'php -S 127.0.0.1:189')");
-    $racine = is_dir($script);
+    $racine ??= is_dir($script) ? $script : null;
     $log = "$dossier/" . pathinfo($script, PATHINFO_FILENAME) . "-$port.log";
-    $cmd = array_merge([PHP_BINARY, '-S', "127.0.0.1:$port"], $racine ? ['-t', $script] : [$script]);
-    $p = proc_open($cmd, [0 => ['file', '/dev/null', 'r'], 1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']], $tuyaux, $racine ? $script : null, null);
+    $cmd = array_merge([PHP_BINARY, '-S', "127.0.0.1:$port"], $racine !== null ? ['-t', $racine] : [], is_dir($script) ? [] : [$script]);
+    $p = proc_open($cmd, [0 => ['file', '/dev/null', 'r'], 1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']], $tuyaux, $racine, null);
     if (!is_resource($p)) $arret("faux serveur $script : proc_open a échoué");
     $GLOBALS['TR_TEST']['serveurs'][] = $p;
     for ($i = 0; $i < 50 && !tr_test_port_ouvert($port); $i++) {

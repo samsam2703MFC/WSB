@@ -1,0 +1,10 @@
+# =============================================================================
+#  Trooper — l'étiquette du résolveur de certificats de Traefik. Ajoutée par
+#  trooper/bin/deployer.sh (-f compose.certificat.yml, après compose.yml)
+#  seulement quand le traefik.env de wsm en donne un (RESOLVER), comme wsm le
+#  fait pour les boutiques : sans résolveur, aucune étiquette certresolver vide.
+# =============================================================================
+services:
+  trooper-web:
+    labels:
+      - "traefik.http.routers.trooper.tls.certresolver=${RESOLVER:?RESOLVER manquant (traefik.env de wsm)}"

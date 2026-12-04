@@ -5,8 +5,8 @@ require dirname(__DIR__, 2) . '/src/tout.php';
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 // Qui parle (29/11/2026, src/session.php) : la session de connexion par l'ERP, s'il y en a une. Sinon :
-//  - avant l'ouverture (acces.ouvert = 0), comme avant : le PDG (derrière le mot de passe Apache du projet) ;
-//  - après, une connexion est exigée : la session de l'ERP, ou l'utilisateur d'Apache (REMOTE_USER).
+//  - avant l'ouverture (acces.ouvert = 0), comme avant : le PDG (derrière la porte provisoire d'Apache, REMOTE_USER) ;
+//  - après, une session de l'ERP est exigée : la porte ne dit plus qui parle (R35, tr_vraie_connexion), 401.
 // Une page marquée TR_PDG_SEUL refuse les autres ; TR_AUTH_REELLE (le back office) exige une vraie connexion, même avant
 // l'ouverture.
 if (!defined('TR_SANS_GARDE')) {

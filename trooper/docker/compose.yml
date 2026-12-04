@@ -5,7 +5,9 @@
 #  Variables, données par deployer.sh (jamais écrites ici) :
 #    TROOPER_DOMAINE                           le domaine (variable GitHub TROOPER_DOMAINE)
 #    TRAEFIK_NET, EP_HTTP, EP_HTTPS, RESOLVER  le Traefik du serveur, lus dans le
-#                                              traefik.env de wsm (wsm docker-init)
+#                                              traefik.env de wsm (wsm docker-init) ;
+#                                              RESOLVER : compose.certificat.yml, ajouté
+#                                              par deployer.sh seulement s'il est posé
 #  Sur l'hôte, /srv/trooper (voir deployer.sh) : db.env (les mots de passe de MariaDB,
 #  root 0600) n'est lu que par compose, pour trooper-db ; trooper-web voit /srv/trooper
 #  en lecture seule, sauf donnees/ et cles/.
@@ -59,7 +61,6 @@ services:
       - "traefik.http.routers.trooper.rule=Host(`${TROOPER_DOMAINE:?TROOPER_DOMAINE manquant}`)"
       - "traefik.http.routers.trooper.entrypoints=${EP_HTTPS:-websecure}"
       - "traefik.http.routers.trooper.tls=true"
-      - "traefik.http.routers.trooper.tls.certresolver=${RESOLVER:-}"
       - "traefik.http.routers.trooper.service=trooper"
       - "traefik.http.routers.trooper-http.rule=Host(`${TROOPER_DOMAINE:?TROOPER_DOMAINE manquant}`)"
       - "traefik.http.routers.trooper-http.entrypoints=${EP_HTTP:-web}"

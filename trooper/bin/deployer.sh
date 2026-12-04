@@ -13,7 +13,8 @@
 #    config.php        base, données, clés — root:www-data 0640
 #    db.env            les mots de passe de MariaDB — root 0600
 #    db/               la base (volume de trooper-db)
-#    donnees/, cles/   les données et la clé maîtresse — www-data, 0750 et 0700
+#    donnees/, cles/   les données et la clé maîtresse — www-data, 0750 et 0700 ;
+#                      donnees/journaux/ (le journal du cron des rapports) créé par www-data
 #    porte.htpasswd    la porte provisoire (empreinte bcrypt) — root:www-data 0640
 #    porte.motdepasse  son mot de passe (utilisateur « trooper ») — root 0600
 #
@@ -62,8 +63,15 @@ poser() { mv -Tf "$1" "$2" || { rm -f "$1"; mourir "$2 : écriture refusée"; };
 # Une valeur du traefik.env de wsm (NOM=valeur), sans l'exécuter ; vide si elle n'a pas la forme attendue.
 traefik_val() { sed -n "s/^$1=//p" "$TRAEFIK_ENV" | head -n 1 | grep -E '^[A-Za-z0-9_.-]{1,64}$' || true; }
 
-# docker compose avec le compose.yml d'une version (son dossier docker/ est aussi le contexte de l'image).
-dc() { local v="$1"; shift; docker compose -p trooper -f "$v/docker/compose.yml" "$@"; }
+# docker compose avec le compose.yml d'une version (son dossier docker/ est aussi le contexte de l'image) ; et son
+# compose.certificat.yml seulement si Traefik a un résolveur de certificats (RESOLVER), comme wsm : sinon, pas
+# d'étiquette certresolver vide.
+dc() {
+  local v="$1"; shift
+  local f=(-f "$v/docker/compose.yml")
+  if [ -n "$RESOLVER" ] && [ -f "$v/docker/compose.certificat.yml" ]; then f+=(-f "$v/docker/compose.certificat.yml"); fi
+  docker compose -p trooper "${f[@]}" "$@"
+}
 
 id_web() { docker inspect -f '{{.Id}}' trooper-web 2>/dev/null || true; }
 
@@ -94,6 +102,7 @@ principal() {
   git -C "$depot" cat-file -e "$sha^{commit}" 2>/dev/null || mourir "le commit $sha n'est pas dans $depot"
   command -v docker >/dev/null && docker compose version >/dev/null 2>&1 || mourir "docker et « docker compose » sont nécessaires"
   command -v openssl >/dev/null || mourir "openssl absent"
+  command -v setpriv >/dev/null || mourir "setpriv absent (util-linux)"
   TRAEFIK_ENV="${TROOPER_TRAEFIK_ENV:-/srv/webshops/docker/traefik.env}"
   [ -r "$TRAEFIK_ENV" ] || mourir "Traefik inconnu ($TRAEFIK_ENV absent) : lancer d'abord « wsm docker-init »"
 
@@ -147,7 +156,9 @@ principal() {
 
   # -- Ce qui manque, créé une fois (avant l'image : compose lit db.env dès qu'il lit compose.yml).
   [ -d "$R/db" ] || install -d -m 0700 "$R/db"   # ensuite à MariaDB (son entrée le donne à mysql)
-  install -d "$R/donnees" "$R/cles"               # propriétaire et droits : après l'image
+  # Créés s'ils manquent, fermés (0700) ; un dossier qui existe garde ses droits jusqu'au réglage après l'image.
+  [ -d "$R/donnees" ] || install -d -m 0700 "$R/donnees"
+  [ -d "$R/cles" ] || install -d -m 0700 "$R/cles"
   if [ ! -s "$R/db.env" ]; then
     [ -z "$(ls -A "$R/db")" ] || mourir "db.env absent mais la base existe ($R/db) : rien n'est retiré au sort (voir trooper/README.md)"
     t=$(neuf)
@@ -193,6 +204,10 @@ PHP
   [[ "$uid" =~ ^[0-9]+$ && "$gid" =~ ^[0-9]+$ ]] || mourir "www-data introuvable dans l'image"
   # Les dossiers eux-mêmes, jamais leur contenu (le site y écrit : on n'y descend pas).
   regler "$uid:$gid" 0750 "$R/donnees"; regler "$uid:$gid" 0700 "$R/cles"
+  # donnees/journaux/ : le journal du cron des rapports (docker/cron) ; créé par www-data lui-même (root n'entre pas dans
+  # un dossier que le site peut écrire : un lien posé là ne lui donnerait rien de plus).
+  setpriv --reuid="$uid" --regid="$gid" --clear-groups mkdir -p -m 0750 "$R/donnees/journaux" \
+    || mourir "$R/donnees/journaux : création refusée (le journal des rapports)"
   regler "0:$gid" 0640 "$R/config.php"
   if [ ! -s "$R/porte.htpasswd" ]; then
     # L'empreinte bcrypt, le mot de passe passant par l'entrée standard (jamais en argument).

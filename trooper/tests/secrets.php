@@ -43,6 +43,9 @@ ok('TR_COOKIE_SIEGE et TR_CONNEXION_EXIGEE sont retirées', !defined('TR_COOKIE_
 ok('sans session ni REMOTE_USER : pas de vraie connexion', tr_vraie_connexion() === false);
 $_SERVER['REMOTE_USER'] = 'sam';
 ok('REMOTE_USER (Apache) : vraie connexion', tr_vraie_connexion() === true);
+tr_reglage_ecrire('acces.ouvert', '1');
+ok('accès ouvert : REMOTE_USER seul (la porte) n\'est plus une connexion (R35)', tr_vraie_connexion() === false);
+tr_reglage_ecrire('acces.ouvert', '0');
 unset($_SERVER['REMOTE_USER']);
 ok('accès non ouvert : tr_connecte reste vrai', tr_connecte() === true);
 
@@ -90,6 +93,19 @@ tr_q("UPDATE ai_tro_connexions SET url = 'http://exemple.com/api/v1/marketing' W
 [$c6, $o6] = $cli(['liste']);
 ok('CLI : une adresse modifiée en base, hors de l\'outil, est signalée dans la liste (et la connexion ignorée)', $c6 === 0 && str_contains($o6, 'adresse refusée')
     && tr_connexion('marketing') === null, $o6);
+// Lancé par un autre utilisateur que le propriétaire de cles/ (root sur une installation neuve, où cles/ est à www-data et
+// maitre.key pas encore là), il créait maitre.key à son nom, 0600 : le site lisait tous les secrets vides. Refusé.
+if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+    $cles = tr_dossier_cles(); $proprio = fileowner($cles);
+    rename("$cles/maitre.key", "$tmp/maitre.key.de-cote");
+    chown($cles, 65534);
+    [$c7, $o7] = $cli(['ecrire', 'landing', 'https://www.exemple.com/landing'], "jeton-landing-0123456789abcdef0123\n");
+    [$c8, $o8] = $cli(['liste']);
+    $cree = is_file("$cles/maitre.key");
+    chown($cles, $proprio); @unlink("$cles/maitre.key"); rename("$tmp/maitre.key.de-cote", "$cles/maitre.key");
+    ok('CLI sous un autre que le propriétaire de cles/ (root) : refusé avant tout, la bonne commande dite, aucune clé créée', $c7 === 1 && $c8 === 1 && !$cree
+        && str_contains($o7, '-u www-data') && str_contains($o8, 'refusé') && tr_connexion('landing') === null && !str_contains($o7 . $o8, 'jeton-landing'), "$c7 $c8 $o7");
+} else echo "  (sauté : le propriétaire de cles/ ne se change qu'en root)\n";
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

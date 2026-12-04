@@ -1,10 +1,10 @@
 <?php
 // ============================================================================
-//  Trooper — l'appel à Claude (API Messages, en flux), comme les autres appels
-//  Claude de WSB (translate.php) : HTTP direct, sans dépendance.
+//  Trooper — l'appel à Claude (API Messages, en flux) : HTTP direct, sans
+//  dépendance.
 //
-//  - La clé : celle qui existe déjà (console WSB, variable d'environnement),
-//    jamais dans la page.
+//  - La clé : celle de la roue de Troop (chiffrée), sinon la configuration ou
+//    l'environnement ; jamais dans la page.
 //  - Le modèle : « toujours le plus puissant » — GET /v1/models une fois par
 //    jour, le plus haut de gamme disponible ; l'autre en relais.
 //  - Effort « extra » (xhigh), réflexion adaptative, progrès entre les outils
@@ -25,9 +25,9 @@ function tr_api_url(): string { return rtrim((string) (getenv('TROOPER_ANTHROPIC
 // ---------------------------------------------------------------------------
 //  La clé
 // ---------------------------------------------------------------------------
-/** [clé, d'où elle vient]. Ordre : la roue de Troop, config.php du projet,
- *  ANTHROPIC_API_KEY / WSM_ANTHROPIC_API_KEY, puis la console WSB (siège
- *  d'abord), lue par la MÊME fonction que les traductions (wsm_tr_key). */
+/** [clé, d'où elle vient], ['', ''] sans clé. Ordre : la roue de Troop, config.php du projet, ANTHROPIC_API_KEY /
+ *  WSM_ANTHROPIC_API_KEY. Plus de recherche dans les boutiques WSB (lot 1 du socle : le socle ne lance aucun code d'une
+ *  boutique). Une clé trouvée est gardée pour le processus ; l'absence ne l'est pas (une clé collée ensuite est vue). */
 function tr_cle_anthropic(): array {
     static $k = null;
     if ($k !== null) return $k;
@@ -39,37 +39,13 @@ function tr_cle_anthropic(): array {
         $v = trim((string) getenv($e));
         if ($v !== '' && $v !== 'xxxx') return $k = [$v, "variable $e"];
     }
-    return $k = tr_cle_wsb();
+    return ['', ''];
 }
 
 function tr_php_cli(): string {
     if (PHP_SAPI === 'cli' && PHP_BINARY !== '') return PHP_BINARY;
     foreach (['/usr/local/bin/php', '/usr/bin/php'] as $p) if (is_executable($p)) return $p;
     return 'php';
-}
-
-/** La clé Claude de la console WSB : chaque boutique (le siège d'abord) dans un
- *  processus à part, avec SA configuration, comme le fait Apache pour elle. */
-function tr_cle_wsb(): array {
-    $bout = (string) (tr_config()['boutiques'] ?? (dirname(tr_dossier_projet(), 2) . '/boutiques'));
-    if (!is_dir($bout)) return ['', ''];
-    $dirs = glob($bout . '/*', GLOB_ONLYDIR) ?: [];
-    usort($dirs, fn($a, $b) => (basename($a) === 'siege' ? 0 : 1) <=> (basename($b) === 'siege' ? 0 : 1) ?: strcmp($a, $b));
-    $code = 'error_reporting(0); ini_set("display_errors","0"); require getenv("TR_API_PHP");'
-          . ' if (function_exists("wsm_pdo")) { try { wsm_pdo(); } catch (Throwable $e) {} }'
-          . ' echo function_exists("wsm_tr_key") ? wsm_tr_key() : "";';
-    foreach ($dirs as $d) {
-        $api = "$d/current/backoffice/api/translate.php";
-        if (!is_file("$d/config.php") || !is_file($api)) continue;
-        $env = ['PATH' => '/usr/local/bin:/usr/bin:/bin', 'TR_API_PHP' => $api,
-                'WSM_CONFIG_FILE' => "$d/config.php", 'WSM_DATA_DIR' => "$d/data", 'WSM_MEDIA_DIR' => "$d/media"];
-        $p = @proc_open([tr_php_cli(), '-r', $code], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $d, $env);
-        if (!is_resource($p)) continue;
-        $out = trim((string) stream_get_contents($pipes[1]));
-        fclose($pipes[1]); fclose($pipes[2]); proc_close($p);
-        if ($out !== '' && $out !== 'xxxx' && strlen($out) > 20 && !str_contains($out, ' ')) return [$out, 'console WSB (' . basename($d) . ')'];
-    }
-    return ['', ''];
 }
 
 // ---------------------------------------------------------------------------

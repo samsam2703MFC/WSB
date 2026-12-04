@@ -4,7 +4,8 @@
 //  l'ERP, budget au back office, périmètre réglé par personne) : profils, fonctions, budget, connexion, cloisonnement,
 //  back office, graphiques. Sans réseau : SQLite, faux ERP (faux_erp.php), faux Claude (faux_claude.php), faux cockpit
 //  (faux_cockpit.php, connexions semées par outils_test.php : les outils du cockpit existent, le franchisé ne les a pas),
-//  vraies pages. Ports 18944 à 18947.
+//  vraies pages ; les mêmes derrière la porte provisoire (faux_porte.php joue Apache : REMOTE_USER), et bin/sante.sh
+//  contre elle (R35 : accès ouvert, la porte n'est plus une identité). Ports 18944 à 18947, et 18949 (la porte).
 //      php trooper/tests/acces.php
 // ============================================================================
 declare(strict_types=1);
@@ -17,7 +18,7 @@ function ok(string $quoi, bool $vrai, string $detail = ''): void {
 }
 $tmp = tr_test_config('acces');
 $site = dirname(__DIR__) . '/public';
-[$pe, $ps, $pc, $pk] = [18944, 18945, 18946, 18947];
+[$pe, $ps, $pc, $pk, $pp] = [18944, 18945, 18946, 18947, 18949];
 putenv("TROOPER_ERP_URL=http://127.0.0.1:$pe/api/v1");
 putenv("TROOPER_ANTHROPIC_URL=http://127.0.0.1:$pc");
 putenv("FAUX_JOURNAL=$tmp/claude.jsonl");
@@ -27,16 +28,19 @@ tr_test_serveur(__DIR__ . '/faux_erp.php', $pe, $tmp);
 tr_test_serveur(__DIR__ . '/faux_claude.php', $pc, $tmp);
 tr_test_serveur(__DIR__ . '/faux_cockpit.php', $pk, $tmp);
 tr_test_serveur($site, $ps, $tmp);
+tr_test_serveur(__DIR__ . '/faux_porte.php', $pp, $tmp, $site);   // le même site, derrière la porte (REMOTE_USER)
 require dirname(__DIR__) . '/src/tout.php';
 tr_reglage_ecrire('anthropic.cle', 'sk-ant-test-cle-factice-123456', true);
 tr_test_semer_connexions($pk);
 
-/** Une requête HTTP à la page, avec le cookie de la personne ($qui). Rend [code, json]. */
-function http(string $qui, string $chemin, ?array $corps = null): array {
-    global $tmp, $ps;
-    $ch = curl_init("http://127.0.0.1:$ps/api/$chemin");
+/** Une requête HTTP à la page, avec le cookie de la personne ($qui) ; $porte : derrière la porte provisoire (le mot de
+ *  passe Apache, REMOTE_USER « trooper »). Rend [code, json]. */
+function http(string $qui, string $chemin, ?array $corps = null, bool $porte = false): array {
+    global $tmp, $ps, $pp;
+    $ch = curl_init('http://127.0.0.1:' . ($porte ? $pp : $ps) . "/api/$chemin");
     $h = ['Accept: application/json'];
     if ($corps !== null) { $h[] = 'Content-Type: application/json'; $h[] = 'X-Trooper: 1'; curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($corps)); }
+    if ($porte) curl_setopt($ch, CURLOPT_USERPWD, 'trooper:mot-de-passe-de-la-porte');
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_COOKIEJAR => "$tmp/c-$qui", CURLOPT_COOKIEFILE => "$tmp/c-$qui", CURLOPT_TIMEOUT => 60]);
     $r = (string) curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
     return [$c, json_decode($r, true) ?? $r];
@@ -158,6 +162,18 @@ ok('consultant connecté : ses magasins (Halle, Gosselies)', $c === 200 && ($j['
 echo "Le siège et le back office\n";
 [$c] = http('pdg', 'admin.php');
 ok('back office sans connexion : 401, même avant l\'ouverture', $c === 401, "HTTP $c");
+// La porte provisoire (R35) : tant que l'accès est fermé, le mot de passe de la porte est celui du PDG (rien ne change).
+[$c] = http('porte', 'admin.php', null, true);
+[$c2, $j2] = http('porte', 'etat.php', null, true);
+ok('accès fermé : derrière la porte, sans session de l\'ERP, c\'est le PDG (back office, état)', $c === 200 && $c2 === 200 && ($j2['moi']['profil'] ?? '') === 'pdg', "$c $c2");
+/** bin/sante.sh (le contrôle du déploiement) contre la porte : [code de sortie, sortie]. */
+$sante = function () use ($tmp, $pp): array {
+    file_put_contents("$tmp/porte.motdepasse", "mot-de-passe-de-la-porte\n");
+    exec('bash ' . escapeshellarg(dirname(__DIR__) . '/bin/sante.sh') . ' --local --porte ' . escapeshellarg("$tmp/porte.motdepasse") . " http://127.0.0.1:$pp 2>&1", $o, $rc);
+    return [$rc, implode("\n", $o)];
+};
+[$rc, $so] = $sante();
+ok('sante.sh, accès fermé : 401 sans la porte, 200 et du JSON avec', $rc === 0 && str_contains($so, 'HTTP 401') && str_contains($so, 'HTTP 200'), $so);
 [$c, $j] = http('pdg', 'connexion.php', ['realm' => 'admin', 'telephone' => '+32470000001', 'mot_de_passe' => 'pdg-secret']);
 ok('premier compte du siège : il devient le PDG (mise en route)', $c === 200 && ($j['moi']['profil'] ?? '') === 'pdg' && tr_pdg_telephones() === ['+32470000001'], json_encode($j));
 [$c, $j] = http('adj', 'connexion.php', ['realm' => 'admin', 'telephone' => '+32470000004', 'mot_de_passe' => 'adjoint-secret']);
@@ -197,6 +213,17 @@ ok('fermé (par défaut) : sans connexion, Troop répond comme avant (le PDG)', 
 [$c3, $j3] = http('fr', 'etat.php');
 [$c4, $j4] = http('pdg', 'etat.php');
 ok('ouvert : sans connexion, 401 ; le franchisé et le PDG connectés passent', $c === 200 && $c2 === 401 && $c3 === 200 && $c4 === 200 && ($j4['moi']['profil'] ?? '') === 'pdg', "$c $c2 $c3 $c4");
+// R35 : ouvert, la porte laisse atteindre la page de connexion, mais son mot de passe n'est plus une identité.
+$non401 = [];
+foreach (['admin.php', 'reglages.php', 'memoire.php', 'etat.php', 'questions.php'] as $page) { [$c] = http('porte', $page, null, true); if ($c !== 401) $non401[] = "$page $c"; }
+ok('ouvert : derrière la porte, sans session de l\'ERP, personne — 401 partout (back office, réglages…), jamais le PDG', $non401 === [], implode(', ', $non401));
+[$c, $j] = http('porte', 'connexion.php', null, true);
+ok('… la page de connexion, elle, répond : « pas connecté »', $c === 200 && ($j['connecte'] ?? true) === false && array_key_exists('moi', $j) && $j['moi'] === null, json_encode($j));
+[$c, $j] = http('porte-pdg', 'connexion.php', ['realm' => 'admin', 'telephone' => '+32470000001', 'mot_de_passe' => 'pdg-secret'], true);
+[$c2] = http('porte-pdg', 'admin.php', null, true);
+ok('… et le PDG qui s\'y connecte par l\'ERP retrouve son back office', $c === 200 && ($j['moi']['profil'] ?? '') === 'pdg' && $c2 === 200, "$c $c2");
+[$rc, $so] = $sante();
+ok('sante.sh, accès ouvert : la porte passe, l\'application demande la connexion de l\'ERP (le déploiement reste vert)', $rc === 0, $so);
 [$c] = http('fr', 'connexion.php', ['op' => 'deconnexion']);
 [$c2] = http('fr', 'etat.php');
 ok('déconnecté : sa session ne vaut plus rien', $c === 200 && $c2 === 401, "HTTP $c2");

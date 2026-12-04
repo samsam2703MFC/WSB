@@ -126,7 +126,11 @@ function tr_service(string $type, string $methode, string $chemin, array $params
     $methode = strtoupper($methode);
     if (!in_array($methode, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], true)) throw new InvalidArgumentException('méthode refusée : ' . $methode);
     $chemin = '/' . ltrim($chemin, '/');
-    if (preg_match('/[\x00-\x20\x7f#\\\\]/', $chemin) || preg_match('~(^|/)\.\.?(/|\?|$)~', $chemin)) throw new InvalidArgumentException('chemin invalide');
+    // Le chemin (avant « ? ») : ni « % » (un encodage, %2e%2e, se décode chez l'application), ni « .. », ni segment « . ».
+    // La requête (après « ? ») garde son encodage : http_build_query l'écrit ainsi.
+    $p = explode('?', $chemin, 2)[0];
+    if (preg_match('/[\x00-\x20\x7f#\\\\]/', $chemin) || str_contains($p, '%') || str_contains($p, '..') || preg_match('~(^|/)\.(/|$)~', $p))
+        throw new InvalidArgumentException('chemin invalide');
     $url = $c['url'] . $chemin;
     if ($params) $url .= (str_contains($chemin, '?') ? '&' : '?') . http_build_query($params);
     // l'adresse finale reste sur l'hôte de la connexion, et permise (Review : refusée à l'enregistrement ET à l'appel)

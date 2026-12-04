@@ -5,7 +5,9 @@
 #  Trooper répond-il, derrière sa porte provisoire (le mot de passe Apache,
 #  jusqu'à la connexion par SMS du lot 3) ?
 #    GET <url>/api/etat.php sans la porte  → 401
-#    GET <url>/api/etat.php avec la porte  → 200 et un objet JSON
+#    GET <url>/api/etat.php avec la porte  → 200 et un objet JSON ; accès ouvert
+#      aux consultants et franchisés : 401 et {"connexion": true} de Trooper (la
+#      porte passe, la connexion de l'ERP est exigée : R35)
 #
 #    -k                  ne pas vérifier le certificat (le premier certificat
 #                        Let's Encrypt d'un domaine peut prendre une minute)
@@ -24,7 +26,7 @@
 # =============================================================================
 set -euo pipefail
 
-usage() { sed -n '3,23p' "$0" | sed 's/^# \{0,2\}//' >&2; exit 2; }
+usage() { sed -n '3,25p' "$0" | sed 's/^# \{0,2\}//' >&2; exit 2; }
 
 OPTS=(); PORTE=/srv/trooper/porte.motdepasse; ATTENDRE=0; URL=""
 while [ $# -gt 0 ]; do case "$1" in
@@ -67,15 +69,23 @@ json_ok() {
 d = json.load(open(sys.argv[1], encoding="utf-8"))
 sys.exit(0 if isinstance(d, dict) and "erreur" not in d else 1)' "$CORPS" 2>/dev/null
 }
+# Le refus de Trooper quand l'accès est ouvert : l'objet JSON {"connexion": true} (le 401 de la porte, lui, est une page
+# HTML d'Apache) : la porte est passée, l'application et sa base ont répondu.
+json_connexion() {
+  python3 -I -c 'import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+sys.exit(0 if isinstance(d, dict) and d.get("connexion") is True else 1)' "$CORPS" 2>/dev/null
+}
 
 fin=$((SECONDS + ATTENDRE))
 while :; do
   sans=$(appel sans)
   avec=$(appel avec); json=""
-  if [ "$avec" = 200 ] && json_ok; then json="JSON lisible ($(wc -c < "$CORPS" | tr -d ' ') octets)"; fi
+  if [ "$avec" = 200 ] && json_ok; then json="JSON lisible ($(wc -c < "$CORPS" | tr -d ' ') octets)"
+  elif [ "$avec" = 401 ] && json_connexion; then json="JSON « connexion » de Trooper (accès ouvert : connexion de l'ERP exigée)"; fi
   if [ "$sans" = 401 ] && [ -n "$json" ]; then
     echo "  sans la porte : HTTP 401 ✓"
-    echo "  avec la porte : HTTP 200, $json ✓"
+    echo "  avec la porte : HTTP $avec, $json ✓"
     echo "Trooper répond sur $URL : la porte est fermée sans le mot de passe, ouverte avec."
     exit 0
   fi
@@ -85,6 +95,6 @@ done
 if [ "$sans" = 401 ]; then m1="✓"; else m1="✗"; fi
 if [ -n "$json" ]; then m2="✓"; elif [ "$avec" = 200 ]; then m2="✗ (pas un objet JSON, ou une erreur)"; else m2="✗"; fi
 echo "  sans la porte : HTTP $sans (401 attendu) $m1"
-echo "  avec la porte : HTTP $avec (200 et du JSON attendus) $m2"
+echo "  avec la porte : HTTP $avec (200 et du JSON attendus ; accès ouvert : 401 « connexion » de Trooper) $m2"
 echo "ÉCHEC : Trooper ne répond pas comme attendu sur $URL/api/etat.php"
 exit 1

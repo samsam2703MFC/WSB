@@ -134,6 +134,9 @@ function tr_visuel_image(string $href, array $ds, ?string $logoFranchise = null)
     elseif (isset($ds['illus'][$href])) $url = tr_ds_base() . $ds['illus'][$href]['src'];
     elseif (preg_match('/^erp-media:([A-Za-z0-9_-]{1,64})$/', $href, $m)) $url = tr_mediatheque_url($m[1]);   // la Médiathèque de l'ERP (lien signé)
     elseif (preg_match('#^https?://#i', $href)) {
+        // une adresse écrite par Claude : permise d'abord (https://, sans identifiants ; http:// vers un hôte admis, non),
+        // puis d'un hôte admis
+        if (!tr_url_permise($href)) throw new InvalidArgumentException("image refusée ($href) : https:// seulement, sans identifiants");
         if (!tr_visuel_hote_admis((string) parse_url($href, PHP_URL_HOST))) throw new InvalidArgumentException("image refusée ($href) : seulement les logos et illustrations du design system, la médiathèque du Marketing, les photos du catalogue et celles du site de la marque (atelierby.be)");
         $url = $href;
     } else throw new InvalidArgumentException("image inconnue : « $href » (un id d'illustration ds-…, logo-fonce, logo-clair, erp-media:<id> de la Médiathèque de l'ERP, ou une photo de la médiathèque)");

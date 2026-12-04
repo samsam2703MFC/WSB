@@ -9,8 +9,8 @@ affine (chaque changement est une version, réversible).
 
 Design : le design system de L'Atelier By pour l'interface (Ruby Red #8D1D2C,
 Beige #EAE4DC, Abricot ; Gotham pour le texte, Vank pour les titres — polices
-dans `public/trooper/fonts/`), et le robot des planches du paquet de design
-(`public/trooper/trooper-robot.js`, design v2 : la bouche suit la voix en continu, et `public/trooper/motions.css`).
+dans `public/fonts/`), et le robot des planches du paquet de design
+(`public/trooper-robot.js`, design v2 : la bouche suit la voix en continu, et `public/motions.css`).
 L'humeur de Troop colore le halo derrière lui.
 
 ## L'écran
@@ -61,19 +61,30 @@ Ce Troop-là sert le PDG jusqu'au lot 5 ; le socle (ci-dessous) se met en route 
 ## Le socle sur le serveur WSB (lot 1)
 
 Son propre conteneur, derrière le Traefik du serveur WSB, et une **porte provisoire** (mot de passe Apache, utilisateur
-`trooper`) sur tout le site, l'API comprise, jusqu'à la connexion par SMS du lot 3. Apache donne `REMOTE_USER` à PHP :
-c'est une vraie connexion (`tr_vraie_connexion`).
+`trooper`) sur tout le site, l'API comprise, jusqu'à la connexion par SMS du lot 3.
 
-- `docker/` : l'image `trooper-web` (`php:8.3-apache` ; gd, intl, zip, pdo_mysql ; librsvg2-bin, fontconfig, cron),
-  `apache.conf` (DocumentRoot `/srv/trooper/current/public`, `SetEnv PROJET_CONFIG /srv/trooper/config.php`, la porte
-  sur tout le site, `<Location />`, sans rien qui dépende de l'adresse du client ; ni `/server-status`, ni `/icons/`, ni
-  liste de dossiers), `cron` (l'horloge des rapports, toutes les 5 minutes, sous www-data), `fonts.conf` (les polices
-  de la marque), `compose.yml` (projet `trooper` : `trooper-web` et `trooper-db`, MariaDB 11.4 sur un réseau interne
-  sans sortie ; `trooper-web` voit `/srv/trooper` en **lecture seule**, sauf `donnees/` et `cles/`).
-- `.github/workflows/trooper.yml` : à chaque push qui touche `trooper/`, la suite des tests ; sur `main`, et seulement si
-  la variable GitHub `TROOPER_DOMAINE` existe, `wsm version $SHA` puis `wsm trooper $SHA $TROOPER_DOMAINE` par la clé
-  de `wsm-deploy`. Un déploiement à la fois (groupe `trooper-deployer`) ; si `main` a déjà avancé, il ne fait rien
-  (un push plus récent qui touche `trooper/` déploie ; sinon, à la main, plus bas).
+**Le mot de passe de la porte est au PDG seul.** Tant que l'accès est fermé (`acces.ouvert` à 0, le défaut), Apache
+donne `REMOTE_USER` à PHP et c'est une vraie connexion, celle du PDG (`tr_vraie_connexion`). L'accès ne s'ouvre aux
+consultants et aux franchisés qu'avec une connexion par l'ERP (par SMS au lot 3) : ouvert, la porte ne mène plus qu'à
+la page de connexion, et sans session de l'ERP tout le reste répond 401 (`{"connexion": true}`), jamais le PDG (R35).
+Refermer l'accès refait le PDG de quiconque a le mot de passe de la porte : s'il a été donné à d'autres, le changer
+d'abord (« Où sont les mots de passe », plus bas).
+
+- `docker/` : l'image `trooper-web` (`php:8.3-apache` ; gd, intl, zip, pdo_mysql ; librsvg2-bin, fontconfig, cron ;
+  `php.ini-production`, puis `php.ini` du socle : mémoire 256M, corps de POST 32M, envois 8M), `apache.conf`
+  (DocumentRoot `/srv/trooper/current/public`, `SetEnv PROJET_CONFIG /srv/trooper/config.php`, la porte sur tout le
+  site, `<Location />`, sans rien qui dépende de l'adresse du client ; ni `/server-status`, ni `/icons/`, ni liste de
+  dossiers), `cron` (l'horloge des rapports, toutes les 5 minutes, sous www-data ; sa sortie dans
+  `donnees/journaux/rapports.log`), `fonts.conf` (les polices de la marque), `compose.yml` (projet `trooper` :
+  `trooper-web` et `trooper-db`, MariaDB 11.4 sur un réseau interne sans sortie ; `trooper-web` voit `/srv/trooper` en
+  **lecture seule**, sauf `donnees/` et `cles/`), `compose.certificat.yml` (l'étiquette du résolveur de certificats de
+  Traefik, ajoutée seulement quand le `traefik.env` de wsm en donne un).
+- `.github/workflows/trooper.yml` : à chaque push qui touche `trooper/`, la suite des tests, l'image `trooper-web`
+  construite (ses réglages PHP et ses extensions vérifiés) et `compose.yml` lu avec des variables d'essai ; sur `main`,
+  et seulement si la variable GitHub `TROOPER_DOMAINE` existe, `wsm version $SHA` puis `wsm trooper $SHA
+  $TROOPER_DOMAINE` par la clé de `wsm-deploy`. Un déploiement à la fois (groupe `trooper-deployer`) ; si `main` a déjà
+  avancé, il ne fait rien (un push plus récent qui touche `trooper/` déploie ; sinon, Actions → Trooper (socle) → Run
+  workflow sur `main`, ou à la main, plus bas). Lecture seule du dépôt (`permissions: contents: read`).
 - `wsm trooper <sha> [<domaine>]` (serveur/wsm) : refuse un sha qui n'a pas la forme `^[0-9a-f]{7,40}$`, un domaine
   mal formé, tout autre argument, et un dépôt de wsm qui n'est pas à ce commit ; puis lance `bin/deployer.sh` du commit.
   `wsm version` et `wsm trooper` prennent le même verrou (`/run/wsm-depot.lock`) : l'un après l'autre.
@@ -81,10 +92,13 @@ c'est une vraie connexion (`tr_vraie_connexion`).
   manque (mots de passe, configuration, porte), construit l'image (si elle ne se construit pas, rien ne change), bascule
   `current`, lance les conteneurs, vérifie avec le `bin/sante.sh` du commit (lu dans git, jamais celui de
   `releases/`) ; en échec, l'ancienne version reprend sa place. Rejoué, il ne retire au sort aucun mot de passe et ne
-  réécrit ni la configuration ni la porte. Garde 5 versions. Un lien symbolique à la place d'un fichier ou d'un dossier
-  de `/srv/trooper` est refusé (rien ne change).
+  réécrit ni la configuration ni la porte, et ne touche pas aux droits d'un `donnees/` ou d'un `cles/` qui existe avant
+  de les régler ; `donnees/journaux/` est créé par www-data lui-même (`setpriv`, util-linux). Garde 5 versions. Un lien
+  symbolique à la place d'un fichier ou d'un dossier de `/srv/trooper` est refusé (rien ne change).
 - `bin/sante.sh [-k] [--local] [--porte <fichier>] [--attendre <s>] <url>` : `GET <url>/api/etat.php` sans la porte →
-  401, avec → 200 et du JSON. N'affiche que des codes et une taille.
+  401 (celui d'Apache) ; avec → 200 et du JSON, ou, accès ouvert, 401 et `{"connexion": true}` de Trooper (la porte
+  passe, la connexion de l'ERP est exigée). N'affiche que des codes et une taille. `--local` joint le Traefik de cette
+  machine sans passer par le DNS ; sans lui, le DNS du domaine est vérifié aussi.
 
 À la main, sur le serveur WSB :
 
@@ -92,8 +106,10 @@ c'est une vraie connexion (`tr_vraie_connexion`).
 sudo wsm version <sha> && sudo wsm trooper <sha>          # le domaine déjà donné est gardé
 sudo wsm version <sha> && sudo wsm trooper <sha> <domaine>  # la première fois, ou pour en changer
 cat /srv/trooper/precedente                               # la version d'avant : pour y revenir, la même commande
-sudo bash /srv/webshops/depot/trooper/bin/sante.sh --local https://<domaine>   # -k tant que le certificat n'est pas là
+sudo bash /srv/trooper/current/bin/sante.sh --local https://<domaine>   # -k tant que le certificat n'est pas là
+sudo bash /srv/trooper/current/bin/sante.sh https://<domaine>           # par le DNS, comme un téléphone
 docker logs trooper-web ; docker logs trooper-db
+sudo tail /srv/trooper/donnees/journaux/rapports.log                    # l'horloge des rapports (cron)
 ```
 
 ### Où sont les mots de passe
@@ -108,20 +124,56 @@ tirés au sort sur le serveur, une seule fois, et ne se lisent qu'en root, dans 
 | `db.env` | les mots de passe de MariaDB (utilisateur `trooper`, root), lus par compose pour `trooper-db` | root, 0600 |
 | `config.php` | la configuration de Trooper (dsn, utilisateur et mot de passe de la base, `donnees`, `cles`) | root:www-data, 0640 |
 | `cles/` | la clé maîtresse (`maitre.key`, créée par Trooper) qui chiffre les secrets des réglages et des connexions | www-data, 0700 |
-| `donnees/` | les données hors base (instantanés des dépôts, journaux des sous-agents) | www-data, 0750 |
+| `donnees/` | les données hors base (instantanés des dépôts, journaux des sous-agents, photos, affiches) | www-data, 0750 |
+| `donnees/journaux/` | `rapports.log`, la sortie du cron des rapports (créé par le déploiement, sous www-data) | www-data, 0750 |
 | `db/` | la base (volume de `trooper-db`) | 0700 |
 | `releases/`, `current` | les versions copiées du dépôt, et celle en ligne | root, 0755 |
 
 Dans `trooper-web`, `/srv/trooper` est monté en lecture seule, au même chemin : le site ne peut rien y poser (ni code,
 ni configuration, ni porte) ; il n'écrit que dans `donnees/` et `cles/`, montés à part, et dans `/tmp` du conteneur.
-`sante.sh` se lance depuis le dépôt de wsm (`/srv/webshops/depot`, à root), jamais depuis `releases/`.
+À la main, `sante.sh` se lance depuis `/srv/trooper/current/bin/` (à root, en lecture seule dans le conteneur), jamais
+depuis `/srv/webshops/depot` : ce dépôt est monté en écriture dans le conteneur des boutiques, et root y lancerait ce
+qu'un autre a pu y poser. Le déploiement, lui, prend le `sante.sh` du commit, lu dans git.
 
 www-data est celui de l'image (Debian : uid et gid 33, comme sur Ubuntu) : `deployer.sh` le lit dans l'image à chaque
 déploiement et règle les propriétaires en conséquence. `porte.motdepasse` reste : le déploiement s'en sert pour vérifier
 la porte. Changer le mot de passe de la porte : `sudo rm /srv/trooper/porte.htpasswd /srv/trooper/porte.motdepasse`,
 puis `sudo wsm trooper <sha>` (un nouveau est tiré au sort). Ne jamais effacer `db.env` : la base garde son mot de
-passe, et `deployer.sh` refuse d'en tirer un autre quand la base existe. Pas encore de sauvegarde de la base
-(`wsm sauvegarde` ne couvre que les boutiques).
+passe, et `deployer.sh` refuse d'en tirer un autre quand la base existe.
+
+### Les sauvegardes, avant de vraies données
+
+`wsm sauvegarde` ne couvre que les boutiques : rien ne sauvegarde encore Trooper. Avant d'y mettre de vraies données,
+sauvegarder **ensemble** la base ET la clé maîtresse : les secrets en base (clés de la roue, jetons des connexions et
+des sessions de l'ERP) ne se lisent qu'avec la `maitre.key` du même moment ; l'une sans l'autre ne rend pas les secrets.
+
+```bash
+d=/root/sauvegardes/trooper-$(date +%F); sudo install -d -m 0700 "$d"
+sudo docker exec trooper-db sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb-dump -u root --single-transaction trooper' \
+  | sudo tee "$d/trooper.sql" >/dev/null
+sudo cp -p /srv/trooper/cles/maitre.key "$d/" && sudo chmod 0600 "$d/trooper.sql"
+```
+
+Les deux ensemble ouvrent tous les secrets : à garder hors du serveur, en lieu sûr, jamais dans git ni une conversation.
+
+### La clé maîtresse illisible
+
+Si `cles/maitre.key` est illisible pour www-data ou n'a pas 32 octets (copiée de travers, créée par root…), les
+secrets se lisent vides (« clé à ressaisir » dans la roue) et chaque écriture d'un secret échoue (« clé maîtresse
+illisible ») tant que le fichier est là. La reprise :
+
+```bash
+sudo stat -c '%U %a %s' /srv/trooper/cles/maitre.key   # attendu : www-data 600 32
+# à root (bin/connexion.php lancé en root sur une installation neuve, avant son refus) : le rendre à www-data
+sudo docker exec trooper-web chown www-data:www-data /srv/trooper/cles/maitre.key
+# sinon (mauvaise taille, ou clé d'une autre installation) : la mettre de côté ; Trooper en crée une neuve à la première
+# écriture d'un secret
+sudo docker exec -u www-data trooper-web mv /srv/trooper/cles/maitre.key /srv/trooper/cles/maitre.key.illisible
+```
+
+Avec une clé neuve, les anciens secrets sont perdus : ressaisir les clés de la roue (Anthropic, ElevenLabs, SMSAPI, clé
+admin), les jetons GitHub (Dépôts et API) et le jeton des connexions (`e ecrire …`, « Mise en route ») ; les sessions de
+l'ERP se reconnectent seules. Une `maitre.key` sauvegardée avec la base (plus haut) les rend sans rien ressaisir.
 
 ### Mise en route (tâche 8 du lot 1, une fois le domaine connu)
 
@@ -131,12 +183,34 @@ passe, et `deployer.sh` refuse d'en tirer un autre quand la base existe. Pas enc
 - [ ] Le DNS du domaine mène au serveur WSB.
 - [ ] `TROOPER_DOMAINE` posé dans les variables du dépôt GitHub (Settings → Secrets and variables → Actions →
   Variables) ; un push sur `main` qui touche `trooper/` déploie (le journal finit par « Trooper … en ligne »).
-- [ ] Sur le serveur : `sudo bash /srv/webshops/depot/trooper/bin/sante.sh --local https://<domaine>` → vert, sans `-k`.
-- [ ] Le mot de passe de la porte (`sudo cat /srv/trooper/porte.motdepasse`) remis au PDG de vive voix : jamais dans une
-  conversation, un ticket ni git.
+- [ ] Sur le serveur : `sudo bash /srv/trooper/current/bin/sante.sh https://<domaine>` → vert, sans `-k` ni `--local`
+  (le DNS et le certificat vérifiés comme un téléphone les voit).
+- [ ] Le mot de passe de la porte (`sudo cat /srv/trooper/porte.motdepasse`) remis au PDG, à lui seul, de vive voix :
+  jamais dans une conversation, un ticket ni git. L'accès reste fermé (`acces.ouvert` à 0) : la porte, c'est le PDG.
+- [ ] **Avant de tirer le jeton** (R34) : dans consultant_BO, ajouter `/dashboard/bureaux-dev` › `questionnaire.jeton` à
+  `TROOPER_CHAMPS_RETIRES` (`shared/src/trooper_service.php`), avec son test, et le mettre en ligne. Ce lien permet de
+  créer un client TF Buddy et un bon : Trooper ne doit jamais le lire.
 - [ ] Sur le serveur du cockpit (consultant_BO livré) : `php shared/bin/trooper_jeton.php` tire UN jeton de Trooper
   (clé commune `trooper_jeton_service` du cockpit), affiché une fois. Le même jeton sert les connexions `cockpit`,
-  `marketing` et `social` (il n'y a plus de `MAR_TROOPER_TOKEN`). Relancé, il remplace le jeton : à ressaisir partout.
+  `marketing` et `social` (il n'y a plus de `MAR_TROOPER_TOKEN`). Un jeton déjà rangé n'est pas remplacé : le script
+  refuse sans `--remplacer`, et le remplacer coupe Trooper du cockpit, du Marketing et du Social d'un coup, jusqu'à ce
+  que le nouveau soit saisi dans les trois connexions.
+- [ ] Le câblage vérifié, une fois le jeton tiré, depuis n'importe quelle machine (`<cockpit>` : plus bas). Le jeton se
+  tape sans écho et passe par l'entrée standard, jamais en argument (il serait dans `ps` et l'historique) :
+
+  ```bash
+  c=https://<cockpit>; f='X-Trooper-Jeton: faux-jeton-de-verification-0123456789'
+  for u in "$c/consulant_bo/api/cockpit/stores" "$c/marketing/api/v1/marketing/campaigns" \
+           "$c/marketing/social/api/v1/social/state"; do
+    curl -s -o /dev/null -w "%{http_code}  faux jeton  $u\n" -H "$f" "$u"            # attendu : 401 (les trois)
+  done
+  read -rs J                                                                         # le vrai jeton, sans écho
+  printf 'X-Trooper-Jeton: %s\n' "$J" | curl -s -o /dev/null -w '%{http_code}  GET /stores\n' -H @- \
+    "$c/consulant_bo/api/cockpit/stores"                                             # attendu : 200
+  printf 'X-Trooper-Jeton: %s\n' "$J" | curl -s -o /dev/null -w '%{http_code}  POST /ventes/sync\n' -X POST -H @- \
+    "$c/consulant_bo/api/cockpit/ventes/sync"                                        # attendu : 403 (fermée à Trooper)
+  unset J
+  ```
 - [ ] L'opérateur le saisit sur le serveur WSB, au terminal, à la demande (sans écho) ; jamais en argument, dans une
   conversation ni dans git. `<cockpit>` : l'adresse du serveur du cockpit (aujourd'hui celle de « En ligne
   (consultant_BO) ») :
@@ -151,30 +225,31 @@ passe, et `deployer.sh` refuse d'en tirer un autre quand la base existe. Pas enc
   ```
 - [ ] Les clés de la plateforme (Anthropic, ElevenLabs, SMSAPI) saisies dans les réglages du socle (la roue → Clé API),
   par la porte provisoire.
+- [ ] La base et `cles/maitre.key` sauvegardées ensemble (« Les sauvegardes, avant de vraies données »).
 - [ ] Une question « combien de magasins ? » posée au socle répond avec le chiffre du cockpit, pendant que le Troop
   actuel (consultant_BO) continue de servir le PDG, inchangé.
 
 ## Les clés
 
-Toutes se règlent dans la roue → Clé API (ou Dépôts et API pour GitHub), et ne vont jamais vers le téléphone.
+Toutes se règlent dans la roue → Clé API (ou Dépôts et API pour GitHub), et ne vont jamais vers le téléphone. Une clé
+de la roue est chiffrée en base (`tr1:`, par `cles/maitre.key`) ; sans elle, Troop lit l'environnement (le déploiement
+n'y pose aucune clé : la roue est la voie normale).
+Ni `erp_cles`, ni le cockpit, ni la console de WSB : le socle ne lit aucune clé ailleurs (`tests/sans_cockpit.php`).
 
-- **Claude** : la clé qui existe déjà. Troop la cherche dans cet ordre : celle
-  collée dans sa roue, `config.php` du projet, celle du cockpit (Paramètres ›
-  Connecteurs), la clé commune `anthropic_api_key` d'`erp_cles`, puis
-  `ANTHROPIC_API_KEY` / `WSM_ANTHROPIC_API_KEY`.
-- **Crédit Anthropic** : Anthropic ne donne pas le solde par API. Le PDG relève
-  le solde dans la Console et le note dans la roue ; Troop affiche « ≈ … $ » en
-  soustrayant ce qui est dépensé depuis — toute l'organisation avec une clé
-  admin (roue, ou `erp_cles` « anthropic_admin_key »), sinon Troop seulement.
-- **ElevenLabs** (voix et dictée) : la roue, sinon `erp_cles` sous
-  `elevenlabs_api_key`, sinon `ELEVENLABS_API_KEY`.
-- **SMSAPI** (SMS) : le jeton et l'expéditeur dans la roue, sinon `erp_cles`
-  « smsapi_token », sinon `SMSAPI_TOKEN`.
-- **GitHub** : les 28 dépôts de l'entreprise (samsam2703MFC, ThaiZu) sont
-  connus ; les publics se lisent sans jeton, les 6 privés en attendent un, à
-  coller dans la roue → Dépôts et API ou à ranger dans `erp_cles` sous
-  `github_token`. À la première ouverture, une synchronisation part seule.
-  L'écriture ne sert qu'aux pull requests que le PDG confirme à l'écran.
+- **Claude** : la roue (`anthropic.cle`), sinon `anthropic_api_key` du `config.php` de Trooper, sinon
+  `ANTHROPIC_API_KEY` / `WSM_ANTHROPIC_API_KEY`. L'espace Anthropic : la roue (`anthropic.espace`), sinon
+  `ANTHROPIC_WORKSPACE_ID`.
+- **Crédit Anthropic** : Anthropic ne donne pas le solde par API. Le PDG relève le solde dans la Console et le note dans
+  la roue ; Troop affiche « ≈ … $ » en soustrayant ce qui est dépensé depuis — toute l'organisation avec une clé admin
+  (la roue, `anthropic.cle_admin`, sinon `ANTHROPIC_ADMIN_KEY`), sinon Troop seulement.
+- **ElevenLabs** (voix et dictée) : la roue, sinon `ELEVENLABS_API_KEY`.
+- **SMSAPI** (SMS) : le jeton et l'expéditeur dans la roue (`sms.smsapi_cle`), sinon `SMSAPI_TOKEN`.
+- **GitHub** : les 28 dépôts de l'entreprise (samsam2703MFC, ThaiZu) sont connus ; les publics se lisent sans jeton,
+  les 6 privés en attendent un, à coller dans la roue → Dépôts et API (`github.jetons`), sinon `GITHUB_TOKEN`. À la
+  première ouverture, une synchronisation part seule. L'écriture ne sert qu'aux pull requests que le PDG confirme à
+  l'écran.
+- **Les connexions du groupe** (cockpit et sa Formation, Marketing, Social, Landing) : leur adresse et le jeton de
+  Trooper, chiffré, saisis sur le serveur par `bin/connexion.php` (« Mise en route »), jamais dans la roue.
 - **API de l'entreprise** : le registre est rempli par la synchronisation
   (hôtes trouvés dans le code, noms des variables de clés) et par les audits.
   Troop n'appelle une API (en GET seulement) que si le PDG l'a permis et a
@@ -218,8 +293,7 @@ Toutes se règlent dans la roue → Clé API (ou Dépôts et API pour GitHub), e
 
 ## Le moteur
 
-- API Messages en flux, version `2026-10-21`, appel HTTP direct comme les
-  autres appels Claude de WSB (`lib/claude.php`).
+- API Messages en flux, version `2026-10-21`, appel HTTP direct (`src/claude.php`).
 - **Le modèle** : celui choisi dans la roue ; Fable 5.2 depuis le 03/12/2026
   (Sonnet 5.5 du 29/11 au 03/12), un autre choix fait ensuite dans la roue est
   gardé. Le plafond du jour de la roue reste en place (il est atteint environ
@@ -242,22 +316,36 @@ Toutes se règlent dans la roue → Clé API (ou Dépôts et API pour GitHub), e
 ## Fichiers
 
 ```
-public/trooper/index.html, app.js, app.css   la page (onglets Trooper · Questions · Mémoire, la roue)
-public/trooper/voix.js                       voix (ElevenLabs ou navigateur, bouche synchronisée, bips) et oreille (Scribe ou téléphone)
-public/trooper/trooper-robot.js, motions.css le robot du design (v2, bouche paramétrique)
-public/trooper/manifest.webmanifest, sw.js, troop-*.png   la PWA (manifeste, service worker, icônes)
-public/trooper/api/*.php                     parler (flux), etat, questions, reglages, caractere, memoire, depots, dossier,
-                                             voix, ecoute, credit, salut, connexion, affiche (aperçu PNG, PDF A4)
-visuel/modeles/*.svg               les modèles des visuels (annonce 4:5, annonce A4, produit 4:5)
-src/*.php                          base, schéma, caractère, Claude, dépôts, outils, boucle, missions, voix, SMS, crédit
-bin/worker.php                     un sous-agent (ligne de commande)
-tests/e2e_trooper.php              le test de bout en bout (faux serveur Claude, SQLite, vrais processus)
-tests/e2e_cockpit.php              le mode cockpit (base MySQL de test)
+public/index.html, app.js, app.css     la page (onglets Trooper · Questions · Mémoire, la roue), servie à la racine
+public/voix.js                         voix (ElevenLabs ou navigateur, bouche synchronisée, bips) et oreille (Scribe,
+                                       ou le téléphone)
+public/trooper-robot.js, motions.css   le robot du design (v2, bouche paramétrique) ; metiers/, danses/ : les postes,
+                                       les danses
+public/manifest.webmanifest, sw.js, troop-*.png   la PWA (manifeste, service worker, icônes)
+public/admin/                          le back office (au PDG seul)
+public/api/*.php                       parler (flux), etat, accueil, questions, reglages, caractere, memoire, depots,
+                                       dossier, voix, ecoute, credit, connexion, analyse, admin, affiche (PNG, PDF A4) ;
+                                       _amorce.php les charge (la garde : 401 sans vraie connexion)
+visuel/modeles/*.svg                   les modèles des visuels (annonce 4:5, annonce A4, produit 4:5)
+src/*.php                              base, schéma, secrets, connexions, caractère, Claude, dépôts, outils, boucle,
+                                       missions, accès, session, voix, SMS, crédit, rapports, jauges…
+bin/worker.php                         un sous-agent, et les tâches : rapports (le cron), mots, visuel, diag
+bin/connexion.php                      les connexions du groupe, saisies sur le serveur (sous www-data seulement)
+bin/deployer.sh, bin/sante.sh          le déploiement (wsm trooper) et sa vérification
+docker/                                l'image trooper-web, Apache, php.ini, cron, polices, compose
+tests/*.php                            la suite (faux serveurs php -S sur 127.0.0.1, SQLite) ; outils_test.php et
+                                       faux_*.php ne sont pas des tests
 ```
 
 ## Vérifier
 
+Toute la suite, depuis `trooper/` (c'est ce que lance `.github/workflows/trooper.yml`) :
+
 ```bash
-php trooper/tests/e2e_trooper.php
-php trooper/tests/reparation_historique.php
+cd trooper
+pkill -f 'php -S 127.0.0.1:189' || true   # un faux serveur resté d'un test arrêté
+( set -o pipefail; for t in tests/[a-z]*.php; do case "$t" in */faux_*|*/outils_test.php) continue;; esac
+  echo "== $t"; php "$t" | tail -1 || exit 1; done )   # s'arrête au premier test en échec
 ```
+
+Un test seul : `php tests/acces.php` (ou `e2e_trooper`, `e2e_connexions`, `secrets`, `sans_cockpit`…).

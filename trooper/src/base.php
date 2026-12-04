@@ -189,9 +189,12 @@ function tr_entree(): array {
 // ---------------------------------------------------------------------------
 function tr_connecte(): bool { return true; }   // l'accès ouvert (acces.ouvert) se juge dans _amorce.php, comme avant
 
-/** Une vraie connexion : une session de l'ERP ouverte, ou l'utilisateur d'Apache (le mot de passe du projet). */
+/** Une vraie connexion : une session de l'ERP ouverte ; ou l'utilisateur d'Apache (la porte provisoire, le mot de passe
+ *  du PDG), mais seulement tant que l'accès est fermé (R35, 04/12/2026). Ouvert, la porte laisse atteindre la page de
+ *  connexion sans dire qui parle : sans session de l'ERP, personne (401), jamais le PDG. */
 function tr_vraie_connexion(): bool {
-    return tr_session() !== null || (string) ($_SERVER['REMOTE_USER'] ?? '') !== '';
+    if (tr_session() !== null) return true;
+    return (string) ($_SERVER['REMOTE_USER'] ?? '') !== '' && !tr_acces_ouvert();
 }
 
 /** Une page de l'API : exceptions → JSON propre, jamais de trace. */

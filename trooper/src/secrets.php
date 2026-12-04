@@ -13,10 +13,15 @@ defined('TROOPER') || exit;
 
 const TR_PREFIXE_CHIFFRE = 'tr1:';
 
-/** Le dossier des clés : le réglage « cles » de la configuration, sinon <donnees>/cles. Créé en 0700. */
-function tr_dossier_cles(): string {
+/** Le chemin du dossier des clés, sans rien créer : le réglage « cles » de la configuration, sinon <donnees>/cles. */
+function tr_dossier_cles_chemin(): string {
     $d = (string) (tr_config()['cles'] ?? '');
-    if ($d === '') $d = tr_donnees() . '/cles';
+    return $d !== '' ? $d : (string) (tr_config()['donnees'] ?? (tr_dossier_projet() . '/donnees')) . '/cles';
+}
+
+/** Le dossier des clés (tr_dossier_cles_chemin). Créé en 0700. */
+function tr_dossier_cles(): string {
+    $d = tr_dossier_cles_chemin();
     if (!is_dir($d)) {
         $old = umask(0077);
         @mkdir($d, 0700, true);

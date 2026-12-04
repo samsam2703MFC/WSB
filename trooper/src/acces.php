@@ -200,7 +200,8 @@ function tr_budget_refus(?array $p = null): string {
 
 /**
  * La personne qui parle. Avant l'ouverture (acces.ouvert = 0), Troop n'a qu'un utilisateur : le PDG. Après, la
- * session de connexion le dit (src/session.php) ; sans session, personne (null).
+ * session de connexion le dit (src/session.php) ; sans session, la garde des pages (_amorce.php, tr_vraie_connexion)
+ * répond 401 avant d'arriver ici : ni la porte provisoire ni l'absence de session ne valent le PDG.
  */
 function tr_moi(): array {
     $p = $GLOBALS['TR_MOI'] ?? null;

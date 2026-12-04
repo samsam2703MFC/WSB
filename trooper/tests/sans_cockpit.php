@@ -42,6 +42,10 @@ foreach (['jeton de service', 'erp_jeton_service', 'X-Marketing-Service'] as $mo
 // La table des clés du cockpit : ni lue ni conseillée côté serveur. (L'aide de la clé ElevenLabs dans public/app.js
 // la cite encore : un changement d'écran, laissé au lot 3 avec les maquettes, comme le lien du mot de passe du siège.)
 ok('aucun « erp_cles » dans src/ ni bin/', $trouves('erp_cles', ['src/', 'bin/']) === [], implode(', ', $trouves('erp_cles', ['src/', 'bin/'])));
+// La clé Claude cherchée dans les boutiques WSB (tr_cle_wsb lançait le translate.php d'une boutique, avec sa
+// configuration) : le socle ne lance aucun code d'une boutique (revue finale du lot 1, R36).
+foreach (['tr_cle_wsb', 'wsm_tr_key', 'translate.php', "['boutiques']"] as $mot)
+    ok("aucun « $mot »", $trouves($mot) === [], implode(', ', $trouves($mot)));
 ok('127.0.0.1 seulement dans connexions.php', array_diff($trouves('127.0.0.1'), ['src/connexions.php']) === [], implode(', ', $trouves('127.0.0.1')));
 
 echo "\n$ok réussis, $ko échoués\n";

@@ -3,7 +3,8 @@
 //  Trooper — test de bout en bout, sans réseau : SQLite, un faux serveur
 //  Claude (faux_claude.php), le vrai code, les vraies pages HTTP et de vrais
 //  processus de sous-agents. Ports 18931 à 18936 ; le Social et le Marketing sur le faux Social (18935), par les
-//  connexions semées par outils_test.php (le cockpit et Landing : tests/e2e_connexions.php).
+//  connexions semées par outils_test.php. Le cockpit et Landing (cockpit_lire, landing_lire de bout en bout, adresses
+//  trafiquées) : tests/e2e_connexions.php.
 //      php tests/e2e_trooper.php
 // ============================================================================
 declare(strict_types=1);
@@ -35,7 +36,7 @@ $requetes = function () use ($journal): array { return is_file($journal) ? array
 
 require $lib;
 // le faux module Social (et le Marketing, même faux serveur), par leurs connexions (src/connexions.php) ; pas de cockpit
-// ni de Landing ici (« pas de chiffre hors cockpit » : tests/e2e_connexions.php les couvre)
+// ni de Landing ici (« pas de chiffre hors cockpit ») : tests/e2e_connexions.php appelle cockpit_lire et landing_lire
 tr_test_semer_connexions(18935);
 tr_q("UPDATE ai_tro_connexions SET actif = 0 WHERE type IN ('cockpit', 'landing')");
 
@@ -54,7 +55,7 @@ $fb = tr_contenu_rejouable([(object) ['type' => 'thinking', 'thinking' => 'x'], 
 ok('relais en cours de réponse : réflexion et outils retirés AVANT le bloc fallback seulement', array_column(array_map(fn($b) => (array) $b, $fb), 'type') === ['text', 'fallback', 'thinking', 'text']);
 
 echo "La clé et le modèle\n";
-ok('sans clé : rien', tr_cle_wsb() === ['', '']);
+ok('sans clé (ni réglage, ni config, ni variable) : rien, et plus de recherche dans les boutiques WSB', tr_cle_anthropic() === ['', ''] && !function_exists('tr_cle_wsb'));
 tr_reglage_ecrire('anthropic.cle', 'sk-ant-test-cle-factice-123456', true);
 ok('la clé est réglée et masquée pour la page', str_starts_with(tr_reglages_publics()['anthropic.cle'], '••••') && !str_contains(json_encode(tr_reglages_publics()), 'factice'));
 ok('Fable 5.2 par défaut (03/12/2026), effort Élevé, 3 sous-agents', tr_modele() === 'claude-fable-5-2' && tr_effort() === 'high' && tr_reglage('sousagents.max') === '3' && tr_reglage('economie.posee') !== '' && tr_reglage('fable.pose') !== '');
@@ -539,6 +540,8 @@ ok('sur la page de la marque : le logo officiel', !$ev && str_contains($tv, "Log
 ok('une police ou une couleur hors design system : refusé, et il dit quoi corriger', $ev && str_contains($tv, 'police hors design system : Arial') && str_contains($tv, 'couleur hors design system : red'), $tv);
 [$tv, $ev] = tr_outil_executer('preparer_post_facebook', (object) ['texte' => 'x', 'visuel' => str_replace('ds-p-croissant', 'https://example.com/photo.png', $svgOk)], []);
 ok('une image venue d\'ailleurs que le design system, la médiathèque ou le catalogue : refusée', $ev && str_contains($tv, 'image refusée'), $tv);
+[$tv, $ev] = tr_outil_executer('preparer_post_facebook', (object) ['texte' => 'x', 'visuel' => str_replace('ds-p-croissant', 'http://atelierby.be/landing/facade.png', $svgOk)], []);
+ok('une photo d\'un hôte admis, mais en http:// : refusée sans être lue (tr_url_permise)', $ev && str_contains($tv, 'image refusée'), $tv);
 [$tv, $ev] = tr_outil_executer('preparer_post_facebook', (object) ['texte' => 'x', 'visuel' => str_replace('<rect', '<script>alert(1)</script><rect', $svgOk)], []);
 ok('rien d\'actif dans un visuel (script) : refusé', $ev && str_contains($tv, 'élément refusé'), $tv);
 [$tv, $ev] = tr_outil_executer('preparer_post_facebook', (object) ['texte' => 'x', 'visuel' => str_replace('0 0 1080 1350', '0 0 800 800', $svgOk)], []);

@@ -2,8 +2,9 @@
 // ============================================================================
 //  Trooper — les connexions du groupe, de bout en bout (lot 1 du socle, 04/12/2026) : faux Claude qui appelle les
 //  outils, Troop, tr_service, et les faux serveurs qui EXIGENT le jeton de Trooper (faux cockpit sur 18940, faux Social
-//  et Marketing sur 18941, faux Claude sur 18942, la page sur 18943). SQLite. Le jeton ne sort jamais ; sans connexion,
-//  pas d'outil ; un refus se dit en clair ; une adresse trafiquée ou un jeton mal formé sont refusés.
+//  et Marketing sur 18941, faux Claude sur 18942, la page sur 18943 ; Landing sur le faux cockpit). SQLite. Le jeton ne
+//  sort jamais ; sans connexion, pas d'outil ; un refus se dit en clair ; une adresse trafiquée, un jeton mal formé, un
+//  chemin encodé (%) ou qui remonte (..) sont refusés.
 //      php tests/e2e_connexions.php
 // ============================================================================
 declare(strict_types=1);
@@ -133,6 +134,24 @@ $social('un-autre-jeton-0123456789abcdef');
 [$tl, $el] = tr_outil_executer('social_lire', ['chemin' => '/bilan'], $ctx);
 ok('jeton faux sur le Social : « connexion au Social refusée »', $el && str_contains($tl, 'connexion au Social refusée'), $tl);
 $social();
+
+echo "Landing, de bout en bout (faux Claude → Troop → faux serveur)\n";
+$vider();
+tr_parler('Troop, que dit le site public ?');
+$jl = array_values(array_filter($cockpit(), fn($x) => str_starts_with($chemin($x), '/landing/')))[0] ?? [];
+ok('landing_lire : GET /landing/lp_api.php?r=seasons par la connexion Landing, avec le jeton', ($jl['methode'] ?? '') === 'GET'
+    && ($jl['uri'] ?? '') === '/landing/lp_api.php?r=seasons' && ($jl['jeton'] ?? '') === TR_TEST_JETON, json_encode($jl));
+ok('… sans cookie ni autre identité, User-Agent trooper ; Claude reçoit la réponse, sans le jeton', ($jl['cookie'] ?? 'x') === '' && ($jl['autre'] ?? 'x') === ''
+    && ($jl['agent'] ?? '') === 'trooper' && str_contains($resultatOutil(), 'HTTP 200') && !str_contains((string) file_get_contents("$tmp/claude.jsonl"), 'jeton-trooper'),
+    mb_substr($resultatOutil(), 0, 200));
+
+echo "Le client lui-même refuse un chemin encodé ou qui remonte (tr_service)\n";
+$vider(); $refuses = [];
+foreach (['/stores/%2e%2e/coffre/cles', '/%2E%2E/admin', '/stores%2f..%2fcoffre', '/stores/..', '/stores/../coffre', '/a..b', '/stores/%41'] as $c)
+    if ($refus(fn() => tr_service('cockpit', 'GET', $c), InvalidArgumentException::class, 'chemin invalide')) $refuses[] = $c;
+ok('% (encodage, %2e%2e) et .. dans le chemin : refusés avant tout envoi', count($refuses) === 7 && $cockpit() === [], implode(', ', $refuses) . ' | ' . json_encode($cockpit()));
+[$code] = tr_service('cockpit', 'GET', '/stores?q=caf%C3%A9&p=a..b');
+ok('… la requête, elle, garde son encodage (http_build_query) : elle part', $code === 200 && ($cockpit()[0]['uri'] ?? '') === '/consulant_bo/api/cockpit/stores?q=caf%C3%A9&p=a..b', json_encode($cockpit()));
 
 echo "Une redirection n'est jamais suivie\n";
 $vider();

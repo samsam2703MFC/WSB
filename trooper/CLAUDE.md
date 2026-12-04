@@ -11,7 +11,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
 - `public/` : la page mobile (onglets Trooper · Questions · Mémoire) et son API (`public/api/*.php`), servies à la
   racine du domaine. `public/api/_amorce.php` charge `src/tout.php`.
 - `src/` : le code serveur (base, schéma, caractère, Claude, dépôts, outils, boucle, missions). Chaque fichier commence
-  par `defined('TROOPER') || exit;`.
+  par `declare(strict_types=1);` puis `defined('TROOPER') || exit;` (R18).
 - `bin/worker.php` : un sous-agent, dans son propre processus (lancé par l'ordonnanceur de `src/missions.php`).
 - `tests/` : des scripts PHP autonomes (faux serveurs sur 127.0.0.1, SQLite), à lancer depuis ce dossier :
   `php tests/e2e_trooper.php`, `acces`, `controles_auto`, `e2e_connexions`, `jauges`, `postes_formation`, `rapports`,
@@ -19,17 +19,22 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   serveur resté d'un test arrêté) ; chaque test a ses ports (de 18931 à 18997), jamais ceux d'un autre.
   - `tests/outils_test.php` (pas un test : chaque test le charge) : `tr_test_config($nom)` (dossier temporaire,
     configuration SQLite, `TROOPER_CONFIG`, sans synchro ni clé de l'environnement), `tr_test_serveur($script, $port,
-    $dossier)` (un faux serveur `php -S`, arrêté à la fin ; un port déjà pris arrête le test en le disant),
+    $dossier, $racine)` (un faux serveur `php -S` — un dossier servi, un script routeur, ou un routeur devant le dossier
+    `$racine` —, arrêté à la fin ; un port déjà pris arrête le test en le disant),
     `tr_test_semer_connexions($port)` (cockpit + `url_formation`, Marketing, Social + `ds_url`, Landing vers un faux
     serveur, jeton `TR_TEST_JETON`). Le dossier s'efface à la fin (`GARDER=1` le garde).
   - Les faux serveurs EXIGENT le jeton de Trooper (`X-Trooper-Jeton`) comme les vraies applications : absent ou faux,
     401. `faux_cockpit.php` sert aussi `/trooper/routes` et note tout cookie, toute autre identité et le User-Agent ;
-    `faux_social.php` est servi à la racine ou sous `/api/v1/social` et `/api/v1/marketing`.
+    `faux_social.php` est servi à la racine ou sous `/api/v1/social` et `/api/v1/marketing`. `faux_porte.php` : la porte
+    d'Apache, routeur devant `public/` (sans identifiants, le 401 HTML d'Apache ; avec, `REMOTE_USER` posé), pour
+    `acces.php` (R35) et `bin/sante.sh`.
   - `e2e_connexions.php` : les connexions de bout en bout (faux Claude → Troop → faux cockpit, faux Social) : le jeton
     part, jamais de cookie ni d'autre identité, jamais rendu (ni à Claude ni dans une réponse), une redirection n'est
     pas suivie, une adresse trafiquée en base vaut une connexion absente, un jeton mal formé est refusé, sans connexion
-    plus d'outil, un refus se dit en clair. `sans_cockpit.php` : test statique (src/, public/, bin/, commentaires
-    compris) : plus aucune attache au cockpit (cookie du siège, racine, clés `erp_cles`, jeton de service) ;
+    plus d'outil, un refus se dit en clair ; Landing de bout en bout (`landing_lire`) ; un chemin encodé (`%` avant
+    « ? ») ou qui remonte (`..`, segment `.`) est refusé par `tr_service` lui-même, sans requête. `sans_cockpit.php` :
+    test statique (src/, public/, bin/, commentaires compris) : plus aucune attache au cockpit (cookie du siège, racine,
+    clés `erp_cles`, jeton de service) ni aux boutiques WSB (clé Claude cherchée chez elles, `translate.php`) ;
     `127.0.0.1` seulement dans `src/connexions.php`.
 - Provenance : `PROVENANCE.md` donne le commit de consultant_BO d'où ce code est copié. Le Troop de consultant_BO sert
   encore le PDG jusqu'au lot 5 ; un correctif fait là-bas avant la bascule se reporte ici. Les mentions du cockpit
@@ -38,22 +43,30 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
 ## Règles propres
 - **Tables** : préfixe `ai_tro_` (29/11/2026, Sam : « toutes les tables de la suite sont ai_tro_ » ; `troop_` avant) :
   ai_tro_reglages, ai_tro_regles, ai_tro_regles_hist, ai_tro_conversations, ai_tro_messages, ai_tro_questions,
-  ai_tro_missions, ai_tro_actions, ai_tro_memoire, ai_tro_depots, ai_tro_classes, ai_tro_api, ai_tro_dossier, créées
-  au premier appel (`src/schema.php`). Aucune autre table n'est écrite. Le renommage : migration
-  `shared/db/migrations/007_trooper_tables.php` (registre `shared/src/reorg_tables.php`, groupe TRO), et
-  `tr_schema_renommer` fait la même chose si Troop passe avant elle (jamais de tables vides à côté des anciennes ; index
-  renommés). Test : `php trooper/tests/renommage_tables.php`.
-- **Tout Trooper est dans ce dossier** (29/11/2026, Sam : « recentrer tout ce qui est Trooper dans un dossier ») : code,
-  page, API, tests, polices, et les vérifications de fin de livraison (`bin/deploy_verifier.sh`, lu par
-  `shared/bin/deploy.sh`). Restent dehors, parce qu'ils appartiennent à d'autres : l'alias Apache `/trooper/` et le
-  paquet `librsvg2-bin` (`shared/bin/deploy.sh`, qui configure tout le serveur), et le point d'entrée de Troop dans le
-  module Social (`api/social/src/troop.php`, dépôt marketing).
+  ai_tro_missions, ai_tro_actions, ai_tro_memoire, ai_tro_depots, ai_tro_classes, ai_tro_api, ai_tro_dossier,
+  ai_tro_personnes, ai_tro_sessions, ai_tro_savoir, ai_tro_controles, ai_tro_connexions, créées au premier appel
+  (`src/schema.php`, colonnes ajoutées après coup comprises), dans la base de Trooper (MariaDB `trooper-db` en ligne,
+  SQLite dans les tests). Aucune autre table n'est écrite ; aucun renommage dans le socle (le `troop_` → `ai_tro_` a été
+  fait dans consultant_BO, migration 007, avant la copie).
+- **Tout Trooper est dans ce dossier** (29/11/2026, Sam : « recentrer tout ce qui est Trooper dans un dossier » ; socle
+  du 04/12/2026) : code, page, API, tests, polices, l'image et sa mise en ligne (`docker/` : Dockerfile, `php.ini`,
+  `apache.conf`, `cron`, `fonts.conf`, `compose.yml`, `compose.certificat.yml` ; `bin/deployer.sh`, `bin/sante.sh`).
+  Dans le dépôt WSB, hors du dossier : `.github/workflows/trooper.yml` (tests, image, compose, déploiement) et, dans
+  `serveur/`, `cmd_trooper` de `wsm` (lance `bin/deployer.sh` du commit) et la ligne sudoers de `wsm-deploy`
+  (`installer.sh`). Restent dehors, parce qu'ils appartiennent à d'autres : le point d'entrée de Troop dans le module
+  Social (`api/social/src/troop.php`, dépôt marketing) et ce que le cockpit ouvre à Trooper
+  (`shared/src/trooper_service.php`, `shared/bin/trooper_jeton.php`, dépôt consultant_BO).
 - **Les clés (lot 1 du socle, 04/12/2026)** : plus de `erpCle()` ni de `ceo_app_setting`. Chaque clé se lit dans le
   réglage de la roue (chiffré en base, `tr1:`), puis dans l'environnement. Une clé maîtresse (`<cles>/maitre.key`, 32
   octets, 0600, dossier hors web en 0700 ; `<cles>` = la clé `cles` de la configuration, défaut `<donnees>/cles`) chiffre
   les secrets des réglages et les jetons de session de l'ERP (`src/secrets.php`). Clé changée ou perdue : les secrets
-  se lisent vides, à ressaisir. La configuration vient de `TROOPER_CONFIG` / `PROJET_CONFIG` seulement (`dsn`, `user`,
-  `pass`, `donnees`, `cles`). Réglage de l'espace Anthropic : `anthropic.espace`.
+  se lisent vides, à ressaisir ; une `maitre.key` présente mais illisible (propriétaire, taille) fait échouer chaque
+  écriture d'un secret tant qu'elle est là (reprise : README, « La clé maîtresse illisible »). `bin/connexion.php` refuse
+  de tourner sous un autre utilisateur que le propriétaire de `<cles>` (root créait `maitre.key` à son nom). La
+  configuration vient de `TROOPER_CONFIG` / `PROJET_CONFIG` seulement (`dsn`, `user`, `pass`, `donnees`, `cles`,
+  `anthropic_api_key`). La clé Claude : la roue (`anthropic.cle`), `anthropic_api_key` de la configuration, puis
+  `ANTHROPIC_API_KEY` / `WSM_ANTHROPIC_API_KEY` ; jamais cherchée dans les boutiques WSB. Réglage de l'espace
+  Anthropic : `anthropic.espace`.
 - **Les connexions du groupe (lot 1 du socle, 04/12/2026)** : le cockpit (et sa Formation), le Marketing, le Social et
   Landing sont des CONNEXIONS, table `ai_tro_connexions` (une par type : `cockpit` avec `url_formation`, `marketing`,
   `social` avec `ds_url`, `landing` ; `TR_CONNEXION_TYPES`), adresse de base et jeton réservé à Trooper chiffré (`tr1:`),
@@ -93,7 +106,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   anonyme, 60 requêtes/heure) ; les 6 privés attendent un jeton. À la première ouverture de Troop sans aucun dépôt
   connu, une synchronisation part seule (une fois ; `TROOPER_SANS_SYNCHRO_AUTO` pour l'empêcher).
 - **La voix ElevenLabs** (28/11/2026, Sam : « meilleurs modèles vocaux », choix ElevenLabs) : `src/voix.php`,
-  `public/trooper/api/voix.php` (text-to-speech « with-timestamps », mp3, réglage de voix par volume). Clé : la roue
+  `public/api/voix.php` (text-to-speech « with-timestamps », mp3, réglage de voix par volume). Clé : la roue
   de Troop, sinon `ELEVENLABS_API_KEY` ; jamais envoyée au téléphone. La
   page joue l'audio, cale la bouche sur le minutage des caractères et ajoute l'effet robot (Web Audio) ; en panne,
   elle reprend la voix du navigateur. Actif dès que la clé est là (Sam : « mettre ElevenLabs actif ») : sans voix
@@ -134,7 +147,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     (`worker.php mots`, `tr_ecoute_mots_relire`) ou par « Relire le cockpit » dans la roue. Budget de Scribe : 5 000
     jetons (mesuré : 1 000 mots refusés) → `TR_ECOUTE_BUDGET` caractères, par priorité maison > roue > magasins,
     franchisés, consultants > catégories, fournisseurs > produits ; refus « keyword » → réessai avec moitié moins.
-- **Design v2 du robot** (28/11/2026, second zip du design) : `public/trooper/trooper-robot.js` est la v2 (même API que la
+- **Design v2 du robot** (28/11/2026, second zip du design) : `public/trooper-robot.js` est la v2 (même API que la
   v1, plus la bouche paramétrique : 16 visèmes dont EU, AN, ON, IN, CH ; `buildTimeline`, `sampleMouth`, `MouthSpring`,
   `speakParams`, `headBob`). `voix.js` anime la bouche en continu à chaque image, sur le minutage d'ElevenLabs (mots
   de l'alignement ↔ timeline) ou sur la vitesse de la voix recalée à chaque début de mot ; l'ancien système par
@@ -160,7 +173,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
 - **Mode de secours des outils serveur** (28/11/2026, « source tool … not found for tool use block … ») : si l'API refuse
   de relire des blocs d'outils serveur de l'historique, la conversation passe en `conv.<id>.sans_serveur` (réglage) et
   ses anciennes réponses repartent sans ces blocs (`tr_messages_sans_serveur`) ; la question repart une fois.
-  `worker.php diag` (journal du déploiement) détaille ces blocs (type, fin d'identifiant, nom, appelant, champs).
+  `worker.php diag` (à la main : `docker exec -u www-data trooper-web php /srv/trooper/current/bin/worker.php diag`)
+  détaille ces blocs (type, fin d'identifiant, nom, appelant, champs).
 - **Le dialogue en scène** (28/11/2026, Sam choisit la maquette C2 : « ça doit rester rapide à l'utilisation ») : les
   bulles s'empilent à droite (`#pile`), celles de Troop pointent vers le robot fixé en bas à gauche ; l'échange qui se
   termine passe dans le fil (`archiver`, deux échanges gardés, sans leur détail), pâli. Pas d'appel ni d'animation en
@@ -191,8 +205,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     jusqu'à minuit, vérifié avant chaque appel (`tr_boucle` : tours longs et sous-agents compris). Sortie plafonnée à
     16 000 jetons par appel. Les voix et la dictée ElevenLabs (abonnement à part) n'y sont pas comptées ;
   - autonomie des sous-agents posée à 50 (ajout « force ») : il demande avant de lancer une mission ;
-  - `worker.php diag` (journal du déploiement) commence par les dépenses des 7 derniers jours par jour, modèle et genre
-    de conversation (`tr_depenses_resume`).
+  - `worker.php diag` (à la main, voir plus haut) commence par les dépenses des 7 derniers jours par jour, modèle et
+    genre de conversation (`tr_depenses_resume`).
 - **Analyse complète et audit, seulement à la demande expresse du PDG** (29/11/2026, Sam : « mets un bouton analyse
   complète et audit, seulement sur demande expresse de ma part » ; il choisit : code ET entreprise, plafond à part) :
   bouton de la roue (`api/analyse.php`, confirmation) et bouton « Analyse complète et audit » de la page Dépôts
@@ -226,8 +240,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   `TR_DS_POLICES` — Vank, Gotham Medium, Gotham Light, Playwrite —, couleurs de la palette, images = logos et
   illustrations par leur id, photos de la médiathèque du Marketing et du catalogue R2 ; ni script, ni lien, ni DOCTYPE ;
   formats 1080×1350, 1080×1080, 1080×1920, 1200×630) et le rend en PNG ×2 (`rsvg-convert`, paquet `librsvg2-bin`
-  installé par `deploy.sh`, polices de la marque dans `trooper/visuel/polices` par un `fonts.conf` à part). Le PNG part
-  au module Social en `data:` (écrit sous ses uploads/). Essai à chaque déploiement : `worker.php visuel`.
+  de l'image, `docker/Dockerfile` ; polices de la marque dans `trooper/visuel/polices` par `docker/fonts.conf`). Le PNG
+  part au module Social en `data:` (écrit sous ses uploads/). L'essai, à la main : `worker.php visuel` (comme `diag`).
   **Le logo** (Sam : « le logo de la marque doit être l'officiel, et en fallback s'il n'y a pas le logo du
   franchisé ») : le visuel pose le logo officiel (`logo-clair` / `logo-fonce`, DS_LOGOS) ; sur la Page d'UN magasin qui a
   son logo dans le Marketing (catalogue → boutique, `GET /catalogue-charter/checks`, `logoUrl`, relu chaque jour,
@@ -271,7 +285,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     fondu ; `tr_visuel_detourer`, GD) : les photos du webshop (fond gris), les façades du site (`shops[].illus`), la Médiathèque ;
   - les photos des produits et des façades se trouvent dans `landing_lire r=all` (`catalog` → `products[].image`, prix, `hook_fr` /
     `hook_nl` ; `shops[]` : `illus`, adresse, téléphone) ;
-  - l'essai du déploiement (`worker.php visuel`) rend aussi les trois modèles avec leurs vraies images.
+  - l'essai à la main (`worker.php visuel`) rend aussi les trois modèles avec leurs vraies images.
   Le modèle reste celui des Réglages (Fable 5.2 depuis le 03/12/2026, plafond du jour).
 - **Tout le module Social, en lecture** (29/11/2026, Sam : « Troop doit avoir accès à tout », quand le module Social est
   fermé sans connexion) : outil `social_lire`, GET sur toute l'API du module (`/state`, `/bilan`, `/meta/calendriers`,
@@ -284,7 +298,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   les questions qu'il prend, ce qu'il lit, ce dont il rend compte, son échelle H1 → H5) est dans le protocole ; Troop
   écrit `[[role:<id>]]` et `[[bilan:hN]]`, `tr_decouper` rend `role`, `bilan`, `portrait`. Le personnage du poste
   (pack M04 « Direction & bureau », second jeu du design, « je refais les visuels pour les utiliser comme Troop » :
-  `public/trooper/metiers/`, 6 rôles × 5 humeurs, fond beige retiré à la copie, halo de l'humeur gardé) prend la place
+  `public/metiers/`, 6 rôles × 5 humeurs, fond beige retiré à la copie, halo de l'humeur gardé) prend la place
   du robot, et son nom va dans la bulle ; une question générale garde le robot.
   Le poste est DEVINÉ dès la question (`tr_role_devine`, mots de `TR_ROLES_MOTS` : post → community manager, CA →
   directeur financier…), envoyé à la page (événement SSE `role`) avant la réponse de Claude, qui le confirme ou le
@@ -332,23 +346,28 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     Son outil : `erp_mes_magasins` (GET sur les routes de son réalm, `TR_ERP_ROUTES`, avec son jeton ; un magasin qui
     n'est pas dans ses magasins du back office est refusé).
   - `acces.ouvert` (0 par défaut) : fermé, Troop répond comme avant (le PDG, sans connexion) ; ouvert, une connexion est
-    exigée pour tout le monde (session de l'ERP, ou utilisateur Apache `REMOTE_USER`). Le mot de passe du siège du cockpit est retiré (410).
+    exigée pour tout le monde : une session de l'ERP. La porte provisoire (`REMOTE_USER` d'Apache) n'est une
+    connexion, celle du PDG, que tant que l'accès est fermé (R35, 04/12/2026, `tr_vraie_connexion`) : ouvert, elle
+    mène à la page de connexion, et sans session de l'ERP la garde (`public/api/_amorce.php`) répond 401
+    `{"erreur": "connexion", "connexion": true}`, jamais le PDG ; `bin/sante.sh` prend ce 401 pour une réponse saine.
+    Le mot de passe du siège du cockpit est retiré (410).
   - Test : `php trooper/tests/acces.php` (faux ERP `tests/faux_erp.php`, faux Claude, faux cockpit et connexions semées
-    pour que les outils du cockpit existent, vraies pages : 61 vérifications).
+    pour que les outils du cockpit existent, vraies pages ; la porte d'Apache imitée par `tests/faux_porte.php`, un
+    routeur de `php -S` qui pose `REMOTE_USER`, et `bin/sante.sh` lancé contre elle, accès fermé puis ouvert).
 - **Le back office** (29/11/2026, Sam : « un vrai back office complet et super paramétrable, avec les humeurs, les
-  danses… ») : `/trooper/admin/` (`public/trooper/admin/`, API `api/admin.php`), au PDG seul et TOUJOURS avec une vraie
-  connexion (ERP ou siège), même avant l'ouverture. Sections : Accès (ouverture, téléphones des PDG, matrice fonctions ×
-  profils, budget par profil), Personnes (tiroir : profil, magasins, fonctions Profil/Oui/Non, budget, actif, note),
-  Budget (PDG, audit, réseau, dépenses du jour), Postes (les six métiers : nom, ce qu'ils prennent, lisent, rendent
-  compte, échelle, mots-clés en plus, actif — `src/personnalisation.php`, `tr_roles()`, réglage `postes`), Humeurs (les
-  noms des cinq bilans, crier ou non, curseurs du caractère), Danses (actif, à l'ouverture, au salut, seuil, durée,
-  texte, danses permises — `tr_danse_cfg`, réglage `danse`), Activité (questions des consultants et franchisés). Lien
-  depuis la roue du PDG.
+  danses… ») : `/admin/` (`public/admin/`, API `api/admin.php`), au PDG seul et TOUJOURS avec une vraie connexion
+  (session de l'ERP, ou la porte tant que l'accès est fermé), même avant l'ouverture. Sections : Accès (ouverture,
+  téléphones des PDG, matrice fonctions × profils, budget par profil), Personnes (tiroir : profil, magasins, fonctions
+  Profil/Oui/Non, budget, actif, note), Budget (PDG, audit, réseau, dépenses du jour), Postes (les six métiers : nom, ce
+  qu'ils prennent, lisent, rendent compte, échelle, mots-clés en plus, actif — `src/personnalisation.php`, `tr_roles()`,
+  réglage `postes`), Humeurs (les noms des cinq bilans, crier ou non, curseurs du caractère), Danses (actif, à
+  l'ouverture, au salut, seuil, durée, texte, danses permises — `tr_danse_cfg`, réglage `danse`), Activité (questions
+  des consultants et franchisés). Lien depuis la roue du PDG.
 - **Les graphiques** (29/11/2026, Sam : « est-ce que Troop est capable de rendre des graphiques ? ») : outil `graphique`
   (barres, barres empilées, courbe, aire, camembert ; `tr_graphique_valider` : une valeur par étiquette, des nombres, 6
   séries et 60 étiquettes au plus, camembert à une série et 6 parts) ; rangé en action `graphique` (faite) avec la
-  question, dessiné par `public/trooper/graphique.js` en SVG sous la réponse : au design system (voir plus bas), une seule échelle (0
-  inclus pour barres et aires, la courbe suit ses valeurs), bulle au survol, « Voir le tableau ».
+  question, dessiné par `public/graphique.js` en SVG sous la réponse : au design system (voir plus bas), une seule
+  échelle (0 inclus pour barres et aires, la courbe suit ses valeurs), bulle au survol, « Voir le tableau ».
 - **La fiche des postes, leurs 5 humeurs, leur formation continue** (29/11/2026, Sam : « pour chaque poste, les specs de
   ce poste et comment, en formation continue, améliorer le prompt, sa vision et sa connaissance du sujet », puis « chaque
   poste a ses 5 humeurs ») : `src/formation_postes.php`, table `ai_tro_savoir`.
@@ -407,15 +426,16 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   rapport = une mission (genre `rapport`) : un sous-agent (rôle `rapport` : outils de lecture + `graphique`) suit la
   fiche du poste et rend rapport, résumé et bilan (`rendre_rapport`, champ `bilan`) ; il arrive dans Questions (genre
   `rapport`, `role`, `bilan` → portrait du poste à son humeur, `tr_question` : `portrait`, `role_nom`) avec ses
-  graphiques. L'horloge : `/etc/cron.d/trooper-rapports` (toutes les 5 min, www-data, `worker.php rapports`, posé par
-  `bin/deploy_verifier.sh`) et l'ouverture de Troop par le PDG ; un créneau en retard de plus de 6 h est sauté, au-delà
-  de 70 % du budget du jour il attend ; à la demande : bouton « Faire le rapport maintenant » ou outil `lancer_rapport`
-  (« fais le rapport du community manager »). Marque `rapports.dernier.<poste>`. Test : `php trooper/tests/rapports.php`
-  (faux cockpit : chaque rapport reçoit son aperçu par la connexion ; l'attente suit l'horloge, 300 s au plus, et
-  s'arrête dès que plus aucune mission ne tourne). Deux courses trouvées sous charge (04/12/2026, R20) et corrigées :
-  `tr_reglage_ecrire` (deux processus qui créent la même clé : l'INSERT perdu devient un UPDATE, les premiers
-  sous-agents posaient l'économie ensemble) et `tr_parent_avancer` (un parent sans enfant depuis moins d'une minute
-  n'est pas fini : un autre ordonnanceur le finissait vide entre `tr_mission_parent` et `tr_mission_enfant`).
+  graphiques. L'horloge : `docker/cron` dans l'image (toutes les 5 min, www-data, `worker.php rapports`, sortie dans
+  `donnees/journaux/rapports.log`) et l'ouverture de Troop par le PDG ; un créneau en retard de plus de 6 h est sauté,
+  au-delà de 70 % du budget du jour il attend ; à la demande : bouton « Faire le rapport maintenant » ou outil
+  `lancer_rapport` (« fais le rapport du community manager »). Marque `rapports.dernier.<poste>`. Test :
+  `php trooper/tests/rapports.php` (faux cockpit : chaque rapport reçoit son aperçu par la connexion ; l'attente suit
+  l'horloge, 300 s au plus, et s'arrête dès que plus aucune mission ne tourne). Deux courses trouvées sous charge
+  (04/12/2026, R20) et corrigées : `tr_reglage_ecrire` (deux processus qui créent la même clé : l'INSERT perdu devient
+  un UPDATE, les premiers sous-agents posaient l'économie ensemble) et `tr_parent_avancer` (un parent sans enfant depuis
+  moins d'une minute n'est pas fini : un autre ordonnanceur le finissait vide entre `tr_mission_parent` et
+  `tr_mission_enfant`).
   **Le rapport de chaque poste** (Sam : « faire les rapports pour chaque poste ») : un champ de sa fiche, `rapport`
   (`TR_FICHE_RAPPORTS` : ses sections dans l'ordre, la route où il lit chaque chiffre, son graphique — assistant : à
   confirmer, missions, noté hier, objectif d'hier, la priorité ; financier : CA réseau S-1 et N-1, clients et panier,
@@ -439,7 +459,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   /rapports/apercu`, sans `envoyer` ni destinataires : jamais d'e-mail ; la seule écriture permise au cockpit hors
   Formation, `tr_cockpit_rapport_apercu`), lit son HTML (`GET /rapports/run/<id>`), le remet en markdown
   (`tr_html_vers_md`, tableaux gardés) et le donne au sous-agent comme base (« ses chiffres sont sûrs »). L'outil
-  `rapport_cockpit` (fonction `reseau_kpi`) le fait à la demande. Test : `e2e_cockpit.php` (faux cockpit).
+  `rapport_cockpit` (fonction `reseau_kpi`) le fait à la demande. Test : `e2e_connexions.php` (faux cockpit : l'aperçu
+  en POST, sans envoi ni destinataires, avec le jeton, relu en markdown).
 - **Les contrôles automatiques** (29/11/2026, Sam : « certaines questions ont une API spécifique, avec un si oui et un
   si non ; la réponse peut être une notification ou un SMS », puis « est-ce que les tâches ont été faites ? GET… est-ce
   qu'elles ont été notées ? GET… ») : `src/controles_auto.php`, table `ai_tro_controles`. Une question oui / non d'un
@@ -497,8 +518,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   jour, 80 → 105 %), le financier (85 → 110 %), le contrôle qualité (photos d'hier à noter, plus bas = mieux, 0 → 20) ;
   les autres à régler. Back office : page du poste → Ses 5 humeurs (la jauge, Mesurer maintenant, la tranche sous
   chaque portrait, recalculée en direct, celle de maintenant encadrée), Résumé (l'humeur du moment), Troop → Humeurs
-  (les seuils de tous les postes, Mesurer tous les postes). Test : `php trooper/tests/jauges.php` (et `e2e_cockpit.php` :
-  87 % → H4).
+  (les seuils de tous les postes, Mesurer tous les postes). Test : `php trooper/tests/jauges.php` (l'échelle : 87 % →
+  H4) ; les 87 % lus par la connexion du cockpit : l'accueil d'`e2e_connexions.php`.
   En tableaux (Sam : « faire des tableaux, c'est plus compréhensible ») : la jauge (indicateur | lu où | sens | seuil bas |
   seuil haut | unité | une tranche, puis la route) et les 5 humeurs (portrait | humeur | sa tranche | ce qui le met dans
   cette humeur | Enregistrer), celle de maintenant marquée.
@@ -581,9 +602,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   Les questions d'origine rejoignent un tableau déjà réglé ; une question d'origine retirée par le PDG ne revient pas
   (`humeurs.jauges.retirees`) ; les contrôles de départ sont posés un à un (`controles.graine.faites`), un contrôle supprimé
   n'est pas reposé. Non retenus : `/fidelite/programme` (la fonction n'est pas chargée par le routeur), `/autocontrole/…`
-  (hors du bloc des GET du routeur), le CA par ETP (aucune route ne le rend). Test : `jauges.php` ; `e2e_cockpit.php` lit le
-  journal du faux cockpit sans les lectures des questions (elles s'y intercalaient quand la mesure gardée avait expiré : les
-  « 3 échecs intermittents »), et passe sans plafond du jour (la base de test garde les dépenses des passages d'avant).
+  (hors du bloc des GET du routeur), le CA par ETP (aucune route ne le rend). Test : `jauges.php` ; `e2e_connexions.php`
+  cherche dans le journal du faux cockpit la requête qu'il vérifie (l'aperçu du rapport…), sans compter sur l'ordre :
+  les lectures des questions s'y intercalent quand la mesure gardée a expiré.
 - **Le recruteur devient « Spécialiste R.H. »** (29/11/2026, Sam : « changer le recruteur en Spécialiste R.H. ») : le nom
   d'origine (`TR_ROLES`, et la page `app.js`) ; l'identifiant `recruteur` reste (tableaux, fiche, rapports, portraits
   `MET-24_recruteur_…` — leur titre SVG garde « Recruteur », fichiers signés C2PA, non retouchés). Un nom d'avant enregistré
@@ -652,11 +673,12 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   après les outils de Troop). `tr_messages_paires_serveur` lit les paires sur toute la conversation et retire un bloc
   lancé par un code absent. Le faux serveur applique la même règle.
 
-- **GitHub** : les jetons se collent dans la roue de Troop, ou se rangent dans `erp_cles` sous `github_token` (un ou
-  plusieurs, séparés par des virgules), lus par `erpCle`.
-- **La source est ici** (28/11/2026, Sam : « non, sur le serveur 185.180.206.46 », puis « take off /wsb ») : Troop ne
-  tourne que sur le serveur du cockpit, à `/trooper/`. Sa première version venait de `projets/trooper/` du dépôt WSB,
-  qui l'a retirée. Depuis le lot 1 du socle (04/12/2026), il n'y a plus de branche cockpit : le cockpit est une connexion.
+- **GitHub** : les jetons se collent dans la roue de Troop (Dépôts et API ; réglage secret `github.jetons`, un par
+  compte : samsam2703MFC, ThaiZu…), et `GITHUB_TOKEN` s'y ajoute s'il est posé (`tr_jetons_github`, `src/depots.php`).
+- **Où tourne Troop** (04/12/2026, lot 1 du socle) : ce socle tourne dans son propre conteneur (`trooper-web`) sur le
+  serveur WSB, derrière son Traefik, à la racine de son domaine (`TROOPER_DOMAINE`), mis en ligne par `wsm trooper`.
+  Le Troop de consultant_BO (`/trooper/` du serveur du cockpit, 185.180.206.46) sert encore le PDG jusqu'au lot 5 ; il
+  n'y a plus de branche cockpit dans le socle : le cockpit est une connexion.
 - **Historique réparé à la lecture** (`tr_messages_reparer`, `src/agent.php`) : un tour coupé pendant l'exécution des
   outils laissait des `tool_use` sans `tool_result` et l'API refusait toute la suite. Test :
   `php trooper/tests/reparation_historique.php`.
