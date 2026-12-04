@@ -144,7 +144,7 @@ cat <<FIN
    Prochaine étape — créer les boutiques, par exemple :
      sudo wsm creer sandbox  sandbox.VOTRE-DOMAINE.pl --webshop szoko
      sudo wsm creer mycobot  mycobotbuddy.pl
-     sudo wsm creer poszla-w-las  poszlawlas.pl
+     sudo wsm creer ma-boutique  ma-boutique.pl
    puis, quand le DNS de chaque domaine pointe ici :  sudo wsm https <boutique>
    Tout voir :  sudo wsm liste
 FIN

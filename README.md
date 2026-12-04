@@ -1,12 +1,12 @@
 # Plateforme de webshops — un code, plusieurs boutiques
 
-Szoko Shop, MyCobotBuddy, Poszła w las… partagent le même code ; chacune a
+Szoko Shop, MyCobotBuddy, Trooper… partagent le même code ; chacune a
 son dossier, son design system, son catalogue et son domaine.
 
 ```
 generique/       le code commun : vitrine (shop/), console (backoffice/), API PHP
 webshops/        une boutique par dossier — boutique.json, design-system/, katalog/
-  szoko/  mycobot/  poszla-w-las/
+  szoko/  mycobot/  trooper-agents/
 serveur/         le nouveau serveur multi-boutiques : installer.sh, wsm, mode d'emploi
 tools/           compilation des design systems, audits, ancien déploiement
 docs/            le plan

@@ -1,6 +1,6 @@
 # Design systems, une marque par boutique, un seul code
 
-Toutes les boutiques (Szoko Shop, MyCobotBuddy, Poszła w las…) partagent
+Toutes les boutiques (Szoko Shop, MyCobotBuddy, Trooper…) partagent
 le même code : boutique, console, API. Ce qui les distingue visuellement vit
 ici, un dossier par marque :
 
@@ -8,7 +8,6 @@ ici, un dossier par marque :
 generique/design-contract.json        la SEULE interface entre le code et une marque
 webshops/szoko/design-system/         Szoko Shop
 webshops/mycobot/design-system/       MyCobotBuddy
-webshops/poszla-w-las/design-system/  Poszła w las (pracownia roślinna)
 ```
 
 ## Le principe : un contrat de jetons

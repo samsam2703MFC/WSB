@@ -67,7 +67,7 @@ sudo wsm creer mycobot mycobotbuddy.pl
 ```
 
 ```bash
-sudo wsm creer poszla-w-las poszlawlas.pl
+sudo wsm creer ma-boutique ma-boutique.pl
 ```
 
 Chaque création : une base, une configuration, le site Apache, le design de
