@@ -5,9 +5,10 @@
 //  La configuration est celle de « wsm projet » : un fichier config.php à
 //  côté du site (Apache : SetEnv PROJET_CONFIG), qui rend
 //  ['dsn' => 'mysql:…', 'user' => …, 'pass' => …, 'donnees' => …, 'cles' => …]. Le worker (CLI) et les
-//  tests la reçoivent par TROOPER_CONFIG. Les données qui ne vont pas en base
-//  (instantanés des dépôts) vont dans <donnees> (par défaut <dossier du projet>/donnees) ; les clés dans <cles>
-//  (par défaut <donnees>/cles), voir secrets.php.
+//  tests la reçoivent par TROOPER_CONFIG. Les données qui ne vont pas en base vont dans <donnees> (par défaut
+//  <dossier du projet>/donnees) : celles d'un client dans <donnees>/clients/<client> (tr_donnees), celles de la
+//  plateforme dans <donnees>/plateforme (tr_donnees_plateforme) ; les clés dans <cles> (par défaut <donnees>/cles),
+//  voir secrets.php.
 // ============================================================================
 declare(strict_types=1);
 defined('TROOPER') || define('TROOPER', 1);
@@ -29,16 +30,28 @@ function tr_config(): array {
 /** Le dossier du projet sur le serveur WSB (/srv/webshops/projets/trooper). */
 function tr_dossier_projet(): string { return dirname(tr_config()['_fichier']); }
 
-/** Les données hors base : instantanés des dépôts, journaux des workers. */
-function tr_donnees(string $sous = ''): string {
-    $d = (string) (tr_config()['donnees'] ?? (tr_dossier_projet() . '/donnees'));
+/** Les données hors base du client fixé (lot 2, tâche 6) : <donnees>/clients/<client>/<sous> (photos, affiches,
+ *  instantanés des dépôts, polices et rendus des visuels, journaux de ses tâches). Sans client fixé : refus
+ *  (tr_client). Ce qui n'est à aucun client va dans tr_donnees_plateforme ; les clés restent dans tr_dossier_cles. */
+function tr_donnees(string $sous = ''): string { return tr_donnees_dossier('clients/' . tr_client(), $sous); }
+
+/** Les données hors base de la plateforme, à aucun client : <donnees>/plateforme/<sous> (journal de la garde, journal
+ *  de la tâche de fond des rapports, caches communs). */
+function tr_donnees_plateforme(string $sous = ''): string { return tr_donnees_dossier('plateforme', $sous); }
+
+/** <donnees>/<ou>[/<sous>], créé au besoin (0770). */
+function tr_donnees_dossier(string $ou, string $sous = ''): string {
+    $d = rtrim((string) (tr_config()['donnees'] ?? (tr_dossier_projet() . '/donnees')), '/') . '/' . $ou;
     if ($sous !== '') $d .= '/' . $sous;
     if (!is_dir($d)) @mkdir($d, 0770, true);
     return $d;
 }
 
-function tr_pdo(): PDO {
+/** La connexion à la base. $rouvrir : l'ancienne est abandonnée et une neuve ouverte (après une annulation de
+ *  transaction qui a échoué, tr_transaction_annuler : la connexion n'est plus sûre). */
+function tr_pdo(bool $rouvrir = false): PDO {
     static $pdo = null;
+    if ($rouvrir) $pdo = null;
     if ($pdo instanceof PDO) return $pdo;
     $c = tr_config();
     $pdo = new PDO($c['dsn'], (string) ($c['user'] ?? ''), (string) ($c['pass'] ?? ''), [

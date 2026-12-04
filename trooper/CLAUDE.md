@@ -47,9 +47,13 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   « connexion exigée » ; la page de connexion seule tourne sans client, `TR_CONNEXION_SANS_CLIENT`) ; un sous-agent prend celui de sa mission (`worker.php <mission>`, sans client ou client
   suspendu : mission en `erreur`) ; une tâche nommée exige le sien (`worker.php mots|diag|visuel <client>`), sauf
   `rapports` qui passe chez chaque client actif ; un script de l'exploitant prend `--client=<slug>` ou le seul client
-  actif. Jamais le client 1 en dur. `tr_q` passe par la garde (`tr_garde_client` : une table de client sans `client_id`
+  actif. Jamais le client 1 en dur. Les fichiers aussi (tâche 6) : `tr_donnees()` = `<donnees>/clients/<client>/`
+  (photos, affiches, dépôts lus, polices et rendus des visuels, journaux des sous-agents et des tâches),
+  `tr_donnees_plateforme()` = `<donnees>/plateforme/` (`garde.log`, le journal du cron) ; la clé maîtresse reste dans
+  `tr_dossier_cles()`. `tr_tache_lancer` part toujours avec son client ; `tr_chez_chaque_client` vide le client, la
+  personne et la session entre deux clients et annule une transaction restée ouverte. `tr_q` passe par la garde (`tr_garde_client` : une table de client sans `client_id`
   dans la requête est refusée, une table `ai_tro_` que la garde ne connaît pas aussi ; stricte par défaut, en ligne et
-  dans les tests). `TROOPER_GARDE_CLIENT=journal` écrit la requête dans `<donnees>/garde.log` et la laisse passer : un
+  dans les tests). `TROOPER_GARDE_CLIENT=journal` écrit la requête dans `<donnees>/plateforme/garde.log` et la laisse passer : un
   outil de diagnostic, posé à la main, jamais en ligne. Seul un client `actif` sert ; une panne de la base se dit
   « base de données indisponible », jamais « client absent ». La famille `*_brut` est sans garde (plateforme, schéma,
   client d'une mission, appelant résolu avant que le client soit fixé). `tr_inserer` pose le client, `tr_maj` ajoute
@@ -262,7 +266,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   `TR_DS_POLICES` — Vank, Gotham Medium, Gotham Light, Playwrite —, couleurs de la palette, images = logos et
   illustrations par leur id, photos de la médiathèque du Marketing et du catalogue R2 ; ni script, ni lien, ni DOCTYPE ;
   formats 1080×1350, 1080×1080, 1080×1920, 1200×630) et le rend en PNG ×2 (`rsvg-convert`, paquet `librsvg2-bin`
-  de l'image, `docker/Dockerfile` ; polices de la marque dans `trooper/visuel/polices` par `docker/fonts.conf`). Le PNG
+  de l'image, `docker/Dockerfile` ; polices de la marque dans `trooper/visuel/polices` par `docker/fonts.conf` ; le rendu
+  a son `fonts.conf` par client, `tr_visuel_fontconfig` : `<donnees>/clients/<client>/rendu/fonts.conf`, qui ne voit que
+  `<donnees>/clients/<client>/polices` et `trooper/visuel/polices`, jamais les polices d'un autre client). Le PNG
   part au module Social en `data:` (écrit sous ses uploads/). L'essai, à la main : `worker.php visuel` (comme `diag`).
   **Le logo** (Sam : « le logo de la marque doit être l'officiel, et en fallback s'il n'y a pas le logo du
   franchisé ») : le visuel pose le logo officiel (`logo-clair` / `logo-fonce`, DS_LOGOS) ; sur la Page d'UN magasin qui a
@@ -281,7 +287,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     sans jeton ;
   - **l'affiche A4** : outil `preparer_affiche` (fonction `facebook`, renommée « Posts Facebook et affiches ») — SVG au design
     system, viewBox `0 0 1240 1754` (`TR_DS_A4`), vérifié comme un visuel (`tr_visuel_verifier(…, $formats)`), rendu en PDF A4
-    (210 × 297 mm, `rsvg-convert --format=pdf`) et en aperçu PNG, rangé dans `donnees/affiches/`, action `affiche` (faite) ;
+    (210 × 297 mm, `rsvg-convert --format=pdf`) et en aperçu PNG, rangé dans `donnees/clients/<client>/affiches/`, action `affiche` (faite) ;
     l'écran montre l'aperçu et « Télécharger le PDF (A4) » (`api/affiche.php?id=&f=pdf|png`, au PDG ou à l'auteur de la
     question). Rien n'est imprimé ni envoyé ;
   - **les images** : celles du site de la marque (`TR_VISUEL_SITES` : atelierby.be, latelierby.be — façades, produits ;
@@ -418,7 +424,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     le générateur du design (`docs/maquettes/nouveaux-metiers/` : les deux scènes ajoutées à `trooper-metiers.js`, puis le
     format du pack livré : halo, sans décor). La PHOTO : bouton appareil de l'écran (à droite), réduite à 1 600 px en JPEG,
     envoyée avec la question (`parler.php` `photo`, par défaut « Est-ce bien poussé ? Est-ce bien cuit ? ») ;
-    `tr_photo_ranger` la vérifie (JPEG, PNG, WebP, 6 Mo) et la range dans `donnees/photos/` ; le message garde son chemin
+    `tr_photo_ranger` la vérifie (JPEG, PNG, WebP, 6 Mo) et la range dans `donnees/clients/<client>/photos/` ; le message garde son chemin
     (`{type: image, tr_photo}`), `tr_messages_photos` la remet en base64 pour le tour de sa question seulement (un rappel
     ensuite) ; une photo sans autre indice va à l'assistant technique, avec sa consigne (`TR_PHOTO_CONSIGNE`) ;
     l'ASSISTANT TECHNIQUE, c'est surtout l'ANALYSE DE PHOTOS (29/11/2026, Sam) : outil `photos_taches` (fonction `reseau_kpi`)
@@ -462,7 +468,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   fiche du poste et rend rapport, résumé et bilan (`rendre_rapport`, champ `bilan`) ; il arrive dans Questions (genre
   `rapport`, `role`, `bilan` → portrait du poste à son humeur, `tr_question` : `portrait`, `role_nom`) avec ses
   graphiques. L'horloge : `docker/cron` dans l'image (toutes les 5 min, www-data, `worker.php rapports`, sortie dans
-  `donnees/journaux/rapports.log`) et l'ouverture de Troop par le PDG ; un créneau en retard de plus de 6 h est sauté,
+  `donnees/plateforme/journaux/rapports.log`, l'échec d'un client aussi dans `donnees/clients/<client>/journaux/`) et l'ouverture de Troop par le PDG ; un créneau en retard de plus de 6 h est sauté,
   au-delà de 70 % du budget du jour il attend ; à la demande : bouton « Faire le rapport maintenant » ou outil
   `lancer_rapport` (« fais le rapport du community manager »). Marque `rapports.dernier.<poste>`. Test :
   `php trooper/tests/rapports.php` (faux cockpit : chaque rapport reçoit son aperçu par la connexion ; l'attente suit

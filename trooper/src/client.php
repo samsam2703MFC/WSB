@@ -112,13 +112,15 @@ function tr_client_creer(string $nom, string $slug, string $telephone = ''): int
  * le seul client actif à sa place. Une panne de la base remonte (public/api/_amorce.php : 503).
  * $sansClient (la page de connexion seule, TR_CONNEXION_SANS_CLIENT, L2-R18) : sans session et sans client actif
  * unique, aucun client n'est fixé au lieu du 401 ; la connexion le fixe quand elle a trouvé la personne. Une session
- * garde toujours son client.
+ * garde toujours son client ; celle d'un client suspendu, sur la page de connexion seulement, compte pour rien (tâche
+ * 6 : le cookie resté ne doit pas fermer la page qui permet d'en sortir ; sa session n'est lue que chez son client,
+ * tr_session, donc jamais sous un autre).
  */
 function tr_client_de_la_requete(bool $sansClient = false): void {
     $c = tr_client_de_la_session();
     if ($c !== null) {
-        try { tr_client_fixer($c); } catch (TrClientRefuse $e) { tr_erreur('client absent ou suspendu', 403); }
-        return;
+        try { tr_client_fixer($c); return; }
+        catch (TrClientRefuse $e) { if (!$sansClient) tr_erreur('client absent ou suspendu', 403); }
     }
     $actifs = tr_clients_actifs();
     if (count($actifs) === 1) { tr_client_fixer($actifs[0]); return; }
@@ -154,7 +156,8 @@ function tr_client_cli(?string $slug): void {
     if ($slug !== null) {
         $id = (int) tr_val_brut('SELECT id FROM ai_tro_clients WHERE slug = ?', [$slug]);
         if (!$id) throw new InvalidArgumentException("client inconnu : « $slug » (la liste : php bin/plateforme.php clients)");
-        try { tr_client_fixer($id); } catch (TrClientRefuse $e) { throw new InvalidArgumentException("client « $slug » suspendu"); }
+        // tout statut autre qu'actif (suspendu, en pause…) : le même refus que partout ailleurs
+        try { tr_client_fixer($id); } catch (TrClientRefuse $e) { throw new InvalidArgumentException("client « $slug » : " . $e->getMessage()); }
         return;
     }
     $actifs = tr_clients_actifs();
@@ -164,25 +167,78 @@ function tr_client_cli(?string $slug): void {
         : 'aucun client : php bin/plateforme.php client-creer <nom> <slug>');
 }
 
-/** Le même travail chez chaque client actif, chacun à part : la panne de l'un est dite, les autres continuent (le cron
- *  des rapports). Une transaction laissée ouverte par la panne est annulée avant le client suivant (elle ne doit ni
- *  bloquer ni s'écrire chez lui). Rend [lignes « client N : … », lignes « client N : échec : … »] ; le client d'avant
- *  revient ensuite. */
-function tr_chez_chaque_client(callable $f): array {
-    $avant = tr_client_etat();
+/**
+ * Le même travail chez chaque client actif, chacun à part : la panne de l'un est dite, les autres continuent (le cron
+ * des rapports). Rend [lignes « client N : … », lignes « client N : … » des pannes] ; le client d'avant revient ensuite.
+ * Rien d'un client ne passe au suivant (lot 2, tâche 6) :
+ *   - le client courant est vidé avant chaque client, puis fixé (tr_client_fixer) ;
+ *   - la personne et la session de la requête ($GLOBALS TR_MOI, TR_SESSION) sont vidées pour chacun, puis remises ;
+ *   - une transaction laissée ouverte (par une panne, ou par un travail qui a rendu normalement : alors c'est un échec)
+ *     est annulée avant le client suivant ; si l'annulation elle-même échoue, la connexion est rouverte
+ *     (tr_transaction_annuler).
+ * Une panne de la base se dit « base de données indisponible », son texte au journal du serveur (tr_panne_cli) ; la
+ * liste des clients illisible : une seule ligne « base de données indisponible », aucun client. $journal (un nom de
+ * fichier) : chaque panne s'écrit aussi, datée, dans <donnees>/clients/<client>/journaux/<journal>, celui du client.
+ */
+function tr_chez_chaque_client(callable $f, string $journal = ''): array {
     $faits = []; $pannes = [];
+    try { $clients = tr_clients_actifs(); }
+    catch (Throwable $e) { return [[], [tr_panne_cli($e, 'chaque client, la liste des clients')]]; }
+    $avant = tr_client_etat();
+    $globales = [];
+    foreach (['TR_MOI', 'TR_SESSION'] as $g) if (array_key_exists($g, $GLOBALS)) $globales[$g] = $GLOBALS[$g];
     try {
-        foreach (tr_clients_actifs() as $c) {
-            try { tr_client_fixer($c); $faits[] = "client $c : " . $f(); }
-            catch (Throwable $e) {
-                if (tr_pdo()->inTransaction()) tr_pdo()->rollBack();
-                $pannes[] = "client $c : échec : " . tr_sans_secret($e->getMessage());
+        foreach ($clients as $c) {
+            tr_client_etat(null, true);
+            unset($GLOBALS['TR_MOI'], $GLOBALS['TR_SESSION']);
+            $panne = null;
+            try {
+                tr_client_fixer($c);
+                $r = (string) $f();
+                if (tr_transaction_annuler()) $panne = 'échec : transaction laissée ouverte, annulée';
+                else $faits[] = "client $c : $r";
+            } catch (Throwable $e) {
+                tr_transaction_annuler();
+                $panne = tr_panne_cli($e, "client $c");
             }
+            if ($panne === null) continue;
+            $pannes[] = "client $c : $panne";
+            if ($journal !== '' && tr_client_fixe() && tr_client() === $c)   // jamais dans le journal d'un autre client
+                @file_put_contents(tr_donnees('journaux') . '/' . basename($journal), date('Y-m-d H:i:s') . " · client $c : $panne\n", FILE_APPEND | LOCK_EX);
         }
     } finally {
         tr_client_etat($avant, true);
+        unset($GLOBALS['TR_MOI'], $GLOBALS['TR_SESSION']);
+        foreach ($globales as $g => $v) $GLOBALS[$g] = $v;
     }
     return [$faits, $pannes];
+}
+
+/** Ce qu'un script dit d'une panne, en une ligne et sans trace : un client refusé, son refus ; une panne de la base,
+ *  « base de données indisponible » (son texte, sans secret, au journal du serveur : error_log, la sortie d'erreur du
+ *  cron) ; sinon « échec : » et le message, sans secret. $ou : d'où vient la panne, pour le journal. */
+function tr_panne_cli(Throwable $e, string $ou): string {
+    if ($e instanceof TrClientRefuse) return $e->getMessage();
+    if ($e instanceof PDOException) {
+        error_log("trooper $ou : PDOException : " . tr_sans_secret($e->getMessage()));
+        return 'base de données indisponible';
+    }
+    return 'échec : ' . tr_sans_secret($e->getMessage());
+}
+
+/** Annule la transaction restée ouverte, s'il y en a une (true). Si l'annulation elle-même échoue (la connexion perdue,
+ *  ou une transaction que la base n'a plus), la connexion est abandonnée et rouverte : le client suivant ne travaille
+ *  jamais dans la transaction d'un autre. */
+function tr_transaction_annuler(): bool {
+    try {
+        if (!tr_pdo()->inTransaction()) return false;
+    } catch (Throwable $e) { return false; }   // pas de connexion : pas de transaction
+    try { tr_pdo()->rollBack(); }
+    catch (Throwable $e) {
+        error_log('trooper chaque client : annulation impossible (' . tr_sans_secret($e->getMessage()) . '), connexion rouverte');
+        try { tr_pdo(true); } catch (Throwable $e2) { error_log('trooper chaque client : connexion non rouverte (base de données indisponible)'); }
+    }
+    return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -208,8 +264,8 @@ function tr_garde_client(string $sql): void {
 }
 
 /** garde.log : la date, le fichier et la ligne d'où vient la requête (hors base.php et client.php), la requête (sans
- *  ses paramètres). Une fois par requête et par processus. À la racine des données : c'est un journal de la plateforme
- *  (la tâche 6 range les données par client ; garde.log reste là). */
+ *  ses paramètres). Une fois par requête et par processus. Dans les données de la plateforme
+ *  (<donnees>/plateforme/garde.log) : la requête fautive n'a justement pas de client. */
 function tr_garde_journal(string $sql): void {
     static $vus = [];
     $origine = '?';
@@ -222,7 +278,7 @@ function tr_garde_journal(string $sql): void {
     $requete = trim((string) preg_replace('/\s+/', ' ', $sql));
     if (isset($vus[$origine . '|' . $requete])) return;
     $vus[$origine . '|' . $requete] = true;
-    @file_put_contents(tr_donnees() . '/garde.log', date('Y-m-d H:i:s') . ' · ' . $origine . ' · ' . tr_sans_secret(mb_substr($requete, 0, 500)) . "\n", FILE_APPEND | LOCK_EX);
+    @file_put_contents(tr_donnees_plateforme() . '/garde.log', date('Y-m-d H:i:s') . ' · ' . $origine . ' · ' . tr_sans_secret(mb_substr($requete, 0, 500)) . "\n", FILE_APPEND | LOCK_EX);
 }
 
 // ---------------------------------------------------------------------------
@@ -234,7 +290,8 @@ function tr_plateforme_reglage(string $cle, ?string $defaut = null): ?string { r
 
 /** Écrit une clé de la plateforme (TR_REGLAGES_PLATEFORME seulement) ; ses secrets sont chiffrés quoi qu'il arrive. */
 function tr_plateforme_reglage_ecrire(string $cle, ?string $val, bool $secret = false): void {
-    if (!in_array($cle, TR_REGLAGES_PLATEFORME, true)) throw new InvalidArgumentException("« $cle » n'est pas une clé de la plateforme");
+    // le nom n'est pas répété : une valeur collée à sa place ne doit ressortir ni à l'écran ni dans un journal
+    if (!in_array($cle, TR_REGLAGES_PLATEFORME, true)) throw new InvalidArgumentException('clé inconnue de la plateforme');
     tr_reglage_ecrire_de(0, $cle, $val, $secret || in_array($cle, TR_REGLAGES_PLATEFORME_SECRETS, true));
 }
 

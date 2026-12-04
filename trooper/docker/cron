@@ -1,8 +1,10 @@
 # Trooper — l'horloge des rapports des postes : toutes les 5 minutes, sous www-data, elle
 # ne lance que les créneaux échus (src/rapports.php). Cron ne voit ni le SetEnv d'Apache ni
 # l'environnement du conteneur : la configuration est donnée sur la ligne. Sa sortie (et
-# un échec) va dans donnees/journaux/rapports.log (dossier créé par deployer.sh, www-data).
+# un échec) va dans donnees/plateforme/journaux/rapports.log, un journal de la plateforme
+# (dossier créé par deployer.sh, www-data) ; l'échec d'un client va aussi dans le sien,
+# donnees/clients/<client>/journaux/rapports.log.
 SHELL=/bin/sh
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 MAILTO=""
-*/5 * * * * www-data TROOPER_CONFIG=/srv/trooper/config.php php /srv/trooper/current/bin/worker.php rapports >> /srv/trooper/donnees/journaux/rapports.log 2>&1
+*/5 * * * * www-data TROOPER_CONFIG=/srv/trooper/config.php php /srv/trooper/current/bin/worker.php rapports >> /srv/trooper/donnees/plateforme/journaux/rapports.log 2>&1

@@ -80,9 +80,11 @@ tr_api(function () {
                 case 'formation_auto': tr_reglage_ecrire('formation.auto_valider', !empty($in['auto']) ? '1' : '0'); break;
                 case 'reviser': {
                     set_time_limit(300);
+                    // 502 pour ce que Claude a refusé ou rendu d'illisible, dit au PDG (TrRefusApi) ; le reste remonte à tr_api :
+                    // une panne de la base, 503 « base de données indisponible » ; toute autre panne, « erreur du serveur »
+                    // (son texte au journal du serveur seulement, L2-R16)
                     try { $n = tr_poste_reviser((string) ($in['poste'] ?? '')); }
-                    catch (TrRefusApi $e) { tr_erreur(tr_erreur_lisible($e->getMessage()), 502); }
-                    catch (RuntimeException $e) { tr_erreur(tr_sans_secret($e->getMessage()), 502); }
+                    catch (TrRefusApi $e) { tr_erreur(tr_erreur_lisible(tr_sans_secret($e->getMessage())), 502); }
                     $GLOBALS['TR_REVISION'] = $n;
                     break;
                 }

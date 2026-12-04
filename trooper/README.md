@@ -75,7 +75,7 @@ d'abord (« Où sont les mots de passe », plus bas).
   (DocumentRoot `/srv/trooper/current/public`, `SetEnv PROJET_CONFIG /srv/trooper/config.php`, la porte sur tout le
   site, `<Location />`, sans rien qui dépende de l'adresse du client ; ni `/server-status`, ni `/icons/`, ni liste de
   dossiers), `cron` (l'horloge des rapports, toutes les 5 minutes, sous www-data ; sa sortie dans
-  `donnees/journaux/rapports.log`), `fonts.conf` (les polices de la marque), `compose.yml` (projet `trooper` :
+  `donnees/plateforme/journaux/rapports.log`), `fonts.conf` (les polices de la marque), `compose.yml` (projet `trooper` :
   `trooper-web` et `trooper-db`, MariaDB 11.4 sur un réseau interne sans sortie ; `trooper-web` voit `/srv/trooper` en
   **lecture seule**, sauf `donnees/` et `cles/`), `compose.certificat.yml` (l'étiquette du résolveur de certificats de
   Traefik, ajoutée seulement quand le `traefik.env` de wsm en donne un).
@@ -93,7 +93,7 @@ d'abord (« Où sont les mots de passe », plus bas).
   `current`, lance les conteneurs, vérifie avec le `bin/sante.sh` du commit (lu dans git, jamais celui de
   `releases/`) ; en échec, l'ancienne version reprend sa place. Rejoué, il ne retire au sort aucun mot de passe et ne
   réécrit ni la configuration ni la porte, et ne touche pas aux droits d'un `donnees/` ou d'un `cles/` qui existe avant
-  de les régler ; `donnees/journaux/` est créé par www-data lui-même (`setpriv`, util-linux). Garde 5 versions. Un lien
+  de les régler ; `donnees/plateforme/journaux/` est créé par www-data lui-même (`setpriv`, util-linux). Garde 5 versions. Un lien
   symbolique à la place d'un fichier ou d'un dossier de `/srv/trooper` est refusé (rien ne change).
 - `bin/sante.sh [-k] [--local] [--porte <fichier>] [--attendre <s>] <url>` : `GET <url>/api/etat.php` sans la porte →
   401 (celui d'Apache) ; avec → 200 et du JSON, ou, accès ouvert, 401 et `{"connexion": true}` de Trooper (la porte
@@ -109,7 +109,7 @@ cat /srv/trooper/precedente                               # la version d'avant :
 sudo bash /srv/trooper/current/bin/sante.sh --local https://<domaine>   # -k tant que le certificat n'est pas là
 sudo bash /srv/trooper/current/bin/sante.sh https://<domaine>           # par le DNS, comme un téléphone
 docker logs trooper-web ; docker logs trooper-db
-sudo tail /srv/trooper/donnees/journaux/rapports.log                    # l'horloge des rapports (cron)
+sudo tail /srv/trooper/donnees/plateforme/journaux/rapports.log         # l'horloge des rapports (cron)
 ```
 
 ### Où sont les mots de passe
@@ -124,8 +124,8 @@ tirés au sort sur le serveur, une seule fois, et ne se lisent qu'en root, dans 
 | `db.env` | les mots de passe de MariaDB (utilisateur `trooper`, root), lus par compose pour `trooper-db` | root, 0600 |
 | `config.php` | la configuration de Trooper (dsn, utilisateur et mot de passe de la base, `donnees`, `cles`) | root:www-data, 0640 |
 | `cles/` | la clé maîtresse (`maitre.key`, créée par Trooper) qui chiffre les secrets des réglages et des connexions | www-data, 0700 |
-| `donnees/` | les données hors base (instantanés des dépôts, journaux des sous-agents, photos, affiches) | www-data, 0750 |
-| `donnees/journaux/` | `rapports.log`, la sortie du cron des rapports (créé par le déploiement, sous www-data) | www-data, 0750 |
+| `donnees/` | les données hors base : `clients/<client>/` (instantanés des dépôts, journaux des sous-agents, photos, affiches, polices et rendus des visuels), `plateforme/` (les journaux de la plateforme) | www-data, 0750 |
+| `donnees/plateforme/journaux/` | `rapports.log`, la sortie du cron des rapports (créé par le déploiement, sous www-data) ; l'échec d'un client va aussi dans `donnees/clients/<client>/journaux/rapports.log` | www-data, 0750 |
 | `db/` | la base (volume de `trooper-db`) | 0700 |
 | `releases/`, `current` | les versions copiées du dépôt, et celle en ligne | root, 0755 |
 

@@ -204,7 +204,7 @@ function tr_ecoute_mots_a_jour(bool $forcer = false): void {
     $le = (string) tr_reglage('ecoute.mots_auto_le', '');
     if (!$forcer && (getenv('TROOPER_SANS_SYNCHRO_AUTO') === '1' || ($le !== '' && strtotime($le) > time() - 86400))) return;
     tr_reglage_ecrire('ecoute.mots_auto_le', tr_maintenant());
-    tr_lancer_tache('mots');
+    tr_tache_lancer('mots');
 }
 
 /**

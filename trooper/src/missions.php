@@ -25,10 +25,14 @@ function tr_mission_parent(string $genre, string $titre, string $consigne, ?int 
     return $id;
 }
 
+/** Un enfant d'une mission : il prend la personne de sa mission parente, chez le client courant. Un parent absent, ou
+ *  d'un autre client, est un défaut du code : LogicException, jamais un enfant à la personne 0 ni à une autre personne
+ *  (lot 2, tâche 6 ; pas de repli sur tr_moi, qui donnerait la mission à quelqu'un qui ne l'a pas lancée). */
 function tr_mission_enfant(int $parent, string $genre, string $titre, string $consigne, array $params = []): int {
+    $personne = (int) tr_val('SELECT personne_id FROM ai_tro_missions WHERE id = ? AND client_id = ?', [$parent, tr_client()]);
+    if ($personne <= 0) throw new LogicException("mission parente #$parent introuvable chez ce client");
     return tr_inserer('ai_tro_missions', ['parent_id' => $parent, 'genre' => $genre, 'titre' => mb_substr($titre, 0, 255), 'consigne' => $consigne,
-        'params' => json_encode($params, JSON_UNESCAPED_UNICODE), 'statut' => 'en_attente',
-        'personne_id' => (int) tr_val('SELECT personne_id FROM ai_tro_missions WHERE id = ? AND client_id = ?', [$parent, tr_client()]),   // celle de la mission
+        'params' => json_encode($params, JSON_UNESCAPED_UNICODE), 'statut' => 'en_attente', 'personne_id' => $personne,   // celle de la mission
         'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
 }
 
@@ -177,24 +181,33 @@ function tr_parent_avancer(array $p): void {
     }
 }
 
+/** Le sous-agent d'une mission, dans son propre processus (worker.php <mission> : il lit le client de sa mission). Son
+ *  journal est celui du client courant (<donnees>/clients/<client>/journaux/worker.log), le client de la mission. */
 function tr_lancer_worker(int $id): void {
     if (getenv('TROOPER_WORKER_SYNC') === '1') { tr_worker($id); return; }   // tests
-    $cmd = (tr_config()['_fichier'] !== '' ? 'TROOPER_CONFIG=' . escapeshellarg(tr_config()['_fichier']) : 'TROOPER_DONNEES=' . escapeshellarg(tr_donnees()))
+    $cmd = 'TROOPER_CONFIG=' . escapeshellarg(tr_config()['_fichier'])
          . (getenv('TROOPER_ANTHROPIC_URL') ? ' TROOPER_ANTHROPIC_URL=' . escapeshellarg((string) getenv('TROOPER_ANTHROPIC_URL')) : '')
-         . ' setsid nohup ' . escapeshellarg(tr_php_cli()) . ' ' . escapeshellarg(is_file(dirname(__DIR__) . '/worker.php') ? dirname(__DIR__) . '/worker.php' : dirname(__DIR__) . '/bin/worker.php') . ' ' . $id
+         . ' setsid nohup ' . escapeshellarg(tr_php_cli()) . ' ' . escapeshellarg(tr_worker_script()) . ' ' . $id
          . ' >> ' . escapeshellarg(tr_donnees('journaux') . '/worker.log') . ' 2>&1 &';
     exec($cmd);
 }
 
 /** Une tâche de fond nommée (worker.php <nom> <client>) : « mots » relit les mots de Scribe dans le cockpit. Elle part
- *  avec le client courant (lot 2) : sans client, worker.php la refuse. */
-function tr_lancer_tache(string $nom): void {
+ *  toujours avec le client courant (lot 2 ; sans client fixé, refusée ici : tr_client), et son journal est celui de ce
+ *  client. */
+function tr_tache_lancer(string $nom): void {
     if (!preg_match('/^[a-z]{2,20}$/', $nom)) return;
+    $client = tr_client();
     if (getenv('TROOPER_WORKER_SYNC') === '1') { tr_tache($nom); return; }   // tests
-    $cmd = (tr_config()['_fichier'] !== '' ? 'TROOPER_CONFIG=' . escapeshellarg(tr_config()['_fichier']) : 'TROOPER_DONNEES=' . escapeshellarg(tr_donnees()))
-         . ' setsid nohup ' . escapeshellarg(tr_php_cli()) . ' ' . escapeshellarg(is_file(dirname(__DIR__) . '/worker.php') ? dirname(__DIR__) . '/worker.php' : dirname(__DIR__) . '/bin/worker.php') . ' ' . $nom . ' ' . tr_client()
+    $cmd = 'TROOPER_CONFIG=' . escapeshellarg(tr_config()['_fichier'])
+         . ' setsid nohup ' . escapeshellarg(tr_php_cli()) . ' ' . escapeshellarg(tr_worker_script()) . ' ' . $nom . ' ' . $client
          . ' >> ' . escapeshellarg(tr_donnees('journaux') . '/worker.log') . ' 2>&1 &';
     exec($cmd);
+}
+
+/** worker.php : à côté de lib/ en ligne (le déploiement à plat), dans bin/ dans le dépôt. */
+function tr_worker_script(): string {
+    return is_file(dirname(__DIR__) . '/worker.php') ? dirname(__DIR__) . '/worker.php' : dirname(__DIR__) . '/bin/worker.php';
 }
 
 /**
@@ -208,12 +221,13 @@ function tr_tache_cli(string $nom, string $client = ''): array {
     if ($client !== '') {
         if (!ctype_digit($client)) return [[], ["client illisible : « $client » (un numéro de client)"]];
         try { tr_client_fixer((int) $client); }
-        catch (TrClientRefuse $e) { return [[], ["client $client : " . $e->getMessage()]]; }
-        catch (RuntimeException $e) { return [[], ["client $client : base de données indisponible"]]; }
-        return [[tr_tache($nom)], []];
+        catch (Throwable $e) { return [[], ["client $client : " . tr_panne_cli($e, "tâche $nom, client $client")]]; }   // la vraie cause : error_log
+        try { return [[tr_tache($nom)], []]; }
+        catch (Throwable $e) { tr_transaction_annuler(); return [[], ["client $client : " . tr_panne_cli($e, "tâche $nom, client $client")]]; }
     }
     if ($nom !== 'rapports') return [[], ["aucun client : php bin/worker.php $nom <client>"]];
-    [$faits, $pannes] = tr_chez_chaque_client(fn() => tr_tache($nom));
+    // l'échec d'un client s'écrit aussi dans son journal (<donnees>/clients/<client>/journaux/rapports.log)
+    [$faits, $pannes] = tr_chez_chaque_client(fn() => tr_tache($nom), 'rapports.log');
     return [$faits ?: ($pannes ? [] : ['rapports : aucun client actif']), $pannes];
 }
 
@@ -394,8 +408,10 @@ function tr_worker(int $id): void {
                 'params' => json_encode($params + ['resume' => (string) ($r['resume'] ?? ''), 'bilan' => $r['bilan'] ?? null], JSON_UNESCAPED_UNICODE), 'maj' => tr_maintenant()]);
         }
     } catch (Throwable $e) {
-        error_log('trooper worker #' . $id . ' : ' . $e->getMessage());
-        tr_maj('ai_tro_missions', $id, ['statut' => 'erreur', 'erreur' => tr_sans_secret($e->getMessage()), 'etape' => '', 'maj' => tr_maintenant()]);
+        error_log('trooper worker #' . $id . ' : ' . get_class($e) . ' : ' . tr_sans_secret($e->getMessage()));
+        tr_transaction_annuler();
+        tr_maj('ai_tro_missions', $id, ['statut' => 'erreur', 'erreur' => $e instanceof PDOException ? 'base de données indisponible' : tr_sans_secret($e->getMessage()),
+            'etape' => '', 'maj' => tr_maintenant()]);
     }
     tr_ordonnancer();
 }

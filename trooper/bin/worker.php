@@ -9,12 +9,19 @@ require is_file(__DIR__ . '/lib/tout.php') ? __DIR__ . '/lib/tout.php' : dirname
 set_time_limit(0);
 ignore_user_abort(true);
 $a = (string) ($argv[1] ?? '');
-if (ctype_digit($a)) {
-    if (!tr_worker_client((int) $a)) exit(1);   // mission sans client, ou client absent ou suspendu : déjà en erreur
-    tr_worker((int) $a);
-    exit(0);
+// Une panne hors des garde-fous (la base qui refuse d'écrire une mission, une tâche…) : une ligne claire sur la sortie
+// d'erreur, la cause au journal du serveur (tr_panne_cli), sortie 1 ; jamais la trace de PHP.
+try {
+    if (ctype_digit($a)) {
+        if (!tr_worker_client((int) $a)) exit(1);   // mission sans client, ou client absent ou suspendu : déjà en erreur
+        tr_worker((int) $a);
+        exit(0);
+    }
+    [$sortie, $erreurs] = tr_tache_cli($a, (string) ($argv[2] ?? ''));
+} catch (Throwable $e) {
+    fwrite(STDERR, (ctype_digit($a) ? "mission $a : " : '') . tr_panne_cli($e, "worker $a") . "\n");
+    exit(1);
 }
-[$sortie, $erreurs] = tr_tache_cli($a, (string) ($argv[2] ?? ''));
 foreach ($sortie as $l) echo $l, "\n";
 foreach ($erreurs as $l) fwrite(STDERR, $l . "\n");
 exit($erreurs ? 1 : 0);

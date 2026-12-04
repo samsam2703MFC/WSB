@@ -597,7 +597,7 @@ function tr_poste_reviser(string $role): int {
     tr_message_ajouter((int) $conv['id'], 'assistant', $msg->content ?? [], (string) ($msg->model ?? ''), $msg->usage ?? null);
     $t = tr_texte((array) ($msg->content ?? []));
     $j = json_decode(preg_match('/\{.*\}/s', $t, $m) ? $m[0] : '', true);
-    if (!is_array($j)) throw new RuntimeException('la révision n\'a pas rendu de propositions lisibles');
+    if (!is_array($j)) throw new TrRefusApi('la révision n\'a pas rendu de propositions lisibles', 0, 'illisible');   // dit au PDG (admin.php : 502)
     $n = 0;
     foreach (array_slice(is_array($j['fiche'] ?? null) ? $j['fiche'] : [], 0, 3, true) as $champ => $p) {
         if (!isset(TR_FICHE_CHAMPS[$champ]) || !is_array($p) || trim((string) ($p['texte'] ?? '')) === '') continue;

@@ -45,7 +45,7 @@ function tr_test_arreter_taches_de_fond(): void {
  *  TROOPER_CONFIG pointé dessus ; pas de synchronisation des dépôts ni de clé de l'environnement. La garde du client
  *  (src/client.php) stricte, comme en ligne, pour ce processus et ceux qu'il lance (faux serveurs, sous-agents,
  *  scripts) : une requête sans client lève, même si l'environnement du terminal avait posé journal (lot 2, tâche 4 ;
- *  <donnees>/garde.log reste vide). $client : le client 1 créé (tr_client_creer, avec son dirigeant sans téléphone et son caractère de départ) et fixé,
+ *  <donnees>/plateforme/garde.log reste vide). $client : le client 1 créé (tr_client_creer, avec son dirigeant sans téléphone et son caractère de départ) et fixé,
  *  src/tout.php chargé ; sans lui (schema_clients.php, garde_client.php), la base n'est pas encore ouverte. Rend le
  *  dossier. */
 function tr_test_config(string $nom, bool $client = true): string {

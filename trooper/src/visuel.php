@@ -7,8 +7,9 @@
 //  Le design system des visuels vient de SA source, le catalogue du module Social (ds-catalogue.js du dépôt marketing,
 //  servi à /marketing/social/) : palette, polices, étiquettes, logos, illustrations. Troop compose le visuel en SVG ;
 //  le serveur le VÉRIFIE (polices, couleurs et images du design system seulement, rien d'actif) puis le rend en PNG
-//  (rsvg-convert, polices de la marque livrées dans trooper/visuel/polices). Images admises : les logos et les
-//  illustrations du design system (par leur id), les photos de la médiathèque du Marketing et du catalogue du webshop.
+//  (rsvg-convert, polices de la marque livrées dans trooper/visuel/polices, et celles du client dans ses données :
+//  tr_visuel_fontconfig). Images admises : les logos et les illustrations du design system (par leur id), les photos
+//  de la médiathèque du Marketing et du catalogue du webshop.
 // ============================================================================
 declare(strict_types=1);
 defined('TROOPER') || exit;
@@ -254,12 +255,11 @@ function tr_visuel_rendre(string $svg, ?string $logoFranchise = null, array $for
     [$pret, [$l, $h]] = tr_visuel_verifier($svg, $logoFranchise, $formats, $sortie === 'pdf' ? $dimensions : null);
     $outil = trim((string) shell_exec('command -v rsvg-convert 2>/dev/null'));
     if ($outil === '') throw new RuntimeException('rendu des visuels indisponible : rsvg-convert absent du serveur (paquet librsvg2-bin)');
+    $polices = tr_visuel_fontconfig();   // celle du client : ses polices seulement (et celles du code)
     $tmp = sys_get_temp_dir() . '/troop-visuel-' . bin2hex(random_bytes(6));
     @mkdir($tmp, 0700, true);
-    $polices = realpath(__DIR__ . '/../visuel/polices');
-    file_put_contents("$tmp/fonts.conf", "<?xml version=\"1.0\"?>\n<fontconfig><dir>$polices</dir><cachedir>$tmp/cache</cachedir><config></config></fontconfig>\n");
     file_put_contents("$tmp/visuel.svg", $pret);
-    $env = ['FONTCONFIG_FILE' => "$tmp/fonts.conf", 'PATH' => '/usr/local/bin:/usr/bin:/bin', 'HOME' => $tmp];
+    $env = ['FONTCONFIG_FILE' => $polices, 'PATH' => '/usr/local/bin:/usr/bin:/bin', 'HOME' => $tmp];
     $pdf = $sortie === 'pdf';
     $cmd = $pdf ? ['timeout', '60', $outil, '--format=pdf', '--output', "$tmp/visuel.out", "$tmp/visuel.svg"]
         : ['timeout', '60', $outil, '--zoom=' . rtrim(rtrim(sprintf('%.3F', $zoom), '0'), '.'), '--format=png', '--output', "$tmp/visuel.out", "$tmp/visuel.svg"];
@@ -273,11 +273,38 @@ function tr_visuel_rendre(string $svg, ?string $logoFranchise = null, array $for
 }
 
 /**
+ * La configuration de fontconfig des rendus du client courant (lot 2, tâche 6) : <donnees>/clients/<client>/rendu/
+ * fonts.conf. Elle ne voit que les polices de ce client (<donnees>/clients/<client>/polices) et celles livrées avec le
+ * code (trooper/visuel/polices, jusqu'à ce que la tâche 7 en fasse un réglage) : ni celles du système, ni celles d'un
+ * autre client. Son cache est à elle (rendu/cache). Réécrite seulement quand elle change, et d'un coup (un rendu en
+ * cours ne lit jamais un fichier à moitié écrit). Rend son chemin.
+ */
+function tr_visuel_fontconfig(): string {
+    $rendu = tr_donnees('rendu');
+    $dirs = [tr_donnees('polices')];
+    $code = realpath(__DIR__ . '/../visuel/polices');
+    if ($code !== false) $dirs[] = $code;
+    $x = fn(string $v): string => htmlspecialchars($v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    $xml = "<?xml version=\"1.0\"?>\n<fontconfig>" . implode('', array_map(fn($d) => '<dir>' . $x($d) . '</dir>', $dirs))
+        . '<cachedir>' . $x("$rendu/cache") . "</cachedir><config></config></fontconfig>\n";
+    $f = "$rendu/fonts.conf";
+    if (@file_get_contents($f) !== $xml) {
+        $t = "$f." . bin2hex(random_bytes(4));
+        if (@file_put_contents($t, $xml) === false || !@rename($t, $f)) {
+            @unlink($t);
+            throw new RuntimeException('rendu des visuels indisponible : la configuration des polices n\'a pas pu être écrite (dossier des données)');
+        }
+    }
+    return $f;
+}
+
+/**
  * L'AFFICHE A4 (03/12/2026, Sam : « ça doit être le Trooper », devant l'annonce de fermeture de Halle faite à la main :
  * affiche A4 en PDF, visuel Facebook 4:5, post programmé sur la Page du magasin, en néerlandais). Troop la compose en SVG
  * au design system (viewBox 0 0 1240 1754), le serveur la vérifie comme un visuel, la rend en PDF A4 (210 × 297 mm) et en
- * aperçu PNG, et la range dans donnees/affiches/. Rien n'est envoyé ni imprimé : le PDG la voit à l'écran et la télécharge
- * (api/affiche.php). Une action `affiche` (faite) la rattache à la question. Rend [texte pour Claude, erreur ?].
+ * aperçu PNG, et la range dans les données de son client (donnees/clients/<client>/affiches/). Rien n'est envoyé ni
+ * imprimé : le PDG la voit à l'écran et la télécharge (api/affiche.php). Une action `affiche` (faite) la rattache à la
+ * question. Rend [texte pour Claude, erreur ?].
  */
 function tr_affiche_preparer(array $in, array $ctx): array {
     $svg = trim((string) ($in['visuel'] ?? ''));

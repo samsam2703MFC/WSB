@@ -83,7 +83,9 @@ $fin = function (string $stop) use ($evt) {
     $evt('message_delta', ['type' => 'message_delta', 'delta' => ['stop_reason' => $stop, 'stop_sequence' => null], 'usage' => ['output_tokens' => 42]]);
     $evt('message_stop', ['type' => 'message_stop']);
 };
-// La formation d'un poste (src/formation_postes.php, tr_poste_reviser) : des propositions en JSON.
+// La formation d'un poste (src/formation_postes.php, tr_poste_reviser) : des propositions en JSON ; pas de JSON du tout
+// quand une réponse du poste dit « (sans propositions) » (une révision illisible : un refus dit au PDG, lot 2, tâche 6).
+if (str_starts_with($sys, 'RÉVISION DE POSTE') && str_contains($texteUser, '(sans propositions)')) { $texte('Je ne vois rien à proposer, tout me semble bien.'); $fin('end_turn'); exit; }
 if (str_starts_with($sys, 'RÉVISION DE POSTE')) {
     $texte(json_encode(['fiche' => ['methode' => ['texte' => "1. Même jour de la semaine l'an passé.\n2. Effet clients puis effet panier.", 'raison' => 'les réponses mélangeaient les périodes'],
         'champ_inconnu' => ['texte' => 'x', 'raison' => 'y']], 'lecons' => [['texte' => 'Toujours dire la période comparée.', 'raison' => 'manquait dans 3 réponses'], ['texte' => str_repeat('trop long ', 100), 'raison' => 'z']]], JSON_UNESCAPED_UNICODE));

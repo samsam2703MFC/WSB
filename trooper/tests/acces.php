@@ -6,7 +6,8 @@
 //  (faux_cockpit.php, connexions semées par outils_test.php : les outils du cockpit existent, le franchisé ne les a pas),
 //  vraies pages ; les mêmes derrière la porte provisoire (faux_porte.php joue Apache : REMOTE_USER), et bin/sante.sh
 //  contre elle (R35 : accès ouvert, la porte n'est plus une identité). Lot 2, tâche 5 : le dirigeant, une vraie
-//  personne ; la connexion quand un numéro est chez plusieurs clients. Ports 18944 à 18947, et 18949 (la porte).
+//  personne ; la connexion quand un numéro est chez plusieurs clients. Tâche 6 : la page de connexion sans client, et
+//  le cookie resté d'un client suspendu. Ports 18944 à 18947, et 18949 (la porte).
 //      php trooper/tests/acces.php
 // ============================================================================
 declare(strict_types=1);
@@ -294,6 +295,27 @@ ok('deux clients actifs, sans session : les pages répondent 401, la page de con
 [$c2p, $j2p] = http('pdg2', 'etat.php');
 ok('… et la connexion marche : un numéro d\'un seul client s\'y connecte sans le nommer', $c === 200 && ($j['moi']['id'] ?? 0) === $dir['id'] && $c2p === 200
     && (int) tr_val_brut('SELECT client_id FROM ai_tro_sessions ORDER BY id DESC LIMIT 1') === 1, "$c $c2p " . json_encode($j, JSON_UNESCAPED_UNICODE));
+
+echo "La page de connexion sans client, et le cookie d'un client suspendu (lot 2, tâche 6)\n";
+[$c, $j] = http('anonyme3', 'connexion.php');
+ok('deux clients actifs, sans session : la page de connexion ne dit rien de l\'ouverture (« ouvert » : null, aucun client n\'est fixé)', $c === 200
+    && is_array($j) && array_key_exists('ouvert', $j) && $j['ouvert'] === null && ($j['connecte'] ?? true) === false, "$c " . json_encode($j));
+tr_q_brut("UPDATE ai_tro_clients SET statut = 'suspendu' WHERE id = ?", [$c2]);
+copy("$tmp/c-dir2", "$tmp/c-dir2-ailleurs");   // le même cookie resté, pour se connecter ailleurs
+[$cg, $jg] = http('dir2', 'connexion.php');
+[$ce, $je] = http('dir2', 'etat.php');
+ok('le cookie resté d\'un client suspendu ne ferme pas la page de connexion : « pas connecté » ; les autres pages gardent leur 403', $cg === 200
+    && ($jg['connecte'] ?? true) === false && is_array($jg) && $jg['moi'] === null && $ce === 403, "$cg " . json_encode($jg) . " / $ce " . json_encode($je));
+[$cd, $jd] = http('dir2', 'connexion.php', ['op' => 'deconnexion']);
+[$ce2, $je2] = http('dir2', 'etat.php');
+ok('… la déconnexion répond et efface le cookie (ensuite : la connexion demandée, plus le 403)', $cd === 200 && ($jd['connecte'] ?? true) === false
+    && $ce2 === 401 && ($je2['connexion'] ?? false) === true, "$cd " . json_encode($jd) . " / $ce2 " . json_encode($je2));
+[$cl, $jl] = http('dir2-ailleurs', 'connexion.php', ['realm' => 'admin', 'telephone' => '+32470000001', 'mot_de_passe' => 'pdg-secret']);
+[$cl2, $jl2] = http('dir2-ailleurs', 'etat.php');
+ok('… et, ce cookie encore là, la connexion d\'un compte d\'un autre client marche : sa session naît chez lui', $cl === 200 && ($jl['moi']['id'] ?? 0) === $dir['id']
+    && (int) tr_val_brut('SELECT client_id FROM ai_tro_sessions ORDER BY id DESC LIMIT 1') === 1 && $cl2 === 200 && ($jl2['moi']['id'] ?? 0) === $dir['id'],
+    "$cl " . json_encode($jl, JSON_UNESCAPED_UNICODE) . " / $cl2");
+tr_q_brut("UPDATE ai_tro_clients SET statut = 'actif' WHERE id = ?", [$c2]);
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

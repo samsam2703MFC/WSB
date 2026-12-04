@@ -14,7 +14,8 @@
 #    db.env            les mots de passe de MariaDB — root 0600
 #    db/               la base (volume de trooper-db)
 #    donnees/, cles/   les données et la clé maîtresse — www-data, 0750 et 0700 ;
-#                      donnees/journaux/ (le journal du cron des rapports) créé par www-data
+#                      donnees/plateforme/journaux/ (le journal du cron des rapports) créé par
+#                      www-data ; donnees/clients/<client>/ (ses fichiers), créé par le site
 #    porte.htpasswd    la porte provisoire (empreinte bcrypt) — root:www-data 0640
 #    porte.motdepasse  son mot de passe (utilisateur « trooper ») — root 0600
 #
@@ -204,10 +205,11 @@ PHP
   [[ "$uid" =~ ^[0-9]+$ && "$gid" =~ ^[0-9]+$ ]] || mourir "www-data introuvable dans l'image"
   # Les dossiers eux-mêmes, jamais leur contenu (le site y écrit : on n'y descend pas).
   regler "$uid:$gid" 0750 "$R/donnees"; regler "$uid:$gid" 0700 "$R/cles"
-  # donnees/journaux/ : le journal du cron des rapports (docker/cron) ; créé par www-data lui-même (root n'entre pas dans
-  # un dossier que le site peut écrire : un lien posé là ne lui donnerait rien de plus).
-  setpriv --reuid="$uid" --regid="$gid" --clear-groups mkdir -p -m 0750 "$R/donnees/journaux" \
-    || mourir "$R/donnees/journaux : création refusée (le journal des rapports)"
+  # donnees/plateforme/journaux/ : le journal du cron des rapports (docker/cron), un journal de la plateforme ; créé par
+  # www-data lui-même (root n'entre pas dans un dossier que le site peut écrire : un lien posé là ne lui donnerait rien
+  # de plus). Les deux dossiers sont nommés : chacun reçoit 0750.
+  setpriv --reuid="$uid" --regid="$gid" --clear-groups mkdir -p -m 0750 "$R/donnees/plateforme" "$R/donnees/plateforme/journaux" \
+    || mourir "$R/donnees/plateforme/journaux : création refusée (le journal des rapports)"
   regler "0:$gid" 0640 "$R/config.php"
   if [ ! -s "$R/porte.htpasswd" ]; then
     # L'empreinte bcrypt, le mot de passe passant par l'entrée standard (jamais en argument).

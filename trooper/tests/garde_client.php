@@ -10,8 +10,11 @@
 //  une API du back office, et une connexion ; le durcissement de la garde (table inconnue, client « actif » seulement,
 //  réglages d'un autre client, panne de la base dite comme telle, transaction annulée chez chaque client, clé inconnue
 //  jamais répétée, les listes de la plateforme en un seul fichier) ; (tâche 5) le dirigeant, une vraie personne à chaque
-//  écriture, la page de connexion sans client, tr_api qui ne dit rien d'une panne. SQLite temporaire, ports 18952
-//  (le site derrière la porte provisoire, faux_porte.php), 18953 et 18954.
+//  écriture, la page de connexion sans client, tr_api qui ne dit rien d'une panne ; (tâche 6) les fichiers rangés par
+//  client (photos, affiches, fonts.conf du rendu), les tâches de fond lancées avec leur client, le cron qui tient quand
+//  un client tombe, rien d'un client qui passe au suivant, les refus qui ne répètent rien, parler.php et la révision
+//  d'un poste qui ne racontent pas une panne. SQLite temporaire, ports 18952 (le site derrière la porte provisoire,
+//  faux_porte.php), 18953 et 18954.
 //  La garde est stricte partout (ce processus, le site de test, les scripts) ; le mode journal n'est essayé qu'une fois,
 //  exprès, et son garde.log effacé ensuite.
 //      php tests/garde_client.php
@@ -126,10 +129,10 @@ ok('tr_maj sur une table de la plateforme : sans client', tr_val_brut('SELECT no
 putenv('TROOPER_GARDE_CLIENT=journal');
 $lev = false; try { $l = tr_tous('SELECT * FROM ai_tro_memoire'); } catch (Throwable $e) { $lev = true; }
 putenv('TROOPER_GARDE_CLIENT=strict');
-$journal = (string) @file_get_contents(tr_donnees() . '/garde.log');
+$journal = (string) @file_get_contents(tr_donnees_plateforme() . '/garde.log');
 ok('en journal : la requête passe, et garde.log dit d\'où elle vient', !$lev && count($l) === 2 && str_contains($journal, 'tests/garde_client.php:')
     && str_contains($journal, 'SELECT * FROM ai_tro_memoire'), $journal);
-@unlink(tr_donnees() . '/garde.log');   // l'essai du journal, voulu : la suite finit avec garde.log vide
+@unlink(tr_donnees_plateforme() . '/garde.log');   // l'essai du journal, voulu : la suite finit avec garde.log vide
 
 echo "Les réglages du client et de la plateforme\n";
 tr_reglage_ecrire('langue', 'fr-BE');
@@ -397,7 +400,7 @@ ok('… un nom avec un chiffre aussi ; une table d\'un client écrite en capital
 putenv('TROOPER_GARDE_CLIENT=journal');
 $inconnue = $refus(fn() => tr_tous('SELECT * FROM ai_tro_inconnue'), LogicException::class, 'table inconnue de la garde');
 putenv('TROOPER_GARDE_CLIENT=strict');
-ok('… en journal aussi (elle n\'est pas écrite au journal : elle est refusée)', $inconnue && !is_file(tr_donnees() . '/garde.log'));
+ok('… en journal aussi (elle n\'est pas écrite au journal : elle est refusée)', $inconnue && !is_file(tr_donnees_plateforme() . '/garde.log'));
 // 3. les réglages : le client courant ou la plateforme (0), jamais un autre client
 $langue2 = tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = 2 AND cle = 'langue'");
 ok('tr_reglage_de / tr_reglage_ecrire_de : un autre client que le courant est refusé, rien n\'est écrit', $refus(fn() => tr_reglage_de(2, 'langue'), LogicException::class, 'autre client')
@@ -543,6 +546,241 @@ $log = (string) file_get_contents($sa['log']);
 ok('… le détail est au journal du serveur, sans la clé', str_contains($log, 'requête sans client : SELECT val') && str_contains($log, 'SQLSTATE[HY000]')
     && str_contains($log, 'interne.exemple') && str_contains($log, 'trooper connexion : ERP injoignable') && !str_contains($log, 'sk-ant-api03-abcdefghijklmnop'), $log);
 tr_test_arreter($sa);
+
+echo "Les fichiers, les sous-agents et les tâches de fond portent leur client (tâche 6)\n";
+$don = "$tmp/donnees";
+$appel = fn(string $f, ...$a) => function_exists($f) ? $f(...$a) : null;   // une fonction de la tâche 6 : absente avant elle
+/** Un bout de PHP dans son propre processus (src/tout.php chargé, aucun client fixé) : sa sortie. */
+$php = function (string $code): string {
+    $p = proc_open([PHP_BINARY, '-r', 'require ' . var_export(dirname(__DIR__) . '/src/tout.php', true) . '; ' . $code], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $tu);
+    $o = stream_get_contents($tu[1]) . stream_get_contents($tu[2]); fclose($tu[1]); fclose($tu[2]); proc_close($p);
+    return $o;
+};
+$statut(2, 'actif'); $statut(3, 'actif');
+// 1. tr_donnees : les données d'un client ; tr_donnees_plateforme : celles de tous ; la clé maîtresse reste à part
+tr_client_fixer(2);
+$d2 = tr_donnees('photos');
+tr_client_fixer(1);
+ok('tr_donnees : <donnees>/clients/<client>/<sous> ; tr_donnees_plateforme : <donnees>/plateforme/<sous> ; la clé maîtresse reste dans tr_dossier_cles',
+    tr_donnees('photos') === "$don/clients/1/photos" && is_dir("$don/clients/1/photos") && $d2 === "$don/clients/2/photos"
+    && $appel('tr_donnees_plateforme', 'journaux') === "$don/plateforme/journaux" && is_dir("$don/plateforme/journaux") && tr_dossier_cles() === "$don/cles",
+    json_encode([tr_donnees('photos'), $d2, $appel('tr_donnees_plateforme', 'journaux')]));
+$sansClient = $php('try { echo tr_donnees("photos"); } catch (LogicException $e) { echo "refus : ", $e->getMessage(); }');
+ok('… sans client fixé : refusé (« aucun client »), jamais un dossier commun par défaut', $sansClient === 'refus : aucun client', $sansClient);
+
+// 2. la photo d'une question : chez son client ; le même chemin chez un autre client est une photo absente
+$jpeg = (function (): string { $im = imagecreatetruecolor(64, 48); imagefill($im, 0, 0, imagecolorallocate($im, 200, 160, 120)); ob_start(); imagejpeg($im); return 'data:image/jpeg;base64,' . base64_encode((string) ob_get_clean()); })();
+// (tr_photo_ranger rend [chemin relatif, type] : le message garde le chemin relatif, photos/…, lu dans les données du client)
+[$photo] = tr_photo_ranger($jpeg);
+ok('photo rangée chez son client', str_contains(tr_donnees() . '/' . $photo, '/clients/1/photos/') && is_file("$don/clients/1/$photo") && !is_file("$don/$photo"), $photo);
+$bloc = fn() => tr_messages_photos([(object) ['role' => 'user', 'content' => [(object) ['type' => 'image', 'tr_photo' => $photo, 'media_type' => 'image/jpeg'], (object) ['type' => 'text', 'text' => 'regarde']]]])[0]->content[0];
+$chez1 = $bloc();
+tr_client_fixer(2);
+$chez2 = $bloc();
+tr_client_fixer(1);
+ok('… le client 2 ne la voit pas : le même chemin, chez lui, est « une photo, plus disponible »', ($chez1->type ?? '') === 'image' && ($chez2->text ?? '') === '(une photo, plus disponible)', json_encode([$chez1->type ?? '', $chez2]));
+
+// 3. une affiche : son fichier chez son client ; une ligne d'un autre client qui la nommerait ne l'atteint pas
+$nomAff = 'affiches/20261204-130000-0123abcd';
+$pngAff = (function (): string { $im = imagecreatetruecolor(40, 56); ob_start(); imagepng($im); return (string) ob_get_clean(); })();
+tr_donnees('affiches');
+file_put_contents(tr_donnees() . "/$nomAff.png", $pngAff);
+file_put_contents(tr_donnees() . "/$nomAff.pdf", '%PDF-1.4 affiche du client 1 (tâche 6)');
+$aid = tr_inserer('ai_tro_actions', ['genre' => 'affiche', 'titre' => 'Affiche du client 1 (tâche 6)', 'statut' => 'fait', 'personne_id' => (int) tr_dirigeant()['id'],
+    'params' => json_encode(['fichier' => $nomAff, 'titre' => 'Affiche du client 1']), 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+tr_client_fixer(2);
+$aid2 = tr_inserer('ai_tro_actions', ['genre' => 'affiche', 'titre' => 'Affiche du client 2 qui nomme le fichier du 1', 'statut' => 'fait', 'personne_id' => (int) tr_dirigeant()['id'],
+    'params' => json_encode(['fichier' => $nomAff, 'titre' => 'Affiche du client 2']), 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+tr_client_fixer(1);
+$cookieClient2 = $cookie2;
+$get = fn(string $chemin, string $cookie): array => $http('GET', substr($chemin, strlen('/api/')), null, $cookie);
+[$c1a] = $get('/api/affiche.php?id=' . $aid . '&f=png', $cookie1);
+ok('une affiche : son fichier dans les données de son client ; son PDG l\'ouvre (200)', $c1a === 200 && is_file("$don/clients/1/$nomAff.png") && !is_file("$don/$nomAff.png"), "HTTP $c1a");
+ok('une affiche du client 1 en 404 pour le client 2', $get('/api/affiche.php?id=' . $aid . '&f=png', $cookieClient2)[0] === 404);
+[$c2a, $j2a] = $get('/api/affiche.php?id=' . $aid2 . '&f=png', $cookie2);
+ok('… même une ligne du client 2 qui nomme ce fichier : il est cherché chez le client 2, 404 « fichier absent »', $c2a === 404 && ($j2a['erreur'] ?? '') === 'fichier absent', json_encode([$c2a, $j2a]));
+
+// 4. le rendu des visuels : un fonts.conf par client, qui ne voit que ses polices
+$conf1 = (string) $appel('tr_visuel_fontconfig');
+tr_client_fixer(2);
+$conf2 = (string) $appel('tr_visuel_fontconfig');
+tr_client_fixer(1);
+$dirsConf = fn(string $f): array => $f !== '' && preg_match_all('#<dir>([^<]+)</dir>#', (string) @file_get_contents($f), $m) ? $m[1] : [];
+ok('fonts.conf du rendu : un par client, dans ses données ; il voit ses polices (et celles du code jusqu\'à la tâche 7), jamais celles d\'un autre client',
+    $conf1 === "$don/clients/1/rendu/fonts.conf" && $conf2 === "$don/clients/2/rendu/fonts.conf"
+    && in_array("$don/clients/1/polices", $dirsConf($conf1), true) && !array_filter($dirsConf($conf1), fn($x) => !str_contains($x, '/clients/1/') && !str_ends_with($x, '/visuel/polices'))
+    && in_array("$don/clients/2/polices", $dirsConf($conf2), true) && !array_filter($dirsConf($conf2), fn($x) => !str_contains($x, '/clients/2/') && !str_ends_with($x, '/visuel/polices'))
+    && $conf1 !== '' && str_contains((string) @file_get_contents($conf1), "<cachedir>$don/clients/1/rendu/cache</cachedir>"), json_encode([$conf1, $dirsConf($conf1), $conf2, $dirsConf($conf2)]));
+$fcList = trim((string) shell_exec('command -v fc-list 2>/dev/null'));
+$libre = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';   // une police libre du système (L2-R7), jamais celle d'une marque
+if ($conf2 !== '' && $fcList !== '' && is_file($libre)) {
+    copy($libre, "$don/clients/2/polices/essai-du-client-2.ttf");
+    $vues = fn(string $conf): string => (string) shell_exec('FONTCONFIG_FILE=' . escapeshellarg($conf) . ' HOME=' . escapeshellarg($tmp) . ' ' . escapeshellarg($fcList) . ' : file 2>/dev/null');
+    ok('… fontconfig le confirme : la police du client 2 est vue par son rendu, jamais par celui du client 1', str_contains($vues($conf2), 'essai-du-client-2.ttf') && !str_contains($vues($conf1), 'essai-du-client-2.ttf'));
+} else ok('… (fc-list ou une police libre absents : la vérification par fontconfig est sautée)', $conf2 !== '');
+
+// 5. une tâche lancée en fond part avec son client, et son journal est celui du client
+tr_client_fixer(2);
+$appel('tr_tache_lancer', 'visuel');
+$journalTache = '';
+for ($i = 0; $i < 75 && !str_contains($journalTache, 'visuels'); $i++) { usleep(200000); $journalTache = (string) @file_get_contents("$don/clients/2/journaux/worker.log"); }
+tr_client_fixer(1);
+ok('tr_tache_lancer : la tâche part avec son client (worker.php visuel 2), dans le journal de ce client', str_contains($journalTache, 'visuels') && !str_contains($journalTache, 'aucun client')
+    && !is_file("$don/journaux/worker.log"), $journalTache);
+
+// 6. le cron : chaque client à part ; la panne de la base chez le 2 n'arrête ni le 1 ni les suivants
+// Une copie de la base : aucun rapport à l'heure, aucune connexion (rien ne sort), aucun travail en cours ; chez le client 2,
+// un sous-agent resté « lancé » que l'horloge veut relancer, et une base qui refuse toute écriture de ses missions.
+tr_pdo()->exec("VACUUM INTO '$tmp/cron.sqlite'");
+$cron = new PDO("sqlite:$tmp/cron.sqlite", '', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$cron->exec('DELETE FROM ai_tro_connexions');
+$cron->exec("UPDATE ai_tro_missions SET statut = 'arrete' WHERE statut IN ('en_attente', 'lance', 'en_cours')");
+$cron->exec("DELETE FROM ai_tro_reglages WHERE cle = 'rapports'");
+$jamais = json_encode(array_fill_keys(array_keys(TR_ROLES), ['frequence' => 'jamais', 'jour' => 1, 'heure' => '08:00']));
+foreach ($cron->query('SELECT id FROM ai_tro_clients')->fetchAll(PDO::FETCH_COLUMN) as $cl)
+    $cron->prepare("INSERT INTO ai_tro_reglages (client_id, cle, val, secret, maj) VALUES (?, 'rapports', ?, 0, ?)")->execute([(int) $cl, $jamais, tr_maintenant()]);
+$cron->prepare("INSERT INTO ai_tro_missions (client_id, parent_id, genre, titre, consigne, statut, battement, essais, personne_id, cree, maj) VALUES (2, 1, 'sousagent', 'sous-agent du client 2', 'rien', 'lance', '2000-01-01 00:00:00', 0, ?, ?, ?)")
+    ->execute([$p2, tr_maintenant(), tr_maintenant()]);
+$mCron = (int) $cron->lastInsertId();
+$cron->exec("CREATE TRIGGER panne_du_client_2 BEFORE UPDATE ON ai_tro_missions WHEN OLD.client_id = 2 BEGIN SELECT RAISE(ABORT, 'disque du client 2 illisible'); END");
+$cron = null;
+file_put_contents("$tmp/config-cron.php", '<?php return ' . var_export(['dsn' => "sqlite:$tmp/cron.sqlite", 'user' => '', 'pass' => '', 'donnees' => $don], true) . ";\n");
+@unlink("$don/clients/2/journaux/rapports.log");
+putenv("TROOPER_CONFIG=$tmp/config-cron.php");
+[$cc, $sortieCron, $ec] = $cli('worker.php', ['rapports']);
+[$cw, $ow, $ew] = $cli('worker.php', [(string) $mCron]);
+putenv("TROOPER_CONFIG=$tmp/config-panne.php");   // la base de la tâche 4 : la liste des clients elle-même est illisible
+[$ca, $oa, $ea] = $cli('worker.php', ['rapports']);
+[$ct, $ot, $et] = $cli('worker.php', ['rapports', '2']);
+putenv("TROOPER_CONFIG=$tmp/config.php");
+ok('cron : le client 2 en panne n\'arrête pas le 1', str_contains($sortieCron, 'client 1 : rapports'));
+ok('… ni les suivants ; le 2 en une ligne claire « client 2 : base de données indisponible » (le texte de PDO au journal du serveur seulement), sortie 1, aucune trace',
+    $cc === 1 && str_contains($sortieCron, 'client 3 : rapports') && str_contains($sortieCron, 'client 4 : rapports') && !str_contains($sortieCron, 'client 2')
+    && preg_match('/^client 2 : base de données indisponible$/m', $ec) && !str_contains($sortieCron, 'SQLSTATE') && str_contains($ec, 'disque du client 2 illisible')
+    && !str_contains($sortieCron . $ec, 'Stack trace') && !str_contains($sortieCron . $ec, 'Uncaught'), "$cc\n$sortieCron\n$ec");
+$jc2 = (string) @file_get_contents("$don/clients/2/journaux/rapports.log");
+ok('… et l\'échec est écrit dans le journal du client 2, pas dans celui du 1', str_contains($jc2, 'client 2 : base de données indisponible')
+    && !str_contains((string) @file_get_contents("$don/clients/1/journaux/rapports.log"), 'client 2'), $jc2);
+ok('worker.php <mission> : la base refuse l\'écriture hors du try du sous-agent : une ligne claire, sortie 1, jamais la trace', $cw === 1 && $ow === ''
+    && str_contains($ew, 'base de données indisponible') && !str_contains($ew, 'Stack trace') && !str_contains($ew, 'Uncaught'), "$cw $ow $ew");
+ok('worker.php rapports, la liste des clients illisible : « base de données indisponible », sortie 1, sans trace (le détail au journal du serveur)', $ca === 1 && $oa === ''
+    && preg_match('/^base de données indisponible$/m', $ea) && !str_contains($ea, 'Stack trace') && !str_contains($ea, 'Uncaught'), "$ca $oa $ea");
+ok('worker.php rapports 2, la base en panne : la ligne claire, et la vraie cause écrite au journal du serveur (error_log)', $ct === 1
+    && str_contains($et, 'client 2 : base de données indisponible') && str_contains($et, 'JSON'), "$ct $et");
+$sansClient = $mission(0);
+$cli('worker.php', [(string) $sansClient]);
+ok('mission sans client : erreur', tr_val_brut('SELECT statut FROM ai_tro_missions WHERE id = ?', [$sansClient]) === 'erreur');
+
+// 7. chez chaque client : rien d'un client ne passe au suivant (la personne, la transaction), et la boucle tient
+tr_client_fixer(1);
+$dir1 = tr_dirigeant();
+tr_moi_poser($dir1);
+[$faits] = tr_chez_chaque_client(function () { if (tr_client() === 1) tr_moi_poser(tr_dirigeant()); return tr_moi()['id'] . '/' . tr_dirigeant()['id']; });
+ok('chez chaque client : la personne d\'un client (tr_moi) ne passe pas au suivant, et celle d\'avant revient ensuite', count($faits) === 4
+    && !array_filter($faits, fn($l) => !preg_match('/^client \d+ : (\d+)\/\1$/', $l)) && (int) (($GLOBALS['TR_MOI'] ?? [])['id'] ?? 0) === (int) $dir1['id'], json_encode($faits));
+tr_moi_poser(null);
+$titre = fn(string $t): int => (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_memoire WHERE titre = ?', [$t]);
+[$faits, $pannes] = tr_chez_chaque_client(function () {
+    if (tr_client() === 2) { tr_pdo()->beginTransaction(); tr_inserer('ai_tro_memoire', ['genre' => 'idee', 'titre' => 'ouverte et oubliée chez 2', 'cree' => tr_maintenant()]); return 'rendu sans valider'; }
+    tr_inserer('ai_tro_memoire', ['genre' => 'idee', 'titre' => 'écrite après, chez ' . tr_client(), 'cree' => tr_maintenant()]);
+    return 'fait';
+});
+$encore = tr_pdo()->inTransaction();
+if ($encore) tr_pdo()->rollBack();
+ok('une transaction laissée ouverte par un travail qui a rendu normalement : annulée et dite comme un échec ; les suivants écrivent hors d\'elle',
+    !$encore && $pannes === ['client 2 : échec : transaction laissée ouverte, annulée'] && $faits === ['client 1 : fait', 'client 3 : fait', 'client 4 : fait']
+    && $titre('ouverte et oubliée chez 2') === 0 && $titre('écrite après, chez 3') === 1 && $titre('écrite après, chez 4') === 1, json_encode([$encore, $faits, $pannes]));
+$perdu = false;
+ini_set('error_log', "$tmp/annulation.log");
+try {
+    [$faits, $pannes] = tr_chez_chaque_client(function () {
+        // la base ne sait plus annuler (comme une connexion perdue) : PDO croit à une transaction que SQLite n'a plus
+        if (tr_client() === 2) { tr_pdo()->beginTransaction(); tr_pdo()->exec('COMMIT'); throw new RuntimeException('connexion perdue'); }
+        return 'fait ' . tr_val('SELECT COUNT(*) FROM ai_tro_memoire WHERE client_id = ?', [tr_client()]);
+    });
+} catch (Throwable $e) { $perdu = true; $faits = []; $pannes = [get_class($e) . ' : ' . $e->getMessage()]; }
+ini_restore('error_log');
+if (tr_pdo()->inTransaction()) { tr_pdo()->exec('BEGIN'); tr_pdo()->rollBack(); }   // le test d'avant la tâche 6 : remettre la connexion d'aplomb
+$annulation = (string) @file_get_contents("$tmp/annulation.log");
+ok('l\'annulation elle-même en panne : dite, la boucle continue (connexion rouverte) pour les clients suivants', !$perdu && $pannes === ['client 2 : échec : connexion perdue']
+    && count($faits) === 3 && str_starts_with($faits[1], 'client 3 : fait ') && !tr_pdo()->inTransaction() && tr_client() === 1
+    && str_contains($annulation, 'annulation impossible') && str_contains($annulation, 'connexion rouverte'), json_encode([$faits, $pannes]) . ' ' . $annulation);
+ini_set('error_log', "$tmp/erreurs.log");
+[$faits, $pannes] = tr_chez_chaque_client(fn() => tr_client() === 2 ? throw new PDOException('SQLSTATE[HY000] [2002] Connection refused, token=sk-ant-api03-secretdu2secretdu2') : 'fait');
+ini_restore('error_log');
+$erreurs = (string) @file_get_contents("$tmp/erreurs.log");
+ok('une panne de la base chez le 2 : « client 2 : base de données indisponible » ; son texte au journal du serveur, sans secret', $pannes === ['client 2 : base de données indisponible']
+    && count($faits) === 3 && str_contains($erreurs, 'Connection refused') && !str_contains($erreurs, 'secretdu2'), json_encode($pannes) . ' ' . $erreurs);
+
+// 8. les refus de client.php ne répètent rien et disent la même chose pour tout statut
+$statut(3, 'en_pause');
+$m4 = ''; try { tr_client_cli('client-3'); } catch (InvalidArgumentException $e) { $m4 = $e->getMessage(); }
+$statut(3, 'actif');
+ok('tr_client_cli : un client ni actif (en pause, suspendu…) : « client absent ou suspendu », jamais « suspendu » seul', str_contains($m4, 'client absent ou suspendu') && str_contains($m4, 'client-3'), $m4);
+$m5 = ''; try { tr_plateforme_reglage_ecrire('sk-ant-api03-collee-a-la-place-du-nom', 'x'); } catch (InvalidArgumentException $e) { $m5 = $e->getMessage(); }
+ok('tr_plateforme_reglage_ecrire : une clé qui n\'est pas de la plateforme, sans répéter son nom', $m5 === 'clé inconnue de la plateforme', $m5);
+
+// 9. un enfant de mission n'existe que sous un parent de son client (jamais une ligne à la personne 0)
+tr_client_fixer(1);
+$parent1 = tr_mission_parent('groupe', 'Parent du client 1 (tâche 6)', '', null);
+tr_client_fixer(2);
+$vole = $refus(fn() => tr_mission_enfant($parent1, 'sousagent', 'enfant chez le 2 d\'un parent du 1', ''), LogicException::class, 'mission parente');
+tr_client_fixer(1);
+$orphelin = $refus(fn() => tr_mission_enfant(999999, 'sousagent', 'enfant d\'un parent absent', ''), LogicException::class, 'mission parente');
+tr_q('UPDATE ai_tro_missions SET statut = ? WHERE id = ? AND client_id = ?', ['arrete', $parent1, tr_client()]);
+ok('tr_mission_enfant : un parent absent, ou d\'un autre client : refusé, aucune ligne (ni à la personne 0)', $vole && $orphelin
+    && !(int) tr_val_brut("SELECT COUNT(*) FROM ai_tro_missions WHERE titre IN ('enfant chez le 2 d''un parent du 1', 'enfant d''un parent absent')"));
+
+// 10. le flux de parler.php et la révision d'un poste ne racontent pas une panne (L2-R16)
+// Une copie de la base où ai_tro_questions est une vue : on ne peut pas y écrire, et sa colonne parole casse à la lecture.
+tr_pdo()->exec("VACUUM INTO '$tmp/questions.sqlite'");
+$qb = new PDO("sqlite:$tmp/questions.sqlite", '', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$qb->exec('ALTER TABLE ai_tro_questions RENAME TO ai_tro_questions_vraie');
+// une réponse du recruteur chez le client 1 : la révision du poste la lit, donc lit sa parole, et casse avant tout appel à Claude
+$qb->exec("INSERT INTO ai_tro_questions_vraie (client_id, texte, parole, statut, role) VALUES (1, 'qui recruter ?', 'un vendeur', 'repondu', 'recruteur')");
+$colsQ = array_column($qb->query('PRAGMA table_info(ai_tro_questions_vraie)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+$qb->exec('CREATE VIEW ai_tro_questions AS SELECT ' . implode(', ', array_map(fn($x) => $x === 'parole' ? "json_extract('{', '\$') AS parole" : $x, $colsQ)) . ' FROM ai_tro_questions_vraie');
+$qb = null;
+file_put_contents("$tmp/config-questions.php", '<?php return ' . var_export(['dsn' => "sqlite:$tmp/questions.sqlite", 'user' => '', 'pass' => '', 'donnees' => $don], true) . ";\n");
+putenv("TROOPER_CONFIG=$tmp/config-questions.php");
+putenv('TROOPER_ANTHROPIC_URL=http://127.0.0.1:9');   // rien ne doit partir chez Claude ; s'il le fallait, nulle part
+$sq = tr_test_serveur(dirname(__DIR__) . '/public', 18953, $tmp);
+putenv("TROOPER_CONFIG=$tmp/config.php");
+putenv('TROOPER_ANTHROPIC_URL');
+$flux = function (string $base, array $corps, string $cookie, bool $porte = false): string {
+    $ch = curl_init("$base/api/parler.php");
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode($corps), CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Trooper: 1', "Cookie: $cookie"]] + ($porte ? [CURLOPT_USERPWD => 'trooper:porte'] : []));
+    return (string) curl_exec($ch);
+};
+$erreurFlux = fn(string $corps): ?array => preg_match('/^event: erreur\ndata: (.+)$/m', $corps, $m) ? json_decode($m[1], true) : null;
+$corpsQ = $flux($sq['url'], ['texte' => 'bonjour'], $cookie1);
+ok('parler.php, la base en panne : l\'événement erreur dit « base de données indisponible », sans le texte de PDO', ($erreurFlux($corpsQ)['message'] ?? '') === 'base de données indisponible'
+    && !str_contains($corpsQ, 'SQLSTATE') && !str_contains($corpsQ, 'view'), mb_substr(trim($corpsQ), -400));
+$chA = curl_init($sq['url'] . '/api/admin.php');
+curl_setopt_array($chA, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode(['op' => 'reviser', 'poste' => 'recruteur']), CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60,
+    CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Trooper: 1', "Cookie: $cookie1"]]);
+$rA = (string) curl_exec($chA); $cA = (int) curl_getinfo($chA, CURLINFO_RESPONSE_CODE); curl_close($chA);
+ok('admin.php, réviser un poste, la base en panne : 503 « base de données indisponible » (tr_api), jamais un 502 avec le texte de PDO', $cA === 503
+    && (json_decode($rA, true)['erreur'] ?? '') === 'base de données indisponible' && !str_contains($rA, 'SQLSTATE'), "$cA $rA");
+usleep(200000);
+$logQ = (string) @file_get_contents($sq['log']);
+ok('… le détail est au journal du serveur', str_contains($logQ, 'trooper parler : PDOException') && str_contains($logQ, 'trooper: PDOException'), mb_substr($logQ, -600));
+tr_test_arreter($sq);
+// une panne qui n'est pas la base (la photo ne peut pas être rangée) : « erreur du serveur », jamais son message ; un refus voulu garde le sien
+tr_client_fixer(2);
+@rmdir(tr_donnees() . '/photos');
+file_put_contents(tr_donnees() . '/photos', 'un fichier à la place du dossier des photos');
+$corpsP = $flux("http://127.0.0.1:$ps", ['texte' => 'est-ce bien cuit ?', 'photo' => $jpeg], $cookie2, true);
+$corpsI = $flux("http://127.0.0.1:$ps", ['texte' => 'et celle-ci ?', 'photo' => 'data:image/gif;base64,R0lGODlhAQABAAAAACw='], $cookie2, true);
+unlink(tr_donnees() . '/photos');
+tr_client_fixer(1);
+usleep(200000);
+$logP = (string) @file_get_contents("$tmp/faux_porte-$ps.log");
+ok('parler.php, une panne du serveur : « erreur du serveur », sans son message ni son chemin (la cause, la photo non rangée, au journal du serveur)',
+    ($erreurFlux($corpsP)['message'] ?? '') === 'erreur du serveur' && !str_contains($corpsP, 'photo non enregistrée') && !str_contains($corpsP, $tmp)
+    && str_contains($logP, 'trooper parler : RuntimeException : photo non enregistrée'), mb_substr(trim($corpsP), -400) . ' / ' . mb_substr($logP, -300));
+ok('… un refus voulu (photo illisible) garde son message', str_contains((string) ($erreurFlux($corpsI)['message'] ?? ''), 'photo illisible'), mb_substr(trim($corpsI), -400));
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

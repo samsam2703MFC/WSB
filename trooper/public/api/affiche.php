@@ -1,6 +1,8 @@
 <?php
-// GET ?id=N&f=pdf|png : une affiche A4 composée par Troop (src/visuel.php, tr_affiche_preparer), rangée dans
-// donnees/affiches/. Au PDG, ou à celui dont la question l'a demandée ; jamais un autre fichier que celui de l'action.
+// GET ?id=N&f=pdf|png : une affiche A4 composée par Troop (src/visuel.php, tr_affiche_preparer), rangée dans les
+// données de son client (donnees/clients/<client>/affiches/). Au PDG, ou à celui dont la question l'a demandée ; jamais
+// un autre fichier que celui de l'action, et toujours cherché chez le client de la requête (tâche 6 : une ligne qui
+// nommerait le fichier d'un autre client ne l'atteint pas).
 require __DIR__ . '/_amorce.php';
 $id = (int) ($_GET['id'] ?? 0);
 $f = (string) ($_GET['f'] ?? 'pdf') === 'png' ? 'png' : 'pdf';

@@ -92,6 +92,13 @@ ok('l\'appel est compté dans le budget du PDG (conversation « formation »)', 
 $st = tr_postes_formation()['directeur-financier'];
 ok('le back office voit : propositions, leçons, historique, nombre de réponses, date de formation', count($st['propositions']) === 2 && count($st['lecons']) === 1 && $st['questions'] === 3
     && $st['revise_le'] !== '' && count($st['historique']) >= 5 && isset($st['defaut']['humeur_1']));
+// lot 2, tâche 6 : une révision que Claude rend sans propositions lisibles est un refus dit au PDG (TrRefusApi : admin.php
+// la rend en 502 avec son message), pas une panne du serveur (que tr_api tait : « erreur du serveur »)
+tr_inserer('ai_tro_questions', ['texte' => 'Que publier cette semaine ? (sans propositions)', 'parole' => 'Les galettes.', 'statut' => 'repondu', 'role' => 'community-manager', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+$illisible = null;
+try { tr_poste_reviser('community-manager'); } catch (Throwable $e) { $illisible = $e; }
+ok('une révision sans propositions lisibles : un refus dit au PDG (TrRefusApi « illisible »), pas une panne', $illisible instanceof TrRefusApi && $illisible->type === 'illisible'
+    && $illisible->getMessage() === 'la révision n\'a pas rendu de propositions lisibles', $illisible ? get_class($illisible) . ' : ' . $illisible->getMessage() : 'rien');
 $cf = (int) tr_val("SELECT id FROM ai_tro_conversations WHERE client_id = ? AND type = 'formation' LIMIT 1", [tr_client()]);
 tr_message_ajouter($cf, 'assistant', [['type' => 'text', 'text' => 'x']], 'claude-sonnet-5-5', ['input_tokens' => 1400000, 'output_tokens' => 0]);   // ≈ 2,80 € sur 3
 ok('budget du jour presque épuisé : la formation attend', (function () { try { tr_poste_reviser('recruteur'); return false; } catch (InvalidArgumentException $e) { return str_contains($e->getMessage(), 'budget'); } })());

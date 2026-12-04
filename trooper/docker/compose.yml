@@ -46,7 +46,8 @@ services:
       TROOPER_CONFIG: /srv/trooper/config.php
     # /srv/trooper au même chemin, en LECTURE SEULE : le code (releases/, current), la
     # configuration et la porte sont posés par root sur l'hôte, jamais par le site. Seuls
-    # donnees/ (photos, affiches, dépôts lus, journaux) et cles/ (la clé maîtresse) s'écrivent.
+    # donnees/ (par client : photos, affiches, dépôts lus, journaux ; la plateforme : ses
+    # journaux) et cles/ (la clé maîtresse) s'écrivent.
     volumes:
       - /srv/trooper:/srv/trooper:ro
       - /srv/trooper/donnees:/srv/trooper/donnees

@@ -3,7 +3,9 @@
 // realm : admin (siège), consultant, owner (franchisé). POST {mot_de_passe} seul : retiré (410), le mot de passe du siège n'existe plus.
 // POST {op: deconnexion}. GET : connecté ou non, qui, et si Troop est ouvert aux consultants et aux franchisés.
 // Lot 2 : POST {client} (le slug) quand le téléphone est chez plusieurs clients (sinon 400 « précisez le client ») ; la
-// page tourne sans client fixé tant que rien ne le dit (TR_CONNEXION_SANS_CLIENT, L2-R18 : elle seule le pose).
+// page tourne sans client fixé tant que rien ne le dit (TR_CONNEXION_SANS_CLIENT, L2-R18 : elle seule le pose). Le
+// cookie resté d'un client suspendu ne la ferme pas (tâche 6) : elle fait comme sans session (src/client.php,
+// tr_client_de_la_requete), la déconnexion efface ce cookie et la connexion d'un autre client marche.
 define('TR_SANS_GARDE', 1);
 define('TR_CONNEXION_SANS_CLIENT', 1);
 require __DIR__ . '/_amorce.php';
@@ -21,7 +23,9 @@ tr_api(function () {
         }
         tr_erreur('La connexion du siège du cockpit est retirée.', 410);
     }
-    if (!tr_client_fixe()) tr_json(['connecte' => false, 'ouvert' => true, 'moi' => null]);   // plusieurs clients : la connexion le dira
+    // aucun client fixé (plusieurs clients, pas de session) : la connexion le dira ; l'ouverture est celle d'un client,
+    // on n'en dit donc rien (null)
+    if (!tr_client_fixe()) tr_json(['connecte' => false, 'ouvert' => null, 'moi' => null]);
     $ok = $moi !== null || tr_vraie_connexion();
     tr_json(['connecte' => $ok, 'ouvert' => tr_acces_ouvert(), 'moi' => $ok ? tr_moi_public() : null]);
 });

@@ -636,7 +636,7 @@ echo "Une mission en vrais processus\n";
 $mid = (int) tr_val("SELECT id FROM ai_tro_missions WHERE client_id = ? AND parent_id IS NULL AND genre = 'mission' ORDER BY id DESC", [tr_client()]);
 $fin = time() + 40; $st = '';
 while (time() < $fin) { $http('GET', 'questions.php'); $st = (string) tr_val('SELECT statut FROM ai_tro_missions WHERE client_id = ? AND id = ?', [tr_client(), $mid]); if ($st === 'fini') break; usleep(500000); }
-ok('les sous-agents ont tourné dans leurs processus et la mission est finie', $st === 'fini', "statut $st ; journal : " . @file_get_contents("$tmp/donnees/journaux/worker.log"));
+ok('les sous-agents ont tourné dans leurs processus et la mission est finie', $st === 'fini', "statut $st ; journal : " . @file_get_contents("$tmp/donnees/clients/1/journaux/worker.log"));
 [$c, , $j] = $http('GET', 'questions.php');
 ok('questions.php : la liste et les missions', $c === 200 && count($j['questions']) >= 8 && $j['missions'][0]['enfants']);
 
