@@ -528,7 +528,7 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
             }
             case 'chercher_memoire': {
                 $mots = array_filter(preg_split('/\s+/u', mb_strtolower($txt('requete'))), fn($m) => mb_strlen($m) > 1);
-                $w = ['archive = 0']; $p = [];
+                $w = ['client_id = ?', 'archive = 0']; $p = [tr_client()];
                 if ($txt('genre') !== '') { $w[] = 'genre = ?'; $p[] = $txt('genre'); }
                 $ou = [];
                 foreach (array_slice($mots, 0, 8) as $m) { $ou[] = '(LOWER(titre) LIKE ? OR LOWER(contenu) LIKE ? OR LOWER(tags) LIKE ?)'; array_push($p, "%$m%", "%$m%", "%$m%"); }
@@ -548,7 +548,7 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 return ["Noté (#$id, $g).", false];
             }
             case 'modifier_memoire': {
-                $r = tr_un('SELECT * FROM ai_tro_memoire WHERE id = ?', [$ent('id')]);
+                $r = tr_un('SELECT * FROM ai_tro_memoire WHERE id = ? AND client_id = ?', [$ent('id'), tr_client()]);
                 if (!$r) return ['entrée introuvable', true];
                 $l = ['maj' => tr_maintenant()];
                 if ($txt('titre') !== '') $l['titre'] = mb_substr(tr_sans_secret($txt('titre')), 0, 255);
@@ -563,7 +563,7 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 return ['Table de caractère : version ' . tr_caractere_version() . ' (« ' . $r['libelle'] . ' », version ' . $r['version'] . ' de la règle). Elle s\'applique dès ta prochaine réponse.', false];
             }
             case 'lister_depots': {
-                $r = tr_tous('SELECT nom_complet, langage, prive, pousse, instantane, fichiers, resume, description FROM ai_tro_depots WHERE actif = 1 ORDER BY pousse DESC');
+                $r = tr_tous('SELECT nom_complet, langage, prive, pousse, instantane, fichiers, resume, description FROM ai_tro_depots WHERE client_id = ? AND actif = 1 ORDER BY pousse DESC', [tr_client()]);
                 if (!$r) return ['Aucun dépôt connu : il faut un jeton GitHub dans les Réglages de Troop (Dépôts et API), puis synchroniser.', false];
                 return [implode("\n", array_map(fn($d) => "- {$d['nom_complet']} [" . ($d['langage'] ?: '?') . ($d['prive'] ? ', privé' : '') . "] push {$d['pousse']}"
                     . ($d['instantane'] ? ", copie du {$d['instantane']} ({$d['fichiers']} fichiers)" : ', pas encore copié')
@@ -585,7 +585,7 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 return [$r ? implode("\n", $r) : 'Aucun résultat (les dépôts sans copie locale ne sont pas fouillés).', false];
             }
             case 'chercher_classes': {
-                $p = ['%' . mb_strtolower($txt('requete')) . '%']; $w = 'LOWER(nom) LIKE ?';
+                $p = [tr_client(), '%' . mb_strtolower($txt('requete')) . '%']; $w = 'client_id = ? AND LOWER(nom) LIKE ?';
                 if ($txt('depot') !== '') { $w .= ' AND depot = ?'; $p[] = tr_depot($txt('depot'))['nom_complet']; }
                 $r = tr_tous("SELECT depot, fichier, ligne, nom, genre, signature, resume FROM ai_tro_classes WHERE $w ORDER BY LENGTH(nom), nom LIMIT 60", $p);
                 return [$r ? implode("\n", array_map(fn($c) => "{$c['depot']}/{$c['fichier']}:{$c['ligne']} {$c['genre']} {$c['nom']} — " . ($c['resume'] ?: $c['signature']), $r)) : 'Aucune classe de ce nom dans l\'index.', false];
@@ -597,7 +597,7 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 return [implode("\n", array_map(fn($x) => substr((string) $x['sha'], 0, 7) . ' ' . substr((string) ($x['commit']['author']['date'] ?? ''), 0, 10) . ' ' . ($x['commit']['author']['name'] ?? '') . ' — ' . strtok((string) $x['commit']['message'], "\n"), $l)), false];
             }
             case 'lister_api': {
-                $r = tr_tous('SELECT * FROM ai_tro_api ORDER BY nom');
+                $r = tr_tous('SELECT * FROM ai_tro_api WHERE client_id = ? ORDER BY nom', [tr_client()]);
                 if (!$r) return ['Registre vide : synchronise les dépôts pour détecter les API, ou ajoute-les (noter_api).', false];
                 return [implode("\n\n", array_map(fn($a) => "{$a['nom']} — " . ($a['role'] ?: 'rôle à préciser') . "\n  adresse : {$a['base_url']}" . ($a['hotes'] ? " (hôtes : {$a['hotes']})" : '')
                     . ($a['cle_ou'] ? "\n  clé : {$a['cle_ou']}" : '') . ($a['etat'] ? "\n  état : {$a['etat']}" : '') . ((int) $a['lecture'] ? "\n  lecture permise (appeler_api)" : '')
@@ -605,7 +605,7 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
             }
             case 'noter_api': {
                 if ($txt('nom') === '') return ['nom vide', true];
-                $r = tr_un('SELECT * FROM ai_tro_api WHERE nom = ?', [$txt('nom')]);
+                $r = tr_un('SELECT * FROM ai_tro_api WHERE client_id = ? AND nom = ?', [tr_client(), $txt('nom')]);
                 $l = ['maj' => tr_maintenant()];
                 foreach (['role', 'base_url', 'doc_url', 'cle_ou', 'notes'] as $k) if ($txt($k) !== '') $l[$k] = tr_sans_secret($txt($k));
                 if ($r) tr_maj('ai_tro_api', (int) $r['id'], $l); else tr_inserer('ai_tro_api', $l + ['nom' => $txt('nom'), 'source' => 'troop']);
@@ -737,7 +737,7 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 tr_maj('ai_tro_depots', (int) $d['id'], ['resume' => mb_substr($txt('resume'), 0, 2000), 'audit' => $txt('audit'), 'audit_maj' => tr_maintenant()]);
                 foreach ((array) ($in['api'] ?? []) as $a) {
                     if (!is_array($a) || empty($a['nom'])) continue;
-                    $r = tr_un('SELECT * FROM ai_tro_api WHERE nom = ?', [(string) $a['nom']]);
+                    $r = tr_un('SELECT * FROM ai_tro_api WHERE client_id = ? AND nom = ?', [tr_client(), (string) $a['nom']]);
                     $l = ['role' => tr_sans_secret((string) ($a['role'] ?? '')), 'maj' => tr_maintenant()];
                     if (!empty($a['base_url'])) $l['base_url'] = (string) $a['base_url'];
                     if (!empty($a['cle_ou'])) $l['cle_ou'] = tr_sans_secret((string) $a['cle_ou']);
@@ -746,7 +746,7 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 }
                 foreach ((array) ($in['classes'] ?? []) as $c) {
                     if (!is_array($c) || empty($c['nom'])) continue;
-                    $q = tr_un('SELECT id FROM ai_tro_classes WHERE depot = ? AND nom = ?' . (!empty($c['fichier']) ? ' AND fichier = ?' : ''), array_merge([$d['nom_complet'], (string) $c['nom']], !empty($c['fichier']) ? [(string) $c['fichier']] : []));
+                    $q = tr_un('SELECT id FROM ai_tro_classes WHERE client_id = ? AND depot = ? AND nom = ?' . (!empty($c['fichier']) ? ' AND fichier = ?' : ''), array_merge([tr_client(), $d['nom_complet'], (string) $c['nom']], !empty($c['fichier']) ? [(string) $c['fichier']] : []));
                     if ($q) tr_maj('ai_tro_classes', (int) $q['id'], ['resume' => (string) ($c['role'] ?? '')]);
                     else tr_inserer('ai_tro_classes', ['depot' => $d['nom_complet'], 'fichier' => (string) ($c['fichier'] ?? ''), 'ligne' => 0, 'nom' => mb_substr((string) $c['nom'], 0, 190), 'genre' => 'module', 'langage' => '', 'signature' => '', 'resume' => (string) ($c['role'] ?? '')]);
                 }
@@ -755,10 +755,10 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
             case 'ecrire_chapitre': {
                 $ch = preg_replace('/[^a-z0-9_-]/', '', strtolower($txt('chapitre')));
                 if ($ch === '') return ['chapitre invalide', true];
-                $r = tr_un('SELECT id FROM ai_tro_dossier WHERE chapitre = ?', [$ch]);
+                $r = tr_un('SELECT id FROM ai_tro_dossier WHERE client_id = ? AND chapitre = ?', [tr_client(), $ch]);
                 $l = ['titre' => mb_substr($txt('titre'), 0, 255), 'contenu' => tr_sans_secret($txt('contenu')), 'maj' => tr_maintenant()];
                 if ($r) tr_maj('ai_tro_dossier', (int) $r['id'], $l);
-                else tr_inserer('ai_tro_dossier', $l + ['chapitre' => $ch, 'ordre' => (int) tr_val('SELECT COALESCE(MAX(ordre),0)+1 FROM ai_tro_dossier')]);
+                else tr_inserer('ai_tro_dossier', $l + ['chapitre' => $ch, 'ordre' => (int) tr_val('SELECT COALESCE(MAX(ordre),0)+1 FROM ai_tro_dossier WHERE client_id = ?', [tr_client()])]);
                 return ["Chapitre « {$l['titre']} » écrit.", false];
             }
         }
@@ -773,7 +773,7 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
 
 /** GET sur une API du registre marquée « lecture permise », avec la clé du serveur. */
 function tr_appeler_api(string $nom, string $chemin, array $params): string {
-    $a = tr_un('SELECT * FROM ai_tro_api WHERE nom = ?', [$nom]);
+    $a = tr_un('SELECT * FROM ai_tro_api WHERE client_id = ? AND nom = ?', [tr_client(), $nom]);
     if (!$a) throw new InvalidArgumentException("API inconnue : $nom");
     if (!(int) $a['lecture']) throw new InvalidArgumentException("La lecture de $nom n'est pas permise : le PDG l'active dans les Réglages de Troop (Dépôts et API).");
     $base = rtrim((string) $a['base_url'], '/');

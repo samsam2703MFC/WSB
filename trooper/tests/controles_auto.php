@@ -52,20 +52,20 @@ echo "Le tester (rien n'est envoyé)\n";
 $l = tr_controle_verifier($c, false);
 ok('magasin par magasin ({shop}) : Halle 1 200 → oui, Waterloo 800 → non', count($l) === 2 && $l[0]['magasin'] === 'Halle' && $l[0]['valeur'] === 1200 && $l[0]['oui'] === true
     && $l[1]['magasin'] === 'Waterloo' && $l[1]['oui'] === false, json_encode($l, JSON_UNESCAPED_UNICODE));
-ok('… sans rien envoyer', $sms() === [] && !(int) tr_val("SELECT COUNT(*) FROM ai_tro_questions WHERE genre = 'alerte'"));
+ok('… sans rien envoyer', $sms() === [] && !(int) tr_val("SELECT COUNT(*) FROM ai_tro_questions WHERE client_id = ? AND genre = 'alerte'", [tr_client()]));
 
 echo "L'heure venue : si oui, si non\n";
 tr_maj('ai_tro_controles', $id, ['dernier_le' => null]);   // l'essai d'avant date la vérification à maintenant : après 18 h, elle passerait pour faite
 $r = tr_controles_echus(strtotime(date('Y-m-d') . ' 18:02'));
 ok('à 18:02 : vérifié', ($r[$id] ?? '') === '1 non sur 2', json_encode($r, JSON_UNESCAPED_UNICODE));
-$al = tr_un("SELECT * FROM ai_tro_questions WHERE genre = 'alerte'");
+$al = tr_un("SELECT * FROM ai_tro_questions WHERE client_id = ? AND genre = 'alerte'", [tr_client()]);
 ok('si oui (Halle) : une notification au PDG dans Troop, avec le message', $al && (int) $al['personne_id'] === 0 && $al['parole'] === 'Halle : 1200 clients, bravo.' && str_contains($al['texte'], 'Halle'));
 $s = $sms();
 ok('si non (Waterloo) : un SMS au franchisé du magasin, avec le message', count($s) === 1 && str_contains((string) ($s[0]['to'] ?? ''), '32470000014')
     && ($s[0]['message'] ?? '') === 'Waterloo : 800 clients cette semaine, sous les 1 000. On en parle ?', json_encode($s, JSON_UNESCAPED_UNICODE));
 tr_controles_echus(strtotime(date('Y-m-d') . ' 18:30'));
 $l2 = tr_controle_verifier(tr_controles('specialiste-marketing')[0], true);
-ok('une fois par jour : ni second SMS ni seconde alerte', count($sms()) === 1 && (int) tr_val("SELECT COUNT(*) FROM ai_tro_questions WHERE genre = 'alerte'") === 1
+ok('une fois par jour : ni second SMS ni seconde alerte', count($sms()) === 1 && (int) tr_val("SELECT COUNT(*) FROM ai_tro_questions WHERE client_id = ? AND genre = 'alerte'", [tr_client()]) === 1
     && $l2[1]['action'] === 'déjà envoyé aujourd\'hui');
 ok('avant l\'heure : rien', tr_controles_echus(strtotime(date('Y-m-d', strtotime('+1 day')) . ' 17:00')) === []);
 
@@ -75,7 +75,7 @@ $id2 = tr_controle_ecrire(['question' => 'Le trafic tient-il au-dessus de 900 ?'
 $t = tr_controles_tableau('specialiste-marketing');
 ok('le rapport du poste reçoit le tableau de ses contrôles (question, magasin, valeur, réponse, suite)', str_contains($t, '| Contrôle automatique | Magasin | Valeur | Réponse | Suite |')
     && str_contains($t, '| Le trafic tient-il au-dessus de 900 ? | Waterloo | 800 | ❌ non | notification |'), $t);
-ok('la notification « au franchisé » arrive dans SES questions à lui', (int) tr_val("SELECT personne_id FROM ai_tro_questions WHERE genre = 'alerte' AND parole = 'Waterloo : 800 clients.'") === $fr);
+ok('la notification « au franchisé » arrive dans SES questions à lui', (int) tr_val("SELECT personne_id FROM ai_tro_questions WHERE client_id = ? AND genre = 'alerte' AND parole = 'Waterloo : 800 clients.'", [tr_client()]) === $fr);
 
 echo "Par Troop\n";
 [$txt, $err] = tr_outil_executer('creer_controle', (object) ['actif' => true, 'question' => 'Halle a-t-il plus de 1 100 clients ?', 'chemin' => '/ventes/semaines?shop=12&vue=semaine&n=2', 'valeur' => '1100'], []);
@@ -101,7 +101,7 @@ $l = tr_controle_verifier($g[1], false);
 ok('« sont-elles notées ? » : les photos d\'hier à noter, comptées par magasin (Halle 0 → oui, Waterloo 2 → non ; avant-hier ignoré)', count($l) === 2
     && $l[0]['magasin'] === 'Halle' && $l[0]['valeur'] === 0 && $l[0]['oui'] === true && $l[1]['valeur'] === 2 && $l[1]['oui'] === false, json_encode($l, JSON_UNESCAPED_UNICODE));
 $l = tr_controle_verifier($g[2], true);
-$al = tr_un("SELECT * FROM ai_tro_questions WHERE genre = 'alerte' AND texte LIKE '%rendues%'");
+$al = tr_un("SELECT * FROM ai_tro_questions WHERE client_id = ? AND genre = 'alerte' AND texte LIKE '%rendues%'", [tr_client()]);
 ok('« rendues ? » : Waterloo, 1 photo jamais rendue → une notification au PDG', $al && $al['parole'] === 'Waterloo : 1 photo(s) de tâche d\'hier jamais rendue(s).' && (int) $al['personne_id'] === 0, json_encode($al, JSON_UNESCAPED_UNICODE));
 
 echo "Un refus du cockpit, dit en clair (pas « Magasin inconnu », pas un « HTTP 401 » nu)\n";
@@ -121,7 +121,7 @@ $l = tr_controle_verifier($g[0], false);
 ok('un contrôle qui lit tous les magasins d\'un coup (liste), le jeton refusé : « connexion au cockpit refusée », pas un « HTTP 401 » nu', count($l) === 1
     && str_starts_with((string) $l[0]['erreur'], 'HTTP 401 : connexion au cockpit refusée (le jeton'), json_encode($l, JSON_UNESCAPED_UNICODE));
 [$t, $er] = tr_outil_executer('formation_ecrire', (object) ['methode' => 'PUT', 'chemin' => '/formation/modules/12', 'corps' => ['titre' => 'Accueil'], 'pourquoi' => 'essai du refus'], []);
-$act = tr_un("SELECT * FROM ai_tro_actions WHERE genre = 'formation' ORDER BY id DESC LIMIT 1");
+$act = tr_un("SELECT * FROM ai_tro_actions WHERE client_id = ? AND genre = 'formation' ORDER BY id DESC LIMIT 1", [tr_client()]);
 ok('formation_ecrire, le jeton refusé : « connexion à la Formation du cockpit refusée », dans la réponse et dans l\'action gardée', $er
     && str_contains($t, 'PUT /formation/modules/12 → HTTP 401 : connexion à la Formation du cockpit refusée') && $act && $act['statut'] === 'erreur'
     && str_contains((string) $act['resultat'], 'connexion à la Formation du cockpit refusée'), $t . ' / ' . json_encode($act, JSON_UNESCAPED_UNICODE));

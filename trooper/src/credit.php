@@ -54,15 +54,17 @@ function tr_cout_conso(string $modele, array $u): float {
         + (int) ($u['server_tool_use']['web_search_requests'] ?? 0) * 0.01;
 }
 
-/** Ce que Troop a dépensé depuis une date, en dollars. $horsExpres : sans l'analyse complète (elle a son propre plafond). */
+/** Ce que Troop a dépensé depuis une date, en dollars, chez le client courant (lot 2 : ses conversations seulement).
+ *  $horsExpres : sans l'analyse complète (elle a son propre plafond). */
 function tr_depense_troop(string $depuis, bool $horsExpres = false, bool $pdgSeul = false): float {
     $total = 0.0;
+    $c = tr_client();
     // Le plafond du PDG ne compte que ses conversations (29/11/2026 : consultants et franchisés ont les leurs, src/acces.php).
     $sql = "SELECT m.modele, m.conso FROM ai_tro_messages m"
-        . ($horsExpres || $pdgSeul ? " JOIN ai_tro_conversations c ON c.id = m.conversation_id" . ($horsExpres ? " AND c.type <> 'expres'" : '')
-            . ($pdgSeul ? " AND (c.personne_id = 0 OR c.personne_id IN (SELECT id FROM ai_tro_personnes WHERE profil = 'pdg'))" : '') : '')
-        . " WHERE m.role = 'assistant' AND m.conso IS NOT NULL AND m.cree >= ?";
-    foreach (tr_tous($sql, [$depuis]) as $r) {
+        . ($horsExpres || $pdgSeul ? " JOIN ai_tro_conversations c ON c.id = m.conversation_id AND c.client_id = m.client_id" . ($horsExpres ? " AND c.type <> 'expres'" : '')
+            . ($pdgSeul ? " AND (c.personne_id = 0 OR c.personne_id IN (SELECT id FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg'))" : '') : '')
+        . " WHERE m.client_id = ? AND m.role = 'assistant' AND m.conso IS NOT NULL AND m.cree >= ?";
+    foreach (tr_tous($sql, $pdgSeul ? [$c, $c, $depuis] : [$c, $depuis]) as $r) {
         $u = json_decode((string) $r['conso'], true);
         if (is_array($u)) $total += tr_cout_conso((string) $r['modele'], $u);
     }
@@ -147,8 +149,8 @@ function tr_budget_niveau(): int {
  */
 function tr_expres_depense(int $parent): float {
     $t = 0.0;
-    foreach (tr_tous("SELECT m.modele, m.conso FROM ai_tro_messages m JOIN ai_tro_missions x ON x.conversation_id = m.conversation_id
-                      WHERE x.parent_id = ? AND m.role = 'assistant' AND m.conso IS NOT NULL", [$parent]) as $r) {
+    foreach (tr_tous("SELECT m.modele, m.conso FROM ai_tro_messages m JOIN ai_tro_missions x ON x.conversation_id = m.conversation_id AND x.client_id = m.client_id
+                      WHERE m.client_id = ? AND x.parent_id = ? AND m.role = 'assistant' AND m.conso IS NOT NULL", [tr_client(), $parent]) as $r) {
         $u = json_decode((string) $r['conso'], true);
         if (is_array($u)) $t += tr_cout_conso((string) $r['modele'], $u);
     }
@@ -156,7 +158,7 @@ function tr_expres_depense(int $parent): float {
 }
 
 function tr_expres_arret(int $parent): bool {
-    $p = json_decode((string) tr_val('SELECT params FROM ai_tro_missions WHERE id = ?', [$parent]), true) ?: [];
+    $p = json_decode((string) tr_val('SELECT params FROM ai_tro_missions WHERE id = ? AND client_id = ?', [$parent, tr_client()]), true) ?: [];
     $plafond = (float) ($p['plafond'] ?? 0);
     return $plafond > 0 && tr_expres_depense($parent) >= $plafond - min(1.5, $plafond * 0.1);
 }

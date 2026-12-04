@@ -87,13 +87,13 @@ ok('formation_ecrire va à url_formation', str_starts_with((string) ($jf['uri'] 
 ok('… en POST, avec son corps et le jeton, sans cookie', ($jf['methode'] ?? '') === 'POST' && ($jf['corps']['titre'] ?? '') === 'Ouvrir la caisse'
     && ($jf['jeton'] ?? '') === TR_TEST_JETON && ($jf['cookie'] ?? 'x') === '');
 tr_parler('Troop, supprime la compétence 12');
-$aid = (int) tr_val("SELECT id FROM ai_tro_actions WHERE genre = 'formation' AND statut = 'attente' ORDER BY id DESC");
+$aid = (int) tr_val("SELECT id FROM ai_tro_actions WHERE client_id = ? AND genre = 'formation' AND statut = 'attente' ORDER BY id DESC", [tr_client()]);
 $n = count($cockpit());
 [$c] = $http('POST', 'questions.php', ['op' => 'confirmer', 'id' => $aid]);
 $d = array_slice($cockpit(), $n);
 ok('la suppression attend le PDG, puis part par la page (Questions) avec le jeton', $aid > 0 && $c === 200 && ($d[0]['methode'] ?? '') === 'DELETE'
     && ($d[0]['uri'] ?? '') === '/formation/api/cockpit/formation/competences/12' && ($d[0]['jeton'] ?? '') === TR_TEST_JETON
-    && tr_val('SELECT statut FROM ai_tro_actions WHERE id = ?', [$aid]) === 'fait', json_encode($d));
+    && tr_val('SELECT statut FROM ai_tro_actions WHERE client_id = ? AND id = ?', [tr_client(), $aid]) === 'fait', json_encode($d));
 
 echo "La bibliothèque d'API, le rapport, les mots et l'objectif du cockpit\n";
 $vider();

@@ -35,14 +35,14 @@ $attendre = function (callable $fini, int $s = 300): bool {
     while (microtime(true) < $fin) {
         tr_ordonnancer();
         if ($fini()) return true;
-        if ((int) tr_val("SELECT COUNT(*) FROM ai_tro_missions WHERE statut IN ('en_attente','lance','en_cours')")) $calme = null;
+        if ((int) tr_val("SELECT COUNT(*) FROM ai_tro_missions WHERE client_id = ? AND statut IN ('en_attente','lance','en_cours')", [tr_client()])) $calme = null;
         elseif (($calme ??= microtime(true)) < microtime(true) - 3) return false;
         usleep(250000);
     }
     return false;
 };
 /** Les missions qui n'ont pas fini (statut, erreur, essais) : le détail d'un échec. */
-$missions = fn(): string => json_encode(tr_tous("SELECT id, genre, statut, essais, erreur FROM ai_tro_missions WHERE statut <> 'fini' ORDER BY id"), JSON_UNESCAPED_UNICODE);
+$missions = fn(): string => json_encode(tr_tous("SELECT id, genre, statut, essais, erreur FROM ai_tro_missions WHERE client_id = ? AND statut <> 'fini' ORDER BY id", [tr_client()]), JSON_UNESCAPED_UNICODE);
 
 echo "Le rythme de chaque poste\n";
 $c = tr_rapports_cfg();
@@ -76,9 +76,9 @@ ok('rappelé 5 minutes après : rien ne repart', tr_rapports_echus($lun + 300) =
 $tourne = tr_inserer('ai_tro_missions', ['genre' => 'rapport', 'titre' => 'essai', 'params' => json_encode(['role' => 'community-manager']), 'statut' => 'en_attente',
     'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
 ok('pendant qu\'il tourne, le même poste ne repart pas', $refus(fn() => tr_rapport_lancer('community-manager')));
-tr_q('DELETE FROM ai_tro_missions WHERE id = ?', [$tourne]);
-$finis = $attendre(fn() => (int) tr_val("SELECT COUNT(*) FROM ai_tro_questions WHERE genre = 'rapport' AND statut = 'repondu'") === 2);
-$q = tr_question((int) tr_val("SELECT id FROM ai_tro_questions WHERE genre = 'rapport' AND role = 'community-manager'"));
+tr_q('DELETE FROM ai_tro_missions WHERE client_id = ? AND id = ?', [tr_client(), $tourne]);
+$finis = $attendre(fn() => (int) tr_val("SELECT COUNT(*) FROM ai_tro_questions WHERE client_id = ? AND genre = 'rapport' AND statut = 'repondu'", [tr_client()]) === 2);
+$q = tr_question((int) tr_val("SELECT id FROM ai_tro_questions WHERE client_id = ? AND genre = 'rapport' AND role = 'community-manager'", [tr_client()]));
 ok('le rapport arrive dans Questions : son résumé, le rapport en détail, le poste et son bilan', $finis && $q['statut'] === 'repondu' && $q['parole'] === 'Semaine propre, chef : tout est répondu.'
     && str_contains((string) $q['detail'], '## Actions') && $q['role'] === 'community-manager' && (int) $q['bilan'] === 2, json_encode([$finis, $q['statut'] ?? '', $q['parole'] ?? '', $q['erreur'] ?? '']) . ' ' . $missions());
 ok('… avec le portrait du poste à son humeur (H2 content) et son nom', $q['portrait'] === 'metiers/trooper_M04-direction_MET-26_community-manager_H2-content.svg' && $q['role_nom'] === 'Community manager');
@@ -100,14 +100,14 @@ ok('ses dépenses comptent dans le budget du PDG', tr_depense_troop(date('Y-m-d 
 echo "À la demande\n";
 [$txt, $err] = tr_outil_executer('lancer_rapport', (object) ['poste' => 'directeur-financier'], []);
 ok('« fais le rapport du directeur financier » : lancé, même réglé sur « jamais » (période : la semaine)', !$err && str_contains($txt, 'Rapport lancé')
-    && str_contains((string) tr_val("SELECT consigne FROM ai_tro_missions WHERE genre = 'rapport' AND params LIKE '%directeur-financier%'"), 'la semaine écoulée'), $txt);
-$attendre(fn() => (int) tr_val("SELECT COUNT(*) FROM ai_tro_questions WHERE genre = 'rapport' AND statut = 'repondu'") === 3);
-$cf = (int) tr_val("SELECT id FROM ai_tro_conversations ORDER BY id DESC LIMIT 1");
+    && str_contains((string) tr_val("SELECT consigne FROM ai_tro_missions WHERE client_id = ? AND genre = 'rapport' AND params LIKE '%directeur-financier%'", [tr_client()]), 'la semaine écoulée'), $txt);
+$attendre(fn() => (int) tr_val("SELECT COUNT(*) FROM ai_tro_questions WHERE client_id = ? AND genre = 'rapport' AND statut = 'repondu'", [tr_client()]) === 3);
+$cf = (int) tr_val("SELECT id FROM ai_tro_conversations WHERE client_id = ? ORDER BY id DESC LIMIT 1", [tr_client()]);
 // ≈ 2,40 € sur 3 en tout, ce que les rapports d'avant ont déjà coûté compris (sur Fable 5.2 depuis le 03/12/2026)
 tr_message_ajouter($cf, 'assistant', [['type' => 'text', 'text' => 'x']], 'claude-sonnet-5-5', ['input_tokens' => (int) max(0, (2.4 - tr_budget_jour()['depense']) / 2.0 * 1e6), 'output_tokens' => 0]);
 ok('au-delà de 70 % du budget du jour : l\'horloge ne lance pas, la demande expresse encore', $refus(fn() => tr_rapport_lancer('recruteur', 'creneau', true))
     && tr_rapport_lancer('recruteur', 'demande') > 0);
-$attendre(fn() => !(int) tr_val("SELECT COUNT(*) FROM ai_tro_missions WHERE statut IN ('en_attente','lance','en_cours')"));
+$attendre(fn() => !(int) tr_val("SELECT COUNT(*) FROM ai_tro_missions WHERE client_id = ? AND statut IN ('en_attente','lance','en_cours')", [tr_client()]));
 $bo = tr_rapports_bo();
 ok('le back office voit chaque poste : rythme, prochain créneau, derniers rapports', isset($bo['community-manager']['prochain']) && count($bo['community-manager']['derniers']) === 1
     && $bo['assistant-direction']['frequence'] === 'jour');
@@ -122,19 +122,19 @@ echo "Tous les rapports\n";
 tr_reglage_ecrire('budget.jour', '0');   // sans limite pour cet essai
 $tous = tr_rapports_tous();
 ok('« fais les rapports pour chaque poste » : un par poste actif, lancés ensemble', count($tous) === 12 && count(array_filter($tous, 'is_int')) === 12, json_encode($tous, JSON_UNESCAPED_UNICODE));
-$fini = $attendre(fn() => (int) tr_val("SELECT COUNT(*) FROM ai_tro_questions WHERE genre = 'rapport' AND statut = 'repondu'") === 16);
-ok('les douze arrivent dans Questions, chacun avec le portrait de son poste', $fini && (int) tr_val("SELECT COUNT(DISTINCT role) FROM ai_tro_questions WHERE genre = 'rapport' AND statut = 'repondu' AND bilan IS NOT NULL") === 12, $missions());
+$fini = $attendre(fn() => (int) tr_val("SELECT COUNT(*) FROM ai_tro_questions WHERE client_id = ? AND genre = 'rapport' AND statut = 'repondu'", [tr_client()]) === 16);
+ok('les douze arrivent dans Questions, chacun avec le portrait de son poste', $fini && (int) tr_val("SELECT COUNT(DISTINCT role) FROM ai_tro_questions WHERE client_id = ? AND genre = 'rapport' AND statut = 'repondu' AND bilan IS NOT NULL", [tr_client()]) === 12, $missions());
 [$txt] = tr_outil_executer('lancer_rapport', (object) ['poste' => 'tous'], []);
 ok('par la voix (poste « tous ») : lancés aussi', str_contains($txt, 'Rapports lancés'), $txt);
-$attendre(fn() => !(int) tr_val("SELECT COUNT(*) FROM ai_tro_missions WHERE statut IN ('en_attente','lance','en_cours')"));
+$attendre(fn() => !(int) tr_val("SELECT COUNT(*) FROM ai_tro_missions WHERE client_id = ? AND statut IN ('en_attente','lance','en_cours')", [tr_client()]));
 
 echo "L'ordonnanceur entre un parent et ses enfants (R20, 04/12/2026)\n";
 $p = tr_mission_parent('groupe', 'Essai', '', null);
 tr_ordonnancer();   // un autre processus qui ordonnance avant que les enfants n'arrivent
-ok('un parent tout juste créé, sans enfant encore : il n\'est pas fini vide', tr_val('SELECT statut FROM ai_tro_missions WHERE id = ?', [$p]) === 'en_cours');
-tr_q('UPDATE ai_tro_missions SET cree = ? WHERE id = ?', [date('Y-m-d H:i:s', time() - 120), $p]);
+ok('un parent tout juste créé, sans enfant encore : il n\'est pas fini vide', tr_val('SELECT statut FROM ai_tro_missions WHERE client_id = ? AND id = ?', [tr_client(), $p]) === 'en_cours');
+tr_q('UPDATE ai_tro_missions SET cree = ? WHERE id = ? AND client_id = ?', [date('Y-m-d H:i:s', time() - 120), $p, tr_client()]);
 tr_ordonnancer();
-ok('… resté sans enfant plus d\'une minute : fini, comme avant', tr_val('SELECT statut FROM ai_tro_missions WHERE id = ?', [$p]) === 'fini');
+ok('… resté sans enfant plus d\'une minute : fini, comme avant', tr_val('SELECT statut FROM ai_tro_missions WHERE client_id = ? AND id = ?', [tr_client(), $p]) === 'fini');
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

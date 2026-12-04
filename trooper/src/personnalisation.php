@@ -78,7 +78,7 @@ function tr_humeurs(): array {
     $r = json_decode((string) tr_reglage('humeurs', '{}'), true) ?: [];
     $b = TR_HUMEURS_DEFAUT['bilans'];
     foreach ($b as $n => $d) if (isset($r['bilans'][$n]) && is_string($r['bilans'][$n]) && trim($r['bilans'][$n]) !== '') $b[$n] = mb_substr(trim($r['bilans'][$n]), 0, 40);
-    $crier = tr_un("SELECT actif FROM ai_tro_regles WHERE cle = 'crier' LIMIT 1");
+    $crier = tr_un("SELECT actif FROM ai_tro_regles WHERE client_id = ? AND cle = 'crier' LIMIT 1", [tr_client()]);
     return ['bilans' => $b, 'crier' => $crier ? (bool) $crier['actif'] : false, 'slugs' => TR_BILANS];
 }
 
@@ -91,7 +91,7 @@ function tr_humeurs_ecrire(array $in): void {
     }
     tr_reglage_ecrire('humeurs', json_encode(['bilans' => $b], JSON_UNESCAPED_UNICODE));
     if (array_key_exists('crier', $in)) {
-        $r = tr_un("SELECT type, texte FROM ai_tro_regles WHERE cle = 'crier' LIMIT 1");
+        $r = tr_un("SELECT type, texte FROM ai_tro_regles WHERE client_id = ? AND cle = 'crier' LIMIT 1", [tr_client()]);
         if ($r) tr_regle_ecrire((string) $r['type'], 'crier', (string) $r['texte'], 'pdg', 'back office : crier ' . ($in['crier'] ? 'oui' : 'non'), null, (bool) $in['crier']);
     }
 }

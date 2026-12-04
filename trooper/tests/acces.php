@@ -83,7 +83,7 @@ ok('refusés : une valeur manquante, du texte, un camembert à 2 séries, 7 sér
     && $refus(['type' => 'camembert', 'etiquettes' => ['a'], 'series' => [['nom' => 'x', 'valeurs' => [1]], ['nom' => 'y', 'valeurs' => [2]]]])
     && $refus(['type' => 'barres', 'etiquettes' => ['a'], 'series' => array_fill(0, 7, ['nom' => 'x', 'valeurs' => [1]])]));
 [$txt, $err] = tr_outil_executer('graphique', (object) ['type' => 'courbe', 'titre' => 'CA semaine', 'etiquettes' => ['S1', 'S2'], 'series' => [['nom' => 'Réseau', 'valeurs' => [1, 2]]]], ['question_id' => 1]);
-ok('l\'outil graphique range le graphique avec la question (action « graphique », faite)', !$err && (int) tr_val("SELECT COUNT(*) FROM ai_tro_actions WHERE genre = 'graphique' AND statut = 'fait' AND question_id = 1") === 1, $txt);
+ok('l\'outil graphique range le graphique avec la question (action « graphique », faite)', !$err && (int) tr_val("SELECT COUNT(*) FROM ai_tro_actions WHERE client_id = ? AND genre = 'graphique' AND statut = 'fait' AND question_id = 1", [tr_client()]) === 1, $txt);
 
 echo "Connexion par l'ERP\n";
 [$c, $j] = http('fr', 'connexion.php', ['realm' => 'owner', 'telephone' => '0470 00 00 03', 'mot_de_passe' => 'faux']);
@@ -133,11 +133,11 @@ ok('budget ouvert : Claude est appelé', count($req) >= 1 && str_contains($r, 'e
 ok('Claude ne reçoit que SES outils (ses magasins, graphiques, Formation)', in_array('erp_mes_magasins', $outils, true) && in_array('graphique', $outils, true) && in_array('formation_lire', $outils, true)
     && !array_intersect($outils, ['chercher_memoire', 'cockpit_lire', 'lire_fichier', 'envoyer_sms', 'lancer_mission', 'web_search']), implode(',', $outils));
 ok('le prompt dit à qui il parle et ce qui reste au siège', str_contains($sys, 'Tu ne parles PAS au PDG') && str_contains($sys, 'Halle (#4)'));
-$conv = tr_un('SELECT * FROM ai_tro_conversations ORDER BY id DESC LIMIT 1');
+$conv = tr_un('SELECT * FROM ai_tro_conversations WHERE client_id = ? ORDER BY id DESC LIMIT 1', [tr_client()]);
 ok('sa conversation et ses questions sont à son nom', (int) $conv['personne_id'] === (int) $pers['id']
-    && (int) tr_val('SELECT COUNT(*) FROM ai_tro_questions WHERE personne_id = ?', [(int) $pers['id']]) === 2);
+    && (int) tr_val('SELECT COUNT(*) FROM ai_tro_questions WHERE client_id = ? AND personne_id = ?', [tr_client(), (int) $pers['id']]) === 2);
 tr_inserer('ai_tro_questions', ['texte' => 'question du PDG', 'statut' => 'repondu', 'personne_id' => 0, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
-$qPdg = (int) tr_val('SELECT MAX(id) FROM ai_tro_questions');
+$qPdg = (int) tr_val('SELECT MAX(id) FROM ai_tro_questions WHERE client_id = ?', [tr_client()]);
 [$c, $j] = http('fr', 'questions.php');
 ok('l\'onglet Questions : les siennes seulement', $c === 200 && count($j['questions']) === 2 && !in_array('question du PDG', array_column($j['questions'], 'texte'), true) && $j['missions'] === []);
 [$c] = http('fr', "questions.php?id=$qPdg");
@@ -203,7 +203,7 @@ ok('… et elle suit : 105 % ne danse plus, 112 % danse à l\'ouverture mais pas
 [$c, $j] = http('pdg', 'admin.php', ['op' => 'danse', 'danses' => ['99_inconnue']]);
 ok('une danse inconnue seule : refusée', $c === 422);
 [$c] = http('pdg', 'admin.php', ['op' => 'parametre', 'cle' => 'humour', 'valeur' => 40]);
-ok('il règle un curseur du caractère (humour 40, nouvelle version)', $c === 200 && tr_val("SELECT texte FROM ai_tro_regles WHERE type = 'parametre' AND cle = 'humour'") === '40');
+ok('il règle un curseur du caractère (humour 40, nouvelle version)', $c === 200 && tr_val("SELECT texte FROM ai_tro_regles WHERE client_id = ? AND type = 'parametre' AND cle = 'humour'", [tr_client()]) === '40');
 
 echo "L'ouverture\n";
 [$c] = http('anonyme', 'etat.php');

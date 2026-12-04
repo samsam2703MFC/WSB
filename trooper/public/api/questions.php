@@ -6,27 +6,30 @@ tr_api(function () {
     $in = tr_entree();
     // Chacun ses questions (29/11/2026) : un consultant ou un franchisé ne voit et ne confirme que les siennes ; le PDG,
     // les siennes (personne 0 et les comptes PDG). Les missions sont au PDG.
+    // Le client courant (lot 2) : une question, une action ou une mission d'un autre client répond comme une ligne absente.
     $pdg = tr_est_pdg();
-    $miennes = $pdg ? "(personne_id = 0 OR personne_id IN (SELECT id FROM ai_tro_personnes WHERE profil = 'pdg'))" : 'personne_id = ' . (int) tr_moi()['id'];
-    $aMoi = static fn(int $qid): bool => $pdg || (int) tr_val('SELECT personne_id FROM ai_tro_questions WHERE id = ?', [$qid]) === (int) tr_moi()['id'];
+    $c = tr_client();
+    [$miennes, $miennesP] = $pdg ? ["(personne_id = 0 OR personne_id IN (SELECT id FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg'))", [$c]]
+        : ['personne_id = ?', [(int) tr_moi()['id']]];
+    $aMoi = static fn(int $qid): bool => $pdg || (int) tr_val('SELECT personne_id FROM ai_tro_questions WHERE id = ? AND client_id = ?', [$qid, $c]) === (int) tr_moi()['id'];
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $id = (int) ($in['id'] ?? 0);
         if (in_array((string) ($in['op'] ?? ''), ['refuser', 'confirmer'], true) && !$pdg) {
-            $qa = (int) tr_val('SELECT question_id FROM ai_tro_actions WHERE id = ?', [$id]);
+            $qa = (int) tr_val('SELECT question_id FROM ai_tro_actions WHERE id = ? AND client_id = ?', [$id, $c]);
             if (!$qa || !$aMoi($qa)) tr_erreur('action introuvable', 404);
         }
         switch ((string) ($in['op'] ?? '')) {
             case 'arreter': if (!$pdg) tr_erreur('réservé au siège', 403); tr_mission_arreter($id); break;
             case 'refuser':
-                tr_q("UPDATE ai_tro_actions SET statut = 'refuse', maj = ? WHERE id = ? AND statut = 'attente'", [tr_maintenant(), $id]);
+                tr_q("UPDATE ai_tro_actions SET statut = 'refuse', maj = ? WHERE id = ? AND client_id = ? AND statut = 'attente'", [tr_maintenant(), $id, $c]);
                 break;
             case 'confirmer': {
-                $a = tr_un("SELECT * FROM ai_tro_actions WHERE id = ? AND statut = 'attente'", [$id]);
+                $a = tr_un("SELECT * FROM ai_tro_actions WHERE id = ? AND client_id = ? AND statut = 'attente'", [$id, $c]);
                 if (!$a) tr_erreur('action introuvable ou déjà traitée', 404);
                 if ($a['genre'] === 'facebook') {   // le post Facebook : publié par le module Social (src/facebook.php)
                     try { tr_fb_publier($id); } catch (Throwable $e) { /* l'échec est gardé dans l'action */ }
-                    if ($a['question_id'] && !(int) tr_val("SELECT COUNT(*) FROM ai_tro_actions WHERE question_id = ? AND statut = 'attente'", [(int) $a['question_id']]))
-                        tr_q("UPDATE ai_tro_questions SET statut = 'repondu' WHERE id = ? AND statut = 'attente'", [(int) $a['question_id']]);
+                    if ($a['question_id'] && !(int) tr_val("SELECT COUNT(*) FROM ai_tro_actions WHERE client_id = ? AND question_id = ? AND statut = 'attente'", [$c, (int) $a['question_id']]))
+                        tr_q("UPDATE ai_tro_questions SET statut = 'repondu' WHERE id = ? AND client_id = ? AND statut = 'attente'", [(int) $a['question_id'], $c]);
                     break;
                 }
                 tr_maj('ai_tro_actions', $id, ['statut' => 'en_cours', 'maj' => tr_maintenant()]);
@@ -45,8 +48,8 @@ tr_api(function () {
                 } catch (Throwable $e) {
                     tr_maj('ai_tro_actions', $id, ['statut' => 'erreur', 'resultat' => tr_sans_secret($e->getMessage()), 'signale' => 0, 'maj' => tr_maintenant()]);
                 }
-                if ($a['question_id'] && !(int) tr_val("SELECT COUNT(*) FROM ai_tro_actions WHERE question_id = ? AND statut = 'attente'", [(int) $a['question_id']]))
-                    tr_q("UPDATE ai_tro_questions SET statut = 'repondu' WHERE id = ? AND statut = 'attente'", [(int) $a['question_id']]);
+                if ($a['question_id'] && !(int) tr_val("SELECT COUNT(*) FROM ai_tro_actions WHERE client_id = ? AND question_id = ? AND statut = 'attente'", [$c, (int) $a['question_id']]))
+                    tr_q("UPDATE ai_tro_questions SET statut = 'repondu' WHERE id = ? AND client_id = ? AND statut = 'attente'", [(int) $a['question_id'], $c]);
                 break;
             }
             default: tr_erreur('opération inconnue');
@@ -59,6 +62,6 @@ tr_api(function () {
         tr_json(['question' => $q]);
     }
     if ($pdg) tr_ordonnancer();
-    $q = array_map(fn($r) => tr_question((int) $r['id']), tr_tous("SELECT id FROM ai_tro_questions WHERE $miennes ORDER BY id DESC LIMIT 60"));
+    $q = array_map(fn($r) => tr_question((int) $r['id']), tr_tous("SELECT id FROM ai_tro_questions WHERE client_id = ? AND $miennes ORDER BY id DESC LIMIT 60", [$c, ...$miennesP]));
     tr_json(['questions' => $q, 'missions' => $pdg ? tr_missions_liste(30) : []]);
 });

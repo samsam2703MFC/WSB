@@ -12,7 +12,7 @@ tr_api(function () {
         try { $id = tr_analyse_complete_lancer($plafond); } catch (InvalidArgumentException $e) { tr_erreur($e->getMessage(), 409); }
         tr_json(['ok' => true, 'mission_id' => $id, 'plafond' => $plafond]);
     }
-    $m = tr_un("SELECT id, statut, progression, etape, cree, maj, params FROM ai_tro_missions WHERE parent_id IS NULL AND genre = 'audit' AND params LIKE '%\"expres\":1%' ORDER BY id DESC LIMIT 1");
+    $m = tr_un("SELECT id, statut, progression, etape, cree, maj, params FROM ai_tro_missions WHERE client_id = ? AND parent_id IS NULL AND genre = 'audit' AND params LIKE '%\"expres\":1%' ORDER BY id DESC LIMIT 1", [tr_client()]);
     if ($m) { $p = json_decode((string) $m['params'], true) ?: []; unset($m['params']); $m['plafond'] = (float) ($p['plafond'] ?? 0); $m['depense'] = tr_expres_depense((int) $m['id']); }
     tr_json(['plafond' => $plafond, 'derniere' => $m ?: null]);
 });

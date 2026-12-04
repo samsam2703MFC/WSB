@@ -21,16 +21,17 @@ tr_api(function () {
     }
     $genre = (string) ($in['genre'] ?? '');
     $q = mb_strtolower(trim((string) ($in['q'] ?? '')));
+    $c = tr_client();
     $compteurs = [];
-    foreach (tr_tous('SELECT genre, COUNT(*) n FROM ai_tro_memoire WHERE archive = 0 GROUP BY genre') as $r) $compteurs[$r['genre']] = (int) $r['n'];
-    $compteurs['classes'] = (int) tr_val('SELECT COUNT(*) FROM ai_tro_classes');
-    $compteurs['depots'] = (int) tr_val('SELECT COUNT(*) FROM ai_tro_depots WHERE actif = 1');
-    $compteurs['api'] = (int) tr_val('SELECT COUNT(*) FROM ai_tro_api');
+    foreach (tr_tous('SELECT genre, COUNT(*) n FROM ai_tro_memoire WHERE client_id = ? AND archive = 0 GROUP BY genre', [$c]) as $r) $compteurs[$r['genre']] = (int) $r['n'];
+    $compteurs['classes'] = (int) tr_val('SELECT COUNT(*) FROM ai_tro_classes WHERE client_id = ?', [$c]);
+    $compteurs['depots'] = (int) tr_val('SELECT COUNT(*) FROM ai_tro_depots WHERE client_id = ? AND actif = 1', [$c]);
+    $compteurs['api'] = (int) tr_val('SELECT COUNT(*) FROM ai_tro_api WHERE client_id = ?', [$c]);
     $items = [];
     if ($genre === 'classes') {
-        $items = tr_tous('SELECT id, depot, fichier, ligne, nom, genre, resume FROM ai_tro_classes' . ($q !== '' ? ' WHERE LOWER(nom) LIKE ?' : '') . ' ORDER BY resume IS NULL, nom LIMIT 200', $q !== '' ? ["%$q%"] : []);
+        $items = tr_tous('SELECT id, depot, fichier, ligne, nom, genre, resume FROM ai_tro_classes WHERE client_id = ?' . ($q !== '' ? ' AND LOWER(nom) LIKE ?' : '') . ' ORDER BY resume IS NULL, nom LIMIT 200', $q !== '' ? [$c, "%$q%"] : [$c]);
     } elseif ($genre !== 'depots' && $genre !== 'api') {
-        $w = ['archive = 0']; $p = [];
+        $w = ['client_id = ?', 'archive = 0']; $p = [$c];
         if ($genre !== '') { $w[] = 'genre = ?'; $p[] = $genre; }
         if ($q !== '') { $w[] = '(LOWER(titre) LIKE ? OR LOWER(contenu) LIKE ? OR LOWER(tags) LIKE ?)'; array_push($p, "%$q%", "%$q%", "%$q%"); }
         $items = tr_tous('SELECT * FROM ai_tro_memoire WHERE ' . implode(' AND ', $w) . ' ORDER BY maj DESC LIMIT 200', $p);

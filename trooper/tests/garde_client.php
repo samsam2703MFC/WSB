@@ -4,7 +4,9 @@
 //  garde de tr_q (strict : refus ; journal : garde.log), tr_inserer et tr_maj qui portent le client, les réglages de la
 //  plateforme (client 0), la création d'un client et sa graine, le client d'une requête web (la session, sinon le seul
 //  client actif, sinon 401), d'un sous-agent (celui de sa mission) et d'une tâche de fond (chaque client à part), les
-//  scripts de l'exploitant (bin/plateforme.php, bin/connexion.php --client=). SQLite temporaire, port 18952.
+//  scripts de l'exploitant (bin/plateforme.php, bin/connexion.php --client=) ; puis (tâche 3) une question, une action,
+//  une mission, une entrée de mémoire, une API ou une version du caractère d'un autre client, visée par son numéro, répond
+//  comme une ligne absente (404 ou sans effet). SQLite temporaire, port 18952.
 //  La garde est stricte ici (elle refuse) ; le site de test et les scripts qui passent par les requêtes d'avant le
 //  client (tâches 3 et 4) tournent en journal, comme le reste de la suite jusqu'à la tâche 4.
 //      php tests/garde_client.php
@@ -207,6 +209,60 @@ ok('connexion.php sans --client, plusieurs clients actifs : refusé clairement',
 [$c, $o, $e] = $cli('connexion.php', ['--client=client-2', 'liste'], '', 'journal');
 [$c2, $o2, $e2] = $cli('connexion.php', ['liste', '--client=inconnu'], '', 'journal');
 ok('connexion.php --client=<slug> : ce client ; un slug inconnu : refusé', $c === 0 && str_contains($o, 'aucune connexion') && $c2 === 1 && str_contains($e2, 'client inconnu'), "$c $o $e / $c2 $e2");
+
+echo "Une ligne d'un autre client répond comme une ligne absente (tâche 3)\n";
+// Les lignes du client 1, puis le PDG du client 2 (sa session, $cookie2) qui les vise par leur numéro : 404 ou sans effet,
+// la même réponse qu'une ligne qui n'existe pas, jamais un 403 qui dirait qu'elle existe ailleurs.
+$statut(2, 'actif');
+tr_client_fixer(1);
+$q1 = tr_inserer('ai_tro_questions', ['texte' => 'question du client 1', 'parole' => 'réponse du client 1', 'statut' => 'repondu', 'personne_id' => 0, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+$mem1 = tr_inserer('ai_tro_memoire', ['genre' => 'idee', 'titre' => 'Idée du client 1', 'contenu' => 'à garder chez le 1', 'source' => 'manuel', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+$act1 = tr_inserer('ai_tro_actions', ['question_id' => $q1, 'genre' => 'pull_request', 'titre' => 'PR du client 1', 'statut' => 'attente', 'params' => '{}', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+$mis1 = tr_mission_parent('groupe', 'Mission du client 1', '', null);
+$api1 = tr_inserer('ai_tro_api', ['nom' => 'API du client 1', 'source' => 'troop', 'maj' => tr_maintenant()]);
+$hist1 = (int) tr_val('SELECT MIN(id) FROM ai_tro_regles_hist WHERE client_id = ?', [tr_client()]);
+$version = fn(int $c): string => (string) tr_val_brut("SELECT val FROM ai_tro_reglages WHERE client_id = ? AND cle = 'caractere.version'", [$c]);
+$v1Avant = $version(1); $v2Avant = $version(2);
+tr_client_fixer(2);
+$q2 = tr_inserer('ai_tro_questions', ['texte' => 'question du client 2', 'statut' => 'repondu', 'personne_id' => 0, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+[$c, $j] = $http('GET', "questions.php?id=$q2", null, $cookie2);
+ok('questions.php?id= : sa propre question, 200', $c === 200 && (int) ($j['question']['id'] ?? 0) === $q2, json_encode($j));
+[$c, $j] = $http('GET', "questions.php?id=$q1", null, $cookie2);
+[$cx, $jx] = $http('GET', 'questions.php?id=999999', null, $cookie2);
+ok('questions.php?id= d\'une question du client 1 : 404, la réponse d\'une question absente', $c === 404 && $cx === 404 && $j === $jx, json_encode([$j, $jx]));
+[$c, $j] = $http('GET', 'questions.php', null, $cookie2);
+$ids = array_map(fn($q) => (int) ($q['id'] ?? 0), (array) ($j['questions'] ?? []));
+ok('la liste des questions et des missions : celles du client 2 seulement', $c === 200 && in_array($q2, $ids, true) && !in_array($q1, $ids, true)
+    && !in_array($mis1, array_map('intval', array_column((array) ($j['missions'] ?? []), 'id')), true), json_encode($j));
+[$c, $j] = $http('POST', 'questions.php', ['op' => 'confirmer', 'id' => $act1], $cookie2);
+ok('confirmer l\'action du client 1 : 404 « introuvable », elle attend toujours', $c === 404 && str_contains((string) ($j['erreur'] ?? ''), 'introuvable')
+    && tr_val_brut('SELECT statut FROM ai_tro_actions WHERE id = ?', [$act1]) === 'attente', json_encode($j));
+$http('POST', 'questions.php', ['op' => 'refuser', 'id' => $act1], $cookie2);
+$http('POST', 'questions.php', ['op' => 'arreter', 'id' => $mis1], $cookie2);
+ok('refuser son action, arrêter sa mission : sans effet chez le client 1', tr_val_brut('SELECT statut FROM ai_tro_actions WHERE id = ?', [$act1]) === 'attente'
+    && tr_val_brut('SELECT statut FROM ai_tro_missions WHERE id = ?', [$mis1]) === 'en_cours');
+[$c, $j] = $http('GET', 'memoire.php', null, $cookie2);
+ok('la mémoire du client 2 ne montre pas celle du 1 (liste et compteurs)', $c === 200 && !in_array('Idée du client 1', array_column((array) ($j['items'] ?? []), 'titre'), true)
+    && !isset($j['compteurs']['idee']) && ($j['compteurs']['api'] ?? null) === 0, json_encode($j));
+$http('POST', 'memoire.php', ['op' => 'modifier', 'id' => $mem1, 'titre' => 'réécrite par le client 2'], $cookie2);
+$http('POST', 'memoire.php', ['op' => 'archiver', 'id' => $mem1], $cookie2);
+ok('… ni modifiable ni archivable par le client 2', tr_un_brut('SELECT titre, archive FROM ai_tro_memoire WHERE id = ?', [$mem1]) == ['titre' => 'Idée du client 1', 'archive' => 0]);
+[$c, $j] = $http('POST', 'reglages.php', ['cle' => "api.$api1.cle", 'val' => 'cle-posee-par-le-client-2'], $cookie2);
+ok('la clé d\'une API du client 1 : 404 « API inconnue », rien n\'est écrit', $c === 404 && ($j['erreur'] ?? '') === 'API inconnue'
+    && !(int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_reglages WHERE cle = ?', ["api.$api1.cle"]), json_encode($j));
+[$c, $j] = $http('POST', 'caractere.php', ['op' => 'revenir', 'id' => $hist1], $cookie2);
+[$cx, $jx] = $http('POST', 'caractere.php', ['op' => 'revenir', 'id' => 999999], $cookie2);
+ok('revenir à une version du caractère du client 1 : « version introuvable », comme une version absente ; aucun caractère ne bouge',
+    $c === 400 && $j === $jx && $version(1) === $v1Avant && $version(2) === $v2Avant, json_encode([$j, $jx]));
+// En processus (garde stricte ici) : les lectures de la tâche 3 passent la garde et restent chez le client courant.
+[$t, $err] = tr_outil_executer('modifier_memoire', (object) ['id' => $mem1, 'titre' => 'réécrite par Troop du client 2'], []);
+ok('l\'outil modifier_memoire chez le client 2 : « entrée introuvable »', $err && $t === 'entrée introuvable', $t);
+ok('tr_question, tr_missions_liste, le contexte : rien du client 1 chez le client 2', tr_question($q1) === null
+    && !in_array($mis1, array_map('intval', array_column(tr_missions_liste(), 'id')), true)
+    && !str_contains(tr_contexte(['id' => 0, 'caractere_version' => tr_caractere_version()], ''), 'Mission du client 1'));
+tr_client_fixer(1);
+ok('… et chez le client 1, tout est là', (string) (tr_question($q1)['parole'] ?? '') === 'réponse du client 1'
+    && in_array($mis1, array_map('intval', array_column(tr_missions_liste(), 'id')), true) && (int) tr_val("SELECT COUNT(*) FROM ai_tro_actions WHERE client_id = ? AND statut = 'attente'", [tr_client()]) === 1);
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

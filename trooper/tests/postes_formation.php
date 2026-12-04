@@ -87,12 +87,12 @@ ok('Claude relit la fiche, les leçons et les 3 dernières réponses du poste', 
 $props = tr_savoir('directeur-financier', '', ['propose']);
 ok('il PROPOSE (rien n\'est appliqué) : un champ de méthode et une leçon ; champ inconnu et leçon trop longue écartés', $n === 2 && count($props) === 2
     && in_array('methode', array_column($props, 'champ'), true) && tr_fiche('directeur-financier')['champs']['methode'] === TR_FICHES['directeur-financier']['methode'], json_encode($props, JSON_UNESCAPED_UNICODE));
-ok('l\'appel est compté dans le budget du PDG (conversation « formation »)', (int) tr_val("SELECT COUNT(*) FROM ai_tro_messages m JOIN ai_tro_conversations c ON c.id = m.conversation_id WHERE c.type = 'formation' AND m.conso IS NOT NULL") === 1
+ok('l\'appel est compté dans le budget du PDG (conversation « formation »)', (int) tr_val("SELECT COUNT(*) FROM ai_tro_messages m JOIN ai_tro_conversations c ON c.id = m.conversation_id AND c.client_id = m.client_id WHERE m.client_id = ? AND c.type = 'formation' AND m.conso IS NOT NULL", [tr_client()]) === 1
     && tr_depense_troop(date('Y-m-d 00:00:00'), true, true) > 0);
 $st = tr_postes_formation()['directeur-financier'];
 ok('le back office voit : propositions, leçons, historique, nombre de réponses, date de formation', count($st['propositions']) === 2 && count($st['lecons']) === 1 && $st['questions'] === 3
     && $st['revise_le'] !== '' && count($st['historique']) >= 5 && isset($st['defaut']['humeur_1']));
-$cf = (int) tr_val("SELECT id FROM ai_tro_conversations WHERE type = 'formation' LIMIT 1");
+$cf = (int) tr_val("SELECT id FROM ai_tro_conversations WHERE client_id = ? AND type = 'formation' LIMIT 1", [tr_client()]);
 tr_message_ajouter($cf, 'assistant', [['type' => 'text', 'text' => 'x']], 'claude-sonnet-5-5', ['input_tokens' => 1400000, 'output_tokens' => 0]);   // ≈ 2,80 € sur 3
 ok('budget du jour presque épuisé : la formation attend', (function () { try { tr_poste_reviser('recruteur'); return false; } catch (InvalidArgumentException $e) { return str_contains($e->getMessage(), 'budget'); } })());
 

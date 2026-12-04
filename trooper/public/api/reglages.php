@@ -39,7 +39,7 @@ tr_api(function () {
     } elseif ($cle === 'github.vider') {
         tr_reglage_ecrire('github.jetons', null);
     } elseif (preg_match('/^api\.(\d+)\.cle$/', $cle, $m)) {
-        if (!tr_un('SELECT id FROM ai_tro_api WHERE id = ?', [(int) $m[1]])) tr_erreur('API inconnue', 404);
+        if (!tr_un('SELECT id FROM ai_tro_api WHERE id = ? AND client_id = ?', [(int) $m[1], tr_client()])) tr_erreur('API inconnue', 404);
         $v = trim((string) $val);
         tr_reglage_ecrire($cle, $v === '' ? null : $v, true);
     } elseif (isset(TR_REGLABLES[$cle])) {

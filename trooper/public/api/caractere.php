@@ -18,5 +18,5 @@ tr_api(function () {
         } catch (InvalidArgumentException $e) { tr_erreur($e->getMessage()); }
     }
     tr_json(['version' => tr_caractere_version(), 'regles' => tr_regles(true),
-        'historique' => tr_tous('SELECT * FROM ai_tro_regles_hist ORDER BY version_globale DESC, id DESC LIMIT 200')]);
+        'historique' => tr_tous('SELECT * FROM ai_tro_regles_hist WHERE client_id = ? ORDER BY version_globale DESC, id DESC LIMIT 200', [tr_client()])]);
 });

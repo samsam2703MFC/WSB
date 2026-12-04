@@ -179,7 +179,7 @@ class TrRefusApi extends RuntimeException {
  */
 function tr_claude_flux(array $corps, ?callable $surEvt = null, int $essais = 3): stdClass {
     [$cle] = tr_cle_anthropic();
-    if ($cle === '') throw new TrRefusApi('aucune clé Anthropic : réglages → clé API', 401, 'cle');
+    if ($cle === '') throw new TrRefusApi("aucune clé Anthropic : elle se pose sur le serveur, par l'exploitant de la plateforme", 401, 'cle');
     $corps['stream'] = true;
     $json = json_encode($corps, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     $attente = 2;
