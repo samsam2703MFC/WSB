@@ -472,6 +472,17 @@ function wsm_ai_media_modifier(PDO $pdo, array $firma, array $membre, int $id, a
     return [true, wsm_ai_t('Média enregistré.')];
 }
 
+/**
+ * Efface les copies d'un média faites pour les e-mails (cache-email/<id>-<fichier>-…, voir
+ * wsm_ai_email_logo_fichier) : à la suppression du média ou à la purge de la marque.
+ */
+function wsm_ai_media_cache_email_effacer(string $fichier): void {
+    if (!wsm_ai_media_nom_valide($fichier)) return;
+    foreach (glob(wsm_ai_media_dir() . '/cache-email/*-' . pathinfo($fichier, PATHINFO_FILENAME) . '-*') ?: [] as $c) {
+        if (is_file($c) && !@unlink($c)) error_log('wsm_ai_media_cache_email_effacer : impossible d\'effacer ' . $c);
+    }
+}
+
 /** Supprime la ligne ET le fichier. La ligne ne part qu'une fois le fichier parti (ou déjà absent). */
 function wsm_ai_media_supprimer(PDO $pdo, array $firma, array $membre, int $id): array {
     if (!wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Seuls le propriétaire et les administrateurs gèrent la médiathèque.')];
@@ -484,6 +495,7 @@ function wsm_ai_media_supprimer(PDO $pdo, array $firma, array $membre, int $id):
             error_log('wsm_ai_media_supprimer : impossible d\'effacer ' . $chemin);
             return [false, wsm_ai_t('Le fichier n\'a pas pu être effacé, le média est conservé.')];
         }
+        wsm_ai_media_cache_email_effacer((string) $m['fichier']);
     }
     $pdo->prepare("DELETE FROM wsm_ai_medias WHERE id = ?")->execute([$id]);
     wsm_ai_journal($pdo, (int) $firma['id'], (string) ($membre['email'] ?? ''), 'media_supprime', $m['titre'] . ' (#' . $id . ')');

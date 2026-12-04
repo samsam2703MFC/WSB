@@ -35,8 +35,15 @@ $lignes = function ($brut, array $champs): array {
 };
 
 $charte = wsm_ai_charte($pdo, $mid);
+$signature = wsm_ai_signature_normaliser($marque['signature'] ?? '');
 if (tr_post()) {
-    if (isset($_POST['charte'])) {
+    if (isset($_POST['signature_marque'])) {
+        // La signature des e-mails de la marque : mêmes droits que la charte (la bibliothèque les vérifie).
+        [$ok, $msg] = wsm_ai_marque_signature_enregistrer($pdo, $f, $m, tr_champ('signature'));
+        if ($ok) tr_aller('marque', [], $msg);
+        tr_flash($msg, 'err');
+        if ($proprio) $signature = tr_champ('signature');   // la saisie reste à l'écran
+    } elseif (isset($_POST['charte'])) {
         $in = ['ton' => tr_champ('ton'), 'mots_eviter' => tr_champ('mots_eviter'), 'hashtags' => tr_champ('hashtags'),
                'exemples' => tr_champ('exemples'), 'couleurs' => $lignes($_POST['couleurs'] ?? [], ['nom', 'hex', 'usage']),
                'typos' => $lignes($_POST['typos'] ?? [], ['nom', 'usage', 'source'])];
@@ -286,6 +293,22 @@ tr_head(t('Marque'), $ctx, 'marque');
   </section>
   <?php endif; ?>
 <?php endif; ?>
+  <section class="carte" id="signature">
+    <h2><?= e(t('Signature des e-mails')) ?></h2>
+    <p class="doux petit"><?= e(t('Vos agents terminent par elle chaque e-mail qu\'ils préparent, sauf si l\'agent ou le magasin a la sienne. À la validation, un e-mail où elle manque est signalé : rien n\'est ajouté sans vous.')) ?></p>
+    <?php if ($proprio): ?>
+    <form method="post" class="pile"><?= tr_csrf_field() ?><input type="hidden" name="signature_marque" value="1">
+      <label><?= e(t('Texte de la signature')) ?> <small><?= e(t('%d caractères au plus. Vide : aucune signature de marque.', WSM_AI_SIGNATURE_MAX)) ?></small>
+        <textarea name="signature" rows="4" maxlength="1000" placeholder="<?= e(t('Ex. : L\'équipe %s', $marque['nom'])) ?>"><?= e($signature) ?></textarea></label>
+      <div><button class="btn" type="submit"><?= e(t('Enregistrer la signature')) ?></button></div>
+    </form>
+    <?php elseif ($signature !== ''): ?>
+    <p class="doux petit"><?= e(t('Fournie par votre marque : %s', $marque['nom'])) ?></p>
+    <p class="texte"><?= e($signature) ?></p>
+    <?php else: ?>
+    <p class="doux"><?= e(t('La marque n\'a pas de signature : celle de votre magasin ou de l\'agent est utilisée.')) ?></p>
+    <?php endif; ?>
+  </section>
 </div>
   <aside>
     <section class="carte">

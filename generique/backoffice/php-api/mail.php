@@ -358,6 +358,10 @@ function wsm_mail_queue(PDO $pdo, array $m): int {
     // seulement s'ils existent, un message texte reste exactement ce qu'il était.
     if (trim((string) ($m['html'] ?? '')) !== '')      $cols['html'] = (string) $m['html'];
     if (trim((string) ($m['unsub_url'] ?? '')) !== '') $cols['unsub_url'] = mb_substr((string) $m['unsub_url'], 0, 500);
+    // Images intégrées (cid:) : liste de {cid, chemin, mime}, chemins issus du code serveur.
+    if (is_array($m['images'] ?? null) && $m['images'] !== []) {
+        $cols['images'] = json_encode(array_values($m['images']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
     $names = array_keys($cols);
     $sql = 'INSERT INTO wsm_messages (' . implode(',', $names) . ') VALUES (' .
            implode(',', array_fill(0, count($names), '?')) . ')';
@@ -419,18 +423,69 @@ function wsm_mail_boundary(array $mail): string {
                                     . '|' . (string) ($mail['html'] ?? '')), 0, 28);
 }
 
+/** Les images stockées en JSON, relues en liste (vide si absente ou illisible). */
+function wsm_mail_images_decode(string $json): array {
+    if (trim($json) === '') return [];
+    $a = json_decode($json, true);
+    return is_array($a) ? array_values(array_filter($a, 'is_array')) : [];
+}
+
+/**
+ * Les images réellement joignables : cid valide, mime png/jpeg/gif, fichier
+ * lisible de 1 Mo au plus. Toute autre est ignorée sans erreur : le message
+ * part quand même, seulement sans cette image.
+ * @return list<array{cid:string, mime:string, ext:string, data:string}>
+ */
+function wsm_mail_images_ok(array $mail): array {
+    $exts = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/gif' => 'gif'];
+    $out = [];
+    foreach ((array) ($mail['images'] ?? []) as $im) {
+        if (!is_array($im)) continue;
+        $cid = (string) ($im['cid'] ?? '');
+        $mime = (string) ($im['mime'] ?? '');
+        $path = (string) ($im['chemin'] ?? '');
+        if (!preg_match('/^[a-z0-9._-]{1,60}$/', $cid) || !isset($exts[$mime]) || $path === '') continue;
+        if (!is_file($path) || !is_readable($path)) continue;
+        // Une seule lecture bornée : un octet de plus que la limite suffit à
+        // reconnaître un fichier trop gros, même s'il a grandi depuis la file.
+        $data = @file_get_contents($path, false, null, 0, 1048577);
+        if ($data === false || $data === '' || strlen($data) > 1048576) continue;
+        $out[] = ['cid' => $cid, 'mime' => $mime, 'ext' => $exts[$mime], 'data' => $data];
+    }
+    return $out;
+}
+
 /**
  * Le corps tel qu'il part. Texte seul : inchangé. Avec HTML : deux parties
  * (texte, puis HTML), en base64, une ligne HTML de plus de 998 caractères
- * serait coupée par le serveur SMTP au milieu d'une balise.
+ * serait coupée par le serveur SMTP au milieu d'une balise. Avec des images
+ * lisibles, le HTML et ses images sont groupés dans un multipart/related.
  */
 function wsm_mail_body(array $mail): string {
     $html = (string) ($mail['html'] ?? '');
     if (trim($html) === '') return (string) $mail['body'];
     $b = wsm_mail_boundary($mail);
-    $part = fn(string $type, string $txt): string => "--$b\r\nContent-Type: $type; charset=UTF-8\r\n"
-        . "Content-Transfer-Encoding: base64\r\n\r\n" . rtrim(chunk_split(base64_encode($txt), 76, "\r\n")) . "\r\n";
-    return $part('text/plain', (string) $mail['body']) . $part('text/html', $html) . "--$b--\r\n";
+    $chunk = fn(string $raw): string => rtrim(chunk_split(base64_encode($raw), 76, "\r\n"));
+    $part = fn(string $type, string $txt, string $bd): string => "--$bd\r\nContent-Type: $type; charset=UTF-8\r\n"
+        . "Content-Transfer-Encoding: base64\r\n\r\n" . $chunk($txt) . "\r\n";
+    $images = wsm_mail_images_ok($mail);
+    if ($images === []) {
+        return $part('text/plain', (string) $mail['body'], $b) . $part('text/html', $html, $b) . "--$b--\r\n";
+    }
+    // La frontière intérieure ne commence pas par l'extérieure (ni l'inverse) :
+    // RFC 2046 §5.1.1, sinon un lecteur conforme fermerait la partie trop tôt.
+    $r = '=_wsr_' . substr($b, 6);
+    $out = $part('text/plain', (string) $mail['body'], $b)
+         . "--$b\r\nContent-Type: multipart/related; type=\"text/html\"; boundary=\"$r\"\r\n\r\n"
+         . $part('text/html', $html, $r);
+    foreach ($images as $im) {
+        $name = $im['cid'] . '.' . $im['ext'];
+        $out .= "--$r\r\nContent-Type: {$im['mime']}; name=\"$name\"\r\n"
+              . "Content-Transfer-Encoding: base64\r\n"
+              . "Content-ID: <{$im['cid']}>\r\n"
+              . "Content-Disposition: inline; filename=\"$name\"\r\n\r\n" . $chunk($im['data']) . "\r\n";
+    }
+    return $out . "--$r--\r\n--$b--\r\n";
 }
 
 /** Sujet non-ASCII : encodé, sinon il arrive en mojibake. */
@@ -539,6 +594,7 @@ function wsm_mail_send(PDO $pdo, int $id): array {
     [$ok, $err] = (wsm_mail_transport())([
         'to' => (string) $m['email'], 'subject' => (string) $m['subject'], 'body' => (string) $m['body'],
         'html' => (string) ($m['html'] ?? ''), 'unsub_url' => (string) ($m['unsub_url'] ?? ''),
+        'images' => wsm_mail_images_decode((string) ($m['images'] ?? '')),
     ]);
     wsm_mail_mark($pdo, $id, $ok ? 'wyslana' : 'blad', $ok ? '' : $err);
     return [$ok, $err];

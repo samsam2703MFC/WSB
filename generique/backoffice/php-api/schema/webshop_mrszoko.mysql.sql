@@ -722,6 +722,7 @@ CREATE TABLE IF NOT EXISTS `wsm_messages` (
   `body`          MEDIUMTEXT   NOT NULL,
   `html`          MEDIUMTEXT   NULL,
   `unsub_url`     VARCHAR(500) NOT NULL DEFAULT '',
+  `images`        TEXT         NULL,
   `template_code` VARCHAR(60)  NOT NULL DEFAULT '',
   `event_key`     VARCHAR(100) NULL DEFAULT NULL,
   `status`        VARCHAR(12)  NOT NULL DEFAULT 'kolejka',
@@ -2005,6 +2006,17 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_reglages` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `ux_wsm_ai_reglages` (`niveau`, `cible`, `cle`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_emails_modeles` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `type`       VARCHAR(40)  NOT NULL,
+  `langue`     CHAR(2)      NOT NULL,
+  `sujet`      VARCHAR(200) NOT NULL DEFAULT '',
+  `corps`      TEXT NULL,
+  `par`        VARCHAR(200) NOT NULL DEFAULT '',
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_emails_modeles` (`type`, `langue`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `wsm_ai_pages_fb` (
   `id`                 INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `marque_id`          INT UNSIGNED NOT NULL DEFAULT 0,
@@ -2111,6 +2123,7 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_marques` (
   `proprietaire_firma_id` INT UNSIGNED NOT NULL DEFAULT 0,
   `origine`               VARCHAR(20)  NOT NULL DEFAULT 'client',
   `code_externe`          VARCHAR(80)  NOT NULL DEFAULT '',
+  `signature`             TEXT NULL,
   `created_at`            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
@@ -2126,6 +2139,7 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_magasins` (
   `pays`         CHAR(2)      NOT NULL DEFAULT 'FR',
   `horaires`     VARCHAR(1000) NOT NULL DEFAULT '',
   `code_externe` VARCHAR(80)  NOT NULL DEFAULT '',
+  `signature`    TEXT NULL,
   `created_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
