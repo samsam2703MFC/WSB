@@ -206,9 +206,14 @@ client (par défaut son adresse d'expéditeur), jamais à Trooper.
   configuration d'aujourd'hui du client n°1 devient sa spécialisation ; le tronc part de la version 0 neutre (lot 4).
 - **L'aperçu du tronc** (l'exploitant n'a pas de client) : avec des valeurs d'exemple, ou sur un client choisi à travers
   un accès support ouvert, en lecture seule et journalisé.
-- **Quand le tronc change** : une fonction que le client n'a pas touchée suit le tronc ; une fonction qu'il a réglée
-  garde sa version, et l'écran lui signale, sobrement, qu'une nouvelle version du tronc existe (il peut la reprendre).
-  Une fonction nouvelle du tronc arrive coupée chez les clients existants : rien ne part sans qu'ils l'activent.
+- **Quand le tronc change** (choix du PDG, 04/12/2026 : « B, comme tu recommandes ») :
+  - ce qui change **ce qui est envoyé** (le texte, les destinataires, le seuil, la condition, l'action, le moment) n'est
+    jamais appliqué tout seul à une fonction active : le client voit, sobrement, qu'une nouvelle version du tronc existe,
+    la compare à la sienne et l'adopte d'un clic ; tant qu'il ne l'a pas adoptée, sa fonction envoie ce qu'il a vu ;
+  - ce qui ne change pas l'envoi (le nom de la fonction, son ordre, son texte d'aide) suit le tronc tout seul ;
+  - une fonction coupée et jamais réglée suit le tronc en entier (elle n'envoie rien) ; l'activer fige la version qu'il
+    voit à ce moment-là ;
+  - une fonction nouvelle du tronc arrive coupée chez les clients existants : rien ne part sans qu'ils l'activent.
 
 ### 5.8 Règles communes à tous les assistants
 
