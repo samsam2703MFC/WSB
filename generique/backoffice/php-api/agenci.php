@@ -1060,6 +1060,10 @@ function wsm_ai_fonctions(PDO $pdo, array $poste): array {
         $apis = $c === null ? [] : wsm_ai_apis_du_poste($pdo, (int) $poste['firma_id'], (int) $poste['id'], (string) $c);
         $f['dispo'] = $c === null || $apis !== [];
         $f['apis'] = array_column($apis, 'nom');
+        if (($f['id'] ?? '') === 'verifier-pages') {   // pas une API du client : propriétaire, charte remplie, page Facebook liée
+            $raison = wsm_ai_fb_indispo($pdo, (int) $poste['firma_id']);
+            if ($raison !== '') { $f['dispo'] = false; $f['raison'] = $raison; $out[] = $f; continue; }
+        }
         $f['raison'] = $f['dispo'] ? '' : wsm_ai_t('Nécessite une API « %s » : ajoutez-la dans Connexions (Swagger, URL, jeton), testez-la et ouvrez-la à cet agent. En attendant, demandez un brouillon et envoyez-le vous-même.',
                                                     $conn[$c]['nom'] ?? $c);
         $out[] = $f;
@@ -1402,7 +1406,8 @@ function wsm_ai_tache_creer(PDO $pdo, array $firma, array $poste, array $membre,
         ? max(1, (int) ceil(((8000 * $profil['prix_in'] + $profil['max_tokens'] * $profil['prix_out']) / 1e6) / max(0.0001, wsm_ai_param($pdo, 'credit_usd'))))
         : 1;
     // Avec des API branchées, la tâche fait plusieurs allers-retours : on réserve davantage.
-    if ($mode === 'claude' && wsm_ai_apis_du_poste($pdo, (int) $firma['id'], (int) $poste['id'])) $estime *= 3;
+    if ($fonction === 'verifier-pages') { if ($mode === 'claude') $estime = wsm_ai_fb_estime_credits($pdo, $profil); }   // un lot de posts, pas d'API du client
+    elseif ($mode === 'claude' && wsm_ai_apis_du_poste($pdo, (int) $firma['id'], (int) $poste['id'])) $estime *= 3;
     $now = wsm_ai_maintenant();
 
     $pdo->beginTransaction();
@@ -1411,6 +1416,15 @@ function wsm_ai_tache_creer(PDO $pdo, array $firma, array $poste, array $membre,
         if (wsm_ai_mysql()) $pdo->prepare("SELECT id FROM wsm_ai_postes WHERE id = ? FOR UPDATE")->execute([(int) $poste['id']]);
         // Le solde de l'entreprise est lu sous le même verrou : deux tâches ne réservent pas le même argent.
         if (wsm_ai_mysql()) $pdo->prepare("SELECT id FROM wsm_ai_firmy WHERE id = ? FOR UPDATE")->execute([(int) $firma['id']]);
+        // Une seule vérification de pages à la fois par client : deux passages ne proposent jamais le même post.
+        if ($fonction === 'verifier-pages') {
+            $enc = $pdo->prepare("SELECT COUNT(*) FROM wsm_ai_taches WHERE firma_id = ? AND fonction = 'verifier-pages' AND statut = 'en_cours'");
+            $enc->execute([(int) $firma['id']]);
+            if ((int) $enc->fetchColumn() > 0) {
+                $pdo->rollBack();
+                return [false, wsm_ai_t('Une vérification des pages est déjà en cours : attendez sa fin.'), 0];
+            }
+        }
         $cv = wsm_ai_couverture($pdo, $firma, $poste, $estime);
         $plafondAtteint = (int) $firma['budget_global'] > 0 && wsm_ai_conso_mois_firma($pdo, (int) $firma['id']) + $estime > (int) $firma['budget_global'];
         if (!$cv['ok']) {
@@ -1593,6 +1607,8 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
     $fn = null;
     foreach (wsm_ai_fonctions($pdo, $poste) as $f) if ($f['id'] === $t['fonction']) $fn = $f;
     if (!$fn || !$fn['dispo']) { $finir('echouee', ['erreur' => wsm_ai_t('Fonction indisponible.')]); return [false, wsm_ai_t('Fonction indisponible.')]; }
+
+    if ($t['fonction'] === 'verifier-pages') return wsm_ai_fb_tache_executer($pdo, $t, $firma, $poste, $fn, $finir);
 
     $sources = wsm_ai_sources_pour($pdo, (int) $firma['id'], (int) $poste['id'], (string) $t['demande']);
     $credits = 1; $tin = 0; $tout = 0; $cout = 0; $modele = 'démonstration';

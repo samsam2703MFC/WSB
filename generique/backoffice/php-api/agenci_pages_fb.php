@@ -456,3 +456,155 @@ function wsm_ai_fb_passage(PDO $pdo, array $firma, array $marque, int $tacheId, 
     }
     return $tot;
 }
+
+// ---------------------------------------------------------------------------
+//  La fonction « verifier-pages » du community manager (moteur de tâches)
+// ---------------------------------------------------------------------------
+
+/** Les crédits à réserver pour un lot : l'estimation d'un post (wsm_ai_fb_cout_post) × WSM_AI_FB_LOT. */
+function wsm_ai_fb_estime_credits(PDO $pdo, array $profil): int {
+    return max(1, (int) ceil(wsm_ai_fb_cout_post($profil) * WSM_AI_FB_LOT / max(0.0001, wsm_ai_param($pdo, 'credit_usd'))));
+}
+
+/** Une charte sans aucun contenu : rien à comparer, la vérification n'aurait pas de sens. */
+function wsm_ai_fb_charte_vide(array $charte): bool {
+    foreach (['ton', 'mots_eviter', 'hashtags', 'exemples'] as $k) if (trim((string) ($charte[$k] ?? '')) !== '') return false;
+    return empty($charte['couleurs']) && empty($charte['typos']);
+}
+
+/** Pourquoi « verifier-pages » est indisponible pour ce client ; '' s'il l'est. */
+function wsm_ai_fb_indispo(PDO $pdo, int $firmaId): string {
+    $firma = wsm_ai_firma($pdo, $firmaId);
+    $marque = $firma ? wsm_ai_marque_de($pdo, $firma) : null;
+    if (!$marque || !wsm_ai_marque_proprietaire($marque, $firma)) return wsm_ai_t('Réservé au propriétaire de la marque.');
+    if (wsm_ai_fb_charte_vide(wsm_ai_charte($pdo, (int) $marque['id']))) return wsm_ai_t('Remplissez d\'abord la charte de la marque.');
+    foreach (wsm_ai_fb_pages($pdo, (int) $marque['id']) as $p) if ($p['statut'] === 'ok') return '';
+    return wsm_ai_t('Liez au moins une page Facebook (Marque ou Magasins).');
+}
+
+/**
+ * Le rapport, dans la langue courante. $passage : le rendu de wsm_ai_fb_passage() ;
+ * $proposes : ids (wsm_ai_posts_fb.id) des posts proposés à la suppression ;
+ * $differes : posts hors charte non proposés (plafond d'appels) ; $demo : exemple.
+ */
+function wsm_ai_fb_rapport(array $passage, array $proposes, int $differes, bool $demo): string {
+    $l = [];
+    if ($demo) {
+        $l[] = wsm_ai_t('**Démonstration : rien n\'a été lu sur Facebook et aucun modèle n\'a été appelé.** Les pages et les posts ci-dessous sont des exemples ; aucune suppression n\'est possible.');
+        $l[] = '';
+    }
+    $l[] = '# ' . wsm_ai_t('Vérification des pages Facebook liées');
+    $nb = 0;
+    foreach ($passage['pages'] as $p) {
+        $l[] = '';
+        $l[] = '## ' . wsm_ai_t('Page « %s »', $p['nom']);
+        $l[] = '- ' . wsm_ai_t('%d post(s) vérifié(s), %d conforme(s), %d illisible(s).', $p['verifies'], $p['conformes'], $p['illisibles']);
+        $mon = array_values(array_filter($p['hors_charte'], fn($r) => isset($proposes[(int) $r['id']])));
+        $l[] = '- ' . ($mon ? wsm_ai_t('Posts hors charte proposés à la suppression : %d.', count($mon)) : wsm_ai_t('Aucun post hors charte à proposer.'));
+        foreach ($mon as $r) {
+            $nb++;
+            $ec = array_values(array_filter(array_map('strval', (array) json_decode((string) $r['ecarts_json'], true))));
+            $x = '  - ' . ($r['lien'] !== '' ? $r['lien'] : wsm_ai_t('(lien indisponible)')) . ' : « ' . wsm_ai_fb_extrait($r) . ' »';
+            if ($ec) $x .= ' ' . wsm_ai_t('Écarts : %s', wsm_ai_liste(array_map('wsm_ai_fb_masquer', $ec)));
+            if ((int) ($r['image_ignoree'] ?? 0) === 1) $x .= ' ' . wsm_ai_t('Image non vérifiée.');
+            $l[] = $x;
+        }
+        if ($p['restants'] > 0) $l[] = '- ' . wsm_ai_t('%d post(s) restent à vérifier : relancez la vérification.', $p['restants']);
+        if ($p['erreur'] !== '') $l[] = '- ' . wsm_ai_t('Erreur sur cette page : %s', $p['erreur']);
+    }
+    $l[] = '';
+    if ($passage['arret'] === 'lot') $l[] = wsm_ai_t('Lot de %d posts atteint : la suite sera vérifiée à la prochaine vérification.', WSM_AI_FB_LOT);
+    if ($passage['arret'] === 'budget') $l[] = wsm_ai_t('Le budget réservé pour cette tâche est atteint : la suite sera vérifiée à la prochaine vérification.');
+    if ($differes > 0) $l[] = wsm_ai_t('%d autre(s) post(s) hors charte seront proposés à la prochaine vérification.', $differes);
+    $l[] = $nb > 0 && !$demo ? wsm_ai_t('Rien n\'est supprimé avant votre validation, post par post.') : ($demo ? wsm_ai_t('Exemple : en mode réel, chaque post hors charte vous serait proposé à la suppression, post par post.') : wsm_ai_t('Aucune suppression proposée.'));
+    return implode("\n", $l);
+}
+
+/** Masque les données sensibles d'un texte affiché (même masquage que le reste du moteur). */
+function wsm_ai_fb_masquer(string $t): string {
+    return wsm_ai_pii_analyser($t)['masque'];
+}
+
+/** L'extrait affiché d'un post : 280 caractères au plus, données sensibles masquées, sur une ligne. */
+function wsm_ai_fb_extrait(array $row): string {
+    return mb_substr(trim(preg_replace('/\s+/u', ' ', wsm_ai_fb_masquer((string) ($row['extrait'] ?? ''))) ?? ''), 0, 280);
+}
+
+/** Le rapport d'exemple du mode démonstration : aucune lecture Facebook, aucun modèle, aucun appel de suppression. */
+function wsm_ai_fb_demo(): string {
+    $p = ['pages' => [0 => ['nom' => wsm_ai_t('Page d\'exemple'), 'verifies' => 12, 'conformes' => 11, 'illisibles' => 0, 'restants' => 0, 'erreur' => '',
+                            'hors_charte' => [['id' => 0, 'lien' => 'https://www.facebook.com/', 'extrait' => wsm_ai_t('Exemple de post hors charte : tout est GRATUIT aujourd\'hui !!!'),
+                                               'ecarts_json' => json_encode([wsm_ai_t('Mot à éviter : gratuit'), wsm_ai_t('Ton trop promotionnel')], JSON_UNESCAPED_UNICODE), 'image_ignoree' => 0]]]],
+          'arret' => ''];
+    return wsm_ai_fb_rapport($p, [0 => true], 0, true);
+}
+
+/**
+ * Exécute une tâche « verifier-pages » (appelée par wsm_ai_tache_executer, qui a
+ * déjà vérifié l'accès). Mode démonstration (ou test) : aucun appel Graph ni
+ * modèle. Sinon : passage sur les pages liées dans la limite de la réservation
+ * (sans la marge ×3 de la boucle d'outils), règlement sur le coût réel, rapport,
+ * et les posts hors charte (25 au plus) deviennent des appels « fb_supprimer ».
+ * Une exception ne laisse jamais la tâche « en_cours ».
+ * @return array{0:bool,1:string}
+ */
+function wsm_ai_fb_tache_executer(PDO $pdo, array $t, array $firma, array $poste, array $fn, callable $finir): array {
+    return wsm_ai_dans_langue((string) ($firma['langue'] ?? 'fr'), function () use ($pdo, $t, $firma, $poste, $finir) {
+        $echec = function (string $msg, array $set = []) use ($finir) { $finir('echouee', ['erreur' => $msg] + $set); return [false, $msg]; };
+        $reel = $t['mode'] === 'claude' && wsm_ai_cle() !== '' && empty($t['test']);
+        if (!$reel) {
+            try {
+                wsm_ai_conso_ajouter($pdo, (int) $firma['id'], (string) $poste['agent_kod'], 'démonstration', 1, 0, 0, 0);
+                $finir('terminee', ['resultat' => wsm_ai_fb_demo(), 'references_json' => '[]', 'manque_json' => '[]', 'action_json' => '', 'action_statut' => '',
+                                    'credits' => 1, 'tokens_in' => 0, 'tokens_out' => 0, 'cout_micro' => 0, 'modele' => 'démonstration', 'mode' => 'demo']);
+            } catch (Throwable $e) { return $echec(wsm_ai_t('La vérification a échoué : relancez-la.')); }
+            if (!empty($t['test'])) $pdo->prepare("UPDATE wsm_ai_postes SET test_ok_at = ?, updated_at = ? WHERE id = ?")->execute([wsm_ai_maintenant(), wsm_ai_maintenant(), (int) $poste['id']]);
+            return [true, wsm_ai_t('Résultat prêt.')];
+        }
+        // La marque vient du client, jamais de la demande ; il doit en être propriétaire.
+        $marque = wsm_ai_marque_de($pdo, $firma);
+        if (!$marque || !wsm_ai_marque_proprietaire($marque, $firma)) return $echec(wsm_ai_t('Réservé au propriétaire de la marque.'));
+        $plafondUsd = ((int) $t['credits_reserves'] + wsm_ai_grosze_en_credits($pdo, (int) $t['solde_reserve'])) * wsm_ai_param($pdo, 'credit_usd');
+        try {
+            $r = wsm_ai_fb_passage($pdo, $firma, $marque, (int) $t['id'], $plafondUsd);
+        } catch (Throwable $e) {
+            return $echec(wsm_ai_t('La vérification a échoué : relancez-la.'));   // le coût engagé avant l'incident n'est pas connu : rien n'est facturé
+        }
+        $cout = (int) round($r['usd'] * 1e6);
+        $credits = $r['tin'] + $r['tout'] > 0 ? max(1, (int) ceil($r['usd'] / max(0.0001, wsm_ai_param($pdo, 'credit_usd')))) : 0;
+        $compta = ['credits' => $credits, 'tokens_in' => $r['tin'], 'tokens_out' => $r['tout'], 'cout_micro' => $cout, 'modele' => $r['modele']];
+        try {
+            if ($credits > 0) wsm_ai_conso_regler($pdo, $t, (int) $firma['id'], (string) $poste['agent_kod'], $r['modele'], $credits, $r['tin'], $r['tout'], $cout);
+        } catch (Throwable $e) { return $echec(wsm_ai_t('La vérification a échoué : relancez-la.')); }
+        try {
+            $appels = []; $proposes = []; $differes = 0;
+            foreach ($r['pages'] as $ref => $p) {
+                foreach ($p['hors_charte'] as $row) {
+                    if (count($appels) >= WSM_AI_FB_LOT) { $differes++; continue; }   // au-delà : retrait reste '', proposé plus tard
+                    $ec = array_values(array_map('wsm_ai_fb_masquer', array_filter(array_map('strval', (array) json_decode((string) $row['ecarts_json'], true)))));
+                    $appels[] = ['api_id' => 0, 'api' => 'Facebook · ' . $p['nom'], 'op' => 'fb_supprimer', 'methode' => 'DELETE', 'chemin' => '/' . $row['post_id'],
+                                 'args' => ['page_ref' => (int) $ref, 'post_id' => (string) $row['post_id'], 'lien' => (string) $row['lien'], 'extrait' => wsm_ai_fb_extrait($row), 'ecarts' => $ec]];
+                    $proposes[(int) $row['id']] = true;
+                }
+            }
+            $resultat = wsm_ai_fb_rapport($r, $proposes, $differes, false);
+            $set = $compta + ['resultat' => $resultat, 'references_json' => '[]', 'manque_json' => '[]', 'mode' => 'claude'];
+            $pdo->beginTransaction();
+            if ($appels) {
+                $m = $pdo->prepare("UPDATE wsm_ai_posts_fb SET retrait = 'propose' WHERE id = ? AND retrait = ''");
+                foreach (array_keys($proposes) as $pid) $m->execute([$pid]);
+                $set += ['action_json' => json_encode(['type' => 'aucune', 'destinataire' => '', 'objet' => '', 'contenu' => '', 'appels' => $appels, 'trace' => []], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                         'action_statut' => 'a_valider', 'a_valider_at' => wsm_ai_maintenant()];
+                $finir('a_valider', $set);
+            } else {
+                $finir('terminee', $set + ['action_json' => '', 'action_statut' => '']);
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            return $echec(wsm_ai_t('La vérification a échoué : relancez-la.'), $compta);
+        }
+        wsm_ai_alertes_budget($pdo, $firma, wsm_ai_poste($pdo, (int) $firma['id'], (int) $poste['id']) ?? $poste);
+        return [true, $appels ? wsm_ai_t('Résultat prêt : une action attend votre validation.') : wsm_ai_t('Résultat prêt.')];
+    });
+}
