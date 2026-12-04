@@ -1598,4 +1598,5 @@ Het Trooper-team',
     'Une vérification des pages est déjà en cours : attendez sa fin.' => 'Er loopt al een paginacontrole: wacht tot ze klaar is.',
     'Vérification des pages Facebook liées' => 'Controle van de gekoppelde Facebook-pagina\'s',
     'Écarts : %s' => 'Afwijkingen: %s',
+    'Cette vérification a été interrompue : relancez-la.' => 'Deze controle is onderbroken: start ze opnieuw.',
 ];

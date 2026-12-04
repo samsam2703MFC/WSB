@@ -364,10 +364,11 @@ function wsm_ai_fb_post_ecrire(PDO $pdo, int $pageRef, array $post, array $c, in
  * Un passage sur les pages `ok` de la marque, pour la tâche $tacheId : au plus
  * WSM_AI_FB_LOT posts vérifiés au total, sans jamais dépasser $plafondUsd
  * (la réservation de la tâche, en USD). Les coûts réels (usd, tin, tout) sont
- * rendus à l'appelant, qui les facture.
+ * rendus à l'appelant, qui les facture. $battement (facultatif) est appelé à chaque
+ * page et tous les 5 posts : false = la tâche n'est plus en cours, arrêt 'interrompu'.
  * @return array{pages:array,usd:float,tin:int,tout:int,modele:string,arret:string}
  */
-function wsm_ai_fb_passage(PDO $pdo, array $firma, array $marque, int $tacheId, float $plafondUsd): array {
+function wsm_ai_fb_passage(PDO $pdo, array $firma, array $marque, int $tacheId, float $plafondUsd, ?callable $battement = null): array {
     $marqueId = (int) $marque['id'];
     $charte = wsm_ai_charte($pdo, $marqueId);
     $profil = wsm_ai_profil_resolu($pdo, $firma, 'classification');
@@ -382,6 +383,8 @@ function wsm_ai_fb_passage(PDO $pdo, array $firma, array $marque, int $tacheId, 
         $jeton = $page['jeton_clair'];
         $premier = $page['dernier_passage_at'] === null || $page['dernier_passage_at'] === '';
         $sauter = $premier || (int) ($page['reprise'] ?? 0) === 1;   // on saute les posts connus au lieu de s'y arrêter
+        $depuis = 0;
+        if ($battement !== null && $tot['arret'] === '' && !$battement()) $tot['arret'] = 'interrompu';   // le battement dit que la tâche n'est plus en cours : on s'arrête
         $res = ['nom' => (string) $page['nom'], 'verifies' => 0, 'conformes' => 0, 'hors_charte' => [], 'illisibles' => 0, 'restants' => 0, 'erreur' => ''];
         $erreurFatale = false; $examines = 0; $fini = false; $requetes = 0; $suite = null;
         // Les illisibles déjà connus : en passage suivant, on ne s'arrête au premier post vérifié qu'une fois ceux-là retrouvés (ou le fil épuisé).
@@ -438,6 +441,7 @@ function wsm_ai_fb_passage(PDO $pdo, array $firma, array $marque, int $tacheId, 
                 $res['verifies']++;
                 if ($c['verdict'] === 'conforme') $res['conformes']++;
                 elseif ($c['verdict'] === 'illisible') $res['illisibles']++;
+                if ($battement !== null && ++$depuis >= 5) { $depuis = 0; if ($tot['arret'] === '' && !$battement()) $tot['arret'] = 'interrompu'; }
             }
             if ($fini) break;
             $suite = is_string($g['json']['paging']['next'] ?? null) && $g['json']['paging']['next'] !== '' ? $g['json']['paging']['next'] : null;
@@ -461,9 +465,9 @@ function wsm_ai_fb_passage(PDO $pdo, array $firma, array $marque, int $tacheId, 
 //  La fonction « verifier-pages » du community manager (moteur de tâches)
 // ---------------------------------------------------------------------------
 
-/** Les crédits à réserver pour un lot : l'estimation d'un post (wsm_ai_fb_cout_post) × WSM_AI_FB_LOT. */
-function wsm_ai_fb_estime_credits(PDO $pdo, array $profil): int {
-    return max(1, (int) ceil(wsm_ai_fb_cout_post($profil) * WSM_AI_FB_LOT / max(0.0001, wsm_ai_param($pdo, 'credit_usd'))));
+/** Les crédits à réserver pour $posts posts (un lot par défaut) : l'estimation d'un post (wsm_ai_fb_cout_post) × $posts. */
+function wsm_ai_fb_estime_credits(PDO $pdo, array $profil, int $posts = WSM_AI_FB_LOT): int {
+    return max(1, (int) ceil(wsm_ai_fb_cout_post($profil) * $posts / max(0.0001, wsm_ai_param($pdo, 'credit_usd'))));
 }
 
 /** Une charte sans aucun contenu : rien à comparer, la vérification n'aurait pas de sens. */
@@ -530,13 +534,40 @@ function wsm_ai_fb_extrait(array $row): string {
     return mb_substr(trim(preg_replace('/\s+/u', ' ', wsm_ai_fb_masquer((string) ($row['extrait'] ?? ''))) ?? ''), 0, 280);
 }
 
-/** Le rapport d'exemple du mode démonstration : aucune lecture Facebook, aucun modèle, aucun appel de suppression. */
-function wsm_ai_fb_demo(): string {
+/**
+ * Le rapport d'exemple du mode démonstration (aucune lecture Facebook, aucun modèle) et UNE proposition d'exemple,
+ * de la même forme que les vraies mais marquée args.demo = true (page_ref 0, post_id 'demo', aucune ligne wsm_ai_posts_fb).
+ * L'approuver ne doit rien appeler : à l'exécution, un appel 'demo' est refusé comme démonstration.
+ * @return array{0:string,1:array}
+ */
+function wsm_ai_fb_demo(): array {
     $p = ['pages' => [0 => ['nom' => wsm_ai_t('Page d\'exemple'), 'verifies' => 12, 'conformes' => 11, 'illisibles' => 0, 'restants' => 0, 'erreur' => '',
-                            'hors_charte' => [['id' => 0, 'lien' => 'https://www.facebook.com/', 'extrait' => wsm_ai_t('Exemple de post hors charte : tout est GRATUIT aujourd\'hui !!!'),
+                            'hors_charte' => [['id' => 0, 'lien' => '', 'extrait' => wsm_ai_t('Exemple de post hors charte : tout est GRATUIT aujourd\'hui !!!'),
                                                'ecarts_json' => json_encode([wsm_ai_t('Mot à éviter : gratuit'), wsm_ai_t('Ton trop promotionnel')], JSON_UNESCAPED_UNICODE), 'image_ignoree' => 0]]]],
           'arret' => ''];
-    return wsm_ai_fb_rapport($p, [0 => true], 0, true);
+    $r = $p['pages'][0]['hors_charte'][0];
+    $appel = ['api_id' => 0, 'api' => 'Facebook · ' . $p['pages'][0]['nom'], 'op' => 'fb_supprimer', 'methode' => 'DELETE', 'chemin' => '/demo',
+              'args' => ['page_ref' => 0, 'post_id' => 'demo', 'lien' => '', 'extrait' => wsm_ai_fb_extrait($r), 'ecarts' => json_decode($r['ecarts_json'], true), 'demo' => true]];
+    return [wsm_ai_fb_rapport($p, [0 => true], 0, true), $appel];
+}
+
+/**
+ * Les posts proposés par des tâches « verifier-pages » dont la proposition ne sera jamais décidée (expirée, annulée) :
+ * retrait 'propose' remis à '', pour qu'une vérification ultérieure les repropose. Appelée AVANT le passage de la
+ * tâche à « annulee ». $cond : condition SQL sur wsm_ai_taches (liée par $params). Les appels de démonstration sont ignorés.
+ */
+function wsm_ai_fb_proposition_rendre(PDO $pdo, string $cond, array $params): void {
+    try {
+        $st = $pdo->prepare("SELECT action_json FROM wsm_ai_taches WHERE fonction = 'verifier-pages' AND action_statut = 'a_valider' AND ($cond)");
+        $st->execute($params);
+        $u = $pdo->prepare("UPDATE wsm_ai_posts_fb SET retrait = '' WHERE page_ref = ? AND post_id = ? AND retrait = 'propose'");
+        foreach ($st->fetchAll(PDO::FETCH_COLUMN) ?: [] as $json) {
+            foreach ((array) (json_decode((string) $json, true)['appels'] ?? []) as $a) {
+                if (($a['op'] ?? '') !== 'fb_supprimer' || !empty($a['args']['demo']) || (int) ($a['args']['page_ref'] ?? 0) <= 0) continue;
+                $u->execute([(int) $a['args']['page_ref'], (string) $a['args']['post_id']]);
+            }
+        }
+    } catch (Throwable $e) { /* le nettoyage ne bloque jamais l'expiration */ }
 }
 
 /**
@@ -553,20 +584,30 @@ function wsm_ai_fb_tache_executer(PDO $pdo, array $t, array $firma, array $poste
         $echec = function (string $msg, array $set = []) use ($finir) { $finir('echouee', ['erreur' => $msg] + $set); return [false, $msg]; };
         $reel = $t['mode'] === 'claude' && wsm_ai_cle() !== '' && empty($t['test']);
         if (!$reel) {
+            // Comme les autres tâches démo : un crédit ; un test reste un aperçu, une démo normale attend la validation (qui n'appelle rien).
             try {
+                [$rapport, $appel] = wsm_ai_fb_demo();
                 wsm_ai_conso_ajouter($pdo, (int) $firma['id'], (string) $poste['agent_kod'], 'démonstration', 1, 0, 0, 0);
-                $finir('terminee', ['resultat' => wsm_ai_fb_demo(), 'references_json' => '[]', 'manque_json' => '[]', 'action_json' => '', 'action_statut' => '',
-                                    'credits' => 1, 'tokens_in' => 0, 'tokens_out' => 0, 'cout_micro' => 0, 'modele' => 'démonstration', 'mode' => 'demo']);
+                $test = !empty($t['test']);
+                $finir($test ? 'terminee' : 'a_valider', ['resultat' => $rapport, 'references_json' => '[]', 'manque_json' => '[]',
+                       'action_json' => json_encode(['type' => 'aucune', 'destinataire' => '', 'objet' => '', 'contenu' => '', 'appels' => [$appel], 'trace' => []], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                       'action_statut' => $test ? 'apercu' : 'a_valider', 'credits' => 1, 'tokens_in' => 0, 'tokens_out' => 0, 'cout_micro' => 0, 'modele' => 'démonstration', 'mode' => 'demo']
+                       + ($test ? [] : ['a_valider_at' => wsm_ai_maintenant()]));
             } catch (Throwable $e) { return $echec(wsm_ai_t('La vérification a échoué : relancez-la.')); }
             if (!empty($t['test'])) $pdo->prepare("UPDATE wsm_ai_postes SET test_ok_at = ?, updated_at = ? WHERE id = ?")->execute([wsm_ai_maintenant(), wsm_ai_maintenant(), (int) $poste['id']]);
-            return [true, wsm_ai_t('Résultat prêt.')];
+            return [true, empty($t['test']) ? wsm_ai_t('Résultat prêt : une action attend votre validation.') : wsm_ai_t('Résultat prêt.')];
         }
         // La marque vient du client, jamais de la demande ; il doit en être propriétaire.
         $marque = wsm_ai_marque_de($pdo, $firma);
         if (!$marque || !wsm_ai_marque_proprietaire($marque, $firma)) return $echec(wsm_ai_t('Réservé au propriétaire de la marque.'));
         $plafondUsd = ((int) $t['credits_reserves'] + wsm_ai_grosze_en_credits($pdo, (int) $t['solde_reserve'])) * wsm_ai_param($pdo, 'credit_usd');
         try {
-            $r = wsm_ai_fb_passage($pdo, $firma, $marque, (int) $t['id'], $plafondUsd);
+            $battre = function () use ($pdo, $t): bool {   // le nettoyage des tâches interrompues lit updated_at : une exécution vivante la rafraîchit
+                $u = $pdo->prepare("UPDATE wsm_ai_taches SET updated_at = ? WHERE id = ? AND statut = 'en_cours'");
+                $u->execute([wsm_ai_maintenant(), (int) $t['id']]);
+                return $u->rowCount() === 1;
+            };
+            $r = wsm_ai_fb_passage($pdo, $firma, $marque, (int) $t['id'], $plafondUsd, $battre);
         } catch (Throwable $e) {
             return $echec(wsm_ai_t('La vérification a échoué : relancez-la.'));   // le coût engagé avant l'incident n'est pas connu : rien n'est facturé
         }
@@ -595,9 +636,17 @@ function wsm_ai_fb_tache_executer(PDO $pdo, array $t, array $firma, array $poste
                 foreach (array_keys($proposes) as $pid) $m->execute([$pid]);
                 $set += ['action_json' => json_encode(['type' => 'aucune', 'destinataire' => '', 'objet' => '', 'contenu' => '', 'appels' => $appels, 'trace' => []], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                          'action_statut' => 'a_valider', 'a_valider_at' => wsm_ai_maintenant()];
-                $finir('a_valider', $set);
+                $change = $finir('a_valider', $set);
             } else {
-                $finir('terminee', $set + ['action_json' => '', 'action_statut' => '']);
+                $change = $finir('terminee', $set + ['action_json' => '', 'action_statut' => '']);
+            }
+            if ($change !== 1) {
+                // Le nettoyage des tâches interrompues est passé avant : il a déjà échoué la tâche et rendu la réservation (sans rien facturer).
+                // Aucune proposition orpheline ; le coût réel, déjà réglé une seule fois ci-dessus, est reporté sur la ligne pour rester cohérent avec la consommation.
+                $pdo->rollBack();
+                $pdo->prepare("UPDATE wsm_ai_taches SET credits = ?, tokens_in = ?, tokens_out = ?, cout_micro = ?, modele = ? WHERE id = ?")
+                    ->execute([$compta['credits'], $compta['tokens_in'], $compta['tokens_out'], $compta['cout_micro'], $compta['modele'], (int) $t['id']]);
+                return [false, wsm_ai_t('Cette vérification a été interrompue : relancez-la.')];
             }
             $pdo->commit();
         } catch (Throwable $e) {

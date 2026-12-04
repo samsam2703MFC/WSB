@@ -1598,4 +1598,5 @@ The Trooper team',
     'Une vérification des pages est déjà en cours : attendez sa fin.' => 'A page check is already running: wait for it to finish.',
     'Vérification des pages Facebook liées' => 'Check of the linked Facebook pages',
     'Écarts : %s' => 'Issues: %s',
+    'Cette vérification a été interrompue : relancez-la.' => 'This check was interrupted: run it again.',
 ];

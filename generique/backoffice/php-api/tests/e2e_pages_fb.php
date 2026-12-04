@@ -748,7 +748,7 @@ $modReq = []; $vHttp = [];
 wsm_ai_tache_executer($pdo, $tid);
 $tt = wsm_ai_tache($pdo, $vFirmaId, $tid);
 ok('démo : aucun appel Graph ni modèle', $od && $modReq === [] && $vHttp === [], [count($modReq), count($vHttp)]);
-ok('démo : rapport marqué démonstration, terminée, aucune suppression possible', $tt['mode'] === 'demo' && $tt['statut'] === 'terminee' && (string) $tt['action_json'] === '' && str_contains($tt['resultat'], 'Démonstration') && str_contains($tt['resultat'], 'aucune suppression n\'est possible'), $tt['resultat']);
+ok('démo : rapport marqué démonstration, à valider avec un appel d\'exemple', $tt['mode'] === 'demo' && $tt['statut'] === 'a_valider' && (string) $tt['action_json'] !== '' && str_contains($tt['resultat'], 'Démonstration') && str_contains($tt['resultat'], 'aucune suppression n\'est possible'), $tt['resultat']);
 ok('démo : aucun post suivi', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb")->fetchColumn() === 0);
 $pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 0 WHERE id = ?")->execute([$vFirmaId]);
 
@@ -783,6 +783,131 @@ wsm_ai_tache_executer($pdo, $tid);
 $tt = wsm_ai_tache($pdo, $vFirmaId, $tid);
 ok('plus propriétaire à l\'exécution : échouée, aucun appel Graph', $tt['statut'] === 'echouee' && $vHttp === [], $tt['statut']);
 $pdo->prepare("UPDATE wsm_ai_marques SET proprietaire_firma_id = ? WHERE id = ?")->execute([$vFirmaId, $vMarque]);
+
+// ---- 8. tour de correction 1 : réservation bornée, démo, tâche concurrente, expiration ----
+echo "\n-- 8. correctifs du tour 1 --\n";
+$reset8 = function () use ($pdo) { $pdo->exec("DELETE FROM wsm_ai_posts_fb; UPDATE wsm_ai_pages_fb SET dernier_passage_at = NULL, reprise = 0, statut = 'ok', erreur = ''"); };
+$BADREP = [200, ['model' => 'claude-opus-5-5', 'content' => [['type' => 'text', 'text' => json_encode(['conforme' => false, 'ecarts' => ['Ecart un']])]], 'usage' => ['input_tokens' => 3000, 'output_tokens' => 2000]]];
+$vFirma = wsm_ai_firma($pdo, $vFirmaId);
+$poste6 = $cmPoste();
+$budgetDe = fn(int $reste) => $pdo->prepare("UPDATE wsm_ai_postes SET budget_client = ? WHERE id = ?")->execute([wsm_ai_budget($pdo, $vFirma, $cmPoste())['utilise'] + $reste, (int) $poste6['id']]);
+
+// 1. réservation bornée : crédits pour 3 posts (2,6 crédits le post : 3 posts = 8 crédits, 4 = 11)
+$reset8();
+$vGraph = ['5001' => vposts(6, '5001', array_fill(1, 6, 'BADPOST ')), '5002' => []];
+$budgetDe(8);
+[$o, $m, $tid] = wsm_ai_tache_creer($pdo, $vFirma, $cmPoste(), $moi6, 'verifier-pages', 'Vérifie mes pages Facebook');
+$tt = $pdo->query("SELECT * FROM wsm_ai_taches WHERE id = " . (int) $tid)->fetch();
+ok('réservation bornée : créée avec 8 crédits (3 posts) au lieu du refus', $o && (int) $tt['credits_reserves'] === 8, [$o, $m, $tt['credits_reserves'] ?? null]);
+$modReq = []; $modRep = null;
+wsm_ai_tache_executer($pdo, $tid);
+$tt = wsm_ai_tache($pdo, $vFirmaId, $tid);
+ok('réservation bornée : 3 posts vérifiés, arrêt budget, 3 restants', count($modReq) === 3 && str_contains($tt['resultat'], '3 post(s) restent à vérifier') && str_contains($tt['resultat'], 'Le budget réservé') && (int) $tt['credits'] <= 8 && $tt['statut'] === 'a_valider', [count($modReq), $tt['credits']]);
+$reset8();
+$budgetDe(2);   // moins qu'un post (2,6 crédits)
+[$o, $m] = wsm_ai_tache_creer($pdo, $vFirma, $cmPoste(), $moi6, 'verifier-pages', 'Vérifie mes pages Facebook');
+ok('même un post n\'est pas couvert : refus habituel', !$o && str_contains($m, 'Crédits insuffisants'), $m);
+$budgetDe(100000);
+[$o, , $tid] = wsm_ai_tache_creer($pdo, $vFirma, $cmPoste(), $moi6, 'verifier-pages', 'Vérifie mes pages Facebook');
+ok('budget large : le lot complet de 25 posts est réservé', $o && (int) $pdo->query("SELECT credits_reserves FROM wsm_ai_taches WHERE id = $tid")->fetchColumn() === $est6);
+$pdo->prepare("UPDATE wsm_ai_taches SET statut = 'annulee', credits_reserves = 0 WHERE id = ?")->execute([$tid]);
+$pdo->prepare("UPDATE wsm_ai_postes SET budget_client = 0 WHERE id = ?")->execute([(int) $poste6['id']]);
+
+// 2 et 5. démo : une proposition d'exemple (demo), une réservation d'un crédit ; test : aperçu, un crédit
+$reset8();
+$pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 1 WHERE id = ?")->execute([$vFirmaId]);
+$vFirmaD = wsm_ai_firma($pdo, $vFirmaId);
+$modReq = []; $vHttp = [];
+[$od, , $tid] = wsm_ai_tache_creer($pdo, $vFirmaD, $cmPoste(), $moi6, 'verifier-pages', 'Vérifie mes pages Facebook');
+ok('démo : réservation d\'un crédit, comme les autres tâches démo', $od && (int) $pdo->query("SELECT credits_reserves FROM wsm_ai_taches WHERE id = $tid")->fetchColumn() === 1);
+wsm_ai_tache_executer($pdo, $tid);
+$tt = wsm_ai_tache($pdo, $vFirmaId, $tid);
+$ap = json_decode((string) $tt['action_json'], true)['appels'] ?? [];
+ok('démo : à valider avec UN appel d\'exemple marqué demo', $tt['statut'] === 'a_valider' && $tt['action_statut'] === 'a_valider' && !empty($tt['a_valider_at']) && count($ap) === 1
+    && $ap[0]['op'] === 'fb_supprimer' && $ap[0]['methode'] === 'DELETE' && $ap[0]['args']['page_ref'] === 0 && $ap[0]['args']['post_id'] === 'demo' && $ap[0]['args']['lien'] === '' && $ap[0]['args']['demo'] === true
+    && $ap[0]['args']['extrait'] !== '' && $ap[0]['args']['ecarts'] !== [], $ap);
+ok('démo : ni Graph, ni modèle, ni ligne de post', $modReq === [] && $vHttp === [] && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb")->fetchColumn() === 0 && (int) $tt['credits_reserves'] === 0);
+$pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 0 WHERE id = ?")->execute([$vVFx = $vFirmaId]);
+$vFirma = wsm_ai_firma($pdo, $vFirmaId);
+[$ot, , $tidT] = wsm_ai_tache_creer($pdo, $vFirma, $cmPoste(), $moi6, 'verifier-pages', 'Test des pages', ['test' => true]);
+ok('test : réservation d\'un crédit (chemin démo)', $ot && (int) $pdo->query("SELECT credits_reserves FROM wsm_ai_taches WHERE id = $tidT")->fetchColumn() === 1);
+wsm_ai_tache_executer($pdo, $tidT);
+$tt = wsm_ai_tache($pdo, $vFirmaId, $tidT);
+ok('test : démo en aperçu, aucun appel Graph ni modèle', $tt['mode'] === 'demo' && $tt['statut'] === 'terminee' && $tt['action_statut'] === 'apercu' && $modReq === [] && $vHttp === []);
+
+// 3. le nettoyage des tâches interrompues passe en cours de route
+$reset8();
+$vGraph = ['5001' => vposts(3, '5001', array_fill(1, 3, 'BADPOST ')), '5002' => []];
+[, , $tid] = wsm_ai_tache_creer($pdo, $vFirma, $cmPoste(), $moi6, 'verifier-pages', 'Vérifie mes pages Facebook');
+$avant8 = (int) $pdo->query("SELECT COALESCE(SUM(credits),0) FROM wsm_ai_conso WHERE firma_id = $vFirmaId")->fetchColumn();
+$modRep = function (array $b) use ($pdo, $tid, $BADREP) {
+    $pdo->prepare("UPDATE wsm_ai_taches SET statut = 'echouee', credits_reserves = 0, solde_reserve = 0, erreur = 'Tâche interrompue avant la fin : relancez-la.' WHERE id = ? AND statut = 'en_cours'")->execute([$tid]);
+    return $BADREP;
+};
+[$or] = wsm_ai_tache_executer($pdo, $tid);
+$tt = wsm_ai_tache($pdo, $vFirmaId, $tid);
+$delta = (int) $pdo->query("SELECT COALESCE(SUM(credits),0) FROM wsm_ai_conso WHERE firma_id = $vFirmaId")->fetchColumn() - $avant8;
+ok('nettoyage en cours de route : la tâche reste échouée, aucune proposition ni action', !$or && $tt['statut'] === 'echouee' && (string) $tt['action_json'] === '' && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb WHERE retrait = 'propose'")->fetchColumn() === 0, $tt['statut']);
+ok('nettoyage : coût réglé une seule fois, la ligne le reflète, réservation déjà rendue', $delta > 0 && $delta === (int) $tt['credits'] && (int) $tt['credits_reserves'] === 0, [$delta, $tt['credits']]);
+ok('nettoyage : les posts vérifiés restent à proposer plus tard', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb WHERE verdict = 'non_conforme' AND retrait = ''")->fetchColumn() >= 1);
+// le battement : arrêt dès le prochain battement (5 posts), et updated_at rafraîchi
+$reset8();
+$vGraph = ['5001' => vposts(12, '5001', array_fill(1, 12, 'BADPOST ')), '5002' => []];
+[, , $tid] = wsm_ai_tache_creer($pdo, $vFirma, $cmPoste(), $moi6, 'verifier-pages', 'Vérifie mes pages Facebook');
+$modReq = [];
+$modRep = function (array $b) use ($pdo, $tid, $BADREP, &$modReq) {
+    if (count($modReq) === 1) $pdo->prepare("UPDATE wsm_ai_taches SET statut = 'echouee', credits_reserves = 0, solde_reserve = 0 WHERE id = ? AND statut = 'en_cours'")->execute([$tid]);
+    return $BADREP;
+};
+wsm_ai_tache_executer($pdo, $tid);
+ok('battement : une tâche nettoyée arrête le passage au plus tard au 5e post', count($modReq) === 5 && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb WHERE retrait = 'propose'")->fetchColumn() === 0, count($modReq));
+$reset8();
+[, , $tid] = wsm_ai_tache_creer($pdo, $vFirma, $cmPoste(), $moi6, 'verifier-pages', 'Vérifie mes pages Facebook');
+$vieux = wsm_ai_maintenant(time() - 1200);
+$pdo->prepare("UPDATE wsm_ai_taches SET updated_at = ? WHERE id = ?")->execute([$vieux, $tid]);
+$vu = null; $modReq = [];
+$modRep = function (array $b) use ($pdo, $tid, $BADREP, &$modReq, &$vu) {
+    if (count($modReq) === 7) $vu = (string) $pdo->query("SELECT updated_at FROM wsm_ai_taches WHERE id = $tid")->fetchColumn();
+    return $BADREP;
+};
+wsm_ai_tache_executer($pdo, $tid);
+ok('battement : updated_at rafraîchi pendant une exécution longue', $vu !== null && $vu > $vieux, [$vu, $vieux]);
+$modRep = null;
+
+// 4. une proposition expirée ou annulée rend ses posts
+$mk8 = function () use ($pdo, $vFirma, $cmPoste, $moi6, &$vGraph, $reset8) {
+    $reset8();
+    $vGraph = ['5001' => vposts(4, '5001', [2 => 'BADPOST ', 3 => 'BADPOST ']), '5002' => []];
+    [, , $tid] = wsm_ai_tache_creer($pdo, $vFirma, $cmPoste(), $moi6, 'verifier-pages', 'Vérifie mes pages Facebook');
+    wsm_ai_tache_executer($pdo, $tid);
+    return $tid;
+};
+$nProp8 = fn() => (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb WHERE retrait = 'propose'")->fetchColumn();
+$tid = $mk8();
+ok('avant expiration : 2 posts proposés', $nProp8() === 2);
+$pdo->prepare("UPDATE wsm_ai_taches SET updated_at = ? WHERE id = ?")->execute([wsm_ai_maintenant(time() - 10 * 86400), $tid]);
+wsm_ai_zegar($pdo, time());
+ok('zegar : validation expirée, les posts redeviennent proposables', wsm_ai_tache($pdo, $vFirmaId, $tid)['statut'] === 'annulee' && $nProp8() === 0 && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_posts_fb WHERE verdict = 'non_conforme' AND retrait = ''")->fetchColumn() === 2);
+[, , $tid2] = wsm_ai_tache_creer($pdo, $vFirma, $cmPoste(), $moi6, 'verifier-pages', 'Vérifie mes pages Facebook');
+wsm_ai_tache_executer($pdo, $tid2);
+$ap = json_decode((string) wsm_ai_tache($pdo, $vFirmaId, $tid2)['action_json'], true)['appels'] ?? [];
+ok('une vérification suivante les repropose', count($ap) === 2 && $nProp8() === 2);
+$tid = $tid2;
+$pdo->prepare("UPDATE wsm_ai_taches SET updated_at = ? WHERE id = ?")->execute([wsm_ai_maintenant(time() - 10 * 86400), $tid]);
+[$ov, $mv] = wsm_ai_valider($pdo, $vFirma, $moi6, $tid, 'approuver');
+ok('valider : validation expirée, les posts redeviennent proposables', !$ov && wsm_ai_tache($pdo, $vFirmaId, $tid)['statut'] === 'annulee' && $nProp8() === 0, $mv);
+$tid = $mk8();
+wsm_ai_fin_acces($pdo, $vFirmaId, wsm_ai_maintenant());
+ok('fin d\'accès : proposition annulée, posts rendus', wsm_ai_tache($pdo, $vFirmaId, $tid)['statut'] === 'annulee' && $nProp8() === 0);
+$reset8();
+$pdo->prepare("INSERT INTO wsm_ai_posts_fb (page_ref, post_id, lien, extrait, verdict, ecarts_json, retrait) VALUES (?, 'autre', '', '', 'non_conforme', '[]', 'propose')")->execute([$pA]);
+$pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 1 WHERE id = ?")->execute([$vFirmaId]);
+[, , $tid] = wsm_ai_tache_creer($pdo, wsm_ai_firma($pdo, $vFirmaId), $cmPoste(), $moi6, 'verifier-pages', 'Vérifie mes pages Facebook');
+wsm_ai_tache_executer($pdo, $tid);
+$pdo->prepare("UPDATE wsm_ai_firmy SET mode_demo = 0 WHERE id = ?")->execute([$vFirmaId]);
+$pdo->prepare("UPDATE wsm_ai_taches SET updated_at = ? WHERE id = ?")->execute([wsm_ai_maintenant(time() - 10 * 86400), $tid]);
+wsm_ai_zegar($pdo, time());
+ok('l\'expiration d\'une démo ne touche à aucun post', wsm_ai_tache($pdo, $vFirmaId, $tid)['statut'] === 'annulee' && $nProp8() === 1);
 
 echo "\n" . ($fail === 0 ? "OK" : "ÉCHEC") . " : $pass réussis, $fail en échec\n";
 exit($fail === 0 ? 0 : 1);

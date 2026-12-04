@@ -1406,7 +1406,9 @@ function wsm_ai_tache_creer(PDO $pdo, array $firma, array $poste, array $membre,
         ? max(1, (int) ceil(((8000 * $profil['prix_in'] + $profil['max_tokens'] * $profil['prix_out']) / 1e6) / max(0.0001, wsm_ai_param($pdo, 'credit_usd'))))
         : 1;
     // Avec des API branchées, la tâche fait plusieurs allers-retours : on réserve davantage.
-    if ($fonction === 'verifier-pages') { if ($mode === 'claude') $estime = wsm_ai_fb_estime_credits($pdo, $profil); }   // un lot de posts, pas d'API du client
+    // verifier-pages : un lot de posts (borné plus bas par ce qui reste), pas d'API du client. En démonstration ou en test (chemin démo) : comme les autres tâches démo.
+    $lotFb = $fonction === 'verifier-pages' && $mode === 'claude' && !$test;
+    if ($fonction === 'verifier-pages') { if (!$lotFb) $estime = 1; }
     elseif ($mode === 'claude' && wsm_ai_apis_du_poste($pdo, (int) $firma['id'], (int) $poste['id'])) $estime *= 3;
     $now = wsm_ai_maintenant();
 
@@ -1424,6 +1426,13 @@ function wsm_ai_tache_creer(PDO $pdo, array $firma, array $poste, array $membre,
                 $pdo->rollBack();
                 return [false, wsm_ai_t('Une vérification des pages est déjà en cours : attendez sa fin.'), 0];
             }
+        }
+        if ($lotFb) {   // la réservation : un lot de WSM_AI_FB_LOT posts, ramené au nombre entier de posts que le reste du poste couvre (au moins un)
+            for ($n = WSM_AI_FB_LOT; $n >= 1; $n--) {
+                $estime = wsm_ai_fb_estime_credits($pdo, $profil, $n);
+                if (wsm_ai_couverture($pdo, $firma, $poste, $estime)['ok'] && !((int) $firma['budget_global'] > 0 && wsm_ai_conso_mois_firma($pdo, (int) $firma['id']) + $estime > (int) $firma['budget_global'])) break;
+            }
+            if ($n < 1) $estime = wsm_ai_fb_estime_credits($pdo, $profil, 1);   // pas même un post : le refus habituel (budget, solde, plafond)
         }
         $cv = wsm_ai_couverture($pdo, $firma, $poste, $estime);
         $plafondAtteint = (int) $firma['budget_global'] > 0 && wsm_ai_conso_mois_firma($pdo, (int) $firma['id']) + $estime > (int) $firma['budget_global'];
@@ -1593,12 +1602,14 @@ function wsm_ai_tache_executer(PDO $pdo, int $id): array {
     if (!$t || $t['statut'] !== 'en_cours') return [false, wsm_ai_t('Tâche introuvable ou déjà traitée.')];
     $firma = wsm_ai_firma($pdo, (int) $t['firma_id']);
     $poste = $firma ? wsm_ai_poste($pdo, (int) $firma['id'], (int) $t['poste_id']) : null;
-    $finir = function (string $statut, array $set = []) use ($pdo, $id): void {
+    $finir = function (string $statut, array $set = []) use ($pdo, $id): int {
         $cols = ['statut = ?', 'credits_reserves = 0', 'solde_reserve = 0', 'updated_at = ?'];
         $vals = [$statut, wsm_ai_maintenant()];
         foreach ($set as $k => $v) { $cols[] = "$k = ?"; $vals[] = $v; }
         $vals[] = $id;
-        $pdo->prepare("UPDATE wsm_ai_taches SET " . implode(', ', $cols) . " WHERE id = ? AND statut = 'en_cours'")->execute($vals);
+        $u = $pdo->prepare("UPDATE wsm_ai_taches SET " . implode(', ', $cols) . " WHERE id = ? AND statut = 'en_cours'");
+        $u->execute($vals);
+        return $u->rowCount();   // 0 : la tâche n'était plus en cours (nettoyage des tâches interrompues)
     };
     if (!$firma || !$poste || !$poste['agent']) { $finir('echouee', ['erreur' => wsm_ai_t('Agent ou entreprise introuvable.')]); return [false, wsm_ai_t('Agent introuvable.')]; }
     $e = wsm_ai_poste_etat($pdo, $firma, $poste);
@@ -1770,6 +1781,7 @@ function wsm_ai_valider(PDO $pdo, array $firma, array $membre, int $tacheId, str
     if ($t['action_statut'] !== 'a_valider') return [false, wsm_ai_t('Cette action a déjà été traitée.')];
     $exp = (int) wsm_ai_param($pdo, 'validation_heures');
     if (strtotime((string) $t['updated_at']) < time() - $exp * 3600) {
+        wsm_ai_fb_proposition_rendre($pdo, "id = ?", [$tacheId]);
         $pdo->prepare("UPDATE wsm_ai_taches SET action_statut = 'expiree', statut = 'annulee', updated_at = ? WHERE id = ? AND action_statut = 'a_valider'")
             ->execute([wsm_ai_maintenant(), $tacheId]);
         return [false, wsm_ai_t("Validation expirée (plus de %s heures) : rien n'a été envoyé.", $exp)];
@@ -2057,6 +2069,7 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
     }
     // 4. Validations expirées : rien ne part.
     $exp = wsm_ai_maintenant($now - (int) wsm_ai_param($pdo, 'validation_heures') * 3600);
+    wsm_ai_fb_proposition_rendre($pdo, "updated_at < ?", [$exp]);
     $u = $pdo->prepare("UPDATE wsm_ai_taches SET action_statut = 'expiree', statut = 'annulee', updated_at = ? WHERE action_statut = 'a_valider' AND updated_at < ?");
     $u->execute([$maint, $exp]);
     $n['validations_expirees'] = $u->rowCount();
@@ -2142,6 +2155,7 @@ function wsm_ai_fin_acces(PDO $pdo, int $firmaId, string $maint): void {
     $pdo->prepare("UPDATE wsm_ai_automatisations SET actif = 0, updated_at = ? WHERE firma_id = ? AND actif = 1")->execute([$maint, $firmaId]);
     $pdo->prepare("UPDATE wsm_ai_taches SET statut = 'annulee', erreur = 'Accès terminé avant le démarrage.', credits_reserves = 0, solde_reserve = 0, updated_at = ? WHERE firma_id = ? AND statut = 'en_attente'")
         ->execute([$maint, $firmaId]);
+    wsm_ai_fb_proposition_rendre($pdo, "firma_id = ?", [$firmaId]);
     $pdo->prepare("UPDATE wsm_ai_taches SET action_statut = 'expiree', statut = 'annulee', updated_at = ? WHERE firma_id = ? AND action_statut = 'a_valider'")->execute([$maint, $firmaId]);
 }
 

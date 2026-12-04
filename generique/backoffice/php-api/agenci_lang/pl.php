@@ -1598,4 +1598,5 @@ Zespół Trooper',
     'Une vérification des pages est déjà en cours : attendez sa fin.' => 'Weryfikacja stron jest już w toku: poczekaj na jej zakończenie.',
     'Vérification des pages Facebook liées' => 'Weryfikacja powiązanych stron na Facebooku',
     'Écarts : %s' => 'Niezgodności: %s',
+    'Cette vérification a été interrompue : relancez-la.' => 'Ta weryfikacja została przerwana: uruchom ją ponownie.',
 ];
