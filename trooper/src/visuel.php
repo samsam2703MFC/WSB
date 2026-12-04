@@ -63,6 +63,58 @@ function tr_polices_libres_fichiers(): array {
     return is_dir($d) ? array_values(array_filter(scandir($d) ?: [], fn($f) => preg_match('/\.(ttf|otf)$/i', $f) === 1 && is_file("$d/$f"))) : [];
 }
 
+/** Les familles d'un fichier de police (.ttf, .otf), lues dans sa table « name » (nameID 1, la famille, et 16, la famille
+ *  typographique ; Unicode et Windows en UTF-16BE, Mac en ASCII), sans fontconfig ; [] s'il est illisible. */
+function tr_police_familles(string $fichier): array {
+    $h = @fopen($fichier, 'rb');
+    if ($h === false) return [];
+    $lire = function (int $ou, int $combien) use ($h): string {
+        return $combien > 0 && fseek($h, $ou) === 0 ? (string) fread($h, $combien) : '';
+    };
+    $tete = $lire(0, 12);
+    $nom = '';
+    if (strlen($tete) === 12 && in_array(substr($tete, 0, 4), ["\x00\x01\x00\x00", 'OTTO', 'true'], true)) {
+        $n = min(unpack('n', $tete, 4)[1], 256);
+        $tables = $lire(12, 16 * $n);
+        for ($i = 0; $i + 16 <= strlen($tables); $i += 16) {
+            if (substr($tables, $i, 4) !== 'name') continue;
+            ['o' => $debut, 'l' => $long] = unpack('Nc/No/Nl', $tables, $i + 4);
+            $nom = $lire($debut, min($long, 1 << 20));
+            break;
+        }
+    }
+    fclose($h);
+    if (strlen($nom) < 6) return [];
+    ['c' => $nb, 'o' => $chaines] = unpack('nf/nc/no', $nom);
+    $familles = [];
+    for ($j = 0; $j < $nb && 6 + 12 * $j + 12 <= strlen($nom); $j++) {
+        ['p' => $plateforme, 'i' => $id, 'l' => $l, 'o' => $o] = unpack('np/ne/nla/ni/nl/no', $nom, 6 + 12 * $j);
+        if (!in_array($id, [1, 16], true)) continue;
+        $v = substr($nom, $chaines + $o, $l);
+        $v = in_array($plateforme, [0, 3], true) ? (string) mb_convert_encoding($v, 'UTF-8', 'UTF-16BE') : $v;
+        if (trim($v) !== '') $familles[] = trim($v);
+    }
+    return array_values(array_unique($familles));
+}
+
+/** Les familles que le rendu exige du dossier des polices libres (L2-R31) : chacune de TR_POLICES_LIBRES_FAMILLES et le
+ *  dernier recours (celle de sans-serif), et celles d'entre elles qu'aucun fichier du dossier ne porte (casse et
+ *  espaces ignorés) ; toutes quand le dossier manque ou est vide. Lu une fois par processus et par état du dossier. */
+function tr_polices_libres_absentes(): array {
+    static $vu = [];
+    $exigees = array_values(array_unique([...array_values(TR_POLICES_LIBRES_FAMILLES), TR_POLICES_LIBRES_FAMILLES['sans-serif']]));
+    $d = tr_polices_libres();
+    $fichiers = tr_polices_libres_fichiers();
+    $etat = $d . '|' . implode('|', array_map(fn($f) => $f . ':' . (int) @filesize("$d/$f") . ':' . (int) @filemtime("$d/$f"), $fichiers));
+    if (!isset($vu[$etat])) {
+        $norme = fn(string $f): string => strtolower(str_replace(' ', '', $f));
+        $la = [];
+        foreach ($fichiers as $f) foreach (tr_police_familles("$d/$f") as $fam) $la[$norme($fam)] = true;
+        $vu[$etat] = array_values(array_filter($exigees, fn($f) => !isset($la[$norme($f)])));
+    }
+    return $vu[$etat];
+}
+
 /** L'adresse du module Social public (le catalogue du design system, ses images) : le réglage ds_url de la connexion
  *  « social », sinon son adresse sans api/v1/social. '' sans connexion au Social. */
 function tr_ds_base(): string {
@@ -316,13 +368,18 @@ function tr_visuel_rendre(string $svg, ?string $logoFranchise = null, array $for
  * fonts.conf. Elle voit les polices de ce client (<donnees>/clients/<client>/polices, celles de son réglage
  * visuel.polices), puis les polices libres de la plateforme (tr_polices_libres, les mêmes pour tous), où mènent les
  * familles génériques et, en dernier recours, toute famille sans police ; ni les autres polices du système, ni celles
- * d'un autre client. Sans polices libres, le rendu est
- * refusé (un texte générique sortirait en carrés vides). Son cache est à elle (rendu/cache). Réécrite seulement quand
+ * d'un autre client. Sans polices libres, ou sans l'une des familles qu'elles doivent porter
+ * (tr_polices_libres_absentes), le rendu est refusé (un texte générique sortirait en carrés vides). Son cache est à elle (rendu/cache). Réécrite seulement quand
  * elle change, et d'un coup (un rendu en cours ne lit jamais un fichier à moitié écrit). Rend son chemin.
  */
 function tr_visuel_fontconfig(): string {
-    if (!tr_polices_libres_fichiers())
-        throw new RuntimeException('rendu des visuels indisponible : les polices libres de la plateforme manquent sur le serveur (paquet fonts-dejavu-core)');
+    // un dossier sans police, ou dont les fichiers ne portent pas chaque famille exigée (L2-R31 : la famille générique,
+    // ou le dernier recours, serait rendue par une autre police, ou en carrés vides)
+    $absentes = tr_polices_libres_absentes();
+    if ($absentes)
+        throw new RuntimeException('rendu des visuels indisponible : les polices libres de la plateforme manquent sur le serveur ('
+            . (tr_polices_libres_fichiers() ? (count($absentes) > 1 ? 'introuvables' : 'introuvable') . ' : ' . implode(', ', $absentes) . ' ; ' : '')
+            . 'paquet fonts-dejavu-core)');
     $rendu = tr_donnees('rendu');
     $dirs = [tr_donnees('polices'), tr_polices_libres()];
     $x = fn(string $v): string => htmlspecialchars($v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
@@ -412,10 +469,11 @@ function tr_visuel_essayer(array $in): array {
 
 /** L'essai du déploiement : le design system lu, les polices du client trouvées (un fichier déclaré qui manque est
  *  nommé), un visuel rendu, ses modèles rendus.
- *  Sans les polices libres de la plateforme, il ne rend rien et le dit (RuntimeException de tr_visuel_fontconfig). */
+ *  Sans les polices libres de la plateforme, ou sans l'une de leurs familles, il ne rend rien et le dit
+ *  (RuntimeException de tr_visuel_fontconfig). */
 function tr_visuel_essai(): string {
     $libres = count(tr_polices_libres_fichiers());
-    if ($libres === 0) tr_visuel_fontconfig();   // lève : les polices libres de la plateforme manquent
+    if ($libres === 0 || tr_polices_libres_absentes()) tr_visuel_fontconfig();   // lève : les polices libres (ou l'une de leurs familles) manquent
     $ds = tr_ds(true);
     $x = fn(string $v): string => htmlspecialchars($v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     $polices = array_column(tr_ds_polices(), 'famille');

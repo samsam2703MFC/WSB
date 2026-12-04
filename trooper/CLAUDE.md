@@ -366,8 +366,10 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   `fonts-dejavu-core`, installé par le Dockerfile et la CI ; `polices_libres` de la configuration pour un autre
   dossier ; les mêmes pour tous les clients), où mènent les familles génériques (`TR_POLICES_LIBRES_FAMILLES`) et, en dernier recours, toute famille sans
   police (DejaVu Sans, jamais une autre police du dossier : DejaVu Math TeX Gyre, Condensed…) ; jamais
-  les autres polices du système ni celles d'un autre client. Sans polices libres, le rendu est refusé et l'essai le
-  dit : un texte générique sortirait en carrés vides, sans erreur). Le PNG
+  les autres polices du système ni celles d'un autre client. Sans polices libres, ou quand leurs fichiers ne portent
+  pas chaque famille de `TR_POLICES_LIBRES_FAMILLES` et le dernier recours (`tr_polices_libres_absentes`, lues dans la
+  table « name » de chaque fichier, `tr_police_familles` ; L2-R31 : les familles introuvables sont nommées), le rendu
+  est refusé et l'essai le dit : un texte générique sortirait en carrés vides, sans erreur). Le PNG
   part au module Social en `data:` (écrit sous ses uploads/). L'essai, à la main : `worker.php visuel` (comme `diag`).
   **Le logo** (Sam : « le logo de la marque doit être l'officiel, et en fallback s'il n'y a pas le logo du
   franchisé ») : le visuel pose le logo officiel (`logo-clair` / `logo-fonce`, DS_LOGOS) ; sur la Page d'UN magasin qui a

@@ -85,8 +85,9 @@ d'abord (« Où sont les mots de passe », plus bas).
   plateforme (DejaVu, paquet `fonts-dejavu-core`, `/usr/share/fonts/truetype/dejavu` ; les mêmes pour tous les
   clients) : les familles génériques (sans-serif, serif, cursive) y mènent, et toute famille sans police (aucune
   font-family, un fichier manquant) à DejaVu Sans, jamais à une autre police du dossier (DejaVu Math TeX Gyre du
-  paquet `fonts-dejavu-extra`, par exemple). Sans elles, le rendu est refusé et
-  `worker.php visuel <client>` le dit.
+  paquet `fonts-dejavu-extra`, par exemple). Sans elles, ou sans DejaVu Sans ou DejaVu Serif dans le dossier (un
+  `polices_libres` qui mène à d'autres polices), le rendu est refusé et `worker.php visuel <client>` le dit, en nommant
+  les familles introuvables.
 - `.github/workflows/trooper.yml` : à chaque push qui touche `trooper/`, la suite des tests, l'image `trooper-web`
   construite (ses réglages PHP et ses extensions vérifiés) et `compose.yml` lu avec des variables d'essai ; sur `main`,
   et seulement si la variable GitHub `TROOPER_DOMAINE` existe, `wsm version $SHA` puis `wsm trooper $SHA

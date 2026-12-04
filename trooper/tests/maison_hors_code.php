@@ -330,6 +330,35 @@ ok('… la tâche « visuel » (worker.php visuel <client>) le rapporte aussi', 
 $rendre = $sansLibres("try { tr_visuel_rendre(" . var_export($svg('sans-serif'), true) . "); echo 'RENDU'; } catch (RuntimeException \$e) { echo \$e->getMessage(); }");
 ok('… et un visuel n\'est pas rendu (ni post, ni affiche) : le refus en clair', $rendre === $manque, $rendre);
 
+echo "\nUn dossier des polices libres sans les familles de DejaVu (L2-R31)\n";
+// Le dossier n'est pas vide, mais il ne tient ni DejaVu Sans (le dernier recours) ni DejaVu Serif : le rendu est refusé
+// comme sans polices libres, en nommant les familles absentes, et l'essai le dit.
+$autre = array_values(array_filter(['/usr/share/fonts/opentype/inter/Inter-Regular.otf', '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf',
+    '/usr/share/fonts/truetype/crosextra/Carlito-Regular.ttf'], 'is_file'))[0] ?? null;
+if ($autre === null) echo "  ~ SAUTÉ : aucune police libre autre que DejaVu ici (Inter, Liberation Sans, Carlito)\n";
+else {
+    $autreDir = "$tmp/libres-sans-dejavu";
+    @mkdir($autreDir, 0700, true);
+    copy($autre, "$autreDir/" . basename($autre));
+    file_put_contents("$tmp/config-sans-dejavu.php", '<?php return ' . var_export(['polices_libres' => $autreDir] + (require "$tmp/config.php"), true) . ";\n");
+    $sansDejavu = fn(string $php): string => trim((string) shell_exec('TROOPER_CONFIG=' . escapeshellarg("$tmp/config-sans-dejavu.php") . ' ' . escapeshellarg(PHP_BINARY)
+        . ' -r ' . escapeshellarg('require ' . var_export("$racine/src/tout.php", true) . '; tr_client_fixer(1); ' . $php) . ' 2>&1'));
+    $manqueFamilles = 'rendu des visuels indisponible : les polices libres de la plateforme manquent sur le serveur (introuvables : DejaVu Sans, DejaVu Serif ; paquet fonts-dejavu-core)';
+    $r = $sansDejavu("try { tr_visuel_rendre(" . var_export($svg('sans-serif'), true) . "); echo 'RENDU'; } catch (RuntimeException \$e) { echo \$e->getMessage(); }");
+    ok('un dossier qui ne tient que ' . basename($autre) . ' : le rendu est refusé, les familles absentes nommées', $r === $manqueFamilles, $r);
+    $essai = $sansDejavu("try { \$r = tr_visuel_essai(); echo 'RÉUSSI ', \$r; } catch (RuntimeException \$e) { echo \$e->getMessage(); }");
+    ok('… tr_visuel_essai le dit au lieu de se dire réussi', $essai === $manqueFamilles, $essai);
+    $tache = $sansDejavu("echo tr_tache('visuel');");
+    ok('… et la tâche « visuel » le rapporte', $tache === "visuels : $manqueFamilles", $tache);
+    // une seule famille manque (DejaVu Sans là, pas DejaVu Serif) : elle seule est nommée
+    if (is_file(TR_POLICES_LIBRES . '/DejaVuSans.ttf')) {
+        copy(TR_POLICES_LIBRES . '/DejaVuSans.ttf', "$autreDir/DejaVuSans.ttf");
+        $r = $sansDejavu("try { tr_visuel_fontconfig(); echo 'CONFIGURÉ'; } catch (RuntimeException \$e) { echo \$e->getMessage(); }");
+        ok('… DejaVu Sans posée, DejaVu Serif absente (serif, cursive) : refusé, elle seule nommée',
+            $r === 'rendu des visuels indisponible : les polices libres de la plateforme manquent sur le serveur (introuvable : DejaVu Serif ; paquet fonts-dejavu-core)', $r);
+    }
+}
+
 echo "\nUn dossier des polices libres qui tient d'autres familles\n";
 // Correctif 2 : sur le runner de la CI, le dossier de DejaVu tient aussi DejaVu Math TeX Gyre (paquet fonts-dejavu-extra),
 // que fontconfig choisissait pour une famille sans police (« sans », aucune font-family, une famille inconnue). Le cas est
