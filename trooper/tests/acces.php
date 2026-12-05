@@ -368,7 +368,7 @@ ok('… et un numéro d\'un seul client entre sans choisir', $c === 200 && ($j['
 
 echo "La page de connexion sans client, et le cookie d'un client suspendu (lot 2, tâche 6)\n";
 [$c, $j] = http('anonyme3', 'connexion.php');
-ok('sans session : la page de connexion dit « pas connecté », rien d\'autre (ni client, ni ouverture)', $c === 200 && $j === ['connecte' => false, 'moi' => null], "$c " . $json($j));
+ok('sans session : la page de connexion dit « pas connecté », rien d\'autre (ni client, ni ouverture)', $c === 200 && $j === ['connecte' => false, 'moi' => null, 'langue' => 'fr'], "$c " . $json($j));
 tr_q_brut("UPDATE ai_tro_clients SET statut = 'suspendu' WHERE id = ?", [$c2]);
 copy("$tmp/c-dir2", "$tmp/c-dir2-ailleurs");   // le même cookie resté, pour se connecter ailleurs
 [$cg, $jg] = http('dir2', 'connexion.php');

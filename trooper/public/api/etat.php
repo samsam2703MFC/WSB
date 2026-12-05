@@ -15,7 +15,7 @@ tr_api(function () {
             'jetons_github' => 0, 'sms' => ['cle' => false, 'source' => '', 'fin' => '', 'expediteur' => ''],
             'voix_el' => (function () { [$c] = tr_cle_elevenlabs(); return ['cle' => $c !== '', 'source' => '', 'voix' => $c !== '' ? tr_el_voix_choisie() : '']; })(),
             'derniere' => tr_question((int) tr_val('SELECT id FROM ai_tro_questions WHERE client_id = ? AND personne_id = ? ORDER BY id DESC LIMIT 1', [tr_client(), (int) $moi['id']])),
-            'moi' => tr_moi_public(), 'client' => ['nom' => tr_client_nom()]]);
+            'moi' => tr_moi_public(), 'client' => ['nom' => tr_client_nom()], 'langue' => tr_langue()]);
     }
     // Les rapports des postes à l'heure (src/rapports.php) : le cron du serveur s'en charge ; l'ouverture de Troop en secours.
     // L'accès support (lecture seule, src/exploitants.php) ne lance rien : ni rapports, ni synchronisation.
@@ -54,5 +54,6 @@ tr_api(function () {
         'derniere' => tr_question((int) tr_val("SELECT id FROM ai_tro_questions WHERE client_id = ? AND personne_id IN (SELECT id FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg') ORDER BY id DESC LIMIT 1", [$c, $c])),
         'moi' => tr_moi_public(),
         'client' => ['nom' => tr_client_nom()],   // le nom de l'entreprise (lot 2, tâche 7), pour la page
+        'langue' => tr_langue(),                   // la langue de l'écran (lot 3, Task 4) ; Troop parle toujours français
     ]);
 });

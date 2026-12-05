@@ -45,9 +45,11 @@ button { cursor: pointer; }
 /* En-tête : Troop (Vank, rubis), l'état, les trois onglets */
 .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px 6px; }
 .logo { font: 400 32px/1.2 var(--font-display); color: var(--color-primary); margin: 0; }
-.etat { display: inline-flex; align-items: center; gap: 7px; background: var(--color-surface); border-radius: var(--radius-pill); padding: 5px 12px; font-size: 12px; font-weight: 500; box-shadow: var(--ombre); }
-.etat i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: block; }
-.etat.ko i { background: var(--alerte); }
+/* Le bouton au nom de la personne (lot 3, Task 4, maquette roue-langue) : il ouvre ses réglages. Ni pilule ni pastille :
+   un coin de 8 px, l'état dit par la couleur du texte (la clé ou le serveur qui manque). */
+.etat { display: inline-flex; align-items: center; gap: 7px; background: var(--color-surface); border: 0; border-radius: var(--radius-md); padding: 6px 12px; font-size: 12px; font-weight: 500; color: var(--color-text); box-shadow: var(--ombre); max-width: 60%; }
+.etat > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.etat.ko { color: var(--alerte); }
 .mini { width: 40px; height: 45px; }
 .tabs { display: flex; margin: 8px 16px 4px; background: var(--color-background-secondary); border-radius: var(--radius-pill); padding: 4px; }
 .tabs button { flex: 1; border: 0; background: none; border-radius: var(--radius-pill); padding: 9px 0; font-weight: 500; font-size: 13.5px; color: var(--color-text-muted); display: inline-flex; justify-content: center; align-items: center; gap: 6px; }
@@ -372,7 +374,13 @@ textarea.zone { width: 100%; min-height: 90px; resize: vertical; margin-top: 8px
 .cx-liens button { background: none; border: 0; padding: 0; font: inherit; color: var(--cx-soft); text-decoration: underline; text-decoration-color: var(--cx-line-fort);
   text-underline-offset: 3px; cursor: pointer; }
 .cx-liens button:hover { color: var(--cx-ink); text-decoration-color: var(--cx-ink); }
-.cx-pied { margin-top: 18px; min-height: 24px; }   /* la place des langues (Task 4) */
+.cx-pied { margin-top: 18px; min-height: 24px; display: flex; justify-content: center; }
+/* Les langues de l'écran de connexion (Task 4) : FR PL EN NL sous la carte, la langue en cours sur fond de carte. */
+.langues { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--cx-r); background: var(--cx-page); }
+.langues a { text-align: center; padding: 2px 7px; border-radius: var(--cx-r); font-size: 11.5px; font-weight: 500; letter-spacing: .02em; color: var(--cx-soft); text-decoration: none; }
+.langues a:hover { color: var(--cx-ink); }
+.langues a[aria-current] { background: var(--cx-card); color: var(--cx-ink); box-shadow: 0 1px 2px rgba(27, 31, 75, .06), 0 1px 6px rgba(27, 31, 75, .06); }
+.langues a:focus-visible { outline: 2px solid var(--cx-ink); outline-offset: 2px; }
 .liste-comptes { display: flex; flex-direction: column; gap: 8px; }
 .cx .choix { width: 100%; text-align: left; font: inherit; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px;
   background: var(--cx-card); border: 1px solid var(--cx-line); border-radius: var(--cx-r); cursor: pointer; color: var(--cx-ink); }
@@ -386,6 +394,18 @@ textarea.zone { width: 100%; min-height: 90px; resize: vertical; margin-top: 8px
   .cx-page { padding-top: calc(28px + var(--safe-t)); }
   .cx { padding: 22px 18px 18px; }
 }
+
+/* La langue de la personne, dans ses réglages (Task 4, maquette roue-langue) : les quatre, chacune dans sa langue, une
+   case carrée (coin de 6 px) ; la langue choisie en gras, sa case pleine. */
+.langues-choix { display: flex; flex-direction: column; }
+.langue { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 11px 2px; background: none; border: 0;
+  border-bottom: 1px solid var(--color-border-tertiary); font-size: 15px; text-align: left; color: var(--color-text); }
+.langue .coche { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--color-border-secondary); display: grid; place-items: center;
+  color: #fff; font-size: 12px; font-weight: 700; flex: none; }
+.langue.on { font-weight: 600; }
+.langue.on .coche { background: var(--color-text); border-color: var(--color-text); }
+.langue.on .coche::after { content: '✓'; }
+.note-langue { font-size: 12px; color: var(--color-text-muted); margin: 8px 2px 0; }
 
 /* L'accès support (lot 3, Task 2) : l'exploitant regarde l'appli d'un client, en lecture seule (le serveur refuse toute
    écriture). Un bandeau fixe, ambre, qui ne se ferme pas. */

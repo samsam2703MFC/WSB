@@ -44,6 +44,11 @@ L'humeur de Troop colore le halo derrière lui.
   s'ouvre quand même et dit pourquoi.
 - **Le caractère** : accent standard (plus d'accent street), plus franc et cynique, réponses écrites courtes (3 à
   8 lignes) ; il crie de temps en temps quand quelque chose ne va pas.
+- **Les langues de l'écran** (lot 3) : français, polski, English, Nederlands. Avant la connexion, les liens FR PL EN NL
+  sous la carte (sinon la langue du navigateur) ; ensuite, Réglages → Langue (le bouton au nom de la personne, en
+  haut). Troop parle toujours français. Le texte français est la clé (`tr_t` / `t`), les traductions sont dans
+  `lang/<langue>.php` ; après un texte ajouté : `php bin/textes.php` (il refait `public/lang/*.json` et dit ce qui
+  manque).
 
 ## En ligne (consultant_BO)
 
@@ -474,6 +479,9 @@ public/voix.js                         voix (ElevenLabs ou navigateur, bouche sy
 public/trooper-robot.js, motions.css   le robot du design (v2, bouche paramétrique) ; metiers/, danses/ : les postes,
                                        les danses
 public/manifest.webmanifest, sw.js, troop-*.png   la PWA (manifeste, service worker, icônes)
+public/i18n.js, public/lang/*.json     les langues de l'écran : t(), le dictionnaire de la langue (produit par
+                                       bin/textes.php, commité)
+lang/pl.php, en.php, nl.php            les dictionnaires (texte français => traduction)
 public/admin/                          le back office (au dirigeant seul)
 public/console/                        la console de l'exploitant (lot 3) : clients, budget, accès support, plateforme
 public/api/*.php                       parler (flux), etat, accueil, questions, reglages, caractere, memoire, depots,
@@ -489,6 +497,7 @@ bin/worker.php                         un sous-agent, et les tâches : rapports 
 bin/connexion.php                      les connexions du groupe, saisies sur le serveur (sous www-data seulement)
 bin/plateforme.php                     les clients, les clés de la plateforme, les réglages d'un client (www-data)
 bin/exploitant.php                     les exploitants de la console : ajouter, retirer, liste (www-data)
+bin/textes.php                         relève les textes à traduire, écrit public/lang/*.json ; --verifier
 bin/deployer.sh, bin/sante.sh          le déploiement (wsm trooper) et sa vérification
 docker/                                l'image trooper-web, Apache, php.ini, cron, compose
 tests/*.php                            la suite (faux serveurs php -S sur 127.0.0.1, SQLite) ; outils_test.php et

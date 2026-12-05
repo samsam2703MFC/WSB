@@ -181,7 +181,8 @@ function tr_sms_code_demander(string $but, string $tel, string $ip, bool $appare
     tr_q('DELETE FROM ai_tro_sms_codes WHERE telephone = ? AND but = ?', [$tel, $but]);
     tr_inserer('ai_tro_sms_codes', ['telephone' => $tel, 'but' => $but, 'empreinte' => tr_sms_empreinte($but, $tel, $code), 'essais' => 0,
         'expire' => time() + TR_SMS_CODE_DUREE, 'ip' => mb_substr($ip, 0, 45), 'cree' => tr_maintenant()]);
-    $texte = sprintf('Trooper : votre code %s, valable 5 min', $code);
+    // Dans la langue de l'écran qui l'a demandé (le cookie trooper_langue de la page de connexion, T4-2).
+    $texte = tr_t('Trooper : votre code %s, valable 5 min', $code);
     // La ligne que les téléphones lisent pour remplir le code tout seuls (« @domaine #code ») : le domaine de la page.
     $hote = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
     if (preg_match('/^[a-z0-9.-]{3,100}$/', $hote) && str_contains($hote, '.')) $texte .= "\n\n@" . $hote . ' #' . $code;

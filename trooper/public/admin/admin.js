@@ -573,10 +573,10 @@
     humeur: (p, n) => `../metiers/trooper_M04-direction_${esc(p.code)}_${esc(p.id)}_H${n}-${esc(S.humeurs.slugs[n])}.svg`,
     // ce qu'il prend, lit, rend ; son échelle ; ses mots-clés (data-poste + data-poste-ok)
     champs(p) {
-      const t = (k, nom) => `<label>${nom}<textarea data-k="${k}" placeholder="${esc(p.defaut[k])}">${esc(p[k] === p.defaut[k] ? '' : p[k])}</textarea></label>`;
+      const champ = (k, nom) => `<label>${nom}<textarea data-k="${k}" placeholder="${esc(p.defaut[k])}">${esc(p[k] === p.defaut[k] ? '' : p[k])}</textarea></label>`;
       return `<div class="ligne"><input type="text" data-k="nom" value="${esc(p.nom)}" placeholder="${esc(p.defaut.nom)}" style="flex:1;font-weight:600">
           <label class="interrupteur"><input type="checkbox" data-k="actif" ${p.actif ? 'checked' : ''}>actif</label></div>
-        ${t('prend', 'Prend les questions sur')}${t('lit', 'Lit')}${t('compte', 'Rend compte de')}${t('echelle', 'Son échelle (très content → pas content du tout)')}
+        ${champ('prend', 'Prend les questions sur')}${champ('lit', 'Lit')}${champ('compte', 'Rend compte de')}${champ('echelle', 'Son échelle (très content → pas content du tout)')}
         <label>Mots-clés en plus (séparés par des virgules)<input type="text" data-k="mots" value="${esc(p.mots)}" placeholder="ex. inventaire, stock"></label>`;
     },
     rythme(p, sansBouton) {

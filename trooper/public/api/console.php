@@ -6,7 +6,8 @@
 //   POST {op: 'code', telephone}         → {message} : toujours le même (TR_SMS_MESSAGE), le code part après la réponse.
 //   POST {op: 'verifier', telephone, code} → {connecte, exploitant} et le cookie ; 401 sinon. Durée fixe (T1-7).
 //   POST {op: 'sortir'}                  → la session close, le cookie effacé.
-//   GET                                  → {connecte, exploitant} : la session du cookie, s'il y en a une.
+//   GET                                  → {connecte, exploitant, langue} : la session du cookie, s'il y en a une ; langue :
+//                                          celle de l'écran (le cookie trooper_langue, sinon le navigateur, src/langues.php).
 // Le reste demande la session (401 {connexion: true} sinon) :
 //   GET  op=clients                      → {clients, total_mois_eur} : sans budget, au-delà du budget, actifs, suspendus (T2-4).
 //   GET  op=client&id=                   → la page d'un client (404 : inconnu).
@@ -23,21 +24,21 @@ tr_api(function () {
     $poste = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
     $in = tr_entree();
     $op = (string) ($in['op'] ?? '');
-    $exploitant = static fn(?array $s) => ['connecte' => $s !== null, 'exploitant' => $s ? ['nom' => $s['nom']] : null];
+    $exploitant = static fn(?array $s) => ['connecte' => $s !== null, 'exploitant' => $s ? ['nom' => $s['nom']] : null, 'langue' => tr_langue()];
 
     // L'entrée : un code SMS, comme l'appli.
     if ($poste && $op === 'code') {
         $saisi = (string) ($in['telephone'] ?? '');
         $tel = tr_tel_normaliser($saisi);
-        if ($tel === '') tr_erreur(tr_tel_sans_indicatif($saisi) ? TR_TEL_SANS_INDICATIF : 'Numéro de portable illisible.', 422);
+        if ($tel === '') tr_erreur(tr_tel_sans_indicatif($saisi) ? tr_t(TR_TEL_SANS_INDICATIF) : tr_t('Numéro de portable illisible.'), 422);
         $ip = tr_ip_client();
-        tr_json_puis(['message' => TR_SMS_MESSAGE], fn() => tr_sms_code_demander('console', $tel, $ip, tr_appareil_reconnu($tel)));
+        tr_json_puis(['message' => tr_t(TR_SMS_MESSAGE)], fn() => tr_sms_code_demander('console', $tel, $ip, tr_appareil_reconnu($tel)));
     }
     if ($poste && $op === 'verifier') {
         $fin = microtime(true) + TR_SMS_VERIFIER_DUREE;
         $tel = tr_tel_normaliser((string) ($in['telephone'] ?? ''));
         $e = tr_sms_code_verifier('console', $tel, (string) ($in['code'] ?? ''), tr_ip_client()) ? tr_exploitant_du_tel($tel) : null;
-        if ($e === null) { tr_attendre_jusqua($fin); tr_erreur('Code faux ou expiré.', 401); }
+        if ($e === null) { tr_attendre_jusqua($fin); tr_erreur(tr_t('Code faux ou expiré.'), 401); }
         tr_console_ouvrir($e['id']);
         tr_attendre_jusqua($fin);
         tr_json(['connecte' => true, 'exploitant' => ['nom' => $e['nom']]]);
@@ -49,7 +50,7 @@ tr_api(function () {
     if ($s === null) tr_json(['erreur' => 'connexion exigée', 'connexion' => true], 401);
 
     $id = (int) ($in['id'] ?? 0);
-    $inconnu = static fn() => tr_erreur('client inconnu', 404);
+    $inconnu = static fn() => tr_erreur(tr_t('Client inconnu.'), 404);
     if (!$poste) {
         switch ($op) {
             case 'clients': {

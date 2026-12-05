@@ -17,6 +17,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="troop-180.png">
 <link rel="stylesheet" href="motions.css">
 <link rel="stylesheet" href="app.css">
+<script src="i18n.js" defer></script>
 <script src="trooper-robot.js" defer></script>
 <script src="voix.js" defer></script>
 <script src="graphique.js" defer></script>
@@ -26,7 +27,7 @@
 <div class="app">
   <header class="top">
     <h1 class="logo">Troop</h1>
-    <span class="etat" id="etat" role="status"><i></i><span>…</span></span>
+    <button class="etat" id="etat" type="button" aria-haspopup="dialog"><span>…</span></button>
     <div class="mini" id="mini" hidden></div>
   </header>
   <nav class="tabs" role="tablist" aria-label="Onglets">

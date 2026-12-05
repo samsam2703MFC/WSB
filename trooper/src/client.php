@@ -43,9 +43,6 @@ final class TrChampRefuse extends InvalidArgumentException {
     public function __construct(public readonly string $champ, string $message) { parent::__construct($message, 400); }
 }
 
-/** Les langues de Trooper (spec 5.2 ; la langue par défaut d'un client). La Task 4 (src/langues.php) la reprend. */
-const TR_LANGUES = ['fr' => 'Français', 'pl' => 'Polski', 'en' => 'English', 'nl' => 'Nederlands'];
-
 /** Les genres d'une société d'un client. */
 const TR_GENRES_SOCIETE = ['reseau', 'erp', 'autre'];
 
@@ -143,33 +140,33 @@ function tr_client_creer(string $nom, string $slug, string $telephone): int {
 function tr_client_nouveau(array $in): int {
     $texte = static fn($v): string => is_scalar($v) ? trim((string) $v) : '';
     $nom = $texte($in['nom'] ?? '');
-    if ($nom === '' || mb_strlen($nom) > 120) throw new TrChampRefuse('nom', 'Le nom du client : 1 à 120 caractères.');
+    if ($nom === '' || mb_strlen($nom) > 120) throw new TrChampRefuse('nom', tr_t('Le nom du client : 1 à 120 caractères.'));
     $slug = $texte($in['slug'] ?? '');
-    if (!tr_slug_valable($slug)) throw new TrChampRefuse('slug', 'Identifiant court : 2 à 40 minuscules, chiffres et tirets.');
+    if (!tr_slug_valable($slug)) throw new TrChampRefuse('slug', tr_t('Identifiant court : 2 à 40 minuscules, chiffres et tirets.'));
     $langue = $texte($in['langue_defaut'] ?? '');
-    if (!isset(TR_LANGUES[$langue])) throw new TrChampRefuse('langue_defaut', 'Langue par défaut : français, polski, english ou nederlands.');
+    if (!isset(TR_LANGUES[$langue])) throw new TrChampRefuse('langue_defaut', tr_t('Langue par défaut : Français, Polski, English ou Nederlands.'));
     $societes = [];
     foreach (is_array($in['societes'] ?? null) ? $in['societes'] : [] as $so) {
         $n = $texte(is_array($so) ? ($so['nom'] ?? '') : '');
         $g = $texte(is_array($so) ? ($so['genre'] ?? '') : '');
-        if ($n === '' || mb_strlen($n) > 120) throw new TrChampRefuse('societes', 'Chaque société a un nom (120 caractères au plus).');
-        if (!in_array($g, TR_GENRES_SOCIETE, true)) throw new TrChampRefuse('societes', 'Le genre d\'une société : réseau, ERP ou autre.');
+        if ($n === '' || mb_strlen($n) > 120) throw new TrChampRefuse('societes', tr_t('Chaque société a un nom (120 caractères au plus).'));
+        if (!in_array($g, TR_GENRES_SOCIETE, true)) throw new TrChampRefuse('societes', tr_t('Le genre d\'une société : réseau, ERP ou autre.'));
         $societes[] = ['nom' => $n, 'genre' => $g];
     }
-    if (!$societes) throw new TrChampRefuse('societes', 'Au moins une société.');
-    if (count($societes) > 30) throw new TrChampRefuse('societes', '30 sociétés au plus.');
+    if (!$societes) throw new TrChampRefuse('societes', tr_t('Au moins une société.'));
+    if (count($societes) > 30) throw new TrChampRefuse('societes', tr_t('30 sociétés au plus.'));
     $d = is_array($in['dirigeant'] ?? null) ? $in['dirigeant'] : [];
     $dNom = $texte($d['nom'] ?? '');
-    if ($dNom === '' || mb_strlen($dNom) > 120) throw new TrChampRefuse('dirigeant.nom', 'Le nom du dirigeant : 1 à 120 caractères.');
+    if ($dNom === '' || mb_strlen($dNom) > 120) throw new TrChampRefuse('dirigeant.nom', tr_t('Le nom du dirigeant : 1 à 120 caractères.'));
     $saisi = $texte($d['telephone'] ?? '');
     $tel = tr_telephone_normal($saisi);
-    if ($saisi === '') throw new TrChampRefuse('dirigeant.telephone', 'Le téléphone du dirigeant est obligatoire : il entre par un code SMS.');
-    if ($tel === '') throw new TrChampRefuse('dirigeant.telephone', tr_tel_sans_indicatif($saisi) ? TR_TEL_SANS_INDICATIF : 'Le téléphone du dirigeant est illisible.');
+    if ($saisi === '') throw new TrChampRefuse('dirigeant.telephone', tr_t('Le téléphone du dirigeant est obligatoire : il entre par un code SMS.'));
+    if ($tel === '') throw new TrChampRefuse('dirigeant.telephone', tr_tel_sans_indicatif($saisi) ? tr_t(TR_TEL_SANS_INDICATIF) : tr_t('Le téléphone du dirigeant est illisible.'));
     $email = tr_email_valider($d['email'] ?? '');
-    if ($email === null) throw new TrChampRefuse('dirigeant.email', 'Le courriel est illisible (il est facultatif).');
+    if ($email === null) throw new TrChampRefuse('dirigeant.email', tr_t('Le courriel est illisible (il est facultatif).'));
     $budget = tr_budget_mois_valider($in['budget_mois_eur'] ?? '');
-    if ($budget === null) throw new TrChampRefuse('budget_mois_eur', 'Le budget du mois : un montant en euros, plus de 0.');
-    if (tr_val_brut('SELECT id FROM ai_tro_clients WHERE slug = ?', [$slug]) !== null) throw new TrChampRefuse('slug', 'Cet identifiant court est déjà pris.');
+    if ($budget === null) throw new TrChampRefuse('budget_mois_eur', tr_t('Le budget du mois : un montant en euros, plus de 0.'));
+    if (tr_val_brut('SELECT id FROM ai_tro_clients WHERE slug = ?', [$slug]) !== null) throw new TrChampRefuse('slug', tr_t('Cet identifiant court est déjà pris.'));
     return tr_client_inserer(['nom' => $nom, 'slug' => $slug, 'langue_defaut' => $langue, 'budget_mois_eur' => $budget, 'societes' => $societes,
         'dirigeant' => ['nom' => $dNom, 'telephone' => $tel, 'email' => $email, 'note' => '']]);
 }
@@ -393,25 +390,25 @@ function tr_plateforme_cle_saisir(string $cle, string $val): void {
     if (!in_array($cle, TR_REGLAGES_PLATEFORME, true)) throw new InvalidArgumentException('clé inconnue : ce n\'est pas une clé de la plateforme (' . implode(', ', TR_REGLAGES_PLATEFORME) . ')');
     if (in_array($cle, ['anthropic.solde_le', 'modele.liste'], true)) throw new InvalidArgumentException("« $cle » est écrite par Trooper lui-même");
     $v = trim($val);
-    if ($v === '') throw new InvalidArgumentException('valeur vide : rien n\'est changé');
+    if ($v === '') throw new InvalidArgumentException(tr_t('valeur vide : rien n\'est changé'));
     if ($cle === 'anthropic.solde') {
         $v = str_replace([',', ' ', '$'], ['.', '', ''], $v);
-        if (!preg_match('/^\d{1,7}(\.\d{1,2})?$/', $v)) throw new InvalidArgumentException('montant en dollars attendu, par exemple 123.45');
+        if (!preg_match('/^\d{1,7}(\.\d{1,2})?$/', $v)) throw new InvalidArgumentException(tr_t('montant en dollars attendu, par exemple 123.45'));
         tr_plateforme_reglage_ecrire('anthropic.solde', $v);
         tr_plateforme_reglage_ecrire('anthropic.solde_le', tr_maintenant());
         return;
     }
     if (str_starts_with($cle, 'prix.')) {   // un prix de la consommation (src/conso.php), en euros : « 0,00003 » admis
         $v = str_replace([',', ' ', '€'], ['.', '', ''], $v);
-        if (tr_eur_unites($v) === null) throw new InvalidArgumentException('prix en euros attendu, positif ou nul, par exemple 0.00003 (8 décimales au plus comptent)');
+        if (tr_eur_unites($v) === null) throw new InvalidArgumentException(tr_t('prix en euros attendu, positif ou nul, par exemple 0.00003 (8 décimales au plus comptent)'));
         tr_plateforme_reglage_ecrire($cle, $v);
         return;
     }
-    if ($cle === 'anthropic.cle_admin' && !str_starts_with($v, 'sk-ant-admin')) throw new InvalidArgumentException('une clé admin commence par sk-ant-admin (Console → Settings → Admin keys)');
+    if ($cle === 'anthropic.cle_admin' && !str_starts_with($v, 'sk-ant-admin')) throw new InvalidArgumentException(tr_t('une clé admin commence par sk-ant-admin (Console → Settings → Admin keys)'));
     // Le plafond des sous-agents d'un client en même temps (lot 3, Task 2) : le sousagents.max d'un client est borné par
     // lui (tr_sousagents_max, src/missions.php).
-    if ($cle === 'sousagents.plafond' && !preg_match('/^([1-9]|1[0-2])$/D', $v)) throw new InvalidArgumentException('plafond des sous-agents : un nombre de 1 à 12');
-    if ($cle === 'sms.plateforme_expediteur' && !preg_match('/^[A-Za-z0-9 .\-]{1,11}$/D', $v)) throw new InvalidArgumentException('expéditeur des SMS : 11 lettres ou chiffres au plus, le nom validé chez SMSAPI');
+    if ($cle === 'sousagents.plafond' && !preg_match('/^([1-9]|1[0-2])$/D', $v)) throw new InvalidArgumentException(tr_t('plafond des sous-agents : un nombre de 1 à 12'));
+    if ($cle === 'sms.plateforme_expediteur' && !preg_match('/^[A-Za-z0-9 .\-]{1,11}$/D', $v)) throw new InvalidArgumentException(tr_t('expéditeur des SMS : 11 lettres ou chiffres au plus, le nom validé chez SMSAPI'));
     tr_plateforme_reglage_ecrire($cle, $v);
 }
 

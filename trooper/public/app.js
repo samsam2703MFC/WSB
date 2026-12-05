@@ -27,8 +27,10 @@
   }
   /* La connexion (lot 3, maquettes validées par le PDG le 04/12/2026) : un geste par écran. Le téléphone, puis le code
      à 6 chiffres reçu par SMS, puis le compte quand le numéro est chez plusieurs clients ; un seul compte : on entre
-     tout de suite. Le serveur répond la même chose, que le numéro ait accès ou non. */
-  const PROFILS_CX = { pdg: 'Dirigeant', consultant: 'Consultant', franchise: 'Franchisé' };
+     tout de suite. Le serveur répond la même chose, que le numéro ait accès ou non. Les textes passent par t()
+     (public/i18n.js, Task 4) : la langue du cookie trooper_langue (les liens FR PL EN NL sous la carte), sinon celle
+     du navigateur, dite par le serveur et chargée avant le premier écran. */
+  const profilNom = (p) => ({ pdg: t('Dirigeant'), consultant: t('Consultant'), franchise: t('Franchisé') }[p] || '');
   // retour : où la page allait (?retour=/admin/, le lien du back office) ; le serveur le rend s'il est un chemin de ce site.
   const CX = { tel: '', retour: new URLSearchParams(location.search).get('retour') || '' };
   // Le numéro tel que le serveur le lit (chiffres E.164, l'indicatif 32 pour « 0470… »), pour l'afficher ; null : sans
@@ -44,53 +46,64 @@
     const j = await r.json().catch(() => ({}));
     return { ok: r.ok, statut: r.status, j };
   }
-  function cxEcran(titre, html) {
+  // redessiner : l'écran dans la langue qu'un lien FR PL EN NL vient de choisir (ce qui était saisi reste).
+  function cxEcran(titre, html, redessiner) {
     $('#cx-titre').textContent = titre;
     $('#cx-corps').innerHTML = html;
     if (R() && !$('#cx-robot svg')) $('#cx-robot').innerHTML = R().svg('salut');
+    const pied = $('#cx-pied');
+    pied.innerHTML = I18n.liens(t('Langue'));
+    I18n.brancher(pied, redessiner);
   }
   function cxEntre(retour) {
     if (retour) { try { const u = new URL(retour, location.href); if (u.origin === location.origin) return location.assign(u.href); } catch (e) {} }
     $('#connexion').hidden = true; humeur('salut'); demarrer();
   }
   function cxOccupe(form, oui) { const b = $('button[type=submit]', form); if (b) b.disabled = oui; }
-  function connexion() {
-    if (!$('#connexion').hidden) return;
+  // La langue d'avant la connexion (le serveur la dit : le cookie, sinon le navigateur), chargée avant le premier écran.
+  async function connexion() {
+    if (!$('#connexion').hidden || CX.ouverture) return;
+    CX.ouverture = true;
     fermer();
+    try { const r = await fetch('api/connexion.php', { headers: { Accept: 'application/json' } }); await I18n.charger((await r.json()).langue); }
+    catch (e) { /* le français */ }
+    CX.ouverture = false;
     $('#connexion').hidden = false;
     cxTelephone('');
   }
   function cxTelephone(erreur) {
-    cxEcran('Se connecter', `<form id="cx-form" novalidate><label>Numéro de portable<input type="tel" id="cx-tel" autocomplete="tel" inputmode="tel" value="${esc(CX.tel ? telLisible(CX.tel) : '')}"></label>
-      <button class="cx-bouton" type="submit">Recevoir un code</button>
-      <p class="${erreur ? 'err' : 'message'}" id="cx-msg" role="status">${esc(erreur || 'Un code de 6 chiffres arrive par SMS.')}</p></form>`);
+    cxEcran(t('Se connecter'), `<form id="cx-form" novalidate><label>${esc(t('Numéro de portable'))}<input type="tel" id="cx-tel" autocomplete="tel" inputmode="tel" value="${esc(CX.tel ? telLisible(CX.tel) : '')}"></label>
+      <button class="cx-bouton" type="submit">${esc(t('Recevoir un code'))}</button>
+      <p class="${erreur ? 'err' : 'message'}" id="cx-msg" role="status">${esc(erreur || t('Un code de 6 chiffres arrive par SMS.'))}</p></form>`,
+      () => { const v = $('#cx-tel').value; cxTelephone(''); $('#cx-tel').value = v; });
     $('#cx-form').onsubmit = async (e) => {
       e.preventDefault();
       const d = telChiffres($('#cx-tel').value);
-      if (!d) { $('#cx-msg').className = 'err'; $('#cx-msg').textContent = d === null ? "Ajoutez l'indicatif du pays, par exemple +48." : 'Ce numéro est illisible.'; return; }
+      if (!d) { $('#cx-msg').className = 'err'; $('#cx-msg').textContent = d === null ? t("Ajoutez l'indicatif du pays, par exemple +48.") : t('Ce numéro est illisible.'); return; }
       cxOccupe(e.target, true);
       const r = await cxPost({ op: 'code', telephone: '+' + d }).catch(() => ({ ok: false, j: {} }));
       cxOccupe(e.target, false);
-      if (!r.ok) { $('#cx-msg').className = 'err'; $('#cx-msg').textContent = r.j.erreur || 'Le serveur ne répond pas. Réessaie.'; return; }
+      if (!r.ok) { $('#cx-msg').className = 'err'; $('#cx-msg').textContent = r.j.erreur || t('Le serveur ne répond pas. Réessaie.'); return; }
       CX.tel = d;
       cxCode(r.j.message || '');
     };
     setTimeout(() => $('#cx-tel') && $('#cx-tel').focus(), 200);
   }
   function cxCode(message, erreur) {
-    cxEcran('Le code', `<form id="cx-form" novalidate><p class="message">${esc(message)}</p>
-      <label>Code reçu au ${esc(telLisible(CX.tel))}<input class="code" type="text" id="cx-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>
-      <button class="cx-bouton" type="submit">Valider</button>
+    cxEcran(t('Le code'), `<form id="cx-form" novalidate><p class="message">${esc(message)}</p>
+      <label>${esc(t('Code reçu au %s', telLisible(CX.tel)))}<input class="code" type="text" id="cx-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>
+      <button class="cx-bouton" type="submit">${esc(t('Valider'))}</button>
       <p class="err" id="cx-msg" role="status">${esc(erreur || '')}</p>
-      <div class="cx-liens"><button type="button" id="cx-renvoyer">Renvoyer le code</button><button type="button" id="cx-changer">Changer de numéro</button></div></form>`);
+      <div class="cx-liens"><button type="button" id="cx-renvoyer">${esc(t('Renvoyer le code'))}</button><button type="button" id="cx-changer">${esc(t('Changer de numéro'))}</button></div></form>`,
+      () => { const v = $('#cx-code').value; cxCode(t('Si ce numéro a accès à Trooper, un code vient de partir.')); $('#cx-code').value = v; });
     const champ = $('#cx-code');
     const valider = async () => {
       const code = champ.value.replace(/\D+/g, '');
-      if (code.length !== 6) { $('#cx-msg').textContent = 'Le code a 6 chiffres.'; return; }
+      if (code.length !== 6) { $('#cx-msg').textContent = t('Le code a 6 chiffres.'); return; }
       cxOccupe($('#cx-form'), true);
       const r = await cxPost({ op: 'verifier', telephone: '+' + CX.tel, code, retour: CX.retour }).catch(() => ({ ok: false, j: {} }));
       cxOccupe($('#cx-form'), false);
-      if (!r.ok) { $('#cx-msg').textContent = r.j.erreur || 'Le serveur ne répond pas. Réessaie.'; champ.value = ''; champ.focus(); humeur('non'); return; }
+      if (!r.ok) { $('#cx-msg').textContent = r.j.erreur || t('Le serveur ne répond pas. Réessaie.'); champ.value = ''; champ.focus(); humeur('non'); return; }
       if (r.j.connecte) return cxEntre(r.j.retour);
       cxComptes(r.j.comptes || []);
     };
@@ -98,21 +111,21 @@
     champ.oninput = () => { if (champ.value.replace(/\D+/g, '').length === 6) valider(); };
     $('#cx-renvoyer').onclick = async () => {
       const r = await cxPost({ op: 'code', telephone: '+' + CX.tel }).catch(() => ({ ok: false, j: {} }));
-      cxCode(r.ok ? (r.j.message || message) : message, r.ok ? '' : (r.j.erreur || 'Le serveur ne répond pas. Réessaie.'));
+      cxCode(r.ok ? (r.j.message || message) : message, r.ok ? '' : (r.j.erreur || t('Le serveur ne répond pas. Réessaie.')));
     };
     $('#cx-changer').onclick = () => cxTelephone('');
     setTimeout(() => champ.focus(), 200);
   }
   function cxComptes(comptes) {
-    cxEcran('Quel compte ?', `<div class="liste-comptes">${comptes.map(c => `<button class="choix" type="button" data-client="${+c.client_id}"><span class="t"><b>${esc(c.client)}</b><span>${esc(PROFILS_CX[c.profil] || '')}</span></span><span class="fl" aria-hidden="true">›</span></button>`).join('')}</div>
-      <p class="err" id="cx-msg" role="status"></p>`);
+    cxEcran(t('Quel compte ?'), `<div class="liste-comptes">${comptes.map(c => `<button class="choix" type="button" data-client="${+c.client_id}"><span class="t"><b>${esc(c.client)}</b><span>${esc(profilNom(c.profil))}</span></span><span class="fl" aria-hidden="true">›</span></button>`).join('')}</div>
+      <p class="err" id="cx-msg" role="status"></p>`, () => cxComptes(comptes));
     $$('#cx-corps .choix').forEach(b => b.onclick = async () => {
       $$('#cx-corps .choix').forEach(x => x.disabled = true);
       const r = await cxPost({ op: 'choisir', client_id: +b.dataset.client, retour: CX.retour }).catch(() => ({ ok: false, statut: 0, j: {} }));
       if (r.ok && r.j.connecte) return cxEntre(r.j.retour);
-      if (r.statut === 401) return cxTelephone(r.j.erreur || 'Le choix a expiré. Recommence.');
+      if (r.statut === 401) return cxTelephone(r.j.erreur || t('Le choix a expiré. Recommence.'));
       $$('#cx-corps .choix').forEach(x => x.disabled = false);
-      $('#cx-msg').textContent = r.j.erreur || 'Le serveur ne répond pas. Réessaie.';
+      $('#cx-msg').textContent = r.j.erreur || t('Le serveur ne répond pas. Réessaie.');
     });
   }
   function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3200); }
@@ -342,9 +355,14 @@
   /* ---------------------------------------------------------------- État */
   async function chargerEtat() {
     try {
-      S.etat = await api('etat.php');
+      const lu = await api('etat.php');
+      await I18n.charger(lu.langue);   // la langue de la personne (Task 4), avant d'écrire quoi que ce soit
+      S.etat = lu;
       const e = S.etat, c = e.compteurs;
-      $('#etat span').textContent = e.cle.connectee ? `${c.depots} repos · ${c.api} API` : 'clé Anthropic manquante';
+      // Le bouton en haut porte le nom de la personne et ouvre les réglages (Task 4) ; l'état de Troop dans sa bulle
+      // d'aide, ou à sa place quand il manque quelque chose (la clé, le serveur).
+      $('#etat span').textContent = e.cle.connectee ? (e.moi && e.moi.nom) || `${c.depots} repos · ${c.api} API` : 'clé Anthropic manquante';
+      $('#etat').title = e.cle.connectee ? `${c.depots} repos · ${c.api} API` : '';
       $('#etat').classList.toggle('ko', !e.cle.connectee);
       Voix.regler({ nom: e.reglages['voix.nom'] || '', hauteur: +e.reglages['voix.hauteur'] || 1, vitesse: +e.reglages['voix.vitesse'] || 1,
                     bips: +e.reglages['voix.bips'], style: (e.parametres || {}).accent || 'standard', langue: e.reglages.langue || 'fr-FR',
@@ -356,7 +374,7 @@
       const moi = e.moi || {}, pdg = !moi.profil || moi.profil === 'pdg';
       document.body.classList.toggle('pas-pdg', !pdg);
       $('#tab-memoire').hidden = !pdg;
-      if (!pdg) $('#etat span').textContent = moi.nom + (moi.magasins && moi.magasins.length ? ' · ' + moi.magasins.map(m => m.nom).slice(0, 2).join(', ') : '');
+      if (!pdg) { $('#etat span').textContent = moi.nom; $('#etat').title = (moi.magasins || []).map(m => m.nom).join(', '); }
       // L'accès support (lot 3) : l'exploitant regarde l'appli du client, sans rien pouvoir écrire (le serveur refuse).
       let bandeau = $('#bandeau-support');
       if (moi.support && !bandeau) {
@@ -766,14 +784,39 @@
   function reglagesParAdresse() { if (location.hash === '#reglages') { reglages(); ouvrir('feuille-reglages'); } }
   window.addEventListener('hashchange', reglagesParAdresse);
   setTimeout(reglagesParAdresse, 0);
-  // La roue d'un consultant ou d'un franchisé : qui il est, ses magasins, ce qu'il peut demander, se déconnecter.
+  // Le bouton au nom de la personne, en haut (Task 4, maquette roue-langue) : ses réglages.
+  $('#etat').onclick = () => { if (location.hash === '#reglages') reglagesParAdresse(); else location.hash = '#reglages'; };
+  // La personne connectée : son nom ; son profil, ses magasins, son client ; se déconnecter.
+  function lignePersonne(e) {
+    const m = e.moi, quoi = [m.profil_nom, (m.magasins || []).map(x => x.nom).join(', '), e.client && e.client.nom].filter(Boolean).join(' · ');
+    return `<div class="reg"><div class="t"><b>${esc(m.nom)}</b><small>${esc(quoi)}</small></div><button class="btn" id="r-sortir">Se déconnecter</button></div>`;
+  }
+  // Sa langue (Task 4) : les quatre, chacune dans sa langue ; Troop, lui, parle toujours français. Le choix s'écrit
+  // (connexion.php, op langue ; l'accès support est refusé), sert aussi à l'écran de connexion suivant (le cookie), puis
+  // la page se recharge dans la langue choisie, réglages ouverts.
+  function sectionLangue(e) {
+    const l = e.langue || I18n.langue();
+    return `<h2 class="sec" id="r-langue-titre">${esc(t('Langue'))}</h2>
+      <div class="langues-choix" role="radiogroup" aria-labelledby="r-langue-titre">${Object.entries(I18n.LANGUES).map(([k, n]) =>
+        `<button type="button" class="langue${k === l ? ' on' : ''}" role="radio" aria-checked="${k === l}" lang="${k}" data-choix-langue="${k}">${esc(n)}<span class="coche" aria-hidden="true"></span></button>`).join('')}</div>
+      <p class="note-langue">${esc(t('Troop parle toujours français.'))}</p>`;
+  }
+  function brancherPersonne() {
+    const sortir = $('#r-sortir'); if (sortir) sortir.onclick = async () => { await api('connexion.php', { op: 'deconnexion' }).catch(() => {}); location.reload(); };
+    $$('#reglages [data-choix-langue]').forEach(b => b.onclick = async () => {
+      if (b.classList.contains('on')) return;
+      try { await api('connexion.php', { op: 'langue', langue: b.dataset.choixLangue }); } catch (x) { if (x.message !== 'connexion') toast(x.message); return; }
+      await I18n.choisir(b.dataset.choixLangue);
+      location.hash = '#reglages'; location.reload();
+    });
+  }
+  // Les réglages d'un consultant ou d'un franchisé : qui il est, sa langue, ce qu'il peut demander.
   function reglagesPersonne(e) {
     const m = e.moi;
-    $('#reglages').innerHTML = `<div class="hd"><h1 id="reg-titre">${esc(m.nom)}</h1><button class="ferme" data-fermer aria-label="Fermer">✕</button></div>
-      <div class="reg"><div class="t"><b>${esc(m.profil_nom)}</b><small>${(m.magasins || []).map(x => esc(x.nom)).join(', ') || 'aucun magasin'}</small></div></div>
-      <h2 class="sec">Ce que tu peux me demander</h2><div class="reg col"><small>${(m.fonctions || []).length ? esc(m.fonctions.join(', ').replace(/_/g, ' ')) : 'Rien pour le moment : demande au siège.'}</small></div>
-      <div class="btns"><button class="btn" id="r-sortir">Se déconnecter</button></div>`;
-    $('#r-sortir').onclick = async () => { await api('connexion.php', { op: 'deconnexion' }).catch(() => {}); location.reload(); };
+    $('#reglages').innerHTML = `<div class="hd"><h1 id="reg-titre">Réglages</h1><button class="ferme" data-fermer aria-label="Fermer">✕</button></div>
+      ${lignePersonne(e)}${sectionLangue(e)}
+      <h2 class="sec">Ce que tu peux me demander</h2><div class="reg col"><small>${(m.fonctions || []).length ? esc(m.fonctions.join(', ').replace(/_/g, ' ')) : 'Rien pour le moment : demande au siège.'}</small></div>`;
+    brancherPersonne();
   }
   async function reglages() {
     S.etat = null; await chargerEtat();
@@ -787,7 +830,7 @@
     $('#reglages').innerHTML = `
       <div class="hd"><h1 id="reg-titre">Réglages de Troop</h1><button class="ferme" data-fermer aria-label="Fermer">✕</button></div>
       <div class="reg"><div class="t"><b>Back office</b><small>Qui a accès à quoi, personnes, budgets, postes, humeurs, danses</small></div><a class="btn" href="admin/">Ouvrir</a></div>
-      ${e.moi && e.moi.session ? `<div class="reg"><div class="t"><b>${esc(e.moi.nom)}</b><small>${esc(e.moi.profil_nom || '')}</small></div><button class="btn" id="r-sortir">Se déconnecter</button></div>` : ''}
+      ${e.moi && e.moi.session ? lignePersonne(e) + sectionLangue(e) : ''}
       <h2 class="sec">Moteur</h2>
       <div class="reg"><div class="t"><b>Toujours le plus puissant</b><small>Bascule seul sur le meilleur modèle (liste relue chaque jour)</small></div><button class="bascule" role="switch" aria-checked="${auto}" id="r-auto" aria-label="Toujours le plus puissant"></button></div>
       ${modeles.map((m, i) => `<div class="reg"><div class="t"><b>${esc(nom(m))}</b><small>${esc(m)}</small></div>${m === e.modele ? '<span class="ok-vert">● Actif</span>' : i < 2 ? `<small>${auto ? 'Relais' : `<button class="btn" data-modele="${esc(m)}">Choisir</button>`}</small>` : auto ? '' : `<button class="btn" data-modele="${esc(m)}">Choisir</button>`}</div>`).join('')}
@@ -837,7 +880,7 @@
       <h2 class="sec">Application</h2>
       ${ligneInstaller()}`;
     const ecr = async (cle, val, msg) => { try { await api('reglages.php', { cle, val }); if (msg) toast(msg); await chargerEtat(); } catch (x) { toast(x.message); } };
-    const sortir = $('#r-sortir'); if (sortir) sortir.onclick = async () => { await api('connexion.php', { op: 'deconnexion' }).catch(() => {}); location.reload(); };
+    brancherPersonne();
     $('#r-auto').onclick = async () => { await ecr('modele.auto', auto ? '0' : '1'); reglages(); };
     $$('[data-modele]').forEach(b => b.onclick = async () => { await ecr('modele.choisi', b.dataset.modele, 'Modèle choisi'); reglages(); });
     $('#r-modeles').onclick = async () => { try { await api('reglages.php?op=modeles'); toast('Liste relue'); reglages(); } catch (x) { toast(x.message); } };

@@ -15,7 +15,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
 - `bin/worker.php` : un sous-agent, dans son propre processus (lancé par l'ordonnanceur de `src/missions.php`).
 - `tests/` : des scripts PHP autonomes (faux serveurs sur 127.0.0.1, SQLite), à lancer depuis ce dossier :
   `php tests/e2e_trooper.php`, `acces`, `budget`, `connexion_sms`, `console`, `controles_auto`, `cron`, `e2e_connexions`, `garde_client`,
-  `isolement`, `jauges`,
+  `isolement`, `jauges`, `langues`,
   `maison_hors_code`, `messages_personne`, `postes_formation`, `rapports`, `reparation_historique`,
   `requetes_client`, `sans_cockpit`, `schema_clients`, `secrets`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'`
   (un faux serveur resté d'un test arrêté) ; chaque test a ses ports (de 18931 à 18997), jamais ceux d'un autre.
@@ -546,7 +546,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
 - **La connexion par code SMS** (lot 3 du socle, Task 1, 04/12/2026 ; maquettes validées le 04/12/2026,
   `docs/maquettes/lot3/` ; captures `docs/captures/lot3/`) : `src/connexion_sms.php`, `public/api/connexion.php`.
   - Trois écrans, un geste chacun (`public/index.html`, `app.js`) : le téléphone, le code à 6 chiffres, le choix du
-    compte quand le numéro est chez plusieurs clients. La place des liens de langue reste libre sous la carte (Task 4).
+    compte quand le numéro est chez plusieurs clients. Sous la carte, les liens FR PL EN NL (Task 4, voir « Les quatre
+    langues »).
   - Le CODE (`tr_sms_code_demander`, op `code`) : la réponse est TOUJOURS la même (« Si ce numéro a accès à Trooper, un
     code vient de partir. »), envoyée AVANT le SMS (`tr_json_puis`) : ni le texte ni la durée ne disent si le numéro
     existe. Il part seulement vers une personne active d'un client actif (`tr_comptes_du_tel`, lecture `*_brut` chez
@@ -669,6 +670,44 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     Anthropic. Votre contact Trooper peut la poser. ». Le profil `pdg` se lit « Dirigeant » à l'écran
     (`TR_PROFILS`, la clé `pdg` reste). Les personnes ont un courriel facultatif (`ai_tro_personnes.email`, schéma 14).
   - Test : `php tests/console.php` (ports 18987 à 18989 ; captures sur 18990).
+- **Les quatre langues de l'écran** (lot 3 du socle, Task 4, 05/12/2026 ; maquettes `roue-langue-*`, captures
+  `docs/captures/lot3/connexion-1-telephone-*`, `roue-langue-*`) : fr (la source), pl, en, nl (`TR_LANGUES`,
+  `src/langues.php`, chacune nommée dans sa langue). Troop, lui, parle et écoute TOUJOURS en français : le réglage
+  `langue` (fr-FR) est celui de sa voix et de sa dictée, pas celui de l'écran (T4-4).
+  - Le TEXTE FRANÇAIS EST LA CLÉ : `tr_t('Code faux ou expiré.')` côté serveur, `t('Se connecter')` côté page
+    (`public/i18n.js`, chargé avant `trooper-robot.js` ; la console le charge aussi, `../i18n.js`). Les valeurs par
+    `%s`, `%d`, `%2$s` (`%%` pour un « % » quand il y a des valeurs). Une traduction absente ou mal formée : le
+    français, jamais une clé vide. Un même mot qui se traduit de deux façons porte son contexte devant, séparé par
+    `\x04` comme le msgctxt de gettext (`'personne\x04Nom'` : « Imię i nazwisko », quand `'Nom'` d'une société est
+    « Nazwa » ; `TR_CONTEXTE`). Le texte s'écrit en toutes lettres dans l'appel (ou par une constante `const`) : un
+    appel calculé n'est pas relevé.
+  - Les DICTIONNAIRES : `lang/pl.php`, `lang/en.php`, `lang/nl.php` (`return ['Texte français' => 'traduction'];`).
+    `php bin/textes.php` relève chaque `tr_t('…')` de `src/`, `public/`, `bin/` et chaque `t('…')` des `.js` de
+    `public/`, écrit `public/lang/<langue>.json` (les seuls textes de l'écran, triés), et sort à 1 en nommant ce qui
+    manque : texte sans traduction, `%s` / `%d` qui ne correspondent pas, tiret cadratin, entrée qui ne sert plus
+    (les textes des `tests/` la gardent), appel non littéral. `--verifier` n'écrit rien et échoue aussi sur un `.json`
+    pas à jour (T4-3 : les `.json` sont produits ET commités). Un texte ajouté à l'écran : sa traduction dans les trois
+    dictionnaires, puis `php bin/textes.php`. Des traductions naturelles, au ton sobre (les clients polonais d'abord).
+  - LA LANGUE (`tr_langue()`, lecture seule) : une personne connectée, la sienne (`ai_tro_personnes.langue`), sinon
+    celle de son client (`ai_tro_clients.langue_defaut`), sinon fr. Sans personne (la page de connexion, la console de
+    l'exploitant, qui n'a pas de langue en base) : le cookie `trooper_langue` (posé par les liens FR PL EN NL, un an,
+    Lax), sinon Accept-Language parmi les quatre (par ordre de préférence q), sinon fr (T4-2). `tr_dans_langue($l, $f)`
+    force une langue le temps d'un appel. L'accès support voit l'appli dans la langue du dirigeant. `etat.php`,
+    `connexion.php` (GET, avec ou sans session) et `console.php` (l'exploitant) rendent `langue` ; la page attend son
+    dictionnaire (`I18n.charger`) avant de dessiner.
+  - Le SMS de connexion part dans la langue de l'écran qui l'a demandé (`tr_t` dans `tr_sms_code_demander`), comme les
+    messages de la connexion et de la console (422, 401, 400 `{erreur, champ}`, 404).
+  - CHOISIR : avant la connexion, les liens sous la carte (T1-1 ; l'écran se redessine, ce qui est saisi reste) ;
+    connecté, la section « Langue » des Réglages (T4-1 : on les ouvre par le bouton au nom de la personne, en haut ;
+    quatre noms dans leur langue, une case carrée, « Troop parle toujours français. », juste sous la personne) :
+    `connexion.php` op `langue` écrit la langue de la personne connectée, elle seule (`tr_langue_personne_ecrire` ;
+    hors des quatre : 400 ; sans session : 401 ; en accès support : 403, rien d'écrit). La console pose la langue par
+    défaut d'un client (« Nouveau client »).
+  - Ce qui est traduit à ce jour : la connexion, la section Langue, la console entière, les messages du serveur de la
+    connexion et de la console ; le reste de l'appli et le back office restent en français (Task 5). Dates, nombres et
+    euros par `Intl` (`I18n.locale()` : fr-BE, pl-PL, en-GB, nl-BE).
+  - Test : `php tests/langues.php` (ports 18966 et 18967 ; le mécanisme, la langue de chacun, le SMS en polonais, l'op
+    `langue`, l'accès support, la console, `bin/textes.php` sur une copie abîmée exprès, `i18n.js` sous node).
 - **Le back office** (29/11/2026, Sam : « un vrai back office complet et super paramétrable, avec les humeurs, les
   danses… ») : `/admin/` (`public/admin/`, API `api/admin.php`), au PDG seul et TOUJOURS avec une session (son code
   SMS). Sections : Accès (téléphones des PDG, matrice fonctions × profils, budget par profil), Personnes (tiroir : profil, magasins, fonctions

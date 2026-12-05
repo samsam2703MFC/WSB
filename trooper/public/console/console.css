@@ -167,6 +167,12 @@ dl.resume dd span.slug-resume { display: inline; margin-left: 6px; }
 .cx .err:empty { display: none; }
 .cx-liens { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; }
 .cx-liens button { color: var(--t-soft); }
+/* Les langues sous la carte (Task 4) : FR PL EN NL, la langue en cours sur fond de carte. */
+.cx-pied { margin-top: 18px; min-height: 24px; display: flex; justify-content: center; }
+.langues { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--t-r-md); background: var(--t-page); }
+.langues a { text-align: center; padding: 2px 7px; border-radius: var(--t-r-md); font-size: 11.5px; font-weight: 500; letter-spacing: .02em; color: var(--t-soft); text-decoration: none; }
+.langues a:hover { color: var(--t-ink); }
+.langues a[aria-current] { background: var(--t-card); color: var(--t-ink); box-shadow: var(--t-ombre-carte); }
 
 /* ---- Le message court ---- */
 .toast { position: fixed; left: 50%; bottom: calc(24px + var(--safe-b)); transform: translateX(-50%) translateY(200%); visibility: hidden; max-width: 92%;
