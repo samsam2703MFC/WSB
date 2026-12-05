@@ -277,6 +277,30 @@ http('fr', 'connexion.php', ['op' => 'code', 'telephone' => '+32470000003']);
 [$c3, $j3] = http('fr', 'connexion.php', ['op' => 'verifier', 'telephone' => '+32470000003', 'code' => dernier_code('+32470000003')]);
 ok('… aucun code ne lui part plus, et il ne peut plus entrer (le même 401)', count(sms_partis()) === $partis && $c3 === 401 && $j3 === ['erreur' => 'Code faux ou expiré.'], "HTTP $c3 " . $json($j3));
 
+echo "L'accès support n'écrit rien, même par un GET (lot 3, Task 2, T2-1)\n";
+$sessionAvant = $GLOBALS['TR_SESSION'] ?? null;
+$GLOBALS['TR_SESSION'] = ['id' => 0, 'client_id' => tr_client(), 'personne_id' => tr_dirigeant()['id'], 'support' => 9];
+$refusSupport = function (callable $f): string { try { $f(); return ''; } catch (LogicException $e) { return $e->getMessage(); } };
+$reglagesAvant = tr_tous_brut('SELECT * FROM ai_tro_reglages WHERE client_id IN (0, ?) ORDER BY client_id, cle', [tr_client()]);
+tr_reglage_ecrire('essai.support', 'x');
+tr_plateforme_reglage_ecrire('modele.liste', '["essai"]');
+tr_reglage_ecrire('effort', null);
+ok('un réglage (du client, de la plateforme) ne s\'écrit ni ne s\'efface : la lecture ne garde rien',
+    tr_tous_brut('SELECT * FROM ai_tro_reglages WHERE client_id IN (0, ?) ORDER BY client_id, cle', [tr_client()]) === $reglagesAvant);
+$refusI = $refusSupport(fn() => tr_inserer('ai_tro_memoire', ['titre' => 'x']));
+$refusM = $refusSupport(fn() => tr_maj('ai_tro_personnes', tr_dirigeant()['id'], ['note' => 'x']));
+$refusD = $refusSupport(fn() => tr_q('DELETE FROM ai_tro_questions WHERE client_id = ? AND id = 0', [tr_client()]));
+ok('le dernier filet : une requête gardée qui écrit est refusée (INSERT, UPDATE, DELETE)', str_starts_with($refusI, 'accès support : lecture seule')
+    && str_starts_with($refusM, 'accès support : lecture seule') && str_starts_with($refusD, 'accès support : lecture seule'), "$refusI / $refusM / $refusD");
+ok('… la lecture passe, et la tenue de la session aussi (son vu, la déconnexion)', $refusSupport(fn() => tr_val('SELECT COUNT(*) FROM ai_tro_memoire WHERE client_id = ?', [tr_client()])) === ''
+    && $refusSupport(fn() => tr_q('UPDATE ai_tro_sessions SET vu = ? WHERE id = 0 AND client_id = ?', [tr_maintenant(), tr_client()])) === '');
+ok('… l\'ordonnanceur ne passe pas', $refusSupport('tr_ordonnancer') === '');
+$GLOBALS['TR_SESSION'] = $sessionAvant;
+if ($sessionAvant === null) unset($GLOBALS['TR_SESSION']);
+tr_reglage_ecrire('essai.support', 'x');
+ok('hors support, tout s\'écrit comme avant', tr_reglage('essai.support') === 'x');
+tr_reglage_ecrire('essai.support', null);
+
 echo "Le dirigeant est une personne (lot 2, tâche 5)\n";
 tr_moi_poser(null); unset($GLOBALS['TR_SESSION']);
 ok('sans session, c\'est le dirigeant du client', tr_moi()['id'] === tr_dirigeant()['id'] && tr_moi()['id'] > 0);

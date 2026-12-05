@@ -217,7 +217,7 @@ SMS demandé juste avant ne vaut plus (en redemander un). Une `maitre.key` sauve
   Sa session (12 heures) est à part de celle d'un client. Il y crée les clients (« Nouveau client » : le client, ses
   sociétés, son dirigeant, son budget du mois, le résumé), règle leur budget, les suspend (leurs missions
   s'arrêtent), ouvre leur appli en lecture seule (l'accès support : 2 heures, chaque requête au journal, aucune
-  écriture), et pose les clés, les prix et le plafond des sous-agents de la plateforme (les secrets masqués).
+  écriture, même un cache gardé par une lecture), et pose les clés, les prix et le plafond des sous-agents de la plateforme (les secrets masqués).
 
   ```bash
   x() { sudo docker exec -it -u www-data trooper-web php /srv/trooper/current/bin/exploitant.php "$@"; }

@@ -7,8 +7,8 @@ tr_api(function () {
     try {
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') tr_json(tr_el_dire((string) ($in['texte'] ?? ''), (string) ($in['mode'] ?? 'parle')));
         if (($in['op'] ?? '') === 'voix') tr_json(['voix' => tr_el_voix()]);
-        [$cle, $src] = tr_cle_elevenlabs();
-        tr_json(['cle' => $cle !== '', 'source' => $src, 'voix' => (string) tr_reglage('voix.elevenlabs_voix', ''),
+        [$cle] = tr_cle_elevenlabs();   // la clé de la plateforme (lot 3) : là ou non, ni sa fin ni sa source
+        tr_json(['cle' => $cle !== '', 'source' => '', 'voix' => (string) tr_reglage('voix.elevenlabs_voix', ''),
             'modele' => (string) tr_reglage('voix.elevenlabs_modele', TR_EL_MODELE_DEFAUT), 'moteur' => (string) tr_reglage('voix.moteur', 'elevenlabs')]);
     } catch (TrRefusApi $e) { tr_erreur($e->getMessage(), $e->http >= 400 ? $e->http : 502); }
     catch (InvalidArgumentException $e) { tr_erreur($e->getMessage()); }

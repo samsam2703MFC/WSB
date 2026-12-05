@@ -297,6 +297,51 @@ ok('… l\'ouverture, puis chaque route (les refus compris), à l\'exploitant', 
     && in_array('GET /api/questions.php', array_column($journal, 'detail'), true) && in_array('POST /api/memoire.php', array_column($journal, 'detail'), true)
     && count(array_unique(array_column($journal, 'exploitant_id'))) === 1, json_encode($journal, JSON_UNESCAPED_UNICODE));
 ok('… sans toucher la dernière connexion du dirigeant', tr_val_brut("SELECT derniere_connexion FROM ai_tro_personnes WHERE client_id = 1 AND profil = 'pdg'") === null);
+
+// T2-1 : en support, aucune donnée du client n'est écrite, même par un GET (ni cache gardé, ni mesure, ni ordonnanceur).
+/** L'empreinte des données d'un client : chaque ligne de ses tables, sa consommation, et les réglages de la plateforme ;
+ *  hors le `vu` des sessions (la tenue de la session) et le journal du support. */
+$empreinte = function (int $client): array {
+    $e = [];
+    $lignes = function (array $rs, ?string $sans = null): array {
+        $l = array_map(function ($r) use ($sans) { if ($sans !== null) unset($r[$sans]); return json_encode($r, JSON_UNESCAPED_UNICODE); }, $rs);
+        sort($l);
+        return $l;
+    };
+    foreach (TR_TABLES_CLIENT as $t) $e[$t] = $lignes(tr_tous_brut("SELECT * FROM $t WHERE client_id = ?", [$client]), $t === 'ai_tro_sessions' ? 'vu' : null);
+    $e['ai_tro_conso'] = $lignes(tr_tous_brut('SELECT * FROM ai_tro_conso WHERE client_id = ?', [$client]));
+    $e['plateforme'] = $lignes(tr_tous_brut('SELECT * FROM ai_tro_reglages WHERE client_id = 0'));
+    return $e;
+};
+$ecart = function (array $avant, array $apres): string {
+    $d = [];
+    foreach ($apres as $t => $l) if ($l !== $avant[$t]) $d[] = "$t : +" . implode(' +', array_diff($l, $avant[$t])) . ' -' . implode(' -', array_diff($avant[$t], $l));
+    return implode("\n      ", $d);
+};
+// Ce qu'une lecture garderait : les caches effacés, la découverte des modèles échue, un sous-agent en attente que
+// l'ordonnanceur lancerait (questions.php), des caractères à poser.
+tr_q("DELETE FROM ai_tro_reglages WHERE client_id = ? AND cle IN ('credit.cache', 'modele.decouvert_le', 'modele.decouvert', 'objectif.jour', 'cockpit.routes')", [1]);
+$autoAvant = tr_val("SELECT val FROM ai_tro_reglages WHERE client_id = ? AND cle = 'modele.auto'", [1]);
+tr_reglage_ecrire('modele.auto', '1');
+$attente = tr_mission_parent('mission', 'En attente', 'bonjour', null);
+tr_mission_enfant($attente, 'sousagent', 'Attend', 'bonjour', []);
+$avantSweep = $empreinte(1);
+$pages = ['/api/etat.php', '/api/accueil.php', '/api/questions.php', '/api/memoire.php', '/api/depots.php', '/api/dossier.php',
+    '/api/caractere.php', '/api/credit.php', '/api/credit.php?frais=1', '/api/reglages.php', '/api/reglages.php?op=modeles', '/api/admin.php',
+    '/api/analyse.php', '/api/voix.php?op=etat', '/api/voix.php?op=voix', '/api/connexion.php'];
+$codes = [];
+foreach ($pages as $p) $codes[$p] = $get($p, $cookieSupport)[0];
+// voix.php?op=voix demande les voix à ElevenLabs, sans clé ici : son refus (401) passe tel quel, ni 403 ni panne.
+$journalSite = implode('', array_map('file_get_contents', glob("$tmp/*-$ps.log") ?: []));
+ok('support : les pages principales se lisent (aucune n\'écrit en douce, aucune ne tombe)',
+    !array_filter($codes, fn($c, $p) => $p === '/api/voix.php?op=voix' ? ($c === 403 || $c >= 500) : $c !== 200, ARRAY_FILTER_USE_BOTH)
+    && !str_contains($journalSite, 'accès support : lecture seule'), json_encode($codes));
+$apresSweep = $empreinte(1);
+ok('… et ne changent rien : ni ligne du client, ni réglage, ni consommation (hors le vu de la session, le journal)',
+    $apresSweep === $avantSweep, $ecart($avantSweep, $apresSweep));
+ok('… le sous-agent en attente n\'est pas lancé', (int) tr_val_brut("SELECT COUNT(*) FROM ai_tro_missions WHERE client_id = 1 AND statut <> 'en_attente' AND parent_id IS NOT NULL") === 0);
+tr_q_brut("UPDATE ai_tro_missions SET statut = 'arrete' WHERE client_id = 1");
+tr_reglage_ecrire('modele.auto', $autoAvant === null ? null : (string) $autoAvant);
 /** Le temps passe pour la session support (son échéance reculée de $s secondes) : son cookie. */
 $supportApres = function (int $s) use ($sid, $cookieSupport): string {
     tr_q_brut('UPDATE ai_tro_sessions SET expire = expire - ? WHERE id = ?', [$s, $sid]);

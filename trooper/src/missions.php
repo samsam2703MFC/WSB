@@ -111,6 +111,7 @@ function tr_sousagents_max(): int {
 /** Lance ce qui doit tourner. Sans danger si appelé souvent ou en même temps. Chez le client courant (lot 2) : ses
  *  missions, sa limite de sous-agents ; chaque client passe ici à son tour (sa page, ses workers, l'horloge des rapports). */
 function tr_ordonnancer(): void {
+    if (tr_support() > 0) return;   // l'accès support ne lance ni ne relance rien (lecture seule, T2-1)
     $now = time();
     $c = tr_client();
     // Les processus morts : on remet en attente (3 essais), sinon erreur.

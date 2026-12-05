@@ -652,11 +652,15 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     retiré. `_amorce.php` écrit la route de CHAQUE requête au journal `ai_tro_journal_support` (sans journal : 503),
     puis refuse toute méthode autre que GET et HEAD (403 « accès support en lecture seule »), sur toutes les pages, une
     page ouverte avant l'échéance comprise ; `tr_entree` refuse en plus tout POST de la page de connexion sauf
-    `deconnexion`. Ni le back office en écriture ni la console. `etat.php` ne lance alors ni rapports ni
-    synchronisation. L'appli montre le bandeau « Accès support, lecture seule » (`moi.support`). Le journal est HORS
+    `deconnexion`. Ni le back office en écriture ni la console. AUCUNE donnée n'est écrite, même par un GET (décision
+    T2-1) : les réglages ne s'écrivent pas (`tr_reglage_ecrire_de` rend la main : caches, mesures, marques, la
+    découverte des modèles se lisent sans être gardés), l'ordonnanceur ne passe pas (`tr_ordonnancer`), `etat.php` ne
+    lance ni rapports ni synchronisation ; en dernier filet, `tr_q` refuse toute écriture gardée hors `ai_tro_sessions`
+    (`tr_support_lecture` : `LogicException`, la page répond 500 et le journal dit « accès support : lecture seule » ;
+    la tenue de la session, son `vu` et la déconnexion, reste permise). L'appli montre le bandeau « Accès support, lecture seule » (`moi.support`). Le journal est HORS
     GARDE : il ne se lit et ne s'écrit que dans `src/exploitants.php`, par la famille `*_brut`, avec `client_id`.
   - La ROUE de l'appli ne montre plus aucune clé de la plateforme : ni champ, ni fin de clé, ni source (`etat.php`
-    rend `cle.fin` et `cle.source` vides), ni le solde Anthropic ; la clé manquante se dit « Il me manque la clé
+    rend `cle.fin` et `cle.source` vides, `voix.php?op=etat` sa `source` vide), ni le solde Anthropic ; la clé manquante se dit « Il me manque la clé
     Anthropic. Votre contact Trooper peut la poser. ». Le profil `pdg` se lit « Dirigeant » à l'écran
     (`TR_PROFILS`, la clé `pdg` reste). Les personnes ont un courriel facultatif (`ai_tro_personnes.email`, schéma 14).
   - Test : `php tests/console.php` (ports 18987 à 18989 ; captures sur 18990).

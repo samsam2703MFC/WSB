@@ -110,6 +110,7 @@ function tr_inserer_sql(string $table, array $ligne): string {
 /** Une requête gardée : une table d'un client sans client_id est refusée (tr_garde_client, src/client.php). */
 function tr_q(string $sql, array $p = []): PDOStatement {
     tr_garde_client($sql);
+    tr_support_lecture($sql);   // l'accès support n'écrit rien (src/exploitants.php, T2-1)
     return tr_q_brut($sql, $p);
 }
 function tr_un(string $sql, array $p = []): ?array { $r = tr_q($sql, $p)->fetch(); return $r === false ? null : $r; }
@@ -206,6 +207,9 @@ function tr_reglage_de(int $c, string $cle, ?string $defaut = null): ?string {
  *  ensemble) : l'INSERT perdu (clé unique déjà prise) devient un UPDATE, au lieu d'arrêter le sous-agent. */
 function tr_reglage_ecrire_de(int $c, string $cle, ?string $val, bool $secret = false): void {
     tr_reglage_client_admis($c);
+    // L'accès support (lecture seule, T2-1) : rien n'est gardé ; une lecture qui garderait un cache, une mesure ou une
+    // marque lit sans garder (src/exploitants.php, tr_support_lecture).
+    if (tr_support() > 0) return;
     if ($val === null) { tr_q('DELETE FROM ai_tro_reglages WHERE client_id = ? AND cle = ?', [$c, $cle]); return; }
     if ($secret) $val = tr_chiffrer($val);
     $maj = fn() => tr_q('UPDATE ai_tro_reglages SET val = ?, secret = ?, maj = ? WHERE client_id = ? AND cle = ?', [$val, $secret ? 1 : 0, tr_maintenant(), $c, $cle]);
