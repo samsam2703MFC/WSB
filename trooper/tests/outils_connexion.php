@@ -148,6 +148,24 @@ tr_moi_poser($pf);
 ok('la page du franchisé (« Ce que tu peux me demander ») reçoit la même liste', tr_moi_public()['fonctions'] === ['graphiques', 'formation_lire']);
 tr_moi_poser(null);
 
+echo "Ruling T2-f : la Formation demande le cockpit ET son url_formation, une seule règle pour les outils et les fonctions\n";
+tr_connexion_ecrire('cockpit', "http://127.0.0.1:$pk/consulant_bo/api/cockpit", [], TR_TEST_JETON);   // le cockpit, sans url_formation
+$permisDir = fn() => array_column(tr_outils_permis(tr_outils('troop'), tr_dirigeant()), 'name');
+ok('un cockpit sans url_formation : ni « Formation (lecture) » ni « Formation (écriture) » dans tr_fonctions, les KPI du réseau restent',
+    tr_connexion('formation') === null && tr_a_connexion('cockpit') && !array_key_exists('formation_lire', tr_fonctions())
+    && !array_key_exists('formation_ecrire', tr_fonctions()) && array_key_exists('reseau_kpi', tr_fonctions()), implode(',', array_keys(tr_fonctions())));
+ok('… ni outil de la Formation proposé (tr_outils comme tr_outils_permis), le cockpit oui', !array_intersect(['formation_lire', 'formation_ecrire'], $permisDir())
+    && !array_intersect(['formation_lire', 'formation_ecrire'], array_column(tr_outils('troop'), 'name')) && in_array('cockpit_lire', $permisDir(), true)
+    && !tr_outil_disponible('formation_lire') && !tr_outil_disponible('formation_ecrire') && tr_outil_disponible('cockpit_lire'), implode(',', $permisDir()));
+[$t, $e] = tr_outil_executer('formation_lire', ['chemin' => '/formation/manuel'], $ctx);
+ok('… appelée quand même : « pas de connexion à la Formation du cockpit pour ce compte », rien n\'est appelé', $e && $t === 'pas de connexion à la Formation du cockpit pour ce compte'
+    && !str_contains((string) @file_get_contents("$tmp/cockpit.jsonl"), '/formation/manuel'), $t);
+ok('… et la phrase sous la matrice la range sous le cockpit (le type de la table)', array_column(tr_fonctions_sans_connexion(), 'connexions', 'fonction')['formation_lire'] === ['cockpit']
+    && array_column(tr_fonctions_sans_connexion(), 'connexions', 'fonction')['formation_ecrire'] === ['cockpit']);
+$semer('cockpit');   // url_formation revenue
+ok('url_formation revenue : les deux fonctions et les deux outils reviennent', array_key_exists('formation_lire', tr_fonctions()) && array_key_exists('formation_ecrire', tr_fonctions())
+    && !array_diff(['formation_lire', 'formation_ecrire'], $permisDir()), implode(',', $permisDir()));
+
 echo "La page du back office : la matrice ne liste que tr_fonctions(), et la phrase dit les autres\n";
 [$c, $j] = $page();
 ok('GET : la matrice (acces.fonctions) suit tr_fonctions(), libellés compris', $c === 200 && array_column($j['acces']['fonctions'] ?? [], 'id') === array_keys($fs)

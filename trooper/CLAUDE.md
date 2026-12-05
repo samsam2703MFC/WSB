@@ -309,10 +309,16 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   `chercher_classes`, `historique_depot`, `synchroniser`, `proposer_pull_request`, `enregistrer_audit`) et ceux de TF
   Buddy (`erp_mes_magasins`, `mediatheque_erp`) ; un outil absent de la table n'a besoin de rien.
   `tr_outil_disponible($nom)` : sa connexion existe et est active (`tr_a_connexion` ; TF Buddy, réservé, jamais : une
-  ligne posée en base hors de l'écran ne compte pas). L'ancienne forme (type → outils, `tr_outils_connexion_ouverts`, « outil inconnu ») est retirée.
+  ligne posée en base hors de l'écran ne compte pas) ; les outils de la Formation (`TR_OUTILS_FORMATION` :
+  `formation_lire`, `formation_ecrire`) demandent EN PLUS l'`url_formation` du cockpit (`tr_a_connexion('formation')`,
+  Ruling T2-f) : un cockpit sans elle n'a ni outil ni fonction « Formation », la phrase sous la matrice les range sous le
+  cockpit (le type de la table). C'est la seule règle de disponibilité : `tr_outils` construit ses outils par elle
+  (Formation, cockpit, photos, Marketing, Landing, Social ; plus d'appel direct à `tr_a_connexion`), `tr_outils_permis`,
+  `tr_outil_executer` et `tr_fonctions` la lisent. L'ancienne forme (type → outils, `tr_outils_connexion_ouverts`, « outil inconnu ») est retirée.
   - Les OUTILS : `tr_outils_permis` ne garde que les outils permis ET disponibles, le dirigeant compris ;
     `tr_outil_executer` refuse d'abord un outil indisponible, même appelé, sans rien appeler : « pas de connexion …
-    pour ce compte » (`tr_sans_connexion` : « au cockpit », « au Social », « à GitHub », « à SMSAPI », « à TF Buddy »…).
+    pour ce compte » (`tr_sans_connexion` : « au cockpit », « à la Formation du cockpit » pour un outil de la
+    Formation quand le cockpit est là sans `url_formation`, « au Social », « à GitHub », « à SMSAPI », « à TF Buddy »…).
   - Les FONCTIONS : `tr_fonctions()` (`src/acces.php`) est `TR_FONCTIONS` sans les fonctions dont aucun outil n'est
     disponible (même forme, même ordre ; la Task 3 y ajoute `api:<id>`, c'est le seul endroit à étendre). Les écrans et
     le protocole ne lisent qu'elle : la matrice et le tiroir d'une personne (`tr_acces_etat` : `fonctions`, et le Oui /
@@ -365,7 +371,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   écriture ») : par l'API du cockpit, jamais dans les tables `for_` — outils `formation_lire` (GET) et
   `formation_ecrire` (POST, PUT, PATCH ; DELETE seulement après confirmation du PDG à l'écran), `src/outils.php`.
   Appel par la connexion du cockpit : son `url_formation` + `/formation/…` (`tr_service('formation', …)`, jeton de
-  Trooper). Chaque écriture est gardée dans `ai_tro_actions` (genre `formation`). Les routes des tablettes
+  Trooper) ; sans `url_formation`, ni les deux outils ni les deux fonctions (`tr_outil_disponible`, Ruling T2-f). Chaque écriture est gardée dans `ai_tro_actions` (genre `formation`). Les routes des tablettes
   (`/formation/sop/tablette/…`) sont refusées.
 - **Les données du cockpit, en lecture** (28/11/2026, Sam : « relie aussi Troop au marketing en lecture », puis « il
   doit avoir accès aux mêmes données que les dashboards et le back office ») : outil `cockpit_lire`, GET sur toute l'API

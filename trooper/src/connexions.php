@@ -66,6 +66,10 @@ const TR_OUTILS_CONNEXION = [
     'erp_mes_magasins' => 'tfbuddy', 'mediatheque_erp' => 'tfbuddy',
 ];
 
+/** Les outils de la Formation : la connexion du cockpit ET son adresse url_formation (tr_service('formation', …)) ; un
+ *  cockpit sans elle ne les ouvre pas (Ruling T2-f : tr_outils et tr_fonctions disent la même chose). */
+const TR_OUTILS_FORMATION = ['formation_lire', 'formation_ecrire'];
+
 /** Les noms pour les messages (« pas de connexion au cockpit »). */
 const TR_CONNEXION_NOMS = ['cockpit' => 'au cockpit', 'formation' => 'à la Formation du cockpit', 'marketing' => 'au Marketing',
     'social' => 'au Social', 'landing' => 'au site Landing', 'github' => 'à GitHub', 'smsapi' => 'à SMSAPI', 'tfbuddy' => 'à TF Buddy'];
@@ -352,11 +356,15 @@ function tr_connexion(string $type): ?array {
 function tr_a_connexion(string $type): bool { return tr_connexion($type) !== null; }
 
 /** Un outil est disponible quand sa connexion (TR_OUTILS_CONNEXION) existe et est active chez le client courant ; un
- *  outil absent de la table n'a besoin de rien. $vu garde, le temps d'un appel, ce qui est déjà lu de chaque type (une
- *  liste d'outils : une requête par type) ; aucune mémoire d'un appel à l'autre (une connexion change en cours de route). */
+ *  outil de la Formation demande en plus l'adresse url_formation du cockpit (TR_OUTILS_FORMATION) ; un outil absent de
+ *  la table n'a besoin de rien. C'est la seule règle : tr_outils construit ses outils par elle, tr_outils_permis et
+ *  tr_fonctions la lisent. $vu garde, le temps d'un appel, ce qui est déjà lu de chaque type (une liste d'outils : une
+ *  requête par type) ; aucune mémoire d'un appel à l'autre (une connexion change en cours de route). */
 function tr_outil_disponible(string $nom, array &$vu = []): bool {
     $type = TR_OUTILS_CONNEXION[$nom] ?? null;
-    return $type === null || ($vu[$type] ??= tr_a_connexion($type));
+    if ($type === null) return true;
+    if (!($vu[$type] ??= tr_a_connexion($type))) return false;
+    return !in_array($nom, TR_OUTILS_FORMATION, true) || ($vu['formation'] ??= tr_a_connexion('formation'));
 }
 
 /** Une connexion du client courant par son numéro (active ou non), la ligne en base ; null si elle n'est pas à lui. */

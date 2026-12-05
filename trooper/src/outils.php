@@ -87,11 +87,14 @@ function tr_outils(string $role): array {
     $noter = tr_o('noter', "Range une chose dans la mémoire de l'entreprise (pour le PDG et le futur repreneur). Une entrée par idée, décision, fait, procédure, personne, risque ou savoir-faire. Jamais de secret.",
         ['genre' => ['type' => 'string', 'enum' => TR_GENRES_MEMOIRE], 'titre' => $s('titre court'), 'contenu' => $s('le détail, compréhensible par un inconnu : quoi, pourquoi, qui, quand'), 'tags' => $s('mots-clés séparés par des virgules')],
         ['genre', 'titre', 'contenu']);
-    // Les applications du groupe : un outil n'existe que si sa connexion est là (src/connexions.php).
-    if (tr_a_connexion('formation')) $lecture = array_merge($lecture, tr_outils_formation($role === 'troop'));
-    if (tr_a_connexion('cockpit')) array_push($lecture, tr_outil_cockpit(), tr_outil_photos());
-    if (tr_a_connexion('marketing')) $lecture[] = tr_outil_marketing_module();
-    if (tr_a_connexion('landing')) $lecture[] = tr_outil_landing();
+    // Les applications du groupe : un outil n'existe que si sa connexion est là, par la seule règle de tr_outil_disponible
+    // (src/connexions.php ; la Formation : le cockpit et son url_formation, Ruling T2-f).
+    $vu = [];
+    if (tr_outil_disponible('formation_lire', $vu)) $lecture = array_merge($lecture, tr_outils_formation($role === 'troop'));
+    if (tr_outil_disponible('cockpit_lire', $vu)) $lecture[] = tr_outil_cockpit();
+    if (tr_outil_disponible('photos_taches', $vu)) $lecture[] = tr_outil_photos();
+    if (tr_outil_disponible('marketing_module_lire', $vu)) $lecture[] = tr_outil_marketing_module();
+    if (tr_outil_disponible('landing_lire', $vu)) $lecture[] = tr_outil_landing();
     if (($o = tr_outil_erp_moi()) !== null) $lecture[] = $o;   // un consultant, un franchisé : ses magasins, par l'ERP
     $lecture[] = tr_o('fiche_poste', 'La fiche d\'un poste (mission, KPI, méthode, règles…) et ce qu\'il a appris. À lire quand tu réponds en ce poste sans l\'avoir dans le contexte.',
         ['poste' => ['type' => 'string', 'enum' => array_keys(TR_ROLES)]], ['poste']);
@@ -161,7 +164,7 @@ function tr_outils(string $role): array {
             tr_o('envoyer_sms', "Prépare un SMS (SMSAPI) : le PDG voit le numéro et le texte, et confirme sur l'écran ; seulement alors il part. Numéro international (+32…) ou belge (04…). Texte court, signé si besoin ; 918 caractères au plus.",
                 ['numero' => $s('numéro du destinataire'), 'message' => $s('le texte du SMS'), 'destinataire' => $s('à qui (nom, rôle), pour l\'écran du PDG')],
                 ['numero', 'message']),
-        ], !tr_facebook_actif() ? [] : [
+        ], !tr_outil_disponible('social_lire', $vu) ? [] : [
             // Les posts Facebook (29/11/2026, src/facebook.php) : par le module Social, avec la connexion Social (src/connexions.php).
             tr_o('social_lire', "Lit le module Social & Ads du Marketing par la connexion Social de Trooper, en lecture (GET) : /state (posts, publicités, campagnes, formulaires, boutiques, réglages), /shops, /meta/calendriers?du=&au= (publications des Pages, 100 jours au plus), /meta/post-stats?id=&compte=, /commentaires, /messages, /google (avis), /pub/meilleurs, /pub/demandes, /repost, /bilan?periode=semaine|mois, /operations, /suivi/abonnes, /instagram/grille, /instagram/abonnes, /darkposts/commentaires, /meta/campagnes, /meta/portefeuille, /catalogue/offres, /kit, /mediatheque, /audit/api, /shops/api.",
                 ['chemin' => $s('chemin après /api/v1/social, ex. /bilan'), 'parametres' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]], ['chemin']),
@@ -525,7 +528,9 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
     $in = is_array($entree) ? $entree : (is_object($entree) ? json_decode(json_encode($entree), true) : []);
     // Un outil dont la connexion manque chez le client (TR_OUTILS_CONNEXION, src/connexions.php ; TF Buddy compris) n'est
     // jamais exécuté, même si Claude l'appelle : rien n'est appelé, « pas de connexion … pour ce compte ».
-    if (!tr_outil_disponible($nom)) return [tr_sans_connexion(TR_OUTILS_CONNEXION[$nom]), true];
+    // (la Formation sans son url_formation, le cockpit branché : « pas de connexion à la Formation du cockpit … »)
+    if (!tr_outil_disponible($nom))
+        return [tr_sans_connexion(in_array($nom, TR_OUTILS_FORMATION, true) && tr_a_connexion('cockpit') ? 'formation' : TR_OUTILS_CONNEXION[$nom]), true];
     // Un outil hors des droits de la personne n'est jamais exécuté, même si Claude l'appelle (src/acces.php).
     if (!tr_est_pdg() && !tr_outils_permis([['name' => $nom]])) return ['Cet outil ne t\'est pas ouvert : demande-le au siège.', true];
     $ent = fn(string $k, int $def = 0) => isset($in[$k]) ? (int) $in[$k] : $def;
@@ -738,7 +743,6 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                     . ($jeton === '' ? ' Attention : aucun jeton SMSAPI réglé (Réglages de Troop → Clé API → SMSAPI) — dis-le au PDG.' : ''), false];
             }
             case 'formation_lire': {
-                if (!tr_a_connexion('formation')) return [tr_sans_connexion('formation'), true];
                 [$code, $rep] = tr_cockpit_api('GET', $txt('chemin'), array_map('strval', (array) ($in['parametres'] ?? [])));
                 return tr_service_resultat('formation', $code, $rep);
             }
@@ -762,7 +766,6 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 return tr_service_resultat('landing', $code, $rep);
             }
             case 'formation_ecrire': {
-                if (!tr_a_connexion('formation')) return [tr_sans_connexion('formation'), true];
                 $m = strtoupper($txt('methode'));
                 if (!in_array($m, ['POST', 'PUT', 'PATCH', 'DELETE'], true)) return ['méthode : POST, PUT, PATCH ou DELETE', true];
                 $chemin = $txt('chemin'); $corps = $in['corps'] ?? null;
