@@ -1154,7 +1154,8 @@
     const html = posteId() ? pagePoste(posteId()) : (SECTIONS[section] || SECTIONS.acces)();
     document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('on', b.dataset.s === section));
     $('#corps').innerHTML = html;
-    $('#qui').innerHTML = S.moi ? `<span class="qui-nom">${esc(S.moi.nom)} · ${esc(S.moi.profil_nom)}</span>${S.moi.session ? ` <button class="btn petit" id="sortir">${esc(t('Se déconnecter'))}</button>` : ''}` : '';
+    // l'en-tête de la maquette bo-theme : le nom de la personne, puis « Se déconnecter » en lien souligné (le nom caché sur un téléphone)
+    $('#qui').innerHTML = S.moi ? `<span class="qui-nom">${esc(S.moi.nom)}</span>${S.moi.session ? `<button class="lien" id="sortir">${esc(t('Se déconnecter'))}</button>` : ''}` : '';
     const s = $('#sortir'); if (s) s.onclick = async () => { await fetch('../api/connexion.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trooper': '1' }, body: '{"op":"deconnexion"}' }); location.reload(); };
     brancher();
   }

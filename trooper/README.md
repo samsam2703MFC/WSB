@@ -50,10 +50,11 @@ continu, et `public/motions.css`) garde ses couleurs : un thème ne le touche pa
   `lang/<langue>.php` ; après un texte ajouté : `php bin/textes.php` (il refait `public/lang/*.json` et dit ce qui
   manque).
 - **Le thème** (lot 3) : back office → Troop → Thème. Huit couleurs nommées et les cinq des graphiques, les polices
-  déposées (.otf, .ttf, .woff2, 2 Mo au plus) puis celle des titres et celle du texte, le logo (PNG ou SVG sans script),
-  le nom, le nom court et l'icône de l'appli (PNG carré, 512 px au moins), le fond de son écran de démarrage. Un aperçu
-  en direct, un seul « Enregistrer », « Revenir au thème Trooper ». Sans session (l'écran de connexion), et dans la
-  console de l'exploitant : le thème Trooper.
+  déposées (.otf, .ttf, .woff2, 2 Mo au plus) puis celle des titres et celle du texte, le logo (PNG, ou SVG simple : ni
+  script, ni feuille de style, ni lien externe, ni métadonnées d'un logiciel de dessin), le nom, le nom court et
+  l'icône de l'appli (PNG carré, 512 px au moins), le fond de son écran de démarrage. Un aperçu en direct, un seul
+  « Enregistrer », « Revenir au thème Trooper ». Sans session (l'écran de connexion), et dans la console de
+  l'exploitant : le thème Trooper.
 
 ## En ligne (consultant_BO)
 

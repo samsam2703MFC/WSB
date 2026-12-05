@@ -8,10 +8,13 @@
 //                  {op: "deposer", genre: "police"|"logo"|"icone", nom, donnees: "data:…;base64,…"} : un fichier rangé
 //                  dans les données du client, vérifié avant (src/theme.php) ; rend {fichier[, famille, graisse]}.
 //   Un refus de forme : 422, son message en clair ; un autre profil : 403 ; sans session : 401 ; l'accès support : 403.
-$lecture = in_array(strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')), ['GET', 'HEAD'], true);
+//   Toute autre méthode (PUT, DELETE, PATCH, OPTIONS…) : 405, avec ou sans session (comme api/fichier.php).
+$methode = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+$lecture = in_array($methode, ['GET', 'HEAD'], true);
 define('TR_THEME_SANS_SESSION', 1);
-define($lecture ? 'TR_SANS_GARDE' : 'TR_PDG_SEUL', 1);
+define($lecture || $methode !== 'POST' ? 'TR_SANS_GARDE' : 'TR_PDG_SEUL', 1);
 require __DIR__ . '/_amorce.php';
+if (!$lecture && $methode !== 'POST') { header('Allow: GET, HEAD, POST'); tr_erreur(tr_t('requête refusée'), 405); }
 
 if ($lecture) {
     try { $t = tr_theme_courant(); }

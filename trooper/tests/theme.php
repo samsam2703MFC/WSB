@@ -130,6 +130,12 @@ $r = $get('/api/theme.php');
 ok('sans session : la feuille du thème Trooper', $r[0] === 200 && str_starts_with($r[2]['content-type'] ?? '', 'text/css') && $r[1] === $cssDefaut, $r[0] . ' ' . substr($r[1], 0, 120));
 $m = json_decode($get('/api/manifest.php')[1], true);
 ok('… le manifeste de Trooper', ($m['name'] ?? '') === 'Trooper', json_encode($m));
+$autres = [];
+foreach (['PUT', 'DELETE', 'PATCH', 'OPTIONS'] as $methode) foreach (['' => 'sans session', $cookieClient1 => 'le dirigeant'] as $c => $qui) {
+    $r = $requete($methode, '/api/theme.php', ['op' => 'enregistrer', 'theme' => []], $c);
+    if ($r[0] !== 405 || ($r[2]['allow'] ?? '') !== 'GET, HEAD, POST') $autres[] = "$methode ($qui) : {$r[0]}";
+}
+ok('… toute autre méthode que GET, HEAD et POST : 405 (Allow: GET, HEAD, POST), avec ou sans session', !$autres, implode(', ', $autres));
 $poster = fn(array $corps, string $cookie = '') => $requete('POST', '/api/theme.php', $corps, $cookie);
 $donnees = fn(string $bin, string $type = 'application/octet-stream') => "data:$type;base64," . base64_encode($bin);
 $deposer = fn(string $genre, string $nom, string $bin, string $cookie = '') => $poster(['op' => 'deposer', 'genre' => $genre, 'nom' => $nom, 'donnees' => $donnees($bin)], $cookie ?: $cookiePdg1);
@@ -151,10 +157,12 @@ ok('… refusés (422) : plus de 2 Mo, un PNG nommé .ttf, un .woff, un fichier 
 $png = function (int $l, int $h): string { $i = imagecreatetruecolor($l, $h); imagefill($i, 0, 0, imagecolorallocate($i, 40, 90, 160)); ob_start(); imagepng($i); return (string) ob_get_clean(); };
 $rl = json_decode($deposer('logo', 'logo essai.png', $png(120, 40))[1], true) ?: [];
 ok('déposer un logo PNG', ($rl['fichier'] ?? '') === 'logo-essai.png', json_encode($rl));
-$svgPropre = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10"><defs><linearGradient id="g"><stop offset="0" stop-color="#123456"/></linearGradient>'
-    . '<path id="p" d="M0 0h10v10z"/></defs><rect width="10" height="10" fill="url(#g)" style="fill:url(\'#g\')"/><use xlink:href="#p"/><use href="#p"/><text>Bonjour on dit</text></svg>';
+$svgPropre = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<!-- un logo -->'
+    . '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10" xml:space="preserve"><defs><linearGradient id="g"><stop offset="0" stop-color="#123456"/></linearGradient>'
+    . '<path id="p" d="M0 0h10v10z"/><filter id="f"><feImage href="#p"/></filter></defs><rect width="10" height="10" fill="url(#g)" style="fill:url(\'#g\')" filter="url(#f)"/>'
+    . '<use xlink:href="#p"/><use href="#p"/><a href="#p"><text>Bonjour on dit</text></a><animate attributeName="opacity" from="0" to="1" dur="1s"/></svg>';
 $rs = $deposer('logo', 'logo.svg', $svgPropre);
-ok('… un logo SVG propre (dégradé, use vers #…)', $rs[0] === 200 && (json_decode($rs[1], true)['fichier'] ?? '') === 'logo.svg', $rs[1]);
+ok('… un logo SVG propre (déclaration XML, commentaire, dégradé, filtre, use, a et feImage vers #…, animation d\'opacité)', $rs[0] === 200 && (json_decode($rs[1], true)['fichier'] ?? '') === 'logo.svg', $rs[1]);
 $mechants = [
     'un script' => '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
     'un script en majuscules' => '<svg xmlns="http://www.w3.org/2000/svg"><SCRIPT>alert(1)</SCRIPT></svg>',
@@ -175,6 +183,27 @@ $mechants = [
     'du XML cassé' => '<svg xmlns="http://www.w3.org/2000/svg"><rect></svg>',
     'un attribut on… préfixé' => '<svg xmlns="http://www.w3.org/2000/svg" xmlns:x="http://www.w3.org/2000/svg" x:onload="alert(1)"/>',
     'un image-set() externe' => '<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:image-set(\'https://exemple.invalid/a.png\' 1x)"/></svg>',
+    // Tour 1 (relecture) : ce que seule la lecture du DOM attrape
+    'un script préfixé (espace SVG)' => '<svg xmlns="http://www.w3.org/2000/svg" xmlns:x="http://www.w3.org/2000/svg"><x:script>alert(1)</x:script></svg>',
+    'un script XHTML préfixé' => '<svg xmlns="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml"><h:script>alert(1)</h:script></svg>',
+    'un foreignObject préfixé' => '<svg xmlns="http://www.w3.org/2000/svg" xmlns:x="http://www.w3.org/2000/svg"><x:foreignObject><h:iframe xmlns:h="http://www.w3.org/1999/xhtml" src="x"/></x:foreignObject></svg>',
+    'un iframe XHTML préfixé et son src' => '<svg xmlns="http://www.w3.org/2000/svg"><foo:iframe xmlns:foo="http://www.w3.org/1999/xhtml" src="https://exemple.invalid"/></svg>',
+    'un iframe XHTML sans préfixe' => '<svg xmlns="http://www.w3.org/2000/svg"><iframe xmlns="http://www.w3.org/1999/xhtml"/></svg>',
+    'un élément d\'un autre espace' => '<svg xmlns="http://www.w3.org/2000/svg"><x:rect xmlns:x="urn:exemple:autre"/></svg>',
+    'une racine hors de l\'espace SVG' => '<svg><rect/></svg>',
+    'une url() échappée en CSS' => '<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:u\\72l(https://exemple.invalid/a)"/></svg>',
+    'une url() échappée dans un attribut' => '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="u\\72l(https://exemple.invalid/a)"/></svg>',
+    'un @import échappé' => '<svg xmlns="http://www.w3.org/2000/svg"><style>@\\69mport "https://exemple.invalid/a.css";</style></svg>',
+    'une url() dans un CDATA' => '<svg xmlns="http://www.w3.org/2000/svg"><style><![CDATA[rect{fill:url(https://exemple.invalid/a)}]]></style></svg>',
+    'une feuille <style>, même sage' => '<svg xmlns="http://www.w3.org/2000/svg"><style>rect{fill:#123456}</style><rect/></svg>',
+    'une feuille xml-stylesheet' => '<?xml-stylesheet type="text/css" href="https://exemple.invalid/a.css"?><svg xmlns="http://www.w3.org/2000/svg"/>',
+    'une animation de onclick' => '<svg xmlns="http://www.w3.org/2000/svg"><set attributeName="onclick" to="alert(1)"/></svg>',
+    'une animation de xlink:href' => '<svg xmlns="http://www.w3.org/2000/svg"><a><animate attributeName=" xlink:href" values="#a;https://exemple.invalid"/><rect/></a></svg>',
+    'une animation de src' => '<svg xmlns="http://www.w3.org/2000/svg"><set attributeName="SRC" to="https://exemple.invalid"/></svg>',
+    'une animation vers une url() externe' => '<svg xmlns="http://www.w3.org/2000/svg"><rect><set attributeName="fill" to="url(https://exemple.invalid/a)"/></rect></svg>',
+    'un attribut src' => '<svg xmlns="http://www.w3.org/2000/svg"><image src="https://exemple.invalid/a.png"/></svg>',
+    'un href préfixé d\'un autre espace' => '<svg xmlns="http://www.w3.org/2000/svg" xmlns:z="urn:exemple:autre"><image z:href="https://exemple.invalid/a.png"/></svg>',
+    'une image intégrée (data:)' => '<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/png;base64,iVBORw0KGgo="/></svg>',
 ];
 $passes = array_keys(array_filter($mechants, fn($svg) => $deposer('logo', 'mechant.svg', $svg)[0] !== 422));
 ok('… un SVG refusé (422, pas nettoyé) : ' . implode(', ', array_keys($mechants)), !$passes, 'passés : ' . implode(', ', $passes));
@@ -251,7 +280,8 @@ ok('… 404 : hors dossier, sous-dossier inconnu, nom ou extension hors liste, l
     !array_filter($codes, fn($c) => $c !== 404), json_encode(array_filter($codes, fn($c) => $c !== 404)));
 ok('… sans session : 404 ; le client 2 : 404 ; sans f : 404', $get('/api/fichier.php?f=theme/DejaVuSans.ttf')[0] === 404
     && $get('/api/fichier.php?f=theme/DejaVuSans.ttf', $cookieClient2)[0] === 404 && $get('/api/fichier.php', $cookieClient1)[0] === 404);
-ok('… un POST : refusé', $requete('POST', '/api/fichier.php?f=theme/DejaVuSans.ttf', [], $cookieClient1)[0] === 405);
+$r = $requete('POST', '/api/fichier.php?f=theme/DejaVuSans.ttf', [], $cookieClient1);
+ok('… un POST : 405 (Allow: GET, HEAD)', $r[0] === 405 && ($r[2]['allow'] ?? '') === 'GET, HEAD', $r[0] . ' ' . ($r[2]['allow'] ?? ''));
 ok('… f en liste : 404', $get('/api/fichier.php?f[]=theme/DejaVuSans.ttf', $cookieClient1)[0] === 404);
 $avantClient2 = tr_donnees_dossier('clients/' . $id2, '', false);
 ok('… et rien n\'est créé chez le client 2 (son dossier theme/ n\'existe pas)', !is_dir("$avantClient2/theme"));
@@ -291,6 +321,15 @@ foreach (['appli' => ['app.css', 'app.js', 'graphique.js'], 'back office' => ['a
     ok("$ecran : chaque variable lue est posée (par le thème ou par la feuille)", !$orphelines, implode(' ', $orphelines));
 }
 ok('… la feuille du thème pose chaque variable du défaut', !array_filter($duTheme, fn($v) => !str_contains($cssDefaut, "$v:")));
+$racineDe = function (string $css) use ($sansCommentaires): array {
+    preg_match('/:root\s*\{([^}]*)\}/', $sansCommentaires($css), $m);
+    preg_match_all('/(--[A-Za-z0-9-]+)\s*:\s*([^;]+)/', $m[1] ?? '', $d);
+    return array_combine($d[1], array_map(fn($v) => strtolower((string) preg_replace('/\s+/', '', $v)), $d[2]));
+};
+$secours = $racineDe($lire('app.css'));
+$ecarts = array_filter($racineDe($cssDefaut), fn($v, $k) => ($secours[$k] ?? '') !== $v, ARRAY_FILTER_USE_BOTH);
+ok('app.css : le thème Trooper en secours dans son :root, les mêmes valeurs que la feuille par défaut (TR_THEME_DEFAUT)',
+    count($racineDe($cssDefaut)) === count($duTheme) && !$ecarts, json_encode(array_map(fn($k) => "$k: " . ($secours[$k] ?? '(absente)') . ' au lieu de ' . $ecarts[$k], array_keys($ecarts))));
 $ecrans = ['app.css', 'admin/admin.css', 'index.html', 'admin/index.html', 'app.js', 'admin/admin.js', 'graphique.js', 'sw.js', 'console/console.css'];
 $marque = array_filter($ecrans, fn($f) => preg_match('/\b(Gotham|Vank|Ruby|rubis)\b|GC_Vank/i', $lire($f)));
 ok('aucune police d\'un client dans l\'écran (Gotham, Vank, Ruby, rubis : les mots de tests/maison_hors_code.php)', !$marque, implode(', ', $marque));
@@ -320,6 +359,10 @@ ok('graphique.js : ses couleurs de secours sont celles du défaut, lues dans --c
     preg_match("/const DEFAUT = \[([^\]]+)\]/", $lire('graphique.js'), $g)
     && array_map(fn($x) => trim($x, " '"), explode(',', $g[1])) === array_values(array_filter(TR_THEME_DEFAUT['couleurs'], fn($k) => str_starts_with($k, '--chart-'), ARRAY_FILTER_USE_KEY))
     && str_contains($lire('graphique.js'), "variable('--chart-' + (i + 1), d)"));
+preg_match("/\\$\\('#qui'\\)\\.innerHTML = [^\\n]*/", $lire('admin/admin.js'), $q);
+ok('l\'en-tête du back office (maquette bo-theme) : le nom de la personne seul, « Se déconnecter » en lien souligné',
+    str_contains($q[0] ?? '', '<span class="qui-nom">${esc(S.moi.nom)}</span>') && !str_contains($q[0] ?? '', 'profil_nom') && !str_contains($q[0] ?? '', '·')
+    && str_contains($q[0] ?? '', '<button class="lien" id="sortir">') && !str_contains($q[0] ?? '', 'btn'), $q[0] ?? '(introuvable)');
 ok('le nom de l\'appli vient du thème (le titre, l\'en-tête) ; Troop garde le sien dans ses phrases',
     str_contains($lire('app.js'), "document.title = nom") && str_contains($lire('admin/admin.js'), "t('%s · Back office', nom)"));
 

@@ -5,8 +5,19 @@
    --font-display (les titres) et --font-ui (le texte). Ici, ce qui s'en déduit ; aucune couleur ni police d'un client.
    Règle du PDG (maquettes du lot 3) : ni pilule ni disque ; boutons, champs, onglets, cases : des coins de 6 à 8 px.
    Le robot garde son propre dessin (planches du design). */
+/* Le thème Trooper en secours (Task 6, décision T6-6) : si api/theme.php ne répond pas, ou hors ligne sans cache, l'écran
+   garde ces valeurs ; la feuille du thème, chargée après, les remplace. Les mêmes que TR_THEME_DEFAUT (src/theme.php),
+   que tests/theme.php compare à la feuille par défaut. */
 :root {
-  --color-primary: var(--color-text);                                                 /* ce qui est fort : onglet, pastille, case cochée */
+  --accent: #FFC933; --color-text: #1B1F4B; --color-text-muted: #4A4F86; --color-bg: #F6F6FF; --color-surface: #FFFFFF;
+  --color-border: #E1E3F0; --ok: #1F9D5C; --alerte: #D93A2B;
+  --chart-1: #B03048; --chart-2: #1B6FA8; --chart-3: #1E8E3E; --chart-4: #6B4FBB; --chart-5: #D6286F;
+  --sur-accent: #1B1F4B;
+  --font-display: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+:root {
+  --color-primary: var(--color-text);                                                /* ce qui est fort : onglet, pastille, case cochée */
   --color-background-secondary: color-mix(in srgb, var(--color-text-muted) 12%, var(--color-bg));   /* le fond des onglets, des champs */
   --color-border-secondary: color-mix(in srgb, var(--color-text) 20%, var(--color-surface));
   --color-border-tertiary: var(--color-border);

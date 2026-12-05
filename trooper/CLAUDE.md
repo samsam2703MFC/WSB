@@ -762,11 +762,18 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     `[A-Za-z0-9._-]` ou d'une autre extension : refusés), et chaque fichier nommé présent. Le DÉPÔT (op `deposer`,
     `tr_theme_deposer`) : une police `.otf`, `.ttf`, `.woff2` de 2 Mo au plus, à sa signature (sa famille et sa
     graisse lues dans sa table « name » et « OS/2 » ; un `.woff2`, d'après son nom) ; un PNG à sa signature (l'icône :
-    carrée, 512 px au moins) ; un SVG REFUSÉ, pas nettoyé (`tr_theme_svg_sain`) s'il a un script, un attribut `on…`,
-    `javascript:`, `foreignObject`, un DOCTYPE ou une entité, un `@import`, un `href` ou une `url()` qui ne commence pas
-    par « # », une animation de `href`, ou s'il ne se lit pas comme un SVG. Nommé d'après le fichier, sans écraser.
+    carrée, 512 px au moins) ; un SVG REFUSÉ, pas nettoyé (`tr_theme_svg_sain`). C'est la lecture du DOM qui décide
+    (tour 1 de la Task 6 : un préfixe, un échappement CSS, un `src` passaient les filtres sur le texte, qui restent
+    devant, en plus) : `DOMDocument`, sans réseau ni entité ; refusé s'il ne se lit pas, si sa racine n'est pas `<svg>`
+    de l'espace SVG, s'il a un DOCTYPE, une entité, une instruction de traitement (`<?xml-stylesheet …?>`), un élément
+    hors de l'espace SVG (les métadonnées d'Inkscape ou d'Illustrator comprises : un « SVG simple » passe) ou de
+    `TR_THEME_SVG_INTERDITS` (`script`, `foreignObject`, `iframe`, `embed`, `object`, `style`…, quel que soit son
+    préfixe), un attribut dont le nom local commence par `on`, un `href` ou un `src` (tout espace) qui ne commence pas
+    par « # », un `attributeName` « on… », `href` ou `src`, une valeur d'attribut avec « \ » (un échappement CSS),
+    une `url()` qui ne mène pas à « #… », `image-set()`, `image()` ou `src()`. Nommé d'après le fichier, sans écraser.
   - Les PAGES : `api/theme.php` (GET : la feuille, `text/css`, `private, no-cache` ; `?json` : le thème, le défaut et
-    le nom du client, pour le back office ; POST `enregistrer` / `deposer` : le dirigeant seul, `X-Trooper: 1`),
+    le nom du client, pour le back office ; POST `enregistrer` / `deposer` : le dirigeant seul, `X-Trooper: 1` ; toute
+    autre méthode : 405, `Allow: GET, HEAD, POST`, avec ou sans session),
     `api/manifest.php`, `api/fichier.php?f=theme/<nom>` ou `polices/<nom>` (les fichiers du client de la session, son
     type, `nosniff`, `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`, ETag ; tout autre
     chemin, sans session ou chez un autre client : 404, sans rien créer). Ces trois pages tournent SANS session
@@ -774,8 +781,12 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     connexion). L'accès support les lit et n'écrit rien (ses POST : 403).
   - L'ÉCRAN : `index.html` charge `api/theme.php` après `app.css` et `api/manifest.php` (avec le cookie,
     `crossorigin="use-credentials"`) ; à l'entrée, la page relit la feuille (`theme(true)` d'`app.js`) et prend le nom,
-    le logo et l'icône du thème. Le back office (`admin/index.html`) charge la feuille après `admin.css` ; son en-tête :
-    le logo, sinon une tuile à l'initiale, et le nom de l'appli. `app.css` et `admin.css` ne lisent que ces variables
+    le logo et l'icône du thème. `app.css` porte le thème Trooper dans son premier `:root` (T6-6) : en secours si
+    `api/theme.php` ne répond pas, ou hors ligne sans cache ; la feuille du thème, chargée après, le remplace ; ses
+    valeurs sont celles de la feuille par défaut (`tests/theme.php` les compare). Le back office (`admin/index.html`)
+    charge la feuille après `admin.css` ; son en-tête (maquette `bo-theme`) : le logo, sinon une tuile à l'initiale, et
+    le nom de l'appli ; à droite, le nom de la personne seul et « Se déconnecter » en lien souligné (sur un téléphone, le
+    lien seul). Pas de manifeste au back office (T6-5). `app.css` et `admin.css` ne lisent que ces variables
     (et ce qu'elles en dérivent par `color-mix`) ; `graphique.js` lit `--chart-1` à `--chart-5` à chaque dessin. La
     console de l'exploitant garde son propre écran. Le titre de l'appli (en-tête, `<title>`, manifeste) est `nom_app` ;
     Troop garde son nom dans ses phrases.
@@ -786,7 +797,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     le nom court, l'icône, le fond de l'appli ; un aperçu en direct, un seul « Enregistrer » (« Pas encore
     enregistré. » tant qu'il ne l'est pas), « Revenir au thème Trooper ».
   - Test : `php tests/theme.php` (port 18968 ; le brief, le défaut, la forme, le réglage abîmé, les pages, les dépôts et
-    17 SVG piégés, l'enregistrement, `fichier.php` et 21 chemins refusés, l'accès support, l'écran).
+    39 SVG piégés, le DOM seul les refusant tous, l'enregistrement, `fichier.php` et 21 chemins refusés, l'accès
+    support, l'écran, le secours d'`app.css`, l'en-tête du back office).
 - **Le back office** (29/11/2026, Sam : « un vrai back office complet et super paramétrable, avec les humeurs, les
   danses… ») : `/admin/` (`public/admin/`, API `api/admin.php`), au PDG seul et TOUJOURS avec une session (son code
   SMS). Sections : Accès (téléphones des PDG, matrice fonctions × profils, budget par profil), Personnes (tiroir : profil, magasins, fonctions

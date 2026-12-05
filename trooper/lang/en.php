@@ -1029,7 +1029,7 @@ return [
     'budget du profil %s : un montant de 0 à 1000 €' => 'budget for the %s profile: an amount from 0 to €1000',
     'caractère' => 'character',
     'cartes et feuilles' => 'cards and panels',
-    'ce SVG est refusé : un script, un lien ou une référence externe' => 'this SVG was rejected: it contains a script, a link or an external reference',
+    'ce SVG est refusé : un script, un lien, une feuille de style ou un élément qui n\'est pas du SVG ; enregistrez-le en SVG simple, ou déposez un PNG' => 'this SVG was rejected: it contains a script, a link, a style sheet or an element that is not SVG; save it as plain SVG, or upload a PNG',
     'ce fichier n\'est pas une image PNG' => 'this file is not a PNG image',
     'ce fichier n\'est pas une police .otf, .ttf ou .woff2' => 'this file is not an .otf, .ttf or .woff2 font',
     'ce n\'est pas une photo lisible' => 'this is not a readable photo',

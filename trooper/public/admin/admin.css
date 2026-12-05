@@ -22,8 +22,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .marque .tuile-t { width: 28px; height: 28px; flex: none; border-radius: 6px; background: var(--accent); color: var(--sur-accent); display: grid; place-items: center; font: 700 16px var(--font-display); }
 .marque span { font: 400 13px var(--font-ui); color: var(--doux); }
 .marque b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.qui { font-size: 12.5px; color: var(--doux); }
-.qui button { margin-left: 8px; }
+/* l'en-tête de la maquette bo-theme : le nom de la personne, puis « Se déconnecter » en lien souligné (.lien) */
+.qui { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--doux); white-space: nowrap; }
 .cadre { display: grid; grid-template-columns: 180px 1fr; gap: 18px; max-width: 1180px; margin: 0 auto; padding: 18px; }
 .menu { position: sticky; top: 62px; align-self: start; display: flex; flex-direction: column; gap: 2px; }
 .menu button { text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: var(--r); cursor: pointer; color: var(--texte); }

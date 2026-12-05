@@ -7,7 +7,7 @@
 define('TR_THEME_SANS_SESSION', 1);
 define('TR_SANS_GARDE', 1);
 require __DIR__ . '/_amorce.php';
-if (!in_array(strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')), ['GET', 'HEAD'], true)) tr_erreur(tr_t('requête refusée'), 405);
+if (!in_array(strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')), ['GET', 'HEAD'], true)) { header('Allow: GET, HEAD'); tr_erreur(tr_t('requête refusée'), 405); }
 $chemin = isset($GLOBALS['TR_SESSION']) && tr_client_fixe() && is_string($_GET['f'] ?? null) ? tr_theme_fichier($_GET['f']) : null;
 if ($chemin === null) tr_erreur(tr_t('fichier absent'), 404);
 $etiquette = '"' . md5(filemtime($chemin) . ':' . filesize($chemin) . ':' . $chemin) . '"';

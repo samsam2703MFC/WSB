@@ -60,6 +60,9 @@ const TR_THEME_FICHIER_MAX = 2 * 1024 * 1024;
 /** Les sous-dossiers des données du client que public/api/fichier.php sert, et ce qu'il y sert. */
 const TR_THEME_SERVIS = ['theme' => ['woff2', 'ttf', 'otf', 'png', 'svg'], 'polices' => ['woff2', 'ttf', 'otf']];
 const TR_THEME_TYPES = ['woff2' => 'font/woff2', 'ttf' => 'font/ttf', 'otf' => 'font/otf', 'png' => 'image/png', 'svg' => 'image/svg+xml'];
+const TR_THEME_SVG_NS = 'http://www.w3.org/2000/svg';
+// Les éléments refusés dans un SVG déposé, quel que soit leur préfixe (leur nom local, en minuscules).
+const TR_THEME_SVG_INTERDITS = ['script', 'foreignobject', 'iframe', 'embed', 'object', 'style', 'handler', 'listener', 'link', 'meta', 'base'];
 
 // Chaque motif qui juge une valeur entière se termine par « $ » avec le modificateur D : sans lui, « $ » accepte un
 // retour à la ligne final (« #FFC933\n », « essai.woff2\n »).
@@ -312,7 +315,7 @@ function tr_theme_deposer(string $genre, string $nom, string $donnees): array {
         if (!$i || $i[2] !== IMAGETYPE_PNG) throw new InvalidArgumentException(tr_t('ce fichier n\'est pas une image PNG'));
         if ($genre === 'icone' && ($i[0] !== $i[1] || $i[0] < 512)) throw new InvalidArgumentException(tr_t('l\'icône est un PNG carré de 512 px au moins'));
     } elseif (!tr_theme_svg_sain($bin)) {
-        throw new InvalidArgumentException(tr_t('ce SVG est refusé : un script, un lien ou une référence externe'));
+        throw new InvalidArgumentException(tr_t('ce SVG est refusé : un script, un lien, une feuille de style ou un élément qui n\'est pas du SVG ; enregistrez-le en SVG simple, ou déposez un PNG'));
     }
     $base = trim((string) preg_replace('/[^A-Za-z0-9._-]+/', '-', (string) pathinfo($nom, PATHINFO_FILENAME)), '.-_');
     $base = substr($base !== '' ? $base : $genre, 0, 60);
@@ -370,10 +373,14 @@ function tr_theme_famille_propre(string $s): string {
 }
 
 /**
- * Un SVG sans danger, refusé sinon (jamais nettoyé) : du XML dont la racine est <svg>, sans DOCTYPE ni entité, sans
- * <script>, <foreignObject>, <iframe>, <embed>, <object>, sans attribut on… (préfixé compris), sans « javascript: »
- * (même écrit en entités ou coupé de blancs), sans href ni xlink:href qui ne commence par « # », sans url(…) externe,
- * @import, @font-face ni image-set(), sans animation de href.
+ * Un SVG sans danger, refusé sinon (jamais nettoyé). C'est la lecture du DOM qui décide (relecture de la Task 6,
+ * tour 1 : un préfixe, un échappement CSS ou un attribut src passaient les filtres sur le texte) : DOMDocument, sans
+ * réseau ni entité ; la racine <svg> dans l'espace SVG ; aucun DOCTYPE, aucune entité, aucune instruction de traitement
+ * (<?xml-stylesheet …?>) ; chaque élément dans l'espace SVG, et aucun de TR_THEME_SVG_INTERDITS (script, foreignObject,
+ * iframe, embed, object, style…), quel que soit son préfixe ; aucun attribut dont le nom local commence par « on » ;
+ * href et src, dans tout espace, vers « #… » seulement ; un attributeName ni « on… », ni href, ni src ; aucune valeur
+ * d'attribut avec « \ » (un échappement CSS), une url() qui ne mène pas à « #… », image-set(), image() ni src(). Les
+ * filtres sur le texte d'avant restent devant, en plus : ils ne font que refuser davantage.
  */
 function tr_theme_svg_sain(string $svg): bool {
     if ($svg === '' || str_contains($svg, "\0") || !mb_check_encoding($svg, 'UTF-8')) return false;
@@ -388,8 +395,39 @@ function tr_theme_svg_sain(string $svg): bool {
     foreach ($m[2] as $v) if (!str_starts_with(trim($v), '#')) return false;
     if (preg_match_all('/url\(\s*([^)]*)\)/i', $decode, $m)) foreach ($m[1] as $v) if (!str_starts_with(trim($v, " \t\n\r\"'"), '#')) return false;
     if (preg_match('/attributeName\s*=\s*["\']\s*(xlink:)?href/i', $decode)) return false;
+    // la décision : le DOM
+    $d = new DOMDocument();
     $avant = libxml_use_internal_errors(true);
-    $x = simplexml_load_string($svg, 'SimpleXMLElement', LIBXML_NONET);
+    $lu = $d->loadXML($svg, LIBXML_NONET);
     libxml_clear_errors(); libxml_use_internal_errors($avant);
-    return $x !== false && strtolower($x->getName()) === 'svg';
+    $racine = $lu ? $d->documentElement : null;
+    if (!$racine || $d->doctype !== null || $racine->localName !== 'svg' || $racine->namespaceURI !== TR_THEME_SVG_NS) return false;
+    for ($pile = [$d]; $pile; ) {
+        foreach (array_pop($pile)->childNodes as $n) {
+            if ($n instanceof DOMProcessingInstruction || $n instanceof DOMEntityReference || $n instanceof DOMDocumentType) return false;
+            if (!$n instanceof DOMElement) continue;    // texte, CDATA, commentaire : rien qui s'exécute hors de <script> et <style>
+            if ($n->namespaceURI !== TR_THEME_SVG_NS || in_array(strtolower((string) $n->localName), TR_THEME_SVG_INTERDITS, true)) return false;
+            foreach ($n->attributes ?? [] as $a) if (!tr_theme_svg_attribut_sain($a)) return false;
+            $pile[] = $n;
+        }
+    }
+    return true;
+}
+
+/** Un attribut d'un SVG déposé (tr_theme_svg_sain) : sa valeur est celle que lit le navigateur, entités décodées. */
+function tr_theme_svg_attribut_sain(DOMAttr $a): bool {
+    $nom = strtolower((string) $a->localName);
+    $v = (string) $a->value;
+    if (str_starts_with($nom, 'on')) return false;
+    if (($nom === 'href' || $nom === 'src') && !str_starts_with(trim($v), '#')) return false;
+    if ($nom === 'attributename') {
+        $cible = strtolower(trim($v));
+        $cible = substr($cible, (int) strrpos(":$cible", ':'));      // « xlink:href » → « href »
+        if (str_starts_with($cible, 'on') || $cible === 'href' || $cible === 'src') return false;
+    }
+    if (str_contains($v, '\\')) return false;                         // un échappement CSS : u\72l(…), \@import…
+    if (preg_match('/(?<![a-z0-9_-])(-webkit-)?(image-set|image|src)\s*\(/i', $v)) return false;
+    // chaque url( : « # » d'abord (après blancs et guillemet), même sans parenthèse fermante
+    if (preg_match_all('/url\(\s*["\']?\s*(.?)/is', $v, $m)) foreach ($m[1] as $c) if ($c !== '#') return false;
+    return true;
 }
