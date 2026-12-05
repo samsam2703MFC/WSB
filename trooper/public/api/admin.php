@@ -3,7 +3,8 @@
 // fonctions… complet et super paramétrable, avec les humeurs, les danses ») : /trooper/admin/. Le PDG seulement, et
 // toujours avec une session (un code SMS, lot 3 : la garde de _amorce.php l'exige de toutes les pages) : il contient
 // les noms et les téléphones des personnes.
-// GET : tout. POST {op, …} : pdg, profils, personne, budget, poste, humeurs, danse, parametre.
+// GET : tout ; ?op=bienvenue : la mise en route seule (src/bienvenue.php). POST {op, …} : pdg, profils, personne, budget,
+// poste, poste_activer, bienvenue_avancer, humeurs, danse, parametre… (chaque POST rend tout).
 define('TR_PDG_SEUL', 1);
 require __DIR__ . '/_amorce.php';
 
@@ -23,6 +24,8 @@ function tr_bo_magasins(): array {
 
 tr_api(function () {
     $in = tr_entree();
+    // l'assistant « Bienvenue » (lot 3, Task 8) : sa mise en route, sans le reste de la page
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' && ($in['op'] ?? '') === 'bienvenue') tr_json(tr_bienvenue());
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $op = (string) ($in['op'] ?? '');
         try {
@@ -47,6 +50,9 @@ tr_api(function () {
                     break;
                 }
                 case 'poste': tr_poste_ecrire((string) ($in['id'] ?? ''), $in); break;
+                // l'assistant « Bienvenue » (src/bienvenue.php) : une étape faite ; un agent allumé ou coupé (seul `actif` change)
+                case 'bienvenue_avancer': tr_bienvenue_avancer((string) ($in['etape'] ?? '')); break;
+                case 'poste_activer': tr_poste_activer((string) ($in['id'] ?? ''), filter_var($in['actif'] ?? false, FILTER_VALIDATE_BOOLEAN)); break;
                 // La fiche et la formation continue des postes (src/formation_postes.php).
                 case 'fiche': tr_savoir_ajouter((string) ($in['poste'] ?? ''), 'fiche', (string) ($in['champ'] ?? ''), (string) ($in['texte'] ?? ''), 'écrit au back office', 'pdg', null, true); break;
                 case 'fiche_origine': tr_fiche_origine((string) ($in['poste'] ?? ''), (string) ($in['champ'] ?? '')); break;
@@ -123,6 +129,7 @@ tr_api(function () {
     $jauge = tr_jauge_libelles();
     tr_json([
         'moi' => tr_moi_public(),
+        'bienvenue' => tr_bienvenue(),
         'acces' => tr_acces_etat() + ['pdg_telephones' => tr_pdg_telephones()],
         'postes' => tr_postes_bo(),
         'formation' => tr_postes_formation(),

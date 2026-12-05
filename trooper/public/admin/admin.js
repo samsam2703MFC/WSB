@@ -15,7 +15,7 @@
   const euros = v => (v === null || v === undefined || v === '') ? '–' : new Intl.NumberFormat(I18n.locale(), { style: 'currency', currency: 'EUR' }).format(+v);
   const quand = d => d ? new Date(String(d).replace(' ', 'T')).toLocaleString(I18n.locale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : t('jamais');
   const PACKS = () => [['D01-tres-tot', t('Très tôt')], ['D02-tot', t('Tôt')], ['D03-midi', t('Midi')], ['D04-apres-midi', t('Après-midi')], ['D05-soir', t('Soir')], ['D06-nuit', t('Nuit')]];
-  let S = null, [section, onglet = 'resume'] = decodeURIComponent((location.hash || '#acces').slice(1)).split('/');
+  let S = null, [section, onglet = 'resume'] = decodeURIComponent((location.hash || '#accueil').slice(1)).split('/');
 
   function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); }
 
@@ -24,7 +24,9 @@
     const r = await fetch('../api/admin.php', o);
     const j = await r.json().catch(() => ({}));
     if (r.status === 401) { connexion(); throw new Error('connexion'); }
-    if (r.status === 403) { $('#corps').innerHTML = `<div class="alerte">${esc(t('Le back office est réservé au siège (profil Dirigeant).'))}</div>`; throw new Error('refusé'); }
+    // 403 : en lecture, une personne qui n'est pas du siège (charger() pose son accueil) ; en écriture, le refus du
+    // serveur (l'accès support, en lecture seule)
+    if (r.status === 403) throw new Error(corps ? j.erreur || 'HTTP 403' : 'refusé');
     if (!r.ok) throw new Error(j.erreur || 'HTTP ' + r.status);
     return j;
   }
@@ -47,7 +49,7 @@
     $('#bande-postes').setAttribute('aria-label', t('Les postes'));
     const g = document.querySelectorAll('#menu .groupe');
     [t('Qui'), t('Les postes'), 'Troop', t('Suivi')].forEach((x, i) => { if (g[i]) g[i].textContent = x; });
-    const b = { acces: t('Accès'), personnes: t('Personnes'), budget: t('Budget'), postes: t('Tous les postes'), rapports: t('Tous les rapports'),
+    const b = { accueil: t('Que veux-tu faire ?'), acces: t('Accès'), personnes: t('Personnes'), budget: t('Budget'), postes: t('Tous les postes'), rapports: t('Tous les rapports'),
       humeurs: t('Humeurs'), danses: t('Danses'), theme: t('Thème'), activite: t('Activité') };
     Object.entries(b).forEach(([k, x]) => { const e = $(`#menu [data-s="${k}"]`); if (e) e.textContent = x; });
     $('#menu .rail-lien').textContent = t('Réglages de Troop ›');
@@ -175,6 +177,166 @@
   };
 
   SECTIONS.theme = () => TH.page();
+  SECTIONS.accueil = () => BV.accueil();
+  SECTIONS.bienvenue = () => BV.page();
+
+  // --- « Que veux-tu faire ? » et l'assistant « Bienvenue » (lot 3, Task 8 : src/bienvenue.php ; maquettes bo-1 à bo-5
+  // validées le 04/12/2026). Le back office s'ouvre sur l'accueil : une entrée par action, puis les réglages ; tant que
+  // la mise en route n'est pas finie, une carte la reprend à la première étape non faite. L'assistant : une page seule
+  // (ni rail ni bande des postes), une étape par écran (#bienvenue/<étape>), chacune s'enregistre en avançant ; « Plus
+  // tard » ramène à l'accueil. Fini, il ne revient plus ; chaque étape reste ouverte depuis l'accueil. Le lot 4 y ajoute
+  // « Adapter un agent », « Brancher une connexion » et la saisie des connexions.
+  const BV = {
+    ETAPES: ['connexions', 'equipe', 'agents', 'fin'],
+    b: () => S.bienvenue || { etapes: BV.ETAPES, faites: [], fini: true, reste: [], reste_etapes: [], connexions: {} },
+    reprise() { const b = BV.b(); return BV.ETAPES.find(e => e === 'fin' || !b.faites.includes(e)); },
+    // les personnes actives : la personne connectée d'abord, puis par profil (dirigeant, consultant, franchisé) et par nom
+    equipe() {
+      const rang = Object.keys(S.acces.noms_profils), moi = S.moi ? S.moi.id : 0;
+      return S.acces.personnes.filter(p => p.actif).sort((a, b) => (b.id === moi) - (a.id === moi) || rang.indexOf(a.profil) - rang.indexOf(b.profil) || String(a.nom).localeCompare(b.nom));
+    },
+    agents() { const n = S.postes.filter(p => p.actif).length, m = S.postes.length; return I18n.pluriel(n, t('%d actif sur %d', n, m), t('%d actifs sur %d', n, m)); },
+    barre: (n, sur) => `<div class="bv-barre"><span style="width:${Math.round(n / sur * 100)}%"></span></div>`,
+    doux: x => `<span class="bv-doux">${esc(x)}</span>`,
+    // les réglages : les sections d'aujourd'hui sous leur nom, puis ceux de l'appli
+    reglages: l => `<h2 class="bv-petit-titre">${esc(t('Les réglages'))}</h2><ul class="bv-sections">${l.map(([k, n]) => `<li><a href="#${k}">${esc(n)}</a></li>`).join('')}
+      <li><a href="../#reglages">${esc(t('Réglages de Troop'))}</a></li></ul>`,
+    accueil() {
+      const b = BV.b(), n = b.faites.length, sur = BV.ETAPES.length;
+      let h = `<h1 class="bv-titre">${esc(t('Que veux-tu faire ?'))}</h1>`;
+      if (!b.fini) h += `<div class="bv-reprise"><div class="bv-t"><b>${esc(t('Terminer la mise en route'))}</b><div class="bv-doux">${esc(I18n.pluriel(n, t('%d étape sur %d', n, sur), t('%d étapes sur %d', n, sur)))}</div>${BV.barre(n, sur)}</div><button class="btn primaire grand" data-aller="bienvenue/${BV.reprise()}">${esc(n ? t('Reprendre') : t('Commencer'))}</button></div>`;
+      h += `<div class="bv-actions-g"><button class="bv-action" data-bv-personne><b>${esc(t('Ajouter une personne'))}</b><small>${esc(t('Nom, téléphone, profil, magasins.'))}</small></button>
+        <button class="bv-action" data-aller="bienvenue/agents"><b>${esc(t('Choisir mes agents'))}</b><small>${esc(BV.agents() + '.')}</small></button>
+        ${b.fini ? `<button class="bv-action" data-aller="bienvenue/fin"><b>${esc(t('Revoir la mise en route'))}</b><small>${esc(t('Connexions, équipe, agents.'))}</small></button>` : ''}</div>`;
+      return h + BV.reglages([['acces', t('Accès')], ['personnes', t('Personnes')], ['budget', t('Budget')], ['postes', t('Tous les postes')], ['rapports', t('Tous les rapports')],
+        ['humeurs', t('Humeurs')], ['danses', t('Danses')], ['theme', t('Thème')], ['activite', t('Activité')]]);
+    },
+    // une étape : son nom, « Étape n sur 4 », la barre, le titre, l'écran, puis Retour / Suivant (Terminer à la fin)
+    page() {
+      const e = onglet, i = BV.ETAPES.indexOf(e), sur = BV.ETAPES.length;
+      const titre = { connexions: t('Vos connexions'), equipe: t('Votre équipe'), agents: t('Vos agents'), fin: t('Fin de la mise en route') }[e];
+      return `<div class="bv-page ${e === 'equipe' || e === 'agents' ? 'large' : ''}"><div class="bv-haut"><span>${esc(t('Bienvenue'))}</span><span>${esc(t('Étape %d sur %d', i + 1, sur))}</span></div>
+        ${BV.barre(i + 1, sur)}<h1>${esc(titre)}</h1>${BV.E[e](BV.b())}
+        <div class="bv-actions"><div>${i ? `<button class="btn grand" data-aller="bienvenue/${BV.ETAPES[i - 1]}">${esc(t('Retour'))}</button>` : ''}</div>
+          <div class="droite"><button class="btn primaire grand" data-bv-avancer="${e}">${esc(e === 'fin' ? t('Terminer') : t('Suivant'))}</button></div></div></div>`;
+    },
+    E: {
+      // ce qui est branché, en lecture seule (rien que oui ou non, jamais une clé) : le lot 4 y met la saisie
+      connexions(b) {
+        const c = b.connexions || {}, etat = on => on ? `<span class="bv-ok">${esc(t('branché'))}</span>` : BV.doux(t('non branché'));
+        const ligne = (nom, quoi, x) => `<tr><td><b>${esc(nom)}</b><small class="bv-doux">${esc(quoi)}</small></td><td>${x}</td></tr>`;
+        return `<table class="bv-table"><thead><tr><th>${esc(t('Connexion'))}</th><th>${esc(t('État'))}</th></tr></thead><tbody>
+          ${ligne('Cockpit', t('ventes, magasins, formation'), etat(c.cockpit))}${ligne('Social', t('posts, avis'), etat(c.social))}${ligne(t('SMS'), t('les SMS envoyés par Troop'), etat(c.sms))}
+          ${ligne(t('API de votre système'), t('les routes saisies'), c.api ? `<span class="bv-ok">${esc(I18n.pluriel(c.api, t('%d branchée', c.api), t('%d branchées', c.api)))}</span>` : BV.doux(t('aucune')))}</tbody></table>
+          <p class="bv-doux bv-note">${esc(t('Votre contact Trooper les branche pour vous.'))}</p>`;
+      },
+      // les personnes actives en tableau compact (une carte par personne sur un téléphone), « + une personne »
+      equipe() {
+        const noms = S.acces.noms_profils, mags = p => p.magasins.slice(0, 3).map(m => m.nom).join(', ') + (p.magasins.length > 3 ? ` +${p.magasins.length - 3}` : '');
+        const ligne = p => `<tr><td data-l="${esc(t('personne\u0004Nom'))}"><b>${esc(p.nom)}</b>${S.moi && p.id === S.moi.id ? ' ' + BV.doux(t('(vous)')) : ''}</td>
+          <td data-l="${esc(t('Profil'))}">${esc(noms[p.profil] || p.profil)}</td>
+          <td data-l="${esc(t('Magasins'))}">${p.profil === 'pdg' ? esc(t('magasins\u0004tous')) : p.magasins.length ? esc(mags(p)) : BV.doux(t('aucun'))}</td>
+          <td data-l="${esc(t('Courriel'))}">${p.email ? esc(p.email) : BV.doux(t('aucun'))}</td></tr>`;
+        return `<table class="bv-table bv-rwd"><thead><tr><th>${esc(t('personne\u0004Nom'))}</th><th>${esc(t('Profil'))}</th><th>${esc(t('Magasins'))}</th><th>${esc(t('Courriel'))}</th></tr></thead>
+          <tbody>${BV.equipe().map(ligne).join('')}</tbody></table><p class="bv-plus"><button class="btn" data-bv-personne>${esc(t('+ une personne'))}</button></p>`;
+      },
+      // les postes, un interrupteur chacun (seul `actif` change : op poste_activer) ; chaque poste garde ses réglages
+      agents() {
+        return `<table class="bv-agents"><tbody>${S.postes.map(p => `<tr><td class="bv-p"><img src="../${esc(p.portrait)}" alt=""></td>
+          <td><b>${esc(p.nom)}</b><small>${esc(String(p.prend).split(',').slice(0, 3).map(x => x.trim()).join(', '))}</small></td>
+          <td class="bv-num"><button class="bv-bascule ${p.actif ? 'on' : ''}" role="switch" aria-checked="${p.actif ? 'true' : 'false'}" aria-label="${esc(p.nom)}" data-bv-poste="${esc(p.id)}"></button></td></tr>`).join('')}</tbody></table>`;
+      },
+      // le résumé, chaque ligne avec « Voir », puis ce qui reste (une liste courte, dans la langue de la personne)
+      fin(b) {
+        const c = b.connexions || {}, nc = (c.cockpit ? 1 : 0) + (c.social ? 1 : 0) + (c.sms ? 1 : 0) + (c.api || 0), np = BV.equipe().length;
+        const voir = e => `<dd class="m"><a href="#bienvenue/${e}">${esc(t('Voir'))}</a></dd>`;
+        const comment = { connexions: BV.doux(t('votre contact Trooper')), equipe: `<button class="lien" data-bv-personne>${esc(t('+ une personne'))}</button>`,
+          agents: `<a href="#bienvenue/agents">${esc(t('Choisir mes agents'))}</a>` };
+        return `<dl class="bv-resume"><dt>${esc(t('Connexions'))}</dt><dd>${nc ? esc(I18n.pluriel(nc, t('%d branchée', nc), t('%d branchées', nc))) : BV.doux(t('aucune'))}</dd>${voir('connexions')}
+          <dt>${esc(t('Équipe'))}</dt><dd>${esc(I18n.pluriel(np, t('%d personne', np), t('%d personnes', np)))}</dd>${voir('equipe')}
+          <dt>${esc(t('Agents'))}</dt><dd>${esc(BV.agents())}</dd>${voir('agents')}</dl>
+          <h2 class="bv-petit-titre bv-reste-titre">${esc(t('Ce qui reste'))}</h2>
+          ${b.reste.length ? `<ul class="bv-reste">${b.reste.map((x, i) => `<li><span class="bv-att">${esc(x)}</span>${comment[b.reste_etapes[i]] || ''}</li>`).join('')}</ul>` : `<p class="bv-doux">${esc(t('Rien : tout est prêt.'))}</p>`}`;
+      },
+    },
+    brancher() {
+      const c = $('#corps');
+      c.querySelectorAll('[data-bv-personne]').forEach(x => { x.onclick = () => BV.personne(); });
+      c.querySelectorAll('[data-bv-avancer]').forEach(x => { x.onclick = () => BV.avancer(x); });
+      c.querySelectorAll('[data-bv-poste]').forEach(x => { x.onclick = () => BV.activer(x); });
+    },
+    // « Suivant » : l'étape faite (rien ne s'écrit en accès support : il regarde, l'écran avance), puis la suivante ;
+    // « Terminer » : fini, retour à l'accueil
+    async avancer(x) {
+      const e = x.dataset.bvAvancer, avant = BV.b().fini;
+      x.disabled = true;
+      if (!S.moi.support) {
+        try { S = await api({ op: 'bienvenue_avancer', etape: e }); } catch (err) { if (err.message !== 'connexion') toast(err.message); x.disabled = false; return; }
+      }
+      if (e !== 'fin') { aller('bienvenue/' + BV.ETAPES[BV.ETAPES.indexOf(e) + 1]); return; }
+      if (!avant && BV.b().fini) toast(t('Mise en route terminée.'));
+      aller('accueil');
+    },
+    async activer(x) {
+      const id = x.dataset.bvPoste, on = x.getAttribute('aria-checked') !== 'true';
+      x.disabled = true;
+      try { S = await api({ op: 'poste_activer', id, actif: on }); rendre(); } catch (err) { if (err.message !== 'connexion') toast(err.message); x.disabled = false; return; }
+      const y = $(`[data-bv-poste="${id}"]`); if (y) y.focus();
+    },
+    // « + une personne » : une modale en deux écrans, la saisie puis le résumé ; « Enregistrer » passe par l'op personne
+    // (tr_personne_ecrire) ; une erreur du serveur s'y dit, la saisie reste
+    personne() {
+      const p = { nom: '', telephone: '', profil: 'franchise', magasins: [], email: '' }, mags = S.magasins || [], noms = S.acces.noms_profils;
+      const d = document.createElement('div'); d.className = 'bv-voile';
+      let ecran = 1;
+      const lire = () => { if (ecran !== 1) return; p.nom = d.querySelector('#bv-nom').value.trim(); p.telephone = d.querySelector('#bv-tel').value.trim(); p.email = d.querySelector('#bv-email').value.trim(); };
+      const erreur = m => { d.querySelector('.bv-err').textContent = m; };
+      const fermer = () => { d.remove(); const x = $('[data-bv-personne]'); if (x) x.focus(); };
+      const dessiner = () => {
+        const magasins = p.profil === 'pdg' ? t('magasins\u0004tous') : p.magasins.map(m => m.nom).join(', ');
+        const saisie = `<h2 id="bv-m-titre">${esc(t('Une personne'))}</h2><div class="bv-pile">
+          <label>${esc(t('personne\u0004Nom'))}<input type="text" id="bv-nom" value="${esc(p.nom)}" maxlength="120" autocomplete="off"></label>
+          <label>${esc(t('Téléphone'))}<input type="tel" id="bv-tel" value="${esc(p.telephone)}" placeholder="+32470…" autocomplete="off"></label>
+          <div><span class="bv-lbl" id="bv-l-profil">${esc(t('Profil'))}</span><div class="bv-seg" role="group" aria-labelledby="bv-l-profil">${Object.entries(noms).map(([k, n]) => `<button type="button" data-profil="${esc(k)}" aria-pressed="${k === p.profil}">${esc(n)}</button>`).join('')}</div></div>
+          <div id="bv-mags" ${p.profil === 'pdg' ? 'hidden' : ''}><span class="bv-lbl">${esc(t('Magasins'))}</span>${mags.length ? `<div class="bv-puces">${mags.map(m => `<button type="button" class="bv-puce" data-mag="${m.id}" data-nom="${esc(m.nom)}" aria-pressed="${p.magasins.some(x => x.id === m.id)}">${esc(m.nom || '#' + m.id)}</button>`).join('')}</div>` : BV.doux(t('Liste des magasins indisponible.'))}</div>
+          <label><span>${esc(t('Courriel'))} <span class="bv-aide">${esc(t('facultatif'))}</span></span><input type="email" id="bv-email" value="${esc(p.email)}" maxlength="190" autocomplete="off"></label></div>`;
+        const resume = `<h2 id="bv-m-titre">${esc(t('Résumé'))}</h2><dl class="bv-resume deux"><dt>${esc(t('personne\u0004Nom'))}</dt><dd>${esc(p.nom)}</dd>
+          <dt>${esc(t('Téléphone'))}</dt><dd>${esc(p.telephone)}</dd><dt>${esc(t('Profil'))}</dt><dd>${esc(noms[p.profil])}</dd>
+          <dt>${esc(t('Magasins'))}</dt><dd>${magasins ? esc(magasins) : BV.doux(t('aucun'))}</dd><dt>${esc(t('Courriel'))}</dt><dd>${p.email ? esc(p.email) : BV.doux(t('aucun'))}</dd></dl>
+          <p class="bv-doux bv-note">${esc(t('Il entre avec son téléphone, par un code SMS.'))}</p>`;
+        d.innerHTML = `<div class="bv-modale" role="dialog" aria-modal="true" aria-labelledby="bv-m-titre"><div class="bv-haut"><span>${esc(t('Une personne'))}</span><span>${esc(t('%d sur %d', ecran, 2))}</span></div>
+          ${ecran === 1 ? saisie : resume}<p class="bv-err" role="alert"></p>
+          <div class="bv-actions"><button type="button" class="btn grand" data-m="${ecran === 1 ? 'annuler' : 'modifier'}">${esc(ecran === 1 ? t('Annuler') : t('Modifier'))}</button>
+            <button type="button" class="btn primaire grand" data-m="${ecran === 1 ? 'suivant' : 'enregistrer'}">${esc(ecran === 1 ? t('Suivant') : t('Enregistrer'))}</button></div></div>`;
+        d.querySelector(ecran === 1 ? '#bv-nom' : '[data-m="enregistrer"]').focus();
+      };
+      d.addEventListener('keydown', e => { if (e.key === 'Escape') fermer(); });
+      d.addEventListener('click', async e => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.profil) {
+          p.profil = b.dataset.profil; d.querySelectorAll('[data-profil]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+          d.querySelector('#bv-mags').hidden = p.profil === 'pdg'; return;
+        }
+        if (b.dataset.mag) {
+          const id = +b.dataset.mag, i = p.magasins.findIndex(m => m.id === id);
+          if (i < 0) p.magasins.push({ id, nom: b.dataset.nom }); else p.magasins.splice(i, 1);
+          b.setAttribute('aria-pressed', String(i < 0)); return;
+        }
+        const m = b.dataset.m;
+        if (m === 'annuler') fermer();
+        else if (m === 'modifier') { ecran = 1; dessiner(); }
+        else if (m === 'suivant') { lire(); if (!p.nom || !p.telephone) { erreur(t('Il faut un nom et un téléphone.')); return; } ecran = 2; dessiner(); }
+        else if (m === 'enregistrer') {
+          b.disabled = true;
+          try { S = await api({ op: 'personne', id: 0, nom: p.nom, telephone: p.telephone, profil: p.profil, email: p.email, magasins: p.profil === 'pdg' ? [] : p.magasins, actif: true }); }
+          catch (err) { if (err.message === 'connexion') { d.remove(); return; } b.disabled = false; erreur(err.message); return; }
+          d.remove(); toast(t('Personne ajoutée.')); rendre();
+        }
+      });
+      document.body.appendChild(d);
+      dessiner();
+    },
+  };
 
   // --- le thème du client (lot 3, Task 6 : ../api/theme.php, src/theme.php ; maquette bo-theme validée le 04/12/2026) :
   // ses couleurs, ses polices déposées, son logo, le nom et l'icône de son appli. Un brouillon, un aperçu en direct, un
@@ -959,7 +1121,7 @@
       <div class="onglet-corps">${ONGLET[onglet](p, f, r, cs)}</div>`;
   }
   const posteId = () => section.startsWith('poste:') ? section.slice(6) : '';
-  function adresse() { history.replaceState(null, '', '#' + section + (posteId() ? '/' + onglet : '')); }
+  function adresse() { history.replaceState(null, '', '#' + section + (posteId() || section === 'bienvenue' ? '/' + onglet : '')); }
   function aller(s) { [section, onglet] = String(s).split('/'); onglet = onglet || 'resume'; adresse(); rendre(); window.scrollTo(0, 0); }
 
   // --- un contrôle automatique (29/11/2026, Sam : « certaines questions ont une API spécifique, avec un si oui et un si
@@ -1043,6 +1205,7 @@
   function brancher() {
     const c = $('#corps'), pid = posteId();
     if (section === 'theme') TH.brancher();
+    if (section === 'accueil' || section === 'bienvenue') BV.brancher();
     if (section === 'acces') {
       $('#pdg-ok').onclick = () => enregistrer({ op: 'pdg', telephones: $('#pdg-tel').value });
       const profils = () => { const o = {}; ['consultant', 'franchise'].forEach(p => { o[p] = { fonctions: [...c.querySelectorAll(`[data-pf="${p}"]:checked`)].map(x => x.dataset.f), budget: c.querySelector(`[data-budget="${p}"]`).value || '0' }; }); return o; };
@@ -1148,28 +1311,51 @@
           <span class="av"><img src="${h ? M.humeur(p, h) : '../' + esc(p.portrait)}" alt=""><span class="doux ${h ? 'h' + h : ''}">${esc(h ? J.pct(m.score) : p.actif ? t('à mesurer') : t('inactif'))}</span></span><b>${esc(p.nom)}</b>
           ${att(p.id) ? `<span class="pastille">${att(p.id)}</span>` : ''}</button>`; }).join('');
     { const on = $('#bande-postes .bp.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
-    $('#bande-postes').hidden = section === 'theme';
+    $('#bande-postes').hidden = ['theme', 'accueil', 'bienvenue'].includes(section);
+    // l'assistant reprend à la première étape non faite quand l'adresse n'en nomme pas une ; il est seul sur sa page
+    if (section === 'bienvenue' && !BV.ETAPES.includes(onglet)) { onglet = BV.reprise(); adresse(); }
+    document.body.classList.toggle('bv-mode', section === 'bienvenue');
     $('#menu [data-s="postes"]').textContent = t('Tous les postes') + (tout ? ` (${tout})` : '');
     $('#menu').hidden = false;
-    const html = posteId() ? pagePoste(posteId()) : (SECTIONS[section] || SECTIONS.acces)();
+    const html = posteId() ? pagePoste(posteId()) : (SECTIONS[section] || SECTIONS.accueil)();
     document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('on', b.dataset.s === section));
     $('#corps').innerHTML = html;
     // l'en-tête de la maquette bo-theme : le nom de la personne, puis « Se déconnecter » en lien souligné (le nom caché sur un téléphone)
     $('#qui').innerHTML = S.moi ? `<span class="qui-nom">${esc(S.moi.nom)}</span>${S.moi.session ? `<button class="lien" id="sortir">${esc(t('Se déconnecter'))}</button>` : ''}` : '';
-    const s = $('#sortir'); if (s) s.onclick = async () => { await fetch('../api/connexion.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trooper': '1' }, body: '{"op":"deconnexion"}' }); location.reload(); };
+    // dans l'assistant, l'en-tête n'a que « Plus tard » (« Fermer » une fois la mise en route finie) : retour à l'accueil
+    if (section === 'bienvenue') $('#qui').innerHTML = `<button class="lien" id="bv-quitter">${esc(BV.b().fini ? t('Fermer') : t('Plus tard'))}</button>`;
+    sortie();
     brancher();
+  }
+  function sortie() {
+    const s = $('#sortir'); if (s) s.onclick = async () => { await fetch('../api/connexion.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trooper': '1' }, body: '{"op":"deconnexion"}' }); location.reload(); };
+    const q = $('#bv-quitter'); if (q) q.onclick = () => aller('accueil');
+  }
+  // Une personne qui n'est pas du siège (un franchisé, un consultant) : le back office lui est fermé (api/admin.php,
+  // 403). Son « Que veux-tu faire ? » n'a que ce qu'elle peut faire, ses réglages de Troop : ni la mise en route, ni
+  // les sections du siège (le rail ne garde que l'accueil et le retour à Troop).
+  function accueilReduit(moi) {
+    document.body.classList.add('bo-reduit');
+    $('#menu').hidden = false; $('#bande-postes').hidden = true;
+    $('#corps').innerHTML = `<h1 class="bv-titre">${esc(t('Que veux-tu faire ?'))}</h1><p class="bv-doux bv-ferme">${esc(t('Le back office est réservé au siège (profil Dirigeant).'))}</p>${BV.reglages([])}`;
+    $('#qui').innerHTML = moi ? `<span class="qui-nom">${esc(moi.nom)}</span>${moi.session ? `<button class="lien" id="sortir">${esc(t('Se déconnecter'))}</button>` : ''}` : '';
+    sortie();
   }
 
   // la langue de la personne (celle de l'appli : GET ../api/connexion.php la dit, connectée ou non) avant le premier écran
   async function charger() {
-    try { const r = await fetch('../api/connexion.php', { headers: { Accept: 'application/json' } }); await I18n.charger((await r.json()).langue); } catch (e) { /* le français */ }
+    let cx = null;
+    try { const r = await fetch('../api/connexion.php', { headers: { Accept: 'application/json' } }); cx = await r.json(); await I18n.charger(cx.langue); } catch (e) { /* le français */ }
     await TH.charger();
     textesPage();
-    try { S = await api(); rendre(); } catch (e) { if (!['connexion', 'refusé'].includes(e.message)) $('#corps').innerHTML = `<div class="alerte">${esc(e.message)}</div>`; }
+    try { S = await api(); rendre(); } catch (e) {
+      if (e.message === 'refusé') accueilReduit(cx && cx.moi);
+      else if (e.message !== 'connexion') $('#corps').innerHTML = `<div class="alerte">${esc(e.message)}</div>`;
+    }
   }
 
   $('#menu').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b || !S) return; aller(b.dataset.s + (b.dataset.s.startsWith('poste:') ? '/' + onglet : '')); });
   $('#bande-postes').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b || !S) return; aller(b.dataset.s + (b.dataset.s.startsWith('poste:') ? '/' + onglet : '')); });
-  window.addEventListener('hashchange', () => { const [s, o] = decodeURIComponent(location.hash.slice(1) || 'acces').split('/'); section = s; onglet = o || 'resume'; if (S) { rendre(); window.scrollTo(0, 0); } });
+  window.addEventListener('hashchange', () => { const [s, o] = decodeURIComponent(location.hash.slice(1) || 'accueil').split('/'); section = s; onglet = o || 'resume'; if (S) { rendre(); window.scrollTo(0, 0); } });
   charger();
 })();

@@ -57,6 +57,17 @@ function tr_poste_ecrire(string $id, array $in): void {
     tr_reglage_ecrire('postes', json_encode($r, JSON_UNESCAPED_UNICODE));
 }
 
+/** Allume ou coupe un poste (l'étape « agents » de Bienvenue, lot 3, Task 8) : seul `actif` change dans le réglage
+ *  `postes`, ses autres champs (nom, mots, textes) restent. Un poste inconnu : InvalidArgumentException, rien d'écrit. */
+function tr_poste_activer(string $id, bool $actif): void {
+    if (!isset(TR_ROLES[$id])) throw new InvalidArgumentException(tr_t('poste inconnu'));
+    $r = json_decode((string) tr_reglage('postes', '{}'), true);
+    $r = is_array($r) ? $r : [];
+    $r[$id] = (is_array($r[$id] ?? null) ? $r[$id] : []);
+    $r[$id]['actif'] = $actif;
+    tr_reglage_ecrire('postes', json_encode($r, JSON_UNESCAPED_UNICODE));
+}
+
 /** Les mots qui font deviner un poste : ceux du code, plus ceux du back office (une liste de mots). */
 function tr_roles_mots(): array {
     $r = json_decode((string) tr_reglage('postes', '{}'), true) ?: [];

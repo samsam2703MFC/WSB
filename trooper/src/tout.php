@@ -17,6 +17,7 @@ require_once __DIR__ . '/connexion_sms.php';
 require_once __DIR__ . '/exploitants.php';
 require_once __DIR__ . '/caractere.php';
 require_once __DIR__ . '/personnalisation.php';
+require_once __DIR__ . '/bienvenue.php';
 require_once __DIR__ . '/formation_postes.php';
 require_once __DIR__ . '/rapports.php';
 require_once __DIR__ . '/rapports_cockpit.php';

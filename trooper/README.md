@@ -55,6 +55,11 @@ continu, et `public/motions.css`) garde ses couleurs : un thème ne le touche pa
   l'icône de l'appli (PNG carré, 512 px au moins), le fond de son écran de démarrage. Un aperçu en direct, un seul
   « Enregistrer », « Revenir au thème Trooper ». Sans session (l'écran de connexion), et dans la console de
   l'exploitant : le thème Trooper.
+- **Le back office s'ouvre sur « Que veux-tu faire ? »** (lot 3) : tant que la mise en route n'est pas finie, la carte
+  « Terminer la mise en route » reprend l'assistant « Bienvenue » à la première étape non faite (vos connexions, en
+  lecture seule ; votre équipe, « + une personne » ; vos agents, un interrupteur chacun ; la fin, ce qui reste). Chaque
+  étape s'enregistre en avançant ; « Plus tard » ramène à l'accueil. Finie, elle ne revient plus, et « Revoir la mise
+  en route » rouvre chaque étape. Au dirigeant seul ; les autres n'y ont que leurs réglages de Troop.
 
 ## En ligne (consultant_BO)
 
@@ -410,6 +415,7 @@ fichiers.
 | `depots.connus` | `[{"nom": "compte/depot", "prive"}]` | aucun dépôt connu |
 | `erp.url` | l'adresse de l'API de l'ERP (`bin/connexion.php erp` ou `bin/plateforme.php client-reglage`, jamais par la page), pour le protocole TF Buddy (lot 4) | rien d'ici le lot 4 : aucun outil ni la connexion n'appellent l'ERP |
 | `fuseau` | un nom IANA | `fuseau_defaut` du `config.php`, sinon UTC |
+| `bienvenue` | `{"faites": ["connexions", "equipe", "agents"], "fini": bool}` : la mise en route du back office ; posé par l'assistant « Bienvenue », jamais à la main | rien de fait : « Terminer la mise en route » à l'accueil du back office |
 | `theme` | `{"couleurs": {"--accent": "#RRGGBB", …}, "polices": [{"famille", "fichier", "graisse"}], "police_titres", "police_texte", "logo", "nom_app", "nom_court", "icone", "fond_app"}` (seul l'écart au défaut est gardé), fichiers dans `donnees/clients/<client>/theme` ; posé par le back office (section « Thème »), jamais à la main | le thème Trooper (`TR_THEME_DEFAUT`) |
 
 Ce qui est le logiciel du cockpit (contrôles de départ, questions des postes, blocs des rapports, routes connues) reste

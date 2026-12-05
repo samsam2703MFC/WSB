@@ -445,3 +445,118 @@ td.cellule-on { background: color-mix(in srgb, var(--marque) 10%, transparent); 
   .marque > span:not(.tuile-t) { display: none; }
   .qui-nom { display: none; }   /* sur un téléphone, l'en-tête garde le nom de l'appli et « Se déconnecter » (maquette bo-theme) */
 }
+
+/* « Que veux-tu faire ? » et l'assistant « Bienvenue » (lot 3, Task 8 ; maquettes bo-1 à bo-5 validées le 04/12/2026).
+   L'accueil : la carte de reprise (tant que la mise en route n'est pas finie), les tuiles d'action, la liste des
+   réglages. L'assistant : une page seule (ni rail ni bande des postes), son nom et l'étape, une barre fine, un titre,
+   un écran, puis Retour / Suivant ; la modale « Une personne » en deux écrans ; un interrupteur par agent. Un seul
+   bouton à la couleur principale par écran ; l'état se dit par la couleur du texte, jamais par un badge. */
+:root { --attention: #9A6400; }   /* ce qui reste à faire (« Aucune connexion ») : l'ambre de la maquette bo-5 */
+.bv-doux { color: var(--doux); }
+.bv-ok { color: var(--ok); }
+.bv-att { color: var(--attention); }
+.bv-titre { font-size: 30px; margin: 0 0 16px; }
+.bv-barre { height: 6px; background: var(--trait); border-radius: 2px; overflow: hidden; }
+.bv-barre span { display: block; height: 100%; background: var(--texte); border-radius: 2px; }
+.bv-reprise { display: flex; align-items: center; gap: 18px; max-width: 1040px; padding: 16px 20px; border-radius: 18px; background: var(--fond); margin-bottom: 14px; }
+.bv-reprise .bv-t { flex: 1; min-width: 0; }
+.bv-reprise b { font: 700 17px/1.3 var(--font-display); }
+.bv-reprise .bv-doux { font-size: 13px; }
+.bv-reprise .bv-barre { margin: 8px 0 0; max-width: 260px; }
+.bv-actions-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 1040px; margin-bottom: 26px; }
+.bv-action { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border: 1px solid var(--trait); border-radius: var(--r); background: var(--carte); color: var(--texte);
+  text-align: left; cursor: pointer; box-shadow: 0 1px 2px color-mix(in srgb, var(--texte) 4%, transparent), 0 2px 10px color-mix(in srgb, var(--texte) 4%, transparent); }
+.bv-action:hover { border-color: var(--trait2); background: var(--fond); }
+.bv-action b { font: 700 16.5px/1.3 var(--font-display); }
+.bv-action small { color: var(--doux); font-size: 13px; line-height: 1.4; }
+.bv-petit-titre { font: 500 13px/1.3 var(--font-ui); letter-spacing: 0; color: var(--doux); margin: 0 0 6px; }
+.bv-sections { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 18px; max-width: 1040px; list-style: none; padding: 0; margin: 0; }
+.bv-sections a { display: flex; justify-content: space-between; gap: 8px; padding: 10px 2px; border-bottom: 1px solid var(--trait); color: var(--texte); text-decoration: none; font-size: 14px; }
+.bv-sections a::after { content: '›'; color: var(--doux); }
+.bv-sections a:hover { background: var(--teinte); }
+.bv-ferme { margin: 0 0 22px; }
+/* la personne qui n'est pas du siège : le rail ne garde que l'accueil, les réglages de Troop et le retour */
+.bo-reduit .rail > :not([data-s="accueil"]):not(.rail-lien):not(.retour-troop) { display: none; }
+/* l'assistant : seul sur sa page */
+.bv-mode .rail { display: none; }
+.bv-mode .corps { margin-left: 0; }
+.bv-page { width: 100%; max-width: 640px; margin: 0 auto; }
+.bv-page.large { max-width: 820px; }
+.bv-haut { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 12.5px; color: var(--doux); }
+.bv-haut + .bv-barre { margin: 6px 0 22px; }
+.bv-page h1 { font-size: 26px; margin: 0 0 18px; }
+.bv-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--trait); }
+.bv-actions .droite { display: flex; gap: 10px; align-items: center; }
+.bv-note { font-size: 12.5px; margin: 12px 0 0; }
+.bv-plus { margin: 12px 0 0; }
+.bv-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.bv-table th { text-align: left; font-weight: 500; color: var(--doux); font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--trait); }
+.bv-table td { padding: 10px; border-bottom: 1px solid var(--trait); vertical-align: top; overflow-wrap: anywhere; }
+.bv-table tr:last-child td, .bv-agents tr:last-child td { border-bottom: 0; }
+.bv-table td small { display: block; font-size: 12.5px; }
+.bv-agents { width: 100%; border-collapse: collapse; }
+.bv-agents td { vertical-align: middle; padding: 6px 10px; border-bottom: 1px solid var(--trait); }
+.bv-agents td.bv-p { width: 48px; padding-right: 0; }
+.bv-agents img { display: block; width: 36px; height: 36px; border-radius: var(--r); background: var(--teinte); object-fit: contain; }
+.bv-agents b { font-weight: 500; }
+.bv-agents small { display: block; color: var(--doux); font-size: 12.5px; }
+.bv-agents td.bv-num { width: 64px; text-align: right; }
+.bv-bascule { width: 44px; height: 26px; border-radius: 6px; border: 0; background: var(--trait2); position: relative; padding: 0; cursor: pointer; vertical-align: middle; }
+.bv-bascule::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 4px; background: var(--carte); transition: left .15s;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--texte) 25%, transparent); }
+.bv-bascule.on { background: var(--texte); }
+.bv-bascule.on::after { left: 21px; }
+.bv-bascule:disabled { cursor: default; opacity: .6; }
+.bv-resume { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; margin: 0; }
+.bv-resume.deux { grid-template-columns: 150px minmax(0, 1fr); }
+.bv-resume dt, .bv-resume dd { padding: 10px 0; border-bottom: 1px solid var(--trait); margin: 0; overflow-wrap: anywhere; }
+.bv-resume dt { color: var(--doux); font-size: 13px; }
+.bv-resume dd.m { text-align: right; font-size: 13px; padding-left: 12px; }
+.bv-resume a, .bv-reste a { color: var(--texte); text-decoration: underline; text-decoration-color: var(--trait2); text-underline-offset: 3px; }
+.bv-reste-titre { margin-top: 22px; }
+.bv-reste { list-style: none; padding: 0; margin: 0 0 6px; }
+.bv-reste li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--trait); }
+.bv-reste li:last-child { border-bottom: 0; }
+.bv-reste li > :last-child { font-size: 12.5px; text-align: right; }
+.bv-voile { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding: 60px 16px; overflow-y: auto;
+  background: color-mix(in srgb, var(--texte) 32%, transparent); }
+.bv-modale { width: 100%; max-width: 520px; background: var(--carte); border-radius: 18px; padding: 22px 24px 18px; box-shadow: 0 24px 70px color-mix(in srgb, var(--texte) 28%, transparent); }
+.bv-modale h2 { font-size: 20px; margin: 6px 0 14px; }
+.bv-modale .bv-actions { margin-top: 18px; }
+.bv-pile { display: flex; flex-direction: column; gap: 16px; }
+.bv-pile label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 500; color: var(--texte); }
+.bv-pile input { width: 100%; padding: 8px 11px; font-size: 14px; font-weight: 400; border: 1px solid var(--trait2); border-radius: var(--r); background: var(--carte); color: var(--texte); }
+.bv-lbl { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+.bv-aide { font-size: 12px; font-weight: 400; color: var(--doux); }
+.bv-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: var(--r); background: var(--fond); }
+.bv-seg button { border: 0; background: none; padding: 7px 4px; border-radius: var(--r); font-size: 13.5px; color: var(--doux); cursor: pointer; }
+.bv-seg button[aria-pressed="true"] { background: var(--carte); color: var(--texte); font-weight: 600; box-shadow: 0 1px 2px color-mix(in srgb, var(--texte) 6%, transparent), 0 2px 10px color-mix(in srgb, var(--texte) 6%, transparent); }
+.bv-puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.bv-puce { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--trait2); border-radius: var(--r); background: var(--carte); color: var(--texte); font-size: 13px; cursor: pointer; }
+.bv-puce[aria-pressed="true"] { border-color: var(--texte); background: var(--fond); font-weight: 500; }
+.bv-puce[aria-pressed="true"]::before { content: '✓'; }
+.bv-err { color: var(--alerte); font-size: 13px; margin: 12px 0 0; }
+.bv-err:empty { display: none; }
+.bv-action:focus-visible, .bv-bascule:focus-visible, .bv-seg button:focus-visible, .bv-puce:focus-visible, .bv-sections a:focus-visible { outline: 2px solid var(--texte); outline-offset: 2px; }
+@media (max-width: 900px) {
+  .rail .rail-lien { white-space: nowrap; }   /* la bande du rail reste fine (maquette bo-1) : « Réglages de Troop › » ne se coupe plus */
+  .bv-actions-g { grid-template-columns: minmax(0, 1fr); }
+  .bv-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .bv-titre { font-size: 26px; }
+  .bv-page h1 { font-size: 23px; }
+  .bv-reprise { flex-direction: column; align-items: stretch; gap: 12px; }
+  .bv-reprise .bv-barre { max-width: none; }
+  .bv-resume { grid-template-columns: 96px minmax(0, 1fr) auto; }
+  .bv-resume.deux { grid-template-columns: 96px minmax(0, 1fr); }
+  .bv-voile { padding: 24px 10px; }
+  .bv-modale { padding: 18px 16px 14px; }
+  .bv-seg button { font-size: 12px; padding: 7px 0; }
+  /* l'équipe : une carte par personne, le libellé à gauche */
+  .bv-rwd thead { display: none; }
+  .bv-rwd tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--trait); }
+  .bv-rwd tr:last-child { border-bottom: 0; }
+  .bv-rwd td { display: block; position: relative; border: 0; padding: 4px 0 4px calc(34% + 12px); min-height: 26px; }
+  .bv-rwd td::before { content: attr(data-l); position: absolute; left: 0; top: 5px; width: 34%; color: var(--doux); font-size: 12px; line-height: 1.4; }
+}
