@@ -5,11 +5,230 @@
     "branche": "claude/new-session-deedox",
     "dossier": "trooper/"
   },
-  "dernierCommitLu": "6526745688983befec68374901b79126d1b936d5",
-  "dernierCommitLuLe": "2026-12-04",
-  "passeLe": null,
-  "prochainNumero": 1,
-  "unites": [],
-  "ecartes": [],
-  "correctifs": []
+  "dernierCommitLu": "18182e2fd9d29874a2209d98417e306da4ff75ee",
+  "dernierCommitLuLe": "2026-12-05",
+  "passeLe": "2026-12-05",
+  "prochainNumero": 11,
+  "unites": [
+    {
+      "n": 1,
+      "cle": "posts-modeles-et-liens",
+      "metier": "community-manager",
+      "unite": "fiche",
+      "titre": "Le community manager poste avec les modèles du réseau et lit les liens qu'on lui partage",
+      "fichier": "unites/1-posts-modeles-et-liens.json",
+      "sources": [
+        "e8591fe0",
+        "0e9fe0aa"
+      ],
+      "etat": "preparee",
+      "attend": "",
+      "redigeLe": "2026-12-05",
+      "inscriteLe": null,
+      "fusionneeLe": null
+    },
+    {
+      "n": 2,
+      "cle": "modeles-de-post",
+      "metier": "community-manager",
+      "unite": "outil:modeles_post",
+      "titre": "Les modèles de post du réseau, et un post préparé depuis un modèle",
+      "fichier": "unites/2-modeles-de-post.json",
+      "sources": [
+        "e8591fe0"
+      ],
+      "etat": "preparee",
+      "attend": "",
+      "redigeLe": "2026-12-05",
+      "inscriteLe": null,
+      "fusionneeLe": null
+    },
+    {
+      "n": 3,
+      "cle": "liens-partages",
+      "metier": "community-manager",
+      "unite": "outil:lire_lien_social",
+      "titre": "Lire un lien de réseau social partagé, pour s'en inspirer",
+      "fichier": "unites/3-liens-partages.json",
+      "sources": [
+        "0e9fe0aa"
+      ],
+      "etat": "preparee",
+      "attend": "",
+      "redigeLe": "2026-12-05",
+      "inscriteLe": null,
+      "fusionneeLe": null
+    },
+    {
+      "n": 4,
+      "cle": "community-manager-des-boutiques",
+      "metier": "community-manager",
+      "unite": "outil:proposer_posts",
+      "titre": "Le community manager au service de chaque boutique : il propose ses posts de la semaine",
+      "fichier": "unites/4-community-manager-des-boutiques.json",
+      "sources": [
+        "74a8f7a6",
+        "86e8712d",
+        "14a3aed5"
+      ],
+      "etat": "preparee",
+      "attend": "",
+      "redigeLe": "2026-12-05",
+      "inscriteLe": null,
+      "fusionneeLe": null
+    },
+    {
+      "n": 5,
+      "cle": "formateur-des-manuels",
+      "metier": "formateur",
+      "unite": "outil:videos_chercher",
+      "titre": "Le Formateur cherche une vidéo de la médiathèque, et répond dans les manuels",
+      "fichier": "unites/5-formateur-des-manuels.json",
+      "sources": [
+        "b0824a8a",
+        "a0e1f707",
+        "a310b0b3"
+      ],
+      "etat": "preparee",
+      "attend": "",
+      "redigeLe": "2026-12-05",
+      "inscriteLe": null,
+      "fusionneeLe": null
+    },
+    {
+      "n": 6,
+      "cle": "offres-suivies",
+      "metier": "specialiste-vente",
+      "unite": "fiche",
+      "titre": "Le spécialiste vente suit les offres et les devis des magasins",
+      "fichier": "unites/6-offres-suivies.json",
+      "sources": [
+        "a0f63fd6"
+      ],
+      "etat": "preparee",
+      "attend": "",
+      "redigeLe": "2026-12-05",
+      "inscriteLe": null,
+      "fusionneeLe": null
+    },
+    {
+      "n": 7,
+      "cle": "offres-en-attente",
+      "metier": "specialiste-vente",
+      "unite": "fonction:offres-en-attente",
+      "titre": "Aucune offre n'attend un magasin depuis plus d'un jour",
+      "fichier": "",
+      "sources": [
+        "a0f63fd6"
+      ],
+      "etat": "a_rediger",
+      "attend": "",
+      "redigeLe": null,
+      "inscriteLe": null,
+      "fusionneeLe": null
+    },
+    {
+      "n": 8,
+      "cle": "rapport-offres",
+      "metier": "specialiste-vente",
+      "unite": "rapport:offres",
+      "titre": "La section du rapport sur les offres des magasins",
+      "fichier": "",
+      "sources": [
+        "a0f63fd6"
+      ],
+      "etat": "a_rediger",
+      "attend": "",
+      "redigeLe": null,
+      "inscriteLe": null,
+      "fusionneeLe": null
+    },
+    {
+      "n": 9,
+      "cle": "recette-pour-n-pieces",
+      "metier": "responsable-production",
+      "unite": "fiche",
+      "titre": "Le responsable production donne la recette d'un produit pour un nombre de pièces",
+      "fichier": "",
+      "sources": [
+        "004ac37a"
+      ],
+      "etat": "a_rediger",
+      "attend": "",
+      "redigeLe": null,
+      "inscriteLe": null,
+      "fusionneeLe": null
+    },
+    {
+      "n": 10,
+      "cle": "recette-produit",
+      "metier": "responsable-production",
+      "unite": "outil:recette_produit",
+      "titre": "La recette d'un produit, multipliée pour un nombre de pièces",
+      "fichier": "",
+      "sources": [
+        "004ac37a"
+      ],
+      "etat": "a_rediger",
+      "attend": "",
+      "redigeLe": null,
+      "inscriteLe": null,
+      "fusionneeLe": null
+    }
+  ],
+  "ecartes": [
+    {
+      "commits": [
+        "8a2acf5e",
+        "910afbed",
+        "f66173f3"
+      ],
+      "quoi": "l'équipe d'une boutique pour l'assistant du logiciel des magasins (humeurs et questions dites à un seul magasin)",
+      "raison": "câblage au logiciel du cockpit ; aucune fonction nouvelle d'un métier"
+    },
+    {
+      "commits": [
+        "6342cfbd",
+        "39b7d64d"
+      ],
+      "quoi": "les montants du budget des boutiques et des options de publicité",
+      "raison": "propre à la maison (ses budgets) ; le mécanisme est dans l'unité 4"
+    },
+    {
+      "commits": [
+        "753b17b1"
+      ],
+      "quoi": "bandes de couleur des cartes",
+      "raison": "apparence seule"
+    },
+    {
+      "commits": [
+        "701d9ad0"
+      ],
+      "quoi": "manuels du 05/12",
+      "raison": "documentation"
+    },
+    {
+      "commits": [
+        "a0e1f707"
+      ],
+      "quoi": "le composant d'écran du Formateur (mise en page, sans pastilles)",
+      "raison": "écran seul ; ce que le Formateur fait est dans l'unité 5"
+    },
+    {
+      "commits": [
+        "e8591fe0"
+      ],
+      "quoi": "test du renommage des tables assoupli pour les colonnes ajoutées après coup",
+      "raison": "tests seuls"
+    }
+  ],
+  "correctifs": [
+    {
+      "commit": "e8591fe0",
+      "fichier": "trooper/src/facebook.php",
+      "corrige": "la préparation d'un post lisait un paramètre non scalaire (un tableau) comme un texte ; il est maintenant ignoré",
+      "noteLe": "2026-12-05"
+    }
+  ]
 }
