@@ -357,8 +357,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     InvalidArgumentException « Swagger illisible : <la raison> » (une page web, « paths » qui manque ou n'est pas une
     liste…). Op `api_lire_swagger {url | texte | id}` : rien n'est gardé. Les textes du Swagger qui vont à la config et
     à l'outil de Troop sont bornés (revue de la Task 3, I1) : le titre, le résumé, la description et les valeurs d'un
-    paramètre, chacun sur une ligne, sans caractère de contrôle ni de format (`\p{Cf}` : U+202E, U+200B, les étiquettes
-    U+E0000… sont retirés), coupé (`tr_openapi_texte` ; une énumération : 20 valeurs de 60 caractères au plus, en
+    paramètre, chacun sur une ligne, sans caractère de contrôle ni invisible (`TR_OPENAPI_INVISIBLES` : ceux de format,
+    `\p{Cf}`, U+202E, U+200B, les étiquettes U+E0000… ; les sélecteurs de variante U+FE00–FE0F et U+E0100–E01EF ;
+    U+034F ; les remplissages hangeul U+115F, U+1160, U+3164, U+FFA0 ; le braille vide U+2800, Ruling T3-j), coupé (`tr_openapi_texte` ; une énumération : 20 valeurs de 60 caractères au plus, en
     texte, `tr_openapi_enum`, les 40 premières regardées) ; le chemin d'une opération en ASCII imprimable seulement
     (`tr_openapi_chemin_sur` : ni U+2028 ni NEL ; une opération à un autre chemin n'est pas lue, et la config la
     refuse) ; une opération de plus de 30 paramètres de chemin et de requête n'est pas lue (`TR_API_PARAMS_MAX`) ; une
@@ -369,8 +370,10 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     écartées ; aucune lue parmi les 1 000 : « aucune opération prise en charge parmi les 1000 premières »), les autres
     sont seulement comptées dans `total` (les méthodes présentes, sans rien déplier) ; ce qui écarte une opération (la
     forme, le nombre de ses paramètres, son corps) se regarde avant de nettoyer un seul texte ; chaque `$ref` n'est
-    dépliée qu'une fois par lecture ; 20 serveurs, 20 variables chacun, une adresse de plus de 500 octets écartée avant
-    d'être dépliée. Un document hostile de moins de 2 Mo reçoit sa réponse en quelques secondes au plus.
+    dépliée qu'une fois par lecture ; 20 serveurs, 20 variables chacun (une valeur de 200 octets au plus), une adresse
+    de plus de 500 octets écartée avant d'être dépliée, ses variables remplacées en une seule passe (`strtr`, tour 3,
+    N2 : une valeur qui contient `{x}` reste telle quelle, jamais redépliée, et l'adresse qui garde une accolade est
+    écartée). Un document hostile de moins de 2 Mo reçoit sa réponse en quelques secondes au plus.
   - Le TRANSPORT (`tr_api_cible`, `tr_api_http`) : HTTPS seulement ; l'hôte résolu une fois, chacune de ses adresses
     publique (`tr_ip_publique` : ni boucle locale, ni réseau privé, ni lien local, ni métadonnées de nuage), la
     connexion faite à l'adresse vérifiée (`CURLOPT_RESOLVE`, aucune seconde résolution), directement (aucun relais),

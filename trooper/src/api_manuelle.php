@@ -86,13 +86,18 @@ function tr_openapi_genre(mixed $v): string {
 }
 
 /** Un texte d'une description, sur une ligne, sans caractère de contrôle, coupé ('' si ce n'est pas un texte) : les
- *  caractères de format (\p{Cf} : U+202E, U+200B, les étiquettes U+E0000…) retirés, les retours à la ligne et autres
- *  blancs en une espace (revue de la Task 3, tour 2, M2). Un texte démesuré est d'abord coupé à quelques fois sa
- *  longueur permise : le nettoyer ne coûte pas plus. */
+ *  caractères invisibles retirés (TR_OPENAPI_INVISIBLES), les retours à la ligne et autres blancs en une espace (revue
+ *  de la Task 3, tour 2, M2 ; tour 3, Ruling T3-j). Un texte démesuré est d'abord coupé à quelques fois sa longueur
+ *  permise : le nettoyer ne coûte pas plus. */
 function tr_openapi_texte(mixed $v, int $max): string {
     if (!is_string($v)) return '';
-    return mb_substr(trim((string) preg_replace(['/\p{Cf}+/u', '/[\p{Cc}\p{Zl}\p{Zp}\s]+/u'], ['', ' '], mb_strcut($v, 0, 8 * $max + 64, 'UTF-8'))), 0, $max);
+    return mb_substr(trim((string) preg_replace([TR_OPENAPI_INVISIBLES, '/[\p{Cc}\p{Zl}\p{Zp}\s]+/u'], ['', ' '], mb_strcut($v, 0, 8 * $max + 64, 'UTF-8'))), 0, $max);
 }
+
+/** Les caractères invisibles retirés d'un texte du Swagger : ceux de format (\p{Cf} : U+202E, U+200B, les étiquettes
+ *  U+E0000…), les sélecteurs de variante (U+FE00–FE0F, U+E0100–E01EF), U+034F, les remplissages hangeul (U+115F,
+ *  U+1160, U+3164, U+FFA0) et le braille vide (U+2800). */
+const TR_OPENAPI_INVISIBLES = '/[\p{Cf}\x{FE00}-\x{FE0F}\x{E0100}-\x{E01EF}\x{034F}\x{115F}\x{1160}\x{2800}\x{3164}\x{FFA0}]+/u';
 
 /** Les valeurs d'une énumération : 20 au plus (TR_API_ENUM_MAX), chacune en texte d'une ligne de 60 caractères au
  *  plus (un nombre, un booléen : son texte, « true » ou « false ») ; une valeur vide ou qui n'est pas simple : écartée.
@@ -184,9 +189,13 @@ function tr_openapi_serveurs(array $doc, bool $v3, string $source): array {
         $serveurs = is_array($doc['servers'] ?? null) && $doc['servers'] ? $doc['servers'] : [['url' => '/']];
         foreach (is_array($serveurs) ? array_slice($serveurs, 0, 20) : [] as $s) {   // 20 serveurs, 20 variables chacun, au plus
             if (!is_array($s) || !is_string($s['url'] ?? null) || strlen($s['url']) > 500) continue;
-            $u = $s['url'];
+            // ses variables remplacées en UNE passe (strtr) : une valeur qui contient {x} reste telle quelle, jamais
+            // redépliée (revue de la Task 3, tour 3, N2 : a → {b}×66, b → {c}×66… épuisaient la mémoire en 19,5 Ko) ;
+            // l'adresse qui garde une accolade est écartée plus bas
+            $valeurs = [];
             foreach (is_array($s['variables'] ?? null) ? array_slice($s['variables'], 0, 20, true) : [] as $k => $v)
-                if (is_array($v) && is_scalar($v['default'] ?? null) && strlen((string) $v['default']) <= 200) $u = str_replace('{' . $k . '}', (string) $v['default'], $u);
+                if (is_array($v) && is_scalar($v['default'] ?? null) && strlen((string) $v['default']) <= 200) $valeurs['{' . $k . '}'] = (string) $v['default'];
+            $u = strtr($s['url'], $valeurs);
             if (str_starts_with($u, '//')) $u = ($origine !== '' ? (string) parse_url($origine, PHP_URL_SCHEME) : 'https') . ':' . $u;
             elseif (str_starts_with($u, '/')) $u = $origine !== '' ? $origine . $u : '';
             $l[] = $u;
