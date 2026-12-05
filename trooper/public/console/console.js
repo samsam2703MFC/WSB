@@ -72,8 +72,8 @@
     const nom = p.filter(x => !/^\d+$/.test(x)), ver = p.filter(x => /^\d+$/.test(x));
     return nom.map(x => x.charAt(0).toUpperCase() + x.slice(1)).join(' ') + (ver.length ? ' ' + ver.join('.') : '');
   }
-  // Un ou plusieurs : les deux textes, déjà traduits avec leur nombre (le polonais les dit « Klienci: 5 »).
-  const pluriel = (n, un, plus) => n > 1 ? plus : un;
+  // Un ou plusieurs, par la règle de la langue (I18n.pluriel) : les deux textes, déjà traduits avec leur nombre.
+  const pluriel = (n, un, plus) => I18n.pluriel(n, un, plus);
   const genreTxt = (g) => g === 'erp' ? 'ERP' : (GENRES()[g] || g).toLocaleLowerCase(I18n.locale());
   const statutTxt = (s) => ({ actif: t('actif'), suspendu: t('suspendu') }[s] || s);
 
@@ -328,7 +328,7 @@
     try { j = await lire('clients'); } catch (x) { return panne(x); }
     const conso = (c) => {
       if (+c.budget_mois_eur === 0) return esc(eur(c.conso_mois_eur));
-      return `<span class="${c.atteint ? 'err-txt' : 'ok-txt'}">${esc(eur(c.conso_mois_eur))}</span>${+c.conso_mois_eur > 0 ? ` <span class="doux">(${pct(c.conso_mois_eur, c.budget_mois_eur)} %)</span>` : ''}`;
+      return `<span class="${c.atteint ? 'err-txt' : 'ok-txt'}">${esc(eur(c.conso_mois_eur))}</span>${+c.conso_mois_eur > 0 ? ` <span class="doux">(${esc(t('%d %%', pct(c.conso_mois_eur, c.budget_mois_eur)))})</span>` : ''}`;
     };
     const [lClient, lStatut, lBudget, lConso, lActivite] = [t('Client'), t('Statut'), t('Budget du mois'), t('Consommé ce mois'), t('Dernière activité')].map(esc);
     const lignes = j.clients.map(c => `<tr><td data-l="${lClient}"><a href="#client/${+c.id}"><b>${esc(c.nom)}</b></a></td>

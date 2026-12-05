@@ -105,6 +105,18 @@ function tr_dans_langue(string $langue, callable $f): mixed {
     finally { $GLOBALS['TR_LANGUE_FORCEE'] = $avant; }
 }
 
+/** À l'ouverture d'une session (le bon code, le compte choisi ; tr_session_ouvrir) : la personne qui n'a pas encore de
+ *  langue en base prend celle qu'elle a choisie avant d'entrer, par les liens FR PL EN NL (le cookie trooper_langue,
+ *  T4-6). Une langue déjà en base reste ; Accept-Language n'est jamais enregistré (ce n'est pas un choix) ; l'accès
+ *  support n'ouvre pas sa session par ici et n'écrit rien. */
+function tr_langue_retenir_a_l_entree(): void {
+    $choisie = (string) ($_COOKIE[TR_COOKIE_LANGUE] ?? '');
+    $moi = $GLOBALS['TR_MOI'] ?? null;
+    if (!isset(TR_LANGUES[$choisie]) || !is_array($moi) || (string) ($moi['langue'] ?? '') !== '') return;
+    if (!empty($GLOBALS['TR_SESSION']['support'])) return;
+    tr_langue_personne_ecrire($choisie);
+}
+
 /** La personne connectée choisit sa langue (Réglages, « Langue ») : l'une des quatre, sinon 400. Elle seule, dans son
  *  client (tr_maj) ; l'accès support est refusé avant d'arriver ici (tr_entree, 403). */
 function tr_langue_personne_ecrire(string $langue): void {

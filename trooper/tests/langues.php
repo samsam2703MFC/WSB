@@ -43,6 +43,13 @@ ok('les quatre langues, chacune nommée dans sa langue (une seule définition, s
     && !str_contains((string) file_get_contents("$racine/src/client.php"), 'const TR_LANGUES'));
 ok('une valeur %d, et %% pour un %', $avecLangue('en', fn() => tr_t('Étape %d sur %d', 2, 5)) === 'Step 2 of 5'
     && tr_t('sur %s, %d %%', '300 €', 50) === 'sur 300 €, 50 %' && $avecLangue('pl', fn() => tr_t('sur %s, %d %%', '300 €', 50)) === 'z 300 €, 50%');
+ok('les retouches de la relecture : pl « Loguje się… », « wznowiony / Wznów » ; en « Manager », « Enter an amount… », « recorded » ; nl « ingevoerd »',
+    $avecLangue('pl', fn() => [tr_t('Il entre avec ce numéro, par un code SMS.'), tr_t('Client repris.'), tr_t('Reprendre le client')])
+        === ['Loguje się tym numerem, kodem z SMS-a.', 'Klient wznowiony.', 'Wznów klienta']
+    && $avecLangue('en', fn() => [tr_t('Dirigeant'), tr_t('montant en dollars attendu, par exemple 123.45'), tr_t('pas relevé'), tr_t('relevé le %s', '01/12/2026')])
+        === ['Manager', 'Enter an amount in dollars, for example 123.45', 'not recorded yet', 'recorded on 01/12/2026']
+    && str_starts_with($avecLangue('en', fn() => tr_t('prix en euros attendu, positif ou nul, par exemple 0.00003 (8 décimales au plus comptent)')), 'Enter a price in euros')
+    && $avecLangue('nl', fn() => [tr_t('pas relevé'), tr_t('relevé le %s', '01/12/2026')]) === ['nog niet ingevoerd', 'ingevoerd op 01/12/2026']);
 ok('un texte sans valeur n\'est pas passé à sprintf (un % y reste tel quel)', tr_t('100 % du budget') === '100 % du budget');
 ok('trop peu de valeurs : le texte tel quel, jamais une erreur', tr_t('Étape %d sur %d', 2) === 'Étape %d sur %d');
 ok('un contexte (« personne\x04Nom ») : le français sans lui, la traduction selon lui', tr_t("personne\x04Nom") === 'Nom'
@@ -125,7 +132,7 @@ $code = $post('/api/connexion.php', ['op' => 'code', 'telephone' => TR_TEST_TEL_
 $parti = array_values(array_filter($sms(), fn($s) => ($s['to'] ?? '') === ltrim(TR_TEST_TEL_CLIENT_1, '+')));
 ok('l\'écran en polonais : la réponse en polonais, et rien d\'autre ({message})', $code[0] === 200
     && $code[1] === ['message' => 'Jeśli ten numer ma dostęp do Troopera, kod właśnie został wysłany.'], json_encode($code[1], JSON_UNESCAPED_UNICODE));
-ok('… le SMS aussi (« Trooper: Twój kod 123456, ważny 5 min »)', count($parti) === 1 && preg_match('/^Trooper: Twój kod \d{6}, ważny 5 min/u', (string) $parti[0]['message']) === 1,
+ok('… le SMS aussi (« Trooper: twój kod 123456, ważny 5 min »)', count($parti) === 1 && preg_match('/^Trooper: twój kod \d{6}, ważny 5 min/u', (string) $parti[0]['message']) === 1,
     json_encode($parti, JSON_UNESCAPED_UNICODE));
 $codeFr = $post('/api/connexion.php', ['op' => 'code', 'telephone' => TR_TEST_TEL_CLIENT_1]);
 $parti = array_values(array_filter($sms(), fn($s) => ($s['to'] ?? '') === ltrim(TR_TEST_TEL_CLIENT_1, '+')));
@@ -141,8 +148,8 @@ $anna = tr_personne_ecrire(['nom' => 'Anna Nowak', 'telephone' => '+48600000101'
 $piotr = tr_personne_ecrire(['nom' => 'Piotr Lis', 'telephone' => '+48600000102', 'profil' => 'franchise', 'actif' => 1]);
 $langueEnBase = fn(int $id) => (string) tr_val_brut('SELECT langue FROM ai_tro_personnes WHERE id = ?', [$id]);
 $cAnna = $cookie(tr_test_session(1, $anna), 'trooper_langue=nl');
-ok('connectée sans langue choisie : celle du client (fr), pas le cookie d\'avant la connexion', ($get('/api/connexion.php', $cAnna)[1]['langue'] ?? '') === 'fr'
-    && ($get('/api/etat.php', $cAnna)[1]['langue'] ?? '') === 'fr');
+ok('une session déjà ouverte ne relit pas le cookie à chaque page : sans langue en base, celle du client (fr), rien d\'écrit',
+    ($get('/api/connexion.php', $cAnna)[1]['langue'] ?? '') === 'fr' && ($get('/api/etat.php', $cAnna)[1]['langue'] ?? '') === 'fr' && $langueEnBase($anna) === '');
 $choix = $post('/api/connexion.php', ['op' => 'langue', 'langue' => 'pl'], $cAnna);
 ok('elle choisit Polski : 200, écrit dans sa ligne seulement', $choix[0] === 200 && $choix[1] === ['ok' => true, 'langue' => 'pl']
     && $langueEnBase($anna) === 'pl' && $langueEnBase($piotr) === '' && $langueEnBase(tr_dirigeant()['id']) === '', json_encode($choix[1]));
@@ -161,6 +168,38 @@ ok('sans session : 401 (connexion exigée), rien d\'écrit', $sansSession[0] ===
     && $langueEnBase($anna) === 'pl' && $langueEnBase($piotr) === '');
 ok('retour au français : fr s\'écrit aussi', $post('/api/connexion.php', ['op' => 'langue', 'langue' => 'fr'], $cAnna)[0] === 200 && $langueEnBase($anna) === 'fr'
     && ($get('/api/etat.php', $cAnna)[1]['langue'] ?? '') === 'fr');
+
+echo "L'entrée : la langue choisie avant la connexion (les liens, le cookie) devient celle de la personne qui n'en a pas (T4-6)\n";
+// Comme à l'écran : le code (lu dans le journal du faux SMSAPI), puis verifier. Rend la réponse de verifier.
+$entrer = function (string $tel, array $entetes) use ($post, $sms): array {
+    $post('/api/connexion.php', ['op' => 'code', 'telephone' => $tel], $entetes);
+    $siens = array_values(array_filter($sms(), fn($x) => ($x['to'] ?? '') === ltrim($tel, '+')));
+    $dernier = $siens ? (string) $siens[count($siens) - 1]['message'] : '';
+    $code = preg_match('/\d{6}/', $dernier, $m) ? $m[0] : '';
+    return $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => $tel, 'code' => $code], $entetes);
+};
+$e = $entrer('+48600000102', $cookie('trooper_langue=en') + ['Accept-Language' => 'nl-BE']);
+ok('Piotr, sans langue, entre après avoir choisi EN : sa langue devient en (et la réponse le dit)', $e[0] === 200 && ($e[1]['connecte'] ?? false) === true
+    && ($e[1]['langue'] ?? '') === 'en' && $langueEnBase($piotr) === 'en' && $langueEnBase($anna) === 'fr' && $langueEnBase(tr_dirigeant()['id']) === '',
+    json_encode($e[1], JSON_UNESCAPED_UNICODE));
+$marek = tr_personne_ecrire(['nom' => 'Marek Wójcik', 'telephone' => '+48600000103', 'profil' => 'franchise', 'actif' => 1]);
+$e = $entrer('+48600000103', $cookie('trooper_langue=xx') + ['Accept-Language' => 'pl-PL,pl;q=0.9']);
+ok('Marek entre, le navigateur en polonais, un cookie inconnu : rien d\'écrit (le navigateur n\'est pas un choix), la langue du client',
+    $e[0] === 200 && ($e[1]['langue'] ?? '') === 'fr' && $langueEnBase($marek) === '', json_encode($e[1], JSON_UNESCAPED_UNICODE));
+tr_maj('ai_tro_personnes', $anna, ['langue' => 'fr']);
+$e = $entrer('+48600000101', $cookie('trooper_langue=nl'));
+ok('Anna a déjà sa langue en base (fr) : le cookie (nl) ne l\'écrase pas', $e[0] === 200 && ($e[1]['langue'] ?? '') === 'fr' && $langueEnBase($anna) === 'fr',
+    json_encode($e[1], JSON_UNESCAPED_UNICODE));
+// Le même numéro chez deux clients : le compte choisi seul prend la langue.
+tr_client_fixer($idNl);
+$marekNl = tr_personne_ecrire(['nom' => 'Marek Wójcik', 'telephone' => '+48600000103', 'profil' => 'franchise', 'actif' => 1]);
+tr_client_fixer(1);
+$e = $entrer('+48600000103', $cookie('trooper_langue=pl'));
+$ch = $post('/api/connexion.php', ['op' => 'choisir', 'client_id' => $idNl], $cookie('troop_c=' . ($e[2]['troop_c'] ?? ''), 'trooper_langue=pl'));
+ok('deux comptes, le choix fait chez le client nl : la personne de ce compte prend pl, celle de l\'autre client rien',
+    count($e[1]['comptes'] ?? []) === 2 && $ch[0] === 200 && ($ch[1]['langue'] ?? '') === 'pl'
+    && tr_val_brut('SELECT langue FROM ai_tro_personnes WHERE id = ? AND client_id = ?', [$marekNl, $idNl]) === 'pl' && $langueEnBase($marek) === '',
+    json_encode([$e[1], $ch[1]], JSON_UNESCAPED_UNICODE));
 // Un client en néerlandais : sa personne sans langue l'a ; une autre a la sienne.
 $cJan = $cookie(tr_test_session($idNl, (int) $dirNl['id']));
 $etatJan = $get('/api/etat.php', $cJan);
@@ -170,7 +209,9 @@ echo "L'accès support : il lit la langue, il n'en écrit aucune\n";
 // comme la console : sans client fixé, le client nommé par son numéro
 tr_client_poser(null);
 $exploitant = tr_exploitant_ajouter('+32470009977', 'Exploitant Langues');
+$_COOKIE[TR_COOKIE_LANGUE] = 'en';   // le navigateur de l'exploitant a choisi EN : l'ouverture du support n'en fait rien
 tr_support_ouvrir($exploitant, $idNl);
+unset($_COOKIE[TR_COOKIE_LANGUE]);
 tr_client_fixer(1);
 $cSupport = $cookie(TR_COOKIE_TROOP . '=' . $_COOKIE[TR_COOKIE_TROOP]);
 unset($_COOKIE[TR_COOKIE_TROOP]);
@@ -279,9 +320,14 @@ vm.runInContext(fs.readFileSync(racine + '/public/i18n.js', 'utf8'), ctx);
 (async () => {
   const t = ctx.t, I = ctx.I18n, r = {};
   r.frAvant = t('Se connecter') + '|' + I.langue() + '|' + I.locale();
+  const formes = () => [0, 1, 2, 5].map(n => I.pluriel(n, 'un', 'plus')).join(',');
+  r.plurielFr = formes();
   r.charge = await I.charger('pl');
   r.pl = [t('Se connecter'), t('Code reçu au %s', '+48 600 000 101'), t('Texte jamais traduit'), t('Étape %d sur %d', 2, 5), t('sur %s, %d %%', '300 €', '50.7'),
           t('personne\u0004Nom'), t('Nom'), t('Étape %d sur %d', 2), html.lang, I.locale()];
+  r.plurielPl = formes();
+  await I.charger('en'); r.plurielEn = formes();
+  await I.charger('nl'); r.plurielNl = formes();
   r.inconnue = await I.charger('de');
   r.frApres = t('Se connecter') + '|' + t('personne\u0004Nom') + '|' + html.lang;
   manque = true;
@@ -299,6 +345,9 @@ JS;
     ok('pl chargé : traduit, valeurs (%s, %d, %%), le français pour un texte inconnu, le contexte, la langue de la page',
         ($r['charge'] ?? '') === 'pl' && ($r['pl'] ?? []) === ['Zaloguj się', 'Kod wysłany na numer +48 600 000 101', 'Texte jamais traduit', 'Krok 2 z 5', 'z 300 €, 50%',
         'Imię i nazwisko', 'Nazwa', 'Étape %d sur %d', 'pl', 'pl-PL'], json_encode($r['pl'] ?? null, JSON_UNESCAPED_UNICODE));
+    ok('un ou plusieurs, selon la langue (Intl.PluralRules) : fr « 0 client », en et nl « 0 clients », pl une forme',
+        ($r['plurielFr'] ?? '') === 'un,un,plus,plus' && ($r['plurielEn'] ?? '') === 'plus,un,plus,plus' && ($r['plurielNl'] ?? '') === 'plus,un,plus,plus'
+        && ($r['plurielPl'] ?? '') === 'plus,un,plus,plus', json_encode($r));
     ok('une langue inconnue : fr (et le contexte retiré du français)', ($r['inconnue'] ?? '') === 'fr' && ($r['frApres'] ?? '') === 'Se connecter|Nom|fr');
     ok('le dictionnaire introuvable : fr, la page reste lisible', ($r['panne'] ?? '') === 'fr|Se connecter');
     ok('un lien choisi : le cookie trooper_langue (un an, tout le site, https), puis la langue', ($r['choisie'] ?? '') === 'nl|trooper_langue=nl; path=/; max-age=31536000; samesite=lax; secure|Inloggen');
@@ -326,9 +375,15 @@ ok('le bouton au nom de la personne, en haut, ouvre les réglages (un bouton, pl
 ok('la section Langue : quatre cases (radio), « Troop parle toujours français. », juste sous la personne', str_contains($app, 'role="radiogroup"') && str_contains($app, 'role="radio"')
     && str_contains($app, "t('Troop parle toujours français.')") && str_contains($app, 'lignePersonne(e)}${sectionLangue(e)}')
     && str_contains($app, 'lignePersonne(e) + sectionLangue(e)') && str_contains($app, "op: 'langue'"));
+ok('la console : un ou plusieurs par la règle de la langue (I18n.pluriel), plus « n > 1 »', str_contains($console, 'I18n.pluriel(') && !str_contains($console, 'n > 1 ? plus : un'));
+ok('… et son pourcentage se traduit (« 42 % », « 42% ») : plus de « %) » écrit en dur', !preg_match('/\} %\)/', $console) && str_contains($console, "t('%d %%'")
+    && tr_t('%d %%', 42) === '42 %' && $avecLangue('en', fn() => tr_t('%d %%', 42)) === '42%' && $avecLangue('pl', fn() => tr_t('%d %%', 42)) === '42%'
+    && $avecLangue('nl', fn() => tr_t('%d %%', 42)) === '42%');
 $css = (string) file_get_contents("$racine/public/app.css") . (string) file_get_contents("$racine/public/console/console.css");
 ok('ni pilule ni disque pour les langues : coins de 6 à 8 px, case carrée', preg_match('/\.langue \.coche \{[^}]*border-radius: 6px/', $css) === 1
     && preg_match('/\.etat \{[^}]*border-radius: var\(--radius-md\)/', $css) === 1 && !preg_match('/\.langues?[^{]*\{[^}]*(999px|50%|radius-pill)/', $css));
+ok('les Réglages comme la maquette roue-langue : « Se déconnecter » et ✕ à coins de 8 px, ni pilule ni disque',
+    preg_match('/#feuille-reglages \.ferme, #r-sortir \{[^}]*border-radius: var\(--radius-md\)/', $css) === 1 && str_contains($app, 'id="r-sortir"'));
 ok('rien dans le thème commun (generique/trooper/trooper.css)', !str_contains((string) @file_get_contents(dirname($racine) . '/generique/trooper/trooper.css'), 'langues-choix'));
 
 echo "\n$ok réussis, $ko échoués\n";

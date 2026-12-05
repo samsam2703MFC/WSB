@@ -1,4 +1,5 @@
 {
+    "%d %%": "%d%%",
     "%d client, dont %d sans budget.": "%d klant, waarvan %d zonder budget.",
     "%d client.": "%d klant.",
     "%d clients, dont %d sans budget.": "%d klanten, waarvan %d zonder budget.",
@@ -145,9 +146,9 @@
     "par défaut": "standaard",
     "par seconde": "per seconde",
     "pas posé": "niet ingesteld",
-    "pas relevé": "nog niet uitgelezen",
+    "pas relevé": "nog niet ingevoerd",
     "personne\u0004Nom": "Naam",
-    "relevé le %s": "uitgelezen op %s",
+    "relevé le %s": "ingevoerd op %s",
     "sur %s, %d %%": "van %s, %d%%",
     "suspendu": "opgeschort",
     "Écoute": "Luisteren",

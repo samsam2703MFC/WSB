@@ -148,6 +148,8 @@ h2.sec { font: 500 11px/1 var(--font-ui); color: var(--color-text-muted); margin
 .ferme { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--color-background-secondary); font-size: 14px; color: var(--color-text-muted); }
 .retour { border: 0; background: none; font-weight: 500; padding: 4px 0; color: var(--color-primary); }
 .reg { padding: 12px 0; border-bottom: 1px solid var(--color-border-tertiary); display: flex; align-items: center; gap: 12px; }
+/* Les Réglages comme la maquette roue-langue (Task 4) : « Se déconnecter » et ✕ à coins de 8 px, ni pilule ni disque. */
+#feuille-reglages .ferme, #r-sortir { border-radius: var(--radius-md); }
 .reg .t { flex: 1; min-width: 0; }
 .reg b { display: block; font-weight: 600; }
 .reg small { display: block; color: var(--color-text-muted); font-size: 12px; line-height: 1.4; word-break: break-word; }

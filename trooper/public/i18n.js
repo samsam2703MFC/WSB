@@ -44,6 +44,13 @@
     LANGUES,
     langue: () => langue,
     locale: () => LOCALES[langue],
+    /** Un ou plusieurs, par la règle de la langue (Intl.PluralRules) : « 0 client » en français, « 0 clients » en
+     *  anglais et en néerlandais. Les deux textes arrivent déjà traduits (le polonais n'en a qu'un : « Klienci: 5 »). */
+    pluriel(n, un, plus) {
+      let forme = 'other';
+      try { forme = new Intl.PluralRules(LOCALES[langue]).select(Number(n)); } catch (e) { forme = Number(n) === 1 ? 'one' : 'other'; }
+      return forme === 'one' ? un : plus;
+    },
     /** Charge le dictionnaire d'une langue (une langue inconnue : fr). Sans lui (le réseau, un fichier manquant), le
      *  français : la page reste lisible, et elle le dit par sa langue (fr). */
     async charger(l) {

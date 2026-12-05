@@ -52,8 +52,9 @@ function tr_session(): ?array {
 /**
  * Ouvre une session pour une personne active d'un client actif (après le bon code, et le choix du compte) : le client
  * est fixé, la ligne créée (l'empreinte du secret, l'échéance dans 30 jours), le cookie troop_s posé, la personne
- * devient celle qui parle. InvalidArgumentException si la personne n'est pas une personne active de ce client ;
- * TrClientRefuse si le client n'est pas actif.
+ * devient celle qui parle ; sans langue en base, elle prend celle choisie avant d'entrer (le cookie trooper_langue,
+ * T4-6). InvalidArgumentException si la personne n'est pas une personne active de ce client ; TrClientRefuse si le
+ * client n'est pas actif.
  */
 function tr_session_ouvrir(int $client, int $personne): void {
     tr_client_fixer($client);
@@ -66,6 +67,7 @@ function tr_session_ouvrir(int $client, int $personne): void {
     tr_cookie(TR_COOKIE_TROOP, $sid . '.' . $secret, time() + TR_SESSION_DUREE);
     $GLOBALS['TR_SESSION'] = ['id' => $sid, 'client_id' => $client, 'personne_id' => $personne, 'support' => 0];
     tr_moi_poser(tr_personne($personne));
+    tr_langue_retenir_a_l_entree();   // la langue choisie avant d'entrer, si elle n'en a pas encore (T4-6)
 }
 
 /** Ferme la session du cookie (son échéance passe à 0) et efface le cookie. Sans session valable : le cookie seul. */

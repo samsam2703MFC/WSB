@@ -692,7 +692,11 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     celle de son client (`ai_tro_clients.langue_defaut`), sinon fr. Sans personne (la page de connexion, la console de
     l'exploitant, qui n'a pas de langue en base) : le cookie `trooper_langue` (posé par les liens FR PL EN NL, un an,
     Lax), sinon Accept-Language parmi les quatre (par ordre de préférence q), sinon fr (T4-2). `tr_dans_langue($l, $f)`
-    force une langue le temps d'un appel. L'accès support voit l'appli dans la langue du dirigeant. `etat.php`,
+    force une langue le temps d'un appel. À l'ENTRÉE (le bon code, le compte choisi : `tr_session_ouvrir` →
+    `tr_langue_retenir_a_l_entree`), une personne SANS langue en base prend celle du cookie, son choix explicite par
+    les liens (T4-6) ; une langue déjà en base reste ; Accept-Language n'est jamais enregistré (ce n'est pas un
+    choix) ; l'accès support n'ouvre pas sa session par là et n'écrit rien. Ensuite, la session ne relit plus le
+    cookie. L'accès support voit l'appli dans la langue du dirigeant. `etat.php`,
     `connexion.php` (GET, avec ou sans session) et `console.php` (l'exploitant) rendent `langue` ; la page attend son
     dictionnaire (`I18n.charger`) avant de dessiner.
   - Le SMS de connexion part dans la langue de l'écran qui l'a demandé (`tr_t` dans `tr_sms_code_demander`), comme les
@@ -705,7 +709,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     défaut d'un client (« Nouveau client »).
   - Ce qui est traduit à ce jour : la connexion, la section Langue, la console entière, les messages du serveur de la
     connexion et de la console ; le reste de l'appli et le back office restent en français (Task 5). Dates, nombres et
-    euros par `Intl` (`I18n.locale()` : fr-BE, pl-PL, en-GB, nl-BE).
+    euros par `Intl` (`I18n.locale()` : fr-BE, pl-PL, en-GB, nl-BE) ; un ou plusieurs par `I18n.pluriel(n, un, plus)`
+    (`Intl.PluralRules` : « 0 client » en français, « 0 clients » en anglais et en néerlandais ; les deux textes déjà
+    traduits) ; un pourcentage par `t('%d %%')` (« 42 % », « 42% »), jamais un « % » écrit en dur.
   - Test : `php tests/langues.php` (ports 18966 et 18967 ; le mécanisme, la langue de chacun, le SMS en polonais, l'op
     `langue`, l'accès support, la console, `bin/textes.php` sur une copie abîmée exprès, `i18n.js` sous node).
 - **Le back office** (29/11/2026, Sam : « un vrai back office complet et super paramétrable, avec les humeurs, les
