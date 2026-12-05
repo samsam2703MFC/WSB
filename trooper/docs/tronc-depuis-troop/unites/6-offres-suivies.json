@@ -51,5 +51,8 @@
   ],
   "etat": "preparee",
   "attend": "",
-  "note": "La source donne cinq seuils de conversion (ceux de l'humeur du poste dans son logiciel de caisse) : un taux de conversion d'offres dépend du métier du réseau, donc « à régler par le client » ; « aucune offre n'attend plus d'un jour » est gardé. Sans texte ni contact du client final dans ce qui est lu. Le socle doit connaître la route du suivi des offres dans sa description des routes du cockpit (elle y est ajoutée à la source). Vient avec la fonction (unité 7) et la section du rapport (unité 8)."
+  "note": "La source donne cinq seuils de conversion (ceux de l'humeur du poste dans son logiciel de caisse) : un taux de conversion d'offres dépend du métier du réseau, donc « à régler par le client » ; « aucune offre n'attend plus d'un jour » est gardé. Sans texte ni contact du client final dans ce qui est lu. Le socle doit connaître la route du suivi des offres dans sa description des routes du cockpit (elle y est ajoutée à la source). Vient avec la fonction (unité 7) et la section du rapport (unité 8).",
+  "decisions": [
+    "05/12/2026, PDG : les cinq seuils de conversion des offres sont à régler par le client ; le tronc ne donne pas de chiffres par défaut."
+  ]
 }

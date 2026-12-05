@@ -229,6 +229,12 @@
       "fichier": "trooper/src/facebook.php",
       "corrige": "la préparation d'un post lisait un paramètre non scalaire (un tableau) comme un texte ; il est maintenant ignoré",
       "noteLe": "2026-12-05"
+    },
+    {
+      "commit": "b0824a8a",
+      "fichier": "trooper/src/outils.php (lecture de la formation)",
+      "corrige": "hors du siège, la lecture de la formation ne rend que le contenu des manuels ; examens, suivi des personnes, équipes et tablettes restent au siège, et les paramètres qui désignent un magasin, une personne ou une équipe sont retirés. Décision du PDG du 05/12/2026 : pour tous les clients du socle, par défaut.",
+      "noteLe": "2026-12-05"
     }
   ]
 }

@@ -46,5 +46,9 @@
   ],
   "etat": "preparee",
   "attend": "",
-  "note": "L'outil ne fait que lire, mais il vient avec un écran (le composant du Formateur, monté par trois écrans hors de Trooper), un profil nouveau (la tablette), un budget à part et une restriction de la lecture de la formation hors du siège. Le registre des vidéos d'utilisation est un fichier du logiciel du cockpit : sur le socle, il lui faut une route. À l'inscription : sans doute « attend » (un écran, et la route du registre). La restriction hors du siège ressemble à une règle de sécurité qui vaut pour tout client : à signaler à la session du socle. Test à la source : un fichier de tests dédié (faux Claude)."
+  "note": "Décisions du PDG du 05/12/2026 (voir « decisions »). L'outil ne fait que lire ; il lui manque, sur le socle, une route qui rende le registre des vidéos d'utilisation (un fichier du logiciel du cockpit à la source). Le reste (écran du Formateur dans les manuels, tablette, budget à part) : « attend : un écran, maquette avant / après à valider par le PDG ». Test à la source : un fichier de tests dédié (faux Claude).",
+  "decisions": [
+    "05/12/2026, PDG : l'outil de recherche de vidéos seul entre au tronc ; le composant d'écran, le profil de la tablette et le budget à part attendent une maquette à valider.",
+    "05/12/2026, PDG : la lecture de la formation restreinte hors du siège au contenu des manuels vaut pour tous les clients du socle, par défaut ; à reporter par la session du socle (carnet : correctifs)."
+  ]
 }

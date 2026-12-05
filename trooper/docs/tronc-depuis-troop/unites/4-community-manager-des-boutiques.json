@@ -42,5 +42,10 @@
   ],
   "etat": "preparee",
   "attend": "",
-  "note": "Ce n'est pas une unité simple du tronc : une entrée nouvelle (serveur à serveur), des colonnes et une table de dépenses, un budget, la voix, et un écran qui vit dans le système relié. À l'inscription elle passera sans doute « attend » : une décision (cette entrée appartient-elle au socle multi-clients, et avec quel jeton par client ?) et un écran (la colonne du budget des boutiques au back office). Les montants de la source (budget montré, coefficient, options de publicité) sont ceux de la maison : non repris, voir écartés. Test à la source : un fichier de tests dédié (faux module social, faux Claude)."
+  "note": "Décisions du PDG du 05/12/2026 (voir « decisions »). Reste, à l'inscription : l'écran du budget (« attend : un écran, maquette avant / après à valider par le PDG ») ; l'entrée, les colonnes, la table des dépenses et l'outil de fin se portent sans lui. Les montants de la source (budget montré, coefficient, options de publicité) sont ceux de la maison : non repris, à régler par le client. Test à la source : un fichier de tests dédié (faux module social, faux Claude).",
+  "decisions": [
+    "05/12/2026, PDG : l'entrée de serveur à serveur entre dans le socle multi-clients.",
+    "05/12/2026, PDG : le jeton commun de service, comme à la source (le client et la boutique sont dits par la demande).",
+    "05/12/2026, PDG : l'écran du budget des boutiques au back office passe par une maquette avant / après à valider ; l'entrée, l'outil et le budget sans écran peuvent avancer avant lui."
+  ]
 }
