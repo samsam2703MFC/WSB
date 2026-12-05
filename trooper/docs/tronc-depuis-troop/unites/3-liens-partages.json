@@ -1,0 +1,42 @@
+{
+  "n": 3,
+  "cle": "liens-partages",
+  "metier": "community-manager",
+  "unite": "outil:lire_lien_social",
+  "titre": "Lire un lien de réseau social partagé, pour s'en inspirer",
+  "contenu": {
+    "ce_qu_il_fait": "Vérifie le lien collé AVANT tout appel (http ou https, une liste fermée d'hôtes de réseaux sociaux, ni identifiant ni port ; « https:// » ajouté s'il manque), puis le fait lire par le système relié : le réseau, le genre (post, vidéo courte, page, autre), l'auteur, le texte, et une analyse (sujet, ton, mise en page, idée à reprendre).",
+    "regles": [
+      "Le texte lu sert à comprendre : jamais recopié.",
+      "L'adresse de l'image de l'autre compte n'est pas rendue à l'agent : jamais reprise.",
+      "Un lien refusé ou illisible est dit tel quel ; l'agent demande alors le texte ou une capture.",
+      "Un autre hôte est refusé sans appel."
+    ],
+    "fonction_ouverte": "la fonction « Posts et affiches » (facebook) gagne cet outil"
+  },
+  "connexions": [
+    "social"
+  ],
+  "donnees": [
+    {
+      "nom": "lien partagé lu et analysé",
+      "par_connexion": {
+        "social": "GET /integration/liens?url="
+      }
+    }
+  ],
+  "outils": [
+    {
+      "nom": "lire_lien_social",
+      "dans_le_socle": false
+    }
+  ],
+  "envoie": false,
+  "ecran": false,
+  "sources": [
+    "0e9fe0aa"
+  ],
+  "etat": "preparee",
+  "attend": "",
+  "note": "Lecture seule, type de connexion présent dans le socle, aucun écran, test à la source (parcours de bout en bout, faux module social : lien lu, lien privé, lien refusé, hôtes refusés). Candidat à être porté dès que le tronc est codé. Vient avec l'aiguillage : une question qui contient un tel lien va au community manager (unité 1)."
+}
