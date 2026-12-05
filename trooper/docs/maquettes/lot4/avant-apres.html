@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- Avant / après côte à côte, pour les écrans qui existent aujourd'hui (règle du PDG, 04/12/2026), comme au lot 3.
+     ?e=<écran> : à gauche la capture de l'appli d'aujourd'hui (avant-*.png, prise en local, rien de retouché), à droite
+     la maquette (<écran>-bureau.png, rendue depuis maquette.html). Rien n'est redessiné ici : deux images, deux mots. -->
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avant / après</title>
+<link rel="stylesheet" href="../../../public/admin/admin.css">
+<link rel="stylesheet" href="lot4.css">
+<style>
+  body { background: var(--fond); }
+  .aa { width: 100%; padding: 22px 24px 28px; }
+  .aa h1 { font-size: 22px; margin: 0 0 14px; }
+  .aa .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  .aa h2 { font-size: 15px; margin: 0 0 8px; }
+  .aa h2 span { font-weight: 400; color: var(--doux); font-size: 13px; }
+  .aa img { display: block; width: 100%; height: auto; border: 1px solid var(--trait2); border-radius: 6px; background: #fff; }
+  .aa li { margin: 4px 0; }
+  .aa a { color: var(--texte); }
+</style>
+</head>
+<body>
+<script>
+(function () {
+  'use strict';
+  const PAIRES = {
+    'bo-accueil': ['Back office : « Que veux-tu faire ? »', 'avant-back-office-bureau.png', 'deux tuiles', '« Adapter un agent » et « Brancher une connexion » en plus ; « Connexions » dans le rail'],
+    'bienvenue-1-connexions': ['Bienvenue, écran 1 : les connexions', 'avant-bienvenue-connexions-bureau.png', 'en lecture seule', 'en saisie : son système, son compte SMS, son compte mail'],
+    'bienvenue-4-fin': ['Bienvenue, écran 4 : la fin', 'avant-bienvenue-fin-bureau.png', 'ce qui reste, sans le mail', '« Aucun compte mail » et « Donnée non reliée » dans ce qui reste'],
+    'acces-fonctions': ['Accès : les fonctions par profil', 'avant-acces-bureau.png', 'toutes les fonctions, même sans leur connexion', 'les fonctions des connexions branchées, puis une ligne par API'],
+    'console-accueil': ['Console : « Que veux-tu faire ? »', 'avant-console-bureau.png', 'trois tuiles', '« Tronc commun » en plus'],
+    'agent-1-surveille': ['Un agent : ce qu\'il surveille', 'avant-poste-questions-bureau.png', 'l\'onglet « Questions et contrôles » du directeur financier', '« Adapter un agent », écran 1 ; l\'onglet reste pour le réglage fin'],
+    'agent-3-rapport': ['Un agent : son rapport', 'avant-poste-rapport-bureau.png', 'l\'onglet « Rapport » du directeur financier', '« Adapter un agent », écran 3 : les sections, glissées'],
+    'fonction-1-quand': ['Régler un contrôle, une fonction', 'avant-poste-nouvelle-question-bureau.png', '« Nouvelle question », sept onglets dans une fenêtre', '« Une fonction », un écran par question'],
+    'fonction-4-action': ['Ce qu\'un contrôle envoie', 'avant-poste-controles-bureau.png', 'la colonne « Alerte » du contrôle qualité : notification ou SMS', '« Une fonction », écran 4 : le mail, avec un compte mail'],
+  };
+  const e = new URLSearchParams(location.search).get('e');
+  const p = PAIRES[e];
+  if (!p) {
+    document.body.innerHTML = '<div class="aa"><h1>Avant / après</h1><ul>' + Object.keys(PAIRES).map(k => `<li><a href="?e=${k}">${PAIRES[k][0]}</a></li>`).join('') + '</ul></div>';
+    return;
+  }
+  document.title = 'Avant / après : ' + p[0];
+  document.body.innerHTML = `<div class="aa"><h1>${p[0]}</h1><div class="cols">
+    <div><h2>Avant <span>aujourd'hui, ${p[2]}</span></h2><img src="${p[1]}" alt=""></div>
+    <div><h2>Après <span>maquette, ${p[3]}</span></h2><img src="${e}-bureau.png" alt=""></div></div></div>`;
+})();
+</script>
+</body></html>

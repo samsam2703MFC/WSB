@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1754">
+  <title>Modèle d'essai : une affiche A4</title>
+  <!-- Un modèle des tests (lot 2, tâche 7) : neutre, aux couleurs du design system d'essai (tests/ds-catalogue.js),
+       en DejaVu Sans, une police libre. -->
+  <rect width="1240" height="1754" fill="#F5EFE4"/>
+  <rect x="60" y="60" width="1120" height="1634" rx="14" fill="none" stroke="#8D1D2C" stroke-width="3"/>
+  <image href="logo-fonce" x="430" y="120" width="380" height="65"/>
+  <text x="620" y="700" text-anchor="middle" font-family="DejaVu Sans" font-size="110" fill="#8D1D2C">AFFICHE</text>
+  <text x="620" y="820" text-anchor="middle" font-family="DejaVu Sans" font-size="60" fill="#78554B">Le message, lisible de loin</text>
+  <text x="620" y="1600" text-anchor="middle" font-family="DejaVu Sans" font-size="36" fill="#232220">Le magasin · l'adresse</text>
+</svg>

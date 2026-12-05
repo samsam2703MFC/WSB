@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350">
+  <title>Modèle d'essai : une annonce, post 4:5</title>
+  <!-- Un modèle des tests (lot 2, tâche 7) : neutre, aux couleurs du design system d'essai (tests/ds-catalogue.js),
+       en DejaVu Sans, une police libre. Les vrais modèles d'un client sont dans ses données (<donnees>/clients/<client>/modeles). -->
+  <rect width="1080" height="1350" fill="#F5EFE4"/>
+  <rect x="30" y="30" width="1020" height="1290" rx="12" fill="none" stroke="#8D1D2C" stroke-width="2"/>
+  <image href="logo-fonce" x="375" y="76" width="330" height="56"/>
+  <text x="540" y="300" text-anchor="middle" font-family="DejaVu Sans" font-size="66" fill="#8D1D2C">ANNONCE</text>
+  <text x="540" y="360" text-anchor="middle" font-family="DejaVu Sans" font-size="32" fill="#78554B">Le texte de l'annonce</text>
+  <image href="ds-p-croissant" x="340" y="520" width="400" height="400"/>
+  <text x="540" y="1200" text-anchor="middle" font-family="DejaVu Sans" font-size="24" fill="#232220">Le magasin · l'adresse</text>
+</svg>

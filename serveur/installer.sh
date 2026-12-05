@@ -103,9 +103,10 @@ if [ -n "$CLE" ] && ! grep -qF "$CLE" /home/wsm-deploy/.ssh/authorized_keys; the
   echo "  clé publique ajoutée"
 fi
 chown wsm-deploy:wsm-deploy /home/wsm-deploy/.ssh/authorized_keys; chmod 600 /home/wsm-deploy/.ssh/authorized_keys
-# Il ne peut lancer QUE wsm, et seulement les commandes de déploiement.
+# Il ne peut lancer QUE wsm, et seulement les commandes de déploiement (trooper : le
+# socle Trooper, .github/workflows/trooper.yml ; wsm n'accepte qu'un sha et un domaine).
 cat > /etc/sudoers.d/wsm-deploy <<'SUDO'
-wsm-deploy ALL=(root) NOPASSWD: /usr/local/sbin/wsm version *, /usr/local/sbin/wsm deployer *, /usr/local/sbin/wsm valider, /usr/local/sbin/wsm liste, /usr/local/sbin/wsm sante *, /usr/local/sbin/wsm retour *
+wsm-deploy ALL=(root) NOPASSWD: /usr/local/sbin/wsm version *, /usr/local/sbin/wsm deployer *, /usr/local/sbin/wsm valider, /usr/local/sbin/wsm liste, /usr/local/sbin/wsm sante *, /usr/local/sbin/wsm retour *, /usr/local/sbin/wsm trooper *
 SUDO
 chmod 440 /etc/sudoers.d/wsm-deploy
 visudo -cf /etc/sudoers.d/wsm-deploy >/dev/null

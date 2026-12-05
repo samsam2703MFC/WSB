@@ -1,0 +1,164 @@
+name: Trooper (socle)
+
+# Le socle Trooper (dossier trooper/) : ses tests à chaque push qui le touche ; sur main,
+# sa mise en ligne sur le nouveau serveur WSB (trooper/README.md, « Mise en route »).
+#
+#   tests     PHP 8.3 (sqlite, sodium, gd…), librsvg2-bin, fontconfig (fc-match) et
+#             fonts-dejavu-core (les polices libres de la plateforme, et la police de la maison
+#             d'essai : trooper/tests/outils_test.php) ; la suite de trooper/tests,
+#             arrêtée au premier test en échec ; l'image trooper-web construite (le contexte
+#             trooper/docker du déploiement, ses réglages PHP vérifiés) et compose.yml lu
+#             avec des variables d'essai
+#   deployer  main seulement, après les tests, et seulement si la variable TROOPER_DOMAINE
+#             existe : wsm version $SHA puis wsm trooper $SHA $TROOPER_DOMAINE, par la clé
+#             de wsm-deploy, comme serveur.yml. Un déploiement à la fois (groupe
+#             trooper-deployer) ; si main a déjà avancé, il ne fait rien : c'est le push
+#             plus récent qui déploie (sur le serveur, wsm version et wsm trooper ont le
+#             même verrou). Un déploiement sauté se relance à la main : Actions → Trooper
+#             (socle) → Run workflow, sur main (workflow_dispatch)
+#
+# Variable (Settings → Secrets and variables → Actions → Variables) :
+#   TROOPER_DOMAINE    le domaine de Trooper (son DNS pointe sur le serveur WSB)
+# Secrets et variable du serveur, ceux de serveur.yml :
+#   NOWY_SERWER_HOST, NOWY_SERWER_KLUCZ, NOWY_SERWER_PORT (22 par défaut)
+# Aucun mot de passe ne passe par ici : ils sont tirés au sort sur le serveur
+# (trooper/bin/deployer.sh) et n'en sortent pas. Le journal est PUBLIC.
+
+on:
+  push:
+    paths:
+      - "trooper/**"
+      - ".github/workflows/trooper.yml"
+  workflow_dispatch:
+
+# Lire le dépôt, rien d'autre (le déploiement passe par la clé SSH de wsm-deploy).
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    # 24.04 : PHP 8.3 est celui du système. 30 minutes : la suite, puis la construction de l'image.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: PHP 8.3, librsvg2-bin et la police libre des tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq librsvg2-bin fontconfig fonts-dejavu-core php8.3-cli php8.3-sqlite3 php8.3-gd php8.3-curl \
+            php8.3-mbstring php8.3-xml php8.3-zip php8.3-intl >/dev/null
+          php -v | head -1
+          for e in pdo_sqlite sodium gd curl mbstring dom zip; do
+            php -m | grep -qix "$e" || { echo "extension PHP $e absente"; exit 1; }
+          done
+          rsvg-convert --version
+          test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf || { echo "DejaVu Sans absente"; exit 1; }
+
+      - name: La suite du socle
+        working-directory: trooper
+        run: |
+          pkill -f 'php -S 127.0.0.1:189' || true
+          for t in tests/[a-z]*.php; do
+            case "$t" in */faux_*|*/outils_test.php) continue;; esac
+            echo "== $t"
+            if ! php "$t" > "$RUNNER_TEMP/test.log" 2>&1; then
+              cat "$RUNNER_TEMP/test.log"; echo "ÉCHEC : $t"; exit 1
+            fi
+            tail -1 "$RUNNER_TEMP/test.log"
+          done
+
+      # Un parcours dans un navigateur par application (tests/parcours.php) : Playwright, à la version de
+      # tests/parcours/package.json, et son Chromium, installés ici seulement. Dans la suite ci-dessus, sans eux, le
+      # test s'est dit sauté ; ici, sans navigateur, il échoue (TROOPER_PARCOURS_EXIGE).
+      - name: Les parcours dans un navigateur
+        working-directory: trooper
+        run: |
+          (cd tests/parcours && npm install --no-save --no-audit --no-fund && npx playwright install --with-deps chromium)
+          TROOPER_PARCOURS_EXIGE=1 php tests/parcours.php
+
+      # Le contexte que deployer.sh construit sur le serveur (docker compose build : trooper/docker).
+      - name: L'image trooper-web
+        run: |
+          docker build -q -t trooper-web:essai trooper/docker
+          # php.ini-production et conf.d/zz-trooper.ini (docker/php.ini) : pas d'erreur affichée, mémoire et POST du socle
+          docker run --rm --entrypoint php trooper-web:essai -r '
+            $a = ["display_errors" => "", "memory_limit" => "256M", "post_max_size" => "32M", "upload_max_filesize" => "8M"];
+            foreach ($a as $k => $v) { $l = (string) ini_get($k); echo "$k = ", var_export($l, true), "\n"; if ($l !== $v) exit(1); }
+            foreach (["gd", "intl", "zip", "pdo_mysql", "sodium", "curl", "mbstring"] as $e) if (!extension_loaded($e)) { echo "extension $e absente\n"; exit(1); }'
+          docker run --rm --entrypoint rsvg-convert trooper-web:essai --version
+          # les polices libres de la plateforme (TR_POLICES_LIBRES, src/visuel.php) : le repli des rendus de tous les clients
+          docker run --rm --entrypoint test trooper-web:essai -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+
+      # compose.yml avec des variables d'essai (rien de secret : db.env d'essai, jamais affiché) ;
+      # l'étiquette certresolver seulement avec compose.certificat.yml (RESOLVER posé).
+      - name: compose.yml (variables d'essai)
+        env:
+          TROOPER_DOMAINE: trooper.essai.test
+          TRAEFIK_NET: traefik
+          EP_HTTP: web
+          EP_HTTPS: websecure
+        run: |
+          sudo install -d -m 0755 /srv/trooper
+          printf 'MARIADB_DATABASE=trooper\nMARIADB_USER=trooper\nMARIADB_PASSWORD=essai\nMARIADB_ROOT_PASSWORD=essai\n' | sudo tee /srv/trooper/db.env >/dev/null
+          RESOLVER='' docker compose -f trooper/docker/compose.yml config > "$RUNNER_TEMP/compose.yml"
+          grep -q 'Host(`trooper.essai.test`)' "$RUNNER_TEMP/compose.yml"
+          if grep -q certresolver "$RUNNER_TEMP/compose.yml"; then echo "certresolver sans résolveur"; exit 1; fi
+          RESOLVER=le docker compose -f trooper/docker/compose.yml -f trooper/docker/compose.certificat.yml config > "$RUNNER_TEMP/compose.yml"
+          grep -q 'traefik.http.routers.trooper.tls.certresolver: le' "$RUNNER_TEMP/compose.yml"
+          echo "compose.yml : lu ; certresolver seulement avec un résolveur"
+
+  deployer:
+    needs: tests
+    if: github.ref == 'refs/heads/main' && vars.TROOPER_DOMAINE != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Un déploiement de Trooper à la fois, dans son propre groupe : un déploiement en attente
+    # n'est remplacé que par celui d'un push plus récent de Trooper. Avec serveur.yml, le
+    # partage du dépôt de wsm se règle sur le serveur (verrou de wsm version / wsm trooper).
+    concurrency:
+      group: trooper-deployer
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Clé SSH
+        env:
+          KLUCZ: ${{ secrets.NOWY_SERWER_KLUCZ }}
+          HOST: ${{ secrets.NOWY_SERWER_HOST }}
+          PORT: ${{ vars.NOWY_SERWER_PORT || '22' }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$KLUCZ" ]; then
+            echo "Secrets NOWY_SERWER_HOST / NOWY_SERWER_KLUCZ absents : Trooper ne peut pas être déployé (voir serveur.yml)."
+            exit 1
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KLUCZ" > ~/.ssh/wsm && chmod 600 ~/.ssh/wsm
+          ssh-keyscan -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      # wsm-deploy ne peut lancer QUE wsm (sudoers : … wsm trooper *) ; wsm trooper refuse
+      # tout autre chose qu'un sha et un domaine, et un dépôt qui ne serait pas à ce commit.
+      - name: Déployer (wsm version, puis wsm trooper)
+        env:
+          HOST: ${{ secrets.NOWY_SERWER_HOST }}
+          PORT: ${{ vars.NOWY_SERWER_PORT || '22' }}
+          SHA: ${{ github.sha }}
+          DOMAINE: ${{ vars.TROOPER_DOMAINE }}
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "sha invalide"; exit 1; }
+          [[ "$DOMAINE" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ ]] || { echo "TROOPER_DOMAINE invalide (ex. trooper.example.be)"; exit 1; }
+          # $SHA est-il toujours le bout de main ? Sinon, ne rien faire : un « wsm version » de
+          # ce commit remettrait le dépôt du serveur en arrière.
+          TETE=$(git ls-remote origin refs/heads/main | cut -f1)
+          [[ "$TETE" =~ ^[0-9a-f]{40}$ ]] || { echo "bout de main illisible"; exit 1; }
+          if [ "$TETE" != "$SHA" ]; then
+            echo "::notice::main a avancé (${TETE:0:12}) : ${SHA:0:12} n'est pas mis en ligne. Le push plus récent qui touche trooper/ le fera ; s'il n'y en a pas, sur le serveur : sudo wsm version ${TETE:0:12} && sudo wsm trooper ${TETE:0:12}"
+            exit 0
+          fi
+          s() { ssh -i ~/.ssh/wsm -p "$PORT" -o BatchMode=yes "wsm-deploy@$HOST" "$@"; }
+          s sudo /usr/local/sbin/wsm version "$SHA"
+          s sudo /usr/local/sbin/wsm trooper "$SHA" "$DOMAINE"

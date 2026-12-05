@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Les parcours du socle Trooper dans un navigateur (tests/parcours.php) : Playwright, installé par la CI (npm install --no-save) ; node_modules n'est pas versionné.",
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

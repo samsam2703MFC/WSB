@@ -1,0 +1,131 @@
+<!doctype html>
+<!-- Maquette (29/11/2026, Sam : « fais un mock-up ») — la chaîne d'un poste : 1. ses questions → 2. le scoring → 3. son humeur
+     et son ton. Deux variantes : A (une page, trois étages), B (trois colonnes, de gauche à droite). Exemple : le contrôle qualité,
+     données de test (faux cockpit : Halle, Waterloo). ?v=a ou ?v=b. -->
+<html lang="fr"><head><meta charset="utf-8"><title>Maquette — scoring d'un poste</title>
+<link rel="stylesheet" href="../../../public/trooper/admin/admin.css">
+<style>
+  body { background: var(--fond); }
+  .page { max-width: 1560px; margin: 0 auto; padding: 22px 28px 40px; }
+  .titre-m { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .titre-m img { width: 64px; border-radius: 10px; background: #fff; }
+  .titre-m h1 { margin: 0; font-size: 22px; }
+  .titre-m .v { margin-left: auto; font: 600 12px 'Gotham'; color: #8a837a; text-transform: uppercase; letter-spacing: .08em; }
+  .etage { background: #fff; border: 1px solid var(--trait); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; position: relative; }
+  .etage h2 { margin: 0 0 10px; font-size: 16px; display: flex; align-items: center; gap: 10px; }
+  .num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--rubis); color: #fff; font: 600 13px 'Gotham'; }
+  .entre { text-align: center; color: #b8b2a8; font-size: 22px; margin: -6px 0 6px; }
+  .entre small { display: block; font-size: 12px; color: #8a837a; }
+  table.m { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.m th { font: 600 11.5px 'Gotham'; color: #8a837a; text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--trait); }
+  table.m td { padding: 8px; border-bottom: 1px solid var(--trait); vertical-align: middle; }
+  table.m .c { text-align: center; } table.m .d { text-align: right; }
+  .sorte { display: inline-block; padding: 1px 7px; border-radius: 6px; font: 600 11px/18px 'Gotham'; }
+  .s-ch { background: rgba(27,111,168,.10); color: #1B6FA8; } .s-on { background: rgba(141,29,44,.08); color: var(--rubis); } .s-ra { background: #f0ece6; color: #5c5852; }
+  .hb { display: inline-block; min-width: 26px; padding: 1px 6px; border-radius: 6px; font: 600 11.5px/18px 'Gotham'; text-align: center; }
+  .h1 { background: #1E8E3E; color: #fff; } .h2 { background: #8BC79A; color: #12361d; } .h3 { background: #E9E4DC; color: #4a463f; } .h4 { background: #F2B66D; color: #4d2b00; } .h5 { background: #C0392B; color: #fff; }
+  .barre-c { height: 10px; border-radius: 5px; background: var(--rubis); opacity: .85; }
+  .jauge { position: relative; height: 34px; border-radius: 8px; overflow: hidden; display: flex; margin: 26px 0 6px; }
+  .jauge div { height: 100%; display: grid; place-items: center; font: 600 11.5px 'Gotham'; }
+  .jauge .z5 { background: rgba(192,57,43,.85); color: #fff; } .jauge .z4 { background: #F2B66D; } .jauge .z3 { background: #E9E4DC; } .jauge .z2 { background: #8BC79A; } .jauge .z1 { background: #1E8E3E; color: #fff; }
+  .curseur-j { position: absolute; top: -26px; transform: translateX(-50%); text-align: center; font: 700 13px 'Gotham'; color: var(--texte); white-space: nowrap; }
+  .curseur-j::after { content: ''; display: block; width: 3px; height: 40px; margin: 2px auto 0; background: #222; border-radius: 2px; }
+  .echelle-l { position: relative; height: 16px; font-size: 11px; color: #8a837a; }
+  .echelle-l span { position: absolute; transform: translateX(-50%); } .echelle-l span:first-child { transform: none; } .echelle-l span:last-child { transform: translateX(-100%); }
+  .score-g { font: 700 40px/1 'Gotham'; color: #C0392B; }
+  .calcul { font-size: 12.5px; color: #6b6b6b; }
+  .humeur-g { display: flex; gap: 18px; align-items: center; }
+  .humeur-g img { width: 150px; border-radius: 14px; background: #fff3f1; box-shadow: 0 0 0 3px #C0392B; }
+  .ton { font-size: 15px; line-height: 1.5; border-left: 3px solid #C0392B; padding: 6px 12px; background: #fdf3f2; border-radius: 0 8px 8px 0; }
+  .mags { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+  .mag { border: 1px solid var(--trait); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+  .mag b { flex: 1; } .mag .p { font: 700 16px 'Gotham'; }
+  .ech { display: flex; gap: 4px; margin-top: 12px; }
+  .ech div { flex: 1; border-radius: 8px; padding: 6px 8px; font-size: 11.5px; border: 1px solid var(--trait); background: #faf8f5; }
+  .ech div.on { box-shadow: 0 0 0 2px #C0392B; background: #fdf3f2; }
+  .note { font-size: 12px; color: #8a837a; margin-top: 8px; }
+  /* B : trois colonnes */
+  .b-grille { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 0; align-items: stretch; }
+  .b-col { background: #fff; border: 1px solid var(--trait); border-radius: 12px; padding: 16px; position: relative; }
+  .b-fleche { display: grid; place-items: center; color: #b8b2a8; font-size: 26px; width: 34px; }
+  .b-grille2 { display: grid; grid-template-columns: 1.35fr 34px 1fr 34px 1fr; }
+  .q-carte { border: 1px solid var(--trait); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+  .q-carte small { color: #8a837a; font-size: 11.5px; }
+  .q-carte .pc { grid-row: span 2; text-align: right; font: 700 15px 'Gotham'; }
+  .somme { border-top: 2px solid #222; margin-top: 8px; padding-top: 8px; display: flex; justify-content: space-between; align-items: baseline; }
+  .v-a .b-seul, .v-b .a-seul { display: none; }
+</style></head>
+<body><div class="page" id="p">
+  <div class="titre-m"><img src="../../../public/trooper/metiers/trooper_M04-direction_MET-23_controle-qualite_H5-pas-content-du-tout.svg" alt="">
+    <div><h1>Contrôle qualité</h1><small style="color:#6b6b6b">L'ordre des choses : ses questions → le scoring → son humeur et son ton</small></div>
+    <span class="v" id="vlabel"></span></div>
+
+  <!-- ========================= Variante A : trois étages ========================= -->
+  <div class="a-seul">
+    <div class="etage"><h2><span class="num">1</span>Ses questions et contrôles <small style="font-weight:400;color:#8a837a">— chaque réponse devient un % de l'objectif (point haut = 115 %, point bas = 85 %)</small></h2>
+      <table class="m"><thead><tr><th>#</th><th>La question</th><th>Sorte</th><th>Demande (bibliothèque)</th><th class="c">Point haut · H1</th><th class="c">Point bas · H5</th><th class="c">Réponse</th><th class="c">% de l'objectif</th><th></th></tr></thead><tbody>
+        <tr><td>1</td><td><b>Réclamations fournisseurs encore ouvertes, par magasin ?</b></td><td><span class="sorte s-ch">Un chiffre</span></td><td><code>/fournisseurs/reclamations</code></td><td class="c">0</td><td class="c">4</td><td class="c">2</td><td class="c"><b>107,5 %</b> <span class="hb h2">H2</span></td><td class="d"><small>Tester la réponse</small></td></tr>
+        <tr><td>2</td><td><b>… ouvertes depuis plus de 7 jours ?</b></td><td><span class="sorte s-ch">Un chiffre</span></td><td><code>/fournisseurs/reclamations</code></td><td class="c">0</td><td class="c">2</td><td class="c">1</td><td class="c"><b>107,5 %</b> <span class="hb h2">H2</span></td><td class="d"><small>Tester la réponse</small></td></tr>
+        <tr><td>3</td><td><b>Les tâches obligatoires d'hier sont-elles faites ?</b></td><td><span class="sorte s-on">Oui / non</span></td><td><code>/taches/classement</code></td><td class="c">100 % oui</td><td class="c">80 % oui</td><td class="c">✅ 1 · ❌ 1</td><td class="c"><b>40 %</b> <span class="hb h5">H5</span></td><td class="d"><small>Tester la réponse</small></td></tr>
+        <tr><td>4</td><td><b>Les photos d'hier sont-elles notées ?</b></td><td><span class="sorte s-on">Oui / non</span></td><td><code>/controles/qualite</code></td><td class="c">100 % oui</td><td class="c">80 % oui</td><td class="c">✅ 1 · ❌ 1</td><td class="c"><b>40 %</b> <span class="hb h5">H5</span></td><td class="d"><small>Tester la réponse</small></td></tr>
+        <tr><td>5</td><td><b>Les photos d'hier sont-elles rendues ?</b></td><td><span class="sorte s-on">Oui / non</span></td><td><code>/controles/qualite</code></td><td class="c">100 % oui</td><td class="c">80 % oui</td><td class="c">✅ 1 · ❌ 1</td><td class="c"><b>40 %</b> <span class="hb h5">H5</span></td><td class="d"><small>Tester la réponse</small></td></tr>
+        <tr><td>6</td><td><b>Chaque magasin a-t-il zéro réclamation ouverte ?</b></td><td><span class="sorte s-on">Oui / non</span></td><td><code>/fournisseurs/reclamations</code></td><td class="c">100 % oui</td><td class="c">50 % oui</td><td class="c">✅ 1 · ❌ 1</td><td class="c"><b>55 %</b> <span class="hb h5">H5</span></td><td class="d"><small>Tester la réponse</small></td></tr>
+        <tr style="color:#8a837a"><td>7</td><td><b>Les autocontrôles de la semaine sont-ils faits ?</b></td><td><span class="sorte s-ra">Dans son rapport</span></td><td>/autocontrole/controles</td><td class="c" colspan="2">le poste répond ✅ / ❌ / ❓</td><td class="c">—</td><td class="c">hors du score</td><td></td></tr>
+      </tbody></table></div>
+    <div class="entre">↓<small>chaque % × son poids</small></div>
+    <div class="etage"><h2><span class="num">2</span>Le scoring</h2>
+      <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:26px;align-items:center">
+        <table class="m"><thead><tr><th>Question</th><th class="c">% de l'objectif</th><th class="c">Poids</th><th>Contribution (poids × %)</th></tr></thead><tbody>
+          <tr><td>1 · Réclamations ouvertes</td><td class="c">107,5 %</td><td class="c">1</td><td><div style="display:flex;gap:8px;align-items:center"><div class="barre-c" style="width:58px"></div><b>107,5</b></div></td></tr>
+          <tr><td>2 · Ouvertes &gt; 7 jours</td><td class="c">107,5 %</td><td class="c">2</td><td><div style="display:flex;gap:8px;align-items:center"><div class="barre-c" style="width:117px"></div><b>215</b></div></td></tr>
+          <tr><td>3 · Tâches faites</td><td class="c">40 %</td><td class="c">1</td><td><div style="display:flex;gap:8px;align-items:center"><div class="barre-c" style="width:22px"></div><b>40</b></div></td></tr>
+          <tr><td>4 · Photos notées</td><td class="c">40 %</td><td class="c">1</td><td><div style="display:flex;gap:8px;align-items:center"><div class="barre-c" style="width:22px"></div><b>40</b></div></td></tr>
+          <tr><td>5 · Photos rendues</td><td class="c">40 %</td><td class="c">1</td><td><div style="display:flex;gap:8px;align-items:center"><div class="barre-c" style="width:22px"></div><b>40</b></div></td></tr>
+          <tr><td>6 · Zéro réclamation</td><td class="c">55 %</td><td class="c">2</td><td><div style="display:flex;gap:8px;align-items:center"><div class="barre-c" style="width:60px"></div><b>110</b></div></td></tr>
+          <tr style="background:#faf7f2"><td><b>Total</b></td><td></td><td class="c"><b>8</b></td><td><b>552,5</b></td></tr></tbody></table>
+        <div><div class="calcul">Score = Σ contributions ÷ Σ poids = 552,5 ÷ 8</div><div class="score-g" style="margin:6px 0 4px">69,1 %</div><div class="calcul">de l'objectif — le normal est 100 %</div>
+          <div class="jauge"><div class="z5" style="width:56.7%">H5 &lt; 85</div><div class="z4" style="width:6.7%">H4</div><div class="z3" style="width:6.7%">H3</div><div class="z2" style="width:6.7%">H2</div><div class="z1" style="width:23.3%">H1 ≥ 115</div>
+            <div class="curseur-j" style="left:46.1%">69,1 %</div></div>
+          <div class="echelle-l"><span style="left:0">0 %</span><span style="left:56.7%">85</span><span style="left:66.7%">100</span><span style="left:76.7%">115</span><span style="left:100%">150 %</span></div></div></div></div>
+    <div class="entre">↓<small>le score tombe dans son échelle</small></div>
+    <div class="etage"><h2><span class="num">3</span>Son humeur et son ton</h2>
+      <div class="humeur-g"><img src="../../../public/trooper/metiers/trooper_M04-direction_MET-23_controle-qualite_H5-pas-content-du-tout.svg" alt="">
+        <div style="flex:1"><div><span class="hb h5" style="font-size:14px;padding:3px 10px">H5</span> <b style="font-size:18px">pas content du tout</b> <span style="color:#8a837a">· score sous 85 %</span></div>
+          <div class="ton" style="margin-top:10px">Alarmé, cynique, il crie : le problème grave en premier, il exige un plan tout de suite.</div>
+          <div class="ech"><div><span class="hb h1">H1</span> ≥ 115 %</div><div><span class="hb h2">H2</span> 105 – 115 %</div><div><span class="hb h3">H3</span> 95 – 105 % <small>(normal)</small></div><div><span class="hb h4">H4</span> 85 – 95 %</div><div class="on"><span class="hb h5">H5</span> &lt; 85 %</div></div>
+          <div class="mags"><div class="mag"><span class="hb h5">H5</span><b>Waterloo</b><span class="p">51,3 %</span></div><div class="mag"><span class="hb h1">H1</span><b>Halle</b><span class="p">115 %</span></div></div></div></div></div>
+  </div>
+
+  <!-- ========================= Variante B : trois colonnes ========================= -->
+  <div class="b-seul">
+    <div class="b-grille2">
+      <div class="b-col"><h2 style="margin:0 0 10px;font-size:16px;display:flex;gap:10px;align-items:center"><span class="num">1</span>Ses questions</h2>
+        <div class="q-carte"><b>Réclamations fournisseurs ouvertes, par magasin ?</b><span class="pc">107,5 % <span class="hb h2">H2</span></span><small><span class="sorte s-ch">Un chiffre</span> réponse 2 · points 0 → 4 · poids 1</small></div>
+        <div class="q-carte"><b>… ouvertes depuis plus de 7 jours ?</b><span class="pc">107,5 % <span class="hb h2">H2</span></span><small><span class="sorte s-ch">Un chiffre</span> réponse 1 · points 0 → 2 · poids 2</small></div>
+        <div class="q-carte"><b>Tâches obligatoires d'hier faites ?</b><span class="pc">40 % <span class="hb h5">H5</span></span><small><span class="sorte s-on">Oui / non</span> 1 oui sur 2 · points 100 → 80 % · poids 1</small></div>
+        <div class="q-carte"><b>Photos d'hier notées ?</b><span class="pc">40 % <span class="hb h5">H5</span></span><small><span class="sorte s-on">Oui / non</span> 1 oui sur 2 · poids 1</small></div>
+        <div class="q-carte"><b>Photos d'hier rendues ?</b><span class="pc">40 % <span class="hb h5">H5</span></span><small><span class="sorte s-on">Oui / non</span> 1 oui sur 2 · poids 1</small></div>
+        <div class="q-carte"><b>Zéro réclamation ouverte ?</b><span class="pc">55 % <span class="hb h5">H5</span></span><small><span class="sorte s-on">Oui / non</span> 1 oui sur 2 · points 100 → 50 % · poids 2</small></div>
+        <div class="q-carte" style="opacity:.6"><b>Autocontrôles de la semaine faits ?</b><span class="pc" style="font-size:12px">rapport</span><small><span class="sorte s-ra">Dans son rapport</span> hors du score</small></div>
+        <div class="note">+ Nouvelle question (assistant) · Tester la réponse sur chaque carte</div></div>
+      <div class="b-fleche">→</div>
+      <div class="b-col"><h2 style="margin:0 0 10px;font-size:16px;display:flex;gap:10px;align-items:center"><span class="num">2</span>Le scoring</h2>
+        <table class="m"><tbody>
+          <tr><td>107,5 % × 1</td><td class="d">107,5</td></tr><tr><td>107,5 % × 2</td><td class="d">215</td></tr><tr><td>40 % × 1</td><td class="d">40</td></tr>
+          <tr><td>40 % × 1</td><td class="d">40</td></tr><tr><td>40 % × 1</td><td class="d">40</td></tr><tr><td>55 % × 2</td><td class="d">110</td></tr></tbody></table>
+        <div class="somme"><span>Σ 552,5 ÷ Σ poids 8</span><span class="score-g" style="font-size:34px">69,1 %</span></div>
+        <div class="jauge"><div class="z5" style="width:56.7%">H5</div><div class="z4" style="width:6.7%"></div><div class="z3" style="width:6.7%"></div><div class="z2" style="width:6.7%"></div><div class="z1" style="width:23.3%">H1</div>
+          <div class="curseur-j" style="left:46.1%">69,1 %</div></div>
+        <div class="echelle-l"><span style="left:0">0 %</span><span style="left:56.7%">85</span><span style="left:66.7%">100</span><span style="left:76.7%">115</span><span style="left:100%">150 %</span></div>
+        <div class="note">Le normal = 100 % = H3. Une réponse au point haut vaut 115 %, au point bas 85 %.</div></div>
+      <div class="b-fleche">→</div>
+      <div class="b-col" style="text-align:center"><h2 style="margin:0 0 10px;font-size:16px;display:flex;gap:10px;align-items:center;justify-content:flex-start"><span class="num">3</span>Son humeur, son ton</h2>
+        <img src="../../../public/trooper/metiers/trooper_M04-direction_MET-23_controle-qualite_H5-pas-content-du-tout.svg" alt="" style="width:170px;border-radius:14px;background:#fff3f1;box-shadow:0 0 0 3px #C0392B">
+        <div style="margin:10px 0"><span class="hb h5" style="font-size:14px;padding:3px 10px">H5</span> <b style="font-size:18px">pas content du tout</b></div>
+        <div class="ton" style="text-align:left">Alarmé, cynique, il crie : le problème grave en premier, il exige un plan tout de suite.</div>
+        <div class="mags" style="grid-template-columns:1fr"><div class="mag"><span class="hb h5">H5</span><b style="text-align:left">Waterloo</b><span class="p">51,3 %</span></div><div class="mag"><span class="hb h1">H1</span><b style="text-align:left">Halle</b><span class="p">115 %</span></div></div></div>
+    </div>
+  </div>
+</div>
+<script>const v = (new URLSearchParams(location.search).get('v') || 'a'); document.body.className = 'v-' + v; document.getElementById('vlabel').textContent = 'Maquette ' + v.toUpperCase() + ' — à valider';</script>
+</body></html>

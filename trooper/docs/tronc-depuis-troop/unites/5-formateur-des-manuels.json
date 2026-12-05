@@ -1,0 +1,54 @@
+{
+  "n": 5,
+  "cle": "formateur-des-manuels",
+  "metier": "formateur",
+  "unite": "outil:videos_chercher",
+  "titre": "Le Formateur cherche une vidéo de la médiathèque, et répond dans les manuels",
+  "contenu": {
+    "ce_qu_il_fait": "Cherche dans la médiathèque du réseau (vidéos d'utilisation et vidéos filmées) celles qui répondent aux mots de la question : titre, durée, résumé, adresse dans le catalogue ; dix au plus ; sans mots, les rubriques et les premières vidéos.",
+    "avec_lui": [
+      "Le Formateur se présente dans le catalogue des manuels, le lecteur de vidéos et l'écran des procédures d'une tablette de magasin : il sait où est la personne (une indication, jamais un ordre) et répond en une à trois phrases, avec des liens du catalogue seulement, sans rien inventer.",
+      "Deux outils seulement dans ce rôle : lire la formation et chercher une vidéo ; pas de recherche web.",
+      "Hors du siège, la lecture de la formation ne rend que le contenu des manuels (documents, procédures, référentiel, recherche, médiathèque) ; examens, suivi des personnes, équipes et tablettes restent au siège, et les paramètres qui désignent un magasin, une personne ou une équipe sont retirés de la requête.",
+      "Une tablette partagée est une personne d'un profil à part, qui n'a que la lecture de la formation ; sa conversation est oubliée après quelques minutes sans toucher l'écran.",
+      "Un budget à lui (par personne et par jour, par tablette et par jour, pour tout le réseau et par jour), à part des autres budgets : montants à régler par le client."
+    ],
+    "fonction_ouverte": "la fonction « Formation (lecture) » gagne cet outil"
+  },
+  "connexions": [
+    "cockpit"
+  ],
+  "donnees": [
+    {
+      "nom": "vidéos de la médiathèque",
+      "par_connexion": {
+        "cockpit": "la liste de la médiathèque de la Formation, et le registre des vidéos d'utilisation (un fichier du logiciel du cockpit)"
+      }
+    }
+  ],
+  "outils": [
+    {
+      "nom": "videos_chercher",
+      "dans_le_socle": false
+    },
+    {
+      "nom": "formation_lire",
+      "dans_le_socle": true,
+      "change": "restreint hors du siège au contenu des manuels"
+    }
+  ],
+  "envoie": false,
+  "ecran": true,
+  "sources": [
+    "b0824a8a",
+    "a0e1f707",
+    "a310b0b3"
+  ],
+  "etat": "preparee",
+  "attend": "",
+  "note": "Décisions du PDG du 05/12/2026 (voir « decisions »). L'outil ne fait que lire ; il lui manque, sur le socle, une route qui rende le registre des vidéos d'utilisation (un fichier du logiciel du cockpit à la source). Le reste (écran du Formateur dans les manuels, tablette, budget à part) : « attend : un écran, maquette avant / après à valider par le PDG ». Test à la source : un fichier de tests dédié (faux Claude).",
+  "decisions": [
+    "05/12/2026, PDG : l'outil de recherche de vidéos seul entre au tronc ; le composant d'écran, le profil de la tablette et le budget à part attendent une maquette à valider.",
+    "05/12/2026, PDG : la lecture de la formation restreinte hors du siège au contenu des manuels vaut pour tous les clients du socle, par défaut ; à reporter par la session du socle (carnet : correctifs)."
+  ]
+}

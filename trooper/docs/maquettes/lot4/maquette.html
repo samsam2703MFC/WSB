@@ -1,0 +1,467 @@
+<!doctype html>
+<!-- Maquettes « après » du lot 4 du socle Trooper (05/12/2026), à montrer au PDG avant toute construction.
+     Une seule source : ?e=<écran> choisit l'écran ; sans paramètre, la liste des écrans. Les feuilles sont celles des
+     écrans livrés au lot 3 : public/admin/admin.css pour le back office, public/console/console.css pour la console
+     (choisie d'après ?e, avant le premier rendu) ; lot4.css pose le thème Trooper neutre (le :root que rend api/theme.php
+     sans thème de client) et n'ajoute que ce qu'elles n'ont pas. Les portraits : public/metiers/, jamais redessinés.
+     Données d'exemple écrites ici : aucun appel, aucune personne réelle, des adresses et numéros factices, des clés
+     réduites à leurs 4 derniers caractères. -->
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maquettes lot 4 : connexions, API, mail, agents, tronc commun</title>
+<script>
+  (function () {
+    var e = new URLSearchParams(location.search).get('e') || '';
+    var co = /^(console|tronc)-/.test(e);
+    document.write('<link rel="stylesheet" href="../../../public/' + (co ? 'console/console.css' : 'admin/admin.css') + '">');
+  })();
+</script>
+<link rel="stylesheet" href="lot4.css">
+</head>
+<body>
+<script>
+(function () {
+  'use strict';
+  const PORTRAITS = '../../../public/metiers/trooper_M04-direction_';
+  const portrait = (f, h) => `${PORTRAITS}${f}_${h || 'H2-content'}.svg`;
+  let classe = '';
+
+  /* ---------------------------------------------------------------- Les enveloppes du back office (admin.css) */
+  const barre = (droite) => `<header class="barre"><a class="marque" href="#"><span class="tuile-t" aria-hidden="true">T</span><b>Trooper</b><span>Back office</span></a><span class="qui">${droite}</span></header>`;
+  const MOI = '<span class="qui-nom">Jan Kowalski</span><button class="lien">Se déconnecter</button>';
+  // le rail livré au lot 3, plus « Connexions » en tête du groupe Troop
+  const RAIL = [['', [['accueil', 'Que veux-tu faire ?']]], ['Qui', [['acces', 'Accès'], ['personnes', 'Personnes'], ['budget', 'Budget']]],
+    ['Les postes', [['postes', 'Tous les postes'], ['rapports', 'Tous les rapports']]],
+    ['Troop', [['connexions', 'Connexions'], ['humeurs', 'Humeurs'], ['danses', 'Danses'], ['theme', 'Thème'], ['reglages', 'Réglages de Troop ›']]], ['Suivi', [['activite', 'Activité']]]];
+  const rail = (on) => `<nav class="menu rail" aria-label="Sections">${RAIL.map(([g, l]) => (g ? `<span class="groupe">${g}</span>` : '')
+    + l.map(([id, n]) => id === 'reglages' ? `<a class="rail-lien" href="#">${n}</a>` : `<button class="${id === on ? 'on' : ''}">${n}</button>`).join('')).join('')}<a class="retour-troop" href="#">‹ Retour à Troop</a></nav>`;
+  const AGENTS = [['MET-21_assistant-direction', 'Assistant de direction', 'agenda, missions, actions à confirmer', 1, '2 fonctions'],
+    ['MET-22_specialiste-marketing', 'Spécialiste marketing', 'campagnes, promotions, fidélité', 1, '3 fonctions'],
+    ['MET-23_controle-qualite', 'Contrôle qualité', 'autocontrôles, réclamations, hygiène', 1, '5 fonctions'],
+    ['MET-24_recruteur', 'Spécialiste R.H.', 'équipes, plannings, heures', 1, '2 fonctions'],
+    ['MET-25_directeur-financier', 'Directeur financier', 'ventes, marges, coûts', 1, '5 fonctions'],
+    ['MET-26_community-manager', 'Community manager', 'posts, commentaires, avis', 1, '3 fonctions'],
+    ['MET-27_specialiste-vente', 'Spécialiste vente et planogramme', 'vente en magasin, panier moyen', 1, '3 fonctions'],
+    ['MET-28_assistant-technique', 'Assistant technique', 'analyse de photos', 0, ''],
+    ['MET-29_animateur-reseau', 'Animateur réseau', 'franchisés, visites, plans d\'action', 1, '3 fonctions'],
+    ['MET-30_acheteur', 'Acheteur', 'achats, fournisseurs, stocks', 0, ''],
+    ['MET-31_responsable-production', 'Responsable production', 'production, fours, invendus', 0, ''],
+    ['MET-32_formateur', 'Formateur', 'formations, procédures, examens', 1, '2 fonctions']];
+  const bande = () => `<button class="bp tous">Tous les<br>postes</button>` + AGENTS.map(([f, n, , on]) =>
+    `<button class="bp ${on ? '' : 'off'}" title="${n}"><span class="av"><img src="${portrait(f)}" alt=""><span class="doux">${on ? 'à mesurer' : 'inactif'}</span></span><b>${n}</b></button>`).join('');
+  // une page du back office : l'en-tête, le rail, la bande des postes (cachée sauf mention), le corps
+  const bo = (on, corps, o) => { classe = 'bo'; o = o || {};
+    return barre(MOI) + `<div class="cadre">${rail(on)}<nav class="bande-postes" ${o.bande ? '' : 'hidden'}>${o.bande ? bande() : ''}</nav><main class="corps">${corps}</main></div>` + (o.modale || ''); };
+  const barreP = (n, sur) => `<div class="bv-barre"><span style="width:${Math.round(n / sur * 100)}%"></span></div>`;
+  // un assistant en page seule (comme Bienvenue au lot 3) : son nom, l'étape, la barre, un titre, un geste, Retour / Suivant
+  const bvPage = (o) => { classe = 'bo bv-mode';
+    return barre(`<button class="lien">${o.quitter || 'Quitter'}</button>`) + `<div class="cadre">${rail('')}<nav class="bande-postes" hidden></nav><main class="corps">
+      <div class="bv-page ${o.large ? 'large' : ''}"><div class="bv-haut"><span>${o.nom}</span><span>${o.sur ? `Étape ${o.n} sur ${o.sur}` : ''}</span></div>
+      ${o.sur ? barreP(o.n, o.sur) : '<div class="bv-barre" style="visibility:hidden"></div>'}<h1>${o.titre}</h1>${o.corps}
+      ${o.sansActions ? '' : `<div class="bv-actions"><div>${o.gauche || ''}</div><div class="droite">${o.droite || ''}</div></div>`}</div></main></div>` + (o.modale || ''); };
+  // une modale (comme « Une personne » au lot 3) ; un assistant dans une modale a son étape et sa barre
+  const modale = (o) => `<div class="bv-voile"><div class="bv-modale ${o.large ? 'l4-large' : ''}" role="dialog" aria-modal="true"><div class="bv-haut"><span>${o.nom}</span><span>${o.sur ? `Étape ${o.n} sur ${o.sur}` : ''}</span></div>
+    ${o.sur ? barreP(o.n, o.sur) : ''}<h2>${o.titre}</h2>${o.corps}
+    <div class="bv-actions"><div>${o.gauche || ''}</div><div class="droite">${o.droite || ''}</div></div></div></div>`;
+  const RETOUR = '<button class="btn grand">Retour</button>', SUIVANT = '<button class="btn primaire grand">Suivant</button>';
+  const bascule = (on, nom) => `<button class="bv-bascule ${on ? 'on' : ''}" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="${nom || ''}"></button>`;
+  const seg = (cls, choix, pressee) => `<div class="bv-seg ${cls}" role="group">${choix.map((c, i) => `<button type="button" aria-pressed="${i === pressee}">${c}</button>`).join('')}</div>`;
+
+  /* ---------------------------------------------------------------- Les enveloppes de la console (console.css) */
+  const haut = (droite) => `<header class="haut"><a class="marque" href="#"><span class="tuile">T</span>Trooper <small>Console</small></a><div class="qui">${droite}</div></header>`;
+  const consolePage = (corps) => { classe = 'co'; return haut('<button class="lien" type="button">Se déconnecter</button>') + `<main>${corps}</main>`; };
+  const coAssistant = (o) => { classe = 'co';
+    return haut(`<a href="#" class="quitter">${o.quitter || 'Quitter'}</a>`) + `<div class="ass-page ${o.large ? 'large' : ''}"><div class="ass-haut"><span>${o.nom}</span><span>Étape ${o.n} sur ${o.sur}</span></div>
+      <div class="barre"><span style="width:${Math.round(o.n / o.sur * 100)}%"></span></div><h1>${o.titre}</h1>${o.corps}
+      <div class="ass-actions"><div>${o.gauche || ''}</div><div class="droite">${o.droite || ''}</div></div></div>`; };
+  const coSeg = (choix, pressee, cls) => `<div class="seg4 ${cls || ''}" role="group">${choix.map((c, i) => `<button type="button" aria-pressed="${i === pressee}">${c}</button>`).join('')}</div>`;
+
+  /* ---------------------------------------------------------------- Les données d'exemple (Ola Flora, inventées) */
+  const essai = { ok: (d) => `<span class="ok-txt">réussi</span><small>${d}</small>`, err: (m, d) => `<span class="err-txt">${m}</span><small>${d}</small>`, jamais: () => '<span class="att-txt">jamais essayé</span>' };
+  const ACTIONS = '<button class="btn petit">Tester</button><button class="btn petit">Modifier</button><button class="btn petit l4-retirer">Retirer</button>';
+  const CONNEXIONS = [
+    ['Cockpit', 'Cockpit', 'https://cockpit.ola-flora.example/api/cockpit', '', essai.ok('05/12, 09:14')],
+    ['GitHub', 'GitHub', 'https://api.github.com', '2 comptes, 4 dépôts', essai.ok('05/12, 09:14')],
+    ['SMS', 'SMSAPI', 'https://api.smsapi.pl', 'expéditeur OlaFlora', essai.ok('04/12, 17:02')],
+    ['Mail', 'Compte mail', 'smtps://mail.ola-flora.example:465', 'alertes@ola-flora.example', essai.ok('05/12, 09:20'), 'mail'],
+    ['API', 'Caisse Nova', 'https://api.caisse-nova.example/v1', '5 opérations permises', essai.ok('05/12, 09:31')],
+    ['API', 'Planning Pro', 'https://api.planning-pro.example/v2', '3 opérations permises', essai.err('refusé : clé refusée (401)', '05/12, 09:33')],
+    ['API', 'Livraisons Express', 'https://api.livraisons-express.example/v2', '2 opérations permises', essai.jamais()]];
+  const tableConnexions = (sansMail) => `<table class="l4-tab rwd"><thead><tr><th>Type</th><th>Nom</th><th>Adresse</th><th>Dernier essai</th><th></th></tr></thead><tbody>
+    ${CONNEXIONS.filter(c => !(sansMail && c[5] === 'mail')).map(([type, nom, url, detail, etat]) => `<tr><td data-l="Type">${type}</td><td data-l="Nom"><b>${nom}</b></td>
+      <td data-l="Adresse"><span class="adresse">${url}</span>${detail ? `<small>${detail}</small>` : ''}</td><td data-l="Dernier essai">${etat}</td><td class="l4-act">${ACTIONS}</td></tr>`).join('')}
+    <tr class="l4-gris"><td data-l="Type">TF Buddy</td><td data-l="Nom"><b>TF Buddy</b></td><td colspan="3">Arrive avec le protocole TF Buddy</td></tr></tbody></table>`;
+  const pageConnexions = (onglet, corps) => `<div class="l4-page"><div class="l4-tete"><h1>Connexions</h1><button class="btn primaire grand">Ajouter</button></div>
+    <p class="aide">Ce que Troop lit et fait chez vous. Les clés restent chiffrées : on n'en voit que les 4 derniers caractères.</p>
+    <div class="onglets"><button class="${onglet === 1 ? 'on' : ''}">Vos connexions</button><button class="${onglet === 2 ? 'on' : ''}">Vues dans vos dépôts (3)</button></div>${corps}</div>`;
+
+  // « Ajouter une API » : les 14 opérations lues dans la description de Caisse Nova, les lectures d'abord
+  const OPS_LIRE = [['GET', '/ventes', 'Lister les ventes', 1], ['GET', '/ventes/{id}', 'Lire une vente', 1], ['GET', '/ventes/mois', 'Ventes du mois par magasin', 1],
+    ['GET', '/magasins', 'Lister les magasins', 1], ['GET', '/magasins/{id}', 'Lire un magasin', 0], ['GET', '/produits', 'Lister les produits', 0],
+    ['GET', '/stocks/{magasin}', 'Stocks d\'un magasin', 0], ['GET', '/caisses', 'Lister les caisses', 0], ['GET', '/caisses/{id}/journal', 'Journal d\'une caisse', 0]];
+  const OPS_ECRIRE = [['POST', '/notes', 'Créer une note', 1], ['POST', '/remises', 'Créer une remise', 0], ['PATCH', '/ventes/{id}', 'Corriger une vente', 0],
+    ['PUT', '/produits/{id}', 'Remplacer un produit', 0], ['DELETE', '/notes/{id}', 'Supprimer une note', 0]];
+  const ligneOp = ([m, c, r, on]) => `<tr><td class="l4-case"><input type="checkbox" ${on ? 'checked' : ''} aria-label="${r}"></td><td><span class="mono">${m} ${c}</span> <span class="doux">· ${r}</span></td></tr>`;
+  const API = (n, titre, corps, o) => bvPage(Object.assign({ nom: 'Ajouter une API', n, sur: 6, titre, corps, gauche: n > 1 ? RETOUR : '', droite: SUIVANT }, o || {}));
+  const etapeSwagger = (erreur) => `<div class="bv-pile">
+      <label>Adresse de sa description (Swagger ou OpenAPI)<input type="url" class="mono-champ" value="${erreur ? 'https://api.caisse-nova.example/docs' : 'https://api.caisse-nova.example/openapi.json'}" ${erreur ? 'aria-invalid="true" style="border-color:var(--alerte)"' : ''}>
+        <span class="bv-aide">JSON ou YAML, OpenAPI 3 ou Swagger 2, en HTTPS.</span></label>
+      <div class="l4-ou">ou</div>
+      <div class="l4-fichier"><label class="btn">Déposer le fichier</label><span>2 Mo au plus</span></div></div>
+    ${erreur ? `<p class="bv-err" role="alert">Swagger illisible : « paths » doit être une liste de chemins, ici c'est un nombre. Vérifiez l'adresse, ou déposez le fichier.</p>` : ''}`;
+
+  // « Adapter un agent » : le directeur financier d'Ola Flora
+  const DF = 'MET-25_directeur-financier';
+  const FONCTIONS = [
+    ['L\'objectif du jour est-il atteint ?', 'chaque jour à 18:00 · dans son humeur · du tronc', 1, 'nouvelle'],
+    ['Le CA de la semaine tient-il face à l\'an passé ?', 'chaque lundi à 07:40 · dans son humeur · du tronc', 1],
+    ['Alerte B2B et trésorerie', 'chaque mois, le 1er à 08:00 · un mail · du tronc, arrivée coupée', 0],
+    ['Le food cost du mois dépasse-t-il 36 % ?', 'chaque mois, le 2 à 09:00 · dans son humeur · SMS au franchisé · à vous', 1],
+    ['Redevances en retard', 'avec le rapport · notification · à vous', 0]];
+  const listeFonctions = (activerB2B) => `<ul class="l4-liste">${FONCTIONS.map(([n, d, on, v], i) => `<li><div><b>${n}</b><small>${d}${v ? ' · <button class="lien att-txt">nouvelle version</button>' : ''}</small></div>
+      <div class="l4-droite"><button class="lien">Régler</button>${bascule(on || (activerB2B && i === 2), n)}</div></li>`).join('')}</ul>
+    <p class="bv-plus"><button class="btn">+ une fonction</button></p>`;
+  const AGENT = (n, titre, corps, o) => bvPage(Object.assign({ nom: 'Adapter un agent · Directeur financier', n, sur: 5, titre, corps, large: true, gauche: RETOUR, droite: SUIVANT }, o || {}));
+  const pageSurveille = () => AGENT(1, 'Ce qu\'il surveille', `<p class="aide">Ses fonctions, du tronc commun et à vous. Coupée, une fonction n'envoie rien.</p>${listeFonctions(false)}`);
+
+  // « Une fonction » : l'exemple du PDG, réglé ; une modale de 7 écrans au-dessus de « Ce qu'il surveille »
+  const MESSAGE = 'Le B2B de {magasin} fait {part} du CA de {mois}. Tout va bien côté trésorerie ? As-tu les produits financiers pour ne pas le subir ?';
+  const remplir = (t) => t.replace('{magasin}', 'Kraków Rynek').replace('{part}', '41,2 %').replace('{mois}', '11/2026');
+  const FONCTION = (n, titre, corps, o) => pageSurveille() + modale(Object.assign({ nom: 'Une fonction · Alerte B2B et trésorerie', n, sur: 7, titre, corps, large: true,
+    gauche: n > 1 ? RETOUR : '<button class="btn grand">Annuler</button>', droite: SUIVANT }, o || {}));
+  const champSelect = (v) => `<select><option>${v}</option></select>`;
+
+  // l'aperçu : novembre 2026, cinq magasins inventés ; Tomasz Zieliński n'a pas d'adresse mail
+  const APERCU = [['Kraków Rynek', '41,2 %', 1, 'Jan Kowalski, Anna Nowak'],
+    ['Wrocław', '34,8 %', 1, 'Jan Kowalski <span class="att-txt">· Tomasz Zieliński : pas d\'adresse mail</span>'],
+    ['Łódź', '31,0 %', 1, 'Jan Kowalski <small>magasin sans franchisé</small>'],
+    ['Gdańsk', '12,5 %', 0, '<span class="doux">personne</span>'], ['Poznań', '8,1 %', 0, '<span class="doux">personne</span>']];
+  const tableApercu = (sansNoms) => `<table class="l4-tab rwd"><thead><tr><th>Magasin</th><th class="l4-num">Part B2B</th><th>Si</th><th>Recevrait un mail</th></tr></thead><tbody>
+    ${APERCU.map(([m, p, si, qui]) => `<tr><td data-l="Magasin"><b>${m}</b></td><td data-l="Part B2B" class="l4-num">${p.replace(' ', '&nbsp;')}</td>
+      <td data-l="Si">${si ? '<span class="err-txt">plus de 30&nbsp;%</span>' : '<span class="ok-txt">30&nbsp;% ou moins</span>'}</td><td data-l="Recevrait un mail">${sansNoms ? (si ? 'le dirigeant, le franchisé du magasin' : '<span class="doux">personne</span>') : qui}</td></tr>`).join('')}</tbody></table>`;
+  const mailExemple = (objet, texte) => `<div class="l4-exemple"><span class="objet">${objet}</span>${texte}</div>`;
+
+  // la liste du tronc
+  const METIERS = [['Assistant de direction', 2, 4, '21/11/2026', ''], ['Spécialiste marketing', 3, 4, '21/11/2026', ''], ['Contrôle qualité', 4, 3, '28/11/2026', '1 client sur 3 a une version à adopter'],
+    ['Spécialiste R.H.', 2, 3, '21/11/2026', ''], ['Directeur financier', 3, 5, '04/12/2026', '2 clients sur 3 ont une version à adopter'], ['Community manager', 3, 4, '21/11/2026', ''],
+    ['Spécialiste vente et planogramme', 3, 4, '21/11/2026', ''], ['Assistant technique', 1, 2, '21/11/2026', ''], ['Animateur réseau', 3, 4, '21/11/2026', ''],
+    ['Acheteur', 2, 3, '21/11/2026', ''], ['Responsable production', 3, 3, '21/11/2026', ''], ['Formateur', 2, 3, '21/11/2026', '']];
+  const TRONC = (n, titre, corps, o) => coAssistant(Object.assign({ nom: 'Tronc commun · Directeur financier', n, sur: 5, titre, corps, large: true,
+    gauche: '<button class="btn grand">Retour</button>', droite: '<button class="btn primaire grand">Suivant</button>' }, o || {}));
+
+  // Bienvenue, l'étape connexions en saisie
+  const bvLigne = (nom, quoi, etat, action, gris) => `<tr class="${gris ? 'l4-gris' : ''}"><td data-l="Connexion"><b>${nom}</b><small class="bv-doux">${quoi}</small></td>
+    ${gris ? `<td colspan="2">${etat}</td>` : `<td data-l="État">${etat}</td><td class="l4-act">${action}</td>`}</tr>`;
+  const bienvenue1 = (branchees) => bvPage({ quitter: 'Plus tard', nom: 'Bienvenue', n: 1, sur: 4, large: true, titre: 'Vos connexions',
+    corps: `<table class="bv-table bv-rwd"><thead><tr><th>Connexion</th><th>État</th><th></th></tr></thead><tbody>
+      ${bvLigne('Votre système, par TF Buddy', 'ventes, magasins, commandes', 'Arrive avec le protocole TF Buddy', '', true)}
+      ${branchees ? bvLigne('Votre système : Caisse Nova', 'API, 5 opérations permises', '<span class="bv-ok">réussi, à l\'instant</span>', '<button class="btn petit">Tester</button>')
+        : bvLigne('Votre système, par son API', 'Swagger ou OpenAPI, adresse, clé', '<span class="bv-doux">aucune</span>', '<button class="btn petit">Ajouter une API</button>')}
+      ${bvLigne('Votre compte SMS', 'SMSAPI : les SMS envoyés par Troop', branchees ? '<span class="bv-ok">réussi, à l\'instant</span>' : '<span class="bv-doux">non branché</span>',
+        branchees ? '<button class="btn petit">Tester</button>' : '<button class="btn petit">Brancher</button>')}
+      ${bvLigne('Votre compte mail', 'les mails des fonctions', '<span class="bv-doux">non branché</span>', '<button class="btn petit">Brancher</button>')}</tbody></table>
+      ${branchees ? '<p class="bv-plus"><button class="lien">+ une autre API</button></p>' : '<p class="bv-doux bv-note">Votre contact Trooper peut aussi les brancher pour vous.</p>'}`,
+    gauche: '', droite: branchees ? SUIVANT : '<button class="btn grand">Plus tard</button>' });
+
+  /* ---------------------------------------------------------------- Les écrans */
+  const E = {
+    /* ===== Task 10 : « Que veux-tu faire ? » du back office ===== */
+    'bo-accueil': ['Task 10, Step 0', 'Back office : « Que veux-tu faire ? », deux entrées de plus', () => bo('accueil',
+      `<h1 class="bv-titre">Que veux-tu faire ?</h1>
+      <div class="bv-reprise"><div class="bv-t"><b>Terminer la mise en route</b><div class="bv-doux">2 étapes sur 4</div>${barreP(2, 4)}</div><button class="btn primaire grand">Reprendre</button></div>
+      <div class="bv-actions-g quatre"><button class="bv-action"><b>Ajouter une personne</b><small>Nom, téléphone, profil, magasins.</small></button>
+        <button class="bv-action"><b>Choisir mes agents</b><small>9 actifs sur 12.</small></button>
+        <button class="bv-action"><b>Adapter un agent</b><small>Ce qu'il surveille, ce qui compte, son rapport.</small></button>
+        <button class="bv-action"><b>Brancher une connexion</b><small>Votre système, SMS, mail.</small></button></div>
+      <h2 class="bv-petit-titre">Les réglages</h2><ul class="bv-sections">${['Accès', 'Personnes', 'Budget', 'Tous les postes', 'Tous les rapports', 'Connexions', 'Humeurs', 'Danses', 'Thème', 'Activité', 'Réglages de Troop']
+        .map(n => `<li><a href="#">${n}</a></li>`).join('')}</ul>`)],
+
+    /* ===== Task 1 : l'écran « Connexions » ===== */
+    'connexions-1-tableau': ['Task 1, Step 0 (et Tasks 3, 5)', 'Connexions : le tableau', () => bo('connexions', pageConnexions(1, tableConnexions(false)))],
+    'connexions-2-ajouter': ['Task 1, Step 0 (et Tasks 3, 5)', 'Connexions : « Ajouter », le choix du type', () => bo('connexions', pageConnexions(1, tableConnexions(true)), { modale: modale({
+      nom: 'Ajouter une connexion', titre: 'Que voulez-vous brancher ?', corps: `<div class="l4-types">
+        <button class="l4-type"><b>Une API</b><small>Votre système, ou un service qui publie sa description (Swagger ou OpenAPI).</small></button>
+        <button class="l4-type"><b>Compte mail</b><small>Les mails des fonctions partent de ce compte.</small></button>
+        <button class="l4-type"><b>Marketing</b><small>campagnes, médiathèque</small></button>
+        <button class="l4-type"><b>Social</b><small>posts, avis</small></button>
+        <button class="l4-type"><b>Site Landing</b><small>produits, magasins</small></button>
+        <button class="l4-type" disabled><b>TF Buddy</b><small>Arrive avec le protocole TF Buddy</small></button></div>
+        <p class="bv-doux bv-note">Cockpit, GitHub et SMS sont déjà branchés : ils se modifient dans le tableau.</p>`,
+      gauche: '<button class="btn grand">Annuler</button>' }) })],
+    'connexions-3-modifier': ['Task 1, Step 0', 'Connexions : modifier le cockpit (jeton vide = garder l\'ancien)', () => bo('connexions', pageConnexions(1, tableConnexions(false)), { modale: modale({
+      nom: 'Cockpit', titre: 'Modifier le cockpit', corps: `<div class="bv-pile">
+        <label>Adresse de l'API<input type="url" class="mono-champ" value="https://cockpit.ola-flora.example/api/cockpit"></label>
+        <label>Adresse de la Formation<input type="url" class="mono-champ" value="https://cockpit.ola-flora.example/formation/api/cockpit"></label>
+        <label><span>Jeton <span class="bv-aide">l'actuel finit par ••••1234</span></span><input type="password" value="" placeholder="vide : on garde l'actuel" autocomplete="off">
+          <span class="bv-aide">Jamais montré, ni ici ni ailleurs.</span></label></div>`,
+      gauche: '<button class="btn grand">Annuler</button>', droite: '<button class="btn grand">Tester</button><button class="btn primaire grand">Enregistrer</button>' }) })],
+    'connexions-4-compte-mail': ['Task 5, Step 0', 'Connexions : le formulaire « Compte mail », essai réussi', () => bo('connexions', pageConnexions(1, tableConnexions(true)), { modale: modale({
+      nom: 'Ajouter une connexion', titre: 'Compte mail', corps: `<div class="bv-pile">
+        <label>Serveur<input type="text" class="mono-champ" value="mail.ola-flora.example"></label>
+        <div><span class="bv-lbl">Port</span>${seg('deux', ['465<small>TLS direct</small>', '587<small>STARTTLS</small>'], 0)}</div>
+        <label>Utilisateur<input type="text" value="alertes@ola-flora.example" autocomplete="off"></label>
+        <label>Mot de passe<input type="password" value="motdepasse-exemple" autocomplete="off"></label>
+        <label>Expéditeur<input type="email" value="alertes@ola-flora.example"></label>
+        <label>Nom de l'expéditeur<input type="text" value="Ola Flora"></label>
+        <label><span>Adresse de réponse <span class="bv-aide">facultatif</span></span><input type="email" value="direction@ola-flora.example">
+          <span class="bv-aide">Les réponses vont là (sinon à l'expéditeur), jamais à Trooper.</span></label></div>
+        <p class="l4-essai ok-txt">Connexion réussie. Aucun mail n'est parti.</p>`,
+      gauche: '<button class="btn grand">Annuler</button>', droite: '<button class="btn grand">Tester</button><button class="btn primaire grand">Enregistrer</button>' }) })],
+    'connexions-5-vues-depots': ['Task 3, Step 0', 'Connexions : l\'onglet « Vues dans vos dépôts »', () => bo('connexions', pageConnexions(2,
+      `<p class="aide">Des API que Troop a vues en lisant vos dépôts GitHub. « Brancher » ouvre « Ajouter une API », l'adresse déjà remplie.</p>
+      <table class="l4-tab rwd"><thead><tr><th>API</th><th>Vue dans</th><th>Adresse</th><th></th></tr></thead><tbody>
+        ${[['Fidélité Plus', 'ola-flora/appli-fidelite', 'docs/api.md', '28/11', 'https://api.fidelite-plus.example/swagger.json', 0],
+           ['Paiements Zeta', 'ola-flora/caisse', 'config/paiements.php', '28/11', 'https://api.zeta-pay.example/v3', 0],
+           ['Avis Clients', 'ola-flora/site-web', 'src/avis.js', '02/12', 'https://avis-clients.example/api', 0],
+           ['Caisse Nova', 'ola-flora/caisse', 'docs/openapi.json', '28/11', 'https://api.caisse-nova.example/openapi.json', 1],
+           ['Livraisons Express', 'ola-flora/site-web', 'src/livraison.php', '02/12', 'https://api.livraisons-express.example/v2', 1]]
+          .map(([n, d, f, q, u, b]) => `<tr><td data-l="API"><b>${n}</b></td><td data-l="Vue dans"><span class="mono">${d}</span><small>${f}, le ${q}</small></td>
+            <td data-l="Adresse"><span class="adresse">${u}</span></td><td class="l4-act">${b ? '<span class="ok-txt">branchée</span>' : '<button class="btn petit">Brancher</button>'}</td></tr>`).join('')}</tbody></table>`))],
+
+    /* ===== Task 3 : l'assistant « Ajouter une API » ===== */
+    'api-1-description': ['Task 3, Step 0', 'Ajouter une API, écran 1 : sa description', () => API(1, 'Sa description', etapeSwagger(false))],
+    'api-1b-illisible': ['Task 3, Step 0', 'Ajouter une API, écran 1 : un Swagger illisible', () => API(1, 'Sa description', etapeSwagger(true))],
+    'api-2-adresse-cle': ['Task 3, Step 0', 'Ajouter une API, écran 2 : adresse de base et clé', () => API(2, 'Son adresse et sa clé', `<div class="bv-pile">
+        <label><span>Nom <span class="bv-aide">lu dans sa description</span></span><input type="text" value="Caisse Nova"></label>
+        <label>Adresse de base<select class="mono-champ"><option>https://api.caisse-nova.example/v1</option></select><span class="bv-aide">HTTPS seulement ; une adresse privée est refusée.</span></label>
+        <div><span class="bv-lbl">Authentification</span>${seg('quatre', ['Bearer', 'En-tête', 'Basique', 'Paramètre'], 0)}</div>
+        <label>Clé<input type="password" value="cle-exemple-0123456789" autocomplete="off"><span class="bv-aide">Gardée chiffrée. Ensuite, on n'en voit que la fin : ••••6789.</span></label></div>`)],
+    'api-3-operations': ['Task 3, Step 0', 'Ajouter une API, écran 3 : les opérations permises', () => API(3, 'Ce que Troop peut y faire', `<p class="aide">14 opérations lues. Cochez celles que Troop peut faire.</p>
+      <table class="l4-tab l4-serre"><tbody><tr class="l4-titre"><td colspan="2">Lectures</td></tr>${OPS_LIRE.map(ligneOp).join('')}
+        <tr class="l4-titre"><td colspan="2">Écritures, à confirmer à l'écran</td></tr>${OPS_ECRIRE.map(ligneOp).join('')}</tbody></table>
+      <p class="bv-doux bv-note">Une écriture ne part jamais seule : Troop la prépare, la personne qui l'a demandée la confirme à l'écran.</p>
+      <p class="bv-doux bv-note" style="margin-top:4px">5 permises sur 14 ; 40 au plus.</p>`, { large: true })],
+    'api-4-essai': ['Task 3, Step 0', 'Ajouter une API, écran 4 : l\'essai', () => API(4, 'Un essai', `<div class="bv-pile">
+        <label>Opération<select class="mono-champ"><option>GET /ventes/mois · Ventes du mois par magasin</option></select></label>
+        <div class="l4-deux egal"><label>mois<input type="text" class="mono-champ" value="2026-11"></label><label><span>magasin <span class="bv-aide">facultatif</span></span><input type="text" value=""></label></div>
+        <div><button class="btn">Essayer</button></div></div>
+      <p class="l4-essai"><span class="ok-txt">Réponse 200 en 0,4 s</span> <span class="bv-doux">· 3 812 caractères</span></p>
+      <pre class="l4-pre">{
+  "mois": "2026-11",
+  "magasins": [
+    { "magasin": "Kraków Rynek", "total": 128450.20, "total_b2b": 52921.50 },
+    { "magasin": "Wrocław", "total": 96210.00, "total_b2b": 33481.10 },
+    { "magasin": "Gdańsk", "total": 88904.70, "total_b2b": 11113.10 },
+…</pre>
+      <p class="bv-doux bv-note">Seules les lectures s'essaient. Rien n'est gardé ; la clé n'apparaît nulle part.</p>`)],
+    'api-5-droits': ['Task 3, Step 0', 'Ajouter une API, écran 5 : qui y a droit', () => API(5, 'Qui y a droit', `<ul class="l4-liste">
+        <li><div><b>Dirigeant</b><small>Le dirigeant a toujours tout.</small></div><div class="l4-droite"><span class="bv-doux">toujours</span></div></li>
+        <li><div><b>Consultant</b></div><div class="l4-droite">${bascule(0, 'Consultant')}</div></li>
+        <li><div><b>Franchisé</b></div><div class="l4-droite">${bascule(1, 'Franchisé')}</div></li></ul>
+      <p class="bv-doux bv-note">Ce que l'API répond, tout le profil le voit : Troop ne le trie pas par magasin.</p>
+      <p class="bv-doux bv-note" style="margin-top:4px">Pour une personne seulement : section Personnes.</p>`)],
+    'api-6-resume': ['Task 3, Step 0', 'Ajouter une API, écran 6 : le résumé', () => API(6, 'Résumé', `<dl class="bv-resume">
+        <dt>Nom</dt><dd>Caisse Nova</dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Description</dt><dd><span class="mono">https://api.caisse-nova.example/openapi.json</span></dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Adresse de base</dt><dd><span class="mono">https://api.caisse-nova.example/v1</span></dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Authentification</dt><dd>Bearer, clé ••••6789</dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Opérations</dt><dd>4 lectures ; 1 écriture, à confirmer à l'écran</dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Essai</dt><dd><span class="bv-ok">réussi</span> <span class="bv-doux">(200, GET /ventes/mois)</span></dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Qui y a droit</dt><dd>Dirigeant, Franchisé</dd><dd class="m"><a href="#">Modifier</a></dd></dl>`,
+      { droite: '<button class="btn primaire grand">Enregistrer</button>' })],
+
+    /* ===== Tasks 2 et 3 : la matrice « Fonctions par profil », avec les API ===== */
+    'acces-fonctions': ['Task 3 (et Task 2)', 'Accès : les API dans « Fonctions par profil »', () => bo('acces', (() => {
+      const f = (nom, desc, sens, c, fr) => `<tr><td><b>${nom}</b>${sens ? ' <span class="etiq rouge">sensible</span>' : ''}<small>${desc}</small></td>
+        <td class="c"><input type="checkbox" checked disabled></td><td class="c"><input type="checkbox" ${c ? 'checked' : ''}></td><td class="c"><input type="checkbox" ${fr ? 'checked' : ''}></td></tr>`;
+      return `<h1>Accès</h1><p class="aide">Qui peut faire quoi avec Troop. Le dirigeant a toujours tout. Chaque personne a un profil ; au profil s'ajoutent ou se retirent des fonctions, personne par personne (section Personnes).</p>
+      <div class="carte"><p class="aide" style="margin:0">Chacun se connecte avec un code reçu par SMS à son numéro (celui de sa fiche, section Personnes). Sans connexion, Troop ne répond à personne.</p></div>
+      <div class="carte"><h2>Les téléphones des dirigeants</h2><p class="aide">Les alertes des contrôles « au dirigeant » partent à ces numéros. L'accès complet, c'est le profil Dirigeant d'une personne (section Personnes). Ton téléphone doit y rester.</p>
+      <div class="ligne"><input type="text" style="flex:1" value="+48500000001" placeholder="+48500…"><button class="btn">Enregistrer</button></div></div>
+      <div class="carte defile"><h2>Fonctions par profil</h2><p class="aide">Cocher ouvre la fonction à tout le profil. Les fonctions « sensibles » touchent aux affaires du siège.</p>
+      <table class="grille"><thead><tr><th>Fonction</th><th class="c">Dirigeant</th><th class="c">Consultant</th><th class="c">Franchisé</th></tr></thead><tbody>
+        ${f('Graphiques', 'Courbes, barres, camemberts dans la bulle', 0, 1, 1)}${f('Recherche web', 'Chercher et lire des pages sur internet', 0, 1, 0)}
+        ${f('Formation (lecture)', 'Le Manuel du réseau, les SOP, les formations, les examens', 0, 1, 1)}
+        ${f('KPI de tout le réseau', 'Toute l\'API du cockpit en lecture : ventes, exploitation, production, réseau, visites, marketing, fidélité ; son reporting', 1, 0, 0)}
+        ${f('Formation (écriture)', 'Créer et modifier le Manuel, les SOP, les formations', 1, 0, 0)}${f('SMS', 'Préparer des SMS, envoyés après confirmation à l\'écran', 1, 0, 0)}
+        ${f('Mémoire du PDG (lecture)', 'Les idées, décisions, faits, procédures, personnes et risques du PDG', 1, 0, 0)}${f('Mémoire du PDG (écriture)', 'Noter et corriger la mémoire', 1, 0, 0)}
+        ${f('Code et dépôts', 'Lire les dépôts GitHub, chercher dans le code, proposer des pull requests', 1, 0, 0)}
+        ${f('Registre des API', 'Noter une API vue dans un dépôt : elle devient une suggestion de l\'écran Connexions', 1, 0, 0)}
+        ${f('Missions de fond', 'Lancer des sous-agents en parallèle, et les rapports des postes', 1, 0, 0)}${f('Analyse complète et audit', 'Proposer l\'audit (confirmé à l\'écran, plafond à part)', 1, 0, 0)}
+        ${f('Caractère de Troop', 'Changer ses règles et ses réglages', 1, 0, 0)}
+        ${f('Former les postes', 'Proposer des leçons aux postes quand on le corrige (validées au back office) ; mettre à jour le tableau des questions et l\'échelle d\'un poste sur ordre', 1, 0, 0)}
+        <tr class="l4-titre"><td colspan="4">Vos API (écran Connexions)</td></tr>
+        ${f('Caisse Nova', 'L\'API Caisse Nova, opérations permises', 0, 0, 1)}${f('Planning Pro', 'L\'API Planning Pro, opérations permises', 0, 0, 0)}
+        ${f('Livraisons Express', 'L\'API Livraisons Express, opérations permises', 0, 0, 0)}</tbody>
+        <tfoot><tr><td><b>Budget par jour et par personne</b><small>0 € : Troop ne lui répond pas (pas encore ouvert)</small></td><td class="c"><small>section Budget</small></td>
+        <td class="c"><input type="number" value="2"> €</td><td class="c"><input type="number" value="1"> €</td></tr></tfoot></table>
+      <p class="aide" style="margin:12px 0 0">Sans leur connexion, ces fonctions ne sont pas proposées : KPI de ses magasins et Commandes (TF Buddy), Marketing (lecture) (Marketing, Social ou Landing), Posts Facebook et affiches (Social).</p></div>`;
+    })(), { bande: true })],
+
+    /* ===== Task 9 : « Adapter un agent » ===== */
+    'agent-0-choisir': ['Task 9, Step 0', 'Adapter un agent : quel agent ?', () => bvPage({ nom: 'Adapter un agent', titre: 'Quel agent ?', large: true, sansActions: true,
+      corps: `<table class="bv-agents"><tbody>${AGENTS.filter(a => a[3]).map(([f, n, d, , x]) => `<tr><td class="bv-p"><img src="${portrait(f)}" alt=""></td>
+        <td><b>${n}</b><small>${d}</small></td><td class="bv-num" style="width:auto;white-space:nowrap;text-align:right">${f === DF ? '<span class="att-txt">1 nouvelle version</span><br>' : ''}<span class="bv-doux">${x}</span> ›</td></tr>`).join('')}</tbody></table>
+        <p class="bv-doux bv-note">Les agents coupés se choisissent dans «&nbsp;Choisir mes agents&nbsp;».</p>` })],
+    'agent-1-surveille': ['Task 9, Step 0', 'Adapter un agent, écran 1 : ce qu\'il surveille', () => pageSurveille()],
+    'agent-1b-nouvelle-version': ['Task 9, Step 0 (et Task 8)', 'Adapter un agent : la comparaison « nouvelle version »', () => pageSurveille() + modale({ large: true,
+      nom: 'Nouvelle version du tronc', titre: 'L\'objectif du jour est-il atteint ?', corps: `<p class="aide">Version 3 du tronc, du 03/12/2026. La vôtre suit la version 2.</p>
+      <table class="l4-comp"><thead><tr><th></th><th>La vôtre</th><th>Nouvelle version</th></tr></thead><tbody>
+        <tr class="pareil"><td>Quand</td><td>chaque jour à 18:00</td><td>chaque jour à 18:00</td></tr>
+        <tr class="pareil"><td>Lit</td><td>l'objectif du jour, par le cockpit</td><td>l'objectif du jour, par le cockpit</td></tr>
+        <tr class="change"><td>Si</td><td>moins de 90&nbsp;% de l'objectif</td><td class="nouveau">moins de 95&nbsp;% de l'objectif</td></tr>
+        <tr class="change"><td>Alors</td><td>une notification</td><td class="nouveau">une notification et un SMS</td></tr>
+        <tr class="change"><td>À</td><td>le dirigeant</td><td class="nouveau">le dirigeant, le franchisé du magasin</td></tr>
+        <tr class="pareil"><td>Message</td><td>{magasin} est à {valeur} de son objectif du jour.</td><td>{magasin} est à {valeur} de son objectif du jour.</td></tr></tbody></table>
+      <p class="bv-doux bv-note">Tant que vous ne l'adoptez pas, votre fonction envoie ce que vous avez vu. Son nom et son aide suivent le tronc d'eux-mêmes.</p>`,
+      gauche: '<button class="btn grand">Garder la mienne</button>', droite: '<button class="btn primaire grand">Adopter</button>' })],
+    'agent-2-poids': ['Task 9, Step 0', 'Adapter un agent, écran 2 : ce qui compte le plus', () => AGENT(2, 'Ce qui compte le plus', `<p class="aide">Le poids de chaque fonction dans son humeur.</p>
+      ${[['L\'objectif du jour est-il atteint ?', 'chaque jour', 40], ['Le CA de la semaine tient-il face à l\'an passé ?', 'chaque lundi', 40], ['Le food cost du mois dépasse-t-il 36 % ?', 'chaque mois', 20]]
+        .map(([n, d, p]) => `<div class="l4-poids"><div><b>${n}</b><small>${d}</small></div><input type="range" class="l4-regle" min="0" max="100" value="${p}" aria-label="${n}"><output>${p}&nbsp;%</output></div>`).join('')}
+      <div class="l4-total"><span class="bv-doux">Total</span><b class="ok-txt">100&nbsp;%</b></div>
+      <p class="bv-doux bv-note">L'alerte B2B et les redevances n'ont pas de poids : elles n'entrent pas dans son humeur.</p>`)],
+    'agent-3-rapport': ['Task 9, Step 0', 'Adapter un agent, écran 3 : son rapport (sections glissées)', () => AGENT(3, 'Son rapport', `<p class="aide">Ses sections, dans l'ordre où il les écrit. Glissez-les.</p>
+      <ol class="l4-sections">
+        <li><span class="l4-poignee"></span><span class="n">1</span><div><b>Le CA de la semaine</b><small>le réseau face à la semaine d'avant et à l'an passé</small></div><span class="bv-doux petit">du tronc</span></li>
+        <li class="glisse"><span class="l4-poignee"></span><span class="n">2</span><div><b>Les magasins qui tirent et qui freinent</b><small>les 3 du haut et les 3 du bas, leur écart à l'an passé</small></div><span class="bv-doux petit">du tronc</span></li>
+        <li><span class="l4-poignee"></span><span class="n">3</span><div><b>Effet clients et effet panier</b><small>le trafic et le panier moyen face à l'an passé</small></div><span class="bv-doux petit">du tronc</span></li>
+        <li><span class="l4-poignee"></span><span class="n">4</span><div><b>La marge</b><small>si le cockpit la donne ; sinon, le dire</small></div><span class="bv-doux petit">du tronc</span></li>
+        <li><span class="l4-poignee"></span><span class="n">5</span><div><b>Les décisions à prendre</b><small>deux ou trois</small></div><span class="bv-doux petit">à vous</span></li></ol>
+      <p class="bv-doux bv-note">Au clavier : la poignée, puis les flèches haut et bas.</p>`)],
+    'agent-4-apercu': ['Task 9, Step 0', 'Adapter un agent, écran 4 : l\'aperçu (vraies données, rien n\'est envoyé)', () => AGENT(4, 'Aperçu', `<p class="aide">Avec vos données de novembre 2026. Rien n'est envoyé.</p>
+      <h2 class="bv-petit-titre">Alerte B2B et trésorerie <span class="bv-doux">· si vous l'activez</span></h2>${tableApercu(false)}
+      <p class="bv-doux bv-note" style="margin-bottom:6px">Le mail de Kraków Rynek :</p>${mailExemple('Alerte B2B et trésorerie', remplir(MESSAGE))}
+      <h2 class="bv-petit-titre l4-ecart">Ses autres fonctions</h2><ul class="l4-liste">
+        <li><div><b>L'objectif du jour est-il atteint ?</b><small>hier, tout le réseau</small></div><div class="l4-droite"><span class="ok-txt">oui, 104&nbsp;%</span></div></li>
+        <li><div><b>Le CA de la semaine tient-il face à l'an passé ?</b><small>semaine du 23/11</small></div><div class="l4-droite"><span class="err-txt">non à Poznań, −12&nbsp;%</span></div></li>
+        <li><div><b>Le food cost du mois dépasse-t-il 36 % ?</b><small>un SMS au franchisé</small></div><div class="l4-droite"><span><span class="err-txt">oui à Wrocław, 37,9&nbsp;%</span> <span class="bv-doux">· un SMS à Tomasz Zieliński</span></span></div></li></ul>
+      <h2 class="bv-petit-titre l4-ecart">Son rapport</h2><p class="bv-doux" style="margin:0">5 sections, avec les chiffres de la semaine du 23/11. Le texte ne s'écrit pas ici : « Faire le rapport maintenant », page du poste.</p>`)],
+    'agent-5-enregistrer': ['Task 9, Step 0', 'Adapter un agent, écran 5 : enregistrer', () => AGENT(5, 'Enregistrer', `<dl class="bv-resume">
+        <dt>Ce qu'il surveille</dt><dd>4 fonctions actives sur 5 ; Alerte B2B et trésorerie activée</dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Ce qui compte</dt><dd>40&nbsp;%, 40&nbsp;%, 20&nbsp;%</dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Son rapport</dt><dd>5 sections, dans un nouvel ordre</dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Premier mail</dt><dd>Alerte B2B : le 01/01/2027 à 08:00, sur décembre</dd><dd></dd></dl>
+      <h2 class="bv-petit-titre bv-reste-titre">À savoir</h2><ul class="bv-reste"><li><span class="bv-att">Tomasz Zieliński n'a pas d'adresse mail</span><a href="#">Personnes</a></li></ul>
+      <p class="bv-doux bv-note">Activée, l'alerte garde la version du tronc que vous voyez. Une nouvelle version vous sera proposée, jamais imposée.</p>`,
+      { droite: '<button class="btn primaire grand">Enregistrer</button>' })],
+
+    /* ===== Task 9 : « Une fonction », l'exemple du PDG réglé ===== */
+    'fonction-1-quand': ['Task 9, Step 0 (et Task 6)', 'Une fonction, écran 1 : quand', () => FONCTION(1, 'Quand', `<div class="bv-pile">
+        ${seg('quatre', ['Chaque jour', 'Chaque semaine', 'Chaque mois', 'Avec le rapport'], 2)}
+        <div class="l4-ligne-champs">Le ${champSelect('1er')} à <input type="text" class="heure" value="08:00"></div>
+        <div><span class="bv-lbl">Sur</span>${seg('deux', ['le mois écoulé', 'le mois en cours'], 0)}</div></div>
+      <p class="bv-doux bv-note">Une même alerte ne part qu'une fois par mois et par magasin.</p>`)],
+    'fonction-2-lit': ['Task 9, Step 0 (et Task 7)', 'Une fonction, écran 2 : ce qu\'il lit', () => FONCTION(2, 'Ce qu\'il lit', `<div class="bv-pile">
+        <label><span>Donnée A <span class="bv-aide">par le cockpit</span></span>${champSelect('CA B2B du mois')}</label>
+        <div class="l4-ligne-champs"><span class="l4-sur">÷</span><span class="bv-doux petit">divisée par</span></div>
+        <label><span>Donnée B <span class="bv-aide">facultative ; par le cockpit</span></span>${champSelect('CA du mois')}</label>
+        <div><span class="bv-lbl">Pour</span>${seg('deux', ['chaque magasin', 'tout le client'], 0)}</div></div>
+      <p class="bv-note"><button class="lien">Lire une route de la bibliothèque à la place</button></p>`)],
+    'fonction-2b-relier': ['Task 9, Step 0 (et Task 7)', 'Une fonction, écran 2 : relier une donnée (client sans cockpit)', () => FONCTION(2, 'Ce qu\'il lit', `<div class="bv-pile">
+        <label><span>Donnée A <span class="bv-aide att-txt">non reliée</span></span>${champSelect('CA B2B du mois')}</label>
+        <div class="carte" style="margin:0;padding:14px 16px"><span class="bv-lbl">Relier « CA B2B du mois » à</span><div class="bv-pile" style="gap:10px">
+          <label>Connexion${champSelect('Kasa Plus (API)')}</label>
+          <label>Opération${champSelect('GET /raporty/miesiac · Rapport du mois')}</label>
+          <div class="l4-deux egal"><label>mois<input type="text" class="mono-champ" value="{mois}"></label><label>sklep<input type="text" class="mono-champ" value="{magasin}"></label></div>
+          <label>Champ lu<input type="text" class="mono-champ" value="sprzedaz_b2b"></label>
+          <div class="l4-ligne-champs"><button class="btn">Essayer</button><span class="ok-txt">Warka, 11/2026 : 18 420,00</span></div></div></div>
+        <label><span>Donnée B <span class="bv-aide">reliée, par Kasa Plus</span></span>${champSelect('CA du mois')}</label>
+        <div><span class="bv-lbl">Pour</span>${seg('deux', ['chaque magasin', 'tout le client'], 0)}</div></div>
+      <p class="bv-doux bv-note">Tant qu'une donnée n'est pas reliée, la fonction ne peut pas être activée.</p>`, { nom: 'Une fonction · Alerte B2B et trésorerie (Piwarnia Warka)' })],
+    'fonction-3-condition': ['Task 9, Step 0 (et Task 6)', 'Une fonction, écran 3 : la condition (la part)', () => FONCTION(3, 'La condition', `<div class="l4-ligne-champs">Si ${champSelect('la part')} ${champSelect('est plus grande que')}
+        <input type="text" class="court" value="30"> %</div>
+      <p class="bv-doux bv-note">La part : CA B2B du mois ÷ CA du mois, en %. Un CA du mois nul : pas de jugement.</p>
+      <p class="bv-note">En novembre : vraie pour <b>3 magasins sur 5</b>.</p>`)],
+    'fonction-4-action': ['Task 9, Step 0 (et Tasks 5, 6)', 'Une fonction, écran 4 : l\'action (le mail, avec un compte mail)', () => FONCTION(4, 'L\'action', `<div class="bv-pile">
+        <div><span class="bv-lbl">Si la part dépasse 30&nbsp;%</span>${seg('quatre', ['Rien', 'Notification', 'SMS', 'Mail'], 3)}</div>
+        <div><span class="bv-lbl">Sinon</span>${seg('quatre', ['Rien', 'Notification', 'SMS', 'Mail'], 0)}</div></div>
+      <p class="bv-doux bv-note">Le mail part de votre compte alertes@ola-flora.example.</p>`)],
+    'fonction-5-destinataires': ['Task 9, Step 0 (et Task 6)', 'Une fonction, écran 5 : les destinataires', () => FONCTION(5, 'Les destinataires', `<div class="bv-puces">
+        <button type="button" class="bv-puce" aria-pressed="true">Le dirigeant</button><button type="button" class="bv-puce" aria-pressed="true">Le franchisé du magasin</button>
+        <button type="button" class="bv-puce" aria-pressed="false">Une adresse</button></div>
+      <p class="bv-doux bv-note">Le dirigeant : Jan Kowalski. Le franchisé : celui du magasin ; un magasin sans franchisé ne reçoit rien à ce titre.</p>
+      <p class="bv-note att-txt">Tomasz Zieliński (Wrocław) n'a pas d'adresse mail.</p>`)],
+    'fonction-6-message': ['Task 9, Step 0 (et Task 6)', 'Une fonction, écran 6 : le message et ses champs', () => FONCTION(6, 'Le message', `<div class="bv-pile">
+        <label><span>Objet <span class="bv-aide">le nom de la fonction, ses champs remplacés</span></span><input type="text" value="Alerte B2B et trésorerie"></label>
+        <div><span class="bv-lbl">Texte</span><div class="l4-champs">${['Magasin', 'Part', 'CA B2B du mois', 'CA du mois', 'Seuil', 'Mois', 'Jour'].map(c => `<button type="button" class="l4-champ">${c}</button>`).join('')}</div>
+          <textarea>${MESSAGE}</textarea><div class="l4-compte">${MESSAGE.length} / 2 000</div></div></div>
+      <p class="bv-doux bv-note" style="margin-bottom:6px">Kraków Rynek, novembre :</p>${mailExemple('Alerte B2B et trésorerie', remplir(MESSAGE))}
+      <p class="bv-doux bv-note">Envoyé tel quel, sans traduction.</p>`)],
+    'fonction-7-resume': ['Task 9, Step 0', 'Une fonction, écran 7 : le résumé', () => FONCTION(7, 'Résumé', `<dl class="bv-resume">
+        <dt>Nom</dt><dd>Alerte B2B et trésorerie</dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Quand</dt><dd>chaque mois, le 1er à 08:00, sur le mois écoulé</dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Lit</dt><dd>CA B2B du mois ÷ CA du mois, magasin par magasin</dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Si</dt><dd>la part dépasse 30&nbsp;%</dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Alors</dt><dd>un mail ; sinon, rien</dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>À</dt><dd>le dirigeant, le franchisé du magasin</dd><dd class="m"><a href="#">Modifier</a></dd>
+        <dt>Message</dt><dd>${MESSAGE}</dd><dd class="m"><a href="#">Modifier</a></dd></dl>
+      <p class="bv-doux bv-note">Du tronc commun, version 1. Vos changements la figent : une nouvelle version vous sera proposée, jamais imposée.</p>`,
+      { droite: '<button class="btn primaire grand">Enregistrer</button>' })],
+
+    /* ===== Task 10 : l'étape connexions de « Bienvenue », en saisie ; la fin ===== */
+    'bienvenue-1-connexions': ['Task 10, Step 0', 'Bienvenue, écran 1 : les connexions, en saisie (rien de branché)', () => bienvenue1(false)],
+    'bienvenue-1b-connexions-branchees': ['Task 10, Step 0', 'Bienvenue, écran 1 : une API et le compte SMS branchés, essayés', () => bienvenue1(true)],
+    'bienvenue-4-fin': ['Task 10, Step 0', 'Bienvenue, écran 4 : ce qui reste (le compte mail)', () => bvPage({ quitter: 'Plus tard', nom: 'Bienvenue', n: 4, sur: 4, titre: 'Fin de la mise en route',
+      corps: `<dl class="bv-resume"><dt>Connexions</dt><dd>2 branchées</dd><dd class="m"><a href="#">Voir</a></dd>
+        <dt>Équipe</dt><dd>4 personnes</dd><dd class="m"><a href="#">Voir</a></dd><dt>Agents</dt><dd>9 actifs sur 12</dd><dd class="m"><a href="#">Voir</a></dd></dl>
+        <h2 class="bv-petit-titre bv-reste-titre">Ce qui reste</h2><ul class="bv-reste">
+          <li><span><span class="bv-att">Aucun compte mail</span><br><span class="bv-doux petit">les fonctions mail ne pourront pas partir</span></span><a href="#">Brancher</a></li>
+          <li><span class="bv-att">Donnée non reliée : CA B2B du mois</span><a href="#">Adapter un agent</a></li></ul>`,
+      gauche: RETOUR, droite: '<button class="btn primaire grand">Terminer</button>' })],
+
+    /* ===== Task 10 et Task 9 : la console ===== */
+    'console-accueil': ['Task 10, Step 0', 'Console : « Que veux-tu faire ? », avec « Tronc commun »', () => consolePage(
+      `<h1 style="margin-bottom:18px">Que veux-tu faire ?</h1><div class="actions-g quatre">
+        <a class="action" href="#"><b>Nouveau client</b><small>Le client, ses sociétés, son dirigeant, son budget.</small></a>
+        <a class="action" href="#"><b>Les clients</b><small>3 clients.</small></a>
+        <a class="action" href="#"><b>Tronc commun</b><small>Les métiers, leurs fonctions, leurs versions.</small></a>
+        <a class="action" href="#"><b>Réglages de la plateforme</b><small>Clés, prix, sous-agents.</small></a></div>`)],
+    'tronc-1-metiers': ['Task 9, Step 0 (et Task 8)', 'Console, Tronc commun : les métiers', () => consolePage(
+      `<div class="titre-ligne"><h1>Tronc commun</h1></div><p class="doux petit" style="margin-bottom:18px">Ce que chaque client reçoit. Une nouvelle version est proposée aux clients, jamais imposée.</p>
+      <table class="l4-tab rwd"><thead><tr><th>Métier</th><th class="l4-num">Fonctions</th><th class="l4-num">Sections du rapport</th><th>Changé le</th><th>Chez les 3 clients</th></tr></thead><tbody>
+        ${METIERS.map(([n, f, s, d, x]) => `<tr><td data-l="Métier"><a href="#"><b>${n}</b></a></td><td data-l="Fonctions" class="l4-num">${f}</td><td data-l="Sections du rapport" class="l4-num">${s}</td>
+          <td data-l="Changé le">${d}</td><td data-l="Chez les 3 clients">${x ? `<span class="att-txt">${x}</span>` : '<span class="doux">à jour</span>'}</td></tr>`).join('')}</tbody></table>`)],
+    'tronc-2-metier': ['Task 9, Step 0 (et Task 8)', 'Console, Tronc commun : un métier, ses unités et leurs versions', () => consolePage(
+      `<div class="fil"><a href="#">Tronc commun</a> ›</div><div class="titre-ligne" style="justify-content:space-between"><h1>Directeur financier</h1><a class="btn primaire grand" href="#">Adapter le tronc</a></div>
+      <p class="doux petit" style="margin-bottom:18px">3 fonctions, 5 sections du rapport, la fiche et l'échelle des humeurs. Clients : Ola Flora, Piwarnia Warka, Essai SA.</p>
+      <table class="l4-tab rwd"><thead><tr><th>Unité</th><th class="l4-num">Version</th><th>Changée le</th><th>Chez les clients</th></tr></thead><tbody>
+        ${[['Fiche du poste', '', 1, '21/11/2026', '<span class="doux">à jour</span>'], ['Échelle des humeurs', '', 1, '21/11/2026', '<span class="doux">à jour</span>'],
+           ['L\'objectif du jour est-il atteint ?', 'fonction', 3, '03/12/2026', '<span class="att-txt">2 sur 3 ont à adopter</span><small>Ola Flora, Piwarnia Warka</small>'],
+           ['Le CA de la semaine tient-il face à l\'an passé ?', 'fonction', 2, '28/11/2026', '<span class="doux">à jour</span>'],
+           ['Alerte B2B et trésorerie', 'fonction', 1, '04/12/2026', 'active chez 1 sur 3<small>arrivée coupée chez les autres</small>'],
+           ['Le CA de la semaine', 'section', 1, '21/11/2026', '<span class="doux">à jour</span>'], ['Effet clients et effet panier', 'section', 1, '21/11/2026', '<span class="doux">à jour</span>'],
+           ['Les magasins qui tirent et qui freinent', 'section', 1, '21/11/2026', '<span class="doux">à jour</span>'], ['La marge', 'section', 2, '28/11/2026', '<span class="doux">à jour</span>'],
+           ['Les décisions à prendre', 'section', 1, '21/11/2026', '<span class="doux">à jour</span>']]
+          .map(([n, g, v, d, x]) => `<tr><td data-l="Unité"><b>${n}</b>${g ? `<small>${g}</small>` : ''}</td><td data-l="Version" class="l4-num">${v}</td><td data-l="Changée le">${d}</td><td data-l="Chez les clients">${x}</td></tr>`).join('')}</tbody></table>`)],
+    'tronc-3-surveille': ['Task 9, Step 0 (et Task 8)', 'Console, Tronc commun : les mêmes écrans, écran 1', () => TRONC(1, 'Ce qu\'il surveille', `<p class="doux">L'interrupteur : active ou coupée chez un nouveau client. Chez un client existant, une fonction nouvelle arrive coupée.</p>
+      <ul class="l4-liste">
+        <li><div><b>L'objectif du jour est-il atteint ?</b><small>chaque jour à 18:00 · dans son humeur · version 3</small></div><div class="l4-droite"><button class="lien">Régler</button>${bascule(1)}</div></li>
+        <li><div><b>Le CA de la semaine tient-il face à l'an passé ?</b><small>chaque lundi à 07:40 · dans son humeur · version 2</small></div><div class="l4-droite"><button class="lien">Régler</button>${bascule(1)}</div></li>
+        <li><div><b>Alerte B2B et trésorerie</b><small>chaque mois, le 1er à 08:00 · un mail · version 1</small></div><div class="l4-droite"><button class="lien">Régler</button>${bascule(0)}</div></li></ul>
+      <p style="margin-top:12px"><button class="btn">+ une fonction</button></p>`, { gauche: '' })],
+    'tronc-4-apercu-exemple': ['Task 9, Step 0 (et Task 7)', 'Console, Tronc commun : l\'aperçu avec les valeurs d\'exemple', () => TRONC(4, 'Aperçu', `${coSeg(['Valeurs d\'exemple', 'Sur un client'], 0, 'deux')}
+      <p class="doux" style="margin-top:14px">Avec les valeurs d'exemple des données nommées. Rien n'est envoyé.</p>
+      <table class="l4-tab rwd"><thead><tr><th>Fonction</th><th>Avec</th><th>Si</th><th>Recevrait</th></tr></thead><tbody>
+        <tr><td data-l="Fonction"><b>Alerte B2B et trésorerie</b></td><td data-l="Avec">42 000 € ÷ 120 000 €<small>CA B2B du mois ÷ CA du mois</small></td><td data-l="Si"><span class="err-txt">35,0&nbsp;%, plus de 30&nbsp;%</span></td><td data-l="Recevrait">le dirigeant, le franchisé du magasin</td></tr>
+        <tr><td data-l="Fonction"><b>L'objectif du jour est-il atteint ?</b></td><td data-l="Avec">96&nbsp;%<small>objectif du jour</small></td><td data-l="Si"><span class="ok-txt">atteint</span></td><td data-l="Recevrait"><span class="doux">personne</span></td></tr>
+        <tr><td data-l="Fonction"><b>Le CA de la semaine tient-il face à l'an passé ?</b></td><td data-l="Avec">−4&nbsp;%<small>écart à l'an passé</small></td><td data-l="Si"><span class="ok-txt">oui</span></td><td data-l="Recevrait"><span class="doux">personne</span></td></tr></tbody></table>
+      <p class="doux petit" style="margin:14px 0 6px">Le mail :</p>${mailExemple('Alerte B2B et trésorerie', 'Le B2B de Magasin d\'exemple fait 35,0 % du CA de 11/2026. Tout va bien côté trésorerie ? As-tu les produits financiers pour ne pas le subir ?')}`)],
+    'tronc-5-apercu-client': ['Task 9, Step 0 (et Task 8)', 'Console, Tronc commun : l\'aperçu sur un client (accès support)', () => TRONC(4, 'Aperçu', `${coSeg(['Valeurs d\'exemple', 'Sur un client'], 1, 'deux')}
+      <div class="l4-ligne-champs" style="margin:14px 0 10px">Client <select><option>Ola Flora</option></select></div>
+      <p class="l4-support">Accès support ouvert jusqu'à 11:40 : lecture seule, journalisé.</p>
+      <p class="doux" style="margin:0 0 6px">Alerte B2B et trésorerie, telle que le tronc la règle, sur les données de novembre d'Ola Flora. Rien n'est envoyé.</p>
+      ${tableApercu(true)}`)],
+    'tronc-6-enregistrer': ['Task 9, Step 0 (et Task 8)', 'Console, Tronc commun : enregistrer une version', () => TRONC(5, 'Enregistrer', `<dl class="resume">
+        <dt>Change</dt><dd><span>L'objectif du jour est-il atteint ?</span><span class="doux">si moins de 95&nbsp;% ; un SMS au franchisé du magasin en plus</span></dd><dd class="m"><button class="lien">Modifier</button></dd>
+        <dt>Devient</dt><dd>la version 3</dd><dd></dd>
+        <dt>Chez les clients</dt><dd><span>Ola Flora, Piwarnia Warka : l'ont active, elle leur est proposée</span><span class="doux">Essai SA : coupée et jamais réglée, elle suit le tronc</span></dd><dd></dd>
+        <dt>Nouveau client</dt><dd>la reçoit telle quelle</dd><dd></dd></dl>
+      <p class="doux petit" style="margin-top:12px">Ce qui change l'envoi n'est jamais appliqué seul chez un client.</p>`,
+      { droite: '<button class="btn primaire grand">Enregistrer la version 3</button>' })],
+  };
+
+  /* ---------------------------------------------------------------- Le rendu */
+  const e = new URLSearchParams(location.search).get('e');
+  if (!e || !E[e]) {
+    document.title = 'Maquettes lot 4';
+    document.body.className = 'bo';
+    document.body.innerHTML = `<div class="l4-index"><h1>Maquettes du lot 4</h1><p class="doux">Une page par écran, sur les feuilles des écrans livrés au lot 3, au thème Trooper neutre. Avant / après : <a href="avant-apres.html">avant-apres.html</a>.</p><ul>`
+      + Object.entries(E).map(([id, [t, n]]) => `<li><a href="?e=${id}">${n}</a> <span class="doux petit">${t}</span></li>`).join('') + '</ul></div>';
+    return;
+  }
+  document.title = E[e][1];
+  document.body.innerHTML = E[e][2]();
+  document.body.className = classe;
+})();
+</script>
+</body></html>

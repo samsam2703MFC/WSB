@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- Les planches du lot 4 : une image par parcours, pour que le PDG voie tout vite (comme lot3/planches/).
+     ?p=<planche> : les rendus -bureau de ses écrans (et ses avant / après), deux par ligne ; rendre.js en fait
+     planches/<planche>.png. Rien n'est redessiné ici. -->
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planches du lot 4</title>
+<link rel="stylesheet" href="../../../public/admin/admin.css">
+<link rel="stylesheet" href="lot4.css">
+<style>
+  body { background: #fff; }
+  .pl { padding: 22px 24px 30px; }
+  .pl h1 { font-size: 26px; margin: 0 0 16px; }
+  .pl .grille-pl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 24px; align-items: start; }
+  .pl .grille-pl.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pl figure { margin: 0; }
+  .pl figure.large { grid-column: 1 / -1; }
+  .pl figcaption { font: 600 15px/1.3 var(--font-display); margin: 0 0 7px; }
+  .pl figcaption span { font-weight: 400; color: var(--doux); font-size: 13px; }
+  .pl img { display: block; width: 100%; height: auto; border: 1px solid var(--trait2); border-radius: 6px; background: #fff; }
+  .pl-index { padding: 22px 24px; }
+  .pl-index a { color: var(--texte); }
+</style>
+</head>
+<body>
+<script>
+(function () {
+  'use strict';
+  // [titre, colonnes, [[légende, image, large ?], …]]
+  const PLANCHES = {
+    '1-connexions': ['Les connexions : l\'écran, « Ajouter », le cockpit, le compte mail, les API vues dans les dépôts, les droits (tâches 1, 2, 3, 5)', 2, [
+      ['Connexions <span>(nouveau)</span>', 'connexions-1-tableau-bureau.png'], ['Vues dans vos dépôts <span>(nouveau)</span>', 'connexions-5-vues-depots-bureau.png'],
+      ['Ajouter : le choix du type', 'connexions-2-ajouter-bureau.png'], ['Modifier le cockpit : jeton vide, l\'ancien gardé', 'connexions-3-modifier-bureau.png'],
+      ['Compte mail, essai réussi', 'connexions-4-compte-mail-bureau.png'], ['', ''],
+      ['Avant / après : Accès, les fonctions par profil', 'acces-fonctions-avant-apres-bureau.png', 1]]],
+    '2-ajouter-une-api': ['L\'assistant « Ajouter une API » (tâche 3, nouveau)', 2, [
+      ['1 sur 6 : sa description', 'api-1-description-bureau.png'], ['1 sur 6 : un Swagger illisible', 'api-1b-illisible-bureau.png'],
+      ['2 sur 6 : adresse de base et clé', 'api-2-adresse-cle-bureau.png'], ['3 sur 6 : les opérations permises', 'api-3-operations-bureau.png'],
+      ['4 sur 6 : l\'essai', 'api-4-essai-bureau.png'], ['5 sur 6 : qui y a droit', 'api-5-droits-bureau.png'], ['6 sur 6 : le résumé', 'api-6-resume-bureau.png']]],
+    '3-adapter-un-agent': ['« Adapter un agent » : le directeur financier d\'Ola Flora (tâche 9)', 2, [
+      ['Avant / après : ce qu\'il surveille', 'agent-1-surveille-avant-apres-bureau.png', 1],
+      ['Quel agent ?', 'agent-0-choisir-bureau.png'], ['1 sur 5 : ce qu\'il surveille', 'agent-1-surveille-bureau.png'],
+      ['« nouvelle version » : la comparaison', 'agent-1b-nouvelle-version-bureau.png'], ['2 sur 5 : ce qui compte le plus', 'agent-2-poids-bureau.png'],
+      ['3 sur 5 : son rapport, sections glissées', 'agent-3-rapport-bureau.png'], ['4 sur 5 : l\'aperçu, rien n\'est envoyé', 'agent-4-apercu-bureau.png'],
+      ['5 sur 5 : enregistrer', 'agent-5-enregistrer-bureau.png'], ['', ''],
+      ['Avant / après : son rapport', 'agent-3-rapport-avant-apres-bureau.png', 1]]],
+    '4-une-fonction': ['« Une fonction » : l\'alerte B2B du PDG, réglée (tâche 9)', 2, [
+      ['Avant / après : régler un contrôle', 'fonction-1-quand-avant-apres-bureau.png', 1],
+      ['1 sur 7 : quand', 'fonction-1-quand-bureau.png'], ['2 sur 7 : ce qu\'il lit', 'fonction-2-lit-bureau.png'],
+      ['2 sur 7 : relier une donnée (client sans cockpit)', 'fonction-2b-relier-bureau.png'], ['3 sur 7 : la condition', 'fonction-3-condition-bureau.png'],
+      ['4 sur 7 : l\'action', 'fonction-4-action-bureau.png'], ['5 sur 7 : les destinataires', 'fonction-5-destinataires-bureau.png'],
+      ['6 sur 7 : le message et ses champs', 'fonction-6-message-bureau.png'], ['7 sur 7 : le résumé', 'fonction-7-resume-bureau.png'],
+      ['Avant / après : ce qu\'un contrôle envoie', 'fonction-4-action-avant-apres-bureau.png', 1]]],
+    '5-tronc-commun': ['La console : « Tronc commun » (tâches 9 et 10)', 2, [
+      ['Avant / après : « Que veux-tu faire ? » de la console', 'console-accueil-avant-apres-bureau.png', 1],
+      ['Les métiers', 'tronc-1-metiers-bureau.png'], ['Un métier, ses unités', 'tronc-2-metier-bureau.png'],
+      ['Les mêmes écrans : ce qu\'il surveille', 'tronc-3-surveille-bureau.png'], ['L\'aperçu, valeurs d\'exemple', 'tronc-4-apercu-exemple-bureau.png'],
+      ['L\'aperçu sur un client, accès support', 'tronc-5-apercu-client-bureau.png'], ['Enregistrer une version', 'tronc-6-enregistrer-bureau.png']]],
+    '6-bienvenue-accueil': ['Le back office : « Que veux-tu faire ? » et Bienvenue (tâche 10)', 2, [
+      ['Avant / après : « Que veux-tu faire ? »', 'bo-accueil-avant-apres-bureau.png', 1],
+      ['Avant / après : Bienvenue, les connexions', 'bienvenue-1-connexions-avant-apres-bureau.png', 1],
+      ['Bienvenue 1 sur 4 : une API et le SMS branchés', 'bienvenue-1b-connexions-branchees-bureau.png'], ['', ''],
+      ['Avant / après : Bienvenue, la fin', 'bienvenue-4-fin-avant-apres-bureau.png', 1]]],
+  };
+  const p = new URLSearchParams(location.search).get('p');
+  const pl = PLANCHES[p];
+  if (!pl) {
+    document.body.innerHTML = '<div class="pl-index"><h1>Planches du lot 4</h1><ul>' + Object.keys(PLANCHES).map(k => `<li><a href="?p=${k}">${PLANCHES[k][0]}</a></li>`).join('') + '</ul></div>';
+    return;
+  }
+  document.title = pl[0];
+  document.body.innerHTML = `<div class="pl"><h1>${pl[0]}</h1><div class="grille-pl ${pl[1] === 3 ? 'trois' : ''}">${pl[2].map(([l, img, large]) =>
+    img ? `<figure class="${large ? 'large' : ''}"><figcaption>${l}</figcaption><img src="${img}" alt=""></figure>` : '<figure></figure>').join('')}</div></div>`;
+})();
+</script>
+</body></html>

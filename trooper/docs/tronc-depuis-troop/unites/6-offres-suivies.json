@@ -1,0 +1,58 @@
+{
+  "n": 6,
+  "cle": "offres-suivies",
+  "metier": "specialiste-vente",
+  "unite": "fiche",
+  "titre": "Le spécialiste vente suit les offres et les devis des magasins",
+  "contenu": {
+    "responsabilites": [
+      "Le suivi des offres des magasins : ce qui attend, ce qui devient commande."
+    ],
+    "kpis": [
+      "[cockpit] Offres converties sur 30 jours : 50 % = H1, 35 % = H2, 20 % = H3, 10 % = H4, moins = H5 (valeurs par défaut du tronc, que chaque client peut changer) ; aucune offre n'attend un magasin plus d'un jour."
+    ],
+    "sources": [
+      "[cockpit] Le suivi des offres du réseau : par magasin, le mode, à valider, à appeler, relances prévues, suivies et converties sur 30 jours, l'humeur, et les offres qui attendent (numéro, ce qui attend, depuis quand)."
+    ],
+    "regles": [
+      "Les offres se lisent : envoyer, relancer, répondre, convertir restent au magasin. Une offre se nomme par son numéro et son magasin, jamais par le contact du client."
+    ],
+    "competences": [
+      "[cockpit] Suivre les offres des magasins → par magasin : mode, à valider, à appeler, relances, converties sur 30 jours, humeur ; les offres en attente nommées (numéro, quoi, depuis quand). En lecture seule."
+    ],
+    "role": {
+      "questions": "ajouter : offres et devis des magasins",
+      "ce_qu_il_lit": "[cockpit] ajouter : le suivi des offres",
+      "rend_compte": "ajouter : offres qui attendent les magasins et offres converties"
+    },
+    "aiguillage": "Devis, offres des magasins / en cours / aux clients / sans réponse, suivi des offres, relance d'offre, offres à envoyer / appeler / relancer vont au spécialiste vente, avant le marketing ; « offre » seule (une promotion) reste au marketing."
+  },
+  "connexions": [
+    "cockpit"
+  ],
+  "donnees": [
+    {
+      "nom": "suivi des offres par magasin (à valider, à appeler, relances, suivies et converties sur 30 jours, offres en attente)",
+      "par_connexion": {
+        "cockpit": "GET /reseau/offres-suivi"
+      }
+    }
+  ],
+  "outils": [
+    {
+      "nom": "cockpit_lire",
+      "dans_le_socle": true
+    }
+  ],
+  "envoie": false,
+  "ecran": false,
+  "sources": [
+    "a0f63fd6"
+  ],
+  "etat": "preparee",
+  "attend": "",
+  "note": "Les cinq seuils de la source sont la valeur par défaut du tronc (décision du PDG du 05/12/2026) ; chaque client les spécialise. Sans texte ni contact du client final dans ce qui est lu. Le socle doit connaître la route du suivi des offres dans sa description des routes du cockpit (elle y est ajoutée à la source). Vient avec la fonction (unité 7) et la section du rapport (unité 8).",
+  "decisions": [
+    "05/12/2026, PDG : les cinq seuils de conversion des offres de la source valent pour le réseau : ils sont la valeur par défaut du tronc (« pour le réseau », qui remplace sa première réponse « à régler par le client »)."
+  ]
+}
