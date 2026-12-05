@@ -263,7 +263,7 @@ ok('la copie est juste : --verifier passe', $textes('--verifier')[0] === 0, $tex
 $pl = (string) file_get_contents("$copie/lang/pl.php");
 file_put_contents("$copie/lang/pl.php", str_replace("    'Valider' => 'Zatwierdź',\n", '', $pl));
 [$c, $o] = $textes('--verifier');
-ok('une traduction qui manque : code 1, le texte nommé sous sa langue, avec sa place', $c === 1 && preg_match("/^pl : 1 texte\\(s\\) sans traduction\n  - Valider   \\(public\\/app\\.js:\\d+\\)/m", $o) === 1
+ok('une traduction qui manque : code 1, le texte nommé sous sa langue, avec sa place', $c === 1 && preg_match("/^pl : 1 texte\\(s\\) sans traduction\n  - Valider   \\(public\\/(?:admin\\/admin|app)\\.js:\\d+\\)/m", $o) === 1
     && !str_contains($o, 'en : '), $o);
 [$c2, $o2] = $textes();
 ok('… sans --verifier : il écrit les .json quand même, et dit encore ce qui manque', $c2 === 1 && str_contains($o2, 'pl : 1 texte(s) sans traduction')
