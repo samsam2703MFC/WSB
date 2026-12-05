@@ -69,6 +69,7 @@ function tr_test_config(string $nom, bool $client = true): string {
     putenv('TROOPER_SANS_SYNCHRO_AUTO=1');
     foreach (['ANTHROPIC_API_KEY', 'WSM_ANTHROPIC_API_KEY'] as $e) putenv($e);
     putenv('TROOPER_GARDE_CLIENT=strict');
+    putenv('TROOPER_API_HOTES_TEST=127.0.0.1');   // les faux serveurs : http:// et 127.0.0.1 admis (src/connexions.php)
     $GLOBALS['TR_TEST']['dossiers'][] = $tmp;
     if ($client) {
         require_once dirname(__DIR__) . '/src/tout.php';

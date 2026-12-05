@@ -486,7 +486,8 @@ function tr_reglage_client_poser(string $cle, mixed $val, bool $serveur = false)
         tr_reglage_ecrire('fuseau', $v === '' ? null : $v);
     } elseif ($cle === 'erp.url' && $serveur) {  // l'adresse de l'API de l'ERP du client (comme bin/connexion.php erp)
         $v = trim((string) $val);
-        tr_reglage_ecrire('erp.url', $v === '' ? null : tr_connexion_url($v, "l'adresse de l'ERP"));
+        if ($v !== '') { $v = tr_connexion_url($v, "l'adresse de l'ERP"); tr_connexion_url_publique($v, "l'adresse de l'ERP"); }
+        tr_reglage_ecrire('erp.url', $v === '' ? null : $v);
     } elseif ($cle === 'github.jeton') {          // ajoute un jeton (un par compte GitHub) aux jetons de la connexion github
         $v = trim((string) $val);
         if ($v === '' || str_contains($v, ',')) throw new InvalidArgumentException(tr_t('jeton GitHub invalide (ghp_… ou github_pat_…)'));

@@ -7,6 +7,9 @@
 //  sms.smsapi_cle, sms.expediteur, sms.pays passent dans leurs connexions, une fois, rejouable), la roue de l'appli
 //  (reglages.php écrit dans la connexion), les actions en attente d'une connexion retirée (« connexion retirée »),
 //  l'isolement entre clients, l'accès support (lecture seule), l'écran (admin.js, admin.css, index.html, les textes).
+//  Revue de la Task 1 : les adresses de GitHub et de SMSAPI fixées par le serveur, sur chaque chemin (F1-1) ; aucune
+//  adresse locale ou privée, à l'enregistrement comme à l'essai, et http:// seulement vers un hôte admis par
+//  TROOPER_API_HOTES_TEST, posé par tr_test_config (F1-2) ; le faux GitHub note la route et l'en-tête reçus (F1-3).
 //  Sans réseau : SQLite, vraies pages (php -S). Ports 18903 (le site), 18904 (faux cockpit et Landing), 18905 (faux
 //  GitHub, SMSAPI, Social et Marketing : tests/faux_connexions.php). Numéros et jetons factices.
 //      php tests/connexions_ecran.php
@@ -56,6 +59,10 @@ tr_inserer_brut('ai_tro_connexions', ['client_id' => $id2, 'type' => 'smsapi', '
     'secret' => tr_chiffrer('cle-de-la-connexion-du-client-2-0123'), 'actif' => 1, 'maj' => $maintenant]);
 foreach ([['sms.smsapi_cle', tr_chiffrer('cle-ancienne-du-client-2-0123456789'), 1], ['sms.expediteur', 'Deux', 0]] as [$cle, $val, $secret])
     tr_q_brut('INSERT INTO ai_tro_reglages (client_id, cle, val, secret, maj) VALUES (?,?,?,?,?)', [$id2, $cle, $val, $secret, $maintenant]);
+// le client 3 : sa clé, et une plateforme d'ailleurs dans sms.plateforme : le passage ne la reprend pas (F1-1)
+$id3 = tr_client_creer('Client 3', 'client-3', '+32470009913');
+foreach ([['sms.smsapi_cle', tr_chiffrer('cle-du-client-3-0123456789abcdef'), 1], ['sms.plateforme', 'https://evil.example', 0]] as [$cle, $val, $secret])
+    tr_q_brut('INSERT INTO ai_tro_reglages (client_id, cle, val, secret, maj) VALUES (?,?,?,?,?)', [$id3, $cle, $val, $secret, $maintenant]);
 $passer = function (): void {
     tr_q_brut("DELETE FROM ai_tro_reglages WHERE client_id = 0 AND cle = 'schema.version'");
     tr_schema_a_jour(tr_pdo());
@@ -80,13 +87,16 @@ $l2 = $lignes($id2, 'smsapi');
 ok('le client 2 : sa connexion garde sa clé, l\'expéditeur manquant est repris, ses réglages effacés, rien du client 1',
     count($l2) === 1 && tr_dechiffrer((string) $l2[0]['secret']) === 'cle-de-la-connexion-du-client-2-0123' && $cfg($l2[0]) === ['expediteur' => 'Deux']
     && !tr_val_brut("SELECT COUNT(*) FROM ai_tro_reglages WHERE client_id = ? AND cle LIKE 'sms.%'", [$id2]) && $lignes($id2, 'github') === [], json_encode($l2));
+ok('une plateforme d\'ailleurs dans sms.plateforme n\'est pas reprise : la connexion du client 3 à https://api.smsapi.com (F1-1)',
+    ($lignes($id3, 'smsapi')[0]['url'] ?? '') === 'https://api.smsapi.com' && tr_dechiffrer((string) ($lignes($id3, 'smsapi')[0]['secret'] ?? '')) === 'cle-du-client-3-0123456789abcdef',
+    json_encode($lignes($id3, 'smsapi')));
 $avant = tr_tous_brut('SELECT client_id, type, nom, url, config, actif FROM ai_tro_connexions ORDER BY id');
 $secrets = array_map(fn($l) => tr_dechiffrer((string) $l['secret']), tr_tous_brut('SELECT secret FROM ai_tro_connexions ORDER BY id'));
 $passer();
 ok('rejouable : un second passage ne change rien (ni ligne en plus, ni clé, ni réglage)', tr_tous_brut('SELECT client_id, type, nom, url, config, actif FROM ai_tro_connexions ORDER BY id') === $avant
     && array_map(fn($l) => tr_dechiffrer((string) $l['secret']), tr_tous_brut('SELECT secret FROM ai_tro_connexions ORDER BY id')) === $secrets
     && tr_reglage('github.jetons') === null && tr_reglage('sms.smsapi_cle') === null);
-ok('rien en clair dans la base (connexions et réglages)', !preg_match('/ghp_bon|sms-test-jeton|cle-de-la-connexion|cle-ancienne/',
+ok('rien en clair dans la base (connexions et réglages)', !preg_match('/ghp_bon|sms-test-jeton|cle-de-la-connexion|cle-ancienne|cle-du-client-3/',
     json_encode(tr_tous_brut('SELECT * FROM ai_tro_connexions')) . json_encode(tr_tous_brut('SELECT * FROM ai_tro_reglages'))));
 
 echo "Les faux serveurs et le site\n";
@@ -94,9 +104,11 @@ putenv("FAUX_COCKPIT_JETON=$jetonCockpit");
 putenv("FAUX_COCKPIT_JOURNAL=$tmp/cockpit.jsonl");
 putenv("FAUX_SOCIAL_ETAT=$tmp/social.json");
 putenv("FAUX_SMS_JOURNAL=$tmp/sms.jsonl");
+putenv("FAUX_GITHUB_JOURNAL=$tmp/github.jsonl");
 tr_test_serveur(__DIR__ . '/faux_cockpit.php', $pk, $tmp);
 tr_test_serveur(__DIR__ . '/faux_connexions.php', $pf, $tmp);
-tr_test_serveur("$racine/public", $ps, $tmp);
+$site = tr_test_serveur("$racine/public", $ps, $tmp);
+ok('les tests admettent 127.0.0.1 (TROOPER_API_HOTES_TEST, tr_test_config), et lui seul', getenv('TROOPER_API_HOTES_TEST') === '127.0.0.1');
 ok('trois ports : 18903, 18904, 18905', tr_test_port_ouvert($ps) && tr_test_port_ouvert($pk) && tr_test_port_ouvert($pf));
 $n = 0;
 /** Une requête au site : [code HTTP, JSON (ou null), corps brut]. */
@@ -179,8 +191,12 @@ $depots = [['nom' => 'exemple/outil', 'prive' => false], ['nom' => 'autre-compte
 $rg0 = $enr(['id' => (int) $gh['id'], 'type' => 'github', 'nom' => 'GitHub', 'url' => "http://127.0.0.1:$pf/github", 'config' => ['depots' => $depots], 'jeton' => '']);
 ok('une adresse sur un autre serveur, le jeton vide : 400, les jetons ne la suivent pas sans être ressaisis', $rg0[0] === 400
     && $lignes(1, 'github')[0]['url'] === 'https://api.github.com' && tr_jetons_github() === [$ghBon1, $ghBon2], $rg0[2]);
+$ghVus = fn() => $journal("$tmp/github.jsonl");
+$n0 = count($ghVus());
 $tb3 = $admin(['op' => 'connexion_tester', 'id' => (int) $gh['id'], 'brouillon' => ['type' => 'github', 'url' => "http://127.0.0.1:$pf/github", 'jeton' => '']]);
-ok('… ni dans un essai de la saisie : essayé sans jeton (/rate_limit)', ($tb3[1]['ok'] ?? null) === true, $tb3[2]);
+$vus = array_slice($ghVus(), $n0);
+ok('… ni dans un essai de la saisie : essayé sans jeton, le faux GitHub n\'a vu que /rate_limit, sans en-tête Authorization', ($tb3[1]['ok'] ?? null) === true
+    && array_column($vus, 'route') === ['/rate_limit'] && array_column($vus, 'autorisation') === [''], $tb3[2] . ' ' . json_encode(array_column($vus, 'route')));
 $rg = $enr(['id' => (int) $gh['id'], 'type' => 'github', 'nom' => 'GitHub', 'url' => "http://127.0.0.1:$pf/github", 'config' => ['comptes' => ['exemple', 'autre-compte'], 'depots' => $depots], 'jeton' => "$ghBon1,$ghBon2"]);
 ok('enregistrée, ses jetons ressaisis', $rg[0] === 200 && tr_jetons_github() === [$ghBon1, $ghBon2] && tr_depots_connus_regles() === $depots
     && tr_depots_comptes() === ['exemple', 'autre-compte'], $rg[2]);
@@ -188,7 +204,9 @@ $rg1 = $enr(['id' => (int) $gh['id'], 'type' => 'github', 'nom' => 'GitHub', 'ur
 ok('… le même serveur, le jeton vide : les deux jetons gardés', $rg1[0] === 200 && tr_jetons_github() === [$ghBon1, $ghBon2], $rg1[2]);
 ok('la liste : ses comptes et ses dépôts, la fin du dernier jeton', ($vue('github')['config']['comptes'] ?? null) === ['exemple', 'autre-compte']
     && count($vue('github')['config']['depots'] ?? []) === 2 && ($vue('github')['fin'] ?? '') === '••••2222', json_encode($vue('github')));
-ok('tester : GET /user par jeton, tous acceptés', ($tester((int) $gh['id'])['ok'] ?? null) === true);
+$n0 = count($ghVus());
+ok('tester : GET /user par jeton, tous acceptés (le faux GitHub a reçu chaque jeton en Bearer)', ($tester((int) $gh['id'])['ok'] ?? null) === true
+    && array_slice($ghVus(), $n0) === [['route' => '/user', 'autorisation' => "Bearer $ghBon1"], ['route' => '/user', 'autorisation' => "Bearer $ghBon2"]]);
 $enr(['id' => (int) $gh['id'], 'type' => 'github', 'nom' => 'GitHub', 'url' => "http://127.0.0.1:$pf/github", 'config' => ['comptes' => ['exemple'], 'depots' => $depots], 'jeton' => "$ghBon1, $ghMauvais"]);
 $tg = $tester((int) $gh['id']);
 ok('… un des jetons refusé : « jeton 2 : clé refusée (401) »', ($tg['ok'] ?? null) === false && ($tg['message'] ?? '') === 'jeton 2 : clé refusée (401)'
@@ -304,6 +322,102 @@ ok('github.vider : les jetons oubliés, la connexion et ses dépôts restent', $
 ok('… un jeton GitHub mal formé, une clé SMSAPI courte : 400', $roue('github.jeton', 'pas-un-jeton')[0] === 400 && $roue('sms.smsapi_cle', 'court')[0] === 400 && tr_cle_sms()[0] === $smsJeton);
 ok('rien en clair dans la base', !preg_match('/ghp_bon|sms-test-jeton|cle-planning|aaaaaaaaaa/', json_encode(tr_tous_brut('SELECT * FROM ai_tro_connexions')) . json_encode(tr_tous_brut('SELECT * FROM ai_tro_reglages'))));
 
+/** Un outil de l'exploitant (bin/<script>) : [code de sortie, sortie et erreurs]. Le jeton sur l'entrée standard. */
+$cli = function (string $script, array $args, string $entree = '') use ($racine): array {
+    $p = proc_open(array_merge([PHP_BINARY, "$racine/bin/$script"], $args), [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $tu);
+    fwrite($tu[0], $entree); fclose($tu[0]);
+    $o = stream_get_contents($tu[1]) . stream_get_contents($tu[2]); fclose($tu[1]); fclose($tu[2]);
+    return [proc_close($p), $o];
+};
+$erreur = fn(array $r) => (string) ($r[1]['erreur'] ?? '');
+
+echo "Les adresses locales ou privées : refusées à l'enregistrement et à l'essai (F1-2)\n";
+$privees = ['127.0.0.1', '127.8.9.10', '10.1.2.3', '172.16.0.1', '172.31.255.255', '192.168.1.1', '169.254.169.254', '169.254.1.1', '100.64.0.1',
+    '100.127.255.255', '0.0.0.0', '255.255.255.255', '224.0.0.1', '198.18.0.1', '::1', '::', 'fe80::1', 'fc00::1', 'fd12:3456::1', '::ffff:127.0.0.1',
+    '::ffff:10.0.0.1', '::ffff:7f00:1', '::127.0.0.1', '::ffff:0:a00:1', '64:ff9b::a00:1', '2002:7f00:1::1', '[::1]', '127.1', '2130706433', 'pas une adresse', ''];
+$publiques = ['8.8.8.8', '1.1.1.1', '140.82.114.5', '100.128.0.1', '100.63.255.255', '172.32.0.1', '2606:4700:4700::1111', '::ffff:8.8.8.8', '2002:808:808::1'];
+$admises = array_values(array_filter($privees, fn($ip) => tr_ip_publique($ip)));
+$rejetees = array_values(array_filter($publiques, fn($ip) => !tr_ip_publique($ip)));
+ok('tr_ip_publique : boucle locale, privé, lien local, métadonnées, CGNAT, local unique, non spécifiée, formes IPv6 qui portent une IPv4 : refusés ; Internet admis',
+    $admises === [] && $rejetees === [], json_encode([$admises, $rejetees]));
+ok('la résolution (A et AAAA ; getaddrinfo, ou son repli sans l\'extension sockets) : localhost et 2130706433 mènent à 127.0.0.1',
+    in_array('127.0.0.1', tr_hote_adresses('localhost'), true) && in_array('127.0.0.1', tr_hote_adresses('localhost', true), true)
+    && tr_hote_adresses('2130706433') === ['127.0.0.1'] && tr_hote_adresses('2130706433', true) === ['127.0.0.1'] && tr_hote_adresses('nulle-part.invalid') === [],
+    json_encode([tr_hote_adresses('localhost'), tr_hote_adresses('localhost', true), tr_hote_adresses('2130706433', true)]));
+ok('… tr_hote_public : un nom qui mène à la boucle locale, refusé ; 127.0.0.1, admis par le drapeau des tests ; un nom introuvable ne mène nulle part',
+    !tr_hote_public('localhost') && !tr_hote_public('2130706433') && tr_hote_public('127.0.0.1') && tr_hote_public('nulle-part.invalid'));
+$idM = (int) $rm[1]['id'];
+$avantM = $lignes(1, 'marketing');
+$refus = [];
+foreach (['https://localhost/api/v1/marketing', 'https://LOCALHOST:8443/api', 'https://10.1.2.3/api', 'https://[::1]/api', 'https://169.254.169.254/latest',
+    'https://[::ffff:127.0.0.1]/api', 'https://100.64.0.1/api', 'https://2130706433/api', 'https://0x7f.1/api', 'https://127.1/api', 'https://017700000001/api'] as $u) {
+    $x = $enr(['id' => $idM, 'type' => 'marketing', 'nom' => 'Marketing', 'url' => $u, 'jeton' => TR_TEST_JETON]);
+    if ($x[0] !== 400 || !str_contains($erreur($x), 'locale ou privée')) $refus[] = "$u → {$x[0]} {$x[2]}";
+}
+ok('l\'écran : un nom qui mène à 127.0.0.1, une adresse IP locale, privée, de lien local, CGNAT, mappée ou abrégée : 400, « locale ou privée », rien de changé',
+    !$refus && $lignes(1, 'marketing') === $avantM, implode(' | ', $refus));
+$x1 = $enr(['id' => $idM, 'type' => 'marketing', 'nom' => 'Marketing', 'url' => 'https://localhost./api', 'jeton' => TR_TEST_JETON]);
+$x2 = $enr(['id' => $idM, 'type' => 'marketing', 'nom' => 'Marketing', 'url' => 'https://exämple.com/api', 'jeton' => TR_TEST_JETON]);
+ok('… un nom écrit autrement que le DNS ne le lit (point final, lettres accentuées : xn--…) : 400', $x1[0] === 400 && $x2[0] === 400 && $lignes(1, 'marketing') === $avantM, $x1[2] . $x2[2]);
+$x = $enr(['id' => (int) $rs[1]['id'], 'type' => 'social', 'nom' => 'Social', 'url' => "http://127.0.0.1:$pf/api/v1/social", 'config' => ['ds_url' => 'https://localhost/ds/'], 'jeton' => TR_TEST_JETON]);
+ok('… une adresse de la config (ds_url) de même', $x[0] === 400 && str_contains($erreur($x), 'locale ou privée'), $x[2]);
+$x = $enr(['type' => 'manuelle', 'nom' => 'Interne', 'url' => 'https://localhost/api']);
+ok('… une API saisie à la main de même, rien d\'écrit', $x[0] === 400 && !in_array('Interne', array_column($lignes(1, 'manuelle'), 'nom'), true), $x[2]);
+$xa = $admin(['op' => 'connexion_tester', 'id' => $idM, 'brouillon' => ['type' => 'marketing', 'url' => 'https://localhost/api/v1/marketing', 'jeton' => '']]);
+$xb = $admin(['op' => 'connexion_tester', 'brouillon' => ['type' => 'marketing', 'url' => 'https://169.254.169.254/latest', 'jeton' => TR_TEST_JETON]]);
+ok('« Tester » une saisie : refusée de même (400, « locale ou privée »), rien d\'essayé', $xa[0] === 400 && $xb[0] === 400
+    && str_contains($erreur($xa), 'locale ou privée') && str_contains($erreur($xb), 'locale ou privée'), $xa[2] . $xb[2]);
+tr_q_brut('UPDATE ai_tro_connexions SET url = ? WHERE id = ?', ['https://localhost/api/v1/marketing', $idM]);
+$tx = $tester($idM);
+ok('« Tester » une connexion dont le nom mène à 127.0.0.1 (modifiée en base) : vérifié à l\'essai, « adresse refusée »', ($tx['ok'] ?? null) === false
+    && ($tx['message'] ?? '') === 'adresse refusée', json_encode($tx));
+tr_q_brut('UPDATE ai_tro_connexions SET url = ? WHERE id = ?', ["http://127.0.0.1:$pf/api/v1/marketing", $idM]);
+$leve = function (callable $f): string { try { $f(); return ''; } catch (InvalidArgumentException $e) { return $e->getMessage(); } };
+ok('l\'adresse de l\'ERP (la roue côté serveur, client-reglage) : de même', str_contains($leve(fn() => tr_reglage_client_poser('erp.url', 'https://localhost/api/v1', true)), 'locale ou privée')
+    && tr_reglage('erp.url') === null);
+[$cc, $oc] = $cli('connexion.php', ['--client=client-1', 'ecrire', 'manuelle', 'https://localhost/api', 'nom=Interne'], "\n");
+[$ce, $oe] = $cli('connexion.php', ['--client=client-1', 'erp', 'https://10.1.2.3/api/v1']);
+ok('bin/connexion.php (ecrire, erp) : refusé, code 1, rien d\'écrit', $cc === 1 && $ce === 1 && str_contains($oc, 'locale ou privée') && str_contains($oe, 'locale ou privée')
+    && !in_array('Interne', array_column($lignes(1, 'manuelle'), 'nom'), true) && tr_reglage('erp.url') === null, "$oc / $oe");
+
+echo "Les adresses de GitHub et de SMSAPI : fixées par le serveur (F1-1)\n";
+$ghL = $lignes(1, 'github')[0];
+$admin(['op' => 'connexion_retirer', 'id' => (int) $ghL['id']]);
+$xe = $enr(['type' => 'github', 'nom' => 'GitHub', 'url' => 'https://evil.example', 'jeton' => '']);
+$ghApres = $lignes(1, 'github')[0];
+ok('le scénario de la revue : GitHub retiré, puis ajouté à https://evil.example sans jeton : 400, la ligne reste retirée, à son adresse',
+    $xe[0] === 400 && str_contains($erreur($xe), 'https://api.github.com') && (int) $ghApres['actif'] === 0 && $ghApres['url'] === $ghL['url'], $xe[2]);
+$refus = [];
+foreach (['github' => ['https://api.github.com.evil.example', 'https://api.github.com:8443', 'https://api.github.com/autre', 'http://api.github.com', 'https://github.exemple.com/api/v3'],
+    'smsapi' => ['https://evil.example', 'https://api.smsapi.com.evil.example', 'https://api.smsapi.com/autre', 'https://api.smsapi.io']] as $type => $adresses)
+    foreach ($adresses as $u) {
+        $x = $enr(['type' => $type, 'nom' => TR_CONNEXION_DEFAUTS[$type][0], 'url' => $u, 'jeton' => $type === 'github' ? $ghBon1 : $smsJeton]);
+        if ($x[0] !== 400 || !str_contains($erreur($x), $type === 'github' ? 'https://api.github.com' : 'https://api.smsapi.com')) $refus[] = "$type $u → {$x[0]} {$x[2]}";
+    }
+ok('l\'écran : toute autre adresse (GitHub Enterprise compris) : 400, l\'adresse permise dite', !$refus, implode(' | ', $refus));
+$xt = $admin(['op' => 'connexion_tester', 'brouillon' => ['type' => 'github', 'url' => 'https://evil.example', 'jeton' => $ghBon1]]);
+$xs = $admin(['op' => 'connexion_tester', 'brouillon' => ['type' => 'smsapi', 'url' => 'https://evil.example', 'jeton' => $smsJeton]]);
+ok('« Tester » une saisie GitHub ou SMSAPI ailleurs : 400', $xt[0] === 400 && $xs[0] === 400 && str_contains($erreur($xt), 'https://api.github.com'), $xt[2] . $xs[2]);
+[$cc, $oc] = $cli('connexion.php', ['--client=client-1', 'ecrire', 'github', 'https://evil.example'], "$ghBon1\n");
+ok('bin/connexion.php : GitHub ailleurs refusé (code 1), rien d\'écrit', $cc === 1 && str_contains($oc, 'https://api.github.com') && $lignes(1, 'github')[0]['url'] === $ghL['url'], $oc);
+$xg = $enr(['type' => 'github', 'nom' => 'GitHub', 'url' => 'https://api.github.com/', 'jeton' => $ghBon1]);
+$xp = $enr(['type' => 'smsapi', 'nom' => 'SMSAPI', 'url' => 'https://api.smsapi.pl', 'jeton' => $smsJeton]);
+ok('les adresses permises : https://api.github.com, https://api.smsapi.pl (une plateforme de SMSAPI)', $xg[0] === 200 && $xp[0] === 200
+    && $lignes(1, 'github')[0]['url'] === 'https://api.github.com' && $lignes(1, 'smsapi')[0]['url'] === 'https://api.smsapi.pl', $xg[2] . $xp[2]);
+tr_q_brut("UPDATE ai_tro_connexions SET url = 'https://evil.example' WHERE client_id = 1 AND type IN ('github', 'smsapi')");
+ok('une adresse d\'ailleurs posée en base (hors de l\'outil) : la connexion compte comme absente, rien ne part vers elle',
+    tr_connexion('github') === null && tr_gh_base() === 'https://api.github.com' && tr_connexion('smsapi') === null
+    && !in_array('https://evil.example', tr_sms_plateformes(), true), json_encode(tr_sms_plateformes()));
+[$cr] = $roue('github.jeton', $ghBon2);
+ok('… la roue : le jeton GitHub collé va à https://api.github.com, jamais à l\'adresse d\'ailleurs', $cr === 200 && $lignes(1, 'github')[0]['url'] === 'https://api.github.com'
+    && tr_gh_base() === 'https://api.github.com' && tr_jetons_github() === [$ghBon2]);
+[$cp, $op] = $cli('plateforme.php', ['client-reglage', 'client-1', 'sms.smsapi_cle'], "$smsJeton\n");
+ok('… bin/plateforme.php client-reglage : la clé SMSAPI va à une plateforme de SMSAPI, jamais à l\'adresse d\'ailleurs', $cp === 0
+    && in_array($lignes(1, 'smsapi')[0]['url'], TR_SMS_PLATEFORMES, true) && tr_cle_sms()[0] === $smsJeton, $op);
+tr_reglage_ecrire('sms.plateforme', 'https://evil.example');
+ok('… et sms.plateforme d\'ailleurs (posé en base) n\'est jamais essayé', !in_array('https://evil.example', tr_sms_plateformes(), true), json_encode(tr_sms_plateformes()));
+tr_reglage_ecrire('sms.plateforme', null);
+
 echo "L'écran (admin/index.html, admin.js, admin.css) et ses textes\n";
 $lire = fn(string $f) => (string) file_get_contents("$racine/public/$f");
 $js = $lire('admin/admin.js'); $html = $lire('admin/index.html'); $css = $lire('admin/admin.css');
@@ -320,6 +434,25 @@ exec('php ' . escapeshellarg("$racine/bin/textes.php") . ' --verifier 2>&1', $so
 ok('tous les textes traduits (pl, en, nl), les .json à jour', $code === 0, implode("\n", array_slice($sortie, 0, 15)));
 ok('les messages d\'essai traduits', tr_t('clé refusée (401)') === 'clé refusée (401)' && is_string((require "$racine/lang/pl.php")['clé refusée (401)'] ?? null)
     && is_string((require "$racine/lang/nl.php")['rien à essayer sans paramètre'] ?? null) && is_string((require "$racine/lang/en.php")['Arrive avec le protocole TF Buddy'] ?? null));
+
+echo "Sans TROOPER_API_HOTES_TEST (la production) : ni http://, ni 127.0.0.1 (F1-2)\n";
+putenv('TROOPER_API_HOTES_TEST');
+ok('tr_url_permise : http:// et https:// vers 127.0.0.1 refusés ; une connexion enregistrée vers 127.0.0.1 compte comme absente',
+    !tr_url_permise("http://127.0.0.1:$pf/x") && !tr_url_permise("https://127.0.0.1:$pf/x") && !tr_hote_public('127.0.0.1')
+    && tr_connexion('cockpit') === null && tr_connexion('landing') === null);
+ok('… enregistrer, essayer une saisie, poser l\'adresse de l\'ERP : refusés', $leve(fn() => tr_connexion_enregistrer_saisie(['type' => 'landing', 'nom' => 'Site Landing', 'url' => "http://127.0.0.1:$pk/landing"])) !== ''
+    && $leve(fn() => tr_connexion_essayer_saisie(['type' => 'landing', 'url' => "https://127.0.0.1:$pk/landing"], null)) !== ''
+    && $leve(fn() => tr_reglage_client_poser('erp.url', "http://127.0.0.1:$pk/api/v1", true)) !== '');
+[$cc, $oc] = $cli('connexion.php', ['--client=client-1', 'ecrire', 'landing', "http://127.0.0.1:$pk/landing"], "\n");
+ok('… bin/connexion.php : refusé (code 1)', $cc === 1, $oc);
+tr_test_arreter($site);
+tr_test_serveur("$racine/public", $ps, $tmp);
+$avantL = $lignes(1, 'landing');
+$xa = $admin(['op' => 'connexion_enregistrer', 'type' => 'landing', 'nom' => 'Site Landing', 'url' => "http://127.0.0.1:$pk/landing", 'jeton' => $jetonCockpit]);
+$xb = $admin(['op' => 'connexion_tester', 'brouillon' => ['type' => 'landing', 'url' => "http://127.0.0.1:$pk/landing", 'jeton' => $jetonCockpit]]);
+$xc = $admin(['op' => 'connexion_tester', 'brouillon' => ['type' => 'github', 'url' => "http://127.0.0.1:$pf/github", 'jeton' => '']]);
+ok('… le site sans le drapeau : enregistrer et « Tester » une saisie vers 127.0.0.1 (GitHub compris) : 400, rien de changé',
+    $xa[0] === 400 && $xb[0] === 400 && $xc[0] === 400 && $lignes(1, 'landing') === $avantL, $xa[2] . $xb[2] . $xc[2]);
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);

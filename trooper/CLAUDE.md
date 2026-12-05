@@ -20,8 +20,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   `requetes_client`, `sans_cockpit`, `schema_clients`, `secrets`, `theme`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'`
   (un faux serveur resté d'un test arrêté) ; chaque test a ses ports (de 18900 à 18999), jamais ceux d'un autre.
   - `tests/outils_test.php` (pas un test : chaque test le charge) : `tr_test_config($nom)` (dossier temporaire,
-    configuration SQLite, `TROOPER_CONFIG`, sans synchro ni clé de l'environnement ; crée le client 1 et le fixe, garde
-    stricte comme en ligne ; `tr_test_config($nom, false)` : sans client), `tr_test_serveur($script, $port,
+    configuration SQLite, `TROOPER_CONFIG`, sans synchro ni clé de l'environnement, `TROOPER_API_HOTES_TEST=127.0.0.1`
+    pour les faux serveurs ; crée le client 1 et le fixe, garde stricte comme en ligne ; `tr_test_config($nom, false)` : sans client), `tr_test_serveur($script, $port,
     $dossier, $racine)` (un faux serveur `php -S` — un dossier servi, un script routeur, ou un routeur devant le dossier
     `$racine` —, arrêté à la fin ; un port déjà pris arrête le test en le disant), `tr_test_arreter_serveurs()` (tous
     les faux serveurs lancés, arrêtés tout de suite : leurs ports libres pour une seconde passe),
@@ -231,10 +231,22 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   `social` avec `ds_url`, `landing` ; `TR_CONNEXION_TYPES`), adresse de base et jeton réservé à Trooper chiffré (`tr1:`),
   `src/connexions.php`. Un seul client : `tr_service($type, …)` (type `formation` = la connexion du cockpit à son
   `url_formation`), en-tête `X-Trooper-Jeton`, `User-Agent: trooper`, sans redirection ; jamais de cookie du siège.
-  Adresses : `https://`, ou `http://` vers 127.0.0.1 / localhost (tests), sans identifiants ni paramètres
-  (`tr_url_permise`, `tr_connexion_url_valable`), vérifiées à l'enregistrement, à CHAQUE LECTURE (`tr_connexion` : une
-  ligne modifiée en base hors de l'outil vaut une connexion absente ; une `url_formation` ou un `ds_url` qui ne vaut
-  plus est ignoré ; `tr_connexions_liste` le dit, `permise`) et à l'appel. Le jeton : 16 caractères au moins, ASCII
+  Adresses : `https://` seulement, sans identifiants ni paramètres, vers un nom ASCII sans point final (un nom accentué
+  s'écrit `xn--…`) ou une adresse IP publique ; jamais une forme numérique abrégée (`127.1`, `0x7f.1`, `2130706433`)
+  (`tr_url_permise`, `tr_hote_refus`, `tr_connexion_url_valable`), vérifiées à l'enregistrement, à CHAQUE LECTURE
+  (`tr_connexion` : une ligne modifiée en base hors de l'outil vaut une connexion absente ; une `url_formation` ou un
+  `ds_url` qui ne vaut plus est ignoré ; `tr_connexions_liste` le dit, `permise`) et à l'appel. Jamais une adresse
+  locale ou privée (revue de la Task 1 du lot 4, F1-2) : `tr_ip_publique($ip)` refuse la boucle locale, les réseaux
+  privés, le lien local (dont 169.254.169.254), le CGNAT 100.64/10, la non spécifiée, le local unique et le lien local
+  IPv6, `::1`, les formes IPv6 qui portent une IPv4 (mappée, compatible, NAT64, 6to4) jugées sur elle
+  (`TR_RESEAUX_NON_PUBLICS`) ; chaque adresse d'un nom (A et AAAA, `tr_hote_adresses` : getaddrinfo, ou sans
+  l'extension sockets gethostbynamel, les AAAA du DNS et `/etc/hosts`) doit l'être (`tr_hote_public`), vérifié à
+  l'enregistrement et à l'essai d'une adresse (`tr_connexion_url_publique` : l'écran, la roue, `bin/connexion.php`, les
+  adresses de la config, `erp.url`) et à chaque lecture d'un essai (`tr_connexion_get`) ; refus 400 « … mène à une
+  adresse locale ou privée, pas à Internet ». Un nom introuvable ne mène nulle part : admis. L'appel (`tr_service`)
+  n'épingle pas encore l'adresse vérifiée (prévu plus tard). En test seulement, `TROOPER_API_HOTES_TEST` (des hôtes
+  séparés par des virgules ; `tr_test_config` y met `127.0.0.1`) admet un hôte en `http://`, sans vérification, et
+  comme adresse de GitHub ou de SMSAPI (les faux serveurs) ; jamais posé en production. Le jeton : 16 caractères au moins, ASCII
   imprimable, sans espace ni retour à la ligne (`tr_connexion_jeton_verifier`), refusé sans être répété. Un outil n'existe que si sa connexion est là (`tr_a_connexion`) ; sans elle : « pas de
   connexion au cockpit pour ce compte » ; une question d'un poste ou un contrôle automatique sans la sienne n'appelle
   rien : « pas de connexion « social » » se montre, rien au journal (`tr_ctrl_sans_connexion`, lot 3, tâche 7) ; un 401 ou un 403 se dit « connexion … refusée » (`tr_service_resultat` pour
@@ -248,10 +260,18 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   `docs/maquettes/lot4/connexions-1` à `3`, validées par le PDG le 05/12/2026 ; captures `docs/captures/lot4/`)** :
   `TR_CONNEXION_TYPES` complet : le groupe (`cockpit` + `url_formation`, `marketing`, `social` + `ds_url`, `landing`),
   `github` (`comptes`, `depots` : la forme `depots.connus` du lot 2, `tr_depots_valider` ; ses jetons dans le secret,
-  séparés par des virgules ; adresse par défaut `https://api.github.com`, jeton facultatif), `smsapi` (`expediteur`,
-  `pays` ; le jeton dans le secret ; par défaut `https://api.smsapi.com`), `manuelle` (plusieurs par client, chacune son
+  séparés par des virgules ; adresse `https://api.github.com` seulement, GitHub Enterprise non pris en charge, jeton
+  facultatif), `smsapi` (`expediteur`, `pays` ; le jeton dans le secret ; adresse : une plateforme de SMSAPI,
+  `TR_SMS_PLATEFORMES`, par défaut `https://api.smsapi.com`), `manuelle` (plusieurs par client, chacune son
   nom : index unique `(client_id, type, nom)` ; la Task 3 les remplit), `tfbuddy` (réservé, `TR_CONNEXION_RESERVEES` :
-  jamais enregistrable, 400 « Arrive avec le protocole TF Buddy »). Une seule connexion des autres types. Le secret
+  jamais enregistrable, 400 « Arrive avec le protocole TF Buddy »). Une seule connexion des autres types. Les adresses
+  de GitHub et de SMSAPI sont fixées par le serveur (revue de la Task 1, F1-1 : la roue y envoie des clés sans montrer
+  l'adresse) : `tr_connexion_adresses_fixes`, `tr_connexion_adresse_admise` ; une autre adresse : 400 « adresse refusée
+  pour GitHub : https://api.github.com seulement », à l'enregistrement (l'écran, `bin/connexion.php`), à l'essai d'une
+  saisie, et à la lecture (une ligne modifiée en base : la connexion compte comme absente ; `tr_connexion_poser`, la
+  roue et `client-reglage`, la remet à l'adresse par défaut) ; le passage de schéma n'en écrit jamais d'autre
+  (`sms.plateforme` repris seulement s'il est une plateforme de SMSAPI), `tr_sms_plateformes` n'en essaie jamais
+  d'autre. L'écran garde ses champs : le serveur est la garde. Le secret
   gardé (jeton vide) ne suit pas une adresse vers un autre serveur (schéma, hôte et port) : 400, la clé est à
   ressaisir ; un essai d'une saisie vers un autre serveur part sans elle (seul `bin/connexion.php`, l'exploitant, l'y
   laisse suivre). `tr_connexion_tester($id)` → `['ok', 'message']` : cockpit `GET /stores`, Marketing `GET /session` (refusé :

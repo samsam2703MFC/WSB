@@ -13,10 +13,15 @@
 //    tfbuddy                    réservé : jamais enregistré, l'écran dit « Arrive avec le protocole TF Buddy ».
 //  Une seule connexion de chaque type, sauf manuelle (index unique (client_id, type, nom)).
 //  Un seul client HTTP pour les applications du groupe, tr_service : l'en-tête X-Trooper-Jeton, jamais de cookie ni
-//  d'autre identité, jamais de redirection suivie. HTTPS seulement ; http:// admis vers 127.0.0.1 et localhost (les
-//  tests), jamais d'identifiants dans l'adresse. Un secret ne sort jamais : ni journal, ni erreur, ni réponse à Claude
-//  ou au navigateur ; l'écran n'en voit que les 4 derniers caractères. Une clé ne suit pas une adresse vers un autre
-//  serveur sans être ressaisie (sinon une session pourrait l'envoyer chez elle, par « Tester »).
+//  d'autre identité, jamais de redirection suivie. HTTPS seulement, jamais d'identifiants dans l'adresse, jamais une
+//  adresse locale ou privée : une adresse IP écrite doit être publique (tr_ip_publique) ; un nom, chacune de ses adresses
+//  (A et AAAA), vérifiées à l'enregistrement (l'écran, la roue, bin/connexion.php) et à l'essai (« Tester »). En test
+//  seulement, TROOPER_API_HOTES_TEST (des hôtes séparés par des virgules : tr_test_config y met 127.0.0.1) admet un hôte
+//  en http:// et sans vérification : les faux serveurs. GitHub et SMSAPI ont leur adresse fixée par le serveur
+//  (https://api.github.com ; les plateformes de SMSAPI) : une session volée ne leur donne pas une autre adresse où la
+//  roue enverrait la clé. Un secret ne sort jamais : ni journal, ni erreur, ni réponse à Claude ou au navigateur ;
+//  l'écran n'en voit que les 4 derniers caractères. Une clé ne suit pas une adresse vers un autre serveur sans être
+//  ressaisie (sinon une session pourrait l'envoyer chez elle, par « Tester »).
 //  Saisie : l'écran « Connexions » du back office (public/api/admin.php), ou sur le serveur, php bin/connexion.php.
 // ============================================================================
 declare(strict_types=1);
@@ -48,25 +53,165 @@ const TR_ACTIONS_CONNEXION = ['sms' => 'smsapi', 'pull_request' => 'github', 'fa
 const TR_CONNEXION_NOMS = ['cockpit' => 'au cockpit', 'formation' => 'à la Formation du cockpit', 'marketing' => 'au Marketing',
     'social' => 'au Social', 'landing' => 'au site Landing', 'github' => 'à GitHub', 'smsapi' => 'à SMSAPI'];
 
-/** Une adresse permise : https://, ou http:// vers 127.0.0.1 / localhost ; jamais d'identifiants, d'espace ni de \. */
-function tr_url_permise(string $url): bool {
-    if ($url === '' || preg_match('/[\x00-\x20\x7f\\\\]/', $url)) return false;
+/** Les réseaux qui ne sont pas Internet : boucle locale, réseaux privés, lien local (dont les métadonnées des nuages,
+ *  169.254.169.254), CGNAT (100.64/10), non spécifiée, documentation, essais, multidiffusion, réservés ; en IPv6 : ::, ::1,
+ *  local unique (fc00::/7), lien local (fe80::/10), site local, Teredo, documentation, NAT64 local, multidiffusion. */
+const TR_RESEAUX_NON_PUBLICS = ['0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16', '172.16.0.0/12', '192.0.0.0/24',
+    '192.0.2.0/24', '192.88.99.0/24', '192.168.0.0/16', '198.18.0.0/15', '198.51.100.0/24', '203.0.113.0/24', '224.0.0.0/4', '240.0.0.0/4',
+    '::/128', '::1/128', '64:ff9b:1::/48', '100::/64', '2001::/32', '2001:db8::/32', 'fc00::/7', 'fe80::/10', 'fec0::/10', 'ff00::/8'];
+
+/** Une adresse binaire (inet_pton) dans un réseau « adresse/longueur » de même famille. */
+function tr_ip_dans(string $bin, string $reseau): bool {
+    [$ip, $n] = explode('/', $reseau, 2);
+    $r = inet_pton($ip); $n = (int) $n;
+    if ($r === false || strlen($r) !== strlen($bin)) return false;
+    $o = intdiv($n, 8); $reste = $n % 8;
+    if (substr($bin, 0, $o) !== substr($r, 0, $o)) return false;
+    $masque = (0xff << (8 - $reste)) & 0xff;
+    return $reste === 0 || (ord($bin[$o]) & $masque) === (ord($r[$o]) & $masque);
+}
+
+/**
+ * Une adresse IP publique (Internet) : ni boucle locale, ni réseau privé, ni lien local (métadonnées comprises), ni CGNAT,
+ * ni non spécifiée, ni les autres réseaux de TR_RESEAUX_NON_PUBLICS. Une forme IPv6 qui porte une IPv4 (mappée
+ * ::ffff:a.b.c.d, compatible ::a.b.c.d, traduite ::ffff:0:a.b.c.d, NAT64 64:ff9b::a.b.c.d, 6to4 2002:aabb:ccdd::) est
+ * jugée sur cette IPv4. Entre crochets admis ([::1]). Ce qui n'est pas une adresse IP écrite en entier (127.1) : false.
+ */
+function tr_ip_publique(string $ip): bool {
+    $ip = trim($ip);
+    if (str_starts_with($ip, '[') && str_ends_with($ip, ']')) $ip = substr($ip, 1, -1);
+    if (filter_var($ip, FILTER_VALIDATE_IP) === false || ($b = inet_pton($ip)) === false) return false;
+    if (strlen($b) === 16) {
+        $zeros = str_repeat("\0", 8);
+        foreach (["$zeros\0\0\xff\xff", "$zeros\0\0\0\0", "$zeros\xff\xff\0\0", "\x00\x64\xff\x9b$zeros"] as $prefixe)
+            if (str_starts_with($b, $prefixe)) return tr_ip_publique((string) inet_ntop(substr($b, 12)));
+        if (str_starts_with($b, "\x20\x02")) return tr_ip_publique((string) inet_ntop(substr($b, 2, 4)));
+    }
+    foreach (TR_RESEAUX_NON_PUBLICS as $r) if (tr_ip_dans($b, $r)) return false;
+    return true;
+}
+
+/** Les hôtes admis par TROOPER_API_HOTES_TEST (les tests seulement : des hôtes séparés par des virgules, 127.0.0.1 pour
+ *  les faux serveurs) : http:// permis, et aucune vérification d'adresse. Jamais posé en production. */
+function tr_hote_admis_test(string $hote): bool {
+    $h = strtolower(trim($hote, " []"));
+    $admis = array_filter(array_map(fn($x) => strtolower(trim($x, " []")), explode(',', (string) getenv('TROOPER_API_HOTES_TEST'))));
+    return $h !== '' && in_array($h, $admis, true);
+}
+
+/**
+ * Pourquoi un hôte écrit dans une adresse est refusé, sans résolution : 'forme' (pas un nom en lettres ASCII, chiffres,
+ * tirets, sans point final : un nom accentué s'écrit xn--…), 'locale' (une adresse IP qui n'est pas publique, ou une forme
+ * numérique abrégée que curl lit comme une adresse : 127.1, 0x7f.1, 2130706433, 017700000001) ; null : rien à redire.
+ * Le nom lui-même (localhost compris) est jugé par ses adresses, tr_hote_public.
+ */
+function tr_hote_refus(string $hote): ?string {
+    $h = strtolower($hote);
+    $nu = str_starts_with($h, '[') && str_ends_with($h, ']') ? substr($h, 1, -1) : $h;
+    if (filter_var($nu, FILTER_VALIDATE_IP) !== false) return ($nu !== $h) === str_contains($nu, ':') && tr_ip_publique($nu) ? null : 'locale';
+    if (!preg_match('/^[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?(?:\.[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?)*$/D', $h)) return 'forme';
+    return preg_match('/^(?:(?:0x[0-9a-f]*|[0-9]+)\.)*(?:0x[0-9a-f]*|[0-9]+)$/D', $h) ? 'locale' : null;
+}
+
+/** La forme d'une adresse : [schéma, hôte en minuscules], ou null (pas http(s), pas d'hôte, des identifiants, un
+ *  espace, un caractère de contrôle ou un \). */
+function tr_url_forme(string $url): ?array {
+    if ($url === '' || preg_match('/[\x00-\x20\x7f\\\\]/', $url)) return null;
     $p = parse_url($url);
-    if (!is_array($p) || empty($p['scheme']) || empty($p['host']) || isset($p['user']) || isset($p['pass'])) return false;
-    $s = strtolower((string) $p['scheme']); $h = strtolower((string) $p['host']);
-    if ($s === 'https') return true;
-    return $s === 'http' && in_array($h, ['127.0.0.1', 'localhost'], true);
+    if (!is_array($p) || empty($p['scheme']) || empty($p['host']) || isset($p['user']) || isset($p['pass'])) return null;
+    $s = strtolower((string) $p['scheme']);
+    return in_array($s, ['https', 'http'], true) ? [$s, strtolower((string) $p['host'])] : null;
+}
+
+/** Une adresse permise, sans résolution (vérifiée aussi à chaque lecture) : https://, vers un nom bien écrit ou une
+ *  adresse IP publique (tr_hote_refus) ; un hôte admis par TROOPER_API_HOTES_TEST (les tests) aussi en http://. */
+function tr_url_permise(string $url): bool {
+    $f = tr_url_forme($url);
+    if ($f === null) return false;
+    if (tr_hote_admis_test($f[1])) return true;
+    return $f[0] === 'https' && tr_hote_refus($f[1]) === null;
+}
+
+/**
+ * Les adresses d'un hôte (A et AAAA), comme curl les trouvera : getaddrinfo (l'extension sockets : le fichier hosts,
+ * le DNS, les domaines de recherche) ; sans elle ($repli, aussi pour les tests), gethostbynamel (IPv4), les AAAA du DNS
+ * et les lignes du fichier /etc/hosts. Une adresse IP écrite : elle-même. [] : un hôte introuvable.
+ */
+function tr_hote_adresses(string $hote, bool $repli = false): array {
+    $h = strtolower(trim($hote));
+    if (str_starts_with($h, '[') && str_ends_with($h, ']')) $h = substr($h, 1, -1);
+    if ($h === '') return [];
+    if (filter_var($h, FILTER_VALIDATE_IP) !== false) return [$h];
+    $ips = [];
+    if (!$repli && function_exists('socket_addrinfo_lookup')) {
+        foreach (@socket_addrinfo_lookup($h, null, ['ai_socktype' => SOCK_STREAM]) ?: [] as $ai) {
+            $a = socket_addrinfo_explain($ai)['ai_addr'] ?? [];
+            $ips[] = (string) ($a['sin_addr'] ?? $a['sin6_addr'] ?? '');
+        }
+    } else {
+        $ips = gethostbynamel($h) ?: [];
+        foreach (@dns_get_record($h, DNS_AAAA) ?: [] as $r) $ips[] = (string) ($r['ipv6'] ?? '');
+        foreach (@file('/etc/hosts', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $l) {
+            $m = preg_split('/\s+/', trim(explode('#', $l, 2)[0])) ?: [];
+            if (count($m) > 1 && in_array($h, array_map('strtolower', array_slice($m, 1)), true)) $ips[] = $m[0];
+        }
+    }
+    return array_values(array_unique(array_filter($ips, fn($x) => $x !== '')));
+}
+
+/** Un hôte qui ne mène qu'à Internet : chacune de ses adresses (tr_hote_adresses) publique (tr_ip_publique). Un hôte
+ *  admis par TROOPER_API_HOTES_TEST : oui, sans résolution. Un hôte introuvable ne mène nulle part : oui (curl ne le
+ *  trouvera pas davantage ; un DNS qui change ensuite relève de l'appel, tr_service, qui n'épingle pas encore l'adresse). */
+function tr_hote_public(string $hote): bool {
+    if (tr_hote_admis_test($hote)) return true;
+    foreach (tr_hote_adresses($hote) as $ip) if (!tr_ip_publique($ip)) return false;
+    return true;
 }
 
 /** Une adresse de base valable : permise, sans paramètres ni ancre. Vérifiée à l'enregistrement ET à chaque lecture. */
 function tr_connexion_url_valable(string $url): bool { return tr_url_permise($url) && !preg_match('/[?#]/', $url); }
 
-/** Une adresse de base à enregistrer : valable, sans / final. Lève InvalidArgumentException. */
+/** Une adresse de base à enregistrer : valable, sans / final. Lève InvalidArgumentException (400), « locale ou
+ *  privée » pour une adresse IP qui n'est pas publique. Sans résolution : tr_connexion_url_publique la complète. */
 function tr_connexion_url(string $url, string $quoi): string {
     $url = rtrim(trim($url), '/');
-    if (!tr_connexion_url_valable($url))
-        throw new InvalidArgumentException(tr_t('%s refusée : https://…, ou http:// vers 127.0.0.1 ou localhost, sans identifiants ni paramètres', $quoi));
-    return $url;
+    if (tr_connexion_url_valable($url)) return $url;
+    $f = tr_url_forme($url);
+    if ($f !== null && $f[0] === 'https' && !preg_match('/[?#]/', $url) && tr_hote_refus($f[1]) === 'locale')
+        throw new InvalidArgumentException(tr_t('%s refusée : elle mène à une adresse locale ou privée, pas à Internet', $quoi), 400);
+    throw new InvalidArgumentException(tr_t('%s refusée : https://… seulement, sans identifiants ni paramètres', $quoi), 400);
+}
+
+/** Les adresses connues d'avance, sûres sans résolution : celle de GitHub, les plateformes de SMSAPI. */
+function tr_adresses_connues(): array { return [TR_GH, ...TR_SMS_PLATEFORMES]; }
+
+/** Une adresse saisie (l'écran, la roue, bin/connexion.php) ou essayée : chacune des adresses de son hôte publique
+ *  (tr_hote_public). Lève InvalidArgumentException (400) sinon. La connexion n'est pas encore épinglée à l'adresse
+ *  vérifiée : à l'appel (tr_service), le DNS est relu (prévu plus tard). */
+function tr_connexion_url_publique(string $url, string $quoi): void {
+    if (in_array(strtolower(rtrim($url, '/')), tr_adresses_connues(), true)) return;
+    if (!tr_hote_public((string) parse_url($url, PHP_URL_HOST)))
+        throw new InvalidArgumentException(tr_t('%s refusée : elle mène à une adresse locale ou privée, pas à Internet', $quoi), 400);
+}
+
+/** Les adresses permises d'un type dont l'adresse est fixée par le serveur : GitHub, https://api.github.com seulement
+ *  (GitHub Enterprise n'est pas pris en charge) ; SMSAPI, ses plateformes (TR_SMS_PLATEFORMES) ; null : une adresse
+ *  libre. La roue y envoie des clés sans montrer l'adresse : nulle autre n'est admise. */
+function tr_connexion_adresses_fixes(string $type): ?array {
+    return match ($type) { 'github' => [TR_GH], 'smsapi' => TR_SMS_PLATEFORMES, default => null };
+}
+
+/** L'adresse admise pour ce type : libre, ou l'une de ses adresses fixes (un hôte admis par TROOPER_API_HOTES_TEST
+ *  aussi : les faux GitHub et SMSAPI des tests). Vérifiée à l'enregistrement, à l'essai ET à chaque lecture. */
+function tr_connexion_adresse_admise(string $type, string $url): bool {
+    $fixes = tr_connexion_adresses_fixes($type);
+    return $fixes === null || in_array(strtolower(rtrim($url, '/')), $fixes, true) || tr_hote_admis_test((string) parse_url($url, PHP_URL_HOST));
+}
+
+/** Refuse (400) une adresse qui n'est pas admise pour ce type, en disant celles qui le sont. */
+function tr_connexion_adresse_verifier(string $type, string $url): void {
+    if (!tr_connexion_adresse_admise($type, $url))
+        throw new InvalidArgumentException(tr_t('adresse refusée pour %s : %s seulement', TR_CONNEXION_DEFAUTS[$type][0], implode(', ', (array) tr_connexion_adresses_fixes($type))), 400);
 }
 
 /** Le jeton de Trooper : 16 caractères au moins, ASCII imprimable, sans espace ni retour à la ligne (il part dans un
@@ -172,8 +317,8 @@ function tr_connexion_hote(string $url): string {
  * changée) rend 'jeton' => '' : l'application répond alors son 401, jamais d'exception ici. Un type qu'un client a
  * plusieurs fois (manuelle) ou réservé (tfbuddy) n'a pas de connexion par son type : null.
  * Les adresses sont revérifiées à la lecture (une ligne modifiée en base, hors tr_connexion_ecrire) : une adresse de
- * base qui ne serait plus valable rend la connexion absente (null) ; une valeur de config qui ne le serait plus est
- * ignorée.
+ * base qui ne serait plus valable, ou que son type n'admet pas (GitHub, SMSAPI : tr_connexion_adresse_admise), rend la
+ * connexion absente (null) ; une valeur de config qui ne le serait plus est ignorée.
  */
 function tr_connexion(string $type): ?array {
     if ($type === 'formation') {
@@ -183,7 +328,7 @@ function tr_connexion(string $type): ?array {
     }
     if (!isset(TR_CONNEXION_TYPES[$type]) || in_array($type, TR_CONNEXION_PLUSIEURS, true) || in_array($type, TR_CONNEXION_RESERVEES, true)) return null;
     $r = tr_un('SELECT url, config, secret, actif FROM ai_tro_connexions WHERE client_id = ? AND type = ? ORDER BY id LIMIT 1', [tr_client(), $type]);
-    if ($r === null || !(int) $r['actif'] || !tr_connexion_url_valable((string) $r['url'])) return null;
+    if ($r === null || !(int) $r['actif'] || !tr_connexion_url_valable((string) $r['url']) || !tr_connexion_adresse_admise($type, (string) $r['url'])) return null;
     return ['url' => rtrim((string) $r['url'], '/'), 'jeton' => tr_dechiffrer((string) $r['secret'])] + tr_connexion_config_lue($type, $r['config']);
 }
 
@@ -201,8 +346,9 @@ function tr_connexion_ligne(int $id): ?array {
  * à ressaisir (refus), sauf $cleAilleurs (bin/connexion.php : l'exploitant, sur le serveur, qui voit déjà tout).
  * $nom : le nom à l'écran (le défaut du type s'il est vide ; obligatoire pour une API saisie). $id : la connexion à
  * modifier (du client courant, du même type) ; sans lui, celle du type (une seule par type), ou celle de ce nom
- * (manuelle). Un type réservé (tfbuddy) : refusé, code 400. Le dernier essai s'efface quand l'adresse ou le secret
- * changent, ou quand la connexion revient.
+ * (manuelle). Un type réservé (tfbuddy) : refusé, code 400. L'adresse : admise pour le type (GitHub, SMSAPI : leurs
+ * adresses fixes), et elle comme celles de la config ne mènent qu'à Internet (tr_connexion_url_publique) ; sinon 400.
+ * Le dernier essai s'efface quand l'adresse ou le secret changent, ou quand la connexion revient.
  */
 function tr_connexion_ecrire(string $type, string $url, array $config = [], ?string $jeton = null, ?string $nom = null, ?int $id = null, bool $cleAilleurs = false): int {
     if (in_array($type, TR_CONNEXION_RESERVEES, true)) throw new InvalidArgumentException(tr_t('Arrive avec le protocole TF Buddy'), 400);
@@ -224,8 +370,12 @@ function tr_connexion_ecrire(string $type, string $url, array $config = [], ?str
     if ($nom === '') $nom = (string) ($ligne['nom'] ?? '') ?: TR_CONNEXION_DEFAUTS[$type][0];
     if ($plusieurs && $ligne !== null && tr_un('SELECT id FROM ai_tro_connexions WHERE client_id = ? AND type = ? AND nom = ? AND id <> ?', [tr_client(), $type, $nom, (int) $ligne['id']]))
         throw new InvalidArgumentException(tr_t('une autre connexion porte déjà ce nom'));
-    $url = tr_connexion_url(trim($url) === '' ? TR_CONNEXION_DEFAUTS[$type][1] : $url, tr_t('adresse'));
+    $url = trim($url) === '' ? TR_CONNEXION_DEFAUTS[$type][1] : trim($url);
+    tr_connexion_adresse_verifier($type, $url);
+    $url = tr_connexion_url($url, tr_t('adresse'));
+    tr_connexion_url_publique($url, tr_t('adresse'));
     $cfg = tr_connexion_config_valider($type, $config);
+    foreach (TR_CONNEXION_ADRESSES as $k) if (isset($cfg[$k])) tr_connexion_url_publique((string) $cfg[$k], $k);
     if ($jeton !== null && trim($jeton) !== '') $jeton = tr_connexion_secret($type, $jeton);
     elseif ($jeton !== null) $jeton = '';
     $ancien = (string) ($ligne['secret'] ?? '');
@@ -243,15 +393,17 @@ function tr_connexion_ecrire(string $type, string $url, array $config = [], ?str
  * Pose une partie d'une connexion d'un type (une seule par type) : la roue de l'appli et bin/plateforme.php
  * client-reglage (src/client.php) y rangent le jeton SMSAPI, l'expéditeur, le pays, les jetons GitHub, les dépôts
  * connus. $config : les clés à changer (null ou vide : la clé s'efface), le reste gardé ; $jeton comme
- * tr_connexion_ecrire. La connexion est créée si elle manque (à l'adresse par défaut du type), et active ; rend son
- * numéro (0 : rien à poser, aucune connexion créée).
+ * tr_connexion_ecrire. La connexion est créée si elle manque (à l'adresse par défaut du type), et active ; une adresse
+ * en base que le type n'admet plus est remplacée par l'adresse par défaut (la clé collée dans la roue ne part jamais
+ * ailleurs). Rend son numéro (0 : rien à poser, aucune connexion créée).
  */
 function tr_connexion_poser(string $type, array $config = [], ?string $jeton = null): int {
     $r = tr_un('SELECT * FROM ai_tro_connexions WHERE client_id = ? AND type = ? ORDER BY id LIMIT 1', [tr_client(), $type]);
     $vide = fn($v) => $v === null || $v === '' || $v === [];
     if ($r === null && ($jeton === null || $jeton === '') && !array_filter($config, fn($v) => !$vide($v))) return 0;   // rien à poser : rien de créé
     $cfg = array_filter(array_merge($r ? tr_connexion_config_lue($type, $r['config']) : [], $config), fn($v) => !$vide($v));
-    $url = $r !== null && tr_connexion_url_valable((string) $r['url']) ? (string) $r['url'] : TR_CONNEXION_DEFAUTS[$type][1];
+    $u = (string) ($r['url'] ?? '');
+    $url = $r !== null && tr_connexion_url_valable($u) && tr_connexion_adresse_admise($type, $u) ? $u : TR_CONNEXION_DEFAUTS[$type][1];
     return tr_connexion_ecrire($type, $url, $cfg, $jeton, $r['nom'] ?? null, $r !== null ? (int) $r['id'] : null);
 }
 
@@ -264,7 +416,7 @@ function tr_connexions_liste(): array {
         $s = (string) $r['secret'];
         $out[] = ['id' => (int) $r['id'], 'type' => (string) $r['type'], 'nom' => (string) $r['nom'], 'url' => (string) $r['url'],
             'config' => json_decode((string) $r['config'], true) ?: [], 'actif' => (bool) (int) $r['actif'],
-            'permise' => tr_connexion_url_valable((string) $r['url']), 'maj' => $r['maj'],
+            'permise' => tr_connexion_url_valable((string) $r['url']) && tr_connexion_adresse_admise((string) $r['type'], (string) $r['url']), 'maj' => $r['maj'],
             'jeton' => $s === '' ? 'non' : (tr_dechiffrer($s) !== '' ? 'oui' : 'illisible')];
     }
     return $out;
@@ -311,11 +463,12 @@ function tr_connexion_essai_message(array $e): string {
     return isset($e['n']) ? tr_t('jeton %d : %s', (int) $e['n'], $m) : $m;
 }
 
-/** Une lecture d'essai : GET <base><chemin>, sans redirection suivie, l'adresse finale sur l'hôte de la base et permise.
+/** Une lecture d'essai : GET <base><chemin>, sans redirection suivie, l'adresse finale sur l'hôte de la base, permise,
+ *  et chacune des adresses de l'hôte publique, vérifiées à l'essai (tr_hote_public).
  *  [code HTTP (0 : injoignable ; -1 : adresse refusée), corps]. Le secret n'est jamais dans ce qui est rendu au-delà. */
 function tr_connexion_get(string $base, string $chemin, array $entetes): array {
     $url = rtrim($base, '/') . $chemin;
-    if (!tr_url_permise($url) || tr_connexion_hote($url) !== tr_connexion_hote($base)) return [-1, ''];
+    if (!tr_url_permise($url) || tr_connexion_hote($url) !== tr_connexion_hote($base) || !tr_hote_public((string) parse_url($url, PHP_URL_HOST))) return [-1, ''];
     $ch = curl_init($url);
     curl_setopt_array($ch, tr_curl_vivant() + [CURLOPT_HTTPGET => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_CONNECTTIMEOUT => 8,
         CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_HTTPHEADER => $entetes]);
@@ -374,7 +527,7 @@ function tr_connexion_tester(int $id): array {
     $r = tr_connexion_ligne($id);
     if ($r === null || !(int) $r['actif'] || !isset(TR_CONNEXION_TYPES[$r['type']])) throw new InvalidArgumentException(tr_t('connexion inconnue'), 404);
     $type = (string) $r['type'];
-    $e = tr_connexion_url_valable((string) $r['url'])
+    $e = tr_connexion_url_valable((string) $r['url']) && tr_connexion_adresse_admise($type, (string) $r['url'])
         ? tr_connexion_essayer($type, rtrim((string) $r['url'], '/'), tr_connexion_config_lue($type, $r['config']), tr_dechiffrer((string) $r['secret']))
         : ['ok' => false, 'code' => 'adresse'];
     tr_q('UPDATE ai_tro_connexions SET essai = ? WHERE id = ? AND client_id = ?', [json_encode($e + ['le' => tr_maintenant()]), $id, tr_client()]);
@@ -383,14 +536,18 @@ function tr_connexion_tester(int $id): array {
 
 /** Essaie une saisie de la fenêtre « Modifier » ou « Ajouter » sans rien enregistrer (ni la saisie, ni le dernier
  *  essai) : $b = {type, url, config, jeton} ; $id, la connexion modifiée (son secret sert quand le jeton est vide, et
- *  seulement sur le même serveur). La saisie est vérifiée comme à l'enregistrement. */
+ *  seulement sur le même serveur). La saisie est vérifiée comme à l'enregistrement (son adresse aussi : admise pour le
+ *  type, publique). */
 function tr_connexion_essayer_saisie(array $b, ?int $id): array {
     $type = (string) ($b['type'] ?? '');
     if (in_array($type, TR_CONNEXION_RESERVEES, true)) throw new InvalidArgumentException(tr_t('Arrive avec le protocole TF Buddy'), 400);
     if (!isset(TR_CONNEXION_TYPES[$type])) throw new InvalidArgumentException(tr_t('type de connexion inconnu : %s', $type));
     $ligne = $id !== null ? tr_connexion_ligne($id) : null;
     if ($id !== null && ($ligne === null || $ligne['type'] !== $type)) throw new InvalidArgumentException(tr_t('connexion inconnue'), 404);
-    $url = tr_connexion_url(trim((string) ($b['url'] ?? '')) === '' ? TR_CONNEXION_DEFAUTS[$type][1] : (string) $b['url'], tr_t('adresse'));
+    $url = trim((string) ($b['url'] ?? '')) === '' ? TR_CONNEXION_DEFAUTS[$type][1] : trim((string) $b['url']);
+    tr_connexion_adresse_verifier($type, $url);
+    $url = tr_connexion_url($url, tr_t('adresse'));
+    tr_connexion_url_publique($url, tr_t('adresse'));
     if (isset($b['config']) && !is_array($b['config'])) throw new InvalidArgumentException(tr_t('config : un objet est attendu'));
     $cfg = tr_connexion_config_valider($type, $b['config'] ?? []);
     $jeton = is_string($b['jeton'] ?? null) ? trim($b['jeton']) : '';

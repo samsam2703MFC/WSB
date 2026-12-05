@@ -409,7 +409,8 @@ function tr_schema_dirigeants(PDO $pdo): void {
  * aurait déjà) ; depots.connus, sa config « depots » (si elle n'en a pas) ; la connexion est créée s'il le faut, à
  * https://api.github.com. sms.smsapi_cle (déjà chiffré) devient le secret de la connexion smsapi si elle n'en a pas ;
  * sms.expediteur et sms.pays, sa config (si elle ne les a pas) ; créée s'il le faut, à la plateforme qui avait marché
- * (sms.plateforme, gardé), sinon https://api.smsapi.com. Un client déjà passé n'a plus ces réglages : rien ne change.
+ * (sms.plateforme, gardé) si c'est une plateforme de SMSAPI (TR_SMS_PLATEFORMES), sinon https://api.smsapi.com : jamais
+ * une autre adresse (revue de la Task 1, F1-1). Un client déjà passé n'a plus ces réglages : rien ne change.
  * SQLite : en une transaction ; MariaDB : sous le verrou nommé du schéma, dans une transaction.
  */
 function tr_schema_connexions_reglages(PDO $pdo): void {
@@ -461,7 +462,7 @@ function tr_schema_connexions_reglages(PDO $pdo): void {
                 foreach (['sms.expediteur' => 'expediteur', 'sms.pays' => 'pays'] as $cle => $k)
                     if (!isset($cfg[$k]) && trim($r[$cle]['val'] ?? '') !== '') $cfg[$k] = trim($r[$cle]['val']);
                 $plateforme = rtrim($r['sms.plateforme']['val'] ?? '', '/');
-                $ecrire('smsapi', 'SMSAPI', preg_match('~^https://[A-Za-z0-9.-]+$~', $plateforme) ? $plateforme : 'https://api.smsapi.com', $cfg, $secret, $l);
+                $ecrire('smsapi', 'SMSAPI', in_array(strtolower($plateforme), TR_SMS_PLATEFORMES, true) ? strtolower($plateforme) : TR_SMS_PLATEFORMES[0], $cfg, $secret, $l);
             }
             $d = implode(',', array_fill(0, count(TR_REGLAGES_DEMENAGES), '?'));
             $pdo->prepare("DELETE FROM ai_tro_reglages WHERE client_id = ? AND cle IN ($d)")->execute([$c, ...TR_REGLAGES_DEMENAGES]);

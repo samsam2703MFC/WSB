@@ -57,7 +57,8 @@ try {
     } elseif ($op === 'erp') {
         $url = (string) ($argv[2] ?? '');
         if ($url === '' || count($argv) > 3) { fwrite(STDERR, $usage); exit(2); }
-        tr_reglage_ecrire('erp.url', $url === 'aucun' ? null : tr_connexion_url($url, "l'adresse de l'ERP"));
+        if ($url !== 'aucun') { $url = tr_connexion_url($url, "l'adresse de l'ERP"); tr_connexion_url_publique($url, "l'adresse de l'ERP"); }
+        tr_reglage_ecrire('erp.url', $url === 'aucun' ? null : $url);
         echo $chez . ($url === 'aucun' ? "adresse de l'ERP effacée\n" : "adresse de l'ERP enregistrée : " . tr_erp_base() . "\n");
     } elseif ($op === 'liste') {
         $l = tr_connexions_liste();

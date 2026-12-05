@@ -43,12 +43,14 @@ function tr_sms_numero(string $brut): ?string {
 }
 
 /** Les plateformes à essayer : l'adresse de la connexion smsapi d'abord, puis celle qui a marché la dernière fois
- *  (réglage sms.plateforme), puis les deux de SMSAPI (ou TROOPER_SMSAPI_URL seule, pour les tests). */
+ *  (réglage sms.plateforme, s'il est admis pour SMSAPI), puis les deux de SMSAPI (ou TROOPER_SMSAPI_URL seule, pour les
+ *  tests). Jamais une autre adresse : celles de SMSAPI seulement (tr_connexion_adresse_admise). */
 function tr_sms_plateformes(): array {
     $f = trim((string) getenv('TROOPER_SMSAPI_URL'));
     if ($f !== '') return [rtrim($f, '/')];
     $c = (string) (tr_connexion('smsapi')['url'] ?? '');
-    $p = (string) tr_reglage('sms.plateforme', '');
+    $p = rtrim((string) tr_reglage('sms.plateforme', ''), '/');
+    if ($p !== '' && !tr_connexion_adresse_admise('smsapi', $p)) $p = '';
     return array_values(array_unique(array_merge(array_filter([$c, $p], fn($x) => $x !== ''), TR_SMS_PLATEFORMES)));
 }
 
