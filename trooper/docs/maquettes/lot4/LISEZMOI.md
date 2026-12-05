@@ -217,3 +217,16 @@ avant la Task 1. Même méthode et même forme que le lot 3 (`../lot3/`, validé
   reste à vérifier à la Task 7 (la spec le dit).
 - Polices du système : rendues ici en Inter (`system-ui` de cette machine) ; sur un iPhone, ce sera SF.
 - Écrans montrés en français ; les vrais suivent la langue de la personne (le texte d'un message, lui, part tel quel).
+
+## Validées par le PDG le 05/12/2026
+
+Les maquettes sont validées, avec ces quatre décisions sur les points « à trancher » :
+
+- **Bienvenue** : le bouton du bas devient « Passer cette étape » (il va à l'étape suivante) ; le lien « Plus tard » de
+  l'en-tête reste et ferme l'assistant.
+- **« Ajouter »** : le Marketing, le Social et Landing ne sont proposés qu'à un client qui a déjà la connexion au cockpit
+  (le groupe) ; le cockpit lui-même n'est pas proposé (l'exploitant le pose). Ailleurs, la fenêtre n'offre que Une API,
+  Compte mail, GitHub et SMS (ceux qui manquent), et TF Buddy grisé.
+- **« Registre des API »** se décrit : « Noter une API vue dans un dépôt : elle devient une suggestion de l'écran
+  Connexions ».
+- **La mention « sensible »** de la matrice des fonctions reste comme au lot 3.

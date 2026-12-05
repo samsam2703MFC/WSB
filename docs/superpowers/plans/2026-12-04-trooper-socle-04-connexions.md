@@ -9,7 +9,7 @@ un agent s'adapte par l'assistant « Adapter un agent » ; ses fonctions (le con
 données, une part en %, un mail, les destinataires) lisent des données nommées ; l'exploitant tient le tronc commun des
 métiers et chaque client le spécialise (choix B du PDG).
 
-**Ordre d'exécution :** 1 à 10, dans l'ordre. Avant la Task 1, toutes les maquettes du lot (les « Step 0 » des Tasks 1, 3,
+**Ordre d'exécution :** 0 à 11, dans l'ordre (0 et 11 ajoutés le 05/12/2026, Ruling P15 du pré-vol). Avant la Task 1, toutes les maquettes du lot (les « Step 0 » des Tasks 1, 3,
 5, 9 et 10) sont faites ensemble et montrées au PDG en une fois.
 
 **Architecture :** `ai_tro_connexions` (lot 1, client au lot 2) accueille tous les types. Chaque outil déclare la
@@ -86,6 +86,30 @@ trooper/public/console/tronc.js   NOUVEAU : le tronc commun dans la console
 trooper/tests/mail.php, fonctions.php, donnees.php, tronc.php, adapter_agent.php, faux_smtp.php   NOUVEAUX
 consultant_BO : consultant/src/ventes_pro.php et shared/public/api/index.php (la route du B2B par magasin et par mois)
 ```
+
+---
+
+### Task 0 : Un parcours dans un navigateur par application (Ruling final-4 du lot 3)
+
+**Files :**
+- Create : `trooper/tests/parcours.php`, `trooper/tests/parcours/parcours.mjs`
+- Modify : `.github/workflows/trooper.yml` (une étape après « La suite du socle » : Playwright et Chromium installés, puis
+  `TROOPER_PARCOURS_EXIGE=1 php tests/parcours.php`), `trooper/CLAUDE.md` (la liste des tests, la plage de ports 18900 à
+  18999)
+
+**Interfaces :**
+- Produces : `tests/parcours.php` lance le site (`tr_test_serveur`), le faux SMSAPI et le faux Claude (ports 18900 à
+  18902), sème deux clients, puis `node tests/parcours/parcours.mjs` (Playwright, Chromium sans options) ; sans
+  `playwright` résolvable par node : une ligne « parcours sautés : pas de navigateur » et sortie 0, sauf avec
+  `TROOPER_PARCOURS_EXIGE=1` (sortie 1). La dernière ligne suit le format des autres tests.
+- Les trois parcours : (1) la connexion par code SMS (le code lu dans le journal du faux SMSAPI), l'appli s'ouvre, une
+  question reçoit sa réponse du faux Claude ; (2) l'accès support ouvert depuis la console : le bandeau « Accès support,
+  lecture seule » ; une question refusée se dit en toast, rien n'est écrit ; (3) se déconnecter puis entrer chez l'autre
+  client (le numéro est chez les deux : le choix du compte) : la page est rechargée, rien du premier client ne reste à
+  l'écran.
+- [ ] **Step 1 :** écrire le parcours ; il passe sur l'écran d'aujourd'hui (aucun écran ne change).
+- [ ] **Step 2 :** la suite verte ; l'étape de CI écrite (rien d'autre dans le workflow ne change).
+- [ ] **Step 3 : Commit** — `git commit -am "Trooper socle : un parcours dans un navigateur par application"`
 
 ---
 
@@ -608,3 +632,21 @@ ok('un franchisé ne voit pas « Brancher une connexion »', !in_array('connexio
 ```
 - [ ] **Step 2 :** il échoue. **Step 3 :** implémenter. **Step 4 :** la suite verte ; captures.
 - [ ] **Step 5 : Commit** — `git commit -am "Trooper socle : Bienvenue, l'étape connexions ; les entrées des assistants"`
+
+---
+
+### Task 11 : Le ménage du lot 4 (restes du lot 3)
+
+**Files :**
+- Modify : `trooper/public/api/reglages.php` (op `modeles`), `trooper/src/missions.php` (le cron), `trooper/bin/plateforme.php`, `trooper/src/maison.php`, `trooper/src/sms.php`, `trooper/src/claude.php`, `trooper/lang/*.php`
+- Test : les tests existants qui couvrent ces fichiers (`langues.php`, `console.php`, `secrets.php`…)
+
+**Interfaces :**
+- `reglages.php?op=modeles` (GET d'un client) lit `modele.liste` sans jamais l'écrire ; la liste se relit une fois par
+  jour par le cron (le parent de `worker.php rapports`, au niveau de la plateforme) et à la main par
+  `php bin/plateforme.php modeles` (aucun écran ne change).
+- Les messages de `src/maison.php` qui atteignent un écran (`$forme`, `$refus`) passent par `tr_t` ; `tr_sms_erreur`
+  n'a plus de tiret cadratin ; le message de `src/claude.php` montré à l'écran passe par `tr_t` (traduit en pl, en, nl).
+- [ ] **Step 1 :** un test qui échoue pour chacun (GET `op=modeles` n'écrit rien ; un 400 de la maison en polonais ; aucun
+  tiret cadratin dans `tr_sms_erreur`). **Step 2 :** implémenter. **Step 3 :** la suite verte, `php bin/textes.php --verifier`.
+- [ ] **Step 4 : Commit** — `git commit -am "Trooper socle : le ménage du lot 4"`
