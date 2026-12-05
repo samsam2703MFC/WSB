@@ -16,7 +16,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
 - `tests/` : des scripts PHP autonomes (faux serveurs sur 127.0.0.1, SQLite), à lancer depuis ce dossier :
   `php tests/e2e_trooper.php`, `acces`, `api_manuelle`, `bienvenue`, `budget`, `connexion_sms`, `connexions_ecran`, `console`, `controles_auto`, `cron`, `e2e_connexions`, `garde_client`,
   `isolement`, `jauges`, `langues`,
-  `maison_hors_code`, `messages_personne`, `outils_connexion`, `parcours`, `postes_formation`, `rapports`, `reparation_historique`,
+  `maison_hors_code`, `messages_personne`, `outils_connexion`, `parcours`, `postes_formation`, `postes_v0`, `rapports`, `reparation_historique`,
   `requetes_client`, `sans_cockpit`, `schema_clients`, `secrets`, `theme`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'`
   (un faux serveur resté d'un test arrêté) ; chaque test a ses ports (de 18900 à 18999), jamais ceux d'un autre.
   - `tests/outils_test.php` (pas un test : chaque test le charge) : `tr_test_config($nom)` (dossier temporaire,
@@ -428,6 +428,34 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     l'onglet « Vues dans vos dépôts (N) » (`CX.onglets`, N : celles qui ne sont pas branchées) et son « Brancher »
     (l'adresse déjà remplie), « Modifier » d'une API du tableau (le résumé). `bienvenue` compte les API branchées.
   - Test : `php tests/api_manuelle.php` (la fausse API `tests/faux_api.php` ; ports 18909 à 18911).
+- **La version 0 neutre des 12 postes (lot 4 du socle, Task 4, 05/12/2026)** : `src/postes_v0.php`. `TR_POSTES_V0` : pour
+  chaque poste de `TR_ROLES`, chaque champ de `TR_FICHE_CHAMPS` (17), écrit pour n'importe quel réseau de franchise (ce
+  que fait le poste, la logique de ses KPI, ses contrôles, la forme de son rapport ; ni magasin, ni personne, ni produit,
+  ni chiffre d'un client ; seuils dits « la cible du réseau », « le seuil fixé par le siège » ; `{entreprise}` permis).
+  Les fiches d'avant (`TR_FICHES`, `TR_FICHE_HUMEURS`, `TR_FICHE_COMPETENCES`, `TR_FICHE_CONTROLES`, `TR_FICHE_RAPPORTS`)
+  ont quitté le socle sans copie (Ruling T4-b) : le client n°1 les reçoit au lot 5 comme versions validées.
+  - Les MARQUES (`TR_POSTES_V0_MARQUES`) : une ligne qui dépend d'une connexion commence par `[cockpit]`, `[social]`,
+    `[marketing]`, `[github]` ou `[smsapi]`, une espace, puis la ligne telle qu'elle se lit sans elle (Ruling T4-c) ; les
+    lignes de la Formation sont `[cockpit]` (T4-d). Une ligne SANS marque ne nomme ni outil (pas même un outil du
+    socle), ni route, ni logiciel (T4-a) ; une ligne marquée peut nommer sa connexion, ses routes et les outils de SA
+    connexion (`TR_OUTILS_CONNEXION`), eux seuls. Chaque champ garde au moins une ligne sans marque (une fiche complète
+    sans aucune connexion) ; un champ qui a des lignes marquées est en puces, jamais numéroté (T4-f : aucun trou quand
+    une ligne tombe ; `rapLire` d'`admin.js` lit les sections en puces comme les numérotées) ; aucun tiret cadratin.
+  - `tr_fiche_v0($poste, $champ, ?$actives)` : les lignes sans marque, et celles dont la connexion est active chez le
+    client (`tr_a_connexion`, la règle des outils), marque retirée ; `{entreprise}` devient son nom. `$actives` : les
+    marques déjà lues (`tr_postes_v0_actives($marques)` : chaque type lu une fois par appel ; pas de cache d'un appel à
+    l'autre, une connexion ajoutée ou retirée compte tout de suite) ; `tr_postes_v0_garder` est le filtre pur.
+  - `tr_fiche($role, ?$actives)` : chaque champ à sa version VALIDÉE par le client (`ai_tro_savoir`, genre `fiche`) d'abord,
+    sinon `tr_fiche_v0` ; seules les connexions dont ces champs-là ont besoin sont lues. `{entreprise}` est remplacé aussi
+    dans une version validée. `tr_fiche_defaut` : la version 0 telle que ce client la reçoit (la « Version d'origine »
+    du back office) ; `tr_postes_formation` lit les connexions une fois pour les 12 postes, son `defaut` est cette
+    version filtrée. Une version validée garde le texte enregistré : une ligne marquée absente ce jour-là ne revient pas
+    d'elle-même quand la connexion arrive (« Version d'origine » la ramène).
+  - `docs/postes-v0.md` : la même chose pour le PDG (un chapitre par poste, champ par champ, « Avec le cockpit : … »),
+    PRODUIT par `php bin/postes_v0_doc.php` (`tr_postes_v0_doc`, pur, sans base) ; `--verifier` n'écrit rien et sort à 1
+    s'il n'est plus à jour. Après tout changement de `TR_POSTES_V0` : relancer le script.
+  - Test : `php tests/postes_v0.php` (sans serveur : les connexions posées en base, port 18912 jamais appelé) ;
+    `tests/postes_formation.php` sème ses fiches d'essai du community manager comme versions validées.
 - **La maison du client (lot 2 du socle, tâche 7, 04/12/2026 : « la maison sort du code »)** : ce qui était écrit dans
   le code pour le client 1 est un réglage du client, en JSON, vérifié et normalisé par `src/maison.php`
   (`TR_REGLAGES_MAISON`, `tr_maison_valider`, lu par `tr_maison` : absent, vide ou illisible = `[]`) : `visuel.polices`
@@ -1069,7 +1097,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   poste a ses 5 humeurs ») : `src/formation_postes.php`, table `ai_tro_savoir`.
   - La FICHE (`TR_FICHE_CHAMPS`) : mission, responsabilités, KPI et seuils, sources, méthode, règles, vision, limites, ton,
     et ses 5 HUMEURS (`humeur_1` … `humeur_5` : ce qui le met dans chacune ; son bilan [[bilan:hN]] et son portrait
-    suivent). Version 0 dans le code (`TR_FICHES`, `TR_FICHE_HUMEURS`) ; chaque changement validé est une ligne de
+    suivent). Version 0 : la version neutre du socle (`TR_POSTES_V0`, lot 4, voir plus haut) ; chaque changement validé est une ligne de
     `ai_tro_savoir` (genre `fiche`), l'ancienne passe « remplacée » : historique, retour à une version, version d'origine.
   - HUIT POSTES depuis le 29/11/2026 (Sam : « rajouter 2 métiers : Spécialiste Vente et Planogramme et Assistant Technique
     (possibilité de mettre une photo) : est-ce que c'est poussé, est-ce bien cuit ? ») : `specialiste-vente` (MET-27) et
@@ -1098,8 +1126,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   - CE QU'IL SAIT FAIRE (champ `competences`, 29/11/2026, Sam : « un tableau avec ce qu'il doit savoir faire : créer des
     posts suivant le design system (= community manager), vérifier et adapter les posts, proposer des posts Facebook en
     fonction des campagnes commerciales… ») : une ligne par savoir-faire, « - ce qu'il sait faire → avec quoi (outils de
-    Troop, routes, règles) → bien fait quand ». Version 0 : `TR_FICHE_COMPETENCES` (les six postes) ; lu par
-    `tr_competences`, écrit par `tr_competences_ecrire` (une version de la fiche, validée). Partagé (consultants et
+    Troop, routes, règles) → bien fait quand ». Version 0 : celle de `TR_POSTES_V0` ; lu par
+    `tr_competences` (`tr_competences_lire` : un texte en lignes, sans base), écrit par `tr_competences_ecrire` (une version de la fiche, validée). Partagé (consultants et
     franchisés aussi), il part dans le prompt du poste — la fiche est coupée à 6 000 caractères (4 000 coupait ses leçons).
     Back office : onglet « Ce qu'il sait faire » de chaque poste (tableau éditable) et, sur « Tous les postes », un tableau
     de tous les postes. Troop : outil `poste_savoir_faire` (fonction `former_postes`) : lire, ajouter, modifier, retirer.
@@ -1137,7 +1165,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   moins d'une minute n'est pas fini : un autre ordonnanceur le finissait vide entre `tr_mission_parent` et
   `tr_mission_enfant`).
   **Le rapport de chaque poste** (Sam : « faire les rapports pour chaque poste ») : un champ de sa fiche, `rapport`
-  (`TR_FICHE_RAPPORTS` : ses sections dans l'ordre, la route où il lit chaque chiffre, son graphique — assistant : à
+  (version 0 dans `TR_POSTES_V0` depuis le lot 4, sections en puces ; avant, `TR_FICHE_RAPPORTS` : ses sections dans l'ordre, la route où il lit chaque chiffre, son graphique — assistant : à
   confirmer, missions, noté hier, objectif d'hier, la priorité ; financier : CA réseau S-1 et N-1, clients et panier,
   3 hauts et 3 bas, marge, décisions ; community manager : publié, en souffrance, avis Google, abonnés, idées ;
   marketing : campagnes et ROI, fidélité, newsletter, fonds ; qualité : conformité, magasins sous 85 / 70 %,
@@ -1147,7 +1175,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   amélioré par la formation. « Faire tous les rapports maintenant » (`tr_rapports_tous`, op `rapports_tous`) et
   `lancer_rapport` poste « tous ».
   **Ses points de contrôle** (Sam : « structurer aussi : est-ce que leurs tâches et contrôles sont faits, est-ce qu'il y
-  a des posts… ») : champ `controles` de la fiche (`TR_FICHE_CONTROLES`, 5 questions oui / non par poste avec leur
+  a des posts… ») : champ `controles` de la fiche (version 0 dans `TR_POSTES_V0` ; avant le lot 4, `TR_FICHE_CONTROLES`, 5 questions oui / non par poste avec leur
   source : tâches faites et contrôlées, ventes remontées, posts de chaque magasin, réponses aux commentaires et avis,
   autocontrôles, températures, plannings…). Le rapport commence par « ## Les contrôles » : un tableau | Point | Réponse
   | Magasins en défaut |, ✅ / ❌ / ❓. **Tout en tableaux** (Sam : « des tableaux pour toutes ces données, c'est plus

@@ -899,7 +899,7 @@
     rapLire(t) {
       const o = { tete: [], lignes: [], graphique: [], notes: [] };
       String(t || '').split('\n').map(l => l.trim()).filter(Boolean).forEach(l => {
-        const m = l.match(/^\d+[.)]\s*(.*)$/);
+        const m = l.match(/^(?:\d+[.)]\s*|[-•*]\s+)(.*)$/);   // une section : numérotée, ou en puce (la version 0 neutre, lot 4)
         if (m) { const i = m[1].indexOf(' : '); o.lignes.push(i > 0 && i < 60 ? [m[1].slice(0, i), m[1].slice(i + 3)] : ['', m[1]]); }
         else if (/^(pas de )?graphique/i.test(l)) o.graphique.push(l);
         else (o.lignes.length ? o.notes : o.tete).push(l);

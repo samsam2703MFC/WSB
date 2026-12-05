@@ -22,15 +22,33 @@ require dirname(__DIR__) . '/src/tout.php';
 tr_plateforme_reglage_ecrire('anthropic.cle', 'sk-ant-test-cle-factice-123456', true);   // la clé de la plateforme (lot 2)
 
 echo "La fiche de chaque poste\n";
+ok('version 0 au départ', tr_fiche('directeur-financier')['version'] === 0);
+// Lot 4 (Task 4) : le socle n'a plus que la version 0 neutre (TR_POSTES_V0) ; les fiches d'un client sont ses versions
+// validées. Le test sème celles de son community manager comme le client n°1 les recevra (lot 5) : validées.
+const FICHES_ESSAI = ['community-manager' => [
+    'competences' => "- Créer un post suivant le design system de {entreprise} → design_system_visuels, modele_visuel, essayer_visuel, preparer_post_facebook → couleurs et gabarit du design system, photo réelle du produit, le nom du magasin\n"
+        . "- Vérifier et adapter les posts des magasins → social_lire (/meta/calendriers, /state) → chaque post programmé relu avant sa sortie : design system, prix et dates justes\n"
+        . "- Proposer des posts Facebook en fonction des campagnes commerciales → marketing_module_lire, preparer_post_facebook → au moins un post par campagne en cours, publié avant son début\n"
+        . "- Tenir le calendrier de publication du réseau → social_lire (/meta/calendriers) → chaque magasin a au moins un post par semaine\n"
+        . "- Répondre aux commentaires et aux messages → social_lire (/commentaires, /messages) → tout est répondu en moins de 24 h",
+    'rapport' => "Rapport de la semaine :\n1. Publié : les posts par page (/meta/calendriers?du=&au=).\n2. En souffrance : commentaires et messages sans réponse (/commentaires, /messages).\n3. Avis Google : la note et les avis sans réponse (/google).\nGraphique : courbe de l'engagement par jour.",
+    'controles' => "- Chaque magasin a-t-il publié au moins un post cette semaine ? → social_lire /meta/calendriers?du=&au=\n"
+        . "- Tous les commentaires ont-ils une réponse en moins de 24 h ? → social_lire /commentaires\n"
+        . "- Tous les messages ont-ils une réponse en moins de 24 h ? → social_lire /messages\n"
+        . "- Tous les avis Google ont-ils une réponse ? → social_lire /google\n"
+        . "- Le calendrier de la semaine prochaine est-il prêt ? → social_lire /meta/calendriers",
+]];
+foreach (FICHES_ESSAI as $poste => $champs) foreach ($champs as $champ => $texte) tr_savoir_ajouter($poste, 'fiche', $champ, $texte, "fiche d'essai", 'pdg', null, true);
+$toutes = array_keys(TR_POSTES_V0_MARQUES);   // la version 0 de chaque poste, toutes connexions branchées
 $vides = [];
 foreach (array_keys(TR_ROLES) as $r) foreach (TR_FICHE_CHAMPS as $k => $n) if (trim(tr_fiche($r)['champs'][$k] ?? '') === '') $vides[] = "$r/$k";
 ok('les six postes ont une fiche complète (12 champs, dont ce qu\'ils savent faire, leur rapport et leurs points de contrôle) et leurs 5 humeurs', $vides === [] && count(TR_FICHE_CHAMPS) === 17, implode(', ', $vides));
-ok('les points de contrôle sont des questions oui / non avec leur source (5 par poste)', !array_filter(array_keys(TR_ROLES), fn($r) => preg_match_all('/\? .*→ /u', TR_FICHE_CONTROLES[$r]) < 5)
-    && str_contains(TR_FICHE_CONTROLES['community-manager'], 'Chaque magasin a-t-il publié au moins un post') && str_contains(TR_FICHE_CONTROLES['assistant-direction'], 'tâches'));
+ok('les points de contrôle sont des questions oui / non avec leur source (5 par poste dans la version 0, toutes connexions branchées ; ceux validés par le client d\'abord)',
+    !array_filter(array_keys(TR_ROLES), fn($r) => preg_match_all('/\? .*→ /u', tr_fiche_v0($r, 'controles', $toutes)) < 5)
+    && str_contains(tr_fiche('community-manager')['champs']['controles'], 'Chaque magasin a-t-il publié au moins un post') && str_contains(tr_fiche('assistant-direction')['champs']['controles'], 'tâches'));
 ok('le modèle de rapport ne part qu\'avec un rapport (pas dans chaque question)', !str_contains(tr_fiche_texte('community-manager'), 'Son rapport')
     && str_contains(tr_fiche_texte('community-manager', true, true), '## Son rapport') && str_contains(tr_fiche_texte('community-manager', true, true), '/commentaires')
     && !str_contains(tr_fiche_texte('controle-qualite'), 'points de contrôle') && str_contains(tr_fiche_texte('controle-qualite', true, true), '## Ses points de contrôle'));
-ok('version 0 au départ', tr_fiche('directeur-financier')['version'] === 0);
 $t = tr_fiche_texte('directeur-financier', true);
 ok('dans le prompt du PDG : mission, vision, sources, ses 5 humeurs en bilans', str_contains($t, '## Mission') && str_contains($t, '## Vision') && str_contains($t, '## Sources')
     && str_contains($t, '[[bilan:h1]] très content : CA de +10 %') && str_contains($t, '[[bilan:h5]] pas content du tout') && str_contains($t, 'proposer_lecon'));
@@ -53,7 +71,7 @@ ok('un champ réécrit deux fois : la dernière version vaut, l\'autre passe « 
 tr_savoir_revenir($f1);
 ok('revenir à une version d\'avant', tr_fiche('directeur-financier')['champs']['mission'] === 'Mission réécrite une première fois.');
 tr_fiche_origine('directeur-financier', 'mission');
-ok('revenir à la version d\'origine', tr_fiche('directeur-financier')['champs']['mission'] === TR_FICHES['directeur-financier']['mission'] && tr_fiche('directeur-financier')['version'] >= 4);
+ok('revenir à la version d\'origine', tr_fiche('directeur-financier')['champs']['mission'] === tr_fiche_v0('directeur-financier', 'mission') && tr_fiche('directeur-financier')['version'] >= 4);
 tr_savoir_ajouter('directeur-financier', 'fiche', 'humeur_5', 'CA de −5 % ou pire.', 'le PDG est plus exigeant', 'pdg', null, true);
 ok('une humeur du poste réécrite : son bilan suit', str_contains(tr_fiche_texte('directeur-financier'), '[[bilan:h5]] pas content du tout : CA de −5 % ou pire.'));
 $refuse = function (callable $f): bool { try { $f(); return false; } catch (InvalidArgumentException $e) { return true; } };
@@ -86,7 +104,7 @@ ok('Claude relit la fiche, les leçons et les 3 dernières réponses du poste', 
     && str_contains((string) ($der['messages'][0]['content'][0]['text'] ?? ''), 'Le CA de Halle ? (2)') && str_contains((string) ($der['messages'][0]['content'][0]['text'] ?? ''), 'J-364'));
 $props = tr_savoir('directeur-financier', '', ['propose']);
 ok('il PROPOSE (rien n\'est appliqué) : un champ de méthode et une leçon ; champ inconnu et leçon trop longue écartés', $n === 2 && count($props) === 2
-    && in_array('methode', array_column($props, 'champ'), true) && tr_fiche('directeur-financier')['champs']['methode'] === TR_FICHES['directeur-financier']['methode'], json_encode($props, JSON_UNESCAPED_UNICODE));
+    && in_array('methode', array_column($props, 'champ'), true) && tr_fiche('directeur-financier')['champs']['methode'] === tr_fiche_v0('directeur-financier', 'methode'), json_encode($props, JSON_UNESCAPED_UNICODE));
 ok('l\'appel est compté dans le budget du PDG (conversation « formation »)', (int) tr_val("SELECT COUNT(*) FROM ai_tro_messages m JOIN ai_tro_conversations c ON c.id = m.conversation_id AND c.client_id = m.client_id WHERE m.client_id = ? AND c.type = 'formation' AND m.conso IS NOT NULL", [tr_client()]) === 1
     && tr_depense_troop(date('Y-m-d 00:00:00'), true, true) > 0);
 $st = tr_postes_formation()['directeur-financier'];
@@ -115,8 +133,8 @@ ok('graphique.js : les couleurs du thème (--chart-1 à 5 ; réalisé la série 
 ok('Troop sait où lire le trafic d\'un magasin par semaine', str_contains(TR_COCKPIT_ROUTES, '/ventes/semaines?shop=<id>&vue=semaine'));
 
 echo "Ce qu'il sait faire : un tableau par poste\n";
-$tous = array_filter(array_keys(TR_ROLES), static fn($r) => count(tr_competences($r)) >= 5);
-ok('chaque poste a son tableau d\'origine (5 savoir-faire ou plus, avec quoi, bien fait quand)', count($tous) === count(TR_ROLES)
+$tous = array_filter(array_keys(TR_ROLES), static fn($r) => count(tr_competences_lire(tr_fiche_v0($r, 'competences', $toutes))) >= 5);
+ok('chaque poste a son tableau d\'origine (5 savoir-faire ou plus, avec quoi, bien fait quand ; la version 0, toutes connexions branchées)', count($tous) === count(TR_ROLES)
     && !array_filter(tr_competences('community-manager'), static fn($x) => $x[1] === '' || $x[2] === ''));
 $cm = array_column(tr_competences('community-manager'), 0);
 ok('le community manager : créer des posts suivant le design system, vérifier et adapter les posts, proposer des posts Facebook selon les campagnes',
@@ -144,7 +162,7 @@ ok('les quatre derniers devinés dès la question (commandes → acheteur, plan 
     json_encode([$d('combien de commandes en attente à la centrale ?'), $d('le plan de production de demain'), $d('prépare la visite de Halle'), $d('une formation pour les nouveaux'), $d('combien de réclamations aux fournisseurs ?')]));
 ok('chacun a son portrait dans ses 5 humeurs, sa fiche, son tableau « Ce qu\'il sait faire » et ses questions chiffrées',
     !array_filter(['animateur-reseau', 'acheteur', 'responsable-production', 'formateur'], fn($r) => count(glob(dirname(__DIR__) . '/public/metiers/*_' . $r . '_H*.svg')) !== 5
-        || count(tr_competences($r)) < 5 || trim(tr_fiche($r)['champs']['mission']) === '' || count(TR_JAUGES_DEFAUT[$r] ?? []) < 2));
+        || count(tr_competences_lire(tr_fiche_v0($r, 'competences', $toutes))) < 5 || trim(tr_fiche($r)['champs']['mission']) === '' || count(TR_JAUGES_DEFAUT[$r] ?? []) < 2));
 
 echo "\n$ok réussis, $ko échoués\n";
 exit($ko ? 1 : 0);
