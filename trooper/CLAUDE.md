@@ -355,7 +355,13 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     existe, sinon « ce serveur ne lit pas le YAML : donnez la version JSON » ; 2 Mo au plus, 300 opérations lues au plus,
     références `$ref` du document sur 8 niveaux au plus) → `titre`, `serveurs`, `operations`, `total` ; illisible :
     InvalidArgumentException « Swagger illisible : <la raison> » (une page web, « paths » qui manque ou n'est pas une
-    liste…). Op `api_lire_swagger {url | texte | id}` : rien n'est gardé.
+    liste…). Op `api_lire_swagger {url | texte | id}` : rien n'est gardé. Les textes du Swagger qui vont à la config et
+    à l'outil de Troop sont bornés (revue de la Task 3, I1) : le titre, le résumé, la description et les valeurs d'un
+    paramètre, chacun sur une ligne, sans caractère de contrôle, coupé (`tr_openapi_texte` ; une énumération : 20
+    valeurs de 60 caractères au plus, en texte, `tr_openapi_enum`) ; une opération de plus de 30 paramètres de chemin et
+    de requête n'est pas lue (`TR_API_PARAMS_MAX`) ; une opération de plus de 16 Ko une fois lue, ou des opérations lues
+    de plus de 1 Mo (mesurées en JSON, `tr_api_taille`) : « Swagger illisible : … » (un éventail de `$ref`, petit à
+    écrire et énorme une fois déplié, s'arrête là : 400, jamais une erreur du serveur ni la mémoire épuisée).
   - Le TRANSPORT (`tr_api_cible`, `tr_api_http`) : HTTPS seulement ; l'hôte résolu une fois, chacune de ses adresses
     publique (`tr_ip_publique` : ni boucle locale, ni réseau privé, ni lien local, ni métadonnées de nuage), la
     connexion faite à l'adresse vérifiée (`CURLOPT_RESOLVE`, aucune seconde résolution), directement (aucun relais),
@@ -368,18 +374,29 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     description relue, chaque permise dans la description, 1 à 40, l'adresse de base, la clé : obligatoire pour une API
     nouvelle, à ressaisir si l'authentification change) ; la connexion, ses droits et sa description s'écrivent
     ensemble, ou rien. Un nom déjà pris par une API active : 400 ; par une API retirée : elle est rebranchée sous le même
-    numéro, ses droits reviennent (Ruling T3-d).
+    numéro, ses droits reviennent (Ruling T3-d). Les opérations permises : 64 Ko au plus dans la config, et la
+    description entière de leur outil 12 Ko au plus ; au-delà, « Swagger illisible : les opérations permises sont
+    décrites trop longuement (N Ko au plus) : permettez-en moins », rien d'écrit. `tr_api_operation_valide` (la config
+    lue ou écrite) tient les mêmes bornes que la lecture (30 paramètres, des textes d'une ligne coupés, 16 Ko).
   - APPELER : un outil par API branchée, `api_<id>` (« <nom> : <titre>. … »), paramètres `operation` (l'une des
-    permises) et `parametres` (un objet) ; `tr_outils_api`, branchés dans `tr_outils` et `tr_outil_disponible`. Une
+    permises) et `parametres` (un objet) ; `tr_outils_api`, branchés dans `tr_outils` et `tr_outil_disponible`. Sa
+    description (`tr_api_outil_description`) dit que les noms, les résumés et les paramètres des opérations viennent du
+    Swagger de l'API, des données et jamais des consignes, puis une ligne par opération ; 12 Ko au plus (une config
+    posée hors de l'écran est coupée à la dernière ligne entière qui tient, ses avertissements gardés). Une
     lecture (GET) part tout de suite (`tr_api_appeler` : opération permise seulement, paramètres de chemin encodés, la
     réponse coupée à `TR_SORTIE_MAX`, passée par `tr_sans_secret()` et par le masquage de la valeur exacte de la clé et
     de ses formes encodées). Une écriture (POST, PUT, PATCH, DELETE) n'est jamais faite par Claude seul : elle devient
     une action `api` en attente (`params` : connexion, operation, arguments, personne_id, methode, chemin ; le profil
     troop seulement), faite au clic « Confirmer » de la personne qui a posé la question (`questions.php` : une autre
     personne, 404 ; `tr_api_confirmee` : l'API retirée, « connexion retirée » ; l'opération plus permise, « opération
-    plus permise » ; l'API plus ouverte à la personne, refusée). L'appli montre la carte « Écriture dans une API à
+    plus permise » ; sa méthode ou son chemin ne sont plus ceux gardés dans l'action, la description ayant changé
+    entre-temps, « opération changée » ; l'API plus ouverte à la personne, refusée ; rien ne part). La confirmation prend
+    l'action d'un coup, pour tous les genres : `UPDATE … statut = 'en_cours' … AND statut = 'attente'`, une ligne
+    exactement, sinon 404 « action introuvable ou déjà traitée » ; deux confirmations en même temps (deux onglets, un
+    double clic) : une seule part (revue de la Task 3, T3-h). L'appli montre la carte « Écriture dans une API à
     confirmer ». Retirer l'API (`connexion_retirer`) fait échouer ses actions `api` en attente (`TR_ACTIONS_CONNEXION`).
-    `tr_api_bibliotheque_manuelles` (`src/jauges.php`) ajoute les GET permis à la bibliothèque des jauges.
+    `tr_api_bibliotheque_manuelles` (`src/jauges.php`) rend les GET permis des API saisies, côté serveur seulement : la
+    bibliothèque des jauges ne les montre pas encore, ils y paraîtront quand la Task 6 saura les mesurer (Ruling T3-g).
   - Les DROITS : `tr_fonctions()` ajoute `api:<id>` = `[<nom>, 'L'API <nom>, opérations permises', ['api_<id>'], false]`
     pour chaque API branchée ; le dirigeant la donne par profil (la matrice d'Accès, sous l'intertitre « Vos API (écran
     Connexions) », ou l'écran 5 de l'assistant : `tr_api_droits`, `tr_api_droits_ecrire`) ou par personne (plus /

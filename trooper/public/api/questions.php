@@ -36,7 +36,11 @@ tr_api(function () {
                         tr_q("UPDATE ai_tro_questions SET statut = 'repondu' WHERE id = ? AND client_id = ? AND statut = 'attente'", [(int) $a['question_id'], $c]);
                     break;
                 }
-                tr_maj('ai_tro_actions', $id, ['statut' => 'en_cours', 'maj' => tr_maintenant()]);
+                // la prendre : seulement si elle attend toujours, et une seule fois. Deux confirmations en même temps
+                // (deux onglets, un double clic) lisent toutes deux « attente » ; une seule la fait passer « en_cours »,
+                // l'autre répond comme une action déjà traitée et rien ne part deux fois (revue de la Task 3, T3-h).
+                if (tr_q("UPDATE ai_tro_actions SET statut = 'en_cours', maj = ? WHERE id = ? AND client_id = ? AND statut = 'attente'", [tr_maintenant(), $id, $c])->rowCount() !== 1)
+                    tr_erreur(tr_t('action introuvable ou déjà traitée'), 404);
                 try {
                     $p = json_decode((string) $a['params'], true) ?: [];
                     if ($a['genre'] === 'sms') {
