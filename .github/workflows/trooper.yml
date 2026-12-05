@@ -70,6 +70,15 @@ jobs:
             tail -1 "$RUNNER_TEMP/test.log"
           done
 
+      # Un parcours dans un navigateur par application (tests/parcours.php) : Playwright, à la version de
+      # tests/parcours/package.json, et son Chromium, installés ici seulement. Dans la suite ci-dessus, sans eux, le
+      # test s'est dit sauté ; ici, sans navigateur, il échoue (TROOPER_PARCOURS_EXIGE).
+      - name: Les parcours dans un navigateur
+        working-directory: trooper
+        run: |
+          (cd tests/parcours && npm install --no-save --no-audit --no-fund && npx playwright install --with-deps chromium)
+          TROOPER_PARCOURS_EXIGE=1 php tests/parcours.php
+
       # Le contexte que deployer.sh construit sur le serveur (docker compose build : trooper/docker).
       - name: L'image trooper-web
         run: |

@@ -16,9 +16,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
 - `tests/` : des scripts PHP autonomes (faux serveurs sur 127.0.0.1, SQLite), à lancer depuis ce dossier :
   `php tests/e2e_trooper.php`, `acces`, `bienvenue`, `budget`, `connexion_sms`, `console`, `controles_auto`, `cron`, `e2e_connexions`, `garde_client`,
   `isolement`, `jauges`, `langues`,
-  `maison_hors_code`, `messages_personne`, `postes_formation`, `rapports`, `reparation_historique`,
+  `maison_hors_code`, `messages_personne`, `parcours`, `postes_formation`, `rapports`, `reparation_historique`,
   `requetes_client`, `sans_cockpit`, `schema_clients`, `secrets`, `theme`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'`
-  (un faux serveur resté d'un test arrêté) ; chaque test a ses ports (de 18931 à 18997), jamais ceux d'un autre.
+  (un faux serveur resté d'un test arrêté) ; chaque test a ses ports (de 18900 à 18999), jamais ceux d'un autre.
   - `tests/outils_test.php` (pas un test : chaque test le charge) : `tr_test_config($nom)` (dossier temporaire,
     configuration SQLite, `TROOPER_CONFIG`, sans synchro ni clé de l'environnement ; crée le client 1 et le fixe, garde
     stricte comme en ligne ; `tr_test_config($nom, false)` : sans client), `tr_test_serveur($script, $port,
@@ -53,6 +53,17 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     test statique (src/, public/, bin/, commentaires compris) : plus aucune attache au cockpit (cookie du siège, racine,
     clés `erp_cles`, jeton de service) ni aux boutiques WSB (clé Claude cherchée chez elles, `translate.php`) ;
     `127.0.0.1` seulement dans `src/connexions.php`.
+  - `parcours.php` (lot 4, Task 0 : un parcours dans un navigateur par application, le filet des écrans) : le site
+    (18900), le faux SMSAPI (18901), le faux Claude (18902), deux clients au même dirigeant, un exploitant ; puis
+    `node tests/parcours/parcours.mjs` (Playwright, Chromium sans options, les écrans tels quels) : (1) l'appli, le code
+    SMS lu dans le journal du faux SMSAPI, le choix du compte, une question et la réponse du faux Claude ; (2) la
+    console, l'accès support du client A : le bandeau « Accès support, lecture seule », une question refusée dite par un
+    toast, rien d'écrit ; (3) se déconnecter, entrer chez l'autre client : la page se recharge (un témoin posé avant ne
+    survit pas), rien du premier client à l'écran. Chaque parcours : aucune erreur JavaScript dans ses pages. Puis, en
+    base : chez A la seule question du parcours 1, chez B aucune, le faux Claude n'a reçu qu'elle. Playwright est résolu
+    depuis `tests/parcours/` (son `node_modules`, jamais versionné, ou `NODE_PATH`) ; introuvable : « parcours sautés :
+    pas de navigateur », sortie 0, sauf avec `TROOPER_PARCOURS_EXIGE=1` (sortie 1). La CI (`.github/workflows/trooper.yml`,
+    l'étape après la suite) installe la version de `tests/parcours/package.json` et son Chromium, puis le lance ainsi.
 - Provenance : `PROVENANCE.md` donne le commit de consultant_BO d'où ce code est copié. Le Troop de consultant_BO sert
   encore le PDG jusqu'au lot 5 ; un correctif fait là-bas avant la bascule se reporte ici. Les mentions du cockpit
   plus bas sont celles de l'origine : elles sont retirées au fil des tâches du lot 1.

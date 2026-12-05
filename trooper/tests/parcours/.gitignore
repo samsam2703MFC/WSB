@@ -1,0 +1,2 @@
+# Playwright, installé par la CI (npm install --no-save) : jamais versionné.
+node_modules/
