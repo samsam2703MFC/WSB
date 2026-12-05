@@ -80,10 +80,10 @@ function tr_outils(string $role): array {
         tr_o('chercher_classes', 'Cherche dans l\'index des classes, fonctions, composants et tables de tous les dépôts.',
             ['requete' => $s('nom ou partie du nom'), 'depot' => $s('limiter à un dépôt')], ['requete']),
         tr_o('historique_depot', 'Les derniers commits d\'un dépôt (GitHub).', ['depot' => $s('nom du dépôt'), 'nombre' => ['type' => 'integer']], ['depot']),
-        tr_o('lister_api', 'Le registre des API de l\'entreprise : à quoi elles servent, où elles sont appelées, où est la clé (jamais la clé).', []),
-        tr_o('appeler_api', 'Appelle une API du registre en LECTURE (GET), avec la clé gardée sur le serveur. Seulement les API marquées « lecture permise ».',
-            ['api' => $s('nom de l\'API dans le registre'), 'chemin' => $s('chemin après l\'adresse de base, ex. /v1/balance'), 'parametres' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]], ['api', 'chemin']),
     ];
+    // Les API saisies à la main (écran Connexions, src/api_manuelle.php) : un outil api_<id> par API active ; une
+    // écriture n'est proposée qu'à Troop (elle attend la confirmation de la personne), un sous-agent n'a que les lectures.
+    $lecture = array_merge($lecture, tr_outils_api($role === 'troop'));
     $noter = tr_o('noter', "Range une chose dans la mémoire de l'entreprise (pour le PDG et le futur repreneur). Une entrée par idée, décision, fait, procédure, personne, risque ou savoir-faire. Jamais de secret.",
         ['genre' => ['type' => 'string', 'enum' => TR_GENRES_MEMOIRE], 'titre' => $s('titre court'), 'contenu' => $s('le détail, compréhensible par un inconnu : quoi, pourquoi, qui, quand'), 'tags' => $s('mots-clés séparés par des virgules')],
         ['genre', 'titre', 'contenu']);
@@ -107,8 +107,9 @@ function tr_outils(string $role): array {
                 ['type' => ['type' => 'string', 'enum' => ['caractere', 'algorithme', 'parametre']], 'cle' => $s('clé de la règle (existante pour la modifier, nouvelle pour l\'ajouter)'),
                  'texte' => $s('la règle complète, ou la valeur du réglage'), 'libelle' => $s('nom court affiché'), 'raison' => $s('ce que le PDG a dit'), 'retirer' => ['type' => 'boolean']],
                 ['type', 'cle', 'texte', 'raison']),
-            tr_o('noter_api', 'Ajoute ou complète une API dans le registre (rôle, adresse, documentation, où est la clé). Jamais la clé.',
-                ['nom' => $s('nom'), 'role' => $s('à quoi elle sert'), 'base_url' => $s('adresse de base'), 'doc_url' => $s('documentation'), 'cle_ou' => $s('où la clé est gardée'), 'notes' => $s('remarques')], ['nom']),
+            tr_o('noter_api', 'Note une API vue dans un dépôt : elle devient une suggestion de l\'écran Connexions, où le dirigeant la branche (sa description, sa clé, ce que tu peux y faire). Jamais la clé.',
+                ['nom' => $s('nom'), 'role' => $s('à quoi elle sert'), 'base_url' => $s('adresse de base'), 'doc_url' => $s('l\'adresse de sa description (openapi.json, swagger.json) ou de sa documentation'),
+                 'depot' => $s('où tu l\'as vue : compte/dépôt/chemin du fichier'), 'notes' => $s('remarques')], ['nom']),
             tr_o('lancer_mission', "Lance une mission de fond avec des sous-agents en parallèle (un par dépôt ou par sujet). Le PDG suit l'avancement dans l'onglet Questions ; le résultat revient tout seul.",
                 ['titre' => $s('titre court'), 'consigne' => $s('le but de la mission'),
                  'sous_taches' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['titre' => ['type' => 'string'], 'consigne' => ['type' => 'string'], 'depots' => ['type' => 'array', 'items' => ['type' => 'string']]], 'required' => ['titre', 'consigne']]]],
@@ -478,8 +479,7 @@ function tr_outil_statut(string $nom, $in): array {
         'chercher_code' => ['cherche', 'Je cherche « ' . mb_substr((string) ($d['motif'] ?? ''), 0, 40) . ' » dans le code'],
         'chercher_classes' => ['cherche', 'Je cherche la classe ' . ($d['requete'] ?? '')],
         'historique_depot' => ['nostalgique', 'Je relis les commits de ' . ($d['depot'] ?? '')],
-        'lister_api', 'noter_api' => ['connexion', 'Je regarde le registre des API'],
-        'appeler_api' => ['connexion', 'J\'appelle ' . ($d['api'] ?? 'l\'API')],
+        'noter_api' => ['connexion', 'Je note une API pour l\'écran Connexions'],
         'noter' => ['memorise', 'Je note : ' . ($d['titre'] ?? '')],
         'modifier_memoire' => ['memorise', 'Je corrige la mémoire'],
         'affiner_caractere' => ['daccord', 'Je change ma table de caractère'],
@@ -516,7 +516,7 @@ function tr_outil_statut(string $nom, $in): array {
         'formation_ecrire' => ['memorise', 'J\'écris dans la Formation : ' . ($d['pourquoi'] ?? ($d['chemin'] ?? ''))],
         'web_search' => ['cherche', 'Je cherche sur le web'],
         'web_fetch' => ['cherche', 'Je lis une page web'],
-        default => ['concentre', $nom],
+        default => str_starts_with($nom, 'api_') ? ['connexion', 'J\'appelle une API : ' . ($d['operation'] ?? '')] : ['concentre', $nom],
     };
 }
 
@@ -529,8 +529,10 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
     // Un outil dont la connexion manque chez le client (TR_OUTILS_CONNEXION, src/connexions.php ; TF Buddy compris) n'est
     // jamais exécuté, même si Claude l'appelle : rien n'est appelé, « pas de connexion … pour ce compte ».
     // (la Formation sans son url_formation, le cockpit branché : « pas de connexion à la Formation du cockpit … »)
-    if (!tr_outil_disponible($nom))
+    if (!tr_outil_disponible($nom)) {
+        if (str_starts_with($nom, 'api_')) return ['pas de connexion à cette API pour ce compte (retirée, ou sans opération permise)', true];
         return [tr_sans_connexion(in_array($nom, TR_OUTILS_FORMATION, true) && tr_a_connexion('cockpit') ? 'formation' : TR_OUTILS_CONNEXION[$nom]), true];
+    }
     // Un outil hors des droits de la personne n'est jamais exécuté, même si Claude l'appelle (src/acces.php).
     if (!tr_est_pdg() && !tr_outils_permis([['name' => $nom]])) return ['Cet outil ne t\'est pas ouvert : demande-le au siège.', true];
     $ent = fn(string $k, int $def = 0) => isset($in[$k]) ? (int) $in[$k] : $def;
@@ -651,23 +653,20 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 if ($c !== 200 || !is_array($l)) return ["GitHub : HTTP $c", true];
                 return [implode("\n", array_map(fn($x) => substr((string) $x['sha'], 0, 7) . ' ' . substr((string) ($x['commit']['author']['date'] ?? ''), 0, 10) . ' ' . ($x['commit']['author']['name'] ?? '') . ' — ' . strtok((string) $x['commit']['message'], "\n"), $l)), false];
             }
-            case 'lister_api': {
-                $r = tr_tous('SELECT * FROM ai_tro_api WHERE client_id = ? ORDER BY nom', [tr_client()]);
-                if (!$r) return ['Registre vide : synchronise les dépôts pour détecter les API, ou ajoute-les (noter_api).', false];
-                return [implode("\n\n", array_map(fn($a) => "{$a['nom']} — " . ($a['role'] ?: 'rôle à préciser') . "\n  adresse : {$a['base_url']}" . ($a['hotes'] ? " (hôtes : {$a['hotes']})" : '')
-                    . ($a['cle_ou'] ? "\n  clé : {$a['cle_ou']}" : '') . ($a['etat'] ? "\n  état : {$a['etat']}" : '') . ((int) $a['lecture'] ? "\n  lecture permise (appeler_api)" : '')
-                    . ($a['depots'] ? "\n  appelée dans : " . implode(', ', array_slice(explode("\n", (string) $a['depots']), 0, 5)) : ''), $r)), false];
-            }
-            case 'noter_api': {
+            case 'noter_api': {   // une suggestion de l'écran Connexions (« Vues dans vos dépôts ») : rien n'est branché
                 if ($txt('nom') === '') return ['nom vide', true];
-                $r = tr_un('SELECT * FROM ai_tro_api WHERE client_id = ? AND nom = ?', [tr_client(), $txt('nom')]);
+                $r = tr_un('SELECT * FROM ai_tro_api WHERE client_id = ? AND nom = ?', [tr_client(), mb_substr($txt('nom'), 0, 120)]);
                 $l = ['maj' => tr_maintenant()];
-                foreach (['role', 'base_url', 'doc_url', 'cle_ou', 'notes'] as $k) if ($txt($k) !== '') $l[$k] = tr_sans_secret($txt($k));
-                if ($r) tr_maj('ai_tro_api', (int) $r['id'], $l); else tr_inserer('ai_tro_api', $l + ['nom' => $txt('nom'), 'source' => 'troop']);
-                return ['Registre des API à jour : ' . $txt('nom'), false];
+                foreach (['role', 'base_url', 'doc_url', 'notes'] as $k) if ($txt($k) !== '') $l[$k] = mb_substr(tr_sans_secret($txt($k)), 0, $k === 'role' || $k === 'notes' ? 2000 : 500);
+                $depot = mb_substr(tr_sans_secret($txt('depot')), 0, 300);
+                if ($depot !== '' && preg_match('~^[\w.-]+/[\w.-]+(/[^\s]*)?$~u', $depot)) {
+                    $deja = array_filter(explode("\n", (string) ($r['depots'] ?? '')), fn($x) => $x !== '');
+                    $l['depots'] = implode("\n", array_slice(array_values(array_unique([$depot, ...$deja])), 0, 30));
+                }
+                if (($h = (string) parse_url((string) ($l['base_url'] ?? ''), PHP_URL_HOST)) !== '') $l['hotes'] = strtolower($h);
+                if ($r) tr_maj('ai_tro_api', (int) $r['id'], $l); else tr_inserer('ai_tro_api', $l + ['nom' => mb_substr($txt('nom'), 0, 120), 'source' => 'troop']);
+                return ['Notée : ' . $txt('nom') . ". Elle apparaît dans l'écran Connexions (« Vues dans vos dépôts ») ; le dirigeant la branche s'il le veut.", false];
             }
-            case 'appeler_api':
-                return [tr_appeler_api($txt('api'), $txt('chemin'), (array) ($in['parametres'] ?? [])), false];
             case 'lancer_mission': {
                 if (tr_budget_niveau() >= 1) return ["Budget du jour presque épuisé : pas de mission aujourd'hui. Réponds avec ce que tu as, ou le PDG remonte le budget dans les Réglages de Troop.", true];
                 $st = array_values(array_filter((array) ($in['sous_taches'] ?? []), fn($x) => is_array($x) && !empty($x['consigne'])));
@@ -813,6 +812,7 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 return ["Chapitre « {$l['titre']} » écrit.", false];
             }
         }
+        if (preg_match('/^api_(\d+)$/D', $nom, $m)) return tr_api_outil((int) $m[1], $in, $ctx);
         return ["outil inconnu : $nom", true];
     } catch (InvalidArgumentException $e) {
         return [$e->getMessage(), true];
@@ -822,24 +822,3 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
     }
 }
 
-/** GET sur une API du registre marquée « lecture permise », avec la clé du serveur. */
-function tr_appeler_api(string $nom, string $chemin, array $params): string {
-    $a = tr_un('SELECT * FROM ai_tro_api WHERE client_id = ? AND nom = ?', [tr_client(), $nom]);
-    if (!$a) throw new InvalidArgumentException("API inconnue : $nom");
-    if (!(int) $a['lecture']) throw new InvalidArgumentException("La lecture de $nom n'est pas permise : le PDG l'active dans les Réglages de Troop (Dépôts et API).");
-    $base = rtrim((string) $a['base_url'], '/');
-    if (!preg_match('~^https://[a-z0-9.-]+(:\d+)?(/.*)?$~i', $base)) throw new InvalidArgumentException('adresse de base invalide (https seulement)');
-    $chemin = '/' . ltrim($chemin, '/');
-    if (str_contains($chemin, '..') || preg_match('~^//|://~', $chemin)) throw new InvalidArgumentException('chemin invalide');
-    $url = $base . $chemin . ($params ? (str_contains($chemin, '?') ? '&' : '?') . http_build_query($params) : '');
-    $h = ['Accept: application/json', 'User-Agent: trooper'];
-    $cle = (string) tr_reglage('api.' . $a['id'] . '.cle', '');
-    if ($cle !== '') $h[] = $a['en_tete'] . ': ' . ($a['prefixe'] !== '' ? $a['prefixe'] . ' ' : '') . $cle;
-    $ch = curl_init($url);
-    curl_setopt_array($ch, tr_curl_vivant() + [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 30, CURLOPT_FOLLOWLOCATION => false, CURLOPT_HTTPGET => true]);
-    $r = curl_exec($ch); $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
-    tr_maj('ai_tro_api', (int) $a['id'], ['etat' => "GET $chemin → HTTP $code le " . tr_maintenant()]);
-    $txt = (string) $r;
-    if ($cle !== '') $txt = str_replace($cle, '[clé]', $txt);
-    return "HTTP $code\n" . tr_couper(tr_sans_secret($txt), TR_SORTIE_MAX);
-}

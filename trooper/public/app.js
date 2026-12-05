@@ -642,6 +642,9 @@
       + `<div class="btns"><button class="btn fonce" data-op="confirmer" data-id="${a.id}">${esc(t('Lancer'))}</button><button class="btn" data-op="refuser" data-id="${a.id}">${esc(t('Refuser'))}</button></div></div>`;
     if (a.genre === 'formation') return `<div class="carte detail" data-action="${a.id}"><b>${esc(t('Suppression dans la Formation à confirmer'))}</b><p style="margin:6px 0">${esc(a.titre)}</p><small><code>${esc(a.requete)}</code></small>`
       + `<div class="btns"><button class="btn fonce" data-op="confirmer" data-id="${a.id}">${esc(t('Confirmer'))}</button><button class="btn" data-op="refuser" data-id="${a.id}">${esc(t('Refuser'))}</button></div></div>`;
+    // une écriture dans une API saisie (lot 4, Task 3) : ce qui partira, confirmé par la personne qui l'a demandée
+    if (a.genre === 'api') return `<div class="carte detail" data-action="${a.id}"><b>${esc(t('Écriture dans une API à confirmer'))}</b><p style="margin:6px 0">${esc(a.titre)}</p><small><code>${esc(a.requete)}</code>${a.arguments && !['[]', '{}'].includes(a.arguments) ? '<br><code>' + esc(a.arguments) + '</code>' : ''}</small>`
+      + `<div class="btns"><button class="btn fonce" data-op="confirmer" data-id="${a.id}">${esc(t('Confirmer'))}</button><button class="btn" data-op="refuser" data-id="${a.id}">${esc(t('Refuser'))}</button></div></div>`;
     return `<div class="carte detail" data-action="${a.id}"><b>${esc(t('Pull request à confirmer'))}</b><p style="margin:6px 0">${esc(a.titre)} · <code>${esc(a.depot)}</code></p>`
       + `<small>${a.fichiers.map(f => esc(f.chemin) + ' (' + esc(I18n.pluriel(f.lignes, t('%d ligne', f.lignes), t('%d lignes', f.lignes))) + ')').join('<br>')}</small>${a.description ? md(a.description) : ''}`
       + `<div class="btns"><button class="btn fonce" data-op="confirmer" data-id="${a.id}">${esc(t('Confirmer et envoyer'))}</button><button class="btn" data-op="refuser" data-id="${a.id}">${esc(t('Refuser'))}</button></div></div>`;
@@ -894,7 +897,7 @@
     const m = e.moi;
     $('#reglages').innerHTML = `<div class="hd"><h1 id="reg-titre">${esc(t('Réglages'))}</h1><button class="ferme" data-fermer aria-label="${esc(t('Fermer'))}">✕</button></div>
       ${lignePersonne(e)}${sectionLangue(e)}
-      <h2 class="sec">${esc(t('Ce que tu peux me demander'))}</h2><div class="reg col"><small>${(m.fonctions || []).length ? esc(m.fonctions.map(nomFonction).join(', ')) : esc(t('Rien pour le moment : demande au siège.'))}</small></div>`;
+      <h2 class="sec">${esc(t('Ce que tu peux me demander'))}</h2><div class="reg col"><small>${(m.fonctions || []).length ? esc(m.fonctions.map(f => (m.fonctions_noms || {})[f] || nomFonction(f)).join(', ')) : esc(t('Rien pour le moment : demande au siège.'))}</small></div>`;
     brancherPersonne();
   }
   async function reglages() {

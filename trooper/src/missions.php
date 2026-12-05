@@ -587,7 +587,7 @@ function tr_missions_resume(int $id = 0): string {
 function tr_consigne_dossier(): string {
     return tr_nommer(<<<'TXT'
 Rédige le dossier de passation pour le futur repreneur de {entreprise}. Il ne connaît ni le PDG, ni le code, ni les fournisseurs.
-Sers-toi de la mémoire (chercher_memoire : décisions, faits, procédures, personnes, risques, savoir-faire, idées), des dépôts (lister_depots, et leurs audits), des API (lister_api) et des classes.
+Sers-toi de la mémoire (chercher_memoire : décisions, faits, procédures, personnes, risques, savoir-faire, idées), des dépôts (lister_depots, et leurs audits), des API branchées (leurs outils api_…, en lecture) et des classes.
 Écris ces chapitres avec ecrire_chapitre (markdown, concret, avec les sources) :
 - entreprise : l'entreprise, le réseau de franchise, qui fait quoi.
 - decisions : les décisions prises et leurs raisons.

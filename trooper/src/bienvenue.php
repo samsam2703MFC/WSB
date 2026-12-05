@@ -28,12 +28,13 @@ function tr_bienvenue_lire(): array {
  * Ce qui est branché chez le client courant, en lecture seule et sans aucune clé (rien que oui ou non) : chaque
  * connexion du groupe sous son nom (`cockpit`, `social`, `marketing`, `landing` : TR_CONNEXION_TYPES), le compte SMS
  * du client (le jeton de sa connexion `smsapi`, lot 4) et `api`, le nombre des API saisies à la main (« API de votre
- * système ») : toujours 0 au lot 3, qui n'en a aucune ; le lot 4 y branchera leur compte (relecture, T8-5).
+ * système ») : ses connexions manuelles actives (lot 4, Task 3 ; Ruling T3-e).
  */
 function tr_bienvenue_connexions(): array {
     $c = [];
     foreach (['cockpit', 'social', 'marketing', 'landing'] as $t) $c[$t] = tr_a_connexion($t);
-    return $c + ['sms' => tr_cle_sms()[0] !== '', 'api' => 0];
+    $api = (int) tr_val("SELECT COUNT(*) FROM ai_tro_connexions WHERE client_id = ? AND type = 'manuelle' AND actif = 1", [tr_client()]);
+    return $c + ['sms' => tr_cle_sms()[0] !== '', 'api' => $api];
 }
 
 /**

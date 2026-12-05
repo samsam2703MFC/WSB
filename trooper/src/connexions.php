@@ -30,7 +30,8 @@ defined('TROOPER') || exit;
 /** Les types de connexion et les clés de config admises en plus de l'adresse, dans l'ordre de l'écran. La Formation
  *  est la connexion du cockpit, à son adresse url_formation (type « formation » de tr_service). */
 const TR_CONNEXION_TYPES = ['cockpit' => ['url_formation'], 'marketing' => [], 'social' => ['ds_url'], 'landing' => [],
-    'github' => ['comptes', 'depots'], 'smsapi' => ['expediteur', 'pays'], 'manuelle' => [], 'tfbuddy' => []];
+    'github' => ['comptes', 'depots'], 'smsapi' => ['expediteur', 'pays'], 'manuelle' => ['swagger_url', 'titre', 'auth', 'operations', 'permises'],
+    'tfbuddy' => []];
 
 /** Les clés de config qui sont des adresses (vérifiées comme l'adresse de base). */
 const TR_CONNEXION_ADRESSES = ['url_formation', 'ds_url'];
@@ -46,8 +47,9 @@ const TR_CONNEXION_DEFAUTS = ['cockpit' => ['Cockpit', ''], 'marketing' => ['Mar
     'github' => ['GitHub', 'https://api.github.com'], 'smsapi' => ['SMSAPI', 'https://api.smsapi.com'], 'manuelle' => ['', ''], 'tfbuddy' => ['TF Buddy', '']];
 
 /** Les actions à confirmer qui passent par une connexion (genre => type) : retirée, ses actions en attente échouent,
- *  « connexion retirée » (tr_connexion_retirer). La Task 3 y ajoute celles des API saisies. */
-const TR_ACTIONS_CONNEXION = ['sms' => 'smsapi', 'pull_request' => 'github', 'facebook' => 'social', 'formation' => 'cockpit'];
+ *  « connexion retirée » (tr_connexion_retirer). Une écriture dans une API saisie (« api ») : celles de cette API
+ *  seulement (params.connexion), une connexion manuelle par API. */
+const TR_ACTIONS_CONNEXION = ['sms' => 'smsapi', 'pull_request' => 'github', 'facebook' => 'social', 'formation' => 'cockpit', 'api' => 'manuelle'];
 
 /** Les outils de Troop qui passent par une connexion (outil => type ; lot 4, Task 2). Sans elle active chez le client,
  *  l'outil n'est ni proposé à Claude (tr_outils_permis, le dirigeant compris) ni exécuté s'il est appelé quand même
@@ -256,6 +258,10 @@ function tr_connexion_secret(string $type, string $jeton): string {
         if (!preg_match('/^[A-Za-z0-9_\-.]{20,200}$/D', $jeton)) throw new InvalidArgumentException(tr_t('jeton SMSAPI invalide'));
         return $jeton;
     }
+    if ($type === 'manuelle') {   // la clé d'une API saisie (src/api_manuelle.php : sa forme selon l'authentification)
+        if (!preg_match('/^[\x20-\x7e]{4,2000}$/D', $jeton)) throw new InvalidArgumentException(tr_t('clé refusée : 4 à 2 000 caractères ASCII imprimables, sur une ligne'), 400);
+        return $jeton;
+    }
     tr_connexion_jeton_verifier($jeton);
     return $jeton;
 }
@@ -263,6 +269,7 @@ function tr_connexion_secret(string $type, string $jeton): string {
 /** Une valeur de config d'un type, vérifiée et normalisée ; null pour une valeur vide (la clé s'efface).
  *  InvalidArgumentException sinon, en clair. Les comptes et l'expéditeur arrivent aussi en texte (bin/connexion.php). */
 function tr_connexion_config_valeur(string $type, string $cle, mixed $v): mixed {
+    if ($type === 'manuelle') return tr_api_config_valeur($cle, $v);   // une API saisie : src/api_manuelle.php
     if (in_array($cle, TR_CONNEXION_ADRESSES, true)) {
         if (!is_string($v)) throw new InvalidArgumentException(tr_t('%s : une adresse est attendue', $cle));
         $v = trim($v);
@@ -307,7 +314,7 @@ function tr_connexion_config_valider(string $type, array $config): array {
         $v = tr_connexion_config_valeur($type, (string) $k, $v);
         if ($v !== null) $cfg[(string) $k] = $v;
     }
-    return $cfg;
+    return $type === 'manuelle' ? tr_api_config_coherente($cfg, true) : $cfg;
 }
 
 /** La config lue en base, revérifiée (une ligne modifiée hors de tr_connexion_ecrire) : une valeur qui ne serait plus
@@ -320,7 +327,7 @@ function tr_connexion_config_lue(string $type, mixed $config): array {
         try { $v = tr_connexion_config_valeur($type, $k, $cfg[$k]); } catch (InvalidArgumentException $e) { continue; }
         if ($v !== null) $out[$k] = $v;
     }
-    return $out;
+    return $type === 'manuelle' ? tr_api_config_coherente($out, false) : $out;
 }
 
 /** Le serveur d'une adresse : schéma, hôte et port, en minuscules ('' sans hôte). Un secret ne va qu'à son serveur. */
@@ -356,11 +363,13 @@ function tr_connexion(string $type): ?array {
 function tr_a_connexion(string $type): bool { return tr_connexion($type) !== null; }
 
 /** Un outil est disponible quand sa connexion (TR_OUTILS_CONNEXION) existe et est active chez le client courant ; un
- *  outil de la Formation demande en plus l'adresse url_formation du cockpit (TR_OUTILS_FORMATION) ; un outil absent de
- *  la table n'a besoin de rien. C'est la seule règle : tr_outils construit ses outils par elle, tr_outils_permis et
+ *  outil de la Formation demande en plus l'adresse url_formation du cockpit (TR_OUTILS_FORMATION) ; l'outil api_<id>
+ *  d'une API saisie, que cette API soit active et ait une opération permise ; un outil absent de la table n'a besoin de
+ *  rien. C'est la seule règle : tr_outils construit ses outils par elle, tr_outils_permis et
  *  tr_fonctions la lisent. $vu garde, le temps d'un appel, ce qui est déjà lu de chaque type (une liste d'outils : une
  *  requête par type) ; aucune mémoire d'un appel à l'autre (une connexion change en cours de route). */
 function tr_outil_disponible(string $nom, array &$vu = []): bool {
+    if (preg_match('/^api_(\d+)$/D', $nom, $m)) return isset(($vu['api'] ??= tr_api_disponibles())[(int) $m[1]]);   // une API saisie, active
     $type = TR_OUTILS_CONNEXION[$nom] ?? null;
     if ($type === null) return true;
     if (!($vu[$type] ??= tr_a_connexion($type))) return false;
@@ -459,7 +468,8 @@ function tr_connexions_liste(): array {
  * Les connexions actives du client courant pour l'écran « Connexions », dans l'ordre des types puis de leur création :
  * id, type, nom, url, config (revérifiée ; aucun secret n'y est), secret_pose (bool), fin (« ••••1234 », « clé à
  * ressaisir » si le secret est illisible, '' sans secret) et essai (le dernier : ok, message dans la langue de la
- * personne, le ; null : jamais essayé). Jamais un secret.
+ * personne, le ; null : jamais essayé) ; une API saisie, en plus, droits (qui y a droit : consultant, franchise). Jamais
+ * un secret.
  */
 function tr_connexions_ecran(): array {
     $ordre = array_flip(array_keys(TR_CONNEXION_TYPES));
@@ -472,7 +482,8 @@ function tr_connexions_ecran(): array {
         $out[] = ['id' => (int) $r['id'], 'type' => $type, 'nom' => (string) $r['nom'] !== '' ? (string) $r['nom'] : TR_CONNEXION_DEFAUTS[$type][0],
             'url' => (string) $r['url'], 'config' => tr_connexion_config_lue($type, $r['config']), 'secret_pose' => $s !== '',
             'fin' => $s !== '' ? tr_masque_secret($s) : '',
-            'essai' => is_array($e) ? ['ok' => !empty($e['ok']), 'message' => tr_connexion_essai_message($e), 'le' => (string) ($e['le'] ?? '')] : null];
+            'essai' => is_array($e) ? ['ok' => !empty($e['ok']), 'message' => tr_connexion_essai_message($e), 'le' => (string) ($e['le'] ?? '')] : null]
+            + ($type === 'manuelle' ? ['droits' => tr_api_droits((int) $r['id'])] : []);
     }
     usort($out, fn($a, $b) => [$ordre[$a['type']], $a['id']] <=> [$ordre[$b['type']], $b['id']]);
     return $out;
@@ -516,8 +527,8 @@ function tr_connexion_get(string $base, string $chemin, array $entetes): array {
  *   social GET /state ; landing GET /lp_api.php?r=all (avec le jeton de Trooper) ;
  *   github GET /user par jeton (sans jeton : GET /rate_limit, les dépôts publics) ; smsapi GET /profile (une erreur
  *   101 dans la réponse : la clé refusée) ;
- *   manuelle : la première opération GET permise sans paramètre obligatoire (Task 3), sinon « rien à essayer sans
- *   paramètre ».
+ *   manuelle : la première opération GET permise sans paramètre obligatoire, par le transport vérifié des API saisies
+ *   (tr_api_essai_connexion, src/api_manuelle.php), sinon « rien à essayer sans paramètre ».
  */
 function tr_connexion_essayer(string $type, string $url, array $cfg, string $jeton): array {
     $res = function (int $code): array {
@@ -550,8 +561,9 @@ function tr_connexion_essayer(string $type, string $url, array $cfg, string $jet
             if (is_array($d) && isset($d['error'])) $c = (int) $d['error'] === 101 ? 401 : ($c >= 400 ? $c : 400);
             return $res($c);
         }
+        case 'manuelle': return tr_api_essai_connexion($url, $cfg, $jeton);
     }
-    return ['ok' => false, 'code' => 'rien'];   // manuelle : ses opérations arrivent à la Task 3
+    return ['ok' => false, 'code' => 'rien'];
 }
 
 /** Teste une connexion active du client courant et garde le résultat (son dernier essai) : ['ok' => bool, 'message' =>
@@ -577,6 +589,16 @@ function tr_connexion_essayer_saisie(array $b, ?int $id): array {
     if (!isset(TR_CONNEXION_TYPES[$type])) throw new InvalidArgumentException(tr_t('type de connexion inconnu : %s', $type));
     $ligne = $id !== null ? tr_connexion_ligne($id) : null;
     if ($id !== null && ($ligne === null || $ligne['type'] !== $type)) throw new InvalidArgumentException(tr_t('connexion inconnue'), 404);
+    if ($type === 'manuelle') {   // une API saisie : sa description lue, puis sa première lecture permise sans paramètre
+        if (isset($b['config']) && !is_array($b['config'])) throw new InvalidArgumentException(tr_t('config : un objet est attendu'));
+        $c = $b['config'] ?? [];
+        $sa = tr_api_saisie(['url' => $b['url'] ?? '', 'auth' => $c['auth'] ?? null, 'swagger_url' => $c['swagger_url'] ?? '', 'swagger_texte' => $b['swagger_texte'] ?? null,
+            'jeton' => $b['jeton'] ?? ''], $ligne);
+        $permises = is_array($c['permises'] ?? null) ? $c['permises'] : array_column($sa['lu']['operations'], 'id');
+        $jeton = $sa['jeton'] ?? ($ligne !== null && tr_connexion_hote((string) $ligne['url']) === tr_connexion_hote($sa['url']) ? tr_dechiffrer((string) $ligne['secret']) : '');
+        $e = tr_api_essai_connexion($sa['url'], ['auth' => $sa['auth'], 'operations' => $sa['lu']['operations'], 'permises' => $permises], $jeton);
+        return ['ok' => (bool) $e['ok'], 'message' => tr_connexion_essai_message($e)];
+    }
     $url = trim((string) ($b['url'] ?? '')) === '' ? TR_CONNEXION_DEFAUTS[$type][1] : trim((string) $b['url']);
     tr_connexion_adresse_verifier($type, $url);
     $url = tr_connexion_url($url, tr_t('adresse'));
@@ -590,9 +612,11 @@ function tr_connexion_essayer_saisie(array $b, ?int $id): array {
     return ['ok' => (bool) $e['ok'], 'message' => tr_connexion_essai_message($e)];
 }
 
-/** Enregistre la saisie de l'écran {id?, type, nom, url, config, jeton?} : un jeton vide garde l'actuel. Rend le numéro. */
+/** Enregistre la saisie de l'écran {id?, type, nom, url, config, jeton?} : un jeton vide garde l'actuel. Rend le numéro.
+ *  Une API saisie (type manuelle) : tr_api_enregistrer (sa description lue et gardée, ses droits). */
 function tr_connexion_enregistrer_saisie(array $in): int {
     if (isset($in['config']) && !is_array($in['config'])) throw new InvalidArgumentException(tr_t('config : un objet est attendu'));
+    if (($in['type'] ?? null) === 'manuelle') return tr_api_enregistrer($in);
     foreach (['type', 'nom', 'url', 'jeton'] as $k) if (isset($in[$k]) && !is_scalar($in[$k])) throw new InvalidArgumentException(tr_t('%s : une valeur simple est attendue (un texte ou un nombre), pas une liste ni un objet', $k));
     $jeton = trim((string) ($in['jeton'] ?? ''));
     $id = isset($in['id']) && $in['id'] !== '' && $in['id'] !== null ? (int) $in['id'] : null;
@@ -613,7 +637,9 @@ function tr_connexion_retirer(int $id): int {
     $genres = array_keys(TR_ACTIONS_CONNEXION, (string) $r['type'], true);
     if (!$genres) return 0;
     $dans = implode(',', array_fill(0, count($genres), '?'));
-    $actions = tr_tous("SELECT id, question_id FROM ai_tro_actions WHERE client_id = ? AND statut = 'attente' AND genre IN ($dans)", [$c, ...$genres]);
+    $actions = tr_tous("SELECT id, question_id, genre, params FROM ai_tro_actions WHERE client_id = ? AND statut = 'attente' AND genre IN ($dans)", [$c, ...$genres]);
+    // une API saisie : les écritures de CETTE API seulement (une connexion manuelle par API)
+    $actions = array_values(array_filter($actions, fn($a) => $a['genre'] !== 'api' || (int) ((json_decode((string) $a['params'], true) ?: [])['connexion'] ?? 0) === $id));
     foreach ($actions as $a)
         tr_q("UPDATE ai_tro_actions SET statut = 'erreur', resultat = ?, signale = 0, maj = ? WHERE id = ? AND client_id = ? AND statut = 'attente'", [tr_t('connexion retirée'), $maintenant, (int) $a['id'], $c]);
     foreach (array_unique(array_filter(array_map(fn($a) => (int) $a['question_id'], $actions))) as $q)

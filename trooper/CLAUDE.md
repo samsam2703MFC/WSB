@@ -14,7 +14,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   par `declare(strict_types=1);` puis `defined('TROOPER') || exit;` (R18).
 - `bin/worker.php` : un sous-agent, dans son propre processus (lancé par l'ordonnanceur de `src/missions.php`).
 - `tests/` : des scripts PHP autonomes (faux serveurs sur 127.0.0.1, SQLite), à lancer depuis ce dossier :
-  `php tests/e2e_trooper.php`, `acces`, `bienvenue`, `budget`, `connexion_sms`, `connexions_ecran`, `console`, `controles_auto`, `cron`, `e2e_connexions`, `garde_client`,
+  `php tests/e2e_trooper.php`, `acces`, `api_manuelle`, `bienvenue`, `budget`, `connexion_sms`, `connexions_ecran`, `console`, `controles_auto`, `cron`, `e2e_connexions`, `garde_client`,
   `isolement`, `jauges`, `langues`,
   `maison_hors_code`, `messages_personne`, `outils_connexion`, `parcours`, `postes_formation`, `rapports`, `reparation_historique`,
   `requetes_client`, `sans_cockpit`, `schema_clients`, `secrets`, `theme`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'`
@@ -264,7 +264,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   séparés par des virgules ; adresse `https://api.github.com` seulement, GitHub Enterprise non pris en charge, jeton
   facultatif), `smsapi` (`expediteur`, `pays` ; le jeton dans le secret ; adresse : une plateforme de SMSAPI,
   `TR_SMS_PLATEFORMES`, par défaut `https://api.smsapi.com`), `manuelle` (plusieurs par client, chacune son
-  nom : index unique `(client_id, type, nom)` ; la Task 3 les remplit), `tfbuddy` (réservé, `TR_CONNEXION_RESERVEES` :
+  nom : index unique `(client_id, type, nom)` ; l'assistant « Ajouter une API » de la Task 3, plus bas), `tfbuddy` (réservé, `TR_CONNEXION_RESERVEES` :
   jamais enregistrable, 400 « Arrive avec le protocole TF Buddy »). Une seule connexion des autres types. Les adresses
   de GitHub et de SMSAPI sont fixées par le serveur (revue de la Task 1, F1-1 : la roue y envoie des clés sans montrer
   l'adresse) : `tr_connexion_adresses_fixes`, `tr_connexion_adresse_admise` ; une autre adresse : 400 « adresse refusée
@@ -277,8 +277,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   ressaisir ; un essai d'une saisie vers un autre serveur part sans elle (seul `bin/connexion.php`, l'exploitant, l'y
   laisse suivre). `tr_connexion_tester($id)` → `['ok', 'message']` : cockpit `GET /stores`, Marketing `GET /session` (refusé :
   pas une erreur) puis `/catalogue-charter/checks`, Social `GET /state`, Landing `lp_api.php?r=all`, GitHub `GET /user` par jeton (sans
-  jeton `/rate_limit`), SMSAPI `GET /profile` (sans clé : « aucune clé »), manuelle « rien à essayer sans paramètre »
-  (Task 3) ; le dernier essai est gardé (colonne `essai`, JSON `{ok, code, le}`) et dit dans la langue de qui regarde
+  jeton `/rate_limit`), SMSAPI `GET /profile` (sans clé : « aucune clé »), manuelle : sa première lecture permise sans
+  paramètre obligatoire, avec sa clé (sinon « rien à essayer sans paramètre » ; Task 3) ; le dernier essai est gardé (colonne `essai`, JSON `{ok, code, le}`) et dit dans la langue de qui regarde
   (`tr_connexion_essai_message`). Ops du back office (`api/admin.php`, le dirigeant seul ; l'accès support en lecture) :
   `connexions`, `connexion_enregistrer {id?, type, nom, url, config, jeton?}` (jeton vide = garder l'actuel),
   `connexion_tester {id}` (ou `{id?, brouillon}` : la saisie de la fenêtre, rien d'enregistré), `connexion_retirer {id}`
@@ -344,6 +344,61 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     message suivi de « (pas de compte SMS pour ce client) », et sa ligne dit « pas de compte SMS : alerte écrite dans
     Questions » ; rien au journal, une fois par jour (`tr_ctrl_agir`, comme `tr_ctrl_sans_connexion`).
   - Test : `php tests/outils_connexion.php` (ports 18906 à 18908).
+- **Les API saisies à la main (lot 4 du socle, Task 3, 05/12/2026 ; maquettes `docs/maquettes/lot4/api-1` à `6`,
+  `connexions-5-vues-depots`, `acces-fonctions` ; captures `docs/captures/lot4/`)** : une connexion `manuelle` par API,
+  `src/api_manuelle.php`. Sa config : `{swagger_url, titre, auth: {type, nom}, operations: [{id, methode, chemin,
+  resume, parametres, corps}], permises: [opId…]}` (seules les permises y sont décrites, `tr_api_config_coherente`) ; sa
+  description complète gardée dans `tr_donnees('api/<id>.json')` ; sa clé est le secret de la connexion (chiffrée,
+  `tr1:` ; jamais dans une réponse, l'écran, un journal, l'entrée de Claude ou un résultat d'outil : on n'en voit que la
+  fin, ••••1234).
+  - LIRE une description : `tr_openapi_lire($texte, $source)` (OpenAPI 3 ou Swagger 2, JSON, ou YAML si `yaml_parse`
+    existe, sinon « ce serveur ne lit pas le YAML : donnez la version JSON » ; 2 Mo au plus, 300 opérations lues au plus,
+    références `$ref` du document sur 8 niveaux au plus) → `titre`, `serveurs`, `operations`, `total` ; illisible :
+    InvalidArgumentException « Swagger illisible : <la raison> » (une page web, « paths » qui manque ou n'est pas une
+    liste…). Op `api_lire_swagger {url | texte | id}` : rien n'est gardé.
+  - Le TRANSPORT (`tr_api_cible`, `tr_api_http`) : HTTPS seulement ; l'hôte résolu une fois, chacune de ses adresses
+    publique (`tr_ip_publique` : ni boucle locale, ni réseau privé, ni lien local, ni métadonnées de nuage), la
+    connexion faite à l'adresse vérifiée (`CURLOPT_RESOLVE`, aucune seconde résolution), directement (aucun relais),
+    sans redirection suivie, 25 s au plus. En test seulement : `TROOPER_API_HOTES_TEST=127.0.0.1` admet le faux serveur
+    (et http://).
+  - L'AUTHENTIFICATION (`tr_api_auth`) : `bearer`, `entete` (`<nom>: <clé>`), `basique` (la clé s'écrit
+    `utilisateur:motdepasse`), `requete` (`?<nom>=<clé>`) ; la clé : 4 à 2 000 caractères ASCII imprimables, une ligne.
+  - ENREGISTRER (`connexion_enregistrer` type `manuelle` → `tr_api_enregistrer`) : `{id?, nom, url, config: {swagger_url,
+    auth, permises}, swagger_texte?, jeton?, droits?: {consultant, franchise}}` ; tout est vérifié avant d'écrire (la
+    description relue, chaque permise dans la description, 1 à 40, l'adresse de base, la clé : obligatoire pour une API
+    nouvelle, à ressaisir si l'authentification change) ; la connexion, ses droits et sa description s'écrivent
+    ensemble, ou rien. Un nom déjà pris par une API active : 400 ; par une API retirée : elle est rebranchée sous le même
+    numéro, ses droits reviennent (Ruling T3-d).
+  - APPELER : un outil par API branchée, `api_<id>` (« <nom> : <titre>. … »), paramètres `operation` (l'une des
+    permises) et `parametres` (un objet) ; `tr_outils_api`, branchés dans `tr_outils` et `tr_outil_disponible`. Une
+    lecture (GET) part tout de suite (`tr_api_appeler` : opération permise seulement, paramètres de chemin encodés, la
+    réponse coupée à `TR_SORTIE_MAX`, passée par `tr_sans_secret()` et par le masquage de la valeur exacte de la clé et
+    de ses formes encodées). Une écriture (POST, PUT, PATCH, DELETE) n'est jamais faite par Claude seul : elle devient
+    une action `api` en attente (`params` : connexion, operation, arguments, personne_id, methode, chemin ; le profil
+    troop seulement), faite au clic « Confirmer » de la personne qui a posé la question (`questions.php` : une autre
+    personne, 404 ; `tr_api_confirmee` : l'API retirée, « connexion retirée » ; l'opération plus permise, « opération
+    plus permise » ; l'API plus ouverte à la personne, refusée). L'appli montre la carte « Écriture dans une API à
+    confirmer ». Retirer l'API (`connexion_retirer`) fait échouer ses actions `api` en attente (`TR_ACTIONS_CONNEXION`).
+    `tr_api_bibliotheque_manuelles` (`src/jauges.php`) ajoute les GET permis à la bibliothèque des jauges.
+  - Les DROITS : `tr_fonctions()` ajoute `api:<id>` = `[<nom>, 'L'API <nom>, opérations permises', ['api_<id>'], false]`
+    pour chaque API branchée ; le dirigeant la donne par profil (la matrice d'Accès, sous l'intertitre « Vos API (écran
+    Connexions) », ou l'écran 5 de l'assistant : `tr_api_droits`, `tr_api_droits_ecrire`) ou par personne (plus /
+    moins). `tr_fonctions_fusion` et `tr_profils` gardent les `api:<id>` (Ruling T3-d). « Ce que tu peux me demander »
+    lit leurs noms (`fonctions_noms`).
+  - Les SUGGESTIONS : le registre `ai_tro_api` n'est plus appelé ; `noter_api` (la fonction « Registre des API » : « Noter
+    une API vue dans un dépôt : elle devient une suggestion de l'écran Connexions », Ruling PDG-3) y range une API vue
+    dans un dépôt ; `tr_api_suggestions` (`src/depots.php`) les rend à l'écran, « branchée » quand une API saisie porte
+    son nom ou son hôte. Les outils `lister_api` et `appeler_api` sont retirés (une API se branche ou ne s'appelle pas).
+  - L'ÉCRAN (`admin.js`, `AP` ; Ruling T3-a) : « Ajouter une API », une page seule (`#api/<n>`, comme Bienvenue : en
+    haut « Quitter », « Étape n sur 6 », une barre fine, Retour / Suivant) : 1. sa description (son adresse, ou le
+    fichier déposé ; illisible : le message, le champ en rouge), 2. son adresse et sa clé (le nom et l'adresse de base
+    lus dans la description ; le nom de l'en-tête ou du paramètre pour `entete` et `requete`), 3. ce que Troop peut y
+    faire (lectures puis écritures, cochées, « n permises sur N ; 40 au plus »), 4. un essai (une lecture permise, ses
+    paramètres, op `api_essayer` : GET seulement, rien n'est gardé, la clé n'apparaît nulle part), 5. qui y a droit
+    (Consultant, Franchisé), 6. le résumé et « Enregistrer ». Entrées : « Ajouter » → « Une API » (`CX.premiers`),
+    l'onglet « Vues dans vos dépôts (N) » (`CX.onglets`, N : celles qui ne sont pas branchées) et son « Brancher »
+    (l'adresse déjà remplie), « Modifier » d'une API du tableau (le résumé). `bienvenue` compte les API branchées.
+  - Test : `php tests/api_manuelle.php` (la fausse API `tests/faux_api.php` ; ports 18909 à 18911).
 - **La maison du client (lot 2 du socle, tâche 7, 04/12/2026 : « la maison sort du code »)** : ce qui était écrit dans
   le code pour le client 1 est un réglage du client, en JSON, vérifié et normalisé par `src/maison.php`
   (`TR_REGLAGES_MAISON`, `tr_maison_valider`, lu par `tr_maison` : absent, vide ou illisible = `[]`) : `visuel.polices`
@@ -950,8 +1005,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     fait »). `tr_bienvenue()` : `etapes`, `faites`, `fini`, `reste` (aucune connexion ; seul dans l'équipe ; aucun agent
     actif, par `tr_t` : dans la langue de la personne ; « Aucune connexion » quand rien n'est branché, le Marketing et
     Landing compris), `reste_etapes` (l'étape de chaque reste) et `connexions` (`tr_bienvenue_connexions` : `cockpit`,
-    `social`, `marketing`, `landing`, `sms`, oui ou non, et `api`, le nombre des API saisies à la main, toujours 0 au
-    lot 3, le lot 4 y branche leur compte (T8-5) ; jamais une clé). Le dirigeant seul (`admin.php` est `TR_PDG_SEUL`) ; l'accès support la lit, n'écrit rien.
+    `social`, `marketing`, `landing`, `sms`, oui ou non, et `api`, le nombre des API saisies à la main actives (lot 4,
+    Task 3, Ruling T3-e ; T8-5) ; jamais une clé). Le dirigeant seul (`admin.php` est `TR_PDG_SEUL`) ; l'accès support la lit, n'écrit rien.
   - L'ASSISTANT (`#bienvenue/<étape>` ; `#bienvenue` seul : la première étape non faite) : une page seule (ni rail ni
     bande ; en haut, « Plus tard », « Fermer » une fois fini), son nom, « Étape n sur 4 », une barre fine, un écran,
     Retour / Suivant (« Terminer » à la fin). « Suivant » enregistre l'étape (en accès support : l'écran avance, rien ne

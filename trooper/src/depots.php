@@ -390,6 +390,35 @@ function tr_api_detecter(array $d): int {
     return $n;
 }
 
+/**
+ * Les API vues dans les dépôts (ai_tro_api : détectées par tr_api_detecter, notées par noter_api), en SUGGESTIONS de
+ * l'écran Connexions (onglet « Vues dans vos dépôts », lot 4, Task 3) : [{id, nom, depot (compte/dépôt), fichier (le
+ * chemin dans le dépôt), le (AAAA-MM-JJ), adresse (sa description si on la connaît, sinon son adresse de base),
+ * branchee (une API saisie active sur le même serveur, ou sous le même nom)}], celles à brancher d'abord, puis par nom.
+ * Rien n'y est branché ni appelé : « Brancher » ouvre l'assistant « Ajouter une API » avec l'adresse. Jamais de clé.
+ */
+function tr_api_suggestions(): array {
+    $hotes = []; $noms = [];
+    foreach (tr_tous("SELECT nom, url, config FROM ai_tro_connexions WHERE client_id = ? AND type = 'manuelle' AND actif = 1", [tr_client()]) as $c) {
+        $noms[mb_strtolower((string) $c['nom'])] = true;
+        $sw = (string) ((json_decode((string) $c['config'], true) ?: [])['swagger_url'] ?? '');
+        foreach ([(string) $c['url'], $sw] as $u) if (($h = strtolower((string) parse_url($u, PHP_URL_HOST))) !== '') $hotes[$h] = true;
+    }
+    $out = [];
+    foreach (tr_tous('SELECT id, nom, hotes, base_url, doc_url, depots, maj FROM ai_tro_api WHERE client_id = ? ORDER BY nom', [tr_client()]) as $a) {
+        $premier = trim((string) (preg_split('/\R/', (string) $a['depots'])[0] ?? ''));
+        $morceaux = $premier !== '' ? explode('/', $premier, 3) : [];
+        $siens = array_filter(array_map(fn($h) => strtolower(trim($h)), explode(',', (string) $a['hotes'])));
+        if (($h = strtolower((string) parse_url((string) $a['base_url'], PHP_URL_HOST))) !== '') $siens[] = $h;
+        $out[] = ['id' => (int) $a['id'], 'nom' => (string) $a['nom'], 'depot' => count($morceaux) >= 2 ? $morceaux[0] . '/' . $morceaux[1] : '',
+            'fichier' => (string) ($morceaux[2] ?? ''), 'le' => substr((string) $a['maj'], 0, 10),
+            'adresse' => tr_sans_secret((string) $a['doc_url'] !== '' ? (string) $a['doc_url'] : (string) $a['base_url']),
+            'branchee' => isset($noms[mb_strtolower((string) $a['nom'])]) || (bool) array_intersect_key($hotes, array_flip($siens))];
+    }
+    usort($out, fn($a, $b) => [$a['branchee'], mb_strtolower($a['nom'])] <=> [$b['branchee'], mb_strtolower($b['nom'])]);
+    return $out;
+}
+
 // ---------------------------------------------------------------------------
 //  Pull request (après confirmation du PDG seulement : voir actions)
 // ---------------------------------------------------------------------------

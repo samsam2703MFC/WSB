@@ -143,8 +143,8 @@ ok('API détectée : Stripe, avec le fichier', str_contains((string) tr_val("SEL
 ok('nom de la clé repéré (jamais la valeur)', str_contains((string) tr_reglage('cles.noms.acme/boutique', ''), 'STRIPE_SECRET_KEY'));
 [$t] = tr_outil_executer('proposer_pull_request', (object) ['depot' => 'boutique', 'titre' => 'Corriger la TVA', 'description' => 'x', 'fichiers' => [(object) ['chemin' => 'src/Panier.php', 'contenu' => 'a']]], ['question_id' => null]);
 ok('pull request : seulement proposée, en attente de confirmation', str_contains($t, 'en attente') && (int) tr_val("SELECT COUNT(*) FROM ai_tro_actions WHERE client_id = ? AND statut = 'attente'", [tr_client()]) === 1);
-[$t, $e] = tr_outil_executer('appeler_api', (object) ['api' => 'Stripe', 'chemin' => '/v1/balance'], []);
-ok('appeler une API sans « lecture permise » : refusé', $e && str_contains($t, "n'est pas permise"));
+[$t, $e] = tr_outil_executer('api_999', (object) ['operation' => 'balance'], []);
+ok('une API vue dans un dépôt mais pas branchée (écran Connexions) : refusé, rien n\'est appelé', $e && str_contains($t, 'pas de connexion'));
 [$t] = tr_outil_executer('noter', (object) ['genre' => 'fait', 'titre' => 'Clé', 'contenu' => 'la clé est sk-ant-api03-abcdefghijklmnop'], []);
 ok('un secret dicté ne finit pas en mémoire', !str_contains((string) tr_val("SELECT contenu FROM ai_tro_memoire WHERE client_id = ? AND titre = 'Clé'", [tr_client()]), 'abcdefghijklmnop'));
 

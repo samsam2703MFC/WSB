@@ -526,6 +526,7 @@ function tr_question(int $id): ?array {
             'programme' => !empty($p['programme']) ? ['date' => $p['programme']['date'], 'heure' => $p['programme']['heure'], 'texte' => tr_fb_quand($p['programme'])] : null];
         if ($a['genre'] === 'affiche') $a['affiche'] = ['titre' => (string) ($p['titre'] ?? ''), 'ko' => (int) ($p['ko'] ?? 0)];
         if ($a['genre'] === 'graphique') $a['graphique'] = $p;
+        if ($a['genre'] === 'api') $a['arguments'] = mb_substr((string) json_encode($p['arguments'] ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 0, 600);   // ce qui partira
         unset($a['params']);
     }
     return $q;

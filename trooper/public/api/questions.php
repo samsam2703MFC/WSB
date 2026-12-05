@@ -1,6 +1,7 @@
 <?php
 // GET : les questions et les missions (et l'ordonnanceur passe : rien ne reste coincé).
-// POST {op: arreter|confirmer|refuser, id} : arrêter une mission, confirmer/refuser une action.
+// POST {op: arreter|confirmer|refuser, id} : arrêter une mission, confirmer/refuser une action. Une écriture dans une
+// API saisie (genre « api ») ne se confirme que par la personne qui l'a demandée.
 require __DIR__ . '/_amorce.php';
 tr_api(function () {
     $in = tr_entree();
@@ -26,6 +27,9 @@ tr_api(function () {
             case 'confirmer': {
                 $a = tr_un("SELECT * FROM ai_tro_actions WHERE id = ? AND client_id = ? AND statut = 'attente'", [$id, $c]);
                 if (!$a) tr_erreur(tr_t('action introuvable ou déjà traitée'), 404);
+                // une écriture dans une API saisie (lot 4, Task 3) : confirmée par la personne qui l'a demandée, elle
+                // seule, le dirigeant compris (src/api_manuelle.php, tr_api_confirmee)
+                if ($a['genre'] === 'api' && (int) $a['personne_id'] !== (int) tr_moi()['id']) tr_erreur(tr_t('action introuvable ou déjà traitée'), 404);
                 if ($a['genre'] === 'facebook') {   // le post Facebook : publié par le module Social (src/facebook.php)
                     try { tr_fb_publier($id); } catch (Throwable $e) { /* l'échec est gardé dans l'action */ }
                     if ($a['question_id'] && !(int) tr_val("SELECT COUNT(*) FROM ai_tro_actions WHERE client_id = ? AND question_id = ? AND statut = 'attente'", [$c, (int) $a['question_id']]))
@@ -43,6 +47,8 @@ tr_api(function () {
                         $url = "Analyse complète #$mid lancée (plafond " . tr_euros((float) $p['plafond']) . ' €) : son avancement dans Questions';
                     } elseif ($a['genre'] === 'formation') {
                         $url = tr_formation_confirmee($p);   // un refus du cockpit (jeton, route fermée) dit en clair
+                    } elseif ($a['genre'] === 'api') {
+                        $url = tr_api_confirmee($a);   // « connexion retirée », « opération plus permise » : rien ne part
                     } else $url = tr_pull_request(tr_depot((string) $p['depot']), (string) $p['titre'], (string) $p['description'], (array) $p['fichiers']);
                     tr_maj('ai_tro_actions', $id, ['statut' => 'fait', 'resultat' => $url, 'signale' => 0, 'maj' => tr_maintenant()]);
                 } catch (Throwable $e) {   // un refus voulu (le cockpit, GitHub, SMSAPI) dit en clair ; une panne, jamais son texte (I1)

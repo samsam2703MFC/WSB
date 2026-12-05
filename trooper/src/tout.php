@@ -9,6 +9,7 @@ require_once __DIR__ . '/schema.php';
 require_once __DIR__ . '/langues.php';
 require_once __DIR__ . '/client.php';
 require_once __DIR__ . '/connexions.php';
+require_once __DIR__ . '/api_manuelle.php';
 require_once __DIR__ . '/maison.php';
 require_once __DIR__ . '/theme.php';
 require_once __DIR__ . '/acces.php';

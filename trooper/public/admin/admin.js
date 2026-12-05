@@ -64,6 +64,8 @@
   const SECTIONS = {
     acces() {
       const a = S.acces, f = a.fonctions, pr = a.profils;
+      // les API saisies à la main (lot 4, Task 3 : api:<id>) : sous leur intertitre, après les fonctions de Troop
+      const apis = f.filter(x => String(x.id).startsWith('api:'));
       // les fonctions cachées faute de connexion (lot 4, Task 2) : une phrase sous la matrice, par groupes de connexions
       const liste = (l, o) => { try { return new Intl.ListFormat(I18n.locale(), o).format(l); } catch (e) { return l.join(', '); } };
       const cx = { ...CX.noms(), tfbuddy: 'TF Buddy' }, groupes = [];
@@ -81,7 +83,8 @@
         <div class="carte"><h2>${esc(t('Les téléphones des dirigeants'))}</h2><p class="aide">${esc(t("Les alertes des contrôles « au dirigeant » partent à ces numéros. L'accès complet, c'est le profil Dirigeant d'une personne (section Personnes). Ton téléphone doit y rester."))}</p>
         <div class="ligne"><input type="text" id="pdg-tel" style="flex:1" value="${esc(a.pdg_telephones.join(', '))}" placeholder="+32470…, +32…"><button class="btn" id="pdg-ok">${esc(t('Enregistrer'))}</button></div></div>
         <div class="carte defile"><h2>${esc(t('Fonctions par profil'))}</h2><p class="aide">${esc(t('Cocher ouvre la fonction à tout le profil. Les fonctions « sensibles » touchent aux affaires du siège.'))}</p>
-        <table class="grille"><thead><tr><th>${esc(t('Fonction'))}</th><th class="c">${esc(t('Dirigeant'))}</th><th class="c">${esc(t('Consultant'))}</th><th class="c">${esc(t('Franchisé'))}</th></tr></thead><tbody>${f.map(ligne).join('')}</tbody>
+        <table class="grille"><thead><tr><th>${esc(t('Fonction'))}</th><th class="c">${esc(t('Dirigeant'))}</th><th class="c">${esc(t('Consultant'))}</th><th class="c">${esc(t('Franchisé'))}</th></tr></thead><tbody>${f.filter(x => !apis.includes(x)).map(ligne).join('')}
+        ${apis.length ? `<tr class="l4-titre"><td colspan="4">${esc(t('Vos API (écran Connexions)'))}</td></tr>${apis.map(ligne).join('')}` : ''}</tbody>
         <tfoot><tr><td><b>${esc(t('Budget par jour et par personne'))}</b><small>${esc(t('0 € : Troop ne lui répond pas (pas encore ouvert)'))}</small></td><td class="c"><small>${esc(t('section Budget'))}</small></td>
         ${['consultant', 'franchise'].map(p => `<td class="c"><input type="number" min="0" max="1000" step="0.1" data-budget="${p}" value="${esc(pr[p].budget)}"> €</td>`).join('')}</tr></tfoot></table>${sans}</div>`;
     },
@@ -192,6 +195,7 @@
   SECTIONS.accueil = () => BV.accueil();
   SECTIONS.bienvenue = () => BV.page();
   SECTIONS.connexions = () => CX.page();
+  SECTIONS.api = () => AP.page();
 
   // --- « Que veux-tu faire ? » et l'assistant « Bienvenue » (lot 3, Task 8 : src/bienvenue.php ; maquettes bo-1 à bo-5
   // validées le 04/12/2026). Le back office s'ouvre sur l'accueil : une entrée par action, puis les réglages ; tant que
@@ -365,11 +369,15 @@
     onglet: 'liste',
     // le nom d'un type dans le tableau (la Task 5 y ajoute le compte mail)
     noms: () => ({ cockpit: 'Cockpit', marketing: 'Marketing', social: 'Social', landing: 'Landing', github: 'GitHub', smsapi: t('SMS'), manuelle: 'API' }),
-    // les onglets [clé, nom, rendu] : la Task 3 y ajoute « Vues dans vos dépôts » ; la barre ne paraît qu'à deux
-    onglets: () => [['liste', t('Vos connexions'), () => CX.tableau()]],
+    // les onglets [clé, nom, rendu] : « Vues dans vos dépôts (N) » quand Troop a vu des API dans les dépôts (Task 3 ; N :
+    // celles qui ne sont pas branchées) ; la barre ne paraît qu'à deux
+    onglets: () => {
+      const l = S.suggestions || [], n = l.filter(x => !x.branchee).length;
+      return [['liste', t('Vos connexions'), () => CX.tableau()], ...(l.length ? [['depots', t('Vues dans vos dépôts (%d)', n), () => CX.suggestions()]] : [])];
+    },
     // « Ajouter » : d'abord ce qui se saisit à part, [{ cle, nom, quoi, ouvrir() }] (la Task 3 : « Une API » ; la Task 5 :
     // « Compte mail ») ; puis les types simples qui manquent, ceux du groupe seulement avec un cockpit (PDG-2)
-    premiers: () => [],
+    premiers: () => [{ nom: t('Une API'), quoi: t('Votre système, ou un service qui publie sa description (Swagger ou OpenAPI).'), ouvrir: () => AP.ouvrir() }],
     offres: () => [
       { type: 'marketing', groupe: true, nom: 'Marketing', quoi: t('campagnes, médiathèque') },
       { type: 'social', groupe: true, nom: 'Social', quoi: t('posts, avis') },
@@ -385,6 +393,7 @@
       github: c => { const n = (c.config.comptes || []).length, d = (c.config.depots || []).length;
         return [n ? I18n.pluriel(n, t('%d compte', n), t('%d comptes', n)) : '', d ? I18n.pluriel(d, t('%d dépôt', d), t('%d dépôts', d)) : ''].filter(Boolean).join(', '); },
       smsapi: c => c.config.expediteur ? t('expéditeur %s', c.config.expediteur) : '',
+      manuelle: c => { const n = (c.config.permises || []).length; return I18n.pluriel(n, t('%d opération permise', n), t('%d opérations permises', n)); },
     },
     a: k => (S.connexions || []).some(c => c.type === k),
     page() {
@@ -406,12 +415,24 @@
       return `<table class="l4-tab rwd"><thead><tr><th>${esc(t('Type'))}</th><th>${esc(t('Nom'))}</th><th>${esc(t('Adresse'))}</th><th>${esc(t('Dernier essai'))}</th><th></th></tr></thead><tbody>
         ${l.map(ligne).join('')}<tr class="l4-gris"><td data-l="${esc(t('Type'))}">TF Buddy</td><td data-l="${esc(t('Nom'))}"><b>TF Buddy</b></td><td colspan="3">${esc(t('Arrive avec le protocole TF Buddy'))}</td></tr></tbody></table>`;
     },
+    // « Vues dans vos dépôts » (maquette connexions-5) : les API que Troop a vues en lisant les dépôts ; « Brancher » ouvre
+    // « Ajouter une API », l'adresse déjà remplie ; une API déjà branchée le dit en vert. Rien n'y est appelé.
+    suggestions() {
+      const jour = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString(I18n.locale(), { day: '2-digit', month: '2-digit' }); } catch (e) { return d; } };
+      const ligne = x => `<tr><td data-l="${esc(t('API'))}"><b>${esc(x.nom)}</b></td>
+        <td data-l="${esc(t('Vue dans'))}">${x.depot ? `<span class="mono">${esc(x.depot)}</span>` : ''}<small>${esc(x.le ? (x.fichier ? t('%s, le %s', x.fichier, jour(x.le)) : t('le %s', jour(x.le))) : x.fichier)}</small></td>
+        <td data-l="${esc(t('Adresse'))}"><span class="adresse">${esc(x.adresse)}</span></td>
+        <td class="l4-act">${x.branchee ? `<span class="ok-txt">${esc(t('branchée'))}</span>` : `<button class="btn petit" data-cx-brancher="${x.id}">${esc(t('Brancher'))}</button>`}</td></tr>`;
+      return `<p class="aide">${esc(t('Des API que Troop a vues en lisant vos dépôts GitHub. « Brancher » ouvre « Ajouter une API », l\'adresse déjà remplie.'))}</p>
+        <table class="l4-tab rwd"><thead><tr><th>${esc(t('API'))}</th><th>${esc(t('Vue dans'))}</th><th>${esc(t('Adresse'))}</th><th></th></tr></thead><tbody>${(S.suggestions || []).map(ligne).join('')}</tbody></table>`;
+    },
     brancher() {
       const c = $('#corps');
       c.querySelectorAll('[data-cx-onglet]').forEach(x => { x.onclick = () => { CX.onglet = x.dataset.cxOnglet; rendre(); }; });
       c.querySelectorAll('[data-cx-ajouter]').forEach(x => { x.onclick = () => CX.ajouter(); });
       c.querySelectorAll('[data-cx-tester]').forEach(x => { x.onclick = () => CX.tester(x); });
-      c.querySelectorAll('[data-cx-modifier]').forEach(x => { x.onclick = () => CX.forme(S.connexions.find(k => k.id === +x.dataset.cxModifier)); });
+      c.querySelectorAll('[data-cx-modifier]').forEach(x => { x.onclick = () => { const k = S.connexions.find(y => y.id === +x.dataset.cxModifier); if (k && k.type === 'manuelle') AP.modifier(k); else CX.forme(k); }; });
+      c.querySelectorAll('[data-cx-brancher]').forEach(x => { x.onclick = () => { const g = (S.suggestions || []).find(y => y.id === +x.dataset.cxBrancher); AP.ouvrir(g ? g.adresse : ''); }; });
       c.querySelectorAll('[data-cx-retirer]').forEach(x => { x.onclick = () => CX.retirer(x); });
     },
     // la page après un enregistrement ou un retrait : tout relu (la mise en route compte les connexions)
@@ -425,7 +446,7 @@
       const c = S.connexions.find(k => k.id === +x.dataset.cxRetirer);
       if (!c || !confirm(t('Retirer « %s » ? Sa clé est effacée et ses actions en attente passent en échec.', c.nom))) return;
       x.disabled = true;
-      try { const r = await api({ op: 'connexion_retirer', id: c.id }); S.connexions = r.connexions; toast(r.actions ? t('Connexion retirée ; %d action(s) en attente mise(s) en échec.', r.actions) : t('Connexion retirée.')); }
+      try { const r = await api({ op: 'connexion_retirer', id: c.id }); S.connexions = r.connexions; S.suggestions = r.suggestions; toast(r.actions ? t('Connexion retirée ; %d action(s) en attente mise(s) en échec.', r.actions) : t('Connexion retirée.')); }
       catch (e) { x.disabled = false; if (e.message !== 'connexion') toast(e.message); return; }
       CX.relire();
     },
@@ -512,6 +533,202 @@
           d.remove(); toast(t('Connexion enregistrée.')); CX.relire();
         }
       });
+    },
+  };
+
+  // --- « Ajouter une API » (lot 4, Task 3 : src/api_manuelle.php ; maquettes api-1 à api-6 validées le 05/12/2026) : un
+  // assistant en page seule (comme Bienvenue), six écrans, un geste chacun : sa description (son adresse, ou le fichier
+  // déposé), son adresse de base et sa clé, ce que Troop peut y faire (les opérations permises, 40 au plus), un essai (une
+  // lecture, rien n'est gardé), qui y a droit (les profils), le résumé et « Enregistrer ». Le brouillon ne vit que dans
+  // la page, la clé saisie aussi (jamais gardée ailleurs ; on n'en montre que la fin) ; « Quitter » l'oublie. « Modifier »
+  // une API du tableau ouvre le résumé. Les ops api_lire_swagger (rien n'est gardé), api_essayer (une lecture) et
+  // connexion_enregistrer (type manuelle, ses droits avec) d'api/admin.php.
+  const AP = {
+    b: null,
+    SUR: 6,
+    AUTHS: () => [['bearer', 'Bearer'], ['entete', t('En-tête')], ['basique', t('Basique')], ['requete', t('Paramètre')]],
+    neuf: adresse => ({ id: null, nom: '', swagger_url: adresse || '', swagger_texte: '', fichier: '', lu: null, url: '', auth: { type: 'bearer', nom: '' }, jeton: '', fin: '',
+      permises: [], essai: null, essaiOp: '', essaiParams: {}, droits: { consultant: false, franchise: false }, erreur: '' }),
+    ouvrir(adresse) { AP.b = AP.neuf(typeof adresse === 'string' ? adresse : ''); aller('api/1'); },
+    async modifier(c) {
+      let lu; try { lu = await api({ op: 'api_lire_swagger', id: c.id }); } catch (e) { if (e.message !== 'connexion') toast(e.message); return; }
+      const cfg = c.config || {};
+      AP.b = { ...AP.neuf(cfg.swagger_url || ''), id: c.id, nom: c.nom, lu: { titre: lu.titre, serveurs: lu.serveurs || [], operations: lu.operations || [], total: lu.total },
+        url: c.url, auth: { type: 'bearer', nom: '', ...(cfg.auth || {}) }, fin: c.secret_pose ? c.fin : '', permises: (cfg.permises || []).slice(),
+        droits: { consultant: false, franchise: false, ...(c.droits || {}) } };
+      aller('api/6');
+    },
+    quitter() { AP.b = null; aller('connexions'); },
+    aideCle: j => t("Gardée chiffrée. Ensuite, on n'en voit que la fin : %s.", j ? '••••' + j.slice(-4) : AP.b.fin || '••••'),
+    compte: () => t('%d permises sur %d ; 40 au plus.', AP.b.permises.length, AP.b.lu.operations.length),
+    page() {
+      if (!AP.b) AP.b = AP.neuf('');
+      let n = +onglet;
+      if (!(n >= 1 && n <= AP.SUR) || !AP.b.lu) n = Math.min(Math.max(n || 1, 1), AP.b.lu ? AP.SUR : 1);
+      if (String(n) !== onglet) { onglet = String(n); adresse(); }
+      const b = AP.b, titres = [t('Sa description'), t('Son adresse et sa clé'), t('Ce que Troop peut y faire'), t('Un essai'), t('Qui y a droit'), t('Résumé')];
+      const droite = n === AP.SUR ? `<button class="btn primaire grand" data-ap="enregistrer">${esc(t('Enregistrer'))}</button>` : `<button class="btn primaire grand" data-ap="suivant">${esc(t('Suivant'))}</button>`;
+      return `<div class="bv-page ${n === 3 ? 'large' : ''}"><div class="bv-haut"><span>${esc(b.id ? t('Modifier %s', b.nom) : t('Ajouter une API'))}</span><span>${esc(t('Étape %d sur %d', n, AP.SUR))}</span></div>
+        ${BV.barre(n, AP.SUR)}<h1>${esc(titres[n - 1])}</h1>${AP.E[n](b)}<p class="bv-err" role="alert">${esc(b.erreur)}</p>
+        <div class="bv-actions"><div>${n > 1 ? `<button class="btn grand" data-ap="retour">${esc(t('Retour'))}</button>` : ''}</div><div class="droite">${droite}</div></div></div>`;
+    },
+    E: {
+      // sa description : son adresse, ou le fichier déposé (2 Mo au plus) ; illisible, le message du serveur
+      1: b => `<div class="bv-pile">
+          <label>${esc(t('Adresse de sa description (Swagger ou OpenAPI)'))}<input type="url" class="mono-champ" id="ap-swagger" value="${esc(b.swagger_url)}" ${b.erreur ? 'aria-invalid="true"' : ''} autocomplete="off" spellcheck="false">
+            <span class="bv-aide">${esc(t('JSON ou YAML, OpenAPI 3 ou Swagger 2, en HTTPS.'))}</span></label>
+          <div class="l4-ou">${esc(t('ou'))}</div>
+          <div class="l4-fichier"><button type="button" class="btn" data-ap="fichier">${esc(t('Déposer le fichier'))}</button><input type="file" id="ap-fichier" accept=".json,.yaml,.yml,application/json,application/yaml" hidden>
+            <span>${esc(b.fichier || t('2 Mo au plus'))}</span></div></div>`,
+      // son nom (lu dans sa description), son adresse de base (un de ses serveurs), l'authentification, la clé
+      2: b => {
+        const serveurs = [...new Set([...(b.url ? [b.url] : []), ...(b.lu.serveurs || [])])];
+        const adr = serveurs.length ? `<select class="mono-champ" id="ap-url">${serveurs.map(u => `<option ${u === b.url ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>`
+          : `<input type="url" class="mono-champ" id="ap-url" value="${esc(b.url)}" autocomplete="off" spellcheck="false">`;
+        const nomAuth = { entete: t("Nom de l'en-tête"), requete: t('Nom du paramètre') }[b.auth.type];
+        return `<div class="bv-pile">
+          <label><span>${esc(t('Nom'))} <span class="bv-aide">${esc(t('lu dans sa description'))}</span></span><input type="text" id="ap-nom" value="${esc(b.nom)}" maxlength="120" autocomplete="off"></label>
+          <label>${esc(t('Adresse de base'))}${adr}<span class="bv-aide">${esc(t('HTTPS seulement ; une adresse privée est refusée.'))}</span></label>
+          <div><span class="bv-lbl" id="ap-l-auth">${esc(t('Authentification'))}</span><div class="bv-seg quatre" role="group" aria-labelledby="ap-l-auth">${AP.AUTHS().map(([k, n]) => `<button type="button" data-ap-auth="${k}" aria-pressed="${k === b.auth.type}">${esc(n)}</button>`).join('')}</div></div>
+          ${nomAuth ? `<label>${esc(nomAuth)}<input type="text" class="mono-champ" id="ap-auth-nom" value="${esc(b.auth.nom)}" maxlength="64" autocomplete="off" spellcheck="false"></label>` : ''}
+          <label><span>${esc(t('Clé'))}${b.fin ? ` <span class="bv-aide">${esc(t("l'actuel finit par %s", b.fin))}</span>` : ''}</span><input type="password" id="ap-jeton" value="${esc(b.jeton)}"
+            ${b.fin ? `placeholder="${esc(t('vide : on garde l\'actuel'))}"` : b.auth.type === 'basique' ? `placeholder="${esc(t('utilisateur:motdepasse'))}"` : ''} autocomplete="new-password">
+            <span class="bv-aide" id="ap-fin">${esc(AP.aideCle(b.jeton))}</span></label></div>`;
+      },
+      // ce que Troop peut y faire : les lectures, puis les écritures (à confirmer à l'écran) ; 40 au plus
+      3: b => {
+        const ops = b.lu.operations, lect = ops.filter(o => o.methode === 'GET'), ecr = ops.filter(o => o.methode !== 'GET');
+        const ligne = o => `<tr><td class="l4-case"><input type="checkbox" data-ap-op="${esc(o.id)}" ${b.permises.includes(o.id) ? 'checked' : ''} aria-label="${esc(o.resume || o.id)}"></td>
+          <td><span class="mono">${esc(o.methode)} ${esc(o.chemin)}</span>${o.resume ? ` <span class="doux">· ${esc(o.resume)}</span>` : ''}</td></tr>`;
+        return `<p class="aide">${esc(I18n.pluriel(ops.length, t('%d opération lue. Cochez celles que Troop peut faire.', ops.length), t('%d opérations lues. Cochez celles que Troop peut faire.', ops.length)))}
+          ${b.lu.total > ops.length ? esc(t('Sa description en a %d : les 300 premières sont lues.', b.lu.total)) : ''}</p>
+          <table class="l4-tab l4-serre"><tbody>${lect.length ? `<tr class="l4-titre"><td colspan="2">${esc(t('Lectures'))}</td></tr>${lect.map(ligne).join('')}` : ''}
+          ${ecr.length ? `<tr class="l4-titre"><td colspan="2">${esc(t("Écritures, à confirmer à l'écran"))}</td></tr>${ecr.map(ligne).join('')}` : ''}</tbody></table>
+          <p class="bv-doux bv-note">${esc(t("Une écriture ne part jamais seule : Troop la prépare, la personne qui l'a demandée la confirme à l'écran."))}</p>
+          <p class="bv-doux bv-note" id="ap-compte">${esc(AP.compte())}</p>`;
+      },
+      // un essai : une lecture permise, ses paramètres ; la réponse (son début, sans la clé), rien n'est gardé
+      4: b => {
+        const note = `<p class="bv-doux bv-note">${esc(t("Seules les lectures s'essaient. Rien n'est gardé ; la clé n'apparaît nulle part."))}</p>`;
+        const lect = b.lu.operations.filter(o => o.methode === 'GET' && b.permises.includes(o.id));
+        if (!lect.length) return `<p class="aide">${esc(t('Aucune lecture permise : rien à essayer.'))}</p>${note}`;
+        if (!lect.some(o => o.id === b.essaiOp)) { b.essaiOp = lect[0].id; b.essaiParams = {}; }
+        const o = lect.find(x => x.id === b.essaiOp), e = b.essai && b.essai.op === o.id ? b.essai : null;
+        const champ = p => `<label>${p.requis ? esc(p.nom) : `<span>${esc(p.nom)} <span class="bv-aide">${esc(t('facultatif'))}</span></span>`}<input type="text" class="mono-champ" data-ap-param="${esc(p.nom)}" value="${esc(b.essaiParams[p.nom] ?? '')}" autocomplete="off" spellcheck="false"></label>`;
+        return `<div class="bv-pile">
+          <label>${esc(t('Opération'))}<select class="mono-champ" id="ap-essai-op">${lect.map(x => `<option value="${esc(x.id)}" ${x.id === o.id ? 'selected' : ''}>${esc(x.methode + ' ' + x.chemin + (x.resume ? ' · ' + x.resume : ''))}</option>`).join('')}</select></label>
+          ${o.parametres.length ? `<div class="l4-deux egal">${o.parametres.map(champ).join('')}</div>` : ''}
+          <div><button type="button" class="btn" data-ap="essayer">${esc(t('Essayer'))}</button></div></div>${e ? AP.resultat(e) : ''}${note}`;
+      },
+      // qui y a droit : le dirigeant toujours ; le consultant, le franchisé (leurs profils)
+      5: b => `<ul class="l4-liste">
+          <li><div><b>${esc(S.acces.noms_profils.pdg)}</b><small>${esc(t('Le dirigeant a toujours tout.'))}</small></div><div class="l4-droite"><span class="bv-doux">${esc(t('toujours'))}</span></div></li>
+          ${['consultant', 'franchise'].map(p => `<li><div><b>${esc(S.acces.noms_profils[p])}</b></div><div class="l4-droite"><button type="button" class="bv-bascule ${b.droits[p] ? 'on' : ''}" role="switch" aria-checked="${b.droits[p] ? 'true' : 'false'}" aria-label="${esc(S.acces.noms_profils[p])}" data-ap-droit="${p}"></button></div></li>`).join('')}</ul>
+        <p class="bv-doux bv-note">${esc(t("Ce que l'API répond, tout le profil le voit : Troop ne le trie pas par magasin."))}</p>
+        <p class="bv-doux bv-note">${esc(t('Pour une personne seulement : section Personnes.'))}</p>`,
+      // le résumé : chaque ligne avec « Modifier » (son écran) ; « Enregistrer »
+      6: b => {
+        const ops = b.lu.operations.filter(o => b.permises.includes(o.id)), nl = ops.filter(o => o.methode === 'GET').length, ne = ops.length - nl;
+        const m = n => `<dd class="m"><a href="#api/${n}" data-ap-aller="${n}">${esc(t('Modifier'))}</a></dd>`;
+        const auth = (AP.AUTHS().find(x => x[0] === b.auth.type) || ['', b.auth.type])[1] + (b.auth.nom ? ' (' + b.auth.nom + ')' : '');
+        const fin = b.jeton ? '••••' + b.jeton.slice(-4) : b.fin;
+        const qui = [S.acces.noms_profils.pdg, ...['consultant', 'franchise'].filter(p => b.droits[p]).map(p => S.acces.noms_profils[p])];
+        const e = b.essai;
+        const essai = !e ? BV.doux(t('pas essayé')) : e.erreur ? `<span class="err-txt">${esc(e.erreur)}</span>`
+          : `<span class="${e.ok ? 'bv-ok' : 'err-txt'}">${esc(e.ok ? t('réussi') : t('refusé : %s', e.message))}</span> ${BV.doux('(' + e.code + ', ' + ((b.lu.operations.find(o => o.id === e.op) || {}).methode || 'GET') + ' ' + ((b.lu.operations.find(o => o.id === e.op) || {}).chemin || '') + ')')}`;
+        return `<dl class="bv-resume">
+          <dt>${esc(t('Nom'))}</dt><dd>${esc(b.nom)}</dd>${m(2)}
+          <dt>${esc(t('Description'))}</dt><dd>${b.fichier ? esc(t('le fichier %s', b.fichier)) : b.swagger_url ? `<span class="mono">${esc(b.swagger_url)}</span>` : BV.doux(t('le fichier déposé'))}</dd>${m(1)}
+          <dt>${esc(t('Adresse de base'))}</dt><dd><span class="mono">${esc(b.url)}</span></dd>${m(2)}
+          <dt>${esc(t('Authentification'))}</dt><dd>${esc(fin ? t('%s, clé %s', auth, fin) : auth)}</dd>${m(2)}
+          <dt>${esc(t('Opérations'))}</dt><dd>${esc(((l, e) => e ? t('%s ; %s', l, e) : l)(I18n.pluriel(nl, t('%d lecture', nl), t('%d lectures', nl)), ne ? I18n.pluriel(ne, t("%d écriture, à confirmer à l'écran", ne), t("%d écritures, à confirmer à l'écran", ne)) : ''))}</dd>${m(3)}
+          <dt>${esc(t('Essai'))}</dt><dd>${essai}</dd>${m(4)}
+          <dt>${esc(t('Qui y a droit'))}</dt><dd>${esc(qui.join(', '))}</dd>${m(5)}</dl>`;
+      },
+    },
+    resultat(e) {
+      if (e.erreur) return `<p class="l4-essai err-txt">${esc(e.erreur)}</p>`;
+      const nb = new Intl.NumberFormat(I18n.locale()).format(e.taille), s = new Intl.NumberFormat(I18n.locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(e.duree);
+      return `<p class="l4-essai"><span class="${e.ok ? 'ok-txt' : 'err-txt'}">${esc(e.ok ? t('Réponse %d en %s s', e.code, s) : t('refusé : %s', e.message))}</span> <span class="bv-doux">· ${esc(t('%s caractères', nb))}</span></p>
+        ${e.texte ? `<pre class="l4-pre">${esc(e.texte)}${e.taille > e.texte.length ? '\n…' : ''}</pre>` : ''}`;
+    },
+    // ce que l'écran affiché a de saisi, dans le brouillon
+    lire() {
+      const b = AP.b, c = $('#corps'), v = id => { const x = $('#' + id); return x ? x.value.trim() : null; };
+      if (!b) return;
+      if (onglet === '1') { const u = v('ap-swagger'); if (u !== null && u !== '' && u !== b.swagger_url) Object.assign(b, { swagger_url: u, swagger_texte: '', fichier: '' }); else if (u === '' && !b.fichier) b.swagger_url = ''; }
+      if (onglet === '2') { b.nom = v('ap-nom') ?? b.nom; b.url = v('ap-url') ?? b.url; b.auth.nom = v('ap-auth-nom') ?? ''; b.jeton = v('ap-jeton') ?? b.jeton; }
+      if (onglet === '3') b.permises = [...c.querySelectorAll('[data-ap-op]:checked')].map(x => x.dataset.apOp);
+      if (onglet === '4') { b.essaiOp = v('ap-essai-op') ?? b.essaiOp; c.querySelectorAll('[data-ap-param]').forEach(x => { b.essaiParams[x.dataset.apParam] = x.value.trim(); }); }
+    },
+    // « Suivant » : l'écran vérifié (le premier : la description lue par le serveur, rien n'est gardé), puis le suivant
+    async suivant(x) {
+      AP.lire();
+      const b = AP.b, n = +onglet, faux = m => { b.erreur = m; rendre(); };
+      b.erreur = '';
+      if (n === 1) {
+        if (!b.swagger_texte && !b.swagger_url) return faux(t("Donnez l'adresse de sa description, ou déposez le fichier."));
+        x.disabled = true;
+        try {
+          const r = await api(b.swagger_texte ? { op: 'api_lire_swagger', texte: b.swagger_texte } : { op: 'api_lire_swagger', url: b.swagger_url });
+          b.lu = { titre: r.titre || '', serveurs: r.serveurs || [], operations: r.operations || [], total: r.total || 0 };
+        } catch (e) { if (e.message === 'connexion') return; b.lu = null; return faux(e.message.replace(/[.\s]+$/, '') + '. ' + t("Vérifiez l'adresse, ou déposez le fichier.")); }
+        const ids = b.lu.operations.map(o => o.id);
+        b.permises = b.permises.filter(p => ids.includes(p));
+        if (!b.nom) b.nom = b.lu.titre;
+        if (!b.url) b.url = b.lu.serveurs[0] || '';
+      }
+      if (n === 2) {
+        if (!b.nom) return faux(t('Il faut un nom.'));
+        if (!b.url) return faux(t("Il faut l'adresse de base."));
+        if (['entete', 'requete'].includes(b.auth.type) && !b.auth.nom) return faux(t("Il faut le nom de l'en-tête ou du paramètre."));
+        if (!b.jeton && !b.fin) return faux(t('Il faut la clé.'));
+      }
+      if (n === 3) {
+        if (!b.permises.length) return faux(t('cochez au moins une opération'));
+        if (b.permises.length > 40) return faux(t('%d opérations permises au plus', 40));
+      }
+      aller('api/' + (n + 1));
+    },
+    retour() { AP.lire(); AP.b.erreur = ''; aller('api/' + (+onglet - 1)); },
+    deposer(f) {
+      if (!f) return;
+      const b = AP.b;
+      if (f.size > 2 * 1024 * 1024) { b.erreur = t('Swagger illisible : %s', t('plus de 2 Mo')) + '. ' + t("Vérifiez l'adresse, ou déposez le fichier."); rendre(); return; }
+      const r = new FileReader();
+      r.onload = () => { Object.assign(b, { swagger_texte: String(r.result || ''), fichier: f.name, swagger_url: '', erreur: '' }); rendre(); };
+      r.readAsText(f);
+    },
+    // « Essayer » : la saisie en cours (la clé saisie, ou celle de l'API modifiée), une lecture ; rien n'est gardé
+    async essayer(x) {
+      AP.lire();
+      const b = AP.b;
+      x.disabled = true;
+      const brouillon = { url: b.url, auth: b.auth, jeton: b.jeton, swagger_url: b.swagger_texte ? '' : b.swagger_url, ...(b.swagger_texte ? { swagger_texte: b.swagger_texte } : {}) };
+      try { b.essai = { op: b.essaiOp, ...(await api({ op: 'api_essayer', id: b.id, brouillon, operation: b.essaiOp, parametres: b.essaiParams })) }; }
+      catch (e) { if (e.message === 'connexion') return; b.essai = { op: b.essaiOp, erreur: e.message }; }
+      rendre();
+    },
+    async enregistrer(x) {
+      const b = AP.b;
+      x.disabled = true; b.erreur = '';
+      const corps = { op: 'connexion_enregistrer', type: 'manuelle', id: b.id, nom: b.nom, url: b.url, config: { swagger_url: b.swagger_texte ? '' : b.swagger_url, auth: b.auth, permises: b.permises }, droits: b.droits };
+      if (b.jeton) corps.jeton = b.jeton;
+      if (b.swagger_texte) corps.swagger_texte = b.swagger_texte;
+      try { const r = await api(corps); S.connexions = r.connexions; S.suggestions = r.suggestions; }
+      catch (e) { if (e.message === 'connexion') return; b.erreur = e.message; rendre(); return; }
+      AP.b = null; CX.onglet = 'liste'; toast(t('API enregistrée.')); aller('connexions'); CX.relire();
+    },
+    brancher() {
+      const c = $('#corps'), gestes = { suivant: AP.suivant, retour: AP.retour, essayer: AP.essayer, enregistrer: AP.enregistrer, fichier: () => $('#ap-fichier').click() };
+      c.querySelectorAll('[data-ap]').forEach(x => { x.onclick = () => gestes[x.dataset.ap](x); });
+      c.querySelectorAll('[data-ap-auth]').forEach(x => { x.onclick = () => { AP.lire(); if (AP.b.auth.type !== x.dataset.apAuth) AP.b.auth = { type: x.dataset.apAuth, nom: '' }; rendre(); const y = $(`[data-ap-auth="${x.dataset.apAuth}"]`); if (y) y.focus(); }; });
+      c.querySelectorAll('[data-ap-droit]').forEach(x => { x.onclick = () => { const p = x.dataset.apDroit; AP.b.droits[p] = !AP.b.droits[p]; rendre(); const y = $(`[data-ap-droit="${p}"]`); if (y) y.focus(); }; });
+      c.querySelectorAll('[data-ap-op]').forEach(x => { x.onchange = () => { AP.lire(); const k = $('#ap-compte'); if (k) k.textContent = AP.compte(); }; });
+      c.querySelectorAll('[data-ap-aller]').forEach(x => { x.onclick = e => { e.preventDefault(); AP.lire(); AP.b.erreur = ''; aller('api/' + x.dataset.apAller); }; });
+      const op = $('#ap-essai-op'); if (op) op.onchange = () => { AP.lire(); AP.b.essaiParams = {}; rendre(); };
+      const j = $('#ap-jeton'); if (j) j.oninput = () => { const f = $('#ap-fin'); if (f) f.textContent = AP.aideCle(j.value.trim()); };
+      const f = $('#ap-fichier'); if (f) f.onchange = () => AP.deposer(f.files[0]);
     },
   };
 
@@ -1298,7 +1515,7 @@
       <div class="onglet-corps">${ONGLET[onglet](p, f, r, cs)}</div>`;
   }
   const posteId = () => section.startsWith('poste:') ? section.slice(6) : '';
-  function adresse() { history.replaceState(null, '', '#' + section + (posteId() || section === 'bienvenue' ? '/' + onglet : '')); }
+  function adresse() { history.replaceState(null, '', '#' + section + (posteId() || section === 'bienvenue' || section === 'api' ? '/' + onglet : '')); }
   function aller(s) { [section, onglet] = String(s).split('/'); onglet = onglet || 'resume'; adresse(); rendre(); window.scrollTo(0, 0); }
 
   // --- un contrôle automatique (29/11/2026, Sam : « certaines questions ont une API spécifique, avec un si oui et un si
@@ -1384,6 +1601,7 @@
     if (section === 'theme') TH.brancher();
     if (section === 'accueil' || section === 'bienvenue') BV.brancher();
     if (section === 'connexions') CX.brancher();
+    if (section === 'api') AP.brancher();
     if (section === 'acces') {
       $('#pdg-ok').onclick = () => enregistrer({ op: 'pdg', telephones: $('#pdg-tel').value });
       const profils = () => { const o = {}; ['consultant', 'franchise'].forEach(p => { o[p] = { fonctions: [...c.querySelectorAll(`[data-pf="${p}"]:checked`)].map(x => x.dataset.f), budget: c.querySelector(`[data-budget="${p}"]`).value || '0' }; }); return o; };
@@ -1489,10 +1707,10 @@
           <span class="av"><img src="${h ? M.humeur(p, h) : '../' + esc(p.portrait)}" alt=""><span class="doux ${h ? 'h' + h : ''}">${esc(h ? J.pct(m.score) : p.actif ? t('à mesurer') : t('inactif'))}</span></span><b>${esc(p.nom)}</b>
           ${att(p.id) ? `<span class="pastille">${att(p.id)}</span>` : ''}</button>`; }).join('');
     { const on = $('#bande-postes .bp.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
-    $('#bande-postes').hidden = ['theme', 'accueil', 'bienvenue', 'connexions'].includes(section);
+    $('#bande-postes').hidden = ['theme', 'accueil', 'bienvenue', 'connexions', 'api'].includes(section);
     // l'assistant reprend à la première étape non faite quand l'adresse n'en nomme pas une ; il est seul sur sa page
     if (section === 'bienvenue' && !BV.ETAPES.includes(onglet)) { onglet = BV.reprise(); adresse(); }
-    document.body.classList.toggle('bv-mode', section === 'bienvenue');
+    document.body.classList.toggle('bv-mode', section === 'bienvenue' || section === 'api');   // un assistant, seul sur sa page
     $('#menu [data-s="postes"]').textContent = t('Tous les postes') + (tout ? ` (${tout})` : '');
     $('#menu').hidden = false;
     // l'accès support (revue finale du lot 3, B2) : le même bandeau que l'appli, « Accès support, lecture seule »
@@ -1510,12 +1728,15 @@
     $('#qui').innerHTML = S.moi ? `<span class="qui-nom">${esc(S.moi.nom)}</span>${S.moi.session ? `<button class="lien" id="sortir">${esc(t('Se déconnecter'))}</button>` : ''}` : '';
     // dans l'assistant, l'en-tête n'a que « Plus tard » (« Fermer » une fois la mise en route finie) : retour à l'accueil
     if (section === 'bienvenue') $('#qui').innerHTML = `<button class="lien" id="bv-quitter">${esc(BV.b().fini ? t('Fermer') : t('Plus tard'))}</button>`;
+    // « Ajouter une API » : « Quitter » oublie le brouillon (la clé saisie avec), retour aux connexions
+    if (section === 'api') $('#qui').innerHTML = `<button class="lien" id="ap-quitter">${esc(t('Quitter'))}</button>`;
     sortie();
     brancher();
   }
   function sortie() {
     const s = $('#sortir'); if (s) s.onclick = async () => { await fetch('../api/connexion.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trooper': '1' }, body: '{"op":"deconnexion"}' }); location.reload(); };
     const q = $('#bv-quitter'); if (q) q.onclick = () => aller('accueil');
+    const qa = $('#ap-quitter'); if (qa) qa.onclick = () => AP.quitter();
   }
 
   // la langue de la personne (celle de l'appli : GET ../api/connexion.php la dit, connectée ou non) avant le premier écran

@@ -29,7 +29,7 @@ const TR_FONCTIONS = [
     'memoire_lire'   => ['Mémoire du PDG (lecture)', 'Les idées, décisions, faits, procédures, personnes et risques du PDG', ['chercher_memoire'], true],
     'memoire_ecrire' => ['Mémoire du PDG (écriture)', 'Noter et corriger la mémoire', ['noter', 'modifier_memoire'], true],
     'code'           => ['Code et dépôts', 'Lire les dépôts GitHub, chercher dans le code, proposer des pull requests', ['lister_depots', 'lister_fichiers', 'lire_fichier', 'chercher_code', 'chercher_classes', 'historique_depot', 'synchroniser', 'proposer_pull_request'], true],
-    'api_registre'   => ['Registre des API', 'Les API de l\'entreprise et leur appel en lecture', ['lister_api', 'appeler_api', 'noter_api'], true],
+    'api_registre'   => ['Registre des API', 'Noter une API vue dans un dépôt : elle devient une suggestion de l\'écran Connexions', ['noter_api'], true],
     'missions'       => ['Missions de fond', 'Lancer des sous-agents en parallèle, et les rapports des postes', ['lancer_mission', 'etat_missions', 'lancer_rapport'], true],
     'audit'          => ['Analyse complète et audit', 'Proposer l\'audit (confirmé à l\'écran, plafond à part)', ['lancer_audit'], true],
     'caractere'      => ['Caractère de Troop', 'Changer ses règles et ses réglages', ['affiner_caractere'], true],
@@ -43,15 +43,22 @@ const TR_OUTILS_COMMUNS = ['fiche_poste'];
  * Les fonctions que ce client peut avoir (lot 4, Task 2) : TR_FONCTIONS sans celles dont aucun outil n'est disponible
  * (tr_outil_disponible : la connexion de l'outil, TR_OUTILS_CONNEXION). Les écrans ne lisent qu'elles (la matrice, le
  * tiroir d'une personne, « Ce que tu peux me demander »), comme le protocole d'une personne et ses outils. Même forme et
- * même ordre que TR_FONCTIONS. La Task 3 y ajoute les API saisies (api:<id>) ; c'est le seul endroit à étendre.
+ * même ordre que TR_FONCTIONS. Puis les API saisies à la main (lot 4, Task 3) : api:<id> pour chaque API active avec
+ * une opération permise, [son nom, « L'API <nom>, opérations permises », ['api_<id>'], false], dans l'ordre de leur
+ * création ; retirée, elle disparaît d'ici, ses cases restent en base (tr_fonctions_fusion, tr_profils).
  */
 function tr_fonctions(): array {
     $vu = [];
-    return array_filter(TR_FONCTIONS, static function (array $f) use (&$vu): bool {
+    $f = array_filter(TR_FONCTIONS, static function (array $f) use (&$vu): bool {
         foreach ($f[2] as $o) if (tr_outil_disponible($o, $vu)) return true;
         return false;
     });
+    foreach (tr_api_connexions() as $c) $f['api:' . $c['id']] = [$c['nom'], 'L\'API ' . $c['nom'] . ', opérations permises', ['api_' . $c['id']], false];
+    return $f;
 }
+
+/** Une fonction d'API saisie (api:<id>), qu'elle soit branchée ou non. */
+function tr_fonction_api(mixed $k): bool { return is_string($k) && preg_match('/^api:[1-9]\d{0,9}$/D', $k) === 1; }
 
 /**
  * Les fonctions cachées faute de connexion, pour la phrase sous la matrice (Rulings P5, T2-c) : [{fonction, libelle,
@@ -73,13 +80,15 @@ function tr_fonctions_sans_connexion(): array {
 /**
  * Ce qui s'enregistre d'une liste de fonctions venue d'un écran (Ruling T2-b) : les fonctions proposées (tr_fonctions)
  * comme l'écran les envoie ; les fonctions cachées faute de connexion gardent leur état enregistré ($gardees), même si
- * l'écran en envoie (il ne les montre pas). Une connexion retirée puis rebranchée retrouve ainsi ses cases. Dans l'ordre
- * de TR_FONCTIONS (puis celles que tr_fonctions y ajoute).
+ * l'écran en envoie (il ne les montre pas). Une connexion retirée puis rebranchée retrouve ainsi ses cases ; une API
+ * saisie retirée aussi (api:<id> enregistré, gardé tel quel). Dans l'ordre de TR_FONCTIONS, puis les API saisies.
  */
 function tr_fonctions_fusion($envoyees, array $gardees): array {
     $visibles = tr_fonctions();
     $envoyees = is_array($envoyees) ? $envoyees : [];
-    return array_values(array_filter(array_keys(TR_FONCTIONS + $visibles), static fn($k) => isset($visibles[$k]) ? in_array($k, $envoyees, true) : in_array($k, $gardees, true)));
+    $cles = array_keys(TR_FONCTIONS + $visibles);
+    foreach ($gardees as $k) if (tr_fonction_api($k) && !in_array($k, $cles, true)) $cles[] = $k;
+    return array_values(array_filter($cles, static fn($k) => isset($visibles[$k]) ? in_array($k, $envoyees, true) : in_array($k, $gardees, true)));
 }
 
 const TR_PROFILS = ['pdg' => 'Dirigeant', 'consultant' => 'Consultant', 'franchise' => 'Franchisé'];   // pdg : « Dirigeant » à l'écran (lot 3)
@@ -107,7 +116,7 @@ function tr_fonctions_libelles(): array {
         'memoire_lire' => [tr_t('Mémoire du PDG (lecture)'), tr_t('Les idées, décisions, faits, procédures, personnes et risques du PDG')],
         'memoire_ecrire' => [tr_t('Mémoire du PDG (écriture)'), tr_t('Noter et corriger la mémoire')],
         'code' => [tr_t('Code et dépôts'), tr_t('Lire les dépôts GitHub, chercher dans le code, proposer des pull requests')],
-        'api_registre' => [tr_t('Registre des API'), tr_t('Les API de l\'entreprise et leur appel en lecture')],
+        'api_registre' => [tr_t('Registre des API'), tr_t('Noter une API vue dans un dépôt : elle devient une suggestion de l\'écran Connexions')],
         'missions' => [tr_t('Missions de fond'), tr_t('Lancer des sous-agents en parallèle, et les rapports des postes')],
         'audit' => [tr_t('Analyse complète et audit'), tr_t('Proposer l\'audit (confirmé à l\'écran, plafond à part)')],
         'caractere' => [tr_t('Caractère de Troop'), tr_t('Changer ses règles et ses réglages')],
@@ -121,12 +130,15 @@ const TR_PROFILS_DEFAUT = [
     'franchise'  => ['fonctions' => ['kpi_magasins', 'commandes', 'graphiques', 'formation_lire'], 'budget' => '0'],
 ];
 
-/** Les profils tels que réglés : fonctions (liste) et budget (euros par jour, 0 = fermé). */
+/** Les profils tels que réglés : fonctions (liste : celles de TR_FONCTIONS, puis les API saisies api:<id>, branchées ou
+ *  non) et budget (euros par jour, 0 = fermé). */
 function tr_profils(): array {
     $r = json_decode((string) tr_reglage('acces.profils', '{}'), true);
     $out = [];
     foreach (TR_PROFILS_DEFAUT as $p => $d) {
-        $f = is_array($r[$p]['fonctions'] ?? null) ? array_values(array_intersect(array_keys(TR_FONCTIONS), $r[$p]['fonctions'])) : $d['fonctions'];
+        $f = is_array($r[$p]['fonctions'] ?? null)
+            ? array_values(array_unique([...array_intersect(array_keys(TR_FONCTIONS), $r[$p]['fonctions']), ...array_filter($r[$p]['fonctions'], 'tr_fonction_api')]))
+            : $d['fonctions'];
         $b = isset($r[$p]['budget']) && is_numeric($r[$p]['budget']) ? (string) max(0, (float) $r[$p]['budget']) : $d['budget'];
         $out[$p] = ['fonctions' => $f, 'budget' => $b];
     }
@@ -320,7 +332,10 @@ function tr_est_pdg(?array $p = null): bool { return ($p ?? tr_moi())['profil'] 
 function tr_moi_public(): array {
     $p = tr_moi();
     return ['id' => (int) $p['id'], 'nom' => (string) $p['nom'], 'profil' => (string) $p['profil'], 'profil_nom' => tr_profils_noms()[$p['profil']] ?? '',
-        'magasins' => $p['magasins'] ?? [], 'fonctions' => tr_fonctions_de($p), 'session' => isset($GLOBALS['TR_SESSION']),
+        'magasins' => $p['magasins'] ?? [], 'fonctions' => tr_fonctions_de($p),
+        // le nom des API saisies (api:<id>) que la personne a, pour « Ce que tu peux me demander » (lot 4, Task 3)
+        'fonctions_noms' => (object) array_map(static fn($f) => $f[0], array_filter(tr_fonctions(), 'tr_fonction_api', ARRAY_FILTER_USE_KEY)),
+        'session' => isset($GLOBALS['TR_SESSION']),
         'support' => tr_support() > 0];   // l'exploitant, en accès support (lecture seule, src/exploitants.php)
 }
 
@@ -342,7 +357,8 @@ function tr_acces_etat(): array {
     }
     unset($p);
     return [
-        'fonctions' => array_map(static fn($k, $f) => ['id' => $k, 'nom' => $libelles[$k][0] ?? $f[0], 'description' => $libelles[$k][1] ?? $f[1], 'outils' => $f[2], 'sensible' => $f[3]],
+        'fonctions' => array_map(static fn($k, $f) => ['id' => $k, 'nom' => $libelles[$k][0] ?? $f[0],
+            'description' => $libelles[$k][1] ?? (tr_fonction_api($k) ? tr_t('L\'API %s, opérations permises', $f[0]) : $f[1]), 'outils' => $f[2], 'sensible' => $f[3]],
             array_keys($fs), array_values($fs)),
         'fonctions_sans_connexion' => tr_fonctions_sans_connexion(),
         'profils' => tr_profils(),

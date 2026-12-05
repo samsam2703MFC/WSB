@@ -9,6 +9,11 @@
 // {id?, type, nom, url, config, jeton?} (un jeton vide garde l'actuel), connexion_tester {id} (ou {id?, brouillon :
 // la saisie de la fenêtre, rien d'enregistré}), connexion_retirer {id} ; chacune rend sa réponse et la liste, jamais un
 // secret (secret_pose, et ses 4 derniers caractères) ; une saisie refusée : 400 ; la connexion d'un autre : 404.
+// Les API saisies à la main (lot 4, Task 3, src/api_manuelle.php) : connexion_enregistrer {type: manuelle, nom, url,
+// config: {swagger_url, auth: {type, nom}, permises}, swagger_texte?, jeton?, droits?: {consultant, franchise}} ;
+// api_lire_swagger {url | texte | id} (les opérations lues, rien n'est gardé) ; api_essayer {id, operation, parametres}
+// ou {brouillon: {url, auth, jeton, swagger_url | swagger_texte}, …} (une lecture seulement). La page rend aussi les
+// suggestions (les API vues dans les dépôts) et, dans api_bibliotheque.manuelles, les lectures permises des API saisies.
 define('TR_PDG_SEUL', 1);
 require __DIR__ . '/_amorce.php';
 
@@ -35,10 +40,12 @@ function tr_bo_connexions(string $op, array $in): never {
             'connexion_enregistrer' => ['ok' => true, 'id' => tr_connexion_enregistrer_saisie($in)],
             'connexion_tester' => is_array($in['brouillon'] ?? null) ? tr_connexion_essayer_saisie($in['brouillon'], $id) : tr_connexion_tester((int) $id),
             'connexion_retirer' => ['ok' => true, 'actions' => tr_connexion_retirer((int) $id)],
+            'api_lire_swagger' => tr_api_lire_saisie($in),
+            'api_essayer' => tr_api_essayer_saisie($in),
             default => [],
         };
     } catch (InvalidArgumentException $e) { tr_erreur($e->getMessage(), $e->getCode() === 404 ? 404 : 400); }
-    tr_json($r + ['connexions' => tr_connexions_ecran()]);
+    tr_json($r + ['connexions' => tr_connexions_ecran(), 'suggestions' => tr_api_suggestions()]);
 }
 
 tr_api(function () {
@@ -48,7 +55,7 @@ tr_api(function () {
     if (tr_methode() !== 'POST' && ($in['op'] ?? '') === 'connexions') tr_bo_connexions('connexions', $in);
     if (tr_methode() === 'POST') {
         $op = (string) ($in['op'] ?? '');
-        if (in_array($op, ['connexions', 'connexion_enregistrer', 'connexion_tester', 'connexion_retirer'], true)) tr_bo_connexions($op, $in);
+        if (in_array($op, ['connexions', 'connexion_enregistrer', 'connexion_tester', 'connexion_retirer', 'api_lire_swagger', 'api_essayer'], true)) tr_bo_connexions($op, $in);
         try {
             switch ($op) {
                 case 'pdg': {
@@ -179,12 +186,13 @@ tr_api(function () {
         'jauge_id' => $GLOBALS['TR_JAUGE_ID'] ?? null, 'jauge_essai' => $GLOBALS['TR_JAUGE_ESSAI'] ?? null,
         'jauge_ops' => $jauge['ops'], 'jauge_bibliotheque' => TR_JAUGE_BIBLIOTHEQUE,
         // la bibliothèque complète : les lectures du cockpit (GET /trooper/routes, gardées une heure) et du Social
-        'api_bibliotheque' => ['cockpit' => tr_api_bibliotheque(), 'social' => TR_SOCIAL_BIBLIOTHEQUE],
+        'api_bibliotheque' => ['cockpit' => tr_api_bibliotheque(), 'social' => TR_SOCIAL_BIBLIOTHEQUE, 'manuelles' => tr_api_bibliotheque_manuelles()],
         'danse' => tr_danse_cfg(),
         'danses' => TR_DANSES,
         'parametres' => array_intersect_key($parametres, array_flip(['humour', 'franchise', 'concision', 'autonomie'])),
         'magasins' => tr_a_connexion('cockpit') ? tr_bo_magasins() : [],
         'connexions' => tr_connexions_ecran(),
+        'suggestions' => tr_api_suggestions(),
         'activite' => tr_tous("SELECT q.id, q.texte, q.statut, q.cree, q.personne_id, p.nom, p.profil FROM ai_tro_questions q
             JOIN ai_tro_personnes p ON p.id = q.personne_id AND p.client_id = q.client_id
             WHERE q.client_id = ? AND q.personne_id > 0 AND p.profil <> 'pdg' ORDER BY q.id DESC LIMIT 40", [tr_client()]),

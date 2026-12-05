@@ -621,3 +621,38 @@ body.en-support .th-apercu { top: 104px; }
   .l4-tab.rwd td.l4-act { text-align: left; padding-top: 8px; }
   .l4-tab.rwd tr.l4-gris { padding: 10px 8px; }
 }
+
+/* « Ajouter une API », « Vues dans vos dépôts », les API dans « Accès » (lot 4, Task 3 ; maquettes api-1 à api-6,
+   connexions-5 et acces-fonctions validées le 05/12/2026, docs/maquettes/lot4/lot4.css) : l'assistant en page seule
+   (celui de Bienvenue) ; la description par son adresse « ou » le fichier déposé ; l'authentification en quatre segments ;
+   les opérations en tableau serré, une case chacune, sous leurs intertitres (Lectures, Écritures) ; la réponse d'un essai
+   dans un cadre à chasse fixe ; les profils en liste à interrupteurs. Les états par la couleur du texte. */
+.l4-tab .doux { color: var(--doux); }
+.mono { font-family: var(--mono); font-size: 12.5px; }
+tr.l4-titre td { font-size: 12px; font-weight: 600; color: var(--doux); padding-top: 16px; letter-spacing: .02em; }
+.l4-tab input[type=checkbox] { width: 16px; height: 16px; margin: 0; vertical-align: middle; }
+.l4-tab td.l4-case { width: 34px; }
+.l4-tab.l4-serre td { padding-top: 6px; padding-bottom: 6px; }
+.bv-pile input[aria-invalid="true"] { border-color: var(--alerte); }
+.bv-note + .bv-note { margin-top: 4px; }
+.l4-deux { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 12px; }
+.l4-deux.egal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.l4-ou { display: flex; align-items: center; gap: 10px; color: var(--doux); font-size: 12.5px; }
+.l4-ou::before, .l4-ou::after { content: ''; flex: 1; height: 1px; background: var(--trait); }
+.l4-fichier { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--doux); }
+.bv-seg.quatre { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.l4-pre { margin: 8px 0 0; padding: 10px 12px; background: var(--fond); border: 1px solid var(--trait); border-radius: var(--r); font: 12px/1.5 var(--mono);
+  color: var(--texte); white-space: pre; overflow: auto; max-height: 230px; }
+.l4-liste { list-style: none; margin: 0; padding: 0; }
+.l4-liste > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--trait); }
+.l4-liste > li:last-child { border-bottom: 0; }
+.l4-liste b { font-weight: 600; font-size: 14px; }
+.l4-liste small { display: block; color: var(--doux); font-size: 12.5px; margin-top: 1px; }
+.l4-liste .l4-droite { display: flex; align-items: center; gap: 14px; white-space: nowrap; font-size: 13px; }
+@media (max-width: 600px) {
+  .l4-deux, .l4-deux.egal { grid-template-columns: minmax(0, 1fr); }
+  .bv-seg.quatre { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .l4-liste > li { grid-template-columns: minmax(0, 1fr); }
+  .l4-liste .l4-droite { justify-content: space-between; }
+  .l4-tab.rwd tr.l4-titre { padding: 10px 0 0; border: 0; }
+}

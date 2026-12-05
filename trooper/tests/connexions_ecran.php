@@ -243,13 +243,23 @@ $enr(['id' => (int) $sm['id'], 'type' => 'smsapi', 'nom' => 'SMSAPI', 'url' => "
 ok('un jeton refusé par SMSAPI (erreur 101) : « clé refusée (401) »', ($tester((int) $sm['id'])['message'] ?? '') === 'clé refusée (401)');
 $enr(['id' => (int) $sm['id'], 'type' => 'smsapi', 'nom' => 'SMSAPI', 'url' => "http://127.0.0.1:$pf/smsapi", 'config' => ['expediteur' => 'OlaFlora', 'pays' => '32'], 'jeton' => $smsJeton]);
 
-echo "Les API saisies à la main (manuelle) : plusieurs par client\n";
-$ra = $enr(['type' => 'manuelle', 'nom' => 'Caisse Nova', 'url' => 'https://api.caisse-nova.example/v1']);
-$rb = $enr(['type' => 'manuelle', 'nom' => 'Planning Pro', 'url' => 'https://api.planning-pro.example/v2', 'jeton' => 'cle-planning-pro-0123456789']);
-$rc = $enr(['type' => 'manuelle', 'nom' => 'Caisse Nova', 'url' => 'https://api.caisse-nova.example/v2']);
-ok('deux API, chacune sous son nom ; le même nom : la même ligne', $ra[0] === 200 && $rb[0] === 200 && $rc[0] === 200 && count($lignes(1, 'manuelle')) === 2
-    && $rc[1]['id'] === $ra[1]['id'] && $lignes(1, 'manuelle')[0]['url'] === 'https://api.caisse-nova.example/v2', $ra[2] . $rb[2] . $rc[2]);
-ok('… sans nom : 400', $enr(['type' => 'manuelle', 'nom' => ' ', 'url' => 'https://api.exemple.example'])[0] === 400);
+echo "Les API saisies à la main (manuelle) : plusieurs par client (l'assistant « Ajouter une API » : tests/api_manuelle.php)\n";
+// Depuis la Task 3, une API saisie se branche avec sa description (ici, le fichier déposé), une clé et ses opérations permises.
+$descr = json_encode(['openapi' => '3.0.3', 'info' => ['title' => 'Caisse', 'version' => '1'], 'paths' => [
+    '/ventes/{id}' => ['get' => ['operationId' => 'lireVente', 'parameters' => [['name' => 'id', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'integer']]]]],
+    '/notes' => ['post' => ['operationId' => 'creerNote']]]]);
+$api = fn(array $c) => $enr($c + ['type' => 'manuelle', 'swagger_texte' => $descr, 'config' => ['auth' => ['type' => 'bearer'], 'permises' => ['lireVente', 'creerNote']]]);
+$ra = $api(['nom' => 'Caisse Nova', 'url' => "http://127.0.0.1:$pf/v1", 'jeton' => 'cle-caisse-nova-0123456789']);
+$rb = $api(['nom' => 'Planning Pro', 'url' => "http://127.0.0.1:$pf/v2", 'jeton' => 'cle-planning-pro-0123456789']);
+$rc = $api(['nom' => 'Caisse Nova', 'url' => "http://127.0.0.1:$pf/v3", 'jeton' => 'cle-caisse-nova-0123456789']);
+$rd = $api(['id' => (int) ($ra[1]['id'] ?? 0), 'nom' => 'Caisse Nova', 'url' => "http://127.0.0.1:$pf/v2"]);
+ok('deux API, chacune sous son nom ; le nom d\'une autre : 400 ; modifiée par son numéro (la clé gardée) : la même ligne', $ra[0] === 200 && $rb[0] === 200
+    && $rc[0] === 400 && $rd[0] === 200 && count($lignes(1, 'manuelle')) === 2 && $rd[1]['id'] === $ra[1]['id'] && $lignes(1, 'manuelle')[0]['url'] === "http://127.0.0.1:$pf/v2",
+    $ra[2] . $rb[2] . $rc[2] . $rd[2]);
+ok('… sans nom : 400', $api(['nom' => ' ', 'url' => "http://127.0.0.1:$pf/v1", 'jeton' => 'cle-caisse-nova-0123456789'])[0] === 400);
+ok('… à une adresse introuvable, ou sans sa description : 400, rien d\'écrit', $api(['nom' => 'Ailleurs', 'url' => 'https://api.caisse-nova.example/v1', 'jeton' => 'cle-caisse-nova-0123456789'])[0] === 400
+    && $enr(['type' => 'manuelle', 'nom' => 'Ailleurs', 'url' => "http://127.0.0.1:$pf/v1", 'jeton' => 'cle-caisse-nova-0123456789', 'config' => ['auth' => ['type' => 'bearer'], 'permises' => ['lireVente']]])[0] === 400
+    && count($lignes(1, 'manuelle')) === 2);
 $tmn = $tester((int) $ra[1]['id']);
 ok('tester : rien à essayer sans paramètre (pas encore d\'opération permise)', ($tmn['ok'] ?? null) === false && ($tmn['message'] ?? '') === 'rien à essayer sans paramètre', json_encode($tmn));
 ok('tr_connexion_tester, directement : la même forme', tr_connexion_tester((int) $ra[1]['id']) === ['ok' => false, 'message' => 'rien à essayer sans paramètre']
@@ -424,7 +434,7 @@ $js = $lire('admin/admin.js'); $html = $lire('admin/index.html'); $css = $lire('
 $sansCommentaires = fn(string $s) => (string) preg_replace(['#/\*.*?\*/#s', '#(?<![:"\'])//[^\n]*#'], '', $s);
 ok('« Connexions » en tête du groupe Troop du rail', preg_match('#<span class="groupe">Troop</span>\s*<button data-s="connexions">Connexions</button>\s*<button data-s="humeurs">#', $html) === 1);
 ok('… et dans « Les réglages » de l\'accueil, après « Tous les rapports »', str_contains($js, "['rapports', t('Tous les rapports')], ['connexions', t('Connexions')]"));
-ok('… sans la bande des postes', str_contains($js, "\$('#bande-postes').hidden = ['theme', 'accueil', 'bienvenue', 'connexions'].includes(section)"));
+ok('… sans la bande des postes (ni dans « Ajouter une API »)', str_contains($js, "\$('#bande-postes').hidden = ['theme', 'accueil', 'bienvenue', 'connexions', 'api'].includes(section)"));
 ok('la section et ses fenêtres : le tableau, « Ajouter », « Modifier », TF Buddy grisé', str_contains($js, 'SECTIONS.connexions') && str_contains($js, "t('Que voulez-vous brancher ?')")
     && str_contains($js, "t('Arrive avec le protocole TF Buddy')") && str_contains($js, 'l4-gris') && str_contains($js, "t('vide : on garde l\\'actuel')"));
 ok('PDG-2 : Marketing, Social et Landing offerts seulement avec un cockpit ; le cockpit jamais offert', preg_match('/groupe:\s*true/', $js) === 1 && str_contains($js, "a('cockpit')"));

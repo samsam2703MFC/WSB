@@ -221,6 +221,16 @@ function tr_api_bibliotheque(): array {
     return $b ?: $vieux;
 }
 
+/** Les lectures permises des API saisies, ajoutées à la bibliothèque (admin.php,
+ *  api_bibliotheque.manuelles ; lot 4, Task 3) : [{connexion, nom, operation, chemin, aide}], dans l'ordre des API puis
+ *  de leurs opérations. Leurs écritures n'y sont jamais. */
+function tr_api_bibliotheque_manuelles(): array {
+    $out = [];
+    foreach (tr_api_connexions() as $c) foreach ($c['operations'] as $o)
+        if ($o['methode'] === 'GET') $out[] = ['connexion' => $c['id'], 'nom' => $c['nom'], 'operation' => $o['id'], 'chemin' => $o['chemin'], 'aide' => $o['resume']];
+    return $out;
+}
+
 /** Une route est-elle dans la bibliothèque ? (une bibliothèque illisible n'empêche rien) */
 function tr_api_dans_bibliotheque(string $source, string $chemin): bool {
     $p = (string) preg_replace('/\?.*$/', '', $chemin);

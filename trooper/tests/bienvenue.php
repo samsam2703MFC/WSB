@@ -236,7 +236,7 @@ $js = $lire('admin/admin.js'); $html = $lire('admin/index.html'); $css = $lire('
 ok('le back office s\'ouvre sur « Que veux-tu faire ? » (en tête du rail, la section par défaut)',
     preg_match('#<nav id="menu"[^>]*>\s*<button data-s="accueil" class="on">Que veux-tu faire \?</button>#', $html) === 1
     && str_contains($js, "(location.hash || '#accueil')") && !str_contains($js, "'#acces'"));
-ok('la bande des postes ne se montre ni à l\'accueil, ni dans l\'assistant, ni sur les connexions', str_contains($js, "\$('#bande-postes').hidden = ['theme', 'accueil', 'bienvenue', 'connexions'].includes(section)"));
+ok('la bande des postes ne se montre ni à l\'accueil, ni dans l\'assistant, ni sur les connexions (ni dans « Ajouter une API »)', str_contains($js, "\$('#bande-postes').hidden = ['theme', 'accueil', 'bienvenue', 'connexions', 'api'].includes(section)"));
 ok('« Terminer la mise en route » : tant que Bienvenue n\'est pas fini', preg_match("/if \\(!b\\.fini\\)[^\\n]*Terminer la mise en route/", $js) === 1);
 ok('les textes de l\'accueil et de l\'assistant passent par t()', !preg_match('/>(Que veux-tu faire|Reprendre|Suivant|Plus tard|Terminer|Votre équipe|Vos agents|Vos connexions)\b/u', $js));
 // les commentaires du code ne sont pas l'écran (même règle que tests/theme.php)
