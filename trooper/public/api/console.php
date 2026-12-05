@@ -47,7 +47,7 @@ tr_api(function () {
 
     $s = tr_console_session();
     if (!$poste && $op === '') tr_json($exploitant($s));
-    if ($s === null) tr_json(['erreur' => 'connexion exigée', 'connexion' => true], 401);
+    if ($s === null) tr_json(['erreur' => tr_t('connexion exigée'), 'connexion' => true], 401);
 
     $id = (int) ($in['id'] ?? 0);
     $inconnu = static fn() => tr_erreur(tr_t('Client inconnu.'), 404);
@@ -71,7 +71,7 @@ tr_api(function () {
             }
             case 'plateforme_reglages': tr_json(['reglages' => tr_console_plateforme_reglages()]);
         }
-        tr_erreur('opération inconnue', 400);
+        tr_erreur(tr_t('opération inconnue'), 400);
     }
 
     try {
@@ -84,7 +84,7 @@ tr_api(function () {
             case 'plateforme_reglage_ecrire': {
                 $cle = (string) ($in['cle'] ?? '');
                 $val = $in['val'] ?? '';
-                if (!is_scalar($val)) tr_erreur('une valeur simple est attendue', 400);
+                if (!is_scalar($val)) tr_erreur(tr_t('une valeur simple est attendue'), 400);
                 tr_plateforme_cle_saisir($cle, (string) $val);
                 tr_json(['ok' => true, 'reglages' => tr_console_plateforme_reglages()]);
             }
@@ -95,5 +95,5 @@ tr_api(function () {
         $code = in_array($e->getCode(), [400, 404, 409], true) ? $e->getCode() : 400;
         tr_erreur(tr_sans_secret($e->getMessage()), $code);
     }
-    tr_erreur('opération inconnue', 400);
+    tr_erreur(tr_t('opération inconnue'), 400);
 });

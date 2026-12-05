@@ -150,8 +150,10 @@ $connecter = function (string $tel) use ($post, $get, $dernierCode): array {
 $jan = $connecter('+32470000055');
 $cookieJan = $jan['cookie'];
 ok('le dirigeant peut se connecter au nouveau client', $jan['client_id'] === $id, json_encode($jan, JSON_UNESCAPED_UNICODE));
-ok('… sous son nom, profil « Dirigeant » à l\'écran (la clé pdg reste)', ($jan['moi']['nom'] ?? '') === 'Jan' && ($jan['moi']['profil'] ?? '') === 'pdg'
-    && ($jan['moi']['profil_nom'] ?? '') === 'Dirigeant' && TR_PROFILS['pdg'] === 'Dirigeant', json_encode($jan['moi'], JSON_UNESCAPED_UNICODE));
+// son client est en néerlandais (langue_defaut nl) : « Dirigeant » s'y dit « Directeur » (lot 3, Task 5)
+ok('… sous son nom, profil « Dirigeant » à l\'écran, dans la langue de son client (la clé pdg reste)', ($jan['moi']['nom'] ?? '') === 'Jan' && ($jan['moi']['profil'] ?? '') === 'pdg'
+    && ($jan['moi']['profil_nom'] ?? '') === 'Directeur' && tr_dans_langue('nl', fn() => tr_t('Dirigeant')) === 'Directeur' && TR_PROFILS['pdg'] === 'Dirigeant',
+    json_encode($jan['moi'], JSON_UNESCAPED_UNICODE));
 $roue = $get('/api/reglages.php', $cookieJan);
 // (le moteur de voix du client, voix.moteur « elevenlabs », et son modèle de voix, voix.elevenlabs_modele, sont des
 // préférences du client, pas des clés : le brief cherchait « elevenlabs » partout, on cherche la clé)

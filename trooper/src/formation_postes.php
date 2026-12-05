@@ -461,8 +461,33 @@ function tr_savoir(string $role, string $genre = '', array $statuts = ['valide']
     return tr_tous('SELECT * FROM ai_tro_savoir WHERE ' . implode(' AND ', $w) . ' ORDER BY id', $p);
 }
 
-/** Les champs de la fiche et leurs noms, le nom du client à la place de {entreprise} (lot 2, tâche 7). */
+/** Les champs de la fiche et leurs noms, le nom du client à la place de {entreprise} (lot 2, tâche 7). En français :
+ *  c'est ce que Troop et les postes lisent. */
 function tr_fiche_champs(): array { return array_map('tr_nommer', TR_FICHE_CHAMPS); }
+
+/** Les mêmes noms au back office, dans la langue de la personne (lot 3) ; les clés ne changent pas. En français,
+ *  tr_fiche_champs mot pour mot (un test le vérifie). */
+function tr_fiche_champs_ecran(): array {
+    return array_map('tr_nommer', [
+        'mission' => tr_t('Mission'),
+        'responsabilites' => tr_t('Responsabilités'),
+        'competences' => tr_t('Ce qu\'il sait faire'),
+        'kpis' => tr_t('KPI suivis et seuils'),
+        'sources' => tr_t('Sources de données'),
+        'methode' => tr_t('Méthode d\'analyse'),
+        'regles' => tr_t('Règles métier et bonnes pratiques'),
+        'vision' => tr_t('Vision : où {entreprise} veut aller'),
+        'limites' => tr_t('Limites : ce qu\'il ne fait pas, quand il passe la main'),
+        'ton' => tr_t('Ton et format du compte rendu'),
+        'rapport' => tr_t('Son rapport : sections, données lues, graphique'),
+        'controles' => tr_t('Ses points de contrôle (oui / non, magasin par magasin)'),
+        'humeur_1' => tr_t('Humeur 1 · très content : quand'),
+        'humeur_2' => tr_t('Humeur 2 · content : quand'),
+        'humeur_3' => tr_t('Humeur 3 · neutre : quand'),
+        'humeur_4' => tr_t('Humeur 4 · pas content : quand'),
+        'humeur_5' => tr_t('Humeur 5 · pas content du tout : quand'),
+    ]);
+}
 
 /** La version 0 d'une fiche : les champs du code et ses 5 humeurs. */
 function tr_fiche_defaut(string $role): array {

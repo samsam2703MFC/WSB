@@ -8,7 +8,7 @@ tr_api(function () {
     $in = tr_entree();
     $plafond = (float) str_replace(',', '.', (string) tr_reglage('budget.audit'));
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-        if (($in['op'] ?? '') !== 'lancer') tr_erreur('opération inconnue');
+        if (($in['op'] ?? '') !== 'lancer') tr_erreur(tr_t('opération inconnue'));
         try { $id = tr_analyse_complete_lancer($plafond); } catch (InvalidArgumentException $e) { tr_erreur($e->getMessage(), 409); }
         tr_json(['ok' => true, 'mission_id' => $id, 'plafond' => $plafond]);
     }

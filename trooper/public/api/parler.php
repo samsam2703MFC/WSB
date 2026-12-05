@@ -7,7 +7,7 @@ $in = tr_entree();
 $texte = trim((string) ($in['texte'] ?? ''));
 $photo = is_string($in['photo'] ?? null) ? $in['photo'] : '';
 if ($texte === '' && $photo !== '') $texte = 'Est-ce bien poussé ? Est-ce bien cuit ?';
-if ($texte === '') tr_erreur('rien à dire');
+if ($texte === '') tr_erreur(tr_t('rien à dire'));
 set_time_limit(0);
 ignore_user_abort(true);      // la réponse finit et s'enregistre même si le téléphone coupe
 if (function_exists('apache_setenv')) @apache_setenv('no-gzip', '1');

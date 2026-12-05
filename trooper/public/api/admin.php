@@ -29,9 +29,9 @@ tr_api(function () {
             switch ($op) {
                 case 'pdg': {
                     $t = array_values(array_unique(array_filter(array_map('tr_telephone_normal', is_array($in['telephones'] ?? null) ? $in['telephones'] : explode(',', (string) ($in['telephones'] ?? ''))))));
-                    if (!$t) throw new InvalidArgumentException('au moins un téléphone de PDG (+32…)');
+                    if (!$t) throw new InvalidArgumentException(tr_t('au moins un téléphone de PDG (+32…)'));
                     $moi = tr_moi();
-                    if (($moi['telephone'] ?? '') !== '' && !in_array($moi['telephone'], $t, true)) throw new InvalidArgumentException('ton propre téléphone doit rester dans la liste (sinon tu perds l\'accès)');
+                    if (($moi['telephone'] ?? '') !== '' && !in_array($moi['telephone'], $t, true)) throw new InvalidArgumentException(tr_t('ton propre téléphone doit rester dans la liste (sinon tu perds l\'accès)'));
                     tr_reglage_ecrire('acces.pdg', implode(',', $t));
                     break;
                 }
@@ -41,7 +41,7 @@ tr_api(function () {
                     foreach (['pdg' => 'budget.jour', 'audit' => 'budget.audit', 'reseau' => 'budget.reseau'] as $k => $cle) {
                         if (!array_key_exists($k, $in)) continue;
                         $v = str_replace(',', '.', trim((string) $in[$k]));
-                        if (!preg_match('/^\d{1,4}(\.\d{1,2})?$/', $v)) throw new InvalidArgumentException("$k : un montant en euros");
+                        if (!preg_match('/^\d{1,4}(\.\d{1,2})?$/', $v)) throw new InvalidArgumentException(tr_t('%s : un montant en euros', $k));
                         tr_reglage_ecrire($cle, $v);
                     }
                     break;
@@ -69,7 +69,7 @@ tr_api(function () {
                 case 'controle_tester': {
                     $id = (int) ($in['id'] ?? 0); $c = null;
                     foreach (tr_controles() as $x) if ($x['id'] === $id) $c = $x;
-                    if (!$c) tr_erreur('contrôle inconnu', 404);
+                    if (!$c) tr_erreur(tr_t('contrôle inconnu'), 404);
                     $GLOBALS['TR_CTRL_TEST'] = ['id' => $id, 'lignes' => tr_controle_verifier($c, false)];
                     break;
                 }
@@ -101,46 +101,48 @@ tr_api(function () {
                 case 'jauge_mesurer': {
                     $role = (string) ($in['poste'] ?? '');
                     if ($role === 'tous') { foreach (array_keys(TR_ROLES) as $r) tr_jauge_mesurer($r, true); }
-                    elseif (!isset(TR_ROLES[$role])) throw new InvalidArgumentException('poste inconnu');
-                    elseif (tr_jauge_mesurer($role, true) === null) throw new InvalidArgumentException('ce poste n\'a pas d\'indicateur');
+                    elseif (!isset(TR_ROLES[$role])) throw new InvalidArgumentException(tr_t('poste inconnu'));
+                    elseif (tr_jauge_mesurer($role, true) === null) throw new InvalidArgumentException(tr_t('ce poste n\'a pas d\'indicateur'));
                     break;
                 }
                 case 'danse': tr_danse_ecrire(array_intersect_key($in, TR_DANSE_DEFAUT)); break;
                 case 'parametre': {
                     $cle = (string) ($in['cle'] ?? '');
-                    if (!in_array($cle, ['humour', 'franchise', 'concision', 'autonomie'], true)) throw new InvalidArgumentException('réglage inconnu');
+                    if (!in_array($cle, ['humour', 'franchise', 'concision', 'autonomie'], true)) throw new InvalidArgumentException(tr_t('réglage inconnu'));
                     $v = (string) (int) ($in['valeur'] ?? -1);
-                    if ((int) $v < 0 || (int) $v > 100) throw new InvalidArgumentException('de 0 à 100');
+                    if ((int) $v < 0 || (int) $v > 100) throw new InvalidArgumentException(tr_t('de 0 à 100'));
                     tr_regle_ecrire('parametre', $cle, $v, 'pdg', 'back office');
                     break;
                 }
-                default: tr_erreur('opération inconnue');
+                default: tr_erreur(tr_t('opération inconnue'));
             }
         } catch (InvalidArgumentException $e) { tr_erreur($e->getMessage(), 422); }
     }
     $parametres = array_column(tr_tous("SELECT cle, texte FROM ai_tro_regles WHERE client_id = ? AND type = 'parametre'", [tr_client()]), 'texte', 'cle');
+    // les libellés dans la langue de la personne (lot 3) : les clés, elles, ne changent pas
+    $jauge = tr_jauge_libelles();
     tr_json([
         'moi' => tr_moi_public(),
         'acces' => tr_acces_etat() + ['pdg_telephones' => tr_pdg_telephones()],
         'postes' => tr_postes_bo(),
         'formation' => tr_postes_formation(),
-        'fiche_champs' => tr_fiche_champs(),
+        'fiche_champs' => tr_fiche_champs_ecran(),
         'fiche_partagee' => TR_FICHE_PARTAGEE,
         'formation_auto' => tr_formation_auto(),
         'rapports' => tr_rapports_bo(),
         'rapports_tous' => $GLOBALS['TR_RAPPORTS_TOUS'] ?? null,
-        'frequences' => TR_RAPPORT_FREQUENCES,
+        'frequences' => tr_rapport_frequences_libelles(),
         'blocs_cockpit' => TR_BLOCS_COCKPIT,
         'blocs_kpi' => tr_blocs_kpi(),
         'controles' => (function () { tr_controles_graine(); return tr_controles(); })(),
-        'ctrl' => ['sources' => TR_CTRL_SOURCES, 'operateurs' => TR_CTRL_OPERATEURS, 'actions' => TR_CTRL_ACTIONS, 'destinataires' => TR_CTRL_DESTINATAIRES],
+        'ctrl' => tr_ctrl_libelles(),
         'controle_test' => $GLOBALS['TR_CTRL_TEST'] ?? null, 'controle_id' => $GLOBALS['TR_CTRL_ID'] ?? null,
         'revision' => $GLOBALS['TR_REVISION'] ?? null,
         'humeurs' => tr_humeurs(),
         'jauges' => tr_jauges_bo(),
-        'jauge_sources' => TR_JAUGE_SOURCES, 'jauge_agregats' => TR_JAUGE_AGREGATS, 'jauge_types' => TR_JAUGE_TYPES,
+        'jauge_sources' => $jauge['sources'], 'jauge_agregats' => $jauge['agregats'], 'jauge_types' => $jauge['types'],
         'jauge_id' => $GLOBALS['TR_JAUGE_ID'] ?? null, 'jauge_essai' => $GLOBALS['TR_JAUGE_ESSAI'] ?? null,
-        'jauge_ops' => TR_JAUGE_OPS, 'jauge_bibliotheque' => TR_JAUGE_BIBLIOTHEQUE,
+        'jauge_ops' => $jauge['ops'], 'jauge_bibliotheque' => TR_JAUGE_BIBLIOTHEQUE,
         // la bibliothèque complète : les lectures du cockpit (GET /trooper/routes, gardées une heure) et du Social
         'api_bibliotheque' => ['cockpit' => tr_api_bibliotheque(), 'social' => TR_SOCIAL_BIBLIOTHEQUE],
         'danse' => tr_danse_cfg(),

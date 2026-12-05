@@ -311,8 +311,9 @@ function tr_boucle(array $conv, array $ctx, ?callable $emettre = null, int $max 
         // mission s'arrête là, même en cours (budget_mois : la mission d'un sous-agent s'arrête, tr_worker).
         $mois = tr_budget_client_refus();
         if ($mois !== '' || (!empty($ctx['expres']) ? tr_expres_arret((int) $ctx['expres']) : (tr_budget_niveau() >= 2 || tr_budget_refus() !== ''))) {
-            $res['texte'] .= $mois !== '' ? "\n[[quota]] $mois" : (!empty($ctx['expres']) ? "\n[[quota]] Plafond de l'analyse complète atteint : je m'arrête là, avec ce que j'ai."
-                : "\n[[quota]] Plafond du jour atteint : je m'arrête là jusqu'à minuit.");
+            // l'arrêt est dit à la personne dans sa langue (lot 3), à la suite de la réponse
+            $res['texte'] .= "\n[[quota]] " . ($mois !== '' ? $mois : (!empty($ctx['expres']) ? tr_t('Plafond de l\'analyse complète atteint : je m\'arrête là, avec ce que j\'ai.')
+                : tr_t('Plafond du jour atteint : je m\'arrête là jusqu\'à minuit.')));
             $res['stop'] = 'budget';
             $res['budget_mois'] = $mois;
             break;
@@ -437,7 +438,7 @@ function tr_parler(string $texte, ?callable $emettre = null, bool $nouvelle = fa
     $refus = tr_budget_refus();
     if ($refus !== '' || (tr_est_pdg() && tr_budget_niveau() >= 2)) {
         $j = tr_budget_jour();
-        $parole = $refus !== '' ? $refus : sprintf("Plafond du jour atteint : environ %s euros dépensés sur %s. Je me tais jusqu'à minuit, sauf si tu le remontes dans les Réglages de Troop.", tr_euros($j['depense']), tr_euros($j['budget']));
+        $parole = $refus !== '' ? $refus : tr_t('Plafond du jour atteint : environ %s euros dépensés sur %s. Je me tais jusqu\'à minuit, sauf si tu le remontes dans les Réglages de Troop.', tr_euros($j['depense']), tr_euros($j['budget']));
         $qid = tr_inserer('ai_tro_questions', ['texte' => mb_substr($texte, 0, 4000), 'statut' => 'en_cours', 'humeur' => 'quota', 'parole' => $parole,
             'personne_id' => (int) tr_moi()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
         if ($emettre) $emettre('question', ['id' => $qid]);

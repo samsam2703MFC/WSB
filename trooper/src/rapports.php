@@ -15,6 +15,10 @@ declare(strict_types=1);
 defined('TROOPER') || exit;
 
 const TR_RAPPORT_FREQUENCES = ['jamais' => 'Jamais (à la demande)', 'jour' => 'Chaque jour', 'semaine' => 'Chaque semaine', 'mois' => 'Chaque mois'];
+/** Les fréquences au back office, dans la langue de la personne (lot 3) ; en français, TR_RAPPORT_FREQUENCES. */
+function tr_rapport_frequences_libelles(): array {
+    return ['jamais' => tr_t('Jamais (à la demande)'), 'jour' => tr_t('Chaque jour'), 'semaine' => tr_t('Chaque semaine'), 'mois' => tr_t('Chaque mois')];
+}
 const TR_JOURS = [1 => 'lundi', 2 => 'mardi', 3 => 'mercredi', 4 => 'jeudi', 5 => 'vendredi', 6 => 'samedi', 7 => 'dimanche'];
 /** Le rythme de départ (Sam : « une fois par semaine le community manager, l'assistant tous les jours ») ; les heures sont décalées. */
 const TR_RAPPORTS_DEFAUT = [

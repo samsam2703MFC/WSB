@@ -15,17 +15,17 @@ tr_api(function () {
                 $l = ['maj' => tr_maintenant()];
                 foreach (['nom', 'role', 'base_url', 'doc_url', 'cle_ou', 'notes', 'en_tete', 'prefixe'] as $k) if (isset($in[$k])) $l[$k] = trim((string) $in[$k]);
                 if (isset($in['lecture'])) $l['lecture'] = $in['lecture'] ? 1 : 0;
-                if (isset($l['base_url']) && $l['base_url'] !== '' && !preg_match('~^https://~', $l['base_url'])) tr_erreur('adresse https attendue');
+                if (isset($l['base_url']) && $l['base_url'] !== '' && !preg_match('~^https://~', $l['base_url'])) tr_erreur(tr_t('adresse https attendue'));
                 if (!empty($in['id'])) {
                     // une API d'un autre client : inconnue, comme un numéro qui n'existe pas
-                    if (!tr_un('SELECT id FROM ai_tro_api WHERE id = ? AND client_id = ?', [(int) $in['id'], tr_client()])) tr_erreur('API inconnue', 404);
+                    if (!tr_un('SELECT id FROM ai_tro_api WHERE id = ? AND client_id = ?', [(int) $in['id'], tr_client()])) tr_erreur(tr_t('API inconnue'), 404);
                     tr_maj('ai_tro_api', (int) $in['id'], $l);
                 }
                 elseif (!empty($l['nom'])) tr_inserer('ai_tro_api', $l + ['source' => 'manuel']);
-                else tr_erreur('nom obligatoire');
+                else tr_erreur(tr_t('nom obligatoire'));
                 break;
             }
-            default: tr_erreur('opération inconnue');
+            default: tr_erreur(tr_t('opération inconnue'));
         }
     }
     $api = tr_tous('SELECT * FROM ai_tro_api WHERE client_id = ? ORDER BY nom', [tr_client()]);

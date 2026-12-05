@@ -8,7 +8,7 @@ tr_api(function () {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $op = (string) ($in['op'] ?? '');
         if ($op === 'ajouter') {
-            if (!in_array($in['genre'] ?? '', TR_GENRES_MEMOIRE, true) || trim((string) ($in['titre'] ?? '')) === '') tr_erreur('genre et titre obligatoires');
+            if (!in_array($in['genre'] ?? '', TR_GENRES_MEMOIRE, true) || trim((string) ($in['titre'] ?? '')) === '') tr_erreur(tr_t('genre et titre obligatoires'));
             tr_inserer('ai_tro_memoire', ['genre' => $in['genre'], 'titre' => mb_substr(trim((string) $in['titre']), 0, 255), 'contenu' => tr_sans_secret((string) ($in['contenu'] ?? '')),
                 'tags' => mb_substr((string) ($in['tags'] ?? ''), 0, 255), 'source' => 'manuel', 'personne_id' => (int) tr_moi()['id'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
         } elseif ($op === 'modifier') {
@@ -17,7 +17,7 @@ tr_api(function () {
             if (isset($in['genre']) && in_array($in['genre'], TR_GENRES_MEMOIRE, true)) $l['genre'] = $in['genre'];
             tr_maj('ai_tro_memoire', (int) ($in['id'] ?? 0), $l);
         } elseif ($op === 'archiver') tr_maj('ai_tro_memoire', (int) ($in['id'] ?? 0), ['archive' => 1, 'maj' => tr_maintenant()]);
-        else tr_erreur('opération inconnue');
+        else tr_erreur(tr_t('opération inconnue'));
     }
     $genre = (string) ($in['genre'] ?? '');
     $q = mb_strtolower(trim((string) ($in['q'] ?? '')));

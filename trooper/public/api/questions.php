@@ -16,16 +16,16 @@ tr_api(function () {
         $id = (int) ($in['id'] ?? 0);
         if (in_array((string) ($in['op'] ?? ''), ['refuser', 'confirmer'], true) && !$pdg) {
             $qa = (int) tr_val('SELECT question_id FROM ai_tro_actions WHERE id = ? AND client_id = ?', [$id, $c]);
-            if (!$qa || !$aMoi($qa)) tr_erreur('action introuvable', 404);
+            if (!$qa || !$aMoi($qa)) tr_erreur(tr_t('action introuvable'), 404);
         }
         switch ((string) ($in['op'] ?? '')) {
-            case 'arreter': if (!$pdg) tr_erreur('réservé au siège', 403); tr_mission_arreter($id); break;
+            case 'arreter': if (!$pdg) tr_erreur(tr_t('réservé au siège'), 403); tr_mission_arreter($id); break;
             case 'refuser':
                 tr_q("UPDATE ai_tro_actions SET statut = 'refuse', maj = ? WHERE id = ? AND client_id = ? AND statut = 'attente'", [tr_maintenant(), $id, $c]);
                 break;
             case 'confirmer': {
                 $a = tr_un("SELECT * FROM ai_tro_actions WHERE id = ? AND client_id = ? AND statut = 'attente'", [$id, $c]);
-                if (!$a) tr_erreur('action introuvable ou déjà traitée', 404);
+                if (!$a) tr_erreur(tr_t('action introuvable ou déjà traitée'), 404);
                 if ($a['genre'] === 'facebook') {   // le post Facebook : publié par le module Social (src/facebook.php)
                     try { tr_fb_publier($id); } catch (Throwable $e) { /* l'échec est gardé dans l'action */ }
                     if ($a['question_id'] && !(int) tr_val("SELECT COUNT(*) FROM ai_tro_actions WHERE client_id = ? AND question_id = ? AND statut = 'attente'", [$c, (int) $a['question_id']]))
@@ -52,13 +52,13 @@ tr_api(function () {
                     tr_q("UPDATE ai_tro_questions SET statut = 'repondu' WHERE id = ? AND client_id = ? AND statut = 'attente'", [(int) $a['question_id'], $c]);
                 break;
             }
-            default: tr_erreur('opération inconnue');
+            default: tr_erreur(tr_t('opération inconnue'));
         }
     }
     // GET ?id=N : une question seule (la page la suit quand le flux de parler.php a été coupé).
     if (isset($_GET['id'])) {
         $q = tr_question((int) $_GET['id']);
-        if (!$q || !$aMoi((int) $q['id'])) tr_erreur('question introuvable', 404);
+        if (!$q || !$aMoi((int) $q['id'])) tr_erreur(tr_t('question introuvable'), 404);
         tr_json(['question' => $q]);
     }
     if ($pdg) tr_ordonnancer();

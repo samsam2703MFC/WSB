@@ -25,6 +25,17 @@ const TR_CTRL_OPERATEURS = ['=' => 'égal à', '!=' => 'différent de', '>' => '
     'vide' => 'vide (ou 0)', 'non_vide' => 'non vide', 'contient' => 'contient'];
 const TR_CTRL_ACTIONS = ['rien' => 'Rien', 'notification' => 'Notification dans Troop', 'sms' => 'SMS'];
 const TR_CTRL_DESTINATAIRES = ['pdg' => 'Le PDG', 'franchise' => 'Le franchisé du magasin', 'numero' => 'Un numéro'];
+/** Les libellés des contrôles au back office, dans la langue de la personne (lot 3) ; les clés ne changent pas. En
+ *  français, les constantes mot pour mot (un test le vérifie). */
+function tr_ctrl_libelles(): array {
+    return [
+        'sources' => ['cockpit' => tr_t('Cockpit (API du cockpit)'), 'social' => tr_t('Module Social')],
+        'operateurs' => ['=' => tr_t('égal à'), '!=' => tr_t('différent de'), '>' => tr_t('plus grand que'), '>=' => tr_t('au moins'), '<' => tr_t('plus petit que'),
+            '<=' => tr_t('au plus'), 'vide' => tr_t('vide (ou 0)'), 'non_vide' => tr_t('non vide'), 'contient' => tr_t('contient')],
+        'actions' => ['rien' => tr_t('Rien'), 'notification' => tr_t('Notification dans Troop'), 'sms' => tr_t('SMS')],
+        'destinataires' => ['pdg' => tr_t('Le PDG'), 'franchise' => tr_t('Le franchisé du magasin'), 'numero' => tr_t('Un numéro')],
+    ];
+}
 
 function tr_controles(?string $role = null, bool $actifsSeuls = false): array {
     $w = ['client_id = ?']; $p = [tr_client()];

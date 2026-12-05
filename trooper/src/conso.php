@@ -154,13 +154,14 @@ function tr_budget_mois_etat(int $client): array {
     return ['mois' => tr_conso_mois_nom($client), 'budget' => $b, 'conso' => $cu / TR_CONSO_UNITE, 'atteint' => $bu === null || ($bu > 0 && $cu >= $bu)];
 }
 
-/** Le client courant a-t-il atteint son budget du mois ? '' sinon, ou TR_BUDGET_MOIS_ATTEINT. Sans budget (0) : jamais.
- *  Un budget illisible arrête : la plateforme ne paie pas sans plafond lisible. */
+/** Le client courant a-t-il atteint son budget du mois ? '' sinon, ou TR_BUDGET_MOIS_ATTEINT (dans la langue de la
+ *  personne, sinon du client). Sans budget (0) : jamais. Un budget illisible arrête : la plateforme ne paie pas sans
+ *  plafond lisible. */
 function tr_budget_client_refus(): string {
     $c = tr_client();
     [, $bu] = tr_budget_mois($c);
     if ($bu === 0) return '';
-    return $bu === null || array_sum(tr_conso_unites($c)) >= $bu ? TR_BUDGET_MOIS_ATTEINT : '';
+    return $bu === null || array_sum(tr_conso_unites($c)) >= $bu ? tr_t(TR_BUDGET_MOIS_ATTEINT) : '';
 }
 
 /** Des unités en euros à 2 décimales, arrondis au centime (« 2.20 ») : ce que la console montre. */

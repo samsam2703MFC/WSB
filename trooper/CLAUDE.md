@@ -707,13 +707,24 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     `connexion.php` op `langue` écrit la langue de la personne connectée, elle seule (`tr_langue_personne_ecrire` ;
     hors des quatre : 400 ; sans session : 401 ; en accès support : 403, rien d'écrit). La console pose la langue par
     défaut d'un client (« Nouveau client »).
-  - Ce qui est traduit à ce jour : la connexion, la section Langue, la console entière, les messages du serveur de la
-    connexion et de la console ; le reste de l'appli et le back office restent en français (Task 5). Dates, nombres et
+  - Ce qui est traduit (Task 5, 05/12/2026 ; captures `docs/captures/lot3/appli-*`, `back-office-*`) : tout l'écran,
+    la connexion, l'appli (écrans, Réglages, graphiques), le back office (sections, postes, assistant, tiroirs) et la
+    console ; les messages du serveur montrés à l'écran (`public/api/*.php`, la garde de `_amorce.php`, l'accès support,
+    `tr_erreur_lisible`, les refus du budget, `tr_message_personne`, `tr_api`). Les libellés que le back office reçoit
+    du serveur passent par des fonctions à côté de leurs constantes (`tr_profils_noms`, `tr_fonctions_libelles`,
+    `tr_rapport_frequences_libelles`, `tr_ctrl_libelles`, `tr_jauge_libelles`, `tr_fiche_champs_ecran`) : les CLÉS des
+    réponses ne changent jamais, seuls les textes ; en français, mot pour mot les constantes (test). Les constantes
+    elles-mêmes, et tout ce que Troop et les postes lisent (`tr_fiche_champs`, `TR_PROFILS`, les outils, le protocole),
+    restent en français. Restent en français aussi, voulu : les réponses de Troop et des postes, les noms des postes et
+    des humeurs tels que le PDG les a posés, le contenu des fiches, la mémoire, les données (cockpit, appels), les
+    outils `bin/*.php` ; et, pas encore traduits, les messages de saisie levés dans `src/` (InvalidArgumentException
+    de `tr_personne_ecrire`, `tr_poste_ecrire`, des jauges…), que Troop lit aussi par ses outils. Dates, nombres et
     euros par `Intl` (`I18n.locale()` : fr-BE, pl-PL, en-GB, nl-BE) ; un ou plusieurs par `I18n.pluriel(n, un, plus)`
     (`Intl.PluralRules` : « 0 client » en français, « 0 clients » en anglais et en néerlandais ; les deux textes déjà
     traduits) ; un pourcentage par `t('%d %%')` (« 42 % », « 42% »), jamais un « % » écrit en dur.
   - Test : `php tests/langues.php` (ports 18966 et 18967 ; le mécanisme, la langue de chacun, le SMS en polonais, l'op
-    `langue`, l'accès support, la console, `bin/textes.php` sur une copie abîmée exprès, `i18n.js` sous node).
+    `langue`, l'accès support, la console, les messages du serveur et les libellés du back office dans la langue de la
+    personne, `bin/textes.php` sur une copie abîmée exprès, `i18n.js` sous node).
 - **Le back office** (29/11/2026, Sam : « un vrai back office complet et super paramétrable, avec les humeurs, les
   danses… ») : `/admin/` (`public/admin/`, API `api/admin.php`), au PDG seul et TOUJOURS avec une session (son code
   SMS). Sections : Accès (téléphones des PDG, matrice fonctions × profils, budget par profil), Personnes (tiroir : profil, magasins, fonctions

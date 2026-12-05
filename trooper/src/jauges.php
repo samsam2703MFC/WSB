@@ -42,6 +42,18 @@ const TR_JAUGE_CACHE = 600;
  *  API, mettre les variables, faire un test, la donnée basse et haute, si H1 est en haut ou en bas ») : A op B, magasin par
  *  magasin quand les deux sont des listes ; le réseau, A du réseau op B du réseau. */
 const TR_JAUGE_OPS = ['' => 'aucune', '+' => 'A + B', '-' => 'A − B', '*' => 'A × B', '/' => 'A ÷ B', '%' => 'A ÷ B, en %'];
+
+/** Les libellés de l'assistant des indicateurs au back office (sources, réseau, types, opérations), dans la langue de
+ *  la personne (lot 3) ; les clés ne changent pas. En français, les constantes mot pour mot (un test le vérifie). */
+function tr_jauge_libelles(): array {
+    return [
+        'sources' => ['objectif' => tr_t('L\'objectif du jour du réseau (projection de fin de journée)'), 'cockpit' => tr_t('Le cockpit (GET)'), 'social' => tr_t('Le module Social (GET)')],
+        'agregats' => ['somme' => tr_t('la somme des magasins'), 'moyenne' => tr_t('la moyenne des magasins')],
+        'types' => ['nombre' => tr_t('Un nombre'), 'pourcentage' => tr_t('Un pourcentage'), 'montant' => tr_t('Un montant (€)'), 'compte' => tr_t('Un compte (combien de lignes)'),
+            'jours' => tr_t('Un nombre de jours'), 'oui_non' => tr_t('Oui / non (1 / 0)')],
+        'ops' => ['' => tr_t('aucune'), '+' => 'A + B', '-' => 'A − B', '*' => 'A × B', '/' => 'A ÷ B', '%' => tr_t('A ÷ B, en %')],
+    ];
+}
 const TR_JAUGE_OP_SIGNES = ['+' => '+', '-' => '−', '*' => '×', '/' => '÷', '%' => '÷ (en %)'];
 /** La bibliothèque de l'assistant : les demandes de lecture connues, avec la liste et le chiffre quand on les connaît (sinon,
  *  l'essai montre la réponse et on choisit). Les routes : celles que lisent déjà les écrans du cockpit et du Social. */

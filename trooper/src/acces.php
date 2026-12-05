@@ -41,6 +41,37 @@ const TR_OUTILS_COMMUNS = ['fiche_poste'];
 
 const TR_PROFILS = ['pdg' => 'Dirigeant', 'consultant' => 'Consultant', 'franchise' => 'Franchisé'];   // pdg : « Dirigeant » à l'écran (lot 3)
 
+/** Les noms des profils à l'écran, dans la langue de la personne (lot 3) : en français, TR_PROFILS mot pour mot (un
+ *  test le vérifie). Troop, lui, les lit en français (TR_PROFILS). */
+function tr_profils_noms(): array {
+    return ['pdg' => tr_t('Dirigeant'), 'consultant' => tr_t('Consultant'), 'franchise' => tr_t('Franchisé')];
+}
+
+/** Le nom et la description de chaque fonction au back office, dans la langue de la personne : [id => [nom,
+ *  description]], dans l'ordre de TR_FONCTIONS ; en français, ses textes mot pour mot (un test le vérifie). */
+function tr_fonctions_libelles(): array {
+    return [
+        'kpi_magasins' => [tr_t('KPI de ses magasins'), tr_t('Ventes, objectifs, tendances, plannings et classements des magasins de la personne (par l\'ERP, avec SES droits)')],
+        'commandes' => [tr_t('Commandes'), tr_t('Les commandes de ses magasins (lecture ; une commande passée l\'est après confirmation à l\'écran)')],
+        'graphiques' => [tr_t('Graphiques'), tr_t('Courbes, barres, camemberts dans la bulle')],
+        'web' => [tr_t('Recherche web'), tr_t('Chercher et lire des pages sur internet')],
+        'formation_lire' => [tr_t('Formation (lecture)'), tr_t('Le Manuel du réseau, les SOP, les formations, les examens')],
+        'marketing_lire' => [tr_t('Marketing (lecture)'), tr_t('Le module Marketing, le site public, le module Social, le design system')],
+        'reseau_kpi' => [tr_t('KPI de tout le réseau'), tr_t('Toute l\'API du cockpit en lecture : ventes, exploitation, production, réseau, visites, marketing, fidélité ; son reporting')],
+        'formation_ecrire' => [tr_t('Formation (écriture)'), tr_t('Créer et modifier le Manuel, les SOP, les formations')],
+        'facebook' => [tr_t('Posts Facebook et affiches'), tr_t('Préparer des posts (brouillons), les publier ou les programmer sur demande expresse ; composer des affiches A4')],
+        'sms' => [tr_t('SMS'), tr_t('Préparer des SMS, envoyés après confirmation à l\'écran')],
+        'memoire_lire' => [tr_t('Mémoire du PDG (lecture)'), tr_t('Les idées, décisions, faits, procédures, personnes et risques du PDG')],
+        'memoire_ecrire' => [tr_t('Mémoire du PDG (écriture)'), tr_t('Noter et corriger la mémoire')],
+        'code' => [tr_t('Code et dépôts'), tr_t('Lire les dépôts GitHub, chercher dans le code, proposer des pull requests')],
+        'api_registre' => [tr_t('Registre des API'), tr_t('Les API de l\'entreprise et leur appel en lecture')],
+        'missions' => [tr_t('Missions de fond'), tr_t('Lancer des sous-agents en parallèle, et les rapports des postes')],
+        'audit' => [tr_t('Analyse complète et audit'), tr_t('Proposer l\'audit (confirmé à l\'écran, plafond à part)')],
+        'caractere' => [tr_t('Caractère de Troop'), tr_t('Changer ses règles et ses réglages')],
+        'former_postes' => [tr_t('Former les postes'), tr_t('Proposer des leçons aux postes quand on le corrige (validées au back office) ; mettre à jour le tableau des questions et l\'échelle d\'un poste sur ordre (points haut et bas demandés) ; son tableau « Ce qu\'il sait faire »')],
+    ];
+}
+
 /** Ce que chaque profil a par défaut, avant tout réglage du back office. Le PDG a tout, toujours. */
 const TR_PROFILS_DEFAUT = [
     'consultant' => ['fonctions' => ['kpi_magasins', 'graphiques', 'formation_lire', 'marketing_lire', 'web'], 'budget' => '0'],
@@ -203,7 +234,7 @@ function tr_depense_reseau(string $depuis = ''): float {
 }
 
 /**
- * Peut-elle encore parler à Troop aujourd'hui ? Rend '' si oui, sinon la raison, en français. D'abord, pour tous, le
+ * Peut-elle encore parler à Troop aujourd'hui ? Rend '' si oui, sinon la raison, dans sa langue. D'abord, pour tous, le
  * dirigeant compris : le budget du mois du client (src/conso.php, tr_budget_client_refus ; la plateforme ne paie pas
  * au-delà). Puis le PDG : son plafond (budget.jour, tr_budget_niveau, vérifié à part). Les autres : leur plafond
  * (0 = fermé) et celui de tout le réseau (budget.reseau).
@@ -212,13 +243,13 @@ function tr_budget_refus(?array $p = null): string {
     if (($mois = tr_budget_client_refus()) !== '') return $mois;
     $p ??= tr_moi();
     if ($p['profil'] === 'pdg') return '';
-    if (!(int) $p['actif']) return 'Ton accès à Troop est suspendu.';
+    if (!(int) $p['actif']) return tr_t('Ton accès à Troop est suspendu.');
     $b = (float) tr_budget_personne($p);
-    if ($b <= 0) return 'Ton budget Troop n\'est pas encore ouvert : demande-le au siège.';
-    if (tr_depense_personne((int) $p['id']) >= $b) return 'Ton budget Troop du jour est épuisé. Il revient à minuit.';
+    if ($b <= 0) return tr_t('Ton budget Troop n\'est pas encore ouvert : demande-le au siège.');
+    if (tr_depense_personne((int) $p['id']) >= $b) return tr_t('Ton budget Troop du jour est épuisé. Il revient à minuit.');
     $r = max(0.0, (float) str_replace(',', '.', (string) tr_reglage('budget.reseau', '0')));
-    if ($r <= 0) return 'Le budget Troop du réseau n\'est pas encore ouvert : demande-le au siège.';
-    if (tr_depense_reseau() >= $r) return 'Le budget Troop du réseau est épuisé pour aujourd\'hui. Il revient à minuit.';
+    if ($r <= 0) return tr_t('Le budget Troop du réseau n\'est pas encore ouvert : demande-le au siège.');
+    if (tr_depense_reseau() >= $r) return tr_t('Le budget Troop du réseau est épuisé pour aujourd\'hui. Il revient à minuit.');
     return '';
 }
 
@@ -237,7 +268,7 @@ function tr_est_pdg(?array $p = null): bool { return ($p ?? tr_moi())['profil'] 
 /** Ce que la page sait de la personne connectée : son nom, son profil, ses magasins, ses fonctions. */
 function tr_moi_public(): array {
     $p = tr_moi();
-    return ['id' => (int) $p['id'], 'nom' => (string) $p['nom'], 'profil' => (string) $p['profil'], 'profil_nom' => TR_PROFILS[$p['profil']] ?? '',
+    return ['id' => (int) $p['id'], 'nom' => (string) $p['nom'], 'profil' => (string) $p['profil'], 'profil_nom' => tr_profils_noms()[$p['profil']] ?? '',
         'magasins' => $p['magasins'] ?? [], 'fonctions' => tr_fonctions_de($p), 'session' => isset($GLOBALS['TR_SESSION']),
         'support' => tr_support() > 0];   // l'exploitant, en accès support (lecture seule, src/exploitants.php)
 }
@@ -253,9 +284,10 @@ function tr_acces_etat(): array {
     foreach ($personnes as &$p) { $p['fonctions'] = tr_fonctions_de($p); $p['depense'] = round(tr_depense_personne($p['id']), 2); $p['budget_effectif'] = tr_budget_personne($p); }
     unset($p);
     return [
-        'fonctions' => array_map(static fn($k, $f) => ['id' => $k, 'nom' => $f[0], 'description' => $f[1], 'outils' => $f[2], 'sensible' => $f[3]], array_keys(TR_FONCTIONS), TR_FONCTIONS),
+        'fonctions' => array_map(static fn($k, $f, $l) => ['id' => $k, 'nom' => $l[0], 'description' => $l[1], 'outils' => $f[2], 'sensible' => $f[3]],
+            array_keys(TR_FONCTIONS), TR_FONCTIONS, tr_fonctions_libelles()),
         'profils' => tr_profils(),
-        'noms_profils' => TR_PROFILS,
+        'noms_profils' => tr_profils_noms(),
         'personnes' => $personnes,
         'budget' => ['pdg' => (string) tr_reglage('budget.jour'), 'audit' => (string) tr_reglage('budget.audit'), 'reseau' => (string) tr_reglage('budget.reseau', '0'),
             'depense_pdg' => tr_budget_jour()['depense'], 'depense_reseau' => round(tr_depense_reseau(), 2)],

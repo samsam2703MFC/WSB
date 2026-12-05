@@ -248,6 +248,83 @@ $creePl = $post('/api/console.php', ['op' => 'client_creer', 'nom' => 'Ola Flora
 ok('l\'exploitant pose la langue par défaut d\'un client (pl) : sa personne sans langue l\'a', $creePl[0] === 200
     && (string) tr_val_brut('SELECT langue_defaut FROM ai_tro_clients WHERE id = ?', [(int) ($creePl[1]['id'] ?? 0)]) === 'pl'
     && (function () use ($creePl): bool { tr_client_fixer((int) $creePl[1]['id']); $l = tr_langue(); tr_client_fixer(1); return $l === 'pl'; })(), json_encode($creePl[1]));
+echo "Les messages du serveur et les libellés du back office, dans la langue de la personne (Task 5) ; les clés ne changent pas\n";
+tr_maj('ai_tro_personnes', $anna, ['langue' => 'pl']);
+$bo = $get('/api/admin.php', $cookie(tr_test_session(1, $anna)));
+ok('le back office fermé à une franchisée en polonais : 403, en polonais, la même forme ({erreur})', $bo[0] === 403 && $bo[1] === ['erreur' => 'tylko dla centrali'], json_encode($bo, JSON_UNESCAPED_UNICODE));
+$bo = $get('/api/admin.php', $cookie(tr_test_session(1, $piotr)));
+ok('… en anglais pour Piotr (en)', $bo[0] === 403 && $bo[1] === ['erreur' => 'head office only'], json_encode($bo, JSON_UNESCAPED_UNICODE));
+$bo = $get('/api/admin.php', $cookie(tr_test_session(1, $marek), 'trooper_langue=nl'));
+ok('… en français pour Marek (sans langue, client fr ; le cookie ne compte plus une fois connecté) : le texte d\'avant', $bo[0] === 403 && $bo[1] === ['erreur' => 'réservé au siège'], json_encode($bo, JSON_UNESCAPED_UNICODE));
+$sans = $get('/api/etat.php', $cookie('trooper_langue=pl'));
+ok('sans session, l\'écran en polonais : 401, « connexion » reste la clé que l\'écran lit', $sans[0] === 401 && $sans[1] === ['erreur' => 'wymagane logowanie', 'connexion' => true], json_encode($sans, JSON_UNESCAPED_UNICODE));
+$memoireNl = fn() => tr_val_brut('SELECT COUNT(*) || \'/\' || COALESCE(MAX(maj), \'\') FROM ai_tro_memoire WHERE client_id = ?', [$idNl]);
+$avantMem = $memoireNl();
+$refusSupport = $post('/api/memoire.php', ['op' => 'ajouter', 'genre' => 'idee', 'titre' => 'Essai du support'], $cSupport);
+ok('l\'accès support (client nl) : un POST refusé (403) en néerlandais, rien d\'écrit', $refusSupport[0] === 403 && $refusSupport[1] === ['erreur' => 'supporttoegang is alleen-lezen']
+    && $memoireNl() === $avantMem, json_encode($refusSupport, JSON_UNESCAPED_UNICODE));
+$budgetJan = fn() => tr_val_brut('SELECT COALESCE(MAX(val), \'\') || \'/\' || COALESCE(MAX(maj), \'\') FROM ai_tro_reglages WHERE client_id = ? AND cle = ?', [$idNl, 'budget.jour']);
+$avantBudget = $budgetJan();
+$mauvais = $post('/api/admin.php', ['op' => 'budget', 'pdg' => 'beaucoup'], $cJan);
+ok('le back office de Jan (nl) : un montant illisible, 422 en néerlandais, rien d\'écrit', $mauvais[0] === 422 && $mauvais[1] === ['erreur' => 'pdg: een bedrag in euro']
+    && $budgetJan() === $avantBudget, json_encode($mauvais, JSON_UNESCAPED_UNICODE));
+$inconnue = $post('/api/admin.php', ['op' => 'danser'], $cJan);
+ok('… une opération inconnue : 400 en néerlandais', $inconnue[0] === 400 && $inconnue[1] === ['erreur' => 'onbekende bewerking'], json_encode($inconnue, JSON_UNESCAPED_UNICODE));
+$opConsole = $post('/api/console.php', ['op' => 'danser'], $cookie($cConsole, 'trooper_langue=pl'));
+ok('… la console aussi, dans la langue de son écran (pl)', $opConsole[0] === 400 && $opConsole[1] === ['erreur' => 'nieznana operacja'], json_encode($opConsole, JSON_UNESCAPED_UNICODE));
+
+$boJan = $get('/api/admin.php', $cJan);
+$j = $boJan[1];
+$cles = fn($a) => is_array($a) ? array_keys($a) : null;
+ok('le back office de Jan (nl) : 200, les mêmes clés partout (fréquences, contrôles, indicateurs, fiche, profils, fonctions)', $boJan[0] === 200
+    && $cles($j['frequences'] ?? null) === array_keys(TR_RAPPORT_FREQUENCES)
+    && $cles($j['ctrl'] ?? null) === ['sources', 'operateurs', 'actions', 'destinataires']
+    && $cles($j['ctrl']['operateurs'] ?? null) === array_keys(TR_CTRL_OPERATEURS) && $cles($j['ctrl']['destinataires'] ?? null) === array_keys(TR_CTRL_DESTINATAIRES)
+    && $cles($j['jauge_sources'] ?? null) === array_keys(TR_JAUGE_SOURCES) && $cles($j['jauge_agregats'] ?? null) === array_keys(TR_JAUGE_AGREGATS)
+    && $cles($j['jauge_types'] ?? null) === array_keys(TR_JAUGE_TYPES) && $cles($j['jauge_ops'] ?? null) === array_map('strval', array_keys(TR_JAUGE_OPS))
+    && $cles($j['fiche_champs'] ?? null) === array_keys(TR_FICHE_CHAMPS) && $cles($j['acces']['noms_profils'] ?? null) === array_keys(TR_PROFILS)
+    && array_column($j['acces']['fonctions'] ?? [], 'id') === array_keys(TR_FONCTIONS)
+    && array_column($j['acces']['fonctions'] ?? [], 'outils') === array_column(TR_FONCTIONS, 2), substr(json_encode($boJan, JSON_UNESCAPED_UNICODE), 0, 400));
+ok('… et les libellés en néerlandais', ($j['frequences']['jour'] ?? '') === 'Elke dag' && ($j['moi']['profil_nom'] ?? '') === 'Directeur'
+    && ($j['acces']['noms_profils']['franchise'] ?? '') === 'Franchisenemer' && ($j['acces']['fonctions'][0]['nom'] ?? '') === 'KPI\'s van de eigen winkels'
+    && ($j['ctrl']['operateurs']['>='] ?? '') === 'minstens' && ($j['jauge_agregats']['somme'] ?? '') === 'de som van de winkels'
+    && ($j['fiche_champs']['vision'] ?? '') === 'Visie: waar Bakkerij Nul naartoe wil' && ($j['jauge_ops']['+'] ?? '') === 'A + B',
+    json_encode([$j['frequences'] ?? null, $j['moi'] ?? null, $j['ctrl']['operateurs'] ?? null, $j['fiche_champs']['vision'] ?? null], JSON_UNESCAPED_UNICODE));
+ok('… la description d\'une fonction aussi', ($j['acces']['fonctions'][2]['description'] ?? '') === $avecLangue('nl', fn() => tr_t('Courbes, barres, camemberts dans la bulle'))
+    && ($j['acces']['fonctions'][2]['description'] ?? '') !== TR_FONCTIONS['graphiques'][1]);
+$etatAnna = $get('/api/etat.php', $cookie(tr_test_session(1, $anna)));
+ok('l\'état d\'Anna (pl) : son profil dit en polonais (profil_nom), le code du profil inchangé', ($etatAnna[1]['moi']['profil_nom'] ?? '') === 'Franczyzobiorca'
+    && ($etatAnna[1]['moi']['profil'] ?? '') === 'franchise', json_encode($etatAnna[1]['moi'] ?? null, JSON_UNESCAPED_UNICODE));
+
+ok('en français, les libellés traduits sont mot pour mot ceux du code : rien ne change pour un client fr', function_exists('tr_rapport_frequences_libelles')
+    && $avecLangue('fr', fn() => [tr_rapport_frequences_libelles(), tr_ctrl_libelles(), tr_jauge_libelles(), tr_fiche_champs_ecran(), tr_profils_noms(), tr_fonctions_libelles()]) === [
+        TR_RAPPORT_FREQUENCES,
+        ['sources' => TR_CTRL_SOURCES, 'operateurs' => TR_CTRL_OPERATEURS, 'actions' => TR_CTRL_ACTIONS, 'destinataires' => TR_CTRL_DESTINATAIRES],
+        ['sources' => TR_JAUGE_SOURCES, 'agregats' => TR_JAUGE_AGREGATS, 'types' => TR_JAUGE_TYPES, 'ops' => TR_JAUGE_OPS],
+        tr_fiche_champs(), TR_PROFILS, array_map(fn($f) => [$f[0], $f[1]], TR_FONCTIONS)]);
+ok('… et Troop lit toujours la fiche et les profils en français (tr_fiche_champs, TR_PROFILS), quelle que soit la langue', $avecLangue('pl', fn() => tr_fiche_champs()) === array_map('tr_nommer', TR_FICHE_CHAMPS));
+
+ok('les refus du budget dans la langue de la personne', $avecLangue('pl', fn() => tr_budget_refus(['id' => $anna, 'profil' => 'franchise', 'actif' => 0])) === 'Twój dostęp do Troopa jest zawieszony.'
+    && $avecLangue('en', fn() => tr_budget_refus(['id' => $piotr, 'profil' => 'franchise', 'actif' => 1, 'budget' => 0])) === 'Your Troop budget isn\'t open yet: ask head office.'
+    && tr_budget_refus(['id' => $marek, 'profil' => 'franchise', 'actif' => 0]) === 'Ton accès à Troop est suspendu.');
+tr_client_fixer($idNl);
+tr_q('UPDATE ai_tro_clients SET budget_mois_eur = ? WHERE id = ?', ['illisible', $idNl]);
+$refusMois = [tr_budget_client_refus(), $avecLangue('pl', fn() => tr_budget_client_refus())];
+tr_q('UPDATE ai_tro_clients SET budget_mois_eur = ? WHERE id = ?', ['50', $idNl]);
+tr_client_fixer(1);
+ok('… le budget du mois du client atteint : dans la langue du client (nl), ou de la personne', $refusMois[0] === 'Het maandbudget van je Trooper-account is bereikt. Je contactpersoon bij Trooper kan het verhogen.'
+    && str_starts_with($refusMois[1], 'Miesięczny budżet') && tr_budget_client_refus() === '', json_encode($refusMois, JSON_UNESCAPED_UNICODE));
+ok('les erreurs d\'Anthropic dites à la personne, dans sa langue ; une autre passe telle quelle', $avecLangue('pl', fn() => tr_erreur_lisible('HTTP 529 overloaded_error')) === 'Anthropic jest przeciążony. Spróbuj ponownie za minutę.'
+    && $avecLangue('en', fn() => tr_erreur_lisible('rate_limit_error')) === 'Too many requests at once at Anthropic. Try again in a minute.'
+    && tr_erreur_lisible('overloaded') === 'Anthropic est saturé. Réessaie dans une minute.' && $avecLangue('nl', fn() => tr_erreur_lisible('poste inconnu')) === 'poste inconnu');
+ok('une panne dite à la personne (tr_message_personne) : dans sa langue, jamais le détail', $avecLangue('nl', fn() => tr_message_personne(new PDOException('SQLSTATE[HY000] panne factice'), 'test langues')) === 'database niet beschikbaar'
+    && $avecLangue('pl', fn() => tr_message_personne(new RuntimeException('/var/www chemin'), 'test langues')) === 'błąd serwera'
+    && tr_message_personne(new RuntimeException('x'), 'test langues') === 'erreur du serveur');
+$agent = (string) file_get_contents("$racine/src/agent.php");
+ok('les arrêts sur plafond (src/agent.php) passent par tr_t, plus aucun en dur', !preg_match('/"\\\\n\[\[quota\]\] (Plafond|Le budget)/u', $agent)
+    && str_contains($agent, "tr_t('Plafond du jour atteint : je m\\'arrête là jusqu\\'à minuit.')")
+    && str_contains($agent, "tr_t('Plafond de l\\'analyse complète atteint : je m\\'arrête là, avec ce que j\\'ai.')")
+    && !str_contains($agent, 'sprintf("Plafond du jour atteint'));
 tr_test_arreter_serveurs();
 
 echo "Le test des textes (bin/textes.php)\n";

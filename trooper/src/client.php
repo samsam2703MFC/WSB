@@ -234,8 +234,8 @@ function tr_client_inserer(array $c): int {
  */
 function tr_client_de_la_requete(bool $sansClient = false): void {
     try { if (tr_session() !== null) return; }
-    catch (TrClientRefuse $e) { if (!$sansClient) tr_erreur('client absent ou suspendu', 403); return; }
-    if (!$sansClient) tr_json(['erreur' => 'connexion exigée', 'connexion' => true], 401);
+    catch (TrClientRefuse $e) { if (!$sansClient) tr_erreur(tr_t('client absent ou suspendu'), 403); return; }
+    if (!$sansClient) tr_json(['erreur' => tr_t('connexion exigée'), 'connexion' => true], 401);
 }
 
 /** Sépare --client=<slug> des arguments d'un script de l'exploitant : [les arguments sans lui, le slug ou null]. */

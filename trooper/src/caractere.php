@@ -147,12 +147,13 @@ function tr_role_devine(string $texte): ?string {
     return null;
 }
 
-/** Une erreur de l'API Anthropic, dite au PDG en français (la page l'affiche et la lit). */
+/** Une erreur de l'API Anthropic, dite à la personne dans sa langue (lot 3 ; la page l'affiche et la lit). Une autre
+ *  passe telle quelle. */
 function tr_erreur_lisible(string $m): string {
-    if (preg_match('/credit balance is too low/i', $m)) return "Plus de crédit chez Anthropic, chef. Recharge le compte dans la Console (Plans & Billing) et je reprends.";
-    if (preg_match('/overloaded|529/i', $m)) return 'Anthropic est saturé. Réessaie dans une minute.';
-    if (preg_match('/rate.?limit|429/i', $m)) return "Trop de demandes d'un coup chez Anthropic. Réessaie dans une minute.";
-    if (preg_match('/invalid x-api-key|authentication|401/i', $m)) return "La clé Anthropic est refusée. Elle se change sur le serveur, par l'exploitant de la plateforme.";
+    if (preg_match('/credit balance is too low/i', $m)) return tr_t('Plus de crédit chez Anthropic, chef. Recharge le compte dans la Console (Plans & Billing) et je reprends.');
+    if (preg_match('/overloaded|529/i', $m)) return tr_t('Anthropic est saturé. Réessaie dans une minute.');
+    if (preg_match('/rate.?limit|429/i', $m)) return tr_t('Trop de demandes d\'un coup chez Anthropic. Réessaie dans une minute.');
+    if (preg_match('/invalid x-api-key|authentication|401/i', $m)) return tr_t('La clé Anthropic est refusée. Elle se change sur le serveur, par l\'exploitant de la plateforme.');
     return $m;
 }
 

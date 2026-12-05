@@ -300,12 +300,12 @@ function tr_json_puis($data, callable $apres): never {
  *  formulaire d'un autre site ne peut pas le poser sans permission (CORS). */
 function tr_entree(): array {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') return $_GET;
-    if (($_SERVER['HTTP_X_TROOPER'] ?? '') !== '1') tr_erreur('requête refusée', 403);
+    if (($_SERVER['HTTP_X_TROOPER'] ?? '') !== '1') tr_erreur(tr_t('requête refusée'), 403);
     $b = json_decode((string) file_get_contents('php://input'), true);
     $b = is_array($b) ? $b : [];
     // L'accès support (lot 3, Task 2, src/exploitants.php) lit seulement : tout POST est refusé, sauf la déconnexion
     // (la page de connexion, la seule à poser TR_CONNEXION_SANS_CLIENT). _amorce.php refuse déjà les autres pages.
-    if (tr_support() > 0 && !(defined('TR_CONNEXION_SANS_CLIENT') && ($b['op'] ?? '') === 'deconnexion')) tr_erreur(TR_SUPPORT_REFUS, 403);
+    if (tr_support() > 0 && !(defined('TR_CONNEXION_SANS_CLIENT') && ($b['op'] ?? '') === 'deconnexion')) tr_erreur(tr_t(TR_SUPPORT_REFUS), 403);
     return $b;
 }
 
@@ -326,7 +326,8 @@ function tr_vraie_connexion(): bool {
  * règle) et TrRefusApi (le refus d'une API, déjà mis en mots) ; $anthropic (là où Claude a pu répondre : une question,
  * un sous-agent) : les erreurs connues d'Anthropic en français (tr_erreur_lisible ; ailleurs, un « HTTP 401 » du cockpit
  * ne devient pas « la clé Anthropic »). Une panne de la base : « base de données indisponible ». Tout le reste (une
- * requête refusée par la garde, un bogue, un chemin du serveur) : « erreur du serveur », jamais son message. Le détail
+ * requête refusée par la garde, un bogue, un chemin du serveur) : « erreur du serveur », jamais son message ; ces deux
+ * phrases dans la langue de la personne (tr_t, lot 3). Le détail
  * va au journal du serveur, sans secret, une fois par exception ; $ou dit d'où, la première fois (une panne relancée et
  * dite plus haut, la question ratée puis le flux de parler.php, n'y fait pas une seconde ligne).
  */
@@ -341,7 +342,7 @@ function tr_message_personne(Throwable $e, string $ou, bool $anthropic = false):
         $m = tr_sans_secret($e->getMessage());
         return $anthropic ? tr_erreur_lisible($m) : $m;
     }
-    return $e instanceof PDOException ? 'base de données indisponible' : 'erreur du serveur';
+    return $e instanceof PDOException ? tr_t('base de données indisponible') : tr_t('erreur du serveur');
 }
 
 /**
@@ -355,9 +356,9 @@ function tr_api(callable $f): void {
     try { $f(); }
     catch (Throwable $e) {
         error_log('trooper: ' . get_class($e) . ' : ' . tr_sans_secret($e->getMessage()) . ' @ ' . $e->getFile() . ':' . $e->getLine());
-        if ($e instanceof InvalidArgumentException || $e instanceof TrRefusApi) tr_erreur('erreur du serveur : ' . tr_sans_secret($e->getMessage()), 500);
-        if ($e instanceof PDOException) tr_erreur('base de données indisponible', 503);
-        tr_erreur('erreur du serveur', 500);
+        if ($e instanceof InvalidArgumentException || $e instanceof TrRefusApi) tr_erreur(tr_t('erreur du serveur : %s', tr_sans_secret($e->getMessage())), 500);
+        if ($e instanceof PDOException) tr_erreur(tr_t('base de données indisponible'), 503);
+        tr_erreur(tr_t('erreur du serveur'), 500);
     }
 }
 

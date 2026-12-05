@@ -15,27 +15,27 @@ tr_garde_annoncer();   // garde journal (un diagnostic) : une ligne au journal d
 // n'en fixe aucun : elle a la sienne (cookie trooper_console, src/exploitants.php), qu'elle vérifie elle-même.
 if (defined('TR_CONSOLE')) return;
 try { tr_client_de_la_requete(defined('TR_CONNEXION_SANS_CLIENT')); }
-catch (TrClientRefuse $e) { tr_erreur('client absent ou suspendu', 403); }
-catch (RuntimeException $e) { error_log('trooper client : ' . tr_sans_secret($e->getMessage())); tr_erreur('base de données indisponible', 503); }
-catch (Throwable $e) { error_log('trooper client : ' . tr_sans_secret($e->getMessage())); tr_erreur('erreur du serveur', 500); }
+catch (TrClientRefuse $e) { tr_erreur(tr_t('client absent ou suspendu'), 403); }
+catch (RuntimeException $e) { error_log('trooper client : ' . tr_sans_secret($e->getMessage())); tr_erreur(tr_t('base de données indisponible'), 503); }
+catch (Throwable $e) { error_log('trooper client : ' . tr_sans_secret($e->getMessage())); tr_erreur(tr_t('erreur du serveur'), 500); }
 // L'accès support (src/exploitants.php) : chaque requête écrit sa route au journal (sans journal, pas de support), puis
 // toute requête qui écrit est refusée, sur toutes les pages, sauf la page de connexion (sa déconnexion seule :
 // tr_entree). Les pages lisent seulement ; une page ouverte avant l'échéance n'écrit pas plus.
 if (tr_support() > 0) {
     try { tr_support_journal_route(); }
-    catch (Throwable $e) { error_log('trooper support : ' . tr_sans_secret($e->getMessage())); tr_erreur('base de données indisponible', 503); }
-    if (!in_array(strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')), ['GET', 'HEAD'], true) && !defined('TR_CONNEXION_SANS_CLIENT')) tr_erreur(TR_SUPPORT_REFUS, 403);
+    catch (Throwable $e) { error_log('trooper support : ' . tr_sans_secret($e->getMessage())); tr_erreur(tr_t('base de données indisponible'), 503); }
+    if (!in_array(strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')), ['GET', 'HEAD'], true) && !defined('TR_CONNEXION_SANS_CLIENT')) tr_erreur(tr_t(TR_SUPPORT_REFUS), 403);
 }
 // Qui parle : la personne de la session (lot 3 : un code SMS, puis le choix du compte). Sans session : 401, toujours.
 // Une page marquée TR_PDG_SEUL refuse les autres.
 if (!defined('TR_SANS_GARDE')) {
     try {
         $s = tr_session();
-        if ($s === null) tr_json(['erreur' => 'connexion exigée', 'connexion' => true], 401);
+        if ($s === null) tr_json(['erreur' => tr_t('connexion exigée'), 'connexion' => true], 401);
         $moi = tr_personne($s['personne_id']);
-        if ($moi === null) tr_json(['erreur' => 'connexion exigée', 'connexion' => true], 401);
+        if ($moi === null) tr_json(['erreur' => tr_t('connexion exigée'), 'connexion' => true], 401);
         tr_moi_poser($moi);
-    } catch (RuntimeException $e) { error_log('trooper garde : ' . tr_sans_secret($e->getMessage())); tr_erreur('base de données indisponible', 503); }
-    catch (Throwable $e) { error_log('trooper garde : ' . tr_sans_secret($e->getMessage())); tr_erreur('erreur du serveur', 500); }
-    if (defined('TR_PDG_SEUL') && !tr_est_pdg()) tr_erreur('réservé au siège', 403);
+    } catch (RuntimeException $e) { error_log('trooper garde : ' . tr_sans_secret($e->getMessage())); tr_erreur(tr_t('base de données indisponible'), 503); }
+    catch (Throwable $e) { error_log('trooper garde : ' . tr_sans_secret($e->getMessage())); tr_erreur(tr_t('erreur du serveur'), 500); }
+    if (defined('TR_PDG_SEUL') && !tr_est_pdg()) tr_erreur(tr_t('réservé au siège'), 403);
 }

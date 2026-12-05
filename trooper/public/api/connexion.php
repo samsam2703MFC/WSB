@@ -72,13 +72,13 @@ tr_api(function () {
             tr_erreur(tr_t('Ce compte n\'est pas proposé à ce numéro.'), 403);
         }
         if ($op === 'langue') {
-            if (!tr_client_fixe() || tr_session() === null) tr_json(['erreur' => 'connexion exigée', 'connexion' => true], 401);
+            if (!tr_client_fixe() || tr_session() === null) tr_json(['erreur' => tr_t('connexion exigée'), 'connexion' => true], 401);
             tr_moi_poser(tr_personne(tr_session()['personne_id']));
             try { tr_langue_personne_ecrire(is_string($in['langue'] ?? null) ? $in['langue'] : ''); }
             catch (InvalidArgumentException $e) { tr_erreur($e->getMessage(), 400); }
             tr_json(['ok' => true, 'langue' => tr_langue()]);
         }
-        tr_erreur('opération inconnue', 400);
+        tr_erreur(tr_t('opération inconnue'), 400);
     }
     if (!tr_client_fixe() || tr_session() === null) tr_json(['connecte' => false, 'moi' => null, 'langue' => tr_langue_avant_connexion()]);
     tr_moi_poser(tr_personne(tr_session()['personne_id']));
