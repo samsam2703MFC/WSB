@@ -8,7 +8,7 @@
 //   POST {op: 'sortir'}                  → la session close, le cookie effacé.
 //   GET                                  → {connecte, exploitant} : la session du cookie, s'il y en a une.
 // Le reste demande la session (401 {connexion: true} sinon) :
-//   GET  op=clients                      → {clients, total_mois_eur} : sans budget d'abord, puis budget atteint, puis par nom.
+//   GET  op=clients                      → {clients, total_mois_eur} : sans budget, au-delà du budget, actifs, suspendus (T2-4).
 //   GET  op=client&id=                   → la page d'un client (404 : inconnu).
 //   GET  op=client_conso&id=&mois=AAAA-MM → sa consommation du mois : par genre, par modèle Claude, par jour (400 : mois illisible).
 //   GET  op=slug_libre&slug=             → {libre}.

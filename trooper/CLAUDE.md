@@ -155,9 +155,12 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   - **Le crédit et les plafonds** (`src/credit.php`) : le solde est celui de la plateforme ; sans clé admin, on en
     soustrait les dépenses de CE client (`tr_depense_troop`), trop haut à plusieurs clients (L2-R15) ; `credit.cache`
     est gardé chez chaque client. Ce n'est plus le crédit qui protège la plateforme : depuis le lot 3 (Task 3), chaque
-    client a son budget du mois, compté sur sa consommation (`src/conso.php`, voir plus bas) ; la roue le reçoit avec
-    le crédit (`mois`). Les plafonds du jour (`budget.jour`, `budget.reseau`, ceux des personnes) ne comptent que les
-    dépenses du client courant, et restent, à l'intérieur du budget du mois.
+    client a son budget du mois, compté sur sa consommation (`src/conso.php`, voir plus bas). La roue (`api/credit.php`)
+    ne reçoit que `tr_credit_jour()` : son plafond du jour et son budget du mois (`jour`, `mois`) ; l'état complet
+    (`tr_credit_etat` : le solde, les dépenses de toute l'organisation, la clé admin, ses erreurs) est à la plateforme,
+    aucune route d'un client ne le sert (Tour 1 de la Task 2, 05/12/2026). Les plafonds du jour (`budget.jour`,
+    `budget.reseau`, ceux des personnes) ne comptent que les dépenses du client courant, et restent, à l'intérieur du
+    budget du mois.
   - **Les pannes** : une page (`tr_api`) ne raconte pas une panne : « erreur du serveur » (500) ou « base de données
     indisponible » (503), le détail au journal seulement, sans secret ; seuls les refus voulus
     (`InvalidArgumentException`, `TrRefusApi`) gardent leur message (lot 2, tâche 5). Ce qui est rangé pour une
@@ -336,7 +339,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   /v1/organizations/analytics/cost`, beta `analytics-usage-cost-2026-08-24`, 31 jours par requête, retard 4 à 24 h),
   sinon les dépenses de Troop chez CE client (jetons de `ai_tro_messages.conso` × `TR_PRIX_MODELES` ; à plusieurs
   clients, l'estimation est trop haute, L2-R15 ; le plafond de chaque client est son budget du mois, lot 3). Cache
-  15 min, chez chaque client (`credit.cache`) ; le budget du mois (`mois`) n'est jamais en cache.
+  15 min, chez chaque client (`credit.cache`) ; le budget du mois (`mois`) n'est jamais en cache. Depuis le lot 3 (Tour 1
+  de la Task 2), cet état complet ne sort vers aucun client : `api/credit.php` ne rend que `tr_credit_jour()`.
 - **Écrit concis** (28/11/2026, Sam : « faire en sorte que l'output qu'il écrit soit concis ») : règle dictée « À l'écrit »
   (`TR_CARACTERE_AJOUTS`, réponse d'abord, 3 à 8 lignes, pas d'introduction ni de conclusion) et curseur Concision
   posé à 90 une fois (un ajout « force » ; chaque ajout a sa marque `caractere.ajout.<type>.<clé>`, un déplacement
@@ -620,7 +624,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     `$mois` au format `AAAA-MM`, sinon `InvalidArgumentException`.
   - HORS GARDE : `ai_tro_conso` ne se lit et ne s'écrit que dans `src/conso.php`, par `tr_q_brut`, chaque requête avec
     `client_id` ; la garde la refuse (`tr_q`, `tr_inserer`…) ; `tests/requetes_client.php` le vérifie ((a) et (e)).
-  - La roue reçoit le budget du mois avec le crédit (`tr_credit_etat()['mois']` : mois, budget, conso, atteint ;
+  - La roue reçoit le budget du mois avec son plafond du jour (`tr_credit_jour()['mois']` : mois, budget, conso, atteint ;
     jamais en cache) ; son écran ne change pas sans l'accord du PDG.
   - Test : `php tests/budget.php` (ports 18973 à 18976).
 - **La console de l'exploitant** (lot 3 du socle, Task 2, 04/12/2026 ; maquettes `docs/maquettes/lot3/console-1..9`,
@@ -640,8 +644,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     langue par défaut ; ses sociétés ; son dirigeant : nom, téléphone avec indicatif, courriel facultatif ; son budget du
     mois ; le résumé), puis op `client_creer` (`tr_client_nouveau` vérifie : 400 `{erreur, champ}`, rien d'écrit ;
     `tr_client_inserer` écrit en UNE transaction le client, ses sociétés, son dirigeant de profil pdg sous son nom,
-    son numéro dans `acces.pdg`, son caractère de départ) ; le tableau des clients (`tr_console_clients` : sans budget
-    d'abord, « aucun » en ambre, puis budget atteint, puis par nom) ; la page d'un client (sa consommation du mois en
+    son numéro dans `acces.pdg`, son caractère de départ) ; le tableau des clients (`tr_console_clients`, T2-4 : sans budget
+    d'abord, « aucun » en ambre, puis au-delà du budget, puis les actifs, puis les suspendus ; dans chaque groupe la plus
+    forte part du budget consommée d'abord, puis le nom) ; la page d'un client (sa consommation du mois en
     deux tableaux, par genre et par modèle de Claude, `tr_conso_detail` ; le budget ; la suspension, qui arrête ses
     missions, `tr_missions_arreter_client`, la reprise ne relance rien ; l'accès support) ; les réglages de la
     plateforme (`tr_console_plateforme_reglages` : les secrets masqués ••••1234, jamais renvoyés ; l'écriture par

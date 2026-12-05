@@ -279,8 +279,13 @@ tr_caractere_ajouts();
 ok('une règle de sapeur déjà en place est retirée (nouvelle version, gardée dans l\'historique)', (int) tr_val("SELECT actif FROM ai_tro_regles WHERE client_id = ? AND cle = 'salutation'", [tr_client()]) === 0
     && !str_contains(tr_systeme('troop'), 'Salutation de sapeur'));
 echo "Le crédit Anthropic\n";
+// La roue (credit.php) ne reçoit que jour et mois (Tour 1, Important 1) ; l'état complet, à la plateforme, se lit ici
+// au serveur (tr_credit_etat), chez ce client, comme l'API le calculait.
 [$c, , $j] = $http('GET', 'credit.php');
-ok('sans solde relevé : la roue le demande, lien vers la Console', $c === 200 && $j['saisi'] === null && str_contains($j['console'], 'platform.claude.com'), json_encode($j));
+ok('credit.php : le plafond du jour et le budget du mois, rien de la plateforme', $c === 200 && array_keys((array) $j) === ['jour', 'mois'], json_encode($j));
+$credit = fn(): array => [200, null, tr_credit_etat(true)];
+[$c, , $j] = [200, null, tr_credit_etat()];
+ok('sans solde relevé : l\'état complet le demande, lien vers la Console', $c === 200 && $j['saisi'] === null && str_contains($j['console'], 'platform.claude.com'), json_encode($j));
 // Le solde est de la plateforme (lot 2) : saisi sur le serveur (bin/plateforme.php ecrire, tr_plateforme_cle_saisir).
 ok('un solde illisible est refusé', (function () { try { tr_plateforme_cle_saisir('anthropic.solde', '12abc'); return false; } catch (InvalidArgumentException $e) { return true; } })());
 // Le solde relevé il y a une heure ; une réponse de Troop depuis : 1 M jetons d'entrée et 100 000 de sortie sur Fable 5.2 = 8 + 4 = 12 $.
@@ -288,7 +293,7 @@ tr_plateforme_cle_saisir('anthropic.solde', '250,00');
 tr_plateforme_reglage_ecrire('anthropic.solde_le', date('Y-m-d H:i:s', time() - 3600));
 $conv = (int) tr_val('SELECT MAX(id) FROM ai_tro_conversations WHERE client_id = ?', [tr_client()]);
 tr_message_ajouter($conv, 'assistant', [['type' => 'text', 'text' => 'compte']], 'claude-fable-5-2', ['input_tokens' => 1000000, 'output_tokens' => 100000]);
-[$c, , $j] = $http('GET', 'credit.php?frais=1');
+[$c, , $j] = $credit();
 ok('sans clé admin : solde relevé − dépenses de Troop (au prix de Fable 5.2)', $c === 200 && $j['saisi'] == 250 && $j['source'] === 'troop' && $j['depense'] >= 12 && $j['depense'] < 13 && abs($j['estime'] - (250 - $j['depense'])) < 0.01, json_encode($j));
 ok('plafond du jour (3 €, arrêt à 2,50 €, réponses courtes dès 2,10 €) : 12 $ dépensés, dit dans la roue', ($j['jour']['budget'] ?? null) == 3 && ($j['jour']['arret'] ?? null) == 2.5 && ($j['jour']['souple'] ?? null) == 2.1 && ($j['jour']['depense'] ?? 0) >= 12 && tr_budget_niveau() === 2, json_encode($j['jour'] ?? null));
 $avant = count($requetes());
@@ -346,14 +351,16 @@ ok('le modèle change : conversation neuve (la réflexion d\'un modèle ne se re
 tr_reglage_ecrire('modele.choisi', 'claude-fable-5-2');
 ok('une clé qui n\'est pas une clé admin est refusée', (function () { try { tr_plateforme_cle_saisir('anthropic.cle_admin', 'sk-ant-api03-pas-admin'); return false; } catch (InvalidArgumentException $e) { return true; } })());
 tr_plateforme_cle_saisir('anthropic.cle_admin', 'sk-ant-admin01-test-factice');   // la clé de la plateforme (lot 2)
-[$c, , $j] = $http('GET', 'credit.php?frais=1');
+[$c, , $j] = $credit();
 $cout = json_decode((string) (@file("$journal.cout")[0] ?? ''), true);
 ok('avec la clé admin : les dépenses de toute l\'organisation (deux pages, centimes → 15 $)', $c === 200 && $j['source'] === 'organisation' && $j['depense'] == 15 && $j['estime'] == 235 && $j['a_jour'] === '2026-11-28T14:00:00Z', json_encode($j));
 ok('API de coûts : beta analytics-usage-cost-2026-08-24, depuis le relevé', ($cout['beta'] ?? '') === 'analytics-usage-cost-2026-08-24' && str_starts_with($cout['get']['starting_at'] ?? '', gmdate('Y-m-d', time() - 3600)), json_encode($cout));
 [$c, , $e] = $http('GET', 'etat.php');
-ok('la clé admin ne repart jamais vers la page', !str_contains(json_encode($e), 'sk-ant-admin01-test-factice') && !str_contains(json_encode($j), 'sk-ant-admin01'));
+[, , $roue] = $http('GET', 'credit.php?frais=1');
+ok('la clé admin ne repart jamais vers la page (etat.php, credit.php : jour et mois, même avec la clé admin)', !str_contains(json_encode($e), 'sk-ant-admin01-test-factice')
+    && !str_contains(json_encode($j), 'sk-ant-admin01') && array_keys((array) $roue) === ['jour', 'mois'], json_encode($roue));
 tr_plateforme_reglage_ecrire('anthropic.cle_admin', 'sk-ant-admin01-mauvaise', true);
-[$c, , $j] = $http('GET', 'credit.php?frais=1');
+[$c, , $j] = $credit();
 ok('clé admin refusée : retour aux dépenses de Troop, et l\'erreur est dite', $c === 200 && $j['source'] === 'troop' && str_contains((string) $j['erreur'], 'HTTP 401'), json_encode($j));
 tr_plateforme_reglage_ecrire('anthropic.cle_admin', null);
 echo "Les SMS (SMSAPI)\n";

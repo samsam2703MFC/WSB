@@ -43,7 +43,7 @@ main { width: 100%; max-width: var(--t-wrap); margin: 0 auto; padding: 30px var(
 /* ---- Textes ---- */
 .doux { color: var(--t-soft); }
 .petit { font-size: 12.5px; }
-.mono { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--t-mono); font-size: 12px; font-variant-numeric: tabular-nums; }   /* la fin d'une clé (console-9) */
 .code-court { font-family: var(--t-mono); font-size: 12.5px; }
 .nw { white-space: nowrap; }
 .ok-txt { color: var(--t-ok); }
@@ -181,7 +181,7 @@ dl.resume dd span.slug-resume { display: inline; margin-left: 6px; }
 }
 @media (max-width: 600px) {
   .haut { padding: calc(8px + var(--safe-t)) 14px 8px; gap: 10px; min-height: 50px; }
-  .haut .marque small, .qui .moi { display: none; }
+  .haut .marque small { display: none; }
   main { padding: 20px 14px calc(44px + var(--safe-b)); }
   h1 { font-size: 25px; }
   h2 { font-size: 18px; }

@@ -241,7 +241,7 @@ $chez(C3, fn() => tr_reglage_ecrire('fuseau', 'Pacific/Kiritimati'));
 ok('le mois civil dans le fuseau du client, ses bornes en UTC (quand est en UTC)', tr_conso_bornes(C4, '2026-12') === ['2026-11-30 23:00:00', '2026-12-31 23:00:00']
     && tr_conso_bornes(C3, '2026-12') === ['2026-11-30 10:00:00', '2026-12-31 10:00:00'] && tr_conso_bornes(C2, '2026-12') === ['2026-12-01 00:00:00', '2027-01-01 00:00:00'],
     json_encode([tr_conso_bornes(C4, '2026-12'), tr_conso_bornes(C3, '2026-12'), tr_conso_bornes(C2, '2026-12')]));
-ok('le crédit de la roue dit le budget du mois du client et sa conso', ($b = tr_credit_etat(true)['mois'] ?? null) !== null && $b['budget'] === '1' && $b['atteint'] === true
+ok('le crédit de la roue (tr_credit_jour, credit.php) dit le budget du mois du client et sa conso', ($b = tr_credit_jour()['mois'] ?? null) !== null && $b['budget'] === '1' && $b['atteint'] === true
     && abs($b['conso'] - tr_conso_mois(1)) < 1e-9 && $b['mois'] === $mois, json_encode($b));
 
 // ---------------------------------------------------------------------------------------------- hors garde

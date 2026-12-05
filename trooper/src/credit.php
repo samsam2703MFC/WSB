@@ -19,8 +19,10 @@
 //        trop haute (L2-R15) : un client ne voit pas ce que dépensent les autres. Ce n'est plus elle qui protège la
 //        plateforme : depuis le lot 3 (Task 3), chaque client a son budget du mois, le plafond de ce qu'il dépense sur
 //        les clés de la plateforme, compté sur sa consommation (src/conso.php ; l'exploitant le pose dans la console).
-//        La roue le reçoit avec le crédit (mois : son budget, sa conso du mois, atteint ou non).
-//  Résultat gardé 15 minutes, chez chaque client (son réglage credit.cache).
+//  L'état complet (tr_credit_etat : le solde de la plateforme, les dépenses de toute l'organisation, la clé admin, ses
+//  erreurs) est à la plateforme : aucune route d'un client ne le sert (Tour 1, 05/12/2026). La roue (api/credit.php)
+//  ne reçoit que tr_credit_jour() : le plafond du jour du client et son budget du mois (mois, budget, conso, atteint).
+//  L'état complet est gardé 15 minutes, chez chaque client (son réglage credit.cache).
 //  Les plafonds du jour (tr_budget_jour, tr_budget_niveau ; ceux des consultants et des franchisés : src/acces.php) ne
 //  comptent que les dépenses du client courant : celles d'un client ne mangent pas le plafond d'un autre. Ils restent,
 //  à l'intérieur du budget du mois.
@@ -170,7 +172,14 @@ function tr_expres_arret(int $parent): bool {
     return $plafond > 0 && tr_expres_depense($parent) >= $plafond - min(1.5, $plafond * 0.1);
 }
 
-/** L'état du crédit pour la roue (l'en-tête de ce fichier). $frais : sans le cache de 15 minutes. */
+/** Ce que la roue d'un client reçoit (api/credit.php) : son plafond du jour et son budget du mois, jamais en cache.
+ *  Rien de la plateforme : ni son solde, ni les dépenses de l'organisation, ni sa clé admin (Tour 1, Important 1). */
+function tr_credit_jour(): array {
+    return ['jour' => tr_budget_jour(), 'mois' => tr_budget_mois_etat(tr_client())];
+}
+
+/** L'état complet du crédit (l'en-tête de ce fichier), à la plateforme : aucune route d'un client ne le sert.
+ *  $frais : sans le cache de 15 minutes. */
 function tr_credit_etat(bool $frais = false): array {
     $jour = tr_budget_jour();
     $saisi = tr_plateforme_reglage('anthropic.solde', '');   // le solde de la plateforme (client 0), relevé dans la Console

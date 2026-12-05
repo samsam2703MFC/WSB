@@ -3,12 +3,13 @@
 //  Trooper — la console de l'exploitant (lot 3 du socle, Task 2, 04/12/2026). L'exploitant (bin/exploitant.php, sur le
 //  serveur) entre par un code SMS (but « console », P3 : seul un exploitant actif reçoit un code ; les autres numéros,
 //  la même réponse et les mêmes freins) ; sa session (cookie trooper_console, 12 heures) est à part de toute session
-//  d'un client. api/console.php : les clients (le tableau, P5 : sans budget puis au-delà du budget en tête), « Nouveau
-//  client » en une transaction (ce que les écrans refusent : 400 et le champ nommé, rien d'écrit), le budget, la
-//  suspension (les sous-agents du client s'arrêtent, ceux des autres continuent) et la reprise, la consommation par jour,
-//  par genre et par modèle, l'accès support (lecture seule pour CHAQUE requête qui écrit, 2 heures côté serveur, chaque
-//  route au journal, ni le back office ni la console), les réglages de la plateforme (secrets jamais renvoyés,
-//  sousagents.plafond). La roue de l'appli ne montre plus aucune clé de la plateforme.
+//  d'un client. api/console.php : les clients (le tableau, P5 et T2-4 : sans budget puis au-delà du budget en tête, les
+//  suspendus en dernier), « Nouveau client » en une transaction (ce que les écrans refusent : 400 et le champ nommé,
+//  rien d'écrit), le budget, la suspension (les sous-agents du client s'arrêtent, ceux des autres continuent) et la
+//  reprise, la consommation par jour, par genre et par modèle, l'accès support (lecture seule pour CHAQUE requête qui
+//  écrit, 2 heures côté serveur, chaque route au journal, ni le back office ni la console), les réglages de la
+//  plateforme (secrets jamais renvoyés, sousagents.plafond). La roue de l'appli ne montre plus aucune clé de la
+//  plateforme, ni le crédit de la plateforme (credit.php : jour et mois, Tour 1).
 //  Sans réseau : SQLite, faux SMSAPI (18988), faux Claude (18989), le site (18987, php -S). Numéros factices.
 //      php tests/console.php
 // ============================================================================
@@ -165,6 +166,16 @@ ok('… ni la roue de app.js (plus de champ pour une clé de la plateforme), et 
     && substr_count($appJs, 'Il me manque la clé Anthropic. Votre contact Trooper peut la poser.') === 2);
 ok('reglages.php refuse une clé de la plateforme (403), et le refus nomme la console', ($r = $post('/api/reglages.php', ['cle' => 'anthropic.cle', 'val' => 'sk-ant-x'], $cookieJan))[0] === 403
     && str_contains((string) ($r[1]['erreur'] ?? ''), 'console'), json_encode($r[1], JSON_UNESCAPED_UNICODE));
+// Tour 1 (Important 1) : la roue d'un client ne reçoit que son plafond du jour et son budget du mois. Le solde de la
+// plateforme relevé, credit.php ne le renvoie pas, ni ce qui s'en déduit (dépenses, estimation), ni la clé admin.
+tr_plateforme_reglage_ecrire('anthropic.solde', '250');
+tr_plateforme_reglage_ecrire('anthropic.solde_le', date('Y-m-d H:i:s', time() - 3600));
+$cr = $get('/api/credit.php?frais=1', $cookieJan);
+$crCles = array_keys(is_array($cr[1]) ? $cr[1] : []);
+ok('credit.php, lu par le dirigeant d\'un second client : jour et mois, ni saisi, ni depense, ni estime, ni cle_admin*, ni erreur',
+    $cr[0] === 200 && $crCles === ['jour', 'mois'] && !preg_grep('/^(saisi|depense|estime|cle_admin|erreur)/', $crCles)
+    && ($cr[1]['mois']['budget'] ?? null) === '50', json_encode($cr[1], JSON_UNESCAPED_UNICODE));
+foreach (['anthropic.solde', 'anthropic.solde_le'] as $k) tr_plateforme_reglage_ecrire($k, null);
 
 echo "Ce que les écrans refusent, client_creer le refuse (400, le champ nommé, rien d'écrit)\n";
 $clientValide = ['op' => 'client_creer', 'nom' => 'Autre SA', 'slug' => 'autre', 'langue_defaut' => 'pl', 'budget_mois_eur' => '20',
@@ -222,9 +233,18 @@ tr_conso_ecrire($zenith, 'claude', 'claude-sonnet-5-5', 120000, (int) tr_eur_uni
 tr_conso_ecrire($zenith, 'claude', 'claude-haiku-5-5', 30000, (int) tr_eur_unites('0.25'));
 tr_conso_ecrire($zenith, 'voix', 'eleven_flash_v2_5', 2000, (int) tr_eur_unites('0.36'));
 tr_conso_ecrire($zenith, 'sms', 'smsapi', 2, (int) tr_eur_unites('0.09'));
+// T2-4 (Tour 1, console-7) : Bêta Conseil (10 €, rien consommé) et Essai SA (50 €, 1 € consommé : 2 %) actifs, Autre SA
+// suspendu. Par nom, Autre et Bêta viendraient avant Essai.
+$beta = (int) ($consolePost(['op' => 'client_creer', 'nom' => 'Bêta Conseil', 'slug' => 'beta', 'langue_defaut' => 'fr', 'budget_mois_eur' => '10',
+    'societes' => [['nom' => 'Bêta Conseil', 'genre' => 'autre']], 'dirigeant' => ['nom' => 'Bea', 'telephone' => '+32470000044']])[1]['id'] ?? 0);
+tr_conso_ecrire($id, 'claude', 'claude-haiku-5-5', 10000, (int) tr_eur_unites('1'));
+$autreId = (int) ($pl[1]['id'] ?? 0);
+$consolePost(['op' => 'client_suspendre', 'id' => $autreId]);
 $clients = $console('clients');
 ok('console : un client sans budget vient en tête, « aucun »', $clients[0]['budget_mois_eur'] === '0');
-ok('… puis celui qui a dépassé son budget, puis les autres par nom', array_column($clients, 'slug') === ['client-1', 'zenith', 'autre', 'essai'], json_encode(array_column($clients, 'slug')));
+ok('… puis au-delà du budget, puis les actifs (la plus forte part du budget consommée d\'abord), les suspendus en dernier (T2-4)',
+    $beta > 0 && array_column($clients, 'slug') === ['client-1', 'zenith', 'essai', 'beta', 'autre'], json_encode(array_column($clients, 'slug')));
+$consolePost(['op' => 'client_reprendre', 'id' => $autreId]);
 ok('… chaque ligne : id, nom, slug, statut, langue, budget, consommation du mois, personnes, dernière activité',
     array_keys($clients[1]) === ['id', 'nom', 'slug', 'statut', 'langue_defaut', 'budget_mois_eur', 'conso_mois_eur', 'personnes', 'derniere_activite', 'atteint']
     && $clients[1]['conso_mois_eur'] === '2.20' && $clients[1]['atteint'] === true && $clients[1]['personnes'] === 1 && $clients[1]['derniere_activite'] === null,
@@ -232,6 +252,12 @@ ok('… chaque ligne : id, nom, slug, statut, langue, budget, consommation du mo
 $cEssai = array_values(array_filter($clients, fn($c) => $c['slug'] === 'essai'))[0] ?? [];
 ok('… la dernière activité : la session du dirigeant entré', is_string($cEssai['derniere_activite'] ?? null) && $cEssai['atteint'] === false, json_encode($cEssai));
 ok('… « aucun » s\'écrit à l\'écran pour un budget 0', str_contains((string) file_get_contents(dirname(__DIR__) . '/public/console/console.js'), "'aucun'"));
+$ecransConsole = [];
+foreach (glob(dirname(__DIR__) . '/public/console/*') ?: [] as $f) $ecransConsole[basename($f)] = (string) file_get_contents($f);
+ok('aucun tiret cadratin (U+2014) dans les écrans de la console (public/console/*)', count($ecransConsole) >= 3
+    && !array_filter($ecransConsole, fn($t) => str_contains($t, "\u{2014}")));
+ok('l\'en-tête de la console ne nomme pas l\'exploitant : « Se déconnecter » seul (console-1 à 9)', !str_contains($ecransConsole['console.js'] ?? 'x', 'class="moi"')
+    && str_contains($ecransConsole['console.js'] ?? '', 'Se déconnecter'));
 $fiche = $consoleGet('client', "id=$zenith");
 ok('la page d\'un client : sa ligne, ses sociétés, son dirigeant, son budget du mois', $fiche[0] === 200 && ($fiche[1]['client']['slug'] ?? '') === 'zenith'
     && ($fiche[1]['societes'] ?? null) === [['nom' => 'Zénith Bureau', 'genre' => 'erp']] && ($fiche[1]['dirigeant']['telephone'] ?? '') === '+32470000066'

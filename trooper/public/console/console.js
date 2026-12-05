@@ -88,7 +88,7 @@
   /* ---------------------------------------------------------------- Les enveloppes */
   const haut = (droite) => `<header class="haut"><a class="marque" href="#accueil"><span class="tuile">T</span>Trooper <small>Console</small></a><div class="qui">${droite}</div></header>`;
   const pageConsole = (corps) => {
-    page().innerHTML = haut(`<span class="moi">${esc(S.exploitant ? S.exploitant.nom : '')}</span><button class="lien" type="button" id="sortir">Se déconnecter</button>`) + `<main>${corps}</main>`;
+    page().innerHTML = haut('<button class="lien" type="button" id="sortir">Se déconnecter</button>') + `<main>${corps}</main>`;   // les maquettes : sans le nom de l'exploitant
     $('#sortir').onclick = sortir;
     window.scrollTo(0, 0);
   };
@@ -408,7 +408,7 @@
     if (!r) return '';
     if (r.secret) return r.val === '' ? '<span class="doux">absente</span>' : r.val.startsWith('••••') ? `<span class="mono">${esc(r.val)}</span>` : `<span class="err-txt">${esc(r.val)}</span>`;
     if (r.cle === 'anthropic.espace' || r.cle === 'sms.plateforme_expediteur') return r.val === '' ? '<span class="doux">par défaut</span>' : esc(r.val);
-    if (r.cle === 'anthropic.solde') return r.val === '' ? '<span class="doux">pas relevé</span>' : `${esc(nombre(r.val, 2))} $${r.le ? `<br><span class="doux petit">relevé le ${esc(date(r.le))}</span>` : ''}`;
+    if (r.cle === 'anthropic.solde') return r.val === '' ? '<span class="doux">pas relevé</span>' : `${esc(nombre(r.val, 2))} $`;
     if (r.cle.startsWith('prix.')) return r.val === '' || +r.val === 0 ? '<span class="doux">pas posé</span>' : esc(String(r.val).replace('.', ',')) + ' €';
     return esc(r.val);
   }
@@ -423,7 +423,10 @@
       if (S.edition === cle) return `<tr><td>${esc(nom)}</td><td class="edition" colspan="2"><div class="actions">
         <input type="${r && r.secret ? 'password' : 'text'}" id="e-val" autocomplete="off" ${cle.startsWith('prix.') || cle === 'anthropic.solde' ? 'inputmode="decimal"' : ''} ${cle === 'sms.plateforme_expediteur' ? 'maxlength="11"' : ''} style="flex:1;width:auto" aria-label="${esc(nom)}">
         <button class="btn" type="button" id="e-ok">Enregistrer</button><button class="lien" type="button" id="e-annuler">Annuler</button></div></td></tr>`;
-      return `<tr><td>${esc(nom)}${unite ? `<br><span class="doux petit">${esc(unite)}</span>` : ''}</td><td class="nw">${valeurReglage(r)}</td>
+      // console-9 : « relevé le » sous le libellé du solde ; l'unité d'un prix sous le prix
+      const sous = (t) => t ? `<br><span class="doux petit">${esc(t)}</span>` : '';
+      const releve = cle === 'anthropic.solde' && r && r.val !== '' && r.le ? 'relevé le ' + date(r.le) : '';
+      return `<tr><td>${esc(nom)}${sous(releve)}</td><td class="nw">${valeurReglage(r)}${sous(unite)}</td>
         <td class="num"><button class="lien" type="button" data-changer="${esc(cle)}">Changer</button></td></tr>`;
     };
     const plafond = +(par['sousagents.plafond'] || {}).val || 3;

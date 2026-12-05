@@ -265,10 +265,14 @@ ok('… le franchisé de A garde son budget (celui de B, au même téléphone, a
 // le crédit (L2-R15) : le solde de la plateforme, moins ce que CE client a dépensé depuis le relevé
 tr_plateforme_reglage_ecrire('anthropic.solde', '100');
 tr_plateforme_reglage_ecrire('anthropic.solde_le', date('Y-m-d 00:00:00'));
-$credit = fn(int $x): array => (array) $get($x, '/api/credit.php?frais=1')[1];
+// l'état complet ne sort plus vers un client (Tour 1, Important 1) : lu au serveur, chez chacun ; credit.php n'en donne que jour et mois
+$credit = fn(int $x): array => $chez($x, fn() => tr_credit_etat(true));
 $crA = $credit(A); $crB = $credit(B);
-ok('credit.php : le solde estimé de A ne compte que les dépenses de A', ($crA['source'] ?? '') === 'troop' && (float) ($crA['depense'] ?? 99) < 1
+ok('tr_credit_etat : le solde estimé de A ne compte que les dépenses de A', ($crA['source'] ?? '') === 'troop' && (float) ($crA['depense'] ?? 99) < 1
     && (float) ($crB['depense'] ?? 0) >= 12 && (float) $crA['estime'] > (float) ($crB['estime'] ?? 100), json_encode([$crA['depense'] ?? null, $crB['depense'] ?? null]));
+$hA = (array) $get(A, '/api/credit.php')[1]; $hB = (array) $get(B, '/api/credit.php')[1];
+ok('credit.php : le plafond du jour et le budget du mois, chacun les siens, rien de la plateforme', array_keys($hA) === ['jour', 'mois'] && array_keys($hB) === ['jour', 'mois']
+    && ($hA['jour']['depense'] ?? null) == $apresA[0] && ($hB['jour']['depense'] ?? null) == $apresB[0] && $apresB[0] > $apresA[0], json_encode([$hA, $hB]));
 $chez(B, fn() => tr_q('DELETE FROM ai_tro_messages WHERE client_id = ? AND id IN (?, ?)', [tr_client(), ...$consos]));
 foreach (['anthropic.solde', 'anthropic.solde_le'] as $k) tr_plateforme_reglage_ecrire($k, null);
 
