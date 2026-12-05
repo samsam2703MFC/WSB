@@ -1612,6 +1612,8 @@ return [
     'opération permise sans sa description : %s' => 'toegestane bewerking zonder beschrijving: %s',
     'opération plus permise' => 'bewerking niet meer toegestaan',
     'opération changée' => 'bewerking gewijzigd',
+    'plus de %d chemins (« paths »)' => 'meer dan %d paden („paths”)',
+    'aucune opération prise en charge parmi les %d premières' => 'geen ondersteunde bewerking bij de eerste %d',
     'l\'opération %s est décrite trop longuement (%d Ko au plus)' => 'de bewerking %s is te uitgebreid beschreven (hoogstens %d KB)',
     'ses opérations sont décrites trop longuement (%d Ko au plus)' => 'de bewerkingen zijn te uitgebreid beschreven (hoogstens %d KB)',
     'les opérations permises sont décrites trop longuement (%d Ko au plus) : permettez-en moins' => 'de toegestane bewerkingen zijn te uitgebreid beschreven (hoogstens %d KB): sta er minder toe',

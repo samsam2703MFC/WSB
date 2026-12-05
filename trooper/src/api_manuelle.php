@@ -11,13 +11,14 @@
 //             "description"}], "corps"}], "permises": ["opId", …]} ;
 //    tr_donnees('api/<id>.json')  sa description complète (Swagger / OpenAPI), relue par l'assistant.
 //  La description : OpenAPI 3 ou Swagger 2, JSON (YAML seulement si yaml_parse existe : sinon « donnez la version
-//  JSON »), 2 Mo au plus, 300 opérations lues au plus, références $ref locales sur 8 niveaux au plus ; sinon « Swagger
-//  illisible : <la raison> ». 40 opérations permises au plus. Ses textes (résumés, paramètres, énumérations) vont à la
-//  config et à l'outil de Troop sur une ligne et coupés ; une opération de 30 paramètres et 16 Ko au plus, 1 Mo
-//  d'opérations lues, 64 Ko d'opérations permises, 12 Ko de description d'outil (TR_API_*_TAILLE). Une lecture (GET)
-//  permise s'exécute ; une écriture (POST, PUT, PATCH, DELETE) devient une action « api » en attente, faite quand la
-//  personne qui l'a demandée la confirme à l'écran (public/api/questions.php, tr_api_confirmee), si l'opération est
-//  toujours la même (méthode et chemin).
+//  JSON »), 2 Mo au plus, 5 000 chemins, 300 opérations lues et 1 000 examinées au plus (les autres comptées sans être
+//  lues), références $ref locales sur 8 niveaux au plus, chacune dépliée une fois ; sinon « Swagger illisible : <la
+//  raison> ». 40 opérations permises au plus. Ses textes (résumés, paramètres, énumérations) vont à la config et à
+//  l'outil de Troop sur une ligne et coupés, son chemin en ASCII imprimable ; une opération de 30 paramètres et 16 Ko
+//  au plus, 1 Mo d'opérations lues, 64 Ko d'opérations permises, 12 Ko de description d'outil (TR_API_*_TAILLE). Une
+//  lecture (GET) permise s'exécute ; une écriture (POST, PUT, PATCH, DELETE) devient une action « api » en attente,
+//  faite quand la personne qui l'a demandée la confirme à l'écran (public/api/questions.php, tr_api_confirmee), si
+//  l'opération est toujours la même (méthode et chemin).
 //  Le transport (tr_api_http) : HTTPS seulement ; l'hôte résolu une fois, chacune de ses adresses vérifiée publique
 //  (tr_api_cible : ni boucle locale, ni réseau privé, ni lien local, ni métadonnées de nuage), puis la connexion faite
 //  à l'adresse vérifiée (CURLOPT_RESOLVE : pas de seconde résolution, aucun relais), sans redirection suivie, 25 s au
@@ -31,6 +32,8 @@ defined('TROOPER') || exit;
 /** Les bornes d'une API saisie. */
 const TR_API_SWAGGER_MAX = 2 * 1024 * 1024;   // sa description : 2 Mo au plus (une réponse lue au plus aussi)
 const TR_API_OPERATIONS_MAX = 300;            // opérations lues
+const TR_API_EXAMINEES_MAX = 1000;            // opérations examinées (lues ou écartées) ; au-delà, comptées sans être lues
+const TR_API_CHEMINS_MAX = 5000;              // chemins (« paths ») d'une description
 const TR_API_PERMISES_MAX = 40;               // opérations permises
 const TR_API_REFS_MAX = 8;                    // références $ref suivies l'une après l'autre
 const TR_API_DELAI = 25;                      // secondes
@@ -82,19 +85,21 @@ function tr_openapi_genre(mixed $v): string {
     };
 }
 
-/** Un texte d'une description, sur une ligne, sans caractère de contrôle, coupé ('' si ce n'est pas un texte). Un
- *  texte démesuré est d'abord coupé à quelques fois sa longueur permise : le nettoyer ne coûte pas plus. */
+/** Un texte d'une description, sur une ligne, sans caractère de contrôle, coupé ('' si ce n'est pas un texte) : les
+ *  caractères de format (\p{Cf} : U+202E, U+200B, les étiquettes U+E0000…) retirés, les retours à la ligne et autres
+ *  blancs en une espace (revue de la Task 3, tour 2, M2). Un texte démesuré est d'abord coupé à quelques fois sa
+ *  longueur permise : le nettoyer ne coûte pas plus. */
 function tr_openapi_texte(mixed $v, int $max): string {
     if (!is_string($v)) return '';
-    return mb_substr(trim((string) preg_replace('/[\p{Cc}\p{Zl}\p{Zp}\s]+/u', ' ', mb_strcut($v, 0, 8 * $max + 64, 'UTF-8'))), 0, $max);
+    return mb_substr(trim((string) preg_replace(['/\p{Cf}+/u', '/[\p{Cc}\p{Zl}\p{Zp}\s]+/u'], ['', ' '], mb_strcut($v, 0, 8 * $max + 64, 'UTF-8'))), 0, $max);
 }
 
 /** Les valeurs d'une énumération : 20 au plus (TR_API_ENUM_MAX), chacune en texte d'une ligne de 60 caractères au
  *  plus (un nombre, un booléen : son texte, « true » ou « false ») ; une valeur vide ou qui n'est pas simple : écartée.
- *  Les 200 premières seulement sont regardées : une énumération partagée de mille valeurs vides ne coûte pas plus. */
+ *  Les 40 premières seulement sont regardées : une énumération partagée de mille valeurs vides ne coûte pas plus. */
 function tr_openapi_enum(mixed $v): array {
     $out = [];
-    foreach (is_array($v) ? array_slice($v, 0, 10 * TR_API_ENUM_MAX) : [] as $x) {
+    foreach (is_array($v) ? array_slice($v, 0, 2 * TR_API_ENUM_MAX) : [] as $x) {
         $t = tr_openapi_texte(is_bool($x) ? ($x ? 'true' : 'false') : (is_int($x) || is_float($x) ? (string) $x : $x), 60);
         if ($t !== '') $out[] = $t;
         if (count($out) >= TR_API_ENUM_MAX) break;
@@ -107,9 +112,11 @@ function tr_api_taille(mixed $v): int {
     return strlen((string) json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR));
 }
 
-/** Un chemin d'opération sûr : commence par /, ni espace, ni ?, #, %, \, ni segment . ou .., 300 caractères au plus. */
+/** Un chemin d'opération sûr : commence par /, en ASCII imprimable seulement (ni espace, ni caractère de contrôle, ni
+ *  octet au-delà de 0x7E : U+2028 ou NEL n'y entrent pas ; {} pour ses paramètres), ni ?, #, %, \, ni segment . ou ..,
+ *  300 caractères au plus (revue de la Task 3, tour 2, T3-i : il va tel quel à la config et à l'outil de Troop). */
 function tr_openapi_chemin_sur(string $c): bool {
-    return str_starts_with($c, '/') && strlen($c) <= 300 && !preg_match('/[\x00-\x20\x7f?#%\\\\]/', $c) && !preg_match('~(^|/)\.\.?(/|$)~', $c);
+    return (bool) preg_match('~^/[\x21-\x7e]{0,299}$~D', $c) && !preg_match('/[?#%\\\\]/', $c) && !preg_match('~(^|/)\.\.?(/|$)~', $c);
 }
 
 /** Le document d'une description : JSON, ou YAML si yaml_parse existe. « Swagger illisible : … » sinon. */
@@ -138,13 +145,16 @@ function tr_openapi_a_garder(string $texte): string {
 }
 
 /** Suit les références $ref locales (#/…) d'un nœud, 8 au plus l'une après l'autre ; une référence circulaire ou trop
- *  profonde, externe ou introuvable : « Swagger illisible : … ». */
+ *  profonde, externe ou introuvable : « Swagger illisible : … ». Pendant une lecture (tr_openapi_lire), chaque
+ *  référence n'est dépliée qu'une fois, puis reprise de $GLOBALS['TR_OPENAPI_REFS'] : un paramètre partagé par mille
+ *  opérations, ou une référence démesurée, ne coûte pas mille fois (revue de la Task 3, tour 2, N1). */
 function tr_openapi_ref(array $doc, mixed $n): mixed {
     for ($i = 0; is_array($n) && array_key_exists('$ref', $n); $i++) {
         $ref = $n['$ref'];
         if (!is_string($ref)) throw tr_openapi_illisible(tr_t('une référence $ref doit être un texte'));
+        if ($i >= TR_API_REFS_MAX) throw tr_openapi_illisible(tr_t('références circulaires ou trop profondes (plus de %d) : %s', TR_API_REFS_MAX, mb_substr($ref, 0, 120)));
+        if (isset($GLOBALS['TR_OPENAPI_REFS']) && array_key_exists($ref, $GLOBALS['TR_OPENAPI_REFS'])) { $n = $GLOBALS['TR_OPENAPI_REFS'][$ref]; continue; }
         $court = mb_substr($ref, 0, 120);
-        if ($i >= TR_API_REFS_MAX) throw tr_openapi_illisible(tr_t('références circulaires ou trop profondes (plus de %d) : %s', TR_API_REFS_MAX, $court));
         if (!str_starts_with($ref, '#/')) throw tr_openapi_illisible(tr_t('référence externe : %s (seules celles du document se lisent)', $court));
         $n = $doc;
         foreach (explode('/', substr($ref, 2)) as $morceau) {
@@ -152,6 +162,7 @@ function tr_openapi_ref(array $doc, mixed $n): mixed {
             if (!is_array($n) || !array_key_exists($k, $n)) throw tr_openapi_illisible(tr_t('référence introuvable : %s', $court));
             $n = $n[$k];
         }
+        if (isset($GLOBALS['TR_OPENAPI_REFS'])) $GLOBALS['TR_OPENAPI_REFS'][$ref] = $n;
     }
     return $n;
 }
@@ -171,11 +182,11 @@ function tr_openapi_serveurs(array $doc, bool $v3, string $source): array {
     $l = [];
     if ($v3) {
         $serveurs = is_array($doc['servers'] ?? null) && $doc['servers'] ? $doc['servers'] : [['url' => '/']];
-        foreach ($serveurs as $s) {
-            if (!is_array($s) || !is_string($s['url'] ?? null)) continue;
+        foreach (is_array($serveurs) ? array_slice($serveurs, 0, 20) : [] as $s) {   // 20 serveurs, 20 variables chacun, au plus
+            if (!is_array($s) || !is_string($s['url'] ?? null) || strlen($s['url']) > 500) continue;
             $u = $s['url'];
-            foreach (is_array($s['variables'] ?? null) ? $s['variables'] : [] as $k => $v)
-                if (is_array($v) && is_scalar($v['default'] ?? null)) $u = str_replace('{' . $k . '}', (string) $v['default'], $u);
+            foreach (is_array($s['variables'] ?? null) ? array_slice($s['variables'], 0, 20, true) : [] as $k => $v)
+                if (is_array($v) && is_scalar($v['default'] ?? null) && strlen((string) $v['default']) <= 200) $u = str_replace('{' . $k . '}', (string) $v['default'], $u);
             if (str_starts_with($u, '//')) $u = ($origine !== '' ? (string) parse_url($origine, PHP_URL_SCHEME) : 'https') . ':' . $u;
             elseif (str_starts_with($u, '/')) $u = $origine !== '' ? $origine . $u : '';
             $l[] = $u;
@@ -184,7 +195,7 @@ function tr_openapi_serveurs(array $doc, bool $v3, string $source): array {
         $hote = is_string($doc['host'] ?? null) ? $doc['host'] : (string) preg_replace('~^[a-z]+://~i', '', $origine);
         $base = is_string($doc['basePath'] ?? null) ? $doc['basePath'] : '';
         $schemas = is_array($doc['schemes'] ?? null) && $doc['schemes'] ? $doc['schemes'] : [$origine !== '' ? (string) parse_url($origine, PHP_URL_SCHEME) : 'https'];
-        if ($hote !== '') foreach ($schemas as $s) if (is_string($s)) $l[] = strtolower($s) . '://' . $hote . $base;
+        if ($hote !== '' && strlen($hote . $base) <= 500) foreach (is_array($schemas) ? array_slice($schemas, 0, 10) : [] as $s) if (is_string($s)) $l[] = strtolower($s) . '://' . $hote . $base;
     }
     $out = [];
     foreach ($l as $u) {
@@ -206,38 +217,48 @@ function tr_openapi_params(array $doc, mixed $liste): array {
 }
 
 /** Une opération lue : ['id', 'methode', 'chemin', 'resume', 'parametres', 'corps'] ; null si elle ne se prend pas en
- *  charge (un formulaire, un paramètre de chemin mal nommé, plus de 30 paramètres). Les paramètres de chemin et de
- *  requête seulement ; un corps : « in: body » (Swagger 2) ou requestBody en JSON (OpenAPI 3). Ses textes (résumé,
- *  description et valeurs d'un paramètre) : sur une ligne, coupés (tr_openapi_texte, tr_openapi_enum). */
+ *  charge (un formulaire, un paramètre de chemin mal nommé, plus de 30 paramètres, un corps qui n'est pas du JSON). Les
+ *  paramètres de chemin et de requête seulement ; un corps : « in: body » (Swagger 2) ou requestBody en JSON (OpenAPI
+ *  3). D'abord ce qui ne coûte rien (la forme, le nombre des paramètres, le corps), ses textes ensuite seulement
+ *  (résumé, description et valeurs d'un paramètre : sur une ligne, coupés, tr_openapi_texte, tr_openapi_enum) : une
+ *  opération écartée n'a rien nettoyé (revue de la Task 3, tour 2, N1). */
 function tr_openapi_operation(array $doc, array $op, string $methode, string $chemin, array $communs, bool $v3): ?array {
-    $params = []; $corps = false;
+    $bruts = []; $corps = false;
     foreach (array_merge($communs, tr_openapi_params($doc, $op['parameters'] ?? [])) as $p) {
         $dans = (string) $p['in'];
         if ($dans === 'body') { $corps = true; continue; }
         if ($dans === 'formData') return null;
         if (!in_array($dans, ['path', 'query'], true)) continue;   // en-têtes et cookies : non pris en charge
         if (!preg_match(TR_API_NOM_PARAM, (string) $p['name'])) { if ($dans === 'path') return null; continue; }
+        $bruts[] = $p;
+        if (count($bruts) > TR_API_PARAMS_MAX) return null;
+    }
+    // un {nom} du chemin que la description oublie de déclarer : un paramètre de chemin, obligatoire
+    preg_match_all('/\{([^{}]*)\}/', $chemin, $m);
+    $declares = array_map(fn($p) => (string) $p['name'], array_filter($bruts, fn($p) => $p['in'] === 'path'));
+    $oublies = [];
+    foreach ($m[1] as $nom) {
+        if (!preg_match(TR_API_NOM_PARAM, $nom)) return null;
+        if (!in_array($nom, $declares, true) && !in_array($nom, $oublies, true)) $oublies[] = $nom;
+    }
+    if (count($bruts) + count($oublies) > TR_API_PARAMS_MAX) return null;
+    if ($v3 && isset($op['requestBody'])) {
+        $rb = tr_openapi_ref($doc, $op['requestBody']);
+        $types = [];   // ses 20 premiers types de contenu
+        if (is_array($rb) && is_array($rb['content'] ?? null)) foreach ($rb['content'] as $t => $_) { $types[] = (string) $t; if (count($types) >= 20) break; }
+        if ($types && !array_filter($types, fn($t) => str_contains(strtolower($t), 'json') || $t === '*/*')) return null;
+        $corps = true;
+    }
+    $params = [];
+    foreach ($bruts as $p) {
+        $dans = (string) $p['in'];
         $schema = $v3 ? tr_openapi_ref($doc, $p['schema'] ?? []) : $p;
         $x = ['nom' => (string) $p['name'], 'dans' => $dans, 'requis' => $dans === 'path' || !empty($p['required']),
             'type' => is_array($schema) ? (tr_openapi_texte($schema['type'] ?? '', 20) ?: 'string') : 'string', 'description' => tr_openapi_texte($p['description'] ?? '', 120)];
         if ($enum = tr_openapi_enum(is_array($schema) ? ($schema['enum'] ?? null) : null)) $x['enum'] = $enum;
         $params[] = $x;
-        if (count($params) > TR_API_PARAMS_MAX) return null;
     }
-    // un {nom} du chemin que la description oublie de déclarer : un paramètre de chemin, obligatoire
-    preg_match_all('/\{([^{}]*)\}/', $chemin, $m);
-    $declares = array_column(array_filter($params, fn($x) => $x['dans'] === 'path'), 'nom');
-    foreach ($m[1] as $nom) {
-        if (!preg_match(TR_API_NOM_PARAM, $nom)) return null;
-        if (!in_array($nom, $declares, true)) $params[] = ['nom' => $nom, 'dans' => 'path', 'requis' => true, 'type' => 'string', 'description' => ''];
-    }
-    if (count($params) > TR_API_PARAMS_MAX) return null;
-    if ($v3 && isset($op['requestBody'])) {
-        $rb = tr_openapi_ref($doc, $op['requestBody']);
-        $types = is_array($rb) && is_array($rb['content'] ?? null) ? array_map('strval', array_keys($rb['content'])) : [];
-        if ($types && !array_filter($types, fn($t) => str_contains(strtolower($t), 'json') || $t === '*/*')) return null;
-        $corps = true;
-    }
+    foreach ($oublies as $nom) $params[] = ['nom' => $nom, 'dans' => 'path', 'requis' => true, 'type' => 'string', 'description' => ''];
     $id = trim((string) preg_replace('/[^A-Za-z0-9_]+/', '_', is_string($op['operationId'] ?? null) ? $op['operationId'] : ''), '_');
     if ($id === '') $id = rtrim(strtolower($methode) . '_' . trim((string) preg_replace('/[^A-Za-z0-9]+/', '_', $chemin), '_'), '_');
     $resume = tr_openapi_texte($op['summary'] ?? '', 200) ?: tr_openapi_texte(strtok((string) (is_string($op['description'] ?? null) ? $op['description'] : ''), "\n") ?: '', 200);
@@ -249,13 +270,24 @@ function tr_openapi_operation(array $doc, array $op, string $methode, string $ch
  * 'chemin', 'resume', 'parametres' => [['nom', 'dans', 'requis', 'type', 'description']], 'corps' => bool]], 'total'
  * (les opérations trouvées, au-delà des 300 lues)]. $source : l'adresse d'où elle vient (ses serveurs relatifs).
  * InvalidArgumentException (400), « Swagger illisible : <la raison> » : plus de 2 Mo, ni JSON ni YAML lisible, du YAML
- * sans yaml_parse (« donnez la version JSON »), ni OpenAPI 3 ni Swagger 2, « paths » qui n'en est pas, une référence
- * circulaire, trop profonde, externe ou introuvable, aucune opération, une opération de plus de 16 Ko une fois lue,
- * des opérations lues de plus de 1 Mo. Les identifiants : operationId nettoyé (48 caractères), sinon méthode_chemin ;
- * un doublon devient <id>_2. Un chemin piégé (.., %, ?) n'est pas lu, une opération de plus de 30 paramètres non plus.
+ * sans yaml_parse (« donnez la version JSON »), ni OpenAPI 3 ni Swagger 2, « paths » qui n'en est pas, plus de 5 000
+ * chemins, une référence circulaire, trop profonde, externe ou introuvable, aucune opération (ou aucune prise en
+ * charge parmi les 1 000 premières), une opération de plus de 16 Ko une fois lue, des opérations lues de plus de 1 Mo.
+ * Les identifiants : operationId nettoyé (48 caractères), sinon méthode_chemin ; un doublon devient <id>_2. Un chemin
+ * piégé (.., %, ?, hors de l'ASCII imprimable) n'est pas lu, une opération de plus de 30 paramètres non plus.
+ * Le TRAVAIL est borné (revue de la Task 3, tour 2, N1) : une fois 300 opérations lues, ou 1 000 examinées (lues ou
+ * écartées), les suivantes sont seulement comptées (les méthodes présentes sur chaque chemin, sans rien déplier ni
+ * nettoyer) ; chaque $ref n'est dépliée qu'une fois (tr_openapi_ref) ; les paramètres communs d'un chemin ne sont lus
+ * que pour une opération examinée.
  */
 function tr_openapi_lire(string $texte, string $source = ''): array {
-    $doc = tr_openapi_document($texte);
+    $GLOBALS['TR_OPENAPI_REFS'] = [];
+    try { return tr_openapi_lire_doc(tr_openapi_document($texte), $source); }
+    finally { unset($GLOBALS['TR_OPENAPI_REFS']); }
+}
+
+/** tr_openapi_lire, sur le document déjà décodé (les références de la lecture en cours gardées à part). */
+function tr_openapi_lire_doc(array $doc, string $source): array {
     $v3 = is_string($doc['openapi'] ?? null) && str_starts_with($doc['openapi'], '3.');
     $v2 = ($doc['swagger'] ?? null) === '2.0';
     if ((!$v3 && !$v2) || (array_is_list($doc) && $doc !== [])) throw tr_openapi_illisible(tr_t('ni « openapi: 3… » ni « swagger: 2.0 »'));
@@ -263,19 +295,22 @@ function tr_openapi_lire(string $texte, string $source = ''): array {
     $paths = $doc['paths'];
     if (!is_array($paths) || ($paths !== [] && array_is_list($paths)))
         throw tr_openapi_illisible(tr_t('« paths » doit être une liste de chemins, ici c\'est %s', tr_openapi_genre($paths)));
-    $ops = []; $ids = []; $total = 0; $taille = 0;
+    if (count($paths) > TR_API_CHEMINS_MAX) throw tr_openapi_illisible(tr_t('plus de %d chemins (« paths »)', TR_API_CHEMINS_MAX));
+    $ops = []; $ids = []; $total = 0; $taille = 0; $examinees = 0;
     foreach ($paths as $chemin => $item) {
         $chemin = (string) $chemin;
         $item = tr_openapi_ref($doc, $item);
         if (!is_array($item) || !tr_openapi_chemin_sur($chemin)) continue;
-        $communs = tr_openapi_params($doc, $item['parameters'] ?? []);
+        $communs = null;   // lus pour la première opération examinée du chemin seulement
         foreach (TR_API_METHODES as $m => $methode) {
             if (!isset($item[$m])) continue;
+            if (count($ops) >= TR_API_OPERATIONS_MAX || $examinees >= TR_API_EXAMINEES_MAX) { $total++; continue; }   // comptée, pas lue
+            $examinees++;
+            $communs ??= tr_openapi_params($doc, $item['parameters'] ?? []);
             $op = tr_openapi_ref($doc, $item[$m]);
             $o = is_array($op) ? tr_openapi_operation($doc, $op, $methode, $chemin, $communs, $v3) : null;
             if ($o === null) continue;
             $total++;
-            if (count($ops) >= TR_API_OPERATIONS_MAX) continue;
             for ($base = $o['id'], $k = 2; isset($ids[$o['id']]); $k++) $o['id'] = substr($base, 0, 44) . '_' . $k;
             // les tailles, une fois lues : un éventail de $ref (un paramètre partagé, une longue énumération) s'arrête ici
             $t = tr_api_taille($o);
@@ -285,6 +320,7 @@ function tr_openapi_lire(string $texte, string $source = ''): array {
             $ops[] = $o;
         }
     }
+    if (!$ops && $examinees >= TR_API_EXAMINEES_MAX) throw tr_openapi_illisible(tr_t('aucune opération prise en charge parmi les %d premières', TR_API_EXAMINEES_MAX));
     if (!$ops) throw tr_openapi_illisible(tr_t('aucune opération (GET, POST, PUT, PATCH ou DELETE)'));
     return ['titre' => tr_openapi_texte($doc['info']['title'] ?? '', 120), 'serveurs' => tr_openapi_serveurs($doc, $v3, $source), 'operations' => $ops, 'total' => $total];
 }

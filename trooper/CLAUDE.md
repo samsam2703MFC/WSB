@@ -357,11 +357,20 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     InvalidArgumentException « Swagger illisible : <la raison> » (une page web, « paths » qui manque ou n'est pas une
     liste…). Op `api_lire_swagger {url | texte | id}` : rien n'est gardé. Les textes du Swagger qui vont à la config et
     à l'outil de Troop sont bornés (revue de la Task 3, I1) : le titre, le résumé, la description et les valeurs d'un
-    paramètre, chacun sur une ligne, sans caractère de contrôle, coupé (`tr_openapi_texte` ; une énumération : 20
-    valeurs de 60 caractères au plus, en texte, `tr_openapi_enum`) ; une opération de plus de 30 paramètres de chemin et
-    de requête n'est pas lue (`TR_API_PARAMS_MAX`) ; une opération de plus de 16 Ko une fois lue, ou des opérations lues
-    de plus de 1 Mo (mesurées en JSON, `tr_api_taille`) : « Swagger illisible : … » (un éventail de `$ref`, petit à
-    écrire et énorme une fois déplié, s'arrête là : 400, jamais une erreur du serveur ni la mémoire épuisée).
+    paramètre, chacun sur une ligne, sans caractère de contrôle ni de format (`\p{Cf}` : U+202E, U+200B, les étiquettes
+    U+E0000… sont retirés), coupé (`tr_openapi_texte` ; une énumération : 20 valeurs de 60 caractères au plus, en
+    texte, `tr_openapi_enum`, les 40 premières regardées) ; le chemin d'une opération en ASCII imprimable seulement
+    (`tr_openapi_chemin_sur` : ni U+2028 ni NEL ; une opération à un autre chemin n'est pas lue, et la config la
+    refuse) ; une opération de plus de 30 paramètres de chemin et de requête n'est pas lue (`TR_API_PARAMS_MAX`) ; une
+    opération de plus de 16 Ko une fois lue, ou des opérations lues de plus de 1 Mo (mesurées en JSON,
+    `tr_api_taille`) : « Swagger illisible : … » (un éventail de `$ref`, petit à écrire et énorme une fois déplié,
+    s'arrête là : 400, jamais une erreur du serveur ni la mémoire épuisée). Le TRAVAIL est borné aussi (tour 2, N1) :
+    plus de 5 000 chemins, illisible ; une opération n'est examinée qu'avant 300 lues et 1 000 examinées (lues ou
+    écartées ; aucune lue parmi les 1 000 : « aucune opération prise en charge parmi les 1000 premières »), les autres
+    sont seulement comptées dans `total` (les méthodes présentes, sans rien déplier) ; ce qui écarte une opération (la
+    forme, le nombre de ses paramètres, son corps) se regarde avant de nettoyer un seul texte ; chaque `$ref` n'est
+    dépliée qu'une fois par lecture ; 20 serveurs, 20 variables chacun, une adresse de plus de 500 octets écartée avant
+    d'être dépliée. Un document hostile de moins de 2 Mo reçoit sa réponse en quelques secondes au plus.
   - Le TRANSPORT (`tr_api_cible`, `tr_api_http`) : HTTPS seulement ; l'hôte résolu une fois, chacune de ses adresses
     publique (`tr_ip_publique` : ni boucle locale, ni réseau privé, ni lien local, ni métadonnées de nuage), la
     connexion faite à l'adresse vérifiée (`CURLOPT_RESOLVE`, aucune seconde résolution), directement (aucun relais),

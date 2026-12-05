@@ -1612,6 +1612,8 @@ return [
     'opération permise sans sa description : %s' => 'allowed operation without its description: %s',
     'opération plus permise' => 'operation no longer allowed',
     'opération changée' => 'operation changed',
+    'plus de %d chemins (« paths »)' => 'more than %d paths (“paths”)',
+    'aucune opération prise en charge parmi les %d premières' => 'no supported operation among the first %d',
     'l\'opération %s est décrite trop longuement (%d Ko au plus)' => 'the operation %s is described at too great a length (%d KB at most)',
     'ses opérations sont décrites trop longuement (%d Ko au plus)' => 'its operations are described at too great a length (%d KB at most)',
     'les opérations permises sont décrites trop longuement (%d Ko au plus) : permettez-en moins' => 'the allowed operations are described at too great a length (%d KB at most): allow fewer',

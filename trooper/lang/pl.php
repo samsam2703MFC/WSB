@@ -1612,6 +1612,8 @@ return [
     'opération permise sans sa description : %s' => 'dozwolone działanie bez opisu: %s',
     'opération plus permise' => 'działanie już niedozwolone',
     'opération changée' => 'działanie się zmieniło',
+    'plus de %d chemins (« paths »)' => 'ponad %d ścieżek („paths”)',
+    'aucune opération prise en charge parmi les %d premières' => 'żadne z pierwszych %d działań nie jest obsługiwane',
     'l\'opération %s est décrite trop longuement (%d Ko au plus)' => 'działanie %s ma zbyt długi opis (najwyżej %d KB)',
     'ses opérations sont décrites trop longuement (%d Ko au plus)' => 'jego działania mają zbyt długi opis (najwyżej %d KB)',
     'les opérations permises sont décrites trop longuement (%d Ko au plus) : permettez-en moins' => 'dozwolone działania mają zbyt długi opis (najwyżej %d KB): zezwól na mniej',
