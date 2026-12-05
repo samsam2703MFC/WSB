@@ -1,0 +1,53 @@
+{
+  "n": 1,
+  "cle": "posts-modeles-et-liens",
+  "metier": "community-manager",
+  "unite": "fiche",
+  "titre": "Le community manager poste avec les modèles du réseau et lit les liens qu'on lui partage",
+  "contenu": {
+    "competences": [
+      "[social] Créer un post pour la page d'un magasin avec les modèles de post du réseau (ceux que les franchisés utilisent) → lire les modèles, leurs champs et le catalogue du magasin, essayer (regarder chaque page), puis préparer → le bon modèle, un produit du catalogue du magasin, une offre dans les règles du modèle, chaque page dans sa langue.",
+      "[social] Lire un lien de réseau social qu'on lui partage (un post à imiter, une idée, un concurrent) → il en dit le sujet, le ton et la mise en page, puis propose un post à la manière de l'enseigne, avec ses produits et ses images ; jamais une copie du texte ni de la photo de l'autre compte."
+    ],
+    "role": {
+      "questions": "ajouter : les liens de réseaux sociaux partagés",
+      "ce_qu_il_lit": "[social] ajouter : les liens partagés"
+    },
+    "aiguillage": "Une question qui contient un lien de réseau social admis va au community manager avant les mots des autres postes."
+  },
+  "connexions": [
+    "social"
+  ],
+  "donnees": [],
+  "outils": [
+    {
+      "nom": "modeles_post",
+      "dans_le_socle": false
+    },
+    {
+      "nom": "lire_lien_social",
+      "dans_le_socle": false
+    },
+    {
+      "nom": "preparer_post_facebook",
+      "dans_le_socle": true
+    },
+    {
+      "nom": "modele_visuel",
+      "dans_le_socle": true
+    },
+    {
+      "nom": "essayer_visuel",
+      "dans_le_socle": true
+    }
+  ],
+  "envoie": false,
+  "ecran": false,
+  "sources": [
+    "e8591fe0",
+    "0e9fe0aa"
+  ],
+  "etat": "preparee",
+  "attend": "",
+  "note": "Deux lignes de savoir-faire pour la même fiche. Elles n'ont de sens qu'avec leurs outils (unités 2 et 3) : à inscrire avec eux, ou après eux. À la source, une fiche déjà réécrite par le client garde sa version. L'aiguillage par le lien est du code (devinette du poste), pas un champ de la fiche : à porter avec l'unité 3. Les réseaux admis à la source sont deux réseaux nommés ; la liste des hôtes est du code de l'outil."
+}

@@ -1,0 +1,60 @@
+{
+  "n": 2,
+  "cle": "modeles-de-post",
+  "metier": "community-manager",
+  "unite": "outil:modeles_post",
+  "titre": "Les modèles de post du réseau, et un post préparé depuis un modèle",
+  "contenu": {
+    "ce_qu_il_fait": "Rend les modèles de post du réseau (identifiant, champs à remplir, règles) et, pour un magasin nommé, son catalogue (produits et prix, avec une recherche). L'outil de préparation d'un post accepte alors un modèle et ses champs (produit, remise, offre, prix promotionnel, période, phrase libre, photo, format, lien parmi des choix fermés) : le système relié écrit le texte et dessine le visuel, un par magasin, à son prix et dans sa langue, et applique les règles du modèle.",
+    "regles": [
+      "Pages des magasins seulement, jamais la page de la marque.",
+      "Avec un modèle : ni texte, ni visuel, ni image libres.",
+      "Un essai d'abord : les textes et les visuels reviennent à l'agent, rien n'est créé.",
+      "Le post préparé reste un brouillon : il ne part qu'après confirmation à l'écran (l'action à confirmer du socle).",
+      "Une programmation après la fin de la promotion est refusée."
+    ],
+    "fonction_ouverte": "la fonction « Posts et affiches » (facebook) gagne cet outil ; fermée par défaut aux profils autres que le dirigeant, comme aujourd'hui"
+  },
+  "connexions": [
+    "social"
+  ],
+  "donnees": [
+    {
+      "nom": "modèles de post du réseau",
+      "par_connexion": {
+        "social": "GET /integration/modeles"
+      }
+    },
+    {
+      "nom": "catalogue d'un magasin (produits et prix)",
+      "par_connexion": {
+        "social": "GET /integration/catalogue?page=&q="
+      }
+    },
+    {
+      "nom": "post depuis un modèle (essai ou brouillon)",
+      "par_connexion": {
+        "social": "POST /integration/posts avec modele (essai : rien n'est créé)"
+      }
+    }
+  ],
+  "outils": [
+    {
+      "nom": "modeles_post",
+      "dans_le_socle": false
+    },
+    {
+      "nom": "preparer_post_facebook",
+      "dans_le_socle": true,
+      "change": "nouveaux paramètres : modele et ses champs, essai"
+    }
+  ],
+  "envoie": false,
+  "ecran": false,
+  "sources": [
+    "e8591fe0"
+  ],
+  "etat": "preparee",
+  "attend": "",
+  "note": "Lecture, plus une écriture qui passe par le brouillon et l'action à confirmer déjà dans le socle. Test à la source : le parcours de bout en bout de Troop avec le faux module social (routes des modèles, du catalogue et des posts). Les règles du calendrier des franchisés (délai, quota, jours, heures, validation) ne s'appliquent pas à ce chemin à la source : c'est le dirigeant qui confirme. Doute : sur le socle, « le dirigeant » est celui du client ; à vérifier à l'inscription."
+}
