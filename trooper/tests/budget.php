@@ -153,7 +153,7 @@ $e1 = $chez(1, fn() => $refus(fn() => tr_el_transcrire($audio, 'audio/webm')));
 ok('l\'écoute du client 1 (budget atteint) : refusée avant ElevenLabs, rien ne se compte', str_contains($e1, 'budget du mois') && $appelsVoix() === $avantVoix && $lignes(1, 'ecoute') === [], $e1);
 $s1 = $chez(1, fn() => $refus(fn() => tr_sms_envoyer('+32470000001', 'Un SMS métier')));
 ok('un SMS métier du client 1 (budget atteint) : refusé avant SMSAPI', str_contains($s1, 'budget du mois') && ('+' . (string) (array_slice($sms(), -1)[0]['to'] ?? '')) === TR_TEST_TEL_CLIENT_1, $s1);
-$chez(C2, fn() => tr_reglage_ecrire('sms.smsapi_cle', 'sms-test-jeton-factice-1234567890', true));
+$chez(C2, fn() => tr_connexion_poser('smsapi', [], 'sms-test-jeton-factice-1234567890'));
 $s2 = $chez(C2, fn() => tr_sms_envoyer('+32470000001', 'Un SMS métier'));
 ok('un SMS métier du client 2 part avec SON jeton SMSAPI : pas sur la facture de la plateforme, il ne se compte pas',
     ($s2['a'] ?? '') === '+32470000001' && $lignes(C2, 'sms') === [], json_encode([$s2, $lignes(C2, 'sms')]));

@@ -3,14 +3,14 @@
 //  Trooper — la maison d'un client, en réglages (lot 2 du socle, tâche 7, 04/12/2026 : « la maison sort du code »).
 //
 //  Ce qui était écrit dans le code pour le client 1 (ses polices, ses sites, ses modèles de visuels, ses mots et ses
-//  sources pour l'écoute, ses dépôts GitHub) devient un réglage du client, en JSON quand c'est une liste :
+//  sources pour l'écoute) devient un réglage du client, en JSON quand c'est une liste (ses dépôts GitHub, depots.connus,
+//  ont quitté la maison au lot 4 : la config « depots » de sa connexion github, src/depots.php, tr_depots_valider) :
 //    visuel.polices      [{"famille": "…", "fichier": "….otf|ttf", "usage": "…"}]   fichiers dans tr_donnees('polices')
 //    visuel.sites        ["hote.example", …]                                         ses photos admises dans un visuel
 //    visuel.modeles      [{"nom": "annonce", "description": "…"}]                    <nom>.svg dans tr_donnees('modeles')
 //    ecoute.mots_maison  ["un mot", …]                                               reconnus par Scribe après les communs
 //    ecoute.sources      [{"connexion": "cockpit", "chemin": "/stores", "champ": "nom", "priorite": 2,
 //                          "famille": "magasins", "liste": "…", "parametres": {"cle": "valeur"}}]
-//    depots.connus       [{"nom": "compte/depot", "prive": false}]
 //  Ils se posent par la page (public/api/reglages.php, le PDG) et, au lot 5, par l'export de la maison du client 1.
 //  tr_maison_valider vérifie la forme et la normalise (InvalidArgumentException, message en clair, sinon) ; tr_maison les
 //  lit : un réglage absent, vide ou devenu illisible rend [] (illisible : une ligne au journal du serveur).
@@ -25,10 +25,9 @@ const TR_REGLAGES_MAISON = [
     'visuel.modeles' => '[{"nom": "annonce", "description": "…"}]',
     'ecoute.mots_maison' => '["un mot", …]',
     'ecoute.sources' => '[{"connexion": "cockpit", "chemin": "/…", "champ": "nom", "priorite": 1}]',
-    'depots.connus' => '[{"nom": "compte/depot", "prive": false}]',
 ];
 /** Le nombre d'entrées au plus, par réglage. */
-const TR_MAISON_MAX = ['visuel.polices' => 20, 'visuel.sites' => 50, 'visuel.modeles' => 30, 'ecoute.mots_maison' => 300, 'ecoute.sources' => 20, 'depots.connus' => 200];
+const TR_MAISON_MAX = ['visuel.polices' => 20, 'visuel.sites' => 50, 'visuel.modeles' => 30, 'ecoute.mots_maison' => 300, 'ecoute.sources' => 20];
 
 /**
  * Vérifie et normalise un réglage de la maison : $val est une liste (tableau PHP) ou son texte JSON. Rend le JSON à
@@ -109,16 +108,6 @@ function tr_maison_valider(string $cle, $val): ?string {
                     throw $refus('parametres : des clés (lettres, chiffres, _) et des valeurs de 100 caractères au plus');
                 $out[] = ['connexion' => $cx, 'chemin' => $chemin, 'champ' => $champ, 'priorite' => $prio, 'famille' => $famille]
                     + ($liste !== '' ? ['liste' => $liste] : []) + ($params ? ['parametres' => array_map('strval', $params)] : []);
-                break;
-            case 'depots.connus':
-                if (!is_array($e)) throw $refus('un objet est attendu');
-                $nom = trim((string) (is_scalar($e['nom'] ?? null) ? $e['nom'] : ''));
-                if (!preg_match('~^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$~', $nom) || str_contains($nom, '..')) throw $refus('nom : compte/depot');
-                $p = $e['prive'] ?? null;
-                if (!in_array($p, [true, false, 0, 1], true)) throw $refus('prive : true ou false');
-                if (isset($vus[strtolower($nom)])) throw $refus("dépôt « $nom » en double");
-                $vus[strtolower($nom)] = true;
-                $out[] = ['nom' => $nom, 'prive' => (bool) $p];
                 break;
         }
     }

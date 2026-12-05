@@ -21,7 +21,8 @@
 //       efface une clé de la plateforme (le solde emporte sa date) ; une clé inconnue est refusée sans être répétée.
 //   TROOPER_CONFIG=/…/config.php php bin/plateforme.php client-reglage <slug> <cle>
 //       un réglage d'UN client, nommé par son slug, même quand plusieurs clients sont actifs : erp.url, fuseau, ceux de
-//       la roue, la maison (visuel.…, ecoute.…, depots.connus), sms.smsapi_cle, github.jeton, api.<n>.cle. La valeur
+//       la roue, la maison (visuel.…, ecoute.…), sms.smsapi_cle, github.jeton, depots.connus (ces trois dans les
+//       connexions smsapi et github du client depuis le lot 4, comme sms.expediteur et sms.pays), api.<n>.cle. La valeur
 //       sur l'entrée standard (une ligne sans écho au terminal, ou tout ce qui est envoyé dans un tuyau ; vide :
 //       effacée), jamais en argument. Les vérifications de la roue (tr_reglage_client_poser, src/client.php :
 //       tr_maison_valider, un nom IANA pour le fuseau, tr_connexion_url pour erp.url) ; une clé de la plateforme est
@@ -39,7 +40,7 @@ $usage = "usage : php bin/plateforme.php client-creer \"<nom>\" <slug> <telephon
        . "        php bin/plateforme.php effacer <cle>   (une clé de la plateforme)\n"
        . "        php bin/plateforme.php client-reglage <slug> <cle>   (un réglage de ce client, la valeur sur l'entrée standard)\n"
        . 'clés de la plateforme : ' . implode(', ', TR_REGLAGES_PLATEFORME) . "\n"
-       . "réglages d'un client : erp.url, fuseau, ceux de la roue, la maison, sms.smsapi_cle, github.jeton, api.<n>.cle\n"
+       . "réglages d'un client : erp.url, fuseau, ceux de la roue, la maison, sms.smsapi_cle, github.jeton, depots.connus, api.<n>.cle\n"
        . "aucune valeur n'est jamais affichée ni lue en argument\n";
 $op = (string) ($argv[1] ?? '');
 

@@ -49,7 +49,7 @@ tr_api(function () {
             'attente' => (int) tr_val("SELECT COUNT(*) FROM ai_tro_actions WHERE client_id = ? AND statut = 'attente'", [$c]),
         ],
         'jetons_github' => count(tr_jetons_github()),
-        'sms' => (function () { [$c, $s] = tr_cle_sms(); return ['cle' => $c !== '', 'source' => $s, 'fin' => $c !== '' ? '••••' . substr($c, -4) : '', 'expediteur' => (string) tr_reglage('sms.expediteur', '')]; })(),
+        'sms' => (function () { [$c, $s] = tr_cle_sms(); return ['cle' => $c !== '', 'source' => $s, 'fin' => $c !== '' ? '••••' . substr($c, -4) : '', 'expediteur' => tr_sms_expediteur()]; })(),   // la connexion smsapi (lot 4)
         'voix_el' => (function () { [$c] = tr_cle_elevenlabs(); return ['cle' => $c !== '', 'source' => '', 'voix' => $c !== '' ? tr_el_voix_choisie() : '']; })(),
         'derniere' => tr_question((int) tr_val("SELECT id FROM ai_tro_questions WHERE client_id = ? AND personne_id IN (SELECT id FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg') ORDER BY id DESC LIMIT 1", [$c, $c])),
         'moi' => tr_moi_public(),

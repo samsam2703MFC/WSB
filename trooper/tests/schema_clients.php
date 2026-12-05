@@ -62,7 +62,7 @@ preg_match_all('/CREATE TABLE IF NOT EXISTS (ai_tro_\w+)/', implode("\n", TR_LOT
 $duLot1 = $m[1];
 preg_match_all('/CREATE TABLE IF NOT EXISTS (ai_tro_\w+)/', implode("\n", TR_TABLES), $m);
 $toutes = $m[1];
-ok('TR_SCHEMA_VERSION = 14 (lot 3 : la connexion par code SMS, 12 ; la consommation par client, 13 ; la console de l\'exploitant, 14)', TR_SCHEMA_VERSION === 14);
+ok('TR_SCHEMA_VERSION = 15 (lot 3 : la connexion par code SMS, 12 ; la consommation par client, 13 ; la console de l\'exploitant, 14 ; lot 4 : les connexions de tous les types, 15)', TR_SCHEMA_VERSION === 15);
 ok('les 18 tables du lot 1, les sociétés et les magasins sont des tables de client (20)', count($duLot1) === 18 && count(TR_TABLES_CLIENT) === 20
     && !array_diff([...$duLot1, 'ai_tro_societes', 'ai_tro_magasins'], TR_TABLES_CLIENT));
 ok('TR_TABLES_PLATEFORME = [ai_tro_clients, ai_tro_sms_codes, ai_tro_sms_freins, ai_tro_conso, les exploitants, leurs sessions, le journal support] (lot 3) ; ai_tro_conso et le journal support hors garde',
@@ -88,8 +88,8 @@ ok('aucune ligne au client 0 hors des réglages', array_sum(array_map(fn($t) => 
 ok('un réglage du lot 1 va au client 1', tr_tous_brut("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'langue'") == [['client_id' => 1, 'val' => 'fr-BE']]);
 ok('une clé de la plateforme va au client 0', tr_tous_brut("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'anthropic.espace'")
     == [['client_id' => 0, 'val' => 'espace-du-lot-1']]);
-ok('la version du schéma (14) est celle de la base : client 0, une seule ligne', tr_tous_brut("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'schema.version'")
-    == [['client_id' => 0, 'val' => '14']]);
+ok('la version du schéma (15) est celle de la base : client 0, une seule ligne', tr_tous_brut("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'schema.version'")
+    == [['client_id' => 0, 'val' => '15']]);
 $lot1Pdg = (int) tr_val_brut("SELECT id FROM ai_tro_personnes WHERE client_id = 1 AND nom = 'Personne du lot 1'");
 ok('le PDG du lot 1 (une personne de profil pdg) est le dirigeant du client 1 : aucun « Dirigeant » de plus', $lot1Pdg > 0
     && (int) tr_val_brut("SELECT COUNT(*) FROM ai_tro_personnes WHERE client_id = 1 AND nom = 'Dirigeant'") === 0);
@@ -146,7 +146,7 @@ ok('client_id sur chaque table d\'un client, NOT NULL et sans valeur par défaut
 ok('aucun client', (int) $neuve->query('SELECT COUNT(*) FROM ai_tro_clients')->fetchColumn() === 0);
 foreach ($uniques as $t => $cols) ok("$t : l'index unique avec le client, directement", $uniquesDe($t, $neuve) === [$cols], json_encode($uniquesDe($t, $neuve)));
 ok('aucun index du lot 1', !array_intersect($anciens, $nomsIndex($neuve)));
-ok('la version 14, au client 0', $neuve->query("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'schema.version'")->fetchAll() == [['client_id' => 0, 'val' => '14']]);
+ok('la version 15, au client 0', $neuve->query("SELECT client_id, val FROM ai_tro_reglages WHERE cle = 'schema.version'")->fetchAll() == [['client_id' => 0, 'val' => '15']]);
 ok('une base neuve : aucune personne (le dirigeant vient avec le client)', (int) $neuve->query('SELECT COUNT(*) FROM ai_tro_personnes')->fetchColumn() === 0);
 $ins = $neuve->prepare('INSERT INTO ai_tro_personnes (client_id, nom, telephone, profil) VALUES (?,?,?,?)');
 $ins->execute([1, 'A', '32470000001', 'pdg']); $ins->execute([2, 'B', '32470000001', 'pdg']);

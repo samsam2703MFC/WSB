@@ -53,7 +53,7 @@
     const g = document.querySelectorAll('#menu .groupe');
     [t('Qui'), t('Les postes'), 'Troop', t('Suivi')].forEach((x, i) => { if (g[i]) g[i].textContent = x; });
     const b = { accueil: t('Que veux-tu faire ?'), acces: t('Accès'), personnes: t('Personnes'), budget: t('Budget'), postes: t('Tous les postes'), rapports: t('Tous les rapports'),
-      humeurs: t('Humeurs'), danses: t('Danses'), theme: t('Thème'), activite: t('Activité') };
+      connexions: t('Connexions'), humeurs: t('Humeurs'), danses: t('Danses'), theme: t('Thème'), activite: t('Activité') };
     Object.entries(b).forEach(([k, x]) => { const e = $(`#menu [data-s="${k}"]`); if (e) e.textContent = x; });
     $('#menu .rail-lien').textContent = t('Réglages de Troop ›');
     $('#menu .retour-troop').textContent = t('‹ Retour à Troop');
@@ -182,6 +182,7 @@
   SECTIONS.theme = () => TH.page();
   SECTIONS.accueil = () => BV.accueil();
   SECTIONS.bienvenue = () => BV.page();
+  SECTIONS.connexions = () => CX.page();
 
   // --- « Que veux-tu faire ? » et l'assistant « Bienvenue » (lot 3, Task 8 : src/bienvenue.php ; maquettes bo-1 à bo-5
   // validées le 04/12/2026). Le back office s'ouvre sur l'accueil : une entrée par action, puis les réglages ; tant que
@@ -210,7 +211,7 @@
       if (!b.fini) h += `<div class="bv-reprise"><div class="bv-t"><b>${esc(t('Terminer la mise en route'))}</b><div class="bv-doux">${esc(I18n.pluriel(n, t('%d étape sur %d', n, sur), t('%d étapes sur %d', n, sur)))}</div>${BV.barre(n, sur)}</div><button class="btn primaire grand" data-aller="bienvenue/${BV.reprise()}">${esc(n ? t('Reprendre') : t('Commencer'))}</button></div>`;
       h += `<div class="bv-actions-g"><button class="bv-action" data-bv-personne><b>${esc(t('Ajouter une personne'))}</b><small>${esc(t('Nom, téléphone, profil, magasins.'))}</small></button>
         <button class="bv-action" data-aller="bienvenue/agents"><b>${esc(t('Choisir mes agents'))}</b><small>${esc(BV.agents() + '.')}</small></button></div>`;
-      return h + BV.reglages([['acces', t('Accès')], ['personnes', t('Personnes')], ['budget', t('Budget')], ['postes', t('Tous les postes')], ['rapports', t('Tous les rapports')],
+      return h + BV.reglages([['acces', t('Accès')], ['personnes', t('Personnes')], ['budget', t('Budget')], ['postes', t('Tous les postes')], ['rapports', t('Tous les rapports')], ['connexions', t('Connexions')],
         ['humeurs', t('Humeurs')], ['danses', t('Danses')], ['theme', t('Thème')], ['activite', t('Activité')]]);
     },
     // une étape : son nom, « Étape n sur 4 », la barre, le titre, l'écran, puis Retour / Suivant (Terminer à la fin)
@@ -343,6 +344,165 @@
       });
       document.body.appendChild(d);
       dessiner();
+    },
+  };
+
+  // --- « Connexions » (lot 4, Task 1 : src/connexions.php ; maquettes connexions-1 à 3 validées le 05/12/2026) : une
+  // ligne par connexion active (son type, son nom, son adresse et un détail, le dernier essai dit par la couleur du texte),
+  // Tester, Modifier, Retirer ; la ligne TF Buddy grisée ; « Ajouter » ouvre le choix du type. Une clé ne se voit jamais :
+  // ses 4 derniers caractères ; un jeton laissé vide garde l'actuel. Les ops connexions, connexion_enregistrer,
+  // connexion_tester (une saisie : brouillon, rien d'enregistré) et connexion_retirer d'api/admin.php.
+  const CX = {
+    onglet: 'liste',
+    // le nom d'un type dans le tableau (la Task 5 y ajoute le compte mail)
+    noms: () => ({ cockpit: 'Cockpit', marketing: 'Marketing', social: 'Social', landing: 'Landing', github: 'GitHub', smsapi: t('SMS'), manuelle: 'API' }),
+    // les onglets [clé, nom, rendu] : la Task 3 y ajoute « Vues dans vos dépôts » ; la barre ne paraît qu'à deux
+    onglets: () => [['liste', t('Vos connexions'), () => CX.tableau()]],
+    // « Ajouter » : d'abord ce qui se saisit à part, [{ cle, nom, quoi, ouvrir() }] (la Task 3 : « Une API » ; la Task 5 :
+    // « Compte mail ») ; puis les types simples qui manquent, ceux du groupe seulement avec un cockpit (PDG-2)
+    premiers: () => [],
+    offres: () => [
+      { type: 'marketing', groupe: true, nom: 'Marketing', quoi: t('campagnes, médiathèque') },
+      { type: 'social', groupe: true, nom: 'Social', quoi: t('posts, avis') },
+      { type: 'landing', groupe: true, nom: t('Site Landing'), quoi: t('produits, magasins') },
+      { type: 'github', nom: 'GitHub', quoi: t('dépôts, pull requests') },
+      { type: 'smsapi', nom: t('SMS'), quoi: t('les SMS envoyés par Troop') }],
+    // l'adresse d'un nouveau compte GitHub ou SMSAPI (celle du serveur, TR_CONNEXION_DEFAUTS)
+    defauts: { github: 'https://api.github.com', smsapi: 'https://api.smsapi.com' },
+    // les réglages d'un type lus dans ses champs (les dépôts de GitHub : ses deux listes, lues à part)
+    reglages: { cockpit: ['url_formation'], social: ['ds_url'], github: ['comptes'], smsapi: ['expediteur', 'pays'] },
+    // le détail sous l'adresse (la Task 3 y ajoute les opérations permises d'une API)
+    details: {
+      github: c => { const n = (c.config.comptes || []).length, d = (c.config.depots || []).length;
+        return [n ? I18n.pluriel(n, t('%d compte', n), t('%d comptes', n)) : '', d ? I18n.pluriel(d, t('%d dépôt', d), t('%d dépôts', d)) : ''].filter(Boolean).join(', '); },
+      smsapi: c => c.config.expediteur ? t('expéditeur %s', c.config.expediteur) : '',
+    },
+    a: k => (S.connexions || []).some(c => c.type === k),
+    page() {
+      const o = CX.onglets(), on = o.find(x => x[0] === CX.onglet) || o[0];
+      return `<div class="l4-page"><div class="l4-tete"><h1>${esc(t('Connexions'))}</h1><button class="btn primaire grand" data-cx-ajouter>${esc(t('Ajouter'))}</button></div>
+        <p class="aide">${esc(t("Ce que Troop lit et fait chez vous. Les clés restent chiffrées : on n'en voit que les 4 derniers caractères."))}</p>
+        ${o.length > 1 ? `<div class="onglets">${o.map(([k, n]) => `<button data-cx-onglet="${esc(k)}" class="${k === on[0] ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>` : ''}${on[2]()}</div>`;
+    },
+    essai(e) {
+      if (!e) return `<span class="att-txt">${esc(t('jamais essayé'))}</span>`;
+      return `<span class="${e.ok ? 'ok-txt' : 'err-txt'}">${esc(e.ok ? e.message : t('refusé : %s', e.message))}</span>${e.le ? `<small>${esc(quand(e.le))}</small>` : ''}`;
+    },
+    tableau() {
+      const noms = CX.noms(), l = S.connexions || [];
+      const ligne = c => { const d = CX.details[c.type] ? CX.details[c.type](c) : '';
+        return `<tr><td data-l="${esc(t('Type'))}">${esc(noms[c.type] || c.type)}</td><td data-l="${esc(t('Nom'))}"><b>${esc(c.nom)}</b></td>
+          <td data-l="${esc(t('Adresse'))}"><span class="adresse">${esc(c.url)}</span>${d ? `<small>${esc(d)}</small>` : ''}</td><td data-l="${esc(t('Dernier essai'))}">${CX.essai(c.essai)}</td>
+          <td class="l4-act"><button class="btn petit" data-cx-tester="${c.id}">${esc(t('Tester'))}</button><button class="btn petit" data-cx-modifier="${c.id}">${esc(t('Modifier'))}</button><button class="btn petit l4-retirer" data-cx-retirer="${c.id}">${esc(t('Retirer'))}</button></td></tr>`; };
+      return `<table class="l4-tab rwd"><thead><tr><th>${esc(t('Type'))}</th><th>${esc(t('Nom'))}</th><th>${esc(t('Adresse'))}</th><th>${esc(t('Dernier essai'))}</th><th></th></tr></thead><tbody>
+        ${l.map(ligne).join('')}<tr class="l4-gris"><td data-l="${esc(t('Type'))}">TF Buddy</td><td data-l="${esc(t('Nom'))}"><b>TF Buddy</b></td><td colspan="3">${esc(t('Arrive avec le protocole TF Buddy'))}</td></tr></tbody></table>`;
+    },
+    brancher() {
+      const c = $('#corps');
+      c.querySelectorAll('[data-cx-onglet]').forEach(x => { x.onclick = () => { CX.onglet = x.dataset.cxOnglet; rendre(); }; });
+      c.querySelectorAll('[data-cx-ajouter]').forEach(x => { x.onclick = () => CX.ajouter(); });
+      c.querySelectorAll('[data-cx-tester]').forEach(x => { x.onclick = () => CX.tester(x); });
+      c.querySelectorAll('[data-cx-modifier]').forEach(x => { x.onclick = () => CX.forme(S.connexions.find(k => k.id === +x.dataset.cxModifier)); });
+      c.querySelectorAll('[data-cx-retirer]').forEach(x => { x.onclick = () => CX.retirer(x); });
+    },
+    // la page après un enregistrement ou un retrait : tout relu (la mise en route compte les connexions)
+    async relire() { try { S = await api(); } catch (e) { /* la liste rendue par l'op suffit */ } rendre(); },
+    async tester(x) {
+      x.disabled = true;
+      try { const r = await api({ op: 'connexion_tester', id: +x.dataset.cxTester }); S.connexions = r.connexions; rendre(); toast(r.ok ? t('Essai réussi.') : t('refusé : %s', r.message)); }
+      catch (e) { x.disabled = false; if (e.message !== 'connexion') toast(e.message); }
+    },
+    async retirer(x) {
+      const c = S.connexions.find(k => k.id === +x.dataset.cxRetirer);
+      if (!c || !confirm(t('Retirer « %s » ? Sa clé est effacée et ses actions en attente passent en échec.', c.nom))) return;
+      x.disabled = true;
+      try { const r = await api({ op: 'connexion_retirer', id: c.id }); S.connexions = r.connexions; toast(r.actions ? t('Connexion retirée ; %d action(s) en attente mise(s) en échec.', r.actions) : t('Connexion retirée.')); }
+      catch (e) { x.disabled = false; if (e.message !== 'connexion') toast(e.message); return; }
+      CX.relire();
+    },
+    // une fenêtre (comme « Une personne ») : Échap ou « Annuler » la ferme, le focus revient où il était
+    modale(html, clic) {
+      const d = document.createElement('div'), avant = document.activeElement;
+      d.className = 'bv-voile';
+      d.innerHTML = `<div class="bv-modale" role="dialog" aria-modal="true" aria-labelledby="cx-m-titre">${html}</div>`;
+      d.fermer = () => { d.remove(); if (avant && avant.isConnected) avant.focus(); };
+      d.addEventListener('keydown', e => { if (e.key === 'Escape') d.fermer(); });
+      d.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.m === 'annuler') d.fermer(); else clic(b, d); });
+      document.body.appendChild(d);
+      (d.querySelector('input, .l4-type:not(:disabled), [data-m]') || d).focus();
+      return d;
+    },
+    // « Ajouter » : ce qui manque (PDG-2 : Marketing, Social et Landing seulement avec un cockpit ; le cockpit jamais) ;
+    // TF Buddy grisé ; la note dit ce qui est déjà branché (cela se modifie dans le tableau)
+    ajouter() {
+      const a = CX.a, noms = CX.noms(), premiers = CX.premiers();
+      const offres = CX.offres().filter(o => !a(o.type) && (!o.groupe || a('cockpit')));
+      const deja = Object.keys(noms).filter(k => k !== 'manuelle' && a(k)).map(k => noms[k]);
+      let liste = deja.join(', ');
+      try { liste = new Intl.ListFormat(I18n.locale(), { style: 'long', type: 'conjunction' }).format(deja); } catch (e) { /* la virgule suffit */ }
+      const type = (o, i) => `<button type="button" class="l4-type" data-cx-offre="${i}"><b>${esc(o.nom)}</b><small>${esc(o.quoi)}</small></button>`;
+      const tout = [...premiers, ...offres];
+      CX.modale(`<div class="bv-haut"><span>${esc(t('Ajouter une connexion'))}</span><span></span></div><h2 id="cx-m-titre">${esc(t('Que voulez-vous brancher ?'))}</h2>
+        <div class="l4-types">${tout.map(type).join('')}<button type="button" class="l4-type" disabled><b>TF Buddy</b><small>${esc(t('Arrive avec le protocole TF Buddy'))}</small></button></div>
+        ${deja.length ? `<p class="bv-doux bv-note">${esc(I18n.pluriel(deja.length, t('%s est déjà branché : il se modifie dans le tableau.', liste), t('%s sont déjà branchés : ils se modifient dans le tableau.', liste)))}</p>` : ''}
+        <div class="bv-actions"><div><button type="button" class="btn grand" data-m="annuler">${esc(t('Annuler'))}</button></div><div class="droite"></div></div>`, (b, d) => {
+        const o = tout[+b.dataset.cxOffre]; if (!o) return;
+        d.remove();
+        if (o.ouvrir) o.ouvrir(); else CX.forme(null, o.type);
+      });
+    },
+    // « Modifier » (c, une connexion de S.connexions) ou un nouveau type simple (c null) : l'adresse, les réglages du type,
+    // le jeton ; « Tester » essaie la saisie sans l'enregistrer ; « Enregistrer » l'écrit
+    forme(c, type) {
+      type = c ? c.type : type;
+      const cfg = c ? c.config : {}, noms = CX.noms(), nom = c ? c.nom : (CX.offres().find(o => o.type === type) || {}).nom || noms[type] || type;
+      const champ = (k, label, v, o = {}) => `<label>${o.aide ? `<span>${esc(label)} <span class="bv-aide">${esc(o.aide)}</span></span>` : esc(label)}<input type="${o.type || 'url'}" ${o.mono === false ? '' : 'class="mono-champ"'} data-cx="${k}" value="${esc(v ?? '')}" ${o.max ? `maxlength="${o.max}"` : ''} ${o.num ? 'inputmode="numeric"' : ''} autocomplete="off" spellcheck="false"></label>`;
+      const zone = (k, label, v, aide) => `<label><span>${esc(label)} <span class="bv-aide">${esc(aide)}</span></span><textarea class="mono-champ" data-cx="${k}" rows="3" spellcheck="false">${esc(v)}</textarea></label>`;
+      const depots = p => (cfg.depots || []).filter(x => !!x.prive === p).map(x => x.nom).join('\n');
+      const url = champ('url', t("Adresse de l'API"), c ? c.url : CX.defauts[type] || '');
+      const f = {
+        cockpit: () => url + champ('url_formation', t('Adresse de la Formation'), cfg.url_formation),
+        social: () => url + champ('ds_url', t('Adresse du design system'), cfg.ds_url, { aide: t('facultatif') }),
+        github: () => url + champ('comptes', t('Comptes'), (cfg.comptes || []).join(', '), { type: 'text', aide: t('séparés par des virgules') })
+          + zone('publics', t('Dépôts publics'), depots(false), t('un par ligne : compte/dépôt')) + zone('prives', t('Dépôts privés'), depots(true), t('un par ligne : compte/dépôt')),
+        smsapi: () => url + champ('expediteur', t('Expéditeur'), cfg.expediteur, { type: 'text', mono: false, max: 11, aide: t('11 caractères au plus, le nom validé chez SMSAPI') })
+          + champ('pays', t('Indicatif du pays'), cfg.pays, { type: 'text', num: true, max: 4, aide: t('sans le +, par exemple 32') }),
+        manuelle: () => champ('nom', t('Nom'), c ? c.nom : '', { type: 'text', mono: false, max: 80 }) + url,
+      }[type] || (() => url);
+      const fin = c && c.secret_pose ? (String(c.fin).startsWith('•') ? t("l'actuel finit par %s", c.fin) : t('clé à ressaisir')) : '';
+      const jeton = `<label><span>${esc(type === 'github' ? t('Jetons') : t('Jeton'))} <span class="bv-aide">${esc(fin || (type === 'github' ? t('facultatifs, séparés par des virgules') : ''))}</span></span>
+        <input type="password" data-cx="jeton" value="" ${fin ? `placeholder="${esc(t('vide : on garde l\'actuel'))}"` : ''} autocomplete="new-password">
+        <span class="bv-aide">${esc(t('Jamais montré, ni ici ni ailleurs.'))}</span></label>`;
+      const titre = c ? (type === 'cockpit' ? t('Modifier le cockpit') : t('Modifier %s', nom)) : nom;
+      const lire = d => {
+        const v = k => { const x = d.querySelector(`[data-cx="${k}"]`); return x ? x.value.trim() : ''; }, config = {};
+        (CX.reglages[type] || []).forEach(k => { config[k] = v(k); });
+        if (type === 'github') {
+          const l = (k, p) => v(k).split(/[\s,]+/).filter(Boolean).map(n => ({ nom: n, prive: p }));
+          config.depots = [...l('publics', false), ...l('prives', true)];
+        }
+        return { type, nom: type === 'manuelle' ? v('nom') : c ? c.nom : '', url: v('url'), config, jeton: v('jeton') };
+      };
+      CX.modale(`<div class="bv-haut"><span>${esc(c ? noms[type] || type : t('Ajouter une connexion'))}</span><span></span></div><h2 id="cx-m-titre">${esc(titre)}</h2>
+        <div class="bv-pile">${f()}${jeton}</div><p class="l4-essai" hidden></p><p class="bv-err" role="alert"></p>
+        <div class="bv-actions"><div><button type="button" class="btn grand" data-m="annuler">${esc(t('Annuler'))}</button></div>
+          <div class="droite"><button type="button" class="btn grand" data-m="tester">${esc(t('Tester'))}</button><button type="button" class="btn primaire grand" data-m="enregistrer">${esc(t('Enregistrer'))}</button></div></div>`, async (b, d) => {
+        const err = d.querySelector('.bv-err'), essai = d.querySelector('.l4-essai'), s = lire(d);
+        err.textContent = '';
+        if (b.dataset.m === 'tester') {
+          b.disabled = true; essai.hidden = true;
+          try { const r = await api({ op: 'connexion_tester', id: c ? c.id : null, brouillon: s });
+            essai.className = 'l4-essai ' + (r.ok ? 'ok-txt' : 'err-txt'); essai.textContent = r.ok ? t('Connexion réussie.') : t('refusé : %s', r.message); essai.hidden = false; }
+          catch (e) { if (e.message === 'connexion') { d.remove(); return; } err.textContent = e.message; }
+          b.disabled = false;
+        }
+        if (b.dataset.m === 'enregistrer') {
+          b.disabled = true;
+          try { S.connexions = (await api({ op: 'connexion_enregistrer', id: c ? c.id : null, ...s })).connexions; }
+          catch (e) { if (e.message === 'connexion') { d.remove(); return; } b.disabled = false; err.textContent = e.message; return; }
+          d.remove(); toast(t('Connexion enregistrée.')); CX.relire();
+        }
+      });
     },
   };
 
@@ -1214,6 +1374,7 @@
     const c = $('#corps'), pid = posteId();
     if (section === 'theme') TH.brancher();
     if (section === 'accueil' || section === 'bienvenue') BV.brancher();
+    if (section === 'connexions') CX.brancher();
     if (section === 'acces') {
       $('#pdg-ok').onclick = () => enregistrer({ op: 'pdg', telephones: $('#pdg-tel').value });
       const profils = () => { const o = {}; ['consultant', 'franchise'].forEach(p => { o[p] = { fonctions: [...c.querySelectorAll(`[data-pf="${p}"]:checked`)].map(x => x.dataset.f), budget: c.querySelector(`[data-budget="${p}"]`).value || '0' }; }); return o; };
@@ -1319,7 +1480,7 @@
           <span class="av"><img src="${h ? M.humeur(p, h) : '../' + esc(p.portrait)}" alt=""><span class="doux ${h ? 'h' + h : ''}">${esc(h ? J.pct(m.score) : p.actif ? t('à mesurer') : t('inactif'))}</span></span><b>${esc(p.nom)}</b>
           ${att(p.id) ? `<span class="pastille">${att(p.id)}</span>` : ''}</button>`; }).join('');
     { const on = $('#bande-postes .bp.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
-    $('#bande-postes').hidden = ['theme', 'accueil', 'bienvenue'].includes(section);
+    $('#bande-postes').hidden = ['theme', 'accueil', 'bienvenue', 'connexions'].includes(section);
     // l'assistant reprend à la première étape non faite quand l'adresse n'en nomme pas une ; il est seul sur sa page
     if (section === 'bienvenue' && !BV.ETAPES.includes(onglet)) { onglet = BV.reprise(); adresse(); }
     document.body.classList.toggle('bv-mode', section === 'bienvenue');

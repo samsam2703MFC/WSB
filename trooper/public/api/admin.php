@@ -3,8 +3,12 @@
 // fonctions… complet et super paramétrable, avec les humeurs, les danses ») : /trooper/admin/. Le PDG seulement, et
 // toujours avec une session (un code SMS, lot 3 : la garde de _amorce.php l'exige de toutes les pages) : il contient
 // les noms et les téléphones des personnes.
-// GET : tout ; ?op=bienvenue : la mise en route seule (src/bienvenue.php). POST {op, …} : pdg, profils, personne, budget,
-// poste, poste_activer, bienvenue_avancer, humeurs, danse, parametre… (chaque POST rend tout).
+// GET : tout ; ?op=bienvenue : la mise en route seule (src/bienvenue.php) ; ?op=connexions : les connexions seules.
+// POST {op, …} : pdg, profils, personne, budget, poste, poste_activer, bienvenue_avancer, humeurs, danse, parametre…
+// (chaque POST rend tout). L'écran « Connexions » (lot 4, src/connexions.php) : connexions, connexion_enregistrer
+// {id?, type, nom, url, config, jeton?} (un jeton vide garde l'actuel), connexion_tester {id} (ou {id?, brouillon :
+// la saisie de la fenêtre, rien d'enregistré}), connexion_retirer {id} ; chacune rend sa réponse et la liste, jamais un
+// secret (secret_pose, et ses 4 derniers caractères) ; une saisie refusée : 400 ; la connexion d'un autre : 404.
 define('TR_PDG_SEUL', 1);
 require __DIR__ . '/_amorce.php';
 
@@ -22,12 +26,29 @@ function tr_bo_magasins(): array {
     return $l;
 }
 
+/** Une opération de l'écran « Connexions » : sa réponse, plus la liste (tr_connexions_ecran). Une saisie refusée : 400 ;
+ *  une connexion inconnue (ou d'un autre client) : 404. */
+function tr_bo_connexions(string $op, array $in): never {
+    $id = isset($in['id']) && $in['id'] !== '' && $in['id'] !== null && is_scalar($in['id']) ? (int) $in['id'] : null;
+    try {
+        $r = match ($op) {
+            'connexion_enregistrer' => ['ok' => true, 'id' => tr_connexion_enregistrer_saisie($in)],
+            'connexion_tester' => is_array($in['brouillon'] ?? null) ? tr_connexion_essayer_saisie($in['brouillon'], $id) : tr_connexion_tester((int) $id),
+            'connexion_retirer' => ['ok' => true, 'actions' => tr_connexion_retirer((int) $id)],
+            default => [],
+        };
+    } catch (InvalidArgumentException $e) { tr_erreur($e->getMessage(), $e->getCode() === 404 ? 404 : 400); }
+    tr_json($r + ['connexions' => tr_connexions_ecran()]);
+}
+
 tr_api(function () {
     $in = tr_entree();
     // l'assistant « Bienvenue » (lot 3, Task 8) : sa mise en route, sans le reste de la page
     if (tr_methode() !== 'POST' && ($in['op'] ?? '') === 'bienvenue') tr_json(tr_bienvenue());
+    if (tr_methode() !== 'POST' && ($in['op'] ?? '') === 'connexions') tr_bo_connexions('connexions', $in);
     if (tr_methode() === 'POST') {
         $op = (string) ($in['op'] ?? '');
+        if (in_array($op, ['connexions', 'connexion_enregistrer', 'connexion_tester', 'connexion_retirer'], true)) tr_bo_connexions($op, $in);
         try {
             switch ($op) {
                 case 'pdg': {
@@ -163,6 +184,7 @@ tr_api(function () {
         'danses' => TR_DANSES,
         'parametres' => array_intersect_key($parametres, array_flip(['humour', 'franchise', 'concision', 'autonomie'])),
         'magasins' => tr_a_connexion('cockpit') ? tr_bo_magasins() : [],
+        'connexions' => tr_connexions_ecran(),
         'activite' => tr_tous("SELECT q.id, q.texte, q.statut, q.cree, q.personne_id, p.nom, p.profil FROM ai_tro_questions q
             JOIN ai_tro_personnes p ON p.id = q.personne_id AND p.client_id = q.client_id
             WHERE q.client_id = ? AND q.personne_id > 0 AND p.profil <> 'pdg' ORDER BY q.id DESC LIMIT 40", [tr_client()]),

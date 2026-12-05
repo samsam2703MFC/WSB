@@ -23,7 +23,7 @@ tr_test_serveur(__DIR__ . '/faux_smsapi.php', $ps, $tmp);
 require dirname(__DIR__) . '/src/tout.php';
 // le faux cockpit, par sa connexion (src/connexions.php)
 tr_test_semer_connexions($pk);
-tr_reglage_ecrire('sms.smsapi_cle', 'sms-test-jeton-factice-1234567890', true);
+tr_connexion_poser('smsapi', [], 'sms-test-jeton-factice-1234567890');
 tr_reglage_ecrire('acces.pdg', '+32470000001');
 $fr = tr_personne_ecrire(['nom' => 'Franchisé Waterloo', 'telephone' => '+32470000014', 'profil' => 'franchise', 'magasins' => [['id' => 14, 'nom' => 'Waterloo']], 'actif' => true]);
 $sms = fn() => is_file("$tmp/sms.jsonl") ? array_map(fn($l) => json_decode($l, true), file("$tmp/sms.jsonl", FILE_IGNORE_NEW_LINES)) : [];

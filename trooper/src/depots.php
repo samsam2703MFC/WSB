@@ -1,6 +1,7 @@
 <?php
 // ============================================================================
-//  Trooper — les dépôts : GitHub (jetons dans la roue), une copie locale de
+//  Trooper — les dépôts : GitHub (la connexion github du client : ses jetons, ses comptes,
+//  ses dépôts connus ; src/connexions.php, lot 4), une copie locale de
 //  chaque dépôt (l'archive zip de GitHub, sans images ni node_modules), la
 //  recherche dans le code, l'index des classes et la détection des API.
 //
@@ -17,15 +18,60 @@ const TR_EXT_BINAIRES = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'ico', 'bm
     'exe', 'dll', 'so', 'dylib', 'bin', 'class', 'pyc', 'o', 'a', 'apk', 'ipa', 'keystore', 'jks', 'p12', 'pfx', 'sqlite', 'db', 'heic', 'mpg'];
 const TR_TAILLE_MAX_FICHIER = 600_000;
 
-/** Les dépôts de l'entreprise que Troop connaît sans jeton (28/11/2026, Sam : « relie aussi les autres repos à Troop ») :
- *  ceux du client (réglage depots.connus, lot 2 tâche 7 : [{"nom": "compte/depot", "prive": …}], src/maison.php). Les
- *  publics se lisent sans jeton (API GitHub anonyme) ; les privés attendent un jeton (la roue de Troop). */
-function tr_depots_connus_regles(): array { return tr_maison('depots.connus'); }
+/** La forme des dépôts connus (lot 2, tâche 7 : le réglage depots.connus ; depuis le lot 4, la config « depots » de la
+ *  connexion github) : [{"nom": "compte/depot", "prive": false}], 200 au plus. */
+const TR_DEPOTS_FORME = '[{"nom": "compte/depot", "prive": false}]';
+const TR_DEPOTS_MAX = 200;
 
-/** Les comptes GitHub de ces dépôts (pour l'aide de la page : un jeton par compte). */
-function tr_depots_comptes(): array {
-    return array_values(array_unique(array_map(static fn($d) => explode('/', $d['nom'], 2)[0], tr_depots_connus_regles())));
+/**
+ * Vérifie et normalise les dépôts connus : une liste (tableau PHP) ou son texte JSON. Rend la liste rangée
+ * ([['nom' => 'compte/depot', 'prive' => bool], …]) ; [] pour une valeur vide. InvalidArgumentException : une forme
+ * fausse, avec la forme attendue (comme la maison du client, src/maison.php).
+ */
+function tr_depots_valider(mixed $val): array {
+    $forme = 'depots.connus : une liste JSON est attendue, ' . TR_DEPOTS_FORME;
+    if ($val === null) return [];
+    if (is_string($val)) {
+        if (trim($val) === '') return [];
+        $val = json_decode($val, true);
+        if (!is_array($val)) throw new InvalidArgumentException($forme);
+    }
+    if (!is_array($val) || !array_is_list($val)) throw new InvalidArgumentException($forme);
+    if (count($val) > TR_DEPOTS_MAX) throw new InvalidArgumentException(tr_t('%s : %d entrées au plus', 'depots.connus', TR_DEPOTS_MAX));
+    $out = []; $vus = [];
+    foreach ($val as $i => $e) {
+        $refus = static fn(string $quoi): InvalidArgumentException => new InvalidArgumentException('depots.connus, entrée ' . ($i + 1) . " : $quoi ; forme attendue : " . TR_DEPOTS_FORME);
+        if (!is_array($e)) throw $refus('un objet est attendu');
+        $nom = trim((string) (is_scalar($e['nom'] ?? null) ? $e['nom'] : ''));
+        if (!preg_match('~^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$~', $nom) || str_contains($nom, '..')) throw $refus('nom : compte/depot');
+        $p = $e['prive'] ?? null;
+        if (!in_array($p, [true, false, 0, 1], true)) throw $refus('prive : true ou false');
+        if (isset($vus[strtolower($nom)])) throw $refus("dépôt « $nom » en double");
+        $vus[strtolower($nom)] = true;
+        $out[] = ['nom' => $nom, 'prive' => (bool) $p];
+    }
+    return $out;
 }
+
+/** La connexion github du client courant (null : absente ou retirée). */
+function tr_github(): ?array { return tr_connexion('github'); }
+
+/** Les dépôts de l'entreprise que Troop connaît sans jeton (28/11/2026, Sam : « relie aussi les autres repos à Troop ») :
+ *  ceux de la connexion github du client (sa config « depots »). Les publics se lisent sans jeton (API GitHub
+ *  anonyme) ; les privés attendent un jeton (l'écran Connexions, ou la roue de Troop). */
+function tr_depots_connus_regles(): array { return tr_github()['depots'] ?? []; }
+
+/** Les comptes GitHub du client : ceux de sa connexion github (config « comptes »), puis ceux de ses dépôts connus
+ *  (pour l'aide de la page : un jeton par compte). */
+function tr_depots_comptes(): array {
+    $l = [...(tr_github()['comptes'] ?? []), ...array_map(static fn($d) => explode('/', $d['nom'], 2)[0], tr_depots_connus_regles())];
+    $out = [];
+    foreach ($l as $c) if (!in_array(strtolower($c), array_map('strtolower', $out), true)) $out[] = $c;
+    return $out;
+}
+
+/** L'adresse de l'API GitHub du client : celle de sa connexion github, sinon https://api.github.com. */
+function tr_gh_base(): string { return (string) (tr_github()['url'] ?? TR_GH); }
 
 /** Les dépôts connus que les jetons n'ont pas déjà listés : publics lus sans jeton, privés notés « jeton manquant ». */
 function tr_depots_connus(array $vus): int {
@@ -49,16 +95,16 @@ function tr_depots_connus(array $vus): int {
     return $n;
 }
 
-/** Les jetons GitHub du client (un par compte), ceux de la roue seulement : l'environnement du serveur n'en donne pas
- *  (lot 2, tâche 7 : un jeton de l'environnement serait celui de tous les clients). */
+/** Les jetons GitHub du client (un par compte), ceux de sa connexion github seulement (son secret, séparés par des
+ *  virgules) : l'environnement du serveur n'en donne pas (lot 2, tâche 7 : un jeton de l'environnement serait celui de
+ *  tous les clients). */
 function tr_jetons_github(): array {
-    $j = json_decode((string) tr_reglage('github.jetons', '[]'), true);
-    return array_values(array_filter(array_map('trim', is_array($j) ? $j : []), fn($x) => $x !== ''));
+    return array_values(array_filter(array_map('trim', explode(',', (string) (tr_github()['jeton'] ?? ''))), fn($x) => $x !== ''));
 }
 
 function tr_gh(string $methode, string $chemin, ?array $corps = null, int $jeton = 0, bool $brut = false): array {
     $jetons = tr_jetons_github();
-    $url = str_starts_with($chemin, 'http') ? $chemin : TR_GH . $chemin;
+    $url = str_starts_with($chemin, 'http') ? $chemin : tr_gh_base() . $chemin;
     $h = ['Accept: application/vnd.github+json', 'X-GitHub-Api-Version: 2022-11-28', 'User-Agent: trooper'];
     if (isset($jetons[$jeton])) $h[] = 'Authorization: Bearer ' . $jetons[$jeton];
     if ($corps !== null) $h[] = 'Content-Type: application/json';
@@ -115,7 +161,7 @@ function tr_instantane(array $d): array {
     $zip = tempnam(sys_get_temp_dir(), 'trz');
     $fh = fopen($zip, 'wb');
     $jetons = tr_jetons_github();
-    $ch = curl_init(TR_GH . '/repos/' . $d['nom_complet'] . '/zipball/' . rawurlencode((string) $d['branche']));
+    $ch = curl_init(tr_gh_base() . '/repos/' . $d['nom_complet'] . '/zipball/' . rawurlencode((string) $d['branche']));
     $h = ['User-Agent: trooper', 'Accept: application/vnd.github+json'];
     if (isset($jetons[(int) $d['jeton']])) $h[] = 'Authorization: Bearer ' . $jetons[(int) $d['jeton']];
     curl_setopt_array($ch, tr_curl_vivant() + [CURLOPT_FILE => $fh, CURLOPT_HTTPHEADER => $h, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 900, CURLOPT_CONNECTTIMEOUT => 20]);

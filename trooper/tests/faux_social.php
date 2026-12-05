@@ -20,6 +20,8 @@ if (preg_match('#^/img/[\w/.-]+\.png$#', $p)) {
 }
 header('Content-Type: application/json');
 if (($_SERVER['HTTP_X_TROOPER_JETON'] ?? '') !== (getenv('FAUX_SOCIAL_JETON') ?: 'jeton-trooper-de-test-0123456789abcdef')) { http_response_code(401); echo json_encode(['error' => 'jeton de Trooper']); exit; }
+// L'état du Social (l'essai d'une connexion social, lot 4).
+if ($p === '/state') { echo json_encode(['ok' => true, 'pages' => 4]); exit; }
 // Le Marketing (même faux serveur) : les boutiques et leur logo (Halle en a un, Corbais non), le calendrier des campagnes.
 if ($p === '/catalogue-charter/checks') {
     echo json_encode(['success' => true, 'data' => ['shops' => [['id' => 1, 'erpShopId' => 4, 'name' => 'Halle', 'logoUrl' => 'http://127.0.0.1:' . $_SERVER['SERVER_PORT'] . '/img/logo-halle.png'],

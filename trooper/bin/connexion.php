@@ -1,13 +1,15 @@
 <?php
-// Trooper — les connexions aux applications du groupe, depuis le terminal du serveur (en attendant l'écran des
-// connexions du lot 4). Même configuration que le worker :
-//   TROOPER_CONFIG=/…/config.php php bin/connexion.php ecrire <type> <url> [cle=valeur …]
-//       le jeton de Trooper : UNE ligne sur l'entrée standard (vide = garder le jeton actuel) ; jamais en argument
-//       (il resterait dans l'historique du shell et la liste des processus). La config donnée remplace l'ancienne.
-//       types et réglages : cockpit (url_formation=…), marketing, social (ds_url=…), landing.
+// Trooper — les connexions d'un client, depuis le terminal du serveur (l'exploitant ; le dirigeant a l'écran
+// « Connexions » du back office depuis le lot 4). Même configuration que le worker :
+//   TROOPER_CONFIG=/…/config.php php bin/connexion.php ecrire <type> <url> [cle=valeur …] [nom=…]
+//       le jeton : UNE ligne sur l'entrée standard (vide = garder le jeton actuel, même vers une autre adresse : c'est
+//       l'exploitant) ; jamais en argument (il resterait dans l'historique du shell et la liste des processus). La
+//       config donnée remplace l'ancienne. Types et réglages (TR_CONNEXION_TYPES) : cockpit (url_formation=…),
+//       marketing, social (ds_url=…), landing, github (comptes=a,b ; les jetons séparés par des virgules), smsapi
+//       (expediteur=…, pays=32), manuelle (nom=… obligatoire : une API saisie à la main). tfbuddy : réservé.
 //   TROOPER_CONFIG=/…/config.php php bin/connexion.php liste
-//       type, adresse, réglages, actif (« adresse refusée » si elle n'est plus valable), « jeton : oui / non » : jamais
-//       le jeton ; puis l'adresse de l'ERP du client.
+//       type, nom, adresse, réglages, actif (« adresse refusée » si elle n'est plus valable), « jeton : oui / non » :
+//       jamais le jeton ; puis l'adresse de l'ERP du client.
 //   TROOPER_CONFIG=/…/config.php php bin/connexion.php erp <url>|aucun
 //       l'adresse de l'API de l'ERP du client (réglage erp.url, lot 2 tâche 7 : https://…/api/v1), gardée pour le
 //       protocole TF Buddy (lot 4) ; « aucun » l'efface. Elle ne sert plus à la connexion : depuis le lot 3, on entre
@@ -21,10 +23,11 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require is_file(__DIR__ . '/lib/tout.php') ? __DIR__ . '/lib/tout.php' : dirname(__DIR__) . '/src/tout.php';
 
-$usage = "usage : php bin/connexion.php [--client=<slug>] ecrire <type> <url> [cle=valeur …]   (le jeton sur l'entrée standard)\n"
+$usage = "usage : php bin/connexion.php [--client=<slug>] ecrire <type> <url> [cle=valeur …] [nom=…]   (le jeton sur l'entrée standard)\n"
        . "        php bin/connexion.php [--client=<slug>] liste\n"
        . "        php bin/connexion.php [--client=<slug>] erp <url>|aucun   (l'adresse de l'API de l'ERP du client)\n"
-       . 'types : ' . implode(', ', array_map(fn($t, $k) => $t . ($k ? ' (' . implode(', ', $k) . ')' : ''), array_keys(TR_CONNEXION_TYPES), TR_CONNEXION_TYPES)) . "\n";
+       . 'types : ' . implode(', ', array_map(fn($t) => $t . (TR_CONNEXION_TYPES[$t] ? ' (' . implode(', ', TR_CONNEXION_TYPES[$t]) . ')' : '') . ($t === 'manuelle' ? ' (nom=… obligatoire)' : ''),
+           array_diff(array_keys(TR_CONNEXION_TYPES), TR_CONNEXION_RESERVEES))) . "\n";
 [$argv, $slug] = tr_client_argument($argv);
 $op = (string) ($argv[1] ?? '');
 
@@ -37,20 +40,20 @@ try {
     if ($op === 'ecrire') {
         $type = (string) ($argv[2] ?? ''); $url = (string) ($argv[3] ?? '');
         if ($type === '' || $url === '') { fwrite(STDERR, $usage); exit(2); }
-        $config = [];
+        $config = []; $nom = null;
         foreach (array_slice($argv, 4) as $a) {
             if (!str_contains($a, '=')) { fwrite(STDERR, "réglage illisible : « $a » (cle=valeur)\n"); exit(2); }
             [$k, $v] = explode('=', $a, 2);
-            $config[$k] = $v;
+            if ($k === 'nom') $nom = $v; else $config[$k] = $v;
         }
         $tty = stream_isatty(STDIN);
-        if ($tty) { fwrite(STDERR, "Jeton de Trooper pour « $type » (vide = garder l'actuel) : "); @shell_exec('stty -echo 2>/dev/null'); }
+        if ($tty) { fwrite(STDERR, "Jeton pour « $type » (vide = garder l'actuel) : "); @shell_exec('stty -echo 2>/dev/null'); }
         $l = fgets(STDIN);
         if ($tty) { @shell_exec('stty echo 2>/dev/null'); fwrite(STDERR, "\n"); }
         $jeton = trim($l === false ? '' : $l);
-        tr_connexion_ecrire($type, $url, $config, $jeton === '' ? null : $jeton);
-        $c = tr_connexion($type);
-        echo $chez . "connexion « $type » enregistrée : " . ($c['url'] ?? $url) . ', jeton : ' . (($c['jeton'] ?? '') !== '' ? 'oui' : 'non') . "\n";
+        $c = tr_connexion_ligne(tr_connexion_ecrire($type, $url, $config, $jeton === '' ? null : $jeton, $nom, cleAilleurs: true));
+        $nomme = in_array($type, TR_CONNEXION_PLUSIEURS, true) ? " « {$c['nom']} »" : '';
+        echo $chez . "connexion « $type »$nomme enregistrée : {$c['url']}, jeton : " . ((string) $c['secret'] !== '' ? 'oui' : 'non') . "\n";
     } elseif ($op === 'erp') {
         $url = (string) ($argv[2] ?? '');
         if ($url === '' || count($argv) > 3) { fwrite(STDERR, $usage); exit(2); }
@@ -61,7 +64,7 @@ try {
         echo rtrim($chez, ' :') . "\n";
         if (!$l) echo "aucune connexion\n";
         foreach ($l as $c) {
-            echo $c['type'] . ' · ' . $c['url'] . ($c['config'] ? ' · ' . json_encode($c['config'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : '')
+            echo $c['type'] . (in_array($c['type'], TR_CONNEXION_PLUSIEURS, true) ? " « {$c['nom']} »" : '') . ' · ' . $c['url'] . ($c['config'] ? ' · ' . json_encode($c['config'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : '')
                 . ' · ' . ($c['actif'] ? 'actif' : 'inactif') . ($c['permise'] ? '' : ' (adresse refusée : connexion ignorée)') . ' · jeton : ' . ($c['jeton'] === 'illisible' ? 'non (illisible, à ressaisir)' : $c['jeton']) . "\n";
         }
         try { echo 'erp · ' . tr_erp_base() . "\n"; } catch (TrSansErp $e) { echo "erp · aucune adresse\n"; }

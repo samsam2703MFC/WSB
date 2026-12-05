@@ -4,8 +4,9 @@
 // et le message dit où les poser (bin/plateforme.php, sur le serveur).
 // GET ?op=modeles : relit la liste des modèles disponibles.
 // La maison du client (lot 2, tâche 7 : TR_REGLAGES_MAISON, src/maison.php) : visuel.polices, visuel.sites,
-// visuel.modeles, ecoute.mots_maison, ecoute.sources, depots.connus, en liste JSON (ou son texte) ; leur forme est
-// vérifiée (400 et la forme attendue, rien d'écrit) ; une liste vide les efface. Le fuseau : un nom IANA (Asia/Tokyo, UTC…).
+// visuel.modeles, ecoute.mots_maison, ecoute.sources, et depots.connus (rangé depuis le lot 4 dans la connexion github),
+// en liste JSON (ou son texte) ; leur forme est vérifiée (400 et la forme attendue, rien d'écrit) ; une liste vide les
+// efface. Le fuseau : un nom IANA (Asia/Tokyo, UTC…).
 // Deux ordres sans valeur (leur val n'est pas lue) : ecoute.relire relit tout de suite les mots des sources, github.vider
 // oublie les jetons GitHub du client. Hors la maison et ces deux ordres, les réglages (le fuseau compris) attendent une
 // valeur simple : reçus en liste ou en objet, 400 (rien d'écrit, rien d'effacé).

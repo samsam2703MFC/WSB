@@ -27,7 +27,7 @@ function tr_bienvenue_lire(): array {
 /**
  * Ce qui est branché chez le client courant, en lecture seule et sans aucune clé (rien que oui ou non) : chaque
  * connexion du groupe sous son nom (`cockpit`, `social`, `marketing`, `landing` : TR_CONNEXION_TYPES), le compte SMS
- * du client (sa clé SMSAPI, `sms.smsapi_cle`) et `api`, le nombre des API saisies à la main (« API de votre
+ * du client (le jeton de sa connexion `smsapi`, lot 4) et `api`, le nombre des API saisies à la main (« API de votre
  * système ») : toujours 0 au lot 3, qui n'en a aucune ; le lot 4 y branchera leur compte (relecture, T8-5).
  */
 function tr_bienvenue_connexions(): array {

@@ -438,12 +438,16 @@ const TR_REGLABLES = ['modele.auto' => '/^[01]$/', 'modele.choisi' => '/^claude-
     'voix.robot' => '/^[01](\.\d+)?$/', 'voix.moteur' => '/^(elevenlabs|navigateur)$/',
     'voix.elevenlabs_voix' => '/^[A-Za-z0-9]{8,40}$/', 'voix.elevenlabs_modele' => '/^[a-z0-9_]{3,60}$/', 'mains_libres' => '/^[01]$/',
     'effort.auto' => '/^[01]$/', 'budget.jour' => '/^\d{1,4}(\.\d{1,2})?$/', 'budget.audit' => '/^\d{1,4}(\.\d{1,2})?$/', 'effort' => '/^(low|medium|high|xhigh|max)$/', 'ecoute.moteur' => '/^(scribe|navigateur)$/', 'ecoute.mots' => '/^[^<>]{0,3000}$/u',
-    'sms.expediteur' => '/^[A-Za-z0-9 .\-]{0,11}$/', 'sms.pays' => '/^[1-9]\d{0,3}$/', 'langue' => '/^[a-z]{2}-[A-Z]{2}$/'];
+    'langue' => '/^[a-z]{2}-[A-Z]{2}$/'];
+
+/** Ce que la roue pose dans la connexion smsapi du client (lot 4) : la clé de la roue => celle de la config. */
+const TR_REGLAGES_SMSAPI = ['sms.expediteur' => 'expediteur', 'sms.pays' => 'pays'];
 
 /** Les réglages qui attendent une valeur simple (un texte, un nombre) : tous ceux de la roue, hors la maison du client
- *  (des listes JSON, src/maison.php) et les ordres sans valeur (ecoute.relire, github.vider). */
+ *  (des listes JSON, src/maison.php), les dépôts connus (une liste) et les ordres sans valeur (ecoute.relire,
+ *  github.vider). */
 function tr_reglage_simple(string $cle): bool {
-    return isset(TR_REGLABLES[$cle]) || in_array($cle, ['fuseau', 'sms.smsapi_cle', 'github.jeton'], true) || preg_match('/^api\.\d+\.cle$/', $cle) === 1;
+    return isset(TR_REGLABLES[$cle]) || isset(TR_REGLAGES_SMSAPI[$cle]) || in_array($cle, ['fuseau', 'sms.smsapi_cle', 'github.jeton'], true) || preg_match('/^api\.\d+\.cle$/', $cle) === 1;
 }
 
 /** Les secrets d'un client parmi ce que tr_reglage_client_poser écrit : chiffrés (tr1:), jamais répétés. */
@@ -455,16 +459,25 @@ function tr_reglage_client_secret(string $cle): bool {
  *  fausse aussi (400 ; la maison par tr_maison_valider, le fuseau en IANA), une API inconnue (404), un réglage inconnu
  *  (400, sans répéter son nom) ; rien n'est alors écrit. Une valeur vide efface. $serveur : l'exploitant, sur le serveur ;
  *  lui seul pose erp.url (tr_connexion_url : elle reçoit les mots de passe, jamais par la page). Les refus sont des
- *  InvalidArgumentException, leur code est le code HTTP de la page ; aucun ne contient la valeur d'un secret. */
+ *  InvalidArgumentException, leur code est le code HTTP de la page ; aucun ne contient la valeur d'un secret.
+ *  Depuis le lot 4, le jeton SMSAPI, l'expéditeur et le pays vont dans la connexion smsapi du client, les jetons GitHub
+ *  et les dépôts connus dans sa connexion github (tr_connexion_poser : créée si elle manque) ; la roue les montre
+ *  comme avant. */
 function tr_reglage_client_poser(string $cle, mixed $val, bool $serveur = false): void {
     if (in_array($cle, TR_REGLAGES_PLATEFORME, true))   // la clé Anthropic, la clé admin, le solde, la clé ElevenLabs…
         throw new InvalidArgumentException(tr_t('clé de la plateforme : elle se pose dans la console de l\'exploitant'), 403);
     if ($val !== null && !is_scalar($val) && (tr_reglage_simple($cle) || $serveur))   // une liste ou un objet : refusé, pas lu « Array » ni effacé
         throw new InvalidArgumentException(tr_t('%s : une valeur simple est attendue (un texte ou un nombre), pas une liste ni un objet', $cle));
-    if ($cle === 'sms.smsapi_cle') {             // le jeton SMSAPI (OAuth, permission « sms »)
+    if ($cle === 'sms.smsapi_cle') {             // le jeton SMSAPI (OAuth, permission « sms ») : le secret de la connexion smsapi
         $v = trim((string) $val);
-        if ($v !== '' && !preg_match('/^[A-Za-z0-9_\-.]{20,200}$/', $v)) throw new InvalidArgumentException(tr_t('jeton SMSAPI invalide'));
-        tr_reglage_ecrire('sms.smsapi_cle', $v === '' ? null : $v, true);
+        tr_connexion_poser('smsapi', [], $v === '' ? '' : tr_connexion_secret('smsapi', $v));
+    } elseif (isset(TR_REGLAGES_SMSAPI[$cle])) {   // l'expéditeur, le pays : la config de la connexion smsapi
+        $k = TR_REGLAGES_SMSAPI[$cle];
+        try { $v = tr_connexion_config_valeur('smsapi', $k, (string) $val); }
+        catch (InvalidArgumentException $e) { throw new InvalidArgumentException(tr_t('valeur invalide pour %s', $cle)); }
+        tr_connexion_poser('smsapi', [$k => $v]);
+    } elseif ($cle === 'depots.connus') {        // les dépôts connus : la config « depots » de la connexion github
+        tr_connexion_poser('github', ['depots' => tr_depots_valider($val)]);
     } elseif (isset(TR_REGLAGES_MAISON[$cle])) {   // la maison du client : sa forme vérifiée, puis rangée normalisée
         tr_reglage_ecrire($cle, tr_maison_valider($cle, $val));
     } elseif ($cle === 'fuseau') {               // le fuseau du client : « aujourd'hui », les heures des rapports et des contrôles
@@ -474,14 +487,15 @@ function tr_reglage_client_poser(string $cle, mixed $val, bool $serveur = false)
     } elseif ($cle === 'erp.url' && $serveur) {  // l'adresse de l'API de l'ERP du client (comme bin/connexion.php erp)
         $v = trim((string) $val);
         tr_reglage_ecrire('erp.url', $v === '' ? null : tr_connexion_url($v, "l'adresse de l'ERP"));
-    } elseif ($cle === 'github.jeton') {          // ajoute un jeton (un par compte GitHub)
+    } elseif ($cle === 'github.jeton') {          // ajoute un jeton (un par compte GitHub) aux jetons de la connexion github
         $v = trim((string) $val);
-        if (!preg_match('/^(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}$/', $v)) throw new InvalidArgumentException(tr_t('jeton GitHub invalide (ghp_… ou github_pat_…)'));
-        $j = json_decode((string) tr_reglage('github.jetons', '[]'), true) ?: [];
+        if ($v === '' || str_contains($v, ',')) throw new InvalidArgumentException(tr_t('jeton GitHub invalide (ghp_… ou github_pat_…)'));
+        $v = tr_connexion_secret('github', $v);
+        $j = tr_jetons_github();
         if (!in_array($v, $j, true)) $j[] = $v;
-        tr_reglage_ecrire('github.jetons', json_encode(array_values($j)), true);
-    } elseif ($cle === 'github.vider') {
-        tr_reglage_ecrire('github.jetons', null);
+        tr_connexion_poser('github', [], implode(',', $j));
+    } elseif ($cle === 'github.vider') {          // oublie les jetons ; la connexion et ses dépôts restent
+        if (tr_connexion('github') !== null) tr_connexion_poser('github', [], '');
     } elseif (preg_match('/^api\.(\d+)\.cle$/', $cle, $m)) {
         if (!tr_un('SELECT id FROM ai_tro_api WHERE id = ? AND client_id = ?', [(int) $m[1], tr_client()])) throw new InvalidArgumentException(tr_t('API inconnue'), 404);
         $v = trim((string) $val);

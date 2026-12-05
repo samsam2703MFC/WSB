@@ -172,7 +172,7 @@ tr_client_fixer(1);
 ok('… aucun agent actif ; une deuxième personne : plus seul', $reste($cookiePdgClient2) === ['Aucune connexion', 'Aucun agent actif'], json_encode($reste($cookiePdgClient2), JSON_UNESCAPED_UNICODE));
 ok('… le client 1 n\'en a rien (ses agents, son équipe)', !in_array('Aucun agent actif', $reste($cookiePdg), true) && !in_array('Seul dans l\'équipe', $reste($cookiePdg), true));
 tr_client_fixer($id2);
-tr_reglage_ecrire('sms.smsapi_cle', 'cle-smsapi-factice-du-client-2-0123456789', true);
+tr_connexion_poser('smsapi', [], 'cle-smsapi-factice-du-client-2-0123456789');
 tr_client_fixer(1);
 $avecSms = $bienvenue($cookiePdgClient2);
 ok('une clé SMS : une connexion (plus « Aucune connexion »), dite branchée', !in_array('Aucune connexion', $avecSms['reste'], true)
@@ -236,7 +236,7 @@ $js = $lire('admin/admin.js'); $html = $lire('admin/index.html'); $css = $lire('
 ok('le back office s\'ouvre sur « Que veux-tu faire ? » (en tête du rail, la section par défaut)',
     preg_match('#<nav id="menu"[^>]*>\s*<button data-s="accueil" class="on">Que veux-tu faire \?</button>#', $html) === 1
     && str_contains($js, "(location.hash || '#accueil')") && !str_contains($js, "'#acces'"));
-ok('la bande des postes ne se montre ni à l\'accueil ni dans l\'assistant', str_contains($js, "\$('#bande-postes').hidden = ['theme', 'accueil', 'bienvenue'].includes(section)"));
+ok('la bande des postes ne se montre ni à l\'accueil, ni dans l\'assistant, ni sur les connexions', str_contains($js, "\$('#bande-postes').hidden = ['theme', 'accueil', 'bienvenue', 'connexions'].includes(section)"));
 ok('« Terminer la mise en route » : tant que Bienvenue n\'est pas fini', preg_match("/if \\(!b\\.fini\\)[^\\n]*Terminer la mise en route/", $js) === 1);
 ok('les textes de l\'accueil et de l\'assistant passent par t()', !preg_match('/>(Que veux-tu faire|Reprendre|Suivant|Plus tard|Terminer|Votre équipe|Vos agents|Vos connexions)\b/u', $js));
 // les commentaires du code ne sont pas l'écran (même règle que tests/theme.php)

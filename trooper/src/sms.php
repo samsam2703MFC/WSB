@@ -5,10 +5,12 @@
 //
 //  Troop PRÉPARE un SMS (outil envoyer_sms) ; il ne part qu'après la confirmation
 //  du PDG à l'écran (ai_tro_actions, genre « sms »), comme une pull request.
-//  Jeton : la roue de Troop (Clé API → SMSAPI, réglage secret sms.smsapi_cle du client),
-//  et lui seul (lot 2, tâche 7 : plus de repli dans l'environnement du serveur, qui serait
-//  celui de tous les clients). Jamais renvoyé à la page ni à Claude. Mêmes plateformes et mêmes
-//  codes d'erreur que le client du cockpit (marketing/src/metadonnee.php, MdSms).
+//  Le compte du client : sa connexion smsapi (lot 4, src/connexions.php ; l'écran Connexions, ou
+//  la roue de Troop, Clé API → SMSAPI) : son jeton (le secret), son adresse, son expéditeur et
+//  l'indicatif de son pays (config). Elle seule (lot 2, tâche 7 : plus de repli dans
+//  l'environnement du serveur, qui serait celui de tous les clients). Jamais renvoyé à la page ni
+//  à Claude. Mêmes plateformes et mêmes codes d'erreur que le client du cockpit
+//  (marketing/src/metadonnee.php, MdSms).
 // ============================================================================
 declare(strict_types=1);
 defined('TROOPER') || exit;
@@ -16,13 +18,18 @@ defined('TROOPER') || exit;
 const TR_SMS_PLATEFORMES = ['https://api.smsapi.com', 'https://api.smsapi.pl'];
 const TR_SMS_MAX = 918;   // 6 SMS concaténés
 
-/** [jeton, d'où il vient] : celui du client, ou ['', '']. */
+/** [jeton, d'où il vient] : celui de la connexion smsapi du client, ou ['', '']. La roue le dit « réglage de Troop »,
+ *  comme avant le lot 4. */
 function tr_cle_sms(): array {
-    $v = trim((string) tr_reglage('sms.smsapi_cle', ''));
+    $v = trim((string) (tr_connexion('smsapi')['jeton'] ?? ''));
     return $v !== '' ? [$v, 'réglage de Troop'] : ['', ''];
 }
 
-/** Un numéro en chiffres internationaux (32476123456), ou null. « 0476… » prend l'indicatif du réglage sms.pays (32). */
+/** L'expéditeur des SMS du client (le nom validé chez SMSAPI), '' sans lui : la config de sa connexion smsapi. */
+function tr_sms_expediteur(): string { return (string) (tr_connexion('smsapi')['expediteur'] ?? ''); }
+
+/** Un numéro en chiffres internationaux (32476123456), ou null. « 0476… » prend l'indicatif du pays de la connexion
+ *  smsapi (32 sans lui). */
 function tr_sms_numero(string $brut): ?string {
     $b = trim($brut);
     $plus = str_starts_with($b, '+');
@@ -30,17 +37,19 @@ function tr_sms_numero(string $brut): ?string {
     if ($d === '') return null;
     if (!$plus) {
         if (str_starts_with($d, '00')) $d = substr($d, 2);
-        elseif (str_starts_with($d, '0')) $d = (string) tr_reglage('sms.pays', '32') . substr($d, 1);
+        elseif (str_starts_with($d, '0')) $d = (string) (tr_connexion('smsapi')['pays'] ?? '32') . substr($d, 1);
     }
     return preg_match('/^[1-9]\d{7,14}$/', $d) ? $d : null;
 }
 
-/** Les plateformes à essayer : celle qui a marché la dernière fois d'abord (ou TROOPER_SMSAPI_URL, pour les tests). */
+/** Les plateformes à essayer : l'adresse de la connexion smsapi d'abord, puis celle qui a marché la dernière fois
+ *  (réglage sms.plateforme), puis les deux de SMSAPI (ou TROOPER_SMSAPI_URL seule, pour les tests). */
 function tr_sms_plateformes(): array {
     $f = trim((string) getenv('TROOPER_SMSAPI_URL'));
     if ($f !== '') return [rtrim($f, '/')];
+    $c = (string) (tr_connexion('smsapi')['url'] ?? '');
     $p = (string) tr_reglage('sms.plateforme', '');
-    return array_values(array_unique(array_merge($p !== '' ? [$p] : [], TR_SMS_PLATEFORMES)));
+    return array_values(array_unique(array_merge(array_filter([$c, $p], fn($x) => $x !== ''), TR_SMS_PLATEFORMES)));
 }
 
 function tr_sms_erreur(int $code, $res, string $base): string {
@@ -66,7 +75,7 @@ function tr_sms_envoyer(string $numero, string $message): array {
     if ($to === null) throw new TrRefusApi(tr_t('numéro illisible : %s', $numero), 400, 'sms');
     $message = trim($message);
     if ($message === '' || mb_strlen($message) > TR_SMS_MAX) throw new TrRefusApi(tr_t('message vide ou trop long (%d caractères au plus)', TR_SMS_MAX), 400, 'sms');
-    $exp = trim((string) tr_reglage('sms.expediteur', ''));
+    $exp = trim(tr_sms_expediteur());
     $froms = array_values(array_unique([$exp, '']));
     $dernier = null;
     foreach (tr_sms_plateformes() as $base) {

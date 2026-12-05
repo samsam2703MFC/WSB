@@ -17,21 +17,22 @@ require dirname(__DIR__) . '/src/tout.php';
 ok('la configuration vient de TROOPER_CONFIG', tr_config()['donnees'] === "$tmp/donnees");
 ok('le dossier des clés est <donnees>/cles, en 0700', tr_dossier_cles() === "$tmp/donnees/cles" && (fileperms("$tmp/donnees/cles") & 0777) === 0700);
 
-tr_reglage_ecrire('sms.smsapi_cle', 'cle-tres-secrete-1234', true);
-$brut = (string) tr_val("SELECT val FROM ai_tro_reglages WHERE client_id = ? AND cle = 'sms.smsapi_cle'", [tr_client()]);
+// un réglage secret quelconque (depuis le lot 4, la clé SMSAPI est dans sa connexion, plus un réglage)
+tr_reglage_ecrire('essai.secret', 'cle-tres-secrete-1234', true);
+$brut = (string) tr_val("SELECT val FROM ai_tro_reglages WHERE client_id = ? AND cle = 'essai.secret'", [tr_client()]);
 ok('le secret est chiffré en base', str_starts_with($brut, 'tr1:') && !str_contains($brut, 'tres-secrete'));
-ok('il se relit en clair', tr_reglage('sms.smsapi_cle') === 'cle-tres-secrete-1234');
-ok('la page ne voit que la fin', tr_reglages_publics()['sms.smsapi_cle'] === '••••1234');
+ok('il se relit en clair', tr_reglage('essai.secret') === 'cle-tres-secrete-1234');
+ok('la page ne voit que la fin', tr_reglages_publics()['essai.secret'] === '••••1234');
 ok('la clé maîtresse est en 0600', (fileperms(tr_dossier_cles() . '/maitre.key') & 0777) === 0600);
 ok('la clé maîtresse fait 32 octets', strlen(tr_cle_maitre()) === 32);
 ok('aller-retour du chiffrement', tr_dechiffrer(tr_chiffrer('bonjour')) === 'bonjour' && tr_chiffrer('') === '');
 ok('une valeur abîmée rend vide', tr_dechiffrer('tr1:abc') === '' && tr_dechiffrer('n\'importe quoi') === '');
 file_put_contents(tr_dossier_cles() . '/maitre.key', random_bytes(32));   // une autre clé
 ok('clé changée : vide, pas d\'exception', tr_dechiffrer($brut) === '');
-ok('clé changée : la page voit « clé à ressaisir »', tr_reglages_publics()['sms.smsapi_cle'] === 'clé à ressaisir');
+ok('clé changée : la page voit « clé à ressaisir »', tr_reglages_publics()['essai.secret'] === 'clé à ressaisir');
 file_put_contents(tr_dossier_cles() . '/maitre.key', base64_encode(random_bytes(32)));   // 44 octets : illisible
-$lev = false; try { $pub = tr_reglages_publics(); $r = tr_reglage('sms.smsapi_cle'); } catch (Throwable $e) { $lev = true; }
-ok('clé abîmée (44 octets) : aucune exception, secret vide, à ressaisir', !$lev && $r === '' && $pub['sms.smsapi_cle'] === 'clé à ressaisir');
+$lev = false; try { $pub = tr_reglages_publics(); $r = tr_reglage('essai.secret'); } catch (Throwable $e) { $lev = true; }
+ok('clé abîmée (44 octets) : aucune exception, secret vide, à ressaisir', !$lev && $r === '' && $pub['essai.secret'] === 'clé à ressaisir');
 unlink(tr_dossier_cles() . '/maitre.key');
 ok('clé absente : une lecture ne la crée pas', tr_dechiffrer($brut) === '' && !is_file(tr_dossier_cles() . '/maitre.key'));
 tr_chiffrer('x');

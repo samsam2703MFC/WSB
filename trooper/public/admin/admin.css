@@ -568,3 +568,56 @@ body.en-support .barre { top: 28px; }
 body.en-support .rail, body.en-support .bande-postes { top: 80px; }
 body.en-support .th-apercu { top: 104px; }
 @media (min-width: 901px) { body.en-support .rail { height: calc(100vh - 80px); } }   /* le rail fixe du bureau seulement */
+
+/* « Connexions » (lot 4, Task 1 ; maquettes connexions-1 à 3 validées le 05/12/2026, docs/maquettes/lot4/lot4.css) : le
+   titre et « Ajouter » à droite ; un tableau compact, l'adresse en chasse fixe et son détail dessous, le dernier essai
+   dit par la couleur du texte (vert réussi, rouge refusé, ambre jamais essayé) ; la ligne TF Buddy grisée ; sur un
+   téléphone, une carte par connexion, le libellé à gauche. La fenêtre « Ajouter » : un choix par type, TF Buddy grisé ;
+   « Modifier » : les champs du type, le jeton (vide : on garde l'actuel), le résultat d'un essai en couleur de texte. */
+:root { --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.ok-txt { color: var(--ok); }
+.err-txt { color: var(--alerte); }
+.att-txt { color: var(--attention); }
+.l4-page { max-width: 1040px; }
+.l4-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.l4-tete h1 { font-size: 30px; margin: 0 0 4px; }
+.l4-page > .aide { margin: 0 0 14px; }
+.l4-page .onglets { margin-top: 4px; }
+.l4-tab { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.l4-tab th { text-align: left; font-weight: 500; color: var(--doux); font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--trait); white-space: nowrap; }
+.l4-tab td { padding: 9px 10px; border-bottom: 1px solid var(--trait); vertical-align: middle; overflow-wrap: anywhere; }
+.l4-tab tr:last-child td { border-bottom: 0; }
+.l4-tab td small { display: block; font-size: 12px; color: var(--doux); }
+.l4-tab td.l4-act { text-align: right; white-space: nowrap; width: 1%; }
+.l4-tab td.l4-act .btn + .btn { margin-left: 4px; }
+.l4-tab .adresse { font-family: var(--mono); font-size: 12px; color: var(--texte); }
+.l4-tab tr.l4-gris td { color: var(--doux); background: var(--teinte); }
+.l4-tab tr.l4-gris td b { font-weight: 500; }
+.btn.l4-retirer { color: var(--alerte); }
+.btn.l4-retirer:hover { border-color: var(--alerte); }
+.l4-types { display: flex; flex-direction: column; gap: 6px; }
+.l4-type { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; text-align: left; padding: 11px 14px; border: 1px solid var(--trait2);
+  border-radius: var(--r); background: var(--carte); color: var(--texte); font: inherit; cursor: pointer; }
+.l4-type:hover:not(:disabled) { border-color: var(--texte); background: var(--fond); }
+.l4-type b { font-weight: 600; font-size: 14px; }
+.l4-type small { display: block; grid-column: 1; color: var(--doux); font-size: 12.5px; }
+.l4-type::after { content: '›'; grid-column: 2; grid-row: 1 / span 2; color: var(--doux); font-size: 16px; }
+.l4-type:disabled { opacity: .55; cursor: default; background: var(--teinte); }
+.l4-type:disabled::after { content: none; }
+.bv-pile select, .bv-pile textarea, .bv-pile input[type=email], .bv-pile input[type=password], .bv-pile input[type=url] {
+  width: 100%; padding: 8px 11px; font-size: 14px; font-weight: 400; border: 1px solid var(--trait2); border-radius: var(--r); background: var(--carte); color: var(--texte); }
+.bv-pile textarea { min-height: 72px; line-height: 1.5; resize: vertical; }
+.bv-pile .mono-champ { font-family: var(--mono); font-size: 13px; }
+.l4-essai { margin: 12px 0 0; font-size: 13.5px; }
+@media (max-width: 600px) {
+  .l4-tete h1 { font-size: 26px; }
+  .l4-tab.rwd thead { display: none; }
+  .l4-tab.rwd tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--trait); }
+  .l4-tab.rwd tr:last-child { border-bottom: 0; }
+  .l4-tab.rwd td { display: block; position: relative; border: 0; padding: 3px 0 3px calc(32% + 10px); min-height: 24px; text-align: left; width: auto; }
+  .l4-tab.rwd td::before { content: attr(data-l); position: absolute; left: 0; top: 4px; width: 32%; color: var(--doux); font-size: 12px; line-height: 1.4; }
+  .l4-tab.rwd td:not([data-l]) { padding-left: 0; }
+  .l4-tab.rwd td:not([data-l])::before { content: none; }
+  .l4-tab.rwd td.l4-act { text-align: left; padding-top: 8px; }
+  .l4-tab.rwd tr.l4-gris { padding: 10px 8px; }
+}

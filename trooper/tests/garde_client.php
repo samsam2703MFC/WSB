@@ -256,7 +256,9 @@ ok('plateforme.php client-reglage <slug> fuseau : chez ce client seulement, mêm
 [$c, $o, $e] = $cli('plateforme.php', ['client-reglage', 'client-2', 'erp.url'], "https://erp.client-2.example/api/v1/\n");
 ok('… erp.url : vérifiée par tr_connexion_url et rangée sans la barre finale', $c === 0 && $regl(2, 'erp.url') === 'https://erp.client-2.example/api/v1', "$c $o $e");
 [$c, $o, $e] = $cli('plateforme.php', ['client-reglage', 'client-2', 'sms.smsapi_cle'], "smsapi-jeton-client-2-abcdefghij\n");
-ok('… un secret (SMSAPI) : chiffré, jamais répété', $c === 0 && str_starts_with((string) $regl(2, 'sms.smsapi_cle'), 'tr1:') && !str_contains($o . $e, 'smsapi-jeton'), "$c $o $e");
+$secretSms = fn(): string => (string) tr_val_brut("SELECT secret FROM ai_tro_connexions WHERE client_id = 2 AND type = 'smsapi'");
+ok('… un secret (SMSAPI) : dans la connexion smsapi du client (lot 4), chiffré, jamais répété', $c === 0 && str_starts_with($secretSms(), 'tr1:') && $regl(2, 'sms.smsapi_cle') === null
+    && !str_contains($o . $e, 'smsapi-jeton'), "$c $o $e");
 [$c, $o, $e] = $cli('plateforme.php', ['client-reglage', 'client-2', 'visuel.sites'], "[\"www.client-2.example\"]\n");
 ok('… la maison (visuel.sites) : vérifiée par tr_maison_valider', $c === 0 && json_decode((string) $regl(2, 'visuel.sites'), true) === ['www.client-2.example'], "$c $o $e");
 $refusCli = [];
@@ -279,6 +281,7 @@ ok('… une clé inconnue (sans la répéter), une valeur en argument, un client
 ok('… les autres clients sont inchangés', $photoRegl(1) === $autres1 && $photoRegl(3) === $autres3 && $photoRegl(4) === $autres4);
 // les réglages du client 2 reviennent à ce qu'ils étaient : la suite compte sur eux (son fuseau, son ERP)
 tr_q_brut('DELETE FROM ai_tro_reglages WHERE client_id = 2');
+tr_q_brut("DELETE FROM ai_tro_connexions WHERE client_id = 2 AND type = 'smsapi'");   // posée par client-reglage sms.smsapi_cle
 foreach ($avant2 as $r) tr_inserer_brut('ai_tro_reglages', ['client_id' => 2, 'cle' => $r['cle'], 'val' => $r['val'], 'secret' => $r['secret'], 'maj' => tr_maintenant()]);
 [$c, $o, $e] = $cli('plateforme.php', ['effacer', 'anthropic.cle_admin']);
 ok('plateforme.php effacer <cle> : la clé de la plateforme effacée, sans sa valeur', $c === 0 && $admin !== null && tr_plateforme_reglage('anthropic.cle_admin') === null

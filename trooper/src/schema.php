@@ -96,8 +96,9 @@ const TR_TABLES = [
         si_oui_action VARCHAR(14) NOT NULL DEFAULT 'rien', si_oui_dest VARCHAR(10) NOT NULL DEFAULT 'pdg', si_oui_numero VARCHAR(20) NOT NULL DEFAULT '', si_oui_message VARCHAR(300) NOT NULL DEFAULT '',
         si_non_action VARCHAR(14) NOT NULL DEFAULT 'rien', si_non_dest VARCHAR(10) NOT NULL DEFAULT 'pdg', si_non_numero VARCHAR(20) NOT NULL DEFAULT '', si_non_message VARCHAR(300) NOT NULL DEFAULT '',
         dernier MEDIUMTEXT, dernier_le DATETIME, cree DATETIME, maj DATETIME)",
-    // Les connexions d'un client aux applications (lot 1 du socle, src/connexions.php) : une par type (cockpit, marketing,
-    // social, landing), son adresse, ses réglages et le jeton de Trooper chiffré (tr1:).
+    // Les connexions d'un client (lot 1 du socle, src/connexions.php ; tous les types au lot 4) : une par type (cockpit,
+    // marketing, social, landing, github, smsapi), plusieurs API saisies (manuelle, une par nom) ; son adresse, ses
+    // réglages, son secret chiffré (tr1:) et son dernier essai (essai, TR_COLONNES).
     "CREATE TABLE IF NOT EXISTS ai_tro_connexions (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, type VARCHAR(20) NOT NULL,
         nom VARCHAR(120) NOT NULL DEFAULT '', url VARCHAR(500) NOT NULL, config TEXT, secret TEXT, actif INTEGER NOT NULL DEFAULT 1, maj DATETIME)",
     // Les clients (lot 2 du socle) : l'unité d'isolement, une table de la plateforme (sans client_id).
@@ -177,7 +178,13 @@ const TR_COLONNES = [
     // La session d'un accès support (lot 3, Task 2, décision P6) : le numéro de l'exploitant ; 0 pour une session de la
     // personne elle-même.
     ['ai_tro_sessions', 'support', 'INTEGER NOT NULL DEFAULT 0'],
+    // Le dernier essai d'une connexion (lot 4, Task 1, tr_connexion_tester) : {"ok", "code", "n", "le"} ; NULL, jamais
+    // essayée (ou modifiée depuis).
+    ['ai_tro_connexions', 'essai', 'TEXT'],
 ];
+
+/** Les réglages d'un client qui ont déménagé dans ses connexions au lot 4 (tr_schema_connexions_reglages). */
+const TR_REGLAGES_DEMENAGES = ['github.jetons', 'depots.connus', 'sms.smsapi_cle', 'sms.expediteur', 'sms.pays'];
 
 /** Les colonnes retirées au lot 3 (la connexion par l'ERP) : tr_schema_connexion_sms. */
 const TR_COLONNES_RETIREES = ['ai_tro_personnes' => ['realm', 'erp_id']];
@@ -252,6 +259,7 @@ function tr_schema_a_jour(PDO $pdo): void {
         }
     }
     tr_schema_dirigeants($pdo);
+    tr_schema_connexions_reglages($pdo);
     // Le caractère de départ n'est plus posé ici : chaque client reçoit le sien à sa création (tr_client_creer).
     // La version du schéma est celle de la base : au client 0.
     $now = date('Y-m-d H:i:s');
@@ -384,6 +392,79 @@ function tr_schema_dirigeants(PDO $pdo): void {
         foreach (array_map('intval', $pdo->query('SELECT id FROM ai_tro_clients ORDER BY id')->fetchAll(PDO::FETCH_COLUMN)) as $c) {
             $d = tr_schema_dirigeant($pdo, $c);
             foreach (TR_TABLES_PERSONNE as $t) $pdo->prepare("UPDATE $t SET personne_id = ? WHERE client_id = ? AND personne_id = 0")->execute([$d, $c]);
+        }
+        $mysql ? $pdo->commit() : $pdo->exec('COMMIT');
+    } catch (Throwable $e) {
+        try { $mysql ? ($pdo->inTransaction() && $pdo->rollBack()) : $pdo->exec('ROLLBACK'); } catch (Throwable) { /* déjà annulée : l'erreur d'origine compte */ }
+        throw $e;
+    } finally {
+        if ($mysql) $pdo->query("SELECT RELEASE_LOCK('ai_tro_schema')")->fetchAll();
+    }
+}
+
+/**
+ * Le passage aux connexions GitHub et SMSAPI (lot 4, Task 1), rejouable : chez chaque client, les réglages
+ * TR_REGLAGES_DEMENAGES sont lus une fois, écrits dans sa connexion, puis effacés des réglages. github.jetons (une liste
+ * JSON chiffrée) devient le secret de la connexion github, ses jetons séparés par des virgules (ajoutés à ceux qu'elle
+ * aurait déjà) ; depots.connus, sa config « depots » (si elle n'en a pas) ; la connexion est créée s'il le faut, à
+ * https://api.github.com. sms.smsapi_cle (déjà chiffré) devient le secret de la connexion smsapi si elle n'en a pas ;
+ * sms.expediteur et sms.pays, sa config (si elle ne les a pas) ; créée s'il le faut, à la plateforme qui avait marché
+ * (sms.plateforme, gardé), sinon https://api.smsapi.com. Un client déjà passé n'a plus ces réglages : rien ne change.
+ * SQLite : en une transaction ; MariaDB : sous le verrou nommé du schéma, dans une transaction.
+ */
+function tr_schema_connexions_reglages(PDO $pdo): void {
+    $mysql = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+    if (!$mysql) $pdo->exec('BEGIN IMMEDIATE');
+    elseif ((int) $pdo->query("SELECT GET_LOCK('ai_tro_schema', 60)")->fetchColumn() !== 1) throw new RuntimeException('passage du schéma : verrou occupé');
+    try {
+        if ($mysql) $pdo->beginTransaction();
+        $cles = [...TR_REGLAGES_DEMENAGES, 'sms.plateforme'];
+        $dans = implode(',', array_fill(0, count($cles), '?'));
+        $maintenant = date('Y-m-d H:i:s');
+        $json = fn(array $v): ?string => $v ? json_encode($v, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : null;
+        foreach (array_map('intval', $pdo->query('SELECT id FROM ai_tro_clients ORDER BY id')->fetchAll(PDO::FETCH_COLUMN)) as $c) {
+            $st = $pdo->prepare("SELECT cle, val, secret FROM ai_tro_reglages WHERE client_id = ? AND cle IN ($dans)");
+            $st->execute([$c, ...$cles]);
+            $r = [];
+            foreach ($st->fetchAll() as $l) $r[(string) $l['cle']] = ['val' => (string) $l['val'], 'secret' => (bool) (int) $l['secret']];
+            $st->closeCursor();
+            if (!array_intersect_key($r, array_flip(TR_REGLAGES_DEMENAGES))) continue;
+            $ligne = function (string $type) use ($pdo, $c): ?array {
+                $st = $pdo->prepare('SELECT id, config, secret FROM ai_tro_connexions WHERE client_id = ? AND type = ? ORDER BY id LIMIT 1');
+                $st->execute([$c, $type]);
+                $l = $st->fetch(); $st->closeCursor();
+                return $l === false ? null : $l;
+            };
+            $ecrire = function (string $type, string $nom, string $url, array $cfg, ?string $secret, ?array $l) use ($pdo, $c, $json, $maintenant): void {
+                if ($l !== null) $pdo->prepare('UPDATE ai_tro_connexions SET config = ?, secret = ?, maj = ? WHERE id = ? AND client_id = ?')
+                    ->execute([$json($cfg), $secret, $maintenant, (int) $l['id'], $c]);
+                else $pdo->prepare('INSERT INTO ai_tro_connexions (client_id, type, nom, url, config, secret, actif, maj) VALUES (?, ?, ?, ?, ?, ?, 1, ?)')
+                    ->execute([$c, $type, $nom, $url, $json($cfg), $secret, $maintenant]);
+            };
+            if (isset($r['github.jetons']) || isset($r['depots.connus'])) {
+                $l = $ligne('github');
+                $cfg = $l !== null ? (json_decode((string) $l['config'], true) ?: []) : [];
+                $jetons = $l !== null && (string) $l['secret'] !== '' ? explode(',', tr_dechiffrer((string) $l['secret'])) : [];
+                $anciens = isset($r['github.jetons']) ? json_decode(tr_reglage_valeur($r['github.jetons']['val'], $r['github.jetons']['secret']), true) : [];
+                foreach (is_array($anciens) ? $anciens : [] as $j) $jetons[] = is_string($j) ? $j : '';
+                $jetons = array_values(array_unique(array_filter(array_map('trim', $jetons), fn($x) => $x !== '')));
+                $depots = json_decode($r['depots.connus']['val'] ?? '', true);
+                if (empty($cfg['depots']) && is_array($depots) && $depots) $cfg['depots'] = $depots;
+                $ecrire('github', 'GitHub', 'https://api.github.com', $cfg, $jetons ? tr_chiffrer(implode(',', $jetons)) : null, $l);
+            }
+            if (isset($r['sms.smsapi_cle']) || isset($r['sms.expediteur']) || isset($r['sms.pays'])) {
+                $l = $ligne('smsapi');
+                $cfg = $l !== null ? (json_decode((string) $l['config'], true) ?: []) : [];
+                $secret = $l !== null && (string) $l['secret'] !== '' ? (string) $l['secret'] : null;
+                if ($secret === null && isset($r['sms.smsapi_cle']) && $r['sms.smsapi_cle']['val'] !== '')
+                    $secret = str_starts_with($r['sms.smsapi_cle']['val'], TR_PREFIXE_CHIFFRE) ? $r['sms.smsapi_cle']['val'] : tr_chiffrer($r['sms.smsapi_cle']['val']);
+                foreach (['sms.expediteur' => 'expediteur', 'sms.pays' => 'pays'] as $cle => $k)
+                    if (!isset($cfg[$k]) && trim($r[$cle]['val'] ?? '') !== '') $cfg[$k] = trim($r[$cle]['val']);
+                $plateforme = rtrim($r['sms.plateforme']['val'] ?? '', '/');
+                $ecrire('smsapi', 'SMSAPI', preg_match('~^https://[A-Za-z0-9.-]+$~', $plateforme) ? $plateforme : 'https://api.smsapi.com', $cfg, $secret, $l);
+            }
+            $d = implode(',', array_fill(0, count(TR_REGLAGES_DEMENAGES), '?'));
+            $pdo->prepare("DELETE FROM ai_tro_reglages WHERE client_id = ? AND cle IN ($d)")->execute([$c, ...TR_REGLAGES_DEMENAGES]);
         }
         $mysql ? $pdo->commit() : $pdo->exec('COMMIT');
     } catch (Throwable $e) {

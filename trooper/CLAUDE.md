@@ -14,7 +14,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   par `declare(strict_types=1);` puis `defined('TROOPER') || exit;` (R18).
 - `bin/worker.php` : un sous-agent, dans son propre processus (lancé par l'ordonnanceur de `src/missions.php`).
 - `tests/` : des scripts PHP autonomes (faux serveurs sur 127.0.0.1, SQLite), à lancer depuis ce dossier :
-  `php tests/e2e_trooper.php`, `acces`, `bienvenue`, `budget`, `connexion_sms`, `console`, `controles_auto`, `cron`, `e2e_connexions`, `garde_client`,
+  `php tests/e2e_trooper.php`, `acces`, `bienvenue`, `budget`, `connexion_sms`, `connexions_ecran`, `console`, `controles_auto`, `cron`, `e2e_connexions`, `garde_client`,
   `isolement`, `jauges`, `langues`,
   `maison_hors_code`, `messages_personne`, `parcours`, `postes_formation`, `rapports`, `reparation_historique`,
   `requetes_client`, `sans_cockpit`, `schema_clients`, `secrets`, `theme`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'`
@@ -244,11 +244,47 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   argument), `php bin/connexion.php liste` (jamais le jeton). Retirées : `TROOPER_COCKPIT_URL`, `TROOPER_COCKPIT_CHEMIN`,
   `TROOPER_MARKETING_URL`, `TROOPER_MARKETING_JETON_FICHIER`, `TROOPER_LANDING_URL`, `TROOPER_SOCIAL_URL`,
   `TROOPER_SOCIAL_JETON`, `TROOPER_DS_URL`, le fichier `service-token`, le jeton `erp_jeton_service`.
+- **Tous les types de connexion et l'écran « Connexions » (lot 4 du socle, Task 1, 05/12/2026 ; maquettes
+  `docs/maquettes/lot4/connexions-1` à `3`, validées par le PDG le 05/12/2026 ; captures `docs/captures/lot4/`)** :
+  `TR_CONNEXION_TYPES` complet : le groupe (`cockpit` + `url_formation`, `marketing`, `social` + `ds_url`, `landing`),
+  `github` (`comptes`, `depots` : la forme `depots.connus` du lot 2, `tr_depots_valider` ; ses jetons dans le secret,
+  séparés par des virgules ; adresse par défaut `https://api.github.com`, jeton facultatif), `smsapi` (`expediteur`,
+  `pays` ; le jeton dans le secret ; par défaut `https://api.smsapi.com`), `manuelle` (plusieurs par client, chacune son
+  nom : index unique `(client_id, type, nom)` ; la Task 3 les remplit), `tfbuddy` (réservé, `TR_CONNEXION_RESERVEES` :
+  jamais enregistrable, 400 « Arrive avec le protocole TF Buddy »). Une seule connexion des autres types. Le secret
+  gardé (jeton vide) ne suit pas une adresse vers un autre serveur (schéma, hôte et port) : 400, la clé est à
+  ressaisir ; un essai d'une saisie vers un autre serveur part sans elle (seul `bin/connexion.php`, l'exploitant, l'y
+  laisse suivre). `tr_connexion_tester($id)` → `['ok', 'message']` : cockpit `GET /stores`, Marketing `GET /session` (refusé :
+  pas une erreur) puis `/catalogue-charter/checks`, Social `GET /state`, Landing `lp_api.php?r=all`, GitHub `GET /user` par jeton (sans
+  jeton `/rate_limit`), SMSAPI `GET /profile` (sans clé : « aucune clé »), manuelle « rien à essayer sans paramètre »
+  (Task 3) ; le dernier essai est gardé (colonne `essai`, JSON `{ok, code, le}`) et dit dans la langue de qui regarde
+  (`tr_connexion_essai_message`). Ops du back office (`api/admin.php`, le dirigeant seul ; l'accès support en lecture) :
+  `connexions`, `connexion_enregistrer {id?, type, nom, url, config, jeton?}` (jeton vide = garder l'actuel),
+  `connexion_tester {id}` (ou `{id?, brouillon}` : la saisie de la fenêtre, rien d'enregistré), `connexion_retirer {id}`
+  (`actif = 0`, secret et dernier essai effacés, la config reste ; les actions en attente de ses genres,
+  `TR_ACTIONS_CONNEXION` : `sms` → `smsapi`, `pull_request` → `github`, `facebook` → `social`, `formation` → `cockpit`,
+  passent en échec « connexion retirée », et une question qui n'attend plus rien est répondue). Une saisie refusée :
+  400 ; la connexion d'un autre client : 404. Jamais un secret dans une réponse : `secret_pose` et la fin
+  (`tr_connexions_ecran`). Les réglages `github.jetons`, `depots.connus`, `sms.smsapi_cle`, `sms.expediteur`,
+  `sms.pays` ont quitté les réglages (`TR_REGLAGES_DEMENAGES`, passage de schéma 15, `tr_schema_connexions_reglages` :
+  lus une fois, écrits dans la connexion, effacés) ; la roue de l'appli (`tr_reglage_client_poser`, `bin/plateforme.php
+  client-reglage`) montre la même chose et écrit dans la connexion, créée s'il le faut (`tr_connexion_poser`). Leurs
+  lecteurs suivent : `tr_jetons_github`, `tr_depots_connus_regles`, `tr_gh_base`, `tr_cle_sms`, `tr_sms_expediteur`,
+  `tr_sms_numero`, `tr_sms_plateformes` (l'adresse de la connexion d'abord). L'écran (`admin.js`, `CX`) : rail → Troop
+  → Connexions (et « Les réglages » de l'accueil), sans bande des postes ; un tableau compact (Type, Nom, Adresse en
+  chasse fixe et son détail, Dernier essai en couleur de texte, Tester / Modifier / Retirer), la ligne TF Buddy grisée ;
+  « Ajouter » n'offre que ce qui manque : Marketing, Social et Landing seulement avec un cockpit (PDG-2), jamais le
+  cockpit, puis GitHub et SMS, TF Buddy grisé, et la note de ce qui est déjà branché ; « Modifier » : les champs du
+  type, le jeton (« l'actuel finit par ••••1234 », vide : on garde l'actuel), Tester (la saisie) et Enregistrer. Les
+  points d'entrée des Tasks 3 et 5 : `CX.premiers` (« Une API », « Compte mail »), `CX.onglets` (« Vues dans vos
+  dépôts » ; la barre ne paraît qu'à deux onglets), `CX.noms`, `CX.details`. Test : `php tests/connexions_ecran.php`
+  (ports 18903 à 18905).
 - **La maison du client (lot 2 du socle, tâche 7, 04/12/2026 : « la maison sort du code »)** : ce qui était écrit dans
   le code pour le client 1 est un réglage du client, en JSON, vérifié et normalisé par `src/maison.php`
   (`TR_REGLAGES_MAISON`, `tr_maison_valider`, lu par `tr_maison` : absent, vide ou illisible = `[]`) : `visuel.polices`
   (fichiers dans `tr_donnees('polices')`), `visuel.sites`, `visuel.modeles` (`<nom>.svg` dans `tr_donnees('modeles')`),
-  `ecoute.mots_maison`, `ecoute.sources` (connexion `cockpit` seulement), `depots.connus`. Posés par
+  `ecoute.mots_maison`, `ecoute.sources` (connexion `cockpit` seulement) ; `depots.connus` l'a quittée au lot 4 (la
+  config `depots` de la connexion `github`). Posés par
   `public/api/reglages.php` ou `php bin/plateforme.php client-reglage <slug> <cle>` (une forme fausse : 400 avec la
   forme attendue ; un réglage simple, comme le fuseau, reçu en liste ou en objet : 400, rien d'effacé). Un fichier de
   `visuel.polices` absent de `tr_donnees('polices')` est nommé par le design system et l'essai
@@ -283,8 +319,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   de Trooper jamais renvoyé à Claude ; `/session`, `keys`, `variables`, `print`, `generate`, `export` fermés) et `landing_lire` (GET par la
   connexion `landing`, `lp_api.php?r=…`, routes publiques de contenu). Leur code :
   les dépôts `marketing` et `landing`, lus par GitHub comme les autres (jetons).
-- **Tous les dépôts de l'entreprise** (28/11/2026, Sam : « relie aussi les autres repos à Troop ») : le réglage du client
-  `depots.connus` (lot 2, tâche 7 ; `tr_depots_connus_regles`, `src/depots.php`) les liste ; sans lui, aucun. Les
+- **Tous les dépôts de l'entreprise** (28/11/2026, Sam : « relie aussi les autres repos à Troop ») : la config `depots` de
+  la connexion `github` du client (depuis le lot 4 ; avant, le réglage `depots.connus` ; `tr_depots_connus_regles`,
+  `src/depots.php`) les liste ; sans elle, aucun. Les
   publics se lisent SANS jeton (API GitHub anonyme, 60 requêtes/heure) ; les privés attendent un jeton. À la première
   ouverture de Troop sans aucun dépôt connu, une synchronisation part seule (une fois ; `TROOPER_SANS_SYNCHRO_AUTO`
   pour l'empêcher).
@@ -312,9 +349,11 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   la page ; le contexte le donne quand le PDG salue. `api/salut.php` et `worker.php salut` n'existent plus.
 - **Les SMS par SMSAPI** (28/11/2026, Sam : « rajoute la possibilité d'envoyer des SMS via SMSAPI ») : `src/sms.php`.
   L'outil `envoyer_sms` PRÉPARE un SMS (`ai_tro_actions`, genre `sms`) ; il ne part qu'après la confirmation du PDG à
-  l'écran (`questions.php`, op confirmer). Jeton : roue → Clé API → SMSAPI (réglage secret `sms.smsapi_cle`), au client
-  seulement, sans repli sur l'environnement (lot 2, tâche 7). Plateformes .com puis .pl (celle qui marche est retenue,
-  `sms.plateforme`), expéditeur `sms.expediteur` (refusé → reparti sans), indicatif par défaut `sms.pays` (32). Le
+  l'écran (`questions.php`, op confirmer). Jeton : la connexion `smsapi` du client (écran Connexions, ou roue → Clé API
+  → SMSAPI, qui y écrit ; avant le lot 4, le réglage `sms.smsapi_cle`), au client seulement, sans repli sur
+  l'environnement (lot 2, tâche 7). Plateformes : l'adresse de la connexion, puis .com et .pl (celle qui marche est
+  retenue, `sms.plateforme`), expéditeur `expediteur` de la connexion (refusé → reparti sans), indicatif par défaut
+  `pays` de la connexion (32). Le
   budget du mois du client atteint : refusé avant SMSAPI (402) ; partis avec son jeton, ils ne se comptent pas dans sa
   consommation (lot 3).
   Test : faux SMSAPI `tests/faux_smsapi.php`.
@@ -1184,8 +1223,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   après les outils de Troop). `tr_messages_paires_serveur` lit les paires sur toute la conversation et retire un bloc
   lancé par un code absent. Le faux serveur applique la même règle.
 
-- **GitHub** : les jetons se collent dans la roue de Troop du client (Dépôts et API ; réglage secret `github.jetons`,
-  un par compte, `tr_jetons_github`, `src/depots.php`), sans repli sur l'environnement (lot 2, tâche 7).
+- **GitHub** : les jetons sont le secret de la connexion `github` du client (écran Connexions, ou la roue de Troop :
+  Dépôts et API, qui y écrit ; avant le lot 4, le réglage secret `github.jetons`), un par compte, séparés par des
+  virgules (`tr_jetons_github`, `src/depots.php`), sans repli sur l'environnement (lot 2, tâche 7).
 - **Où tourne Troop** (04/12/2026, lot 1 du socle) : ce socle tourne dans son propre conteneur (`trooper-web`) sur le
   serveur WSB, derrière son Traefik, à la racine de son domaine (`TROOPER_DOMAINE`), mis en ligne par `wsm trooper`.
   Le Troop de consultant_BO (`/trooper/` du serveur du cockpit, 185.180.206.46) sert encore le PDG jusqu'au lot 5 ; il
