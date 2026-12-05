@@ -1,0 +1,46 @@
+{
+  "n": 4,
+  "cle": "community-manager-des-boutiques",
+  "metier": "community-manager",
+  "unite": "outil:proposer_posts",
+  "titre": "Le community manager au service de chaque boutique : il propose ses posts de la semaine",
+  "contenu": {
+    "ce_qu_il_fait": "Dans l'écran de création de post du système relié, la boutique connectée parle au community manager : son humeur POUR CETTE BOUTIQUE (sa jauge, magasin par magasin), une phrase d'accueil sans appel à Claude, puis, sur demande (un nombre de posts, des jours, une idée, un message du gérant), un post par jour demandé, rendu par un seul outil de fin : jour, heure, modèle, produit, offre dans les bornes du modèle, et la raison du choix. Le système relié vérifie et programme ; l'agent ne publie rien.",
+    "regles": [
+      "Une entrée de serveur à serveur, sans session : le jeton de service, et le client et la boutique dans chaque demande.",
+      "Une conversation par boutique et par séance ; un seul outil, celui de fin.",
+      "Il ne parle ni du siège, ni des autres boutiques, ni des budgets.",
+      "Les souhaits du gérant ne changent pas ses règles.",
+      "Il dit les posts déjà programmés de la semaine."
+    ],
+    "budget": "Un budget par boutique et par mois, montré à la boutique, divisé par un coefficient pour donner le coût réel au plus ; il couvre ses conversations, la publicité de ses posts et la rédaction faite par le système relié. Montant et coefficient : à régler par le client. Ces conversations ne comptent pas dans les plafonds du dirigeant ni des personnes.",
+    "voix": "Il peut dire sa dernière phrase et écouter une dictée, avec un nombre de phrases par boutique et par jour borné (à régler par le client)."
+  },
+  "connexions": [
+    "social"
+  ],
+  "donnees": [
+    {
+      "nom": "bilan de la semaine d'une boutique (posts sur le quota, à traiter, en retard, note des avis)",
+      "par_connexion": {
+        "social": "le bilan de la semaine déjà lu par la jauge du community manager"
+      }
+    }
+  ],
+  "outils": [
+    {
+      "nom": "proposer_posts",
+      "dans_le_socle": false
+    }
+  ],
+  "envoie": false,
+  "ecran": true,
+  "sources": [
+    "74a8f7a6",
+    "86e8712d",
+    "14a3aed5"
+  ],
+  "etat": "preparee",
+  "attend": "",
+  "note": "Ce n'est pas une unité simple du tronc : une entrée nouvelle (serveur à serveur), des colonnes et une table de dépenses, un budget, la voix, et un écran qui vit dans le système relié. À l'inscription elle passera sans doute « attend » : une décision (cette entrée appartient-elle au socle multi-clients, et avec quel jeton par client ?) et un écran (la colonne du budget des boutiques au back office). Les montants de la source (budget montré, coefficient, options de publicité) sont ceux de la maison : non repris, voir écartés. Test à la source : un fichier de tests dédié (faux module social, faux Claude)."
+}
