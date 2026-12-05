@@ -343,15 +343,21 @@ function tr_cron_fin(int $c, array $sorties, ?string $dite, string $detail = '')
 }
 
 /** Le client d'un sous-agent (worker.php <mission>) : celui de sa mission, lu sans garde puis fixé. Une mission sans
- *  client (0), ou dont le client est absent ou suspendu, passe en erreur : jamais un client par défaut. Une panne de la
- *  base se dit « base de données indisponible » dans la mission, jamais le texte de PDO (au journal du serveur seulement). */
+ *  client (0), ou dont le client est absent, passe en erreur : jamais un client par défaut. Un client suspendu (la
+ *  console, pendant que le worker démarrait) : la mission s'arrête, comme celles que la suspension arrête, et le dit
+ *  dans la langue du client (registre 95, A4 : elle finissait en erreur). Une panne de la base se dit « base de données
+ *  indisponible » dans la mission, jamais le texte de PDO (au journal du serveur seulement). */
 function tr_worker_client(int $id): bool {
-    try { tr_client_fixer((int) tr_val_brut('SELECT client_id FROM ai_tro_missions WHERE id = ?', [$id])); return true; }
+    $client = 0;
+    try { $client = (int) tr_val_brut('SELECT client_id FROM ai_tro_missions WHERE id = ?', [$id]); tr_client_fixer($client); return true; }
     catch (TrClientRefuse $e) { $erreur = $e->getMessage(); }
     catch (RuntimeException $e) { $erreur = 'base de données indisponible'; }   // PDOException, configuration : la base
     error_log("trooper worker #$id : " . tr_sans_secret($e->getMessage()));
     try {
-        tr_q_brut("UPDATE ai_tro_missions SET statut = 'erreur', erreur = ?, etape = '', maj = ? WHERE id = ? AND statut NOT IN ('fini', 'erreur', 'arrete')",
+        $suspendu = $e instanceof TrClientRefuse && $client > 0 && (string) tr_val('SELECT statut FROM ai_tro_clients WHERE id = ?', [$client]) === 'suspendu';
+        if ($suspendu) tr_q_brut("UPDATE ai_tro_missions SET statut = 'arrete', erreur = ?, etape = '', maj = ? WHERE id = ? AND statut NOT IN ('fini', 'erreur', 'arrete')",
+            [tr_client_suspendu_texte($client), tr_maintenant(), $id]);
+        else tr_q_brut("UPDATE ai_tro_missions SET statut = 'erreur', erreur = ?, etape = '', maj = ? WHERE id = ? AND statut NOT IN ('fini', 'erreur', 'arrete')",
             [$erreur, tr_maintenant(), $id]);
     } catch (RuntimeException $e) { error_log("trooper worker #$id : la mission n'a pas pu passer en erreur (base de données indisponible)"); }
     return false;
@@ -548,7 +554,8 @@ function tr_mission_arreter(int $id, string $pourquoi = ''): void {
 function tr_missions_arreter_client(int $client): int {
     $vivantes = "client_id = ? AND statut NOT IN ('fini','erreur','arrete')";
     $questions = array_map('intval', array_column(tr_tous("SELECT DISTINCT question_id FROM ai_tro_missions WHERE $vivantes AND question_id IS NOT NULL", [$client]), 'question_id'));
-    $n = tr_q("UPDATE ai_tro_missions SET statut = 'arrete', etape = '', erreur = ?, maj = ? WHERE $vivantes", ['client suspendu', tr_maintenant(), $client])->rowCount();
+    // le message dans la langue du client (A9) : il se lit dans Questions
+    $n = tr_q("UPDATE ai_tro_missions SET statut = 'arrete', etape = '', erreur = ?, maj = ? WHERE $vivantes", [tr_client_suspendu_texte($client), tr_maintenant(), $client])->rowCount();
     foreach ($questions as $q) tr_q("UPDATE ai_tro_questions SET statut = 'arrete', maj = ? WHERE id = ? AND client_id = ?", [tr_maintenant(), $q, $client]);
     return $n;
 }

@@ -90,7 +90,8 @@ $dernierCode = function (string $tel) use ($sms): string {
     $l = array_values(array_filter($sms(), fn($s) => ($s['to'] ?? '') === $tel));
     return $l && preg_match('/\b(\d{6})\b/', (string) end($l)['message'], $m) ? $m[1] : '';
 };
-/** Le temps passe pour les freins (ils comptent depuis le début de leur fenêtre). */
+/** Le temps passe pour les freins (ils comptent depuis le début de leur fenêtre). 86401 : un jour plus tard, toutes les
+ *  fenêtres closes (le plafond du jour d'un numéro compris, A2) ; chaque partie repart de freins neufs. */
 $freinsVieillir = fn(int $s) => tr_q_brut('UPDATE ai_tro_sms_freins SET debut = debut - ?', [$s]);
 /** Se connecter de bout en bout : le code, le SMS, la vérification, le choix du compte s'il y en a plusieurs. Rend le
  *  client de la session ouverte et son cookie ; le cookie va aussi dans $dernierCookie. */
@@ -168,11 +169,11 @@ $verifierApres = function (int $s) use ($post, $dernierCode): ?bool {
     return $c === '' ? null : isset($post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '+32470000001', 'code' => $c])[1]['comptes']);
 };
 ok('expiré après 300 s', $verifierApres(301) === false);
-$freinsVieillir(3601);
+$freinsVieillir(86401);
 ok('… encore bon à 290 s', $verifierApres(290) === true);
 
 echo "Les freins\n";
-$freinsVieillir(3601);
+$freinsVieillir(86401);
 $avant = count($sms());
 for ($i = 0; $i < 4; $i++) $r4 = $post('/api/connexion.php', ['op' => 'code', 'telephone' => '+32470000001'], '', '192.0.2.40');
 ok('4e envoi en 15 min vers un numéro, d\'une même adresse : freiné', count($sms()) === 3 + $avant);
@@ -182,7 +183,7 @@ ok('… d\'une autre adresse, il part (T1-7 : 3 par numéro et par adresse)', co
 $freinsVieillir(901);
 $post('/api/connexion.php', ['op' => 'code', 'telephone' => '+32470000001'], '', '192.0.2.40');
 ok('… un quart d\'heure plus tard, il repart de la première', count($sms()) === 5 + $avant);
-$freinsVieillir(3601);
+$freinsVieillir(86401);
 $avant = count($sms());
 for ($i = 0; $i < 20; $i++) $post('/api/connexion.php', ['op' => 'code', 'telephone' => sprintf('0470 00 01 %02d', $i)], '', '192.0.2.77');   // inconnus
 $post('/api/connexion.php', ['op' => 'code', 'telephone' => '+32470000002'], '', '192.0.2.77');
@@ -216,7 +217,7 @@ $avecUnSeulClient = function (callable $f) use ($tmp, $pu, &$site) {
 ok('un seul client et pas de session : 401 aussi', $avecUnSeulClient(fn() => $get('/api/etat.php', '')[0]) === 401);
 
 echo "L2-R28 : un client ne bloque ni ne sonde la connexion d'un autre\n";
-$freinsVieillir(3601);
+$freinsVieillir(86401);
 $cookiePdgB = $connecterEtChoisir('+32 470 00 00 22', $idB)['cookie'];
 $cookiePdgC = $connecterEtChoisir('0470 00 00 33', $idC)['cookie'];
 ok('un seul compte : la session s\'ouvre dès le code (le dirigeant de B, celui de C)', ($get('/api/connexion.php', $cookiePdgB)[1]['client']['id'] ?? 0) === $idB
@@ -263,7 +264,7 @@ $mauvais = ['//evil.example', '//evil.example/admin/', '/\\evil.example', '/\\/e
 ok('un chemin de ce site est gardé tel quel', array_map('tr_chemin_retour', $bons) === $bons);
 ok('« // », « /\\ », un schéma, un espace ou un caractère de contrôle, un chemin relatif, trop long : rien',
     array_filter(array_map('tr_chemin_retour', $mauvais)) === [], json_encode(array_filter(array_combine($mauvais, array_map('tr_chemin_retour', $mauvais)))));
-$freinsVieillir(3601);
+$freinsVieillir(86401);
 $verifierRetour = function (string $retour) use ($post, $dernierCode): array {
     $post('/api/connexion.php', ['op' => 'code', 'telephone' => '+32470000002']);
     return $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => '+32470000002', 'code' => $dernierCode('32470000002'), 'retour' => $retour]);
@@ -303,7 +304,7 @@ $poserCode = function (string $tel, string $code): void {
     tr_inserer_brut('ai_tro_sms_codes', ['telephone' => $tel, 'but' => 'connexion', 'empreinte' => tr_sms_empreinte('connexion', $tel, $code),
         'essais' => 0, 'expire' => time() + 300, 'ip' => '', 'cree' => tr_maintenant()]);
 };
-$freinsVieillir(3601);
+$freinsVieillir(86401);
 $poserCode('32470000002', '123456');
 $r = $enParallele(30, "echo tr_sms_code_verifier('connexion', '32470000002', '000000', '198.51.100.' . (\$i + 1)) ? 'oui' : 'non';");
 $essais = (int) tr_val_brut("SELECT essais FROM ai_tro_sms_codes WHERE telephone = '32470000002' AND but = 'connexion'");
@@ -321,7 +322,7 @@ echo "Personne ne bloque la connexion d'un autre (T1-7, L2-R28)\n";
 // B, d'une autre adresse, épuise ses envois et ses essais sur le numéro de A : A, de son adresse, reçoit son code et
 // entre. 3 envois par numéro et par adresse en 15 min, 10 par numéro en une heure (toutes adresses), 20 essais faux de
 // verifier par adresse en une heure ; une IPv6 compte par son /64.
-$freinsVieillir(3601);
+$freinsVieillir(86401);
 [$telA, $chA, $ipA, $ipB] = ['+32470000002', '32470000002', '192.0.2.10', '192.0.2.66'];
 $avant = count($sms());
 for ($i = 0; $i < 5; $i++) $post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], '', $ipB);
@@ -340,18 +341,18 @@ $rB = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => $telA, 'co
 $rA = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => $telA, 'code' => $codeA], '', $ipA);
 ok('verifier freiné par adresse : après 20 essais faux, même le bon code est refusé de cette adresse', $rB[0] === 401 && !isset($rB[2]['troop_s']), (string) $rB[0]);
 ok('… et passe d\'une autre adresse (le refus n\'a pas usé le code)', $rA[0] === 200 && isset($rA[2]['troop_s']), (string) $rA[0]);
-$freinsVieillir(3601);
+$freinsVieillir(86401);
 $avant = count($sms());
 foreach (['192.0.2.101', '192.0.2.102', '192.0.2.103', '192.0.2.104'] as $ip) for ($i = 0; $i < 3; $i++) $post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], '', $ip);
 ok('plafond par numéro : 12 demandes de 4 adresses en une heure, 10 SMS', count($sms()) === $avant + 10, (string) (count($sms()) - $avant));
 ok('une IPv6 compte par son /64, une IPv4 telle quelle (même écrite en IPv6)', tr_ip_frein('2001:db8:1:2::1') === tr_ip_frein('2001:db8:1:2:ffff:aaaa::9')
     && tr_ip_frein('2001:db8:1:2::1') !== tr_ip_frein('2001:db8:1:3::1') && tr_ip_frein('192.0.2.5') === '192.0.2.5' && tr_ip_frein('::ffff:192.0.2.5') === '192.0.2.5');
-$freinsVieillir(3601);
+$freinsVieillir(86401);
 $avant = count($sms());
 foreach (['2001:db8:1:2::1', '2001:db8:1:2::1', '2001:db8:1:2:ffff::9', '2001:db8:1:2:ffff::9'] as $ip) $post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], '', $ip);
 $post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], '', '2001:db8:1:3::1');
 ok('… quatre demandes d\'un même /64 : 3 SMS ; d\'un autre /64 : il part', count($sms()) === $avant + 4, (string) (count($sms()) - $avant));
-$freinsVieillir(3601);
+$freinsVieillir(86401);
 $post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], '', $ipA);   // un code en cours pour A
 $duree = function (string $tel) use ($post): float {
     $t = microtime(true);
@@ -370,7 +371,7 @@ echo "Le cookie d'appareil (T1-9)\n";
 // Quatre adresses épuisent les 10 SMS de l'heure d'un numéro : le navigateur où sa personne est déjà entrée (cookie
 // troop_a, signé par la clé maîtresse, lié au numéro) n'est pas compté dans ce plafond ; il garde les autres freins, et
 // ne donne aucun accès sans le code.
-$freinsVieillir(3601);
+$freinsVieillir(86401);
 $post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], '', $ipA);
 $entree = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => $telA, 'code' => $dernierCode($chA)], '', $ipA);
 $appareil = (string) ($entree[2]['troop_a'] ?? '');
@@ -382,7 +383,7 @@ ok('… pour un an, httponly, SameSite=Lax', preg_match('/Max-Age=(\d+)/i', $lig
 $sansCode = $post('/api/connexion.php', ['op' => 'verifier', 'telephone' => $telA, 'code' => '000000'], 'troop_a=' . $appareil, '192.0.2.150');
 ok('le cookie seul ne donne aucun accès : sans session (GET), un code faux reste refusé', ($get('/api/connexion.php', 'troop_a=' . $appareil)[1]['connecte'] ?? null) === false
     && $sansCode[0] === 401 && !isset($sansCode[2]['troop_s']));
-$freinsVieillir(3601);
+$freinsVieillir(86401);
 $avant = count($sms());
 foreach (['192.0.2.111', '192.0.2.112', '192.0.2.113', '192.0.2.114'] as $ip) for ($i = 0; $i < 3; $i++) $post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], '', $ip);
 ok('quatre adresses épuisent le plafond du numéro (10 SMS)', count($sms()) === $avant + 10, (string) (count($sms()) - $avant));
@@ -409,6 +410,44 @@ curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode(
 curl_exec($ch); curl_close($ch);
 $https = (string) current(array_filter($lignes, fn($l) => stripos($l, 'set-cookie: troop_a=') === 0));
 ok('… « secure » en https', $https !== '' && preg_match('/;\s*secure/i', $https), $https);
+
+echo "Le plafond du jour d'un numéro (revue finale du lot 3, A2, Ruling final-2)\n";
+// 10 SMS par heure feraient 240 par jour vers un numéro (des SMS de connexion à la charge de la plateforme) : 20 par
+// numéro en 24 heures, toutes adresses ; le cookie d'appareil de ce numéro en exempte, comme du plafond de l'heure.
+$ipJour = 0;
+$demander = function (int $n, string $cookie = '') use ($post, $telA, &$ipJour): void {
+    for ($i = 0; $i < $n; $i++) $post('/api/connexion.php', ['op' => 'code', 'telephone' => $telA], $cookie, '198.51.100.' . (++$ipJour));
+};
+$freinsVieillir(86401);
+$avant = count($sms());
+$demander(10); $freinsVieillir(3601); $demander(10); $freinsVieillir(3601);
+$vingt = count($sms()) - $avant;
+$demander(1);
+ok('le 21e SMS vers un numéro en 24 heures : freiné, une heure après les 10 de l\'heure', $vingt === 20 && count($sms()) === $avant + 20, (string) (count($sms()) - $avant));
+$demander(1, 'troop_a=' . $appareil);
+ok('… avec le cookie d\'appareil de ce numéro, il part', count($sms()) === $avant + 21, (string) (count($sms()) - $avant));
+$freinsVieillir(86401);
+$demander(1);
+ok('… un jour plus tard, il repart sans cookie', count($sms()) === $avant + 22, (string) (count($sms()) - $avant));
+ok('les freins : 20 par numéro en 24 heures (tel_jour), à côté des 10 de l\'heure', (TR_SMS_FREINS['tel_jour'] ?? null) === [20, 86400] && TR_SMS_FREINS['tel'] === [10, 3600]);
+
+echo "La table des freins se purge (revue finale du lot 3, A8)\n";
+// Une entrée sans authentification écrit une ligne par numéro et par adresse : à chaque ligne nouvelle, celles dont la
+// fenêtre est finie s'en vont (chaque sorte sa fenêtre) ; les fenêtres ouvertes restent.
+$freinsVieillir(86401);
+$t = time();
+$cles = ['tel_ip' => [$t - 901, $t - 899], 'ip' => [$t - 3601, $t - 3599], 'tel' => [$t - 3601, $t - 3599], 'tel_jour' => [$t - 86401, $t - 3601], 'verifier' => [$t - 3601, $t - 10]];
+tr_q_brut('DELETE FROM ai_tro_sms_freins');
+foreach ($cles as $sorte => [$finie, $ouverte]) {
+    tr_q_brut('INSERT INTO ai_tro_sms_freins (sorte, cle, compte, debut) VALUES (?, ?, 1, ?)', [$sorte, "finie-$sorte", $finie]);
+    tr_q_brut('INSERT INTO ai_tro_sms_freins (sorte, cle, compte, debut) VALUES (?, ?, 1, ?)', [$sorte, "ouverte-$sorte", $ouverte]);
+}
+tr_sms_frein('tel_ip', 'un numéro jamais vu|192.0.2.250');
+$restent = tr_tous_brut("SELECT cle FROM ai_tro_sms_freins WHERE cle LIKE 'finie-%' OR cle LIKE 'ouverte-%' ORDER BY cle");
+ok('une ligne nouvelle purge les fenêtres finies (chaque sorte la sienne), garde les ouvertes', array_column($restent, 'cle')
+    === ['ouverte-ip', 'ouverte-tel', 'ouverte-tel_ip', 'ouverte-tel_jour', 'ouverte-verifier'] && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_sms_freins') === 6,
+    json_encode(array_column($restent, 'cle')));
+tr_q_brut("DELETE FROM ai_tro_sms_freins WHERE cle LIKE 'ouverte-%'");
 
 echo "Un numéro sans indicatif (T1-8)\n";
 $sansInd = $post('/api/connexion.php', ['op' => 'code', 'telephone' => '600 000 000']);

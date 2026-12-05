@@ -3,9 +3,10 @@
 // /console/, fait la même chose à l'écran, et les exploitants s'ajoutent par bin/exploitant.php). Même
 // configuration que le worker :
 //   TROOPER_CONFIG=/…/config.php php bin/plateforme.php client-creer "<nom>" <slug> <telephone>
-//       crée un client (slug : a-z, 0-9, tirets) avec son dirigeant (une personne « Dirigeant », profil pdg, au
-//       téléphone donné, aussi mis dans acces.pdg) et son caractère de départ ; dit son numéro. Le téléphone est
-//       TOUJOURS exigé (lot 3) : le dirigeant entre par un code SMS à ce numéro, il n'y a pas d'autre porte.
+//       crée un client (slug : 2 à 40 minuscules et chiffres, un tiret seulement entre deux) avec son dirigeant (une
+//       personne « Dirigeant », profil pdg, au téléphone donné, aussi mis dans acces.pdg) et son caractère de départ ;
+//       dit son numéro. Le téléphone est TOUJOURS exigé (lot 3) : le dirigeant entre par un code SMS à ce numéro, il
+//       n'y a pas d'autre porte.
 //   TROOPER_CONFIG=/…/config.php php bin/plateforme.php clients
 //       numéro, slug, nom et statut de chaque client.
 //   TROOPER_CONFIG=/…/config.php php bin/plateforme.php ecrire <cle>

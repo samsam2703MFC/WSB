@@ -388,7 +388,7 @@
     "Humour": "Humor",
     "Icône": "Ikona",
     "Identifiant court": "Krótki identyfikator",
-    "Identifiant court : 2 à 40 minuscules, chiffres et tirets.": "Krótki identyfikator: od 2 do 40 małych liter, cyfr i myślników.",
+    "Identifiant court : 2 à 40 minuscules et chiffres, un tiret seulement entre deux.": "Krótki identyfikator: od 2 do 40 małych liter i cyfr, myślnik tylko między nimi.",
     "Idées": "Pomysły",
     "Idées en cours": "Pomysły w toku",
     "Il entre avec ce numéro, par un code SMS.": "Loguje się tym numerem, kodem z SMS-a.",

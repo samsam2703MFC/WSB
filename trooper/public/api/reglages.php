@@ -16,7 +16,7 @@ define('TR_PDG_SEUL', 1);   // le siège seulement (29/11/2026 : Troop s'ouvre a
 require __DIR__ . '/_amorce.php';
 tr_api(function () {
     $in = tr_entree();
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+    if (tr_methode() !== 'POST') {
         if (($in['op'] ?? '') === 'modeles') {
             tr_reglage_ecrire('modele.decouvert_le', '2000-01-01 00:00:00');
             tr_json(['modele' => tr_modele(), 'modeles' => json_decode((string) tr_plateforme_reglage('modele.liste', '[]'), true) ?: []]);

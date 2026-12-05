@@ -5,7 +5,7 @@ require __DIR__ . '/_amorce.php';
 tr_api(function () {
     $in = tr_entree();
     $mission = null;
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    if (tr_methode() === 'POST') {
         switch ((string) ($in['op'] ?? '')) {
             case 'synchro': $mission = tr_mission_simple('synchro', 'Synchroniser les dépôts'); break;
             // L'audit = l'analyse complète, sous son propre plafond (29/11/2026, « seulement sur demande expresse de ma part »).

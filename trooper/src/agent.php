@@ -307,8 +307,9 @@ function tr_boucle(array $conv, array $ctx, ?callable $emettre = null, int $max 
             if ($fin) break;
             continue;
         }
-        // Le budget du mois du client (src/conso.php), puis le plafond du jour, avant chaque appel : un tour long ou une
-        // mission s'arrête là, même en cours (budget_mois : la mission d'un sous-agent s'arrête, tr_worker).
+        // Le budget du mois du client et son statut (src/conso.php : suspendu, il s'arrête aussi, A4), puis le plafond du
+        // jour, avant chaque appel : un tour long ou une mission s'arrête là, même en cours (budget_mois : la mission d'un
+        // sous-agent s'arrête, tr_worker).
         $mois = tr_budget_client_refus();
         if ($mois !== '' || (!empty($ctx['expres']) ? tr_expres_arret((int) $ctx['expres']) : (tr_budget_niveau() >= 2 || tr_budget_refus() !== ''))) {
             // l'arrêt est dit à la personne dans sa langue (lot 3), à la suite de la réponse
@@ -331,6 +332,15 @@ function tr_boucle(array $conv, array $ctx, ?callable $emettre = null, int $max 
                 if (isset($ctx['battement']) && time() - $dernierBattement >= 20) { $dernierBattement = time(); ($ctx['battement'])(); }
             });
         } catch (TrRefusApi $e) {
+            // La porte de tr_claude_flux (402 budget : le budget du mois atteint, ou le client suspendu, entre la
+            // vérification ci-dessus et l'appel ; registre 95, A4) : le tour s'arrête comme à la vérification, il ne
+            // finit pas en erreur (la mission d'un sous-agent s'arrête, tr_worker).
+            if ($e->type === 'budget') {
+                $res['texte'] .= "\n[[quota]] " . $e->getMessage();
+                $res['stop'] = 'budget';
+                $res['budget_mois'] = $e->getMessage();
+                break;
+            }
             // La recherche web n'est pas ouverte pour ce compte : on la coupe et on recommence.
             // L'API refuse de relire des blocs d'outils serveur de l'historique : la conversation passe en mode de secours
             // (sans ces anciens blocs) et la question repart, une fois.

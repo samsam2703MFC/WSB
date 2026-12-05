@@ -5,7 +5,7 @@ define('TR_PDG_SEUL', 1);   // le siège seulement (29/11/2026 : Troop s'ouvre a
 require __DIR__ . '/_amorce.php';
 tr_api(function () {
     $in = tr_entree();
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    if (tr_methode() === 'POST') {
         try {
             if (($in['op'] ?? '') === 'revenir') tr_regle_revenir((int) ($in['id'] ?? 0), 'pdg');
             elseif (($in['op'] ?? '') === 'ecrire') {

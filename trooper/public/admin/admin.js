@@ -15,7 +15,9 @@
   const euros = v => (v === null || v === undefined || v === '') ? '–' : new Intl.NumberFormat(I18n.locale(), { style: 'currency', currency: 'EUR' }).format(+v);
   const quand = d => d ? new Date(String(d).replace(' ', 'T')).toLocaleString(I18n.locale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : t('jamais');
   const PACKS = () => [['D01-tres-tot', t('Très tôt')], ['D02-tot', t('Tôt')], ['D03-midi', t('Midi')], ['D04-apres-midi', t('Après-midi')], ['D05-soir', t('Soir')], ['D06-nuit', t('Nuit')]];
-  let S = null, [section, onglet = 'resume'] = decodeURIComponent((location.hash || '#accueil').slice(1)).split('/');
+  // l'adresse (#section/onglet) ; illisible (« #% ») : l'accueil (revue finale du lot 3, B5)
+  const lireAdresse = () => { try { return decodeURIComponent((location.hash || '#accueil').slice(1) || 'accueil').split('/'); } catch (e) { return ['accueil']; } };
+  let S = null, [section, onglet = 'resume'] = lireAdresse();
 
   function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); }
 
@@ -24,9 +26,10 @@
     const r = await fetch('../api/admin.php', o);
     const j = await r.json().catch(() => ({}));
     if (r.status === 401) { connexion(); throw new Error('connexion'); }
-    // 403 : en lecture, une personne qui n'est pas du siège (l'alerte seule) ; en écriture, le refus du serveur, dit par
-    // l'appelant (l'accès support, en lecture seule) sans vider la page
-    if (r.status === 403 && !corps) { $('#corps').innerHTML = `<div class="alerte">${esc(t('Le back office est réservé au siège (profil Dirigeant).'))}</div>`; throw new Error('refusé'); }
+    // 403 : en lecture, l'alerte seule : « réservé au siège » quand c'est le refus du profil (siege), sinon le refus du
+    // serveur (un client suspendu, B5) ; en écriture, le refus du serveur, dit par l'appelant (l'accès support, en
+    // lecture seule) sans vider la page
+    if (r.status === 403 && !corps) { $('#corps').innerHTML = `<div class="alerte">${esc(j.siege ? t('Le back office est réservé au siège (profil Dirigeant).') : j.erreur || 'HTTP 403')}</div>`; throw new Error('refusé'); }
     if (!r.ok) throw new Error(j.erreur || 'HTTP ' + r.status);
     return j;
   }
@@ -1322,6 +1325,14 @@
     document.body.classList.toggle('bv-mode', section === 'bienvenue');
     $('#menu [data-s="postes"]').textContent = t('Tous les postes') + (tout ? ` (${tout})` : '');
     $('#menu').hidden = false;
+    // l'accès support (revue finale du lot 3, B2) : le même bandeau que l'appli, « Accès support, lecture seule »
+    let bandeau = $('#bandeau-support');
+    if (S.moi && S.moi.support && !bandeau) {
+      bandeau = document.createElement('div'); bandeau.id = 'bandeau-support'; bandeau.className = 'bandeau-support'; bandeau.setAttribute('role', 'status');
+      bandeau.textContent = t('Accès support, lecture seule'); document.body.prepend(bandeau);
+    }
+    if (bandeau) bandeau.hidden = !(S.moi && S.moi.support);
+    document.body.classList.toggle('en-support', !!(S.moi && S.moi.support));
     const html = posteId() ? pagePoste(posteId()) : (SECTIONS[section] || SECTIONS.accueil)();
     document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('on', b.dataset.s === section));
     $('#corps').innerHTML = html;
@@ -1347,6 +1358,6 @@
 
   $('#menu').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b || !S) return; aller(b.dataset.s + (b.dataset.s.startsWith('poste:') ? '/' + onglet : '')); });
   $('#bande-postes').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b || !S) return; aller(b.dataset.s + (b.dataset.s.startsWith('poste:') ? '/' + onglet : '')); });
-  window.addEventListener('hashchange', () => { const [s, o] = decodeURIComponent(location.hash.slice(1) || 'accueil').split('/'); section = s; onglet = o || 'resume'; if (S) { rendre(); window.scrollTo(0, 0); } });
+  window.addEventListener('hashchange', () => { const [s, o] = lireAdresse(); section = s; onglet = o || 'resume'; if (S) { rendre(); window.scrollTo(0, 0); } });
   charger();
 })();

@@ -5,7 +5,7 @@ require __DIR__ . '/_amorce.php';
 tr_api(function () {
     $in = tr_entree();
     try {
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') tr_json(tr_el_dire((string) ($in['texte'] ?? ''), (string) ($in['mode'] ?? 'parle')));
+        if (tr_methode() === 'POST') tr_json(tr_el_dire((string) ($in['texte'] ?? ''), (string) ($in['mode'] ?? 'parle')));
         if (($in['op'] ?? '') === 'voix') tr_json(['voix' => tr_el_voix()]);
         [$cle] = tr_cle_elevenlabs();   // la clé de la plateforme (lot 3) : là ou non, ni sa fin ni sa source
         tr_json(['cle' => $cle !== '', 'source' => '', 'voix' => (string) tr_reglage('voix.elevenlabs_voix', ''),

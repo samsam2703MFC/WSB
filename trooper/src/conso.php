@@ -21,7 +21,9 @@
 //  égale ou plus (tr_budget_client_refus) : plus d'appel à Claude (tr_budget_refus, vérifié avant chaque appel par
 //  tr_boucle, sous-agents compris : leur mission s'arrête et le dit ; et tr_claude_flux lui-même), plus de voix ni
 //  d'écoute, plus de SMS métier. Le SMS de connexion part toujours (sinon le client ne peut plus entrer voir pourquoi)
-//  et se compte. Les plafonds du jour (budget.jour, budget.reseau, budget.audit, ceux des personnes : src/credit.php,
+//  et se compte, mais ne pèse pas sur le budget (TR_CONSO_HORS_BUDGET, revue finale du lot 3, Ruling final-2 : qui
+//  connaît un numéro en ferait partir assez pour épuiser le budget du client) ; il a ses freins (TR_SMS_FREINS, 20 par
+//  numéro en 24 heures). Les plafonds du jour (budget.jour, budget.reseau, budget.audit, ceux des personnes : src/credit.php,
 //  src/acces.php) restent, à l'intérieur.
 //
 //  L'argent : cout_eur est une chaîne décimale à 8 décimales ; les sommes et la comparaison au budget se font en
@@ -32,6 +34,9 @@ declare(strict_types=1);
 defined('TROOPER') || exit;
 
 const TR_CONSO_GENRES = ['claude', 'voix', 'ecoute', 'sms'];
+/** Les genres comptés et montrés (la roue, la console), hors du plafond du budget du mois : sms, les seuls SMS de
+ *  connexion (les SMS métier ne se comptent pas ici). Ruling final-2 de la revue finale du lot 3 (A2). */
+const TR_CONSO_HORS_BUDGET = ['sms'];
 /** Les prix de la plateforme : les clés de leurs réglages (TR_REGLAGES_PLATEFORME, en euros). */
 const TR_PRIX_VOIX_CAR = 'prix.voix_car';
 const TR_PRIX_ECOUTE_SEC = 'prix.ecoute_sec';
@@ -135,6 +140,12 @@ function tr_conso_mois(int $client, ?string $mois = null): float {
     return array_sum(tr_conso_unites($client, $mois)) / TR_CONSO_UNITE;
 }
 
+/** Ce qui pèse sur le budget du mois d'un client, en unités : sa consommation du mois sans les genres hors budget
+ *  (TR_CONSO_HORS_BUDGET, les SMS de connexion). La seule mesure qu'on compare au budget (la porte, la roue, la console). */
+function tr_conso_budget_unites(int $client, ?string $mois = null): int {
+    return array_sum(array_diff_key(tr_conso_unites($client, $mois), array_flip(TR_CONSO_HORS_BUDGET)));
+}
+
 /** Le budget du mois d'un client (ai_tro_clients, lu à chaque fois : l'exploitant le relève ou le baisse pendant qu'une
  *  mission tourne) : [tel que posé, en unités]. En unités : 0 sans plafond ; null s'il est illisible (dit une fois au
  *  journal du serveur). */
@@ -147,21 +158,26 @@ function tr_budget_mois(int $client): array {
 }
 
 /** Le budget du mois d'un client pour la roue et la console : ['mois' => AAAA-MM (son fuseau), 'budget' => tel que
- *  posé ('0' : sans plafond), 'conso' => euros, 'atteint' => bool]. */
+ *  posé ('0' : sans plafond), 'conso' => euros (tout compris, les SMS de connexion aussi), 'atteint' => bool (ce qui
+ *  pèse sur le budget seulement, tr_conso_budget_unites)]. */
 function tr_budget_mois_etat(int $client): array {
     [$b, $bu] = tr_budget_mois($client);
     $cu = array_sum(tr_conso_unites($client));
-    return ['mois' => tr_conso_mois_nom($client), 'budget' => $b, 'conso' => $cu / TR_CONSO_UNITE, 'atteint' => $bu === null || ($bu > 0 && $cu >= $bu)];
+    return ['mois' => tr_conso_mois_nom($client), 'budget' => $b, 'conso' => $cu / TR_CONSO_UNITE,
+        'atteint' => $bu === null || ($bu > 0 && tr_conso_budget_unites($client) >= $bu)];
 }
 
-/** Le client courant a-t-il atteint son budget du mois ? '' sinon, ou TR_BUDGET_MOIS_ATTEINT (dans la langue de la
- *  personne, sinon du client). Sans budget (0) : jamais. Un budget illisible arrête : la plateforme ne paie pas sans
- *  plafond lisible. */
+/** Le client courant peut-il encore faire un appel payant ? '' s'il le peut ; TR_CLIENT_SUSPENDU s'il a été suspendu
+ *  depuis (le statut relu à chaque appel : une question en route, une mission ou une tâche de fond déjà lancée
+ *  s'arrêtent au suivant ; revue finale du lot 3, A4) ; TR_BUDGET_MOIS_ATTEINT s'il a atteint son budget du mois. Dans
+ *  la langue de la personne, sinon du client. Sans budget (0) : jamais atteint. Un budget illisible arrête : la
+ *  plateforme ne paie pas sans plafond lisible. */
 function tr_budget_client_refus(): string {
     $c = tr_client();
+    if ((string) tr_val('SELECT statut FROM ai_tro_clients WHERE id = ?', [$c]) !== 'actif') return tr_t(TR_CLIENT_SUSPENDU);
     [, $bu] = tr_budget_mois($c);
     if ($bu === 0) return '';
-    return $bu === null || array_sum(tr_conso_unites($c)) >= $bu ? tr_t(TR_BUDGET_MOIS_ATTEINT) : '';
+    return $bu === null || tr_conso_budget_unites($c) >= $bu ? tr_t(TR_BUDGET_MOIS_ATTEINT) : '';
 }
 
 /** Des unités en euros à 2 décimales, arrondis au centime (« 2.20 ») : ce que la console montre. */

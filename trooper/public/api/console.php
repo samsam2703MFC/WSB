@@ -4,7 +4,8 @@
 // est à part de toute session d'un client, et la page ne fixe aucun client : chaque requête sur les données d'un client
 // nomme son client_id (la garde stricte).
 //   POST {op: 'code', telephone}         → {message} : toujours le même (TR_SMS_MESSAGE), le code part après la réponse.
-//   POST {op: 'verifier', telephone, code} → {connecte, exploitant} et le cookie ; 401 sinon. Durée fixe (T1-7).
+//   POST {op: 'verifier', telephone, code} → {connecte, exploitant} et le cookie, avec celui de l'appareil (troop_a,
+//                                          comme l'appli : A3) ; 401 sinon. Durée fixe (T1-7).
 //   POST {op: 'sortir'}                  → la session close, le cookie effacé.
 //   GET                                  → {connecte, exploitant, langue} : la session du cookie, s'il y en a une ; langue :
 //                                          celle de l'écran (le cookie trooper_langue, sinon le navigateur, src/langues.php).
@@ -21,7 +22,7 @@ define('TR_CONSOLE', 1);
 require __DIR__ . '/_amorce.php';
 
 tr_api(function () {
-    $poste = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+    $poste = tr_methode() === 'POST';
     $in = tr_entree();
     $op = (string) ($in['op'] ?? '');
     $exploitant = static fn(?array $s) => ['connecte' => $s !== null, 'exploitant' => $s ? ['nom' => $s['nom']] : null, 'langue' => tr_langue()];
@@ -40,6 +41,7 @@ tr_api(function () {
         $e = tr_sms_code_verifier('console', $tel, (string) ($in['code'] ?? ''), tr_ip_client()) ? tr_exploitant_du_tel($tel) : null;
         if ($e === null) { tr_attendre_jusqua($fin); tr_erreur(tr_t('Code faux ou expiré.'), 401); }
         tr_console_ouvrir($e['id']);
+        tr_appareil_poser($tel);   // comme l'appli (T1-9, A3) : des adresses qui épuisent son numéro ne le tiennent pas dehors
         tr_attendre_jusqua($fin);
         tr_json(['connecte' => true, 'exploitant' => ['nom' => $e['nom']]]);
     }

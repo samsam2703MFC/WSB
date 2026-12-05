@@ -3,10 +3,11 @@
 //  Trooper — la consommation par client et le budget du mois (lot 3 du socle, Task 3, 04/12/2026). Chaque appel à
 //  Claude, chaque voix, chaque écoute et chaque SMS de connexion font une ligne de ai_tro_conso au nom de son client
 //  (src/conso.php) ; le budget du mois d'un client (ai_tro_clients.budget_mois_eur ; 0 : sans plafond) arrête Claude
-//  (sous-agents compris), la voix, l'écoute et les SMS métier ; le SMS de connexion part toujours et se compte.
-//  Sans réseau : SQLite, faux Claude (18973), faux ElevenLabs (18974), faux SMSAPI (18975), le site (18976 : le SMS de
-//  connexion part de la vraie page, avant qu'un client soit fixé). Quatre clients : 1 (budget 1 €), 2 (sans budget),
-//  3 (une mission arrêtée au milieu), 4 (la borne, le fuseau).
+//  (sous-agents compris), la voix, l'écoute et les SMS métier ; le SMS de connexion part toujours et se compte, hors du
+//  plafond (revue finale du lot 3, A2). Sans réseau : SQLite, faux Claude (18973), faux ElevenLabs (18974), faux
+//  SMSAPI (18975), le site (18976 : le SMS de connexion part de la vraie page, avant qu'un client soit fixé). Cinq
+//  clients : 1 (budget 1 €), 2 (sans budget), 3 (une mission arrêtée au milieu), 4 (la borne, le fuseau), 5 (des SMS
+//  de connexion au-delà de son budget).
 //      php tests/budget.php
 // ============================================================================
 declare(strict_types=1);
@@ -196,15 +197,116 @@ $avantSms = count($sms()); $avantConso = (int) tr_val_brut('SELECT COUNT(*) FROM
 $smsConnexion('+32470009999');
 ok('un numéro sans personne active : pas de SMS, rien de compté', count($sms()) === $avantSms && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_conso') === $avantConso);
 
+// ------------------------------------------------------- les SMS de connexion hors du plafond (A2, Ruling final-2)
+echo "Les SMS de connexion se comptent et se montrent, mais ne pèsent pas sur le budget du mois (revue finale du lot 3, A2)\n";
+// Qui connaît un numéro faisait partir jusqu'à 10 SMS par heure et épuisait le budget du client. Le client 5 : un
+// budget de 0,50 €, et 30 demandes de code pour son dirigeant, chacune d'une autre adresse.
+define('C5', tr_client_creer('Client 5', 'client-5', '+32470009970'));
+tr_q_brut('UPDATE ai_tro_clients SET budget_mois_eur = ? WHERE id = ?', ['0.5', C5]);
+$avantSms = count($sms());
+for ($i = 1; $i <= 30; $i++) {
+    $ch = curl_init('http://127.0.0.1:18976/api/connexion.php');
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => json_encode(['op' => 'code', 'telephone' => '+32470009970']), CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 20, CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Trooper: 1', 'X-Forwarded-For: 198.51.100.' . $i]]);
+    curl_exec($ch); curl_close($ch);
+}
+// le dernier SMS part après sa réponse : une requête de plus (php -S la sert une fois la précédente finie), puis sa ligne
+$ch = curl_init('http://127.0.0.1:18976/api/connexion.php'); curl_setopt($ch, CURLOPT_RETURNTRANSFER, true); curl_exec($ch); curl_close($ch);
+usleep(200000);
+$partis5 = count(array_filter(array_slice($sms(), $avantSms), fn($l) => ($l['to'] ?? '') === '32470009970'));
+$etat5 = tr_budget_mois_etat(C5);
+ok('30 demandes de code pour un numéro : 10 SMS partent (le frein de l\'heure), chacun compté à son client (0,70 € sur un budget de 0,50 €)',
+    $partis5 === 10 && count($lignes(C5, 'sms')) === 10 && abs($consoGenre(C5, 'sms') - 0.70) < 1e-9, json_encode([$partis5, count($lignes(C5, 'sms'))]));
+ok('… la consommation les montre (la roue, la console), sans dire le budget atteint', abs($etat5['conso'] - 0.70) < 1e-9 && $etat5['atteint'] === false
+    && tr_console_budget(C5)['conso_eur'] === '0.70' && tr_console_budget(C5)['atteint'] === false
+    && (array_values(array_filter(tr_console_clients(), fn($c) => $c['id'] === C5))[0]['atteint'] ?? null) === false, json_encode([$etat5, tr_console_budget(C5)]));
+$avantClaude = $appelsClaude();
+$q5 = $chez(C5, fn() => $question('bonjour'));
+ok('… le budget du client n\'est pas atteint : Claude répond encore', $chez(C5, fn() => tr_budget_client_refus()) === '' && $q5['erreur'] === ''
+    && $appelsClaude() === $avantClaude + 1, json_encode([$q5['erreur'], $appelsClaude() - $avantClaude], JSON_UNESCAPED_UNICODE));
+
+// ------------------------------------------------------------------- la suspension arrête ce qui est en route (A4)
+echo "Un client suspendu : la même porte refuse, relue à chaque appel payant (revue finale du lot 3, A4)\n";
+// La suspension arrêtait les missions, pas une question de Troop en vol (tr_boucle, jusqu'à 40 tours), ni une tâche de
+// fond déjà lancée : la porte lisait le budget, pas le statut. Le client 2 (sans budget) est suspendu PENDANT son tour.
+$suspendre = fn(int $c, string $statut) => tr_q_brut('UPDATE ai_tro_clients SET statut = ? WHERE id = ?', [$statut, $c]);
+$a4 = $chez(C2, function () use ($suspendre, $appelsClaude, $appelsVoix, $refus, $question, $sms): array {
+    $r = [];
+    $suspendre(C2, 'suspendu');
+    try {
+        [$claude, $voix, $smsAvant] = [$appelsClaude(), $appelsVoix(), count($sms())];
+        $r['porte'] = tr_budget_client_refus();
+        $r['parler'] = $question('bonjour')['erreur'];
+        $r['voix'] = $refus(fn() => tr_el_dire('bonjour'));
+        $r['sms'] = $refus(fn() => tr_sms_envoyer('+32470000001', 'Un SMS métier'));
+        $conv = tr_conversation_courante();
+        tr_message_ajouter((int) $conv['id'], 'user', [['type' => 'text', 'text' => 'encore une question']]);
+        $r['boucle'] = tr_boucle(tr_conversation_courante(), ['role' => 'troop']);
+        $r['appels'] = [$appelsClaude() - $claude, $appelsVoix() - $voix, count($sms()) - $smsAvant];
+    } finally { $suspendre(C2, 'actif'); }
+    return $r;
+});
+ok('suspendu : la porte du budget refuse (« Votre compte Trooper est suspendu… »)', $a4['porte'] === TR_CLIENT_SUSPENDU, $a4['porte']);
+ok('… Troop ne répond plus, la voix et un SMS métier sont refusés : rien n\'est parti (Claude, ElevenLabs, SMSAPI)', $a4['parler'] === TR_CLIENT_SUSPENDU
+    && str_contains($a4['voix'], 'suspendu') && str_contains($a4['sms'], 'suspendu') && $a4['appels'] === [0, 0, 0], json_encode($a4, JSON_UNESCAPED_UNICODE));
+ok('… un tour en route (tr_boucle) s\'arrête avant l\'appel suivant, et le dit', $a4['boucle']['stop'] === 'budget' && ($a4['boucle']['budget_mois'] ?? '') === TR_CLIENT_SUSPENDU
+    && str_contains($a4['boucle']['texte'], '[[quota]] ' . TR_CLIENT_SUSPENDU), json_encode($a4['boucle'], JSON_UNESCAPED_UNICODE));
+// La course (registre 95) : la suspension (ou le budget) tombe entre la vérification de tr_boucle et celle de
+// tr_claude_flux. Le refus de tr_claude_flux (402 budget) arrête le tour comme la vérification de tr_boucle, au lieu de
+// le finir en erreur. Le moment est forcé : la suspension tombe pendant que le corps de l'appel se prépare (la lecture
+// du réglage economie.posee, tr_modele dans tr_corps), après la vérification de tr_boucle.
+final class EssaiCourse extends PDOStatement {
+    public static ?Closure $avant = null;
+    protected function __construct() {}
+    public function execute(?array $params = null): bool {
+        $f = self::$avant;
+        if ($f !== null && in_array('economie.posee', $params ?? [], true)) { self::$avant = null; $f(); }
+        return parent::execute($params);
+    }
+}
+$course = $chez(C2, function () use ($suspendre, $appelsClaude): array {
+    $conv = tr_conversation_courante();
+    tr_message_ajouter((int) $conv['id'], 'user', [['type' => 'text', 'text' => 'et maintenant ?']]);
+    $conv = tr_conversation_courante();
+    $claude = $appelsClaude();
+    $vu = [];   // où la suspension est tombée : la porte de tr_boucle l'a-t-elle vue ?
+    EssaiCourse::$avant = function () use ($suspendre, &$vu): void { $vu = array_column(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS), 'function'); $suspendre(C2, 'suspendu'); };
+    tr_pdo()->setAttribute(PDO::ATTR_STATEMENT_CLASS, [EssaiCourse::class, []]);
+    try { $r = tr_boucle($conv, ['role' => 'troop']); }
+    catch (Throwable $e) { $r = ['exception' => get_class($e) . ' : ' . $e->getMessage()]; }
+    finally { tr_pdo()->setAttribute(PDO::ATTR_STATEMENT_CLASS, [PDOStatement::class]); EssaiCourse::$avant = null; $suspendre(C2, 'actif'); }
+    return $r + ['appels' => $appelsClaude() - $claude, 'tombee' => $vu];
+});
+ok('la course : suspendu entre la vérification de tr_boucle et l\'appel, le tour s\'arrête (« budget »), sans erreur ni appel à Claude',
+    ($course['stop'] ?? '') === 'budget' && ($course['budget_mois'] ?? '') === TR_CLIENT_SUSPENDU && $course['appels'] === 0
+    && in_array('tr_corps', $course['tombee'], true) && str_contains((string) ($course['texte'] ?? ''), '[[quota]] ' . TR_CLIENT_SUSPENDU), json_encode($course, JSON_UNESCAPED_UNICODE));
+// Le registre 95, le mineur du siège : un sous-agent dont le worker démarre (« lance ») quand son client vient d'être
+// suspendu finissait en « erreur » ; il s'arrête, comme les missions que la suspension arrête, et le dit.
+[$parent2, $enfant2] = $chez(C2, function (): array {
+    $p = tr_mission_parent('mission', 'Une mission', 'tout regarder', null);
+    return [$p, tr_mission_enfant($p, 'sousagent', 'Un sous-agent', 'regarde')];
+});
+tr_q_brut("UPDATE ai_tro_missions SET statut = 'lance' WHERE id = ?", [$enfant2]);
+$suspendre(C2, 'suspendu');
+$fixe = tr_client();
+$workerParti = tr_worker_client($enfant2);
+tr_client_fixer($fixe);
+$suspendre(C2, 'actif');
+$m2 = tr_un_brut('SELECT statut, erreur FROM ai_tro_missions WHERE id = ?', [$enfant2]);
+ok('un worker qui démarre chez un client suspendu : sa mission s\'arrête (« arrete », pas « erreur »), le message dit la suspension',
+    $workerParti === false && ($m2['statut'] ?? '') === 'arrete' && ($m2['erreur'] ?? '') === TR_CLIENT_SUSPENDU, json_encode($m2, JSON_UNESCAPED_UNICODE));
+tr_q_brut("UPDATE ai_tro_missions SET statut = 'arrete' WHERE id IN (?, ?)", [$parent2, $enfant2]);
+
 // -------------------------------------------------------------------------------- une mission arrêtée au milieu
 echo "Le budget atteint au milieu d'une mission\n";
 $r3 = $chez(C3, function () use ($mission, $appelsClaude, $lignes): array {
     tr_q_brut('UPDATE ai_tro_clients SET budget_mois_eur = ? WHERE id = ?', ['0.5', tr_client()]);
-    $deja = tr_conso_mois(tr_client());   // sa part du SMS de connexion (plus haut)
+    // ce qui pèse déjà sur son budget : rien (sa part du SMS de connexion, plus haut, n'y pèse pas : A2)
+    $deja = tr_conso_budget_unites(tr_client()) / TR_CONSO_UNITE;
     tr_conso_noter('claude', 'claude-fable-5-2', 1, 0.495 - $deja);   // 0,495 en tout, sous le budget : le premier appel du sous-agent part, et le passe
     $avant = $appelsClaude();
     $m = $mission([['titre' => 'Seul', 'consigne' => 'regarde tout']]);
-    return ['m' => $m, 'appels' => $appelsClaude() - $avant, 'claude' => $lignes(tr_client(), 'claude'), 'conso' => tr_conso_mois(tr_client()),
+    return ['m' => $m, 'appels' => $appelsClaude() - $avant, 'claude' => $lignes(tr_client(), 'claude'), 'conso' => tr_conso_budget_unites(tr_client()) / TR_CONSO_UNITE,
         'enfants' => tr_tous('SELECT statut FROM ai_tro_missions WHERE client_id = ? AND parent_id = ?', [tr_client(), (int) $m['id']])];
 });
 ok('le sous-agent a fait son premier appel (sous le budget), puis s\'est arrêté avant le suivant', $r3['appels'] === 1 && count($r3['claude']) === 2 && $r3['m']['statut'] === 'arrete'

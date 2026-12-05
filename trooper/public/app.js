@@ -11,6 +11,13 @@
               occupe: false, dernierGeste: Date.now(), cligne: false, vis: null, visMode: 'parle', minuteurQ: null, memGenre: '' };
 
   /* ---------------------------------------------------------------- API */
+  // Un refus du serveur (une réponse qui n'est pas 2xx : 403 de l'accès support ou d'un client suspendu, 402, 422…) :
+  // l'erreur porte son message, déjà dans la langue de la personne, et refus vaut vrai quand le serveur en a dit un.
+  // api() et envoyer() la lèvent de la même façon (revue finale du lot 3, B1).
+  function refusServeur(statut, j) {
+    const m = j && typeof j.erreur === 'string' ? j.erreur : '';
+    return Object.assign(new Error(m || 'HTTP ' + statut), { code: statut, refus: m !== '' });
+  }
   async function api(chemin, corps) {
     const o = corps === undefined ? { headers: { 'Accept': 'application/json' } }
       : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trooper': '1' }, body: JSON.stringify(corps) };
@@ -22,7 +29,7 @@
       throw new Error(t('réponse illisible de %s (HTTP %s)', chemin.split('?')[0], r.status + (brut ? ', ' + brut.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140) : ', ' + t('vide'))));
     }
     if (r.status === 401 && j.connexion) { connexion(); throw new Error('connexion'); }
-    if (!r.ok) throw new Error(j.erreur || 'HTTP ' + r.status);
+    if (!r.ok) throw refusServeur(r.status, j);
     return j;
   }
   /* La connexion (lot 3, maquettes validées par le PDG le 04/12/2026) : un geste par écran. Le téléphone, puis le code
@@ -55,15 +62,18 @@
     pied.innerHTML = I18n.liens(t('Langue'));
     I18n.brancher(pied, redessiner);
   }
+  // L'entrée recharge toujours la page (revue finale du lot 3, B3) : après une session tombée (30 jours, la fin des
+  // 2 heures du support, une suspension), l'écran du compte d'avant (bulles, agents, Questions, Mémoire) ne reste pas
+  // sous celui du compte choisi.
   function cxEntre(retour) {
     if (retour) { try { const u = new URL(retour, location.href); if (u.origin === location.origin) return location.assign(u.href); } catch (e) {} }
-    $('#connexion').hidden = true; humeur('salut'); theme(true); demarrer();
+    location.reload();
   }
   /* Le thème du client (lot 3, Task 6 : api/theme.php, src/theme.php) : la feuille de ses couleurs et de ses polices
      (chargée par index.html), le nom de son appli (l'en-tête, le titre, l'écran d'accueil du téléphone) et son logo.
-     Sans session : le thème Trooper. À l'entrée, la feuille est relue : sur l'écran de connexion, c'était celle de
-     Trooper. Troop garde son nom dans ce qu'il dit. */
-  async function theme(relireFeuille) {
+     Sans session : le thème Trooper. À l'entrée, la page se recharge (cxEntre) : la feuille est relue avec la session
+     (api/theme.php, no-cache, Vary: Cookie). Troop garde son nom dans ce qu'il dit. */
+  async function theme() {
     let th = null;
     try { th = (await (await fetch('api/theme.php?json', { headers: { Accept: 'application/json' } })).json()).theme; } catch (e) { return; }
     if (!th) return;
@@ -74,12 +84,6 @@
     $('#nom-app').innerHTML = (th.logo ? `<img src="api/fichier.php?f=theme/${encodeURIComponent(th.logo)}" alt="">` : '') + `<span>${esc(nom)}</span>`;
     // l'icône de son appli : celle de l'onglet et de l'écran d'accueil de l'iPhone (le manifeste a la sienne)
     if (th.icone) $$('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(l => { l.href = 'api/fichier.php?f=theme/' + encodeURIComponent(th.icone); });
-    if (relireFeuille) {
-      const ancienne = $('#feuille-theme'), neuve = ancienne.cloneNode();
-      neuve.href = 'api/theme.php?relu=' + Date.now();
-      neuve.onload = () => ancienne.parentNode && ancienne.parentNode.removeChild(ancienne);
-      ancienne.after(neuve);
-    }
   }
   function cxOccupe(form, oui) { const b = $('button[type=submit]', form); if (b) b.disabled = oui; }
   // La langue d'avant la connexion (le serveur la dit : le cookie, sinon le navigateur), chargée avant le premier écran.
@@ -113,7 +117,7 @@
   }
   function cxCode(message, erreur) {
     cxEcran(t('Le code'), `<form id="cx-form" novalidate><p class="message">${esc(message)}</p>
-      <label>${esc(t('Code reçu au %s', telLisible(CX.tel)))}<input class="code" type="text" id="cx-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>
+      <label>${esc(t('Code reçu au %s', telLisible(CX.tel)))}<input class="code" type="text" id="cx-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label>
       <button class="cx-bouton" type="submit">${esc(t('Valider'))}</button>
       <p class="err" id="cx-msg" role="status">${esc(erreur || '')}</p>
       <div class="cx-liens"><button type="button" id="cx-renvoyer">${esc(t('Renvoyer le code'))}</button><button type="button" id="cx-changer">${esc(t('Changer de numéro'))}</button></div></form>`,
@@ -426,9 +430,10 @@
       document.body.classList.toggle('en-support', !!moi.support);
     } catch (x) {
       if (x.message === 'connexion') return;
-      $('#etat span').textContent = navigator.onLine === false ? t('hors ligne') : t('serveur en panne'); $('#etat').classList.add('ko'); humeur('hors-ligne');
+      // un refus du serveur (un client suspendu : 403) se dit tel quel : ce n'est pas une panne (B5)
+      $('#etat span').textContent = x.refus ? x.message : navigator.onLine === false ? t('hors ligne') : t('serveur en panne'); $('#etat').classList.add('ko'); humeur(x.refus ? 'non' : 'hors-ligne');
       $('#etat').title = x.message;
-      if (!S.panneDite) { S.panneDite = true; toast(t('État de Troop illisible : %s', x.message)); }
+      if (!S.panneDite) { S.panneDite = true; toast(x.refus ? x.message : t('État de Troop illisible : %s', x.message)); }
       console.error('Troop, état :', x);
     }
   }
@@ -492,7 +497,7 @@
       const r = await fetch('api/parler.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trooper': '1' }, body: JSON.stringify(photo ? { texte, nouvelle: !!S.nouvelle, photo } : { texte, nouvelle: !!S.nouvelle }) });
       S.nouvelle = false;
       if (r.status === 401) { connexion(); throw new Error('connexion'); }
-      if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+      if (!r.ok || !r.body) throw refusServeur(r.status, await r.json().catch(() => null));
       const lecteur = r.body.getReader(), dec = new TextDecoder();
       let tampon = '', fin = null, qid = 0;
       try {
@@ -547,6 +552,9 @@
       if (!Voix.parle()) apresParole();
     } catch (x) {
       clearTimeout(longue);
+      // un refus du serveur avant le flux (403 de l'accès support ou d'un client suspendu, B1) : dit comme les autres
+      // refus, par un toast, sans l'humeur « erreur »
+      if (x.refus) { humeur('non'); toast(x.message); $('#bulle').textContent = x.message; statut(''); return; }
       // le code et la sorte du refus (parler.php, Task 5) : son message arrive dans la langue de la personne
       const sansCle = x.type === 'cle' || (/clé/.test(x.message) && !/refusée/.test(x.message));
       humeur(sansCle || x.code === 401 || /clé|401/.test(x.message) ? 'fache' : x.code === 429 || x.code === 529 || /429|quota|rate/i.test(x.message) ? 'etourdi' : 'erreur');
@@ -1193,7 +1201,7 @@
     humeur(h >= 22 || h < 6 ? 'mode-nuit' : 'salut');
     await chargerEtat();
     const e = S.etat;
-    if (e && !e.cle.connectee) { humeur('fache'); $('#bulle').textContent = 'Il me manque la clé Anthropic. Votre contact Trooper peut la poser.';
+    if (e && !e.cle.connectee) { humeur('fache'); $('#bulle').textContent = t('Il me manque la clé Anthropic. Votre contact Trooper peut la poser.');
       // les agents et leur humeur du jour ne demandent pas Claude : ils se font défiler même sans clé
       api('accueil.php').then(j => { if (Array.isArray(j.agents)) { S.agents = j.agents; pointsAgents(); } }).catch(() => {}); }
     else {
@@ -1220,6 +1228,6 @@
     const v = new URLSearchParams(location.search).get('vue');   // raccourcis de l'icône (appui long)
     if (v === 'questions' || v === 'memoire') vue(v);
   }
-  window.addEventListener('load', () => { theme(false); demarrer(); });
+  window.addEventListener('load', () => { theme(); demarrer(); });
   window.Troop = { envoyer, humeur, vue, danser, pose: prendrePose, agent: montrerAgent };
 })();

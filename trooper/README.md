@@ -216,8 +216,9 @@ SMS demandé juste avant ne vaut plus (en redemander un). Une `maitre.key` sauve
   (le DNS et le certificat vérifiés comme un téléphone les voit).
 - [ ] **Le premier client** (lot 2 du socle), avant les clés et les connexions : sans session, chaque appel de la
   page répond 401 « connexion exigée », qu'il y ait un client ou non (`bin/sante.sh` le prend pour une réponse saine).
-  Le slug : a-z, 0-9, tirets. Le téléphone : le numéro de portable du dirigeant, obligatoire (il y reçoit son code de
-  connexion ; sans lui, rien n'est créé). Son caractère de départ est posé avec lui.
+  Le slug : 2 à 40 minuscules et chiffres, un tiret seulement entre deux (la règle de la console). Le téléphone : le
+  numéro de portable du dirigeant, obligatoire (il y reçoit son code de connexion ; sans lui, rien n'est créé). Son
+  caractère de départ est posé avec lui.
 
   ```bash
   p() { sudo docker exec -it -u www-data trooper-web php /srv/trooper/current/bin/plateforme.php "$@"; }
@@ -339,9 +340,11 @@ SMS demandé juste avant ne vaut plus (en redemander un). Une `maitre.key` sauve
   plateforme n'envoie que les codes de connexion.
 - [ ] Le dirigeant entre par son code SMS : sur son téléphone, la page, son numéro, le code reçu. Aucun mot de passe à
   lui remettre. Un numéro s'écrit avec son indicatif (+48…) ou un 0 en tête (0470…, la Belgique). Qui ne reçoit pas de
-  code : 3 codes par numéro et par adresse en 15 min, 10 par numéro en une heure toutes adresses, 20 demandes et 20
-  codes faux par adresse en une heure (une adresse qui insiste ne bloque qu'elle-même). Le navigateur où la personne
-  est déjà entrée (son cookie d'appareil, un an) n'est pas compté dans les 10 par numéro.
+  code : 3 codes par numéro et par adresse en 15 min, 10 par numéro en une heure et 20 en 24 heures toutes adresses,
+  20 demandes et 20 codes faux par adresse en une heure. Les freins d'une adresse ne bloquent qu'elle : ils tiennent
+  adresse par adresse, pas contre beaucoup d'adresses (là, seuls les plafonds du numéro tiennent). Le navigateur où la
+  personne est déjà entrée (son cookie d'appareil, un an) n'est pas compté dans les plafonds du numéro. Les SMS de
+  connexion se voient dans la consommation du client, sans peser sur son budget.
 - [ ] Au premier déploiement, derrière Traefik : la demande de code met le même temps pour un numéro qui a accès et pour
   un autre (la réponse part avant le SMS, `tr_json_puis` ; un relais qui la garde jusqu'à la fin du script, ou une
   compression, l'annulerait). Deux fois le numéro du dirigeant (il reçoit deux codes), deux fois un numéro sans compte,

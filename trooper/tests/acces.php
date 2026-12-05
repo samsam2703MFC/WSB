@@ -229,6 +229,8 @@ ok('le PDG ouvre le back office : fonctions, profils, personnes, postes, humeurs
     && count($j['acces']['personnes']) === 4 && count($j['postes']) === 12 && count($j['danses']) === 10 && isset($j['humeurs']['bilans'][5]), is_array($j) ? implode(',', array_keys($j)) : (string) $j);
 [$c, $j] = http('pdg', 'admin.php', ['op' => 'pdg', 'telephones' => '+32470000004']);
 ok('il ne peut pas s\'enlever lui-même de la liste des PDG', $c === 422 && str_contains((string) $j['erreur'], 'ton propre téléphone'));
+// A12 (registre 85) : la liste ne donne plus l'accès (le profil Dirigeant le donne) ; le refus dit ce qui se passe vraiment.
+ok('… et dit pourquoi : les alertes des contrôles « au dirigeant », pas l\'accès', str_contains((string) $j['erreur'], 'alertes') && !str_contains((string) $j['erreur'], 'accès'), (string) $j['erreur']);
 [$c, $j] = http('pdg', 'admin.php', ['op' => 'personne', 'id' => (int) $pers['id'], 'nom' => 'Sophie (Halle)', 'telephone' => '+32470000003', 'profil' => 'franchise',
     'magasins' => [['id' => 4, 'nom' => 'Halle']], 'plus' => ['web'], 'moins' => ['commandes'], 'budget' => '0.8', 'actif' => true]);
 $p2 = tr_personne((int) $pers['id']);

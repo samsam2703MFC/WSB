@@ -27,14 +27,14 @@ function tr_cle_elevenlabs(): array {
 /** Un appel à ElevenLabs : [code HTTP, JSON décodé ou null, corps brut]. */
 function tr_elevenlabs(string $methode, string $chemin, ?array $corps = null, array $query = []): array {
     [$cle] = tr_cle_elevenlabs();
-    if ($cle === '') throw new TrRefusApi("aucune clé ElevenLabs : elle se pose sur le serveur, par l'exploitant de la plateforme", 401, 'cle');
+    if ($cle === '') throw new TrRefusApi(tr_t("aucune clé ElevenLabs : elle se pose sur le serveur, par l'exploitant de la plateforme"), 401, 'cle');
     $ch = curl_init(tr_el_url() . $chemin . ($query ? '?' . http_build_query($query) : ''));
     $h = ['xi-api-key: ' . $cle, 'Accept: application/json'];
     if ($corps !== null) $h[] = 'Content-Type: application/json';
     curl_setopt_array($ch, tr_curl_vivant() + [CURLOPT_CUSTOMREQUEST => $methode, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 60, CURLOPT_CONNECTTIMEOUT => 10]);
     if ($corps !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($corps, JSON_UNESCAPED_UNICODE));
     $r = curl_exec($ch); $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); $err = curl_error($ch); curl_close($ch);
-    if ($r === false) throw new TrRefusApi('ElevenLabs injoignable : ' . $err, 0, 'reseau');
+    if ($r === false) throw new TrRefusApi(tr_t('ElevenLabs injoignable : %s', $err), 0, 'reseau');
     return [$code, json_decode((string) $r, true), (string) $r];
 }
 
@@ -53,14 +53,14 @@ function tr_el_dire(string $texte, string $mode = 'parle'): array {
     // Le budget du mois du client (src/conso.php) : plus de voix au-delà (402 ; la page reprend la voix du navigateur).
     if (($refus = tr_budget_client_refus()) !== '') throw new TrRefusApi($refus, 402, 'budget');
     $voix = tr_el_voix_choisie();
-    if ($voix === '') throw new TrRefusApi('aucune voix ElevenLabs choisie : Réglages de Troop → Voix', 400, 'voix');
+    if ($voix === '') throw new TrRefusApi(tr_t('aucune voix ElevenLabs choisie : Réglages de Troop → Voix'), 400, 'voix');
     $vs = (TR_EL_MODES[$mode] ?? TR_EL_MODES['parle']) + ['use_speaker_boost' => true];
     $modele = (string) tr_reglage('voix.elevenlabs_modele', TR_EL_MODELE_DEFAUT);
     [$code, $j, $brut] = tr_elevenlabs('POST', '/v1/text-to-speech/' . rawurlencode($voix) . '/with-timestamps',
         ['text' => $texte, 'model_id' => $modele, 'voice_settings' => $vs], ['output_format' => 'mp3_44100_128']);
     if ($code !== 200 || !is_array($j) || empty($j['audio_base64'])) {
         $msg = is_array($j) ? (string) ($j['detail']['message'] ?? $j['detail'] ?? $j['message'] ?? '') : '';
-        throw new TrRefusApi('ElevenLabs : HTTP ' . $code . ($msg !== '' ? ' — ' . tr_sans_secret(is_string($msg) ? $msg : json_encode($msg)) : ''), $code, 'voix');
+        throw new TrRefusApi($msg !== '' ? tr_t('ElevenLabs : HTTP %d : %s', $code, tr_sans_secret(is_string($msg) ? $msg : json_encode($msg))) : tr_t('ElevenLabs : HTTP %d', $code), $code, 'voix');
     }
     tr_conso_noter_au_prix('voix', $modele, mb_strlen($texte), TR_PRIX_VOIX_CAR);   // ses caractères, au client qui parle
     return ['audio' => (string) $j['audio_base64'], 'alignement' => $j['alignment'] ?? $j['normalized_alignment'] ?? null];
@@ -69,7 +69,7 @@ function tr_el_dire(string $texte, string $mode = 'parle'): array {
 /** Les voix du compte (pour la roue). */
 function tr_el_voix(): array {
     [$code, $j] = tr_elevenlabs('GET', '/v1/voices');
-    if ($code !== 200 || !is_array($j)) throw new TrRefusApi('ElevenLabs : HTTP ' . $code, $code, 'voix');
+    if ($code !== 200 || !is_array($j)) throw new TrRefusApi(tr_t('ElevenLabs : HTTP %d', $code), $code, 'voix');
     $out = [];
     foreach ((array) ($j['voices'] ?? []) as $v) {
         $l = (array) ($v['labels'] ?? []);
@@ -214,12 +214,12 @@ function tr_ecoute_mots_a_jour(bool $forcer = false): void {
  * lieu de « troupe »). Rend ['texte' => …]. Corps multipart écrit à la main (PHP 8.1, mots répétés).
  */
 function tr_el_transcrire(string $audio, string $mime, int $budget = TR_ECOUTE_BUDGET): array {
-    if (strlen($audio) < 1000) throw new TrRefusApi('enregistrement vide ou trop court', 400, 'ecoute');
+    if (strlen($audio) < 1000) throw new TrRefusApi(tr_t('enregistrement vide ou trop court'), 400, 'ecoute');
     // Le budget du mois du client (src/conso.php) : plus d'écoute au-delà (402 ; la page reprend la reconnaissance du
     // téléphone).
     if (($refus = tr_budget_client_refus()) !== '') throw new TrRefusApi($refus, 402, 'budget');
     [$cle] = tr_cle_elevenlabs();
-    if ($cle === '') throw new TrRefusApi("aucune clé ElevenLabs : elle se pose sur le serveur, par l'exploitant de la plateforme", 401, 'cle');
+    if ($cle === '') throw new TrRefusApi(tr_t("aucune clé ElevenLabs : elle se pose sur le serveur, par l'exploitant de la plateforme"), 401, 'cle');
     $mime = strtolower(trim((string) preg_replace('/;.*/', '', $mime))) ?: 'audio/webm';
     if (!preg_match('#^(audio|video)/[a-z0-9.+-]+$#', $mime)) $mime = 'audio/webm';
     $ext = str_contains($mime, 'mp4') || str_contains($mime, 'm4a') || str_contains($mime, 'aac') ? 'm4a' : (str_contains($mime, 'ogg') ? 'ogg' : (str_contains($mime, 'mpeg') ? 'mp3' : (str_contains($mime, 'wav') ? 'wav' : 'webm')));
@@ -233,12 +233,12 @@ function tr_el_transcrire(string $audio, string $mime, int $budget = TR_ECOUTE_B
     curl_setopt_array($ch, tr_curl_vivant() + [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $corps, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60, CURLOPT_CONNECTTIMEOUT => 10,
         CURLOPT_HTTPHEADER => ['xi-api-key: ' . $cle, 'Accept: application/json', 'Content-Type: multipart/form-data; boundary=' . $b]]);
     $r = curl_exec($ch); $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); $err = curl_error($ch); curl_close($ch);
-    if ($r === false) throw new TrRefusApi('ElevenLabs injoignable : ' . $err, 0, 'reseau');
+    if ($r === false) throw new TrRefusApi(tr_t('ElevenLabs injoignable : %s', $err), 0, 'reseau');
     $j = json_decode((string) $r, true);
     if ($code === 400 && $budget > 1000 && is_array($j) && str_contains(json_encode($j), 'keyword')) return tr_el_transcrire($audio, $mime, intdiv($budget, 2));
     if ($code !== 200 || !is_array($j) || !isset($j['text'])) {
         $msg = is_array($j) ? (string) (is_array($j['detail'] ?? null) ? ($j['detail']['message'] ?? '') : ($j['detail'] ?? $j['message'] ?? '')) : '';
-        throw new TrRefusApi('Scribe : HTTP ' . $code . ($msg !== '' ? ' — ' . tr_sans_secret($msg) : ''), $code ?: 502, 'ecoute');
+        throw new TrRefusApi($msg !== '' ? tr_t('Scribe : HTTP %d : %s', $code, tr_sans_secret($msg)) : tr_t('Scribe : HTTP %d', $code), $code ?: 502, 'ecoute');
     }
     // Ses secondes, au client qui parle (src/conso.php) : la fin du dernier mot rendu par Scribe, et au moins la taille
     // de l'enregistrement à 128 kbit/s (TR_ECOUTE_OCTETS_SEC) ; une seconde au moins.

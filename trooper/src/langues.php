@@ -42,7 +42,7 @@ function tr_langue(): string {
 /** Avant la connexion : le cookie trooper_langue s'il nomme l'une des quatre, sinon la première des quatre que le
  *  navigateur demande (Accept-Language, par ordre de préférence q), sinon fr. */
 function tr_langue_avant_connexion(): string {
-    $c = (string) ($_COOKIE[TR_COOKIE_LANGUE] ?? '');
+    $c = tr_cookie_lu(TR_COOKIE_LANGUE);
     if (isset(TR_LANGUES[$c])) return $c;
     return tr_langue_du_navigateur((string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''));
 }
@@ -110,7 +110,7 @@ function tr_dans_langue(string $langue, callable $f): mixed {
  *  T4-6). Une langue déjà en base reste ; Accept-Language n'est jamais enregistré (ce n'est pas un choix) ; l'accès
  *  support n'ouvre pas sa session par ici et n'écrit rien. */
 function tr_langue_retenir_a_l_entree(): void {
-    $choisie = (string) ($_COOKIE[TR_COOKIE_LANGUE] ?? '');
+    $choisie = tr_cookie_lu(TR_COOKIE_LANGUE);
     $moi = $GLOBALS['TR_MOI'] ?? null;
     if (!isset(TR_LANGUES[$choisie]) || !is_array($moi) || (string) ($moi['langue'] ?? '') !== '') return;
     if (!empty($GLOBALS['TR_SESSION']['support'])) return;

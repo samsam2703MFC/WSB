@@ -1,7 +1,7 @@
 <?php
 // Chaque page de l'API commence ici. Le code serveur : src/tout.php, deux niveaux au-dessus de public/api/.
 declare(strict_types=1);
-require dirname(__DIR__, 2) . '/src/tout.php';
+require_once dirname(__DIR__, 2) . '/src/tout.php';
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 tr_garde_annoncer();   // garde journal (un diagnostic) : une ligne au journal du serveur
@@ -26,7 +26,7 @@ catch (Throwable $e) { error_log('trooper client : ' . tr_sans_secret($e->getMes
 if (tr_support() > 0) {
     try { tr_support_journal_route(); }
     catch (Throwable $e) { error_log('trooper support : ' . tr_sans_secret($e->getMessage())); tr_erreur(tr_t('base de données indisponible'), 503); }
-    if (!in_array(strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')), ['GET', 'HEAD'], true) && !defined('TR_CONNEXION_SANS_CLIENT')) tr_erreur(tr_t(TR_SUPPORT_REFUS), 403);
+    if (!in_array(tr_methode(), ['GET', 'HEAD'], true) && !defined('TR_CONNEXION_SANS_CLIENT')) tr_erreur(tr_t(TR_SUPPORT_REFUS), 403);
 }
 // Qui parle : la personne de la session (lot 3 : un code SMS, puis le choix du compte). Sans session : 401, toujours.
 // Une page marquée TR_PDG_SEUL refuse les autres.
@@ -37,7 +37,9 @@ if (!defined('TR_SANS_GARDE')) {
         $moi = tr_personne($s['personne_id']);
         if ($moi === null) tr_json(['erreur' => tr_t('connexion exigée'), 'connexion' => true], 401);
         tr_moi_poser($moi);
-    } catch (RuntimeException $e) { error_log('trooper garde : ' . tr_sans_secret($e->getMessage())); tr_erreur(tr_t('base de données indisponible'), 503); }
+    } catch (TrClientRefuse $e) { tr_erreur(tr_t('client absent ou suspendu'), 403); }   // un client suspendu : un refus, pas une panne (A6)
+    catch (RuntimeException $e) { error_log('trooper garde : ' . tr_sans_secret($e->getMessage())); tr_erreur(tr_t('base de données indisponible'), 503); }
     catch (Throwable $e) { error_log('trooper garde : ' . tr_sans_secret($e->getMessage())); tr_erreur(tr_t('erreur du serveur'), 500); }
-    if (defined('TR_PDG_SEUL') && !tr_est_pdg()) tr_erreur(tr_t('réservé au siège'), 403);
+    // le refus du profil se marque (siege) : l'écran ne le confond pas avec un autre 403 (client suspendu, support ; B5)
+    if (defined('TR_PDG_SEUL') && !tr_est_pdg()) tr_json(['erreur' => tr_t('réservé au siège'), 'siege' => true], 403);
 }

@@ -32,7 +32,7 @@ function tr_cookie(string $nom, string $val, int $exp): void {
  * support, 0 pour la personne elle-même, lot 3, Task 2).
  */
 function tr_session(): ?array {
-    $c = (string) ($_COOKIE[TR_COOKIE_TROOP] ?? '');
+    $c = tr_cookie_lu(TR_COOKIE_TROOP);
     if (!preg_match('/^(\d+)\.([a-f0-9]{48})$/', $c, $m)) return null;
     $s = tr_un_brut('SELECT id, client_id, personne_id, empreinte, expire, vu, support FROM ai_tro_sessions WHERE id = ?', [(int) $m[1]]);
     if (!$s || !hash_equals((string) $s['empreinte'], hash('sha256', $m[2])) || (int) $s['expire'] <= time()) return null;

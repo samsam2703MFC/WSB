@@ -25,8 +25,8 @@ function tr_bo_magasins(): array {
 tr_api(function () {
     $in = tr_entree();
     // l'assistant « Bienvenue » (lot 3, Task 8) : sa mise en route, sans le reste de la page
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' && ($in['op'] ?? '') === 'bienvenue') tr_json(tr_bienvenue());
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    if (tr_methode() !== 'POST' && ($in['op'] ?? '') === 'bienvenue') tr_json(tr_bienvenue());
+    if (tr_methode() === 'POST') {
         $op = (string) ($in['op'] ?? '');
         try {
             switch ($op) {
@@ -34,7 +34,7 @@ tr_api(function () {
                     $t = array_values(array_unique(array_filter(array_map('tr_telephone_normal', is_array($in['telephones'] ?? null) ? $in['telephones'] : explode(',', (string) ($in['telephones'] ?? ''))))));
                     if (!$t) throw new InvalidArgumentException(tr_t('au moins un téléphone de PDG (+32…)'));
                     $moi = tr_moi();
-                    if (($moi['telephone'] ?? '') !== '' && !in_array($moi['telephone'], $t, true)) throw new InvalidArgumentException(tr_t('ton propre téléphone doit rester dans la liste (sinon tu perds l\'accès)'));
+                    if (($moi['telephone'] ?? '') !== '' && !in_array($moi['telephone'], $t, true)) throw new InvalidArgumentException(tr_t('ton propre téléphone doit rester dans la liste : sans lui, les alertes des contrôles « au dirigeant » ne t\'arrivent plus'));
                     tr_reglage_ecrire('acces.pdg', implode(',', $t));
                     break;
                 }
@@ -52,7 +52,14 @@ tr_api(function () {
                 case 'poste': tr_poste_ecrire((string) ($in['id'] ?? ''), $in); break;
                 // l'assistant « Bienvenue » (src/bienvenue.php) : une étape faite ; un agent allumé ou coupé (seul `actif` change)
                 case 'bienvenue_avancer': tr_bienvenue_avancer((string) ($in['etape'] ?? '')); break;
-                case 'poste_activer': tr_poste_activer((string) ($in['id'] ?? ''), filter_var($in['actif'] ?? false, FILTER_VALIDATE_BOOLEAN)); break;
+                case 'poste_activer': {
+                    // actif se dit : absent, vide ou illisible, 422 et rien d'écrit (A7 : il coupait l'agent sans le dire)
+                    $a = $in['actif'] ?? null;
+                    $actif = is_bool($a) ? $a : (is_int($a) || (is_string($a) && trim($a) !== '') ? filter_var($a, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) : null);
+                    if ($actif === null) throw new InvalidArgumentException(tr_t('actif : vrai ou faux'));
+                    tr_poste_activer((string) ($in['id'] ?? ''), $actif);
+                    break;
+                }
                 // La fiche et la formation continue des postes (src/formation_postes.php).
                 case 'fiche': tr_savoir_ajouter((string) ($in['poste'] ?? ''), 'fiche', (string) ($in['champ'] ?? ''), (string) ($in['texte'] ?? ''), 'écrit au back office', 'pdg', null, true); break;
                 case 'fiche_origine': tr_fiche_origine((string) ($in['poste'] ?? ''), (string) ($in['champ'] ?? '')); break;

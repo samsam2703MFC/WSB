@@ -62,6 +62,24 @@ ok('un contexte (« personne\x04Nom ») : le français sans lui, la traduction s
     && $avecLangue('pl', fn() => tr_t("personne\x04Nom") . ' / ' . tr_t('Nom')) === 'Imię i nazwisko / Nazwa');
 ok('la langue forcée revient ensuite', $avecLangue('pl', fn() => $avecLangue('en', fn() => tr_langue()) . tr_langue()) === 'enpl' && tr_langue() === 'fr');
 ok('… même quand $f lève', (function () { try { tr_dans_langue('nl', fn() => throw new RuntimeException('x')); } catch (RuntimeException) {} return tr_langue() === 'fr'; })());
+// A9 : les refus du serveur qui peuvent atteindre un écran (la voix, l'écoute, les SMS métier, les réglages de la
+// maison) passent par tr_t, dans la langue de l'écran.
+$refusDe = function (callable $f): string { try { $f(); } catch (Throwable $e) { return $e->getMessage(); } return ''; };
+$inconnu = $avecLangue('pl', fn() => $refusDe(fn() => tr_maison_valider('maison.inconnu', ['x'])));
+$trop = $avecLangue('nl', fn() => $refusDe(fn() => tr_maison_valider('visuel.polices', array_fill(0, 21, 'x'))));
+ok('A9 : un refus des réglages de la maison dans la langue de l\'écran (pl, nl), la valeur gardée',
+    $inconnu === $avecLangue('pl', fn() => tr_t('réglage de la maison inconnu : %s', 'maison.inconnu')) && $inconnu !== 'réglage de la maison inconnu : maison.inconnu'
+    && str_contains($inconnu, 'maison.inconnu')
+    && $trop === $avecLangue('nl', fn() => tr_t('%s : %d entrées au plus', 'visuel.polices', 20)) && $trop !== 'visuel.polices : 20 entrées au plus'
+    && str_contains($trop, 'visuel.polices') && str_contains($trop, '20'), "$inconnu / $trop");
+$a9 = ['aucune clé ElevenLabs : elle se pose sur le serveur, par l\'exploitant de la plateforme', 'ElevenLabs injoignable : %s',
+    'aucune voix ElevenLabs choisie : Réglages de Troop → Voix', 'ElevenLabs : HTTP %d : %s', 'ElevenLabs : HTTP %d', 'enregistrement vide ou trop court',
+    'Scribe : HTTP %d : %s', 'Scribe : HTTP %d', 'aucun jeton SMSAPI : Réglages de Troop → Clé API → SMSAPI', 'numéro illisible : %s',
+    'message vide ou trop long (%d caractères au plus)', TR_CLIENT_SUSPENDU];
+ok('… ceux de la voix, de l\'écoute et des SMS métier traduits en pl, en, nl (et pas un mot laissé en français)',
+    array_filter($a9, fn($k) => array_filter(['pl', 'en', 'nl'], fn($l) => in_array(tr_dico($l)[$k] ?? $k, [$k, ''], true))) === []);
+$litteraux = preg_match_all('/new (?:TrRefusApi|InvalidArgumentException)\(\s*[\'"]/', implode('', array_map(fn($f) => (string) file_get_contents("$racine/src/$f"), ['voix.php', 'sms.php'])));
+ok('… src/voix.php, src/sms.php : aucun refus écrit en dur (sans tr_t)', $litteraux === 0, (string) $litteraux);
 
 echo "La langue : la personne, son client, sinon fr\n";
 $idNl = tr_client_nouveau(['nom' => 'Bakkerij Nul', 'slug' => 'bakkerij-nul', 'langue_defaut' => 'nl', 'budget_mois_eur' => '50',
@@ -257,13 +275,29 @@ ok('l\'exploitant pose la langue par défaut d\'un client (pl) : sa personne san
 echo "Les messages du serveur et les libellés du back office, dans la langue de la personne (Task 5) ; les clés ne changent pas\n";
 tr_maj('ai_tro_personnes', $anna, ['langue' => 'pl']);
 $bo = $get('/api/admin.php', $cookie(tr_test_session(1, $anna)));
-ok('le back office fermé à une franchisée en polonais : 403, en polonais, la même forme ({erreur})', $bo[0] === 403 && $bo[1] === ['erreur' => 'tylko dla centrali'], json_encode($bo, JSON_UNESCAPED_UNICODE));
+// le refus du profil porte siege (B5 : l'écran ne le confond pas avec un autre 403, client suspendu ou support)
+ok('le back office fermé à une franchisée en polonais : 403, en polonais, la même forme ({erreur, siege})', $bo[0] === 403 && $bo[1] === ['erreur' => 'tylko dla centrali', 'siege' => true], json_encode($bo, JSON_UNESCAPED_UNICODE));
 $bo = $get('/api/admin.php', $cookie(tr_test_session(1, $piotr)));
-ok('… en anglais pour Piotr (en)', $bo[0] === 403 && $bo[1] === ['erreur' => 'head office only'], json_encode($bo, JSON_UNESCAPED_UNICODE));
+ok('… en anglais pour Piotr (en)', $bo[0] === 403 && $bo[1] === ['erreur' => 'head office only', 'siege' => true], json_encode($bo, JSON_UNESCAPED_UNICODE));
 $bo = $get('/api/admin.php', $cookie(tr_test_session(1, $marek), 'trooper_langue=nl'));
-ok('… en français pour Marek (sans langue, client fr ; le cookie ne compte plus une fois connecté) : le texte d\'avant', $bo[0] === 403 && $bo[1] === ['erreur' => 'réservé au siège'], json_encode($bo, JSON_UNESCAPED_UNICODE));
+ok('… en français pour Marek (sans langue, client fr ; le cookie ne compte plus une fois connecté) : le texte d\'avant', $bo[0] === 403 && $bo[1] === ['erreur' => 'réservé au siège', 'siege' => true], json_encode($bo, JSON_UNESCAPED_UNICODE));
 $sans = $get('/api/etat.php', $cookie('trooper_langue=pl'));
 ok('sans session, l\'écran en polonais : 401, « connexion » reste la clé que l\'écran lit', $sans[0] === 401 && $sans[1] === ['erreur' => 'wymagane logowanie', 'connexion' => true], json_encode($sans, JSON_UNESCAPED_UNICODE));
+// A11 (registre 157) : un cookie envoyé en tableau (trooper_langue[]=pl ; de même la session, le choix du compte,
+// l'appareil, la console) ne compte pas, et ne laisse aucun avertissement « Array to string » au journal du serveur.
+$journalSite = fn(): string => implode('', array_map('file_get_contents', glob("$tmp/*-$ps.log") ?: []));
+$avantJournal = strlen($journalSite());
+$enTableau = $get('/api/etat.php', $cookie('trooper_langue[]=pl', 'troop_s[]=1', 'troop_c[x]=2', 'troop_a[]=3') + ['Accept-Language' => 'en']);
+$connexionTableau = $get('/api/connexion.php', $cookie('trooper_langue[]=pl', 'troop_s[]=1', 'troop_c[x]=2'));
+$codeTableau = $post('/api/connexion.php', ['op' => 'code', 'telephone' => '+48600000101'], $cookie('trooper_langue[]=pl', 'troop_a[]=3'));
+$consoleTableau = $get('/api/console.php?op=clients', $cookie('trooper_console[]=1', 'trooper_langue[]=nl'));
+$get('/api/connexion.php');   // le code part après la réponse : une requête de plus, puis le journal
+$nouveauJournal = substr($journalSite(), $avantJournal);
+ok('des cookies en tableau : ignorés (la langue d\'Accept-Language, sans session), sans avertissement au journal du serveur',
+    $enTableau[0] === 401 && $enTableau[1] === ['erreur' => tr_dans_langue('en', fn() => tr_t('connexion exigée')), 'connexion' => true]
+    && $connexionTableau[0] === 200 && $codeTableau[0] === 200 && $consoleTableau[0] === 401
+    && !preg_match('/Array to string|Warning|Deprecated|Notice/i', $nouveauJournal),
+    json_encode([$enTableau, $connexionTableau[0], $codeTableau[0], $consoleTableau[0]], JSON_UNESCAPED_UNICODE) . ' ' . trim($nouveauJournal));
 $memoireNl = fn() => tr_val_brut('SELECT COUNT(*) || \'/\' || COALESCE(MAX(maj), \'\') FROM ai_tro_memoire WHERE client_id = ?', [$idNl]);
 $avantMem = $memoireNl();
 $refusSupport = $post('/api/memoire.php', ['op' => 'ajouter', 'genre' => 'idee', 'titre' => 'Essai du support'], $cSupport);

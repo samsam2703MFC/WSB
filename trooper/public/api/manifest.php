@@ -6,7 +6,7 @@
 define('TR_THEME_SANS_SESSION', 1);
 define('TR_SANS_GARDE', 1);
 require __DIR__ . '/_amorce.php';
-if (!in_array(strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')), ['GET', 'HEAD'], true)) tr_erreur(tr_t('requête refusée'), 405);
+if (!in_array(tr_methode(), ['GET', 'HEAD'], true)) tr_erreur(tr_t('requête refusée'), 405);
 try {
     if (isset($GLOBALS['TR_SESSION'])) tr_moi_poser(tr_personne((int) $GLOBALS['TR_SESSION']['personne_id']));   // sa langue
     $m = tr_theme_manifeste(tr_theme_courant());

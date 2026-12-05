@@ -61,11 +61,11 @@ function tr_sms_envoyer(string $numero, string $message): array {
     // ne se comptent pas dans sa conso ; le SMS de connexion, lui, part toujours (src/connexion_sms.php).
     if (($refus = tr_budget_client_refus()) !== '') throw new TrRefusApi($refus, 402, 'budget');
     [$jeton] = tr_cle_sms();
-    if ($jeton === '') throw new TrRefusApi('aucun jeton SMSAPI : Réglages de Troop → Clé API → SMSAPI', 401, 'cle');
+    if ($jeton === '') throw new TrRefusApi(tr_t('aucun jeton SMSAPI : Réglages de Troop → Clé API → SMSAPI'), 401, 'cle');
     $to = tr_sms_numero($numero);
-    if ($to === null) throw new TrRefusApi('numéro illisible : ' . $numero, 400, 'sms');
+    if ($to === null) throw new TrRefusApi(tr_t('numéro illisible : %s', $numero), 400, 'sms');
     $message = trim($message);
-    if ($message === '' || mb_strlen($message) > TR_SMS_MAX) throw new TrRefusApi('message vide ou trop long (' . TR_SMS_MAX . ' caractères au plus)', 400, 'sms');
+    if ($message === '' || mb_strlen($message) > TR_SMS_MAX) throw new TrRefusApi(tr_t('message vide ou trop long (%d caractères au plus)', TR_SMS_MAX), 400, 'sms');
     $exp = trim((string) tr_reglage('sms.expediteur', ''));
     $froms = array_values(array_unique([$exp, '']));
     $dernier = null;

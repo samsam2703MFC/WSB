@@ -205,8 +205,10 @@ $mission = fn(int $client): int => tr_inserer_brut('ai_tro_missions', ['client_i
 $m0 = $mission(0); $m2 = $mission(2); $m9 = $mission(99);
 foreach ([$m0, $m2, $m9] as $m) $cli('worker.php', [(string) $m]);
 $etat = fn(int $m): array => tr_un_brut('SELECT statut, erreur FROM ai_tro_missions WHERE id = ?', [$m]);
-ok('une mission sans client (0), d\'un client suspendu ou absent : en erreur, « client absent ou suspendu »',
-    array_map($etat, [$m0, $m2, $m9]) === array_fill(0, 3, ['statut' => 'erreur', 'erreur' => 'client absent ou suspendu']), json_encode(array_map($etat, [$m0, $m2, $m9])));
+// d'un client suspendu : arrêtée, comme par client_suspendre, et le pourquoi dans sa langue (revue finale du lot 3, A4, A9)
+ok('une mission sans client (0) ou d\'un client absent : en erreur, « client absent ou suspendu » ; d\'un client suspendu : arrêtée, « compte suspendu »',
+    array_map($etat, [$m0, $m2, $m9]) === [['statut' => 'erreur', 'erreur' => 'client absent ou suspendu'], ['statut' => 'arrete', 'erreur' => tr_client_suspendu_texte(2)],
+        ['statut' => 'erreur', 'erreur' => 'client absent ou suspendu']], json_encode(array_map($etat, [$m0, $m2, $m9]), JSON_UNESCAPED_UNICODE));
 [$c, $o, $e] = $cli('worker.php', ['mots']);
 [$c2, $o2, $e2] = $cli('worker.php', ['diag']);
 ok('mots, diag : refusés sans client (« aucun client »)', $c !== 0 && $c2 !== 0 && str_contains($e, 'aucun client') && str_contains($e2, 'aucun client') && $o === '' && $o2 === '', "$c $o $e");
@@ -559,6 +561,8 @@ tr_api(function () use ($cas) {
         "runtime" => throw new RuntimeException("injoignable : interne.exemple, cle sk-ant-api03-abcdefghijklmnop"),
         "type" => throw new TypeError("tr_x(): Argument #1 must be of type int, called in /var/www/trooper/src/x.php"),
         "saisie" => throw new InvalidArgumentException("nom : 1 à 120 caractères"),
+        "saisie_secret" => throw new InvalidArgumentException("jeton refusé : sk-ant-api03-abcdefghijklmnop"),
+        "suspendu" => throw new TrClientRefuse(),
         default => tr_json(["ok" => true]),
     };
 });
@@ -580,7 +584,12 @@ ok('tr_api, la base (PDOException) : 503 « base de données indisponible », sa
 ok('tr_api, une panne (RuntimeException, TypeError) : 500 « erreur du serveur », ni hôte, ni chemin, ni clé', $c === 500 && $r === '{"erreur":"erreur du serveur"}'
     && $c2 === 500 && $r2 === '{"erreur":"erreur du serveur"}', "$c $r / $c2 $r2");
 [$c, $r] = $brut('saisie');
-ok('tr_api, un refus voulu (InvalidArgumentException) : son message reste', $c === 500 && (json_decode($r, true)['erreur'] ?? '') === 'erreur du serveur : nom : 1 à 120 caractères', "$c $r");
+// A10 : un refus de forme non rattrapé par sa page est un 422 qui dit son message (plus un 500 « erreur du serveur : … »)
+ok('tr_api, un refus voulu (InvalidArgumentException) : 422, son message seul', $c === 422 && (json_decode($r, true)['erreur'] ?? '') === 'nom : 1 à 120 caractères', "$c $r");
+[$c, $r] = $brut('saisie_secret');
+ok('… sans ce qui ressemble à une clé', $c === 422 && !str_contains($r, 'abcdefghijklmnop'), "$c $r");
+[$c, $r] = $brut('suspendu');
+ok('tr_api, un client suspendu en route (TrClientRefuse) : 403 « client absent ou suspendu », pas 503 (A6)', $c === 403 && $r === '{"erreur":"client absent ou suspendu"}', "$c $r");
 // la connexion ne passe plus par l'ERP (lot 3) : l'ancien corps (réalm, mot de passe) n'est plus une opération, même
 // quand une adresse d'ERP est réglée (ici, un port fermé : rien n'y est appelé)
 $fixe = tr_client();

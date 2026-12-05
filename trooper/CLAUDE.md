@@ -68,8 +68,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     d'un client suspendu : 403. La page de connexion seule tourne sans client (`TR_CONNEXION_SANS_CLIENT`) et n'y est
     pas fermée par le cookie d'un client suspendu. **Le repli des scripts**, quand rien ne dit le client :
     `tr_client_seul()`, le SEUL client de `ai_tro_clients`, quels que soient les statuts, s'il est actif ; dès qu'un
-    deuxième client existe, suspendu compris, aucun (revue finale du lot 2, C1). Un sous-agent prend celui de sa mission (`worker.php <mission>` ; sans client ou client suspendu : mission
-    en `erreur`) ; une tâche nommée exige le sien (`worker.php mots|diag|visuel <client>`) ; `tr_tache_lancer` part
+    deuxième client existe, suspendu compris, aucun (revue finale du lot 2, C1). Un sous-agent prend celui de sa mission (`worker.php <mission>` ; sans client : mission
+    en `erreur` ; client suspendu : `arrete`, avec `TR_CLIENT_SUSPENDU` dans la langue du client) ; une tâche nommée exige le sien (`worker.php mots|diag|visuel <client>`) ; `tr_tache_lancer` part
     toujours avec son client. Un script de l'exploitant : `--client=<slug>`, sinon ce repli, sinon un refus clair
     (« précisez --client=<slug> » ; `tr_client_argument`, `tr_client_cli`) ; `bin/connexion.php` nomme le client dans
     chaque confirmation. La connexion ne passe par aucun repli : le code SMS, puis le compte choisi (voir « La
@@ -142,7 +142,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     d'UN client nommé, même à plusieurs clients actifs ; la valeur sur l'entrée standard, jamais affichée ; les
     vérifications de la roue, `tr_reglage_client_poser` de `src/client.php`, partagé avec `public/api/reglages.php`,
     plus `erp.url` par `tr_connexion_url` ; une clé de la plateforme refusée ; revue finale du lot 2, item 8 et
-    L2-R25), `clients`, et `client-creer <nom> <slug> <telephone>` (`tr_client_creer`) : un client
+    L2-R25), `clients`, et `client-creer <nom> <slug> <telephone>` (`tr_client_creer` ; le slug : 2 à 40 minuscules
+    et chiffres, un tiret seulement entre deux, `tr_slug_valable`, la même règle que la console, revue finale du lot 3,
+    A5) : un client
     avec son dirigeant (une personne « Dirigeant », profil pdg, au téléphone donné, aussi mis dans `acces.pdg`) et son
     caractère de départ ; le schéma ne sème plus de caractère. Le téléphone est TOUJOURS obligatoire (lot 3) : c'est le
     numéro de portable où le dirigeant reçoit son code de connexion, il n'y a pas d'autre porte (sans lui, ou
@@ -163,7 +165,10 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     budget du mois.
   - **Les pannes** : une page (`tr_api`) ne raconte pas une panne : « erreur du serveur » (500) ou « base de données
     indisponible » (503), le détail au journal seulement, sans secret ; seuls les refus voulus
-    (`InvalidArgumentException`, `TrRefusApi`) gardent leur message (lot 2, tâche 5). Ce qui est rangé pour une
+    (`InvalidArgumentException` : 422, `TrRefusApi`) gardent leur message (lot 2, tâche 5) ; un client suspendu en
+    cours de route (`TrClientRefuse`) : 403 « client absent ou suspendu », pas une panne de la base (revue finale du
+    lot 3, A6, A10). La MÉTHODE se lit par `tr_methode()` (sans casse) ; une page qui écrit prend son entrée par
+    `tr_entree(true)` : toute autre méthode que POST, 405 `Allow: POST` (A1 : `parler.php`, `ecoute.php`). Ce qui est rangé pour une
     personne (la parole d'une question, l'erreur d'une mission, le résultat d'une action, l'erreur d'une ligne de
     contrôle ou d'une jauge) ou rendu à Claude par un outil en panne (`tr_outil_executer`) passe par
     `tr_message_personne($e, $ou, $anthropic)` (`src/base.php`) : les mêmes refus voulus gardent leur texte (et, pour
@@ -558,13 +563,17 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     `sms.plateforme_cle`, secret, et `sms.plateforme_expediteur` ; `php bin/plateforme.php ecrire sms.plateforme_cle`) :
     le client n'est pas connu avant le code. 6 chiffres, 300 s, 5 essais, le dernier code seul vaut, en base son
     empreinte seulement (HMAC par la clé maîtresse ; `ai_tro_sms_codes`). Freins (`ai_tro_sms_freins`, clés en
-    empreinte ; T1-7, L2-R28 : une adresse qui insiste ne bloque qu'elle-même) : 3 envois par numéro ET par adresse en
-    15 min, 20 demandes par adresse en une heure (chaque demande comptée, numéro connu ou non), et 10 SMS partis par
-    numéro en une heure, toutes adresses (le coût ; les demandes freinées ne l'usent pas). Le COOKIE D'APPAREIL
-    (`troop_a`, T1-9, posé à chaque session ouverte, un an, httponly, Lax, secure en https : un sel et le HMAC du numéro
-    par la clé maîtresse, jamais le numéro en clair, `tr_appareil_reconnu` par `hash_equals`) : une demande de code
-    qui présente celui de CE numéro n'est pas comptée dans ce plafond (quatre adresses qui l'épuisent n'empêchent pas sa
-    personne d'entrer) ; elle garde les freins de l'adresse ; il ne donne aucun accès sans le code. L'adresse est celle
+    empreinte ; T1-7, L2-R28 : les freins d'une adresse ne bloquent qu'elle, adresse par adresse ; contre beaucoup
+    d'adresses, seuls les plafonds du numéro tiennent) : 3 envois par numéro ET par adresse en 15 min, 20 demandes par
+    adresse en une heure (chaque demande comptée, numéro connu ou non), et 10 SMS partis par numéro en une heure et 20
+    en 24 heures (`tel_jour`, revue finale du lot 3, A2), toutes adresses (le coût ; les demandes freinées ne les usent
+    pas). Chaque écriture d'un frein purge les lignes dont la fenêtre est finie (`tr_sms_freins_purger`, A8 : la table
+    ne grossit pas d'une ligne par couple numéro/adresse). Le COOKIE D'APPAREIL
+    (`troop_a`, T1-9, posé à chaque session ouverte et au bon code de la console, un an, httponly, Lax, secure en
+    https : un sel et le HMAC du numéro par la clé maîtresse, jamais le numéro en clair, `tr_appareil_reconnu` par
+    `hash_equals`) : une demande de code qui présente celui de CE numéro n'est pas comptée dans ces deux plafonds
+    (quatre adresses qui les épuisent n'empêchent pas sa personne, ni l'exploitant, d'entrer) ; elle garde les freins de
+    l'adresse ; il ne donne aucun accès sans le code. L'adresse est celle
     du relais du serveur (`tr_ip_client` : derrière une adresse privée ou locale, la dernière de `X-Forwarded-For`) ; une IPv6
     compte par son /64 (`tr_ip_frein`, pour tous les freins par adresse). Un numéro sans « + », sans 00 et sans 0 en
     tête (« 600 000 000 ») : 422 « Ajoutez l'indicatif du pays, par exemple +48. » (T1-8, `tr_tel_sans_indicatif` ;
@@ -588,9 +597,10 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     connexion fait comme sans session). Op `deconnexion` : close, cookie effacé.
   - Le RETOUR : la page revient où on allait (`?retour=`, que le lien « Se connecter » du back office pose à son
     adresse) ; `verifier` et `choisir` le rendent avec la session ouverte s'il est un chemin de ce site
-    (`tr_chemin_retour` : « / » en tête, ni « // » ni « /\ », ASCII visible, 200 au plus ; sinon '' et l'appli s'ouvre).
+    (`tr_chemin_retour` : « / » en tête, ni « // » ni « /\ », ASCII visible, 200 au plus ; sinon '' et l'appli s'ouvre,
+    la page RECHARGÉE : `cxEntre`, revue finale du lot 3, B3, l'écran d'un compte d'avant ne reste pas sous le nouveau).
   - Test : `php tests/connexion_sms.php` (ports 18982 à 18984 ; trois clients, L2-R28 : aucun ne peut bloquer ni
-    sonder la connexion d'un autre).
+    sonder la connexion d'un autre ; le plafond de 24 heures, la purge des freins).
 - **La consommation et le budget du mois** (lot 3 du socle, Task 3, 04/12/2026 ; L2-R15, L2-R29) : `src/conso.php`,
   table de la plateforme `ai_tro_conso` (`client_id`, `genre`, `modele`, `unites`, `cout_eur`, `quand` en UTC ;
   schéma 13). Tous les clients appellent Claude, ElevenLabs et le SMS de connexion avec les clés de la plateforme : le
@@ -609,9 +619,16 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   - Le SMS de CONNEXION part toujours, budget atteint ou non (sinon le client ne peut plus entrer voir pourquoi), et se
     compte à chaque client actif où ce numéro est une personne active : chacun sa ligne (une unité), le prix divisé
     entre eux, la somme fait un SMS (le reste au premier). Un numéro sans personne active : pas de SMS, rien de compté.
+    Il se montre dans la consommation (`conso` de la console et de la roue) mais ne pèse pas sur le plafond du budget
+    (revue finale du lot 3, A2, Ruling final-2) : le genre `sms` est dans `TR_CONSO_HORS_BUDGET`, et `atteint` comme
+    `tr_budget_client_refus` comparent `tr_conso_budget_unites` (la conso sans lui) au budget ; qui connaît un numéro
+    n'épuise donc pas le budget d'un client. Le SMS de la console (l'exploitant, à aucun client) ne se compte nulle part.
   - Le BUDGET : `ai_tro_clients.budget_mois_eur`, posé par l'exploitant. `tr_budget_client_refus()` rend
-    `TR_BUDGET_MOIS_ATTEINT` (« Le budget du mois de votre compte Trooper est atteint. Votre contact Trooper peut le
-    relever. ») dès que la conso du mois atteint le budget (l'égalité compte), '' sous le budget ou sans budget (0 : pas
+    `TR_CLIENT_SUSPENDU` (« Votre compte Trooper est suspendu. Votre contact Trooper peut le réactiver. ») quand le
+    statut du client, relu à chaque appel payant, n'est plus `actif` (revue finale du lot 3, A4 : une question en vol, une
+    tâche ou un sous-agent s'arrêtent à leur prochain appel), sinon `TR_BUDGET_MOIS_ATTEINT` (« Le budget du mois de
+    votre compte Trooper est atteint. Votre contact Trooper peut le relever. ») dès que la conso du mois hors SMS de
+    connexion atteint le budget (l'égalité compte), '' sous le budget ou sans budget (0 : pas
     de plafond, un client d'avant « Nouveau client » ; la console le signale, « aucun » en ambre, en tête du tableau). Un budget illisible compte
     comme atteint (une ligne au journal, une fois). Vérifié : en tête de `tr_budget_refus` (pour tous, le dirigeant
     compris) ; dans `tr_boucle` avant chaque appel (arrêt `budget`, `budget_mois`) ; dans `tr_claude_flux` lui-même
@@ -652,7 +669,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     d'abord, « aucun » en ambre, puis au-delà du budget, puis les actifs, puis les suspendus ; dans chaque groupe la plus
     forte part du budget consommée d'abord, puis le nom) ; la page d'un client (sa consommation du mois en
     deux tableaux, par genre et par modèle de Claude, `tr_conso_detail` ; le budget ; la suspension, qui arrête ses
-    missions, `tr_missions_arreter_client`, la reprise ne relance rien ; l'accès support) ; les réglages de la
+    missions, `tr_missions_arreter_client`, AVANT de poser le statut (revue finale du lot 3, A4), la reprise ne relance
+    rien ; l'accès support) ; les réglages de la
     plateforme (`tr_console_plateforme_reglages` : les secrets masqués ••••1234, jamais renvoyés ; l'écriture par
     `tr_plateforme_cle_saisir`, les mêmes vérifications que `bin/plateforme.php ecrire`).
   - L'ACCÈS SUPPORT (op `support_ouvrir`) : l'appli du client, ouverte dans le navigateur de l'exploitant, en LECTURE
@@ -666,7 +684,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     découverte des modèles se lisent sans être gardés), l'ordonnanceur ne passe pas (`tr_ordonnancer`), `etat.php` ne
     lance ni rapports ni synchronisation ; en dernier filet, `tr_q` refuse toute écriture gardée hors `ai_tro_sessions`
     (`tr_support_lecture` : `LogicException`, la page répond 500 et le journal dit « accès support : lecture seule » ;
-    la tenue de la session, son `vu` et la déconnexion, reste permise). L'appli montre le bandeau « Accès support, lecture seule » (`moi.support`). Le journal est HORS
+    la tenue de la session, son `vu` et la déconnexion, reste permise). L'appli et le back office (revue finale du lot 3, B2 ; capture `back-office-support-*`) montrent le même bandeau « Accès support, lecture seule » (`moi.support`) ; l'appli dit le refus du serveur (403) par un toast. Le journal est HORS
     GARDE : il ne se lit et ne s'écrit que dans `src/exploitants.php`, par la famille `*_brut`, avec `client_id`.
   - La ROUE de l'appli ne montre plus aucune clé de la plateforme : ni champ, ni fin de clé, ni source (`etat.php`
     rend `cle.fin` et `cle.source` vides, `voix.php?op=etat` sa `source` vide), ni le solde Anthropic ; la clé manquante se dit « Il me manque la clé
@@ -797,7 +815,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     le nom court, l'icône, le fond de l'appli ; un aperçu en direct, un seul « Enregistrer » (« Pas encore
     enregistré. » tant qu'il ne l'est pas), « Revenir au thème Trooper ».
   - Test : `php tests/theme.php` (port 18968 ; le brief, le défaut, la forme, le réglage abîmé, les pages, les dépôts et
-    39 SVG piégés, le DOM seul les refusant tous, l'enregistrement, `fichier.php` et 21 chemins refusés, l'accès
+    39 SVG piégés, le DOM seul les refusant tous, l'enregistrement, `fichier.php` et 23 chemins refusés, l'accès
     support, l'écran, le secours d'`app.css`, l'en-tête du back office).
 - **« Que veux-tu faire ? » et l'assistant « Bienvenue »** (lot 3 du socle, Task 8, 05/12/2026 ; maquettes
   `docs/maquettes/lot3/bo-1` à `bo-5`, captures `docs/captures/lot3/bo-1-*` à `bo-5-*`) : `src/bienvenue.php`,

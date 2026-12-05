@@ -131,7 +131,7 @@
   }
   function cxCode(message, erreur) {
     cxEcran(t('Le code'), `<form id="cx-form" novalidate><p class="message">${esc(message)}</p>
-      <label>${esc(t('Code reçu au %s', telLisible(S.tel)))}<input class="code" type="text" id="cx-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+      <label>${esc(t('Code reçu au %s', telLisible(S.tel)))}<input class="code" type="text" id="cx-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label>
       <button class="btn primaire" type="submit">${esc(t('Valider'))}</button>
       <p class="err" id="cx-msg" role="status">${esc(erreur || '')}</p>
       <div class="cx-liens"><button class="lien" type="button" id="cx-renvoyer">${esc(t('Renvoyer le code'))}</button><button class="lien" type="button" id="cx-changer">${esc(t('Changer de numéro'))}</button></div></form>`,
@@ -182,7 +182,7 @@
   let A = A0();
   const ETAPE_DU_CHAMP = { nom: 1, slug: 1, langue_defaut: 1, societes: 2, 'dirigeant.nom': 3, 'dirigeant.telephone': 3, 'dirigeant.email': 3, budget_mois_eur: 4 };
   const slugDe = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
-  const slugValable = (s) => /^[a-z0-9-]{2,40}$/.test(s);
+  const slugValable = (s) => s.length >= 2 && s.length <= 40 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s);   // tr_slug_valable (src/client.php)
   const budgetValable = (b) => { const v = String(b).trim().replace(',', '.'); return /^\d{1,7}(\.\d{1,2})?$/.test(v) && +v > 0 && +v <= 1e6; };
   const emailValable = (e) => e === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
@@ -237,7 +237,7 @@
     if (A.slug) verifier();
     $('#a-suivant').onclick = async () => {
       if (!A.nom.trim()) return dire(t('Le nom du client.'));
-      if (!slugValable(A.slug)) return dire(t('Identifiant court : 2 à 40 minuscules, chiffres et tirets.'));
+      if (!slugValable(A.slug)) return dire(t('Identifiant court : 2 à 40 minuscules et chiffres, un tiret seulement entre deux.'));
       const libre = await verifier();
       if (libre === false) return dire(t('Cet identifiant court est déjà pris.'));
       if (!A.societes.length) A.societes = [{ nom: A.nom.trim(), genre: 'reseau' }];
@@ -472,7 +472,8 @@
   /* ---------------------------------------------------------------- L'adresse choisit l'écran */
   function rendre() {
     if (!S.exploitant) return connexion();
-    const [ecran, arg] = decodeURIComponent(location.hash.slice(1)).split('/');
+    let ecran = '', arg = '';
+    try { [ecran, arg] = decodeURIComponent(location.hash.slice(1)).split('/'); } catch (e) { /* « #% » : l'accueil (revue finale du lot 3, B5) */ }
     if (ecran !== 'reglages') { S.reglages = null; S.edition = ''; }
     if (ecran === 'nouveau') return nouveau();
     if (ecran === 'clients') return clients();

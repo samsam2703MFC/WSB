@@ -318,7 +318,8 @@ const TR_T_SANS_FILTRE_VOULU = [
     ['src/session.php', 'FROM ai_tro_sessions WHERE id = ?', 'tr_session (*_brut) : la session du cookie, lue par son numéro AVANT que le client soit fixé ; elle DIT le client (secret et échéance vérifiés)'],
     ['src/session.php', 'FROM ai_tro_personnes WHERE id = ?', 'tr_session (*_brut) : la personne de cette session, par son numéro ; son client doit être celui de la session'],
     ['src/missions.php', 'SELECT client_id FROM ai_tro_missions WHERE id = ?', 'tr_worker_client (*_brut) : le client d\'un sous-agent est celui de sa mission, lu avant d\'être fixé'],
-    ['src/missions.php', "UPDATE ai_tro_missions SET statut = 'erreur'", 'tr_worker_client (*_brut) : la mission dont le client est absent ou suspendu passe en erreur, par son numéro (aucun client à fixer)'],
+    ['src/missions.php', "UPDATE ai_tro_missions SET statut = 'erreur'", 'tr_worker_client (*_brut) : la mission dont le client est absent passe en erreur, par son numéro (aucun client à fixer)'],
+    ['src/missions.php', "UPDATE ai_tro_missions SET statut = 'arrete', erreur = ?", 'tr_worker_client (*_brut) : la mission dont le client vient d\'être suspendu s\'arrête, par son numéro (aucun client à fixer : il est refusé ; A4)'],
     ['src/connexion_sms.php', 'SELECT p.client_id, c.nom, p.id, p.profil FROM ai_tro_personnes p JOIN ai_tro_clients c', 'tr_comptes_du_tel (*_brut) : le numéro du code SMS cherché chez tous les clients actifs, la seule lecture hors du client courant (CLAUDE.md, « La connexion par code SMS ») ; les noms ne sortent qu\'après le bon code'],
     ['src/schema.php', 'SELECT COUNT(*) FROM ai_tro_reglages WHERE cle NOT IN', 'tr_schema_clients_lot1 : le passage d\'une base du lot 1 (sans client_id) compte toutes ses lignes'],
     ['src/schema.php', 'INSERT INTO ai_tro_reglages_neuf', 'tr_schema_clients_lot1 : les réglages du lot 1 recopiés avec leur client (0 la plateforme, 1 le reste)'],
@@ -396,7 +397,8 @@ ok('… et chaque entrée de cette liste blanche sert encore (' . count(TR_T_TAB
 const TR_T_BRUTS = ['tr_q_brut', 'tr_un_brut', 'tr_tous_brut', 'tr_val_brut', 'tr_inserer_brut'];
 const TR_T_BRUT_ECRITURE_VOULUE = [
     ['src/client.php', "INSERT INTO ai_tro_reglages (client_id, cle, val, secret, maj) VALUES (?, 'acces.pdg'", 'tr_client_inserer (la console, Nouveau client ; et tr_client_creer) : le téléphone du dirigeant du client créé, dans la transaction de sa création (le client n\'est pas encore fixé), client_id donné'],
-    ['src/missions.php', "UPDATE ai_tro_missions SET statut = 'erreur', erreur = ?", 'tr_worker_client : la mission dont le client est absent ou suspendu passe en erreur, par son numéro (aucun client à fixer)'],
+    ['src/missions.php', "UPDATE ai_tro_missions SET statut = 'erreur', erreur = ?", 'tr_worker_client : la mission dont le client est absent passe en erreur, par son numéro (aucun client à fixer)'],
+    ['src/missions.php', "UPDATE ai_tro_missions SET statut = 'arrete', erreur = ?", 'tr_worker_client : la mission dont le client vient d\'être suspendu s\'arrête, par son numéro (aucun client à fixer : il est refusé ; A4)'],
 ];
 $fautes = []; $vues = []; $nbBruts = 0;
 foreach ($fichiers as $f => $php) foreach (tr_t_appels($php, TR_T_BRUTS) as [$l, $fn, $nom, $arg, $src]) {

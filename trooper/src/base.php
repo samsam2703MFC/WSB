@@ -296,10 +296,28 @@ function tr_json_puis($data, callable $apres): never {
     exit;
 }
 
+/** Un cookie de la requête, en texte ; absent ou envoyé en tableau (nom[]=…), '' (A11, registre 157 : un tableau
+ *  laissait « Array to string conversion » au journal du serveur). */
+function tr_cookie_lu(string $nom): string {
+    $v = $_COOKIE[$nom] ?? '';
+    return is_string($v) ? $v : '';
+}
+
+/** La méthode de la requête, en capitales (registre 130 : « post » est un POST, partout ; sans méthode, GET). Seule
+ *  cette fonction lit REQUEST_METHOD (tests/console.php le vérifie). */
+function tr_methode(): string { return strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')); }
+
 /** Le corps JSON d'un POST. Un POST sans l'en-tête X-Trooper est refusé : un
- *  formulaire d'un autre site ne peut pas le poser sans permission (CORS). */
-function tr_entree(): array {
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') return $_GET;
+ *  formulaire d'un autre site ne peut pas le poser sans permission (CORS).
+ *  $ecrit : la page écrit à chaque appel (parler.php : une question, Claude, une photo) ; toute autre méthode que POST
+ *  est refusée, 405 et Allow: POST (revue finale du lot 3, A1 : un GET avec le seul cookie créait une question). Sans
+ *  $ecrit, une autre méthode rend la requête ($_GET) : la page la lit, sans rien écrire. */
+function tr_entree(bool $ecrit = false): array {
+    if (tr_methode() !== 'POST') {
+        if (!$ecrit) return $_GET;
+        header('Allow: POST');
+        tr_erreur(tr_t('requête refusée'), 405);
+    }
     if (($_SERVER['HTTP_X_TROOPER'] ?? '') !== '1') tr_erreur(tr_t('requête refusée'), 403);
     $b = json_decode((string) file_get_contents('php://input'), true);
     $b = is_array($b) ? $b : [];
@@ -356,7 +374,11 @@ function tr_api(callable $f): void {
     try { $f(); }
     catch (Throwable $e) {
         error_log('trooper: ' . get_class($e) . ' : ' . tr_sans_secret($e->getMessage()) . ' @ ' . $e->getFile() . ':' . $e->getLine());
-        if ($e instanceof InvalidArgumentException || $e instanceof TrRefusApi) tr_erreur(tr_t('erreur du serveur : %s', tr_sans_secret($e->getMessage())), 500);
+        // un refus de forme (InvalidArgumentException) que la page n'a pas rattrapé : 422 et son message (A10)
+        if ($e instanceof InvalidArgumentException) tr_erreur(tr_sans_secret($e->getMessage()), 422);
+        // un client suspendu en cours de route (A6) : un refus, pas une panne de la base
+        if ($e instanceof TrClientRefuse) tr_erreur(tr_t('client absent ou suspendu'), 403);
+        if ($e instanceof TrRefusApi) tr_erreur(tr_t('erreur du serveur : %s', tr_sans_secret($e->getMessage())), 500);
         if ($e instanceof PDOException) tr_erreur(tr_t('base de données indisponible'), 503);
         tr_erreur(tr_t('erreur du serveur'), 500);
     }

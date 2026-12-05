@@ -12,7 +12,7 @@ tr_api(function () {
     [$miennes, $miennesP] = $pdg ? ["personne_id IN (SELECT id FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg')", [$c]]
         : ['personne_id = ?', [(int) tr_moi()['id']]];
     $aMoi = static fn(int $qid): bool => $pdg || (int) tr_val('SELECT personne_id FROM ai_tro_questions WHERE id = ? AND client_id = ?', [$qid, $c]) === (int) tr_moi()['id'];
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    if (tr_methode() === 'POST') {
         $id = (int) ($in['id'] ?? 0);
         if (in_array((string) ($in['op'] ?? ''), ['refuser', 'confirmer'], true) && !$pdg) {
             $qa = (int) tr_val('SELECT question_id FROM ai_tro_actions WHERE id = ? AND client_id = ?', [$id, $c]);

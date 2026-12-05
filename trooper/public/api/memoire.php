@@ -5,7 +5,7 @@ define('TR_PDG_SEUL', 1);   // le siège seulement (29/11/2026 : Troop s'ouvre a
 require __DIR__ . '/_amorce.php';
 tr_api(function () {
     $in = tr_entree();
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    if (tr_methode() === 'POST') {
         $op = (string) ($in['op'] ?? '');
         if ($op === 'ajouter') {
             if (!in_array($in['genre'] ?? '', TR_GENRES_MEMOIRE, true) || trim((string) ($in['titre'] ?? '')) === '') tr_erreur(tr_t('genre et titre obligatoires'));

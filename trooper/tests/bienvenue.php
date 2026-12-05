@@ -149,6 +149,16 @@ tr_poste_activer('formateur', true);
 $adminPost($cookiePdg, ['op' => 'poste_activer', 'id' => 'acheteur', 'actif' => 'false']);
 ok('… « false » en texte coupe aussi', ($reglagePostes()['acheteur']['actif'] ?? null) === false);
 tr_poste_activer('acheteur', true);
+// A7 (registre 233) : sans actif, ou illisible, l'agent était coupé sans rien dire (FILTER_VALIDATE_BOOLEAN rend false)
+$avantP = tr_reglage('postes', '{}');
+$refusActif = array_map(fn(array $corps) => $adminPost($cookiePdg, ['op' => 'poste_activer', 'id' => 'acheteur'] + $corps)[0],
+    ['sans' => [], 'illisible' => ['actif' => 'peut-être'], 'vide' => ['actif' => ''], 'null' => ['actif' => null], 'liste' => ['actif' => [true]], 'nombre' => ['actif' => 5]]);
+ok('poste_activer sans actif, ou illisible (texte, vide, null, liste, nombre) : 422, l\'agent reste allumé, rien d\'écrit',
+    $refusActif === array_fill_keys(array_keys($refusActif), 422) && tr_reglage('postes', '{}') === $avantP && ($reglagePostes()['acheteur']['actif'] ?? null) === true,
+    json_encode($refusActif));
+ok('… 1 et 0, « true » et « false », « on » et « off » se lisent', $adminPost($cookiePdg, ['op' => 'poste_activer', 'id' => 'acheteur', 'actif' => 0])[0] === 200
+    && ($reglagePostes()['acheteur']['actif'] ?? null) === false && $adminPost($cookiePdg, ['op' => 'poste_activer', 'id' => 'acheteur', 'actif' => 'on'])[0] === 200
+    && ($reglagePostes()['acheteur']['actif'] ?? null) === true);
 ok('les postes de TR_ROLES, chacun avec son interrupteur (actif) au back office', count($off[1]['postes']) === count(TR_ROLES)
     && !array_filter($off[1]['postes'], fn($p) => !is_bool($p['actif'])));
 
@@ -235,7 +245,7 @@ $sansCommentaires = fn(string $s) => (string) preg_replace(['#/\*.*?\*/#s', '#(?
 ok('l\'accueil fini : ni « Revoir la mise en route » ni autre tuile que les deux validées (T8-3)', !str_contains($js, 'Revoir la mise en route')
     && substr_count($js, 'class="bv-action"') === 2);
 ok('un non-dirigeant : l\'écran d\'avant (l\'alerte seule dans #corps), sans accueil réduit (T8-3)', !preg_match('/accueilReduit|bo-reduit/', $js . $css)
-    && str_contains($js, "if (r.status === 403 && !corps) { \$('#corps').innerHTML = `<div class=\"alerte\">\${esc(t('Le back office est réservé au siège (profil Dirigeant).'))}</div>`; throw new Error('refusé'); }")
+    && str_contains($js, "if (r.status === 403 && !corps) { \$('#corps').innerHTML = `<div class=\"alerte\">\${esc(j.siege ? t('Le back office est réservé au siège (profil Dirigeant).') : j.erreur || 'HTTP 403')}</div>`; throw new Error('refusé'); }")
     && str_contains($js, "if (!['connexion', 'refusé'].includes(e.message))"));
 ok('« Votre contact Trooper les branche pour vous. » : seulement quand rien n\'est branché (T8-4)',
     preg_match('/\$\{rien \? `<p class="bv-doux bv-note">\$\{esc\(t\(\'Votre contact Trooper les branche pour vous\.\'\)\)\}<\/p>` : \'\'\}/', $js) === 1

@@ -31,7 +31,7 @@ tr_api(function () {
     // La réponse d'une session ouverte : la personne et son client.
     $ouverte = static fn(array $extra = []) => tr_json($extra + ['connecte' => true, 'moi' => tr_moi_public(), 'client' => ['id' => tr_client(), 'nom' => tr_client_nom()],
         'langue' => tr_langue()]);
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    if (tr_methode() === 'POST') {
         $op = (string) ($in['op'] ?? '');
         if ($op === 'deconnexion') { tr_deconnecter(); tr_json(['connecte' => false]); }
         if ($op === 'code') {

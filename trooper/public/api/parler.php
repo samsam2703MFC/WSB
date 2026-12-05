@@ -3,7 +3,7 @@
 // jugée par l'assistant technique (29/11/2026) ; sans texte, la question par défaut est « est-ce bien poussé, bien cuit ? ».
 //   question {id} · modele {modele} · texte {t} · reflexion {t} · statut {humeur, texte} · fin {…} · erreur {message}
 require __DIR__ . '/_amorce.php';
-$in = tr_entree();
+$in = tr_entree(true);   // POST seulement (A1) : un GET ne crée ni question ni photo
 $texte = trim((string) ($in['texte'] ?? ''));
 $photo = is_string($in['photo'] ?? null) ? $in['photo'] : '';
 if ($texte === '' && $photo !== '') $texte = 'Est-ce bien poussé ? Est-ce bien cuit ?';

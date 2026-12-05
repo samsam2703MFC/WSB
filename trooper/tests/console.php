@@ -55,6 +55,7 @@ $requete = function (string $methode, string $chemin, ?array $corps, string $coo
     curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $methode, CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $h, CURLOPT_TIMEOUT => 60,
         CURLOPT_HEADERFUNCTION => function ($ch, string $l) use (&$poses): int {
             if (preg_match('/^set-cookie:\s*([^=]+)=([^;]*)/i', $l, $m)) { $poses[trim($m[1])] = $m[2]; $poses['_ligne'][trim($m[1])] = trim($l); }
+            elseif (preg_match('/^([a-z\-]+):\s*(.*)$/i', trim($l), $m)) $poses['_entetes'][strtolower($m[1])] = $m[2];   // les autres en-têtes (Allow)
             return strlen($l);
         }]);
     $r = (string) curl_exec($ch); $c = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE); curl_close($ch);
@@ -118,6 +119,24 @@ ok('… à part de toute session d\'un client : aucun cookie troop_s posé, ni d
     && (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_sessions') === 0);
 ok('… la console dit qui est entré', ($get('/api/console.php', $cookieConsole)[1]['exploitant']['nom'] ?? '') === 'Exploitant Essai');
 ok('… et la session d\'un client n\'ouvre pas la console', $get('/api/console.php?op=clients', 'troop_s=' . ($vExp[2]['trooper_console'] ?? ''))[0] === 401);
+// A3 : le bon code de la console pose le cookie d'appareil de ce numéro, comme la connexion de l'appli (T1-9) : des
+// adresses qui épuisent le plafond de son numéro ne tiennent pas l'exploitant hors de la console.
+$appareilExp = (string) ($vExp[2]['troop_a'] ?? '');
+ok('le bon code de la console pose aussi le cookie d\'appareil de ce numéro (httponly), sans le numéro en clair',
+    preg_match('/^[a-f0-9]{32}\.[a-f0-9]{64}$/', $appareilExp) === 1 && stripos($vExp[2]['_ligne']['troop_a'] ?? '', 'httponly') !== false
+    && !str_contains($appareilExp, '470001111') && tr_appareil_valeur('32470001111', substr($appareilExp, 0, 32)) === $appareilExp, json_encode($vExp[2]['_ligne'] ?? []));
+$chiffresExp = tr_tel_normaliser($telExploitant);
+$smsVers = fn(): int => count(array_filter($sms(), fn($s) => ($s['to'] ?? '') === $chiffresExp));
+tr_q_brut('UPDATE ai_tro_sms_freins SET debut = debut - 86401');   // des freins neufs : son entrée ci-dessus ne compte plus
+$avantExp = $smsVers();
+for ($i = 0; $i < 12; $i++) $post('/api/console.php', ['op' => 'code', 'telephone' => $telExploitant]);   // chacune d'une autre adresse
+$apres12 = $smsVers() - $avantExp;
+$post('/api/console.php', ['op' => 'code', 'telephone' => $telExploitant], 'troop_a=' . $appareilExp);
+$avecCookie = $smsVers() - $avantExp;
+$vCookie = $post('/api/console.php', ['op' => 'verifier', 'telephone' => $telExploitant, 'code' => $dernierCode($chiffresExp)], 'troop_a=' . $appareilExp);
+ok('… 12 demandes épuisent le plafond de son numéro (10 SMS) : avec ce cookie, son code part encore, et il entre',
+    $apres12 === 10 && $avecCookie === 11 && $vCookie[0] === 200 && isset($vCookie[2]['trooper_console']), json_encode([$apres12, $avecCookie, $vCookie[0]]));
+tr_q_brut('UPDATE ai_tro_sms_freins SET debut = debut - 86401');   // un jour plus tard : des freins neufs pour la suite
 
 $consoleGet = fn(string $op, string $qs = '') => $get("/api/console.php?op=$op" . ($qs !== '' ? "&$qs" : ''), $cookieConsole);   // [code, JSON, cookies]
 $consolePost = fn(array $corps) => $post('/api/console.php', $corps, $cookieConsole);                                    // [code, JSON, cookies]
@@ -165,7 +184,7 @@ ok('… ni l\'état de l\'appli (la clé dite présente, rien de sa valeur ni de
 $appJs = (string) file_get_contents(dirname(__DIR__) . '/public/app.js');
 ok('… ni la roue de app.js (plus de champ pour une clé de la plateforme), et la clé manquante se dit au contact Trooper',
     !preg_match("/'(anthropic\.cle|anthropic\.cle_admin|anthropic\.solde|voix\.elevenlabs_cle)'/", $appJs) && !str_contains($appJs, 'Ouvre les Réglages de Troop')
-    && substr_count($appJs, 'Il me manque la clé Anthropic. Votre contact Trooper peut la poser.') === 2);
+    && substr_count($appJs, "t('Il me manque la clé Anthropic. Votre contact Trooper peut la poser.')") === 2);   // B5 : les deux par t()
 ok('reglages.php refuse une clé de la plateforme (403), et le refus nomme la console', ($r = $post('/api/reglages.php', ['cle' => 'anthropic.cle', 'val' => 'sk-ant-x'], $cookieJan))[0] === 403
     && str_contains((string) ($r[1]['erreur'] ?? ''), 'console'), json_encode($r[1], JSON_UNESCAPED_UNICODE));
 // Tour 1 (Important 1) : la roue d'un client ne reçoit que son plafond du jour et son budget du mois. Le solde de la
@@ -203,7 +222,20 @@ ok('slug_libre', ($consoleGet('slug_libre', 'slug=essai')[1]['libre'] ?? null) =
 ok('… un slug illisible n\'est pas libre', ($consoleGet('slug_libre', 'slug=' . urlencode('Pas Bon'))[1]['libre'] ?? null) === false
     && ($consoleGet('slug_libre', 'slug=a')[1]['libre'] ?? null) === false);
 ok('courriel invalide : 400', $mauvais(['slug' => 'autre', 'dirigeant' => ['email' => 'pas-un-courriel']]) === 400 && $champ() === 'dirigeant.email');
-ok('un slug hors de ^[a-z0-9-]{2,40}$ : 400', $mauvais(['slug' => 'A']) === 400 && $mauvais(['slug' => str_repeat('a', 41)]) === 400 && $mauvais(['slug' => 'été']) === 400);
+ok('un slug hors de la règle : 400', $mauvais(['slug' => 'A']) === 400 && $mauvais(['slug' => str_repeat('a', 41)]) === 400 && $mauvais(['slug' => 'été']) === 400);
+// A5 (registre 131) : une seule règle, partout (la console, tr_client_creer, bin/plateforme.php) : lettres et chiffres,
+// un tiret seulement entre deux, 2 à 40. « -- » et « -a » passaient la console (et « --client=-a » se lit mal en ligne
+// de commande) ; tr_client_creer refusait « -a » mais prenait « a--b » et 60 caractères.
+ok('… « -- », « -a », « a- », « a--b », « a » : 400 ; « a-b » est libre', $mauvais(['slug' => '--']) === 400 && $mauvais(['slug' => '-a']) === 400
+    && $mauvais(['slug' => 'a-']) === 400 && $mauvais(['slug' => 'a--b']) === 400 && $mauvais(['slug' => 'a']) === 400 && $champ() === 'slug'
+    && ($consoleGet('slug_libre', 'slug=--')[1]['libre'] ?? null) === false && ($consoleGet('slug_libre', 'slug=a-b')[1]['libre'] ?? null) === true);
+$creerRefuse = function (string $slug): bool { try { tr_client_creer('Règle', $slug, '+32470000919'); return false; } catch (InvalidArgumentException $e) { return true; } };
+ok('… tr_client_creer (bin/plateforme.php) la même règle : « a--b », « -a », « a », 41 caractères refusés',
+    $creerRefuse('a--b') && $creerRefuse('-a') && $creerRefuse('a') && $creerRefuse(str_repeat('a', 41)) && $creerRefuse('a-')
+    && tr_slug_valable('a-b') && tr_slug_valable('client-1') && tr_slug_valable(str_repeat('a', 40)) && !tr_slug_valable("a-b\n")
+    && (int) tr_val_brut("SELECT COUNT(*) FROM ai_tro_personnes WHERE telephone = '+32470000919'") === 0);
+ok('… et l\'écran de la console aussi (console.js)', str_contains((string) file_get_contents(dirname(__DIR__) . '/public/console/console.js'),
+    'const slugValable = (s) => s.length >= 2 && s.length <= 40 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s);'));
 ok('une langue hors des quatre : 400', $mauvais(['langue_defaut' => 'de']) === 400 && $champ() === 'langue_defaut');
 ok('un genre de société inconnu, une société sans nom : 400', $mauvais(['societes' => [['nom' => 'X', 'genre' => 'banque']]]) === 400
     && $mauvais(['societes' => [['nom' => '  ', 'genre' => 'erp']]]) === 400 && $champ() === 'societes');
@@ -290,9 +322,42 @@ ok('… son dirigeant ne reçoit plus de code (le même message)', (function () 
     $r = $post('/api/connexion.php', ['op' => 'code', 'telephone' => '+32470000055']);
     return $r[0] === 200 && count($sms()) === $avant;
 })());
+// A6 (registre 125) : theme.php (la seule page dont la garde lit la session après coup) refusait par 503 « base de
+// données indisponible » : TrClientRefuse hérite de RuntimeException, prise pour une panne de la base.
+$themeSuspendu = $post('/api/theme.php', ['op' => 'enregistrer', 'theme' => []], $cookieJan);
+ok('… un POST de son dirigeant (theme.php) : 403 « client absent ou suspendu », pas 503', $themeSuspendu[0] === 403
+    && ($themeSuspendu[1]['erreur'] ?? '') === 'client absent ou suspendu', json_encode([$themeSuspendu[0], $themeSuspendu[1]], JSON_UNESCAPED_UNICODE));
 $consolePost(['op' => 'client_reprendre', 'id' => $id]);
 ok('client_reprendre : sa session revient', $get('/api/etat.php', $cookieJan)[0] === 200);
 ok('suspendre, reprendre un client inconnu : 404', $consolePost(['op' => 'client_suspendre', 'id' => 999])[0] === 404 && $consolePost(['op' => 'client_reprendre', 'id' => 999])[0] === 404);
+
+echo "Une page qui écrit refuse ce qui n'est pas POST (405, Allow: POST ; revue finale du lot 3, A1)\n";
+$im = imagecreatetruecolor(48, 48); imagefill($im, 0, 0, imagecolorallocate($im, 120, 90, 60)); ob_start(); imagepng($im);
+$photoPng = 'data:image/png;base64,' . base64_encode((string) ob_get_clean());
+$parlerEnGet = '/api/parler.php?texte=bonjour&photo=' . rawurlencode($photoPng);
+$questionsDe = fn(int $c): int => (int) tr_val_brut('SELECT COUNT(*) FROM ai_tro_questions WHERE client_id = ?', [$c]);
+$appelsClaude = fn(): int => is_file("$tmp/claude.jsonl") ? count(file("$tmp/claude.jsonl")) : 0;
+[$qAvant, $cAvant] = [$questionsDe($id), $appelsClaude()];
+$parlerGet = $get($parlerEnGet, $cookieJan);
+ok('GET parler.php (le cookie de session seul, sans X-Trooper) : 405, Allow: POST ; ni question, ni appel à Claude, ni photo rangée',
+    $parlerGet[0] === 405 && ($parlerGet[2]['_entetes']['allow'] ?? '') === 'POST' && $questionsDe($id) === $qAvant && $appelsClaude() === $cAvant
+    && !glob("$tmp/donnees/clients/$id/photos/*"), json_encode([$parlerGet[0], $parlerGet[2]['_entetes']['allow'] ?? null, $questionsDe($id) - $qAvant, $appelsClaude() - $cAvant]));
+ok('… ecoute.php de même (405, Allow: POST) ; sans X-Trooper, un POST reste refusé (403)', ($e = $get('/api/ecoute.php', $cookieJan))[0] === 405
+    && ($e[2]['_entetes']['allow'] ?? '') === 'POST' && $requete('POST', '/api/ecoute.php', null, $cookieJan)[0] === 403, (string) $e[0]);
+// registre 130 : la méthode se lit sans casse. « post » est un POST, qui demande X-Trooper (theme.php la lisait en POST,
+// tr_entree non : il rendait $_GET, sans X-Trooper). Le serveur de test (php -S) ferme la connexion sur une méthode en
+// minuscules : tr_methode se vérifie ici, et aucune page ne relit REQUEST_METHOD sans elle.
+$methodeAvant = $_SERVER['REQUEST_METHOD'] ?? null;
+$_SERVER['REQUEST_METHOD'] = 'post';
+$methodeLue = tr_methode();
+unset($_SERVER['REQUEST_METHOD']);
+$methodeSans = tr_methode();
+if ($methodeAvant !== null) $_SERVER['REQUEST_METHOD'] = $methodeAvant;
+$lisentLaMethode = array_filter(array_merge(glob(dirname(__DIR__) . '/public/api/*.php') ?: [], glob(dirname(__DIR__) . '/src/*.php') ?: []),
+    fn($f) => str_contains((string) file_get_contents($f), "\$_SERVER['REQUEST_METHOD']"));
+ok('« post » en minuscules est un POST (tr_methode) ; sans méthode, GET ; seule tr_methode lit REQUEST_METHOD (src/base.php)',
+    $methodeLue === 'POST' && $methodeSans === 'GET' && array_map('basename', array_values($lisentLaMethode)) === ['base.php'],
+    json_encode([$methodeLue, $methodeSans, array_map('basename', array_values($lisentLaMethode))]));
 
 echo "L'accès support\n";
 $support = $consolePost(['op' => 'support_ouvrir', 'id' => 1]);
@@ -354,6 +419,15 @@ tr_reglage_ecrire('modele.auto', '1');
 $attente = tr_mission_parent('mission', 'En attente', 'bonjour', null);
 tr_mission_enfant($attente, 'sousagent', 'Attend', 'bonjour', []);
 $avantSweep = $empreinte(1);
+/** Les fichiers d'un client (ses données hors base : photos, affiches, journaux), chacun avec sa taille. */
+$fichiersClient = function (int $c) use ($tmp): array {
+    $d = "$tmp/donnees/clients/$c";
+    $l = [];
+    if (is_dir($d)) foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($d, FilesystemIterator::SKIP_DOTS)) as $f) $l[] = substr((string) $f, strlen($d) + 1) . ' ' . $f->getSize();
+    sort($l);
+    return $l;
+};
+$fichiersAvant = $fichiersClient(1);
 $pages = ['/api/etat.php', '/api/accueil.php', '/api/questions.php', '/api/memoire.php', '/api/depots.php', '/api/dossier.php',
     '/api/caractere.php', '/api/credit.php', '/api/credit.php?frais=1', '/api/reglages.php', '/api/reglages.php?op=modeles', '/api/admin.php',
     '/api/analyse.php', '/api/voix.php?op=etat', '/api/voix.php?op=voix', '/api/connexion.php'];
@@ -364,6 +438,10 @@ $journalSite = implode('', array_map('file_get_contents', glob("$tmp/*-$ps.log")
 ok('support : les pages principales se lisent (aucune n\'écrit en douce, aucune ne tombe)',
     !array_filter($codes, fn($c, $p) => $p === '/api/voix.php?op=voix' ? ($c === 403 || $c >= 500) : $c !== 200, ARRAY_FILTER_USE_BOTH)
     && !str_contains($journalSite, 'accès support : lecture seule'), json_encode($codes));
+// A1 : un GET de parler.php avec une photo (il rangeait la photo dans photos/ du client : le filet SQL n'arrête que la base)
+$parlerSupport = $get($parlerEnGet, $cookieSupport);
+ok('support : GET parler.php avec une photo : 405, aucun fichier du client écrit', $parlerSupport[0] === 405 && $fichiersClient(1) === $fichiersAvant,
+    $parlerSupport[0] . ' +' . implode(' +', array_diff($fichiersClient(1), $fichiersAvant)));
 $apresSweep = $empreinte(1);
 ok('… et ne changent rien : ni ligne du client, ni réglage, ni consommation (hors le vu de la session, le journal)',
     $apresSweep === $avantSweep, $ecart($avantSweep, $apresSweep));
@@ -425,6 +503,9 @@ ok('les deux sous-agents tournent', $statutMission($missionClient1) === 'en_cour
 $susp = $consolePost(['op' => 'client_suspendre', 'id' => $id2]);
 ok('suspendu : ses sous-agents s\'arrêtent', $statutMission($mission) === 'arrete' && $workerFini($mission, 10));
 ok('… client_suspendre le compte (la mission et son sous-agent)', ($susp[1]['missions_arretees'] ?? null) === 2, json_encode($susp[1]));
+// A9 : le pourquoi gardé par la mission se lit dans Questions : dans la langue du client (pl), plus « client suspendu »
+$pourquoi = (string) tr_val_brut('SELECT erreur FROM ai_tro_missions WHERE id = ?', [$mission]);
+ok('… et le dit dans la langue du client (pl), par tr_t', $pourquoi === tr_dans_langue('pl', fn() => tr_t(TR_CLIENT_SUSPENDU)) && $pourquoi !== TR_CLIENT_SUSPENDU, $pourquoi);
 ok('le sous-agent d\'un autre client continue', $statutMission($missionClient1) === 'en_cours'
     && $vivant((int) tr_val_brut('SELECT pid FROM ai_tro_missions WHERE id = ?', [$missionClient1])));
 $consolePost(['op' => 'client_reprendre', 'id' => $id2]);

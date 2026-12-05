@@ -27,6 +27,18 @@ final class TrClientRefuse extends RuntimeException {
     public function __construct() { parent::__construct('client absent ou suspendu'); }
 }
 
+/** Ce que dit un appel payant (Claude, la voix, l'écoute, un SMS métier) d'un client suspendu pendant qu'il travaillait,
+ *  et la mission que la suspension arrête (tr_budget_client_refus, tr_missions_arreter_client ; revue finale du lot 3,
+ *  A4). */
+const TR_CLIENT_SUSPENDU = 'Votre compte Trooper est suspendu. Votre contact Trooper peut le réactiver.';
+
+/** TR_CLIENT_SUSPENDU dans la langue par défaut du client $c : ce qu'une mission arrêtée par la suspension garde (elle
+ *  se lit dans Questions), écrit sans personne connectée (la console, un worker). */
+function tr_client_suspendu_texte(int $c): string {
+    $l = (string) tr_val('SELECT langue_defaut FROM ai_tro_clients WHERE id = ?', [$c]);
+    return tr_dans_langue(isset(TR_LANGUES[$l]) ? $l : 'fr', fn() => tr_t(TR_CLIENT_SUSPENDU));
+}
+
 /** La ligne du client courant (ai_tro_clients) : posée par tr_client_poser, null tant qu'aucun client n'est fixé. Un
  *  `static` plutôt qu'une globale : seul tr_client_fixer (ce fichier, par tr_client_poser) la pose ($poser) ; ailleurs,
  *  on la lit seulement (tr_client, tr_client_ligne). tests/garde_client.php vérifie qu'aucun autre fichier ne l'appelle
@@ -114,13 +126,13 @@ function tr_client_seul(): ?int {
  * « Dirigeant », profil pdg, au téléphone donné) et son caractère de départ, en une transaction (tr_client_inserer).
  * Ne le fixe pas. Rend son numéro. Le téléphone est TOUJOURS exigé (lot 3) : le dirigeant entre par un code SMS à ce
  * numéro, il n'y a pas d'autre porte. Sans société, en français, sans budget du mois (0) : la console les règle
- * (« Nouveau client » : tr_client_nouveau). InvalidArgumentException : un nom vide, un slug illisible (a-z, 0-9,
- * tirets) ou déjà pris, un téléphone absent ou illisible.
+ * (« Nouveau client » : tr_client_nouveau). InvalidArgumentException : un nom vide, un slug illisible (tr_slug_valable,
+ * la règle de la console) ou déjà pris, un téléphone absent ou illisible.
  */
 function tr_client_creer(string $nom, string $slug, string $telephone): int {
     $nom = trim($nom);
     if ($nom === '' || mb_strlen($nom) > 120) throw new InvalidArgumentException(tr_t('nom du client : 1 à 120 caractères'));
-    if (!preg_match('/^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/', $slug)) throw new InvalidArgumentException(tr_t('slug « %s » illisible : a-z, 0-9 et tirets, 60 caractères au plus', $slug));
+    if (!tr_slug_valable($slug)) throw new InvalidArgumentException(tr_t('slug « %s » illisible : 2 à 40 caractères, a-z et 0-9, un tiret seulement entre deux', $slug));
     $tel = tr_telephone_normal($telephone);
     if (trim($telephone) === '') throw new InvalidArgumentException(tr_t('le téléphone du dirigeant est obligatoire : son numéro de portable, celui du code de connexion (+32…)'));
     if ($tel === '') throw new InvalidArgumentException(tr_t('téléphone du dirigeant illisible : son numéro de portable (+32…)'));
@@ -133,7 +145,7 @@ function tr_client_creer(string $nom, string $slug, string $telephone): int {
  * « Nouveau client » (la console de l'exploitant, lot 3, Task 2 ; spec des assistants 5.2) : vérifie tout ce que les
  * cinq écrans vérifient, puis crée en une transaction (tr_client_inserer) le client, ses sociétés, son dirigeant
  * (profil pdg, son numéro aussi dans acces.pdg, son courriel) et son caractère de départ. Rien n'est écrit si un champ
- * est refusé : TrChampRefuse (400, le champ nommé). $in : nom, slug (^[a-z0-9-]{2,40}$), langue_defaut (TR_LANGUES),
+ * est refusé : TrChampRefuse (400, le champ nommé). $in : nom, slug (tr_slug_valable), langue_defaut (TR_LANGUES),
  * budget_mois_eur (> 0), societes [{nom, genre}] (au moins une ; genre : reseau, erp, autre), dirigeant {nom,
  * telephone (avec son indicatif, ou un 0 belge), email (facultatif)}. Rend le numéro du client ; ne le fixe pas.
  */
@@ -142,7 +154,7 @@ function tr_client_nouveau(array $in): int {
     $nom = $texte($in['nom'] ?? '');
     if ($nom === '' || mb_strlen($nom) > 120) throw new TrChampRefuse('nom', tr_t('Le nom du client : 1 à 120 caractères.'));
     $slug = $texte($in['slug'] ?? '');
-    if (!tr_slug_valable($slug)) throw new TrChampRefuse('slug', tr_t('Identifiant court : 2 à 40 minuscules, chiffres et tirets.'));
+    if (!tr_slug_valable($slug)) throw new TrChampRefuse('slug', tr_t('Identifiant court : 2 à 40 minuscules et chiffres, un tiret seulement entre deux.'));
     $langue = $texte($in['langue_defaut'] ?? '');
     if (!isset(TR_LANGUES[$langue])) throw new TrChampRefuse('langue_defaut', tr_t('Langue par défaut : Français, Polski, English ou Nederlands.'));
     $societes = [];
@@ -171,8 +183,12 @@ function tr_client_nouveau(array $in): int {
         'dirigeant' => ['nom' => $dNom, 'telephone' => $tel, 'email' => $email, 'note' => '']]);
 }
 
-/** Un identifiant court (slug) de « Nouveau client » : 2 à 40 minuscules, chiffres et tirets. */
-function tr_slug_valable(string $slug): bool { return preg_match('/^[a-z0-9-]{2,40}$/D', $slug) === 1; }
+/** Un identifiant court (slug), une seule règle partout (la console, tr_client_creer, bin/plateforme.php ; A5) : 2 à 40
+ *  minuscules et chiffres, un tiret seulement entre deux (ni « -- », ni « -a » : « --client=-a » se lirait mal en ligne
+ *  de commande). La même dans console.js (slugValable). */
+function tr_slug_valable(string $slug): bool {
+    return strlen($slug) >= 2 && strlen($slug) <= 40 && preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug) === 1;
+}
 
 /** Un slug est-il libre ? (lisible et pas encore pris ; la console, pendant l'écran 1) */
 function tr_slug_libre(string $slug): bool {

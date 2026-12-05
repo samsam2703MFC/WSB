@@ -557,3 +557,14 @@ td.cellule-on { background: color-mix(in srgb, var(--marque) 10%, transparent); 
   .bv-rwd td { display: block; position: relative; border: 0; padding: 4px 0 4px calc(34% + 12px); min-height: 26px; }
   .bv-rwd td::before { content: attr(data-l); position: absolute; left: 0; top: 5px; width: 34%; color: var(--doux); font-size: 12px; line-height: 1.4; }
 }
+
+/* L'accès support (lot 3, revue finale B2) : le même bandeau que l'appli (app.css), « Accès support, lecture seule »,
+   fixe, ambre, qui ne se ferme pas ; ce qui est fixé ou collé en haut descend de sa hauteur (28 px). */
+.bandeau-support { position: fixed; top: 0; left: 0; right: 0; z-index: 40; height: 28px; padding: 0 16px; text-align: center;
+  font: 600 13px/28px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #FFFFFF; background: #9A6400; letter-spacing: .01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.en-support { padding-top: 28px; }
+body.en-support .barre { top: 28px; }
+body.en-support .rail, body.en-support .bande-postes { top: 80px; }
+body.en-support .th-apercu { top: 104px; }
+@media (min-width: 901px) { body.en-support .rail { height: calc(100vh - 80px); } }   /* le rail fixe du bureau seulement */

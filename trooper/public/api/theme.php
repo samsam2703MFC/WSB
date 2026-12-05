@@ -9,7 +9,8 @@
 //                  dans les données du client, vérifié avant (src/theme.php) ; rend {fichier[, famille, graisse]}.
 //   Un refus de forme : 422, son message en clair ; un autre profil : 403 ; sans session : 401 ; l'accès support : 403.
 //   Toute autre méthode (PUT, DELETE, PATCH, OPTIONS…) : 405, avec ou sans session (comme api/fichier.php).
-$methode = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+require_once dirname(__DIR__, 2) . '/src/tout.php';   // tr_methode, avant _amorce.php : la méthode choisit la garde
+$methode = tr_methode();
 $lecture = in_array($methode, ['GET', 'HEAD'], true);
 define('TR_THEME_SANS_SESSION', 1);
 define($lecture || $methode !== 'POST' ? 'TR_SANS_GARDE' : 'TR_PDG_SEUL', 1);

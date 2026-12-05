@@ -36,7 +36,7 @@ const TR_MAISON_MAX = ['visuel.polices' => 20, 'visuel.sites' => 50, 'visuel.mod
  * avec la forme attendue.
  */
 function tr_maison_valider(string $cle, $val): ?string {
-    if (!isset(TR_REGLAGES_MAISON[$cle])) throw new InvalidArgumentException("réglage de la maison inconnu : $cle");
+    if (!isset(TR_REGLAGES_MAISON[$cle])) throw new InvalidArgumentException(tr_t('réglage de la maison inconnu : %s', $cle));
     $forme = "$cle : une liste JSON est attendue, " . TR_REGLAGES_MAISON[$cle];
     if ($val === null) return null;
     if (is_string($val)) {
@@ -46,7 +46,7 @@ function tr_maison_valider(string $cle, $val): ?string {
     }
     if (!is_array($val) || !array_is_list($val)) throw new InvalidArgumentException($forme);
     if ($val === []) return null;
-    if (count($val) > TR_MAISON_MAX[$cle]) throw new InvalidArgumentException("$cle : " . TR_MAISON_MAX[$cle] . ' entrées au plus');
+    if (count($val) > TR_MAISON_MAX[$cle]) throw new InvalidArgumentException(tr_t('%s : %d entrées au plus', $cle, TR_MAISON_MAX[$cle]));
     $out = []; $vus = [];
     foreach ($val as $i => $e) {
         $n = $i + 1;
