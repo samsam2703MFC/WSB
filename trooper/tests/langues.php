@@ -346,6 +346,8 @@ ok('… le montant en euros à la façon de la langue (tr_euros) : la virgule en
 
 $boJan = $get('/api/admin.php', $cJan);
 $j = $boJan[1];
+// les fonctions que le client de Jan peut avoir (lot 4, Task 2 : sans ses connexions, celles qui en dépendent sont cachées)
+$fonctionsNl = (function () use ($idNl): array { tr_client_fixer($idNl); $f = tr_fonctions(); tr_client_fixer(1); return $f; })();
 $cles = fn($a) => is_array($a) ? array_keys($a) : null;
 ok('le back office de Jan (nl) : 200, les mêmes clés partout (fréquences, contrôles, indicateurs, fiche, profils, fonctions)', $boJan[0] === 200
     && $cles($j['frequences'] ?? null) === array_keys(TR_RAPPORT_FREQUENCES)
@@ -354,15 +356,16 @@ ok('le back office de Jan (nl) : 200, les mêmes clés partout (fréquences, con
     && $cles($j['jauge_sources'] ?? null) === array_keys(TR_JAUGE_SOURCES) && $cles($j['jauge_agregats'] ?? null) === array_keys(TR_JAUGE_AGREGATS)
     && $cles($j['jauge_types'] ?? null) === array_keys(TR_JAUGE_TYPES) && $cles($j['jauge_ops'] ?? null) === array_map('strval', array_keys(TR_JAUGE_OPS))
     && $cles($j['fiche_champs'] ?? null) === array_keys(TR_FICHE_CHAMPS) && $cles($j['acces']['noms_profils'] ?? null) === array_keys(TR_PROFILS)
-    && array_column($j['acces']['fonctions'] ?? [], 'id') === array_keys(TR_FONCTIONS)
-    && array_column($j['acces']['fonctions'] ?? [], 'outils') === array_column(TR_FONCTIONS, 2), substr(json_encode($boJan, JSON_UNESCAPED_UNICODE), 0, 400));
+    && array_column($j['acces']['fonctions'] ?? [], 'id') === array_keys($fonctionsNl)
+    && array_column($j['acces']['fonctions'] ?? [], 'outils') === array_column(array_values($fonctionsNl), 2), substr(json_encode($boJan, JSON_UNESCAPED_UNICODE), 0, 400));
 ok('… et les libellés en néerlandais', ($j['frequences']['jour'] ?? '') === 'Elke dag' && ($j['moi']['profil_nom'] ?? '') === 'Directeur'
-    && ($j['acces']['noms_profils']['franchise'] ?? '') === 'Franchisenemer' && ($j['acces']['fonctions'][0]['nom'] ?? '') === 'KPI\'s van de eigen winkels'
+    && ($j['acces']['noms_profils']['franchise'] ?? '') === 'Franchisenemer' && ($j['acces']['fonctions_sans_connexion'][0]['libelle'] ?? '') === 'KPI\'s van de eigen winkels'
     && ($j['ctrl']['operateurs']['>='] ?? '') === 'minstens' && ($j['jauge_agregats']['somme'] ?? '') === 'de som van de winkels'
     && ($j['fiche_champs']['vision'] ?? '') === 'Visie: waar Bakkerij Nul naartoe wil' && ($j['jauge_ops']['+'] ?? '') === 'A + B',
     json_encode([$j['frequences'] ?? null, $j['moi'] ?? null, $j['ctrl']['operateurs'] ?? null, $j['fiche_champs']['vision'] ?? null], JSON_UNESCAPED_UNICODE));
-ok('… la description d\'une fonction aussi', ($j['acces']['fonctions'][2]['description'] ?? '') === $avecLangue('nl', fn() => tr_t('Courbes, barres, camemberts dans la bulle'))
-    && ($j['acces']['fonctions'][2]['description'] ?? '') !== TR_FONCTIONS['graphiques'][1]);
+$graphiquesNl = array_values(array_filter($j['acces']['fonctions'] ?? [], fn($f) => $f['id'] === 'graphiques'))[0] ?? [];
+ok('… la description d\'une fonction aussi', ($graphiquesNl['description'] ?? '') === $avecLangue('nl', fn() => tr_t('Courbes, barres, camemberts dans la bulle'))
+    && ($graphiquesNl['description'] ?? '') !== TR_FONCTIONS['graphiques'][1]);
 $etatAnna = $get('/api/etat.php', $cookie(tr_test_session(1, $anna)));
 ok('l\'état d\'Anna (pl) : son profil dit en polonais (profil_nom), le code du profil inchangé', ($etatAnna[1]['moi']['profil_nom'] ?? '') === 'Franczyzobiorca'
     && ($etatAnna[1]['moi']['profil'] ?? '') === 'franchise', json_encode($etatAnna[1]['moi'] ?? null, JSON_UNESCAPED_UNICODE));

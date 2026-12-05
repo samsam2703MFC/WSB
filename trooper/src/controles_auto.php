@@ -86,6 +86,10 @@ function tr_controle_ecrire(array $in): int {
         if ($a !== 'rien' && ($m === '' || mb_strlen($m) > 300)) throw new InvalidArgumentException(tr_t('%s : le message (300 caractères au plus ; {magasin}, {valeur}, {question} possibles)', $si));
         $ligne += ["si_{$cas}_action" => $a, "si_{$cas}_dest" => $d, "si_{$cas}_numero" => tr_telephone_normal($num), "si_{$cas}_message" => $m];
     }
+    // Un SMS « si oui » ou « si non » part avec le compte SMS du client (sa connexion smsapi) : sans elle, rien ne
+    // s'enregistre (lot 4, Task 2 ; 400 au back office, le même refus à Troop).
+    if (in_array('sms', [$ligne['si_oui_action'], $ligne['si_non_action']], true) && !tr_a_connexion('smsapi'))
+        throw new InvalidArgumentException(tr_t('pas de compte SMS pour ce client'), 400);
     $id = (int) ($in['id'] ?? 0);
     if ($id > 0) { if (!tr_un('SELECT id FROM ai_tro_controles WHERE id = ? AND client_id = ?', [$id, tr_client()])) throw new InvalidArgumentException(tr_t('contrôle inconnu')); tr_maj('ai_tro_controles', $id, $ligne); return $id; }
     return tr_inserer('ai_tro_controles', $ligne + ['cree' => tr_maintenant()]);
@@ -254,7 +258,9 @@ function tr_controle_verifier(array $c, bool $agir = true): array {
     return $lignes;
 }
 
-/** Ce que fait une réponse (oui ou non) : rien, une alerte dans Troop, un SMS. Une fois par jour et par magasin. */
+/** Ce que fait une réponse (oui ou non) : rien, une alerte dans Troop, un SMS. Une fois par jour et par magasin. Un SMS
+ *  dont le compte SMS du client a été retiré depuis (sa connexion smsapi) ne part pas : l'alerte s'écrit dans Questions,
+ *  au dirigeant (c'est lui qui rebranche le compte), avec la raison, rien au journal (comme tr_ctrl_sans_connexion). */
 function tr_ctrl_agir(array $c, array $l): string {
     if ($l['oui'] === null) return '';
     $cas = $l['oui'] ? 'oui' : 'non';
@@ -267,14 +273,18 @@ function tr_ctrl_agir(array $c, array $l): string {
     $franchises = $dest === 'franchise' && $l['shop'] !== null
         ? array_values(array_filter(tr_personnes(), static fn($p) => $p['profil'] === 'franchise' && $p['actif'] && in_array((int) $l['shop'], array_map(static fn($m) => (int) $m['id'], $p['magasins']), true)))
         : [];
+    $alerte = static fn(int $pid, string $parole) => tr_inserer('ai_tro_questions', ['texte' => '🔔 ' . $c['question'] . ($l['shop'] !== null ? ' — ' . $l['magasin'] : ''),
+        'parole' => $parole, 'statut' => 'repondu', 'humeur' => $l['oui'] ? 'content' : 'alerte', 'genre' => 'alerte', 'role' => $c['poste'], 'bilan' => $l['oui'] ? 2 : 4,
+        'personne_id' => $pid, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
     try {
         if ($action === 'notification') {
             $pour = $dest === 'franchise' ? array_map(static fn($p) => (int) $p['id'], $franchises) : [(int) tr_dirigeant()['id']];
             if (!$pour) return 'pas de franchisé connu pour ce magasin';
-            foreach ($pour as $pid) tr_inserer('ai_tro_questions', ['texte' => '🔔 ' . $c['question'] . ($l['shop'] !== null ? ' — ' . $l['magasin'] : ''), 'parole' => $msg,
-                'statut' => 'repondu', 'humeur' => $l['oui'] ? 'content' : 'alerte', 'genre' => 'alerte', 'role' => $c['poste'], 'bilan' => $l['oui'] ? 2 : 4,
-                'personne_id' => $pid, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+            foreach ($pour as $pid) $alerte($pid, $msg);
             $fait = 'notification';
+        } elseif (!tr_a_connexion('smsapi')) {
+            $alerte((int) tr_dirigeant()['id'], $msg . ' (' . tr_t('pas de compte SMS pour ce client') . ')');
+            $fait = 'pas de compte SMS : alerte écrite dans Questions';
         } else {
             $nums = $dest === 'numero' ? [(string) $c["si_{$cas}_numero"]] : ($dest === 'franchise' ? array_column($franchises, 'telephone') : tr_pdg_telephones());
             if (!$nums) return 'aucun numéro pour ce SMS';

@@ -1509,4 +1509,7 @@ return [
     'une autre connexion porte déjà ce nom' => 'another connection already has this name',
     'une connexion ne change pas de type' => 'a connection does not change type',
     'vide : on garde l\'actuel' => 'empty: the current one is kept',
+    // lot 4, Task 2 : les outils et les fonctions suivent les connexions du client
+    'Sans leur connexion, ces fonctions ne sont pas proposées : %s.' => 'Without their connection, these functions are not offered: %s.',
+    'pas de compte SMS pour ce client' => 'no SMS account for this client',
 ];

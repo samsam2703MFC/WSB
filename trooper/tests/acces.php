@@ -95,23 +95,27 @@ $json = static fn($j): string => is_array($j) ? (string) json_encode($j, JSON_UN
 echo "Profils et fonctions\n";
 $f = ['id' => 5, 'nom' => 'Franchisé Halle', 'telephone' => '+32470000099', 'profil' => 'franchise', 'magasins' => [['id' => 4, 'nom' => 'Halle']],
     'plus' => [], 'moins' => [], 'budget' => null, 'actif' => 1, 'derniere' => null];
-ok('le PDG (le dirigeant du client) a toutes les fonctions', count(tr_fonctions_de(tr_dirigeant())) === count(TR_FONCTIONS));
-ok('un franchisé a celles de son profil (KPI, commandes, graphiques, Formation)', tr_fonctions_de($f) === ['kpi_magasins', 'commandes', 'graphiques', 'formation_lire']);
-ok('une fonction ajoutée, une retirée', tr_fonctions_de(['plus' => ['web'], 'moins' => ['commandes']] + $f) === ['kpi_magasins', 'graphiques', 'formation_lire', 'web']);
+// Les fonctions suivent les connexions du client (lot 4, Task 2) : ni GitHub, ni SMSAPI, ni TF Buddy (réservé) ici, donc ni
+// le code, ni les SMS, ni les KPI de ses magasins, ni les commandes (tests/outils_connexion.php les branche)
+ok('le PDG (le dirigeant du client) a toutes les fonctions du client', tr_fonctions_de(tr_dirigeant()) === array_keys(tr_fonctions())
+    && !array_intersect(['kpi_magasins', 'commandes', 'code', 'sms'], tr_fonctions_de(tr_dirigeant())) && in_array('reseau_kpi', tr_fonctions_de(tr_dirigeant()), true));
+ok('un franchisé a celles de son profil (KPI, commandes, graphiques, Formation), parmi celles du client : graphiques, Formation', tr_fonctions_de($f) === ['graphiques', 'formation_lire']);
+ok('une fonction ajoutée, une retirée', tr_fonctions_de(['plus' => ['web'], 'moins' => ['formation_lire']] + $f) === ['graphiques', 'web']);
 ok('suspendu : aucune fonction', tr_fonctions_de(['actif' => 0] + $f) === []);
 $tous = array_column(tr_outils('troop'), 'name');
 ok('les connexions semées : le PDG a les outils du cockpit et de la Formation', !array_diff(['cockpit_lire', 'formation_lire', 'formation_ecrire', 'photos_taches'], $tous), implode(',', $tous));
 ok('les outils de la connexion TF Buddy (lot 4) ne sont proposés à personne, même au PDG', !array_intersect($tous, ['erp_mes_magasins', 'mediatheque_erp']), implode(',', $tous));
 $noms = array_column(tr_outils_permis(array_merge(tr_outils('troop'), [['name' => 'web_search'], ['name' => 'erp_mes_magasins']]), $f), 'name');
 ok('le franchisé : la Formation en lecture, pas en écriture', in_array('formation_lire', $noms, true) && !in_array('formation_ecrire', $noms, true), implode(',', $noms));
-ok('ses outils : le graphique et ses magasins, pas la mémoire, le code, les SMS ni le cockpit', in_array('graphique', $noms, true) && in_array('erp_mes_magasins', $noms, true)
-    && !array_intersect($noms, ['chercher_memoire', 'noter', 'lire_fichier', 'envoyer_sms', 'cockpit_lire', 'web_search', 'preparer_post_facebook']), implode(',', $noms));
+ok('ses outils : le graphique, pas ses magasins par l\'ERP (TF Buddy, réservé), ni la mémoire, le code, les SMS ou le cockpit', in_array('graphique', $noms, true)
+    && !array_intersect($noms, ['erp_mes_magasins', 'chercher_memoire', 'noter', 'lire_fichier', 'envoyer_sms', 'cockpit_lire', 'web_search', 'preparer_post_facebook']), implode(',', $noms));
 tr_moi_poser($f);
 [$txt, $err] = tr_outil_executer('chercher_memoire', (object) ['requete' => 'Liège'], []);
 ok('un outil hors de ses droits n\'est pas exécuté, même appelé', $err && str_contains($txt, 'pas ouvert'), $txt);
 tr_moi_poser(null);
 tr_profils_ecrire(['franchise' => ['fonctions' => ['kpi_magasins', 'graphiques', 'inconnue'], 'budget' => '0.5']]);
-ok('le back office règle un profil (fonction inconnue écartée, budget 0,50 €)', tr_profils()['franchise'] === ['fonctions' => ['kpi_magasins', 'graphiques'], 'budget' => '0.5']);
+ok('le back office règle un profil (fonction inconnue écartée, Formation décochée, les cachées gardées, budget 0,50 €)',
+    tr_profils()['franchise'] === ['fonctions' => ['kpi_magasins', 'commandes', 'graphiques'], 'budget' => '0.5'], json_encode(tr_profils()['franchise']));
 tr_profils_ecrire(['franchise' => ['fonctions' => TR_PROFILS_DEFAUT['franchise']['fonctions'], 'budget' => '0']]);
 
 echo "Budget\n";
@@ -198,7 +202,7 @@ echo "L'ERP attend la connexion TF Buddy (lot 4)\n";
 tr_moi_poser(tr_personne((int) $pers['id']));
 @unlink("$tmp/erp.jsonl");
 [$txt, $err] = tr_outil_executer('erp_mes_magasins', (object) ['chemin' => '/owner/shops'], []);
-ok('erp_mes_magasins, appelé quand même : « outil inconnu », sans appel à l\'ERP', $err && str_contains($txt, 'outil inconnu : erp_mes_magasins') && !is_file("$tmp/erp.jsonl"), $txt);
+ok('erp_mes_magasins, appelé quand même : « pas de connexion à TF Buddy », sans appel à l\'ERP', $err && $txt === 'pas de connexion à TF Buddy pour ce compte' && !is_file("$tmp/erp.jsonl"), $txt);
 $refusErp = '';
 try { tr_erp_moi_lire('/owner/shops', []); } catch (InvalidArgumentException $e) { $refusErp = $e->getMessage(); }
 ok('… plus de jeton ni de réalm de l\'ERP dans une session : la lecture de ses magasins le dit', tr_erp_jeton_moi() === '' && tr_erp_realm_moi() === ''
@@ -225,17 +229,17 @@ ok('un adjoint du siège, consultant au back office : consultant, pas PDG', $c =
 [$c] = http('adj', 'admin.php');
 ok('… et le back office lui est fermé (403)', $c === 403, "HTTP $c");
 [$c, $j] = http('pdg', 'admin.php');
-ok('le PDG ouvre le back office : fonctions, profils, personnes, postes, humeurs, danses', $c === 200 && count($j['acces']['fonctions']) === count(TR_FONCTIONS)
+ok('le PDG ouvre le back office : fonctions, profils, personnes, postes, humeurs, danses', $c === 200 && array_column($j['acces']['fonctions'], 'id') === array_keys(tr_fonctions())
     && count($j['acces']['personnes']) === 4 && count($j['postes']) === 12 && count($j['danses']) === 10 && isset($j['humeurs']['bilans'][5]), is_array($j) ? implode(',', array_keys($j)) : (string) $j);
 [$c, $j] = http('pdg', 'admin.php', ['op' => 'pdg', 'telephones' => '+32470000004']);
 ok('il ne peut pas s\'enlever lui-même de la liste des PDG', $c === 422 && str_contains((string) $j['erreur'], 'ton propre téléphone'));
 // A12 (registre 85) : la liste ne donne plus l'accès (le profil Dirigeant le donne) ; le refus dit ce qui se passe vraiment.
 ok('… et dit pourquoi : les alertes des contrôles « au dirigeant », pas l\'accès', str_contains((string) $j['erreur'], 'alertes') && !str_contains((string) $j['erreur'], 'accès'), (string) $j['erreur']);
 [$c, $j] = http('pdg', 'admin.php', ['op' => 'personne', 'id' => (int) $pers['id'], 'nom' => 'Sophie (Halle)', 'telephone' => '+32470000003', 'profil' => 'franchise',
-    'magasins' => [['id' => 4, 'nom' => 'Halle']], 'plus' => ['web'], 'moins' => ['commandes'], 'budget' => '0.8', 'actif' => true]);
+    'magasins' => [['id' => 4, 'nom' => 'Halle']], 'plus' => ['web'], 'moins' => ['formation_lire'], 'budget' => '0.8', 'actif' => true]);
 $p2 = tr_personne((int) $pers['id']);
-ok('il règle une personne : nom, un seul magasin, +web −commandes, 0,80 €', $c === 200 && $p2['nom'] === 'Sophie (Halle)' && count($p2['magasins']) === 1
-    && $p2['plus'] === ['web'] && $p2['moins'] === ['commandes'] && $p2['budget'] === '0.8', json_encode($j));
+ok('il règle une personne : nom, un seul magasin, +web −Formation, 0,80 €', $c === 200 && $p2['nom'] === 'Sophie (Halle)' && count($p2['magasins']) === 1
+    && $p2['plus'] === ['web'] && $p2['moins'] === ['formation_lire'] && $p2['budget'] === '0.8', json_encode($j));
 [$c] = http('pdg', 'admin.php', ['op' => 'poste', 'id' => 'directeur-financier', 'nom' => 'Directrice financière', 'mots' => 'trésor, banque', 'actif' => true]);
 ok('il renomme un poste et lui ajoute des mots : Troop le devine', $c === 200 && tr_roles()['directeur-financier'][0] === 'Directrice financière' && tr_role_devine('on parle à la banque ?') === 'directeur-financier');
 [$c] = http('pdg', 'admin.php', ['op' => 'poste', 'id' => 'recruteur', 'actif' => false]);

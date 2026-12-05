@@ -194,7 +194,7 @@ function tr_ds_texte(): string {
     $l[] = $modeles ? "## Modèles éprouvés (PARS D'UN MODÈLE, jamais d'une page blanche : modele_visuel) : " . implode(' ; ', array_map(fn($k, $v) => "$k : $v", array_keys($modeles), $modeles))
         : "## Modèles éprouvés : aucun modèle réglé pour ce client (réglage visuel.modeles) ; compose avec le design system seul.";
     $l[] = "## Méthode (comme un directeur artistique) : 1. le modèle qui va ; 2. ses textes changés (courts : raccourcis plutôt que de rapetisser) ; 3. essayer_visuel : REGARDE le rendu — textes qui débordent du cadre ou se chevauchent, vide mal placé, hiérarchie (une chose en grand), photo à fond gris non détourée, langue de la Page ; 4. corrige et réessaie (3 essais au plus) ; 5. alors seulement preparer_post_facebook / preparer_affiche.";
-    $media = in_array('mediatheque_erp', tr_outils_connexion_ouverts(), true);   // la Médiathèque de l'ERP : avec TF Buddy (lot 4)
+    $media = tr_outil_disponible('mediatheque_erp');   // la Médiathèque de l'ERP : avec la connexion TF Buddy (TR_OUTILS_CONNEXION)
     $l[] = "## Photos à fond uni (webshop" . ($media ? ', Médiathèque' : '') . ", dessins du site) : ajoute #detourer à la fin de l'adresse (<image href=\"https://…webp#detourer\"/>" . ($media ? ', erp-media:12#detourer' : '') . ") : leur fond disparaît. Les photos des produits : landing_lire r=all → catalog → products[].image (avec prix, hook_fr, hook_nl) ; la façade d'un magasin : shops[].illus (sur le site Landing), son adresse et son téléphone : shops[].";
     $l[] = "## Règles : un seul message ; un titre court et grand ; 3 blocs de texte au plus ; marges de 64 px ; contraste fort (texte clair sur fond foncé et l'inverse) ; pas d'emoji dans le visuel ; le texte en néerlandais ET en français seulement si la Page est bilingue.";
     return implode("\n", $l);
@@ -225,8 +225,8 @@ function tr_visuel_image(string $href, array $ds, ?string $logoFranchise = null)
     elseif (isset($ds['logos'][$href])) $url = tr_ds_base() . $ds['logos'][$href]['src'];
     elseif (isset($ds['illus'][$href])) $url = tr_ds_base() . $ds['illus'][$href]['src'];
     elseif (preg_match('/^erp-media:([A-Za-z0-9_-]{1,64})$/', $href, $m)) {
-        // la Médiathèque de l'ERP (lien signé) : avec la connexion TF Buddy seulement (lot 4, TR_OUTILS_CONNEXION)
-        if (!in_array('mediatheque_erp', tr_outils_connexion_ouverts(), true)) throw new InvalidArgumentException("image refusée ($href) : la Médiathèque de l'ERP n'est pas encore branchée (elle viendra avec le protocole TF Buddy)");
+        // la Médiathèque de l'ERP (lien signé) : avec la connexion TF Buddy seulement (TR_OUTILS_CONNEXION : mediatheque_erp → tfbuddy)
+        if (!tr_outil_disponible('mediatheque_erp')) throw new InvalidArgumentException("image refusée ($href) : la Médiathèque de l'ERP n'est pas encore branchée (elle viendra avec le protocole TF Buddy)");
         $url = tr_mediatheque_url($m[1]);
     }
     elseif (preg_match('#^https?://#i', $href)) {
@@ -239,7 +239,7 @@ function tr_visuel_image(string $href, array $ds, ?string $logoFranchise = null)
         }
         $url = $href;
     } else throw new InvalidArgumentException("image inconnue : « $href » (un id d'illustration ds-…, logo-fonce, logo-clair, "
-        . (in_array('mediatheque_erp', tr_outils_connexion_ouverts(), true) ? "erp-media:<id> de la Médiathèque de l'ERP, " : '') . "ou une photo de la médiathèque)");
+        . (tr_outil_disponible('mediatheque_erp') ? "erp-media:<id> de la Médiathèque de l'ERP, " : '') . "ou une photo de la médiathèque)");
     $ch = curl_init($url);
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_FOLLOWLOCATION => false, CURLOPT_MAXFILESIZE => 12 * 1024 * 1024,
         CURLOPT_HTTPHEADER => ['Accept: image/*', 'User-Agent: trooper']]);

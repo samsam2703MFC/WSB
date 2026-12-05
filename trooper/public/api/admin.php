@@ -150,7 +150,7 @@ tr_api(function () {
                 }
                 default: tr_erreur(tr_t('opération inconnue'));
             }
-        } catch (InvalidArgumentException $e) { tr_erreur($e->getMessage(), 422); }
+        } catch (InvalidArgumentException $e) { tr_erreur($e->getMessage(), $e->getCode() === 400 ? 400 : 422); }   // 400 : un contrôle avec un SMS sans compte SMS
     }
     $parametres = array_column(tr_tous("SELECT cle, texte FROM ai_tro_regles WHERE client_id = ? AND type = 'parametre'", [tr_client()]), 'texte', 'cle');
     // les libellés dans la langue de la personne (lot 3) : les clés, elles, ne changent pas

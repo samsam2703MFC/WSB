@@ -49,9 +49,26 @@ const TR_CONNEXION_DEFAUTS = ['cockpit' => ['Cockpit', ''], 'marketing' => ['Mar
  *  « connexion retirée » (tr_connexion_retirer). La Task 3 y ajoute celles des API saisies. */
 const TR_ACTIONS_CONNEXION = ['sms' => 'smsapi', 'pull_request' => 'github', 'facebook' => 'social', 'formation' => 'cockpit'];
 
+/** Les outils de Troop qui passent par une connexion (outil => type ; lot 4, Task 2). Sans elle active chez le client,
+ *  l'outil n'est ni proposé à Claude (tr_outils_permis, le dirigeant compris) ni exécuté s'il est appelé quand même
+ *  (tr_outil_executer : « pas de connexion … pour ce compte »), et une fonction dont aucun outil n'est disponible
+ *  disparaît des écrans (tr_fonctions, src/acces.php). TF Buddy est réservé : ses outils attendent le protocole (lot 5).
+ *  Un outil absent de la table n'a besoin de rien. La Formation passe par la connexion du cockpit. */
+const TR_OUTILS_CONNEXION = [
+    'cockpit_lire' => 'cockpit', 'formation_lire' => 'cockpit', 'formation_ecrire' => 'cockpit', 'photos_taches' => 'cockpit', 'rapport_cockpit' => 'cockpit',
+    'marketing_module_lire' => 'marketing',
+    'landing_lire' => 'landing',
+    'social_lire' => 'social', 'preparer_post_facebook' => 'social', 'publier_post_facebook' => 'social', 'design_system_visuels' => 'social',
+    'modele_visuel' => 'social', 'essayer_visuel' => 'social', 'preparer_affiche' => 'social',
+    'envoyer_sms' => 'smsapi',
+    'lister_depots' => 'github', 'lister_fichiers' => 'github', 'lire_fichier' => 'github', 'chercher_code' => 'github', 'chercher_classes' => 'github',
+    'historique_depot' => 'github', 'synchroniser' => 'github', 'proposer_pull_request' => 'github', 'enregistrer_audit' => 'github',
+    'erp_mes_magasins' => 'tfbuddy', 'mediatheque_erp' => 'tfbuddy',
+];
+
 /** Les noms pour les messages (« pas de connexion au cockpit »). */
 const TR_CONNEXION_NOMS = ['cockpit' => 'au cockpit', 'formation' => 'à la Formation du cockpit', 'marketing' => 'au Marketing',
-    'social' => 'au Social', 'landing' => 'au site Landing', 'github' => 'à GitHub', 'smsapi' => 'à SMSAPI'];
+    'social' => 'au Social', 'landing' => 'au site Landing', 'github' => 'à GitHub', 'smsapi' => 'à SMSAPI', 'tfbuddy' => 'à TF Buddy'];
 
 /** Les réseaux qui ne sont pas Internet : boucle locale, réseaux privés, lien local (dont les métadonnées des nuages,
  *  169.254.169.254), CGNAT (100.64/10), non spécifiée, documentation, essais, multidiffusion, réservés ; en IPv6 : ::, ::1,
@@ -333,6 +350,14 @@ function tr_connexion(string $type): ?array {
 }
 
 function tr_a_connexion(string $type): bool { return tr_connexion($type) !== null; }
+
+/** Un outil est disponible quand sa connexion (TR_OUTILS_CONNEXION) existe et est active chez le client courant ; un
+ *  outil absent de la table n'a besoin de rien. $vu garde, le temps d'un appel, ce qui est déjà lu de chaque type (une
+ *  liste d'outils : une requête par type) ; aucune mémoire d'un appel à l'autre (une connexion change en cours de route). */
+function tr_outil_disponible(string $nom, array &$vu = []): bool {
+    $type = TR_OUTILS_CONNEXION[$nom] ?? null;
+    return $type === null || ($vu[$type] ??= tr_a_connexion($type));
+}
 
 /** Une connexion du client courant par son numéro (active ou non), la ligne en base ; null si elle n'est pas à lui. */
 function tr_connexion_ligne(int $id): ?array {

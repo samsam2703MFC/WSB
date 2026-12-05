@@ -39,6 +39,8 @@ tr_reglage_ecrire('erp.url', 'http://127.0.0.1:18936/api/v1');   // l'adresse de
 // ni de Landing ici (« pas de chiffre hors cockpit ») : tests/e2e_connexions.php appelle cockpit_lire et landing_lire
 tr_test_semer_connexions(18935);
 tr_q("UPDATE ai_tro_connexions SET actif = 0 WHERE client_id = ? AND type IN ('cockpit', 'landing')", [tr_client()]);
+// GitHub, à son adresse fixe, sans jeton : les outils des dépôts suivent la connexion github (lot 4, Task 2)
+tr_connexion_ecrire('github', '', [], null);
 
 echo "La base et le caractère\n";
 ok('tables créées, 20 règles de départ', (int) tr_val('SELECT COUNT(*) FROM ai_tro_regles WHERE client_id = ?', [tr_client()]) === 20);
@@ -364,6 +366,7 @@ tr_plateforme_reglage_ecrire('anthropic.cle_admin', 'sk-ant-admin01-mauvaise', t
 ok('clé admin refusée : retour aux dépenses de Troop, et l\'erreur est dite', $c === 200 && $j['source'] === 'troop' && str_contains((string) $j['erreur'], 'HTTP 401'), json_encode($j));
 tr_plateforme_reglage_ecrire('anthropic.cle_admin', null);
 echo "Les SMS (SMSAPI)\n";
+tr_connexion_ecrire('smsapi', '', [], null);   // le compte SMS du client, sans clé encore : envoyer_sms suit la connexion smsapi (lot 4, Task 2)
 $fsms = tr_test_serveur(__DIR__ . '/faux_smsapi.php', 18934, $tmp);
 [$t, $err] = tr_outil_executer('envoyer_sms', (object) ['numero' => '0476 12 34 56', 'message' => 'Rappelle-moi pour Halle. Sam', 'destinataire' => 'Alain, Halle'], ['question_id' => (int) tr_val('SELECT MAX(id) FROM ai_tro_questions WHERE client_id = ?', [tr_client()])]);
 $aid = (int) tr_val("SELECT id FROM ai_tro_actions WHERE client_id = ? AND genre = 'sms' ORDER BY id DESC", [tr_client()]);
@@ -621,12 +624,13 @@ $msgsE = [(object) ['role' => 'user', 'content' => [(object) ['type' => 'text', 
     (object) ['role' => 'user', 'content' => [(object) ['type' => 'text', 'text' => 'et maintenant ?']]]];
 $msgsE = tr_messages_photos($msgsE);
 ok('le rendu regardé ne repart pas aux tours suivants (un rappel à sa place)', ($msgsE[2]->content[0]->content[0]->type ?? '') === 'text');
-// La Médiathèque de l'ERP (03/12/2026) : sa définition reste, déclarée pour la connexion TF Buddy (lot 4) ; d'ici là,
-// jamais proposée ni exécutée (lot 3 : la connexion par code SMS ne garde aucun jeton de l'ERP)
-ok('la Médiathèque de l\'ERP et erp_mes_magasins : déclarées pour la connexion tfbuddy, pas proposées à Claude', TR_OUTILS_CONNEXION === ['tfbuddy' => ['erp_mes_magasins', 'mediatheque_erp']]
-    && !array_intersect(['mediatheque_erp', 'erp_mes_magasins'], array_column(tr_outils('troop'), 'name')));
+// La Médiathèque de l'ERP (03/12/2026) : sa définition reste, déclarée pour la connexion TF Buddy (TR_OUTILS_CONNEXION,
+// outil → type, lot 4, Task 2) ; réservée jusqu'au protocole, jamais proposée ni exécutée (lot 3 : la connexion par code
+// SMS ne garde aucun jeton de l'ERP)
+ok('la Médiathèque de l\'ERP et erp_mes_magasins : déclarées pour la connexion tfbuddy, pas proposées à Claude', TR_OUTILS_CONNEXION['mediatheque_erp'] === 'tfbuddy'
+    && TR_OUTILS_CONNEXION['erp_mes_magasins'] === 'tfbuddy' && !array_intersect(['mediatheque_erp', 'erp_mes_magasins'], array_column(tr_outils_permis(tr_outils('troop'), tr_dirigeant()), 'name')));
 [$tm, $em] = tr_outil_executer('mediatheque_erp', (object) ['parametres' => ['search' => 'halle']], []);
-ok('… ni exécutée si Claude l\'appelle quand même : « outil inconnu », rien n\'est appelé', $em && $tm === 'outil inconnu : mediatheque_erp' && !is_file("$tmp/erp.jsonl"), $tm);
+ok('… ni exécutée si Claude l\'appelle quand même : « pas de connexion à TF Buddy », rien n\'est appelé', $em && $tm === 'pas de connexion à TF Buddy pour ce compte' && !is_file("$tmp/erp.jsonl"), $tm);
 [$ta, $ea] = tr_outil_executer('preparer_affiche', (object) ['visuel' => str_replace('<image href="logo-fonce"', '<image href="erp-media:12" x="320" y="900" width="600" height="450"/><image href="logo-fonce"', $svgA4), 'titre' => 'Avec la façade'], []);
 ok('une photo de la Médiathèque dans une affiche (erp-media:<id>) : refusée en clair, rien n\'est appelé', $ea && str_contains($ta, 'pas encore branchée') && !is_file("$tmp/erp.jsonl"), $ta);
 ok('les photos des sites de la marque (réglage visuel.sites) sont admises, pas les autres', tr_visuel_hote_admis('marque.test') && tr_visuel_hote_admis('www.marque.test') && !tr_visuel_hote_admis('marque.test.example.com'));

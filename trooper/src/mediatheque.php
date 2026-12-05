@@ -8,8 +8,9 @@
 //      GET /media-library/{id}/preview  un lien signé d'aperçu
 //  Jamais /admin/media-library (dépôt, archive, tags, studio : zone NETWORK, écriture) : Troop ne range rien dans l'ERP.
 //  Le jeton : celui de la personne dans l'ERP (tr_erp_jeton_moi, ses droits), seulement. Depuis le lot 3, la connexion
-//  est un code SMS et ne garde aucun jeton de l'ERP : la Médiathèque attend le protocole TF Buddy (lot 4 ; l'outil est
-//  déclaré pour la connexion tfbuddy, TR_OUTILS_CONNEXION, et jamais proposé d'ici là). Jamais montré à Claude.
+//  est un code SMS et ne garde aucun jeton de l'ERP : la Médiathèque attend le protocole TF Buddy (lot 5 ; l'outil est
+//  déclaré pour la connexion tfbuddy, TR_OUTILS_CONNEXION de src/connexions.php : mediatheque_erp → tfbuddy, jamais
+//  proposé d'ici là). Jamais montré à Claude.
 // ============================================================================
 declare(strict_types=1);
 defined('TROOPER') || exit;

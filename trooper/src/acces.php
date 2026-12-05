@@ -39,6 +39,49 @@ const TR_FONCTIONS = [
 /** Les outils de tout le monde : lire la fiche d'un poste (la partie métier seulement hors du siège). */
 const TR_OUTILS_COMMUNS = ['fiche_poste'];
 
+/**
+ * Les fonctions que ce client peut avoir (lot 4, Task 2) : TR_FONCTIONS sans celles dont aucun outil n'est disponible
+ * (tr_outil_disponible : la connexion de l'outil, TR_OUTILS_CONNEXION). Les écrans ne lisent qu'elles (la matrice, le
+ * tiroir d'une personne, « Ce que tu peux me demander »), comme le protocole d'une personne et ses outils. Même forme et
+ * même ordre que TR_FONCTIONS. La Task 3 y ajoute les API saisies (api:<id>) ; c'est le seul endroit à étendre.
+ */
+function tr_fonctions(): array {
+    $vu = [];
+    return array_filter(TR_FONCTIONS, static function (array $f) use (&$vu): bool {
+        foreach ($f[2] as $o) if (tr_outil_disponible($o, $vu)) return true;
+        return false;
+    });
+}
+
+/**
+ * Les fonctions cachées faute de connexion, pour la phrase sous la matrice (Rulings P5, T2-c) : [{fonction, libelle,
+ * connexions}], dans l'ordre de TR_FONCTIONS ; libelle dans la langue de la personne (tr_fonctions_libelles) ;
+ * connexions, les types distincts de ses outils dans l'ordre de TR_CONNEXION_TYPES, TF Buddy écarté sauf s'il est seul
+ * (réservé : « Marketing, Social ou Landing » se branchent, lui pas encore).
+ */
+function tr_fonctions_sans_connexion(): array {
+    $libelles = tr_fonctions_libelles();
+    $out = [];
+    foreach (array_diff_key(TR_FONCTIONS, tr_fonctions()) as $k => $f) {
+        $types = array_values(array_intersect(array_keys(TR_CONNEXION_TYPES), array_map(static fn($o) => TR_OUTILS_CONNEXION[$o] ?? '', $f[2])));
+        if (count($types) > 1) $types = array_values(array_diff($types, TR_CONNEXION_RESERVEES));
+        $out[] = ['fonction' => $k, 'libelle' => $libelles[$k][0] ?? $f[0], 'connexions' => $types];
+    }
+    return $out;
+}
+
+/**
+ * Ce qui s'enregistre d'une liste de fonctions venue d'un écran (Ruling T2-b) : les fonctions proposées (tr_fonctions)
+ * comme l'écran les envoie ; les fonctions cachées faute de connexion gardent leur état enregistré ($gardees), même si
+ * l'écran en envoie (il ne les montre pas). Une connexion retirée puis rebranchée retrouve ainsi ses cases. Dans l'ordre
+ * de TR_FONCTIONS (puis celles que tr_fonctions y ajoute).
+ */
+function tr_fonctions_fusion($envoyees, array $gardees): array {
+    $visibles = tr_fonctions();
+    $envoyees = is_array($envoyees) ? $envoyees : [];
+    return array_values(array_filter(array_keys(TR_FONCTIONS + $visibles), static fn($k) => isset($visibles[$k]) ? in_array($k, $envoyees, true) : in_array($k, $gardees, true)));
+}
+
 const TR_PROFILS = ['pdg' => 'Dirigeant', 'consultant' => 'Consultant', 'franchise' => 'Franchisé'];   // pdg : « Dirigeant » à l'écran (lot 3)
 
 /** Les noms des profils à l'écran, dans la langue de la personne (lot 3) : en français, TR_PROFILS mot pour mot (un
@@ -93,7 +136,8 @@ function tr_profils(): array {
 function tr_profils_ecrire(array $profils): void {
     $out = [];
     foreach (TR_PROFILS_DEFAUT as $p => $d) {
-        $f = is_array($profils[$p]['fonctions'] ?? null) ? array_values(array_intersect(array_keys(TR_FONCTIONS), $profils[$p]['fonctions'])) : tr_profils()[$p]['fonctions'];
+        // les fonctions cachées faute de connexion gardent leur état enregistré (Ruling T2-b, tr_fonctions_fusion)
+        $f = is_array($profils[$p]['fonctions'] ?? null) ? tr_fonctions_fusion($profils[$p]['fonctions'], tr_profils()[$p]['fonctions']) : tr_profils()[$p]['fonctions'];
         $b = $profils[$p]['budget'] ?? tr_profils()[$p]['budget'];
         if (!is_numeric($b) || (float) $b < 0 || (float) $b > 1000) throw new InvalidArgumentException(tr_t('budget du profil %s : un montant de 0 à 1000 €', tr_profils_noms()[$p] ?? $p));
         $out[$p] = ['fonctions' => $f, 'budget' => (string) round((float) $b, 2)];
@@ -149,7 +193,9 @@ function tr_personne_ecrire(array $in): int {
     if ($tel === '') throw new InvalidArgumentException(tr_t('téléphone : son numéro de portable, celui du code de connexion (+32…)'));
     $nom = trim((string) ($in['nom'] ?? ''));
     if ($nom === '' || mb_strlen($nom) > 120) throw new InvalidArgumentException(tr_t('nom : 1 à 120 caractères'));
-    $fn = static fn($l) => array_values(array_intersect(array_keys(TR_FONCTIONS), is_array($l) ? $l : []));
+    // Oui / Non : les fonctions cachées faute de connexion gardent ce qui est enregistré (Ruling T2-b, tr_fonctions_fusion)
+    $avant = $id > 0 ? tr_personne($id) : null;
+    $fn = static fn($l, string $k) => tr_fonctions_fusion($l, $avant[$k] ?? []);
     $mag = array_values(array_map(static fn($m) => ['id' => (int) ($m['id'] ?? 0), 'nom' => mb_substr((string) ($m['nom'] ?? ''), 0, 120)],
         array_filter(is_array($in['magasins'] ?? null) ? $in['magasins'] : [], static fn($m) => is_array($m) && (int) ($m['id'] ?? 0) > 0)));
     $b = $in['budget'] ?? null;
@@ -160,12 +206,11 @@ function tr_personne_ecrire(array $in): int {
     $deja = (int) tr_val('SELECT id FROM ai_tro_personnes WHERE client_id = ? AND telephone = ? AND id <> ?', [tr_client(), $tel, $id]);
     if ($deja) throw new InvalidArgumentException(tr_t('ce téléphone est déjà celui d\'une autre personne'));
     $ligne = ['nom' => $nom, 'telephone' => $tel, 'profil' => $profil,
-        'magasins' => json_encode($mag, JSON_UNESCAPED_UNICODE), 'fonctions_plus' => json_encode($fn($in['plus'] ?? [])),
-        'fonctions_moins' => json_encode($fn($in['moins'] ?? [])), 'budget_jour' => $b === null || $b === '' ? null : (string) round((float) $b, 2),
+        'magasins' => json_encode($mag, JSON_UNESCAPED_UNICODE), 'fonctions_plus' => json_encode($fn($in['plus'] ?? [], 'plus')),
+        'fonctions_moins' => json_encode($fn($in['moins'] ?? [], 'moins')), 'budget_jour' => $b === null || $b === '' ? null : (string) round((float) $b, 2),
         'actif' => !empty($in['actif']) ? 1 : 0, 'note' => mb_substr((string) ($in['note'] ?? ''), 0, 500), 'maj' => tr_maintenant()];
     if ($email !== null) $ligne['email'] = $email;
     if ($id > 0) {
-        $avant = tr_personne($id);
         if (!$avant) throw new InvalidArgumentException(tr_t('personne inconnue'));
         $resteDirigeant = $profil === 'pdg' && $ligne['actif'] === 1;
         if ($avant['profil'] === 'pdg' && (int) $avant['actif'] && !$resteDirigeant
@@ -178,24 +223,30 @@ function tr_personne_ecrire(array $in): int {
     return tr_inserer('ai_tro_personnes', $ligne + ['cree' => tr_maintenant()]);
 }
 
-/** Les fonctions d'une personne : tout pour un PDG ; sinon celles de son profil, plus ses ajouts, moins ses retraits. */
+/** Les fonctions d'une personne, parmi celles du client (tr_fonctions : sans les fonctions dont la connexion manque) :
+ *  toutes pour un PDG ; sinon celles de son profil, plus ses ajouts, moins ses retraits. */
 function tr_fonctions_de(array $p): array {
-    if ($p['profil'] === 'pdg') return array_keys(TR_FONCTIONS);
+    $dispo = tr_fonctions();
+    if ($p['profil'] === 'pdg') return array_keys($dispo);
     if (!(int) $p['actif']) return [];
     $f = tr_profils()[$p['profil']]['fonctions'] ?? [];
-    return array_values(array_diff(array_unique(array_merge($f, $p['plus'] ?? [])), $p['moins'] ?? []));
+    return array_values(array_filter(array_diff(array_unique(array_merge($f, $p['plus'] ?? [])), $p['moins'] ?? []), static fn($k) => isset($dispo[$k])));
 }
 
 function tr_peut(string $fonction, ?array $p = null): bool {
     return in_array($fonction, tr_fonctions_de($p ?? tr_moi()), true);
 }
 
-/** Les outils permis à une personne (le PDG : tous). Un outil inconnu du catalogue reste au PDG seul. */
+/** Les outils permis à une personne et disponibles chez son client (lot 4, Task 2 : la connexion de chaque outil,
+ *  tr_outil_disponible ; le PDG compris). Le PDG : tous ceux-là. Un outil inconnu du catalogue reste au PDG seul. */
 function tr_outils_permis(array $outils, ?array $p = null): array {
     $p ??= tr_moi();
+    $vu = [];
+    $outils = array_values(array_filter($outils, static function ($o) use (&$vu): bool { return tr_outil_disponible((string) ($o['name'] ?? ''), $vu); }));
     if ($p['profil'] === 'pdg') return $outils;
     $ok = array_fill_keys(TR_OUTILS_COMMUNS, true);
-    foreach (tr_fonctions_de($p) as $f) foreach (TR_FONCTIONS[$f][2] as $o) $ok[$o] = true;
+    $fs = tr_fonctions();
+    foreach (tr_fonctions_de($p) as $f) foreach ($fs[$f][2] as $o) $ok[$o] = true;
     return array_values(array_filter($outils, static fn($o) => isset($ok[(string) ($o['name'] ?? '')])));
 }
 
@@ -280,12 +331,20 @@ function tr_pdg_telephones(): array {
 
 /** Tout ce que le back office montre de l'accès. */
 function tr_acces_etat(): array {
+    // Les écrans ne montrent que les fonctions du client (tr_fonctions) ; le Oui / Non d'une fonction cachée reste en base
+    // (Ruling T2-b) sans se montrer.
+    $fs = tr_fonctions();
+    $libelles = tr_fonctions_libelles();
     $personnes = tr_personnes();
-    foreach ($personnes as &$p) { $p['fonctions'] = tr_fonctions_de($p); $p['depense'] = round(tr_depense_personne($p['id']), 2); $p['budget_effectif'] = tr_budget_personne($p); }
+    foreach ($personnes as &$p) {
+        $p['fonctions'] = tr_fonctions_de($p); $p['depense'] = round(tr_depense_personne($p['id']), 2); $p['budget_effectif'] = tr_budget_personne($p);
+        foreach (['plus', 'moins'] as $k) $p[$k] = array_values(array_filter($p[$k], static fn($f) => isset($fs[$f])));
+    }
     unset($p);
     return [
-        'fonctions' => array_map(static fn($k, $f, $l) => ['id' => $k, 'nom' => $l[0], 'description' => $l[1], 'outils' => $f[2], 'sensible' => $f[3]],
-            array_keys(TR_FONCTIONS), TR_FONCTIONS, tr_fonctions_libelles()),
+        'fonctions' => array_map(static fn($k, $f) => ['id' => $k, 'nom' => $libelles[$k][0] ?? $f[0], 'description' => $libelles[$k][1] ?? $f[1], 'outils' => $f[2], 'sensible' => $f[3]],
+            array_keys($fs), array_values($fs)),
+        'fonctions_sans_connexion' => tr_fonctions_sans_connexion(),
         'profils' => tr_profils(),
         'noms_profils' => tr_profils_noms(),
         'personnes' => $personnes,

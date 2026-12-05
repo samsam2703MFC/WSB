@@ -16,7 +16,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
 - `tests/` : des scripts PHP autonomes (faux serveurs sur 127.0.0.1, SQLite), à lancer depuis ce dossier :
   `php tests/e2e_trooper.php`, `acces`, `bienvenue`, `budget`, `connexion_sms`, `connexions_ecran`, `console`, `controles_auto`, `cron`, `e2e_connexions`, `garde_client`,
   `isolement`, `jauges`, `langues`,
-  `maison_hors_code`, `messages_personne`, `parcours`, `postes_formation`, `rapports`, `reparation_historique`,
+  `maison_hors_code`, `messages_personne`, `outils_connexion`, `parcours`, `postes_formation`, `rapports`, `reparation_historique`,
   `requetes_client`, `sans_cockpit`, `schema_clients`, `secrets`, `theme`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'`
   (un faux serveur resté d'un test arrêté) ; chaque test a ses ports (de 18900 à 18999), jamais ceux d'un autre.
   - `tests/outils_test.php` (pas un test : chaque test le charge) : `tr_test_config($nom)` (dossier temporaire,
@@ -247,7 +247,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   n'épingle pas encore l'adresse vérifiée (prévu plus tard). En test seulement, `TROOPER_API_HOTES_TEST` (des hôtes
   séparés par des virgules ; `tr_test_config` y met `127.0.0.1`) admet un hôte en `http://`, sans vérification, et
   comme adresse de GitHub ou de SMSAPI (les faux serveurs) ; jamais posé en production. Le jeton : 16 caractères au moins, ASCII
-  imprimable, sans espace ni retour à la ligne (`tr_connexion_jeton_verifier`), refusé sans être répété. Un outil n'existe que si sa connexion est là (`tr_a_connexion`) ; sans elle : « pas de
+  imprimable, sans espace ni retour à la ligne (`tr_connexion_jeton_verifier`), refusé sans être répété. Un outil n'existe que si sa connexion est là (`TR_OUTILS_CONNEXION`,
+  `tr_outil_disponible` : voir « Les outils et les fonctions suivent les connexions » plus bas) ; sans elle : « pas de
   connexion au cockpit pour ce compte » ; une question d'un poste ou un contrôle automatique sans la sienne n'appelle
   rien : « pas de connexion « social » » se montre, rien au journal (`tr_ctrl_sans_connexion`, lot 3, tâche 7) ; un 401 ou un 403 se dit « connexion … refusée » (`tr_service_resultat` pour
   Claude, `tr_connexion_refus` pour l'écran), jamais « Magasin inconnu », une liste vide ni un « HTTP 401 » nu : la liste
@@ -299,6 +300,44 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   points d'entrée des Tasks 3 et 5 : `CX.premiers` (« Une API », « Compte mail »), `CX.onglets` (« Vues dans vos
   dépôts » ; la barre ne paraît qu'à deux onglets), `CX.noms`, `CX.details`. Test : `php tests/connexions_ecran.php`
   (ports 18903 à 18905).
+- **Les outils et les fonctions suivent les connexions du client (lot 4 du socle, Task 2, 05/12/2026 ; maquette
+  `docs/maquettes/lot4/acces-fonctions-*`)** : `TR_OUTILS_CONNEXION` (`src/connexions.php`, outil → type) : les outils
+  du cockpit (`cockpit_lire`, `formation_lire`, `formation_ecrire`, `photos_taches`, `rapport_cockpit`),
+  `marketing_module_lire` (marketing), `landing_lire` (landing), ceux du Social (`social_lire`, `preparer_post_facebook`,
+  `publier_post_facebook`, `design_system_visuels`, `modele_visuel`, `essayer_visuel`, `preparer_affiche`),
+  `envoyer_sms` (smsapi), ceux de GitHub (`lister_depots`, `lister_fichiers`, `lire_fichier`, `chercher_code`,
+  `chercher_classes`, `historique_depot`, `synchroniser`, `proposer_pull_request`, `enregistrer_audit`) et ceux de TF
+  Buddy (`erp_mes_magasins`, `mediatheque_erp`) ; un outil absent de la table n'a besoin de rien.
+  `tr_outil_disponible($nom)` : sa connexion existe et est active (`tr_a_connexion` ; TF Buddy, réservé, jamais : une
+  ligne posée en base hors de l'écran ne compte pas). L'ancienne forme (type → outils, `tr_outils_connexion_ouverts`, « outil inconnu ») est retirée.
+  - Les OUTILS : `tr_outils_permis` ne garde que les outils permis ET disponibles, le dirigeant compris ;
+    `tr_outil_executer` refuse d'abord un outil indisponible, même appelé, sans rien appeler : « pas de connexion …
+    pour ce compte » (`tr_sans_connexion` : « au cockpit », « au Social », « à GitHub », « à SMSAPI », « à TF Buddy »…).
+  - Les FONCTIONS : `tr_fonctions()` (`src/acces.php`) est `TR_FONCTIONS` sans les fonctions dont aucun outil n'est
+    disponible (même forme, même ordre ; la Task 3 y ajoute `api:<id>`, c'est le seul endroit à étendre). Les écrans et
+    le protocole ne lisent qu'elle : la matrice et le tiroir d'une personne (`tr_acces_etat` : `fonctions`, et le Oui /
+    Non d'une personne filtré pour l'écran), « Ce que tu peux me demander » (`tr_moi_public`, `tr_fonctions_de` : le
+    dirigeant a toutes les fonctions disponibles, les autres leur profil parmi elles), le protocole d'un consultant ou
+    d'un franchisé (`tr_systeme_personne` : ses fonctions parmi celles-là, l'ERP cité seulement avec son outil). Les
+    libellés seuls (`tr_fonctions_libelles`, `TR_FONCTIONS` lu pour un nom) restent tels quels.
+  - Une fonction cachée GARDE son état enregistré (Ruling T2-b) : enregistrer la matrice (`acces.profils`) ou une
+    personne (Oui / Non) fusionne (`tr_fonctions_fusion`) : les fonctions proposées comme l'écran les envoie, les
+    cachées comme elles sont en base (une cachée envoyée quand même ne change rien) ; la connexion rebranchée, ses cases
+    reviennent.
+  - La PHRASE sous la matrice (Rulings P5, T2-c) : le GET du back office rend `acces.fonctions_sans_connexion`
+    (`tr_fonctions_sans_connexion` : `[{fonction, libelle, connexions}]`, le libellé dans la langue de la personne, les
+    types de ses outils dans l'ordre de `TR_CONNEXION_TYPES`, TF Buddy écarté sauf s'il est seul) ; `admin.js` l'écrit
+    sous le tableau, les fonctions groupées par mêmes connexions (`Intl.ListFormat` : « et » entre les fonctions, « ou »
+    entre les connexions, `CX.noms` et « TF Buddy »), « Sans leur connexion, ces fonctions ne sont pas proposées : KPI
+    de ses magasins et Commandes (TF Buddy), Marketing (lecture) (Marketing, Social ou Landing), Posts Facebook et
+    affiches (Social). » ; rien quand aucune n'est cachée. Rien d'autre ne change à l'écran.
+  - Les CONTRÔLES automatiques avec un SMS (« si oui » ou « si non ») demandent le compte SMS du client (la connexion
+    `smsapi`) : sans lui, rien ne s'enregistre, 400 « pas de compte SMS pour ce client » au back office (op `controle`),
+    le même refus à Troop (`creer_controle`, `poste_question`). Un contrôle déjà réglé dont le compte SMS est retiré
+    depuis n'envoie rien : l'alerte s'écrit dans Questions, au dirigeant (c'est lui qui rebranche le compte), son
+    message suivi de « (pas de compte SMS pour ce client) », et sa ligne dit « pas de compte SMS : alerte écrite dans
+    Questions » ; rien au journal, une fois par jour (`tr_ctrl_agir`, comme `tr_ctrl_sans_connexion`).
+  - Test : `php tests/outils_connexion.php` (ports 18906 à 18908).
 - **La maison du client (lot 2 du socle, tâche 7, 04/12/2026 : « la maison sort du code »)** : ce qui était écrit dans
   le code pour le client 1 est un réglage du client, en JSON, vérifié et normalisé par `src/maison.php`
   (`TR_REGLAGES_MAISON`, `tr_maison_valider`, lu par `tr_maison` : absent, vide ou illisible = `[]`) : `visuel.polices`
@@ -531,8 +570,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     TFBuddy) : `src/mediatheque.php`, outil `mediatheque_erp`, en LECTURE seulement — `GET /media-library` (liste, tags,
     filtres de l'ERP passés tels quels) et `GET /media-library/{id}/preview` (lien signé) ; jamais `/admin/media-library`
     (dépôt, archive, tags, studio). Depuis le lot 3 (connexion par code SMS : plus de jeton de l'ERP), l'outil est
-    déclaré pour la connexion TF Buddy (`TR_OUTILS_CONNEXION`, lot 4) : jamais proposé à Claude, « outil inconnu » s'il
-    est appelé quand même, et `<image href="erp-media:<id>"/>` refusée dans un visuel ou une affiche (« la Médiathèque
+    déclaré pour la connexion TF Buddy (`TR_OUTILS_CONNEXION`, lot 4, réservée jusqu'au protocole) : jamais proposé à
+    Claude, « pas de connexion à TF Buddy pour ce compte » s'il est appelé quand même, et `<image href="erp-media:<id>"/>` refusée dans un visuel ou une affiche (« la Médiathèque
     de l'ERP n'est pas encore branchée »). Branchée, l'image sera récupérée par son lien signé, le jeton jamais montré à
     Claude. Tests : `e2e_trooper.php` (faux ERP jamais appelé, faux Social).
 - **Des visuels aussi bons qu'à la main** (03/12/2026, Sam : « le résultat via Troop est moins bon que via le prompt », puis « Troop
@@ -610,8 +649,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     (`questions.php`), un état sans réglages ni bout de clé (`etat.php`), pas de chiffre du réseau ni de danse (accueil).
     Pages au siège seul (`TR_PDG_SEUL`) : mémoire, dépôts, réglages, caractère, crédit, dossier, analyse, back office.
     `erp_mes_magasins` (GET sur les routes de son réalm, `TR_ERP_ROUTES`, avec son jeton de l'ERP ; un magasin qui
-    n'est pas dans ses magasins du back office refusé) attend la connexion TF Buddy du lot 4 (`TR_OUTILS_CONNEXION`) :
-    jamais proposé, « outil inconnu » s'il est appelé ; `TR_ERP_ROUTES`, `tr_erp_base` (le réglage `erp.url`, posé par
+    n'est pas dans ses magasins du back office refusé) attend la connexion TF Buddy (`TR_OUTILS_CONNEXION`,
+    réservée jusqu'au protocole) : jamais proposé, « pas de connexion à TF Buddy pour ce compte » s'il est appelé ; les
+    fonctions « KPI de ses magasins » et « Commandes » sont cachées d'ici là (`tr_fonctions`) ; `TR_ERP_ROUTES`, `tr_erp_base` (le réglage `erp.url`, posé par
     `php bin/connexion.php erp <url>|aucun` ; sans lui, `TrSansErp`) et `tr_erp_http` restent pour ce protocole.
   - Plus d'« ouverture » (lot 3) : `acces.ouvert`, la porte provisoire d'Apache (`REMOTE_USER`) et l'op `ouverture`
     du back office sont retirés. Sans session, la garde (`public/api/_amorce.php`) répond 401
@@ -1039,7 +1079,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   le chiffre lu (`a.b`, `dernier`, `#` combien, `#etat=a_noter` combien de lignes), la règle (= ≠ > ≥ < ≤ vide non_vide
   contient), et SI OUI / SI NON : rien, notification (une alerte `genre = 'alerte'` dans Questions, au PDG ou au
   franchisé du magasin ; la page la notifie), SMS (PDG, franchisé du magasin, ou un numéro ; sans confirmation à l'écran :
-  le PDG les a réglés à l'avance). Une même alerte une fois par jour et par magasin (`ctrl.fait.…`). Sans Claude, sans
+  le PDG les a réglés à l'avance ; avec le compte SMS du client seulement, lot 4, Task 2). Une même alerte une fois par jour et par magasin (`ctrl.fait.…`). Sans Claude, sans
   coût. Vérifiés à leur heure (horloge des rapports, `tr_controles_echus`) et avec le rapport du poste (tableau donné
   au sous-agent, `tr_controles_tableau`). Contrôles de départ (`TR_CONTROLES_GRAINE`, une fois, contrôle qualité,
   notification au PDG) : tâches obligatoires d'hier faites (`/taches/classement?date={hier}`, `obligatoiresManquees`

@@ -177,9 +177,9 @@ function tr_outils(string $role): array {
                 ['nom' => $s(implode(', ', array_keys(tr_visuel_modeles())) ?: 'aucun modèle réglé')], []),
             tr_o('essayer_visuel', "ESSAIE un visuel (post ou affiche) : vérifié et rendu comme pour de vrai, rien n'est créé ; tu reçois l'IMAGE du rendu. Regarde-la et corrige avant preparer_post_facebook / preparer_affiche (3 essais au plus).",
                 ['visuel' => $s('le SVG complet'), 'format' => ['type' => 'string', 'enum' => ['post', 'affiche'], 'description' => 'post (1080×1350…) ou affiche (A4, 1240×1754)']], ['visuel']),
-            ...(in_array('mediatheque_erp', tr_outils_connexion_ouverts(), true) ? [tr_o('mediatheque_erp', "La Médiathèque de l'ERP (TFBuddy) : les photos et vidéos ACTIVES du réseau, en lecture. Sans id : la liste et ses tags (filtres de l'ERP en paramètres : recherche, tag, type, page…) ; avec id : un lien signé d'aperçu, temporaire. Pour en mettre une dans un visuel ou une affiche : <image href=\"erp-media:<id>\" …/> (le serveur la récupère). Rien ne s'y dépose, rien ne s'y archive.",
+            ...(tr_outil_disponible('mediatheque_erp') ? [tr_o('mediatheque_erp', "La Médiathèque de l'ERP (TFBuddy) : les photos et vidéos ACTIVES du réseau, en lecture. Sans id : la liste et ses tags (filtres de l'ERP en paramètres : recherche, tag, type, page…) ; avec id : un lien signé d'aperçu, temporaire. Pour en mettre une dans un visuel ou une affiche : <image href=\"erp-media:<id>\" …/> (le serveur la récupère). Rien ne s'y dépose, rien ne s'y archive.",
                 ['id' => $s('l\'id d\'un matériau (facultatif) : son lien d\'aperçu'), 'parametres' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]], [])] : []),
-            tr_o('preparer_affiche', "Compose une AFFICHE A4 à imprimer (vitrine, comptoir : fermeture, événement, nouveauté) : PARS d'un modèle d'affiche (modele_visuel) et ESSAIE-la (essayer_visuel, format affiche) avant ; SVG au design system SEULEMENT (lis design_system_visuels d'abord), viewBox 0 0 1240 1754 (A4) ; le serveur la vérifie comme un visuel, la rend en PDF A4 et en aperçu, le PDG la voit sous ta réponse et la télécharge. Rien n'est imprimé ni envoyé. Photos " . (in_array('mediatheque_erp', tr_outils_connexion_ouverts(), true) ? "de la Médiathèque de l'ERP (mediatheque_erp, <image href=\"erp-media:<id>\"/>) et " : '') . "des sites de la marque (design_system_visuels les nomme ; landing_lire r=all) admises ; l'adresse et le téléphone du magasin : landing_lire. Bilingue pour un magasin flamand (néerlandais d'abord). Marges de 60 au moins, textes lisibles de loin.",
+            tr_o('preparer_affiche', "Compose une AFFICHE A4 à imprimer (vitrine, comptoir : fermeture, événement, nouveauté) : PARS d'un modèle d'affiche (modele_visuel) et ESSAIE-la (essayer_visuel, format affiche) avant ; SVG au design system SEULEMENT (lis design_system_visuels d'abord), viewBox 0 0 1240 1754 (A4) ; le serveur la vérifie comme un visuel, la rend en PDF A4 et en aperçu, le PDG la voit sous ta réponse et la télécharge. Rien n'est imprimé ni envoyé. Photos " . (tr_outil_disponible('mediatheque_erp') ? "de la Médiathèque de l'ERP (mediatheque_erp, <image href=\"erp-media:<id>\"/>) et " : '') . "des sites de la marque (design_system_visuels les nomme ; landing_lire r=all) admises ; l'adresse et le téléphone du magasin : landing_lire. Bilingue pour un magasin flamand (néerlandais d'abord). Marges de 60 au moins, textes lisibles de loin.",
                 ['visuel' => $s('l\'affiche en SVG complet, viewBox 0 0 1240 1754'), 'titre' => $s('titre court (« Fermé le 30/11 »)')], ['visuel']),
             tr_o('publier_post_facebook', "Publie MAINTENANT un post Facebook préparé (action en attente) — ou le PROGRAMME, s'il a été préparé avec une date. SEULEMENT quand le PDG le demande en toutes lettres dans son dernier message (« poste-le », « publie-le », « programme-le ») : jamais de toi-même, jamais sur un « ok » vague. Sinon, il le fait lui-même avec le bouton de l'écran.",
                 ['action' => ['type' => 'integer', 'description' => 'le numéro du post (#) donné par preparer_post_facebook']], ['action']),
@@ -374,19 +374,10 @@ function tr_formation_confirmee(array $p): string {
 // ---------------------------------------------------------------------------
 //  L'ERP (TF Buddy). Depuis le lot 3, la connexion n'est plus celle de l'ERP (un code SMS, src/connexion_sms.php) : plus
 //  de session de l'ERP, plus de jeton de la personne. Les outils qui lisaient l'ERP avec SES droits gardent leur
-//  définition, déclarée pour la connexion « tfbuddy » (TR_OUTILS_CONNEXION) que le lot 4 branche (le protocole TF
-//  Buddy) ; d'ici là, jamais proposés. TR_ERP_ROUTES reste : le protocole s'en servira.
+//  définition, déclarée pour la connexion « tfbuddy » (TR_OUTILS_CONNEXION, src/connexions.php : erp_mes_magasins et
+//  mediatheque_erp → tfbuddy), réservée jusqu'au protocole TF Buddy (lot 5) : d'ici là, jamais proposés, et « pas de
+//  connexion à TF Buddy pour ce compte » s'ils sont appelés quand même. TR_ERP_ROUTES reste : le protocole s'en servira.
 // ---------------------------------------------------------------------------
-
-/** Les outils d'une connexion à venir : [type de connexion => ses outils]. Jamais proposés tant que la connexion n'est
- *  pas branchée (tr_outils_connexion_ouverts). */
-const TR_OUTILS_CONNEXION = ['tfbuddy' => ['erp_mes_magasins', 'mediatheque_erp']];
-
-/** Les outils de TR_OUTILS_CONNEXION qu'on peut proposer : ceux d'une connexion branchée. Aucune ne l'est avant le
- *  lot 4 (le protocole TF Buddy). */
-function tr_outils_connexion_ouverts(): array {
-    return [];
-}
 
 /** Le client n'a pas d'ERP : pas d'adresse (réglage erp.url), ou une adresse qui n'est pas permise. */
 final class TrSansErp extends RuntimeException {
@@ -435,10 +426,10 @@ const TR_ERP_ROUTES = [
         '/consultant/network/tasks/ranking', '/consultant/metric-definitions', '/consultant/product-sectors', '/consultant/responsibility-areas', '/consultant/note-types'],
 ];
 /** L'outil erp_mes_magasins de la personne qui parle : sa définition (les routes de son réalm), proposée seulement quand
- *  la connexion tfbuddy est branchée (lot 4) et qu'elle a un réalm ; null sinon (toujours, avant le lot 4). */
+ *  la connexion tfbuddy est branchée (tr_outil_disponible) et qu'elle a un réalm ; null sinon (toujours, avant le lot 5). */
 function tr_outil_erp_moi(): ?array {
     $realm = tr_erp_realm_moi();
-    if (!in_array('erp_mes_magasins', tr_outils_connexion_ouverts(), true) || !isset(TR_ERP_ROUTES[$realm])) return null;
+    if (!tr_outil_disponible('erp_mes_magasins') || !isset(TR_ERP_ROUTES[$realm])) return null;
     return tr_o('erp_mes_magasins', "Lit l'ERP pour la personne qui te parle, avec SES droits (ses magasins seulement), en lecture : " . implode(', ', TR_ERP_ROUTES[$realm])
         . ". Remplace {shopId} par le numéro d'un de SES magasins. Paramètres de requête possibles selon la route (from, to, period, month, year…).",
         ['chemin' => ['type' => 'string', 'description' => 'une des routes listées'], 'parametres' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']]], ['chemin']);
@@ -532,10 +523,11 @@ function tr_outil_statut(string $nom, $in): array {
  */
 function tr_outil_executer(string $nom, $entree, array $ctx): array {
     $in = is_array($entree) ? $entree : (is_object($entree) ? json_decode(json_encode($entree), true) : []);
+    // Un outil dont la connexion manque chez le client (TR_OUTILS_CONNEXION, src/connexions.php ; TF Buddy compris) n'est
+    // jamais exécuté, même si Claude l'appelle : rien n'est appelé, « pas de connexion … pour ce compte ».
+    if (!tr_outil_disponible($nom)) return [tr_sans_connexion(TR_OUTILS_CONNEXION[$nom]), true];
     // Un outil hors des droits de la personne n'est jamais exécuté, même si Claude l'appelle (src/acces.php).
     if (!tr_est_pdg() && !tr_outils_permis([['name' => $nom]])) return ['Cet outil ne t\'est pas ouvert : demande-le au siège.', true];
-    // Un outil d'une connexion pas encore branchée (TR_OUTILS_CONNEXION : TF Buddy, lot 4) n'existe pas, même appelé.
-    if (in_array($nom, array_merge(...array_values(TR_OUTILS_CONNEXION)), true) && !in_array($nom, tr_outils_connexion_ouverts(), true)) return ["outil inconnu : $nom", true];
     $ent = fn(string $k, int $def = 0) => isset($in[$k]) ? (int) $in[$k] : $def;
     $txt = fn(string $k) => trim((string) ($in[$k] ?? ''));
     try {
@@ -750,16 +742,13 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 [$code, $rep] = tr_cockpit_api('GET', $txt('chemin'), array_map('strval', (array) ($in['parametres'] ?? [])));
                 return tr_service_resultat('formation', $code, $rep);
             }
-            case 'photos_taches':
-                if (!tr_a_connexion('cockpit')) return [tr_sans_connexion('cockpit'), true];
+            case 'photos_taches':   // la connexion de chaque outil est vérifiée en tête (tr_outil_disponible)
                 return tr_photos_taches($in);
             case 'cockpit_lire': {
-                if (!tr_a_connexion('cockpit')) return [tr_sans_connexion('cockpit'), true];
                 [$code, $rep] = tr_cockpit_api('GET', $txt('chemin'), array_map('strval', (array) ($in['parametres'] ?? [])), null, 'cockpit');
                 return tr_service_resultat('cockpit', $code, $rep);
             }
             case 'marketing_module_lire': {
-                if (!tr_a_connexion('marketing')) return [tr_sans_connexion('marketing'), true];
                 $c = '/' . ltrim($txt('chemin'), '/');
                 if (!preg_match('~^/[A-Za-z0-9_./\-]*$~', $c) || str_contains($c, '..')) return ['chemin invalide (paramètres à part)', true];
                 if (preg_match('~^/session|/(print|generate|export|keys|variables)(/|$)~i', $c)) return ['route fermée à Troop', true];
@@ -767,7 +756,6 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 return tr_service_resultat('marketing', $code, $rep);
             }
             case 'landing_lire': {
-                if (!tr_a_connexion('landing')) return [tr_sans_connexion('landing'), true];
                 if (!in_array($txt('route'), TR_LANDING_ROUTES, true)) return ['route inconnue : ' . implode(', ', TR_LANDING_ROUTES), true];
                 $p = ['r' => $txt('route')] + array_map('strval', (array) ($in['parametres'] ?? []));
                 [$code, $rep] = tr_service('landing', 'GET', '/lp_api.php', $p, null, 30);

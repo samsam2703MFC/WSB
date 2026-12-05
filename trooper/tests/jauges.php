@@ -110,6 +110,7 @@ ok('« donne-lui 30 % du score » : sa part est 30 %, les autres se partagent le
 $refusP = false; try { tr_poids_part('recruteur', 'j:' . $j['id'], 120); } catch (InvalidArgumentException $e) { $refusP = str_contains($e->getMessage(), '100'); }
 $refusQ = false; try { tr_poids_part('recruteur', 'j:inconnue', 20); } catch (InvalidArgumentException $e) { $refusQ = str_contains($e->getMessage(), 'inconnue'); }
 ok('… une part hors de 0 à 100 %, ou d\'une question inconnue : refusée', $refusP && $refusQ);
+tr_connexion_poser('smsapi', [], 'sms-test-jeton-factice-1234567890');   // un contrôle avec un SMS demande le compte SMS du client (lot 4, Task 2)
 [$t, $err] = $o(['poste' => 'recruteur', 'action' => 'ajouter', 'sorte' => 'ouinon', 'question' => 'Chaque magasin a-t-il zéro réclamation ouverte ?'] + $rec + ['filtre' => 'ouverte=1', 'operateur' => '=', 'valeur' => '0',
     'si_non_action' => 'sms', 'si_non_dest' => 'franchise', 'si_non_message' => '{magasin} : {valeur} réclamation(s) ouverte(s).', 'point_haut' => 100, 'point_bas' => 50], $question('Oui / non, haut 100 %, bas 50 %, SMS au franchisé.'));
 $cs = tr_controles('recruteur'); $c = end($cs) ?: [];

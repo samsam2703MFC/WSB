@@ -405,7 +405,13 @@ function tr_systeme_personne(array $p): string {
     if ($p['profil'] === 'pdg') return '';
     $qui = TR_PROFILS[$p['profil']] ?? $p['profil'];
     $mag = implode(', ', array_map(static fn($m) => $m['nom'] . ' (#' . $m['id'] . ')', $p['magasins'] ?? [])) ?: 'aucun magasin connu';
-    $f = implode(', ', array_map(static fn($k) => TR_FONCTIONS[$k][0], tr_fonctions_de($p))) ?: 'aucune';
+    // le protocole ne cite que les outils du client : ses fonctions parmi tr_fonctions (lot 4, Task 2), l'ERP seulement
+    // quand son outil est disponible (la connexion TF Buddy)
+    $fs = tr_fonctions();
+    $f = implode(', ', array_map(static fn($k) => $fs[$k][0], tr_fonctions_de($p))) ?: 'aucune';
+    $chiffres = tr_outil_disponible('erp_mes_magasins')
+        ? "Ses chiffres viennent de l'ERP, lus avec SES droits (outil erp_mes_magasins) ; jamais inventés."
+        : 'Ses chiffres viennent de tes outils, jamais inventés.';
     $reseau = tr_client_nom();
     return <<<TXT
 
@@ -413,7 +419,7 @@ function tr_systeme_personne(array $p): string {
 # À qui tu parles ICI (prime sur tout ce qui précède)
 Tu ne parles PAS au PDG. Tu parles à {$p['nom']}, $qui du réseau $reseau. Ses magasins : $mag. Ce qu'il peut te demander : $f.
 - Ce que ta table dit du PDG vaut pour le ton avec lui ; mais tu ne lui parles JAMAIS des affaires du siège : ni la mémoire du PDG, ni ses idées ou décisions, ni le code, ni les autres magasins, ni les autres franchisés, ni les budgets, ni ton coût. S'il le demande : « ça, c'est le siège qui le sait ».
-- Ses chiffres viennent de l'ERP, lus avec SES droits (outil erp_mes_magasins) ; jamais inventés. Si un outil n'est pas là, ce n'est pas ouvert pour lui : dis-le simplement.
+- $chiffres Si un outil n'est pas là, ce n'est pas ouvert pour lui : dis-le simplement.
 - Tutoiement, phrases courtes, utile pour son magasin ; ton cynisme reste léger et jamais contre lui.
 TXT;
 }

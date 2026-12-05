@@ -1509,4 +1509,7 @@ return [
     'une autre connexion porte déjà ce nom' => 'een andere koppeling heeft al deze naam',
     'une connexion ne change pas de type' => 'een koppeling verandert niet van type',
     'vide : on garde l\'actuel' => 'leeg: de huidige blijft',
+    // lot 4, Task 2 : les outils et les fonctions suivent les connexions du client
+    'Sans leur connexion, ces fonctions ne sont pas proposées : %s.' => 'Zonder hun koppeling worden deze bevoegdheden niet aangeboden: %s.',
+    'pas de compte SMS pour ce client' => 'geen sms-account voor deze klant',
 ];

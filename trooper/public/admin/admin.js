@@ -64,6 +64,15 @@
   const SECTIONS = {
     acces() {
       const a = S.acces, f = a.fonctions, pr = a.profils;
+      // les fonctions cachées faute de connexion (lot 4, Task 2) : une phrase sous la matrice, par groupes de connexions
+      const liste = (l, o) => { try { return new Intl.ListFormat(I18n.locale(), o).format(l); } catch (e) { return l.join(', '); } };
+      const cx = { ...CX.noms(), tfbuddy: 'TF Buddy' }, groupes = [];
+      (a.fonctions_sans_connexion || []).forEach(x => {
+        const k = x.connexions.join(), g = groupes.find(y => y.k === k);
+        if (g) g.f.push(x.libelle); else groupes.push({ k, f: [x.libelle], c: x.connexions.map(c => cx[c] || c) });
+      });
+      const sans = groupes.length ? `<p class="aide" style="margin:12px 0 0">${esc(t('Sans leur connexion, ces fonctions ne sont pas proposées : %s.',
+        groupes.map(g => `${liste(g.f, { type: 'conjunction' })} (${liste(g.c, { type: 'disjunction' })})`).join(', ')))}</p>` : '';
       const ligne = x => `<tr><td><b>${esc(x.nom)}</b>${x.sensible ? ` <span class="etiq rouge">${esc(t('sensible'))}</span>` : ''}<small>${esc(x.description)}</small></td>
         <td class="c"><input type="checkbox" checked disabled title="${esc(t('Le dirigeant a tout'))}"></td>
         ${['consultant', 'franchise'].map(p => `<td class="c"><input type="checkbox" data-pf="${p}" data-f="${x.id}" ${pr[p].fonctions.includes(x.id) ? 'checked' : ''}></td>`).join('')}</tr>`;
@@ -74,7 +83,7 @@
         <div class="carte defile"><h2>${esc(t('Fonctions par profil'))}</h2><p class="aide">${esc(t('Cocher ouvre la fonction à tout le profil. Les fonctions « sensibles » touchent aux affaires du siège.'))}</p>
         <table class="grille"><thead><tr><th>${esc(t('Fonction'))}</th><th class="c">${esc(t('Dirigeant'))}</th><th class="c">${esc(t('Consultant'))}</th><th class="c">${esc(t('Franchisé'))}</th></tr></thead><tbody>${f.map(ligne).join('')}</tbody>
         <tfoot><tr><td><b>${esc(t('Budget par jour et par personne'))}</b><small>${esc(t('0 € : Troop ne lui répond pas (pas encore ouvert)'))}</small></td><td class="c"><small>${esc(t('section Budget'))}</small></td>
-        ${['consultant', 'franchise'].map(p => `<td class="c"><input type="number" min="0" max="1000" step="0.1" data-budget="${p}" value="${esc(pr[p].budget)}"> €</td>`).join('')}</tr></tfoot></table></div>`;
+        ${['consultant', 'franchise'].map(p => `<td class="c"><input type="number" min="0" max="1000" step="0.1" data-budget="${p}" value="${esc(pr[p].budget)}"> €</td>`).join('')}</tr></tfoot></table>${sans}</div>`;
     },
     personnes() {
       const l = S.acces.personnes;
