@@ -162,3 +162,52 @@ function tr_budget_client_refus(): string {
     if ($bu === 0) return '';
     return $bu === null || array_sum(tr_conso_unites($c)) >= $bu ? TR_BUDGET_MOIS_ATTEINT : '';
 }
+
+/** Des unités en euros à 2 décimales, arrondis au centime (« 2.20 ») : ce que la console montre. */
+function tr_unites_eur2(int $u): string {
+    $c = intdiv(max(0, $u) + 500000, 1000000);   // 1 centime = 10^6 unités
+    return intdiv($c, 100) . '.' . str_pad((string) ($c % 100), 2, '0', STR_PAD_LEFT);
+}
+
+/**
+ * Le détail de la consommation d'un client dans un mois (la console, page du client) : ['mois',
+ * 'genres' => [genre => ['unites', 'eur']], 'modeles' => [['modele', 'appels', 'unites', 'eur']] (Claude seulement, du
+ * plus cher au moins cher), 'jours' => [['jour' (son fuseau), claude, voix, ecoute, sms, total]] (en euros, 2 décimales)].
+ * Les sommes en unités entières, arrondies une fois au centime. InvalidArgumentException : un mois illisible.
+ */
+function tr_conso_detail(int $client, ?string $mois = null): array {
+    $mois = tr_conso_mois_nom($client, $mois);
+    [$debut, $fin] = tr_conso_bornes($client, $mois);
+    $genres = array_fill_keys(TR_CONSO_GENRES, ['unites' => 0, 'cout' => 0]);
+    $modeles = $jours = [];
+    $fuseau = new DateTimeZone(tr_client_fuseau($client));
+    $utc = new DateTimeZone('UTC');
+    $lignes = tr_q_brut('SELECT genre, modele, unites, cout_eur, quand FROM ai_tro_conso WHERE client_id = ? AND quand >= ? AND quand < ? ORDER BY quand',
+        [$client, $debut, $fin])->fetchAll();
+    foreach ($lignes as $r) {
+        $g = (string) $r['genre'];
+        if (!isset($genres[$g])) continue;
+        $cout = tr_eur_unites((string) $r['cout_eur']) ?? 0;
+        $genres[$g]['unites'] += (int) $r['unites'];
+        $genres[$g]['cout'] += $cout;
+        if ($g === 'claude') {
+            $m = (string) $r['modele'];
+            $modeles[$m] ??= ['modele' => $m, 'appels' => 0, 'unites' => 0, 'cout' => 0];
+            $modeles[$m]['appels']++;
+            $modeles[$m]['unites'] += (int) $r['unites'];
+            $modeles[$m]['cout'] += $cout;
+        }
+        $jour = (new DateTimeImmutable((string) $r['quand'], $utc))->setTimezone($fuseau)->format('Y-m-d');
+        $jours[$jour] ??= array_fill_keys(TR_CONSO_GENRES, 0);
+        $jours[$jour][$g] += $cout;
+    }
+    usort($modeles, static fn($a, $b) => [$b['cout'], $a['modele']] <=> [$a['cout'], $b['modele']]);
+    ksort($jours);
+    return [
+        'mois' => $mois,
+        'genres' => array_map(static fn($t) => ['unites' => $t['unites'], 'eur' => tr_unites_eur2($t['cout'])], $genres),
+        'modeles' => array_map(static fn($m) => ['modele' => $m['modele'], 'appels' => $m['appels'], 'unites' => $m['unites'], 'eur' => tr_unites_eur2($m['cout'])], $modeles),
+        'jours' => array_map(static fn($j, $t) => ['jour' => $j] + array_map('tr_unites_eur2', $t) + ['total' => tr_unites_eur2(array_sum($t))],
+            array_keys($jours), array_values($jours)),
+    ];
+}

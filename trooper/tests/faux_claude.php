@@ -109,6 +109,9 @@ if (!$sousagent && str_contains($texteUser, 'cherche sur le web')) {
 }
 if ($sousagent) {
     $outils = array_column($corps['tools'], 'name');
+    // Un sous-agent qui tourne longtemps (tests/console.php : la suspension d'un client l'arrête, celui d'un autre client
+    // continue) : une seconde par tour, un outil à chaque fois, jamais de rapport.
+    if (str_contains($texteUser, 'tourne longtemps')) { sleep(1); $outil('lister_depots', []); $fin('tool_use'); exit; }
     // Un rapport de poste (src/rapports.php) : lit, joint un graphique, rend son rapport, son résumé et son bilan.
     if (str_contains(json_encode($msgs, JSON_UNESCAPED_UNICODE), 'Rédige ton RAPPORT')) {
         $faits = json_encode($msgs, JSON_UNESCAPED_UNICODE);

@@ -18,8 +18,9 @@
 //     s'ouvre tout de suite. Plusieurs : leurs noms se montrent alors seulement (jamais avant le bon code, L2-R28), et
 //     l'empreinte d'un choix à usage unique est gardée 5 minutes (but « choix », cookie troop_c).
 //  Les SMS de connexion partent au nom de la plateforme (son jeton SMSAPI, sms.plateforme_cle ; son expéditeur,
-//  sms.plateforme_expediteur) : le client n'est pas connu avant le code. Le but « console » (l'exploitant, Task 2) a
-//  sa place ici ; tant que la Task 2 ne l'a pas branché, il n'envoie rien (le même message).
+//  sms.plateforme_expediteur) : le client n'est pas connu avant le code. Le but « console » (l'exploitant, Task 2,
+//  public/api/console.php) : un code part seulement vers un exploitant actif (P3) ; tout autre numéro, le même message
+//  et les mêmes freins.
 // ============================================================================
 declare(strict_types=1);
 defined('TROOPER') || exit;
@@ -154,7 +155,7 @@ function tr_sms_empreinte(string $but, string $tel, string $code): string {
 /**
  * Demande un code pour $but (connexion, console) et le numéro $tel (chiffres E.164, tr_tel_normaliser) depuis
  * l'adresse $ip. Rend toujours le message générique (TR_SMS_MESSAGE). Le code part si le numéro a accès (connexion :
- * une personne active d'un client actif ; console : un exploitant actif, branché par la Task 2, rien d'ici là) et que
+ * une personne active d'un client actif ; console : un exploitant actif, ai_tro_exploitants, P3) et que
  * les freins le permettent ; il remplace alors les anciens codes de ce numéro et de ce but. $appareil : la requête
  * présente le cookie d'appareil de ce numéro (tr_appareil_reconnu) ; elle n'est pas comptée dans le plafond du numéro
  * (T1-9) et garde les freins de l'adresse. InvalidArgumentException : un but inconnu.
@@ -173,7 +174,7 @@ function tr_sms_code_demander(string $but, string $tel, string $ip, bool $appare
     $comptes = $but === 'connexion' ? tr_comptes_du_tel($tel) : [];   // la console : l'exploitant, à aucun client
     $acces = match ($but) {
         'connexion' => $comptes !== [],
-        'console' => false,   // Task 2 : un exploitant actif à ce numéro
+        'console' => tr_exploitant_du_tel($tel) !== null,   // un exploitant actif à ce numéro (P3), src/exploitants.php
     };
     if (!$acces || !$telIpOk || !$ipOk || (!$appareil && !tr_sms_frein('tel', $but . '|' . $tel))) return TR_SMS_MESSAGE;
     $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);

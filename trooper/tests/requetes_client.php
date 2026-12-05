@@ -349,6 +349,7 @@ $dansTrTables = array_map(fn($sql) => preg_match('/CREATE\s+TABLE\s+(?:IF\s+NOT\
 // la refuse), lue et écrite dans son fichier seulement, par la famille *_brut ; (e) plus bas le vérifie.
 const TR_T_HORS_GARDE_VOULU = [
     ['ai_tro_conso', 'src/conso.php', 'la consommation de chaque client (lot 3, Task 3) : écrite au client qui consomme, lue pour son budget du mois et par la console de l\'exploitant (tous les clients) ; une table de la plateforme, ce que la plateforme paie'],
+    ['ai_tro_journal_support', 'src/exploitants.php', 'le journal de l\'accès support (lot 3, Task 2) : chaque route d\'une session support, au client regardé et à l\'exploitant qui regarde ; écrit pendant la requête du client, lu par la console (aucun client fixé) ; une table de la plateforme, la trace de ce que l\'exploitant a vu'],
 ];
 $ecarts = [...tr_t_ecarts_tables(TR_TABLES, TR_COLONNES, TR_TABLES_CLIENT, TR_TABLES_PLATEFORME, array_column(TR_T_HORS_GARDE_VOULU, 0)),
     ...array_map(fn($t) => "$t : créée par {$creees[$t]} hors de TR_TABLES", array_values(array_diff(array_keys($creees), $dansTrTables)))];
@@ -394,7 +395,7 @@ ok('… et chaque entrée de cette liste blanche sert encore (' . count(TR_T_TAB
 // de l'appeler, ne sont pas des appelants.
 const TR_T_BRUTS = ['tr_q_brut', 'tr_un_brut', 'tr_tous_brut', 'tr_val_brut', 'tr_inserer_brut'];
 const TR_T_BRUT_ECRITURE_VOULUE = [
-    ['src/client.php', "INSERT INTO ai_tro_reglages (client_id, cle, val, secret, maj) VALUES (?, 'acces.pdg'", 'tr_client_creer : le téléphone du dirigeant du client créé, dans la transaction de sa création (le client n\'est pas encore fixé), client_id donné'],
+    ['src/client.php', "INSERT INTO ai_tro_reglages (client_id, cle, val, secret, maj) VALUES (?, 'acces.pdg'", 'tr_client_inserer (la console, Nouveau client ; et tr_client_creer) : le téléphone du dirigeant du client créé, dans la transaction de sa création (le client n\'est pas encore fixé), client_id donné'],
     ['src/missions.php', "UPDATE ai_tro_missions SET statut = 'erreur', erreur = ?", 'tr_worker_client : la mission dont le client est absent ou suspendu passe en erreur, par son numéro (aucun client à fixer)'],
 ];
 $fautes = []; $vues = []; $nbBruts = 0;

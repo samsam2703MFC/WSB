@@ -188,7 +188,7 @@ ok('une session au mauvais secret ne vaut rien : 401', $c === 401 && ($j['connex
 ok('avec la session du client 2 : ses réglages, pas ceux du 1', $c === 200 && ($j['reglages']['langue'] ?? '') === 'nl-BE', json_encode($j));
 [$c, $j] = $http('POST', 'reglages.php', ['cle' => 'anthropic.cle', 'val' => 'sk-ant-pose-par-un-client-9999'], $cookie2);
 ok('la roue d\'un client refuse une clé de la plateforme, et dit où la poser', $c === 403 && str_contains((string) ($j['erreur'] ?? ''), 'clé de la plateforme')
-    && str_contains((string) ($j['erreur'] ?? ''), 'php bin/plateforme.php ecrire anthropic.cle') && tr_plateforme_reglage('anthropic.cle') === 'sk-ant-test-0000'
+    && str_contains((string) ($j['erreur'] ?? ''), 'console de l\'exploitant') && tr_plateforme_reglage('anthropic.cle') === 'sk-ant-test-0000'
     && !(int) tr_val_brut("SELECT COUNT(*) FROM ai_tro_reglages WHERE client_id <> 0 AND cle = 'anthropic.cle'"), json_encode($j));
 [$c, $j] = $http('POST', 'reglages.php', ['cle' => 'voix.elevenlabs_cle', 'val' => 'el-pose-par-un-client-9999'], $cookie2);
 ok('… de même pour ElevenLabs', $c === 403 && tr_plateforme_reglage('voix.elevenlabs_cle') === 'el-plateforme-cle-1234', json_encode($j));

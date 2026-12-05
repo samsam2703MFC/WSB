@@ -28,20 +28,24 @@ function tr_cookie(string $nom, string $val, int $exp): void {
  * que son échéance n'est pas passée, et que sa personne est active, chez le client de la session. Lue sans garde (le
  * client n'est pas encore fixé : c'est elle qui le dit). Aucun client fixé : elle fixe le sien (tr_client_fixer :
  * TrClientRefuse si ce client est suspendu ou absent) ; un autre client déjà fixé : null, une session n'est jamais lue
- * sous un autre client. Pose $GLOBALS['TR_SESSION'] (la session de cette requête).
+ * sous un autre client. Pose $GLOBALS['TR_SESSION'] (la session de cette requête ; support : l'exploitant d'un accès
+ * support, 0 pour la personne elle-même, lot 3, Task 2).
  */
 function tr_session(): ?array {
     $c = (string) ($_COOKIE[TR_COOKIE_TROOP] ?? '');
     if (!preg_match('/^(\d+)\.([a-f0-9]{48})$/', $c, $m)) return null;
-    $s = tr_un_brut('SELECT id, client_id, personne_id, empreinte, expire, vu FROM ai_tro_sessions WHERE id = ?', [(int) $m[1]]);
+    $s = tr_un_brut('SELECT id, client_id, personne_id, empreinte, expire, vu, support FROM ai_tro_sessions WHERE id = ?', [(int) $m[1]]);
     if (!$s || !hash_equals((string) $s['empreinte'], hash('sha256', $m[2])) || (int) $s['expire'] <= time()) return null;
     $p = tr_un_brut('SELECT client_id, actif FROM ai_tro_personnes WHERE id = ?', [(int) $s['personne_id']]);
     if (!$p || !(int) $p['actif'] || (int) $p['client_id'] !== (int) $s['client_id']) return null;
+    // un accès support ne survit pas à son exploitant retiré (bin/exploitant.php retirer)
+    if ((int) $s['support'] > 0 && !(int) tr_val_brut('SELECT actif FROM ai_tro_exploitants WHERE id = ?', [(int) $s['support']])) return null;
     $client = (int) $s['client_id'];
     if (!tr_client_fixe()) tr_client_fixer($client);
     elseif (tr_client() !== $client) return null;
     if (strtotime((string) $s['vu']) < time() - 300) tr_q('UPDATE ai_tro_sessions SET vu = ? WHERE id = ? AND client_id = ?', [tr_maintenant(), (int) $s['id'], $client]);
-    $GLOBALS['TR_SESSION'] = ['id' => (int) $s['id'], 'client_id' => $client, 'personne_id' => (int) $s['personne_id']];
+    // support : l'exploitant d'un accès support (src/exploitants.php, lecture seule, 2 heures) ; 0 sinon.
+    $GLOBALS['TR_SESSION'] = ['id' => (int) $s['id'], 'client_id' => $client, 'personne_id' => (int) $s['personne_id'], 'support' => (int) $s['support']];
     return ['client_id' => $client, 'personne_id' => (int) $s['personne_id']];
 }
 
@@ -60,7 +64,7 @@ function tr_session_ouvrir(int $client, int $personne): void {
         'cree' => tr_maintenant(), 'vu' => tr_maintenant()]);
     tr_maj('ai_tro_personnes', $personne, ['derniere_connexion' => tr_maintenant()]);
     tr_cookie(TR_COOKIE_TROOP, $sid . '.' . $secret, time() + TR_SESSION_DUREE);
-    $GLOBALS['TR_SESSION'] = ['id' => $sid, 'client_id' => $client, 'personne_id' => $personne];
+    $GLOBALS['TR_SESSION'] = ['id' => $sid, 'client_id' => $client, 'personne_id' => $personne, 'support' => 0];
     tr_moi_poser(tr_personne($personne));
 }
 

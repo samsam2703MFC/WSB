@@ -101,6 +101,13 @@ Audite le dépôt %s pour le PDG et pour le futur repreneur de l'entreprise. Lis
 Appelle enregistrer_audit (résumé, audit complet en markdown, api, classes), puis rendre_rapport.
 TXT;
 
+/** Les sous-agents du client courant en même temps : son réglage sousagents.max (1 au moins), borné par le plafond de
+ *  la plateforme (sousagents.plafond, 1 à 12, 3 par défaut ; posé dans la console de l'exploitant, lot 3). */
+function tr_sousagents_max(): int {
+    $plafond = min(12, max(1, (int) tr_plateforme_reglage('sousagents.plafond', '3')));
+    return min(max(1, (int) tr_reglage('sousagents.max')), $plafond);
+}
+
 /** Lance ce qui doit tourner. Sans danger si appelé souvent ou en même temps. Chez le client courant (lot 2) : ses
  *  missions, sa limite de sous-agents ; chaque client passe ici à son tour (sa page, ses workers, l'horloge des rapports). */
 function tr_ordonnancer(): void {
@@ -117,7 +124,7 @@ function tr_ordonnancer(): void {
     // Les parents : étapes suivantes et fin.
     foreach (tr_tous("SELECT * FROM ai_tro_missions WHERE client_id = ? AND parent_id IS NULL AND statut = 'en_cours'", [$c]) as $p) tr_parent_avancer($p);
     // Les enfants en attente, dans la limite.
-    $max = max(1, (int) tr_reglage('sousagents.max'));
+    $max = tr_sousagents_max();
     $actifs = (int) tr_val("SELECT COUNT(*) FROM ai_tro_missions WHERE client_id = ? AND statut IN ('lance','en_cours') AND parent_id IS NOT NULL", [$c]);
     foreach (tr_tous("SELECT id FROM ai_tro_missions WHERE client_id = ? AND statut = 'en_attente' AND parent_id IS NOT NULL ORDER BY id", [$c]) as $m) {
         if ($actifs >= $max) break;
@@ -531,6 +538,18 @@ function tr_mission_arreter(int $id, string $pourquoi = ''): void {
     $m = tr_un('SELECT question_id FROM ai_tro_missions WHERE id = ? AND client_id = ?', [$id, tr_client()]);
     if ($m && $m['question_id']) tr_maj('ai_tro_questions', (int) $m['question_id'], ['statut' => 'arrete', 'maj' => tr_maintenant()]
         + ($pourquoi !== '' ? ['humeur' => 'quota', 'parole' => $pourquoi] : []));
+}
+
+/** Arrête toutes les missions en cours d'un client (la console, quand l'exploitant le suspend ; lot 3) : parents et
+ *  sous-agents passent à « arrete », leurs questions aussi. Le client est donné, pas fixé : chaque requête nomme son
+ *  client_id. Un worker relit le statut avant chaque appel à Claude (bin/worker.php) et s'arrête au suivant ; ceux des
+ *  autres clients continuent. Rend le nombre de missions arrêtées. */
+function tr_missions_arreter_client(int $client): int {
+    $vivantes = "client_id = ? AND statut NOT IN ('fini','erreur','arrete')";
+    $questions = array_map('intval', array_column(tr_tous("SELECT DISTINCT question_id FROM ai_tro_missions WHERE $vivantes AND question_id IS NOT NULL", [$client]), 'question_id'));
+    $n = tr_q("UPDATE ai_tro_missions SET statut = 'arrete', etape = '', erreur = ?, maj = ? WHERE $vivantes", ['client suspendu', tr_maintenant(), $client])->rowCount();
+    foreach ($questions as $q) tr_q("UPDATE ai_tro_questions SET statut = 'arrete', maj = ? WHERE id = ? AND client_id = ?", [tr_maintenant(), $q, $client]);
+    return $n;
 }
 
 /** Les missions pour l'onglet Questions et pour l'outil etat_missions. */

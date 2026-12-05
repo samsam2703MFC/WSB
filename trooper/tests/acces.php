@@ -151,7 +151,7 @@ ok('… sans un seul appel à l\'ERP (ni identifiants, ni jeton, ni magasins lus
 $pers = tr_un("SELECT * FROM ai_tro_personnes WHERE client_id = ? AND telephone = '+32470000003'", [tr_client()]);
 $ses = tr_un('SELECT * FROM ai_tro_sessions WHERE client_id = ? AND personne_id = ? ORDER BY id DESC LIMIT 1', [tr_client(), (int) $pers['id']]);
 ok('la session : la personne et son client, aucun jeton ; le secret du cookie en empreinte seulement ; 30 jours, un instant UTC', is_array($ses)
-    && array_keys($ses) === ['id', 'client_id', 'personne_id', 'empreinte', 'expire', 'cree', 'vu'] && strlen((string) $ses['empreinte']) === 64
+    && array_keys($ses) === ['id', 'client_id', 'personne_id', 'empreinte', 'expire', 'cree', 'vu', 'support'] && (int) $ses['support'] === 0 && strlen((string) $ses['empreinte']) === 64
     && !str_contains((string) file_get_contents("$tmp/c-fr"), (string) $ses['empreinte']) && abs((int) $ses['expire'] - (time() + 30 * 86400)) < 300, $json($ses));
 [$c, $j] = http('fr', 'etat.php');
 ok('son état : qui il est, ses magasins ; ni compteurs du siège ni bout de clé', $c === 200 && ($j['moi']['nom'] ?? '') !== '' && ($j['compteurs']['depots'] ?? 1) === 0

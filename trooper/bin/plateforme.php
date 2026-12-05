@@ -1,5 +1,6 @@
 <?php
-// Trooper — la plateforme, depuis le terminal du serveur (lot 2 du socle, en attendant la console du lot 3). Même
+// Trooper — la plateforme, depuis le terminal du serveur (lot 2 du socle ; depuis le lot 3, la console de l'exploitant,
+// /console/, fait la même chose à l'écran, et les exploitants s'ajoutent par bin/exploitant.php). Même
 // configuration que le worker :
 //   TROOPER_CONFIG=/…/config.php php bin/plateforme.php client-creer "<nom>" <slug> <telephone>
 //       crée un client (slug : a-z, 0-9, tirets) avec son dirigeant (une personne « Dirigeant », profil pdg, au

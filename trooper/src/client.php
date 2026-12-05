@@ -10,7 +10,9 @@
 //    - un sous-agent : celui de sa mission (tr_worker_client, src/missions.php) ; une tâche de fond : le client donné, ou
 //      pour « rapports » sans client (le cron) un processus par client actif, chacun le sien (tr_cron_rapports) ;
 //    - un script de l'exploitant (bin/connexion.php) : --client=<slug>, sinon le seul client s'il est actif
-//      (tr_client_cli).
+//      (tr_client_cli) ;
+//    - la console de l'exploitant (public/api/console.php, lot 3, Task 2) : AUCUN ; chacune de ses requêtes nomme le
+//      client par son numéro (client_id = ?), sans le fixer.
 //  La garde (tr_garde_client, appelée par tr_q) refuse une requête qui nomme une table d'un client sans client_id. Les
 //  requêtes sans garde (tr_q_brut…, base.php) : la plateforme, le schéma, le passage d'une base, le client d'une mission
 //  ou d'une session. Les réglages de la plateforme (TR_REGLAGES_PLATEFORME et TR_REGLAGES_PLATEFORME_SECRETS, base.php)
@@ -34,6 +36,18 @@ function tr_client_etat(?array $ligne = null, bool $poser = false): ?array {
     if ($poser) $c = $ligne;
     return $c;
 }
+
+/** Un champ refusé par « Nouveau client » (la console, lot 3, Task 2) : 400, le champ nommé (nom, slug, langue_defaut,
+ *  societes, dirigeant.nom, dirigeant.telephone, dirigeant.email, budget_mois_eur). */
+final class TrChampRefuse extends InvalidArgumentException {
+    public function __construct(public readonly string $champ, string $message) { parent::__construct($message, 400); }
+}
+
+/** Les langues de Trooper (spec 5.2 ; la langue par défaut d'un client). La Task 4 (src/langues.php) la reprend. */
+const TR_LANGUES = ['fr' => 'Français', 'pl' => 'Polski', 'en' => 'English', 'nl' => 'Nederlands'];
+
+/** Les genres d'une société d'un client. */
+const TR_GENRES_SOCIETE = ['reseau', 'erp', 'autre'];
 
 /** Le client courant. LogicException('aucun client') s'il n'est pas fixé : jamais de client par défaut. */
 function tr_client(): int {
@@ -99,11 +113,12 @@ function tr_client_seul(): ?int {
 }
 
 /**
- * Crée un client (actif), son dirigeant (une personne « Dirigeant », profil pdg, au téléphone donné :
- * tr_schema_dirigeant) et son caractère de départ (tr_caractere_graine), en une transaction. Ne le fixe pas. Rend son
- * numéro. Le téléphone est TOUJOURS exigé (lot 3) : le dirigeant entre par un code SMS à ce numéro, il n'y a pas
- * d'autre porte. Il va aussi dans le réglage acces.pdg du client. InvalidArgumentException : un nom vide, un slug
- * illisible (a-z, 0-9, tirets) ou déjà pris, un téléphone absent ou illisible.
+ * Crée un client (actif) depuis le serveur (bin/plateforme.php client-creer, les tests) : son dirigeant (une personne
+ * « Dirigeant », profil pdg, au téléphone donné) et son caractère de départ, en une transaction (tr_client_inserer).
+ * Ne le fixe pas. Rend son numéro. Le téléphone est TOUJOURS exigé (lot 3) : le dirigeant entre par un code SMS à ce
+ * numéro, il n'y a pas d'autre porte. Sans société, en français, sans budget du mois (0) : la console les règle
+ * (« Nouveau client » : tr_client_nouveau). InvalidArgumentException : un nom vide, un slug illisible (a-z, 0-9,
+ * tirets) ou déjà pris, un téléphone absent ou illisible.
  */
 function tr_client_creer(string $nom, string $slug, string $telephone): int {
     $nom = trim($nom);
@@ -113,12 +128,95 @@ function tr_client_creer(string $nom, string $slug, string $telephone): int {
     if (trim($telephone) === '') throw new InvalidArgumentException('le téléphone du dirigeant est obligatoire : son numéro de portable, celui du code de connexion (+32…)');
     if ($tel === '') throw new InvalidArgumentException('téléphone du dirigeant illisible : son numéro de portable (+32…)');
     if (tr_val_brut('SELECT id FROM ai_tro_clients WHERE slug = ?', [$slug]) !== null) throw new InvalidArgumentException("slug « $slug » déjà pris");
+    return tr_client_inserer(['nom' => $nom, 'slug' => $slug, 'langue_defaut' => 'fr', 'budget_mois_eur' => '0', 'societes' => [],
+        'dirigeant' => ['nom' => 'Dirigeant', 'telephone' => $tel, 'email' => '', 'note' => 'le dirigeant du client (lot 2)']]);
+}
+
+/**
+ * « Nouveau client » (la console de l'exploitant, lot 3, Task 2 ; spec des assistants 5.2) : vérifie tout ce que les
+ * cinq écrans vérifient, puis crée en une transaction (tr_client_inserer) le client, ses sociétés, son dirigeant
+ * (profil pdg, son numéro aussi dans acces.pdg, son courriel) et son caractère de départ. Rien n'est écrit si un champ
+ * est refusé : TrChampRefuse (400, le champ nommé). $in : nom, slug (^[a-z0-9-]{2,40}$), langue_defaut (TR_LANGUES),
+ * budget_mois_eur (> 0), societes [{nom, genre}] (au moins une ; genre : reseau, erp, autre), dirigeant {nom,
+ * telephone (avec son indicatif, ou un 0 belge), email (facultatif)}. Rend le numéro du client ; ne le fixe pas.
+ */
+function tr_client_nouveau(array $in): int {
+    $texte = static fn($v): string => is_scalar($v) ? trim((string) $v) : '';
+    $nom = $texte($in['nom'] ?? '');
+    if ($nom === '' || mb_strlen($nom) > 120) throw new TrChampRefuse('nom', 'Le nom du client : 1 à 120 caractères.');
+    $slug = $texte($in['slug'] ?? '');
+    if (!tr_slug_valable($slug)) throw new TrChampRefuse('slug', 'Identifiant court : 2 à 40 minuscules, chiffres et tirets.');
+    $langue = $texte($in['langue_defaut'] ?? '');
+    if (!isset(TR_LANGUES[$langue])) throw new TrChampRefuse('langue_defaut', 'Langue par défaut : français, polski, english ou nederlands.');
+    $societes = [];
+    foreach (is_array($in['societes'] ?? null) ? $in['societes'] : [] as $so) {
+        $n = $texte(is_array($so) ? ($so['nom'] ?? '') : '');
+        $g = $texte(is_array($so) ? ($so['genre'] ?? '') : '');
+        if ($n === '' || mb_strlen($n) > 120) throw new TrChampRefuse('societes', 'Chaque société a un nom (120 caractères au plus).');
+        if (!in_array($g, TR_GENRES_SOCIETE, true)) throw new TrChampRefuse('societes', 'Le genre d\'une société : réseau, ERP ou autre.');
+        $societes[] = ['nom' => $n, 'genre' => $g];
+    }
+    if (!$societes) throw new TrChampRefuse('societes', 'Au moins une société.');
+    if (count($societes) > 30) throw new TrChampRefuse('societes', '30 sociétés au plus.');
+    $d = is_array($in['dirigeant'] ?? null) ? $in['dirigeant'] : [];
+    $dNom = $texte($d['nom'] ?? '');
+    if ($dNom === '' || mb_strlen($dNom) > 120) throw new TrChampRefuse('dirigeant.nom', 'Le nom du dirigeant : 1 à 120 caractères.');
+    $saisi = $texte($d['telephone'] ?? '');
+    $tel = tr_telephone_normal($saisi);
+    if ($saisi === '') throw new TrChampRefuse('dirigeant.telephone', 'Le téléphone du dirigeant est obligatoire : il entre par un code SMS.');
+    if ($tel === '') throw new TrChampRefuse('dirigeant.telephone', tr_tel_sans_indicatif($saisi) ? TR_TEL_SANS_INDICATIF : 'Le téléphone du dirigeant est illisible.');
+    $email = tr_email_valider($d['email'] ?? '');
+    if ($email === null) throw new TrChampRefuse('dirigeant.email', 'Le courriel est illisible (il est facultatif).');
+    $budget = tr_budget_mois_valider($in['budget_mois_eur'] ?? '');
+    if ($budget === null) throw new TrChampRefuse('budget_mois_eur', 'Le budget du mois : un montant en euros, plus de 0.');
+    if (tr_val_brut('SELECT id FROM ai_tro_clients WHERE slug = ?', [$slug]) !== null) throw new TrChampRefuse('slug', 'Cet identifiant court est déjà pris.');
+    return tr_client_inserer(['nom' => $nom, 'slug' => $slug, 'langue_defaut' => $langue, 'budget_mois_eur' => $budget, 'societes' => $societes,
+        'dirigeant' => ['nom' => $dNom, 'telephone' => $tel, 'email' => $email, 'note' => '']]);
+}
+
+/** Un identifiant court (slug) de « Nouveau client » : 2 à 40 minuscules, chiffres et tirets. */
+function tr_slug_valable(string $slug): bool { return preg_match('/^[a-z0-9-]{2,40}$/D', $slug) === 1; }
+
+/** Un slug est-il libre ? (lisible et pas encore pris ; la console, pendant l'écran 1) */
+function tr_slug_libre(string $slug): bool {
+    return tr_slug_valable($slug) && tr_val_brut('SELECT id FROM ai_tro_clients WHERE slug = ?', [$slug]) === null;
+}
+
+/** Un courriel : '' (vide, il est facultatif) ou une adresse (FILTER_VALIDATE_EMAIL, 190 caractères au plus) ; null s'il
+ *  est illisible. */
+function tr_email_valider(mixed $v): ?string {
+    if (!is_scalar($v)) return null;
+    $e = trim((string) $v);
+    if ($e === '') return '';
+    return mb_strlen($e) <= 190 && filter_var($e, FILTER_VALIDATE_EMAIL) !== false ? $e : null;
+}
+
+/** Un budget du mois saisi (« 80 », « 2,5 ») : la chaîne rangée (« 2.5 ») s'il est un montant en euros de plus de 0
+ *  (2 décimales, un million au plus), sinon null. */
+function tr_budget_mois_valider(mixed $v): ?string {
+    if (!is_scalar($v)) return null;
+    $b = str_replace([',', ' ', '€'], ['.', '', ''], trim((string) $v));
+    if (!preg_match('/^\d{1,7}(\.\d{1,2})?$/D', $b) || (float) $b <= 0 || (float) $b > 1000000) return null;
+    return $b;
+}
+
+/**
+ * Écrit un client déjà vérifié, en une transaction : sa ligne, son dirigeant (tr_schema_dirigeant : profil pdg, son nom,
+ * son numéro, son courriel), son numéro dans acces.pdg, ses sociétés, son caractère de départ (tr_caractere_graine). Une
+ * écriture qui échoue annule tout (rien n'est écrit) et passe telle quelle. Sans garde pour les lignes du client : le
+ * client n'est pas fixé (chaque requête nomme client_id). Rend son numéro.
+ */
+function tr_client_inserer(array $c): int {
     $pdo = tr_pdo();
     $pdo->beginTransaction();
     try {
-        $id = tr_inserer_brut('ai_tro_clients', ['nom' => $nom, 'slug' => $slug, 'statut' => 'actif', 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
-        tr_schema_dirigeant($pdo, $id, $tel);
-        tr_q_brut("INSERT INTO ai_tro_reglages (client_id, cle, val, secret, maj) VALUES (?, 'acces.pdg', ?, 0, ?)", [$id, $tel, tr_maintenant()]);
+        $id = tr_inserer_brut('ai_tro_clients', ['nom' => $c['nom'], 'slug' => $c['slug'], 'statut' => 'actif', 'langue_defaut' => $c['langue_defaut'],
+            'budget_mois_eur' => $c['budget_mois_eur'], 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
+        $d = $c['dirigeant'];
+        tr_schema_dirigeant($pdo, $id, $d['telephone'], $d['nom'], $d['email'] ?? '', $d['note'] ?? '');
+        tr_q_brut("INSERT INTO ai_tro_reglages (client_id, cle, val, secret, maj) VALUES (?, 'acces.pdg', ?, 0, ?)", [$id, $d['telephone'], tr_maintenant()]);
+        foreach ($c['societes'] as $so)
+            tr_q('INSERT INTO ai_tro_societes (client_id, nom, genre, cree) VALUES (?, ?, ?, ?)', [$id, $so['nom'], $so['genre'], tr_maintenant()]);
         tr_caractere_graine($pdo, $id);
         $pdo->commit();
     } catch (Throwable $e) {
@@ -241,7 +339,8 @@ function tr_garde_annoncer(): void {
  *  contenir client_id : LogicException en strict, une ligne de garde.log en journal. Une table ai_tro_ que la garde ne
  *  connaît pas (ni d'un client, ni de la plateforme) est refusée dans les deux modes : une table nouvelle se range
  *  d'abord dans TR_TABLES_CLIENT ou TR_TABLES_PLATEFORME (schema.php). Une table hors garde (TR_TABLES_HORS_GARDE :
- *  ai_tro_conso, lue et écrite par src/conso.php seulement, par tr_q_brut) est refusée aussi, dans les deux modes. */
+ *  ai_tro_conso, lue et écrite par src/conso.php seulement, ai_tro_journal_support par src/exploitants.php seulement,
+ *  par la famille *_brut) est refusée aussi, dans les deux modes. */
 function tr_garde_client(string $sql): void {
     // le nom entier (chiffres compris), en capitales comme en minuscules (SQLite ne les distingue pas)
     if (!preg_match_all('/\bai_tro_[a-z0-9_]+\b/i', $sql, $m)) return;
@@ -274,8 +373,8 @@ function tr_garde_journal(string $sql): void {
 
 // ---------------------------------------------------------------------------
 //  Les réglages de la plateforme (client 0) : les clés et le crédit d'Anthropic, la clé d'ElevenLabs, la liste des
-//  modèles. Un client ne les écrit pas (tr_reglage_ecrire les refuse) ; l'exploitant les pose sur le serveur
-//  (bin/plateforme.php ecrire <cle>) en attendant la console du lot 3.
+//  modèles. Un client ne les écrit pas (tr_reglage_ecrire les refuse) ; l'exploitant les pose dans sa console
+//  (public/api/console.php, lot 3, Task 2), ou sur le serveur (bin/plateforme.php ecrire <cle>).
 // ---------------------------------------------------------------------------
 function tr_plateforme_reglage(string $cle, ?string $defaut = null): ?string { return tr_reglage_de(0, $cle, $defaut); }
 
@@ -286,7 +385,7 @@ function tr_plateforme_reglage_ecrire(string $cle, ?string $val, bool $secret = 
     tr_reglage_ecrire_de(0, $cle, $val, $secret || in_array($cle, TR_REGLAGES_PLATEFORME_SECRETS, true));
 }
 
-/** Une clé de la plateforme saisie par l'exploitant (bin/plateforme.php ecrire) : vérifiée comme la roue le faisait.
+/** Une clé de la plateforme saisie par l'exploitant (la console, ou bin/plateforme.php ecrire) : vérifiée comme la roue le faisait.
  *  Le solde (en dollars, « 123,45 » admis) est daté de maintenant ; la date du solde et la liste des modèles sont
  *  écrites par Trooper lui-même. */
 function tr_plateforme_cle_saisir(string $cle, string $val): void {
@@ -309,6 +408,10 @@ function tr_plateforme_cle_saisir(string $cle, string $val): void {
         return;
     }
     if ($cle === 'anthropic.cle_admin' && !str_starts_with($v, 'sk-ant-admin')) throw new InvalidArgumentException('une clé admin commence par sk-ant-admin (Console → Settings → Admin keys)');
+    // Le plafond des sous-agents d'un client en même temps (lot 3, Task 2) : le sousagents.max d'un client est borné par
+    // lui (tr_sousagents_max, src/missions.php).
+    if ($cle === 'sousagents.plafond' && !preg_match('/^([1-9]|1[0-2])$/D', $v)) throw new InvalidArgumentException('plafond des sous-agents : un nombre de 1 à 12');
+    if ($cle === 'sms.plateforme_expediteur' && !preg_match('/^[A-Za-z0-9 .\-]{1,11}$/D', $v)) throw new InvalidArgumentException('expéditeur des SMS : 11 lettres ou chiffres au plus, le nom validé chez SMSAPI');
     tr_plateforme_reglage_ecrire($cle, $v);
 }
 
@@ -342,7 +445,7 @@ function tr_reglage_client_secret(string $cle): bool {
  *  InvalidArgumentException, leur code est le code HTTP de la page ; aucun ne contient la valeur d'un secret. */
 function tr_reglage_client_poser(string $cle, mixed $val, bool $serveur = false): void {
     if (in_array($cle, TR_REGLAGES_PLATEFORME, true))   // la clé Anthropic, la clé admin, le solde, la clé ElevenLabs…
-        throw new InvalidArgumentException('clé de la plateforme : sur le serveur, php bin/plateforme.php ecrire ' . $cle, 403);
+        throw new InvalidArgumentException('clé de la plateforme : elle se pose dans la console de l\'exploitant', 403);
     if ($val !== null && !is_scalar($val) && (tr_reglage_simple($cle) || $serveur))   // une liste ou un objet : refusé, pas lu « Array » ni effacé
         throw new InvalidArgumentException("$cle : une valeur simple est attendue (un texte ou un nombre), pas une liste ni un objet");
     if ($cle === 'sms.smsapi_cle') {             // le jeton SMSAPI (OAuth, permission « sms »)

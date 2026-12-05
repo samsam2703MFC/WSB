@@ -12,6 +12,7 @@ require_once __DIR__ . '/maison.php';
 require_once __DIR__ . '/acces.php';
 require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/connexion_sms.php';
+require_once __DIR__ . '/exploitants.php';
 require_once __DIR__ . '/caractere.php';
 require_once __DIR__ . '/personnalisation.php';
 require_once __DIR__ . '/formation_postes.php';

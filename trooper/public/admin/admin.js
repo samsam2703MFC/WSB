@@ -18,7 +18,7 @@
     const r = await fetch('../api/admin.php', o);
     const j = await r.json().catch(() => ({}));
     if (r.status === 401) { connexion(); throw new Error('connexion'); }
-    if (r.status === 403) { $('#corps').innerHTML = '<div class="alerte">Le back office est réservé au siège (profil PDG).</div>'; throw new Error('refusé'); }
+    if (r.status === 403) { $('#corps').innerHTML = '<div class="alerte">Le back office est réservé au siège (profil Dirigeant).</div>'; throw new Error('refusé'); }
     if (!r.ok) throw new Error(j.erreur || 'HTTP ' + r.status);
     return j;
   }
@@ -40,14 +40,14 @@
     acces() {
       const a = S.acces, f = a.fonctions, pr = a.profils;
       const ligne = x => `<tr><td><b>${esc(x.nom)}</b>${x.sensible ? ' <span class="etiq rouge">sensible</span>' : ''}<small>${esc(x.description)}</small></td>
-        <td class="c"><input type="checkbox" checked disabled title="Le PDG a tout"></td>
+        <td class="c"><input type="checkbox" checked disabled title="Le dirigeant a tout"></td>
         ${['consultant', 'franchise'].map(p => `<td class="c"><input type="checkbox" data-pf="${p}" data-f="${x.id}" ${pr[p].fonctions.includes(x.id) ? 'checked' : ''}></td>`).join('')}</tr>`;
-      return `<h1>Accès</h1><p class="aide">Qui peut faire quoi avec Troop. Le PDG a toujours tout. Chaque personne a un profil ; au profil s'ajoutent ou se retirent des fonctions, personne par personne (section Personnes).</p>
+      return `<h1>Accès</h1><p class="aide">Qui peut faire quoi avec Troop. Le dirigeant a toujours tout. Chaque personne a un profil ; au profil s'ajoutent ou se retirent des fonctions, personne par personne (section Personnes).</p>
         <div class="carte"><p class="aide" style="margin:0">Chacun se connecte avec un code reçu par SMS à son numéro (celui de sa fiche, section Personnes). Sans connexion, Troop ne répond à personne.</p></div>
-        <div class="carte"><h2>Les téléphones des PDG</h2><p class="aide">Les alertes des contrôles « au PDG » partent à ces numéros. L'accès complet, c'est le profil PDG d'une personne (section Personnes). Ton téléphone doit y rester.</p>
+        <div class="carte"><h2>Les téléphones des dirigeants</h2><p class="aide">Les alertes des contrôles « au dirigeant » partent à ces numéros. L'accès complet, c'est le profil Dirigeant d'une personne (section Personnes). Ton téléphone doit y rester.</p>
         <div class="ligne"><input type="text" id="pdg-tel" style="flex:1" value="${esc(a.pdg_telephones.join(', '))}" placeholder="+32470…, +32…"><button class="btn" id="pdg-ok">Enregistrer</button></div></div>
         <div class="carte defile"><h2>Fonctions par profil</h2><p class="aide">Cocher ouvre la fonction à tout le profil. Les fonctions « sensibles » touchent aux affaires du siège.</p>
-        <table class="grille"><thead><tr><th>Fonction</th><th class="c">PDG</th><th class="c">Consultant</th><th class="c">Franchisé</th></tr></thead><tbody>${f.map(ligne).join('')}</tbody>
+        <table class="grille"><thead><tr><th>Fonction</th><th class="c">Dirigeant</th><th class="c">Consultant</th><th class="c">Franchisé</th></tr></thead><tbody>${f.map(ligne).join('')}</tbody>
         <tfoot><tr><td><b>Budget par jour et par personne</b><small>0 € : Troop ne lui répond pas (pas encore ouvert)</small></td><td class="c"><small>section Budget</small></td>
         ${['consultant', 'franchise'].map(p => `<td class="c"><input type="number" min="0" max="1000" step="0.1" data-budget="${p}" value="${esc(pr[p].budget)}"> €</td>`).join('')}</tr></tfoot></table></div>`;
     },
@@ -821,7 +821,7 @@
 
   // --- le tiroir d'une personne
   function tiroir(id) {
-    const p = id ? S.acces.personnes.find(x => x.id === id) : { id: 0, nom: '', telephone: '', profil: 'franchise', magasins: [], plus: [], moins: [], budget: null, actif: 1, note: '' };
+    const p = id ? S.acces.personnes.find(x => x.id === id) : { id: 0, nom: '', telephone: '', email: '', profil: 'franchise', magasins: [], plus: [], moins: [], budget: null, actif: 1, note: '' };
     const mags = new Map((S.magasins || []).map(m => [m.id, m.nom]));
     p.magasins.forEach(m => { if (!mags.has(m.id)) mags.set(m.id, m.nom); });
     const choisi = new Set(p.magasins.map(m => m.id));
@@ -833,7 +833,8 @@
         <div class="ligne"><label class="champ">Profil<select id="t-profil">${Object.entries(S.acces.noms_profils).map(([k, n]) => `<option value="${k}" ${k === p.profil ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         <label class="champ">Budget €/jour (vide = celui du profil)<input type="number" min="0" step="0.1" id="t-budget" value="${p.budget ?? ''}"></label>
         <label class="interrupteur" style="margin-top:16px"><input type="checkbox" id="t-actif" ${p.actif ? 'checked' : ''}>actif</label></div>
-        <label class="champ large" style="margin-top:10px">Note<input type="text" id="t-note" value="${esc(p.note || '')}" maxlength="500"></label></div>
+        <div class="ligne" style="margin-top:10px"><label class="champ">Courriel (facultatif)<input type="email" id="t-email" value="${esc(p.email || '')}" maxlength="190" autocomplete="off"></label>
+        <label class="champ large">Note<input type="text" id="t-note" value="${esc(p.note || '')}" maxlength="500"></label></div></div>
       <div class="carte"><h2>Magasins</h2><p class="aide">Ceux qu'il peut demander à Troop.</p>
         <div class="magasins">${[...mags].sort((a, b) => String(a[1]).localeCompare(b[1])).map(([i, n]) => `<label><input type="checkbox" data-mag="${i}" data-nom="${esc(n)}" ${choisi.has(i) ? 'checked' : ''}>${esc(n || '#' + i)}</label>`).join('') || '<small class="aide">Liste des magasins indisponible.</small>'}</div></div>
       <div class="carte"><h2>Fonctions</h2><p class="aide">« Profil » suit le profil ; « Oui » l'ouvre à lui seul ; « Non » la lui ferme.</p>
@@ -848,7 +849,7 @@
     d.querySelector('#t-ok').onclick = async () => {
       const fn = v => [...d.querySelectorAll('.tri')].filter(t => t.querySelector('.on')?.dataset.v === v).map(t => t.dataset.fn);
       const ok = await enregistrer({ op: 'personne', id: p.id, nom: d.querySelector('#t-nom').value, telephone: d.querySelector('#t-tel').value,
-        profil: d.querySelector('#t-profil').value, budget: d.querySelector('#t-budget').value, actif: d.querySelector('#t-actif').checked, note: d.querySelector('#t-note').value,
+        profil: d.querySelector('#t-profil').value, budget: d.querySelector('#t-budget').value, actif: d.querySelector('#t-actif').checked, note: d.querySelector('#t-note').value, email: d.querySelector('#t-email').value,
         magasins: [...d.querySelectorAll('[data-mag]:checked')].map(x => ({ id: +x.dataset.mag, nom: x.dataset.nom })), plus: fn('plus'), moins: fn('moins') });
       if (ok) d.remove();
     };

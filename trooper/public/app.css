@@ -386,3 +386,10 @@ textarea.zone { width: 100%; min-height: 90px; resize: vertical; margin-top: 8px
   .cx-page { padding-top: calc(28px + var(--safe-t)); }
   .cx { padding: 22px 18px 18px; }
 }
+
+/* L'accès support (lot 3, Task 2) : l'exploitant regarde l'appli d'un client, en lecture seule (le serveur refuse toute
+   écriture). Un bandeau fixe, ambre, qui ne se ferme pas. */
+.bandeau-support { position: fixed; top: 0; left: 0; right: 0; z-index: 200; padding: calc(6px + var(--safe-t)) 16px 6px; text-align: center;
+  font: 600 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #FFFFFF; background: #9A6400; letter-spacing: .01em; }
+.bandeau-support[hidden] { display: none; }
+body.en-support { padding-top: calc(28px + var(--safe-t)); }

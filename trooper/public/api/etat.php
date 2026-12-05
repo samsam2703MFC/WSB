@@ -18,17 +18,21 @@ tr_api(function () {
             'moi' => tr_moi_public(), 'client' => ['nom' => tr_client_nom()]]);
     }
     // Les rapports des postes à l'heure (src/rapports.php) : le cron du serveur s'en charge ; l'ouverture de Troop en secours.
-    try { tr_rapports_echus(); } catch (Throwable $e) { error_log('trooper rapports : ' . tr_sans_secret($e->getMessage())); }
+    // L'accès support (lecture seule, src/exploitants.php) ne lance rien : ni rapports, ni synchronisation.
+    $support = tr_support() > 0;
+    if (!$support) try { tr_rapports_echus(); } catch (Throwable $e) { error_log('trooper rapports : ' . tr_sans_secret($e->getMessage())); }
     // Les dépôts de l'entreprise se relient seuls : une synchronisation à la première ouverture (une seule fois).
     $c = tr_client();
-    if (!getenv('TROOPER_SANS_SYNCHRO_AUTO') && !(int) tr_val('SELECT COUNT(*) FROM ai_tro_depots WHERE client_id = ?', [$c]) && tr_reglage('depots.premiere_synchro', '') === '') {
+    if (!$support && !getenv('TROOPER_SANS_SYNCHRO_AUTO') && !(int) tr_val('SELECT COUNT(*) FROM ai_tro_depots WHERE client_id = ?', [$c]) && tr_reglage('depots.premiere_synchro', '') === '') {
         tr_reglage_ecrire('depots.premiere_synchro', tr_maintenant());
         try { tr_mission_simple('synchro', 'Relier les dépôts de l\'entreprise'); } catch (Throwable $e) { error_log('trooper synchro : ' . tr_sans_secret($e->getMessage())); }
     }
-    [$cle, $source] = tr_cle_anthropic();
+    // La clé Anthropic est à la plateforme (lot 2), posée dans la console de l'exploitant (lot 3) : le client sait
+    // seulement qu'elle est là ; ni sa fin, ni d'où elle vient.
+    [$cle] = tr_cle_anthropic();
     tr_json([
         'reglages' => tr_reglages_publics(),
-        'cle' => ['connectee' => $cle !== '', 'source' => $source, 'fin' => $cle !== '' ? substr($cle, 0, 7) . '••••' . substr($cle, -3) : ''],
+        'cle' => ['connectee' => $cle !== '', 'source' => '', 'fin' => ''],
         'modele' => $cle !== '' ? tr_modele() : (tr_reglage('modele.auto') === '1' ? TR_MODELE_DEFAUT : (string) tr_reglage('modele.choisi')),
         'modeles' => json_decode((string) tr_plateforme_reglage('modele.liste', '[]'), true) ?: [],
         'effort' => tr_effort(),
@@ -46,7 +50,7 @@ tr_api(function () {
         ],
         'jetons_github' => count(tr_jetons_github()),
         'sms' => (function () { [$c, $s] = tr_cle_sms(); return ['cle' => $c !== '', 'source' => $s, 'fin' => $c !== '' ? '••••' . substr($c, -4) : '', 'expediteur' => (string) tr_reglage('sms.expediteur', '')]; })(),
-        'voix_el' => (function () { [$c, $s] = tr_cle_elevenlabs(); return ['cle' => $c !== '', 'source' => $s, 'voix' => $c !== '' ? tr_el_voix_choisie() : '']; })(),
+        'voix_el' => (function () { [$c] = tr_cle_elevenlabs(); return ['cle' => $c !== '', 'source' => '', 'voix' => $c !== '' ? tr_el_voix_choisie() : '']; })(),
         'derniere' => tr_question((int) tr_val("SELECT id FROM ai_tro_questions WHERE client_id = ? AND personne_id IN (SELECT id FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg') ORDER BY id DESC LIMIT 1", [$c, $c])),
         'moi' => tr_moi_public(),
         'client' => ['nom' => tr_client_nom()],   // le nom de l'entreprise (lot 2, tâche 7), pour la page

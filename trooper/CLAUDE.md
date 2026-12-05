@@ -14,7 +14,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   par `declare(strict_types=1);` puis `defined('TROOPER') || exit;` (R18).
 - `bin/worker.php` : un sous-agent, dans son propre processus (lancé par l'ordonnanceur de `src/missions.php`).
 - `tests/` : des scripts PHP autonomes (faux serveurs sur 127.0.0.1, SQLite), à lancer depuis ce dossier :
-  `php tests/e2e_trooper.php`, `acces`, `budget`, `connexion_sms`, `controles_auto`, `cron`, `e2e_connexions`, `garde_client`,
+  `php tests/e2e_trooper.php`, `acces`, `budget`, `connexion_sms`, `console`, `controles_auto`, `cron`, `e2e_connexions`, `garde_client`,
   `isolement`, `jauges`,
   `maison_hors_code`, `messages_personne`, `postes_formation`, `rapports`, `reparation_historique`,
   `requetes_client`, `sans_cockpit`, `schema_clients`, `secrets`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'`
@@ -98,14 +98,16 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     l'annulation échoue, son origine au journal). Test : `tests/cron.php` (le plafond de 4 compté dans `/proc`).
   - **Les tables** : `client_id` sur chaque table d'un client (`TR_TABLES_CLIENT`, `src/schema.php`) ; celles de la
     plateforme, sans client, dans `TR_TABLES_PLATEFORME` (`ai_tro_clients`, et depuis le lot 3 `ai_tro_sms_codes`, `ai_tro_sms_freins`,
-    `ai_tro_conso` ; le lot 4 y ajoute les siennes). Une table nouvelle se range d'abord dans l'une des deux.
+    `ai_tro_conso`, `ai_tro_exploitants`, `ai_tro_exploitant_sessions`, `ai_tro_journal_support` ; le lot 4 y ajoute
+    les siennes). Une table nouvelle se range d'abord dans l'une des deux.
     `ai_tro_conso` nomme son client sans être à lui (ce que la plateforme paie pour chaque client) : elle est HORS GARDE
-    (`TR_TABLES_HORS_GARDE`), voir « La consommation et le budget du mois » plus bas. Leurs index uniques comprennent `client_id` (la même clé
+    (`TR_TABLES_HORS_GARDE`), voir « La consommation et le budget du mois » plus bas ; de même
+    `ai_tro_journal_support` (la trace de l'accès support, `src/exploitants.php`), voir « La console de l'exploitant ». Leurs index uniques comprennent `client_id` (la même clé
     naturelle chez deux clients : deux lignes) ; un index unique qui ne se pose pas (des doublons) arrête le passage
     du schéma, sans écrire sa version, et le dit au journal (M1).
   - **La garde** : `tr_q` (donc `tr_un`, `tr_val`, `tr_tous`) passe par `tr_garde_client` : une requête qui nomme une
     table d'un client sans contenir `client_id` est refusée (`LogicException`), une table `ai_tro_` que la garde ne
-    connaît pas aussi, et une table hors garde (`ai_tro_conso`) toujours, dans les deux modes. Stricte par défaut, en ligne et dans les tests. `TROOPER_GARDE_CLIENT=journal` laisse passer la
+    connaît pas aussi, et une table hors garde (`ai_tro_conso`, `ai_tro_journal_support`) toujours, dans les deux modes. Stricte par défaut, en ligne et dans les tests. `TROOPER_GARDE_CLIENT=journal` laisse passer la
     requête et l'écrit dans `<donnees>/plateforme/garde.log` : un diagnostic, posé à la main, jamais en ligne ; chaque
     page servie ainsi le dit au journal du serveur (`tr_garde_annoncer`, une ligne par requête). La garde
     lit le texte de la requête : c'est au code de filtrer pour de vrai (`client_id = ?` avec `tr_client()`).
@@ -131,7 +133,10 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     le client courant ou 0 (`LogicException` « réglages d'un autre client » sinon). Les réglages de la PLATEFORME sont
     au client 0 (`TR_REGLAGES_PLATEFORME` : clés Anthropic, clé admin, espace, solde et sa date, clé ElevenLabs, liste
     des modèles, le SMS de la plateforme, et depuis le lot 3 (Task 3) les prix `prix.voix_car`, `prix.ecoute_sec`,
-    `prix.sms`, pas des secrets ; `tr_plateforme_reglage`) : la roue et `tr_reglage_ecrire` les refusent. Sur le serveur :
+    `prix.sms`, pas des secrets, et (Task 2) `sousagents.plafond`, le plafond des sous-agents d'un client en même
+    temps, 1 à 12, 3 par défaut, qui borne son `sousagents.max` (`tr_sousagents_max`, `src/missions.php`) ;
+    `tr_plateforme_reglage`) : la roue et `tr_reglage_ecrire` les refusent (403, « elle se pose dans la console de
+    l'exploitant »). Ils se posent dans la console de l'exploitant (voir plus bas), les secrets masqués ; ou sur le serveur :
     `php bin/plateforme.php ecrire <cle>` (la valeur sur l'entrée standard, jamais en argument), `liste` (réglée ou
     absente, jamais la valeur), `effacer <cle>` (une clé de la plateforme), `client-reglage <slug> <cle>` (un réglage
     d'UN client nommé, même à plusieurs clients actifs ; la valeur sur l'entrée standard, jamais affichée ; les
@@ -173,7 +178,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   ai_tro_conversations, ai_tro_messages, ai_tro_questions, ai_tro_missions, ai_tro_actions, ai_tro_memoire,
   ai_tro_depots, ai_tro_classes, ai_tro_api, ai_tro_dossier, ai_tro_personnes, ai_tro_sessions, ai_tro_savoir,
   ai_tro_controles, ai_tro_connexions, ai_tro_societes, ai_tro_magasins ; celle de la plateforme
-  (`TR_TABLES_PLATEFORME`) : ai_tro_clients, ai_tro_sms_codes, ai_tro_sms_freins, ai_tro_conso (lot 3 ; ai_tro_conso hors garde). Créées au premier appel (`src/schema.php`, colonnes ajoutées après coup
+  (`TR_TABLES_PLATEFORME`) : ai_tro_clients, ai_tro_sms_codes, ai_tro_sms_freins, ai_tro_conso, ai_tro_exploitants,
+  ai_tro_exploitant_sessions, ai_tro_journal_support (lot 3 ; ai_tro_conso et ai_tro_journal_support hors garde). Créées au premier appel (`src/schema.php`, colonnes ajoutées après coup
   comprises), dans la base de Trooper (MariaDB `trooper-db` en ligne, SQLite dans les tests). Aucune autre table n'est
   écrite ; aucun renommage dans le socle (le `troop_` → `ai_tro_` a été fait dans consultant_BO, migration 007, avant
   la copie).
@@ -554,8 +560,9 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     du relais du serveur (`tr_ip_client` : derrière une adresse privée ou locale, la dernière de `X-Forwarded-For`) ; une IPv6
     compte par son /64 (`tr_ip_frein`, pour tous les freins par adresse). Un numéro sans « + », sans 00 et sans 0 en
     tête (« 600 000 000 ») : 422 « Ajoutez l'indicatif du pays, par exemple +48. » (T1-8, `tr_tel_sans_indicatif` ;
-    le back office aussi) ; la page envoie le numéro avec son « + ». Le but `console` (l'exploitant, Task 2) a sa
-    couture ici et n'envoie rien d'ici là.
+    le back office aussi) ; la page envoie le numéro avec son « + ». Le but `console` (l'exploitant, Task 2) : un
+    code part seulement vers un exploitant ACTIF (`ai_tro_exploitants`, P3) ; tout autre numéro, la même réponse et
+    les mêmes freins.
   - La VÉRIFICATION (op `verifier`) : faux, échu, 5 essais passés, numéro sans compte ou 20 essais faux de cette
     adresse en une heure (frein `verifier`, même pour le bon code) : le même 401 « Code faux ou expiré. », et toute
     réponse met la même durée (`TR_SMS_VERIFIER_DUREE`, 0,4 s : jusqu'à un instant cible, qu'un code soit en cours ou
@@ -564,7 +571,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     effacé ; un seul compte : la session s'ouvre ; plusieurs : leurs noms se montrent alors
     seulement (L2-R28), et un CHOIX à usage unique est gardé 5 min (cookie `troop_c`, empreinte en base) ; op `choisir`
     ouvre la session chez le client choisi (401 choix échu ou déjà pris, 403 un client hors de la liste).
-  - La SESSION (`ai_tro_sessions` : `id`, `client_id`, `personne_id`, `empreinte`, `expire`, `cree`, `vu` ; schéma 12,
+  - La SESSION (`ai_tro_sessions` : `id`, `client_id`, `personne_id`, `empreinte`, `expire`, `cree`, `vu`, et depuis
+    la Task 2 `support`, l'exploitant d'un accès support, 0 sinon ; schéma 12,
     `tr_schema_connexion_sms` : les colonnes de l'ERP retirées, les anciennes sessions closes, les réglages
     `connexion.echecs.*` du mot de passe de l'ERP effacés) : cookie `troop_s`
     (« numéro.secret », empreinte seule en base), 30 jours, `expire` un instant UTC entier (L2-R32). Elle vaut tant que
@@ -589,14 +597,14 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   - Les PRIX : trois réglages de la plateforme, en euros, d'après les factures ElevenLabs et SMSAPI de la plateforme :
     `php bin/plateforme.php ecrire prix.voix_car` (puis `prix.ecoute_sec`, `prix.sms`), la valeur sur l'entrée
     standard (point ou virgule, 8 décimales comptent ; illisible ou négative : refusée). 0 tant qu'ils ne sont pas
-    posés : ce genre ne coûte rien. La console de l'exploitant les posera (Task 2).
+    posés : ce genre ne coûte rien. La console de l'exploitant les pose aussi (Task 2, « Réglages de la plateforme »).
   - Le SMS de CONNEXION part toujours, budget atteint ou non (sinon le client ne peut plus entrer voir pourquoi), et se
     compte à chaque client actif où ce numéro est une personne active : chacun sa ligne (une unité), le prix divisé
     entre eux, la somme fait un SMS (le reste au premier). Un numéro sans personne active : pas de SMS, rien de compté.
   - Le BUDGET : `ai_tro_clients.budget_mois_eur`, posé par l'exploitant. `tr_budget_client_refus()` rend
     `TR_BUDGET_MOIS_ATTEINT` (« Le budget du mois de votre compte Trooper est atteint. Votre contact Trooper peut le
     relever. ») dès que la conso du mois atteint le budget (l'égalité compte), '' sous le budget ou sans budget (0 : pas
-    de plafond, un client d'avant « Nouveau client » ; la console le signalera, Task 2). Un budget illisible compte
+    de plafond, un client d'avant « Nouveau client » ; la console le signale, « aucun » en ambre, en tête du tableau). Un budget illisible compte
     comme atteint (une ligne au journal, une fois). Vérifié : en tête de `tr_budget_refus` (pour tous, le dirigeant
     compris) ; dans `tr_boucle` avant chaque appel (arrêt `budget`, `budget_mois`) ; dans `tr_claude_flux` lui-même
     (402, tout autre appel : la formation d'un poste) ; avant le rapport d'un poste (`tr_rapport_lancer` : il attend,
@@ -615,10 +623,47 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   - La roue reçoit le budget du mois avec le crédit (`tr_credit_etat()['mois']` : mois, budget, conso, atteint ;
     jamais en cache) ; son écran ne change pas sans l'accord du PDG.
   - Test : `php tests/budget.php` (ports 18973 à 18976).
+- **La console de l'exploitant** (lot 3 du socle, Task 2, 04/12/2026 ; maquettes `docs/maquettes/lot3/console-1..9`,
+  captures `docs/captures/lot3/console-*`) : `/console/` (`public/console/` : `index.html`, `console.js`,
+  `console.css`), API `public/api/console.php`, code `src/exploitants.php`.
+  - L'EXPLOITANT tient la plateforme. Il s'ajoute et se retire sur le serveur seulement, sous www-data comme
+    `bin/plateforme.php` : `php bin/exploitant.php ajouter <telephone> "<nom>"` (avec l'indicatif ; un numéro retiré
+    revient), `retirer <telephone>` (ses sessions de la console et ses accès support tombent tout de suite), `liste`.
+    Table `ai_tro_exploitants` (nom, téléphone unique en E.164, actif).
+  - L'ENTRÉE : le code SMS de l'appli, but `console` (seul un exploitant actif en reçoit un, la même réponse pour tout
+    autre numéro), puis une session À PART : table `ai_tro_exploitant_sessions` (empreinte, `expire` un instant UTC),
+    cookie `trooper_console` (« numéro.secret », httponly, 12 heures). Elle ne lit ni ne fixe aucun client
+    (`TR_CONSOLE` : `_amorce.php` s'arrête avant la session d'un client) ; une session `troop_s` n'ouvre pas la console,
+    la session de la console n'ouvre pas l'appli. Op `sortir` : close, cookie effacé.
+  - Ce qu'elle fait, sans fixer de client (chaque requête nomme `client_id`, la garde stricte reste) : « Que veux-tu
+    faire ? » ; « Nouveau client », un assistant en cinq écrans (le client : nom, identifiant court vérifié sur le champ,
+    langue par défaut ; ses sociétés ; son dirigeant : nom, téléphone avec indicatif, courriel facultatif ; son budget du
+    mois ; le résumé), puis op `client_creer` (`tr_client_nouveau` vérifie : 400 `{erreur, champ}`, rien d'écrit ;
+    `tr_client_inserer` écrit en UNE transaction le client, ses sociétés, son dirigeant de profil pdg sous son nom,
+    son numéro dans `acces.pdg`, son caractère de départ) ; le tableau des clients (`tr_console_clients` : sans budget
+    d'abord, « aucun » en ambre, puis budget atteint, puis par nom) ; la page d'un client (sa consommation du mois en
+    deux tableaux, par genre et par modèle de Claude, `tr_conso_detail` ; le budget ; la suspension, qui arrête ses
+    missions, `tr_missions_arreter_client`, la reprise ne relance rien ; l'accès support) ; les réglages de la
+    plateforme (`tr_console_plateforme_reglages` : les secrets masqués ••••1234, jamais renvoyés ; l'écriture par
+    `tr_plateforme_cle_saisir`, les mêmes vérifications que `bin/plateforme.php ecrire`).
+  - L'ACCÈS SUPPORT (op `support_ouvrir`) : l'appli du client, ouverte dans le navigateur de l'exploitant, en LECTURE
+    SEULE. Une session `troop_s` ordinaire au dirigeant actif du client, marquée `support` = l'exploitant, 2 heures
+    (son `expire` en base) ; elle ne touche pas la dernière connexion du dirigeant ; elle tombe si l'exploitant est
+    retiré. `_amorce.php` écrit la route de CHAQUE requête au journal `ai_tro_journal_support` (sans journal : 503),
+    puis refuse toute méthode autre que GET et HEAD (403 « accès support en lecture seule »), sur toutes les pages, une
+    page ouverte avant l'échéance comprise ; `tr_entree` refuse en plus tout POST de la page de connexion sauf
+    `deconnexion`. Ni le back office en écriture ni la console. `etat.php` ne lance alors ni rapports ni
+    synchronisation. L'appli montre le bandeau « Accès support, lecture seule » (`moi.support`). Le journal est HORS
+    GARDE : il ne se lit et ne s'écrit que dans `src/exploitants.php`, par la famille `*_brut`, avec `client_id`.
+  - La ROUE de l'appli ne montre plus aucune clé de la plateforme : ni champ, ni fin de clé, ni source (`etat.php`
+    rend `cle.fin` et `cle.source` vides), ni le solde Anthropic ; la clé manquante se dit « Il me manque la clé
+    Anthropic. Votre contact Trooper peut la poser. ». Le profil `pdg` se lit « Dirigeant » à l'écran
+    (`TR_PROFILS`, la clé `pdg` reste). Les personnes ont un courriel facultatif (`ai_tro_personnes.email`, schéma 14).
+  - Test : `php tests/console.php` (ports 18987 à 18989 ; captures sur 18990).
 - **Le back office** (29/11/2026, Sam : « un vrai back office complet et super paramétrable, avec les humeurs, les
   danses… ») : `/admin/` (`public/admin/`, API `api/admin.php`), au PDG seul et TOUJOURS avec une session (son code
   SMS). Sections : Accès (téléphones des PDG, matrice fonctions × profils, budget par profil), Personnes (tiroir : profil, magasins, fonctions
-  Profil/Oui/Non, budget, actif, note), Budget (PDG, audit, réseau, dépenses du jour), Postes (les six métiers : nom, ce
+  Profil/Oui/Non, budget, actif, courriel facultatif, note), Budget (PDG, audit, réseau, dépenses du jour), Postes (les six métiers : nom, ce
   qu'ils prennent, lisent, rendent compte, échelle, mots-clés en plus, actif — `src/personnalisation.php`, `tr_roles()`,
   réglage `postes`), Humeurs (les noms des cinq bilans, crier ou non, curseurs du caractère), Danses (actif, à
   l'ouverture, au salut, seuil, durée, texte, danses permises — `tr_danse_cfg`, réglage `danse`), Activité (questions

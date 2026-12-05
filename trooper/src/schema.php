@@ -18,7 +18,7 @@ const TR_TABLE_REGLAGES = "CREATE TABLE IF NOT EXISTS ai_tro_reglages (client_id
 /** Les sessions de connexion (lot 3) : la personne et son client, rien d'autre. tr_schema_connexion_sms en fait une
  *  copie neuve pour une base d'avant (les sessions de l'ERP). */
 const TR_TABLE_SESSIONS = "CREATE TABLE IF NOT EXISTS ai_tro_sessions (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, personne_id INTEGER NOT NULL,
-        empreinte VARCHAR(64) NOT NULL, expire INTEGER NOT NULL DEFAULT 0, cree DATETIME, vu DATETIME)";
+        empreinte VARCHAR(64) NOT NULL, expire INTEGER NOT NULL DEFAULT 0, cree DATETIME, vu DATETIME, support INTEGER NOT NULL DEFAULT 0)";
 
 const TR_TABLES = [
     TR_TABLE_REGLAGES,
@@ -78,7 +78,7 @@ const TR_TABLES = [
     "CREATE TABLE IF NOT EXISTS ai_tro_personnes (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, nom VARCHAR(120) NOT NULL, telephone VARCHAR(20) NOT NULL,
         profil VARCHAR(20) NOT NULL, magasins TEXT, fonctions_plus TEXT,
         fonctions_moins TEXT, budget_jour VARCHAR(12), actif INTEGER NOT NULL DEFAULT 1, note VARCHAR(500) NOT NULL DEFAULT '',
-        derniere_connexion DATETIME, cree DATETIME, maj DATETIME, langue VARCHAR(5) NOT NULL DEFAULT '')",
+        derniere_connexion DATETIME, cree DATETIME, maj DATETIME, langue VARCHAR(5) NOT NULL DEFAULT '', email VARCHAR(190) NOT NULL DEFAULT '')",
     // Les sessions (src/session.php) : une personne d'un client ; l'empreinte du secret du cookie ; expire, un instant
     // (secondes depuis 1970, comparé à time() : le fuseau du client n'y change rien, L2-R32).
     TR_TABLE_SESSIONS,
@@ -123,6 +123,18 @@ const TR_TABLES = [
     // caractères, secondes, SMS ; cout_eur : une chaîne décimale (8 décimales) ; quand : en UTC.
     "CREATE TABLE IF NOT EXISTS ai_tro_conso (id INTEGER PRIMARY KEY AUTO_INCREMENT, client_id INTEGER NOT NULL, genre VARCHAR(8) NOT NULL,
         modele VARCHAR(60) NOT NULL DEFAULT '', unites INTEGER NOT NULL, cout_eur VARCHAR(16) NOT NULL, quand DATETIME)",
+    // L'exploitant de la plateforme (lot 3, Task 2, src/exploitants.php) : ajouté et retiré sur le serveur
+    // (bin/exploitant.php) ; il entre dans la console par un code SMS à son numéro (+…, unique). Retiré : actif 0.
+    "CREATE TABLE IF NOT EXISTS ai_tro_exploitants (id INTEGER PRIMARY KEY AUTO_INCREMENT, nom VARCHAR(120) NOT NULL, telephone VARCHAR(20) NOT NULL UNIQUE,
+        actif INTEGER NOT NULL DEFAULT 1, cree DATETIME)",
+    // Ses sessions (cookie trooper_console, 12 heures) : à part de toute session d'un client. L'empreinte du secret du
+    // cookie ; expire, un instant (secondes depuis 1970, comparé à time(), décision P6).
+    "CREATE TABLE IF NOT EXISTS ai_tro_exploitant_sessions (id INTEGER PRIMARY KEY AUTO_INCREMENT, exploitant_id INTEGER NOT NULL,
+        empreinte VARCHAR(64) NOT NULL, expire INTEGER NOT NULL DEFAULT 0, cree DATETIME)",
+    // Le journal de l'accès support : l'ouverture, puis chaque route demandée en support, au client et à l'exploitant.
+    // Une table de la plateforme qui NOMME son client (TR_TABLES_HORS_GARDE) ; quand : en UTC.
+    "CREATE TABLE IF NOT EXISTS ai_tro_journal_support (id INTEGER PRIMARY KEY AUTO_INCREMENT, exploitant_id INTEGER NOT NULL, client_id INTEGER NOT NULL,
+        action VARCHAR(40) NOT NULL, detail TEXT, quand DATETIME)",
 ];
 
 /** Les tables d'un client : chacune a client_id INTEGER NOT NULL (les 18 du lot 1, les sociétés, les magasins). */
@@ -131,13 +143,15 @@ const TR_TABLES_CLIENT = ['ai_tro_reglages', 'ai_tro_regles', 'ai_tro_regles_his
     'ai_tro_sessions', 'ai_tro_savoir', 'ai_tro_controles', 'ai_tro_connexions', 'ai_tro_societes', 'ai_tro_magasins'];
 
 /** Les tables de la plateforme, sans client (les lots 3 et 4 y ajoutent les leurs). */
-const TR_TABLES_PLATEFORME = ['ai_tro_clients', 'ai_tro_sms_codes', 'ai_tro_sms_freins', 'ai_tro_conso'];
+const TR_TABLES_PLATEFORME = ['ai_tro_clients', 'ai_tro_sms_codes', 'ai_tro_sms_freins', 'ai_tro_conso', 'ai_tro_exploitants', 'ai_tro_exploitant_sessions',
+    'ai_tro_journal_support'];
 
 /** Les tables de la plateforme hors garde (lot 3, Task 3) : elles nomment un client (client_id) sans être à lui ; elles
  *  ne se lisent et ne s'écrivent que dans leur fichier, par tr_q_brut (ai_tro_conso : src/conso.php ; la consommation
- *  du SMS de connexion s'écrit avant qu'un client soit fixé, la console lit celle de chaque client). Une requête gardée
+ *  du SMS de connexion s'écrit avant qu'un client soit fixé, la console lit celle de chaque client ;
+ *  ai_tro_journal_support : src/exploitants.php, écrit par la console et par chaque requête d'un accès support). Une requête gardée
  *  (tr_q, tr_inserer…) qui les nomme est refusée (tr_garde_client) ; tests/requetes_client.php le vérifie. */
-const TR_TABLES_HORS_GARDE = ['ai_tro_conso'];
+const TR_TABLES_HORS_GARDE = ['ai_tro_conso', 'ai_tro_journal_support'];
 
 /** Les tables qui disent à qui est la ligne (personne_id) : une personne du client, jamais 0 (lot 2, tâche 5). */
 const TR_TABLES_PERSONNE = ['ai_tro_conversations', 'ai_tro_questions', 'ai_tro_actions', 'ai_tro_missions', 'ai_tro_memoire'];
@@ -158,6 +172,11 @@ const TR_COLONNES = [
     ['ai_tro_questions', 'bilan', 'INTEGER'],
     // La langue de la personne (lot 3) : '' tant qu'elle n'en a pas choisi (celle du client).
     ['ai_tro_personnes', 'langue', "VARCHAR(5) NOT NULL DEFAULT ''"],
+    // Le courriel de la personne (lot 3, Task 2) : vide ou une adresse ; pour les mails du lot 4.
+    ['ai_tro_personnes', 'email', "VARCHAR(190) NOT NULL DEFAULT ''"],
+    // La session d'un accès support (lot 3, Task 2, décision P6) : le numéro de l'exploitant ; 0 pour une session de la
+    // personne elle-même.
+    ['ai_tro_sessions', 'support', 'INTEGER NOT NULL DEFAULT 0'],
 ];
 
 /** Les colonnes retirées au lot 3 (la connexion par l'ERP) : tr_schema_connexion_sms. */
@@ -200,6 +219,7 @@ const TR_INDEX = [
     "CREATE INDEX IF NOT EXISTS ai_tro_questions_p ON ai_tro_questions (personne_id)",
     "CREATE INDEX IF NOT EXISTS ai_tro_sms_codes_tel ON ai_tro_sms_codes (telephone, but)",
     "CREATE INDEX IF NOT EXISTS ai_tro_conso_client_quand ON ai_tro_conso (client_id, quand)",
+    "CREATE INDEX IF NOT EXISTS ai_tro_journal_support_client ON ai_tro_journal_support (client_id, quand)",
 ];
 
 /** Les index uniques du lot 1, sans le client (nom => table) : retirés au passage. Un CREATE … IF NOT EXISTS du même nom
@@ -383,7 +403,7 @@ function tr_schema_dirigeants(PDO $pdo): void {
  * pas repris (sans téléphone).
  * Sans garde (le schéma, la création d'un client) : le client est donné, il n'est pas fixé.
  */
-function tr_schema_dirigeant(PDO $pdo, int $client, string $telephone = ''): int {
+function tr_schema_dirigeant(PDO $pdo, int $client, string $telephone = '', string $nom = 'Dirigeant', string $email = '', string $note = 'le dirigeant du client (lot 2)'): int {
     $st = $pdo->prepare("SELECT id FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg' AND actif = 1 ORDER BY id LIMIT 1");
     $st->execute([$client]);
     $id = $st->fetchColumn();
@@ -402,7 +422,7 @@ function tr_schema_dirigeant(PDO $pdo, int $client, string $telephone = ''): int
         $st->closeCursor();
     }
     $now = date('Y-m-d H:i:s');
-    $pdo->prepare("INSERT INTO ai_tro_personnes (client_id, nom, telephone, profil, magasins, fonctions_plus, fonctions_moins, actif, note, cree, maj)
-        VALUES (?, 'Dirigeant', ?, 'pdg', '[]', '[]', '[]', 1, ?, ?, ?)")->execute([$client, $telephone, 'le dirigeant du client (lot 2)', $now, $now]);
+    $pdo->prepare("INSERT INTO ai_tro_personnes (client_id, nom, telephone, profil, magasins, fonctions_plus, fonctions_moins, actif, note, cree, maj, email)
+        VALUES (?, ?, ?, 'pdg', '[]', '[]', '[]', 1, ?, ?, ?, ?)")->execute([$client, $nom, $telephone, $note, $now, $now, $email]);
     return (int) $pdo->lastInsertId();
 }

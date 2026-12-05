@@ -676,7 +676,7 @@ function tr_outil_executer(string $nom, $entree, array $ctx): array {
                 $st = array_values(array_filter((array) ($in['sous_taches'] ?? []), fn($x) => is_array($x) && !empty($x['consigne'])));
                 if (!$st) return ['il faut au moins une sous-tâche', true];
                 $id = tr_mission_creer($txt('titre'), $txt('consigne'), $st, $ctx['question_id'] ?? null);
-                return ["Mission #$id lancée : " . count($st) . " sous-agent(s), " . (int) tr_reglage('sousagents.max') . " au plus en même temps. Le résultat te sera donné dans le contexte quand elle sera finie.", false];
+                return ["Mission #$id lancée : " . count($st) . " sous-agent(s), " . tr_sousagents_max() . " au plus en même temps. Le résultat te sera donné dans le contexte quand elle sera finie.", false];
             }
             case 'lancer_audit': {
                 // 29/11/2026, Sam : « seulement sur demande expresse de ma part » → une action à confirmer, jamais un lancement.

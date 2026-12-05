@@ -357,6 +357,14 @@
       document.body.classList.toggle('pas-pdg', !pdg);
       $('#tab-memoire').hidden = !pdg;
       if (!pdg) $('#etat span').textContent = moi.nom + (moi.magasins && moi.magasins.length ? ' · ' + moi.magasins.map(m => m.nom).slice(0, 2).join(', ') : '');
+      // L'accès support (lot 3) : l'exploitant regarde l'appli du client, sans rien pouvoir écrire (le serveur refuse).
+      let bandeau = $('#bandeau-support');
+      if (moi.support && !bandeau) {
+        bandeau = document.createElement('div'); bandeau.id = 'bandeau-support'; bandeau.className = 'bandeau-support'; bandeau.setAttribute('role', 'status');
+        bandeau.textContent = 'Accès support, lecture seule'; document.body.prepend(bandeau);
+      }
+      if (bandeau) bandeau.hidden = !moi.support;
+      document.body.classList.toggle('en-support', !!moi.support);
     } catch (x) {
       if (x.message === 'connexion') return;
       $('#etat span').textContent = navigator.onLine === false ? 'hors ligne' : 'serveur en panne'; $('#etat').classList.add('ko'); humeur('hors-ligne');
@@ -479,7 +487,7 @@
     } catch (x) {
       clearTimeout(longue);
       humeur(/clé|401/.test(x.message) ? 'fache' : /429|quota|rate/i.test(x.message) ? 'etourdi' : 'erreur');
-      $('#bulle').textContent = /clé/.test(x.message) && !/refusée/.test(x.message) ? 'Il me manque la clé Anthropic. Ouvre les Réglages de Troop (back office), chef.' : (x.serveur ? x.message : 'Ça a coincé : ' + x.message);
+      $('#bulle').textContent = /clé/.test(x.message) && !/refusée/.test(x.message) ? 'Il me manque la clé Anthropic. Votre contact Trooper peut la poser.' : (x.serveur ? x.message : 'Ça a coincé : ' + x.message);
       if ($('#vue-troop').classList.contains('poste-on')) { const src = ($('#poste').getAttribute('src') || '').match(/_(MET-\d+)_([a-z-]+)_H/); if (src) poste(src[2], 5); }   // le poste, pas content du tout
       statut(''); S.parle = false; $('#onde').classList.remove('on');
     } finally {
@@ -791,8 +799,7 @@
       <h2 class="sec">Voix</h2>
       <div class="reg"><div class="t"><b>Robot de dessin animé</b><small>Voix d'homme, accent ${esc((e.parametres || {}).accent || 'standard')}, bips de robot</small></div><button class="btn" id="r-ecouter">▶ Écouter</button></div>
       <div class="reg col"><b>Moteur de voix</b><div class="seg"><button aria-pressed="${(r['voix.moteur'] || 'elevenlabs') === 'elevenlabs'}" data-moteur="elevenlabs">ElevenLabs</button><button aria-pressed="${r['voix.moteur'] === 'navigateur'}" data-moteur="navigateur">Navigateur</button></div>
-        <small style="display:block;margin-top:6px">${e.voix_el.cle ? 'Clé ElevenLabs : ' + esc(e.voix_el.source) + (e.voix_el.voix ? ' — active' : ' — aucune voix trouvée sur le compte (clé refusée ?) : choisis-en une') : 'Aucune clé ElevenLabs : colle-la ci-dessous (elevenlabs.io → Profile → API keys), ou range-la dans erp_cles sous elevenlabs_api_key.'}</small>
-        ${e.voix_el.cle ? '' : '<div class="champ"><input type="password" id="r-el-cle" placeholder="clé ElevenLabs" autocomplete="off"><button class="btn" id="r-el-ok">Enregistrer</button></div>'}
+        <small style="display:block;margin-top:6px">${e.voix_el.cle ? (e.voix_el.voix ? 'Voix ElevenLabs active.' : 'Aucune voix choisie : choisis-en une.') : 'Pas de voix ElevenLabs pour l\'instant. Votre contact Trooper peut la poser.'}</small>
         ${e.voix_el.cle ? `<div class="champ"><select id="r-el-voix" aria-label="Voix ElevenLabs"><option value="">Chargement des voix…</option></select></div>` : ''}</div>
       <div class="reg col"><b>Voix ElevenLabs</b><div class="seg"><button aria-pressed="${(r['voix.elevenlabs_modele'] || 'eleven_flash_v2_5') === 'eleven_flash_v2_5'}" data-elmod="eleven_flash_v2_5">Rapide (Flash)</button><button aria-pressed="${r['voix.elevenlabs_modele'] === 'eleven_multilingual_v2'}" data-elmod="eleven_multilingual_v2">Qualité</button></div></div>
       <div class="reg col"><b>Dictée</b><div class="seg"><button aria-pressed="${(r['ecoute.moteur'] || 'scribe') === 'scribe'}" data-ecoute="scribe">ElevenLabs Scribe</button><button aria-pressed="${r['ecoute.moteur'] === 'navigateur'}" data-ecoute="navigateur">Téléphone</button></div>
@@ -808,25 +815,17 @@
       <div class="reg col"><b>Bips <span style="float:right">${Math.round(+r['voix.bips'] * 100)} %</span></b><input class="curseur" type="range" min="0" max="1" step="0.1" value="${esc(r['voix.bips'])}" data-reg="voix.bips" aria-label="Bips"></div>
       <div class="reg"><div class="t"><b>Mains libres</b><small>Après sa réponse, Troop t'écoute à nouveau</small></div><button class="bascule" role="switch" aria-checked="${r.mains_libres === '1'}" id="r-mains" aria-label="Mains libres"></button></div>
       <h2 class="sec">Clé API</h2>
-      <div class="reg"><div class="t"><b>Anthropic Console</b><small>${e.cle.connectee ? esc(e.cle.fin) + ' · ' + esc(e.cle.source) : 'Aucune clé trouvée (console WSB, variable ANTHROPIC_API_KEY)'}</small></div>${e.cle.connectee ? '<span class="ok-vert">● Connectée</span>' : '<span class="ok-vert" style="color:var(--alert)">● Absente</span>'}</div>
-      <details class="reg col"><summary><small>Coller une autre clé (remplace la clé existante pour Troop seulement)</small></summary><div class="champ"><input type="password" id="r-cle" placeholder="sk-ant-…" autocomplete="off"><button class="btn" id="r-cle-ok">Enregistrer</button></div></details>
-      <div class="reg"><div class="t"><b>Crédit Anthropic</b><small id="r-credit-detail">Calcul…</small></div><b id="r-credit" style="font-size:20px">…</b></div>
+      <div class="reg"><div class="t"><b>Claude (Anthropic)</b><small>${e.cle.connectee ? 'Fourni par Trooper.' : 'Votre contact Trooper peut la poser.'}</small></div>${e.cle.connectee ? '<span class="ok-vert">● Connectée</span>' : '<span class="ok-vert" style="color:var(--alert)">● Absente</span>'}</div>
       <h2 class="sec">Analyse complète et audit</h2>
       <div class="reg col"><div class="t"><b>Analyse complète et audit</b><small id="r-analyse-detail">L'activité de l'entreprise dans le cockpit (ventes, qualité, réseau, marketing, formation) et le code de tous les dépôts, puis une synthèse. Seulement quand tu le demandes, sous son propre plafond, en plus du plafond du jour.</small></div>
         <div class="champ"><input type="text" inputmode="decimal" id="r-analyse-plafond" value="${esc(r['budget.audit'] || '15')}" placeholder="plafond en euros"><button class="btn" id="r-analyse-plafond-ok">Plafond</button></div>
         <button class="btn fonce" id="r-analyse" style="margin-top:8px">Lancer l'analyse complète</button></div>
       <div class="reg col"><div class="t"><b>Plafond du jour (€)</b><small id="r-budget-detail">Calcul…</small></div>
         <div class="champ"><input type="text" inputmode="decimal" id="r-budget" value="${esc(r['budget.jour'] || '3')}" placeholder="euros par jour (0 = sans limite)"><button class="btn" id="r-budget-ok">Enregistrer</button></div></div>
-      <details class="reg col"><summary><small>Relever le solde de la Console, clé admin</small></summary>
-        <small style="display:block;margin-top:6px">Anthropic ne donne pas le solde par API : relève-le dans la Console (Facturation) et note-le ici ; Troop soustrait ensuite ce qui est dépensé.</small>
-        <div class="champ"><input type="text" inputmode="decimal" id="r-solde" placeholder="solde en $, ex. 250.00"><button class="btn" id="r-solde-ok">Enregistrer</button></div>
-        <div class="champ"><input type="password" id="r-cle-admin" placeholder="clé admin sk-ant-admin… (facultatif)" autocomplete="off"><button class="btn" id="r-cle-admin-ok">Enregistrer</button></div>
-        <small style="display:block;margin-top:6px">Avec une clé admin : les dépenses de toute l'organisation. Sans : celles de Troop seulement. <a href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener">Ouvrir la Console</a></small></details>
       <div class="reg"><div class="t"><b>SMSAPI (SMS)</b><small>${e.sms.cle ? esc(e.sms.fin) + ' · ' + esc(e.sms.source) + (e.sms.expediteur ? ' · expéditeur « ' + esc(e.sms.expediteur) + ' »' : '') : 'Aucun jeton : colle-le ci-dessous (smsapi → Jetons API, permission « sms »)'}</small></div>${e.sms.cle ? '<span class="ok-vert">● Réglé</span>' : '<span class="ok-vert" style="color:var(--alert)">● Absent</span>'}</div>
       <details class="reg col" ${e.sms.cle ? '' : 'open'}><summary><small>${e.sms.cle ? 'Changer le jeton SMSAPI ou l\'expéditeur' : 'Coller le jeton SMSAPI'}</small></summary><div class="champ"><input type="password" id="r-sms-cle" placeholder="jeton SMSAPI" autocomplete="off"><button class="btn" id="r-sms-ok">Enregistrer</button></div>
         <div class="champ"><input type="text" id="r-sms-exp" maxlength="11" placeholder="expéditeur (nom validé chez SMSAPI, 11 car.)" value="${esc(e.sms.expediteur)}"><button class="btn" id="r-sms-exp-ok">Enregistrer</button></div></details>
-      <div class="reg"><div class="t"><b>ElevenLabs (voix)</b><small>${e.voix_el.cle ? esc(e.voix_el.source) : 'Aucune clé'}</small></div>${e.voix_el.cle ? '<span class="ok-vert">● Réglée</span>' : '<span class="ok-vert" style="color:var(--alert)">● Absente</span>'}</div>
-      <details class="reg col"><summary><small>${e.voix_el.cle ? 'Changer la clé ElevenLabs' : 'Coller la clé ElevenLabs'}</small></summary><div class="champ"><input type="password" id="r-el-cle2" placeholder="clé ElevenLabs" autocomplete="off"><button class="btn" id="r-el-ok2">Enregistrer</button></div></details>
+      <div class="reg"><div class="t"><b>ElevenLabs (voix)</b><small>${e.voix_el.cle ? 'Fourni par Trooper.' : 'Votre contact Trooper peut la poser.'}</small></div>${e.voix_el.cle ? '<span class="ok-vert">● Réglée</span>' : '<span class="ok-vert" style="color:var(--alert)">● Absente</span>'}</div>
       <h2 class="sec">Ce que Troop sait</h2>
       <button class="reg" id="r-caractere" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left"><span class="t"><b>Caractère & algorithmes</b><small>Curseurs et table d'affinage</small></span><b>v1.${e.caractere} ›</b></button>
       <button class="reg" id="r-depots" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left"><span class="t"><b>Dépôts et API</b><small>${e.compteurs.depots} dépôts · ${e.compteurs.api} API · ${e.jetons_github} jeton(s) GitHub</small></span><b>›</b></button>
@@ -851,7 +850,6 @@
     $('#r-mots-relire').onclick = async () => { await ecr('ecoute.relire', '1', 'Troop relit les noms du cockpit en tâche de fond'); };
     $('#r-mots-ok').onclick = async () => { await ecr('ecoute.mots', $('#r-mots').value.trim(), 'Mots enregistrés'); };
     $$('[data-moteur]').forEach(b => b.onclick = async () => { await ecr('voix.moteur', b.dataset.moteur, 'Moteur de voix : ' + b.textContent); reglages(); });
-    const elOk = $('#r-el-ok'); if (elOk) elOk.onclick = async () => { await ecr('voix.elevenlabs_cle', $('#r-el-cle').value.trim(), 'Clé ElevenLabs enregistrée'); reglages(); };
     const elVoix = $('#r-el-voix');
     if (elVoix) api('voix.php?op=voix').then(j => {
       elVoix.innerHTML = '<option value="">Choisis la voix de Troop</option>' + j.voix.map(v => `<option value="${esc(v.id)}" ${v.id === e.voix_el.voix ? 'selected' : ''}>${esc(v.nom)}${v.details ? ' — ' + esc(v.details) : ''}</option>`).join('');
@@ -859,20 +857,12 @@
     }).catch(x => { elVoix.innerHTML = `<option>${esc(x.message)}</option>`; });
     $$('[data-reg]').forEach(i => i.onchange = () => ecr(i.dataset.reg, i.value));
     $('#r-mains').onclick = async () => { await ecr('mains_libres', r.mains_libres === '1' ? '0' : '1'); reglages(); };
-    $('#r-cle-ok').onclick = async () => { await ecr('anthropic.cle', $('#r-cle').value.trim(), 'Clé enregistrée'); reglages(); };
-    const dollars = (n) => (Math.round(n * 100) / 100).toLocaleString('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
+    // Le plafond du jour (credit.php, c.jour). Le solde Anthropic est à la plateforme (lot 3) : la roue ne le montre plus.
     const credit = (frais) => api('credit.php' + (frais ? '?frais=1' : '')).then(c => {
-      const b = $('#r-credit'), d = $('#r-credit-detail'); if (!b) return;
       const bj = $('#r-budget-detail');
       const eur = v => (+v).toFixed(2).replace('.', ',') + ' €';
       if (bj && c.jour) bj.textContent = `Aujourd'hui : ≈ ${eur(c.jour.depense)}` + (c.jour.budget > 0 ? ` sur ${eur(c.jour.budget)}. Dès ${eur(c.jour.souple)} : réponses courtes, sans mission ; à ${eur(c.jour.arret)}, Troop s'arrête jusqu'à minuit. Compté 1 € = 1 $, par prudence.` : ' (sans limite)');
-      if (c.saisi == null) { b.textContent = '—'; d.textContent = 'Relève le solde dans la Console (ci-dessous) : Troop le tiendra à jour.'; return; }
-      b.textContent = '≈ ' + dollars(c.estime); b.style.color = c.estime < 10 ? 'var(--alerte)' : '';
-      const le = (c.saisi_le || '').slice(0, 16).replace('T', ' ');
-      d.textContent = `Relevé ${dollars(c.saisi)} le ${le} − dépensé depuis ${dollars(c.depense)} `
-        + (c.source === 'organisation' ? '(toute l\'organisation' + (c.a_jour ? ', à jour au ' + c.a_jour.slice(0, 16).replace('T', ' ') + ' UTC' : '') + ')' : '(Troop seulement)')
-        + (c.erreur ? ' — clé admin refusée : ' + c.erreur : '');
-    }).catch(x => { const d = $('#r-credit-detail'); if (d) d.textContent = x.message; });
+    }).catch(x => { const bj = $('#r-budget-detail'); if (bj) bj.textContent = x.message; });
     credit(false);
     const eur2 = v => (+v).toFixed(2).replace('.', ',') + ' €';
     api('analyse.php').then(a => {
@@ -891,11 +881,8 @@
       } catch (x) { toast(x.message); }
     };
     $('#r-budget-ok').onclick = async () => { const v = $('#r-budget').value.trim().replace(',', '.'); if (!v) return; await ecr('budget.jour', v, 'Plafond du jour : ' + v + ' €'); credit(true); };
-    $('#r-solde-ok').onclick = async () => { const v = $('#r-solde').value.trim(); if (!v) return; await ecr('anthropic.solde', v, 'Solde relevé'); credit(true); };
-    $('#r-cle-admin-ok').onclick = async () => { const v = $('#r-cle-admin').value.trim(); if (!v) return; await ecr('anthropic.cle_admin', v, 'Clé admin enregistrée'); credit(true); };
     $('#r-sms-ok').onclick = async () => { const v = $('#r-sms-cle').value.trim(); if (!v) return; await ecr('sms.smsapi_cle', v, 'Jeton SMSAPI enregistré'); reglages(); };
     $('#r-sms-exp-ok').onclick = async () => { await ecr('sms.expediteur', $('#r-sms-exp').value.trim(), 'Expéditeur des SMS enregistré'); reglages(); };
-    $('#r-el-ok2').onclick = async () => { const v = $('#r-el-cle2').value.trim(); if (!v) return; await ecr('voix.elevenlabs_cle', v, 'Clé ElevenLabs enregistrée'); reglages(); };
     $('#r-caractere').onclick = pageCaractere;
     $('#r-depots').onclick = () => pageDepots();
     $('#r-dossier').onclick = pageDossier;
@@ -1090,7 +1077,7 @@
     humeur(h >= 22 || h < 6 ? 'mode-nuit' : 'salut');
     await chargerEtat();
     const e = S.etat;
-    if (e && !e.cle.connectee) { humeur('fache'); $('#bulle').textContent = 'Il me manque la clé Anthropic. Ouvre les Réglages de Troop (back office), chef.';
+    if (e && !e.cle.connectee) { humeur('fache'); $('#bulle').textContent = 'Il me manque la clé Anthropic. Votre contact Trooper peut la poser.';
       // les agents et leur humeur du jour ne demandent pas Claude : ils se font défiler même sans clé
       api('accueil.php').then(j => { if (Array.isArray(j.agents)) { S.agents = j.agents; pointsAgents(); } }).catch(() => {}); }
     else {

@@ -39,7 +39,7 @@ const TR_FONCTIONS = [
 /** Les outils de tout le monde : lire la fiche d'un poste (la partie métier seulement hors du siège). */
 const TR_OUTILS_COMMUNS = ['fiche_poste'];
 
-const TR_PROFILS = ['pdg' => 'PDG', 'consultant' => 'Consultant', 'franchise' => 'Franchisé'];
+const TR_PROFILS = ['pdg' => 'Dirigeant', 'consultant' => 'Consultant', 'franchise' => 'Franchisé'];   // pdg : « Dirigeant » à l'écran (lot 3)
 
 /** Ce que chaque profil a par défaut, avant tout réglage du back office. Le PDG a tout, toujours. */
 const TR_PROFILS_DEFAUT = [
@@ -88,7 +88,7 @@ function tr_personne_ligne(array $r): array {
     return ['id' => (int) $r['id'], 'nom' => (string) $r['nom'], 'telephone' => (string) $r['telephone'], 'profil' => (string) $r['profil'],
         'langue' => (string) ($r['langue'] ?? ''), 'magasins' => $j($r['magasins']), 'plus' => $j($r['fonctions_plus']),
         'moins' => $j($r['fonctions_moins']), 'budget' => $r['budget_jour'] === null || $r['budget_jour'] === '' ? null : (string) $r['budget_jour'],
-        'actif' => (int) $r['actif'], 'derniere' => $r['derniere_connexion'], 'note' => (string) ($r['note'] ?? '')];
+        'actif' => (int) $r['actif'], 'derniere' => $r['derniere_connexion'], 'note' => (string) ($r['note'] ?? ''), 'email' => (string) ($r['email'] ?? '')];
 }
 
 function tr_personnes(): array {
@@ -123,12 +123,16 @@ function tr_personne_ecrire(array $in): int {
         array_filter(is_array($in['magasins'] ?? null) ? $in['magasins'] : [], static fn($m) => is_array($m) && (int) ($m['id'] ?? 0) > 0)));
     $b = $in['budget'] ?? null;
     if ($b !== null && $b !== '' && (!is_numeric($b) || (float) $b < 0 || (float) $b > 1000)) throw new InvalidArgumentException('budget : un montant de 0 à 1000 €, ou vide pour celui du profil');
+    // Le courriel (lot 3) : facultatif ; une page d'avant qui ne l'envoie pas ne l'efface pas.
+    $email = array_key_exists('email', $in) ? tr_email_valider($in['email']) : null;
+    if (array_key_exists('email', $in) && $email === null) throw new InvalidArgumentException('courriel : une adresse valide, ou vide');
     $deja = (int) tr_val('SELECT id FROM ai_tro_personnes WHERE client_id = ? AND telephone = ? AND id <> ?', [tr_client(), $tel, $id]);
     if ($deja) throw new InvalidArgumentException('ce téléphone est déjà celui d\'une autre personne');
     $ligne = ['nom' => $nom, 'telephone' => $tel, 'profil' => $profil,
         'magasins' => json_encode($mag, JSON_UNESCAPED_UNICODE), 'fonctions_plus' => json_encode($fn($in['plus'] ?? [])),
         'fonctions_moins' => json_encode($fn($in['moins'] ?? [])), 'budget_jour' => $b === null || $b === '' ? null : (string) round((float) $b, 2),
         'actif' => !empty($in['actif']) ? 1 : 0, 'note' => mb_substr((string) ($in['note'] ?? ''), 0, 500), 'maj' => tr_maintenant()];
+    if ($email !== null) $ligne['email'] = $email;
     if ($id > 0) {
         $avant = tr_personne($id);
         if (!$avant) throw new InvalidArgumentException('personne inconnue');
@@ -234,10 +238,11 @@ function tr_est_pdg(?array $p = null): bool { return ($p ?? tr_moi())['profil'] 
 function tr_moi_public(): array {
     $p = tr_moi();
     return ['id' => (int) $p['id'], 'nom' => (string) $p['nom'], 'profil' => (string) $p['profil'], 'profil_nom' => TR_PROFILS[$p['profil']] ?? '',
-        'magasins' => $p['magasins'] ?? [], 'fonctions' => tr_fonctions_de($p), 'session' => isset($GLOBALS['TR_SESSION'])];
+        'magasins' => $p['magasins'] ?? [], 'fonctions' => tr_fonctions_de($p), 'session' => isset($GLOBALS['TR_SESSION']),
+        'support' => tr_support() > 0];   // l'exploitant, en accès support (lecture seule, src/exploitants.php)
 }
 
-/** Les téléphones des PDG (le réglage acces.pdg du client, posé à sa création et au back office). */
+/** Les téléphones des dirigeants (le réglage acces.pdg du client, posé à sa création et au back office). */
 function tr_pdg_telephones(): array {
     return array_values(array_filter(array_map('tr_telephone_normal', explode(',', (string) tr_reglage('acces.pdg', ''))), static fn($t) => $t !== ''));
 }

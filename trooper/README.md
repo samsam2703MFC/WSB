@@ -211,6 +211,20 @@ SMS demandé juste avant ne vaut plus (en redemander un). Une `maitre.key` sauve
   Seul le numéro donné ici est une personne (le dirigeant). Les autres (PDG, consultants, franchisés) s'ajoutent au
   back office (une personne, son profil, son portable) : la connexion n'en crée aucune, et un numéro qui n'est une
   personne active d'aucun client actif ne reçoit pas de code (la page répond la même chose qu'à un numéro connu).
+  Depuis le lot 3, la console de l'exploitant fait la même chose à l'écran (« Nouveau client », ligne suivante).
+- [ ] **L'exploitant et sa console** (lot 3, Task 2) : `https://<domaine>/console/`. L'exploitant s'ajoute sur le
+  serveur seulement ; il entre par un code SMS à son numéro, comme l'appli (seul un exploitant actif en reçoit un).
+  Sa session (12 heures) est à part de celle d'un client. Il y crée les clients (« Nouveau client » : le client, ses
+  sociétés, son dirigeant, son budget du mois, le résumé), règle leur budget, les suspend (leurs missions
+  s'arrêtent), ouvre leur appli en lecture seule (l'accès support : 2 heures, chaque requête au journal, aucune
+  écriture), et pose les clés, les prix et le plafond des sous-agents de la plateforme (les secrets masqués).
+
+  ```bash
+  x() { sudo docker exec -it -u www-data trooper-web php /srv/trooper/current/bin/exploitant.php "$@"; }
+  x ajouter <téléphone avec indicatif> "<nom>"     # +32…, +48…
+  x liste                                          # numéro · nom · téléphone · actif ou retiré
+  x retirer <téléphone>                            # ses sessions tombent tout de suite
+  ```
 - [ ] **Un serveur déjà en service au lot 1** (ses fichiers directement dans `donnees/` : `depots/`, `journaux/`,
   `photos/`, affiches) : le premier appel du lot 2 passe la base au multi-clients et crée le client 1 (« Client 1 »,
   `client-1`) avec toutes les lignes du lot 1 ; ne pas le recréer par `client-creer`. Ses fichiers vont chez lui,
@@ -337,9 +351,11 @@ SMS demandé juste avant ne vaut plus (en redemander un). Une `maitre.key` sauve
 
 ## Les clés
 
-Aucune ne va vers le téléphone. Les clés de la PLATEFORME (Claude, crédit, ElevenLabs ; `TR_REGLAGES_PLATEFORME`,
-réglages du client 0) se saisissent sur le serveur, `php bin/plateforme.php ecrire <cle>` (« Mise en route ») ; la roue
-les refuse. Celles d'un client se règlent dans sa roue → Clé API (ou Dépôts et API pour GitHub). Un secret est chiffré
+Aucune ne va vers le téléphone. Les clés de la PLATEFORME (Claude, crédit, ElevenLabs, le SMS de connexion, les prix,
+le plafond des sous-agents ; `TR_REGLAGES_PLATEFORME`, réglages du client 0) se posent dans la console de l'exploitant
+(« Réglages de la plateforme », les secrets masqués ••••1234) ou sur le serveur, `php bin/plateforme.php ecrire <cle>`
+(« Mise en route ») ; la roue d'un client ne les montre ni ne les écrit (403), elle dit seulement si Claude et
+ElevenLabs sont là. Celles d'un client se règlent dans sa roue → Clé API (ou Dépôts et API pour GitHub). Un secret est chiffré
 en base (`tr1:`, par `cles/maitre.key`) ; sans lui, Troop lit l'environnement (le déploiement n'y pose aucune clé).
 Ni `erp_cles`, ni le cockpit, ni la console de WSB : le socle ne lit aucune clé ailleurs (`tests/sans_cockpit.php`).
 
@@ -445,7 +461,9 @@ dans le code et ne vaut que pour un client qui a la connexion `cockpit`.
   « Nouvelle » pour repartir de zéro, la mémoire reste).
 - Sous-agents : chacun dans son processus PHP (`worker.php`), avec le client de
   sa mission ; 3 au plus en même temps par défaut (`sousagents.max`, réglable
-  dans la roue) ; un processus mort est relancé (3 essais).
+  dans la roue, borné par `sousagents.plafond`, le plafond de la plateforme posé dans la console, 1 à 12) ; un
+  processus mort est relancé (3 essais). Un client suspendu dans la console : ses missions s'arrêtent avant leur
+  prochain appel à Claude, celles des autres continuent.
 
 ## Fichiers
 
@@ -456,9 +474,11 @@ public/voix.js                         voix (ElevenLabs ou navigateur, bouche sy
 public/trooper-robot.js, motions.css   le robot du design (v2, bouche paramétrique) ; metiers/, danses/ : les postes,
                                        les danses
 public/manifest.webmanifest, sw.js, troop-*.png   la PWA (manifeste, service worker, icônes)
-public/admin/                          le back office (au PDG seul)
+public/admin/                          le back office (au dirigeant seul)
+public/console/                        la console de l'exploitant (lot 3) : clients, budget, accès support, plateforme
 public/api/*.php                       parler (flux), etat, accueil, questions, reglages, caractere, memoire, depots,
-                                       dossier, voix, ecoute, credit, connexion, analyse, admin, affiche (PNG, PDF A4) ;
+                                       dossier, voix, ecoute, credit, connexion, analyse, admin, affiche (PNG, PDF A4),
+                                       console (l'exploitant, sa propre session) ;
                                        _amorce.php les charge (la garde : 401 sans session)
 src/*.php                              base, schéma, secrets, connexions, caractère, Claude, dépôts, outils, boucle,
                                        missions, accès, session, connexion par code SMS, voix, SMS, crédit, rapports,
@@ -468,6 +488,7 @@ bin/worker.php                         un sous-agent, et les tâches : rapports 
                                        numéro du client : worker.php diag 1)
 bin/connexion.php                      les connexions du groupe, saisies sur le serveur (sous www-data seulement)
 bin/plateforme.php                     les clients, les clés de la plateforme, les réglages d'un client (www-data)
+bin/exploitant.php                     les exploitants de la console : ajouter, retirer, liste (www-data)
 bin/deployer.sh, bin/sante.sh          le déploiement (wsm trooper) et sa vérification
 docker/                                l'image trooper-web, Apache, php.ini, cron, compose
 tests/*.php                            la suite (faux serveurs php -S sur 127.0.0.1, SQLite) ; outils_test.php et
@@ -486,4 +507,4 @@ pkill -f 'php -S 127.0.0.1:189' || true   # un faux serveur resté d'un test arr
   echo "== $t"; php "$t" | tail -1 || exit 1; done )   # s'arrête au premier test en échec
 ```
 
-Un test seul : `php tests/acces.php` (ou `connexion_sms`, `e2e_trooper`, `e2e_connexions`, `secrets`, `sans_cockpit`, `isolement`…).
+Un test seul : `php tests/acces.php` (ou `connexion_sms`, `console`, `e2e_trooper`, `e2e_connexions`, `secrets`, `sans_cockpit`, `isolement`…).
