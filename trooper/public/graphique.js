@@ -17,8 +17,11 @@
   const tirets = (g, j) => ['objectif', 'precedent', 'reseau'].includes((g.series[j] || {}).role) ? ' stroke-dasharray="5 4"' : '';
   const L = 340, H = 190, M = { h: 12, d: 8, b: 26, g: 40 };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const nf = new Intl.NumberFormat('fr-BE', { maximumFractionDigits: 2 });
-  const court = new Intl.NumberFormat('fr-BE', { notation: 'compact', maximumFractionDigits: 1 });
+  // Les nombres dans la langue de l'écran (I18n.locale(), public/i18n.js), lue à chaque dessin : le dictionnaire se
+  // charge après ce fichier.
+  const loc = () => (window.I18n ? I18n.locale() : 'fr-BE');
+  const nf = { format: v => new Intl.NumberFormat(loc(), { maximumFractionDigits: 2 }).format(v) };
+  const court = { format: v => new Intl.NumberFormat(loc(), { notation: 'compact', maximumFractionDigits: 1 }).format(v) };
   const val = (v, u) => nf.format(v) + (u ? (u === '%' ? ' %' : ' ' + u) : '');
 
   // Une échelle « ronde », 4 ou 5 graduations : 0 inclus pour des barres et des aires (une longueur se lit depuis 0) ;
@@ -42,9 +45,9 @@
   }
 
   function tableau(g) {
-    const t = g.series.reduce((h, s) => h + `<th>${esc(s.nom)}</th>`, '<tr><th></th>') + '</tr>';
+    const tete = g.series.reduce((h, s) => h + `<th>${esc(s.nom)}</th>`, '<tr><th></th>') + '</tr>';
     const lignes = g.etiquettes.map((e, i) => `<tr><th>${esc(e)}</th>${g.series.map(s => `<td>${val(s.valeurs[i], g.unite)}</td>`).join('')}</tr>`).join('');
-    return `<details class="gr-tab"><summary>Voir le tableau</summary><table>${t}${lignes}</table></details>`;
+    return `<details class="gr-tab"><summary>${esc(t('Voir le tableau'))}</summary><table>${tete}${lignes}</table></details>`;
   }
 
   // Axes, grille et étiquettes (barres, courbes, aires).
@@ -118,16 +121,16 @@
   }
 
   function camembert(g) {
-    const v = g.series[0].valeurs, t = v.reduce((a, b) => a + b, 0) || 1, cx = L / 2, cy = (H - 10) / 2 + 4, R = 70, r = 54;
+    const v = g.series[0].valeurs, tot = v.reduce((a, b) => a + b, 0) || 1, cx = L / 2, cy = (H - 10) / 2 + 4, R = 70, r = 54;
     let a = -Math.PI / 2, s = '';
     v.forEach((x, i) => {
-      const b = a + 2 * Math.PI * x / t, grand = b - a > Math.PI ? 1 : 0;
+      const b = a + 2 * Math.PI * x / tot, grand = b - a > Math.PI ? 1 : 0;
       const p = (ang, rr) => `${(cx + rr * Math.cos(ang)).toFixed(2)},${(cy + rr * Math.sin(ang)).toFixed(2)}`;
       if (x > 0) s += `<path d="M${p(a, R)}A${R},${R} 0 ${grand} 1 ${p(b, R)}L${p(b, r)}A${r},${r} 0 ${grand} 0 ${p(a, r)}Z" fill="${COULEURS[i % COULEURS.length]}" stroke="#fff" stroke-width="2" data-i="${i}"/>`;
-      if (x / t >= 0.06) { const m = (a + b) / 2; s += `<text x="${cx + (R + 16) * Math.cos(m)}" y="${cy + (R + 16) * Math.sin(m) + 4}" class="gr-val" text-anchor="middle">${Math.round(100 * x / t)} %</text>`; }
+      if (x / tot >= 0.06) { const m = (a + b) / 2; s += `<text x="${cx + (R + 16) * Math.cos(m)}" y="${cy + (R + 16) * Math.sin(m) + 4}" class="gr-val" text-anchor="middle">${esc(t('%d %%', Math.round(100 * x / tot)))}</text>`; }
       a = b;
     });
-    return s + `<text x="${cx}" y="${cy + 5}" class="gr-tot" text-anchor="middle">${court.format(t)}</text>`;
+    return s + `<text x="${cx}" y="${cy + 5}" class="gr-tot" text-anchor="middle">${court.format(tot)}</text>`;
   }
 
   function carte(a) {
@@ -135,9 +138,9 @@
     if (!g.series || !g.etiquettes) return '';
     const corps = g.type === 'camembert' ? camembert(g) : g.type === 'courbe' || g.type === 'aire' ? courbes(g, g.type === 'aire') : barres(g, g.type === 'barres_empilees');
     const titreUnite = g.unite ? ` <small>(${esc(g.unite)})</small>` : '';
-    return `<div class="carte detail gr" data-graphique="${a.id}"><b>${esc(g.titre || 'Graphique')}${titreUnite}</b>${legende(g)}
+    return `<div class="carte detail gr" data-graphique="${a.id}"><b>${esc(g.titre || t('Graphique'))}${titreUnite}</b>${legende(g)}
       <div class="gr-zone"><svg viewBox="0 0 ${L} ${H}" role="img" aria-label="${esc(g.titre)}">${corps}</svg><div class="gr-tip" hidden></div></div>
-      ${g.source ? `<small class="gr-src">Source : ${esc(g.source)}</small>` : ''}${tableau(g)}</div>`;
+      ${g.source ? `<small class="gr-src">${esc(t('Source : %s', g.source))}</small>` : ''}${tableau(g)}</div>`;
   }
 
   // La bulle au survol (ou au toucher) : toutes les séries du point, en texte, jamais la couleur seule.
@@ -151,7 +154,7 @@
         const c = e.target.closest('[data-i]'); if (!c) { tip.hidden = true; if (croix) croix.setAttribute('hidden', ''); return; }
         const i = +c.dataset.i;
         const lignes = g.type === 'camembert'
-          ? `<b>${esc(g.etiquettes[i])}</b>${val(g.series[0].valeurs[i], g.unite)} · ${Math.round(100 * g.series[0].valeurs[i] / (g.series[0].valeurs.reduce((x, y) => x + y, 0) || 1))} %`
+          ? `<b>${esc(g.etiquettes[i])}</b>${val(g.series[0].valeurs[i], g.unite)} · ${esc(t('%d %%', Math.round(100 * g.series[0].valeurs[i] / (g.series[0].valeurs.reduce((x, y) => x + y, 0) || 1))))}`
           : `<b>${esc(g.etiquettes[i])}</b>` + g.series.map((s, j) => `<span><i style="background:${couleur(g, j, g.type === 'courbe')}"></i>${esc(s.nom)} : ${val(s.valeurs[i], g.unite)}</span>`).join('');
         tip.innerHTML = lignes; tip.hidden = false;
         const z = el.querySelector('.gr-zone').getBoundingClientRect(), p = e.touches ? e.touches[0] : e;
