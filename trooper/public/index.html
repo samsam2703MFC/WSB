@@ -4,19 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#EAE4DC">
+<meta name="theme-color" content="#F6F6FF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Troop">
-<meta name="application-name" content="Troop">
-<title>Troop</title>
-<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Trooper">
+<meta name="application-name" content="Trooper">
+<title>Trooper</title>
+<!-- Le thème du client (lot 3, Task 6) : son manifeste (avec le cookie de la session) et sa feuille, après app.css. -->
+<link rel="manifest" href="api/manifest.php" crossorigin="use-credentials">
 <link rel="icon" type="image/png" sizes="32x32" href="troop-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="troop-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="troop-180.png">
 <link rel="stylesheet" href="motions.css">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="api/theme.php" id="feuille-theme">
 <script src="i18n.js" defer></script>
 <script src="trooper-robot.js" defer></script>
 <script src="voix.js" defer></script>
@@ -26,7 +28,7 @@
 <body>
 <div class="app">
   <header class="top">
-    <h1 class="logo">Troop</h1>
+    <h1 class="logo" id="nom-app"><span>Trooper</span></h1>
     <button class="etat" id="etat" type="button" aria-haspopup="dialog"><span>…</span></button>
     <div class="mini" id="mini" hidden></div>
   </header>

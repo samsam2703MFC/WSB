@@ -17,7 +17,7 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   `php tests/e2e_trooper.php`, `acces`, `budget`, `connexion_sms`, `console`, `controles_auto`, `cron`, `e2e_connexions`, `garde_client`,
   `isolement`, `jauges`, `langues`,
   `maison_hors_code`, `messages_personne`, `postes_formation`, `rapports`, `reparation_historique`,
-  `requetes_client`, `sans_cockpit`, `schema_clients`, `secrets`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'`
+  `requetes_client`, `sans_cockpit`, `schema_clients`, `secrets`, `theme`. Avant une suite : `pkill -f 'php -S 127.0.0.1:189'`
   (un faux serveur resté d'un test arrêté) ; chaque test a ses ports (de 18931 à 18997), jamais ceux d'un autre.
   - `tests/outils_test.php` (pas un test : chaque test le charge) : `tr_test_config($nom)` (dossier temporaire,
     configuration SQLite, `TROOPER_CONFIG`, sans synchro ni clé de l'environnement ; crée le client 1 et le fixe, garde
@@ -247,7 +247,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   des contrôles ; dans le cron, chaque client a son processus, donc son fuseau) ; l'export du lot 5 pose celui du client 1.
   Plus de repli sur l'environnement pour SMSAPI ni GitHub ; Claude et ElevenLabs gardent le leur (plateforme). Test :
   `tests/maison_hors_code.php` (statique sur `src/` et `public/` : aucun nom de la marque ; la liste blanche, fichier +
-  mot + raison, ne garde que le thème de l'écran, « thème du client, lot 3 (maquettes avant/après) » ; le scan
+  mot + raison, ne garde que le robot du design, `public/trooper-robot.js`, jamais modifié (la police d'un texte de
+  ses émotions ; le thème de l'écran est sorti du code au lot 3, Task 6, voir « Le thème du client ») ; le scan
   cherche des mots entiers, sans casse : « Halle » ne trouve pas « challenge »).
 - **La Formation, en lecture et en écriture** (28/11/2026, Sam : « Troop est relié aussi à la formation, lecture et
   écriture ») : par l'API du cockpit, jamais dans les tables `for_` — outils `formation_lire` (GET) et
@@ -323,10 +324,12 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   `speakParams`, `headBob`). `voix.js` anime la bouche en continu à chaque image, sur le minutage d'ElevenLabs (mots
   de l'alignement ↔ timeline) ou sur la vitesse de la voix recalée à chaque début de mot ; l'ancien système par
   visèmes reste en repli si le moteur n'a pas la v2.
-- **Une vraie PWA** (28/11/2026, Sam : « faire de Trooper une vraie PWA, avec le logo en icône ») : `manifest.webmanifest`
-  (id, raccourcis Questions et Mémoire `?vue=`, icônes « any » et « maskable »), `sw.js` (la coquille : réseau d'abord,
-  cache en secours ; l'API `/api/` jamais en cache ; clic sur une notification → Troop), icônes `troop-*.png` (la tête
-  du robot du design sur le rouge rubis, rendues par `trooper-robot.js`), bouton « Installer Troop » dans la roue
+- **Une vraie PWA** (28/11/2026, Sam : « faire de Trooper une vraie PWA, avec le logo en icône ») : le manifeste
+  (`api/manifest.php` depuis le lot 3, Task 6 : celui du thème du client, voir « Le thème du client » ; id, raccourcis
+  Questions et Mémoire `?vue=`, icônes « any » et « maskable »), `sw.js` (la coquille : réseau d'abord, cache en
+  secours ; l'API `/api/` jamais en cache, sauf la feuille et le manifeste du thème, réseau d'abord ; clic sur une
+  notification → Troop), icônes `troop-*.png` de Trooper (la tête du robot du design sur un lilas neutre, `#DCE0FA`,
+  depuis le lot 3), bouton « Installer Troop » dans la roue
   (consignes Safari sur iPhone), notifications par le service worker (Chrome Android refuse `new Notification`).
   Le serveur a un certificat Let's Encrypt d'adresse IP : le service worker s'enregistre. Vérifié dans Chromium :
   aucun obstacle à l'installation, page rouverte hors ligne.
@@ -501,8 +504,8 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   suit l'heure (D01 5–7 h, D02 7–11 h, D03 11–14 h, D04 14–18 h, D05 18–22 h, D06 22–5 h), la danse est tirée au
   hasard. Elle passe **5 s en plein écran** (Sam : « 5 s en plein écran en fond, puis revenir à Troop ») : le clip
   entier à la largeur de l'écran, son ciel prolongé au-dessus et son sol en dessous (`DANSE_FONDS`), puis il s'efface
-  et Troop revient ; un toucher l'arrête. Dans le ciel, le chiffre (Sam : « rajouter 100 % objectif ») : « 112 % » en
-  GC Vank, « de l'objectif du jour » en Gotham dessous (blanc la nuit) ; sans chiffre, « 100 % objectif »
+  et Troop revient ; un toucher l'arrête. Dans le ciel, le chiffre (Sam : « rajouter 100 % objectif ») : « 112 % »,
+  « de l'objectif du jour » dessous (blanc la nuit), dans la police du texte du thème ; sans chiffre, « 100 % objectif »
   (`danser(pct)` / `finDanse()` dans `app.js`, `window.Troop.danser(112)` pour l'essayer). Sans connexion au cockpit, pas d'objectif, pas de danse.
 - **L'ouverture : qui a accès à quoi** (29/11/2026, Sam : « je l'ouvre à moi, accès complet, mais aussi aux franchisés
   (commandes, consulter les KPI…) et aux consultants comme moi, mais plus fin » ; il choisit : connexion par les
@@ -737,6 +740,53 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     `langue`, l'accès support, la console, les messages du serveur et les libellés du back office dans la langue de la
     personne, les refus des modules en 422, `bin/textes.php` sur une copie abîmée exprès, `i18n.js` sous node,
     `I18n.dire` compris).
+- **Le thème du client** (lot 3 du socle, Task 6, 05/12/2026 ; maquette `docs/maquettes/lot3/bo-theme-*`, captures
+  `docs/captures/lot3/theme-*`, `bo-theme-*`) : `src/theme.php`, `public/api/theme.php`, `public/api/manifest.php`,
+  `public/api/fichier.php`. Chaque client a ses couleurs, ses polices, son logo, le nom et l'icône de son appli ; aucune
+  police ni couleur d'un client n'est écrite dans le dépôt (celles du client 1 arrivent avec l'export du lot 5).
+  - Le RÉGLAGE `theme` du client (JSON) : `couleurs` (`--accent`, `--color-text`, `--color-text-muted`, `--color-bg`,
+    `--color-surface`, `--color-border`, `--ok`, `--alerte`, `--chart-1` à `--chart-5`, chacune `#RRGGBB`), `polices`
+    (12 au plus : `famille`, `fichier`, `graisse` 100 à 900), `police_titres` et `police_texte` (une famille déposée,
+    ou '' : celle du système), `logo` (PNG ou SVG), `nom_app` (1 à 40 signes, « Trooper » par défaut), `nom_court` (20
+    au plus), `icone` (PNG), `fond_app`. Seul l'écart au défaut est gardé ; les fichiers sont dans
+    `tr_donnees('theme')`, et ceux que le thème enregistré ne nomme plus y sont retirés.
+  - `TR_THEME_DEFAUT` : le thème Trooper (les valeurs de `generique/trooper/trooper.css`, `:root` ; les polices du
+    système, `TR_THEME_POLICES_SYSTEME` ; le nom « Trooper »). `tr_theme()` lit le réglage (absent, vide ou illisible :
+    le défaut ; une valeur fausse en base retombe sur la sienne, `tr_theme_normaliser` indulgent) ; `tr_theme_courant()`
+    : celui du client fixé, sinon le défaut. `tr_theme_css` : `:root{…}` (les couleurs, `--sur-accent`, l'encre ou le
+    blanc, celui qui se lit le mieux sur la couleur principale, `--font-display`, `--font-ui`) et un `@font-face` par
+    police, vers `../api/fichier.php?f=theme/<fichier>`. `tr_theme_manifeste` : le manifeste de l'appli (son nom, son
+    icône ou celles de Trooper, `start_url` `../?source=pwa`, un dossier au-dessus de `api/`).
+  - VÉRIFIÉ à l'enregistrement (`tr_theme_verifier`, 422 sinon, rien d'écrit) : la forme stricte (une clé inconnue,
+    une couleur qui n'est pas `#RRGGBB`, une famille hors `[lettres chiffres espace . _ -]`, un nom de fichier hors
+    `[A-Za-z0-9._-]` ou d'une autre extension : refusés), et chaque fichier nommé présent. Le DÉPÔT (op `deposer`,
+    `tr_theme_deposer`) : une police `.otf`, `.ttf`, `.woff2` de 2 Mo au plus, à sa signature (sa famille et sa
+    graisse lues dans sa table « name » et « OS/2 » ; un `.woff2`, d'après son nom) ; un PNG à sa signature (l'icône :
+    carrée, 512 px au moins) ; un SVG REFUSÉ, pas nettoyé (`tr_theme_svg_sain`) s'il a un script, un attribut `on…`,
+    `javascript:`, `foreignObject`, un DOCTYPE ou une entité, un `@import`, un `href` ou une `url()` qui ne commence pas
+    par « # », une animation de `href`, ou s'il ne se lit pas comme un SVG. Nommé d'après le fichier, sans écraser.
+  - Les PAGES : `api/theme.php` (GET : la feuille, `text/css`, `private, no-cache` ; `?json` : le thème, le défaut et
+    le nom du client, pour le back office ; POST `enregistrer` / `deposer` : le dirigeant seul, `X-Trooper: 1`),
+    `api/manifest.php`, `api/fichier.php?f=theme/<nom>` ou `polices/<nom>` (les fichiers du client de la session, son
+    type, `nosniff`, `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`, ETag ; tout autre
+    chemin, sans session ou chez un autre client : 404, sans rien créer). Ces trois pages tournent SANS session
+    (`TR_THEME_SANS_SESSION`, `_amorce.php`) : sans session, ou d'un client suspendu, le thème Trooper (l'écran de
+    connexion). L'accès support les lit et n'écrit rien (ses POST : 403).
+  - L'ÉCRAN : `index.html` charge `api/theme.php` après `app.css` et `api/manifest.php` (avec le cookie,
+    `crossorigin="use-credentials"`) ; à l'entrée, la page relit la feuille (`theme(true)` d'`app.js`) et prend le nom,
+    le logo et l'icône du thème. Le back office (`admin/index.html`) charge la feuille après `admin.css` ; son en-tête :
+    le logo, sinon une tuile à l'initiale, et le nom de l'appli. `app.css` et `admin.css` ne lisent que ces variables
+    (et ce qu'elles en dérivent par `color-mix`) ; `graphique.js` lit `--chart-1` à `--chart-5` à chaque dessin. La
+    console de l'exploitant garde son propre écran. Le titre de l'appli (en-tête, `<title>`, manifeste) est `nom_app` ;
+    Troop garde son nom dans ses phrases.
+  - Les FORMES (T6-1) : 8 px aux boutons, champs et onglets, 6 à 8 px aux bascules et aux cases, ni pilule ni disque,
+    plus de halo derrière le robot. Rien dans `generique/trooper/trooper.css` (M1).
+  - La SECTION « Thème » du back office (groupe Troop du rail ; `TH` d'`admin.js`) : huit couleurs nommées et les
+    cinq des graphiques, les polices déposées dans un tableau puis celle des titres et celle du texte, le logo, le nom,
+    le nom court, l'icône, le fond de l'appli ; un aperçu en direct, un seul « Enregistrer » (« Pas encore
+    enregistré. » tant qu'il ne l'est pas), « Revenir au thème Trooper ».
+  - Test : `php tests/theme.php` (port 18968 ; le brief, le défaut, la forme, le réglage abîmé, les pages, les dépôts et
+    17 SVG piégés, l'enregistrement, `fichier.php` et 21 chemins refusés, l'accès support, l'écran).
 - **Le back office** (29/11/2026, Sam : « un vrai back office complet et super paramétrable, avec les humeurs, les
   danses… ») : `/admin/` (`public/admin/`, API `api/admin.php`), au PDG seul et TOUJOURS avec une session (son code
   SMS). Sections : Accès (téléphones des PDG, matrice fonctions × profils, budget par profil), Personnes (tiroir : profil, magasins, fonctions
@@ -1045,11 +1095,11 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   l'ouverture et pas quand une question était en cours) : à l'ouverture toujours, et la page revérifie toutes les
   5 minutes : il danse dès que l'objectif est atteint, une fois par jour (`localStorage` `troop.danse`).
 - **Les graphiques au design system, fins** (29/11/2026, Sam : « les graphiques gardés via le design system », « le plus
-  fin possible », « par exemple le trafic du magasin de Halle sur les 5 dernières semaines ») : les couleurs de
-  `docs/DESIGN_SYSTEM.md` — chaque série peut avoir un rôle (`realise` --chart-real #B03048, `precedent` --chart-prev
-  #EBD3D8 en barres / --muted en courbe pointillée, `objectif` --chart-goal #1B6FA8 pointillé, `reseau` --muted) ; sinon
-  les couleurs d'identification dans l'ordre #B03048, #1B6FA8, #1E8E3E, #6B4FBB, #D6286F (validé ; jamais les couleurs
-  d'état) ; 5 séries au plus ; encres --ink / --muted, filets --line. Traits de 1,5 px, points de 2,5 px, barres de
+  fin possible », « par exemple le trafic du magasin de Halle sur les 5 dernières semaines ») : les couleurs du thème du
+  client (lot 3, Task 6 : `--chart-1` à `--chart-5`, lues à chaque dessin ; le défaut Trooper : #B03048, #1B6FA8,
+  #1E8E3E, #6B4FBB, #D6286F, l'ordre validé ; jamais les couleurs d'état) — chaque série peut avoir un rôle
+  (`realise` la série 1, `precedent` la série 1 pâlie en barres / l'encre douce en courbe pointillée, `objectif` la
+  série 2 pointillée, `reseau` l'encre douce) ; 5 séries au plus ; encres `--color-text` / `--color-text-muted`. Traits de 1,5 px, points de 2,5 px, barres de
   12 px au plus aux bouts de 2 px, texte de 9,5 px ; un nombre par barre seulement pour une série seule. Le trafic d'un
   magasin : `/ventes/semaines?shop=<id>&vue=semaine&n=5` (tickets, et `n1` l'an passé), dit dans `TR_COCKPIT_ROUTES`.
 - **La qualité dans les routes connues** : `/autocontrole/controles`, `/autocontrole/grilles`, `/autocontrole/produits/<id>`,

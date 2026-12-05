@@ -7,11 +7,11 @@ lance des audits avec des sous-agents, et sert d'outil de passation pour le
 futur repreneur. Son caractère et ses algorithmes sont une table que le PDG
 affine (chaque changement est une version, réversible).
 
-Design : le design system de L'Atelier By pour l'interface (Ruby Red #8D1D2C,
-Beige #EAE4DC, Abricot ; Gotham pour le texte, Vank pour les titres — polices
-dans `public/fonts/` : le thème de l'écran, encore dans le code jusqu'au lot 3), et le robot des planches du paquet de design
-(`public/trooper-robot.js`, design v2 : la bouche suit la voix en continu, et `public/motions.css`).
-L'humeur de Troop colore le halo derrière lui.
+Design : le thème de chaque client (lot 3 du socle, Task 6 : ses couleurs, ses polices déposées, son logo, le nom et
+l'icône de son appli, réglés au back office, section « Thème ») posé sur le thème Trooper par défaut (les couleurs de
+`generique/trooper/trooper.css`, les polices du système, le nom « Trooper ») ; aucune police ni couleur d'un client dans
+le dépôt. Le robot des planches du paquet de design (`public/trooper-robot.js`, design v2 : la bouche suit la voix en
+continu, et `public/motions.css`) garde ses couleurs : un thème ne le touche pas.
 
 ## L'écran
 
@@ -49,6 +49,11 @@ L'humeur de Troop colore le halo derrière lui.
   haut). Troop parle toujours français. Le texte français est la clé (`tr_t` / `t`), les traductions sont dans
   `lang/<langue>.php` ; après un texte ajouté : `php bin/textes.php` (il refait `public/lang/*.json` et dit ce qui
   manque).
+- **Le thème** (lot 3) : back office → Troop → Thème. Huit couleurs nommées et les cinq des graphiques, les polices
+  déposées (.otf, .ttf, .woff2, 2 Mo au plus) puis celle des titres et celle du texte, le logo (PNG ou SVG sans script),
+  le nom, le nom court et l'icône de l'appli (PNG carré, 512 px au moins), le fond de son écran de démarrage. Un aperçu
+  en direct, un seul « Enregistrer », « Revenir au thème Trooper ». Sans session (l'écran de connexion), et dans la
+  console de l'exploitant : le thème Trooper.
 
 ## En ligne (consultant_BO)
 
@@ -404,6 +409,7 @@ fichiers.
 | `depots.connus` | `[{"nom": "compte/depot", "prive"}]` | aucun dépôt connu |
 | `erp.url` | l'adresse de l'API de l'ERP (`bin/connexion.php erp` ou `bin/plateforme.php client-reglage`, jamais par la page), pour le protocole TF Buddy (lot 4) | rien d'ici le lot 4 : aucun outil ni la connexion n'appellent l'ERP |
 | `fuseau` | un nom IANA | `fuseau_defaut` du `config.php`, sinon UTC |
+| `theme` | `{"couleurs": {"--accent": "#RRGGBB", …}, "polices": [{"famille", "fichier", "graisse"}], "police_titres", "police_texte", "logo", "nom_app", "nom_court", "icone", "fond_app"}` (seul l'écart au défaut est gardé), fichiers dans `donnees/clients/<client>/theme` ; posé par le back office (section « Thème »), jamais à la main | le thème Trooper (`TR_THEME_DEFAUT`) |
 
 Ce qui est le logiciel du cockpit (contrôles de départ, questions des postes, blocs des rapports, routes connues) reste
 dans le code et ne vaut que pour un client qui a la connexion `cockpit`.
@@ -478,7 +484,10 @@ public/voix.js                         voix (ElevenLabs ou navigateur, bouche sy
                                        ou le téléphone)
 public/trooper-robot.js, motions.css   le robot du design (v2, bouche paramétrique) ; metiers/, danses/ : les postes,
                                        les danses
-public/manifest.webmanifest, sw.js, troop-*.png   la PWA (manifeste, service worker, icônes)
+public/sw.js, troop-*.png              la PWA (service worker ; icônes de Trooper : la tête du robot sur lilas) ; son
+                                       manifeste est celui du thème (api/manifest.php)
+public/api/theme.php, manifest.php,    le thème du client (src/theme.php) : sa feuille (variables CSS, @font-face), son
+public/api/fichier.php                 manifeste, ses fichiers (theme/, polices/ du client de la session ; 404 sinon)
 public/i18n.js, public/lang/*.json     les langues de l'écran : t(), le dictionnaire de la langue (produit par
                                        bin/textes.php, commité)
 lang/pl.php, en.php, nl.php            les dictionnaires (texte français => traduction)

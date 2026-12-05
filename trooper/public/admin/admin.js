@@ -42,14 +42,13 @@
   }
   // Les textes de la page elle-même (admin/index.html, écrite en français), posés dans la langue chargée (Task 5).
   function textesPage() {
-    document.title = t('Troop · Back office');
-    $('.marque span').textContent = t('Back office');
+    entete();
     $('#menu').setAttribute('aria-label', t('Sections'));
     $('#bande-postes').setAttribute('aria-label', t('Les postes'));
     const g = document.querySelectorAll('#menu .groupe');
     [t('Qui'), t('Les postes'), 'Troop', t('Suivi')].forEach((x, i) => { if (g[i]) g[i].textContent = x; });
     const b = { acces: t('Accès'), personnes: t('Personnes'), budget: t('Budget'), postes: t('Tous les postes'), rapports: t('Tous les rapports'),
-      humeurs: t('Humeurs'), danses: t('Danses'), activite: t('Activité') };
+      humeurs: t('Humeurs'), danses: t('Danses'), theme: t('Thème'), activite: t('Activité') };
     Object.entries(b).forEach(([k, x]) => { const e = $(`#menu [data-s="${k}"]`); if (e) e.textContent = x; });
     $('#menu .rail-lien').textContent = t('Réglages de Troop ›');
     $('#menu .retour-troop').textContent = t('‹ Retour à Troop');
@@ -175,6 +174,165 @@
     },
   };
 
+  SECTIONS.theme = () => TH.page();
+
+  // --- le thème du client (lot 3, Task 6 : ../api/theme.php, src/theme.php ; maquette bo-theme validée le 04/12/2026) :
+  // ses couleurs, ses polices déposées, son logo, le nom et l'icône de son appli. Un brouillon, un aperçu en direct, un
+  // seul « Enregistrer » ; enregistré, la feuille de la page et l'en-tête suivent. Les fichiers déposés sont vérifiés
+  // par le serveur (police, PNG, SVG sans script) ; ceux que le thème enregistré ne nomme plus y sont retirés.
+  const TH = {
+    lu: null, defaut: null, client: '', brouillon: null, chargees: new Set(),
+    copie: o => JSON.parse(JSON.stringify(o)),
+    url: f => '../api/fichier.php?f=theme/' + encodeURIComponent(f),
+    couleurs: () => [['--accent', t('Principale'), t('boutons principaux')], ['--color-text', t('Encre'), t('textes et titres')],
+      ['--color-text-muted', t('Encre douce'), t('textes secondaires')], ['--color-bg', t('Fond'), t('fond des pages')],
+      ['--color-surface', t('Cartes'), t('cartes et feuilles')], ['--color-border', t('Filets'), t('traits et bordures')],
+      ['--ok', t('Réussite'), t('ce qui va bien')], ['--alerte', t('Alerte'), t('ce qui ne va pas')]],
+    val: k => k === 'fond_app' ? TH.brouillon.fond_app : TH.brouillon.couleurs[k],
+    poser: (k, v) => { if (k === 'fond_app') TH.brouillon.fond_app = v; else TH.brouillon.couleurs[k] = v; },
+    modifie: () => JSON.stringify(TH.brouillon) !== JSON.stringify(TH.lu),
+    // le texte sur la couleur principale : l'encre ou le blanc, celui qui se lit le mieux (comme src/theme.php)
+    lum: c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+      .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0),
+    contraste: (a, b) => { const x = TH.lum(a), y = TH.lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); },
+    vars(b) {
+      const c = b.couleurs, sur = TH.contraste(c['--accent'], c['--color-text']) >= TH.contraste(c['--accent'], '#FFFFFF') ? c['--color-text'] : '#FFFFFF';
+      const pile = f => (f ? `'${f}',` : '') + 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+      return Object.entries(c).map(([k, v]) => `${k}:${v}`).concat([`--sur-accent:${sur}`, `--font-display:${pile(b.police_titres)}`, `--font-ui:${pile(b.police_texte)}`]).join(';');
+    },
+    // les polices déposées, pour l'aperçu (celles du thème enregistré sont aussi dans la feuille de la page)
+    polices(b) {
+      b.polices.forEach(p => {
+        const k = p.famille + '|' + p.fichier; if (TH.chargees.has(k) || !window.FontFace) return;
+        TH.chargees.add(k);
+        try { const f = new FontFace(p.famille, `url("${TH.url(p.fichier)}")`, { weight: p.graisse }); document.fonts.add(f); f.load().catch(() => {}); } catch (e) { /* l'aperçu garde la police du système */ }
+      });
+    },
+    page() {
+      const b = TH.brouillon;
+      if (!b) return `<div class="alerte">${esc(t('Le thème ne se lit pas pour le moment.'))}</div>`;
+      const familles = [...new Set(b.polices.map(p => p.famille))];
+      const nuance = (k, nom) => `<input type="color" class="th-nuance" data-nuance="${k}" value="${esc(TH.val(k).toLowerCase())}" aria-label="${esc(nom)}">`;
+      const ligne = (k, nom, aide) => `<div class="th-couleur">${nuance(k, nom)}<span>${esc(nom)} <span class="doux">${esc(aide)}</span></span>`
+        + `<input type="text" class="th-hex" data-hex="${k}" value="${esc(TH.val(k))}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${esc(nom)}"></div>`;
+      const choix = (k, nom) => `<label class="champ">${esc(nom)}<select data-role="${k}"><option value="">${esc(t('Police du système'))}</option>`
+        + familles.map(f => `<option value="${esc(f)}" ${f === b[k] ? 'selected' : ''}>${esc(f)}</option>`).join('') + '</select></label>';
+      const deposer = (genre, accept, nom) => `<label class="btn th-deposer">${esc(nom)}<input type="file" data-deposer="${genre}" accept="${accept}" hidden></label>`;
+      const retirer = k => `<button class="retirer" data-retirer="${k}" aria-label="${esc(t('Retirer'))}">✕</button>`;
+      const robot = window.TrooperRobot ? TrooperRobot.svg('content') : '<img src="../troop-192.png" alt="">';
+      return `<div class="th"><div class="th-tete"><h1>${esc(t('Thème'))}</h1><button class="lien" id="th-defaut">${esc(t('Revenir au thème Trooper'))}</button></div>
+        <p class="doux">${esc(t("L'appli et le back office de %s.", TH.client))}</p>
+        <div class="th-colonnes"><div>
+          <div class="carte"><h2>${esc(t('Couleurs'))}</h2>${TH.couleurs().map(([k, n, a]) => ligne(k, n, a)).join('')}
+            <div class="th-couleur"><span></span><span>${esc(t('Graphiques'))} <span class="doux">${esc(t('séries 1 à 5'))}</span></span>
+              <span class="th-series">${[1, 2, 3, 4, 5].map(i => nuance('--chart-' + i, t('Graphiques, série %d', i))).join('')}</span></div></div>
+          <div class="carte"><h2>${esc(t('Polices'))}</h2>
+            ${b.polices.length ? `<table class="grille th-polices"><thead><tr><th>${esc(t('Famille'))}</th><th>${esc(t('Fichier'))}</th><th>${esc(t('Graisse'))}</th><th></th></tr></thead><tbody>`
+              + b.polices.map((p, i) => `<tr><td>${esc(p.famille)}</td><td class="mono">${esc(p.fichier)}</td><td>${esc(p.graisse)}</td><td class="c"><button class="retirer" data-police-x="${i}" aria-label="${esc(t('Retirer'))}">✕</button></td></tr>`).join('')
+              + '</tbody></table>' : `<p class="doux">${esc(t('Aucune : celles du système.'))}</p>`}
+            <div class="th-deux">${choix('police_titres', t('Titres'))}${choix('police_texte', t('Texte'))}</div>
+            <div class="th-fichier">${deposer('police', '.otf,.ttf,.woff2', t('Déposer une police'))}<span class="doux">${esc(t('.otf, .ttf ou .woff2, 2 Mo au plus'))}</span></div></div>
+          <div class="carte"><h2>${esc(t('Logo'))}</h2><div class="th-fichier"><span class="th-vignette">${b.logo ? `<img src="${TH.url(b.logo)}" alt="">` : robot}</span>
+            <span class="doux th-plein">${esc(b.logo || t('Aucun : celui de Trooper.'))}</span>${b.logo ? retirer('logo') : ''}${deposer('logo', '.png,.svg', t('Déposer'))}<span class="doux">${esc(t('PNG ou SVG'))}</span></div></div>
+          <div class="carte"><h2>${esc(t("L'appli"))}</h2>
+            <div class="th-deux"><label class="champ">${esc(t('Nom'))}<input type="text" data-nom="nom_app" maxlength="40" value="${esc(b.nom_app)}"></label>
+              <label class="champ"><span>${esc(t('Nom court'))} <span class="doux">${esc(t("sous l'icône"))}</span></span><input type="text" data-nom="nom_court" maxlength="20" value="${esc(b.nom_court)}" placeholder="${esc(b.nom_app)}"></label></div>
+            <div class="th-fichier th-icone"><span class="th-vignette"><img src="${b.icone ? TH.url(b.icone) : '../troop-192.png'}" alt=""></span>
+              <span class="th-plein"><b>${esc(t('Icône'))}</b><br><span class="doux">${esc(b.icone || t('PNG carré, 512 px'))}</span></span>${b.icone ? retirer('icone') : ''}${deposer('icone', '.png', t('Déposer'))}</div>
+            ${ligne('fond_app', t("Fond de l'appli"), t('écran de démarrage'))}</div>
+          <div class="th-pied"><span class="doux" id="th-etat">${TH.modifie() ? esc(t('Pas encore enregistré.')) : ''}</span>
+            <button class="btn primaire grand" id="th-ok" ${TH.modifie() ? '' : 'disabled'}>${esc(t('Enregistrer'))}</button></div>
+        </div><aside class="th-apercu"><div class="carte"><h2>${esc(t('Aperçu'))}</h2>${TH.apercu()}</div></aside></div></div>`;
+    },
+    apercu() {
+      const b = TH.brouillon, nom = b.nom_app || 'Trooper', robot = window.TrooperRobot ? TrooperRobot.svg('content') : '';
+      return `<div id="th-apercu" style="${esc(TH.vars(b))}"><div class="mini-appli">
+          <div class="top"><span class="logo">${b.logo ? `<img src="${TH.url(b.logo)}" alt="">` : ''}<span>${esc(nom)}</span></span><span class="etat">${esc(S && S.moi ? S.moi.nom : '')}</span></div>
+          <div class="tabs"><span class="on">Trooper</span><span>${esc(t('Questions'))}</span></div>
+          <div class="mini-corps">${robot}<span class="btn primaire">${esc(t('Recevoir un code'))}</span></div></div>
+        <div class="icone-ecran"><span class="ic"><img src="${b.icone ? TH.url(b.icone) : '../troop-192.png'}" alt=""></span><span>${esc(b.nom_court || nom)}</span></div></div>`;
+    },
+    rafraichir() {
+      const a = $('#th-apercu'); if (a) a.outerHTML = TH.apercu();
+      const m = TH.modifie(), e = $('#th-etat'), ok = $('#th-ok');
+      if (e) e.textContent = m ? t('Pas encore enregistré.') : '';
+      if (ok) ok.disabled = !m;
+    },
+    brancher() {
+      const c = $('#corps'), b = TH.brouillon; if (!b) return;
+      TH.polices(b);
+      c.querySelectorAll('[data-nuance]').forEach(x => { x.oninput = () => {
+        const v = x.value.toUpperCase(), h = c.querySelector(`[data-hex="${x.dataset.nuance}"]`);
+        TH.poser(x.dataset.nuance, v); if (h) { h.value = v; h.classList.remove('faux'); } TH.rafraichir();
+      }; });
+      c.querySelectorAll('[data-hex]').forEach(x => {
+        x.oninput = () => {
+          const v = x.value.trim(), bon = /^#[0-9A-Fa-f]{6}$/.test(v);
+          x.classList.toggle('faux', !bon); if (!bon) return;
+          TH.poser(x.dataset.hex, v.toUpperCase()); c.querySelector(`[data-nuance="${x.dataset.hex}"]`).value = v.toLowerCase(); TH.rafraichir();
+        };
+        x.onblur = () => { x.value = TH.val(x.dataset.hex); x.classList.remove('faux'); };
+      });
+      c.querySelectorAll('[data-role]').forEach(x => { x.onchange = () => { b[x.dataset.role] = x.value; TH.rafraichir(); }; });
+      c.querySelectorAll('[data-nom]').forEach(x => { x.oninput = () => { b[x.dataset.nom] = x.value.trim(); TH.rafraichir(); }; });
+      c.querySelectorAll('[data-police-x]').forEach(x => { x.onclick = () => {
+        b.polices.splice(+x.dataset.policeX, 1);
+        const f = b.polices.map(p => p.famille); ['police_titres', 'police_texte'].forEach(k => { if (!f.includes(b[k])) b[k] = ''; });
+        rendre();
+      }; });
+      c.querySelectorAll('[data-retirer]').forEach(x => { x.onclick = () => { b[x.dataset.retirer] = ''; rendre(); }; });
+      c.querySelectorAll('[data-deposer]').forEach(x => { x.onchange = () => TH.deposer(x); });
+      $('#th-defaut').onclick = () => { TH.brouillon = TH.copie(TH.defaut); rendre(); };
+      $('#th-ok').onclick = () => TH.enregistrer();
+    },
+    async deposer(x) {
+      const f = x.files && x.files[0], genre = x.dataset.deposer; x.value = '';
+      if (!f) return;
+      if (f.size > 2 * 1024 * 1024) { toast(t('fichier trop lourd : 2 Mo au plus')); return; }
+      try {
+        const donnees = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ko(new Error(t('fichier illisible'))); r.readAsDataURL(f); });
+        const j = await TH.api({ op: 'deposer', genre, nom: f.name, donnees });
+        if (genre === 'police') TH.brouillon.polices.push({ famille: j.famille, fichier: j.fichier, graisse: j.graisse });
+        else TH.brouillon[genre] = j.fichier;
+        rendre();
+      } catch (e) { if (e.message !== 'connexion') toast(e.message); }
+    },
+    async enregistrer() {
+      const ok = $('#th-ok'); ok.disabled = true;
+      try {
+        const j = await TH.api({ op: 'enregistrer', theme: TH.brouillon });
+        TH.lu = j.theme; TH.brouillon = TH.copie(j.theme);
+        TH.feuille(); entete(); toast(t('Thème enregistré.')); rendre();
+      } catch (e) { ok.disabled = false; if (e.message !== 'connexion') toast(e.message); }
+    },
+    // la feuille du thème de la page, relue (le thème enregistré) ; l'ancienne part quand la nouvelle est là
+    feuille() {
+      const ancienne = $('#feuille-theme'), neuve = ancienne.cloneNode();
+      neuve.href = '../api/theme.php?relu=' + Date.now();
+      neuve.onload = () => ancienne.parentNode && ancienne.parentNode.removeChild(ancienne);
+      ancienne.after(neuve);
+    },
+    async charger() {
+      try { const j = await TH.api(); TH.lu = j.theme; TH.defaut = j.defaut; TH.client = j.client || ''; TH.brouillon = TH.copie(j.theme); }
+      catch (e) { /* l'en-tête garde le nom de Trooper ; la section le dit */ }
+    },
+    async api(corps) {
+      const o = corps ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trooper': '1' }, body: JSON.stringify(corps) } : { headers: { Accept: 'application/json' } };
+      const r = await fetch('../api/theme.php' + (corps ? '' : '?json'), o);
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 401) { connexion(); throw new Error('connexion'); }
+      if (!r.ok) throw new Error(j.erreur || 'HTTP ' + r.status);
+      return j;
+    },
+  };
+  // L'en-tête et le titre de la page : le logo du thème (sinon une tuile à l'initiale du nom), le nom de l'appli.
+  function entete() {
+    const th = TH.lu || {}, nom = th.nom_app || 'Trooper';
+    $('.marque').innerHTML = (th.logo ? `<img src="${TH.url(th.logo)}" alt="">` : `<span class="tuile-t" aria-hidden="true">${esc([...nom][0].toUpperCase())}</span>`)
+      + `<b>${esc(nom)}</b><span>${esc(t('Back office'))}</span>`;
+    document.title = t('%s · Back office', nom);
+    document.querySelectorAll('link[rel="icon"]').forEach(l => { l.href = th.icone ? TH.url(th.icone) : '../troop-32.png'; });
+  }
 
   // --- les morceaux d'un poste, partagés par sa page et les vues d'ensemble (Postes, Rapports)
   const JOURS = () => ['', t('lundi'), t('mardi'), t('mercredi'), t('jeudi'), t('vendredi'), t('samedi'), t('dimanche')];
@@ -763,7 +921,7 @@
     },
     formation(p, f) {
       const C = S.fiche_champs;
-      return `${f.propositions.length ? `<div class="carte" style="box-shadow:0 0 0 2px var(--rubis)"><h2>${esc(t('À valider (%d)', f.propositions.length))}</h2>${f.propositions.map(x => `<div class="prop" data-prop="${x.id}">
+      return `${f.propositions.length ? `<div class="carte" style="box-shadow:0 0 0 2px var(--marque)"><h2>${esc(t('À valider (%d)', f.propositions.length))}</h2>${f.propositions.map(x => `<div class="prop" data-prop="${x.id}">
           <small class="aide">${esc([x.genre === 'fiche' ? t('Fiche · %s', C[x.champ] || x.champ) : t('Leçon'), t('proposée par %s', SOURCES()[x.source] || x.source), quand(x.cree)].concat(x.raison ? [x.raison] : []).join(' · '))}</small>
           <textarea data-t style="min-height:${x.genre === 'fiche' ? 120 : 52}px;margin-top:4px">${esc(x.texte)}</textarea>
           <div class="ligne" style="margin-top:6px"><span class="esp"></span><button class="btn petit" data-refuser="${x.id}">${esc(t('Refuser'))}</button><button class="btn petit fonce" data-valider="${x.id}">${esc(t('Valider'))}</button></div></div>`).join('')}</div>` : ''}
@@ -884,6 +1042,7 @@
   // --- les gestes de chaque section
   function brancher() {
     const c = $('#corps'), pid = posteId();
+    if (section === 'theme') TH.brancher();
     if (section === 'acces') {
       $('#pdg-ok').onclick = () => enregistrer({ op: 'pdg', telephones: $('#pdg-tel').value });
       const profils = () => { const o = {}; ['consultant', 'franchise'].forEach(p => { o[p] = { fonctions: [...c.querySelectorAll(`[data-pf="${p}"]:checked`)].map(x => x.dataset.f), budget: c.querySelector(`[data-budget="${p}"]`).value || '0' }; }); return o; };
@@ -989,12 +1148,13 @@
           <span class="av"><img src="${h ? M.humeur(p, h) : '../' + esc(p.portrait)}" alt=""><span class="doux ${h ? 'h' + h : ''}">${esc(h ? J.pct(m.score) : p.actif ? t('à mesurer') : t('inactif'))}</span></span><b>${esc(p.nom)}</b>
           ${att(p.id) ? `<span class="pastille">${att(p.id)}</span>` : ''}</button>`; }).join('');
     { const on = $('#bande-postes .bp.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    $('#bande-postes').hidden = section === 'theme';
     $('#menu [data-s="postes"]').textContent = t('Tous les postes') + (tout ? ` (${tout})` : '');
     $('#menu').hidden = false;
     const html = posteId() ? pagePoste(posteId()) : (SECTIONS[section] || SECTIONS.acces)();
     document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('on', b.dataset.s === section));
     $('#corps').innerHTML = html;
-    $('#qui').innerHTML = S.moi ? `${esc(S.moi.nom)} · ${esc(S.moi.profil_nom)}${S.moi.session ? ` <button class="btn petit" id="sortir">${esc(t('Se déconnecter'))}</button>` : ''}` : '';
+    $('#qui').innerHTML = S.moi ? `<span class="qui-nom">${esc(S.moi.nom)} · ${esc(S.moi.profil_nom)}</span>${S.moi.session ? ` <button class="btn petit" id="sortir">${esc(t('Se déconnecter'))}</button>` : ''}` : '';
     const s = $('#sortir'); if (s) s.onclick = async () => { await fetch('../api/connexion.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trooper': '1' }, body: '{"op":"deconnexion"}' }); location.reload(); };
     brancher();
   }
@@ -1002,6 +1162,7 @@
   // la langue de la personne (celle de l'appli : GET ../api/connexion.php la dit, connectée ou non) avant le premier écran
   async function charger() {
     try { const r = await fetch('../api/connexion.php', { headers: { Accept: 'application/json' } }); await I18n.charger((await r.json()).langue); } catch (e) { /* le français */ }
+    await TH.charger();
     textesPage();
     try { S = await api(); rendre(); } catch (e) { if (!['connexion', 'refusé'].includes(e.message)) $('#corps').innerHTML = `<div class="alerte">${esc(e.message)}</div>`; }
   }

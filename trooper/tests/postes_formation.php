@@ -108,8 +108,10 @@ $g = tr_graphique_valider(['type' => 'courbe', 'titre' => 'Trafic de Halle', 'et
 ok('le rôle d\'une série est gardé (réalisé, précédent) ; un rôle inconnu est vidé', array_column($g['series'], 'role') === ['realise', 'precedent', '']);
 ok('5 séries au plus', (function () { try { tr_graphique_valider(['type' => 'barres', 'etiquettes' => ['a'], 'series' => array_fill(0, 6, ['nom' => 'x', 'valeurs' => [1]])]); return false; } catch (InvalidArgumentException $e) { return true; } })());
 $js = (string) file_get_contents(dirname(__DIR__) . '/public/graphique.js');
-ok('graphique.js : les couleurs du design system (réalisé #B03048, objectif #1B6FA8, précédent #EBD3D8) et des traits fins', str_contains($js, "realise: '#B03048'") && str_contains($js, "objectif: '#1B6FA8'")
-    && str_contains($js, "precedent: '#EBD3D8'") && str_contains($js, 'stroke-width="1.5"') && !str_contains($js, '#3D5AFE'));
+// lot 3, Task 6 : les séries au thème du client (--chart-1 à 5, lues dans la page), le défaut Trooper sinon.
+ok('graphique.js : les couleurs du thème (--chart-1 à 5 ; réalisé la série 1, objectif la série 2, précédent la 1 pâlie) et des traits fins',
+    str_contains($js, "const DEFAUT = ['#B03048', '#1B6FA8', '#1E8E3E', '#6B4FBB', '#D6286F'];") && str_contains($js, "variable('--chart-' + (i + 1), d)")
+    && str_contains($js, 'realise: c[0], precedent: pali(c[0], 0.22), objectif: c[1]') && str_contains($js, 'stroke-width="1.5"') && !str_contains($js, '#3D5AFE'));
 ok('Troop sait où lire le trafic d\'un magasin par semaine', str_contains(TR_COCKPIT_ROUTES, '/ventes/semaines?shop=<id>&vue=semaine'));
 
 echo "Ce qu'il sait faire : un tableau par poste\n";

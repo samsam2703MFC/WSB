@@ -1,19 +1,32 @@
 // Troop — les graphiques sous la réponse (29/11/2026, Sam : « est-ce que Troop est capable de rendre des graphiques ? »).
 // Claude appelle l'outil `graphique` (src/outils.php, tr_graphique_valider) ; l'action `graphique` arrive avec la question
-// et se dessine ici, en SVG. Méthode : une seule échelle ; couleurs dans un ordre fixe (palette validée : bleu Trooper,
-// rubis, aqua, ambre, violet, vert — l'ambre est sous 3:1, d'où la légende, les étiquettes et le tableau toujours là) ;
+// et se dessine ici, en SVG. Méthode : une seule échelle ; couleurs dans un ordre fixe, celles du thème (plus bas ; la
+// légende, les étiquettes et le tableau toujours là, une couleur seule ne porte pas l'information) ;
 // le plus fin possible (Sam, 29/11/2026) : traits de 1,5 px, points de 2,5 px, barres de 12 px au plus aux bouts arrondis de 2 px,
 // 2 px de blanc entre elles, texte de 9,5 px, grille en filet ; une bulle au survol.
 (function () {
   'use strict';
-  // Le design system du thème (docs/DESIGN_SYSTEM.md §3 ; Sam : « les graphiques gardés via le design system ») :
-  // les séries prennent les couleurs d'identification, dans cet ordre (validé : CVD et vision normale, contraste 3:1) —
-  // --chart-real, --chart-goal, Google, Newsletter, Instagram ; jamais les couleurs d'état (vert, or, rouge d'arrêt).
-  const COULEURS = ['#B03048', '#1B6FA8', '#1E8E3E', '#6B4FBB', '#D6286F'];
-  // Une série qui a un rôle prend la couleur de son rôle : réalisé, période précédente (barres) / réseau (courbes), objectif.
-  const ROLES = { realise: '#B03048', precedent: '#EBD3D8', objectif: '#1B6FA8', reseau: '#7a736a' };
-  const PRECEDENT_LIGNE = '#7a736a';   // la période précédente en courbe : --muted (le rose pâle ne se lit pas en trait)
-  const couleur = (g, j, ligne) => { const r = (g.series[j] || {}).role; if (r === 'precedent' && ligne) return PRECEDENT_LIGNE; return ROLES[r] || COULEURS[j % COULEURS.length]; };
+  // Les couleurs viennent du thème du client (lot 3 du socle, Task 6 : api/theme.php, src/theme.php) : les séries
+  // prennent --chart-1 à --chart-5, dans cet ordre (le défaut Trooper : la palette validée, CVD et vision normale,
+  // contraste 3:1) ; jamais les couleurs d'état (vert, or, rouge d'arrêt). Lues à chaque dessin : le thème peut changer
+  // (le back office l'enregistre et la feuille se recharge). Une valeur absente ou qui n'est pas #RRGGBB : celle du défaut.
+  const DEFAUT = ['#B03048', '#1B6FA8', '#1E8E3E', '#6B4FBB', '#D6286F'];
+  const variable = (nom, defaut) => {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(nom).trim();
+    return /^#[0-9A-Fa-f]{6}$/.test(v) ? v : defaut;
+  };
+  const palette = () => DEFAUT.map((d, i) => variable('--chart-' + (i + 1), d));
+  // Une série qui a un rôle prend la couleur de son rôle : réalisé (série 1), période précédente (la série 1, pâlie, en
+  // barres ; l'encre douce en courbe : le pâle ne se lit pas en trait), objectif (série 2), réseau (l'encre douce).
+  // #RRGGBB mêlé de blanc : p (0 à 1) de la couleur (un attribut SVG ne lit ni var() ni toujours color-mix()).
+  const pali = (c, p) => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * p + 255 * (1 - p)).toString(16).padStart(2, '0')).join('');
+  const roles = (c) => {
+    const doux = variable('--color-text-muted', '#4A4F86');
+    return { realise: c[0], precedent: pali(c[0], 0.22), objectif: c[1], reseau: doux, precedentLigne: doux };
+  };
+  let COULEURS = palette(), ROLES = roles(COULEURS), FOND = '#FFFFFF';
+  const relire = () => { COULEURS = palette(); ROLES = roles(COULEURS); FOND = variable('--color-surface', '#FFFFFF'); };
+  const couleur = (g, j, ligne) => { const r = (g.series[j] || {}).role; if (r === 'precedent' && ligne) return ROLES.precedentLigne; return (r && r !== 'precedentLigne' && ROLES[r]) || COULEURS[j % COULEURS.length]; };
   const tirets = (g, j) => ['objectif', 'precedent', 'reseau'].includes((g.series[j] || {}).role) ? ' stroke-dasharray="5 4"' : '';
   const L = 340, H = 190, M = { h: 12, d: 8, b: 26, g: 40 };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -111,7 +124,7 @@
       const c = couleur(g, j, true);
       if (aire && g.series.length === 1) s += `<path d="M${x(0)},${y(Math.max(ech.a, 0))}L${pts.join('L')}L${x(n - 1)},${y(Math.max(ech.a, 0))}Z" fill="${c}" opacity=".16"/>`;
       s += `<polyline points="${pts.join(' ')}" fill="none" stroke="${c}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"${tirets(g, j)}/>`;
-      if (n <= 14 && !tirets(g, j)) se.valeurs.forEach((v, i) => { s += `<circle cx="${x(i)}" cy="${y(v)}" r="2.5" fill="${c}" stroke="#fff" stroke-width="1.5"/>`; });
+      if (n <= 14 && !tirets(g, j)) se.valeurs.forEach((v, i) => { s += `<circle cx="${x(i)}" cy="${y(v)}" r="2.5" fill="${c}" stroke="${FOND}" stroke-width="1.5"/>`; });
       // Le nom au bout de la ligne quand il y a peu de séries (étiquette directe).
       if (g.series.length > 1 && g.series.length <= 4) s += `<text x="${x(n - 1) - 2}" y="${y(se.valeurs[n - 1]) - 8}" class="gr-val" text-anchor="end">${esc(se.nom.slice(0, 14))}</text>`;
     });
@@ -127,7 +140,7 @@
     v.forEach((x, i) => {
       const b = a + 2 * Math.PI * x / tot, grand = b - a > Math.PI ? 1 : 0;
       const p = (ang, rr) => `${(cx + rr * Math.cos(ang)).toFixed(2)},${(cy + rr * Math.sin(ang)).toFixed(2)}`;
-      if (x > 0) s += `<path d="M${p(a, R)}A${R},${R} 0 ${grand} 1 ${p(b, R)}L${p(b, r)}A${r},${r} 0 ${grand} 0 ${p(a, r)}Z" fill="${COULEURS[i % COULEURS.length]}" stroke="#fff" stroke-width="2" data-i="${i}"/>`;
+      if (x > 0) s += `<path d="M${p(a, R)}A${R},${R} 0 ${grand} 1 ${p(b, R)}L${p(b, r)}A${r},${r} 0 ${grand} 0 ${p(a, r)}Z" fill="${COULEURS[i % COULEURS.length]}" stroke="${FOND}" stroke-width="2" data-i="${i}"/>`;
       if (x / tot >= 0.06) { const m = (a + b) / 2; s += `<text x="${cx + (R + 16) * Math.cos(m)}" y="${cy + (R + 16) * Math.sin(m) + 4}" class="gr-val" text-anchor="middle">${esc(t('%d %%', Math.round(100 * x / tot)))}</text>`; }
       a = b;
     });
@@ -137,6 +150,7 @@
   function carte(a) {
     const g = a.graphique || {};
     if (!g.series || !g.etiquettes) return '';
+    relire();
     const corps = g.type === 'camembert' ? camembert(g) : g.type === 'courbe' || g.type === 'aire' ? courbes(g, g.type === 'aire') : barres(g, g.type === 'barres_empilees');
     const titreUnite = g.unite ? ` <small>(${esc(g.unite)})</small>` : '';
     return `<div class="carte detail gr" data-graphique="${a.id}"><b>${esc(g.titre || t('Graphique'))}${titreUnite}</b>${legende(g)}
@@ -169,5 +183,5 @@
     });
   }
 
-  window.TroopGraphique = { carte, brancher, COULEURS };
+  window.TroopGraphique = { carte, brancher, couleurs: palette };
 })();

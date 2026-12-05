@@ -57,7 +57,29 @@
   }
   function cxEntre(retour) {
     if (retour) { try { const u = new URL(retour, location.href); if (u.origin === location.origin) return location.assign(u.href); } catch (e) {} }
-    $('#connexion').hidden = true; humeur('salut'); demarrer();
+    $('#connexion').hidden = true; humeur('salut'); theme(true); demarrer();
+  }
+  /* Le thème du client (lot 3, Task 6 : api/theme.php, src/theme.php) : la feuille de ses couleurs et de ses polices
+     (chargée par index.html), le nom de son appli (l'en-tête, le titre, l'écran d'accueil du téléphone) et son logo.
+     Sans session : le thème Trooper. À l'entrée, la feuille est relue : sur l'écran de connexion, c'était celle de
+     Trooper. Troop garde son nom dans ce qu'il dit. */
+  async function theme(relireFeuille) {
+    let th = null;
+    try { th = (await (await fetch('api/theme.php?json', { headers: { Accept: 'application/json' } })).json()).theme; } catch (e) { return; }
+    if (!th) return;
+    const nom = th.nom_app || 'Trooper';
+    document.title = nom;
+    $$('meta[name="apple-mobile-web-app-title"], meta[name="application-name"]').forEach(m => { m.content = th.nom_court || nom; });
+    const couleur = $('meta[name="theme-color"]'); if (couleur && th.couleurs) couleur.content = th.couleurs['--color-bg'];
+    $('#nom-app').innerHTML = (th.logo ? `<img src="api/fichier.php?f=theme/${encodeURIComponent(th.logo)}" alt="">` : '') + `<span>${esc(nom)}</span>`;
+    // l'icône de son appli : celle de l'onglet et de l'écran d'accueil de l'iPhone (le manifeste a la sienne)
+    if (th.icone) $$('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(l => { l.href = 'api/fichier.php?f=theme/' + encodeURIComponent(th.icone); });
+    if (relireFeuille) {
+      const ancienne = $('#feuille-theme'), neuve = ancienne.cloneNode();
+      neuve.href = 'api/theme.php?relu=' + Date.now();
+      neuve.onload = () => ancienne.parentNode && ancienne.parentNode.removeChild(ancienne);
+      ancienne.after(neuve);
+    }
   }
   function cxOccupe(form, oui) { const b = $('button[type=submit]', form); if (b) b.disabled = oui; }
   // La langue d'avant la connexion (le serveur la dit : le cookie, sinon le navigateur), chargée avant le premier écran.
@@ -146,7 +168,6 @@
 
   /* ---------------------------------------------------------------- Robot */
   function humeurConnue(h) { return R() && R().byId[h] ? h : 'content'; }
-  function ton(h) { const e = R().byId[humeurConnue(h)]; return R().TONES[e.tone] || R().TONES.calme; }
   function dessiner() {
     if (!R()) return;
     const box = $('#robot > div');
@@ -167,11 +188,9 @@
     const mini = $('#mini');
     if (!mini.hidden) mini.innerHTML = R().svg(humeurConnue(S.humeur), { size: 40 });
   }
+  // L'humeur change le robot seulement : les couleurs de la page sont celles du thème du client (api/theme.php).
   function humeur(h) {
     S.humeur = humeurConnue(h);
-    const t = ton(S.humeur);
-    document.body.style.setProperty('--scene', t.bg);
-    document.body.style.setProperty('--accent', t.accent);
     dessiner();
   }
   // Clignement toutes les ≈ 3,4 s ; veille après 2 min, dodo après 15 min.
@@ -277,11 +296,11 @@
   }
   // la vignette de l'humeur du jour : une petite jauge ronde (le score sur 150 %, à la couleur de l'humeur), le score au centre
   function vignette(a) {
-    if (!a.humeur) return `<span class="jour vide"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="#ECE6DE" stroke-width="5"/><text x="25" y="29.5" text-anchor="middle" font-size="12" fill="#A0968A">–</text></svg><span><span class="hum">${esc(t('pas encore mesuré'))}</span><small>${esc(t("aujourd'hui"))}</small></span></span>`;
+    if (!a.humeur) return `<span class="jour vide"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" style="stroke:var(--color-border)" stroke-width="5"/><text x="25" y="29.5" text-anchor="middle" font-size="12" style="fill:var(--color-text-muted)">–</text></svg><span><span class="hum">${esc(t('pas encore mesuré'))}</span><small>${esc(t("aujourd'hui"))}</small></span></span>`;
     const p = Math.max(0, Math.min(1, (+a.score || 0) / 150)), L = 2 * Math.PI * 20, col = COULEURS_H[a.humeur];
-    return `<span class="jour h${a.humeur}"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="#F1ECE6" stroke-width="5"/>`
+    return `<span class="jour h${a.humeur}"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" style="stroke:var(--color-border)" stroke-width="5"/>`
       + `<circle cx="25" cy="25" r="20" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(p * L).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 25 25)"/>`
-      + `<text x="25" y="28.5" text-anchor="middle" font-size="11.5" font-weight="700" fill="#3b3732">${esc(t('%d %%', Math.round(+a.score)))}</text></svg>`
+      + `<text x="25" y="28.5" text-anchor="middle" font-size="11.5" font-weight="700" style="fill:var(--color-text)">${esc(t('%d %%', Math.round(+a.score)))}</text></svg>`
       + `<span><span class="hum">H${a.humeur} · ${esc(a.humeur_nom)}</span><small>${esc(a.ton)}</small></span></span>`;
   }
   function montrerAgent(i) {
@@ -608,7 +627,7 @@
   // Les graphiques de la réponse (outil graphique, graphique.js).
   function graphiques(q) { return window.TroopGraphique ? (q.actions || []).filter(a => a.genre === 'graphique').map(a => TroopGraphique.carte(a)).join('') : ''; }
   function carteAction(a) {
-    if (a.genre === 'sms') return `<div class="carte detail" data-action="${a.id}"><b>${esc(t('SMS à confirmer'))}</b><p style="margin:6px 0">${esc(a.titre)}</p><p style="margin:6px 0;white-space:pre-wrap;background:var(--color-surface-muted, #f4efe7);padding:10px;border-radius:10px">${esc(a.message)}</p><small>${esc(a.numero)} · ${esc(t('%s caractères', a.message.length))}</small>`
+    if (a.genre === 'sms') return `<div class="carte detail" data-action="${a.id}"><b>${esc(t('SMS à confirmer'))}</b><p style="margin:6px 0">${esc(a.titre)}</p><p style="margin:6px 0;white-space:pre-wrap;background:var(--color-bg);padding:10px;border-radius:10px">${esc(a.message)}</p><small>${esc(a.numero)} · ${esc(t('%s caractères', a.message.length))}</small>`
       + `<div class="btns"><button class="btn fonce" data-op="confirmer" data-id="${a.id}">${esc(t('Confirmer et envoyer'))}</button><button class="btn" data-op="refuser" data-id="${a.id}">${esc(t('Refuser'))}</button></div></div>`;
     if (a.genre === 'facebook') return carteFacebook(a);
     if (a.genre === 'audit') return `<div class="carte detail" data-action="${a.id}"><b>${esc(t('Analyse complète et audit à confirmer'))}</b><p style="margin:6px 0">${esc(a.titre)}</p><small>${esc(t("L'activité dans le cockpit et le code de tous les dépôts, puis une synthèse ; en plus de ton plafond du jour."))}</small>`
@@ -885,7 +904,7 @@
       ${e.moi && e.moi.session ? lignePersonne(e) + sectionLangue(e) : ''}
       <h2 class="sec">${esc(t('Moteur'))}</h2>
       <div class="reg"><div class="t"><b>${esc(t('Toujours le plus puissant'))}</b><small>${esc(t('Bascule seul sur le meilleur modèle (liste relue chaque jour)'))}</small></div><button class="bascule" role="switch" aria-checked="${auto}" id="r-auto" aria-label="${esc(t('Toujours le plus puissant'))}"></button></div>
-      ${modeles.map((m, i) => `<div class="reg"><div class="t"><b>${esc(nom(m))}</b><small>${esc(m)}</small></div>${m === e.modele ? `<span class="ok-vert">● ${esc(t('Actif'))}</span>` : i < 2 ? `<small>${auto ? esc(t('Relais')) : `<button class="btn" data-modele="${esc(m)}">${esc(t('Choisir'))}</button>`}</small>` : auto ? '' : `<button class="btn" data-modele="${esc(m)}">${esc(t('Choisir'))}</button>`}</div>`).join('')}
+      ${modeles.map((m, i) => `<div class="reg"><div class="t"><b>${esc(nom(m))}</b><small>${esc(m)}</small></div>${m === e.modele ? `<span class="ok-vert">${esc(t('Actif'))}</span>` : i < 2 ? `<small>${auto ? esc(t('Relais')) : `<button class="btn" data-modele="${esc(m)}">${esc(t('Choisir'))}</button>`}</small>` : auto ? '' : `<button class="btn" data-modele="${esc(m)}">${esc(t('Choisir'))}</button>`}</div>`).join('')}
       <div class="reg"><div class="t"><small><button class="retour" id="r-modeles" style="font-size:12.5px;text-decoration:underline">${esc(t('Relire la liste des modèles'))}</button></small></div></div>
       <h2 class="sec">${esc(t('Effort'))}</h2>
       <div class="reg"><div class="t"><b>${esc(t('Effort automatique'))}</b><small>${esc(t("Rapide pour un bonjour ou une question simple ; l'effort du travail dès qu'il y a chiffres, code, analyses, SMS…"))}</small></div><button class="bascule" role="switch" aria-checked="${e.effort_auto}" id="r-effort-auto" aria-label="${esc(t('Effort automatique'))}"></button></div>
@@ -910,17 +929,17 @@
       <div class="reg col"><b>${esc(t('Bips'))} <span style="float:right">${esc(t('%d %%', Math.round(+r['voix.bips'] * 100)))}</span></b><input class="curseur" type="range" min="0" max="1" step="0.1" value="${esc(r['voix.bips'])}" data-reg="voix.bips" aria-label="${esc(t('Bips'))}"></div>
       <div class="reg"><div class="t"><b>${esc(t('Mains libres'))}</b><small>${esc(t("Après sa réponse, Troop t'écoute à nouveau"))}</small></div><button class="bascule" role="switch" aria-checked="${r.mains_libres === '1'}" id="r-mains" aria-label="${esc(t('Mains libres'))}"></button></div>
       <h2 class="sec">${esc(t('Clé API'))}</h2>
-      <div class="reg"><div class="t"><b>Claude (Anthropic)</b><small>${esc(e.cle.connectee ? t('Fourni par Trooper.') : t('Votre contact Trooper peut la poser.'))}</small></div>${e.cle.connectee ? `<span class="ok-vert">● ${esc(t('Connectée'))}</span>` : `<span class="ok-vert" style="color:var(--alert)">● ${esc(t('Absente'))}</span>`}</div>
+      <div class="reg"><div class="t"><b>Claude (Anthropic)</b><small>${esc(e.cle.connectee ? t('Fourni par Trooper.') : t('Votre contact Trooper peut la poser.'))}</small></div>${e.cle.connectee ? `<span class="ok-vert">${esc(t('Connectée'))}</span>` : `<span class="ok-vert" style="color:var(--alerte)">${esc(t('Absente'))}</span>`}</div>
       <h2 class="sec">${esc(t('Analyse complète et audit'))}</h2>
       <div class="reg col"><div class="t"><b>${esc(t('Analyse complète et audit'))}</b><small id="r-analyse-detail">${esc(t("L'activité de l'entreprise dans le cockpit (ventes, qualité, réseau, marketing, formation) et le code de tous les dépôts, puis une synthèse. Seulement quand tu le demandes, sous son propre plafond, en plus du plafond du jour."))}</small></div>
         <div class="champ"><input type="text" inputmode="decimal" id="r-analyse-plafond" value="${esc(r['budget.audit'] || '15')}" placeholder="${esc(t('plafond en euros'))}"><button class="btn" id="r-analyse-plafond-ok">${esc(t('Plafond'))}</button></div>
         <button class="btn fonce" id="r-analyse" style="margin-top:8px">${esc(t("Lancer l'analyse complète"))}</button></div>
       <div class="reg col"><div class="t"><b>${esc(t('Plafond du jour (€)'))}</b><small id="r-budget-detail">${esc(t('Calcul…'))}</small></div>
         <div class="champ"><input type="text" inputmode="decimal" id="r-budget" value="${esc(r['budget.jour'] || '3')}" placeholder="${esc(t('euros par jour (0 = sans limite)'))}"><button class="btn" id="r-budget-ok">${esc(t('Enregistrer'))}</button></div></div>
-      <div class="reg"><div class="t"><b>SMSAPI (SMS)</b><small>${e.sms.cle ? esc(e.sms.fin) + ' · ' + esc(e.sms.source) + (e.sms.expediteur ? ' · ' + esc(t('expéditeur « %s »', e.sms.expediteur)) : '') : esc(t('Aucun jeton : colle-le ci-dessous (smsapi → Jetons API, permission « sms »)'))}</small></div>${e.sms.cle ? `<span class="ok-vert">● ${esc(t('Réglé'))}</span>` : `<span class="ok-vert" style="color:var(--alert)">● ${esc(t('Absent'))}</span>`}</div>
+      <div class="reg"><div class="t"><b>SMSAPI (SMS)</b><small>${e.sms.cle ? esc(e.sms.fin) + ' · ' + esc(e.sms.source) + (e.sms.expediteur ? ' · ' + esc(t('expéditeur « %s »', e.sms.expediteur)) : '') : esc(t('Aucun jeton : colle-le ci-dessous (smsapi → Jetons API, permission « sms »)'))}</small></div>${e.sms.cle ? `<span class="ok-vert">${esc(t('Réglé'))}</span>` : `<span class="ok-vert" style="color:var(--alerte)">${esc(t('Absent'))}</span>`}</div>
       <details class="reg col" ${e.sms.cle ? '' : 'open'}><summary><small>${esc(e.sms.cle ? t("Changer le jeton SMSAPI ou l'expéditeur") : t('Coller le jeton SMSAPI'))}</small></summary><div class="champ"><input type="password" id="r-sms-cle" placeholder="${esc(t('jeton SMSAPI'))}" autocomplete="off"><button class="btn" id="r-sms-ok">${esc(t('Enregistrer'))}</button></div>
         <div class="champ"><input type="text" id="r-sms-exp" maxlength="11" placeholder="${esc(t('expéditeur (nom validé chez SMSAPI, 11 car.)'))}" value="${esc(e.sms.expediteur)}"><button class="btn" id="r-sms-exp-ok">${esc(t('Enregistrer'))}</button></div></details>
-      <div class="reg"><div class="t"><b>${esc(t('ElevenLabs (voix)'))}</b><small>${esc(e.voix_el.cle ? t('Fourni par Trooper.') : t('Votre contact Trooper peut la poser.'))}</small></div>${e.voix_el.cle ? `<span class="ok-vert">● ${esc(t('Réglée'))}</span>` : `<span class="ok-vert" style="color:var(--alert)">● ${esc(t('Absente'))}</span>`}</div>
+      <div class="reg"><div class="t"><b>${esc(t('ElevenLabs (voix)'))}</b><small>${esc(e.voix_el.cle ? t('Fourni par Trooper.') : t('Votre contact Trooper peut la poser.'))}</small></div>${e.voix_el.cle ? `<span class="ok-vert">${esc(t('Réglée'))}</span>` : `<span class="ok-vert" style="color:var(--alerte)">${esc(t('Absente'))}</span>`}</div>
       <h2 class="sec">${esc(t('Ce que Troop sait'))}</h2>
       <button class="reg" id="r-caractere" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left"><span class="t"><b>${esc(t('Caractère & algorithmes'))}</b><small>${esc(t("Curseurs et table d'affinage"))}</small></span><b>v1.${e.caractere} ›</b></button>
       <button class="reg" id="r-depots" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left"><span class="t"><b>${esc(t('Dépôts et API'))}</b><small>${esc(t('%d dépôts · %d API · %d jeton(s) GitHub', e.compteurs.depots, e.compteurs.api, e.jetons_github))}</small></span><b>›</b></button>
@@ -1080,7 +1099,7 @@
     } catch (e) { /* pas de notification : tant pis */ }
   }
   function ligneInstaller() {
-    if (installee()) return `<div class="reg"><div class="t"><b>${esc(t('Troop est installé'))}</b><small>${esc(t("Il s'ouvre depuis son icône, en plein écran"))}</small></div><span class="ok-vert">● ${esc(t('Installé'))}</span></div>`;
+    if (installee()) return `<div class="reg"><div class="t"><b>${esc(t('Troop est installé'))}</b><small>${esc(t("Il s'ouvre depuis son icône, en plein écran"))}</small></div><span class="ok-vert">${esc(t('Installé'))}</span></div>`;
     if (iphone()) return `<div class="reg col"><b>${esc(t('Installer Troop'))}</b><small>${esc(t("Dans Safari : bouton Partager (le carré avec la flèche) → « Sur l'écran d'accueil »."))}</small></div>`;
     return `<div class="reg"><div class="t"><b>${esc(t('Installer Troop'))}</b><small>${esc(t("Son icône sur l'écran d'accueil, en plein écran, même sans réseau"))}</small></div><button class="btn" id="r-installer">${esc(t('Installer'))}</button></div>`;
   }
@@ -1201,6 +1220,6 @@
     const v = new URLSearchParams(location.search).get('vue');   // raccourcis de l'icône (appui long)
     if (v === 'questions' || v === 'memoire') vue(v);
   }
-  window.addEventListener('load', demarrer);
+  window.addEventListener('load', () => { theme(false); demarrer(); });
   window.Troop = { envoyer, humeur, vue, danser, pose: prendrePose, agent: montrerAgent };
 })();

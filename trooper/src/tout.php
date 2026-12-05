@@ -10,6 +10,7 @@ require_once __DIR__ . '/langues.php';
 require_once __DIR__ . '/client.php';
 require_once __DIR__ . '/connexions.php';
 require_once __DIR__ . '/maison.php';
+require_once __DIR__ . '/theme.php';
 require_once __DIR__ . '/acces.php';
 require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/connexion_sms.php';

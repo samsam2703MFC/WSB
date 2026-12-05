@@ -13,8 +13,10 @@ tr_garde_annoncer();   // garde journal (un diagnostic) : une ligne au journal d
 // configuration (503), le reste (500).
 // La console de l'exploitant (TR_CONSOLE, public/api/console.php, lot 3, Task 2) ne lit aucune session d'un client et
 // n'en fixe aucun : elle a la sienne (cookie trooper_console, src/exploitants.php), qu'elle vérifie elle-même.
+// Le thème (TR_THEME_SANS_SESSION, public/api/theme.php, manifest.php, fichier.php, lot 3, Task 6) se lit aussi sans
+// session : le thème Trooper par défaut (l'écran de connexion), aucun fichier.
 if (defined('TR_CONSOLE')) return;
-try { tr_client_de_la_requete(defined('TR_CONNEXION_SANS_CLIENT')); }
+try { tr_client_de_la_requete(defined('TR_CONNEXION_SANS_CLIENT') || defined('TR_THEME_SANS_SESSION')); }
 catch (TrClientRefuse $e) { tr_erreur(tr_t('client absent ou suspendu'), 403); }
 catch (RuntimeException $e) { error_log('trooper client : ' . tr_sans_secret($e->getMessage())); tr_erreur(tr_t('base de données indisponible'), 503); }
 catch (Throwable $e) { error_log('trooper client : ' . tr_sans_secret($e->getMessage())); tr_erreur(tr_t('erreur du serveur'), 500); }

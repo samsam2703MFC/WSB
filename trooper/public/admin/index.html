@@ -4,14 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#F6F3EF">
-<title>Troop · Back office</title>
+<meta name="theme-color" content="#FFFFFF">
+<title>Trooper · Back office</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../troop-32.png">
 <link rel="stylesheet" href="admin.css">
+<!-- Le thème du client (lot 3, Task 6) : ses couleurs et ses polices, après admin.css. -->
+<link rel="stylesheet" href="../api/theme.php" id="feuille-theme">
 </head>
 <body>
 <header class="barre">
-  <a class="marque" href="../"><img src="../troop-32.png" alt="">Troop <span>Back office</span></a>
+  <a class="marque" href="../"><span class="tuile-t" aria-hidden="true">T</span><b>Trooper</b><span>Back office</span></a>
   <span id="qui" class="qui"></span>
 </header>
 <div class="cadre">
@@ -26,6 +28,7 @@
     <span class="groupe">Troop</span>
     <button data-s="humeurs">Humeurs</button>
     <button data-s="danses">Danses</button>
+    <button data-s="theme">Thème</button>
     <a class="rail-lien" href="../#reglages">Réglages de Troop ›</a>
     <span class="groupe">Suivi</span>
     <button data-s="activite">Activité</button>
@@ -36,6 +39,7 @@
 </div>
 <div id="toast" class="toast" role="status"></div>
 <script src="../i18n.js" defer></script>
+<script src="../trooper-robot.js" defer></script>
 <script src="admin.js" defer></script>
 </body>
 </html>

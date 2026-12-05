@@ -46,15 +46,11 @@ $lire = function (array $dossiers, bool $binaires = true) use ($racine): array {
     return $out;
 };
 $fichiers = $lire(['src', 'public']);
-// Le thème des écrans (L2-R8) : ses polices et ses couleurs restent jusqu'aux maquettes avant/après du lot 3. Rien
-// d'autre n'entre ici.
-const TR_RAISON_THEME = 'thème du client, lot 3 (maquettes avant/après)';
+// Le thème des écrans est sorti du code (lot 3, Task 6 : src/theme.php, le thème de chaque client en réglage ; plus de
+// public/fonts/). Reste le robot du design, jamais modifié : la police d'un texte de ses émotions. Rien d'autre n'entre ici.
+const TR_RAISON_ROBOT = 'le robot du design, jamais modifié (la police d\'un texte de ses émotions)';
 $blanche = [
-    ['public/app.css', 'Gotham', TR_RAISON_THEME], ['public/app.css', 'Vank', TR_RAISON_THEME], ['public/app.css', 'Ruby', TR_RAISON_THEME],
-    ['public/admin/admin.css', 'Gotham', TR_RAISON_THEME], ['public/admin/admin.css', 'Vank', TR_RAISON_THEME],
-    ['public/trooper-robot.js', 'Gotham', TR_RAISON_THEME],
-    ['public/fonts/Gotham_Black.otf', 'Gotham', TR_RAISON_THEME], ['public/fonts/Gotham_Medium.otf', 'Gotham', TR_RAISON_THEME],
-    ['public/fonts/Gotham_Regular_New.otf', 'Gotham', TR_RAISON_THEME], ['public/fonts/GC_Vank.ttf', 'Vank', TR_RAISON_THEME],
+    ['public/trooper-robot.js', 'Gotham', TR_RAISON_ROBOT],
 ];
 $admis = fn(string $f, string $mot): bool => array_filter($blanche, fn($b) => $b[0] === $f && strcasecmp($b[1], $mot) === 0) !== [];
 /** Le mot entier, sans tenir compte de la casse : ni précédé ni suivi d'une lettre (d'un chiffre pour un bord en chiffre).
@@ -71,14 +67,14 @@ ok('… et le mot collé à ce qui n\'est pas une lettre : « samsam2703MFC », 
     && $contient("\0Gotham-Black\0", 'Gotham') && !$contient('samsam27031', 'samsam2703'));
 /** Les fichiers de src/ et public/ qui contiennent le mot entier (sans tenir compte de la casse), hors liste blanche. */
 $trouves = fn(string $mot): array => array_keys(array_filter($fichiers, fn($t, $f) => $contient($t, $mot) && !$admis($f, $mot), ARRAY_FILTER_USE_BOTH));
-ok('les fichiers sont lus (src/, public/, binaires compris)', isset($fichiers['src/visuel.php'], $fichiers['public/app.js'], $fichiers['public/fonts/GC_Vank.ttf']) && count($fichiers) > 40, (string) count($fichiers));
+ok('les fichiers sont lus (src/, public/, binaires compris)', isset($fichiers['src/visuel.php'], $fichiers['public/app.js'], $fichiers['public/troop-512.png']) && count($fichiers) > 40, (string) count($fichiers));
 foreach (['atelierby', "L'Atelier", 'Atelier By', 'Halle', 'Waterloo', 'samsam2703', 'ThaiZu', 'Gotham', 'Vank', 'Playwrite', 'Ruby'] as $mot)
     ok("aucun « $mot » dans le code", $trouves($mot) === [], implode(', ', $trouves($mot)));
 $inutiles = array_filter($blanche, fn($b) => !isset($fichiers[$b[0]]) || !$contient($fichiers[$b[0]], $b[1]));
 ok('la liste blanche : chaque entrée a son fichier, son mot et sa raison, et sert encore',
     !array_filter($blanche, fn($b) => count($b) !== 3 || in_array('', $b, true)) && $inutiles === [], json_encode(array_values($inutiles), JSON_UNESCAPED_UNICODE));
-ok('la liste blanche : le thème des écrans seulement (feuilles de style, dessin du robot, polices des écrans)',
-    !array_filter($blanche, fn($b) => $b[2] !== TR_RAISON_THEME || !preg_match('~^public/(app\.css|admin/admin\.css|trooper-robot\.js|fonts/[\w.-]+\.(otf|ttf))$~', $b[0])));
+ok('la liste blanche : le dessin du robot seulement ; ni feuille de style ni police (le thème est un réglage du client)',
+    !array_filter($blanche, fn($b) => $b[2] !== TR_RAISON_ROBOT || $b[0] !== 'public/trooper-robot.js') && !is_dir(dirname(__DIR__) . '/public/fonts'));
 
 // Les constantes de la maison ont disparu (leurs lecteurs lisent les réglages du client).
 $code = $lire(['src', 'public', 'bin'], false);

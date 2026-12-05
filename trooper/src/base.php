@@ -46,17 +46,17 @@ function tr_dossier_projet(): string { return dirname(tr_config()['_fichier']); 
 /** Les données hors base du client fixé (lot 2, tâche 6) : <donnees>/clients/<client>/<sous> (photos, affiches,
  *  instantanés des dépôts, polices et rendus des visuels, journaux de ses tâches). Sans client fixé : refus
  *  (tr_client). Ce qui n'est à aucun client va dans tr_donnees_plateforme ; les clés restent dans tr_dossier_cles. */
-function tr_donnees(string $sous = ''): string { return tr_donnees_dossier('clients/' . tr_client(), $sous); }
+function tr_donnees(string $sous = '', bool $creer = true): string { return tr_donnees_dossier('clients/' . tr_client(), $sous, $creer); }
 
 /** Les données hors base de la plateforme, à aucun client : <donnees>/plateforme/<sous> (journal de la garde, journal
  *  de la tâche de fond des rapports, caches communs). */
 function tr_donnees_plateforme(string $sous = ''): string { return tr_donnees_dossier('plateforme', $sous); }
 
-/** <donnees>/<ou>[/<sous>], créé au besoin (0770). */
-function tr_donnees_dossier(string $ou, string $sous = ''): string {
+/** <donnees>/<ou>[/<sous>], créé au besoin (0770) ; $creer faux : le chemin seul (une lecture, l'accès support). */
+function tr_donnees_dossier(string $ou, string $sous = '', bool $creer = true): string {
     $d = rtrim((string) (tr_config()['donnees'] ?? (tr_dossier_projet() . '/donnees')), '/') . '/' . $ou;
     if ($sous !== '') $d .= '/' . $sous;
-    if (!is_dir($d)) @mkdir($d, 0770, true);
+    if ($creer && !is_dir($d)) @mkdir($d, 0770, true);
     return $d;
 }
 

@@ -482,7 +482,7 @@ $console = (string) file_get_contents("$racine/public/console/console.js");
 $consoleHtml = (string) file_get_contents("$racine/public/console/index.html");
 ok('i18n.js avant app.js et avant console.js ; dans la coquille de la PWA (cache neuf)', strpos($index, 'src="i18n.js"') < strpos($index, 'src="app.js"') && str_contains($index, 'src="i18n.js"')
     && str_contains($consoleHtml, 'src="../i18n.js"') && strpos($consoleHtml, 'src="../i18n.js"') < strpos($consoleHtml, 'src="console.js"')
-    && preg_match("/COQUILLE = \\[[^\\]]*'i18n\\.js'/s", (string) file_get_contents("$racine/public/sw.js")) === 1 && str_contains((string) file_get_contents("$racine/public/sw.js"), "'troop-v3'"));
+    && preg_match("/COQUILLE = \\[[^\\]]*'i18n\\.js'/s", (string) file_get_contents("$racine/public/sw.js")) === 1 && str_contains((string) file_get_contents("$racine/public/sw.js"), "'troop-v4'"));
 ok('chaque écran de connexion (appli, console) a son titre traduit et les liens des langues sous la carte',
     preg_match_all('/cxEcran\(t\(/', $app) === 3 && !preg_match("/cxEcran\\('/", $app) && preg_match_all('/cxEcran\(t\(/', $console) === 2
     && str_contains($app, "I18n.liens(t('Langue'))") && str_contains($console, "I18n.liens(t('Langue'))"));
@@ -513,7 +513,9 @@ $css = (string) file_get_contents("$racine/public/app.css") . (string) file_get_
 ok('ni pilule ni disque pour les langues : coins de 6 à 8 px, case carrée', preg_match('/\.langue \.coche \{[^}]*border-radius: 6px/', $css) === 1
     && preg_match('/\.etat \{[^}]*border-radius: var\(--radius-md\)/', $css) === 1 && !preg_match('/\.langues?[^{]*\{[^}]*(999px|50%|radius-pill)/', $css));
 ok('les Réglages comme la maquette roue-langue : « Se déconnecter » et ✕ à coins de 8 px, ni pilule ni disque',
-    preg_match('/#feuille-reglages \.ferme, #r-sortir \{[^}]*border-radius: var\(--radius-md\)/', $css) === 1 && str_contains($app, 'id="r-sortir"'));
+    // depuis la Task 6 (le thème du client), la règle vaut pour tout l'écran : chaque .ferme et chaque .btn à 8 px
+    preg_match('/\n\.ferme \{[^}]*border-radius: var\(--radius-md\)/', $css) === 1 && preg_match('/\n\.btn \{[^}]*border-radius: var\(--radius-md\)/', $css) === 1
+    && str_contains($css, '--radius-md: 8px') && str_contains($app, 'id="r-sortir"'));
 ok('rien dans le thème commun (generique/trooper/trooper.css)', !str_contains((string) @file_get_contents(dirname($racine) . '/generique/trooper/trooper.css'), 'langues-choix'));
 
 echo "\n$ok réussis, $ko échoués\n";
