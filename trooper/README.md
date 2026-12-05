@@ -58,8 +58,9 @@ continu, et `public/motions.css`) garde ses couleurs : un thème ne le touche pa
 - **Le back office s'ouvre sur « Que veux-tu faire ? »** (lot 3) : tant que la mise en route n'est pas finie, la carte
   « Terminer la mise en route » reprend l'assistant « Bienvenue » à la première étape non faite (vos connexions, en
   lecture seule ; votre équipe, « + une personne » ; vos agents, un interrupteur chacun ; la fin, ce qui reste). Chaque
-  étape s'enregistre en avançant ; « Plus tard » ramène à l'accueil. Finie, elle ne revient plus, et « Revoir la mise
-  en route » rouvre chaque étape. Au dirigeant seul ; les autres n'y ont que leurs réglages de Troop.
+  étape s'enregistre en avançant ; « Plus tard » ramène à l'accueil. Finie, elle ne revient plus ; « Ajouter une
+  personne » et « Choisir mes agents » restent sur l'accueil. Au dirigeant seul ; les autres ont, comme avant,
+  « Le back office est réservé au siège (profil Dirigeant). »
 
 ## En ligne (consultant_BO)
 

@@ -804,31 +804,35 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
   `public/api/admin.php` (GET `?op=bienvenue` ; POST `bienvenue_avancer`, `poste_activer`), `BV` d'`admin.js`.
   - Le back office s'OUVRE sur « Que veux-tu faire ? » (section `accueil`, en tête du rail ; `#accueil`) : la carte
     « Terminer la mise en route » (n étapes sur 4, « Reprendre ») tant que la mise en route n'est pas finie, puis
-    « Ajouter une personne » (la modale), « Choisir mes agents » (n actifs sur 12), et, finie, « Revoir la mise en
-    route » ; puis les réglages (les sections d'aujourd'hui sous leur nom, et « Réglages de Troop »). Ni bande des postes
-    ni carte de reprise ailleurs. Une personne qui n'est pas du siège (403 d'`admin.php`) : son accueil n'a que
-    « Réglages de Troop » (le rail : l'accueil, les réglages de Troop, le retour), ni carte ni section. Le lot 4 y
-    ajoute « Adapter un agent » et « Brancher une connexion ».
+    « Ajouter une personne » (la modale), « Choisir mes agents » (n actifs sur 12) ; puis les réglages (les sections
+    d'aujourd'hui sous leur nom, et « Réglages de Troop »). Finie : la même page sans la carte, rien d'autre (relecture,
+    T8-3 : aucun état d'écran hors des maquettes validées) ; `#bienvenue/<étape>` reste servi si on le tape. Ni bande
+    des postes ni carte de reprise ailleurs. Une personne qui n'est pas du siège (403 du GET d'`admin.php`) : l'écran
+    d'avant, l'alerte « Le back office est réservé au siège (profil Dirigeant). » seule ; un 403 sur un POST (l'accès
+    support) se dit en toast, la page reste. Le lot 4 y ajoute « Adapter un agent » et « Brancher une connexion ».
   - Le RÉGLAGE `bienvenue` du client : `{"faites": ["connexions", "equipe", "agents"], "fini": bool}`, écrit par
     `tr_bienvenue_avancer` seul (une étape inconnue : 422 ; `fin` pose `fini`, qu'une étape rouverte ne défait pas) ;
     lu avec indulgence (`tr_bienvenue_lire` : une étape inconnue ou en double écartée, un réglage abîmé vaut « rien de
     fait »). `tr_bienvenue()` : `etapes`, `faites`, `fini`, `reste` (aucune connexion ; seul dans l'équipe ; aucun agent
-    actif, par `tr_t` : dans la langue de la personne), `reste_etapes` (l'étape de chaque reste) et `connexions`
-    (`tr_bienvenue_connexions` : cockpit, social, sms, oui ou non, et `api`, le nombre des autres connexions ; jamais
-    une clé). Le dirigeant seul (`admin.php` est `TR_PDG_SEUL`) ; l'accès support la lit, n'écrit rien.
+    actif, par `tr_t` : dans la langue de la personne ; « Aucune connexion » quand rien n'est branché, le Marketing et
+    Landing compris), `reste_etapes` (l'étape de chaque reste) et `connexions` (`tr_bienvenue_connexions` : `cockpit`,
+    `social`, `marketing`, `landing`, `sms`, oui ou non, et `api`, le nombre des API saisies à la main, toujours 0 au
+    lot 3, le lot 4 y branche leur compte (T8-5) ; jamais une clé). Le dirigeant seul (`admin.php` est `TR_PDG_SEUL`) ; l'accès support la lit, n'écrit rien.
   - L'ASSISTANT (`#bienvenue/<étape>` ; `#bienvenue` seul : la première étape non faite) : une page seule (ni rail ni
     bande ; en haut, « Plus tard », « Fermer » une fois fini), son nom, « Étape n sur 4 », une barre fine, un écran,
     Retour / Suivant (« Terminer » à la fin). « Suivant » enregistre l'étape (en accès support : l'écran avance, rien ne
     s'écrit). Les écrans : les connexions en lecture seule (Cockpit, Social, SMS, API de votre système : « non
-    branché » / « aucune », « Votre contact Trooper les branche pour vous. » ; le lot 4 y met la saisie) ; l'équipe
+    branché » / « aucune » ; le Marketing et « Site Landing » s'y ajoutent, chacun sous son nom, quand ils sont
+    branchés, T8-5 ; « Votre contact Trooper les branche pour vous. » seulement quand rien ne l'est, T8-4 ; le lot 4 y
+    met la saisie) ; l'équipe
     (les personnes actives, la personne connectée d'abord : nom, profil, magasins, courriel ; « + une personne » : une
     modale en deux écrans, la saisie puis le résumé, `op personne`, l'erreur du serveur dans la modale) ; les agents
     (un interrupteur par poste, `tr_poste_activer` : seul `actif` change dans le réglage `postes`) ; la fin (le résumé,
     « Voir » vers chaque étape, ce qui reste en ambre).
   - Les styles (préfixe `bv-`) sont dans `admin.css`, rien dans `generique/trooper/trooper.css` (M1).
   - Test : `php tests/bienvenue.php` (port 18979 ; le brief, la forme du réglage, la reprise après une reconnexion, le
-    dirigeant seul, `tr_poste_activer`, ce qui reste et les connexions sans clé, la langue de la personne, l'accès
-    support, l'écran).
+    dirigeant seul, `tr_poste_activer`, ce qui reste, les connexions sous leur nom (le Marketing, Landing) et sans
+    clé, la langue de la personne, l'accès support, l'écran).
 - **Le back office** (29/11/2026, Sam : « un vrai back office complet et super paramétrable, avec les humeurs, les
   danses… ») : `/admin/` (`public/admin/`, API `api/admin.php`), au PDG seul et TOUJOURS avec une session (son code
   SMS). Il s'ouvre sur « Que veux-tu faire ? » (lot 3, Task 8, plus haut). Sections : Accès (téléphones des PDG, matrice fonctions × profils, budget par profil), Personnes (tiroir : profil, magasins, fonctions

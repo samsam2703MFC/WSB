@@ -474,9 +474,6 @@ td.cellule-on { background: color-mix(in srgb, var(--marque) 10%, transparent); 
 .bv-sections a { display: flex; justify-content: space-between; gap: 8px; padding: 10px 2px; border-bottom: 1px solid var(--trait); color: var(--texte); text-decoration: none; font-size: 14px; }
 .bv-sections a::after { content: '›'; color: var(--doux); }
 .bv-sections a:hover { background: var(--teinte); }
-.bv-ferme { margin: 0 0 22px; }
-/* la personne qui n'est pas du siège : le rail ne garde que l'accueil, les réglages de Troop et le retour */
-.bo-reduit .rail > :not([data-s="accueil"]):not(.rail-lien):not(.retour-troop) { display: none; }
 /* l'assistant : seul sur sa page */
 .bv-mode .rail { display: none; }
 .bv-mode .corps { margin-left: 0; }

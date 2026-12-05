@@ -166,14 +166,26 @@ tr_reglage_ecrire('sms.smsapi_cle', 'cle-smsapi-factice-du-client-2-0123456789',
 tr_client_fixer(1);
 $avecSms = $bienvenue($cookiePdgClient2);
 ok('une clé SMS : une connexion (plus « Aucune connexion »), dite branchée', !in_array('Aucune connexion', $avecSms['reste'], true)
-    && $avecSms['connexions'] === ['cockpit' => false, 'social' => false, 'sms' => true, 'api' => 0], json_encode($avecSms['connexions']));
+    && $avecSms['connexions'] === ['cockpit' => false, 'social' => false, 'marketing' => false, 'landing' => false, 'sms' => true, 'api' => 0], json_encode($avecSms['connexions']));
 tr_connexion_ecrire('cockpit', 'http://127.0.0.1:18980/consultant_bo/api/cockpit', [], TR_TEST_JETON);
 tr_connexion_ecrire('marketing', 'http://127.0.0.1:18980/api/v1/marketing', [], TR_TEST_JETON);
 $c1 = $bienvenue($cookiePdg)['connexions'];
-ok('le cockpit et une autre application du client 1 : branchés (l\'autre compte dans « API de votre système »)',
-    $c1 === ['cockpit' => true, 'social' => false, 'sms' => false, 'api' => 1] && !in_array('Aucune connexion', $bienvenue($cookiePdg)['reste'], true), json_encode($c1));
-ok('… chez lui seulement : le client 2 n\'a ni cockpit ni autre application', $bienvenue($cookiePdgClient2)['connexions']['cockpit'] === false
-    && $bienvenue($cookiePdgClient2)['connexions']['api'] === 0);
+ok('le cockpit et le Marketing du client 1 : chacun sous son nom ; « API de votre système » reste à 0 (T8-5)',
+    $c1 === ['cockpit' => true, 'social' => false, 'marketing' => true, 'landing' => false, 'sms' => false, 'api' => 0] && !in_array('Aucune connexion', $bienvenue($cookiePdg)['reste'], true), json_encode($c1));
+ok('… chez lui seulement : le client 2 n\'a ni cockpit ni Marketing', $bienvenue($cookiePdgClient2)['connexions']['cockpit'] === false
+    && $bienvenue($cookiePdgClient2)['connexions']['marketing'] === false && $bienvenue($cookiePdgClient2)['connexions']['api'] === 0);
+// T8-5 : le Marketing seul, puis Landing seul, chez deux clients neufs : chacun est une connexion sous son nom, pas une API saisie
+$id3 = tr_client_creer('Client 3', 'client-3', '+32470009903');
+$id4 = tr_client_creer('Client 4', 'client-4', '+32470009904');
+tr_client_fixer($id3); tr_connexion_ecrire('marketing', 'http://127.0.0.1:18980/api/v1/marketing', [], TR_TEST_JETON);
+tr_client_fixer($id4); tr_connexion_ecrire('landing', 'http://127.0.0.1:18980/landing', [], TR_TEST_JETON);
+tr_client_fixer(1);
+$b3 = $bienvenue(tr_test_session($id3, $pdg($id3)));
+$b4 = $bienvenue(tr_test_session($id4, $pdg($id4)));
+ok('le Marketing seul : dit sous « marketing », api à 0, plus « Aucune connexion »', $b3['connexions'] === ['cockpit' => false, 'social' => false, 'marketing' => true, 'landing' => false, 'sms' => false, 'api' => 0]
+    && !in_array('Aucune connexion', $b3['reste'], true), json_encode($b3));
+ok('Landing seul : dit sous « landing », api à 0, plus « Aucune connexion »', $b4['connexions'] === ['cockpit' => false, 'social' => false, 'marketing' => false, 'landing' => true, 'sms' => false, 'api' => 0]
+    && !in_array('Aucune connexion', $b4['reste'], true), json_encode($b4));
 [, , $brut1] = $adminGet('', $cookiePdg);
 [, , $brut2] = $adminGet('', $cookiePdgClient2);
 [, , $brutB] = $adminGet('bienvenue', $cookiePdgClient2);
@@ -219,6 +231,17 @@ ok('« Terminer la mise en route » : tant que Bienvenue n\'est pas fini', preg_
 ok('les textes de l\'accueil et de l\'assistant passent par t()', !preg_match('/>(Que veux-tu faire|Reprendre|Suivant|Plus tard|Terminer|Votre équipe|Vos agents|Vos connexions)\b/u', $js));
 // les commentaires du code ne sont pas l'écran (même règle que tests/theme.php)
 $sansCommentaires = fn(string $s) => (string) preg_replace(['#/\*.*?\*/#s', '#(?<![:"\'])//[^\n]*#'], '', $s);
+// la relecture (T8-3, T8-4, T8-5) : seuls les états validés (bo-1 à bo-5)
+ok('l\'accueil fini : ni « Revoir la mise en route » ni autre tuile que les deux validées (T8-3)', !str_contains($js, 'Revoir la mise en route')
+    && substr_count($js, 'class="bv-action"') === 2);
+ok('un non-dirigeant : l\'écran d\'avant (l\'alerte seule dans #corps), sans accueil réduit (T8-3)', !preg_match('/accueilReduit|bo-reduit/', $js . $css)
+    && str_contains($js, "if (r.status === 403 && !corps) { \$('#corps').innerHTML = `<div class=\"alerte\">\${esc(t('Le back office est réservé au siège (profil Dirigeant).'))}</div>`; throw new Error('refusé'); }")
+    && str_contains($js, "if (!['connexion', 'refusé'].includes(e.message))"));
+ok('« Votre contact Trooper les branche pour vous. » : seulement quand rien n\'est branché (T8-4)',
+    preg_match('/\$\{rien \? `<p class="bv-doux bv-note">\$\{esc\(t\(\'Votre contact Trooper les branche pour vous\.\'\)\)\}<\/p>` : \'\'\}/', $js) === 1
+    && str_contains($js, 'rien = !(c.cockpit || c.social || c.marketing || c.landing || c.sms || c.api)'));
+ok('Marketing et Landing : une ligne chacun, seulement branchés ; l\'API ne compte que les API saisies (T8-5)',
+    str_contains($js, "c.marketing ? ligne('Marketing'") && str_contains($js, "c.landing ? ligne(t('Site Landing')"));
 ok('les règles de forme : ni tiret cadratin, ni pilule (admin.css, admin.js)', !str_contains($sansCommentaires($js . $css), "\u{2014}")
     && !preg_match('/border-radius:\s*(50%|999px|[2-9][0-9]px)/', $sansCommentaires($css)));
 

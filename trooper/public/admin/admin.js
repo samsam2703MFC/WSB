@@ -24,9 +24,9 @@
     const r = await fetch('../api/admin.php', o);
     const j = await r.json().catch(() => ({}));
     if (r.status === 401) { connexion(); throw new Error('connexion'); }
-    // 403 : en lecture, une personne qui n'est pas du siège (charger() pose son accueil) ; en écriture, le refus du
-    // serveur (l'accès support, en lecture seule)
-    if (r.status === 403) throw new Error(corps ? j.erreur || 'HTTP 403' : 'refusé');
+    // 403 : en lecture, une personne qui n'est pas du siège (l'alerte seule) ; en écriture, le refus du serveur, dit par
+    // l'appelant (l'accès support, en lecture seule) sans vider la page
+    if (r.status === 403 && !corps) { $('#corps').innerHTML = `<div class="alerte">${esc(t('Le back office est réservé au siège (profil Dirigeant).'))}</div>`; throw new Error('refusé'); }
     if (!r.ok) throw new Error(j.erreur || 'HTTP ' + r.status);
     return j;
   }
@@ -184,8 +184,8 @@
   // validées le 04/12/2026). Le back office s'ouvre sur l'accueil : une entrée par action, puis les réglages ; tant que
   // la mise en route n'est pas finie, une carte la reprend à la première étape non faite. L'assistant : une page seule
   // (ni rail ni bande des postes), une étape par écran (#bienvenue/<étape>), chacune s'enregistre en avançant ; « Plus
-  // tard » ramène à l'accueil. Fini, il ne revient plus ; chaque étape reste ouverte depuis l'accueil. Le lot 4 y ajoute
-  // « Adapter un agent », « Brancher une connexion » et la saisie des connexions.
+  // tard » ramène à l'accueil. Fini, il ne revient plus ; ses deux tuiles restent (T8-3), #bienvenue/<étape> reste
+  // servi. Le lot 4 y ajoute « Adapter un agent », « Brancher une connexion » et la saisie des connexions.
   const BV = {
     ETAPES: ['connexions', 'equipe', 'agents', 'fin'],
     b: () => S.bienvenue || { etapes: BV.ETAPES, faites: [], fini: true, reste: [], reste_etapes: [], connexions: {} },
@@ -206,8 +206,7 @@
       let h = `<h1 class="bv-titre">${esc(t('Que veux-tu faire ?'))}</h1>`;
       if (!b.fini) h += `<div class="bv-reprise"><div class="bv-t"><b>${esc(t('Terminer la mise en route'))}</b><div class="bv-doux">${esc(I18n.pluriel(n, t('%d étape sur %d', n, sur), t('%d étapes sur %d', n, sur)))}</div>${BV.barre(n, sur)}</div><button class="btn primaire grand" data-aller="bienvenue/${BV.reprise()}">${esc(n ? t('Reprendre') : t('Commencer'))}</button></div>`;
       h += `<div class="bv-actions-g"><button class="bv-action" data-bv-personne><b>${esc(t('Ajouter une personne'))}</b><small>${esc(t('Nom, téléphone, profil, magasins.'))}</small></button>
-        <button class="bv-action" data-aller="bienvenue/agents"><b>${esc(t('Choisir mes agents'))}</b><small>${esc(BV.agents() + '.')}</small></button>
-        ${b.fini ? `<button class="bv-action" data-aller="bienvenue/fin"><b>${esc(t('Revoir la mise en route'))}</b><small>${esc(t('Connexions, équipe, agents.'))}</small></button>` : ''}</div>`;
+        <button class="bv-action" data-aller="bienvenue/agents"><b>${esc(t('Choisir mes agents'))}</b><small>${esc(BV.agents() + '.')}</small></button></div>`;
       return h + BV.reglages([['acces', t('Accès')], ['personnes', t('Personnes')], ['budget', t('Budget')], ['postes', t('Tous les postes')], ['rapports', t('Tous les rapports')],
         ['humeurs', t('Humeurs')], ['danses', t('Danses')], ['theme', t('Thème')], ['activite', t('Activité')]]);
     },
@@ -221,14 +220,20 @@
           <div class="droite"><button class="btn primaire grand" data-bv-avancer="${e}">${esc(e === 'fin' ? t('Terminer') : t('Suivant'))}</button></div></div></div>`;
     },
     E: {
-      // ce qui est branché, en lecture seule (rien que oui ou non, jamais une clé) : le lot 4 y met la saisie
+      // ce qui est branché, en lecture seule (rien que oui ou non, jamais une clé) : les quatre lignes de la maquette bo-2
+      // (Cockpit, Social, SMS, API de votre système, qui ne compte que les API saisies à la main : aucune au lot 3), plus
+      // le Marketing et Landing, chacun sous son nom, quand ils sont branchés (T8-5) ; la note seulement quand rien ne
+      // l'est (T8-4). Le lot 4 y met la saisie.
       connexions(b) {
         const c = b.connexions || {}, etat = on => on ? `<span class="bv-ok">${esc(t('branché'))}</span>` : BV.doux(t('non branché'));
         const ligne = (nom, quoi, x) => `<tr><td><b>${esc(nom)}</b><small class="bv-doux">${esc(quoi)}</small></td><td>${x}</td></tr>`;
+        const rien = !(c.cockpit || c.social || c.marketing || c.landing || c.sms || c.api);
         return `<table class="bv-table"><thead><tr><th>${esc(t('Connexion'))}</th><th>${esc(t('État'))}</th></tr></thead><tbody>
-          ${ligne('Cockpit', t('ventes, magasins, formation'), etat(c.cockpit))}${ligne('Social', t('posts, avis'), etat(c.social))}${ligne(t('SMS'), t('les SMS envoyés par Troop'), etat(c.sms))}
+          ${ligne('Cockpit', t('ventes, magasins, formation'), etat(c.cockpit))}${ligne('Social', t('posts, avis'), etat(c.social))}
+          ${c.marketing ? ligne('Marketing', t('campagnes, médiathèque'), etat(true)) : ''}${c.landing ? ligne(t('Site Landing'), t('produits, magasins'), etat(true)) : ''}
+          ${ligne(t('SMS'), t('les SMS envoyés par Troop'), etat(c.sms))}
           ${ligne(t('API de votre système'), t('les routes saisies'), c.api ? `<span class="bv-ok">${esc(I18n.pluriel(c.api, t('%d branchée', c.api), t('%d branchées', c.api)))}</span>` : BV.doux(t('aucune')))}</tbody></table>
-          <p class="bv-doux bv-note">${esc(t('Votre contact Trooper les branche pour vous.'))}</p>`;
+          ${rien ? `<p class="bv-doux bv-note">${esc(t('Votre contact Trooper les branche pour vous.'))}</p>` : ''}`;
       },
       // les personnes actives en tableau compact (une carte par personne sur un téléphone), « + une personne »
       equipe() {
@@ -248,7 +253,7 @@
       },
       // le résumé, chaque ligne avec « Voir », puis ce qui reste (une liste courte, dans la langue de la personne)
       fin(b) {
-        const c = b.connexions || {}, nc = (c.cockpit ? 1 : 0) + (c.social ? 1 : 0) + (c.sms ? 1 : 0) + (c.api || 0), np = BV.equipe().length;
+        const c = b.connexions || {}, nc = ['cockpit', 'social', 'marketing', 'landing', 'sms'].filter(k => c[k]).length + (c.api || 0), np = BV.equipe().length;
         const voir = e => `<dd class="m"><a href="#bienvenue/${e}">${esc(t('Voir'))}</a></dd>`;
         const comment = { connexions: BV.doux(t('votre contact Trooper')), equipe: `<button class="lien" data-bv-personne>${esc(t('+ une personne'))}</button>`,
           agents: `<a href="#bienvenue/agents">${esc(t('Choisir mes agents'))}</a>` };
@@ -1331,27 +1336,13 @@
     const s = $('#sortir'); if (s) s.onclick = async () => { await fetch('../api/connexion.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Trooper': '1' }, body: '{"op":"deconnexion"}' }); location.reload(); };
     const q = $('#bv-quitter'); if (q) q.onclick = () => aller('accueil');
   }
-  // Une personne qui n'est pas du siège (un franchisé, un consultant) : le back office lui est fermé (api/admin.php,
-  // 403). Son « Que veux-tu faire ? » n'a que ce qu'elle peut faire, ses réglages de Troop : ni la mise en route, ni
-  // les sections du siège (le rail ne garde que l'accueil et le retour à Troop).
-  function accueilReduit(moi) {
-    document.body.classList.add('bo-reduit');
-    $('#menu').hidden = false; $('#bande-postes').hidden = true;
-    $('#corps').innerHTML = `<h1 class="bv-titre">${esc(t('Que veux-tu faire ?'))}</h1><p class="bv-doux bv-ferme">${esc(t('Le back office est réservé au siège (profil Dirigeant).'))}</p>${BV.reglages([])}`;
-    $('#qui').innerHTML = moi ? `<span class="qui-nom">${esc(moi.nom)}</span>${moi.session ? `<button class="lien" id="sortir">${esc(t('Se déconnecter'))}</button>` : ''}` : '';
-    sortie();
-  }
 
   // la langue de la personne (celle de l'appli : GET ../api/connexion.php la dit, connectée ou non) avant le premier écran
   async function charger() {
-    let cx = null;
-    try { const r = await fetch('../api/connexion.php', { headers: { Accept: 'application/json' } }); cx = await r.json(); await I18n.charger(cx.langue); } catch (e) { /* le français */ }
+    try { const r = await fetch('../api/connexion.php', { headers: { Accept: 'application/json' } }); await I18n.charger((await r.json()).langue); } catch (e) { /* le français */ }
     await TH.charger();
     textesPage();
-    try { S = await api(); rendre(); } catch (e) {
-      if (e.message === 'refusé') accueilReduit(cx && cx.moi);
-      else if (e.message !== 'connexion') $('#corps').innerHTML = `<div class="alerte">${esc(e.message)}</div>`;
-    }
+    try { S = await api(); rendre(); } catch (e) { if (!['connexion', 'refusé'].includes(e.message)) $('#corps').innerHTML = `<div class="alerte">${esc(e.message)}</div>`; }
   }
 
   $('#menu').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b || !S) return; aller(b.dataset.s + (b.dataset.s.startsWith('poste:') ? '/' + onglet : '')); });

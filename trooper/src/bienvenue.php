@@ -4,7 +4,8 @@
 //  maquettes docs/maquettes/lot3/bo-2 à bo-5, validées par le PDG). La mise en route d'un client par son dirigeant :
 //  ses connexions (lecture seule au lot 3), son équipe, ses agents, puis ce qui reste. Chaque étape s'enregistre en
 //  avançant (le réglage `bienvenue` du client) ; à la reconnexion, l'assistant reprend à la première étape non faite ;
-//  fini, il ne revient plus, et chaque étape reste ouverte depuis « Que veux-tu faire ? » (public/admin/admin.js).
+//  fini, il ne revient plus, et « Que veux-tu faire ? » garde « Ajouter une personne » et « Choisir mes agents »
+//  (public/admin/admin.js).
 //  Le dirigeant seul : la page (public/api/admin.php) est TR_PDG_SEUL, les autres y ont 403.
 // ============================================================================
 declare(strict_types=1);
@@ -24,14 +25,15 @@ function tr_bienvenue_lire(): array {
 }
 
 /**
- * Ce qui est branché chez le client courant, en lecture seule et sans aucune clé (rien que oui ou non) : le cockpit,
- * Social, le compte SMS du client (sa clé SMSAPI, `sms.smsapi_cle`) et, sous « API de votre système », le nombre des
- * autres connexions actives (le lot 4 y ajoute les API saisies à la main).
+ * Ce qui est branché chez le client courant, en lecture seule et sans aucune clé (rien que oui ou non) : chaque
+ * connexion du groupe sous son nom (`cockpit`, `social`, `marketing`, `landing` : TR_CONNEXION_TYPES), le compte SMS
+ * du client (sa clé SMSAPI, `sms.smsapi_cle`) et `api`, le nombre des API saisies à la main (« API de votre
+ * système ») : toujours 0 au lot 3, qui n'en a aucune ; le lot 4 y branchera leur compte (relecture, T8-5).
  */
 function tr_bienvenue_connexions(): array {
-    $autres = 0;
-    foreach (array_keys(TR_CONNEXION_TYPES) as $t) if (!in_array($t, ['cockpit', 'social'], true) && tr_a_connexion($t)) $autres++;
-    return ['cockpit' => tr_a_connexion('cockpit'), 'social' => tr_a_connexion('social'), 'sms' => tr_cle_sms()[0] !== '', 'api' => $autres];
+    $c = [];
+    foreach (['cockpit', 'social', 'marketing', 'landing'] as $t) $c[$t] = tr_a_connexion($t);
+    return $c + ['sms' => tr_cle_sms()[0] !== '', 'api' => 0];
 }
 
 /**
@@ -43,7 +45,8 @@ function tr_bienvenue(): array {
     $b = tr_bienvenue_lire();
     $c = tr_bienvenue_connexions();
     $reste = [];
-    if (!$c['cockpit'] && !$c['social'] && !$c['sms'] && $c['api'] === 0) $reste['connexions'] = tr_t('Aucune connexion');
+    // « Aucune connexion » : rien de branché, toutes comprises (le Marketing et Landing aussi)
+    if (!array_filter($c)) $reste['connexions'] = tr_t('Aucune connexion');
     if ((int) tr_val('SELECT COUNT(*) FROM ai_tro_personnes WHERE client_id = ? AND actif = 1', [tr_client()]) <= 1) $reste['equipe'] = tr_t('Seul dans l\'équipe');
     if (!tr_roles()) $reste['agents'] = tr_t('Aucun agent actif');
     return ['etapes' => TR_BIENVENUE_ETAPES, 'faites' => $b['faites'], 'fini' => $b['fini'],
