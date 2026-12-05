@@ -135,7 +135,12 @@ function tr_economie_poser(): void {
 const TR_DOLLARS_PAR_EURO = 1.0;
 
 function tr_dollars(float $v): string { return number_format($v, 2, ',', ' '); }
-function tr_euros(float $v): string { return number_format($v, 2, ',', ' '); }
+/** Un montant en euros à la façon de la langue de la personne (lot 3, tr_langue) : « 1 234,50 » en fr et en pl,
+ *  « 1.234,50 » en nl, « 1,234.50 » en en. */
+function tr_euros(float $v): string {
+    [$virgule, $milliers] = ['en' => ['.', ','], 'nl' => [',', '.']][tr_langue()] ?? [',', ' '];
+    return number_format($v, 2, $virgule, $milliers);
+}
 
 function tr_budget_jour(): array {
     $b = max(0.0, (float) str_replace(',', '.', (string) tr_reglage('budget.jour')));

@@ -80,8 +80,8 @@ TXT;
 /** L'analyse complète et l'audit : seulement à la demande expresse du PDG (bouton de la roue, ou action confirmée à l'écran). */
 function tr_analyse_complete_lancer(float $plafond, ?int $question_id = null): int {
     $deja = tr_val("SELECT id FROM ai_tro_missions WHERE client_id = ? AND parent_id IS NULL AND genre = 'audit' AND statut = 'en_cours' AND params LIKE '%\"expres\":1%' LIMIT 1", [tr_client()]);
-    if ($deja) throw new InvalidArgumentException("une analyse complète tourne déjà (mission #$deja)");
-    if ($plafond <= 0) throw new InvalidArgumentException("plafond de l'analyse complète à régler dans les Réglages de Troop");
+    if ($deja) throw new InvalidArgumentException(tr_t('une analyse complète tourne déjà (mission #%d)', (int) $deja));
+    if ($plafond <= 0) throw new InvalidArgumentException(tr_t("plafond de l'analyse complète à régler dans les Réglages de Troop"));
     $p = tr_mission_parent('audit', 'Analyse complète et audit', '', $question_id, ['depots' => [], 'expres' => 1, 'plafond' => $plafond]);
     tr_mission_enfant($p, 'synchro', 'Inventaire : copie à jour des dépôts', '', ['depots' => []]);
     foreach (TR_ANALYSES as $titre => $quoi) tr_mission_enfant($p, 'analyse', 'Analyste : ' . $titre, tr_nommer(sprintf(TR_CONSIGNE_ANALYSE, $titre, $quoi)));

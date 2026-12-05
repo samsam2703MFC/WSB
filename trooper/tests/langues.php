@@ -43,13 +43,19 @@ ok('les quatre langues, chacune nommée dans sa langue (une seule définition, s
     && !str_contains((string) file_get_contents("$racine/src/client.php"), 'const TR_LANGUES'));
 ok('une valeur %d, et %% pour un %', $avecLangue('en', fn() => tr_t('Étape %d sur %d', 2, 5)) === 'Step 2 of 5'
     && tr_t('sur %s, %d %%', '300 €', 50) === 'sur 300 €, 50 %' && $avecLangue('pl', fn() => tr_t('sur %s, %d %%', '300 €', 50)) === 'z 300 €, 50%');
-ok('les retouches de la relecture : pl « Loguje się… », « wznowiony / Wznów » ; en « Manager », « Enter an amount… », « recorded » ; nl « ingevoerd »',
+ok('les retouches de la relecture : pl « Loguje się… », « wznowiony / Wznów » ; en « Director » (décision T5-3), « Enter an amount… », « recorded » ; nl « ingevoerd »',
     $avecLangue('pl', fn() => [tr_t('Il entre avec ce numéro, par un code SMS.'), tr_t('Client repris.'), tr_t('Reprendre le client')])
         === ['Loguje się tym numerem, kodem z SMS-a.', 'Klient wznowiony.', 'Wznów klienta']
     && $avecLangue('en', fn() => [tr_t('Dirigeant'), tr_t('montant en dollars attendu, par exemple 123.45'), tr_t('pas relevé'), tr_t('relevé le %s', '01/12/2026')])
-        === ['Manager', 'Enter an amount in dollars, for example 123.45', 'not recorded yet', 'recorded on 01/12/2026']
+        === ['Director', 'Enter an amount in dollars, for example 123.45', 'not recorded yet', 'recorded on 01/12/2026']
     && str_starts_with($avecLangue('en', fn() => tr_t('prix en euros attendu, positif ou nul, par exemple 0.00003 (8 décimales au plus comptent)')), 'Enter a price in euros')
     && $avecLangue('nl', fn() => [tr_t('pas relevé'), tr_t('relevé le %s', '01/12/2026')]) === ['nog niet ingevoerd', 'ingevoerd op 01/12/2026']);
+ok('la relecture des traductions (Task 5, tour 1) : en « Director » partout ; nl « bevoegdheid » pour un droit, « functie » pour un poste, « opdracht », « opgeschort » ; pl « środki », « zakładka »',
+    $avecLangue('en', fn() => [tr_t('Le PDG'), tr_t('Mémoire du PDG (lecture)')]) === ['The director', 'Director\'s memory (read)']
+    && $avecLangue('nl', fn() => [tr_t('Fonctions par profil'), tr_t('%d fonctions', 3), tr_t('poste inconnu'), tr_t('Mission finie : %s', 'X'), tr_t('Ton accès à Troop est suspendu.'), tr_t('différent de')])
+        === ['Bevoegdheden per profiel', '3 bevoegdheden', 'onbekende functie', 'Opdracht klaar: X', 'Je toegang tot Troop is opgeschort.', 'niet gelijk aan']
+    && $avecLangue('pl', fn() => tr_t('Onglets')) === 'Zakładki'
+    && str_contains($avecLangue('pl', fn() => tr_t('Plus de crédit chez Anthropic, chef. Recharge le compte dans la Console (Plans & Billing) et je reprends.')), 'skończyły się środki'));
 ok('un texte sans valeur n\'est pas passé à sprintf (un % y reste tel quel)', tr_t('100 % du budget') === '100 % du budget');
 ok('trop peu de valeurs : le texte tel quel, jamais une erreur', tr_t('Étape %d sur %d', 2) === 'Étape %d sur %d');
 ok('un contexte (« personne\x04Nom ») : le français sans lui, la traduction selon lui', tr_t("personne\x04Nom") === 'Nom'
@@ -272,6 +278,37 @@ $inconnue = $post('/api/admin.php', ['op' => 'danser'], $cJan);
 ok('… une opération inconnue : 400 en néerlandais', $inconnue[0] === 400 && $inconnue[1] === ['erreur' => 'onbekende bewerking'], json_encode($inconnue, JSON_UNESCAPED_UNICODE));
 $opConsole = $post('/api/console.php', ['op' => 'danser'], $cookie($cConsole, 'trooper_langue=pl'));
 ok('… la console aussi, dans la langue de son écran (pl)', $opConsole[0] === 400 && $opConsole[1] === ['erreur' => 'nieznana operacja'], json_encode($opConsole, JSON_UNESCAPED_UNICODE));
+// Task 5, tour 1 : les refus des modules (src/, InvalidArgumentException) que le back office rend en 422 tels quels
+echo "Les refus des modules au back office (422) : dans la langue de la personne, le français par défaut\n";
+$personnesNl = fn() => tr_val_brut('SELECT COUNT(*) || \'/\' || COALESCE(MAX(maj), \'\') FROM ai_tro_personnes WHERE client_id = ?', [$idNl]);
+$echelleNl = fn() => tr_val_brut('SELECT COALESCE(MAX(val), \'\') || \'/\' || COALESCE(MAX(maj), \'\') FROM ai_tro_reglages WHERE client_id = ? AND cle = ?', [$idNl, 'humeurs.echelle']);
+[$avantP, $avantE] = [$personnesNl(), $echelleNl()];
+tr_q('UPDATE ai_tro_personnes SET langue = ? WHERE id = ? AND client_id = ?', ['pl', (int) $dirNl['id'], $idNl]);   // Jan lit en polonais
+$telPl = $post('/api/admin.php', ['op' => 'personne', 'nom' => 'Ewa Nowak', 'telephone' => '470123456', 'profil' => 'franchise', 'actif' => 1], $cJan);
+$telAttendu = $avecLangue('pl', fn() => tr_t(TR_TEL_SANS_INDICATIF));
+ok('un numéro sans indicatif (acces.php) : 422 en polonais, celui de la console, rien d\'écrit', $telPl[0] === 422 && $telPl[1] === ['erreur' => $telAttendu]
+    && $telAttendu !== TR_TEL_SANS_INDICATIF && $personnesNl() === $avantP, json_encode([$telPl, $telAttendu], JSON_UNESCAPED_UNICODE));
+$poste1 = (string) array_key_first(TR_ROLES);
+$echPl = $post('/api/admin.php', ['op' => 'echelle', 'poste' => $poste1, 'echelle' => [2 => ['de' => '90', 'a' => '80']]], $cJan);
+$echAttendu = $avecLangue('pl', fn() => tr_t('H%d : « de » doit être plus petit que « à »', 2));
+ok('… une échelle à l\'envers (jauges.php, avec sa valeur) : 422 en polonais, rien d\'écrit', $echPl[0] === 422 && $echPl[1] === ['erreur' => $echAttendu]
+    && !str_contains($echAttendu, 'doit être') && str_starts_with($echAttendu, 'H2') && $echelleNl() === $avantE, json_encode([$echPl, $echAttendu], JSON_UNESCAPED_UNICODE));
+$ctrlPl = $post('/api/admin.php', ['op' => 'controle', 'poste' => $poste1, 'question' => 'Essai ?', 'source' => 'social', 'chemin' => '/bilan?periode=semaine', 'champ' => 'n',
+    'operateur' => '>=', 'valeur' => '1', 'si_oui_action' => 'pigeon'], $cJan);
+$ctrlFr = 'si oui : rien, notification ou sms';
+ok('… un contrôle dont l\'action est inconnue (controles_auto.php, « si oui » traduit aussi) : 422 en polonais', $ctrlPl[0] === 422
+    && ($ctrlPl[1]['erreur'] ?? '') === $avecLangue('pl', fn() => tr_t('%s : rien, notification ou sms', tr_t('si oui'))) && ($ctrlPl[1]['erreur'] ?? '') !== $ctrlFr,
+    json_encode($ctrlPl, JSON_UNESCAPED_UNICODE));
+tr_q('UPDATE ai_tro_personnes SET langue = ? WHERE id = ? AND client_id = ?', ['', (int) $dirNl['id'], $idNl]);
+$cDir1 = $cookie(tr_test_session(1, (int) tr_dirigeant()['id']), 'trooper_langue=pl');
+$telFr = $post('/api/admin.php', ['op' => 'personne', 'nom' => 'Ewa Nowak', 'telephone' => '470123456', 'profil' => 'franchise', 'actif' => 1], $cDir1);
+$echFr = $post('/api/admin.php', ['op' => 'echelle', 'poste' => $poste1, 'echelle' => [2 => ['de' => '90', 'a' => '80']]], $cDir1);
+ok('… le dirigeant du client 1 (fr, sans langue ; le cookie pl ne compte pas) : le texte d\'avant, mot pour mot', $telFr[0] === 422
+    && $telFr[1] === ['erreur' => "Ajoutez l'indicatif du pays, par exemple +48."] && $echFr[0] === 422 && $echFr[1] === ['erreur' => 'H2 : « de » doit être plus petit que « à »'],
+    json_encode([$telFr, $echFr], JSON_UNESCAPED_UNICODE));
+ok('… le montant en euros à la façon de la langue (tr_euros) : la virgule en fr, pl, nl ; le point en en', tr_euros(1234.5) === '1 234,50'
+    && $avecLangue('pl', fn() => tr_euros(1234.5)) === '1 234,50' && $avecLangue('nl', fn() => tr_euros(1234.5)) === '1.234,50'
+    && $avecLangue('en', fn() => tr_euros(1234.5)) === '1,234.50', json_encode([tr_euros(1234.5), $avecLangue('en', fn() => tr_euros(1234.5)), $avecLangue('nl', fn() => tr_euros(1234.5))]));
 
 $boJan = $get('/api/admin.php', $cJan);
 $j = $boJan[1];
@@ -397,12 +434,14 @@ vm.runInContext(fs.readFileSync(racine + '/public/i18n.js', 'utf8'), ctx);
 (async () => {
   const t = ctx.t, I = ctx.I18n, r = {};
   r.frAvant = t('Se connecter') + '|' + I.langue() + '|' + I.locale();
+  r.direFr = [I.dire('Plafond du jour atteint.', true), I.dire('Bonjour.', false)];
   const formes = () => [0, 1, 2, 5].map(n => I.pluriel(n, 'un', 'plus')).join(',');
   r.plurielFr = formes();
   r.charge = await I.charger('pl');
   r.pl = [t('Se connecter'), t('Code reçu au %s', '+48 600 000 101'), t('Texte jamais traduit'), t('Étape %d sur %d', 2, 5), t('sur %s, %d %%', '300 €', '50.7'),
           t('personne\u0004Nom'), t('Nom'), t('Étape %d sur %d', 2), html.lang, I.locale()];
   r.plurielPl = formes();
+  r.direPl = [I.dire('Limit dzienny osiągnięty.', true), I.dire('Bonjour.', false), I.dire(null, false)];
   await I.charger('en'); r.plurielEn = formes();
   await I.charger('nl'); r.plurielNl = formes();
   r.inconnue = await I.charger('de');
@@ -425,6 +464,8 @@ JS;
     ok('un ou plusieurs, selon la langue (Intl.PluralRules) : fr « 0 client », en et nl « 0 clients », pl une forme',
         ($r['plurielFr'] ?? '') === 'un,un,plus,plus' && ($r['plurielEn'] ?? '') === 'plus,un,plus,plus' && ($r['plurielNl'] ?? '') === 'plus,un,plus,plus'
         && ($r['plurielPl'] ?? '') === 'plus,un,plus,plus', json_encode($r));
+    ok('la voix de Troop est française : un texte du système se dit en fr, hors fr il s\'affiche sans se dire ; ce que Troop dit lui-même se dit toujours',
+        ($r['direFr'] ?? null) === ['Plafond du jour atteint.', 'Bonjour.'] && ($r['direPl'] ?? null) === ['', 'Bonjour.', ''], json_encode([$r['direFr'] ?? null, $r['direPl'] ?? null]));
     ok('une langue inconnue : fr (et le contexte retiré du français)', ($r['inconnue'] ?? '') === 'fr' && ($r['frApres'] ?? '') === 'Se connecter|Nom|fr');
     ok('le dictionnaire introuvable : fr, la page reste lisible', ($r['panne'] ?? '') === 'fr|Se connecter');
     ok('un lien choisi : le cookie trooper_langue (un an, tout le site, https), puis la langue', ($r['choisie'] ?? '') === 'nl|trooper_langue=nl; path=/; max-age=31536000; samesite=lax; secure|Inloggen');
@@ -456,6 +497,18 @@ ok('la console : un ou plusieurs par la règle de la langue (I18n.pluriel), plus
 ok('… et son pourcentage se traduit (« 42 % », « 42% ») : plus de « %) » écrit en dur', !preg_match('/\} %\)/', $console) && str_contains($console, "t('%d %%'")
     && tr_t('%d %%', 42) === '42 %' && $avecLangue('en', fn() => tr_t('%d %%', 42)) === '42%' && $avecLangue('pl', fn() => tr_t('%d %%', 42)) === '42%'
     && $avecLangue('nl', fn() => tr_t('%d %%', 42)) === '42%');
+$graphique = (string) file_get_contents("$racine/public/graphique.js");
+ok('un refus du système (humeur quota sans un mot du modèle), la phrase de secours d\'une mission, « Réécouter » un refus : par I18n.dire, hors fr affichés sans être dits',
+    str_contains($app, "const refus = !brut.trim() && fin.humeur === 'quota';") && str_contains($app, 'if (I18n.dire(brut, refus)) direLaSuite(true);')
+    && str_contains($app, "t('Mission accomplie : %s.', m.titre)") && str_contains($app, "t('La mission %s a échoué.', m.titre)") && !str_contains($app, '`Mission accomplie : ${')
+    && str_contains($app, "const dite = I18n.dire(phrase, !(q && q.parole) || q.humeur === 'quota');")
+    && str_contains($app, "I18n.dire(q.parole || '', q.humeur === 'quota')") && substr_count($app, 'Voix.dire(') === 5);
+ok('plus d\'identifiant brut à l\'écran : le statut d\'une action, la source et le genre d\'un souvenir, le statut de la dernière analyse',
+    !str_contains($app, 'esc(a.resultat || a.statut)') && !str_contains($app, '· ${esc(x.source)}') && !str_contains($app, '<small>${esc(x.genre)} ·')
+    && !preg_match("/m\\.statut === 'en_cours' \\? t\\('en cours \\(%d %%\\)', m\\.progression\\) : m\\.statut,/", $app)
+    && str_contains($app, 'STATUTS_ACTION') && str_contains($app, 'STATUTS_ANALYSE') && substr_count($app, 'origineSouvenir(x)') === 2);
+ok('les pourcentages par t(\'%d %%\') / t(\'%s %%\') : ni « }% » dans la vignette, ni « \' %\' » dans les graphiques', !str_contains($app, '${Math.round(+a.score)}%')
+    && str_contains($app, "t('%d %%', Math.round(+a.score))") && !str_contains($graphique, "' %'") && str_contains($graphique, "t('%s %%'"));
 $css = (string) file_get_contents("$racine/public/app.css") . (string) file_get_contents("$racine/public/console/console.css");
 ok('ni pilule ni disque pour les langues : coins de 6 à 8 px, case carrée', preg_match('/\.langue \.coche \{[^}]*border-radius: 6px/', $css) === 1
     && preg_match('/\.etat \{[^}]*border-radius: var\(--radius-md\)/', $css) === 1 && !preg_match('/\.langues?[^{]*\{[^}]*(999px|50%|radius-pill)/', $css));

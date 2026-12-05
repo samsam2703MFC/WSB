@@ -22,7 +22,8 @@
   const loc = () => (window.I18n ? I18n.locale() : 'fr-BE');
   const nf = { format: v => new Intl.NumberFormat(loc(), { maximumFractionDigits: 2 }).format(v) };
   const court = { format: v => new Intl.NumberFormat(loc(), { notation: 'compact', maximumFractionDigits: 1 }).format(v) };
-  const val = (v, u) => nf.format(v) + (u ? (u === '%' ? ' %' : ' ' + u) : '');
+  // une valeur et son unité, échappées (l'unité vient du modèle) ; « 42 % » en fr, « 42% » en pl, en, nl (t('%s %%'))
+  const val = (v, u) => esc(u === '%' ? t('%s %%', nf.format(v)) : nf.format(v) + (u ? ' ' + u : ''));
 
   // Une échelle « ronde », 4 ou 5 graduations : 0 inclus pour des barres et des aires (une longueur se lit depuis 0) ;
   // une courbe suit ses valeurs (sinon une tendance de +15 % paraît plate).

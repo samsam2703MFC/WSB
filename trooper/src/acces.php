@@ -95,7 +95,7 @@ function tr_profils_ecrire(array $profils): void {
     foreach (TR_PROFILS_DEFAUT as $p => $d) {
         $f = is_array($profils[$p]['fonctions'] ?? null) ? array_values(array_intersect(array_keys(TR_FONCTIONS), $profils[$p]['fonctions'])) : tr_profils()[$p]['fonctions'];
         $b = $profils[$p]['budget'] ?? tr_profils()[$p]['budget'];
-        if (!is_numeric($b) || (float) $b < 0 || (float) $b > 1000) throw new InvalidArgumentException("budget du profil $p : un montant de 0 à 1000 €");
+        if (!is_numeric($b) || (float) $b < 0 || (float) $b > 1000) throw new InvalidArgumentException(tr_t('budget du profil %s : un montant de 0 à 1000 €', tr_profils_noms()[$p] ?? $p));
         $out[$p] = ['fonctions' => $f, 'budget' => (string) round((float) $b, 2)];
     }
     tr_reglage_ecrire('acces.profils', json_encode($out, JSON_UNESCAPED_UNICODE));
@@ -143,22 +143,22 @@ function tr_telephone_normal(string $t): string {
 function tr_personne_ecrire(array $in): int {
     $id = (int) ($in['id'] ?? 0);
     $profil = (string) ($in['profil'] ?? '');
-    if (!isset(TR_PROFILS[$profil])) throw new InvalidArgumentException('profil : pdg, consultant ou franchise');
+    if (!isset(TR_PROFILS[$profil])) throw new InvalidArgumentException(tr_t('profil : pdg, consultant ou franchise'));
     $tel = tr_telephone_normal((string) ($in['telephone'] ?? ''));
-    if ($tel === '' && tr_tel_sans_indicatif((string) ($in['telephone'] ?? ''))) throw new InvalidArgumentException(TR_TEL_SANS_INDICATIF);
-    if ($tel === '') throw new InvalidArgumentException('téléphone : son numéro de portable, celui du code de connexion (+32…)');
+    if ($tel === '' && tr_tel_sans_indicatif((string) ($in['telephone'] ?? ''))) throw new InvalidArgumentException(tr_t(TR_TEL_SANS_INDICATIF));
+    if ($tel === '') throw new InvalidArgumentException(tr_t('téléphone : son numéro de portable, celui du code de connexion (+32…)'));
     $nom = trim((string) ($in['nom'] ?? ''));
-    if ($nom === '' || mb_strlen($nom) > 120) throw new InvalidArgumentException('nom : 1 à 120 caractères');
+    if ($nom === '' || mb_strlen($nom) > 120) throw new InvalidArgumentException(tr_t('nom : 1 à 120 caractères'));
     $fn = static fn($l) => array_values(array_intersect(array_keys(TR_FONCTIONS), is_array($l) ? $l : []));
     $mag = array_values(array_map(static fn($m) => ['id' => (int) ($m['id'] ?? 0), 'nom' => mb_substr((string) ($m['nom'] ?? ''), 0, 120)],
         array_filter(is_array($in['magasins'] ?? null) ? $in['magasins'] : [], static fn($m) => is_array($m) && (int) ($m['id'] ?? 0) > 0)));
     $b = $in['budget'] ?? null;
-    if ($b !== null && $b !== '' && (!is_numeric($b) || (float) $b < 0 || (float) $b > 1000)) throw new InvalidArgumentException('budget : un montant de 0 à 1000 €, ou vide pour celui du profil');
+    if ($b !== null && $b !== '' && (!is_numeric($b) || (float) $b < 0 || (float) $b > 1000)) throw new InvalidArgumentException(tr_t('budget : un montant de 0 à 1000 €, ou vide pour celui du profil'));
     // Le courriel (lot 3) : facultatif ; une page d'avant qui ne l'envoie pas ne l'efface pas.
     $email = array_key_exists('email', $in) ? tr_email_valider($in['email']) : null;
-    if (array_key_exists('email', $in) && $email === null) throw new InvalidArgumentException('courriel : une adresse valide, ou vide');
+    if (array_key_exists('email', $in) && $email === null) throw new InvalidArgumentException(tr_t('courriel : une adresse valide, ou vide'));
     $deja = (int) tr_val('SELECT id FROM ai_tro_personnes WHERE client_id = ? AND telephone = ? AND id <> ?', [tr_client(), $tel, $id]);
-    if ($deja) throw new InvalidArgumentException('ce téléphone est déjà celui d\'une autre personne');
+    if ($deja) throw new InvalidArgumentException(tr_t('ce téléphone est déjà celui d\'une autre personne'));
     $ligne = ['nom' => $nom, 'telephone' => $tel, 'profil' => $profil,
         'magasins' => json_encode($mag, JSON_UNESCAPED_UNICODE), 'fonctions_plus' => json_encode($fn($in['plus'] ?? [])),
         'fonctions_moins' => json_encode($fn($in['moins'] ?? [])), 'budget_jour' => $b === null || $b === '' ? null : (string) round((float) $b, 2),
@@ -166,11 +166,11 @@ function tr_personne_ecrire(array $in): int {
     if ($email !== null) $ligne['email'] = $email;
     if ($id > 0) {
         $avant = tr_personne($id);
-        if (!$avant) throw new InvalidArgumentException('personne inconnue');
+        if (!$avant) throw new InvalidArgumentException(tr_t('personne inconnue'));
         $resteDirigeant = $profil === 'pdg' && $ligne['actif'] === 1;
         if ($avant['profil'] === 'pdg' && (int) $avant['actif'] && !$resteDirigeant
             && !tr_val("SELECT id FROM ai_tro_personnes WHERE client_id = ? AND profil = 'pdg' AND actif = 1 AND id <> ?", [tr_client(), $id])) {
-            throw new InvalidArgumentException('il faut toujours un dirigeant actif : nomme d\'abord un autre dirigeant');
+            throw new InvalidArgumentException(tr_t('il faut toujours un dirigeant actif : nomme d\'abord un autre dirigeant'));
         }
         tr_maj('ai_tro_personnes', $id, $ligne);
         return $id;

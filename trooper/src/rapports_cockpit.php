@@ -113,7 +113,7 @@ function tr_rapport_blocs(string $role): array {
 function tr_blocs_kpi(): array { return tr_a_connexion('cockpit') ? TR_BLOCS_KPI : []; }
 
 function tr_rapport_blocs_ecrire(string $role, array $blocs): void {
-    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException('poste inconnu');
+    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException(tr_t('poste inconnu'));
     $r = json_decode((string) tr_reglage('rapports.blocs', '{}'), true) ?: [];
     $r[$role] = array_values(array_intersect(array_keys(TR_BLOCS_COCKPIT), $blocs));
     tr_reglage_ecrire('rapports.blocs', json_encode($r));

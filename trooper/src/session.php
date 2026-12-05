@@ -59,7 +59,7 @@ function tr_session(): ?array {
 function tr_session_ouvrir(int $client, int $personne): void {
     tr_client_fixer($client);
     $p = tr_personne($personne);
-    if (!$p || !$p['actif']) throw new InvalidArgumentException('personne inconnue chez ce client');
+    if (!$p || !$p['actif']) throw new InvalidArgumentException(tr_t('personne inconnue chez ce client'));
     $secret = bin2hex(random_bytes(24));
     $sid = tr_inserer('ai_tro_sessions', ['personne_id' => $personne, 'empreinte' => hash('sha256', $secret), 'expire' => time() + TR_SESSION_DUREE,
         'cree' => tr_maintenant(), 'vu' => tr_maintenant()]);

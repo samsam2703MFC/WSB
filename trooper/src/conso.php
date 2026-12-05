@@ -104,7 +104,7 @@ function tr_conso_ecrire(int $client, string $genre, string $modele, int $unites
  *  illisible. */
 function tr_conso_mois_nom(int $client, ?string $mois = null): string {
     if ($mois === null) return (new DateTimeImmutable('now', new DateTimeZone(tr_client_fuseau($client))))->format('Y-m');
-    if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/D', $mois)) throw new InvalidArgumentException('mois illisible : AAAA-MM attendu');
+    if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/D', $mois)) throw new InvalidArgumentException(tr_t('mois illisible : AAAA-MM attendu'));
     return $mois;
 }
 

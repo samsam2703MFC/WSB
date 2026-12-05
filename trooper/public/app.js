@@ -281,7 +281,7 @@
     const p = Math.max(0, Math.min(1, (+a.score || 0) / 150)), L = 2 * Math.PI * 20, col = COULEURS_H[a.humeur];
     return `<span class="jour h${a.humeur}"><svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="#F1ECE6" stroke-width="5"/>`
       + `<circle cx="25" cy="25" r="20" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(p * L).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 25 25)"/>`
-      + `<text x="25" y="28.5" text-anchor="middle" font-size="11.5" font-weight="700" fill="#3b3732">${Math.round(+a.score)}%</text></svg>`
+      + `<text x="25" y="28.5" text-anchor="middle" font-size="11.5" font-weight="700" fill="#3b3732">${esc(t('%d %%', Math.round(+a.score)))}</text></svg>`
       + `<span><span class="hum">H${a.humeur} · ${esc(a.humeur_nom)}</span><small>${esc(a.ton)}</small></span></span>`;
   }
   function montrerAgent(i) {
@@ -353,6 +353,10 @@
   const duree = (s) => { if (s == null) return ''; s = Math.max(0, +s); return s < 60 ? t('%d s', Math.round(s)) : s < 3600 ? t('%d min', Math.round(s / 60)) : t('%d h', Math.round(s / 3600)); };
   // Un montant en euros, à la façon de la langue de l'écran (« 1,23 € », « 1,23 zł » non : toujours l'euro).
   const eur = (v) => Number.isFinite(+v) ? new Intl.NumberFormat(I18n.locale(), { style: 'currency', currency: 'EUR' }).format(+v) : String(v) + ' €';
+  // Les états dits à l'écran, jamais leur code (des fonctions : traduites à l'appel, le dictionnaire chargé) : une action
+  // sans résultat écrit, la dernière analyse complète.
+  const STATUTS_ACTION = () => ({ en_cours: t('En cours…'), fait: t('Fait'), refuse: t('Refusé'), erreur: t('Erreur') });
+  const STATUTS_ANALYSE = () => ({ fini: t('finie'), erreur: t('en erreur'), arrete: t('arrêtée') });
 
   /* ---------------------------------------------------------------- Onglets */
   function vue(v) {
@@ -511,11 +515,13 @@
       fini = true;
       if (!fin && qid) fin = await suivreQuestion(qid);
       if (!fin) throw new Error(t("la réponse s'est coupée"));
+      // un refus du système (budget, plafond : l'humeur quota, sans un mot du modèle) : hors fr, affiché traduit, pas dit
+      const refus = !brut.trim() && fin.humeur === 'quota';
       if (!brut.trim() && fin.parole) brut = fin.parole;
       $('#bulle').textContent = fin.parole || parole();
       humeur(fin.humeur);
       poste(fin.role, fin.bilan);
-      direLaSuite(true);
+      if (I18n.dire(brut, refus)) direLaSuite(true);
       S.derniere = fin;
       afficherSuite(fin);
       defiler();
@@ -584,7 +590,7 @@
     const ap = a.apercu || {}, pages = ap.pages || [], p = pages[0] || { nom: marque || t('La marque'), message: '' }, img = (ap.images || [])[0];
     const nomCourt = n => marque && n.toLowerCase().startsWith(marque.toLowerCase()) ? n.slice(marque.length).trim() : n;
     const autres = pages.slice(1).map(x => esc(x.nom)).join(', ');
-    const etat = a.statut === 'attente' ? '' : `<p style="margin:8px 0 0"><b>${a.statut === 'fait' ? '✓ ' : ''}${esc(a.resultat || a.statut)}</b></p>`;
+    const etat = a.statut === 'attente' ? '' : `<p style="margin:8px 0 0"><b>${a.statut === 'fait' ? '✓ ' : ''}${esc(a.resultat || STATUTS_ACTION()[a.statut] || a.statut)}</b></p>`;
     const prog = ap.programme;   // programmé (03/12/2026) : « Programmer le lundi 30/11 à 19:00 »
     return `<div class="carte detail" data-action="${a.id}"><b>${esc(a.statut !== 'attente' ? t('Post Facebook') : prog ? t('Post Facebook à programmer') : t('Post Facebook à publier'))}</b>
       <div class="fb"><div class="fb-tete"><span class="fb-av">${esc(nomCourt(p.nom || 'A').charAt(0) || 'A')}</span><span><b>${esc(p.nom)}</b><small>${esc(prog ? quandFb(prog) : t('Maintenant'))} · 🌐</small></span></div>
@@ -732,13 +738,15 @@
     if (S.finies) {
       j.missions.filter(m => finies.has(m.id) && !S.finies.has(m.id)).forEach(m => {
         const q = j.questions.find(x => x.id === m.question_id);
-        const phrase = (q && q.parole) || (m.statut === 'fini' ? `Mission accomplie : ${m.titre}.` : `La mission ${m.titre} a échoué.`);
+        const phrase = (q && q.parole) || (m.statut === 'fini' ? t('Mission accomplie : %s.', m.titre) : t('La mission %s a échoué.', m.titre));
+        // la phrase de secours et un arrêt pour le budget (humeur quota) viennent du système : hors fr, affichés, pas dits
+        const dite = I18n.dire(phrase, !(q && q.parole) || q.humeur === 'quota');
         if ('Notification' in window && Notification.permission === 'granted' && document.hidden) notifier(phrase);
         if (!S.occupe && !S.parle && S.vue === 'troop') {
           humeur(m.statut === 'fini' ? 'mission-ok' : 'decu');
           $('#dit-pdg').hidden = true; $('#bulle').textContent = phrase;
           if (q) afficherSuite({ question: q, detail: q.detail, choix: q.choix });
-          S.parle = true; Voix.dire(phrase, 'parle').then(() => { S.parle = false; S.vis = null; dessiner(); });
+          S.parle = true; Voix.dire(dite, 'parle').then(() => { S.parle = false; S.vis = null; dessiner(); });
         } else toast(t('Mission finie : %s', m.titre));
       });
     }
@@ -749,15 +757,17 @@
     api('questions.php').then(j => { const q = j.questions.find(x => x.id === +b.dataset.q); if (q) pageQuestion(q); });
   });
   function pageQuestion(q) {
+    // un refus du système (humeur quota), hors fr : affiché, pas dit, donc pas de « Réécouter »
+    const aDire = I18n.dire(q.parole || '', q.humeur === 'quota'), muet = !!q.parole && !aDire;
     page(`<div class="hd"><button class="retour" data-fermer>‹ ${esc(t('Retour'))}</button><button class="ferme" data-fermer aria-label="${esc(t('Fermer'))}">✕</button></div>
       <div style="display:flex;gap:12px;align-items:center"><div style="width:64px;flex:0 0 64px">${q.portrait ? `<img src="${esc(q.portrait)}" alt="" style="width:64px;height:auto">` : R().svg(humeurConnue(q.humeur), { size: 64 })}</div><div><small style="color:var(--color-text-muted)">${quand(q.cree)}${q.role_nom ? ' · ' + esc(q.role_nom) + (q.bilan ? ' · ' + esc(BILANS_NOMS[q.bilan] || '') : '') : ''} · ${esc(q.modele || '')}</small><h1 style="font-size:21px">${esc(q.texte)}</h1></div></div>
       <p style="font:500 16px/1.5 var(--font-ui)">${esc(q.parole || '')}</p>
-      <div class="btns"><button class="btn" data-redire="${q.id}">▶ ${esc(t('Réécouter'))}</button></div>
+      ${muet ? '' : `<div class="btns"><button class="btn" data-redire="${q.id}">▶ ${esc(t('Réécouter'))}</button></div>`}
       ${(q.actions || []).filter(a => a.statut === 'attente').map(carteAction).join('')}
       ${graphiques(q)}${affiches(q)}
       ${q.detail ? md(q.detail) : ''}
       ${(q.sources || []).length ? `<h2 class="sec">${esc(t('Sources'))}</h2><div` + ' class="puces" style="justify-content:flex-start">' + q.sources.map(s => `<span class="puce src">${esc(s)}</span>`).join('') + '</div>' : ''}`);
-    $('[data-redire]').onclick = () => { Voix.stop(); Voix.dire(q.parole || '', 'parle'); };
+    const redire = $('[data-redire]'); if (redire) redire.onclick = () => { Voix.stop(); Voix.dire(aDire, 'parle'); };
     if (window.TroopGraphique) TroopGraphique.brancher(document.body, q.actions);
   }
 
@@ -765,6 +775,9 @@
   // une fonction : les noms se traduisent à l'appel, une fois le dictionnaire chargé
   const CATS = () => [['idee', t('Idées')], ['decision', t('Décisions')], ['savoir_faire', t('Ton savoir-faire')], ['procedure', t('Procédures')], ['fait', t('Faits')],
     ['personne', t('Personnes')], ['risque', t('Risques')], ['classes', t('Classes')], ['depots', t('Repos')], ['api', t('API')]];
+  const nomGenre = (g) => (CATS().find(c => c[0] === g) || [g, g])[1];
+  // d'où vient un souvenir : dicté à Troop (voix), relevé par un audit, ajouté à la main
+  const origineSouvenir = (x) => x.source === 'voix' ? t('Dicté %s', quand(x.cree)) : x.source === 'audit' ? t('Audit %s', quand(x.cree)) : t('Ajouté %s', quand(x.cree));
   async function chargerMemoire() {
     const q = $('#mem-q').value.trim();
     let j;
@@ -776,14 +789,14 @@
       h += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><button class="retour" id="mem-retour">‹ ${esc(t('Toute la mémoire'))}</button><b>${esc(nom)}</b></div>`;
       if (S.memGenre === 'classes') h += j.items.length ? '<div class="carte lst" style="margin-top:10px">' + j.items.map(x => `<div class="ligne"><span class="t"><b>${esc(x.nom)} <small style="display:inline">${esc(x.genre)}</small></b><small>${esc(x.depot)}/${esc(x.fichier)}${x.ligne ? ':' + x.ligne : ''}</small>${x.resume ? `<small>${esc(x.resume)}</small>` : ''}</span></div>`).join('') + '</div>' : `<p class="vide">${esc(t('Aucune classe : synchronise les dépôts (Réglages de Troop → Dépôts et API).'))}</p>`;
       else if (S.memGenre === 'depots' || S.memGenre === 'api') { pageDepots(S.memGenre); S.memGenre = ''; return chargerMemoire(); }
-      else h += (j.items.length ? '<div class="carte lst" style="margin-top:10px">' + j.items.map(x => `<details class="ligne" style="display:block"><summary><b style="display:inline">${esc(x.titre)}</b> <small style="display:inline">${quand(x.cree)} · ${esc(x.source)}</small></summary>${md(x.contenu)}<div class="btns"><button class="btn" data-archiver="${x.id}">${esc(t('Archiver'))}</button></div></details>`).join('') + '</div>' : `<p class="vide">${esc(t('Rien ici. Dicte-le à Troop : « Troop, note que… »'))}</p>`)
+      else h += (j.items.length ? '<div class="carte lst" style="margin-top:10px">' + j.items.map(x => `<details class="ligne" style="display:block"><summary><b style="display:inline">${esc(x.titre)}</b> <small style="display:inline">${esc(origineSouvenir(x))}</small></summary>${md(x.contenu)}<div class="btns"><button class="btn" data-archiver="${x.id}">${esc(t('Archiver'))}</button></div></details>`).join('') + '</div>' : `<p class="vide">${esc(t('Rien ici. Dicte-le à Troop : « Troop, note que… »'))}</p>`)
         + `<div class="carte" style="margin-top:14px"><b>${esc(t('Ajouter à la main'))}</b><input class="recherche" id="mem-titre" placeholder="${esc(t('Titre'))}" style="margin-top:8px;box-shadow:none"><textarea class="zone" id="mem-contenu" placeholder="${esc(t('Le détail, compréhensible par un inconnu'))}"></textarea><div class="btns"><button class="btn fonce" id="mem-ajout">${esc(t('Ajouter'))}</button></div></div>`;
     } else {
       h += '<div class="carte lst" style="margin-top:14px">' + CATS().map(([g, n]) => `<button class="ligne" data-cat="${g}"><span class="t"><b>${esc(n)}</b></span><span class="n">${c[g] || 0} ›</span></button>`).join('') + '</div>';
-      if (q && j.items.length) h += `<h2 class="sec">${esc(t('Trouvé'))}</h2><div class="carte lst">` + j.items.slice(0, 30).map(x => `<div class="ligne"><span class="t"><b>${esc(x.titre)}</b><small>${esc(x.genre)} · ${esc((x.contenu || '').slice(0, 140))}</small></span></div>`).join('') + '</div>';
+      if (q && j.items.length) h += `<h2 class="sec">${esc(t('Trouvé'))}</h2><div class="carte lst">` + j.items.slice(0, 30).map(x => `<div class="ligne"><span class="t"><b>${esc(x.titre)}</b><small>${esc(nomGenre(x.genre))} · ${esc((x.contenu || '').slice(0, 140))}</small></span></div>`).join('') + '</div>';
       else if (!q) {
         const rec = await api('memoire.php').then(x => x.items.slice(0, 5)).catch(() => []);
-        if (rec.length) h += `<h2 class="sec">${esc(t('Enregistré récemment'))}</h2><div class="carte lst">` + rec.map(x => `<div class="ligne"><span class="t"><b>${esc(CATS().find(c => c[0] === x.genre)?.[1] || x.genre)} · ${esc(x.titre)}</b><small>${esc(x.source === 'voix' ? t('Dicté %s', quand(x.cree)) : x.source === 'audit' ? t('Audit %s', quand(x.cree)) : t('Ajouté %s', quand(x.cree)))}</small></span></div>`).join('') + '</div>';
+        if (rec.length) h += `<h2 class="sec">${esc(t('Enregistré récemment'))}</h2><div class="carte lst">` + rec.map(x => `<div class="ligne"><span class="t"><b>${esc(nomGenre(x.genre))} · ${esc(x.titre)}</b><small>${esc(origineSouvenir(x))}</small></span></div>`).join('') + '</div>';
       }
       h += `<div style="margin-top:18px"><button class="btn fonce grand" id="dossier-gen">${esc(t('Générer le dossier de passation'))}</button><p style="text-align:center;font-size:12.5px;color:var(--color-text-muted);margin:8px 0 0">${esc(t('Pour le futur repreneur · PDF + accès Troop'))} · <button class="retour" id="dossier-voir" style="font-size:12.5px;text-decoration:underline">${esc(t('voir le dossier'))}</button></p></div>`;
     }
@@ -949,7 +962,7 @@
     credit(false);
     api('analyse.php').then(a => {
       const d = $('#r-analyse-detail'), m = a.derniere; if (!d || !m) return;
-      d.textContent = t('Dernière : #%s, %s, %s sur %s.', m.id, m.statut === 'en_cours' ? t('en cours (%d %%)', m.progression) : m.statut, eur(m.depense), eur(m.plafond));
+      d.textContent = t('Dernière : #%s, %s, %s sur %s.', m.id, m.statut === 'en_cours' ? t('en cours (%d %%)', m.progression) : STATUTS_ANALYSE()[m.statut] || m.statut, eur(m.depense), eur(m.plafond));
       if (m.statut === 'en_cours') { $('#r-analyse').disabled = true; $('#r-analyse').textContent = t('Analyse en cours…'); }
     }).catch(() => {});
     $('#r-analyse-plafond-ok').onclick = async () => { const v = $('#r-analyse-plafond').value.trim().replace(',', '.'); if (!v) return; await ecr('budget.audit', v, t("Plafond de l'analyse : %s", eur(v))); };

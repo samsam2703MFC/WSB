@@ -514,11 +514,11 @@ function tr_lecons(string $role, bool $partageesSeules = false): array {
 
 /** Une proposition (ou une écriture directe du PDG, validée d'office). Rend son numéro. */
 function tr_savoir_ajouter(string $role, string $genre, string $champ, string $texte, string $raison, string $source, ?int $question = null, bool $valider = false, bool $partage = false): int {
-    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException('poste inconnu : ' . implode(', ', array_keys(TR_ROLES)));
-    if (!in_array($genre, ['fiche', 'lecon'], true)) throw new InvalidArgumentException('genre : fiche ou lecon');
-    if ($genre === 'fiche' && !isset(TR_FICHE_CHAMPS[$champ])) throw new InvalidArgumentException('champ de fiche : ' . implode(', ', array_keys(TR_FICHE_CHAMPS)));
+    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException(tr_t('poste inconnu : %s', implode(', ', array_keys(TR_ROLES))));
+    if (!in_array($genre, ['fiche', 'lecon'], true)) throw new InvalidArgumentException(tr_t('genre : fiche ou lecon'));
+    if ($genre === 'fiche' && !isset(TR_FICHE_CHAMPS[$champ])) throw new InvalidArgumentException(tr_t('champ de fiche : %s', implode(', ', array_keys(TR_FICHE_CHAMPS))));
     $texte = trim(tr_sans_secret($texte));
-    if ($texte === '' || mb_strlen($texte) > ($genre === 'fiche' ? 3000 : 600)) throw new InvalidArgumentException($genre === 'fiche' ? 'texte de la fiche : 1 à 3000 caractères' : 'leçon : 1 à 600 caractères, une seule idée');
+    if ($texte === '' || mb_strlen($texte) > ($genre === 'fiche' ? 3000 : 600)) throw new InvalidArgumentException($genre === 'fiche' ? tr_t('texte de la fiche : 1 à 3000 caractères') : tr_t('leçon : 1 à 600 caractères, une seule idée'));
     $id = tr_inserer('ai_tro_savoir', ['poste' => $role, 'genre' => $genre, 'champ' => $genre === 'fiche' ? $champ : '', 'texte' => $texte,
         'raison' => mb_substr(trim($raison), 0, 500), 'source' => $source, 'statut' => 'propose', 'partage' => $partage ? 1 : 0,
         'question_id' => $question, 'cree' => tr_maintenant(), 'maj' => tr_maintenant()]);
@@ -529,7 +529,7 @@ function tr_savoir_ajouter(string $role, string $genre, string $champ, string $t
 /** Valider une proposition (le texte peut être retouché) ; pour un champ de fiche, l'ancienne version passe « remplacée ». */
 function tr_savoir_valider(int $id, ?string $texte = null): void {
     $r = tr_un('SELECT * FROM ai_tro_savoir WHERE id = ? AND client_id = ?', [$id, tr_client()]);
-    if (!$r) throw new InvalidArgumentException('proposition inconnue');
+    if (!$r) throw new InvalidArgumentException(tr_t('proposition inconnue'));
     if ($r['genre'] === 'fiche')
         tr_q("UPDATE ai_tro_savoir SET statut = 'remplace', maj = ? WHERE client_id = ? AND poste = ? AND genre = 'fiche' AND champ = ? AND statut = 'valide' AND id <> ?",
             [tr_maintenant(), tr_client(), $r['poste'], $r['champ'], $id]);
@@ -539,20 +539,20 @@ function tr_savoir_valider(int $id, ?string $texte = null): void {
 }
 
 function tr_savoir_statut(int $id, string $statut): void {
-    if (!in_array($statut, ['refuse', 'retire'], true)) throw new InvalidArgumentException('statut : refuse ou retire');
+    if (!in_array($statut, ['refuse', 'retire'], true)) throw new InvalidArgumentException(tr_t('statut : refuse ou retire'));
     tr_q('UPDATE ai_tro_savoir SET statut = ?, maj = ? WHERE id = ? AND client_id = ?', [$statut, tr_maintenant(), $id, tr_client()]);
 }
 
 /** Revenir à une version d'un champ (une ligne de l'historique) : elle est recopiée et validée. */
 function tr_savoir_revenir(int $id): int {
     $r = tr_un("SELECT * FROM ai_tro_savoir WHERE id = ? AND client_id = ? AND genre = 'fiche'", [$id, tr_client()]);
-    if (!$r) throw new InvalidArgumentException('version inconnue');
+    if (!$r) throw new InvalidArgumentException(tr_t('version inconnue'));
     return tr_savoir_ajouter((string) $r['poste'], 'fiche', (string) $r['champ'], (string) $r['texte'], 'retour à la version #' . $id, 'pdg', null, true);
 }
 
 /** Remettre un champ à sa version du code (version 0). */
 function tr_fiche_origine(string $role, string $champ): void {
-    if (!isset(TR_FICHE_CHAMPS[$champ])) throw new InvalidArgumentException('champ inconnu');
+    if (!isset(TR_FICHE_CHAMPS[$champ])) throw new InvalidArgumentException(tr_t('champ inconnu'));
     tr_q("UPDATE ai_tro_savoir SET statut = 'remplace', maj = ? WHERE client_id = ? AND poste = ? AND genre = 'fiche' AND champ = ? AND statut = 'valide'", [tr_maintenant(), tr_client(), $role, $champ]);
 }
 
@@ -604,8 +604,8 @@ function tr_postes_formation(): array {
  * de propositions.
  */
 function tr_poste_reviser(string $role): int {
-    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException('poste inconnu');
-    if (tr_budget_niveau() >= 1) throw new InvalidArgumentException('budget du jour presque épuisé : la formation attendra demain (ou remonte le plafond)');
+    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException(tr_t('poste inconnu'));
+    if (tr_budget_niveau() >= 1) throw new InvalidArgumentException(tr_t('budget du jour presque épuisé : la formation attendra demain (ou remonte le plafond)'));
     $roles = tr_roles(true);
     $f = tr_fiche($role);
     $echanges = tr_tous("SELECT texte, parole, detail, humeur FROM ai_tro_questions WHERE client_id = ? AND role = ? AND statut = 'repondu' ORDER BY id DESC LIMIT 25", [tr_client(), $role]);

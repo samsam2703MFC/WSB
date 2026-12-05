@@ -325,11 +325,11 @@ function tr_regles(bool $toutes = false): array {
  * version globale montent ; l'ancien texte reste dans l'historique.
  */
 function tr_regle_ecrire(string $type, string $cle, string $texte, string $auteur, string $raison = '', ?string $libelle = null, ?bool $actif = null): array {
-    if (!in_array($type, ['caractere', 'algorithme', 'parametre'], true)) throw new InvalidArgumentException('type : caractere, algorithme ou parametre');
+    if (!in_array($type, ['caractere', 'algorithme', 'parametre'], true)) throw new InvalidArgumentException(tr_t('type : caractere, algorithme ou parametre'));
     $cle = strtolower(trim((string) preg_replace('/[^a-z0-9_]+/i', '_', $cle), '_'));
-    if ($cle === '') throw new InvalidArgumentException('clé vide');
+    if ($cle === '') throw new InvalidArgumentException(tr_t('clé vide'));
     $texte = trim($texte);
-    if ($texte === '' && $actif !== false) throw new InvalidArgumentException('texte vide');
+    if ($texte === '' && $actif !== false) throw new InvalidArgumentException(tr_t('texte vide'));
     $now = tr_maintenant();
     $r = tr_un('SELECT * FROM ai_tro_regles WHERE client_id = ? AND type = ? AND cle = ?', [tr_client(), $type, $cle]);
     $global = tr_caractere_version() + 1;
@@ -355,7 +355,7 @@ function tr_regle_ecrire(string $type, string $cle, string $texte, string $auteu
 /** Revenir à une version passée d'une règle : elle devient la version suivante. */
 function tr_regle_revenir(int $hist_id, string $auteur): array {
     $h = tr_un('SELECT * FROM ai_tro_regles_hist WHERE id = ? AND client_id = ?', [$hist_id, tr_client()]);
-    if (!$h) throw new InvalidArgumentException('version introuvable');
+    if (!$h) throw new InvalidArgumentException(tr_t('version introuvable'));
     return tr_regle_ecrire((string) $h['type'], (string) $h['cle'], (string) $h['texte'], $auteur,
         'retour à la version ' . $h['version'] . ' de la règle', (string) $h['libelle'], (bool) $h['actif']);
 }

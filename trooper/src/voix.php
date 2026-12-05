@@ -49,7 +49,7 @@ const TR_EL_MODES = [
 /** Dit un texte : ['audio' => base64 (mp3), 'alignement' => {characters, character_start_times_seconds, …}]. */
 function tr_el_dire(string $texte, string $mode = 'parle'): array {
     $texte = trim(mb_substr($texte, 0, 2500));
-    if ($texte === '') throw new InvalidArgumentException('rien à dire');
+    if ($texte === '') throw new InvalidArgumentException(tr_t('rien à dire'));
     // Le budget du mois du client (src/conso.php) : plus de voix au-delà (402 ; la page reprend la voix du navigateur).
     if (($refus = tr_budget_client_refus()) !== '') throw new TrRefusApi($refus, 402, 'budget');
     $voix = tr_el_voix_choisie();

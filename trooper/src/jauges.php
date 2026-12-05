@@ -299,16 +299,16 @@ function tr_echelle(string $role): array {
 
 /** Règle l'échelle d'un poste. Chaque humeur : de < à ; H1 sans haut et H5 sans bas possibles. */
 function tr_echelle_ecrire(string $role, array $in): void {
-    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException('poste inconnu');
+    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException(tr_t('poste inconnu'));
     $e = [];
     foreach ([1, 2, 3, 4, 5] as $n) {
         $x = is_array($in[$n] ?? null) ? $in[$n] : (is_array($in[(string) $n] ?? null) ? $in[(string) $n] : []);
         $num = static fn($v) => $v === null || $v === '' ? null : (is_numeric(str_replace(',', '.', (string) $v)) ? (float) str_replace(',', '.', (string) $v) : false);
         $de = $num($x['de'] ?? null); $a = $num($x['a'] ?? null);
-        if ($de === false || $a === false) throw new InvalidArgumentException("H$n : de et à sont des nombres (en % de l'objectif), ou vides");
-        if ($de !== null && $a !== null && $de >= $a) throw new InvalidArgumentException("H$n : « de » doit être plus petit que « à »");
+        if ($de === false || $a === false) throw new InvalidArgumentException(tr_t('H%d : de et à sont des nombres (en %% de l\'objectif), ou vides', $n));
+        if ($de !== null && $a !== null && $de >= $a) throw new InvalidArgumentException(tr_t('H%d : « de » doit être plus petit que « à »', $n));
         $ton = trim((string) ($x['ton'] ?? ''));
-        if (mb_strlen($ton) > 300) throw new InvalidArgumentException("H$n : le ton, 300 caractères au plus");
+        if (mb_strlen($ton) > 300) throw new InvalidArgumentException(tr_t('H%d : le ton, 300 caractères au plus', $n));
         $e[$n] = ['de' => $de, 'a' => $a, 'ton' => $ton !== '' ? $ton : TR_ECHELLE_DEFAUT[$n]['ton']];
     }
     // 100 % (le normal) devrait tomber en H3 : le back office le signale, sans l'empêcher (c'est le choix du PDG)
@@ -336,12 +336,13 @@ function tr_ctrl_ponderation(int $id): array {
     return ['poids' => max(0.0, min(100.0, round((float) ($x['poids'] ?? 1), 2))), 'haut' => $h, 'bas' => $h == $b ? $h - 20 : $b];
 }
 function tr_ctrl_ponderation_ecrire(int $id, $poids, $haut, $bas): void {
-    if (!is_numeric($poids) || (float) $poids < 0 || (float) $poids > 100) throw new InvalidArgumentException('poids : sa part du score, de 0 à 100 %');
-    foreach (['point haut' => $haut, 'point bas' => $bas] as $n => $v) if (!is_numeric($v) || (float) $v < 0 || (float) $v > 100) throw new InvalidArgumentException("$n : la part des magasins qui répondent oui, de 0 à 100 %");
-    if ((float) $haut == (float) $bas) throw new InvalidArgumentException('le point haut et le point bas doivent être différents');
+    if (!is_numeric($poids) || (float) $poids < 0 || (float) $poids > 100) throw new InvalidArgumentException(tr_t('poids : sa part du score, de 0 à 100 %'));
+    foreach (['haut' => $haut, 'bas' => $bas] as $n => $v) if (!is_numeric($v) || (float) $v < 0 || (float) $v > 100)
+        throw new InvalidArgumentException($n === 'haut' ? tr_t('point haut : la part des magasins qui répondent oui, de 0 à 100 %') : tr_t('point bas : la part des magasins qui répondent oui, de 0 à 100 %'));
+    if ((float) $haut == (float) $bas) throw new InvalidArgumentException(tr_t('le point haut et le point bas doivent être différents'));
     // un contrôle du client courant seulement : celui d'un autre client est inconnu, comme un numéro qui n'existe pas
     $role = (string) tr_val('SELECT poste FROM ai_tro_controles WHERE id = ? AND client_id = ?', [$id, tr_client()]);
-    if ($role === '') throw new InvalidArgumentException('contrôle inconnu');
+    if ($role === '') throw new InvalidArgumentException(tr_t('contrôle inconnu'));
     $r = json_decode((string) tr_reglage('humeurs.ctrl', '{}'), true) ?: [];
     $r[(string) $id] = ['poids' => round((float) $poids, 2), 'haut' => (float) $haut, 'bas' => (float) $bas];
     tr_reglage_ecrire('humeurs.ctrl', json_encode($r));
@@ -359,16 +360,16 @@ function tr_jauges_ranger(string $role, array $liste): void {
 /** Valide une demande (la partie A ou B) : source, route, liste, champ du magasin, filtre, chiffre. */
 function tr_jauge_partie(array $in): array {
     $src = (string) ($in['source'] ?? 'objectif');
-    if (!isset(TR_JAUGE_SOURCES[$src])) throw new InvalidArgumentException('source : objectif, cockpit ou social');
+    if (!isset(TR_JAUGE_SOURCES[$src])) throw new InvalidArgumentException(tr_t('source : objectif, cockpit ou social'));
     $c = ['source' => $src, 'chemin' => '', 'champ' => '', 'liste' => '', 'groupe' => '', 'filtre' => '', 'agregat' => 'somme'];
     $agr = (string) ($in['agregat'] ?? 'somme');
-    if (!isset(TR_JAUGE_AGREGATS[$agr])) throw new InvalidArgumentException('réseau : somme ou moyenne des magasins');
+    if (!isset(TR_JAUGE_AGREGATS[$agr])) throw new InvalidArgumentException(tr_t('réseau : somme ou moyenne des magasins'));
     $c['agregat'] = $agr;
     if ($src === 'objectif') return $c;
     foreach (['chemin', 'champ', 'liste', 'groupe', 'filtre'] as $k) $c[$k] = trim((string) ($in[$k] ?? ''));
-    if (str_contains($c['chemin'], '{shop}')) throw new InvalidArgumentException('une question « chiffre » lit le réseau : pas de {shop} (une liste de magasins, chacun jugé)');
+    if (str_contains($c['chemin'], '{shop}')) throw new InvalidArgumentException(tr_t('une question « chiffre » lit le réseau : pas de {shop} (une liste de magasins, chacun jugé)'));
     tr_jauge_valider_route($c);
-    if (!tr_api_dans_bibliotheque($src, $c['chemin'])) throw new InvalidArgumentException('route hors de la bibliothèque d\'API : choisis-la dans la bibliothèque');
+    if (!tr_api_dans_bibliotheque($src, $c['chemin'])) throw new InvalidArgumentException(tr_t('route hors de la bibliothèque d\'API : choisis-la dans la bibliothèque'));
     return $c;
 }
 
@@ -378,26 +379,26 @@ function tr_points(array $in, bool $essai = false): array {
     $n = static fn($k) => is_numeric(str_replace(',', '.', (string) ($in[$k] ?? ''))) ? (float) str_replace(',', '.', (string) $in[$k]) : null;
     $h = $n('haut'); $b = $n('bas');
     if ($essai) return [$h ?? 1.0, $b ?? ($h !== null ? $h - 1 : 0.0)];
-    if ($h === null || $b === null) throw new InvalidArgumentException('le point haut (très content, H1) et le point bas (pas content du tout, H5) : deux nombres — demande-les au PDG');
-    if ($h == $b) throw new InvalidArgumentException('le point haut et le point bas doivent être différents');
+    if ($h === null || $b === null) throw new InvalidArgumentException(tr_t('le point haut (très content, H1) et le point bas (pas content du tout, H5) : deux nombres ; demande-les au PDG'));
+    if ($h == $b) throw new InvalidArgumentException(tr_t('le point haut et le point bas doivent être différents'));
     return [$h, $b];
 }
 
 /** Une question « chiffre » validée (sans l'écrire). $essai : nom et points pas encore exigés (l'assistant teste avant). */
 function tr_jauge_preparer(array $in, bool $essai = false): array {
     $ind = trim((string) ($in['indicateur'] ?? ''));
-    if (!$essai && ($ind === '' || mb_strlen($ind) > 160)) throw new InvalidArgumentException('la question : 160 caractères au plus');
+    if (!$essai && ($ind === '' || mb_strlen($ind) > 160)) throw new InvalidArgumentException(tr_t('la question : 160 caractères au plus'));
     [$haut, $bas] = tr_points($in, $essai);
     $poids = $in['poids'] ?? 1;
-    if (!is_numeric($poids) || (float) $poids < 0 || (float) $poids > 100) throw new InvalidArgumentException('poids : sa part du score, de 0 à 100 %');
+    if (!is_numeric($poids) || (float) $poids < 0 || (float) $poids > 100) throw new InvalidArgumentException(tr_t('poids : sa part du score, de 0 à 100 %'));
     $type = (string) ($in['type'] ?? 'nombre');
-    if (!isset(TR_JAUGE_TYPES[$type])) throw new InvalidArgumentException('type de réponse : ' . implode(', ', array_keys(TR_JAUGE_TYPES)));
+    if (!isset(TR_JAUGE_TYPES[$type])) throw new InvalidArgumentException(tr_t('type de réponse : %s', implode(', ', array_keys(TR_JAUGE_TYPES))));
     $op = (string) ($in['op'] ?? '');
-    if (!isset(TR_JAUGE_OPS[$op])) throw new InvalidArgumentException('opération : aucune, +, −, ×, ÷ ou ÷ en %');
+    if (!isset(TR_JAUGE_OPS[$op])) throw new InvalidArgumentException(tr_t('opération : aucune, +, −, ×, ÷ ou ÷ en %'));
     $j = ['indicateur' => $ind !== '' ? mb_substr($ind, 0, 160) : 'Essai', 'type' => $type, 'haut' => $haut, 'bas' => $bas,
         'poids' => round((float) $poids, 2), 'unite' => mb_substr(trim((string) ($in['unite'] ?? '')), 0, 20)] + tr_jauge_partie($in) + ['op' => $op, 'b' => null];
     if ($op !== '') {
-        if (!is_array($in['b'] ?? null)) throw new InvalidArgumentException('la seconde demande (B) manque');
+        if (!is_array($in['b'] ?? null)) throw new InvalidArgumentException(tr_t('la seconde demande (B) manque'));
         $j['b'] = tr_jauge_partie($in['b']);
     }
     return $j;
@@ -405,16 +406,16 @@ function tr_jauge_preparer(array $in, bool $essai = false): array {
 
 /** Ajoute ou change un indicateur ($in['id'] vide : un nouveau). Rend son id. Mêmes routes permises que les contrôles. */
 function tr_jauge_ecrire(string $role, array $in): string {
-    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException('poste inconnu');
+    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException(tr_t('poste inconnu'));
     $j = tr_jauge_preparer($in);
     $liste = tr_jauges_de($role);
     $id = trim((string) ($in['id'] ?? ''));
     if ($id !== '') {
         $i = array_search($id, array_column($liste, 'id'), true);
-        if ($i === false) throw new InvalidArgumentException('indicateur inconnu');
+        if ($i === false) throw new InvalidArgumentException(tr_t('indicateur inconnu'));
         $liste[$i] = ['id' => $id] + $j;
     } else {
-        if (count($liste) >= 12) throw new InvalidArgumentException('12 indicateurs au plus par poste');
+        if (count($liste) >= 12) throw new InvalidArgumentException(tr_t('12 indicateurs au plus par poste'));
         $id = trim(substr((string) preg_replace('/[^a-z0-9]+/', '-', strtolower((string) (iconv('UTF-8', 'ASCII//TRANSLIT', $j['indicateur']) ?: 'l'))), 0, 24), '-') . '-' . bin2hex(random_bytes(2));
         $liste[] = ['id' => $id] + $j;
     }
@@ -423,7 +424,7 @@ function tr_jauge_ecrire(string $role, array $in): string {
 }
 
 function tr_jauge_supprimer(string $role, string $id): void {
-    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException('poste inconnu');
+    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException(tr_t('poste inconnu'));
     if (in_array($id, array_column(tr_jauges_defaut()[$role] ?? [], 'id'), true)) {   // une question d'origine retirée ne revient pas
         $r = tr_jauges_retirees(); $r[$role] = array_values(array_unique([...($r[$role] ?? []), $id]));
         tr_reglage_ecrire('humeurs.jauges.retirees', json_encode($r));
@@ -442,12 +443,12 @@ function tr_jauges_origine(string $role): void {
 
 /** La validation des routes des contrôles automatiques, sans rien écrire. */
 function tr_jauge_valider_route(array $c): void {
-    if (!preg_match('#^/[A-Za-z0-9_\-/{}.]*(\?[A-Za-z0-9_\-=&{}.,:%]*)?$#', $c['chemin'])) throw new InvalidArgumentException('route : un chemin qui commence par « / » (ex. /controles/qualite?m={mois_hier})');
+    if (!preg_match('#^/[A-Za-z0-9_\-/{}.]*(\?[A-Za-z0-9_\-=&{}.,:%]*)?$#', $c['chemin'])) throw new InvalidArgumentException(tr_t('route : un chemin qui commence par « / » (ex. /controles/qualite?m={mois_hier})'));
     if ($c['source'] === 'cockpit') tr_chemin_cockpit((string) preg_replace('/\?.*$/', '', $c['chemin']));
-    if (!preg_match('/^[A-Za-z0-9_.#\-]{0,120}(=[^&]{0,60})?$/u', $c['champ'])) throw new InvalidArgumentException('le chiffre : un chemin comme total.tickets ; avec une liste : un champ, # (combien de lignes) ou #etat=a_noter');
+    if (!preg_match('/^[A-Za-z0-9_.#\-]{0,120}(=[^&]{0,60})?$/u', $c['champ'])) throw new InvalidArgumentException(tr_t('le chiffre : un chemin comme total.tickets ; avec une liste : un champ, # (combien de lignes) ou #etat=a_noter'));
     if (!preg_match('/^[A-Za-z0-9_.\-]{0,120}$/', $c['liste']) || !preg_match('/^[A-Za-z0-9_\-]{0,60}$/', $c['groupe']) || !preg_match(TR_CTRL_FILTRE_RE, $c['filtre']))
-        throw new InvalidArgumentException('liste : un chemin (ex. lignes) ; champ du magasin : ex. shop ; filtre : champ=valeur&… (ex. date={hier}, ouverte=1&age>7)');
-    if ($c['liste'] !== '' && $c['groupe'] === '') throw new InvalidArgumentException('une liste a besoin du champ du magasin (celui qui le nomme, ex. magasin ou shop)');
+        throw new InvalidArgumentException(tr_t('liste : un chemin (ex. lignes) ; champ du magasin : ex. shop ; filtre : champ=valeur&… (ex. date={hier}, ouverte=1&age>7)'));
+    if ($c['liste'] !== '' && $c['groupe'] === '') throw new InvalidArgumentException(tr_t('une liste a besoin du champ du magasin (celui qui le nomme, ex. magasin ou shop)'));
 }
 
 /** Une borne de l'échelle en mots (de ≤ score < à) : « ≥ 115 », « 95 – 105 », « < 85 ». */
@@ -804,11 +805,11 @@ function tr_poste_question_ordre(array $in, array $ctx): string {
  * dans leurs proportions d'avant. Les poids deviennent des parts : leur somme fait 100. $cle : j:<id> ou c:<numéro>.
  */
 function tr_poids_part(string $role, string $cle, $part): void {
-    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException('poste inconnu');
-    if (!is_numeric($part) || (float) $part < 0 || (float) $part > 100) throw new InvalidArgumentException('sa part du score : de 0 à 100 %');
+    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException(tr_t('poste inconnu'));
+    if (!is_numeric($part) || (float) $part < 0 || (float) $part > 100) throw new InvalidArgumentException(tr_t('sa part du score : de 0 à 100 %'));
     $part = round((float) $part, 2);
     $qs = tr_questions_ponderees($role);
-    if (!in_array($cle, array_column($qs, 'cle'), true)) throw new InvalidArgumentException('question inconnue (ou inactive)');
+    if (!in_array($cle, array_column($qs, 'cle'), true)) throw new InvalidArgumentException(tr_t('question inconnue (ou inactive)'));
     $autres = array_values(array_filter($qs, static fn($q) => $q['cle'] !== $cle && $q['poids'] > 0));
     $somme = array_sum(array_column($autres, 'poids'));
     $neuf = [$cle => $part];

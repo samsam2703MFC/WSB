@@ -119,12 +119,12 @@ function tr_client_seul(): ?int {
  */
 function tr_client_creer(string $nom, string $slug, string $telephone): int {
     $nom = trim($nom);
-    if ($nom === '' || mb_strlen($nom) > 120) throw new InvalidArgumentException('nom du client : 1 à 120 caractères');
-    if (!preg_match('/^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/', $slug)) throw new InvalidArgumentException("slug « $slug » illisible : a-z, 0-9 et tirets, 60 caractères au plus");
+    if ($nom === '' || mb_strlen($nom) > 120) throw new InvalidArgumentException(tr_t('nom du client : 1 à 120 caractères'));
+    if (!preg_match('/^[a-z0-9](?:[a-z0-9-]{0,58}[a-z0-9])?$/', $slug)) throw new InvalidArgumentException(tr_t('slug « %s » illisible : a-z, 0-9 et tirets, 60 caractères au plus', $slug));
     $tel = tr_telephone_normal($telephone);
-    if (trim($telephone) === '') throw new InvalidArgumentException('le téléphone du dirigeant est obligatoire : son numéro de portable, celui du code de connexion (+32…)');
-    if ($tel === '') throw new InvalidArgumentException('téléphone du dirigeant illisible : son numéro de portable (+32…)');
-    if (tr_val_brut('SELECT id FROM ai_tro_clients WHERE slug = ?', [$slug]) !== null) throw new InvalidArgumentException("slug « $slug » déjà pris");
+    if (trim($telephone) === '') throw new InvalidArgumentException(tr_t('le téléphone du dirigeant est obligatoire : son numéro de portable, celui du code de connexion (+32…)'));
+    if ($tel === '') throw new InvalidArgumentException(tr_t('téléphone du dirigeant illisible : son numéro de portable (+32…)'));
+    if (tr_val_brut('SELECT id FROM ai_tro_clients WHERE slug = ?', [$slug]) !== null) throw new InvalidArgumentException(tr_t('slug « %s » déjà pris', $slug));
     return tr_client_inserer(['nom' => $nom, 'slug' => $slug, 'langue_defaut' => 'fr', 'budget_mois_eur' => '0', 'societes' => [],
         'dirigeant' => ['nom' => 'Dirigeant', 'telephone' => $tel, 'email' => '', 'note' => 'le dirigeant du client (lot 2)']]);
 }
@@ -387,8 +387,8 @@ function tr_plateforme_reglage_ecrire(string $cle, ?string $val, bool $secret = 
  *  écrites par Trooper lui-même. */
 function tr_plateforme_cle_saisir(string $cle, string $val): void {
     // le nom n'est pas répété : une valeur collée à sa place ne doit pas ressortir à l'écran
-    if (!in_array($cle, TR_REGLAGES_PLATEFORME, true)) throw new InvalidArgumentException('clé inconnue : ce n\'est pas une clé de la plateforme (' . implode(', ', TR_REGLAGES_PLATEFORME) . ')');
-    if (in_array($cle, ['anthropic.solde_le', 'modele.liste'], true)) throw new InvalidArgumentException("« $cle » est écrite par Trooper lui-même");
+    if (!in_array($cle, TR_REGLAGES_PLATEFORME, true)) throw new InvalidArgumentException(tr_t('clé inconnue : ce n\'est pas une clé de la plateforme (%s)', implode(', ', TR_REGLAGES_PLATEFORME)));
+    if (in_array($cle, ['anthropic.solde_le', 'modele.liste'], true)) throw new InvalidArgumentException(tr_t('« %s » est écrite par Trooper lui-même', $cle));
     $v = trim($val);
     if ($v === '') throw new InvalidArgumentException(tr_t('valeur vide : rien n\'est changé'));
     if ($cle === 'anthropic.solde') {
@@ -442,38 +442,38 @@ function tr_reglage_client_secret(string $cle): bool {
  *  InvalidArgumentException, leur code est le code HTTP de la page ; aucun ne contient la valeur d'un secret. */
 function tr_reglage_client_poser(string $cle, mixed $val, bool $serveur = false): void {
     if (in_array($cle, TR_REGLAGES_PLATEFORME, true))   // la clé Anthropic, la clé admin, le solde, la clé ElevenLabs…
-        throw new InvalidArgumentException('clé de la plateforme : elle se pose dans la console de l\'exploitant', 403);
+        throw new InvalidArgumentException(tr_t('clé de la plateforme : elle se pose dans la console de l\'exploitant'), 403);
     if ($val !== null && !is_scalar($val) && (tr_reglage_simple($cle) || $serveur))   // une liste ou un objet : refusé, pas lu « Array » ni effacé
-        throw new InvalidArgumentException("$cle : une valeur simple est attendue (un texte ou un nombre), pas une liste ni un objet");
+        throw new InvalidArgumentException(tr_t('%s : une valeur simple est attendue (un texte ou un nombre), pas une liste ni un objet', $cle));
     if ($cle === 'sms.smsapi_cle') {             // le jeton SMSAPI (OAuth, permission « sms »)
         $v = trim((string) $val);
-        if ($v !== '' && !preg_match('/^[A-Za-z0-9_\-.]{20,200}$/', $v)) throw new InvalidArgumentException('jeton SMSAPI invalide');
+        if ($v !== '' && !preg_match('/^[A-Za-z0-9_\-.]{20,200}$/', $v)) throw new InvalidArgumentException(tr_t('jeton SMSAPI invalide'));
         tr_reglage_ecrire('sms.smsapi_cle', $v === '' ? null : $v, true);
     } elseif (isset(TR_REGLAGES_MAISON[$cle])) {   // la maison du client : sa forme vérifiée, puis rangée normalisée
         tr_reglage_ecrire($cle, tr_maison_valider($cle, $val));
     } elseif ($cle === 'fuseau') {               // le fuseau du client : « aujourd'hui », les heures des rapports et des contrôles
         $v = trim((string) $val);
-        if ($v !== '' && !tr_fuseau_valable($v)) throw new InvalidArgumentException('fuseau : un nom IANA est attendu (America/Montreal, Asia/Tokyo, UTC…)');
+        if ($v !== '' && !tr_fuseau_valable($v)) throw new InvalidArgumentException(tr_t('fuseau : un nom IANA est attendu (America/Montreal, Asia/Tokyo, UTC…)'));
         tr_reglage_ecrire('fuseau', $v === '' ? null : $v);
     } elseif ($cle === 'erp.url' && $serveur) {  // l'adresse de l'API de l'ERP du client (comme bin/connexion.php erp)
         $v = trim((string) $val);
         tr_reglage_ecrire('erp.url', $v === '' ? null : tr_connexion_url($v, "l'adresse de l'ERP"));
     } elseif ($cle === 'github.jeton') {          // ajoute un jeton (un par compte GitHub)
         $v = trim((string) $val);
-        if (!preg_match('/^(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}$/', $v)) throw new InvalidArgumentException('jeton GitHub invalide (ghp_… ou github_pat_…)');
+        if (!preg_match('/^(gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}$/', $v)) throw new InvalidArgumentException(tr_t('jeton GitHub invalide (ghp_… ou github_pat_…)'));
         $j = json_decode((string) tr_reglage('github.jetons', '[]'), true) ?: [];
         if (!in_array($v, $j, true)) $j[] = $v;
         tr_reglage_ecrire('github.jetons', json_encode(array_values($j)), true);
     } elseif ($cle === 'github.vider') {
         tr_reglage_ecrire('github.jetons', null);
     } elseif (preg_match('/^api\.(\d+)\.cle$/', $cle, $m)) {
-        if (!tr_un('SELECT id FROM ai_tro_api WHERE id = ? AND client_id = ?', [(int) $m[1], tr_client()])) throw new InvalidArgumentException('API inconnue', 404);
+        if (!tr_un('SELECT id FROM ai_tro_api WHERE id = ? AND client_id = ?', [(int) $m[1], tr_client()])) throw new InvalidArgumentException(tr_t('API inconnue'), 404);
         $v = trim((string) $val);
         tr_reglage_ecrire($cle, $v === '' ? null : $v, true);
     } elseif (isset(TR_REGLABLES[$cle])) {
-        if ($cle === 'effort' && !in_array($val, ['high', 'xhigh'], true)) throw new InvalidArgumentException('effort du travail : high (Élevé) ou xhigh (Extra)');
+        if ($cle === 'effort' && !in_array($val, ['high', 'xhigh'], true)) throw new InvalidArgumentException(tr_t('effort du travail : high (Élevé) ou xhigh (Extra)'));
         $v = (string) $val;
-        if (!preg_match(TR_REGLABLES[$cle], $v)) throw new InvalidArgumentException('valeur invalide pour ' . $cle);
+        if (!preg_match(TR_REGLABLES[$cle], $v)) throw new InvalidArgumentException(tr_t('valeur invalide pour %s', $cle));
         tr_reglage_ecrire($cle, $v);
-    } else throw new InvalidArgumentException('réglage inconnu');
+    } else throw new InvalidArgumentException(tr_t('réglage inconnu'));
 }

@@ -41,16 +41,16 @@ function tr_postes_bo(): array {
 }
 
 function tr_poste_ecrire(string $id, array $in): void {
-    if (!isset(TR_ROLES[$id])) throw new InvalidArgumentException('poste inconnu');
+    if (!isset(TR_ROLES[$id])) throw new InvalidArgumentException(tr_t('poste inconnu'));
     $r = json_decode((string) tr_reglage('postes', '{}'), true) ?: [];
     $o = [];
     foreach (['nom' => 60, 'prend' => 400, 'lit' => 300, 'compte' => 300, 'echelle' => 300] as $k => $max) {
         $v = trim((string) ($in[$k] ?? ''));
-        if (mb_strlen($v) > $max) throw new InvalidArgumentException("$k : $max caractères au plus");
+        if (mb_strlen($v) > $max) throw new InvalidArgumentException(tr_t('%s : %d caractères au plus', $k, $max));
         if ($v !== '') $o[$k] = $v;
     }
     $mots = trim((string) ($in['mots'] ?? ''));
-    if (mb_strlen($mots) > 600 || preg_match('/[<>\\\\\/()\[\]{}|^$*+?]/u', $mots)) throw new InvalidArgumentException('mots : des mots séparés par des virgules (600 caractères au plus, sans symboles)');
+    if (mb_strlen($mots) > 600 || preg_match('/[<>\\\\\/()\[\]{}|^$*+?]/u', $mots)) throw new InvalidArgumentException(tr_t('mots : des mots séparés par des virgules (600 caractères au plus, sans symboles)'));
     if ($mots !== '') $o['mots'] = $mots;
     $o['actif'] = !array_key_exists('actif', $in) || (bool) $in['actif'];
     $r[$id] = $o;
@@ -86,7 +86,7 @@ function tr_humeurs_ecrire(array $in): void {
     $b = [];
     foreach (TR_HUMEURS_DEFAUT['bilans'] as $n => $d) {
         $v = trim((string) ($in['bilans'][$n] ?? $in['bilans'][(string) $n] ?? ''));
-        if (mb_strlen($v) > 40) throw new InvalidArgumentException('un nom d\'humeur : 40 caractères au plus');
+        if (mb_strlen($v) > 40) throw new InvalidArgumentException(tr_t('un nom d\'humeur : 40 caractères au plus'));
         if ($v !== '' && $v !== $d) $b[$n] = $v;
     }
     tr_reglage_ecrire('humeurs', json_encode(['bilans' => $b], JSON_UNESCAPED_UNICODE));
@@ -112,9 +112,9 @@ function tr_danse_cfg(): array {
 }
 
 function tr_danse_ecrire(array $in): void {
-    if (isset($in['danses']) && (!is_array($in['danses']) || !array_intersect(TR_DANSES, $in['danses']))) throw new InvalidArgumentException('au moins une danse');
-    if (isset($in['seuil']) && (!is_numeric($in['seuil']) || $in['seuil'] < 50 || $in['seuil'] > 300)) throw new InvalidArgumentException('seuil : de 50 à 300 %');
-    if (isset($in['duree']) && (!is_numeric($in['duree']) || $in['duree'] < 2 || $in['duree'] > 30)) throw new InvalidArgumentException('durée : de 2 à 30 secondes');
+    if (isset($in['danses']) && (!is_array($in['danses']) || !array_intersect(TR_DANSES, $in['danses']))) throw new InvalidArgumentException(tr_t('au moins une danse'));
+    if (isset($in['seuil']) && (!is_numeric($in['seuil']) || $in['seuil'] < 50 || $in['seuil'] > 300)) throw new InvalidArgumentException(tr_t('seuil : de 50 à 300 %'));
+    if (isset($in['duree']) && (!is_numeric($in['duree']) || $in['duree'] < 2 || $in['duree'] > 30)) throw new InvalidArgumentException(tr_t('durée : de 2 à 30 secondes'));
     $c = array_intersect_key(array_merge(tr_danse_cfg(), $in), TR_DANSE_DEFAUT);
     tr_reglage_ecrire('danse', json_encode($c, JSON_UNESCAPED_UNICODE));
 }

@@ -52,14 +52,14 @@ function tr_rapports_cfg(): array {
 }
 
 function tr_rapport_cfg_ecrire(string $role, array $in): void {
-    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException('poste inconnu');
+    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException(tr_t('poste inconnu'));
     $f = (string) ($in['frequence'] ?? '');
-    if (!isset(TR_RAPPORT_FREQUENCES[$f])) throw new InvalidArgumentException('fréquence : ' . implode(', ', array_keys(TR_RAPPORT_FREQUENCES)));
+    if (!isset(TR_RAPPORT_FREQUENCES[$f])) throw new InvalidArgumentException(tr_t('fréquence : %s', implode(', ', array_keys(TR_RAPPORT_FREQUENCES))));
     $h = (string) ($in['heure'] ?? '08:00');
-    if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $h)) throw new InvalidArgumentException('heure : HH:MM');
+    if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $h)) throw new InvalidArgumentException(tr_t('heure : HH:MM'));
     $j = (int) ($in['jour'] ?? 1);
-    if ($f === 'semaine' && ($j < 1 || $j > 7)) throw new InvalidArgumentException('jour de la semaine : 1 (lundi) à 7 (dimanche)');
-    if ($f === 'mois' && ($j < 1 || $j > 28)) throw new InvalidArgumentException('jour du mois : 1 à 28');
+    if ($f === 'semaine' && ($j < 1 || $j > 7)) throw new InvalidArgumentException(tr_t('jour de la semaine : 1 (lundi) à 7 (dimanche)'));
+    if ($f === 'mois' && ($j < 1 || $j > 28)) throw new InvalidArgumentException(tr_t('jour du mois : 1 à 28'));
     $r = json_decode((string) tr_reglage('rapports', '{}'), true) ?: [];
     $r[$role] = ['frequence' => $f, 'jour' => $j, 'heure' => $h];
     tr_reglage_ecrire('rapports', json_encode($r, JSON_UNESCAPED_UNICODE));
@@ -103,11 +103,11 @@ function tr_rapport_periode(string $frequence): string {
  */
 function tr_rapport_lancer(string $role, string $pourquoi = 'demande', bool $auto = false): int {
     $roles = tr_roles(true);
-    if (!isset($roles[$role])) throw new InvalidArgumentException('poste inconnu');
+    if (!isset($roles[$role])) throw new InvalidArgumentException(tr_t('poste inconnu'));
     if (($mois = tr_budget_client_refus()) !== '') throw new InvalidArgumentException($mois);   // le budget du mois (src/conso.php) : il attendra aussi
-    if (tr_budget_niveau() >= ($auto ? 1 : 2)) throw new InvalidArgumentException('budget du jour ' . ($auto ? 'presque ' : '') . 'épuisé : le rapport attendra');
+    if (tr_budget_niveau() >= ($auto ? 1 : 2)) throw new InvalidArgumentException($auto ? tr_t('budget du jour presque épuisé : le rapport attendra') : tr_t('budget du jour épuisé : le rapport attendra'));
     $en = (int) tr_val("SELECT COUNT(*) FROM ai_tro_missions WHERE client_id = ? AND genre = 'rapport' AND statut IN ('en_attente','lance','en_cours') AND params LIKE ?", [tr_client(), '%"role":"' . $role . '"%']);
-    if ($en) throw new InvalidArgumentException('un rapport de ce poste est déjà en cours');
+    if ($en) throw new InvalidArgumentException(tr_t('un rapport de ce poste est déjà en cours'));
     $c = tr_rapports_cfg()[$role];
     $freq = $pourquoi === 'demande' ? ($c['frequence'] === 'jamais' ? 'semaine' : $c['frequence']) : $c['frequence'];
     $titre = ['jour' => 'Rapport du jour', 'semaine' => 'Rapport de la semaine', 'mois' => 'Rapport du mois'][$freq] . ' — ' . $roles[$role][0];

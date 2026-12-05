@@ -112,9 +112,9 @@ function tr_fb_preparer(array $in, array $ctx): array {
 /** Publie le brouillon d'une action Facebook en attente. Rend le résultat (lève en cas d'échec). */
 function tr_fb_publier(int $action): string {
     $a = tr_un("SELECT * FROM ai_tro_actions WHERE id = ? AND client_id = ? AND genre = 'facebook'", [$action, tr_client()]);
-    if (!$a) throw new InvalidArgumentException("pas de post Facebook #$action");
+    if (!$a) throw new InvalidArgumentException(tr_t('pas de post Facebook #%d', $action));
     if ($a['statut'] === 'fait') return 'déjà publié : ' . (string) $a['resultat'];
-    if ($a['statut'] !== 'attente') throw new InvalidArgumentException("le post #$action n'est plus à publier ({$a['statut']})");
+    if ($a['statut'] !== 'attente') throw new InvalidArgumentException(tr_t('le post #%d n\'est plus à publier (%s)', $action, (string) $a['statut']));
     tr_maj('ai_tro_actions', $action, ['statut' => 'en_cours', 'maj' => tr_maintenant()]);
     $p = json_decode((string) $a['params'], true) ?: [];
     try {

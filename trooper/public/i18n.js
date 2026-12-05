@@ -44,6 +44,10 @@
     LANGUES,
     langue: () => langue,
     locale: () => LOCALES[langue],
+    /** Ce que la voix de Troop dit d'un texte. Elle est française : hors fr, un texte du système traduit (systeme : un
+     *  refus du budget ou du plafond, la phrase de secours d'une mission finie) s'affiche sans se dire, rendu ''. Ce
+     *  que Troop dit lui-même se dit toujours, et en fr tout se dit comme avant (décision T5-6). */
+    dire: (texte, systeme) => (systeme && langue !== 'fr' ? '' : String(texte ?? '')),
     /** Un ou plusieurs, par la règle de la langue (Intl.PluralRules) : « 0 client » en français, « 0 clients » en
      *  anglais et en néerlandais. Les deux textes arrivent déjà traduits (le polonais n'en a qu'un : « Klienci: 5 »). */
     pluriel(n, un, plus) {

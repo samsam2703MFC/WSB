@@ -53,40 +53,41 @@ function tr_controle_ligne(array $r): array {
 /** Crée ou met à jour un contrôle (back office, ou proposé par Troop : inactif). Rend son numéro. */
 function tr_controle_ecrire(array $in): int {
     $role = (string) ($in['poste'] ?? '');
-    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException('poste inconnu');
+    if (!isset(TR_ROLES[$role])) throw new InvalidArgumentException(tr_t('poste inconnu'));
     $q = trim((string) ($in['question'] ?? ''));
-    if ($q === '' || mb_strlen($q) > 200) throw new InvalidArgumentException('question : 1 à 200 caractères, finie par « ? »');
+    if ($q === '' || mb_strlen($q) > 200) throw new InvalidArgumentException(tr_t('question : 1 à 200 caractères, finie par « ? »'));
     $src = (string) ($in['source'] ?? 'cockpit');
-    if (!isset(TR_CTRL_SOURCES[$src])) throw new InvalidArgumentException('source : cockpit ou social');
+    if (!isset(TR_CTRL_SOURCES[$src])) throw new InvalidArgumentException(tr_t('source : cockpit ou social'));
     $ch = trim((string) ($in['chemin'] ?? ''));
-    if (!preg_match('#^/[A-Za-z0-9_\-/{}.]*(\?[A-Za-z0-9_\-=&{}.,:%]*)?$#', $ch)) throw new InvalidArgumentException('route : un chemin qui commence par « / » (ex. /ventes/semaines?shop={shop}&vue=semaine&n=2)');
+    if (!preg_match('#^/[A-Za-z0-9_\-/{}.]*(\?[A-Za-z0-9_\-=&{}.,:%]*)?$#', $ch)) throw new InvalidArgumentException(tr_t('route : un chemin qui commence par « / » (ex. /ventes/semaines?shop={shop}&vue=semaine&n=2)'));
     if ($src === 'cockpit') tr_chemin_cockpit((string) preg_replace('/\?.*$/', '', str_replace('{shop}', '1', $ch)));   // mêmes routes fermées que cockpit_lire
-    if (function_exists('tr_api_dans_bibliotheque') && !tr_api_dans_bibliotheque($src, $ch)) throw new InvalidArgumentException('route hors de la bibliothèque d\'API : choisis-la dans la bibliothèque');
+    if (function_exists('tr_api_dans_bibliotheque') && !tr_api_dans_bibliotheque($src, $ch)) throw new InvalidArgumentException(tr_t('route hors de la bibliothèque d\'API : choisis-la dans la bibliothèque'));
     $op = (string) ($in['operateur'] ?? '');
-    if (!isset(TR_CTRL_OPERATEURS[$op])) throw new InvalidArgumentException('règle : ' . implode(' ', array_keys(TR_CTRL_OPERATEURS)));
+    if (!isset(TR_CTRL_OPERATEURS[$op])) throw new InvalidArgumentException(tr_t('règle : %s', implode(' ', array_keys(TR_CTRL_OPERATEURS))));
     $champ = trim((string) ($in['champ'] ?? ''));
-    if (!preg_match('/^[A-Za-z0-9_.#\-]{0,120}(=[^&]{0,60})?$/u', $champ)) throw new InvalidArgumentException('champ : un chemin comme total.tickets, semaines.dernier.tickets, items.# ; avec une liste : taux, ou #etat=a_noter');
+    if (!preg_match('/^[A-Za-z0-9_.#\-]{0,120}(=[^&]{0,60})?$/u', $champ)) throw new InvalidArgumentException(tr_t('champ : un chemin comme total.tickets, semaines.dernier.tickets, items.# ; avec une liste : taux, ou #etat=a_noter'));
     $liste = trim((string) ($in['liste'] ?? '')); $groupe = trim((string) ($in['groupe'] ?? '')); $filtre = trim((string) ($in['filtre'] ?? ''));
     if (!preg_match('/^[A-Za-z0-9_.\-]{0,120}$/', $liste) || !preg_match('/^[A-Za-z0-9_\-]{0,60}$/', $groupe) || !preg_match(TR_CTRL_FILTRE_RE, $filtre))
-        throw new InvalidArgumentException('liste : un chemin (ex. magasins) ; groupe : un champ (ex. nom) ; filtre : champ=valeur&… (ex. date={hier}, ouverte=1&age>7)');
-    if ($liste !== '' && $groupe === '') throw new InvalidArgumentException('une liste a besoin du champ qui nomme le magasin (groupe)');
+        throw new InvalidArgumentException(tr_t('liste : un chemin (ex. magasins) ; groupe : un champ (ex. nom) ; filtre : champ=valeur&… (ex. date={hier}, ouverte=1&age>7)'));
+    if ($liste !== '' && $groupe === '') throw new InvalidArgumentException(tr_t('une liste a besoin du champ qui nomme le magasin (groupe)'));
     $heure = trim((string) ($in['heure'] ?? ''));
-    if ($heure !== '' && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $heure)) throw new InvalidArgumentException('heure : HH:MM, ou vide (avec le rapport du poste)');
+    if ($heure !== '' && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $heure)) throw new InvalidArgumentException(tr_t('heure : HH:MM, ou vide (avec le rapport du poste)'));
     $ligne = ['poste' => $role, 'question' => $q, 'source' => $src, 'chemin' => $ch, 'champ' => $champ, 'operateur' => $op,
         'valeur' => mb_substr(trim((string) ($in['valeur'] ?? '')), 0, 120), 'heure' => $heure, 'liste' => $liste, 'groupe' => $groupe, 'filtre' => $filtre, 'actif' => !empty($in['actif']) ? 1 : 0, 'maj' => tr_maintenant()];
     foreach (['oui', 'non'] as $cas) {
+        $si = $cas === 'oui' ? tr_t('si oui') : tr_t('si non');   // dans la langue de la personne (lot 3), comme le reste du refus
         $a = (string) ($in["si_{$cas}_action"] ?? 'rien');
-        if (!isset(TR_CTRL_ACTIONS[$a])) throw new InvalidArgumentException("si $cas : rien, notification ou sms");
+        if (!isset(TR_CTRL_ACTIONS[$a])) throw new InvalidArgumentException(tr_t('%s : rien, notification ou sms', $si));
         $d = (string) ($in["si_{$cas}_dest"] ?? 'pdg');
-        if (!isset(TR_CTRL_DESTINATAIRES[$d])) throw new InvalidArgumentException("si $cas : destinataire pdg, franchise ou numero");
+        if (!isset(TR_CTRL_DESTINATAIRES[$d])) throw new InvalidArgumentException(tr_t('%s : destinataire pdg, franchise ou numero', $si));
         $num = trim((string) ($in["si_{$cas}_numero"] ?? ''));
-        if ($a === 'sms' && $d === 'numero' && tr_telephone_normal($num) === '') throw new InvalidArgumentException("si $cas : le numéro du SMS (+32…)");
+        if ($a === 'sms' && $d === 'numero' && tr_telephone_normal($num) === '') throw new InvalidArgumentException(tr_t('%s : le numéro du SMS (+32…)', $si));
         $m = trim((string) ($in["si_{$cas}_message"] ?? ''));
-        if ($a !== 'rien' && ($m === '' || mb_strlen($m) > 300)) throw new InvalidArgumentException("si $cas : le message (300 caractères au plus ; {magasin}, {valeur}, {question} possibles)");
+        if ($a !== 'rien' && ($m === '' || mb_strlen($m) > 300)) throw new InvalidArgumentException(tr_t('%s : le message (300 caractères au plus ; {magasin}, {valeur}, {question} possibles)', $si));
         $ligne += ["si_{$cas}_action" => $a, "si_{$cas}_dest" => $d, "si_{$cas}_numero" => tr_telephone_normal($num), "si_{$cas}_message" => $m];
     }
     $id = (int) ($in['id'] ?? 0);
-    if ($id > 0) { if (!tr_un('SELECT id FROM ai_tro_controles WHERE id = ? AND client_id = ?', [$id, tr_client()])) throw new InvalidArgumentException('contrôle inconnu'); tr_maj('ai_tro_controles', $id, $ligne); return $id; }
+    if ($id > 0) { if (!tr_un('SELECT id FROM ai_tro_controles WHERE id = ? AND client_id = ?', [$id, tr_client()])) throw new InvalidArgumentException(tr_t('contrôle inconnu')); tr_maj('ai_tro_controles', $id, $ligne); return $id; }
     return tr_inserer('ai_tro_controles', $ligne + ['cree' => tr_maintenant()]);
 }
 

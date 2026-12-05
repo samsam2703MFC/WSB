@@ -717,14 +717,26 @@ Lire aussi le `CLAUDE.md` de la racine et `shared/CLAUDE.md`.
     elles-mêmes, et tout ce que Troop et les postes lisent (`tr_fiche_champs`, `TR_PROFILS`, les outils, le protocole),
     restent en français. Restent en français aussi, voulu : les réponses de Troop et des postes, les noms des postes et
     des humeurs tels que le PDG les a posés, le contenu des fiches, la mémoire, les données (cockpit, appels), les
-    outils `bin/*.php` ; et, pas encore traduits, les messages de saisie levés dans `src/` (InvalidArgumentException
-    de `tr_personne_ecrire`, `tr_poste_ecrire`, des jauges…), que Troop lit aussi par ses outils. Dates, nombres et
-    euros par `Intl` (`I18n.locale()` : fr-BE, pl-PL, en-GB, nl-BE) ; un ou plusieurs par `I18n.pluriel(n, un, plus)`
+    outils `bin/*.php`. Les messages de saisie levés dans `src/` qui peuvent atteindre un écran (InvalidArgumentException
+    de `tr_personne_ecrire`, des jauges, des contrôles, des postes et fiches, des rapports, de la personnalisation, des
+    réglages du client…) passent par `tr_t` (tour 1 de la Task 5) : le back office les rend en 422 dans la langue de la
+    personne (test) ; une fonction partagée avec un outil de Troop les lui rend aussi dans cette langue (il répond en
+    français quand même). Restent en français, voulu : les refus que seuls Troop et ses outils voient (`outils.php`,
+    `visuel.php`, `mediatheque.php`, `depots.php`, `tr_points_dits`, `tr_competences_*`, `tr_poste_question_ordre`),
+    ceux des commandes `bin/` (`tr_client_argument`, `exploitants.php`, `connexions.php`) et les gardes du programmeur
+    (`base.php` : une clé de la plateforme passée à `tr_reglage_ecrire` ; `langues.php`, `connexion_sms.php`). La voix
+    de Troop est française : hors fr, un refus du système (budget ou plafond : l'humeur `quota` sans un mot du modèle ;
+    la phrase de secours d'une mission finie ; « Réécouter » un tel refus) s'affiche traduit sans être dit
+    (`I18n.dire(texte, systeme)`, décision T5-6) ; en fr, tout se dit comme avant. Un état s'affiche par son nom, jamais
+    son code (`STATUTS_ACTION`, `STATUTS_ANALYSE`, la source et le genre d'un souvenir). Dates, nombres et
+    euros par `Intl` (`I18n.locale()` : fr-BE, pl-PL, en-GB, nl-BE), ceux du serveur par `tr_euros` selon `tr_langue()`
+    (« 1 234,50 » en fr et en pl, « 1.234,50 » en nl, « 1,234.50 » en en) ; un ou plusieurs par `I18n.pluriel(n, un, plus)`
     (`Intl.PluralRules` : « 0 client » en français, « 0 clients » en anglais et en néerlandais ; les deux textes déjà
-    traduits) ; un pourcentage par `t('%d %%')` (« 42 % », « 42% »), jamais un « % » écrit en dur.
+    traduits) ; un pourcentage par `t('%d %%')` ou `t('%s %%')` (« 42 % », « 42% »), jamais un « % » écrit en dur.
   - Test : `php tests/langues.php` (ports 18966 et 18967 ; le mécanisme, la langue de chacun, le SMS en polonais, l'op
     `langue`, l'accès support, la console, les messages du serveur et les libellés du back office dans la langue de la
-    personne, `bin/textes.php` sur une copie abîmée exprès, `i18n.js` sous node).
+    personne, les refus des modules en 422, `bin/textes.php` sur une copie abîmée exprès, `i18n.js` sous node,
+    `I18n.dire` compris).
 - **Le back office** (29/11/2026, Sam : « un vrai back office complet et super paramétrable, avec les humeurs, les
   danses… ») : `/admin/` (`public/admin/`, API `api/admin.php`), au PDG seul et TOUJOURS avec une session (son code
   SMS). Sections : Accès (téléphones des PDG, matrice fonctions × profils, budget par profil), Personnes (tiroir : profil, magasins, fonctions

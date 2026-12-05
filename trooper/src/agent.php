@@ -416,12 +416,12 @@ function tr_executer_appels(array $appels, array $conv, array $ctx, callable $em
 const TR_PHOTO_TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
 const TR_PHOTO_MAX = 6 * 1024 * 1024;
 function tr_photo_ranger(string $data): array {
-    if (!preg_match('#^data:(image/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\s]+)$#', $data, $m)) throw new InvalidArgumentException('photo illisible (JPEG, PNG ou WebP attendu)');
+    if (!preg_match('#^data:(image/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\s]+)$#', $data, $m)) throw new InvalidArgumentException(tr_t('photo illisible (JPEG, PNG ou WebP attendu)'));
     $bin = base64_decode(preg_replace('/\s+/', '', $m[2]), true);
-    if ($bin === false || $bin === '') throw new InvalidArgumentException('photo illisible');
-    if (strlen($bin) > TR_PHOTO_MAX) throw new InvalidArgumentException('photo trop lourde (6 Mo au plus)');
+    if ($bin === false || $bin === '') throw new InvalidArgumentException(tr_t('photo illisible'));
+    if (strlen($bin) > TR_PHOTO_MAX) throw new InvalidArgumentException(tr_t('photo trop lourde (6 Mo au plus)'));
     $i = @getimagesizefromstring($bin);
-    if (!$i || ($i['mime'] ?? '') !== $m[1] || $i[0] < 32 || $i[1] < 32) throw new InvalidArgumentException('ce n\'est pas une photo lisible');
+    if (!$i || ($i['mime'] ?? '') !== $m[1] || $i[0] < 32 || $i[1] < 32) throw new InvalidArgumentException(tr_t('ce n\'est pas une photo lisible'));
     $rel = 'photos/' . date('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.' . TR_PHOTO_TYPES[$m[1]];
     tr_donnees('photos');
     if (file_put_contents(tr_donnees() . '/' . $rel, $bin) === false) throw new RuntimeException('photo non enregistrée');
