@@ -106,8 +106,11 @@ ok('… la boutique paie ses frais, Stripe porte le risque, dashboard complet',
    ($c['params']['controller']['fees']['payer'] ?? '') === 'account'
    && ($c['params']['controller']['losses']['payments'] ?? '') === 'stripe'
    && ($c['params']['controller']['stripe_dashboard']['type'] ?? '') === 'full', $c['params']['controller'] ?? null);
-ok('… Pologne, cartes, BLIK et Przelewy24 demandés',
-   ($c['params']['country'] ?? '') === 'PL' && isset($c['params']['capabilities']['blik_payments'], $c['params']['capabilities']['p24_payments']));
+ok('… Pologne, cartes, transferts, BLIK et Przelewy24 demandés',
+   ($c['params']['country'] ?? '') === 'PL'
+   && ($c['params']['capabilities']['card_payments']['requested'] ?? '') === 'true'
+   && ($c['params']['capabilities']['transfers']['requested'] ?? '') === 'true'
+   && isset($c['params']['capabilities']['blik_payments'], $c['params']['capabilities']['p24_payments']));
 ok('… avec une clé d\'idempotence (un double clic ne crée pas deux comptes)', ($c['idem'] ?? '') !== '');
 $appels = [];
 [$acct2] = wsm_stripe_account_create($pdo, 'biuro@example.pl', 'test');

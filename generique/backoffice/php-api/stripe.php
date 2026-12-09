@@ -169,6 +169,7 @@ function wsm_stripe_account_create(PDO $pdo, string $email, string $actor = ''):
         ],
         'capabilities' => [
             'card_payments' => ['requested' => 'true'],
+            'transfers'     => ['requested' => 'true'],
             'blik_payments' => ['requested' => 'true'],
             'p24_payments'  => ['requested' => 'true'],
         ],
