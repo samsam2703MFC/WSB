@@ -772,6 +772,13 @@ function wsm_ensure_shop(PDO $pdo): void {
     wsm_ensure_columns($pdo, 'wsm_payments', [
         'app_fee' => ['INT NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'],
     ]);
+    // Older MySQL databases used a 64-character gateway ID, too short for Checkout sessions.
+    if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
+        $type = (string) $pdo->query("SHOW COLUMNS FROM wsm_payments WHERE Field = 'tr_id'")->fetchColumn(1);
+        if (preg_match('/^varchar\((\d+)\)$/i', $type, $length) && (int) $length[1] < 255) {
+            $pdo->exec("ALTER TABLE wsm_payments MODIFY COLUMN tr_id VARCHAR(255) NOT NULL DEFAULT ''");
+        }
+    }
     // L'accord du client pour un e-paragon (fiskal.php, règle 3) : 'e',
     // 'papier', ou '' quand la caisse ne le demandait pas encore.
     wsm_ensure_columns($pdo, 'wsm_orders', ['paragon_forma' => $txt(8)]);

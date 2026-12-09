@@ -551,7 +551,7 @@ CREATE TABLE IF NOT EXISTS `wsm_payments` (
   `id`           INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `order_id`     INT UNSIGNED NOT NULL,
   `provider`     VARCHAR(24)  NOT NULL DEFAULT 'stripe',
-  `tr_id`        VARCHAR(64)  NOT NULL DEFAULT '',
+  `tr_id`        VARCHAR(255) NOT NULL DEFAULT '',
   `tr_title`     VARCHAR(64)  NOT NULL DEFAULT '',
   `amount`       INT NOT NULL DEFAULT 0,
   `currency`     CHAR(3)      NOT NULL DEFAULT 'PLN',
