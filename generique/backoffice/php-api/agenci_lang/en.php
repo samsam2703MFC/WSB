@@ -2030,4 +2030,8 @@ The Trooper team',
     'État enregistré.' => 'Status saved.',
     'État inconnu.' => 'Unknown status.',
     'Retiré de la vente' => 'Off sale',
+    'Colonnes ignorées : %s.' => 'Columns ignored: %s.',
+    'Lots sans place' => 'Bundles without a place',
+    'Aucune page ne porte les produits de : %s. Donnez une page à leur catégorie.' => 'No page holds the products of: %s. Give their category a page.',
+    'Une image de la charte doit être un média de la marque (portée « Marque » dans la Médiathèque) : les franchisés la voient aussi.' => 'A guidelines image must be a brand media file (scope “Brand” in the Media library): franchisees see it too.',
 ];

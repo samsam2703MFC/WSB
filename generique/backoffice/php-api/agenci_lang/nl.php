@@ -2030,4 +2030,8 @@ Het Trooper-team',
     'État enregistré.' => 'Status opgeslagen.',
     'État inconnu.' => 'Onbekende status.',
     'Retiré de la vente' => 'Uit de verkoop',
+    'Colonnes ignorées : %s.' => 'Genegeerde kolommen: %s.',
+    'Lots sans place' => 'Pakketten zonder plaats',
+    'Aucune page ne porte les produits de : %s. Donnez une page à leur catégorie.' => 'Geen enkele pagina bevat de producten van: %s. Geef hun categorie een pagina.',
+    'Une image de la charte doit être un média de la marque (portée « Marque » dans la Médiathèque) : les franchisés la voient aussi.' => 'Een afbeelding in de richtlijnen moet een mediabestand van het merk zijn (bereik “Merk” in de mediabibliotheek): franchisenemers zien het ook.',
 ];

@@ -131,6 +131,15 @@ function wsm_ai_charte_cat_ecrire(PDO $pdo, array $firma, array $membre, array $
     if (!wsm_ai_marque_proprietaire($marque, $firma)) return [false, wsm_ai_t('Seul le propriétaire de la marque modifie sa charte.'), 0];
     [$c, $err] = wsm_ai_charte_cat_normaliser($contenu);
     if ($c === null) return [false, $err, 0];
+    // Une image de la charte paraît chez tous les franchisés : un média de portée « Marque » seulement.
+    foreach ($c as $slot => $champs) {
+        $im = (int) ($champs['media_id'] ?? 0);
+        if ($im <= 0) continue;
+        $md = wsm_ai_media($pdo, $im);
+        if (!$md || $md['portee'] !== 'marque' || (int) $md['marque_id'] !== (int) $marque['id']) {
+            return [false, wsm_ai_t('Une image de la charte doit être un média de la marque (portée « Marque » dans la Médiathèque) : les franchisés la voient aussi.'), 0];
+        }
+    }
     if ($publier) {
         $alertes = array_filter(wsm_ai_charte_cat_controles_pour($c), fn($x) => $x['niveau'] === 'alerte');
         if ($alertes) return [false, wsm_ai_t('À corriger avant de publier : %s', implode(' ', array_column($alertes, 'detail'))), 0];
@@ -246,7 +255,10 @@ function wsm_ai_cat_champs(PDO $pdo, int $firmaId, array $base, array $e): array
     $c['produits'] = array_values(array_intersect(array_unique(array_map('intval', (array) $c['produits'])), $connus));
     $gammesConnues = array_values(array_unique(array_filter(array_column($prods, 'gamme'))));
     $c['gammes'] = array_values(array_intersect(array_unique(array_map('strval', (array) $c['gammes'])), $gammesConnues));
-    if ($c['source'] === 'gamme' && !array_key_exists('produits', $e)) {
+    // Source « gamme » : les produits des gammes cochées, quand la source ou les gammes changent
+    // (à la création, ou à l'étape 1) ; un choix fait ensuite à l'étape 2 n'est plus touché.
+    $gammesAvant = array_values(array_map('strval', (array) $base['gammes']));
+    if ($c['source'] === 'gamme' && !array_key_exists('produits', $e) && ($c['gammes'] !== $gammesAvant || $c['source'] !== $base['source'])) {
         $c['produits'] = array_values(array_column(array_filter($prods, fn($p) => $p['actif'] && in_array($p['gamme'], $c['gammes'], true)), 'id'));
     }
     $promos = array_column(wsm_ai_promotions_toutes($pdo, $firmaId), 'id');
@@ -335,14 +347,21 @@ function wsm_ai_catalogue(PDO $pdo, int $firmaId, int $id): ?array {
     $items = [];
     foreach ($fill['items'] as $i => $ids) $items[$i] = array_map(fn($pid) => wsm_ai_cat_item_produit($tous[$pid], $remises[$pid] ?? null), $ids);
     // Un lot (bundle) : en tête de la page de la catégorie de son premier produit ; il y prend une case.
+    // Sans page de sa catégorie : sur la première page qui porte un de ses produits. Sans aucune
+    // place : il est nommé par un contrôle (lots_sans_place), jamais perdu en silence.
+    $lotsSansPlace = [];
     foreach ($promos as $p) {
         if ($p['type'] !== 'bundle' || !$p['produits'] || !isset($tous[$p['produits'][0]])) continue;
         $cat = $tous[$p['produits'][0]]['categorie'];
+        $ouvre = fn(array $pg) => wsm_ai_cat_capacite($pg) > 1 && !in_array($pg['layout'], WSM_AI_CAT_PRESENTATIONS, true);
         $at = null;
         foreach ($reg['pages'] as $i => $pg) {
-            if ($pg['category'] === $cat && wsm_ai_cat_capacite($pg) > 1 && !in_array($pg['layout'], WSM_AI_CAT_PRESENTATIONS, true)) { $at = $i; break; }
+            if ($pg['category'] === $cat && $ouvre($pg)) { $at = $i; break; }
         }
-        if ($at === null) continue;
+        if ($at === null) foreach ($reg['pages'] as $i => $pg) {
+            if ($ouvre($pg) && array_intersect($fill['items'][$i] ?? [], $p['produits'])) { $at = $i; break; }
+        }
+        if ($at === null) { $lotsSansPlace[] = $p['libelle']; continue; }
         array_unshift($items[$at], ['type' => 'promo', 'id' => $p['id'], 'libelle' => $p['libelle'], 'prix_cents' => $p['prix_cents'],
             'prix_avant_cents' => $p['prix_avant_cents'], 'produits' => array_map(fn($pid) => $tous[$pid]['nom'] ?? '', $p['produits']), 'media_id' => $tous[$p['produits'][0]]['media_id']]);
         while (count($items[$at]) > wsm_ai_cat_capacite($reg['pages'][$at])) {
@@ -362,7 +381,7 @@ function wsm_ai_catalogue(PDO $pdo, int $firmaId, int $id): ?array {
         'support' => (string) $r['support'], 'format' => (string) $r['format'], 'taille' => $taille, 'taille_fixe' => (bool) $r['taille_fixe'],
         'source' => (string) $r['source'], 'langs' => json_decode((string) $r['langs_json'], true) ?: ['fr'], 'statut' => (string) $r['statut'],
         'charte_version' => $r['charte_version'] !== null ? (int) $r['charte_version'] : null, 'reglages' => $reg,
-        'pages_remplies' => $remplies, 'restes' => $restes, 'promotions' => $promos,
+        'pages_remplies' => $remplies, 'restes' => $restes, 'lots_sans_place' => $lotsSansPlace, 'promotions' => $promos,
         'created_at' => (string) $r['created_at'], 'updated_at' => (string) $r['updated_at'], 'updated_by' => (string) $r['updated_by'],
     ];
 }
@@ -390,8 +409,11 @@ function wsm_ai_catalogue_maj(PDO $pdo, array $firma, array $membre, int $id, ar
     [$moteur] = wsm_ai_cat_produits_moteur($pdo, $fid, $c['produits']);
     $prefs = wsm_ai_cat_prefs((array) $reg['categories'], $moteur);
     if (array_key_exists('categories', $e) && is_array($e['categories'])) {
+        // Une présentation changée se recalcule ; la même, renvoyée telle quelle (« Continuer »),
+        // ne touche pas aux pages, ni à celles réglées à la main.
+        $avant = $prefs;
         $prefs = array_replace($prefs, wsm_ai_cat_prefs($e['categories'], $moteur));
-        $repartir = true;
+        if ($prefs != $avant) $repartir = true;
     }
     if (array_key_exists('taille', $e)) {
         $t = (int) $e['taille'];
@@ -476,6 +498,7 @@ function wsm_ai_catalogue_controles(PDO $pdo, array $cat): array {
         }
     }
     $noms = fn(array $ids) => wsm_ai_cat_liste(array_map(fn($id) => $tous[$id]['nom'] ?? ('#' . $id), array_slice($ids, 0, 8))) . (count($ids) > 8 ? '…' : '');
+    if ($cat['lots_sans_place'] ?? []) $ajoute('alerte', wsm_ai_t('Lots sans place'), wsm_ai_t('Aucune page ne porte les produits de : %s. Donnez une page à leur catégorie.', wsm_ai_cat_liste($cat['lots_sans_place'])));
     if ($cat['restes']) $ajoute('alerte', wsm_ai_t('Produits sans place'), wsm_ai_t('%d produit(s) sans place : %s. Ajoutez des pages ou passez des pages en liste.', count($cat['restes']), $noms($cat['restes'])));
     if ($retires) $ajoute('alerte', wsm_ai_t('Produits retirés de votre liste'), $noms(array_keys($retires)), array_values($retires));
     if ($echus) $ajoute('alerte', wsm_ai_t('Produits plus disponibles'), $noms(array_keys($echus)), array_values($echus));

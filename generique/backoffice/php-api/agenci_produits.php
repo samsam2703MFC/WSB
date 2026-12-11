@@ -85,10 +85,14 @@ function wsm_ai_produits_date(string $v): ?string {
  * Seules les colonnes présentes dans le fichier sont mises à jour. Un import réussi
  * passe inactifs les produits absents du fichier.
  *
- * @return array{crees:int, maj:int, retires:int, erreurs:list<array{ligne:int, message:string}>}
+ * Les colonnes que l'import ne connaît pas sont rendues dans `ignorees`, pour être signalées.
+ *
+ * @return array{crees:int, maj:int, retires:int, erreurs:list<array{ligne:int, message:string}>, ignorees:list<string>}
  */
 function wsm_ai_produits_importer_csv(PDO $pdo, int $firmaId, string $csv, string $par): array {
-    $res = ['crees' => 0, 'maj' => 0, 'retires' => 0, 'erreurs' => []];
+    $res = ['crees' => 0, 'maj' => 0, 'retires' => 0, 'erreurs' => [], 'ignorees' => []];
+    // Excel (Windows, français) enregistre son « CSV (séparateur : point-virgule) » en Windows-1252.
+    if (!mb_check_encoding($csv, 'UTF-8')) $csv = mb_convert_encoding($csv, 'UTF-8', 'Windows-1252');
     $lignes = preg_split('/\r\n|\r|\n/', trim($csv, "\r\n"));
     if ($lignes === false || trim($lignes[0] ?? '') === '') {
         $res['erreurs'][] = ['ligne' => 1, 'message' => wsm_ai_t('Le fichier est vide.')];
@@ -97,7 +101,10 @@ function wsm_ai_produits_importer_csv(PDO $pdo, int $firmaId, string $csv, strin
     $sep = substr_count($lignes[0], ';') >= substr_count($lignes[0], ',') ? ';' : ',';
     $entetes = array_map('wsm_ai_produits_entete', str_getcsv($lignes[0], $sep, '"', ''));
     $cols = [];
-    foreach ($entetes as $i => $h) if (isset(WSM_AI_PRODUITS_COLONNES[$h])) $cols[$i] = $h;
+    foreach ($entetes as $i => $h) {
+        if (isset(WSM_AI_PRODUITS_COLONNES[$h])) $cols[$i] = $h;
+        elseif ($h !== '') $res['ignorees'][] = $h;
+    }
     if (!in_array('ref', $cols, true) || !in_array('nom', $cols, true)) {
         $res['erreurs'][] = ['ligne' => 1, 'message' => wsm_ai_t('Les colonnes « ref » et « nom » sont obligatoires.')];
         return $res;

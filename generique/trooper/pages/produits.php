@@ -23,7 +23,8 @@ if (tr_post()) {
         $_SESSION['tr_produits_erreurs'] = array_slice($r['erreurs'], 0, 50);
         tr_aller('produits', [], tn(count($r['erreurs']), 'Rien n\'est importé : %d ligne à corriger.', 'Rien n\'est importé : %d lignes à corriger.'), 'err');
     }
-    tr_aller('produits', [], t('Import terminé : %d créés, %d mis à jour, %d retirés.', $r['crees'], $r['maj'], $r['retires']));
+    tr_aller('produits', [], t('Import terminé : %d créés, %d mis à jour, %d retirés.', $r['crees'], $r['maj'], $r['retires'])
+        . ($r['ignorees'] ? ' ' . t('Colonnes ignorées : %s.', implode(', ', $r['ignorees'])) : ''));
 }
 
 $erreurs = $_SESSION['tr_produits_erreurs'] ?? [];

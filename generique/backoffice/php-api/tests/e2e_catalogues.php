@@ -184,7 +184,7 @@ $pg3 = $c['pages_remplies'][2];
 $html = tr_cat_page($pg3, $c, $ctxRendu);
 ok('rendu : la page 3 montre les noms et les prix', str_contains($html, 'Pains 1') && str_contains($html, '2,10'), mb_substr(strip_tags($html), 0, 200));
 ok('rendu : variables de la charte', str_contains(tr_cat_variables(['couleurs' => [['hex' => '#2F4A3A'], ['hex' => '#C8873A']]]), '--v:#2F4A3A'));
-ok('rendu : charte vide, pas d\'erreur, les jetons de l\'espace', str_contains(tr_cat_variables(['couleurs' => [], 'typos' => []]), 'var(--t-ink)') && str_contains(tr_cat_variables([]), 'Baloo 2'));
+ok('rendu : charte vide, pas d\'erreur, les couleurs des jetons de l\'espace', str_contains(tr_cat_variables(['couleurs' => [], 'typos' => []]), '#1B1F4B') && str_contains(tr_cat_variables([]), 'Baloo 2'));
 ok('rendu : la plus claire en fond, la plus foncée en encre', str_contains($v = tr_cat_variables(['couleurs' => [['hex' => '#2F4A3A'], ['hex' => '#C8873A'], ['hex' => '#F4EDE1'], ['hex' => '#111111']]]), '--cr:#F4EDE1') && str_contains($v, '--en:#111111'));
 ok('rendu : une couleur ou une police fausse n\'entre pas dans le style', !str_contains(tr_cat_variables(['couleurs' => [['hex' => 'red;}body{x']], 'typos' => [['nom' => 'X";} body {']]]), 'body'));
 ok('rendu : polices de la charte', str_contains(tr_cat_variables(['typos' => [['nom' => 'Georgia'], ['nom' => 'Lora']]]), "--f-titre:'Georgia'"));
@@ -324,6 +324,65 @@ ok('livret A5 : A4 paysage, deux pages par face', $lv['code'] === 200 && str_con
 $i5 = $http("?p=catalogue-imprimer&id=$cid5&mode=imprimeur");
 ok('PDF imprimeur A5 : feuille de 154 × 216 mm', $i5['code'] === 200 && str_contains($i5['body'], 'size: 154mm 216mm'));
 ok('un mode inconnu : 404', $http("?p=catalogue-imprimer&id=$cid5&mode=x")['code'] === 404);
+
+
+echo "\n7. revue finale\n";
+$vide = tr_cat_variables([]);
+ok('charte sans couleur : des couleurs réelles, même sans trooper.css (impression)', str_contains($vide, '#1B1F4B') && !preg_match('/var\(--t-[a-z]+\)/', $vide), $vide);
+ok('polices : une feuille de Google Fonts est chargée', str_contains(tr_cat_polices_liens(['typos' => [['nom' => 'Lora', 'source' => 'https://fonts.googleapis.com/css2?family=Lora']]]), 'fonts.googleapis.com/css2?family=Lora'));
+ok('polices : une feuille d\'un autre hôte n\'est jamais chargée', tr_cat_polices_liens(['typos' => [['nom' => 'X', 'source' => 'https://espion.example/x.css'], ['nom' => 'Y', 'source' => 'https://fonts.google.com/specimen/Lora']]]) === '');
+
+$cp = mb_convert_encoding("ref;nom;catégorie;prix;stock\nP1;Pâtisserie crème;Pâtisseries;2,50;12\n", 'Windows-1252', 'UTF-8');
+$rc = wsm_ai_produits_importer_csv($pdo, $fid2, $cp, 'test');
+$pc = wsm_ai_produits($pdo, $fid2);
+ok('CSV d\'Excel (Windows-1252) : les accents et la colonne catégorie sont lus', $rc['crees'] === 1 && ($pc[0]['nom'] ?? '') === 'Pâtisserie crème' && ($pc[0]['categorie'] ?? '') === 'Pâtisseries', [$rc, $pc[0] ?? null]);
+ok('CSV : une colonne inconnue est signalée, pas ignorée en silence', ($rc['ignorees'] ?? null) === ['stock'], $rc['ignorees'] ?? null);
+
+$epi = array_values(array_filter(wsm_ai_produits($pdo, $fid), fn($p) => $p['gamme'] === 'Épiphanie'));
+[, , $cg] = wsm_ai_catalogue_creer($pdo, $f, $m, ['titre' => 'Galettes choisies', 'format' => 'A5', 'source' => 'gamme', 'langs' => ['fr'], 'gammes' => ['Épiphanie']]);
+ok('source gamme : la création prend les produits de la gamme', count(wsm_ai_catalogue($pdo, $fid, $cg)['reglages']['produits']) === count($epi) && count($epi) >= 2, count($epi));
+wsm_ai_catalogue_maj($pdo, $f, $m, $cg, ['produits' => [$epi[0]['id']]]);
+wsm_ai_catalogue_maj($pdo, $f, $m, $cg, ['categories' => [$epi[0]['categorie'] => ['layout' => 'liste']]]);
+wsm_ai_catalogue_maj($pdo, $f, $m, $cg, ['titre' => 'Galettes choisies', 'source' => 'gamme', 'gammes' => ['Épiphanie']]);
+ok('source gamme : le choix de l\'étape 2 tient après les étapes 1 et 3', wsm_ai_catalogue($pdo, $fid, $cg)['reglages']['produits'] === [$epi[0]['id']], wsm_ai_catalogue($pdo, $fid, $cg)['reglages']['produits']);
+$cm = wsm_ai_catalogue($pdo, $fid, $cg);
+$pm = $cm['reglages']['pages']; $pm[0]['text'] = 'Mon conseil du boulanger';
+wsm_ai_catalogue_maj($pdo, $f, $m, $cg, ['pages' => $pm]);
+wsm_ai_catalogue_maj($pdo, $f, $m, $cg, ['categories' => $cm['reglages']['categories']]);
+ok('étape 3 enregistrée sans changement : une page réglée à la main est gardée', (wsm_ai_catalogue($pdo, $fid, $cg)['reglages']['pages'][0]['text'] ?? null) === 'Mon conseil du boulanger');
+
+[, , $cb] = wsm_ai_catalogue_creer($pdo, $f, $m, ['titre' => 'Lot orphelin', 'format' => 'A4', 'source' => 'choix', 'langs' => ['fr'], 'produits' => array_map(fn($p) => (int) $p['id'], wsm_ai_produits($pdo, $fid)), 'promotions' => [$bundleId]]);
+$pb = wsm_ai_catalogue($pdo, $fid, $cb)['reglages']['pages'];
+$pb = array_map(fn($pg) => array_replace($pg, ['category' => null, 'gamme' => null, 'layout' => 'liste']), $pb);
+wsm_ai_catalogue_maj($pdo, $f, $m, $cb, ['pages' => $pb]);
+$lotPlace = false;
+foreach (wsm_ai_catalogue($pdo, $fid, $cb)['pages_remplies'] as $pg) foreach ($pg['items'] as $it) if (($it['type'] ?? '') === 'promo' && $it['id'] === $bundleId) $lotPlace = true;
+ok('un lot sans page de sa catégorie : placé avec ses produits', $lotPlace);
+wsm_ai_catalogue_maj($pdo, $f, $m, $cb, ['pages' => array_map(fn($pg) => array_replace($pg, ['layout' => 'libre']), $pb)]);
+$ctlB = wsm_ai_catalogue_controles($pdo, wsm_ai_catalogue($pdo, $fid, $cb));
+ok('un lot sans aucune place : un contrôle « alerte » le nomme', (bool) array_filter($ctlB, fn($c) => $c['niveau'] === 'alerte' && str_contains($c['detail'], 'Galette et couronne')), array_column($ctlB, 'titre'));
+
+$cl = wsm_ai_catalogue($pdo, $fid, $cid2);
+$pgSel = ['n' => 3, 'sorte' => 'interieure', 'page' => wsm_ai_cat_page(['layout' => 'liste', 'category' => null]), 'items' => []];
+wsm_ai_langue('fr');
+$hNl = tr_cat_page($pgSel, $cl, tr_cat_contexte($pdo, $f, $cl, 'nl', fn($i) => ''));
+ok('version NL, interface en français : les mots de la page sont en néerlandais', str_contains($hNl, tr_cat_e(wsm_ai_dico('nl')['Notre sélection'])) && !str_contains($hNl, 'Notre sélection') && !str_contains($hNl, 'Tout le catalogue'));
+wsm_ai_langue('pl');
+$hFr = tr_cat_page($pgSel, $cl, tr_cat_contexte($pdo, $f, $cl, 'fr', fn($i) => ''));
+ok('version FR, interface en polonais : la page reste en français', str_contains($hFr, 'Notre sélection') && wsm_ai_langue() === 'pl');
+wsm_ai_langue('fr');
+
+$pngF = sys_get_temp_dir() . '/charte-' . getmypid() . '.png';
+$imG = imagecreatetruecolor(40, 30); imagepng($imG, $pngF);
+[$okMc, $msgMc, $mClient] = wsm_ai_media_ajouter_chemin($pdo, $proprio, $membreP, $pngF, 'privee.png', ['portee' => 'client', 'type' => 'photo', 'titre' => 'Privée']);
+imagepng($imG, $pngF);
+[$okMm, $msgMm, $mMarque] = wsm_ai_media_ajouter_chemin($pdo, $proprio, $membreP, $pngF, 'marque.png', ['portee' => 'marque', 'type' => 'photo', 'titre' => 'De la marque']);
+@unlink($pngF);
+$cImg = $contenu; $cImg['couverture'] = ['gabarit' => 'C', 'media_id' => $mClient];
+[$okImg, $msgImg] = wsm_ai_charte_cat_ecrire($pdo, $proprio, $membreP, $cImg, false);
+ok('charte : une image privée du propriétaire est refusée (les franchisés ne la voient pas)', $okMc && $mClient > 0 && !$okImg, [$msgMc, $msgImg]);
+$cImg['couverture']['media_id'] = $mMarque;
+ok('charte : une image de portée « Marque » est acceptée', $okMm && wsm_ai_charte_cat_ecrire($pdo, $proprio, $membreP, $cImg, false)[0], $msgMm);
 
 echo "\n$pass ✓, $fail ✗\n";
 exit($fail ? 1 : 0);

@@ -28,7 +28,7 @@ foreach (array_keys($noms) as $i => $slot) {
     $apercu .= '<figure>' . tr_cat_page(['n' => $i + 1, 'sorte' => 'marque', 'slot' => $slot, 'items' => []], $demo, $rendu)
              . '<span class="verrou" title="' . e(t('Page de la marque')) . '">' . tr_cat_cadenas() . '</span><figcaption><b>' . e($noms[$slot]) . '</b></figcaption></figure>';
 }
-$images = $auteur ? array_values(array_filter(wsm_ai_medias($pdo, $f), fn($x) => in_array($x['type'], ['photo', 'illustration'], true))) : [];
+$images = $auteur ? array_values(array_filter(wsm_ai_medias($pdo, $f), fn($x) => $x['portee'] === 'marque' && in_array($x['type'], ['photo', 'illustration'], true))) : [];
 $c = $montre['contenu'];
 tr_head(t('La charte de vos imprimés'), $ctx, 'mes-agents', ['css' => ['catalogue.css'], 'tete' => tr_html(tr_cat_polices_liens($charte))]);
 echo tr_cat_onglets($pdo, $ctx, 'catalogues');

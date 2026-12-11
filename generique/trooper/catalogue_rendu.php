@@ -58,7 +58,8 @@ function tr_cat_variables(array $charte): string {
         $v = ['--v' => $cols[0], '--oc' => $cols[1] ?? $cols[0],
               '--cr' => $lum[$clair] > 0.7 ? $clair : '#F6F5F1', '--en' => $lum[$fonce] < 0.15 ? $fonce : '#202326'];
     } else {
-        $v = ['--v' => 'var(--t-ink)', '--oc' => 'var(--t-soft)', '--cr' => 'var(--t-beige)', '--en' => 'var(--t-ink)'];
+        // Les valeurs des jetons --t-* en clair : la page d'impression ne charge pas trooper.css.
+        $v = ['--v' => '#1B1F4B', '--oc' => '#4A4F86', '--cr' => '#ECE4DB', '--en' => '#1B1F4B'];
     }
     $p = array_values(array_filter(array_map(fn($t) => tr_cat_police(is_array($t) ? ($t['nom'] ?? '') : $t), (array) ($charte['typos'] ?? []))));
     $v['--f-titre'] = "'" . ($p[0] ?? 'Baloo 2') . "', Georgia, serif";
@@ -66,12 +67,16 @@ function tr_cat_variables(array $charte): string {
     return 'style="' . implode(';', array_map(fn($k, $x) => $k . ':' . $x, array_keys($v), $v)) . '"';
 }
 
-/** Les feuilles de style des polices de la charte qui en ont une (source https). */
+/**
+ * Les feuilles de style des polices de la charte, de Google Fonts seulement : une feuille d'un autre
+ * hôte entrerait dans les pages des franchisés (jeton CSRF compris), et une page de présentation
+ * (fonts.google.com/specimen) n'est pas une feuille de style.
+ */
 function tr_cat_polices_liens(array $charte): string {
     $out = '';
     foreach ((array) ($charte['typos'] ?? []) as $t) {
         $s = is_array($t) ? (string) ($t['source'] ?? '') : '';
-        if (preg_match('#^https://[^\s"<>]+$#', $s)) $out .= '<link rel="stylesheet" href="' . tr_cat_e($s) . '">';
+        if (preg_match('#^https://fonts\.googleapis\.com/css2?\?[^\s"<>]+$#', $s)) $out .= '<link rel="stylesheet" href="' . tr_cat_e($s) . '">';
     }
     return $out;
 }
@@ -234,6 +239,13 @@ function tr_cat_page_marque(array $pg, array $cat, array $ctx): string {
  * Le style de la charte (tr_cat_variables) se pose sur le conteneur des pages.
  */
 function tr_cat_page(array $pg, array $cat, array $ctx): string {
+    // Les mots fixes de la page (« Notre sélection », « Gamme », « Lot »…) sont dans la langue
+    // de la version imprimée, pas dans celle de l'interface de la personne qui la regarde.
+    return wsm_ai_dans_langue($ctx['lang'] ?? 'fr', fn() => tr_cat_page_dans($pg, $cat, $ctx));
+}
+
+/** tr_cat_page, la langue du catalogue déjà posée. */
+function tr_cat_page_dans(array $pg, array $cat, array $ctx): string {
     if (($pg['sorte'] ?? '') === 'marque') return tr_cat_page_marque($pg, $cat, $ctx);
     $n = (int) $pg['n'];
     $page = wsm_ai_cat_page($pg['page'] ?? []);

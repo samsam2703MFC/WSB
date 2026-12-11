@@ -2030,4 +2030,8 @@ Zespół Trooper',
     'État enregistré.' => 'Stan zapisany.',
     'État inconnu.' => 'Nieznany stan.',
     'Retiré de la vente' => 'Wycofany ze sprzedaży',
+    'Colonnes ignorées : %s.' => 'Pominięte kolumny: %s.',
+    'Lots sans place' => 'Zestawy bez miejsca',
+    'Aucune page ne porte les produits de : %s. Donnez une page à leur catégorie.' => 'Żadna strona nie zawiera produktów z: %s. Daj ich kategorii własną stronę.',
+    'Une image de la charte doit être un média de la marque (portée « Marque » dans la Médiathèque) : les franchisés la voient aussi.' => 'Obraz w wytycznych musi być plikiem marki (zasięg „Marka” w Mediatece): franczyzobiorcy też go widzą.',
 ];
