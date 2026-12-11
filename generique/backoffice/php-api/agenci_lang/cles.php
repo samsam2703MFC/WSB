@@ -9,7 +9,8 @@
 //
 //  Une clé = un texte français passé en littéral à t(), th(), tn() (espace
 //  client) ou wsm_ai_t() (bibliothèque : agenci.php, agenci_api.php,
-//  agenci_marques.php, agenci_medias.php, agenci_sms.php, agenci_pages_fb.php, agenci_sms_commercial.php, agenci_emails.php), plus les
+//  agenci_marques.php, agenci_medias.php, agenci_sms.php, agenci_pages_fb.php, agenci_sms_commercial.php, agenci_emails.php, agenci_produits.php,
+//  agenci_catalogues.php, agenci_catalogues_regles.php), plus les
 //  libellés des constantes (rôles, états, statuts…), traduits à l'affichage. Outil de ligne de
 //  commande : il refuse d'être appelé par le web.
 // ============================================================================
@@ -19,7 +20,7 @@ PHP_SAPI === 'cli' || exit;
 $api = dirname(__DIR__);
 $gen = dirname($api, 2);
 $fichiers = array_merge(glob("$gen/trooper/*.php") ?: [], glob("$gen/trooper/pages/*.php") ?: [],
-                        ["$api/agenci.php", "$api/agenci_api.php", "$api/agenci_marques.php", "$api/agenci_medias.php", "$api/agenci_envois.php", "$api/agenci_import_charte.php", "$api/agenci_solde.php", "$api/agenci_sms.php", "$api/agenci_pages_fb.php", "$api/agenci_sms_commercial.php", "$api/agenci_emails.php", "$gen/shop/vitrine_agents.php"]);
+                        ["$api/agenci.php", "$api/agenci_api.php", "$api/agenci_marques.php", "$api/agenci_medias.php", "$api/agenci_envois.php", "$api/agenci_import_charte.php", "$api/agenci_solde.php", "$api/agenci_sms.php", "$api/agenci_pages_fb.php", "$api/agenci_sms_commercial.php", "$api/agenci_emails.php", "$api/agenci_produits.php", "$api/agenci_catalogues.php", "$api/agenci_catalogues_regles.php", "$gen/shop/vitrine_agents.php"]);
 const CONSTANTES = ['WSM_AI_PROFILS_DEFAUT', 'WSM_AI_ROLES', 'WSM_AI_ETATS', 'WSM_AI_STATUTS_TACHE', 'WSM_AI_SOURCES_DONNEES', 'WSM_AI_DONNEES',
                     'WSM_AI_API_AUTH', 'WSM_AI_API_STATUTS', 'WSM_AI_MEDIA_TYPES', 'WSM_AI_LOGO_ROLES', 'WSM_AI_PORTEES', 'TR_ACTIONS', 'TR_JOURNAL',
                     'VA_BESOINS', 'VA_ACTIVITES', 'VA_TAILLES', 'VA_NIVEAUX'];

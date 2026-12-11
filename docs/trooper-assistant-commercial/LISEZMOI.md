@@ -80,3 +80,8 @@ Ce que Troop ajoute :
 5. **Les produits viennent d'une liste importée** pour chaque client : un fichier CSV, ou son API (webshop, ERP), avec les photos de la médiathèque.
 
 Le développement se fait en quatre lots, un plan par lot. Plan du lot 1 : `docs/superpowers/plans/2026-12-11-trooper-imprimes-catalogues-lot-1.md`.
+
+## Lot 1 livré
+
+Les produits importés, la charte des catalogues (les 4 pages de la marque), l'atelier en 6 étapes, les contrôles et l'impression (PDF imprimeur, aperçu, livret A5) sont dans l'espace client : voir la section « Imprimés et catalogues » de `generique/trooper/README.md`. Les captures de l'espace réel (bureau et iPhone) et les trois PDF sont dans `docs/trooper-imprimes-catalogues/`. Troop dans l'atelier vient au lot 2 : au lot 1, l'étape 4 liste les contrôles.
+

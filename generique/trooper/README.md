@@ -435,3 +435,56 @@ version texte. Tout est dans `backoffice/php-api/agenci_emails.php` (types :
 - **Purge** : la purge d'une entreprise efface les signatures des magasins
   qu'elle tenait, et celle de la marque qu'elle possédait quand la marque lui
   survit (franchisés restants).
+
+## Imprimés et catalogues
+
+L'assistant commercial fabrique les catalogues imprimés du client, dans **sa**
+charte (couleurs et polices de la page Marque), jamais celle de Trooper. Repris
+du module « Imprimés et catalogues » de L'Atelier by, réécrit dans la
+bibliothèque de l'espace (décisions du PDG du 11/12/2026,
+`docs/trooper-assistant-commercial/LISEZMOI.md`). Lot 1 livré ; captures dans
+`docs/trooper-imprimes-catalogues/`.
+
+- **Produits** (Administration → Produits, `pages/produits.php`,
+  `backoffice/php-api/agenci_produits.php`) : la liste importée en CSV
+  (`ref ; nom ; categorie ; gamme ; prix ; unite ; description_fr ;
+  description_nl ; photo ; dispo_du ; dispo_au`, point-virgule ou virgule). Le
+  fichier remplace la liste : un produit absent passe « Retiré » et reste dans
+  les catalogues imprimés. Une ligne fausse, et rien n'est importé. Les
+  promotions : lot à prix fixe ou remise en %, avec leurs dates.
+- **Charte des catalogues** (`pages/catalogue-charte.php`) : les 4 pages de la
+  marque (couverture, page 2, avant-dernière, dernière, avec QR code), chacune
+  avec son gabarit A, B ou C. Brouillon puis publication, par l'administrateur
+  de la marque. Les franchisés la lisent, ne la modifient pas.
+- **L'atelier** (`pages/catalogues.php`, `pages/catalogue.php`, aides dans
+  `catalogue_atelier.php`) : 6 étapes. 1 support, titre, format A4 ou A5,
+  langues FR et NL, nombre de pages calculé ou fixé (8 à 16, par 2), ou partir
+  d'un imprimé en place ; 2 produits et promotions ; 3 présentation par
+  catégorie (mise en page, gabarit, en-tête, pleine page) ; 4 les questions de
+  Troop (au lot 1, la liste des contrôles) ; 5 validation de toutes les pages ;
+  6 feuilleter, imprimer, état (Brouillon, PDF prêt, Imprimé). Une page se règle
+  aussi seule (`&page=K`). Le moteur des pages est dans
+  `backoffice/php-api/agenci_catalogues_regles.php` (fonctions pures), le
+  stockage et les droits dans `agenci_catalogues.php` (poste commercial exigé,
+  validation pour changer l'état). « Imprimé » fige la version de la charte et
+  le catalogue ne se modifie plus : on part de lui pour un nouveau.
+- **Rendu** (`catalogue_rendu.php`, `catalogue.css`) : une page est une boîte
+  au format dont les tailles suivent la largeur (cqw), la même en vignette, en
+  double page et à l'impression. Une description NL absente n'imprime rien,
+  jamais le français.
+- **Impression** (`pages/catalogue-imprimer.php`, sans l'en-tête de l'espace) :
+  le navigateur enregistre le PDF. `mode=imprimeur` : feuille au format + 3 mm
+  de fond perdu de chaque côté (216 × 303 mm en A4), traits de coupe dans le
+  fond perdu ; `mode=apercu` : format fini ; `mode=livret` : A5 seulement, A4
+  paysage, deux pages par face dans l'ordre d'un cahier piqué
+  (`tr_cat_imposition`), faces blanches avant la dernière page si le nombre de
+  pages n'est pas un multiple de 4. Dans la fenêtre d'impression : marges
+  « Aucune », échelle 100 %.
+- **Vérifier** : `tests/catalogues_regles.php`, `tests/e2e_catalogues.php`.
+  Captures et PDF : `node docs/trooper-imprimes-catalogues/rendre.js` (et
+  `--pdf`), sur une base semée par `semer.php`.
+- **À venir** : lot 2, Troop dans l'atelier (créer depuis une demande, ses
+  questions, les textes dans le ton de la charte, PDF et état par Validations) ;
+  lot 3, les versions par magasin pour les franchisés (prix, QR, adresse,
+  conditions de commande) ; lot 4, les autres supports (leaflet A5, dépliant A4,
+  bon de commande, affiche A3, catalogue en ligne) et la matrice des imprimés.

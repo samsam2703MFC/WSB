@@ -107,7 +107,7 @@ ok('les textes français du code (espace client, vitrine, e-mails)', ($t = array
 // Les littéraux affichés hors traduction (séparateurs, cases vides) : hors commentaires.
 $code = [];
 foreach (array_merge(glob("$racine/generique/trooper/*.php") ?: [], glob("$racine/generique/trooper/pages/*.php") ?: [],
-                     ["$api/agenci.php", "$api/agenci_api.php", "$api/agenci_marques.php", "$api/agenci_medias.php", "$racine/generique/shop/vitrine_agents.php", "$racine/generique/shop/vitrine-agents.js"]) as $f) {
+                     ["$api/agenci.php", "$api/agenci_api.php", "$api/agenci_marques.php", "$api/agenci_medias.php", "$api/agenci_produits.php", "$api/agenci_catalogues.php", "$api/agenci_catalogues_regles.php", "$api/qr.php", "$racine/generique/trooper/catalogue.css", "$racine/generique/shop/vitrine_agents.php", "$racine/generique/shop/vitrine-agents.js"]) as $f) {
     foreach (token_get_all((string) file_get_contents($f)) as $tok) {
         if (is_array($tok) && !in_array($tok[0], [T_COMMENT, T_DOC_COMMENT], true) && str_contains($tok[1], $D)) $code[] = basename($f) . ':' . $tok[2];
     }
