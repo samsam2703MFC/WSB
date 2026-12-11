@@ -69,17 +69,30 @@ function wsm_ai_cat_taille(int $interieures): int {
     return WSM_AI_CAT_PAGES[count(WSM_AI_CAT_PAGES) - 1];
 }
 
+/** Les mises en page qu'une catégorie peut prendre à l'étape « Présentation ». */
+const WSM_AI_CAT_MISES_CATEGORIE = ['vedette', 'grille', 'liste', 'mosaique', 'une_image', 'deux_images'];
+
 /**
  * Les pages d'une suite de catégories (catégorie → nombre de produits) : la première
- * en vedette si `$vedette`, puis des grilles ; en listes si `$dense`.
+ * en vedette si `$vedette`, puis des grilles ; en listes si `$dense`. Les réglages d'une
+ * catégorie (`$prefs[cat]` : layout, template, header, script, desc, pleine) passent avant,
+ * sauf la mise en page quand il faut tout passer en listes.
  */
-function wsm_ai_cat_pages_categories(array $parCategorie, bool $dense, bool $vedette, ?string $gamme): array {
+function wsm_ai_cat_pages_categories(array $parCategorie, bool $dense, bool $vedette, ?string $gamme, array $prefs = []): array {
     $pages = [];
     foreach ($parCategorie as $cat => $n) {
+        $cat = (string) $cat;
+        $pref = is_array($prefs[$cat] ?? null) ? $prefs[$cat] : [];
+        $voulue = in_array($pref['layout'] ?? '', WSM_AI_CAT_MISES_CATEGORIE, true) ? $pref['layout'] : null;
+        $habillage = array_intersect_key($pref, array_flip(['template', 'header', 'script', 'desc']));
         $reste = $n;
+        if (!empty($pref['pleine']) && $reste > 0) {
+            $pages[] = wsm_ai_cat_page(['layout' => 'pleine', 'category' => $cat === '' ? null : $cat, 'gamme' => $gamme, 'product' => (int) $pref['pleine']] + $habillage);
+            $reste--;
+        }
         while ($reste > 0) {
-            $layout = $dense ? 'liste' : ($vedette && $pages === [] ? 'vedette' : 'grille');
-            $pages[] = wsm_ai_cat_page(['layout' => $layout, 'category' => (string) $cat === '' ? null : (string) $cat, 'gamme' => $gamme]);
+            $layout = $dense ? 'liste' : ($voulue ?? ($vedette && $pages === [] ? 'vedette' : 'grille'));
+            $pages[] = wsm_ai_cat_page(['layout' => $layout, 'category' => $cat === '' ? null : $cat, 'gamme' => $gamme] + $habillage);
             $reste -= WSM_AI_CAT_MISES[$layout];
         }
     }
@@ -98,9 +111,10 @@ function wsm_ai_cat_pages_categories(array $parCategorie, bool $dense, bool $ved
  *
  * @param list<array{id:int, categorie:string, gamme:string}> $produits
  * @param list<string> $gammes Les gammes cochées, dans leur ordre.
+ * @param array<string, array> $prefs Les réglages par catégorie (étape « Présentation »).
  * @return array{pages: list<array>, taille: int}
  */
-function wsm_ai_cat_pages_auto(array $produits, array $gammes): array {
+function wsm_ai_cat_pages_auto(array $produits, array $gammes, array $prefs = []): array {
     $gammes = array_values(array_unique(array_filter(array_map('strval', $gammes), fn($g) => $g !== '')));
     $hors = [];
     $parGamme = array_fill_keys($gammes, []);
@@ -111,12 +125,12 @@ function wsm_ai_cat_pages_auto(array $produits, array $gammes): array {
         else $hors[$cat] = ($hors[$cat] ?? 0) + 1;
     }
     $max = WSM_AI_CAT_PAGES[count(WSM_AI_CAT_PAGES) - 1] - WSM_AI_CAT_MARQUE;
-    $construire = function (bool $dense, bool $parite) use ($hors, $parGamme): array {
-        $out = wsm_ai_cat_pages_categories($hors, $dense, true, null);
+    $construire = function (bool $dense, bool $parite) use ($hors, $parGamme, $prefs): array {
+        $out = wsm_ai_cat_pages_categories($hors, $dense, true, null, $prefs);
         foreach ($parGamme as $g => $cats) {
             if ($parite && (count($out) + 3) % 2 === 1) $out[] = wsm_ai_cat_page(['layout' => WSM_AI_CAT_LIBRE]);
             $out[] = wsm_ai_cat_page(['layout' => 'presentation', 'gamme' => (string) $g]);
-            $out = array_merge($out, wsm_ai_cat_pages_categories($cats, $dense, false, (string) $g));
+            $out = array_merge($out, wsm_ai_cat_pages_categories($cats, $dense, false, (string) $g, $prefs));
         }
         return $out;
     };

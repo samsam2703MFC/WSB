@@ -190,8 +190,8 @@ function wsm_ai_cat_produits_moteur(PDO $pdo, int $firmaId, array $ids): array {
 }
 
 /** Les pages d'un catalogue calculées ; avec une taille fixée, ajustées à elle (« Notre sélection » en dernier si la place manque). */
-function wsm_ai_cat_calculer(array $moteur, array $gammes, int $tailleFixe): array {
-    $a = wsm_ai_cat_pages_auto($moteur, $gammes);
+function wsm_ai_cat_calculer(array $moteur, array $gammes, int $tailleFixe, array $prefs = []): array {
+    $a = wsm_ai_cat_pages_auto($moteur, $gammes, $prefs);
     if ($tailleFixe <= 0) return [$a['pages'], $a['taille']];
     $interieures = $tailleFixe - WSM_AI_CAT_MARQUE;
     $pages = array_values(array_filter($a['pages'], fn($p) => $p !== wsm_ai_cat_page(WSM_AI_CAT_VIDE)));
@@ -201,6 +201,31 @@ function wsm_ai_cat_calculer(array $moteur, array $gammes, int $tailleFixe): arr
     }
     while (count($pages) < $interieures) $pages[] = wsm_ai_cat_page(WSM_AI_CAT_VIDE);
     return [$pages, $tailleFixe];
+}
+
+/**
+ * Les réglages d'une catégorie (étape « Présentation »), normalisés. Seules les catégories
+ * des produits choisis sont gardées ; la pleine page doit porter un produit de la catégorie.
+ * @param array<string, array> $in
+ * @param list<array{id:int, categorie:string}> $moteur
+ */
+function wsm_ai_cat_prefs(array $in, array $moteur): array {
+    $parCat = [];
+    foreach ($moteur as $p) $parCat[$p['categorie']][] = $p['id'];
+    $out = [];
+    foreach ($in as $cat => $x) {
+        $cat = (string) $cat;
+        if (!isset($parCat[$cat]) || !is_array($x)) continue;
+        $pleine = (int) ($x['pleine'] ?? 0);
+        $out[$cat] = [
+            'layout' => in_array($x['layout'] ?? '', WSM_AI_CAT_MISES_CATEGORIE, true) ? $x['layout'] : 'grille',
+            'template' => in_array($x['template'] ?? '', WSM_AI_CAT_GABARITS, true) ? $x['template'] : 'A',
+            'header' => in_array($x['header'] ?? '', WSM_AI_CAT_ENTETES, true) ? $x['header'] : 'titre',
+            'script' => !empty($x['script']), 'desc' => !empty($x['desc']),
+            'pleine' => in_array($pleine, $parCat[$cat], true) ? $pleine : null,
+        ];
+    }
+    return $out;
 }
 
 /**
@@ -238,12 +263,12 @@ function wsm_ai_catalogue_creer(PDO $pdo, array $firma, array $membre, array $e)
     if (!wsm_ai_cat_peut($pdo, $firma, $membre)) return [false, wsm_ai_t('Vous n\'avez pas accès à l\'assistant commercial.'), 0];
     $fid = (int) $firma['id'];
     $base = ['titre' => '', 'format' => 'A4', 'source' => 'choix', 'langs' => ['fr'], 'produits' => [], 'gammes' => [], 'promotions' => []];
-    $pages = null; $taille = 0; $fixe = false; $manuelles = false;
+    $pages = null; $taille = 0; $fixe = false; $manuelles = false; $prefs = [];
     if (!empty($e['depuis'])) {
         $src = wsm_ai_catalogue($pdo, $fid, (int) $e['depuis']);
         if (!$src) return [false, wsm_ai_t('Catalogue introuvable.'), 0];
         $base = array_replace($base, ['format' => $src['format'], 'source' => $src['source'], 'langs' => $src['langs']], array_intersect_key($src['reglages'], $base));
-        [$pages, $taille, $fixe, $manuelles] = [$src['reglages']['pages'], $src['taille'], $src['taille_fixe'], !empty($src['reglages']['pages_manuelles'])];
+        [$pages, $taille, $fixe, $manuelles, $prefs] = [$src['reglages']['pages'], $src['taille'], $src['taille_fixe'], !empty($src['reglages']['pages_manuelles']), $src['reglages']['categories']];
     }
     [$c, $err] = wsm_ai_cat_champs($pdo, $fid, $base, $e);
     if ($c === null) return [false, $err, 0];
@@ -253,10 +278,10 @@ function wsm_ai_catalogue_creer(PDO $pdo, array $firma, array $membre, array $e)
     }
     if ($pages === null) {
         [$moteur] = wsm_ai_cat_produits_moteur($pdo, $fid, $c['produits']);
-        [$pages, $taille] = wsm_ai_cat_calculer($moteur, $c['gammes'], $fixe ? $taille : 0);
+        [$pages, $taille] = wsm_ai_cat_calculer($moteur, $c['gammes'], $fixe ? $taille : 0, $prefs);
     }
     $marque = wsm_ai_marque_de($pdo, $firma);
-    $reglages = ['produits' => $c['produits'], 'gammes' => $c['gammes'], 'promotions' => $c['promotions'], 'pages' => $pages, 'pages_manuelles' => $manuelles];
+    $reglages = ['produits' => $c['produits'], 'gammes' => $c['gammes'], 'promotions' => $c['promotions'], 'pages' => $pages, 'pages_manuelles' => $manuelles, 'categories' => $prefs];
     $now = wsm_ai_maintenant();
     $acteur = mb_substr((string) ($membre['email'] ?? ''), 0, 200);
     $pdo->prepare("INSERT INTO wsm_ai_catalogues (firma_id, marque_id, titre, support, format, taille, taille_fixe, source, langs_json, statut, reglages_json, created_at, updated_at, updated_by)
@@ -297,7 +322,7 @@ function wsm_ai_catalogue(PDO $pdo, int $firmaId, int $id): ?array {
     $r = $st->fetch(PDO::FETCH_ASSOC);
     if (!$r) return null;
     $reg = json_decode((string) $r['reglages_json'], true) ?: [];
-    $reg += ['produits' => [], 'gammes' => [], 'promotions' => [], 'pages' => [], 'pages_manuelles' => false];
+    $reg += ['produits' => [], 'gammes' => [], 'promotions' => [], 'pages' => [], 'pages_manuelles' => false, 'categories' => []];
     $reg['pages'] = array_values(array_map('wsm_ai_cat_page', (array) $reg['pages']));
     $taille = (int) $r['taille'];
     [$moteur, $tous] = wsm_ai_cat_produits_moteur($pdo, $firmaId, $reg['produits']);
@@ -363,6 +388,11 @@ function wsm_ai_catalogue_maj(PDO $pdo, array $firma, array $membre, int $id, ar
     $repartir = !empty($e['repartir']);
     $contenuChange = $c['produits'] !== $reg['produits'] || $c['gammes'] !== $reg['gammes'];
     [$moteur] = wsm_ai_cat_produits_moteur($pdo, $fid, $c['produits']);
+    $prefs = wsm_ai_cat_prefs((array) $reg['categories'], $moteur);
+    if (array_key_exists('categories', $e) && is_array($e['categories'])) {
+        $prefs = array_replace($prefs, wsm_ai_cat_prefs($e['categories'], $moteur));
+        $repartir = true;
+    }
     if (array_key_exists('taille', $e)) {
         $t = (int) $e['taille'];
         if ($t === 0) { $fixe = false; $repartir = true; }
@@ -377,10 +407,10 @@ function wsm_ai_catalogue_maj(PDO $pdo, array $firma, array $membre, int $id, ar
         if (count($nouvelles) !== $taille - WSM_AI_CAT_MARQUE) return [false, wsm_ai_t('Le plan doit avoir %d pages intérieures.', $taille - WSM_AI_CAT_MARQUE)];
         [$pages, $manuelles] = [$nouvelles, true];
     } elseif ($repartir || ($contenuChange && !$manuelles)) {
-        [$pages, $taille] = wsm_ai_cat_calculer($moteur, $c['gammes'], $fixe ? $taille : 0);
+        [$pages, $taille] = wsm_ai_cat_calculer($moteur, $c['gammes'], $fixe ? $taille : 0, $prefs);
         $manuelles = false;
     }
-    $reglages = ['produits' => $c['produits'], 'gammes' => $c['gammes'], 'promotions' => $c['promotions'], 'pages' => $pages, 'pages_manuelles' => $manuelles];
+    $reglages = ['produits' => $c['produits'], 'gammes' => $c['gammes'], 'promotions' => $c['promotions'], 'pages' => $pages, 'pages_manuelles' => $manuelles, 'categories' => $prefs];
     $acteur = mb_substr((string) ($membre['email'] ?? ''), 0, 200);
     $pdo->prepare("UPDATE wsm_ai_catalogues SET titre = ?, format = ?, taille = ?, taille_fixe = ?, source = ?, langs_json = ?, reglages_json = ?,
                    statut = 'brouillon', updated_at = ?, updated_by = ? WHERE id = ? AND firma_id = ?")
@@ -456,7 +486,7 @@ function wsm_ai_catalogue_controles(PDO $pdo, array $cat): array {
     if (in_array('nl', $cat['langs'], true) && $sansNl) {
         $ajoute('alerte', wsm_ai_t('Descriptions en néerlandais'), wsm_ai_t('%d produit(s) sans description en néerlandais : %s. Rien n\'est imprimé à leur place, jamais le français.', count($sansNl), $noms(array_keys($sansNl))), array_values($sansNl));
     }
-    if ($vides) $ajoute('question', wsm_ai_t('Pages vides'), wsm_ai_t('Pages %s : rien ne les remplit. Changez leur mise en page ou répartissez automatiquement.', wsm_ai_cat_liste($vides)), $vides);
+    if ($vides) $ajoute('question', wsm_ai_t('Pages vides'), (count($vides) === 1 ? wsm_ai_t('Page %s : rien ne la remplit. Changez sa mise en page ou répartissez automatiquement.', $vides[0]) : wsm_ai_t('Pages %s : rien ne les remplit. Changez leur mise en page ou répartissez automatiquement.', wsm_ai_cat_liste($vides))), $vides);
     if ($sansPhoto) $ajoute('question', wsm_ai_t('Produits sans photo'), wsm_ai_t('%d produit(s) : %s. Une illustration les remplace.', count($sansPhoto), $noms(array_keys($sansPhoto))), array_values($sansPhoto));
     if ($sansPrix) $ajoute('question', wsm_ai_t('Produits sans prix'), $noms(array_keys($sansPrix)), array_values($sansPrix));
     if (in_array($cat['taille'], WSM_AI_CAT_PAGES, true)) $ajoute('ok', wsm_ai_t('Nombre de pages'), wsm_ai_t('%d pages, par 2, entre 8 et 16.', $cat['taille']));

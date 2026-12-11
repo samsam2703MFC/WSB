@@ -166,6 +166,12 @@ ok('imprimé : il ne se modifie plus', !$okI);
 ok('statut inconnu : refusé', !wsm_ai_catalogue_statut($pdo, $f, $m, $cid, 'publie')[0]);
 [$okD, , $cid2] = wsm_ai_catalogue_creer($pdo, $f, $m, ['titre' => 'Printemps 2027', 'depuis' => $cid]);
 ok('partir d\'un catalogue en place : ses pages et ses produits', $okD && wsm_ai_catalogue($pdo, $fid, $cid2)['reglages']['pages'] === wsm_ai_catalogue($pdo, $fid, $cid)['reglages']['pages'] && wsm_ai_catalogue($pdo, $fid, $cid2)['statut'] === 'brouillon');
+[$okCat] = wsm_ai_catalogue_maj($pdo, $f, $m, $cid2, ['categories' => ['Pains' => ['layout' => 'liste', 'template' => 'C', 'pleine' => $p1]]]);
+$c2 = wsm_ai_catalogue($pdo, $fid, $cid2);
+ok('étape 3 : les réglages d\'une catégorie répartissent les pages', $okCat && $c2['reglages']['categories']['Pains']['layout'] === 'liste'
+   && count(array_filter($c2['pages_remplies'], fn($pg) => ($pg['page']['category'] ?? '') === 'Pains' && $pg['page']['layout'] === 'liste' && $pg['page']['template'] === 'C')) === 1);
+ok('étape 3 : la pleine page porte le produit choisi', count(array_filter($c2['pages_remplies'], fn($pg) => ($pg['page']['layout'] ?? '') === 'pleine' && $pg['items'][0]['id'] === $p1)) === 1);
+ok('étape 3 : une catégorie inconnue est ignorée', wsm_ai_catalogue_maj($pdo, $f, $m, $cid2, ['categories' => ['Inconnue' => ['layout' => 'liste']]])[0] && !isset(wsm_ai_catalogue($pdo, $fid, $cid2)['reglages']['categories']['Inconnue']));
 ok('sans titre : refusé', !wsm_ai_catalogue_creer($pdo, $f, $m, ['titre' => ' ', 'format' => 'A4'])[0]);
 ok('format inconnu : refusé', !wsm_ai_catalogue_creer($pdo, $f, $m, ['titre' => 'X', 'format' => 'A3'])[0]);
 ok('un produit d\'une autre entreprise est ignoré', ($x = wsm_ai_catalogue_creer($pdo, $f, $m, ['titre' => 'X', 'format' => 'A5', 'produits' => [999999]]))[0] && wsm_ai_catalogue($pdo, $fid, $x[2])['reglages']['produits'] === []);
@@ -207,6 +213,91 @@ $gal['page']['desc'] = true;
 ok('en néerlandais : jamais la description française', !str_contains(tr_cat_page($gal, $c, $nl), 'Fait maison') && str_contains(tr_cat_page($gal, $c, $ctxRendu), 'Fait maison'));
 $xss = $c; $xss['titre'] = '<script>alert(1)</script>';
 ok('le titre est échappé', !str_contains(tr_cat_page($c['pages_remplies'][0], $xss, $ctxRendu), '<script>'));
+
+echo "\n-- 5. écrans --\n";
+require_once dirname(__DIR__) . '/funkcje.php';
+$kBase = dirname(__DIR__, 4) . '/webshops/trooper-agents/katalog';
+wsm_katalog_import($pdo, json_decode((string) file_get_contents("$kBase/katalog.json"), true), $kBase);
+wsm_funkcja_zapisz($pdo, 'agenci', true, 'e2e');
+$srv = stream_socket_server('tcp://127.0.0.1:0');
+$port = (int) substr(strrchr((string) stream_socket_get_name($srv, false), ':'), 1);
+fclose($srv);
+$journalSrv = "$tmp/serveur.log";
+$env = 'WSM_DB_ENGINE=sqlite WSM_SQLITE_PATH=' . escapeshellarg("$tmp/base.sqlite") . ' WSM_DATA_DIR=' . escapeshellarg($tmp)
+     . ' WSM_MEDIA_DIR=' . escapeshellarg("$tmp/media") . ' WSM_DESIGN_SYSTEM=trooper-agents';
+$pidSrv = (int) trim((string) shell_exec("$env " . escapeshellarg(PHP_BINARY) . " -d display_errors=0 -d log_errors=1 -S 127.0.0.1:$port -t " . escapeshellarg(dirname(__DIR__, 3))
+     . ' > ' . escapeshellarg($journalSrv) . ' 2>&1 & echo $!'));
+register_shutdown_function(function () use ($pidSrv) { if ($pidSrv > 0) @exec("kill $pidSrv 2>/dev/null"); });
+$jarre = "$tmp/cookies.txt";
+$http = function (string $q, array|string|null $post = null) use ($port, $jarre): array {
+    $ch = curl_init("http://127.0.0.1:$port/trooper/" . $q);
+    $h = [];
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30, CURLOPT_FOLLOWLOCATION => false, CURLOPT_COOKIEFILE => $jarre, CURLOPT_COOKIEJAR => $jarre,
+        CURLOPT_HEADERFUNCTION => function ($c, $l) use (&$h) { if (str_contains($l, ':')) { [$k, $v] = explode(':', $l, 2); $h[strtolower(trim($k))] = trim($v); } return strlen($l); }]);
+    if ($post !== null) curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $post]);
+    $b = curl_exec($ch);
+    $r = ['code' => (int) curl_getinfo($ch, CURLINFO_HTTP_CODE), 'h' => $h, 'body' => (string) $b];
+    curl_close($ch);
+    return $r;
+};
+$csrf = fn(string $html) => preg_match('/name="_csrf" value="([a-f0-9]+)"/', $html, $x) ? $x[1] : '';
+for ($i = 0; $i < 50 && $http('?p=connexion')['code'] === 0; $i++) usleep(100000);
+$ouvrirSession = function (string $email) use ($pdo, $http, $csrf, $jarre) {
+    @unlink($jarre);
+    $j = wsm_ai_jeton_creer($pdo, $email, 'connexion', '', 30);
+    return $http('?p=lien', ['_csrf' => $csrf($http('?p=lien&j=' . $j)['body']), 'j' => $j]);
+};
+$propre = fn(string $b) => !str_contains($b, "\u{2014}") && !str_contains($b, 'Warning') && !str_contains($b, 'Fatal error');
+$sc = $ouvrirSession('boulangerie@exemple.test');
+ok('écrans : le propriétaire ouvre sa session', $sc['code'] === 303 && !str_contains($sc['h']['location'] ?? '', 'connexion'), [$sc['code'], substr((string) @file_get_contents($journalSrv), 0, 300)]);
+$l = $http('?p=catalogues');
+ok('la liste des imprimés : 200, ses catalogues', $l['code'] === 200 && str_contains($l['body'], 'Printemps 2027') && $propre($l['body']), [$l['code'], mb_substr(strip_tags($l['body']), 0, 300)]);
+ok('la liste charge catalogue.css', str_contains($l['body'], 'catalogue.css?v='));
+for ($e = 1; $e <= 6; $e++) {
+    $r = $http("?p=catalogue&id=$cid2&e=$e");
+    ok("étape $e : 200, « Étape $e sur 6 », une seule action principale, sans tiret cadratin", $r['code'] === 200 && str_contains($r['body'], "Étape $e sur 6") && substr_count($r['body'], 'btn primaire') === 1 && $propre($r['body']),
+       [$r['code'], substr_count($r['body'], 'btn primaire'), mb_substr(strip_tags($r['body']), 0, 200)]);
+}
+$r = $http("?p=catalogue&id=$cid2&e=5");
+ok('étape 5 : les pages rendues et les contrôles', substr_count($r['body'], 'class="pg ') >= 12 && str_contains($r['body'], 'class="checks"'));
+$r = $http("?p=catalogue&id=$cid2&e=6");
+ok('étape 6 : les trois sorties d\'impression', str_contains($r['body'], 'mode=imprimeur') && str_contains($r['body'], 'mode=apercu') && str_contains($r['body'], 'Livret A4 plié'));
+$r = $http("?p=catalogue&id=$cid2&page=3");
+ok('une page : 200, une seule action principale', $r['code'] === 200 && substr_count($r['body'], 'btn primaire') === 1 && $propre($r['body']), [$r['code'], mb_substr(strip_tags($r['body']), 0, 200)]);
+$r = $http('?p=catalogue-charte');
+ok('la charte appliquée : 200, le texte de la page 2', $r['code'] === 200 && str_contains($r['body'], 'Depuis 1987, au levain.') && $propre($r['body']), [$r['code'], mb_substr(strip_tags($r['body']), 0, 200)]);
+$r = $http('?p=produits');
+ok('les produits : 200, la liste', $r['code'] === 200 && str_contains($r['body'], 'Baguette tradition') && $propre($r['body']), [$r['code'], mb_substr(strip_tags($r['body']), 0, 200)]);
+ok('le menu Administration mène aux produits', str_contains($r['body'], '?p=produits"'));
+$pid = (int) wsm_ai_cat_poste($pdo, $fid)['id'];
+$r = $http("?p=agent&id=$pid");
+ok('l\'assistant commercial : les onglets, « Imprimés et catalogues » mène aux catalogues', $r['code'] === 200 && str_contains($r['body'], 'ac-onglets') && str_contains($r['body'], '?p=catalogues"'), [$r['code']]);
+
+$f1 = $http('?p=catalogue&e=1');
+$cr = $http('?p=catalogue&e=1', http_build_query(['_csrf' => $csrf($f1['body']), 'titre' => 'Créé à l\'écran', 'format' => 'A5', 'source' => 'choix', 'langs' => ['fr']]));
+ok('étape 1 : créer un catalogue mène à l\'étape 2', $f1['code'] === 200 && $cr['code'] === 303 && str_contains($cr['h']['location'] ?? '', 'e=2'), [$cr['code'], $cr['h']['location'] ?? '']);
+$f3 = $http("?p=catalogue&id=$cid2&e=3&cat=Pains");
+$s3 = $http("?p=catalogue&id=$cid2&e=3&cat=Pains", http_build_query(['_csrf' => $csrf($f3['body']), 'categorie' => 'Pains', 'layout' => 'liste', 'template' => 'B', 'header' => 'titre', 'desc' => '1']));
+ok('étape 3 : enregistrée, vers l\'étape 4', $s3['code'] === 303 && str_contains($s3['h']['location'] ?? '', 'e=4'), [$s3['code'], $s3['h']['location'] ?? '']);
+$p3 = $http("?p=catalogue&id=$cid2&page=3");
+ok('étape 3 : la page 3 montre la mise en page choisie', preg_match('/<option value="liste" selected>/', $p3['body']) === 1);
+$sp = $http("?p=catalogue&id=$cid2&page=3", http_build_query(['_csrf' => $csrf($p3['body']), 'layout' => 'grille', 'template' => 'A', 'header' => 'titre']));
+ok('une page : enregistrée, la mise en page changée', $sp['code'] === 303 && wsm_ai_catalogue($pdo, $fid, $cid2)['pages_remplies'][2]['page']['layout'] === 'grille', [$sp['code']]);
+$f6 = $http("?p=catalogue&id=$cid2&e=6");
+$st = $http("?p=catalogue&id=$cid2&e=6", http_build_query(['_csrf' => $csrf($f6['body']), 'statut' => 'pret']));
+ok('étape 6 : l\'état « PDF prêt »', $st['code'] === 303 && wsm_ai_catalogue($pdo, $fid, $cid2)['statut'] === 'pret');
+$fp = $http('?p=produits');
+$csvF = "$tmp/produits.csv";
+file_put_contents($csvF, implode("\n", $lignes) . "\nN9;Pain nouveau;Pains;;2,40;Nouveau\n");
+$ip = $http('?p=produits', ['_csrf' => $csrf($fp['body']), 'csv' => new CURLFile($csvF, 'text/csv', 'produits.csv')]);
+ok('les produits : un CSV importé', $ip['code'] === 303 && count(wsm_ai_produits($pdo, $fid)) === 18, [$ip['code'], count(wsm_ai_produits($pdo, $fid))]);
+
+$ouvrirSession('autre@exemple.test');
+foreach (["?p=catalogue&id=$cid2&e=1", "?p=catalogue&id=$cid2&e=5", "?p=catalogue&id=$cid2&page=3"] as $q) {
+    $r = $http($q);
+    ok('une autre entreprise : 404 ou redirection (' . $q . ')', in_array($r['code'], [302, 303, 404], true) && !str_contains($r['body'], 'Printemps 2027'), [$r['code']]);
+}
+ok('une autre entreprise : la liste ne le montre pas', !str_contains($http('?p=catalogues')['body'], 'Printemps 2027'));
 
 echo "\n$pass ✓, $fail ✗\n";
 exit($fail ? 1 : 0);
