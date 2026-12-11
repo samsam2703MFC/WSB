@@ -43,6 +43,7 @@ require_once __DIR__ . '/agenci_pages_fb.php';
 require_once __DIR__ . '/agenci_sms_commercial.php';
 require_once __DIR__ . '/agenci_emails.php';
 require_once __DIR__ . '/agenci_produits.php';
+require_once __DIR__ . '/agenci_catalogues_regles.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
