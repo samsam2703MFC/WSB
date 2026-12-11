@@ -299,5 +299,31 @@ foreach (["?p=catalogue&id=$cid2&e=1", "?p=catalogue&id=$cid2&e=5", "?p=catalogu
 }
 ok('une autre entreprise : la liste ne le montre pas', !str_contains($http('?p=catalogues')['body'], 'Printemps 2027'));
 
+
+echo "\n6. impression\n";
+ok('imposition 8 pages', tr_cat_imposition(8) === [[8, 1], [2, 7], [6, 3], [4, 5]], tr_cat_imposition(8));
+ok('imposition 12 : 6 faces, chaque page une fois', count(tr_cat_imposition(12)) === 6 && count(array_unique(array_merge(...tr_cat_imposition(12)))) === 12);
+$i10 = tr_cat_imposition(10);
+ok('imposition 10 : 3 feuilles, 2 faces blanches avant la dernière page', count($i10) === 6 && $i10[0] === [10, 1] && count(array_keys(array_merge(...$i10), 0, true)) === 2 && count(array_unique(array_filter(array_merge(...$i10)))) === 10, $i10);
+$imp = $http("?p=catalogue-imprimer&id=$cid2&mode=imprimeur");
+ok('une autre entreprise : l\'impression répond 404 sans corps', $imp['code'] === 404 && trim($imp['body']) === '', [$imp['code'], strlen($imp['body'])]);
+$ouvrirSession('boulangerie@exemple.test');
+$cA4 = wsm_ai_catalogue($pdo, $fid, $cid2);
+$imp = $http("?p=catalogue-imprimer&id=$cid2&mode=imprimeur");
+ok('PDF imprimeur A4 : feuille de 216 × 303 mm, une page par feuille', $imp['code'] === 200 && str_contains($imp['body'], 'size: 216mm 303mm') && substr_count($imp['body'], 'class="feuille') === $cA4['taille'] && $propre($imp['body']), [$imp['code'], substr_count($imp['body'], 'class="feuille'), $cA4['taille']]);
+ok('PDF imprimeur : traits de coupe et fond perdu', substr_count($imp['body'], 'class="coupe') === 8 * $cA4['taille'] && str_contains($imp['body'], 'class="perdu"'));
+ok('PDF imprimeur : le bouton imprime, sans l\'en-tête de l\'espace', str_contains($imp['body'], 'window.print()') && !str_contains($imp['body'], 'ac-onglets') && !str_contains($imp['body'], 'trooper.css'));
+$ap = $http("?p=catalogue-imprimer&id=$cid2&mode=apercu");
+ok('aperçu A4 : format fini, sans fond perdu', $ap['code'] === 200 && str_contains($ap['body'], 'size: 210mm 297mm') && !str_contains($ap['body'], 'class="coupe') && $propre($ap['body']), [$ap['code']]);
+$lv = $http("?p=catalogue-imprimer&id=$cid2&mode=livret");
+ok('livret d\'un catalogue A4 : refusé', $lv['code'] === 400 && str_contains($lv['body'], 'Le livret plie deux pages A5 sur une feuille A4.') && !str_contains($lv['body'], 'class="face'), [$lv['code']]);
+[, , $cid5] = wsm_ai_catalogue_creer($pdo, $f, $m, ['titre' => 'Livret de fêtes', 'format' => 'A5', 'source' => 'choix', 'langs' => ['fr'], 'produits' => array_map(fn($p) => (int) $p['id'], wsm_ai_produits($pdo, $fid))]);
+$c5 = wsm_ai_catalogue($pdo, $fid, $cid5);
+$lv = $http("?p=catalogue-imprimer&id=$cid5&mode=livret");
+ok('livret A5 : A4 paysage, deux pages par face', $lv['code'] === 200 && str_contains($lv['body'], 'size: 297mm 210mm') && substr_count($lv['body'], 'class="face"') === intdiv($c5['taille'] + 3, 4) * 2 && $propre($lv['body']), [$lv['code'], substr_count($lv['body'], 'class="face"'), $c5['taille']]);
+$i5 = $http("?p=catalogue-imprimer&id=$cid5&mode=imprimeur");
+ok('PDF imprimeur A5 : feuille de 154 × 216 mm', $i5['code'] === 200 && str_contains($i5['body'], 'size: 154mm 216mm'));
+ok('un mode inconnu : 404', $http("?p=catalogue-imprimer&id=$cid5&mode=x")['code'] === 404);
+
 echo "\n$pass ✓, $fail ✗\n";
 exit($fail ? 1 : 0);

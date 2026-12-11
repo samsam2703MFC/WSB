@@ -1,5 +1,6 @@
 // Les captures des imprimés (lot 1), contre l'espace client servi par php -S sur une base semée (semer.php).
 //   node rendre.js [--langues fr,pl] [écran…]
+//   node rendre.js --pdf : les PDF des trois modes d'impression (imprimeur et aperçu du catalogue A4, livret du A5).
 // -bureau : 1280 px de large, x2, page entière ; -iphone13 : l'iPhone 13 de Playwright, page entière.
 // Signale tout débordement horizontal et toute erreur de la page ; sort en 1 s'il y en a.
 const { chromium, devices } = require('playwright');
@@ -34,6 +35,8 @@ const portLibre = () => new Promise(r => { const s = net.createServer(); s.liste
   let langues = ['fr', 'pl'];
   const li = args.indexOf('--langues');
   if (li >= 0) { langues = args[li + 1].split(','); args.splice(li, 2); }
+  const pdf = args.includes('--pdf');
+  if (pdf) args.splice(args.indexOf('--pdf'), 1);
   const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'imprimes-'));
   const nav = await chromium.launch();
   await photos(nav, dossier);
@@ -76,6 +79,21 @@ const portLibre = () => new Promise(r => { const s = net.createServer(); s.liste
     await ctx.close();
     return sessions[email];
   };
+  if (pdf) {
+    // Le PDF que le navigateur enregistre : la taille de feuille vient de @page (preferCSSPageSize).
+    for (const [mode, cid] of [['imprimeur', c], ['apercu', c], ['livret', ids.catalogue_a5]]) {
+      const ctx = await nav.newContext({ storageState: await session(ids.proprio) });
+      const p = await ctx.newPage();
+      p.on('pageerror', x => { problemes++; console.error(mode, x.message); });
+      const r = await p.goto(base + `?p=catalogue-imprimer&id=${cid}&mode=${mode}`, { waitUntil: 'networkidle' });
+      if (r.status() !== 200) { problemes++; console.error(`  pdf ${mode} : HTTP ${r.status()}`); }
+      await p.evaluate(() => document.fonts.ready);
+      await p.pdf({ path: path.join(ICI, `impression-${mode}.pdf`), preferCSSPageSize: true, printBackground: true });
+      await ctx.close();
+      console.log('impression-' + mode + '.pdf');
+    }
+    ECRANS.length = 0;
+  }
   for (const [nom, q, email] of ECRANS) {
     for (const lang of langues) {
       for (const [suf, opts] of [['bureau', BUREAU], ['iphone13', devices['iPhone 13']]]) {

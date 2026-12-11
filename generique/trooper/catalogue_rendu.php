@@ -287,3 +287,22 @@ function tr_cat_page(array $pg, array $cat, array $ctx): string {
             return '<div class="' . $classes . ' grille"><div class="in">' . tr_cat_entete($page, $surtitre, $titre) . '<div class="g6">' . $cases . tr_cat_place_libre($page, $ctx, $libres) . '</div>' . $texte . $pied . '</div></div>';
     }
 }
+
+/**
+ * L'ordre d'imposition d'un cahier piqué de $n pages (livret A4 plié, 2 pages A5 par face).
+ * Feuille k : recto (N − 2k, 2k + 1), verso (2k + 2, N − 2k − 1), N étant $n arrondi au
+ * multiple de 4 supérieur. Les positions en trop deviennent des faces blanches (0), placées
+ * juste avant la dernière page, qui reste au dos du livret.
+ * @return list<array{0:int,1:int}> les faces, [gauche, droite], dans l'ordre d'impression
+ */
+function tr_cat_imposition(int $n): array {
+    if ($n < 1) return [];
+    $N = intdiv($n + 3, 4) * 4;
+    $page = fn(int $p) => $p === $N ? $n : ($p >= $n ? 0 : $p);
+    $faces = [];
+    for ($k = 0; $k < $N / 4; $k++) {
+        $faces[] = [$page($N - 2 * $k), $page(2 * $k + 1)];
+        $faces[] = [$page(2 * $k + 2), $page($N - 2 * $k - 1)];
+    }
+    return $faces;
+}
