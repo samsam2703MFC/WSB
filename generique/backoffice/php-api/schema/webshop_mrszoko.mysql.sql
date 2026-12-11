@@ -2252,3 +2252,16 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_promotions` (
   PRIMARY KEY (`id`),
   KEY `ix_wsm_ai_promotions_firma` (`firma_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- La charte des catalogues d'une marque : ses 4 pages (couverture, page 2, avant-dernière, dernière), par versions.
+CREATE TABLE IF NOT EXISTS `wsm_ai_charte_catalogues` (
+  `id`           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `marque_id`    INT UNSIGNED NOT NULL,
+  `version`      INT UNSIGNED NOT NULL,
+  `contenu_json` TEXT NULL,
+  `publie`       TINYINT(1)   NOT NULL DEFAULT 0,
+  `publie_at`    DATETIME NULL,
+  `updated_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_by`   VARCHAR(200) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_charte_catalogues` (`marque_id`, `version`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

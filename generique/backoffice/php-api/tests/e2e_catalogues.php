@@ -64,5 +64,44 @@ ok('promotion : échue en février', wsm_ai_promotions($pdo, $fid, '2027-02-15')
 [$okP2] = wsm_ai_promotion_ecrire($pdo, $fid, ['type' => 'bundle', 'libelle' => 'Lot', 'prix_cents' => 1000, 'produits' => [999999], 'du' => '2027-01-01', 'au' => '2027-01-31']);
 ok('promotion : produit d\'une autre entreprise refusé', $okP2 === false);
 
+echo "\n-- 2. charte des catalogues --\n";
+$proprio = wsm_ai_firma($pdo, $fid);
+$membreP = wsm_ai_membre($pdo, $fid, 'boulangerie@exemple.test');
+$mid = (int) $proprio['marque_id'];
+$fidF = wsm_ai_firma_creer($pdo, 'Franchisé Wavre', 'wavre@exemple.test', 'essai');
+$pdo->prepare("UPDATE wsm_ai_firmy SET marque_id = ? WHERE id = ?")->execute([$mid, $fidF]);
+$franchise = wsm_ai_firma($pdo, $fidF);
+$membreF = wsm_ai_membre($pdo, $fidF, 'wavre@exemple.test');
+ok('sans charte publiée : version 0, défauts', wsm_ai_charte_cat($pdo, $mid)['version'] === 0 && wsm_ai_charte_cat($pdo, $mid)['contenu']['couverture']['gabarit'] === 'A');
+$contenu = [
+    'couverture' => ['gabarit' => 'B', 'media_id' => null],
+    'page2' => ['gabarit' => 'A', 'titre' => 'Notre maison', 'texte' => 'Depuis 1987, au levain.', 'media_id' => null],
+    'avant_derniere' => ['gabarit' => 'A', 'titre' => 'Commander', 'texte' => 'La veille avant 16 h.'],
+    'derniere' => ['gabarit' => 'A', 'qr_url' => 'https://boulangerie.test/commander', 'texte' => 'Commandez en ligne.'],
+];
+[$okF] = wsm_ai_charte_cat_ecrire($pdo, $franchise, $membreF, $contenu, true);
+ok('un franchisé ne l\'écrit pas', $okF === false);
+ok('un franchisé la lit', wsm_ai_charte_cat($pdo, (int) $franchise['marque_id'])['version'] === 0);
+[$ok, , $v] = wsm_ai_charte_cat_ecrire($pdo, $proprio, $membreP, $contenu, true);
+ok('le propriétaire publie la version 1', $ok && $v === 1 && wsm_ai_charte_cat($pdo, $mid)['version'] === 1, [$ok, $v]);
+$c2 = $contenu; $c2['page2']['titre'] = 'Notre histoire';
+[$okB, , $v2] = wsm_ai_charte_cat_ecrire($pdo, $proprio, $membreP, $c2, false);
+ok('un brouillon : version 2, la 1 fait toujours foi', $okB && $v2 === 2 && wsm_ai_charte_cat($pdo, $mid)['contenu']['page2']['titre'] === 'Notre maison');
+ok('le brouillon se relit', wsm_ai_charte_cat_brouillon($pdo, $mid)['contenu']['page2']['titre'] === 'Notre histoire');
+[, , $v2b] = wsm_ai_charte_cat_ecrire($pdo, $proprio, $membreP, $c2, true);
+ok('publier le brouillon garde son numéro', $v2b === 2 && wsm_ai_charte_cat($pdo, $mid)['version'] === 2);
+ok('une version ancienne se relit', wsm_ai_charte_cat($pdo, $mid, 1)['contenu']['page2']['titre'] === 'Notre maison');
+$long = $contenu; $long['page2']['texte'] = str_repeat('a', 600); $long['page2']['gabarit'] = 'B';
+ok('texte trop long : contrôle « alerte »', in_array('alerte', array_column(wsm_ai_charte_cat_controles_pour($long), 'niveau'), true));
+$long['page2']['gabarit'] = 'A';
+ok('le même texte tient en gabarit A', !in_array('alerte', array_column(wsm_ai_charte_cat_controles_pour($long), 'niveau'), true));
+$http = $contenu; $http['derniere']['qr_url'] = 'http://boulangerie.test/';
+ok('QR en http : alerte', in_array('alerte', array_column(wsm_ai_charte_cat_controles_pour($http), 'niveau'), true));
+[$okH] = wsm_ai_charte_cat_ecrire($pdo, $proprio, $membreP, $http, true);
+ok('publier avec une alerte : refusé', $okH === false && wsm_ai_charte_cat($pdo, $mid)['version'] === 2);
+$js = $contenu; $js['derniere']['qr_url'] = 'javascript:alert(1)';
+ok('un lien qui n\'est pas une adresse web : refusé', wsm_ai_charte_cat_ecrire($pdo, $proprio, $membreP, $js, false)[0] === false);
+ok('contrôles d\'une charte complète : tout ok', array_unique(array_column(wsm_ai_charte_cat_controles($pdo, $mid), 'niveau')) === ['ok']);
+
 echo "\n$pass ✓, $fail ✗\n";
 exit($fail ? 1 : 0);
