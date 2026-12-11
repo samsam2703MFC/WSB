@@ -1,45 +1,78 @@
-# Maquette : l'assistant commercial de Trooper, et ses catalogues
+# Maquette : l'assistant commercial de Trooper, ses imprimés et catalogues
 
-11/12/2026. L'agent **Commercial** de l'espace client Trooper (`/trooper/?p=agent`, `generique/trooper/pages/agent.php`)
-devient un **assistant commercial complet**, et il sait **créer un catalogue** : on part d'un catalogue en place (la
-matrice des catalogues et de leurs types de page), on choisit les produits, Troop place tout, puis demande ce qui manque,
-page par page. À faire valider par le PDG avant de coder.
+11/12/2026, version 2. L'agent **Commercial** de l'espace client Trooper (`/trooper/?p=agent`,
+`generique/trooper/pages/agent.php`) devient un **assistant commercial complet**. Il crée catalogues, leaflets,
+dépliants et bons de commande **avec toutes les fonctions du module Marketing « Imprimés et catalogues »**
+(consultant_BO, `marketing/app`, §14 du registre d'API). Il applique **la charte** (page Marque et Charte des
+catalogues) et sert aussi **les franchisés**. À faire valider par le PDG avant de coder.
 
-- `maquette.html` (`?e=<écran>` ; sans paramètre, la liste des écrans), sur les vraies feuilles livrées :
-  `generique/trooper/trooper.css` et `tokens/trooper-shop.css` du design system, plus `maquette.css` pour ce qu'elles
-  n'ont pas (l'assistant, l'atelier de catalogue, les pages du catalogue).
-- Rendu : `node rendre.js` (tout) ou `node rendre.js <écran…>`, lu en `file://`, sans serveur. `-bureau` = 1280 px de
-  large, x2, page entière ; `-iphone13` = l'iPhone 13 de Playwright. Le script signale une page qui déborde en largeur.
-- `planches/parcours-catalogue.png` : les cinq étapes du catalogue sur une image.
-- Données fictives : une boulangerie de gros inventée (Fournil Mercier), ses 15 produits et ses 4 catalogues ; aucune
-  personne ni marque réelle. Les pages du catalogue sont aux couleurs **du client** (sa charte, Administration › Marque),
-  pas de Trooper. Les photos sont dessinées (la maquette n'a pas de photos).
-- Règles du PDG tenues : style Apple minimal aux couleurs et typo Trooper (Baloo 2, Work Sans), rectangles aux coins
-  arrondis, un seul bouton jaune par écran, Troop en petit, un état dit par la couleur du texte, aucun tiret cadratin ;
-  rien n'est envoyé sans validation.
+- `maquette.html` (`?e=<écran>` ; sans paramètre, la liste des écrans) s'appuie sur les vraies feuilles livrées :
+  `generique/trooper/trooper.css` et `tokens/trooper-shop.css` du design system.
+  `maquette.css` ajoute ce qu'elles n'ont pas : l'assistant, l'atelier d'imprimé et les pages du catalogue.
+- Rendu : `node rendre.js` (tout) ou `node rendre.js <écran…>`. Il lit les pages en `file://`, sans serveur.
+  - `-bureau` : 1280 px de large, x2, page entière.
+  - `-iphone13` : l'iPhone 13 de Playwright.
+  - Le script signale une page qui déborde en largeur.
+- `planches/parcours-catalogue.png` montre les six étapes du catalogue sur une image.
+- Données fictives :
+  - Une boulangerie de gros inventée, Fournil Mercier, avec ses boutiques de Namur et de Wavre ; aucune personne ni marque réelle.
+  - Les pages du catalogue sont aux couleurs **du client** (sa charte), pas de Trooper.
+  - Les photos et le QR sont dessinés.
+- Règles du PDG tenues :
+  - style Apple minimal aux couleurs et typo Trooper (Baloo 2, Work Sans) ;
+  - rectangles aux coins arrondis ;
+  - un seul bouton jaune par écran ;
+  - Troop en petit ;
+  - un état dit par la couleur du texte ;
+  - aucun tiret cadratin ;
+  - rien n'est envoyé ni imprimé sans validation.
+
+## Ce que l'assistant reprend du module « Imprimés et catalogues »
+
+| Fonction du module | Où dans la maquette |
+|---|---|
+| Supports : Catalogue, Leaflet A5 (6 produits), Dépliant A4 (9 produits), Bon de commande ; carte de visite | `cat-1-catalogue`, `matrice` |
+| Format A5 ou A4 ; pages de 8 à 16, par 2, calculées (« 12 pages (calculé) ») ou fixées | `cat-1-catalogue`, `cat-3-presentation` |
+| Source : au choix, une gamme du webshop, une campagne | `cat-1-catalogue` |
+| Langues FR et NL ; une version générale et une par boutique (ses prix, son QR, son adresse) | `cat-1-catalogue`, `cat-5-validation`, `franchise-version` |
+| Les 4 pages de la marque, verrouillées (couverture, page 2, avant-dernière, dernière « Commandez en ligne ») | `cat-3-presentation`, `charte` |
+| Produits lus dans le webshop, par catégorie ; gammes avec leur période de vente | `cat-2-produits` |
+| Promotions : bundle en vignette, remise programmée en prix barré ; le 2 + 1 avec bon n'est pas imprimé | `cat-2-produits`, pages 5 et 9 |
+| Mises en page : 1 vedette + 4, Grille 2 × 3, Liste avec prix, Grandes vignettes 2 × 2, 1 image, 2 images, Pleine page, Présentation seule, Présentation + liste | `cat-3-presentation`, `cat-page`, `matrice` |
+| Gabarits A Classique, B Bandeau, C Épuré ; en-têtes Titre + pictogramme, Bandeau illustré, Grande illustration ; catégorie en manuscrite | `cat-3-presentation`, `cat-page` |
+| Gamme par gamme : présentation sur une page de gauche, page libre de parité (photo de la médiathèque ou illustration), place libre | `cat-3-presentation`, `cat-4-questions` |
+| Disponibilité en pied de page (« du 2/01 au 31/01 · sur commande 48 h ») | page 9 |
+| Validation par version : contrôles alerte, question, ok (pages, marque, promotions, photos, prix, NL, QR et adresse) | `cat-5-validation` |
+| Feuilleter ; PDF imprimeur (fond perdu 3 mm, traits de coupe), aperçu, livret A4, bon de commande FR et NL, affiche A3 avec QR, catalogue en ligne ; états Brouillon, PDF prêt, Imprimé | `cat-6-imprimer` |
+| Franchisé : reçoit le catalogue de la marque, l'adapte (ses produits, ses prix, sa dernière page, ses conditions de commande) sans toucher aux pages de la marque | `franchise-recu`, `franchise-version` |
+
+Ce que Troop ajoute :
+- il part d'un imprimé en place ;
+- il pose les questions que les règles du module laissent ouvertes (2 × 2 ou 2 × 3, pleine page, page de parité) ;
+- il rédige les textes dans le ton de la charte ;
+- il compare la version d'un franchisé avec sa boutique.
 
 ## Les écrans
 
 | Écran | Ce qu'il montre |
 |---|---|
-| `accueil` | L'assistant commercial : une demande libre, six actions (catalogue, devis, réponse, qualification, SMS, CRM), ce qui est en cours, les catalogues en place, les limites. |
-| `cat-1-modele` | Étape 1 sur 5 : **la matrice** (catalogues en place × types de page, le nombre de pages de chaque type), choisir un modèle ou une page blanche ; nom, cible, format, langue. |
-| `cat-2-produits` | Étape 2 : choisir les produits (vos tarifs en vigueur), filtres ; Troop compte la place des grilles et propose un produit de saison. |
-| `cat-3-pages` | Étape 3 : le plan tiré du modèle, une page par ligne, son type (liste des gabarits de la matrice), son contenu, son état ; le contrôle (produits placés, grilles pleines). |
-| `cat-4-questions` | Étape 4 : Troop pose ses questions page par page (vedette, prix HT ou TTC, remise affichée), réponses en un clic ou en texte ; la page en question à côté. |
-| `cat-5-apercu` | Étape 5 : les 8 pages rendues, le résumé, « Créer le PDF » ; l'envoi aux prospects passe par Validations. |
-| `cat-page` | Modifier une page : son type, son produit, ses textes ; « Demander à Troop » (plus court, allergènes, autre photo). |
-| `modeles` | Administration : la matrice des catalogues en place, modifiable ; ajouter un ancien catalogue PDF, Troop reconnaît ses pages. |
-| `devis` | Un devis préparé depuis un e-mail, contrôlé (tarifs, remise, livraison), le catalogue joint. |
+| `accueil` | L'assistant commercial : une demande libre, six actions, ce qui est en cours, les imprimés en place, les limites. |
+| `cat-1-catalogue` | Étape 1 sur 6 : le support, le titre, la source, le format, les pages, les langues, les versions par boutique. Partir d'un imprimé en place (ses mises en page). **La charte appliquée** et les 4 pages de la marque. |
+| `cat-2-produits` | Étape 2 : les produits du webshop par catégorie et par gamme (produit sans photo signalé), et les promotions à imprimer. |
+| `cat-3-presentation` | Étape 3 : catégorie par catégorie, la mise en page, la pleine page, le gabarit, l'en-tête et la manuscrite. Le plan des 12 pages avec les pages de la marque verrouillées, et le contrôle. |
+| `cat-4-questions` | Étape 4 : les questions de Troop, réponses en un clic ou en texte ; la page en question à côté. |
+| `cat-5-validation` | Étape 5 : les 12 pages de chaque version et les contrôles du module, avec le résumé et le coût. |
+| `cat-6-imprimer` | Étape 6 : feuilleter en double page, imprimer (six sorties) et l'état. Les envois passent par Validations. |
+| `cat-page` | Une page : mise en page, gabarit, en-tête, gamme, place libre, description, disponibilité ; « Demander à Troop ». |
+| `charte` | La charte de la page Marque (couleurs, polices, logos, ton, mots à éviter), les 4 pages de la Charte des catalogues et ce que Troop en fait. |
+| `matrice` | Les supports du module (format, pages, produits, modèles) et les imprimés en place, avec leurs mises en page. |
+| `franchise-recu` | Côté franchisé (Wavre) : le catalogue de la marque arrive ; Troop signale les produits non vendus, les prix et les horaires manquants. Il sépare ce qui reste de la marque de ce qui est à la boutique. |
+| `franchise-version` | La version Wavre : ce qui change, les conditions de commande, l'impression. |
+| `devis` | Un devis préparé depuis un e-mail, contrôlé, avec le catalogue (version Namur) joint. |
 | `prospects` | Le suivi des prospects et les relances proposées. |
-
-## Les types de page (gabarits)
-
-Couverture, Édito, Sommaire, Grille de 6, Grille de 9, Produit vedette, Duo, Tarifs (24 lignes), Conditions,
-Bon de commande (24 lignes), 4e de couverture. Un catalogue en place = un nombre de pages de chaque type, dans un ordre.
 
 ## À décider avant de coder
 
-1. La matrice : réglée par l'administrateur (écran `modeles`), ou seulement apprise des anciens PDF ?
-2. Le PDF : produit par le serveur (même moteur que les visuels de Troop) ou par un service d'impression ?
-3. Les produits : seulement « Offres et tarifs en vigueur » (Connaissances), ou aussi une API catalogue du client (Connexions) ?
+1. **L'accès en écriture.** Aujourd'hui, Troop ne fait que **lire** le module Marketing (`marketing_module_lire`) ; les impressions, générations et exports lui sont fermés. Faut-il ouvrir les routes catalogue du §14 à l'agent Commercial ? Il créerait et modifierait les brouillons ; l'impression resterait une validation.
+2. **Le PDF.** Il reste fait par le navigateur, comme dans le module (proposé), ou par le serveur pour que Troop le joigne seul à un devis ?
+3. **Les franchisés.** Peuvent-ils créer leurs propres catalogues (bouton « Créer mon catalogue »), ou seulement adapter ceux de la marque ?
