@@ -319,7 +319,7 @@ ok('rendu : la grille montre les noms et les prix', str_contains($html, 'Baguett
 ok('rendu : variables de la charte', str_contains(tr_cat_variables(['couleurs' => [['hex' => '#2F4A3A'], ['hex' => '#C8873A']]]), '--v:#2F4A3A'));
 ok('rendu : charte vide, pas d\'erreur', tr_cat_variables(['couleurs' => [], 'typos' => []]) !== '');
 ok('QR : un SVG', str_starts_with(tr_cat_qr('https://exemple.test/'), '<svg'));
-ok('aucun « — » dans le rendu', !str_contains($html, "\u{2014}"));
+ok('aucun tiret cadratin dans le rendu', !str_contains($html, "\u{2014}"));
 ```
 
 - [ ] **Step 2 à 4: Run, implement, run.** Même commande ; la section 4 passe de ✗ à ✓.
@@ -356,7 +356,7 @@ git commit -am "Trooper : le rendu des pages des catalogues dans la charte du cl
 - `?p=catalogue&id=N&page=K` : l'écran « une page » (`cat-page`).
 - Une seule `.btn.primaire` par écran : « Continuer » ou « PDF imprimeur ».
 
-- [ ] **Step 1: Write the failing test** (section 5) : chaque page répond 200 pour le propriétaire, 404 ou redirection pour une autre entreprise ; l'étape 3 enregistre une mise en page et la page 3 la montre ; aucun « — » dans le HTML servi.
+- [ ] **Step 1: Write the failing test** (section 5) : chaque page répond 200 pour le propriétaire, 404 ou redirection pour une autre entreprise ; l'étape 3 enregistre une mise en page et la page 3 la montre ; aucun tiret cadratin dans le HTML servi.
 - [ ] **Step 2: Run to verify it fails.** Même commande ; la section 5 échoue.
 - [ ] **Step 3: Implement the five pages.**
 - [ ] **Step 4: Run to verify it passes.** Même commande ; sections 1 à 5 ✓.
