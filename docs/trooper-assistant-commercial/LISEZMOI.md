@@ -71,8 +71,8 @@ Ce que Troop ajoute :
 | `devis` | Un devis préparé depuis un e-mail, contrôlé, avec le catalogue (version Namur) joint. |
 | `prospects` | Le suivi des prospects et les relances proposées. |
 
-## À décider avant de coder
+## Décisions du PDG (11/12/2026)
 
-1. **L'accès en écriture.** Aujourd'hui, Troop ne fait que **lire** le module Marketing (`marketing_module_lire`) ; les impressions, générations et exports lui sont fermés. Faut-il ouvrir les routes catalogue du §14 à l'agent Commercial ? Il créerait et modifierait les brouillons ; l'impression resterait une validation.
-2. **Le PDF.** Il reste fait par le navigateur, comme dans le module (proposé), ou par le serveur pour que Troop le joigne seul à un devis ?
-3. **Les franchisés.** Peuvent-ils créer leurs propres catalogues (bouton « Créer mon catalogue »), ou seulement adapter ceux de la marque ?
+1. **Écriture : tout, avec validation.** Troop crée et modifie les imprimés dans le module (routes catalogue du §14). Il peut aussi demander le PDF et changer l'état (PDF prêt, Imprimé), mais chacune de ces actions passe par Validations avant d'être faite.
+2. **Le PDF reste fait par le navigateur**, comme dans le module. Quand une validation « PDF » est acceptée, le PDF se fabrique dans le navigateur de la personne qui valide. Troop ne joint donc pas seul un PDF à un devis : il joint le lien du catalogue en ligne, ou le PDF déjà fait.
+3. **Les franchisés adaptent et créent.** Ils adaptent les catalogues de la marque et peuvent créer les leurs, toujours avec les 4 pages de la marque verrouillées.
