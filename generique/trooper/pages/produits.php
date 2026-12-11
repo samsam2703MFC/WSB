@@ -40,7 +40,7 @@ tr_head(t('Produits'), $ctx, 'produits');
   <?php if (!$produits): ?><p class="doux"><?= e(t('Aucun produit pour l\'instant : importez votre premier fichier.')) ?></p>
   <?php else: ?><table class="rwd"><thead><tr><th><?= e(t('Réf.')) ?></th><th><?= e(t('Nom')) ?></th><th><?= e(t('Catégorie')) ?></th><th><?= e(t('Gamme')) ?></th><th class="num"><?= e(t('Prix')) ?></th><th><?= e(t('État')) ?></th></tr></thead><tbody>
     <?php foreach ($produits as $p): ?><tr><td data-l="<?= e(t('Réf.')) ?>"><?= e($p['ref']) ?></td><td data-l="<?= e(t('Nom')) ?>"><?= e($p['nom']) ?></td><td data-l="<?= e(t('Catégorie')) ?>"><?= e($p['categorie']) ?></td><td data-l="<?= e(t('Gamme')) ?>"><?= e($p['gamme']) ?></td>
-      <td class="num" data-l="<?= e(t('Prix')) ?>" style="white-space:nowrap"><?= e(wsm_ai_prix_txt((int) $p['prix_cents'], 'fr')) ?></td><td data-l="<?= e(t('État')) ?>"><?= $p['actif'] ? tr_tag(t('En vente'), 'ok') : tr_tag(t('Retiré')) ?></td></tr><?php endforeach; ?>
+      <td class="num" data-l="<?= e(t('Prix')) ?>" style="white-space:nowrap"><?= e(wsm_ai_prix_txt((int) $p['prix_cents'], 'fr')) ?></td><td data-l="<?= e(t('État')) ?>"><?= $p['actif'] ? tr_tag(t('En vente'), 'ok') : tr_tag(t('Retiré de la vente')) ?></td></tr><?php endforeach; ?>
   </tbody></table><?php endif; ?>
 </section>
 <section class="carte"><h2><?= e(t('Les promotions')) ?></h2>
