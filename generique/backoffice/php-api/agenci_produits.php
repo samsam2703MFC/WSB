@@ -252,3 +252,9 @@ function wsm_ai_promotion_ecrire(PDO $pdo, int $firmaId, array $p): array {
         ->execute([...$val, $firmaId]);
     return [true, wsm_ai_t('Promotion enregistrée.'), (int) $pdo->lastInsertId()];
 }
+
+/** Un prix affiché : « 1,20 € » en français, « € 1,20 » en néerlandais (espace insécable). */
+function wsm_ai_prix_txt(int $cents, string $lang): string {
+    $n = number_format($cents / 100, 2, ',', "\u{202F}");
+    return $lang === 'nl' ? "€\u{00A0}" . $n : $n . "\u{00A0}€";
+}

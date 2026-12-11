@@ -170,5 +170,43 @@ ok('sans titre : refusé', !wsm_ai_catalogue_creer($pdo, $f, $m, ['titre' => ' '
 ok('format inconnu : refusé', !wsm_ai_catalogue_creer($pdo, $f, $m, ['titre' => 'X', 'format' => 'A3'])[0]);
 ok('un produit d\'une autre entreprise est ignoré', ($x = wsm_ai_catalogue_creer($pdo, $f, $m, ['titre' => 'X', 'format' => 'A5', 'produits' => [999999]]))[0] && wsm_ai_catalogue($pdo, $fid, $x[2])['reglages']['produits'] === []);
 
+echo "\n-- 4. rendu --\n";
+require_once dirname(__DIR__, 3) . '/trooper/catalogue_rendu.php';
+$c = wsm_ai_catalogue($pdo, $fid, $cid2);
+$ctxRendu = tr_cat_contexte($pdo, $proprio, $c, 'fr', fn(int $id) => '?p=media&id=' . $id);
+$pg3 = $c['pages_remplies'][2];
+$html = tr_cat_page($pg3, $c, $ctxRendu);
+ok('rendu : la page 3 montre les noms et les prix', str_contains($html, 'Pains 1') && str_contains($html, '2,10'), mb_substr(strip_tags($html), 0, 200));
+ok('rendu : variables de la charte', str_contains(tr_cat_variables(['couleurs' => [['hex' => '#2F4A3A'], ['hex' => '#C8873A']]]), '--v:#2F4A3A'));
+ok('rendu : charte vide, pas d\'erreur, les jetons de l\'espace', str_contains(tr_cat_variables(['couleurs' => [], 'typos' => []]), 'var(--t-ink)') && str_contains(tr_cat_variables([]), 'Baloo 2'));
+ok('rendu : la plus claire en fond, la plus foncée en encre', str_contains($v = tr_cat_variables(['couleurs' => [['hex' => '#2F4A3A'], ['hex' => '#C8873A'], ['hex' => '#F4EDE1'], ['hex' => '#111111']]]), '--cr:#F4EDE1') && str_contains($v, '--en:#111111'));
+ok('rendu : une couleur ou une police fausse n\'entre pas dans le style', !str_contains(tr_cat_variables(['couleurs' => [['hex' => 'red;}body{x']], 'typos' => [['nom' => 'X";} body {']]]), 'body'));
+ok('rendu : polices de la charte', str_contains(tr_cat_variables(['typos' => [['nom' => 'Georgia'], ['nom' => 'Lora']]]), "--f-titre:'Georgia'"));
+ok('QR : un SVG', str_starts_with(tr_cat_qr('https://exemple.test/'), '<svg'));
+$refs = json_decode((string) file_get_contents(__DIR__ . '/qr_reference.json'), true);
+foreach ($refs as $ref) {
+    $mat = wsm_qr_matrice($ref['url'], $ref['mask']);
+    $rows = array_map(fn($r) => implode('', array_map(fn($b) => $b ? '1' : '0', $r)), $mat);
+    ok('QR : version ' . $ref['version'] . ', masque ' . $ref['mask'] . ', identique à la référence', $rows === $ref['rows']);
+    $auto = wsm_qr_matrice($ref['url']);
+    ok('QR : version ' . $ref['version'] . ', le masque choisi est celui de la référence (' . $ref['auto_mask'] . ')', array_map(fn($r) => implode('', array_map(fn($b) => $b ? '1' : '0', $r)), $auto) === array_map(fn($r) => implode('', array_map(fn($b) => $b ? '1' : '0', $r)), wsm_qr_matrice($ref['url'], $ref['auto_mask'])));
+}
+ok('QR : un lien trop long n\'a pas de QR, sans erreur', wsm_qr_matrice(str_repeat('a', 200)) === null && tr_cat_qr(str_repeat('a', 200)) === '');
+ok('prix : 1,20 €', wsm_ai_prix_txt(120, 'fr') === "1,20\u{00A0}€" && wsm_ai_prix_txt(1950, 'nl') === "€\u{00A0}19,50");
+$tout = '';
+foreach ($c['pages_remplies'] as $pg) $tout .= tr_cat_page($pg, $c, $ctxRendu);
+ok('toutes les pages se rendent', substr_count($tout, 'class="pg ') === 12);
+ok('aucun tiret cadratin dans le rendu', !str_contains($tout, "\u{2014}"));
+ok('le QR de la dernière page est dessiné', str_contains(tr_cat_page(end($c['pages_remplies']), $c, $ctxRendu), '<svg class="qr-svg"'));
+ok('le texte de la page 2 vient de la charte des catalogues', str_contains(tr_cat_page($c['pages_remplies'][1], $c, $ctxRendu), 'Depuis 1987, au levain.'));
+$pres = array_values(array_filter($c['pages_remplies'], fn($pg) => ($pg['page']['layout'] ?? '') === 'presentation'))[0];
+ok('la présentation montre sa gamme', str_contains(tr_cat_page($pres, $c, $ctxRendu), 'Épiphanie'));
+$nl = tr_cat_contexte($pdo, $proprio, $c, 'nl', fn(int $id) => '');
+$gal = array_values(array_filter($c['pages_remplies'], fn($pg) => ($pg['page']['category'] ?? '') === 'Galettes'))[0];
+$gal['page']['desc'] = true;
+ok('en néerlandais : jamais la description française', !str_contains(tr_cat_page($gal, $c, $nl), 'Fait maison') && str_contains(tr_cat_page($gal, $c, $ctxRendu), 'Fait maison'));
+$xss = $c; $xss['titre'] = '<script>alert(1)</script>';
+ok('le titre est échappé', !str_contains(tr_cat_page($c['pages_remplies'][0], $xss, $ctxRendu), '<script>'));
+
 echo "\n$pass ✓, $fail ✗\n";
 exit($fail ? 1 : 0);

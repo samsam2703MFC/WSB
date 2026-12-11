@@ -42,6 +42,7 @@ require_once __DIR__ . '/agenci_reglages.php';
 require_once __DIR__ . '/agenci_pages_fb.php';
 require_once __DIR__ . '/agenci_sms_commercial.php';
 require_once __DIR__ . '/agenci_emails.php';
+require_once __DIR__ . '/qr.php';
 require_once __DIR__ . '/agenci_produits.php';
 require_once __DIR__ . '/agenci_catalogues_regles.php';
 require_once __DIR__ . '/agenci_catalogues.php';

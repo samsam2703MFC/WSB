@@ -55,9 +55,10 @@ function wsm_ai_charte_cat_normaliser(array $in): array {
         }
     }
     $url = $c['derniere']['qr_url'];
-    if ($url !== '' && (!preg_match('#^https?://[^\s<>"]+$#i', $url) || mb_strlen($url) > 300)) {
+    if ($url !== '' && !preg_match('#^https?://[^\s<>"]+$#i', $url)) {
         return [null, wsm_ai_t('Le lien du QR code doit être une adresse web (https://…).')];
     }
+    if (strlen($url) > 106) return [null, wsm_ai_t('Le lien du QR code a 106 caractères au plus : raccourcissez-le.')];
     return [$c, ''];
 }
 
