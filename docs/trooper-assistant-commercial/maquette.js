@@ -476,20 +476,253 @@ E['franchise-version'] = {
   </aside></div>`,
 };
 
+// ---- Les devis : la deuxième mission de l'assistant -------------------------------------------------------------
+// Un devis part d'une demande (un e-mail, une demande libre, un devis précédent), suit les tarifs et les règles de remise
+// du client (page « Règles des devis »), prend sa charte et passe par Validations avant de partir. Le client l'accepte
+// en ligne ou signe le PDF. Données fictives.
+const NOMS_DV = ['La demande', 'Les lignes et les prix', 'Conditions et message', 'Validation et envoi'];
+const etapesDv = n => `<div class="etapes"><div class="en-tete"><span>Nouveau devis · Étape ${n} sur 4</span><span>Brasserie Garnier, D-2026-0042</span></div>
+  <div class="barre" aria-hidden="true"><span style="width:${n * 25}%"></span></div>
+  <ol class="quatre">${NOMS_DV.map((l, i) => `<li class="${i + 1 < n ? 'fait' : i + 1 === n ? 'ici' : ''}"><span>${i + 1}</span>${l}</li>`).join('')}</ol></div>`;
+// Les tarifs professionnels : la colonne « prix_pro » du fichier produits (le prix public reste le prix du webshop).
+const PRO = { campagne: 390, baguette: 105, croissant: 95, pac: 105, mie: 260, cereales: 330 };
+const LIGNES_DV = [
+  { id: 'campagne', q: 20 }, { id: 'baguette', q: 40 },
+];
+const ldv = (o) => `<li class="${o.cls || ''}"><span class="ph">${o.id ? photo(o.id) : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg>'}</span>
+  <span class="nom"><b>${o.nom}</b><small>${o.sous}</small></span>
+  <span class="qte">${o.qIn ? `<input type="number" value="${o.q}" aria-label="Quantité">` : o.q}</span>
+  <span class="prix">${o.prix}</span><span class="tva">${o.tva || '6 %'}</span><span class="tot">${o.tot}</span></li>`;
+const LIGNES_HTML = () => LIGNES_DV.map(l => ldv({ id: l.id, nom: P[l.id].nom, sous: `Tarif professionnel · public ${eur(P[l.id].c)}`, q: l.q, qIn: true, prix: eur(PRO[l.id]), tot: eur(PRO[l.id] * l.q) })).join('')
+  + ldv({ cls: 'livr', nom: 'Livraison avant 10 h', sous: 'Depuis Namur, 12 km · offerte dès 100 € HT', q: 1, prix: 'offerte', tot: '0,00 €' })
+  + ldv({ id: 'croissant', cls: 'opt', nom: 'Croissant beurre, en option', sous: 'Le vendredi seulement · non compté dans le total', q: 30, qIn: true, prix: eur(PRO.croissant), tot: '28,50 €' });
+const TOTAUX = `<ul class="tot-dv">
+  <li><span>Par livraison, HT</span><b>120,00 €</b></li><li><span>TVA 6 %</span><b>7,20 €</b></li><li class="fort"><span>Par livraison, TTC</span><b>127,20 €</b></li>
+  <li class="sep"><span>Par mois (13 livraisons), HT</span><b>1 560,00 €</b></li><li><span>Par mois, TTC</span><b>1 653,60 €</b></li>
+  <li class="doux"><span>Dès le 3e mois, fidélité −3 %</span><b>1 513,20 € HT</b></li></ul>`;
+const MAIL_GARNIER = `<div class="mail"><div class="mail-t"><span><b>Paul Garnier</b> · Brasserie Garnier</span><span class="date">Mercredi 9 décembre, 18 h 42</span></div><p class="obj">Objet : Pain pour la brasserie</p>
+  <p>Bonjour,</p><p>Nous ouvrons le service du midi en janvier. Il nous faudrait <mark>20 pains de campagne</mark> et <mark>40 baguettes</mark>, le <mark>lundi, le mercredi et le vendredi</mark>, livrés <mark>vers 6 h</mark> si possible, à partir du <mark>4 janvier</mark>.</p>
+  <p>Et <mark>des croissants le vendredi</mark> ? Pouvez-vous faire <mark>un geste sur le prix</mark> ?</p><p>Bien à vous,<br>Paul Garnier</p></div>`;
+const INTRO_DV = 'Merci pour votre demande. Voici notre proposition pour le service du midi : des pains au levain façonnés à la main pendant la nuit, livrés avant 10 h les lundis, mercredis et vendredis, à partir du lundi 4 janvier 2027.';
+// Le devis, au format A4, dans la charte du client (pas celle de Trooper).
+const devisDoc = () => `<div class="dv-doc"><div class="in">
+  <div class="dv-haut"><div class="dv-marque"><i>FM</i><span><b>Fournil Mercier</b><small>Rue Exemple 1, 5000 Namur<br>commandes@fournil-exemple.be · 081 00 00 00</small></span></div>
+    <div class="dv-ref"><b>Devis D-2026-0042</b><span>Namur, le 11 décembre 2026</span><span>Valable jusqu'au 10 janvier 2027</span></div></div>
+  <div class="dv-client"><span class="kick">Pour</span><b>Brasserie Garnier</b><span>À l'attention de M. Paul Garnier</span><span>Rue Fictive 8, 5000 Namur</span><span>TVA BE 0000.000.001</span></div>
+  <h4>Vos pains du midi, trois fois par semaine</h4><p>${INTRO_DV}</p>
+  <table><thead><tr><th>Produit</th><th class="r">Qté</th><th class="r">Prix HT</th><th class="r">TVA</th><th class="r">Total HT</th></tr></thead><tbody>
+    <tr><td>Pain de campagne 1 kg</td><td class="r">20</td><td class="r">3,90 €</td><td class="r">6 %</td><td class="r">78,00 €</td></tr>
+    <tr><td>Baguette tradition</td><td class="r">40</td><td class="r">1,05 €</td><td class="r">6 %</td><td class="r">42,00 €</td></tr>
+    <tr><td>Livraison avant 10 h</td><td class="r">1</td><td class="r">offerte</td><td class="r">6 %</td><td class="r">0,00 €</td></tr></tbody>
+    <tfoot><tr><td colspan="4">Par livraison, HT</td><td class="r">120,00 €</td></tr><tr><td colspan="4">TVA 6 %</td><td class="r">7,20 €</td></tr><tr class="fort"><td colspan="4">Par livraison, TTC</td><td class="r">127,20 €</td></tr>
+    <tr class="mois"><td colspan="4">Par mois, 13 livraisons en moyenne</td><td class="r">1 560,00 € HT<br><small>1 653,60 € TTC</small></td></tr></tfoot></table>
+  <p class="opt-d"><b>En option, le vendredi</b> : 30 croissants beurre à 0,95 € HT, soit 28,50 € HT par vendredi.</p>
+  <div class="dv-cond"><span class="kick">Conditions</span><ul><li>Livraison les lundis, mercredis et vendredis, avant 10 h, dès le 4 janvier 2027.</li><li>Commande modifiable la veille avant 14 h.</li><li>Remise fidélité de 3 % à partir du troisième mois.</li><li>Prix fermes jusqu'au 31 mars 2027. Paiement à 30 jours fin de mois, par virement.</li></ul></div>
+  <div class="dv-accord"><div class="qr-a"><span class="qr">${QR}</span><span><b>Accepter en ligne</b><small>Scannez le code ou suivez le lien de l'e-mail.</small></span></div>
+    <div class="sig"><b>Ou bon pour accord</b><small>Date, nom et signature</small></div></div>
+  <div class="dv-pied">Fournil Mercier SRL · BE 0000.000.000 · IBAN BE00 0000 0000 0000 · page 1 sur 1</div>
+</div></div>`;
+const ETATS_DV = { valider: ['À valider', 'c-amb'], vu: ['Vu 2 fois, sans réponse', 'c-amb'], accepte: ['Accepté en ligne le 5/12', 'c-ok'], brouillon: ['Brouillon', 'doux'], expire: ['Expiré le 30/11', 'doux'], refuse: ['Refusé : le prix', 'c-err'] };
+const LISTE_DV = [
+  ['D-2026-0042', 'Brasserie Garnier', '1 560 € HT par mois', 'valider', 'Préparé ce matin depuis un e-mail', '?e=devis-4-validation', 'Ouvrir'],
+  ['D-2026-0041', 'Le Comptoir', '640 € HT par mois', 'vu', 'Envoyé le 8/12 · relance proposée lundi', '?e=devis-suivi', 'Suivre'],
+  ['D-2026-0040', 'Auberge du Moulin', '890 € HT par mois', 'accepte', 'Premières livraisons le 4/01', '?e=devis-suivi', 'Voir'],
+  ['D-2026-0039', 'Mairie de Jambes, réception du 19/12', '420 € HT, une fois', 'brouillon', 'Il manque le nombre d\'invités', '?e=devis-1-demande', 'Reprendre'],
+  ['D-2026-0036', 'Hôtel Les Tilleuls', '1 120 € HT par mois', 'expire', 'Prospect qualifié : le refaire avec le catalogue hiver', '#', 'Refaire'],
+  ['D-2026-0035', 'Traiteur Delvaux', '260 € HT, une fois', 'refuse', 'Raison notée dans Contacts', '#', 'Voir'],
+];
+
 E.devis = {
-  titre: 'Devis : préparé depuis un e-mail, contrôlé, à valider', actif: 'mes-agents',
-  html: () => onglets('devis') + `<h2>Devis Brasserie Garnier, 3 livraisons par semaine</h2>
+  titre: 'Devis : la liste, leur état, et une nouvelle demande', actif: 'mes-agents',
+  html: () => tete('Assistant commercial', 'Catalogues, leaflets, bons de commande, devis, réponses et relances, préparés avec vos produits, vos prix et votre charte. Rien ne part sans votre accord.') + onglets('devis') + `
+  <section class="carte"><h2>Que voulez-vous chiffrer ?</h2>
+    <div class="ac-demande"><textarea rows="2" placeholder="Collez l'e-mail du client, ou écrivez : 60 petits-déjeuners par jour pour l'Hôtel Les Tilleuls"></textarea><button class="btn sombre" type="button">Demander</button></div>
+    <p class="doux petit" style="margin-top:8px">Troop chiffre avec vos tarifs et vos règles de remise ; il vous pose une question plutôt que d'inventer un prix.</p></section>
+  <div class="kpis"><a class="kpi" href="#"><b>1</b><span>devis à valider</span></a><a class="kpi" href="#"><b>1</b><span>relance proposée lundi</span></a><a class="kpi" href="#"><b>3 sur 5</b><span>devis acceptés depuis septembre</span></a></div>
   <div class="colonnes"><div>
-    <section class="carte"><div class="fil-troop">${troop('<p>J\'ai lu l\'e-mail de M. Garnier : <b>20 pains de campagne</b> et <b>40 baguettes</b> par livraison, les lundis, mercredis et vendredis. Voici le devis avec vos tarifs professionnels ; la livraison est offerte (plus de 100 €).</p>')}</div></section>
-    <section class="carte"><div class="matrice-wrap"><table class="devis"><thead><tr><th>Produit</th><th class="num">Qté</th><th class="num">Prix HT</th><th class="num">Total HT</th></tr></thead><tbody>
-      <tr><td>Pain de campagne 1 kg</td><td class="num"><input type="number" value="20"></td><td class="num">3,90 €</td><td class="num">78,00 €</td></tr>
-      <tr><td>Baguette tradition</td><td class="num"><input type="number" value="40"></td><td class="num">1,05 €</td><td class="num">42,00 €</td></tr>
-      <tr><td>Livraison avant 10 h</td><td class="num">1</td><td class="num">offerte</td><td class="num">0,00 €</td></tr></tbody>
-      <tfoot><tr><td colspan="3">Par livraison</td><td class="num">120,00 €</td></tr><tr><td colspan="3">Par mois (13 livraisons)</td><td class="num">1 560,00 €</td></tr></tfoot></table></div>
-      <label class="coche" style="margin-top:12px"><input type="checkbox" checked> Joindre le catalogue « Restaurants et hôtels, hiver 2027 » (PDF, 12 pages, version Namur) et son bon de commande</label></section>
+    <section class="carte"><div class="entete-carte"><h2>Vos devis</h2><span class="seg"><a href="#" aria-current="true">Tous (6)</a><a href="#">En cours</a><a href="#">Acceptés</a></span></div><ul class="afaire liste-dv">
+      ${LISTE_DV.map(d => `<li><div class="txt"><b>${d[1]}</b><small><span class="mono">${d[0]}</span> · ${d[2]} · <span class="${ETATS_DV[d[3]][1]}">${ETATS_DV[d[3]][0]}</span></small><small>${d[4]}</small></div><a class="btn" href="${d[5]}">${d[6]}</a></li>`).join('')}
+    </ul></section>
   </div><aside>
-    <section class="carte"><h2>Le contrôle</h2><ul class="verif"><li>Prix conformes à vos tarifs professionnels</li><li>Livraison offerte : 120 € dépasse 100 €</li><li>Remise fidélité 3 % annoncée dès le 3e mois, sans remise immédiate</li><li class="amb">Il demande 6 h ; votre tournée part à 7 h : à confirmer</li></ul></section>
-    <div class="pile"><a class="btn primaire" href="#">Envoyer pour validation</a><a class="btn" href="#">Voir l'e-mail de réponse</a></div>
+    <section class="carte"><h2>Nouveau devis</h2><div class="pile"><a class="btn primaire" href="?e=devis-1-demande">Partir d'un e-mail reçu</a><a class="btn" href="?e=devis-1-demande">Partir d'un devis précédent</a><a class="btn" href="?e=devis-1-demande">Devis vierge</a></div></section>
+    <section class="carte petit"><div class="entete-carte"><h2>Ses règles</h2><a href="?e=devis-regles">Voir</a></div><ul class="resume"><li><span>Tarif</span><b>professionnel ou public, selon le contact</b></li><li><span>Remise sans accord</span><b>fidélité 3 % dès le 3e mois</b></li><li><span>Remise avec accord</span><b>jusqu'à 5 %</b></li><li><span>Livraison</span><b>offerte dès 100 € HT</b></li><li><span>Validité</span><b>30 jours</b></li></ul></section>
+  </aside></div>`,
+};
+
+E['devis-1-demande'] = {
+  titre: 'Devis, étape 1 sur 4 : la demande du client, lue par Troop', actif: 'mes-agents',
+  html: () => onglets('devis') + etapesDv(1) + `
+  <section class="carte"><div class="fil-troop">${troop('<p>J\'ai lu l\'e-mail de <b>M. Garnier</b>. La Brasserie Garnier est déjà dans vos contacts, au <b>tarif professionnel</b>, livrée depuis Namur. J\'ai relevé sa demande ; trois points sont à décider à l\'étape suivante.</p>')}</div></section>
+  <div class="colonnes"><div>
+    <section class="carte"><div class="entete-carte"><h2>La demande</h2><span class="seg"><a href="#" aria-current="true">E-mail reçu</a><a href="#">Demande libre</a><a href="#">Devis précédent</a></span></div>${MAIL_GARNIER}</section>
+    <section class="carte"><h2>Ce que Troop a relevé</h2><ul class="resume releve">
+      <li><span>Produits</span><b>20 pains de campagne, 40 baguettes</b></li>
+      <li><span>Jours</span><b>lundi, mercredi, vendredi</b></li>
+      <li><span>Début</span><b>lundi 4 janvier 2027</b></li>
+      <li><span>Heure</span><b class="c-amb">vers 6 h ; votre tournée part à 7 h</b></li>
+      <li><span>Croissants</span><b class="c-amb">le vendredi, sans quantité</b></li>
+      <li><span>Prix</span><b class="c-amb">un geste demandé</b></li></ul></section>
+  </div><aside>
+    <section class="carte"><div class="entete-carte"><h2>Le client</h2><a class="petit" href="#">Fiche Contacts</a></div><ul class="resume">
+      <li><span>Société</span><b>Brasserie Garnier</b></li><li><span>Contact</span><b>Paul Garnier</b></li><li><span>Adresse</span><b>Rue Fictive 8, 5000 Namur</b></li><li><span>TVA</span><b class="mono">BE 0000.000.001</b></li><li><span>Tarif</span><b>Professionnel</b></li><li><span>Livré par</span><b>la boutique de Namur, 12 km</b></li></ul></section>
+    <section class="carte"><h2>Le devis</h2><ul class="resume"><li><span>Numéro</span><b class="mono">D-2026-0042</b></li><li><span>Validité</span><b>30 jours, au 10/01/2027</b></li></ul>
+      <div class="lignes-opt" style="margin-top:0"><div><span class="lab">Langue</span><span class="seg"><a href="#" aria-current="true">FR</a><a href="#">NL</a></span></div></div></section>
+  </aside></div>
+  <div class="actions"><a class="btn" href="?e=devis">Annuler</a><a class="btn primaire" href="?e=devis-2-lignes">Continuer : les lignes et les prix</a></div>`,
+};
+
+E['devis-2-lignes'] = {
+  titre: 'Devis, étape 2 sur 4 : les lignes, les prix, la remise et les totaux', actif: 'mes-agents',
+  html: () => onglets('devis') + etapesDv(2) + `
+  <div class="colonnes"><div>
+  <section class="carte"><div class="fil-troop">
+    ${troop('<p>Vos <b>tarifs professionnels</b> sont appliqués et la livraison est offerte : 120 € HT par livraison dépasse 100 €. Les croissants du vendredi n\'ont pas de quantité : je les mets en option, 30 comme chez Le Comptoir, ou je lui demande ?</p><div class="choix-rapides"><button class="exemple" type="button"><b>30 en option</b></button><button class="exemple" type="button">Lui demander</button></div>')}
+    ${troop('30 en option', true)}
+    ${troop('<p>Pour le geste : vos règles permettent la <b>fidélité de 3 % dès le 3e mois</b>, sans accord. Une remise immédiate, jusqu\'à 5 %, demande l\'accord de Sophie Mercier.</p><div class="choix-rapides"><button class="exemple" type="button"><b>Fidélité 3 % dès le 3e mois</b></button><button class="exemple" type="button">5 % tout de suite, avec accord</button></div>')}
+    ${troop('Fidélité 3 % dès le 3e mois', true)}
+  </div></section>
+  <section class="carte"><div class="entete-carte"><h2>Les lignes <small class="doux petit" style="font-family:var(--t-font);font-weight:400">par livraison</small></h2><span class="seg"><a href="#">Une fois</a><a href="#" aria-current="true">À chaque livraison</a></span></div>
+    <div class="ldv-t" aria-hidden="true"><span></span><span>Produit</span><span>Qté</span><span>Prix HT</span><span>TVA</span><span>Total HT</span></div>
+    <ul class="ldv">${LIGNES_HTML()}</ul>
+    <div class="repondre"><input type="search" placeholder="Ajouter un produit de votre liste, ou une ligne libre"><button class="btn" type="button">Ajouter</button></div>
+    <p class="doux petit" style="margin-top:10px">3 livraisons par semaine, 13 par mois en moyenne. Les prix viennent de votre liste de produits, colonne « prix_pro ».</p></section>
+  </div><aside>
+    <section class="carte"><h2>Les totaux</h2>${TOTAUX}</section>
+    <section class="carte"><h2>Le contrôle</h2><ul class="verif"><li>2 produits au tarif professionnel</li><li>Livraison offerte : 120 € HT dépasse 100 €</li><li>Remise dans vos règles : fidélité 3 %, sans accord</li><li>TVA 6 % sur chaque ligne</li><li class="amb">Il demande 6 h ; votre tournée part à 7 h : à dire dans le message</li></ul>
+      <p class="petit" style="margin-top:10px"><a href="?e=devis-regles">Les règles des devis</a></p></section>
+  </aside></div>
+  <div class="actions"><a class="btn" href="?e=devis-1-demande">Retour</a><a class="btn primaire" href="?e=devis-3-conditions">Continuer : conditions et message</a></div>`,
+};
+
+E['devis-3-conditions'] = {
+  titre: 'Devis, étape 3 sur 4 : les conditions, le mot d\'introduction et l\'e-mail', actif: 'mes-agents',
+  html: () => onglets('devis') + etapesDv(3) + `
+  <div class="colonnes"><div>
+  <section class="carte"><h2>Les conditions</h2><div class="champs-cat deux">
+    <label>Validité <select><option>30 jours, jusqu'au 10/01/2027</option><option>15 jours</option><option>60 jours</option></select></label>
+    <label>Paiement <select><option>30 jours fin de mois, virement</option><option>À la livraison</option><option>Acompte de 30 %</option></select></label>
+    <label>Début des livraisons <input type="text" value="Lundi 4 janvier 2027"></label>
+    <label>Heure de livraison <select><option>Avant 10 h, votre tournée</option><option>Vers 6 h, à confirmer</option></select></label>
+    <label>Prix fermes <select><option>Jusqu'au 31/03/2027</option><option>3 mois</option><option>6 mois</option></select></label>
+    <label>Modification <select><option>La veille avant 14 h</option><option>48 h avant</option></select></label></div>
+    <p class="doux petit" style="margin-top:10px">Proposées par vos règles ; ce devis seul peut s'en écarter, la règle ne change pas.</p></section>
+  <section class="carte"><h2>Le mot d'introduction</h2><textarea rows="4">${INTRO_DV}</textarea>
+    <p class="doux petit" style="margin:8px 0 10px">Écrit par Troop dans le ton de votre charte : chaleureux et artisanal. Aucun mot à éviter.</p>
+    <div class="choix-rapides"><button class="exemple" type="button">Plus court</button><button class="exemple" type="button">Plus formel</button><button class="exemple" type="button">Proposer la dégustation offerte</button></div></section>
+  <section class="carte"><h2>L'e-mail qui l'accompagne</h2>
+    <ul class="resume"><li><span>À</span><b>Paul Garnier, Brasserie Garnier</b></li><li><span>Objet</span><b>Votre devis : le pain du midi dès le 4 janvier</b></li></ul>
+    <textarea rows="7">Bonjour Monsieur Garnier,
+
+Merci pour votre demande. Vous trouverez notre devis en pièce jointe : 20 pains de campagne et 40 baguettes, les lundis, mercredis et vendredis, livrés avant 10 h, à partir du 4 janvier. Notre tournée part à 7 h : une livraison à 6 h n'est pas possible pour l'instant.
+
+Les croissants du vendredi sont en option. Dès le troisième mois, nous appliquons une remise fidélité de 3 %.
+
+Vous pouvez accepter le devis en ligne, en un clic.
+
+L'équipe Fournil Mercier</textarea>
+    <div class="lignes-opt"><div><span class="lab">Joindre</span><label class="coche"><input type="checkbox" checked> Le devis en PDF</label><label class="coche"><input type="checkbox" checked> Le lien pour l'accepter en ligne</label><label class="coche"><input type="checkbox" checked> Le catalogue « Restaurants et hôtels, hiver 2027 », version Namur</label></div></div></section>
+  </div><aside>
+    <section class="carte"><h2>Résumé</h2><ul class="resume"><li><span>Client</span><b>Brasserie Garnier</b></li><li><span>Par livraison</span><b>120,00 € HT</b></li><li><span>Par mois</span><b>1 560,00 € HT</b></li><li><span>Remise</span><b>fidélité 3 % dès le 3e mois</b></li><li><span>Option</span><b>30 croissants le vendredi</b></li></ul></section>
+    <section class="carte petit"><h2>La charte</h2><p>Le PDF prend votre logo, vos couleurs et vos polices, comme vos catalogues : <b>${CHARTE.version}</b>.</p><div class="pastilles">${CHARTE.couleurs.map(c => `<span title="${c[0]}" style="background:${c[1]}"></span>`).join('')}</div></section>
+  </aside></div>
+  <div class="actions"><a class="btn" href="?e=devis-2-lignes">Retour</a><a class="btn primaire" href="?e=devis-4-validation">Continuer : la validation</a></div>`,
+};
+
+const CHECKS_DV = [
+  ['ok', 'Prix', 'Tarif professionnel du 2 décembre, sur chaque ligne', ''],
+  ['ok', 'Remise', 'Fidélité 3 % dès le 3e mois : dans vos règles, sans accord', ''],
+  ['ok', 'TVA et totaux', '6 % ; HT, TVA et TTC justes, par livraison et par mois', ''],
+  ['ok', 'Mentions', 'Numéro d\'entreprise, IBAN, validité, conditions de paiement', ''],
+  ['question', 'Heure', 'Il demande 6 h ; le devis dit avant 10 h, l\'e-mail l\'explique', ''],
+  ['ok', 'Charte', 'Logo, couleurs, polices ; le texte suit votre ton', ''],
+  ['ok', 'Pièces jointes', 'Catalogue hiver, version Namur : PDF prêt', ''],
+];
+E['devis-4-validation'] = {
+  titre: 'Devis, étape 4 sur 4 : le devis dans votre charte, les contrôles, l\'envoi par Validations', actif: 'mes-agents',
+  html: () => onglets('devis') + etapesDv(4) + `
+  <div class="colonnes"><div>
+    <section class="carte"><div class="entete-carte"><h2>Le devis</h2><span class="doux petit">A4, 1 page · <a href="?e=devis-document">Agrandir</a></span></div>${devisDoc()}</section>
+  </div><aside>
+    <section class="carte"><h2>Les contrôles</h2><ul class="checks">${CHECKS_DV.map(c => `<li class="k-${c[0]}"><b>${c[1]}</b><span>${c[2]}</span></li>`).join('')}</ul></section>
+    <section class="carte"><h2>Envoyer</h2><div class="pile"><a class="btn primaire" href="#">Envoyer pour validation</a><a class="btn" href="?e=devis-client">Voir comme le client</a><a class="btn" href="#">Télécharger le PDF</a></div>
+      <p class="doux petit" style="margin-top:10px">Sophie Mercier le valide dans Validations ; il part ensuite par e-mail, avec le lien pour l'accepter en ligne. Coût : 2 crédits.</p></section>
+  </aside></div>
+  <div class="actions"><a class="btn" href="?e=devis-3-conditions">Retour</a></div>`,
+};
+
+E['devis-document'] = {
+  titre: 'Le devis en PDF : A4, dans la charte du client', actif: 'mes-agents',
+  html: () => onglets('devis') + `<p class="fil"><a href="?e=devis">Devis</a> › Brasserie Garnier › D-2026-0042</p>
+  <div class="dv-seul">${devisDoc()}</div>
+  <div class="actions"><a class="btn" href="?e=devis-4-validation">Retour</a><a class="btn" href="#">Télécharger le PDF</a></div>`,
+};
+
+// La page que reçoit le client : aux couleurs du Fournil, pas de Trooper ; il l'ouvre depuis l'e-mail, sans compte.
+E['devis-client'] = {
+  titre: 'Côté client : le devis en ligne, accepté en un clic', nu: true,
+  html: () => `<div class="dvc"><header class="dvc-haut"><span class="dv-marque"><i>FM</i><b>Fournil Mercier</b></span><span class="langues"><a href="#" aria-current="true">FR</a><a href="#">NL</a></span></header>
+  <main class="dvc-corps">
+    <p class="kick">Devis D-2026-0042 · valable jusqu'au 10 janvier 2027</p>
+    <h1>Vos pains du midi, trois fois par semaine</h1>
+    <p class="dvc-pour">Pour la <b>Brasserie Garnier</b>, à l'attention de M. Paul Garnier</p>
+    <section class="dvc-carte"><ul class="dvc-l">
+      <li><span>${photo('campagne')}</span><b>Pain de campagne 1 kg</b><small>20 × 3,90 €</small><em>78,00 €</em></li>
+      <li><span>${photo('baguette')}</span><b>Baguette tradition</b><small>40 × 1,05 €</small><em>42,00 €</em></li>
+      <li><span class="livr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg></span><b>Livraison avant 10 h</b><small>offerte</small><em>0,00 €</em></li></ul>
+      <ul class="dvc-tot"><li><span>Par livraison, HT</span><b>120,00 €</b></li><li><span>TVA 6 %</span><b>7,20 €</b></li><li class="fort"><span>Par livraison, TTC</span><b>127,20 €</b></li><li><span>Par mois, 13 livraisons</span><b>1 560,00 € HT</b></li></ul>
+      <p class="dvc-opt"><b>En option, le vendredi</b> : 30 croissants beurre, 28,50 € HT. <label><input type="checkbox"> Je les ajoute à chaque vendredi</label></p></section>
+    <section class="dvc-carte"><h2>Conditions</h2><ul class="dvc-cond"><li>Les lundis, mercredis et vendredis, avant 10 h, dès le 4 janvier 2027</li><li>Commande modifiable la veille avant 14 h</li><li>Remise fidélité de 3 % à partir du troisième mois</li><li>Prix fermes jusqu'au 31 mars 2027 ; paiement à 30 jours fin de mois</li></ul></section>
+    <section class="dvc-carte"><h2>Votre accord</h2>
+      <label class="dvc-champ">Nom <input type="text" value="Paul Garnier"></label>
+      <label class="dvc-coche"><input type="checkbox" checked> J'accepte ce devis et ses conditions, au nom de la Brasserie Garnier.</label>
+      <div class="dvc-btns"><a class="dvc-btn plein" href="#">Accepter le devis</a><a class="dvc-btn" href="#">Demander une modification</a></div>
+      <p class="dvc-note"><a href="#">Télécharger le PDF</a> · Une question ? 081 00 00 00</p></section>
+  </main>
+  <footer class="dvc-pied">Fournil Mercier SRL · Rue Exemple 1, 5000 Namur · BE 0000.000.000</footer></div>`,
+};
+
+E['devis-suivi'] = {
+  titre: 'Le suivi d\'un devis envoyé : ouvert, relancé, accepté', actif: 'mes-agents',
+  html: () => onglets('devis') + `<p class="fil"><a href="?e=devis">Devis</a> › Le Comptoir › D-2026-0041</p>
+  <h2>Le Comptoir, 640 € HT par mois <span class="c-amb petit" style="font-family:var(--t-font);font-weight:500;margin-left:6px">Vu 2 fois, sans réponse</span></h2>
+  <div class="colonnes"><div>
+    <section class="carte"><div class="fil-troop">${troop('<p>Le Comptoir a ouvert le devis le <b>8</b> et le <b>10 décembre</b> et téléchargé le PDF, sans répondre. Il expire le 7 janvier. Je propose une relance <b>lundi 14 décembre à 10 h</b>, par e-mail, avec une dégustation offerte.</p><div class="choix-rapides"><button class="exemple" type="button"><b>Oui, cette relance</b></button><button class="exemple" type="button">Sans la dégustation</button><button class="exemple" type="button">Attendre une semaine</button></div>')}</div></section>
+    <section class="carte"><h2>La relance proposée</h2><ul class="resume"><li><span>À</span><b>Claire Fontaine, Le Comptoir</b></li><li><span>Quand</span><b>lundi 14 décembre, 10 h</b></li></ul>
+      <textarea rows="5">Bonjour Madame Fontaine,
+
+Avez-vous pu regarder notre devis pour vos pains et viennoiseries ? Si vous le souhaitez, nous passons vous faire goûter le pain de campagne et le croissant, sans engagement, la semaine prochaine.
+
+L'équipe Fournil Mercier</textarea>
+      <div class="actions" style="margin-top:12px"><a class="btn" href="#">Modifier le devis</a><a class="btn primaire" href="#">Envoyer la relance pour validation</a></div></section>
+  </div><aside>
+    <section class="carte"><h2>Son histoire</h2><ol class="chrono">
+      <li><b>7/12</b><span>Préparé par Troop depuis un appel noté dans Contacts</span></li>
+      <li><b>8/12</b><span>Validé par Sophie Mercier, envoyé à 9 h 12</span></li>
+      <li><b>8/12</b><span>Ouvert, 14 h 30</span></li>
+      <li><b>10/12</b><span>Ouvert de nouveau, PDF téléchargé</span></li>
+      <li class="a-venir"><b>14/12</b><span>Relance proposée</span></li>
+      <li class="a-venir"><b>7/01</b><span>Fin de validité</span></li></ol></section>
+    <section class="carte petit"><h2>Après un accord</h2><p>Auberge du Moulin a accepté en ligne le 5/12. Troop a proposé, chaque envoi par Validations :</p><ul class="verif"><li>La fiche mise à jour dans Contacts : client, tarif professionnel</li><li>La boutique de Namur prévenue : première livraison le 4/01</li><li>Le bon de commande et le catalogue envoyés au client</li></ul></section>
+  </aside></div>`,
+};
+
+E['devis-regles'] = {
+  titre: 'Les règles des devis : tarifs, TVA, remises, livraison, conditions, franchisés', actif: 'mes-agents',
+  html: () => onglets('devis') + `<h1>Les règles de vos devis</h1><p class="intro">Troop chiffre seulement avec ces règles. Ce qu'elles ne disent pas, il vous le demande.</p>
+  <div class="colonnes"><div>
+    <section class="carte"><h2>Les tarifs</h2><ul class="resume"><li><span>Public</span><b>le prix de votre liste de produits</b></li><li><span>Professionnel</span><b>la colonne « prix_pro », 17 produits sur 17</b></li><li><span>Par contact</span><b>le tarif se choisit dans Contacts</b></li></ul>
+      <p class="doux petit">Un produit sans prix professionnel n'est pas chiffré : Troop le signale.</p></section>
+    <section class="carte"><h2>Les remises</h2><table class="regles-t"><thead><tr><th>Remise</th><th>Quand</th><th>Accord</th></tr></thead><tbody>
+      <tr><td>Fidélité 3 %</td><td>dès le 3e mois d'un contrat</td><td class="c-ok">sans accord</td></tr>
+      <tr><td>Volume 5 %</td><td>au-delà de 2 000 € HT par mois</td><td class="c-ok">sans accord</td></tr>
+      <tr><td>Immédiate, jusqu'à 5 %</td><td>sur demande du client</td><td class="c-amb">Sophie Mercier</td></tr>
+      <tr><td>Au-delà de 5 %</td><td>jamais proposée par Troop</td><td class="doux">vous-même</td></tr></tbody></table></section>
+    <section class="carte"><h2>Livraison et TVA</h2><ul class="resume"><li><span>Livraison</span><b>offerte dès 100 € HT, sinon 8,00 € HT</b></li><li><span>Zone</span><b>20 km autour de la boutique</b></li><li><span>Tournée</span><b>départ 7 h, livré avant 10 h</b></li><li><span>TVA</span><b>6 % : pains, viennoiseries, pâtisseries, livraison</b></li></ul></section>
+  </div><aside>
+    <section class="carte"><h2>Le devis</h2><ul class="resume"><li><span>Numéro</span><b class="mono">D-AAAA-0000</b></li><li><span>Validité</span><b>30 jours</b></li><li><span>Paiement</span><b>30 jours fin de mois</b></li><li><span>Prix fermes</span><b>3 mois</b></li><li><span>Validation</span><b>toujours, par Validations</b></li></ul>
+      <p class="doux petit">Mentions lues sur la page Entreprise : numéro d'entreprise, adresse, IBAN.</p></section>
+    <section class="carte"><h2>Les franchisés</h2><ul class="verif"><li>Chaque boutique a ses tarifs et sa numérotation (D-WAV-…)</li><li>La marque fixe la remise maximale et les mentions</li><li>Une boutique ne voit pas les devis des autres</li><li>Le devis prend la charte de la marque, avec l'adresse de la boutique</li></ul></section>
+    <div class="pile"><a class="btn primaire" href="#">Enregistrer les règles</a></div>
   </aside></div>`,
 };
 
@@ -510,10 +743,10 @@ const e = new URLSearchParams(location.search).get('e');
 const corps = document.getElementById('corps');
 if (!e || !E[e]) {
   document.title = 'Maquette · Assistant commercial · Trooper';
-  corps.innerHTML = `<div class="ix"><h1>Assistant commercial, maquette</h1><p class="intro">L'agent Commercial de Trooper devient un assistant complet ; il crée catalogues, leaflets, dépliants et bons de commande avec le module Imprimés et catalogues, dans la charte de la marque, pour la marque et pour chaque franchisé. Données fictives.</p>
+  corps.innerHTML = `<div class="ix"><h1>Assistant commercial, maquette</h1><p class="intro">L'agent Commercial de Trooper devient un assistant complet ; il crée catalogues, leaflets, dépliants et bons de commande avec le module Imprimés et catalogues, et prépare les devis clients, dans la charte de la marque, pour la marque et pour chaque franchisé. Données fictives.</p>
     <ol class="ix-liste">${Object.entries(E).map(([k, v]) => `<li><a href="?e=${k}">${k}</a> <small>${v.titre}</small></li>`).join('')}</ol></div>`;
 } else {
   document.title = E[e].titre + ' · Maquette Trooper';
-  corps.innerHTML = habiller(E[e].actif, E[e].qui) + '<main id="contenu"><div class="bandeau demo"><b>Maquette</b> : données fictives, rien n\'est envoyé ni imprimé.</div>' + E[e].html() + '</main>';
+  corps.innerHTML = E[e].nu ? `<div class="bandeau demo" style="margin:0;border-radius:0"><b>Maquette</b> : données fictives, rien n'est envoyé.</div>` + E[e].html() : habiller(E[e].actif, E[e].qui) + '<main id="contenu"><div class="bandeau demo"><b>Maquette</b> : données fictives, rien n\'est envoyé ni imprimé.</div>' + E[e].html() + '</main>';
 }
 })();

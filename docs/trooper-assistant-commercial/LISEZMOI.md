@@ -68,8 +68,41 @@ Ce que Troop ajoute :
 | `matrice` | Les supports du module (format, pages, produits, modèles) et les imprimés en place, avec leurs mises en page. |
 | `franchise-recu` | Côté franchisé (Wavre) : le catalogue de la marque arrive ; Troop signale les produits non vendus, les prix et les horaires manquants. Il sépare ce qui reste de la marque de ce qui est à la boutique. |
 | `franchise-version` | La version Wavre : ce qui change, les conditions de commande, l'impression. |
-| `devis` | Un devis préparé depuis un e-mail, contrôlé, avec le catalogue (version Namur) joint. |
+| `devis` à `devis-regles` | La deuxième mission : les devis clients, voir la section « Les devis » plus bas (version 3, à valider). |
 | `prospects` | Le suivi des prospects et les relances proposées. |
+
+## Les devis (version 3, 11/12/2026, à valider par le PDG)
+
+La deuxième mission de l'agent Commercial : **préparer des devis clients**. Troop lit la demande, chiffre avec les tarifs et les règles de remise du client, écrit dans le ton de sa charte, et le devis part après Validations. Le client l'accepte en ligne, ou il signe le PDF. L'écran `devis` de la version 2 (un devis seul) devient ce parcours en 9 écrans.
+
+| Écran | Ce qu'il montre |
+|---|---|
+| `devis` | L'onglet Devis : une demande libre, la liste des devis et leur état (À valider, Vu sans réponse, Accepté, Brouillon, Expiré, Refusé), les règles en résumé. |
+| `devis-1-demande` | Étape 1 sur 4 : l'e-mail du client, ce que Troop y a relevé (avec ce qui reste à décider), la fiche du client lue dans Contacts, le numéro, la validité, la langue. |
+| `devis-2-lignes` | Étape 2 : les questions de Troop (quantité manquante, geste demandé), les lignes au tarif professionnel, l'option, la livraison, la TVA, les totaux par livraison et par mois, le contrôle. |
+| `devis-3-conditions` | Étape 3 : les conditions (validité, paiement, début, heure, prix fermes), le mot d'introduction et l'e-mail écrits par Troop, les pièces jointes (le catalogue de la boutique). |
+| `devis-4-validation` | Étape 4 : le devis A4 dans la charte du client, les contrôles, l'envoi par Validations. |
+| `devis-document` | Le PDF du devis, agrandi. |
+| `devis-client` | La page que reçoit le client, aux couleurs du Fournil et non de Trooper, sans compte : accepter, demander une modification, ajouter l'option, télécharger le PDF. |
+| `devis-suivi` | Un devis envoyé : son histoire (ouvert, téléchargé), la relance proposée par Troop ; ce qu'il propose après un accord. |
+| `devis-regles` | Les règles des devis : tarifs, remises (sans accord, avec accord, jamais), livraison, TVA, numérotation, validité, franchisés. |
+
+Ce qui manque aujourd'hui à l'espace pour faire ces devis :
+- **le tarif professionnel** : une colonne `prix_pro` dans la liste de produits importée (un seul prix aujourd'hui) ;
+- **la TVA** par catégorie de produits ;
+- **les règles de remise et de livraison**, la validité, la numérotation et l'IBAN (page Entreprise) ;
+- **le tarif de chaque contact** (public ou professionnel) dans Contacts ;
+- **la page d'acceptation en ligne** et le suivi d'ouverture.
+
+Choix faits dans la maquette, à confirmer par le PDG :
+1. Le client **accepte en ligne** (nom et case cochée) ou signe le PDF ; ni signature électronique qualifiée ni acompte en ligne.
+2. Un devis accepté **ne devient pas encore une commande ni une facture** : Troop propose de mettre la fiche à jour, de prévenir la boutique et d'envoyer le bon de commande, chaque envoi par Validations.
+3. Une remise hors des règles demande l'accord nommé dans les règles ; au-delà du plafond, Troop ne la propose jamais.
+4. Chez un franchisé, la marque fixe le plafond de remise et les mentions ; la boutique a ses tarifs et sa numérotation et ne voit que ses devis.
+5. La page du client est aux couleurs de la charte du client ; le bouton « Accepter » y est vert forêt, pas jaune Trooper.
+6. Les montants suivent le cas belge de l'exemple (TVA 6 % sur le pain) : dans le produit, la TVA vient des règles de chaque client.
+
+Rendu : `node rendre.js devis devis-1-demande devis-2-lignes devis-3-conditions devis-4-validation devis-document devis-client devis-suivi devis-regles`. Les autres captures ont aussi été refaites : les coches du contrôle s'affichaient mal depuis le passage de `trooper.css` aux coches dessinées (lot 1).
 
 ## Décisions du PDG (11/12/2026)
 
