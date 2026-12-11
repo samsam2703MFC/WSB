@@ -76,3 +76,7 @@ Ce que Troop ajoute :
 1. **Écriture : tout, avec validation.** Troop crée et modifie les imprimés dans le module (routes catalogue du §14). Il peut aussi demander le PDF et changer l'état (PDF prêt, Imprimé), mais chacune de ces actions passe par Validations avant d'être faite.
 2. **Le PDF reste fait par le navigateur**, comme dans le module. Quand une validation « PDF » est acceptée, le PDF se fabrique dans le navigateur de la personne qui valide. Troop ne joint donc pas seul un PDF à un devis : il joint le lien du catalogue en ligne, ou le PDF déjà fait.
 3. **Les franchisés adaptent et créent.** Ils adaptent les catalogues de la marque et peuvent créer les leurs, toujours avec les 4 pages de la marque verrouillées.
+4. **Le module est repris dans l'espace client des agents**, et non branché : ses règles sont réécrites dans la bibliothèque de l'espace, aux couleurs et polices de la charte de chaque client. Tous les clients y ont donc droit.
+5. **Les produits viennent d'une liste importée** pour chaque client : un fichier CSV, ou son API (webshop, ERP), avec les photos de la médiathèque.
+
+Le développement se fait en quatre lots, un plan par lot. Plan du lot 1 : `docs/superpowers/plans/2026-12-11-trooper-imprimes-catalogues-lot-1.md`.
