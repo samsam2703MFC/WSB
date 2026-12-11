@@ -2265,3 +2265,24 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_charte_catalogues` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `ux_wsm_ai_charte_catalogues` (`marque_id`, `version`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Les catalogues d'une entreprise : leurs réglages (produits, gammes, promotions, pages intérieures) et leur état.
+CREATE TABLE IF NOT EXISTS `wsm_ai_catalogues` (
+  `id`             INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firma_id`       INT UNSIGNED NOT NULL,
+  `marque_id`      INT UNSIGNED NOT NULL DEFAULT 0,
+  `titre`          VARCHAR(160) NOT NULL DEFAULT '',
+  `support`        VARCHAR(20)  NOT NULL DEFAULT 'catalogue',
+  `format`         CHAR(2)      NOT NULL DEFAULT 'A4',
+  `taille`         TINYINT UNSIGNED NOT NULL DEFAULT 8,
+  `taille_fixe`    TINYINT(1)   NOT NULL DEFAULT 0,
+  `source`         VARCHAR(10)  NOT NULL DEFAULT 'choix',
+  `langs_json`     VARCHAR(40)  NOT NULL DEFAULT '["fr"]',
+  `statut`         VARCHAR(10)  NOT NULL DEFAULT 'brouillon',
+  `charte_version` INT UNSIGNED NULL,
+  `reglages_json`  MEDIUMTEXT NULL,
+  `created_at`     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_by`     VARCHAR(200) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  KEY `ix_wsm_ai_catalogues_firma` (`firma_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

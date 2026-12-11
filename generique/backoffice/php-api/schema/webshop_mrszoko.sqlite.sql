@@ -1896,3 +1896,23 @@ CREATE TABLE IF NOT EXISTS wsm_ai_charte_catalogues (
   updated_by   TEXT NOT NULL DEFAULT '',
   UNIQUE (marque_id, version)
 );
+-- Les catalogues d'une entreprise : leurs réglages (produits, gammes, promotions, pages intérieures) et leur état.
+CREATE TABLE IF NOT EXISTS wsm_ai_catalogues (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id       INTEGER NOT NULL,
+  marque_id      INTEGER NOT NULL DEFAULT 0,
+  titre          TEXT NOT NULL DEFAULT '',
+  support        TEXT NOT NULL DEFAULT 'catalogue',
+  format         TEXT NOT NULL DEFAULT 'A4',
+  taille         INTEGER NOT NULL DEFAULT 8,
+  taille_fixe    INTEGER NOT NULL DEFAULT 0,
+  source         TEXT NOT NULL DEFAULT 'choix',
+  langs_json     TEXT NOT NULL DEFAULT '["fr"]',
+  statut         TEXT NOT NULL DEFAULT 'brouillon',
+  charte_version INTEGER NULL,
+  reglages_json  TEXT NULL,
+  created_at     TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at     TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_by     TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_catalogues_firma ON wsm_ai_catalogues (firma_id);
