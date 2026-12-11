@@ -42,6 +42,7 @@ require_once __DIR__ . '/agenci_reglages.php';
 require_once __DIR__ . '/agenci_pages_fb.php';
 require_once __DIR__ . '/agenci_sms_commercial.php';
 require_once __DIR__ . '/agenci_emails.php';
+require_once __DIR__ . '/agenci_produits.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
@@ -205,6 +206,7 @@ function wsm_ai_pret(PDO $pdo): void {
     wsm_ai_fb_pret($pdo);          // base d'avant les pages Facebook liées : les deux tables
     wsm_ai_smsc_pret($pdo);        // base d'avant le SMS commercial : la table des contacts et deux colonnes
     wsm_ai_emails_pret($pdo);      // base d'avant les e-mails réglables : la table des modèles
+    wsm_ai_produits_pret($pdo);    // base d'avant les catalogues : les produits et les promotions
     wsm_ensure_columns($pdo, 'wsm_ai_taches', [
         'a_valider_at' => ['DATETIME NULL', 'TEXT NULL'],   // base d'avant les résultats : l'instant où la tâche attend sa validation
     ]);

@@ -1851,3 +1851,36 @@ CREATE TABLE IF NOT EXISTS wsm_ai_invitations (
   UNIQUE (hash)
 );
 CREATE INDEX IF NOT EXISTS ix_wsm_ai_invitations_marque ON wsm_ai_invitations (marque_id);
+-- Imprimés et catalogues (lot 1) : la liste des produits d'une entreprise, importée en CSV, et ses promotions.
+CREATE TABLE IF NOT EXISTS wsm_ai_produits (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id   INTEGER NOT NULL,
+  ref        TEXT NOT NULL,
+  nom        TEXT NOT NULL DEFAULT '',
+  categorie  TEXT NOT NULL DEFAULT '',
+  gamme      TEXT NOT NULL DEFAULT '',
+  prix_cents INTEGER NOT NULL DEFAULT 0,
+  unite      TEXT NOT NULL DEFAULT '',
+  desc_fr    TEXT NULL,
+  desc_nl    TEXT NULL,
+  media_id   INTEGER NOT NULL DEFAULT 0,
+  dispo_du   TEXT NULL,
+  dispo_au   TEXT NULL,
+  actif      INTEGER NOT NULL DEFAULT 1,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (firma_id, ref)
+);
+CREATE TABLE IF NOT EXISTS wsm_ai_promotions (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id         INTEGER NOT NULL,
+  type             TEXT NOT NULL DEFAULT 'remise',
+  libelle          TEXT NOT NULL DEFAULT '',
+  prix_cents       INTEGER NOT NULL DEFAULT 0,
+  prix_avant_cents INTEGER NOT NULL DEFAULT 0,
+  pct              INTEGER NOT NULL DEFAULT 0,
+  produits_json    TEXT NULL,
+  du               TEXT NULL,
+  au               TEXT NULL,
+  actif            INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_promotions_firma ON wsm_ai_promotions (firma_id);

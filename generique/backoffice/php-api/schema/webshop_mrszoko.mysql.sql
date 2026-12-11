@@ -2217,3 +2217,38 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_invitations` (
   UNIQUE KEY `ux_wsm_ai_invitations_hash` (`hash`),
   KEY `ix_wsm_ai_invitations_marque` (`marque_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Imprimés et catalogues (lot 1) : la liste des produits d'une entreprise, importée en CSV, et ses promotions.
+CREATE TABLE IF NOT EXISTS `wsm_ai_produits` (
+  `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firma_id`   INT UNSIGNED NOT NULL,
+  `ref`        VARCHAR(64)  NOT NULL,
+  `nom`        VARCHAR(200) NOT NULL DEFAULT '',
+  `categorie`  VARCHAR(120) NOT NULL DEFAULT '',
+  `gamme`      VARCHAR(120) NOT NULL DEFAULT '',
+  `prix_cents` INT UNSIGNED NOT NULL DEFAULT 0,
+  `unite`      VARCHAR(40)  NOT NULL DEFAULT '',
+  `desc_fr`    TEXT NULL,
+  `desc_nl`    TEXT NULL,
+  `media_id`   INT UNSIGNED NOT NULL DEFAULT 0,
+  `dispo_du`   DATE NULL,
+  `dispo_au`   DATE NULL,
+  `actif`      TINYINT(1)   NOT NULL DEFAULT 1,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_produits_ref` (`firma_id`, `ref`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `wsm_ai_promotions` (
+  `id`               INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firma_id`         INT UNSIGNED NOT NULL,
+  `type`             VARCHAR(10)  NOT NULL DEFAULT 'remise',
+  `libelle`          VARCHAR(200) NOT NULL DEFAULT '',
+  `prix_cents`       INT UNSIGNED NOT NULL DEFAULT 0,
+  `prix_avant_cents` INT UNSIGNED NOT NULL DEFAULT 0,
+  `pct`              TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `produits_json`    TEXT NULL,
+  `du`               DATE NULL,
+  `au`               DATE NULL,
+  `actif`            TINYINT(1)   NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  KEY `ix_wsm_ai_promotions_firma` (`firma_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
