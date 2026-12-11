@@ -1,0 +1,294 @@
+/* Maquette « Assistant commercial » de Trooper (11/12/2026).
+   Chargée APRÈS la vraie feuille de l'espace client (generique/trooper/trooper.css) et les jetons du design system :
+   seulement ce que l'espace n'a pas encore (l'assistant, l'atelier de catalogue, les pages du catalogue). Mêmes règles :
+   un filet de 1 px, des ombres floues à peine visibles, des rectangles aux coins arrondis (jamais de pilules), un seul
+   bouton jaune par écran, Troop en petit. */
+
+@font-face { font-family: 'Baloo 2'; font-weight: 400 800; font-display: swap;
+  src: url(../../webshops/trooper-agents/design-system/fonts/baloo-2-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Baloo 2'; font-weight: 400 800; font-display: swap;
+  src: url(../../webshops/trooper-agents/design-system/fonts/baloo-2-latin-wght-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Work Sans'; font-weight: 100 900; font-display: swap;
+  src: url(../../webshops/trooper-agents/design-system/fonts/work-sans-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Work Sans'; font-weight: 100 900; font-display: swap;
+  src: url(../../webshops/trooper-agents/design-system/fonts/work-sans-latin-wght-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* ---- L'index des écrans ---------------------------------------------------- */
+.ix { max-width: 760px; margin: 40px auto; padding: 0 20px; }
+.ix ol { padding-left: 22px; }
+.ix li { margin: 6px 0; }
+.ix small { color: var(--t-soft); }
+
+/* ---- En-tête de l'assistant ------------------------------------------------- */
+.ac-tete { display: flex; gap: 18px; align-items: center; margin-bottom: 18px; }
+.ac-tete .illu { width: 104px; height: auto; border-radius: var(--t-r-xl); background: var(--t-beige); flex-shrink: 0; display: block; }
+.ac-tete .intro { margin-bottom: 0; }
+.ac-onglets { display: flex; gap: 2px; padding: 3px; border-radius: var(--t-r-md); background: var(--t-page); margin: 0 0 18px; width: max-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.ac-onglets::-webkit-scrollbar { display: none; }
+.ac-onglets a { padding: 5px 12px; border-radius: 8px; font-size: 13px; color: var(--t-soft); text-decoration: none; white-space: nowrap; }
+.ac-onglets a[aria-current] { background: var(--t-card); color: var(--t-ink); font-weight: 500; box-shadow: var(--t-ombre-carte); }
+
+/* ---- La demande libre et les actions --------------------------------------- */
+.ac-demande { display: flex; gap: 10px; align-items: flex-end; }
+.ac-demande textarea { flex: 1; min-height: 52px; }
+.ac-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.ac-action { display: flex; gap: 12px; align-items: flex-start; padding: 13px 14px; border: var(--t-trait) solid var(--t-line); border-radius: var(--t-r-lg);
+             background: var(--t-card); text-decoration: none; color: var(--t-ink); transition: box-shadow .2s ease, border-color .2s ease; min-width: 0; }
+.ac-action:hover { box-shadow: var(--t-ombre-survol); border-color: var(--t-line-fort); }
+.ac-action .ico { width: 34px; height: 34px; border-radius: var(--t-r-md); background: var(--t-page); display: grid; place-items: center; flex-shrink: 0; }
+.ac-action .ico svg { width: 18px; height: 18px; stroke: var(--t-ink); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ac-action.vedette .ico { background: var(--t-soleil); }
+.ac-action b { display: block; font-family: var(--t-display); font-weight: 600; font-size: 14.5px; line-height: 1.25; }
+.ac-action small { display: block; color: var(--t-soft); font-size: 12px; line-height: 1.4; margin-top: 2px; }
+.ac-action .tag { margin-left: 4px; }
+
+/* ---- Listes « à faire » ------------------------------------------------------ */
+.afaire { list-style: none; padding: 0; margin: 0; }
+.afaire li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 11px 0; border-bottom: var(--t-trait) solid var(--t-line); }
+.afaire li:last-child { border-bottom: 0; padding-bottom: 0; }
+.afaire li:first-child { padding-top: 0; }
+.afaire .txt { min-width: 0; }
+.afaire .txt b { display: block; font-weight: 500; }
+.afaire .txt small { color: var(--t-soft); font-size: 12px; }
+.afaire .btn { flex-shrink: 0; font-size: 13.5px; padding: 6px 12px; }
+.c-ok, .afaire .txt small.c-ok, .fiche-p small.c-ok { color: var(--t-ok); }
+.c-err { color: var(--t-err); }
+.c-amb, .afaire .txt small.c-amb, table.matrice .nom small.c-amb { color: #A86A00; }
+
+/* ---- L'assistant pas à pas -------------------------------------------------- */
+.etapes { margin-bottom: 18px; }
+.etapes .en-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 12.5px; color: var(--t-soft); }
+.etapes .barre { margin: 6px 0 8px; }
+.etapes ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; font-size: 12.5px; color: var(--t-soft); }
+.etapes li.fait { color: var(--t-ink); }
+.etapes li.ici { color: var(--t-ink); font-weight: 600; }
+.etapes li span { font-variant-numeric: tabular-nums; margin-right: 4px; }
+
+/* Troop qui parle, la personne qui répond. */
+.fil-troop { display: flex; flex-direction: column; gap: 12px; }
+.dit { display: flex; gap: 10px; align-items: flex-start; max-width: 680px; }
+.dit .av { width: 34px; height: 34px; border-radius: var(--t-r-md); background: var(--t-beige) center 18% / 230% no-repeat; flex-shrink: 0; }
+.dit .bulle { background: var(--t-page); border-radius: 4px var(--t-r-lg) var(--t-r-lg) var(--t-r-lg); padding: 10px 14px; font-size: 13.5px; line-height: 1.5; min-width: 0; }
+.dit .bulle p:last-child { margin-bottom: 0; }
+.dit .bulle .choix-rapides { margin-top: 10px; }
+.dit.moi { margin-left: auto; flex-direction: row-reverse; }
+.dit.moi .bulle { background: var(--t-ink); color: var(--t-on-ink); border-radius: var(--t-r-lg) 4px var(--t-r-lg) var(--t-r-lg); }
+.choix-rapides { display: flex; flex-wrap: wrap; gap: 8px; }
+.choix-rapides .exemple { background: var(--t-card); border: var(--t-trait) solid var(--t-line-fort); }
+.choix-rapides .exemple:hover { background: var(--t-lilac); border-color: var(--t-lilac); }
+.choix-rapides .exemple b { font-weight: 600; }
+.repondre { display: flex; gap: 10px; margin-top: 14px; }
+.repondre input { flex: 1; min-width: 0; }
+
+/* ---- Étape 1 : la matrice des catalogues en place --------------------------- */
+.matrice-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+table.matrice { font-size: 13px; min-width: 760px; }
+table.matrice th { vertical-align: bottom; font-size: 11.5px; line-height: 1.25; }
+table.matrice th.g { text-align: center; width: 62px; vertical-align: top; }
+table.matrice th:first-child, table.matrice th:last-child { vertical-align: bottom; }
+table.matrice td:first-child { min-width: 230px; }
+table.matrice th.g .gab { width: 22px; margin: 0 auto 4px; }
+table.matrice td { vertical-align: middle; padding: 9px 8px; }
+table.matrice td.n { text-align: center; font-variant-numeric: tabular-nums; font-weight: 500; }
+table.matrice td.n.zero { color: var(--t-line-fort); font-weight: 400; }
+table.matrice tr.choisi td { background: color-mix(in srgb, var(--t-lilac) 45%, var(--t-card)); }
+table.matrice tr.choisi td:first-child { border-radius: var(--t-r-md) 0 0 var(--t-r-md); }
+table.matrice tr.choisi td:last-child { border-radius: 0 var(--t-r-md) var(--t-r-md) 0; }
+table.matrice .nom { display: flex; gap: 8px; align-items: flex-start; }
+table.matrice .nom input { margin-top: 2px; }
+table.matrice .nom b { font-weight: 500; display: block; }
+table.matrice .nom small { color: var(--t-soft); font-size: 11.5px; }
+table.matrice tfoot td { font-size: 12px; color: var(--t-soft); border-bottom: 0; }
+
+/* Les gabarits : un petit plan de page (A4) */
+.gab { display: block; width: 26px; aspect-ratio: 210 / 297; border: var(--t-trait) solid var(--t-line-fort); border-radius: 3px; background: var(--t-card); }
+.gab svg { display: block; width: 100%; height: 100%; }
+
+.champs-cat { display: grid; grid-template-columns: 2fr 1.2fr 1.2fr 1fr; gap: 12px; }
+
+/* ---- Étape 2 : les produits ------------------------------------------------- */
+.filtres-p { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.filtres-p input[type=search] { width: 220px; }
+.seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--t-r-md); background: var(--t-page); flex-wrap: wrap; }
+.seg a { padding: 4px 10px; border-radius: 8px; font-size: 12.5px; color: var(--t-soft); text-decoration: none; white-space: nowrap; }
+.seg a[aria-current] { background: var(--t-card); color: var(--t-ink); font-weight: 500; box-shadow: var(--t-ombre-carte); }
+.produits { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.prod { position: relative; display: flex; flex-direction: column; border: var(--t-trait) solid var(--t-line); border-radius: var(--t-r-lg); overflow: hidden; background: var(--t-card); cursor: pointer; min-width: 0; }
+.prod .ph { aspect-ratio: 4 / 3; background: var(--t-beige); display: block; }
+.prod .ph svg { display: block; width: 100%; height: 100%; }
+.prod .t { padding: 8px 10px 10px; font-size: 12.5px; line-height: 1.35; }
+.prod .t b { display: block; font-weight: 500; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prod .t span { color: var(--t-soft); }
+.prod .coche { position: absolute; top: 8px; left: 8px; width: 20px; height: 20px; border-radius: 6px; background: rgba(255,255,255,.92); border: var(--t-trait) solid var(--t-line-fort); display: grid; place-items: center; }
+.prod .marque-p { position: absolute; top: 8px; right: 8px; }
+.prod.oui { border-color: var(--t-calme); background: color-mix(in srgb, var(--t-lilac) 40%, var(--t-card)); }
+.prod.oui .coche { background: var(--t-ink); border-color: var(--t-ink); }
+.prod.oui .coche::after { content: ""; width: 9px; height: 5px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
+.selection { margin-top: 16px; background: rgba(255,255,255,.92); -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px);
+             border: var(--t-trait) solid var(--t-line); border-radius: var(--t-r-xl); padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: var(--t-ombre-carte); }
+.selection .vign { display: flex; gap: 4px; min-width: 0; overflow: hidden; }
+.selection .vign i { width: 34px; height: 26px; border-radius: 5px; background: var(--t-beige); flex-shrink: 0; overflow: hidden; }
+.selection .vign i svg { width: 100%; height: 100%; display: block; }
+.selection .txt { font-size: 13px; white-space: nowrap; }
+.selection .txt b { font-family: var(--t-display); font-size: 16px; }
+
+/* ---- Étape 3 : le plan des pages ------------------------------------------- */
+.plan { list-style: none; padding: 0; margin: 0; }
+.plan li { display: grid; grid-template-columns: 16px 22px 40px minmax(0, 210px) minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: var(--t-trait) solid var(--t-line); }
+.plan li:last-child { border-bottom: 0; }
+.plan .poignee { color: var(--t-line-fort); font-size: 14px; line-height: 1; cursor: grab; letter-spacing: -2px; }
+.plan .no { font-variant-numeric: tabular-nums; color: var(--t-soft); font-size: 12.5px; text-align: right; }
+.plan .gab { width: 34px; }
+.plan select { font-size: 13px; padding: 6px 8px; }
+.plan .cont { font-size: 12.5px; color: var(--t-soft); min-width: 0; }
+.plan .cont b { color: var(--t-ink); font-weight: 500; }
+.plan .etat { font-size: 12.5px; white-space: nowrap; text-align: right; }
+.plan li.ajout { grid-template-columns: 1fr; padding-top: 12px; }
+.plan li.ajout .btn { justify-self: start; }
+
+/* ---- Étape 5 : l'aperçu, les pages du catalogue ---------------------------- */
+.apercu { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 16px; }
+.apercu figure { margin: 0; min-width: 0; }
+.apercu figcaption { font-size: 12px; color: var(--t-soft); margin-top: 6px; display: flex; justify-content: space-between; gap: 6px; }
+.apercu figcaption b { color: var(--t-ink); font-weight: 500; }
+.apercu figure.sel .pg { outline: 2px solid var(--t-ink); outline-offset: 3px; }
+.resume { list-style: none; padding: 0; margin: 0 0 14px; font-size: 13px; }
+.resume li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: var(--t-trait) solid var(--t-line); }
+.resume li:last-child { border-bottom: 0; }
+.resume li span { color: var(--t-soft); }
+.resume li b { font-weight: 500; text-align: right; }
+
+/* Une page du catalogue, A4, aux couleurs DU CLIENT (sa charte, Administration → Marque), pas de Trooper :
+   les tailles en cqw suivent la largeur de la vignette. */
+.pg { --v: #2F4A3A; --cr: #F4EDE1; --oc: #C8873A; --en: #23302A;
+      container-type: inline-size; aspect-ratio: 210 / 297; background: #fff; border-radius: 4px; overflow: hidden; position: relative;
+      box-shadow: 0 1px 2px rgba(27,31,75,.08), 0 6px 18px rgba(27,31,75,.08); color: var(--en); font-family: 'Work Sans', system-ui, sans-serif; }
+.pg .se { font-family: Georgia, 'DejaVu Serif', 'Liberation Serif', serif; font-weight: 700; letter-spacing: -0.01em; }
+.pg .in { position: absolute; inset: 0; padding: 7cqw 7cqw 6cqw; display: flex; flex-direction: column; }
+.pg .kick { font-size: 3.4cqw; letter-spacing: .12em; text-transform: uppercase; color: var(--oc); font-weight: 600; }
+.pg h4 { font-family: Georgia, 'DejaVu Serif', 'Liberation Serif', serif; font-size: 8cqw; line-height: 1.05; margin: 1cqw 0 3cqw; color: var(--v); }
+.pg p { font-size: 3.2cqw; line-height: 1.45; margin: 0 0 2cqw; }
+.pg .pied-pg { margin-top: auto; display: flex; justify-content: space-between; font-size: 2.8cqw; color: #8A8F85; padding-top: 2cqw; border-top: 1px solid #E8E1D4; }
+.pg .ph-pg { background: var(--cr); border-radius: 2cqw; overflow: hidden; }
+.pg .ph-pg svg { display: block; width: 100%; height: 100%; }
+/* couverture */
+.pg.couv { background: var(--v); color: var(--cr); }
+.pg.couv .kick { color: #E7C58E; }
+.pg.couv h4 { color: #fff; font-size: 12cqw; margin: 2cqw 0 2cqw; }
+.pg.couv .ph-pg { margin: 4cqw -7cqw 0; border-radius: 0; height: 56cqw; background: #E9DFCF; }
+.pg.couv .logo-cl { margin-top: auto; display: flex; align-items: center; gap: 2.4cqw; font-size: 4cqw; color: #fff; }
+.pg.couv .logo-cl i { width: 8cqw; height: 8cqw; border-radius: 50%; border: .6cqw solid #E7C58E; display: grid; place-items: center; font-style: normal; font-size: 3.6cqw; color: #E7C58E; }
+/* grille de 6 */
+.pg .g6 { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4cqw 3.4cqw; }
+.pg .g6 .ph-pg { aspect-ratio: 2 / 1; }
+.pg .g6 b { display: block; font-size: 3.1cqw; font-weight: 600; margin-top: .8cqw; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg.grille h4 { font-size: 6cqw; }
+.pg .g6 span { font-size: 3cqw; color: var(--oc); font-weight: 600; }
+/* vedette */
+.pg.ved .ph-pg { height: 72cqw; margin: -7cqw -7cqw 4cqw; border-radius: 0; }
+.pg.ved .prix-v { font-family: Georgia, 'DejaVu Serif', serif; font-size: 7cqw; color: var(--oc); font-weight: 700; }
+.pg.ved .ruban { position: absolute; top: 6cqw; left: 6cqw; background: var(--oc); color: #fff; font-size: 3cqw; font-weight: 600; padding: 1cqw 2.6cqw; border-radius: 1cqw; letter-spacing: .06em; text-transform: uppercase; }
+/* tarifs */
+.pg table.tar { font-size: 2.7cqw; width: 100%; border-collapse: collapse; }
+.pg table.tar td, .pg table.tar th { padding: .65cqw 0; border-bottom: 1px solid #EEE7DA; }
+.pg table.tar th { font-size: 2.6cqw; color: #8A8F85; font-weight: 500; text-align: left; }
+.pg table.tar .r { text-align: right; font-variant-numeric: tabular-nums; }
+.pg table.tar tr.cat td { color: var(--v); font-weight: 700; padding-top: 1.6cqw; border-bottom: 0; font-size: 3cqw; }
+/* conditions */
+.pg .bloc { background: var(--cr); border-radius: 2cqw; padding: 3.4cqw 4cqw; margin-bottom: 3cqw; }
+.pg .bloc b { display: block; font-size: 3.5cqw; color: var(--v); margin-bottom: .8cqw; }
+.pg .bloc p { margin: 0; }
+.pg .bloc.mis { background: #FBEBD3; }
+/* 4e de couverture */
+.pg.dos { background: var(--cr); }
+.pg.dos .carte-v { margin-top: auto; background: #fff; border-radius: 2cqw; padding: 4cqw; }
+.pg.dos .carte-v p { margin: 0 0 1cqw; }
+/* édito */
+.pg.edito .ph-pg { height: 40cqw; margin-bottom: 4cqw; }
+.pg .sign { font-family: Georgia, 'DejaVu Serif', serif; font-style: italic; color: var(--v); font-size: 4cqw; margin-top: 2cqw; }
+/* une page en question : la case qui attend une réponse */
+.pg .attend { position: absolute; inset: 5cqw 5cqw auto auto; background: #FFE6A3; color: #1B1F4B; font-size: 3.2cqw; font-weight: 600; padding: 1.2cqw 2.4cqw; border-radius: 1.4cqw; font-family: 'Work Sans', sans-serif; }
+
+/* ---- Modifier une page ----------------------------------------------------- */
+.edition { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 22px; align-items: start; }
+.edition .grande { max-width: 380px; }
+.vignettes { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: thin; }
+.vignettes a { width: 54px; flex-shrink: 0; text-decoration: none; }
+.vignettes a .pg { box-shadow: 0 0 0 1px var(--t-line); }
+.vignettes a[aria-current] .pg { outline: 2px solid var(--t-ink); outline-offset: 2px; }
+.vignettes a small { display: block; text-align: center; font-size: 11px; color: var(--t-soft); margin-top: 3px; }
+.cases-prod { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+.cases-prod .case { display: flex; gap: 8px; align-items: center; border: var(--t-trait) solid var(--t-line); border-radius: var(--t-r-md); padding: 6px; font-size: 12px; min-width: 0; }
+.cases-prod .case i { width: 38px; height: 29px; border-radius: 5px; overflow: hidden; background: var(--t-beige); flex-shrink: 0; }
+.cases-prod .case i svg { display: block; width: 100%; height: 100%; }
+.cases-prod .case span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- Devis ------------------------------------------------------------------ */
+table.devis td, table.devis th { padding: 8px 8px; }
+table.devis td input { width: 64px; padding: 5px 6px; text-align: right; }
+table.devis tfoot td { font-weight: 600; border-bottom: 0; }
+table.devis td.num { white-space: nowrap; }
+.verif { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+.verif li { padding: 5px 0 5px 22px; position: relative; }
+.verif li::before { content: ""; position: absolute; left: 2px; top: 10px; width: 9px; height: 5px; border: 2px solid var(--t-ok); border-top: 0; border-right: 0; transform: rotate(-45deg); }
+.verif li.amb::before { border: 0; width: 8px; height: 8px; border-radius: 2px; background: #E8A400; top: 10px; transform: none; }
+
+/* ---- Prospects (le suivi) ---------------------------------------------------- */
+.colonnes-p { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.colonne-p { background: var(--t-page); border-radius: var(--t-r-xl); padding: 12px; min-width: 0; }
+.colonne-p h3 { margin: 0 0 10px; font-size: 14px; display: flex; justify-content: space-between; }
+.colonne-p h3 small { font-family: var(--t-font); font-weight: 400; color: var(--t-soft); font-size: 12px; }
+.fiche-p { background: var(--t-card); border-radius: var(--t-r-lg); padding: 10px 12px; margin-bottom: 8px; box-shadow: var(--t-ombre-carte); font-size: 12.5px; }
+.fiche-p b { display: block; font-weight: 500; font-size: 13px; }
+.fiche-p small { color: var(--t-soft); display: block; }
+.fiche-p .proch { margin-top: 6px; font-size: 12px; }
+
+@media (max-width: 1000px) {
+  .produits { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .colonnes-p { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .ac-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .apercu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .produits { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .edition { grid-template-columns: minmax(0, 1fr); }
+  .champs-cat { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .edition .grande { max-width: 300px; margin: 0 auto; }
+}
+@media (max-width: 600px) {
+  .ac-tete { gap: 12px; align-items: flex-start; }
+  .ac-tete .illu { width: 64px; }
+  .ac-tete h1 { font-size: 24px; }
+  .ac-actions { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .champs-cat { grid-template-columns: minmax(0, 1fr); }
+  .ac-demande { flex-direction: column; align-items: stretch; }
+  .ac-demande textarea { min-height: 84px; }
+  .etapes ol { display: none; }
+  .produits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filtres-p input[type=search] { width: 100%; }
+  .apercu { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+  .plan li { grid-template-columns: 22px 34px minmax(0, 1fr) auto; row-gap: 6px; column-gap: 10px; }
+  .plan .poignee { display: none; }
+  .plan select { grid-column: 3 / 5; grid-row: 1; }
+  .plan .cont { grid-column: 3 / 4; grid-row: 2; }
+  .plan .etat { grid-column: 4 / 5; grid-row: 2; }
+  .plan .no { grid-row: 1 / 3; align-self: center; }
+  .plan .gab { grid-row: 1 / 3; align-self: center; }
+  .selection { flex-direction: column; align-items: stretch; }
+  .selection .txt { white-space: normal; }
+  .selection .actions .btn { flex: 1; }
+  .dit { max-width: 100%; }
+  .afaire li { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .cases-prod { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .colonnes-p { grid-template-columns: minmax(0, 1fr); }
+  table.devis td input { width: 48px; }
+  .repondre { flex-direction: column; }
+}
+
+/* Le dépôt d'un ancien catalogue */
+.depot-pdf { border: 1.5px dashed var(--t-line-fort); border-radius: var(--t-r-lg); background: var(--t-page); padding: 22px 16px; text-align: center; font-size: 13.5px; }
+.depot-pdf small { display: block; color: var(--t-soft); font-size: 12px; margin-top: 4px; }
