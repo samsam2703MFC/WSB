@@ -4,7 +4,7 @@
 `generique/trooper/pages/agent.php`) devient un **assistant commercial complet**. Il crée catalogues, leaflets,
 dépliants et bons de commande **avec toutes les fonctions du module Marketing « Imprimés et catalogues »**
 (consultant_BO, `marketing/app`, §14 du registre d'API). Il applique **la charte** (page Marque et Charte des
-catalogues) et sert aussi **les franchisés**. À faire valider par le PDG avant de coder.
+catalogues) et sert aussi **les franchisés**. **Validée par le PDG le 11/12/2026.**
 
 - `maquette.html` (`?e=<écran>` ; sans paramètre, la liste des écrans) s'appuie sur les vraies feuilles livrées :
   `generique/trooper/trooper.css` et `tokens/trooper-shop.css` du design system.
