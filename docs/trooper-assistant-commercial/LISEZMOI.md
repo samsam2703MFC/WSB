@@ -109,7 +109,7 @@ Rendu : `node rendre.js devis devis-1-demande devis-2-lignes devis-3-conditions 
 
 Le client prépare un devis en 4 étapes (la demande, les lignes et les prix, conditions et message, validation) et l'imprime en PDF A4 dans sa charte. Livré : le tarif professionnel et la TVA des produits, les mentions de l'entreprise, les clients, les règles des devis (remises, livraison, TVA, numérotation, validité), le calcul et les contrôles, la numérotation `D-AAAA-NNNN`, la liste et les règles. Captures dans `docs/trooper-devis/` (exemple : la Brasserie Garnier). Restent : lot 2, l'envoi par Validations, l'acceptation en ligne, le suivi et l'expiration ; lot 3, Troop (relever une demande, poser ses questions, rédiger, relances) ; lot 4, les franchisés (plafond de remise et mentions fixés par la marque, numérotation de la boutique).
 
-## Les bureaux (version 2, à valider par le PDG)
+## Les bureaux (version 2, validée par le PDG le 12/12/2026)
 
 La troisième mission de l'agent Commercial, rôle **Lire et relier** (choix du PDG, 12/12/2026). Les demandes de bureau sont recueillies, réparties par code postal et suivies par le **cockpit du réseau** (consultant_BO : MétaDonnée pour les formulaires Meta, Bureaux en développement pour le questionnaire du magasin). Trooper les relit toutes les 15 minutes, sans Claude. Le franchisé voit celles de ses magasins et leurs 4 étapes (Reçue, Contactée, Bureau créé, En ligne), et fait l'onboarding dans son **dashboard franchisé** (Livraison › Bureaux › Ajouter un bureau). Le siège relie à un magasin les leads Meta qu'aucun magasin n'a pris. La version 1 (zones, réception et onboarding dans Trooper) est abandonnée : le cockpit le fait déjà. Conception : `docs/superpowers/specs/2026-12-12-trooper-bureaux-design.md`.
 

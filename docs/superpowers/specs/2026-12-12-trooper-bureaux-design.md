@@ -1,7 +1,7 @@
 # Trooper : les demandes de bureau, lues dans le cockpit (assistant Commercial)
 
-Date : 12/12/2026. Demandé par le PDG de L'Atelier by. Statut : conception v2, à valider
-avec la maquette. La v1 (Trooper reçoit les demandes, fait les zones et l'onboarding)
+Date : 12/12/2026. Demandé par le PDG de L'Atelier by. Statut : conception v2, **validée
+par le PDG le 12/12/2026** avec la maquette et ses 5 choix par défaut. La v1 (Trooper reçoit les demandes, fait les zones et l'onboarding)
 est abandonnée : consultant_BO le fait déjà.
 
 ## Intention
@@ -117,8 +117,8 @@ le dit.
 
 ### 2. La relève (toutes les 15 minutes, sans Claude)
 
-`zegar.php` lit `GET /metadonnee/leads?jours=60` et, pour chaque magasin relié,
-`GET /dashboard/bureaux-dev?shop=`. Il garde, par demande : la source (Meta ou
+`zegar.php` lit `GET /trooper/bureaux?jours=60` (voir « Ce qu'il faut changer dans
+consultant_BO »). Il garde, par demande : la source (Meta ou
 questionnaire), le numéro dans le cockpit, le magasin, la société, le code postal,
 l'état, les dates et le lien vers l'ERP. Il ne garde ni nom de contact, ni e-mail, ni
 téléphone. Une demande disparue du cockpit disparaît de Trooper. Une relève en échec
@@ -146,7 +146,7 @@ depuis quand. Il n'écrit à personne.
 - **À relier** : les leads Meta « à attribuer », avec le motif du cockpit et une
   suggestion (le magasin dont le code postal est le plus proche, dite comme une
   suggestion). Le siège choisit le magasin et **Relier** (droit `valider`). Trooper
-  envoie le PUT ; le cockpit l'envoie dans l'ERP du magasin et prévient le franchisé.
+  envoie `PUT /trooper/bureaux/meta/{id}` ; le cockpit l'envoie dans l'ERP du magasin et prévient le franchisé.
   Un refus du cockpit (lead déjà parti ailleurs, magasin inconnu) se dit en clair.
 - **Par magasin** : reçues, pas vues, en retard, en ligne, sur 30 jours.
 - **La connexion** : lue il y a combien, prochaine relève.
@@ -159,17 +159,27 @@ déjà.
 
 ## Ce qu'il faut changer dans consultant_BO
 
-Une seule ouverture, étroite, dans `shared/src/trooper_service.php` :
-`PUT /metadonnee/leads/{id}` pour le jeton de Trooper, **seulement si le corps ne
-contient que `shopId`** (pas `envoyer`), comme l'aperçu des rapports est ouvert sans
-`envoyer`. Plus son test dans `tests_trooper_service.php`. Ce dépôt est en lecture seule
-dans cette session : il faudra l'ouvrir en écriture.
+**Le jeton Bureaux** (choix validé) : une clé `trooper_jeton_bureaux` d'`erp_cles`, tirée
+par `php shared/bin/trooper_jeton.php --bureaux`, présentée dans le même en-tête
+`X-Trooper-Jeton`. Elle n'ouvre que les routes ci-dessous, et rien d'autre : un jeton volé
+ne lit que les demandes de bureau et ne fait que relier.
 
-**Le jeton** : le jeton de Trooper du cockpit ouvre aujourd'hui toutes les lectures du
-cockpit. Le déposer aussi dans l'espace client de la marque en fait une deuxième copie.
-Je recommande un **jeton Bureaux à part** (`trooper_jeton_bureaux`) qui n'ouvre que les
-cinq routes du tableau : un jeton volé ne lit alors que les demandes de bureau. Coût : un
-petit changement de plus dans le cockpit (voir « Choix à vérifier »).
+**Des routes à elle**, plutôt que les routes du tableau plus haut (précision prise en
+écrivant le plan, 12/12/2026) : `GET /dashboard/bureaux-dev` **crée** le questionnaire
+d'un magasin qui n'en a pas et rend son lien (un lien « capacité », R31), et
+`GET /metadonnee/leads` rend les coordonnées. Le cockpit sert donc à Trooper :
+
+| Route | Rend |
+|---|---|
+| `GET /stores` | les magasins (existante) |
+| `GET /trooper/bureaux?jours=60` | la liste légère : leads Meta et demandes du questionnaire, sans nom de contact, e-mail ni téléphone ; sans rien créer |
+| `GET /trooper/bureaux/meta/{id}` | un lead, avec ses coordonnées et ses réponses |
+| `GET /trooper/bureaux/questionnaire/{id}` | une demande du questionnaire, avec ses coordonnées |
+| `PUT /trooper/bureaux/meta/{id}` `{shopId}` | relie un lead **encore à attribuer** ; refusé (409) sinon ; le cockpit l'envoie ensuite comme aujourd'hui |
+
+Ce dépôt est en lecture seule dans cette session : il faudra l'ouvrir en écriture. Sa mise
+en ligne suit sa règle (fusion dans sa branche par défaut avec une ligne dans
+`shared/deploy.trigger`, puis avance de sa branche de déploiement).
 
 ## Lots
 
@@ -179,7 +189,7 @@ petit changement de plus dans le cockpit (voir « Choix à vérifier »).
    la relève de 15 minutes, l'onglet Bureaux (franchisé et siège), Relier, l'alerte,
    les quatre langues, les captures.
 
-## Choix à vérifier par le PDG (pris par défaut)
+## Choix validés par le PDG (12/12/2026, pris par défaut puis validés)
 
 1. **Où** : l'assistant Commercial de l'espace client Trooper (`generique/trooper`), à
    côté de Catalogues et Devis, et pas Troop, l'assistant vocal du PDG (`trooper/`).
@@ -189,11 +199,19 @@ petit changement de plus dans le cockpit (voir « Choix à vérifier »).
    n'est pas prévu.
 5. **Profondeur** : 60 jours de leads relus, « En ligne » montré sur 30 jours.
 
+## Précisions du plan (12/12/2026)
+
+- Le lien vers le dashboard : l'adresse de l'API du cockpit dont la fin `/api/cockpit`
+  devient `/dashboard/`, plus `?shop=<magasin du cockpit>&vue=bureaux` (le dashboard
+  ouvre Livraison › Bureaux sur `vue=bureaux`).
+- La connexion appartient à la marque (le client propriétaire) ; la correspondance d'un
+  magasin est une colonne du magasin.
+- La suggestion : le magasin de la marque dont le code postal est numériquement le plus
+  proche de celui du lead ; aucune suggestion sans code postal.
+
 ## Laissé au constructeur
 
-- Le nom de la table de la relève et de ses colonnes.
-- L'adresse exacte du lien vers le dashboard (Livraison › Bureaux).
-- Le calcul de la suggestion de magasin.
+- Le nom des colonnes de la relève.
 
 ## Suite
 
