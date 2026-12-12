@@ -213,5 +213,41 @@ ok('suggestion : le plus proche non relié est écarté', wsm_ai_bureaux_siege($
 $pdo->prepare("UPDATE wsm_ai_magasins SET cockpit_shop = '' WHERE id = ?")->execute([$magNamur]);
 ok('suggestion : aucun magasin relié, aucune suggestion', wsm_ai_bureaux_siege($pdo, $siege, $t1)['a_relier'][0]['suggestion'] === null);
 
+echo "\n-- 4. relier --\n";
+$nbsp = "\u{A0}";
+foreach ([103, 104] as $idL) {
+    $liste['leads'][] = ['source' => 'meta', 'id' => $idL, 'shopId' => null, 'magasin' => null, 'entreprise' => "Lead $idL", 'cp' => '1340', 'etat' => 'a_attribuer',
+        'motif' => 'aucun magasin', 'statut' => '', 'recu' => '2026-12-12 09:30:00', 'envoye' => null, 'vu' => null, 'contacte' => null, 'connecte' => null, 'retard' => null, 'lien' => null];
+}
+$reponses['GET /trooper/bureaux?jours=60'] = [200, json_encode($liste)];
+wsm_ai_bureaux_correspondance_enregistrer($pdo, $siege, $adminSiege, [$magNamur => 'a1', $magWavre => 'b2']);
+wsm_ai_bureaux_relire($pdo, $marqueId, $t1 + 60);
+$n0 = count($appels);
+ok('relier : refusé au franchisé, sans appel', !wsm_ai_bureaux_relier($pdo, $franchise, $adminFranchise, 101, $magWavre)[0] && count($appels) === $n0);
+ok('relier : refusé à un collaborateur sans valider, sans appel', !wsm_ai_bureaux_relier($pdo, $siege, $commercialSiege, 101, $magWavre)[0] && count($appels) === $n0);
+ok('relier : un lead déjà envoyé, refusé sans appel', !wsm_ai_bureaux_relier($pdo, $siege, $adminSiege, 102, $magWavre)[0] && count($appels) === $n0);
+wsm_ai_bureaux_correspondance_enregistrer($pdo, $siege, $adminSiege, [$magNamur => '']);
+ok('relier : magasin sans correspondance', wsm_ai_bureaux_relier($pdo, $siege, $adminSiege, 101, $magNamur) === [false, "Namur n'est pas relié au cockpit{$nbsp}: réglez la correspondance dans Connexions."] && count($appels) === $n0);
+wsm_ai_bureaux_correspondance_enregistrer($pdo, $siege, $adminSiege, [$magNamur => 'a1']);
+$reponses['PUT /trooper/bureaux/meta/101'] = [200, json_encode(['ok' => true])];
+[$okL, $msgL] = wsm_ai_bureaux_relier($pdo, $siege, $adminSiege, 101, $magWavre);
+ok('relier : PUT, corps {shopId} seul', $okL && end($appels)[0] === 'PUT' && end($appels)[1] === "$base/trooper/bureaux/meta/101" && json_decode(end($appels)[3], true) === ['shopId' => 'b2']);
+ok('relier : la ligne passe à Wavre, message', $msgL === "Relié à Wavre. Le cockpit l'envoie dans son ERP et prévient le franchisé."
+    && wsm_ai_bureaux_visible($pdo, $franchise, 'meta', 101) !== null);
+$r101 = $pdo->query("SELECT * FROM wsm_ai_bureaux WHERE ext_id = '101'")->fetch();
+ok('relier : ligne locale a_envoyer, motif vidé', $r101['shop'] === 'b2' && $r101['etat'] === 'a_envoyer' && $r101['motif'] === '');
+// Le lead 103, relié entre-temps dans le cockpit.
+$reponses['PUT /trooper/bureaux/meta/103'] = [409, json_encode(['error' => 'deja_relie', 'magasin' => 'Fournil Wavre'])];
+ok('relier : 409, dit en clair, rien d\'autre', wsm_ai_bureaux_relier($pdo, $siege, $adminSiege, 103, $magWavre) === [false, "Déjà relié à Fournil Wavre dans le cockpit{$nbsp}: rien n'a changé."]);
+$r103 = $pdo->query("SELECT * FROM wsm_ai_bureaux WHERE ext_id = '103'")->fetch();
+ok('relier : 409, la ligne prend le magasin rendu, shop inchangé', $r103['magasin_cockpit'] === 'Fournil Wavre' && $r103['etat'] === 'envoye' && $r103['shop'] === '');
+$reponses['PUT /trooper/bureaux/meta/104'] = [422, json_encode(['error' => 'magasin inconnu'])];
+ok('relier : 422, magasin inconnu du cockpit', wsm_ai_bureaux_relier($pdo, $siege, $adminSiege, 104, $magWavre)[1] === "Le cockpit ne connaît pas ce magasin{$nbsp}: vérifiez la correspondance dans Connexions.");
+$reponses['PUT /trooper/bureaux/meta/104'] = [500, 'oops'];
+[$ok500, $m500] = wsm_ai_bureaux_relier($pdo, $siege, $adminSiege, 104, $magWavre);
+ok('relier : 500, rien ne change', !$ok500 && str_contains($m500, 'Rien n\'a changé.') && $pdo->query("SELECT etat FROM wsm_ai_bureaux WHERE ext_id = '104'")->fetchColumn() === 'a_attribuer');
+$jr = json_encode($pdo->query("SELECT * FROM wsm_ai_journal WHERE action = 'bureaux_relier'")->fetchAll());
+ok('relier : journal avec le lead, sans jeton ni adresse', str_contains($jr, '101') && !str_contains($jr, $jeton) && !str_contains($jr, $base));
+
 echo "\n$pass ok, $fail ko\n";
 exit($fail ? 1 : 0);

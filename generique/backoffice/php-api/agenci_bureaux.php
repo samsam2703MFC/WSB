@@ -463,3 +463,49 @@ function wsm_ai_bureaux_a_faire(PDO $pdo, array $firma, ?int $now = null): int {
     if ($s !== null) return count($s['a_relier']);
     return count(wsm_ai_bureaux_franchise($pdo, $firma, null, $now)['a_traiter']);
 }
+
+/**
+ * Relie au bon magasin un lead Meta que le cockpit n'a pas su attribuer (12/12/2026).
+ * $leadId est l'identifiant du cockpit (ext_id). Seul le siège propriétaire avec le droit « valider » relie.
+ * @return array{0:bool,1:string} [ok, message]
+ */
+function wsm_ai_bureaux_relier(PDO $pdo, array $firma, array $membre, int $leadId, int $magasinId): array {
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    if (!$marque || !wsm_ai_marque_proprietaire($marque, $firma) || !wsm_ai_cat_peut($pdo, $firma, $membre, 'valider')) {
+        return [false, wsm_ai_t('Seul le siège de la marque, avec le droit de valider, relie un lead.')];
+    }
+    $ligne = wsm_ai_bureaux_visible($pdo, $firma, 'meta', $leadId);
+    if (!$ligne || (string) $ligne['etat'] !== 'a_attribuer' || (string) ($ligne['shop'] ?? '') !== '') {
+        return [false, wsm_ai_t('Ce lead n\'est plus à relier.')];
+    }
+    $mag = wsm_ai_magasin($pdo, $firma, $magasinId);
+    if (!$mag) return [false, wsm_ai_t('Magasin introuvable.')];
+    $shop = (string) ($mag['cockpit_shop'] ?? '');
+    if ($shop === '') return [false, wsm_ai_t("%s n'est pas relié au cockpit\u{A0}: réglez la correspondance dans Connexions.", (string) $mag['nom'])];
+    $cx = wsm_ai_bureaux_connexion_complete($pdo, (int) $marque['id']);
+    if (!$cx) return [false, wsm_ai_t('Aucune connexion enregistrée.')];
+    $acteur = (string) ($membre['email'] ?? '');
+    $trace = fn(string $res) => wsm_ai_journal($pdo, (int) $firma['id'], $acteur, 'bureaux_relier', 'lead ' . $leadId . ', magasin ' . $mag['nom'] . ' (' . $shop . '), ' . $res);
+    $cle = [(int) $marque['id'], (string) $ligne['source'], (string) $ligne['ext_id']];
+    [$code, $json, $err] = wsm_ai_bureaux_cockpit_appel($pdo, $cx, 'PUT', '/trooper/bureaux/meta/' . rawurlencode((string) $ligne['ext_id']), ['shopId' => $shop], 262144);
+    if ($code === 200) {
+        // Le nom du magasin du cockpit n'est pas connu ici : il vient avec la prochaine relève.
+        $pdo->prepare("UPDATE wsm_ai_bureaux SET shop = ?, magasin_cockpit = '', etat = 'a_envoyer', motif = '' WHERE marque_id = ? AND source = ? AND ext_id = ?")
+            ->execute(array_merge([$shop], $cle));
+        $trace('relié');
+        return [true, wsm_ai_t("Relié à %s. Le cockpit l'envoie dans son ERP et prévient le franchisé.", (string) $mag['nom'])];
+    }
+    if ($code === 409 && is_array($json) && ($json['error'] ?? '') === 'deja_relie' && is_string($json['magasin'] ?? null) && $json['magasin'] !== '') {
+        $nom = mb_substr($json['magasin'], 0, 150);
+        $pdo->prepare("UPDATE wsm_ai_bureaux SET magasin_cockpit = ?, etat = 'envoye' WHERE marque_id = ? AND source = ? AND ext_id = ?")
+            ->execute(array_merge([$nom], $cle));
+        $trace('déjà relié à ' . $nom);
+        return [false, wsm_ai_t("Déjà relié à %s dans le cockpit\u{A0}: rien n'a changé.", $nom)];
+    }
+    if ($code === 422) {
+        $trace('refusé, magasin inconnu du cockpit');
+        return [false, wsm_ai_t("Le cockpit ne connaît pas ce magasin\u{A0}: vérifiez la correspondance dans Connexions.")];
+    }
+    $trace('échec ' . ($err !== '' ? 'réseau' : $code));
+    return [false, wsm_ai_t("Le cockpit n'a pas pu relier ce lead (%s). Rien n'a changé.", $err !== '' ? $err : (string) $code)];
+}
