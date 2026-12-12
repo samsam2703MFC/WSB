@@ -39,9 +39,9 @@ tr_head(t('Produits'), $ctx, 'produits');
 <div class="colonnes"><div>
 <section class="carte"><div class="entete-carte"><h2><?= e(t('Votre liste')) ?></h2><span class="doux petit"><?= e(tn(count(array_filter($produits, fn($p) => $p['actif'])), '%d produit en vente', '%d produits en vente')) ?></span></div>
   <?php if (!$produits): ?><p class="doux"><?= e(t('Aucun produit pour l\'instant : importez votre premier fichier.')) ?></p>
-  <?php else: ?><table class="rwd"><thead><tr><th><?= e(t('Réf.')) ?></th><th><?= e(t('Nom')) ?></th><th><?= e(t('Catégorie')) ?></th><th><?= e(t('Gamme')) ?></th><th class="num"><?= e(t('Prix')) ?></th><th><?= e(t('État')) ?></th></tr></thead><tbody>
+  <?php else: ?><table class="rwd"><thead><tr><th><?= e(t('Réf.')) ?></th><th><?= e(t('Nom')) ?></th><th><?= e(t('Catégorie')) ?></th><th><?= e(t('Gamme')) ?></th><th class="num"><?= e(t('Prix')) ?></th><th class="num"><?= e(t('Prix pro')) ?></th><th class="num"><?= e(t('TVA')) ?></th><th><?= e(t('État')) ?></th></tr></thead><tbody>
     <?php foreach ($produits as $p): ?><tr><td data-l="<?= e(t('Réf.')) ?>"><?= e($p['ref']) ?></td><td data-l="<?= e(t('Nom')) ?>"><?= e($p['nom']) ?></td><td data-l="<?= e(t('Catégorie')) ?>"><?= e($p['categorie']) ?></td><td data-l="<?= e(t('Gamme')) ?>"><?= e($p['gamme']) ?></td>
-      <td class="num" data-l="<?= e(t('Prix')) ?>" style="white-space:nowrap"><?= e(wsm_ai_prix_txt((int) $p['prix_cents'], 'fr')) ?></td><td data-l="<?= e(t('État')) ?>"><?= $p['actif'] ? tr_tag(t('En vente'), 'ok') : tr_tag(t('Retiré de la vente')) ?></td></tr><?php endforeach; ?>
+      <td class="num" data-l="<?= e(t('Prix')) ?>" style="white-space:nowrap"><?= e(wsm_ai_prix_txt((int) $p['prix_cents'], 'fr')) ?></td><td class="num" data-l="<?= e(t('Prix pro')) ?>" style="white-space:nowrap"><?= $p['prix_pro_cents'] === null ? '·' : e(wsm_ai_prix_txt((int) $p['prix_pro_cents'], 'fr')) ?></td><td class="num" data-l="<?= e(t('TVA')) ?>" style="white-space:nowrap"><?= $p['tva_bp'] === null ? '·' : e(rtrim(rtrim(number_format($p['tva_bp'] / 100, 2, ',', ''), '0'), ',') . ' %') ?></td><td data-l="<?= e(t('État')) ?>"><?= $p['actif'] ? tr_tag(t('En vente'), 'ok') : tr_tag(t('Retiré de la vente')) ?></td></tr><?php endforeach; ?>
   </tbody></table><?php endif; ?>
 </section>
 <section class="carte"><h2><?= e(t('Les promotions')) ?></h2>
@@ -72,7 +72,7 @@ tr_head(t('Produits'), $ctx, 'produits');
   <?php if ($erreurs): ?><ul class="checks" style="margin-top:10px"><?php foreach ($erreurs as $x): ?><li class="k-alerte"><b><?= e(t('Ligne %d', (int) $x['ligne'])) ?></b><span><?= e($x['message']) ?></span></li><?php endforeach; ?></ul><?php endif; ?></section>
 <section class="carte petit"><h2><?= e(t('Les colonnes')) ?></h2>
   <p><?= e(t('Séparateur point-virgule ou virgule, une ligne d\'en-tête :')) ?></p>
-  <p><code>ref ; nom ; categorie ; gamme ; prix ; unite ; description_fr ; description_nl ; photo ; dispo_du ; dispo_au</code></p>
-  <p class="doux"><?= e(t('ref et nom sont obligatoires. Prix en euros (1,20). Photo : le numéro d\'un média de la Médiathèque. Dates JJ/MM/AAAA.')) ?></p></section>
+  <p><code>ref ; nom ; categorie ; gamme ; prix ; unite ; description_fr ; description_nl ; photo ; dispo_du ; dispo_au ; prix_pro ; tva</code></p>
+  <p class="doux"><?= e(t('ref et nom sont obligatoires. Prix et prix_pro en euros (1,20) ; prix_pro vide : le produit n\'est pas chiffré au tarif professionnel. tva en % (6, 5,5, 21). Photo : le numéro d\'un média de la Médiathèque. Dates JJ/MM/AAAA.')) ?></p></section>
 </aside></div>
 <?php tr_foot();

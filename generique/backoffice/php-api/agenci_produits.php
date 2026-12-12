@@ -19,6 +19,7 @@ const WSM_AI_PRODUITS_COLONNES = [
     'ref' => 'ref', 'nom' => 'nom', 'categorie' => 'categorie', 'gamme' => 'gamme',
     'prix' => 'prix_cents', 'unite' => 'unite', 'description_fr' => 'desc_fr', 'description_nl' => 'desc_nl',
     'photo' => 'media_id', 'dispo_du' => 'dispo_du', 'dispo_au' => 'dispo_au',
+    'prix_pro' => 'prix_pro_cents', 'tva' => 'tva_bp',
 ];
 
 /** Base d'avant les catalogues : les deux tables. */
@@ -27,6 +28,10 @@ function wsm_ai_produits_pret(PDO $pdo): void {
     $k = spl_object_id($pdo);
     if (isset($fait[$k])) return;
     if (!wsm_table_exists($pdo, 'wsm_ai_produits') || !wsm_table_exists($pdo, 'wsm_ai_promotions')) wsm_apply_schema($pdo);
+    wsm_ensure_columns($pdo, 'wsm_ai_produits', [   // base d'avant les devis : le tarif professionnel et la TVA
+        'prix_pro_cents' => ['INT UNSIGNED NULL', 'INTEGER NULL'],
+        'tva_bp'         => ['INT UNSIGNED NULL', 'INTEGER NULL'],
+    ]);
     $fait[$k] = true;
 }
 
@@ -36,6 +41,8 @@ function wsm_ai_produit_ligne(array $r): array {
         'id' => (int) $r['id'], 'ref' => (string) $r['ref'], 'nom' => (string) $r['nom'],
         'categorie' => (string) $r['categorie'], 'gamme' => (string) $r['gamme'],
         'prix_cents' => (int) $r['prix_cents'], 'unite' => (string) $r['unite'],
+        'prix_pro_cents' => isset($r['prix_pro_cents']) ? (int) $r['prix_pro_cents'] : null,
+        'tva_bp' => isset($r['tva_bp']) ? (int) $r['tva_bp'] : null,
         'desc_fr' => (string) ($r['desc_fr'] ?? ''), 'desc_nl' => (string) ($r['desc_nl'] ?? ''),
         'media_id' => (int) $r['media_id'],
         'dispo_du' => $r['dispo_du'] ? substr((string) $r['dispo_du'], 0, 10) : null,
@@ -64,6 +71,20 @@ function wsm_ai_produits_prix(string $v): ?int {
     if ($v === '') return 0;
     if (!preg_match('/^(\d{1,6})(?:[.,](\d{1,2}))?$/', $v, $m)) return null;
     return (int) $m[1] * 100 + (int) str_pad($m[2] ?? '0', 2, '0');
+}
+
+/**
+ * Un taux de TVA (« 6 », « 5,5 », « 21 % », « 0 ») vers des points de base (600, 550, 2100) ;
+ * null si vide. Une valeur illisible ou hors de 0 à 10 000 points de base lève une
+ * InvalidArgumentException : l'importeur la range en erreur de ligne.
+ */
+function wsm_ai_produits_tva(string $v): ?int {
+    $x = str_replace([' ', "\u{00A0}", '%'], '', trim($v));
+    if ($x === '') return null;
+    if (!preg_match('/^(\d{1,5})(?:[.,](\d{1,2}))?$/', $x, $m)) throw new InvalidArgumentException('tva');
+    $bp = (int) $m[1] * 100 + (int) str_pad($m[2] ?? '0', 2, '0');
+    if ($bp > 10000) throw new InvalidArgumentException('tva');
+    return $bp;
 }
 
 /** Une date AAAA-MM-JJ ou JJ/MM/AAAA vers AAAA-MM-JJ ; '' pour vide ; null si fausse. */
@@ -128,6 +149,16 @@ function wsm_ai_produits_importer_csv(PDO $pdo, int $firmaId, string $csv, strin
                     $c = wsm_ai_produits_prix($x);
                     if ($c === null) $err[] = wsm_ai_t('prix illisible « %s »', mb_substr($x, 0, 20));
                     else $p['prix_cents'] = $c;
+                    break;
+                case 'prix_pro':
+                    if ($x === '') { $p['prix_pro_cents'] = null; break; }
+                    $c = wsm_ai_produits_prix($x);
+                    if ($c === null) $err[] = wsm_ai_t('prix pro illisible « %s »', mb_substr($x, 0, 20));
+                    else $p['prix_pro_cents'] = $c;
+                    break;
+                case 'tva':
+                    try { $p['tva_bp'] = wsm_ai_produits_tva($x); }
+                    catch (InvalidArgumentException $e) { $err[] = wsm_ai_t('TVA illisible ou hors de 0 à 100 %% « %s »', mb_substr($x, 0, 20)); }
                     break;
                 case 'dispo_du': case 'dispo_au':
                     $d = wsm_ai_produits_date($x);

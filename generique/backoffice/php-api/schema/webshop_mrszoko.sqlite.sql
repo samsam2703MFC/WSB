@@ -1433,6 +1433,14 @@ CREATE TABLE IF NOT EXISTS wsm_ai_firmy (
   solde_alerte_at    TEXT NULL,
   solde_auto_at      TEXT NULL,
   sms_nadawca     TEXT NOT NULL DEFAULT '',
+  leg_raison TEXT NOT NULL DEFAULT '',
+  leg_adresse TEXT NOT NULL DEFAULT '',
+  leg_cp TEXT NOT NULL DEFAULT '',
+  leg_ville TEXT NOT NULL DEFAULT '',
+  leg_pays TEXT NOT NULL DEFAULT '',
+  leg_tva TEXT NOT NULL DEFAULT '',
+  leg_iban TEXT NOT NULL DEFAULT '',
+  leg_tel TEXT NOT NULL DEFAULT '',
   created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -1860,6 +1868,8 @@ CREATE TABLE IF NOT EXISTS wsm_ai_produits (
   categorie  TEXT NOT NULL DEFAULT '',
   gamme      TEXT NOT NULL DEFAULT '',
   prix_cents INTEGER NOT NULL DEFAULT 0,
+  prix_pro_cents INTEGER NULL,
+  tva_bp     INTEGER NULL,
   unite      TEXT NOT NULL DEFAULT '',
   desc_fr    TEXT NULL,
   desc_nl    TEXT NULL,

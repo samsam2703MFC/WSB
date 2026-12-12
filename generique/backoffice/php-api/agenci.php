@@ -211,6 +211,16 @@ function wsm_ai_pret(PDO $pdo): void {
     wsm_ai_emails_pret($pdo);      // base d'avant les e-mails réglables : la table des modèles
     wsm_ai_produits_pret($pdo);    // base d'avant les catalogues : les produits et les promotions
     wsm_ai_catalogues_pret($pdo);  // base d'avant les catalogues : la charte des catalogues et les catalogues
+    wsm_ensure_columns($pdo, 'wsm_ai_firmy', [   // base d'avant les devis : les mentions légales de l'entreprise
+        'leg_raison'  => ["VARCHAR(200) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
+        'leg_adresse' => ["VARCHAR(300) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
+        'leg_cp'      => ["VARCHAR(20) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
+        'leg_ville'   => ["VARCHAR(120) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
+        'leg_pays'    => ["VARCHAR(60) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
+        'leg_tva'     => ["VARCHAR(40) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
+        'leg_iban'    => ["VARCHAR(42) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
+        'leg_tel'     => ["VARCHAR(40) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
+    ]);
     wsm_ensure_columns($pdo, 'wsm_ai_taches', [
         'a_valider_at' => ['DATETIME NULL', 'TEXT NULL'],   // base d'avant les résultats : l'instant où la tâche attend sa validation
     ]);
@@ -559,6 +569,53 @@ function wsm_ai_firma(PDO $pdo, int $id): ?array {
     $st = $pdo->prepare("SELECT * FROM wsm_ai_firmy WHERE id = ?");
     $st->execute([$id]);
     return $st->fetch() ?: null;
+}
+
+/** Les mentions légales d'une entreprise pour ses devis ; la raison sociale vaut le nom si elle est vide. */
+function wsm_ai_firma_mentions(array $firma): array {
+    $g = fn(string $k) => trim((string) ($firma[$k] ?? ''));
+    return ['raison' => $g('leg_raison') !== '' ? $g('leg_raison') : $g('nom'), 'adresse' => $g('leg_adresse'), 'cp' => $g('leg_cp'),
+            'ville' => $g('leg_ville'), 'pays' => $g('leg_pays'), 'tva' => $g('leg_tva'), 'iban' => $g('leg_iban'),
+            'tel' => $g('leg_tel'), 'email' => $g('email')];
+}
+
+/** Un IBAN en majuscules, par groupes de 4 ; null s'il est faux (clé mod 97, ISO 13616). '' reste ''. */
+function wsm_ai_iban_normaliser(string $v): ?string {
+    $x = strtoupper((string) preg_replace('/\s+/', '', $v));
+    if ($x === '') return '';
+    if (!preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/', $x)) return null;
+    $r = substr($x, 4) . substr($x, 0, 4);
+    $n = '';
+    foreach (str_split($r) as $c) $n .= ctype_alpha($c) ? (string) (ord($c) - 55) : $c;
+    $mod = 0;
+    foreach (str_split($n, 7) as $bloc) $mod = (int) ($mod . $bloc) % 97;
+    return $mod === 1 ? trim(chunk_split($x, 4, ' ')) : null;
+}
+
+/**
+ * Écrit les mentions des devis (administrateurs). Une clé absente de $m garde sa valeur.
+ * @return array{0: bool, 1: string}
+ */
+function wsm_ai_firma_mentions_ecrire(PDO $pdo, array $firma, array $membre, array $m): array {
+    if ((int) ($membre['firma_id'] ?? 0) !== (int) ($firma['id'] ?? -1) || !wsm_ai_peut($membre, 'admin')) return [false, wsm_ai_t('Action réservée aux administrateurs.')];
+    $cols = ['raison' => ['leg_raison', 200], 'adresse' => ['leg_adresse', 300], 'cp' => ['leg_cp', 20], 'ville' => ['leg_ville', 120],
+             'pays' => ['leg_pays', 60], 'tva' => ['leg_tva', 40], 'iban' => ['leg_iban', 42], 'tel' => ['leg_tel', 40]];
+    $set = [];
+    foreach ($cols as $k => [$col, $max]) {
+        if (!array_key_exists($k, $m)) continue;
+        $v = trim((string) $m[$k]);
+        if ($k === 'iban') {
+            $v = wsm_ai_iban_normaliser($v);
+            if ($v === null) return [false, wsm_ai_t('L\'IBAN n\'est pas valide.')];
+        }
+        $set[$col] = mb_substr((string) $v, 0, $max);
+    }
+    if (!$set) return [true, wsm_ai_t('Rien à modifier.')];
+    $set['updated_at'] = wsm_ai_maintenant();
+    $pdo->prepare("UPDATE wsm_ai_firmy SET " . implode(', ', array_map(fn($c) => "$c = ?", array_keys($set))) . " WHERE id = ?")
+        ->execute([...array_values($set), (int) $firma['id']]);
+    wsm_ai_journal($pdo, (int) $firma['id'], (string) $membre['email'], 'mentions_devis_modifiees', implode(',', array_keys($set)));
+    return [true, wsm_ai_t('Mentions des devis enregistrées.')];
 }
 
 function wsm_ai_firma_creer(PDO $pdo, string $nom, string $email, string $etat, string $nomPersonne = '', string $langue = 'fr', int $marqueId = 0): int {
