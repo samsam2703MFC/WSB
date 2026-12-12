@@ -46,6 +46,7 @@ require_once __DIR__ . '/qr.php';
 require_once __DIR__ . '/agenci_produits.php';
 require_once __DIR__ . '/agenci_catalogues_regles.php';
 require_once __DIR__ . '/agenci_catalogues.php';
+require_once __DIR__ . '/agenci_devis_regles.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
