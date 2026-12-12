@@ -218,7 +218,8 @@ function wsm_ai_devis_evaluer(PDO $pdo, array $d, ?array $regles = null): array 
         $produits ??= wsm_ai_devis_produits_index($pdo, $fid);
         $id = (int) ($l['produit_id'] ?? 0);
         $p = $produits[$id] ?? null;
-        $actuels[$id] = ($p !== null && (int) $p['actif'] === 1) ? wsm_ai_devis_prix_tarif($p, $tarif) : null;
+        if ($p === null || (int) $p['actif'] !== 1) $actuels[$id] = null;                 // retiré ou inactif
+        elseif (($px = wsm_ai_devis_prix_tarif($p, $tarif)) !== null) $actuels[$id] = $px;   // sans prix à ce tarif : aucune clé
     }
     $firma = wsm_ai_firma($pdo, $fid) ?? [];
     $controles = wsm_ai_devis_controles(
@@ -346,6 +347,7 @@ function wsm_ai_devis_maj(PDO $pdo, array $firma, array $membre, int $id, array 
     $etaitBrouillon = $d['statut'] === 'brouillon';
 
     // Le client.
+    $tarifAvant = (string) ($d['client']['tarif'] ?? 'public');
     if (array_key_exists('client_id', $e)) {
         $cid = (int) $e['client_id'];
         if ($cid !== $d['client_id']) {
@@ -360,6 +362,18 @@ function wsm_ai_devis_maj(PDO $pdo, array $firma, array $membre, int $id, array 
     if ($etaitBrouillon && $d['client_id'] > 0) {
         $c = wsm_ai_client($pdo, $fid, $d['client_id']);
         if ($c) $d['client'] = wsm_ai_devis_client_copie($c);
+    }
+
+    // Le tarif a changé : toutes les lignes produits sont rechiffrées (jamais de prix public pour un client pro).
+    if ((string) ($d['client']['tarif'] ?? 'public') !== $tarifAvant) {
+        $tarifNouveau = (string) ($d['client']['tarif'] ?? 'public');
+        $index = wsm_ai_devis_produits_index($pdo, $fid);
+        foreach ($d['lignes'] as $i => $l) {
+            $p = $index[(int) ($l['produit_id'] ?? 0)] ?? null;
+            if (($l['type'] ?? '') !== 'produit' || $p === null || (int) $p['actif'] !== 1) continue;
+            $d['lignes'][$i]['prix_cents'] = wsm_ai_devis_prix_tarif($p, $tarifNouveau);
+            $d['lignes'][$i]['tva_bp'] = wsm_ai_devis_tva($p, $regles);
+        }
     }
 
     // Les textes.
