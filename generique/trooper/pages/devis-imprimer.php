@@ -42,9 +42,7 @@ $style = '@page { size: A4; margin: 12mm }'
 
 echo '<!DOCTYPE html><html lang="' . e($lang) . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
     . '<meta name="robots" content="noindex"><title>' . e($titre) . '</title>';
-$u = wsm_ds_compile() ? tr_ds('fonts.css') : '';
-if ($u !== '') echo '<link rel="stylesheet" href="' . e($u) . '">';
-echo tr_cat_polices_liens($rendu['charte']);
+echo tr_dv_polices_liens($rendu['charte'], wsm_ds_compile() ? tr_ds('fonts.css') : '');
 $css = dirname(__DIR__) . '/devis.css';
 echo '<link rel="stylesheet" href="devis.css?v=' . (is_file($css) ? filemtime($css) : 1) . '">';
 echo '<style>' . $style . '</style></head><body>';

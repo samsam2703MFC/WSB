@@ -60,9 +60,20 @@ function tr_dv_contexte(PDO $pdo, array $firma, array $devis, callable $urlMedia
 
 /** Les variables de la charte (tr_cat_variables), et --sur : la couleur du texte posé sur la couleur principale. */
 function tr_dv_variables(array $charte): string {
-    $s = tr_cat_variables($charte);
+    // Le titre d'un devis finit sur une police sans empattement, jamais sur Georgia : si la police de la charte ne charge pas, le document reste net.
+    $s = str_replace("', Georgia, serif", "', system-ui, sans-serif", tr_cat_variables($charte));
     $sur = preg_match('/--v:(#[0-9A-F]{6})/', $s, $m) && tr_cat_luminance($m[1]) > 0.5 ? '#202326' : '#FFFFFF';
     return substr($s, 0, -1) . ';--sur:' . $sur . '"';
+}
+
+/**
+ * Les feuilles de style des polices du document : celles de la charte (Google Fonts), et, à défaut de police
+ * dans la charte, Baloo 2 et Work Sans par la feuille fonts.css du design system, comme l'en-tête de l'espace.
+ * `$fontsUrl` : l'adresse de fonts.css ('' si le design system n'est pas compilé).
+ */
+function tr_dv_polices_liens(array $charte, string $fontsUrl): string {
+    $h = $fontsUrl !== '' ? '<link rel="stylesheet" href="' . tr_cat_e($fontsUrl) . '">' : '';
+    return $h . tr_cat_polices_liens($charte);
 }
 
 /** Les initiales d'une raison sociale, quand il n'y a pas de logo. */

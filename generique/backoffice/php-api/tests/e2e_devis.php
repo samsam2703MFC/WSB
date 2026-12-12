@@ -218,6 +218,22 @@ ok('document : néerlandais, sans le français', $h['code'] === 200 && str_conta
 wsm_ai_devis_maj($pdo, $f, $commercial, $d1, ['langue' => 'fr']);
 $h = $http("?p=devis-imprimer&id=$d1");
 ok('document : fidélité', str_contains(str_replace("\u{00A0}", ' ', $h['body']), "Dès le 3e mois, fidélité \u{2212}3 %"), $h['code']);
+ok('document : titres en police sans empattement, Baloo 2 par défaut', str_contains($h['body'], "--f-titre:'Baloo 2', system-ui, sans-serif") && !str_contains($h['body'], 'Georgia') && str_contains($h['body'], "--f-texte:'Work Sans', system-ui, sans-serif"));
+ok('polices par défaut : fonts.css du design system lié', str_contains(tr_dv_polices_liens(['couleurs' => [], 'typos' => []], '../shop/ds/fonts.css'), 'href="../shop/ds/fonts.css"') && tr_dv_polices_liens(['couleurs' => [], 'typos' => []], '') === '');
+ok('polices de la charte : lien Google conservé', str_contains(tr_dv_polices_liens(['typos' => [['nom' => 'Lora', 'source' => 'https://fonts.googleapis.com/css2?family=Lora']]], ''), 'fonts.googleapis.com'));
+ok('charte à police serif : le titre finit en sans', str_contains(tr_dv_variables(['typos' => [['nom' => 'Lora']]]), "'Lora', system-ui, sans-serif"));
+// Un devis ponctuel (une fois) : 5,5 % et 6 %, une remise.
+[, , $d4] = wsm_ai_devis_creer($pdo, $f, $commercial, ['client_id' => $cid, 'titre' => 'Réception']);
+wsm_ai_devis_maj($pdo, $f, $commercial, $d4, ['ajouter' => ['produit_id' => $ids['C1'], 'qte' => 10, 'option' => false]]);
+wsm_ai_devis_maj($pdo, $f, $commercial, $d4, ['ajouter' => ['libelle' => 'Biscuits', 'qte' => 10, 'prix_cents' => 1000, 'tva_bp' => 550]]);
+wsm_ai_devis_maj($pdo, $f, $commercial, $d4, ['remise_pct' => 5]);
+$u = wsm_ai_devis_un($pdo, $fid, $d4);
+$h4 = $http("?p=devis-imprimer&id=$d4");
+$p4 = str_replace(["\u{202F}", "\u{00A0}"], ' ', $h4['body']);
+ok('devis ponctuel : totaux sans bloc mensuel', $u['recurrence'] === 'une_fois' && $h4['code'] === 200 && str_contains($p4, 'Total HT') && str_contains($p4, 'Total TTC') && !str_contains($p4, 'Par mois') && !str_contains($p4, 'Par livraison'), $h4['code']);
+ok('devis ponctuel : deux taux de TVA', str_contains($p4, 'TVA 5,5 %') && str_contains($p4, 'TVA 6 %'));
+ok('devis ponctuel : la remise', str_contains($p4, 'Remise 5 %') && str_contains($p4, "\u{2212}" . number_format($u['calc']['remise_cents'] / 100, 2, ',', ' ') . ' €'), $u['calc']['remise_cents']);
+ok('devis ponctuel : le TTC au centime', str_contains($p4, number_format($u['calc']['ttc'] / 100, 2, ',', ' ') . ' €'));
 wsm_ai_devis_maj($pdo, $f, $commercial, $d1, ['retirer' => 3]);
 wsm_ai_devis_maj($pdo, $f, $commercial, $d1, ['retirer' => 2]);
 wsm_ai_devis_regles_ecrire($pdo, $f, $admin, ['fidelite' => ['pct' => 0, 'des_mois' => 3]]);
