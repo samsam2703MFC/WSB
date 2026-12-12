@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 const WSM_AI_DEVIS_QTE_MAX = 100000;
 const WSM_AI_DEVIS_LIVRAISONS_MAX = 31;
+/** Le paiement par défaut, en clé française : il se garde vide et se traduit au rendu, dans la langue du devis. */
+const WSM_AI_DEVIS_PAIEMENT_DEFAUT = '30 jours fin de mois';
 
 /** Arrondi demi-supérieur de $montant × $num / $den (montants positifs). */
 function wsm_ai_devis_arrondi(int $montant, int $num, int $den): int
@@ -49,7 +51,7 @@ function wsm_ai_devis_regles_defauts(): array
         'accord_membre_id' => 0,
         'livraison' => ['offerte_des_cents' => 10000, 'frais_cents' => 800, 'tva_bp' => null],
         'validite_jours' => 30,
-        'paiement' => '30 jours fin de mois',
+        'paiement' => '',   // vide : WSM_AI_DEVIS_PAIEMENT_DEFAUT, traduit au rendu
         'prix_fermes_mois' => 3,
         'prefixe' => 'D',
     ];
@@ -94,7 +96,8 @@ function wsm_ai_devis_regles_normaliser(array $in): array
     ];
     $o['validite_jours'] = wsm_ai_devis_borne($in['validite_jours'] ?? null, 1, 365, $d['validite_jours']);
     $p = is_string($in['paiement'] ?? null) ? trim($in['paiement']) : '';
-    $o['paiement'] = $p !== '' ? mb_substr($p, 0, 120) : $d['paiement'];
+    // Le défaut écrit en toutes lettres par une base d'avant redevient le défaut (traduit au rendu).
+    $o['paiement'] = $p !== '' && $p !== WSM_AI_DEVIS_PAIEMENT_DEFAUT ? mb_substr($p, 0, 120) : $d['paiement'];
     $o['prix_fermes_mois'] = wsm_ai_devis_borne($in['prix_fermes_mois'] ?? null, 0, 120, $d['prix_fermes_mois']);
     $pre = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', is_string($in['prefixe'] ?? null) ? $in['prefixe'] : '') ?? '');
     $o['prefixe'] = $pre === '' ? 'D' : substr($pre, 0, 6);
@@ -279,7 +282,8 @@ function wsm_ai_devis_controles(array $devis, array $calc, array $regles, array 
     if (trim((string) ($c['societe'] ?? '')) === '' && trim((string) ($c['contact'] ?? '')) === '') $add('alerte', 'client_incomplet', ['nom']);
     if (trim((string) ($c['adresse'] ?? '')) === '') $add('alerte', 'client_incomplet', ['adresse']);
 
-    if ((int) ($calc['ht'] ?? 0) === 0 && empty($calc['non_chiffrees'])) $add('alerte', 'total_nul');
+    // Les produits, pas le HT : la livraison seule (devis vide ou fait d'options) ne fait pas un total.
+    if ((int) ($calc['produits_ht'] ?? 0) === 0 && empty($calc['non_chiffrees'])) $add('alerte', 'total_nul');
     $jusqu = (string) ($devis['valide_jusqu'] ?? '');
     if ($jusqu !== '' && $jusqu < (string) ($ctx['jour'] ?? '')) $add('alerte', 'perime');
     return $r;

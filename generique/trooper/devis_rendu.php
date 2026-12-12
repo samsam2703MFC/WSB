@@ -96,7 +96,10 @@ function tr_dv_document_corps(array $d, array $ctx): string {
     $calc = $d['calc'];
     $lang = $ctx['lang'];
     $eur = fn(int $v) => $e(tr_dv_montant($v, $lang));
+    $brouillon = ($d['statut'] ?? '') === 'brouillon';
     $h = '<div class="dv-doc" ' . tr_dv_variables($ctx['charte']) . '><div class="in">';
+    // Un brouillon s'imprime marqué, sans case de signature : seul un devis « Prêt » se signe.
+    if ($brouillon) $h .= '<div class="dv-projet">' . $e(wsm_ai_t('Projet, non valable')) . '</div>';
 
     // L'en-tête : la marque, puis le numéro et les dates.
     $logo = (int) $ctx['logo_id'] > 0 ? (string) ($ctx['url_media'])((int) $ctx['logo_id']) : '';
@@ -178,14 +181,18 @@ function tr_dv_document_corps(array $d, array $ctx): string {
     if (trim((string) ($cd['modification'] ?? '')) !== '') $cl[] = trim((string) $cd['modification']);
     $pf = (int) ($cd['prix_fermes'] ?? 0);
     if ($pf > 0) $cl[] = $pf === 1 ? wsm_ai_t('Prix fermes pendant 1 mois.') : wsm_ai_t('Prix fermes pendant %d mois.', $pf);
-    if (trim((string) ($cd['paiement'] ?? '')) !== '') $cl[] = wsm_ai_t('Paiement : %s.', trim((string) $cd['paiement']));
+    // Le paiement vide : celui par défaut, dans la langue du devis ; un texte saisi reste tel quel.
+    $paiement = trim((string) ($cd['paiement'] ?? ''));
+    if ($paiement === '' || $paiement === WSM_AI_DEVIS_PAIEMENT_DEFAUT) $paiement = wsm_ai_t('30 jours fin de mois');
+    $cl[] = wsm_ai_t('Paiement : %s.', $paiement);
     if ($cl) $h .= '<div class="dv-cond"><span class="kick">' . $e(wsm_ai_t('Conditions')) . '</span><ul>' . implode('', array_map(fn($x) => '<li>' . $e($x) . '</li>', $cl)) . '</ul></div>';
 
-    // Le bon pour accord.
-    $h .= '<div class="dv-accord"><div class="sig"><b>' . $e(wsm_ai_t('Bon pour accord')) . '</b><small>' . $e(wsm_ai_t('Date, nom et signature')) . '</small></div></div>';
+    // Le bon pour accord, à partir de « Prêt ».
+    if (!$brouillon) $h .= '<div class="dv-accord"><div class="sig"><b>' . $e(wsm_ai_t('Bon pour accord')) . '</b><small>' . $e(wsm_ai_t('Date, nom et signature')) . '</small></div></div>';
 
     // Le pied.
     $pied = array_filter([$m['raison'], $m['tva'] !== '' ? wsm_ai_t('TVA %s', $m['tva']) : '', $m['iban'] !== '' ? wsm_ai_t('IBAN %s', $m['iban']) : '']);
+    if ($brouillon) $h .= '<div class="dv-fin"></div>';   // le pied reste en bas de la page, comme sous la signature
     $h .= '<div class="dv-pied">' . $e(implode(' · ', $pied)) . '</div>';
     return $h . '</div></div>';
 }

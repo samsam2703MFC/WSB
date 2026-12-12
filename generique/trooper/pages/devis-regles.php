@@ -126,7 +126,8 @@ echo tr_cat_onglets($pdo, $ctx, 'devis');
   <?= $li(t('Préfixe'), $champ('prefixe', (string) $regles['prefixe'], t('Préfixe du numéro'), 'court', ' maxlength="6"')) ?>
   <?= $li(t('Numéro'), '<span class="mono">' . e($regles['prefixe'] . '-' . t('AAAA') . '-0000') . '</span>') ?>
   <?= $li(t('Validité, en jours'), $champ('validite_jours', (string) $regles['validite_jours'], t('Validité, en jours'), 'court', ' inputmode="numeric"')) ?>
-  <?= $li(t('Paiement'), $champ('paiement', (string) $regles['paiement'], t('Paiement'), 'long', ' maxlength="120"')) ?>
+  <?= $li(t('Paiement'), $admin ? $champ('paiement', (string) $regles['paiement'], t('Paiement'), 'long', ' maxlength="120" placeholder="' . e(t('30 jours fin de mois')) . '"')
+        : e($regles['paiement'] !== '' ? $regles['paiement'] : t('30 jours fin de mois'))) ?>
   <?= $li(t('Prix fermes, en mois'), $champ('prix_fermes_mois', (string) $regles['prix_fermes_mois'], t('Prix fermes, en mois'), 'court', ' inputmode="numeric"')) ?>
 </ul>
   <p class="doux petit"><?= th('Mentions lues sur la page <a href="%s">Entreprise</a> : raison sociale, adresse, numéro de TVA, IBAN.', tr_url('entreprise')) ?></p></section>

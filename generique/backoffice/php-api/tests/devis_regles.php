@@ -73,5 +73,19 @@ $c5 = wsm_ai_devis_calculer([$mk(0, 331), $mk(600, 331), $mk(1200, 331), $mk(210
 ok('4 taux : remise 20, TVA par taux sans part négative', $c5['remise_cents'] === 20 && $c5['tva'] === [0 => 0, 600 => 19, 1200 => 39, 2100 => 1] && $c5['ttc'] === $c5['ht'] + array_sum($c5['tva']), $c5);
 ok('tarif inconnu : jamais le prix public', wsm_ai_devis_prix_tarif($P, 'Pro') === null && wsm_ai_devis_prix_tarif($P, '') === null && wsm_ai_devis_prix_tarif($P, 'professionnel') === null);
 
+echo "\n-- revue finale : total nul, paiement par défaut --\n";
+$M = ['raison' => 'F', 'adresse' => 'x', 'tva' => 'x', 'iban' => 'x'];
+$Lo = [['type' => 'libre', 'produit_id' => 0, 'libelle' => 'Croissants', 'qte' => 10, 'prix_cents' => 95, 'tva_bp' => 600, 'option' => true]];
+$co = wsm_ai_devis_calculer($Lo, $R, ['recurrence' => 'une_fois', 'livraisons_mois' => 1, 'livraison' => true, 'remise_pct' => 0]);
+$cto = wsm_ai_devis_controles(['lignes' => $Lo, 'remise_pct' => 0, 'client' => ['contact' => 'X', 'adresse' => 'y'], 'valide_jusqu' => '2027-01-10'], $co, $R + ['accord_nom' => ''], ['mentions' => $M, 'tarifs_actuels' => [], 'jour' => '2026-12-11']);
+ok('options seules et livraison : le total est nul (la livraison seule ne compte pas)', $co['ht'] === 800 && ($k($cto)['total_nul'] ?? '') === 'alerte', [$co['ht'], $cto]);
+$cv = wsm_ai_devis_calculer([], $R, ['recurrence' => 'livraison', 'livraisons_mois' => 4, 'livraison' => true, 'remise_pct' => 0]);
+$ctv = wsm_ai_devis_controles(['lignes' => [], 'remise_pct' => 0, 'client' => ['contact' => 'X', 'adresse' => 'y'], 'valide_jusqu' => '2027-01-10'], $cv, $R + ['accord_nom' => ''], ['mentions' => $M, 'tarifs_actuels' => [], 'jour' => '2026-12-11']);
+ok('devis vide avec livraison : le total est nul', $cv['ht'] === 800 && ($k($ctv)['total_nul'] ?? '') === 'alerte', $ctv);
+ok('un produit chiffré : pas de total nul', !isset($k($ctl)['total_nul']));
+ok('paiement : le défaut est vide (traduit au rendu), un texte saisi reste tel quel',
+   wsm_ai_devis_regles_normaliser([])['paiement'] === '' && wsm_ai_devis_regles_normaliser(['paiement' => '30 jours fin de mois'])['paiement'] === ''
+   && wsm_ai_devis_regles_normaliser(['paiement' => ' À la livraison '])['paiement'] === 'À la livraison', wsm_ai_devis_regles_normaliser([])['paiement']);
+
 echo "\n$pass ✓, $fail ✗\n";
 exit($fail ? 1 : 0);

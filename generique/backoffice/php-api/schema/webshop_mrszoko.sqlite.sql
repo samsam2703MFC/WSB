@@ -1968,6 +1968,7 @@ CREATE TABLE IF NOT EXISTS wsm_ai_devis (
   intro           TEXT NOT NULL DEFAULT '',
   conditions_json TEXT NULL,
   lignes_json     TEXT NULL,
+  regles_json     TEXT NULL,   -- les règles de son calcul, gardées : un devis ne se rechiffre pas quand les règles changent
   recurrence      TEXT NOT NULL DEFAULT 'une_fois',
   livraisons_mois INTEGER NOT NULL DEFAULT 1,
   livraison       INTEGER NOT NULL DEFAULT 0,

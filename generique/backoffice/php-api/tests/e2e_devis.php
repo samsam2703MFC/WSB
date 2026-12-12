@@ -199,7 +199,7 @@ $plat = str_replace(["\u{202F}", "\u{00A0}"], ' ', $h['body']);
 ok('document : numéro et client', $h['code'] === 200 && str_contains($h['body'], "D-$an-0001") && str_contains($h['body'], 'Brasserie Garnier') && $propre($h['body']), [$h['code'], substr((string) @file_get_contents($journalSrv), 0, 300)]);
 ok('document : totaux du mois', str_contains($plat, '1 560,00') && str_contains($plat, '1 653,60'));
 ok('document : A4, impression par le navigateur', str_contains($h['body'], 'size: A4') && str_contains($h['body'], 'window.print()'));
-ok('document : mentions et bon pour accord', str_contains($h['body'], 'BE71 0961 2345 6769') && str_contains($h['body'], 'Bon pour accord'));
+ok('document : mentions ; brouillon : « Projet, non valable », sans bon pour accord', str_contains($h['body'], 'BE71 0961 2345 6769') && str_contains($h['body'], 'Projet, non valable') && !str_contains($h['body'], 'Bon pour accord'));
 ok('document : pas de trooper.css', !str_contains($h['body'], 'trooper.css'));
 ok('document : libellés de la maquette', str_contains($plat, 'Par livraison, HT') && str_contains($plat, 'TVA 6 %') && str_contains($plat, 'Par livraison, TTC') && str_contains($plat, 'Par mois (13 livraisons), HT'));
 ok('document : valable jusqu\'au', str_contains($h['body'], 'Valable jusqu&#039;au'));
@@ -325,6 +325,100 @@ ok('règles : enregistrées par le propriétaire (pourcent et euros convertis)',
 $r = $http('?p=devis-regles', ['_csrf' => $csrf($rg['body']), 'tva_defaut' => '140', 'validite_jours' => '20']);
 ok('règles : TVA hors bornes refusée, rien n\'est écrit', $r['code'] === 303 && wsm_ai_devis_regles($pdo, $fid)['validite_jours'] === 45);
 wsm_ai_devis_regles_ecrire($pdo, $f, $admin, ['fidelite' => ['pct' => 0, 'des_mois' => 3], 'volume' => ['pct' => 0, 'seuil_cents' => 0], 'validite_jours' => 30]);
+
+echo "\n-- 5. revue finale --\n";
+$plat = fn(string $b) => str_replace(["\u{202F}", "\u{00A0}"], ' ', $b);
+$statuts = fn(string $b) => preg_match_all('/name="statut" value="([a-z]+)"/', $b, $x) ? $x[1] : [];
+// Critique 1 : un devis garde les règles de son calcul ; un brouillon prend les nouvelles quand on le modifie.
+wsm_ai_devis_regles_ecrire($pdo, $f, $admin, ['fidelite' => ['pct' => 3, 'des_mois' => 3], 'livraison' => ['offerte_des_cents' => 100000, 'frais_cents' => 800, 'tva_bp' => null]]);
+[, , $d5] = wsm_ai_devis_creer($pdo, $f, $commercial, ['client_id' => $cid, 'titre' => 'Livraisons de la brasserie']);
+wsm_ai_devis_maj($pdo, $f, $commercial, $d5, ['ajouter' => ['produit_id' => $ids['C1'], 'qte' => 10, 'option' => false], 'recurrence' => 'livraison', 'livraisons_mois' => 13, 'livraison' => true]);
+$avant5 = wsm_ai_devis_un($pdo, $fid, $d5);
+$etapes5 = [wsm_ai_devis_statut($pdo, $f, $admin, $d5, 'pret'), wsm_ai_devis_statut($pdo, $f, $admin, $d5, 'envoye'), wsm_ai_devis_statut($pdo, $f, $admin, $d5, 'accepte')];
+ok('figé : 10 × 4,10 € + 8,00 € de livraison, fidélité 3 %, Prêt puis Envoyé puis Accepté',
+   $avant5['calc']['ht'] === 4900 && $avant5['calc']['ttc'] === 5194 && $avant5['calc']['fidelite'] !== null && array_column($etapes5, 0) === [true, true, true], [$avant5['calc'], $etapes5]);
+wsm_ai_devis_regles_ecrire($pdo, $f, $admin, ['fidelite' => ['pct' => 0, 'des_mois' => 3], 'livraison' => ['offerte_des_cents' => 100000, 'frais_cents' => 1500, 'tva_bp' => null]]);
+$apres5 = wsm_ai_devis_un($pdo, $fid, $d5);
+ok('accepté : les règles changées ne le rechiffrent pas (livraison, TTC, fidélité)', $apres5['statut'] === 'accepte' && $apres5['calc']['livraison']['frais_cents'] === 800
+   && $apres5['calc']['ttc'] === 5194 && $apres5['calc']['fidelite'] === $avant5['calc']['fidelite'], $apres5['calc']);
+ok('accepté : la liste et le document disent le même HT', (int) array_column(wsm_ai_devis_liste($pdo, $fid), 'total_ht_cents', 'id')[$d5] === $apres5['calc']['ht']);
+$h5 = $plat($http("?p=devis-imprimer&id=$d5")['body']);
+ok('accepté : le document garde ses totaux et sa fidélité', str_contains($h5, '51,94 €') && str_contains($h5, "fidélité \u{2212}3 %") && !str_contains($h5, '15,00 €'));
+[, , $d6] = wsm_ai_devis_creer($pdo, $f, $commercial, ['client_id' => $cid, 'titre' => 'Brouillon de la brasserie']);
+wsm_ai_devis_maj($pdo, $f, $commercial, $d6, ['ajouter' => ['produit_id' => $ids['C1'], 'qte' => 10, 'option' => false], 'livraison' => true]);
+ok('brouillon : chiffré avec les règles du moment', wsm_ai_devis_un($pdo, $fid, $d6)['calc']['livraison']['frais_cents'] === 1500);
+wsm_ai_devis_regles_ecrire($pdo, $f, $admin, ['livraison' => ['offerte_des_cents' => 100000, 'frais_cents' => 1200, 'tva_bp' => null]]);
+ok('brouillon non modifié : il garde les règles de son dernier calcul', wsm_ai_devis_un($pdo, $fid, $d6)['calc']['livraison']['frais_cents'] === 1500);
+wsm_ai_devis_maj($pdo, $f, $commercial, $d6, ['titre' => 'Brouillon de la brasserie, modifié']);
+$b6 = wsm_ai_devis_un($pdo, $fid, $d6);
+ok('brouillon modifié : les nouvelles règles s\'appliquent', $b6['calc']['livraison']['frais_cents'] === 1200 && $b6['total_ht_cents'] === $b6['calc']['ht'], $b6['calc']['livraison']);
+$pdo->prepare("UPDATE wsm_ai_devis SET regles_json = NULL WHERE id = ?")->execute([$d6]);
+$lu6 = wsm_ai_devis_un($pdo, $fid, $d6);
+$st6 = $pdo->prepare("SELECT regles_json FROM wsm_ai_devis WHERE id = ?");
+$st6->execute([$d6]);
+$j6 = json_decode((string) $st6->fetchColumn(), true);
+$st6->closeCursor();
+ok('devis d\'avant, sans règles gardées : il prend les règles du moment, une fois, et les garde', $lu6['calc']['livraison']['frais_cents'] === 1200 && ($j6['livraison']['frais_cents'] ?? null) === 1200, $j6);
+wsm_ai_devis_regles_ecrire($pdo, $f, $admin, ['livraison' => ['offerte_des_cents' => 100000, 'frais_cents' => 900, 'tva_bp' => null]]);
+ok('devis d\'avant : ensuite, il ne bouge plus', wsm_ai_devis_un($pdo, $fid, $d6)['calc']['livraison']['frais_cents'] === 1200);
+wsm_ai_devis_regles_ecrire($pdo, $f, $admin, ['livraison' => ['offerte_des_cents' => 10000, 'frais_cents' => 800, 'tva_bp' => null]]);
+$x1 = wsm_ai_devis_un($pdo, $fid, $d1);
+[$okN] = wsm_ai_devis_maj($pdo, $f, $commercial, $d1, []);
+[$okN2] = wsm_ai_devis_maj($pdo, $f, $commercial, $d1, ['titre' => $x1['titre'], 'intro' => $x1['intro'], 'conditions' => $x1['conditions'], 'livraison' => $x1['livraison'], 'remise_pct' => (string) $x1['remise_pct']]);
+$y1 = wsm_ai_devis_un($pdo, $fid, $d1);
+ok('Prêt : un enregistrement qui ne change rien le laisse Prêt, validité comprise', $x1['statut'] === 'pret' && $okN && $okN2 && $y1['statut'] === 'pret' && $y1['valide_jusqu'] === $x1['valide_jusqu'] && $y1['updated_at'] === $x1['updated_at'], [$x1['statut'], $y1['statut']]);
+
+// Important 2 : un brouillon s'imprime marqué « Projet, non valable », sans bon pour accord.
+$hb = $http("?p=devis-imprimer&id=$d6")['body'];
+ok('brouillon imprimé : bandeau « Projet, non valable », sans « Bon pour accord »', str_contains($hb, 'Projet, non valable') && !str_contains($hb, 'Bon pour accord') && $propre($hb));
+$hp = $http("?p=devis-imprimer&id=$d1")['body'];
+ok('Prêt imprimé : sans bandeau, avec « Bon pour accord »', !str_contains($hp, 'Projet, non valable') && str_contains($hp, 'Bon pour accord'));
+$ha = $http("?p=devis-imprimer&id=$d5")['body'];
+ok('Accepté imprimé : sans bandeau, avec « Bon pour accord »', !str_contains($ha, 'Projet, non valable') && str_contains($ha, 'Bon pour accord'));
+$e6 = $http("?p=devis-atelier&id=$d6&e=4")['body'];
+ok('étape 4, brouillon : l\'aperçu porte le bandeau, sans bon pour accord', str_contains($e6, 'Projet, non valable') && !str_contains($e6, 'Bon pour accord'));
+$e1 = $http("?p=devis-atelier&id=$d1&e=4")['body'];
+ok('étape 4, Prêt : l\'aperçu sans bandeau, avec bon pour accord', !str_contains($e1, 'Projet, non valable') && str_contains($e1, 'Bon pour accord'));
+
+// Important 3 : le paiement par défaut se dit dans la langue du devis ; un texte saisi reste tel quel.
+[, , $d8] = wsm_ai_devis_creer($pdo, $f, $commercial, ['client_id' => $cid, 'langue' => 'nl']);
+$hn = $plat($http("?p=devis-imprimer&id=$d8")['body']);
+ok('devis NL, règles par défaut : le paiement en néerlandais', str_contains($hn, 'Betaling: 30 dagen einde maand.') && !str_contains($hn, 'jours fin de mois'), mb_substr(strstr($hn, 'Betaling') ?: '', 0, 60));
+ok('devis NL brouillon : le bandeau en néerlandais', str_contains($hn, 'Ontwerp, niet geldig') && !str_contains($hn, 'Projet, non valable'));
+ok('devis FR, règles par défaut : « Paiement : 30 jours fin de mois. »', str_contains($plat($hb), 'Paiement : 30 jours fin de mois.'));
+ok('texte saisi : « Paiement : À la livraison. » tel quel', str_contains($plat($hp), 'Paiement : À la livraison.'));
+$e8 = $http("?p=devis-atelier&id=$d8&e=3")['body'];
+ok('étape 3 : le paiement par défaut en indication, dans la langue du devis, champ vide', (bool) preg_match('/name="paiement" value="" placeholder="30 dagen einde maand"/', $e8));
+$rg5 = $http('?p=devis-regles')['body'];
+ok('règles : le paiement par défaut en indication, champ vide', (bool) preg_match('/name="paiement" value="" class="long" aria-label="[^"]*" maxlength="120" placeholder="30 jours fin de mois"/', $rg5));
+
+// Important 4 : une cellule prix_pro faite seulement de « € » ou d'espaces n'est pas un prix de 0 €.
+$r = wsm_ai_produits_importer_csv($pdo, $fid2, "ref;nom;prix;prix_pro\nE1;Euro seul;2,00;€\nE2;Insécable;2,00;\u{00A0}\nE3;Fine et euro;2,00;\u{202F}€\nE4;Prix pro;2,00;1,50\u{00A0}€\n", 'test');
+$pe = array_column(wsm_ai_produits($pdo, $fid2), 'prix_pro_cents', 'ref');
+ok('prix_pro « € », insécable, espace fine : sans prix pro (null), jamais 0', $r['erreurs'] === [] && array_key_exists('E1', $pe) && $pe['E1'] === null && $pe['E2'] === null && $pe['E3'] === null && $pe['E4'] === 150, [$r, $pe]);
+
+// Important 5 : l'étape 4 ne propose que les passages permis.
+ok('passages permis', wsm_ai_devis_passages('brouillon') === ['pret'] && wsm_ai_devis_passages('pret') === ['brouillon', 'envoye']
+   && wsm_ai_devis_passages('envoye') === ['accepte', 'refuse'] && wsm_ai_devis_passages('accepte') === [] && wsm_ai_devis_passages('refuse') === [] && wsm_ai_devis_passages('x') === []);
+ok('étape 4, brouillon : « Passer en Prêt » seulement', $statuts($e6) === ['pret'] && str_contains($e6, 'Passer en Prêt'), $statuts($e6));
+ok('étape 4, Prêt : « Repasser en brouillon » et « Marquer envoyé »', $statuts($e1) === ['brouillon', 'envoye'] && str_contains($e1, 'Repasser en brouillon') && str_contains($e1, 'Marquer envoyé'), $statuts($e1));
+$e5 = $http("?p=devis-atelier&id=$d5&e=4")['body'];
+ok('étape 4, Accepté : l\'état en texte, aucun bouton', $statuts($e5) === [] && str_contains($e5, '<b class="c-ok">Accepté</b>'), $statuts($e5));
+wsm_ai_devis_statut($pdo, $f, $admin, $d1, 'envoye');
+$e1 = $http("?p=devis-atelier&id=$d1&e=4")['body'];
+ok('étape 4, Envoyé : « Accepté » et « Refusé »', $statuts($e1) === ['accepte', 'refuse'] && substr_count($e1, 'btn primaire') === 1 && $propre($e1), $statuts($e1));
+
+// Mineur 6 : sans personne nommée, l'accord est celui d'un administrateur.
+ok('accord sans personne nommée : « accord d\'un administrateur requis »', wsm_ai_devis_controle_texte(['niveau' => 'question', 'cle' => 'remise_accord', 'args' => ['3', '']]) === "remise de 3 % : accord d'un administrateur requis"
+   && wsm_ai_devis_controle_texte(['niveau' => 'question', 'cle' => 'remise_accord', 'args' => ['3', 'Sophie']]) === 'remise de 3 % : accord de Sophie requis');
+
+// Une base d'avant : la colonne des règles gardées s'ajoute (une base à part, aux trois tables d'avant).
+$pdoAvant = new PDO("sqlite:$tmp/avant.sqlite", null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$pdoAvant->exec("CREATE TABLE wsm_ai_clients (id INTEGER PRIMARY KEY, firma_id INTEGER NOT NULL)");
+$pdoAvant->exec("CREATE TABLE wsm_ai_devis_regles (firma_id INTEGER PRIMARY KEY, contenu_json TEXT NOT NULL DEFAULT '{}')");
+$pdoAvant->exec("CREATE TABLE wsm_ai_devis (id INTEGER PRIMARY KEY, firma_id INTEGER NOT NULL, lignes_json TEXT NULL, statut TEXT NOT NULL DEFAULT 'brouillon')");
+wsm_ai_devis_pret($pdoAvant);
+ok('base d\'avant : la colonne regles_json ajoutée', in_array('regles_json', wsm_table_columns($pdoAvant, 'wsm_ai_devis'), true));
 
 echo "\n$pass ✓, $fail ✗\n";
 exit($fail ? 1 : 0);

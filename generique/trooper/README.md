@@ -517,7 +517,14 @@ l'assistant (décisions du PDG du 12/12/2026,
 - **Numéro** : `<préfixe>-<AAAA>-<NNNN>` par entreprise et par année, `D` par
   défaut (« D-2026-0042 »). Montants en centimes, TVA en points de base
   (600 = 6 %), arrondi au centime par taux. États : Brouillon, Prêt, Envoyé,
-  Accepté, Refusé ; « Expiré » se calcule à l'affichage.
+  Accepté, Refusé ; « Expiré » se calcule à l'affichage. L'étape 4 n'offre
+  que les passages permis (`wsm_ai_devis_passages`) ; un brouillon s'imprime
+  avec le bandeau « Projet, non valable », sans « Bon pour accord ».
+- **Règles gardées** : chaque devis garde les règles de son calcul
+  (`wsm_ai_devis.regles_json`) ; seule la modification d'un brouillon les
+  remplace par celles du moment. Un devis envoyé ou accepté ne se rechiffre
+  donc jamais. Le paiement par défaut est vide dans les règles et se dit dans
+  la langue du devis à l'impression.
 - **Tarif** : un client est au tarif professionnel ou public. Au tarif
   professionnel, un produit sans prix professionnel n'est jamais chiffré au
   prix public : la ligne reste non chiffrée, le contrôle est une alerte et le

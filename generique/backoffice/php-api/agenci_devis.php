@@ -19,6 +19,8 @@ function wsm_ai_devis_pret(PDO $pdo): void {
     foreach (['wsm_ai_clients', 'wsm_ai_devis_regles', 'wsm_ai_devis'] as $t) {
         if (!wsm_table_exists($pdo, $t)) { wsm_apply_schema($pdo); break; }
     }
+    // Base d'avant les règles gardées : la colonne ; un devis sans elle les prend à sa première lecture (wsm_ai_devis_habiller).
+    wsm_ensure_columns($pdo, 'wsm_ai_devis', ['regles_json' => ['MEDIUMTEXT NULL', 'TEXT NULL']]);
     $fait[$k] = true;
 }
 
@@ -150,7 +152,9 @@ function wsm_ai_devis_controle_texte(array $c): string {
         case 'prix_ok': return wsm_ai_t('prix à jour');
         case 'tva_manquante': return wsm_ai_t('TVA manquante pour %s', $a0);
         case 'tva_ok': return wsm_ai_t('TVA renseignée');
-        case 'remise_accord': return wsm_ai_t('remise de %s %% : accord de %s requis', $a0, (string) ($a[1] ?? ''));
+        case 'remise_accord':
+            $qui = trim((string) ($a[1] ?? ''));
+            return $qui !== '' ? wsm_ai_t('remise de %s %% : accord de %s requis', $a0, $qui) : wsm_ai_t('remise de %s %% : accord d\'un administrateur requis', $a0);
         case 'remise_ok': return wsm_ai_t('remise dans les règles');
         case 'mentions_manquantes':
             return wsm_ai_t('mentions de l\'entreprise à compléter (%s)', implode(', ', array_map('wsm_ai_devis_mention_texte', array_map('trim', explode(',', $a0)))));
@@ -201,14 +205,35 @@ function wsm_ai_devis_habiller(PDO $pdo, array $r): array {
         'total_ht_cents' => (int) $r['total_ht_cents'], 'created_at' => (string) $r['created_at'], 'updated_at' => (string) $r['updated_at'],
         'updated_by' => (string) $r['updated_by'],
     ];
+    // Le paiement par défaut écrit en toutes lettres par une base d'avant : le défaut, traduit au rendu.
+    if (($d['conditions']['paiement'] ?? null) === WSM_AI_DEVIS_PAIEMENT_DEFAUT) $d['conditions']['paiement'] = '';
+    // Les règles de son calcul, gardées. Un devis d'avant qui n'en a pas prend celles du moment, une fois, et les garde.
+    $gardees = wsm_ai_devis_json($r['regles_json'] ?? '');
+    if (!$gardees) {
+        $gardees = wsm_ai_devis_regles($pdo, $fid);
+        $pdo->prepare("UPDATE wsm_ai_devis SET regles_json = ? WHERE firma_id = ? AND id = ? AND (regles_json IS NULL OR regles_json = '')")
+            ->execute([wsm_ai_devis_regles_json($gardees), $fid, $d['id']]);
+    }
+    $d['regles'] = wsm_ai_devis_regles_normaliser($gardees);
     $d['etat'] = wsm_ai_devis_etat($d, date('Y-m-d'));
     return $d;
 }
 
-/** Calcul et contrôles d'un devis décodé (sans écriture). */
+/** Les règles gardées avec un devis, en JSON. */
+function wsm_ai_devis_regles_json(array $regles): string {
+    return json_encode(wsm_ai_devis_regles_normaliser($regles), JSON_UNESCAPED_UNICODE);
+}
+
+/** Ce qu'un enregistrement peut changer d'un devis, pour savoir s'il a changé quelque chose. */
+function wsm_ai_devis_empreinte(array $d): string {
+    $k = ['client_id', 'client', 'magasin_id', 'titre', 'demande', 'intro', 'conditions', 'lignes', 'recurrence', 'livraisons_mois', 'livraison', 'remise_pct', 'langue'];
+    return json_encode(array_intersect_key($d, array_flip($k)), JSON_UNESCAPED_UNICODE);
+}
+
+/** Calcul et contrôles d'un devis décodé (sans écriture), avec les règles gardées par le devis. */
 function wsm_ai_devis_evaluer(PDO $pdo, array $d, ?array $regles = null): array {
     $fid = (int) $d['firma_id'];
-    $regles ??= wsm_ai_devis_regles($pdo, $fid);
+    $regles ??= $d['regles'] ?? wsm_ai_devis_regles($pdo, $fid);
     $calc = wsm_ai_devis_calculer($d['lignes'], $regles, ['recurrence' => $d['recurrence'], 'livraisons_mois' => $d['livraisons_mois'], 'remise_pct' => $d['remise_pct'], 'livraison' => $d['livraison']]);
     $tarif = (string) ($d['client']['tarif'] ?? 'public');
     $produits = null;
@@ -310,7 +335,7 @@ function wsm_ai_devis_creer(PDO $pdo, array $firma, array $membre, array $e): ar
             'marque_id' => (int) ($firma['marque_id'] ?? 0), 'magasin_id' => (int) ($client['magasin_id'] ?? 0),
             'client_id' => (int) ($client['id'] ?? 0), 'client_json' => json_encode($client ? wsm_ai_devis_client_copie($client) : new stdClass(), JSON_UNESCAPED_UNICODE),
             'titre' => wsm_ai_devis_texte($e['titre'] ?? '', 200), 'demande' => wsm_ai_devis_texte($e['demande'] ?? '', 5000), 'intro' => wsm_ai_devis_texte($e['intro'] ?? '', 5000),
-            'conditions_json' => json_encode($cond, JSON_UNESCAPED_UNICODE), 'lignes_json' => '[]', 'langue' => $langue, 'statut' => 'brouillon',
+            'conditions_json' => json_encode($cond, JSON_UNESCAPED_UNICODE), 'lignes_json' => '[]', 'regles_json' => wsm_ai_devis_regles_json($regles), 'langue' => $langue, 'statut' => 'brouillon',
             'valide_jusqu' => date('Y-m-d', strtotime('+' . (int) $regles['validite_jours'] . ' days')),
             'created_at' => $now, 'updated_at' => $now, 'updated_by' => (string) $membre['email'],
         ]);
@@ -331,7 +356,9 @@ function wsm_ai_devis_entier($v): ?int {
 }
 
 /**
- * Modifie un devis. Valide tout avant d'écrire : un refus ne change rien.
+ * Modifie un devis. Valide tout avant d'écrire : un refus ne change rien. Un devis enregistré
+ * se chiffre avec les règles du moment, qu'il garde ; un devis « Prêt » modifié repasse brouillon,
+ * mais un enregistrement qui ne change rien le laisse « Prêt », tel quel.
  * Champs : client_id, magasin_id, titre, demande, intro, langue, conditions, recurrence, livraisons_mois,
  * livraison, lignes, retirer, ajouter, remise_pct.
  * @return array{0: bool, 1: string}
@@ -345,6 +372,7 @@ function wsm_ai_devis_maj(PDO $pdo, array $firma, array $membre, int $id, array 
     if (!$row) return [false, wsm_ai_t('Devis introuvable.')];
     $d = wsm_ai_devis_habiller($pdo, $row);
     if (in_array($d['statut'], ['envoye', 'accepte', 'refuse'], true)) return [false, wsm_ai_t('Ce devis est envoyé : il ne se modifie plus.')];
+    $empreinte = wsm_ai_devis_empreinte($d);
     $regles = wsm_ai_devis_regles($pdo, $fid);
     $etaitBrouillon = $d['statut'] === 'brouillon';
 
@@ -391,12 +419,14 @@ function wsm_ai_devis_maj(PDO $pdo, array $firma, array $membre, int $id, array 
         if (!in_array((string) $e['langue'], WSM_AI_DEVIS_LANGUES, true)) return [false, wsm_ai_t('Langue inconnue.')];
         $d['langue'] = (string) $e['langue'];
     }
+    $jours = null;   // la validité recomptée d'aujourd'hui, si le devis s'enregistre
     if (is_array($e['conditions'] ?? null)) {
         foreach (['validite' => 10, 'paiement' => 160, 'debut' => 160, 'livraison_txt' => 400, 'prix_fermes' => 10, 'modification' => 400] as $k => $n) {
             if (array_key_exists($k, $e['conditions'])) $d['conditions'][$k] = wsm_ai_devis_texte($e['conditions'][$k], $n);
         }
+        if (($d['conditions']['paiement'] ?? null) === WSM_AI_DEVIS_PAIEMENT_DEFAUT) $d['conditions']['paiement'] = '';
         $j = wsm_ai_devis_entier($e['conditions']['validite'] ?? null);
-        if ($j !== null && $j >= 1 && $j <= 365) $d['valide_jusqu'] = date('Y-m-d', strtotime("+$j days"));
+        if ($j !== null && $j >= 1 && $j <= 365) $jours = $j;
     }
 
     // La récurrence, les livraisons.
@@ -466,16 +496,24 @@ function wsm_ai_devis_maj(PDO $pdo, array $firma, array $membre, int $id, array 
         if ($r === null || $r < 0) return [false, wsm_ai_t('La remise ne peut pas être négative.')];
         $d['remise_pct'] = $r;
     }
+    // « Prêt » et rien de changé : rien ne s'écrit, il reste « Prêt » avec ses règles et sa validité.
+    if ($d['statut'] === 'pret' && wsm_ai_devis_empreinte($d) === $empreinte) return [true, wsm_ai_t('Devis enregistré.')];
+    if ($jours !== null) $d['valide_jusqu'] = date('Y-m-d', strtotime("+$jours days"));
     $calc = wsm_ai_devis_calculer($d['lignes'], $regles, ['recurrence' => $d['recurrence'], 'livraisons_mois' => $d['livraisons_mois'], 'remise_pct' => $d['remise_pct'], 'livraison' => $d['livraison']]);
     if ($d['remise_pct'] > (int) $calc['plafonds']['avec_accord']) return [false, wsm_ai_t('La remise dépasse le plafond de %d %% (accord compris).', (int) $calc['plafonds']['avec_accord'])];
 
     $statut = $d['statut'] === 'pret' ? 'brouillon' : $d['statut'];
-    $pdo->prepare("UPDATE wsm_ai_devis SET client_id=?, client_json=?, magasin_id=?, titre=?, demande=?, intro=?, conditions_json=?, lignes_json=?, recurrence=?, livraisons_mois=?, livraison=?, remise_pct=?, langue=?, statut=?, valide_jusqu=?, total_ht_cents=?, updated_at=?, updated_by=? WHERE firma_id=? AND id=?")
+    $pdo->prepare("UPDATE wsm_ai_devis SET client_id=?, client_json=?, magasin_id=?, titre=?, demande=?, intro=?, conditions_json=?, lignes_json=?, regles_json=?, recurrence=?, livraisons_mois=?, livraison=?, remise_pct=?, langue=?, statut=?, valide_jusqu=?, total_ht_cents=?, updated_at=?, updated_by=? WHERE firma_id=? AND id=?")
         ->execute([$d['client_id'], json_encode($d['client'] ?: new stdClass(), JSON_UNESCAPED_UNICODE), $d['magasin_id'], $d['titre'], $d['demande'], $d['intro'],
-                   json_encode($d['conditions'], JSON_UNESCAPED_UNICODE), json_encode($d['lignes'], JSON_UNESCAPED_UNICODE), $d['recurrence'], $d['livraisons_mois'],
+                   json_encode($d['conditions'], JSON_UNESCAPED_UNICODE), json_encode($d['lignes'], JSON_UNESCAPED_UNICODE), wsm_ai_devis_regles_json($regles), $d['recurrence'], $d['livraisons_mois'],
                    $d['livraison'] ? 1 : 0, $d['remise_pct'], $d['langue'], $statut, $d['valide_jusqu'] !== '' ? $d['valide_jusqu'] : null, (int) $calc['ht'],
                    wsm_ai_maintenant(), (string) $membre['email'], $fid, $id]);
     return [true, wsm_ai_t('Devis enregistré.')];
+}
+
+/** Les états où un devis peut passer depuis $statut (l'atelier n'offre que ceux-là). @return list<string> */
+function wsm_ai_devis_passages(string $statut): array {
+    return ['brouillon' => ['pret'], 'pret' => ['brouillon', 'envoye'], 'envoye' => ['accepte', 'refuse']][$statut] ?? [];
 }
 
 /**
@@ -487,8 +525,7 @@ function wsm_ai_devis_statut(PDO $pdo, array $firma, array $membre, int $id, str
     $fid = (int) $firma['id'];
     $d = wsm_ai_devis_un($pdo, $fid, $id);
     if ($d === null) return [false, wsm_ai_t('Devis introuvable.')];
-    $permis = ['brouillon' => ['pret'], 'pret' => ['brouillon', 'envoye'], 'envoye' => ['accepte', 'refuse']];
-    if (!in_array($statut, $permis[$d['statut']] ?? [], true)) return [false, wsm_ai_t('Ce changement d\'état n\'est pas possible.')];
+    if (!in_array($statut, wsm_ai_devis_passages($d['statut']), true)) return [false, wsm_ai_t('Ce changement d\'état n\'est pas possible.')];
     if ($statut === 'pret') {
         $alertes = array_values(array_filter($d['controles'], fn($c) => $c['niveau'] === 'alerte'));
         if ($alertes) return [false, wsm_ai_t('Corrigez d\'abord : %s.', implode(' ; ', array_map('wsm_ai_devis_controle_texte', $alertes)))];

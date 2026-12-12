@@ -36,6 +36,9 @@
 .sig { width: 50%; border: .2cqw dashed color-mix(in srgb, var(--en) 35%, #fff); border-radius: 1.2cqw; padding: 1.6cqw 2cqw; font-size: 1.65cqw; min-height: 14cqw; box-sizing: border-box; }
 .sig b { display: block; font-size: 1.9cqw; color: var(--v); }
 .sig small { color: color-mix(in srgb, var(--en) 70%, #fff); }
+/* Un brouillon : marqué en tête, sans case de signature ; le pied reste en bas. Les couleurs s'impriment. */
+.dv-projet { margin: 0 0 3cqw; padding: 1.2cqw 2cqw; border: .2cqw solid #E8A400; border-radius: 1cqw; background: #FFF6DC; color: #7A4F00; font-size: 1.7cqw; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.dv-fin { flex: 1 0 0; }
 .dv-pied { margin-top: 2.6cqw; padding-top: 1.4cqw; border-top: .15cqw solid color-mix(in srgb, var(--v) 16%, #fff); font-size: 1.45cqw; color: color-mix(in srgb, var(--en) 70%, #fff); text-align: center; break-inside: avoid; }
 
 /* ==== L'atelier des devis (écrans devis, devis-atelier, devis-regles) ====================

@@ -2340,6 +2340,7 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_devis` (
   `intro`           MEDIUMTEXT NULL,
   `conditions_json` MEDIUMTEXT NULL,
   `lignes_json`     MEDIUMTEXT NULL,
+  `regles_json`     MEDIUMTEXT NULL,   -- les règles de son calcul, gardées : un devis ne se rechiffre pas quand les règles changent
   `recurrence`      VARCHAR(12)  NOT NULL DEFAULT 'une_fois',
   `livraisons_mois` TINYINT UNSIGNED NOT NULL DEFAULT 1,
   `livraison`       TINYINT(1)   NOT NULL DEFAULT 0,

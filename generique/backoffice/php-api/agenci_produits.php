@@ -67,7 +67,7 @@ function wsm_ai_produits_entete(string $h): string {
 
 /** Un prix en euros (« 1,20 », « 1.2 », « 3 € ») vers des centimes ; null s'il n'est pas lisible. */
 function wsm_ai_produits_prix(string $v): ?int {
-    $v = str_replace([' ', "\u{00A0}", '€'], '', trim($v));
+    $v = str_replace([' ', "\u{00A0}", "\u{202F}", '€'], '', trim($v));
     if ($v === '') return 0;
     if (!preg_match('/^(\d{1,6})(?:[.,](\d{1,2}))?$/', $v, $m)) return null;
     return (int) $m[1] * 100 + (int) str_pad($m[2] ?? '0', 2, '0');
@@ -151,7 +151,8 @@ function wsm_ai_produits_importer_csv(PDO $pdo, int $firmaId, string $csv, strin
                     else $p['prix_cents'] = $c;
                     break;
                 case 'prix_pro':
-                    if ($x === '') { $p['prix_pro_cents'] = null; break; }
+                    // Vide, ou seulement « € » et des espaces (insécable, fine) : pas de prix pro, jamais 0 €.
+                    if (str_replace([' ', "\u{00A0}", "\u{202F}", '€'], '', $x) === '') { $p['prix_pro_cents'] = null; break; }
                     $c = wsm_ai_produits_prix($x);
                     if ($c === null) $err[] = wsm_ai_t('prix pro illisible « %s »', mb_substr($x, 0, 20));
                     else $p['prix_pro_cents'] = $c;

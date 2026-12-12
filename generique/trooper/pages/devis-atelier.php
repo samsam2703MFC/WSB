@@ -183,7 +183,8 @@ elseif ($e === 2):
     $camion = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg>';
     $feuille = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/></svg>';
     $pl = $calc['plafonds'];
-    $accord = wsm_ai_devis_accord_nom($pdo, $fid, $regles);
+    $rq = $devis['regles'];   // les règles gardées par le devis : celles de son calcul
+    $accord = wsm_ai_devis_accord_nom($pdo, $fid, $rq);
 ?>
 <div class="colonnes"><div>
 <section class="carte">
@@ -218,7 +219,7 @@ elseif ($e === 2):
   <?php endforeach; ?>
   <?php if ($calc['livraison'] !== null): $lv = $calc['livraison']; ?>
     <li class="livr"><span class="ph"><?= $camion ?></span>
-      <span class="nom"><b><?= e(t('Livraison')) ?></b><small><?= e(t('Offerte dès %s HT', tr_dv_montant((int) $regles['livraison']['offerte_des_cents']))) ?></small></span>
+      <span class="nom"><b><?= e(t('Livraison')) ?></b><small><?= e(t('Offerte dès %s HT', tr_dv_montant((int) $rq['livraison']['offerte_des_cents']))) ?></small></span>
       <span class="qte">1</span><span class="prix"><?= e($lv['offerte'] ? t('offerte') : tr_dv_montant((int) $lv['frais_cents'])) ?></span>
       <span class="tva"><?= e(tr_dv_taux((int) $lv['tva_bp'])) ?></span><span class="tot"><?= e(tr_dv_montant((int) $lv['frais_cents'])) ?></span></li>
   <?php endif; ?>
@@ -247,7 +248,7 @@ elseif ($e === 2):
 <section class="carte"><h2><?= e(t('Livraison et remise')) ?></h2>
   <div class="lignes-opt" style="margin-top:0">
     <div><span class="lab"><?= e(t('Livraisons')) ?></span><input type="number" name="livraisons_mois" form="dv-lignes" value="<?= (int) $devis['livraisons_mois'] ?>" min="1" max="<?= WSM_AI_DEVIS_LIVRAISONS_MAX ?>" class="dv-q" aria-label="<?= e(t('Livraisons par mois')) ?>"<?= $dis ?>> <span><?= e(t('par mois, quand le devis se répète à chaque livraison')) ?></span></div>
-    <div><span class="lab"><?= e(t('Livraison')) ?></span><label class="coche"><input type="checkbox" name="livraison" value="1" form="dv-lignes"<?= $devis['livraison'] ? ' checked' : '' ?><?= $dis ?>> <?= e(t('Compter la livraison : offerte dès %s HT, sinon %s HT', tr_dv_montant((int) $regles['livraison']['offerte_des_cents']), tr_dv_montant((int) $regles['livraison']['frais_cents']))) ?></label></div>
+    <div><span class="lab"><?= e(t('Livraison')) ?></span><label class="coche"><input type="checkbox" name="livraison" value="1" form="dv-lignes"<?= $devis['livraison'] ? ' checked' : '' ?><?= $dis ?>> <?= e(t('Compter la livraison : offerte dès %s HT, sinon %s HT', tr_dv_montant((int) $rq['livraison']['offerte_des_cents']), tr_dv_montant((int) $rq['livraison']['frais_cents']))) ?></label></div>
     <div><span class="lab"><?= e(t('Remise')) ?></span><input type="number" name="remise_pct" form="dv-lignes" value="<?= (int) $devis['remise_pct'] ?>" min="0" max="<?= (int) $pl['avec_accord'] ?>" class="dv-q" aria-label="<?= e(t('Remise en %')) ?>"<?= $dis ?>> <span>%</span>
       <small class="doux"><?= e((int) $pl['avec_accord'] > 0 ? t('Plafond : %s sans accord, %s avec l\'accord de %s.', tr_dv_taux((int) $pl['sans_accord'] * 100), tr_dv_taux((int) $pl['avec_accord'] * 100), $accord !== '' ? $accord : t('un administrateur')) : t('Vos règles ne prévoient pas de remise.')) ?></small></div>
   </div></section>
@@ -268,7 +269,7 @@ elseif ($e === 3):
 <div class="colonnes"><div>
 <section class="carte"><h2><?= e(t('Les conditions')) ?></h2><div class="champs-cat deux">
   <?= $champ('validite', t('Validité, en jours'), (string) ($cd['validite'] ?? ''), 'number', ' min="1" max="365"') ?>
-  <?= $champ('paiement', t('Paiement'), (string) ($cd['paiement'] ?? ''), 'text', ' maxlength="160"') ?>
+  <?= $champ('paiement', t('Paiement'), (string) ($cd['paiement'] ?? ''), 'text', ' placeholder="' . e(wsm_ai_dans_langue($rendu['lang'], fn() => t('30 jours fin de mois'))) . '" maxlength="160"') ?>
   <?= $champ('debut', t('Début des livraisons'), (string) ($cd['debut'] ?? ''), 'text', ' maxlength="160"') ?>
   <?= $champ('livraison_txt', t('Heure de livraison'), (string) ($cd['livraison_txt'] ?? ''), 'text', ' maxlength="400"') ?>
   <?= $champ('prix_fermes', t('Prix fermes, en mois'), (string) ($cd['prix_fermes'] ?? ''), 'number', ' min="0" max="120"') ?>
@@ -297,6 +298,9 @@ elseif ($e === 3):
 else: // 4
     $noms = tr_dv_statuts_noms();
     $imprimer = tr_url('devis-imprimer', ['id' => $id]);
+    // Seuls les passages permis depuis l'état du devis (wsm_ai_devis_passages), l'état lui-même en texte.
+    $passages = $valider ? wsm_ai_devis_passages($devis['statut']) : [];
+    $actions = ['pret' => t('Passer en Prêt'), 'brouillon' => t('Repasser en brouillon'), 'envoye' => t('Marquer envoyé'), 'accepte' => $noms['accepte'], 'refuse' => $noms['refuse']];
 ?>
 <div class="colonnes"><div>
 <section class="carte"><div class="entete-carte"><h2><?= e(t('Le devis')) ?></h2><span class="doux petit"><?= e(t('A4, dans votre charte')) ?></span></div>
@@ -305,10 +309,11 @@ else: // 4
   <section class="carte"><h2><?= e(t('Les contrôles')) ?></h2><?= tr_dv_controles_html($devis['controles']) ?>
     <p class="doux petit" style="margin-top:10px"><?= e(t('Une alerte empêche de passer le devis « Prêt » : elle se corrige d\'abord.')) ?></p></section>
   <section class="carte petit"><h2><?= e(t('État')) ?></h2>
-    <?php if ($valider): ?>
-    <form method="post" class="seg"><?= tr_csrf_field() ?>
-      <?php foreach (['brouillon', 'pret', 'envoye', 'accepte', 'refuse'] as $k): ?><button type="submit" name="statut" value="<?= e($k) ?>"<?= $devis['statut'] === $k ? ' aria-current="true" disabled' : '' ?>><?= e($noms[$k]) ?></button><?php endforeach; ?></form>
-    <?php else: ?><p><b class="<?= e(tr_dv_etat_classe($devis['etat'])) ?>"><?= e($noms[$devis['etat']] ?? '') ?></b></p><?php endif; ?>
+    <p><b class="<?= e(tr_dv_etat_classe($devis['etat'])) ?>"><?= e($noms[$devis['etat']] ?? '') ?></b></p>
+    <?php if ($passages): ?>
+    <form method="post" class="pile" style="margin-top:10px"><?= tr_csrf_field() ?>
+      <?php foreach ($passages as $k): ?><button class="btn" type="submit" name="statut" value="<?= e($k) ?>"><?= e($actions[$k]) ?></button><?php endforeach; ?></form>
+    <?php endif; ?>
     <p class="doux" style="margin-top:8px"><?= e($valider ? t('Brouillon, puis Prêt quand les contrôles sont bons, puis Envoyé ; le client l\'accepte ou le refuse.') : t('L\'état se change par une personne qui valide les devis.')) ?></p></section>
   <section class="carte"><h2><?= e(t('Imprimer')) ?></h2><div class="pile">
     <a class="btn primaire" href="<?= e($imprimer) ?>" target="_blank" rel="noopener"><?= e(t('Imprimer ou enregistrer en PDF')) ?></a></div>
