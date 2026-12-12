@@ -58,10 +58,20 @@ function tr_cat_onglets(PDO $pdo, array $ctx, string $ici): string {
     $o = $poste ? ['accueil' => [t('Accueil'), tr_url('agent', ['id' => (int) $poste['id']])]] : [];
     $o['catalogues'] = [t('Imprimés et catalogues'), tr_url('catalogues')];
     $o['devis'] = [t('Devis'), tr_url('devis')];
+    // Bureaux (12/12/2026) : seulement quand la marque est reliée au cockpit du réseau ; le nombre de choses à faire en badge
+    // (leads à relier et demandes à traiter des magasins que ce client exploite, siège compris : wsm_ai_bureaux_a_faire).
+    $nbBx = 0;
+    if (wsm_ai_bureaux_connexion($pdo, $ctx['firma'])) {
+        $o['bureaux'] = [t('Bureaux'), tr_url('bureaux')];
+        if ($ctx['membre'] && wsm_ai_cat_peut($pdo, $ctx['firma'], $ctx['membre'])) $nbBx = wsm_ai_bureaux_a_faire($pdo, $ctx['firma']);
+    }
     if ($poste) $o['historique'] = [t('Historique'), tr_url('taches', ['agent' => (int) $poste['id']])];
     $h = '<nav class="ac-onglets" aria-label="' . e(t('Assistant commercial')) . '">';
-    foreach ($o as $k => [$l, $u]) $h .= '<a href="' . e($u) . '"' . ($k === $ici ? ' aria-current="page"' : '') . '>' . e($l) . '</a>';
-    return $h . '</nav>';
+    foreach ($o as $k => [$l, $u]) $h .= '<a href="' . e($u) . '"' . ($k === $ici ? ' aria-current="page"' : '') . '>' . e($l)
+        . ($k === 'bureaux' && $nbBx > 0 ? ' <span class="pastille">' . $nbBx . '</span>' : '') . '</a>';
+    // Sur un petit écran la barre défile : l'onglet courant reste en vue (comme la maquette).
+    return $h . '</nav><script>(function(){var o=document.currentScript.previousElementSibling,i=o&&o.querySelector("[aria-current]");'
+         . 'if(i&&o.scrollWidth>o.clientWidth)o.scrollLeft=Math.max(0,i.offsetLeft-o.offsetLeft-(o.clientWidth-i.offsetWidth)/2);})();</script>';
 }
 
 /** L'avancement : « Étape n sur 6 », la barre et les 6 étapes (des liens quand le catalogue existe). */

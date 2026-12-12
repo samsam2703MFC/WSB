@@ -1788,6 +1788,7 @@ CREATE TABLE IF NOT EXISTS wsm_ai_magasins (
   horaires     TEXT NOT NULL DEFAULT '',
   code_externe TEXT NOT NULL DEFAULT '',
   signature    TEXT NOT NULL DEFAULT '',
+  cockpit_shop TEXT NOT NULL DEFAULT '',
   created_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -1983,3 +1984,42 @@ CREATE TABLE IF NOT EXISTS wsm_ai_devis (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_wsm_ai_devis_numero ON wsm_ai_devis (firma_id, numero);
 CREATE INDEX IF NOT EXISTS ix_wsm_ai_devis_firma ON wsm_ai_devis (firma_id, id);
+-- Les bureaux (12/12/2026) : la connexion « Cockpit du réseau », une par marque, jeton chiffré.
+CREATE TABLE IF NOT EXISTS wsm_ai_bureaux_cockpit (
+  marque_id     INTEGER PRIMARY KEY,
+  base_url      TEXT NOT NULL DEFAULT '',
+  secret        TEXT NOT NULL DEFAULT '',   -- chiffré (wsm_ai_chiffrer), jamais réaffiché
+  secret_fin    TEXT NOT NULL DEFAULT '',   -- ses 4 dernières lettres
+  statut        TEXT NOT NULL DEFAULT 'a_tester',
+  lu_at         TEXT NULL,
+  lu_msg        TEXT NOT NULL DEFAULT '',
+  prochain_at   TEXT NULL,
+  lectures_json TEXT NULL,   -- les 3 dernières lectures : [{at, ok, n, msg}]
+  membre_id     INTEGER NOT NULL DEFAULT 0,
+  updated_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+-- Les bureaux (12/12/2026) : la liste légère du cockpit (aucune coordonnée de contact n'est rangée).
+CREATE TABLE IF NOT EXISTS wsm_ai_bureaux (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  marque_id       INTEGER NOT NULL,
+  source          TEXT NOT NULL DEFAULT 'meta',   -- meta, questionnaire
+  ext_id          TEXT NOT NULL DEFAULT '',
+  shop            TEXT NOT NULL DEFAULT '',
+  magasin_cockpit TEXT NOT NULL DEFAULT '',
+  entreprise      TEXT NOT NULL DEFAULT '',
+  cp              TEXT NOT NULL DEFAULT '',
+  etat            TEXT NOT NULL DEFAULT '',
+  motif           TEXT NOT NULL DEFAULT '',
+  statut          TEXT NOT NULL DEFAULT '',
+  recu_at         TEXT NULL,
+  envoye_at       TEXT NULL,
+  vu_at           TEXT NULL,
+  contacte_at     TEXT NULL,
+  connecte_at     TEXT NULL,
+  traite_at       TEXT NULL,
+  retard_at       TEXT NULL,
+  lien            TEXT NOT NULL DEFAULT '',
+  lu_at           TEXT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_wsm_ai_bureaux ON wsm_ai_bureaux (marque_id, source, ext_id);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_bureaux_shop ON wsm_ai_bureaux (marque_id, shop);

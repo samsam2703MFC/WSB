@@ -12,6 +12,108 @@ $f = $ctx['firma']; $m = $ctx['membre'];
 tr_exiger($ctx, 'admin');
 if (!$ctx['support']) wsm_ai_onboarding_marquer($pdo, (int) $f['id'], 4);
 
+// ---- Le cockpit du réseau (bureaux, 12/12/2026), écran bx-connexion : ?p=connexions&bureaux=1 ----------------
+// Réglé par le siège de la marque, administrateur. Le jeton n'est jamais réaffiché : ses 4 dernières lettres seulement.
+// Les magasins du cockpit (id et nom, rien de secret) sont gardés en session après un test, pour la correspondance.
+[$bxMarque, $bxRefus] = wsm_ai_bureaux_reglage_droit($pdo, $f, $m);
+$bxEtats = ['ok' => [t('Reliée'), 'ok'], 'a_tester' => [t('À tester'), 'warn'], 'erreur' => [t('En erreur'), 'err']];
+if (isset($_GET['bureaux'])) {
+    if (!$bxMarque) tr_aller('connexions', [], $bxRefus, 'err');
+    require_once __DIR__ . '/../bureaux_atelier.php';
+    $bxMid = (int) $bxMarque['id'];
+    $bxTester = function () use ($pdo, $f, $m, $bxMid): array {
+        [$ok, $msg, $mc] = wsm_ai_bureaux_tester($pdo, $f, $m);
+        if ($ok) $_SESSION['tr_bx_mc'][$bxMid] = array_slice($mc, 0, 500);
+        return [$ok, $msg];
+    };
+    if (tr_post()) {
+        if (isset($_POST['bx_tester'])) {
+            [$ok, $msg] = $bxTester();
+            tr_aller('connexions', ['bureaux' => 1], $msg, $ok ? 'ok' : 'err');
+        }
+        if (isset($_POST['bx_enregistrer'])) {
+            // « Remplacer le jeton » sans jeton, à la même adresse : rien à remplacer, et pas de succès annoncé.
+            $bxAvant = wsm_ai_bureaux_connexion($pdo, $f);
+            if ($bxAvant && trim(tr_champ('jeton')) === '' && rtrim(trim(tr_champ('base_url')), '/') === (string) $bxAvant['base_url']) {
+                tr_aller('connexions', ['bureaux' => 1], t('Saisissez le nouveau jeton.'), 'err');
+            }
+            [$ok, $msg] = wsm_ai_bureaux_connexion_enregistrer($pdo, $f, $m, tr_champ('base_url'), tr_champ('jeton'));
+            if (!$ok) tr_aller('connexions', ['bureaux' => 1], $msg, 'err');
+            [$tok, $tmsg] = $bxTester();
+            tr_aller('connexions', ['bureaux' => 1], $msg . ' ' . t("Test\u{A0}: %s", $tmsg), $tok ? 'ok' : 'err');
+        }
+        if (isset($_POST['bx_magasins'])) {
+            $map = [];
+            foreach ((array) ($_POST['shop'] ?? []) as $k => $v) $map[(int) $k] = is_string($v) ? $v : '';
+            [$ok, $msg] = wsm_ai_bureaux_correspondance_enregistrer($pdo, $f, $m, $map);
+            tr_aller('connexions', ['bureaux' => 1], $msg, $ok ? 'ok' : 'err');
+        }
+    }
+    $bxCx = wsm_ai_bureaux_connexion($pdo, $f);
+    $bxMc = $_SESSION['tr_bx_mc'][$bxMid] ?? [];
+    $bxNomsCockpit = [];
+    foreach ($bxMc as $s) $bxNomsCockpit[(string) $s['id']] = (string) $s['nom'];
+    // Sans test dans cette session : le nom du magasin du cockpit vient des demandes relues.
+    foreach (wsm_ai_bureaux_lignes($pdo, $bxMid) as $r) if ((string) $r['shop'] !== '' && (string) $r['magasin_cockpit'] !== '') $bxNomsCockpit[(string) $r['shop']] ??= (string) $r['magasin_cockpit'];
+    $bxMagasins = wsm_ai_magasins($pdo, $f);
+    $bxLect = json_decode((string) ($bxCx['lectures_json'] ?? ''), true);
+    $bxLect = is_array($bxLect) ? array_reverse(array_filter($bxLect, 'is_array')) : [];
+    tr_head(t('Connexions'), $ctx, 'connexions', ['css' => ['bureaux.css']]);
+?>
+<p class="fil"><a href="<?= e(tr_url('connexions')) ?>"><?= e(t('Connexions')) ?></a> › <?= e(t('Cockpit du réseau')) ?></p>
+<h1><?= e(t('Connexions')) ?></h1>
+<p class="intro"><?= e(t("Le cockpit du réseau\u{A0}: Trooper y lit les demandes de bureau toutes les 15 minutes et y relie les leads sans magasin.")) ?></p>
+<div class="colonnes"><div>
+<section class="carte"><div class="entete-carte"><h2><?= e(t('Cockpit du réseau')) ?></h2><?php if ($bxCx): [$l, $c] = $bxEtats[$bxCx['statut']] ?? [$bxCx['statut'], '']; echo tr_tag($l, $c); endif; ?></div>
+  <form method="post"><?= tr_csrf_field() ?><div class="champs-cat deux">
+    <label><?= e(t('Adresse de l\'API')) ?> <input type="url" name="base_url" required maxlength="300" placeholder="https://cockpit.exemple/api/cockpit" value="<?= e((string) ($bxCx['base_url'] ?? '')) ?>"></label>
+    <label><?= e(t('Jeton')) ?> <input type="password" name="jeton" autocomplete="new-password" spellcheck="false" maxlength="512" aria-describedby="bx-jt"
+      placeholder="<?= e($bxCx ? '••••' . $bxCx['secret_fin'] : t('Collez le jeton')) ?>"<?= $bxCx ? '' : ' required' ?>>
+      <small id="bx-jt" class="doux"><?= e($bxCx ? t('enregistré, chiffré, jamais réaffiché') : t('au moins %d caractères, chiffré, jamais réaffiché', WSM_AI_BUREAUX_JETON_MIN)) ?></small></label></div>
+    <div class="actions bx-act">
+    <?php // Tester appartient à son propre formulaire (form="bx-test") : Entrée dans le jeton enregistre, il ne teste pas. ?>
+    <?php if ($bxCx): ?><button class="btn" form="bx-test" name="bx_tester" value="1" type="submit"><?= e(t('Tester')) ?></button><button class="btn" name="bx_enregistrer" value="1" type="submit"><?= e(t('Remplacer le jeton')) ?></button>
+    <?php else: ?><button class="btn primaire" name="bx_enregistrer" value="1" type="submit"><?= e(t('Enregistrer et tester')) ?></button><?php endif; ?></div>
+    <?php if ($bxCx && (string) $bxCx['lu_msg'] !== '' && $bxCx['statut'] === 'erreur'): ?><p class="petit c-amb bx-mot"><?= e($bxCx['lu_msg']) ?></p><?php endif; ?>
+  </form><?php if ($bxCx): ?><form id="bx-test" method="post"><?= tr_csrf_field() ?></form><?php endif; ?></section>
+<?php if ($bxCx): ?>
+<section class="carte"><h2><?= e(t('Les magasins')) ?></h2>
+  <p class="doux petit"><?= e($bxMc ? t("Pour chaque magasin Trooper, son magasin dans le cockpit. Proposé par le nom\u{A0}; à vérifier.")
+                                      : t('Pour chaque magasin Trooper, son magasin dans le cockpit. Testez la connexion pour lister les magasins du cockpit.')) ?></p>
+  <?php if (!$bxMagasins): ?><p class="doux"><?= e(t('Aucun magasin pour l\'instant : ajoutez-les dans Magasins.')) ?></p>
+  <?php else: ?>
+  <form method="post"><?= tr_csrf_field() ?>
+  <table class="bx-t"><thead><tr><th><?= e(t('Magasin Trooper')) ?></th><th><?= e(t('Magasin du cockpit')) ?></th></tr></thead><tbody>
+  <?php foreach ($bxMagasins as $mg):
+      $actuel = (string) ($mg['cockpit_shop'] ?? '');
+      $choix = $actuel !== '' ? $actuel : wsm_ai_bureaux_suggestion_nom((string) $mg['nom'], $bxMc);
+      $opts = $bxNomsCockpit;
+      if ($actuel !== '' && !isset($opts[$actuel])) $opts[$actuel] = $actuel; ?>
+    <tr><td><?= e($mg['nom']) ?></td><td class="bx-sel"><select name="shop[<?= (int) $mg['id'] ?>]" aria-label="<?= e(t('Magasin du cockpit pour %s', $mg['nom'])) ?>">
+      <?php foreach ($opts as $sid => $snom): ?><option value="<?= e((string) $sid) ?>"<?= (string) $sid === $choix ? ' selected' : '' ?>><?= e($snom !== '' ? $snom : (string) $sid) ?></option><?php endforeach; ?>
+      <option value=""<?= $choix === '' ? ' selected' : '' ?>><?= e(t('Aucun')) ?></option></select></td></tr>
+  <?php endforeach; ?>
+  </tbody></table>
+  <div class="actions bx-act"><button class="btn primaire" name="bx_magasins" value="1" type="submit"><?= e(t('Enregistrer')) ?></button></div></form>
+  <?php endif; ?></section>
+<?php endif; ?>
+</div><aside>
+<section class="carte petit"><h2><?= e(t('Ce que le jeton ouvre')) ?></h2><ul class="verif">
+  <li><?= e(t('Lire les magasins du cockpit')) ?></li><li><?= e(t('Lire les leads et les demandes de bureau')) ?></li><li><?= e(t('Relier un lead à un magasin, rien d\'autre')) ?></li></ul></section>
+<section class="carte"><h2><?= e(t('Dernières lectures')) ?></h2>
+  <?php if (!$bxLect): ?><p class="doux petit"><?= e(t('Aucune lecture pour l\'instant.')) ?></p>
+  <?php else: ?><ul class="resume"><?php foreach ($bxLect as $x):
+      $d = tr_bx_dt((string) ($x['at'] ?? ''), $f);
+      $quand = $d ? ($d->format('Y-m-d') === (new DateTime('now', $d->getTimezone()))->format('Y-m-d') ? tr_bx_heure($d) : $d->format('j/n') . ' ' . tr_bx_heure($d)) : '';
+      $n = (int) ($x['n'] ?? 0);
+      $txt = empty($x['ok']) ? (string) ($x['msg'] ?? '') : (!empty($x['rel']) ? tn($n, '%d demande lue', '%d demandes lues') : tn($n, 'Test, %d magasin', 'Test, %d magasins')); ?>
+    <li><span><?= e($quand) ?></span><b class="<?= empty($x['ok']) ? 'c-amb' : 'c-ok' ?>"><?= e($txt) ?></b></li><?php endforeach; ?></ul><?php endif; ?></section>
+</aside></div>
+<?php
+    tr_foot();
+    return;
+}
+
 $conn = wsm_ai_connecteurs($pdo);
 $postes = wsm_ai_postes($pdo, (int) $f['id']);
 $id = (int) ($_GET['id'] ?? 0);
@@ -69,6 +171,14 @@ tr_head(t('Connexions'), $ctx, 'connexions');
   <?= e(t('Facultatif : sans API, vos agents travaillent sur vos documents et préparent des brouillons que vous envoyez.')) ?></p>
 
 <?php if (!$form): ?>
+<?php if ($bxMarque): $bxCx = wsm_ai_bureaux_connexion($pdo, $f); ?>
+<section class="carte">
+  <div class="entete-carte"><h2><?= e(t('Cockpit du réseau')) ?></h2><?php if ($bxCx): [$l, $c] = $bxEtats[$bxCx['statut']] ?? [$bxCx['statut'], '']; echo tr_tag($l, $c); endif; ?></div>
+  <p class="petit doux"><?= e(t("Le cockpit du réseau\u{A0}: Trooper y lit les demandes de bureau toutes les 15 minutes et y relie les leads sans magasin.")) ?></p>
+  <?php if ($bxCx): ?><p class="petit"><?= e($hote((string) $bxCx['base_url'])) ?> · <?= e(t('Jeton')) ?> <span class="mono"><?= e('••••' . $bxCx['secret_fin']) ?></span></p><?php endif; ?>
+  <p><a class="btn" href="<?= e(tr_url('connexions', ['bureaux' => 1])) ?>"><?= e($bxCx ? t('La connexion et les magasins') : t('Relier le cockpit')) ?></a></p>
+</section>
+<?php endif; ?>
 <section class="carte">
   <div class="entete-carte"><h2><?= e(t('Vos API')) ?></h2><a class="btn primaire" href="<?= e(tr_url('connexions', ['nouvelle' => 1])) ?>"><?= e(t('Ajouter une API')) ?></a></div>
   <?php if (!$apis): ?>

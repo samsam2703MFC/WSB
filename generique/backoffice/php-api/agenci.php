@@ -48,6 +48,7 @@ require_once __DIR__ . '/agenci_catalogues_regles.php';
 require_once __DIR__ . '/agenci_catalogues.php';
 require_once __DIR__ . '/agenci_devis_regles.php';
 require_once __DIR__ . '/agenci_devis.php';
+require_once __DIR__ . '/agenci_bureaux.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
@@ -230,6 +231,7 @@ function wsm_ai_pret(PDO $pdo): void {
     // Base d'avant les signatures des e-mails sortants : celle de la marque et celle de chaque magasin (NULL et '' se lisent pareil).
     wsm_ensure_columns($pdo, 'wsm_ai_marques', ['signature' => ['TEXT NULL', "TEXT NOT NULL DEFAULT ''"]]);
     wsm_ensure_columns($pdo, 'wsm_ai_magasins', ['signature' => ['TEXT NULL', "TEXT NOT NULL DEFAULT ''"]]);
+    wsm_ai_bureaux_pret($pdo);     // base d'avant les bureaux : la connexion au cockpit et la correspondance des magasins
     $fait[$k] = true;
 }
 
@@ -2245,7 +2247,7 @@ function wsm_ai_purger(PDO $pdo, int $firmaId, string $acteur, string $motif): a
 
 function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
     $now = $now ?? time();
-    $n = ['essais_expires' => 0, 'abonnements_expires' => 0, 'validations_expirees' => 0, 'purges' => 0, 'automatisations' => 0, 'rappels' => 0, 'taches_interrompues' => 0, 'envois_nettoyes' => 0, 'recharges_auto' => 0, 'recharges_reglees' => 0, 'alertes_solde' => 0, 'sms_envoyes' => 0];
+    $n = ['essais_expires' => 0, 'abonnements_expires' => 0, 'validations_expirees' => 0, 'purges' => 0, 'automatisations' => 0, 'rappels' => 0, 'taches_interrompues' => 0, 'envois_nettoyes' => 0, 'recharges_auto' => 0, 'recharges_reglees' => 0, 'alertes_solde' => 0, 'sms_envoyes' => 0, 'bureaux_lus' => 0];
     if (!wsm_ai_installe($pdo)) return $n;
     // Le même ajustement de schéma que les pages : sans lui, juste après un déploiement, les étapes qui lisent
     // les colonnes du solde lèveraient chaque minute jusqu'à la première page ouverte.
@@ -2347,6 +2349,8 @@ function wsm_ai_zegar(PDO $pdo, ?int $now = null): array {
     }
     // 6b. SMS du commercial en attente (validés la nuit, ou après une panne de SMSAPI) : la pompe, aux heures permises.
     try { $n['sms_envoyes'] = wsm_ai_smsc_pompe($pdo); } catch (Throwable $e) { error_log('[trooper] horloge, SMS : ' . $e->getMessage()); }
+    // 6c. Bureaux : la relève du cockpit du réseau, toutes les 15 minutes (une panne ne stoppe aucune autre étape).
+    try { $n['bureaux_lus'] = wsm_ai_bureaux_releve_due($pdo, $now); } catch (Throwable $e) { error_log('[trooper] horloge, bureaux : ' . $e->getMessage()); }
     // 7. Recharge automatique. D'abord la relecture des prélèvements restés en attente (sans dépendre du webhook),
     //    puis les entreprises éligibles, filtrées en SQL (option, abonnée, carte, hors démonstration, verrou de 24 h levé,
     //    solde disponible sous le seuil) : celles qui sont au-dessus de leur seuil ne prennent pas la place des autres.
