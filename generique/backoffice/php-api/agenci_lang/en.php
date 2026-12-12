@@ -2316,4 +2316,5 @@ The Trooper team',
     'à partir du mois' => 'from month',
     '€ HT' => '€ excl. VAT',
     '€ HT par mois' => '€ excl. VAT per month',
+    '%s : %s' => '%s: %s',
 ];

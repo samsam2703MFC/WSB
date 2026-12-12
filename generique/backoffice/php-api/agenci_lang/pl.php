@@ -2316,4 +2316,5 @@ Zespół Trooper',
     'à partir du mois' => 'od miesiąca',
     '€ HT' => '€ netto',
     '€ HT par mois' => '€ netto miesięcznie',
+    '%s : %s' => '%s: %s',
 ];

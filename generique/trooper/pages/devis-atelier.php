@@ -106,7 +106,9 @@ if ($e === 1):
     $c = $devis['client'] ?? [];
     $cidActuel = (int) ($devis['client_id'] ?? 0);
     $langue = (string) ($devis['langue'] ?? (in_array((string) ($f['langue'] ?? ''), ['fr', 'nl'], true) ? $f['langue'] : 'fr'));
-    $validite = $devis ? $devis['valide_jusqu'] : date('Y-m-d', strtotime('+' . (int) $regles['validite_jours'] . ' days'));
+    // Le nombre de jours du devis lui-même (étape 3) ; ceux des règles seulement pour un nouveau devis.
+    $jours = $devis ? (wsm_ai_devis_entier($devis['conditions']['validite'] ?? null) ?? (int) $regles['validite_jours']) : (int) $regles['validite_jours'];
+    $validite = $devis ? $devis['valide_jusqu'] : date('Y-m-d', strtotime('+' . $jours . ' days'));
     $magNom = '';
     foreach ($magasins as $mg) if ((int) $mg['id'] === (int) ($devis['magasin_id'] ?? 0)) $magNom = (string) $mg['nom'];
 ?>
@@ -149,7 +151,7 @@ if ($e === 1):
 <?php endif; ?>
 <section class="carte"><h2><?= e(t('Le devis')) ?></h2><ul class="resume">
   <?= $li(t('Numéro'), $devis ? $devis['numero'] : t('donné à l\'enregistrement'), $devis ? 'mono' : 'doux') ?>
-  <?= $li(t('Validité'), $validite !== '' ? t('%s, au %s', tn((int) $regles['validite_jours'], '%d jour', '%d jours'), tr_date($validite, $f)) : '') ?>
+  <?= $li(t('Validité'), $validite !== '' ? t('%s, au %s', tn($jours, '%d jour', '%d jours'), tr_date($validite, $f)) : '') ?>
 </ul>
   <div class="lignes-opt" style="margin-top:0">
     <div><span class="lab"><?= e(t('Livré par')) ?></span><select name="magasin_id" style="width:auto;max-width:100%"<?= $dis ?>><option value="0"><?= e(t('Aucun magasin')) ?></option>
@@ -251,7 +253,7 @@ elseif ($e === 2):
   </div></section>
 </div><aside>
   <section class="carte"><h2><?= e(t('Les totaux')) ?></h2><?= tr_dv_totaux_html($devis) ?></section>
-  <section class="carte"><h2><?= e(t('Le contrôle')) ?></h2><?= tr_dv_controles_html($devis['controles']) ?>
+  <section class="carte"><h2><?= e(t('Le contrôle')) ?></h2><?= tr_dv_verif_html($devis['controles']) ?>
     <p class="petit" style="margin-top:10px"><a href="<?= e(tr_url('devis-regles')) ?>"><?= e(t('Les règles des devis')) ?></a></p></section>
 </aside></div>
 <div class="actions"><?= $precedent(1) ?><?php if (!$fige): ?><button class="btn" type="submit" form="dv-lignes" name="action" value="rester"><?= e(t('Enregistrer')) ?></button><?php endif; ?><?= $continuer(3, t('Continuer : conditions et message'), 'dv-lignes') ?></div>

@@ -2316,4 +2316,5 @@ Het Trooper-team',
     'à partir du mois' => 'vanaf maand',
     '€ HT' => '€ excl. btw',
     '€ HT par mois' => '€ excl. btw per maand',
+    '%s : %s' => '%s: %s',
 ];

@@ -252,6 +252,7 @@ for ($e = 1; $e <= 4; $e++) {
 }
 $avant = count(wsm_ai_devis_un($pdo, $fid, $d1)['lignes']);
 $f2 = $http("?p=devis-atelier&id=$d1&e=2")['body'];
+ok('étape 2 : le contrôle en coches (ul.verif), comme la maquette', str_contains($f2, '<ul class="verif"><li') && !str_contains($f2, '<ul class="checks">'));
 $r = $http("?p=devis-atelier&id=$d1&e=2", ['_csrf' => $csrf($f2), 'ajouter_produit' => (string) $ids['B1'], 'qte' => '10']);
 ok('étape 2 : ajouter une ligne', $r['code'] === 303 && count(wsm_ai_devis_un($pdo, $fid, $d1)['lignes']) === $avant + 1, $r['code']);
 $r = $http("?p=devis-atelier&id=$d1&e=2", ['_csrf' => $csrf($f2), 'libre_libelle' => 'Mise en place', 'libre_qte' => '1', 'libre_prix' => '12,50', 'libre_tva' => '21 %']);
@@ -282,6 +283,7 @@ $r = $http("?p=devis-atelier&id=$d1&e=3", ['_csrf' => $csrf($f3), 'titre' => 'Pa
 $x = wsm_ai_devis_un($pdo, $fid, $d1);
 ok('étape 3 : conditions, introduction et titre', $r['code'] === 303 && $x['conditions']['paiement'] === 'À la livraison' && $x['conditions']['prix_fermes'] === '6' && $x['intro'] === 'Merci pour votre demande.' && $x['valide_jusqu'] === date('Y-m-d', strtotime('+15 days')), $x['conditions']);
 $f1 = $http("?p=devis-atelier&id=$d1&e=1")['body'];
+ok('étape 1 : la validité du devis (15 jours), pas celle des règles', str_contains($f1, '15 jours') && !str_contains($f1, '30 jours'));
 ok('étape 1 : le client et la demande', str_contains($f1, 'Brasserie Garnier') && str_contains($f1, 'name="demande"'));
 $r = $http("?p=devis-atelier&id=$d1&e=1", ['_csrf' => $csrf($f1), 'client_id' => (string) $cid, 'demande' => 'Pain pour la brasserie', 'langue' => 'fr', 'magasin_id' => '999999']);
 ok('étape 1 : magasin inconnu refusé', $r['code'] === 303 && wsm_ai_devis_un($pdo, $fid, $d1)['demande'] !== 'Pain pour la brasserie');
@@ -294,6 +296,7 @@ $nouveau = wsm_ai_devis_liste($pdo, $fid)[0];
 ok('nouveau devis : client créé, devis numéroté, langue NL', $r['code'] === 303 && ($nouveau['client']['societe'] ?? '') === 'Le Comptoir' && $nouveau['langue'] === 'nl' && str_contains($r['h']['location'] ?? '', 'id=' . $nouveau['id']), [$r['code'], $nouveau['numero']]);
 $h = $http("?p=devis-atelier&id=$d1&e=4");
 ok('étape 4 : le document à l\'écran', str_contains($h['body'], 'class="dv-doc'));
+ok('étape 4 : les contrôles gardent leurs pastilles (ul.checks)', str_contains($h['body'], '<ul class="checks">') && !str_contains($h['body'], '<ul class="verif">'));
 ok('étape 4 : le lien d\'impression, nouvel onglet', str_contains($h['body'], 'p=devis-imprimer&amp;id=' . $d1 . '" target="_blank"'));
 ok('étape 4 : le commercial ne change pas l\'état', !str_contains($h['body'], 'name="statut"'));
 $rg = $http('?p=devis-regles');

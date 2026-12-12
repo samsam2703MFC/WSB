@@ -70,6 +70,23 @@ function tr_dv_controles_html(array $ctl): string {
     return $h . '</ul>';
 }
 
+/**
+ * Le contrôle de l'étape 2, en coches comme la maquette (ul.verif) : ok coché, question en carré ambre
+ * (« à décider »), alerte en carré rouge (« à corriger »).
+ */
+function tr_dv_verif_html(array $ctl): string {
+    $h = '<ul class="verif">';
+    foreach ($ctl as $c) {
+        $niveau = in_array($c['niveau'] ?? '', ['ok', 'question', 'alerte'], true) ? $c['niveau'] : 'question';
+        $txt = wsm_ai_devis_controle_texte($c);
+        $txt = mb_strtoupper(mb_substr($txt, 0, 1)) . mb_substr($txt, 1);
+        if ($niveau === 'question') $txt = t('%s : %s', $txt, t('à décider'));
+        if ($niveau === 'alerte') $txt = t('%s : %s', $txt, t('à corriger'));
+        $h .= '<li' . ($niveau === 'question' ? ' class="amb"' : ($niveau === 'alerte' ? ' class="err"' : '')) . '>' . e($txt) . '</li>';
+    }
+    return $h . '</ul>';
+}
+
 /** Un montant de la liste : à l'euro quand il est rond (« 1 560 € »), sinon au centime. */
 function tr_dv_montant_court(int $cents): string {
     if ($cents % 100 !== 0) return tr_dv_montant($cents);
