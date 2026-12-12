@@ -1,0 +1,112 @@
+/* ============================================================================
+   catalogue.css, les pages d'un catalogue imprimé (espace client Trooper).
+
+   Une page est une boîte au format (A4 ou A5) dont les tailles suivent la
+   largeur (unités cqw) : la même page se rend en vignette, en double page et à
+   l'impression. Ses couleurs et ses polices sont celles de la charte DU CLIENT,
+   posées en variables sur le conteneur (tr_cat_variables) :
+     --v principale, --oc accent, --cr fond clair, --en encre,
+     --f-titre et --f-texte.
+   Les neutres (blanc, gris des pieds et des filets) sont aussi des variables.
+   Reprise de docs/trooper-assistant-commercial/maquette.css (classes .pg).
+   ============================================================================ */
+
+.pg { --pg-blanc: #FFFFFF; --pg-gris: #8A8F85; --pg-filet: #E8E1D4; --pg-voile: rgba(255, 255, 255, .88);
+      container-type: inline-size; aspect-ratio: 210 / 297; background: var(--pg-blanc); border-radius: 4px; overflow: hidden; position: relative;
+      box-shadow: 0 1px 2px rgba(27, 31, 75, .08), 0 6px 18px rgba(27, 31, 75, .08); color: var(--en); font-family: var(--f-texte); }
+.fmt-a5 .pg { aspect-ratio: 148 / 210; }
+.pg .se { font-family: var(--f-titre); font-weight: 700; letter-spacing: -0.01em; }
+.pg .in { position: absolute; inset: 0; padding: 7cqw 7cqw 6cqw; display: flex; flex-direction: column; font-size: 3cqw; }
+.pg .kick { font-size: 3.4cqw; letter-spacing: .12em; text-transform: uppercase; color: var(--oc); font-weight: 600; }
+.pg h4 { font-family: var(--f-titre); font-size: 8cqw; line-height: 1.05; margin: 1cqw 0 3cqw; color: var(--v); overflow-wrap: anywhere; }
+.pg h4.script { font-style: italic; font-weight: 400; }
+.pg p { font-size: 3.2cqw; line-height: 1.45; margin: 0 0 2cqw; }
+.pg .pied-pg { margin-top: auto; display: flex; justify-content: space-between; gap: 2cqw; font-size: 2.8cqw; color: var(--pg-gris); padding-top: 2cqw; border-top: 1px solid var(--pg-filet); }
+.pg .ph-pg { background: var(--cr); border-radius: 2cqw; overflow: hidden; }
+.pg .ph-pg img, .pg .ph-pg svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* Couverture */
+.pg.couv { background: var(--v); color: var(--cr); }
+.pg.couv .kick { color: var(--cr); opacity: .8; }
+.pg.couv h4 { color: var(--pg-blanc); font-size: 11cqw; margin: 2cqw 0 2cqw; }
+.pg.couv p { color: var(--cr); }
+.pg.couv .ph-pg { margin: 4cqw -7cqw 0; border-radius: 0; height: 56cqw; }
+.pg.couv.gab-c .ph-pg { height: 80cqw; }
+.pg.couv .logo-cl { margin-top: auto; display: flex; align-items: center; gap: 2.4cqw; font-size: 4cqw; color: var(--pg-blanc); }
+.pg.couv .logo-img { height: 9cqw; width: auto; max-width: 30cqw; object-fit: contain; }
+
+/* Pages de la marque (page 2, avant-dernière, dernière) */
+.pg.marque-pg .img-m { height: 42cqw; margin: 0 0 4cqw; }
+.pg.marque-pg.gab-c .img-m { margin: 2cqw 0 0; }
+.pg .texte-m p { font-size: 3.3cqw; }
+.pg.dos { background: var(--cr); }
+.pg.dos .qr-l { display: flex; gap: 4cqw; align-items: center; margin: 2cqw 0 4cqw; }
+.pg.dos .qr-l p { margin: 0; overflow-wrap: anywhere; }
+.pg .qr { width: 30cqw; flex-shrink: 0; background: var(--pg-blanc); border-radius: 2cqw; padding: 2cqw; }
+.pg .qr svg { display: block; width: 100%; height: auto; }
+.pg.dos .carte-v { margin-top: auto; background: var(--pg-blanc); border-radius: 2cqw; padding: 4cqw; }
+.pg.dos .carte-v p { margin: 0 0 1cqw; }
+.pg.dos .pied-pg { margin-top: 3cqw; }
+
+/* Grilles, vedette, mosaïque */
+.pg.grille h4 { font-size: 6cqw; }
+.pg .g6 { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4cqw 3.4cqw; }
+.pg .g6 .ph-pg { aspect-ratio: 2 / 1; }
+.pg .g6 b, .pg .m4 b { display: block; font-size: 3.1cqw; font-weight: 600; margin-top: .8cqw; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg .g6 span, .pg .m4 span, .pg .vedette-l span { font-size: 3cqw; color: var(--oc); font-weight: 600; }
+.pg .desc { display: block; font-size: 2.6cqw; color: var(--pg-gris); line-height: 1.3; }
+.pg .g6 .libre .ph-pg { aspect-ratio: 4.4 / 1; }
+.pg .vedette-l { display: grid; grid-template-columns: 1.3fr 1fr; gap: 3cqw; align-items: end; margin-bottom: 3cqw; }
+.pg .vedette-l .ph-pg { aspect-ratio: 4 / 3; }
+.pg .vedette-l b { display: block; font-family: var(--f-titre); font-size: 4.6cqw; color: var(--v); line-height: 1.1; }
+.pg .m4 { display: grid; grid-template-columns: 1fr 1fr; gap: 3.4cqw; }
+.pg .m4 .ph-pg { aspect-ratio: 1 / 1; }
+.pg .m4.m2 { grid-template-columns: 1fr; }
+.pg .m4.m2 .ph-pg { aspect-ratio: 2 / 1; }
+.pg s { color: var(--pg-gris); font-weight: 400; }
+.pg em { font-style: normal; background: var(--oc); color: var(--pg-blanc); border-radius: .8cqw; padding: 0 1cqw; font-size: 2.6cqw; }
+.pg .vign-o { background: var(--v); color: var(--pg-blanc); border-radius: 2cqw; padding: 3cqw; display: flex; flex-direction: column; justify-content: center; }
+.pg .vign-o .b { align-self: flex-start; background: var(--oc); border-radius: .8cqw; padding: .3cqw 1.4cqw; font-size: 2.4cqw; text-transform: uppercase; letter-spacing: .06em; color: var(--pg-blanc); font-weight: 600; }
+.pg .g6 .vign-o b, .pg .m4 .vign-o b { color: var(--pg-blanc); font-size: 3.6cqw; margin-top: 1.4cqw; white-space: normal; }
+.pg .vign-o .pr { color: var(--cr); font-size: 4.6cqw; font-family: var(--f-titre); font-weight: 700; }
+.pg .vign-o s, .pg .vign-o small { color: var(--cr); opacity: .8; font-size: 2.6cqw; }
+.pg .conseil { margin-top: 3cqw; font-size: 3cqw; color: var(--pg-gris); }
+
+/* En-têtes */
+.pg.bande .band { display: flex; align-items: center; gap: 2cqw; background: var(--v); color: var(--cr); margin: -7cqw -7cqw 3cqw; padding: 3cqw 7cqw; font-size: 3.2cqw; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; }
+.pg.bande .band svg { width: 9cqw; height: 6cqw; border-radius: 1cqw; }
+.pg .grande { margin: -7cqw -7cqw 3cqw; height: 30cqw; }
+.pg .grande svg { display: block; width: 100%; height: 100%; }
+/* Gabarits : B en couleur claire, C épuré (filets fins, sans fond). */
+.pg.gab-b.grille { background: var(--cr); }
+.pg.gab-c .ph-pg { border-radius: 0; }
+.pg.gab-c h4 { border-bottom: 1px solid var(--pg-filet); padding-bottom: 2cqw; }
+
+/* Liste avec prix */
+.pg table.tar { font-size: 2.5cqw; width: 100%; border-collapse: collapse; }
+.pg table.tar td, .pg table.tar th { padding: .42cqw 0; border-bottom: 1px solid var(--pg-filet); }
+.pg table.tar th { font-size: 2.6cqw; color: var(--pg-gris); font-weight: 500; text-align: left; }
+.pg table.tar .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pg table.tar tr.cat td { color: var(--v); font-weight: 700; padding-top: 1.1cqw; border-bottom: 0; font-size: 2.8cqw; }
+.pg table.tar tr.promo-l td { color: var(--oc); font-weight: 600; }
+
+/* Pleine page */
+.pg.ved .ph-pg { height: 72cqw; margin: -7cqw -7cqw 4cqw; border-radius: 0; flex-shrink: 0; }
+.pg.ved .prix-v { font-family: var(--f-titre); font-size: 7cqw; color: var(--oc); font-weight: 700; }
+.pg.ved .promo-v { margin-top: 1.6cqw; align-self: flex-start; background: var(--cr); color: var(--en); border-radius: 1.4cqw; padding: 1.2cqw 2.4cqw; font-size: 2.9cqw; font-weight: 500; }
+
+/* Présentation d'une gamme */
+.pg.pres { background: var(--oc); color: var(--pg-blanc); }
+.pg.pres .kick { color: var(--cr); }
+.pg.pres h4 { color: var(--pg-blanc); font-size: 13cqw; }
+.pg.pres.pres-l h4 { font-size: 9cqw; }
+.pg.pres .dess { margin: 6cqw auto 8cqw; width: 62%; border-radius: 2cqw; overflow: hidden; }
+.pg.pres .dess svg { display: block; width: 100%; height: auto; }
+.pg.pres p { font-size: 3.6cqw; }
+.pg.pres table.tar td, .pg.pres table.tar th, .pg.pres table.tar tr.cat td { color: var(--pg-blanc); border-bottom-color: rgba(255, 255, 255, .3); }
+.pg.pres .pied-pg { color: var(--cr); border-top-color: rgba(255, 255, 255, .35); }
+
+/* Page libre */
+.pg.libre-p .ph-pg { position: absolute; inset: 0; border-radius: 0; }
+.pg.libre-p .leg { position: absolute; left: 6cqw; bottom: 6cqw; right: 14cqw; background: var(--pg-voile); border-radius: 1.4cqw; padding: 1.2cqw 2.4cqw; font-size: 2.8cqw; }
+.pg.libre-p .num-p { position: absolute; right: 6cqw; bottom: 6cqw; font-size: 2.8cqw; color: var(--en); }

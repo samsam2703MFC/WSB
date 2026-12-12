@@ -1433,6 +1433,14 @@ CREATE TABLE IF NOT EXISTS wsm_ai_firmy (
   solde_alerte_at    TEXT NULL,
   solde_auto_at      TEXT NULL,
   sms_nadawca     TEXT NOT NULL DEFAULT '',
+  leg_raison TEXT NOT NULL DEFAULT '',
+  leg_adresse TEXT NOT NULL DEFAULT '',
+  leg_cp TEXT NOT NULL DEFAULT '',
+  leg_ville TEXT NOT NULL DEFAULT '',
+  leg_pays TEXT NOT NULL DEFAULT '',
+  leg_tva TEXT NOT NULL DEFAULT '',
+  leg_iban TEXT NOT NULL DEFAULT '',
+  leg_tel TEXT NOT NULL DEFAULT '',
   created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -1851,3 +1859,127 @@ CREATE TABLE IF NOT EXISTS wsm_ai_invitations (
   UNIQUE (hash)
 );
 CREATE INDEX IF NOT EXISTS ix_wsm_ai_invitations_marque ON wsm_ai_invitations (marque_id);
+-- Imprimés et catalogues (lot 1) : la liste des produits d'une entreprise, importée en CSV, et ses promotions.
+CREATE TABLE IF NOT EXISTS wsm_ai_produits (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id   INTEGER NOT NULL,
+  ref        TEXT NOT NULL,
+  nom        TEXT NOT NULL DEFAULT '',
+  categorie  TEXT NOT NULL DEFAULT '',
+  gamme      TEXT NOT NULL DEFAULT '',
+  prix_cents INTEGER NOT NULL DEFAULT 0,
+  prix_pro_cents INTEGER NULL,
+  tva_bp     INTEGER NULL,
+  unite      TEXT NOT NULL DEFAULT '',
+  desc_fr    TEXT NULL,
+  desc_nl    TEXT NULL,
+  media_id   INTEGER NOT NULL DEFAULT 0,
+  dispo_du   TEXT NULL,
+  dispo_au   TEXT NULL,
+  actif      INTEGER NOT NULL DEFAULT 1,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (firma_id, ref)
+);
+CREATE TABLE IF NOT EXISTS wsm_ai_promotions (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id         INTEGER NOT NULL,
+  type             TEXT NOT NULL DEFAULT 'remise',
+  libelle          TEXT NOT NULL DEFAULT '',
+  prix_cents       INTEGER NOT NULL DEFAULT 0,
+  prix_avant_cents INTEGER NOT NULL DEFAULT 0,
+  pct              INTEGER NOT NULL DEFAULT 0,
+  produits_json    TEXT NULL,
+  du               TEXT NULL,
+  au               TEXT NULL,
+  actif            INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_promotions_firma ON wsm_ai_promotions (firma_id);
+-- La charte des catalogues d'une marque : ses 4 pages (couverture, page 2, avant-dernière, dernière), par versions.
+CREATE TABLE IF NOT EXISTS wsm_ai_charte_catalogues (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  marque_id    INTEGER NOT NULL,
+  version      INTEGER NOT NULL,
+  contenu_json TEXT NULL,
+  publie       INTEGER NOT NULL DEFAULT 0,
+  publie_at    TEXT NULL,
+  updated_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_by   TEXT NOT NULL DEFAULT '',
+  UNIQUE (marque_id, version)
+);
+-- Les catalogues d'une entreprise : leurs réglages (produits, gammes, promotions, pages intérieures) et leur état.
+CREATE TABLE IF NOT EXISTS wsm_ai_catalogues (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id       INTEGER NOT NULL,
+  marque_id      INTEGER NOT NULL DEFAULT 0,
+  titre          TEXT NOT NULL DEFAULT '',
+  support        TEXT NOT NULL DEFAULT 'catalogue',
+  format         TEXT NOT NULL DEFAULT 'A4',
+  taille         INTEGER NOT NULL DEFAULT 8,
+  taille_fixe    INTEGER NOT NULL DEFAULT 0,
+  source         TEXT NOT NULL DEFAULT 'choix',
+  langs_json     TEXT NOT NULL DEFAULT '["fr"]',
+  statut         TEXT NOT NULL DEFAULT 'brouillon',
+  charte_version INTEGER NULL,
+  reglages_json  TEXT NULL,
+  created_at     TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at     TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_by     TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_catalogues_firma ON wsm_ai_catalogues (firma_id);
+
+-- Les clients d'une entreprise (les destinataires des devis).
+CREATE TABLE IF NOT EXISTS wsm_ai_clients (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id    INTEGER NOT NULL,
+  societe     TEXT NOT NULL DEFAULT '',
+  contact     TEXT NOT NULL DEFAULT '',
+  email       TEXT NOT NULL DEFAULT '',
+  telephone   TEXT NOT NULL DEFAULT '',
+  adresse     TEXT NOT NULL DEFAULT '',
+  code_postal TEXT NOT NULL DEFAULT '',
+  ville       TEXT NOT NULL DEFAULT '',
+  pays        TEXT NOT NULL DEFAULT '',
+  numero_tva  TEXT NOT NULL DEFAULT '',
+  tarif       TEXT NOT NULL DEFAULT 'pro',
+  magasin_id  INTEGER NOT NULL DEFAULT 0,
+  langue      TEXT NOT NULL DEFAULT 'fr',
+  created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_clients_firma ON wsm_ai_clients (firma_id);
+-- Les règles des devis d'une entreprise (TVA, remises, livraison, validité, préfixe).
+CREATE TABLE IF NOT EXISTS wsm_ai_devis_regles (
+  firma_id     INTEGER PRIMARY KEY,
+  contenu_json TEXT NOT NULL DEFAULT '{}',
+  updated_at   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_by   TEXT NOT NULL DEFAULT ''
+);
+-- Les devis : un numéro par entreprise, des lignes à prix fermes, la copie du client.
+CREATE TABLE IF NOT EXISTS wsm_ai_devis (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  firma_id        INTEGER NOT NULL,
+  marque_id       INTEGER NOT NULL DEFAULT 0,
+  magasin_id      INTEGER NOT NULL DEFAULT 0,
+  numero          TEXT NOT NULL,
+  client_id       INTEGER NOT NULL DEFAULT 0,
+  client_json     TEXT NULL,
+  titre           TEXT NOT NULL DEFAULT '',
+  demande         TEXT NOT NULL DEFAULT '',
+  intro           TEXT NOT NULL DEFAULT '',
+  conditions_json TEXT NULL,
+  lignes_json     TEXT NULL,
+  regles_json     TEXT NULL,   -- les règles de son calcul, gardées : un devis ne se rechiffre pas quand les règles changent
+  recurrence      TEXT NOT NULL DEFAULT 'une_fois',
+  livraisons_mois INTEGER NOT NULL DEFAULT 1,
+  livraison       INTEGER NOT NULL DEFAULT 0,
+  remise_pct      INTEGER NOT NULL DEFAULT 0,
+  langue          TEXT NOT NULL DEFAULT 'fr',
+  statut          TEXT NOT NULL DEFAULT 'brouillon',
+  valide_jusqu    TEXT NULL,
+  total_ht_cents  INTEGER NOT NULL DEFAULT 0,
+  created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_by      TEXT NOT NULL DEFAULT ''
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_wsm_ai_devis_numero ON wsm_ai_devis (firma_id, numero);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_devis_firma ON wsm_ai_devis (firma_id, id);

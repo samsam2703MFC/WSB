@@ -23,6 +23,7 @@ $taches = wsm_ai_taches($pdo, (int) $f['id'], $m, ['poste_id' => $p['id']], 10);
 $sel = (string) ($_POST['fonction'] ?? $_GET['fonction'] ?? '');
 $ill = tr_ds(wsm_ai_illustration($p, $b['humeur']));
 tr_head($p['agent']['nom'], $ctx, 'mes-agents');
+if ($p['agent_kod'] === 'commercial') { require_once __DIR__ . '/../catalogue_atelier.php'; echo tr_cat_onglets($pdo, $ctx, 'accueil'); }
 ?>
 <p class="fil"><a href="<?= e(tr_url('mes-agents')) ?>"><?= e(t('Mes agents')) ?></a> › <?= e($p['agent']['nom']) ?></p>
 <div class="agent-tete">

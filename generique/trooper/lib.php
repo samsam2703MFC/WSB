@@ -390,7 +390,7 @@ function tr_md(string $t): string {
 /** Le menu : le travail pour tous, l'administration selon le rôle. */
 function tr_menu(array $ctx): array {
     $travail = ['accueil' => t('Accueil'), 'mes-agents' => t('Mes agents'), 'taches' => t('Tâches'), 'validations' => t('Validations'), 'automatisations' => t('Automatisations')];
-    $admin = ['admin' => t('Mise en route'), 'entreprise' => t('Entreprise'), 'marque' => t('Marque'), 'mediatheque' => t('Médiathèque'), 'magasins' => t('Magasins'), 'agents' => t('Agents'), 'connaissances' => t('Connaissances'), 'connexions' => t('Connexions'),
+    $admin = ['admin' => t('Mise en route'), 'entreprise' => t('Entreprise'), 'marque' => t('Marque'), 'mediatheque' => t('Médiathèque'), 'magasins' => t('Magasins'), 'produits' => t('Produits'), 'agents' => t('Agents'), 'connaissances' => t('Connaissances'), 'connexions' => t('Connexions'),
               'equipe' => t('Équipe'), 'conso' => t('Consommation'), 'recharge' => t('Recharger'), 'abonnement' => t('Abonnement'), 'confidentialite' => t('Confidentialité')];
     // Un collaborateur voit la consommation en lecture seule (le solde) : une entrée dans son menu.
     if ($ctx['firma'] && $ctx['membre'] && wsm_ai_smsc_peut(tr_pdo(), $ctx['firma'], $ctx['membre'])) $travail['contacts'] = t('Contacts SMS');
@@ -407,7 +407,13 @@ function tr_head(string $titre, array $ctx, string $actif, array $opts = []): vo
     $logo = wsm_ds_compile() ? tr_ds((string) (wsm_ds()['logo'] ?? 'logo.svg')) : tr_ds('logo.svg');
     if ($logo !== '') echo '<link rel="icon" href="' . e($logo) . '">';
     foreach (['fonts.css', 'tokens.css'] as $c) { $u = wsm_ds_compile() ? tr_ds($c) : ''; if ($u !== '') echo '<link rel="stylesheet" href="' . e($u) . '">'; }
-    echo '<link rel="stylesheet" href="trooper.css?v=' . (is_file($css) ? filemtime($css) : 1) . '"></head><body>';
+    echo '<link rel="stylesheet" href="trooper.css?v=' . (is_file($css) ? filemtime($css) : 1) . '">';
+    // Une feuille de plus (catalogue.css) et des liens de polices (la charte du client), pour les pages qui en ont besoin.
+    foreach ((array) ($opts['css'] ?? []) as $c) {
+        if (preg_match('/^[a-z0-9-]+\.css$/', (string) $c) && is_file(__DIR__ . '/' . $c)) echo '<link rel="stylesheet" href="' . e($c) . '?v=' . filemtime(__DIR__ . '/' . $c) . '">';
+    }
+    if (!empty($opts['tete']) && $opts['tete'] instanceof TrHtml) echo $opts['tete'];
+    echo '</head><body>';
     echo '<header class="haut"><a class="marque" href="' . e(tr_url($ctx['membre'] ? 'accueil' : '')) . '">' . tr_logo() . '</a>';
     echo '<div class="qui">';
     if ($f && $ctx['membre']) {

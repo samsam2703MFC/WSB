@@ -1,0 +1,133 @@
+/* Le devis en document A4, dans la charte du client (variables --v, --oc, --cr, --en, --sur, --f-titre, --f-texte).
+   Les tailles sont en cqw : le document se rend pareil à l'écran et à l'impression. */
+.dv-doc { container-type: inline-size; aspect-ratio: 210 / 297; background: #fff; border-radius: 4px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--en) 14%, #fff), 0 6px 22px rgba(27,31,75,.08); overflow: hidden; color: var(--en); font-family: var(--f-texte); }
+.dv-doc .in { padding: 6.5cqw 7cqw 5cqw; min-height: 100%; display: flex; flex-direction: column; font-size: 1.9cqw; line-height: 1.45; box-sizing: border-box; }
+.dv-doc .kick { font-size: 1.55cqw; letter-spacing: .12em; text-transform: uppercase; color: var(--oc); font-weight: 600; display: block; margin-bottom: .6cqw; }
+.dv-haut { display: flex; justify-content: space-between; gap: 4cqw; padding-bottom: 3cqw; border-bottom: .25cqw solid var(--v); }
+.dv-marque { display: flex; gap: 2cqw; align-items: center; }
+.dv-marque i { width: 8cqw; height: 8cqw; border-radius: 1.6cqw; background: var(--v); color: var(--sur); font-style: normal; font-family: var(--f-titre); font-weight: 700; font-size: 3.2cqw; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.dv-marque .logo { height: 8cqw; max-width: 22cqw; object-fit: contain; flex-shrink: 0; }
+.dv-marque b { font-family: var(--f-titre); font-size: 3.2cqw; color: var(--v); display: block; line-height: 1.1; }
+.dv-marque small { font-size: 1.55cqw; color: color-mix(in srgb, var(--en) 70%, #fff); display: block; margin-top: .6cqw; }
+.dv-ref { text-align: right; display: flex; flex-direction: column; font-size: 1.65cqw; color: color-mix(in srgb, var(--en) 70%, #fff); }
+.dv-ref b { font-family: var(--f-titre); font-size: 2.6cqw; color: var(--en); }
+.dv-client { margin: 3.2cqw 0 0 auto; width: 44%; background: var(--cr); border-radius: 1.2cqw; padding: 2.2cqw 2.6cqw; display: flex; flex-direction: column; font-size: 1.7cqw; box-sizing: border-box; overflow-wrap: anywhere; }
+.dv-client b { font-size: 2.1cqw; }
+.dv-doc h4 { font-family: var(--f-titre); color: var(--v); font-size: 3.3cqw; margin: 3.2cqw 0 1.4cqw; line-height: 1.15; }
+.dv-doc p { margin: 0 0 1.6cqw; }
+.dv-doc table { width: 100%; border-collapse: collapse; font-size: 1.8cqw; font-variant-numeric: tabular-nums; margin-top: .6cqw; }
+.dv-doc th { text-align: left; font-weight: 600; font-size: 1.7cqw; letter-spacing: 0; text-transform: none; color: var(--sur); background: var(--v); padding: 1cqw 1.4cqw; }
+.dv-doc th:first-child { border-radius: .8cqw 0 0 .8cqw; } .dv-doc th:last-child { border-radius: 0 .8cqw .8cqw 0; }
+.dv-doc td { font-size: 1.8cqw; padding: 1.1cqw 1.4cqw; border-bottom: .15cqw solid color-mix(in srgb, var(--v) 16%, #fff); overflow-wrap: anywhere; }
+.dv-doc .r { text-align: right; white-space: nowrap; }
+.dv-doc thead { display: table-header-group; } .dv-doc tfoot { display: table-row-group; } .dv-doc tr { break-inside: avoid; page-break-inside: avoid; }
+.dv-doc tfoot td { border-bottom: 0; padding-top: .7cqw; padding-bottom: .7cqw; }
+.dv-doc tfoot tr:first-child td { padding-top: 1.6cqw; }
+.dv-doc tfoot tr.fort td { font-weight: 700; color: var(--v); font-size: 2.1cqw; }
+.dv-doc tfoot tr.mois td { background: var(--cr); font-weight: 600; }
+.dv-doc tfoot tr.mois small { font-weight: 400; color: color-mix(in srgb, var(--en) 70%, #fff); }
+.dv-doc tfoot tr.fidel td { font-size: 1.65cqw; color: color-mix(in srgb, var(--en) 70%, #fff); }
+.dv-doc .opt-d { margin-top: 2cqw; font-size: 1.75cqw; break-inside: avoid; }
+.dv-doc .opt-d ul { list-style: none; margin: .6cqw 0 0; padding: 0; }
+.dv-doc .opt-d li { display: flex; justify-content: space-between; gap: 3cqw; padding: .5cqw 0; border-bottom: .15cqw solid color-mix(in srgb, var(--v) 16%, #fff); }
+.dv-cond { margin-top: 2.4cqw; break-inside: avoid; }
+.dv-cond ul { margin: 0; padding-left: 2.6cqw; font-size: 1.75cqw; }
+.dv-accord { margin-top: auto; padding-top: 3cqw; display: flex; justify-content: flex-end; break-inside: avoid; }
+.sig { width: 50%; border: .2cqw dashed color-mix(in srgb, var(--en) 35%, #fff); border-radius: 1.2cqw; padding: 1.6cqw 2cqw; font-size: 1.65cqw; min-height: 14cqw; box-sizing: border-box; }
+.sig b { display: block; font-size: 1.9cqw; color: var(--v); }
+.sig small { color: color-mix(in srgb, var(--en) 70%, #fff); }
+/* Un brouillon : marqué en tête, sans case de signature ; le pied reste en bas. Les couleurs s'impriment. */
+.dv-projet { margin: 0 0 3cqw; padding: 1.2cqw 2cqw; border: .2cqw solid #E8A400; border-radius: 1cqw; background: #FFF6DC; color: #7A4F00; font-size: 1.7cqw; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.dv-fin { flex: 1 0 0; }
+.dv-pied { margin-top: 2.6cqw; padding-top: 1.4cqw; border-top: .15cqw solid color-mix(in srgb, var(--v) 16%, #fff); font-size: 1.45cqw; color: color-mix(in srgb, var(--en) 70%, #fff); text-align: center; break-inside: avoid; }
+
+/* ==== L'atelier des devis (écrans devis, devis-atelier, devis-regles) ====================
+   Repris de la maquette validée (maquette.css, bloc « v3 : les devis »). */
+.etapes ol.quatre { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.etapes .en-tete span:first-child { white-space: nowrap; }
+.etapes .en-tete span + span { text-align: right; }
+.liste-dv .txt small { display: block; }
+.liste-dv .txt small + small { margin-top: 1px; }
+.entete-carte h2 small { font-family: var(--t-font); font-weight: 400; }
+/* Les lignes du devis */
+.ldv-t, .ldv li { display: grid; grid-template-columns: 44px minmax(0, 1fr) 64px 72px 44px 78px; gap: 10px; align-items: center; }
+.ldv-t { font-size: 12px; color: var(--t-soft); padding: 0 0 6px; border-bottom: var(--t-trait) solid var(--t-line); }
+.ldv-t span:nth-child(n+3) { text-align: right; }
+.ldv { list-style: none; padding: 0; margin: 0; }
+.ldv li { padding: 10px 0; border-bottom: var(--t-trait) solid var(--t-line); font-size: 13.5px; }
+.ldv .ph { width: 44px; height: 33px; border-radius: 6px; overflow: hidden; background: var(--t-beige); display: flex; align-items: center; justify-content: center; }
+.ldv .ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ldv .ph svg { width: 22px; height: 22px; fill: none; stroke: var(--t-soft); stroke-width: 1.6; }
+.ldv .nom { min-width: 0; overflow-wrap: anywhere; }
+.ldv .nom b { display: block; font-weight: 500; }
+.ldv .nom small { color: var(--t-soft); font-size: 12px; display: block; }
+.ldv-act { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin-top: 4px; font-size: 12.5px; }
+.ldv-act .coche { font-size: 12.5px; }
+.ldv .qte, .ldv .prix, .ldv .tva, .ldv .tot { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ldv .qte input[type=number] { width: 64px; padding: 5px 6px; text-align: right; }
+.ldv .tot { font-weight: 500; }
+.ldv .prix { font-weight: 400; color: inherit; }
+.ldv .prix.c-err { color: var(--t-err); }
+.ldv li.opt { color: var(--t-soft); }
+.ldv li.opt .nom b { color: var(--t-ink); }
+.ldv li.opt .tot { font-weight: 400; }
+.repondre select { flex: 1; min-width: 0; }
+input[type=number].dv-q { width: 84px; flex: none; text-align: right; }
+.dv-libre { margin-top: 12px; font-size: 13.5px; }
+.dv-libre summary { cursor: pointer; font-weight: 500; }
+.dv-libre form { margin-top: 10px; }
+.champs-cat.dv-libre-ch { grid-template-columns: minmax(0, 2fr) minmax(0, .8fr) minmax(0, 1fr) minmax(0, .8fr); }
+.dv-nouveau { border: 0; padding: 0; margin: 0; min-width: 0; }
+.dv-nouveau legend { font-size: 12.5px; color: var(--t-soft); padding: 0; margin-bottom: 8px; }
+.dv-nouveau .doux { margin-top: 10px; }
+.dv-cp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; }
+/* Les totaux */
+.tot-dv { list-style: none; padding: 0; margin: 0; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.tot-dv li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
+.tot-dv li span { color: var(--t-soft); }
+.tot-dv li b { white-space: nowrap; }
+.tot-dv li.fort { font-weight: 600; border-top: var(--t-trait) solid var(--t-line); padding-top: 8px; }
+.tot-dv li.fort span { color: var(--t-ink); }
+.tot-dv li.sep { border-top: var(--t-trait) solid var(--t-line); margin-top: 6px; padding-top: 10px; }
+.tot-dv li.doux b { font-weight: 400; color: var(--t-soft); }
+.champs-cat.deux { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Le document à l'écran */
+.dv-ecran { max-width: 640px; margin: 4px auto 0; }
+/* À l'écran, un devis plus long qu'une page s'allonge au lieu d'être coupé ; au moins une page A4. */
+.dv-ecran .dv-doc { aspect-ratio: auto; overflow: visible; }
+.dv-ecran .dv-doc .in { min-height: calc(100cqw * 297 / 210); }
+/* Les règles */
+table.regles-t { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.regles-t th { text-align: left; font-weight: 500; color: var(--t-soft); font-size: 12px; padding: 0 8px 6px 0; border-bottom: var(--t-trait) solid var(--t-line); }
+table.regles-t td { padding: 8px 8px 8px 0; border-bottom: var(--t-trait) solid var(--t-line); vertical-align: middle; }
+table.regles-t tr:last-child td { border-bottom: 0; }
+.regles-f input[type=text].court { width: 64px; padding: 5px 8px; text-align: right; }
+.regles-f input[type=text].moyen { width: 96px; padding: 5px 8px; text-align: right; }
+.regles-f input[type=text].long { width: 100%; max-width: 200px; padding: 5px 8px; }
+.regles-f select { width: auto; max-width: 100%; padding: 5px 8px; }
+.regles-f .resume li { align-items: center; }
+.nw { white-space: nowrap; }
+@media (max-width: 860px) {
+  .ldv-t, .ldv li { grid-template-columns: 44px minmax(0, 1fr) 64px 72px 78px; }
+  .ldv-t span:nth-child(5), .ldv .tva { display: none; }
+  .champs-cat.dv-libre-ch { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .ldv-t { display: none; }
+  .ldv li { grid-template-columns: 44px auto minmax(0, 1fr) auto; grid-template-areas: "ph nom nom nom" "ph qte prix tot"; row-gap: 6px; }
+  .ldv .ph { grid-area: ph; align-self: start; } .ldv .nom { grid-area: nom; } .ldv .qte { grid-area: qte; text-align: left; } .ldv .tot { grid-area: tot; }
+  .ldv .prix { grid-area: prix; text-align: left; color: var(--t-soft); font-size: 13px; }
+  .ldv .prix::before { content: "× "; }
+  .ldv li.livr .prix::before, .ldv .prix.c-err::before { content: none; }
+  .champs-cat.deux, .champs-cat.dv-libre-ch { grid-template-columns: minmax(0, 1fr); }
+  table.regles-t thead { display: none; }
+  table.regles-t tr { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-bottom: var(--t-trait) solid var(--t-line); }
+  table.regles-t tr:last-child { border-bottom: 0; }
+  table.regles-t td { padding: 0; border-bottom: 0; }
+  .regles-f .resume li { flex-wrap: wrap; }
+}
+
+/* Le contrôle de l'étape 2 : les coches de .verif (trooper.css) ; « à décider » en carré ambre, « à corriger » en carré rouge. */
+.verif li.amb::before, .verif li.err::before { -webkit-mask: none; mask: none; width: 8px; height: 8px; border-radius: 2px; top: 10px; left: 3px; }
+.verif li.amb::before { background: #E8A400; }
+.verif li.err::before { background: var(--t-err); }
