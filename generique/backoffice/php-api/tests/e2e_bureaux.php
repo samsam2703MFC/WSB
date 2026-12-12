@@ -157,7 +157,7 @@ $liste = ['lu' => '2026-12-12 10:00:00', 'jours' => 60,
   ],
   'demandes' => [['source' => 'questionnaire', 'id' => 7, 'shopId' => 'a1', 'entreprise' => 'Studio Pixelle', 'cp' => '5000', 'statut' => 'a_valider', 'recu' => '2026-12-12 09:02:00', 'traite' => null]]];
 $reponses['GET /trooper/bureaux?jours=60'] = [200, json_encode($liste)];
-$t1 = strtotime('2026-12-12 10:30:00 UTC');
+$t1 = strtotime('2026-12-12 10:30:00');
 $pdo->prepare("UPDATE wsm_ai_magasins SET cockpit_shop = '' WHERE marque_id = ?")->execute([$marqueId]);
 wsm_ai_bureaux_correspondance_enregistrer($pdo, $siege, $adminSiege, [$magNamur => 'a1', $magWavre => 'b2']);
 wsm_ai_api_transport(function (string $m, string $url, array $h, ?string $body, string $ip, ?int $max) use (&$appels, &$reponses) {
@@ -201,5 +201,17 @@ ok('détail : cockpit muet, message clair', $l !== null && $d === null && $e ===
 ok('visible : siège voit tout, franchisé seulement le sien', wsm_ai_bureaux_visible($pdo, $siege, 'questionnaire', 7) !== null && wsm_ai_bureaux_visible($pdo, $franchise, 'questionnaire', 7) === null
     && wsm_ai_bureaux_visible($pdo, $franchise, 'meta', 101) === null && wsm_ai_bureaux_visible($pdo, $franchise, 'meta', 102) !== null);
 ok('à faire : siège 1, franchisé 1', wsm_ai_bureaux_a_faire($pdo, $siege, $t1) === 1 && wsm_ai_bureaux_a_faire($pdo, $franchise, $t1) === 1);
+// Lead vu, pas contacté : reste à traiter (R6) ; pas_vues du siège ne le compte plus.
+$pdo->exec("UPDATE wsm_ai_bureaux SET vu_at = '2026-12-12 10:00:00' WHERE ext_id = '102'");
+ok('lead vu non contacté : toujours à traiter, compté à faire', count(wsm_ai_bureaux_franchise($pdo, $franchise, null, $t1)['a_traiter']) === 1 && wsm_ai_bureaux_a_faire($pdo, $franchise, $t1) === 1
+    && array_sum(array_column(wsm_ai_bureaux_siege($pdo, $siege, $t1)['par_magasin'], 'pas_vues')) === 1);
+ok('questionnaire : reprise à traiter, hors_zone nulle part', wsm_ai_bureaux_groupe(['source' => 'questionnaire', 'statut' => 'reprise'], $t1) === 'a_traiter'
+    && wsm_ai_bureaux_groupe(['source' => 'questionnaire', 'statut' => 'hors_zone'], $t1) === '');
+// Suggestion : jamais un magasin non relié.
+$pdo->prepare("UPDATE wsm_ai_magasins SET cockpit_shop = '' WHERE id = ?")->execute([$magWavre]);
+ok('suggestion : le plus proche non relié est écarté', wsm_ai_bureaux_siege($pdo, $siege, $t1)['a_relier'][0]['suggestion']['id'] === $magNamur);
+$pdo->prepare("UPDATE wsm_ai_magasins SET cockpit_shop = '' WHERE id = ?")->execute([$magNamur]);
+ok('suggestion : aucun magasin relié, aucune suggestion', wsm_ai_bureaux_siege($pdo, $siege, $t1)['a_relier'][0]['suggestion'] === null);
+
 echo "\n$pass ok, $fail ko\n";
 exit($fail ? 1 : 0);

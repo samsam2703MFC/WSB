@@ -287,13 +287,13 @@ function wsm_ai_bureaux_releve_due(PDO $pdo, ?int $now = null): int {
 }
 
 // ---------------------------------------------------------------------------
-//  Ce que voient le franchisé et le siège (12/12/2026). Dates lues en UTC.
+//  Ce que voient le franchisé et le siège (12/12/2026). Dates en heure du serveur, comme wsm_ai_maintenant.
 // ---------------------------------------------------------------------------
 
-/** Un instant « Y-m-d H:i:s » rangé en UTC, en secondes ; null s'il est vide. */
+/** Un instant « Y-m-d H:i:s » rangé en heure du serveur, en secondes ; null s'il est vide. */
 function wsm_ai_bureaux_instant($v): ?int {
     if (!is_string($v) || $v === '') return null;
-    $t = strtotime($v . ' UTC');
+    $t = strtotime($v);
     return $t === false ? null : $t;
 }
 
@@ -314,12 +314,12 @@ function wsm_ai_bureaux_etape(array $row): int {
 function wsm_ai_bureaux_groupe(array $row, int $now): string {
     $etape = wsm_ai_bureaux_etape($row);
     if (($row['source'] ?? '') === 'questionnaire') {
-        if ($etape === 1) return ($row['statut'] ?? '') === 'a_valider' ? 'a_traiter' : '';
+        if ($etape === 1) return in_array($row['statut'] ?? '', ['a_valider', 'reprise'], true) ? 'a_traiter' : '';
     } elseif ($etape === 1) {
         // Un lead pas encore attribué n'est jamais d'un franchisé ; un lead relié (a_envoyer) se voit aussitôt.
         $etat = (string) ($row['etat'] ?? '');
         if (!in_array($etat, ['a_envoyer', 'envoye'], true) || (string) ($row['shop'] ?? '') === '') return '';
-        return (empty($row['vu_at']) && empty($row['contacte_at'])) ? 'a_traiter' : '';
+        return empty($row['contacte_at']) ? 'a_traiter' : '';
     }
     if ($etape === 2 || $etape === 3) return 'en_cours';
     if ($etape === 4) {
@@ -388,9 +388,11 @@ function wsm_ai_bureaux_siege(PDO $pdo, array $firma, ?int $now = null): ?array 
     $magasins = wsm_ai_magasins($pdo, $firma);
     $vue = ['a_relier' => [], 'par_magasin' => [], 'connexion' => wsm_ai_bureaux_connexion($pdo, $firma), 'relies' => 0, 'magasins' => count($magasins)];
     $stats = [];
+    $reliesMag = [];
     foreach ($magasins as $m) {
         $shop = (string) ($m['cockpit_shop'] ?? '');
         if ($shop === '') continue;
+        $reliesMag[] = $m;
         $vue['relies']++;
         $stats[$shop] = ['id' => (int) $m['id'], 'nom' => (string) $m['nom'], 'recues' => 0, 'pas_vues' => 0, 'en_retard' => 0, 'en_ligne' => 0];
     }
@@ -398,7 +400,7 @@ function wsm_ai_bureaux_siege(PDO $pdo, array $firma, ?int $now = null): ?array 
     foreach (wsm_ai_bureaux_lignes($pdo, (int) $marque['id']) as $r) {
         if (($r['source'] ?? '') === 'meta' && ($r['etat'] ?? '') === 'a_attribuer') {
             $r['etape'] = 1; $r['en_retard'] = false;
-            $r['suggestion'] = wsm_ai_bureaux_suggestion((string) ($r['cp'] ?? ''), $magasins);
+            $r['suggestion'] = wsm_ai_bureaux_suggestion((string) ($r['cp'] ?? ''), $reliesMag);
             $vue['a_relier'][] = $r;
             continue;
         }
@@ -408,7 +410,7 @@ function wsm_ai_bureaux_siege(PDO $pdo, array $firma, ?int $now = null): ?array 
         if ($recu !== null && $recu >= $depuis) $stats[$shop]['recues']++;
         $g = wsm_ai_bureaux_groupe($r, $now);
         if ($g === 'a_traiter') {
-            $stats[$shop]['pas_vues']++;
+            if (empty($r['vu_at'])) $stats[$shop]['pas_vues']++;
             $rt = wsm_ai_bureaux_instant($r['retard_at'] ?? null);
             if (wsm_ai_bureaux_etape($r) === 1 && $rt !== null && $rt < $now) $stats[$shop]['en_retard']++;
         } elseif ($g === 'en_ligne') $stats[$shop]['en_ligne']++;
