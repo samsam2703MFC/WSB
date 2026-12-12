@@ -488,3 +488,46 @@ bibliothèque de l'espace (décisions du PDG du 11/12/2026,
   lot 3, les versions par magasin pour les franchisés (prix, QR, adresse,
   conditions de commande) ; lot 4, les autres supports (leaflet A5, dépliant A4,
   bon de commande, affiche A3, catalogue en ligne) et la matrice des imprimés.
+
+## Devis
+
+L'assistant commercial prépare les devis clients, chiffrés avec les tarifs et
+les règles de remise de l'entreprise, dans **sa** charte. Onglet « Devis » de
+l'assistant (décisions du PDG du 12/12/2026,
+`docs/trooper-assistant-commercial/LISEZMOI.md`). Lot 1 livré ; captures dans
+`docs/trooper-devis/`.
+
+- **Pages** : `pages/devis.php` (la liste, les règles en résumé),
+  `pages/devis-atelier.php` (`?id&e=1..4` : la demande, les lignes et les prix,
+  conditions et message, validation ; sans `id`, un nouveau devis),
+  `pages/devis-regles.php` (les règles, écrites par un administrateur),
+  `pages/devis-imprimer.php` (le A4 dans la charte, sans l'en-tête de l'espace,
+  le navigateur enregistre le PDF). Aides : `devis_atelier.php`,
+  `devis_rendu.php`, `devis.css`.
+- **Bibliothèque** : `backoffice/php-api/agenci_devis_regles.php` (fonctions
+  pures : prix d'une ligne, TVA par taux, remise, livraison, totaux par
+  livraison et par mois, contrôles ; testé sans base) et `agenci_devis.php`
+  (stockage, numérotation, états, droits). Tout est filtré par `firma_id` ; un
+  devis d'une autre entreprise répond 404 sans corps.
+- **Tables** (schémas MySQL et SQLite, préfixe `wsm_ai_`) : `wsm_ai_clients`,
+  `wsm_ai_devis_regles`, `wsm_ai_devis`. Les produits gagnent `prix_pro_cents`
+  et `tva_bp` (colonnes `prix_pro` et `tva` du CSV de la page Produits).
+- **Droits** : ceux des catalogues. `utiliser` prépare et modifie, `valider`
+  change l'état, `admin` écrit les règles.
+- **Numéro** : `<préfixe>-<AAAA>-<NNNN>` par entreprise et par année, `D` par
+  défaut (« D-2026-0042 »). Montants en centimes, TVA en points de base
+  (600 = 6 %), arrondi au centime par taux. États : Brouillon, Prêt, Envoyé,
+  Accepté, Refusé ; « Expiré » se calcule à l'affichage.
+- **Tarif** : un client est au tarif professionnel ou public. Au tarif
+  professionnel, un produit sans prix professionnel n'est jamais chiffré au
+  prix public : la ligne reste non chiffrée, le contrôle est une alerte et le
+  devis ne passe pas « Prêt ». Les prix d'un devis sont fermes ; un tarif qui
+  change ensuite donne une question dans les contrôles.
+- **Vérifier** : `tests/devis_regles.php`, `tests/e2e_devis.php`. Captures :
+  `node docs/trooper-imprimes-catalogues/rendre.js devis devis-atelier
+  devis-regles devis-imprimer` (le devis Garnier est semé par `semer.php`).
+- **Pas encore** : l'envoi (lot 2, par Validations, avec l'acceptation en ligne
+  par un lien, le suivi et l'expiration) ; Troop (lot 3, lire une demande,
+  poser ses questions, écrire l'introduction et l'e-mail, proposer les
+  relances) ; les franchisés (lot 4, plafond de remise et mentions fixés par la
+  marque, numérotation de la boutique, `D-WAV-…`).

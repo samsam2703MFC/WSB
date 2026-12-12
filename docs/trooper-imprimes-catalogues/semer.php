@@ -67,8 +67,10 @@ $produits = [
     ['galpom', 'Galette pommes, 6 parts', 'Galettes', 'Épiphanie', '17,90', 'Pommes caramélisées.', 'Gekarameliseerde appels.'],
     ['couronne', 'Couronne briochée', 'Galettes', 'Épiphanie', '13,50', 'Fleur d\'oranger, sucre perlé.', 'Oranjebloesem, parelsuiker.'],
 ];
-$csv = "ref;nom;categorie;gamme;prix;unite;description_fr;description_nl;photo\n";
-foreach ($produits as [$ref, $nom, $cat, $gam, $px, $fr, $nl]) $csv .= implode(';', [$ref, $nom, $cat, $gam, $px, 'pièce', $fr, $nl, $ref === 'cookie' ? '' : ($photos[$ref] ?? '')]) . "\n";
+// Le tarif professionnel (devis) : trois produits en ont un ; le cookie n'en a pas, il reste non chiffré pour un client pro.
+$pro = ['campagne' => '3,90', 'baguette' => '1,05', 'croissant' => '0,95'];
+$csv = "ref;nom;categorie;gamme;prix;prix_pro;tva;unite;description_fr;description_nl;photo\n";
+foreach ($produits as [$ref, $nom, $cat, $gam, $px, $fr, $nl]) $csv .= implode(';', [$ref, $nom, $cat, $gam, $px, $pro[$ref] ?? '', '6', 'pièce', $fr, $nl, $ref === 'cookie' ? '' : ($photos[$ref] ?? '')]) . "\n";
 $imp = wsm_ai_produits_importer_csv($pdo, $fid, $csv, 'captures');
 if ($imp['erreurs']) { fwrite(STDERR, json_encode($imp['erreurs'], JSON_UNESCAPED_UNICODE) . "\n"); exit(1); }
 $ids = array_column(wsm_ai_produits($pdo, $fid), 'id', 'ref');
@@ -90,4 +92,17 @@ wsm_ai_catalogue_maj($pdo, $f, $m, $cid, ['categories' => ['Pains' => ['layout' 
 wsm_ai_catalogue_statut($pdo, $f, $m, $cidA5, 'imprime');
 $fidW = wsm_ai_firma_creer($pdo, 'Fournil Mercier Wavre', 'wavre@fournil.test', 'essai', 'Julie Lambert', 'fr', $mid);
 wsm_ai_poste_assurer($pdo, $fidW, 'commercial', 'essai', 60);
-echo json_encode(['catalogue' => $cid, 'catalogue_a5' => $cidA5, 'poste' => (int) wsm_ai_cat_poste($pdo, $fid)['id'], 'proprio' => 'pdg@fournil.test', 'franchise' => 'wavre@fournil.test']), "\n";
+// Les devis (lot 1) : les mentions de l'entreprise, les règles, un client au tarif pro et son devis.
+wsm_ai_firma_mentions_ecrire($pdo, $f, $m, ['raison' => 'Fournil Mercier SRL', 'adresse' => 'Rue de Fer 12', 'cp' => '5000', 'ville' => 'Namur',
+    'pays' => 'BE', 'tva' => 'BE 0123.456.789', 'iban' => 'BE71 0961 2345 6769', 'tel' => '081 00 00 00']);
+wsm_ai_devis_regles_ecrire($pdo, $f, $m, ['tva_defaut' => 600, 'immediate_max_pct' => 5, 'accord_membre_id' => (int) $m['id'],
+    'fidelite' => ['pct' => 3, 'des_mois' => 3], 'livraison' => ['offerte_des_cents' => 10000, 'frais_cents' => 1500]]);
+[, , $gid] = wsm_ai_client_ecrire($pdo, $f, $m, ['societe' => 'Brasserie Garnier', 'contact' => 'Paul Garnier', 'email' => 'paul@garnier.test',
+    'telephone' => '081 11 22 33', 'adresse' => 'Rue Fictive 8', 'code_postal' => '5000', 'ville' => 'Namur', 'tarif' => 'pro']);
+[, , $did] = wsm_ai_devis_creer($pdo, $f, $m, ['client_id' => $gid, 'titre' => 'Pains et viennoiseries, livraison trois fois par semaine',
+    'demande' => 'Bonjour, nous cherchons un boulanger pour notre brasserie : pain de campagne et baguettes, livrés tôt le matin.']);
+wsm_ai_devis_maj($pdo, $f, $m, $did, ['ajouter' => ['produit_id' => $ids['campagne'], 'qte' => 20, 'option' => false]]);
+wsm_ai_devis_maj($pdo, $f, $m, $did, ['ajouter' => ['produit_id' => $ids['baguette'], 'qte' => 40, 'option' => false],
+    'recurrence' => 'livraison', 'livraisons_mois' => 13, 'livraison' => true, 'remise_pct' => 0]);
+wsm_ai_devis_maj($pdo, $f, $m, $did, ['ajouter' => ['produit_id' => $ids['croissant'], 'qte' => 30, 'option' => true]]);
+echo json_encode(['devis' => $did, 'catalogue' => $cid, 'catalogue_a5' => $cidA5, 'poste' => (int) wsm_ai_cat_poste($pdo, $fid)['id'], 'proprio' => 'pdg@fournil.test', 'franchise' => 'wavre@fournil.test']), "\n";

@@ -104,6 +104,11 @@ Choix faits dans la maquette, **validés par le PDG avec elle le 12/12/2026** :
 
 Rendu : `node rendre.js devis devis-1-demande devis-2-lignes devis-3-conditions devis-4-validation devis-document devis-client devis-suivi devis-regles`. Les autres captures ont aussi été refaites : les coches du contrôle s'affichaient mal depuis le passage de `trooper.css` aux coches dessinées (lot 1).
 
+
+### Lot 1 livré (12/12/2026)
+
+Le client prépare un devis en 4 étapes (la demande, les lignes et les prix, conditions et message, validation) et l'imprime en PDF A4 dans sa charte. Livré : le tarif professionnel et la TVA des produits, les mentions de l'entreprise, les clients, les règles des devis (remises, livraison, TVA, numérotation, validité), le calcul et les contrôles, la numérotation `D-AAAA-NNNN`, la liste et les règles. Captures dans `docs/trooper-devis/` (exemple : la Brasserie Garnier). Restent : lot 2, l'envoi par Validations, l'acceptation en ligne, le suivi et l'expiration ; lot 3, Troop (relever une demande, poser ses questions, rédiger, relances) ; lot 4, les franchisés (plafond de remise et mentions fixés par la marque, numérotation de la boutique).
+
 ## Décisions du PDG (11/12/2026)
 
 1. **Écriture : tout, avec validation.** Troop crée et modifie les imprimés dans le module (routes catalogue du §14). Il peut aussi demander le PDF et changer l'état (PDF prêt, Imprimé), mais chacune de ces actions passe par Validations avant d'être faite.

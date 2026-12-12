@@ -1,6 +1,7 @@
 // Les captures des imprimés (lot 1), contre l'espace client servi par php -S sur une base semée (semer.php).
 //   node rendre.js [--langues fr,pl] [écran…]
 //   node rendre.js --pdf : les PDF des trois modes d'impression (imprimeur et aperçu du catalogue A4, livret du A5).
+//   Les écrans des devis (devis, devis-atelier = les 4 étapes, devis-regles, devis-imprimer) vont dans docs/trooper-devis/.
 // -bureau : 1280 px de large, x2, page entière ; -iphone13 : l'iPhone 13 de Playwright, page entière.
 // Signale tout débordement horizontal et toute erreur de la page ; sort en 1 s'il y en a.
 const { chromium, devices } = require('playwright');
@@ -63,7 +64,15 @@ const portLibre = () => new Promise(r => { const s = net.createServer(); s.liste
     ['produits', '?p=produits', ids.proprio],
     ['agent', `?p=agent&id=${ids.poste}`, ids.proprio],
     ['franchise-charte', '?p=catalogue-charte', ids.franchise],
-  ].filter(([n]) => !args.length || args.includes(n));
+    // Les devis (lot 1) : les captures vont dans docs/trooper-devis/ ; « devis-atelier » désigne les 4 étapes.
+    ['devis', '?p=devis', ids.proprio, 'devis'],
+    ['devis-1-demande', `?p=devis-atelier&id=${ids.devis}&e=1`, ids.proprio, 'devis'],
+    ['devis-2-lignes', `?p=devis-atelier&id=${ids.devis}&e=2`, ids.proprio, 'devis'],
+    ['devis-3-conditions', `?p=devis-atelier&id=${ids.devis}&e=3`, ids.proprio, 'devis'],
+    ['devis-4-validation', `?p=devis-atelier&id=${ids.devis}&e=4`, ids.proprio, 'devis'],
+    ['devis-regles', '?p=devis-regles', ids.proprio, 'devis'],
+    ['devis-imprimer', `?p=devis-imprimer&id=${ids.devis}`, ids.proprio, 'devis'],
+  ].filter(([n]) => !args.length || args.includes(n) || (args.includes('devis-atelier') && /^devis-\d-/.test(n)));
 
   let problemes = 0;
   // Une session par compte, ouverte une fois par un lien de connexion, puis reprise par chaque capture.
@@ -94,7 +103,9 @@ const portLibre = () => new Promise(r => { const s = net.createServer(); s.liste
     }
     ECRANS.length = 0;
   }
-  for (const [nom, q, email] of ECRANS) {
+  for (const [nom, q, email, sous] of ECRANS) {
+    const sortie = sous ? path.join(RACINE, 'docs/trooper-' + sous) : ICI;
+    fs.mkdirSync(sortie, { recursive: true });
     for (const lang of langues) {
       for (const [suf, opts] of [['bureau', BUREAU], ['iphone13', devices['iPhone 13']]]) {
         const ctx = await nav.newContext({ ...opts, locale: 'fr-FR', storageState: await session(email) });
@@ -106,7 +117,7 @@ const portLibre = () => new Promise(r => { const s = net.createServer(); s.liste
         await p.waitForTimeout(150);
         const deb = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         if (deb > 0) { problemes++; console.warn(`  ${nom} ${suf} ${lang} : la page déborde de ${deb} px`); }
-        await p.screenshot({ path: path.join(ICI, `${nom}-${suf}-${lang}.png`), fullPage: true });
+        await p.screenshot({ path: path.join(sortie, `${nom}-${suf}-${lang}.png`), fullPage: true });
         await ctx.close();
       }
     }
