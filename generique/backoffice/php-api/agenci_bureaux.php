@@ -130,8 +130,8 @@ function wsm_ai_bureaux_tester(PDO $pdo, array $firma, array $membre): array {
     $lect = is_array($lect) ? $lect : [];
     $lect[] = ['at' => $now, 'ok' => $res[0], 'n' => count($mc), 'msg' => mb_substr($res[1], 0, 200)];
     $lect = array_slice($lect, -3);
-    $pdo->prepare("UPDATE wsm_ai_bureaux_cockpit SET statut = ?, lu_at = ?, lu_msg = ?, lectures_json = ?, updated_at = ? WHERE marque_id = ?")
-        ->execute([$res[0] ? 'ok' : 'erreur', $now, mb_substr($res[1], 0, 200), json_encode($lect, JSON_UNESCAPED_UNICODE), $now, (int) $marque['id']]);
+    $pdo->prepare("UPDATE wsm_ai_bureaux_cockpit SET statut = ?, lu_msg = ?, lectures_json = ?, updated_at = ? WHERE marque_id = ?")
+        ->execute([$res[0] ? 'ok' : 'erreur', mb_substr($res[1], 0, 200), json_encode($lect, JSON_UNESCAPED_UNICODE), $now, (int) $marque['id']]);
     return [$res[0], $res[1], $mc];
 }
 
@@ -203,7 +203,8 @@ function wsm_ai_bureaux_ligne(array $r, string $sourceDefaut): ?array {
     $source = (string) ($r['source'] ?? $sourceDefaut);
     if (!in_array($source, ['meta', 'questionnaire'], true)) return null;
     $id = $r['id'] ?? null;
-    if ((!is_int($id) && !is_string($id)) || (string) $id === '') return null;
+    // L'identifiant porte l'unicité (colonne de 40) : trop long ou vide, la ligne est écartée, jamais tronquée.
+    if ((!is_int($id) && !is_string($id)) || (string) $id === '' || mb_strlen((string) $id) > 40) return null;
     $l = ['source' => $source];
     foreach (WSM_AI_BUREAUX_CHAMPS as $col => $cle) {
         $v = $r[$cle] ?? null;
@@ -211,7 +212,8 @@ function wsm_ai_bureaux_ligne(array $r, string $sourceDefaut): ?array {
         if (in_array($col, WSM_AI_BUREAUX_DATES, true)) {
             $l[$col] = preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $v) ? $v : null;
         } else {
-            $l[$col] = mb_substr($v, 0, $col === 'lien' || $col === 'motif' ? 300 : 150);
+            // Largeurs des colonnes (schéma MySQL) : ext_id et shop 40, lien et motif 300, le reste 150.
+            $l[$col] = mb_substr($v, 0, in_array($col, ['ext_id', 'shop'], true) ? 40 : ($col === 'lien' || $col === 'motif' ? 300 : 150));
         }
     }
     return $l;
@@ -223,6 +225,8 @@ function wsm_ai_bureaux_relire(PDO $pdo, int $marqueId, ?int $now = null): array
     $maint = wsm_ai_maintenant($now);
     $cx = wsm_ai_bureaux_connexion_complete($pdo, $marqueId);
     if (!$cx) return [false, 0, wsm_ai_t('Aucune connexion enregistrée.')];
+    // La prochaine relève est posée AVANT l'appel : si quelque chose lève, le cockpit n'est pas sollicité chaque minute.
+    $pdo->prepare("UPDATE wsm_ai_bureaux_cockpit SET prochain_at = ? WHERE marque_id = ?")->execute([wsm_ai_maintenant($now + 900), $marqueId]);
     [$code, $json, $err] = wsm_ai_bureaux_cockpit_appel($pdo, $cx, 'GET', '/trooper/bureaux?jours=60', null, 2097152);
     $lignes = [];
     $msg = '';

@@ -132,5 +132,18 @@ ok('horloge : pas avant l\'heure', $z['bureaux_lus'] === 0 && count($appels) ===
 $reponses['GET /trooper/bureaux?jours=60'] = [200, json_encode($liste)];
 ok('horloge : relève due', wsm_ai_zegar($pdo, $t0 + 1803 + 900)['bureaux_lus'] === 1);
 
+$liste['leads'][] = ['source' => 'meta', 'id' => str_repeat('9', 41), 'shopId' => 'b2', 'entreprise' => 'Trop long', 'recu' => '2026-12-12 08:00:00'];
+$reponses['GET /trooper/bureaux?jours=60'] = [200, json_encode($liste)];
+[$okL, $nL] = wsm_ai_bureaux_relire($pdo, $marqueId, $t0 + 7000);
+ok('relève : un id de 41 caractères est écarté, les autres rangées', $okL && $nL === 2 && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_bureaux")->fetchColumn() === 2);
+$luAvant = wsm_ai_bureaux_connexion($pdo, $siege)['lu_at'];
+$reponses['GET /stores'] = [500, 'x'];
+wsm_ai_bureaux_tester($pdo, $siege, $adminSiege);
+ok('tester : un essai raté ne touche pas lu_at', wsm_ai_bureaux_connexion($pdo, $siege)['lu_at'] === $luAvant);
+wsm_ai_api_transport(function () { throw new RuntimeException('panne'); });
+$z = wsm_ai_zegar($pdo, $t0 + 9000);
+ok('horloge : un transport qui lève ne sort pas de zegar, prochaine relève posée à +15 min', $z['bureaux_lus'] === 0
+    && strtotime(wsm_ai_bureaux_connexion($pdo, $siege)['prochain_at']) === $t0 + 9000 + 900);
+
 echo "\n$pass ok, $fail ko\n";
 exit($fail ? 1 : 0);
