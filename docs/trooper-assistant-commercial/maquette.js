@@ -738,6 +738,238 @@ E.prospects = {
   </div>`,
 };
 
+// ---- Les bureaux : les demandes de bureau et leur onboarding (12/12/2026) ---------------------------------------
+// Une demande arrive par le formulaire Meta ou par la page d'atterrissage (ou se saisit à la main). Elle va au magasin dont
+// la zone de chalandise contient son code postal ; sinon, au siège, qui la relie. Le franchisé mène l'onboarding avec
+// l'assistant (Fiche, Devis, Accord, Livraison, En ligne). « En ligne » : le bureau est client actif, livré.
+const ONGLETS_BX = [['accueil', 'Accueil'], ['catalogues', 'Imprimés et catalogues'], ['devis', 'Devis'], ['bureaux', 'Bureaux'], ['prospects', 'Prospects'], ['historique', 'Historique']];
+const onglBx = ici => `<nav class="ac-onglets" aria-label="Assistant commercial">${ONGLETS_BX.map(([k, l]) => `<a href="${k === 'bureaux' ? '?e=bx-bureaux' : '#'}"${k === ici ? ' aria-current="page"' : ''}>${l}${k === 'bureaux' ? ' <b class="nb">2</b>' : ''}</a>`).join('')}</nav>`;
+const SIEGE = ['Fournil Mercier', 'Sophie Mercier · Administrateur'];
+const NOMS_BX = ['Fiche', 'Devis', 'Accord', 'Livraison', 'En ligne'];
+const pas = n => `<span class="bx-pas" aria-label="${n} étapes sur 5">${[1, 2, 3, 4, 5].map(i => `<i${i <= n ? ' class="f"' : ''}></i>`).join('')}</span>`;
+const etapesBx = n => `<div class="etapes"><div class="en-tete"><span>Onboarding · Étape ${n} sur 5</span><span>Assurances Delcour, Wavre</span></div>
+  <div class="barre" aria-hidden="true"><span style="width:${n * 20}%"></span></div>
+  <ol>${NOMS_BX.map((l, i) => `<li class="${i + 1 < n ? 'fait' : i + 1 === n ? 'ici' : ''}"><span>${i + 1}</span>${l}</li>`).join('')}</ol></div>`;
+const src = s => `<span class="tag ${s === 'Meta' ? 'info' : ''}">${s}</span>`;
+const DEMANDE_DELCOUR = `<ul class="resume">
+  <li><span>Société</span><b>Assurances Delcour</b></li><li><span>Contact</span><b>Anne Delcour</b></li>
+  <li><span>E-mail</span><b>a.delcour@exemple.be</b></li><li><span>Téléphone</span><b>010 00 00 12</b></li>
+  <li><span>Adresse</span><b>Avenue Fictive 21, 1300 Wavre</b></li><li><span>Personnes</span><b>40</b></li></ul>`;
+
+E['bx-bureaux'] = {
+  titre: 'Bureaux (franchisé) : les demandes reçues, l\'onboarding, les bureaux en ligne', actif: 'mes-agents', qui: FRANCHISE,
+  html: () => tete('Assistant commercial', 'Les demandes des bureaux de votre zone arrivent ici, depuis la publicité Meta et la page de la marque. Troop vous guide jusqu\'à la première livraison. Rien ne part sans votre accord.') + onglBx('bureaux') + `
+  <div class="kpis"><a class="kpi" href="#"><b>2</b><span>demandes à commencer, dont 1 depuis 26 h</span></a><a class="kpi" href="#"><b>3</b><span>bureaux en onboarding</span></a><a class="kpi" href="#"><b>12</b><span>bureaux en ligne</span></a></div>
+  <div class="colonnes"><div>
+    <section class="carte"><div class="entete-carte"><h2>Demandes reçues</h2><span class="seg"><a href="#" aria-current="true">Wavre</a><a href="#">Rixensart</a></span></div><ul class="afaire">
+      <li class="bx-li"><div class="txt"><b>Assurances Delcour, 1300 Wavre</b><small class="bx-ligne">${src('Meta')} 40 personnes · reçue hier à 8 h 14 <span class="c-amb">en attente depuis 26 h</span></small></div><a class="btn primaire" href="?e=bx-demande">Commencer</a></li>
+      <li class="bx-li"><div class="txt"><b>Studio Pixelle, 1310 La Hulpe</b><small class="bx-ligne">${src('Page de la marque')} 12 personnes · reçue ce matin à 9 h 02</small></div><a class="btn" href="?e=bx-demande">Ouvrir</a></li>
+    </ul></section>
+    <section class="carte"><h2>En onboarding</h2><ul class="afaire">
+      <li class="bx-li"><div class="txt"><b>Cabinet Verhaegen</b><small class="bx-ligne">${pas(3)} Accord reçu · reste la livraison</small></div><a class="btn" href="?e=bx-4-livraison">Reprendre</a></li>
+      <li class="bx-li"><div class="txt"><b>Coworking La Verrière</b><small class="bx-ligne">${pas(2)} <span class="c-amb">Devis envoyé le 8/12, sans réponse</span></small></div><a class="btn" href="?e=bx-3-accord">Reprendre</a></li>
+      <li class="bx-li"><div class="txt"><b>Bureau d'études Moreau</b><small class="bx-ligne">${pas(1)} Fiche à compléter : numéro de TVA</small></div><a class="btn" href="?e=bx-1-fiche">Reprendre</a></li>
+    </ul></section>
+    <section class="carte"><div class="entete-carte"><h2>En ligne</h2><a class="petit" href="#">Voir les 12</a></div><ul class="afaire">
+      <li><div class="txt"><b>Agence Lumen</b><small class="c-ok">En ligne depuis le 2/12 · mardi et jeudi, 8 h à 9 h</small></div></li>
+      <li><div class="txt"><b>Notaires Dumont et Lebrun</b><small class="c-ok">En ligne depuis le 18/11 · du lundi au vendredi, 7 h 30</small></div></li>
+    </ul></section>
+  </div><aside>
+    <section class="carte"><div class="entete-carte"><h2>Votre zone</h2><span class="doux petit">fixée par la marque</span></div><ul class="resume">
+      <li><span>Wavre</span><b class="mono">1300, 1301, 1310, 1320</b></li><li><span>Rixensart</span><b class="mono">1330, 1331, 1332</b></li></ul>
+      <p class="doux petit">Une demande d'un code postal de votre zone vous arrive directement. Hors zone, elle va au siège.</p></section>
+    <section class="carte"><h2>Une demande par téléphone ?</h2><div class="pile"><a class="btn" href="?e=bx-saisie">Ajouter une demande</a></div></section>
+    <section class="carte petit"><h2>Ses limites</h2><ul><li>Ne répond pas au bureau sans votre accord.</li><li>Ne supprime aucune demande : on la classe, avec un motif.</li><li>Ne passe un bureau « En ligne » qu'avec un devis accepté et une livraison planifiée.</li><li>Ne montre jamais les demandes d'un autre magasin.</li></ul></section>
+  </aside></div>`,
+};
+
+E['bx-demande'] = {
+  titre: 'Une demande de bureau : la demande Meta, sa zone, et Commencer', actif: 'mes-agents', qui: FRANCHISE,
+  html: () => onglBx('bureaux') + `<p class="fil"><a href="?e=bx-bureaux">Bureaux</a> › Demandes reçues › Assurances Delcour</p>
+  <h2>Assurances Delcour <span class="c-amb petit" style="font-family:var(--t-font);font-weight:500;margin-left:6px">En attente depuis 26 h</span></h2>
+  <div class="colonnes"><div>
+    <section class="carte"><div class="fil-troop">${troop('<p>Une demande de la publicité <b>« Bureaux, hiver 2027 »</b> : <b>40 personnes</b>, à Wavre, dans votre zone. Aucun bureau de ce nom ni cette adresse e-mail dans vos contacts. Je peux préparer la fiche et un devis depuis cette demande.</p>')}</div></section>
+    <section class="carte"><h2>La demande</h2>${DEMANDE_DELCOUR}</section>
+    <section class="carte"><h2>Les réponses au formulaire</h2><ul class="resume">
+      <li><span>Pour quoi ?</span><b>Petits-déjeuners d'équipe</b></li><li><span>Quels jours ?</span><b>mardi et jeudi</b></li>
+      <li><span>À partir de quand ?</span><b>début janvier</b></li><li><span>Message</span><b>Plutôt sucré, quelques options sans gluten.</b></li></ul></section>
+  </div><aside>
+    <section class="carte"><h2>D'où elle vient</h2><ul class="resume">
+      <li><span>Source</span><b>Formulaire Meta</b></li><li><span>Publicité</span><b>Bureaux, hiver 2027</b></li><li><span>Page</span><b>Fournil Mercier</b></li><li><span>Reçue</span><b>hier, 8 h 14</b></li>
+      <li><span>Zone</span><b class="c-ok">1300 : Wavre</b></li><li><span>Doublon</span><b class="c-ok">aucun</b></li></ul></section>
+    <section class="carte"><h2>Que faire ?</h2><div class="pile"><a class="btn primaire" href="?e=bx-1-fiche">Commencer l'onboarding</a><a class="btn" href="#">Rendre au siège</a><a class="btn" href="?e=bx-classer">Classer</a></div>
+      <p class="doux petit" style="margin-top:10px">Rendre au siège : la demande n'est pas pour votre magasin. Classer : elle n'aboutira pas ; elle reste lisible.</p></section>
+  </aside></div>`,
+};
+
+E['bx-1-fiche'] = {
+  titre: 'Onboarding, étape 1 sur 5 : la fiche du bureau, remplie depuis la demande', actif: 'mes-agents', qui: FRANCHISE,
+  html: () => onglBx('bureaux') + etapesBx(1) + `
+  <section class="carte"><div class="fil-troop">${troop('<p>J\'ai rempli la fiche avec la demande. Il manque le <b>numéro de TVA</b> et l\'<b>adresse de facturation</b> : je ne les invente pas.</p>')}</div></section>
+  <div class="colonnes"><div>
+    <section class="carte"><h2>Le bureau</h2><div class="champs-cat deux">
+      <label>Société <input type="text" value="Assurances Delcour"></label><label>Contact <input type="text" value="Anne Delcour"></label>
+      <label>E-mail <input type="email" value="a.delcour@exemple.be"></label><label>Téléphone <input type="text" value="010 00 00 12"></label>
+      <label>Adresse <input type="text" value="Avenue Fictive 21"></label><label>Code postal, ville <input type="text" value="1300 Wavre"></label>
+      <label>Numéro de TVA <small class="c-amb">à demander</small><input type="text" placeholder="BE 0000.000.000"></label><label>Personnes <input type="number" value="40"></label>
+      <label>Facturation <select><option>À la même adresse</option><option>À une autre adresse</option></select></label><label>Langue <select><option>Français</option><option>Néerlandais</option></select></label></div></section>
+  </div><aside>
+    <section class="carte"><h2>La demande</h2><ul class="resume"><li><span>Source</span><b>Formulaire Meta</b></li><li><span>Reçue</span><b>hier, 8 h 14</b></li><li><span>Pour quoi ?</span><b>petits-déjeuners</b></li><li><span>Jours</span><b>mardi et jeudi</b></li></ul></section>
+    <section class="carte"><h2>Livré par</h2><ul class="resume"><li><span>Magasin</span><b>Wavre</b></li><li><span>Tarif</span><b>professionnel</b></li></ul></section>
+  </aside></div>
+  <div class="actions"><a class="btn" href="?e=bx-demande">Retour</a><a class="btn primaire" href="?e=bx-2-devis">Continuer : le devis</a></div>`,
+};
+
+E['bx-2-devis'] = {
+  titre: 'Onboarding, étape 2 sur 5 : le devis, préparé avec l\'assistant Devis', actif: 'mes-agents', qui: FRANCHISE,
+  html: () => onglBx('bureaux') + etapesBx(2) + `
+  <section class="carte"><div class="fil-troop">${troop('<p>J\'ai ouvert un devis <b>brouillon</b> pour Assurances Delcour, au tarif professionnel de Wavre : 40 viennoiseries et 4 pains de mie, <b>mardi et jeudi</b>, à partir du 5 janvier. Les options sans gluten ne sont pas dans vos produits : je les ai laissées de côté et je le dis dans le message.</p>')}</div></section>
+  <div class="colonnes"><div>
+    <section class="carte"><div class="entete-carte"><h2>Le devis lié</h2><span class="c-amb petit">Brouillon</span></div><ul class="resume">
+      <li><span>Numéro</span><b class="mono">D-WAV-2026-0012</b></li><li><span>Livraisons</span><b>mardi et jeudi, 9 par mois</b></li>
+      <li><span>Par livraison, HT</span><b>59,20 €</b></li><li><span>Par mois, HT</span><b>532,80 €</b></li><li><span>Validité</span><b>30 jours, au 13/01/2027</b></li></ul>
+      <div class="actions"><a class="btn" href="?e=devis-2-lignes">Ouvrir dans Devis</a><a class="btn" href="?e=devis-4-validation">Envoyer pour validation</a></div></section>
+  </div><aside>
+    <section class="carte petit"><h2>Cette étape</h2><ul class="verif"><li>Faite dès qu'un devis est lié au bureau</li><li>Le devis suit vos règles : tarif, remises, livraison</li><li>Il part après Validations, comme tout devis</li></ul></section>
+  </aside></div>
+  <div class="actions"><a class="btn" href="?e=bx-1-fiche">Retour</a><a class="btn primaire" href="?e=bx-3-accord">Continuer : l'accord</a></div>`,
+};
+
+E['bx-3-accord'] = {
+  titre: 'Onboarding, étape 3 sur 5 : l\'accord du bureau sur le devis', actif: 'mes-agents', qui: FRANCHISE,
+  html: () => onglBx('bureaux') + etapesBx(3) + `
+  <section class="carte"><div class="fil-troop">${troop('<p>Anne Delcour a <b>accepté le devis en ligne</b> le 16 décembre à 11 h 40. L\'étape est faite ; il reste à planifier la livraison.</p>')}</div></section>
+  <div class="colonnes"><div>
+    <section class="carte"><h2>Le devis D-WAV-2026-0012</h2><ol class="chrono">
+      <li><b>14/12</b><span>Validé par Julie Lambert, envoyé à 10 h 05</span></li>
+      <li><b>14/12</b><span>Ouvert, 14 h 20</span></li>
+      <li><b>16/12</b><span class="c-ok">Accepté en ligne, 11 h 40</span></li></ol></section>
+  </div><aside>
+    <section class="carte petit"><h2>Sans réponse ?</h2><p>Tant que le devis n'est pas accepté, l'étape attend. Troop propose une relance, que vous validez, depuis le <a href="?e=devis-suivi">suivi du devis</a>.</p></section>
+  </aside></div>
+  <div class="actions"><a class="btn" href="?e=bx-2-devis">Retour</a><a class="btn primaire" href="?e=bx-4-livraison">Continuer : la livraison</a></div>`,
+};
+
+E['bx-4-livraison'] = {
+  titre: 'Onboarding, étape 4 sur 5 : la livraison planifiée (jours, créneau, accès, contact)', actif: 'mes-agents', qui: FRANCHISE,
+  html: () => onglBx('bureaux') + etapesBx(4) + `
+  <div class="colonnes"><div>
+    <section class="carte"><h2>Les jours et le créneau</h2>
+      <div class="lignes-opt" style="margin-top:0"><div><span class="lab">Jours</span><div class="bx-jours">${['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'].map(j => `<label class="coche"><input type="checkbox"${j === 'mardi' || j === 'jeudi' ? ' checked' : ''}> ${j}</label>`).join('')}</div></div></div>
+      <div class="champs-cat deux" style="margin-top:12px"><label>Créneau <select><option>8 h à 9 h</option><option>7 h à 8 h</option><option>9 h à 10 h</option></select></label><label>Première livraison <input type="text" value="mardi 5 janvier 2027"></label></div></section>
+    <section class="carte"><h2>Sur place</h2><div class="champs-cat deux">
+      <label>Adresse de livraison <input type="text" value="Avenue Fictive 21, 1300 Wavre"></label><label>Contact sur place <input type="text" value="Accueil, Marc · 010 00 00 13"></label></div>
+      <label style="margin-top:12px">Accès <textarea rows="2">Entrée par le parking arrière, sonnette « Livraisons », 2e étage, cuisine à gauche.</textarea></label></section>
+  </div><aside>
+    <section class="carte"><h2>Ce que dit le devis</h2><ul class="resume"><li><span>Jours</span><b>mardi et jeudi</b></li><li><span>Début</span><b>mardi 5 janvier</b></li><li><span>Livré</span><b>avant 10 h</b></li></ul>
+      <p class="doux petit">Troop signale un écart entre le devis et la livraison planifiée.</p></section>
+  </aside></div>
+  <div class="actions"><a class="btn" href="?e=bx-3-accord">Retour</a><a class="btn primaire" href="?e=bx-5-en-ligne">Continuer : passer en ligne</a></div>`,
+};
+
+E['bx-5-en-ligne'] = {
+  titre: 'Onboarding, étape 5 sur 5 : les contrôles, puis « Passer en ligne »', actif: 'mes-agents', qui: FRANCHISE,
+  html: () => onglBx('bureaux') + etapesBx(5) + `
+  <div class="colonnes"><div>
+    <section class="carte"><h2>Avant de passer en ligne</h2><ul class="verif">
+      <li>Fiche complète : TVA BE 0000.000.012, facturation à la même adresse</li>
+      <li>Devis D-WAV-2026-0012 accepté le 16/12</li>
+      <li>Livraison planifiée : mardi et jeudi, 8 h à 9 h, à partir du 5/01</li>
+      <li>Accès et contact sur place renseignés</li></ul></section>
+    <section class="carte"><h2>Une fois en ligne</h2><p>Assurances Delcour passe dans vos bureaux <b>En ligne</b>, avec ses jours de livraison. Ses commandes suivent le devis accepté.</p></section>
+  </div><aside>
+    <section class="carte"><h2>Passer en ligne</h2><div class="pile"><a class="btn primaire" href="?e=bx-bureaux">Passer Assurances Delcour en ligne</a></div>
+      <p class="doux petit" style="margin-top:10px">Réservé aux personnes qui valident : Julie Lambert.</p></section>
+  </aside></div>
+  <div class="actions"><a class="btn" href="?e=bx-4-livraison">Retour</a></div>`,
+};
+
+E['bx-classer'] = {
+  titre: 'Classer une demande qui n\'aboutit pas : le motif, et elle reste lisible', actif: 'mes-agents', qui: FRANCHISE,
+  html: () => onglBx('bureaux') + `<p class="fil"><a href="?e=bx-bureaux">Bureaux</a> › Studio Pixelle › Classer</p>
+  <div class="colonnes"><div>
+    <section class="carte"><h2>Classer la demande de Studio Pixelle</h2>
+      <div class="pile" style="gap:8px">${['Pas intéressé', 'Hors budget', 'Doublon', 'Injoignable après 3 essais', 'Autre'].map((m, i) => `<label class="coche"><input type="radio" name="motif"${i === 3 ? ' checked' : ''}> ${m}</label>`).join('')}</div>
+      <label style="margin-top:12px">Note <small>facultative</small><textarea rows="2">Appelée le 12, le 14 et le 16 décembre, sans réponse ; e-mail resté sans réponse.</textarea></label>
+      <div class="actions" style="margin-top:14px"><a class="btn" href="?e=bx-bureaux">Annuler</a><a class="btn primaire" href="?e=bx-bureaux">Classer la demande</a></div></section>
+  </div><aside>
+    <section class="carte petit"><h2>Une demande classée</h2><ul><li>Ne se supprime pas : elle reste dans « Classées ».</li><li>Se rouvre, à l'étape où elle était.</li><li>Sur demande de la personne, ses coordonnées s'effacent (RGPD).</li></ul></section>
+  </aside></div>`,
+};
+
+E['bx-saisie'] = {
+  titre: 'Ajouter une demande reçue par téléphone ou par e-mail', actif: 'mes-agents', qui: FRANCHISE,
+  html: () => onglBx('bureaux') + `<p class="fil"><a href="?e=bx-bureaux">Bureaux</a> › Ajouter une demande</p>
+  <div class="colonnes"><div>
+    <section class="carte"><h2>La demande</h2><div class="champs-cat deux">
+      <label>Reçue par <select><option>Téléphone</option><option>E-mail</option><option>Salon ou visite</option><option>Autre</option></select></label><label>Personnes <input type="number" value="25"></label>
+      <label>Société <input type="text" value="Fiduciaire Lambeau"></label><label>Contact <input type="text" value="Paul Lambeau"></label>
+      <label>E-mail <input type="email" value="p.lambeau@exemple.be"></label><label>Téléphone <input type="text" value="02 000 00 40"></label>
+      <label>Code postal <input type="text" value="1332"></label><label>Ville <input type="text" value="Genval"></label></div>
+      <label style="margin-top:12px">Ce qu'il demande <textarea rows="2">Des sandwichs pour une réunion mensuelle, puis peut-être chaque vendredi.</textarea></label>
+      <label class="coche" style="margin-top:12px"><input type="checkbox" checked> La personne accepte d'être recontactée</label>
+      <div class="actions" style="margin-top:14px"><a class="btn" href="?e=bx-bureaux">Annuler</a><a class="btn primaire" href="?e=bx-bureaux">Ajouter la demande</a></div></section>
+  </div><aside>
+    <section class="carte"><h2>Sa zone</h2><ul class="resume"><li><span>1332 Genval</span><b class="c-ok">Rixensart, votre magasin</b></li></ul><p class="doux petit">Hors de votre zone, la demande irait au siège, qui la relie.</p></section>
+  </aside></div>`,
+};
+
+E['bx-siege'] = {
+  titre: 'Bureaux (siège) : les demandes à relier, les sources, le tableau par magasin', actif: 'mes-agents', qui: SIEGE,
+  html: () => tete('Assistant commercial', 'Les demandes des bureaux de la marque. Chacune va au magasin de sa zone ; celles qu\'aucune zone ne couvre restent ici, à relier.') + onglBx('bureaux') + `
+  <div class="colonnes"><div>
+    <section class="carte"><div class="entete-carte"><h2>Demandes à relier</h2><span class="doux petit">3</span></div><ul class="afaire">
+      <li class="bx-li"><div class="txt"><b>Groupe Hennaux, 1340 Ottignies</b><small class="bx-ligne">${src('Meta')} 60 personnes · <span class="c-amb">deux magasins couvrent 1340</span></small></div>
+        <div class="bx-relier"><select aria-label="Magasin"><option>Louvain-la-Neuve</option><option>Wavre</option></select><a class="btn primaire" href="#">Relier</a></div></li>
+      <li class="bx-li"><div class="txt"><b>Clinique vétérinaire Saint-Roch, 1410 Waterloo</b><small class="bx-ligne">${src('Page de la marque')} 15 personnes · <span class="c-amb">hors zone</span></small></div>
+        <div class="bx-relier"><select aria-label="Magasin"><option>Choisir un magasin</option><option>Wavre</option><option>Namur</option></select><a class="btn" href="#">Relier</a><a class="btn" href="#">Classer</a></div></li>
+      <li class="bx-li"><div class="txt"><b>Bureau Vanbel</b><small class="bx-ligne">${src('Meta')} 8 personnes · <span class="c-amb">code postal manquant</span></small></div>
+        <div class="bx-relier"><select aria-label="Magasin"><option>Choisir un magasin</option><option>Namur</option><option>Wavre</option><option>Louvain-la-Neuve</option></select><a class="btn" href="#">Relier</a></div></li>
+    </ul></section>
+    <section class="carte"><div class="entete-carte"><h2>Par magasin</h2><span class="seg"><a href="#" aria-current="true">30 jours</a><a href="#">Depuis septembre</a></span></div>
+      <table class="bx-t"><thead><tr><th>Magasin</th><th>Reçues</th><th>En onboarding</th><th>En ligne</th><th class="opt">Classées</th><th class="opt">Délai</th></tr></thead><tbody>
+        <tr><td>Namur</td><td>9</td><td>2</td><td>4</td><td class="opt">3</td><td class="opt">5 h</td></tr>
+        <tr><td>Wavre</td><td>7</td><td>3</td><td>2</td><td class="opt">1</td><td class="opt">14 h</td></tr>
+        <tr><td>Louvain-la-Neuve</td><td>4</td><td>1</td><td>1</td><td class="opt">2</td><td class="opt">31 h</td></tr></tbody></table>
+      <p class="doux petit" style="margin-top:8px">Délai : temps moyen entre l'arrivée d'une demande et « Commencer ». Les coordonnées des bureaux restent chez le magasin.</p></section>
+  </div><aside>
+    <section class="carte"><h2>Les sources</h2><ul class="resume">
+      <li><span>Page d'atterrissage</span><b class="c-ok">reçue il y a 2 h</b></li><li><span>Meta, page de la marque</span><b class="c-ok">lue il y a 6 min</b></li>
+      <li><span>Meta, page Namur</span><b class="c-amb">à relier de nouveau</b></li><li><span>Meta, page Wavre</span><b class="c-ok">lue il y a 6 min</b></li></ul>
+      <p class="petit"><a href="?e=bx-atterrissage">L'adresse de réception</a> · <a href="?e=bx-zones">Les zones des magasins</a></p></section>
+    <section class="carte petit"><h2>Ses limites</h2><ul><li>Relie selon les zones, jamais au hasard.</li><li>Ne lit Meta qu'avec les pages que vous avez reliées.</li><li>N'utilise pas Claude pour lire ni répartir : aucun crédit.</li></ul></section>
+  </aside></div>`,
+};
+
+E['bx-zones'] = {
+  titre: 'Les zones de chalandise des magasins : les codes postaux (page Magasins, siège)', actif: 'Magasins', qui: SIEGE,
+  html: () => `<h1>Magasins</h1><p class="intro">La zone de chalandise d'un magasin : les codes postaux dont les demandes de bureau lui arrivent directement.</p>
+  <section class="carte bx-zone"><h2>Les zones</h2>
+    ${[['Namur', 'Fournil Mercier, en propre', '5000, 5001, 5002, 5003, 5004, 5020, 5100, 5101', ''], ['Wavre', 'Julie Lambert, franchisée', '1300, 1301, 1310, 1320, 1340', '1340 est aussi dans la zone de Louvain-la-Neuve : ses demandes iront au siège.'], ['Rixensart', 'Julie Lambert, franchisée', '1330, 1331, 1332', ''], ['Louvain-la-Neuve', 'Marc Dufrane, franchisé', '1340, 1341, 1348, 1435*', '1340 est aussi dans la zone de Wavre : ses demandes iront au siège. 1435* couvre les codes qui commencent par 1435.']].map(([m, e, z, n]) => `<div class="bx-mag"><div><h3>${m}</h3><small class="doux">${e}</small></div><label>Codes postaux <small>séparés par des virgules ; 13* pour une plage</small><textarea rows="2">${z}</textarea>${n ? `<small class="${n.includes('siège') ? 'c-amb' : 'doux'}">${n}</small>` : ''}</label></div>`).join('')}
+    <div class="actions" style="margin-top:14px"><a class="btn primaire" href="#">Enregistrer les zones</a></div></section>`,
+};
+
+E['bx-atterrissage'] = {
+  titre: 'La page d\'atterrissage : l\'adresse de réception et l\'exemple de formulaire (siège)', actif: 'mes-agents', qui: SIEGE,
+  html: () => onglBx('bureaux') + `<p class="fil"><a href="?e=bx-siege">Bureaux</a> › Page d'atterrissage</p>
+  <div class="colonnes"><div>
+    <section class="carte"><h2>L'adresse de réception</h2><ul class="resume"><li><span>Adresse</span><b class="mono">trooper.exemple/bureaux/fm-7k2q</b></li><li><span>Sites autorisés</span><b class="mono">fournil-exemple.be</b></li></ul>
+      <p class="doux petit">Collez ce formulaire dans votre page. Les demandes arrivent dans Bureaux, réparties par code postal.</p>
+      <pre class="bx-code">&lt;form method="post" action="https://trooper.exemple/bureaux/fm-7k2q"&gt;
+  &lt;input name="societe" required&gt; &lt;input name="contact" required&gt;
+  &lt;input name="email" type="email" required&gt; &lt;input name="telephone"&gt;
+  &lt;input name="code_postal" required&gt; &lt;input name="personnes" type="number"&gt;
+  &lt;textarea name="message"&gt;&lt;/textarea&gt;
+  &lt;input name="site_web" hidden&gt;
+  &lt;label&gt;&lt;input name="accord" type="checkbox" required&gt; J'accepte d'être recontacté&lt;/label&gt;
+  &lt;button&gt;Envoyer&lt;/button&gt;
+&lt;/form&gt;</pre></section>
+  </div><aside>
+    <section class="carte petit"><h2>Les protections</h2><ul class="verif"><li>Seuls les sites autorisés peuvent envoyer</li><li>Un champ piège arrête les robots</li><li>5 envois par heure au plus depuis une même adresse</li><li>La case d'accord est obligatoire</li></ul></section>
+    <section class="carte"><h2>Dernières demandes</h2><ul class="afaire"><li><div class="txt"><b>Studio Pixelle</b><small>ce matin, 9 h 02 · Wavre</small></div></li><li><div class="txt"><b>Clinique vétérinaire Saint-Roch</b><small class="c-amb">hier · à relier</small></div></li></ul></section>
+  </aside></div>`,
+};
+
 // ---- Aiguillage ---------------------------------------------------------------------------------------------------
 const e = new URLSearchParams(location.search).get('e');
 const corps = document.getElementById('corps');
@@ -749,4 +981,8 @@ if (!e || !E[e]) {
   document.title = E[e].titre + ' · Maquette Trooper';
   corps.innerHTML = E[e].nu ? `<div class="bandeau demo" style="margin:0;border-radius:0"><b>Maquette</b> : données fictives, rien n'est envoyé.</div>` + E[e].html() : habiller(E[e].actif, E[e].qui) + '<main id="contenu"><div class="bandeau demo"><b>Maquette</b> : données fictives, rien n\'est envoyé ni imprimé.</div>' + E[e].html() + '</main>';
 }
+// L'onglet courant de l'assistant reste en vue quand la barre défile (iPhone, pl, nl).
+const ong = document.querySelector('.ac-onglets');
+const ici = ong && ong.querySelector('[aria-current]');
+if (ici && ong.scrollWidth > ong.clientWidth) ong.scrollLeft = Math.max(0, ici.offsetLeft - ong.offsetLeft - (ong.clientWidth - ici.offsetWidth) / 2);
 })();

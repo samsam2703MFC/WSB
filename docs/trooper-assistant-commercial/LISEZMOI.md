@@ -109,6 +109,27 @@ Rendu : `node rendre.js devis devis-1-demande devis-2-lignes devis-3-conditions 
 
 Le client prépare un devis en 4 étapes (la demande, les lignes et les prix, conditions et message, validation) et l'imprime en PDF A4 dans sa charte. Livré : le tarif professionnel et la TVA des produits, les mentions de l'entreprise, les clients, les règles des devis (remises, livraison, TVA, numérotation, validité), le calcul et les contrôles, la numérotation `D-AAAA-NNNN`, la liste et les règles. Captures dans `docs/trooper-devis/` (exemple : la Brasserie Garnier). Restent : lot 2, l'envoi par Validations, l'acceptation en ligne, le suivi et l'expiration ; lot 3, Troop (relever une demande, poser ses questions, rédiger, relances) ; lot 4, les franchisés (plafond de remise et mentions fixés par la marque, numérotation de la boutique).
 
+## Les bureaux (version 1, à valider par le PDG)
+
+La troisième mission de l'agent Commercial : **les demandes de bureau et leur onboarding**. Une demande arrive par le formulaire Meta (lu toutes les 15 minutes) ou par la page d'atterrissage, ou se saisit à la main. Elle va au magasin dont la **zone de chalandise** contient son code postal ; sinon (hors zone, deux magasins, code postal manquant), au siège, qui la relie. Le franchisé mène l'onboarding avec l'assistant, en 5 étapes, jusqu'au statut « En ligne » (client actif, livré). Conception : `docs/superpowers/specs/2026-12-12-trooper-bureaux-design.md`.
+
+| Écran | Ce qu'il montre |
+|---|---|
+| `bx-bureaux` | L'onglet Bureaux du franchisé (Wavre et Rixensart) : demandes reçues (source, en attente depuis 26 h), en onboarding (5 étapes), en ligne ; sa zone, lue seulement. |
+| `bx-demande` | Une demande Meta : le formulaire, ses réponses, d'où elle vient, sa zone, le contrôle des doublons ; Commencer, Rendre au siège, Classer. |
+| `bx-1-fiche` | Étape 1 sur 5 : la fiche du bureau remplie depuis la demande ; ce qui manque (TVA) n'est pas inventé. |
+| `bx-2-devis` | Étape 2 : le devis brouillon préparé avec l'assistant Devis, lié au bureau. |
+| `bx-3-accord` | Étape 3 : le devis accepté en ligne ; sans réponse, la relance passe par le suivi du devis. |
+| `bx-4-livraison` | Étape 4 : jours, créneau, première livraison, adresse, accès, contact sur place ; l'écart avec le devis est signalé. |
+| `bx-5-en-ligne` | Étape 5 : les contrôles, puis « Passer en ligne », réservé à qui valide. |
+| `bx-classer` | Classer une demande : le motif, une note ; elle reste lisible et se rouvre. |
+| `bx-saisie` | Ajouter une demande reçue par téléphone ; sa zone s'affiche. |
+| `bx-siege` | Le siège : les demandes à relier (avec la raison), le tableau par magasin, l'état des sources. |
+| `bx-zones` | Page Magasins (siège) : les codes postaux de chaque zone, les recouvrements signalés. |
+| `bx-atterrissage` | L'adresse de réception de la page d'atterrissage, les sites autorisés, le formulaire à coller, les protections. |
+
+Rendu : `node rendre.js bx-bureaux bx-demande bx-1-fiche bx-2-devis bx-3-accord bx-4-livraison bx-5-en-ligne bx-classer bx-saisie bx-siege bx-zones bx-atterrissage`. Dans la maquette, la barre d'onglets de l'assistant défile pour garder l'onglet courant en vue (iPhone, pl, nl) ; l'espace réel fera de même.
+
 ## Décisions du PDG (11/12/2026)
 
 1. **Écriture : tout, avec validation.** Troop crée et modifie les imprimés dans le module (routes catalogue du §14). Il peut aussi demander le PDF et changer l'état (PDF prêt, Imprimé), mais chacune de ces actions passe par Validations avant d'être faite.
