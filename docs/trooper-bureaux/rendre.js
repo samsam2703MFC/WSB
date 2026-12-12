@@ -40,6 +40,7 @@ const portLibre = () => new Promise(r => { const s = net.createServer(); s.liste
     ['bx-bureaux', '?p=bureaux', ids.franchise, true],
     ['bx-demande', `?p=bureau&source=meta&id=${ids.meta}`, ids.franchise, true],
     ['bx-questionnaire', `?p=bureau&source=questionnaire&id=${ids.questionnaire}`, ids.franchise, false],
+    ['bx-horszone', `?p=bureau&source=questionnaire&id=${ids.horszone}`, ids.franchise, false],
     ['bx-siege', '?p=bureaux', ids.siege, true],
     ['bx-relier', relier, ids.siege, true],
     // Après Relier : le lead redevient « à relier » (semer.php --remettre), puis le bouton jaune est cliqué.
