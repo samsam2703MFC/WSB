@@ -54,12 +54,12 @@ function wsm_ai_bureaux_connexion_enregistrer(PDO $pdo, array $firma, array $mem
     $now = wsm_ai_maintenant();
     if ($jeton === '') {
         if ($avant === false) return [false, wsm_ai_t('Le jeton compte au moins %d caractères.', WSM_AI_BUREAUX_JETON_MIN)];
-        if ($avant !== $url) {   // une autre adresse : à retester
-            $pdo->prepare("UPDATE wsm_ai_bureaux_cockpit SET base_url = ?, statut = 'a_tester', membre_id = ?, updated_at = ? WHERE marque_id = ?")
-                ->execute([$url, (int) ($membre['id'] ?? 0), $now, $mid]);
-        }
+        // Le jeton rangé ne suit jamais une autre adresse : il serait envoyé à un autre serveur.
+        if ($avant !== $url) return [false, wsm_ai_t("Nouvelle adresse\u{A0}: saisissez de nouveau le jeton.")];
     } else {
-        if (mb_strlen($jeton) < WSM_AI_BUREAUX_JETON_MIN) return [false, wsm_ai_t('Le jeton compte au moins %d caractères.', WSM_AI_BUREAUX_JETON_MIN)];
+        if (strlen($jeton) < WSM_AI_BUREAUX_JETON_MIN) return [false, wsm_ai_t('Le jeton compte au moins %d caractères.', WSM_AI_BUREAUX_JETON_MIN)];
+        // ASCII visible, sans espace ni saut de ligne : le jeton part tel quel dans un en-tête.
+        if (!preg_match('/^[\x21-\x7E]{32,512}$/D', $jeton)) return [false, wsm_ai_t('Le jeton contient des caractères non permis.')];
         $chiffre = wsm_ai_chiffrer($jeton);
         $fin = mb_substr($jeton, -4);
         if ($avant === false) {
@@ -88,7 +88,7 @@ function wsm_ai_bureaux_connexion_complete(PDO $pdo, int $marqueId): ?array {
  */
 function wsm_ai_bureaux_cockpit_appel(PDO $pdo, array $cx, string $method, string $chemin, ?array $corps = null, int $max = 2097152): array {
     $jeton = wsm_ai_dechiffrer((string) ($cx['secret'] ?? ''));
-    if ($jeton === null || $jeton === '') return [0, null, wsm_ai_t('Jeton illisible : saisissez-le de nouveau.')];
+    if ($jeton === null || $jeton === '') return [0, null, wsm_ai_t("Jeton illisible\u{A0}: saisissez-le de nouveau.")];
     $entetes = ['X-Trooper-Jeton: ' . $jeton, 'Accept: application/json'];
     $body = null;
     if ($corps !== null) { $entetes[] = 'Content-Type: application/json'; $body = json_encode($corps, JSON_UNESCAPED_UNICODE); }

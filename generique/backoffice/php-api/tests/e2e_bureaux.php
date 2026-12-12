@@ -76,6 +76,15 @@ ok('connexion : refusée au franchisé', !wsm_ai_bureaux_connexion_enregistrer($
 ok('connexion : http refusé', !wsm_ai_bureaux_connexion_enregistrer($pdo, $siege, $adminSiege, 'http://cockpit.exemple.test/api/cockpit', $jeton)[0]);
 ok('connexion : jeton trop court refusé', wsm_ai_bureaux_connexion_enregistrer($pdo, $siege, $adminSiege, $base, 'court')[1] === 'Le jeton compte au moins 32 caractères.');
 ok('connexion : jeton vide, le rangé reste', wsm_ai_bureaux_connexion_enregistrer($pdo, $siege, $adminSiege, $base, '')[0] && wsm_ai_bureaux_connexion($pdo, $siege)['secret_fin'] === 'kkkk');
+$secretAvant = (string) $pdo->query("SELECT secret FROM wsm_ai_bureaux_cockpit")->fetchColumn();
+ok('connexion : jeton vide, même adresse, secret identique', wsm_ai_bureaux_connexion_enregistrer($pdo, $siege, $adminSiege, $base . '/', '')[0]
+    && (string) $pdo->query("SELECT secret FROM wsm_ai_bureaux_cockpit")->fetchColumn() === $secretAvant);
+[$okA, $msgA] = wsm_ai_bureaux_connexion_enregistrer($pdo, $siege, $adminSiege, 'https://autre.exemple.test/api/cockpit', '');
+$ligneA = $pdo->query("SELECT base_url, secret FROM wsm_ai_bureaux_cockpit")->fetch();
+ok('connexion : jeton vide, autre adresse, refusé et rien ne change', !$okA && $msgA === "Nouvelle adresse\u{A0}: saisissez de nouveau le jeton." && $ligneA['base_url'] === $base && $ligneA['secret'] === $secretAvant, [$msgA, $ligneA['base_url']]);
+[$okR, $msgR] = wsm_ai_bureaux_connexion_enregistrer($pdo, $siege, $adminSiege, $base, "kkkkkkkkkkkkkkkkkk\r\nX-Evil: 1kkkkkkkkkkk");
+ok('connexion : jeton avec CR/LF refusé, rien de rangé', !$okR && $msgR === 'Le jeton contient des caractères non permis.'
+    && (string) $pdo->query("SELECT secret FROM wsm_ai_bureaux_cockpit")->fetchColumn() === $secretAvant, $msgR);
 $reponses['GET /stores'] = [200, json_encode([['id' => 'a1', 'name' => 'Fournil Namur'], ['id' => 'b2', 'name' => 'Fournil Wavre']])];
 [$okT, , $mc] = wsm_ai_bureaux_tester($pdo, $siege, $adminSiege);
 ok('tester : GET /stores, en-tête X-Trooper-Jeton', $okT && end($appels)[0] === 'GET' && end($appels)[1] === "$base/stores" && in_array("X-Trooper-Jeton: $jeton", end($appels)[2], true));
