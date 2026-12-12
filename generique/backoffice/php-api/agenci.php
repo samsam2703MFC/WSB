@@ -47,6 +47,7 @@ require_once __DIR__ . '/agenci_produits.php';
 require_once __DIR__ . '/agenci_catalogues_regles.php';
 require_once __DIR__ . '/agenci_catalogues.php';
 require_once __DIR__ . '/agenci_devis_regles.php';
+require_once __DIR__ . '/agenci_devis.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
@@ -212,6 +213,7 @@ function wsm_ai_pret(PDO $pdo): void {
     wsm_ai_emails_pret($pdo);      // base d'avant les e-mails réglables : la table des modèles
     wsm_ai_produits_pret($pdo);    // base d'avant les catalogues : les produits et les promotions
     wsm_ai_catalogues_pret($pdo);  // base d'avant les catalogues : la charte des catalogues et les catalogues
+    wsm_ai_devis_pret($pdo);       // base d'avant les devis : les clients, les règles et les devis
     wsm_ensure_columns($pdo, 'wsm_ai_firmy', [   // base d'avant les devis : les mentions légales de l'entreprise
         'leg_raison'  => ["VARCHAR(200) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
         'leg_adresse' => ["VARCHAR(300) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],

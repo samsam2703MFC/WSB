@@ -2296,3 +2296,62 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_catalogues` (
   PRIMARY KEY (`id`),
   KEY `ix_wsm_ai_catalogues_firma` (`firma_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Les clients d'une entreprise (les destinataires des devis).
+CREATE TABLE IF NOT EXISTS `wsm_ai_clients` (
+  `id`          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firma_id`    INT UNSIGNED NOT NULL,
+  `societe`     VARCHAR(160) NOT NULL DEFAULT '',
+  `contact`     VARCHAR(160) NOT NULL DEFAULT '',
+  `email`       VARCHAR(200) NOT NULL DEFAULT '',
+  `telephone`   VARCHAR(40)  NOT NULL DEFAULT '',
+  `adresse`     VARCHAR(255) NOT NULL DEFAULT '',
+  `code_postal` VARCHAR(20)  NOT NULL DEFAULT '',
+  `ville`       VARCHAR(120) NOT NULL DEFAULT '',
+  `pays`        VARCHAR(60)  NOT NULL DEFAULT '',
+  `numero_tva`  VARCHAR(40)  NOT NULL DEFAULT '',
+  `tarif`       VARCHAR(10)  NOT NULL DEFAULT 'pro',
+  `magasin_id`  INT UNSIGNED NOT NULL DEFAULT 0,
+  `langue`      CHAR(2)      NOT NULL DEFAULT 'fr',
+  `created_at`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `ix_wsm_ai_clients_firma` (`firma_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Les règles des devis d'une entreprise (TVA, remises, livraison, validité, préfixe).
+CREATE TABLE IF NOT EXISTS `wsm_ai_devis_regles` (
+  `firma_id`     INT UNSIGNED NOT NULL,
+  `contenu_json` MEDIUMTEXT NOT NULL,
+  `updated_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_by`   VARCHAR(200) NOT NULL DEFAULT '',
+  PRIMARY KEY (`firma_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Les devis : un numéro par entreprise, des lignes à prix fermes, la copie du client.
+CREATE TABLE IF NOT EXISTS `wsm_ai_devis` (
+  `id`              INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `firma_id`        INT UNSIGNED NOT NULL,
+  `marque_id`       INT UNSIGNED NOT NULL DEFAULT 0,
+  `magasin_id`      INT UNSIGNED NOT NULL DEFAULT 0,
+  `numero`          VARCHAR(30)  NOT NULL,
+  `client_id`       INT UNSIGNED NOT NULL DEFAULT 0,
+  `client_json`     MEDIUMTEXT NULL,
+  `titre`           VARCHAR(200) NOT NULL DEFAULT '',
+  `demande`         MEDIUMTEXT NULL,
+  `intro`           MEDIUMTEXT NULL,
+  `conditions_json` MEDIUMTEXT NULL,
+  `lignes_json`     MEDIUMTEXT NULL,
+  `recurrence`      VARCHAR(12)  NOT NULL DEFAULT 'une_fois',
+  `livraisons_mois` TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  `livraison`       TINYINT(1)   NOT NULL DEFAULT 0,
+  `remise_pct`      TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `langue`          CHAR(2)      NOT NULL DEFAULT 'fr',
+  `statut`          VARCHAR(10)  NOT NULL DEFAULT 'brouillon',
+  `valide_jusqu`    DATE NULL,
+  `total_ht_cents`  BIGINT NOT NULL DEFAULT 0,
+  `created_at`      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_by`      VARCHAR(200) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_devis_numero` (`firma_id`, `numero`),
+  KEY `ix_wsm_ai_devis_firma` (`firma_id`, `id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
