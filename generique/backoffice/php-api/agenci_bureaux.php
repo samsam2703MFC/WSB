@@ -285,3 +285,179 @@ function wsm_ai_bureaux_releve_due(PDO $pdo, ?int $now = null): int {
     }
     return $lus;
 }
+
+// ---------------------------------------------------------------------------
+//  Ce que voient le franchisé et le siège (12/12/2026). Dates lues en UTC.
+// ---------------------------------------------------------------------------
+
+/** Un instant « Y-m-d H:i:s » rangé en UTC, en secondes ; null s'il est vide. */
+function wsm_ai_bureaux_instant($v): ?int {
+    if (!is_string($v) || $v === '') return null;
+    $t = strtotime($v . ' UTC');
+    return $t === false ? null : $t;
+}
+
+/** L'étape de la demande : 1 reçue, 2 contactée, 3 bureau créé, 4 en ligne, 0 perdue ou refusée. */
+function wsm_ai_bureaux_etape(array $row): int {
+    $statut = (string) ($row['statut'] ?? '');
+    if (($row['source'] ?? '') === 'questionnaire') {
+        return match ($statut) { 'rejoint' => 4, 'cree' => 3, 'refuse' => 0, default => 1 };
+    }
+    if ($statut === 'perdu') return 0;
+    if (!empty($row['connecte_at'])) return 4;
+    if ($statut === 'bureau_cree') return 3;
+    if (!empty($row['contacte_at']) || $statut === 'contacte') return 2;
+    return 1;
+}
+
+/** Le groupe franchisé de la demande : a_traiter, en_cours, en_ligne (30 jours), ou ''. */
+function wsm_ai_bureaux_groupe(array $row, int $now): string {
+    $etape = wsm_ai_bureaux_etape($row);
+    if (($row['source'] ?? '') === 'questionnaire') {
+        if ($etape === 1) return ($row['statut'] ?? '') === 'a_valider' ? 'a_traiter' : '';
+    } elseif ($etape === 1) {
+        // Un lead pas encore attribué n'est jamais d'un franchisé ; un lead relié (a_envoyer) se voit aussitôt.
+        $etat = (string) ($row['etat'] ?? '');
+        if (!in_array($etat, ['a_envoyer', 'envoye'], true) || (string) ($row['shop'] ?? '') === '') return '';
+        return (empty($row['vu_at']) && empty($row['contacte_at'])) ? 'a_traiter' : '';
+    }
+    if ($etape === 2 || $etape === 3) return 'en_cours';
+    if ($etape === 4) {
+        $t = wsm_ai_bureaux_instant($row['connecte_at'] ?? null) ?? wsm_ai_bureaux_instant($row['traite_at'] ?? null);
+        return ($t !== null && $t >= $now - 30 * 86400) ? 'en_ligne' : '';
+    }
+    return '';
+}
+
+/** Les demandes rangées de la marque, les plus récentes d'abord. */
+function wsm_ai_bureaux_lignes(PDO $pdo, int $marqueId): array {
+    $st = $pdo->prepare("SELECT * FROM wsm_ai_bureaux WHERE marque_id = ? ORDER BY recu_at DESC, id DESC");
+    $st->execute([$marqueId]);
+    return $st->fetchAll() ?: [];
+}
+
+/** La vue du franchisé : ses magasins, ses demandes en trois groupes, les magasins sans correspondance. */
+function wsm_ai_bureaux_franchise(PDO $pdo, array $firma, ?int $magasinId = null, ?int $now = null): array {
+    $now = $now ?? time();
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    $vue = ['connexion' => wsm_ai_bureaux_connexion($pdo, $firma), 'magasins' => [], 'a_traiter' => [], 'en_cours' => [], 'en_ligne' => [], 'sans_correspondance' => []];
+    if (!$marque) return $vue;
+    $nomDe = [];
+    foreach (wsm_ai_magasins($pdo, $firma) as $m) {
+        if ($magasinId !== null && (int) $m['id'] !== $magasinId) continue;
+        $shop = (string) ($m['cockpit_shop'] ?? '');
+        if ($shop === '') { $vue['sans_correspondance'][] = (string) $m['nom']; continue; }
+        $vue['magasins'][] = ['id' => (int) $m['id'], 'nom' => (string) $m['nom'], 'cockpit_shop' => $shop];
+        $nomDe[$shop] = (string) $m['nom'];
+    }
+    if (!$nomDe) return $vue;
+    foreach (wsm_ai_bureaux_lignes($pdo, (int) $marque['id']) as $r) {
+        if (!isset($nomDe[(string) $r['shop']])) continue;
+        $g = wsm_ai_bureaux_groupe($r, $now);
+        if ($g === '') continue;
+        $r['etape'] = wsm_ai_bureaux_etape($r);
+        $rt = wsm_ai_bureaux_instant($r['retard_at'] ?? null);
+        $r['en_retard'] = $r['etape'] === 1 && $rt !== null && $rt < $now;
+        $r['magasin_nom'] = $nomDe[(string) $r['shop']];
+        $vue[$g][] = $r;
+    }
+    return $vue;
+}
+
+/** Le magasin dont le code postal (chiffres seulement) est le plus proche ; égalité : le plus petit id. */
+function wsm_ai_bureaux_suggestion(string $cp, array $magasins): ?array {
+    $c = preg_replace('/\D+/', '', $cp);
+    if ($c === '' || $c === null) return null;
+    $meilleur = null; $dist = null;
+    foreach ($magasins as $m) {
+        $mc = preg_replace('/\D+/', '', (string) ($m['code_postal'] ?? ''));
+        if ($mc === '' || $mc === null) continue;
+        $d = abs((int) $c - (int) $mc);
+        if ($dist === null || $d < $dist || ($d === $dist && (int) $m['id'] < $meilleur['id'])) {
+            $dist = $d; $meilleur = ['id' => (int) $m['id'], 'nom' => (string) ($m['nom'] ?? '')];
+        }
+    }
+    return $meilleur;
+}
+
+/** La vue du siège ; null hors propriétaire de la marque. */
+function wsm_ai_bureaux_siege(PDO $pdo, array $firma, ?int $now = null): ?array {
+    $now = $now ?? time();
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    if (!$marque || !wsm_ai_marque_proprietaire($marque, $firma)) return null;
+    $magasins = wsm_ai_magasins($pdo, $firma);
+    $vue = ['a_relier' => [], 'par_magasin' => [], 'connexion' => wsm_ai_bureaux_connexion($pdo, $firma), 'relies' => 0, 'magasins' => count($magasins)];
+    $stats = [];
+    foreach ($magasins as $m) {
+        $shop = (string) ($m['cockpit_shop'] ?? '');
+        if ($shop === '') continue;
+        $vue['relies']++;
+        $stats[$shop] = ['id' => (int) $m['id'], 'nom' => (string) $m['nom'], 'recues' => 0, 'pas_vues' => 0, 'en_retard' => 0, 'en_ligne' => 0];
+    }
+    $depuis = $now - 30 * 86400;
+    foreach (wsm_ai_bureaux_lignes($pdo, (int) $marque['id']) as $r) {
+        if (($r['source'] ?? '') === 'meta' && ($r['etat'] ?? '') === 'a_attribuer') {
+            $r['etape'] = 1; $r['en_retard'] = false;
+            $r['suggestion'] = wsm_ai_bureaux_suggestion((string) ($r['cp'] ?? ''), $magasins);
+            $vue['a_relier'][] = $r;
+            continue;
+        }
+        $shop = (string) ($r['shop'] ?? '');
+        if (!isset($stats[$shop])) continue;
+        $recu = wsm_ai_bureaux_instant($r['recu_at'] ?? null);
+        if ($recu !== null && $recu >= $depuis) $stats[$shop]['recues']++;
+        $g = wsm_ai_bureaux_groupe($r, $now);
+        if ($g === 'a_traiter') {
+            $stats[$shop]['pas_vues']++;
+            $rt = wsm_ai_bureaux_instant($r['retard_at'] ?? null);
+            if (wsm_ai_bureaux_etape($r) === 1 && $rt !== null && $rt < $now) $stats[$shop]['en_retard']++;
+        } elseif ($g === 'en_ligne') $stats[$shop]['en_ligne']++;
+    }
+    $vue['par_magasin'] = array_values($stats);
+    return $vue;
+}
+
+/** La demande (source, id du cockpit) si ce client la voit ; sinon null. */
+function wsm_ai_bureaux_visible(PDO $pdo, array $firma, string $source, int $id): ?array {
+    if (!in_array($source, ['meta', 'questionnaire'], true)) return null;
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    if (!$marque) return null;
+    $st = $pdo->prepare("SELECT * FROM wsm_ai_bureaux WHERE marque_id = ? AND source = ? AND ext_id = ?");
+    $st->execute([(int) $marque['id'], $source, (string) $id]);
+    $r = $st->fetch();
+    if (!$r) return null;
+    if (wsm_ai_marque_proprietaire($marque, $firma)) return $r;
+    $shop = (string) ($r['shop'] ?? '');
+    if ($shop === '') return null;
+    foreach (wsm_ai_magasins($pdo, $firma) as $m) {
+        if ((string) ($m['cockpit_shop'] ?? '') === $shop) return $r;
+    }
+    return null;
+}
+
+/** La demande et ses coordonnées lues en direct dans le cockpit (jamais rangées). [ligne, direct, erreur] */
+function wsm_ai_bureaux_detail(PDO $pdo, array $firma, string $source, int $id): array {
+    $ligne = wsm_ai_bureaux_visible($pdo, $firma, $source, $id);
+    if (!$ligne) return [null, null, ''];
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    $cx = $marque ? wsm_ai_bureaux_connexion_complete($pdo, (int) $marque['id']) : null;
+    $erreur = wsm_ai_t("Le cockpit ne répond pas\u{A0}: les coordonnées ne sont pas lisibles pour l'instant.");
+    if (!$cx) return [$ligne, null, $erreur];
+    [$code, $json] = wsm_ai_bureaux_cockpit_appel($pdo, $cx, 'GET', '/trooper/bureaux/' . $source . '/' . rawurlencode((string) $ligne['ext_id']), null, 262144);
+    if ($code !== 200 || $json === null) return [$ligne, null, $erreur];
+    return [$ligne, $json, ''];
+}
+
+/** Le lien vers le dashboard du cockpit, ouvert sur les bureaux du magasin. */
+function wsm_ai_bureaux_lien_dashboard(string $baseUrl, string $shop): string {
+    $b = rtrim($baseUrl, '/');
+    if (str_ends_with($b, '/api/cockpit')) $b = substr($b, 0, -strlen('/api/cockpit'));
+    return $b . '/dashboard/?shop=' . rawurlencode($shop) . '&vue=bureaux';
+}
+
+/** Le nombre de choses à faire : siège, demandes à relier ; franchisé, demandes à traiter. */
+function wsm_ai_bureaux_a_faire(PDO $pdo, array $firma, ?int $now = null): int {
+    $s = wsm_ai_bureaux_siege($pdo, $firma, $now);
+    if ($s !== null) return count($s['a_relier']);
+    return count(wsm_ai_bureaux_franchise($pdo, $firma, null, $now)['a_traiter']);
+}

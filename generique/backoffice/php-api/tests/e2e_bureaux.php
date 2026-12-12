@@ -145,5 +145,61 @@ $z = wsm_ai_zegar($pdo, $t0 + 9000);
 ok('horloge : un transport qui lève ne sort pas de zegar, prochaine relève posée à +15 min', $z['bureaux_lus'] === 0
     && strtotime(wsm_ai_bureaux_connexion($pdo, $siege)['prochain_at']) === $t0 + 9000 + 900);
 
+echo "\n-- 3. vues --\n";
+// La liste de la section 2, au complet, relue à 10 h 30 : le lead 102 est en retard.
+$liste = ['lu' => '2026-12-12 10:00:00', 'jours' => 60,
+  'leads' => [
+    ['source' => 'meta', 'id' => 101, 'shopId' => null, 'magasin' => null, 'entreprise' => 'Atelier Vasseur', 'cp' => '1410', 'etat' => 'a_attribuer',
+     'motif' => 'aucun magasin pour le code postal 1410', 'statut' => '', 'recu' => '2026-12-11 16:40:00', 'envoye' => null, 'vu' => null, 'contacte' => null, 'connecte' => null, 'retard' => null, 'lien' => null],
+    ['source' => 'meta', 'id' => 102, 'shopId' => 'b2', 'magasin' => 'Fournil Wavre', 'entreprise' => 'Cabinet Lenoir', 'cp' => '1300', 'etat' => 'envoye',
+     'motif' => '', 'statut' => 'nouveau', 'recu' => '2026-12-12 08:15:00', 'envoye' => '2026-12-12 08:16:00', 'vu' => null, 'contacte' => null, 'connecte' => null,
+     'retard' => '2026-12-12 09:16:00', 'lien' => 'https://tfbuddy.exemple.test/leads/9'],
+  ],
+  'demandes' => [['source' => 'questionnaire', 'id' => 7, 'shopId' => 'a1', 'entreprise' => 'Studio Pixelle', 'cp' => '5000', 'statut' => 'a_valider', 'recu' => '2026-12-12 09:02:00', 'traite' => null]]];
+$reponses['GET /trooper/bureaux?jours=60'] = [200, json_encode($liste)];
+$t1 = strtotime('2026-12-12 10:30:00 UTC');
+$pdo->prepare("UPDATE wsm_ai_magasins SET cockpit_shop = '' WHERE marque_id = ?")->execute([$marqueId]);
+wsm_ai_bureaux_correspondance_enregistrer($pdo, $siege, $adminSiege, [$magNamur => 'a1', $magWavre => 'b2']);
+wsm_ai_api_transport(function (string $m, string $url, array $h, ?string $body, string $ip, ?int $max) use (&$appels, &$reponses) {
+    global $base;
+    $appels[] = [$m, $url, $h, $body];
+    $chemin = str_starts_with($url, $base) ? substr($url, strlen($base)) : $url;
+    $r = $reponses[$m . ' ' . $chemin] ?? [404, ''];
+    return [$r[0], $r[1], $r[2] ?? '', $r[3] ?? []];
+});
+[$okR3] = wsm_ai_bureaux_relire($pdo, $marqueId, $t1);
+ok('vues : liste complète relue', $okR3 && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_bureaux")->fetchColumn() === 3);
+ok('étapes meta', wsm_ai_bureaux_etape(['source' => 'meta', 'statut' => 'nouveau', 'contacte_at' => null, 'connecte_at' => null]) === 1
+    && wsm_ai_bureaux_etape(['source' => 'meta', 'statut' => 'bureau_cree', 'contacte_at' => 'x', 'connecte_at' => null]) === 3
+    && wsm_ai_bureaux_etape(['source' => 'meta', 'statut' => 'perdu', 'contacte_at' => 'x', 'connecte_at' => null]) === 0);
+ok('étapes questionnaire', wsm_ai_bureaux_etape(['source' => 'questionnaire', 'statut' => 'rejoint']) === 4 && wsm_ai_bureaux_etape(['source' => 'questionnaire', 'statut' => 'hors_zone']) === 1);
+$mags = [['id' => 3, 'code_postal' => '1300'], ['id' => 1, 'code_postal' => '5000'], ['id' => 2, 'code_postal' => '1340']];
+ok('suggestion : le plus proche', wsm_ai_bureaux_suggestion('1410', $mags)['id'] === 2);
+ok('suggestion : égalité, le plus petit id', wsm_ai_bureaux_suggestion('1320', [['id' => 9, 'code_postal' => '1300'], ['id' => 4, 'code_postal' => '1340']])['id'] === 4);
+ok('suggestion : sans code postal, aucune', wsm_ai_bureaux_suggestion('', $mags) === null && wsm_ai_bureaux_suggestion('B-1410', $mags)['id'] === 2);
+ok('lien du dashboard', wsm_ai_bureaux_lien_dashboard('https://cockpit.exemple.test/api/cockpit', 'b 2') === 'https://cockpit.exemple.test/dashboard/?shop=b%202&vue=bureaux');
+$vf = wsm_ai_bureaux_franchise($pdo, $franchise, null, $t1);
+ok('franchisé : son lead à traiter, en retard', count($vf['a_traiter']) === 1 && $vf['a_traiter'][0]['entreprise'] === 'Cabinet Lenoir' && $vf['a_traiter'][0]['en_retard']);
+ok('franchisé : rien de Namur, rien à relier', !str_contains(json_encode($vf), 'Studio Pixelle') && !str_contains(json_encode($vf), 'Atelier Vasseur'));
+ok('franchisé : pas de vue siège', wsm_ai_bureaux_siege($pdo, $franchise, $t1) === null);
+$vs = wsm_ai_bureaux_siege($pdo, $siege, $t1);
+ok('siège : le lead à relier, avec sa suggestion', count($vs['a_relier']) === 1 && $vs['a_relier'][0]['suggestion']['id'] === $magWavre);
+ok('siège : 2 magasins reliés sur 2', $vs['relies'] === 2 && $vs['magasins'] === 2);
+ok('en ligne : 30 jours seulement', wsm_ai_bureaux_groupe(['source' => 'meta', 'etat' => 'envoye', 'statut' => 'bureau_connecte', 'connecte_at' => date('Y-m-d H:i:s', $t1 - 31 * 86400), 'contacte_at' => 'x', 'vu_at' => 'x'], $t1) === ''
+    && wsm_ai_bureaux_groupe(['source' => 'meta', 'etat' => 'envoye', 'statut' => 'bureau_connecte', 'connecte_at' => date('Y-m-d H:i:s', $t1 - 29 * 86400), 'contacte_at' => 'x', 'vu_at' => 'x'], $t1) === 'en_ligne');
+ok('lead relié (a_envoyer) à traiter aussitôt, a_attribuer jamais', wsm_ai_bureaux_groupe(['source' => 'meta', 'shop' => 'b2', 'etat' => 'a_envoyer', 'statut' => 'nouveau'], $t1) === 'a_traiter'
+    && wsm_ai_bureaux_groupe(['source' => 'meta', 'shop' => '', 'etat' => 'a_attribuer', 'statut' => 'nouveau'], $t1) === '');
+$n0 = count($appels);
+[$l, $d] = wsm_ai_bureaux_detail($pdo, $franchise, 'questionnaire', 7);
+ok('détail : demande d\'un autre magasin, introuvable et aucun appel', $l === null && $d === null && count($appels) === $n0);
+$reponses['GET /trooper/bureaux/meta/102'] = [200, json_encode(['lead' => ['id' => 102, 'contact' => 'Jeanne Lenoir', 'email' => 'j@lenoir.test'], 'reponses' => [['question' => 'Combien de personnes ?', 'reponse' => '12']]])];
+[$l, $d] = wsm_ai_bureaux_detail($pdo, $franchise, 'meta', 102);
+ok('détail : lu en direct, jamais rangé', $d['lead']['contact'] === 'Jeanne Lenoir' && !str_contains(json_encode($pdo->query("SELECT * FROM wsm_ai_bureaux")->fetchAll()), 'Jeanne'));
+unset($reponses['GET /trooper/bureaux/meta/102']);
+[$l, $d, $e] = wsm_ai_bureaux_detail($pdo, $franchise, 'meta', 102);
+ok('détail : cockpit muet, message clair', $l !== null && $d === null && $e === "Le cockpit ne répond pas\u{A0}: les coordonnées ne sont pas lisibles pour l'instant.", $e);
+ok('visible : siège voit tout, franchisé seulement le sien', wsm_ai_bureaux_visible($pdo, $siege, 'questionnaire', 7) !== null && wsm_ai_bureaux_visible($pdo, $franchise, 'questionnaire', 7) === null
+    && wsm_ai_bureaux_visible($pdo, $franchise, 'meta', 101) === null && wsm_ai_bureaux_visible($pdo, $franchise, 'meta', 102) !== null);
+ok('à faire : siège 1, franchisé 1', wsm_ai_bureaux_a_faire($pdo, $siege, $t1) === 1 && wsm_ai_bureaux_a_faire($pdo, $franchise, $t1) === 1);
 echo "\n$pass ok, $fail ko\n";
 exit($fail ? 1 : 0);
