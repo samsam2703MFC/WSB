@@ -555,12 +555,20 @@ Lot 2 livré ; captures dans `docs/trooper-bureaux/`.
   dashboard franchisé, où se fait l'onboarding (`base_url` dont la fin
   `/api/cockpit` devient `/dashboard/`, `?shop=…&vue=bureaux`). Le siège voit les
   leads Meta qu'aucun magasin n'a pris, avec le motif du cockpit et une
-  suggestion par le code postal, et le tableau par magasin. Une demande s'ouvre
+  suggestion par le code postal, et le tableau par magasin ; dessous, les mêmes
+  groupes que le franchisé pour les magasins qu'il exploite lui-même, ou pour le
+  magasin de la marque qu'il choisit (`?magasin=<id>`, une ligne du tableau y
+  mène). Les demandes du questionnaire « hors zone » ne sont dans aucun groupe de
+  travail : un petit bloc « Hors zone » les montre, à lire seulement, sans bouton
+  jaune. Une demande s'ouvre
   dans `pages/bureau.php` (`?source=meta|questionnaire&id=<id du cockpit>`) ;
   « Relier » y envoie le lead au magasin choisi (`PUT
-  /trooper/bureaux/meta/<id>`), et le cockpit le pousse dans l'ERP du magasin.
-  L'Accueil dit ce qui attend et la connexion à rétablir. Pas de Claude, aucun
-  crédit.
+  /trooper/bureaux/meta/<id>`), et le cockpit le pousse dans l'ERP du magasin ;
+  s'il rend `envoi.ok = false`, le lead est relié mais Trooper dit que l'envoi
+  dans l'ERP n'a pas abouti et qu'il faut le renvoyer depuis le cockpit.
+  L'Accueil dit ce qui attend (pour le siège : les leads à relier et les
+  demandes à traiter de ses propres magasins) et la connexion à rétablir. Pas
+  de Claude, aucun crédit.
 - **La connexion** : Connexions › Cockpit du réseau
   (`?p=connexions&bureaux=1`), une par marque : l'adresse de l'API (https,
   adresse publique) et un jeton d'au moins 32 caractères, envoyé en

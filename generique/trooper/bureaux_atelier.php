@@ -125,6 +125,12 @@ function tr_bx_li(array $r, string $groupe, array $f, int $now): string {
         return '<li><div class="txt"><b>' . e(tr_bx_nom($r) . ', ' . ($r['magasin_nom'] ?? '')) . '</b><small class="c-ok">'
              . e($depuis !== '' ? t('En ligne depuis le %s', $depuis) : t('En ligne')) . '</small></div></li>';
     }
+    if ($groupe === 'hors_zone') {
+        // Hors zone (R7 amendée, 12/12/2026) : à lire seulement ; ni étapes, ni action, « Ouvrir » pour la lire.
+        return '<li class="bx-li"><div class="txt"><b>' . e(tr_bx_nom($r) . ', ' . ($r['magasin_nom'] ?? '')) . '</b><small class="bx-ligne">' . tr_bx_source((string) $r['source'])
+             . ' <span>' . e(t('reçue %s', tr_bx_quand((string) $r['recu_at'], $f, $now))) . ((string) $r['cp'] !== '' ? ' · ' . e((string) $r['cp']) : '') . '</span></small></div>'
+             . '<a class="btn" href="' . e(tr_bx_url($r)) . '">' . e(t('Ouvrir')) . '</a></li>';
+    }
     if ($groupe === 'a_traiter') {
         $titre = tr_bx_nom($r) . ((string) $r['cp'] !== '' ? ', ' . $r['cp'] : '');
         $etat = e(t('reçue %s', tr_bx_quand((string) $r['recu_at'], $f, $now)));
@@ -146,6 +152,32 @@ function tr_bx_li(array $r, string $groupe, array $f, int $now): string {
     }
     return '<li class="bx-li"><div class="txt"><b>' . e($titre) . '</b><small class="bx-ligne">' . tr_bx_source((string) $r['source']) . ' ' . tr_bx_pas($etape) . ' <span>' . $etat . '</span></small></div>'
          . '<a class="btn" href="' . e(tr_bx_url($r)) . '">' . e(t('Ouvrir')) . '</a></li>';
+}
+
+/**
+ * Les groupes d'une vue de magasins (wsm_ai_bureaux_franchise) : À traiter, En cours, En ligne, puis Hors zone s'il y en a
+ * (12/12/2026). Le franchisé et le siège les partagent ; $filtre est le choix du magasin, posé dans l'en-tête d'À traiter.
+ */
+function tr_bx_groupes(array $vf, array $f, int $now, string $filtre = ''): string {
+    $liste = function (string $g) use ($vf, $f, $now): string {
+        $h = '';
+        foreach ($vf[$g] as $r) $h .= tr_bx_li($r, $g, $f, $now);
+        return '<ul class="afaire">' . $h . '</ul>';
+    };
+    $h = '<section class="carte" id="a-traiter"><div class="entete-carte"><h2>' . e(t('À traiter')) . '</h2>' . $filtre . '</div>';
+    foreach ($vf['sans_correspondance'] as $nomSans) {
+        $h .= '<p class="bx-sans">' . tr_tag(t('Pas relié au cockpit'), 'warn') . ' ' . e(t('%s ne reçoit rien tant que le siège ne l\'a pas relié au cockpit.', $nomSans)) . '</p>';
+    }
+    $h .= ($vf['a_traiter'] ? $liste('a_traiter') : '<p class="doux">' . e(t('Aucune demande à traiter.')) . '</p>') . '</section>';
+    $h .= '<section class="carte" id="en-cours"><h2>' . e(t('En cours')) . '</h2>'
+        . ($vf['en_cours'] ? $liste('en_cours') : '<p class="doux">' . e(t('Aucune demande en cours.')) . '</p>') . '</section>';
+    $h .= '<section class="carte" id="en-ligne"><div class="entete-carte"><h2>' . e(t('En ligne')) . '</h2><span class="doux petit">' . e(t('30 derniers jours')) . '</span></div>'
+        . ($vf['en_ligne'] ? $liste('en_ligne') : '<p class="doux">' . e(t('Aucun bureau en ligne ces 30 derniers jours.')) . '</p>') . '</section>';
+    if ($vf['hors_zone']) {
+        $h .= '<section class="carte" id="hors-zone"><div class="entete-carte"><h2>' . e(t('Hors zone')) . '</h2><span class="doux petit">' . e(t('à lire seulement')) . '</span></div>'
+            . $liste('hors_zone') . '</section>';
+    }
+    return $h;
 }
 
 /** Une ligne « À relier » du siège : le nom, le motif du cockpit, « Relier ». */

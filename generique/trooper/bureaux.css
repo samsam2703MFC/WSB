@@ -35,6 +35,10 @@ table.bx-t select { width: 100%; min-width: 0; }
 table.bx-t td { vertical-align: middle; }
 table.bx-t td.bx-sel { width: 55%; }
 .bx-sans { margin: 0 0 12px; font-size: 13px; }
+/* Le choix du magasin du siège (12/12/2026, revue finale) : une liste et « Filtrer », sur une ligne quand il y a la place. */
+.bx-filtre { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; max-width: 100%; }
+.bx-filtre select { width: auto; min-width: 0; max-width: 100%; }
+table.bx-t td:first-child a { color: inherit; }
 .resume li b { overflow-wrap: anywhere; min-width: 0; }
 @media (max-width: 860px) {
   .champs-cat.deux { grid-template-columns: minmax(0, 1fr); }

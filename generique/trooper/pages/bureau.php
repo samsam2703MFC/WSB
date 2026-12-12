@@ -1,6 +1,6 @@
 <?php
 // Une demande de bureau (12/12/2026), lue en direct dans le cockpit à l'ouverture : rien n'en est gardé.
-// Écran bx-demande (ses 4 étapes, la demande, « Que faire ? ») ; pour le siège et un lead sans magasin, écran
+// Écran bx-demande (ses 4 étapes, la demande, « Que faire ? » ; hors zone : à lire seulement) ; pour le siège et un lead sans magasin, écran
 // bx-relier (la suggestion, le choix du magasin) ; après Relier, la liste et son message (écran bx-relie).
 // ?p=bureau&source=meta|questionnaire&id=<id du cockpit> ; POST relier + magasin (siège qui valide).
 defined('TROOPER') || exit;
@@ -23,8 +23,9 @@ if (tr_post() && isset($_POST['relier'])) {
         tr_foot();
         exit;
     }
-    [$ok, $msg] = wsm_ai_bureaux_relier($pdo, $f, $m, $id, (int) ($_POST['magasin'] ?? 0));
-    if ($ok) tr_aller('bureaux', [], $msg, 'ok');
+    // Relié mais l'envoi dans l'ERP n'a pas abouti : un message calme (info), pas un succès (12/12/2026).
+    [$ok, $msg, $genre] = wsm_ai_bureaux_relier($pdo, $f, $m, $id, (int) ($_POST['magasin'] ?? 0));
+    if ($ok) tr_aller('bureaux', [], $msg, $genre);
     tr_aller('bureau', ['source' => 'meta', 'id' => $id], $msg, 'err');
 }
 
@@ -68,10 +69,11 @@ if ($aRelier !== null):
     if ($sug) usort($relies, fn($a, $b) => ((int) $b['id'] === $sug['id']) <=> ((int) $a['id'] === $sug['id']));
     $cpSug = '';
     foreach ($relies as $x) if ($sug && (int) $x['id'] === $sug['id']) $cpSug = (string) ($x['code_postal'] ?? '');
-    $motif = trim((string) $ligne['motif']) !== '' ? (string) $ligne['motif'] : t('aucun code postal');
+    // Troop dit le motif du cockpit tel qu'il est, puis la suggestion : rien qu'il ne sache (12/12/2026, revue finale).
+    $motif = trim((string) $ligne['motif']) !== '' ? rtrim(trim((string) $ligne['motif']), '.') : t('aucun code postal');
     $bulle = $sug && (string) $ligne['cp'] !== ''
-        ? th("Le cockpit n'a pas de magasin pour le code postal <b>%s</b>. Le plus proche par le code postal est <b>%s</b>%s. C'est une suggestion\u{A0}: c'est vous qui choisissez.",
-            (string) $ligne['cp'], $sug['nom'], $cpSug !== '' ? ' (' . $cpSug . ')' : '')
+        ? th("Le cockpit n'a pas pu attribuer ce lead\u{A0}: %s. Le plus proche du code postal <b>%s</b> est <b>%s</b>%s. C'est une suggestion\u{A0}: c'est vous qui choisissez.",
+            $motif, (string) $ligne['cp'], $sug['nom'], $cpSug !== '' ? ' (' . $cpSug . ')' : '')
         : th("Le cockpit n'a pas pu attribuer ce lead\u{A0}: %s. Choisissez le magasin qui le reçoit.", $motif);
 ?>
 <p class="fil"><a href="<?= e(tr_url('bureaux')) ?>"><?= e(t('Bureaux')) ?></a> › <?= e(t('À relier')) ?> › <?= e($nom) ?></p>
@@ -108,33 +110,50 @@ else:
     $pasVue = $meta && $etape === 1 && empty($ligne['vu_at']);
     $depuis = wsm_ai_bureaux_instant($ligne['envoye_at'] ?? null) ?? wsm_ai_bureaux_instant($ligne['recu_at'] ?? null) ?? $now;
     $magNom = (string) $ligne['magasin_cockpit'];
-    foreach (wsm_ai_magasins($pdo, $f) as $x) if ((string) $ligne['shop'] !== '' && (string) ($x['cockpit_shop'] ?? '') === (string) $ligne['shop']) $magNom = (string) $x['nom'];
+    // 12/12/2026 (revue finale) : le siège ouvre aussi les demandes des magasins de sa marque. « Chez vous » : un magasin
+    // que ce client exploite lui-même (toujours vrai pour un franchisé) ; sinon on parle de l'ERP du magasin.
+    $magId = 0; $chezVous = !$siege;
+    foreach (wsm_ai_magasins($pdo, $f) as $x) if ((string) $ligne['shop'] !== '' && (string) ($x['cockpit_shop'] ?? '') === (string) $ligne['shop']) {
+        $magNom = (string) $x['nom']; $magId = (int) $x['id'];
+        if ((int) ($x['firma_id'] ?? 0) === (int) $f['id']) $chezVous = true;
+    }
+    $horsZone = $groupe === 'hors_zone';
     $dash = $cx && (string) $ligne['shop'] !== '' ? tr_bx_https(wsm_ai_bureaux_lien_dashboard((string) $cx['base_url'], (string) $ligne['shop'])) : '';
     $tf = $meta ? tr_bx_https((string) $ligne['lien']) : '';
     // Troop : d'où vient la demande, si quelqu'un l'a ouverte, et la suite.
     $pub = $val($L, 'campagne') !== '' ? $val($L, 'campagne') : $val($L, 'annonce');
     if ($meta) {
         $envoi = tr_bx_quand((string) $ligne['envoye_at'], $f, $now);
-        $b = $pub !== '' && $envoi !== '' ? th('Un lead de la publicité <b>« %s »</b>, envoyé dans votre ERP %s.', $pub, $envoi)
+        if ($chezVous) $b = $pub !== '' && $envoi !== '' ? th('Un lead de la publicité <b>« %s »</b>, envoyé dans votre ERP %s.', $pub, $envoi)
            : ($envoi !== '' ? e(t('Un lead Meta, envoyé dans votre ERP %s.', $envoi)) : e(t('Un lead Meta, reçu %s.', tr_bx_quand((string) $ligne['recu_at'], $f, $now))));
+        else $b = $pub !== '' && $envoi !== '' ? th('Un lead de la publicité <b>« %s »</b>, envoyé dans l\'ERP du magasin %s.', $pub, $envoi)
+           : ($envoi !== '' ? e(t('Un lead Meta, envoyé dans l\'ERP du magasin %s.', $envoi)) : e(t('Un lead Meta, reçu %s.', tr_bx_quand((string) $ligne['recu_at'], $f, $now))));
         if ($etape === 1) $b .= ' ' . e(empty($ligne['vu_at']) ? t('Personne ne l\'a encore ouvert.') : t('Il a été ouvert %s, sans contact pour l\'instant.', tr_bx_quand((string) $ligne['vu_at'], $f, $now)));
     } else {
         $b = e(t('Une demande du questionnaire du magasin, reçue %s.', tr_bx_quand((string) $ligne['recu_at'], $f, $now)));
-        if ($etape === 1) $b .= ' ' . e(($ligne['statut'] ?? '') === 'reprise' ? t('Elle est à reprendre.') : t('Elle attend votre validation.'));
+        if ($horsZone) $b .= ' ' . e(t('Elle vient d\'en dehors de la zone du magasin.'));
+        elseif ($etape === 1) $b .= ' ' . e(($ligne['statut'] ?? '') === 'reprise' ? t('Elle est à reprendre.') : ($chezVous ? t('Elle attend votre validation.') : t('Elle attend la validation du magasin.')));
     }
-    $b .= ' ' . e(match ($etape) { 0 => t('Elle est arrêtée dans le cockpit.'), 3 => t('Le bureau est créé : il attend sa première connexion.'), 4 => t('Le bureau est en ligne.'), default => t('Pour le bureau, passez par le dashboard.') });
+    // Hors zone (R7 amendée) : rien à faire, Troop ne renvoie pas vers le dashboard.
+    if (!$horsZone) $b .= ' ' . e(match ($etape) { 0 => t('Elle est arrêtée dans le cockpit.'), 3 => t('Le bureau est créé : il attend sa première connexion.'), 4 => t('Le bureau est en ligne.'), default => t('Pour le bureau, passez par le dashboard.') });
     $recu = tr_bx_quand((string) $ligne['recu_at'], $f, $now);
     $dRecu = tr_bx_dt((string) $ligne['recu_at'], $f); $dEnv = tr_bx_dt((string) $ligne['envoye_at'], $f);
-    if ($meta && $dEnv) $recu .= $dRecu && $dRecu->format('Y-m-d') === $dEnv->format('Y-m-d') ? t(', dans votre ERP à %s', tr_bx_heure($dEnv)) : t(', dans votre ERP %s', tr_bx_quand((string) $ligne['envoye_at'], $f, $now));
+    if ($meta && $dEnv) {
+        $memeJour = $dRecu && $dRecu->format('Y-m-d') === $dEnv->format('Y-m-d');
+        if ($chezVous) $recu .= $memeJour ? t(', dans votre ERP à %s', tr_bx_heure($dEnv)) : t(', dans votre ERP %s', tr_bx_quand((string) $ligne['envoye_at'], $f, $now));
+        else $recu .= $memeJour ? t(', dans l\'ERP du magasin à %s', tr_bx_heure($dEnv)) : t(', dans l\'ERP du magasin %s', tr_bx_quand((string) $ligne['envoye_at'], $f, $now));
+    }
     $etapeLi = fn(string $l, bool $fait, string $quand) => '<li><span>' . e($l) . '</span>' . ($fait ? '<b>' . e($quand !== '' ? $quand : t('oui')) . '</b>' : $pasEncore) . '</li>';
-    $nomsGroupes = ['a_traiter' => t('À traiter'), 'en_cours' => t('En cours'), 'en_ligne' => t('En ligne')];
+    $nomsGroupes = ['a_traiter' => t('À traiter'), 'en_cours' => t('En cours'), 'en_ligne' => t('En ligne'), 'hors_zone' => t('Hors zone')];
+    // Le siège revient à la liste du magasin de la demande.
+    $retour = $siege && $magId > 0 ? tr_url('bureaux', ['magasin' => $magId]) : tr_url('bureaux');
     $relances = $L['smsRelances'] ?? null;
 ?>
-<p class="fil"><a href="<?= e(tr_url('bureaux')) ?>"><?= e(t('Bureaux')) ?></a> › <?= e($nomsGroupes[$groupe] ?? t('Demandes')) ?> › <?= e($nom) ?></p>
+<p class="fil"><a href="<?= e($retour) ?>"><?= e(t('Bureaux')) ?></a> › <?= e($nomsGroupes[$groupe] ?? t('Demandes')) ?> › <?= e($nom) ?></p>
 <div class="bx-tete"><h2><?= e($nom) ?><?php if ($pasVue): ?> <small class="<?= $enRetard ? 'c-amb' : 'doux' ?>"><?= e(t('Pas vue depuis %s', tr_bx_duree($now - $depuis))) ?></small><?php endif; ?></h2></div>
 <div class="colonnes"><div>
 <section class="carte"><div class="fil-troop"><?= tr_bx_troop('<p>' . $b . '</p>') ?></div></section>
-<section class="carte"><div class="entete-carte"><h2><?= e(t('Où elle en est')) ?></h2><?= $etape === 0 ? tr_tag(($ligne['statut'] ?? '') === 'refuse' ? t('Refusée') : t('Perdue'), 'err') : tr_bx_pas($etape) ?></div><ul class="resume">
+<section class="carte"><div class="entete-carte"><h2><?= e(t('Où elle en est')) ?></h2><?= $horsZone ? tr_tag(t('Hors zone')) : ($etape === 0 ? tr_tag(($ligne['statut'] ?? '') === 'refuse' ? t('Refusée') : t('Perdue'), 'err') : tr_bx_pas($etape)) ?></div><ul class="resume">
   <li><span><?= e(t('Reçue')) ?></span><b><?= e($recu) ?></b></li>
   <?= $etapeLi(t('Contactée'), $etape >= 2 || !empty($ligne['contacte_at']), tr_bx_quand((string) $ligne['contacte_at'], $f, $now)) ?>
   <?= $etapeLi(t('Bureau créé'), $etape >= 3, tr_bx_quand((string) $ligne['traite_at'], $f, $now)) ?>
@@ -151,11 +170,14 @@ else:
   <?php endif; ?></ul>
   <?php if ($direct === null): ?><p class="doux petit c-amb"><?= e($erreur) ?></p><?php endif; ?></section>
 </div><aside>
-<section class="carte"><h2><?= e(t('Que faire ?')) ?></h2>
+<section class="carte"><h2><?= e(t("Que faire\u{A0}?")) ?></h2>
+  <?php if ($horsZone): ?><p><?= e(t("Hors de la zone du magasin\u{A0}: cette demande se lit seulement, il n'y a rien à faire.")) ?></p>
+  <?php else: ?>
   <?php if ($dash !== '' || $tf !== ''): ?><div class="pile">
-    <?php if ($dash !== ''): ?><a class="btn primaire" href="<?= e($dash) ?>" target="_blank" rel="noopener"><?= e(t('Faire l\'onboarding dans le dashboard')) ?></a><?php endif; ?>
+    <?php if ($dash !== ''): ?><a class="btn primaire" href="<?= e($dash) ?>" target="_blank" rel="noopener"><?= e($chezVous ? t('Faire l\'onboarding dans le dashboard') : t('Ouvrir le dashboard')) ?></a><?php endif; ?>
     <?php if ($tf !== ''): ?><a class="btn" href="<?= e($tf) ?>" target="_blank" rel="noopener"><?= e(t('Ouvrir dans TF Buddy')) ?></a><?php endif; ?></div><?php endif; ?>
-  <p class="doux petit bx-mot"><?= e(t("Le dashboard\u{A0}: Livraison › Bureaux › Ajouter un bureau. Les étapes se mettent à jour ici à la lecture suivante.")) ?></p></section>
+  <p class="doux petit bx-mot"><?= e(t("Le dashboard\u{A0}: Livraison › Bureaux › Ajouter un bureau. Les étapes se mettent à jour ici à la lecture suivante.")) ?></p>
+  <?php endif; ?></section>
 <section class="carte"><h2><?= e(t('D\'où elle vient')) ?></h2><ul class="resume">
   <?= $li(t('Source'), $meta ? t('Formulaire Meta') : t('Questionnaire du magasin')) ?>
   <?= $li(t('Publicité'), $pub) ?><?= $meta ? $li(t('Formulaire'), $val($L, 'form')) : '' ?>

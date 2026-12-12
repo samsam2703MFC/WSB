@@ -1,7 +1,8 @@
 <?php
 // Les bureaux de l'assistant commercial (12/12/2026) : les demandes de bureau lues dans le cockpit du réseau.
 // Franchisé (écran bx-bureaux) : les demandes de ses magasins en trois groupes et le dashboard pour l'onboarding.
-// Siège (écran bx-siege) : les leads à relier, le tableau par magasin, la lecture du cockpit.
+// Siège (écran bx-siege) : les leads à relier, le tableau par magasin, la lecture du cockpit ; dessous (12/12/2026, revue
+// finale), les demandes des magasins qu'il exploite lui-même, ou du magasin de la marque choisi (?magasin=<id Trooper>).
 defined('TROOPER') || exit;
 require_once __DIR__ . '/../bureaux_atelier.php';
 $f = $ctx['firma']; $m = $ctx['membre'];
@@ -23,7 +24,7 @@ if (!$cx) {
     $regle = $vs !== null && tr_admin($ctx);
     echo tr_vide(t('Le cockpit du réseau n\'est pas relié'),
         $regle ? t('Reliez le cockpit dans Connexions : Trooper y lira les demandes de bureau toutes les 15 minutes.')
-               : t('Le siège de la marque relie le cockpit du réseau ; les demandes de vos magasins apparaîtront ici.'),
+               : t("Le siège de la marque relie le cockpit du réseau\u{A0}; les demandes de vos magasins apparaîtront ici."),
         $regle ? tr_url('connexions', ['bureaux' => 1]) : '', t('Relier le cockpit'));
     tr_foot();
     return;
@@ -33,6 +34,18 @@ if (!$cx) {
 if ($vs !== null):
     // ---- Le siège -------------------------------------------------------------------------------------
     $nR = count($vs['a_relier']);
+    // Les demandes des magasins : par défaut ceux que le siège exploite ; sinon le magasin de la marque choisi. Un siège
+    // qui n'exploite aucun magasin voit d'abord le premier magasin relié du tableau.
+    $tousMag = wsm_ai_magasins($pdo, $f);
+    $propres = array_values(array_filter($tousMag, fn($x) => (int) ($x['firma_id'] ?? 0) === (int) $f['id']));
+    $magId = (int) ($_GET['magasin'] ?? 0);
+    if (!in_array($magId, array_map(fn($x) => (int) $x['id'], $tousMag), true)) $magId = 0;
+    if ($magId === 0 && !$propres && $vs['par_magasin']) $magId = (int) $vs['par_magasin'][0]['id'];
+    $vf = $tousMag ? wsm_ai_bureaux_franchise($pdo, $f, $magId ?: null, $now) : null;
+    $filtre = '<form method="get" class="bx-filtre"><input type="hidden" name="p" value="bureaux"><select name="magasin" aria-label="' . e(t('Magasin')) . '">'
+        . ($propres ? '<option value="">' . e(t('Mes magasins')) . '</option>' : '');
+    foreach ($tousMag as $mg) $filtre .= '<option value="' . (int) $mg['id'] . '"' . ($magId === (int) $mg['id'] ? ' selected' : '') . '>' . e($mg['nom']) . '</option>';
+    $filtre .= '</select><button class="btn" type="submit">' . e(t('Filtrer')) . '</button></form>';
     echo tr_bx_tete($pdo, $f, t('Les demandes de bureau du réseau, lues dans le cockpit. Celles qu\'aucun magasin n\'a prises sont à relier.'));
     echo tr_cat_onglets($pdo, $ctx, 'bureaux');
 ?>
@@ -46,13 +59,14 @@ if ($vs !== null):
   <?php else: ?>
   <table class="bx-t"><thead><tr><th><?= e(t('Magasin')) ?></th><th><?= e(t('Reçues')) ?></th><th><?= e(t('Pas vues')) ?></th><th class="opt"><?= e(t('En retard')) ?></th><th><?= e(t('En ligne')) ?></th></tr></thead><tbody>
   <?php foreach ($vs['par_magasin'] as $s): ?>
-    <tr><td><?= e($s['nom']) ?></td><td><?= (int) $s['recues'] ?></td><td><?= (int) $s['pas_vues'] ?></td>
+    <tr><td><a href="<?= e(tr_url('bureaux', ['magasin' => (int) $s['id']])) ?>#a-traiter"><?= e($s['nom']) ?></a></td><td><?= (int) $s['recues'] ?></td><td><?= (int) $s['pas_vues'] ?></td>
       <td class="opt"><?= $s['en_retard'] > 0 ? '<span class="c-amb">' . (int) $s['en_retard'] . '</span>' : '0' ?></td><td><?= (int) $s['en_ligne'] ?></td></tr>
   <?php endforeach; ?>
   </tbody></table>
   <p class="doux petit bx-mot"><?= e(t('En retard : selon le délai réglé dans le cockpit. Les coordonnées restent dans le cockpit et l\'ERP du magasin.')) ?></p>
   <?php endif; ?>
 </section>
+<?= $vf !== null ? tr_bx_groupes($vf, $f, $now, $filtre) : '' ?>
 </div><aside>
 <section class="carte"><h2><?= e(t('Le cockpit')) ?></h2><ul class="resume">
   <li><span><?= e(t('Lu')) ?></span><?= tr_bx_lu_html($cx, $now) ?></li>
@@ -91,6 +105,13 @@ else:
         if ($nRetard > 0) $bulle .= ' ' . e($nRetard === $nT ? t('Le délai réglé dans le cockpit est dépassé.')
             : tn($nRetard, 'Le délai réglé dans le cockpit est dépassé pour l\'une d\'elles.', 'Le délai réglé dans le cockpit est dépassé pour %d d\'entre elles.'));
     }
+    // Le choix du magasin, s'il en a plusieurs (« Tous les magasins » : une clé à elle, accordée aux magasins en pl).
+    $filtre = '';
+    if (count($mesMagasins) > 1) {
+        $filtre = '<span class="seg"><a href="' . e(tr_url('bureaux')) . '"' . ($magId === 0 ? ' aria-current="true"' : '') . '>' . e(t('Tous les magasins')) . '</a>';
+        foreach ($mesMagasins as $mg) $filtre .= '<a href="' . e(tr_url('bureaux', ['magasin' => (int) $mg['id']])) . '"' . ($magId === (int) $mg['id'] ? ' aria-current="true"' : '') . '>' . e($mg['nom']) . '</a>';
+        $filtre .= '</span>';
+    }
     echo tr_bx_tete($pdo, $f, t('Les demandes de bureau de vos magasins, lues dans le cockpit du réseau toutes les 15 minutes. L\'onboarding se fait dans votre dashboard franchisé.'));
     echo tr_cat_onglets($pdo, $ctx, 'bureaux');
 ?>
@@ -101,23 +122,7 @@ else:
   <a class="kpi" href="#en-ligne"><b><?= count($vf['en_ligne']) ?></b><span><?= e(t('en ligne depuis 30 jours')) ?></span></a>
 </div>
 <div class="colonnes"><div>
-<section class="carte" id="a-traiter"><div class="entete-carte"><h2><?= e(t('À traiter')) ?></h2>
-  <?php if (count($mesMagasins) > 1): ?><span class="seg"><a href="<?= e(tr_url('bureaux')) ?>"<?= $magId === 0 ? ' aria-current="true"' : '' ?>><?= e(t('Tous')) ?></a><?php
-    foreach ($mesMagasins as $mg): ?><a href="<?= e(tr_url('bureaux', ['magasin' => (int) $mg['id']])) ?>"<?= $magId === (int) $mg['id'] ? ' aria-current="true"' : '' ?>><?= e($mg['nom']) ?></a><?php endforeach; ?></span><?php endif; ?></div>
-  <?php foreach ($vf['sans_correspondance'] as $nomSans): ?>
-    <p class="bx-sans"><?= tr_tag(t('Pas relié au cockpit'), 'warn') ?> <?= e(t('%s ne reçoit rien tant que le siège ne l\'a pas relié au cockpit.', $nomSans)) ?></p>
-  <?php endforeach; ?>
-  <?php if (!$vf['a_traiter']): ?><p class="doux"><?= e(t('Aucune demande à traiter.')) ?></p>
-  <?php else: ?><ul class="afaire"><?php foreach ($vf['a_traiter'] as $r) echo tr_bx_li($r, 'a_traiter', $f, $now); ?></ul><?php endif; ?>
-</section>
-<section class="carte" id="en-cours"><h2><?= e(t('En cours')) ?></h2>
-  <?php if (!$vf['en_cours']): ?><p class="doux"><?= e(t('Aucune demande en cours.')) ?></p>
-  <?php else: ?><ul class="afaire"><?php foreach ($vf['en_cours'] as $r) echo tr_bx_li($r, 'en_cours', $f, $now); ?></ul><?php endif; ?>
-</section>
-<section class="carte" id="en-ligne"><div class="entete-carte"><h2><?= e(t('En ligne')) ?></h2><span class="doux petit"><?= e(t('30 derniers jours')) ?></span></div>
-  <?php if (!$vf['en_ligne']): ?><p class="doux"><?= e(t('Aucun bureau en ligne ces 30 derniers jours.')) ?></p>
-  <?php else: ?><ul class="afaire"><?php foreach ($vf['en_ligne'] as $r) echo tr_bx_li($r, 'en_ligne', $f, $now); ?></ul><?php endif; ?>
-</section>
+<?= tr_bx_groupes($vf, $f, $now, $filtre) ?>
 </div><aside>
 <section class="carte"><h2><?= e(t('L\'onboarding')) ?></h2>
   <p><?= e(t("Il se fait dans votre dashboard franchisé\u{A0}: Livraison › Bureaux › Ajouter un bureau.")) ?></p>

@@ -200,13 +200,37 @@ unset($reponses['GET /trooper/bureaux/meta/102']);
 ok('détail : cockpit muet, message clair', $l !== null && $d === null && $e === "Le cockpit ne répond pas\u{A0}: les coordonnées ne sont pas lisibles pour l'instant.", $e);
 ok('visible : siège voit tout, franchisé seulement le sien', wsm_ai_bureaux_visible($pdo, $siege, 'questionnaire', 7) !== null && wsm_ai_bureaux_visible($pdo, $franchise, 'questionnaire', 7) === null
     && wsm_ai_bureaux_visible($pdo, $franchise, 'meta', 101) === null && wsm_ai_bureaux_visible($pdo, $franchise, 'meta', 102) !== null);
-ok('à faire : siège 1, franchisé 1', wsm_ai_bureaux_a_faire($pdo, $siege, $t1) === 1 && wsm_ai_bureaux_a_faire($pdo, $franchise, $t1) === 1);
+// 12/12/2026 (revue finale) : le siège voit les demandes des magasins qu'il exploite (Namur) et celles du magasin de la marque qu'il choisit.
+$vp = wsm_ai_bureaux_franchise($pdo, $siege, null, $t1);
+ok('siège : par défaut, les magasins qu\'il exploite (Namur)', array_column($vp['magasins'], 'id') === [$magNamur] && count($vp['a_traiter']) === 1
+    && $vp['a_traiter'][0]['entreprise'] === 'Studio Pixelle' && !str_contains(json_encode($vp), 'Cabinet Lenoir'), array_column($vp['magasins'], 'nom'));
+$vw = wsm_ai_bureaux_franchise($pdo, $siege, $magWavre, $t1);
+ok('siège : le magasin de Wavre, choisi', count($vw['a_traiter']) === 1 && $vw['a_traiter'][0]['entreprise'] === 'Cabinet Lenoir' && !str_contains(json_encode($vw), 'Studio Pixelle'));
+$vx = wsm_ai_bureaux_franchise($pdo, $franchise, $magNamur, $t1);
+ok('franchisé : un magasin qui n\'est pas le sien, rien', $vx['magasins'] === [] && $vx['a_traiter'] === [] && !str_contains(json_encode($vx), 'Studio Pixelle'));
+ok('à faire : siège 2 (1 à relier, 1 à traiter à Namur), franchisé 1', wsm_ai_bureaux_a_faire($pdo, $siege, $t1) === 2 && wsm_ai_bureaux_a_faire($pdo, $franchise, $t1) === 1,
+    [wsm_ai_bureaux_a_faire($pdo, $siege, $t1), wsm_ai_bureaux_a_faire($pdo, $franchise, $t1)]);
+ok('à faire, le détail du siège', wsm_ai_bureaux_a_faire_detail($pdo, $siege, $t1) === ['a_relier' => 1, 'a_traiter' => 1]
+    && wsm_ai_bureaux_a_faire_detail($pdo, $franchise, $t1) === ['a_relier' => 0, 'a_traiter' => 1]);
+// Un siège qui n'exploite aucun magasin : rien à traiter pour lui, les leads à relier seulement.
+$pdo->prepare("UPDATE wsm_ai_magasins SET firma_id = ? WHERE id = ?")->execute([$idFranchise, $magNamur]);
+ok('siège sans magasin à lui : aucun magasin par défaut, à faire 1', wsm_ai_bureaux_franchise($pdo, $siege, null, $t1)['magasins'] === [] && wsm_ai_bureaux_a_faire($pdo, $siege, $t1) === 1);
+$pdo->prepare("UPDATE wsm_ai_magasins SET firma_id = ? WHERE id = ?")->execute([$idSiege, $magNamur]);
 // Lead vu, pas contacté : reste à traiter (R6) ; pas_vues du siège ne le compte plus.
 $pdo->exec("UPDATE wsm_ai_bureaux SET vu_at = '2026-12-12 10:00:00' WHERE ext_id = '102'");
 ok('lead vu non contacté : toujours à traiter, compté à faire', count(wsm_ai_bureaux_franchise($pdo, $franchise, null, $t1)['a_traiter']) === 1 && wsm_ai_bureaux_a_faire($pdo, $franchise, $t1) === 1
     && array_sum(array_column(wsm_ai_bureaux_siege($pdo, $siege, $t1)['par_magasin'], 'pas_vues')) === 1);
-ok('questionnaire : reprise à traiter, hors_zone nulle part', wsm_ai_bureaux_groupe(['source' => 'questionnaire', 'statut' => 'reprise'], $t1) === 'a_traiter'
-    && wsm_ai_bureaux_groupe(['source' => 'questionnaire', 'statut' => 'hors_zone'], $t1) === '');
+ok('questionnaire : reprise à traiter, hors_zone dans son groupe', wsm_ai_bureaux_groupe(['source' => 'questionnaire', 'statut' => 'reprise'], $t1) === 'a_traiter'
+    && wsm_ai_bureaux_groupe(['source' => 'questionnaire', 'statut' => 'hors_zone'], $t1) === 'hors_zone');
+// Hors zone (R7 amendée, 12/12/2026) : ni à traiter, ni en cours, ni en ligne ; à lire seulement, dans un petit groupe à part.
+$liste['demandes'][] = ['source' => 'questionnaire', 'id' => 8, 'shopId' => 'b2', 'entreprise' => 'Imprimerie Hautot', 'cp' => '4000', 'statut' => 'hors_zone', 'recu' => '2026-12-12 07:45:00', 'traite' => null];
+$reponses['GET /trooper/bureaux?jours=60'] = [200, json_encode($liste)];
+wsm_ai_bureaux_relire($pdo, $marqueId, $t1);
+$vh = wsm_ai_bureaux_franchise($pdo, $franchise, null, $t1);
+ok('hors zone : dans son groupe, ni à traiter ni compté à faire', count($vh['hors_zone']) === 1 && (string) $vh['hors_zone'][0]['ext_id'] === '8'
+    && count($vh['a_traiter']) === 1 && $vh['en_cours'] === [] && $vh['en_ligne'] === [] && wsm_ai_bureaux_a_faire($pdo, $franchise, $t1) === 1, count($vh['hors_zone']));
+ok('hors zone : le siège la voit dans le magasin de Wavre, pas dans les siens', count(wsm_ai_bureaux_franchise($pdo, $siege, $magWavre, $t1)['hors_zone']) === 1
+    && wsm_ai_bureaux_franchise($pdo, $siege, null, $t1)['hors_zone'] === []);
 // Suggestion : jamais un magasin non relié.
 $pdo->prepare("UPDATE wsm_ai_magasins SET cockpit_shop = '' WHERE id = ?")->execute([$magWavre]);
 ok('suggestion : le plus proche non relié est écarté', wsm_ai_bureaux_siege($pdo, $siege, $t1)['a_relier'][0]['suggestion']['id'] === $magNamur);
@@ -215,7 +239,7 @@ ok('suggestion : aucun magasin relié, aucune suggestion', wsm_ai_bureaux_siege(
 
 echo "\n-- 4. relier --\n";
 $nbsp = "\u{A0}";
-foreach ([103, 104] as $idL) {
+foreach ([103, 104, 106, 107, 108] as $idL) {
     $liste['leads'][] = ['source' => 'meta', 'id' => $idL, 'shopId' => null, 'magasin' => null, 'entreprise' => "Lead $idL", 'cp' => '1340', 'etat' => 'a_attribuer',
         'motif' => 'aucun magasin', 'statut' => '', 'recu' => '2026-12-12 09:30:00', 'envoye' => null, 'vu' => null, 'contacte' => null, 'connecte' => null, 'retard' => null, 'lien' => null];
 }
@@ -227,18 +251,18 @@ ok('relier : refusé au franchisé, sans appel', !wsm_ai_bureaux_relier($pdo, $f
 ok('relier : refusé à un collaborateur sans valider, sans appel', !wsm_ai_bureaux_relier($pdo, $siege, $commercialSiege, 101, $magWavre)[0] && count($appels) === $n0);
 ok('relier : un lead déjà envoyé, refusé sans appel', !wsm_ai_bureaux_relier($pdo, $siege, $adminSiege, 102, $magWavre)[0] && count($appels) === $n0);
 wsm_ai_bureaux_correspondance_enregistrer($pdo, $siege, $adminSiege, [$magNamur => '']);
-ok('relier : magasin sans correspondance', wsm_ai_bureaux_relier($pdo, $siege, $adminSiege, 101, $magNamur) === [false, "Namur n'est pas relié au cockpit{$nbsp}: réglez la correspondance dans Connexions."] && count($appels) === $n0);
+ok('relier : magasin sans correspondance', wsm_ai_bureaux_relier($pdo, $siege, $adminSiege, 101, $magNamur) === [false, "Namur n'est pas relié au cockpit{$nbsp}: réglez la correspondance dans Connexions.", 'err'] && count($appels) === $n0);
 wsm_ai_bureaux_correspondance_enregistrer($pdo, $siege, $adminSiege, [$magNamur => 'a1']);
 $reponses['PUT /trooper/bureaux/meta/101'] = [200, json_encode(['ok' => true])];
-[$okL, $msgL] = wsm_ai_bureaux_relier($pdo, $siege, $adminSiege, 101, $magWavre);
+[$okL, $msgL, $genreL] = wsm_ai_bureaux_relier($pdo, $siege, $adminSiege, 101, $magWavre);
 ok('relier : PUT, corps {shopId} seul', $okL && end($appels)[0] === 'PUT' && end($appels)[1] === "$base/trooper/bureaux/meta/101" && json_decode(end($appels)[3], true) === ['shopId' => 'b2']);
-ok('relier : la ligne passe à Wavre, message', $msgL === "Relié à Wavre. Le cockpit l'envoie dans son ERP et prévient le franchisé."
+ok('relier : envoi absent, la ligne passe à Wavre, message de succès', $genreL === 'ok' && $msgL === "Relié à Wavre. Le cockpit l'envoie dans son ERP et prévient le franchisé."
     && wsm_ai_bureaux_visible($pdo, $franchise, 'meta', 101) !== null);
 $r101 = $pdo->query("SELECT * FROM wsm_ai_bureaux WHERE ext_id = '101'")->fetch();
 ok('relier : ligne locale a_envoyer, motif vidé', $r101['shop'] === 'b2' && $r101['etat'] === 'a_envoyer' && $r101['motif'] === '');
 // Le lead 103, relié entre-temps dans le cockpit.
 $reponses['PUT /trooper/bureaux/meta/103'] = [409, json_encode(['error' => 'deja_relie', 'magasin' => 'Fournil Wavre'])];
-ok('relier : 409, dit en clair, rien d\'autre', wsm_ai_bureaux_relier($pdo, $siege, $adminSiege, 103, $magWavre) === [false, "Déjà relié à Fournil Wavre dans le cockpit{$nbsp}: rien n'a changé."]);
+ok('relier : 409, dit en clair, rien d\'autre', wsm_ai_bureaux_relier($pdo, $siege, $adminSiege, 103, $magWavre) === [false, "Déjà relié à Fournil Wavre dans le cockpit{$nbsp}: rien n'a changé.", 'err']);
 $r103 = $pdo->query("SELECT * FROM wsm_ai_bureaux WHERE ext_id = '103'")->fetch();
 ok('relier : 409, la ligne prend le magasin rendu, shop inchangé', $r103['magasin_cockpit'] === 'Fournil Wavre' && $r103['etat'] === 'envoye' && $r103['shop'] === '');
 $reponses['PUT /trooper/bureaux/meta/104'] = [422, json_encode(['error' => 'magasin inconnu'])];
@@ -246,6 +270,20 @@ ok('relier : 422, magasin inconnu du cockpit', wsm_ai_bureaux_relier($pdo, $sieg
 $reponses['PUT /trooper/bureaux/meta/104'] = [500, 'oops'];
 [$ok500, $m500] = wsm_ai_bureaux_relier($pdo, $siege, $adminSiege, 104, $magWavre);
 ok('relier : 500, rien ne change', !$ok500 && str_contains($m500, 'Rien n\'a changé.') && $pdo->query("SELECT etat FROM wsm_ai_bureaux WHERE ext_id = '104'")->fetchColumn() === 'a_attribuer');
+// Item 5 (12/12/2026) : le 200 du cockpit dit si l'envoi dans l'ERP a abouti (envoi.ok) ; s'il a échoué, Trooper le dit.
+$reponses['PUT /trooper/bureaux/meta/106'] = [200, json_encode(['ok' => true, 'envoi' => ['ok' => true, 'erp' => 'tfbuddy']])];
+ok('relier : envoi.ok vrai, message de succès', wsm_ai_bureaux_relier($pdo, $siege, $adminSiege, 106, $magWavre)
+    === [true, "Relié à Wavre. Le cockpit l'envoie dans son ERP et prévient le franchisé.", 'ok']);
+$reponses['PUT /trooper/bureaux/meta/107'] = [200, json_encode(['ok' => true, 'envoi' => ['ok' => false, 'motif' => "relié, mais l'envoi à l'ERP n'a pas abouti : à renvoyer depuis le cockpit", 'code' => 502]])];
+[$ok107, $msg107, $genre107] = wsm_ai_bureaux_relier($pdo, $siege, $adminSiege, 107, $magWavre);
+ok('relier : envoi.ok faux, dit en clair avec le motif du cockpit, sans succès annoncé', $ok107 && $genre107 === 'info'
+    && $msg107 === "Relié à Wavre, mais l'envoi dans son ERP n'a pas abouti{$nbsp}: renvoyez-le depuis le cockpit. Le cockpit dit{$nbsp}: «{$nbsp}relié, mais l'envoi à l'ERP n'a pas abouti : à renvoyer depuis le cockpit{$nbsp}»."
+    && !str_contains($msg107, 'prévient le franchisé'), $msg107);
+$r107 = $pdo->query("SELECT * FROM wsm_ai_bureaux WHERE ext_id = '107'")->fetch();
+ok('relier : envoi.ok faux, la ligne prend quand même le magasin', $r107['shop'] === 'b2' && $r107['etat'] === 'a_envoyer' && $r107['motif'] === '');
+$reponses['PUT /trooper/bureaux/meta/108'] = [200, json_encode(['ok' => true, 'envoi' => ['ok' => false]])];
+ok('relier : envoi.ok faux sans motif', wsm_ai_bureaux_relier($pdo, $siege, $adminSiege, 108, $magWavre)
+    === [true, "Relié à Wavre, mais l'envoi dans son ERP n'a pas abouti{$nbsp}: renvoyez-le depuis le cockpit.", 'info']);
 $jr = json_encode($pdo->query("SELECT * FROM wsm_ai_journal WHERE action = 'bureaux_relier'")->fetchAll());
 ok('relier : journal avec le lead, sans jeton ni adresse', str_contains($jr, '101') && !str_contains($jr, $jeton) && !str_contains($jr, $base));
 
@@ -322,9 +360,19 @@ ok('franchisé : 200, un seul bouton jaune, propre', $h['code'] === 200 && subst
 ok('franchisé : onglet Bureaux courant, badge 1', str_contains($h['body'], 'aria-current="page">Bureaux') && str_contains($h['body'], 'class="pastille">1<'));
 ok('franchisé : son lead, pas celui de Namur ni le lead à relier', str_contains($h['body'], 'Cabinet Lenoir') && !str_contains($h['body'], 'Studio Pixelle') && !str_contains($h['body'], 'Atelier Vasseur'));
 ok('franchisé : le lien du dashboard', str_contains($h['body'], 'https://cockpit.exemple.test/dashboard/?shop=b2&amp;vue=bureaux'));
-ok('franchisé : demande d\'un autre magasin introuvable', $http('?p=bureau&source=questionnaire&id=7')['code'] === 404);
+$n0 = count($appelsSrv());
+ok('franchisé : demande d\'un autre magasin introuvable, aucun appel', $http('?p=bureau&source=questionnaire&id=7')['code'] === 404 && count($appelsSrv()) === $n0);
+$x = $http('?p=bureaux&magasin=' . $magNamur);
+ok('franchisé : le magasin d\'un autre forcé dans l\'adresse, rien de lui', $x['code'] === 200 && !str_contains($x['body'], 'Studio Pixelle') && str_contains($x['body'], 'Cabinet Lenoir'));
+// Hors zone (R7 amendée) : un petit bloc à lire, « Ouvrir » sans action ; le détail sans bouton jaune.
+ok('franchisé : Hors zone, à lire, avec Ouvrir', str_contains($h['body'], 'id="hors-zone"') && str_contains($h['body'], 'Imprimerie Hautot')
+    && str_contains($h['body'], 'source=questionnaire&amp;id=8'));
+$hz = $http('?p=bureau&source=questionnaire&id=8');
+ok('hors zone : le détail, à lire seulement, aucun bouton jaune', $hz['code'] === 200 && substr_count($hz['body'], 'btn primaire') === 0 && str_contains($hz['body'], 'Imprimerie Hautot')
+    && str_contains($hz['body'], htmlspecialchars("Hors de la zone du magasin\u{A0}: cette demande se lit seulement, il n'y a rien à faire.", ENT_QUOTES))
+    && !str_contains($hz['body'], 'Faire l&#039;onboarding') && str_contains($hz['body'], '› Hors zone ›') && $propre($hz['body']), [$hz['code'], substr_count($hz['body'], 'btn primaire')]);
 $d = $http('?p=bureau&source=meta&id=102');
-ok('franchisé : le détail, lu en direct, un seul jaune', $d['code'] === 200 && str_contains($d['body'], 'Jeanne Lenoir') && substr_count($d['body'], 'btn primaire') === 1 && str_contains($d['body'], 'Ouvrir dans TF Buddy') && $propre($d['body']),
+ok('franchisé : le détail, lu en direct, un seul jaune', $d['code'] === 200 && str_contains($d['body'], 'Jeanne Lenoir') && str_contains($d['body'], "Que faire\u{A0}?") && substr_count($d['body'], 'btn primaire') === 1 && str_contains($d['body'], 'Ouvrir dans TF Buddy') && $propre($d['body']),
     [$d['code'], substr_count($d['body'], 'btn primaire'), substr((string) @file_get_contents($journalSrv), -400)]);
 ok('franchisé : pas de formulaire Relier', !str_contains($d['body'], 'name="relier"'));
 $n0 = count($appelsSrv());
@@ -334,8 +382,26 @@ ok('franchisé : pas de carte Cockpit dans Connexions', !str_contains($http('?p=
 $ouvrirSession('boulangerie@exemple.test');
 $s = $http('?p=bureaux');
 ok('siège : À relier, motif du cockpit, un seul jaune', str_contains($s['body'], 'aucun magasin pour le code postal 1410') && substr_count($s['body'], 'btn primaire') <= 1 && $propre($s['body']), [$s['code'], substr((string) @file_get_contents($journalSrv), -400)]);
+// 12/12/2026 (revue finale) : sous À relier et Par magasin, les demandes des magasins du siège (Namur), par défaut.
+ok('siège : ses magasins par défaut (Namur), pas Wavre', str_contains($s['body'], 'Studio Pixelle') && !str_contains($s['body'], 'Cabinet Lenoir') && str_contains($s['body'], 'id="a-traiter"'));
+ok('siège : badge 2 (un lead à relier, une demande à Namur)', str_contains($s['body'], 'class="pastille">2<'));
+ok('siège : chaque magasin du tableau mène à ses demandes', str_contains($s['body'], 'href="./?p=bureaux&amp;magasin=' . $magWavre . '#a-traiter"')
+    && str_contains($s['body'], 'href="./?p=bureaux&amp;magasin=' . $magNamur . '#a-traiter"'));
+ok('siège : le filtre, ses magasins et tous ceux de la marque', str_contains($s['body'], 'name="magasin"') && str_contains($s['body'], '>Mes magasins</option>')
+    && str_contains($s['body'], '<option value="' . $magWavre . '">Wavre</option>'));
+$sw = $http('?p=bureaux&magasin=' . $magWavre);
+ok('siège : le magasin de Wavre choisi, ses demandes et son hors zone, un seul jaune au plus', $sw['code'] === 200 && str_contains($sw['body'], 'Cabinet Lenoir') && !str_contains($sw['body'], 'Studio Pixelle')
+    && str_contains($sw['body'], 'Imprimerie Hautot') && str_contains($sw['body'], '<option value="' . $magWavre . '" selected>Wavre</option>')
+    && substr_count($sw['body'], 'btn primaire') <= 1 && $propre($sw['body']));
+$sd = $http('?p=bureau&source=meta&id=102');
+ok('siège : ouvre la demande d\'un magasin de la marque, lue en direct, un seul jaune', $sd['code'] === 200 && str_contains($sd['body'], 'Jeanne Lenoir')
+    && substr_count($sd['body'], 'btn primaire') === 1 && str_contains($sd['body'], '>Ouvrir le dashboard<') && str_contains($sd['body'], 'l&#039;ERP du magasin')
+    && !str_contains($sd['body'], 'votre ERP') && str_contains($sd['body'], 'href="./?p=bureaux&amp;magasin=' . $magWavre . '"') && $propre($sd['body']), $sd['code']);
+ok('siège : la demande d\'un de ses magasins, l\'onboarding', str_contains($q7 = $http('?p=bureau&source=questionnaire&id=7')['body'], 'Faire l&#039;onboarding dans le dashboard') && str_contains($q7, 'Elle attend votre validation.'));
 $f = $http('?p=bureau&source=meta&id=101')['body'];
 ok('siège : Relier, la suggestion', str_contains($f, 'Relier à Wavre') && str_contains($f, '(suggéré)') && substr_count($f, 'btn primaire') === 1 && $propre($f));
+ok('siège : Relier, Troop dit le motif du cockpit', str_contains($f, "Le cockpit n'a pas pu attribuer ce lead\u{A0}: aucun magasin pour le code postal 1410.")
+    && str_contains($f, 'Le plus proche du code postal <b>1410</b> est <b>Wavre</b>'));
 $r = $http('?p=bureau&source=meta&id=101', ['_csrf' => $csrf($f), 'relier' => '1', 'magasin' => (string) $magWavre]);
 ok('siège : Relier, 303 puis confirmation', $r['code'] === 303 && str_contains($http('?p=bureau&source=meta&id=101')['body'], 'flash ok'), $r['code']);
 $puts = array_values(array_filter($appelsSrv(), fn($a) => $a[0] === 'PUT'));
@@ -369,6 +435,13 @@ wsm_ai_bureaux_relire($pdo, $marqueId);
 // Forme au singulier (tn) : « 1 lead à relier à un magasin ».
 ok('accueil : la ligne À faire du siège', str_contains($a = $http('?p=accueil')['body'], '1 lead à relier à un magasin') && $propre($a));
 $b105 = $http('?p=bureau&source=meta&id=105')['body'];
+// Un autre motif : Troop ne dit pas « pas de magasin pour le code postal », il dit le motif du cockpit.
+$pdo->exec("UPDATE wsm_ai_bureaux SET cp = '1342', motif = 'formulaire sans magasin' WHERE ext_id = '105'");
+$b106 = $http('?p=bureau&source=meta&id=105')['body'];
+ok('relier : un autre motif, Troop dit seulement ce qui est vrai', str_contains($b106, "Le cockpit n'a pas pu attribuer ce lead\u{A0}: formulaire sans magasin.")
+    && !str_contains($b106, 'pas de magasin pour le code postal') && str_contains($b106, '(suggéré)'));
+$pdo->exec("UPDATE wsm_ai_bureaux SET cp = '', motif = 'pas de code postal dans les réponses' WHERE ext_id = '105'");
+ok('accueil : la ligne À faire du siège pour Namur', str_contains($a, '1 demande de bureau à traiter'));
 ok('relier sans code postal : aucune suggestion, le bouton dit « Relier »', !preg_match('/<button[^>]*>Relier à /u', $b105) && !str_contains($b105, '(suggéré)') && str_contains($b105, '>Relier</button>') && !str_contains($b105, ' selected'));
 $ouvrirSession('franchise@exemple.test');
 ok('accueil : la ligne À faire du franchisé', str_contains($http('?p=accueil')['body'], '2 demandes de bureau à traiter'));
@@ -389,6 +462,16 @@ ok('le jeton n\'est sur aucune page ni dans les appels journalisés', !str_conta
 unset($reponses['GET /trooper/bureaux/meta/102']);
 $ouvrirSession('franchise@exemple.test');
 ok('détail : cockpit muet, la ligne légère et le message', str_contains($x = $http('?p=bureau&source=meta&id=102')['body'], htmlspecialchars("Le cockpit ne répond pas\u{A0}: les coordonnées ne sont pas lisibles pour l'instant.", ENT_QUOTES)) && str_contains($x, 'Cabinet Lenoir'));
+
+// Item 5 (12/12/2026) : Relier au bout du formulaire, l'envoi dans l'ERP n'a pas abouti, la page le dit calmement (info, pas ok).
+$ouvrirSession('boulangerie@exemple.test');
+$reponses['PUT /trooper/bureaux/meta/105'] = [200, json_encode(['ok' => true, 'envoi' => ['ok' => false, 'motif' => "l'ERP a refusé <le lead>"]])];
+$p105 = $http('?p=bureau&source=meta&id=105')['body'];
+$r = $http('?p=bureau&source=meta&id=105', ['_csrf' => $csrf($p105), 'relier' => '1', 'magasin' => (string) $magWavre]);
+$apres = $http('?p=bureaux')['body'];
+ok('relier, envoi non abouti : 303, message calme (info), motif échappé, pas de succès', $r['code'] === 303 && str_contains($apres, 'class="flash info"')
+    && str_contains($apres, htmlspecialchars("Relié à Wavre, mais l'envoi dans son ERP n'a pas abouti\u{A0}: renvoyez-le depuis le cockpit. Le cockpit dit\u{A0}: «\u{A0}l'ERP a refusé <le lead>\u{A0}».", ENT_QUOTES))
+    && !str_contains($apres, '<le lead>') && !str_contains($apres, 'flash ok') && $propre($apres), $r['code']);
 
 echo "\n$pass ok, $fail ko\n";
 exit($fail ? 1 : 0);

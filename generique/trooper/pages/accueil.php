@@ -22,14 +22,16 @@ foreach ($postes as $p) {
 if (tr_admin($ctx)) {
     foreach (wsm_ai_apis($pdo, (int) $f['id']) as $a) if ($a['statut'] === 'erreur') $alertes[] = [t('Connexion à rétablir : %s', $a['nom']), tr_url('connexions', ['id' => $a['id']]), 4];
 }
-// Bureaux (12/12/2026) : les demandes à traiter (franchisé) ou les leads à relier (siège), pour qui a l'assistant Commercial ;
+// Bureaux (12/12/2026) : les demandes à traiter (franchisé, siège pour ses magasins) et les leads à relier (siège), pour qui a l'assistant Commercial ;
 // la connexion au cockpit à rétablir, pour les administrateurs du siège, comme toute connexion (même sans le poste Commercial).
 if ($bxCx = wsm_ai_bureaux_connexion($pdo, $f)) {
     $bxMarque = wsm_ai_marque_de($pdo, $f);
     $bxSiege = $bxMarque && wsm_ai_marque_proprietaire($bxMarque, $f);
-    if (wsm_ai_cat_peut($pdo, $f, $m) && ($bxN = wsm_ai_bureaux_a_faire($pdo, $f)) > 0) {
-        $alertes[] = [$bxSiege ? tn($bxN, '%d lead à relier à un magasin', '%d leads à relier à un magasin')
-                               : tn($bxN, '%d demande de bureau à traiter', '%d demandes de bureau à traiter'), tr_url('bureaux'), 3];
+    // 12/12/2026 (revue finale) : le siège a aussi les demandes à traiter des magasins qu'il exploite lui-même.
+    if (wsm_ai_cat_peut($pdo, $f, $m)) {
+        $bxN = wsm_ai_bureaux_a_faire_detail($pdo, $f);
+        if ($bxN['a_relier'] > 0) $alertes[] = [tn($bxN['a_relier'], '%d lead à relier à un magasin', '%d leads à relier à un magasin'), tr_url('bureaux'), 3];
+        if ($bxN['a_traiter'] > 0) $alertes[] = [tn($bxN['a_traiter'], '%d demande de bureau à traiter', '%d demandes de bureau à traiter'), tr_url('bureaux') . '#a-traiter', 3];
     }
     if ($bxSiege && tr_admin($ctx) && ($bxCx['statut'] ?? '') === 'erreur') {
         $alertes[] = [t("Connexion à rétablir\u{A0}: %s", t('Cockpit du réseau')), tr_url('connexions', ['bureaux' => 1]), 4];

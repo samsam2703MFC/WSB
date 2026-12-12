@@ -310,11 +310,19 @@ function wsm_ai_bureaux_etape(array $row): int {
     return 1;
 }
 
-/** Le groupe franchisé de la demande : a_traiter, en_cours, en_ligne (30 jours), ou ''. */
+/**
+ * Le groupe franchisé de la demande : a_traiter, en_cours, en_ligne (30 jours), hors_zone, ou ''.
+ * 12/12/2026 (revue finale, R7 amendée) : une demande du questionnaire « hors zone » n'est ni à traiter, ni en cours,
+ * ni en ligne ; elle a son petit groupe, à lire seulement.
+ */
 function wsm_ai_bureaux_groupe(array $row, int $now): string {
     $etape = wsm_ai_bureaux_etape($row);
     if (($row['source'] ?? '') === 'questionnaire') {
-        if ($etape === 1) return in_array($row['statut'] ?? '', ['a_valider', 'reprise'], true) ? 'a_traiter' : '';
+        if ($etape === 1) {
+            $statut = (string) ($row['statut'] ?? '');
+            if ($statut === 'hors_zone') return 'hors_zone';
+            return in_array($statut, ['a_valider', 'reprise'], true) ? 'a_traiter' : '';
+        }
     } elseif ($etape === 1) {
         // Un lead pas encore attribué n'est jamais d'un franchisé ; un lead relié (a_envoyer) se voit aussitôt.
         $etat = (string) ($row['etat'] ?? '');
@@ -336,15 +344,22 @@ function wsm_ai_bureaux_lignes(PDO $pdo, int $marqueId): array {
     return $st->fetchAll() ?: [];
 }
 
-/** La vue du franchisé : ses magasins, ses demandes en trois groupes, les magasins sans correspondance. */
+/**
+ * La vue du franchisé : ses magasins, ses demandes en trois groupes (plus hors_zone, à lire), les magasins sans correspondance.
+ * 12/12/2026 (revue finale) : le siège a la même vue. Sans magasin choisi, celle des magasins qu'il exploite lui-même ;
+ * avec un magasin choisi, celle de n'importe quel magasin de sa marque. Un franchisé ne voit que les siens
+ * (wsm_ai_magasins) : un autre magasin choisi ne rend rien.
+ */
 function wsm_ai_bureaux_franchise(PDO $pdo, array $firma, ?int $magasinId = null, ?int $now = null): array {
     $now = $now ?? time();
     $marque = wsm_ai_marque_de($pdo, $firma);
-    $vue = ['connexion' => wsm_ai_bureaux_connexion($pdo, $firma), 'magasins' => [], 'a_traiter' => [], 'en_cours' => [], 'en_ligne' => [], 'sans_correspondance' => []];
+    $vue = ['connexion' => wsm_ai_bureaux_connexion($pdo, $firma), 'magasins' => [], 'a_traiter' => [], 'en_cours' => [], 'en_ligne' => [], 'hors_zone' => [], 'sans_correspondance' => []];
     if (!$marque) return $vue;
+    $proprietaire = wsm_ai_marque_proprietaire($marque, $firma);
     $nomDe = [];
     foreach (wsm_ai_magasins($pdo, $firma) as $m) {
         if ($magasinId !== null && (int) $m['id'] !== $magasinId) continue;
+        if ($magasinId === null && $proprietaire && (int) ($m['firma_id'] ?? 0) !== (int) $firma['id']) continue;
         $shop = (string) ($m['cockpit_shop'] ?? '');
         if ($shop === '') { $vue['sans_correspondance'][] = (string) $m['nom']; continue; }
         $vue['magasins'][] = ['id' => (int) $m['id'], 'nom' => (string) $m['nom'], 'cockpit_shop' => $shop];
@@ -457,33 +472,42 @@ function wsm_ai_bureaux_lien_dashboard(string $baseUrl, string $shop): string {
     return $b . '/dashboard/?shop=' . rawurlencode($shop) . '&vue=bureaux';
 }
 
-/** Le nombre de choses à faire : siège, demandes à relier ; franchisé, demandes à traiter. */
-function wsm_ai_bureaux_a_faire(PDO $pdo, array $firma, ?int $now = null): int {
+/**
+ * Ce qui est à faire, en détail : les leads à relier (siège seulement) et les demandes à traiter des magasins que ce
+ * client exploite lui-même (12/12/2026, revue finale : pour le siège, ses propres magasins, pas toute la marque).
+ * @return array{a_relier:int,a_traiter:int}
+ */
+function wsm_ai_bureaux_a_faire_detail(PDO $pdo, array $firma, ?int $now = null): array {
     $s = wsm_ai_bureaux_siege($pdo, $firma, $now);
-    if ($s !== null) return count($s['a_relier']);
-    return count(wsm_ai_bureaux_franchise($pdo, $firma, null, $now)['a_traiter']);
+    return ['a_relier' => $s !== null ? count($s['a_relier']) : 0, 'a_traiter' => count(wsm_ai_bureaux_franchise($pdo, $firma, null, $now)['a_traiter'])];
+}
+
+/** Le nombre de choses à faire (le badge de l'onglet) : leads à relier (siège) et demandes à traiter de ses magasins. */
+function wsm_ai_bureaux_a_faire(PDO $pdo, array $firma, ?int $now = null): int {
+    return array_sum(wsm_ai_bureaux_a_faire_detail($pdo, $firma, $now));
 }
 
 /**
  * Relie au bon magasin un lead Meta que le cockpit n'a pas su attribuer (12/12/2026).
  * $leadId est l'identifiant du cockpit (ext_id). Seul le siège propriétaire avec le droit « valider » relie.
- * @return array{0:bool,1:string} [ok, message]
+ * Le troisième élément est le genre du message : ok, info (relié, mais l'envoi dans l'ERP n'a pas abouti) ou err.
+ * @return array{0:bool,1:string,2:string} [ok, message, genre]
  */
 function wsm_ai_bureaux_relier(PDO $pdo, array $firma, array $membre, int $leadId, int $magasinId): array {
     $marque = wsm_ai_marque_de($pdo, $firma);
     if (!$marque || !wsm_ai_marque_proprietaire($marque, $firma) || !wsm_ai_cat_peut($pdo, $firma, $membre, 'valider')) {
-        return [false, wsm_ai_t('Seul le siège de la marque, avec le droit de valider, relie un lead.')];
+        return [false, wsm_ai_t('Seul le siège de la marque, avec le droit de valider, relie un lead.'), 'err'];
     }
     $ligne = wsm_ai_bureaux_visible($pdo, $firma, 'meta', $leadId);
     if (!$ligne || (string) $ligne['etat'] !== 'a_attribuer' || (string) ($ligne['shop'] ?? '') !== '') {
-        return [false, wsm_ai_t('Ce lead n\'est plus à relier.')];
+        return [false, wsm_ai_t('Ce lead n\'est plus à relier.'), 'err'];
     }
     $mag = wsm_ai_magasin($pdo, $firma, $magasinId);
-    if (!$mag) return [false, wsm_ai_t('Magasin introuvable.')];
+    if (!$mag) return [false, wsm_ai_t('Magasin introuvable.'), 'err'];
     $shop = (string) ($mag['cockpit_shop'] ?? '');
-    if ($shop === '') return [false, wsm_ai_t("%s n'est pas relié au cockpit\u{A0}: réglez la correspondance dans Connexions.", (string) $mag['nom'])];
+    if ($shop === '') return [false, wsm_ai_t("%s n'est pas relié au cockpit\u{A0}: réglez la correspondance dans Connexions.", (string) $mag['nom']), 'err'];
     $cx = wsm_ai_bureaux_connexion_complete($pdo, (int) $marque['id']);
-    if (!$cx) return [false, wsm_ai_t('Aucune connexion enregistrée.')];
+    if (!$cx) return [false, wsm_ai_t('Aucune connexion enregistrée.'), 'err'];
     $acteur = (string) ($membre['email'] ?? '');
     $trace = fn(string $res) => wsm_ai_journal($pdo, (int) $firma['id'], $acteur, 'bureaux_relier', 'lead ' . $leadId . ', magasin ' . $mag['nom'] . ' (' . $shop . '), ' . $res);
     $cle = [(int) $marque['id'], (string) $ligne['source'], (string) $ligne['ext_id']];
@@ -492,20 +516,30 @@ function wsm_ai_bureaux_relier(PDO $pdo, array $firma, array $membre, int $leadI
         // Le nom du magasin du cockpit n'est pas connu ici : il vient avec la prochaine relève.
         $pdo->prepare("UPDATE wsm_ai_bureaux SET shop = ?, magasin_cockpit = '', etat = 'a_envoyer', motif = '' WHERE marque_id = ? AND source = ? AND ext_id = ?")
             ->execute(array_merge([$shop], $cle));
+        // 12/12/2026 (revue finale) : le cockpit rend le résultat de l'envoi dans l'ERP (envoi.ok). S'il n'a pas abouti,
+        // le lead est relié quand même, mais Trooper ne dit pas qu'il est parti : il faut le renvoyer depuis le cockpit.
+        $envoi = is_array($json) && is_array($json['envoi'] ?? null) ? $json['envoi'] : null;
+        if ($envoi !== null && ($envoi['ok'] ?? null) === false) {
+            $motif = is_string($envoi['motif'] ?? null) ? trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', mb_substr($envoi['motif'], 0, 300))) : '';
+            $trace('relié, envoi à l\'ERP non abouti');
+            return [true, $motif !== ''
+                ? wsm_ai_t("Relié à %s, mais l'envoi dans son ERP n'a pas abouti\u{A0}: renvoyez-le depuis le cockpit. Le cockpit dit\u{A0}: «\u{A0}%s\u{A0}».", (string) $mag['nom'], rtrim($motif, '.'))
+                : wsm_ai_t("Relié à %s, mais l'envoi dans son ERP n'a pas abouti\u{A0}: renvoyez-le depuis le cockpit.", (string) $mag['nom']), 'info'];
+        }
         $trace('relié');
-        return [true, wsm_ai_t("Relié à %s. Le cockpit l'envoie dans son ERP et prévient le franchisé.", (string) $mag['nom'])];
+        return [true, wsm_ai_t("Relié à %s. Le cockpit l'envoie dans son ERP et prévient le franchisé.", (string) $mag['nom']), 'ok'];
     }
     if ($code === 409 && is_array($json) && ($json['error'] ?? '') === 'deja_relie' && is_string($json['magasin'] ?? null) && $json['magasin'] !== '') {
         $nom = mb_substr($json['magasin'], 0, 150);
         $pdo->prepare("UPDATE wsm_ai_bureaux SET magasin_cockpit = ?, etat = 'envoye' WHERE marque_id = ? AND source = ? AND ext_id = ?")
             ->execute(array_merge([$nom], $cle));
         $trace('déjà relié à ' . $nom);
-        return [false, wsm_ai_t("Déjà relié à %s dans le cockpit\u{A0}: rien n'a changé.", $nom)];
+        return [false, wsm_ai_t("Déjà relié à %s dans le cockpit\u{A0}: rien n'a changé.", $nom), 'err'];
     }
     if ($code === 422) {
         $trace('refusé, magasin inconnu du cockpit');
-        return [false, wsm_ai_t("Le cockpit ne connaît pas ce magasin\u{A0}: vérifiez la correspondance dans Connexions.")];
+        return [false, wsm_ai_t("Le cockpit ne connaît pas ce magasin\u{A0}: vérifiez la correspondance dans Connexions."), 'err'];
     }
     $trace('échec ' . ($err !== '' ? 'réseau' : $code));
-    return [false, wsm_ai_t("Le cockpit n'a pas pu relier ce lead (%s). Rien n'a changé.", $err !== '' ? $err : (string) $code)];
+    return [false, wsm_ai_t("Le cockpit n'a pas pu relier ce lead (%s). Rien n'a changé.", $err !== '' ? $err : (string) $code), 'err'];
 }

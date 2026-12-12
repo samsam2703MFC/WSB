@@ -58,7 +58,8 @@ function tr_cat_onglets(PDO $pdo, array $ctx, string $ici): string {
     $o = $poste ? ['accueil' => [t('Accueil'), tr_url('agent', ['id' => (int) $poste['id']])]] : [];
     $o['catalogues'] = [t('Imprimés et catalogues'), tr_url('catalogues')];
     $o['devis'] = [t('Devis'), tr_url('devis')];
-    // Bureaux (12/12/2026) : seulement quand la marque est reliée au cockpit du réseau ; le nombre de choses à faire en badge.
+    // Bureaux (12/12/2026) : seulement quand la marque est reliée au cockpit du réseau ; le nombre de choses à faire en badge
+    // (leads à relier et demandes à traiter des magasins que ce client exploite, siège compris : wsm_ai_bureaux_a_faire).
     $nbBx = 0;
     if (wsm_ai_bureaux_connexion($pdo, $ctx['firma'])) {
         $o['bureaux'] = [t('Bureaux'), tr_url('bureaux')];
