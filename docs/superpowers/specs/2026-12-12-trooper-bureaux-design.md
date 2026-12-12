@@ -27,6 +27,9 @@ trier, et un bureau signé passé « En ligne » sans oubli d'étape.
 - L'onboarding est mené par le franchisé, dans son espace, avec l'assistant.
 - « En ligne » est un statut (client actif), pas un accès de commande pour le bureau.
 - Lecture des demandes Meta : toutes les 15 minutes (pas de webhook Meta).
+- Les formulaires Meta du PDG ont le code postal obligatoire : la répartition par zone
+  vaut pour Meta comme pour la page d'atterrissage (réponse du PDG, 12/12/2026). Une
+  demande Meta sans code postal reste possible (ancien formulaire) et va au siège.
 - La maquette, avec ses captures, est validée avant tout code.
 
 ## Non-buts
