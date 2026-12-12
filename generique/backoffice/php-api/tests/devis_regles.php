@@ -67,5 +67,11 @@ $ct4 = wsm_ai_devis_controles(['lignes' => [['type' => 'produit', 'produit_id' =
 ok('contrôle : prix non chiffré, nommé', ($k($ct4)['prix_non_chiffre'] ?? '') === 'alerte' && $ct4[0]['args'] === ['Cookie'] || in_array(['niveau' => 'alerte', 'cle' => 'prix_non_chiffre', 'args' => ['Cookie']], $ct4, true), $ct4);
 ok('contrôle : remise dans les règles', ($k($ctl)['remise_ok'] ?? '') !== 'ok' && ($k($ct4)['remise_ok'] ?? '') === 'ok');
 
+echo "\n-- correctifs : répartition de la remise, tarif inconnu --\n";
+$mk = fn($bp, $q) => ['type' => 'libre', 'produit_id' => 0, 'libelle' => 'L' . $bp, 'qte' => $q, 'prix_cents' => 1, 'tva_bp' => $bp, 'option' => false];
+$c5 = wsm_ai_devis_calculer([$mk(0, 331), $mk(600, 331), $mk(1200, 331), $mk(2100, 7)], $R, ['recurrence' => 'une_fois', 'livraisons_mois' => 1, 'livraison' => false, 'remise_pct' => 2]);
+ok('4 taux : remise 20, TVA par taux sans part négative', $c5['remise_cents'] === 20 && $c5['tva'] === [0 => 0, 600 => 19, 1200 => 39, 2100 => 1] && $c5['ttc'] === $c5['ht'] + array_sum($c5['tva']), $c5);
+ok('tarif inconnu : jamais le prix public', wsm_ai_devis_prix_tarif($P, 'Pro') === null && wsm_ai_devis_prix_tarif($P, '') === null && wsm_ai_devis_prix_tarif($P, 'professionnel') === null);
+
 echo "\n$pass ✓, $fail ✗\n";
 exit($fail ? 1 : 0);

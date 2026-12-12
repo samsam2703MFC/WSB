@@ -23,7 +23,10 @@ function wsm_ai_devis_prix_tarif(array $produit, string $tarif): ?int
     if ($tarif === 'pro') {
         return isset($produit['prix_pro_cents']) ? (int) $produit['prix_pro_cents'] : null;
     }
-    return isset($produit['prix_cents']) ? (int) $produit['prix_cents'] : null;
+    if ($tarif === 'public') {
+        return isset($produit['prix_cents']) ? (int) $produit['prix_cents'] : null;
+    }
+    return null;
 }
 
 /** Le taux de TVA d'un produit : le sien, puis celui de sa catégorie, puis le défaut. */
@@ -132,13 +135,18 @@ function wsm_ai_devis_calculer(array $lignes, array $regles, array $o): array
         $tauxCles = array_values(array_filter($cles, 'is_int'));
         sort($tauxCles);
         $ordre = isset($bases['sans']) ? array_merge(['sans'], $tauxCles) : $tauxCles;
-        $reste = $remise;
-        foreach ($ordre as $j => $k) {
-            if ($j === count($ordre) - 1) { $parts[$k] = $reste; break; }
-            $p = wsm_ai_devis_arrondi($remise * $bases[$k], 1, $produitsHt);
-            $parts[$k] = $p;
-            $reste -= $p;
+        // Plus grand reste : parts entières, puis les centimes restants par plus grand reste, à égalité vers le taux le plus haut.
+        $rest = [];
+        $donne = 0;
+        foreach ($ordre as $k) {
+            $parts[$k] = intdiv($remise * $bases[$k], $produitsHt);
+            $rest[$k] = ($remise * $bases[$k]) % $produitsHt;
+            $donne += $parts[$k];
         }
+        $rang = array_flip($ordre);
+        $tri = $ordre;
+        usort($tri, fn($x, $y) => [$rest[$y], $rang[$y]] <=> [$rest[$x], $rang[$x]]);
+        for ($n = $remise - $donne, $j = 0; $n > 0 && $j < count($tri); $n--, $j++) $parts[$tri[$j]]++;
     }
 
     // La livraison.
