@@ -238,5 +238,90 @@ wsm_ai_devis_maj($pdo, $f, $commercial, $d1, ['retirer' => 3]);
 wsm_ai_devis_maj($pdo, $f, $commercial, $d1, ['retirer' => 2]);
 wsm_ai_devis_regles_ecrire($pdo, $f, $admin, ['fidelite' => ['pct' => 0, 'des_mois' => 3]]);
 
+echo "\n-- 4. atelier --\n";
+$ouvrirSession('commercial@exemple.test');
+$h = $http('?p=devis');
+ok('liste : le devis, son numéro, son état', $h['code'] === 200 && str_contains($h['body'], "D-$an-0001") && str_contains($h['body'], 'Brouillon') && $propre($h['body']), [$h['code'], substr((string) @file_get_contents($journalSrv), -400)]);
+ok('onglet Devis', str_contains($h['body'], 'aria-current="page">Devis'));
+ok('liste : un seul bouton jaune, « Nouveau devis »', substr_count($h['body'], 'btn primaire') === 1 && str_contains($h['body'], 'Nouveau devis'));
+ok('liste : le montant du mois', str_contains(str_replace(["\u{202F}", "\u{00A0}"], ' ', $h['body']), '1 560 € HT par mois'));
+ok('liste : filtre « Acceptés » sans brouillon', !str_contains($http('?p=devis&f=acceptes')['body'], "D-$an-0001"));
+for ($e = 1; $e <= 4; $e++) {
+    $r = $http("?p=devis-atelier&id=$d1&e=$e");
+    ok("étape $e : 200, « Étape $e sur 4 », un seul bouton jaune", $r['code'] === 200 && str_contains($r['body'], "Étape $e sur 4") && substr_count($r['body'], 'btn primaire') === 1 && $propre($r['body']), [$r['code'], substr_count($r['body'], 'btn primaire'), substr((string) @file_get_contents($journalSrv), -400)]);
+}
+$avant = count(wsm_ai_devis_un($pdo, $fid, $d1)['lignes']);
+$f2 = $http("?p=devis-atelier&id=$d1&e=2")['body'];
+$r = $http("?p=devis-atelier&id=$d1&e=2", ['_csrf' => $csrf($f2), 'ajouter_produit' => (string) $ids['B1'], 'qte' => '10']);
+ok('étape 2 : ajouter une ligne', $r['code'] === 303 && count(wsm_ai_devis_un($pdo, $fid, $d1)['lignes']) === $avant + 1, $r['code']);
+$r = $http("?p=devis-atelier&id=$d1&e=2", ['_csrf' => $csrf($f2), 'libre_libelle' => 'Mise en place', 'libre_qte' => '1', 'libre_prix' => '12,50', 'libre_tva' => '21 %']);
+$l = wsm_ai_devis_un($pdo, $fid, $d1)['lignes'];
+$der = end($l);
+ok('étape 2 : une ligne libre (euros et pourcent lus)', $r['code'] === 303 && $der['type'] === 'libre' && $der['prix_cents'] === 1250 && $der['tva_bp'] === 2100, $der);
+$r = $http("?p=devis-atelier&id=$d1&e=2", ['_csrf' => $csrf($f2), 'libre_libelle' => 'Frais', 'libre_qte' => '1', 'libre_prix' => 'beaucoup', 'libre_tva' => '6']);
+ok('étape 2 : prix illisible refusé', $r['code'] === 303 && count(wsm_ai_devis_un($pdo, $fid, $d1)['lignes']) === $avant + 2);
+$n = count($l);
+$q = ['_csrf' => $csrf($f2), 'recurrence' => 'livraison', 'livraisons_mois' => '13', 'livraison' => '1', 'remise_pct' => '0'];
+for ($i = 0; $i < $n; $i++) $q["lignes[$i][qte]"] = (string) $l[$i]['qte'];
+$q['lignes[0][qte]'] = '0';
+$r = $http("?p=devis-atelier&id=$d1&e=2", $q);
+$h = $http("?p=devis-atelier&id=$d1&e=2");
+ok('étape 2 : quantité 0 refusée, message affiché, jamais 500', $r['code'] === 303 && $h['code'] === 200 && str_contains($h['body'], 'La quantité va de 1 à 100000.') && wsm_ai_devis_un($pdo, $fid, $d1)['lignes'][0]['qte'] === 20, [$r['code'], $h['code']]);
+$q['lignes[0][qte]'] = '25';
+$q["lignes[1][option]"] = '1';
+$r = $http("?p=devis-atelier&id=$d1&e=2", $q);
+$x = wsm_ai_devis_un($pdo, $fid, $d1);
+ok('étape 2 : quantités et option enregistrées, étape 3 ensuite', $r['code'] === 303 && str_contains($r['h']['location'] ?? '', 'e=3') && $x['lignes'][0]['qte'] === 25 && !empty($x['lignes'][1]['option']) && empty($x['lignes'][0]['option']), [$r['code'], $r['h']['location'] ?? '']);
+$r = $http("?p=devis-atelier&id=$d1&e=2", ['_csrf' => $csrf($f2), 'retirer' => (string) ($n - 1)] + $q);
+ok('étape 2 : retirer une ligne', $r['code'] === 303 && count(wsm_ai_devis_un($pdo, $fid, $d1)['lignes']) === $n - 1);
+$r = $http("?p=devis-atelier&id=$d1&e=2", ['_csrf' => 'faux', 'ajouter_produit' => (string) $ids['B1'], 'qte' => '1']);
+ok('étape 2 : jeton faux refusé', in_array($r['code'], [303, 400], true) && count(wsm_ai_devis_un($pdo, $fid, $d1)['lignes']) === $n - 1, $r['code']);
+$f3 = $http("?p=devis-atelier&id=$d1&e=3")['body'];
+$r = $http("?p=devis-atelier&id=$d1&e=3", ['_csrf' => $csrf($f3), 'titre' => 'Pains du midi', 'intro' => 'Merci pour votre demande.', 'validite' => '15', 'paiement' => 'À la livraison',
+    'debut' => 'Lundi 4 janvier', 'livraison_txt' => 'Avant 10 h', 'prix_fermes' => '6', 'modification' => 'La veille avant 14 h']);
+$x = wsm_ai_devis_un($pdo, $fid, $d1);
+ok('étape 3 : conditions, introduction et titre', $r['code'] === 303 && $x['conditions']['paiement'] === 'À la livraison' && $x['conditions']['prix_fermes'] === '6' && $x['intro'] === 'Merci pour votre demande.' && $x['valide_jusqu'] === date('Y-m-d', strtotime('+15 days')), $x['conditions']);
+$f1 = $http("?p=devis-atelier&id=$d1&e=1")['body'];
+ok('étape 1 : le client et la demande', str_contains($f1, 'Brasserie Garnier') && str_contains($f1, 'name="demande"'));
+$r = $http("?p=devis-atelier&id=$d1&e=1", ['_csrf' => $csrf($f1), 'client_id' => (string) $cid, 'demande' => 'Pain pour la brasserie', 'langue' => 'fr', 'magasin_id' => '999999']);
+ok('étape 1 : magasin inconnu refusé', $r['code'] === 303 && wsm_ai_devis_un($pdo, $fid, $d1)['demande'] !== 'Pain pour la brasserie');
+$r = $http("?p=devis-atelier&id=$d1&e=1", ['_csrf' => $csrf($f1), 'client_id' => (string) $cid, 'demande' => 'Pain pour la brasserie', 'langue' => 'fr', 'magasin_id' => '0']);
+ok('étape 1 : la demande enregistrée, étape 2 ensuite', $r['code'] === 303 && str_contains($r['h']['location'] ?? '', 'e=2') && wsm_ai_devis_un($pdo, $fid, $d1)['demande'] === 'Pain pour la brasserie');
+$f0 = $http('?p=devis-atelier&e=1');
+ok('nouveau devis : l\'étape 1 sans numéro', $f0['code'] === 200 && str_contains($f0['body'], 'Étape 1 sur 4') && substr_count($f0['body'], 'btn primaire') === 1 && $propre($f0['body']));
+$r = $http('?p=devis-atelier&e=1', ['_csrf' => $csrf($f0['body']), 'client_id' => '0', 'societe' => 'Le Comptoir', 'contact' => 'Claire Fontaine', 'adresse' => 'Place Exemple 2', 'tarif' => 'public', 'demande' => 'Pains', 'langue' => 'nl']);
+$nouveau = wsm_ai_devis_liste($pdo, $fid)[0];
+ok('nouveau devis : client créé, devis numéroté, langue NL', $r['code'] === 303 && ($nouveau['client']['societe'] ?? '') === 'Le Comptoir' && $nouveau['langue'] === 'nl' && str_contains($r['h']['location'] ?? '', 'id=' . $nouveau['id']), [$r['code'], $nouveau['numero']]);
+$h = $http("?p=devis-atelier&id=$d1&e=4");
+ok('étape 4 : le document à l\'écran', str_contains($h['body'], 'class="dv-doc'));
+ok('étape 4 : le lien d\'impression, nouvel onglet', str_contains($h['body'], 'p=devis-imprimer&amp;id=' . $d1 . '" target="_blank"'));
+ok('étape 4 : le commercial ne change pas l\'état', !str_contains($h['body'], 'name="statut"'));
+$rg = $http('?p=devis-regles');
+// L'en-tête de l'espace porte le formulaire de déconnexion : on le met de côté.
+ok('règles : lecture seule pour un commercial', $rg['code'] === 200 && !preg_match('/<form method="post"(?! action="\.\/\?p=sortie")/', $rg['body']) && $propre($rg['body']));
+ok('règles : une ligne par catégorie', str_contains($rg['body'], 'Pains') && str_contains($rg['body'], 'Pâtisseries'));
+$r = $http('?p=devis-regles', ['_csrf' => $csrf($rg['body']), 'validite_jours' => '60']);
+ok('règles : un commercial ne les écrit pas', wsm_ai_devis_regles($pdo, $fid)['validite_jours'] === 30, $r['code']);
+ok('atelier d\'un autre client : 404', $http("?p=devis-atelier&id=$dx&e=1")['code'] === 404);
+ok('atelier d\'un autre client : 404 aussi en POST', $http("?p=devis-atelier&id=$dx&e=3", ['_csrf' => $csrf($f3), 'titre' => 'Pirate'])['code'] === 404 && wsm_ai_devis_un($pdo, $fid2, $dx)['titre'] !== 'Pirate');
+$ouvrirSession('boulangerie@exemple.test');
+$h = $http("?p=devis-atelier&id=$d1&e=4");
+ok('étape 4 : l\'administrateur change l\'état', str_contains($h['body'], 'name="statut"'));
+$r = $http("?p=devis-atelier&id=$d1&e=4", ['_csrf' => $csrf($h['body']), 'statut' => 'pret']);
+ok('étape 4 : « Prêt » enregistré', $r['code'] === 303 && wsm_ai_devis_un($pdo, $fid, $d1)['statut'] === 'pret', [$r['code'], wsm_ai_devis_un($pdo, $fid, $d1)['controles']]);
+$h = $http('?p=devis');
+ok('liste : « Prêt » en ambre', str_contains($h['body'], '<span class="c-amb">Prêt</span>'));
+$rg = $http('?p=devis-regles');
+ok('règles : l\'administrateur a le formulaire et un seul bouton jaune', str_contains($rg['body'], 'name="validite_jours"') && substr_count($rg['body'], 'btn primaire') === 1 && $propre($rg['body']));
+$r = $http('?p=devis-regles', ['_csrf' => $csrf($rg['body']), 'fidelite_pct' => '3', 'fidelite_des_mois' => '3', 'volume_pct' => '5', 'volume_seuil' => '2 000', 'immediate_max_pct' => '5',
+    'accord_membre_id' => (string) $admin['id'], 'livraison_offerte_des' => '100', 'livraison_frais' => '8,00', 'livraison_tva' => '', 'tva_defaut' => '6',
+    'tva_cat[Pains]' => '6', 'tva_cat[Pâtisseries]' => '5,5', 'prefixe' => 'D', 'validite_jours' => '45', 'paiement' => '30 jours fin de mois', 'prix_fermes_mois' => '3']);
+$rr = wsm_ai_devis_regles($pdo, $fid);
+ok('règles : enregistrées par le propriétaire (pourcent et euros convertis)', $r['code'] === 303 && $rr['validite_jours'] === 45 && $rr['volume']['seuil_cents'] === 200000 && $rr['livraison']['frais_cents'] === 800
+    && $rr['tva_categories'] === ['Pains' => 600, 'Pâtisseries' => 550] && $rr['tva_defaut'] === 600 && $rr['livraison']['tva_bp'] === null && $rr['fidelite']['pct'] === 3, $rr);
+$r = $http('?p=devis-regles', ['_csrf' => $csrf($rg['body']), 'tva_defaut' => '140', 'validite_jours' => '20']);
+ok('règles : TVA hors bornes refusée, rien n\'est écrit', $r['code'] === 303 && wsm_ai_devis_regles($pdo, $fid)['validite_jours'] === 45);
+wsm_ai_devis_regles_ecrire($pdo, $f, $admin, ['fidelite' => ['pct' => 0, 'des_mois' => 3], 'volume' => ['pct' => 0, 'seuil_cents' => 0], 'validite_jours' => 30]);
+
 echo "\n$pass ✓, $fail ✗\n";
 exit($fail ? 1 : 0);

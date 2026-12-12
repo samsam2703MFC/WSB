@@ -332,6 +332,8 @@ function wsm_ai_devis_entier($v): ?int {
 
 /**
  * Modifie un devis. Valide tout avant d'écrire : un refus ne change rien.
+ * Champs : client_id, magasin_id, titre, demande, intro, langue, conditions, recurrence, livraisons_mois,
+ * livraison, lignes, retirer, ajouter, remise_pct.
  * @return array{0: bool, 1: string}
  */
 function wsm_ai_devis_maj(PDO $pdo, array $firma, array $membre, int $id, array $e): array {
@@ -362,6 +364,13 @@ function wsm_ai_devis_maj(PDO $pdo, array $firma, array $membre, int $id, array 
     if ($etaitBrouillon && $d['client_id'] > 0) {
         $c = wsm_ai_client($pdo, $fid, $d['client_id']);
         if ($c) $d['client'] = wsm_ai_devis_client_copie($c);
+    }
+
+    // Le magasin qui livre : un magasin visible de l'entreprise, ou aucun.
+    if (array_key_exists('magasin_id', $e)) {
+        $mg = wsm_ai_devis_entier($e['magasin_id']) ?? -1;
+        if ($mg < 0 || ($mg > 0 && wsm_ai_magasin($pdo, $firma, $mg) === null)) return [false, wsm_ai_t('Magasin introuvable.')];
+        $d['magasin_id'] = $mg;
     }
 
     // Le tarif a changé : toutes les lignes produits sont rechiffrées (jamais de prix public pour un client pro).

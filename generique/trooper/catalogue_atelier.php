@@ -57,6 +57,7 @@ function tr_cat_onglets(PDO $pdo, array $ctx, string $ici): string {
     $poste = wsm_ai_cat_poste($pdo, (int) $ctx['firma']['id']);
     $o = $poste ? ['accueil' => [t('Accueil'), tr_url('agent', ['id' => (int) $poste['id']])]] : [];
     $o['catalogues'] = [t('Imprimés et catalogues'), tr_url('catalogues')];
+    $o['devis'] = [t('Devis'), tr_url('devis')];
     if ($poste) $o['historique'] = [t('Historique'), tr_url('taches', ['agent' => (int) $poste['id']])];
     $h = '<nav class="ac-onglets" aria-label="' . e(t('Assistant commercial')) . '">';
     foreach ($o as $k => [$l, $u]) $h .= '<a href="' . e($u) . '"' . ($k === $ici ? ' aria-current="page"' : '') . '>' . e($l) . '</a>';
