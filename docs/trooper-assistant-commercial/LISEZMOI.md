@@ -71,7 +71,7 @@ Ce que Troop ajoute :
 | `devis` à `devis-regles` | La deuxième mission : les devis clients, voir la section « Les devis » plus bas (version 3, à valider). |
 | `prospects` | Le suivi des prospects et les relances proposées. |
 
-## Les devis (version 3, 11/12/2026, à valider par le PDG)
+## Les devis (version 3, validée par le PDG le 12/12/2026)
 
 La deuxième mission de l'agent Commercial : **préparer des devis clients**. Troop lit la demande, chiffre avec les tarifs et les règles de remise du client, écrit dans le ton de sa charte, et le devis part après Validations. Le client l'accepte en ligne, ou il signe le PDF. L'écran `devis` de la version 2 (un devis seul) devient ce parcours en 9 écrans.
 
@@ -94,7 +94,7 @@ Ce qui manque aujourd'hui à l'espace pour faire ces devis :
 - **le tarif de chaque contact** (public ou professionnel) dans Contacts ;
 - **la page d'acceptation en ligne** et le suivi d'ouverture.
 
-Choix faits dans la maquette, à confirmer par le PDG :
+Choix faits dans la maquette, **validés par le PDG avec elle le 12/12/2026** :
 1. Le client **accepte en ligne** (nom et case cochée) ou signe le PDF ; ni signature électronique qualifiée ni acompte en ligne.
 2. Un devis accepté **ne devient pas encore une commande ni une facture** : Troop propose de mettre la fiche à jour, de prévenir la boutique et d'envoyer le bon de commande, chaque envoi par Validations.
 3. Une remise hors des règles demande l'accord nommé dans les règles ; au-delà du plafond, Troop ne la propose jamais.
