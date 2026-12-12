@@ -33,7 +33,7 @@ const TR_PUBLIQUES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre', 'code
 const TR_PAGES = ['connexion', 'essai', 'lien', 'sortie', 'rejoindre', 'code', 'stop', 'portable', 'choisir',
                   'accueil', 'mes-agents', 'agent', 'taches', 'tache', 'validations', 'automatisations',
                   'admin', 'entreprise', 'marque', 'mediatheque', 'media', 'magasins', 'agents', 'poste', 'connaissances', 'connexions', 'equipe', 'conso', 'recharge', 'abonnement', 'confidentialite', 'export', 'envoi', 'contacts',
-                  'catalogues', 'catalogue', 'catalogue-charte', 'catalogue-imprimer', 'produits'];
+                  'catalogues', 'catalogue', 'catalogue-charte', 'catalogue-imprimer', 'produits', 'devis-imprimer'];
 
 $p = is_string($_GET['p'] ?? null) ? $_GET['p'] : '';
 $ctx = tr_ctx();

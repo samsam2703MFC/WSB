@@ -1,0 +1,39 @@
+/* Le devis en document A4, dans la charte du client (variables --v, --oc, --cr, --en, --sur, --f-titre, --f-texte).
+   Les tailles sont en cqw : le document se rend pareil à l'écran et à l'impression. */
+.dv-doc { container-type: inline-size; aspect-ratio: 210 / 297; background: #fff; border-radius: 4px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--en) 14%, #fff), 0 6px 22px rgba(27,31,75,.08); overflow: hidden; color: var(--en); font-family: var(--f-texte); }
+.dv-doc .in { padding: 6.5cqw 7cqw 5cqw; min-height: 100%; display: flex; flex-direction: column; font-size: 1.9cqw; line-height: 1.45; box-sizing: border-box; }
+.dv-doc .kick { font-size: 1.55cqw; letter-spacing: .12em; text-transform: uppercase; color: var(--oc); font-weight: 600; display: block; margin-bottom: .6cqw; }
+.dv-haut { display: flex; justify-content: space-between; gap: 4cqw; padding-bottom: 3cqw; border-bottom: .25cqw solid var(--v); }
+.dv-marque { display: flex; gap: 2cqw; align-items: center; }
+.dv-marque i { width: 8cqw; height: 8cqw; border-radius: 1.6cqw; background: var(--v); color: var(--sur); font-style: normal; font-family: var(--f-titre); font-weight: 700; font-size: 3.2cqw; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.dv-marque .logo { height: 8cqw; max-width: 22cqw; object-fit: contain; flex-shrink: 0; }
+.dv-marque b { font-family: var(--f-titre); font-size: 3.2cqw; color: var(--v); display: block; line-height: 1.1; }
+.dv-marque small { font-size: 1.55cqw; color: color-mix(in srgb, var(--en) 70%, #fff); display: block; margin-top: .6cqw; }
+.dv-ref { text-align: right; display: flex; flex-direction: column; font-size: 1.65cqw; color: color-mix(in srgb, var(--en) 70%, #fff); }
+.dv-ref b { font-family: var(--f-titre); font-size: 2.6cqw; color: var(--en); }
+.dv-client { margin: 3.2cqw 0 0 auto; width: 44%; background: var(--cr); border-radius: 1.2cqw; padding: 2.2cqw 2.6cqw; display: flex; flex-direction: column; font-size: 1.7cqw; box-sizing: border-box; overflow-wrap: anywhere; }
+.dv-client b { font-size: 2.1cqw; }
+.dv-doc h4 { font-family: var(--f-titre); color: var(--v); font-size: 3.3cqw; margin: 3.2cqw 0 1.4cqw; line-height: 1.15; }
+.dv-doc p { margin: 0 0 1.6cqw; }
+.dv-doc table { width: 100%; border-collapse: collapse; font-size: 1.8cqw; font-variant-numeric: tabular-nums; margin-top: .6cqw; }
+.dv-doc th { text-align: left; font-weight: 600; font-size: 1.7cqw; letter-spacing: 0; text-transform: none; color: var(--sur); background: var(--v); padding: 1cqw 1.4cqw; }
+.dv-doc th:first-child { border-radius: .8cqw 0 0 .8cqw; } .dv-doc th:last-child { border-radius: 0 .8cqw .8cqw 0; }
+.dv-doc td { font-size: 1.8cqw; padding: 1.1cqw 1.4cqw; border-bottom: .15cqw solid color-mix(in srgb, var(--v) 16%, #fff); overflow-wrap: anywhere; }
+.dv-doc .r { text-align: right; white-space: nowrap; }
+.dv-doc thead { display: table-header-group; } .dv-doc tfoot { display: table-row-group; } .dv-doc tr { break-inside: avoid; page-break-inside: avoid; }
+.dv-doc tfoot td { border-bottom: 0; padding-top: .7cqw; padding-bottom: .7cqw; }
+.dv-doc tfoot tr:first-child td { padding-top: 1.6cqw; }
+.dv-doc tfoot tr.fort td { font-weight: 700; color: var(--v); font-size: 2.1cqw; }
+.dv-doc tfoot tr.mois td { background: var(--cr); font-weight: 600; }
+.dv-doc tfoot tr.mois small { font-weight: 400; color: color-mix(in srgb, var(--en) 70%, #fff); }
+.dv-doc tfoot tr.fidel td { font-size: 1.65cqw; color: color-mix(in srgb, var(--en) 70%, #fff); }
+.dv-doc .opt-d { margin-top: 2cqw; font-size: 1.75cqw; break-inside: avoid; }
+.dv-doc .opt-d ul { list-style: none; margin: .6cqw 0 0; padding: 0; }
+.dv-doc .opt-d li { display: flex; justify-content: space-between; gap: 3cqw; padding: .5cqw 0; border-bottom: .15cqw solid color-mix(in srgb, var(--v) 16%, #fff); }
+.dv-cond { margin-top: 2.4cqw; break-inside: avoid; }
+.dv-cond ul { margin: 0; padding-left: 2.6cqw; font-size: 1.75cqw; }
+.dv-accord { margin-top: auto; padding-top: 3cqw; display: flex; justify-content: flex-end; break-inside: avoid; }
+.sig { width: 50%; border: .2cqw dashed color-mix(in srgb, var(--en) 35%, #fff); border-radius: 1.2cqw; padding: 1.6cqw 2cqw; font-size: 1.65cqw; min-height: 14cqw; box-sizing: border-box; }
+.sig b { display: block; font-size: 1.9cqw; color: var(--v); }
+.sig small { color: color-mix(in srgb, var(--en) 70%, #fff); }
+.dv-pied { margin-top: 2.6cqw; padding-top: 1.4cqw; border-top: .15cqw solid color-mix(in srgb, var(--v) 16%, #fff); font-size: 1.45cqw; color: color-mix(in srgb, var(--en) 70%, #fff); text-align: center; break-inside: avoid; }

@@ -149,5 +149,78 @@ ok('rechiffré : pas de « produit retiré »', !in_array('produit_retire', arra
 ok('la liste, du plus récent au plus ancien', array_column(wsm_ai_devis_liste($pdo, $fid), 'id') === [$d3, $d2, $d1]);
 ok('expiré se calcule', wsm_ai_devis_etat(['statut' => 'envoye', 'valide_jusqu' => '2026-01-10'], '2026-02-01') === 'expire' && wsm_ai_devis_etat(['statut' => 'brouillon', 'valide_jusqu' => '2026-01-10'], '2026-02-01') === 'brouillon');
 
+echo "\n-- 3. document --\n";
+// L'état attendu de $d1 : 20 pains à 3,90 € et 40 baguettes à 1,05 €, 13 livraisons, livraison comptée.
+$d = wsm_ai_devis_un($pdo, $fid, $d1);
+$bon = count($d['lignes']) === 2 && $d['lignes'][0]['prix_cents'] === 390 && $d['lignes'][0]['qte'] === 20 && $d['lignes'][1]['prix_cents'] === 105
+    && $d['lignes'][1]['qte'] === 40 && $d['livraisons_mois'] === 13 && $d['livraison'] && $d['remise_pct'] === 0;
+if (!$bon) {
+    for ($i = count($d['lignes']) - 1; $i >= 0; $i--) wsm_ai_devis_maj($pdo, $f, $commercial, $d1, ['retirer' => $i]);
+    wsm_ai_devis_maj($pdo, $f, $commercial, $d1, ['ajouter' => ['produit_id' => $ids['C1'], 'qte' => 20, 'option' => false]]);
+    wsm_ai_devis_maj($pdo, $f, $commercial, $d1, ['ajouter' => ['produit_id' => $ids['B1'], 'qte' => 40, 'option' => false], 'recurrence' => 'livraison', 'livraisons_mois' => 13, 'livraison' => true, 'remise_pct' => 0]);
+}
+wsm_ai_firma_mentions_ecrire($pdo, $f, $admin, ['iban' => 'BE71 0961 2345 6769']);
+require_once dirname(__DIR__, 3) . '/trooper/devis_rendu.php';
+ok('montant : espace fine entre milliers, insécable avant €', tr_dv_montant(156000, 'fr') === "1\u{202F}560,00\u{00A0}€" && tr_dv_montant(156000, 'nl') === "1\u{202F}560,00\u{00A0}€" && tr_dv_montant(-5, 'fr') === "\u{2212}0,05\u{00A0}€");
+
+$srv = stream_socket_server('tcp://127.0.0.1:0');
+$port = (int) substr(strrchr((string) stream_socket_get_name($srv, false), ':'), 1);
+fclose($srv);
+$journalSrv = "$tmp/serveur.log";
+$env = 'WSM_DB_ENGINE=sqlite WSM_SQLITE_PATH=' . escapeshellarg("$tmp/base.sqlite") . ' WSM_DATA_DIR=' . escapeshellarg($tmp)
+     . ' WSM_MEDIA_DIR=' . escapeshellarg("$tmp/media") . ' WSM_DESIGN_SYSTEM=trooper-agents';
+$pidSrv = (int) trim((string) shell_exec("$env " . escapeshellarg(PHP_BINARY) . " -d display_errors=0 -d log_errors=1 -S 127.0.0.1:$port -t " . escapeshellarg(dirname(__DIR__, 3))
+     . ' > ' . escapeshellarg($journalSrv) . ' 2>&1 & echo $!'));
+register_shutdown_function(function () use ($pidSrv) { if ($pidSrv > 0) @exec("kill $pidSrv 2>/dev/null"); });
+$jarre = "$tmp/cookies.txt";
+$http = function (string $q, array|string|null $post = null) use ($port, $jarre): array {
+    $ch = curl_init("http://127.0.0.1:$port/trooper/" . $q);
+    $h = [];
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30, CURLOPT_FOLLOWLOCATION => false, CURLOPT_COOKIEFILE => $jarre, CURLOPT_COOKIEJAR => $jarre,
+        CURLOPT_HEADERFUNCTION => function ($c, $l) use (&$h) { if (str_contains($l, ':')) { [$k, $v] = explode(':', $l, 2); $h[strtolower(trim($k))] = trim($v); } return strlen($l); }]);
+    if ($post !== null) curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $post]);
+    $b = curl_exec($ch);
+    $r = ['code' => (int) curl_getinfo($ch, CURLINFO_HTTP_CODE), 'h' => $h, 'body' => (string) $b];
+    curl_close($ch);
+    return $r;
+};
+$csrf = fn(string $html) => preg_match('/name="_csrf" value="([a-f0-9]+)"/', $html, $x) ? $x[1] : '';
+for ($i = 0; $i < 50 && $http('?p=connexion')['code'] === 0; $i++) usleep(100000);
+$ouvrirSession = function (string $email) use ($pdo, $http, $csrf, $jarre) {
+    @unlink($jarre);
+    $j = wsm_ai_jeton_creer($pdo, $email, 'connexion', '', 30);
+    return $http('?p=lien', ['_csrf' => $csrf($http('?p=lien&j=' . $j)['body']), 'j' => $j]);
+};
+$propre = fn(string $b) => !str_contains($b, "\u{2014}") && !str_contains($b, 'Warning') && !str_contains($b, 'Fatal error');
+$sc = $ouvrirSession('boulangerie@exemple.test');
+ok('document : le propriétaire ouvre sa session', $sc['code'] === 303 && !str_contains($sc['h']['location'] ?? '', 'connexion'), [$sc['code'], substr((string) @file_get_contents($journalSrv), 0, 300)]);
+$h = $http("?p=devis-imprimer&id=$d1");
+$plat = str_replace(["\u{202F}", "\u{00A0}"], ' ', $h['body']);
+ok('document : numéro et client', $h['code'] === 200 && str_contains($h['body'], "D-$an-0001") && str_contains($h['body'], 'Brasserie Garnier') && $propre($h['body']), [$h['code'], substr((string) @file_get_contents($journalSrv), 0, 300)]);
+ok('document : totaux du mois', str_contains($plat, '1 560,00') && str_contains($plat, '1 653,60'));
+ok('document : A4, impression par le navigateur', str_contains($h['body'], 'size: A4') && str_contains($h['body'], 'window.print()'));
+ok('document : mentions et bon pour accord', str_contains($h['body'], 'BE71 0961 2345 6769') && str_contains($h['body'], 'Bon pour accord'));
+ok('document : pas de trooper.css', !str_contains($h['body'], 'trooper.css'));
+ok('document : libellés de la maquette', str_contains($plat, 'Par livraison, HT') && str_contains($plat, 'TVA 6 %') && str_contains($plat, 'Par livraison, TTC') && str_contains($plat, 'Par mois (13 livraisons), HT'));
+ok('document : valable jusqu\'au', str_contains($h['body'], 'Valable jusqu&#039;au'));
+ok('document : charte par défaut', str_contains($h['body'], '--v:#1B1F4B') && str_contains($h['body'], 'Baloo 2'));
+ok('autre entreprise : 404 sans corps', ($r = $http("?p=devis-imprimer&id=$dx"))['code'] === 404 && trim($r['body']) === '');
+ok('identifiant inconnu : 404 sans corps', ($r = $http('?p=devis-imprimer&id=999999'))['code'] === 404 && trim($r['body']) === '');
+// Un produit non chiffré, une option, la fidélité, le néerlandais.
+wsm_ai_devis_maj($pdo, $f, $commercial, $d1, ['ajouter' => ['produit_id' => $ids['K1'], 'qte' => 5, 'option' => false]]);
+wsm_ai_devis_maj($pdo, $f, $commercial, $d1, ['ajouter' => ['libelle' => 'Croissants du vendredi', 'qte' => 30, 'prix_cents' => 95, 'tva_bp' => 600, 'option' => true]]);
+$h = $http("?p=devis-imprimer&id=$d1");
+ok('document : « à chiffrer » et « En option »', str_contains($h['body'], 'à chiffrer') && str_contains($h['body'], 'En option') && str_contains($h['body'], 'Croissants du vendredi'), $h['code']);
+wsm_ai_devis_regles_ecrire($pdo, $f, $admin, ['fidelite' => ['pct' => 3, 'des_mois' => 3]]);
+wsm_ai_devis_maj($pdo, $f, $commercial, $d1, ['langue' => 'nl']);
+$h = $http("?p=devis-imprimer&id=$d1");
+ok('document : néerlandais, sans le français', $h['code'] === 200 && str_contains($h['body'], 'lang="nl"') && !str_contains($h['body'], 'Bon pour accord') && !str_contains($h['body'], 'Par livraison'), $h['code']);
+wsm_ai_devis_maj($pdo, $f, $commercial, $d1, ['langue' => 'fr']);
+$h = $http("?p=devis-imprimer&id=$d1");
+ok('document : fidélité', str_contains(str_replace("\u{00A0}", ' ', $h['body']), "Dès le 3e mois, fidélité \u{2212}3 %"), $h['code']);
+wsm_ai_devis_maj($pdo, $f, $commercial, $d1, ['retirer' => 3]);
+wsm_ai_devis_maj($pdo, $f, $commercial, $d1, ['retirer' => 2]);
+wsm_ai_devis_regles_ecrire($pdo, $f, $admin, ['fidelite' => ['pct' => 0, 'des_mois' => 3]]);
+
 echo "\n$pass ✓, $fail ✗\n";
 exit($fail ? 1 : 0);
