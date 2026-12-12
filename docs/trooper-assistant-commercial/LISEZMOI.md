@@ -109,26 +109,20 @@ Rendu : `node rendre.js devis devis-1-demande devis-2-lignes devis-3-conditions 
 
 Le client prépare un devis en 4 étapes (la demande, les lignes et les prix, conditions et message, validation) et l'imprime en PDF A4 dans sa charte. Livré : le tarif professionnel et la TVA des produits, les mentions de l'entreprise, les clients, les règles des devis (remises, livraison, TVA, numérotation, validité), le calcul et les contrôles, la numérotation `D-AAAA-NNNN`, la liste et les règles. Captures dans `docs/trooper-devis/` (exemple : la Brasserie Garnier). Restent : lot 2, l'envoi par Validations, l'acceptation en ligne, le suivi et l'expiration ; lot 3, Troop (relever une demande, poser ses questions, rédiger, relances) ; lot 4, les franchisés (plafond de remise et mentions fixés par la marque, numérotation de la boutique).
 
-## Les bureaux (version 1, à valider par le PDG)
+## Les bureaux (version 2, à valider par le PDG)
 
-La troisième mission de l'agent Commercial : **les demandes de bureau et leur onboarding**. Une demande arrive par le formulaire Meta (lu toutes les 15 minutes) ou par la page d'atterrissage, ou se saisit à la main. Elle va au magasin dont la **zone de chalandise** contient son code postal ; sinon (hors zone, deux magasins, code postal manquant), au siège, qui la relie. Le franchisé mène l'onboarding avec l'assistant, en 5 étapes, jusqu'au statut « En ligne » (client actif, livré). Conception : `docs/superpowers/specs/2026-12-12-trooper-bureaux-design.md`.
+La troisième mission de l'agent Commercial, rôle **Lire et relier** (choix du PDG, 12/12/2026). Les demandes de bureau sont recueillies, réparties par code postal et suivies par le **cockpit du réseau** (consultant_BO : MétaDonnée pour les formulaires Meta, Bureaux en développement pour le questionnaire du magasin). Trooper les relit toutes les 15 minutes, sans Claude. Le franchisé voit celles de ses magasins et leurs 4 étapes (Reçue, Contactée, Bureau créé, En ligne), et fait l'onboarding dans son **dashboard franchisé** (Livraison › Bureaux › Ajouter un bureau). Le siège relie à un magasin les leads Meta qu'aucun magasin n'a pris. La version 1 (zones, réception et onboarding dans Trooper) est abandonnée : le cockpit le fait déjà. Conception : `docs/superpowers/specs/2026-12-12-trooper-bureaux-design.md`.
 
 | Écran | Ce qu'il montre |
 |---|---|
-| `bx-bureaux` | L'onglet Bureaux du franchisé (Wavre et Rixensart) : demandes reçues (source, en attente depuis 26 h), en onboarding (5 étapes), en ligne ; sa zone, lue seulement. |
-| `bx-demande` | Une demande Meta : le formulaire, ses réponses, d'où elle vient, sa zone, le contrôle des doublons ; Commencer, Rendre au siège, Classer. |
-| `bx-1-fiche` | Étape 1 sur 5 : la fiche du bureau remplie depuis la demande ; ce qui manque (TVA) n'est pas inventé. |
-| `bx-2-devis` | Étape 2 : le devis brouillon préparé avec l'assistant Devis, lié au bureau. |
-| `bx-3-accord` | Étape 3 : le devis accepté en ligne ; sans réponse, la relance passe par le suivi du devis. |
-| `bx-4-livraison` | Étape 4 : jours, créneau, première livraison, adresse, accès, contact sur place ; l'écart avec le devis est signalé. |
-| `bx-5-en-ligne` | Étape 5 : les contrôles, puis « Passer en ligne », réservé à qui valide. |
-| `bx-classer` | Classer une demande : le motif, une note ; elle reste lisible et se rouvre. |
-| `bx-saisie` | Ajouter une demande reçue par téléphone ; sa zone s'affiche. |
-| `bx-siege` | Le siège : les demandes à relier (avec la raison), le tableau par magasin, l'état des sources. |
-| `bx-zones` | Page Magasins (siège) : les codes postaux de chaque zone, les recouvrements signalés. |
-| `bx-atterrissage` | L'adresse de réception de la page d'atterrissage, les sites autorisés, le formulaire à coller, les protections. |
+| `bx-bureaux` | L'onglet Bureaux du franchisé (Wavre et Rixensart) : à traiter, en cours, en ligne, avec la source et les étapes lues dans le cockpit ; le bouton vers le dashboard ; l'heure de la dernière lecture. |
+| `bx-demande` | Une demande Meta : où elle en est, ses coordonnées lues en direct (non gardées), d'où elle vient ; « Faire l'onboarding dans le dashboard », « Ouvrir dans TF Buddy ». |
+| `bx-siege` | Le siège : les leads à relier avec le motif du cockpit, le tableau par magasin (reçues, pas vues, en retard, en ligne), la lecture du cockpit. |
+| `bx-relier` | Relier un lead : la suggestion de magasin (dite comme telle), le choix, « Relier à Wavre », réservé à qui valide. |
+| `bx-relie` | Après Relier : le lead parti dans l'ERP de Wavre ; ce qui se passe si le cockpit refuse. |
+| `bx-connexion` | Connexions (siège) : le cockpit du réseau, son jeton (chiffré, jamais réaffiché), ce qu'il ouvre, la correspondance des magasins, les dernières lectures. |
 
-Rendu : `node rendre.js bx-bureaux bx-demande bx-1-fiche bx-2-devis bx-3-accord bx-4-livraison bx-5-en-ligne bx-classer bx-saisie bx-siege bx-zones bx-atterrissage`. Dans la maquette, la barre d'onglets de l'assistant défile pour garder l'onglet courant en vue (iPhone, pl, nl) ; l'espace réel fera de même.
+Rendu : `node rendre.js bx-bureaux bx-demande bx-siege bx-relier bx-relie bx-connexion`. Dans la maquette, la barre d'onglets de l'assistant défile pour garder l'onglet courant en vue (iPhone, pl, nl) ; l'espace réel fera de même.
 
 ## Décisions du PDG (11/12/2026)
 
