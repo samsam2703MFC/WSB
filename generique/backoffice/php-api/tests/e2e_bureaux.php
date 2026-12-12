@@ -1,0 +1,93 @@
+<?php
+// ============================================================================
+//  e2e_bureaux.php, les bureaux de l'assistant Commercial (lot 2).
+//  Base SQLite temporaire. Usage : php tests/e2e_bureaux.php
+//  Les sections se suivent dans l'ordre des tâches et partagent leurs variables.
+// ============================================================================
+
+$pass = 0; $fail = 0;
+function ok(string $label, bool $cond, $got = null) {
+    global $pass, $fail;
+    if ($cond) { $pass++; echo "  ✓ $label\n"; }
+    else { $fail++; echo "  ✗ $label" . ($got !== null ? "  (got: " . json_encode($got, JSON_UNESCAPED_UNICODE) . ")" : "") . "\n"; }
+}
+
+$tmp = sys_get_temp_dir() . '/wsm-bureaux-' . getmypid();
+@mkdir("$tmp/media", 0775, true);
+putenv("WSM_SQLITE_PATH=$tmp/base.sqlite");
+putenv('WSM_DB_ENGINE=sqlite');
+putenv("WSM_MEDIA_DIR=$tmp/media");
+putenv("WSM_DATA_DIR=$tmp");
+register_shutdown_function(fn() => shell_exec('rm -rf ' . escapeshellarg($tmp)));
+
+require_once dirname(__DIR__) . '/db.php';
+require_once dirname(__DIR__) . '/delivery.php';
+require_once dirname(__DIR__) . '/auth.php';
+require_once dirname(__DIR__) . '/katalog.php';
+require_once dirname(__DIR__) . '/shop.php';
+require_once dirname(__DIR__) . '/mail.php';
+require_once dirname(__DIR__) . '/agenci.php';
+wsm_config_overlay(['shop_url' => 'https://trooper.test/shop', 'anthropic_api_key' => '']);
+$pdo = wsm_bootstrap();
+wsm_mail_transport(fn(array $m) => [true, '']);
+wsm_ai_pret($pdo);
+
+echo "webshop, end-to-end bureaux (Trooper)\n\n";
+
+// Mise en place : une marque Fournil, un siège propriétaire, un franchisé à Wavre, le siège à Namur.
+$t0 = 1796000000;
+$idSiege = wsm_ai_firma_creer($pdo, 'Boulangerie Test', 'boulangerie@exemple.test', 'essai');
+$adminSiege = wsm_ai_membre($pdo, $idSiege, 'boulangerie@exemple.test');
+$marqueId = (int) wsm_ai_firma($pdo, $idSiege)['marque_id'];
+$pdo->prepare("UPDATE wsm_ai_marques SET nom = 'Fournil' WHERE id = ?")->execute([$marqueId]);
+wsm_ai_marque_proprietaire_definir($pdo, $marqueId, $idSiege, 'test');
+$idFranchise = wsm_ai_firma_creer($pdo, 'Franchisé Wavre', 'franchise@exemple.test', 'essai', '', 'fr', $marqueId);
+$adminFranchise = wsm_ai_membre($pdo, $idFranchise, 'franchise@exemple.test');
+$posteId = wsm_ai_poste_assurer($pdo, $idSiege, 'commercial', 'essai', 60);
+$siege = wsm_ai_firma($pdo, $idSiege);
+wsm_ai_membre_enregistrer($pdo, $siege, $adminSiege, 'commercial@exemple.test', 'Camille Commercial', 'collaborateur', [$posteId], false);
+$commercialSiege = wsm_ai_membre($pdo, $idSiege, 'commercial@exemple.test');
+$franchise = wsm_ai_firma($pdo, $idFranchise);
+[, , $magWavre] = wsm_ai_magasin_enregistrer($pdo, $siege, $adminSiege, ['nom' => 'Wavre', 'code_postal' => '1340', 'firma_id' => (string) $idFranchise]);
+[, , $magNamur] = wsm_ai_magasin_enregistrer($pdo, $siege, $adminSiege, ['nom' => 'Namur', 'code_postal' => '5000', 'firma_id' => (string) $idSiege]);
+ok('en-tête : marque, deux magasins, commercial sans valider', $marqueId > 0 && $magWavre > 0 && $magNamur > 0
+    && wsm_ai_cat_peut($pdo, $siege, $commercialSiege, 'utiliser') && !wsm_ai_cat_peut($pdo, $siege, $commercialSiege, 'valider'));
+
+wsm_ai_api_resolveur(fn(string $h) => ['93.184.216.34']);
+$appels = []; $reponses = [];
+wsm_ai_api_transport(function (string $m, string $url, array $h, ?string $body, string $ip, ?int $max) use (&$appels, &$reponses) {
+    global $base;
+    $appels[] = [$m, $url, $h, $body];
+    $chemin = str_starts_with($url, $base) ? substr($url, strlen($base)) : $url;
+    $r = $reponses[$m . ' ' . $chemin] ?? [404, ''];
+    return [$r[0], $r[1], $r[2] ?? '', $r[3] ?? []];
+});
+
+echo "-- 1. connexion --\n";
+$base = 'https://cockpit.exemple.test/api/cockpit';
+$jeton = str_repeat('k', 40);
+[$okC, $msgC] = wsm_ai_bureaux_connexion_enregistrer($pdo, $siege, $adminSiege, $base, $jeton);
+ok('connexion : enregistrée par le siège', $okC, $msgC);
+$cx = wsm_ai_bureaux_connexion($pdo, $siege);
+ok('connexion : jamais le jeton, sa fin seulement', !isset($cx['secret']) && $cx['secret_fin'] === 'kkkk' && $cx['statut'] === 'a_tester');
+ok('connexion : rangée chiffrée', !str_contains((string) $pdo->query("SELECT secret FROM wsm_ai_bureaux_cockpit")->fetchColumn(), $jeton));
+ok('connexion : le franchisé la voit (même marque)', wsm_ai_bureaux_connexion($pdo, $franchise)['base_url'] === $base);
+ok('connexion : refusée au franchisé', !wsm_ai_bureaux_connexion_enregistrer($pdo, $franchise, $adminFranchise, $base, $jeton)[0]);
+ok('connexion : http refusé', !wsm_ai_bureaux_connexion_enregistrer($pdo, $siege, $adminSiege, 'http://cockpit.exemple.test/api/cockpit', $jeton)[0]);
+ok('connexion : jeton trop court refusé', wsm_ai_bureaux_connexion_enregistrer($pdo, $siege, $adminSiege, $base, 'court')[1] === 'Le jeton compte au moins 32 caractères.');
+ok('connexion : jeton vide, le rangé reste', wsm_ai_bureaux_connexion_enregistrer($pdo, $siege, $adminSiege, $base, '')[0] && wsm_ai_bureaux_connexion($pdo, $siege)['secret_fin'] === 'kkkk');
+$reponses['GET /stores'] = [200, json_encode([['id' => 'a1', 'name' => 'Fournil Namur'], ['id' => 'b2', 'name' => 'Fournil Wavre']])];
+[$okT, , $mc] = wsm_ai_bureaux_tester($pdo, $siege, $adminSiege);
+ok('tester : GET /stores, en-tête X-Trooper-Jeton', $okT && end($appels)[0] === 'GET' && end($appels)[1] === "$base/stores" && in_array("X-Trooper-Jeton: $jeton", end($appels)[2], true));
+ok('tester : statut ok, magasins lus', wsm_ai_bureaux_connexion($pdo, $siege)['statut'] === 'ok' && $mc === [['id' => 'a1', 'nom' => 'Fournil Namur'], ['id' => 'b2', 'nom' => 'Fournil Wavre']]);
+ok('suggestion par le nom', wsm_ai_bureaux_suggestion_nom('Wavre', $mc) === 'b2' && wsm_ai_bureaux_suggestion_nom('Liège', $mc) === '');
+ok('correspondance : enregistrée', wsm_ai_bureaux_correspondance_enregistrer($pdo, $siege, $adminSiege, [$magNamur => 'a1', $magWavre => 'b2'])[0]);
+ok('correspondance : un magasin du cockpit pour deux magasins Trooper, refusé', !wsm_ai_bureaux_correspondance_enregistrer($pdo, $siege, $adminSiege, [$magNamur => 'b2', $magWavre => 'b2'])[0]
+    && wsm_ai_magasin($pdo, $siege, $magNamur)['cockpit_shop'] === 'a1');
+ok('correspondance : refusée au franchisé', !wsm_ai_bureaux_correspondance_enregistrer($pdo, $franchise, $adminFranchise, [$magWavre => ''])[0]);
+$reponses['GET /stores'] = [401, '{"error":"jeton"}'];
+ok('tester : 401, statut erreur, message clair', !wsm_ai_bureaux_tester($pdo, $siege, $adminSiege)[0] && wsm_ai_bureaux_connexion($pdo, $siege)['statut'] === 'erreur');
+ok('le jeton n\'apparaît dans aucun journal', !str_contains(json_encode($pdo->query("SELECT * FROM wsm_ai_journal")->fetchAll()), $jeton));
+
+echo "\n$pass ok, $fail ko\n";
+exit($fail ? 1 : 0);

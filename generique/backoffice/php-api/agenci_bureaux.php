@@ -1,0 +1,187 @@
+<?php
+// ============================================================================
+//  agenci_bureaux.php, les bureaux de l'assistant Commercial (Trooper, lot 2) :
+//  la connexion « Cockpit du réseau » (une par marque, jeton chiffré) et la
+//  correspondance entre les magasins Trooper et ceux du cockpit.
+//  12/12/2026. Le jeton n'est jamais réaffiché, journalisé ni passé à une page :
+//  seules ses 4 dernières lettres (secret_fin) sortent d'ici.
+// ============================================================================
+declare(strict_types=1);
+
+const WSM_AI_BUREAUX_JETON_MIN = 32;
+
+/** Base d'avant les bureaux : la table de la connexion et la colonne de correspondance des magasins. */
+function wsm_ai_bureaux_pret(PDO $pdo): void {
+    static $fait = [];
+    $k = spl_object_id($pdo);
+    if (isset($fait[$k])) return;
+    if (!wsm_table_exists($pdo, 'wsm_ai_bureaux_cockpit')) wsm_apply_schema($pdo);
+    wsm_ensure_columns($pdo, 'wsm_ai_magasins', ['cockpit_shop' => ["VARCHAR(40) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"]]);
+    $fait[$k] = true;
+}
+
+/** La connexion de la marque de ce client (franchisé compris), sans le jeton ; null s'il n'y en a pas. */
+function wsm_ai_bureaux_connexion(PDO $pdo, array $firma): ?array {
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    if (!$marque) return null;
+    $st = $pdo->prepare("SELECT marque_id, base_url, secret_fin, statut, lu_at, lu_msg, prochain_at, lectures_json, membre_id, updated_at FROM wsm_ai_bureaux_cockpit WHERE marque_id = ?");
+    $st->execute([(int) $marque['id']]);
+    return $st->fetch() ?: null;
+}
+
+/** Le siège de la marque, administrateur : seul à régler la connexion et la correspondance. Renvoie [marque ou null, message]. */
+function wsm_ai_bureaux_siege(PDO $pdo, array $firma, array $membre): array {
+    $marque = wsm_ai_marque_de($pdo, $firma);
+    if (!$marque || !wsm_ai_marque_proprietaire($marque, $firma)
+        || (int) ($membre['firma_id'] ?? 0) !== (int) $firma['id'] || !wsm_ai_peut($membre, 'admin')) {
+        return [null, wsm_ai_t('Seul le siège de la marque règle cette connexion.')];
+    }
+    return [$marque, ''];
+}
+
+/** Enregistre l'adresse et le jeton du cockpit. Jeton vide : celui qui est rangé reste. [ok, message] */
+function wsm_ai_bureaux_connexion_enregistrer(PDO $pdo, array $firma, array $membre, string $baseUrl, string $jeton): array {
+    [$marque, $msg] = wsm_ai_bureaux_siege($pdo, $firma, $membre);
+    if (!$marque) return [false, $msg];
+    $url = rtrim(trim($baseUrl), '/');
+    [$okU, $msgU] = wsm_ai_api_cible($url);
+    if (!$okU) return [false, $msgU];
+    $jeton = trim($jeton);
+    $mid = (int) $marque['id'];
+    $st = $pdo->prepare("SELECT base_url FROM wsm_ai_bureaux_cockpit WHERE marque_id = ?");
+    $st->execute([$mid]);
+    $avant = $st->fetchColumn();
+    $now = wsm_ai_maintenant();
+    if ($jeton === '') {
+        if ($avant === false) return [false, wsm_ai_t('Le jeton compte au moins %d caractères.', WSM_AI_BUREAUX_JETON_MIN)];
+        if ($avant !== $url) {   // une autre adresse : à retester
+            $pdo->prepare("UPDATE wsm_ai_bureaux_cockpit SET base_url = ?, statut = 'a_tester', membre_id = ?, updated_at = ? WHERE marque_id = ?")
+                ->execute([$url, (int) ($membre['id'] ?? 0), $now, $mid]);
+        }
+    } else {
+        if (mb_strlen($jeton) < WSM_AI_BUREAUX_JETON_MIN) return [false, wsm_ai_t('Le jeton compte au moins %d caractères.', WSM_AI_BUREAUX_JETON_MIN)];
+        $chiffre = wsm_ai_chiffrer($jeton);
+        $fin = mb_substr($jeton, -4);
+        if ($avant === false) {
+            $pdo->prepare("INSERT INTO wsm_ai_bureaux_cockpit (marque_id, base_url, secret, secret_fin, statut, membre_id, updated_at) VALUES (?,?,?,?, 'a_tester', ?, ?)")
+                ->execute([$mid, $url, $chiffre, $fin, (int) ($membre['id'] ?? 0), $now]);
+        } else {
+            $pdo->prepare("UPDATE wsm_ai_bureaux_cockpit SET base_url = ?, secret = ?, secret_fin = ?, statut = 'a_tester', membre_id = ?, updated_at = ? WHERE marque_id = ?")
+                ->execute([$url, $chiffre, $fin, (int) ($membre['id'] ?? 0), $now, $mid]);
+        }
+    }
+    wsm_ai_journal($pdo, (int) $firma['id'], (string) ($membre['email'] ?? ''), 'bureaux_connexion', 'Cockpit du réseau, ' . (string) parse_url($url, PHP_URL_HOST));
+    return [true, wsm_ai_t('Connexion enregistrée.')];
+}
+
+/** La ligne complète (avec le jeton chiffré), pour appeler le cockpit : jamais rendue à une page. */
+function wsm_ai_bureaux_connexion_complete(PDO $pdo, int $marqueId): ?array {
+    $st = $pdo->prepare("SELECT * FROM wsm_ai_bureaux_cockpit WHERE marque_id = ?");
+    $st->execute([$marqueId]);
+    return $st->fetch() ?: null;
+}
+
+/**
+ * Un appel au cockpit : https et IP publique (wsm_ai_api_http), un seul essai.
+ * $cx est la ligne complète. json est null si le corps n'est pas du JSON (objet ou liste).
+ * @return array{0:int,1:?array,2:string} [code, json, erreur]
+ */
+function wsm_ai_bureaux_cockpit_appel(PDO $pdo, array $cx, string $method, string $chemin, ?array $corps = null, int $max = 2097152): array {
+    $jeton = wsm_ai_dechiffrer((string) ($cx['secret'] ?? ''));
+    if ($jeton === null || $jeton === '') return [0, null, wsm_ai_t('Jeton illisible : saisissez-le de nouveau.')];
+    $entetes = ['X-Trooper-Jeton: ' . $jeton, 'Accept: application/json'];
+    $body = null;
+    if ($corps !== null) { $entetes[] = 'Content-Type: application/json'; $body = json_encode($corps, JSON_UNESCAPED_UNICODE); }
+    [$code, $recu, $err] = wsm_ai_api_http($method, rtrim((string) $cx['base_url'], '/') . '/' . ltrim($chemin, '/'), $entetes, $body, $max);
+    $json = null;
+    if ($recu !== '' && $err === '') { $d = json_decode($recu, true); if (is_array($d)) $json = $d; }
+    return [$code, $json, $err];
+}
+
+/** Les magasins du cockpit, lus dans une réponse de GET /stores : [['id' => string, 'nom' => string]]. */
+function wsm_ai_bureaux_magasins_lire(array $json): array {
+    $l = isset($json['stores']) && is_array($json['stores']) ? $json['stores'] : $json;
+    $out = [];
+    foreach ($l as $s) {
+        if (!is_array($s) || !isset($s['id']) || !is_scalar($s['id'])) continue;
+        $nom = $s['name'] ?? $s['nom'] ?? '';
+        $out[] = ['id' => (string) $s['id'], 'nom' => is_scalar($nom) ? (string) $nom : ''];
+    }
+    return $out;
+}
+
+/** Teste la connexion (GET /stores), range le résultat et les 3 dernières lectures. [ok, message, magasinsCockpit] */
+function wsm_ai_bureaux_tester(PDO $pdo, array $firma, array $membre): array {
+    [$marque, $msg] = wsm_ai_bureaux_siege($pdo, $firma, $membre);
+    if (!$marque) return [false, $msg, []];
+    $cx = wsm_ai_bureaux_connexion_complete($pdo, (int) $marque['id']);
+    if (!$cx) return [false, wsm_ai_t('Aucune connexion enregistrée.'), []];
+    [$code, $json, $err] = wsm_ai_bureaux_cockpit_appel($pdo, $cx, 'GET', '/stores');
+    $mc = [];
+    if ($err !== '') $res = [false, $err];
+    elseif ($code < 200 || $code >= 300) $res = [false, wsm_ai_t('Le cockpit a répondu %d.', $code)];
+    elseif ($json === null) $res = [false, wsm_ai_t('Le cockpit a répondu autre chose que du JSON.')];
+    else {
+        $mc = wsm_ai_bureaux_magasins_lire($json);
+        $res = [true, wsm_ai_t("Cockpit joint\u{A0}: %d magasins.", count($mc))];
+    }
+    $now = wsm_ai_maintenant();
+    $lect = json_decode((string) ($cx['lectures_json'] ?? ''), true);
+    $lect = is_array($lect) ? $lect : [];
+    $lect[] = ['at' => $now, 'ok' => $res[0], 'n' => count($mc), 'msg' => mb_substr($res[1], 0, 200)];
+    $lect = array_slice($lect, -3);
+    $pdo->prepare("UPDATE wsm_ai_bureaux_cockpit SET statut = ?, lu_at = ?, lu_msg = ?, lectures_json = ?, updated_at = ? WHERE marque_id = ?")
+        ->execute([$res[0] ? 'ok' : 'erreur', $now, mb_substr($res[1], 0, 200), json_encode($lect, JSON_UNESCAPED_UNICODE), $now, (int) $marque['id']]);
+    return [$res[0], $res[1], $mc];
+}
+
+/** Enregistre la correspondance : $map [magasinId => cockpitShop], '' délie. Un magasin du cockpit pour un seul magasin Trooper. [ok, message] */
+function wsm_ai_bureaux_correspondance_enregistrer(PDO $pdo, array $firma, array $membre, array $map): array {
+    [$marque, $msg] = wsm_ai_bureaux_siege($pdo, $firma, $membre);
+    if (!$marque) return [false, $msg];
+    $magasins = [];
+    foreach (wsm_ai_magasins($pdo, $firma) as $m) $magasins[(int) $m['id']] = $m;
+    $final = [];
+    foreach ($magasins as $id => $m) $final[$id] = (string) ($m['cockpit_shop'] ?? '');
+    foreach ($map as $id => $shop) {
+        $id = (int) $id;
+        if (!isset($magasins[$id])) return [false, wsm_ai_t('Magasin introuvable.')];
+        $shop = trim((string) $shop);
+        if ($shop !== '' && !preg_match('/^[A-Za-z0-9_.:\-]{1,40}$/', $shop)) return [false, wsm_ai_t('Identifiant de magasin du cockpit invalide.')];
+        $final[$id] = $shop;
+    }
+    $vu = [];
+    foreach ($final as $id => $shop) {
+        if ($shop === '') continue;
+        if (isset($vu[$shop])) return [false, wsm_ai_t('Ce magasin du cockpit est déjà relié à %s.', (string) $magasins[$vu[$shop]]['nom'])];
+        $vu[$shop] = $id;
+    }
+    $now = wsm_ai_maintenant();
+    $pdo->beginTransaction();
+    try {
+        $st = $pdo->prepare("UPDATE wsm_ai_magasins SET cockpit_shop = ?, updated_at = ? WHERE id = ? AND marque_id = ?");
+        foreach ($map as $id => $shop) $st->execute([$final[(int) $id], $now, (int) $id, (int) $marque['id']]);
+        $pdo->commit();
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+    wsm_ai_journal($pdo, (int) $firma['id'], (string) ($membre['email'] ?? ''), 'bureaux_correspondance', count($map) . ' magasin(s), ' . count($vu) . ' relié(s)');
+    return [true, wsm_ai_t('Correspondance enregistrée.')];
+}
+
+/** Sans casse ni accents. */
+function wsm_ai_bureaux_plier(string $s): string {
+    $s = mb_strtolower(trim($s));
+    $t = @iconv('UTF-8', 'ASCII//TRANSLIT', $s);
+    $s = ($t !== false && $t !== '') ? $t : $s;
+    return trim((string) preg_replace('/[^a-z0-9]+/', ' ', $s));
+}
+
+/** L'id du magasin du cockpit dont le nom contient le nom Trooper ou l'inverse ; '' sinon. */
+function wsm_ai_bureaux_suggestion_nom(string $nomTrooper, array $magasinsCockpit): string {
+    $a = wsm_ai_bureaux_plier($nomTrooper);
+    if ($a === '') return '';
+    foreach ($magasinsCockpit as $s) {
+        $b = wsm_ai_bureaux_plier((string) ($s['nom'] ?? ''));
+        if ($b !== '' && (str_contains($b, $a) || str_contains($a, $b))) return (string) $s['id'];
+    }
+    return '';
+}

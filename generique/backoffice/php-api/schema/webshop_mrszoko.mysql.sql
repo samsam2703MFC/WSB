@@ -2148,6 +2148,7 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_magasins` (
   `horaires`     VARCHAR(1000) NOT NULL DEFAULT '',
   `code_externe` VARCHAR(80)  NOT NULL DEFAULT '',
   `signature`    TEXT NULL,
+  `cockpit_shop` VARCHAR(40)  NOT NULL DEFAULT '',
   `created_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -2355,4 +2356,19 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_devis` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `ux_wsm_ai_devis_numero` (`firma_id`, `numero`),
   KEY `ix_wsm_ai_devis_firma` (`firma_id`, `id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Les bureaux (12/12/2026) : la connexion « Cockpit du réseau », une par marque, jeton chiffré.
+CREATE TABLE IF NOT EXISTS `wsm_ai_bureaux_cockpit` (
+  `marque_id`     INT UNSIGNED NOT NULL,
+  `base_url`      VARCHAR(300) NOT NULL DEFAULT '',
+  `secret`        TEXT NULL,   -- chiffré (wsm_ai_chiffrer), jamais réaffiché
+  `secret_fin`    VARCHAR(4)   NOT NULL DEFAULT '',
+  `statut`        VARCHAR(10)  NOT NULL DEFAULT 'a_tester',
+  `lu_at`         DATETIME NULL,
+  `lu_msg`        VARCHAR(200) NOT NULL DEFAULT '',
+  `prochain_at`   DATETIME NULL,
+  `lectures_json` TEXT NULL,   -- les 3 dernières lectures : [{at, ok, n, msg}]
+  `membre_id`     INT UNSIGNED NOT NULL DEFAULT 0,
+  `updated_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`marque_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

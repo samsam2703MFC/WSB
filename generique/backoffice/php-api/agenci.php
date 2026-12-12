@@ -48,6 +48,7 @@ require_once __DIR__ . '/agenci_catalogues_regles.php';
 require_once __DIR__ . '/agenci_catalogues.php';
 require_once __DIR__ . '/agenci_devis_regles.php';
 require_once __DIR__ . '/agenci_devis.php';
+require_once __DIR__ . '/agenci_bureaux.php';
 
 /** Les réglages produit, administrables dans la console (Modele i limity). Valeurs de départ de la spec §12. */
 const WSM_AI_PARAMS = [
@@ -230,6 +231,7 @@ function wsm_ai_pret(PDO $pdo): void {
     // Base d'avant les signatures des e-mails sortants : celle de la marque et celle de chaque magasin (NULL et '' se lisent pareil).
     wsm_ensure_columns($pdo, 'wsm_ai_marques', ['signature' => ['TEXT NULL', "TEXT NOT NULL DEFAULT ''"]]);
     wsm_ensure_columns($pdo, 'wsm_ai_magasins', ['signature' => ['TEXT NULL', "TEXT NOT NULL DEFAULT ''"]]);
+    wsm_ai_bureaux_pret($pdo);     // base d'avant les bureaux : la connexion au cockpit et la correspondance des magasins
     $fait[$k] = true;
 }
 
