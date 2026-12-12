@@ -15,7 +15,7 @@ function wsm_ai_bureaux_pret(PDO $pdo): void {
     static $fait = [];
     $k = spl_object_id($pdo);
     if (isset($fait[$k])) return;
-    if (!wsm_table_exists($pdo, 'wsm_ai_bureaux_cockpit')) wsm_apply_schema($pdo);
+    if (!wsm_table_exists($pdo, 'wsm_ai_bureaux_cockpit') || !wsm_table_exists($pdo, 'wsm_ai_bureaux')) wsm_apply_schema($pdo);
     wsm_ensure_columns($pdo, 'wsm_ai_magasins', ['cockpit_shop' => ["VARCHAR(40) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"]]);
     $fait[$k] = true;
 }
@@ -30,7 +30,7 @@ function wsm_ai_bureaux_connexion(PDO $pdo, array $firma): ?array {
 }
 
 /** Le siège de la marque, administrateur : seul à régler la connexion et la correspondance. Renvoie [marque ou null, message]. */
-function wsm_ai_bureaux_siege(PDO $pdo, array $firma, array $membre): array {
+function wsm_ai_bureaux_reglage_droit(PDO $pdo, array $firma, array $membre): array {
     $marque = wsm_ai_marque_de($pdo, $firma);
     if (!$marque || !wsm_ai_marque_proprietaire($marque, $firma)
         || (int) ($membre['firma_id'] ?? 0) !== (int) $firma['id'] || !wsm_ai_peut($membre, 'admin')) {
@@ -41,7 +41,7 @@ function wsm_ai_bureaux_siege(PDO $pdo, array $firma, array $membre): array {
 
 /** Enregistre l'adresse et le jeton du cockpit. Jeton vide : celui qui est rangé reste. [ok, message] */
 function wsm_ai_bureaux_connexion_enregistrer(PDO $pdo, array $firma, array $membre, string $baseUrl, string $jeton): array {
-    [$marque, $msg] = wsm_ai_bureaux_siege($pdo, $firma, $membre);
+    [$marque, $msg] = wsm_ai_bureaux_reglage_droit($pdo, $firma, $membre);
     if (!$marque) return [false, $msg];
     $url = rtrim(trim($baseUrl), '/');
     [$okU, $msgU] = wsm_ai_api_cible($url);
@@ -112,7 +112,7 @@ function wsm_ai_bureaux_magasins_lire(array $json): array {
 
 /** Teste la connexion (GET /stores), range le résultat et les 3 dernières lectures. [ok, message, magasinsCockpit] */
 function wsm_ai_bureaux_tester(PDO $pdo, array $firma, array $membre): array {
-    [$marque, $msg] = wsm_ai_bureaux_siege($pdo, $firma, $membre);
+    [$marque, $msg] = wsm_ai_bureaux_reglage_droit($pdo, $firma, $membre);
     if (!$marque) return [false, $msg, []];
     $cx = wsm_ai_bureaux_connexion_complete($pdo, (int) $marque['id']);
     if (!$cx) return [false, wsm_ai_t('Aucune connexion enregistrée.'), []];
@@ -137,7 +137,7 @@ function wsm_ai_bureaux_tester(PDO $pdo, array $firma, array $membre): array {
 
 /** Enregistre la correspondance : $map [magasinId => cockpitShop], '' délie. Un magasin du cockpit pour un seul magasin Trooper. [ok, message] */
 function wsm_ai_bureaux_correspondance_enregistrer(PDO $pdo, array $firma, array $membre, array $map): array {
-    [$marque, $msg] = wsm_ai_bureaux_siege($pdo, $firma, $membre);
+    [$marque, $msg] = wsm_ai_bureaux_reglage_droit($pdo, $firma, $membre);
     if (!$marque) return [false, $msg];
     $magasins = [];
     foreach (wsm_ai_magasins($pdo, $firma) as $m) $magasins[(int) $m['id']] = $m;
@@ -184,4 +184,100 @@ function wsm_ai_bureaux_suggestion_nom(string $nomTrooper, array $magasinsCockpi
         if ($b !== '' && (str_contains($b, $a) || str_contains($a, $b))) return (string) $s['id'];
     }
     return '';
+}
+
+// ---------------------------------------------------------------------------
+//  La relève : la liste légère du cockpit, toutes les 15 minutes (12/12/2026)
+// ---------------------------------------------------------------------------
+
+/** Les colonnes de wsm_ai_bureaux qui viennent du cockpit, et la clé du cockpit qui les remplit. Rien d'autre n'est rangé. */
+const WSM_AI_BUREAUX_CHAMPS = [
+    'ext_id' => 'id', 'shop' => 'shopId', 'magasin_cockpit' => 'magasin', 'entreprise' => 'entreprise', 'cp' => 'cp', 'etat' => 'etat',
+    'motif' => 'motif', 'statut' => 'statut', 'recu_at' => 'recu', 'envoye_at' => 'envoye', 'vu_at' => 'vu', 'contacte_at' => 'contacte',
+    'connecte_at' => 'connecte', 'traite_at' => 'traite', 'retard_at' => 'retard', 'lien' => 'lien',
+];
+const WSM_AI_BUREAUX_DATES = ['recu_at', 'envoye_at', 'vu_at', 'contacte_at', 'connecte_at', 'traite_at', 'retard_at'];
+
+/** Une ligne du cockpit réduite aux colonnes permises ; null si elle est inutilisable. */
+function wsm_ai_bureaux_ligne(array $r, string $sourceDefaut): ?array {
+    $source = (string) ($r['source'] ?? $sourceDefaut);
+    if (!in_array($source, ['meta', 'questionnaire'], true)) return null;
+    $id = $r['id'] ?? null;
+    if ((!is_int($id) && !is_string($id)) || (string) $id === '') return null;
+    $l = ['source' => $source];
+    foreach (WSM_AI_BUREAUX_CHAMPS as $col => $cle) {
+        $v = $r[$cle] ?? null;
+        $v = (is_string($v) || is_int($v)) ? (string) $v : '';
+        if (in_array($col, WSM_AI_BUREAUX_DATES, true)) {
+            $l[$col] = preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $v) ? $v : null;
+        } else {
+            $l[$col] = mb_substr($v, 0, $col === 'lien' || $col === 'motif' ? 300 : 150);
+        }
+    }
+    return $l;
+}
+
+/** Relit la liste du cockpit d'une marque. Un échec ne change rien aux demandes rangées. [ok, nombre, message] */
+function wsm_ai_bureaux_relire(PDO $pdo, int $marqueId, ?int $now = null): array {
+    $now = $now ?? time();
+    $maint = wsm_ai_maintenant($now);
+    $cx = wsm_ai_bureaux_connexion_complete($pdo, $marqueId);
+    if (!$cx) return [false, 0, wsm_ai_t('Aucune connexion enregistrée.')];
+    [$code, $json, $err] = wsm_ai_bureaux_cockpit_appel($pdo, $cx, 'GET', '/trooper/bureaux?jours=60', null, 2097152);
+    $lignes = [];
+    $msg = '';
+    if ($err !== '') $msg = $err;
+    elseif ($code !== 200) $msg = wsm_ai_t('Le cockpit a répondu %d.', $code);
+    elseif ($json === null || !isset($json['leads'], $json['demandes']) || !is_array($json['leads']) || !is_array($json['demandes'])
+        || !array_is_list($json['leads']) || !array_is_list($json['demandes'])) $msg = wsm_ai_t('Réponse illisible du cockpit.');
+    else {
+        foreach ([['leads', 'meta'], ['demandes', 'questionnaire']] as [$cle, $src]) {
+            foreach ($json[$cle] as $r) {
+                if (!is_array($r)) continue;
+                $l = wsm_ai_bureaux_ligne($r, $src);
+                if ($l) $lignes[$l['source'] . '|' . $l['ext_id']] = $l;
+            }
+        }
+    }
+    $ok = $msg === '';
+    $n = count($lignes);
+    if ($ok) {
+        $cols = array_keys(WSM_AI_BUREAUX_CHAMPS);
+        $sql = "INSERT INTO wsm_ai_bureaux (marque_id, source, " . implode(', ', $cols) . ", lu_at) VALUES (?, ?, " . implode(', ', array_fill(0, count($cols), '?')) . ", ?)";
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare("DELETE FROM wsm_ai_bureaux WHERE marque_id = ?")->execute([$marqueId]);
+            $ins = $pdo->prepare($sql);
+            foreach ($lignes as $l) {
+                $ins->execute(array_merge([$marqueId, $l['source']], array_map(fn($c) => $l[$c], $cols), [$maint]));
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            $ok = false; $n = 0;
+            $msg = wsm_ai_t('Les demandes n\'ont pas pu être rangées.');
+        }
+    }
+    // Les 3 dernières relèves ; les lectures d'un test de connexion ne comptent pas dans cet historique.
+    $lect = json_decode((string) ($cx['lectures_json'] ?? ''), true);
+    $lect = is_array($lect) ? array_values(array_filter($lect, fn($x) => is_array($x) && !empty($x['rel']))) : [];
+    $lect[] = ['at' => $maint, 'ok' => $ok, 'n' => $n, 'msg' => mb_substr($msg, 0, 200), 'rel' => true];
+    $lect = array_slice($lect, -3);
+    $suiv = wsm_ai_maintenant($now + 900);
+    $pdo->prepare("UPDATE wsm_ai_bureaux_cockpit SET statut = ?, lu_at = ?, lu_msg = ?, prochain_at = ?, lectures_json = ?, updated_at = ? WHERE marque_id = ?")
+        ->execute([$ok ? 'ok' : 'erreur', $ok ? $maint : ($cx['lu_at'] ?? null), mb_substr($ok ? wsm_ai_t('%d demandes lues.', $n) : $msg, 0, 200), $suiv, json_encode($lect, JSON_UNESCAPED_UNICODE), $maint, $marqueId]);
+    return [$ok, $n, $ok ? '' : $msg];
+}
+
+/** Relit chaque connexion dont l'heure est venue (horloge, chaque minute). Rend le nombre de relèves réussies. */
+function wsm_ai_bureaux_releve_due(PDO $pdo, ?int $now = null): int {
+    $now = $now ?? time();
+    $st = $pdo->prepare("SELECT marque_id FROM wsm_ai_bureaux_cockpit WHERE secret <> '' AND (prochain_at IS NULL OR prochain_at <= ?) ORDER BY marque_id LIMIT 50");
+    $st->execute([wsm_ai_maintenant($now)]);
+    $lus = 0;
+    foreach ($st->fetchAll(PDO::FETCH_COLUMN) ?: [] as $mid) {
+        try { if (wsm_ai_bureaux_relire($pdo, (int) $mid, $now)[0]) $lus++; }
+        catch (Throwable $e) { error_log('[trooper] relève des bureaux : ' . $e->getMessage()); }
+    }
+    return $lus;
 }

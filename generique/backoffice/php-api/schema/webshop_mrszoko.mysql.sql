@@ -2372,3 +2372,29 @@ CREATE TABLE IF NOT EXISTS `wsm_ai_bureaux_cockpit` (
   `updated_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`marque_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Les bureaux (12/12/2026) : la liste légère du cockpit (aucune coordonnée de contact n'est rangée).
+CREATE TABLE IF NOT EXISTS `wsm_ai_bureaux` (
+  `id`              INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `marque_id`       INT UNSIGNED NOT NULL,
+  `source`          VARCHAR(14)  NOT NULL DEFAULT 'meta',   -- meta, questionnaire
+  `ext_id`          VARCHAR(40)  NOT NULL DEFAULT '',
+  `shop`            VARCHAR(40)  NOT NULL DEFAULT '',
+  `magasin_cockpit` VARCHAR(150) NOT NULL DEFAULT '',
+  `entreprise`      VARCHAR(150) NOT NULL DEFAULT '',
+  `cp`              VARCHAR(150) NOT NULL DEFAULT '',
+  `etat`            VARCHAR(150) NOT NULL DEFAULT '',
+  `motif`           VARCHAR(300) NOT NULL DEFAULT '',
+  `statut`          VARCHAR(150) NOT NULL DEFAULT '',
+  `recu_at`         DATETIME NULL,
+  `envoye_at`       DATETIME NULL,
+  `vu_at`           DATETIME NULL,
+  `contacte_at`     DATETIME NULL,
+  `connecte_at`     DATETIME NULL,
+  `traite_at`       DATETIME NULL,
+  `retard_at`       DATETIME NULL,
+  `lien`            VARCHAR(300) NOT NULL DEFAULT '',
+  `lu_at`           DATETIME NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ux_wsm_ai_bureaux` (`marque_id`, `source`, `ext_id`),
+  KEY `ix_wsm_ai_bureaux_shop` (`marque_id`, `shop`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

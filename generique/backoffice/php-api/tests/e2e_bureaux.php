@@ -98,5 +98,39 @@ $reponses['GET /stores'] = [401, '{"error":"jeton"}'];
 ok('tester : 401, statut erreur, message clair', !wsm_ai_bureaux_tester($pdo, $siege, $adminSiege)[0] && wsm_ai_bureaux_connexion($pdo, $siege)['statut'] === 'erreur');
 ok('le jeton n\'apparaît dans aucun journal', !str_contains(json_encode($pdo->query("SELECT * FROM wsm_ai_journal")->fetchAll()), $jeton));
 
+echo "\n-- 2. relève --\n";
+$liste = ['lu' => '2026-12-12 10:00:00', 'jours' => 60,
+  'leads' => [
+    ['source' => 'meta', 'id' => 101, 'shopId' => null, 'magasin' => null, 'entreprise' => 'Atelier Vasseur', 'cp' => '1410', 'etat' => 'a_attribuer',
+     'motif' => 'aucun magasin pour le code postal 1410', 'statut' => '', 'recu' => '2026-12-11 16:40:00', 'envoye' => null, 'vu' => null, 'contacte' => null, 'connecte' => null, 'retard' => null, 'lien' => null],
+    ['source' => 'meta', 'id' => 102, 'shopId' => 'b2', 'magasin' => 'Fournil Wavre', 'entreprise' => 'Cabinet Lenoir', 'cp' => '1300', 'etat' => 'envoye',
+     'motif' => '', 'statut' => 'nouveau', 'recu' => '2026-12-12 08:15:00', 'envoye' => '2026-12-12 08:16:00', 'vu' => null, 'contacte' => null, 'connecte' => null,
+     'retard' => '2026-12-12 09:16:00', 'lien' => 'https://tfbuddy.exemple.test/leads/9', 'contact' => 'Jeanne Lenoir', 'email' => 'j@lenoir.test', 'telephone' => '0470000000'],
+  ],
+  'demandes' => [['source' => 'questionnaire', 'id' => 7, 'shopId' => 'a1', 'entreprise' => 'Studio Pixelle', 'cp' => '5000', 'statut' => 'a_valider', 'recu' => '2026-12-12 09:02:00', 'traite' => null]]];
+$reponses['GET /trooper/bureaux?jours=60'] = [200, json_encode($liste)];
+[$okR, $nR] = wsm_ai_bureaux_relire($pdo, $marqueId, $t0);
+ok('relève : 3 demandes rangées', $okR && $nR === 3 && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_bureaux")->fetchColumn() === 3);
+$brut = json_encode($pdo->query("SELECT * FROM wsm_ai_bureaux")->fetchAll());
+ok('relève : ni contact, ni e-mail, ni téléphone rangés, même si le cockpit les envoie', !str_contains($brut, 'Jeanne') && !str_contains($brut, 'lenoir.test') && !str_contains($brut, '0470000000'));
+$cx = wsm_ai_bureaux_connexion($pdo, $siege);
+ok('relève : prochaine dans 15 minutes, lecture notée', strtotime($cx['prochain_at']) === $t0 + 900 && $cx['statut'] === 'ok' && count(json_decode($cx['lectures_json'], true)) === 1);
+$liste['leads'] = [$liste['leads'][1]];
+$reponses['GET /trooper/bureaux?jours=60'] = [200, json_encode($liste)];
+wsm_ai_bureaux_relire($pdo, $marqueId, $t0 + 900);
+ok('relève : une demande disparue du cockpit disparaît', (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_bureaux WHERE ext_id = '101'")->fetchColumn() === 0);
+foreach ([[500, 'oops'], [200, '<html>erreur</html>'], [200, '{"lu":"x"}'], [0, '']] as $i => $rep) {
+    $reponses['GET /trooper/bureaux?jours=60'] = $rep;
+    [$okE] = wsm_ai_bureaux_relire($pdo, $marqueId, $t0 + 1800 + $i);
+    ok("relève en échec ($i) : la liste précédente reste, statut erreur", !$okE && (int) $pdo->query("SELECT COUNT(*) FROM wsm_ai_bureaux")->fetchColumn() === 2
+        && wsm_ai_bureaux_connexion($pdo, $siege)['statut'] === 'erreur');
+}
+ok('relève : 3 dernières lectures seulement', count(json_decode(wsm_ai_bureaux_connexion($pdo, $siege)['lectures_json'], true)) === 3);
+$n0 = count($appels);
+$z = wsm_ai_zegar($pdo, $t0 + 1801);
+ok('horloge : pas avant l\'heure', $z['bureaux_lus'] === 0 && count($appels) === $n0);
+$reponses['GET /trooper/bureaux?jours=60'] = [200, json_encode($liste)];
+ok('horloge : relève due', wsm_ai_zegar($pdo, $t0 + 1803 + 900)['bureaux_lus'] === 1);
+
 echo "\n$pass ok, $fail ko\n";
 exit($fail ? 1 : 0);

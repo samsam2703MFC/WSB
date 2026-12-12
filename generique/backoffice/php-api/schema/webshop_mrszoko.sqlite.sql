@@ -1998,3 +1998,28 @@ CREATE TABLE IF NOT EXISTS wsm_ai_bureaux_cockpit (
   membre_id     INTEGER NOT NULL DEFAULT 0,
   updated_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+-- Les bureaux (12/12/2026) : la liste légère du cockpit (aucune coordonnée de contact n'est rangée).
+CREATE TABLE IF NOT EXISTS wsm_ai_bureaux (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  marque_id       INTEGER NOT NULL,
+  source          TEXT NOT NULL DEFAULT 'meta',   -- meta, questionnaire
+  ext_id          TEXT NOT NULL DEFAULT '',
+  shop            TEXT NOT NULL DEFAULT '',
+  magasin_cockpit TEXT NOT NULL DEFAULT '',
+  entreprise      TEXT NOT NULL DEFAULT '',
+  cp              TEXT NOT NULL DEFAULT '',
+  etat            TEXT NOT NULL DEFAULT '',
+  motif           TEXT NOT NULL DEFAULT '',
+  statut          TEXT NOT NULL DEFAULT '',
+  recu_at         TEXT NULL,
+  envoye_at       TEXT NULL,
+  vu_at           TEXT NULL,
+  contacte_at     TEXT NULL,
+  connecte_at     TEXT NULL,
+  traite_at       TEXT NULL,
+  retard_at       TEXT NULL,
+  lien            TEXT NOT NULL DEFAULT '',
+  lu_at           TEXT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_wsm_ai_bureaux ON wsm_ai_bureaux (marque_id, source, ext_id);
+CREATE INDEX IF NOT EXISTS ix_wsm_ai_bureaux_shop ON wsm_ai_bureaux (marque_id, shop);
