@@ -22,6 +22,17 @@ foreach ($postes as $p) {
 if (tr_admin($ctx)) {
     foreach (wsm_ai_apis($pdo, (int) $f['id']) as $a) if ($a['statut'] === 'erreur') $alertes[] = [t('Connexion à rétablir : %s', $a['nom']), tr_url('connexions', ['id' => $a['id']]), 4];
 }
+// Bureaux (12/12/2026) : les demandes à traiter (franchisé) ou les leads à relier (siège), et la connexion au cockpit à rétablir.
+if (wsm_ai_bureaux_connexion($pdo, $f) && wsm_ai_cat_peut($pdo, $f, $m)) {
+    $bxMarque = wsm_ai_marque_de($pdo, $f);
+    $bxSiege = $bxMarque && wsm_ai_marque_proprietaire($bxMarque, $f);
+    $bxN = wsm_ai_bureaux_a_faire($pdo, $f);
+    if ($bxN > 0) $alertes[] = [$bxSiege ? tn($bxN, '%d lead à relier à un magasin', '%d leads à relier à un magasin')
+                                         : tn($bxN, '%d demande de bureau à traiter', '%d demandes de bureau à traiter'), tr_url('bureaux'), 3];
+    if ($bxSiege && tr_admin($ctx) && (wsm_ai_bureaux_connexion($pdo, $f)['statut'] ?? '') === 'erreur') {
+        $alertes[] = [t("Connexion à rétablir\u{A0}: %s", t('Cockpit du réseau')), tr_url('connexions', ['bureaux' => 1]), 4];
+    }
+}
 $jr = wsm_ai_jours_restants($f);
 if ($jr !== null && $jr <= 3) $alertes[] = [$jr <= 1 ? ($jr === 0 ? t('Votre essai se termine aujourd\'hui.') : t('Votre essai se termine demain.')) : t('Plus que %d jours d\'essai.', $jr), tr_proprio($ctx) ? tr_url('abonnement') : '', 3];
 $humeur = max([1, ...array_column($alertes, 2)]);

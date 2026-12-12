@@ -1,0 +1,45 @@
+/* ==== Bureaux : les demandes de bureau lues dans le cockpit du réseau (12/12/2026) ======================
+   Repris de la maquette validée (docs/trooper-assistant-commercial/maquette.css, bloc « Bureaux »),
+   pour les écrans bureaux, bureau et Connexions (?p=connexions&bureaux=1). */
+.bx-pas { display: inline-flex; gap: 3px; vertical-align: middle; }
+.bx-pas i { width: 16px; height: 6px; border-radius: 2px; background: var(--t-line); }
+.bx-pas i.f { background: var(--t-ink); }
+.bx-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 3px; font-size: 12px; color: var(--t-soft); }
+.bx-ligne .tag { font-size: 11px; }
+.afaire .txt small.bx-ligne { display: flex; }
+.bx-code { margin: 0; padding: 12px 14px; border-radius: var(--t-r-lg); background: var(--t-page); font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bx-jours { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.bx-relier { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.bx-relier select { width: auto; min-width: 0; }
+.afaire li.bx-li { align-items: flex-start; }
+table.bx-t { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.bx-t th { text-align: right; font-weight: 500; color: var(--t-soft); font-size: 12px; padding: 0 0 8px 8px; }
+table.bx-t th:first-child, table.bx-t td:first-child { text-align: left; padding-left: 0; }
+table.bx-t td { text-align: right; padding: 8px 0 8px 8px; border-top: var(--t-trait) solid var(--t-line); font-variant-numeric: tabular-nums; }
+.bx-zone textarea { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+.bx-mag { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; padding: 14px 0; border-top: var(--t-trait) solid var(--t-line); }
+.bx-mag:first-of-type { border-top: 0; padding-top: 0; }
+.bx-mag h3 { margin: 0 0 2px; font-size: 15px; }
+.champs-cat.deux { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* « Lu il y a » : vert à l'heure, orange quand la lecture est en retard (statut erreur ou plus de 30 minutes). */
+.lu.retard { color: #A86A00; }
+.bx-tete h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.bx-tete h2 small { font-family: var(--t-font); font-weight: 500; font-size: 13px; }
+.bx-mot { margin: 10px 0 0; }
+.bx-act { margin-top: 12px; }
+/* Les boutons empilés d'une carte passent à la ligne plutôt que de déborder (pl, nl). */
+.carte .pile > .btn { white-space: normal; text-align: center; }
+table.bx-t select { width: 100%; min-width: 0; }
+table.bx-t td { vertical-align: middle; }
+table.bx-t td.bx-sel { width: 55%; }
+.bx-sans { margin: 0 0 12px; font-size: 13px; }
+.resume li b { overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 860px) {
+  .champs-cat.deux { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .bx-mag { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .afaire li.bx-li { flex-direction: column; align-items: stretch; }
+  .bx-relier { justify-content: flex-start; }
+  table.bx-t .opt { display: none; }
+}

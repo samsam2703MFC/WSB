@@ -249,5 +249,122 @@ ok('relier : 500, rien ne change', !$ok500 && str_contains($m500, 'Rien n\'a cha
 $jr = json_encode($pdo->query("SELECT * FROM wsm_ai_journal WHERE action = 'bureaux_relier'")->fetchAll());
 ok('relier : journal avec le lead, sans jeton ni adresse', str_contains($jr, '101') && !str_contains($jr, $jeton) && !str_contains($jr, $base));
 
+echo "\n-- 5. pages --\n";
+// Les pages tournent dans un serveur PHP intégré : le transport doublé y est posé par auto_prepend_file
+// (doublure.php) et répond depuis cockpit.json ; chaque appel s'ajoute à appels.json (sans les en-têtes).
+// R1 : la liste du cockpit de la section 3 (101 à relier, 102 chez Wavre en retard, 7 chez Namur), relue d'abord.
+$liste['leads'] = array_slice($liste['leads'], 0, 2);
+$reponses['GET /trooper/bureaux?jours=60'] = [200, json_encode($liste)];
+wsm_ai_bureaux_correspondance_enregistrer($pdo, $siege, $adminSiege, [$magNamur => 'a1', $magWavre => 'b2']);
+[$okR5] = wsm_ai_bureaux_relire($pdo, $marqueId);
+ok('pages : la liste du cockpit relue, 101 à relier', $okR5 && $pdo->query("SELECT etat FROM wsm_ai_bureaux WHERE ext_id = '101'")->fetchColumn() === 'a_attribuer');
+// Le franchisé a son assistant Commercial (il lit les demandes de ses magasins).
+wsm_ai_poste_assurer($pdo, $idFranchise, 'commercial', 'essai', 60);
+$reponses['GET /trooper/bureaux/meta/102'] = [200, json_encode(['lead' => ['id' => 102, 'contact' => 'Jeanne Lenoir', 'email' => 'j@lenoir.test', 'telephone' => '0470000000',
+    'form' => 'Lunch au bureau, FR', 'campagne' => 'Bureaux, hiver 2027'], 'reponses' => [['question' => 'Combien de personnes ?', 'reponse' => '12']]])];
+$reponses['GET /trooper/bureaux/meta/101'] = [200, json_encode(['lead' => ['id' => 101, 'contact' => 'Claire Wauters', 'form' => 'Lunch au bureau, FR'], 'reponses' => []])];
+$api = realpath(dirname(__DIR__) . '/agenci_api.php');
+file_put_contents("$tmp/doublure.php", '<?php
+// La doublure du cockpit pour le serveur de test (jamais en production).
+require_once ' . var_export($api, true) . ';
+wsm_ai_api_resolveur(fn(string $h) => ["93.184.216.34"]);
+wsm_ai_api_transport(function (string $m, string $url, array $h, ?string $body, string $ip, ?int $max) {
+    $dir = ' . var_export($tmp, true) . ';
+    $base = ' . var_export($base, true) . ';
+    $chemin = str_starts_with($url, $base) ? substr($url, strlen($base)) : $url;
+    $rep = json_decode((string) @file_get_contents("$dir/cockpit.json"), true) ?: [];
+    $l = json_decode((string) @file_get_contents("$dir/appels.json"), true) ?: [];
+    $l[] = [$m, $url, $body];
+    file_put_contents("$dir/appels.json", json_encode($l), LOCK_EX);
+    $r = $rep[$m . " " . $chemin] ?? [404, ""];
+    return [$r[0], $r[1], "", []];
+});
+');
+$srv = stream_socket_server('tcp://127.0.0.1:0');
+$port = (int) substr(strrchr((string) stream_socket_get_name($srv, false), ':'), 1);
+fclose($srv);
+$journalSrv = "$tmp/serveur.log";
+$env = 'WSM_DB_ENGINE=sqlite WSM_SQLITE_PATH=' . escapeshellarg("$tmp/base.sqlite") . ' WSM_DATA_DIR=' . escapeshellarg($tmp)
+     . ' WSM_MEDIA_DIR=' . escapeshellarg("$tmp/media") . ' WSM_DESIGN_SYSTEM=trooper-agents';
+$pidSrv = (int) trim((string) shell_exec("$env " . escapeshellarg(PHP_BINARY) . " -d display_errors=0 -d log_errors=1 -d auto_prepend_file=" . escapeshellarg("$tmp/doublure.php")
+     . " -S 127.0.0.1:$port -t " . escapeshellarg(dirname(__DIR__, 3)) . ' > ' . escapeshellarg($journalSrv) . ' 2>&1 & echo $!'));
+register_shutdown_function(function () use ($pidSrv) { if ($pidSrv > 0) @exec("kill $pidSrv 2>/dev/null"); });
+$jarre = "$tmp/cookies.txt";
+$httpBrut = function (string $q, array|string|null $post = null) use ($port, $jarre): array {
+    $ch = curl_init("http://127.0.0.1:$port/trooper/" . $q);
+    $h = [];
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30, CURLOPT_FOLLOWLOCATION => false, CURLOPT_COOKIEFILE => $jarre, CURLOPT_COOKIEJAR => $jarre,
+        CURLOPT_HEADERFUNCTION => function ($c, $l) use (&$h) { if (str_contains($l, ':')) { [$k, $v] = explode(':', $l, 2); $h[strtolower(trim($k))] = trim($v); } return strlen($l); }]);
+    if ($post !== null) curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $post]);
+    $b = curl_exec($ch);
+    $r = ['code' => (int) curl_getinfo($ch, CURLINFO_HTTP_CODE), 'h' => $h, 'body' => (string) $b];
+    curl_close($ch);
+    return $r;
+};
+// Avant chaque requête, le cockpit doublé du serveur reçoit les réponses du moment.
+$http = function (string $q, array|string|null $post = null) use ($httpBrut, &$reponses, $tmp): array {
+    file_put_contents("$tmp/cockpit.json", json_encode($reponses), LOCK_EX);
+    return $httpBrut($q, $post);
+};
+$appelsSrv = fn() => json_decode((string) @file_get_contents("$tmp/appels.json"), true) ?: [];
+$csrf = fn(string $html) => preg_match('/name="_csrf" value="([a-f0-9]+)"/', $html, $x) ? $x[1] : '';
+for ($i = 0; $i < 50 && $httpBrut('?p=connexion')['code'] === 0; $i++) usleep(100000);
+$ouvrirSession = function (string $email) use ($pdo, $http, $csrf, $jarre) {
+    @unlink($jarre);
+    $j = wsm_ai_jeton_creer($pdo, $email, 'connexion', '', 30);
+    return $http('?p=lien', ['_csrf' => $csrf($http('?p=lien&j=' . $j)['body']), 'j' => $j]);
+};
+$propre = fn(string $b) => !str_contains($b, "\u{2014}") && !str_contains($b, 'Warning') && !str_contains($b, 'Fatal error');
+
+$ouvrirSession('franchise@exemple.test');
+$h = $http('?p=bureaux');
+ok('franchisé : 200, un seul bouton jaune, propre', $h['code'] === 200 && substr_count($h['body'], 'btn primaire') === 1 && $propre($h['body']), [$h['code'], substr_count($h['body'], 'btn primaire'), substr((string) @file_get_contents($journalSrv), -400)]);
+ok('franchisé : onglet Bureaux courant, badge 1', str_contains($h['body'], 'aria-current="page">Bureaux') && str_contains($h['body'], 'class="pastille">1<'));
+ok('franchisé : son lead, pas celui de Namur ni le lead à relier', str_contains($h['body'], 'Cabinet Lenoir') && !str_contains($h['body'], 'Studio Pixelle') && !str_contains($h['body'], 'Atelier Vasseur'));
+ok('franchisé : le lien du dashboard', str_contains($h['body'], 'https://cockpit.exemple.test/dashboard/?shop=b2&amp;vue=bureaux'));
+ok('franchisé : demande d\'un autre magasin introuvable', $http('?p=bureau&source=questionnaire&id=7')['code'] === 404);
+$d = $http('?p=bureau&source=meta&id=102');
+ok('franchisé : le détail, lu en direct, un seul jaune', $d['code'] === 200 && str_contains($d['body'], 'Jeanne Lenoir') && substr_count($d['body'], 'btn primaire') === 1 && str_contains($d['body'], 'Ouvrir dans TF Buddy') && $propre($d['body']),
+    [$d['code'], substr_count($d['body'], 'btn primaire'), substr((string) @file_get_contents($journalSrv), -400)]);
+ok('franchisé : pas de formulaire Relier', !str_contains($d['body'], 'name="relier"'));
+$n0 = count($appelsSrv());
+$r = $http('?p=bureau&source=meta&id=101', ['_csrf' => $csrf($d['body']), 'relier' => '1', 'magasin' => (string) $magWavre]);
+ok('franchisé : Relier posté à la main, refusé, aucun PUT', $r['code'] >= 400 && count($appelsSrv()) === $n0, [$r['code'], count($appelsSrv()) - $n0]);
+ok('franchisé : pas de carte Cockpit dans Connexions', !str_contains($http('?p=connexions')['body'], 'Cockpit du réseau'));
+$ouvrirSession('boulangerie@exemple.test');
+$s = $http('?p=bureaux');
+ok('siège : À relier, motif du cockpit, un seul jaune', str_contains($s['body'], 'aucun magasin pour le code postal 1410') && substr_count($s['body'], 'btn primaire') <= 1 && $propre($s['body']), [$s['code'], substr((string) @file_get_contents($journalSrv), -400)]);
+$f = $http('?p=bureau&source=meta&id=101')['body'];
+ok('siège : Relier, la suggestion', str_contains($f, 'Relier à Wavre') && str_contains($f, '(suggéré)') && substr_count($f, 'btn primaire') === 1 && $propre($f));
+$r = $http('?p=bureau&source=meta&id=101', ['_csrf' => $csrf($f), 'relier' => '1', 'magasin' => (string) $magWavre]);
+ok('siège : Relier, 303 puis confirmation', $r['code'] === 303 && str_contains($http('?p=bureau&source=meta&id=101')['body'], 'flash ok'), $r['code']);
+$puts = array_values(array_filter($appelsSrv(), fn($a) => $a[0] === 'PUT'));
+ok('siège : un seul PUT, vers 101, corps {shopId}', count($puts) === 1 && $puts[0][1] === "$base/trooper/bureaux/meta/101" && json_decode((string) $puts[0][2], true) === ['shopId' => 'b2'], $puts);
+$c = $http('?p=connexions&bureaux=1');
+ok('siège : Connexions, la carte et la correspondance', str_contains($c['body'], 'Cockpit du réseau') && str_contains($c['body'], '••••') && !str_contains($c['body'], str_repeat('k', 40))
+    && substr_count($c['body'], 'btn primaire') === 1 && $propre($c['body']), [$c['code'], substr((string) @file_get_contents($journalSrv), -400)]);
+ok('siège : Connexions, la carte résumée dans la liste', str_contains($http('?p=connexions')['body'], 'Cockpit du réseau'));
+// R2 : le cockpit a envoyé 101 chez Wavre ; un nouveau lead 105 arrive sans code postal.
+$liste['leads'][0] = array_merge($liste['leads'][0], ['shopId' => 'b2', 'magasin' => 'Fournil Wavre', 'etat' => 'envoye', 'motif' => '', 'statut' => 'nouveau', 'envoye' => '2026-12-12 10:40:00']);
+$liste['leads'][] = ['source' => 'meta', 'id' => 105, 'shopId' => null, 'magasin' => null, 'entreprise' => 'Agence Delmotte', 'cp' => '', 'etat' => 'a_attribuer',
+    'motif' => 'pas de code postal dans les réponses', 'statut' => '', 'recu' => '2026-12-12 11:00:00', 'envoye' => null, 'vu' => null, 'contacte' => null, 'connecte' => null, 'retard' => null, 'lien' => null];
+$reponses['GET /trooper/bureaux?jours=60'] = [200, json_encode($liste)];
+wsm_ai_bureaux_relire($pdo, $marqueId);
+// Forme au singulier (tn) : « 1 lead à relier à un magasin ».
+ok('accueil : la ligne À faire du siège', str_contains($a = $http('?p=accueil')['body'], '1 lead à relier à un magasin') && $propre($a));
+$b105 = $http('?p=bureau&source=meta&id=105')['body'];
+ok('relier sans code postal : aucune suggestion, le bouton dit « Relier »', !preg_match('/<button[^>]*>Relier à /u', $b105) && !str_contains($b105, '(suggéré)') && str_contains($b105, '>Relier</button>') && !str_contains($b105, ' selected'));
+$ouvrirSession('franchise@exemple.test');
+ok('accueil : la ligne À faire du franchisé', str_contains($http('?p=accueil')['body'], '2 demandes de bureau à traiter'));
+$ouvrirSession('boulangerie@exemple.test');
+$reponses['GET /trooper/bureaux?jours=60'] = [500, ''];
+wsm_ai_bureaux_relire($pdo, $marqueId);
+ok('accueil : connexion à rétablir', str_contains($http('?p=accueil')['body'], "Connexion à rétablir\u{A0}: Cockpit du réseau"));
+ok('liste : lu il y a, en orange', str_contains($http('?p=bureaux')['body'], 'class="lu retard"'));
+ok('le jeton n\'est sur aucune page ni dans les appels journalisés', !str_contains((string) @file_get_contents("$tmp/appels.json"), $jeton) && !str_contains((string) @file_get_contents($journalSrv), $jeton));
+unset($reponses['GET /trooper/bureaux/meta/102']);
+$ouvrirSession('franchise@exemple.test');
+ok('détail : cockpit muet, la ligne légère et le message', str_contains($x = $http('?p=bureau&source=meta&id=102')['body'], htmlspecialchars("Le cockpit ne répond pas\u{A0}: les coordonnées ne sont pas lisibles pour l'instant.", ENT_QUOTES)) && str_contains($x, 'Cabinet Lenoir'));
+
 echo "\n$pass ok, $fail ko\n";
 exit($fail ? 1 : 0);

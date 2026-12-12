@@ -522,6 +522,8 @@ form > .envoi-suivi { margin-top: 0; }
 .ac-onglets::-webkit-scrollbar { display: none; }
 .ac-onglets a { padding: 5px 12px; border-radius: 8px; font-size: 13px; color: var(--t-soft); text-decoration: none; white-space: nowrap; }
 .ac-onglets a[aria-current] { background: var(--t-card); color: var(--t-ink); font-weight: 500; box-shadow: var(--t-ombre-carte); }
+/* Le nombre de bureaux à faire sur l'onglet (12/12/2026) : un petit rectangle arrondi marine, pas la pastille de couleur des chartes. */
+.ac-onglets .pastille { display: inline-block; width: auto; height: auto; min-width: 18px; padding: 0 5px; margin-left: 5px; border: 0; border-radius: var(--t-r-sm); background: var(--t-ink); color: var(--t-on-ink); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; vertical-align: 1px; }
 .afaire { list-style: none; padding: 0; margin: 0; }
 .afaire li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 11px 0; border-bottom: var(--t-trait) solid var(--t-line); }
 .afaire li:last-child { border-bottom: 0; padding-bottom: 0; }
