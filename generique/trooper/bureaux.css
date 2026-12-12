@@ -15,6 +15,8 @@
 table.bx-t { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.bx-t th { text-align: right; font-weight: 500; color: var(--t-soft); font-size: 12px; padding: 0 0 8px 8px; }
 table.bx-t th:first-child, table.bx-t td:first-child { text-align: left; padding-left: 0; }
+/* Les chiffres en colonnes ; pas le nom du magasin (les traits d'union de « Louvain-la-Neuve » s'écartaient). */
+table.bx-t td:first-child { font-variant-numeric: normal; }
 table.bx-t td { text-align: right; padding: 8px 0 8px 8px; border-top: var(--t-trait) solid var(--t-line); font-variant-numeric: tabular-nums; }
 .bx-zone textarea { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
 .bx-mag { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; padding: 14px 0; border-top: var(--t-trait) solid var(--t-line); }

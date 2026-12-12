@@ -23,8 +23,8 @@ function tr_bx_dt(?string $v, array $f): ?DateTime {
     } catch (Throwable $e) { return null; }
 }
 
-/** « 8 h 14 », avec des espaces insécables. */
-function tr_bx_heure(DateTime $d): string { return $d->format('G') . "\u{A0}h\u{A0}" . $d->format('i'); }
+/** « 8 h 14 », avec des espaces insécables (« 8:14 » en pl, en, nl, par le dictionnaire). */
+function tr_bx_heure(DateTime $d): string { return t("%s\u{A0}h\u{A0}%s", $d->format('G'), $d->format('i')); }
 
 /** Le jour, court : « aujourd'hui », « hier » ou « le 9/12 ». */
 function tr_bx_jour(?string $v, array $f, int $now): string {

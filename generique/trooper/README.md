@@ -538,3 +538,61 @@ l'assistant (décisions du PDG du 12/12/2026,
   poser ses questions, écrire l'introduction et l'e-mail, proposer les
   relances) ; les franchisés (lot 4, plafond de remise et mentions fixés par la
   marque, numérotation de la boutique, `D-WAV-…`).
+
+## Bureaux
+
+L'assistant commercial suit les **demandes de bureau** des magasins (formulaires
+Meta et questionnaire du magasin), recueillies, réparties par code postal et
+suivies par le **cockpit du réseau** (consultant_BO). Rôle « Lire et relier »
+(décision du PDG du 12/12/2026, `docs/trooper-assistant-commercial/LISEZMOI.md`,
+conception `docs/superpowers/specs/2026-12-12-trooper-bureaux-design.md`).
+Lot 2 livré ; captures dans `docs/trooper-bureaux/`.
+
+- **Ce qu'il fait** : onglet « Bureaux » de l'assistant (`pages/bureaux.php`,
+  aides `bureaux_atelier.php`, `bureaux.css`). Le franchisé voit les demandes de
+  ses magasins en trois groupes (à traiter, en cours, en ligne sur 30 jours),
+  leurs 4 étapes (Reçue, Contactée, Bureau créé, En ligne) et le bouton vers son
+  dashboard franchisé, où se fait l'onboarding (`base_url` dont la fin
+  `/api/cockpit` devient `/dashboard/`, `?shop=…&vue=bureaux`). Le siège voit les
+  leads Meta qu'aucun magasin n'a pris, avec le motif du cockpit et une
+  suggestion par le code postal, et le tableau par magasin. Une demande s'ouvre
+  dans `pages/bureau.php` (`?source=meta|questionnaire&id=<id du cockpit>`) ;
+  « Relier » y envoie le lead au magasin choisi (`PUT
+  /trooper/bureaux/meta/<id>`), et le cockpit le pousse dans l'ERP du magasin.
+  L'Accueil dit ce qui attend et la connexion à rétablir. Pas de Claude, aucun
+  crédit.
+- **La connexion** : Connexions › Cockpit du réseau
+  (`?p=connexions&bureaux=1`), une par marque : l'adresse de l'API (https,
+  adresse publique) et un jeton d'au moins 32 caractères, envoyé en
+  `X-Trooper-Jeton`. « Tester » lit `GET /stores` ; la correspondance relie
+  chaque magasin Trooper à son magasin du cockpit (`wsm_ai_magasins.cockpit_shop`,
+  un magasin du cockpit pour un seul magasin Trooper). Un magasin sans
+  correspondance ne reçoit rien et le dit (« Pas relié au cockpit »).
+- **La relève de 15 minutes** : l'horloge (`zegar.php`, chaque minute) relit
+  chaque connexion dont l'heure est venue (`GET /trooper/bureaux?jours=60`,
+  2 Mo au plus, un seul essai) et pose la suivante à maintenant + 15 minutes,
+  avant l'appel. La liste remplace celle de la marque dans `wsm_ai_bureaux` ;
+  un échec (500, délai, HTML, `leads` absent) ne change rien aux demandes
+  rangées, passe la connexion « En erreur » et la lecture en orange ; les 3
+  dernières lectures sont gardées. Le détail d'une demande est lu en direct à
+  l'ouverture (256 Ko au plus).
+- **Droits** : lire demande `wsm_ai_cat_peut(…, 'utiliser')` (le poste
+  Commercial). Un franchisé ne voit que les demandes dont le magasin du cockpit
+  est l'un des siens ; une autre répond « introuvable », comme un numéro
+  inexistant, sans appel au cockpit. Le siège (propriétaire de la marque) voit
+  toute la marque. Relier exige le propriétaire de la marque **et** `valider` ;
+  refusé, aucun `PUT` ne part. La connexion et la correspondance : le
+  propriétaire de la marque et un administrateur.
+- **Jamais rangé** : nom du contact, e-mail, téléphone, adresse, réponses du
+  formulaire. Trooper ne garde que la liste légère (entreprise, code postal,
+  magasin, statut, dates, motif, lien TF Buddy). Le jeton est chiffré
+  (`wsm_ai_chiffrer`), jamais réaffiché (seules ses 4 dernières lettres),
+  jamais journalisé, jamais passé à Claude ni à une page.
+- **Bibliothèque et tables** : `backoffice/php-api/agenci_bureaux.php`
+  (fonctions `wsm_ai_bureaux_*`), tables `wsm_ai_bureaux_cockpit` et
+  `wsm_ai_bureaux` (schémas MySQL et SQLite), migration par
+  `wsm_ai_bureaux_pret`.
+- **Vérifier** : `tests/e2e_bureaux.php` (le cockpit doublé par
+  `wsm_ai_api_transport`). Captures : `node docs/trooper-bureaux/rendre.js`,
+  sur une base semée par `docs/trooper-bureaux/semer.php` (voir son
+  `LISEZMOI.md`).

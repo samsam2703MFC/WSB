@@ -105,9 +105,10 @@ foreach (['pl', 'en', 'nl'] as $l) {
 $cles = json_decode((string) shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg("$api/agenci_lang/cles.php") . ' --json'), true)['cles'] ?? [];
 ok('les textes français du code (espace client, vitrine, e-mails)', ($t = array_values(array_filter(array_keys($cles), fn($k) => str_contains($k, $D)))) === [], array_slice($t, 0, 5));
 // Les littéraux affichés hors traduction (séparateurs, cases vides) : hors commentaires.
+// Bureaux (12/12/2026) : pages/bureaux.php, pages/bureau.php et bureaux_atelier.php viennent des deux glob.
 $code = [];
 foreach (array_merge(glob("$racine/generique/trooper/*.php") ?: [], glob("$racine/generique/trooper/pages/*.php") ?: [],
-                     ["$api/agenci.php", "$api/agenci_api.php", "$api/agenci_marques.php", "$api/agenci_medias.php", "$api/agenci_produits.php", "$api/agenci_catalogues.php", "$api/agenci_catalogues_regles.php", "$api/agenci_devis_regles.php", "$api/agenci_devis.php", "$api/qr.php", "$racine/generique/trooper/catalogue.css", "$racine/generique/trooper/devis.css", "$racine/generique/shop/vitrine_agents.php", "$racine/generique/shop/vitrine-agents.js"]) as $f) {
+                     ["$api/agenci.php", "$api/agenci_api.php", "$api/agenci_marques.php", "$api/agenci_medias.php", "$api/agenci_produits.php", "$api/agenci_catalogues.php", "$api/agenci_catalogues_regles.php", "$api/agenci_devis_regles.php", "$api/agenci_devis.php", "$api/agenci_bureaux.php", "$api/qr.php", "$racine/generique/trooper/catalogue.css", "$racine/generique/trooper/devis.css", "$racine/generique/trooper/bureaux.css", "$racine/generique/shop/vitrine_agents.php", "$racine/generique/shop/vitrine-agents.js"]) as $f) {
     foreach (token_get_all((string) file_get_contents($f)) as $tok) {
         if (is_array($tok) && !in_array($tok[0], [T_COMMENT, T_DOC_COMMENT], true) && str_contains($tok[1], $D)) $code[] = basename($f) . ':' . $tok[2];
     }

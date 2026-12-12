@@ -85,7 +85,9 @@ else:
             $depuis = wsm_ai_bureaux_instant($r['envoye_at'] ?? null) ?? wsm_ai_bureaux_instant($r['recu_at'] ?? null) ?? $now;
             $qui[] = th('%s depuis <b>%s</b>', tr_bx_nom($r), tr_bx_duree($now - $depuis));
         }
-        $bulle = th($nT === 1 ? "<b>%d demande</b> attend\u{A0}: %s." : "<b>%d demandes</b> attendent\u{A0}: %s.", $nT, tr_html(implode(', ', $qui) . ($nT > 3 ? ', …' : '')));
+        $lesQui = tr_html(implode(', ', $qui) . ($nT > 3 ? ', …' : ''));
+        // Deux clés littérales (et non un choix dans th()) : agenci_lang/cles.php les trouve.
+        $bulle = $nT === 1 ? th("<b>%d demande</b> attend\u{A0}: %s.", $nT, $lesQui) : th("<b>%d demandes</b> attendent\u{A0}: %s.", $nT, $lesQui);
         if ($nRetard > 0) $bulle .= ' ' . e($nRetard === $nT ? t('Le délai réglé dans le cockpit est dépassé.')
             : tn($nRetard, 'Le délai réglé dans le cockpit est dépassé pour l\'une d\'elles.', 'Le délai réglé dans le cockpit est dépassé pour %d d\'entre elles.'));
     }

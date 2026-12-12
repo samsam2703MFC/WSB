@@ -124,6 +124,10 @@ La troisième mission de l'agent Commercial, rôle **Lire et relier** (choix du 
 
 Rendu : `node rendre.js bx-bureaux bx-demande bx-siege bx-relier bx-relie bx-connexion`. Dans la maquette, la barre d'onglets de l'assistant défile pour garder l'onglet courant en vue (iPhone, pl, nl) ; l'espace réel fera de même.
 
+### Lot 2 construit (12/12/2026)
+
+Les écrans des bureaux sont construits dans l'espace client : l'onglet Bureaux (franchisé et siège), une demande lue en direct, Relier, la carte et la page « Cockpit du réseau » dans Connexions, les lignes « À faire » de l'Accueil, en quatre langues. Voir la section « Bureaux » de `generique/trooper/README.md`. Les captures de l'espace réel (bureau et iPhone 13, pl et nl compris) sont dans [`docs/trooper-bureaux/`](../trooper-bureaux/LISEZMOI.md). Le cockpit lui-même (lot 1, côté consultant_BO) est suivi dans `docs/superpowers/plans/2026-12-12-trooper-bureaux-lot-1-cockpit.md`.
+
 ## Décisions du PDG (11/12/2026)
 
 1. **Écriture : tout, avec validation.** Troop crée et modifie les imprimés dans le module (routes catalogue du §14). Il peut aussi demander le PDF et changer l'état (PDF prêt, Imprimé), mais chacune de ces actions passe par Validations avant d'être faite.
