@@ -32,6 +32,11 @@ if (isset($_GET['bureaux'])) {
             tr_aller('connexions', ['bureaux' => 1], $msg, $ok ? 'ok' : 'err');
         }
         if (isset($_POST['bx_enregistrer'])) {
+            // « Remplacer le jeton » sans jeton, à la même adresse : rien à remplacer, et pas de succès annoncé.
+            $bxAvant = wsm_ai_bureaux_connexion($pdo, $f);
+            if ($bxAvant && trim(tr_champ('jeton')) === '' && rtrim(trim(tr_champ('base_url')), '/') === (string) $bxAvant['base_url']) {
+                tr_aller('connexions', ['bureaux' => 1], t('Saisissez le nouveau jeton.'), 'err');
+            }
             [$ok, $msg] = wsm_ai_bureaux_connexion_enregistrer($pdo, $f, $m, tr_champ('base_url'), tr_champ('jeton'));
             if (!$ok) tr_aller('connexions', ['bureaux' => 1], $msg, 'err');
             [$tok, $tmsg] = $bxTester();
@@ -66,10 +71,11 @@ if (isset($_GET['bureaux'])) {
       placeholder="<?= e($bxCx ? '••••' . $bxCx['secret_fin'] : t('Collez le jeton')) ?>"<?= $bxCx ? '' : ' required' ?>>
       <small id="bx-jt" class="doux"><?= e($bxCx ? t('enregistré, chiffré, jamais réaffiché') : t('au moins %d caractères, chiffré, jamais réaffiché', WSM_AI_BUREAUX_JETON_MIN)) ?></small></label></div>
     <div class="actions bx-act">
-    <?php if ($bxCx): ?><button class="btn" name="bx_tester" value="1" type="submit" formnovalidate><?= e(t('Tester')) ?></button><button class="btn" name="bx_enregistrer" value="1" type="submit"><?= e(t('Remplacer le jeton')) ?></button>
+    <?php // Tester appartient à son propre formulaire (form="bx-test") : Entrée dans le jeton enregistre, il ne teste pas. ?>
+    <?php if ($bxCx): ?><button class="btn" form="bx-test" name="bx_tester" value="1" type="submit"><?= e(t('Tester')) ?></button><button class="btn" name="bx_enregistrer" value="1" type="submit"><?= e(t('Remplacer le jeton')) ?></button>
     <?php else: ?><button class="btn primaire" name="bx_enregistrer" value="1" type="submit"><?= e(t('Enregistrer et tester')) ?></button><?php endif; ?></div>
     <?php if ($bxCx && (string) $bxCx['lu_msg'] !== '' && $bxCx['statut'] === 'erreur'): ?><p class="petit c-amb bx-mot"><?= e($bxCx['lu_msg']) ?></p><?php endif; ?>
-  </form></section>
+  </form><?php if ($bxCx): ?><form id="bx-test" method="post"><?= tr_csrf_field() ?></form><?php endif; ?></section>
 <?php if ($bxCx): ?>
 <section class="carte"><h2><?= e(t('Les magasins')) ?></h2>
   <p class="doux petit"><?= e($bxMc ? t("Pour chaque magasin Trooper, son magasin dans le cockpit. Proposé par le nom\u{A0}; à vérifier.")

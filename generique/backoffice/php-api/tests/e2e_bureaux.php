@@ -343,6 +343,22 @@ ok('siège : un seul PUT, vers 101, corps {shopId}', count($puts) === 1 && $puts
 $c = $http('?p=connexions&bureaux=1');
 ok('siège : Connexions, la carte et la correspondance', str_contains($c['body'], 'Cockpit du réseau') && str_contains($c['body'], '••••') && !str_contains($c['body'], str_repeat('k', 40))
     && substr_count($c['body'], 'btn primaire') === 1 && $propre($c['body']), [$c['code'], substr((string) @file_get_contents($journalSrv), -400)]);
+// Le formulaire du jeton : Entrée enregistre (le premier bouton du formulaire est « Remplacer »), Tester a son propre formulaire.
+$formJeton = preg_match('#<form method="post">(?:(?!</form>).)*name="jeton"(?:(?!</form>).)*</form>#su', $c['body'], $x) ? $x[0] : '';
+$premier = preg_match('/<button(?![^>]*\sform=)[^>]*>/u', $formJeton, $y) ? $y[0] : '';
+ok('jeton : le premier bouton du formulaire enregistre, Tester à part', str_contains($premier, 'name="bx_enregistrer"') && str_contains($formJeton, 'form="bx-test"')
+    && str_contains($c['body'], '<form id="bx-test" method="post">'), $premier);
+$secretAvant = (string) $pdo->query("SELECT secret FROM wsm_ai_bureaux_cockpit")->fetchColumn();
+$r = $http('?p=connexions&bureaux=1', ['_csrf' => $csrf($c['body']), 'bx_enregistrer' => '1', 'base_url' => $base, 'jeton' => '']);
+$apres = $http('?p=connexions&bureaux=1')['body'];
+ok('jeton : Remplacer sans jeton, « Saisissez le nouveau jeton. », pas de succès, rien ne change', $r['code'] === 303 && str_contains($apres, 'flash err')
+    && str_contains($apres, 'Saisissez le nouveau jeton.') && !str_contains($apres, 'Connexion enregistrée.')
+    && (string) $pdo->query("SELECT secret FROM wsm_ai_bureaux_cockpit")->fetchColumn() === $secretAvant, $r['code']);
+$reponses['GET /stores'] = [200, json_encode([['id' => 'a1', 'name' => 'Fournil Namur'], ['id' => 'b2', 'name' => 'Fournil Wavre']])];
+$n0 = count($appelsSrv());
+$r = $http('?p=connexions&bureaux=1', ['_csrf' => $csrf($apres), 'bx_tester' => '1']);
+$l = $appelsSrv();
+ok('jeton : Tester, par son formulaire, un seul GET /stores', $r['code'] === 303 && count($l) === $n0 + 1 && end($l)[0] === 'GET' && end($l)[1] === "$base/stores", $r['code']);
 ok('siège : Connexions, la carte résumée dans la liste', str_contains($http('?p=connexions')['body'], 'Cockpit du réseau'));
 // R2 : le cockpit a envoyé 101 chez Wavre ; un nouveau lead 105 arrive sans code postal.
 $liste['leads'][0] = array_merge($liste['leads'][0], ['shopId' => 'b2', 'magasin' => 'Fournil Wavre', 'etat' => 'envoye', 'motif' => '', 'statut' => 'nouveau', 'envoye' => '2026-12-12 10:40:00']);
@@ -360,6 +376,14 @@ $ouvrirSession('boulangerie@exemple.test');
 $reponses['GET /trooper/bureaux?jours=60'] = [500, ''];
 wsm_ai_bureaux_relire($pdo, $marqueId);
 ok('accueil : connexion à rétablir', str_contains($http('?p=accueil')['body'], "Connexion à rétablir\u{A0}: Cockpit du réseau"));
+// Un administrateur du siège sans le poste Commercial est prévenu lui aussi (comme toute connexion).
+$poste = $pdo->query("SELECT * FROM wsm_ai_postes WHERE id = " . (int) $posteId)->fetch(PDO::FETCH_ASSOC);
+$pdo->exec("DELETE FROM wsm_ai_postes WHERE id = " . (int) $posteId);
+$a = $http('?p=accueil');
+ok('accueil : connexion à rétablir, même sans le poste Commercial', !wsm_ai_cat_peut($pdo, $siege, $adminSiege) && $a['code'] === 200
+    && str_contains($a['body'], "Connexion à rétablir\u{A0}: Cockpit du réseau") && !str_contains($a['body'], 'à relier à un magasin') && $propre($a['body']), $a['code']);
+$pdo->prepare("INSERT INTO wsm_ai_postes (" . implode(', ', array_keys($poste)) . ") VALUES (" . implode(', ', array_fill(0, count($poste), '?')) . ")")->execute(array_values($poste));
+ok('le poste Commercial du siège est remis', wsm_ai_cat_peut($pdo, $siege, $adminSiege));
 ok('liste : lu il y a, en orange', str_contains($http('?p=bureaux')['body'], 'class="lu retard"'));
 ok('le jeton n\'est sur aucune page ni dans les appels journalisés', !str_contains((string) @file_get_contents("$tmp/appels.json"), $jeton) && !str_contains((string) @file_get_contents($journalSrv), $jeton));
 unset($reponses['GET /trooper/bureaux/meta/102']);
