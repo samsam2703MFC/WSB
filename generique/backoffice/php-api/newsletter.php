@@ -286,19 +286,26 @@ function wsm_nl_render(PDO $pdo, array $nl, string $lang, array $dest, string $c
     $partir = wsm_mkt_t($pdo, $lang, 'nl.footer_unsub', 'Wypisz się jednym kliknięciem');
     $logo = wsm_nl_abs(wsm_shop_base_url() . '/' . wsm_ds_logo_path());
 
-    $html = '<!doctype html><html lang="' . $lang . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-          . '<title>' . htmlspecialchars($temat, ENT_QUOTES, 'UTF-8') . '</title></head>'
-          . '<body style="margin:0;padding:0;background:' . $K['tlo'] . ';font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Helvetica,Arial,sans-serif">'
-          . '<span style="display:none;max-height:0;overflow:hidden;opacity:0">' . htmlspecialchars($pre, ENT_QUOTES, 'UTF-8') . '</span>'
-          . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' . $K['tlo'] . '"><tr><td align="center" style="padding:24px 12px">'
-          . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px">'
-          . '<tr><td align="center" style="padding:6px 0 18px"><a href="' . htmlspecialchars($shop, ENT_QUOTES, 'UTF-8') . '"><img src="'
-          . htmlspecialchars($logo, ENT_QUOTES, 'UTF-8') . '" alt="' . htmlspecialchars(wsm_brand_name(), ENT_QUOTES, 'UTF-8') . '" height="44" style="height:44px;border:0"></a></td></tr>'
-          . '<tr><td style="background:' . $K['karta'] . ';border-radius:16px;padding:32px">' . implode('', $h) . '</td></tr>'
-          . '<tr><td style="padding:20px 8px;font-size:12px;line-height:1.6;color:' . $K['cichy'] . ';text-align:center">'
-          . htmlspecialchars($qui, ENT_QUOTES, 'UTF-8') . ($adr !== '' ? ' · ' . htmlspecialchars($adr, ENT_QUOTES, 'UTF-8') : '') . '<br>'
+    $legal = htmlspecialchars($qui, ENT_QUOTES, 'UTF-8') . ($adr !== '' ? ' · ' . htmlspecialchars($adr, ENT_QUOTES, 'UTF-8') : '') . '<br>'
           . htmlspecialchars($pourquoi, ENT_QUOTES, 'UTF-8') . '<br><a href="' . htmlspecialchars($stop, ENT_QUOTES, 'UTF-8') . '" style="color:' . $K['cichy'] . '">'
-          . htmlspecialchars($partir, ENT_QUOTES, 'UTF-8') . '</a></td></tr></table></td></tr></table></body></html>';
+          . htmlspecialchars($partir, ENT_QUOTES, 'UTF-8') . '</a>';
+    if (wsm_szoko_mail_enabled()) {
+        $content = '<span style="display:none;max-height:0;overflow:hidden">' . wsm_szoko_escape($pre) . '</span>'
+                 . implode('', $h) . '<p style="font-size:12px;color:#604638">' . $legal . '</p>';
+        $html = wsm_szoko_layout($temat, $content, $lang);
+    } else {
+        $html = '<!doctype html><html lang="' . $lang . '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+              . '<title>' . htmlspecialchars($temat, ENT_QUOTES, 'UTF-8') . '</title></head>'
+              . '<body style="margin:0;padding:0;background:' . $K['tlo'] . ';font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Helvetica,Arial,sans-serif">'
+              . '<span style="display:none;max-height:0;overflow:hidden;opacity:0">' . htmlspecialchars($pre, ENT_QUOTES, 'UTF-8') . '</span>'
+              . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' . $K['tlo'] . '"><tr><td align="center" style="padding:24px 12px">'
+              . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px">'
+              . '<tr><td align="center" style="padding:6px 0 18px"><a href="' . htmlspecialchars($shop, ENT_QUOTES, 'UTF-8') . '"><img src="'
+              . htmlspecialchars($logo, ENT_QUOTES, 'UTF-8') . '" alt="' . htmlspecialchars(wsm_brand_name(), ENT_QUOTES, 'UTF-8') . '" height="44" style="height:44px;border:0"></a></td></tr>'
+              . '<tr><td style="background:' . $K['karta'] . ';border-radius:16px;padding:32px">' . implode('', $h) . '</td></tr>'
+              . '<tr><td style="padding:20px 8px;font-size:12px;line-height:1.6;color:' . $K['cichy'] . ';text-align:center">'
+              . $legal . '</td></tr></table></td></tr></table></body></html>';
+    }
 
     $texte = implode("\n\n", $txt) . "\n\n--\n" . $qui . ($adr !== '' ? ', ' . $adr : '') . "\n" . $pourquoi . "\n" . $partir . ': ' . $stop . "\n";
     return ['temat' => $temat, 'html' => $html, 'tekst' => $texte];

@@ -324,7 +324,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Marketing' => null, 'Newsletter' => $
   <div class="nl-ap">
     <div class="zaklad"><?php foreach (WSM_MKT_LANGS as $l): ?><a class="<?= $l === $jezyk ? 'on' : '' ?>" href="newsletter.php?id=<?= (int) $id ?>&amp;jezyk=<?= h($l) ?>"><?= h(strtoupper($l)) ?></a><?php endforeach; ?></div>
     <p class="hint" style="margin:0 0 6px">Temat: <b><?= h($apercu['temat']) ?></b></p>
-    <iframe sandbox title="Podgląd newslettera" srcdoc="<?= h($apercu['html']) ?>"></iframe>
+    <iframe sandbox title="Podgląd newslettera" srcdoc="<?= h(wsm_szoko_preview($apercu['html'])) ?>"></iframe>
   </div>
 </div>
 <?php endif; ?>

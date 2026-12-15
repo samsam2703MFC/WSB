@@ -28,6 +28,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/szoko/mail.php';
 
 /** Les événements qui peuvent déclencher une réponse automatique. */
 const WSM_MAIL_EVENTS = [
@@ -285,6 +286,7 @@ function wsm_mail_for_status(PDO $pdo, array $order, string $status, string $act
             'direction'     => 'wyjscie',
             'subject'       => wsm_mail_render((string) $tpl['subject'], $vars),
             'body'          => wsm_mail_render((string) $tpl['body'], $vars),
+            'order_template' => $tpl, 'order_vars' => $vars, 'order' => $order,
             'template_code' => (string) $tpl['code'],
             'event_key'     => 'status:' . (int) ($order['id'] ?? 0) . ':' . $status,
             'actor'         => $actor ?: 'konsola',
@@ -354,6 +356,14 @@ function wsm_mail_queue(PDO $pdo, array $m): int {
         'status'        => ($m['direction'] ?? 'wyjscie') === 'wyjscie' ? 'kolejka' : 'wyslana',
         'actor'         => mb_substr((string) ($m['actor'] ?? 'system'), 0, 120),
     ];
+    if ($cols['direction'] === 'wyjscie' && trim((string) ($m['html'] ?? '')) === ''
+        && $cols['template_code'] !== 'trooper' && wsm_szoko_mail_enabled()) {
+        try {
+            $m['html'] = wsm_szoko_message($cols, $m);
+        } catch (Throwable $e) {
+            error_log('[szoko] mise en page indisponible, envoi en texte : ' . $e->getMessage());
+        }
+    }
     // La version HTML et le lien de désinscription (newsletter) : écrits
     // seulement s'ils existent, un message texte reste exactement ce qu'il était.
     if (trim((string) ($m['html'] ?? '')) !== '')      $cols['html'] = (string) $m['html'];
@@ -591,10 +601,14 @@ function wsm_mail_send(PDO $pdo, int $id): array {
         return [false, 'adres odbiorcy nieprawidłowy'];
     }
 
+    $images = wsm_mail_images_decode((string) ($m['images'] ?? ''));
+    if (str_contains((string) ($m['html'] ?? ''), 'src="cid:szoko-footer"')) {
+        $images = array_merge($images, wsm_szoko_images());
+    }
     [$ok, $err] = (wsm_mail_transport())([
         'to' => (string) $m['email'], 'subject' => (string) $m['subject'], 'body' => (string) $m['body'],
         'html' => (string) ($m['html'] ?? ''), 'unsub_url' => (string) ($m['unsub_url'] ?? ''),
-        'images' => wsm_mail_images_decode((string) ($m['images'] ?? '')),
+        'images' => $images,
     ]);
     wsm_mail_mark($pdo, $id, $ok ? 'wyslana' : 'blad', $ok ? '' : $err);
     return [$ok, $err];
@@ -625,6 +639,7 @@ function wsm_mail_auto(PDO $pdo, string $event, array $order): int {
             'direction'     => 'wyjscie',
             'subject'       => wsm_mail_render((string) $tpl['subject'], $vars),
             'body'          => wsm_mail_render((string) $tpl['body'], $vars),
+            'order_template' => $tpl, 'order_vars' => $vars, 'order' => $order,
             'template_code' => (string) $tpl['code'],
             'event_key'     => $event . ':' . (int) ($order['id'] ?? 0),
             'actor'         => 'automat',

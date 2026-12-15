@@ -26,7 +26,7 @@ require_once dirname(__DIR__) . '/katalog.php';
 require_once dirname(__DIR__) . '/shop.php';
 require_once dirname(__DIR__) . '/mail.php';
 require_once dirname(__DIR__) . '/agenci.php';
-wsm_config_overlay(['shop_url' => 'https://trooper.test/shop', 'anthropic_api_key' => '']);
+wsm_config_overlay(['design_system' => 'trooper-agents', 'shop_url' => 'https://trooper.test/shop', 'anthropic_api_key' => '']);
 $pdo = wsm_bootstrap();
 
 wsm_ai_pret($pdo);

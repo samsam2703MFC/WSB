@@ -40,7 +40,7 @@ ok('modèles semés', count($tpls) >= 12, count($tpls));
 
 $langs = array_unique(array_map(fn($t) => $t['lang'], $tpls));
 sort($langs);
-ok('trois langues livrées', $langs === ['en', 'pl', 'uk'], $langs);
+ok('six langues livrées', $langs === ['de', 'en', 'fr', 'nl', 'pl', 'uk'], $langs);
 
 foreach (array_keys(WSM_MAIL_EVENTS) as $ev) {
     $t = wsm_mail_template_for_event($pdo, $ev, 'pl');
