@@ -732,7 +732,7 @@ if ($page === '') {
     <?php // UN SEUL h1 : celui du premier slajd. Les suivants portent un h2 de
           // même allure, un titre par slajd, mais une seule page.
           // Sans JavaScript, seul le premier se montre (les autres sont
-          // `hidden`) ; shop.js les révèle et les fait tourner. ?>
+          // `hidden`) ; slajdy.js les révèle et les fait tourner. ?>
     <div class="slajdy" data-slajdy data-auto="<?= $slUst['auto'] && $ile > 1 ? '1' : '0' ?>" data-co="<?= (int) $slUst['co'] * 1000 ?>"
          aria-roledescription="carousel" aria-label="<?= e($S['home.title'] ?? '') ?>">
       <div class="slajdy-tor">
@@ -743,7 +743,7 @@ if ($page === '') {
         <div class="slajd<?= $i === 0 ? ' is-on' : '' ?><?= $maTekst ? '' : ' slajd--obraz' ?><?= $sl['image'] === '' ? ' slajd--bez-zdjecia' : '' ?>"
              role="group" aria-roledescription="slide" aria-label="<?= e($nr) ?>" data-slajd<?= $i > 0 ? ' hidden' : '' ?>>
           <?php if ($sl['image'] !== ''): ?>
-          <img class="slajd-foto" src="<?= e(media_src($sl['image'])) ?>" alt=""<?= $i === 0 ? ' fetchpriority="high"' : ' loading="lazy"' ?> decoding="async">
+          <img class="slajd-foto" src="<?= e(media_src($sl['image'])) ?>" alt=""<?= $i === 0 ? ' fetchpriority="high"' : ($i === 1 && $slUst['auto'] ? ' loading="eager"' : ' loading="lazy"') ?> decoding="async">
           <?php endif; ?>
           <?php if ($maTekst): ?>
           <div class="wrap hero-in">
@@ -775,6 +775,9 @@ if ($page === '') {
       </div>
       <?php endif; ?>
     </div>
+    <?php if ($ile > 1): ?>
+    <script src="<?= e(asset('slajdy.js')) ?>" async></script>
+    <?php endif; ?>
     <?php else: ?>
     <div class="wrap hero-in">
       <p class="eyebrow"><?= e($S['home.eyebrow'] ?? '') ?></p>

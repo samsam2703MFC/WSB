@@ -2716,7 +2716,7 @@ jobs:
             && grep -q 'function ilustracja_dostawy' "$SHOP/znaki.php" && grep -q 'function ikona_prezentu' "$SHOP/znaki.php" \
             && grep -q 'function stan_progu' "$SHOP/lib.php" && grep -q 'function slajd_href' "$SHOP/lib.php" \
             && grep -q 'wsm_slajdy_ensure' "$DIR_BO/api/db.php" && grep -q 'data-koszyk-form' "$SHOP/shop.js" \
-            && grep -q "querySelectorAll('\[data-slajdy\]')" "$SHOP/shop.js" \
+            && grep -q "querySelectorAll('\[data-slajdy\]')" "$SHOP/slajdy.js" \
             && grep -q '\.kup-pasek' "$SHOP/shop.css" && grep -q '\.torba-glowa' "$SHOP/shop.css" && grep -q '\.slajdy.is-zywe' "$SHOP/shop.css" \
             && echo "  slajdy, progi, koszyk, rysunki przewoznikow: obecne" \
             || { echo "  ^ NOT OK : pliki makiet niekompletne"; fail=1; }

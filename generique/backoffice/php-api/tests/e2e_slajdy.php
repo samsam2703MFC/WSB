@@ -175,18 +175,24 @@ else {
     ok('les suivants restent cachés sans JavaScript', (bool) preg_match('#data-slajd hidden>#', $h));
     ok('la programmée n\'est pas dans la page', !str_contains($h, "Za rok $sfx"));
     ok('le réglage arrive dans la page : auto, 4 s', str_contains($h, 'data-auto="1" data-co="4000"'));
+    ok('le script autonome arrive après les commandes et avant shop.js',
+       (bool) preg_match('#data-slajdy-nav.*<script src="[^"]*/slajdy\.js[^"]*" async></script>.*<script src="[^"]*/shop\.js#s', $h));
+    ok('la deuxième photo est chargée dès le départ en mode automatique',
+       (bool) preg_match('#data-slajd hidden>\s*<img class="slajd-foto" [^>]*loading="eager"#', $h));
     ok('les points, les flèches et la pause (cachés jusqu\'au script)', str_contains($h, 'data-slajdy-nav hidden') && substr_count($h, 'data-slajdy-idz=') >= 2
        && str_contains($h, 'data-slajdy-pauza') && str_contains($h, 'aria-label="Następny slajd"'));
     wsm_slajdy_ustawienia_zapisz($pdo, false, 4, 'test');
     $h2 = (string) $get('/?lang=pl&t=' . microtime(true));
     ok('arrêté dans la console : data-auto="0", pas de bouton pause', str_contains($h2, 'data-auto="0"') && !str_contains($h2, 'data-slajdy-pauza'));
+    ok('en mode manuel les autres photos restent différées', !str_contains($h2, 'loading="eager"') && str_contains($h2, 'loading="lazy"'));
     // Aucun slajd en ligne : le haut de page d'origine.
     $pdo->exec("UPDATE wsm_slides SET active = 0");
     $h3 = (string) $get('/?lang=pl&t=' . microtime(true));
+    ok('sans carrousel, pas de script supplémentaire', !str_contains($h3, 'slajdy.js'));
     $tytul = (string) $pdo->query("SELECT v FROM wsm_shop_i18n WHERE k = 'home.title' AND lang = 'pl'")->fetchColumn();
     ok('sans slajd en ligne : le haut de page d\'origine et son h1 (Treści)', !str_contains($h3, 'hero--slajdy') && (bool) preg_match('#<section class="hero hero--(art|foto)"#', $h3)
        && str_contains($h3, '<h1>' . htmlspecialchars($tytul) . '</h1>'));
-    ok('la photo et les styles sont servis', str_contains($lire('generique/shop/shop.css'), '.slajdy.is-zywe .slajd.is-on') && str_contains($lire('generique/shop/shop.js'), "querySelectorAll('[data-slajdy]')"));
+    ok('la photo et les styles sont servis', str_contains($lire('generique/shop/shop.css'), '.slajdy.is-zywe .slajd.is-on') && str_contains($lire('generique/shop/slajdy.js'), "querySelectorAll('[data-slajdy]')"));
 }
 
 // ---- 7. La console et la médiathèque --------------------------------------------------
