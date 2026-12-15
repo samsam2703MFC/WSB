@@ -407,7 +407,8 @@ function wsm_mail_headers(array $mail): array {
     $name = (string) $c['from_name'];
     $h = [];
     $h['From'] = $name !== '' ? wsm_mail_encode($name) . ' <' . $from . '>' : $from;
-    if (filter_var((string) $c['reply_to'], FILTER_VALIDATE_EMAIL)) $h['Reply-To'] = (string) $c['reply_to'];
+    $reply = (string) ($mail['reply_to'] ?? $c['reply_to']);
+    if (filter_var($reply, FILTER_VALIDATE_EMAIL)) $h['Reply-To'] = $reply;
     if (filter_var((string) $c['bcc'], FILTER_VALIDATE_EMAIL)) $h['Bcc'] = (string) $c['bcc'];
     // LA DÉSINSCRIPTION EN UN CLIC (RFC 8058). Gmail et Yahoo l'exigent des
     // envois groupés : sans elle, la newsletter part en indésirables, et la
@@ -605,10 +606,17 @@ function wsm_mail_send(PDO $pdo, int $id): array {
     if (str_contains((string) ($m['html'] ?? ''), 'src="cid:szoko-footer"')) {
         $images = array_merge($images, wsm_szoko_images());
     }
+    // Retrouver l'expéditeur même lors d'un renvoi depuis Poczta.
+    $reply = null;
+    if (preg_match('/^formularz-sklep:([0-9]+)$/D', (string) ($m['event_key'] ?? ''), $match)) {
+        $st = $pdo->prepare("SELECT email FROM wsm_messages WHERE id = ? AND direction = 'wejscie'");
+        $st->execute([$match[1]]);
+        $reply = $st->fetchColumn() ?: null;
+    }
     [$ok, $err] = (wsm_mail_transport())([
         'to' => (string) $m['email'], 'subject' => (string) $m['subject'], 'body' => (string) $m['body'],
         'html' => (string) ($m['html'] ?? ''), 'unsub_url' => (string) ($m['unsub_url'] ?? ''),
-        'images' => $images,
+        'images' => $images, 'reply_to' => $reply,
     ]);
     wsm_mail_mark($pdo, $id, $ok ? 'wyslana' : 'blad', $ok ? '' : $err);
     return [$ok, $err];
