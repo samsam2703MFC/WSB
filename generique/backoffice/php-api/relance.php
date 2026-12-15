@@ -217,6 +217,7 @@ function wsm_relance_run(PDO $pdo, string $actor = 'automat', int $limit = 200):
             'direction'     => 'wyjscie',
             'subject'       => wsm_mail_render((string) $tpl['subject'], $vars),
             'body'          => wsm_mail_render((string) $tpl['body'], $vars),
+            'order_template' => $tpl, 'order_vars' => $vars, 'order' => $o,
             'template_code' => (string) $tpl['code'],
             'event_key'     => $cle,
             'actor'         => $actor ?: 'automat',
