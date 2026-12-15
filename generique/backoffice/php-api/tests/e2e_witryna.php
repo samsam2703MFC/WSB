@@ -73,12 +73,15 @@ foreach (['generique/shop/content_seed.json', 'generique/landing/content_seed.js
     $doc = json_decode($lire($f), true);
     $txt = json_encode($doc['strings'] ?? [], JSON_UNESCAPED_UNICODE);
     ok("$f : plus un ancien nom dans les textes", str_contains($txt, 'Szoko Shop')
-       && !str_contains($txt, 'Market Levano') && !str_contains($txt, 'Mister Szoko'));     // pro@misterszoko.com est revenue exprès
+       && !str_contains($txt, 'Market Levano') && !str_contains($txt, 'Mister Szoko'));
+    foreach ($doc['strings'] as $lang => $strings) {
+        ok("$f ($lang) : adresse de contact", ($strings['footer.email'] ?? '') === 'kontakt@szoko.shop');
+    }
 }
 $seedDoc = json_decode($lire('generique/shop/content_seed.json'), true);
 $seed = $seedDoc['strings'];
 ok('la marque, dans les trois langues', ($seed['pl']['brand'] ?? '') === 'Szoko Shop' && ($seed['uk']['brand'] ?? '') === 'Szoko Shop' && ($seed['en']['brand'] ?? '') === 'Szoko Shop');
-ok('l\'adresse d\'origine et le téléphone avec +48', ($seed['pl']['footer.email'] ?? '') === 'pro@misterszoko.com' && ($seed['pl']['footer.phone'] ?? '') === '+48 660 884 677');
+ok('l\'adresse de contact et le téléphone avec +48', ($seed['pl']['footer.email'] ?? '') === 'kontakt@szoko.shop' && ($seed['pl']['footer.phone'] ?? '') === '+48 660 884 677');
 ok('… et plus un MarketLevano@gmail.com nulle part dans les fichiers', !str_contains(strtolower($lire('generique/shop/content_seed.json') . $lire('generique/landing/content_seed.json')), 'marketlevano@gmail.com'));
 $neufs = ['info.darmowa', 'home.contact.title', 'metody.ship', 'metody.pay', 'metoda.blik', 'product.props', 'product.nutrition', 'nutri.energy', 'nutri.salt', 'product.category'];
 ok('les nouveaux libellés existent en pl, uk et en', !array_filter($neufs, fn($k) => empty($seed['pl'][$k]) || empty($seed['uk'][$k]) || empty($seed['en'][$k])));
@@ -162,13 +165,18 @@ $scenario = function (string $voie, callable $jouer) use ($copie, $jeter, $un, $
     $c->exec("UPDATE wsm_shop_i18n SET v = 'InPost w całej Polsce. Darmowa dostawa od 200 zł.' WHERE lang = 'pl' AND k = 'promise.2.d'");
     $c->exec("UPDATE wsm_shop_i18n SET v = 'Free delivery, our way' WHERE lang = 'en' AND k = 'promise.2.d'");      // retouchée
     $c->exec("UPDATE wsm_shop_i18n SET v = 'Zamówienia złożone do 13:00 pakujemy tego samego dnia.' WHERE lang = 'pl' AND k = 'promise.1.d'");
+    $c->exec("UPDATE wsm_landing_i18n SET v = 'pro@misterszoko.com' WHERE k = 'footer.email' AND lang = 'pl'");
+    $c->exec("UPDATE wsm_shop_i18n SET v = 'autre@example.org' WHERE k = 'footer.email' AND lang = 'en'");
     $jouer($c);
+    ok("$voie : accueil migré, adresse personnalisée conservée",
+        $un($c, "SELECT v FROM wsm_landing_i18n WHERE k = 'footer.email' AND lang = 'pl'") === 'kontakt@szoko.shop'
+        && $un($c, "SELECT v FROM wsm_shop_i18n WHERE k = 'footer.email' AND lang = 'en'") === 'autre@example.org');
     $v = fn(string $l, string $k) => $un($c, "SELECT v FROM wsm_shop_i18n WHERE lang = ? AND k = ?", [$l, $k]);
     $seuil = fn(string $id) => (int) $un($c, "SELECT free_from FROM wsm_shipping_methods WHERE id = ?", [$id]);
     ok("$voie : l'ancien nom et l'ancienne adresse changent, le reste de la phrase reste",
-       $v('pl', "test.witryna.$sfx") === 'Napisz do Szoko Shop: pro@misterszoko.com, dziękujemy', $v('pl', "test.witryna.$sfx"));
-    ok("$voie : MarketLevano@gmail.com redevient pro@misterszoko.com, quelle que soit la casse",
-       $v('uk', "test.witryna.$sfx") === 'Пишіть: pro@misterszoko.com або pro@misterszoko.com', $v('uk', "test.witryna.$sfx"));
+       $v('pl', "test.witryna.$sfx") === 'Napisz do Szoko Shop: kontakt@szoko.shop, dziękujemy', $v('pl', "test.witryna.$sfx"));
+    ok("$voie : MarketLevano@gmail.com devient kontakt@szoko.shop, quelle que soit la casse",
+       $v('uk', "test.witryna.$sfx") === 'Пишіть: kontakt@szoko.shop або kontakt@szoko.shop', $v('uk', "test.witryna.$sfx"));
     ok("$voie : le numéro livré prend le +48", $v('pl', 'footer.phone') === '+48 660 884 677' && $v('en', 'footer.phone') === '+48 660 884 677', $v('pl', 'footer.phone'));
     ok("$voie : … les deux anciens noms, jusque dans les messages aux clients", $v('en', "test.witryna.$sfx") === 'Szoko Shop, since 2019'
        // Deux lectures, pas « subject || body » : sous MySQL, || est un OU logique.

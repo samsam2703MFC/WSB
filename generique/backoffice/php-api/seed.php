@@ -688,6 +688,15 @@ function wsm_content_jednorazowe(): array {
     }
     $ops['migracja.2026_10_email_pro'] = $m;
 
+    // Nouveau marqueur pour les boutiques qui ont déjà joué la migration d'octobre.
+    // Ne toucher ni aux coordonnées personnalisées, ni aux messages déjà envoyés.
+    $contact = [];
+    foreach ([['wsm_shop_i18n', 'v'], ['wsm_landing_i18n', 'v'], ['wsm_mail_templates', 'subject'], ['wsm_mail_templates', 'body']] as [$t, $c]) {
+        $contact[] = ["UPDATE $t SET $c = REPLACE($c, ?, ?) WHERE $c LIKE ?",
+                      ['pro@misterszoko.com', 'kontakt@szoko.shop', '%pro@misterszoko.com%']];
+    }
+    $ops['migracja.2026_12_szoko_kontakt'] = $contact;
+
     // LE NOUVEAU HAUT DE PAGE (maquette de l'équipe, fin octobre 2026) :
     // « Pewne składniki. Udane wypieki. » et le boulanger au pétrin. Le texte
     // est REMPLACÉ quel qu'il soit : l'équipe a demandé ces mots-là, 1:1, et
