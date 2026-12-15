@@ -85,8 +85,7 @@ ok('l\'adresse publique garde jusqu\'à 80 caractères', strlen($slL) <= WSM_PRO
 $catL = (int) $pdo->query("SELECT id FROM wsm_categories ORDER BY id LIMIT 1")->fetchColumn();
 $okL = true;
 try {
-    $pdo->prepare("INSERT INTO wsm_products (id, category_id, nom, slug, statut, active, shop_visible, sort_order) VALUES (?,?,?,?,'Szkic',1,0,999)")
-        ->execute([$idL, $catL, $long, $slL]);
+    wsm_product_insert_draft($pdo, $idL, $catL, $long, $slL, 'towar');
     foreach (['name', 'subtitle', 'desc', 'prop.12.k'] as $suf) {
         $pdo->prepare("INSERT INTO wsm_shop_i18n (lang, k, v) VALUES ('pl', ?, '')")->execute(['product.' . $idL . '.' . $suf]);
     }
@@ -95,10 +94,16 @@ ok('… et le produit se crée vraiment, clés de texte comprises', $okL === tru
 $pdo->prepare("DELETE FROM wsm_shop_i18n WHERE k LIKE ?")->execute(['product.' . $idL . '.%']);
 $pdo->prepare("DELETE FROM wsm_products WHERE id = ?")->execute([$idL]);
 $doublons = [];
-for ($i = 0; $i < 3; $i++) {
+$position = (int) $pdo->query('SELECT COALESCE(MAX(sort_order), 0) FROM wsm_products')->fetchColumn();
+$readDraft = $pdo->prepare('SELECT sort_order, rodzaj FROM wsm_products WHERE id = ?');
+foreach (['towar', 'usluga', 'subskrypcja'] as $type) {
     $d = wsm_slug_libre($pdo, wsm_slugify($long, 'produkt'), 'id');
-    $pdo->prepare("INSERT INTO wsm_products (id, category_id, nom, slug, statut, active, shop_visible, sort_order) VALUES (?,?,?,?,'Szkic',1,0,999)")
-        ->execute([$d, $catL, $long, $d]);
+    wsm_product_insert_draft($pdo, $d, $catL, $long, $d, $type);
+    $readDraft->execute([$d]);
+    $draft = $readDraft->fetch(PDO::FETCH_ASSOC);
+    $position++;
+    ok("brouillon $type : type et position enregistrés dans les bonnes colonnes",
+       $draft && $draft['rodzaj'] === $type && (int) $draft['sort_order'] === $position, $draft);
     $doublons[] = $d;
 }
 ok('trois produits du même nom : trois clés distinctes, toutes dans la colonne', count(array_unique($doublons)) === 3 && max(array_map('strlen', $doublons)) <= WSM_PRODUCT_ID_MAX, $doublons);
@@ -117,9 +122,7 @@ ok('il existe au moins une catégorie active', $cat > 0, $cat);
 
 $nom = 'Test E2E ' . bin2hex(random_bytes(3));
 $id  = wsm_slug_libre($pdo, wsm_slugify($nom, 'produkt'), 'id');
-$pdo->prepare("INSERT INTO wsm_products (id, category_id, nom, slug, prix, statut, active, shop_visible, sort_order)
-               VALUES (?,?,?,?,?,?,1,0,999)")
-    ->execute([$id, $cat, $nom, $id, 0, 'Szkic']);
+wsm_product_insert_draft($pdo, $id, $cat, $nom, $id, 'towar');
 foreach (['name' => $nom, 'subtitle' => '', 'desc' => ''] as $suf => $v) {
     $pdo->prepare("INSERT INTO wsm_shop_i18n (lang, k, v) VALUES ('pl',?,?)")
         ->execute(['product.' . $id . '.' . $suf, $v]);

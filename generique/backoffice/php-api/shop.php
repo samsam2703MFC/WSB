@@ -1325,6 +1325,18 @@ function wsm_slug_libre(PDO $pdo, string $base, string $colonne, string $saufId 
     return wsm_slug_coupe($base, $max - 9) . '-' . bin2hex(random_bytes(4));
 }
 
+/** Crée le brouillon en fin de catalogue avant la validation des autres champs. */
+function wsm_product_insert_draft(PDO $pdo, string $id, int $categoryId, string $name, string $slug, string $rodzaj): void {
+    $position = (int) $pdo->query("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM wsm_products")->fetchColumn();
+    $pdo->prepare("INSERT INTO wsm_products
+        (id, category_id, nom, slug, statut, active, shop_visible, sort_order, rodzaj)
+        VALUES (:id, :category_id, :nom, :slug, 'Szkic', 1, 0, :sort_order, :rodzaj)")
+        ->execute([
+            'id' => $id, 'category_id' => $categoryId, 'nom' => $name, 'slug' => $slug,
+            'sort_order' => $position, 'rodzaj' => wsm_rodzaj($rodzaj),
+        ]);
+}
+
 function wsm_validate_product_shop(PDO $pdo, array $in, string $id): array {
     require_once __DIR__ . '/media.php';
     $e = []; $out = [];

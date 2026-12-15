@@ -979,6 +979,8 @@ h3 { font-weight: var(--weight-bold); }
 .slajdy.is-zywe .slajd { visibility: hidden; opacity: 0; transition: opacity .8s ease, visibility 0s linear .8s; }
 .slajdy.is-zywe .slajd.is-on { visibility: visible; opacity: 1; transition: opacity .8s ease; }
 .slajd .hero-in { order: 1; width: 100%; }
+/* Répartir le vide autour du texte pour aligner les photos au bas de la grille. */
+.slajd:not(.slajd--bez-zdjecia) .hero-in { margin-block: auto; }
 .slajd-foto { order: 2; display: block; width: min(1240px, calc(100% - 44px)); max-width: none;
   height: clamp(260px, 38vw, 540px); margin: clamp(28px, 4vw, 48px) auto 0; border-radius: 28px;
   object-fit: cover; object-position: center; background: var(--paper-soft); }
