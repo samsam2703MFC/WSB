@@ -149,7 +149,7 @@ if (!$form && $tryb !== 'edycja'):
     <label class="field"><span>Wstęp (nad formularzem)</span><textarea name="wstep" rows="3"<?= $dis ?>><?= h((string) $v['wstep']) ?></textarea></label>
     <div class="grid2">
       <label class="field"><span>Podziękowanie po wysłaniu</span><input type="text" name="podziekowanie" maxlength="500" value="<?= h((string) $v['podziekowanie']) ?>"<?= $dis ?>></label>
-      <label class="field"><span>Powiadomienie o nowym zgłoszeniu na adres (opcjonalnie)</span><input type="email" name="powiadom" maxlength="200" value="<?= h((string) $v['powiadom']) ?>" placeholder="pro@misterszoko.com"<?= $dis ?>></label>
+      <label class="field"><span>Powiadomienie o nowym zgłoszeniu na adres (opcjonalnie)</span><input type="email" name="powiadom" maxlength="200" value="<?= h((string) $v['powiadom']) ?>" placeholder="kontakt@szoko.shop"<?= $dis ?>></label>
     </div>
     <label class="chk" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" name="newsletter" value="1"<?= !empty($v['newsletter']) ? ' checked' : '' ?><?= $dis ?>> Pokaż zgodę na newsletter (niezaznaczoną, klient sam decyduje)</label>
     <label class="chk" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" name="aktywny" value="1"<?= !empty($v['aktywny']) ? ' checked' : '' ?><?= $dis ?>> <b>Aktywny</b>, widoczny na stronie i w mapie witryny</label>
