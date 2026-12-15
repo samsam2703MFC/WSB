@@ -7,7 +7,7 @@
 //
 //  CINQ RÈGLES, DANS L'ORDRE D'IMPORTANCE :
 //
-//   1. LE MESSAGE VA DANS LA MESSAGERIE, PAS DANS UN MAIL. Un formulaire qui
+//   1. LE MESSAGE EST ENREGISTRÉ AVANT LES DEUX ENVOIS. Un formulaire qui
 //      se contente d'envoyer un e-mail perd tout ce qu'on n'a pas lu tout de
 //      suite : pas de statut, pas de recherche, pas de trace si le SMTP
 //      tombe. Il entre donc dans wsm_messages en `wejscie`, exactement comme
@@ -186,8 +186,40 @@ function wsm_contact_submit(PDO $pdo, array $in, string $lang = 'pl'): array {
     ]);
     if ($id === 0) return [null, ['_db' => 'nie udało się zapisać wiadomości']];
 
+    wsm_contact_notifier_boutique($pdo, $id);
     wsm_contact_accuse($pdo, $mail, $nom, $sujet, $lang, $id);
     return [$id, []];
+}
+
+/**
+ * Une seule boîte pour toutes les langues, choisie par la boutique (Treści).
+ * Le visiteur ne choisit jamais le destinataire de la copie interne.
+ */
+function wsm_contact_notifier_boutique(PDO $pdo, int $refId): void {
+    try {
+        $to = trim((string) $pdo->query("SELECT v FROM wsm_shop_i18n WHERE lang = 'pl' AND k = 'footer.email'")->fetchColumn());
+        if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            error_log("[contact] #$refId : footer.email (pl) absent ou invalide");
+            return;
+        }
+        $st = $pdo->prepare("SELECT email, subject, body FROM wsm_messages WHERE id = ? AND direction = 'wejscie'");
+        $st->execute([$refId]);
+        $source = $st->fetch();
+        if (!$source) return;
+
+        $id = wsm_mail_queue($pdo, [
+            'email'         => $to,
+            'subject'       => 'Nowa wiadomość z formularza kontaktowego: ' . $source['subject'],
+            'body'          => $source['subject'] . "\nE-mail: " . $source['email'] . "\n" . $source['body'],
+            'template_code' => 'formularz-sklep',
+            'event_key'     => 'formularz-sklep:' . $refId,
+            'actor'         => 'formularz',
+        ]);
+        if ($id && wsm_mail_enabled()) wsm_mail_send($pdo, $id);
+    } catch (Throwable $e) {
+        // Le message reste dans Poczta et le visiteur reçoit toujours son accusé.
+        error_log("[contact] #$refId : échec de la notification boutique");
+    }
 }
 
 /**
