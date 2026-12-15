@@ -152,12 +152,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 $newSlug = wsm_slug_libre($pdo,
                     wsm_slugify($newSlug !== '' ? $newSlug : $nazwa, $newId), 'slug', $newId);
                 try {
-                    $pdo->prepare("INSERT INTO wsm_products
-                            (id, category_id, nom, slug, statut, active, shop_visible, sort_order, rodzaj)
-                            VALUES (?,?,?,?,?,1,0,?,?)")
-                        ->execute([$newId, $kat, $nazwa, $newSlug, 'Szkic',
-                                   wsm_rodzaj((string) ($_POST['rodzaj'] ?? 'towar')),
-                                   (int) $pdo->query("SELECT COALESCE(MAX(sort_order),0)+1 FROM wsm_products")->fetchColumn()]);
+                    wsm_product_insert_draft($pdo, $newId, $kat, $nazwa, $newSlug, (string) ($_POST['rodzaj'] ?? 'towar'));
                     // Les trois textes naissent avec lui : wsm_cms_save()
                     // refuse une cle absente, donc sans ces lignes la
                     // description saisie sur la fiche partirait en silence.
