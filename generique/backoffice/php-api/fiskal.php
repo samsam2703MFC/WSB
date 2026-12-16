@@ -110,12 +110,13 @@ function wsm_fiskal_webhook_url(): string {
 function wsm_fiskal_http(string $method, string $path, array $query = [], ?array $body = null): array {
     $c = wsm_fiskal_cfg();
     $url = 'https://' . $c['host'] . $path . ($query ? '?' . http_build_query($query) : '');
+    $pdf = str_ends_with($path, '.pdf');
     $ch = curl_init($url);
     curl_setopt_array($ch, [
         CURLOPT_CUSTOMREQUEST  => $method,
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $c['api_token'],
-                                   'Accept: application/json', 'Content-Type: application/json'],
+                                   $pdf ? 'Accept: application/pdf' : 'Accept: application/json', 'Content-Type: application/json'],
         // Court : la console attend la réponse, et une imprimante éteinte ne
         // rallonge pas l'appel, Fakturownia met la demande en file.
         CURLOPT_TIMEOUT        => 15,
@@ -124,7 +125,7 @@ function wsm_fiskal_http(string $method, string $path, array $query = [], ?array
     $raw  = curl_exec($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
-    return [$code, json_decode((string) $raw, true)];
+    return [$code, $pdf ? (string) $raw : json_decode((string) $raw, true)];
 }
 
 /** Le transport, remplaçable, comme Stripe, InPost et le KSeF. */
@@ -484,7 +485,20 @@ function wsm_fiskal_webhook(PDO $pdo, string $raw): array {
     // 200 aussi pour ce qui ne nous concerne pas : les factures saisies à la
     // main chez Fakturownia déclenchent le même webhook, et 25 échecs de
     // suite le feraient désactiver.
-    if (!$inv) return [200, ['ok' => true, 'ignored' => 'nie nasz paragon']];
+    if (!$inv) {
+        $q = $pdo->prepare("SELECT * FROM wsm_invoices WHERE vat_id=? AND vat_host=? AND kind='faktura' LIMIT 1");
+        $q->execute([$fid, wsm_fiskal_cfg()['host']]);
+        $vat = $q->fetch();
+        if (!$vat) return [200, ['ok' => true, 'ignored' => 'nie nasz paragon']];
+        // Ne pas se fier au statut fourni par le webhook.
+        [$code, $current] = wsm_fiskal_call('GET', '/invoices/' . $fid . '.json');
+        if ($code !== 200 || !is_array($current)) return [503, ['error' => 'brak odpowiedzi Fakturowni']];
+        if (($current['number'] ?? '') === $vat['number'] && ($current['status'] ?? '') === 'paid'
+            && (string) ($current['id'] ?? '') === $fid && ($current['kind'] ?? '') === 'vat') {
+            $pdo->prepare("UPDATE wsm_invoices SET paid=1 WHERE id=?")->execute([$vat['id']]);
+        }
+        return [200, ['ok' => true]];
+    }
     return [200, ['ok' => true, 'status' => wsm_fiskal_sprawdz($pdo, $inv)]];
 }
 

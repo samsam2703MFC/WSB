@@ -189,6 +189,22 @@ $apres = (string) $pdo->query("SELECT val FROM wsm_settings WHERE cle = 'hero_im
 ok('la case « Usuń » retire l\'image', wsm_setting_blank($apres), $apres);
 $pdo->prepare("DELETE FROM wsm_settings WHERE cle = ?")->execute(['hero_image']);
 
+// SQLite ne fait pas respecter la limite VARCHAR(200) de MariaDB.
+$keys = array_keys(wsm_settings_fields());
+foreach ([false, true] as $rejected) {
+    $last = (int) $pdo->query("SELECT MAX(id) FROM wsm_audit")->fetchColumn();
+    wsm_settings_audit($pdo, 'test', $keys, $rejected);
+    $lines = $pdo->query("SELECT entity FROM wsm_audit WHERE id > $last ORDER BY id")->fetchAll(PDO::FETCH_COLUMN);
+    $prefix = $rejected ? 'odrzucone: ' : '';
+    $restored = [];
+    foreach ($lines as $line) {
+        array_push($restored, ...explode(', ', mb_substr($line, mb_strlen($prefix))));
+    }
+    ok("audit : chaque ligne tient dans entity", count($lines) > 1 && max(array_map('mb_strlen', $lines)) <= 200);
+    ok("audit : toutes les clés et leur statut", $restored === $keys &&
+        !array_filter($lines, fn($line) => !str_starts_with($line, $prefix)));
+}
+
 echo "\n" . str_repeat('-', 60) . "\n";
 echo "  $pass passed, $fail failed\n";
 exit($fail === 0 ? 0 : 1);

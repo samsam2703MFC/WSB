@@ -37,6 +37,8 @@ const WSM_INVOICE_KINDS = ['faktura', 'korekta', 'paragon', 'proforma'];
 /** Format par défaut si personne n'en a réglé : numéro, mois, année. */
 const WSM_INVOICE_FORMAT_DEFAULT = 'xxx/mm/yy';
 
+require_once __DIR__ . '/fakturownia_vat.php';
+
 function wsm_invoice_cfg(): array {
     $c = (array) (wsm_config()['invoice'] ?? []);
     $c += ['seller_name' => '', 'seller_nip' => '', 'seller_address' => '', 'place' => '',
@@ -313,6 +315,23 @@ function wsm_invoice_issue(PDO $pdo, array $order, string $actor = ''): array {
                           ($s['postcode'] ?? '') . ' ' . ($s['city'] ?? '') . ', ' . ($s['country'] ?? ''));
     }
 
+    $remote = null;
+    $orderId = (int) $order['id'];
+    if ($kind === 'faktura' && wsm_vat_enabled() && !wsm_invoice_kasa()) {
+        return wsm_vat_failure($pdo, $orderId, new DomainException('Uzupełnij adres konta i token API.'));
+    }
+    $request = wsm_vat_request($pdo, $orderId);
+    if ($request !== '' || ($kind === 'faktura' && wsm_vat_enabled())) {
+        if ($kind !== 'faktura') return [null, 'Najpierw sprawdź zgłoszenie VAT w Fakturowni.'];
+        try {
+            $remote = wsm_vat_issue($pdo, $order, $c, $buyerName, $date, $due);
+            $date = $remote['issue_date'];
+            $due = $remote['payment_to'] ?: $date;
+        } catch (Throwable $e) {
+            return wsm_vat_failure($pdo, $orderId, $e);
+        }
+    }
+
     $pdo->beginTransaction();
     try {
         // DEUX ÉMISSIONS SIMULTANÉES, UN SEUL DOCUMENT. Le paiement et un clic
@@ -326,12 +345,17 @@ function wsm_invoice_issue(PDO $pdo, array $order, string $actor = ''): array {
             $deja = wsm_invoice_for_order($pdo, (int) $order['id']);
             if ($deja) { $pdo->commit(); return [$deja, null]; }
         }
-        $series = wsm_invoice_series($c['number_format'], $date);
-        $seq    = wsm_invoice_next_seq($pdo, $series, $kind);
-        $number = wsm_invoice_format_number($c['number_format'], $seq, $date);
+        if (!$remote && wsm_vat_request($pdo, $orderId) !== '') {
+            throw new RuntimeException('Faktura oczekuje w Fakturowni.');
+        }
+        $series = $remote ? 'Fakturownia' : wsm_invoice_series($c['number_format'], $date);
+        $seq    = $remote ? $orderId : wsm_invoice_next_seq($pdo, $series, $kind);
+        $number = $remote['number'] ?? wsm_invoice_format_number($c['number_format'], $seq, $date);
         if ($kind === 'paragon') $number = 'PAR/' . $number;
 
         $cols = [
+            'vat_id'         => $remote['id'] ?? '',
+            'vat_host'       => $remote['host'] ?? '',
             'order_id'       => (int) $order['id'],
             'kind'           => $kind,
             'kind_group'     => wsm_invoice_kind_group($kind),
@@ -387,10 +411,12 @@ function wsm_invoice_issue(PDO $pdo, array $order, string $actor = ''): array {
                 (int) $order['shipping_net'], (int) $order['shipping_vat'], (int) $order['shipping_gross']]);
         }
 
+        if ($remote) $pdo->prepare("UPDATE wsm_orders SET vat_error='' WHERE id=?")->execute([$orderId]);
         wsm_order_event($pdo, (int) $order['id'], 'faktura', $number, $actor ?: 'system');
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) $pdo->rollBack();
+        if ($remote) return wsm_vat_failure($pdo, $orderId, new DomainException('Dokument istnieje w Fakturowni (ID ' . $remote['id'] . '), sprawdź zapis lokalny i numerację.'));
         return [null, 'nie udało się wystawić: ' . $e->getMessage()];
     }
 
@@ -402,6 +428,7 @@ function wsm_invoice_issue(PDO $pdo, array $order, string $actor = ''): array {
  * remplacement et référence l'originale, qui reste telle quelle.
  */
 function wsm_invoice_correct(PDO $pdo, array $src, array $in, string $actor = ''): array {
+    if (!empty($src['vat_id'])) return [null, 'Korektę tej faktury wystaw w Fakturowni.'];
     if (($src['kind'] ?? '') === 'korekta') return [null, 'nie koryguje się korekty'];
     $reason = trim((string) ($in['reason'] ?? ''));
     if ($reason === '') return [null, 'przyczyna korekty jest wymagana'];
@@ -473,7 +500,7 @@ function wsm_invoice_by_id(PDO $pdo, int $id): ?array {
 }
 
 function wsm_invoice_for_order(PDO $pdo, int $orderId): ?array {
-    $st = $pdo->prepare("SELECT * FROM wsm_invoices WHERE order_id = ? AND kind <> 'korekta' ORDER BY id LIMIT 1");
+    $st = $pdo->prepare("SELECT * FROM wsm_invoices WHERE order_id = ? AND kind IN ('faktura','paragon') ORDER BY id LIMIT 1");
     $st->execute([$orderId]);
     $inv = $st->fetch();
     return $inv ? wsm_invoice_hydrate($pdo, $inv) : null;
@@ -521,21 +548,21 @@ function wsm_invoice_kpis(PDO $pdo): array {
         'korekty'   => $n("SELECT COUNT(*) FROM wsm_invoices WHERE kind = 'korekta'"),
         'gross'     => $n("SELECT COALESCE(SUM(total_gross), 0) FROM wsm_invoices WHERE kind = 'faktura'"),
         'unpaid'    => $n("SELECT COUNT(*) FROM wsm_invoices WHERE kind = 'faktura' AND paid = 0"),
-        'to_issue'  => $n("SELECT COUNT(*) FROM wsm_orders o WHERE o.payment_status = 'oplacone'
-                             AND NOT EXISTS (SELECT 1 FROM wsm_invoices i WHERE i.order_id = o.id)"),
+        'to_issue'  => $n("SELECT COUNT(*) FROM wsm_orders o WHERE (o.payment_status = 'oplacone' OR o.vat_request <> '' OR o.vat_error <> '')
+                             AND NOT EXISTS (SELECT 1 FROM wsm_invoices i WHERE i.order_id = o.id AND i.kind IN ('faktura','paragon'))"),
     ];
 }
 
 /** Les commandes encaissées qui n'ont pas encore de document. */
 function wsm_invoice_pending_orders(PDO $pdo, int $limit = 50): array {
-    $rows = $pdo->query("SELECT o.id FROM wsm_orders o
-                          WHERE o.payment_status = 'oplacone'
-                            AND NOT EXISTS (SELECT 1 FROM wsm_invoices i WHERE i.order_id = o.id)
+    $rows = $pdo->query("SELECT o.id, o.vat_error FROM wsm_orders o
+                          WHERE (o.payment_status = 'oplacone' OR o.vat_request <> '' OR o.vat_error <> '')
+                            AND NOT EXISTS (SELECT 1 FROM wsm_invoices i WHERE i.order_id = o.id AND i.kind IN ('faktura','paragon'))
                           ORDER BY o.id DESC LIMIT " . max(1, min(200, $limit)))->fetchAll() ?: [];
     $out = [];
     foreach ($rows as $r) {
         $o = wsm_order_by_id($pdo, (int) $r['id']);
-        if ($o) $out[] = $o;
+        if ($o) $out[] = $o + ['vat_error' => $r['vat_error']];
     }
     return $out;
 }
@@ -711,11 +738,15 @@ function wsm_order_document(PDO $pdo, array $order, string $actor = ''): array {
                 'body'          => $est . " do zamówienia " . (string) $order['code'] . ".\n\n"
                                  . ($lien !== '' ? "Dokument: " . $lien . "\n\n" : '')
                                  . "Dziękujemy za zakupy.\n" . wsm_brand_name(),
+                'attachment_invoice_id' => $out['kind'] === 'faktura' ? $doc['id'] : null,
                 'template_code' => 'dokument',
                 'event_key'     => 'dok:' . $doc['number'],
                 'actor'         => $actor !== '' ? $actor : 'system',
             ]);
             $out['mail'] = $id > 0;
+            if ($id && $out['kind'] === 'faktura' && wsm_mail_enabled()) {
+                [$out['mail']] = wsm_mail_send($pdo, $id);
+            }
         } catch (Throwable $e) { /* règle : le colis part quand même */ }
     }
 
@@ -723,7 +754,9 @@ function wsm_order_document(PDO $pdo, array $order, string $actor = ''): array {
     // Un e-paragon N'EST PAS une facture : le déposer au registre national y
     // inscrirait un document qui n'existe pas pour le fisc. wsm_ksef_blockers()
     // le refuse déjà ; on ne l'appelle même pas.
-    if ($out['kind'] === 'faktura' && !$reg['doc_ksef']) {
+    if (!empty($doc['vat_id'])) {
+        $out['ksef'] = 'KSeF po stronie Fakturowni';
+    } elseif ($out['kind'] === 'faktura' && !$reg['doc_ksef']) {
         // Éteint à dessein : la facture existe et attend dans la file du
         // KSeF, où quelqu'un la déposera à la main. Ce n'est pas une panne,
         // et l'écran ne doit pas le présenter comme telle.
@@ -981,7 +1014,9 @@ function wsm_order_preflight(PDO $pdo, array $o): array {
 
     // 5. Le registre national, un e-paragon n'y va pas, et ce n'est pas un
     //    manque : c'est la règle.
-    if ($fak) {
+    if (!empty($doc['vat_id']) || (!$doc && $fak && wsm_vat_enabled())) {
+        $l[] = ['co' => 'KSeF', 'etat' => 'wa', 'val' => 'Sprawdź status w Fakturowni'];
+    } elseif ($fak) {
         $ks = function_exists('wsm_ksef_enabled') && wsm_ksef_enabled();
         if (isset($ksefFait) && $ksefFait !== false) {
             $l[] = ['co' => 'KSeF', 'etat' => 'ok', 'val' => 'w rejestrze: ' . $ksefFait];
@@ -1060,6 +1095,8 @@ function wsm_order_voyants(PDO $pdo, array $o): array {
                       'quoi' => $kasa['val'], 'agir' => (string) ($kasa['agir'] ?? '')];
             }
         }
+    } elseif (!empty($doc['vat_id'])) {
+        $d = ['etat' => 'ok', 'txt' => 'Fakturownia', 'quoi' => 'Faktura ' . $doc['number'] . ', KSeF w Fakturowni', 'agir' => ''];
     } else {
         $ks = trim((string) ($doc['ksef_number'] ?? ''));
         $d = $ks !== ''

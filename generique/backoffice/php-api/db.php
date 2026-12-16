@@ -582,6 +582,8 @@ function wsm_ensure_countries(PDO $pdo): void {
     } catch (Throwable $e) { /* colonne pas encore là : le prochain démarrage la posera */ }
     // La commande retient le pays de livraison et le régime appliqué.
     wsm_ensure_columns($pdo, 'wsm_orders', [
+        'vat_request' => ["VARCHAR(180) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
+        'vat_error' => ["VARCHAR(250) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
         'reverse_charge' => ['TINYINT(1) NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'],
         // QUAND LE COLIS EST PARTI. Sans cette date, on sait qu'une commande
         // est « Wysłane » mais pas si elle l'a été dans le délai promis, et
@@ -663,6 +665,7 @@ function wsm_ensure_mail(PDO $pdo): void {
     // désinscription dans l'en-tête List-Unsubscribe : deux colonnes de plus
     // sur la file, vides pour tous les messages d'avant.
     wsm_ensure_columns($pdo, 'wsm_messages', [
+        'attachment_invoice_id' => ["INT UNSIGNED NULL", "INTEGER NULL"],
         'html'      => ['MEDIUMTEXT NULL', 'TEXT NULL'],
         'unsub_url' => ["VARCHAR(500) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
         'images'    => ['TEXT NULL', 'TEXT NULL'],
@@ -689,6 +692,8 @@ function wsm_ensure_invoices(PDO $pdo): void {
     // Fakturownia, et le lien de l'e-paragon quand l'imprimante l'a émis.
     $txt = fn(int $n) => ["VARCHAR($n) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"];
     wsm_ensure_columns($pdo, 'wsm_invoices', [
+        'vat_host' => ["VARCHAR(120) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
+        'vat_id' => ["VARCHAR(32) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
         'fiskal_status' => $txt(16),
         'fiskal_forma'  => $txt(8),
         'fiskal_id'     => $txt(32),

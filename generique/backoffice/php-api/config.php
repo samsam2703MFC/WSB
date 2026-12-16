@@ -258,6 +258,7 @@ $cfg = [
     //  côté Fakturownia. Le jeton émet des documents fiscaux au nom de la
     //  société : jamais dans ce dépôt, qui est public.
     'fakturownia' => [
+        'vat' => getenv('WSM_FAKTUROWNIA_VAT') ?: 'wsb',
         'domena'        => getenv('WSM_FAKTUROWNIA_DOMENA') ?: '',
         'api_token'     => getenv('WSM_FAKTUROWNIA_TOKEN') ?: '',
         'drukarka'      => getenv('WSM_FAKTUROWNIA_DRUKARKA') ?: '',

@@ -469,6 +469,8 @@ CREATE TABLE IF NOT EXISTS `wsm_shipping_methods` (
 
 -- --- Commandes --------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `wsm_orders` (
+  `vat_request` VARCHAR(180) NOT NULL DEFAULT '',
+  `vat_error` VARCHAR(250) NOT NULL DEFAULT '',
   `id`              INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `code`            VARCHAR(24)  NOT NULL,       -- MS-260730-0001
   `access_token`    VARCHAR(64)  NOT NULL,       -- relire sa commande sans compte
@@ -714,6 +716,7 @@ CREATE TABLE IF NOT EXISTS `wsm_mail_templates` (
 -- base qui garantit qu'une réponse automatique ne part qu'une fois, même si
 -- deux notifications arrivent en même temps.
 CREATE TABLE IF NOT EXISTS `wsm_messages` (
+  `attachment_invoice_id` INT UNSIGNED NULL,
   `id`            INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `order_id`      INT UNSIGNED NULL DEFAULT NULL,
   `email`         VARCHAR(200) NOT NULL DEFAULT '',
@@ -758,6 +761,8 @@ CREATE TABLE IF NOT EXISTS `wsm_settings` (
 -- et (kind_group, series, seq) interdit deux fois le même rang dans la même
 -- série. C'est la base qui tranche entre deux émissions simultanées.
 CREATE TABLE IF NOT EXISTS `wsm_invoices` (
+  `vat_host` VARCHAR(120) NOT NULL DEFAULT '',
+  `vat_id` VARCHAR(32) NOT NULL DEFAULT '',
   `id`             INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `order_id`       INT UNSIGNED NULL DEFAULT NULL,
   `kind`           VARCHAR(10)  NOT NULL DEFAULT 'faktura',   -- faktura | korekta | paragon

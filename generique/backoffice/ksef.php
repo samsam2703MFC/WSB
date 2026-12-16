@@ -28,6 +28,7 @@ $xmlId = (int) ($_GET['xml'] ?? 0);
 if ($xmlId > 0) {
     $inv = wsm_invoice_by_id($pdo, $xmlId);
     if (!$inv) { http_response_code(404); exit('Nie ma takiej faktury.'); }
+    if (!empty($inv['vat_id'])) { http_response_code(409); exit('KSeF obsługuje Fakturownia.'); }
     $xml = wsm_ksef_xml($pdo, $inv);
     header('Content-Type: application/xml; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . wsm_ksef_nazwa_pliku($inv) . '"');

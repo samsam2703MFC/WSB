@@ -366,6 +366,7 @@ function wsm_mail_queue(PDO $pdo, array $m): int {
     }
     // La version HTML et le lien de désinscription (newsletter) : écrits
     // seulement s'ils existent, un message texte reste exactement ce qu'il était.
+    if (!empty($m['attachment_invoice_id'])) $cols['attachment_invoice_id'] = (int) $m['attachment_invoice_id'];
     if (trim((string) ($m['html'] ?? '')) !== '')      $cols['html'] = (string) $m['html'];
     if (trim((string) ($m['unsub_url'] ?? '')) !== '') $cols['unsub_url'] = mb_substr((string) $m['unsub_url'], 0, 500);
     // Images intégrées (cid:) : liste de {cid, chemin, mime}, chemins issus du code serveur.
@@ -419,7 +420,9 @@ function wsm_mail_headers(array $mail): array {
         $h['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
     }
     $h['MIME-Version'] = '1.0';
-    if (trim((string) ($mail['html'] ?? '')) !== '') {
+    if (!empty($mail['pdf'])) {
+        $h['Content-Type'] = 'multipart/mixed; boundary="' . wsm_mail_boundary($mail) . '_mixed"';
+    } elseif (trim((string) ($mail['html'] ?? '')) !== '') {
         $h['Content-Type'] = 'multipart/alternative; boundary="' . wsm_mail_boundary($mail) . '"';
     } else {
         $h['Content-Type'] = 'text/plain; charset=UTF-8';
@@ -473,6 +476,17 @@ function wsm_mail_images_ok(array $mail): array {
  * lisibles, le HTML et ses images sont groupés dans un multipart/related.
  */
 function wsm_mail_body(array $mail): string {
+    if (!empty($mail['pdf'])) {
+        $pdf = $mail['pdf'];
+        unset($mail['pdf']);
+        $b = wsm_mail_boundary($mail) . '_mixed';
+        $headers = wsm_mail_headers($mail);
+        $part = "Content-Type: " . $headers['Content-Type'] . "\r\n";
+        if (isset($headers['Content-Transfer-Encoding'])) $part .= "Content-Transfer-Encoding: 8bit\r\n";
+        return "--$b\r\n" . $part . "\r\n" . wsm_mail_body($mail) . "\r\n"
+             . "--$b\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename=\"faktura.pdf\"\r\n"
+             . "Content-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($pdf)) . "--$b--\r\n";
+    }
     $html = (string) ($mail['html'] ?? '');
     if (trim($html) === '') return (string) $mail['body'];
     $b = wsm_mail_boundary($mail);
@@ -613,11 +627,30 @@ function wsm_mail_send(PDO $pdo, int $id): array {
         $st->execute([$match[1]]);
         $reply = $st->fetchColumn() ?: null;
     }
+    $pdf = null;
+    if (!empty($m['attachment_invoice_id'])) {
+        try {
+            require_once __DIR__ . '/invoice_pdf.php';
+            $inv = wsm_invoice_by_id($pdo, (int) $m['attachment_invoice_id']);
+            if (!$inv || (int) $inv['order_id'] !== (int) $m['order_id'] || $inv['buyer_email'] !== $m['email']) {
+                throw new DomainException('Sprawdź odbiorcę faktury.');
+            }
+            $pdf = wsm_invoice_pdf($inv);
+        } catch (Throwable $e) {
+            $error = $e instanceof DomainException ? $e->getMessage() : 'Błąd załącznika PDF';
+            wsm_mail_mark($pdo, $id, 'blad', $error);
+            return [false, $error];
+        }
+    }
     [$ok, $err] = (wsm_mail_transport())([
+        'pdf' => $pdf,
         'to' => (string) $m['email'], 'subject' => (string) $m['subject'], 'body' => (string) $m['body'],
         'html' => (string) ($m['html'] ?? ''), 'unsub_url' => (string) ($m['unsub_url'] ?? ''),
         'images' => $images, 'reply_to' => $reply,
     ]);
+    if ($ok && $pdf !== null) {
+        $pdo->prepare("UPDATE wsm_invoices SET sent_at = CURRENT_TIMESTAMP WHERE id = ?")->execute([$inv['id']]);
+    }
     wsm_mail_mark($pdo, $id, $ok ? 'wyslana' : 'blad', $ok ? '' : $err);
     return [$ok, $err];
 }
