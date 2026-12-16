@@ -360,6 +360,8 @@ CREATE TABLE IF NOT EXISTS wsm_shipping_methods (
 );
 
 CREATE TABLE IF NOT EXISTS wsm_orders (
+  vat_request TEXT NOT NULL DEFAULT '',
+  vat_error TEXT NOT NULL DEFAULT '',
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   code            TEXT NOT NULL UNIQUE,
   access_token    TEXT NOT NULL,
@@ -551,6 +553,7 @@ CREATE TABLE IF NOT EXISTS wsm_mail_templates (
 );
 
 CREATE TABLE IF NOT EXISTS wsm_messages (
+  attachment_invoice_id INTEGER NULL,
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   order_id      INTEGER NULL REFERENCES wsm_orders(id) ON DELETE SET NULL,
   email         TEXT NOT NULL DEFAULT '',
@@ -580,6 +583,8 @@ CREATE TABLE IF NOT EXISTS wsm_settings (
 
 -- --- Faktury (miroir SQLite) -------------------------------------------------
 CREATE TABLE IF NOT EXISTS wsm_invoices (
+  vat_host TEXT NOT NULL DEFAULT '',
+  vat_id TEXT NOT NULL DEFAULT '',
   id             INTEGER PRIMARY KEY AUTOINCREMENT,
   order_id       INTEGER NULL REFERENCES wsm_orders(id) ON DELETE SET NULL,
   kind           TEXT NOT NULL DEFAULT 'faktura',

@@ -213,6 +213,7 @@ function wsm_ksef_x(string $s): string {
  * manquait aussi le numéro de TVA de l'acheteur.
  */
 function wsm_ksef_blockers(PDO $pdo, array $inv): array {
+    if (!empty($inv['vat_id'])) return ['KSeF obsługuje Fakturownia'];
     $out = [];
     $kind = (string) ($inv['kind'] ?? '');
 
@@ -530,7 +531,7 @@ function wsm_ksef_nazwa_pliku(array $inv): string {
 function wsm_ksef_queue(PDO $pdo, int $limit = 200): array {
     $limit = max(1, min(500, $limit));
     $rows = $pdo->query("SELECT * FROM wsm_invoices
-                          WHERE kind IN ('faktura','korekta') AND ksef_number = ''
+                          WHERE kind IN ('faktura','korekta') AND vat_id = '' AND ksef_number = ''
                             AND ksef_status <> 'odrzucona'
                           ORDER BY id DESC LIMIT $limit")->fetchAll() ?: [];
     $out = [];
@@ -579,7 +580,7 @@ function wsm_ksef_kpis(PDO $pdo, ?array $file = null): array {
 /** Combien de factures sont hors registre EN TOUT, sans limite d'affichage. */
 function wsm_ksef_poza_rejestrem(PDO $pdo): int {
     return (int) $pdo->query("SELECT COUNT(*) FROM wsm_invoices
-                               WHERE kind IN ('faktura','korekta') AND ksef_number = ''
+                               WHERE kind IN ('faktura','korekta') AND vat_id = '' AND ksef_number = ''
                                  AND ksef_status <> 'odrzucona'")->fetchColumn();
 }
 
@@ -673,6 +674,7 @@ function wsm_ksef_run(PDO $pdo, string $actor = '', ?array $file = null): array 
  * @return array{0:?string,1:?string} [numer KSeF, błąd]
  */
 function wsm_ksef_wyslij(PDO $pdo, array $inv, string $actor = ''): array {
+    if (!empty($inv['vat_id'])) return [null, 'KSeF obsługuje Fakturownia'];
     if (!wsm_ksef_enabled()) return [null, 'kanał zamknięty'];
     $c = wsm_ksef_cfg();
 

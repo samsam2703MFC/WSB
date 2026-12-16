@@ -89,16 +89,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 fn($k, $e) => $k . ', ' . $e, array_keys($refus), $refus));
             $flashKind = 'err';
             if ($changed) $flash .= ' · zapisano pozostałe (' . count($changed) . ')';
-            wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Ustawienia integracji',
-                      'odrzucone: ' . implode(', ', array_keys($refus)), 'Sieć');
+            wsm_settings_audit($pdo, (string) ($me['nom'] ?? ''), array_keys($refus), true);
         } elseif ($changed) {
-            // L'audit retient les CLÉS, jamais les valeurs.
-            wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Ustawienia integracji',
-                      implode(', ', $changed), 'Sieć');
             $flash = 'Zapisano: ' . count($changed) . ' ustawień. Odśwież stronę, aby zobaczyć nowy stan integracji.';
         } else {
             $flash = 'Nic nie zmieniono.';
         }
+        if ($changed) wsm_settings_audit($pdo, (string) ($me['nom'] ?? ''), $changed);
         // Redirection : évite qu'un rafraîchissement ne renvoie les secrets.
         header('Location: ustawienia.php?ok=' . rawurlencode($flash), true, 303);
         exit;

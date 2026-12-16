@@ -158,6 +158,8 @@ function wsm_settings_fields(): array {
 
         // La caisse fiscale : Fakturownia + module Paragony.pl + imprimante
         // fiscale online chez la société (fiskal.php).
+        'fakturownia.vat' => ['faktura', 'Wystawianie nowych faktur VAT', ['fakturownia', 'vat'], 'WSM_FAKTUROWNIA_VAT', 'select:wsb|fakturownia',
+            'Fakturownia nadaje numer i udostępnia PDF. Ustaw konto i token w sekcji E-paragon. Skonfiguruj KSeF w Fakturowni, WSB nie wyśle tych faktur do KSeF.'],
         'fakturownia.domena'        => ['paragon', 'Adres konta Fakturowni', ['fakturownia', 'domena'], 'WSM_FAKTUROWNIA_DOMENA', 'text',
                                         'Np. szoko.fakturownia.pl (albo samo „szoko”).'],
         'fakturownia.api_token'     => ['paragon', 'Kod autoryzacyjny API', ['fakturownia', 'api_token'], 'WSM_FAKTUROWNIA_TOKEN', 'secret',
@@ -497,6 +499,21 @@ function wsm_settings_save(PDO $pdo, array $post, string $actor = '', array &$re
         $changed[] = $key;
     }
     return $changed;
+}
+
+/** wsm_audit.entity : 200 caractères. Garder chaque clé entière, jamais sa valeur. */
+function wsm_settings_audit(PDO $pdo, string $actor, array $keys, bool $rejected = false): void {
+    $prefix = $rejected ? 'odrzucone: ' : '';
+    $line = '';
+    foreach ($keys as $key) {
+        $next = $line === '' ? $prefix . $key : $line . ', ' . $key;
+        if (mb_strlen($next) > 200) {
+            wsm_audit($pdo, $actor, 'Ustawienia integracji', $line, 'Sieć');
+            $next = $prefix . $key;
+        }
+        $line = $next;
+    }
+    if ($line !== '') wsm_audit($pdo, $actor, 'Ustawienia integracji', $line, 'Sieć');
 }
 
 // ---------------------------------------------------------------------------

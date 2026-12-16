@@ -102,23 +102,25 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         elseif (!filter_var((string) $inv['buyer_email'], FILTER_VALIDATE_EMAIL)) {
             $flash = 'Ten dokument nie ma adresu odbiorcy.'; $kind = 'err';
         } else {
-            $link = wsm_mail_shop_url();
+            $attach = $inv['kind'] !== 'paragon';
             $id = wsm_mail_queue($pdo, [
                 'order_id' => $inv['order_id'] ?: null,
                 'email'    => (string) $inv['buyer_email'],
                 'direction' => 'wyjscie',
                 'subject'  => ($inv['kind'] === 'paragon' ? 'E-paragon ' : 'Faktura ') . $inv['number'],
-                'body'     => "Dzień dobry,\n\nw załączeniu dane dokumentu " . $inv['number'] . " na kwotę "
-                            . wsm_money((int) $inv['total_gross']) . " zł.\n\nTermin płatności: " . $inv['due_at']
-                            . "\nRachunek: " . $inv['iban'] . "\n\n" . wsm_brand_name(),
+                'body'     => "Dzień dobry,\n\nprzesyłamy " . ($attach ? "w załączniku PDF dokument " : "dane dokumentu ") . $inv['number'] . " na kwotę "
+                            . wsm_money((int) $inv['total_gross']) . ' ' . $inv['currency'] . ".\n\n"
+                            . ($inv['paid'] ? 'Zamówienie zostało opłacone.' : 'Termin płatności: ' . $inv['due_at'] . "\nRachunek: " . $inv['iban'])
+                            . "\n\n" . wsm_brand_name(),
                 'template_code' => 'faktura',
-                'event_key' => 'faktura:' . (int) $inv['id'],
+                'attachment_invoice_id' => $attach ? $inv['id'] : null,
+                'event_key' => ($attach ? 'faktura-pdf:' : 'faktura:') . (int) $inv['id'],
                 'actor'    => (string) ($me['nom'] ?? ''),
             ]);
-            if ($id === 0) { $flash = 'Ten dokument już wysłano.'; $kind = 'err'; }
+            if ($id === 0) { $flash = 'Sprawdź wiadomość w zakładce Poczta. Tam możesz ponowić wysyłkę.'; $kind = 'err'; }
             else {
                 [$ok, $err] = wsm_mail_send($pdo, $id);
-                $pdo->prepare("UPDATE wsm_invoices SET sent_at = CURRENT_TIMESTAMP WHERE id = ?")->execute([(int) $inv['id']]);
+                if ($ok && !$attach) $pdo->prepare("UPDATE wsm_invoices SET sent_at = CURRENT_TIMESTAMP WHERE id = ?")->execute([(int) $inv['id']]);
                 $flash = $ok ? 'Wysłano na ' . $inv['buyer_email'] : ('W kolejce, ' . $err);
                 $kind  = $ok ? 'ok' : 'err';
             }
@@ -145,6 +147,15 @@ $kindLabel = ['faktura' => 'Faktura', 'korekta' => 'Korekta', 'paragon' => 'E-pa
 
 // Vue « document » : la page imprimable, sans le reste de la console.
 if ($detail && isset($_GET['druk'])) {
+    if (!empty($detail['vat_id'])) {
+        try { $pdf = wsm_vat_pdf($detail); }
+        catch (Throwable $e) { http_response_code(502); exit('Nie udało się pobrać faktury z Fakturowni.'); }
+        header('Content-Type: application/pdf');
+        header('Cache-Control: private, no-store');
+        header('Content-Disposition: inline; filename="faktura.pdf"');
+        echo $pdf;
+        exit;
+    }
     include __DIR__ . '/faktura_druk.php';
     exit;
 }
@@ -176,7 +187,8 @@ console_crumbs($detail
 <div class="panel">
   <h2><?= h($kindLabel[$i['kind']] ?? $i['kind']) ?> <?= h($i['number']) ?>
     <?php if ($i['reverse_charge']): ?><span class="tag rc">odwrotne obciążenie</span><?php endif; ?>
-    <?php if ($i['ksef_number'] !== ''): ?><span class="tag ok">KSeF <?= h($i['ksef_number']) ?></span>
+    <?php if (!empty($i['vat_id'])): ?><span class="tag ok">Fakturownia #<?= h($i['vat_id']) ?></span>
+    <?php elseif ($i['ksef_number'] !== ''): ?><span class="tag ok">KSeF <?= h($i['ksef_number']) ?></span>
     <?php elseif ($i['kind'] !== 'paragon'): ?><span class="tag wait">KSeF: nie wysłano</span><?php endif; ?>
     <?php [$kc, $kt] = function_exists('wsm_fiskal_tag') ? wsm_fiskal_tag($i) : ['', ''];
           if ($kt !== ''): ?><span class="tag <?= h($kc) ?>"><?= h($kt) ?></span><?php endif; ?>
@@ -235,7 +247,10 @@ console_crumbs($detail
     ewidencji. Służy do zapłaty z góry, po wpłacie wystawia się właściwy dokument.</p>
   <?php endif; ?>
 
-  <?php if ($isAdmin && $i['kind'] === 'faktura'): ?>
+  <?php if (!empty($i['vat_id'])): ?>
+    <p>Korekty wystawiaj bezpośrednio w Fakturowni. Tam też sprawdzisz status KSeF.
+      <a target="_blank" rel="noopener noreferrer" href="https://<?= h($i['vat_host']) ?>/invoices/<?= (int) $i['vat_id'] ?>">Otwórz dokument w Fakturowni ↗</a></p>
+  <?php elseif ($isAdmin && $i['kind'] === 'faktura'): ?>
   <h3>Korekta</h3>
   <p class="muted small">Faktury nie zmienia się, wystawia się korektę, która wskazuje oryginał.
     Podaj kwotę brutto <b>po korekcie</b> i przyczynę.</p>
@@ -263,6 +278,7 @@ console_crumbs($detail
     <thead><tr><th>Zamówienie</th><th>Nabywca</th><th>NIP</th><th class="num">Brutto</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($pending as $o): ?>
+    <?php if (!empty($o['vat_error'])): ?><tr><td colspan="5" class="warnbox"><?= h($o['code'] . ' · ' . $o['vat_error']) ?></td></tr><?php endif; ?>
     <tr>
       <td data-l="Zamówienie"><a class="code" href="zamowienia.php?id=<?= (int) $o['id'] ?>"><?= h($o['code']) ?></a></td>
       <td data-l="Nabywca"><?= h(trim(($o['company'] ?: $o['first_name'] . ' ' . $o['last_name']))) ?></td>
@@ -272,7 +288,7 @@ console_crumbs($detail
         <?php if ($isAdmin): ?>
         <div class="actions">
           <form method="post">
-      <?= console_csrf_field() ?><button class="primary" type="submit" name="wystaw" value="<?= (int) $o['id'] ?>">Wystaw</button></form>
+      <?= console_csrf_field() ?><button class="primary" type="submit" name="wystaw" value="<?= (int) $o['id'] ?>"><?= !empty($o['vat_error']) ? 'Sprawdź i ponów' : 'Wystaw' ?></button></form>
           <form method="post">
       <?= console_csrf_field() ?><button type="submit" name="proforma_zam" value="<?= (int) $o['id'] ?>">Proforma</button></form>
         </div>
@@ -340,10 +356,10 @@ console_crumbs($detail
       <td data-l="Nabywca"><?= h($r['buyer_name']) ?><?= $r['buyer_nip'] !== '' ? '<br><small class="muted">NIP ' . h($r['buyer_nip']) . '</small>' : '' ?></td>
       <td data-l="Brutto" class="num"><?= h(pln((int) $r['total_gross'])) ?></td>
       <?php [$kc, $kt] = function_exists('wsm_fiskal_tag') ? wsm_fiskal_tag($r) : ['', '']; ?>
-      <td data-l="KSeF / kasa"><?= $r['ksef_number'] !== '' ? '<span class="tag ok">' . h($r['ksef_number']) . '</span>'
+      <td data-l="KSeF / kasa"><?= !empty($r['vat_id']) ? 'Fakturownia' : ($r['ksef_number'] !== '' ? '<span class="tag ok">' . h($r['ksef_number']) . '</span>'
                           : ($r['kind'] === 'paragon'
                               ? ($kt !== '' ? '<span class="tag ' . h($kc) . '">' . h($kt) . '</span>' : '<span class="muted">n/d</span>')
-                              : '<span class="tag wait">nie wysłano</span>') ?></td>
+                              : '<span class="tag wait">nie wysłano</span>')) ?></td>
     </tr>
     <?php endforeach; ?>
     </tbody>
