@@ -42,7 +42,7 @@ if (!preg_match('/^[a-f0-9]{32}$/', $csrf)) {
 }
 
 $statusLabel = ['nowe' => 'Nowe', 'oplacone' => 'Opłacone', 'w_realizacji' => 'W realizacji',
-                'wyslane' => 'Wysłane', 'dostarczone' => 'Dostarczone', 'anulowane' => 'Anulowane'];
+                'czesciowo_wyslane' => 'Częściowo wysłane', 'wyslane' => 'Wysłane', 'dostarczone' => 'Dostarczone', 'anulowane' => 'Anulowane'];
 $payLabel = ['oczekuje' => 'Oczekuje', 'oplacone' => 'Opłacone', 'nieudane' => 'Nieudana',
              'niedostepne' => 'Niedostępna'];
 
@@ -72,6 +72,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         foreach ($ids as $oid) {
             $cmd = $oid > 0 ? wsm_order_by_id($pdo, $oid) : null;
             if (!$cmd) continue;
+            if ($cmd['mixed']) { $refus[] = $cmd['code'] . ' (nadaj osobno w szczegółach)'; continue; }
             $pf = wsm_order_preflight($pdo, $cmd);
             if (!$pf['gotowe']) { $refus[] = $cmd['code'] . ' (' . implode(', ', $pf['blok']) . ')'; continue; }
             $chg = wsm_order_status_set($pdo, $oid, 'wyslane', (string) ($me['nom'] ?? ''));
@@ -151,6 +152,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             // corrige, celui qui n'émettra pas de document au prochain
             // changement de règle.
             $new = (string) $_POST['status'];
+            $frozenParcel = $new === 'wyslane_mrozone';
+            if ($frozenParcel) $new = 'wyslane';
             if (!in_array($new, WSM_ORDER_STATUSES, true)) {
                 $flash = 'Nieznany status.'; $flashKind = 'err';
             } elseif ($new === (string) $order['status']) {
@@ -158,30 +161,36 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             } else {
                 // Le point unique : passer à « wysłane » émet la facture ou
                 // l'e-paragon, l'envoie et le dépose au KSeF.
-                $chg = wsm_order_status_set($pdo, (int) $id, $new, (string) ($me['nom'] ?? ''));
-                wsm_order_event($pdo, $id, 'status', $new, (string) ($me['nom'] ?? ''));
-                $flash = $order['code'] . ' → ' . ($statusLabel[$new] ?? $new);
-                // CE QUI VIENT D'ÊTRE ÉMIS, DIT TOUT DE SUITE. Un document part
-                // au client et au registre national sur ce clic : le passer sous
-                // silence, c'est le découvrir un mois plus tard dans Faktury.
-                if (($chg['note'] ?? '') !== '') $flash .= ' · ' . $chg['note'];
+                $chg = wsm_order_status_set($pdo, (int) $id, $new, (string) ($me['nom'] ?? ''),
+                    $frozenParcel ? 'frozen' : 'regular');
+                if (!$chg['ok']) {
+                    $flash = $chg['note']; $flashKind = 'err';
+                } else {
+                    $new = $chg['status'];
+                    wsm_order_event($pdo, $id, 'status', $new, (string) ($me['nom'] ?? ''));
+                    $flash = $order['code'] . ' → ' . ($statusLabel[$new] ?? $new);
+                    // CE QUI VIENT D'ÊTRE ÉMIS, DIT TOUT DE SUITE. Un document part
+                    // au client et au registre national sur ce clic : le passer sous
+                    // silence, c'est le découvrir un mois plus tard dans Faktury.
+                    if (($chg['note'] ?? '') !== '') $flash .= ' · ' . $chg['note'];
 
-                // Le client apprend le changement s'il y a un modèle pour cet
-                // état ET si l'opérateur ne l'a pas décoché. Un changement de
-                // rangement interne ne mérite pas toujours un e-mail.
-                if (!empty($_POST['powiadom'])) {
-                    $fresh = wsm_order_by_id($pdo, $id) ?: $order;
-                    $mid = wsm_mail_for_status($pdo, $fresh, $new, (string) ($me['nom'] ?? ''));
-                    if ($mid > 0) {
-                        $flash .= ' · powiadomiono ' . $fresh['email'];
-                    } elseif (in_array($new, WSM_MAIL_STATUS_EVENTS, true)) {
-                        // Distinguer « déjà envoyé » de « pas de modèle » évite
-                        // de chercher une panne là où il n'y en a pas.
-                        $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_messages WHERE event_key = ?");
-                        $st->execute(['status:' . $id . ':' . $new]);
-                        $flash .= (int) $st->fetchColumn() > 0
-                            ? ' · maila o tym statusie już wcześniej wysłano'
-                            : ' · bez maila (brak szablonu, adresu lub poczta wyłączona)';
+                    // Le client apprend le changement s'il y a un modèle pour cet
+                    // état ET si l'opérateur ne l'a pas décoché. Un changement de
+                    // rangement interne ne mérite pas toujours un e-mail.
+                    if (!empty($_POST['powiadom'])) {
+                        $fresh = wsm_order_by_id($pdo, $id) ?: $order;
+                        $mid = wsm_mail_for_status($pdo, $fresh, $new, (string) ($me['nom'] ?? ''));
+                        if ($mid > 0) {
+                            $flash .= ' · powiadomiono ' . $fresh['email'];
+                        } elseif (in_array($new, WSM_MAIL_STATUS_EVENTS, true)) {
+                            // Distinguer « déjà envoyé » de « pas de modèle » évite
+                            // de chercher une panne là où il n'y en a pas.
+                            $st = $pdo->prepare("SELECT COUNT(*) FROM wsm_messages WHERE event_key = ?");
+                            $st->execute(['status:' . $id . ':' . $new]);
+                            $flash .= (int) $st->fetchColumn() > 0
+                                ? ' · maila o tym statusie już wcześniej wysłano'
+                                : ' · bez maila (brak szablonu, adresu lub poczta wyłączona)';
+                        }
                     }
                 }
             }
@@ -250,13 +259,13 @@ $KOLEJKI = [
     // onglet de 88 px, et trois lignes de titre au-dessus d'un chiffre, ça ne
     // se lit plus d'un coup d'œil.
     'przygotowanie' => ['Przygotowanie', ['nowe', 'oplacone']],
-    'wysylka'       => ['Do wysłania',      ['w_realizacji']],
+    'wysylka'       => ['Do wysłania',      ['w_realizacji', 'czesciowo_wyslane']],
     // LA FILE QUI RÉPOND À « QU'EST-CE QUI TRAÎNE ». Ce n'est pas un statut :
     // c'est une date dépassée. Elle croise donc les trois états où un colis
     // peut encore partir, payé, en préparation, avec l'échéance promise.
     // Sans elle, trouver les retards demandait de lire 200 lignes une par une,
     // c'est-à-dire de ne jamais les chercher.
-    'termin'        => ['Po terminie',      ['nowe', 'oplacone', 'w_realizacji']],
+    'termin'        => ['Po terminie',      ['nowe', 'oplacone', 'w_realizacji', 'czesciowo_wyslane']],
     'wyslane'       => ['Wysłane',          ['wyslane', 'dostarczone']],
     'wszystkie'     => ['Wszystkie',        []],
 ];
@@ -467,7 +476,9 @@ console_crumbs($detail
         </dd>
         <?php endif; ?>
         <dt>Dostawa</dt><dd><?= h($o['delivery_method']) ?><?= $o['inpost_point'] !== '' ? ' · ' . h($o['inpost_point']) : '' ?>
-          <?php if ($o['delivery_method'] === 'inpost_courier'): ?><br><?= h($o['ship']['street'] . ' ' . $o['ship']['building']) ?>, <?= h($o['ship']['postcode'] . ' ' . $o['ship']['city']) ?><?php endif; ?></dd>
+          <?php if ($o['mixed']): ?><br>❄ <?= h(wsm_ship_opis($pdo, $o['frozen_method'])) ?>
+          <?php if ($o['status'] === 'czesciowo_wyslane'): ?><br>Wysłano: <?= $o['first_sent'] === 'regular' ? 'pozostałe produkty' : 'mrożonki' ?><?php endif; endif; ?>
+          <?php if ($o['frozen_method'] || wsm_ship_kind($pdo, $o['delivery_method']) === 'adres'): ?><br><?= h($o['ship']['street'] . ' ' . $o['ship']['building']) ?>, <?= h($o['ship']['postcode'] . ' ' . $o['ship']['city']) ?><?php endif; ?></dd>
         <dt>Paczka</dt><dd><?= number_format($o['weight_g'] / 1000, 2, ',', ' ') ?> kg · gabaryt <?= h($o['parcel_template'] ?: '-') ?>
           <small class="muted"> (szacunek z wymiarów)</small></dd>
         <?php if (($o['note'] ?? '') !== ''): ?><dt>Uwagi</dt><dd><?= h($o['note']) ?></dd><?php endif; ?>
@@ -476,7 +487,7 @@ console_crumbs($detail
         <table>
           <tr><th>Produkt</th><th class="num">Il.</th><th class="num">Brutto</th></tr>
           <?php foreach ($o['items'] as $l): ?>
-          <tr><td><?= h($l['name']) ?></td><td class="num"><?= (int) $l['qty'] ?></td><td class="num"><?= h(pln($l['line_gross'])) ?></td></tr>
+          <tr><td><?= $l['is_frozen'] ? '❄ ' : '' ?><?= h($l['name']) ?></td><td class="num"><?= (int) $l['qty'] ?></td><td class="num"><?= h(pln($l['line_gross'])) ?></td></tr>
           <?php endforeach; ?>
           <tr><td>Dostawa</td><td class="num"></td><td class="num"><?= h(pln($o['shipping_gross'])) ?></td></tr>
           <tr><td><b>Razem</b> <small class="muted">(netto <?= h(pln($o['total_net'])) ?> + VAT <?= h(pln($o['total_vat'])) ?>)</small></td>
@@ -491,7 +502,12 @@ console_crumbs($detail
         <input type="hidden" name="_t" value="<?= h($csrf) ?>">
         <input type="hidden" name="id" value="<?= (int) $o['id'] ?>">
         <select name="status">
-          <?php foreach (WSM_ORDER_STATUSES as $s): ?>
+          <?php foreach (WSM_ORDER_STATUSES as $s):
+            if ($s === 'czesciowo_wyslane' && $o['status'] !== $s) continue;
+            if ($o['mixed'] && $s === 'wyslane' && !in_array($o['status'], ['wyslane','dostarczone','anulowane'], true)): ?>
+            <?php if ($o['first_sent'] !== 'regular'): ?><option value="wyslane">Nadano pozostałe produkty</option><?php endif; ?>
+            <?php if ($o['first_sent'] !== 'frozen'): ?><option value="wyslane_mrozone">Nadano mrożonki</option><?php endif; ?>
+          <?php continue; endif; ?>
           <option value="<?= h($s) ?>"<?= $s === $o['status'] ? ' selected' : '' ?>><?= h($statusLabel[$s] ?? $s) ?></option>
           <?php endforeach; ?>
         </select>
@@ -515,7 +531,7 @@ console_crumbs($detail
         <input type="hidden" name="_t" value="<?= h($csrf) ?>">
         <input type="hidden" name="id" value="<?= (int) $o['id'] ?>">
         <button class="primary" type="submit" name="ship" value="1"
-          <?= $blockers || $o['payment_status'] !== 'oplacone' ? 'disabled title="' . h($blockers ? 'Brak danych: ' . implode(', ', $blockers) : 'Zamówienie nieopłacone') . '"' : '' ?>>
+          <?= $o['first_sent'] === 'regular' || ($o['frozen_method'] && !$o['mixed']) || $blockers || $o['payment_status'] !== 'oplacone' ? 'disabled title="' . h($blockers ? 'Brak danych: ' . implode(', ', $blockers) : 'Zamówienie nieopłacone') . '"' : '' ?>>
           Utwórz przesyłkę InPost
         </button>
       </form>
@@ -657,7 +673,10 @@ console_crumbs($detail
   // Il sert aux deux vues et aux deux endroits de chaque vue (le geste du
   // jour, en grand ; les autres étapes, repliées). Écrit deux fois, il aurait
   // divergé sur la confirmation, celle qui empêche d'expédier par erreur.
-  $przycisk = function (array $e, array $o, string $extra = '') use ($csrf) { ?>
+  $przycisk = function (array $e, array $o, string $extra = '') use ($csrf) {
+    if ($o['mixed'] && $e['code'] === 'wyslane'): ?>
+      <a href="zamowienia.php?id=<?= (int) $o['id'] ?>">Nadaj osobno →</a>
+    <?php return; endif; ?>
     <button class="etap <?= h($e['etat']) ?><?= $extra !== '' ? ' ' . $extra : '' ?>"
             name="status" value="<?= h($e['code']) ?>"
             <?= $e['pyt'] !== '' ? 'data-pyt="' . h($e['pyt']) . '" onclick="return confirm(this.dataset.pyt)"' : '' ?>
@@ -748,9 +767,9 @@ console_crumbs($detail
       <?php if ($hurtowa && $isAdmin): ?>
       <td data-l="Wyślij" class="zazn">
         <input type="checkbox" name="ids[]" form="hurt" value="<?= (int) $o['id'] ?>"
-               <?= $d['blok'] ? 'disabled' : '' ?>
+               <?= $o['mixed'] || $d['blok'] ? 'disabled' : '' ?>
                aria-label="Wyślij <?= h($o['code']) ?>"
-               title="<?= $d['blok'] ? h(implode(' · ', $d['pf']['blok'])) : 'Zaznacz do wysyłki hurtem' ?>">
+               title="<?= $o['mixed'] ? 'Nadaj osobno w szczegółach' : ($d['blok'] ? h(implode(' · ', $d['pf']['blok'])) : 'Zaznacz do wysyłki hurtem') ?>">
       </td>
       <?php endif; ?>
       <?php // Numéro et date dans UNE colonne : deux données qu'on lit ensemble
@@ -760,7 +779,7 @@ console_crumbs($detail
         <span class="dt"><?= h(substr((string) $o['created_at'], 0, 10)) ?> · <?= h(substr((string) $o['created_at'], 11, 5)) ?></span>
       </td>
       <td data-l="Klient" class="kli"><span class="im"><?= h($o['client']) ?></span><span class="ml"><?= h($o['email']) ?></span></td>
-      <td data-l="Dostawa" class="dost"><?= h(wsm_ship_opis($pdo, (string) $o['delivery_method'])) ?>
+      <td data-l="Dostawa" class="dost"><?= h(wsm_ship_opis($pdo, (string) $o['delivery_method'])) ?><?= $o['mixed'] ? ' + ❄ ' . h(wsm_ship_opis($pdo, $o['frozen_method'])) : '' ?>
         <?= $o['inpost_point'] !== '' ? '<span class="pkt">' . h($o['inpost_point']) . '</span>' : '' ?></td>
       <td data-l="Brutto" class="num kasa2"><span class="kw"><?= h(pln($o['total_gross'])) ?></span>
         <span class="dt"><?= (int) $o['units'] ?> poz.</span></td>
@@ -857,7 +876,7 @@ console_crumbs($detail
           <p class="im"><?= h($o['client']) ?></p>
           <div class="sz">
             <span class="dokchip <?= $d['pf']['kind'] === 'faktura' ? 'f' : 'p' ?>"><?= h(strtoupper($d['pf']['kind'])) ?></span>
-            <?= h(wsm_ship_opis($pdo, (string) $o['delivery_method'])) ?>
+            <?= h(wsm_ship_opis($pdo, (string) $o['delivery_method'])) ?><?= $o['mixed'] ? ' + ❄ ' . h(wsm_ship_opis($pdo, $o['frozen_method'])) : '' ?>
             · <?= (int) $o['units'] ?> poz.
           </div>
           <?php // Le blocage tient en UNE ligne sur la carte, et nomme le trou.

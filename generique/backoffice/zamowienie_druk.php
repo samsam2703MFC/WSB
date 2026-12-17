@@ -93,8 +93,8 @@ $manque = array_filter($o['items'], fn($l) => (int) ($l['backorder'] ?? 0) > 0);
       <p><b><?= h(trim(($o['company'] ?: $o['first_name'] . ' ' . $o['last_name']))) ?></b><br>
          <?= h($o['email']) ?><?= $o['phone'] !== '' ? ' · ' . h($o['phone']) : '' ?><br>
          <?php if (wsm_ship_kind($pdo, (string) $o['delivery_method']) === 'punkt'): ?>
-           Punkt odbioru <b><?= h($o['inpost_point']) ?></b>
-         <?php else: ?>
+           Punkt odbioru <b><?= h($o['inpost_point']) ?></b><br>
+         <?php endif; if ($o['mixed'] || wsm_ship_kind($pdo, $o['delivery_method']) === 'adres'): ?>
            <?= h($o['ship']['street'] . ' ' . $o['ship']['building']) ?><br>
            <?= h($o['ship']['postcode'] . ' ' . $o['ship']['city']) ?>, <?= h($o['ship']['country']) ?>
          <?php endif; ?></p>
@@ -118,7 +118,7 @@ $manque = array_filter($o['items'], fn($l) => (int) ($l['backorder'] ?? 0) > 0);
       <?php foreach ($o['items'] as $l): ?>
       <tr>
         <td class="tick"><span></span></td>
-        <td><?= h((string) $l['name']) ?></td>
+        <td><?= $l['is_frozen'] ? '❄ ' : '' ?><?= h((string) $l['name']) ?></td>
         <td><?= h((string) ($l['sku'] ?? '')) ?: '-' ?></td>
         <td class="num"><?= (int) $l['qty'] ?></td>
         <td class="num"><?= (int) ($l['backorder'] ?? 0) ?: '-' ?></td>
@@ -126,7 +126,7 @@ $manque = array_filter($o['items'], fn($l) => (int) ($l['backorder'] ?? 0) > 0);
       </tr>
       <?php endforeach; ?>
       <tr>
-        <td class="tick"></td><td>Dostawa, <?= h($o['delivery_method']) ?></td><td></td>
+        <td class="tick"></td><td>Dostawa, <?= h($o['delivery_method']) ?><?= $o['mixed'] ? ' + ❄ ' . h($o['frozen_method']) : '' ?></td><td></td>
         <td class="num"></td><td class="num"></td><td class="num"><?= $zl((int) $o['shipping_gross']) ?></td>
       </tr>
     </tbody>
@@ -141,7 +141,7 @@ $manque = array_filter($o['items'], fn($l) => (int) ($l['backorder'] ?? 0) > 0);
     <b>Uwaga, pozycje do wykonania.</b> Część towaru nie była na stanie w chwili zamówienia.
     Klient został o tym powiadomiony mailem. Nie pakuj tego zamówienia jako kompletnego:
     <?php foreach ($manque as $l): ?>
-      <br>· <?= h((string) $l['name']) ?>, brakuje <?= (int) $l['backorder'] ?> szt.
+      <br>· <?= $l['is_frozen'] ? '❄ ' : '' ?><?= h((string) $l['name']) ?>, brakuje <?= (int) $l['backorder'] ?> szt.
     <?php endforeach; ?>
   </div>
   <?php endif; ?>

@@ -256,6 +256,11 @@ function wsm_dpd_waybill(array $res): string {
  * silencieux. La commande est payée, et le colis part à la main en attendant.
  */
 function wsm_dpd_create(PDO $pdo, array $order): array {
+    if (!empty($order['frozen_method']) && (empty($order['mixed']) || $order['first_sent'] === 'regular'
+        || in_array($order['status'], ['wyslane','dostarczone','anulowane'], true))) {
+        return [null, 'Brak przesyłki do automatycznego nadania. Mrożonki nadaj ręcznie.'];
+    }
+    if (!empty($order['mixed'])) $order['weight_g'] -= $order['frozen_weight_g'];
     $blockers = wsm_dpd_blockers($order);
     if ($blockers) return [null, 'brakujace_dane: ' . implode(', ', $blockers)];
 
@@ -303,7 +308,7 @@ function wsm_dpd_create(PDO $pdo, array $order): array {
     // back-office qu'il ne voit pas.
     if (function_exists('wsm_mail_auto')) {
         $fresh = wsm_order_by_id($pdo, (int) $order['id']);
-        if ($fresh) wsm_mail_auto($pdo, 'wysylka', $fresh);
+        if ($fresh && $fresh['status'] === 'wyslane') wsm_mail_auto($pdo, 'wysylka', $fresh);
     }
 
     $st = $pdo->prepare("SELECT * FROM wsm_shipments WHERE order_id = ? ORDER BY id DESC LIMIT 1");

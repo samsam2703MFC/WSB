@@ -179,7 +179,7 @@ if ($sroute !== '') {
             // L'adresse compte : sans elle, un client professionnel verrait le
             // prix public à l'écran et un autre montant sur sa facture. Un prix
             // qui change entre le devis et la caisse fait abandonner le panier.
-            ['country' => (string) ($b['country'] ?? ''), 'vat_eu' => (string) ($b['vat_eu'] ?? ''),
+            ['frozen_method' => $b['frozen_method'] ?? '', 'country' => (string) ($b['country'] ?? ''), 'vat_eu' => (string) ($b['vat_eu'] ?? ''),
              'email' => (string) ($b['email'] ?? ''),
              // Le code de réduction est jugé ICI, pas à la caisse : l'acheteur
              // doit voir ce qu'il enlève AVANT de saisir son adresse. Un code
@@ -737,8 +737,9 @@ if ($method === 'POST') {
                 wsm_fail_fields(['status' => implode('|', WSM_ORDER_STATUSES)]);
             }
             // Le point unique : l'état de « wysłane » émet le document.
-            $chg = wsm_order_status_set($pdo, (int) $id, $new, (string) ($actor['nom'] ?? ''));
-            wsm_order_event($pdo, $id, 'status', $new, $actorName);
+            $chg = wsm_order_status_set($pdo, (int) $id, $new, (string) ($actor['nom'] ?? ''), (string) ($body['parcel'] ?? 'regular'));
+            if (!$chg['ok']) wsm_fail_fields(['status' => $chg['note']]);
+            wsm_order_event($pdo, $id, 'status', $chg['status'], $actorName);
             wsm_send(wsm_order_by_id($pdo, $id));
         }
 

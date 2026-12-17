@@ -560,6 +560,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     if ($skuNew !== null) { $set[] = 'sku = ?'; $vals[] = $skuNew; }
                     // Cena zakupu netto et stock affiché : contrôlés plus haut.
                     if ($kosztNew !== null) { $set[] = 'base_cost = ?'; $vals[] = $kosztNew; }
+                    if (isset($_POST['frozen_field'])) {
+                        $set[] = 'is_frozen = ?';
+                        $vals[] = (int) !empty($_POST['is_frozen']);
+                    }
                     if ($swNew !== false) { if ($swNew === null) $set[] = 'stock_widoczny = NULL'; else { $set[] = 'stock_widoczny = ?'; $vals[] = $swNew; } }
                     if ($nutri !== null) { $set[] = 'nutrition = ?'; $vals[] = wsm_nutrition_encode($nutri); }
                     if ($galNew !== null) { $set[] = 'galeria = ?'; $vals[] = wsm_galeria_encode($galNew); }
@@ -1002,7 +1006,7 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
         <div class="thumb empty<?= $vis ? ' pilne' : '' ?>"<?= $vis ? ' title="W sprzedaży bez zdjęcia, klient widzi kolorowy kafelek"' : '' ?>>brak<br>zdjęcia</div>
       <?php endif; ?>
       <div class="sum-txt">
-        <div class="sum-name"><?= $nowy ? '+ Nowy produkt' : h((string) $p['nom']) ?></div>
+        <div class="sum-name"><?= !empty($p['is_frozen']) ? '❄ ' : '' ?><?= $nowy ? '+ Nowy produkt' : h((string) $p['nom']) ?></div>
         <div class="sum-meta"><?php if ($nowy): ?>Ta sama fiszka co przy edycji, wypełniasz, co wiesz, resztę później.<?php else: ?>
           <?= h($id) ?> · <?= h((string) ($p['cat'] ?? '')) ?> · <?= h(zl($p['prix'])) ?>
           · VAT <?= h(wsm_vat_percent((float) ($p['vat_rate'] ?? 0.23))) ?> %<?php endif; ?></div>
@@ -1324,6 +1328,8 @@ console_crumbs(['Pulpit' => 'pulpit.php', 'Produkty' => null]);
         <?= $sek('magazyn', 'Magazyn',
                  'klient widzi: ' . (($p['stock_widoczny'] ?? null) !== null ? (int) $p['stock_widoczny'] . ' szt.' : 'stan faktyczny') . ' · powód zmiany stanu',
                  '', '', $blad(['stock_widoczny', 'stock'])) ?>
+          <input type="hidden" name="frozen_field" value="1">
+          <label><input type="checkbox" name="is_frozen" value="1" <?= ($open && isset($_POST['frozen_field']) ? !empty($_POST['is_frozen']) : !empty($p['is_frozen'])) ? 'checked' : '' ?>> ❄ Wymaga transportu mrożonego</label>
           <label class="f">Stan widoczny dla klientów
             <input type="number" name="stock_widoczny" min="0" value="<?= h($vv('stock_widoczny', ($p['stock_widoczny'] ?? null) !== null ? (string) (int) $p['stock_widoczny'] : '')) ?>"
                    placeholder="jak faktyczny (<?= (int) $p['stock'] ?>)"<?= $isAdmin ? '' : ' disabled' ?>>

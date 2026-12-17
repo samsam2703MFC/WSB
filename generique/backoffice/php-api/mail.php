@@ -185,7 +185,7 @@ function wsm_mail_vars(?array $order): array {
         'kwota'     => wsm_mail_money((int) ($order['total_gross'] ?? 0)) . ' zł',
         'pozycje'   => implode("\n", $lines),
         'brakujace' => implode("\n", $short),
-        'dostawa'   => (string) ($order['delivery_method'] ?? ''),
+        'dostawa'   => (string) ($order['delivery_method'] ?? '') . (!empty($order['mixed']) ? ' + ❄ ' . $order['frozen_method'] : ''),
         'paczkomat' => (string) ($order['inpost_point'] ?? ''),
         'link'      => $link,
         'status'    => (string) ($order['status'] ?? ''),

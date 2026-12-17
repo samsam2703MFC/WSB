@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS wsm_categories (
 );
 
 CREATE TABLE IF NOT EXISTS wsm_products (
+  is_frozen INTEGER NOT NULL DEFAULT 0,
   id              TEXT PRIMARY KEY,
   -- Vitrine de la boutique (textes traduits dans wsm_shop_i18n)
   slug            TEXT NOT NULL DEFAULT '',
@@ -343,6 +344,7 @@ CREATE TABLE IF NOT EXISTS wsm_landing_products (
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS wsm_shipping_methods (
+  is_frozen INTEGER NOT NULL DEFAULT 0,
   id           TEXT PRIMARY KEY,
   carrier      TEXT NOT NULL DEFAULT 'inpost',
   -- 'punkt' : le client designe un point (Paczkomat, DPD Pickup).
@@ -360,6 +362,11 @@ CREATE TABLE IF NOT EXISTS wsm_shipping_methods (
 );
 
 CREATE TABLE IF NOT EXISTS wsm_orders (
+  frozen_method TEXT NOT NULL DEFAULT '',
+  frozen_net INTEGER NOT NULL DEFAULT 0,
+  frozen_vat INTEGER NOT NULL DEFAULT 0,
+  frozen_weight_g INTEGER NOT NULL DEFAULT 0,
+  first_sent TEXT NOT NULL DEFAULT '',
   vat_request TEXT NOT NULL DEFAULT '',
   vat_error TEXT NOT NULL DEFAULT '',
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -411,6 +418,7 @@ CREATE TABLE IF NOT EXISTS wsm_orders (
 );
 
 CREATE TABLE IF NOT EXISTS wsm_order_items (
+  is_frozen INTEGER NOT NULL DEFAULT 0,
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   order_id   INTEGER NOT NULL REFERENCES wsm_orders(id) ON DELETE CASCADE,
   product_id TEXT NOT NULL,

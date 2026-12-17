@@ -141,6 +141,7 @@ function wsm_ship_adapters(): void {
 
 /** L'adaptateur d'une commande, ou null si son transporteur est inconnu. */
 function wsm_ship_adapter(PDO $pdo, array $order): ?array {
+    if (!empty($order['frozen_method']) && empty($order['mixed'])) return null;
     if (!function_exists('wsm_ship_carrier')) require_once __DIR__ . '/shop.php';
     $c = wsm_ship_carrier($pdo, (string) ($order['delivery_method'] ?? ''));
     return WSM_SHIP_ADAPTERS[$c] ?? null;
@@ -164,6 +165,7 @@ function wsm_ship_blockers(PDO $pdo, array $order): array {
 
 /** Le nom du transporteur manuel de cette commande, ou '' si elle est pilotée. */
 function wsm_ship_manuel(PDO $pdo, array $order): string {
+    if (!empty($order['frozen_method']) && empty($order['mixed'])) return '❄ ' . $order['frozen_method'];
     if (!function_exists('wsm_ship_carrier')) require_once __DIR__ . '/shop.php';
     $c = wsm_ship_carrier($pdo, (string) ($order['delivery_method'] ?? ''));
     return WSM_SHIP_MANUELS[$c] ?? '';
@@ -201,7 +203,7 @@ function wsm_ship_queue(PDO $pdo, int $limit = 200): array {
                                FROM wsm_orders o
                           LEFT JOIN wsm_shipments s ON s.order_id = o.id
                               WHERE o.payment_status = 'oplacone'
-                                AND o.status <> 'anulowane'
+                                AND o.status <> 'anulowane' AND o.first_sent <> 'regular' AND (o.frozen_method = '' OR o.status NOT IN ('wyslane','dostarczone'))
                                 AND (s.tracking_number IS NULL OR s.tracking_number = '')
                            ORDER BY o.id DESC
                               LIMIT " . max(1, min(500, $limit)));

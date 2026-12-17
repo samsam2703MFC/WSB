@@ -21,12 +21,7 @@ function wsm_vat_failure(PDO $pdo, int $id, Throwable $e): array {
 
 function wsm_vat_payload(array $order, array $seller, string $buyer, string $date, string $due): array {
     $money = fn(int $amount) => number_format($amount / 100, 2, '.', '');
-    $items = $order['items'];
-    if ($order['shipping_gross'] > 0) {
-        $items[] = ['name' => 'Dostawa, ' . $order['delivery_method'], 'qty' => 1,
-            'line_gross' => $order['shipping_gross'],
-            'vat_rate' => round($order['shipping_vat'] / max(1, $order['shipping_net']), 2)];
-    }
+    $items = array_merge($order['items'], wsm_delivery_lines($order));
     if (!$items || array_sum(array_column($items, 'line_gross')) !== (int) $order['total_gross']) {
         throw new DomainException('Suma pozycji nie zgadza się z zamówieniem.');
     }

@@ -616,6 +616,9 @@ function wsm_ensure_trade(PDO $pdo): void {
     if (!wsm_table_exists($pdo, 'wsm_discount_tiers')) wsm_apply_schema($pdo);
     $int = ['INT NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'];
     wsm_ensure_columns($pdo, 'wsm_orders', [
+        'frozen_method' => ["VARCHAR(40) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
+        'frozen_net' => $int, 'frozen_vat' => $int, 'frozen_weight_g' => $int,
+        'first_sent' => ["VARCHAR(12) NOT NULL DEFAULT ''", "TEXT NOT NULL DEFAULT ''"],
         // Une commande peut dépasser le stock : on l'accepte et on prévient.
         'backorder'        => ['TINYINT(1) NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'],
         'discount_percent' => ['DECIMAL(5,2) NOT NULL DEFAULT 0', 'REAL NOT NULL DEFAULT 0'],
@@ -628,6 +631,7 @@ function wsm_ensure_trade(PDO $pdo): void {
         'voucher_amount' => $int,
     ]);
     wsm_ensure_columns($pdo, 'wsm_order_items', [
+        'is_frozen' => $int,
         // Combien de cette ligne reste à produire : ce que l'atelier doit savoir.
         'backorder' => $int,
         // Le coût de revient AU MOMENT DE LA VENTE, en grosze. Recalculer une
@@ -641,6 +645,7 @@ function wsm_ensure_trade(PDO $pdo): void {
     // paie. Sans les deux, « quelle part du port le client couvre-t-il ? » n'a
     // pas de réponse : le rapport vaudrait 100 % par construction.
     wsm_ensure_columns($pdo, 'wsm_shipping_methods', [
+        'is_frozen' => $int,
         'cost_net' => $int,
     ]);
     try {
@@ -744,6 +749,7 @@ function wsm_ensure_shop(PDO $pdo): void {
     }
     $txt = fn(int $n, string $d = "''") => ["VARCHAR($n) NOT NULL DEFAULT $d", "TEXT NOT NULL DEFAULT $d"];
     wsm_ensure_columns($pdo, 'wsm_products', [
+        'is_frozen' => ['INT NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'],
         'slug'         => $txt(80),
         'shop_visible' => ['TINYINT(1) NOT NULL DEFAULT 0', 'INTEGER NOT NULL DEFAULT 0'],
         'stock'        => ['INT NOT NULL DEFAULT 0',        'INTEGER NOT NULL DEFAULT 0'],
