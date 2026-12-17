@@ -160,6 +160,8 @@ function wsm_settings_fields(): array {
         // fiscale online chez la société (fiskal.php).
         'fakturownia.vat' => ['faktura', 'Wystawianie nowych faktur VAT', ['fakturownia', 'vat'], 'WSM_FAKTUROWNIA_VAT', 'select:wsb|fakturownia',
             'Fakturownia nadaje numer i udostępnia PDF. Ustaw konto i token w sekcji E-paragon. Skonfiguruj KSeF w Fakturowni, WSB nie wyśle tych faktur do KSeF.'],
+        'fakturownia.department_id' => ['faktura', 'ID działu Fakturowni (opcjonalne)', ['fakturownia', 'department_id'], 'WSM_FAKTUROWNIA_DEPARTMENT_ID', 'text',
+            'Zostaw puste, aby użyć danych sprzedawcy z WSB. Po wpisaniu ID nowe faktury VAT użyją danych działu o zgodnym NIP.'],
         'fakturownia.domena'        => ['paragon', 'Adres konta Fakturowni', ['fakturownia', 'domena'], 'WSM_FAKTUROWNIA_DOMENA', 'text',
                                         'Np. szoko.fakturownia.pl (albo samo „szoko”).'],
         'fakturownia.api_token'     => ['paragon', 'Kod autoryzacyjny API', ['fakturownia', 'api_token'], 'WSM_FAKTUROWNIA_TOKEN', 'secret',
@@ -461,6 +463,10 @@ function wsm_settings_save(PDO $pdo, array $post, string $actor = '', array &$re
         } else {
         $v = trim((string) ($post[$formKey] ?? ''));
         }
+        if ($key === 'fakturownia.department_id' && $v !== '' && !preg_match('/^[1-9][0-9]{0,14}$/D', $v)) {
+            $refus[$key] = 'Podaj dodatni numer działu lub pozostaw pole puste.';
+            continue;
+        }
         if ($type === 'secret' && ($v === '' || str_starts_with($v, '•'))) continue;   // inchangé
         if (wsm_setting_obraz($type)) {
             // Le formulaire poste un champ texte VIDE et, à côté, un fichier.
@@ -633,6 +639,7 @@ function wsm_settings_view(PDO $pdo): array {
             $show = ($effective === true || $effective === '1' || $effective === 1) ? '1' : '0';
         } else {
             $show = is_scalar($effective) && (string) $effective !== '' ? (string) $effective : WSM_SETTING_PLACEHOLDER;
+            if ($key === 'fakturownia.department_id' && !$set) $show = '';
             if ($key === 'mail.smtp_secure' && $show === WSM_SETTING_PLACEHOLDER) $show = 'tls';
         }
 

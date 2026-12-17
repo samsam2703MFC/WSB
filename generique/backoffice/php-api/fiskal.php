@@ -107,12 +107,42 @@ function wsm_fiskal_webhook_url(): string {
     return wsm_api_base_url() . '/shop/fakturownia/webhook';
 }
 
+// Classify text without retaining arbitrary fragments, including HTML error pages.
+function wsm_fiskal_hint(string $raw, $data): string {
+    $text = is_array($data) ? ($data['message'] ?? $data['errors'] ?? $data['error'] ?? '') : $raw;
+    if (is_array($text)) $text = json_encode($text, JSON_UNESCAPED_UNICODE);
+    $text = mb_strtolower(strip_tags(substr((string) $text, 0, 8192)));
+    $rules = [
+        'już istnieje|already exists|has already been taken|duplicate|duplikat' => 'Sprawdź duplikat dokumentu.',
+        'unauthorized|invalid token|nieprawidłowy token' => 'Sprawdź token API.',
+        'forbidden|permission denied|brak uprawnień|brak dostępu' => 'Sprawdź uprawnienia.',
+        'nieprawidłowy nip|invalid tax|błędny nip' => 'Sprawdź NIP.',
+        'can.t be blank|nie może być puste|jest wymagane|is required' => 'Brakuje wymaganej wartości.',
+        'gateway timeout|upstream timed out' => 'Przekroczono czas oczekiwania na serwer.',
+        'too many requests|rate limit' => 'Limit zapytań API.',
+        'internal server error|something went wrong' => 'Wewnętrzny błąd serwera.',
+    ];
+    foreach ($rules as $pattern => $hint) {
+        if (preg_match('~' . $pattern . '~', $text)) return $hint;
+    }
+    return '';
+}
+
 function wsm_fiskal_http(string $method, string $path, array $query = [], ?array $body = null): array {
     $c = wsm_fiskal_cfg();
     $url = 'https://' . $c['host'] . $path . ($query ? '?' . http_build_query($query) : '');
     $pdf = str_ends_with($path, '.pdf');
+    $requestId = '';
     $ch = curl_init($url);
     curl_setopt_array($ch, [
+        CURLOPT_HEADERFUNCTION => static function ($ch, string $line) use (&$requestId, $c): int {
+            if (str_starts_with($line, 'HTTP/')) $requestId = '';
+            if (preg_match('/^X-(?:Request|Correlation)-Id:\s*([a-z0-9._:-]{1,96})\s*$/iD', $line, $match)
+                && $match[1] !== $c['api_token']) {
+                $requestId = $match[1];
+            }
+            return strlen($line);
+        },
         CURLOPT_CUSTOMREQUEST  => $method,
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $c['api_token'],
@@ -124,8 +154,26 @@ function wsm_fiskal_http(string $method, string $path, array $query = [], ?array
     ]);
     $raw  = curl_exec($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    // Never retain the URL, raw headers, response body or curl_error (may include credentials).
+    $mime = strtolower(trim(explode(';', (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE))[0]));
+    $meta = [
+        'request_id' => $requestId,
+        'type' => in_array($mime, ['application/json', 'application/problem+json', 'text/html',
+            'text/plain', 'application/pdf', 'application/xml', 'text/xml'], true) ? $mime : ($mime ? 'inne' : ''),
+        'ms' => (int) round(curl_getinfo($ch, CURLINFO_TOTAL_TIME) * 1000),
+        'errno' => curl_errno($ch),
+    ];
     curl_close($ch);
-    return [$code, $pdf ? (string) $raw : json_decode((string) $raw, true)];
+    $data = $pdf ? (string) $raw : json_decode((string) $raw, true);
+    if (!$pdf) {
+        $meta['format'] = trim((string) $raw) === '' ? 'brak treści'
+            : (json_last_error() === JSON_ERROR_NONE ? 'JSON' : 'odpowiedź poza JSON');
+        if (is_array($data)) $meta['list'] = str_starts_with(ltrim((string) $raw), '[');
+    }
+    if (!$pdf && (!wsm_fiskal_ok($code, $data) || !is_array($data))) {
+        $meta['hint'] = wsm_fiskal_hint((string) $raw, $data);
+    }
+    return [$code, $data, $meta];
 }
 
 /** Le transport, remplaçable, comme Stripe, InPost et le KSeF. */
