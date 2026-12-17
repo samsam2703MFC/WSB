@@ -348,7 +348,7 @@ function wsm_invoice_issue(PDO $pdo, array $order, string $actor = ''): array {
         if (!$remote && wsm_vat_request($pdo, $orderId) !== '') {
             throw new RuntimeException('Faktura oczekuje w Fakturowni.');
         }
-        $series = $remote ? 'Fakturownia' : wsm_invoice_series($c['number_format'], $date);
+        $series = $remote ? 'FKT' : wsm_invoice_series($c['number_format'], $date);
         $seq    = $remote ? $orderId : wsm_invoice_next_seq($pdo, $series, $kind);
         $number = $remote['number'] ?? wsm_invoice_format_number($c['number_format'], $seq, $date);
         if ($kind === 'paragon') $number = 'PAR/' . $number;

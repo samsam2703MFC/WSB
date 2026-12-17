@@ -79,6 +79,8 @@ wsm_config_overlay(['fakturownia' => ['vat' => 'fakturownia']]);
 $out = wsm_order_document($pdo, $next);
 $doc = $out['doc'];
 ok('récupération par oid', $doc && $doc['number'] === 'FV/135' && $doc['vat_id'] === '135', $out);
+ok('calcul selon le compte', !array_key_exists('calculating_strategy', $response));
+ok('série compatible MySQL', $doc['series'] === 'FKT' && strlen($doc['series']) <= 10);
 ok('idempotence', wsm_invoice_issue($pdo, $next)[0]['id'] === $doc['id'] && $posts === 1);
 ok('KSeF exclu', count(wsm_ksef_queue($pdo)) === 1 && wsm_ksef_wyslij($pdo, $doc)[1] === 'KSeF obsługuje Fakturownia');
 $mailId = (int) $pdo->query("SELECT id FROM wsm_messages WHERE event_key='dok:FV/135'")->fetchColumn();
