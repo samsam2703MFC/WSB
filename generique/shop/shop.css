@@ -1842,3 +1842,10 @@ body:has(.czat) .bc-stopka { padding-bottom: 72px; }
 @media (prefers-reduced-motion: reduce) { .bc-site img { transition: none; } }
 @media (max-width: 720px) { .bc-in { justify-content: center; text-align: center; } .bc-in p { padding-bottom: 0; }
                             .bc-in nav { justify-content: center; gap: 0 18px; } .bc-sep { display: none; } }
+
+.frozen-mark { color:#008abb; font: bold 1.4em/1 sans-serif; margin-inline-end:.3em; vertical-align:middle }
+.card-buy .price .frozen-mark { order:1; margin:0 0 0 auto; align-self:center; color:#19b8ec; font-size:1.75em }
+.torba-dol.mixed-delivery { grid-template-columns: minmax(0,1fr) }
+.mixed-delivery .ship-pick { display:grid; gap:20px; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)) }
+.mixed-delivery .ship-pick fieldset { min-width:0 }
+.mixed-delivery .summary { width:100%; max-width:480px; justify-self:end }

@@ -59,7 +59,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $up = $pdo->prepare("UPDATE wsm_shipping_methods
                                 SET active = ?, kind = ?, countries = ?, price_net = ?,
                                     cost_net = ?, min_weight_g = ?, max_weight_g = ?,
-                                    free_from = ?
+                                    free_from = ?, is_frozen = ?
                               WHERE id = ?");
         /** Kilos saisis → grammes. La virgule polonaise vaut le point. */
         $enGrammes = fn($v): int => (int) round(((float) str_replace(',', '.', trim((string) $v))) * 1000);
@@ -78,6 +78,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             foreach ($v['inconnus'] as $c) $rejetes[$c] = true;
             foreach ($v['fermes'] as $c)   $fermes[$c]  = true;
             $k = in_array($row['kind'] ?? '', ['punkt', 'brak', 'odbior'], true) ? (string) $row['kind'] : 'adres';
+            if (!empty($row['is_frozen']) && $k !== 'adres') {
+                $flash .= ' Transport mrożony wymaga dostawy na adres. Pominięto ' . $id . '.';
+                $kind = 'err';
+                continue;
+            }
             $up->execute([
                 empty($row['active']) ? 0 : 1,
                 $k,
@@ -92,12 +97,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 // commandes, y compris celles d'un seul carré de chocolat.
                 max(1, $enGrammes($row['max_weight_kg'] ?? '25')),
                 wsm_cms_grosze($row['free_from'] ?? ''),
+                (int) !empty($row['is_frozen']),
                 (string) $id,
             ]);
             $n++;
         }
         wsm_audit($pdo, (string) ($me['nom'] ?? ''), 'Zmiana dostawy', $n . ' metod', 'Sieć');
-        $flash = 'Zapisano ' . $n . ' metod dostawy.';
+        $flash = 'Zapisano ' . $n . ' metod dostawy.' . $flash;
         // Ce qu'on a jeté et ce qui va coincer : on le dit MAINTENANT. Écrit
         // silencieusement, un code invalide se découvre le jour où un client
         // n'arrive pas à commander.
@@ -280,6 +286,10 @@ console_flash($flash, $kind);
             <?= (int) $m['active'] === 1 ? ' checked' : '' ?><?= $isAdmin ? '' : ' disabled' ?>>
             <span>widoczna w kasie</span></label></label>
 
+        <label class="field"><span>Transport mrożony</span>
+          <span><input type="checkbox" name="d[<?= h($id) ?>][is_frozen]" value="1"
+            <?= !empty($m['is_frozen']) ? 'checked' : '' ?><?= $isAdmin ? '' : ' disabled' ?>>
+            ❄ Tylko mrożonki, na adres (nadanie ręczne)</span></label>
         <label class="field"><span>Odbiór</span>
           <?php // Point ou adresse : c'est CE champ qui décide si la caisse
                 // demande un code de paczkomat ou une rue. ?>

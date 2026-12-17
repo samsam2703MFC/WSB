@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS `wsm_categories` (
 
 -- --- Products (catalogue) ---------------------------------------------------
 CREATE TABLE IF NOT EXISTS `wsm_products` (
+  is_frozen INT NOT NULL DEFAULT 0,
   `id`              VARCHAR(48)  NOT NULL,
   -- Vitrine de la boutique (les textes traduits vivent dans wsm_shop_i18n
   -- sous product.<id>.name / .subtitle / .desc, rien en dur dans les pages)
@@ -445,6 +446,7 @@ CREATE TABLE IF NOT EXISTS `wsm_landing_products` (
 
 -- --- Modes de livraison (tarifs pilotés par la base, pas par le code) -------
 CREATE TABLE IF NOT EXISTS `wsm_shipping_methods` (
+  is_frozen INT NOT NULL DEFAULT 0,
   `id`           VARCHAR(24)  NOT NULL,          -- inpost_locker | inpost_courier | dpd_courier
   `carrier`      VARCHAR(24)  NOT NULL DEFAULT 'inpost',
   -- 'punkt' : le client designe un point (Paczkomat, DPD Pickup).
@@ -469,6 +471,11 @@ CREATE TABLE IF NOT EXISTS `wsm_shipping_methods` (
 
 -- --- Commandes --------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `wsm_orders` (
+  frozen_method VARCHAR(40) NOT NULL DEFAULT '',
+  frozen_net INT NOT NULL DEFAULT 0,
+  frozen_vat INT NOT NULL DEFAULT 0,
+  frozen_weight_g INT NOT NULL DEFAULT 0,
+  first_sent VARCHAR(12) NOT NULL DEFAULT '',
   `vat_request` VARCHAR(180) NOT NULL DEFAULT '',
   `vat_error` VARCHAR(250) NOT NULL DEFAULT '',
   `id`              INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -528,6 +535,7 @@ CREATE TABLE IF NOT EXISTS `wsm_orders` (
 
 -- --- Lignes de commande (prix figés : une facture ne bouge plus) -------------
 CREATE TABLE IF NOT EXISTS `wsm_order_items` (
+  is_frozen INT NOT NULL DEFAULT 0,
   `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `order_id`   INT UNSIGNED NOT NULL,
   `product_id` VARCHAR(48)  NOT NULL,

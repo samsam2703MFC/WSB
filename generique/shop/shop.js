@@ -255,6 +255,15 @@
   // lui montre le champ « Paczkomat » en cachant l'adresse, il n'a alors
   // aucun endroit où écrire où livrer. Le serveur pose le type sur chaque
   // bouton (data-kind), parce que lui seul le connaît.
+  document.querySelectorAll('input[data-reprice]').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      var flag = document.createElement('input');
+      flag.type = 'hidden';
+      flag.name = 'reprice';
+      radio.form.appendChild(flag);
+      radio.form.submit();
+    });
+  });
   var locker = document.querySelector('[data-ship-locker]');
   var courier = document.querySelector('[data-ship-courier]');
   document.querySelectorAll('input[data-ship]').forEach(function (r) {

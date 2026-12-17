@@ -344,7 +344,7 @@ function wsm_inpost_sync(PDO $pdo, int $limite = 50): array {
                            FROM wsm_shipments s
                            JOIN wsm_orders o ON o.id = s.order_id
                           WHERE s.shipment_id <> '' AND s.shipment_id IS NOT NULL
-                            AND o.status IN ('wyslane', 'w_realizacji')
+                            AND o.status IN ('wyslane', 'w_realizacji', 'czesciowo_wyslane')
                           ORDER BY s.id DESC LIMIT " . max(1, min(200, $limite)));
     $st->execute();
     $vus = 0; $avances = 0;
@@ -365,14 +365,19 @@ function wsm_inpost_sync(PDO $pdo, int $limite = 50): array {
         // orthographes vues sur le terrain plutot que de parier sur une seule.
         if (in_array($etat, ['delivered', 'doreczona', 'doręczona'], true)
             && (string) $sh['order_status'] !== 'dostarczone') {
-            wsm_order_status_set($pdo, (int) $sh['order_id'], 'dostarczone', 'inpost');
-            $avances++;
+            $change = wsm_order_status_set($pdo, (int) $sh['order_id'], 'dostarczone', 'inpost');
+            if ($change['ok']) $avances++;
         }
     }
     return [$vus, $avances];
 }
 
 function wsm_inpost_create(PDO $pdo, array $order): array {
+    if (!empty($order['frozen_method']) && (empty($order['mixed']) || $order['first_sent'] === 'regular'
+        || in_array($order['status'], ['wyslane','dostarczone','anulowane'], true))) {
+        return [null, 'Brak przesyłki do automatycznego nadania. Mrożonki nadaj ręcznie.'];
+    }
+    if (!empty($order['mixed'])) $order['weight_g'] -= $order['frozen_weight_g'];
     $blockers = wsm_inpost_blockers($order);
     if ($blockers) {
         return [null, 'brakujace_dane: ' . implode(', ', $blockers)];
@@ -422,7 +427,7 @@ function wsm_inpost_create(PDO $pdo, array $order): array {
     // regardant l'écran d'un back-office qu'il ne voit pas.
     if (function_exists('wsm_mail_auto')) {
         $fresh = wsm_order_by_id($pdo, (int) $order['id']);
-        if ($fresh) wsm_mail_auto($pdo, 'wysylka', $fresh);
+        if ($fresh && $fresh['status'] === 'wyslane') wsm_mail_auto($pdo, 'wysylka', $fresh);
     }
 
     $st = $pdo->prepare("SELECT * FROM wsm_shipments WHERE order_id = ? ORDER BY id DESC LIMIT 1");

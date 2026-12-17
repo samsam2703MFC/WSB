@@ -447,7 +447,7 @@ function prog_darmowej(PDO $pdo): ?int {
     $k = spl_object_id($pdo);
     if (array_key_exists($k, $memo)) return $memo[$k];
     try {
-        $v = $pdo->query("SELECT MIN(free_from) FROM wsm_shipping_methods WHERE active = 1 AND free_from > 0")->fetchColumn();
+        $v = $pdo->query("SELECT MIN(free_from) FROM wsm_shipping_methods WHERE active = 1 AND is_frozen = 0 AND free_from > 0")->fetchColumn();
         return $memo[$k] = ($v === false || $v === null) ? null : (int) $v;
     } catch (Throwable $e) { return $memo[$k] = null; }
 }
@@ -1106,12 +1106,12 @@ function legal_valeurs(PDO $pdo, array $S): array {
     // transporteur demain, le règlement le nommera sans qu'on y touche.
     $lignes = [];
     try {
-        $st = $pdo->query("SELECT id, price_net, vat_rate, free_from FROM wsm_shipping_methods
+        $st = $pdo->query("SELECT id, is_frozen, price_net, vat_rate, free_from FROM wsm_shipping_methods
                             WHERE active = 1 ORDER BY sort_order, id");
         foreach ($st as $m) {
             $nom = (string) ($S['ship.' . $m['id'] . '.label'] ?? $m['id']);
             $brut = (int) round((int) $m['price_net'] * (1 + (float) $m['vat_rate']));
-            $l = '- **' . $nom . '**, ' . number_format($brut / 100, 2, ',', ' ') . ' zł';
+            $l = '- **' . (!empty($m['is_frozen']) ? '❄ Mrożonki · ' : '') . $nom . '**, ' . number_format($brut / 100, 2, ',', ' ') . ' zł';
             if ((int) $m['free_from'] > 0) {
                 $l .= ', bezpłatnie od ' . number_format((int) $m['free_from'] / 100, 2, ',', ' ') . ' zł';
             }
@@ -1801,4 +1801,8 @@ function czat_okno_html(array $S): string {
          . '<template data-czat-rozmowa><a class="czat-rozmowa" href="' . e(u('rozmowa')) . '"' . (rozmowa_on() ? ' data-rozmowa' : '') . '>'
          . e(troop_t($S, 'rozmowa.przycisk', 'Umów rozmowę')) . ' ›</a></template>'
          . '</section></div>';
+}
+
+function frozen_mark(array $item): string {
+    return empty($item['is_frozen']) ? '' : '<span class="frozen-mark" role="img" aria-label="Produkt mrożony" title="Wymaga transportu mrożonego">❄︎</span>';
 }

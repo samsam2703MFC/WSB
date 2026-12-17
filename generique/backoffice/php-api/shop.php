@@ -26,7 +26,7 @@ const WSM_SHOP_LANGS       = ['pl', 'uk', 'en', 'de'];
 const WSM_SHOP_DEFAULT_LANG = 'pl';
 const WSM_SHOP_MAX_QTY     = 99;              // garde-fou : pas de panier à 10 000 unités
 const WSM_SHOP_HOME_COUNTRY = 'PL';   // marché intérieur : jamais d'autoliquidation
-const WSM_ORDER_STATUSES   = ['nowe', 'oplacone', 'w_realizacji', 'wyslane', 'dostarczone', 'anulowane'];
+const WSM_ORDER_STATUSES   = ['nowe', 'oplacone', 'w_realizacji', 'czesciowo_wyslane', 'wyslane', 'dostarczone', 'anulowane'];
 // Les taux de TVA polonais. Ce n'est pas un réglage de confort : une stawka
 // inventée passerait sur la facture et se réglerait à l'inspection. On
 // n'accepte donc que les taux légaux, 23 % (standard), 8 %, 5 % (denrées),
@@ -274,6 +274,7 @@ function wsm_shop_row_to_product(array $r, array $S): array {
         'stock_real' => (int) ($r['stock'] ?? 0),
         // 'towar' (un colis), 'usluga' (formation, prestation) ou 'subskrypcja'
         // (logiciel, licence), voir wsm_rodzaj().
+        'is_frozen' => !empty($r['is_frozen']) && ($r['rodzaj'] ?? 'towar') === 'towar',
         'rodzaj'    => wsm_rodzaj((string) ($r['rodzaj'] ?? 'towar')),
         // La marque telle que la vitrine l'affiche, apportée par la jointure du
         // catalogue : nom, logo, adresse. null quand le produit n'en porte pas,
@@ -749,6 +750,7 @@ function wsm_shipping_methods(PDO $pdo, string $lang, string $country = '', int 
         $gross = $net + (int) round($net * $vat);
         return [
             'id'        => (string) $r['id'],
+            'is_frozen' => !empty($r['is_frozen']),
             'carrier'   => (string) $r['carrier'],
             'kind'      => wsm_ship_kind_row($r),
             'label'     => $S['ship.' . $r['id'] . '.label'] ?? (string) $r['id'],
@@ -875,6 +877,7 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
     // La remise dépend du poids total, donc rien ne peut être chiffré avant de
     // connaître le panier entier.
     $picked = [];
+    $regularPhysical = false;
     $fizyczny = false;   // le panier contient-il au moins un objet à expédier ?
     foreach ($wanted as $id => $qty) {
         $st = $pdo->prepare("SELECT * FROM wsm_products WHERE id = ? AND active = 1"
@@ -885,7 +888,10 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
         $p = wsm_shop_row_to_product($r, $S);
         $picked[] = ['p' => $p, 'qty' => $qty];
         $weight += $p['weight_g'] * $qty;
-        if ($p['rodzaj'] === 'towar') $fizyczny = true;
+        if ($p['rodzaj'] === 'towar') {
+            $fizyczny = true;
+            if (!$p['is_frozen']) $regularPhysical = true;
+        }
     }
 
     [$discountPct, $tier] = wsm_discount_for_weight($pdo, $weight);
@@ -978,7 +984,7 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
             'qty' => $qty, 'unit_gross' => $p['price'], 'unit_net' => $p['price_net'],
             'vat_rate' => $p['vat_rate'],
             'line_net' => $lineNet, 'line_vat' => $lineVat, 'line_gross' => $lineGross,
-            'weight_g' => $p['weight_g'] * $qty,
+            'is_frozen' => $p['is_frozen'], 'weight_g' => $p['weight_g'] * $qty,
             'stock' => max(0, $real), 'backorder' => $missing,
         ];
         $itemsGross += $lineGross; $itemsNet += $lineNet; $itemsVat += $lineVat;
@@ -1015,103 +1021,35 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
         }
     }
 
-    // --- Livraison ----------------------------------------------------------
-    // On demande DEUX listes, et ce n'est pas un gaspillage : leur différence
-    // est ce qui permet de dire au client CE QUI cloche.
-    //   · $tousPays, ce qui dessert son pays, quel que soit le poids ;
-    //   · $methods, ce qui peut vraiment prendre SON panier.
-    // Sans la première, un panier de 40 kg vers la Pologne lirait « nie
-    // dowozimy do tego kraju », ce qui est faux et envoie chercher la panne à
-    // l'autre bout.
-    $tousPays = wsm_shipping_methods($pdo, $lang, $country);
-    $methods  = wsm_shipping_methods($pdo, $lang, $country, $weight);
-    // SANS EXPÉDITION, SEULEMENT SANS OBJET. Un panier de formations et de
-    // licences n'a rien à mettre dans un colis : s'il existe un mode « brak »,
-    // c'est le seul proposé, on ne fait pas payer un Paczkomat pour un
-    // webinaire. Dès qu'un objet est dans le panier, « brak » disparaît : un
-    // chwytak ne voyage pas par e-mail. Sans mode « brak » en base (Szoko),
-    // rien ne change.
-    $estBrak = fn(array $m): bool => ($m['kind'] ?? '') === 'brak';
-    $aBrak = (bool) array_filter($tousPays, $estBrak);
-    if ($fizyczny || !$aBrak) {
-        $tousPays = array_values(array_filter($tousPays, fn($m) => !$estBrak($m)));
-        $methods  = array_values(array_filter($methods,  fn($m) => !$estBrak($m)));
-    } else {
-        $tousPays = array_values(array_filter($tousPays, $estBrak));
-        $methods  = array_values(array_filter($methods,  $estBrak));
+    // Split only after discounts have been allocated across the entire cart.
+    $frozen = $regular = [];
+    foreach ($lines as $line) {
+        if ($line['is_frozen']) $frozen[] = $line;
+        else $regular[] = $line;
     }
-    $method = null;
-    foreach ($methods as $m) if ($m['id'] === $methodId) $method = $m;
-
-    // DEUX REFUS QUI SE RESSEMBLENT ET N'ONT RIEN À VOIR.
-    //
-    // « Aucun transporteur ne dessert ce pays » et « cette méthode n'existe
-    // pas » aboutissent au même endroit, mais la personne devant l'écran ne
-    // doit pas lire la même chose. Le second message était écrit par-dessus le
-    // premier : un client à Berlin lisait « nieznana metoda dostawy », alors
-    // il essaie l'autre mode, puis recommence, parce que rien ne lui dit que
-    // le problème est son PAYS et pas son clic.
-    //
-    // L'ordre compte donc : le pays d'abord, et on ne l'écrase plus.
-    if (!$methods && !$tousPays) {
-        $e['delivery_method'] = $country !== ''
-            ? 'nie dowozimy jeszcze do tego kraju (' . $country . ')'
-            : 'brak dostawy do tego kraju';
-    } elseif (!$methods) {
-        // TROISIÈME REFUS, ajouté avec le transporteur de palettes : le pays
-        // est desservi, c'est le POIDS qui ne passe nulle part. On donne les
-        // bornes, sinon la phrase ne dit pas quoi faire.
-        $bornes = [];
-        foreach ($tousPays as $m) {
-            $bornes[] = ($m['min_weight_g'] > 0 ? (int) round($m['min_weight_g'] / 1000) . '–' : 'do ')
-                      . (int) round($m['max_weight_g'] / 1000) . ' kg';
-        }
-        $e['delivery_method'] = 'żaden przewoźnik nie weźmie ' . (int) round($weight / 1000)
-                              . ' kg, dostępne zakresy: ' . implode(', ', array_unique($bornes));
-    } elseif ($methodId !== '' && !$method) {
-        // La méthode existe peut-être, mais pas pour CE panier : le dire.
-        $ailleurs = false;
-        foreach ($tousPays as $m) if ($m['id'] === $methodId) $ailleurs = true;
-        $e['delivery_method'] = $ailleurs
-            ? 'ta metoda nie przyjmie ' . (int) round($weight / 1000) . ' kg'
-            : 'nieznana metoda dostawy';
+    // A licence alongside frozen goods does not need its own parcel.
+    if ($frozen && !$regularPhysical) $regular = [];
+    $mixed = $regular && $frozen;
+    $groups = [];
+    $vatLines = $lines;
+    foreach ([$regular, $frozen] as $cold => $subset) {
+        if (!$subset && ($lines || $cold)) continue;
+        $second = $cold && $mixed;
+        $selection = $second ? (string) ($opts['frozen_method'] ?? '') : $methodId;
+        $group = wsm_quote_delivery($pdo, $lang, $country, $subset, $selection,
+            (bool) $cold, (bool) $frozen, $fizyczny, $b2b, $bonPort, $reverseCharge);
+        if ($group['error'] !== '') $e[$second ? 'frozen_method' : 'delivery_method'] = $group['error'];
+        if ($group['net']) $vatLines[] = ['line_net' => $group['net'], 'line_vat' => $group['vat'],
+                                         'vat_rate' => $group['method']['vat_rate']];
+        $groups[] = $group;
     }
-    if (!$method && $methods) $method = $methods[0];
-
-    $shipNet = 0; $shipVat = 0; $shipGross = 0; $freeShipping = false;
-    if ($method) {
-        // LA CEINTURE, après les bretelles. La liste est déjà filtrée par
-        // poids ; ce contrôle reste parce qu'une méthode peut arriver ici par
-        // un autre chemin, une commande rejouée, un identifiant forcé, et
-        // qu'un colis hors gabarit se refuse au dépôt, pas à la caisse.
-        if ($method['max_weight_g'] > 0 && $weight > $method['max_weight_g']) {
-            $e['weight_g'] = 'przesyłka za ciężka: ' . $weight . ' g';
-        }
-        if ($method['min_weight_g'] > 0 && $weight < $method['min_weight_g']) {
-            $e['weight_g'] = 'przesyłka za lekka dla tej metody: ' . $weight . ' g (od '
-                           . (int) round($method['min_weight_g'] / 1000) . ' kg)';
-        }
-        // Le seuil de franco du COMPTE PROFESSIONNEL prime quand il est plus
-        // bas : c'est une condition accordée à quelqu'un, elle ne peut pas
-        // être moins bonne que le seuil public. Plus haut, on l'ignore,
-        // sinon un réglage maladroit retirerait un avantage déjà donné.
-        $seuil = (int) $method['free_from'];
-        if ((int) $b2b['franco'] > 0 && ((int) $b2b['franco'] < $seuil || $seuil === 0)) {
-            $seuil = (int) $b2b['franco'];
-        }
-        $freeShipping = $seuil > 0 && $itemsGross >= $seuil;
-        // Le bon « livraison offerte » ne discute pas de seuil : c'est ce
-        // qu'il promet, et c'est la seule réduction qui touche le port.
-        if ($bonPort) $freeShipping = true;
-        if (!$freeShipping) {
-            $shipNet   = $method['price_net'];
-            $shipGross = $shipNet + (int) round($shipNet * $method['vat_rate']);
-            $shipVat   = $shipGross - $shipNet;
-            if ($reverseCharge) { $shipVat = 0; $shipGross = $shipNet; }
-        }
-    }
-
-    $tpl = wsm_shop_parcel_template($pdo, $lines);
+    $method = $groups[0]['method'];
+    $methods = $groups[0]['methods'];
+    $shipNet = array_sum(array_column($groups, 'net'));
+    $shipVat = array_sum(array_column($groups, 'vat'));
+    $shipGross = $shipNet + $shipVat;
+    $freeShipping = !in_array(false, array_column($groups, 'free'), true);
+    $tpl = wsm_shop_parcel_template($pdo, $regular ?: $frozen);
 
     return [[
         'lang'      => $lang,
@@ -1119,7 +1057,7 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
         'lines'     => $lines,
         'items_net' => $itemsNet, 'items_vat' => $itemsVat, 'items_gross' => $itemsGross,
         'shipping_net' => $shipNet, 'shipping_vat' => $shipVat, 'shipping_gross' => $shipGross,
-        'shipping_free' => $freeShipping,
+        'shipping_free' => $freeShipping, 'groups' => $groups,
         'discount_percent' => $discountPct,
         'discount_amount'  => $discountAmount,
         'discount_label'   => $tier['label'] ?? '',
@@ -1157,8 +1095,126 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
         'parcel_template' => $tpl,
         'method'      => $method,
         'methods'     => $methods,
-        'vat_breakdown' => $reverseCharge ? [] : wsm_vat_breakdown($lines, $shipNet, $shipVat, $method['vat_rate'] ?? 0.23),
+        'vat_breakdown' => $reverseCharge ? [] : wsm_vat_breakdown($vatLines, 0, 0, 0.0),
     ], $e];
+}
+
+function wsm_quote_delivery(PDO $pdo, string $lang, string $country, array $lines, string $methodId,
+                            bool $frozen, bool $explicit, bool $fizyczny, array $b2b,
+                            bool $bonPort, bool $reverseCharge): array {
+    $e = [];
+    $itemsGross = array_sum(array_column($lines, 'line_gross'));
+    $weight = array_sum(array_column($lines, 'weight_g'));
+    // --- Livraison ----------------------------------------------------------
+    // On demande DEUX listes, et ce n'est pas un gaspillage : leur différence
+    // est ce qui permet de dire au client CE QUI cloche.
+    //   · $tousPays, ce qui dessert son pays, quel que soit le poids ;
+    //   · $methods, ce qui peut vraiment prendre SON panier.
+    // Sans la première, un panier de 40 kg vers la Pologne lirait « nie
+    // dowozimy do tego kraju », ce qui est faux et envoie chercher la panne à
+    // l'autre bout.
+    $tousPays = wsm_shipping_methods($pdo, $lang, $country);
+    $methods  = wsm_shipping_methods($pdo, $lang, $country, $weight);
+    // SANS EXPÉDITION, SEULEMENT SANS OBJET. Un panier de formations et de
+    // licences n'a rien à mettre dans un colis : s'il existe un mode « brak »,
+    // c'est le seul proposé, on ne fait pas payer un Paczkomat pour un
+    // webinaire. Dès qu'un objet est dans le panier, « brak » disparaît : un
+    // chwytak ne voyage pas par e-mail. Sans mode « brak » en base (Szoko),
+    // rien ne change.
+    $eligible = fn($m) => $m['is_frozen'] === $frozen && (!$frozen || $m['kind'] === 'adres');
+    $tousPays = array_values(array_filter($tousPays, $eligible));
+    $methods = array_values(array_filter($methods, $eligible));
+    $estBrak = fn(array $m): bool => ($m['kind'] ?? '') === 'brak';
+    $aBrak = (bool) array_filter($tousPays, $estBrak);
+    if ($fizyczny || !$aBrak) {
+        $tousPays = array_values(array_filter($tousPays, fn($m) => !$estBrak($m)));
+        $methods  = array_values(array_filter($methods,  fn($m) => !$estBrak($m)));
+    } else {
+        $tousPays = array_values(array_filter($tousPays, $estBrak));
+        $methods  = array_values(array_filter($methods,  $estBrak));
+    }
+    foreach ($methods as &$option) {
+        $limit = $option['free_from'];
+        if ($b2b['franco'] > 0 && (!$limit || $b2b['franco'] < $limit)) $limit = (int) $b2b['franco'];
+        $option['free_from'] = $limit;
+        $option['free'] = $bonPort || ($limit > 0 && $itemsGross >= $limit);
+        if ($reverseCharge) $option['price'] = $option['price_net'];
+    }
+    unset($option);
+    $method = null;
+    foreach ($methods as $m) if ($m['id'] === $methodId) $method = $m;
+
+    // DEUX REFUS QUI SE RESSEMBLENT ET N'ONT RIEN À VOIR.
+    //
+    // « Aucun transporteur ne dessert ce pays » et « cette méthode n'existe
+    // pas » aboutissent au même endroit, mais la personne devant l'écran ne
+    // doit pas lire la même chose. Le second message était écrit par-dessus le
+    // premier : un client à Berlin lisait « nieznana metoda dostawy », alors
+    // il essaie l'autre mode, puis recommence, parce que rien ne lui dit que
+    // le problème est son PAYS et pas son clic.
+    //
+    // L'ordre compte donc : le pays d'abord, et on ne l'écrase plus.
+    if (!$methods && !$tousPays) {
+        $e['delivery_method'] = $country !== ''
+            ? 'nie dowozimy jeszcze do tego kraju (' . $country . ')'
+            : 'brak dostawy do tego kraju';
+    } elseif (!$methods) {
+        // TROISIÈME REFUS, ajouté avec le transporteur de palettes : le pays
+        // est desservi, c'est le POIDS qui ne passe nulle part. On donne les
+        // bornes, sinon la phrase ne dit pas quoi faire.
+        $bornes = [];
+        foreach ($tousPays as $m) {
+            $bornes[] = ($m['min_weight_g'] > 0 ? (int) round($m['min_weight_g'] / 1000) . '–' : 'do ')
+                      . (int) round($m['max_weight_g'] / 1000) . ' kg';
+        }
+        $e['delivery_method'] = 'żaden przewoźnik nie weźmie ' . (int) round($weight / 1000)
+                              . ' kg, dostępne zakresy: ' . implode(', ', array_unique($bornes));
+    } elseif ($methodId !== '' && !$method) {
+        // La méthode existe peut-être, mais pas pour CE panier : le dire.
+        $ailleurs = false;
+        foreach ($tousPays as $m) if ($m['id'] === $methodId) $ailleurs = true;
+        $e['delivery_method'] = $ailleurs
+            ? 'ta metoda nie przyjmie ' . (int) round($weight / 1000) . ' kg'
+            : 'nieznana metoda dostawy';
+    }
+    if (!$methods && $frozen) {
+        $e['delivery_method'] = 'Brak dostawy mrożonej dla tego adresu i wagi. Skontaktuj się z nami lub usuń mrożonki z koszyka.';
+    }
+    if ($explicit && !$method && $methods && !isset($e['delivery_method'])) {
+        $e['delivery_method'] = $frozen ? 'Wybierz dostawę mrożoną.' : 'Wybierz dostawę pozostałych produktów.';
+    }
+    if (!$explicit && !$method && $methods) {
+        $byId = array_column($methods, null, 'id');
+        $method = $byId['inpost_locker'] ?? $methods[0];
+    }
+
+    $shipNet = 0; $shipVat = 0; $shipGross = 0; $freeShipping = false;
+    if ($method) {
+        // LA CEINTURE, après les bretelles. La liste est déjà filtrée par
+        // poids ; ce contrôle reste parce qu'une méthode peut arriver ici par
+        // un autre chemin, une commande rejouée, un identifiant forcé, et
+        // qu'un colis hors gabarit se refuse au dépôt, pas à la caisse.
+        if ($method['max_weight_g'] > 0 && $weight > $method['max_weight_g']) {
+            $e['weight_g'] = 'przesyłka za ciężka: ' . $weight . ' g';
+        }
+        if ($method['min_weight_g'] > 0 && $weight < $method['min_weight_g']) {
+            $e['weight_g'] = 'przesyłka za lekka dla tej metody: ' . $weight . ' g (od '
+                           . (int) round($method['min_weight_g'] / 1000) . ' kg)';
+        }
+        $freeShipping = $method['free'];
+        if (!$freeShipping) {
+            $shipNet   = $method['price_net'];
+            $shipGross = $shipNet + (int) round($shipNet * $method['vat_rate']);
+            $shipVat   = $shipGross - $shipNet;
+            if ($reverseCharge) { $shipVat = 0; $shipGross = $shipNet; }
+        }
+    }
+
+    return [
+        'is_frozen' => $frozen, 'weight_g' => $weight, 'items_gross' => $itemsGross,
+        'method' => $method, 'methods' => $methods, 'error' => $e['delivery_method'] ?? '',
+        'net' => $shipNet, 'vat' => $shipVat, 'gross' => $shipGross, 'free' => $freeShipping,
+    ];
 }
 
 /** TVA ventilée par taux, ce que réclame une facture polonaise. */
@@ -1424,7 +1480,7 @@ function wsm_next_order_code(PDO $pdo): string {
  * faux : on n'exige plus rien du tout, et une commande part sans destination.
  * Laissé à null, il se déduit du nom, uniquement pour les appels anciens.
  */
-function wsm_validate_buyer(array $in, string $method, bool $invoice, ?string $kind = null): array {
+function wsm_validate_buyer(array $in, string $method, bool $invoice, ?string $kind = null, bool $alsoAddress = false): array {
     $kind = $kind ?? wsm_ship_kind_row(['id' => $method]);
     $e = [];
     $out = [];
@@ -1487,7 +1543,7 @@ function wsm_validate_buyer(array $in, string $method, bool $invoice, ?string $k
     $out['inpost_point'] = $point;
 
     $spc = (string) ($in['ship_postcode'] ?? '');
-    if ($kind === 'adres') {
+    if ($kind === 'adres' || $alsoAddress) {
         foreach (['ship_street' => 'ulica', 'ship_building' => 'numer', 'ship_city' => 'miasto'] as $k => $lbl) {
             if (trim((string) ($in[$k] ?? '')) === '') $e[$k] = $lbl . ' wymagane dla kuriera';
         }
@@ -1537,8 +1593,12 @@ function wsm_shop_create_order(PDO $pdo, array $body): array {
 
     $code_bon = (string) ($body['voucher'] ?? '');
     [$quote, $qErr] = wsm_shop_quote($pdo, (array) ($body['items'] ?? []), $method, $lang,
-                                     ['email' => (string) ($body['email'] ?? ''), 'voucher' => $code_bon]);
-    [$buyer, $bErr] = wsm_validate_buyer($body, $method, $invoice, wsm_ship_kind($pdo, $method));
+                                     ['country' => $body['ship_country'] ?? '', 'frozen_method' => $body['frozen_method'] ?? '',
+                                      'email' => (string) ($body['email'] ?? ''), 'voucher' => $code_bon]);
+    [$buyer, $bErr] = wsm_validate_buyer($body, $method, $invoice, wsm_ship_kind($pdo, $method), isset($quote['groups'][1]));
+    if (isset($quote['groups'][1]) && empty($body['delivery_method'])) {
+        $qErr['delivery_method'] = 'Wybierz dostawę pozostałych produktów.';
+    }
     $errors = $qErr + $bErr;
     if ($errors) return [null, $errors];
     if ($quote['total_gross'] <= 0) return [null, ['items' => 'koszyk pusty']];
@@ -1554,7 +1614,7 @@ function wsm_shop_create_order(PDO $pdo, array $body): array {
     // expédition, bon, événements) vit dans wsm_order_creer(), que la recharge
     // Trooper réutilise : une seule façon d'écrire une commande.
     $client = $buyer + [
-        'delivery_method' => $method,
+        'delivery_method' => $method, 'frozen_method' => $body['frozen_method'] ?? '',
         'vies'    => $vies,
         'voucher' => $code_bon,
         'source'  => (string) ($body['source'] ?? ''),
@@ -1595,10 +1655,13 @@ function wsm_order_creer(PDO $pdo, array $client, array $lignes, string $lang): 
     // foi, pas celui qu'a vu le navigateur.
     $shipCountry = (string) ($buyer['ship_country'] ?: WSM_SHOP_HOME_COUNTRY);
     [$quote, $qErr2] = wsm_shop_quote($pdo, $lignes, $method, $lang,
-        ['country' => $shipCountry, 'vies' => $vies,
+        ['country' => $shipCountry, 'frozen_method' => $client['frozen_method'] ?? '', 'vies' => $vies,
          // sans_remise : un montant à créditer ne se rabote pas (tarif pro).
          'email' => !empty($client['sans_remise']) ? '' : (string) ($buyer['email'] ?? ''),
          'voucher' => $code_bon] + $optsHors);
+    if ($method === '' || (isset($quote['groups'][1]) && empty($client['delivery_method']))) {
+        $qErr2['delivery_method'] ??= 'Wybierz sposób dostawy dla każdej przesyłki.';
+    }
     if ($qErr2) return [null, $qErr2];
 
     // Un code tapé et refusé ARRÊTE la commande. Laisser passer serait faire
@@ -1672,6 +1735,11 @@ function wsm_order_creer(PDO $pdo, array $client, array $lignes, string $lang): 
             'source' => substr(preg_replace('/[^a-z0-9_.-]/', '',
                             strtolower(trim((string) ($body['source'] ?? '')))) ?? '', 0, 40),
         ] + wsm_vies_columns($vies);
+        foreach ($quote['groups'] as $group) {
+            if (!$group['is_frozen']) continue;
+            $cols['frozen_method'] = $group['method']['id'];
+            foreach (['net', 'vat', 'weight_g'] as $key) $cols['frozen_' . $key] = $group[$key];
+        }
         $names = array_keys($cols);
         $sql = 'INSERT INTO wsm_orders (' . implode(',', $names) . ') VALUES (' .
                implode(',', array_fill(0, count($names), '?')) . ')';
@@ -1681,8 +1749,8 @@ function wsm_order_creer(PDO $pdo, array $client, array $lignes, string $lang): 
         $ins = $pdo->prepare(
             "INSERT INTO wsm_order_items
                (order_id, product_id, name, sku, ean, qty, unit_net, unit_gross, vat_rate,
-                line_net, line_vat, line_gross, weight_g, backorder, unit_cost)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+                line_net, line_vat, line_gross, weight_g, backorder, unit_cost, is_frozen)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
         );
         // Le coût de revient est lu ici, au moment d'écrire la ligne, et jamais
         // porté par le devis : celui-ci part tel quel dans la réponse publique
@@ -1694,14 +1762,14 @@ function wsm_order_creer(PDO $pdo, array $client, array $lignes, string $lang): 
             $ins->execute([$orderId, $l['id'], $l['name'], $l['sku'], $l['ean'], $l['qty'],
                 $l['unit_net'], $l['unit_gross'], $l['vat_rate'],
                 $l['line_net'], $l['line_vat'], $l['line_gross'], $l['weight_g'],
-                (int) ($l['backorder'] ?? 0), $unitCost]);
+                (int) ($l['backorder'] ?? 0), $unitCost, (int) $l['is_frozen']]);
         }
 
         $pdo->prepare(
             "INSERT INTO wsm_shipments (order_id, carrier, service, target_point, parcel_template, weight_g, status)
              VALUES (?,?,?,?,?,?,?)"
-        )->execute([$orderId, 'inpost', $method, $buyer['inpost_point'],
-                    $quote['parcel_template'], $quote['weight_g'], 'do_utworzenia']);
+        )->execute([$orderId, $quote['method']['carrier'], $method, $buyer['inpost_point'],
+                    $quote['parcel_template'], $quote['groups'][0]['weight_g'], 'do_utworzenia']);
 
         // Le magasin garde la trace de chaque sortie : un stock qui baisse
         // sans mouvement est un stock qu'on ne saura pas expliquer.
@@ -1906,7 +1974,7 @@ function wsm_order_hydrate(PDO $pdo, array $o): array {
     $st = $pdo->prepare("SELECT * FROM wsm_order_items WHERE order_id = ? ORDER BY id");
     $st->execute([$id]);
     $items = array_map(fn($r) => [
-        'product_id' => $r['product_id'], 'name' => $r['name'], 'sku' => $r['sku'],
+        'is_frozen' => !empty($r['is_frozen']), 'product_id' => $r['product_id'], 'name' => $r['name'], 'sku' => $r['sku'],
         'qty' => (int) $r['qty'], 'unit_gross' => (int) $r['unit_gross'], 'unit_net' => (int) $r['unit_net'],
         'vat_rate' => (float) $r['vat_rate'], 'line_net' => (int) $r['line_net'],
         'line_vat' => (int) $r['line_vat'], 'line_gross' => (int) $r['line_gross'],
@@ -1934,6 +2002,11 @@ function wsm_order_hydrate(PDO $pdo, array $o): array {
                   'name' => (string) ($o['vat_name'] ?? ''), 'consultation' => (string) ($o['vat_consultation'] ?? '')],
         'bill' => ['street' => $o['bill_street'], 'building' => $o['bill_building'],
                    'postcode' => $o['bill_postcode'], 'city' => $o['bill_city'], 'country' => $o['bill_country']],
+        'frozen_method' => (string) ($o['frozen_method'] ?? ''),
+        'mixed' => !empty($o['frozen_method']) && $o['frozen_method'] !== $o['delivery_method'],
+        'first_sent' => (string) ($o['first_sent'] ?? ''),
+        'frozen_net' => (int) ($o['frozen_net'] ?? 0), 'frozen_vat' => (int) ($o['frozen_vat'] ?? 0),
+        'frozen_weight_g' => (int) ($o['frozen_weight_g'] ?? 0),
         'delivery_method' => (string) $o['delivery_method'], 'inpost_point' => (string) $o['inpost_point'],
         'ship' => ['street' => $o['ship_street'], 'building' => $o['ship_building'],
                    'postcode' => $o['ship_postcode'], 'city' => $o['ship_city'], 'country' => $o['ship_country']],
@@ -2122,6 +2195,8 @@ function wsm_orders_list(PDO $pdo, int $limit = 200, array $statuts = [], array 
             'client' => trim($o['first_name'] . ' ' . $o['last_name']) ?: $o['company'],
             'email' => $o['email'], 'phone' => $o['phone'],
             'status' => $o['status'], 'payment_status' => $o['payment_status'],
+            'mixed' => !empty($o['frozen_method']) && $o['frozen_method'] !== $o['delivery_method'],
+            'frozen_method' => $o['frozen_method'], 'first_sent' => $o['first_sent'],
             'delivery_method' => $o['delivery_method'], 'inpost_point' => $o['inpost_point'],
             'lines' => (int) $lines, 'units' => (int) $units,
             'total_gross' => (int) $o['total_gross'], 'total_net' => (int) $o['total_net'],
@@ -2185,19 +2260,56 @@ function wsm_shop_kpis(PDO $pdo): array {
  *
  * @return array{ok:bool, doc:?array, note:string}
  */
-function wsm_order_status_set(PDO $pdo, int $id, string $new, string $actor = ''): array {
+function wsm_order_status_set(PDO $pdo, int $id, string $new, string $actor = '', string $parcel = 'regular'): array {
     $new = trim($new);
     $out = ['ok' => false, 'doc' => null, 'note' => ''];
 
-    $st = $pdo->prepare("SELECT status FROM wsm_orders WHERE id = ?");
+    $st = $pdo->prepare("SELECT status, first_sent, frozen_method, delivery_method FROM wsm_orders WHERE id = ?");
     $st->execute([$id]);
-    $avant = (string) ($st->fetchColumn() ?: '');
+    $row = $st->fetch();
+    $avant = (string) ($row['status'] ?? '');
+    $mixed = !empty($row['frozen_method']) && $row['frozen_method'] !== $row['delivery_method'];
+    $out['status'] = $new;
+    if ($new === 'czesciowo_wyslane' || !in_array($parcel, ['regular', 'frozen'], true)
+        || ($parcel === 'frozen' && !$mixed)) {
+        $out['note'] = 'Wybierz przesyłkę do nadania.';
+        return $out;
+    }
     if ($avant === '') { $out['note'] = 'nie ma takiego zamówienia'; return $out; }
     // Une commande annulée ne repart pas : c'est la règle que les deux
     // transporteurs portaient chacun dans leur coin (« AND status <> 'anulowane' »).
     if ($avant === 'anulowane' && $new !== 'anulowane') {
         $out['note'] = 'zamówienie anulowane, stan nie zmieniony';
         return $out;
+    }
+
+    // Only the second distinct parcel triggers the full single-order workflow.
+    $alreadyWritten = false;
+    if ($mixed) {
+        if (($new === 'dostarczone' && ($actor === 'inpost' || $avant !== 'wyslane'))
+            || ($row['first_sent'] !== '' && !in_array($new, ['wyslane', 'dostarczone'], true))
+            || $avant === 'dostarczone') {
+            $out['note'] = 'Sprawdź stan obu przesyłek w szczegółach zamówienia.';
+            return $out;
+        }
+        if ($new === 'wyslane') {
+            $first = $pdo->prepare("UPDATE wsm_orders SET first_sent = ?, status = 'czesciowo_wyslane'
+                WHERE id = ? AND first_sent = '' AND status NOT IN ('anulowane','wyslane','dostarczone')");
+            $first->execute([$parcel, $id]);
+            if ($first->rowCount()) {
+                $out['ok'] = true;
+                $out['status'] = 'czesciowo_wyslane';
+                return $out;
+            }
+            $second = $pdo->prepare("UPDATE wsm_orders SET status = 'wyslane'
+                WHERE id = ? AND status = 'czesciowo_wyslane' AND first_sent <> ?");
+            $second->execute([$id, $parcel]);
+            if (!$second->rowCount()) {
+                $out['note'] = 'Przesyłka już nadana lub niedostępna.';
+                return $out;
+            }
+            $alreadyWritten = true;
+        }
     }
 
     // ─── « PAYÉE » N'EST PAS UN MOT, C'EST DE L'ARGENT ───────────────────
@@ -2227,7 +2339,11 @@ function wsm_order_status_set(PDO $pdo, int $id, string $new, string $actor = ''
         }
     }
 
-    $pdo->prepare("UPDATE wsm_orders SET status = ? WHERE id = ?")->execute([$new, $id]);
+    if (!$alreadyWritten) {
+        $update = $pdo->prepare("UPDATE wsm_orders SET status = ? WHERE id = ?" .
+            ($mixed && $new !== 'dostarczone' ? " AND first_sent = ''" : ''));
+        $update->execute([$new, $id]);
+    }
     // ─── LA DATE DE DÉPART, POSÉE UNE FOIS ────────────────────────────────
     //
     // C'est elle qui dit si le délai promis a été tenu. Sans elle, on sait

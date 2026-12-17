@@ -39,6 +39,25 @@ const WSM_INVOICE_FORMAT_DEFAULT = 'xxx/mm/yy';
 
 require_once __DIR__ . '/fakturownia_vat.php';
 
+/** Keep the same delivery lines on pro forma, local and Fakturownia invoices. */
+function wsm_delivery_lines(array $order): array {
+    $net = (int) ($order['shipping_net'] ?? 0);
+    $vat = (int) ($order['shipping_vat'] ?? 0);
+    $coldNet = (int) ($order['frozen_net'] ?? 0);
+    $coldVat = (int) ($order['frozen_vat'] ?? 0);
+    $lines = [];
+    foreach ([
+        ['Dostawa, ' . ($order['delivery_method'] ?? ''), $net - $coldNet, $vat - $coldVat],
+        ['Dostawa mrożona, ' . ($order['frozen_method'] ?? ''), $coldNet, $coldVat],
+    ] as [$name, $n, $v]) {
+        if ($n + $v <= 0) continue;
+        $lines[] = ['name' => $name, 'sku' => '', 'qty' => 1,
+            'unit_net' => $n, 'unit_gross' => $n + $v, 'vat_rate' => round($v / max(1, $n), 2),
+            'line_net' => $n, 'line_vat' => $v, 'line_gross' => $n + $v];
+    }
+    return $lines;
+}
+
 function wsm_invoice_cfg(): array {
     $c = (array) (wsm_config()['invoice'] ?? []);
     $c += ['seller_name' => '', 'seller_nip' => '', 'seller_address' => '', 'place' => '',
@@ -191,13 +210,7 @@ function wsm_invoice_proforma(PDO $pdo, array $src, string $actor = '', string $
             'vat_rate' => (float) $l['vat_rate'], 'line_net' => (int) $l['line_net'],
             'line_vat' => (int) $l['line_vat'], 'line_gross' => (int) $l['line_gross'],
         ], (array) ($src['items'] ?? []));
-        if ((int) ($src['shipping_gross'] ?? 0) > 0) {
-            $lines[] = ['name' => 'Dostawa, ' . (string) ($src['delivery_method'] ?? ''), 'sku' => '', 'qty' => 1,
-                'unit_net' => (int) $src['shipping_net'], 'unit_gross' => (int) $src['shipping_gross'],
-                'vat_rate' => (int) $src['shipping_net'] > 0 ? round((int) $src['shipping_vat'] / (int) $src['shipping_net'], 2) : 0.0,
-                'line_net' => (int) $src['shipping_net'], 'line_vat' => (int) $src['shipping_vat'],
-                'line_gross' => (int) $src['shipping_gross']];
-        }
+        array_push($lines, ...wsm_delivery_lines($src));
         $b = $src['bill'] ?? [];
         $addr = trim(trim(($b['street'] ?? '') . ' ' . ($b['building'] ?? '') . ', ' .
                           ($b['postcode'] ?? '') . ' ' . ($b['city'] ?? '') . ', ' . ($b['country'] ?? '')), ' ,');
@@ -396,19 +409,10 @@ function wsm_invoice_issue(PDO $pdo, array $order, string $actor = ''): array {
         $ins = $pdo->prepare("INSERT INTO wsm_invoice_items
               (invoice_id, name, sku, qty, unit_net, unit_gross, vat_rate, line_net, line_vat, line_gross)
               VALUES (?,?,?,?,?,?,?,?,?,?)");
-        foreach ((array) ($order['items'] ?? []) as $l) {
+        foreach (array_merge($order['items'] ?? [], wsm_delivery_lines($order)) as $l) {
             $ins->execute([$id, (string) $l['name'], (string) ($l['sku'] ?? ''), (int) $l['qty'],
                 (int) $l['unit_net'], (int) $l['unit_gross'], (float) $l['vat_rate'],
                 (int) $l['line_net'], (int) $l['line_vat'], (int) $l['line_gross']]);
-        }
-        // La livraison est une prestation facturée : elle a sa ligne, sinon le
-        // total du document ne retomberait pas sur celui de la commande.
-        if ((int) ($order['shipping_gross'] ?? 0) > 0) {
-            $shipRate = (int) $order['shipping_net'] > 0
-                ? round((int) $order['shipping_vat'] / (int) $order['shipping_net'], 2) : 0.0;
-            $ins->execute([$id, 'Dostawa, ' . (string) ($order['delivery_method'] ?? ''), '', 1,
-                (int) $order['shipping_net'], (int) $order['shipping_gross'], $shipRate,
-                (int) $order['shipping_net'], (int) $order['shipping_vat'], (int) $order['shipping_gross']]);
         }
 
         if ($remote) $pdo->prepare("UPDATE wsm_orders SET vat_error='' WHERE id=?")->execute([$orderId]);
@@ -863,7 +867,7 @@ function wsm_order_etapy(PDO $pdo, array $o): array {
     $ordre  = array_keys($flux);
     // Payée mais pas encore préparée : on est au même point du chemin qu'une
     // commande neuve, le colis, lui, n'a pas bougé.
-    $rang   = $st === 'oplacone' ? 0 : array_search($st, $ordre, true);
+    $rang   = $st === 'oplacone' ? 0 : array_search($st === 'czesciowo_wyslane' ? 'w_realizacji' : $st, $ordre, true);
     if ($st === 'oplacone') $flux['nowe'] = 'Opłacone';
     $annule = $st === 'anulowane';
     $code   = (string) ($o['code'] ?? '');
