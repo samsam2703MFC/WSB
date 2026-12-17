@@ -50,7 +50,7 @@ function wsm_vat_payload(array $order, array $seller, string $buyer, string $dat
         'issue_date' => $date, 'sell_date' => substr($order['created_at'], 0, 10), 'payment_to' => $due,
         'currency' => $order['currency'], 'payment_type' => 'transfer',
         'status' => $paid ? 'paid' : 'issued', 'paid' => $paid ? $money($order['total_gross']) : '0.00',
-        'positions' => $positions, 'calculating_strategy' => ['position' => 'keep_gross', 'sum' => 'keep_gross'],
+        'positions' => $positions,
     ];
     if ($paid && !empty($order['paid_at'])) $payload['paid_date'] = substr($order['paid_at'], 0, 10);
     if ($order['reverse_charge']) {
