@@ -118,4 +118,64 @@ ok('webhook seul insuffisant', !wsm_invoice_by_id($pdo, (int) $new['id'])['paid'
 $created['status'] = 'paid';
 wsm_fiskal_webhook($pdo, '{"id":136}');
 ok('paiement confirmé par le prestataire', (bool) wsm_invoice_by_id($pdo, (int) $new['id'])['paid']);
+
+ok('domyślnie bez działu', !isset($created['department_id']) && isset($created['seller_tax_no']));
+ok('pole puste', wsm_settings_view($pdo)['fakturownia.department_id']['show'] === '');
+$refus = [];
+wsm_settings_save($pdo, ['fakturownia__department_id'=>'-1'], 'test', $refus);
+ok('błędny numer działu', isset($refus['fakturownia.department_id']));
+[$fourth] = wsm_shop_create_order($pdo, $b2b);
+$raw = '<html>Gateway Timeout buyer@example.org token=DO_NOT_LOG</html>';
+$meta = ['request_id'=>'req-723', 'type'=>'text/html', 'ms'=>923, 'format'=>'odpowiedź poza JSON',
+    'hint'=>wsm_fiskal_hint($raw, null)];
+$log = tmpfile();
+$oldLog = ini_set('error_log', stream_get_meta_data($log)['uri']);
+wsm_fiskal_transport(fn() => [500, null, $meta]);
+[$doc, $err] = wsm_invoice_issue($pdo, $fourth);
+ok('HTML 500', !$doc && str_contains($err, 'POST') && str_contains($err, 'HTTP 500')
+    && str_contains($err, '923 ms') && str_contains($err, 'req-723') && str_contains($err, 'text/html')
+    && str_contains($err, 'czas oczekiwania'), $err);
+ok('szczegóły widoczne w panelu', wsm_invoice_pending_orders($pdo)[0]['vat_error'] === $err);
+$attempt = wsm_vat_request($pdo, $fourth['id']);
+$calls = [];
+wsm_fiskal_transport(function ($method) use (&$calls) {
+    $calls[] = $method;
+    return [200, [], ['list'=>false, 'type'=>'application/json']];
+});
+[$doc, $err] = wsm_invoice_issue($pdo, $fourth);
+ok('pusty obiekt nie jest listą', !$doc && $calls === ['GET'] && str_contains($err, 'GET lista'), $err);
+wsm_fiskal_transport(fn() => [0, null, ['errno'=>28, 'ms'=>15000]]);
+[$doc, $err] = wsm_invoice_issue($pdo, $fourth);
+ok('timeout podczas sprawdzenia', !$doc && str_contains($err,'cURL 28') && str_contains($err,'15000 ms'), $err);
+wsm_fiskal_transport(fn($method) => $method === 'GET' ? [200, []] :
+    [422, ['message'=>['buyer_email'=>['buyer@example.org'], 'DO_NOT_LOG'=>['token']]]]);
+[$doc, $err] = wsm_invoice_issue($pdo, $fourth);
+ok('walidacja bez wartości', !$doc && str_contains($err, 'buyer_email') && !str_contains($err, 'buyer@')
+    && !str_contains($err,'DO_NOT_LOG'), $err);
+rewind($log);
+$trace = stream_get_contents($log);
+ini_set('error_log', $oldLog);
+fclose($log);
+ok('bez danych nabywcy i sekretów', str_contains($trace,'req-723') && !str_contains($trace,'DO_NOT_LOG')
+    && !str_contains($trace,'buyer@') && str_contains($trace,'order_id='.$fourth['id']));
+ok('ponowienie zachowuje OID', $attempt !== '' && wsm_vat_request($pdo,$fourth['id']) === $attempt);
+wsm_settings_save($pdo, ['fakturownia__department_id'=>'123'], 'test');
+wsm_settings_apply($pdo);
+$tax = '0000000000';
+$posts = 0;
+wsm_fiskal_transport(function ($method,$path,$query,$body) use (&$posts,&$tax,$fourth) {
+    if ($path === '/departments/123.json') return [200, ['id'=>123,'tax_no'=>$tax]];
+    if ($method === 'GET') return [200, []];
+    ++$posts;
+    $inv = $body['invoice'];
+    ok('sprzedawca z działu', $inv['department_id'] === 123
+        && !array_intersect(['seller_tax_no','seller_bank_account','seller_name'], array_keys($inv)));
+    return [201, ['id'=>137, 'number'=>'FV/137', 'seller_tax_no'=>$tax,
+        'price_gross'=>number_format($fourth['total_gross']/100,2,'.','')] + $inv];
+});
+[$doc,$err] = wsm_invoice_issue($pdo,$fourth);
+ok('niezgodny NIP blokuje POST', !$doc && !$posts && str_contains($err,'NIP'), $err);
+$tax = wsm_invoice_cfg()['seller_nip'];
+[$doc,$err] = wsm_invoice_issue($pdo,$fourth);
+ok('zgodny dział', $doc && $doc['vat_id']==='137' && $posts===1, $err);
 echo "OK, $pass assertions\n";
