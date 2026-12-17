@@ -1037,7 +1037,7 @@ function wsm_shop_quote(PDO $pdo, array $items, string $methodId, string $lang, 
         $second = $cold && $mixed;
         $selection = $second ? (string) ($opts['frozen_method'] ?? '') : $methodId;
         $group = wsm_quote_delivery($pdo, $lang, $country, $subset, $selection,
-            (bool) $cold, (bool) $frozen, $fizyczny, $b2b, $bonPort, $reverseCharge);
+            (bool) $cold, (bool) $frozen || !empty($opts['explicit_delivery']), $fizyczny, $b2b, $bonPort, $reverseCharge);
         if ($group['error'] !== '') $e[$second ? 'frozen_method' : 'delivery_method'] = $group['error'];
         if ($group['net']) $vatLines[] = ['line_net' => $group['net'], 'line_vat' => $group['vat'],
                                          'vat_rate' => $group['method']['vat_rate']];
@@ -1162,13 +1162,16 @@ function wsm_quote_delivery(PDO $pdo, string $lang, string $country, array $line
         // TROISIÈME REFUS, ajouté avec le transporteur de palettes : le pays
         // est desservi, c'est le POIDS qui ne passe nulle part. On donne les
         // bornes, sinon la phrase ne dit pas quoi faire.
-        $bornes = [];
+        $kg = static fn(int $g): string => rtrim(rtrim(number_format($g / 1000, 3, ',', ''), '0'), ',') . ' kg';
+        $ranges = [];
         foreach ($tousPays as $m) {
-            $bornes[] = ($m['min_weight_g'] > 0 ? (int) round($m['min_weight_g'] / 1000) . '–' : 'do ')
-                      . (int) round($m['max_weight_g'] / 1000) . ' kg';
+            $min = $m['min_weight_g'];
+            $max = $m['max_weight_g'];
+            $ranges[] = ($min ? 'od ' . $kg($min) : '') . ($min && $max ? ' ' : '') . ($max ? 'do ' . $kg($max) : '');
         }
-        $e['delivery_method'] = 'żaden przewoźnik nie weźmie ' . (int) round($weight / 1000)
-                              . ' kg, dostępne zakresy: ' . implode(', ', array_unique($bornes));
+        $e['delivery_method'] = ($frozen ? 'Waga mrożonek' : 'Waga przesyłki') . ' (' . $kg($weight)
+            . ') nie mieści się w limitach dostawy. Dostępne zakresy: ' . implode(', ', array_unique($ranges)) . '. '
+            . ($weight ? 'Zmień liczbę sztuk lub skontaktuj się z nami.' : 'Skontaktuj się z nami, aby ustalić wagę produktów.');
     } elseif ($methodId !== '' && !$method) {
         // La méthode existe peut-être, mais pas pour CE panier : le dire.
         $ailleurs = false;
@@ -1177,8 +1180,11 @@ function wsm_quote_delivery(PDO $pdo, string $lang, string $country, array $line
             ? 'ta metoda nie przyjmie ' . (int) round($weight / 1000) . ' kg'
             : 'nieznana metoda dostawy';
     }
-    if (!$methods && $frozen) {
-        $e['delivery_method'] = 'Brak dostawy mrożonej dla tego adresu i wagi. Skontaktuj się z nami lub usuń mrożonki z koszyka.';
+    if (!$methods && !$tousPays && $frozen) {
+        $anyFrozen = array_filter(wsm_shipping_methods($pdo, $lang), $eligible);
+        $e['delivery_method'] = $anyFrozen
+            ? "Brak dostawy mrożonej do wybranego kraju ($country). Zmień kraj lub skontaktuj się z nami."
+            : 'Brak dostawy mrożonej. Obecnie żaden przewoźnik nie obsługuje mrożonek. Skontaktuj się z nami lub usuń mrożonki z koszyka.';
     }
     if ($explicit && !$method && $methods && !isset($e['delivery_method'])) {
         $e['delivery_method'] = $frozen ? 'Wybierz dostawę mrożoną.' : 'Wybierz dostawę pozostałych produktów.';

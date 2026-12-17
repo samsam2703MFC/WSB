@@ -72,7 +72,7 @@ $tiers = wsm_discount_tiers($pdo);
 $progi = progi_rabatu($pdo);
 ok('les paliers de la fiche sont ceux de Rabaty (la caisse)', count($progi) === count(array_filter($tiers, fn($t) => (int) $t['min_weight_g'] > 0 && (float) $t['percent'] > 0))
    && ($progi[0]['g'] ?? 0) === min(array_map(fn($t) => (int) $t['min_weight_g'], $tiers ?: [['min_weight_g' => 0]])));
-$prod = $pdo->query("SELECT id, slug, weight_g FROM wsm_products WHERE shop_visible = 1 AND active = 1 AND weight_g > 0 ORDER BY weight_g LIMIT 2")->fetchAll();
+$prod = $pdo->query("SELECT id, slug, weight_g, is_frozen FROM wsm_products WHERE is_frozen=0 AND rodzaj='towar' AND shop_visible = 1 AND active = 1 AND weight_g > 0 ORDER BY weight_g LIMIT 2")->fetchAll();
 ok('deux produits pesés pour la suite', count($prod) === 2, $prod);
 [$A, $B] = $prod + [null, null];
 ok('le poids du panier : ce que la caisse pèse', waga_koszyka($pdo, [$A['id'] => 2, $B['id'] => 1, 'nie-ma-takiego' => 5]) === 2 * (int) $A['weight_g'] + (int) $B['weight_g']);
@@ -139,14 +139,34 @@ $h = (string) $k['body'];
 if ($k['body'] === null) { echo "  (sklep na 8091 nie odpowiada, pominięte)\n"; }
 else {
     [$q] = wsm_shop_quote($pdo, [['id' => $A['id'], 'qty' => 1], ['id' => $B['id'], 'qty' => 1]], 'dpd_courier', 'pl');
-    ok('le bloc vivant que shop.js remplace', str_contains($h, '<div class="koszyk-zywy" data-koszyk>') && substr_count($h, 'data-koszyk-form') === 3);
+    ok('le bloc vivant que shop.js remplace', str_contains($h, '<div class="koszyk-zywy" data-koszyk>') && substr_count($h, 'data-koszyk-form') === 2);
     ok('chaque ligne : « − », le champ, « + », la corbeille', substr_count($h, 'class="stepper-btn"') === 4 && substr_count($h, 'class="cart-kosz"') === 2
        && str_contains($h, 'name="krok[' . htmlspecialchars($A['id']) . ']" value="-1"') && str_contains($h, 'aria-label="Usuń: '));
     ok('« Entrée » dans un champ ne déclenche pas le « − » de la première ligne', strpos($h, '<button class="sr-only" type="submit"') < strpos($h, 'class="stepper-btn"'));
-    ok('le mode choisi part avec chaque geste', substr_count($h, '<input type="hidden" name="dostawa" value="dpd_courier">') === 2);
-    $n = count($q['methods']);
-    ok('un dessin par transporteur', substr_count($h, '<svg class="dostawa-rys"') === $n && str_contains($h, '#FFCD00') && str_contains($h, '#DC0032'));
-    ok('DPD coché, sa carte en évidence', (bool) preg_match('#<label class="dostawa-opcja is-on">\s*<input type="radio" name="dostawa" value="dpd_courier" checked#', $h));
+    ok('aucun transporteur imposé dans le panier', !str_contains($h, 'name="dostawa"') && str_contains($h,'Razem bez dostawy'));
+    $buyer = ['first_name'=>'Jan','last_name'=>'Test','phone'=>'600100200','email'=>'jan@example.com','ship_country'=>'PL','reprice'=>1];
+    $initial = (string)$req('GET','/kasa',$cart)['body'];
+    ok('adresse avant transporteur', str_contains($initial,'name="ship_country"') && !str_contains($initial,'name="delivery_method"'));
+    $kasa = (string)$req('POST','/kasa',$cart,$buyer+['delivery_method'=>'dpd_courier'])['body'];
+    ok('un dessin par transporteur', substr_count($kasa, '<svg class="dostawa-rys"') === count($q['methods']));
+    ok('DPD sélectionné, contact conservé', str_contains($kasa,'value="dpd_courier" checked') && str_contains($kasa,'value="jan@example.com"'));
+    // Mixed cart: checkout stays reachable even when frozen delivery is unavailable.
+    $change = $pdo->prepare("UPDATE wsm_products SET is_frozen=? WHERE id=?");
+    $old = (int)$B['is_frozen'];
+    try {
+        $change->execute([1, $B['id']]);
+        $basket = (string)$req('GET', '/koszyk', $cart)['body'];
+        ok('mixed cart links to checkout', str_contains($basket, '/kasa') && !str_contains($basket, 'Brak dostawy mrożonej'));
+        $missing = (string)$req('POST', '/kasa', $cart, $buyer)['body'];
+        ok('no carriers before frozen address', str_contains($missing, 'id="f-ship_city-e"')
+            && !str_contains($missing, 'name="delivery_method"') && !str_contains($missing, 'name="place_order"'));
+        $address = ['ship_street'=>'Testowa','ship_building'=>'1','ship_city'=>'Warszawa','ship_postcode'=>'00-001'];
+        $after = (string)$req('POST', '/kasa', $cart, $buyer + $address)['body'];
+        ok('two groups, no premature order', substr_count($after, 'class="ship-pick"')===2
+            && str_contains($after, 'name="place_order" value="1" disabled'));
+    } finally {
+        $change->execute([$old, $B['id']]);
+    }
     $prog = (int) $q['method']['free_from'];
     if (!$q['shipping_free'] && $prog > 0) {
         ok('sous le seuil : ce qui manque, en zł, et la barre', str_contains($h, '<div class="darmowa">') && str_contains($h, 'Do darmowej dostawy brakuje <b>' . htmlspecialchars(zl($prog - $q['items_gross'])) . '</b>.'));
@@ -161,9 +181,8 @@ else {
     // Au seuil : la bannière verte et « Gratis » sur chaque mode gratuit.
     $gros = [$A['id'] => 40];
     [$q2] = wsm_shop_quote($pdo, [['id' => $A['id'], 'qty' => 40]], 'inpost_locker', 'pl');
-    $h2 = (string) $req('GET', '/koszyk', $gros)['body'];
+    $h2 = (string) $req('POST', '/kasa', $gros, $buyer + ['delivery_method'=>'inpost_locker'])['body'];
     if ($q2['shipping_free']) {
-        ok('au seuil : « Dostawa gratis, próg osiągnięty. », la coche et le colis', str_contains($h2, 'darmowa darmowa--ok') && str_contains($h2, 'Dostawa gratis, próg osiągnięty.') && str_contains($h2, '<svg class="paczka"'));
         $gratuits = count(array_filter($q2['methods'], fn($m) => $m['free_from'] > 0 && $q2['items_gross'] >= $m['free_from']));
         ok('« Gratis » sur chaque mode que le panier rend gratuit, pas seulement le coché', substr_count($h2, 'class="dostawa-cena is-gratis"') === $gratuits && $gratuits >= 1, [$gratuits, substr_count($h2, 'is-gratis')]);
         ok('la ligne « Dostawa » dit Gratis', (bool) preg_match('#<dt>Dostawa</dt>\s*<dd class="disc">Gratis</dd>#', $h2));

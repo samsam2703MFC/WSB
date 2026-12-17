@@ -56,6 +56,20 @@ $mixed = array_merge($b2b['items'], $cold);
 ok('no frozen service', str_contains($e['frozen_method'], 'Brak dostawy mrożonej'), $e);
 $pdo->exec("INSERT INTO wsm_shipping_methods(id,carrier,kind,active,price_net,vat_rate,free_from,max_weight_g,is_frozen)
     VALUES ('freeze','manual','adres',1,2000,0.08,6000,600,1)");
+[$preview] = wsm_shop_quote($pdo,$mixed,'','pl',['explicit_delivery'=>true]);
+ok('no shipping charged before selection', $preview['shipping_gross']===0 && $preview['total_gross']===$preview['items_gross']);
+$pdo->exec("UPDATE wsm_shipping_methods SET countries='DE' WHERE id='freeze'");
+[, $errors] = wsm_shop_quote($pdo,$mixed,'','pl');
+ok('country restriction', str_contains($errors['frozen_method'], 'kraju (PL)'));
+$pdo->exec("UPDATE wsm_shipping_methods SET countries='PL', min_weight_g=100, max_weight_g=1000000 WHERE id='freeze'");
+foreach ([0, 1300000] as $grams) {
+    $pdo->prepare("UPDATE wsm_products SET weight_g=? WHERE id='quiche'")->execute([$grams]);
+    [, $errors] = wsm_shop_quote($pdo,$cold,'','pl');
+    ok("weight out of range $grams", str_contains($errors['delivery_method'], ($grams / 1000).' kg')
+        && str_contains($errors['delivery_method'], 'od 0,1 kg do 1000 kg'));
+}
+$pdo->exec("UPDATE wsm_products SET weight_g=500 WHERE id='quiche'");
+$pdo->exec("UPDATE wsm_shipping_methods SET min_weight_g=0, max_weight_g=600 WHERE id='freeze'");
 [$q,$e] = wsm_shop_quote($pdo,$b2b['items'],'inpost_locker','pl');
 ok('regular only', !$e && array_column($q['methods'],'id') === ['inpost_locker'] && $q['shipping_free'], $e);
 [$q,$e] = wsm_shop_quote($pdo,$cold,'freeze','pl');

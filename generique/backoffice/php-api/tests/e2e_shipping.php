@@ -269,19 +269,20 @@ if ($cAcc !== 200) {
         echo "  · aucun produit en vitrine, rendu non exercé, ne compte PAS pour vert\n";
     } else {
         $get("$SHOP/koszyk", ['_t' => $mT[1], 'add' => $mA[1], 'qty' => 1]);
-        [, $kPL] = $get("$SHOP/kasa");
+        $address = ['_t'=>$mT[1],'first_name'=>'Jan','last_name'=>'Test','phone'=>'600100200','email'=>'test@example.com','reprice'=>1];
+        [, $kPL] = $get("$SHOP/kasa", $address + ['ship_country'=>'PL','delivery_method'=>'inpost_locker']);
         // 1. Là où l'on livre, le client doit POUVOIR désigner son Paczkomat.
         ok('Pologne : le champ Paczkomat est rendu', str_contains($kPL, 'id="f-inpost_point"'));
 
         // 2. Là où l'on ne livre pas, il ne doit RIEN y avoir à remplir.
         $pdo->exec("UPDATE wsm_countries SET active = 1 WHERE code = 'DE'");
-        [, $kDE] = $get("$SHOP/kasa?kraj=DE");
+        [, $kDE] = $get("$SHOP/kasa", $address + ['ship_country'=>'DE','priced_country'=>'PL','delivery_method'=>'inpost_locker']);
         ok('Allemagne : AUCUN champ Paczkomat', !str_contains($kDE, 'id="f-inpost_point"'));
         // Et l'absence doit être EXPLIQUÉE : une caisse qui se contente de
         // retirer les champs ressemble à une page cassée. On exige la phrase
         // réelle, pas « la page contient un encadré », qui serait vrai de
         // toute façon et ne prouverait rien.
-        $phrase = (string) (wsm_shop_strings($pdo, 'pl')['checkout.no_shipping'] ?? '');
+        $phrase = 'nie dowozimy jeszcze do tego kraju (DE)';
         ok('Allemagne : l\'absence de livraison est écrite en toutes lettres',
            $phrase !== '' && str_contains($kDE, htmlspecialchars($phrase, ENT_QUOTES, 'UTF-8')), $phrase);
         // Et la CLÉ ne doit jamais s'afficher à la place du texte : c'est ce

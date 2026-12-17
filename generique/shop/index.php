@@ -473,9 +473,17 @@ if ($method === 'POST') {
     }
 
     // ---- Passage de commande ----------------------------------------------
-    if ($page === 'kasa' && (isset($_POST['reprice']) || (isset($_POST['priced_delivery'])
-        && $_POST['priced_delivery'] !== (($_POST['delivery_method'] ?? '') . '|' . ($_POST['frozen_method'] ?? ''))))) {
+    // Validate the destination and reprice before accepting a final order.
+    if ($page === 'kasa' && !isset($_POST['pobierz_dane']) && (
+        isset($_POST['reprice']) || empty($_POST['place_order']) ||
+        empty($_POST['delivery_method']) ||
+        ($_POST['priced_country'] ?? '') !== ($_POST['ship_country'] ?? '') ||
+        ($_POST['priced_delivery'] ?? '') !== (($_POST['delivery_method'] ?? '') . '|' . ($_POST['frozen_method'] ?? ''))
+    )) {
         $formValues = $_POST;
+        if (isset($_POST['priced_country']) && $_POST['priced_country'] !== ($_POST['ship_country'] ?? '')) {
+            unset($formValues['delivery_method'], $formValues['frozen_method'], $formValues['inpost_point']);
+        }
     } elseif ($page === 'kasa' && !isset($_POST['pobierz_dane'])) {
         $body = $_POST;
         $body['items'] = cart_items($cart);
@@ -1775,17 +1783,13 @@ if ($page === 'kontakt') {
 
 // -------------------------------------------------------------------- PANIER -
 if ($page === 'koszyk') {
-    $shipId = (string) ($_GET['dostawa'] ?? '');
-    // L'adresse déjà saisie sert au devis : sans elle, un client professionnel
-    // verrait le prix public jusqu'au dernier écran, puis un autre montant sur
-    // sa facture. Un prix qui change en cours de route fait abandonner.
-    [$q, $qErr] = wsm_shop_quote($pdo, cart_items($cart), $shipId, $lang,
-                                 ['frozen_method' => $_GET['frozen_method'] ?? '', 'email' => (string) ($_POST['email'] ?? $_GET['email'] ?? ''),
-                                  'voucher' => voucher_read()]);
-
+    [$q, $qErr] = wsm_shop_quote($pdo, cart_items($cart), '', $lang, [
+        'explicit_delivery' => true, 'email' => (string) ($_POST['email'] ?? $_GET['email'] ?? ''),
+        'voucher' => voucher_read(),
+    ]);
     $mixed = isset($q['groups'][1]);
     $hasFrozen = $mixed || $q['groups'][0]['is_frozen'];
-    $ready = !in_array(null, array_column($q['groups'], 'method'), true);
+    $kasaHref = u('kasa');
     layout_head($S, $lang, $langs, $S['cart.title'] ?? '', '', 'koszyk');
     layout_header($S, $lang, $langs, $cartCount);
     ?>
@@ -1800,38 +1804,33 @@ if ($page === 'koszyk') {
     <p><a class="btn btn--brand" href="<?= e(u()) ?>"><?= e($S['cart.empty_cta'] ?? '') ?></a></p>
   <?php else: ?>
   <?php // LE PANIER SE MET À JOUR SUR PLACE (maquette de l'équipe, « interaktywnie ») :
-        // « − », « + », la corbeille, le mode de livraison et le code partent
+        // « − », « + », la corbeille et le code partent
         // en arrière-plan, et shop.js remplace ce bloc [data-koszyk] par celui
         // que le serveur renvoie. Les montants restent calculés ICI, jamais
         // dans le navigateur. Sans JavaScript, chaque bouton est un vrai
         // envoi de formulaire et la page se recharge : rien ne manque. ?>
   <div class="koszyk-zywy" data-koszyk>
-  <?php $m = $q['method'] ?? null; $dostId = (string) ($m['id'] ?? ''); $coldId = $q['groups'][1]['method']['id'] ?? '';
-        $kasaHref = $ready ? u('kasa', array_filter(['dostawa' => $dostId, 'frozen_method' => $coldId])) : '#dostawa-h'; ?>
-  <?php // LE SAC, COMME CHEZ APPLE : le montant dans le titre, le bouton de la
-        // caisse tout de suite, on n'a pas à descendre pour payer. ?>
   <header class="torba-glowa">
     <h1><?= e(str_replace('{x}', zl($q['total_gross']), $S['cart.title_sum'] ?? '{x}')) ?></h1>
     <?php if (($S['promise.1.d'] ?? '') !== ''): ?><p><?= e((string) $S['promise.1.d']) ?></p><?php endif; ?>
-    <a class="btn btn--accent btn--lg" href="<?= e($kasaHref) ?>"><?= !$ready ? 'Wybierz dostawę' : e($S['cart.checkout'] ?? '') ?></a>
+    <a class="btn btn--accent btn--lg" href="<?= e($kasaHref) ?>"><?= e($S['cart.checkout'] ?? '') ?></a>
   </header>
   <?php if (!empty($q['backorder'])) notice('warn', $S['cart.backorder'] ?? ''); ?>
 
   <div class="torba-info">
-    <?php // LA LIVRAISON GRATUITE EN IMAGE : verte avec le colis quand le seuil
-          // est atteint, une barre et le montant qui manque sinon. Le seuil
-          // est celui du mode choisi, celui que la caisse appliquera. Un
-          // bon « darmowa wysyłka » le dit en ses propres mots : écrire
-          // « próg osiągnięty » sous un panier de 40 zł serait faux.
-          $prog = !$mixed && $m ? (int) $m['free_from'] : 0; ?>
-    <?php if ($q['shipping_free']): ?>
+    <?php // Only show a shared estimate when the available rates agree.
+    $limits = array_unique(array_column($q['methods'], 'free_from'));
+    $prog = !$mixed && count($limits) === 1 ? (int) reset($limits) : 0;
+    $allFree = !$mixed && $q['methods'] && !in_array(false, array_column($q['methods'], 'free'), true);
+    ?>
+    <?php if ($allFree): ?>
     <div class="darmowa darmowa--ok">
       <span class="darmowa-znak"><?= ikona_ui('ok') ?></span>
       <p><?= e(($prog > 0 && $q['items_gross'] >= $prog) || empty($q['voucher']['free_shipping'])
                ? ($S['cart.free_ok'] ?? '') : ($S['cart.voucher_ship'] ?? '')) ?></p>
       <?= ilustracja_paczki(true) ?>
     </div>
-    <?php elseif ($prog > 0): ?>
+    <?php elseif ($prog > $q['items_gross']): ?>
     <div class="darmowa">
       <div class="darmowa-tresc">
         <p><?= zdanie_html(str_contains($S['cart.free_left'] ?? '', '[') ? ($S['cart.free_left'] ?? '') : str_replace('{x}', '[{x}]', $S['cart.free_left'] ?? ''),
@@ -1866,8 +1865,6 @@ if ($page === 'koszyk') {
   <div class="cart">
     <form class="cart-lines" method="post" action="<?= e(u('koszyk')) ?>" data-koszyk-form>
       <?= csrf_field() ?>
-      <input type="hidden" name="dostawa" value="<?= e($dostId) ?>">
-      <?php if ($coldId): ?><input type="hidden" name="frozen_method" value="<?= e($coldId) ?>"><?php endif; ?>
       <?php // Le bouton par défaut du formulaire : « Entrée » dans un champ de
             // quantité applique les quantités. Sans lui, le navigateur
             // prendrait le PREMIER bouton, le « − » de la première ligne. ?>
@@ -1906,35 +1903,15 @@ if ($page === 'koszyk') {
       </div>
     </form>
 
-    <div class="torba-dol<?= $mixed ? ' mixed-delivery' : '' ?>">
-      <?php // LES TRANSPORTEURS EN IMAGE : la consigne InPost, le fourgon InPost,
-            // le fourgon DPD (znaki.php, ilustracja_dostawy). « Gratis » est
-            // écrit sur CHAQUE mode que le panier rend gratuit, pas seulement
-            // sur celui qui est coché : le client compare, il doit voir juste. ?>
-      <section class="torba-dostawa" aria-labelledby="dostawa-h">
-        <h2 class="kup-tytul" id="dostawa-h"><?= e($S['cart.ship_title'] ?? '') ?> <span><?= e($S['cart.ship_sub'] ?? '') ?></span></h2>
-        <form class="ship-pick" method="get" action="<?= e(u('koszyk')) ?>" data-koszyk-form>
-          <?php foreach ($q['groups'] as $gi => $group): ?>
-          <fieldset>
-            <legend class="<?= $hasFrozen ? '' : 'sr-only' ?>"><?= $group['is_frozen'] ? '❄ Produkty mrożone' : ($hasFrozen ? 'Pozostałe produkty' : e($S['cart.shipping'] ?? '')) ?></legend>
-            <?php if ($hasFrozen): ?>
-              <p class="muted"><?= e(kg_txt($group['weight_g'])) ?> · <?= e(zl($group['items_gross'])) ?></p>
-              <?php if ($group['error']) notice('warn', $group['error']); ?>
-            <?php endif; ?>
-            <?php foreach ($group['methods'] as $sm):
-              $wybrana = $sm['id'] === ($group['method']['id'] ?? '');
-              $gratis = $sm['free']; ?>
-            <label class="dostawa-opcja<?= $wybrana ? ' is-on' : '' ?>">
-              <input type="radio" name="<?= $gi ? 'frozen_method' : 'dostawa' ?>" value="<?= e($sm['id']) ?>"<?= $wybrana ? ' checked' : '' ?> data-od-razu>
-              <span class="dostawa-obraz"><?= ilustracja_dostawy((string) $sm['carrier'], (string) $sm['kind']) ?></span>
-              <span class="dostawa-txt"><strong><?= e($sm['label']) ?></strong><?php if ($mixed && !$gratis && $sm['free_from']): ?><small>Do darmowej dostawy brakuje <?= e(zl($sm['free_from'] - $group['items_gross'])) ?></small><?php endif; ?><?php if ($sm['note'] !== ''): ?><small><?= e($sm['note']) ?></small><?php endif; ?></span>
-              <em class="dostawa-cena<?= $gratis ? ' is-gratis' : '' ?>"><?= $gratis ? e($S['cart.free'] ?? '') : e(zl($sm['price'])) ?></em>
-            </label>
-            <?php endforeach; ?>
-          </fieldset>
-          <?php endforeach; ?>
-          <noscript><button class="btn btn--ghost btn--sm" type="submit">↻</button></noscript>
-        </form>
+    <div class="torba-dol">
+      <section class="torba-dostawa">
+        <h2 class="kup-tytul"><?= e($S['cart.shipping'] ?? 'Dostawa') ?></h2>
+        <p><?= $mixed ? e($S['checkout.ship_split'] ?? 'Zamówienie wyślemy w dwóch przesyłkach. W kasie wybierzesz dostawę osobno dla każdej z nich.')
+                      : ($hasFrozen ? e($S['checkout.ship_cold'] ?? 'Mrożonki dostarczamy pod adres. Przewoźnika wybierzesz w kasie.')
+                                    : e($S['checkout.ship_later'] ?? 'Koszt i dostępne metody dostawy sprawdzisz w kasie.')) ?></p>
+        <?php if ($mixed): foreach ($q['groups'] as $group): ?>
+          <p class="muted"><?= $group['is_frozen'] ? '❄ ' . e($S['checkout.ship_frozen'] ?? 'Produkty mrożone') : e($S['checkout.ship_regular'] ?? 'Pozostałe produkty') ?> · <?= e(kg_txt($group['weight_g'])) ?> · <?= e(zl($group['items_gross'])) ?></p>
+        <?php endforeach; endif; ?>
       </section>
 
       <aside class="summary" aria-label="<?= e($S['checkout.summary'] ?? '') ?>">
@@ -1946,8 +1923,6 @@ if ($page === 'koszyk') {
           <summary><?= e($S['cart.voucher_q'] ?? ($S['cart.voucher'] ?? '')) ?></summary>
           <form class="voucher" method="post" action="<?= e(u('koszyk')) ?>" data-koszyk-form>
             <?= csrf_field() ?>
-            <input type="hidden" name="dostawa" value="<?= e($dostId) ?>">
-      <?php if ($coldId): ?><input type="hidden" name="frozen_method" value="<?= e($coldId) ?>"><?php endif; ?>
             <?php if (($q['voucher']['applied'] ?? false)): ?>
             <p class="voucher-on">
               <strong><?= e($q['voucher']['code']) ?></strong>
@@ -1991,18 +1966,13 @@ if ($page === 'koszyk') {
           <dt class="disc"><?= e($S['cart.voucher_line'] ?? '') ?> <?= e($q['voucher']['code']) ?></dt>
           <dd class="disc">−<?= e(zl((int) $q['voucher']['amount'])) ?></dd>
           <?php endif; ?>
-          <?php foreach ($q['groups'] as $group): ?>
-          <dt><?= $group['is_frozen'] ? '❄ Dostawa mrożona' : e($S['cart.shipping'] ?? '') ?></dt>
-          <dd<?= $group['free'] ? ' class="disc"' : '' ?>><?= !$group['method'] ? '—' :
-              ($group['gross'] === 0 ? e($S['cart.free'] ?? '') : e(zl($group['gross']))) ?></dd>
-          <?php endforeach; ?>
-          <dt class="grand"><?= !$ready ? 'Suma bez brakującej dostawy' : e($S['cart.total'] ?? '') ?></dt><dd class="grand"><?= e(zl($q['total_gross'])) ?></dd>
+          <dt class="grand"><?= e($S['checkout.ship_subtotal'] ?? 'Razem bez dostawy') ?></dt><dd class="grand"><?= e(zl($q['items_gross'])) ?></dd>
           <?php if (cena_kurs()): ?><dt class="small"><?= e($S['price.eur_equiv'] ?? 'W euro') ?></dt><dd class="small"><?= e(cena_rownowartosc((int) $q['total_gross'])) ?></dd><?php endif; ?>
           <dt class="small"><?= e($S['cart.vat_of'] ?? '') ?></dt><dd class="small"><?= e(zl($q['total_vat'])) ?></dd>
           <dt class="small"><?= e($S['cart.weight'] ?? '') ?></dt><dd class="small"><?= e(kg_txt((int) $q['weight_g'])) ?></dd>
         </dl>
         <?php if (isset($qErr['weight_g'])) notice('warn', $qErr['weight_g']); ?>
-        <a class="btn btn--accent btn--lg btn--block btn--kasa" href="<?= e($kasaHref) ?>"><?= !$ready ? 'Wybierz dostawę' : e($S['cart.checkout'] ?? '') ?><?= ikona_ui('dalej') ?></a>
+        <a class="btn btn--accent btn--lg btn--block btn--kasa" href="<?= e($kasaHref) ?>"><?= e($S['cart.checkout'] ?? '') ?><?= ikona_ui('dalej') ?></a>
       </aside>
     </div>
 
@@ -2038,16 +2008,27 @@ if ($page === 'kasa') {
 
     $errors = $formErrors ?? [];
     $v = $formValues ?? [];
-    $shipId  = (string) ($v['delivery_method'] ?? ($_GET['dostawa'] ?? ''));
     $shipCty = (string) ($v['ship_country'] ?? ($_GET['kraj'] ?? ''));
-    [$q, ] = wsm_shop_quote($pdo, cart_items($cart), $shipId, $lang,
-        ['frozen_method' => $v['frozen_method'] ?? $_GET['frozen_method'] ?? '', 'country' => $shipCty, 'vat_eu' => (string) ($v['vat_eu'] ?? ''),
-         'email' => (string) ($v['email'] ?? ''), 'voucher' => voucher_read()]);
+    [$q, $qErrors] = wsm_shop_quote($pdo, cart_items($cart), (string) ($v['delivery_method'] ?? ''), $lang,
+        ['explicit_delivery' => true, 'frozen_method' => $v['frozen_method'] ?? '', 'country' => $shipCty,
+         'vat_eu' => (string) ($v['vat_eu'] ?? ''), 'email' => (string) ($v['email'] ?? ''), 'voucher' => voucher_read()]);
     $mixed = isset($q['groups'][1]);
     $hasFrozen = $mixed || $q['groups'][0]['is_frozen'];
-    $ready = !in_array(null, array_column($q['groups'], 'method'), true);
-    $shipId = $q['method']['id'] ?? '';
-
+    $kindSel = $q['method']['kind'] ?? '';
+    $kinds = array_unique(array_column($q['methods'], 'kind'));
+    $addressOnly = $kinds === ['adres'];
+    $needsAddress = $hasFrozen || $addressOnly || $kindSel === 'adres';
+    $showDelivery = false;
+    if (isset($v['ship_country']) && (!isset($v['pobierz_dane']) || isset($v['priced_country']))) {
+        [, $addressErrors] = wsm_validate_buyer($v, '', false, ($hasFrozen || $addressOnly) ? 'adres' : 'brak');
+        $addressErrors = array_intersect_key($addressErrors, array_flip([
+            'first_name','last_name','phone','email','ship_street','ship_building','ship_city','ship_postcode',
+        ]));
+        if (isset($qErrors['ship_country']) || $shipCty === '') $addressErrors['ship_country'] = 'Wybierz obsługiwany kraj.';
+        $errors += $addressErrors;
+        $showDelivery = !$addressErrors;
+    }
+    $ready = $showDelivery && !in_array(null, array_column($q['groups'], 'method'), true);
 
     /** Champ de formulaire : valeur réaffichée, erreur montrée sous le champ. */
     $field = function (string $name, string $label, array $opt = []) use ($v, $errors, $S) {
@@ -2071,7 +2052,7 @@ if ($page === 'kasa') {
         echo '</p>';
     };
 
-    if ($q && function_exists('wsm_ads_item')) {
+    if ($method === 'GET' && $q && function_exists('wsm_ads_item')) {
         ads_event(['n' => 'begin_checkout', 'value' => round(((int) $q['total_gross']) / 100, 2),
                    'items' => array_map(fn($l) => ['id' => (string) $l['id'], 'name' => (string) $l['name'],
                                                    'price' => round(((int) $l['unit_gross']) / 100, 2), 'qty' => (int) $l['qty']],
@@ -2095,7 +2076,7 @@ if ($page === 'kasa') {
   <div class="checkout">
     <form class="checkout-form" method="post" action="<?= e(u('kasa')) ?>" novalidate>
       <?= csrf_field() ?>
-
+      <button class="sr-only" type="submit" name="reprice" value="1"><?= e($S['checkout.ship_reprice'] ?? 'Przelicz dostawę') ?></button>
       <fieldset>
         <legend><?= e($S['checkout.contact'] ?? '') ?></legend>
         <div class="row">
@@ -2120,105 +2101,17 @@ if ($page === 'kasa') {
             <?php endforeach; ?>
           </select>
           <?php if (isset($errors['ship_country'])) echo '<small class="err">' . e($errors['ship_country']) . '</small>'; ?>
-          <noscript><small class="hint"><?= e($S['checkout.country_hint'] ?? '') ?></small></noscript>
         </p>
-        <?php foreach ($q['groups'] as $gi => $group): ?>
-        <?php if ($hasFrozen): ?>
-          <h3><?= $group['is_frozen'] ? '❄ Produkty mrożone' : 'Pozostałe produkty' ?></h3>
-        <?php endif; ?>
-        <?php if ($group['error']) notice('warn', $group['error']); ?>
-        <?php foreach ($group['methods'] as $sm): ?>
-        <label class="radio">
-          <input type="radio" name="<?= $gi ? 'frozen_method' : 'delivery_method' ?>" value="<?= e($sm['id']) ?>"
-                 <?= $sm['id'] === ($group['method']['id'] ?? '') ? 'checked' : '' ?>
-                 <?= $gi ? '' : 'data-ship' ?> <?= $hasFrozen ? 'data-reprice' : '' ?> data-kind="<?= e($sm['kind']) ?>">
-          <span><strong><?= e($sm['label']) ?></strong>
-            <em class="mono"><?= $sm['free'] ? e($S['cart.free'] ?? '') : e(zl($sm['price'])) ?></em>
-            <small><?= e($sm['note']) ?></small></span>
-        </label>
-        <?php endforeach; endforeach; ?>
-        <?php if ($hasFrozen): ?>
-        <input type="hidden" name="priced_delivery" value="<?= e(($q['method']['id'] ?? '') . '|' . ($q['groups'][1]['method']['id'] ?? '')) ?>">
-        <noscript><button name="reprice" value="1">Przelicz dostawę</button></noscript>
-        <?php endif; ?>
-
-        <?php // PAS DE CHAMPS DE LIVRAISON QUAND IL N'Y A PAS DE LIVRAISON.
-              // Sans cette condition, un client allemand lisait « nous ne
-              // livrons pas encore dans ce pays » et trouvait juste dessous un
-              // champ « Paczkomat, KRA010 » à remplir. Les deux ne peuvent pas
-              // être vrais en même temps, et c'est le champ qu'on croit. ?>
-        <?php if ($q['methods']): ?>
-        <?php
-        // Le type du service choisi. C'est lui qui décide de ce qu'on demande :
-        // un code de point, ou une adresse. Comparer l'identifiant à
-        // « inpost_courier » marchait tant qu'il n'y avait qu'InPost, et
-        // affichait le champ Paczkomat pour un coursier DPD.
-        $kindSel = 'adres';
-        foreach ($q['methods'] as $sm) if ($sm['id'] === $shipId) $kindSel = $sm['kind'] ?? 'adres';
-        ?>
-        <?php // « brak » : ni point ni adresse, les deux blocs restent cachés. ?>
-        <div class="ship-locker"<?= $kindSel === 'punkt' ? '' : ' hidden' ?> data-ship-locker>
-          <?php $field('inpost_point', $S['checkout.point'] ?? '', ['hint' => $S['checkout.point_hint'] ?? '', 'placeholder' => 'KRA010']); ?>
-          <?php
-          // LE SÉLECTEUR DE PACZKOMAT SUR CARTE.
-          //
-          // Sans lui, on demandait au client d'aller chercher « KRA010 » sur
-          // inpost.pl et de revenir le taper. Quitter une caisse pour trouver
-          // un code ailleurs, c'est l'endroit exact où l'on abandonne un
-          // panier, et un code recopié de travers, c'est un colis qui part
-          // au mauvais casier.
-          //
-          // C'est un ENRICHISSEMENT, pas un remplacement : le champ texte
-          // reste au-dessus et garde la valeur. Sans jeton, ou sans
-          // JavaScript, la caisse fonctionne exactement comme avant.
-          $geo = function_exists('wsm_inpost_geowidget_token') ? wsm_inpost_geowidget_token() : '';
-          if ($geo !== '' && strtolower($geo) !== 'xxxx'):
-          ?>
-          <div class="geo" data-geo hidden>
-            <button type="button" class="btn btn--ghost btn--sm" data-geo-open>
-              <?= e($S['checkout.point_map'] ?? '') ?></button>
-            <p class="geo-chosen mono" data-geo-chosen hidden></p>
-            <?php // Montré uniquement si la carte ne vient pas : sinon on
-                  // annonce une panne qui n'a pas eu lieu. ?>
-            <p class="geo-fail" data-geo-fail hidden><?= e($S['checkout.point_map_fail'] ?? '') ?></p>
-            <div class="geo-box" data-geo-box hidden>
-              <inpost-geowidget token="<?= e($geo) ?>" language="<?= e($lang) ?>"
-                                config="parcelCollect" onpoint="wsmGeoPoint"></inpost-geowidget>
-            </div>
-            <?php
-            // LA SORTIE DE SECOURS, MONTRÉE DÈS QUE LA CARTE EST OUVERTE.
-            //
-            // Le repli au-dessus ne se déclenche que si la carte n'ARRIVE PAS.
-            // Il existe un troisième cas, et c'est celui qu'on a rencontré : la
-            // carte arrive, se dessine, et affiche à la place « Brak dostępu,
-            // sprawdź czy token został wygenerowany dla odpowiedniej witryny ».
-            // Le composant est défini, la boîte a sa hauteur : aucune de nos
-            // détections ne bronche, et le client reste devant un refus en
-            // polonais sans savoir qu'il peut simplement taper son code.
-            //
-            // On ne cherche pas à reconnaître leur message, il est chez eux,
-            // dans trois langues, et il changera. On rend la sortie visible en
-            // permanence : c'est vrai quand la carte marche (certains préfèrent
-            // taper), et ça sauve la commande quand elle refuse.
-            ?>
-            <p class="geo-help" data-geo-help hidden><?= e($S['checkout.point_map_help'] ?? '') ?></p>
-          </div>
-          <?php // Chargés ICI et nulle part ailleurs : uniquement sur la caisse,
-                // uniquement quand le jeton existe. Une boutique qui n'utilise
-                // pas les Paczkomat ne doit pas payer une requête vers un
-                // domaine tiers sur chacune de ses pages. ?>
-          <link rel="stylesheet" href="https://geowidget.inpost.pl/inpost-geowidget.css">
-          <script src="https://geowidget.inpost.pl/inpost-geowidget.js" defer></script>
-          <?php endif; ?>
-        </div>
-        <div class="ship-courier"<?= $mixed || $kindSel === 'adres' ? '' : ' hidden' ?> data-ship-courier>
+        <?php if ($needsAddress || ($kindSel === '' && array_diff($kinds, ['brak']))): ?>
+        <div class="ship-courier">
+          <?php if (!$needsAddress && in_array('punkt', $kinds, true)): ?><p class="muted"><?= e($S['checkout.ship_optional'] ?? 'Przy odbiorze w punkcie możesz pominąć adres.') ?></p><?php endif; ?>
           <div class="row">
-            <?php $field('ship_street', $S['checkout.street'] ?? '', ['autocomplete' => 'address-line1', 'required' => false]); ?>
-            <?php $field('ship_building', $S['checkout.building'] ?? '', ['required' => false]); ?>
+            <?php $field('ship_street', $S['checkout.street'] ?? '', ['autocomplete' => 'address-line1', 'required' => $needsAddress]); ?>
+            <?php $field('ship_building', $S['checkout.building'] ?? '', ['required' => $needsAddress]); ?>
           </div>
           <div class="row">
-            <?php $field('ship_postcode', $S['checkout.postcode'] ?? '', ['autocomplete' => 'postal-code', 'placeholder' => '00-000', 'required' => false]); ?>
-            <?php $field('ship_city', $S['checkout.city'] ?? '', ['autocomplete' => 'address-level2', 'required' => false]); ?>
+            <?php $field('ship_postcode', $S['checkout.postcode'] ?? '', ['autocomplete' => 'postal-code', 'placeholder' => '00-000', 'required' => $needsAddress]); ?>
+            <?php $field('ship_city', $S['checkout.city'] ?? '', ['autocomplete' => 'address-level2', 'required' => $needsAddress]); ?>
           </div>
         </div>
         <?php endif; ?>
@@ -2275,6 +2168,97 @@ if ($page === 'kasa') {
         </div>
       </fieldset>
 
+      <?php if (!$showDelivery && isset($v['note'])): ?>
+        <input type="hidden" name="note" value="<?= e((string) $v['note']) ?>">
+      <?php endif; ?>
+      <div id="dostawa"<?= $showDelivery && !$errors && isset($v['reprice']) ? ' data-scroll-delivery' : '' ?>>
+        <button class="btn btn--ghost btn--block" type="submit" name="reprice" value="1">
+          <?= $showDelivery ? e($S['checkout.ship_reprice'] ?? 'Przelicz dostawę') : e($S['checkout.ship_check'] ?? 'Sprawdź dostępne dostawy') ?>
+        </button>
+        <?php if ($showDelivery): ?>
+        <input type="hidden" name="priced_country" value="<?= e($q['country']) ?>">
+        <input type="hidden" name="priced_delivery" value="<?= e(($q['method']['id'] ?? '') . '|' . ($q['groups'][1]['method']['id'] ?? '')) ?>">
+        <?php foreach ($q['groups'] as $gi => $group): ?>
+          <fieldset class="ship-pick">
+            <legend><?= $group['is_frozen'] ? '❄ ' . e($S['checkout.ship_frozen'] ?? 'Produkty mrożone') : ($mixed ? e($S['checkout.ship_regular'] ?? 'Pozostałe produkty') : e($S['cart.ship_title'] ?? 'Dostawa')) ?></legend>
+            <p class="muted"><?= e(kg_txt($group['weight_g'])) ?> · <?= e(zl($group['items_gross'])) ?></p>
+            <?php if ($group['error'] && (!$group['methods'] || !empty($v[$gi ? 'frozen_method' : 'delivery_method']))) {
+                notice('warn', $group['error']);
+            } ?>
+            <?php foreach ($group['methods'] as $sm):
+                $wybrana = $sm['id'] === ($group['method']['id'] ?? '');
+                $gratis = $sm['free']; ?>
+            <label class="dostawa-opcja<?= $wybrana ? ' is-on' : '' ?>">
+              <input type="radio" name="<?= $gi ? 'frozen_method' : 'delivery_method' ?>" value="<?= e($sm['id']) ?>"<?= $wybrana ? ' checked' : '' ?> data-reprice>
+              <span class="dostawa-obraz"><?= ilustracja_dostawy((string) $sm['carrier'], (string) $sm['kind']) ?></span>
+              <span class="dostawa-txt"><strong><?= e($sm['label']) ?></strong>
+                <?php if (!$gratis && $sm['free_from'] > $group['items_gross']): ?><small><?= e(str_replace('{x}', zl($sm['free_from'] - $group['items_gross']), $S['cart.free_left'] ?? '')) ?></small><?php endif; ?>
+                <small><?= e($sm['note']) ?></small></span>
+              <em class="dostawa-cena<?= $gratis ? ' is-gratis' : '' ?>"><?= $gratis ? e($S['cart.free'] ?? '') : e(zl($sm['price'])) ?></em>
+            </label>
+            <?php endforeach; ?>
+          </fieldset>
+        <?php endforeach; ?>
+        <?php if ($kindSel === 'punkt'): ?>
+        <?php // « brak » : ni point ni adresse, les deux blocs restent cachés. ?>
+        <div class="ship-locker">
+          <?php $field('inpost_point', $S['checkout.point'] ?? '', ['hint' => $S['checkout.point_hint'] ?? '', 'placeholder' => 'KRA010']); ?>
+          <?php
+          // LE SÉLECTEUR DE PACZKOMAT SUR CARTE.
+          //
+          // Sans lui, on demandait au client d'aller chercher « KRA010 » sur
+          // inpost.pl et de revenir le taper. Quitter une caisse pour trouver
+          // un code ailleurs, c'est l'endroit exact où l'on abandonne un
+          // panier, et un code recopié de travers, c'est un colis qui part
+          // au mauvais casier.
+          //
+          // C'est un ENRICHISSEMENT, pas un remplacement : le champ texte
+          // reste au-dessus et garde la valeur. Sans jeton, ou sans
+          // JavaScript, la caisse fonctionne exactement comme avant.
+          $geo = function_exists('wsm_inpost_geowidget_token') ? wsm_inpost_geowidget_token() : '';
+          if ($geo !== '' && strtolower($geo) !== 'xxxx'):
+          ?>
+          <div class="geo" data-geo hidden>
+            <button type="button" class="btn btn--ghost btn--sm" data-geo-open>
+              <?= e($S['checkout.point_map'] ?? '') ?></button>
+            <p class="geo-chosen mono" data-geo-chosen hidden></p>
+            <?php // Montré uniquement si la carte ne vient pas : sinon on
+                  // annonce une panne qui n'a pas eu lieu. ?>
+            <p class="geo-fail" data-geo-fail hidden><?= e($S['checkout.point_map_fail'] ?? '') ?></p>
+            <div class="geo-box" data-geo-box hidden>
+              <inpost-geowidget token="<?= e($geo) ?>" language="<?= e($lang) ?>"
+                                config="parcelCollect" onpoint="wsmGeoPoint"></inpost-geowidget>
+            </div>
+            <?php
+            // LA SORTIE DE SECOURS, MONTRÉE DÈS QUE LA CARTE EST OUVERTE.
+            //
+            // Le repli au-dessus ne se déclenche que si la carte n'ARRIVE PAS.
+            // Il existe un troisième cas, et c'est celui qu'on a rencontré : la
+            // carte arrive, se dessine, et affiche à la place « Brak dostępu,
+            // sprawdź czy token został wygenerowany dla odpowiedniej witryny ».
+            // Le composant est défini, la boîte a sa hauteur : aucune de nos
+            // détections ne bronche, et le client reste devant un refus en
+            // polonais sans savoir qu'il peut simplement taper son code.
+            //
+            // On ne cherche pas à reconnaître leur message, il est chez eux,
+            // dans trois langues, et il changera. On rend la sortie visible en
+            // permanence : c'est vrai quand la carte marche (certains préfèrent
+            // taper), et ça sauve la commande quand elle refuse.
+            ?>
+            <p class="geo-help" data-geo-help hidden><?= e($S['checkout.point_map_help'] ?? '') ?></p>
+          </div>
+          <?php // Chargés ICI et nulle part ailleurs : uniquement sur la caisse,
+                // uniquement quand le jeton existe. Une boutique qui n'utilise
+                // pas les Paczkomat ne doit pas payer une requête vers un
+                // domaine tiers sur chacune de ses pages. ?>
+          <link rel="stylesheet" href="https://geowidget.inpost.pl/inpost-geowidget.css">
+          <script src="https://geowidget.inpost.pl/inpost-geowidget.js" defer></script>
+          <?php endif; ?>
+        </div>
+        <?php endif; ?>
+        <?php endif; ?>
+      </div>
+      <?php if ($showDelivery): ?>
       <fieldset>
         <legend><?= e($S['checkout.note'] ?? '') ?></legend>
         <p class="field wide">
@@ -2320,8 +2304,12 @@ if ($page === 'kasa') {
         <?php endif; ?>
       </fieldset>
 
-      <button class="btn btn--accent btn--lg btn--block" type="submit"<?= !$ready ? ' disabled' : '' ?>><?= e($S['checkout.submit'] ?? '') ?></button>
+      <?php if ($ready): ?>
+      <p class="grand mono"><?= e($S['cart.total'] ?? '') ?> · <?= e(zl($q['total_gross'])) ?></p>
+      <?php endif; ?>
+      <button class="btn btn--accent btn--lg btn--block" type="submit" name="place_order" value="1"<?= !$ready ? ' disabled' : '' ?>><?= e($S['checkout.submit'] ?? '') ?></button>
       <p class="mono muted pay-info"><?= e($S['checkout.pay_info'] ?? '') ?></p>
+      <?php endif; ?>
     </form>
 
     <aside class="summary">
@@ -2351,7 +2339,7 @@ if ($page === 'kasa') {
         <dd class="disc">−<?= e(zl((int) $q['voucher']['amount'])) ?></dd>
         <?php endif; ?>
         <?php foreach ($q['groups'] as $group): ?>
-          <dt><?= $group['is_frozen'] ? '❄ Dostawa mrożona' : e($S['cart.shipping'] ?? '') ?></dt>
+          <dt><?= $group['is_frozen'] ? '❄ ' . e($S['checkout.ship_frozen_fee'] ?? 'Dostawa mrożona') : e($S['cart.shipping'] ?? '') ?></dt>
           <dd<?= $group['free'] ? ' class="disc"' : '' ?>><?= !$group['method'] ? '—' :
               ($group['gross'] === 0 ? e($S['cart.free'] ?? '') : e(zl($group['gross']))) ?></dd>
           <?php endforeach; ?>
@@ -2360,7 +2348,7 @@ if ($page === 'kasa') {
         <?php else: foreach ($q['vat_breakdown'] as $vb): ?>
         <dt class="small"><?= e($S['price.vat_short'] ?? 'VAT') ?> <?= (int) round($vb['rate'] * 100) ?> %</dt><dd class="small"><?= e(zl($vb['vat'])) ?></dd>
         <?php endforeach; endif; ?>
-        <dt class="grand"><?= !$ready ? 'Suma bez brakującej dostawy' : e($S['cart.total'] ?? '') ?></dt><dd class="grand"><?= e(zl($q['total_gross'])) ?></dd>
+        <dt class="grand"><?= !$ready ? ($q['shipping_gross'] ? e($S['checkout.ship_partial'] ?? 'Suma częściowa') : e($S['checkout.ship_subtotal'] ?? 'Razem bez dostawy')) : e($S['cart.total'] ?? '') ?></dt><dd class="grand"><?= e(zl($q['total_gross'])) ?></dd>
         <?php if ($kurs = cena_kurs()): ?><dt class="small"><?= e($S['price.eur_equiv'] ?? 'W euro') ?></dt><dd class="small"><?= e(cena_rownowartosc((int) $q['total_gross'])) ?></dd><?php endif; ?>
       </dl>
       <?php if ($kurs): ?><p class="muted cena-pln"><?= e(str_replace(['{kurs}', '{data}'], [number_format($kurs['mid'], 4, ',', ''), date('d.m.Y', strtotime($kurs['data']))],
