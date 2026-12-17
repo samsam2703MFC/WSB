@@ -249,31 +249,16 @@
 
   // ---- Caisse : n'afficher que les champs réellement exigés ----------------
   //
-  // ON LIT LE TYPE DE SERVICE, PAS LE NOM DE LA MÉTHODE. La ligne d'avant
-  // testait « r.value === 'inpost_courier' ». Avec un deuxième transporteur ce
-  // test est faux pour lui : le client choisit le coursier DPD et la caisse
-  // lui montre le champ « Paczkomat » en cachant l'adresse, il n'a alors
-  // aucun endroit où écrire où livrer. Le serveur pose le type sur chaque
-  // bouton (data-kind), parce que lui seul le connaît.
-  document.querySelectorAll('input[data-reprice]').forEach(function (radio) {
-    radio.addEventListener('change', function () {
-      var flag = document.createElement('input');
-      flag.type = 'hidden';
-      flag.name = 'reprice';
-      radio.form.appendChild(flag);
-      radio.form.submit();
-    });
-  });
-  var locker = document.querySelector('[data-ship-locker]');
-  var courier = document.querySelector('[data-ship-courier]');
-  document.querySelectorAll('input[data-ship]').forEach(function (r) {
-    r.addEventListener('change', function () {
-      if (!locker || !courier) return;
-      // Trois types : 'punkt' (un code de point), 'adres' (une adresse) et
-      // 'brak' (formation, licence : rien à livrer, aucun des deux blocs).
-      var kind = r.getAttribute('data-kind');
-      locker.hidden = kind !== 'punkt';
-      courier.hidden = kind !== 'adres';
+  var deliveryStep = document.querySelector('[data-scroll-delivery]');
+  if (deliveryStep) deliveryStep.scrollIntoView({block: 'start'});
+
+  // Reprice via POST so the destination and billing fields stay in the form.
+  document.querySelectorAll('input[data-reprice], select[data-country]').forEach(function (control) {
+    control.addEventListener('change', function () {
+      var form = control.form;
+      if (control.matches('[data-country]') && !form.elements.priced_country) return;
+      var button = form.querySelector('#dostawa button[name="reprice"]');
+      if (button) button.click();
     });
   });
 
@@ -281,18 +266,6 @@
   var invFields = document.querySelector('[data-invoice-fields]');
   if (inv && invFields) {
     inv.addEventListener('change', function () { invFields.hidden = !inv.checked; });
-  }
-
-  // ---- Caisse : changer de pays change les transporteurs ET la TVA ---------
-  // On recharge la page avec le pays choisi plutôt que de recalculer côté
-  // client : le prix ne se décide pas dans le navigateur.
-  var country = document.querySelector('select[data-country]');
-  if (country) {
-    country.addEventListener('change', function () {
-      var q = new URLSearchParams(location.search);
-      q.set('kraj', country.value);
-      location.search = q.toString();
-    });
   }
 
   // ---- Paczkomat : choisir sur la carte plutôt que taper un code ------------

@@ -1883,7 +1883,10 @@ jobs:
           else
             curl -skL -c "$JAR" -b "$JAR" -o /dev/null \
               -d "_t=$TOK" -d "add=$PID" -d "qty=1" "$SH/koszyk"
-            KA=$(curl -skL -c "$JAR" -b "$JAR" "$SH/kasa")
+            # Exercise the delivery step without placing an order.
+            KA=$(curl -skL -c "$JAR" -b "$JAR" -d "_t=$TOK" -d "reprice=1" \
+              -d "ship_country=PL" -d "first_name=Jan" -d "last_name=Test" \
+              -d "phone=600100200" -d "email=checkout@example.com" -d "delivery_method=inpost_locker" "$SH/kasa")
             case "$KA" in
               *'id="f-inpost_point"'*) echo "  pole paczkomatu w kasie: renderowane (koszyk z 1 produktem)";;
               *'Koszyk jest pusty'*|*'cart.empty'*)

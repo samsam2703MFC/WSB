@@ -1264,7 +1264,13 @@ h3 { font-weight: var(--weight-bold); }
 
 .torba-dol { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: clamp(28px, 4vw, 56px);
              margin-top: 44px; align-items: start; }
-.ship-pick fieldset { display: grid; gap: 10px; }
+#dostawa { scroll-margin-top: 90px; }
+.checkout-form .ship-pick { display: grid; gap: 10px; margin-top: 20px; min-width: 0; }
+.checkout-form .ship-pick .muted { margin: 0; }
+@media (max-width: 600px) {
+  .checkout-form .dostawa-opcja { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .checkout-form .dostawa-obraz { display: none; }
+}
 .dostawa-opcja { display: grid; grid-template-columns: auto 82px minmax(0, 1fr) auto; align-items: center; gap: 12px;
   padding: 10px 14px; border: 1px solid var(--field-line); border-radius: 14px; background: var(--surface-card); cursor: pointer;
   transition: border-color var(--dur-base) var(--ease-out); }
@@ -1845,7 +1851,3 @@ body:has(.czat) .bc-stopka { padding-bottom: 72px; }
 
 .frozen-mark { color:#008abb; font: bold 1.4em/1 sans-serif; margin-inline-end:.3em; vertical-align:middle }
 .card-buy .price .frozen-mark { order:1; margin:0 0 0 auto; align-self:center; color:#19b8ec; font-size:1.75em }
-.torba-dol.mixed-delivery { grid-template-columns: minmax(0,1fr) }
-.mixed-delivery .ship-pick { display:grid; gap:20px; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)) }
-.mixed-delivery .ship-pick fieldset { min-width:0 }
-.mixed-delivery .summary { width:100%; max-width:480px; justify-self:end }
