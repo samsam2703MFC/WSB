@@ -163,6 +163,35 @@ function wsm_shop_available_langs(PDO $pdo): array {
     return $cache;
 }
 
+// One setting per shop. Keep translations when disabling the notice.
+function wsm_frozen_config(PDO $pdo): array {
+    $raw = $pdo->query("SELECT val FROM wsm_settings WHERE cle = 'frozen_notice'")->fetchColumn();
+    $cfg = json_decode((string) $raw, true);
+    return is_array($cfg) ? $cfg : ['enabled' => true, 'texts' => [
+        'pl' => 'Produkty mrożone wymagają specjalnego transportu. Ich dostawa może potrwać dłużej niż standardowa dostawa.',
+        'en' => 'Frozen products require special transport. Their delivery may take longer than standard delivery.',
+        'uk' => 'Заморожені продукти потребують спеціального транспортування. Їх доставка може тривати довше за стандартну.',
+    ]];
+}
+
+function wsm_frozen_save(PDO $pdo, array $post, string $actor): void {
+    $cfg = wsm_frozen_config($pdo);
+    $cfg['enabled'] = isset($post['enabled']);
+    foreach (wsm_shop_available_langs($pdo) as $code) {
+        $value = $post['texts'][$code] ?? null;
+        if (!is_string($value) || mb_strlen($value) > 400) {
+            throw new InvalidArgumentException('Sprawdź teksty komunikatu. Limit to 400 znaków na język.');
+        }
+        $cfg['texts'][$code] = trim($value);
+    }
+    if ($cfg['enabled'] && empty($cfg['texts']['pl'])) {
+        throw new InvalidArgumentException('Wpisz polską treść komunikatu lub wyłącz jego wyświetlanie.');
+    }
+    $pdo->prepare("REPLACE INTO wsm_settings (cle, val, updated_by) VALUES ('frozen_notice', ?, ?)")
+        ->execute([json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), $actor]);
+    wsm_audit($pdo, $actor, 'Komunikat o dostawie mrożonej', $cfg['enabled'] ? 'Włączony' : 'Wyłączony', 'Sieć');
+}
+
 /** Tous les libellés d'une langue. Aucun texte de la boutique n'est en dur. */
 function wsm_shop_strings(PDO $pdo, string $lang): array {
     $st = $pdo->prepare("SELECT k, v FROM wsm_shop_i18n WHERE lang = ?");

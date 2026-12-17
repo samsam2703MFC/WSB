@@ -66,7 +66,7 @@ echo ads_head();
 <?php // Une classe par page (strona-start, strona-p, strona-koszyk…) : l'habit
       // « Apple » règle quelques détails page par page (la barre du haut de
       // la fiche produit ne colle pas, sa barre d'achat oui). ?>
-<body data-added="<?= e($S['product.added'] ?? '') ?>" class="strona-<?= e($page !== '' ? $page : 'start') ?>">
+<body data-added="<?= e($S['product.added'] ?? '') ?>" data-frozen-notice="<?= e($S['_cold'] ?? '') ?>" class="strona-<?= e($page !== '' ? $page : 'start') ?>">
 <?php
 }
 

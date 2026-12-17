@@ -1391,7 +1391,7 @@ function troop_zestaw_dla(array $zestawy, string $q): ?array {
 
 /** Le formulaire qui met un kit entier au panier, le même chemin que « Dodaj do koszyka ». */
 function troop_zestaw_form(array $z, string $label, string $class = 'btn btn--brand btn--sm'): string {
-    $h = '<form method="post" action="' . e(u('koszyk')) . '" data-add data-cena="' . (int) $z['suma'] . '">' . csrf_field();
+    $h = '<form method="post" action="' . e(u('koszyk')) . '" data-add ' . (in_array(true, array_column($z['produkty'], 'is_frozen'), true) ? 'data-frozen' : '') . ' data-cena="' . (int) $z['suma'] . '">' . csrf_field();
     foreach ($z['produkty'] as $p) $h .= '<input type="hidden" name="zestaw[]" value="' . e((string) $p['id']) . '">';
     return $h . '<button class="' . e($class) . '" type="submit">' . e($label) . '</button></form>';
 }
@@ -1401,7 +1401,7 @@ function troop_wiersz(array $p, array $S): string {
     return '<div class="troop-wiersz"><a class="troop-wiersz-link" href="' . e(u('p/' . $p['slug'])) . '">'
          . product_visual($p, 'troop-foto') . '<span><b>' . e((string) $p['name']) . '</b><small>' . e((string) ($p['subtitle'] ?: $p['category'])) . '</small></span></a>'
          . '<span class="troop-cena">' . e(cena((int) $p['price'])) . cena_jednostka($p) . '</span>'
-         . '<form method="post" action="' . e(u('koszyk')) . '" data-add data-cena="' . (int) $p['price'] . '">' . csrf_field()
+         . '<form method="post" action="' . e(u('koszyk')) . '" data-add ' . (!empty($p['is_frozen']) ? 'data-frozen' : '') . ' data-cena="' . (int) $p['price'] . '">' . csrf_field()
          . '<input type="hidden" name="add" value="' . e((string) $p['id']) . '"><input type="hidden" name="qty" value="1">'
          . '<button class="btn btn--brand btn--sm" type="submit" aria-label="' . e(($S['product.add'] ?? '') . ': ' . $p['name']) . '">+</button></form></div>';
 }
@@ -1591,7 +1591,7 @@ function asystent_html(array $o, array $S): string {
             <b><?= e((string) $asP['name']) ?></b>
             <span><?= e(cena((int) $asP['price'])) ?><?= cena_jednostka($asP) ?></span>
           </a>
-          <form method="post" action="<?= e(u('koszyk')) ?>" data-add data-cena="<?= (int) $asP['price'] ?>">
+          <form method="post" action="<?= e(u('koszyk')) ?>" data-add <?= !empty($asP['is_frozen']) ? 'data-frozen' : '' ?> data-cena="<?= (int) $asP['price'] ?>">
             <?= csrf_field() ?>
             <input type="hidden" name="add" value="<?= e((string) $asP['id']) ?>">
             <label class="sr-only" for="<?= e($id) ?>-ile"><?= e($asT('asystent.step_qty', 'Ile sztuk?')) ?></label>

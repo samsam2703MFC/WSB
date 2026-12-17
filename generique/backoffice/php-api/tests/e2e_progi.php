@@ -156,14 +156,31 @@ else {
     try {
         $change->execute([1, $B['id']]);
         $basket = (string)$req('GET', '/koszyk', $cart)['body'];
+        $icePage = (string)$req('GET', '/p/' . $B['slug'])['body'];
+        $iceCart = (string)$req('GET', '/koszyk', [$B['id'] => 1])['body'];
+        $normal = (string)$req('GET', '/koszyk', [$A['id'] => 1])['body'];
+        $warning = 'class="frozen-notice"';
+        $expected = (int) wsm_frozen_config($pdo)['enabled'];
+        ok('notice on frozen product and frozen add button', substr_count($icePage, $warning) === $expected
+            && str_contains($icePage, 'data-add data-frozen'));
+        ok('one notice per frozen or mixed cart', substr_count($basket, $warning) === $expected
+            && substr_count($iceCart, $warning) === $expected);
+        ok('no frozen notice on regular cart', !str_contains($normal, $warning));
         ok('mixed cart links to checkout', str_contains($basket, '/kasa') && !str_contains($basket, 'Brak dostawy mrożonej'));
         $missing = (string)$req('POST', '/kasa', $cart, $buyer)['body'];
         ok('no carriers before frozen address', str_contains($missing, 'id="f-ship_city-e"')
             && !str_contains($missing, 'name="delivery_method"') && !str_contains($missing, 'name="place_order"'));
         $address = ['ship_street'=>'Testowa','ship_building'=>'1','ship_city'=>'Warszawa','ship_postcode'=>'00-001'];
         $after = (string)$req('POST', '/kasa', $cart, $buyer + $address)['body'];
+        ok('notice before and after address', substr_count($missing, $warning) === $expected
+            && substr_count($after, $warning) === $expected);
         ok('two groups, no premature order', substr_count($after, 'class="ship-pick"')===2
             && str_contains($after, 'name="place_order" value="1" disabled'));
+        ok('frozen shipment first, both groups before billing', (bool)preg_match(
+            '~id="f-ship_city".*?class="ship-pick".*?❄.*?class="ship-pick".*?name="invoice"~s', $after));
+        $locker = (string)$req('POST', '/kasa', $cart, $buyer + $address + ['delivery_method'=>'inpost_locker'])['body'];
+        ok('pickup code just below selected option', (bool)preg_match(
+            '~value="inpost_locker" checked[^<]*(?:(?!</label>).)*</label>\s*<div class="ship-locker">.*?id="f-inpost_point"~s', $locker));
     } finally {
         $change->execute([$old, $B['id']]);
     }

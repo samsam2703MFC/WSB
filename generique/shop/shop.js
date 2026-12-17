@@ -42,7 +42,32 @@
      téléphone : le pouce est en bas, le regard sur le bouton. On confirme
      donc à l'endroit où l'on a cliqué, et on offre le chemin vers le panier,
      sans quoi il faut aller le chercher dans l'en-tête. */
+  var coldTimer;
+  function showColdNotice(form) {
+    var previous = document.getElementById('cold-confirm');
+    if (previous) previous.remove();
+    clearTimeout(coldTimer);
+    var text = document.body.getAttribute('data-frozen-notice');
+    if (!text || !form.hasAttribute('data-frozen')) return;
+    var box = document.createElement('div');
+    box.id = 'cold-confirm';
+    box.className = 'frozen-notice';
+    var message = document.createElement('span');
+    message.setAttribute('role', 'status');
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = '×';
+    close.setAttribute('aria-label', ({en: 'Close', uk: 'Закрити'})[document.documentElement.lang] || 'Zamknij');
+    close.onclick = function () { box.remove(); };
+    box.appendChild(message);
+    box.appendChild(close);
+    document.body.appendChild(box);
+    message.textContent = '❄ ' + text;
+    coldTimer = setTimeout(function () { box.remove(); }, Math.max(9000, text.length * 65));
+  }
+
   function confirmAdded(form) {
+    showColdNotice(form);
     var host = form.parentNode;
     if (!host) return;
     var note = host.querySelector('.added-note');
@@ -96,7 +121,12 @@
       credentials: 'same-origin',
       headers: { 'X-Requested-With': 'fetch' },
       redirect: 'follow'
-    }).then(function () {
+    }).then(function (response) {
+      if (!response.ok) {
+        btns.forEach(function (b) { b.disabled = false; });
+        window.location.assign(form.action);
+        return;
+      }
       paintCount();
       var done = document.body.getAttribute('data-added') || '✓';
       btns.forEach(function (b) { b.textContent = done; });
@@ -250,7 +280,12 @@
   // ---- Caisse : n'afficher que les champs réellement exigés ----------------
   //
   var deliveryStep = document.querySelector('[data-scroll-delivery]');
-  if (deliveryStep) deliveryStep.scrollIntoView({block: 'start'});
+  if (deliveryStep) {
+    var selected = deliveryStep.querySelector('[data-reprice][name="delivery_method"]:checked');
+    var target = selected && deliveryStep.querySelector('[name="frozen_method"]:checked')
+      ? selected.closest('.ship-pick') : deliveryStep;
+    target.scrollIntoView({block: 'start'});
+  }
 
   // Reprice via POST so the destination and billing fields stay in the form.
   document.querySelectorAll('input[data-reprice], select[data-country]').forEach(function (control) {

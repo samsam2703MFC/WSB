@@ -52,6 +52,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if (!$isAdmin) {
         $flash = 'Twoja rola nie pozwala zmieniać dostawy.'; $kind = 'err';
 
+    } elseif (isset($_POST['save_frozen_notice'])) {
+        try {
+            wsm_frozen_save($pdo, $_POST, (string) ($me['nom'] ?? ''));
+            $flash = 'Zapisano komunikat o dostawie produktów mrożonych.';
+        } catch (InvalidArgumentException $ex) {
+            $flash = $ex->getMessage();
+            $kind = 'err';
+        }
     } elseif (isset($_POST['metody'])) {
         // Une seule écriture pour toute la ligne : séparer « tarif » et
         // « portée » en deux formulaires obligeait à enregistrer deux fois et
@@ -229,6 +237,22 @@ console_flash($flash, $kind);
     <b><?= $marge['taux'] > 0 ? h($pct($marge['taux'])) : '-' ?></b><span>Marża</span></div>
   <div class="kpi"><b><?= h($pct($vat, 0)) ?></b><span>Średni VAT</span></div>
 </div>
+
+<?php $cold = wsm_frozen_config($pdo); ?>
+<form method="post" class="panel" id="transport-mrozony">
+  <input type="hidden" name="_t" value="<?= h($csrf) ?>">
+  <h2>❄ Transport produktów mrożonych</h2>
+  <fieldset style="border:0;padding:0;min-width:0" <?= $isAdmin ? '' : 'disabled' ?>>
+    <label><input type="checkbox" name="enabled" value="1" <?= $cold['enabled'] ? 'checked' : '' ?>> Wyświetlaj komunikat o wydłużonym czasie dostawy</label>
+    <p class="why">Klient zobaczy tekst przy produkcie, po dodaniu do koszyka i w informacjach o dostawie. Brak tłumaczenia oznacza użycie polskiej wersji. Maksymalnie 400 znaków.</p>
+    <?php foreach (wsm_shop_available_langs($pdo) as $code): ?>
+    <label style="display:block;margin-bottom:12px">Treść komunikatu (<?= h(strtoupper($code)) ?>)
+      <textarea style="display:block;width:100%;box-sizing:border-box" rows="3" maxlength="400" name="texts[<?= h($code) ?>]"><?= h($cold['texts'][$code] ?? '') ?></textarea>
+    </label>
+    <?php endforeach; ?>
+    <?php if ($isAdmin): ?><button type="submit" class="primary" name="save_frozen_notice" value="1">Zapisz komunikat</button><?php endif; ?>
+  </fieldset>
+</form>
 
 <div class="panel">
   <h2>Metody dostawy</h2>
